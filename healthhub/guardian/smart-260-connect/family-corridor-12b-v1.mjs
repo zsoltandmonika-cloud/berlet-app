@@ -61,7 +61,7 @@ function connect(a,b,item){
  const meters=6371000*2*Math.asin(Math.min(1,Math.sqrt(h)));
  const bound=(v,lo,hi,d)=>Number.isInteger(v)&&v>=lo&&v<=hi?v:d;
  if(meters>bound(item.maxTransferMeters,40,600,350))return false;
- const walk=Math.max(bound(item.transferWalkMin,0,20,2),Math.ceil(meters*1.1/2B5));
+ const walk=Math.max(3,Math.ceil(meters*1.4/60));
  const wait=(b.depart-a.arrive)/MIN-walk;
  return wait>=Math.max(3,bound(item.transferSafetyMin,0,10,3))&&wait<=(b.line==="260"?25:15);
 }
