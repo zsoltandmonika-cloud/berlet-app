@@ -9,7 +9,9 @@ on:
     paths:
       - ".github/workflows/sh9-lena-bkk-v1106-feed.yml"
       - "sh9/smart-travel/lena-native/bkk/build_bkk_snapshot_v1105.py"
-      - "sh9/smart-travel/lena-native/bkk/build_family_corridor_46_v1.py"
+      - "sh9/smart-travel/lena-native/bkk/build_family_corridor_46_v2.py"
+      - "sh9/smart-travel/lena-native/bkk/family-corridor-smoke-v2.mjs"
+      - "healthhub/guardian/smart-260-connect/family-corridor-v2.mjs"
       - "sh9/smart-travel/lena-native/bkk/validate_bkk_snapshot_v1106.py"
       - "sh9/smart-travel/lena-native/bkk/bkk-gtfs-core-v1105.mjs"
       - "healthhub/tests/test_sh9_bkk_publication_v1106.py"
@@ -197,7 +199,7 @@ jobs:
           set -euo pipefail
           out="$RUNNER_TEMP/sh9-family-46"
           rm -rf "$out"
-          python sh9/smart-travel/lena-native/bkk/build_family_corridor_46_v1.py \
+          python sh9/smart-travel/lena-native/bkk/build_family_corridor_46_v2.py \
             --zip "$RUNNER_TEMP/sh9-bkk-v1106/budapest_gtfs.zip" \
             --source-sha256 "$(cat "$RUNNER_TEMP/sh9-bkk-v1106/official-sha256.txt")" \
             --output "$out"
@@ -205,8 +207,10 @@ jobs:
           import fs from 'node:fs';
           import {validate} from './sh9/smart-travel/lena-native/bkk/bkk-gtfs-core-v1105.mjs';
           const data=JSON.parse(fs.readFileSync(process.argv[2],'utf8'));
-          if(!validate(data)||data.routes.join(',')!=='4,6')throw Error('Family supplement validation failed');
+          if(!validate(data)||!data.routes.length||!data.routes.every(r=>['4','6','4-6'].includes(r)))throw Error('Family supplement validation failed');
           JS
+          node sh9/smart-travel/lena-native/bkk/family-corridor-smoke-v2.mjs \
+            "$TARGET_DIR/$DATA_NAME" "$out/bkk-family-46-v1.json"
           cp "$out/bkk-family-46-v1.json" "$out/bkk-family-46-manifest-v1.json" "$TARGET_DIR/"
           git add -- "$TARGET_DIR/bkk-family-46-v1.json" "$TARGET_DIR/bkk-family-46-manifest-v1.json"
           if git diff --cached --quiet; then exit 0; fi
