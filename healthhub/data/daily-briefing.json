@@ -1,201 +1,176 @@
 {
   "schemaVersion": 1,
-  "date": "2026-11-27",
-  "generatedAt": "2026-11-27T14:57:24+01:00",
-  "headline": "A reggel fő témái: Zelensky criticises 'strange' Trump-Putin friendship in BBC interview; Hundreds of thousands still without power after storms hit US on Thanksgiving",
+  "date": "2026-11-28",
+  "generatedAt": "2026-11-28T14:09:19+01:00",
+  "headline": "A reggel fő témái: Argentina's bid to stop Falklands oil drilling rejected; Two staff killed in Israeli strike on Gaza medical clinic, MSF says",
   "sections": [
     {
       "id": "executive",
       "title": "Vezetői összefoglaló",
       "items": [
-        "BBC World: Zelensky criticises 'strange' Trump-Putin friendship in BBC interview",
-        "BBC World: Hundreds of thousands still without power after storms hit US on Thanksgiving",
-        "BBC World: Leaders clash in final Spain election debate as housing dominates run-in",
-        "BBC World: Italy's former police chief rejected mafia inquiry allegations before death"
+        "BBC World: Argentina's bid to stop Falklands oil drilling rejected",
+        "BBC World: Two staff killed in Israeli strike on Gaza medical clinic, MSF says",
+        "BBC World: Afghanistan explosion kills 10 students and injures more than 100, official says",
+        "BBC World: Spanish PM and rivals rally supporters in final pitch for votes"
       ]
     },
     {
       "id": "overnight",
       "title": "Éjszakai fejlemények",
       "items": [
-        "BBC World: Zelensky criticises 'strange' Trump-Putin friendship in BBC interview",
-        "BBC World: Hundreds of thousands still without power after storms hit US on Thanksgiving",
-        "BBC World: Leaders clash in final Spain election debate as housing dominates run-in"
+        "BBC World: Argentina's bid to stop Falklands oil drilling rejected",
+        "BBC World: Two staff killed in Israeli strike on Gaza medical clinic, MSF says",
+        "BBC World: Afghanistan explosion kills 10 students and injures more than 100, official says"
       ]
     },
     {
       "id": "geopolitics",
       "title": "Külpolitika / Geopolitika",
       "items": [
-        "BBC World: Zelensky criticises 'strange' Trump-Putin friendship in BBC interview",
-        "BBC World: Hundreds of thousands still without power after storms hit US on Thanksgiving",
-        "BBC World: Leaders clash in final Spain election debate as housing dominates run-in"
+        "BBC World: Argentina's bid to stop Falklands oil drilling rejected",
+        "BBC World: Two staff killed in Israeli strike on Gaza medical clinic, MSF says",
+        "BBC World: Afghanistan explosion kills 10 students and injures more than 100, official says"
       ]
     },
     {
       "id": "hungary",
       "title": "Magyarország",
       "items": [
-        "Magyarország Kormánya: Hűtlen kezelés gyanúja merült fel a Magyar Posta átvilágításánál - Magyarország Kormánya",
-        "Infostart: Nemcsak vásárolná, gyártaná is Magyarország a Gidránokat - Infostart",
-        "Nemzeti Sport Online: CIES: Magyarország az 56. a labdarúgók utánpótlás rangsorában - Nemzeti Sport Online"
+        "Utánpótlássport: Labdarúgás: Magyarország 56. a CIES utánpótlásrangsorában - Utánpótlássport",
+        "Euronews.com: Stabilra javította Magyarország besorolását az S&P Global Ratings - Euronews.com",
+        "Telex: G7: Az energiaárak jövőre végre Magyarország oldalára állhatnak - Telex"
       ]
     },
     {
       "id": "economy",
       "title": "Gazdaság / Piacok",
       "items": [
-        "BBC Business: Faisal Islam: Why Trump's new tariffs are less of a threat",
-        "BBC Business: From £250 job to £9,000 bill: Inside the rogue trader networks scamming customers at scale",
-        "BBC Business: UK to pay 'participation' fee to deliver EU deals"
+        "BBC Business: My self-care ritual is a meal at a fancy restaurant - on my own"
       ]
     },
     {
       "id": "technology",
       "title": "Technológia / AI",
       "items": [
-        "BBC Technology: Why is there a shortage of 'wizard' elevator mechanics?",
-        "BBC Technology: Asia made a big AI bet on Nvidia. What happens now?",
-        "BBC Technology: Musk's plan to send a million SpaceX data satellites into space approved"
+        "BBC Technology: Pensions and benefits services still down after 'cyber incident'",
+        "BBC Technology: OpenAI counter-sues Apple over alleged theft of trade secrets",
+        "BBC Technology: How gamers are using AI and leaked files to clone Grand Theft Auto 6"
       ]
     },
     {
       "id": "risks",
       "title": "Mai kockázatok",
       "items": [
-        "Figyelmi pont: Zelensky criticises 'strange' Trump-Putin friendship in BBC interview (BBC World).",
-        "Figyelmi pont: Hundreds of thousands still without power after storms hit US on Thanksgiving (BBC World)."
+        "Figyelmi pont: Argentina's bid to stop Falklands oil drilling rejected (BBC World).",
+        "Figyelmi pont: Two staff killed in Israeli strike on Gaza medical clinic, MSF says (BBC World).",
+        "Figyelmi pont: Pensions and benefits services still down after 'cyber incident' (BBC Technology)."
       ]
     },
     {
       "id": "watch",
       "title": "Mi számít igazán / Figyelmi szint",
       "items": [
-        "BBC World: Zelensky criticises 'strange' Trump-Putin friendship in BBC interview",
-        "BBC World: Hundreds of thousands still without power after storms hit US on Thanksgiving"
+        "BBC World: Argentina's bid to stop Falklands oil drilling rejected",
+        "BBC World: Two staff killed in Israeli strike on Gaza medical clinic, MSF says"
       ]
     }
   ],
   "sources": [
     {
-      "title": "Zelensky criticises 'strange' Trump-Putin friendship in BBC interview",
+      "title": "Argentina's bid to stop Falklands oil drilling rejected",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/c820q9wgrpyyo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-11-27"
+      "url": "https://www.bbc.co.uk/news/articles/c84gnq3qq9rno?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-11-28"
     },
     {
-      "title": "Hundreds of thousands still without power after storms hit US on Thanksgiving",
+      "title": "Two staff killed in Israeli strike on Gaza medical clinic, MSF says",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/cre3dj5n7dpwo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-11-27"
+      "url": "https://www.bbc.co.uk/news/articles/cm5y10yydln3o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-11-28"
     },
     {
-      "title": "Leaders clash in final Spain election debate as housing dominates run-in",
+      "title": "Afghanistan explosion kills 10 students and injures more than 100, official says",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/ckr5gr4g8gn5o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-11-27"
+      "url": "https://www.bbc.co.uk/news/articles/ckp80jyz6dl8o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-11-28"
     },
     {
-      "title": "Italy's former police chief rejected mafia inquiry allegations before death",
+      "title": "Spanish PM and rivals rally supporters in final pitch for votes",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/c69q8yjj1v0po?at_medium=RSS&at_campaign=rss",
+      "url": "https://www.bbc.co.uk/news/articles/c8wy5p4gdnwvo?at_medium=RSS&at_campaign=rss",
       "publishedAt": "2026-11-27"
     },
     {
-      "title": "Ex-media executive admits saying Australian child sex abuse survivor 'looking to be raped again'",
+      "title": "OpenAI counter-sues Apple over alleged theft of trade secrets",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/ckr5grlq78n9o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-11-27"
+      "url": "https://www.bbc.co.uk/news/articles/cm15ekqvlezeo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-11-28"
     },
     {
-      "title": "Mushroom murderer Erin Patterson launches last-ditch High Court appeal",
+      "title": "Eight killed in Peruvian military helicopter crash",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/ck053e1d3ly1o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-11-27"
+      "url": "https://www.bbc.co.uk/news/articles/cwp9d85mlp88o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-11-28"
     },
     {
-      "title": "Clashes mar European games as Macron condemns violence",
+      "title": "Australian wrestler Bronson Reed dies aged 38, WWE says",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/sport/football/articles/c69q8y5x03ywo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-11-27"
+      "url": "https://www.bbc.co.uk/news/articles/cvwy08g70ldko?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-11-28"
     },
     {
-      "title": "Millions of wives in South Asia unprotected from marital rape - study",
+      "title": "'Poison seller' Kenneth Law apologises in court to the families of his victims",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/cw074p95ye5do?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-11-27"
+      "url": "https://www.bbc.co.uk/news/articles/cmx2898wq2qjo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-11-28"
     },
     {
-      "title": "Hűtlen kezelés gyanúja merült fel a Magyar Posta átvilágításánál - Magyarország Kormánya",
-      "publisher": "Magyarország Kormánya",
-      "url": "https://news.google.com/rss/articles/CBMikwFBVV95cUxQNTlCUS11Szk1MkNiYU9OMnF2bnRqMnNfM2xVNk1Rc3Z3cGtEbzYwem55bzZDZG5WTW9TVWFKMElHSS1UeDlBSFpVMUo1blJKLWl2U2hzWlRucWhBLUo5dTFTMzlPSjBEY2N6WGhIWjhhM181c0I4VjY0NDV5dTBHTnV1TWYtR0s5Ukl1TXAwVDdwSHM?oc=5",
-      "publishedAt": "2026-11-27"
+      "title": "Labdarúgás: Magyarország 56. a CIES utánpótlásrangsorában - Utánpótlássport",
+      "publisher": "Utánpótlássport",
+      "url": "https://news.google.com/rss/articles/CBMinwFBVV95cUxNRGNVX2tZTWJfaG1IVTdMX2Z4ZmdyUW43VHctLU41bXRKajNPb1JfNDJGN3FWaU5XcW1LR3hhLXdGckY4aG03MGJyX2dCamhmVEF0ZGlkUEE5a21GX0VDVlhrYmRsZ3M4NThZSXVVRFRpOFR3VEZBOXVrSlU3X3plcUlrakRGNHFxajlGOVlzWDEtbDcxdnk3WVVKdXp4Qm8?oc=5",
+      "publishedAt": "2026-11-28"
     },
     {
-      "title": "Nemcsak vásárolná, gyártaná is Magyarország a Gidránokat - Infostart",
-      "publisher": "Infostart",
-      "url": "https://news.google.com/rss/articles/CBMimwFBVV95cUxOSEZHRzNCb3B2cGlkYU5PZ1lDY0R3cXJQUFV2cUp3Wkd4cHZSVjdmc0NLRlRDZnRlV2R5RWw0ZlZTQUJMUUxzR0FfejItLUVLb3ViOVRydkhDNUxjS3FoaXRXT2UxT3FfZU5jSmRfR1pQUnN2eG1oM1BxWkl5ZWFRZDJteXRqeGg1RmxLSGZ2ZmZiMWRtZGMwTHRvZw?oc=5",
-      "publishedAt": "2026-11-27"
-    },
-    {
-      "title": "CIES: Magyarország az 56. a labdarúgók utánpótlás rangsorában - Nemzeti Sport Online",
-      "publisher": "Nemzeti Sport Online",
-      "url": "https://news.google.com/rss/articles/CBMiswFBVV95cUxPNkVFM21NaS1xVE5EM3RkdTFQSXBrWVpDRGNZYnh3ejBXMWpoTFpaZGVnZ3hodTFGOUYzY2toVHF1bjJ6bHg1UlZ0dlZRSWJqNUcyRjdzNGlYZmR4Z3ZjMmQtUXdxQi0tZXpBekpqUmRGQlhMX3BnQ0F6Ry10OHcyZW9YMWJHUEphMnpaczF1OFp0OXp0a1hUSno5bDk5aHNveFZzM3RINUhiVVV0d2hOeWxVVQ?oc=5",
-      "publishedAt": "2026-11-27"
-    },
-    {
-      "title": "Feszült vita robbant ki az uniós pénzekről: Magyarország és több állam ellenzi az új ukrajnai hitelt - Portfolio.hu",
-      "publisher": "Portfolio.hu",
-      "url": "https://news.google.com/rss/articles/CBMi6wFBVV95cUxPbElDZUl2NkdMakt3SGo5UDlLYmxtNFVSTXZTOHdGajg2bklGTWV1U3RsSzRnak5BX1Vtb3BMekwzOHRBUFZTNG9Ob0dWM0Qzdll0LXB0cGdBTTJRdGZreXQ0Q0piN0hiM1VVS1hYbjJXX0lEMDdMX1Jma01MQm9odlo1WnotZ0tvN1pTdm04ZmJtczVVUDMtRDczazdHeXA0cTR4RVdFOEZUaVRrWjJibENXT2V1bmRRUGxlRTZfMTJBYmtXaF81QndFTHV1R0haTG5EUDN4WmJ1SGl5WHJTaTRTWktWSl85eVJV0gHwAUFVX3lxTE8yUUxSM3dEeFVnYko3TTlqZWd4ZTNJVVBUaVB1aTlidDBiNVFMTS14bENuaE1teTdNcFVJcVhBOVpkTTJDVU5mWVdLYTlEeThrdWhwQTVIRmFtcXpGZ2daQXZWNUV1SkdwelgwaTFzQWtrMWg3MWxPNk12dEpWTGRtcnBFT0R1TUFWVGhTQUd6czJRalpuRFV5c0JlNktJV1ZNVzYxU2lfb3BRaXAxblVLU2dWZGRnT2Y2MVc5OFl3cV8xVy1FLXBZeVZZWTRUd21EdFhqMGQteWNEbjl3dnhFRmppYzBINUtQVzJLcllxZA?oc=5",
-      "publishedAt": "2026-11-27"
-    },
-    {
-      "title": "Magyarország sem tudja elfogadni az EU 7 éves költségvetését a jelen állapotában - Euronews.com",
+      "title": "Stabilra javította Magyarország besorolását az S&P Global Ratings - Euronews.com",
       "publisher": "Euronews.com",
-      "url": "https://news.google.com/rss/articles/CBMimAFBVV95cUxNVXVoc2cyZV9TQ01Qek9teU5nUFBWQWZwZXNSMUJxMHJ1Wl9JM3lfM2JiMjMyWVBuZjlhUzFqUmtPc0NFQ2RyV3dGZHkyYWFGNHNnU3dfdUhESmRlTzB2b2pWVmxjVDB5VXM4a0hwUkY5RGxuRkVFTlp4RTNQLXhBbmVTa1VpYlAxZkwwd1F5WDNaY2FhZHlhRw?oc=5",
-      "publishedAt": "2026-11-27"
+      "url": "https://news.google.com/rss/articles/CBMioAFBVV95cUxNNTUxMjFKcnYtcXduMWRpRDFLRzl3c1AxOUlxSzR4S1EyYUJmaW1hTUNkMklBXzdJZE02MnFjMk4xaEY3T3A1WnZxVmJnVmdtN19mMnZHTmU1VUxOa2dsTFAtVkhTUXVYSUpfSFk4dTZfWkNTR2locU5tWkc0ZG1oOWpTdEVQMkdPNkR0Y1JacEt6dDFsc2JSU3lWNTQ0blRF?oc=5",
+      "publishedAt": "2026-11-28"
     },
     {
-      "title": "Döntött a kormány és a főváros a Fővárosi Közfejlesztések Tanácsán a budapesti Duna-menti rakpartok közös üzemeltetéséről. A megállapodás kiszámítható viszonyokat teremt a hajózásban, aminek köszönhetően a bevételeket (például a turistahajók, sétah - Facebook",
-      "publisher": "Facebook",
-      "url": "https://news.google.com/rss/articles/CBMiqAJBVV95cUxPcVM4b29FOEJrQTlXX0lSYmwwdXgtbFFWaXhGYXFMYWp2dHhHaDJ2XzhIOHREWDB2am5QYjYtOHhXLUdZdjc3ZTBLeGU1a0NodWo1MGZPVFlOaTlOdi1na1lQM2xRR3B1d0tFU01NbEl3Vmd1ck1NN0FXb2VXVTNKOTBhVXBZSkVsZnNFTUVFYXR4VlZBMnhPQzlwY0tUVVJ5VzJwclU0c09CdTM5V0JTdF9wcjU4X2lJd0dwRkw5VFo5NXFkRVIxT2ZTOXM4aXJhWHR4dktBVWh2T2stdWlBOVhKUnZuNlhvSEhpZ3Z2QTcxM2RPSk9HRERyQmp3b0o3d0JJdGg0VVVhQkVLVnhXUkE0NXlFNEk5NzVnRXFER2MyVDgyRXhGdg?oc=5",
-      "publishedAt": "2026-11-27"
+      "title": "G7: Az energiaárak jövőre végre Magyarország oldalára állhatnak - Telex",
+      "publisher": "Telex",
+      "url": "https://news.google.com/rss/articles/CBMikAFBVV95cUxPdTluVFhUd2FkX1hMUDBQSk5NbDNMellZLXpZQXdTdk1hYV9XektBX2RQZ3BSd1BMQ1ZyYW92SmlDTEZnN3BTelVCakFMekVtMWVleGR0VWZEQmhxMGczMHlDbHlDbGhXNU1DeDF1VDlLT0NMdEpQbDUzcWQ2aVV1dV9oN0EtZENoRHh1LVp0UWI?oc=5",
+      "publishedAt": "2026-11-28"
     },
     {
-      "title": "Megvan Magyarország 8 legszebb étterme - Roadster.hu",
-      "publisher": "Roadster.hu",
-      "url": "https://news.google.com/rss/articles/CBMiWEFVX3lxTE9jOE5WQkI2NXdvQnZQd3ZuVVhVODV0cS0wY3NZOTJ2bks4bTlhbmUzekU0REFIN09IOGtnZFI5allXaTQxUnV0d2h0cDJGS3ljMDNPeVlYV0g?oc=5",
-      "publishedAt": "2026-11-27"
+      "title": "100 éves az Italian Trade Agency – Magyarország 12,5 milliárd eurós partnere Olaszország - Piac&Profit",
+      "publisher": "Piac&Profit",
+      "url": "https://news.google.com/rss/articles/CBMiywFBVV95cUxNekRUa1U0RGxoTEVsSGZwQ2x3aUZkOG8wN001Ynp6WDlfS2xoZGdNYW4wWHNpTWNlSEltSTY5YzJNYVp4MUJfNWtscHJqNTI4VEhyWkRibTlPcFhLZVhHZ2lIRWNiVFZMYUo2bGxYd1lCVF9FdkRCLVpoNUR3bVRXMkdFVXRPU21ORGtSN2xEeXRHb0ZDZ0VPUnk0c09NeGZOV0ZiR0l5RnVMa2J5SUM0S3lCUWtfYmN0MWdsYTZPQXNxZV9aNTIxN1FFTQ?oc=5",
+      "publishedAt": "2026-11-28"
     },
     {
-      "title": "Donald Trump pusztító fegyvert szabadíthat a világra: Magyarország is a célkeresztbe került - Economx.hu",
-      "publisher": "Economx.hu",
-      "url": "https://news.google.com/rss/articles/CBMipgFBVV95cUxNRF9QamFUOFBZcXdOcHZBOXRBVW4wd0g3NHNqVjBWYktDVGFWZzJxaF93cnNNRUJ2TGNfT3JyeTBzTlBHVTQ2Z2hvWVQzUTRWejEtb3d4ZUlOaXdCRzVod3RLZUxjTVVaS1BhN1pxNHlWeGUxWHNDZ2xyZE9QSElzZjI4TE55UjNscXlrZF9NTmNKRG9Qb3hyb2I5aUNDbEJZbUQzVGxR?oc=5",
-      "publishedAt": "2026-11-27"
+      "title": "Kettészakadt Magyarország, itt a hótérkép - Infostart",
+      "publisher": "Infostart",
+      "url": "https://news.google.com/rss/articles/CBMihwFBVV95cUxNYmYwUTk5c0t3U2c1dzdWNURDUnhlczFyb3ZJaEs2U0g3NGpKS01CUDI3UGxVcUxSVXpYNXpCSFE1TlZjOG1hVVh2WDkxdndlMFhMUUN0SVlEUTlVR0dWQmNuVzUtTmV0R0c3UC1UWVVWT0ZObFljUy1ROEUwQ045R2J1OU9obDA?oc=5",
+      "publishedAt": "2026-11-28"
     },
     {
-      "title": "Faisal Islam: Why Trump's new tariffs are less of a threat",
-      "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/c6r7g4e3yep1o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-11-26"
+      "title": "Stabilra javította Magyarország hitelminősítési kilátását az S&P, lekerült a napirendről a leminősítés - Index.hu",
+      "publisher": "Index.hu",
+      "url": "https://news.google.com/rss/articles/CBMilAFBVV95cUxPUHJNcElwcDctaFRzdzNob1VXdW4ySGpTR1ZHZjdYaG8zS2plYVNHUWNJQ1c1S3lMVnNuQV9Yb1RNNTliZ0VQTkF3XzhlYndjVll4NjYySFA2TWRPbThoUWxoV0RFVVJLNXhidVhTTXNXcWlGdGJJV2t6X3Q0ZmN6QlFkVlRqVm4tQkw2V0NBSWZnNTUz?oc=5",
+      "publishedAt": "2026-11-28"
     },
     {
-      "title": "From £250 job to £9,000 bill: Inside the rogue trader networks scamming customers at scale",
-      "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/c65yme31k7m2o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-11-27"
+      "title": "Szemünk előtt szárad ki Magyarország: aggasztó számok láttak napvilágot - Agrárszektor",
+      "publisher": "Agrárszektor",
+      "url": "https://news.google.com/rss/articles/CBMiyAFBVV95cUxQVkx1RG5XQlNCOTBHLVF6R014R2hCZmxSdmdLQzlhbTIwRkhoVnRVZGJhS2wxdE1USVpmcEQxWFNhVUV2VkY5ZW95aXZCYjFaaUplUjN3aVFMbnh4a2YzNXc0YWo3amEyQlFieERzRlB6QXdVU0I1S1Q4dFkzZlozb2hVcjE3OUlQNzBjMnhseGxGUkFGU09WSVpmY2wwOUtPZFI2THRRVzc5SmJZWkZkeXB3WFZfZlhXa3FXUURhbmhVOG1xV0FodQ?oc=5",
+      "publishedAt": "2026-11-28"
     },
     {
-      "title": "UK to pay 'participation' fee to deliver EU deals",
-      "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/ck2057x387ego?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-11-27"
-    },
-    {
-      "title": "Asia made a big AI bet on Nvidia. What happens now?",
-      "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/cqevr4lnd1nxo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-11-27"
+      "title": "A végsőkig küzdöttek, de üres kézzel jönnek haza Svédországból a férfi kosarasok - M4 Sport",
+      "publisher": "M4 Sport",
+      "url": "https://news.google.com/rss/articles/CBMimAFBVV95cUxPb2tZN0dyVWxyWmNnMFNoSnhHYmdUMzhsMVloaHkwNWszTkNSUkJaY19heVdYZHZjTDdneXljZFVwa0ZQb1UwQ2V6ekZLTFJFRVlnQlhkZ2JZeGpOMEN2Zkc2aHluaUxQVmk3bWNxc1NwejhEVFdaLUl5M0ZScTdEdHpkeS1fOXhicl9CX280VEpKemxVQzdWeA?oc=5",
+      "publishedAt": "2026-11-28"
     },
     {
       "title": "My self-care ritual is a meal at a fancy restaurant - on my own",
@@ -204,22 +179,16 @@
       "publishedAt": "2026-11-27"
     },
     {
-      "title": "Why is there a shortage of 'wizard' elevator mechanics?",
-      "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/c52e8k19y94mo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-11-27"
+      "title": "Pensions and benefits services still down after 'cyber incident'",
+      "publisher": "BBC Technology",
+      "url": "https://www.bbc.co.uk/news/articles/cm1wrgqyq4d8o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-11-28"
     },
     {
-      "title": "Simon Jack: Is Poundland's US owner to blame for its collapse?",
-      "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/c62klzxvyzyqo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-11-26"
-    },
-    {
-      "title": "Millions of people to see average monthly mortgage payments rise by £100",
-      "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/cwg5r02zel9qo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-11-26"
+      "title": "How gamers are using AI and leaked files to clone Grand Theft Auto 6",
+      "publisher": "BBC Technology",
+      "url": "https://www.bbc.co.uk/news/articles/c64gn8pe5eeqo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-11-28"
     }
   ]
 }
