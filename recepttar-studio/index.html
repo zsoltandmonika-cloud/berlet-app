@@ -861,17 +861,35 @@
   const src=[0,.155,.335,.42,.76,1];
   const left=.155-.055*t,portrait=Math.min(.32,.18*scale),gap=.085-.04*t,content=.34+.06*t;
   const dst=[0,left,left+portrait,left+portrait+gap,left+portrait+gap+content,1];
-  const map=x=>{x=Math.max(0,Math.min(1,x));let i=0;while(i<src.length-2&&x>src[i+1])i++;return dst[i]+(x-src[i])*(dst[i+1]-dst[i])/(src[i+1]-src[i])};
+  // Keep the accepted top/portrait mapping. Widen only the bottom icon
+  // strip, with a gradual transition below the pink CTA.
+  const iconDst=dst.slice();
+  iconDst[3]=Math.max(dst[2]+.025,dst[3]-.022*t);
+  iconDst[4]=Math.min(.94,dst[4]+.075*t);
+  const bottomBlend=y=>Math.max(0,Math.min(1,(y-.665)/.045));
+  const rowDst=y=>{const k=bottomBlend(y);return dst.map((v,i)=>v+(iconDst[i]-v)*k)};
+  const map=(x,y=0)=>{x=Math.max(0,Math.min(1,x));let i=0;while(i<src.length-2&&x>src[i+1])i++;const d=rowDst(y);return d[i]+(x-src[i])*(d[i+1]-d[i])/(src[i+1]-src[i])};
   const dpr=Math.min(2,window.devicePixelRatio||1),cw=Math.round(w*dpr),ch=Math.round(h*dpr);
   try{
    canvas.width=cw;canvas.height=ch;
-   const sx=src.map(x=>Math.round(x*pic.naturalWidth)),dx=dst.map(x=>Math.round(x*cw));
-   for(let i=0;i<src.length-1;i++)ctx.drawImage(pic,sx[i],0,sx[i+1]-sx[i],pic.naturalHeight,dx[i],0,dx[i+1]-dx[i],ch);
+   const sx=src.map(x=>Math.round(x*pic.naturalWidth));
+   // Render the upper and lower areas independently; blend in narrow
+   // scanlines so the tabletop and decorative objects have no hard seam.
+   const band=(y0,y1,blendY)=>{
+    const sy0=Math.round(y0*pic.naturalHeight),sy1=Math.round(y1*pic.naturalHeight);
+    const dy0=Math.round(y0*ch),dy1=Math.round(y1*ch);
+    if(sy1<=sy0||dy1<=dy0)return;
+    const dx=rowDst(blendY).map(x=>Math.round(x*cw));
+    for(let i=0;i<src.length-1;i++)if(dx[i+1]>dx[i])ctx.drawImage(pic,sx[i],sy0,sx[i+1]-sx[i],sy1-sy0,dx[i],dy0,dx[i+1]-dx[i],dy1-dy0);
+   };
+   band(0,.665,0);
+   for(let j=0;j<12;j++){const y0=.665+.045*j/12,y1=.665+.045*(j+1)/12;band(y0,y1,(y0+y1)/2)}
+   band(.71,1,1);
    controls.forEach(e=>{e.style.removeProperty("left");e.style.removeProperty("width")});
    controls.forEach(e=>{
     const x=e.offsetLeft/w,end=Math.min(1,(e.offsetLeft+e.offsetWidth)/w);
     if(e.id==="homeTimerBtn"){const center=(map(x)+map(end))/2;e.style.setProperty("left",Math.max(0,Math.min(1-e.offsetWidth/w,center-e.offsetWidth/w/2))*100+"%","important")}
-    else{e.style.setProperty("left",map(x)*100+"%","important");e.style.setProperty("width",Math.max(0,map(end)-map(x))*100+"%","important")}
+    else{const y=e.matches(".banner-hotspot-stock,.banner-hotspot-time,.banner-hotspot-avoid,.banner-hotspot-personal")?1:0;e.style.setProperty("left",map(x,y)*100+"%","important");e.style.setProperty("width",Math.max(0,map(end,y)-map(x,y))*100+"%","important")}
    });
    last=key;
   }catch(e){reset()}
