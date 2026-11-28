@@ -1279,7 +1279,7 @@ async function computeRoute({useForm=false}={}){
   if(PROFILE==="zsolt"&&item.id==="zsolt-home-to-morgan-stanley"&&
      date===item.arrivalTargetDate){showMorganInterview(item,date);return}
   state.morganPlan=null;state.familyPlan=null;
-  if(isMonikaFamilyCorridor(item)){
+  if(false&&isMonikaFamilyCorridor(item)){
    state.result=null;state.full260=null;state.lastNext=null;
    $("heroTime").textContent="--:--";$("countdown").textContent="--:--";
    $("heroDetail").textContent="A 260 / 17–19 / 4–6 menetrend ellenőrzése…";
