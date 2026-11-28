@@ -840,7 +840,7 @@
 <script src="csabai-burgonyaleves-2026.js?v=1"></script>
 <script src="../healthhub/nutrition/hh-cookbook-portion-math-v1154.js?v=1154"></script>
 <script src="recipe-asset-cache-v1.js?v=1-local-first"></script>
-<script src="app-cf-book-photo-v3.js?v=20261128-1"></script>
+<script src="app-cf-book-home-v4.js?v=20261128-1"></script>
 <script src="hh-nutrition-export-v1154.js?v=1160-visible-button"></script>
 <script src="hh-nutri-cf-preview.js?v=1168-cloudflare-pilot"></script>
 
@@ -849,6 +849,7 @@
 <script defer src="/berlet-app/sh9/shared/sh9-language-bridge-v1.js?v=2-module-names"></script>
 <script async src="/berlet-app/sh9/shared/sho-refresh-sound-v1.js?v=1"></script>
 <style id="lenaBookPagesV1">
+html.book-home-reset-v1{scroll-snap-type:none!important;scroll-behavior:auto!important}
 .book-nutri{display:none}
 @media(max-width:720px) and (orientation:portrait){
  html:has(#homeView:not([hidden])):not(:has(dialog[open])){
@@ -1043,6 +1044,7 @@
       if(done)return;done=true;clearTimeout(timer);restore();
       window.removeEventListener("touchstart",cancel,true);
       window.removeEventListener("wheel",cancel,true);
+      document.removeEventListener("lena:book-home",cancel);
       if(arrived&&!reduce)document.dispatchEvent(new Event("lena:book-wood-click"));
      }
      function cancel(){finish(false)}
@@ -1083,6 +1085,7 @@
      }
      window.addEventListener("touchstart",cancel,{capture:true,passive:true});
      window.addEventListener("wheel",cancel,{capture:true,passive:true});
+     document.addEventListener("lena:book-home",cancel,{once:true});
      timer=setTimeout(jump,160);
      setTimeout(()=>finish(false),3000);
     }
@@ -1093,6 +1096,7 @@
    try{rec.start()}catch(_){stop(session,errorText(""))}
   });
  }
+ document.addEventListener("lena:book-home",()=>{if(current)stop(current)});
  dialog?.addEventListener("close",()=>{if(current&&!current.p.search)stop(current)});
  document.addEventListener("visibilitychange",()=>{if(document.hidden&&current)stop(current)});
  if(home&&typeof MutationObserver==="function")new MutationObserver(()=>{if(home.hidden&&current?.p.search)stop(current)}).observe(home,{attributes:true,attributeFilter:["hidden"]});
