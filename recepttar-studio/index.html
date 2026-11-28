@@ -868,6 +868,75 @@
  window.addEventListener("resize",measure,{passive:true});measure();
 })();
 </script>
+<script id="lenaBookSnapFeedbackV1">
+(function(){
+ const grid=document.getElementById("grid"),home=document.getElementById("homeView"),header=document.querySelector(".app-header");
+ if(!grid||!home||!header)return;
+ const mq=matchMedia("(max-width:720px) and (orientation:portrait)");
+ const motion=matchMedia("(prefers-reduced-motion: reduce)");
+ let audio=null,lastId=null,armed=false,lastGesture=0,lastFeedback=0,timer=0,touching=false;
+ const active=()=>mq.matches&&!home.hidden&&!document.hidden&&!document.querySelector("dialog[open]");
+ function selected(){
+  if(!active())return null;
+  const target=header.getBoundingClientRect().bottom+6;
+  let best=null,dist=Infinity;
+  for(const card of grid.children){
+   const delta=Math.abs(card.getBoundingClientRect().top-target);
+   if(delta<dist){best=card;dist=delta}
+  }
+  return best&&dist<=8?String(best.dataset.recipeId||"")||null:null;
+ }
+ function unlock(){
+  try{
+   const Audio=window.AudioContext||window.webkitAudioContext;
+   if(!Audio)return;
+   if(!audio)audio=new Audio();
+   if(audio.state==="suspended")audio.resume().catch(()=>{});
+  }catch(_){}
+ }
+ function feedback(){
+  if(motion.matches)return;
+  try{navigator.vibrate?.(9)}catch(_){}
+  if(!audio||audio.state!=="running")return;
+  try{
+   const t=audio.currentTime;
+   // Quiet, short wooden click, not a notification beep.
+   const length=Math.ceil(audio.sampleRate*.032),buffer=audio.createBuffer(1,length,audio.sampleRate),samples=buffer.getChannelData(0);
+   for(let i=0;i<length;i++){const x=i/audio.sampleRate;samples[i]=(Math.random()*2-1)*Math.exp(-x*175)}
+   const src=audio.createBufferSource(),filter=audio.createBiquadFilter(),gain=audio.createGain();
+   src.buffer=buffer;filter.type="bandpass";filter.frequency.value=1450;filter.Q.value=.85;
+   gain.gain.setValueAtTime(.055,t);gain.gain.exponentialRampToValueAtTime(.0001,t+.04);
+   src.connect(filter);filter.connect(gain);gain.connect(audio.destination);src.start(t);src.stop(t+.04);
+   src.onended=()=>{src.disconnect();filter.disconnect();gain.disconnect()};
+  }catch(_){}
+ }
+ function reset(){clearTimeout(timer);armed=false;touching=false;lastId=selected()}
+ function begin(){if(!active())return;unlock();lastGesture=performance.now();if(!armed){lastId=selected();armed=true}}
+ function settle(){
+  clearTimeout(timer);
+  if(!active()){reset();return}
+  if(touching)return;
+  const now=performance.now(),id=selected();
+  if(!armed||now-lastGesture>2500){lastId=id;armed=false;return}
+  if(id&&id!==lastId&&now-lastFeedback>130){lastFeedback=now;feedback()}
+  lastId=id;armed=false;
+ }
+ function schedule(){clearTimeout(timer);timer=setTimeout(settle,135)}
+ // Activate only through genuine scrolling gestures, never data refreshes.
+ window.addEventListener("touchstart",e=>{if(active()&&home.contains(e.target)){touching=true;begin()}},{passive:true});
+ window.addEventListener("touchmove",e=>{if(touching&&active()){lastGesture=performance.now();armed=true}},{passive:true});
+ window.addEventListener("touchend",()=>{if(touching){touching=false;lastGesture=performance.now();schedule()}},{passive:true});
+ window.addEventListener("touchcancel",()=>{touching=false;schedule()},{passive:true});
+ window.addEventListener("wheel",e=>{if(active()&&home.contains(e.target)&&Math.abs(e.deltaY)>Math.abs(e.deltaX)){begin();schedule()}},{passive:true});
+ window.addEventListener("keydown",e=>{if(active()&&["PageDown","PageUp","ArrowDown","ArrowUp"," "].includes(e.key)&&!e.target.matches?.("input,textarea,select,button,[contenteditable]")){begin();schedule()}});
+ window.addEventListener("scroll",()=>{if(armed)schedule()},{passive:true});
+ document.addEventListener("scrollend",settle,{passive:true});
+ window.addEventListener("resize",reset,{passive:true});
+ document.addEventListener("visibilitychange",reset);
+ if(typeof MutationObserver==="function"){new MutationObserver(reset).observe(grid,{childList:true});new MutationObserver(reset).observe(home,{attributes:true,attributeFilter:["hidden"]})}
+ reset();
+})();
+</script>
 <style id="lenaHeroMobileFitV1">
 .lena-hero-corrected-v2{display:none}
 @media(max-width:720px) and (orientation:portrait){
