@@ -821,6 +821,49 @@
 <script defer src="/berlet-app/sh9/shared/sh9-golden-bottom-nav-v924.js?v=924-unified&notv=20261122"></script>
 <script defer src="/berlet-app/sh9/shared/sh9-language-bridge-v1.js?v=2-module-names"></script>
 <script async src="/berlet-app/sh9/shared/sho-refresh-sound-v1.js?v=1"></script>
+<style id="lenaHeroMobileFitV1">
+/* Mobile home: occupy the first viewport with the hero and controls. */
+@media(max-width:720px) and (orientation:portrait){
+ #homeView .lena-master-banner.lena-master-banner-final{
+  height:var(--lena-hero-fit-height,clamp(170px,26vw + 90px,245px))!important;
+  min-height:0!important;
+ }
+ #homeView .lena-master-banner.lena-master-banner-final>img{
+  width:100%!important;height:100%!important;object-fit:fill!important;
+ }
+}
+</style>
+<script id="lenaHeroMobileFitScriptV1">
+(function(){
+ const banner=document.querySelector("#homeView .lena-master-banner-final"),
+ home=document.getElementById("homeView"),grid=document.getElementById("grid"),nav=document.querySelector(".bottom-nav");
+ if(!banner||!home||!grid||!nav)return;
+ const mq=matchMedia("(max-width:720px) and (orientation:portrait)");
+ const pic=banner.querySelector(":scope > img");
+ let frame=0;
+ function fit(){
+  frame=0;
+  if(!mq.matches){banner.style.removeProperty("--lena-hero-fit-height");return}
+  if(home.hidden||!banner.getClientRects().length)return;
+  if(window.visualViewport&&window.visualViewport.height<window.innerHeight*.75)return;
+  const b=banner.getBoundingClientRect(),g=grid.getBoundingClientRect(),n=nav.getBoundingClientRect();
+  const topOfNav=Math.min(n.top,window.innerHeight);
+  const ratio=pic?.naturalWidth&&pic?.naturalHeight?pic.naturalHeight/pic.naturalWidth:0.29;
+  const natural=Math.ceil(b.width*ratio);
+  // Compare document coordinates, so scrolling never grows the banner.
+  const target=Math.round(b.height+topOfNav-g.top-window.scrollY+3);
+  const height=Math.max(natural,Math.min(Math.round(b.width*.72),target));
+  if(Math.abs(b.height-height)>1)banner.style.setProperty("--lena-hero-fit-height",height+"px");
+ }
+ function queue(){if(!frame)frame=requestAnimationFrame(fit)}
+ window.addEventListener("resize",queue,{passive:true});
+ window.addEventListener("orientationchange",queue,{passive:true});
+ pic?.addEventListener("load",queue);
+ if(typeof ResizeObserver==="function"){const observer=new ResizeObserver(queue);for(const el of [document.querySelector(".app-header"),home.querySelector(".search-section"),home.querySelector(".nutri-golden-batch-v1155"),home.querySelector(".count-row"),nav])if(el)observer.observe(el)}
+ if(typeof MutationObserver==="function")new MutationObserver(queue).observe(home,{attributes:true,attributeFilter:["hidden"]});
+ queue();if(document.fonts?.ready)document.fonts.ready.then(queue);
+})();
+</script>
 <script id="lenaSpiceScriptV1">
 (function(){"use strict";
 const rows=[["anise","Ánizs","Anise"],["bay","Babérlevél","Bay leaf","Old Bay feliratú tároló"],["basil","Bazsalikom","Basil"],["pepper","Bors","Pepper"],["juniper","Boróka","Juniper"],["savory","Borsikafű (csombor, csombord)","Savory"],["peppermint","Borsmenta","Peppermint"],["chili","Chilipaprika","Chili pepper"],["star-anise","Csillagánizs","Star anise"],["fennel","Édeskömény","Fennel"],["fennel-seeds","Édesköménymag","Fennel seeds"],["cinnamon","Fahéj","Cinnamon"],["paprika","Fűszerpaprika","Paprika"],["ginger","Gyömbér","Ginger"],["thyme","Kakukkfű","Thyme"],["dill","Kapor","Dill"],["cardamom","Kardamom","Cardamom"],["caraway","Kömény","Caraway"],["caraway-seeds","Köménymag","Caraway seeds"],["coriander","Koriander","Coriander / Cilantro"],["turmeric","Kurkuma","Turmeric"],["lavender","Levendula","Lavender"],["marjoram","Majoránna","Marjoram"],["mint","Menta","Mint"],["chives","Metélőhagyma","Chives"],["oregano","Oregánó","Oregano"],["parsley","Petrezselyem","Parsley"],["rosemary","Rozmaring","Rosemary"],["cumin","Római kömény","Cumin"],["saffron","Sáfrány","Saffron"],["clove","Szegfűszeg","Clove"],["nutmeg","Szerecsendió","Nutmeg"],["tarragon","Tárkony","Tarragon"],["horseradish","Torma","Horseradish"],["chervil","Turbolya","Chervil"],["vanilla","Vaníliarúd","Vanilla bean"],["sage","Zsálya","Sage"]];
