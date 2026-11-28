@@ -102,8 +102,9 @@
 <circle cx="50" cy="50" r="32.5" fill="url(#lenaClockFaceV1)" stroke="#37281f" stroke-width="1.4"/>
 <g stroke="#57412d" stroke-linecap="round"><path d="M50 24V32" transform="rotate(0 50 50)" stroke-width="2.4"/><path d="M50 24V28" transform="rotate(30 50 50)" stroke-width="1.6"/><path d="M50 24V28" transform="rotate(60 50 50)" stroke-width="1.6"/><path d="M50 24V32" transform="rotate(90 50 50)" stroke-width="2.4"/><path d="M50 24V28" transform="rotate(120 50 50)" stroke-width="1.6"/><path d="M50 24V28" transform="rotate(150 50 50)" stroke-width="1.6"/><path d="M50 24V32" transform="rotate(180 50 50)" stroke-width="2.4"/><path d="M50 24V28" transform="rotate(210 50 50)" stroke-width="1.6"/><path d="M50 24V28" transform="rotate(240 50 50)" stroke-width="1.6"/><path d="M50 24V32" transform="rotate(270 50 50)" stroke-width="2.4"/><path d="M50 24V28" transform="rotate(300 50 50)" stroke-width="1.6"/><path d="M50 24V28" transform="rotate(330 50 50)" stroke-width="1.6"/></g>
 <g fill="#513b29" font-family="Georgia,serif" font-size="8" font-weight="bold" text-anchor="middle"><text x="50" y="23">12</text><text x="78" y="53">3</text><text x="50" y="82">6</text><text x="22" y="53">9</text></g>
-<path d="M50 50L37 39M50 50L63 30" fill="none" stroke="#35271c" stroke-width="4" stroke-linecap="round"/>
-<path d="M48 54L62 60" fill="none" stroke="#9e4133" stroke-width="1.8" stroke-linecap="round"/>
+<path id="lenaClockHourV1" d="M50 50V34" fill="none" stroke="#35271c" stroke-width="4" stroke-linecap="round"/>
+<path id="lenaClockMinuteV1" d="M50 50V25" fill="none" stroke="#35271c" stroke-width="3" stroke-linecap="round"/>
+<path id="lenaClockSecondV1" d="M50 56V23" fill="none" stroke="#9e4133" stroke-width="1.6" stroke-linecap="round"/>
 <circle cx="50" cy="50" r="3.1" fill="#b48748" stroke="#39281a" stroke-width="1.2"/>
 <text x="50" y="68" text-anchor="middle" fill="#694828" font-family="system-ui,sans-serif" font-size="7.5" font-weight="800" letter-spacing="1">TIMER</text>
 <path d="M14 37A38 38 0 0 1 40 14" stroke="#ffdfa8" stroke-width="1.5" opacity=".48" fill="none" stroke-linecap="round"/>
@@ -1102,6 +1103,30 @@
 #homeTimerBtn>span:last-child{display:none}
 #homeTimerBtn.home-timer-launch:hover{box-shadow:0 3px 10px rgba(0,0,0,.55),0 0 7px rgba(223,176,112,.25)!important}
 </style>
+<script id="lenaLiveWoodClockV1">
+(function(){
+ const button=document.getElementById("homeTimerBtn"),home=document.getElementById("homeView");
+ const hour=document.getElementById("lenaClockHourV1"),minute=document.getElementById("lenaClockMinuteV1"),second=document.getElementById("lenaClockSecondV1");
+ if(!button||!home||!hour||!minute||!second)return;
+ let timer=0,visible=true,lastMinute="";
+ function angles(d){const s=d.getSeconds(),m=d.getMinutes(),h=d.getHours()%12;return [h*30+m*.5+s/120,m*6+s*.1,s*6]}
+ function refresh(){
+  clearTimeout(timer);
+  if(document.hidden||home.hidden||!visible)return;
+  const now=new Date(),a=angles(now);
+  [hour,minute,second].forEach((el,i)=>el.setAttribute("transform","rotate("+a[i]+" 50 50)"));
+  const time=String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0");
+  if(time!==lastMinute){button.title="Golden Timer · "+time;button.setAttribute("aria-label","Pontos idő: "+time+". Léna Golden Timer megnyitása");lastMinute=time}
+  timer=setTimeout(refresh,1000-now.getMilliseconds()+12);
+ }
+ document.addEventListener("visibilitychange",refresh);
+ window.addEventListener("pageshow",refresh);
+ window.addEventListener("pagehide",()=>clearTimeout(timer));
+ if(typeof MutationObserver==="function")new MutationObserver(refresh).observe(home,{attributes:true,attributeFilter:["hidden"]});
+ if(typeof IntersectionObserver==="function")new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;refresh()}).observe(button);
+ refresh();
+})();
+</script>
 <style id="lenaHeroMobileFitV1">
 .lena-hero-corrected-v2{display:none}
 @media(max-width:720px) and (orientation:portrait){
