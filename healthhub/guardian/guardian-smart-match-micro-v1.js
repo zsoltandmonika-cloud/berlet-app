@@ -7,6 +7,18 @@
  "use strict";
  const PANEL="guardianSmartMatchMicroV1";
  const SOURCE="hhSmartMatchPinV1";
+ // Canonical route IDs only; unknown/custom IDs must not display a guessed destination.
+ function destinationForRoute(id,profile){
+  if(profile==="m"){
+   if(id==="monika-home-to-office"||id==="home-citronella-260")return ["TO WORK","work"];
+   if(id==="monika-260"||id==="family-david-anna-to-home")return ["TO HOME","home"];
+   if(id==="family-home-to-david-anna")return ["TO DÁVID","family"];
+  }else if(profile==="z"){
+   if(id==="zsolt-david-anna-to-home")return ["TO HOME","home"];
+   if(id==="zsolt-home-to-david-anna")return ["TO DÁVID","family"];
+  }
+  return null;
+ }
  function mount(){
   if(d.documentElement.dataset.hhDevicePackLiveV1056!=="on")return false;
   const host=d.getElementById("guardianDevicePackLogoV1054");
@@ -45,7 +57,10 @@
   transfer.hidden=true;
   const foot=d.createElement("div");
   foot.className="hh-smm-foot-v2";
-  foot.append(note,transfer);
+  const destination=d.createElement("span");
+  destination.className="hh-smm-destination-v1";
+  destination.hidden=true;
+  foot.append(note,transfer,destination);
   display.append(top,core,foot);
   // The original logo remains in the DOM, for instant CSS rollback.
   host.appendChild(display);
@@ -73,9 +88,14 @@
   }
   function update(){
    const source=d.getElementById(SOURCE);
-   if(!source)return;
+   if(!source){destination.hidden=true;destination.textContent="";return;}
    const state=source.dataset.state||"idle";
    display.href=routeHref(source);
+   const params=new URL(display.href,w.location.href).searchParams;
+   const target=params.get("pinned")==="1"?destinationForRoute(params.get("id"),params.get("profile")):null;
+   destination.textContent=target?.[0]||"";
+   destination.dataset.destination=target?.[1]||"";
+   destination.hidden=!target;
    const candidate=source.querySelector("#hhSmartMatchPinTimeV1")?.textContent?.trim()||"";
    const line=source.querySelector(".hh-smart-match-pin-label")?.textContent?.trim()||"";
    const detail=source.querySelector("#hhSmartMatchPinNoteV1")?.textContent?.trim()||"";
@@ -99,12 +119,13 @@
     state==="inactive"?"Nincs aktív indulás":
     "Indulási adatra vár";
    display.title="Smart Match · "+(valid?"260-as menetrendi indulás "+candidate+" · "+detail:note.textContent)+
-    " · Tájékoztató kijelző, nem BKK Live";
+    (target?" · "+target[0]:"")+" · Tájékoztató kijelző, nem BKK Live";
    display.dataset.status=valid?"ready":"inactive";
    const isRouteLink=new URL(display.href,w.location.href).searchParams.get("pinned")==="1";
    display.setAttribute("aria-label",valid?
     "Aktuális Smart Match "+(isRouteLink?"útvonal":"főoldal")+" megnyitása · "+route.textContent+" · menetrend szerinti indulás "+candidate:
     "Aktuális Smart Match "+(isRouteLink?"útvonal":"főoldal")+" megnyitása");
+   if(target)display.setAttribute("aria-label",display.getAttribute("aria-label")+" · "+target[0]);
   }
   function attach(){
    const source=d.getElementById(SOURCE);
@@ -142,5 +163,5 @@
  }
  if(d.readyState==="loading")d.addEventListener("DOMContentLoaded",mount,{once:true});
  else if(!mount())d.addEventListener("DOMContentLoaded",mount,{once:true});
- w.HH_GUARDIAN_SMART_MATCH_MICRO_V1=Object.freeze({mount});
+ w.HH_GUARDIAN_SMART_MATCH_MICRO_V1=Object.freeze({mount,destinationForRoute});
 })(window,document);
