@@ -121,3 +121,19 @@ html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
 .hh-smart-match-micro-v1:active{
  filter:brightness(1.08)!important;
 }
+
+/* Destination is presentation only, within the existing bottom row. */
+html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
+.hh-smm-destination-v1{
+ flex:0 0 auto!important;white-space:nowrap!important;
+ font:850 clamp(7px,1.8vw,10px)/1.08 system-ui,sans-serif!important;
+ letter-spacing:0!important;text-align:right!important;
+}
+html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
+.hh-smm-destination-v1[hidden]{display:none!important}
+html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
+.hh-smm-destination-v1[data-destination="home"]{color:#69e6b2!important}
+html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
+.hh-smm-destination-v1[data-destination="work"]{color:#70c8ff!important}
+html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
+.hh-smm-destination-v1[data-destination="family"]{color:#ffd479!important}
