@@ -1002,28 +1002,64 @@
     stop(session);
     if(p.search){
      const query=p.field.value;
-     requestAnimationFrame(()=>{
-      if(home?.hidden||document.hidden||dialog?.open||p.field.value!==query)return;
-      const card=document.querySelector("#grid > .card");
-      if(!card){tell(p,"Nincs találat erre a keresésre.",4500);return}
-      const header=document.querySelector(".app-header");
-      const offset=(header?.getBoundingClientRect().bottom||0)+6;
-      const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
-      const top=Math.max(0,window.scrollY+card.getBoundingClientRect().top-offset);
-      const moving=Math.abs(window.scrollY-top)>8;
-      window.scrollTo({top,behavior:reduce?"instant":"smooth"});
-      if(!moving)return;
-      // Play the existing wood click only when the requested card actually lands.
-      const started=performance.now();
-      function checkArrival(){
-       if(home?.hidden||document.hidden||dialog?.open||p.field.value!==query||!card.isConnected)return;
-       const target=(header?.getBoundingClientRect().bottom||0)+6;
-       if(Math.abs(card.getBoundingClientRect().top-target)<=8){
-        if(!reduce)document.dispatchEvent(new Event("lena:book-wood-click"));
-       }else if(performance.now()-started<1800)requestAnimationFrame(checkArrival);
-      }
-      requestAnimationFrame(checkArrival);
-     });
+     // Mandatory snap can trap a smooth programmatic jump on the intro page.
+     // Release it only during the explicit voice jump, then restore it.
+     const root=document.documentElement;
+     const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+     const valid=()=>!home?.hidden&&!dialog?.open&&p.field.value===query;
+     let released=false,done=false,previousSnap="",previousPriority="",timer=0;
+     function restore(){
+      if(!released)return;
+      if(previousSnap)root.style.setProperty("scroll-snap-type",previousSnap,previousPriority);
+      else root.style.removeProperty("scroll-snap-type");
+      released=false;
+     }
+     function finish(arrived){
+      if(done)return;done=true;clearTimeout(timer);restore();
+      window.removeEventListener("touchstart",cancel,true);
+      window.removeEventListener("wheel",cancel,true);
+      if(arrived&&!reduce)document.dispatchEvent(new Event("lena:book-wood-click"));
+     }
+     function cancel(){finish(false)}
+     function target(){return document.querySelector("#grid > .card")}
+     function offset(){return (document.querySelector(".app-header")?.getBoundingClientRect().height||0)+6}
+     function delta(card){return card.getBoundingClientRect().top-offset()}
+     function jump(){
+      if(done||!valid()){finish(false);return}
+      if(document.hidden){timer=setTimeout(jump,100);return}
+      const card=target();
+      if(!card){tell(p,"Nincs találat erre a keresésre.",4500);finish(false);return}
+      previousSnap=root.style.getPropertyValue("scroll-snap-type");previousPriority=root.style.getPropertyPriority("scroll-snap-type");
+      root.style.setProperty("scroll-snap-type","none","important");released=true;
+      const active=document.activeElement;if(active===p.field||active===p.button)active.blur();
+      const position=()=>Math.max(0,window.scrollY+delta(target()||card));
+      const moving=Math.abs(delta(card))>8;
+      if(!moving){finish(false);return}
+      // Re-read after the voice UI and browser viewport have settled.
+      requestAnimationFrame(()=>{
+       if(done||!valid()){finish(false);return}
+       window.scrollTo({top:position(),behavior:reduce?"instant":"smooth"});
+       const started=performance.now();
+       function check(){
+        if(done||!valid()){finish(false);return}
+        const c=target();if(!c){finish(false);return}
+        if(Math.abs(delta(c))<=8){finish(true);return}
+        if(performance.now()-started<650){requestAnimationFrame(check);return}
+        // Android WebView/Chrome can ignore or interrupt a smooth scroll.
+        // Fall back to an immediate, exact position before re-enabling snap.
+        window.scrollTo({top:position(),behavior:"instant"});
+        requestAnimationFrame(()=>{
+         if(done||!valid()){finish(false);return}
+         const actual=target();finish(!!actual&&Math.abs(delta(actual))<=12);
+        });
+       }
+       requestAnimationFrame(check);
+      });
+     }
+     window.addEventListener("touchstart",cancel,{capture:true,passive:true});
+     window.addEventListener("wheel",cancel,{capture:true,passive:true});
+     timer=setTimeout(jump,160);
+     setTimeout(()=>finish(false),3000);
     }
    };
    rec.onerror=e=>{if(current===session)stop(session,e.error==="aborted"?"":errorText(e.error))};
