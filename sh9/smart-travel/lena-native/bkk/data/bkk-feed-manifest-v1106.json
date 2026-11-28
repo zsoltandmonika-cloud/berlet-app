@@ -5,7 +5,7 @@
   "sourceSha256": "a15211fde585a545294fc383ffc169cff44269e18de8fe54a448a1bc3a43ae9b",
   "bytes": 6525612,
   "maxBytes": 9437184,
-  "validatedAt": "2026-11-28T15:28:25.219814Z",
+  "validatedAt": "2026-11-28T17:33:08.950564Z",
   "capacity": {
     "selectedStopTimeRows": 255609,
     "allocatedRows": 400000,
