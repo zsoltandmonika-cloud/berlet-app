@@ -297,6 +297,14 @@ function renderClock(){
   if(state.loaded&&budapestDay(now)!==state.day)refresh({force:true});
   return;
  }
+ if(future.family){
+  const time=clock(future.displayMs),today=future.date===budapestDay(now);
+  const label=document.getElementById(HOST_ID)?.querySelector(".hh-smart-match-pin-label");
+  if(label)label.textContent="📌 SMART MATCH";
+  setView({time,note:(today?"":"Holnap · ")+future.lines+" · ≈ érkezés "+clock(future.arrivalMs),
+   title:"Smart Match · "+stageText(state.item)+" · becsült indulás "+time+" · "+future.lines+" · BKK statikus menetrend, nem élő",status:"ready",link});
+  return;
+ }
  const time=clock(future.displayMs),isToday=future.date===budapestDay(now);
  const from=future.dir==="work"?"Otthonról":"Irodából";
  const leave=future.leaveMs!=null?clock(future.leaveMs):null;
@@ -340,7 +348,9 @@ async function updateSchedule({force=false}={}){
  }
  // Zsolt's three-leg family routes are saved drafts, not computed timetables.
  // Never fabricate a departure or download BKK just to display a draft.
- if(state.item.multiLegDraft===true){
+ const monikaFamily=state.item.profile==="monika"&&state.item.multiLegDraft===true&&
+  ["family-home-to-david-anna","family-david-anna-to-home"].includes(state.item.id);
+ if(state.item.multiLegDraft===true&&!monikaFamily){
   state.entries=[];state.loaded=null;
   setView({time:"—",note:"3 járatos útvonal · menetrendi párosítás még nincs",
    title:"Smart Match · "+stageText(state.item)+" · a menetrendi illesztés fejlesztés alatt",
@@ -353,8 +363,8 @@ async function updateSchedule({force=false}={}){
  }
  state.loading=true;state.day=day;
  const item=state.item,requestedId=state.id;
- setView({time:"…",note:"260-as menetrend",status:"loading",
-  title:"Smart Match · teljes BKK 260-as menetrend betöltése",link:currentLink(item)});
+ setView({time:"…",note:monikaFamily?"260 / 17–19 / 4–6":"260-as menetrend",status:"loading",
+  title:monikaFamily?"Smart Match · budai rakparti családi útvonal menetrendje":"Smart Match · teljes BKK 260-as menetrend betöltése",link:currentLink(item)});
  try{
   // Same verified BKK feed and exact stop/boarding-platform matching as
   // the full-screen Smart Match V3.4. Never use only green transfer matches
@@ -363,7 +373,16 @@ async function updateSchedule({force=false}={}){
   const {data,manifest}=await readOfficialSnapshot();
   const dates=[day,nextDay(day)],out=[];
   const dir=bus260DirectionForTemplate(item);
-  if(dir){
+  if(monikaFamily){
+   const family=await import("./smart-260-connect/family-corridor-v1.mjs?v=1");
+   const extra=await family.readFamily46();
+   for(const date of dates){
+    if(date<data.feedStart||date>data.feedEnd||date<extra.data.feedStart||date>extra.data.feedEnd)continue;
+    const plan=family.familyConnections(data,extra.data,date,item);
+    for(const row of plan.rows)out.push({date,displayMs:row.leaveMs,leaveMs:row.leaveMs,
+     family:true,lines:row.legs.map(l=>l.line).join(" → "),arrivalMs:row.arrivalMs,match:true});
+   }
+  }else if(dir){
    for(const date of dates){
     if(date<data.feedStart||date>data.feedEnd)continue;
     const full=full260Timetable(data,date,dir);
@@ -397,7 +416,7 @@ async function updateSchedule({force=false}={}){
  }catch(_){
   if(state.id!==requestedId)return;
   state.entries=[];state.loaded=null;
-  setView({time:"–:–",note:stageText(item)+" · Menetrend nem elérhető",status:"error",
+  setView({time:"–:–",note:monikaFamily?"4/6 menetrendi kiegészítés még nem érhető el":stageText(item)+" · Menetrend nem elérhető",status:"error",
    title:"Smart Match · "+stageText(item)+" · nem sikerült ellenőrizni a BKK-menetrendet",
    link:currentLink(item)});
  }finally{
