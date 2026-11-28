@@ -832,6 +832,14 @@
   width:100%!important;height:100%!important;object-fit:fill!important;
  }
  #homeView .lena-hero-corrected-v2{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;z-index:1}
+ #homeView .lena-master-banner-final #lenaSpiceOpenV1{
+  top:max(0px,calc(5% - 5px))!important;height:calc(34% + 10px)!important;min-height:54px!important;
+ }
+}
+@media(max-width:500px) and (orientation:portrait){
+ #homeView .lena-master-banner-final #lenaSpiceOpenV1{
+  top:max(0px,calc(4% - 5px))!important;height:calc(37% + 10px)!important;
+ }
 }
 </style>
 <script id="lenaHeroMobileFitScriptV1">
@@ -888,7 +896,12 @@
    controls.forEach(e=>{e.style.removeProperty("left");e.style.removeProperty("width")});
    controls.forEach(e=>{
     const x=e.offsetLeft/w,end=Math.min(1,(e.offsetLeft+e.offsetWidth)/w);
-    if(e.id==="homeTimerBtn"){const center=(map(x)+map(end))/2;e.style.setProperty("left",Math.max(0,Math.min(1-e.offsetWidth/w,center-e.offsetWidth/w/2))*100+"%","important")}
+    if(e.id==="lenaSpiceOpenV1"){
+      const boardLeft=Math.max(0,Math.round(map(x)*w-5));
+      const boardWidth=Math.min(w-boardLeft,Math.max(44,Math.round((map(end)-map(x))*w))+10);
+      e.style.setProperty("left",boardLeft+"px","important");e.style.setProperty("width",boardWidth+"px","important");
+    }
+    else if(e.id==="homeTimerBtn"){const center=(map(x)+map(end))/2;e.style.setProperty("left",Math.max(0,Math.min(1-e.offsetWidth/w,center-e.offsetWidth/w/2))*100+"%","important")}
     else{const y=e.matches(".banner-hotspot-stock,.banner-hotspot-time,.banner-hotspot-avoid,.banner-hotspot-personal")?1:0;e.style.setProperty("left",map(x,y)*100+"%","important");e.style.setProperty("width",Math.max(0,map(end,y)-map(x,y))*100+"%","important")}
    });
    last=key;
