@@ -20,7 +20,7 @@ const DELETED_SAMPLES_KEY=PROFILE==="monika"?"sh9-smart-match-deleted-samples-v9
 let selectedFeeders=new Set();
 // v939: isolated favorite-address draft. Existing saved itineraries are immutable until explicit save.
 let favoriteAddressDraft=null;
-const state={items:[],current:null,data:null,manifest:null,catalog:FALLBACK,stopNames:null,result:null,full260:null,morganPlan:null,
+const state={items:[],current:null,data:null,manifest:null,catalog:FALLBACK,stopNames:null,result:null,full260:null,morganPlan:null,familyPlan:null,
  reminderEnabled:false,notificationFired:new Set(),lastNext:null,loading:false,recomputePending:false};
 const timeFmt=new Intl.DateTimeFormat("hu-HU",{timeZone:"Europe/Budapest",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
 const dateFmt=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Budapest",year:"numeric",month:"2-digit",day:"2-digit"});
@@ -275,7 +275,7 @@ function chooseManualRoute(item){
  try{history.replaceState(null,"",pinnedRouteUrl(isPinned()))}catch(_){}
  if(!changed){hydrate();return true}
  // Never show the previous route's ring or timetable under a new direction.
- state.result=null;state.full260=null;state.lastNext=null;state.morganPlan=null;
+ state.result=null;state.full260=null;state.lastNext=null;state.morganPlan=null;state.familyPlan=null;
  hydrate();
  $("heroTime").textContent="--:--";$("countdown").textContent="--:--";
  $("heroDetail").textContent="Az új irány menetrendjének ellenőrzése…";
@@ -1008,6 +1008,7 @@ function updateFull260Timeline(now=Date.now(),redraw=false){
 }
 
 function updateTimeline(now=Date.now(),redraw=false){
+ if(state.familyPlan){updateFamilyClock(now,redraw);return}
  if(state.morganPlan){updateMorganClock(now);return}
  if(!state.result)return;
  if(state.full260){updateFull260Timeline(now,redraw);return;}
@@ -1203,6 +1204,67 @@ function showMorganInterview(item,date){
   });
  }
 }
+// Family corridor: separate result model. Existing 260/office calculations stay unchanged.
+function isMonikaFamilyCorridor(item){
+ return item?.profile==="monika"&&item.multiLegDraft===true&&
+  ["family-home-to-david-anna","family-david-anna-to-home"].includes(item.id);
+}
+function updateFamilyClock(now=Date.now(),redraw=false){
+ const p=state.familyPlan;if(!p||p.id!==state.current)return;
+ const rows=p.rows,next=rows.findIndex(r=>r.leaveMs>=now),row=rows[next];
+ const nodes=[...$("timeline").querySelectorAll(".timeline-row")];
+ nodes.forEach((node,i)=>{node.classList.toggle("past",rows[i].leaveMs<now);node.classList.toggle("next",i===next)});
+ $("heroLabel").textContent="Következő ajánlott indulás";
+ $("heroTime").textContent=row?clockFmt(row.leaveMs):"--:--";
+ $("heroDetail").textContent=row?"≈ indulás · "+row.legs.map(l=>l.line+" · "+clockFmt(l.depart)).join(" → ")+" · ≈ érkezés "+clockFmt(row.arrivalMs):"Erre a napra nincs több igazolt háromjáratos csatlakozás.";
+ const remain=row?Math.max(0,Math.floor((row.leaveMs-now)/1000)):0;
+ $("countdown").textContent=row?(Math.floor(remain/3600)?String(Math.floor(remain/3600)).padStart(2,"0")+":":"")+String(Math.floor(remain%3600/60)).padStart(2,"0")+":"+String(remain%60).padStart(2,"0"):"--:--";
+ $("ring").style.setProperty("--progress",row?Math.min(100,Math.max(0,(3600-remain)/3600*100))+"%":"0%");
+ let vehicle=0;
+ for(const node of $("routeFlow").querySelectorAll(".v2-step")){
+  const role=node.dataset.role,stamp=node.querySelector(".v2-step-time"),label=node.querySelector(".v2-step-label");if(!stamp)continue;
+  let t=null,estimated=false;
+  if(row){
+   if(role==="bus"||role==="tram"){const leg=row.legs[vehicle++];if(leg){t=leg.depart;if(label)label.textContent=leg.line}}
+   else if(role==="origin"){t=row.leaveMs;estimated=true}
+   else if(role==="destination"){t=row.arrivalMs;estimated=true}
+   else if(role==="walk"){t=vehicle===0?row.legs[0].depart-(p.item.originSafetyMin??2)*60000:row.legs[2].arrive;estimated=vehicle===0}
+  }
+  stamp.textContent=Number.isFinite(t)?(estimated?"≈":"")+clockFmt(t):"—";
+  stamp.classList.toggle("is-empty",!Number.isFinite(t));stamp.classList.toggle("is-estimated",estimated);
+  stamp.dateTime=Number.isFinite(t)?new Date(t).toISOString():"";stamp.setAttribute("aria-label",Number.isFinite(t)?(estimated?"Becsült időpont: ":"BKK menetrendi időpont: ")+clockFmt(t):"Nincs igazolt időpont");
+ }
+ if(p.next!==next||redraw){p.next=next;if(next>=0&&nodes[next]){
+  const rail=$("timeline"),el=nodes[next];
+  rail.scrollTo({top:Math.max(0,el.getBoundingClientRect().top-rail.getBoundingClientRect().top+rail.scrollTop-30),behavior:redraw?"instant":"smooth"});
+ }}
+}
+function renderFamilyPlan(item,plan){
+ state.familyPlan={...plan,id:item.id,item,next:-2};state.result=null;state.full260=null;
+ updateTitle(item);renderFlow(item);metrics(item);
+ $("windowMetric").textContent="Teljes nap · 260";
+ $("timelineSubtitle").textContent=plan.date+" · budai rakpart · "+plan.rows.length+" ellenőrzött csatlakozás";
+ $("status").textContent="✓ BKK statikus GTFS · 260 + 17/19 + 4/6 · séta becslés, nem élő adat";
+ const rail=$("timeline");rail.replaceChildren();
+ for(const row of plan.rows){
+  const card=document.createElement("article");card.className="timeline-row";
+  card.dataset.leave=String(row.leaveMs);
+  const top=document.createElement("div");top.className="row-top";
+  const title=document.createElement("div"),time=document.createElement("div"),label=document.createElement("div");
+  time.className="row-time";time.textContent="≈ "+clockFmt(row.leaveMs);
+  label.className="row-label";label.textContent=row.legs.map(l=>l.line).join(" → ")+" · ≈ érkezés "+clockFmt(row.arrivalMs);
+  title.append(time,label);
+  const badge=document.createElement("span");badge.className="match-tag";badge.textContent="✓ 2 átszállás";top.append(title,badge);card.append(top);
+  const grid=document.createElement("div");grid.className="row-columns";
+  row.legs.forEach(l=>addMini(grid,clockFmt(l.depart)+"–"+clockFmt(l.arrive),(l.mode==="bus"?"🚌 ":"🚋 ")+l.line+" · "+l.from+" → "+l.to));
+  card.append(grid);
+  const foot=document.createElement("div");foot.className="row-foot";foot.textContent="Hivatalos menetrend · gyaloglás és lakásig érkezés becslés";card.append(foot);
+  rail.append(card);
+ }
+ if(!plan.rows.length){const empty=document.createElement("div");empty.className="empty";empty.textContent="A preferált 260 / 17–19 / 4–6 útvonalhoz erre a napra nincs igazolt, biztonságos csatlakozás.";rail.append(empty)}
+ updateFamilyClock(Date.now(),true);
+}
+
 async function computeRoute({useForm=false}={}){
  if(state.loading)return;
  state.loading=true;
@@ -1216,7 +1278,32 @@ async function computeRoute({useForm=false}={}){
   // Give Zsolt a usable planning clock and source-check the 260 separately.
   if(PROFILE==="zsolt"&&item.id==="zsolt-home-to-morgan-stanley"&&
      date===item.arrivalTargetDate){showMorganInterview(item,date);return}
-  state.morganPlan=null;
+  state.morganPlan=null;state.familyPlan=null;
+  if(isMonikaFamilyCorridor(item)){
+   state.result=null;state.full260=null;state.lastNext=null;
+   $("heroTime").textContent="--:--";$("countdown").textContent="--:--";
+   $("heroDetail").textContent="A 260 / 17–19 / 4–6 menetrend ellenőrzése…";
+   try{
+    const family=await import("./family-corridor-v1.mjs?v=1");
+    const [,extra]=await Promise.all([loadFeed(),family.readFamily46()]);
+    if(current()?.id!==item.id||$("day").value!==date){state.recomputePending=true;return}
+    const result=family.familyConnections(state.data,extra.data,date,item);
+    renderFamilyPlan(item,result);
+    return;
+   }catch(e){
+    if(current()?.id!==item.id)return;
+    updateTitle(item);renderFlow(item);metrics(item);
+    $("heroDetail").textContent="A 4/6-os hivatalos menetrendi kiegészítés még nem érhető el vagy érvénytelen.";
+    $("timelineSubtitle").textContent=date+" · 260 / 17–19 / 4–6";
+    $("status").textContent="⚠️ A háromjáratos útvonal menetrendje nem igazolható. Nincs kitalált indulási idő.";
+    $("ring").style.setProperty("--progress","0%");
+    const rail=$("timeline");rail.replaceChildren();
+    const empty=document.createElement("div");empty.className="empty";empty.textContent="A preferált budai rakparti útvonal megmarad. A 4/6-os menetrend ellenőrzése után adható időzített javaslat.";rail.append(empty);
+    const retry=document.createElement("button");retry.className="btn secondary";retry.type="button";retry.textContent="↻ Menetrend újratöltése";retry.onclick=()=>void computeRoute();rail.append(retry);
+    const search=document.createElement("button");search.className="btn secondary";search.type="button";search.textContent="🔎 Smart Trip útvonal keresése";search.onclick=()=>searchFamilyJourney(item);rail.append(search);
+    return;
+   }
+  }
   // The family itinerary is a verified 3-vehicle stop sequence, but the
   // existing matcher handles TWO legs only. Never present fake GTFS ETAs.
   const multiLeg=item.multiLegDraft===true;
