@@ -11,14 +11,14 @@ const Z_ACTIVE="sh9-smart-match-active-pin-v1-z";
 const CITRONELLA_DEFAULT_APPLIED="hh-smart-match-citronella-default-v2-m";
 const FULL="/berlet-app/healthhub/guardian/smart-260-connect/";
 import {HOME as MONIKA_DEFAULT,DEFAULT as OFFICE_TO_HOME,REVERSE as HOME_TO_OFFICE,compute,bus260DirectionForTemplate,full260Timetable,pair260Connections} from "./smart-260-connect/core.mjs?v=45-multi-tram-5min";
-import {chooseLocation} from "./guardian-smart-location-v1.mjs?v=3-accuracy-safe";
+import {chooseLocation,routePair} from "./guardian-smart-location-family-v2.mjs?v=1";
 import {readDepartureFocus,focusKey} from "./smart-match-departure-focus-v1.mjs?v=1";
 const HOST_ID="hhSmartMatchPinV1";
 const AUTO_KEY="sh9-smart-location-switch-v1-m";
 const SWITCH_ID="hhSmartLocationSwitchV1";
 const holder=document.getElementById("hhTransitPanel");
 const state={item:null,id:null,entries:[],day:null,loaded:null,loading:false,visible:false,lastLoadAt:0,
- autoId:null,autoSince:0,pendingZone:null,pendingAt:0,pendingFixTs:0,confirmedZone:null,
+ autoId:null,autoPair:null,autoSince:0,pendingZone:null,pendingAt:0,pendingFixTs:0,confirmedZone:null,
  autoEnabled:true};
 // An explicit Family Guard reload re-arms Smart Location for Mónika.
 // Normal navigation/back and in-page refresh preserve the manual override.
@@ -113,7 +113,8 @@ function readPin(){
    }
    localStorage.setItem(CITRONELLA_DEFAULT_APPLIED,"1");
   }
-  const desired=state.autoEnabled?state.autoId:null;
+  const pair=routePair(active);
+  const desired=state.autoEnabled&&state.autoPair===pair?state.autoId:null;
   if(desired){
    const automatic=items.find(x=>x.id===desired);
    if(automatic)return automatic;
@@ -172,13 +173,18 @@ function considerLocation(){
  const follow=window.HH_GUARDIAN_PROFILE_FOLLOW_V837;
  const places=window.HH_TRAVEL_FAVORITES_V972?.getSlots?.();
  const fix=follow?.latestAuthorizedSelectedFix;
- const choice=chooseLocation(fix,places,Date.now());
+ let active=null;try{active=localStorage.getItem(ACTIVE)}catch(_){}
+ const pair=routePair(active);
+ if(state.autoPair!==pair){
+  state.autoPair=pair;state.autoId=null;state.confirmedZone=null;state.pendingZone=null;state.pendingFixTs=0;
+ }
+ const choice=chooseLocation(fix,places,Date.now(),pair);
  if(!choice){
   state.pendingZone=null;state.pendingFixTs=0;
   if(state.autoId&&Date.now()-state.autoSince>5*60*1000){
    state.autoId=null;state.confirmedZone=null;refresh({force:true});
   }
-  paintSwitch("BE, de nincs friss, hitelesített GPS vagy egyértelmű mentett Otthon és Munkahely. Kézi séma marad.");
+  paintSwitch("BE · "+(pair==="family"?"Otthon ↔ Dávidék":"Otthon ↔ Munkahely")+" · nincs egyértelmű friss GPS; kézi séma marad.");
   return;
  }
  if(state.confirmedZone===choice.zone){
@@ -192,7 +198,7 @@ function considerLocation(){
  if(Date.now()-state.pendingAt<8000||fix.ts<=state.pendingFixTs)return;
  state.pendingZone=null;state.pendingFixTs=0;state.autoId=choice.routeId;
  state.confirmedZone=choice.zone;state.autoSince=Date.now();
- paintSwitch();
+ paintSwitch("BE · "+(pair==="family"?"Otthon ↔ Dávidék":"Otthon ↔ Munkahely")+" · automatikus irányváltás");
  refresh({force:true});
 }
 
@@ -489,7 +495,7 @@ function start(){
    if(!state.autoEnabled){state.autoId=null;state.confirmedZone=null;state.pendingZone=null;state.pendingFixTs=0}
    paintSwitch();refresh({force:true});if(state.autoEnabled)considerLocation();
   }
-  if(e.key===STORAGE||e.key===ACTIVE||e.key===Z_STORAGE||e.key===Z_ACTIVE)refresh({force:true});
+  if(e.key===STORAGE||e.key===ACTIVE||e.key===Z_STORAGE||e.key===Z_ACTIVE){refresh({force:true});if(e.key===ACTIVE||e.key===STORAGE)considerLocation()}
   if(e.key===focusKey(activeProfile()))renderClock();
  });
  window.addEventListener("pageshow",()=>{if(state.visible){considerLocation();refresh({force:true})}});
