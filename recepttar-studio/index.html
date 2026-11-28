@@ -1000,6 +1000,31 @@
     p.field.value=p.search?value:[p.field.value.trim(),value].filter(Boolean).join(" ");
     p.field.dispatchEvent(new Event("input",{bubbles:true}));
     stop(session);
+    if(p.search){
+     const query=p.field.value;
+     requestAnimationFrame(()=>{
+      if(home?.hidden||document.hidden||dialog?.open||p.field.value!==query)return;
+      const card=document.querySelector("#grid > .card");
+      if(!card){tell(p,"Nincs találat erre a keresésre.",4500);return}
+      const header=document.querySelector(".app-header");
+      const offset=(header?.getBoundingClientRect().bottom||0)+6;
+      const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const top=Math.max(0,window.scrollY+card.getBoundingClientRect().top-offset);
+      const moving=Math.abs(window.scrollY-top)>8;
+      window.scrollTo({top,behavior:reduce?"instant":"smooth"});
+      if(!moving)return;
+      // Play the existing wood click only when the requested card actually lands.
+      const started=performance.now();
+      function checkArrival(){
+       if(home?.hidden||document.hidden||dialog?.open||p.field.value!==query||!card.isConnected)return;
+       const target=(header?.getBoundingClientRect().bottom||0)+6;
+       if(Math.abs(card.getBoundingClientRect().top-target)<=8){
+        if(!reduce)document.dispatchEvent(new Event("lena:book-wood-click"));
+       }else if(performance.now()-started<1800)requestAnimationFrame(checkArrival);
+      }
+      requestAnimationFrame(checkArrival);
+     });
+    }
    };
    rec.onerror=e=>{if(current===session)stop(session,e.error==="aborted"?"":errorText(e.error))};
    rec.onend=()=>{if(current===session)stop(session,"Nem érkezett hangszöveg.")};
