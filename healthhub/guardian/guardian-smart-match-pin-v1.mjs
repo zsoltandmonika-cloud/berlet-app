@@ -354,7 +354,7 @@ async function updateSchedule({force=false}={}){
  }
  // Zsolt's three-leg family routes are saved drafts, not computed timetables.
  // Never fabricate a departure or download BKK just to display a draft.
- const monikaFamily=state.item.profile==="monika"&&state.item.multiLegDraft===true&&
+ const monikaFamily=false&&state.item.profile==="monika"&&state.item.multiLegDraft===true&&
   ["family-home-to-david-anna","family-david-anna-to-home"].includes(state.item.id);
  if(state.item.multiLegDraft===true&&!monikaFamily){
   state.entries=[];state.loaded=null;
