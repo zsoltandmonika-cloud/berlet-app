@@ -822,7 +822,7 @@
 <script defer src="/berlet-app/sh9/shared/sh9-language-bridge-v1.js?v=2-module-names"></script>
 <script async src="/berlet-app/sh9/shared/sho-refresh-sound-v1.js?v=1"></script>
 <style id="lenaHeroMobileFitV1">
-/* Mobile home: occupy the first viewport with the hero and controls. */
+.lena-hero-corrected-v2{display:none}
 @media(max-width:720px) and (orientation:portrait){
  #homeView .lena-master-banner.lena-master-banner-final{
   height:var(--lena-hero-fit-height,clamp(170px,26vw + 90px,245px))!important;
@@ -831,6 +831,7 @@
  #homeView .lena-master-banner.lena-master-banner-final>img{
   width:100%!important;height:100%!important;object-fit:fill!important;
  }
+ #homeView .lena-hero-corrected-v2{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;z-index:1}
 }
 </style>
 <script id="lenaHeroMobileFitScriptV1">
@@ -840,26 +841,59 @@
  if(!banner||!home||!grid||!nav)return;
  const mq=matchMedia("(max-width:720px) and (orientation:portrait)");
  const pic=banner.querySelector(":scope > img");
- let frame=0;
+ if(!pic)return;
+ const canvas=document.createElement("canvas");canvas.className="lena-hero-corrected-v2";canvas.setAttribute("aria-hidden","true");banner.append(canvas);
+ const ctx=canvas.getContext("2d");
+ const controls=[...banner.querySelectorAll(".banner-hotspot,#lenaSpiceOpenV1,#homeTimerBtn")];
+ let frame=0,last="";
+ function reset(){controls.forEach(e=>{e.style.removeProperty("left");e.style.removeProperty("width")});last="";canvas.width=0;canvas.height=0}
+ function correct(){
+  if(!ctx||!pic.naturalWidth||!pic.naturalHeight)return;
+  const w=banner.clientWidth,h=banner.clientHeight;
+  if(!w||!h)return;
+  const key=w+":"+h+":"+pic.naturalWidth+":"+pic.naturalHeight;
+  if(last===key)return;
+  const scale=h*pic.naturalWidth/(w*pic.naturalHeight);
+  if(scale<=1.02){reset();return}
+  // Preserve the portrait's local horizontal/vertical scale. Compress the
+  // surrounding decorative area instead of cutting off the banner ends.
+  const a=.155,b=.335;
+  const portrait=Math.min(.36,(b-a)*scale),left=Math.max(.105,Math.min(a,.24-portrait/2+.055)),right=left+portrait;
+  const map=x=>x<=a?x*left/a:x<=b?left+(x-a)*portrait/(b-a):right+(x-b)*(1-right)/(1-b);
+  const dpr=Math.min(2,window.devicePixelRatio||1),cw=Math.round(w*dpr),ch=Math.round(h*dpr);
+  try{
+   canvas.width=cw;canvas.height=ch;
+   const src=[0,a,b,1],dst=[0,left,right,1];
+   const sx=src.map(x=>Math.round(x*pic.naturalWidth)),dx=dst.map(x=>Math.round(x*cw));
+   for(let i=0;i<3;i++)ctx.drawImage(pic,sx[i],0,sx[i+1]-sx[i],pic.naturalHeight,dx[i],0,dx[i+1]-dx[i],ch);
+   controls.forEach(e=>{e.style.removeProperty("left");e.style.removeProperty("width")});
+   controls.forEach(e=>{
+    const x=e.offsetLeft/w,end=Math.min(1,(e.offsetLeft+e.offsetWidth)/w);
+    if(e.id==="homeTimerBtn"){const center=(map(x)+map(end))/2;e.style.setProperty("left",Math.max(0,Math.min(1-e.offsetWidth/w,center-e.offsetWidth/w/2))*100+"%","important")}
+    else{e.style.setProperty("left",map(x)*100+"%","important");e.style.setProperty("width",Math.max(0,map(end)-map(x))*100+"%","important")}
+   });
+   last=key;
+  }catch(e){reset()}
+ }
  function fit(){
   frame=0;
-  if(!mq.matches){banner.style.removeProperty("--lena-hero-fit-height");return}
+  if(!mq.matches){banner.style.removeProperty("--lena-hero-fit-height");reset();return}
   if(home.hidden||!banner.getClientRects().length)return;
   if(window.visualViewport&&window.visualViewport.height<window.innerHeight*.75)return;
   const b=banner.getBoundingClientRect(),g=grid.getBoundingClientRect(),n=nav.getBoundingClientRect();
   const topOfNav=Math.min(n.top,window.innerHeight);
-  const ratio=pic?.naturalWidth&&pic?.naturalHeight?pic.naturalHeight/pic.naturalWidth:0.29;
+  const ratio=pic.naturalWidth&&pic.naturalHeight?pic.naturalHeight/pic.naturalWidth:0.29;
   const natural=Math.ceil(b.width*ratio);
-  // Compare document coordinates, so scrolling never grows the banner.
   const target=Math.round(b.height+topOfNav-g.top-window.scrollY+3);
   const height=Math.max(natural,Math.min(Math.round(b.width*.72),target));
   if(Math.abs(b.height-height)>1)banner.style.setProperty("--lena-hero-fit-height",height+"px");
+  correct();
  }
  function queue(){if(!frame)frame=requestAnimationFrame(fit)}
  window.addEventListener("resize",queue,{passive:true});
  window.addEventListener("orientationchange",queue,{passive:true});
- pic?.addEventListener("load",queue);
- if(typeof ResizeObserver==="function"){const observer=new ResizeObserver(queue);for(const el of [document.querySelector(".app-header"),home.querySelector(".search-section"),home.querySelector(".nutri-golden-batch-v1155"),home.querySelector(".count-row"),nav])if(el)observer.observe(el)}
+ pic.addEventListener("load",queue);
+ if(typeof ResizeObserver==="function"){const observer=new ResizeObserver(queue);for(const el of [banner,document.querySelector(".app-header"),home.querySelector(".search-section"),home.querySelector(".nutri-golden-batch-v1155"),home.querySelector(".count-row"),nav])if(el)observer.observe(el)}
  if(typeof MutationObserver==="function")new MutationObserver(queue).observe(home,{attributes:true,attributeFilter:["hidden"]});
  queue();if(document.fonts?.ready)document.fonts.ready.then(queue);
 })();
