@@ -78,7 +78,7 @@
 <main id="homeView">
   <div class="book-intro-v1">
   <section class="search-section">
-    <div class="searchbox"><span>🔎</span><input id="search" placeholder="Recept keresése…" autocomplete="off"><button id="clearSearch">×</button></div>
+    <div class="searchbox"><span>🔎</span><input id="search" placeholder="Recept keresése…" autocomplete="off"><button id="bookSearchVoice" class="book-voice-button" type="button" aria-label="Hangkeresés indítása" aria-pressed="false" title="Hangkeresés indítása"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M9 22h6"/></svg></button><button id="clearSearch">×</button><span id="bookSearchVoiceStatus" class="book-voice-status" role="status" aria-live="polite"></span></div>
     <div id="chips" class="chips"></div>
   </section>
   <section class="what-cook-home">
@@ -359,7 +359,7 @@
       </div>
     </section>
     <p class="what-cook-intro">Írd le, mire vágytok, vagy egészítsd ki a felismert alapanyagokat időkerettel és egyéb igényekkel.</p>
-    <textarea id="whatCookPrompt" rows="4" placeholder="pl. Van csirkemell és tejföl, 30 percünk van, ma ne legyen tészta."></textarea>
+    <div class="book-voice-prompt"><textarea id="whatCookPrompt" rows="4" placeholder="pl. Van csirkemell és tejföl, 30 percünk van, ma ne legyen tészta."></textarea><button id="bookCookVoice" class="book-voice-button" type="button" aria-label="Hangbevitel indítása" aria-pressed="false" title="Hangbevitel indítása"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M9 22h6"/></svg></button><span id="bookCookVoiceStatus" class="book-voice-status" role="status" aria-live="polite"></span></div>
     <div class="what-cook-examples">
       <button type="button" data-what="30 percünk van, valami gyors vacsora kell.">⏱ 30 perc</button>
       <button type="button" data-what="Használjuk el, ami hamarosan megromolhat.">♻️ Használjuk el</button>
@@ -910,6 +910,7 @@
    src.onended=()=>{src.disconnect();filter.disconnect();gain.disconnect()};
   }catch(_){}
  }
+ document.addEventListener("lena:book-wood-click",()=>{unlock();if(audio?.state==="running")feedback();else if(audio)audio.resume().then(feedback).catch(()=>{})});
  function reset(){clearTimeout(timer);armed=false;touching=false;lastId=selected()}
  function begin(){if(!active())return;unlock();lastGesture=performance.now();if(!armed){lastId=selected();armed=true}}
  function settle(){
@@ -935,6 +936,80 @@
  document.addEventListener("visibilitychange",reset);
  if(typeof MutationObserver==="function"){new MutationObserver(reset).observe(grid,{childList:true});new MutationObserver(reset).observe(home,{attributes:true,attributeFilter:["hidden"]})}
  reset();
+})();
+</script>
+<style id="lenaBookVoiceStyleV1">
+.searchbox,.book-voice-prompt{position:relative}
+.book-voice-button{display:grid!important;place-items:center;flex:0 0 40px;width:40px;height:40px;border:1px solid #625748!important;border-radius:12px;background:#282722!important;color:#e3cda9!important;padding:7px!important;cursor:pointer;touch-action:manipulation}
+.book-voice-button svg{width:23px;height:23px;display:block;pointer-events:none}
+.book-voice-button[aria-pressed="true"]{color:#ffd7e0!important;background:#793e53!important;border-color:#e48ba9!important}
+.book-voice-button:focus-visible{outline:2px solid #e3cda9;outline-offset:2px}
+.book-voice-button:disabled{opacity:.45;cursor:default}
+.book-voice-prompt #whatCookPrompt{padding-right:60px!important}
+.book-voice-prompt .book-voice-button{position:absolute;right:9px;top:9px}
+.book-voice-status{position:absolute;z-index:10;top:calc(100% + 3px);right:6px;max-width:calc(100% - 12px);padding:5px 9px;border-radius:9px;color:#f5e8d9;background:#30362e;border:1px solid #6c6252;font-size:12px;line-height:1.35;pointer-events:none}
+.book-voice-status:empty{display:none}
+</style>
+<script id="lenaBookVoiceV1">
+(function(){
+ const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+ const dialog=document.getElementById("whatCookDialog"),home=document.getElementById("homeView");
+ const pairs=[
+  {button:document.getElementById("bookSearchVoice"),field:document.getElementById("search"),status:document.getElementById("bookSearchVoiceStatus"),search:true},
+  {button:document.getElementById("bookCookVoice"),field:document.getElementById("whatCookPrompt"),status:document.getElementById("bookCookVoiceStatus"),search:false}
+ ].filter(p=>p.button&&p.field&&p.status);
+ let current=null;
+ function tell(p,message,ms=0){clearTimeout(p.timer);p.status.textContent=message;if(ms)p.timer=setTimeout(()=>p.status.textContent="",ms)}
+ function stop(session,reason=""){
+  if(current!==session)return;
+  current=null;clearTimeout(session.timeout);
+  session.p.button.setAttribute("aria-pressed","false");
+  session.p.button.setAttribute("aria-label",session.p.label);
+  tell(session.p,reason,reason?4500:0);
+  try{session.rec.abort()}catch(_){}
+ }
+ function errorText(code){
+  if(code==="not-allowed"||code==="service-not-allowed")return "A mikrofonengedély szükséges.";
+  if(code==="audio-capture")return "A mikrofon nem elérhető.";
+  if(code==="network")return "A hangfelismerő szolgáltatás nem elérhető.";
+  if(code==="no-speech")return "Nem hallottam beszédet. Próbáld újra.";
+  return "A hangfelismerés nem sikerült. A kézi bevitel működik.";
+ }
+ for(const p of pairs){
+  p.label=p.button.getAttribute("aria-label");
+  p.button.addEventListener("click",()=>{
+   if(current?.p===p){stop(current);return}
+   if(current)stop(current);
+   if(!Recognition){tell(p,"Ez a böngésző nem támogatja a hangfelismerést.",5500);return}
+   if(!p.search&&!dialog?.open)return;
+   if(p.search&&home?.hidden)return;
+   document.dispatchEvent(new Event("lena:book-wood-click"));
+   let rec;
+   try{rec=new Recognition()}catch(_){tell(p,errorText(""),4500);return}
+   const session={p,rec,timeout:0};current=session;
+   rec.lang="hu-HU";rec.continuous=false;rec.interimResults=false;rec.maxAlternatives=1;
+   p.button.setAttribute("aria-pressed","true");p.button.setAttribute("aria-label","Hangfelismerés leállítása");
+   tell(p,"Hallgatlak…");
+   rec.onresult=e=>{
+    if(current!==session)return;
+    const chunks=[];
+    for(let i=e.resultIndex||0;i<e.results.length;i++){if(e.results[i].isFinal!==false)chunks.push(e.results[i][0]?.transcript||"")}
+    let value=chunks.join(" ").trim();if(!value)return;
+    if(p.search)value=value.replace(/[.!?,;:]+$/u,"").trim();
+    if(!value)return;
+    p.field.value=p.search?value:[p.field.value.trim(),value].filter(Boolean).join(" ");
+    p.field.dispatchEvent(new Event("input",{bubbles:true}));
+    stop(session);
+   };
+   rec.onerror=e=>{if(current===session)stop(session,e.error==="aborted"?"":errorText(e.error))};
+   rec.onend=()=>{if(current===session)stop(session,"Nem érkezett hangszöveg.")};
+   session.timeout=setTimeout(()=>stop(session,"A hangbevitel időtúllépés miatt leállt."),20000);
+   try{rec.start()}catch(_){stop(session,errorText(""))}
+  });
+ }
+ dialog?.addEventListener("close",()=>{if(current&&!current.p.search)stop(current)});
+ document.addEventListener("visibilitychange",()=>{if(document.hidden&&current)stop(current)});
+ if(home&&typeof MutationObserver==="function")new MutationObserver(()=>{if(home.hidden&&current?.p.search)stop(current)}).observe(home,{attributes:true,attributeFilter:["hidden"]});
 })();
 </script>
 <style id="lenaHeroMobileFitV1">
