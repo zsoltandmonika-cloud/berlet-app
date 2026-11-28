@@ -855,17 +855,18 @@
   if(last===key)return;
   const scale=h*pic.naturalWidth/(w*pic.naturalHeight);
   if(scale<=1.02){reset();return}
-  // Preserve the portrait's local horizontal/vertical scale. Compress the
-  // surrounding decorative area instead of cutting off the banner ends.
-  const a=.155,b=.335;
-  const portrait=Math.min(.36,(b-a)*scale),left=Math.max(.105,Math.min(a,.24-portrait/2+.055)),right=left+portrait;
-  const map=x=>x<=a?x*left/a:x<=b?left+(x-a)*portrait/(b-a):right+(x-b)*(1-right)/(1-b);
+  // Give both the portrait and the functional text/CTA area more space.
+  // Only decorative edge areas and the gap between the two zones compress.
+  const t=Math.max(0,Math.min(1,(scale-1)/.7));
+  const src=[0,.155,.335,.42,.76,1];
+  const left=.155-.055*t,portrait=Math.min(.32,.18*scale),gap=.085-.04*t,content=.34+.06*t;
+  const dst=[0,left,left+portrait,left+portrait+gap,left+portrait+gap+content,1];
+  const map=x=>{x=Math.max(0,Math.min(1,x));let i=0;while(i<src.length-2&&x>src[i+1])i++;return dst[i]+(x-src[i])*(dst[i+1]-dst[i])/(src[i+1]-src[i])};
   const dpr=Math.min(2,window.devicePixelRatio||1),cw=Math.round(w*dpr),ch=Math.round(h*dpr);
   try{
    canvas.width=cw;canvas.height=ch;
-   const src=[0,a,b,1],dst=[0,left,right,1];
    const sx=src.map(x=>Math.round(x*pic.naturalWidth)),dx=dst.map(x=>Math.round(x*cw));
-   for(let i=0;i<3;i++)ctx.drawImage(pic,sx[i],0,sx[i+1]-sx[i],pic.naturalHeight,dx[i],0,dx[i+1]-dx[i],ch);
+   for(let i=0;i<src.length-1;i++)ctx.drawImage(pic,sx[i],0,sx[i+1]-sx[i],pic.naturalHeight,dx[i],0,dx[i+1]-dx[i],ch);
    controls.forEach(e=>{e.style.removeProperty("left");e.style.removeProperty("width")});
    controls.forEach(e=>{
     const x=e.offsetLeft/w,end=Math.min(1,(e.offsetLeft+e.offsetWidth)/w);
