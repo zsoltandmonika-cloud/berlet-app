@@ -175,6 +175,7 @@
     <button id="hhAdd320ButtonV1160" class="hh-cookbook-add-v1160" type="button" aria-label="Egy 320 grammos adag hozzáadása a HealthHub Napi naplójához">➕ 320 g · Napi naplóba</button>
     <button id="editFullRecipeBtn" class="recipe-edit-main" type="button" title="Minden recept szerkeszthető; a módosítások a HealthHub saját tárhelyére kerülnek.">✏️ Teljes recept szerkesztése</button>
     <button id="replaceCardImageBtn" class="recipe-image-replace" type="button" title="Receptkártyakép cseréje és mentése a privát HealthHub tárhelyre.">🖼️ Kártyakép cseréje</button>
+    <button id="recipeNewPhotoV1" class="recipe-image-replace" type="button" title="Új AI ételfotó előnézete, mentés előtt">✨ Új ételfotó</button>
     <input id="replaceCardImageInput" type="file" accept="image/png,image/jpeg,image/webp" hidden>
   </div>
   <section class="recipe-head">
@@ -553,6 +554,7 @@
     <span aria-hidden="true">🎨</span>
     <span><b>Kép és receptkártya újragenerálása</b><small>A recept a Léna Golden Standard szerkesztőben nyílik meg.</small></span>
   </button>
+  <button type="button" id="editNewPhotoV1" class="golden-regenerate-btn"><span aria-hidden="true">📸</span><span><b>Új ételfotó generálása</b><small>Csak a címlapfotó cseréje, előnézettel.</small></span></button>
   <p class="local-note">Az alapadatok és a videólink felhőbe szinkronizálódnak. Sikertelen hálózati mentés esetén figyelmeztetés jelenik meg.</p>
   <div class="danger-row">
     <button type="button" id="resetRecipe" class="outline-btn">Alapadatok visszaállítása</button>
@@ -794,7 +796,8 @@
         <p>Léna részletes címlapfotót és lépésről lépésre képsort készít, a klasszikus Fusilli-kártya stílusában.</p>
       </div>
       <div class="studio-photo-actions">
-        <button id="studioGenerateImage" type="button" class="primary-btn">✨ Golden kép újragenerálása</button>
+        <button id="studioNewPhotoV1" type="button" class="primary-btn">📸 Új ételfotó</button>
+        <button id="studioGenerateImage" type="button" class="outline-btn">✨ Fotó + lépésképek</button>
         <button id="studioChoosePhoto" type="button" class="outline-btn">Saját kép</button>
       </div>
       <input id="studioPhotoInput" type="file" accept="image/*" hidden>
@@ -837,7 +840,7 @@
 <script src="csabai-burgonyaleves-2026.js?v=1"></script>
 <script src="../healthhub/nutrition/hh-cookbook-portion-math-v1154.js?v=1154"></script>
 <script src="recipe-asset-cache-v1.js?v=1-local-first"></script>
-<script src="app-cf-book-v1.js?v=20261128-1"></script>
+<script src="app-cf-book-photo-v2.js?v=20261128-1"></script>
 <script src="hh-nutrition-export-v1154.js?v=1160-visible-button"></script>
 <script src="hh-nutri-cf-preview.js?v=1168-cloudflare-pilot"></script>
 
