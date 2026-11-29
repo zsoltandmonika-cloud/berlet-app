@@ -60,12 +60,15 @@ async function rolloutLayout(browser){
    // Same public-facing URL for Shopping baseline and candidate. Only the
    // isolated archive source changes, avoiding URL-dependent SVG rendering.
    if(m.name==='shopping'&&u.pathname.startsWith('/berlet-app/')){
-    const response=await r.fetch({url:root+'/'+variant+'/'+u.pathname.slice('/berlet-app/'.length)+u.search});
+    const archive=path.resolve(process.env.SHO_GUARDIAN_ARCHIVE_ROOT,variant);
+    const file=path.resolve(archive,decodeURIComponent(u.pathname.slice('/berlet-app/'.length)));
+    if(!file.startsWith(archive+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return r.fulfill({status:404,body:''});
     if(r.request().resourceType()==='document'&&u.pathname.endsWith('/'+m.url)){
-     const html=(await response.text()).replace(/loading="lazy"/g,'loading="eager"');
-     return r.fulfill({response,body:html});
+     const html=fs.readFileSync(file,'utf8').replace(/loading="lazy"/g,'loading="eager"');
+     const freeze='<style id="shopping-static-test-clock">*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}</style>';
+     return r.fulfill({contentType:'text/html; charset=utf-8',body:html.replace('</head>',freeze+'</head>')});
     }
-    return r.fulfill({response});
+    return r.fulfill({path:file});
    }
    if(u.pathname.startsWith('/berlet-app/'))return r.continue({url:root+'/'+variant+'/'+u.pathname.slice('/berlet-app/'.length)+u.search});
    return r.continue();
@@ -285,8 +288,14 @@ async function guardianLayout(browser){
   assert.equal(errors.length,0,'offline UAT page errors');
   await uat.close();
   console.log('PASS isolated phone UAT artifact: identical pixels, simulated tap, zero network');
-  await rolloutLayout(browser);
-  await guardianLayout(browser);
+  // Independent gates: an earlier rollout failure must not hide Guardian results.
+  // Both suites remain required, and either failure fails the overall visual job.
+  const gateFailures=[];
+  for(const [label,run] of [['guardian',guardianLayout],['prior rollout',rolloutLayout]]){
+   try{await run(browser);console.log('VISUAL_GATE_PASS '+label)}
+   catch(e){gateFailures.push(label);console.error('VISUAL_GATE_FAIL '+label+' '+e.message)}
+  }
+  assert.deepEqual(gateFailures,[],'Every independent visual gate must pass');
 
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
