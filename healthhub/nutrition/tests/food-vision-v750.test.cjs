@@ -8,7 +8,7 @@ const read=name=>fs.readFileSync(path.join(root,name),'utf8');
 const html=read('index.html'),vision=read('hh-food-vision-v750.js');
 const diary=read('nutrition-preview-v592.js'),gateway=read('hh-bevitel-premium-v643.js');
 const style=read('hh-food-vision-v750.css');
-assert.match(html,/hh-food-vision-v750\.js\?v=752-golden-review/);
+assert.match(html,/hh-food-vision-v750\.js\?v=752-golden-review&amp;rev=20261129-cloudflare/);
 assert.match(html,/hh-food-vision-v750\.css\?v=752-golden-stepper/);
 assert.match(html,/Fotó · Felismerés · Napló/);
 assert.doesNotMatch(html,/AI Bevitel, fotós felismerés: hamarosan/);
@@ -26,9 +26,10 @@ assert.match(vision,/node\('details','hhVisionFood750'\)/);
 assert.match(vision,/stage\('review'\)/);
 assert.doesNotMatch(vision,/localStorage\.setItem|Dropbox-API-Arg|indexedDB\.open/);
 assert.match(vision,/new File\(\[blob\]/); // fresh JPEG strips original EXIF metadata
-assert.match(vision,/ai\.listModels\(\)/);
-assert.match(vision,/PREFERRED/);
-assert.match(vision,/puter\.ai\.chat\(prompt\(\),activeFile,false/);
+assert.doesNotMatch(vision,/js\.puter\.com|puter\.ai|ai\.listModels/);
+assert.match(vision,/provider\.vision\(requestPrompt,file\)/);
+assert.match(html,/hh-cookbook-ai-cf-preview\.js/);
+assert.ok(html.indexOf('hh-cookbook-ai-cf-preview.js')<html.indexOf('hh-food-vision-v750.js'));
 new vm.Script(vision);
 new vm.Script(diary);
 new vm.Script(gateway);
@@ -50,16 +51,17 @@ assert.throws(()=>A.parse('{"items":[{"name":"krumpli","grams":999999,"per100":{
 const unknown=A.parse('{"name":"Saláta","items":[{"name":"öntet","grams":60,"per100":{"kcal":null,"protein":null,"carbs":null,"fat":null}}]}');
 assert.equal(A.totals(unknown.items).kcal,null); // unknown is not 0 kcal
 (async()=>{
- const models=[
-  {id:'openai/gpt-5.6-luna',vision:true},{id:'google/gemini-3.8-flash',vision:true},
-  {id:'openai/gpt-6.1-sol',vision:false}
- ];
- const choices=await A.availableModels({ai:{listModels:async()=>models}});
- assert.equal(choices[0],'google/gemini-3.8-flash');
- assert.equal(choices[1],'openai/gpt-5.6-luna');
- assert.equal(choices.length,2);
- await assert.rejects(A.availableModels({ai:{listModels:async()=>{throw Error('offline')}}}),/offline/);
- console.log('PASS Nutrition v750: real photo UI hookup, strict JSON, transparent estimates, provider discovery, safe profile-specific confirmation, photo EXIF removal.');
+ const file={type:'image/jpeg'},calls=[];
+ await assert.rejects(A.recognizePhoto(file),/Cloudflare/);
+ window.LENA_COOKBOOK_AI_V2={vision:async(prompt,input)=>{calls.push({prompt,input});return '{"name":"Rizs","items":[{"name":"rizs","grams":150,"per100":{"kcal":130,"protein":2.7,"carbs":28,"fat":0.3},"uncertain":true}]}'}};
+ const recognized=await A.recognizePhoto(file);
+ assert.equal(calls.length,1);assert.equal(calls[0].input,file);assert.match(calls[0].prompt,/JSON/);
+ assert.equal(recognized.model,'Cloudflare AI');assert.equal(A.totals(recognized.items).kcal,195);
+ window.LENA_COOKBOOK_AI_V2.vision=async()=>{throw Error('offline')};
+ await assert.rejects(A.recognizePhoto(file),/offline/);
+ window.LENA_COOKBOOK_AI_V2.vision=async()=> '{"items":[]}';
+ await assert.rejects(A.recognizePhoto(file),/tányér/);
+ console.log('PASS Nutrition v750: authenticated Cloudflare adapter contract, strict JSON, transparent estimates, safe profile-specific confirmation, photo EXIF removal.');
 })().catch(e=>{console.error(e);process.exitCode=1});
 
 
