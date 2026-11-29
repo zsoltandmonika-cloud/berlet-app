@@ -5,6 +5,7 @@ on:
       - 'healthhub/index.html'
       - 'healthhub/hh-responsive-home-pilot-v1.css'
       - 'healthhub/tests/hh-responsive-home-pilot-v1.test.cjs'
+      - 'healthhub/tests/hh-responsive-home-real-uat-v1.test.cjs'
       - '.github/workflows/hh-responsive-home-pilot-v1.yml'
 permissions:
   contents: read
@@ -224,5 +225,31 @@ jobs:
         with:
           name: hh-wave6-baseline-audit
           path: ${{ runner.temp }}/hh-wave6-audit.json
+          if-no-files-found: warn
+          retention-days: 7
+
+  real-home-uat:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install pinned browser
+        run: |
+          npm install --prefix "$RUNNER_TEMP/hh-preview" --no-save --no-audit --no-fund playwright@1.51.1
+          "$RUNNER_TEMP/hh-preview/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Compare actual Home in isolated browser
+        run: NODE_PATH="$RUNNER_TEMP/hh-preview/node_modules" node --test healthhub/tests/hh-responsive-home-real-uat-v1.test.cjs
+      - name: Upload tile-only screenshots and sanitized geometry
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hh-wave6-real-home-uat
+          path: ${{ runner.temp }}/hh-wave6-uat/
           if-no-files-found: warn
           retention-days: 7
