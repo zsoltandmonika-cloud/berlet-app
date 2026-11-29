@@ -73,8 +73,12 @@ async function rolloutLayout(browser){
    if(u.pathname.startsWith('/berlet-app/'))return r.continue({url:root+'/'+variant+'/'+u.pathname.slice('/berlet-app/'.length)+u.search});
    return r.continue();
   });
-  const page=await ctx.newPage();
-  const open=async v=>{variant=v;await page.goto(root+'/'+(m.name==='shopping'?'berlet-app':v)+'/'+m.url,{waitUntil:'load'});await page.locator(m.shell).waitFor();await page.evaluate(()=>document.fonts.ready);
+  let page=await ctx.newPage();
+  const open=async v=>{
+   // As with Guardian, isolate every Shopping capture in a fresh page:
+   // no previous document's compositing state, retained layers or scroll.
+   if(m.name==='shopping'){await page.close();page=await ctx.newPage()}
+   variant=v;await page.goto(root+'/'+(m.name==='shopping'?'berlet-app':v)+'/'+m.url,{waitUntil:'load'});await page.locator(m.shell).waitFor();await page.evaluate(()=>document.fonts.ready);
    // The approved Wallet hero decodes asynchronously. Complete decoding before
    // capture; do not change production artwork or relax pixel equality.
    if(m.name==='wallet'){
@@ -196,7 +200,50 @@ async function guardianLayout(browser){
      return Promise.all([...urls].map(async src=>{const img=new Image();img.src=src;try{await img.decode();return [src,true]}catch{return [src,false]}}));
     });
     const missing=decoded.filter(x=>!x[1]);assert.deepEqual(missing,[],v+' visible Guardian assets must decode');
-    await page.screenshot({fullPage:true,animations:'disabled'});
+    await page.screenshot({fullPage:false,animations:'disabled'});
+   };
+   // Compare real viewport paints at overlapping scroll positions rather than
+   // the synthetic full-page compositor's offscreen rendering of fixed docks.
+   // Every visible pixel in every sampled viewport is compared without masks
+   // or tolerance. Keep original full-page images as separate QA artifacts.
+   const viewportRaster=async()=>{
+    const max=await page.evaluate(()=>Math.max(0,document.documentElement.scrollHeight-innerHeight));
+    const step=Math.max(1,Math.floor(height/2)),positions=[0];
+    for(let y=step;y<max;y+=step)positions.push(y);
+    if(max>0)positions.push(max);
+    const frames=[];
+    for(const y of positions){
+     // Guardian intentionally disables page JavaScript. Do not await in-page
+     // animation callbacks: the isolated browser can suspend them indefinitely.
+     // Use synchronous scroll, a Node-side paint delay and Playwright capture.
+     await page.evaluate(y=>window.scrollTo({top:y,behavior:'instant'}),y);
+     await new Promise(resolve=>setTimeout(resolve,100));
+     assert.equal(await page.evaluate(()=>window.scrollY),y,'Guardian exact scroll position');
+     // A scroll can leave Chromium's fixed layers on the preceding compositor
+     // frame. Require three consecutive identical viewport paints before
+     // comparing baseline and candidate; never mask pixels or accept a delta.
+     let previous=null,stable=0,paint=null;
+     for(let attempt=0;attempt<12;attempt++){
+      paint=await page.screenshot({fullPage:false,animations:'disabled'});
+      assert.equal(await page.evaluate(()=>window.scrollY),y,'Guardian capture retained scroll position');
+      stable=previous&&equalPixels(previous,paint)?stable+1:1;
+      if(stable===3)break;
+      previous=paint;
+      await new Promise(resolve=>setTimeout(resolve,100));
+     }
+     assert.equal(stable,3,'Guardian viewport must settle at exact scroll '+y);
+     frames.push(PNG.sync.read(paint));
+    }
+    await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+    await new Promise(resolve=>setTimeout(resolve,100));
+    assert.equal(await page.evaluate(()=>window.scrollY),0,'Guardian restored scroll position');
+    const atlas=new PNG({width,height:frames.length*height});
+    for(let i=0;i<frames.length;i++){
+     assert.equal(frames[i].width,width);assert.equal(frames[i].height,height);
+     PNG.bitblt(frames[i],atlas,0,0,width,height,0,i*height);
+    }
+    console.log('GUARDIAN_VIEWPORT_COVERAGE '+name+' '+JSON.stringify({height,max,positions}));
+    return PNG.sync.write(atlas);
    };
    const fullStyle=()=>page.evaluate(()=>Array.from(document.querySelectorAll('body,body *')).map(n=>({tag:n.tagName,rect:['x','y','width','height'].map(k=>n.getBoundingClientRect()[k]),style:['','::before','::after'].map(p=>{const c=getComputedStyle(n,p||null);return Array.from(c).map(k=>c.getPropertyValue(k))})})));
    const exactRaster=async(before,after,style,transit,label)=>{
@@ -206,8 +253,8 @@ async function guardianLayout(browser){
     if(a.width===b.width&&a.height===b.height)for(let i=0;i<a.data.length;i+=4){if(a.data[i]!==b.data[i]||a.data[i+1]!==b.data[i+1]||a.data[i+2]!==b.data[i+2]||a.data[i+3]!==b.data[i+3]){n++;const x=(i/4)%a.width,y=Math.floor(i/4/a.width);minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y)}}
     console.log('GUARDIAN_PIXEL_DIFF '+name+' '+label+' '+JSON.stringify({before:[a.width,a.height],after:[b.width,b.height],changed:n,bounds:[minX,minY,maxX,maxY]}));
     const originals=[before],candidates=[after];
-    for(let i=0;i<4;i++){await open('baseline',transit);assert.deepEqual(await fullStyle(),style,label+' baseline CSS');originals.push(await page.screenshot({fullPage:true,animations:'disabled'}))}
-    for(let i=0;i<3;i++){await open('candidate',transit);assert.deepEqual(await fullStyle(),style,label+' candidate CSS');candidates.push(await page.screenshot({fullPage:true,animations:'disabled'}))}
+    for(let i=0;i<4;i++){await open('baseline',transit);assert.deepEqual(await fullStyle(),style,label+' baseline CSS');originals.push(await viewportRaster())}
+    for(let i=0;i<3;i++){await open('candidate',transit);assert.deepEqual(await fullStyle(),style,label+' candidate CSS');candidates.push(await viewportRaster())}
     assert.ok(originals.some(p=>!equalPixels(p,before)),label+' baseline renderer variability must be demonstrated');
     assert.ok(candidates.every(p=>originals.some(q=>equalPixels(p,q))),label+' every candidate must exactly match an original raster');
     console.log('PASS GUARDIAN EXACT REPEAT '+name+' '+label);
@@ -217,8 +264,8 @@ async function guardianLayout(browser){
     const selectors=['.shell','.guardian-hero','.map-card','#guardianMap','#guardianMapSearchV819','#hhTransitPanel','#guardianAdminControlsV963','#guardianHHNav','#guardianFollow','#guardian3D','#guardianSatelliteV1033','#guardianMapSizeToggleV864'];
     return {rects:Object.fromEntries(selectors.map(s=>[s,[...document.querySelectorAll(s)].map(rect)])),nav:[...document.querySelectorAll('a,button,input,select')].map(n=>[n.tagName,n.id,n.getAttribute('href'),n.getAttribute('type'),n.getAttribute('aria-label'),n.hasAttribute('disabled'),n.hasAttribute('hidden')]),overflow:document.documentElement.scrollWidth>innerWidth+1};
    });
-   await open('baseline',false);const before=await inspect();const beforeStyle=width<=600?await fullStyle():null;const beforePng=await page.screenshot({path:path.join(out,'guardian-'+name+'-before.png'),fullPage:true,animations:'disabled'});
-   await open('candidate',false);const after=await inspect();const afterPng=await page.screenshot({path:path.join(out,'guardian-'+name+'-after.png'),fullPage:true,animations:'disabled'});
+   await open('baseline',false);const before=await inspect();const beforeStyle=width<=600?await fullStyle():null;const beforePng=width<=600?await viewportRaster():null;const beforeFull=await page.screenshot({path:path.join(out,'guardian-'+name+'-before.png'),fullPage:true,animations:'disabled'});if(beforePng)fs.writeFileSync(path.join(out,'guardian-'+name+'-viewport-before.png'),beforePng);
+   await open('candidate',false);const after=await inspect();const afterPng=width<=600?await viewportRaster():null;const afterFull=await page.screenshot({path:path.join(out,'guardian-'+name+'-after.png'),fullPage:true,animations:'disabled'});if(afterPng){fs.writeFileSync(path.join(out,'guardian-'+name+'-viewport-after.png'),afterPng);console.log('GUARDIAN_FULLPAGE_DIAGNOSTIC '+name+' '+equalPixels(beforeFull,afterFull))}
    assert.deepEqual(after.nav,before.nav,'Guardian controls unchanged');
    if(width<=600){assert.deepEqual(after.rects,before.rects,'Guardian mobile geometry');await exactRaster(beforePng,afterPng,beforeStyle,false,'Guardian mobile')}
    else{
@@ -231,14 +278,78 @@ async function guardianLayout(browser){
      const b=after.rects[id][0];assert.ok(b[2]>0&&b[3]>0&&b[0]>=map[0]-2&&b[0]+b[2]<=map[0]+map[2]+2,'Guardian map control '+id);
     }
    }
-   await open('baseline',true);const oldTransit=await inspect();const oldTransitStyle=await fullStyle();const oldTransitPng=await page.screenshot({fullPage:true,animations:'disabled'});
-   await open('candidate',true);const newTransit=await inspect();const newTransitPng=await page.screenshot({fullPage:true,animations:'disabled'});
+   await open('baseline',true);const oldTransit=await inspect();const oldTransitStyle=await fullStyle();const oldTransitPng=await viewportRaster();fs.writeFileSync(path.join(out,'guardian-'+name+'-bkk-viewport-before.png'),oldTransitPng);
+   await open('candidate',true);const newTransit=await inspect();const newTransitPng=await viewportRaster();fs.writeFileSync(path.join(out,'guardian-'+name+'-bkk-viewport-after.png'),newTransitPng);
    assert.deepEqual(newTransit,oldTransit,'BKK shared view geometry and controls unchanged');
    await exactRaster(oldTransitPng,newTransitPng,oldTransitStyle,true,'BKK shared mode');
    console.log('PASS guardian '+name+' normal view and unchanged BKK shared mode');
   }catch(e){failures.push(name+' '+e.message);console.error('FAIL guardian '+failures.at(-1))}finally{await ctx.close()}
  }
  assert.deepEqual(failures,[],'All Guardian cases must pass');
+}
+
+async function smartConnectLayout(browser){
+ const url='staging/smart-connect/index.html',failures=[];
+ const sample=(count,profile)=>Array.from({length:count},(_,i)=>({name:'Demo '+profile+' '+String(i+1).padStart(2,'0'),tel:'+120255501'+String(i).padStart(2,'0'),ms:'',photo:''}));
+ for(const [name,width,height] of cases){
+  const ctx=await browser.newContext({viewport:{width,height},deviceScaleFactor:1,reducedMotion:'reduce'});
+  try{
+   let variant='baseline';
+   const page=await ctx.newPage(),errors=[];
+   page.on('pageerror',e=>errors.push(e.message));
+   await ctx.addInitScript(({z,m})=>{
+    localStorage.setItem('hh-profile','z');
+    localStorage.setItem('sho-sc-favorites-v1-z',JSON.stringify(z));
+    localStorage.setItem('sho-sc-favorites-v1-m',JSON.stringify(m));
+    localStorage.setItem('sho-sc-tap-sound-v1','off');
+    localStorage.setItem('sho-smart-connect-staging-v2',JSON.stringify({z:'+12025550198',m:'+12025550199',zm:'',mm:''}));
+   },{z:sample(24,'A'),m:sample(3,'B')});
+   await ctx.route('**/*',async r=>{
+    const u=new URL(r.request().url());if(u.origin!==root||!u.pathname.startsWith('/berlet-app/'))return r.abort();
+    // Only the original document's inline runtime and archived local CSS execute.
+    // Block every external script, cloud session, device bridge and phone link.
+    if(!['document','stylesheet'].includes(r.request().resourceType()))return r.abort();
+    const archive=path.resolve(process.env.SHO_GUARDIAN_ARCHIVE_ROOT,variant);
+    const file=path.resolve(archive,decodeURIComponent(u.pathname.slice('/berlet-app/'.length)));
+    if(!file.startsWith(archive+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return r.fulfill({status:404,body:''});
+    return r.fulfill({path:file});
+   });
+   const open=async v=>{
+    variant=v;await page.goto(root+'/berlet-app/'+url+'?view=connect',{waitUntil:'load'});
+    await page.locator('#favoritesList .fav-row').first().waitFor();
+    await page.evaluate(()=>document.fonts.ready);
+    await page.waitForFunction(()=>document.querySelectorAll('#favoritesList .fav-row').length===24);
+    await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+   };
+   const inspect=()=>page.evaluate(()=>{
+    const rect=n=>{const r=n.getBoundingClientRect();return [r.x,r.y,r.width,r.height]};
+    const selectors=['#scMain','.sc-first-screen','.sc-operative','#cards','.favorites','#favoritesList','#openFavorite','.sc-administration','nav.sh9-golden-fallback-v924'];
+    return {rects:Object.fromEntries(selectors.map(s=>[s,rect(document.querySelector(s))])),nav:[...document.querySelectorAll('a,button,input,summary')].map(n=>[n.tagName,n.id,n.getAttribute('href'),n.getAttribute('aria-label'),n.textContent,n.disabled===true]),order:[...document.querySelectorAll('.fav-row .fav-name strong')].map(n=>n.textContent),overflow:document.documentElement.scrollWidth>innerWidth+1};
+   });
+   await open('baseline');const before=await inspect();const beforePng=await page.screenshot({path:path.join(out,'connect-'+name+'-before.png'),fullPage:true,animations:'disabled'});
+   await open('candidate');const after=await inspect();const afterPng=await page.screenshot({path:path.join(out,'connect-'+name+'-after.png'),fullPage:true,animations:'disabled'});
+   assert.deepEqual(after.nav,before.nav,'Smart Connect controls and call destinations');assert.deepEqual(after.order,before.order,'Favorite order unchanged');
+   assert.equal(after.order.length,24);assert.equal(after.overflow,false,'Smart Connect no horizontal overflow');
+   if(width<=600){assert.deepEqual(after.rects,before.rects,'Smart Connect mobile geometry');assert.ok(equalPixels(beforePng,afterPng),'Smart Connect mobile exact pixels')}
+   else{
+    assert.ok(after.rects['#scMain'][2]>560,'Smart Connect expanded shell');
+    const dock=after.rects['nav.sh9-golden-fallback-v924'],add=after.rects['#openFavorite'];
+    assert.ok(add[1]+add[3]<=dock[1]+2,'Add favorite above dock');
+    if(width>=1050&&height>=641){const card=after.rects['#cards'],fav=after.rects['.favorites'];assert.ok(card[0]+card[2]<=fav[0]+1&&Math.abs(card[1]-fav[1])<=2,'Side by side communication and favorites')}
+    assert.ok(await page.locator('#favoritesList').evaluate(n=>n.scrollHeight>n.clientHeight),'24 favorites remain scrollable');
+   }
+   await page.locator('.fav-name').first().click();await page.locator('.fav-detail').waitFor();
+   assert.equal(await page.locator('.fav-detail a[href^="tel:"]').count(),1,'expanded favorite dialer destination intact');
+   await page.locator('.fav-name').first().click();assert.equal(await page.locator('.fav-detail').count(),0);
+   await page.evaluate(()=>{localStorage.setItem('hh-profile','m');window.dispatchEvent(new Event('focus'))});
+   await page.waitForFunction(()=>document.querySelectorAll('.fav-row').length===3);
+   assert.ok((await page.locator('.fav-name strong').first().textContent()).startsWith('Demo B'),'profile isolation');
+   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('sho-sc-favorites-v1-z')).length),24,'original profile fixture unchanged');
+   assert.deepEqual(errors,[],'Smart Connect local runtime errors');
+   console.log('PASS connect '+name+' synthetic 24 favorites, call links, expansion and profile isolation');
+  }catch(e){failures.push(name+' '+e.message);console.error('FAIL connect '+failures.at(-1))}finally{await ctx.close()}
+ }
+ assert.deepEqual(failures,[],'All Smart Connect cases must pass');
 }
 
 (async()=>{
@@ -306,7 +417,7 @@ async function guardianLayout(browser){
   // Independent gates: an earlier rollout failure must not hide Guardian results.
   // Both suites remain required, and either failure fails the overall visual job.
   const gateFailures=[];
-  for(const [label,run] of [['guardian',guardianLayout],['prior rollout',rolloutLayout]]){
+  for(const [label,run] of [['connect',smartConnectLayout],['guardian',guardianLayout],['prior rollout',rolloutLayout]]){
    try{await run(browser);console.log('VISUAL_GATE_PASS '+label)}
    catch(e){gateFailures.push(label);console.error('VISUAL_GATE_FAIL '+label+' '+e.message)}
   }
