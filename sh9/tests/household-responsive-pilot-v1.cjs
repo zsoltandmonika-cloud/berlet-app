@@ -11,8 +11,33 @@ const cases=[['mobile-384',384,832],['mobile-400',400,867],['mobile-412',412,915
 const scope=['.top','.hero','.tiles','.dock','.tile','.lifestyle-refresh'];
 async function geometry(page){return page.evaluate((selectors)=>Object.fromEntries(selectors.map(s=>[s,[...document.querySelectorAll(s)].map(n=>{const r=n.getBoundingClientRect();return [r.x,r.y,r.width,r.height]})])),scope)}
 function equalPixels(a,b){const x=PNG.sync.read(a),y=PNG.sync.read(b);return x.width===y.width&&x.height===y.height&&Buffer.compare(x.data,y.data)===0}
+
+/* Phone UAT artifact: exact candidate visual assets, no live module navigation or cloud access. */
+function writePhonePreview(){
+ const repo=path.resolve(__dirname,'../..');
+ const entry=path.join(repo,'sh9/lifestyle/index.html');
+ let html=fs.readFileSync(entry,'utf8');
+ let styles=0;
+ html=html.replace(/<link rel="stylesheet" href="([^"]+)">/g,(_,href)=>{
+  const css=fs.readFileSync(path.resolve(path.dirname(entry),href.split('?')[0]),'utf8');
+  styles++;
+  return '<style>'+css+'</style>';
+ });
+ assert.equal(styles,3,'preview must embed all three actual stylesheets');
+ html=html.replace(/<script\b[^>]*\bsrc="[^"]+"[^>]*><\/script>/g,'');
+ html=html.replace(/<a\b([^>]*?)\bhref="([^"]+)"([^>]*?)>/g,(_,a,href,b)=>{
+  return '<a'+a+'href="#uat" data-uat-target="'+href.replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'"'+b+'>';
+ });
+ const policy="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'";
+ html=html.replace('<head>','<head><meta http-equiv="Content-Security-Policy" content="'+policy+'">');
+ html=html.replace('</body>', '<script>function uatNotice(s){alert("UAT – szimulált művelet\\n"+s)}document.addEventListener("click",function(e){const a=e.target.closest("[data-uat-target]");if(a){e.preventDefault();e.stopImmediatePropagation();uatNotice(a.dataset.uatTarget)}},true);window.openLifestyleAskLena=function(){uatNotice("Kérdezd Lénát – éles megnyitás nélkül")};window.refreshLifestyleOnly=function(){uatNotice("Household frissítése – tesztmód");document.querySelector(".lifestyle-pull-status")?.setAttribute("data-active","false")};</script></body>');
+ assert.doesNotMatch(html,/<script\b[^>]*\bsrc=|<link\b[^>]*rel="stylesheet"/);
+ fs.writeFileSync(path.join(out,'household-s24-uat.html'),html);
+}
+
 (async()=>{
  fs.mkdirSync(out,{recursive:true});
+ writePhonePreview();
  const browser=await chromium.launch({headless:true});
  try{
  for(const [name,width,height] of cases){
@@ -54,5 +79,24 @@ function equalPixels(a,b){const x=PNG.sync.read(a),y=PNG.sync.read(b);return x.w
   console.log('PASS '+name+(width<=600?' exact geometry and pixel match':' responsive grid and safe dock'));
   await ctx.close();
  }
+ const uat=await browser.newContext({viewport:{width:412,height:915},deviceScaleFactor:1,reducedMotion:'reduce'});
+  const p=await uat.newPage();
+  const external=[],errors=[];
+  p.on('request',r=>{if(/^https?:/.test(r.url()))external.push(r.url())});
+  p.on('pageerror',e=>errors.push(e.message));
+  await p.goto(require('url').pathToFileURL(path.resolve(out,'household-s24-uat.html')).href);
+  await p.evaluate(()=>document.fonts.ready);
+  assert.equal(await p.locator('.tile').count(),4);
+  const png=await p.screenshot({animations:'disabled',fullPage:true});
+  assert.ok(equalPixels(png,fs.readFileSync(path.join(out,'mobile-412-after.png'))),'offline UAT differs visually from candidate');
+  let dialog='';
+  p.on('dialog',async d=>{dialog=d.message();await d.dismiss()});
+  await p.locator('.tile').first().click();
+  assert.ok(dialog.includes('/berlet-app/recepttar-studio/'));
+  assert.equal(external.length,0,'offline UAT made network requests');
+  assert.equal(errors.length,0,'offline UAT page errors');
+  await uat.close();
+  console.log('PASS isolated phone UAT artifact: identical pixels, simulated tap, zero network');
+
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
