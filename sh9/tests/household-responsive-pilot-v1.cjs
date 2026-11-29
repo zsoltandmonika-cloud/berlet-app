@@ -39,7 +39,7 @@ function writePhonePreview(){
 async function waveOneLayout(browser){
  const modules=[
   {name:'travel',url:'sh9/smart-travel/index.html',shell:'.st-shell',cards:'.st-tile',dock:'.st-nav',count:9,selectors:['.st-shell','.st-hero','.st-world','.st-grid','.st-tile','.st-nav']},
-  {name:'finance',url:'sh9/lifestyle/financial-center/index.html',shell:'main',cards:'main>.module',count:3,selectors:['main','.head','.grid','.glass','.module','.assistant-fold']}
+  {name:'finance',url:'sh9/lifestyle/financial-center/index.html',shell:'main',cards:'main>.module',count:3,selectors:['main','.head','.grid','.glass','.module','main>.module','.assistant-fold']}
  ];
  for(const m of modules)for(const [name,width,height] of cases){
   const ctx=await browser.newContext({viewport:{width,height},deviceScaleFactor:1,reducedMotion:'reduce',javaScriptEnabled:false});
