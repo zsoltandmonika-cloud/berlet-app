@@ -17,9 +17,17 @@ function equalPixels(a,b){const x=PNG.sync.read(a),y=PNG.sync.read(b);return x.w
  try{
  for(const [name,width,height] of cases){
   const ctx=await browser.newContext({viewport:{width,height},deviceScaleFactor:1,reducedMotion:'reduce'});
-  await ctx.route('**/*',r=>new URL(r.request().url()).origin===root?r.continue():r.abort());
+  let variant='baseline';
+  await ctx.route('**/*',r=>{
+   const u=new URL(r.request().url());
+   if(u.origin!==root)return r.abort();
+   if(u.pathname.startsWith('/berlet-app/')){
+    return r.continue({url:root+'/'+variant+'/'+u.pathname.slice('/berlet-app/'.length)+u.search});
+   }
+   return r.continue();
+  });
   const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
-  const open=async variant=>{await page.goto(root+'/'+variant+'/sh9/lifestyle/index.html');await page.evaluate(()=>document.fonts.ready);await page.locator('.tiles').waitFor();};
+  const open=async v=>{variant=v;await page.goto(root+'/'+variant+'/sh9/lifestyle/index.html');await page.evaluate(()=>document.fonts.ready);await page.locator('.tiles').waitFor();await page.waitForFunction(()=>typeof window.HH_CHATGPT_PROJECT_SHORTCUT_V712?.openProject==='function');};
   await open('baseline');
   const before=await geometry(page);
   const links=await page.locator('a').evaluateAll(ns=>ns.map(n=>[n.getAttribute('href'),n.getAttribute('aria-label'),n.textContent]));
