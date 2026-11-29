@@ -241,6 +241,70 @@ async function guardianLayout(browser){
  assert.deepEqual(failures,[],'All Guardian cases must pass');
 }
 
+async function smartConnectLayout(browser){
+ const url='staging/smart-connect/index.html',failures=[];
+ const sample=(count,profile)=>Array.from({length:count},(_,i)=>({name:'Demo '+profile+' '+String(i+1).padStart(2,'0'),tel:'+120255501'+String(i).padStart(2,'0'),ms:'',photo:''}));
+ for(const [name,width,height] of cases){
+  const ctx=await browser.newContext({viewport:{width,height},deviceScaleFactor:1,reducedMotion:'reduce'});
+  try{
+   let variant='baseline';
+   const page=await ctx.newPage(),errors=[];
+   page.on('pageerror',e=>errors.push(e.message));
+   await ctx.addInitScript(({z,m})=>{
+    localStorage.setItem('hh-profile','z');
+    localStorage.setItem('sho-sc-favorites-v1-z',JSON.stringify(z));
+    localStorage.setItem('sho-sc-favorites-v1-m',JSON.stringify(m));
+    localStorage.setItem('sho-sc-tap-sound-v1','off');
+    localStorage.setItem('sho-smart-connect-staging-v2',JSON.stringify({z:'+12025550198',m:'+12025550199',zm:'',mm:''}));
+   },{z:sample(24,'A'),m:sample(3,'B')});
+   await ctx.route('**/*',async r=>{
+    const u=new URL(r.request().url());if(u.origin!==root||!u.pathname.startsWith('/berlet-app/'))return r.abort();
+    // Only the original document's inline runtime and archived local CSS execute.
+    // Block every external script, cloud session, device bridge and phone link.
+    if(!['document','stylesheet'].includes(r.request().resourceType()))return r.abort();
+    const archive=path.resolve(process.env.SHO_GUARDIAN_ARCHIVE_ROOT,variant);
+    const file=path.resolve(archive,decodeURIComponent(u.pathname.slice('/berlet-app/'.length)));
+    if(!file.startsWith(archive+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return r.fulfill({status:404,body:''});
+    return r.fulfill({path:file});
+   });
+   const open=async v=>{
+    variant=v;await page.goto(root+'/berlet-app/'+url+'?view=connect',{waitUntil:'load'});
+    await page.locator('#favoritesList .fav-row').first().waitFor();
+    await page.evaluate(()=>document.fonts.ready);
+    await page.waitForFunction(()=>document.querySelectorAll('#favoritesList .fav-row').length===24);
+    await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+   };
+   const inspect=()=>page.evaluate(()=>{
+    const rect=n=>{const r=n.getBoundingClientRect();return [r.x,r.y,r.width,r.height]};
+    const selectors=['#scMain','.sc-first-screen','.sc-operative','#cards','.favorites','#favoritesList','#openFavorite','.sc-administration','nav.sh9-golden-fallback-v924'];
+    return {rects:Object.fromEntries(selectors.map(s=>[s,rect(document.querySelector(s))])),nav:[...document.querySelectorAll('a,button,input,summary')].map(n=>[n.tagName,n.id,n.getAttribute('href'),n.getAttribute('aria-label'),n.textContent,n.disabled===true]),order:[...document.querySelectorAll('.fav-row .fav-name strong')].map(n=>n.textContent),overflow:document.documentElement.scrollWidth>innerWidth+1};
+   });
+   await open('baseline');const before=await inspect();const beforePng=await page.screenshot({path:path.join(out,'connect-'+name+'-before.png'),fullPage:true,animations:'disabled'});
+   await open('candidate');const after=await inspect();const afterPng=await page.screenshot({path:path.join(out,'connect-'+name+'-after.png'),fullPage:true,animations:'disabled'});
+   assert.deepEqual(after.nav,before.nav,'Smart Connect controls and call destinations');assert.deepEqual(after.order,before.order,'Favorite order unchanged');
+   assert.equal(after.order.length,24);assert.equal(after.overflow,false,'Smart Connect no horizontal overflow');
+   if(width<=600){assert.deepEqual(after.rects,before.rects,'Smart Connect mobile geometry');assert.ok(equalPixels(beforePng,afterPng),'Smart Connect mobile exact pixels')}
+   else{
+    assert.ok(after.rects['#scMain'][2]>560,'Smart Connect expanded shell');
+    const dock=after.rects['nav.sh9-golden-fallback-v924'],add=after.rects['#openFavorite'];
+    assert.ok(add[1]+add[3]<=dock[1]+2,'Add favorite above dock');
+    if(width>=1050&&height>=641){const card=after.rects['#cards'],fav=after.rects['.favorites'];assert.ok(card[0]+card[2]<=fav[0]+1&&Math.abs(card[1]-fav[1])<=2,'Side by side communication and favorites')}
+    assert.ok(await page.locator('#favoritesList').evaluate(n=>n.scrollHeight>n.clientHeight),'24 favorites remain scrollable');
+   }
+   await page.locator('.fav-name').first().click();await page.locator('.fav-detail').waitFor();
+   assert.equal(await page.locator('.fav-detail a[href^="tel:"]').count(),1,'expanded favorite dialer destination intact');
+   await page.locator('.fav-name').first().click();assert.equal(await page.locator('.fav-detail').count(),0);
+   await page.evaluate(()=>{localStorage.setItem('hh-profile','m');window.dispatchEvent(new Event('focus'))});
+   await page.waitForFunction(()=>document.querySelectorAll('.fav-row').length===3);
+   assert.ok((await page.locator('.fav-name strong').first().textContent()).startsWith('Demo B'),'profile isolation');
+   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('sho-sc-favorites-v1-z')).length),24,'original profile fixture unchanged');
+   assert.deepEqual(errors,[],'Smart Connect local runtime errors');
+   console.log('PASS connect '+name+' synthetic 24 favorites, call links, expansion and profile isolation');
+  }catch(e){failures.push(name+' '+e.message);console.error('FAIL connect '+failures.at(-1))}finally{await ctx.close()}
+ }
+ assert.deepEqual(failures,[],'All Smart Connect cases must pass');
+}
+
 (async()=>{
  fs.mkdirSync(out,{recursive:true});
  writePhonePreview();
@@ -306,7 +370,7 @@ async function guardianLayout(browser){
   // Independent gates: an earlier rollout failure must not hide Guardian results.
   // Both suites remain required, and either failure fails the overall visual job.
   const gateFailures=[];
-  for(const [label,run] of [['guardian',guardianLayout],['prior rollout',rolloutLayout]]){
+  for(const [label,run] of [['connect',smartConnectLayout],['guardian',guardianLayout],['prior rollout',rolloutLayout]]){
    try{await run(browser);console.log('VISUAL_GATE_PASS '+label)}
    catch(e){gateFailures.push(label);console.error('VISUAL_GATE_FAIL '+label+' '+e.message)}
   }

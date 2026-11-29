@@ -153,3 +153,24 @@
   max-width:740px!important;margin-inline:auto!important;
  }
 }
+
+/* Wave 5: Smart Connect only. Preserve mobile first-screen height, original
+   favorite order, native contact handoff, profile storage and all handlers. */
+@media(min-width:601px){
+ main#scMain{width:min(100%,1080px);max-width:1080px;padding-inline:clamp(16px,2.4vw,28px)}
+ #scMain .sc-first-screen header{margin-block:10px 14px}
+ #scMain .sc-first-screen h1{font-size:clamp(26px,3vw,34px)}
+ #scMain .sc-operative{padding:18px;gap:16px;min-width:0}
+ #scMain .sc-operative .fav-row{min-height:54px}
+ #scMain .sc-operative .fav-name strong{font-size:15px}
+ #scMain .sc-operative .fav-action{width:44px;min-height:44px}
+ #scMain .sc-operative .fav-remove{min-height:44px}
+ #scMain .sc-administration{padding:18px}
+ body:has(>main#scMain)>nav.sh9-golden-fallback-v924{width:min(calc(100% - 24px),650px)!important}
+}
+@media(min-width:1050px) and (min-height:641px){
+ #scMain .sc-operative{display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);align-items:stretch}
+ #scMain .sc-operative #cards{min-width:0;align-self:start}
+ #scMain .sc-operative .target-card{border:0}
+ #scMain .sc-operative .favorites{min-width:0;min-height:0;border-left:1px solid var(--sc-divider);padding-left:16px}
+}
