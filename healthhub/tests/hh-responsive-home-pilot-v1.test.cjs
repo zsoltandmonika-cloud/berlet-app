@@ -20,7 +20,8 @@ test('Only explicit premium URL opt-in can change the reconstructed document',()
  const injected=src.slice(start,end);
  assert.ok(injected.includes("premiumEntry&&new URLSearchParams(location.search).get('hhresponsive')==='1'"));
  assert.ok(injected.includes('media="(min-width:601px)"'));
- const reverted=src.slice(0,start)+src.slice(end+1);
+ assert.equal(src.slice(end,end+2),"\n\n");
+ const reverted=src.slice(0,start)+src.slice(end+2);
  assert.equal(reverted.replace('+dockPrepaint+responsiveHomePilot+', '+dockPrepaint+'),old);
 });
 test('Every responsive rule is confined to premium active Home at 601px and above',()=>{
