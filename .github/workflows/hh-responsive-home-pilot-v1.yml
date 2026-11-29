@@ -23,3 +23,206 @@ jobs:
           "$RUNNER_TEMP/hh-preview/node_modules/.bin/playwright" install --with-deps chromium
       - name: Verify source scope and synthetic Home geometry
         run: NODE_PATH="$RUNNER_TEMP/hh-preview/node_modules" node --test healthhub/tests/hh-responsive-home-pilot-v1.test.cjs
+
+  baseline-regressions:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: echo "AUDIT_NODE20=$(command -v node)" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: echo "AUDIT_NODE22=$(command -v node)" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: echo "AUDIT_NODE24=$(command -v node)" >> "$GITHUB_ENV"
+      - name: Compare original failed test steps on exact baseline and candidate
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          export AUDIT_BASE="$RUNNER_TEMP/hh-wave6-baseline"
+          git worktree add --detach "$AUDIT_BASE" 2910bdbf604b0fda0dda4556b8cc460aef0a7ca0
+          trap 'git worktree remove --force "$AUDIT_BASE"' EXIT
+          python3 -m venv "$RUNNER_TEMP/hh-audit-venv"
+          "$RUNNER_TEMP/hh-audit-venv/bin/pip" install --disable-pip-version-check PyYAML==6.0.2
+          "$RUNNER_TEMP/hh-audit-venv/bin/python" <<'PY'
+          import collections
+          import hashlib
+          import json
+          import os
+          import pathlib
+          import re
+          import shlex
+          import subprocess
+          import sys
+          import yaml
+          
+          CASES = [
+           ("HealthHub v698 question-specific Evidence Intelligence QA","evidence-provenance","Question-bound consent, ranking and original source regressions"),
+           ("HealthHub v712 · ChatGPT Project Glass Shortcut QA","shortcut","Run node --check healthhub/chatgpt-project-shortcut-v712.js"),
+           ("HealthHub v697 Ask Lena actual model provenance QA","ai-completion-provenance","Validated model on completed AI answer and historic patient privacy"),
+           ("HealthHub · Admin no-flicker v820 QA","stable-admin","No flicker, stable navigation and existing Admin regression"),
+           ("HealthHub Supplements Search v758","supplements-search","Validate supplement syntax and search UX"),
+           ("SH9 · Central Version & Device Center QA","version-and-device-regressions","Preserve existing HH One Service Center contract"),
+           ("HealthHub v715 · Medical Master Export QA","export","Check syntax"),
+           ("HH One v502 · Remote Service Android QA","source-contract","Verify scoped remote controls, source and JS parse"),
+           ("HealthHub v725 · Truthful Timeline QA","timeline","Synthetic verified-data regression test"),
+           ("HealthHub v696 MKB excluded-original read-only QA","guard-mkb-evidence","Read-only excluded scope and clinical evidence regressions"),
+           ("HealthHub HHSP1 Buddy and Private Medicines QA","companion-private-med","Test medication persistence and Buddy gestures without user data"),
+           ("HealthHub Level 3 Guard","guard","Universal BKK favorites live check"),
+           ("HealthHub v692 SHA-scoped original PDF QA","duplicate-tag-sha-resolution","Original PDF collision and privacy regression"),
+           ("HealthHub Premium Glass Home Preview QA","source-and-routes","Validate opt-in, 12 real module routes and privacy isolation"),
+           ("HealthHub v693 verified cross-ID PDF QA","original-byte-verification","Patient access and PDF-original identity safety"),
+           ("HealthHub v699 full clinical catalog and UX QA","source-integrity-and-mobile-ux","Full 164/43 PDF catalog, consent, quick editing and flicker guards"),
+           ("HealthHub v652 · Unified Profile and Admin HH One","profile-privacy","Validate shared profile controller and private medication propagation"),
+           ("HH One 0.15.19 · Family Guard OTA QA","safe-owner-gps-ota","Verify web source and regression contracts"),
+           ("HealthHub v691 device PDF provenance QA","identity-and-privacy","Device profile read-only identity and regression tests"),
+           ("HealthHub v690 secure original PDF QA","privacy-and-reader","Source security and synthetic PDF regression"),
+           ("HealthHub Family Guard v761 QA","guardian","Verify Family Guard v1071 owner GPS and stale-location regressions"),
+           ("HealthHub v695 four-PDF mobile reattach QA","sha-original-and-explanation","Exact four-PDF attachment and standard PDF regression"),
+           ("HH One + SH9 · Unified Native QA","debug-compile","Signed release candidate and Android permissions safety checks"),
+          ]
+          base=pathlib.Path(os.environ["AUDIT_BASE"]).resolve()
+          candidate=pathlib.Path(os.environ["GITHUB_WORKSPACE"]).resolve()
+          out=pathlib.Path(os.environ["RUNNER_TEMP"])/"hh-wave6-audit.json"
+          
+          def fail(message):
+              raise ValueError(message)
+          
+          def definitions(root):
+              workflows={}
+              for file in sorted((root/".github/workflows").glob("*.y*ml")):
+                  data=yaml.safe_load(file.read_text())
+                  if isinstance(data,dict):
+                      workflows.setdefault(data.get("name"),[]).append((file.relative_to(root),data))
+              return workflows
+          
+          def spec(root,defs,case):
+              name,jobname,stepname=case
+              matches=defs.get(name,[])
+              if len(matches)!=1:
+                  fail("workflow not uniquely resolved")
+              rel,w=matches[0]
+              jobs=[j for k,j in w.get("jobs",{}).items() if k==jobname or j.get("name")==jobname]
+              if len(jobs)!=1:
+                  fail("job not uniquely resolved")
+              j=jobs[0]
+              steps=j.get("steps",[])
+              matches=[s for s in steps if "run" in s and (s.get("name") or "Run "+s["run"].splitlines()[0])==stepname]
+              if len(matches)!=1:
+                  fail("failed step not uniquely resolved")
+              s=matches[0]
+              cwd=s.get("working-directory",j.get("defaults",{}).get("run",{}).get("working-directory",w.get("defaults",{}).get("run",{}).get("working-directory",".")))
+              env={}
+              for source in (w,j,s):
+                  for k,v in source.get("env",{}).items():
+                      if not isinstance(v,(str,int,float,bool)) or "$" in str(v) or re.search(r"TOKEN|SECRET|PASSWORD|CREDENTIAL|KEY",k,re.I):
+                          fail("nonliteral or sensitive workflow environment")
+                      env[k]=str(v)
+              version="24"
+              for st in steps:
+                  if st is s:
+                      break
+                  if str(st.get("uses","")).startswith("actions/setup-node@"):
+                      v=str(st.get("with",{}).get("node-version",""))
+                      m=re.fullmatch(r"(20|22|24)(?:[.][0-9xX*]+)*",v)
+                      if not m:
+                          fail("unsupported original Node version")
+                      version=m[1]
+              if not isinstance(cwd,str) or "$" in cwd:
+                  fail("unsupported working directory")
+              commands=[]
+              for line in s["run"].replace("\\\n"," ").splitlines():
+                  line=line.strip()
+                  if not line or line.startswith("#") or line in ("set -e","set -eu","set -euo pipefail","set -Eeuo pipefail"):
+                      continue
+                  args=shlex.split(line,comments=True)
+                  if not args or args[0]!="node" or any(a in ("&&","||","|",";",">","<","&") or "$(" in a or "\x60" in a for a in args[1:]):
+                      fail("unsupported nonlocal test command")
+                  if not all(not a.startswith("$") for a in args[1:]):
+                      fail("unsupported shell expansion")
+                  commands.append(args[1:])
+              if not commands:
+                  fail("no test commands found")
+              return {"file":str(rel),"cwd":cwd,"env":env,"node":version,"commands":commands,"source":s["run"]}
+          
+          def signature(result,root,args):
+              raw=result.stdout.replace(str(root),"<tree>")
+              counts=collections.Counter()
+              for k,v in re.findall(r"^# (tests|pass|fail|cancelled|skipped|todo) (\d+)\s*$",raw,re.M):
+                  counts[k]+=int(v)
+              failed=re.findall(r"^\s*not ok \d+ - ([^\n]+)",raw,re.M)
+              errors=re.findall(r"^\s*(?:AssertionError|SyntaxError|TypeError|ReferenceError|Error)(?: \[[A-Z0-9_]+\])?:[^\n]*",raw,re.M)
+              frames=re.findall(r"(?:<tree>/)?((?:healthhub/|sh9/|tests/)[^\s():]*\.test\.(?:cjs|js|mjs):\d+:\d+)",raw)
+              if result.returncode not in (0,1):
+                  fail("unexpected process exit "+str(result.returncode))
+              if result.returncode and not (failed or errors):
+                  fail("unclassified failure")
+              if result.returncode and re.search(r"^(?:Error: Cannot find module|Error \[ERR_MODULE_NOT_FOUND\])",raw,re.M):
+                  fail("missing runtime dependency")
+              # Compare named TAP failures, full counts and assertion/error fingerprints.
+              # Do not publish raw diagnostic strings, which may contain source fixtures.
+              details={"exit":result.returncode,"counts":dict(counts),"failed":sorted(failed),"errors":sorted(set(x.strip() for x in errors)),"frames":sorted(set(frames))}
+              digest=hashlib.sha256(json.dumps(details,sort_keys=True,ensure_ascii=False).encode()).hexdigest()
+              return {"exit":result.returncode,"counts":dict(counts),"failed_count":len(failed),"fingerprint":digest}
+          
+          def run(root,sp,args):
+              cwd=(root/sp["cwd"]).resolve()
+              if not cwd.is_dir() or not cwd.is_relative_to(root):
+                  fail("invalid working directory")
+              exe=os.environ["AUDIT_NODE"+sp["node"]]
+              env={"PATH":str(pathlib.Path(exe).parent)+os.pathsep+os.environ["PATH"],"HOME":os.environ["HOME"],"CI":"true","TZ":"UTC","LANG":"C.UTF-8","NO_COLOR":"1","FORCE_COLOR":"0","GITHUB_WORKSPACE":str(root),"RUNNER_TEMP":os.environ["RUNNER_TEMP"]}
+              env.update(sp["env"])
+              argv=[exe]+args
+              if "--test" in args and not any(a.startswith("--test-reporter") for a in args):
+                  argv.insert(1,"--test-reporter=tap")
+              proc=subprocess.run(argv,cwd=cwd,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,errors="replace",timeout=90)
+              return signature(proc,root,args)
+          
+          rows=[]
+          bd,cd=definitions(base),definitions(candidate)
+          for case in CASES:
+              name,job,step=case
+              row={"workflow":name,"job":job,"step":step,"commands":[]}
+              try:
+                  a,b=spec(base,bd,case),spec(candidate,cd,case)
+                  if a!=b or (base/a["file"]).read_bytes()!=(candidate/b["file"]).read_bytes():
+                      fail("original workflow differs")
+                  row["node"]=a["node"]
+                  for i,args in enumerate(a["commands"]):
+                      x,y=run(base,a,args),run(candidate,b,args)
+                      row["commands"].append({"index":i+1,"baseline":x,"candidate":y,"same":x==y})
+                  if not all(c["same"] for c in row["commands"]):
+                      row["status"]="DIFFERENT"
+                  elif not any(c["baseline"]["exit"] for c in row["commands"]):
+                      row["status"]="UNREPRODUCED"
+                  else:
+                      row["status"]="MATCHING_PREEXISTING_FAILURE"
+              except (ValueError,TypeError,KeyError,OSError,subprocess.TimeoutExpired) as e:
+                  row["status"]="UNRESOLVED"
+                  row["reason"]=str(e)[:250]
+              rows.append(row)
+              print("BASELINE_CASE "+json.dumps({"workflow":name,"status":row["status"],"commands":len(row["commands"]),"reason":row.get("reason")},ensure_ascii=False),flush=True)
+          
+          summary=dict(collections.Counter(r["status"] for r in rows))
+          out.write_text(json.dumps({"baseline":subprocess.check_output(["git","rev-parse","HEAD"],cwd=base,text=True).strip(),"candidate":subprocess.check_output(["git","rev-parse","HEAD"],cwd=candidate,text=True).strip(),"summary":summary,"cases":rows},ensure_ascii=False,indent=2))
+          print("BASELINE_AUDIT "+json.dumps({"cases":len(rows),"commands":sum(len(r["commands"]) for r in rows),"summary":summary}),flush=True)
+          if len(rows)!=23 or summary.get("MATCHING_PREEXISTING_FAILURE",0)!=23:
+              sys.exit(1)
+          PY
+      - name: Upload audit summary only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hh-wave6-baseline-audit
+          path: ${{ runner.temp }}/hh-wave6-audit.json
+          if-no-files-found: warn
+          retention-days: 7
