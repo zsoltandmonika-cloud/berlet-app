@@ -213,11 +213,18 @@ async function guardianLayout(browser){
     if(max>0)positions.push(max);
     const frames=[];
     for(const y of positions){
-     await page.evaluate(async y=>{window.scrollTo({top:y,behavior:'instant'});await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))},y);
+     // Guardian intentionally disables page JavaScript. Do not await in-page
+     // animation callbacks: the isolated browser can suspend them indefinitely.
+     // Use synchronous scroll, a Node-side paint delay and Playwright capture.
+     await page.evaluate(y=>window.scrollTo({top:y,behavior:'instant'}),y);
+     await new Promise(resolve=>setTimeout(resolve,100));
      assert.equal(await page.evaluate(()=>window.scrollY),y,'Guardian exact scroll position');
      frames.push(PNG.sync.read(await page.screenshot({fullPage:false,animations:'disabled'})));
+     assert.equal(await page.evaluate(()=>window.scrollY),y,'Guardian capture retained scroll position');
     }
-    await page.evaluate(async()=>{window.scrollTo({top:0,behavior:'instant'});await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))});
+    await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+    await new Promise(resolve=>setTimeout(resolve,100));
+    assert.equal(await page.evaluate(()=>window.scrollY),0,'Guardian restored scroll position');
     const atlas=new PNG({width,height:frames.length*height});
     for(let i=0;i<frames.length;i++){
      assert.equal(frames[i].width,width);assert.equal(frames[i].height,height);
