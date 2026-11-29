@@ -44,7 +44,7 @@ async function openHome(browser,tree,width,height,profile,optIn){
   await page.waitForTimeout(500);
   const inspect=()=>page.evaluate(()=>{
    const rect=n=>{if(!n)return null;const r=n.getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(v=>Math.round(v*100)/100)};
-   const home=document.querySelector('#home.on'),app=document.querySelector('.app'),hero=document.querySelector('#heroHome'),grid=home.querySelector('.hhpg-grid'),unified=document.documentElement.dataset.hhUnifiedProfile==='on',profile=unified?hero.querySelector('#hhProfileStandard652'):hero.querySelector('.profileHit');
+   const home=document.querySelector('#home.on'),app=document.querySelector('.app'),hero=document.querySelector('#heroHome'),grid=home.querySelector('.hhpg-grid'),unified=document.documentElement.dataset.hhUnifiedProfile==='on',dockProfile=hero.querySelector('#sh9UnifiedGlassDockV34 #sh9LauncherProfileV1'),profile=dockProfile|| (unified?hero.querySelector('#hhProfileStandard652'):hero.querySelector('.profileHit'));
    const visible=n=>!!n&&n.getClientRects().length>0&&getComputedStyle(n).visibility!=='hidden'&&getComputedStyle(n).display!=='none';
    const entries=[...grid.querySelectorAll('.hhpg-tile')].map(n=>({key:n.dataset.key,rect:rect(n),visible:visible(n),enabled:!n.disabled}));
    const heroStyle=getComputedStyle(hero),gridStyle=getComputedStyle(grid);
@@ -54,7 +54,7 @@ async function openHome(browser,tree,width,height,profile,optIn){
    const profileOcclusion=profileTarget?{tag:profileTarget.tagName,id:profileTarget.id||null,dock:!!profileTarget.closest('#sh9UnifiedGlassDockV34')}:null;
    const asset=heroStyle.backgroundImage.includes('monika-hh-hero-approved-v5261.png')?'m':heroStyle.backgroundImage.includes('zsolt-hh-hero-approved-v527.png')?'z':'other';
    const navs=[...document.querySelectorAll('nav[data-sh9-golden-bottom-nav="on"],#navHomeBar,#sh9UnifiedGlassDockV34')].filter(visible).map(rect);
-   return {app:rect(app),hero:rect(hero),grid:rect(grid),profile:rect(profile),profileUsable,profileOcclusion,profileKind:unified?'unified':'legacy',asset,backgroundSize:heroStyle.backgroundSize,columns:gridStyle.gridTemplateColumns.trim().split(/\s+/).length,rows:gridStyle.gridTemplateRows.trim().split(/\s+/).length,entries,navs,overflow:document.documentElement.scrollWidth>innerWidth+1,activeProfile:document.documentElement.dataset.hhpgProfile,pilot:!!document.querySelector('link[href*="hh-responsive-home-pilot-v1.css"]')};
+   return {app:rect(app),hero:rect(hero),grid:rect(grid),profile:rect(profile),profileUsable,profileOcclusion,profileKind:dockProfile?'golden-dock':unified?'unified':'legacy',asset,backgroundSize:heroStyle.backgroundSize,columns:gridStyle.gridTemplateColumns.trim().split(/\s+/).length,rows:gridStyle.gridTemplateRows.trim().split(/\s+/).length,entries,navs,overflow:document.documentElement.scrollWidth>innerWidth+1,activeProfile:document.documentElement.dataset.hhpgProfile,pilot:!!document.querySelector('link[href*="hh-responsive-home-pilot-v1.css"]')};
   });
   const metrics=await inspect();
   // Only the tile region is captured. No medical, profile portrait or daily
@@ -62,7 +62,22 @@ async function openHome(browser,tree,width,height,profile,optIn){
   const grid=page.locator('#home.on .hhpg-grid');
   await grid.scrollIntoViewIfNeeded();
   const screenshot=await grid.screenshot({animations:'disabled',timeout:10000});
-  return {metrics,screenshot,blocked};
+  // Exercise the real visible control, not the underlying native proxy.
+  // Browser storage is disposable; all external and API requests stay blocked.
+  let profileRoundtrip=false,profileRoundtripError=null;
+  try{
+   const selector=metrics.profileKind==='golden-dock'?'#sh9LauncherProfileV1':metrics.profileKind==='unified'?'#hhProfileStandard652':'#heroHome .profileHit';
+   const button=page.locator(selector);
+   const other=profile==='m'?'z':'m';
+   for(const expected of [other,profile]){
+    await button.click({timeout:5000});
+    await page.waitForFunction(p=>localStorage.getItem('hh-profile')===p&&document.documentElement.dataset.hhpgProfile===p,expected,{timeout:5000});
+    const actual=await inspect();
+    if(actual.asset!==expected||actual.activeProfile!==expected)throw Error('profile Hero/state did not follow actual click');
+   }
+   profileRoundtrip=true;
+  }catch(e){profileRoundtripError=String(e.message).split('\n')[0].slice(0,200);}
+  return {metrics,screenshot,blocked,profileRoundtrip,profileRoundtripError};
  }finally{await ctx.close();}
 }
 test('Real reconstructed HealthHub Premium Home, isolated local assets and both profiles', {timeout:480000},async()=>{
@@ -98,6 +113,8 @@ test('Real reconstructed HealthHub Premium Home, isolated local assets and both 
     check('profile controller',()=>assert.equal(y.profileKind,x.profileKind,label+' canonical profile controller unchanged'));
     check('baseline profile hit-test',()=>assert.ok(x.profileUsable,label+' baseline active profile control visible and hit-testable'));
     check('candidate profile hit-test',()=>assert.ok(y.profileUsable,label+' candidate active profile control visible and hit-testable'));
+    check('baseline profile roundtrip',()=>assert.ok(a.profileRoundtrip,label+' actual two-click profile roundtrip: '+a.profileRoundtripError));
+    check('candidate profile roundtrip',()=>assert.ok(b.profileRoundtrip,label+' actual two-click profile roundtrip: '+b.profileRoundtripError));
     check('profile target size',()=>assert.ok(y.profile&&x.profile&&y.profile[2]>=x.profile[2]-1&&y.profile[3]>=x.profile[3]-1&&y.profile[2]>=44&&y.profile[3]>=30,label+' active profile control retains baseline target size'));
     if(w<=600){
      const {pilot:ap,...aa}=x,{pilot:bp,...bb}=y;
@@ -112,7 +129,7 @@ test('Real reconstructed HealthHub Premium Home, isolated local assets and both 
     }
     await fs.writeFile(path.join(out,label+'-baseline-tiles.png'),a.screenshot);
     await fs.writeFile(path.join(out,label+'-candidate-tiles.png'),b.screenshot);
-    summary.push({label,baseline:x,candidate:y,blockedRequests:a.blocked+b.blocked,checks,status:checks.length?'FAIL':'PASS'});
+    summary.push({label,baseline:x,candidate:y,blockedRequests:a.blocked+b.blocked,profileRoundtrip:{baseline:a.profileRoundtrip,candidate:b.profileRoundtrip},checks,status:checks.length?'FAIL':'PASS'});
     }catch(e){checks.push({name:'case execution',error:e.message.slice(0,400)});summary.push({label,checks,status:'FAIL'});}
     if(checks.length)failures.push({label,checks});
     console.log('REAL_HOME_UAT '+JSON.stringify({label,status:checks.length?'FAIL':'PASS',checks:checks.map(c=>c.name)}));
