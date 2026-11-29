@@ -35,6 +35,7 @@ const checkpoint={format:2,run_id:'123',run_attempt:'1',verified_at_utc:'2026-11
   await ctx.route('**/*',async route=>{
    const req=route.request(),u=new URL(req.url()),p=u.pathname;
    if(u.hostname==='127.0.0.1')return route.continue();
+   if(req.method()==='OPTIONS'&&u.hostname==='graph.microsoft.com')return route.fulfill({status:204,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'authorization','access-control-allow-methods':'GET, OPTIONS'}});
    requests.push({host:u.hostname,method:req.method(),authorization:req.headers().authorization});
    if(req.method()!=='GET')return route.abort();
    let data;
