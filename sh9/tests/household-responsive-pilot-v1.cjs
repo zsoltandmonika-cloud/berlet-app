@@ -73,8 +73,12 @@ async function rolloutLayout(browser){
    if(u.pathname.startsWith('/berlet-app/'))return r.continue({url:root+'/'+variant+'/'+u.pathname.slice('/berlet-app/'.length)+u.search});
    return r.continue();
   });
-  const page=await ctx.newPage();
-  const open=async v=>{variant=v;await page.goto(root+'/'+(m.name==='shopping'?'berlet-app':v)+'/'+m.url,{waitUntil:'load'});await page.locator(m.shell).waitFor();await page.evaluate(()=>document.fonts.ready);
+  let page=await ctx.newPage();
+  const open=async v=>{
+   // As with Guardian, isolate every Shopping capture in a fresh page:
+   // no previous document's compositing state, retained layers or scroll.
+   if(m.name==='shopping'){await page.close();page=await ctx.newPage()}
+   variant=v;await page.goto(root+'/'+(m.name==='shopping'?'berlet-app':v)+'/'+m.url,{waitUntil:'load'});await page.locator(m.shell).waitFor();await page.evaluate(()=>document.fonts.ready);
    // The approved Wallet hero decodes asynchronously. Complete decoding before
    // capture; do not change production artwork or relax pixel equality.
    if(m.name==='wallet'){
