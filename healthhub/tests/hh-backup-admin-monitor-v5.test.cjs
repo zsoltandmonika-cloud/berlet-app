@@ -29,7 +29,8 @@ function harness({wrongDrive=false,invalid=false,version=2}={}){
  const local=new Map([['sh9-book-ms-config-v2',JSON.stringify({account:'test@example.invalid',clientId:'fixture'})],['sho-backup-drive-pin-v1','TESTDRIVE']]);
  const session=new Map([['sh9-book-ms-access-v2',JSON.stringify({account:'test@example.invalid',clientId:'fixture',accessToken:'FIXTURE_ONLY',expires:Date.now()+3600000})]]);
  const requests=[];
- const w={localStorage:local,sessionStorage:session,confirm:()=>true,fetch:async(url,opt)=>{
+ const storage=m=>({getItem:k=>m.get(k)||null,setItem:(k,v)=>m.set(k,v)});
+ const w={localStorage:storage(local),sessionStorage:storage(session),confirm:()=>true,fetch:async(url,opt)=>{
   requests.push({url,method:opt.method});const p=new URL(url).pathname;
   let v;if(p.endsWith('/me/drive'))v={id:wrongDrive?'WRONGDRIVE':'TESTDRIVE'};
   else if(p.includes('golden-checkpoints:/children'))v={value:[{name:'123-1',folder:{}}]};
@@ -51,4 +52,4 @@ test('historical V1 remains five components, not six',async()=>{const h=harness(
 test('mismatched evidence never passes',async()=>{const h=harness({invalid:true});await h.api.refresh();assert.equal(h.nodes.coverage.textContent,'– / 6');assert.equal(h.nodes.snapshotCount.textContent,'0 / 1');assert.equal(h.nodes.backups.children[0].children[1].disabled,true)});
 test('wrong drive cannot read backup folders',async()=>{const h=harness({wrongDrive:true});await h.api.refresh();assert.equal(h.requests.length,1);assert.equal(h.nodes.runnerState.textContent,'Nem igazolt')});
 test('reject incorrect run IDs, duplicate snapshots, false full-system and bad native manifest',()=>{const h=harness();assert.ok(h.api.validateCheckpoint(h.c,'123-1'));h.c.full_system=true;assert.equal(h.api.validateCheckpoint(h.c,'123-1'),null);h.c.full_system=false;assert.equal(h.api.validateCheckpoint(h.c,'123-2'),null);const a=h.c.components.native,s=h.statuses[a.backup_id];s.archive_decode_verified=false;assert.equal(h.api.validateStatus(s,a.backup_id,'native',a.snapshot_id),false);h.c.components.storage.snapshot_id=a.snapshot_id;assert.equal(h.api.validateCheckpoint(h.c,'123-1'),null)});
-test('no account identity or privileged dispatcher credential in source',()=>{assert.doesNotMatch(src,/zsolt\.monika@|BC1FF24AF37EA2B0|SHO_RESTIC_PASSWORD|SHO_GITHUB_READ_TOKEN|method:\s*['"]POST/);});
+test('no account identity or privileged dispatcher credential in source',()=>{assert.doesNotMatch(src,/EXPECTED_ACCOUNT|EXPECTED_DRIVE|SHO_RESTIC_PASSWORD|SHO_GITHUB_READ_TOKEN|method:\s*['"]POST/);});
