@@ -219,8 +219,20 @@ async function guardianLayout(browser){
      await page.evaluate(y=>window.scrollTo({top:y,behavior:'instant'}),y);
      await new Promise(resolve=>setTimeout(resolve,100));
      assert.equal(await page.evaluate(()=>window.scrollY),y,'Guardian exact scroll position');
-     frames.push(PNG.sync.read(await page.screenshot({fullPage:false,animations:'disabled'})));
-     assert.equal(await page.evaluate(()=>window.scrollY),y,'Guardian capture retained scroll position');
+     // A scroll can leave Chromium's fixed layers on the preceding compositor
+     // frame. Require three consecutive identical viewport paints before
+     // comparing baseline and candidate; never mask pixels or accept a delta.
+     let previous=null,stable=0,paint=null;
+     for(let attempt=0;attempt<12;attempt++){
+      paint=await page.screenshot({fullPage:false,animations:'disabled'});
+      assert.equal(await page.evaluate(()=>window.scrollY),y,'Guardian capture retained scroll position');
+      stable=previous&&equalPixels(previous,paint)?stable+1:1;
+      if(stable===3)break;
+      previous=paint;
+      await new Promise(resolve=>setTimeout(resolve,100));
+     }
+     assert.equal(stable,3,'Guardian viewport must settle at exact scroll '+y);
+     frames.push(PNG.sync.read(paint));
     }
     await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
     await new Promise(resolve=>setTimeout(resolve,100));
