@@ -1,0 +1,40 @@
+/* SHO responsive layout contract V1. Opt-in by scope; no global overrides.
+   <=600 CSS px: original mobile CSS remains the sole authority.
+   Tablet/desktop: flow-based shell with fixed dock and intrinsic rows. */
+@media (min-width:601px){
+ .sho-responsive-household{
+  --sho-shell-max:1199px;
+  --sho-gutter:clamp(16px,2.4vw,32px);
+  --sho-card-gap:clamp(14px,1.6vw,22px);
+  --sho-dock-height:72px;
+ }
+ .sho-responsive-household .shell{
+  width:min(100%,var(--sho-shell-max));margin-inline:auto;
+  min-height:100dvh;height:auto;max-height:none;overflow:visible;
+  padding-bottom:calc(var(--sho-dock-height) + 32px + env(safe-area-inset-bottom,0px));
+ }
+ .sho-responsive-household .top{height:auto;min-height:72px;padding:12px var(--sho-gutter);gap:clamp(12px,2vw,24px)}
+ .sho-responsive-household .top .title b{font-size:clamp(22px,3vw,29px)}
+ .sho-responsive-household .hero{height:clamp(240px,30vw,340px);flex:none}
+ .sho-responsive-household .hero-text{max-width:65%;padding:clamp(32px,5vw,65px) var(--sho-gutter) 26px}
+ .sho-responsive-household .hero h1{font-size:clamp(42px,5vw,66px)}
+ .sho-responsive-household .hero p{font-size:clamp(16px,1.8vw,22px);max-width:100%}
+ .sho-responsive-household .content{display:block;flex:0 0 auto;overflow:visible;padding:var(--sho-gutter)}
+ .sho-responsive-household .tiles{height:auto;max-height:none;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none;grid-auto-rows:minmax(166px,auto);gap:var(--sho-card-gap)}
+ .sho-responsive-household .tile{height:auto;min-height:clamp(166px,20vw,230px);padding:clamp(16px,2vw,27px);gap:16px}
+ .sho-responsive-household .tile-top{gap:clamp(10px,1.5vw,18px)}
+ .sho-responsive-household .tile .icon{width:clamp(44px,6vw,72px);height:clamp(44px,6vw,72px);border-radius:16px}
+ .sho-responsive-household .tile .icon svg{width:clamp(28px,4vw,48px);height:clamp(28px,4vw,48px)}
+ .sho-responsive-household .tile strong{font-size:clamp(20px,2.5vw,30px)}
+ .sho-responsive-household .tile .description{font-size:clamp(13px,1.5vw,18px);max-width:calc(100% - 34px)}
+ .sho-responsive-household .tile .go{width:40px;height:40px;font-size:33px}
+ .sho-responsive-household .dock{width:min(calc(100% - 24px),650px);height:var(--sho-dock-height);min-height:var(--sho-dock-height);bottom:calc(9px + env(safe-area-inset-bottom,0px))}
+ .sho-responsive-household .dock svg{width:28px;height:28px}
+ .sho-responsive-household .dock small{font-size:12px}
+}
+@media(min-width:1050px){
+ .sho-responsive-household .tiles{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .sho-responsive-household .tile{min-height:210px}
+ .sho-responsive-household .tile strong{font-size:clamp(20px,2vw,26px)}
+ .sho-responsive-household .tile-top{flex-wrap:wrap}
+}
