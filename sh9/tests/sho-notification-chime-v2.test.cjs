@@ -123,7 +123,7 @@ test('notification markup exposes ON/OFF, sound preview, single delete, read pur
  assert.match(markup,/id="ncClearAll"/);
  assert.match(markup,/id="ncConfirmCancel"/);
  assert.match(markup,/id="ncConfirmProceed"/);
- assert.match(markup,/notification-sound-v2\.js\?v=3-sound-studio/);
+ assert.match(markup,/notification-sound-v2\.js\?v=2/);
  assert.match(page,/data-delete-notification-id/);
  assert.match(page,/function deleteAllConfirmed/);
  assert.match(page,/function closeDeleteConfirmation/);

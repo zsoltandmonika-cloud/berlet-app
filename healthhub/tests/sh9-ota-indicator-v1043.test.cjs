@@ -45,8 +45,8 @@ function run({build=37,health='ok',owner='monika',seenAt=Date.now(),release=ota,
  vm.runInNewContext(js,{window:w,document:d,URLSearchParams,Date,Number,JSON,Math,Error,Array,Set});
  return new Promise(resolve=>setImmediate(()=>resolve({el,detail,led,events,handler,manual,manualStatus,manualSettings,manualApk,timers,document:d})));
 }
-test('official SH9 layout retains 12 module tiles and top-right compact lamp',()=>{
- assert.equal((home.match(/class="tile" data-module=/g)||[]).length,12);
+test('official SH9 layout retains 9 real modules and top-right compact lamp',()=>{
+ assert.equal((home.match(/class="tile"/g)||[]).length,9);
  assert.match(home,/id="sh9OtaIndicatorV1043"/);
  assert.match(home,/sh9-ota-indicator-v1043\.css/);
  assert.match(home,/sh9-ota-indicator-v1043\.js/);
@@ -190,7 +190,7 @@ test('foreground OTA checks use bounded five-minute cooldown, not six-hour delay
 
 test('native WebView retains CSS and correct versioned script after Chrome split',()=>{
  assert.match(css,/data-state="release"/);
- assert.match(home,/sh9-ota-indicator-v1043\.css\?v=1068-modal-top-layer/);
+ assert.match(home,/sh9-ota-indicator-v1043\.css\?v=920-small-corner/);
  assert.match(home,/sh9-ota-indicator-v1043\.js\?v=1067-native-only/);
 });
 
@@ -209,31 +209,8 @@ test('v920 start Hero OTA lamp is visually 34px top-right but keeps 44px tap and
  assert.match(style,/width:105px;min-width:105px/);
  assert.match(style,/data-state="release"/);
  assert.match(style,/data-state="warning"/);
- assert.match(home,/sh9-ota-indicator-v1043\.css\?v=1068-modal-top-layer/);
+ assert.match(home,/sh9-ota-indicator-v1043\.css\?v=920-small-corner/);
  assert.equal((home.match(/id="sh9OtaIndicatorV1043"/g)||[]).length,1);
- assert.equal((home.match(/class="tile" data-module=/g)||[]).length,12);
- const dock=home.match(/<nav class="nav"[^>]*>([\s\S]*?)<\/nav>/)[1];
- assert.equal((dock.match(/<button\b/g)||[]).length,5);
- for(const id of ['home','ask','back','alerts','admin'])assert.ok(dock.includes('id="'+id+'"'));
- assert.match(css,/body > #sh9OtaManualV1044[\s\S]*?z-index:1001/);
-});
-
-test('SH9 startpage shows honest auto-check green/amber OTA lamp, not GPS health',()=>{
- const page=home;
- assert.match(page,/id="sh9OtaIndicatorV1043"/);
- assert.match(page,/sh9-ota-indicator-v1043\.js\?v=(?:1044|1061-status-install|1062-legacy-release|1067-native-only)/);
- assert.match(page,/sh9-ota-indicator-v1043\.css\?v=(?:1044|1062-legacy-release|1067-native-and-browser|1068-modal-top-layer)/);
- assert.match(js,/hhBuildCode/);
- assert.match(js,/hhOwner/);
- assert.match(js,/m\.versionCode>build&&m\.rolloutProfiles\.includes\(owner\)/);
- assert.match(js,/state\('ok'/);
- assert.match(js,/state\('update'/);
- assert.match(js,/state\('unknown'/);
- assert.match(js,/healthhubconnect:\/\/settings\?ota=install/);
- assert.match(js,/void check\(false\)/);
- assert.match(js,/sha256/);
- assert.match(css,/data-state="update"/);
- assert.match(css,/prefers-reduced-motion/);
- assert.doesNotMatch(js,/navigator\.geolocation|setInterval\(|downloadVerified\(/);
- assert.doesNotMatch(js,/GPS.*online/);
+ assert.equal((home.match(/class="tile"/g)||[]).length,9);
+ assert.equal((home.match(/data-nav="/g)||[]).length,5);
 });

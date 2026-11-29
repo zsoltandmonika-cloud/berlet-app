@@ -1,10 +1,8 @@
 name: SH9 top-right system health and OTA indicator v1043
-# Web/native-interface read-only contract tests; no Android build, signing or publishing.
 on:
   pull_request:
     paths:
       - 'sh9/index.html'
-      - 'healthhub/data/bridge-ota.json'
       - 'sh9/sh9-ota-indicator-v1043.js'
       - 'sh9/sh9-ota-browser-v1067.js'
       - 'sh9/sh9-ota-indicator-v1043.css'
@@ -16,14 +14,10 @@ on:
     branches: [main]
     paths:
       - 'sh9/index.html'
-      - 'healthhub/data/bridge-ota.json'
       - 'sh9/sh9-ota-indicator-v1043.js'
-      - 'sh9/sh9-ota-browser-v1067.js'
       - 'sh9/sh9-ota-indicator-v1043.css'
       - 'healthhub/android-bridge/app/src/main/java/hu/zsoltmonika/healthhubbridge/Sh9WebActivity.kt'
       - 'healthhub/tests/sh9-ota-indicator-v1043.test.cjs'
-      - 'healthhub/tests/sh9-ota-browser-v1067.test.cjs'
-      - '.github/workflows/sh9-ota-indicator-v1043-qa.yml'
 jobs:
   honest-state-and-tap:
     runs-on: ubuntu-latest

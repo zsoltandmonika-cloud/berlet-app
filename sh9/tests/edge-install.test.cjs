@@ -55,15 +55,15 @@ test('approved Fancy SHO monogram is the actual Chrome/Edge install, maskable, s
  assert.match(head,/rel="apple-touch-icon" sizes="180x180" href="\.\/assets\/sho-fancy-touch-180-v1\.png"/);
  const touch=fs.readFileSync(path.join(sh9,'assets/sho-fancy-touch-180-v1.png'));
  assert.equal(touch.readUInt32BE(16),180);
- assert.match(head,/class="module-grid"/);
- assert.match(head,/data-module="Egészség"/);
- assert.match(head,/data-module="Biztonság"/);
+ assert.match(head,/class="grid"/);
+ assert.match(head,/data-name="HealthHub"/);
+ assert.match(head,/data-name="Family Guard"/);
 });
 
 test('SHO updates only its isolated PWA shell cache; no logged-in health or OAuth data are cached',()=>{
- assert.match(head,/<script defer src="\.\/pwa-install-v1\.js\?v=3-calendar-handoff"><\/script>/);
- assert.match(launcher,/navigator\.serviceWorker\.register\('\.\/sw\.js\?v=3-calendar-handoff',\{scope:'\.\/'\}\)/);
- assert.match(worker,/const CACHE='sh9-install-shell-v3-calendar-handoff'/);
+ assert.match(head,/<script src="\.\/pwa-install-v1\.js\?v=1" defer><\/script>/);
+ assert.match(launcher,/navigator\.serviceWorker\.register\('\.\/sw\.js',\{scope:'\.\/'\}\)/);
+ assert.match(worker,/const CACHE='sh9-install-shell-v2-sho-fancy'/);
  for(const file of ['sho-preview/favicon.svg','assets/sho-fancy-install-192-v1.png',
   'assets/sho-fancy-install-512-v1.png','assets/sho-fancy-maskable-512-v1.png',
   'assets/sho-fancy-touch-180-v1.png'])assert.ok(worker.includes(file),file);

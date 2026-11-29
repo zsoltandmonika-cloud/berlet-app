@@ -278,7 +278,7 @@ $('tasks').onclick=()=>goto(FAMILY_TASKS);
 $('status').onclick=()=>goto(SH9); // Original SH9 is the source of truth for native OTA.
 // Hero Wallet and the Smart Wallet tile deliberately share the same existing handler.
 $('heroWallet').onclick=wallet;$('pinLauncher').onclick=()=>view(pins[profile]);
-d.querySelectorAll('[data-module]').forEach(el=>{if(el.tagName==='A'&&el.hasAttribute('href'))return;el.onclick=()=>navModule(el.dataset.module)});
+d.querySelectorAll('[data-module]').forEach(el=>el.onclick=()=>navModule(el.dataset.module));
 d.querySelectorAll('[data-demo]').forEach(el=>el.onclick=()=>{
  const kind=el.dataset.demo;
  if(kind==='date')w.open('https://outlook.live.com/calendar/0/view/month','_blank','noopener,noreferrer');

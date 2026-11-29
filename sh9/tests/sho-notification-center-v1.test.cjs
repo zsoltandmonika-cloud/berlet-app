@@ -90,5 +90,5 @@ test('dedicated center preserves 12-tile launcher, shared dock and canonical ale
  assert.match(stylesheet,/shoBellAttentionPulse 1\.5s/);
  assert.match(stylesheet,/prefers-reduced-motion:reduce/);
  assert.match(wiring,/\$\('alerts'\)\.onclick=\(\)=>goto\(SH9\+'notification-center\/'\)/);
- assert.equal((home.match(/<(?:a|button) class="tile" data-module=/g)||[]).length,12,'no additional launcher tile');
+ assert.equal((home.match(/<button class="tile" data-module=/g)||[]).length,12,'no additional launcher tile');
 });
