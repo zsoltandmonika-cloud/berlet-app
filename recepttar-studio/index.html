@@ -12,6 +12,7 @@
 <link rel="shortcut icon" href="favicon.svg?v=1">
 <link rel="apple-touch-icon" href="icon-192.png?v=1">
 <link rel="stylesheet" href="styles.css?v=42">
+<link rel="stylesheet" href="golden-master-pilot-v1.css?v=1">
 <link rel="stylesheet" href="hh-nutri-golden-standard-v1155.css?v=1155-golden-nutri">
 
 <link rel="stylesheet" href="hh-cookbook-one-tap-v1160.css?v=1160">
@@ -159,6 +160,16 @@
 </main>
 
 <main id="recipeView" hidden>
+  <section id="goldenMasterV1" hidden aria-label="Golden Standard receptkártya">
+    <div class="gm-hero"><img id="gmHeroV1" alt=""><button class="gm-back" id="gmBackV1" type="button" aria-label="Vissza">‹</button><span class="gm-badge">GOLDEN MASTER · PILOT</span></div>
+    <h1 id="gmTitleV1"></h1>
+    <div class="gm-meta"><span><b>♟</b><span id="gmServingsV1">–</span></span><span><b>◷</b><span id="gmTimeV1">–</span></span><span><b>♧</b><span id="gmDifficultyV1">–</span></span></div>
+    <section class="gm-panel"><div class="gm-panel-head"><h2><b>◇</b>Hozzávalók</h2><button id="gmIngredientsFullV1" type="button">Összes ↗</button></div><ul id="gmIngredientsV1" class="gm-list" tabindex="0" aria-label="Összes hozzávaló, görgethető lista"></ul></section>
+    <section class="gm-panel"><div class="gm-panel-head"><h2><b>♨</b>Elkészítés</h2><button id="gmStepsFullV1" type="button">Összes ↗</button></div><ol id="gmStepsV1" class="gm-list" tabindex="0" aria-label="Összes elkészítési lépés, görgethető lista"></ol></section>
+    <section class="gm-nutri" aria-label="Nutri Info"><div class="gm-nutri-heading"><strong>❧ Nutri Info</strong><small id="gmNutriBasisV1">Adagonként · nincs adat</small></div><div class="gm-nutri-grid" id="gmNutriGridV1"></div></section>
+    <div class="gm-actions"><button id="gmFullV1" type="button">Teljes recept · Főzés</button><button id="gmOriginalV1" type="button">Eredeti · Szerkesztés</button></div>
+  </section>
+  <button id="goldenMasterReturnV1" type="button" hidden>❧ Golden Standard nézet</button>
   <section class="recipe-toolbar">
     <button id="homeBtn" class="nav-btn recipe-home-standard" aria-label="Home">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 9-8 9 8"/><path d="M5 10v10h14V10M9 20v-6h6v6"/></svg>
@@ -840,7 +851,8 @@
 <script src="csabai-burgonyaleves-2026.js?v=1"></script>
 <script src="../healthhub/nutrition/hh-cookbook-portion-math-v1154.js?v=1154"></script>
 <script src="recipe-asset-cache-v1.js?v=1-local-first"></script>
-<script src="app-cf-book-home-v5.js?v=20261128-1"></script>
+<script src="app-cf-book-home-v5.js?v=20261129-golden-pilot-1"></script>
+<script src="golden-master-pilot-v1.js?v=1"></script>
 <script src="hh-nutrition-export-v1154.js?v=1160-nutri-read-fallback-1"></script>
 <script src="hh-nutri-cf-preview.js?v=1168-cloudflare-pilot"></script>
 
