@@ -562,6 +562,7 @@ function reset(modeNext){
  $('hhScanSharedPuter753').checked=false;$('hhScanSharedAutoImage753').checked=true;
  $('hhScanSharedEnhance753').textContent='✨ HQ fotófinomítás';
  $('hhScanSharedImageStatus753').textContent='Opcionális, az eredeti fotó alapján';sharedStatus('');renderSharedPresets();
+ $('hhScanPhotoConsent753').hidden=mode!=='food';
  $('hhScanManualRow753').hidden=mode!=='barcode';$('hhScanManual753').value='';
  $('hhScanTabFood753').setAttribute('aria-selected',String(mode==='food'));
  $('hhScanTabBarcode753').setAttribute('aria-selected',String(mode==='barcode'));

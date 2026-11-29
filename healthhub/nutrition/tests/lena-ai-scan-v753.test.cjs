@@ -4,9 +4,12 @@ const dir=path.resolve(__dirname,'..'),read=p=>fs.readFileSync(path.join(dir,p),
 const html=read('index.html'),script=read('hh-lena-ai-scan-page-v753.js'),css=read('hh-lena-ai-scan-page-v753.css'),journal=read('nutrition-preview-v592.js');
 new vm.Script(script);
 assert.match(html,/id="hhLenaScanPage753"/);
-assert.match(html,/hh-lena-ai-scan-page-v753\.js\?v=1149-onetap-favorites&amp;rev=20261129-cloudflare/);
+assert.match(html,/hh-lena-ai-scan-page-v753\.js\?v=1149-onetap-favorites&amp;rev=20261129-one-tap/);
 assert.match(html,/hh-lena-ai-scan-page-v753\.css\?v=1149-one-tap-favorites&amp;rev=20261120-live-barcode-view/);
 assert.match(html,/id="hhScanVideo753"/);
+assert.match(html,/aria-describedby="hhScanPhotoConsent753"/);
+assert.match(html,/id="hhScanPhotoConsent753"[^>]*>[^<]*Cloudflare AI/);
+assert.match(script,/\$\('hhScanPhotoConsent753'\)\.hidden=mode!=='food'/);
 assert.doesNotMatch(html,/class="hhScanTop753"/);
 assert.doesNotMatch(html,/AI FOOD STUDIO/);
 assert.match(html,/<div class="hhScanBody753">\s*<section class="hhScanHero753"[^>]*><button type="button" id="hhScanProfile753"/);
