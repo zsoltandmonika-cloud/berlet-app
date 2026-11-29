@@ -31,11 +31,15 @@ function harness({wrongDrive=false,invalid=false,version=2}={}){
  const requests=[];
  const storage=m=>({getItem:k=>m.get(k)||null,setItem:(k,v)=>m.set(k,v)});
  const w={localStorage:storage(local),sessionStorage:storage(session),confirm:()=>true,fetch:async(url,opt)=>{
-  requests.push({url,method:opt.method});const p=new URL(url).pathname;
+  requests.push({url,method:opt.method,headers:opt.headers,credentials:opt.credentials});const u=new URL(url),p=u.pathname;
+  if(u.hostname==='fixture.files.1drv.com'){
+   const v=p==='/checkpoint'?c:statuses[p.slice(1)];
+   return {ok:true,text:async()=>JSON.stringify(v)};
+  }
   let v;if(p.endsWith('/me/drive'))v={id:wrongDrive?'WRONGDRIVE':'TESTDRIVE'};
   else if(p.includes('golden-checkpoints:/children'))v={value:[{name:'123-1',folder:{}}]};
-  else if(p.includes('golden-checkpoints/123-1/checkpoint.json:/content'))v=c;
-  else if(p.includes('status.json:/content')){const id=p.split('/').at(-3);v=statuses[id]}
+  else if(p.includes('golden-checkpoints/123-1/checkpoint.json:'))v={name:'checkpoint.json',file:{},size:2048,'@microsoft.graph.downloadUrl':'https://fixture.files.1drv.com/checkpoint'};
+  else if(p.includes('status.json:')){const id=p.split('/').at(-2);v={name:'status.json',file:{},size:2048,'@microsoft.graph.downloadUrl':'https://fixture.files.1drv.com/'+id}}
   else throw Error('unexpected route');
   return {ok:true,json:async()=>v};
  }};
@@ -44,7 +48,7 @@ function harness({wrongDrive=false,invalid=false,version=2}={}){
 }
 test('V2 requires each of six independently referenced evidence records',async()=>{
  const h=harness();await h.api.refresh();assert.equal(h.nodes.coverage.textContent,'6 / 6',h.nodes.status.textContent);assert.equal(h.nodes.snapshotCount.textContent,'1 / 1');
- assert.equal(h.nodes.stagingRuns.children.length,6);assert.ok(h.requests.every(x=>x.method==='GET'&&x.url.startsWith('https://graph.microsoft.com/v1.0/')));
+ assert.equal(h.nodes.stagingRuns.children.length,6);assert.ok(h.requests.every(x=>x.method==='GET'));assert.ok(h.requests.filter(x=>x.url.startsWith('https://fixture.files.1drv.com/')).every(x=>!x.headers&&x.credentials==='omit'));assert.equal(h.requests.filter(x=>x.url.startsWith('https://fixture.files.1drv.com/')).length,7);
  assert.ok(h.requests.some(x=>x.url.includes('native-postgres-runs')));
  h.nodes.backups.children[0].children[1].handlers.click();h.nodes.prepare.handlers.click();assert.match(h.nodes.restoreOutput.textContent,/restore NEM indult/);
 });
