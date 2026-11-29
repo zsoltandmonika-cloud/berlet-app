@@ -26,8 +26,8 @@ async function photoData(file){
  }finally{bmp.close()}
 }
 async function text(prompt){const r=await request('text',{prompt:String(prompt),consent:true});if(typeof r.text!=='string'||!r.text.trim())throw error('empty_provider_response');return r.text}
-async function vision(prompt,file){
- if(!w.confirm('A kiválasztott fotót és a receptkérést a Cloudflare képelemző szolgáltatásának küldjük. Folytatod?'))throw error('photo_cancelled','A képelemzést megszakítottad.');
+async function vision(prompt,file,options={}){
+ if(options?.photoConsentFromScan!==true&&!w.confirm('A kiválasztott fotót és a receptkérést a Cloudflare képelemző szolgáltatásának küldjük. Folytatod?'))throw error('photo_cancelled','A képelemzést megszakítottad.');
  const photo=await photoData(file),r=await request('vision',{prompt:String(prompt),photo,consent:true,photoConsent:true});if(typeof r.text!=='string'||!r.text.trim())throw error('empty_provider_response');return r.text
 }
 async function image(prompt,kind='hero'){const r=await request('image',{prompt:String(prompt),kind:kind==='steps'?'steps':'hero',consent:true});if(!['image/jpeg','image/png','image/webp'].includes(r.mime)||typeof r.base64!=='string'||r.base64.length>8000000)throw error('invalid_provider_image');const raw=atob(r.base64),bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);return new Blob([bytes],{type:r.mime})}
