@@ -62,13 +62,15 @@ test('All-day busy conflicts count; tentative and out-of-office count; free birt
  assert.deepEqual([...result.conflicts].sort(),['AllDay','Away','Tentative']);
  assert.equal(model.headline(model.analyze([]),new Date('2026-10-26')).status,'ready');
 });
-test('SH9 launchpad keeps exactly nine original modules and standard taskbar',()=>{
- assert.equal([...html.matchAll(/<(?:button|a) class="tile" (?:type="button" |href="[^"]+" )?data-name="/g)].length,9);
- assert.equal([...html.matchAll(/data-nav="/g)].length,5);
- for(const s of ['HealthHub','Family Guard','Smart Travel','Shopping'])assert.match(html,new RegExp('data-name="'+s+'"'));
+test('SHO launchpad keeps twelve module tiles and five standard taskbar controls',()=>{
+ assert.equal([...html.matchAll(/<(?:button|a) class="tile" data-module="/g)].length,12);
+ const dock=html.match(/<nav class="nav"[^>]*>([\s\S]*?)<\/nav>/)[1];
+ assert.equal((dock.match(/<button\b/g)||[]).length,5);
+ for(const id of ['home','ask','back','alerts','admin'])assert.ok(dock.includes('id="'+id+'"'));
+ for(const name of ['Egészség','Biztonság','Utazás','Bevásárlás'])assert.ok(html.includes('data-module="'+name+'"'));
  assert.match(html,/data-nav="Ask Léna"/);
  assert.doesNotMatch(html,/data-nav="Idővonal"/);
- assert.match(html,/<a class="tile" href="\.\/smart-travel\/" data-name="Smart Travel"/);
+ assert.match(html,/<a class="tile" data-module="Utazás" href="\/berlet-app\/sh9\/smart-travel\/"/);
 });
 test('SH9 Start Page uses real agenda dialog and read-only gated Outlook, not fake synced events',()=>{
  for(const id of ['sh9CalendarCell','sh9CalendarSummary','sh9CalendarValue','sh9CalendarSub','sh9AgendaDialog','sh9AgendaList','sh9AgendaStatus','sh9AgendaConnect','sh9AgendaSave','sh9AgendaAccount','sh9AgendaClientId']){
@@ -99,17 +101,22 @@ test('Golden pink/purple highlights only live Outlook values and agenda entries'
 });
 
 test('All three SH9 live info cells have full-size accessible click targets and safe destinations',()=>{
- const strip=html.slice(html.indexOf('<section id="sh9InfoBar6"'),html.indexOf('</section>',html.indexOf('<section id="sh9InfoBar6"')));
- assert.match(strip,/<a id="sh9NamedayCell" class="sh9-info-cell sh9-info-tap" href="https:\/\/outlook\.live\.com\/calendar\/0\/view\/month"/);
- assert.match(strip,/<span class="sh9-info-heading" data-i18n="info.date">DÁTUM<\/span><span id="sh9Date6"/);
- assert.match(strip,/<span id="sh9Nameday6" class="sh9-info-sub"><span class="sh9-nameday-label" data-i18n="info.nameday">NÉVNAP · <\/span><span id="sh9NamedayValue6" class="sh9-nameday-value">betöltés/);
- assert.match(strip,/<a id="sh9WeatherCell6" class="sh9-info-cell sh9-info-tap" href="https:\/\/www\.meteoblue\.com\/en\/weather\/week\/budapest_hungary_3054643"/);
+ const strip=html.match(/<section class="info"[^>]*>([\s\S]*?)<\/section>/)[1];
+ const wiring=read('sh9/sho-preview/sho-wiring-v2.js');
+ assert.match(strip,/<button type="button" data-demo="date">/);
+ assert.match(strip,/id="dateHeading">DÁTUM/);
+ assert.match(strip,/id="nameDay"/);
+ assert.match(strip,/<button type="button" data-demo="weather">/);
+ assert.match(strip,/id="wxValue"/);
  assert.match(strip,/<a class="sh9-calendar-click-target" id="sh9CalendarCell" href="https:\/\/outlook\.live\.com\/calendar\/0\/view\/month"/);
+ assert.ok(wiring.includes("if(kind==='date')w.open('https://outlook.live.com/calendar/0/view/month','_blank','noopener,noreferrer');"));
+ assert.ok(wiring.includes("if(kind==='weather')w.location.assign(METNET_FORECAST_URL);"));
+ assert.ok(wiring.includes("const METNET_FORECAST_URL='https://www.metnet.hu/szamitogepes-elorejelzes/Budapest%20III.';"));
+ assert.match(html,/\.info>button\{[^}]*height:100%/);
+ assert.match(html,/button:focus-visible\{outline:/);
  assert.doesNotMatch(script,/card\.addEventListener\('click',show\)/);
  assert.match(script,/card\.setAttribute\('aria-label'/);
  assert.doesNotMatch(script,/summary\.addEventListener\('click',show\)/);
- assert.match(css,/#sh9NamedayCell\.sh9-info-tap:focus-visible/);
- assert.match(css,/#sh9WeatherCell6\.sh9-info-tap:focus-visible/);
  assert.match(css,/#sh9CalendarCell\.sh9-calendar-click-target:focus-visible/);
  assert.match(html,/src="\.\/outlook-agenda-v1\.js\?v=20261113-outlook-month-repeatable-self-v2"/);
 });
