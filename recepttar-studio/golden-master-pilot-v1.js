@@ -7,7 +7,9 @@
  const pilotId="lena-csabai-kolbaszos-burgonyaleves-dupla-2026";
  const cls="golden-master-overview-v1";
  let selected=null,active=false;
- const artCache=new Map(),artPending=new Map();
+ const artCache=new Map(),artPending=new Map(),artJobs=new Map();
+ const observer=typeof IntersectionObserver==="function"?new IntersectionObserver(entries=>{for(const entry of entries){if(entry.isIntersecting){observer.unobserve(entry.target);const job=artJobs.get(entry.target);artJobs.delete(entry.target);job?.()}}},{rootMargin:"150px"}):null;
+ function beginBrowse(){observer?.disconnect();artJobs.clear()}
  const clean=()=>{for(const [id,url] of artCache){URL.revokeObjectURL(url);artCache.delete(id)}};
  window.addEventListener("pagehide",e=>{if(!e.persisted)clean()});
  const metrics=[["kcal","Energia","kcal"],["protein_g","Fehérje","g"],["carbs_g","Szénhidrát","g"],["fat_g","Zsír","g"],["fiber_g","Rost","g"]];
@@ -47,6 +49,7 @@
  }
  function setArt(node,r,kind="detail"){
   if(!node||!r)return;
+  if(node.dataset)delete node.dataset.gmArtKey;
   const target=node.parentElement;
   const fallback=()=>{
    node.onerror=null;
@@ -83,10 +86,7 @@
    }
    artPending.get(key).then(apply);
   };
-  if(kind==="browse"&&typeof IntersectionObserver==="function"){
-   const observer=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){observer.disconnect();load()}},{rootMargin:"150px"});
-   observer.observe(node);return
-  }
+  if(kind==="browse"&&observer){artJobs.set(node,load);observer.observe(node);return}
   load();
  }
  function decorateCard(a,r,media,body){
@@ -99,7 +99,22 @@
   for(const [symbol,value] of [["♟",m.servings],["◷",m.time],["♧",m.difficulty]]){
    const el=document.createElement("span");el.textContent=symbol+" "+(value||"–");row.append(el)
   }
-  body.insertBefore(row,body.querySelector(".book-nutri"));
+  const nutri=body.querySelector(".book-nutri");
+  body.insertBefore(row,nutri);
+  const preview=document.createElement("div");preview.className="gm-browse-preview";
+  const makePanel=(label,items,ordered)=>{
+   const panel=document.createElement("section");panel.className="gm-browse-panel";
+   const h=document.createElement("h3");h.textContent=label;panel.append(h);
+   const ul=document.createElement(ordered?"ol":"ul");
+   const values=Array.isArray(items)?items:[];
+   for(const value of values.slice(0,3)){const li=document.createElement("li");li.textContent=String(value);ul.append(li)}
+   if(!values.length){const li=document.createElement("li");li.textContent="Az eredeti kártyán";ul.append(li)}
+   panel.append(ul);
+   const note=document.createElement("small");note.textContent=values.length?values.length+" · Teljes lista megnyitása":"Eredeti recept megnyitása";panel.append(note);
+   return panel
+  };
+  preview.append(makePanel("◇ Hozzávalók",d?.ingredients,false),makePanel("♨ Elkészítés",d?.steps,true));
+  preview.onclick=()=>openRecipe(r.id,true);body.insertBefore(preview,nutri);
  }
  function leaveOverview(){
   active=false;view.classList.remove(cls);card.hidden=true;back.hidden=!selected;
@@ -137,6 +152,6 @@
  by("gmStepsFullV1").onclick=()=>full("readable","stepsList");
  back.onclick=()=>{if(selected)show(selected)};
  document.addEventListener("lena:book-home",reset);
- window.LENA_GOLDEN_MASTER_PILOT_V1=Object.freeze({show,reset,leaveOverview,nutrition,decorateCard});
+ window.LENA_GOLDEN_MASTER_PILOT_V1=Object.freeze({show,reset,leaveOverview,nutrition,decorateCard,beginBrowse});
  if(typeof currentId!=="undefined"&&currentId)show(currentId);
 })();
