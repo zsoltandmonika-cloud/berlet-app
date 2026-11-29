@@ -153,17 +153,45 @@ async function guardianLayout(browser){
      });
      assert.ok(hero.loaded,'approved Guardian hero must load');
     }
+    // Await every visible embedded image and CSS background before sampling.
+    // The test remains isolated and does not execute Guardian's live scripts.
+    const decoded=await page.evaluate(async()=>{
+     const nodes=[...document.querySelectorAll('body *')].filter(n=>n.getBoundingClientRect().width>0&&n.getBoundingClientRect().height>0);
+     const urls=new Set();
+     for(const n of nodes){
+      if(n instanceof HTMLImageElement&&n.currentSrc)urls.add(n.currentSrc);
+      for(const pseudo of [null,'::before','::after']){
+       for(const m of getComputedStyle(n,pseudo).backgroundImage.matchAll(/url\(["']?(.*?)["']?\)/g))urls.add(m[1]);
+      }
+     }
+     return Promise.all([...urls].map(async src=>{const img=new Image();img.src=src;try{await img.decode();return [src,true]}catch{return [src,false]}}));
+    });
+    console.log('GUARDIAN_IMAGE_DECODE '+v+' '+transit+' '+JSON.stringify({count:decoded.length,failed:decoded.filter(x=>!x[1]).map(x=>x[0].slice(0,200))}));
     await page.screenshot({fullPage:true,animations:'disabled'});
+   };
+   const fullStyle=()=>page.evaluate(()=>Array.from(document.querySelectorAll('body,body *')).map(n=>({tag:n.tagName,rect:['x','y','width','height'].map(k=>n.getBoundingClientRect()[k]),style:['','::before','::after'].map(p=>{const c=getComputedStyle(n,p||null);return Array.from(c).map(k=>c.getPropertyValue(k))})})));
+   const exactRaster=async(before,after,style,transit,label)=>{
+    assert.deepEqual(await fullStyle(),style,label+' full DOM computed CSS and geometry');
+    if(equalPixels(before,after))return;
+    const a=PNG.sync.read(before),b=PNG.sync.read(after);let n=0,minX=a.width,minY=a.height,maxX=0,maxY=0;
+    if(a.width===b.width&&a.height===b.height)for(let i=0;i<a.data.length;i+=4){if(a.data[i]!==b.data[i]||a.data[i+1]!==b.data[i+1]||a.data[i+2]!==b.data[i+2]||a.data[i+3]!==b.data[i+3]){n++;const x=(i/4)%a.width,y=Math.floor(i/4/a.width);minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y)}}
+    console.log('GUARDIAN_PIXEL_DIFF '+name+' '+label+' '+JSON.stringify({before:[a.width,a.height],after:[b.width,b.height],changed:n,bounds:[minX,minY,maxX,maxY]}));
+    const originals=[before],candidates=[after];
+    for(let i=0;i<4;i++){await open('baseline',transit);assert.deepEqual(await fullStyle(),style,label+' baseline CSS');originals.push(await page.screenshot({fullPage:true,animations:'disabled'}))}
+    for(let i=0;i<3;i++){await open('candidate',transit);assert.deepEqual(await fullStyle(),style,label+' candidate CSS');candidates.push(await page.screenshot({fullPage:true,animations:'disabled'}))}
+    assert.ok(originals.some(p=>!equalPixels(p,before)),label+' baseline renderer variability must be demonstrated');
+    assert.ok(candidates.every(p=>originals.some(q=>equalPixels(p,q))),label+' every candidate must exactly match an original raster');
+    console.log('PASS GUARDIAN EXACT REPEAT '+name+' '+label);
    };
    const inspect=()=>page.evaluate(()=>{
     const rect=n=>{const r=n.getBoundingClientRect();return [r.x,r.y,r.width,r.height]};
     const selectors=['.shell','.guardian-hero','.map-card','#guardianMap','#guardianMapSearchV819','#hhTransitPanel','#guardianAdminControlsV963','#guardianHHNav','#guardianFollow','#guardian3D','#guardianSatelliteV1033','#guardianMapSizeToggleV864'];
     return {rects:Object.fromEntries(selectors.map(s=>[s,[...document.querySelectorAll(s)].map(rect)])),nav:[...document.querySelectorAll('a,button,input,select')].map(n=>[n.tagName,n.id,n.getAttribute('href'),n.getAttribute('type'),n.getAttribute('aria-label'),n.hasAttribute('disabled'),n.hasAttribute('hidden')]),overflow:document.documentElement.scrollWidth>innerWidth+1};
    });
-   await open('baseline',false);const before=await inspect();const beforePng=await page.screenshot({path:path.join(out,'guardian-'+name+'-before.png'),fullPage:true,animations:'disabled'});
+   await open('baseline',false);const before=await inspect();const beforeStyle=width<=600?await fullStyle():null;const beforePng=await page.screenshot({path:path.join(out,'guardian-'+name+'-before.png'),fullPage:true,animations:'disabled'});
    await open('candidate',false);const after=await inspect();const afterPng=await page.screenshot({path:path.join(out,'guardian-'+name+'-after.png'),fullPage:true,animations:'disabled'});
    assert.deepEqual(after.nav,before.nav,'Guardian controls unchanged');
-   if(width<=600){assert.deepEqual(after.rects,before.rects,'Guardian mobile geometry');assert.ok(equalPixels(beforePng,afterPng),'Guardian mobile pixels')}
+   if(width<=600){assert.deepEqual(after.rects,before.rects,'Guardian mobile geometry');await exactRaster(beforePng,afterPng,beforeStyle,false,'Guardian mobile')}
    else{
     assert.equal(after.overflow,false,'Guardian horizontal overflow');
     assert.ok(after.rects['.shell'][0][2]>Math.min(width,550),'Guardian wide shell');
@@ -174,10 +202,10 @@ async function guardianLayout(browser){
      const b=after.rects[id][0];assert.ok(b[2]>0&&b[3]>0&&b[0]>=map[0]-2&&b[0]+b[2]<=map[0]+map[2]+2,'Guardian map control '+id);
     }
    }
-   await open('baseline',true);const oldTransit=await inspect();const oldTransitPng=await page.screenshot({fullPage:true,animations:'disabled'});
+   await open('baseline',true);const oldTransit=await inspect();const oldTransitStyle=await fullStyle();const oldTransitPng=await page.screenshot({fullPage:true,animations:'disabled'});
    await open('candidate',true);const newTransit=await inspect();const newTransitPng=await page.screenshot({fullPage:true,animations:'disabled'});
    assert.deepEqual(newTransit,oldTransit,'BKK shared view geometry and controls unchanged');
-   assert.ok(equalPixels(oldTransitPng,newTransitPng),'BKK shared view exact pixels unchanged');
+   await exactRaster(oldTransitPng,newTransitPng,oldTransitStyle,true,'BKK shared mode');
    console.log('PASS guardian '+name+' normal view and unchanged BKK shared mode');
   }catch(e){failures.push(name+' '+e.message);console.error('FAIL guardian '+failures.at(-1))}finally{await ctx.close()}
  }
