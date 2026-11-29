@@ -35,7 +35,7 @@ function harness({wrongDrive=false,invalid=false,version=2}={}){
   let v;if(p.endsWith('/me/drive'))v={id:wrongDrive?'WRONGDRIVE':'TESTDRIVE'};
   else if(p.includes('golden-checkpoints:/children'))v={value:[{name:'123-1',folder:{}}]};
   else if(p.includes('golden-checkpoints/123-1/checkpoint.json:/content'))v=c;
-  else if(p.includes('status.json:/content')){const id=p.split('/').at(-2);v=statuses[id]}
+  else if(p.includes('status.json:/content')){const id=p.split('/').at(-3);v=statuses[id]}
   else throw Error('unexpected route');
   return {ok:true,json:async()=>v};
  }};
@@ -43,7 +43,7 @@ function harness({wrongDrive=false,invalid=false,version=2}={}){
  return {api:w.HH_BACKUP_ADMIN_V1,nodes,requests,c,statuses};
 }
 test('V2 requires each of six independently referenced evidence records',async()=>{
- const h=harness();await h.api.refresh();assert.equal(h.nodes.coverage.textContent,'6 / 6');assert.equal(h.nodes.snapshotCount.textContent,'1 / 1');
+ const h=harness();await h.api.refresh();assert.equal(h.nodes.coverage.textContent,'6 / 6',h.nodes.status.textContent);assert.equal(h.nodes.snapshotCount.textContent,'1 / 1');
  assert.equal(h.nodes.stagingRuns.children.length,6);assert.ok(h.requests.every(x=>x.method==='GET'&&x.url.startsWith('https://graph.microsoft.com/v1.0/')));
  assert.ok(h.requests.some(x=>x.url.includes('native-postgres-runs')));
  h.nodes.backups.children[0].children[1].handlers.click();h.nodes.prepare.handlers.click();assert.match(h.nodes.restoreOutput.textContent,/restore NEM indult/);
