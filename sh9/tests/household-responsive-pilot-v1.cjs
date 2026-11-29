@@ -124,6 +124,66 @@ async function rolloutLayout(browser){
  assert.deepEqual(failures,[],'All rollout cases must pass');
 }
 
+async function guardianLayout(browser){
+ const url='healthhub/guardian/index.html';
+ const failures=[];
+ for(const [name,width,height] of cases){
+  const ctx=await browser.newContext({viewport:{width,height},deviceScaleFactor:1,reducedMotion:'reduce',javaScriptEnabled:false});
+  try{
+   let variant='baseline';
+   await ctx.route('**/*',async r=>{
+    const u=new URL(r.request().url());if(u.origin!==root)return r.abort();
+    if(u.pathname.startsWith('/berlet-app/')){
+     const response=await r.fetch({url:root+'/'+variant+'/'+u.pathname.slice('/berlet-app/'.length)+u.search});
+     return r.fulfill({response});
+    }
+    return r.abort();
+   });
+   const page=await ctx.newPage();
+   const open=async(v,transit)=>{
+    variant=v;await page.goto(root+'/berlet-app/'+url,{waitUntil:'load'});
+    if(transit)await page.evaluate(()=>document.documentElement.dataset.sh9Transit='on');
+    await page.evaluate(()=>document.fonts.ready);
+    await page.locator('#guardianMap').waitFor();
+    if(!transit){
+     const hero=await page.locator('.guardian-hero').evaluate(async n=>{
+      const source=getComputedStyle(n).backgroundImage.match(/url\(["']?(.*?)["']?\)/)?.[1];
+      if(!source)return {loaded:false,source:null};
+      const i=new Image();i.src=source;await i.decode();return {loaded:i.naturalWidth>0,source};
+     });
+     assert.ok(hero.loaded,'approved Guardian hero must load');
+    }
+    await page.screenshot({fullPage:true,animations:'disabled'});
+   };
+   const inspect=()=>page.evaluate(()=>{
+    const rect=n=>{const r=n.getBoundingClientRect();return [r.x,r.y,r.width,r.height]};
+    const selectors=['.shell','.guardian-hero','.map-card','#guardianMap','#guardianMapSearchV819','#hhTransitPanel','#guardianAdminControlsV963','#guardianHHNav','#guardianFollow','#guardian3D','#guardianSatelliteV1033','#guardianMapSizeToggleV864'];
+    return {rects:Object.fromEntries(selectors.map(s=>[s,[...document.querySelectorAll(s)].map(rect)])),nav:[...document.querySelectorAll('a,button,input,select')].map(n=>[n.tagName,n.id,n.getAttribute('href'),n.getAttribute('type'),n.getAttribute('aria-label'),n.hasAttribute('disabled'),n.hasAttribute('hidden')]),overflow:document.documentElement.scrollWidth>innerWidth+1};
+   });
+   await open('baseline',false);const before=await inspect();const beforePng=await page.screenshot({path:path.join(out,'guardian-'+name+'-before.png'),fullPage:true,animations:'disabled'});
+   await open('candidate',false);const after=await inspect();const afterPng=await page.screenshot({path:path.join(out,'guardian-'+name+'-after.png'),fullPage:true,animations:'disabled'});
+   assert.deepEqual(after.nav,before.nav,'Guardian controls unchanged');
+   if(width<=600){assert.deepEqual(after.rects,before.rects,'Guardian mobile geometry');assert.ok(equalPixels(beforePng,afterPng),'Guardian mobile pixels')}
+   else{
+    assert.equal(after.overflow,false,'Guardian horizontal overflow');
+    assert.ok(after.rects['.shell'][0][2]>Math.min(width,550),'Guardian wide shell');
+    const map=after.rects['#guardianMap'][0],oldMap=before.rects['#guardianMap'][0];
+    assert.ok(map[2]>oldMap[2]&&map[3]===oldMap[3]&&map[0]>=0&&map[0]+map[2]<=width+1,'Guardian map must expand horizontally without changing existing height');
+    const hero=after.rects['.guardian-hero'][0];assert.ok(hero[2]<=740.5&&hero[0]>=0&&hero[0]+hero[2]<=width+1,'Guardian hero bounds');
+    for(const id of ['#guardianFollow','#guardian3D','#guardianSatelliteV1033','#guardianMapSizeToggleV864']){
+     const b=after.rects[id][0];assert.ok(b[2]>0&&b[3]>0&&b[0]>=map[0]-2&&b[0]+b[2]<=map[0]+map[2]+2,'Guardian map control '+id);
+    }
+   }
+   await open('baseline',true);const oldTransit=await inspect();const oldTransitPng=await page.screenshot({fullPage:true,animations:'disabled'});
+   await open('candidate',true);const newTransit=await inspect();const newTransitPng=await page.screenshot({fullPage:true,animations:'disabled'});
+   assert.deepEqual(newTransit,oldTransit,'BKK shared view geometry and controls unchanged');
+   assert.ok(equalPixels(oldTransitPng,newTransitPng),'BKK shared view exact pixels unchanged');
+   console.log('PASS guardian '+name+' normal view and unchanged BKK shared mode');
+  }catch(e){failures.push(name+' '+e.message);console.error('FAIL guardian '+failures.at(-1))}finally{await ctx.close()}
+ }
+ assert.deepEqual(failures,[],'All Guardian cases must pass');
+}
+
 (async()=>{
  fs.mkdirSync(out,{recursive:true});
  writePhonePreview();
@@ -187,6 +247,7 @@ async function rolloutLayout(browser){
   await uat.close();
   console.log('PASS isolated phone UAT artifact: identical pixels, simulated tap, zero network');
   await rolloutLayout(browser);
+  await guardianLayout(browser);
 
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

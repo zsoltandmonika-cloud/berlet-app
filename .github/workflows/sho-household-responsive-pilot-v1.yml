@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'sh9/lifestyle/index.html'
+      - 'healthhub/guardian/index.html'
       - 'sh9/smart-travel/index.html'
       - 'sh9/entertainment/index.html'
       - 'sh9/shopping/index.html'
@@ -54,6 +55,14 @@ jobs:
             test "${#assets[@]}" -gt 5
             git archive "$ref" "${assets[@]}" | tar -x -C "$root/$variant"
           done
+          # Family Guard: static presentation assets only; no live data or scripts.
+          for variant in baseline candidate; do
+            ref=HEAD
+            if [ "$variant" = baseline ]; then ref=acfecabb19cfa5cd35ed27de7f3ee13680eccc16; fi
+            mapfile -t assets < <(git ls-tree -r --name-only "$ref" -- healthhub/guardian healthhub/skins healthhub/assets healthhub/sh9-unified-nav-v24.css | grep -Ei '^healthhub/(guardian/index\.html|guardian/.*\.(css|svg|png|avif|webp|jpe?g)|skins/.*\.css|assets/guardian[^/]*\.(svg|png|avif|webp|jpe?g)|sh9-unified-nav-v24\.css)$')
+            test "${#assets[@]}" -gt 50
+            git archive "$ref" "${assets[@]}" | tar -x -C "$root/$variant"
+          done
           python3 -m http.server 8765 --bind 127.0.0.1 --directory "$root" >"$RUNNER_TEMP/household-http.log" 2>&1 &
           server=$!
           trap 'kill "$server" 2>/dev/null || true' EXIT
@@ -82,7 +91,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           base="$RUNNER_TEMP/sho-regression-baseline"
-          git worktree add --detach "$base" c7b488d4001b48d25736b944ed9959726ebd1785
+          git worktree add --detach "$base" acfecabb19cfa5cd35ed27de7f3ee13680eccc16
           trap 'git worktree remove --force "$base"' EXIT
           node <<'NODE'
           const {spawnSync}=require('node:child_process');
