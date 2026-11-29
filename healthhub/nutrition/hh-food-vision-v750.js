@@ -70,7 +70,7 @@ async function encode(file){
 async function recognizePhoto(file,requestPrompt=prompt()){
  const provider=w.LENA_COOKBOOK_AI_V2;
  if(typeof provider?.vision!=='function')throw Error('A HealthHub Cloudflare AI kapcsolat nem töltődött be. Frissítsd az oldalt.');
- const response=await provider.vision(requestPrompt,file);
+ const response=await provider.vision(requestPrompt,file,{photoConsentFromScan:true});
  return {...parse(response),model:'Cloudflare AI'};
 }
 function stage(next){
@@ -223,7 +223,7 @@ function init(){
  }
  shell.append(picker);
  const preview=node('img','hhVisionPreview750');preview.id='hhVisionPreview750';preview.alt='Elemzésre kijelölt ételfotó';preview.hidden=true;shell.append(preview);
- shell.append(node('p','hhVisionDisclosure750','A fényképet csak a jóváhagyott felismeréskor küldjük a Cloudflare AI-nak. Az eredeti képet nem mentjük a Nutrition naplóba. A tápérték becslés, ellenőrizd mentés előtt.'));
+ shell.append(node('p','hhVisionDisclosure750','Az AI felismerés gombbal a fotót elemzésre küldöd a Cloudflare AI-nak. Az eredeti képet nem mentjük a Nutrition naplóba. A tápérték becslés, ellenőrizd mentés előtt.'));
  const scan=node('button','hhVisionAction750 hhVisionPrimary750','✨ AI felismerés');scan.id='hhVisionScan750';scan.type='button';scan.onclick=()=>{void recognize()};shell.append(scan);
  const status=node('p','hhVisionStatus750');status.id='hhVisionStatus750';status.setAttribute('role','status');status.setAttribute('aria-live','polite');shell.append(status);
  const review=node('section','hhVisionReview752');review.id='hhVisionReview752';shell.append(review);
