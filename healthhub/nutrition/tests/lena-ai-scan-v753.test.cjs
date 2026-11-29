@@ -4,7 +4,7 @@ const dir=path.resolve(__dirname,'..'),read=p=>fs.readFileSync(path.join(dir,p),
 const html=read('index.html'),script=read('hh-lena-ai-scan-page-v753.js'),css=read('hh-lena-ai-scan-page-v753.css'),journal=read('nutrition-preview-v592.js');
 new vm.Script(script);
 assert.match(html,/id="hhLenaScanPage753"/);
-assert.match(html,/hh-lena-ai-scan-page-v753\.js\?v=1149-onetap-favorites&amp;rev=20261120-live-ean-camera/);
+assert.match(html,/hh-lena-ai-scan-page-v753\.js\?v=1149-onetap-favorites&amp;rev=20261129-cloudflare/);
 assert.match(html,/hh-lena-ai-scan-page-v753\.css\?v=1149-one-tap-favorites&amp;rev=20261120-live-barcode-view/);
 assert.match(html,/id="hhScanVideo753"/);
 assert.doesNotMatch(html,/class="hhScanTop753"/);
@@ -48,6 +48,8 @@ assert.match(script,/tabs\.scrollIntoView\?\.\(\{behavior:'smooth',block:'start'
 assert.match(script,/if\(row\?\.aiVision\)editing=row/);
 assert.match(script,/stopImmediatePropagation/);
 assert.match(script,/getUserMedia/);
+assert.match(script,/engine\.recognizePhoto\(file,prompt\(\)\)/);
+assert.doesNotMatch(script,/js\.puter\.com|puter\.ai|ai\.listModels/);
 assert.match(script,/new File\(\[blob\],'lena-scan-square\.jpg'/);
 assert.match(script,/decodeFromImageUrl/);
 assert.match(script,/new w\.BarcodeDetector\(\{formats:\['ean_13','ean_8','upc_a','code_128'\]\}\)/);
@@ -111,7 +113,7 @@ const page=registry.get('hhLenaScanPage753'),tile=registry.get('hhBevitelAI'),ev
 const w={location:{hash:'',pathname:'/berlet-app/healthhub/nutrition/',search:''},
  history:{pushState(s,n,url){w.location.hash=url},replaceState(){w.location.hash=''},back(){w.location.hash=''}},
  addEventListener(n,fn){events[n]=fn},scrollTo(x,y){w.lastTop=[x,y]},navigator:{},HH_NUTRITION_QUICK_API:{getProfile:()=> 'zsolt',recordAiMeal:()=>({})},
- HH_FOOD_VISION_V750:{availableModels:async()=>[],parse:x=>x,totals:()=>({})}};
+ HH_FOOD_VISION_V750:{recognizePhoto:async()=>({}),parse:x=>x,totals:()=>({})}};
 const document={readyState:'complete',getElementById:id=>registry.get(id)||null,
  createElement:tag=>new Element(tag),body:{classList:{toggle(){},add(){},remove(){}}}};
 vm.runInNewContext(script,{window:w,document,Date,Math,Number,JSON,String,Array,Set,Promise});

@@ -1,13 +1,13 @@
 /* HealthHub Nutrition · Léna AI Scan v753
  * Separate full-page SPA route with approved Léna/Buddy hero and 1:1 scan viewport.
- * Explicit Puter photo analysis + Open Food Facts v3 barcode lookup; no automatic logging.
+ * Explicit Cloudflare photo analysis + Open Food Facts v3 barcode lookup; no automatic logging.
  */
 (function(w,d){
 'use strict';
 const $=id=>d.getElementById(id),api=()=>w.HH_NUTRITION_QUICK_API,vision=()=>w.HH_FOOD_VISION_V750;
 const PAGE='#lena-ai-scan',MEALS=['Reggeli','Tízórai','Ebéd','Uzsonna','Vacsora','Egyéb'];
 let page=null,mode='food',stage='capture',stream=null,photo=null,photoUrl='',draft=null,editing=null,profile='',busy=false,requestId=0,fromTile=false;
-let puterPromise=null,zxingPromise=null,model='',barcode='',unit='g',audio=null;
+let zxingPromise=null,model='',barcode='',unit='g',audio=null;
 let cameraStartPromise=null;
 let sharedId=null,sharedBusy=false,sharedEnhance=false;
 let favoriteReturn=null,favoriteTransferBusy=false;
@@ -214,11 +214,6 @@ async function readLiveBarcode(video,serial){
  }
  throw Error('Nem sikerült felismerni a kódot. Próbáld több fényben vagy írd be a számát.');
 }
-async function puter(){
- if(w.puter?.ai?.chat&&w.puter?.ai?.listModels)return w.puter;
- if(!puterPromise)puterPromise=loadScript('https://js.puter.com/v2/',()=>!!w.puter?.ai?.chat&&!!w.puter?.ai?.listModels).then(()=>w.puter).catch(e=>{puterPromise=null;throw e});
- return puterPromise;
-}
 function prompt(){return [
  'Te Léna vagy, a magyar HealthHub ételfelismerője. Azonosítsd a képen látható ételeket magyarul.',
  'Csak látható összetevőket írj. Olajat, cukrot, szószt ne találj ki. A grammszám és a tápérték becslés.',
@@ -227,17 +222,10 @@ function prompt(){return [
  '{"name":"felismert étel","items":[{"name":"rizs","grams":150,"per100":{"kcal":130,"protein":2.7,"carbs":28,"fat":0.3},"uncertain":true}],"notes":"A fotóból a pontos mennyiség nem látható."}'
  ].join('\n')}
 async function recognize(file){
- const p=await puter(),models=await vision().availableModels(p);
- if(!models.length)throw Error('Jelenleg nincs elérhető multimodális Puter-modell.');
- let last=null;
- for(const chosen of models){
-  model=chosen;
-  try{
-   const result=await p.ai.chat(prompt(),file,false,{model:chosen,normalize:true,max_tokens:2400});
-   return {...vision().parse(result),code:null,unit:'g',model:chosen};
-  }catch(e){last=e;if(!/model.*(unavailable|not found|not supported)|unknown model|vision.*not supported/i.test(String(e.message||e)))throw e}
- }
- throw last||Error('Az AI felismerés nem sikerült.');
+ const engine=vision();
+ if(typeof engine?.recognizePhoto!=='function')throw Error('A Cloudflare ételfelismerő még nem töltődött be. Frissítsd az oldalt.');
+ const result=await engine.recognizePhoto(file,prompt());
+ return {...result,code:null,unit:'g'};
 }
 function refresh(){
  if(!draft)return;
@@ -275,7 +263,7 @@ function showResult(data,withSound=true){
  $('hhScanName753').value=data.name;$('hhScanDate753').textContent=stamp();
  if(!sharedId)$('hhScanSharedTags753').value=suggestTags(data.name);
  renderSharedPresets();
- $('hhScanOrigin753').textContent=barcode?'📦 Open Food Facts · '+barcode:'✨ Puter AI fotófelismerés · '+(data.model||model);
+ $('hhScanOrigin753').textContent=barcode?'📦 Open Food Facts · '+barcode:'✨ AI fotófelismerés · '+(data.model||model);
  $('hhScanNotes753').textContent=data.notes||'A fotó alapján az adag csak becsülhető.';
  const box=$('hhScanIngredients753');box.replaceChildren();
  data.items.forEach((item,i)=>{

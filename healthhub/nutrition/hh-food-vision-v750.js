@@ -1,13 +1,12 @@
 /* HealthHub Nutrition · AI Food Vision v750
- * Puter multimodal analysis, privacy-first image conversion, manual confirmation.
+ * Cloudflare multimodal analysis, privacy-first image conversion, manual confirmation.
  * No photo persistence, no unconfirmed diary entry.
  */
 (function(w,d){
 'use strict';
 const $=id=>d.getElementById(id),api=()=>w.HH_NUTRITION_QUICK_API;
 const MEALS=['Reggeli','Tízórai','Ebéd','Uzsonna','Vacsora','Egyéb'];
-const PREFERRED=['gpt-6.1-sol','gemini-4-argon','gpt-6-luna','gemini-3.8-flash','gpt-5.6-luna'];
-let activeFile=null,photoUrl='',draft=null,editing=null,profile='',busy=false,model='',loadPromise=null;
+let activeFile=null,photoUrl='',draft=null,editing=null,profile='',busy=false,model='';
 const node=(tag,cls='',label)=>{const n=d.createElement(tag);if(cls)n.className=cls;if(label!==undefined)n.textContent=label;return n};
 const numeric=x=>x===null||x===undefined||x===''?null:Number(x);
 function parse(result){
@@ -68,29 +67,11 @@ async function encode(file){
   return new File([blob],'healthhub-food.jpg',{type:'image/jpeg'});
  }finally{URL.revokeObjectURL(url)}
 }
-async function loadPuter(){
- if(w.puter?.ai?.chat&&w.puter?.ai?.listModels)return w.puter;
- if(loadPromise)return loadPromise;
- loadPromise=new Promise((resolve,reject)=>{
-  const ready=()=>w.puter?.ai?.chat&&w.puter?.ai?.listModels;
-  const present=Array.from(d.scripts).some(x=>x.src?.includes('js.puter.com/v2/'));
-  if(present){
-   let tries=0;const retry=()=>ready()?resolve(w.puter):tries++>70?reject(Error('Puter szolgáltatás nem válaszol')):w.setTimeout(retry,200);retry();return;
-  }
-  const s=node('script');s.src='https://js.puter.com/v2/';s.async=true;
-  s.onload=()=>ready()?resolve(w.puter):reject(Error('Puter nem töltődött be.'));
-  s.onerror=()=>reject(Error('Puter nem érhető el.'));d.head.append(s);
- }).catch(e=>{loadPromise=null;throw e});
- return loadPromise;
-}
-async function availableModels(puter){
- const models=await puter.ai.listModels();
- if(!Array.isArray(models)||!models.length)throw Error('Nem érhető el a Puter modellkatalógusa.');
- return PREFERRED.map(name=>models.find(x=>{
-  const id=String(x?.id||'');
-  return id.replace(/:(free|flex|priority)$/,'').split(/[/:]/).pop()===name &&
-   x.vision!==false&&x.supports_vision!==false&&x.image_input!==false;
- })?.id).filter(Boolean);
+async function recognizePhoto(file,requestPrompt=prompt()){
+ const provider=w.LENA_COOKBOOK_AI_V2;
+ if(typeof provider?.vision!=='function')throw Error('A HealthHub Cloudflare AI kapcsolat nem töltődött be. Frissítsd az oldalt.');
+ const response=await provider.vision(requestPrompt,file);
+ return {...parse(response),model:'Cloudflare AI'};
 }
 function stage(next){
  const dialog=$('hhVisionDialog750');if(!dialog)return;
@@ -161,19 +142,9 @@ async function recognize(){
  stage('scanning');info('Léna elemzi a fotót…');
  try{
   if(profile!==api()?.getProfile())throw Error('A profil megváltozott.');
-  const puter=await loadPuter(),choices=await availableModels(puter);
-  if(!choices.length)throw Error('Nem találtam azonosított, képfelismerésre alkalmas modellt.');
-  let response=null,last=null;
-  for(const choice of choices){
-   info('Étel felismerése: '+choice+'…');
-   try{response=await puter.ai.chat(prompt(),activeFile,false,{model:choice,normalize:true,max_tokens:2400});model=choice;break}
-   catch(e){
-    last=e;
-    if(!/model.*(unavailable|not found|not supported)|unknown model|vision.*not supported/i.test(String(e.message||e)))throw e;
-   }
-  }
-  if(!response)throw last||Error('Az AI-modellek nem elérhetők.');
-  draft=parse(response);
+  const result=await recognizePhoto(activeFile);
+  if(profile!==api()?.getProfile())throw Error('A profil megváltozott.');
+  model=result.model;draft=result;
   $('hhVisionName750').value=draft.name;
   $('hhVisionNotes750').textContent=draft.notes||'A fotóból nem lehet pontos tömeget és elkészítési módot meghatározni.';
   editor();stage('review');info('✓ Felismerés kész. Az adagokat ellenőrizd mentés előtt.');
@@ -252,7 +223,7 @@ function init(){
  }
  shell.append(picker);
  const preview=node('img','hhVisionPreview750');preview.id='hhVisionPreview750';preview.alt='Elemzésre kijelölt ételfotó';preview.hidden=true;shell.append(preview);
- shell.append(node('p','hhVisionDisclosure750','A fényképet kizárólag a külön indított felismeréskor küldjük a Puter AI-nak. Az eredeti képet nem mentjük a Nutrition naplóba. A Puter használata díjköteles lehet.'));
+ shell.append(node('p','hhVisionDisclosure750','A fényképet csak a jóváhagyott felismeréskor küldjük a Cloudflare AI-nak. Az eredeti képet nem mentjük a Nutrition naplóba. A tápérték becslés, ellenőrizd mentés előtt.'));
  const scan=node('button','hhVisionAction750 hhVisionPrimary750','✨ AI felismerés');scan.id='hhVisionScan750';scan.type='button';scan.onclick=()=>{void recognize()};shell.append(scan);
  const status=node('p','hhVisionStatus750');status.id='hhVisionStatus750';status.setAttribute('role','status');status.setAttribute('aria-live','polite');shell.append(status);
  const review=node('section','hhVisionReview752');review.id='hhVisionReview752';shell.append(review);
@@ -270,7 +241,7 @@ function init(){
  d.body.append(dialog);
  dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault();else cleanPhoto()});
 }
-w.HH_FOOD_VISION_V750={version:'750',parse,totals,availableModels,open,init};
+w.HH_FOOD_VISION_V750={version:'750',parse,totals,recognizePhoto,open,init};
 if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',init,{once:true});else init();
 w.addEventListener('focus',init);
 })(window,document);
