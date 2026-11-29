@@ -141,3 +141,15 @@
  body[data-lp-module="wallet"] .sv-categories{grid-template-columns:repeat(8,minmax(0,1fr))}
  html.sho-responsive-notes #books{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
+
+/* Wave 4: regular Family Guard only. Shared transit view and fullscreen,
+   keyboard overlays, live status and navigation retain existing rules. */
+@media(min-width:601px){
+ :root:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"]:has(>main>#hhTransitPanel){
+  box-sizing:border-box;width:min(100%,1000px)!important;max-width:1000px!important;
+  padding-inline:clamp(12px,2vw,24px)!important;
+ }
+ :root:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"]>main>.guardian-hero{
+  max-width:740px!important;margin-inline:auto!important;
+ }
+}

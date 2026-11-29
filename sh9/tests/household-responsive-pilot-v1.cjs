@@ -60,12 +60,15 @@ async function rolloutLayout(browser){
    // Same public-facing URL for Shopping baseline and candidate. Only the
    // isolated archive source changes, avoiding URL-dependent SVG rendering.
    if(m.name==='shopping'&&u.pathname.startsWith('/berlet-app/')){
-    const response=await r.fetch({url:root+'/'+variant+'/'+u.pathname.slice('/berlet-app/'.length)+u.search});
+    const archive=path.resolve(process.env.SHO_GUARDIAN_ARCHIVE_ROOT,variant);
+    const file=path.resolve(archive,decodeURIComponent(u.pathname.slice('/berlet-app/'.length)));
+    if(!file.startsWith(archive+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return r.fulfill({status:404,body:''});
     if(r.request().resourceType()==='document'&&u.pathname.endsWith('/'+m.url)){
-     const html=(await response.text()).replace(/loading="lazy"/g,'loading="eager"');
-     return r.fulfill({response,body:html});
+     const html=fs.readFileSync(file,'utf8').replace(/loading="lazy"/g,'loading="eager"');
+     const freeze='<style id="shopping-static-test-clock">*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}</style>';
+     return r.fulfill({contentType:'text/html; charset=utf-8',body:html.replace('</head>',freeze+'</head>')});
     }
-    return r.fulfill({response});
+    return r.fulfill({path:file});
    }
    if(u.pathname.startsWith('/berlet-app/'))return r.continue({url:root+'/'+variant+'/'+u.pathname.slice('/berlet-app/'.length)+u.search});
    return r.continue();
@@ -122,6 +125,120 @@ async function rolloutLayout(browser){
   }catch(e){failures.push(m.name+' '+name+' '+e.message);console.error('FAIL '+failures.at(-1))}finally{await ctx.close()}
  }
  assert.deepEqual(failures,[],'All rollout cases must pass');
+}
+
+async function guardianLayout(browser){
+ const url='healthhub/guardian/index.html';
+ const failures=[];
+ for(const [name,width,height] of cases){
+  const ctx=await browser.newContext({viewport:{width,height},deviceScaleFactor:1,reducedMotion:'reduce',javaScriptEnabled:false});
+  try{
+   let variant='baseline',transitMode=false;
+   await ctx.route('**/*',async r=>{
+    const u=new URL(r.request().url());if(u.origin!==root)return r.abort();
+    if(u.pathname.startsWith('/berlet-app/')){
+     // Serve the same archived assets directly, avoiding repeated HTTP round trips
+     // and preventing any access outside the isolated archive.
+     const archive=path.resolve(process.env.SHO_GUARDIAN_ARCHIVE_ROOT,variant);
+     const file=path.resolve(archive,decodeURIComponent(u.pathname.slice('/berlet-app/'.length)));
+     if(!file.startsWith(archive+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return r.fulfill({status:404,body:''});
+     if(r.request().resourceType()==='document'&&file.endsWith('/guardian/index.html')){
+      const html=fs.readFileSync(file,'utf8');
+      // Identical test-only CSS inserted before first paint. Static QA must not
+      // sample a live blinking status LED at different animation phases.
+      const freeze='<style id="guardian-static-test-clock">*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}</style>';
+      // Match the real synchronous ?sh9Transit=1 boot state before first
+      // paint, not a post-paint mode mutation. Mirror only the two visibility
+      // flags set by the existing transit mount, with no live scripts.
+      let fixture=html.replace('</head>',freeze+'</head>');
+      if(transitMode){
+       fixture=fixture.replace('<html lang="hu">','<html lang="hu" data-sh9-transit="on">');
+       fixture=fixture.replace(/(<(?:header|nav) id="sh9Transit(?:Header|Nav)V927"[^>]*?)\s+hidden(?=[\s>])/g,'$1');
+       assert.ok(fixture.includes('data-sh9-transit="on"'),'transit first paint fixture');
+      }
+      return r.fulfill({contentType:'text/html; charset=utf-8',body:fixture});
+     }
+     return r.fulfill({path:file});
+    }
+    return r.abort();
+   });
+   let page=null;
+   const open=async(v,transit)=>{
+    if(page)await page.close();
+    variant=v;transitMode=transit;page=await ctx.newPage();
+    await page.goto(root+'/berlet-app/'+url+(transit?'?sh9Transit=1':''),{waitUntil:'load'});
+    assert.equal(await page.evaluate(()=>document.documentElement.dataset.sh9Transit==='on'),transit,'initial mode before first paint');
+    if(transit){
+     await page.locator('#sh9TransitHeaderV927').waitFor();
+     await page.locator('#sh9TransitNavV927').waitFor();
+    }
+    await page.evaluate(()=>document.fonts.ready);
+    await page.locator('#guardianMap').waitFor();
+    if(!transit){
+     const hero=await page.locator('.guardian-hero').evaluate(async n=>{
+      const source=getComputedStyle(n).backgroundImage.match(/url\(["']?(.*?)["']?\)/)?.[1];
+      if(!source)return {loaded:false,source:null};
+      const i=new Image();i.src=source;await i.decode();return {loaded:i.naturalWidth>0,source};
+     });
+     assert.ok(hero.loaded,'approved Guardian hero must load');
+    }
+    // Await every visible embedded image and CSS background before sampling.
+    // The test remains isolated and does not execute Guardian's live scripts.
+    const decoded=await page.evaluate(async()=>{
+     const nodes=[...document.querySelectorAll('body *')].filter(n=>n.getBoundingClientRect().width>0&&n.getBoundingClientRect().height>0);
+     const urls=new Set();
+     for(const n of nodes){
+      if(n instanceof HTMLImageElement&&n.currentSrc)urls.add(n.currentSrc);
+      for(const pseudo of [null,'::before','::after']){
+       for(const m of getComputedStyle(n,pseudo).backgroundImage.matchAll(/url\("([^"]+)"\)|url\('([^']+)'\)|url\(([^)]+)\)/g)){const src=m[1]||m[2]||m[3];if(!src.startsWith('#'))urls.add(src);}
+      }
+     }
+     return Promise.all([...urls].map(async src=>{const img=new Image();img.src=src;try{await img.decode();return [src,true]}catch{return [src,false]}}));
+    });
+    const missing=decoded.filter(x=>!x[1]);assert.deepEqual(missing,[],v+' visible Guardian assets must decode');
+    await page.screenshot({fullPage:true,animations:'disabled'});
+   };
+   const fullStyle=()=>page.evaluate(()=>Array.from(document.querySelectorAll('body,body *')).map(n=>({tag:n.tagName,rect:['x','y','width','height'].map(k=>n.getBoundingClientRect()[k]),style:['','::before','::after'].map(p=>{const c=getComputedStyle(n,p||null);return Array.from(c).map(k=>c.getPropertyValue(k))})})));
+   const exactRaster=async(before,after,style,transit,label)=>{
+    assert.deepEqual(await fullStyle(),style,label+' full DOM computed CSS and geometry');
+    if(equalPixels(before,after))return;
+    const a=PNG.sync.read(before),b=PNG.sync.read(after);let n=0,minX=a.width,minY=a.height,maxX=0,maxY=0;
+    if(a.width===b.width&&a.height===b.height)for(let i=0;i<a.data.length;i+=4){if(a.data[i]!==b.data[i]||a.data[i+1]!==b.data[i+1]||a.data[i+2]!==b.data[i+2]||a.data[i+3]!==b.data[i+3]){n++;const x=(i/4)%a.width,y=Math.floor(i/4/a.width);minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y)}}
+    console.log('GUARDIAN_PIXEL_DIFF '+name+' '+label+' '+JSON.stringify({before:[a.width,a.height],after:[b.width,b.height],changed:n,bounds:[minX,minY,maxX,maxY]}));
+    const originals=[before],candidates=[after];
+    for(let i=0;i<4;i++){await open('baseline',transit);assert.deepEqual(await fullStyle(),style,label+' baseline CSS');originals.push(await page.screenshot({fullPage:true,animations:'disabled'}))}
+    for(let i=0;i<3;i++){await open('candidate',transit);assert.deepEqual(await fullStyle(),style,label+' candidate CSS');candidates.push(await page.screenshot({fullPage:true,animations:'disabled'}))}
+    assert.ok(originals.some(p=>!equalPixels(p,before)),label+' baseline renderer variability must be demonstrated');
+    assert.ok(candidates.every(p=>originals.some(q=>equalPixels(p,q))),label+' every candidate must exactly match an original raster');
+    console.log('PASS GUARDIAN EXACT REPEAT '+name+' '+label);
+   };
+   const inspect=()=>page.evaluate(()=>{
+    const rect=n=>{const r=n.getBoundingClientRect();return [r.x,r.y,r.width,r.height]};
+    const selectors=['.shell','.guardian-hero','.map-card','#guardianMap','#guardianMapSearchV819','#hhTransitPanel','#guardianAdminControlsV963','#guardianHHNav','#guardianFollow','#guardian3D','#guardianSatelliteV1033','#guardianMapSizeToggleV864'];
+    return {rects:Object.fromEntries(selectors.map(s=>[s,[...document.querySelectorAll(s)].map(rect)])),nav:[...document.querySelectorAll('a,button,input,select')].map(n=>[n.tagName,n.id,n.getAttribute('href'),n.getAttribute('type'),n.getAttribute('aria-label'),n.hasAttribute('disabled'),n.hasAttribute('hidden')]),overflow:document.documentElement.scrollWidth>innerWidth+1};
+   });
+   await open('baseline',false);const before=await inspect();const beforeStyle=width<=600?await fullStyle():null;const beforePng=await page.screenshot({path:path.join(out,'guardian-'+name+'-before.png'),fullPage:true,animations:'disabled'});
+   await open('candidate',false);const after=await inspect();const afterPng=await page.screenshot({path:path.join(out,'guardian-'+name+'-after.png'),fullPage:true,animations:'disabled'});
+   assert.deepEqual(after.nav,before.nav,'Guardian controls unchanged');
+   if(width<=600){assert.deepEqual(after.rects,before.rects,'Guardian mobile geometry');await exactRaster(beforePng,afterPng,beforeStyle,false,'Guardian mobile')}
+   else{
+    assert.equal(after.overflow,false,'Guardian horizontal overflow');
+    assert.ok(after.rects['.shell'][0][2]>Math.min(width,550),'Guardian wide shell');
+    const map=after.rects['#guardianMap'][0],oldMap=before.rects['#guardianMap'][0];
+    assert.ok(map[2]>oldMap[2]&&map[3]===oldMap[3]&&map[0]>=0&&map[0]+map[2]<=width+1,'Guardian map must expand horizontally without changing existing height');
+    const hero=after.rects['.guardian-hero'][0];assert.ok(hero[2]<=740.5&&hero[0]>=0&&hero[0]+hero[2]<=width+1,'Guardian hero bounds');
+    for(const id of ['#guardianFollow','#guardian3D','#guardianSatelliteV1033','#guardianMapSizeToggleV864']){
+     const b=after.rects[id][0];assert.ok(b[2]>0&&b[3]>0&&b[0]>=map[0]-2&&b[0]+b[2]<=map[0]+map[2]+2,'Guardian map control '+id);
+    }
+   }
+   await open('baseline',true);const oldTransit=await inspect();const oldTransitStyle=await fullStyle();const oldTransitPng=await page.screenshot({fullPage:true,animations:'disabled'});
+   await open('candidate',true);const newTransit=await inspect();const newTransitPng=await page.screenshot({fullPage:true,animations:'disabled'});
+   assert.deepEqual(newTransit,oldTransit,'BKK shared view geometry and controls unchanged');
+   await exactRaster(oldTransitPng,newTransitPng,oldTransitStyle,true,'BKK shared mode');
+   console.log('PASS guardian '+name+' normal view and unchanged BKK shared mode');
+  }catch(e){failures.push(name+' '+e.message);console.error('FAIL guardian '+failures.at(-1))}finally{await ctx.close()}
+ }
+ assert.deepEqual(failures,[],'All Guardian cases must pass');
 }
 
 (async()=>{
@@ -186,7 +303,14 @@ async function rolloutLayout(browser){
   assert.equal(errors.length,0,'offline UAT page errors');
   await uat.close();
   console.log('PASS isolated phone UAT artifact: identical pixels, simulated tap, zero network');
-  await rolloutLayout(browser);
+  // Independent gates: an earlier rollout failure must not hide Guardian results.
+  // Both suites remain required, and either failure fails the overall visual job.
+  const gateFailures=[];
+  for(const [label,run] of [['guardian',guardianLayout],['prior rollout',rolloutLayout]]){
+   try{await run(browser);console.log('VISUAL_GATE_PASS '+label)}
+   catch(e){gateFailures.push(label);console.error('VISUAL_GATE_FAIL '+label+' '+e.message)}
+  }
+  assert.deepEqual(gateFailures,[],'Every independent visual gate must pass');
 
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
