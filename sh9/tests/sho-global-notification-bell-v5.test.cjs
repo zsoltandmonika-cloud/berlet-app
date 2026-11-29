@@ -22,7 +22,7 @@ function runOn(pathname){
   classList:{contains:()=>false},hasAttribute:()=>false,closest:()=>null};
  const body={dataset:{},appendChild:()=>{}};
  const document={
-  readyState:'complete',body,head:{appendChild:e=>loaded.push(e.src)},
+  readyState:'complete',getElementById:()=>null,body,head:{appendChild:e=>loaded.push(e.src)},
   documentElement:{setAttribute:()=>{}},
   querySelectorAll:()=>[nav],querySelector:()=>null,
   createElement:()=>({dataset:{},setAttribute(){},addEventListener(){}})
@@ -66,7 +66,7 @@ test('legacy placeholders removed and scripts use updated cache versions',()=>{
  assert.match(tasks,/location\.assign\('\/berlet-app\/sh9\/notification-center\/'\)/);
  assert.doesNotMatch(tasks,/Az SH9 értesítési központja még fejlesztés alatt áll/);
  assert.match(taskPage,/sh9-golden-bottom-nav-v924\.js\?v=929-sport-schedule/);
- assert.match(taskPage,/family-tasks-v880\.js\?v=1063-notifications-live/);
+ assert.match(taskPage,/family-tasks-v880\.js\?v=1066-status-note-voice/);
  for(const p of ['sh9/index.html','sh9/sho-preview/index.html','sh9/sport/index.html','sh9/notification-center/index.html'])
-  assert.match(read(p),/sh9-golden-bottom-nav-v924\.js\?v=929-sport-schedule/,p);
+  assert.match(read(p),p==='sh9/index.html'?/sh9-golden-bottom-nav-v924\.js\?v=932-tv-hero-anchor/:/sh9-golden-bottom-nav-v924\.js\?v=929-sport-schedule/,p);
 });
