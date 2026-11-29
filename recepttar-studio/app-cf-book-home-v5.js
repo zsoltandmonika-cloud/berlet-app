@@ -710,6 +710,7 @@ function refreshBookNutri(id){
 }
 
 function renderHome(){
+ window.LENA_GOLDEN_MASTER_PILOT_V1?.beginBrowse();
  renderChips();const list=visibleRecipes();$("#count").textContent=list.length;$("#grid").innerHTML="";$("#favFilter").textContent=(favoritesOnly?"★ ":"☆ ")+"Kedvencek";
  list.forEach(r=>{const a=document.createElement("article");a.className="card";a.dataset.recipeId=r.id;const media=document.createElement("div");media.className="card-media";
  if(r.mime==="application/pdf"){const d=document.createElement("div");d.className="pdf-tile";d.textContent="📄";media.appendChild(d)}else{const im=document.createElement("img");im.loading="lazy";im.src=r.file;im.alt=r.title;media.appendChild(im)}
