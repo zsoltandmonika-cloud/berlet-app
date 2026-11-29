@@ -206,6 +206,7 @@ function recipeServingText(id,d){
  return m?m[0]:"4 fő"
 }
 function renderRecipeNutriStrip(id){
+ window.LENA_GOLDEN_MASTER_PILOT_V1?.nutrition(id);
  const strip=$("#recipeNutriStrip");if(!strip)return;
  const n=getNutrition(id);
  strip.hidden=!n;
@@ -735,6 +736,7 @@ function showHome(push,resetFilters=false){
  });
 }
 function setMode(mode){
+ window.LENA_GOLDEN_MASTER_PILOT_V1?.leaveOverview();
  const o=mode==="original";if(!o)setOriginalFullscreen(false);
  $("#originalPanel").hidden=!o;$("#readablePanel").hidden=o;$("#originalMode").classList.toggle("active",o);$("#readableMode").classList.toggle("active",!o)
 }
@@ -816,7 +818,7 @@ function openRecipe(id,push){
  setOriginalFullscreen(false);const r=getRecipe(id);if(!r||r.deleted){showHome(push);return}currentId=id;$("#homeView").hidden=true;$("#recipeView").hidden=false;$("#recipeCategory").textContent=r.category+(r.pending?" · ⚠️ felhőmentésre vár":r.localCustom||r.central?" · ☁ felhő":" · alaprecept");$("#recipeTitle").textContent=r.title;$("#favBtn").textContent=isFav(id)?"★":"☆";
  renderReadableFor(id);renderRecipeFeedback(id);renderRecipeNutriStrip(id);renderRecipeVideo(r);
  if(r.mime==="application/pdf"){$("#recipeImage").hidden=true;$("#recipeImageHint").hidden=true;$("#recipePdf").hidden=false;$("#recipePdf").src=r.file}else{$("#recipePdf").hidden=true;$("#recipeImage").hidden=false;$("#recipeImageHint").hidden=false;$("#recipeImage").src=r.file;$("#recipeImage").alt=r.title}
- setMode("original");if(push)history.pushState({view:"recipe",id},"","#recipe="+encodeURIComponent(id));window.scrollTo({top:0,behavior:"instant"})
+ setMode("original");if(push)history.pushState({view:"recipe",id},"","#recipe="+encodeURIComponent(id));window.scrollTo({top:0,behavior:"instant"});window.LENA_GOLDEN_MASTER_PILOT_V1?.show(id)
 }
 function askLena(){const r=currentId?getRecipe(currentId):null,prefix=r?"Léna, ezt a receptet nézem: "+r.title+". ":"";navigator.clipboard?.writeText(prefix).catch(()=>{});window.open("https://chatgpt.com/","_blank","noopener");if(r)toast("A recept címe a vágólapra került.")}
 function recipeShareUrl(id){return location.origin+location.pathname+"#recipe="+encodeURIComponent(id)}
