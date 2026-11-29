@@ -1,0 +1,25 @@
+name: HealthHub Wave 6 Home Pilot QA
+on:
+  pull_request:
+    paths:
+      - 'healthhub/index.html'
+      - 'healthhub/hh-responsive-home-pilot-v1.css'
+      - 'healthhub/tests/hh-responsive-home-pilot-v1.test.cjs'
+      - '.github/workflows/hh-responsive-home-pilot-v1.yml'
+permissions:
+  contents: read
+jobs:
+  isolated-home:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install pinned browser QA dependency
+        run: |
+          npm install --prefix "$RUNNER_TEMP/hh-preview" --no-save --no-audit --no-fund playwright@1.51.1
+          "$RUNNER_TEMP/hh-preview/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Verify source scope and synthetic Home geometry
+        run: NODE_PATH="$RUNNER_TEMP/hh-preview/node_modules" node --test healthhub/tests/hh-responsive-home-pilot-v1.test.cjs
