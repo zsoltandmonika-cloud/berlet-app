@@ -1,0 +1,22 @@
+name: SHO Golden Backup Admin V5 QA
+on:
+  pull_request:
+    paths:
+      - 'healthhub/admin-backup/**'
+      - 'healthhub/tests/hh-backup-admin-monitor-v5.test.cjs'
+      - 'healthhub/hh-admin-mobile-focus-v748.js'
+      - '.github/workflows/sho-golden-backup-admin-v5-qa.yml'
+permissions:
+  contents: read
+jobs:
+  qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          node --check healthhub/admin-backup/backup-admin-v1.js
+          node --check healthhub/hh-admin-mobile-focus-v748.js
+          node --test healthhub/tests/hh-backup-admin-monitor-v5.test.cjs
