@@ -135,6 +135,8 @@ function apply(){
  if(calendar)calendar.hidden=selected!=='cloud';
  const microsoftStatus=q('hhAdminMicrosoftStatusV1');
  if(microsoftStatus)microsoftStatus.hidden=selected!=='cloud';
+ const backupShortcut=q('hhAdminBackupRestoreV1');
+ if(backupShortcut)backupShortcut.hidden=selected!=='recovery';
  help(CATEGORIES.find(x=>x.id===selected).note);
  registryNotice();
 }
@@ -365,6 +367,10 @@ function mount(){
   microsoftStatus.hidden=true;
   microsoftStatus.setAttribute('aria-label','Microsoft szolgáltatásállapot megnyitása');
   actions.appendChild(microsoftStatus);
+  const backupCenter=el('button','', '🛡️ Golden Backup Center');
+  backupCenter.type='button';backupCenter.id='hhAdminBackupRestoreV1';backupCenter.hidden=true;
+  backupCenter.addEventListener('click',()=>w.location.assign(new URL('./admin-backup/index.html',w.location.href).href));
+  actions.appendChild(backupCenter);
   panel.appendChild(actions);
   const note=el('p','hhQuickHelpV748');note.id=ID+'Help';panel.appendChild(note);
   root.appendChild(panel);
