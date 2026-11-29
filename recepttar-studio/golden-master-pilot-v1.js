@@ -43,7 +43,7 @@
  function metadata(r,d){
   const studio=r.studioData||{},notes=(d?.notes||[]).map(String);
   const note=notes.join(" · ");
-  const servings=studio.servings||note.match(/\b\d+(?:\s*[–-]\s*\d+)?\s*(?:fő|adag|személy|tányér)\b/iu)?.[0];
+  const servings=studio.servings||note.match(/\b\d+(?:\s*[–-]\s*\d+)?\s*(?:fő|adag|személy|tányér)(?=\s|[.,;·)]|$)/iu)?.[0];
   const time=studio.time||notes.find(v=>/^\s*(?:teljes idő\s*:?\s*|elkészítési idő\s*:?\s*)?\d+(?:\s*[–-]\s*\d+)?\s*(?:perc|óra)\s*$/iu.test(v));
   return {servings,time,difficulty:studio.difficulty||null};
  }
@@ -127,7 +127,7 @@
   if(!r||r.deleted)return false;
   selected=id;
   const m=metadata(r,d),has=!!(d?.ingredients?.length&&d?.steps?.length&&["verified","review"].includes(d.status));
-  text("gmTitleV1",r.title);text("gmServingsV1",m.servings);text("gmTimeV1",m.time);text("gmDifficultyV1",m.difficulty);
+  text("gmTitleV1",r.title);by("gmTitleV1").title=r.title;text("gmServingsV1",m.servings);text("gmTimeV1",m.time);text("gmDifficultyV1",m.difficulty);
   const hero=by("gmHeroV1");hero.alt=r.title;setArt(hero,r);
   list("gmIngredientsV1",has?d.ingredients:["A teljes eredeti kártya elérhető. A strukturált recept még feldolgozásra vár."]);
   list("gmStepsV1",has?d.steps:["Elkészítés az eredeti kártyán."]);
@@ -154,4 +154,5 @@
  document.addEventListener("lena:book-home",reset);
  window.LENA_GOLDEN_MASTER_PILOT_V1=Object.freeze({show,reset,leaveOverview,nutrition,decorateCard,beginBrowse});
  if(typeof currentId!=="undefined"&&currentId)show(currentId);
+ else if(typeof renderHome==="function"&&document.getElementById("grid")?.children?.length)renderHome();
 })();
