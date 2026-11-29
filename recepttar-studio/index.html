@@ -12,7 +12,7 @@
 <link rel="shortcut icon" href="favicon.svg?v=1">
 <link rel="apple-touch-icon" href="icon-192.png?v=1">
 <link rel="stylesheet" href="styles.css?v=42">
-<link rel="stylesheet" href="golden-master-pilot-v1.css?v=1">
+<link rel="stylesheet" href="golden-master-pilot-v1.css?v=2">
 <link rel="stylesheet" href="hh-nutri-golden-standard-v1155.css?v=1155-golden-nutri">
 
 <link rel="stylesheet" href="hh-cookbook-one-tap-v1160.css?v=1160">
@@ -161,7 +161,7 @@
 
 <main id="recipeView" hidden>
   <section id="goldenMasterV1" hidden aria-label="Golden Standard receptkártya">
-    <div class="gm-hero"><img id="gmHeroV1" alt=""><button class="gm-back" id="gmBackV1" type="button" aria-label="Vissza">‹</button><span class="gm-badge">GOLDEN MASTER · PILOT</span></div>
+    <div class="gm-hero"><img id="gmHeroV1" alt=""><button class="gm-back" id="gmBackV1" type="button" aria-label="Vissza">‹</button><span class="gm-badge">GOLDEN MASTER</span></div>
     <h1 id="gmTitleV1"></h1>
     <div class="gm-meta"><span><b>♟</b><span id="gmServingsV1">–</span></span><span><b>◷</b><span id="gmTimeV1">–</span></span><span><b>♧</b><span id="gmDifficultyV1">–</span></span></div>
     <section class="gm-panel"><div class="gm-panel-head"><h2><b>◇</b>Hozzávalók</h2><button id="gmIngredientsFullV1" type="button">Összes ↗</button></div><ul id="gmIngredientsV1" class="gm-list" tabindex="0" aria-label="Összes hozzávaló, görgethető lista"></ul></section>
@@ -581,6 +581,7 @@
 <dialog id="adminDialog">
 <div class="dialog-card">
   <div class="dialog-title-row"><h2>Admin</h2><button id="closeAdmin" class="icon-close">×</button></div>
+  <label class="field-label" for="gmThemeV1">Recepttár téma</label><select id="gmThemeV1" class="field-input"><option value="golden">Golden Standard</option><option value="christmas">Karácsony</option><option value="easter">Húsvét</option><option value="thanksgiving">Thanksgiving</option></select>
   <div class="admin-actions">
     <button id="adminStudio" class="primary-btn">✨ Recept Studio</button>
     <button id="adminAddRecipe" class="outline-btn">＋ Kártya feltöltése</button>
@@ -691,6 +692,23 @@
 </dialog>
 
 
+<dialog id="gmAskDialogV1" aria-labelledby="gmAskTitleV1">
+ <h2 class="gm-dialog-title" id="gmAskTitleV1">Kérdezd Lénát</h2>
+ <div class="gm-dialog-actions">
+  <button id="gmAskNewV1" type="button">✨ Új recept kérése Lénától</button>
+  <button id="gmAskImportV1" type="button">📋 Recept importálása ChatGPT-ből</button>
+  <button id="gmAskChatV1" type="button">💬 Beszélgetés Lénával</button>
+  <button id="gmAskCloseV1" type="button">Bezárás</button>
+ </div>
+</dialog>
+<dialog id="gmImportDialogV1" aria-labelledby="gmImportTitleV1">
+ <h2 class="gm-dialog-title" id="gmImportTitleV1">Import · Golden Standard</h2>
+ <p>Másold a receptet JSON formátumban a ChatGPT-ből. Előnézet és ellenőrzés után menthető.</p>
+ <div class="gm-dialog-actions"><button id="gmImportPromptV1" type="button">Importutasítás másolása</button></div>
+ <textarea id="gmImportTextV1" aria-label="Recept JSON" placeholder='{"title":"…","category":"…","servings":"…","time":"…","difficulty":"…","ingredients":["…"],"steps":["…"],"notes":[]}'></textarea>
+ <p id="gmImportStatusV1" role="status"></p>
+ <div class="gm-dialog-actions"><button id="gmImportPreviewV1" type="button">Ellenőrzés és előnézet</button><button id="gmImportCloseV1" type="button">Mégse</button></div>
+</dialog>
 <dialog id="studioDialog" class="studio-dialog">
 <div class="dialog-card studio-shell">
   <div class="dialog-title-row">
@@ -733,6 +751,7 @@
 
   <div class="studio-or"><span>vagy</span></div>
   <label class="field-label" for="studioPrompt">Írd le, mit szeretnél főzni</label>
+  <button id="gmStudioImportV1" type="button" class="outline-btn">📋 ChatGPT recept importálása</button>
   <textarea id="studioPrompt" rows="5" placeholder="Pl. Van 500 g csirkemell, brokkoli, tejszín és Gouda. Egyedényes, gyors vacsorát szeretnék 4 főre."></textarea>
   <button id="studioGenerate" type="button" class="primary-btn studio-main-action">✨ Javaslat készítése</button>
   <p id="studioStatus" class="studio-status">A Studio közvetlenül tud AI-receptet és ételfotót készíteni, saját fizetős API-kulcs nélkül.</p>
@@ -851,8 +870,9 @@
 <script src="csabai-burgonyaleves-2026.js?v=1"></script>
 <script src="../healthhub/nutrition/hh-cookbook-portion-math-v1154.js?v=1154"></script>
 <script src="recipe-asset-cache-v1.js?v=1-local-first"></script>
-<script src="app-cf-book-home-v5.js?v=20261129-golden-pilot-1"></script>
-<script src="golden-master-pilot-v1.js?v=1"></script>
+<script src="app-cf-book-home-v5.js?v=20261129-golden-universal-2"></script>
+<script src="golden-master-pilot-v1.js?v=2"></script>
+<script src="golden-master-import-v1.js?v=1"></script>
 <script src="hh-nutrition-export-v1154.js?v=1160-nutri-read-fallback-1"></script>
 <script src="hh-nutri-cf-preview.js?v=1168-cloudflare-pilot"></script>
 
