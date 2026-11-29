@@ -135,7 +135,7 @@ test('Cookbook header search shortcut and keyboard-aware result navigation',()=>
  handlers['shortcut:click']();grid.children=[];field.value='missing';handlers['field:keydown']({key:'Enter',preventDefault(){}});flush();assert.equal(doc.activeElement,null);assert.equal(timers.size,0);assert.equal(classes.size,0);
 });
 
-test('Golden Master soup pilot preserves complete recipe and Nutrition flow',()=>{
+test('Universal Golden Master preserves complete recipe and Nutrition flow',()=>{
  const js=read('../recepttar-studio/golden-master-pilot-v1.js');
  const css=read('../recepttar-studio/golden-master-pilot-v1.css');
  assert.match(css,/100dvh - var\(--book-header-h,76px\) - var\(--book-nav-h,68px\)/);
@@ -147,8 +147,8 @@ test('Golden Master soup pilot preserves complete recipe and Nutrition flow',()=
  const r=W.LENA_RECIPES[0],d=W.LENA_READABLE[r.id],classes=new Set(),nodes=new Map(),mode=[];
  const node=()=>({hidden:true,textContent:'',children:[],classList:{add:v=>classes.add(v),remove:v=>classes.delete(v)},replaceChildren(){this.children=[]},append(...v){this.children.push(...v)},click(){this.onclick?.()},scrollIntoView(){}});
  const doc={getElementById(id){if(!nodes.has(id))nodes.set(id,node());return nodes.get(id)},createElement(){return node()},addEventListener(){}};
- const loc={search:''},w={scrollTo(){}};
- vm.runInNewContext(js,{document:doc,window:w,location:loc,URLSearchParams,getRecipe:id=>id===r.id?r:null,getReadable:()=>d,getNutrition:()=>({perServing:{kcal:0,protein_g:12.3,carbs_g:null,fat_g:5,fiber_g:2}}),bookNutriNumber:v=>v==null?null:Number(v),currentId:null,setMode:m=>mode.push(m),requestAnimationFrame:f=>f()});
+ const loc={search:''},w={scrollTo(){},addEventListener(){}};
+ vm.runInNewContext(js,{document:doc,window:w,location:loc,URLSearchParams,getRecipe:id=>id===r.id?r:id==='new-recipe'?{id,title:'New recipe',file:'new.jpg',mime:'image/jpeg'}:null,getReadable:id=>id===r.id?d:{status:'verified',ingredients:['1 kg burgonya'],steps:['Főzd meg.']},getNutrition:()=>({perServing:{kcal:0,protein_g:12.3,carbs_g:null,fat_g:5,fiber_g:2}}),bookNutriNumber:v=>v==null?null:Number(v),currentId:null,setMode:m=>mode.push(m),requestAnimationFrame:f=>f()});
  const api=w.LENA_GOLDEN_MASTER_PILOT_V1,by=doc.getElementById.bind(doc);
  assert.equal(api.show(r.id),true);assert.equal(by('goldenMasterV1').hidden,false);
  assert.equal(by('gmIngredientsV1').children.length,17);assert.equal(by('gmStepsV1').children.length,8);
@@ -158,6 +158,26 @@ test('Golden Master soup pilot preserves complete recipe and Nutrition flow',()=
  by('gmFullV1').click();assert.equal(mode.at(-1),'readable');assert.equal(by('goldenMasterV1').hidden,true);
  by('goldenMasterReturnV1').click();assert.equal(by('goldenMasterV1').hidden,false);
  by('gmOriginalV1').click();assert.equal(mode.at(-1),'original');
+ assert.equal(api.show('new-recipe'),true);assert.equal(by('gmIngredientsV1').children.length,1);assert.equal(by('gmServingsV1').textContent,'–');assert.equal(by('gmHeroV1').src,'new.jpg');
  assert.equal(api.show('other'),false);assert.equal(classes.size,0);
  loc.search='?hhNutritionImport=1';assert.equal(api.show(r.id),false);assert.equal(by('goldenMasterV1').hidden,true);
+});
+
+test('Golden Master import validates complete data, duplicates and theme selection without saving',()=>{
+ const js=read('../recepttar-studio/golden-master-import-v1.js');
+ const nodes=new Map(),storage=new Map(),root={dataset:{}};
+ const doc={documentElement:root,getElementById(id){if(!nodes.has(id))nodes.set(id,{value:'',textContent:'',open:false,showModal(){this.open=true},close(){this.open=false}});return nodes.get(id)}};
+ const w={};vm.runInNewContext(js,{document:doc,window:w,localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)}});
+ const api=w.LENA_GOLDEN_IMPORT_V1;
+ const data={title:'Gulyásleves',category:'Levesek',servings:'4 fő',time:'90 perc',difficulty:'',ingredients:['1 kg burgonya','500 g hús'],steps:['Készítsd elő.','Főzd meg.'],notes:['Pontos mennyiségek']};
+ const draft=api.parse(JSON.stringify(data));assert.equal(JSON.stringify(draft),JSON.stringify(data));
+ assert.equal(api.duplicate(draft,[{title:'GULYASLEVES'}]).title,'GULYASLEVES');
+ assert.equal(api.duplicate(draft,[{title:'Gulyásleves',deleted:true}]),null);
+ assert.throws(()=>api.parse('invalid JSON'));assert.throws(()=>api.parse(JSON.stringify({...data,ingredients:[]})));
+ assert.throws(()=>api.parse(JSON.stringify({...data,steps:[{html:'x'}]})));
+ assert.equal(api.applyTheme('christmas'),'christmas');assert.equal(root.dataset.cookbookTheme,'christmas');
+ assert.equal(api.applyTheme('unknown'),'golden');assert.equal(root.dataset.cookbookTheme,'golden');
+ assert.match(studioJS,/LENA_GOLDEN_MASTER_PILOT_V1\?\.decorateCard/);
+ assert.match(studioJS,/async function studioCardBlob\(d\)/);
+ assert.match(studioHTML,/id="gmImportDialogV1"/);
 });

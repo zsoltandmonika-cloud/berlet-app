@@ -710,11 +710,12 @@ function refreshBookNutri(id){
 }
 
 function renderHome(){
+ window.LENA_GOLDEN_MASTER_PILOT_V1?.beginBrowse();
  renderChips();const list=visibleRecipes();$("#count").textContent=list.length;$("#grid").innerHTML="";$("#favFilter").textContent=(favoritesOnly?"★ ":"☆ ")+"Kedvencek";
  list.forEach(r=>{const a=document.createElement("article");a.className="card";a.dataset.recipeId=r.id;const media=document.createElement("div");media.className="card-media";
  if(r.mime==="application/pdf"){const d=document.createElement("div");d.className="pdf-tile";d.textContent="📄";media.appendChild(d)}else{const im=document.createElement("img");im.loading="lazy";im.src=r.file;im.alt=r.title;media.appendChild(im)}
  media.onclick=()=>openRecipe(r.id,true);const body=document.createElement("div");body.className="card-body";body.innerHTML='<h2 class="card-title"></h2><div class="card-sub"><span class="cat"></span><div class="card-actions"><button class="fav"></button><button class="open">⛶</button></div></div>';
- body.querySelector(".card-title").textContent=r.title;body.querySelector(".cat").textContent="📂 "+r.category+(r.pending?" · ⚠️ szinkronra vár":r.localCustom||r.central?" · ☁ felhő":" · alaprecept");const fav=body.querySelector(".fav");fav.textContent=isFav(r.id)?"★":"☆";fav.onclick=()=>{setFav(r.id,!isFav(r.id));if(favoritesOnly)renderHome();else fav.textContent=isFav(r.id)?"★":"☆"};body.querySelector(".open").onclick=()=>openRecipe(r.id,true);const nutri=document.createElement("section");nutri.className="book-nutri";nutri.setAttribute("aria-label","Adagonkénti tápértékbecslés");renderBookNutri(nutri,r.id);body.append(nutri);a.append(media,body);$("#grid").appendChild(a)})
+ body.querySelector(".card-title").textContent=r.title;body.querySelector(".cat").textContent="📂 "+r.category+(r.pending?" · ⚠️ szinkronra vár":r.localCustom||r.central?" · ☁ felhő":" · alaprecept");const fav=body.querySelector(".fav");fav.textContent=isFav(r.id)?"★":"☆";fav.onclick=()=>{setFav(r.id,!isFav(r.id));if(favoritesOnly)renderHome();else fav.textContent=isFav(r.id)?"★":"☆"};body.querySelector(".open").onclick=()=>openRecipe(r.id,true);const nutri=document.createElement("section");nutri.className="book-nutri";nutri.setAttribute("aria-label","Adagonkénti tápértékbecslés");renderBookNutri(nutri,r.id);body.append(nutri);a.append(media,body);$("#grid").appendChild(a);window.LENA_GOLDEN_MASTER_PILOT_V1?.decorateCard(a,r,media,body)})
 }
 let homeResetFrame=0;
 function showHome(push,resetFilters=false){
@@ -1360,7 +1361,7 @@ function magazineStepPhoto(ctx,processBm,heroBm,x,y,w,h,index){
  else{const g=ctx.createLinearGradient(x,y,x+w,y+h);g.addColorStop(0,"#e3e8db");g.addColorStop(1,"#f1dfc9");ctx.fillStyle=g;ctx.fillRect(x,y,w,h)}
  ctx.restore();strokeRound(ctx,x,y,w,h,18,"#d8d2c6",2)
 }
-async function studioCardBlob(d){
+async function studioLegacyCardBlobV1(d){
  const c=document.createElement("canvas");c.width=1200;c.height=1840;const x=c.getContext("2d");
  const cream="#f7f1e5",ink="#2b241f",green="#355f38",green2="#234c2b",line="#cdbda7",muted="#6f6258";
  x.fillStyle=cream;x.fillRect(0,0,c.width,c.height);
@@ -1434,6 +1435,50 @@ async function studioCardBlob(d){
  x.fillStyle="#9a4b3d";x.font="18px Georgia";x.textAlign="center";x.fillText("♡ Jó étvágyat kívánunk! Léna Recepttár · Golden Standard ♡",600,1822);x.textAlign="left";
  if(bm)bm.close();if(processBm)processBm.close();
  return await new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error("Kártyagenerálási hiba")),"image/jpeg",.95))
+}
+/* Deterministic Golden Master archival summary; all full text remains in studioData/readable. */
+async function studioCardBlob(d){
+ const c=document.createElement("canvas");c.width=1080;c.height=2340;
+ const x=c.getContext("2d"),bg="#101610",gold="#c0a266",cream="#fff4df",body="#f3e7d1";
+ x.fillStyle=bg;x.fillRect(0,0,c.width,c.height);
+ x.fillStyle=gold;x.font="700 24px Arial";x.textAlign="center";x.fillText("LÉNA RECEPTTÁR · GOLDEN MASTER",540,55);x.textAlign="left";
+ const artX=32,artY=82,artW=1016,artH=642;
+ let bm=null;
+ try{
+  if(studioPhotoBlob)bm=await createImageBitmap(studioPhotoBlob,{imageOrientation:"from-image"});
+  x.save();roundRectPath(x,artX,artY,artW,artH,30);x.clip();
+  if(bm)drawCover(x,bm,artX,artY,artW,artH);
+  else{
+   const grad=x.createLinearGradient(0,artY,0,artY+artH);grad.addColorStop(0,"#303a28");grad.addColorStop(1,"#171e14");x.fillStyle=grad;x.fillRect(artX,artY,artW,artH);
+   x.textAlign="center";x.fillStyle=gold;x.font="120px Georgia";x.fillText("❧",540,artY+320);x.font="700 26px Arial";x.fillText("ÉTELFOTÓ NÉLKÜL",540,artY+400);x.textAlign="left";
+  }
+  x.restore();strokeRound(x,artX,artY,artW,artH,30,gold,2);
+ }finally{if(bm)bm.close()}
+ let titleSize=56,lines=[];
+ for(;titleSize>=28;titleSize-=2){x.font="700 "+titleSize+"px Georgia";lines=canvasTextLines(x,d.title,980);if(lines.length<=3)break}
+ x.fillStyle=cream;x.textAlign="center";lines.slice(0,3).forEach((line,i)=>x.fillText(line,540,770+i*titleSize*1.08));x.textAlign="left";
+ fillRound(x,32,930,1016,94,22,"#20251b");strokeRound(x,32,930,1016,94,22,gold,2);
+ [d.servings,d.time,d.difficulty].forEach((v,i)=>{x.fillStyle=cream;x.font="700 27px Arial";x.textAlign="center";const val=String(v||"–");const arr=canvasTextLines(x,val,300);arr.slice(0,2).forEach((s,j)=>x.fillText(s,32+1016*(i+.5)/3,975+j*29));x.textAlign="left"});
+ function panel(title,items,y,h,ordered){
+  fillRound(x,32,y,1016,h,25,"#20251b");strokeRound(x,32,y,1016,h,25,"#887242",2);
+  x.font="700 39px Georgia";x.fillStyle=cream;x.fillText(title,62,y+55);
+  x.font="26px Arial";x.fillStyle=body;
+  let yy=y+108,shown=0;const limit=y+h-55;
+  for(let i=0;i<items.length;i++){
+   const line=(ordered?(i+1)+". ":"• ")+String(items[i]),ls=canvasTextLines(x,line,948);
+   if(yy+(ls.length-1)*34>limit)break;
+   ls.forEach(v=>{x.fillText(v,65,yy);yy+=34});yy+=10;shown++;
+  }
+  if(shown<items.length){x.fillStyle=gold;x.font="700 22px Arial";x.fillText("+"+(items.length-shown)+" · Teljes lista a receptnézetben",65,y+h-20)}
+ }
+ panel("◇ Hozzávalók",d.ingredients||[],1048,475,false);
+ panel("♨ Elkészítés",d.steps||[],1544,556,true);
+ fillRound(x,32,2120,1016,135,22,"#20291d");strokeRound(x,32,2120,1016,135,22,gold,2);
+ x.fillStyle=cream;x.font="700 28px Georgia";x.fillText("Nutri Info",60,2160);
+ x.font="23px Arial";x.fillStyle=gold;
+ ["Energia","Fehérje","Szénhidrát","Zsír","Rost"].forEach((v,i)=>{x.textAlign="center";x.fillText(v,32+1016*(i+.5)/5,2202);x.fillText("–",32+1016*(i+.5)/5,2234)});x.textAlign="center";
+ x.fillStyle=gold;x.font="20px Arial";x.fillText("Teljes recept és aktuális Nutri Info a Léna Recepttárban",540,2305);x.textAlign="left";
+ return await new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(new Error("Kártyagenerálási hiba")),"image/jpeg",.92));
 }
 async function studioFinalize(){
  if(!studioDraft)return;const d=studioPullEditor();if(!d.title||!d.category||!d.ingredients.length||!d.steps.length){alert("A véglegesítéshez kell cím, kategória, hozzávaló és elkészítés.");return}
@@ -2283,7 +2328,7 @@ async function openRecipePhotoEditorV1(){
  requestAnimationFrame(()=>{$("#studioNewPhotoV1").scrollIntoView({block:"center",behavior:"instant"});$("#studioNewPhotoV1").focus({preventScroll:true})});
 }
 $("#recipeNewPhotoV1").onclick=openRecipePhotoEditorV1;
-$("#editNewPhotoV1").onclick=openRecipePhotoEditorV1;$("#navHome").onclick=openShoHomeFromCookbook;$("#navFav").onclick=()=>{favoritesOnly=true;showHome(true)};$("#navAdmin").onclick=openAdmin;$("#navAsk").onclick=askLena;
+$("#editNewPhotoV1").onclick=openRecipePhotoEditorV1;$("#navHome").onclick=openShoHomeFromCookbook;$("#navFav").onclick=()=>{favoritesOnly=true;showHome(true)};$("#navAdmin").onclick=openAdmin;$("#navAsk").onclick=()=>{if(window.LENA_GOLDEN_IMPORT_V1)window.LENA_GOLDEN_IMPORT_V1.openAsk();else askLena()};
 $("#closeAdmin").onclick=()=>$("#adminDialog").close();$("#addCategoryBtn").onclick=addManagedCategory;$("#newCategoryName").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();addManagedCategory()}});$("#adminStudio").onclick=()=>{$("#adminDialog").close();openStudio()};$("#adminAddRecipe").onclick=()=>{$("#adminDialog").close();openAdd()};$("#syncSettingsBtn").onclick=openSyncSettings;$("#closeSync").onclick=()=>$("#syncDialog").close();$("#cloudSignIn").onclick=()=>cloudSignIn(false);$("#cloudSwitchAccount").onclick=()=>cloudSignIn(true);$("#cloudRefresh").onclick=cloudRefresh;
 $("#syncLoginFormV1164").addEventListener("submit",submitCloudLoginV1164);$("#syncLoginCancelV1164").onclick=()=>{$("#syncLoginFormV1164").hidden=true;$("#syncLoginStateV1164").textContent=""};
 $("#importLegacyPuterV1").onclick=importLegacyPuterV1;
