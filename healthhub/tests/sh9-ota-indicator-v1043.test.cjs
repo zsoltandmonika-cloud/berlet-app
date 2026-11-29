@@ -45,8 +45,8 @@ function run({build=37,health='ok',owner='monika',seenAt=Date.now(),release=ota,
  vm.runInNewContext(js,{window:w,document:d,URLSearchParams,Date,Number,JSON,Math,Error,Array,Set});
  return new Promise(resolve=>setImmediate(()=>resolve({el,detail,led,events,handler,manual,manualStatus,manualSettings,manualApk,timers,document:d})));
 }
-test('official SH9 layout retains 9 real modules and top-right compact lamp',()=>{
- assert.equal((home.match(/class="tile"/g)||[]).length,9);
+test('official SH9 layout retains 12 module tiles and top-right compact lamp',()=>{
+ assert.equal((home.match(/class="tile" data-module=/g)||[]).length,12);
  assert.match(home,/id="sh9OtaIndicatorV1043"/);
  assert.match(home,/sh9-ota-indicator-v1043\.css/);
  assert.match(home,/sh9-ota-indicator-v1043\.js/);
@@ -190,7 +190,7 @@ test('foreground OTA checks use bounded five-minute cooldown, not six-hour delay
 
 test('native WebView retains CSS and correct versioned script after Chrome split',()=>{
  assert.match(css,/data-state="release"/);
- assert.match(home,/sh9-ota-indicator-v1043\.css\?v=920-small-corner/);
+ assert.match(home,/sh9-ota-indicator-v1043\.css\?v=1068-modal-top-layer/);
  assert.match(home,/sh9-ota-indicator-v1043\.js\?v=1067-native-only/);
 });
 
@@ -209,8 +209,11 @@ test('v920 start Hero OTA lamp is visually 34px top-right but keeps 44px tap and
  assert.match(style,/width:105px;min-width:105px/);
  assert.match(style,/data-state="release"/);
  assert.match(style,/data-state="warning"/);
- assert.match(home,/sh9-ota-indicator-v1043\.css\?v=920-small-corner/);
+ assert.match(home,/sh9-ota-indicator-v1043\.css\?v=1068-modal-top-layer/);
  assert.equal((home.match(/id="sh9OtaIndicatorV1043"/g)||[]).length,1);
- assert.equal((home.match(/class="tile"/g)||[]).length,9);
- assert.equal((home.match(/data-nav="/g)||[]).length,5);
+ assert.equal((home.match(/class="tile" data-module=/g)||[]).length,12);
+ const dock=home.match(/<nav class="nav"[^>]*>([\s\S]*?)<\/nav>/)[1];
+ assert.equal((dock.match(/<button\b/g)||[]).length,5);
+ for(const id of ['home','ask','back','alerts','admin'])assert.ok(dock.includes('id="'+id+'"'));
+ assert.match(css,/body > #sh9OtaManualV1044[\s\S]*?z-index:1001/);
 });
