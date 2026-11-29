@@ -84,7 +84,23 @@ async function choose(id){
  const api=source(),recipe=api?.recipe?.(id);
  if(!recipe){notice('A recept nem érhető el. Frissítsd az oldalt.',true);busy=false;return;}
  try{
-  const n=api.nutrition(id);
+  let n=api.nutrition(id);
+  // Local-first recipe cards can be tapped before the cloud Nutri Info cache
+  // has loaded. Read the selected record directly, without AI or writes.
+  if(!n){
+   const context=w.LENA_NUTRI_STANDARD_CONTEXT_V1155;
+   if(context?.getCloudNutrition){
+    notice('⏳ '+recipe.title+' · Nutri Info betöltése…');
+    try{
+     const remote=await context.getCloudNutrition(id);
+     // A local edit or the normal cache refresh may have completed meanwhile.
+     n=api.nutrition(id)||(remote&&String(remote.id)===String(id)?remote:null);
+    }catch(e){
+     n=api.nutrition(id);
+     if(!n)throw Error('A Nutri Info szinkronja nem érhető el. Próbáld újra a recept kiválasztását.');
+    }
+   }
+  }
   let portion;
   try{portion=w.HH_COOKBOOK_PORTION_MATH_V1154.calculate(n,320)}
   catch(err){

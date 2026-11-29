@@ -3,7 +3,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const root=path.resolve(__dirname,'..');
 const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 const studioHTML=read('../recepttar-studio/index.html');
-const studioJS=read('../recepttar-studio/app.js');
+const studioJS=read('../recepttar-studio/app-cf-book-home-v5.js');
 const studioBridge=read('../recepttar-studio/hh-nutrition-export-v1154.js');
 const math=read('nutrition/hh-cookbook-portion-math-v1154.js');
 const nutritionHTML=read('nutrition/index.html');
@@ -49,8 +49,8 @@ test('Food > Cookbook enters Studio in explicit profile-bound import mode only',
 test('Studio remains normally browsable, import mode requires explicit query and single card click',()=>{
  assert.match(studioHTML,/hh-cookbook-portion-math-v1154\.js/);
  assert.match(studioHTML,/hh-nutrition-export-v1154\.js/);
- assert.ok(studioHTML.indexOf('hh-cookbook-portion-math-v1154.js')<studioHTML.indexOf('app.js?v=1165'));
- assert.ok(studioHTML.indexOf('app.js?v=1165')<studioHTML.indexOf('hh-nutrition-export-v1154.js'));
+ assert.ok(studioHTML.indexOf('hh-cookbook-portion-math-v1154.js')<studioHTML.indexOf('app-cf-book-home-v5.js?v=20261128-1'));
+ assert.ok(studioHTML.indexOf('app-cf-book-home-v5.js?v=20261128-1')<studioHTML.indexOf('hh-nutrition-export-v1154.js'));
  assert.match(studioJS,/a\.dataset\.recipeId=r\.id/);
  assert.match(studioJS,/LENA_RECIPE_NUTRITION_EXPORT_V1154/);
  assert.match(studioHTML,/hhAdd320ButtonV1160/);
@@ -92,4 +92,23 @@ test('Imported image in same blue/pink Golden Glassy diary frame, fallback for P
  assert.match(studioBridge,/imageMissingReason/);
  assert.match(importer,/item\.imageMissing/);
  assert.match(nutritionHTML,/hh-diary-favorites-art-v1150\.css/);
+});
+
+test('Early tap uses existing cloud nutrition once and preserves the 320 g profile-bound snapshot',async()=>{
+ const entries=new Map(),notices=[],navigations=[];
+ const record={id:'recipe-1',servings:'4 fő',finishedWeightGrams:1600,perServing:{kcal:400,protein_g:20,carbs_g:40,fat_g:12,fiber_g:4}};
+ let calls=0,local=null,fail=false;
+ const node={style:{},setAttribute(){},set textContent(v){notices.push(v)}};
+ const d={body:{dataset:{},prepend(){}},getElementById:id=>id==='hhRecipeImportStatusV1154'?node:null,addEventListener(){},querySelector(){return null}};
+ const w={location:{search:'?hhNutritionImport=1&profile=monika&meal=Ebéd',href:'https://example.test/berlet-app/recepttar-studio/',assign:v=>navigations.push(v)},sessionStorage:{setItem:(k,v)=>entries.set(k,v)},crypto:{randomUUID:()=>String(navigations.length+1)},
+ LENA_RECIPE_NUTRITION_EXPORT_V1154:{recipe:id=>({id,title:'Test recipe'}),nutrition:()=>local,photo:async()=>null,showRecipe(){}},
+ LENA_NUTRI_STANDARD_CONTEXT_V1155:{getCloudNutrition:async id=>{calls++;assert.equal(id,'recipe-1');if(fail)throw Error('offline');return record;}}};
+ const scope={window:w,document:d,URL,URLSearchParams,console};vm.runInNewContext(math,scope);vm.runInNewContext(studioBridge,scope);
+ const bridge=w.HH_LENA_COOKBOOK_IMPORT_V1160;
+ await bridge.choose('recipe-1');
+ assert.equal(calls,1);assert.equal(navigations.length,1);
+ const item=JSON.parse(entries.get('hh:recipe-studio:handoff:v1154'));
+ assert.equal(item.profile,'monika');assert.equal(item.meal,'Ebéd');assert.equal(item.grams,320);assert.equal(item.nutrients.kcal,320);assert.equal(item.nutrients.protein,16);assert.equal(item.nutrients.fiber,3.2);
+ local=record;await bridge.choose('recipe-1');assert.equal(calls,1);assert.equal(navigations.length,2);
+ local=null;fail=true;await bridge.choose('recipe-1');assert.equal(calls,2);assert.equal(navigations.length,2);assert.match(notices.at(-1),/szinkronja nem érhető el/);
 });
