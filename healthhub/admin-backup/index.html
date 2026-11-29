@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#071226"><meta name="referrer" content="no-referrer">
+<title>SHO Admin · Golden Backup Center</title>
+<link rel="stylesheet" href="./backup-admin-v1.css?v=5"></head>
+<body><main>
+<a class="back" href="../index.html">← HealthHub / SHO Admin</a>
+<header class="hero"><span class="kicker">SHO · ADMIN CONTROL CENTER</span>
+<h1>🛡️ Golden Backup Center</h1>
+<p>Hat mentési komponens · titkosított OneDrive Restic · ellenőrzött mentési pontok.</p>
+<div class="stats">
+<div class="stat"><small>Komponensek</small><strong id="coverage">– / 6</strong></div>
+<div class="stat"><small>Utolsó igazolt checkpoint</small><strong id="lastVerified">Nincs ellenőrizve</strong></div>
+<div class="stat"><small>Megvizsgált checkpointok</small><strong id="snapshotCount">–</strong></div>
+<div class="stat"><small>OneDrive</small><strong id="runnerState">Nincs ellenőrizve</strong></div>
+</div>
+<p class="result" id="status" role="status" aria-live="polite">A státusz csak hitelesített OneDrive-olvasás után jelenik meg.</p>
+</header>
+<section class="grid">
+<div class="card"><h2>📦 Mentés indítása</h2>
+<p>A közös mentési folyamat mind a hat komponenst futtatja, majd ellenőrzi a OneDrive-bizonyítékokat.</p>
+<div class="toolbar">
+<a class="btn" href="https://github.com/zsoltandmonika-cloud/SHO-Backup-Runner/actions/workflows/golden-manual-checkpoint.yml" target="_blank" rel="noopener noreferrer">▶ Golden Backup V2</a>
+<a class="btn secondary" href="https://github.com/zsoltandmonika-cloud/SHO-Backup-Runner/actions" target="_blank" rel="noopener noreferrer">Futások · előzmények</a>
+</div><p class="muted">GitHub: Run workflow → main → Run workflow. A jogosultságokat a GitHub ellenőrzi. Az indítás még nem kész mentés.</p>
+<p class="muted">Az öt korábbi éjszakai ütemezés megmaradt. Az egységes napi automatizálás még külön jóváhagyandó.</p></div>
+<div class="card"><h2>🔎 OneDrive kapcsolat</h2>
+<p id="authHelp">A Book Studio meglévő Microsoft-munkamenetét használjuk. Az eszközön külön rögzíthető a mentési OneDrive azonosítója.</p>
+<label for="drivePin">Megbízható mentési OneDrive azonosító (nem jelszó)</label>
+<input id="drivePin" autocomplete="off" spellcheck="false" maxlength="160" placeholder="Helyi, első alkalommal megadandó érték">
+<div class="toolbar"><button id="refresh" type="button">Mentések ellenőrzése</button>
+<a class="btn secondary" href="https://onedrive.live.com/" target="_blank" rel="noopener noreferrer">OneDrive</a></div>
+<p class="muted">Csak olvasás. Az azonosító ezen a böngészőn tárolódik, nem kerül a GitHub-kódba. Csak a saját mentési fiókod azonosítóját add meg.</p></div>
+</section>
+<section class="card"><h2>🛡️ Legutolsó közös mentés · 6 komponens</h2>
+<p>Az aktuális checkpoint és az ahhoz tartozó egyedi státuszfájlok egyezését ellenőrizzük. Ez nem igazolja a teljes alkalmazás visszaállítását.</p>
+<div id="stagingRuns" aria-live="polite"><p class="muted">Még nincs ellenőrizve.</p></div>
+</section>
+<section class="card"><h2>📚 Ellenőrzött mentési előzmények</h2>
+<div id="backups" class="checkpoint-history" aria-live="polite"><p class="muted">Még nincs ellenőrizve.</p></div>
+<p class="muted">A régebbi, ötkomponensű V1 és a hatkomponensű V2 checkpoint külön jelölést kap. Az egyedi mentések és a régi formátumú mentések OneDrive-on is elérhetők.</p></section>
+<section class="card"><h2>♻️ Recovery &amp; Restore</h2>
+<p>A helyreállítási terv kizárólag ellenőrzött mentési ponthoz készíthető. Éles adatbázis-visszaállítás innen nem indítható.</p>
+<label for="restoreId">Kiválasztott checkpoint</label><input id="restoreId" type="text" readonly>
+<div class="toolbar"><button id="prepare" type="button" disabled>Helyreállítási terv</button>
+<a class="btn secondary" href="https://github.com/zsoltandmonika-cloud/SHO-Backup-Runner/actions/workflows/golden-isolated-db-restore.yml" target="_blank" rel="noopener noreferrer">Izolált DB teszt · referencia-archívum</a>
+<a class="btn secondary" href="https://github.com/zsoltandmonika-cloud/SHO-Backup-Runner/blob/main/docs/SHO-GOLDEN-BACKUP-V2.md" target="_blank" rel="noopener noreferrer">Recovery dokumentáció</a></div>
+<div id="restoreOutput" class="result" hidden></div></section>
+<footer>Komponensmentés ≠ teljes alkalmazásszintű recovery. A Vault kulcsfolytonossága, külső konfigurációk és a szolgáltatói visszaállítás még külön igazolandó. Nincs böngészőben tárolt GitHub PAT, Restic-jelszó vagy közvetlen restore-jogosultság.</footer>
+</main><script src="./backup-admin-v1.js?v=5"></script></body></html>
