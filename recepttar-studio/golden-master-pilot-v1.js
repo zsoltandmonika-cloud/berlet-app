@@ -49,7 +49,8 @@
   const studio=r.studioData||{};
   text("gmTitleV1",r.title);text("gmServingsV1",studio.servings);text("gmTimeV1",studio.time);text("gmDifficultyV1",studio.difficulty);
   const hero=by("gmHeroV1");hero.alt=r.title+" · illusztráció";
-  hero.src="assets/golden-master-csabai-hero-v1.svg";
+  hero.onerror=()=>{hero.onerror=null;hero.src="assets/golden-master-csabai-hero-v1.svg"};
+  hero.src="assets/golden-master-csabai-photo-preview-v1.svg";
   list("gmIngredientsV1",d.ingredients);list("gmStepsV1",d.steps);nutrition(id);
   back.hidden=true;card.hidden=false;view.classList.add(cls);active=true;
   window.scrollTo({top:0,left:0,behavior:"instant"});
