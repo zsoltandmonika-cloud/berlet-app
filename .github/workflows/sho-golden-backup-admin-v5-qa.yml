@@ -23,7 +23,7 @@ jobs:
           node --test healthhub/tests/hh-backup-admin-monitor-v5.test.cjs
 
   browser-preview:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -41,6 +41,7 @@ jobs:
           trap 'kill "$server" 2>/dev/null || true' EXIT
           export NODE_PATH="$RUNNER_TEMP/sho-preview/node_modules"
           export SHO_PREVIEW_DIR="$RUNNER_TEMP/backup-center-preview"
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/healthhub/admin-backup/index.html >/dev/null && break; sleep 1; done
           node healthhub/tests/hh-backup-admin-browser-v5.cjs
       - uses: actions/upload-artifact@v4
         with:
