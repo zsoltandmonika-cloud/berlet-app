@@ -7,6 +7,11 @@ on:
       - 'sh9/entertainment/index.html'
       - 'sh9/shopping/index.html'
       - 'sh9/sport/index.html'
+      - 'sh9/index.html'
+      - 'sh9/wallet/index.html'
+      - 'sh9/smart-notes/index.html'
+      - 'sh9/family-hub/index.html'
+      - 'sh9/lifestyle/smart-home/index.html'
       - 'sh9/lifestyle/financial-center/index.html'
       - 'sh9/shared/sho-responsive-layout-v1.css'
       - 'sh9/tests/household-responsive-pilot-v1.cjs'
@@ -41,6 +46,14 @@ jobs:
             test "${#assets[@]}" -gt 3
             git archive "$ref" "${assets[@]}" | tar -x -C "$root/$variant"
           done
+          # Wave 3: separate, exact pre-wave baseline for new surfaces only.
+          for variant in baseline candidate; do
+            ref=HEAD
+            if [ "$variant" = baseline ]; then ref=c7b488d4001b48d25736b944ed9959726ebd1785; fi
+            mapfile -t assets < <(git ls-tree -r --name-only "$ref" -- sh9 | grep -Ei '^sh9/([^/]+\.(html|css|svg|png|webp|avif)|sho-preview/sho-hero-minimal-b-v1\.avif|(wallet|family-hub|smart-notes)/([^/]+\.(html|css|svg|png|webp|avif|jpe?g)|assets/.*\.(css|svg|png|webp|avif|jpe?g))|lifestyle/smart-home/index\.html)$')
+            test "${#assets[@]}" -gt 5
+            git archive "$ref" "${assets[@]}" | tar -x -C "$root/$variant"
+          done
           python3 -m http.server 8765 --bind 127.0.0.1 --directory "$root" >"$RUNNER_TEMP/household-http.log" 2>&1 &
           server=$!
           trap 'kill "$server" 2>/dev/null || true' EXIT
@@ -69,7 +82,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           base="$RUNNER_TEMP/sho-regression-baseline"
-          git worktree add --detach "$base" 38a39edc11084604beebcc9005a6214fc3e6e2e1
+          git worktree add --detach "$base" c7b488d4001b48d25736b944ed9959726ebd1785
           trap 'git worktree remove --force "$base"' EXIT
           node <<'NODE'
           const {spawnSync}=require('node:child_process');
