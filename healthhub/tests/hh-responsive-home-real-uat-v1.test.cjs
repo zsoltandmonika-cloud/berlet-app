@@ -44,13 +44,16 @@ async function openHome(browser,tree,width,height,profile,optIn){
   await page.waitForTimeout(500);
   const inspect=()=>page.evaluate(()=>{
    const rect=n=>{if(!n)return null;const r=n.getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(v=>Math.round(v*100)/100)};
-   const home=document.querySelector('#home.on'),app=document.querySelector('.app'),hero=document.querySelector('#heroHome'),grid=home.querySelector('.hhpg-grid'),profile=hero.querySelector('.profileHit');
+   const home=document.querySelector('#home.on'),app=document.querySelector('.app'),hero=document.querySelector('#heroHome'),grid=home.querySelector('.hhpg-grid'),unified=document.documentElement.dataset.hhUnifiedProfile==='on',profile=unified?hero.querySelector('#hhProfileStandard652'):hero.querySelector('.profileHit');
    const visible=n=>!!n&&n.getClientRects().length>0&&getComputedStyle(n).visibility!=='hidden'&&getComputedStyle(n).display!=='none';
    const entries=[...grid.querySelectorAll('.hhpg-tile')].map(n=>({key:n.dataset.key,rect:rect(n),visible:visible(n),enabled:!n.disabled}));
    const heroStyle=getComputedStyle(hero),gridStyle=getComputedStyle(grid);
+   const pr=profile&&profile.getBoundingClientRect();
+   const profileTarget=pr&&document.elementFromPoint(pr.x+pr.width/2,pr.y+pr.height/2);
+   const profileUsable=visible(profile)&&!profile.disabled&&!!profileTarget&&profile.contains(profileTarget)&&getComputedStyle(profile).pointerEvents!=='none';
    const asset=heroStyle.backgroundImage.includes('monika-hh-hero-approved-v5261.png')?'m':heroStyle.backgroundImage.includes('zsolt-hh-hero-approved-v527.png')?'z':'other';
    const navs=[...document.querySelectorAll('nav[data-sh9-golden-bottom-nav="on"],#navHomeBar,#sh9UnifiedGlassDockV34')].filter(visible).map(rect);
-   return {app:rect(app),hero:rect(hero),grid:rect(grid),profile:rect(profile),asset,backgroundSize:heroStyle.backgroundSize,columns:gridStyle.gridTemplateColumns.trim().split(/\s+/).length,rows:gridStyle.gridTemplateRows.trim().split(/\s+/).length,entries,navs,overflow:document.documentElement.scrollWidth>innerWidth+1,activeProfile:document.documentElement.dataset.hhpgProfile,pilot:!!document.querySelector('link[href*="hh-responsive-home-pilot-v1.css"]')};
+   return {app:rect(app),hero:rect(hero),grid:rect(grid),profile:rect(profile),profileUsable,profileKind:unified?'unified':'legacy',asset,backgroundSize:heroStyle.backgroundSize,columns:gridStyle.gridTemplateColumns.trim().split(/\s+/).length,rows:gridStyle.gridTemplateRows.trim().split(/\s+/).length,entries,navs,overflow:document.documentElement.scrollWidth>innerWidth+1,activeProfile:document.documentElement.dataset.hhpgProfile,pilot:!!document.querySelector('link[href*="hh-responsive-home-pilot-v1.css"]')};
   });
   const metrics=await inspect();
   // Only the tile region is captured. No medical, profile portrait or daily
@@ -86,7 +89,10 @@ test('Real reconstructed HealthHub Premium Home, isolated local assets and both 
     assert.equal(y.entries.map(t=>t.key).join('|'),tiles,label+' exact tile inventory');
     assert.ok(y.entries.every(t=>t.visible&&t.enabled&&t.rect[2]>=44&&t.rect[3]>=44),label+' visible enabled tiles');
     assert.ok(!y.overflow,label+' no document horizontal overflow');
-    assert.ok(y.profile&&y.profile[2]>=44&&y.profile[3]>=44,label+' profile hotspot');
+    console.log('REAL_HOME_GEOMETRY '+JSON.stringify({label,baseline:x,candidate:y}));
+    assert.equal(y.profileKind,x.profileKind,label+' canonical profile controller unchanged');
+    assert.ok(x.profileUsable&&y.profileUsable,label+' active profile control visible and hit-testable');
+    assert.ok(y.profile&&x.profile&&y.profile[2]>=x.profile[2]-1&&y.profile[3]>=x.profile[3]-1&&y.profile[2]>=44&&y.profile[3]>=30,label+' active profile control retains baseline target size');
     if(w<=600){
      const {pilot:ap,...aa}=x,{pilot:bp,...bb}=y;
      assert.deepEqual(bb,aa,label+' unchanged mobile Home geometry');
