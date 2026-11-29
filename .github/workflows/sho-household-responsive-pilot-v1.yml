@@ -4,6 +4,9 @@ on:
     paths:
       - 'sh9/lifestyle/index.html'
       - 'sh9/smart-travel/index.html'
+      - 'sh9/entertainment/index.html'
+      - 'sh9/shopping/index.html'
+      - 'sh9/sport/index.html'
       - 'sh9/lifestyle/financial-center/index.html'
       - 'sh9/shared/sho-responsive-layout-v1.css'
       - 'sh9/tests/household-responsive-pilot-v1.cjs'
@@ -30,6 +33,27 @@ jobs:
           mkdir -p "$root/baseline" "$root/candidate"
           git archive 390569fbc06413958b7280c1f5a50ea979090a9e sh9/lifestyle sh9/shared healthhub/chatgpt-project-shortcut-v712.js sh9/smart-travel/index.html sh9/assets/SH9_Smart_Travel_Hero_1402x1122.png | tar -x -C "$root/baseline"
           git archive HEAD sh9/lifestyle sh9/shared healthhub/chatgpt-project-shortcut-v712.js sh9/smart-travel/index.html sh9/assets/SH9_Smart_Travel_Hero_1402x1122.png | tar -x -C "$root/candidate"
+          # Only launcher HTML, styles and image assets for the next three modules.
+          for variant in baseline candidate; do
+            ref=HEAD
+            if [ "$variant" = baseline ]; then ref=390569fbc06413958b7280c1f5a50ea979090a9e; fi
+            mapfile -t assets < <(git ls-tree -r --name-only "$ref" -- sh9/entertainment sh9/shopping sh9/sport | grep -Ei '^sh9/(entertainment|shopping|sport)/([^/]+\.(html|css|webp|png|jpe?g|svg|avif|gif)|assets/.*\.(css|webp|png|jpe?g|svg|avif|gif)) 8765 --bind 127.0.0.1 --directory "$root" >"$RUNNER_TEMP/household-http.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/baseline/sh9/lifestyle/index.html >/dev/null && break; sleep 1; done
+          export NODE_PATH="$RUNNER_TEMP/sho-preview/node_modules"
+          export SHO_PREVIEW_DIR="$RUNNER_TEMP/household-responsive-preview"
+          node sh9/tests/household-responsive-pilot-v1.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: household-responsive-synthetic-preview
+          path: ${{ runner.temp }}/household-responsive-preview
+          retention-days: 7
+)
+            test "${#assets[@]}" -gt 3
+            git archive "$ref" "${assets[@]}" | tar -x -C "$root/$variant"
+          done
           python3 -m http.server 8765 --bind 127.0.0.1 --directory "$root" >"$RUNNER_TEMP/household-http.log" 2>&1 &
           server=$!
           trap 'kill "$server" 2>/dev/null || true' EXIT

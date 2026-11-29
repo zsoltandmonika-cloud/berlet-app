@@ -36,10 +36,14 @@ function writePhonePreview(){
 }
 
 
-async function waveOneLayout(browser){
+async function rolloutLayout(browser){
  const modules=[
   {name:'travel',url:'sh9/smart-travel/index.html',shell:'.st-shell',cards:'.st-tile',dock:'.st-nav',count:9,selectors:['.st-shell','.st-hero','.st-world','.st-grid','.st-tile','.st-nav']},
-  {name:'finance',url:'sh9/lifestyle/financial-center/index.html',shell:'main',cards:'main>.module',count:3,selectors:['main','.head','.grid','.glass','.module','main>.module','.assistant-fold']}
+  {name:'finance',url:'sh9/lifestyle/financial-center/index.html',shell:'main',cards:'main>.module',count:3,selectors:['main','.head','.grid','.glass','.module','main>.module','.assistant-fold']},
+  {name:'entertainment',url:'sh9/entertainment/index.html',shell:'.wrap',cards:'.mc-feature,.bs-entertainment-feature,.sh9-program-feature',count:3,selectors:['.wrap','.hero','.categories','.mc-feature,.bs-entertainment-feature,.sh9-program-feature','.topbar'],wideAt:651},
+  {name:'shopping',url:'sh9/shopping/index.html',shell:'.app',cards:'#categoryGrid > .cat',dock:'.bottomnav',count:6,selectors:['.app','.hero','#categoryGrid','#categoryGrid > .cat','.bottomnav','.gs-ref-shortcuts','.gs-ref-store-overview']},
+  {name:'sport',url:'sh9/sport/index.html',shell:'.sport-shell',cards:'.sport-hero,.sport-frame',count:2,selectors:['.sport-shell','.sport-hero,.sport-frame','.sport-menu','.sport-menu > :is(button,a)','.sport-frame iframe']}
+
  ];
  for(const m of modules)for(const [name,width,height] of cases){
   const ctx=await browser.newContext({viewport:{width,height},deviceScaleFactor:1,reducedMotion:'reduce',javaScriptEnabled:false});
@@ -56,12 +60,12 @@ async function waveOneLayout(browser){
   await open('candidate');const after=await inspect();const afterPng=await page.screenshot({path:path.join(out,m.name+'-'+name+'-after.png'),animations:'disabled',fullPage:true});
   assert.deepEqual(after.nav,before.nav,m.name+' navigation contract');
   assert.equal(await page.locator(m.cards).count(),m.count);
-  if(width<=600){assert.deepEqual(after.rects,before.rects,m.name+' mobile geometry drift');assert.ok(equalPixels(beforePng,afterPng),m.name+' mobile pixel drift')}
+  if(width<(m.wideAt||601)){assert.deepEqual(after.rects,before.rects,m.name+' mobile geometry drift');assert.ok(equalPixels(beforePng,afterPng),m.name+' mobile pixel drift')}
   else {
    assert.equal(after.overflow,false,m.name+' horizontal overflow');
    assert.ok(after.rects[m.shell][0][2]>Math.min(width,540),m.name+' wide shell not expanded');
    const boxes=after.rects[m.cards];for(const b of boxes)assert.ok(b[0]>=-1&&b[0]+b[2]<=width+1&&b[2]>100&&b[3]>40,m.name+' card outside viewport');
-   if(m.dock){const dock=after.rects[m.dock][0];assert.ok(dock[1]+dock[3]<=height+1,m.name+' dock outside viewport');await page.locator(m.cards).last().scrollIntoViewIfNeeded();await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));assert.ok(await page.locator(m.cards).last().evaluate(n=>n.getBoundingClientRect().bottom<=document.querySelector('.st-nav').getBoundingClientRect().top+1),m.name+' dock overlap')}
+   if(m.dock){const dock=after.rects[m.dock][0];assert.ok(dock[1]+dock[3]<=height+1,m.name+' dock outside viewport');await page.locator(m.cards).last().scrollIntoViewIfNeeded();await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));assert.ok(await page.locator(m.cards).last().evaluate((n,dockSelector)=>n.getBoundingClientRect().bottom<=document.querySelector(dockSelector).getBoundingClientRect().top+1,m.dock),m.name+' dock overlap')}
   }
   await ctx.close();console.log('PASS '+m.name+' '+name+' static isolated layout and navigation contract');
  }
@@ -129,7 +133,7 @@ async function waveOneLayout(browser){
   assert.equal(errors.length,0,'offline UAT page errors');
   await uat.close();
   console.log('PASS isolated phone UAT artifact: identical pixels, simulated tap, zero network');
-  await waveOneLayout(browser);
+  await rolloutLayout(browser);
 
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

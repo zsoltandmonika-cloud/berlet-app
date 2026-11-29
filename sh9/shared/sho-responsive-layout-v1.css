@@ -74,3 +74,35 @@
  body.sho-responsive-finance main>header,body.sho-responsive-finance main>.assistant-fold,body.sho-responsive-finance main>.foot{grid-column:1/-1}
  body.sho-responsive-finance .actions{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
+
+/* Wave 2: preserve Entertainment image hotspots through 650px.
+   Shopping and Sport opt in only above 600px. */
+@media(min-width:651px){
+ body[data-lp-module="entertainment"] .wrap{max-width:1199px;padding-bottom:100px}
+ body[data-lp-module="entertainment"] .mc-feature,
+ body[data-lp-module="entertainment"] .bs-entertainment-feature,
+ body[data-lp-module="entertainment"] .sh9-program-feature{min-width:0}
+ body[data-lp-module="entertainment"] nav.sh9-golden-fallback-v924{width:min(calc(100% - 24px),650px)!important}
+}
+@media(min-width:601px){
+ body[data-lp-module="shopping"] .app{width:min(100%,1199px);max-width:1199px}
+ body[data-lp-module="shopping"] .hero .hero-image{max-height:350px!important;object-fit:contain!important}
+ body[data-lp-module="shopping"][data-lp-v2="on"] #categoryGrid.categories{gap:12px!important;padding:0 16px 16px!important}
+ body[data-lp-module="shopping"] .bottomnav{width:min(calc(100% - 24px),650px)}
+ body[data-lp-module="shopping"] .gs-ref-shortcuts{padding-inline:16px!important}
+ body[data-lp-module="shopping"] .gs-ref-store-overview{margin-inline:16px!important}
+ body[data-lp-module="sport"] .sport-shell{width:min(100%,1199px);max-width:1199px;padding:12px 16px calc(88px + env(safe-area-inset-bottom,0px));gap:16px}
+ body[data-lp-module="sport"] .sport-hero{max-width:840px;margin-inline:auto}
+ body[data-lp-module="sport"] .sport-hero-art{max-height:420px;object-fit:contain}
+ body[data-lp-module="sport"] .sport-frame{height:max(520px,calc(100dvh - 100px))}
+ body[data-lp-module="sport"] .sport-menu > :is(button,a){font-size:clamp(11px,1.3vw,15px);padding:8px 10px;min-height:44px}
+ body[data-lp-module="sport"] nav.sh9-golden-fallback-v924{width:min(calc(100% - 24px),650px)!important}
+}
+@media(min-width:1050px){
+ body[data-lp-module="entertainment"] .wrap{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:18px}
+ body[data-lp-module="entertainment"] .wrap>section{grid-column:1/-1;min-width:0}
+ body[data-lp-module="entertainment"] .wrap>.mc-feature,
+ body[data-lp-module="entertainment"] .wrap>.bs-entertainment-feature{grid-column:auto;width:100%;margin:0!important;left:auto;transform:none}
+ body[data-lp-module="entertainment"] .wrap>.sh9-program-feature{max-width:850px;justify-self:center}
+ body[data-lp-module="shopping"][data-lp-v2="on"] #categoryGrid.categories{grid-template-columns:repeat(6,minmax(0,1fr))!important}
+}
