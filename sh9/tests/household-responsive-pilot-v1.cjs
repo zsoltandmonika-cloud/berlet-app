@@ -72,6 +72,13 @@ async function rolloutLayout(browser){
   });
   const page=await ctx.newPage();
   const open=async v=>{variant=v;await page.goto(root+'/'+(m.name==='shopping'?'berlet-app':v)+'/'+m.url,{waitUntil:'load'});await page.locator(m.shell).waitFor();await page.evaluate(()=>document.fonts.ready);
+   // The approved Wallet hero decodes asynchronously. Complete decoding before
+   // capture; do not change production artwork or relax pixel equality.
+   if(m.name==='wallet'){
+    const hero=await page.locator('.sv-hero-art').evaluate(async n=>{await n.decode();return {loaded:n.complete&&n.naturalWidth>0,source:n.currentSrc,width:n.naturalWidth,height:n.naturalHeight}});
+    assert.ok(hero.loaded&&hero.source.endsWith('/smart-valet-approved-hero-v4.avif'),v+' Wallet approved AVIF must decode before capture');
+    console.log('WALLET_HERO_DECODED '+v+' '+JSON.stringify(hero));
+   }
    if(m.name==='shopping'){const missing=await page.locator('.hero-image,#categoryGrid img,.gs-ref-store-overview img').evaluateAll(nodes=>nodes.filter(n=>!n.complete||!n.naturalWidth).map(n=>n.getAttribute('src')));assert.deepEqual(missing,[],v+' shopping approved images must load')}
   };
   const inspect=()=>page.evaluate(({selectors})=>({rects:Object.fromEntries(selectors.map(s=>[s,[...document.querySelectorAll(s)].map(n=>{const r=n.getBoundingClientRect();return [r.x,r.y,r.width,r.height]})])),nav:[...document.querySelectorAll('a,button')].map(n=>[n.getAttribute('href'),n.getAttribute('data-href'),n.getAttribute('data-nav'),n.getAttribute('id'),n.textContent]),overflow:document.documentElement.scrollWidth>innerWidth+1}),{selectors:m.selectors});
