@@ -7,14 +7,14 @@ const src=relative=>fs.readFileSync(path.resolve(__dirname,'../../',relative),'u
 
 test('SHO grid is exactly 4×3: Wallet takes former Family updates spot, bottom row is Health trio',()=>{
  const html=src('sh9/index.html');
- const keys=[...html.matchAll(/<button class="tile" data-module="([^"]+)"/g)].map(m=>m[1]);
+ const keys=[...html.matchAll(/<(?:a|button) class="tile" data-module="([^"]+)"/g)].map(m=>m[1]);
  assert.deepEqual(keys,[
   'Egészség','Biztonság','Utazás','Szórakozás','Bevásárlás','Sport',
   'Wallet','Kapcsolatok','Életmód','Táplálkozás','Aktivitás','Alvás'
  ]);
  assert.doesNotMatch(html,/data-module="Családi aktualitások"/);
  assert.doesNotMatch(html,/class="tile wallet"/);
- assert.equal((html.match(/<button class="tile" data-module=/g)||[]).length,12);
+ assert.equal((html.match(/<(?:a|button) class="tile" data-module=/g)||[]).length,12);
  assert.match(html,/sho-wiring-v2\.js\?v=[0-9]+-[a-z0-9-]+/);
 });
 
@@ -84,7 +84,7 @@ test('SHO production unified glass dock preserves five canonical cells and criti
  assert.equal((html.match(/class="tile" data-module="/g)||[]).length,12);
  assert.match(html,/sho-security-emblem/);
  assert.match(html,/🛡️/);
- assert.match(html,/sh9-i18n-v1\.js\?v=32-sho-unified-dock/);
+ assert.match(html,/sh9-i18n-v1\.js\?v=34-household/);
  assert.match(js,/i18n\.setLanguage\(value\)/);
  assert.match(js,/FAMILY_TASKS=SH9\+'family-hub\/'/);
  assert.match(js,/\$\('heroWallet'\)\.onclick=wallet/);
@@ -141,13 +141,14 @@ test('SHO core tiles respond before deferred JS wiring is ready',()=>{
  for(const page of ['sh9/index.html','sh9/sho-preview/index.html']){
   const html=src(page);
   for(const [label,url] of Object.entries(urls)){
-   const markup='<button class="tile" data-module="'+label+'" type="button" onclick="location.assign(\''+url+'\')"';
+   const markup='<a class="tile" data-module="'+label+'" href="'+url+'"';
    assert.ok(html.includes(markup),page+' '+label+' must be clickable before deferred JS loads');
   }
  }
  const wiring=src('sh9/sho-preview/sho-wiring-v2.js');
+ assert.ok(wiring.includes("if(el.tagName==='A'&&el.hasAttribute('href'))return;"),'native links are not intercepted');
  assert.match(wiring,/el\.onclick=\(\)=>navModule\(el\.dataset\.module\)/,
-  'once ready, existing canonical click handler still replaces the native fallback');
+  'legacy button handlers remain supported');
 });
 
 
