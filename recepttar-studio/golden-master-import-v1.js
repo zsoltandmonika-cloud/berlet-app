@@ -54,9 +54,10 @@
   try{
    const draft=parse(input.value),existing=duplicate(draft,allRecipes());
    if(existing){status.textContent="Már van ilyen nevű recept: "+existing.title+". Az eredeti változat nem módosult. Adj eltérő nevet, ha külön változatot szeretnél.";return}
-   const cats=categories();
+   const cats=allCategories();
    const category=cats.find(c=>normalize(c)===normalize(draft.category));
    draft.category=category||studioCategoryFromPrompt(draft.title+" "+draft.ingredients.join(" "));
+   if(by("studioDialog").open&&studioDraft&&!window.confirm("Az aktuális, nem mentett szerkesztés helyett az importált receptet nyitod meg. Folytatod?"))return;
    dialog.close();
    if(by("studioDialog").open){resetStudio();studioEditingId=null}else openStudio();
    studioDraft=draft;studioFillEditor();by("studioPreview").hidden=false;renderStudioPreview();
