@@ -197,6 +197,10 @@ html,body{margin:0;height:100%;background:#0b1425;font-family:system-ui,-apple-s
     '</style>'
   ):'';
   const navBootAttr=dockExpected?' data-hh-nav-boot="pending"':'';
+  // Wave 6 experimental Home layout; explicitly opt in, never change classic fallback.
+  const responsiveHomePilot=premiumEntry&&new URLSearchParams(location.search).get('hhresponsive')==='1'
+    ?'<link rel="stylesheet" media="(min-width:601px)" href="./hh-responsive-home-pilot-v1.css?v=1">':'';
+
   const hhHomeBoot='<style id="hh-home-static-bootstrap">#heroHome{background-image:url("./assets/hero-home-'+hp+'-approved-v215.webp?v=215")!important;background-size:cover!important;background-position:center center!important;background-repeat:no-repeat!important}#heroHome #personHome{display:none!important}#home #heroHome #nameHome{display:none!important}#home #heroHome .heroCopy{top:55px!important}#home #heroHome .heroCopy .screenTitle{font-size:clamp(25px,7vw,30px)!important;font-weight:900!important;line-height:1.12!important;letter-spacing:-.55px!important;margin-top:0!important}#home #heroHome .heroCopy #dateHome{margin-top:11px!important;line-height:1.4!important}#home #heroHome .heroCopy #weatherHome{margin-top:10px!important;line-height:1.4!important}#home #heroHome .heroCopy #namedayHome{margin-top:9px!important;line-height:1.4!important}#heroHome.night,#heroHome.evening{background-image:url("./assets/hero-home-'+hp+'-approved-v215.webp?v=215")!important}</style>';
   // The initial HH ONE badge is HTML, not a late network-dependent script.
   // Amber means "not yet verified", never a false healthy signal.
@@ -218,7 +222,7 @@ html,body{margin:0;height:100%;background:#0b1425;font-family:system-ui,-apple-s
     .replace('<b>HealthRadar</b><small>Orvosi adatok és elemzések</small>',
              '<b>Egészség</b><small>Orvosi adatok és elemzések</small>')
     .replace('<div id="heroH" class="hero">',"<div id=\"heroH\" class=\"hero\"><img class=\"hh-health-approved-image\" src=\"./assets/health-medical-lena-approved-v548.webp?v=548\" alt=\"Léna orvosnő a sötétkék digitális egészségügyi vezérlőteremben, esti Budapest háttérrel\" width=\"1672\" height=\"941\" decoding=\"async\" fetchpriority=\"high\"><button type=\"button\" class=\"hhHealthHeroNativeTap553\" aria-label=\"Profilváltás: koppints a Hero-képre\" onclick=\"if(typeof window.hhHealthHeroNative553Tap==='function')return window.hhHealthHeroNative553Tap(event);if(typeof window.hhToggleProfileOneClick==='function'){window.hhToggleProfileOneClick();return false;}return false;\"></button>")
-    .replace('</head>',shortcutHead+'\n'+hhHomeBoot+noFlashHead+dockPrepaint+'</head>')
+    .replace('</head>',shortcutHead+'\n'+hhHomeBoot+noFlashHead+dockPrepaint+responsiveHomePilot+'</head>')
     .replace(/<body([^>]*)>/i,function(opening){return opening+oneFallback+'<script src="./health-route-tap-v547.js?v=547"><\/script>'});
   // Keep bundled Home untouched: activate only its existing Digital Wellbeing tile.
   const digitalHealthTileLive=html.replace("onclick=\"toast('Digital Wellbeing modul következik')\"", "onclick=\"location.href='./digital-health/'\"")
