@@ -200,7 +200,31 @@ async function guardianLayout(browser){
      return Promise.all([...urls].map(async src=>{const img=new Image();img.src=src;try{await img.decode();return [src,true]}catch{return [src,false]}}));
     });
     const missing=decoded.filter(x=>!x[1]);assert.deepEqual(missing,[],v+' visible Guardian assets must decode');
-    await page.screenshot({fullPage:true,animations:'disabled'});
+    await page.screenshot({fullPage:false,animations:'disabled'});
+   };
+   // Compare real viewport paints at overlapping scroll positions rather than
+   // the synthetic full-page compositor's offscreen rendering of fixed docks.
+   // Every visible pixel in every sampled viewport is compared without masks
+   // or tolerance. Keep original full-page images as separate QA artifacts.
+   const viewportRaster=async()=>{
+    const max=await page.evaluate(()=>Math.max(0,document.documentElement.scrollHeight-innerHeight));
+    const step=Math.max(1,Math.floor(height/2)),positions=[0];
+    for(let y=step;y<max;y+=step)positions.push(y);
+    if(max>0)positions.push(max);
+    const frames=[];
+    for(const y of positions){
+     await page.evaluate(async y=>{window.scrollTo({top:y,behavior:'instant'});await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))},y);
+     assert.equal(await page.evaluate(()=>window.scrollY),y,'Guardian exact scroll position');
+     frames.push(PNG.sync.read(await page.screenshot({fullPage:false,animations:'disabled'})));
+    }
+    await page.evaluate(async()=>{window.scrollTo({top:0,behavior:'instant'});await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))});
+    const atlas=new PNG({width,height:frames.length*height});
+    for(let i=0;i<frames.length;i++){
+     assert.equal(frames[i].width,width);assert.equal(frames[i].height,height);
+     PNG.bitblt(frames[i],atlas,0,0,width,height,0,i*height);
+    }
+    console.log('GUARDIAN_VIEWPORT_COVERAGE '+name+' '+JSON.stringify({height,max,positions}));
+    return PNG.sync.write(atlas);
    };
    const fullStyle=()=>page.evaluate(()=>Array.from(document.querySelectorAll('body,body *')).map(n=>({tag:n.tagName,rect:['x','y','width','height'].map(k=>n.getBoundingClientRect()[k]),style:['','::before','::after'].map(p=>{const c=getComputedStyle(n,p||null);return Array.from(c).map(k=>c.getPropertyValue(k))})})));
    const exactRaster=async(before,after,style,transit,label)=>{
@@ -210,8 +234,8 @@ async function guardianLayout(browser){
     if(a.width===b.width&&a.height===b.height)for(let i=0;i<a.data.length;i+=4){if(a.data[i]!==b.data[i]||a.data[i+1]!==b.data[i+1]||a.data[i+2]!==b.data[i+2]||a.data[i+3]!==b.data[i+3]){n++;const x=(i/4)%a.width,y=Math.floor(i/4/a.width);minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y)}}
     console.log('GUARDIAN_PIXEL_DIFF '+name+' '+label+' '+JSON.stringify({before:[a.width,a.height],after:[b.width,b.height],changed:n,bounds:[minX,minY,maxX,maxY]}));
     const originals=[before],candidates=[after];
-    for(let i=0;i<4;i++){await open('baseline',transit);assert.deepEqual(await fullStyle(),style,label+' baseline CSS');originals.push(await page.screenshot({fullPage:true,animations:'disabled'}))}
-    for(let i=0;i<3;i++){await open('candidate',transit);assert.deepEqual(await fullStyle(),style,label+' candidate CSS');candidates.push(await page.screenshot({fullPage:true,animations:'disabled'}))}
+    for(let i=0;i<4;i++){await open('baseline',transit);assert.deepEqual(await fullStyle(),style,label+' baseline CSS');originals.push(await viewportRaster())}
+    for(let i=0;i<3;i++){await open('candidate',transit);assert.deepEqual(await fullStyle(),style,label+' candidate CSS');candidates.push(await viewportRaster())}
     assert.ok(originals.some(p=>!equalPixels(p,before)),label+' baseline renderer variability must be demonstrated');
     assert.ok(candidates.every(p=>originals.some(q=>equalPixels(p,q))),label+' every candidate must exactly match an original raster');
     console.log('PASS GUARDIAN EXACT REPEAT '+name+' '+label);
@@ -221,8 +245,8 @@ async function guardianLayout(browser){
     const selectors=['.shell','.guardian-hero','.map-card','#guardianMap','#guardianMapSearchV819','#hhTransitPanel','#guardianAdminControlsV963','#guardianHHNav','#guardianFollow','#guardian3D','#guardianSatelliteV1033','#guardianMapSizeToggleV864'];
     return {rects:Object.fromEntries(selectors.map(s=>[s,[...document.querySelectorAll(s)].map(rect)])),nav:[...document.querySelectorAll('a,button,input,select')].map(n=>[n.tagName,n.id,n.getAttribute('href'),n.getAttribute('type'),n.getAttribute('aria-label'),n.hasAttribute('disabled'),n.hasAttribute('hidden')]),overflow:document.documentElement.scrollWidth>innerWidth+1};
    });
-   await open('baseline',false);const before=await inspect();const beforeStyle=width<=600?await fullStyle():null;const beforePng=await page.screenshot({path:path.join(out,'guardian-'+name+'-before.png'),fullPage:true,animations:'disabled'});
-   await open('candidate',false);const after=await inspect();const afterPng=await page.screenshot({path:path.join(out,'guardian-'+name+'-after.png'),fullPage:true,animations:'disabled'});
+   await open('baseline',false);const before=await inspect();const beforeStyle=width<=600?await fullStyle():null;const beforePng=width<=600?await viewportRaster():null;const beforeFull=await page.screenshot({path:path.join(out,'guardian-'+name+'-before.png'),fullPage:true,animations:'disabled'});if(beforePng)fs.writeFileSync(path.join(out,'guardian-'+name+'-viewport-before.png'),beforePng);
+   await open('candidate',false);const after=await inspect();const afterPng=width<=600?await viewportRaster():null;const afterFull=await page.screenshot({path:path.join(out,'guardian-'+name+'-after.png'),fullPage:true,animations:'disabled'});if(afterPng){fs.writeFileSync(path.join(out,'guardian-'+name+'-viewport-after.png'),afterPng);console.log('GUARDIAN_FULLPAGE_DIAGNOSTIC '+name+' '+equalPixels(beforeFull,afterFull))}
    assert.deepEqual(after.nav,before.nav,'Guardian controls unchanged');
    if(width<=600){assert.deepEqual(after.rects,before.rects,'Guardian mobile geometry');await exactRaster(beforePng,afterPng,beforeStyle,false,'Guardian mobile')}
    else{
@@ -235,8 +259,8 @@ async function guardianLayout(browser){
      const b=after.rects[id][0];assert.ok(b[2]>0&&b[3]>0&&b[0]>=map[0]-2&&b[0]+b[2]<=map[0]+map[2]+2,'Guardian map control '+id);
     }
    }
-   await open('baseline',true);const oldTransit=await inspect();const oldTransitStyle=await fullStyle();const oldTransitPng=await page.screenshot({fullPage:true,animations:'disabled'});
-   await open('candidate',true);const newTransit=await inspect();const newTransitPng=await page.screenshot({fullPage:true,animations:'disabled'});
+   await open('baseline',true);const oldTransit=await inspect();const oldTransitStyle=await fullStyle();const oldTransitPng=await viewportRaster();fs.writeFileSync(path.join(out,'guardian-'+name+'-bkk-viewport-before.png'),oldTransitPng);
+   await open('candidate',true);const newTransit=await inspect();const newTransitPng=await viewportRaster();fs.writeFileSync(path.join(out,'guardian-'+name+'-bkk-viewport-after.png'),newTransitPng);
    assert.deepEqual(newTransit,oldTransit,'BKK shared view geometry and controls unchanged');
    await exactRaster(oldTransitPng,newTransitPng,oldTransitStyle,true,'BKK shared mode');
    console.log('PASS guardian '+name+' normal view and unchanged BKK shared mode');
