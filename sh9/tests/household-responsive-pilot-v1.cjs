@@ -54,13 +54,17 @@ async function rolloutLayout(browser){
    return r.continue();
   });
   const page=await ctx.newPage();
-  const open=async v=>{variant=v;await page.goto(root+'/'+v+'/'+m.url);await page.locator(m.shell).waitFor();await page.evaluate(()=>document.fonts.ready);};
+  const open=async v=>{variant=v;await page.goto(root+'/'+v+'/'+m.url);await page.locator(m.shell).waitFor();
+   await page.evaluate(async()=>{for(const img of document.images)img.loading='eager';await Promise.all([...document.images].map(img=>img.decode().catch(()=>{})));await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))});
+   if(m.name==='shopping'){const missing=await page.locator('.hero-image,#categoryGrid img,.gs-ref-store-overview img').evaluateAll(nodes=>nodes.filter(n=>!n.complete||!n.naturalWidth).map(n=>n.getAttribute('src')));assert.deepEqual(missing,[],v+' shopping approved images must load')}
+  };
   const inspect=()=>page.evaluate(({selectors})=>({rects:Object.fromEntries(selectors.map(s=>[s,[...document.querySelectorAll(s)].map(n=>{const r=n.getBoundingClientRect();return [r.x,r.y,r.width,r.height]})])),nav:[...document.querySelectorAll('a,button')].map(n=>[n.getAttribute('href'),n.getAttribute('data-href'),n.getAttribute('data-nav'),n.getAttribute('id'),n.textContent]),overflow:document.documentElement.scrollWidth>innerWidth+1}),{selectors:m.selectors});
   await open('baseline');const before=await inspect();const beforePng=await page.screenshot({path:path.join(out,m.name+'-'+name+'-before.png'),animations:'disabled',fullPage:true});
   await open('candidate');const after=await inspect();const afterPng=await page.screenshot({path:path.join(out,m.name+'-'+name+'-after.png'),animations:'disabled',fullPage:true});
   assert.deepEqual(after.nav,before.nav,m.name+' navigation contract');
   assert.equal(await page.locator(m.cards).count(),m.count);
-  if(width<(m.wideAt||601)){assert.deepEqual(after.rects,before.rects,m.name+' mobile geometry drift');assert.ok(equalPixels(beforePng,afterPng),m.name+' mobile pixel drift')}
+  if(width<(m.wideAt||601)){assert.deepEqual(after.rects,before.rects,m.name+' mobile geometry drift');if(!equalPixels(beforePng,afterPng)){const a=PNG.sync.read(beforePng),b=PNG.sync.read(afterPng);let n=0,minX=a.width,minY=a.height,maxX=0,maxY=0;if(a.width===b.width&&a.height===b.height){for(let i=0;i<a.data.length;i+=4){if(a.data[i]!==b.data[i]||a.data[i+1]!==b.data[i+1]||a.data[i+2]!==b.data[i+2]||a.data[i+3]!==b.data[i+3]){n++;const x=(i/4)%a.width,y=Math.floor(i/4/a.width);minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y)}}}console.log('PIXEL_DIFF '+m.name+' '+name+' '+JSON.stringify({before:[a.width,a.height],after:[b.width,b.height],changed:n,bounds:[minX,minY,maxX,maxY]}))}
+   assert.ok(equalPixels(beforePng,afterPng),m.name+' mobile pixel drift')}
   else {
    if(after.overflow){const info=await page.evaluate(()=>({viewport:innerWidth,document:document.documentElement.scrollWidth,nodes:[...document.querySelectorAll('body *')].filter(n=>{const b=n.getBoundingClientRect();return b.width>0&&(b.right>innerWidth+1||b.left< -1)&&!n.closest('.carousel')}).slice(0,20).map(n=>({tag:n.tagName,id:n.id,cls:typeof n.className==='string'?n.className:'',rect:[n.getBoundingClientRect().x,n.getBoundingClientRect().width]}))}));console.log('OVERFLOW '+m.name+' '+name+' '+JSON.stringify(info))}
    assert.equal(after.overflow,false,m.name+' horizontal overflow');
