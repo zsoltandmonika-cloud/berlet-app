@@ -40,7 +40,7 @@ async function rolloutLayout(browser){
  const modules=[
   {name:'travel',url:'sh9/smart-travel/index.html',shell:'.st-shell',cards:'.st-tile',dock:'.st-nav',count:9,selectors:['.st-shell','.st-hero','.st-world','.st-grid','.st-tile','.st-nav']},
   {name:'finance',url:'sh9/lifestyle/financial-center/index.html',shell:'main',cards:'main>.module',count:3,selectors:['main','.head','.grid','.glass','.module','main>.module','.assistant-fold']},
-  {name:'entertainment',url:'sh9/entertainment/index.html',shell:'.wrap',cards:'.mc-feature,.bs-entertainment-feature,.sh9-program-feature',count:3,selectors:['.wrap','.hero','.categories','.mc-feature,.bs-entertainment-feature,.sh9-program-feature','.topbar'],wideAt:651},
+  {name:'entertainment',url:'sh9/entertainment/index.html',shell:'.wrap',cards:'.mc-feature .mc-feature-card,.bs-entertainment-feature .books-promo',count:2,selectors:['.wrap','.hero','.categories','.mc-feature .mc-feature-card,.bs-entertainment-feature .books-promo','.sh9-program-feature','.topbar'],wideAt:651},
   {name:'shopping',url:'sh9/shopping/index.html',shell:'.app',cards:'#categoryGrid > .cat',dock:'.bottomnav',count:6,selectors:['.app','.hero','#categoryGrid','#categoryGrid > .cat','.bottomnav','.gs-ref-shortcuts','.gs-ref-store-overview']},
   {name:'sport',url:'sh9/sport/index.html',shell:'.sport-shell',cards:'.sport-hero,.sport-frame',count:2,selectors:['.sport-shell','.sport-hero,.sport-frame','.sport-menu','.sport-menu > :is(button,a)','.sport-frame iframe']}
 
@@ -64,7 +64,8 @@ async function rolloutLayout(browser){
   else {
    assert.equal(after.overflow,false,m.name+' horizontal overflow');
    assert.ok(after.rects[m.shell][0][2]>Math.min(width,540),m.name+' wide shell not expanded');
-   const boxes=after.rects[m.cards];for(const b of boxes)assert.ok(b[0]>=-1&&b[0]+b[2]<=width+1&&b[2]>100&&b[3]>40,m.name+' card outside viewport');
+   const boxes=after.rects[m.cards];for(const b of boxes)assert.ok(b[0]>=-1&&b[0]+b[2]<=width+1&&b[2]>100&&b[3]>40,m.name+' card outside viewport '+JSON.stringify({name,width,height,b}));
+   if(m.name==='entertainment'){const p=after.rects['.sh9-program-feature'][0];assert.ok(p[0]>=-1&&p[0]+p[2]<=width+1&&p[2]>100&&p[3]>0,'program heading geometry '+JSON.stringify(p));if(width>=1050)assert.ok(Math.abs(boxes[0][1]-boxes[1][1])<80&&boxes[0][0]+boxes[0][2]<=boxes[1][0]+1,'media and books must be side by side '+JSON.stringify(boxes))}
    if(m.dock){const dock=after.rects[m.dock][0];assert.ok(dock[1]+dock[3]<=height+1,m.name+' dock outside viewport');await page.locator(m.cards).last().scrollIntoViewIfNeeded();await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));assert.ok(await page.locator(m.cards).last().evaluate((n,dockSelector)=>n.getBoundingClientRect().bottom<=document.querySelector(dockSelector).getBoundingClientRect().top+1,m.dock),m.name+' dock overlap')}
   }
   await ctx.close();console.log('PASS '+m.name+' '+name+' static isolated layout and navigation contract');
