@@ -35,6 +35,38 @@ function writePhonePreview(){
  fs.writeFileSync(path.join(out,'household-s24-uat.html'),html);
 }
 
+
+async function waveOneLayout(browser){
+ const modules=[
+  {name:'travel',url:'sh9/smart-travel/index.html',shell:'.st-shell',cards:'.st-tile',dock:'.st-nav',count:9,selectors:['.st-shell','.st-hero','.st-world','.st-grid','.st-tile','.st-nav']},
+  {name:'finance',url:'sh9/lifestyle/financial-center/index.html',shell:'main',cards:'main>.module',count:3,selectors:['main','.head','.grid','.glass','.module','.assistant-fold']}
+ ];
+ for(const m of modules)for(const [name,width,height] of cases){
+  const ctx=await browser.newContext({viewport:{width,height},deviceScaleFactor:1,reducedMotion:'reduce',javaScriptEnabled:false});
+  let variant='baseline';
+  await ctx.route('**/*',r=>{
+   const u=new URL(r.request().url());if(u.origin!==root)return r.abort();
+   if(u.pathname.startsWith('/berlet-app/'))return r.continue({url:root+'/'+variant+'/'+u.pathname.slice('/berlet-app/'.length)+u.search});
+   return r.continue();
+  });
+  const page=await ctx.newPage();
+  const open=async v=>{variant=v;await page.goto(root+'/'+v+'/'+m.url);await page.locator(m.shell).waitFor();await page.evaluate(()=>document.fonts.ready);};
+  const inspect=()=>page.evaluate(({selectors})=>({rects:Object.fromEntries(selectors.map(s=>[s,[...document.querySelectorAll(s)].map(n=>{const r=n.getBoundingClientRect();return [r.x,r.y,r.width,r.height]})])),nav:[...document.querySelectorAll('a,button')].map(n=>[n.getAttribute('href'),n.getAttribute('data-href'),n.getAttribute('data-nav'),n.getAttribute('id'),n.textContent]),overflow:document.documentElement.scrollWidth>innerWidth+1}),{selectors:m.selectors});
+  await open('baseline');const before=await inspect();const beforePng=await page.screenshot({path:path.join(out,m.name+'-'+name+'-before.png'),animations:'disabled',fullPage:true});
+  await open('candidate');const after=await inspect();const afterPng=await page.screenshot({path:path.join(out,m.name+'-'+name+'-after.png'),animations:'disabled',fullPage:true});
+  assert.deepEqual(after.nav,before.nav,m.name+' navigation contract');
+  assert.equal(await page.locator(m.cards).count(),m.count);
+  if(width<=600){assert.deepEqual(after.rects,before.rects,m.name+' mobile geometry drift');assert.ok(equalPixels(beforePng,afterPng),m.name+' mobile pixel drift')}
+  else {
+   assert.equal(after.overflow,false,m.name+' horizontal overflow');
+   assert.ok(after.rects[m.shell][0][2]>Math.min(width,540),m.name+' wide shell not expanded');
+   const boxes=after.rects[m.cards];for(const b of boxes)assert.ok(b[0]>=-1&&b[0]+b[2]<=width+1&&b[2]>100&&b[3]>40,m.name+' card outside viewport');
+   if(m.dock){const dock=after.rects[m.dock][0];assert.ok(dock[1]+dock[3]<=height+1,m.name+' dock outside viewport');await page.locator(m.cards).last().scrollIntoViewIfNeeded();await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));assert.ok(await page.locator(m.cards).last().evaluate(n=>n.getBoundingClientRect().bottom<=document.querySelector('.st-nav').getBoundingClientRect().top+1),m.name+' dock overlap')}
+  }
+  await ctx.close();console.log('PASS '+m.name+' '+name+' static isolated layout and navigation contract');
+ }
+}
+
 (async()=>{
  fs.mkdirSync(out,{recursive:true});
  writePhonePreview();
@@ -97,6 +129,7 @@ function writePhonePreview(){
   assert.equal(errors.length,0,'offline UAT page errors');
   await uat.close();
   console.log('PASS isolated phone UAT artifact: identical pixels, simulated tap, zero network');
+  await waveOneLayout(browser);
 
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

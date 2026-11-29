@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'sh9/lifestyle/index.html'
+      - 'sh9/smart-travel/index.html'
+      - 'sh9/lifestyle/financial-center/index.html'
       - 'sh9/shared/sho-responsive-layout-v1.css'
       - 'sh9/tests/household-responsive-pilot-v1.cjs'
       - '.github/workflows/sho-household-responsive-pilot-v1.yml'
@@ -26,8 +28,8 @@ jobs:
           set -Eeuo pipefail
           root="$RUNNER_TEMP/household-test"
           mkdir -p "$root/baseline" "$root/candidate"
-          git archive 390569fbc06413958b7280c1f5a50ea979090a9e sh9/lifestyle sh9/shared healthhub/chatgpt-project-shortcut-v712.js | tar -x -C "$root/baseline"
-          git archive HEAD sh9/lifestyle sh9/shared healthhub/chatgpt-project-shortcut-v712.js | tar -x -C "$root/candidate"
+          git archive 390569fbc06413958b7280c1f5a50ea979090a9e sh9/lifestyle sh9/shared healthhub/chatgpt-project-shortcut-v712.js sh9/smart-travel/index.html sh9/assets/SH9_Smart_Travel_Hero_1402x1122.png | tar -x -C "$root/baseline"
+          git archive HEAD sh9/lifestyle sh9/shared healthhub/chatgpt-project-shortcut-v712.js sh9/smart-travel/index.html sh9/assets/SH9_Smart_Travel_Hero_1402x1122.png | tar -x -C "$root/candidate"
           python3 -m http.server 8765 --bind 127.0.0.1 --directory "$root" >"$RUNNER_TEMP/household-http.log" 2>&1 &
           server=$!
           trap 'kill "$server" 2>/dev/null || true' EXIT

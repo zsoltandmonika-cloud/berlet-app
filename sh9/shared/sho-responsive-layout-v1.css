@@ -38,3 +38,39 @@
  .sho-responsive-household .tile strong{font-size:clamp(20px,2vw,26px)}
  .sho-responsive-household .tile-top{flex-wrap:wrap}
 }
+
+/* Wave 1: independent opt-in scopes. Preserve every mobile rule <=600px. */
+@media(min-width:601px){
+ body.sho-responsive-travel .st-shell{width:min(100%,1199px);height:auto;min-height:100dvh;overflow:visible;padding:clamp(12px,2vw,24px) clamp(12px,2vw,24px) calc(100px + env(safe-area-inset-bottom,0px));gap:16px}
+ body.sho-responsive-travel .st-hero{aspect-ratio:auto;height:clamp(260px,48vw,420px)}
+ body.sho-responsive-travel .st-hero-image{object-fit:contain}
+ body.sho-responsive-travel .st-world{min-height:64px;grid-template-columns:repeat(4,minmax(0,1fr)) 54px}
+ body.sho-responsive-travel .st-city{font-size:13px}
+ body.sho-responsive-travel .st-time{font-size:19px}
+ body.sho-responsive-travel .st-grid{flex:none;grid-template-rows:none;grid-auto-rows:minmax(108px,auto);height:auto;gap:12px;padding:14px;border-radius:20px}
+ body.sho-responsive-travel .st-tile{min-height:108px;padding:12px 8px;gap:8px}
+ body.sho-responsive-travel .st-tile-orb{width:48px;height:48px}
+ body.sho-responsive-travel .st-tile-orb svg{width:28px;height:28px}
+ body.sho-responsive-travel .st-tile strong{font-size:16px}
+ body.sho-responsive-travel .st-tile small{font-size:12px}
+ body.sho-responsive-travel .st-nav{position:fixed;left:50%;bottom:calc(8px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(calc(100% - 24px),650px);margin:0;min-height:70px;z-index:15;border-radius:19px}
+ body.sho-responsive-finance main{width:min(100%,1199px);max-width:1199px;padding:clamp(16px,2.4vw,32px);gap:16px}
+ body.sho-responsive-finance .head h1{font-size:clamp(29px,3vw,40px)}
+ body.sho-responsive-finance .glass{padding:16px;min-width:0}
+ body.sho-responsive-finance .assistant-fold{padding:0}
+ body.sho-responsive-finance .assistant-fold>summary{padding:12px 16px}
+ body.sho-responsive-finance .assistant-body{padding:0 16px 16px;gap:12px}
+ body.sho-responsive-finance .grid .module{min-height:92px;padding:14px}
+ body.sho-responsive-finance .grid .module b{font-size:17px}
+ body.sho-responsive-finance .module small{font-size:13px}
+ body.sho-responsive-finance .actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(min-width:1050px){
+ body.sho-responsive-travel .st-shell{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);grid-template-rows:auto 1fr;align-content:start;align-items:start}
+ body.sho-responsive-travel .st-hero{grid-column:1;grid-row:1/3;height:auto;aspect-ratio:1402/1122}
+ body.sho-responsive-travel .st-world{grid-column:2;grid-row:1}
+ body.sho-responsive-travel .st-grid{grid-column:2;grid-row:2}
+ body.sho-responsive-finance main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;align-items:start}
+ body.sho-responsive-finance main>header,body.sho-responsive-finance main>.assistant-fold,body.sho-responsive-finance main>.foot{grid-column:1/-1}
+ body.sho-responsive-finance .actions{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
