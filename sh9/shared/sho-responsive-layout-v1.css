@@ -109,3 +109,35 @@
  body[data-lp-module="entertainment"] .wrap>.bs-entertainment-feature .books-promo.books-promo--immersive{min-height:0;height:auto;aspect-ratio:1.62}
  body[data-lp-module="shopping"][data-lp-v2="on"] #categoryGrid.categories{grid-template-columns:repeat(6,minmax(0,1fr))!important}
 }
+
+/* Wave 3: launcher surfaces only; no private-document viewers, forms,
+   authentication state, notes content, or runtime behavior changes. */
+@media(min-width:601px){
+ body[data-lp-module="launcher"] .shell{width:min(100%,1199px);height:auto;max-height:none;min-height:100dvh;overflow:visible;padding:12px 16px calc(88px + env(safe-area-inset-bottom,0px));gap:12px}
+ body[data-lp-module="launcher"] .head{height:clamp(240px,36vw,340px)}
+ body[data-lp-module="launcher"] .info{min-height:88px;flex:0 0 auto}
+ body[data-lp-module="launcher"] .module-board{flex:none;min-height:0;overflow:visible;padding:12px}
+ body[data-lp-module="launcher"] .module-grid{gap:12px}
+ body[data-lp-module="launcher"] .module-grid .tile{height:auto;min-height:110px;padding:12px 6px}
+ body[data-lp-module="launcher"] .module-grid .tile b{font-size:15px}
+ body[data-lp-module="launcher"] .module-grid .tile .sym{width:48px;height:48px}
+ body[data-lp-module="launcher"] .shell>nav.nav[data-sh9-golden-bottom-nav="on"]{width:min(calc(100% - 24px),650px);max-width:650px}
+ body[data-lp-module="wallet"] .sv-shell{width:min(100%,1199px);max-width:1199px;padding:12px 16px calc(90px + env(safe-area-inset-bottom,0px))}
+ body[data-lp-module="wallet"] .sv-hero{max-width:740px;margin-inline:auto}
+ body[data-lp-module="wallet"] nav.sv-bottom[data-sh9-golden-bottom-nav="on"]{width:min(calc(100% - 24px),650px);max-width:650px}
+ body[data-lp-module="wallet"] .sv-categories{gap:10px}
+ body[data-lp-module="family"] .fh-shell{width:min(100%,1199px);max-width:1199px;padding:12px 16px calc(100px + env(safe-area-inset-bottom,0px))}
+ body[data-lp-module="family"] .fh-hero{max-width:740px;margin-inline:auto}
+ body[data-lp-module="family"] .fh-shell>.fh-standard-nav{width:min(calc(100% - 24px),650px);max-width:650px}
+ html.sho-responsive-notes main,html.sho-responsive-notes footer{width:min(100%,1000px);max-width:1000px}
+ html.sho-responsive-notes main{padding:18px 24px 12px}
+ html.sho-responsive-notes #books{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+ html.sho-responsive-notes #edit{max-width:900px;margin-inline:auto}
+ html.sho-responsive-home main{width:min(100%,1199px);max-width:1199px;padding:28px 24px}
+}
+@media(min-width:1050px){
+ body[data-lp-module="launcher"] .module-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
+ body[data-lp-module="launcher"] .module-grid .tile.wallet{grid-column:span 6}
+ body[data-lp-module="wallet"] .sv-categories{grid-template-columns:repeat(8,minmax(0,1fr))}
+ html.sho-responsive-notes #books{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
