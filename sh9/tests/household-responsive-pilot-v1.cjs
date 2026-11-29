@@ -133,7 +133,7 @@ async function guardianLayout(browser){
  for(const [name,width,height] of cases){
   const ctx=await browser.newContext({viewport:{width,height},deviceScaleFactor:1,reducedMotion:'reduce',javaScriptEnabled:false});
   try{
-   let variant='baseline';
+   let variant='baseline',transitMode=false;
    await ctx.route('**/*',async r=>{
     const u=new URL(r.request().url());if(u.origin!==root)return r.abort();
     if(u.pathname.startsWith('/berlet-app/')){
@@ -147,16 +147,31 @@ async function guardianLayout(browser){
       // Identical test-only CSS inserted before first paint. Static QA must not
       // sample a live blinking status LED at different animation phases.
       const freeze='<style id="guardian-static-test-clock">*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}</style>';
-      return r.fulfill({contentType:'text/html; charset=utf-8',body:html.replace('</head>',freeze+'</head>')});
+      // Match the real synchronous ?sh9Transit=1 boot state before first
+      // paint, not a post-paint mode mutation. Mirror only the two visibility
+      // flags set by the existing transit mount, with no live scripts.
+      let fixture=html.replace('</head>',freeze+'</head>');
+      if(transitMode){
+       fixture=fixture.replace('<html lang="hu">','<html lang="hu" data-sh9-transit="on">');
+       fixture=fixture.replace(/(<(?:header|nav) id="sh9Transit(?:Header|Nav)V927"[^>]*?)\s+hidden(?=[\s>])/g,'$1');
+       assert.ok(fixture.includes('data-sh9-transit="on"'),'transit first paint fixture');
+      }
+      return r.fulfill({contentType:'text/html; charset=utf-8',body:fixture});
      }
      return r.fulfill({path:file});
     }
     return r.abort();
    });
-   const page=await ctx.newPage();
+   let page=null;
    const open=async(v,transit)=>{
-    variant=v;await page.goto(root+'/berlet-app/'+url,{waitUntil:'load'});
-    if(transit)await page.evaluate(()=>document.documentElement.dataset.sh9Transit='on');
+    if(page)await page.close();
+    variant=v;transitMode=transit;page=await ctx.newPage();
+    await page.goto(root+'/berlet-app/'+url+(transit?'?sh9Transit=1':''),{waitUntil:'load'});
+    assert.equal(await page.evaluate(()=>document.documentElement.dataset.sh9Transit==='on'),transit,'initial mode before first paint');
+    if(transit){
+     await page.locator('#sh9TransitHeaderV927').waitFor();
+     await page.locator('#sh9TransitNavV927').waitFor();
+    }
     await page.evaluate(()=>document.fonts.ready);
     await page.locator('#guardianMap').waitFor();
     if(!transit){
