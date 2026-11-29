@@ -45,17 +45,22 @@ async function rolloutLayout(browser){
   {name:'sport',url:'sh9/sport/index.html',shell:'.sport-shell',cards:'.sport-hero,.sport-frame',count:2,selectors:['.sport-shell','.sport-hero,.sport-frame','.sport-menu','.sport-menu > :is(button,a)','.sport-frame iframe']}
 
  ];
+ const failures=[];
  for(const m of modules)for(const [name,width,height] of cases){
   const ctx=await browser.newContext({viewport:{width,height},deviceScaleFactor:1,reducedMotion:'reduce',javaScriptEnabled:false});
+  try{
   let variant='baseline';
-  await ctx.route('**/*',r=>{
+  await ctx.route('**/*',async r=>{
    const u=new URL(r.request().url());if(u.origin!==root)return r.abort();
    if(u.pathname.startsWith('/berlet-app/'))return r.continue({url:root+'/'+variant+'/'+u.pathname.slice('/berlet-app/'.length)+u.search});
+   if(m.name==='shopping'&&r.request().resourceType()==='document'&&u.pathname.endsWith('/'+m.url)){
+    const response=await r.fetch();const html=(await response.text()).replace(/loading="lazy"/g,'loading="eager"');
+    return r.fulfill({response,body:html});
+   }
    return r.continue();
   });
   const page=await ctx.newPage();
-  const open=async v=>{variant=v;await page.goto(root+'/'+v+'/'+m.url);await page.locator(m.shell).waitFor();
-   await page.evaluate(async()=>{for(const img of document.images)img.loading='eager';await Promise.all([...document.images].map(img=>img.decode().catch(()=>{})));await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))});
+  const open=async v=>{variant=v;await page.goto(root+'/'+v+'/'+m.url,{waitUntil:'load'});await page.locator(m.shell).waitFor();await page.evaluate(()=>document.fonts.ready);
    if(m.name==='shopping'){const missing=await page.locator('.hero-image,#categoryGrid img,.gs-ref-store-overview img').evaluateAll(nodes=>nodes.filter(n=>!n.complete||!n.naturalWidth).map(n=>n.getAttribute('src')));assert.deepEqual(missing,[],v+' shopping approved images must load')}
   };
   const inspect=()=>page.evaluate(({selectors})=>({rects:Object.fromEntries(selectors.map(s=>[s,[...document.querySelectorAll(s)].map(n=>{const r=n.getBoundingClientRect();return [r.x,r.y,r.width,r.height]})])),nav:[...document.querySelectorAll('a,button')].map(n=>[n.getAttribute('href'),n.getAttribute('data-href'),n.getAttribute('data-nav'),n.getAttribute('id'),n.textContent]),overflow:document.documentElement.scrollWidth>innerWidth+1}),{selectors:m.selectors});
@@ -73,8 +78,10 @@ async function rolloutLayout(browser){
    if(m.name==='entertainment'){const p=after.rects['.sh9-program-feature'][0];assert.ok(p[0]>=-1&&p[0]+p[2]<=width+1&&p[2]>100&&p[3]>0,'program heading geometry '+JSON.stringify(p));if(width>=1050)assert.ok(Math.abs(boxes[0][1]-boxes[1][1])<80&&boxes[0][0]+boxes[0][2]<=boxes[1][0]+1,'media and books must be side by side '+JSON.stringify(boxes))}
    if(m.dock){const dock=after.rects[m.dock][0];assert.ok(dock[1]+dock[3]<=height+1,m.name+' dock outside viewport');await page.locator(m.cards).last().scrollIntoViewIfNeeded();await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));assert.ok(await page.locator(m.cards).last().evaluate((n,dockSelector)=>n.getBoundingClientRect().bottom<=document.querySelector(dockSelector).getBoundingClientRect().top+1,m.dock),m.name+' dock overlap')}
   }
-  await ctx.close();console.log('PASS '+m.name+' '+name+' static isolated layout and navigation contract');
+  console.log('PASS '+m.name+' '+name+' static isolated layout and navigation contract');
+  }catch(e){failures.push(m.name+' '+name+' '+e.message);console.error('FAIL '+failures.at(-1))}finally{await ctx.close()}
  }
+ assert.deepEqual(failures,[],'All rollout cases must pass');
 }
 
 (async()=>{
