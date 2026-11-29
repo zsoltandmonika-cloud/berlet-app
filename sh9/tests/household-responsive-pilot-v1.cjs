@@ -62,6 +62,7 @@ async function rolloutLayout(browser){
   assert.equal(await page.locator(m.cards).count(),m.count);
   if(width<(m.wideAt||601)){assert.deepEqual(after.rects,before.rects,m.name+' mobile geometry drift');assert.ok(equalPixels(beforePng,afterPng),m.name+' mobile pixel drift')}
   else {
+   if(after.overflow){const info=await page.evaluate(()=>({viewport:innerWidth,document:document.documentElement.scrollWidth,nodes:[...document.querySelectorAll('body *')].filter(n=>{const b=n.getBoundingClientRect();return b.width>0&&(b.right>innerWidth+1||b.left< -1)&&!n.closest('.carousel')}).slice(0,20).map(n=>({tag:n.tagName,id:n.id,cls:typeof n.className==='string'?n.className:'',rect:[n.getBoundingClientRect().x,n.getBoundingClientRect().width]}))}));console.log('OVERFLOW '+m.name+' '+name+' '+JSON.stringify(info))}
    assert.equal(after.overflow,false,m.name+' horizontal overflow');
    assert.ok(after.rects[m.shell][0][2]>Math.min(width,540),m.name+' wide shell not expanded');
    const boxes=after.rects[m.cards];for(const b of boxes)assert.ok(b[0]>=-1&&b[0]+b[2]<=width+1&&b[2]>100&&b[3]>40,m.name+' card outside viewport '+JSON.stringify({name,width,height,b}));

@@ -99,10 +99,13 @@
  body[data-lp-module="sport"] nav.sh9-golden-fallback-v924{width:min(calc(100% - 24px),650px)!important}
 }
 @media(min-width:1050px){
- body[data-lp-module="entertainment"] .wrap{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:18px}
- body[data-lp-module="entertainment"] .wrap>section{grid-column:1/-1;min-width:0}
+ body[data-lp-module="entertainment"] .wrap{display:grid;width:min(100%,1199px);grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:18px}
+ body[data-lp-module="entertainment"] .wrap>:is(section,footer){grid-column:1/-1;min-width:0;width:100%;max-width:100%;box-sizing:border-box}
+ body[data-lp-module="entertainment"] .wrap .row{min-width:0;width:100%;max-width:100%}
+ body[data-lp-module="entertainment"] .wrap .carousel{min-width:0;max-width:100%;width:100%;box-sizing:border-box}
  body[data-lp-module="entertainment"] .wrap>.mc-feature,
  body[data-lp-module="entertainment"] .wrap>.bs-entertainment-feature{grid-column:auto;width:100%;margin:0!important;left:auto;transform:none}
  body[data-lp-module="entertainment"] .wrap>.sh9-program-feature{max-width:850px;justify-self:center}
+ body[data-lp-module="entertainment"] .wrap>.bs-entertainment-feature .books-promo.books-promo--immersive{min-height:0;height:auto;aspect-ratio:1.62}
  body[data-lp-module="shopping"][data-lp-v2="on"] #categoryGrid.categories{grid-template-columns:repeat(6,minmax(0,1fr))!important}
 }
