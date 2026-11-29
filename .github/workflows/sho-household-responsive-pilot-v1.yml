@@ -61,8 +61,9 @@ jobs:
             if [ "$variant" = baseline ]; then ref=acfecabb19cfa5cd35ed27de7f3ee13680eccc16; fi
             mapfile -t assets < <(git ls-tree -r --name-only "$ref" -- healthhub/guardian healthhub/skins healthhub/assets healthhub/sh9-unified-nav-v24.css | grep -Ei '^healthhub/(guardian/index\.html|guardian/.*\.(css|svg|png|avif|webp|jpe?g)|skins/.*\.css|assets/guardian[^/]*\.(svg|png|avif|webp|jpe?g)|sh9-unified-nav-v24\.css)$')
             test "${#assets[@]}" -gt 50
-            git archive "$ref" "${assets[@]}" | tar -x -C "$root/$variant"
+            git archive "$ref" "${assets[@]}" healthhub/nutrition/nutri-chipmunk-3d-v594.webp | tar -x -C "$root/$variant"
           done
+          export SHO_GUARDIAN_ARCHIVE_ROOT="$root"
           python3 -m http.server 8765 --bind 127.0.0.1 --directory "$root" >"$RUNNER_TEMP/household-http.log" 2>&1 &
           server=$!
           trap 'kill "$server" 2>/dev/null || true' EXIT

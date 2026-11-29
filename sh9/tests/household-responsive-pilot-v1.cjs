@@ -134,8 +134,19 @@ async function guardianLayout(browser){
    await ctx.route('**/*',async r=>{
     const u=new URL(r.request().url());if(u.origin!==root)return r.abort();
     if(u.pathname.startsWith('/berlet-app/')){
-     const response=await r.fetch({url:root+'/'+variant+'/'+u.pathname.slice('/berlet-app/'.length)+u.search});
-     return r.fulfill({response});
+     // Serve the same archived assets directly, avoiding repeated HTTP round trips
+     // and preventing any access outside the isolated archive.
+     const archive=path.resolve(process.env.SHO_GUARDIAN_ARCHIVE_ROOT,variant);
+     const file=path.resolve(archive,decodeURIComponent(u.pathname.slice('/berlet-app/'.length)));
+     if(!file.startsWith(archive+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return r.fulfill({status:404,body:''});
+     if(r.request().resourceType()==='document'&&file.endsWith('/guardian/index.html')){
+      const html=fs.readFileSync(file,'utf8');
+      // Identical test-only CSS inserted before first paint. Static QA must not
+      // sample a live blinking status LED at different animation phases.
+      const freeze='<style id="guardian-static-test-clock">*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}</style>';
+      return r.fulfill({contentType:'text/html; charset=utf-8',body:html.replace('</head>',freeze+'</head>')});
+     }
+     return r.fulfill({path:file});
     }
     return r.abort();
    });
@@ -161,12 +172,12 @@ async function guardianLayout(browser){
      for(const n of nodes){
       if(n instanceof HTMLImageElement&&n.currentSrc)urls.add(n.currentSrc);
       for(const pseudo of [null,'::before','::after']){
-       for(const m of getComputedStyle(n,pseudo).backgroundImage.matchAll(/url\(["']?(.*?)["']?\)/g))urls.add(m[1]);
+       for(const m of getComputedStyle(n,pseudo).backgroundImage.matchAll(/url\("([^"]+)"\)|url\('([^']+)'\)|url\(([^)]+)\)/g)){const src=m[1]||m[2]||m[3];if(!src.startsWith('#'))urls.add(src);}
       }
      }
      return Promise.all([...urls].map(async src=>{const img=new Image();img.src=src;try{await img.decode();return [src,true]}catch{return [src,false]}}));
     });
-    console.log('GUARDIAN_IMAGE_DECODE '+v+' '+transit+' '+JSON.stringify({count:decoded.length,failed:decoded.filter(x=>!x[1]).map(x=>x[0].slice(0,200))}));
+    const missing=decoded.filter(x=>!x[1]);assert.deepEqual(missing,[],v+' visible Guardian assets must decode');
     await page.screenshot({fullPage:true,animations:'disabled'});
    };
    const fullStyle=()=>page.evaluate(()=>Array.from(document.querySelectorAll('body,body *')).map(n=>({tag:n.tagName,rect:['x','y','width','height'].map(k=>n.getBoundingClientRect()[k]),style:['','::before','::after'].map(p=>{const c=getComputedStyle(n,p||null);return Array.from(c).map(k=>c.getPropertyValue(k))})})));
