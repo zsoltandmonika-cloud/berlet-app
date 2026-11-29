@@ -112,3 +112,25 @@ test('Early tap uses existing cloud nutrition once and preserves the 320 g profi
  local=record;await bridge.choose('recipe-1');assert.equal(calls,1);assert.equal(navigations.length,2);
  local=null;fail=true;await bridge.choose('recipe-1');assert.equal(calls,2);assert.equal(navigations.length,2);assert.match(notices.at(-1),/szinkronja nem érhető el/);
 });
+
+test('Cookbook header search shortcut and keyboard-aware result navigation',()=>{
+ const source=studioHTML.match(/<script id="lenaBookManualSearchV1">([\s\S]*?)<\/script>/)[1];
+ assert.match(studioHTML,/id="bookSearchShortcutV1"/);
+ assert.match(studioHTML,/enterkeyhint="search"/);
+ const handlers={},classes=new Set(),timers=new Map(),scrolls=[];let seq=0;
+ const el=(key,extra={})=>({addEventListener(e,fn){handlers[key+':'+e]=fn},...extra});
+ const card={getBoundingClientRect:()=>({top:500}),querySelector:()=>({textContent:'Penne'})};
+ const grid=el('grid',{children:[card],querySelector:()=>grid.children[0]||null}),home={hidden:false},header={getBoundingClientRect:()=>({bottom:75})},shortcut=el('shortcut');
+ const doc={activeElement:null,documentElement:{classList:{add:x=>classes.add(x),remove:x=>classes.delete(x)}},getElementById(id){return {search:field,bookSearchShortcutV1:shortcut,homeView:home,grid}[id]},querySelector(q){return q==='.app-header'?header:null},addEventListener(e,fn){handlers['doc:'+e]=fn}};
+ const field=el('field',{value:'',focus(){doc.activeElement=field;handlers['field:focus']()},blur(){doc.activeElement=null;handlers['field:blur']()},select(){}});
+ const win={scrollY:900,scrollTo(p){scrolls.push(p)},addEventListener(e,fn){handlers['win:'+e]=fn}};
+ const flush=()=>{for(const [id,fn] of [...timers])if(timers.delete(id))fn()};
+ vm.runInNewContext(source,{document:doc,window:win,setTimeout:fn=>{timers.set(++seq,fn);return seq},clearTimeout:id=>timers.delete(id)});
+ handlers['shortcut:click']();assert.equal(scrolls[0].top,0);assert.equal(doc.activeElement,field);
+ field.value='pen';handlers['field:input']({isTrusted:true,inputType:'insertText'});assert.equal(doc.activeElement,field);
+ handlers['field:keydown']({key:'Enter',preventDefault(){}});flush();assert.equal(doc.activeElement,null);assert.equal(scrolls.at(-1).top,1319);assert.equal(classes.size,0);
+ handlers['shortcut:click']();field.value='Penne';handlers['field:input']({isTrusted:true,inputType:'insertReplacementText'});flush();assert.equal(doc.activeElement,null);
+ handlers['shortcut:click']();handlers['field:input']({isTrusted:false,inputType:'insertReplacementText'});assert.equal(doc.activeElement,field);
+ handlers['grid:click']({target:{closest:q=>q==='.card'?card:null}});assert.equal(doc.activeElement,null);
+ handlers['shortcut:click']();grid.children=[];field.value='missing';handlers['field:keydown']({key:'Enter',preventDefault(){}});flush();assert.equal(doc.activeElement,null);assert.equal(timers.size,0);assert.equal(classes.size,0);
+});
