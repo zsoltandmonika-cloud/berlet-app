@@ -217,3 +217,23 @@ test('v920 start Hero OTA lamp is visually 34px top-right but keeps 44px tap and
  for(const id of ['home','ask','back','alerts','admin'])assert.ok(dock.includes('id="'+id+'"'));
  assert.match(css,/body > #sh9OtaManualV1044[\s\S]*?z-index:1001/);
 });
+
+test('SH9 startpage shows honest auto-check green/amber OTA lamp, not GPS health',()=>{
+ const page=home;
+ assert.match(page,/id="sh9OtaIndicatorV1043"/);
+ assert.match(page,/sh9-ota-indicator-v1043\.js\?v=(?:1044|1061-status-install|1062-legacy-release|1067-native-only)/);
+ assert.match(page,/sh9-ota-indicator-v1043\.css\?v=(?:1044|1062-legacy-release|1067-native-and-browser|1068-modal-top-layer)/);
+ assert.match(js,/hhBuildCode/);
+ assert.match(js,/hhOwner/);
+ assert.match(js,/m\.versionCode>build&&m\.rolloutProfiles\.includes\(owner\)/);
+ assert.match(js,/state\('ok'/);
+ assert.match(js,/state\('update'/);
+ assert.match(js,/state\('unknown'/);
+ assert.match(js,/healthhubconnect:\/\/settings\?ota=install/);
+ assert.match(js,/void check\(false\)/);
+ assert.match(js,/sha256/);
+ assert.match(css,/data-state="update"/);
+ assert.match(css,/prefers-reduced-motion/);
+ assert.doesNotMatch(js,/navigator\.geolocation|setInterval\(|downloadVerified\(/);
+ assert.doesNotMatch(js,/GPS.*online/);
+});
