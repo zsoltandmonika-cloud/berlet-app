@@ -49,8 +49,8 @@ test('Food > Cookbook enters Studio in explicit profile-bound import mode only',
 test('Studio remains normally browsable, import mode requires explicit query and single card click',()=>{
  assert.match(studioHTML,/hh-cookbook-portion-math-v1154\.js/);
  assert.match(studioHTML,/hh-nutrition-export-v1154\.js/);
- assert.ok(studioHTML.indexOf('hh-cookbook-portion-math-v1154.js')<studioHTML.indexOf('app-cf-book-home-v5.js?v=20261128-1'));
- assert.ok(studioHTML.indexOf('app-cf-book-home-v5.js?v=20261128-1')<studioHTML.indexOf('hh-nutrition-export-v1154.js'));
+ assert.ok(studioHTML.indexOf('hh-cookbook-portion-math-v1154.js')<studioHTML.indexOf('app-cf-book-home-v5.js?v='));
+ assert.ok(studioHTML.indexOf('app-cf-book-home-v5.js?v=')<studioHTML.indexOf('hh-nutrition-export-v1154.js'));
  assert.match(studioJS,/a\.dataset\.recipeId=r\.id/);
  assert.match(studioJS,/LENA_RECIPE_NUTRITION_EXPORT_V1154/);
  assert.match(studioHTML,/hhAdd320ButtonV1160/);
@@ -133,4 +133,31 @@ test('Cookbook header search shortcut and keyboard-aware result navigation',()=>
  handlers['shortcut:click']();handlers['field:input']({isTrusted:false,inputType:'insertReplacementText'});assert.equal(doc.activeElement,field);
  handlers['grid:click']({target:{closest:q=>q==='.card'?card:null}});assert.equal(doc.activeElement,null);
  handlers['shortcut:click']();grid.children=[];field.value='missing';handlers['field:keydown']({key:'Enter',preventDefault(){}});flush();assert.equal(doc.activeElement,null);assert.equal(timers.size,0);assert.equal(classes.size,0);
+});
+
+test('Golden Master soup pilot preserves complete recipe and Nutrition flow',()=>{
+ const js=read('../recepttar-studio/golden-master-pilot-v1.js');
+ const css=read('../recepttar-studio/golden-master-pilot-v1.css');
+ assert.match(css,/100dvh - var\(--book-header-h,76px\) - var\(--book-nav-h,68px\)/);
+ assert.match(css,/overflow-y:auto/);
+ assert.match(studioHTML,/id="goldenMasterV1" hidden/);
+ assert.match(studioJS,/LENA_GOLDEN_MASTER_PILOT_V1\?\.show\(id\)/);
+ const W={LENA_RECIPES:[],LENA_READABLE:{}};
+ vm.runInNewContext(read('../recepttar-studio/csabai-burgonyaleves-2026.js'),{window:W});
+ const r=W.LENA_RECIPES[0],d=W.LENA_READABLE[r.id],classes=new Set(),nodes=new Map(),mode=[];
+ const node=()=>({hidden:true,textContent:'',children:[],classList:{add:v=>classes.add(v),remove:v=>classes.delete(v)},replaceChildren(){this.children=[]},append(...v){this.children.push(...v)},click(){this.onclick?.()},scrollIntoView(){}});
+ const doc={getElementById(id){if(!nodes.has(id))nodes.set(id,node());return nodes.get(id)},createElement(){return node()},addEventListener(){}};
+ const loc={search:''},w={scrollTo(){}};
+ vm.runInNewContext(js,{document:doc,window:w,location:loc,URLSearchParams,getRecipe:id=>id===r.id?r:null,getReadable:()=>d,getNutrition:()=>({perServing:{kcal:0,protein_g:12.3,carbs_g:null,fat_g:5,fiber_g:2}}),bookNutriNumber:v=>v==null?null:Number(v),currentId:null,setMode:m=>mode.push(m),requestAnimationFrame:f=>f()});
+ const api=w.LENA_GOLDEN_MASTER_PILOT_V1,by=doc.getElementById.bind(doc);
+ assert.equal(api.show(r.id),true);assert.equal(by('goldenMasterV1').hidden,false);
+ assert.equal(by('gmIngredientsV1').children.length,17);assert.equal(by('gmStepsV1').children.length,8);
+ assert.equal(by('gmServingsV1').textContent,'12–14 fő');assert.equal(by('gmTimeV1').textContent,'55–65 perc');
+ assert.equal(by('gmNutriGridV1').children[0].children[1].textContent,'0 kcal');
+ assert.equal(by('gmNutriGridV1').children[2].children[1].textContent,'–');
+ by('gmFullV1').click();assert.equal(mode.at(-1),'readable');assert.equal(by('goldenMasterV1').hidden,true);
+ by('goldenMasterReturnV1').click();assert.equal(by('goldenMasterV1').hidden,false);
+ by('gmOriginalV1').click();assert.equal(mode.at(-1),'original');
+ assert.equal(api.show('other'),false);assert.equal(classes.size,0);
+ loc.search='?hhNutritionImport=1';assert.equal(api.show(r.id),false);assert.equal(by('goldenMasterV1').hidden,true);
 });
