@@ -35,6 +35,75 @@ function writePhonePreview(){
  fs.writeFileSync(path.join(out,'household-s24-uat.html'),html);
 }
 
+
+async function rolloutLayout(browser){
+ const modules=[
+  {name:'travel',url:'sh9/smart-travel/index.html',shell:'.st-shell',cards:'.st-tile',dock:'.st-nav',count:9,selectors:['.st-shell','.st-hero','.st-world','.st-grid','.st-tile','.st-nav']},
+  {name:'finance',url:'sh9/lifestyle/financial-center/index.html',shell:'main',cards:'main>.module',count:3,selectors:['main','.head','.grid','.glass','.module','main>.module','.assistant-fold']},
+  {name:'entertainment',url:'sh9/entertainment/index.html',shell:'.wrap',cards:'.mc-feature .mc-feature-card,.bs-entertainment-feature .books-promo',count:2,selectors:['.wrap','.hero','.categories','.mc-feature .mc-feature-card,.bs-entertainment-feature .books-promo','.sh9-program-feature','.topbar'],wideAt:651},
+  {name:'shopping',url:'sh9/shopping/index.html',shell:'.app',cards:'#categoryGrid > .cat',dock:'.bottomnav',count:6,selectors:['.app','.hero','#categoryGrid','#categoryGrid > .cat','.bottomnav','.gs-ref-shortcuts','.gs-ref-store-overview']},
+  {name:'sport',url:'sh9/sport/index.html',shell:'.sport-shell',cards:'.sport-hero,.sport-frame',count:2,selectors:['.sport-shell','.sport-hero,.sport-frame','.sport-menu','.sport-menu > :is(button,a)','.sport-frame iframe']}
+
+ ];
+ const failures=[];
+ for(const m of modules)for(const [name,width,height] of cases){
+  const ctx=await browser.newContext({viewport:{width,height},deviceScaleFactor:1,reducedMotion:'reduce',javaScriptEnabled:false});
+  try{
+  let variant='baseline';
+  await ctx.route('**/*',async r=>{
+   const u=new URL(r.request().url());if(u.origin!==root)return r.abort();
+   // Same public-facing URL for Shopping baseline and candidate. Only the
+   // isolated archive source changes, avoiding URL-dependent SVG rendering.
+   if(m.name==='shopping'&&u.pathname.startsWith('/berlet-app/')){
+    const response=await r.fetch({url:root+'/'+variant+'/'+u.pathname.slice('/berlet-app/'.length)+u.search});
+    if(r.request().resourceType()==='document'&&u.pathname.endsWith('/'+m.url)){
+     const html=(await response.text()).replace(/loading="lazy"/g,'loading="eager"');
+     return r.fulfill({response,body:html});
+    }
+    return r.fulfill({response});
+   }
+   if(u.pathname.startsWith('/berlet-app/'))return r.continue({url:root+'/'+variant+'/'+u.pathname.slice('/berlet-app/'.length)+u.search});
+   return r.continue();
+  });
+  const page=await ctx.newPage();
+  const open=async v=>{variant=v;await page.goto(root+'/'+(m.name==='shopping'?'berlet-app':v)+'/'+m.url,{waitUntil:'load'});await page.locator(m.shell).waitFor();await page.evaluate(()=>document.fonts.ready);
+   if(m.name==='shopping'){const missing=await page.locator('.hero-image,#categoryGrid img,.gs-ref-store-overview img').evaluateAll(nodes=>nodes.filter(n=>!n.complete||!n.naturalWidth).map(n=>n.getAttribute('src')));assert.deepEqual(missing,[],v+' shopping approved images must load')}
+  };
+  const inspect=()=>page.evaluate(({selectors})=>({rects:Object.fromEntries(selectors.map(s=>[s,[...document.querySelectorAll(s)].map(n=>{const r=n.getBoundingClientRect();return [r.x,r.y,r.width,r.height]})])),nav:[...document.querySelectorAll('a,button')].map(n=>[n.getAttribute('href'),n.getAttribute('data-href'),n.getAttribute('data-nav'),n.getAttribute('id'),n.textContent]),overflow:document.documentElement.scrollWidth>innerWidth+1}),{selectors:m.selectors});
+  const mobileShopping=m.name==='shopping'&&width<=600;
+  const fullStyle=()=>page.evaluate(()=>Array.from(document.querySelectorAll('body,body *')).map(n=>({tag:n.tagName,rect:[...['x','y','width','height'].map(k=>n.getBoundingClientRect()[k])],style:['','::before','::after'].map(p=>{const c=getComputedStyle(n,p||null);return Array.from(c).map(k=>c.getPropertyValue(k))})})));
+  await open('baseline');const before=await inspect();const beforeStyle=mobileShopping?await fullStyle():null;
+  const beforePng=await page.screenshot({path:path.join(out,m.name+'-'+name+'-before.png'),animations:'disabled',fullPage:true});
+  await open('candidate');const after=await inspect();const afterStyle=mobileShopping?await fullStyle():null;
+  if(mobileShopping)assert.deepEqual(afterStyle,beforeStyle,'Shopping mobile: exact full DOM geometry and computed CSS');
+  const afterPng=await page.screenshot({path:path.join(out,m.name+'-'+name+'-after.png'),animations:'disabled',fullPage:true});
+  assert.deepEqual(after.nav,before.nav,m.name+' navigation contract');
+  assert.equal(await page.locator(m.cards).count(),m.count);
+  if(width<(m.wideAt||601)){assert.deepEqual(after.rects,before.rects,m.name+' mobile geometry drift');if(!equalPixels(beforePng,afterPng)){const a=PNG.sync.read(beforePng),b=PNG.sync.read(afterPng);let n=0,minX=a.width,minY=a.height,maxX=0,maxY=0;if(a.width===b.width&&a.height===b.height){for(let i=0;i<a.data.length;i+=4){if(a.data[i]!==b.data[i]||a.data[i+1]!==b.data[i+1]||a.data[i+2]!==b.data[i+2]||a.data[i+3]!==b.data[i+3]){n++;const x=(i/4)%a.width,y=Math.floor(i/4/a.width);minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y)}}}console.log('PIXEL_DIFF '+m.name+' '+name+' '+JSON.stringify({before:[a.width,a.height],after:[b.width,b.height],changed:n,bounds:[minX,minY,maxX,maxY]}))}
+   if(mobileShopping&&!equalPixels(beforePng,afterPng)){
+    // No tolerance or masked pixels. Measure original renderer repeatability,
+    // then require every candidate raster to exactly match an observed original.
+    const originals=[beforePng],candidates=[afterPng];
+    for(let i=0;i<4;i++){await open('baseline');assert.deepEqual(await fullStyle(),beforeStyle,'baseline repeat CSS');originals.push(await page.screenshot({animations:'disabled',fullPage:true}))}
+    for(let i=0;i<3;i++){await open('candidate');assert.deepEqual(await fullStyle(),beforeStyle,'candidate repeat CSS');candidates.push(await page.screenshot({animations:'disabled',fullPage:true}))}
+    assert.ok(originals.some(p=>!equalPixels(p,beforePng)),'Original renderer must demonstrate variability before repeat comparison');
+    assert.ok(candidates.every(p=>originals.some(q=>equalPixels(p,q))),'Shopping candidate must match an original raster exactly for every sample');
+    console.log('PASS SHOPPING exact computed CSS and all four candidate rasters match repeated baseline rasters');
+   }else assert.ok(equalPixels(beforePng,afterPng),m.name+' mobile pixel drift')}
+  else {
+   if(after.overflow){const info=await page.evaluate(()=>({viewport:innerWidth,document:document.documentElement.scrollWidth,nodes:[...document.querySelectorAll('body *')].filter(n=>{const b=n.getBoundingClientRect();return b.width>0&&(b.right>innerWidth+1||b.left< -1)&&!n.closest('.carousel')}).slice(0,20).map(n=>({tag:n.tagName,id:n.id,cls:typeof n.className==='string'?n.className:'',rect:[n.getBoundingClientRect().x,n.getBoundingClientRect().width]}))}));console.log('OVERFLOW '+m.name+' '+name+' '+JSON.stringify(info))}
+   assert.equal(after.overflow,false,m.name+' horizontal overflow');
+   assert.ok(after.rects[m.shell][0][2]>Math.min(width,540),m.name+' wide shell not expanded');
+   const boxes=after.rects[m.cards];for(const b of boxes)assert.ok(b[0]>=-1&&b[0]+b[2]<=width+1&&b[2]>100&&b[3]>40,m.name+' card outside viewport '+JSON.stringify({name,width,height,b}));
+   if(m.name==='entertainment'){const p=after.rects['.sh9-program-feature'][0];assert.ok(p[0]>=-1&&p[0]+p[2]<=width+1&&p[2]>100&&p[3]>0,'program heading geometry '+JSON.stringify(p));if(width>=1050)assert.ok(Math.abs(boxes[0][1]-boxes[1][1])<80&&boxes[0][0]+boxes[0][2]<=boxes[1][0]+1,'media and books must be side by side '+JSON.stringify(boxes))}
+   if(m.dock){const dock=after.rects[m.dock][0];assert.ok(dock[1]+dock[3]<=height+1,m.name+' dock outside viewport');await page.locator(m.cards).last().scrollIntoViewIfNeeded();await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));assert.ok(await page.locator(m.cards).last().evaluate((n,dockSelector)=>n.getBoundingClientRect().bottom<=document.querySelector(dockSelector).getBoundingClientRect().top+1,m.dock),m.name+' dock overlap')}
+  }
+  console.log('PASS '+m.name+' '+name+' static isolated layout and navigation contract');
+  }catch(e){failures.push(m.name+' '+name+' '+e.message);console.error('FAIL '+failures.at(-1))}finally{await ctx.close()}
+ }
+ assert.deepEqual(failures,[],'All rollout cases must pass');
+}
+
 (async()=>{
  fs.mkdirSync(out,{recursive:true});
  writePhonePreview();
@@ -97,6 +166,7 @@ function writePhonePreview(){
   assert.equal(errors.length,0,'offline UAT page errors');
   await uat.close();
   console.log('PASS isolated phone UAT artifact: identical pixels, simulated tap, zero network');
+  await rolloutLayout(browser);
 
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

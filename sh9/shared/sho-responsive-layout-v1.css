@@ -38,3 +38,74 @@
  .sho-responsive-household .tile strong{font-size:clamp(20px,2vw,26px)}
  .sho-responsive-household .tile-top{flex-wrap:wrap}
 }
+
+/* Wave 1: independent opt-in scopes. Preserve every mobile rule <=600px. */
+@media(min-width:601px){
+ body[data-lp-module="travel"] .st-shell{width:min(100%,1199px);height:auto;min-height:100dvh;overflow:visible;padding:clamp(12px,2vw,24px) clamp(12px,2vw,24px) calc(100px + env(safe-area-inset-bottom,0px));gap:16px}
+ body[data-lp-module="travel"] .st-hero{aspect-ratio:auto;height:clamp(260px,48vw,420px)}
+ body[data-lp-module="travel"] .st-hero-image{object-fit:contain}
+ body[data-lp-module="travel"] .st-world{min-height:64px;grid-template-columns:repeat(4,minmax(0,1fr)) 54px}
+ body[data-lp-module="travel"] .st-city{font-size:13px}
+ body[data-lp-module="travel"] .st-time{font-size:19px}
+ body[data-lp-module="travel"] .st-grid{flex:none;grid-template-rows:none;grid-auto-rows:minmax(108px,auto);height:auto;gap:12px;padding:14px;border-radius:20px}
+ body[data-lp-module="travel"] .st-tile{min-height:108px;padding:12px 8px;gap:8px}
+ body[data-lp-module="travel"] .st-tile-orb{width:48px;height:48px}
+ body[data-lp-module="travel"] .st-tile-orb svg{width:28px;height:28px}
+ body[data-lp-module="travel"] .st-tile strong{font-size:16px}
+ body[data-lp-module="travel"] .st-tile small{font-size:12px}
+ body[data-lp-module="travel"] .st-nav{position:fixed;left:50%;bottom:calc(8px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(calc(100% - 24px),650px);margin:0;min-height:70px;z-index:15;border-radius:19px}
+ body.sho-responsive-finance main{width:min(100%,1199px);max-width:1199px;padding:clamp(16px,2.4vw,32px);gap:16px}
+ body.sho-responsive-finance .head h1{font-size:clamp(29px,3vw,40px)}
+ body.sho-responsive-finance .glass{padding:16px;min-width:0}
+ body.sho-responsive-finance .assistant-fold{padding:0}
+ body.sho-responsive-finance .assistant-fold>summary{padding:12px 16px}
+ body.sho-responsive-finance .assistant-body{padding:0 16px 16px;gap:12px}
+ body.sho-responsive-finance .grid .module{min-height:92px;padding:14px}
+ body.sho-responsive-finance .grid .module b{font-size:17px}
+ body.sho-responsive-finance .module small{font-size:13px}
+ body.sho-responsive-finance .actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(min-width:1050px){
+ body[data-lp-module="travel"] .st-shell{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);grid-template-rows:auto 1fr;align-content:start;align-items:start}
+ body[data-lp-module="travel"] .st-hero{grid-column:1;grid-row:1/3;height:auto;aspect-ratio:1402/1122}
+ body[data-lp-module="travel"] .st-world{grid-column:2;grid-row:1}
+ body[data-lp-module="travel"] .st-grid{grid-column:2;grid-row:2}
+ body.sho-responsive-finance main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;align-items:start}
+ body.sho-responsive-finance main>header,body.sho-responsive-finance main>.assistant-fold,body.sho-responsive-finance main>.foot{grid-column:1/-1}
+ body.sho-responsive-finance .actions{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+
+/* Wave 2: preserve Entertainment image hotspots through 650px.
+   Shopping and Sport opt in only above 600px. */
+@media(min-width:651px){
+ body[data-lp-module="entertainment"] .wrap{max-width:1199px;padding-bottom:100px}
+ body[data-lp-module="entertainment"] .mc-feature,
+ body[data-lp-module="entertainment"] .bs-entertainment-feature,
+ body[data-lp-module="entertainment"] .sh9-program-feature{min-width:0}
+ body[data-lp-module="entertainment"] nav.sh9-golden-fallback-v924{width:min(calc(100% - 24px),650px)!important}
+}
+@media(min-width:601px){
+ body[data-lp-module="shopping"] .app{width:min(100%,1199px);max-width:1199px}
+ body[data-lp-module="shopping"] .hero .hero-image{max-height:350px!important;object-fit:contain!important}
+ body[data-lp-module="shopping"][data-lp-v2="on"] #categoryGrid.categories{gap:12px!important;padding:0 16px 16px!important}
+ body[data-lp-module="shopping"] .bottomnav{width:min(calc(100% - 24px),650px)}
+ body[data-lp-module="shopping"] .gs-ref-shortcuts{padding-inline:16px!important}
+ body[data-lp-module="shopping"] .gs-ref-store-overview{margin-inline:16px!important}
+ body[data-lp-module="sport"] .sport-shell{width:min(100%,1199px);max-width:1199px;padding:12px 16px calc(88px + env(safe-area-inset-bottom,0px));gap:16px}
+ body[data-lp-module="sport"] .sport-hero{max-width:840px;margin-inline:auto}
+ body[data-lp-module="sport"] .sport-hero-art{max-height:420px;object-fit:contain}
+ body[data-lp-module="sport"] .sport-frame{height:max(520px,calc(100dvh - 100px))}
+ body[data-lp-module="sport"] .sport-menu > :is(button,a){font-size:clamp(11px,1.3vw,15px);padding:8px 10px;min-height:44px}
+ body[data-lp-module="sport"] nav.sh9-golden-fallback-v924{width:min(calc(100% - 24px),650px)!important}
+}
+@media(min-width:1050px){
+ body[data-lp-module="entertainment"] .wrap{display:grid;width:min(100%,1199px);grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:18px}
+ body[data-lp-module="entertainment"] .wrap>:is(section,footer){grid-column:1/-1;min-width:0;width:100%;max-width:100%;box-sizing:border-box}
+ body[data-lp-module="entertainment"] .wrap .row{min-width:0;width:100%;max-width:100%}
+ body[data-lp-module="entertainment"] .wrap .carousel{min-width:0;max-width:100%;width:100%;box-sizing:border-box}
+ body[data-lp-module="entertainment"] .wrap>.mc-feature,
+ body[data-lp-module="entertainment"] .wrap>.bs-entertainment-feature{grid-column:auto;width:100%;margin:0!important;left:auto;transform:none}
+ body[data-lp-module="entertainment"] .wrap>.sh9-program-feature{max-width:850px;justify-self:center}
+ body[data-lp-module="entertainment"] .wrap>.bs-entertainment-feature .books-promo.books-promo--immersive{min-height:0;height:auto;aspect-ratio:1.62}
+ body[data-lp-module="shopping"][data-lp-v2="on"] #categoryGrid.categories{grid-template-columns:repeat(6,minmax(0,1fr))!important}
+}
