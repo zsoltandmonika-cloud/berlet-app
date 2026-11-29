@@ -79,7 +79,15 @@ async function rolloutLayout(browser){
     assert.ok(hero.loaded&&hero.source.endsWith('/smart-valet-approved-hero-v4.avif'),v+' Wallet approved AVIF must decode before capture');
     console.log('WALLET_HERO_DECODED '+v+' '+JSON.stringify(hero));
    }
-   if(m.name==='shopping'){const missing=await page.locator('.hero-image,#categoryGrid img,.gs-ref-store-overview img').evaluateAll(nodes=>nodes.filter(n=>!n.complete||!n.naturalWidth).map(n=>n.getAttribute('src')));assert.deepEqual(missing,[],v+' shopping approved images must load')}
+   if(m.name==='shopping'){
+    const images=await page.locator('.hero-image,#categoryGrid img,.gs-ref-store-overview img').evaluateAll(async nodes=>Promise.all(nodes.map(async n=>{await n.decode();return {src:n.currentSrc,loaded:n.complete&&n.naturalWidth>0}})));
+    assert.ok(images.length>=19,v+' Shopping approved image inventory');
+    assert.deepEqual(images.filter(n=>!n.loaded),[],v+' shopping approved images must decode');
+    // Chromium can initially rasterize embedded SVG/WebP logos differently
+    // during the first full-page capture. Warm the complete raster equally
+    // for both archives before taking any measured screenshot.
+    await page.screenshot({animations:'disabled',fullPage:true});
+   }
   };
   const inspect=()=>page.evaluate(({selectors})=>({rects:Object.fromEntries(selectors.map(s=>[s,[...document.querySelectorAll(s)].map(n=>{const r=n.getBoundingClientRect();return [r.x,r.y,r.width,r.height]})])),nav:[...document.querySelectorAll('a,button')].map(n=>[n.getAttribute('href'),n.getAttribute('data-href'),n.getAttribute('data-nav'),n.getAttribute('id'),n.textContent]),overflow:document.documentElement.scrollWidth>innerWidth+1}),{selectors:m.selectors});
   const mobileShopping=m.name==='shopping'&&width<=600;
