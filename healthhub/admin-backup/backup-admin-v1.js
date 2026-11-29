@@ -32,7 +32,7 @@ async function graph(path,token){
  const u=new URL(path.startsWith('/')?path.slice(1):path,API);
  if(u.origin!=='https://graph.microsoft.com'||!u.pathname.startsWith('/v1.0/')||u.username||u.password)
   throw Error('Nem engedélyezett Graph-hivatkozás.');
- const r=await w.fetch(u.toString(),{method:'GET',headers:{Authorization:'Bearer '+token},cache:'no-store',redirect:'follow'});
+ const r=await w.fetch(u.toString(),{method:'GET',headers:{Authorization:'Bearer '+token},cache:'no-store',redirect:'error'});
  if(!r.ok)throw Error('OneDrive-olvasási hiba: HTTP '+r.status);
  return r.json();
 }
@@ -75,7 +75,21 @@ function validateCheckpoint(c,folder){
 }
 async function readFile(folder,file,token){
  // Fixed file paths; only strictly validated run/checkpoint identifiers enter these paths.
- return graph(ROOT+folder+'/'+file+':/content',token);
+ const meta=await graph(ROOT+folder+'/'+file+':?$select=id,name,size,file,@microsoft.graph.downloadUrl',token);
+ if(meta?.name!==file||!meta.file||!positive(meta.size)||meta.size>65536)throw Error('Érvénytelen státuszfájl.');
+ // Graph /content redirects with Authorization and can fail CORS in browser.
+ // Use the short-lived Microsoft download URL immediately, without bearer or cookies.
+ const raw=meta['@microsoft.graph.downloadUrl'];
+ if(typeof raw!=='string')throw Error('Státuszfájl letöltése nem elérhető.');
+ const u=new URL(raw);
+ if(u.protocol!=='https:'||u.username||u.password||u.port||
+    !/(^|\.)(1drv\.com|sharepoint\.com|onedrive\.live\.com|storage\.live\.com)$/i.test(u.hostname))
+  throw Error('Nem engedélyezett OneDrive letöltési cím.');
+ const r=await w.fetch(u.href,{method:'GET',credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',redirect:'error'});
+ if(!r.ok)throw Error('Státuszfájl nem olvasható.');
+ const body=await r.text();
+ if(!body||body.length>65536)throw Error('Érvénytelen státuszfájl méret.');
+ return JSON.parse(body);
 }
 async function checkFolder(folder,token){
  try{
