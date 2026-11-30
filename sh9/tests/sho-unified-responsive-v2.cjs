@@ -34,9 +34,9 @@ test('Original markup, navigation and scripts exactly recoverable; V1 CSS unchan
   assert.equal(s.replace(link,'').replace(' data-sho-responsive-v2="'+key+'"',''),git(p),p+' original source');
  }
  const launcher=await fs.readFile(path.join(root,'sh9/index.html'),'utf8');
- const previewGate="<script id=\"shoSmartLayoutPreviewGate\">(function(){try{if(new URLSearchParams(location.search).get('smartLayout')!=='1')return;document.documentElement.dataset.shoPreviewRequested='1';var s=document.createElement('script');s.src='/berlet-app/sh9/shared/sho-smart-layout-preview-v1.js?v=1';s.async=true;document.head.appendChild(s)}catch(_){}})();</script>\n";
- assert.equal(launcher.split(previewGate).length,2,'one exact opt-in gate');
- assert.equal(launcher.replace(previewGate,''),git('sh9/index.html'),'launcher unchanged except explicit preview gate');
+ const previewGate="<script id=\"shoSmartLayoutPreviewGate\">(function(){try{var q=new URLSearchParams(location.search).get('smartLayout');if(q!==null&&q!=='1')return;var m=matchMedia('(min-width:1050px)');function start(){if(!m.matches||document.documentElement.dataset.shoPreviewRequested==='1')return;document.documentElement.dataset.shoPreviewRequested='1';var s=document.createElement('script');s.src='/berlet-app/sh9/shared/sho-smart-layout-preview-v1.js?v=2';s.async=true;document.head.appendChild(s);m.removeEventListener('change',start)}if(m.matches)start();else m.addEventListener('change',start)}catch(_){}})();</script>\n";
+ assert.equal(launcher.split(previewGate).length,2,'one exact desktop gate');
+ assert.equal(launcher.replace(previewGate,''),git('sh9/index.html'),'launcher unchanged except approved desktop gate');
 });
 const origin='https://sho-v2.invalid';
 const prefix='/berlet-app/';
