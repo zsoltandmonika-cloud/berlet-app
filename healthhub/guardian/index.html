@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="hu">
+<html lang="hu" data-sho-space="workspace">
 <head>
 <!-- v1012: before first paint, keep the retired dock offscreen until SH9 replaces it.
      If the SH9 script cannot mount, restore the still-working (dark) fallback dock. -->
@@ -400,6 +400,7 @@ if(hhPackDefault||hhPackPreview.get("devicePack")==="v1053"||
 <link rel="stylesheet" href="./guardian-bkk-keyboard-premium-dark-v1196.css?v=1196-golden-standard">
 <link rel="stylesheet" href="./guardian-map-search-premium-dark-v1198.css?v=1198-map-suggestions-dark">
 <link rel="stylesheet" media="(min-width:601px)" href="../../sh9/shared/sho-responsive-layout-v1.css?v=5">
+<link rel="stylesheet" media="(min-width:1050px)" href="/berlet-app/sh9/shared/sho-intelligent-space-v1.css?v=1">
 </head>
 <body>
 <header id="sh9TransitHeaderV927" hidden aria-label="SH9 Smart Travel saját közlekedési térkép">
@@ -430,9 +431,9 @@ if(hhPackDefault||hhPackPreview.get("devicePack")==="v1053"||
   </div>
  <p id="sh9TransitStatusV927" role="status">A meglévő BKK-térkép betöltése…</p>
 </header>
-<div class="shell" data-hh-skin="lena-premium">
-<main>
- <section class="intro guardian-hero" aria-label="A jóváhagyott Léna és Buddy Family Guard nyitókép: színes esti Budapest, szívpajzs és családi térkép">
+<div class="shell" data-hh-skin="lena-premium" data-space-role="shell">
+<main data-space-role="layout">
+ <section class="intro guardian-hero" aria-label="A jóváhagyott Léna és Buddy Family Guard nyitókép: színes esti Budapest, szívpajzs és családi térkép" data-space-role="support">
 
    <div id="guardianTrioV845" class="hh-guardian-trio-v845" role="group" aria-label="Family Guard · Battery, GPS és Health napi állapot">
     <div id="guardianBatteryV841" class="guardian-battery-v841" data-level="unknown" data-charging="false"
@@ -500,8 +501,8 @@ if(hhPackDefault||hhPackPreview.get("devicePack")==="v1053"||
   </div>
   <button id="guardianProfileSwitch" class="guardian-standard-profile" type="button" aria-label="Profilváltás" title="Profilváltás">Zsolt ⇄</button>
  </section>
- <section class="map-card" aria-label="Guardian interaktív térkép">
-  <div id="guardianMap" role="region" aria-label="Interaktív Budapest térkép, érintéssel nagyítható és mozgatható"></div>
+ <section class="map-card" aria-label="Guardian interaktív térkép" data-space-role="primary">
+  <div id="guardianMap" role="region" aria-label="Interaktív Budapest térkép, érintéssel nagyítható és mozgatható" data-space-role="canvas"></div>
   <div id="guardianMapMessage" class="map-message" hidden role="status"></div>
   <span class="map-label" id="guardianMapLabel" hidden aria-hidden="true"></span>
   <button type="button" id="guardianMapSizeToggleV864" class="hh-map-size-toggle-v864" aria-label="Térkép teljes képernyőre nagyítása" aria-controls="guardianMap" aria-pressed="false" title="Teljes képernyő">
@@ -905,7 +906,7 @@ if(hhPackDefault||hhPackPreview.get("devicePack")==="v1053"||
  </details>
 </main>
 </div>
-<nav id="guardianHHNav" class="hhBottomNav" aria-label="HealthHub standard alsó navigáció">
+<nav id="guardianHHNav" class="hhBottomNav" aria-label="HealthHub standard alsó navigáció" data-space-role="dock">
  <a href="../index.html" aria-label="HealthHub kezdőlap"><span class="hhNavIcon" aria-hidden="true">⌂</span><span>Kezdőlap</span></a>
  <a href="../index.html?hhnav=health" aria-label="HealthRadar megnyitása"><span class="hhNavIcon" aria-hidden="true">♡</span><span>HealthRadar</span></a>
  <a href="../index.html?hhnav=timeline" aria-label="Idővonal megnyitása"><span class="hhNavIcon" aria-hidden="true">▣</span><span>Idővonal</span></a>
