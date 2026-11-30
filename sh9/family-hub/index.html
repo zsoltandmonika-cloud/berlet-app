@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="hu"><head>
+<html lang="hu" data-sho-batch="collection"><head><script id="shoBatchRollback">(function(){try{if(new URLSearchParams(location.search).get('smartLayout')==='0')document.documentElement.dataset.shoBatchOff='1'}catch(_){}})();</script><link rel="stylesheet" media="(min-width:601px) and (min-height:500px), (min-width:1050px)" href="/berlet-app/sh9/shared/sho-smart-layout-preview-v1.css?v=3">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#091628"><title>Family Hub · Family Tasks</title>
 <link rel="stylesheet" href="./family-tasks-v880.css?v=880"><link rel="stylesheet" href="./family-tasks-v881.css?v=909-profile-quick"><link rel="stylesheet" href="./family-failed-buddy-v1.css?v=1"><link rel="stylesheet" href="./family-tasks-smart-list-link-v1.css?v=2-highlight"><link rel="stylesheet" href="./family-tasks-priority-order-v1.css?v=1"><link rel="stylesheet" href="./family-status-note-v882.css?v=883-dictation">
@@ -9,7 +9,7 @@
 <script defer src="/berlet-app/sh9/shared/lena-premium-wave-v2.js?v=2-owner"></script>
 <link rel="stylesheet" media="(min-width:601px)" href="../shared/sho-responsive-layout-v1.css?v=4">
 </head><body data-lp-v2="on" data-lp-module="family">
-<main class="fh-shell">
+<main class="fh-shell" data-batch-role="shell">
   <section class="fh-hero glass has-photo" aria-label="Family Tasks · Mónika, Zsolt, Léna, Buddy és Corky a családi képen">
     <header class="fh-head">
       <a class="fh-module-badge" href="./" aria-label="Family Tasks megnyitása">Tasks</a>
@@ -36,10 +36,10 @@
   </nav>
   <div class="fh-tools"><input id="fhSearch" type="search" placeholder="🔎 Keresés feladatok, virág, csomag…" autocomplete="off" aria-label="Feladatok keresése"><button id="fhHiddenToggle" class="fh-hidden-toggle" type="button" aria-pressed="false" hidden>👁 Rejtettek</button></div>
   <p id="fhStatus" class="fh-status" role="status" aria-live="polite">Family Tasks betöltése…</p>
-  <section id="fhList" class="fh-list" aria-label="Feladatlista"></section>
+  <section id="fhList" class="fh-list" aria-label="Feladatlista" data-batch-role="grid"></section>
   <nav aria-label="Smart Notes" style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0"><a class="fh-tab" href="../smart-notes/">▤ Smart Notes</a><a class="fh-tab" href="../smart-notes/?new=1">＋ Új jegyzet</a></nav><button id="fhAdd" class="fh-new" type="button">＋ Új feladat</button>
 </main>
-<nav class="fh-standard-nav" aria-label="SH9 Golden Standard navigáció">
+<nav class="fh-standard-nav" aria-label="SH9 Golden Standard navigáció" data-batch-role="dock">
 <a href="../" aria-label="Kezdőlap"><svg viewBox="0 0 24 24"><path d="m3 11 9-8 9 8v10h-7v-7h-4v7H3z"/></svg><span>Kezdőlap</span></a>
 <a href="../../healthhub/index.html?sh9nav=timeline" aria-label="Idővonal"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg><span>Idővonal</span></a>
 <button id="fhNavBack" type="button" aria-label="Vissza"><svg viewBox="0 0 24 24"><path d="M19 12H5m7-7-7 7 7 7"/></svg><span>Vissza</span></button>
