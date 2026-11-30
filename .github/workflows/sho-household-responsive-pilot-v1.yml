@@ -16,6 +16,14 @@ on:
       - 'sh9/lifestyle/financial-center/index.html'
       - 'sh9/shared/sho-responsive-layout-v1.css'
       - 'sh9/tests/household-responsive-pilot-v1.cjs'
+      - 'sh9/tests/sho-unified-responsive-v2.cjs'
+      - 'sh9/shopping/smart-list.html'
+      - 'sh9/shopping/basket-matrix-v1.html'
+      - 'sh9/shopping/store-manager-v1.html'
+      - 'sh9/lifestyle/lena-capital/index.html'
+      - 'sh9/notification-center/index.html'
+      - 'sh9/smart-travel/public-transport/mav/index.html'
+      - 'sh9/smart-travel/public-transport/volan/index.html'
       - '.github/workflows/sho-household-responsive-pilot-v1.yml'
 permissions:
   contents: read
@@ -120,3 +128,18 @@ jobs:
           console.log('AUDIT_SUMMARY '+JSON.stringify({total,existing,differences}));
           assert.deepEqual(differences,[],'Regression failure set differs from original; investigate before release');
           NODE
+
+  unified-v2:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install pinned browser dependency
+        run: |
+          npm install --prefix "$RUNNER_TEMP/sho-v2" --no-save --no-audit --no-fund playwright@1.51.1
+          "$RUNNER_TEMP/sho-v2/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Compare original submenu layouts with unified V2
+        run: NODE_PATH="$RUNNER_TEMP/sho-v2/node_modules" node --test sh9/tests/sho-unified-responsive-v2.cjs
