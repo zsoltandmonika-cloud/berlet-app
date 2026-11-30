@@ -1,6 +1,6 @@
 <!doctype html>
-<html lang="hu">
-<head>
+<html lang="hu" data-sho-batch="analytics">
+<head><script id="shoBatchRollback">(function(){try{if(new URLSearchParams(location.search).get('smartLayout')==='0')document.documentElement.dataset.shoBatchOff='1'}catch(_){}})();</script><link rel="stylesheet" media="(min-width:601px) and (min-height:500px), (min-width:1050px)" href="/berlet-app/sh9/shared/sho-smart-layout-preview-v1.css?v=3">
 <!-- v1012: before first paint, keep the retired dock offscreen until SH9 replaces it.
      If the SH9 script cannot mount, restore the still-working (dark) fallback dock. -->
 <script id="hh-dock-boot-v1012">
@@ -194,7 +194,7 @@ body[data-sh9-golden-three="on"] #nutritionGoldenHeroHost > #sh9LauncherProfileV
 <script defer src="/berlet-app/sh9/shared/lena-premium-wave-v2.js?v=2-owner"></script>
 </head>
 <body data-lp-v2="on" data-lp-module="nutrition">
-<main class="shell">
+<main class="shell" data-batch-role="shell">
 <header class="top"><div class="controls"><button type="button" class="mini profile" id="profileBtn" title="Egyérintéses profilváltás">Zsolt ⇄</button></div></header>
 <div class="hh-nutrition-golden-hero-host" id="nutritionGoldenHeroHost">
 <section class="hero hh-nutrition-approved" id="nutritionApprovedHero" role="img" aria-label="HealthHub Nutrition: Léna és Buddy prémium borítókép"></section>
@@ -412,7 +412,7 @@ body[data-sh9-golden-three="on"] #nutritionGoldenHeroHost > #sh9LauncherProfileV
 <div class="notice">Az alap élelmiszerértékek tájékoztató becslések, a recept adagjai módosíthatók. A kalóriacél személyre szabott, az aktivitás külön jelenik meg és nincs automatikusan levonva. Nem orvosi táplálkozási javaslat.</div>
 <!-- v1136: Nutrition Dropbox utility relocated to the end of the page; original status and manual sync IDs preserved. -->
 <div class="hh-quick-sync-bar" id="hhNutritionSyncUtilityV1136" aria-label="Nutrition Dropbox-szinkron"><span class="hh-quick-sync-icon" aria-hidden="true">☁️</span><span id="hhQuickCloudState" class="hh-quick-sync-text" data-state="pending" role="status" aria-live="polite">Dropbox állapotának ellenőrzése…</span><button type="button" id="hhQuickCloudManual" class="hh-quick-sync-button" title="A receptek, képek és naplóadatok frissítése a Dropboxból" aria-label="Kedvencek szinkronizálása most">↻ Szinkron most</button></div>
-<nav class="hhBottomNav" id="nutritionHHNav" aria-label="HealthHub alsó navigáció">
+<nav class="hhBottomNav" id="nutritionHHNav" aria-label="HealthHub alsó navigáció" data-batch-role="dock">
   <a href="../index.html" aria-label="HealthHub kezdőlap"><span class="hhNavIcon" aria-hidden="true">⌂</span><span>Kezdőlap</span></a>
   <a href="../index.html?hhnav=health" aria-label="HealthRadar megnyitása"><span class="hhNavIcon" aria-hidden="true">♡</span><span>HealthRadar</span></a>
   <a href="../index.html?hhnav=timeline" aria-label="Idővonal megnyitása"><span class="hhNavIcon" aria-hidden="true">▣</span><span>Idővonal</span></a>
