@@ -33,7 +33,10 @@ test('Original markup, navigation and scripts exactly recoverable; V1 CSS unchan
   assert.equal(s.split(' data-sho-responsive-v2="'+key+'"').length,2,p+' one scope');
   assert.equal(s.replace(link,'').replace(' data-sho-responsive-v2="'+key+'"',''),git(p),p+' original source');
  }
- assert.equal(await fs.readFile(path.join(root,'sh9/index.html'),'utf8'),git('sh9/index.html'),'launcher unchanged');
+ const launcher=await fs.readFile(path.join(root,'sh9/index.html'),'utf8');
+ const previewGate="<script id=\"shoSmartLayoutPreviewGate\">(function(){try{if(new URLSearchParams(location.search).get('smartLayout')!=='1')return;document.documentElement.dataset.shoPreviewRequested='1';var s=document.createElement('script');s.src='/berlet-app/sh9/shared/sho-smart-layout-preview-v1.js?v=1';s.async=true;document.head.appendChild(s)}catch(_){}})();</script>\n";
+ assert.equal(launcher.split(previewGate).length,2,'one exact opt-in gate');
+ assert.equal(launcher.replace(previewGate,''),git('sh9/index.html'),'launcher unchanged except explicit preview gate');
 });
 const origin='https://sho-v2.invalid';
 const prefix='/berlet-app/';
