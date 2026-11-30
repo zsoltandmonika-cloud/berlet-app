@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="hu" data-sho-desktop="dashboard">
+<html lang="hu" data-sho-desktop="dashboard" data-sho-space="dashboard">
 <head>
 <script id="sh9-native-session-v1063">(function(){try{var q=new URLSearchParams(location.search);if(q.get('sh9native')==='1'&&Number(q.get('hhBuildCode'))>=40&&['zsolt','monika'].includes(q.get('hhOwner')))sessionStorage.setItem('hh-one-native-oauth-v1063','1')}catch(_){}})();</script>
 <meta charset="utf-8">
@@ -240,10 +240,11 @@ nav [data-sho-smart-connect="1"]>span{color:#66e9a4!important;font-weight:750!im
 <script defer src="/berlet-app/sh9/shared/lena-premium-wave-v2.js?v=2-owner"></script>
 <link rel="stylesheet" media="(min-width:601px)" href="./shared/sho-responsive-layout-v1.css?v=4">
 <link rel="stylesheet" media="(min-width:1050px)" href="./shared/sho-desktop-layout-v1.css?v=2">
+<link rel="stylesheet" media="(min-width:1050px)" href="/berlet-app/sh9/shared/sho-intelligent-space-v1.css?v=1">
 </head>
 <body data-lp-v2="on" data-lp-module="launcher">
-<main class="shell">
-<section class="head hero" aria-label="SHO · Smart Hub One főoldal">
+<main class="shell" data-space-role="shell">
+<section class="head hero" aria-label="SHO · Smart Hub One főoldal" data-space-role="support">
 <div class="orbit" aria-hidden="true"></div>
 
 <button id="status" class="led" style="display:none" type="button" aria-label="Régi rendszerállapot"></button>
@@ -293,12 +294,12 @@ nav [data-sho-smart-connect="1"]>span{color:#66e9a4!important;font-weight:750!im
 </div>
 <div class="hero-demo"><button type="button" id="pinLauncher" class="pill" hidden>📌 Bérlet megnyitása</button></div>
 </section>
-<section class="info" role="group" aria-label="Dátum, időjárás és naptár">
+<section class="info" role="group" aria-label="Dátum, időjárás és naptár" data-space-role="information">
 <button type="button" data-demo="date"><b id="dateHeading">DÁTUM</b><strong id="date"></strong><small id="nameDay">Névnap betöltése…</small></button>
 <button type="button" data-demo="weather"><b id="weatherHeading">IDŐJÁRÁS</b><strong id="wxValue">Betöltés…</strong><small id="wxSub">Budapest</small></button>
 <a class="sh9-calendar-click-target" id="sh9CalendarCell" href="https://outlook.live.com/calendar/0/view/month" target="_self" rel="noopener noreferrer external" data-calendar-view="month" data-status="pending" aria-label="Outlook havi naptár megnyitása"><b id="calendarHeading">NAPTÁR</b><span id="sh9CalendarSummary" class="sh9-calendar-summary"><strong id="sh9CalendarValue">Nincs összekötve</strong><small id="sh9CalendarSub">Agenda megnyitása</small></span><strong id="calStrong" hidden>Outlook</strong><small id="calSmall" hidden>Agenda</small></a>
 </section>
-<section class="module-board" aria-label="Modulok">
+<section class="module-board" aria-label="Modulok" data-space-role="controls">
 <div class="module-grid" id="moduleGrid">
 <button class="tile" data-module="Egészség" type="button" onclick="location.assign('/berlet-app/healthhub/')"><span class="sym"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 7.5a5 5 0 0 0-8 0 5 5 0 0 0-8 0c-3 3 0 7 8 13 8-6 11-10 8-13Z"/><path d="M6 12h4l2-3 2 6 2-3h2"/></svg></span><b>Egészség</b></button>
 <button class="tile" data-module="Biztonság" type="button" onclick="location.assign('/berlet-app/healthhub/guardian/')"><span class="sym"><span class="sho-security-emblem" aria-hidden="true">🛡️</span></span><b>Biztonság</b></button>
@@ -314,7 +315,7 @@ nav [data-sho-smart-connect="1"]>span{color:#66e9a4!important;font-weight:750!im
 <button class="tile" data-module="Alvás" type="button" onclick="location.assign('/berlet-app/healthhub/sleep-one/?source=sho')" aria-label="Alvás megnyitása"><span class="sym"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" style="stroke:#FFC15A"><path d="M20 15.5A8.5 8.5 0 0 1 8.5 4 8.5 8.5 0 1 0 20 15.5Z"/><path d="m18.5 3 .8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg></span><b>Alvás</b></button>
 </div>
 </section>
-<nav class="nav" aria-label="SHO Golden Standard navigáció" data-sh9-golden-bottom-nav="on">
+<nav class="nav" aria-label="SHO Golden Standard navigáció" data-sh9-golden-bottom-nav="on" data-space-role="dock">
 <button type="button" class="active" id="home" data-sh9-bottom-role="home"><svg viewBox="0 0 24 24"><path d="m3 11 9-8 9 8v10h-7v-7h-4v7H3z"/></svg><span>Kezdőlap</span></button>
 <button type="button" id="ask" data-nav="Ask Léna" data-sh9-bottom-role="ask"><svg viewBox="0 0 24 24"><path d="M20.5 11.3c0 4.5-3.7 8.2-8.2 8.2-1.5 0-3-.4-4.2-1.1L3 20l1.5-4.6A8.25 8.25 0 1 1 20.5 11.3Z"/><path d="M9 11h6"/></svg><span>Kérdezd Lénát</span></button>
 <button type="button" id="back" data-sho-smart-connect="1" aria-label="Smart Connect megnyitása" title="Smart Connect"><svg class="sho-sc-taskbar-icon" viewBox="0 0 24 24" fill="none" stroke="#66e9a4" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M22 16.92v3a2 2 0 0 1-2.18 2A19.79 19.79 0 0 1 11.19 18.85a19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.09 4.18 2 2 0 0 1 4.08 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.24a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span style="color:#66e9a4">SC</span></button>
