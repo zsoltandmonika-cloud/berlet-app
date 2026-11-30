@@ -160,10 +160,10 @@
    No universal selectors, app runtime, control visibility, or data logic changes. */
 @media (min-width:601px){
  html[data-sho-responsive-v2]{
-  --sho-v2-shell:1120px;
+  --sho-v2-shell:1199px;
   --sho-v2-content:840px;
   --sho-v2-gutter:clamp(16px,2.4vw,32px);
-  --sho-v2-gap:clamp(12px,1.5vw,20px);
+  --sho-v2-gap:clamp(14px,1.6vw,22px);
  }
  html[data-sho-responsive-v2="list"] body>.shell,
  html[data-sho-responsive-v2="basket"] body>main,
