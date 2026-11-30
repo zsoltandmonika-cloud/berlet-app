@@ -19,6 +19,7 @@ const registry=[
  ['sh9/smart-travel/public-transport/mav/index.html','rail','#app'],
  ['sh9/smart-travel/public-transport/volan/index.html','bus','#app']
 ];
+const stripSpace=s=>s.replace(/ data-sho-space="(?:dashboard|workspace)"/g,'').replace(/ data-space-role="[a-z]+"/g,'').replace('<link rel="stylesheet" media="(min-width:1050px)" href="/berlet-app/sh9/shared/sho-intelligent-space-v1.css?v=1">\n','');
 const git=p=>execFileSync('git',['show',base+':'+p],{cwd:root,encoding:'utf8',maxBuffer:8e6});
 test('Original markup, navigation and scripts exactly recoverable; V1 CSS unchanged',async()=>{
  const old=git(css),now=await fs.readFile(path.join(root,css),'utf8');
@@ -37,7 +38,7 @@ test('Original markup, navigation and scripts exactly recoverable; V1 CSS unchan
  const desktopLink='<link rel="stylesheet" media="(min-width:1050px)" href="./shared/sho-desktop-layout-v1.css?v=2">';
  assert.equal(launcher.split(desktopLink).length,2,'one desktop pilot link');
  assert.equal(launcher.split(' data-sho-desktop="dashboard"').length,2,'one desktop pilot scope');
- assert.equal(launcher.replace(desktopLink+'\n','').replace(' data-sho-desktop="dashboard"',''),git('sh9/index.html'),'launcher source exactly preserved apart from pilot scope/link');
+ assert.equal(stripSpace(launcher).replace(desktopLink+'\n','').replace(' data-sho-desktop="dashboard"',''),git('sh9/index.html'),'launcher source exactly preserved apart from pilot scope/link');
 });
 const origin='https://sho-v2.invalid';
 const prefix='/berlet-app/';
@@ -67,7 +68,17 @@ async function inspect(browser,tree,entry,selector,width,height,pilot=null){
    const controls=[...document.querySelectorAll('button,a,input,select,textarea')].map(n=>({tag:n.tagName,id:n.id,href:n.getAttribute('href'),hidden:!n.getClientRects().length,rect:rect(n)}));
    return {shell:rect(shell),scrollWidth:document.documentElement.scrollWidth,controls};
   },selector);
-  if(pilot){
+  if(pilot?.workspace){
+   if(pilot.transit)await page.evaluate(()=>{document.documentElement.dataset.sh9Transit='on';for(const n of document.querySelectorAll('#sh9TransitHeaderV927,#sh9TransitNavV927'))n.hidden=false});
+   if(pilot.fullscreen)await page.evaluate(()=>document.querySelector('.map-card').classList.add('hh-map-full-v819'));
+   result.workspace=await page.evaluate(()=>{
+    const box=n=>{const r=n.getBoundingClientRect();return [r.x,r.y,r.width,r.height]};
+    const selectors=['.shell','.guardian-hero','.map-card','#guardianMap','#guardianHHNav','#guardianFollow','#guardian3D','#guardianSatelliteV1033','#guardianMapSizeToggleV864'];
+    return {rects:Object.fromEntries(selectors.map(s=>[s,box(document.querySelector(s))])),overflow:document.documentElement.scrollWidth>innerWidth+1};
+   });
+   const png=await page.screenshot({animations:'disabled',path:pilot.screenshot||undefined});
+   result.raster=require('node:crypto').createHash('sha256').update(png).digest('hex');
+  }else if(pilot){
    result.layout=await page.evaluate(()=>{
     const box=n=>{const r=n.getBoundingClientRect();return [r.x,r.y,r.width,r.height]};
     const hero=document.querySelector('.head'),board=document.querySelector('.module-board'),grid=document.querySelector('.module-grid'),nav=document.querySelector('.shell>nav.nav');
@@ -127,7 +138,7 @@ test('Golden Desktop pilot: actual SHO entry, both profiles, exact mobile/tablet
   await fs.mkdir(output,{recursive:true});
   execFileSync('git',['worktree','add','--detach',previous,ref],{cwd:root,stdio:'ignore'});
   const src=await fs.readFile(path.join(root,entry),'utf8');
-  assert.equal(src.replace(' data-sho-desktop="dashboard"','').replace('<link rel="stylesheet" media="(min-width:1050px)" href="./shared/sho-desktop-layout-v1.css?v=2">\n',''),await fs.readFile(path.join(previous,entry),'utf8'));
+  assert.equal(stripSpace(src).replace(' data-sho-desktop="dashboard"','').replace('<link rel="stylesheet" media="(min-width:1050px)" href="./shared/sho-desktop-layout-v1.css?v=2">\n',''),await fs.readFile(path.join(previous,entry),'utf8'));
   browser=await chromium.launch();
   const identity=x=>x.controls.map(({tag,id,href,hidden})=>({tag,id,href,hidden}));
   for(const [w,h] of [[412,915],[915,412],[768,1024],[1024,768],[1050,700],[1440,900],[1920,1080],[1920,920]])for(const profile of ['z','m']){
@@ -155,6 +166,49 @@ test('Golden Desktop pilot: actual SHO entry, both profiles, exact mobile/tablet
     if(w>=1440){assert.ok(x.docHeight<=h+1,name+' no page scrolling');assert.ok(x.boardScroll<=1,name+' all 12 tiles visible');assert.ok(x.board[1]+x.board[3]<=x.nav[1]+1,name+' no dock overlap');}
    }
    console.log('DESKTOP_PILOT_PASS '+name+' '+JSON.stringify(b.layout));
+  }
+ }finally{
+  if(browser)await browser.close();
+  try{execFileSync('git',['worktree','remove','--force',previous],{cwd:root,stdio:'ignore'});}catch(_){}
+  await fs.rm(tmp,{recursive:true,force:true});
+ }
+});
+
+test('Intelligent space engine: idempotent annotation, untouched source, Guardian workspace and protected modes', {timeout:300000},async()=>{
+ const entry='healthhub/guardian/index.html',ref='4afd8d13cfd5288f64a5fe6f1e73bca4d6ddf96e';
+ const report=JSON.parse(execFileSync('python3',['sh9/devtools/intelligent-space.py','--path','sh9/index.html','--path',entry],{cwd:root,encoding:'utf8'}));
+ assert.equal(report.counts['already-integrated'],2,'actual engine recognizes both pilot pages');
+ const tmp=await fs.mkdtemp(path.join(os.tmpdir(),'sho-space-')),previous=path.join(tmp,'base');
+ const output=process.env.SHO_DESKTOP_PREVIEW_DIR||path.join(tmp,'screens');
+ let browser;
+ try{
+  await fs.mkdir(output,{recursive:true});
+  execFileSync('git',['worktree','add','--detach',previous,ref],{cwd:root,stdio:'ignore'});
+  assert.equal(stripSpace(await fs.readFile(path.join(root,entry),'utf8')),await fs.readFile(path.join(previous,entry),'utf8'),'original Guardian source exactly recoverable');
+  browser=await chromium.launch();
+  const identity=x=>x.controls.map(({tag,id,href,hidden})=>({tag,id,href,hidden}));
+  for(const [w,h] of [[412,915],[915,412],[768,1024],[1024,768],[1440,900],[1920,1080],[1920,920]])for(const profile of ['z','m']){
+   const name='guardian-'+w+'x'+h+'-'+profile;
+   const opts={workspace:true,profile};
+   const [a,b]=await Promise.all([inspect(browser,previous,entry,'.shell',w,h,{...opts,screenshot:path.join(output,name+'-before.png')}),inspect(browser,root,entry,'.shell',w,h,{...opts,screenshot:path.join(output,name+'-after.png')})]);
+   assert.deepEqual(identity(b),identity(a),name+' controls/links');
+   if(w<1050){assert.deepEqual(b,a,name+' unchanged geometry/raster');}
+   else{
+    const x=b.workspace.rects,hero=x['.guardian-hero'],map=x['#guardianMap'],shell=x['.shell'];
+    assert.equal(b.workspace.overflow,false,name+' no horizontal overflow');
+    assert.ok(shell[2]>=w-1,name+' full shell');
+    assert.ok(map[2]>=w*.6&&map[3]>=h*.75,name+' primary map area');
+    assert.ok(hero[0]+hero[2]<=map[0]+1,name+' side-by-side');
+    for(const id of ['#guardianFollow','#guardian3D','#guardianSatelliteV1033','#guardianMapSizeToggleV864']){
+     const t=x[id];assert.ok(t[2]>0&&t[3]>0&&t[0]>=map[0]-2&&t[0]+t[2]<=map[0]+map[2]+2,name+' controls within map');
+    }
+   }
+   console.log('SPACE_ENGINE_PASS '+name+' '+JSON.stringify(b.workspace));
+  }
+  for(const mode of ['transit','fullscreen']){
+   const opts={workspace:true,profile:'z',[mode]:true};
+   const [a,b]=await Promise.all([inspect(browser,previous,entry,'.shell',1920,1080,opts),inspect(browser,root,entry,'.shell',1920,1080,opts)]);
+   assert.deepEqual(b.workspace,a.workspace,mode+' protected geometry');
   }
  }finally{
   if(browser)await browser.close();
