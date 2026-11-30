@@ -130,7 +130,7 @@ test('Golden Desktop pilot: actual SHO entry, both profiles, exact mobile/tablet
   assert.equal(src.replace(' data-sho-desktop="dashboard"','').replace('<link rel="stylesheet" media="(min-width:1050px)" href="./shared/sho-desktop-layout-v1.css?v=1">\n',''),await fs.readFile(path.join(previous,entry),'utf8'));
   browser=await chromium.launch();
   const identity=x=>x.controls.map(({tag,id,href,hidden})=>({tag,id,href,hidden}));
-  for(const [w,h] of [[360,640],[412,915],[768,1024],[1024,768],[1050,700],[1440,900],[1920,1080],[1920,920]])for(const profile of ['z','m']){
+  for(const [w,h] of [[360,640],[412,915],[915,412],[768,1024],[1024,768],[1050,700],[1440,900],[1920,1080],[1920,920]])for(const profile of ['z','m']){
    const name=w+'x'+h+'-'+profile;
    const [a,b]=await Promise.all([inspect(browser,previous,entry,'.shell',w,h,{profile,screenshot:path.join(output,name+'-before.png')}),inspect(browser,root,entry,'.shell',w,h,{profile,screenshot:path.join(output,name+'-after.png')})]);
    assert.deepEqual(identity(b),identity(a),name+' controls/links');
