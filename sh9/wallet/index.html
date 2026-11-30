@@ -1,6 +1,6 @@
 <!doctype html>
-<html lang="hu">
-<head>
+<html lang="hu" data-sho-batch="collection">
+<head><script id="shoBatchRollback">(function(){try{if(new URLSearchParams(location.search).get('smartLayout')==='0')document.documentElement.dataset.shoBatchOff='1'}catch(_){}})();</script><link rel="stylesheet" media="(min-width:601px) and (min-height:500px), (min-width:1050px)" href="/berlet-app/sh9/shared/sho-smart-layout-preview-v1.css?v=3">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1425">
@@ -25,7 +25,7 @@
 <link rel="stylesheet" media="(min-width:601px)" href="../shared/sho-responsive-layout-v1.css?v=4">
 </head>
 <body data-lp-v2="on" data-lp-module="wallet">
-<main class="sv-shell" id="svApp">
+<main class="sv-shell" id="svApp" data-batch-role="shell">
  <header class="sv-hero hero" aria-label="SHO Smart Valet">
   <picture class="sv-hero-picture">
    <source srcset="./smart-valet-approved-hero-v4.avif" type="image/avif">
@@ -151,7 +151,7 @@
   <div class="sv-vault-note"><span aria-hidden="true">♢</span><span data-i18n="vaultNote">A Secure Vault csak hitelesítés és privát tárolás bevezetése után fogad valódi okmányokat. Fizetési kártyaadatot ne tölts fel.</span></div>
  </div>
 
- <nav class="sv-bottom nav" aria-label="SH9 Golden Standard navigáció" data-sh9-golden-bottom-nav="on">
+ <nav class="sv-bottom nav" aria-label="SH9 Golden Standard navigáció" data-sh9-golden-bottom-nav="on" data-batch-role="dock">
   <a href="../" data-sh9-bottom-role="home"><svg viewBox="0 0 24 24"><path d="m3 11 9-8 9 8v10h-7v-7h-4v7H3z"/></svg><span>Kezdőlap</span></a>
   <a href="../../healthhub/index.html?sh9nav=admin&amp;sh9cfg=asklena" data-sh9-bottom-role="ask"><svg viewBox="0 0 24 24"><path d="M20.5 11.3c0 4.5-3.7 8.2-8.2 8.2-1.5 0-3-.4-4.2-1.1L3 20l1.5-4.6A8.25 8.25 0 1 1 20.5 11.3Z"/><path d="M9 11h6"/></svg><span>Kérdezd Lénát</span></a>
   <button type="button" id="svBack"><svg viewBox="0 0 24 24"><path d="M19 12H5m7-7-7 7 7 7"/></svg><span>Vissza</span></button>
