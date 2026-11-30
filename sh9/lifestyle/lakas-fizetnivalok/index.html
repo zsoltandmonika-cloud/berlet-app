@@ -249,7 +249,7 @@ main{padding:9px 10px 112px}
 </head>
 <body>
 <div id="syncToast" class="sync-toast"></div>
-<div class="phone">
+<div class="phone" data-batch-role="shell">
   <header>
     <a class="sho-back" href="../financial-center/?v=2" aria-label="Vissza a Léna Financial Centerbe">‹ &nbsp; Financial Center</a>
     <div class="header-row">
@@ -258,7 +258,7 @@ main{padding:9px 10px 112px}
     </div>
   </header>
 
-  <main data-batch-role="shell">
+  <main>
     <div id="saveMsg" class="save-msg" style="display:none"><b>Mentés kész</b>Az adat telefonon megmarad appbezárás után is.</div>
 
     <section id="dashboard" class="screen active">
@@ -424,7 +424,7 @@ main{padding:9px 10px 112px}
     </section>
   </main>
 
-  <nav>
+  <nav data-batch-role="dock">
     <div class="nav-grid">
       <button class="active" data-tab="dashboard" onclick="switchTab('dashboard')">Főoldal</button>
       <button data-tab="payments" onclick="switchTab('payments')">Fizetnivalók</button>
