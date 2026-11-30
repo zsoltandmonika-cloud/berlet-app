@@ -9,8 +9,8 @@ const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 const baseline='2910bdbf604b0fda0dda4556b8cc460aef0a7ca0';
 const index='healthhub/index.html';
 const css=read('healthhub/hh-responsive-home-pilot-v1.css');
-const marker='  // Wave 6 experimental Home layout; explicitly opt in, never change classic fallback.';
-test('Only explicit premium URL opt-in can change the reconstructed document',()=>{
+const marker='  // Unified V2: default wide premium layout; explicit hhresponsive=0 retains legacy.';
+test('Default wide premium layout with explicit legacy opt-out; bootstrap reversal',()=>{
  const old=execFileSync('git',['show',baseline+':'+index],{cwd:root,encoding:'utf8',maxBuffer:2e6});
  const src=read(index);
  assert.equal(src.split(marker).length,2);
@@ -18,7 +18,7 @@ test('Only explicit premium URL opt-in can change the reconstructed document',()
  const end=src.indexOf("\n",src.indexOf("?'<link rel=",start));
  assert.ok(end>start);
  const injected=src.slice(start,end);
- assert.ok(injected.includes("premiumEntry&&new URLSearchParams(location.search).get('hhresponsive')==='1'"));
+ assert.ok(injected.includes("premiumEntry&&new URLSearchParams(location.search).get('hhresponsive')!=='0'"));
  assert.ok(injected.includes('media="(min-width:601px)"'));
  assert.equal(src.slice(end,end+2),"\n\n");
  const reverted=src.slice(0,start)+src.slice(end+2);
