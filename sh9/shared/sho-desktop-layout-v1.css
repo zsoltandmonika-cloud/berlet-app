@@ -1,0 +1,109 @@
+/* Golden Standard Desktop: content-priority layout with bounded controls.
+   Desktop-only pilot. Keep the existing tablet and mobile cascade untouched.
+   Use actual viewport dimensions, not a forced 16:9 canvas. */
+@media (min-width:1050px){
+  html[data-sho-desktop="dashboard"]{
+    --desktop-gap:clamp(12px,1vw,22px);
+    --desktop-edge:clamp(12px,1vw,20px);
+    --desktop-dock:64px;
+    --desktop-tile-height:clamp(92px,12dvh,132px);
+    --desktop-control-width:300px;
+  }
+  html[data-sho-desktop="dashboard"] body[data-lp-module="launcher"]>.shell{
+    box-sizing:border-box;
+    display:grid;
+    grid-template-columns:minmax(0, 1fr) minmax(0,2fr);
+    grid-template-rows:auto auto;
+    grid-template-areas:"hero info" "hero modules";
+    align-content:center;
+    width:100%;
+    max-width:none;
+    height:auto;
+    min-height:100dvh;
+    max-height:none;
+    margin:0;
+    gap:var(--desktop-gap);
+    padding:var(--desktop-edge) var(--desktop-edge) calc(var(--desktop-dock) + var(--desktop-edge) + env(safe-area-inset-bottom,0px));
+    overflow:visible;
+    align-items:stretch;
+  }
+  html[data-sho-desktop="dashboard"] .shell>.head{
+    grid-area:hero;
+    height:auto;
+    min-width:0;
+    min-height:0;
+    padding-bottom:84px;
+    background-color:#061329;
+    background-size:contain;
+    background-position:center center;
+    background-origin:content-box;
+    background-repeat:no-repeat;
+  }
+  html[data-sho-desktop="dashboard"] .head .sho-unified-dock{
+    left:10px;right:10px;bottom:10px;height:64px;
+  }
+  html[data-sho-desktop="dashboard"] .head .sho-dock-title{font-size:clamp(12px,.85vw,16px)}
+  html[data-sho-desktop="dashboard"] .head .sho-dock-icon{width:26px;height:26px;flex-basis:26px}
+  html[data-sho-desktop="dashboard"] .head .hero-demo{bottom:82px}
+  html[data-sho-desktop="dashboard"] .shell>.info{
+    grid-area:info;
+    min-width:0;
+    min-height:clamp(112px,17dvh,176px);
+    height:auto;
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.4fr);
+  }
+  html[data-sho-desktop="dashboard"] .info>button,
+  html[data-sho-desktop="dashboard"] #sh9CalendarCell.sh9-calendar-click-target{
+    padding:clamp(10px,1vw,18px)!important;
+    gap:5px!important;
+  }
+  html[data-sho-desktop="dashboard"] .info b{font-size:clamp(12px,.85vw,16px)}
+  html[data-sho-desktop="dashboard"] .info strong,
+  html[data-sho-desktop="dashboard"] #sh9CalendarValue{font-size:clamp(15px,1.05vw,21px)!important;line-height:1.25!important}
+  html[data-sho-desktop="dashboard"] .info small,
+  html[data-sho-desktop="dashboard"] #sh9CalendarSub{font-size:clamp(12px,.8vw,15px)!important;line-height:1.25!important}
+  html[data-sho-desktop="dashboard"] body[data-lp-module="launcher"] .shell>.module-board{
+    grid-area:modules;
+    min-width:0;min-height:0;
+    padding:var(--desktop-gap);
+    overflow-y:auto;
+    border-radius:18px;
+  }
+  html[data-sho-desktop="dashboard"] body[data-lp-module="launcher"] .module-grid{
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,var(--desktop-control-width)));
+    grid-auto-rows:var(--desktop-tile-height);
+    justify-content:center;
+    align-content:start;
+    gap:var(--desktop-gap);
+    min-height:0;
+  }
+  html[data-sho-desktop="dashboard"] body[data-lp-module="launcher"] .module-grid .tile{
+    height:100%;min-height:0;max-height:132px;
+    min-width:0;
+    padding:clamp(10px,1vw,20px);
+    gap:clamp(6px,.65vw,12px);
+    flex-direction:row;justify-content:flex-start;text-align:left;
+  }
+  html[data-sho-desktop="dashboard"] body[data-lp-module="launcher"] .module-grid .tile.wallet{grid-column:auto}
+  html[data-sho-desktop="dashboard"] body[data-lp-module="launcher"] .module-grid .tile .sym{
+    width:clamp(36px,3vw,48px);height:clamp(36px,3vw,48px);flex:0 0 auto;
+  }
+  html[data-sho-desktop="dashboard"] .module-grid .tile .sym svg{width:58%;height:58%}
+  html[data-sho-desktop="dashboard"] .module-board .tile .sho-security-emblem{font-size:clamp(24px,2vw,32px)}
+  html[data-sho-desktop="dashboard"] body[data-lp-module="launcher"] .module-grid .tile b{
+    font-size:clamp(13px,1vw,18px);
+    text-align:left;overflow-wrap:anywhere;
+  }
+  html[data-sho-desktop="dashboard"] body[data-lp-module="launcher"] .shell>nav.nav[data-sh9-golden-bottom-nav="on"]{
+    width:100%;max-width:none;min-height:var(--desktop-dock);
+    height:calc(var(--desktop-dock) + env(safe-area-inset-bottom,0px));
+    grid-template-columns:repeat(5,minmax(0,180px));justify-content:center;
+  }
+  html[data-sho-desktop="dashboard"] .nav span{font-size:clamp(12px,.85vw,16px)}
+}
+@media(min-width:1600px){
+  html[data-sho-desktop="dashboard"] body[data-lp-module="launcher"] .module-grid{
+    grid-template-columns:repeat(4,minmax(0,var(--desktop-control-width)));
+  }
+}

@@ -15,6 +15,10 @@ on:
       - 'sh9/lifestyle/smart-home/index.html'
       - 'sh9/lifestyle/financial-center/index.html'
       - 'sh9/shared/sho-responsive-layout-v1.css'
+      - 'sh9/shared/sho-desktop-layout-v1.css'
+      - 'sh9/shared/sho-intelligent-space-v1.css'
+      - 'sh9/devtools/intelligent-space.py'
+      - 'sh9/devtools/device-preview.html'
       - 'sh9/tests/household-responsive-pilot-v1.cjs'
       - 'sh9/tests/sho-unified-responsive-v2.cjs'
       - 'sh9/shopping/smart-list.html'
@@ -142,4 +146,13 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/sho-v2" --no-save --no-audit --no-fund playwright@1.51.1
           "$RUNNER_TEMP/sho-v2/node_modules/.bin/playwright" install --with-deps chromium
       - name: Compare original submenu layouts with unified V2
-        run: NODE_PATH="$RUNNER_TEMP/sho-v2/node_modules" node --test sh9/tests/sho-unified-responsive-v2.cjs
+        run: |
+          mkdir -p "$RUNNER_TEMP/sho-desktop-preview"
+          python3 sh9/devtools/intelligent-space.py > "$RUNNER_TEMP/sho-desktop-preview/space-inventory.json"
+          NODE_PATH="$RUNNER_TEMP/sho-v2/node_modules" SHO_DESKTOP_PREVIEW_DIR="$RUNNER_TEMP/sho-desktop-preview" node --test sh9/tests/sho-unified-responsive-v2.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sho-desktop-pilot-before-after
+          path: ${{ runner.temp }}/sho-desktop-preview
+          retention-days: 7
