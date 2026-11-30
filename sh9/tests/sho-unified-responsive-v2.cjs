@@ -17,7 +17,11 @@ const registry=[
  ['sh9/lifestyle/lena-capital/index.html','capital','main'],
  ['sh9/notification-center/index.html','notifications','.nc-shell'],
  ['sh9/smart-travel/public-transport/mav/index.html','rail','#app'],
- ['sh9/smart-travel/public-transport/volan/index.html','bus','#app']
+ ['sh9/smart-travel/public-transport/volan/index.html','bus','#app'],
+ ['sh9/smart-travel/public-transport/index.html','public-transport','main.transport-grand',7],
+ ['sh9/smart-travel/public-transport/bkk/grand-concept/index.html','bkk-grand','#app',7],
+ ['sh9/smart-travel/public-transport/smart-trip/index.html','smart-trip','.st22-shell',7],
+ ['sh9/smart-travel/my-trips/index.html','my-trips','.mt-shell',7]
 ];
 const git=p=>execFileSync('git',['show',base+':'+p],{cwd:root,encoding:'utf8',maxBuffer:8e6});
 test('Original markup, navigation and scripts exactly recoverable; V1 CSS unchanged',async()=>{
@@ -25,13 +29,15 @@ test('Original markup, navigation and scripts exactly recoverable; V1 CSS unchan
  assert.ok(now.startsWith(old+'\n'),'append-only shared CSS');
  const addition=now.slice(old.length);
  assert.doesNotMatch(addition,/display\s*:\s*none|visibility\s*:|pointer-events\s*:/);
- assert.deepEqual([...addition.matchAll(/@media\s*\(min-width:(\d+)px\)/g)].map(x=>Number(x[1])),[601,1050]);
+ assert.deepEqual([...addition.matchAll(/@media\s*\(min-width:(\d+)px\)/g)].map(x=>Number(x[1])),[601,1050,601]);
+ assert.ok(now.startsWith(execFileSync('git',['show','d76f79bc2837dce99521bd0b03c6e41b2fab4f72:'+css],{cwd:root,encoding:'utf8'})+'\n'),'previous accepted V2 rules preserved exactly');
  assert.match(addition,/--sho-v2-shell:1199px/);
- for(const [p,key] of registry){
+ for(const [p,key,,version=6] of registry){
+  const entryLink=link.replace('?v=6','?v='+version);
   const s=await fs.readFile(path.join(root,p),'utf8');
-  assert.equal(s.split(link).length,2,p+' one stylesheet');
+  assert.equal(s.split(entryLink).length,2,p+' one stylesheet');
   assert.equal(s.split(' data-sho-responsive-v2="'+key+'"').length,2,p+' one scope');
-  assert.equal(s.replace(link,'').replace(' data-sho-responsive-v2="'+key+'"',''),git(p),p+' original source');
+  assert.equal(s.replace(entryLink,'').replace(' data-sho-responsive-v2="'+key+'"',''),git(p),p+' original source');
  }
  assert.equal(await fs.readFile(path.join(root,'sh9/index.html'),'utf8'),git('sh9/index.html'),'launcher unchanged');
 });
@@ -64,7 +70,7 @@ async function inspect(browser,tree,entry,selector,width,height){
   },selector);
  }finally{await ctx.close();}
 }
-test('Seven actual static entries at eight widths; mobile geometry and controls preserved', {timeout:540000},async()=>{
+test('Eleven actual static entries at eight widths; mobile geometry and controls preserved', {timeout:540000},async()=>{
  const tmp=await fs.mkdtemp(path.join(os.tmpdir(),'sho-v2-'));
  const baseline=path.join(tmp,'base');
  const result=[];
@@ -92,7 +98,7 @@ test('Seven actual static entries at eight widths; mobile geometry and controls 
     console.log('UNIFIED_V2_CASE '+JSON.stringify(row));
    }
   }
-  assert.equal(result.length,56);
+  assert.equal(result.length,88);
   assert.equal(result.filter(x=>x.status==='FAIL').length,0,'all static layout checks must pass');
  }finally{
   console.log('UNIFIED_V2_SUMMARY '+JSON.stringify({cases:result.length,passed:result.filter(x=>x.status==='PASS').length,failed:result.filter(x=>x.status==='FAIL').length}));
