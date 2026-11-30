@@ -20,6 +20,9 @@
   }
   /* A primary workspace gets two thirds of the available width.
      Supplementary panels below the first row retain their DOM order. */
+  /* Important declarations in a named layer outrank legacy unlayered
+     !important width locks, without specificity escalation or mobile changes. */
+  @layer sho-space-workspace {
   html[data-sho-space="workspace"]:not([data-sh9-transit="on"]):not(:has(.hh-map-full-v819)):not(:has(:fullscreen)) [data-space-role="shell"]{
     box-sizing:border-box!important;
     width:100%!important;max-width:none!important;
@@ -28,26 +31,26 @@
   html[data-sho-space="workspace"]:not([data-sh9-transit="on"]):not(:has(.hh-map-full-v819)):not(:has(:fullscreen)) [data-space-role="layout"]{
     display:grid!important;
     width:100%!important;max-width:none!important;
-    grid-template-columns:var(--space-side) var(--space-primary);
+    grid-template-columns:var(--space-side) var(--space-primary)!important;
     grid-template-rows:auto;
     gap:var(--space-gap)!important;
-    align-items:start;
+    align-items:start!important;
   }
   html[data-sho-space="workspace"]:not([data-sh9-transit="on"]):not(:has(.hh-map-full-v819)):not(:has(:fullscreen)) [data-space-role="layout"]>*{
     min-width:0;
-    grid-column:1/-1;
+    grid-column:1/-1!important;
   }
   html[data-sho-space="workspace"]:not([data-sh9-transit="on"]):not(:has(.hh-map-full-v819)):not(:has(:fullscreen)) [data-space-role="layout"]>[data-space-role="support"]{
-    grid-column:1;grid-row:1;
+    grid-column:1!important;grid-row:1!important;
     width:100%!important;max-width:none!important;
     margin-inline:0!important;
-    align-self:start;
+    align-self:start!important;
   }
   html[data-sho-space="workspace"]:not([data-sh9-transit="on"]):not(:has(.hh-map-full-v819)):not(:has(:fullscreen)) [data-space-role="layout"]>[data-space-role="primary"]{
-    grid-column:2;grid-row:1;
+    grid-column:2!important;grid-row:1!important;
     width:100%!important;max-width:none!important;
     margin:0!important;
-    align-self:start;
+    align-self:start!important;
   }
   html[data-sho-space="workspace"]:not([data-sh9-transit="on"]):not(:has(.hh-map-full-v819)):not(:has(:fullscreen)) [data-space-role="primary"]>[data-space-role="canvas"]{
     width:100%!important;
@@ -58,5 +61,6 @@
     width:100%!important;max-width:none!important;
     grid-template-columns:repeat(5,minmax(0,180px))!important;
     justify-content:center;
+  }
   }
 }
