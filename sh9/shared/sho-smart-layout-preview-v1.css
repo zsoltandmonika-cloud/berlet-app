@@ -333,8 +333,10 @@
   html[data-sho-batch="health"]:not([data-sho-batch-off]) :is(#home.on #heroHome,#health.on #heroH,#hhActivityPage191.on .a191Hero,#hhSleepPage.on .hhSleepDoctorHero) {
    max-width:100%!important;min-width:0!important;
   }
-  html[data-sho-batch]:not([data-sho-batch-off]) [data-batch-role~="grid"] {
-   grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))!important;
+  /* Keep existing grid spans, list order and tablet/desktop column logic. */
+  html[data-sho-batch]:not([data-sho-batch-off]) :is(nav.sh9-golden-fallback-v924,nav.hhBottomNav,[data-batch-role~="dock"]) {
+   width:100%!important;max-width:none!important;left:0!important;right:0!important;transform:none!important;
+   grid-template-columns:repeat(5,minmax(0,180px))!important;justify-content:center!important;
   }
  }
 }
