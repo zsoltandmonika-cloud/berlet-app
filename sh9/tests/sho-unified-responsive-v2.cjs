@@ -29,10 +29,10 @@ test('Original markup, navigation and scripts exactly recoverable; V1 CSS unchan
  assert.ok(now.startsWith(old+'\n'),'append-only shared CSS');
  const addition=now.slice(old.length);
  assert.doesNotMatch(addition,/display\s*:\s*none|visibility\s*:|pointer-events\s*:/);
- assert.deepEqual([...addition.matchAll(/@media\s*\(min-width:(\d+)px\)/g)].map(x=>Number(x[1])),[601,1050,601]);
+ assert.deepEqual([...addition.matchAll(/@media\s*\(min-width:(\d+)px\)/g)].map(x=>Number(x[1])),[601,1050,601,601,1050]);
  assert.ok(now.startsWith(execFileSync('git',['show','d76f79bc2837dce99521bd0b03c6e41b2fab4f72:'+css],{cwd:root,encoding:'utf8'})+'\n'),'previous accepted V2 rules preserved exactly');
  assert.match(addition,/--sho-v2-shell:1199px/);
- for(const [p,key,,version=6] of registry){
+ for(const [p,key,,version=6] of [...registry,...[["healthhub/activity-one/index.html","activity-one",null,8],["healthhub/sleep-one/index.html","sleep-one",null,8],["healthhub/nutrition/index.html","nutrition",null,8],["healthhub/digital-health/index.html","digital-health",null,8]]]){
   const entryLink=link.replace('?v=6','?v='+version);
   const s=await fs.readFile(path.join(root,p),'utf8');
   assert.equal(s.split(entryLink).length,2,p+' one stylesheet');
