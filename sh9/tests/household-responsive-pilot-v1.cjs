@@ -196,7 +196,17 @@ async function guardianLayout(browser){
      return Promise.all([...urls].map(async src=>{const img=new Image();img.src=src;try{await img.decode();return [src,true]}catch{return [src,false]}}));
     });
     const missing=decoded.filter(x=>!x[1]);assert.deepEqual(missing,[],v+' visible Guardian assets must decode');
-    await page.screenshot({fullPage:true,animations:'disabled'});
+    // Warm Chromium's decoded image/compositor raster before sampling.
+    // Require three consecutive byte-exact RGBA rasters for BOTH variants.
+    // This is a bounded pre-capture readiness check, never a pixel tolerance.
+    let previous=null,consecutive=0;
+    for(let i=0;i<12;i++){
+     const raster=await page.screenshot({fullPage:true,animations:'disabled'});
+     consecutive=previous&&equalPixels(previous,raster)?consecutive+1:1;
+     previous=raster;
+     if(consecutive===3){console.log('GUARDIAN_RASTER_READY '+name+' '+v+' '+transit+' '+(i+1));return;}
+    }
+    assert.fail(name+' '+v+' '+transit+' raster did not stabilize within twelve captures');
    };
    const fullStyle=()=>page.evaluate(()=>Array.from(document.querySelectorAll('body,body *')).map(n=>({tag:n.tagName,rect:['x','y','width','height'].map(k=>n.getBoundingClientRect()[k]),style:['','::before','::after'].map(p=>{const c=getComputedStyle(n,p||null);return Array.from(c).map(k=>c.getPropertyValue(k))})})));
    const exactRaster=async(before,after,style,transit,label)=>{

@@ -143,3 +143,75 @@ jobs:
           "$RUNNER_TEMP/sho-v2/node_modules/.bin/playwright" install --with-deps chromium
       - name: Compare original submenu layouts with unified V2
         run: NODE_PATH="$RUNNER_TEMP/sho-v2/node_modules" node --test sh9/tests/sho-unified-responsive-v2.cjs
+
+  travel-release-audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: echo "TRAVEL_NODE22=$(command -v node)" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: echo "TRAVEL_NODE24=$(command -v node)" >> "$GITHUB_ENV"
+      - name: Compare triggered travel failures against exact previous production
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          base="$RUNNER_TEMP/sho-travel-previous"
+          git worktree add --detach "$base" d76f79bc2837dce99521bd0b03c6e41b2fab4f72
+          trap 'git worktree remove --force "$base"' EXIT
+          export TRAVEL_BASE="$base"
+          node <<'NODE'
+          const assert=require('node:assert/strict');
+          const {spawnSync}=require('node:child_process');
+          const root=process.cwd(),base=process.env.TRAVEL_BASE;
+          const cases=[
+            [22,'healthhub/tests/sh9-smart-trip-auto-fallback-v1075.test.cjs'],
+            [22,'healthhub/tests/sh9-smart-trip-results-v1072.test.cjs'],
+            [22,'healthhub/tests/guardian-smart-places-v1068.test.cjs'],
+            [24,'healthhub/tests/sho-smart-match-favorite-route-v939.test.cjs'],
+            [24,'healthhub/tests/sho-v5-premium-flow-tickets.test.mjs'],
+            [24,'healthhub/tests/sho-v5-dev-no-api-quota.test.mjs'],
+            [24,'healthhub/tests/sho-v5-one-click-inline-flow.test.mjs'],
+            [24,'healthhub/tests/sho-v5-lena-independent-bkk.test.mjs'],
+            [22,'healthhub/tests/sh9-bkk-real-260-to-kelenfold-v1109.mjs','direct']
+          ];
+          function run(cwd,version,file,kind){
+            const args=kind==='direct'?[file]:['--test-reporter=tap','--test',file];
+            const r=spawnSync(process.env['TRAVEL_NODE'+version],args,{cwd,encoding:'utf8',timeout:60000,maxBuffer:64*1024*1024});
+            if(r.error)throw r.error;
+            assert.ok(r.status===0||r.status===1,'unexpected exit');
+            const normalize=s=>s.split(cwd).join('<root>');
+            if(kind==='direct'){
+              // This fixture uses a fixed date and checked-in feed; compare actual error, diagnostics and exit.
+              const stdout=normalize(r.stdout||''),stderr=normalize(r.stderr||'');
+              assert.ok(r.status===0?stdout.includes('ACTUAL BKK 260'):stderr.includes('Error:'),'unexpected direct-test output');
+              return {status:r.status,stdout,stderr};
+            }
+            const tap=r.stdout||'';
+            const fail=[...tap.matchAll(/^not ok \d+ - (.+)$/gm)].map(x=>x[1]).sort();
+            const count=Number(tap.match(/^# tests (\d+)$/m)?.[1]);
+            assert.ok(Number.isInteger(count)&&count>0,'missing TAP count');
+            assert.equal(Number(tap.match(/^# fail (\d+)$/m)?.[1]),fail.length);
+            assert.equal(r.status,fail.length?1:0);
+            const errors=[...tap.matchAll(/^\s+error:\s*(.+)$/gm)].map(x=>x[1]);
+            return {status:r.status,count,fail,errors};
+          }
+          let equal=0,existing=0;const differences=[];
+          for(const [version,file,kind] of cases){
+            const a=run(base,version,file,kind),b=run(root,version,file,kind);
+            const same=JSON.stringify(a)===JSON.stringify(b);
+            if(same)equal++;else differences.push({file,baseline:a,candidate:b});
+            if(a.status)existing++;
+            console.log('TRAVEL_COMPARE '+JSON.stringify({file,same,baseline:a,candidate:b}));
+          }
+          console.log('TRAVEL_AUDIT_SUMMARY '+JSON.stringify({cases:cases.length,equal,existing,differences:differences.map(x=>x.file)}));
+          assert.deepEqual(differences,[],'new regression or changed failure; block release');
+          NODE

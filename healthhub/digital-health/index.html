@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="hu">
+<html lang="hu" data-sho-responsive-v2="digital-health">
 <head>
 <!-- v1012: before first paint, keep the retired dock offscreen until SH9 replaces it.
      If the SH9 script cannot mount, restore the still-working (dark) fallback dock. -->
@@ -211,7 +211,7 @@ body{
 <link rel="stylesheet" href="/berlet-app/sh9/shared/sh9-golden-controls-v1.css?v=934-unified-glass-dock">
 <link rel="stylesheet" href="./digital-wellbeing-dock-slot-v540.css?v=540-plan-b-under-hero">
 <link rel="stylesheet" href="/berlet-app/sh9/shared/sh9-golden-bottom-nav-v924.css?v=924-unified">
-</head>
+<link rel="stylesheet" media="(min-width:601px)" href="/berlet-app/sh9/shared/sho-responsive-layout-v1.css?v=8"></head>
 <body>
 <button id="hhDigitalProfileDock" type="button" aria-label="Profilváltás" title="Profilváltás"></button>
 <script>(function(){var b=document.getElementById("hhDigitalProfileDock");var a=window.HH_GOLDEN_AVATARS_V529;var p=document.documentElement.dataset.hhDigitalDockProfile;if(b&&a&&a[p])b.style.backgroundImage="url("+JSON.stringify(a[p])+")"})()</script>

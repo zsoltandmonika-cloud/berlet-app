@@ -248,3 +248,179 @@
   grid-template-columns:repeat(3,minmax(0,1fr))!important;
  }
 }
+
+
+/* Unified V2 continuation — travel entry surfaces. Existing maps, overlays,
+   trip-result interactions and private document dialogs are not restyled. */
+@media(min-width:601px){
+ html[data-sho-responsive-v2="public-transport"] body>main.transport-grand,
+ html[data-sho-responsive-v2="bkk-grand"] body>main#app,
+ html[data-sho-responsive-v2="smart-trip"] body>main.st22-shell,
+ html[data-sho-responsive-v2="my-trips"] body>main.mt-shell{
+  width:min(100%,var(--sho-v2-shell))!important;
+  max-width:var(--sho-v2-shell)!important;
+  margin-inline:auto;
+  padding-inline:var(--sho-v2-gutter);
+  box-sizing:border-box;
+ }
+ html[data-sho-responsive-v2="public-transport"] body>main.transport-grand{
+  height:auto!important;min-height:100dvh;max-height:none;overflow:visible;
+  justify-content:flex-start;gap:var(--sho-v2-gap);
+ }
+ html[data-sho-responsive-v2="public-transport"] .transport-grand>.transport-visual{
+  width:100%;max-width:740px;margin-inline:auto;flex:none;
+  height:auto;aspect-ratio:941/785;
+ }
+ html[data-sho-responsive-v2="public-transport"] .transport-grand>.transport-options{
+  width:100%;max-width:var(--sho-v2-content);margin-inline:auto;
+  gap:var(--sho-v2-gap);flex:none;
+ }
+ html[data-sho-responsive-v2="public-transport"] .transport-grand>.smart-trip-panel{
+  width:100%;max-width:var(--sho-v2-content);margin-inline:auto;box-sizing:border-box;
+ }
+ html[data-sho-responsive-v2="bkk-grand"] #app>.hero{
+  width:100%;max-width:740px;margin-inline:auto;aspect-ratio:1672/941;height:auto!important;
+ }
+ html[data-sho-responsive-v2="bkk-grand"] #app>.hero .hero-img{
+  width:100%;height:auto;object-fit:contain;
+ }
+ html[data-sho-responsive-v2="bkk-grand"] #app>.quick{
+  max-width:var(--sho-v2-content);margin-inline:auto;
+ }
+ html[data-sho-responsive-v2="smart-trip"] .st22-shell>.st22-header{
+  width:100%;max-width:740px;margin-inline:auto;
+  height:auto;aspect-ratio:1536/1024;flex:none;
+ }
+ html[data-sho-responsive-v2="smart-trip"] .st22-shell>.st22-header .st22-hero-img{
+  width:100%;height:auto;object-fit:contain;aspect-ratio:1536/1024;
+ }
+ html[data-sho-responsive-v2="smart-trip"] .st22-shell>.st22-card{
+  min-inline-size:0;
+ }
+ html[data-sho-responsive-v2="my-trips"] .mt-shell>.mt-hero{
+  width:100%;max-width:740px;margin-inline:auto;
+  height:auto;aspect-ratio:1402/1122;
+ }
+ html[data-sho-responsive-v2="my-trips"] .mt-shell>.mt-hero>img{
+  object-fit:contain;
+ }
+ html[data-sho-responsive-v2="my-trips"] .mt-shell>.mt-quick{
+  max-width:var(--sho-v2-content);margin-inline:auto;
+ }
+}
+
+
+/* Unified V2 HealthHub quick-entry and dashboard surfaces.
+   The original generated nodes, scrolling roots, data and dialogs remain authoritative.
+   Standalone scopes deliberately do not match the HealthHub clinical/PDF routes. */
+@media(min-width:601px){
+ html[data-sho-responsive-v2="activity-one"] #hhActivityPage191.a191Page,
+ html[data-sho-responsive-v2="sleep-one"] #hhSleepPage.hhSleepPage,
+ html[data-sho-responsive-v2="nutrition"] body>main.shell,
+ html[data-sho-responsive-v2="digital-health"] body>main.shell{
+  width:min(100%,var(--sho-v2-content))!important;
+  max-width:var(--sho-v2-content)!important;
+  box-sizing:border-box;
+ }
+ html[data-sho-responsive-v2="activity-one"] #hhActivityPage191 .a191Hero{
+  max-width:740px!important;margin-inline:auto!important;
+ }
+ html[data-sho-responsive-v2="activity-one"] #hhActivityPage191 .a191Body{
+  padding-inline:var(--sho-v2-gutter)!important;
+ }
+ html[data-sho-responsive-v2="activity-one"] #hhActivityPage191 .a191Top,
+ html[data-sho-responsive-v2="activity-one"] #hhActivityPage191 .a191Small{
+  gap:var(--sho-v2-gap)!important;
+ }
+ html[data-sho-responsive-v2="activity-one"] #hhActivityPage191 .a191Top{
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;
+ }
+ html[data-sho-responsive-v2="activity-one"] #hhActivityPage191 .a191Small{
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+ }
+ html[data-sho-responsive-v2="activity-one"] #hhActivityPage191 .a191Card.chart{
+  min-inline-size:0;
+ }
+ html[data-sho-responsive-v2="sleep-one"] #hhSleepPage.hhSleepPage .hhSleepDoctorHero{
+  max-width:740px!important;margin-inline:auto!important;
+  height:auto!important;aspect-ratio:420/205;
+ }
+ html[data-sho-responsive-v2="sleep-one"] #hhSleepPage.hhSleepPage .hhSleepSurface{
+  box-sizing:border-box;padding-inline:var(--sho-v2-gutter)!important;
+ }
+ html[data-sho-responsive-v2="sleep-one"] #hhSleepPage.hhSleepPage .hh428Cards,
+ html[data-sho-responsive-v2="sleep-one"] #hhSleepPage.hhSleepPage .hhSleepOverview382,
+ html[data-sho-responsive-v2="sleep-one"] #hhSleepPage.hhSleepPage .hhSleepFactorsV432 .hhSleepFactors381{
+  gap:var(--sho-v2-gap)!important;
+ }
+ html[data-sho-responsive-v2="activity-one"] #activityGoldenBottom,
+ html[data-sho-responsive-v2="sleep-one"] #sleepGoldenBottom{
+  width:min(calc(100% - 24px),650px)!important;
+  max-width:650px!important;
+ }
+ html[data-sho-responsive-v2="nutrition"] body>main.shell,
+ html[data-sho-responsive-v2="digital-health"] body>main.shell{
+  margin-inline:auto;padding-inline:var(--sho-v2-gutter)!important;
+ }
+ html[data-sho-responsive-v2="nutrition"] #nutritionGoldenHeroHost,
+ html[data-sho-responsive-v2="digital-health"] .shell>.dw-wellbeing-hero-plate-v538{
+  box-sizing:border-box;width:100%;max-width:740px!important;margin-inline:auto!important;
+ }
+ html[data-sho-responsive-v2="nutrition"] main.shell>.grid,
+ html[data-sho-responsive-v2="digital-health"] main.shell>.cards{
+  gap:var(--sho-v2-gap)!important;
+ }
+ html[data-sho-responsive-v2="digital-health"] main.shell>.cards{
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+ }
+ html[data-sho-responsive-v2="digital-health"] main.shell>.cards>.span2{
+  grid-column:1/-1;
+ }
+}
+@media(min-width:1050px){
+ html[data-sho-responsive-v2="activity-one"] #hhActivityPage191 .a191Small{
+  grid-template-columns:repeat(5,minmax(0,1fr))!important;
+ }
+ html[data-sho-responsive-v2="sleep-one"] #hhSleepPage.hhSleepPage .hhSleepFactorsV432 .hhSleepFactors381,
+ html[data-sho-responsive-v2="sleep-one"] #hhSleepPage.hhSleepPage .hhSleepOverview382{
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;
+ }
+ html[data-sho-responsive-v2="digital-health"] main.shell>.cards{
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;
+ }
+ html[data-sho-responsive-v2="digital-health"] main.shell>.cards>.span2{
+  grid-column:span 2;
+ }
+}
+
+
+/* Unified V2 — daily reading surfaces; retain renderers, source links,
+   private Daily Health reports and profile preferences. */
+@media(min-width:601px){
+ html[data-hh-daily-glass="on"]:has(:is(#spark,#briefing,#hhDailyHealth312,#hhDailyHealthSettings317).page.on) .app{
+  width:min(100%,840px)!important;max-width:840px!important;
+ }
+ html[data-hh-daily-glass="on"] :is(#spark,#briefing).page.on .detailHero,
+ html[data-hh-daily-glass="on"] #hhDailyHealth312.page.on .dh312Top,
+ html[data-hh-daily-glass="on"] #hhDailyHealthSettings317.page.on .dh317Hero{
+  box-sizing:border-box;width:100%;max-width:740px!important;margin-inline:auto!important;
+  height:clamp(280px,44vw,370px)!important;
+ }
+ html[data-hh-daily-glass="on"] :is(#spark,#briefing).page.on .detailBody,
+ html[data-hh-daily-glass="on"] #hhDailyHealth312.page.on .dh312Body,
+ html[data-hh-daily-glass="on"] #hhDailyHealthSettings317.page.on .dh317Body{
+  box-sizing:border-box;width:100%;max-width:840px!important;margin-inline:auto!important;
+  padding-inline:clamp(16px,2.4vw,32px)!important;
+ }
+ html[data-hh-daily-glass="on"] #spark.page.on .detailBody{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:14px;
+ }
+ html[data-hh-daily-glass="on"] #spark.page.on .detailBody>.sparkLead{grid-column:1/-1}
+ html[data-hh-daily-glass="on"] #spark.page.on .detailBody>.detailCard{min-width:0;margin-bottom:0!important}
+ html[data-hh-daily-glass="on"] #briefing.page.on .briefNav{flex-wrap:wrap;gap:12px!important}
+ html[data-hh-daily-glass="on"] #hhDailyHealth312.page.on .dh312Body{gap:14px!important}
+ html[data-hh-daily-glass="on"] #hhDailyHealthSettings317.page.on .dh317Cats{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+}
+@media(min-width:1050px){
+ html[data-hh-daily-glass="on"] #hhDailyHealthSettings317.page.on .dh317Cats{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+}
