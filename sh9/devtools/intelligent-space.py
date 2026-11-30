@@ -87,7 +87,11 @@ def classify(src):
     canvas=child(panel, lambda n:n.tag=="div" and n.attrs.get("role")=="region" and re.search(r"map",n.attrs.get("id",""),re.I))
     dock=one([n for n in body.children if n.tag=="nav" and n.attrs.get("id")=="guardianHHNav"]) or one([n for n in walk(shell) if n.tag=="nav" and (n.attrs.get("id")=="guardianHHNav" or n.attrs.get("data-sh9-golden-bottom-nav")=="on")])
     if all((main,hero,panel,canvas,dock)):
-        return "workspace",[(html,"data-sho-space","workspace"),(shell,"data-space-role","shell"),(main,"data-space-role","layout"),(hero,"data-space-role","support"),(panel,"data-space-role","primary"),(canvas,"data-space-role","canvas"),(dock,"data-space-role","dock")],"semantic map workspace"
+        roles=[(html,"data-sho-space","workspace"),(shell,"data-space-role","shell"),(main,"data-space-role","layout"),(hero,"data-space-role","support"),(panel,"data-space-role","primary"),(canvas,"data-space-role","canvas"),(dock,"data-space-role","dock")]
+        side=child(main, lambda n:n.tag=="section" and n.cls("hh-transit-panel") and n.start>panel.start)
+        if side and any(n.tag in ("button","input","select") for n in walk(side)):
+            roles.append((side,"data-space-role","secondary"))
+        return "workspace",roles,"semantic map workspace"
     return None, [], "unknown or ambiguous composition; no rewrite"
 
 def transform(src, roles):
@@ -122,6 +126,10 @@ def main():
     for path in paths:
         if not path.is_relative_to(ROOT) or not path.is_file() or path.suffix!=".html":
             raise ValueError("invalid input "+str(path))
+        relative=path.relative_to(ROOT)
+        if re.fullmatch(r"family-guard-v\d+\.html",path.name) and relative.parts[:2]==("healthhub","guardian"):
+            report.append({"path":str(relative),"kind":None,"reason":"historical snapshot; protected from batch","status":"excluded"})
+            continue
         src=path.read_bytes().decode("utf-8")
         kind,roles,reason=classify(src)
         row={"path":str(path.relative_to(ROOT)),"kind":kind,"reason":reason,"status":"review"}
@@ -138,7 +146,7 @@ def main():
             except ValueError as e:
                 row.update(status="review",reason=str(e))
         report.append(row)
-    print(json.dumps({"pages":report,"counts":{k:sum(r["status"]==k for r in report) for k in ("eligible","already-integrated","applied","review")}},indent=2,ensure_ascii=False))
+    print(json.dumps({"pages":report,"counts":{k:sum(r["status"]==k for r in report) for k in ("eligible","already-integrated","applied","review","excluded")}},indent=2,ensure_ascii=False))
 
 if __name__=="__main__":
     main()
