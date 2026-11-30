@@ -8,12 +8,12 @@ const root=path.resolve(__dirname,'../..');
 const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 const entries=['sh9/index.html','healthhub/guardian/index.html','sh9/smart-travel/index.html','sh9/sport/index.html'];
 const src=read('sh9/shared/sho-smart-layout-preview-v1.js');
-test('Approved masters activate on desktop only; new modules opt-in; zero mobile requests',()=>{
- for(const [i,entry] of entries.entries()){
+test('All four approved masters activate on desktop only; zero mobile requests',()=>{
+ for(const entry of entries){
   const gate=read(entry).match(/<script id="shoSmartLayoutPreviewGate">([\s\S]*?)<\/script>/g);
   assert.equal(gate.length,1);
   const js=gate[0].replace(/^<script[^>]*>|<\/script>$/g,'');
-  for(const wide of [true,false])for(const [search,requested] of [['',i<2],['?smartLayout=0',false],['?smartLayout=1x',false],['?smartLayout=1',true],['?devicePack=v1056&smartLayout=1',true]]){
+  for(const wide of [true,false])for(const [search,requested] of [['',true],['?smartLayout=0',false],['?smartLayout=1x',false],['?smartLayout=1',true],['?devicePack=v1056&smartLayout=1',true]]){
    const active=wide&&requested;
    const requests=[],html={dataset:{}};
    vm.runInNewContext(js,{URLSearchParams,matchMedia:()=>({matches:wide,addEventListener(){},removeEventListener(){}}),location:{search},document:{documentElement:html,createElement:()=>({}),head:{appendChild:n=>requests.push(n.src)}}});
