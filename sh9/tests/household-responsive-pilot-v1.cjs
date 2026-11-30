@@ -17,6 +17,9 @@ function writePhonePreview(){
  const repo=path.resolve(__dirname,'../..');
  const entry=path.join(repo,'sh9/lifestyle/index.html');
  let html=fs.readFileSync(entry,'utf8');
+ // The desktop/tablet-only batch stylesheet cannot apply to the phone UAT.
+ // Remove its exact link from this isolated 412px artifact, not from the source.
+ html=html.replace('<link rel="stylesheet" media="(min-width:601px) and (min-height:500px), (min-width:1050px)" href="/berlet-app/sh9/shared/sho-smart-layout-preview-v1.css?v=3">','');
  let styles=0;
  html=html.replace(/<link rel="stylesheet" href="([^"]+)">/g,(_,href)=>{
   const css=fs.readFileSync(path.resolve(path.dirname(entry),href.split('?')[0]),'utf8');

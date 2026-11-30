@@ -19,6 +19,11 @@ const registry=[
  ['sh9/smart-travel/public-transport/mav/index.html','rail','#app'],
  ['sh9/smart-travel/public-transport/volan/index.html','bus','#app']
 ];
+const batchBase='d82b3466cb36a82180c9c793c1392526989ed8a8';
+const batchLink='<link rel="stylesheet" media="(min-width:601px) and (min-height:500px), (min-width:1050px)" href="/berlet-app/sh9/shared/sho-smart-layout-preview-v1.css?v=3">';
+const batchGate='<script id="shoBatchRollback">(function(){try{if(new URLSearchParams(location.search).get(\'smartLayout\')===\'0\')document.documentElement.dataset.shoBatchOff=\'1\'}catch(_){}})();</script>';
+const stripBatch=s=>s.replace(batchGate+batchLink,'').replace(/ data-sho-batch="(?:menu|workspace|collection|analytics|health)"/g,'').replace(/ data-batch-role="[a-z ]+"/g,'');
+const changedBatch=()=>execFileSync('git',['diff','--name-only',batchBase,'HEAD'],{cwd:root,encoding:'utf8'}).trim().split('\n').filter(p=>p.endsWith('.html'));
 const git=p=>execFileSync('git',['show',base+':'+p],{cwd:root,encoding:'utf8',maxBuffer:8e6});
 test('Original markup, navigation and scripts exactly recoverable; V1 CSS unchanged',async()=>{
  const old=git(css),now=await fs.readFile(path.join(root,css),'utf8');
@@ -31,7 +36,7 @@ test('Original markup, navigation and scripts exactly recoverable; V1 CSS unchan
   const s=await fs.readFile(path.join(root,p),'utf8');
   assert.equal(s.split(link).length,2,p+' one stylesheet');
   assert.equal(s.split(' data-sho-responsive-v2="'+key+'"').length,2,p+' one scope');
-  assert.equal(s.replace(link,'').replace(' data-sho-responsive-v2="'+key+'"',''),git(p),p+' original source');
+  assert.equal(stripBatch(s).replace(link,'').replace(' data-sho-responsive-v2="'+key+'"',''),git(p),p+' original source');
  }
  const launcher=await fs.readFile(path.join(root,'sh9/index.html'),'utf8');
  const previewGate="<script id=\"shoSmartLayoutPreviewGate\">(function(){try{var q=new URLSearchParams(location.search).get('smartLayout');if(q!==null&&q!=='1')return;var m=matchMedia('(min-width:1050px)');function start(){if(!m.matches||document.documentElement.dataset.shoPreviewRequested==='1')return;document.documentElement.dataset.shoPreviewRequested='1';var s=document.createElement('script');s.src='/berlet-app/sh9/shared/sho-smart-layout-preview-v1.js?v=2';s.async=true;document.head.appendChild(s);m.removeEventListener('change',start)}if(m.matches)start();else m.addEventListener('change',start)}catch(_){}})();</script>\n";
@@ -130,4 +135,61 @@ test('Golden batch: real Travel and Sport entries use shared roles and preserve 
    }
   }
  }finally{await browser.close();}
+});
+
+test('Universal rollout: original application source preserved, scoped roles and mobile/tablet/desktop geometry', {timeout:540000},async()=>{
+ const entries=changedBatch();
+ assert.ok(entries.length>=30,'batch inventory must contain at least 30 entries');
+ const tmp=await fs.mkdtemp(path.join(os.tmpdir(),'sho-batch-'));
+ const baseline=path.join(tmp,'base');
+ const result=[];
+ let browser;
+ try{
+  execFileSync('git',['worktree','add','--detach',baseline,batchBase],{cwd:root,stdio:'ignore'});
+  browser=await chromium.launch();
+  for(const entry of entries){
+   const original=await fs.readFile(path.join(baseline,entry),'utf8');
+   const current=await fs.readFile(path.join(root,entry),'utf8');
+   if(entry==='healthhub/index.html'){
+    assert.ok(current.includes('batchResponsiveHead')&&current.includes("get('hhresponsive')!=='0'"));
+    console.log('BATCH_DYNAMIC_REVIEW '+entry+' bundle runtime required');
+    continue;
+   }
+   assert.equal(current.split(batchGate+batchLink).length,2,entry+' one shared stylesheet and rollback');
+   assert.equal(stripBatch(current),original,entry+' source recoverable');
+   if(/healthhub\/(?:sleep|activity)-one\//.test(entry)){
+    console.log('BATCH_DYNAMIC_REVIEW '+entry+' runtime data view required');
+    continue;
+   }
+   assert.match(current,/data-batch-role="shell(?: layout)?"/,entry+' registered shell');
+   for(const [w,h] of [[412,915],[768,1024],[1024,768],[1920,1080]]){
+    const row={entry,w,h,status:'PASS'};
+    try{
+     // Compare the same original shell and candidate shell via its stable tag/id/class.
+     const tag=current.match(/<([a-z]+)\b([^>]*?) data-batch-role="shell(?: layout)?"[^>]*>/i);
+     assert.ok(tag,entry+' shell tag');
+     const id=tag[2].match(/\bid="([^"]+)"/)?.[1];
+     const cls=tag[2].match(/\bclass="([^"]+)"/)?.[1]?.split(/\s+/)[0];
+     const selector=id?'#'+id:cls?tag[1]+'.'+cls:tag[1];
+     const [a,b]=await Promise.all([inspect(browser,baseline,entry,selector,w,h),inspect(browser,root,entry,selector,w,h)]);
+     row.before=a.shell;row.after=b.shell;
+     const identity=x=>x.controls.map(({tag,id,href,hidden})=>({tag,id,href,hidden}));
+     assert.deepEqual(identity(b),identity(a),'control inventory/visibility');
+     if(w<=600)assert.deepEqual(b,a,'mobile geometry');
+     else{
+      assert.ok(b.shell[2]>=w*.90,'shell uses available width');
+      assert.ok(b.scrollWidth<=Math.max(w,a.scrollWidth)+1,'no additional horizontal overflow');
+      assert.ok(b.shell[0]>=-1&&b.shell[0]+b.shell[2]<=w+1,'shell within viewport');
+     }
+    }catch(e){row.status='FAIL';row.error=e.message.slice(0,350);}
+    result.push(row);console.log('UNIVERSAL_BATCH_CASE '+JSON.stringify(row));
+   }
+  }
+  assert.equal(result.filter(x=>x.status==='FAIL').length,0,'all static batch checks must pass');
+ }finally{
+  console.log('UNIVERSAL_BATCH_SUMMARY '+JSON.stringify({cases:result.length,passed:result.filter(x=>x.status==='PASS').length,failed:result.filter(x=>x.status==='FAIL').length}));
+  if(browser)await browser.close();
+  try{execFileSync('git',['worktree','remove','--force',baseline],{cwd:root,stdio:'ignore'});}catch(_){}
+  await fs.rm(tmp,{recursive:true,force:true});
+ }
 });

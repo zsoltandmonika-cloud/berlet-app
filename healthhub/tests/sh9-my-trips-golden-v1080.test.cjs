@@ -16,7 +16,7 @@ test('My Trips is a live SH9 Smart Travel tile, not a coming soon modal',()=>{
  assert.match(page,/<title>My Trips · SH9 Smart Travel<\/title>/);
  assert.match(page,/SH9 · SMART TRAVEL/);
  assert.match(page,/SH9_Smart_Travel_Hero_1402x1122\.png/);
- assert.match(page,/<nav class="mt-nav" aria-label="SH9 Golden Standard navigáció">/);
+ assert.match(page,/<nav class="mt-nav" aria-label="SH9 Golden Standard navigáció"(?: data-batch-role="dock")?>/);
  assert.equal((page.match(/class="st-tile"/g)||[]).length,0);
 });
 test('My Trips uses existing validated profile-local TripPack records, never a duplicate store',()=>{

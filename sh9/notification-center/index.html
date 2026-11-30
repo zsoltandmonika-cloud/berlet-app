@@ -1,6 +1,6 @@
 <!doctype html>
-<html lang="hu" data-sho-responsive-v2="notifications">
-<head>
+<html lang="hu" data-sho-responsive-v2="notifications" data-sho-batch="collection">
+<head><script id="shoBatchRollback">(function(){try{if(new URLSearchParams(location.search).get('smartLayout')==='0')document.documentElement.dataset.shoBatchOff='1'}catch(_){}})();</script><link rel="stylesheet" media="(min-width:601px) and (min-height:500px), (min-width:1050px)" href="/berlet-app/sh9/shared/sho-smart-layout-preview-v1.css?v=3">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#071526">
@@ -15,7 +15,7 @@
 <script defer src="/berlet-app/sh9/shared/lena-premium-wave-v2.js?v=2-owner"></script>
 <link rel="stylesheet" media="(min-width:601px)" href="/berlet-app/sh9/shared/sho-responsive-layout-v1.css?v=6"></head>
 <body data-lp-v2="on" data-lp-module="notifications">
-<main class="nc-shell">
+<main class="nc-shell" data-batch-role="shell">
  <section class="nc-hero hero" aria-label="SHO Notification Center Hero">
   <div class="nc-stars" aria-hidden="true"></div>
   <div class="nc-hero-visual" aria-hidden="true">
@@ -116,7 +116,7 @@
   </section>
   <p class="nc-storage-note" id="ncStorageNote">v1 előnézet: a beállítások és a próbaértesítések jelenleg ezen a böngészőn tárolódnak. Élő moduladatok, orvosi riasztások és telefonos push későbbi integrációval érkeznek.</p>
  </div>
- <nav class="nav" aria-label="SH9 Golden Standard navigáció" data-sh9-golden-bottom-nav="on">
+ <nav class="nav" aria-label="SH9 Golden Standard navigáció" data-sh9-golden-bottom-nav="on" data-batch-role="dock">
   <a href="../" id="ncHome" data-sh9-bottom-role="home"><svg viewBox="0 0 24 24"><path d="m3 11 9-8 9 8v10h-7v-7h-4v7H3z"/></svg><span>Kezdőlap</span></a>
   <a href="../../healthhub/index.html?sh9nav=admin&sh9cfg=asklena" id="ncAsk" data-sh9-bottom-role="ask"><svg viewBox="0 0 24 24"><path d="M20.5 11.3c0 4.5-3.7 8.2-8.2 8.2-1.5 0-3-.4-4.2-1.1L3 20l1.5-4.6A8.25 8.25 0 1 1 20.5 11.3Z"/><path d="M9 11h6"/></svg><span>Kérdezd Lénát</span></a>
   <button type="button" id="ncBack"><svg viewBox="0 0 24 24"><path d="M19 12H5m7-7-7 7 7 7"/></svg><span>Vissza</span></button>

@@ -1,6 +1,6 @@
 <!doctype html>
-<html lang="hu">
-<head>
+<html lang="hu" data-sho-batch="collection">
+<head><script id="shoBatchRollback">(function(){try{if(new URLSearchParams(location.search).get('smartLayout')==='0')document.documentElement.dataset.shoBatchOff='1'}catch(_){}})();</script><link rel="stylesheet" media="(min-width:601px) and (min-height:500px), (min-width:1050px)" href="/berlet-app/sh9/shared/sho-smart-layout-preview-v1.css?v=3">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#080a1b">
@@ -22,7 +22,7 @@
 <script defer src="/berlet-app/sh9/shared/lena-premium-wave-v2.js?v=2-owner"></script>
 </head>
 <body class="bshelf-v10-page" data-lp-v2="on" data-lp-module="books">
-<div class="shell">
+<div class="shell" data-batch-role="shell">
 <header class="top bshelf-appbar">
  <a class="bshelf-back" href="../" aria-label="Vissza a Szórakozás oldalra">‹</a>
  <div class="bshelf-brand" aria-label="Book Studio · Saját könyvtár">
@@ -136,7 +136,7 @@
  <p class="od-note">🔒 A könyvek az eredeti OneDrive-on maradnak. Egyszeri megnyitás után titkosítatlan helyi eszköz-gyorsítótárból olvashatók újra, ha a Microsoft-bejelentkezés aktív. A gyorsítótárat bármikor törölheted. Nincs OneDrive-írás vagy törlés.</p>
  </section>
  <section class="resume" id="resumeSection" hidden><div class="section-title"><div><span class="eyebrow">OLVASÁS ALATT</span><h2>Folytatom az olvasást</h2></div></div><button class="resume-card" id="resumeButton" type="button"><span class="resume-icon" aria-hidden="true">📖</span><span class="resume-info"><strong id="resumeTitle"></strong><small id="resumeAuthor"></small><span class="progress-track"><span id="resumeProgress"></span></span></span><span class="resume-go" aria-hidden="true">→</span></button></section>
-<section id="library" class="library">
+<section id="library" class="library" data-batch-role="grid">
  <div class="section-title"><div><span class="eyebrow">OPCIONÁLIS · KÜLÖN FELTÖLTÖTT KÖNYVEK</span><h2>📚 Supabase-könyvtáram <small id="bookCount">0 könyv</small></h2></div><div class="library-actions"><label class="searchbox">⌕ <input id="searchBooks" type="search" autocomplete="off" placeholder="Cím vagy szerző…"></label><button id="favOnly" type="button" aria-pressed="false">♡ Kedvencek</button></div></div>
  <div class="book-grid" id="bookGrid" aria-live="polite"></div><div id="emptyState" class="empty" hidden><span aria-hidden="true">📚</span><h3>A könyvespolc még üres.</h3><p>Adj hozzá egy DRM-mentes EPUB-ot vagy PDF-et. A fájlok a privát felhőbe kerülnek.</p></div>
 </section>
