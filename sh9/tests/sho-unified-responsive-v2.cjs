@@ -33,12 +33,16 @@ test('Original markup, navigation and scripts exactly recoverable; V1 CSS unchan
   assert.equal(s.split(' data-sho-responsive-v2="'+key+'"').length,2,p+' one scope');
   assert.equal(s.replace(link,'').replace(' data-sho-responsive-v2="'+key+'"',''),git(p),p+' original source');
  }
- assert.equal(await fs.readFile(path.join(root,'sh9/index.html'),'utf8'),git('sh9/index.html'),'launcher unchanged');
+ const launcher=await fs.readFile(path.join(root,'sh9/index.html'),'utf8');
+ const desktopLink='<link rel="stylesheet" media="(min-width:1050px)" href="./shared/sho-desktop-layout-v1.css?v=1">';
+ assert.equal(launcher.split(desktopLink).length,2,'one desktop pilot link');
+ assert.equal(launcher.split(' data-sho-desktop="dashboard"').length,2,'one desktop pilot scope');
+ assert.equal(launcher.replace(desktopLink+'\n','').replace(' data-sho-desktop="dashboard"',''),git('sh9/index.html'),'launcher source exactly preserved apart from pilot scope/link');
 });
 const origin='https://sho-v2.invalid';
 const prefix='/berlet-app/';
 const mime={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.jpeg':'image/jpeg','.avif':'image/avif','.svg':'image/svg+xml','.ico':'image/x-icon','.woff2':'font/woff2','.woff':'font/woff','.ttf':'font/ttf','.gif':'image/gif'};
-async function inspect(browser,tree,entry,selector,width,height){
+async function inspect(browser,tree,entry,selector,width,height,pilot=null){
  const ctx=await browser.newContext({viewport:{width,height},javaScriptEnabled:false,serviceWorkers:'block',deviceScaleFactor:1});
  try{
   await ctx.route('**/*',async r=>{
@@ -55,13 +59,25 @@ async function inspect(browser,tree,entry,selector,width,height){
   });
   const page=await ctx.newPage();
   await page.goto(origin+prefix+entry,{waitUntil:'load',timeout:25000});
-  return await page.evaluate(sel=>{
+  if(pilot)await page.evaluate(profile=>{document.documentElement.dataset.sh9GoldenProfile=profile;document.body.dataset.lpProfile=profile},pilot.profile);
+  const result=await page.evaluate(sel=>{
    const shell=document.querySelector(sel);
    if(!shell)throw Error('Missing registered shell '+sel);
    const rect=n=>{const r=n.getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(v=>Math.round(v*100)/100)};
    const controls=[...document.querySelectorAll('button,a,input,select,textarea')].map(n=>({tag:n.tagName,id:n.id,href:n.getAttribute('href'),hidden:!n.getClientRects().length,rect:rect(n)}));
    return {shell:rect(shell),scrollWidth:document.documentElement.scrollWidth,controls};
   },selector);
+  if(pilot){
+   result.layout=await page.evaluate(()=>{
+    const box=n=>{const r=n.getBoundingClientRect();return [r.x,r.y,r.width,r.height]};
+    const hero=document.querySelector('.head'),board=document.querySelector('.module-board'),grid=document.querySelector('.module-grid'),nav=document.querySelector('.shell>nav.nav');
+    const info=document.querySelector('.info');
+    return {hero:box(hero),info:box(info),board:box(board),grid:box(grid),nav:box(nav),dock:box(document.querySelector('.sho-unified-dock')),heroFit:getComputedStyle(hero).backgroundSize,columns:getComputedStyle(grid).gridTemplateColumns.split(' ').length,boardScroll:board.scrollHeight-board.clientHeight,docHeight:document.documentElement.scrollHeight,viewport:[innerWidth,innerHeight],tiles:[...grid.querySelectorAll('.tile')].map(box)};
+   });
+   const png=await page.screenshot({animations:'disabled',path:pilot.screenshot||undefined});
+   result.raster=require('node:crypto').createHash('sha256').update(png).digest('hex');
+  }
+  return result;
  }finally{await ctx.close();}
 }
 test('Seven actual static entries at eight widths; mobile geometry and controls preserved', {timeout:540000},async()=>{
@@ -98,6 +114,45 @@ test('Seven actual static entries at eight widths; mobile geometry and controls 
   console.log('UNIFIED_V2_SUMMARY '+JSON.stringify({cases:result.length,passed:result.filter(x=>x.status==='PASS').length,failed:result.filter(x=>x.status==='FAIL').length}));
   if(browser)await browser.close();
   try{execFileSync('git',['worktree','remove','--force',baseline],{cwd:root,stdio:'ignore'});}catch(_){}
+  await fs.rm(tmp,{recursive:true,force:true});
+ }
+});
+
+test('Golden Desktop pilot: actual SHO entry, both profiles, exact mobile/tablet pixels and fullscreen geometry', {timeout:300000},async()=>{
+ const entry='sh9/index.html',ref='4afd8d13cfd5288f64a5fe6f1e73bca4d6ddf96e';
+ const tmp=await fs.mkdtemp(path.join(os.tmpdir(),'sho-desktop-')),previous=path.join(tmp,'base');
+ const output=process.env.SHO_DESKTOP_PREVIEW_DIR||path.join(tmp,'screens');
+ let browser;
+ try{
+  await fs.mkdir(output,{recursive:true});
+  execFileSync('git',['worktree','add','--detach',previous,ref],{cwd:root,stdio:'ignore'});
+  const src=await fs.readFile(path.join(root,entry),'utf8');
+  assert.equal(src.replace(' data-sho-desktop="dashboard"','').replace('<link rel="stylesheet" media="(min-width:1050px)" href="./shared/sho-desktop-layout-v1.css?v=1">\n',''),await fs.readFile(path.join(previous,entry),'utf8'));
+  browser=await chromium.launch();
+  const identity=x=>x.controls.map(({tag,id,href,hidden})=>({tag,id,href,hidden}));
+  for(const [w,h] of [[360,640],[412,915],[768,1024],[1024,768],[1050,700],[1440,900],[1920,1080],[1920,920]])for(const profile of ['z','m']){
+   const name=w+'x'+h+'-'+profile;
+   const [a,b]=await Promise.all([inspect(browser,previous,entry,'.shell',w,h,{profile,screenshot:path.join(output,name+'-before.png')}),inspect(browser,root,entry,'.shell',w,h,{profile,screenshot:path.join(output,name+'-after.png')})]);
+   assert.deepEqual(identity(b),identity(a),name+' controls/links');
+   if(w<1050){assert.deepEqual(b,a,name+' mobile/tablet exact layout and raster');}
+   else{
+    const x=b.layout;
+    assert.ok(b.shell[2]>=w-1&&b.shell[2]<=w+1,name+' full viewport width');
+    assert.ok(b.scrollWidth<=w+1,name+' horizontal overflow');
+    assert.equal(x.heroFit,'contain',name+' no hero cropping');
+    assert.equal(x.tiles.length,12);
+    assert.equal(x.columns,w>=1600?4:3);
+    assert.ok(x.hero[0]+x.hero[2]<=x.board[0]+1,name+' hero and modules side by side');
+    assert.ok(x.nav[2]>=w-1,name+' full width navigation');
+    assert.ok(x.dock[1]+x.dock[3]<=x.hero[1]+x.hero[3]+1,name+' dock within hero');
+    for(const t of x.tiles)assert.ok(t[2]>=90&&t[3]>=44&&t[0]>=x.board[0]-1&&t[0]+t[2]<=x.board[0]+x.board[2]+1,name+' tile bounds');
+    if(w>=1440){assert.ok(x.docHeight<=h+1,name+' no page scrolling');assert.ok(x.boardScroll<=1,name+' all 12 tiles visible');assert.ok(x.board[1]+x.board[3]<=x.nav[1]+1,name+' no dock overlap');}
+   }
+   console.log('DESKTOP_PILOT_PASS '+name+' '+JSON.stringify(b.layout));
+  }
+ }finally{
+  if(browser)await browser.close();
+  try{execFileSync('git',['worktree','remove','--force',previous],{cwd:root,stdio:'ignore'});}catch(_){}
   await fs.rm(tmp,{recursive:true,force:true});
  }
 });
