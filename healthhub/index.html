@@ -210,8 +210,10 @@ html,body{margin:0;height:100%;background:#0b1425;font-family:system-ui,-apple-s
     '<span style="color:#df982a;font-size:15px" aria-hidden="true">●</span>HH ONE</button>';
   // v537: Consistent Health module display labels, preserving the historical archive
   // and all health records, module routes, backend keys and source identifiers.
+  const batchResponsive=new URLSearchParams(location.search).get('smartLayout')!=='0'&&new URLSearchParams(location.search).get('hhresponsive')!=='0';
+  const batchResponsiveHead=batchResponsive?"<link rel=\"stylesheet\" media=\"(min-width:601px) and (min-height:500px), (min-width:1050px)\" href=\"/berlet-app/sh9/shared/sho-smart-layout-preview-v1.css?v=3\">":'';
   const html=(window.HH_CHUNKS||[]).join('')
-    .replace('<html lang="hu">','<html lang="hu"'+navBootAttr+'>')
+    .replace('<html lang="hu">','<html lang="hu"'+navBootAttr+(batchResponsive?' data-sho-batch="health"':'')+'>')
     .replaceAll('>HealthRadar</button>','>Egészség</button>')
     .replaceAll('>Nutrition<','>Táplálkozás<')
     .replaceAll('>Daily Spark<','>Asztrológia<')
@@ -222,7 +224,7 @@ html,body{margin:0;height:100%;background:#0b1425;font-family:system-ui,-apple-s
     .replace('<b>HealthRadar</b><small>Orvosi adatok és elemzések</small>',
              '<b>Egészség</b><small>Orvosi adatok és elemzések</small>')
     .replace('<div id="heroH" class="hero">',"<div id=\"heroH\" class=\"hero\"><img class=\"hh-health-approved-image\" src=\"./assets/health-medical-lena-approved-v548.webp?v=548\" alt=\"Léna orvosnő a sötétkék digitális egészségügyi vezérlőteremben, esti Budapest háttérrel\" width=\"1672\" height=\"941\" decoding=\"async\" fetchpriority=\"high\"><button type=\"button\" class=\"hhHealthHeroNativeTap553\" aria-label=\"Profilváltás: koppints a Hero-képre\" onclick=\"if(typeof window.hhHealthHeroNative553Tap==='function')return window.hhHealthHeroNative553Tap(event);if(typeof window.hhToggleProfileOneClick==='function'){window.hhToggleProfileOneClick();return false;}return false;\"></button>")
-    .replace('</head>',shortcutHead+'\n'+hhHomeBoot+noFlashHead+dockPrepaint+responsiveHomePilot+'</head>')
+    .replace('</head>',shortcutHead+'\n'+hhHomeBoot+noFlashHead+dockPrepaint+responsiveHomePilot+batchResponsiveHead+'</head>')
     .replace(/<body([^>]*)>/i,function(opening){return opening+oneFallback+'<script src="./health-route-tap-v547.js?v=547"><\/script>'});
   // Keep bundled Home untouched: activate only its existing Digital Wellbeing tile.
   const digitalHealthTileLive=html.replace("onclick=\"toast('Digital Wellbeing modul következik')\"", "onclick=\"location.href='./digital-health/'\"")
