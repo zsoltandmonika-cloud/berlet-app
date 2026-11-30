@@ -86,7 +86,23 @@ async function openHome(browser,tree,width,height,profile,optIn){
    const rect=n=>{const r=n.getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(v=>Math.round(v*100)/100)};
    return {app:rect(app),hero:rect(hero),quick:rect(quick),count:quick.querySelectorAll(':scope > .q').length,overflow:document.documentElement.scrollWidth>innerWidth+1};
   });
-  return {metrics,screenshot,blocked,profileRoundtrip,profileRoundtripError,health};
+  // Actual daily tiles; no private data or remote content is fetched.
+  const daily=[];
+  for(const [key,id,heroSelector,bodySelector] of [
+   ['spark','spark','.detailHero','.detailBody'],
+   ['headline','briefing','.detailHero','.detailBody'],
+   ['dailyhealth','hhDailyHealth312','.dh312Top','.dh312Body']
+  ]){
+   await page.evaluate(()=>{window.show('home');window.scrollTo(0,0)});
+   await page.locator('#home.on .hhpg-tile[data-key="'+key+'"]').click({timeout:5000});
+   await page.waitForSelector('#'+id+'.page.on',{state:'visible',timeout:10000});
+   daily.push(await page.evaluate(({id,heroSelector,bodySelector})=>{
+    const active=document.getElementById(id),app=document.querySelector('.app');
+    const rect=n=>{if(!n)throw Error('Missing daily layout element');const r=n.getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(v=>Math.round(v*100)/100)};
+    return {id,app:rect(app),hero:rect(active.querySelector(heroSelector)),body:rect(active.querySelector(bodySelector)),overflow:document.documentElement.scrollWidth>innerWidth+1};
+   },{id,heroSelector,bodySelector}));
+  }
+  return {metrics,screenshot,blocked,profileRoundtrip,profileRoundtripError,health,daily};
  }finally{await ctx.close();}
 }
 test('Real reconstructed HealthHub Premium Home, isolated local assets and both profiles', {timeout:480000},async()=>{
@@ -120,6 +136,19 @@ test('Real reconstructed HealthHub Premium Home, isolated local assets and both 
     check('overflow',()=>assert.ok(!y.overflow,label+' no document horizontal overflow'));
     check('Health navigation',()=>assert.equal(b.health.count,a.health.count,label+' existing health quick controls retained'));
     check('Health layout',()=>{if(w<=600)assert.deepEqual(b.health,a.health,label+' mobile health geometry unchanged');else {assert.ok(b.health.app[2]>a.health.app[2],label+' wider Health shell');assert.ok(!b.health.overflow,label+' no Health horizontal overflow');}});
+    check('Daily tile navigation and layout',()=>{
+     assert.equal(b.daily.length,3);
+     for(let i=0;i<3;i++){
+      const before=a.daily[i],after=b.daily[i];
+      assert.equal(after.id,before.id);
+      if(w<=600)assert.deepEqual(after,before,label+' unchanged mobile '+after.id);
+      else{
+       assert.ok(after.app[2]>before.app[2],label+' daily shell expands '+after.id);
+       assert.ok(after.app[2]<=840.5&&after.hero[2]<=740.5,label+' daily width caps '+after.id);
+       assert.ok(!after.overflow,label+' no horizontal overflow '+after.id);
+      }
+     }
+    });
     console.log('REAL_HOME_GEOMETRY '+JSON.stringify({label,baseline:x,candidate:y}));
     check('profile controller',()=>assert.equal(y.profileKind,x.profileKind,label+' canonical profile controller unchanged'));
     check('baseline profile hit-test',()=>assert.ok(x.profileUsable,label+' baseline active profile control visible and hit-testable'));
