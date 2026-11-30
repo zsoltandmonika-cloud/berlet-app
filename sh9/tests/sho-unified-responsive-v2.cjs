@@ -73,7 +73,7 @@ async function inspect(browser,tree,entry,selector,width,height,pilot=null){
    if(pilot.fullscreen)await page.evaluate(()=>document.querySelector('.map-card').classList.add('hh-map-full-v819'));
    result.workspace=await page.evaluate(()=>{
     const box=n=>{const r=n.getBoundingClientRect();return [r.x,r.y,r.width,r.height]};
-    const selectors=['.shell','.guardian-hero','.map-card','#guardianMap','#guardianHHNav','#guardianFollow','#guardian3D','#guardianSatelliteV1033','#guardianMapSizeToggleV864'];
+    const selectors=['.shell','.guardian-hero','.map-card','#guardianMap','#hhTransitPanel','#guardianHHNav','#guardianFollow','#guardian3D','#guardianSatelliteV1033','#guardianMapSizeToggleV864'];
     return {rects:Object.fromEntries(selectors.map(s=>[s,box(document.querySelector(s))])),overflow:document.documentElement.scrollWidth>innerWidth+1};
    });
    const png=await page.screenshot({animations:'disabled',path:pilot.screenshot||undefined});
@@ -199,6 +199,8 @@ test('Intelligent space engine: idempotent annotation, untouched source, Guardia
     assert.ok(shell[2]>=w-1,name+' full shell');
     assert.ok(map[2]>=w*.6&&map[3]>=h*.75,name+' primary map area');
     assert.ok(hero[0]+hero[2]<=map[0]+1,name+' side-by-side');
+    const side=x['#hhTransitPanel'];
+    assert.ok(side[2]>0&&side[3]>=200&&side[0]+side[2]<=map[0]+1&&side[1]>=hero[1]+hero[3]-1&&side[1]+side[3]<=map[1]+map[3]+8,name+' functional sidebar fills available space without covering map');
     for(const id of ['#guardianFollow','#guardian3D','#guardianSatelliteV1033','#guardianMapSizeToggleV864']){
      const t=x[id];assert.ok(t[2]>0&&t[3]>0&&t[0]>=map[0]-2&&t[0]+t[2]<=map[0]+map[2]+2,name+' controls within map');
     }
