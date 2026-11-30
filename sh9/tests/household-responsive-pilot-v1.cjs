@@ -201,7 +201,6 @@ async function guardianLayout(browser){
     // This is a bounded pre-capture readiness check, never a pixel tolerance.
     let previous=null,consecutive=0;
     for(let i=0;i<12;i++){
-     await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
      const raster=await page.screenshot({fullPage:true,animations:'disabled'});
      consecutive=previous&&equalPixels(previous,raster)?consecutive+1:1;
      previous=raster;
