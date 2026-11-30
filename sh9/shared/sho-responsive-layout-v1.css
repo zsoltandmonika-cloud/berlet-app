@@ -392,3 +392,35 @@
   grid-column:span 2;
  }
 }
+
+
+/* Unified V2 — daily reading surfaces; retain renderers, source links,
+   private Daily Health reports and profile preferences. */
+@media(min-width:601px){
+ html[data-hh-daily-glass="on"]:has(:is(#spark,#briefing,#hhDailyHealth312,#hhDailyHealthSettings317).page.on) .app{
+  width:min(100%,840px)!important;max-width:840px!important;
+ }
+ html[data-hh-daily-glass="on"] :is(#spark,#briefing).page.on .detailHero,
+ html[data-hh-daily-glass="on"] #hhDailyHealth312.page.on .dh312Top,
+ html[data-hh-daily-glass="on"] #hhDailyHealthSettings317.page.on .dh317Hero{
+  box-sizing:border-box;width:100%;max-width:740px!important;margin-inline:auto!important;
+  height:clamp(280px,44vw,370px)!important;
+ }
+ html[data-hh-daily-glass="on"] :is(#spark,#briefing).page.on .detailBody,
+ html[data-hh-daily-glass="on"] #hhDailyHealth312.page.on .dh312Body,
+ html[data-hh-daily-glass="on"] #hhDailyHealthSettings317.page.on .dh317Body{
+  box-sizing:border-box;width:100%;max-width:840px!important;margin-inline:auto!important;
+  padding-inline:clamp(16px,2.4vw,32px)!important;
+ }
+ html[data-hh-daily-glass="on"] #spark.page.on .detailBody{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:14px;
+ }
+ html[data-hh-daily-glass="on"] #spark.page.on .detailBody>.sparkLead{grid-column:1/-1}
+ html[data-hh-daily-glass="on"] #spark.page.on .detailBody>.detailCard{min-width:0;margin-bottom:0!important}
+ html[data-hh-daily-glass="on"] #briefing.page.on .briefNav{flex-wrap:wrap;gap:12px!important}
+ html[data-hh-daily-glass="on"] #hhDailyHealth312.page.on .dh312Body{gap:14px!important}
+ html[data-hh-daily-glass="on"] #hhDailyHealthSettings317.page.on .dh317Cats{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+}
+@media(min-width:1050px){
+ html[data-hh-daily-glass="on"] #hhDailyHealthSettings317.page.on .dh317Cats{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+}
