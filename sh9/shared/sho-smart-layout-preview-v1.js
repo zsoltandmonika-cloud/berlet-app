@@ -6,8 +6,8 @@
     if(html.dataset.shoPreviewRequested!=='1')return;
     if(html.dataset.sh9Transit==='on')return;
     const dashboard=document.body.dataset.lpModule==='launcher';
-    const travel=document.querySelectorAll('body > main.st-shell').length===1;
-    const sport=document.querySelectorAll('body > main.sport-shell').length===1;
+    const travel=!dashboard&&document.querySelectorAll('body > main.st-shell').length===1;
+    const sport=!dashboard&&!travel&&document.querySelectorAll('body > main.sport-shell').length===1;
     const kind=dashboard?'dashboard':travel?'module':sport?'module':'workspace';
     const roles=travel?[
       ['body > main.st-shell','shell'],
