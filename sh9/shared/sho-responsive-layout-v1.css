@@ -153,3 +153,98 @@
   max-width:740px!important;margin-inline:auto!important;
  }
 }
+
+
+/* Unified Responsive V2 — explicit registry, automatic wide viewport activation.
+   Keep the existing V1 scopes intact; this layer never applies at <=600px.
+   No universal selectors, app runtime, control visibility, or data logic changes. */
+@media (min-width:601px){
+ html[data-sho-responsive-v2]{
+  --sho-v2-shell:1199px;
+  --sho-v2-content:840px;
+  --sho-v2-gutter:clamp(16px,2.4vw,32px);
+  --sho-v2-gap:clamp(14px,1.6vw,22px);
+ }
+ html[data-sho-responsive-v2="list"] body>.shell,
+ html[data-sho-responsive-v2="basket"] body>main,
+ html[data-sho-responsive-v2="stores"] body>main,
+ html[data-sho-responsive-v2="capital"] body>main,
+ html[data-sho-responsive-v2="notifications"] .nc-shell,
+ html[data-sho-responsive-v2="rail"] body>#app,
+ html[data-sho-responsive-v2="bus"] body>#app{
+  width:min(100%,var(--sho-v2-shell))!important;
+  max-width:var(--sho-v2-shell)!important;
+  margin-inline:auto;
+  padding-inline:var(--sho-v2-gutter);
+  box-sizing:border-box;
+ }
+ html[data-sho-responsive-v2="list"] .shell>.glass,
+ html[data-sho-responsive-v2="basket"] main>.panel,
+ html[data-sho-responsive-v2="stores"] main>.panel,
+ html[data-sho-responsive-v2="capital"] main>.glass,
+ html[data-sho-responsive-v2="rail"] #app>.glass,
+ html[data-sho-responsive-v2="bus"] #app>.glass{
+  min-inline-size:0;
+ }
+ html[data-sho-responsive-v2="list"] .shell>.header{gap:var(--sho-v2-gap)}
+ html[data-sho-responsive-v2="list"] .shell>.smart-switch-tabs{gap:var(--sho-v2-gap)}
+ html[data-sho-responsive-v2="list"] .shell>.bottom,
+ html[data-sho-responsive-v2="notifications"] .nc-shell>.nav{
+  width:min(calc(100% - 24px),650px)!important;
+  max-width:650px!important;
+ }
+ html[data-sho-responsive-v2="stores"] main .cat-list{
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));
+  gap:var(--sho-v2-gap);
+ }
+ html[data-sho-responsive-v2="capital"] main{gap:var(--sho-v2-gap)}
+ html[data-sho-responsive-v2="capital"] main>.stats{
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr));
+  gap:var(--sho-v2-gap);
+ }
+ html[data-sho-responsive-v2="notifications"] .nc-content{
+  max-width:var(--sho-v2-content);margin-inline:auto;
+ }
+ html:is([data-sho-responsive-v2="rail"],[data-sho-responsive-v2="bus"]) #app>.hero{
+  width:100%;max-width:740px;margin-inline:auto;aspect-ratio:1672/941;height:auto;
+ }
+ html:is([data-sho-responsive-v2="rail"],[data-sho-responsive-v2="bus"]) #app>.hero .hero-img{
+  width:100%;height:auto;object-fit:contain;
+ }
+ html:is([data-sho-responsive-v2="rail"],[data-sho-responsive-v2="bus"]) #app>.quick{
+  max-width:var(--sho-v2-content);margin-inline:auto;
+ }
+ /* HealthHub: reuse approved Home pilot; widen only the active Health page
+    and the existing subpage shell. Clinical content and controls stay untouched. */
+ html[data-hh-health-glass="on"]:has(#health.on) .app,
+ html[data-hh-system-glass="on"]:has(#healthSection.page.on) .app{
+  width:min(100%,840px)!important;max-width:840px!important;
+ }
+ html[data-hh-health-glass="on"] #health.on #heroH{
+  max-width:740px!important;margin-inline:auto!important;
+ }
+ html[data-hh-health-glass="on"] #health.on>.surface{
+  box-sizing:border-box;width:100%;max-width:840px;
+  padding-inline:clamp(12px,2.4vw,24px)!important;
+ }
+ html[data-hh-health-glass="on"] #health.on .quick{
+  gap:12px!important;
+ }
+ html[data-hh-system-glass="on"] #healthSection.page.on .healthSubHero{
+  max-width:740px;margin-inline:auto;
+ }
+ html[data-hh-system-glass="on"] #healthSection.page.on .healthSubBody{
+  box-sizing:border-box;width:100%;max-width:840px;margin-inline:auto;
+ }
+}
+@media(min-width:1050px){
+ html[data-sho-responsive-v2="capital"] main{
+  grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;
+ }
+ html[data-sho-responsive-v2="capital"] main>:is(header,.hero,.stats,.actions,.footer){
+  grid-column:1/-1;
+ }
+ html[data-hh-health-glass="on"] #health.on .quick{
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+ }
+}
