@@ -1,0 +1,20 @@
+name: SHO Smart Layout URL Preview QA
+on:
+  pull_request:
+    paths:
+      - 'sh9/index.html'
+      - 'healthhub/guardian/index.html'
+      - 'sh9/shared/sho-smart-layout-preview-v1.*'
+      - 'sh9/tests/sho-smart-layout-preview-v1.test.cjs'
+      - '.github/workflows/sho-smart-layout-preview-v1.yml'
+permissions:
+  contents: read
+jobs:
+  preview-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check sh9/shared/sho-smart-layout-preview-v1.js && node --test sh9/tests/sho-smart-layout-preview-v1.test.cjs
