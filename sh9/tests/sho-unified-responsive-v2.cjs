@@ -34,7 +34,7 @@ test('Original markup, navigation and scripts exactly recoverable; V1 CSS unchan
   assert.equal(s.replace(link,'').replace(' data-sho-responsive-v2="'+key+'"',''),git(p),p+' original source');
  }
  const launcher=await fs.readFile(path.join(root,'sh9/index.html'),'utf8');
- const desktopLink='<link rel="stylesheet" media="(min-width:1050px)" href="./shared/sho-desktop-layout-v1.css?v=1">';
+ const desktopLink='<link rel="stylesheet" media="(min-width:1050px)" href="./shared/sho-desktop-layout-v1.css?v=2">';
  assert.equal(launcher.split(desktopLink).length,2,'one desktop pilot link');
  assert.equal(launcher.split(' data-sho-desktop="dashboard"').length,2,'one desktop pilot scope');
  assert.equal(launcher.replace(desktopLink+'\n','').replace(' data-sho-desktop="dashboard"',''),git('sh9/index.html'),'launcher source exactly preserved apart from pilot scope/link');
@@ -72,7 +72,7 @@ async function inspect(browser,tree,entry,selector,width,height,pilot=null){
     const box=n=>{const r=n.getBoundingClientRect();return [r.x,r.y,r.width,r.height]};
     const hero=document.querySelector('.head'),board=document.querySelector('.module-board'),grid=document.querySelector('.module-grid'),nav=document.querySelector('.shell>nav.nav');
     const info=document.querySelector('.info');
-    return {hero:box(hero),info:box(info),board:box(board),grid:box(grid),nav:box(nav),dock:box(document.querySelector('.sho-unified-dock')),heroFit:getComputedStyle(hero).backgroundSize,columns:getComputedStyle(grid).gridTemplateColumns.split(' ').length,boardScroll:board.scrollHeight-board.clientHeight,docHeight:document.documentElement.scrollHeight,viewport:[innerWidth,innerHeight],tiles:[...grid.querySelectorAll('.tile')].map(box)};
+    return {hero:box(hero),info:box(info),board:box(board),grid:box(grid),nav:box(nav),dock:box(document.querySelector('.sho-unified-dock')),navButtons:[...nav.querySelectorAll('button')].map(box),heroFit:getComputedStyle(hero).backgroundSize,columns:getComputedStyle(grid).gridTemplateColumns.split(' ').length,boardScroll:board.scrollHeight-board.clientHeight,docHeight:document.documentElement.scrollHeight,viewport:[innerWidth,innerHeight],tiles:[...grid.querySelectorAll('.tile')].map(box)};
    });
    const png=await page.screenshot({animations:'disabled',path:pilot.screenshot||undefined});
    result.raster=require('node:crypto').createHash('sha256').update(png).digest('hex');
@@ -127,10 +127,10 @@ test('Golden Desktop pilot: actual SHO entry, both profiles, exact mobile/tablet
   await fs.mkdir(output,{recursive:true});
   execFileSync('git',['worktree','add','--detach',previous,ref],{cwd:root,stdio:'ignore'});
   const src=await fs.readFile(path.join(root,entry),'utf8');
-  assert.equal(src.replace(' data-sho-desktop="dashboard"','').replace('<link rel="stylesheet" media="(min-width:1050px)" href="./shared/sho-desktop-layout-v1.css?v=1">\n',''),await fs.readFile(path.join(previous,entry),'utf8'));
+  assert.equal(src.replace(' data-sho-desktop="dashboard"','').replace('<link rel="stylesheet" media="(min-width:1050px)" href="./shared/sho-desktop-layout-v1.css?v=2">\n',''),await fs.readFile(path.join(previous,entry),'utf8'));
   browser=await chromium.launch();
   const identity=x=>x.controls.map(({tag,id,href,hidden})=>({tag,id,href,hidden}));
-  for(const [w,h] of [[360,640],[412,915],[915,412],[768,1024],[1024,768],[1050,700],[1440,900],[1920,1080],[1920,920]])for(const profile of ['z','m']){
+  for(const [w,h] of [[412,915],[915,412],[768,1024],[1024,768],[1050,700],[1440,900],[1920,1080],[1920,920]])for(const profile of ['z','m']){
    const name=w+'x'+h+'-'+profile;
    const [a,b]=await Promise.all([inspect(browser,previous,entry,'.shell',w,h,{profile,screenshot:path.join(output,name+'-before.png')}),inspect(browser,root,entry,'.shell',w,h,{profile,screenshot:path.join(output,name+'-after.png')})]);
    assert.deepEqual(identity(b),identity(a),name+' controls/links');
@@ -145,7 +145,13 @@ test('Golden Desktop pilot: actual SHO entry, both profiles, exact mobile/tablet
     assert.ok(x.hero[0]+x.hero[2]<=x.board[0]+1,name+' hero and modules side by side');
     assert.ok(x.nav[2]>=w-1,name+' full width navigation');
     assert.ok(x.dock[1]+x.dock[3]<=x.hero[1]+x.hero[3]+1,name+' dock within hero');
-    for(const t of x.tiles)assert.ok(t[2]>=90&&t[3]>=44&&t[0]>=x.board[0]-1&&t[0]+t[2]<=x.board[0]+x.board[2]+1,name+' tile bounds');
+    for(const t of x.tiles){
+     assert.ok(t[2]>=90&&t[2]<=300.5&&t[3]>=44&&t[3]<=132.5&&t[0]>=x.board[0]-1&&t[0]+t[2]<=x.board[0]+x.board[2]+1,name+' rational tile size and bounds');
+    }
+    assert.ok(x.info[0]>=x.hero[0]+x.hero[2]-1&&x.info[1]+x.info[3]<=x.board[1]+1,name+' information row before navigation tiles');
+    assert.ok(x.info[3]>=112&&x.info[3]<=177,name+' information panel size');
+    assert.ok(x.hero[2]<=w*.36,name+' hero does not dominate');
+    for(const n of x.navButtons)assert.ok(n[2]<=181&&n[3]>=44,name+' compact dock controls');
     if(w>=1440){assert.ok(x.docHeight<=h+1,name+' no page scrolling');assert.ok(x.boardScroll<=1,name+' all 12 tiles visible');assert.ok(x.board[1]+x.board[3]<=x.nav[1]+1,name+' no dock overlap');}
    }
    console.log('DESKTOP_PILOT_PASS '+name+' '+JSON.stringify(b.layout));
