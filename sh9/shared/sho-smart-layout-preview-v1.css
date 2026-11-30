@@ -361,3 +361,11 @@
   html[data-sho-batch="health"]:not([data-sho-batch-off]) #hhActivityPage191.on>.a191Body{grid-column:2!important;grid-row:2!important}
  }
 }
+
+/* Keep carousel arrows inside their expanded workspace. */
+@media (min-width:601px) and (min-height:500px), (min-width:1050px) {
+ @layer sho-space-batch {
+  html[data-sho-batch="collection"]:not([data-sho-batch-off]) [data-batch-role~="shell"] .row-nav.prev{left:0!important}
+  html[data-sho-batch="collection"]:not([data-sho-batch-off]) [data-batch-role~="shell"] .row-nav.next{right:0!important}
+ }
+}
