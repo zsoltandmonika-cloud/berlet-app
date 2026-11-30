@@ -248,3 +248,63 @@
   grid-template-columns:repeat(3,minmax(0,1fr))!important;
  }
 }
+
+
+/* Unified V2 continuation — travel entry surfaces. Existing maps, overlays,
+   trip-result interactions and private document dialogs are not restyled. */
+@media(min-width:601px){
+ html[data-sho-responsive-v2="public-transport"] body>main.transport-grand,
+ html[data-sho-responsive-v2="bkk-grand"] body>main#app,
+ html[data-sho-responsive-v2="smart-trip"] body>main.st22-shell,
+ html[data-sho-responsive-v2="my-trips"] body>main.mt-shell{
+  width:min(100%,var(--sho-v2-shell))!important;
+  max-width:var(--sho-v2-shell)!important;
+  margin-inline:auto;
+  padding-inline:var(--sho-v2-gutter);
+  box-sizing:border-box;
+ }
+ html[data-sho-responsive-v2="public-transport"] body>main.transport-grand{
+  height:auto!important;min-height:100dvh;max-height:none;overflow:visible;
+  justify-content:flex-start;gap:var(--sho-v2-gap);
+ }
+ html[data-sho-responsive-v2="public-transport"] .transport-grand>.transport-visual{
+  width:100%;max-width:740px;margin-inline:auto;flex:none;
+  height:auto;aspect-ratio:941/785;
+ }
+ html[data-sho-responsive-v2="public-transport"] .transport-grand>.transport-options{
+  width:100%;max-width:var(--sho-v2-content);margin-inline:auto;
+  gap:var(--sho-v2-gap);flex:none;
+ }
+ html[data-sho-responsive-v2="public-transport"] .transport-grand>.smart-trip-panel{
+  width:100%;max-width:var(--sho-v2-content);margin-inline:auto;box-sizing:border-box;
+ }
+ html[data-sho-responsive-v2="bkk-grand"] #app>.hero{
+  width:100%;max-width:740px;margin-inline:auto;aspect-ratio:1672/941;height:auto!important;
+ }
+ html[data-sho-responsive-v2="bkk-grand"] #app>.hero .hero-img{
+  width:100%;height:auto;object-fit:contain;
+ }
+ html[data-sho-responsive-v2="bkk-grand"] #app>.quick{
+  max-width:var(--sho-v2-content);margin-inline:auto;
+ }
+ html[data-sho-responsive-v2="smart-trip"] .st22-shell>.st22-header{
+  width:100%;max-width:740px;margin-inline:auto;
+  height:auto;aspect-ratio:1536/1024;flex:none;
+ }
+ html[data-sho-responsive-v2="smart-trip"] .st22-shell>.st22-header .st22-hero-img{
+  width:100%;height:auto;object-fit:contain;aspect-ratio:1536/1024;
+ }
+ html[data-sho-responsive-v2="smart-trip"] .st22-shell>.st22-card{
+  min-inline-size:0;
+ }
+ html[data-sho-responsive-v2="my-trips"] .mt-shell>.mt-hero{
+  width:100%;max-width:740px;margin-inline:auto;
+  height:auto;aspect-ratio:1402/1122;
+ }
+ html[data-sho-responsive-v2="my-trips"] .mt-shell>.mt-hero>img{
+  object-fit:contain;
+ }
+ html[data-sho-responsive-v2="my-trips"] .mt-shell>.mt-quick{
+  max-width:var(--sho-v2-content);margin-inline:auto;
+ }
+}
