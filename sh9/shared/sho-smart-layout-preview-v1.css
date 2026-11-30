@@ -191,3 +191,45 @@
   }
   }
 }
+
+/* Batch v1: shared role composition for menu and content modules.
+   Approved launcher and Guardian declarations above remain byte-for-byte unchanged. */
+@media(min-width:1050px){
+  @layer sho-space-module {
+    html[data-sho-space="module"] [data-space-role="shell"]{
+      box-sizing:border-box!important;width:100%!important;max-width:none!important;
+      height:auto!important;min-height:100dvh!important;max-height:none!important;
+      margin:0!important;padding:var(--space-edge)!important;
+      padding-bottom:calc(var(--space-dock) + var(--space-edge))!important;
+      display:grid!important;grid-template-columns:var(--space-side) var(--space-primary)!important;
+      gap:var(--space-gap)!important;align-content:start!important;align-items:start!important;overflow:visible!important;
+    }
+    html[data-sho-space="module"] [data-space-role="shell"]>*{min-width:0;grid-column:1/-1}
+    html[data-sho-space="module"] [data-space-role="support"]{
+      grid-column:1!important;grid-row:1!important;width:100%!important;max-width:none!important;
+      margin:0!important;align-self:start!important;
+    }
+    html[data-sho-space-module="menu"] [data-space-role="support"]{grid-row:1/3!important}
+    html[data-sho-space-module="menu"] [data-space-role="information"]{
+      grid-column:2!important;grid-row:1!important;width:100%!important;max-width:none!important;margin:0!important;
+    }
+    html[data-sho-space-module="menu"] [data-space-role="controls"]{
+      grid-column:2!important;grid-row:2!important;width:100%!important;max-width:none!important;
+      grid-template-columns:repeat(3,minmax(0,300px))!important;
+      grid-template-rows:none!important;grid-auto-rows:clamp(92px,12dvh,132px)!important;
+      justify-content:center!important;align-content:start!important;height:auto!important;min-height:0!important;max-height:none!important;
+    }
+    html[data-sho-space-module="menu"] [data-space-role="controls"]>*{min-width:0!important;max-height:132px!important}
+    html[data-sho-space="module"] [data-space-role="primary"]{
+      grid-column:2!important;grid-row:1!important;
+      width:100%!important;max-width:none!important;
+      height:max(420px,calc(100dvh - var(--space-dock) - 2 * var(--space-edge)))!important;
+      margin:0!important;
+    }
+    html[data-sho-space="module"] [data-space-role="dock"]{
+      grid-column:1/-1!important;width:100%!important;max-width:none!important;
+      min-height:60px!important;margin:0!important;grid-template-columns:repeat(5,minmax(0,180px))!important;
+      justify-content:center!important;
+    }
+  }
+}
