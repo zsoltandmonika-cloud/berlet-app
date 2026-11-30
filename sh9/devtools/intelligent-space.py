@@ -85,7 +85,7 @@ def classify(src):
     hero=child(main, lambda n:n.tag=="section" and (n.cls("hero") or n.cls("guardian-hero")))
     panel=child(main, lambda n:n.tag=="section" and n.cls("map-card"))
     canvas=child(panel, lambda n:n.tag=="div" and n.attrs.get("role")=="region" and re.search(r"map",n.attrs.get("id",""),re.I))
-    dock=one([n for n in walk(shell) if n.tag=="nav" and (n.attrs.get("id")=="guardianHHNav" or n.attrs.get("data-sh9-golden-bottom-nav")=="on")])
+    dock=one([n for n in body.children if n.tag=="nav" and n.attrs.get("id")=="guardianHHNav"]) or one([n for n in walk(shell) if n.tag=="nav" and (n.attrs.get("id")=="guardianHHNav" or n.attrs.get("data-sh9-golden-bottom-nav")=="on")])
     if all((main,hero,panel,canvas,dock)):
         return "workspace",[(html,"data-sho-space","workspace"),(shell,"data-space-role","shell"),(main,"data-space-role","layout"),(hero,"data-space-role","support"),(panel,"data-space-role","primary"),(canvas,"data-space-role","canvas"),(dock,"data-space-role","dock")],"semantic map workspace"
     return None, [], "unknown or ambiguous composition; no rewrite"
