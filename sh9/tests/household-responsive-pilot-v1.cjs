@@ -150,7 +150,9 @@ async function guardianLayout(browser){
       // Match the real synchronous ?sh9Transit=1 boot state before first
       // paint, not a post-paint mode mutation. Mirror only the two visibility
       // flags set by the existing transit mount, with no live scripts.
-      let fixture=html.replace('</head>',freeze+'</head>');
+      // This legacy Wave 4 suite tests its historical width-only contract.
+      // The new engine has a separate actual-entry browser QA suite.
+      let fixture=html.replace(/ data-sho-space="workspace"/g,'').replace(/ data-space-role="[a-z]+"/g,'').replace('<link rel="stylesheet" media="(min-width:1050px)" href="/berlet-app/sh9/shared/sho-intelligent-space-v1.css?v=1">\n','').replace('</head>',freeze+'</head>');
       if(transitMode){
        fixture=fixture.replace('<html lang="hu">','<html lang="hu" data-sh9-transit="on">');
        fixture=fixture.replace(/(<(?:header|nav) id="sh9Transit(?:Header|Nav)V927"[^>]*?)\s+hidden(?=[\s>])/g,'$1');
