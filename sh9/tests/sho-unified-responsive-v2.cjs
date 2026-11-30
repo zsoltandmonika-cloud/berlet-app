@@ -61,9 +61,9 @@ async function inspect(browser,tree,entry,selector,width,height,preview=false){
    }catch(_){await r.abort();}
   });
   const page=await ctx.newPage();
-  await page.goto(origin+prefix+entry+(preview?'?smartLayout=1':''),{waitUntil:'load',timeout:25000});
+  await page.goto(origin+prefix+entry,{waitUntil:'load',timeout:25000});
   if(preview){
-   // Execute the actual URL gate and shared engine, not the rest of the app.
+   // Execute the normal URL gate and shared engine, not the rest of the app.
    // No external network or application data is permitted in this fixture.
    await page.locator('html[data-sho-space="module"]').waitFor({state:'attached',timeout:10000});
   }
