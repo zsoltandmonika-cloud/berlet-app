@@ -40,28 +40,32 @@ test('Original markup, navigation and scripts exactly recoverable; V1 CSS unchan
 });
 const origin='https://sho-v2.invalid';
 const prefix='/berlet-app/';
-const mime={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.jpeg':'image/jpeg','.avif':'image/avif','.svg':'image/svg+xml','.ico':'image/x-icon','.woff2':'font/woff2','.woff':'font/woff','.ttf':'font/ttf','.gif':'image/gif'};
+const mime={'.js':'text/javascript; charset=utf-8','.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.jpeg':'image/jpeg','.avif':'image/avif','.svg':'image/svg+xml','.ico':'image/x-icon','.woff2':'font/woff2','.woff':'font/woff','.ttf':'font/ttf','.gif':'image/gif'};
 async function inspect(browser,tree,entry,selector,width,height,preview=false){
- const ctx=await browser.newContext({viewport:{width,height},javaScriptEnabled:false,serviceWorkers:'block',deviceScaleFactor:1});
+ const ctx=await browser.newContext({viewport:{width,height},javaScriptEnabled:preview,serviceWorkers:'block',deviceScaleFactor:1});
  try{
   await ctx.route('**/*',async r=>{
    const q=r.request(),u=new URL(q.url());
-   if(u.origin!==origin||q.method()!=='GET'||!u.pathname.startsWith(prefix)||!['document','stylesheet','image','font'].includes(q.resourceType()))return r.abort();
+   if(u.origin!==origin||q.method()!=='GET'||!u.pathname.startsWith(prefix)||!['document','stylesheet','image','font',...(preview?['script']:[])].includes(q.resourceType()))return r.abort();
    const rel=decodeURIComponent(u.pathname.slice(prefix.length));
    if(q.resourceType()==='document'&&rel!==entry)return r.abort();
+   if(q.resourceType()==='script'&&rel!=='sh9/shared/sho-smart-layout-preview-v1.js')return r.abort();
    if(rel.split('/').some(s=>s==='.'||s==='..'||s.includes('\\')))return r.abort();
    try{
     const f=await fs.realpath(path.join(tree,rel));
     if(!f.startsWith(tree+path.sep)||!mime[path.extname(f)])return r.abort();
-    await r.fulfill({contentType:mime[path.extname(f)],body:await fs.readFile(f)});
+    const body=preview&&q.resourceType()==='document'
+     ?(await fs.readFile(f,'utf8')).replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi,s=>s.startsWith('<script id="shoSmartLayoutPreviewGate">')?s:'')
+     :await fs.readFile(f);
+    await r.fulfill({contentType:mime[path.extname(f)],body});
    }catch(_){await r.abort();}
   });
   const page=await ctx.newPage();
-  await page.goto(origin+prefix+entry,{waitUntil:'load',timeout:25000});
+  await page.goto(origin+prefix+entry+(preview?'?smartLayout=1':''),{waitUntil:'load',timeout:25000});
   if(preview){
-   const code=await fs.readFile(path.join(tree,'sh9/shared/sho-smart-layout-preview-v1.js'),'utf8');
-   await page.evaluate(code=>{document.documentElement.dataset.shoPreviewRequested='1';new Function(code)()},code);
-   await page.locator('html[data-sho-space]').waitFor({state:'attached',timeout:10000});
+   // Execute the actual URL gate and shared engine, not the rest of the app.
+   // No external network or application data is permitted in this fixture.
+   await page.locator('html[data-sho-space="module"]').waitFor({state:'attached',timeout:10000});
   }
   return await page.evaluate(sel=>{
    const shell=document.querySelector(sel);
