@@ -233,3 +233,87 @@
     }
   }
 }
+
+/* Universal responsive rollout: semantic roles; never change phone cascade.
+   The four approved masters above remain untouched. Existing markup and
+   application logic stay in place; no dynamic reparenting or fixed scaling. */
+@media (min-width:601px) and (min-height:500px), (min-width:1050px) {
+ @layer sho-space-batch {
+  html[data-sho-batch]:not([data-sho-batch-off]) {
+   --batch-gap:clamp(12px,1vw,20px);
+   --batch-edge:clamp(12px,1vw,20px);
+   --batch-dock:72px;
+   --batch-side:minmax(0,1fr);
+   --batch-primary:minmax(0,2fr);
+   --batch-control:300px;
+  }
+  html[data-sho-batch]:not([data-sho-batch-off]) body {
+   max-width:none!important;width:100%!important;
+  }
+  html[data-sho-batch]:not([data-sho-batch-off]) [data-batch-role~="shell"] {
+   box-sizing:border-box!important;width:100%!important;max-width:none!important;
+   min-width:0!important;margin-inline:0!important;
+   padding-inline:var(--batch-edge)!important;
+  }
+  html[data-sho-batch]:not([data-sho-batch-off]) [data-batch-role~="grid"] {
+   max-width:none!important;width:100%!important;min-width:0!important;
+  }
+  html[data-sho-batch]:not([data-sho-batch-off]) [data-batch-role~="dock"] {
+   box-sizing:border-box!important;width:100%!important;max-width:none!important;
+   left:0!important;right:0!important;transform:none!important;margin-inline:0!important;
+  }
+  html[data-sho-batch]:not([data-sho-batch-off]) [data-batch-role~="support"] {
+   min-width:0!important;max-width:100%!important;
+  }
+  html[data-sho-batch]:not([data-sho-batch-off]) [data-batch-role~="primary"] {
+   min-width:0!important;max-width:100%!important;
+  }
+  html[data-sho-batch="menu"]:not([data-sho-batch-off]) [data-batch-role~="controls"] {
+   width:100%!important;max-width:none!important;min-width:0!important;
+   display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+   gap:var(--batch-gap)!important;align-content:start!important;
+  }
+  html[data-sho-batch="menu"]:not([data-sho-batch-off]) [data-batch-role~="controls"]>* {
+   min-width:0!important;width:100%!important;max-width:100%!important;
+  }
+  html[data-sho-batch="workspace"]:not([data-sho-batch-off]) [data-batch-role~="canvas"] {
+   width:100%!important;min-height:clamp(380px,55dvh,720px)!important;
+  }
+  html[data-sho-batch="workspace"]:not([data-sho-batch-off]) [data-batch-role~="support"] {
+   margin-inline:auto!important;
+  }
+ }
+}
+@media(min-width:1050px), (min-width:900px) and (min-height:500px) and (orientation:landscape) {
+ @layer sho-space-batch {
+  html:is([data-sho-batch="menu"],[data-sho-batch="workspace"]):not([data-sho-batch-off]) [data-batch-role~="layout"] {
+   display:grid!important;grid-template-columns:var(--batch-side) var(--batch-primary)!important;
+   grid-template-rows:auto!important;gap:var(--batch-gap)!important;
+   align-items:start!important;align-content:start!important;
+   min-height:100dvh!important;height:auto!important;max-height:none!important;
+   overflow:visible!important;padding-bottom:calc(var(--batch-dock) + var(--batch-edge))!important;
+  }
+  html:is([data-sho-batch="menu"],[data-sho-batch="workspace"]):not([data-sho-batch-off]) [data-batch-role~="layout"]>* {
+   min-width:0;grid-column:1/-1;
+  }
+  html:is([data-sho-batch="menu"],[data-sho-batch="workspace"]):not([data-sho-batch-off]) [data-batch-role~="layout"]>[data-batch-role~="support"] {
+   grid-column:1!important;grid-row:1!important;
+   width:100%!important;margin:0!important;align-self:start!important;
+  }
+  html:is([data-sho-batch="menu"],[data-sho-batch="workspace"]):not([data-sho-batch-off]) [data-batch-role~="layout"]>:is([data-batch-role~="primary"],[data-batch-role~="controls"]) {
+   grid-column:2!important;grid-row:1!important;
+   width:100%!important;margin:0!important;align-self:start!important;
+  }
+  html[data-sho-batch="menu"]:not([data-sho-batch-off]) [data-batch-role~="controls"] {
+   grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  }
+  html[data-sho-batch="menu"]:not([data-sho-batch-off]) [data-batch-role~="controls"]>a,
+  html[data-sho-batch="menu"]:not([data-sho-batch-off]) [data-batch-role~="controls"]>button {
+   max-width:540px!important;justify-self:center;
+  }
+  html[data-sho-batch="workspace"]:not([data-sho-batch-off]) [data-batch-role~="canvas"] {
+   height:max(400px,calc(100dvh - var(--batch-dock) - 2 * var(--batch-edge) - 68px))!important;
+   max-height:none!important;
+  }
+ }
+}
