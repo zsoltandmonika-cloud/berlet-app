@@ -77,7 +77,16 @@ async function openHome(browser,tree,width,height,profile,optIn){
    }
    profileRoundtrip=true;
   }catch(e){profileRoundtripError=String(e.message).split('\n')[0].slice(0,200);}
-  return {metrics,screenshot,blocked,profileRoundtrip,profileRoundtripError};
+  // Actual Home tile opens the existing Health route; inspect layout only,
+  // never export medical contents or screenshots.
+  await page.locator('#home.on .hhpg-tile[data-key="health"]').click({timeout:5000});
+  await page.waitForSelector('#health.on',{state:'visible',timeout:10000});
+  const health=await page.evaluate(()=>{
+   const app=document.querySelector('.app'),hero=document.querySelector('#health.on #heroH'),quick=document.querySelector('#health.on .quick');
+   const rect=n=>{const r=n.getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(v=>Math.round(v*100)/100)};
+   return {app:rect(app),hero:rect(hero),quick:rect(quick),count:quick.querySelectorAll(':scope > .q').length,overflow:document.documentElement.scrollWidth>innerWidth+1};
+  });
+  return {metrics,screenshot,blocked,profileRoundtrip,profileRoundtripError,health};
  }finally{await ctx.close();}
 }
 test('Real reconstructed HealthHub Premium Home, isolated local assets and both profiles', {timeout:480000},async()=>{
@@ -98,10 +107,10 @@ test('Real reconstructed HealthHub Premium Home, isolated local assets and both 
     const check=(name,fn)=>{try{fn();}catch(e){checks.push({name,error:e.message.slice(0,400)});}};
     try{
     const a=await openHome(browser,baseline,w,h,p,false);
-    const b=await openHome(browser,root,w,h,p,true);
+    const b=await openHome(browser,root,w,h,p,false);
     const x=a.metrics,y=b.metrics;
     check('baseline opt-in',()=>assert.equal(x.pilot,false,label+' baseline must not load pilot'));
-    check('candidate opt-in',()=>assert.equal(y.pilot,true,label+' candidate explicit opt-in'));
+    check('candidate automatic activation',()=>assert.equal(y.pilot,true,label+' normal premium URL loads media-scoped stylesheet'));
     check('selected profile',()=>assert.equal(y.activeProfile,p,label+' selected profile'));
     check('Hero source',()=>assert.equal(y.asset,x.asset,label+' approved Hero source remains unchanged'));
     check('approved Hero',()=>assert.equal(y.asset,p,label+' approved profile Hero'));
@@ -109,6 +118,8 @@ test('Real reconstructed HealthHub Premium Home, isolated local assets and both 
     check('tile inventory',()=>assert.equal(y.entries.map(t=>t.key).join('|'),tiles,label+' exact tile inventory'));
     check('tile target sizes',()=>assert.ok(y.entries.every(t=>t.visible&&t.enabled&&t.rect[2]>=44&&t.rect[3]>=44),label+' visible enabled tiles'));
     check('overflow',()=>assert.ok(!y.overflow,label+' no document horizontal overflow'));
+    check('Health navigation',()=>assert.equal(b.health.count,a.health.count,label+' existing health quick controls retained'));
+    check('Health layout',()=>{if(w<=600)assert.deepEqual(b.health,a.health,label+' mobile health geometry unchanged');else {assert.ok(b.health.app[2]>a.health.app[2],label+' wider Health shell');assert.ok(!b.health.overflow,label+' no Health horizontal overflow');}});
     console.log('REAL_HOME_GEOMETRY '+JSON.stringify({label,baseline:x,candidate:y}));
     check('profile controller',()=>assert.equal(y.profileKind,x.profileKind,label+' canonical profile controller unchanged'));
     check('baseline profile hit-test',()=>assert.ok(x.profileUsable,label+' baseline active profile control visible and hit-testable'));
