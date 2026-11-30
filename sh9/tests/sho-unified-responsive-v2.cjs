@@ -41,7 +41,7 @@ test('Original markup, navigation and scripts exactly recoverable; V1 CSS unchan
 const origin='https://sho-v2.invalid';
 const prefix='/berlet-app/';
 const mime={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.jpeg':'image/jpeg','.avif':'image/avif','.svg':'image/svg+xml','.ico':'image/x-icon','.woff2':'font/woff2','.woff':'font/woff','.ttf':'font/ttf','.gif':'image/gif'};
-async function inspect(browser,tree,entry,selector,width,height){
+async function inspect(browser,tree,entry,selector,width,height,preview=false){
  const ctx=await browser.newContext({viewport:{width,height},javaScriptEnabled:false,serviceWorkers:'block',deviceScaleFactor:1});
  try{
   await ctx.route('**/*',async r=>{
@@ -58,12 +58,17 @@ async function inspect(browser,tree,entry,selector,width,height){
   });
   const page=await ctx.newPage();
   await page.goto(origin+prefix+entry,{waitUntil:'load',timeout:25000});
+  if(preview){
+   const code=await fs.readFile(path.join(tree,'sh9/shared/sho-smart-layout-preview-v1.js'),'utf8');
+   await page.evaluate(code=>{document.documentElement.dataset.shoPreviewRequested='1';new Function(code)()},code);
+   await page.locator('html[data-sho-space]').waitFor({state:'attached',timeout:10000});
+  }
   return await page.evaluate(sel=>{
    const shell=document.querySelector(sel);
    if(!shell)throw Error('Missing registered shell '+sel);
    const rect=n=>{const r=n.getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(v=>Math.round(v*100)/100)};
    const controls=[...document.querySelectorAll('button,a,input,select,textarea')].map(n=>({tag:n.tagName,id:n.id,href:n.getAttribute('href'),hidden:!n.getClientRects().length,rect:rect(n)}));
-   return {shell:rect(shell),scrollWidth:document.documentElement.scrollWidth,controls};
+   return {shell:rect(shell),scrollWidth:document.documentElement.scrollWidth,controls,...(document.documentElement.dataset.shoSpace?{roles:Object.fromEntries([...document.querySelectorAll('[data-space-role]')].map(n=>[n.dataset.spaceRole,rect(n)]))}:{})};
   },selector);
  }finally{await ctx.close();}
 }
@@ -103,4 +108,22 @@ test('Seven actual static entries at eight widths; mobile geometry and controls 
   try{execFileSync('git',['worktree','remove','--force',baseline],{cwd:root,stdio:'ignore'});}catch(_){}
   await fs.rm(tmp,{recursive:true,force:true});
  }
+});
+
+test('Golden batch: real Travel and Sport entries use shared roles and preserve control inventory', {timeout:120000},async()=>{
+ const browser=await chromium.launch();
+ try{
+  for(const [entry,selector,role] of [['sh9/smart-travel/index.html','.st-shell','controls'],['sh9/sport/index.html','.sport-shell','primary']]){
+   for(const [w,h] of [[1440,900],[1920,1080],[1920,920]]){
+    const [a,b]=await Promise.all([inspect(browser,root,entry,selector,w,h),inspect(browser,root,entry,selector,w,h,true)]);
+    const identity=x=>x.controls.map(({tag,id,href,hidden})=>({tag,id,href,hidden}));
+    assert.deepEqual(identity(b),identity(a),entry+' controls and links');
+    assert.ok(b.shell[2]>=w-1&&b.scrollWidth<=w+1,entry+' full width without overflow');
+    assert.ok(b.roles.support[2]<=w*.36&&b.roles[role][2]>=w*.6,entry+' content priority');
+    assert.ok(b.roles.support[0]+b.roles.support[2]<=b.roles[role][0]+1,entry+' adjacent content');
+    if(role==='primary')assert.ok(b.roles.primary[3]>=h*.75,entry+' functional viewport');
+    console.log('GOLDEN_BATCH_PASS '+entry+' '+w+'x'+h+' '+JSON.stringify(b.roles));
+   }
+  }
+ }finally{await browser.close();}
 });
