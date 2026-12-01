@@ -1378,7 +1378,7 @@ body:has(#homeView[hidden]) #bookSearchShortcutV1{display:none!important}
     const oldLeft=Math.max(0,bx-2),oldWidth=Math.max(0,Math.min(w,bx+bw+2)-oldLeft);
     for(const [p,v] of Object.entries({x:oldLeft,y:by-2,w:oldWidth,h:bh+4}))
      banner.style.setProperty("--lena-cta-old-"+p,v.toFixed(2)+"px");
-    left=w-movedWidth-6;top=by+(bh-movedHeight)/2+5;width=movedWidth;height=movedHeight;
+    left=w-movedWidth-1;top=by+(bh-movedHeight)/2+5;width=movedWidth;height=movedHeight;
    }
    for(const [p,v] of Object.entries({left,top,width,height}))el.style.setProperty(p,v.toFixed(2)+"px","important");
   }
