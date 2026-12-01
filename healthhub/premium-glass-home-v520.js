@@ -23,7 +23,7 @@
  };
  var TILES=[
   ['health','Egészségprofil'],['records','Leletek'],['meds','Gyógyszerek'],
-  ['sleep','Alvás'],['activity','Aktivitás'],['digital','Digital Health'],
+  ['sleep','Alvás'],['activity','Aktivitás – Cloud'],['digital','Digital Health'],
   ['nutrition','Nutrition'],['ask','Ask Léna'],['guardian','Family Guard'],
   ['spark','Daily Spark'],['headline','Daily Headline'],['dailyhealth','Daily Health']
  ];
