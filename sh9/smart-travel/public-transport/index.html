@@ -67,11 +67,11 @@ body{background:radial-gradient(ellipse at 50% 25%,#292253,#0c0e24 67%)}
 </style><link rel="stylesheet" href="./public-transport-grand-v2.css?v=5-approved-art"><link rel="stylesheet" href="./public-transport-smart-trip-golden-v2.css"><link rel="stylesheet" href="./public-transport-smart-trip-mobile-v3.css?v=3"><link rel="stylesheet" href="./public-transport-smoked-glass-v950.css?v=951-deep-smoked-unified-nav"><link rel="stylesheet" href="./public-transport-datetime-half-v1010.css?v=1010-equal-tap-targets"><link rel="stylesheet" href="/berlet-app/sh9/shared/sh9-golden-controls-v1.css?v=935-selective-dock-lift5">
 <link rel="stylesheet" href="/berlet-app/sh9/shared/sh9-golden-bottom-nav-v924.css?v=924-unified">
 <style id="pt-tablet-dock-offset-v1">
-/* Tablet: extend the existing dock host below its unscaled artwork by 70px.
+/* Tablet: extend the existing dock host below its unscaled artwork by 60px.
    The bottom-anchored quick dock and following cards move together. */
 @media(min-width:601px) and (max-width:1049px){
  main.transport-grand > .transport-visual{
-  aspect-ratio:auto;height:auto;max-height:none;flex:none;padding-bottom:70px;
+  aspect-ratio:auto;height:auto;max-height:none;flex:none;padding-bottom:60px;
  }
  main.transport-grand > .transport-visual > #transportPoster{
   width:100%;height:auto;aspect-ratio:941/785;object-fit:contain;
@@ -81,7 +81,7 @@ body{background:radial-gradient(ellipse at 50% 25%,#292253,#0c0e24 67%)}
 @media(min-width:900px) and (max-width:1049px) and (min-height:500px) and (orientation:landscape){
  @layer sho-space-batch {
   html[data-sho-batch="menu"]:not([data-sho-batch-off]) main.transport-grand[data-batch-role~="layout"] > .transport-options[data-batch-role~="controls"]{
-   margin-top:70px!important;
+   margin-top:60px!important;
   }
  }
 }
