@@ -396,7 +396,7 @@ function remoteRecipeCardV1(v,blob){
  return {id:String(v.id),title:String(v.title),category:String(v.category||'Egyéb'),
   file:url,mime:String(v.mime||blob.type||'image/jpeg'),
   originalName:String(v.originalName||v.title+'.jpg'),central:true,
-  createdAt:v.createdAt||null,heroPath:v.heroPath||null,processPath:v.processPath||null,storage:v.storage||"puter",
+  createdAt:v.createdAt||null,updatedAt:v.updatedAt||v.updated_at||null,heroPath:v.heroPath||null,processPath:v.processPath||null,storage:v.storage||"puter",
   studioData:v.studioData||null,youtubeId:String(v.youtubeId||''),_url:url};
 }
 function applySharedCardsV1(next,readable){
@@ -482,7 +482,9 @@ async function loadCustomRecipes(){
  customRecipes.forEach(r=>r._url&&URL.revokeObjectURL(r._url));customRecipes=[];
  const rows=await dbAll();
  for(const row of rows){
-   if(sharedRecipes.some(x=>x.id===row.id)&&!row.pending&&!row.localOverride)continue;
+   const remote=sharedRecipes.find(x=>x.id===row.id);
+   // A just-saved local image must not disappear behind an older cloud catalogue.
+   if(remote&&!row.pending&&!row.localOverride&&(!row.syncedUpdatedAt||String(remote.updatedAt||"")>=String(row.syncedUpdatedAt)))continue;
    const url=URL.createObjectURL(row.blob);
    customRecipes.push({id:row.id,title:row.title,category:row.category,file:url,mime:row.mime||row.blob?.type||"image/jpeg",originalName:row.originalName||row.title+".jpg",localCustom:true,pending:!!row.pending,studio:!!row.studio,studioData:row.studioData||null,youtubeId:String(row.youtubeId||""),_url:url,_blob:row.blob});
  }
@@ -1524,7 +1526,7 @@ async function studioFinalize(){
    const synced=await syncLocalRecipe(id,{silent:true,refresh:false});
    if(synced)await loadSharedRecipes(true);
    await loadCustomRecipes();$("#studioDialog").close();activeCategory="Mind";favoritesOnly=false;
-   if(editing){history.replaceState({view:"recipe",id},"","#recipe="+encodeURIComponent(id));openRecipe(id,false)}else showHome(false);
+   if(editing){renderHome();history.replaceState({view:"recipe",id},"","#recipe="+encodeURIComponent(id));openRecipe(id,false)}else showHome(false);
    const nutriStandard=window.LENA_NUTRI_STANDARD_V1155;
    let nutriResult=null;
    if(nutriStandard?.afterGoldenSave){
@@ -1685,8 +1687,16 @@ async function syncLocalRecipe(id,{silent=false,refresh=true}={}){
      return false;
    }
    if(!silent)busy(true,'Mentés a saját HealthHub-tárhelyre…');
-   await HH_OWN_RECIPE_CLOUD_V1.putRecipe(row);
+   const account=await HH_OWN_RECIPE_CLOUD_V1.account();
+   const saved=await HH_OWN_RECIPE_CLOUD_V1.putRecipe(row);
+   // Use the acknowledged database revision, not a guessed client timestamp.
+   row.syncedUpdatedAt=saved?.updated_at||null;
    row.pending=false;await dbPut(row);
+   // Seed the existing versioned cache from the exact bytes just saved. No extra download.
+   if(account&&row.syncedUpdatedAt&&await HH_OWN_RECIPE_CLOUD_V1.account()===account){
+     try{await RECIPE_ASSET_CACHE_V1?.put(account,{id,updatedAt:row.syncedUpdatedAt,cardPath:saved.card_path},row.blob)}
+     catch(e){console.warn("Receptkártya helyi cache-frissítése sikertelen",e)}
+   }
    if(refresh){await loadSharedRecipes(true);await loadCustomRecipes();renderHome();renderPending()}
    if(!silent)toast('✓ Recept mentve a HealthHub saját felhőjébe.');
    return true;
