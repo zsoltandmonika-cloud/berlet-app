@@ -249,6 +249,17 @@ nav [data-sho-smart-connect="1"]>span{color:#66e9a4!important;font-weight:750!im
  }
 }
 </style>
+<style id="sho-tablet-launcher-taskbar-v1">
+/* Tablet only: full-width existing Golden Standard taskbar. */
+@media(min-width:601px) and (max-width:1049px){
+ body[data-lp-module="launcher"] > .shell > nav.nav[data-sh9-golden-bottom-nav="on"]{
+  width:100%!important;max-width:none!important;
+  left:0!important;right:0!important;transform:none!important;
+  margin-inline:0!important;
+  grid-template-columns:repeat(5,minmax(0,1fr))!important;
+ }
+}
+</style>
 <style id="sho-phone-launcher-offset-v1">
 /* Phone only: keep controls and tiles at their existing sizes;
    the category board remains independently scrollable. */
