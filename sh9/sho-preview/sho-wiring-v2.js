@@ -21,8 +21,8 @@ const REAL_ROUTES=Object.freeze({
  'Alvás':HH+'sleep-one/?source=sho'
 });
 const LABELS={
- hu:Object.freeze({Életmód:'Háztartás',Wallet:'Smart Wallet',Táplálkozás:'Táplálkozás',Aktivitás:'Aktivitás',Alvás:'Alvás'}),
- en:Object.freeze({Egészség:'Health',Biztonság:'Safety',Utazás:'Travel',Szórakozás:'Entertainment',Bevásárlás:'Shopping',Sport:'Sport',Wallet:'Smart Wallet',Kapcsolatok:'People',Életmód:'Household',Táplálkozás:'Nutrition',Aktivitás:'Activity',Alvás:'Sleep'})
+ hu:Object.freeze({Életmód:'Háztartás',Wallet:'Digitális tárca',Táplálkozás:'Táplálkozás',Aktivitás:'Aktivitás',Alvás:'Alvás'}),
+ en:Object.freeze({Egészség:'Health',Biztonság:'Safety',Utazás:'Travel',Szórakozás:'Entertainment',Bevásárlás:'Shopping',Sport:'Sport',Wallet:'Digital Wallet',Kapcsolatok:'People',Életmód:'Household',Táplálkozás:'Nutrition',Aktivitás:'Activity',Alvás:'Sleep'})
 };
 const demo={
  z:[{id:'zbkk',name:'Budapest-bérlet',provider:'BKK',date:'Mintabérlet',icon:'🚌',front:null,back:null},{id:'zvonat',name:'Vonatjegy',provider:'MÁV',date:'Mintajegy',icon:'🚆',front:null,back:null}],
@@ -78,7 +78,7 @@ function wallet(){
  html+='</div><div class="actions"><button class="action primary" id="realPass" type="button">🎟️ Budapest-bérlet · Smart Valet</button>'+
   '<button class="action" id="addPhoto" type="button">📷 Próba fotó</button></div>'+
   '<p class="muted">A Budapest-bérlet mostantól a Smart Valet Bérletek kategóriájában kezelhető.</p>';
- open('💳 Smart Wallet · '+(profile==='z'?'Zsolt':'Mónika'),html);
+ open('💳 '+LABELS[lang].Wallet+' · '+(profile==='z'?'Zsolt':'Mónika'),html);
  d.querySelectorAll('[data-open]').forEach(n=>n.onclick=()=>view(n.dataset.open));
  d.querySelectorAll('[data-pin]').forEach(n=>n.onclick=()=>{setPin(n.dataset.pin);wallet()});
  $('realPass').onclick=()=>goto(SH9+'wallet/?category=pass');
@@ -110,7 +110,7 @@ function paintProfile(){
   $('profile').setAttribute('aria-label',profile==='z'?'Váltás Mónika profiljára':'Váltás Zsolt profiljára');
  }else $('profile').textContent=(profile==='z'?'Zsolt':'Mónika')+' ⇄';
  updatePinned();
- if(!$('overlay').hidden&&$('sheetTitle').textContent.includes('Smart Wallet'))wallet();
+ if(!$('overlay').hidden&&/Smart Wallet|Digitális tárca|Digital Wallet/.test($('sheetTitle').textContent))wallet();
 }
 function switchProfile(){
  const next=profile==='z'?'m':'z';
@@ -126,6 +126,8 @@ function paintLang(){
  $('hu').setAttribute('aria-pressed',String(!english));$('en').setAttribute('aria-pressed',String(english));
  d.documentElement.lang=english?'en-CA':'hu';
  d.querySelectorAll('.module-grid [data-module]').forEach(el=>{const n=el.querySelector('b'),key=el.dataset.module;if(n)n.textContent=LABELS[lang][key]||key;});
+ const walletTile=d.querySelector('.module-grid [data-module="Wallet"]');
+ if(walletTile)walletTile.setAttribute('aria-label',english?'Open Digital Wallet':'Digitális tárca megnyitása');
  const tasksLabel=$('shoDockTasksLabel');
  if(tasksLabel)tasksLabel.textContent=english?'Tasks':'Feladatok';
  else $('tasks').textContent=english?'Tasks':'Feladatok';
