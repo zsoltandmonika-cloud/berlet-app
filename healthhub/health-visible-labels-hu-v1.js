@@ -154,6 +154,15 @@ function apply(){
    const next=dict.get(value);
    if(next&&next!==value)el.textContent=next;
   }
+  // Rename only the inner HealthHub launcher tile; keep SHO and route IDs intact.
+  const healthTile=document.querySelector('#home .hhpg-tile[data-key="health"]');
+  if(healthTile){
+   const label=healthTile.querySelector('.hhpg-label');
+   const name=english?'Health Profile':'Egészségprofil';
+   const aria=english?'Open Health Profile':'Egészségprofil megnyitása';
+   if(label&&label.textContent!==name)label.textContent=name;
+   if(healthTile.getAttribute('aria-label')!==aria)healthTile.setAttribute('aria-label',aria);
+  }
   healthPageLabels(english);
   translateRecordsUi(english);
  }catch(e){console.warn('HealthHub labels:',e)}
