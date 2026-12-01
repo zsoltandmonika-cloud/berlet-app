@@ -417,6 +417,39 @@ if(hhPackDefault||hhPackPreview.get("devicePack")==="v1053"||
  }
 }
 </style>
+<style id="guardian-tablet-status-scale-v1">
+/* Tablet: enlarge all eight status indicators' glyphs and readings by 40%.
+   Preserve the approved 4x2 card grid, logo, panel footprint and live states. */
+@media(min-width:601px) and (max-width:1049px){
+ html[data-hh-device-pack-live-v1056="on"][data-hh-guardian-landscape-v1070="on"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"] .guardian-hero > #guardianTrioV845 .hh-device-pack-signal-v1053 svg{
+  width:23.8px!important;height:23.8px!important;
+ }
+ html[data-hh-device-pack-live-v1056="on"][data-hh-guardian-landscape-v1070="on"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"] .guardian-hero > #guardianTrioV845 .hh-guardian-icon-v845{
+  width:22.4px!important;height:22.4px!important;
+ }
+ html[data-hh-device-pack-live-v1056="on"][data-hh-guardian-landscape-v1070="on"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"] .guardian-hero > #guardianTrioV845 :is(.hh-guardian-caption-v845,#guardianBatteryCaptionV845){
+  font-size:12.6px!important;
+ }
+ html[data-hh-device-pack-live-v1056="on"][data-hh-guardian-landscape-v1070="on"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"] .guardian-hero > #guardianTrioV845 .hh-device-pack-signal-v1053 span{
+  font-size:11.2px!important;
+ }
+ html[data-hh-device-pack-live-v1056="on"][data-hh-guardian-landscape-v1070="on"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"] .guardian-hero > #guardianTrioV845 .hh-guardian-value-v845{font-size:18.2px!important}
+ html[data-hh-device-pack-live-v1056="on"][data-hh-guardian-landscape-v1070="on"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"] .guardian-hero > #guardianTrioV845 .guardian-battery-text-v841{font-size:14px!important}
+ html[data-hh-device-pack-live-v1056="on"][data-hh-guardian-landscape-v1070="on"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"] .guardian-hero > #guardianTrioV845 #guardianGpsTextV845{font-size:11.2px!important}
+ html[data-hh-device-pack-live-v1056="on"][data-hh-guardian-landscape-v1070="on"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"] .guardian-hero > #guardianTrioV845 .guardian-battery-icon-v841{
+  width:21px!important;min-width:21px!important;flex-basis:21px!important;
+  height:12.6px!important;min-height:12.6px!important;
+ }
+ html[data-hh-device-pack-live-v1056="on"][data-hh-guardian-landscape-v1070="on"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"] .guardian-hero > #guardianTrioV845 .guardian-battery-charge-v841{font-size:16.8px!important}
+ html[data-hh-device-pack-live-v1056="on"][data-hh-guardian-landscape-v1070="on"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"] .guardian-hero > #guardianTrioV845 > #guardianPackBluetoothV1053 > span:first-child{
+  width:39.2px!important;height:37.8px!important;min-height:37.8px!important;
+ }
+ html[data-hh-device-pack-live-v1056="on"][data-hh-guardian-landscape-v1070="on"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"] .guardian-hero > #guardianTrioV845 > #guardianPackBluetoothV1053 svg{
+  width:32.2px!important;height:33.6px!important;
+ }
+ html[data-hh-device-pack-live-v1056="on"][data-hh-guardian-landscape-v1070="on"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"] .guardian-hero > #guardianTrioV845 > #guardianPackBluetoothV1053 > span:last-child{font-size:12.6px!important}
+}
+</style>
 </head>
 <body>
 <header id="sh9TransitHeaderV927" hidden aria-label="SH9 Smart Travel saját közlekedési térkép">
