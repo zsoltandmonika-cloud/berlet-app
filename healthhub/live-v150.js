@@ -33,8 +33,18 @@ function syncHeroExact(){
  // Never copy an unresolved height onto the visible HealthRadar subpage.
  var measured=source.getBoundingClientRect().height;
  var resolved=Number.isFinite(measured)&&measured>=146?Math.round(measured)+'px':'205px';
- hero.style.setProperty('height',resolved,'important');
- hero.style.setProperty('min-height',resolved,'important');
+ // Records/medications wide layouts size the artwork by its actual aspect ratio.
+ // The hidden source hero's fallback 205px must not override that responsive sizing.
+ var params=new URLSearchParams(location.search);
+ var wideRecords=(window.healthSectionKind==='records'||window.healthSectionKind==='medications')&&
+   matchMedia('(min-width:601px)').matches&&params.get('hhresponsive')!=='0'&&params.get('smartLayout')!=='0'&&params.get('hhpremium')!=='0';
+ if(wideRecords){
+  hero.style.removeProperty('height');
+  hero.style.removeProperty('min-height');
+ }else{
+  hero.style.setProperty('height',resolved,'important');
+  hero.style.setProperty('min-height',resolved,'important');
+ }
  hero.style.setProperty('background-image',cs.backgroundImage,'important');
  hero.style.setProperty('background-size',cs.backgroundSize,'important');
  hero.style.setProperty('background-position',cs.backgroundPosition,'important');
