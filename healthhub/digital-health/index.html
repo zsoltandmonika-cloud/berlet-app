@@ -211,6 +211,18 @@ body{
 <link rel="stylesheet" href="/berlet-app/sh9/shared/sh9-golden-controls-v1.css?v=934-unified-glass-dock">
 <link rel="stylesheet" href="./digital-wellbeing-dock-slot-v540.css?v=540-plan-b-under-hero">
 <link rel="stylesheet" href="/berlet-app/sh9/shared/sh9-golden-bottom-nav-v924.css?v=924-unified">
+<style id="digital-wellbeing-wide-bottom-dock-v1">
+@media(min-width:601px){
+ html body :is(#sh9GlobalNavV24.sh9GlobalNavV24,nav.hhBottomNav,nav.sh9-golden-fallback-v924){
+  width:100%!important;max-width:none!important;left:0!important;right:0!important;transform:none!important;margin-inline:0!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;justify-content:stretch!important;
+ }
+ @layer sho-space-batch{
+  html[data-sho-batch="analytics"]:not([data-sho-batch-off]) body :is(#sh9GlobalNavV24.sh9GlobalNavV24,nav.hhBottomNav,nav.sh9-golden-fallback-v924){
+   width:100%!important;max-width:none!important;left:0!important;right:0!important;transform:none!important;margin-inline:0!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;justify-content:stretch!important;
+  }
+ }
+}
+</style>
 </head>
 <body>
 <button id="hhDigitalProfileDock" type="button" aria-label="Profilváltás" title="Profilváltás"></button>
