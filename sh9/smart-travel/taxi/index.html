@@ -191,6 +191,34 @@
   transform:translateY(-30px);
  }
 }
+
+/* taxi-desktop-fill-v1: preserve the 1193:1319 hero and fill the remaining
+   desktop workspace with the live map, above the 70px Golden taskbar. */
+@media(min-width:1050px){
+ @layer sho-space-batch {
+  html[data-sho-batch="workspace"]:not([data-sho-batch-off]) body{
+   --taxi-desktop-height:calc(100dvh - 74px - env(safe-area-inset-bottom,0px));
+   padding-bottom:calc(74px + env(safe-area-inset-bottom,0px))!important;
+  }
+  html[data-sho-batch="workspace"]:not([data-sho-batch-off]) main.wrap[data-batch-role~="layout"]{
+   height:var(--taxi-desktop-height)!important;
+   min-height:0!important;max-height:none!important;
+   grid-template-columns:minmax(0,min(58%,calc(var(--taxi-desktop-height) * 1193 / 1319))) minmax(0,1fr)!important;
+   grid-template-rows:minmax(0,1fr)!important;
+   padding-block:0!important;align-content:stretch!important;
+  }
+  html[data-sho-batch="workspace"]:not([data-sho-batch-off]) main.wrap > .reference[data-batch-role~="support"]{
+   height:auto;aspect-ratio:1193/1319;max-height:100%;align-self:start!important;
+  }
+  html[data-sho-batch="workspace"]:not([data-sho-batch-off]) main.wrap > #taxiCurrentMap[data-batch-role~="primary"]{
+   height:100%!important;min-height:0!important;max-height:none!important;
+   align-self:stretch!important;margin:0!important;
+  }
+  html[data-sho-batch="workspace"]:not([data-sho-batch-off]) #taxiCurrentMap > #taxiCurrentMapCanvas[data-batch-role~="canvas"]{
+   height:auto!important;min-height:0!important;max-height:none!important;flex:1 1 0;
+  }
+ }
+}
 </style>
 </head>
 <body>
