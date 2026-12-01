@@ -221,6 +221,19 @@ body:has(#homeView[hidden]) #bookSearchShortcutV1{display:none!important}
   background:linear-gradient(90deg,#241a14,#241b16 12%,#211914);
   border-radius:4px;
  }
+ #homeView .lena-master-banner-final::after{
+  content:"";position:absolute;pointer-events:none;z-index:3;
+  left:var(--lena-actions-old-x,100%);top:var(--lena-actions-old-y,0px);
+  width:var(--lena-actions-old-w,0px);height:var(--lena-actions-old-h,0px);
+  background:#211914;
+ }
+ #homeView .lena-master-banner-final :is(#bannerHomeStock,#bannerTime,#bannerAvoid,#bannerPersonal){
+  background-image:url("assets/lena-kitchen-banner-master.png?v=1")!important;
+  background-size:var(--lena-action-size,100% 100%)!important;
+  background-position:var(--lena-action-position,center)!important;
+  background-repeat:no-repeat!important;
+  border-radius:0!important;
+ }
 }
 </style>
 </head>
@@ -1353,6 +1366,8 @@ body:has(#homeView[hidden]) #bookSearchShortcutV1{display:none!important}
  function reset(){
   items.forEach(({el})=>props.forEach(p=>el.style.removeProperty(p)));
   for(const p of ["x","y","w","h"])banner.style.removeProperty("--lena-cta-old-"+p);
+  for(const p of ["x","y","w","h"])banner.style.removeProperty("--lena-actions-old-"+p);
+  items.forEach(({el})=>{el.style.removeProperty("--lena-action-size");el.style.removeProperty("--lena-action-position")});
   last="";
  }
  function align(){
@@ -1361,6 +1376,13 @@ body:has(#homeView[hidden]) #bookSearchShortcutV1{display:none!important}
   const iw=pic.naturalWidth||1535,ih=pic.naturalHeight||453;
   const scale=Math.max(w/iw,h/ih),aw=iw*scale,ah=ih*scale;
   const ox=0,oy=0;
+  // Move the existing four-icon strip together, at a uniform scale.
+  const stripX=.425,stripEnd=.755,stripY=.66,stripBottom=.965;
+  const stripWidth=Math.min((stripEnd-stripX)*aw,w*.46);
+  const stripScale=stripWidth/((stripEnd-stripX)*aw);
+  const stripHeight=(stripBottom-stripY)*ah*stripScale;
+  const stripLeft=w-stripWidth-1,stripTop=Math.max(ah*stripY,h-stripHeight-5);
+  const stripCells={bannerHomeStock:[.425,.505],bannerTime:[.505,.585],bannerAvoid:[.585,.665],bannerPersonal:[.665,.755]};
   const key=[w,h,iw,ih].join(":");if(last===key)return;
   for(const {el,x,y,w:rw,h:rh} of items){
    let left=ox+x*aw,top=oy+y*ah,width=rw*aw,height=rh*ah;
@@ -1379,6 +1401,15 @@ body:has(#homeView[hidden]) #bookSearchShortcutV1{display:none!important}
     for(const [p,v] of Object.entries({x:oldLeft,y:by-2,w:oldWidth,h:bh+4}))
      banner.style.setProperty("--lena-cta-old-"+p,v.toFixed(2)+"px");
     left=w-movedWidth-1;top=by+(bh-movedHeight)/2+5;width=movedWidth;height=movedHeight;
+   }else if(stripCells[el.id]){
+    const [x0,x1]=stripCells[el.id],rw=x1-x0,rh=stripBottom-stripY;
+    left=stripLeft+(x0-stripX)*aw*stripScale;top=stripTop;
+    width=rw*aw*stripScale;height=stripHeight;
+    el.style.setProperty("--lena-action-size",(100/rw)+"% "+(100/rh)+"%");
+    el.style.setProperty("--lena-action-position",(100*x0/(1-rw))+"% "+(100*stripY/(1-rh))+"%");
+    const oldLeft=Math.min(w,stripX*aw),oldTop=stripY*ah;
+    for(const [p,v] of Object.entries({x:oldLeft,y:oldTop,w:Math.max(0,Math.min(w,stripEnd*aw)-oldLeft),h:(stripBottom-stripY)*ah}))
+     banner.style.setProperty("--lena-actions-old-"+p,v.toFixed(2)+"px");
    }
    for(const [p,v] of Object.entries({left,top,width,height}))el.style.setProperty(p,v.toFixed(2)+"px","important");
   }
