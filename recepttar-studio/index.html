@@ -188,23 +188,22 @@ body:has(#homeView[hidden]) #bookSearchShortcutV1{display:none!important}
 #homeTimerBtn.home-timer-launch:hover{box-shadow:0 3px 10px rgba(0,0,0,.55),0 0 7px rgba(223,176,112,.25)!important}
 </style>
 <style id="lenaHeroMobileFitV1">
-.lena-hero-corrected-v2{display:none}
+/* Mobile portrait only: keep the current frame and preserve the original artwork's aspect ratio. */
 @media(max-width:720px) and (orientation:portrait){
  #homeView .lena-master-banner.lena-master-banner-final{
   height:var(--lena-hero-fit-height,clamp(170px,26vw + 90px,245px))!important;
   min-height:0!important;
+  background:radial-gradient(ellipse at center,#28231c 0%,#171614 75%)!important;
  }
  #homeView .lena-master-banner.lena-master-banner-final>img{
-  width:100%!important;height:100%!important;object-fit:fill!important;
+  width:100%!important;height:100%!important;object-fit:contain!important;
+  object-position:center!important;transform:none!important;
  }
- #homeView .lena-hero-corrected-v2{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;z-index:1}
  #homeView .lena-master-banner-final #lenaSpiceOpenV1{
-  top:calc(5% - 15px)!important;height:calc(34% + 10px)!important;min-height:54px!important;
+  min-width:0!important;min-height:0!important;transform:none!important;
  }
-}
-@media(max-width:500px) and (orientation:portrait){
- #homeView .lena-master-banner-final #lenaSpiceOpenV1{
-  top:calc(4% - 15px)!important;height:calc(37% + 10px)!important;
+ #homeView .lena-master-banner-final #homeTimerBtn{
+  min-width:0!important;min-height:0!important;
  }
 }
 </style>
@@ -1323,62 +1322,38 @@ body:has(#homeView[hidden]) #bookSearchShortcutV1{display:none!important}
  const mq=matchMedia("(max-width:720px) and (orientation:portrait)");
  const pic=banner.querySelector(":scope > img");
  if(!pic)return;
- const canvas=document.createElement("canvas");canvas.className="lena-hero-corrected-v2";canvas.setAttribute("aria-hidden","true");banner.append(canvas);
- const ctx=canvas.getContext("2d");
- const controls=[...banner.querySelectorAll(".banner-hotspot,#lenaSpiceOpenV1,#homeTimerBtn")];
+ // Normalized coordinates on the original, uncropped banner. Apply one uniform scale.
+ const items=[
+  ["#lenaSpiceOpenV1",.038,.052,.13,.34],
+  ["#whatCookBtn",.435,.455,.303,.18],
+  ["#bannerHomeStock",.424,.665,.080,.285],
+  ["#bannerTime",.498,.665,.080,.285],
+  ["#bannerAvoid",.572,.665,.080,.285],
+  ["#bannerPersonal",.644,.655,.111,.300],
+  ["#homeTimerBtn",.805,.055,.047,.165]
+ ].map(([selector,x,y,w,h])=>({el:banner.querySelector(selector),x,y,w,h})).filter(o=>o.el);
  let frame=0,last="";
- function reset(){controls.forEach(e=>{e.style.removeProperty("left");e.style.removeProperty("width")});last="";canvas.width=0;canvas.height=0}
- function correct(){
-  if(!ctx||!pic.naturalWidth||!pic.naturalHeight)return;
+ const props=["left","top","width","height"];
+ function reset(){
+  items.forEach(({el})=>props.forEach(p=>el.style.removeProperty(p)));
+  last="";
+ }
+ function align(){
   const w=banner.clientWidth,h=banner.clientHeight;
   if(!w||!h)return;
-  const key=w+":"+h+":"+pic.naturalWidth+":"+pic.naturalHeight;
-  if(last===key)return;
-  const scale=h*pic.naturalWidth/(w*pic.naturalHeight);
-  if(scale<=1.02){reset();return}
-  // Give both the portrait and the functional text/CTA area more space.
-  // Only decorative edge areas and the gap between the two zones compress.
-  const t=Math.max(0,Math.min(1,(scale-1)/.7));
-  const src=[0,.155,.335,.42,.76,1];
-  const left=.155-.08*t,portrait=Math.min(.38,.18*scale),gap=.085-.055*t,content=Math.min(.34+.10*t,1-left-portrait-gap-.06*t);
-  const dst=[0,left,left+portrait,left+portrait+gap,left+portrait+gap+content,1];
-  // Keep the accepted top/portrait mapping. Widen only the bottom icon
-  // strip, with a gradual transition below the pink CTA.
-  const iconDst=dst.slice();
-  iconDst[3]=Math.max(dst[2]+.025,dst[3]-.022*t);
-  iconDst[4]=Math.min(.985,dst[4]+.07*t);
-  const bottomBlend=y=>Math.max(0,Math.min(1,(y-.665)/.045));
-  const rowDst=y=>{const k=bottomBlend(y);return dst.map((v,i)=>v+(iconDst[i]-v)*k)};
-  const map=(x,y=0)=>{x=Math.max(0,Math.min(1,x));let i=0;while(i<src.length-2&&x>src[i+1])i++;const d=rowDst(y);return d[i]+(x-src[i])*(d[i+1]-d[i])/(src[i+1]-src[i])};
-  const dpr=Math.min(2,window.devicePixelRatio||1),cw=Math.round(w*dpr),ch=Math.round(h*dpr);
-  try{
-   canvas.width=cw;canvas.height=ch;
-   const sx=src.map(x=>Math.round(x*pic.naturalWidth));
-   // Render the upper and lower areas independently; blend in narrow
-   // scanlines so the tabletop and decorative objects have no hard seam.
-   const band=(y0,y1,blendY)=>{
-    const sy0=Math.round(y0*pic.naturalHeight),sy1=Math.round(y1*pic.naturalHeight);
-    const dy0=Math.round(y0*ch),dy1=Math.round(y1*ch);
-    if(sy1<=sy0||dy1<=dy0)return;
-    const dx=rowDst(blendY).map(x=>Math.round(x*cw));
-    for(let i=0;i<src.length-1;i++)if(dx[i+1]>dx[i])ctx.drawImage(pic,sx[i],sy0,sx[i+1]-sx[i],sy1-sy0,dx[i],dy0,dx[i+1]-dx[i],dy1-dy0);
-   };
-   band(0,.665,0);
-   for(let j=0;j<12;j++){const y0=.665+.045*j/12,y1=.665+.045*(j+1)/12;band(y0,y1,(y0+y1)/2)}
-   band(.71,1,1);
-   controls.forEach(e=>{e.style.removeProperty("left");e.style.removeProperty("width")});
-   controls.forEach(e=>{
-    const x=e.offsetLeft/w,end=Math.min(1,(e.offsetLeft+e.offsetWidth)/w);
-    if(e.id==="lenaSpiceOpenV1"){
-      const boardLeft=Math.max(0,Math.round(map(x)*w-5));
-      const boardWidth=Math.min(w-boardLeft,Math.max(44,Math.round((map(end)-map(x))*w))+10);
-      e.style.setProperty("left",boardLeft+"px","important");e.style.setProperty("width",boardWidth+"px","important");
-    }
-    else if(e.id==="homeTimerBtn"){const center=(map(x)+map(end))/2;e.style.setProperty("left",Math.max(0,Math.min(1-e.offsetWidth/w,center-e.offsetWidth/w/2))*100+"%","important")}
-    else{const y=e.matches(".banner-hotspot-stock,.banner-hotspot-time,.banner-hotspot-avoid,.banner-hotspot-personal")?1:0;e.style.setProperty("left",map(x,y)*100+"%","important");e.style.setProperty("width",Math.max(0,map(end,y)-map(x,y))*100+"%","important")}
-   });
-   last=key;
-  }catch(e){reset()}
+  const iw=pic.naturalWidth||1535,ih=pic.naturalHeight||453;
+  const scale=Math.min(w/iw,h/ih),aw=iw*scale,ah=ih*scale;
+  const ox=(w-aw)/2,oy=(h-ah)/2;
+  const key=[w,h,iw,ih].join(":");if(last===key)return;
+  for(const {el,x,y,w:rw,h:rh} of items){
+   let left=ox+x*aw,top=oy+y*ah,width=rw*aw,height=rh*ah;
+   if(el.id==="homeTimerBtn"){
+    const size=Math.max(32,Math.min(48,Math.min(aw*.09,ah*.30)));
+    left+=width/2-size/2;top+=height/2-size/2;width=height=size;
+   }
+   for(const [p,v] of Object.entries({left,top,width,height}))el.style.setProperty(p,v.toFixed(2)+"px","important");
+  }
+  last=key;
  }
  function fit(){
   frame=0;
@@ -1387,12 +1362,12 @@ body:has(#homeView[hidden]) #bookSearchShortcutV1{display:none!important}
   if(window.visualViewport&&window.visualViewport.height<window.innerHeight*.75)return;
   const b=banner.getBoundingClientRect(),g=grid.getBoundingClientRect(),n=nav.getBoundingClientRect();
   const topOfNav=Math.min(n.top,window.innerHeight);
-  const ratio=pic.naturalWidth&&pic.naturalHeight?pic.naturalHeight/pic.naturalWidth:0.29;
+  const ratio=pic.naturalWidth&&pic.naturalHeight?pic.naturalHeight/pic.naturalWidth:453/1535;
   const natural=Math.ceil(b.width*ratio);
   const target=Math.round(b.height+topOfNav-g.top-window.scrollY+3);
   const height=Math.max(natural,Math.min(Math.round(b.width*.72),target));
   if(Math.abs(b.height-height)>1)banner.style.setProperty("--lena-hero-fit-height",height+"px");
-  correct();
+  align();
  }
  function queue(){if(!frame)frame=requestAnimationFrame(fit)}
  window.addEventListener("resize",queue,{passive:true});
