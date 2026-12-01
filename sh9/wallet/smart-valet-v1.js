@@ -21,6 +21,7 @@
  });
  const I=Object.freeze({
   hu:Object.freeze({
+   walletFirst:'Digitális',walletSecond:'tárca',walletName:'Digitális tárca',walletKicker:'PRIVÁT TÁRCA',
    heroSub:'Minden fontos jegy és dokumentum. Egyetlen elegáns helyen.',
    previewState:'Vizuális előnézet',demoTag:'DEMÓ / TERVEZET',
    demoNotice:'Még nincs privát dokumentumfeltöltés. Az itt látható jegyek minták, nem érvényesek.',
@@ -44,11 +45,12 @@
    categoryDocument:'Dokumentum',categoryCard:'Kártya',featured:'KIEMELT MINTAJEGY'
   }),
   en:Object.freeze({
+   walletFirst:'Digital',walletSecond:'Wallet',walletName:'Digital Wallet',walletKicker:'PRIVATE WALLET',
    heroSub:'Your important tickets and documents, beautifully organized.',
    previewState:'Visual preview',demoTag:'DEMO / CONCEPT',
    demoNotice:'Private uploads are not enabled. All cards shown here are samples, not valid tickets.',
    quickKicker:'SMART ACCESS',quickTitle:'Quick access',sampleBadge:'SAMPLE',
-   libraryKicker:'YOUR VALET',libraryTitle:'Tickets and passes',
+   libraryKicker:'YOUR WALLET',libraryTitle:'Tickets and passes',
    all:'All',loyalty:'Club cards',identity:'ID Cards',license:'Driving licence',
    coupon:'Coupons',personalId:'Identity card',tajId:'TAJ health insurance card',taxId:'Address card',
    idGroup:'ID Cards',idNoUpload:'Secure identity document storage is not active yet. Do not upload official ID documents here.',health:'Health',card:'Bank cards',ticket:'Tickets',pass:'Passes',document:'Documents',
@@ -166,6 +168,8 @@
  }
  function translateStatic(){
   d.documentElement.lang=lang();
+  d.title='SHO · '+t('walletName');
+  d.querySelector('.sv-hero')?.setAttribute('aria-label','SHO · '+t('walletName'));
   for(const node of d.querySelectorAll('[data-i18n]')){
    const key=node.dataset.i18n;
    node.textContent=t(key);
