@@ -1373,7 +1373,7 @@ body:has(#homeView[hidden]) #bookSearchShortcutV1{display:none!important}
     // The original pink artwork is baked into the image; hide its visible remnant
     // with a small foreground backing, then show a uniform-scale crop of the same art.
     const bx=aw*.435,by=ah*.46,bw=aw*.303,bh=ah*.18;
-    const movedWidth=Math.min(bw*.84,w*.38);
+    const movedWidth=1.1*Math.min(bw*.84,w*.38);
     const movedHeight=bh*movedWidth/bw;
     const oldLeft=Math.max(0,bx-2),oldWidth=Math.max(0,Math.min(w,bx+bw+2)-oldLeft);
     for(const [p,v] of Object.entries({x:oldLeft,y:by-2,w:oldWidth,h:bh+4}))
