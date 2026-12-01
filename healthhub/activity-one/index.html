@@ -45,20 +45,25 @@ body .a191Nav{display:none!important}
 body .a191Page{padding-top:0!important;padding-bottom:calc(80px + env(safe-area-inset-bottom,0px))!important;box-sizing:border-box!important}
 body .a191Card.manual{display:block}
 @media(max-width:350px){#activityGoldenTop{grid-template-columns:1fr 1.1fr .9fr .93fr}#activityGoldenTop .sho-action span,#activityGoldenTop .sho-language>span{font-size:9.7px}#activityGoldenTop .sho-flags button{width:29px;font-size:21px}}
-/* activity-one desktop smart resize v1: preserve artwork ratio and readable data column. */
+/* activity-one desktop v2: restore the data-first 1:2 split; dock below the undistorted artwork. */
 @media(min-width:1050px) and (hover:hover) and (pointer:fine){
  @layer sho-space-batch{
   html[data-sho-batch="health"]:not([data-sho-batch-off]) #hhActivityPage191.on{
-   --activity-pc-hero-width:min(65%,calc(100% - 540px),calc(max(240px,100dvh - 80px) * 853 / 428));
-   grid-template-columns:minmax(0,var(--activity-pc-hero-width)) minmax(0,1fr)!important;
+   grid-template-columns:minmax(0,1fr) minmax(0,2fr)!important;
    padding-inline:0!important;padding-top:0!important;column-gap:0!important;margin:0!important;align-content:start!important;
   }
   html[data-sho-batch="health"]:not([data-sho-batch-off]) #hhActivityPage191.on>.a191Hero{
-   width:100%!important;height:auto!important;aspect-ratio:853/428!important;min-height:0!important;max-height:none!important;
+   width:100%!important;height:auto!important;aspect-ratio:auto!important;min-height:0!important;max-height:none!important;
    margin:0!important;align-self:start!important;justify-self:start!important;
   }
  }
- #hhActivityPage191.on>.a191Hero>img{width:100%;height:100%;object-fit:contain;object-position:left top}
+ html[data-sho-batch="health"]:not([data-sho-batch-off]) #hhActivityPage191.on>.a191Hero>img{
+   display:block;width:100%!important;height:auto!important;aspect-ratio:853/428;object-fit:contain;object-position:left top;
+ }
+ html[data-sho-batch="health"]:not([data-sho-batch-off]) #hhActivityPage191.on>.a191Hero>.a191HeroHits{bottom:50px}
+ html[data-sho-batch="health"]:not([data-sho-batch-off]) #hhActivityPage191.on>.a191Hero>#activityGoldenTop{
+   position:relative;inset:auto;width:100%;height:50px;margin:0;transform:none;
+ }
 }
 </style>
 <script defer src="./activity-fast/vault-read-v3.js?v=3-read-only"></script>
