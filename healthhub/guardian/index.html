@@ -401,6 +401,22 @@ if(hhPackDefault||hhPackPreview.get("devicePack")==="v1053"||
 <link rel="stylesheet" href="./guardian-bkk-keyboard-premium-dark-v1196.css?v=1196-golden-standard">
 <link rel="stylesheet" href="./guardian-map-search-premium-dark-v1198.css?v=1198-map-suggestions-dark">
 <link rel="stylesheet" media="(min-width:601px)" href="../../sh9/shared/sho-responsive-layout-v1.css?v=5">
+<style id="guardian-wide-bottom-dock-v1">
+/* Family Guard tablet/desktop only. Keep the existing five actions and
+   their heights, typography, handlers and visibility rules unchanged. */
+@media(min-width:601px){
+ html:not([data-sh9-transit="on"]):not(:has(.hh-map-full-v819)):not(:has(:fullscreen)) body :is(#sh9GlobalNavV24.sh9GlobalNavV24,#guardianHHNav.hhBottomNav){
+  box-sizing:border-box!important;
+  width:100%!important;
+  max-width:none!important;
+  left:0!important;
+  right:0!important;
+  transform:none!important;
+  margin-inline:0!important;
+  grid-template-columns:repeat(5,minmax(0,1fr))!important;
+ }
+}
+</style>
 </head>
 <body>
 <header id="sh9TransitHeaderV927" hidden aria-label="SH9 Smart Travel saját közlekedési térkép">
