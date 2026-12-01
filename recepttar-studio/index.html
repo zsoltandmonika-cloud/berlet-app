@@ -188,61 +188,23 @@ body:has(#homeView[hidden]) #bookSearchShortcutV1{display:none!important}
 #homeTimerBtn.home-timer-launch:hover{box-shadow:0 3px 10px rgba(0,0,0,.55),0 0 7px rgba(223,176,112,.25)!important}
 </style>
 <style id="lenaHeroMobileFitV1">
-.lena-mobile-hero-copy-v3{display:none}
+/* Mobile portrait only: keep the current frame and preserve the original artwork's aspect ratio. */
 @media(max-width:720px) and (orientation:portrait){
  #homeView .lena-master-banner.lena-master-banner-final{
-  height:var(--lena-hero-fit-height,clamp(190px,26vw + 90px,245px))!important;
-  min-height:190px!important;
-  background:radial-gradient(ellipse at 75% 40%,#322820,#181613 78%)!important;
+  height:var(--lena-hero-fit-height,clamp(170px,26vw + 90px,245px))!important;
+  min-height:0!important;
+  background:radial-gradient(ellipse at center,#28231c 0%,#171614 75%)!important;
  }
  #homeView .lena-master-banner.lena-master-banner-final>img{
-  position:absolute!important;inset:0 auto 0 0!important;
-  width:45%!important;height:100%!important;object-fit:cover!important;
-  object-position:18% center!important;transform:none!important;
+  width:100%!important;height:100%!important;object-fit:contain!important;
+  object-position:center!important;transform:none!important;
  }
- #homeView .lena-master-banner-final::after{
-  content:"";position:absolute;inset:0 auto 0 37%;width:10%;
-  background:linear-gradient(90deg,transparent,#211b16);pointer-events:none;z-index:2;
- }
- #homeView .lena-mobile-hero-copy-v3{
-  display:block;position:absolute;z-index:3;top:7%;left:46%;right:3%;
-  text-align:center;color:#fff4e6;line-height:1.15;pointer-events:none;
- }
- .lena-mobile-hero-copy-v3 strong{display:block;font:italic 700 clamp(17px,4.7vw,25px)/1.07 Georgia,serif;letter-spacing:-.03em}
- .lena-mobile-hero-copy-v3 strong::after{content:"";display:block;width:75%;height:2px;background:#d92263;border-radius:4px;margin:4px auto}
- .lena-mobile-hero-copy-v3 small{display:block;font:500 clamp(10px,2.7vw,13px)/1.2 system-ui,sans-serif;color:#e3d6c6}
  #homeView .lena-master-banner-final #lenaSpiceOpenV1{
-  left:2%!important;top:3%!important;width:14%!important;height:24%!important;
-  min-width:44px!important;min-height:44px!important;transform:none!important;
+  min-width:0!important;min-height:0!important;transform:none!important;
  }
  #homeView .lena-master-banner-final #homeTimerBtn{
-  left:3%!important;top:auto!important;bottom:4%!important;width:clamp(38px,11vw,52px)!important;
-  height:auto!important;min-width:0!important;min-height:0!important;aspect-ratio:1!important;
- }
- #homeView .lena-master-banner-final .banner-hotspot{
-  display:flex!important;align-items:center;justify-content:center;flex-direction:column;gap:2px;
   min-width:0!important;min-height:0!important;
-  color:#f3e7d8!important;font:600 clamp(10px,2.6vw,13px)/1.1 system-ui,sans-serif!important;
-  text-align:center!important;white-space:normal!important;
  }
- #homeView .lena-master-banner-final #whatCookBtn{
-  left:46%!important;top:42%!important;width:51%!important;height:18%!important;
-  border-radius:999px!important;background:linear-gradient(110deg,#e12668,#c51b54)!important;
-  box-shadow:0 3px 12px #0005!important;color:#fff!important;font-size:clamp(11px,2.9vw,15px)!important;
- }
- #homeView #whatCookBtn::before{content:"Mutasd a javaslatokat! ›"}
- #homeView .lena-master-banner-final :is(#bannerHomeStock,#bannerTime,#bannerAvoid,#bannerPersonal){
-  width:25%!important;height:18%!important;border-radius:7px!important;
-  background:#ffffff08!important;border:1px solid #ffffff0f!important;
- }
- #homeView #bannerHomeStock{left:46%!important;top:62%!important}
- #homeView #bannerTime{left:72%!important;top:62%!important}
- #homeView #bannerAvoid{left:46%!important;top:81%!important}
- #homeView #bannerPersonal{left:72%!important;top:81%!important}
- #homeView #bannerHomeStock::before{content:"▣ Ami van otthon"}
- #homeView #bannerTime::before{content:"◷ Mennyi időnk?"}
- #homeView #bannerAvoid::before{content:"♧ Mit kerüljünk?"}
- #homeView #bannerPersonal::before{content:"✧ Személyre szabva"}
 }
 </style>
 </head>
@@ -265,7 +227,6 @@ body:has(#homeView[hidden]) #bookSearchShortcutV1{display:none!important}
   <section class="what-cook-home">
     <div class="lena-master-banner lena-master-banner-final" role="group" aria-label="Léna, mit főzzünk? Gyors konyhai műveletek">
       <img src="assets/lena-kitchen-banner-master.png?v=1" alt="Léna, mit főzzünk? Személyre szabott receptötletek 4 főre">
-       <div class="lena-mobile-hero-copy-v3" aria-hidden="true"><strong>Léna, mit főzzünk?</strong><small>Receptötletek 4 főre, az otthoni hozzávalókból.</small></div>
       <button id="lenaSpiceOpenV1" class="lenaSpiceBoardV2" type="button" aria-label="Fűszerek / Spices megnyitása" title="Fűszerek / Spices" aria-haspopup="dialog"><svg viewBox="0 0 144 114" aria-hidden="true" focusable="false"><defs><linearGradient id="spiceWoodV2" x2="0.8" y2="1"><stop stop-color="#b98048"/><stop offset=".25" stop-color="#e2aa66"/><stop offset=".5" stop-color="#875026"/><stop offset=".78" stop-color="#b97536"/><stop offset="1" stop-color="#6c3c20"/></linearGradient><radialGradient id="spiceSlateV2"><stop stop-color="#2e2c26"/><stop offset="1" stop-color="#13130f"/></radialGradient></defs><rect x="1" y="1" width="142" height="112" rx="3" fill="url(#spiceWoodV2)" stroke="#4b2b16" stroke-width="2"/><path d="M4 5H140M3 109H141M5 8V107M139 8V107" stroke="#f1bc7d" stroke-opacity=".5" fill="none"/><rect x="8" y="8" width="128" height="98" rx="2" fill="url(#spiceSlateV2)" stroke="#4b2c18"/><g fill="#f3eddb" text-anchor="middle" font-family="Georgia,serif"><text x="72" y="30" font-size="21" font-style="italic" font-weight="bold" letter-spacing="-1">Fűszerek</text><path d="M18 37Q72 43 126 37" fill="none" stroke="#d4c7a8" stroke-width=".8"/><text x="72" y="48" font-size="10">Spices</text><text x="72" y="63" font-size="11" font-style="italic">Bay leaf · Paprika</text><text x="72" y="77" font-size="11" font-style="italic">Basil · Rosemary</text><path d="M24 89h96" stroke="#c8b892" stroke-opacity=".65"/><text x="72" y="99" font-size="10">✧</text></g></svg></button>
       <button id="homeTimerBtn" type="button" class="home-timer-launch" aria-label="Léna Golden Timer megnyitása" title="Golden Timer">
         <span class="home-timer-launch-icon" aria-hidden="true"><svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" focusable="false">
@@ -1359,20 +1320,59 @@ body:has(#homeView[hidden]) #bookSearchShortcutV1{display:none!important}
  home=document.getElementById("homeView"),grid=document.getElementById("grid"),nav=document.querySelector(".bottom-nav");
  if(!banner||!home||!grid||!nav)return;
  const mq=matchMedia("(max-width:720px) and (orientation:portrait)");
- let frame=0;
+ const pic=banner.querySelector(":scope > img");
+ if(!pic)return;
+ // Normalized coordinates on the original, uncropped banner. Apply one uniform scale.
+ const items=[
+  ["#lenaSpiceOpenV1",.038,.052,.13,.34],
+  ["#whatCookBtn",.435,.455,.303,.18],
+  ["#bannerHomeStock",.424,.665,.080,.285],
+  ["#bannerTime",.498,.665,.080,.285],
+  ["#bannerAvoid",.572,.665,.080,.285],
+  ["#bannerPersonal",.644,.655,.111,.300],
+  ["#homeTimerBtn",.805,.055,.047,.165]
+ ].map(([selector,x,y,w,h])=>({el:banner.querySelector(selector),x,y,w,h})).filter(o=>o.el);
+ let frame=0,last="";
+ const props=["left","top","width","height"];
+ function reset(){
+  items.forEach(({el})=>props.forEach(p=>el.style.removeProperty(p)));
+  last="";
+ }
+ function align(){
+  const w=banner.clientWidth,h=banner.clientHeight;
+  if(!w||!h)return;
+  const iw=pic.naturalWidth||1535,ih=pic.naturalHeight||453;
+  const scale=Math.min(w/iw,h/ih),aw=iw*scale,ah=ih*scale;
+  const ox=(w-aw)/2,oy=(h-ah)/2;
+  const key=[w,h,iw,ih].join(":");if(last===key)return;
+  for(const {el,x,y,w:rw,h:rh} of items){
+   let left=ox+x*aw,top=oy+y*ah,width=rw*aw,height=rh*ah;
+   if(el.id==="homeTimerBtn"){
+    const size=Math.max(32,Math.min(48,Math.min(aw*.09,ah*.30)));
+    left+=width/2-size/2;top+=height/2-size/2;width=height=size;
+   }
+   for(const [p,v] of Object.entries({left,top,width,height}))el.style.setProperty(p,v.toFixed(2)+"px","important");
+  }
+  last=key;
+ }
  function fit(){
   frame=0;
-  if(!mq.matches){banner.style.removeProperty("--lena-hero-fit-height");return}
+  if(!mq.matches){banner.style.removeProperty("--lena-hero-fit-height");reset();return}
   if(home.hidden||!banner.getClientRects().length)return;
   if(window.visualViewport&&window.visualViewport.height<window.innerHeight*.75)return;
   const b=banner.getBoundingClientRect(),g=grid.getBoundingClientRect(),n=nav.getBoundingClientRect();
-  const target=Math.round(b.height+Math.min(n.top,window.innerHeight)-g.top-window.scrollY+3);
-  const height=Math.max(190,Math.min(Math.round(b.width*.72),target));
+  const topOfNav=Math.min(n.top,window.innerHeight);
+  const ratio=pic.naturalWidth&&pic.naturalHeight?pic.naturalHeight/pic.naturalWidth:453/1535;
+  const natural=Math.ceil(b.width*ratio);
+  const target=Math.round(b.height+topOfNav-g.top-window.scrollY+3);
+  const height=Math.max(natural,Math.min(Math.round(b.width*.72),target));
   if(Math.abs(b.height-height)>1)banner.style.setProperty("--lena-hero-fit-height",height+"px");
+  align();
  }
  function queue(){if(!frame)frame=requestAnimationFrame(fit)}
  window.addEventListener("resize",queue,{passive:true});
  window.addEventListener("orientationchange",queue,{passive:true});
+ pic.addEventListener("load",queue);
  if(typeof ResizeObserver==="function"){const observer=new ResizeObserver(queue);for(const el of [banner,document.querySelector(".app-header"),home.querySelector(".search-section"),home.querySelector(".nutri-golden-batch-v1155"),home.querySelector(".count-row"),nav])if(el)observer.observe(el)}
  if(typeof MutationObserver==="function")new MutationObserver(queue).observe(home,{attributes:true,attributeFilter:["hidden"]});
  queue();if(document.fonts?.ready)document.fonts.ready.then(queue);
