@@ -45,6 +45,20 @@ body .a191Nav{display:none!important}
 body .a191Page{padding-top:0!important;padding-bottom:calc(80px + env(safe-area-inset-bottom,0px))!important;box-sizing:border-box!important}
 body .a191Card.manual{display:block}
 @media(max-width:350px){#activityGoldenTop{grid-template-columns:1fr 1.1fr .9fr .93fr}#activityGoldenTop .sho-action span,#activityGoldenTop .sho-language>span{font-size:9.7px}#activityGoldenTop .sho-flags button{width:29px;font-size:21px}}
+/* activity-one desktop smart resize v1: preserve artwork ratio and readable data column. */
+@media(min-width:1050px) and (hover:hover) and (pointer:fine){
+ @layer sho-space-batch{
+  html[data-sho-batch="health"]:not([data-sho-batch-off]) #hhActivityPage191.on{
+   --activity-pc-hero-width:min(64%,calc(100% - 540px),calc(max(240px,100dvh - 80px) * 853 / 428));
+   grid-template-columns:minmax(0,var(--activity-pc-hero-width)) minmax(0,1fr)!important;
+  }
+  html[data-sho-batch="health"]:not([data-sho-batch-off]) #hhActivityPage191.on>.a191Hero{
+   width:100%!important;height:auto!important;aspect-ratio:853/428!important;max-height:none!important;
+   align-self:start!important;
+  }
+ }
+ #hhActivityPage191.on>.a191Hero>img{width:100%;height:100%;object-fit:contain;object-position:left top}
+}
 </style>
 <script defer src="./activity-fast/vault-read-v3.js?v=3-read-only"></script>
 <script defer src="./activity-fast/single-profile-cloud-v3.js?v=20261118-manual-invalidate-v1024"></script>
