@@ -260,6 +260,17 @@ nav [data-sho-smart-connect="1"]>span{color:#66e9a4!important;font-weight:750!im
  }
 }
 </style>
+<style id="sho-tablet-launcher-info-scale-v1">
+/* Tablet only: 140% of the existing compact information typography.
+   Preserve the approved bar width, position, columns and tap targets. */
+@media(min-width:601px) and (max-width:1049px){
+ body[data-lp-module="launcher"] > .shell > .info b{font-size:11.9px}
+ body[data-lp-module="launcher"] > .shell > .info strong{font-size:14.28px}
+ body[data-lp-module="launcher"] > .shell > .info small{font-size:11.9px}
+ body[data-lp-module="launcher"] > .shell > .info #sh9CalendarValue{font-size:12.88px!important}
+ body[data-lp-module="launcher"] > .shell > .info #sh9CalendarSub{font-size:11.62px!important}
+}
+</style>
 <style id="sho-phone-launcher-offset-v1">
 /* Phone only: keep controls and tiles at their existing sizes;
    the category board remains independently scrollable. */
