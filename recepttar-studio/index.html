@@ -4,24 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style id="lenaFirstPaintStyleV2">
-html[data-lena-first-paint="pending"]{background:#171817!important}
+html[data-lena-first-paint="pending"]{background:#171817!important;--lena-splash-portrait-w:min(68vw,280px,35vh)}
 html[data-lena-first-paint="pending"] body{opacity:0!important;pointer-events:none!important}
-/* Quiet Luxury splash: reuse the existing kitchen artwork without a new asset or AI request. */
+/* Quiet Luxury splash: original transparent portrait, proportionally fitted above the title. */
 html[data-lena-first-paint="pending"]::before{
  content:"Léna Recept Stúdió\a Betöltés…";white-space:pre-line;
  position:fixed;inset:0;display:grid;place-items:center;box-sizing:border-box;
- padding:clamp(110px,calc(min(88vw,680px,150vh) / 3.4 + 30px),250px) 20px 0;
+ padding:calc(var(--lena-splash-portrait-w) * 1.06163 + 16px) 20px 0;
  background:radial-gradient(ellipse at 50% 40%,#343529 0%,#20241e 38%,#141714 76%);
  color:#e7d5ac;text-align:center;font:600 clamp(15px,2.4vw,20px)/1.8 Georgia,serif;
  letter-spacing:.04em;z-index:2147483646;pointer-events:none;
 }
 html[data-lena-first-paint="pending"]::after{
- content:"";position:fixed;left:50%;top:calc(50% - 42px);transform:translate(-50%,-50%);
- width:min(88vw,680px,150vh);aspect-ratio:3.4;box-sizing:border-box;
- background:url("assets/lena-kitchen-banner-master.png?v=1") center/contain no-repeat,
- url("favicon.svg?v=1") center/auto 65% no-repeat,#252820;
- border:1px solid #a68b56;border-radius:clamp(12px,2vw,20px);
- box-shadow:0 12px 42px #0009,0 0 30px #b89a5720;
+ content:"";position:fixed;left:50%;top:calc(50% - clamp(35px,5vw,44px));transform:translate(-50%,-50%);
+ width:var(--lena-splash-portrait-w);aspect-ratio:1217 / 1292;box-sizing:border-box;
+ background:url("assets/lena-loading-portrait.webp?v=1") center/contain no-repeat;
+ filter:drop-shadow(0 10px 20px #0007);
  z-index:2147483647;pointer-events:none;
 }
 </style>
