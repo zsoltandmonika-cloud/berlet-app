@@ -2387,6 +2387,12 @@ function openInitialRoute(preservePending=false){
  if(!currentId&&location.hash.startsWith('#recipe='))openInitialRoute(false);
  else if(!currentId)renderHome();
  window.LENA_NUTRI_STANDARD_V1155?.refresh?.();
+ // The complete initial recipe and nutrition read has settled; publish before pending writes.
+ window.LENA_RECIPE_INITIAL_VIEW_READY_V1=true;
+ document.dispatchEvent(new Event("lena:book-initial-view-ready"));
  updateStudioProviderBadge();
  if(await HH_OWN_RECIPE_CLOUD_V1?.available?.())await syncPendingToCloud();
-})().catch(e=>{console.error(e);renderHome()});
+})().catch(e=>{console.error(e);try{renderHome()}finally{
+ window.LENA_RECIPE_INITIAL_VIEW_READY_V1=true;
+ document.dispatchEvent(new Event("lena:book-initial-view-ready"));
+}});
