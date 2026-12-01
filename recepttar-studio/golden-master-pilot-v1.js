@@ -56,14 +56,15 @@
    if(r.mime==="application/pdf"){node.removeAttribute("src");node.hidden=true;target?.classList.add("gm-no-art");return}
    node.hidden=false;node.src=r.file;target?.classList.add("gm-original-art");target?.classList.remove("gm-no-art");
   };
-  if(r.id===pilotId){
+  // The old pilot artwork is a default only, never an override of saved recipes.
+  if(r.id===pilotId&&!r.localCustom&&!r.central){
    node.hidden=false;target?.classList.remove("gm-original-art","gm-no-art");
    node.onerror=()=>{node.onerror=null;node.src="assets/golden-master-csabai-hero-v1.svg"};
    node.src="assets/golden-master-csabai-photo-preview-v1.svg";return;
   }
   fallback();
   if(!r.localCustom&&!(r.central&&r.storage==="supabase"&&r.heroPath))return;
-  const key=r.id+"|"+(r.heroPath||r.file||"");
+  const key=JSON.stringify([r.id,r.localCustom?"local":r.storage||"cloud",r.localCustom?r.file:(r.heroPath||r.file||""),r.updatedAt||(!r.localCustom?r.file:"")]);
   const apply=url=>{
    if(!url||!node.isConnected||node.dataset.gmArtKey!==key)return;
    node.hidden=false;node.onerror=fallback;node.src=url;target?.classList.remove("gm-original-art","gm-no-art");
@@ -75,11 +76,15 @@
    if(!artPending.has(key)){
     const pending=(async()=>{
      try{
-      const row=r.localCustom?await dbGet(r.id):null;
-      let blob=row?.heroBlob;
+      const row=await dbGet(r.id).catch(()=>null);
+      // A synced on-device hero is reusable only for this exact acknowledged cloud revision.
+      let blob=(r.localCustom||row?.syncedUpdatedAt&&String(row.syncedUpdatedAt)===String(r.updatedAt))?row?.heroBlob:null;
       if(!blob&&r.central&&r.storage==="supabase"&&r.heroPath)blob=await HH_OWN_RECIPE_CLOUD_V1.download(r.heroPath);
       if(!blob||!/^image\/(jpeg|png|webp|svg\+xml)$/i.test(blob.type))return null;
-      const url=URL.createObjectURL(blob);artCache.set(key,url);return url
+      const url=URL.createObjectURL(blob);artCache.set(key,url);
+      // Bound the in-memory artwork cache to current revisions, without touching saved recipes.
+      for(const [oldKey,oldUrl] of artCache){if(oldKey!==key&&JSON.parse(oldKey)[0]===r.id){URL.revokeObjectURL(oldUrl);artCache.delete(oldKey)}}
+      return url
      }catch(_){return null}
     })().finally(()=>artPending.delete(key));
     artPending.set(key,pending);
