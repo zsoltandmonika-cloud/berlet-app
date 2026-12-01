@@ -1,10 +1,10 @@
 {
   "schemaVersion": "1.0",
   "project": "Léna Health Ecosystem / HealthHub",
-  "updatedAt": "2026-11-15",
+  "updatedAt": "2026-12-01",
   "liveBuild": "v380",
-  "currentFocus": "2026-11-12: Outlook kanonikus Dropbox natív GPS-cutover működik és felhasználói oldalról elfogadott; a legacy Gmail nem GPS Health/Activity/Sleep/Digital Wellbeing egyeztetés P0 nyitott. SHO Smart Trip V5 / Smart Match mobil QA; HealthHub Interfood Smart Lunch v1183 és Interfood Ételeim v1184 user-accepted, két Smart Action közös deduplikációja nyitott.",
-  "nextDevelopment": "P0: legacy Gmail → Outlook nem GPS Health/Activity/Sleep adatrekonsziliáció és maradék írók igazolása, biztonságos backup után kivezetés. P1: Family Guard profiljelölő-rerender kéttelefonos QA; Smart Lunch + Ételeim cross-action duplikációvédelem; Smart Trip A terv és kitűzött útvonal e2e; Level 3/Timeline CI hibák külön triázs.",
+  "currentFocus": "2026-12-01: SHO/HealthHub Responsive Journey – mobil, tablet, PC vizuálisan elfogadva (Golden Standard). A teljes rendszer funkcionális regressziója, CI és backup/recovery nem minősül lezártnak. Korábbi adatbiztonsági és QA kockázatok továbbra is nyitottak. Előző fókusz: 2026-11-12: Outlook kanonikus Dropbox natív GPS-cutover működik és felhasználói oldalról elfogadott; a legacy Gmail nem GPS Health/Activity/Sleep/Digital Wellbeing egyeztetés P0 nyitott. SHO Smart Trip V5 / Smart Match mobil QA; HealthHub Interfood Smart Lunch v1183 és Interfood Ételeim v1184 user-accepted, két Smart Action közös deduplikációja nyitott.",
+  "nextDevelopment": "2026-12-02 Stabilization & Quality Assurance: FREEZE → BACKUP → AUDIT → OPTIMIZE. P0 mentés/recovery; P1 navigáció, profil/nyelv, sync, teljesítmény és regresszió; P2 infrastruktúra/költség és Cookbook sablonok; P3 Léna Capital pilot. Új scope csak külön jóváhagyással. Korábbi nyitott QA: P0: legacy Gmail → Outlook nem GPS Health/Activity/Sleep adatrekonsziliáció és maradék írók igazolása, biztonságos backup után kivezetés. P1: Family Guard profiljelölő-rerender kéttelefonos QA; Smart Lunch + Ételeim cross-action duplikációvédelem; Smart Trip A terv és kitűzött útvonal e2e; Level 3/Timeline CI hibák külön triázs.",
   "syncStrategy": "Samsung Health → Health Connect → HealthHub Bridge → HealthHub",
   "fallbackStrategy": "Samsung Health ZIP / OMRON CSV csak történeti importhoz, recoveryhez és hibaelhárításhoz",
   "blockers": [
@@ -2932,6 +2932,42 @@
       "targetDate": null,
       "actualDone": null,
       "notes": "Google Routes pilot, Smart Match timeline és prémium flow PR-ekkel megvalósult; teljes keresés <30 mp célérték, nem bizonyított SLA. Nov. 11 felhasználói teszt tervezett."
+    },
+    {
+      "id": "SHO-RESP-202612-01",
+      "epic": "SHO / HealthHub",
+      "feature": "Responsive Golden Standard",
+      "title": "Three-device adaptive UX acceptance",
+      "acceptanceCriteria": "Mobile, tablet, PC user-approved visual layout; proportional hero, data readability, consistent bottom taskbar; no intentional data-flow change",
+      "priority": "High",
+      "sprint": "December 2026",
+      "milestone": "Responsive Journey",
+      "status": "Done",
+      "progress": 1,
+      "storyPoints": 0,
+      "owner": "Léna + Zsolt",
+      "dependency": "",
+      "targetDate": "2026-12-01",
+      "actualDone": "2026-12-01",
+      "notes": "User visual acceptance 2026-12-01; main checkpoint 9d404a773883. No retrospective story-point estimate; full functional CI and device regression tracked separately."
+    },
+    {
+      "id": "SHO-QA-202612-01",
+      "epic": "SHO / HealthHub",
+      "feature": "Stabilization & Quality Assurance",
+      "title": "Post-responsive freeze, backup and regression audit",
+      "acceptanceCriteria": "Verified recoverable backup; three-device navigation/profile/language/sync regression; performance and infrastructure/cost audit, documented defects; preserve approved UI",
+      "priority": "High",
+      "sprint": "December 2026",
+      "milestone": "Stabilization",
+      "status": "Ready",
+      "progress": 0,
+      "storyPoints": 0,
+      "owner": "Léna + Zsolt",
+      "dependency": "SHO-RESP-202612-01",
+      "targetDate": "2026-12-02",
+      "actualDone": null,
+      "notes": "User accepted plan. No new architecture or modules without approval; existing blockers remain open. No unverified completion or hour estimate."
     }
   ],
   "changeLog": [
@@ -3633,9 +3669,21 @@
       "version": "SHO/HealthHub project logbook catch-up · 2026-10-28–2026-11-12",
       "type": "DOCUMENTATION / PROJECT CONTROL SYNC",
       "change": "Október 27. óta elmaradt fejlesztési napló pótlása, külön Outlook Dropbox migrációs checkpoint, Smart Trip/Family Guard és két Interfood Smart Action státusz. Nyitott kockázatok: legacy Gmail nem-GPS adat egyeztetés, Activity/Sleep hiány, marker frissítés, Smart Action dedupe, Level 3 és Timeline QA. Részletes, adatmentes log: healthhub/docs/SHO_HEALTHHUB_PROJECT_LOGBOOK_2026-11-12.md."
+    },
+    {
+      "date": "2026-12-01",
+      "version": "Responsive Journey · Wave 6 Golden Standard",
+      "type": "MAIN SOURCE VERIFIED + USER VISUAL ACCEPTANCE",
+      "change": "Mobil/tablet/PC vizuális elfogadás. SHO launcher, Family Guard, Smart Travel/Taxi, HealthHub Home, Activity One/Cloud, Sport, Daily modules, Leletek/Gyógyszerek és Digitális jólét finomhangolás. Checkpoint 9d404a773883. Teljes regresszió/CI külön kapu."
+    },
+    {
+      "date": "2026-12-01",
+      "version": "SHO/HealthHub logbook catch-up · 2026-11-16–2026-12-01",
+      "type": "DOCUMENTATION / PROJECT CONTROL SYNC",
+      "change": "Mérföldkőszintű catch-up, új logbook: healthhub/docs/SHO_HEALTHHUB_PROJECT_LOGBOOK_2026-12-01.md. Stabilization QA terv elfogadva. Hivatalos privát projektóra-export nem található a csatlakoztatott Analytics mappában, nincs kitalált backfill."
     }
   ],
-  "liveBuildNote": "A liveBuild=v380 történeti Project Control gyűjtőcímke és NEM aktuális globális SHO/HealthHub verzió. 2026-11-12 mérföldkövek: HealthHub Smart Lunch v1183 és Interfood Ételeim v1184 főági PR-merge + user-accepted UI; egyéb modulok saját verziókon. Tényleges deployhoz ellenőrizd a main commitot, HTML script-include-okat és a telefonos használatot. Központi log: healthhub/docs/SHO_HEALTHHUB_PROJECT_LOGBOOK_2026-11-12.md.",
+  "liveBuildNote": "A liveBuild=v380 történeti Project Control gyűjtőcímke és NEM aktuális globális SHO/HealthHub verzió. 2026-11-12 mérföldkövek: HealthHub Smart Lunch v1183 és Interfood Ételeim v1184 főági PR-merge + user-accepted UI; egyéb modulok saját verziókon. Tényleges deployhoz ellenőrizd a main commitot, HTML script-include-okat és a telefonos használatot. Központi log: healthhub/docs/SHO_HEALTHHUB_PROJECT_LOGBOOK_2026-11-12.md.\n2026-12-01 Responsive checkpoint: 9d404a773883 (vizuális elfogadás); aktuális részletes log: healthhub/docs/SHO_HEALTHHUB_PROJECT_LOGBOOK_2026-12-01.md. Nincs új univerzális buildszám.",
   "architectureMaster": {
     "version": "1.0",
     "updatedAt": "2026-10-21",
@@ -3721,5 +3769,5 @@
     "documentation": "healthhub/docs/SHO_TESCO_CART_BRIDGE_V3.md",
     "quality": "12/12 extended mocked functional tests; GitHub Pages deployment success for v3 entry"
   },
-  "latestLogbook": "healthhub/docs/SHO_HEALTHHUB_PROJECT_LOGBOOK_2026-11-12.md"
+  "latestLogbook": "healthhub/docs/SHO_HEALTHHUB_PROJECT_LOGBOOK_2026-12-01.md"
 }
