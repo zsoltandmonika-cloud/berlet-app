@@ -1,9 +1,17 @@
 # HealthHub · Living Architecture & Development Documentation
-**Utolsó karbantartás: 2026-11-12** · **Architecture Grand Design v1.0** · minden műszaki dokumentum nyilvános, betegadat és token nélkül.
+**Utolsó karbantartás: 2026-12-01** · **Architecture Grand Design v1.0** · minden műszaki dokumentum nyilvános, betegadat és token nélkül.
 
 **Golden Standard UX alapelv:** [Csendes prémium: a minőség nem reklámfelirat](./GOLDEN-STANDARD-RULE.md#quiet-prestige--the-golden-standard-must-not-advertise-itself-2026-10-29). Minden HH/SH9 fejlesztésnél kötelező ellenőrzési pont.
 
-## 2026. november 12. · Aktuális átadás / projektlogbook
+## 2026. december 1. · Aktuális checkpoint
+
+- **[Központi projektlogbook · november 16 – december 1](./SHO_HEALTHHUB_PROJECT_LOGBOOK_2026-12-01.md):** Responsive Journey vizuálisan elfogadva mobilon, tableten és PC-n; main checkpoint `9d404a773883`. Mérföldkőszintű catch-up, nem teljes CI-audit.
+- **[Project Control](../project-control.json):** új responsive elfogadási mérföldkő, december 2-i Stabilization & Quality Assurance terv. Korábbi blokkolók és funkcionális regresszió külön nyitva.
+- **Vibe Coded Hours:** privát Project Control időnapló. Hiteles export hiányában nincs automatikus óraszám-backfill.
+
+---
+
+## 2026. november 12. · Történeti átadás / projektlogbook
 
 - **[SHO / HealthHub 2026-10-28 – 2026-11-12 · Központi projektlogbook](./SHO_HEALTHHUB_PROJECT_LOGBOOK_2026-11-12.md):** a november 10-i Outlook Dropbox / natív GPS migráció, a még nyitott Health/Activity/Sleep adategyeztetés, Smart Trip V5, Smart Match, Family Guard és a két Smart Action teljes, PR-hivatkozásos változásnaplója.
 - **[Project Control · központi master](../project-control.json):** a `changeLog` és az új migrációs/Smart Action QA-tételek 2026-11-12-ig szinkronizálva. A régi `liveBuild=v380` változatlan, történeti gyűjtőcímke, nem jelenlegi éles buildszám.
