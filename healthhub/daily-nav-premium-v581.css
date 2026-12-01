@@ -52,3 +52,23 @@ html[data-hh-daily-glass="on"]:has(:is(#hhDailyHealth312,#hhDailyHealthSettings3
 @media(prefers-reduced-motion:reduce){
   html[data-hh-daily-glass="on"] :is(#navDetailBar,#navHealthBar) button{transition:none!important}
 }
+
+/* Daily modules: full-width existing taskbar on tablet and PC, without changing its visibility. */
+@media(min-width:601px){
+ html:has(:is(#spark,#briefing,#hhDailyHealth312).page.on) :is(#sh9GlobalNavV24.sh9GlobalNavV24,nav.sh9-golden-fallback-v924),
+ html:has(:is(#spark,#briefing).page.on) #navDetailBar,
+ html:has(#hhDailyHealth312.page.on) #navHealthBar{
+  width:100%!important;max-width:none!important;left:0!important;right:0!important;
+  transform:none!important;margin-inline:0!important;
+  grid-template-columns:repeat(5,minmax(0,1fr))!important;justify-content:stretch!important;
+ }
+ @layer sho-space-batch{
+  html[data-sho-batch]:not([data-sho-batch-off]):has(:is(#spark,#briefing,#hhDailyHealth312).page.on) :is(#sh9GlobalNavV24.sh9GlobalNavV24,nav.sh9-golden-fallback-v924),
+  html[data-sho-batch]:not([data-sho-batch-off]):has(:is(#spark,#briefing).page.on) #navDetailBar,
+  html[data-sho-batch]:not([data-sho-batch-off]):has(#hhDailyHealth312.page.on) #navHealthBar{
+   width:100%!important;max-width:none!important;left:0!important;right:0!important;
+   transform:none!important;margin-inline:0!important;
+   grid-template-columns:repeat(5,minmax(0,1fr))!important;justify-content:stretch!important;
+  }
+ }
+}
