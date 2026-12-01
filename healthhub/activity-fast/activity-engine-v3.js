@@ -495,9 +495,13 @@ function paintActivity(requestedProfile,raw,profileHeight,samsungState,renderId,
   raw.latestCloud?
   '✅ Dropbox ellenőrizve · utolsó telefonos export: '+esc(fmtDate(raw.latestCloud.bundle?.exportedAt||raw.latestCloud.importedAt)):
   '⚠️ Nincs friss Dropbox-ellenőrzés. Korábban mentett aktivitás látható, nem élő adat.';
- page.innerHTML=hero(requestedProfile)+'<div class="a191Body"><div class="a191MetricsHint" role="status" data-hh-activity-source="'+
-  (preview?'local-preview':raw.latestCloud?'verified-cloud':'offline-local')+'">'+sourceLine+' <button type="button" class="a191SourceButton" onclick="hh191RefreshData()" aria-label="Aktivitásadatok frissítése">↻ Frissítés</button></div><div class="a191ProfileDiag '+(requestedProfile==='monika'?'monika':'zsolt')+'">HEALTH CONNECT · '+(requestedProfile==='monika'?'MÓNIKA':'ZSOLT')+
-  '<button type="button" class="a191SourceButton" onclick="hh191SourceDetails()">ⓘ Adatforrások</button></div>'+ 
+ var sourceBanner='<div class="a191MetricsHint a191SourceSummary" data-hh-activity-source="'+
+  (preview?'local-preview':raw.latestCloud?'verified-cloud':'offline-local')+'">'+
+  '<div class="a191SourceHeader"><div class="a191ProfileDiag '+(requestedProfile==='monika'?'monika':'zsolt')+'">HEALTH CONNECT · '+(requestedProfile==='monika'?'MÓNIKA':'ZSOLT')+'</div>'+
+  '<div class="a191SourceActions"><button type="button" class="a191SourceButton" onclick="hh191SourceDetails()">ⓘ Adatforrások</button>'+
+  '<button type="button" class="a191SourceButton" onclick="hh191RefreshData()" aria-label="Aktivitásadatok frissítése">↻ Frissítés</button></div></div>'+
+  '<div class="a191SourceStatus" role="status">'+sourceLine+'</div></div>';
+ page.innerHTML=hero(requestedProfile)+'<div class="a191Body">'+sourceBanner+
   '<div class="a191CalendarBar"><button type="button" class="a191CalendarOpen" onclick="hh191Calendar()" aria-label="Korábbi nap aktivitásának megtekintése">📅 Nap kiválasztása <span aria-hidden="true">›</span></button></div>'+
  (state.period==='1d'&&state.selectedDay?'<div class="a191CalendarBar"><div class="a191CalendarOpen" style="background:var(--soft)"><span>📅 '+esc(state.selectedDay)+' · kiválasztott nap</span><button type="button" onclick="hh191Today()" style="border:0;border-radius:9px;padding:6px 9px;background:var(--a);color:#fff;font-weight:800">Ma ↩</button></div></div>':'')+
  (state.period==='1d'&&state.selectedDay&&!view.daily.length?'<div class="a191MetricsHint">Nincs erre a napra aktivitási rekord. A hiányzó adat nem mért nulla.</div>':'')+
@@ -696,6 +700,7 @@ function style(){
  s.textContent+='.a191Small{grid-template-columns:repeat(3,minmax(0,1fr))!important}.a191Small .a191Kpi{height:78px}'; 
  s.textContent+='.a191CalendarBar{display:block;width:100%;box-sizing:border-box;margin:6px 0 10px;padding:0 2px}.a191CalendarOpen{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:42px;box-sizing:border-box;padding:10px 14px;border:1px solid color-mix(in srgb,var(--a) 25%,#e5dce6);border-radius:14px;background:#fff;color:var(--a);font-size:13px;font-weight:800;text-align:left;cursor:pointer}.a191CalendarOpen span{font-size:19px}.a191ProfileDiag{display:flex;align-items:center;justify-content:space-between;gap:5px}.a191SourceButton{border:1px solid #e5dce6;background:#fff;color:var(--a);border-radius:15px;padding:5px 8px;font-weight:800;font-size:9px;white-space:nowrap}.a191SourceTable{display:grid;gap:3px;margin:11px 0}.a191SourceRow{display:flex;gap:7px;justify-content:space-between;align-items:baseline;border-bottom:1px solid #e8edf2;padding:7px 2px;font-size:11px;color:#365a78}.a191SourceRow b{max-width:61%}.a191SourceRow span{text-align:right}';
  s.textContent+=".a191Page>.a191Periods{position:relative;left:auto;right:auto;top:auto;bottom:auto;width:calc(100% - 20px);height:38px;margin:6px 10px 8px;z-index:2;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-radius:15px}.a191Page>.a191Periods button{min-width:0;min-height:38px;touch-action:manipulation}";
+ s.textContent+="html #hhActivityPage191#hhActivityPage191 .a191SourceSummary{padding:7px 9px!important;margin:0 0 7px!important}.a191SourceHeader{display:flex;align-items:center;justify-content:space-between;gap:4px 8px;flex-wrap:wrap;margin-bottom:3px}.a191SourceActions{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-left:auto}html #hhActivityPage191#hhActivityPage191 .a191SourceHeader .a191ProfileDiag{margin:0!important;min-width:0;line-height:1.25!important;font-size:10px!important;letter-spacing:.06em!important}.a191SourceStatus{overflow-wrap:anywhere}";
  document.head.appendChild(s);
 }
 style();ensure();wire();setInterval(function(){var p=document.getElementById('hhActivityPage191');if(p&&p.classList.contains('on'))wire()},4000);
