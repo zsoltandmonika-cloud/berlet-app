@@ -1280,13 +1280,13 @@ body:has(#homeView[hidden]) #bookSearchShortcutV1{display:none!important}
   // Only decorative edge areas and the gap between the two zones compress.
   const t=Math.max(0,Math.min(1,(scale-1)/.7));
   const src=[0,.155,.335,.42,.76,1];
-  const left=.155-.055*t,portrait=Math.min(.32,.18*scale),gap=.085-.04*t,content=.34+.06*t;
+  const left=.155-.08*t,portrait=Math.min(.38,.18*scale),gap=.085-.055*t,content=Math.min(.34+.10*t,1-left-portrait-gap-.06*t);
   const dst=[0,left,left+portrait,left+portrait+gap,left+portrait+gap+content,1];
   // Keep the accepted top/portrait mapping. Widen only the bottom icon
   // strip, with a gradual transition below the pink CTA.
   const iconDst=dst.slice();
   iconDst[3]=Math.max(dst[2]+.025,dst[3]-.022*t);
-  iconDst[4]=Math.min(.94,dst[4]+.075*t);
+  iconDst[4]=Math.min(.985,dst[4]+.07*t);
   const bottomBlend=y=>Math.max(0,Math.min(1,(y-.665)/.045));
   const rowDst=y=>{const k=bottomBlend(y);return dst.map((v,i)=>v+(iconDst[i]-v)*k)};
   const map=(x,y=0)=>{x=Math.max(0,Math.min(1,x));let i=0;while(i<src.length-2&&x>src[i+1])i++;const d=rowDst(y);return d[i]+(x-src[i])*(d[i+1]-d[i])/(src[i+1]-src[i])};
