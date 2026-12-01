@@ -1381,7 +1381,7 @@ body:has(#homeView[hidden]) #bookSearchShortcutV1{display:none!important}
   const stripWidth=Math.min((stripEnd-stripX)*aw,w*.46);
   const stripScale=stripWidth/((stripEnd-stripX)*aw);
   const stripHeight=(stripBottom-stripY)*ah*stripScale;
-  const stripLeft=w-stripWidth-1+15,stripTop=Math.max(ah*stripY,h-stripHeight-5);
+  const stripLeft=w-stripWidth-1+35,stripTop=Math.max(ah*stripY,h-stripHeight-5);
   const stripCells={bannerHomeStock:[.425,.505],bannerTime:[.505,.585],bannerAvoid:[.585,.665],bannerPersonal:[.665,.755]};
   const key=[w,h,iw,ih].join(":");if(last===key)return;
   for(const {el,x,y,w:rw,h:rh} of items){
