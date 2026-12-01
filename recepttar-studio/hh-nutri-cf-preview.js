@@ -249,6 +249,5 @@ stop?.addEventListener('click',()=>{stopRequested=true;status('⏸ Megállítás
 byId('nutriPuterCheckV1164')?.addEventListener('click',()=>void inspectCloudflareAiV1164());
 
 w.LENA_NUTRI_STANDARD_V1155=Object.freeze({version:1168,generateOne,afterGoldenSave,refresh,stats,needs,signature,diagnoseError:classifyProviderError,runOne:()=>batch(1)});
-// The complete local-first page publishes its own first accurate counts.
-if(d.documentElement.dataset.lenaLocalFirst!=="complete"||w.LENA_RECIPE_INITIAL_VIEW_READY_V1)refresh();
+refresh();
 })(window,document);
