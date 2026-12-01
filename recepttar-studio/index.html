@@ -1368,7 +1368,7 @@ body:has(#homeView[hidden]) #bookSearchShortcutV1{display:none!important}
     left=4;top=4;
    }else if(el.id==="homeTimerBtn"){
     const size=2*Math.max(32,Math.min(48,Math.min(aw*.09,ah*.30)));
-    left=w-size;top=0;width=height=size;
+    left=w-size+2;top=-2;width=height=size;
    }else if(el.id==="whatCookBtn"){
     // The original pink artwork is baked into the image; hide its visible remnant
     // with a small foreground backing, then show a uniform-scale crop of the same art.
