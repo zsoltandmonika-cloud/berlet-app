@@ -249,5 +249,7 @@ stop?.addEventListener('click',()=>{stopRequested=true;status('⏸ Megállítás
 byId('nutriPuterCheckV1164')?.addEventListener('click',()=>void inspectCloudflareAiV1164());
 
 w.LENA_NUTRI_STANDARD_V1155=Object.freeze({version:1168,generateOne,afterGoldenSave,refresh,stats,needs,signature,diagnoseError:classifyProviderError,runOne:()=>batch(1)});
-refresh();
+// Do not calculate missing nutrition against a partially hydrated catalogue.
+if(w.LENA_RECIPE_BOOT_PENDING_V2===true){if(start)start.disabled=true;if(one)one.disabled=true;}
+else refresh();
 })(window,document);
