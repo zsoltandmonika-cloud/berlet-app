@@ -1,224 +1,226 @@
 {
   "schemaVersion": 1,
-  "date": "2026-11-30",
-  "generatedAt": "2026-11-30T16:37:02+01:00",
-  "headline": "A reggel fő témái: Spain's right wing heads for power as Sánchez resigns as Socialist Party leader; Pregnant inmate who took police vehicle recaptured in New Mexico",
+  "date": "2026-12-01",
+  "generatedAt": "2026-12-01T23:45:38+01:00",
+  "headline": "A reggel fő témái: Jensen Huang tells US Congress he doesn't believe he gave sensitive information to alleged China spy; Israeli extremists set fire to West Bank churches as US envoy condemns 'disgusting acts'",
   "sections": [
     {
       "id": "executive",
       "title": "Vezetői összefoglaló",
       "items": [
-        "BBC World: Spain's right wing heads for power as Sánchez resigns as Socialist Party leader",
-        "BBC World: Pregnant inmate who took police vehicle recaptured in New Mexico",
-        "BBC World: Kim Jong Un to visit China, says state media",
-        "BBC World: Modi revives bill to dramatically redraw India's political map"
+        "BBC World: Jensen Huang tells US Congress he doesn't believe he gave sensitive information to alleged China spy",
+        "BBC World: Israeli extremists set fire to West Bank churches as US envoy condemns 'disgusting acts'",
+        "BBC World: Spain's vote-winner vows to govern but not cling to power at all costs",
+        "BBC World: UN says Israel and Hezbollah may have committed war crimes in Lebanon conflict"
       ]
     },
     {
       "id": "overnight",
       "title": "Éjszakai fejlemények",
       "items": [
-        "BBC World: Spain's right wing heads for power as Sánchez resigns as Socialist Party leader",
-        "BBC World: Pregnant inmate who took police vehicle recaptured in New Mexico",
-        "BBC World: Kim Jong Un to visit China, says state media"
+        "BBC World: Jensen Huang tells US Congress he doesn't believe he gave sensitive information to alleged China spy",
+        "BBC World: Israeli extremists set fire to West Bank churches as US envoy condemns 'disgusting acts'",
+        "BBC World: Spain's vote-winner vows to govern but not cling to power at all costs"
       ]
     },
     {
       "id": "geopolitics",
       "title": "Külpolitika / Geopolitika",
       "items": [
-        "BBC World: Spain's right wing heads for power as Sánchez resigns as Socialist Party leader",
-        "BBC World: Pregnant inmate who took police vehicle recaptured in New Mexico",
-        "BBC World: Kim Jong Un to visit China, says state media"
+        "BBC World: Jensen Huang tells US Congress he doesn't believe he gave sensitive information to alleged China spy",
+        "BBC World: Israeli extremists set fire to West Bank churches as US envoy condemns 'disgusting acts'",
+        "BBC World: Spain's vote-winner vows to govern but not cling to power at all costs"
       ]
     },
     {
       "id": "hungary",
       "title": "Magyarország",
       "items": [
-        "Facebook: Magyarország Kormánya. . Miniszterelnöki viszontválasz – napirend előtt - Facebook",
-        "TrendFM: Jobb bizonyítványt kapott Magyarország – merre léphet Trump? - TrendFM",
-        "MédiaKlikk: Koncz Zsuzsa: Csodálatos világ | Magyarország, szeretlek! zenekara - MédiaKlikk"
+        "Telex: Eladó a magyar Tesco, egy komoly magyar érdeklődő maradt - Telex",
+        "Forbes Magyarország: Magyar Péter az év embere: 22 oldalas interjú - Forbes Magyarország",
+        "Magyarország Kormánya: Döntött a kormány a jövő évi hulladékgazdálkodási díjakról - Magyarország Kormánya"
       ]
     },
     {
       "id": "economy",
       "title": "Gazdaság / Piacok",
       "items": [
-        "BBC Business: Should I fix my energy bill? Four things to consider as prices soar",
-        "BBC Business: Chancellor to advise households to consider fixing energy prices ahead of January increase",
-        "BBC Business: Three questions facing Nvidia's Jensen Huang as he appears before Congress"
+        "BBC Business: Jensen Huang tells US Congress he doesn't believe he gave sensitive information to alleged China spy",
+        "BBC Business: Ford to end car production in Germany after more than 100 years",
+        "BBC Business: Discount retailer Poundstretcher up for sale, boss tells staff"
       ]
     },
     {
       "id": "technology",
       "title": "Technológia / AI",
       "items": [
-        "BBC Technology: Three questions facing Nvidia's Jensen Huang as he appears before Congress"
+        "BBC Technology: Jensen Huang tells US Congress he doesn't believe he gave sensitive information to alleged China spy",
+        "BBC Technology: Canada warns some public websites may go offline after AI cyber threats",
+        "BBC Technology: How Nvidia became a money-making machine worth trillions"
       ]
     },
     {
       "id": "risks",
       "title": "Mai kockázatok",
       "items": [
-        "Figyelmi pont: Russian tourist killed in South Africa hippo attack (BBC World).",
-        "Figyelmi pont: Ghana limits bank withdrawals over cyber-attack targeting financial system (BBC World).",
-        "Figyelmi pont: 'My blood was boiling' - AI photos of broken items used in refund claims against small businesses (BBC Business)."
+        "Figyelmi pont: UN says Israel and Hezbollah may have committed war crimes in Lebanon conflict (BBC World).",
+        "Figyelmi pont: Below-inflation public sector pay would be a 'disgrace', union says (BBC Business).",
+        "Figyelmi pont: Canada warns some public websites may go offline after AI cyber threats (BBC Technology)."
       ]
     },
     {
       "id": "watch",
       "title": "Mi számít igazán / Figyelmi szint",
       "items": [
-        "BBC World: Spain's right wing heads for power as Sánchez resigns as Socialist Party leader",
-        "BBC World: Pregnant inmate who took police vehicle recaptured in New Mexico"
+        "BBC World: Jensen Huang tells US Congress he doesn't believe he gave sensitive information to alleged China spy",
+        "BBC World: Israeli extremists set fire to West Bank churches as US envoy condemns 'disgusting acts'"
       ]
     }
   ],
   "sources": [
     {
-      "title": "Spain's right wing heads for power as Sánchez resigns as Socialist Party leader",
+      "title": "Jensen Huang tells US Congress he doesn't believe he gave sensitive information to alleged China spy",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/cmly52nyq0ldo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-11-30"
+      "url": "https://www.bbc.co.uk/news/articles/cj5y12ge4rd3o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-01"
     },
     {
-      "title": "Pregnant inmate who took police vehicle recaptured in New Mexico",
+      "title": "Israeli extremists set fire to West Bank churches as US envoy condemns 'disgusting acts'",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/c6wy9prq22jgo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-11-30"
+      "url": "https://www.bbc.co.uk/news/articles/cmn907005893o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-01"
     },
     {
-      "title": "Kim Jong Un to visit China, says state media",
+      "title": "Spain's vote-winner vows to govern but not cling to power at all costs",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/c6zjrp3lk84zo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-11-30"
+      "url": "https://www.bbc.co.uk/news/articles/cm1ew48pzg1jo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-01"
     },
     {
-      "title": "Modi revives bill to dramatically redraw India's political map",
+      "title": "UN says Israel and Hezbollah may have committed war crimes in Lebanon conflict",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/c3y0xk5488v9o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-11-30"
+      "url": "https://www.bbc.co.uk/news/articles/cqj6l9z18rn5o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-01"
     },
     {
-      "title": "More than 100 aftershocks so far recorded after Los Angeles earthquake",
+      "title": "Mass trial of more than 560 alleged gang members begins in El Salvador",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/cwp835zjx5d8o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-11-30"
+      "url": "https://www.bbc.co.uk/news/articles/cmn50lx161g2o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-01"
     },
     {
-      "title": "Chile arrests 14 French athletes for allegedly desecrating archaeological site",
+      "title": "More than 220 migrants die after boat capsizes off Mauritania, official says",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/cwe9kdjzex99o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-11-30"
+      "url": "https://www.bbc.co.uk/news/articles/cqkg7d1z4yv1o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-01"
     },
     {
-      "title": "Russian tourist killed in South Africa hippo attack",
+      "title": "New Ghana banknote to be changed after complaints it featured wrong sister",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/c6qj5wedydrzo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-11-30"
+      "url": "https://www.bbc.co.uk/news/articles/cm62pd9ey59zo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-01"
     },
     {
-      "title": "Ghana limits bank withdrawals over cyber-attack targeting financial system",
+      "title": "Ex-president Duterte defence dismiss death squad accusations as 'folklore'",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/ckj05e7gzq6go?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-11-30"
+      "url": "https://www.bbc.co.uk/news/articles/ckjwjy312ql3o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-01"
     },
     {
-      "title": "Magyarország Kormánya. . Miniszterelnöki viszontválasz – napirend előtt - Facebook",
-      "publisher": "Facebook",
-      "url": "https://news.google.com/rss/articles/CBMiuwFBVV95cUxPU3pvUkhDUjh5MHBrRVhTSFVWcHR0RUlKZ19wYTF4bDY3cEplX2xycWI2UHp1TjFIUFdpRm5WUE1NSTA4TWJJYzJEWjBlRWtHN1RWcm5GamwzR1BrQkdzRjRqNjZXME1ET2xzeGpQVUlLWlpaVENfMzgxUU1UNlVzX2Zic0lwZVlTMWM3bF9kN2ZvTDRTSXdubE55dGN2R2lqMnMzaWZVZGRPdWN1TldzX2pTd0RyWHU5Zndr?oc=5",
-      "publishedAt": "2026-11-30"
+      "title": "Eladó a magyar Tesco, egy komoly magyar érdeklődő maradt - Telex",
+      "publisher": "Telex",
+      "url": "https://news.google.com/rss/articles/CBMikAFBVV95cUxQY2hJN3Z4STQ2MzYwamNkekw0Q1Z0TG04d0dSbzUwY0pyUDl6M3dYZ3p3a2wySWtFbjB0anFaZi1TOW93RXp5NC0tWlZ2QnN1b3UwdEg0UDJRQURtMzUzeFpOQkN5elJSc2FCTzRvVW82ME5xd1pwa2sxSjVzMmMyT25pZVZYRGpTS3VxM0YwUDE?oc=5",
+      "publishedAt": "2026-12-01"
     },
     {
-      "title": "Jobb bizonyítványt kapott Magyarország – merre léphet Trump? - TrendFM",
-      "publisher": "TrendFM",
-      "url": "https://news.google.com/rss/articles/CBMikwFBVV95cUxQN09ncVVpRVR5SFQ0dTY1ZWo0RlJ1Mi1kalg3a0FVMnNmY1FudncxWjdpSndyRms2Mk1pbDNSeTNxbTIwNGRybUxjZVBJdGxyYVRteWxSVlYtM0pPMmkxcklnZ1JnQklJZ3lLN01QWHZkT01JejByQjl2a25mRGZZM3pESnVKenp0b2Y3RWp4MHFwZm8?oc=5",
-      "publishedAt": "2026-11-30"
+      "title": "Magyar Péter az év embere: 22 oldalas interjú - Forbes Magyarország",
+      "publisher": "Forbes Magyarország",
+      "url": "https://news.google.com/rss/articles/CBMia0FVX3lxTE90aloyTVVNWFB4VWpLWVI1QVgyWFBpbjhOVm40eEdNN1Zja2VYVkNCclQ5YVJUY1BIV0lFYy0zMFJKcGV0MzJSdG84MHBhRmRNQmZWbmI5Sm9qcTZjeUZVcVR3QW5GbnFfZWR3?oc=5",
+      "publishedAt": "2026-12-01"
     },
     {
-      "title": "Koncz Zsuzsa: Csodálatos világ | Magyarország, szeretlek! zenekara - MédiaKlikk",
-      "publisher": "MédiaKlikk",
-      "url": "https://news.google.com/rss/articles/CBMiogFBVV95cUxOZkZGbkhodXVkRWlUdE12ZFY5blBZMlF3eTQzbDBFcHp5bUxRblRsR291LWxYSEdrRWZmZnFVYUljQ294Z1ZxQlhIaTVRdEx6b0NmUllfc1ZMVWM3X280a2M3SzBqcjJ6UUpqRzZQUGRyMGU0ZVB1UDVyM1RkWVNNR3A2dUJDWEltZjNuUzJneGl3S0xaUUlBMllEYU81Z1pmWVE?oc=5",
-      "publishedAt": "2026-11-30"
+      "title": "Döntött a kormány a jövő évi hulladékgazdálkodási díjakról - Magyarország Kormánya",
+      "publisher": "Magyarország Kormánya",
+      "url": "https://news.google.com/rss/articles/CBMiiwFBVV95cUxPVkR0VlBESktFa1ZJU3czQkl1V2t3Tl9MWTJjWk4zdXdDOTU2a1dqdlZSMzVvX2ZURXhKN3VkUjA3c1BWbzA3cGJjWWhHRThYWUQwZXJBTWRkZy1xbWlCcjlwaFA4QnJxMkhJMWR2WHhsWll0bHNxVFVIRk10RmNFTUwzVmFKYldmVHg0?oc=5",
+      "publishedAt": "2026-12-01"
     },
     {
-      "title": "Magyarország – Szlovénia - BB1.hu",
-      "publisher": "BB1.hu",
-      "url": "https://news.google.com/rss/articles/CBMiU0FVX3lxTE9oSWtxbXVDcGdsV0YyV2x1V1diX3VETDlWRTdXc0w1N2pUQzZwRGlleTk2bXRySE5DYkFwcVpQTmRoY0drbkZLVDVRdzItWWotbk5B?oc=5",
-      "publishedAt": "2026-11-30"
+      "title": "Orbán Viktor: Megkezdődött Magyarország kiárusítása! - Növekedés.hu",
+      "publisher": "Növekedés.hu",
+      "url": "https://news.google.com/rss/articles/CBMiowFBVV95cUxPcUV2REpPczE1UUFWRTZxRUg4SXM3QUtRYTdwYVRkZFMzYUJReE4tYTdOZUZxWUdxMWlqcEtDNDVFcDZnUzNqUzhHMkkxcGozWG9jZE56UC1oSGNzX29LVFgxcXZSMkVQS3JiQzFzVEZsNE1CcG9hUGREdl9wWkZJbkhKY0ZIa05fRzZFanJGTzM0bzg4YWk2ZnE1RzJPRGVRaGhV?oc=5",
+      "publishedAt": "2026-12-01"
     },
     {
-      "title": "Molnár Martin 2027-ben a Formula–3-ban folytatja pályafutását – a magyar pilóta a One Magyarország és a 4iG támogatásával tesz újabb lépést a Formula–1 felé - Kreatív Online",
-      "publisher": "Kreatív Online",
-      "url": "https://news.google.com/rss/articles/CBMimgFBVV95cUxQZTZhR0ZLN3g2Y0s1TTl4eDNmaGxrUmJrMEJJRGU4S3pxeDQxTFIyNmdRRjhhMDRLbTVGMG9EbkZmem9iZnZsTHFNSWVQT0M3ZlNWeFZwMmdkdmQtSXNkQXlqWDNsRnI3ckdjMXNIckFPRHlqV3hnOW9JVmYwME11YndrVEFCaXN4czJYSmRkVHJuYk96QmdDMTJB?oc=5",
-      "publishedAt": "2026-11-30"
+      "title": "Európa egyik legmodernebb szennyvíztisztító telepét alakította ki a SWIETELSKY Magyarország Cegléden - Magyar Építők",
+      "publisher": "Magyar Építők",
+      "url": "https://news.google.com/rss/articles/CBMi4AFBVV95cUxPd1NjZEpudEhyMjR5TGxUM09iaVdNZWRtN29QWG1QN1dqdHMxaHF3cm5vWHJ6TmRqeFJER0FBMmZKaFpKQ3ZPcUItTldjQXVibzljRGgyM1R1X3NEQ3RVdHZOMDBwRmZibnoyZGNxNTl0bzZPM3VJRGFkWEtYSjg1ck1YQWpWYWpaRGJMRUFnNk5jYlpiNjdNUWtaeXNBdGJhQjFYSVJFTnJfRXBhMGJIODFzX1ZOOGtXVUt5MnVJNDVTbjRlQUFvT3ZmSWRraUhQSUdhZFVuRVlpck9TTzhtZQ?oc=5",
+      "publishedAt": "2026-12-01"
     },
     {
-      "title": "A Pálya Széléről - Szerbia–Magyarország női labdarúgó-mérkőzés a TSC Arénában - Hét Nap",
-      "publisher": "Hét Nap",
-      "url": "https://news.google.com/rss/articles/CBMinAFBVV95cUxQRDN4RnFsSVk5UmpVMjgzVk1jaVNJVHNNVUhra0VrUW5zWTRLSjI3WE5Wck83bWpJTlRsVHIyb1pLcF9EdE5JbHc5bjliYVZFdTdUNTVJeDh5UGFnTXBjWWpkeV9yNjZVTWUwLUd0RG16c1M4T0hBY2k3ZWNSNy1GUzBhZGR5RnFXZkU2VGtDcl9SVkhaaDNTdGlCY3E?oc=5",
-      "publishedAt": "2026-11-30"
+      "title": "Gazdaság - Orbán Viktor: Magyarország kiárusítása megkezdődött - Index.hu",
+      "publisher": "Index.hu",
+      "url": "https://news.google.com/rss/articles/CBMiogFBVV95cUxOSlhmOFZKUUdPZU9TbHhPby0wbVh3WTNSa0RrM0NCMmxQV183OXV6V01hWEUtVW50WVFQN0VuT2lFMmpESWRMdlFOMUI5cFNXeDd2TXZlSUJkT3ZydzRjZ2hxYVBtSzA0UGFTVVo0Rk1RT2QyeEJwazJXV0NtLXZ3UmhqWFRiSm15Y3JrcV9VbTVnYWdOMEFpVTFZMVBxZjMtcmc?oc=5",
+      "publishedAt": "2026-12-01"
     },
     {
-      "title": "Milliárdos kártérítést fizethet Magyarország: kemény üzenetet küldött Paks II. kapcsán a Roszatom - Pénzcentrum",
-      "publisher": "Pénzcentrum",
-      "url": "https://news.google.com/rss/articles/CBMi4gFBVV95cUxQbmFoTGl2UHctaGJEcHZNUFFYck5UQm1vSHl1dTNJZTR1bGhtN3RVNFFYdTR2X0JvSWNqZmVRaDRpZ0VnVTN4bVk4NjdNR2JkOWtIa1hCY25PUTNiNmJyZ3BvZzBDd2RhVUxCdnNZMnZlSF8zVHAtSl9ZWV9rZEdXc2hoVEZxejFNc3NtN29TQ1UxMm1jWWNyazdEVWxWOFQ0aVJYQlV4MUR3RnBzaDJublVBVzdJNTcxT0ZTWmE5bzFHOU1FZWoxTTByWjBwM0FBek1VX3RzY3RMUUhTMHE0bW9R?oc=5",
-      "publishedAt": "2026-11-30"
+      "title": "Orbán Viktor: „Magyarország kiárusítása megkezdődött” - Infostart",
+      "publisher": "Infostart",
+      "url": "https://news.google.com/rss/articles/CBMilAFBVV95cUxOaVNLVWxpdS16UG1mWC1HSHRfSUl0Y3R4OTV6VkxZVmFXMEVSNkgzQjJQNWNJdXZrSWs0MEcwSEpEWFRCdFR5N3FXd3RNa0xoXzlXbHNfUEhfRzZUbkU0eUo0bTYxNmZPckRXaV9qTU9BVEl4MWcwcGN4Mm1Ma2xTa3FJWFdZNmlIdFhsRGk5NXg0OEht?oc=5",
+      "publishedAt": "2026-12-01"
     },
     {
-      "title": "Kockázatkezelés a kukoricában: már a vetéstervnél kezdődik - Agroinform",
-      "publisher": "Agroinform",
-      "url": "https://news.google.com/rss/articles/CBMizAFBVV95cUxPcE9GRjBFRzl0TVJHcENrRkhRSDJYZ2g5Z19IV3BOaUFFLWJ2ajZsSWJIcnk1OC1ZdjIzWUhob0lQRC1KZ2ZBbXdIZ0s2eGlxdWlKNzIxQzZtUlNhMWR2X200WTFTZjdkSjU2NldESE5fckY5T3FZNWhwVGVDVU9aMndZWjRqR3NJSHdUbUFtZFZoUUxQLXZDSENweTNRTjc2YzB4N2o0ZWxhZ1pQYkFXaTlxS1AtRTFpcDJNakVrTU1PODNyMEp1NzZZbk8?oc=5",
-      "publishedAt": "2026-11-30"
+      "title": "Az EU Szolidaritási Alapjából 2,2 milliárd forint előleget kap Magyarország az aszály és az erdőtüzek utáni helyreállításra - 444",
+      "publisher": "444",
+      "url": "https://news.google.com/rss/articles/CBMi4gFBVV95cUxNajNWa1BXQWtTSWVkYmRxallsVFBTeVMxY2tqZ1IxWkgxaVVidkN2bGpOam9IMlhjZ2xVTGVqMTBIWWUxQ3Zfbmx2MlVRSVc3RjR4OURteUFWLUZZVVdlYTVTVzNCd1REaGtmV0lwSWlUQk9VTVV4ekU0WElQaXFKdHZTX3lUaWlOZlc4OEZsblR4U0otS0RDTWJrcXA3d0Q4Q0xwXzg2RkpIc3luRWJkdDJYSFlOeDJNaWlBOXNFblozMko5SWUzTmNGU0tuV2wtQmVwMFkwc1FQZzRtTnNlMDhB?oc=5",
+      "publishedAt": "2026-12-01"
     },
     {
-      "title": "Should I fix my energy bill? Four things to consider as prices soar",
+      "title": "Ford to end car production in Germany after more than 100 years",
       "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/crm4rygl4m3o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-11-30"
+      "url": "https://www.bbc.co.uk/news/articles/crly5z4ppvjko?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-01"
     },
     {
-      "title": "Chancellor to advise households to consider fixing energy prices ahead of January increase",
+      "title": "Discount retailer Poundstretcher up for sale, boss tells staff",
       "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/cm4gnp924ed8o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-11-30"
+      "url": "https://www.bbc.co.uk/news/articles/c5kg7drm3gv0o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-01"
     },
     {
-      "title": "Three questions facing Nvidia's Jensen Huang as he appears before Congress",
+      "title": "How Nvidia became a money-making machine worth trillions",
       "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/c6174w90yr4eo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-11-30"
+      "url": "https://www.bbc.co.uk/news/articles/cmlywr43871do?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-01"
     },
     {
-      "title": "Are you paying too much tax? Here's how to check",
+      "title": "Thames Water's lenders submit last ditch rescue plan",
       "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/cjy5xpn0n9pko?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-11-30"
+      "url": "https://www.bbc.co.uk/news/articles/cqy4jpx8l1g3o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-01"
     },
     {
-      "title": "Graduates from poor backgrounds earn £6,000 a year less over their careers, think tank says",
+      "title": "Anthropic says it has found theoretical weaknesses in encryption technology",
       "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/crgqx4dl0xqvo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-11-30"
+      "url": "https://www.bbc.co.uk/news/articles/c6y80vl349zko?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-01"
     },
     {
-      "title": "Flights resume at Edinburgh Airport after EasyJet plane incident",
+      "title": "Post Office Horizon scandal victim calls for action as inquiry focuses on 15 suspects",
       "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/cmy0ey401g65o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-11-30"
+      "url": "https://www.bbc.co.uk/news/articles/cw9876v28l8no?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-01"
     },
     {
-      "title": "Some Scots in higher council tax bands to get £100 energy payment",
+      "title": "Below-inflation public sector pay would be a 'disgrace', union says",
       "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/cvrlg20ynn38o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-11-30"
+      "url": "https://www.bbc.co.uk/news/articles/cw8083nzje0jo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-01"
     },
     {
-      "title": "'My blood was boiling' - AI photos of broken items used in refund claims against small businesses",
-      "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/cm9d75xx5x33o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-11-30"
+      "title": "Canada warns some public websites may go offline after AI cyber threats",
+      "publisher": "BBC Technology",
+      "url": "https://www.bbc.co.uk/news/articles/cqpv9dyxm4e3o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-01"
     }
   ]
 }
