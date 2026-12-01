@@ -72,3 +72,18 @@ html[data-hh-daily-glass="on"]:has(:is(#hhDailyHealth312,#hhDailyHealthSettings3
   }
  }
 }
+
+/* Remove legacy light shell and rounded outer frame on the three active Daily pages. */
+@media(min-width:601px){
+ html[data-hh-daily-glass="on"]:has(:is(#spark,#briefing,#hhDailyHealth312).page.on),
+ html[data-hh-daily-glass="on"]:has(:is(#spark,#briefing,#hhDailyHealth312).page.on) body{
+  background:#091a33!important;margin:0!important;padding:0!important;
+ }
+ html[data-hh-daily-glass="on"]:has(:is(#spark,#briefing,#hhDailyHealth312).page.on) body>.app{
+  background:#091a33!important;border:0!important;border-radius:0!important;
+  box-shadow:none!important;outline:none!important;margin:0!important;width:100%!important;max-width:none!important;
+ }
+ html[data-hh-daily-glass="on"] :is(#spark,#briefing,#hhDailyHealth312).page.on{
+  margin-top:0!important;
+ }
+}
