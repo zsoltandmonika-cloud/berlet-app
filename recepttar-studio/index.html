@@ -1,8 +1,10 @@
 <!doctype html>
 <html lang="hu" data-sho-batch="collection">
-<head><script id="shoBatchRollback">(function(){try{if(new URLSearchParams(location.search).get('smartLayout')==='0')document.documentElement.dataset.shoBatchOff='1'}catch(_){}})();</script><link rel="stylesheet" media="(min-width:601px) and (min-height:500px), (min-width:1050px)" href="/berlet-app/sh9/shared/sho-smart-layout-preview-v1.css?v=3">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script id="shoBatchRollback">(function(){try{if(new URLSearchParams(location.search).get('smartLayout')==='0')document.documentElement.dataset.shoBatchOff='1'}catch(_){}})();</script><link rel="stylesheet" media="(min-width:601px) and (min-height:500px), (min-width:1050px)" href="/berlet-app/sh9/shared/sho-smart-layout-preview-v1.css?v=3">
+
 <meta name="theme-color" content="#173a2e">
 <meta name="application-name" content="Léna Recepttár Studio">
 <meta name="mobile-web-app-capable" content="yes">
@@ -64,6 +66,90 @@
 #lenaSpiceGuideV1 .spice-edit-actions{display:flex;gap:8px;justify-content:flex-end}
 #lenaSpiceGuideV1 .spice-edit-actions button{min-height:44px;padding:8px 12px;border-radius:7px;border:1px solid #b1aa8d80;background:#363c2d;color:#fff}
 @media(max-width:500px){.lena-master-banner-final #lenaSpiceOpenV1{left:3%;top:4%;width:14%;height:37%}}
+</style>
+<!-- First-paint layout: keep the existing final styles ahead of body rendering and recipe data scripts. -->
+<style id="lenaBookPagesV1">
+html.book-home-reset-v1,html.book-manual-search-v1{scroll-snap-type:none!important;scroll-behavior:auto!important}
+.book-brand-search-v1{display:flex;align-items:center;gap:4px;min-width:0}
+#bookSearchShortcutV1{display:inline-grid;place-items:center;flex:0 0 44px;width:44px;height:40px;padding:8px;border:0;border-radius:12px;background:transparent;color:#e8d9be;touch-action:manipulation}
+#bookSearchShortcutV1 svg{width:21px;height:21px;pointer-events:none}
+#bookSearchShortcutV1:focus-visible{outline:2px solid #c9ab78;outline-offset:-3px}
+body:has(#homeView[hidden]) #bookSearchShortcutV1{display:none!important}
+.book-nutri{display:none}
+@media(max-width:720px) and (orientation:portrait){
+ html:has(#homeView:not([hidden])):not(:has(dialog[open])){
+  scroll-snap-type:y mandatory;
+  scroll-padding-top:calc(var(--book-header-h,76px) + 6px);
+  scroll-padding-bottom:calc(var(--book-nav-h,68px) + 6px);
+ }
+ #homeView .book-intro-v1{scroll-snap-align:start}
+ #homeView #grid{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding-bottom:10px}
+ #homeView #grid>.card{
+  display:flex;flex-direction:column;min-width:0;
+  height:max(365px,calc(100dvh - var(--book-header-h,76px) - var(--book-nav-h,68px) - 12px));
+  scroll-snap-align:start;scroll-snap-stop:always;
+ }
+ #homeView #grid>.card>.card-media{
+  flex:1 1 0;min-height:0;aspect-ratio:auto;width:100%;overflow:hidden;
+ }
+ #homeView #grid>.card>.card-media img{width:100%;height:100%;object-fit:contain;object-position:center}
+ #homeView #grid>.card>.card-body{flex:0 0 auto;padding:10px 12px 12px;min-width:0}
+ #homeView #grid .card-title{font-size:clamp(18px,5vw,24px);line-height:1.13;margin:0 0 2px;overflow-wrap:anywhere}
+ #homeView #grid .card-sub{gap:4px;min-width:0}
+ #homeView #grid .card-sub .cat{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+ #homeView #grid .card-actions{display:flex;flex-shrink:0}
+ .book-nutri{display:block;margin-top:5px;padding:8px 7px;border:1px solid rgba(152,192,161,.28);border-radius:13px;background:linear-gradient(125deg,#18352f,#212a28)}
+ .book-nutri-heading{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:7px;color:#e4eedb;font-size:12px}
+ .book-nutri-heading small{font-size:10px;font-weight:500;color:#bdcbbf;text-align:right}
+ .book-nutri-metrics{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
+ .book-nutri-metric{min-width:0;text-align:center;padding:5px 1px;border-radius:8px;background:rgba(255,255,255,.045);display:grid;gap:3px}
+ .book-nutri-metric strong{font-size:clamp(10px,3vw,13px);font-variant-numeric:tabular-nums;color:#f2e7c7;white-space:nowrap}
+ .book-nutri-metric small{font-size:clamp(8px,2.4vw,10px);color:#c3d0c4;white-space:nowrap}
+}
+@media(max-width:720px) and (orientation:portrait) and (max-height:520px){
+ html:has(#homeView:not([hidden])){scroll-snap-type:y proximity}
+}
+</style>
+<style id="lenaBookVoiceStyleV1">
+.searchbox,.book-voice-prompt{position:relative}
+.book-voice-button{display:grid!important;place-items:center;flex:0 0 40px;width:40px;height:40px;border:1px solid #625748!important;border-radius:12px;background:#282722!important;color:#e3cda9!important;padding:7px!important;cursor:pointer;touch-action:manipulation}
+.book-voice-button svg{width:23px;height:23px;display:block;pointer-events:none}
+.book-voice-button[aria-pressed="true"]{color:#ffd7e0!important;background:#793e53!important;border-color:#e48ba9!important}
+.book-voice-button:focus-visible{outline:2px solid #e3cda9;outline-offset:2px}
+.book-voice-button:disabled{opacity:.45;cursor:default}
+.book-voice-prompt #whatCookPrompt{padding-right:60px!important}
+.book-voice-prompt .book-voice-button{position:absolute;right:9px;top:9px}
+.book-voice-status{position:absolute;z-index:10;top:calc(100% + 3px);right:6px;max-width:calc(100% - 12px);padding:5px 9px;border-radius:9px;color:#f5e8d9;background:#30362e;border:1px solid #6c6252;font-size:12px;line-height:1.35;pointer-events:none}
+.book-voice-status:empty{display:none}
+</style>
+<style id="lenaWoodClockV1">
+/* Only the existing timer launcher's skin changes. Geometry and handler remain. */
+#homeTimerBtn.home-timer-launch{padding:0!important;border:0!important;background:transparent!important;box-shadow:0 3px 8px rgba(0,0,0,.48)!important;gap:0;overflow:visible}
+#homeTimerBtn.home-timer-launch .home-timer-launch-icon{display:block;width:100%;height:100%;overflow:visible}
+#homeTimerBtn .home-timer-launch-icon svg{display:block;width:100%;height:100%;pointer-events:none}
+#homeTimerBtn>span:last-child{display:none}
+#homeTimerBtn.home-timer-launch:hover{box-shadow:0 3px 10px rgba(0,0,0,.55),0 0 7px rgba(223,176,112,.25)!important}
+</style>
+<style id="lenaHeroMobileFitV1">
+.lena-hero-corrected-v2{display:none}
+@media(max-width:720px) and (orientation:portrait){
+ #homeView .lena-master-banner.lena-master-banner-final{
+  height:var(--lena-hero-fit-height,clamp(170px,26vw + 90px,245px))!important;
+  min-height:0!important;
+ }
+ #homeView .lena-master-banner.lena-master-banner-final>img{
+  width:100%!important;height:100%!important;object-fit:fill!important;
+ }
+ #homeView .lena-hero-corrected-v2{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;z-index:1}
+ #homeView .lena-master-banner-final #lenaSpiceOpenV1{
+  top:calc(5% - 15px)!important;height:calc(34% + 10px)!important;min-height:54px!important;
+ }
+}
+@media(max-width:500px) and (orientation:portrait){
+ #homeView .lena-master-banner-final #lenaSpiceOpenV1{
+  top:calc(4% - 15px)!important;height:calc(37% + 10px)!important;
+ }
+}
 </style>
 </head>
 <body>
@@ -880,48 +966,6 @@
 <script defer src="/berlet-app/sh9/shared/sh9-golden-bottom-nav-v924.js?v=924-unified&notv=20261122"></script>
 <script defer src="/berlet-app/sh9/shared/sh9-language-bridge-v1.js?v=2-module-names"></script>
 <script async src="/berlet-app/sh9/shared/sho-refresh-sound-v1.js?v=1"></script>
-<style id="lenaBookPagesV1">
-html.book-home-reset-v1,html.book-manual-search-v1{scroll-snap-type:none!important;scroll-behavior:auto!important}
-.book-brand-search-v1{display:flex;align-items:center;gap:4px;min-width:0}
-#bookSearchShortcutV1{display:inline-grid;place-items:center;flex:0 0 44px;width:44px;height:40px;padding:8px;border:0;border-radius:12px;background:transparent;color:#e8d9be;touch-action:manipulation}
-#bookSearchShortcutV1 svg{width:21px;height:21px;pointer-events:none}
-#bookSearchShortcutV1:focus-visible{outline:2px solid #c9ab78;outline-offset:-3px}
-body:has(#homeView[hidden]) #bookSearchShortcutV1{display:none!important}
-.book-nutri{display:none}
-@media(max-width:720px) and (orientation:portrait){
- html:has(#homeView:not([hidden])):not(:has(dialog[open])){
-  scroll-snap-type:y mandatory;
-  scroll-padding-top:calc(var(--book-header-h,76px) + 6px);
-  scroll-padding-bottom:calc(var(--book-nav-h,68px) + 6px);
- }
- #homeView .book-intro-v1{scroll-snap-align:start}
- #homeView #grid{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding-bottom:10px}
- #homeView #grid>.card{
-  display:flex;flex-direction:column;min-width:0;
-  height:max(365px,calc(100dvh - var(--book-header-h,76px) - var(--book-nav-h,68px) - 12px));
-  scroll-snap-align:start;scroll-snap-stop:always;
- }
- #homeView #grid>.card>.card-media{
-  flex:1 1 0;min-height:0;aspect-ratio:auto;width:100%;overflow:hidden;
- }
- #homeView #grid>.card>.card-media img{width:100%;height:100%;object-fit:contain;object-position:center}
- #homeView #grid>.card>.card-body{flex:0 0 auto;padding:10px 12px 12px;min-width:0}
- #homeView #grid .card-title{font-size:clamp(18px,5vw,24px);line-height:1.13;margin:0 0 2px;overflow-wrap:anywhere}
- #homeView #grid .card-sub{gap:4px;min-width:0}
- #homeView #grid .card-sub .cat{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
- #homeView #grid .card-actions{display:flex;flex-shrink:0}
- .book-nutri{display:block;margin-top:5px;padding:8px 7px;border:1px solid rgba(152,192,161,.28);border-radius:13px;background:linear-gradient(125deg,#18352f,#212a28)}
- .book-nutri-heading{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:7px;color:#e4eedb;font-size:12px}
- .book-nutri-heading small{font-size:10px;font-weight:500;color:#bdcbbf;text-align:right}
- .book-nutri-metrics{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
- .book-nutri-metric{min-width:0;text-align:center;padding:5px 1px;border-radius:8px;background:rgba(255,255,255,.045);display:grid;gap:3px}
- .book-nutri-metric strong{font-size:clamp(10px,3vw,13px);font-variant-numeric:tabular-nums;color:#f2e7c7;white-space:nowrap}
- .book-nutri-metric small{font-size:clamp(8px,2.4vw,10px);color:#c3d0c4;white-space:nowrap}
-}
-@media(max-width:720px) and (orientation:portrait) and (max-height:520px){
- html:has(#homeView:not([hidden])){scroll-snap-type:y proximity}
-}
-</style>
 <script id="lenaBookPagesScriptV1">
 (function(){
  const root=document.documentElement,header=document.querySelector(".app-header"),nav=document.querySelector(".bottom-nav");
@@ -1001,18 +1045,6 @@ body:has(#homeView[hidden]) #bookSearchShortcutV1{display:none!important}
  reset();
 })();
 </script>
-<style id="lenaBookVoiceStyleV1">
-.searchbox,.book-voice-prompt{position:relative}
-.book-voice-button{display:grid!important;place-items:center;flex:0 0 40px;width:40px;height:40px;border:1px solid #625748!important;border-radius:12px;background:#282722!important;color:#e3cda9!important;padding:7px!important;cursor:pointer;touch-action:manipulation}
-.book-voice-button svg{width:23px;height:23px;display:block;pointer-events:none}
-.book-voice-button[aria-pressed="true"]{color:#ffd7e0!important;background:#793e53!important;border-color:#e48ba9!important}
-.book-voice-button:focus-visible{outline:2px solid #e3cda9;outline-offset:2px}
-.book-voice-button:disabled{opacity:.45;cursor:default}
-.book-voice-prompt #whatCookPrompt{padding-right:60px!important}
-.book-voice-prompt .book-voice-button{position:absolute;right:9px;top:9px}
-.book-voice-status{position:absolute;z-index:10;top:calc(100% + 3px);right:6px;max-width:calc(100% - 12px);padding:5px 9px;border-radius:9px;color:#f5e8d9;background:#30362e;border:1px solid #6c6252;font-size:12px;line-height:1.35;pointer-events:none}
-.book-voice-status:empty{display:none}
-</style>
 <script id="lenaBookManualSearchV1">
 (function(){
  const root=document.documentElement,field=document.getElementById("search"),shortcut=document.getElementById("bookSearchShortcutV1"),home=document.getElementById("homeView"),grid=document.getElementById("grid"),header=document.querySelector(".app-header");
@@ -1202,14 +1234,6 @@ body:has(#homeView[hidden]) #bookSearchShortcutV1{display:none!important}
  if(home&&typeof MutationObserver==="function")new MutationObserver(()=>{if(home.hidden&&current?.p.search)stop(current)}).observe(home,{attributes:true,attributeFilter:["hidden"]});
 })();
 </script>
-<style id="lenaWoodClockV1">
-/* Only the existing timer launcher's skin changes. Geometry and handler remain. */
-#homeTimerBtn.home-timer-launch{padding:0!important;border:0!important;background:transparent!important;box-shadow:0 3px 8px rgba(0,0,0,.48)!important;gap:0;overflow:visible}
-#homeTimerBtn.home-timer-launch .home-timer-launch-icon{display:block;width:100%;height:100%;overflow:visible}
-#homeTimerBtn .home-timer-launch-icon svg{display:block;width:100%;height:100%;pointer-events:none}
-#homeTimerBtn>span:last-child{display:none}
-#homeTimerBtn.home-timer-launch:hover{box-shadow:0 3px 10px rgba(0,0,0,.55),0 0 7px rgba(223,176,112,.25)!important}
-</style>
 <script id="lenaLiveWoodClockV1">
 (function(){
  const button=document.getElementById("homeTimerBtn"),home=document.getElementById("homeView");
@@ -1234,27 +1258,6 @@ body:has(#homeView[hidden]) #bookSearchShortcutV1{display:none!important}
  refresh();
 })();
 </script>
-<style id="lenaHeroMobileFitV1">
-.lena-hero-corrected-v2{display:none}
-@media(max-width:720px) and (orientation:portrait){
- #homeView .lena-master-banner.lena-master-banner-final{
-  height:var(--lena-hero-fit-height,clamp(170px,26vw + 90px,245px))!important;
-  min-height:0!important;
- }
- #homeView .lena-master-banner.lena-master-banner-final>img{
-  width:100%!important;height:100%!important;object-fit:fill!important;
- }
- #homeView .lena-hero-corrected-v2{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;z-index:1}
- #homeView .lena-master-banner-final #lenaSpiceOpenV1{
-  top:calc(5% - 15px)!important;height:calc(34% + 10px)!important;min-height:54px!important;
- }
-}
-@media(max-width:500px) and (orientation:portrait){
- #homeView .lena-master-banner-final #lenaSpiceOpenV1{
-  top:calc(4% - 15px)!important;height:calc(37% + 10px)!important;
- }
-}
-</style>
 <script id="lenaHeroMobileFitScriptV1">
 (function(){
  const banner=document.querySelector("#homeView .lena-master-banner-final"),
