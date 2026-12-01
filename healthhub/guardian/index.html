@@ -450,6 +450,25 @@ if(hhPackDefault||hhPackPreview.get("devicePack")==="v1053"||
  html[data-hh-device-pack-live-v1056="on"][data-hh-guardian-landscape-v1070="on"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"] .guardian-hero > #guardianTrioV845 > #guardianPackBluetoothV1053 > span:last-child{font-size:12.6px!important}
 }
 </style>
+<style id="guardian-desktop-admin-position-v1">
+/* Desktop workspace only: settings immediately below both main columns.
+   Keep the native GPS source visible in its own row below settings. */
+@media(min-width:1050px){
+ @layer sho-space-workspace {
+  html[data-sho-space="workspace"]:not([data-sh9-transit="on"]):not(:has(.hh-map-full-v819)):not(:has(:fullscreen)) body .shell[data-hh-skin="lena-premium"] > main[data-space-role="layout"] > #guardianAdminControlsV963{
+   grid-column:1/-1!important;
+   grid-row:3!important;
+   margin-top:0!important;
+   margin-bottom:0!important;
+  }
+  html[data-sho-space="workspace"]:not([data-sh9-transit="on"]):not(:has(.hh-map-full-v819)):not(:has(:fullscreen)) body .shell[data-hh-skin="lena-premium"] > main[data-space-role="layout"] > #guardianNativeGpsSourceV1174{
+   grid-column:1/-1!important;
+   grid-row:4!important;
+   margin-top:0!important;
+  }
+ }
+}
+</style>
 </head>
 <body>
 <header id="sh9TransitHeaderV927" hidden aria-label="SH9 Smart Travel saját közlekedési térkép">
