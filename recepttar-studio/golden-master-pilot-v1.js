@@ -7,10 +7,10 @@
  const pilotId="lena-csabai-kolbaszos-burgonyaleves-dupla-2026";
  const cls="golden-master-overview-v1";
  let selected=null,active=false;
- const artCache=new Map(),artPending=new Map(),artJobs=new Map();
+ const artCache=new Map(),artPending=new Map(),artJobs=new Map(),latestArtKey=new Map();
  const observer=typeof IntersectionObserver==="function"?new IntersectionObserver(entries=>{for(const entry of entries){if(entry.isIntersecting){observer.unobserve(entry.target);const job=artJobs.get(entry.target);artJobs.delete(entry.target);job?.()}}},{rootMargin:"150px"}):null;
  function beginBrowse(){observer?.disconnect();artJobs.clear()}
- const clean=()=>{for(const [id,url] of artCache){URL.revokeObjectURL(url);artCache.delete(id)}};
+ const clean=()=>{latestArtKey.clear();for(const [id,url] of artCache){URL.revokeObjectURL(url);artCache.delete(id)}};
  window.addEventListener("pagehide",e=>{if(!e.persisted)clean()});
  const metrics=[["kcal","Energia","kcal"],["protein_g","Fehérje","g"],["carbs_g","Szénhidrát","g"],["fat_g","Zsír","g"],["fiber_g","Rost","g"]];
  const importMode=()=>new URLSearchParams(location.search).get("hhNutritionImport")==="1";
@@ -65,8 +65,9 @@
   fallback();
   if(!r.localCustom&&!(r.central&&r.storage==="supabase"&&r.heroPath))return;
   const key=JSON.stringify([r.id,r.localCustom?"local":r.storage||"cloud",r.localCustom?r.file:(r.heroPath||r.file||""),r.updatedAt||(!r.localCustom?r.file:"")]);
+  latestArtKey.set(r.id,key);
   const apply=url=>{
-   if(!url||!node.isConnected||node.dataset.gmArtKey!==key)return;
+   if(!url||!node.isConnected||node.dataset.gmArtKey!==key||latestArtKey.get(r.id)!==key)return;
    node.hidden=false;node.onerror=fallback;node.src=url;target?.classList.remove("gm-original-art","gm-no-art");
   };
   node.dataset.gmArtKey=key;
@@ -81,6 +82,7 @@
       let blob=(r.localCustom||row?.syncedUpdatedAt&&String(row.syncedUpdatedAt)===String(r.updatedAt))?row?.heroBlob:null;
       if(!blob&&r.central&&r.storage==="supabase"&&r.heroPath)blob=await HH_OWN_RECIPE_CLOUD_V1.download(r.heroPath);
       if(!blob||!/^image\/(jpeg|png|webp|svg\+xml)$/i.test(blob.type))return null;
+      if(latestArtKey.get(r.id)!==key)return null;
       const url=URL.createObjectURL(blob);artCache.set(key,url);
       // Bound the in-memory artwork cache to current revisions, without touching saved recipes.
       for(const [oldKey,oldUrl] of artCache){if(oldKey!==key&&JSON.parse(oldKey)[0]===r.id){URL.revokeObjectURL(oldUrl);artCache.delete(oldKey)}}
