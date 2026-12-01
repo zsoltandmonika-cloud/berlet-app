@@ -9,9 +9,9 @@ const dict=Object.freeze({
  hu:Object.freeze({
   'module.health':'Egészség','module.guard':'Biztonság','module.travel':'Utazás',
   'module.entertainment':'Szórakozás','module.ask':'Kérdezd Lénát','module.shopping':'Bevásárlás','module.sports':'Sport',
-  'module.daily':'Családi aktualitások','module.people':'Kapcsolatok','module.lifestyle':'Household',
+  'module.daily':'Családi aktualitások','module.people':'Kapcsolatok','module.lifestyle':'Háztartás',
   'module.ariaHealth':'Egészség megnyitása','module.ariaGuard':'Biztonság megnyitása','module.ariaTravel':'Utazás megnyitása','module.ariaSports':'Sport megnyitása',
-  'module.ariaPeople':'Kapcsolatok megnyitása','module.ariaLifestyle':'Household megnyitása',
+  'module.ariaPeople':'Kapcsolatok megnyitása','module.ariaLifestyle':'Háztartás megnyitása',
   'module.ariaEntertainment':'Szórakozás megnyitása','module.ariaDaily':'Családi aktualitások megnyitása','module.ariaShopping':'Bevásárlás megnyitása',
   'travel.pageTitle':'SH9 · Utazás',
   'travel.heroAria':'Utazás · Róma, Párizs, Dubai · Léna, Mónika, Zsolt, Corky és Buddy',
