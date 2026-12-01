@@ -137,22 +137,47 @@ function normalizeNutrition(v,id,title){
   source:"ai_estimate"
  }
 }
-async function loadNutritionCache(){
+// The last successful cloud nutrition read is a disposable, verified-account cache.
+const nutriCloudCacheKey=account=>"lena:nutri:cloud-cache:v1:"+encodeURIComponent(account);
+function readNutriCloudCache(account){
+ if(!account)return null;
+ try{
+   const value=JSON.parse(localStorage.getItem(nutriCloudCacheKey(account))||"null");
+   return value?.account===account&&Array.isArray(value.rows)?value:null;
+ }catch(_){return null}
+}
+function mergeCachedNutrition(snapshot){
  const merged={};
  for(let i=0;i<localStorage.length;i++){
    const k=localStorage.key(i);if(!k||!k.startsWith('lena:nutri:local:'))continue;
    try{const v=JSON.parse(localStorage.getItem(k));if(v?.id)merged[v.id]=v}catch(_){}
  }
- if(await HH_OWN_RECIPE_CLOUD_V1?.available?.()){
+ for(const v of snapshot?.rows||[]){
+   if(!v?.id)continue;
+   const id=String(v.id),local=merged[id],pending=localStorage.getItem('lena:nutri:pending:'+id)==='1';
+   if(!pending&&(!local||String(v.updatedAt||'')>=String(local.updatedAt||'')))merged[id]=v;
+ }
+ const previous=nutritionCache;nutritionCache=merged;
+ // Do not touch the DOM for identical data.
+ for(const id of new Set([...Object.keys(previous),...Object.keys(merged)])){
+   if(JSON.stringify(previous[id])!==JSON.stringify(merged[id]))refreshBookNutri(id);
+ }
+ return merged;
+}
+async function loadNutritionCache(account=undefined,localOnly=false){
+ if(account===undefined)account=await HH_OWN_RECIPE_CLOUD_V1?.account();
+ let snapshot=readNutriCloudCache(account);
+ if(account&&!localOnly){
    try{
      const rows=await HH_OWN_RECIPE_CLOUD_V1.listValues(NUTRI_KEY_PREFIX);
-     for(const row of rows){const v=row?.value;if(!v?.id)continue;
-       const id=String(v.id),local=merged[id],pending=localStorage.getItem('lena:nutri:pending:'+id)==='1';
-       if(!pending&&(!local||String(v.updatedAt||'')>=String(local.updatedAt||'')))merged[id]=v;
-     }
-   }catch(e){console.warn('HealthHub Nutri Info felhőolvasás sikertelen',e)}
+     if(!Array.isArray(rows))throw Error("Érvénytelen Nutri Info lista");
+     // Never attach a response to a different account during a session switch.
+     if(await HH_OWN_RECIPE_CLOUD_V1.account()!==account)return nutritionCache;
+     snapshot={account,checkedAt:Date.now(),rows:rows.map(r=>r?.value).filter(v=>v?.id)};
+     try{localStorage.setItem(nutriCloudCacheKey(account),JSON.stringify(snapshot))}catch(_){}
+   }catch(e){console.warn('HealthHub Nutri Info felhőolvasás sikertelen, a helyi adatok maradnak',e)}
  }
- nutritionCache=merged;refreshBookNutri();return merged
+ return mergeCachedNutrition(snapshot);
 }
 async function saveNutrition(v){
  localStorage.setItem(nutriLocalKey(v.id),JSON.stringify(v));nutritionCache[v.id]=v;refreshBookNutri(v.id);
@@ -382,7 +407,8 @@ function applySharedCardsV1(next,readable){
 async function cardsFromCatalogueV1(rows,account,offlineOnly){
  const next=[],readable={};
  for(const entry of rows){
-  const v=entry?.value||entry;
+  const original=entry?.value||entry;
+  const v=original&&account?.startsWith('sb:')&&!original.storage?{...original,storage:'supabase'}:original;
   if(!v?.id||!v?.title||!v?.cardPath)continue;
   try{
    let blob=account?await RECIPE_ASSET_CACHE_V1?.get(account,v):null;
@@ -398,8 +424,8 @@ async function cardsFromCatalogueV1(rows,account,offlineOnly){
  }
  return {next,readable};
 }
-async function loadSharedRecipes(force=false,readLegacy=false){
- const ownAccount=await HH_OWN_RECIPE_CLOUD_V1?.account(),legacyAccount=await recipeCacheAccountKeyV1();
+async function loadSharedRecipes(force=false,readLegacy=false,render=true,accounts=null){
+ const ownAccount=accounts?accounts.own:await HH_OWN_RECIPE_CLOUD_V1?.account(),legacyAccount=accounts?accounts.legacy:await recipeCacheAccountKeyV1();
  let next=[],readable={},successful=false;
  async function takeCatalogue(account,rows,offlineOnly){
    const result=await cardsFromCatalogueV1(rows,account,offlineOnly);
@@ -417,9 +443,9 @@ async function loadSharedRecipes(force=false,readLegacy=false){
    try{
      if(force||!cached||!RECIPE_ASSET_CACHE_V1?.fresh(cached)||next.length!==cached.rows.length){
        const rows=await HH_OWN_RECIPE_CLOUD_V1.listRecipes();
-       const oldNext=next;next=[];readable={};
+       const oldNext=next,oldReadable=readable;next=[];readable={};
        await takeCatalogue(ownAccount,rows,false);
-       if(rows.length&&!next.length){next=oldNext}
+       if(rows.length&&!next.length){next=oldNext;readable=oldReadable}
        else{oldNext.forEach(r=>r._url&&URL.revokeObjectURL(r._url));await RECIPE_ASSET_CACHE_V1?.saveCatalogue(ownAccount,rows)}
      }
      successful=true;
@@ -442,11 +468,11 @@ async function loadSharedRecipes(force=false,readLegacy=false){
  }
  // Keep the previous complete list if both remote services are temporarily offline.
  if(!successful&&!next.length&&sharedRecipes.length)return true;
- applySharedCardsV1(next,readable);renderHome();
+ applySharedCardsV1(next,readable);if(render)renderHome();
  return successful||!!next.length
 }
 async function refreshSharedRecipes(render=true,force=false){
- const ok=await loadSharedRecipes(force);
+ const ok=await loadSharedRecipes(force,false,false);
  await loadCustomRecipes();
  if(render){renderHome();renderPending()}
  return ok
@@ -2371,22 +2397,80 @@ function openInitialRoute(preservePending=false){
  if(id&&preservePending){renderHome();return}
  history.replaceState({view:"home"},"",location.pathname+location.search+"#home");renderHome()
 }
+// Reuse existing verified-account catalogue and image blobs. No second view or UI layer.
+async function hydrateCachedRecipeBook(accounts){
+ const own=accounts.own,legacy=accounts.legacy;
+ const catalogue=own?await RECIPE_ASSET_CACHE_V1?.catalogue(own):null;
+ if(!catalogue||!readNutriCloudCache(own))return {complete:false,fresh:false};
+ const result=await cardsFromCatalogueV1(catalogue.rows,own,true);
+ let complete=result.next.length===catalogue.rows.length;
+ if(legacy){
+   const old=await RECIPE_ASSET_CACHE_V1?.catalogue(legacy);
+   if(old){
+     const extra=await cardsFromCatalogueV1(old.rows,legacy,true);
+     complete=complete&&extra.next.length===old.rows.length;
+     const ids=new Set(result.next.map(r=>r.id));
+     for(const r of extra.next){
+       if(ids.has(r.id)){URL.revokeObjectURL(r._url);continue}
+       ids.add(r.id);result.next.push(r);
+       if(extra.readable[r.id])result.readable[r.id]=extra.readable[r.id];
+     }
+   }
+ }
+ if(!complete){
+   result.next.forEach(r=>URL.revokeObjectURL(r._url));
+   return {complete:false,fresh:false};
+ }
+ applySharedCardsV1(result.next,result.readable);
+ return {complete:true,fresh:!!RECIPE_ASSET_CACHE_V1?.fresh(catalogue)};
+}
+function publishRecipeBook(){
+ window.LENA_RECIPE_BOOT_PENDING_V2=false;
+ if(!currentId)openInitialRoute(false);
+ window.LENA_RECIPE_LOCAL_FIRST_BOOT_V1=Date.now();
+ window.LENA_NUTRI_STANDARD_V1155?.refresh?.();
+}
+function homeDataSignature(){
+ return JSON.stringify([categoryConfig,visibleRecipes().map(r=>[r.id,r.title,r.category,r.file,r.pending])]);
+}
+window.LENA_RECIPE_BOOT_PENDING_V2=true;
 (async()=>{
  migrateCanonicalBaseState();
- // Critical first paint: existing on-device recipes render BEFORE any cloud call.
  categoryConfig=categoryConfigLocal();
- await loadCustomRecipes();
- openInitialRoute(true);
- window.LENA_RECIPE_LOCAL_FIRST_BOOT_V1=Date.now();
- // Paid API/AI quota and cloud cannot block reading existing local recipes.
- await loadSharedRecipes();
- await loadCloudRecipeMeta();
- await loadCategoryConfig();
- await loadTasteFeedback();
- await loadNutritionCache();
- if(!currentId&&location.hash.startsWith('#recipe='))openInitialRoute(false);
- else if(!currentId)renderHome();
- window.LENA_NUTRI_STANDARD_V1155?.refresh?.();
+ // Existing authentication is mandatory for private cache access; do not weaken it.
+ const [own,legacy]=await Promise.all([HH_OWN_RECIPE_CLOUD_V1?.account(),recipeCacheAccountKeyV1()]);
+ const accounts={own,legacy};
+ const cached=await hydrateCachedRecipeBook(accounts);
+ if(cached.complete){
+   await loadCustomRecipes();
+   await loadNutritionCache(own,true);
+   publishRecipeBook();
+   const before=homeDataSignature();
+   // Revalidate in the existing asynchronous boot, never block the warm first render.
+   await Promise.all([
+     cached.fresh?Promise.resolve():loadSharedRecipes(false,false,false,accounts),
+     loadCloudRecipeMeta(),loadCategoryConfig(),loadTasteFeedback(),loadNutritionCache(own)
+   ]);
+   if(!currentId&&before!==homeDataSignature())renderHome();
+   window.LENA_NUTRI_STANDARD_V1155?.refresh?.();
+ }else if(own||legacy){
+   // First visit / missing cache: assemble available data before rendering the list.
+   await Promise.all([loadSharedRecipes(false,false,false,accounts),loadCloudRecipeMeta(),
+     loadCategoryConfig(),loadTasteFeedback(),loadNutritionCache(own)]);
+   await loadCustomRecipes();
+   publishRecipeBook();
+ }else{
+   // Signed-out / unavailable cloud: retain existing local recipes and pending edits.
+   await loadCustomRecipes();
+   await loadNutritionCache(null,true);
+   publishRecipeBook();
+ }
  updateStudioProviderBadge();
  if(await HH_OWN_RECIPE_CLOUD_V1?.available?.())await syncPendingToCloud();
-})().catch(e=>{console.error(e);renderHome()});
+})().catch(async e=>{
+ console.error(e);
+ if(window.LENA_RECIPE_BOOT_PENDING_V2){
+   try{await loadCustomRecipes();mergeCachedNutrition(null)}catch(_){}
+   publishRecipeBook();
+ }
+});
