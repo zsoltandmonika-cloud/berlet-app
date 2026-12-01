@@ -205,6 +205,22 @@ body:has(#homeView[hidden]) #bookSearchShortcutV1{display:none!important}
  #homeView .lena-master-banner-final #homeTimerBtn{
   min-width:0!important;min-height:0!important;
  }
+ /* Only these three foreground controls are repositioned. The source picture stays fixed. */
+ #homeView .lena-master-banner-final #whatCookBtn{
+  background-image:url("assets/lena-kitchen-banner-master.png?v=1")!important;
+  background-size:330.033% 555.556%!important;
+  background-position:62.4103% 56.0976%!important;
+  background-repeat:no-repeat!important;
+  border-radius:999px!important;
+  z-index:8!important;
+ }
+ #homeView .lena-master-banner-final::before{
+  content:"";position:absolute;pointer-events:none;z-index:3;
+  left:var(--lena-cta-old-x,100%);top:var(--lena-cta-old-y,0px);
+  width:var(--lena-cta-old-w,0px);height:var(--lena-cta-old-h,0px);
+  background:linear-gradient(90deg,#241a14,#241b16 12%,#211914);
+  border-radius:4px;
+ }
 }
 </style>
 </head>
@@ -1336,6 +1352,7 @@ body:has(#homeView[hidden]) #bookSearchShortcutV1{display:none!important}
  const props=["left","top","width","height"];
  function reset(){
   items.forEach(({el})=>props.forEach(p=>el.style.removeProperty(p)));
+  for(const p of ["x","y","w","h"])banner.style.removeProperty("--lena-cta-old-"+p);
   last="";
  }
  function align(){
@@ -1347,9 +1364,21 @@ body:has(#homeView[hidden]) #bookSearchShortcutV1{display:none!important}
   const key=[w,h,iw,ih].join(":");if(last===key)return;
   for(const {el,x,y,w:rw,h:rh} of items){
    let left=ox+x*aw,top=oy+y*ah,width=rw*aw,height=rh*ah;
-   if(el.id==="homeTimerBtn"){
+   if(el.id==="lenaSpiceOpenV1"){
+    left=4;top=4;
+   }else if(el.id==="homeTimerBtn"){
     const size=Math.max(32,Math.min(48,Math.min(aw*.09,ah*.30)));
-    left+=width/2-size/2;top+=height/2-size/2;width=height=size;
+    left=w-size-5;top=5;width=height=size;
+   }else if(el.id==="whatCookBtn"){
+    // The original pink artwork is baked into the image; hide its visible remnant
+    // with a small foreground backing, then show a uniform-scale crop of the same art.
+    const bx=aw*.435,by=ah*.46,bw=aw*.303,bh=ah*.18;
+    const movedWidth=Math.min(bw*.84,w*.38);
+    const movedHeight=bh*movedWidth/bw;
+    const oldLeft=Math.max(0,bx-2),oldWidth=Math.max(0,Math.min(w,bx+bw+2)-oldLeft);
+    for(const [p,v] of Object.entries({x:oldLeft,y:by-2,w:oldWidth,h:bh+4}))
+     banner.style.setProperty("--lena-cta-old-"+p,v.toFixed(2)+"px");
+    left=w-movedWidth-6;top=by+(bh-movedHeight)/2;width=movedWidth;height=movedHeight;
    }
    for(const [p,v] of Object.entries({left,top,width,height}))el.style.setProperty(p,v.toFixed(2)+"px","important");
   }
