@@ -65,6 +65,30 @@
 #lenaSpiceGuideV1 .spice-edit-actions button{min-height:44px;padding:8px 12px;border-radius:7px;border:1px solid #b1aa8d80;background:#363c2d;color:#fff}
 @media(max-width:500px){.lena-master-banner-final #lenaSpiceOpenV1{left:3%;top:4%;width:14%;height:37%}}
 </style>
+<style id="lenaHeroMobileFitV1">
+.lena-hero-corrected-v2{display:none}
+@media(max-width:720px) and (orientation:portrait){
+ #homeView .lena-master-banner.lena-master-banner-final{
+  height:var(--lena-hero-fit-height,clamp(170px,26vw + 90px,245px))!important;
+  min-height:0!important;
+ }
+ #homeView .lena-master-banner.lena-master-banner-final>img{
+  width:100%!important;height:100%!important;object-fit:fill!important;visibility:hidden;
+ }
+ #homeView .lena-master-banner-final[data-lena-hero-ready="raw"]>img{visibility:visible}
+ #homeView .lena-master-banner-final[data-lena-hero-ready="fallback"]>img{visibility:visible;object-fit:contain!important}
+ #homeView .lena-hero-corrected-v2{position:absolute;inset:0;width:100%;height:100%;display:block;visibility:hidden;pointer-events:none;z-index:1}
+ #homeView .lena-master-banner-final[data-lena-hero-ready="corrected"]>.lena-hero-corrected-v2{visibility:visible}
+ #homeView .lena-master-banner-final #lenaSpiceOpenV1{
+  top:calc(5% - 15px)!important;height:calc(34% + 10px)!important;min-height:54px!important;
+ }
+}
+@media(max-width:500px) and (orientation:portrait){
+ #homeView .lena-master-banner-final #lenaSpiceOpenV1{
+  top:calc(4% - 15px)!important;height:calc(37% + 10px)!important;
+ }
+}
+</style>
 </head>
 <body>
 
@@ -1234,27 +1258,7 @@ body:has(#homeView[hidden]) #bookSearchShortcutV1{display:none!important}
  refresh();
 })();
 </script>
-<style id="lenaHeroMobileFitV1">
-.lena-hero-corrected-v2{display:none}
-@media(max-width:720px) and (orientation:portrait){
- #homeView .lena-master-banner.lena-master-banner-final{
-  height:var(--lena-hero-fit-height,clamp(170px,26vw + 90px,245px))!important;
-  min-height:0!important;
- }
- #homeView .lena-master-banner.lena-master-banner-final>img{
-  width:100%!important;height:100%!important;object-fit:fill!important;
- }
- #homeView .lena-hero-corrected-v2{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;z-index:1}
- #homeView .lena-master-banner-final #lenaSpiceOpenV1{
-  top:calc(5% - 15px)!important;height:calc(34% + 10px)!important;min-height:54px!important;
- }
-}
-@media(max-width:500px) and (orientation:portrait){
- #homeView .lena-master-banner-final #lenaSpiceOpenV1{
-  top:calc(4% - 15px)!important;height:calc(37% + 10px)!important;
- }
-}
-</style>
+
 <script id="lenaHeroMobileFitScriptV1">
 (function(){
  const banner=document.querySelector("#homeView .lena-master-banner-final"),
@@ -1267,15 +1271,16 @@ body:has(#homeView[hidden]) #bookSearchShortcutV1{display:none!important}
  const ctx=canvas.getContext("2d");
  const controls=[...banner.querySelectorAll(".banner-hotspot,#lenaSpiceOpenV1,#homeTimerBtn")];
  let frame=0,last="";
- function reset(){controls.forEach(e=>{e.style.removeProperty("left");e.style.removeProperty("width")});last="";canvas.width=0;canvas.height=0}
+ function reset(){delete banner.dataset.lenaHeroReady;controls.forEach(e=>{e.style.removeProperty("left");e.style.removeProperty("width")});last="";canvas.width=0;canvas.height=0}
  function correct(){
-  if(!ctx||!pic.naturalWidth||!pic.naturalHeight)return;
+  if(!pic.naturalWidth||!pic.naturalHeight)return;
+  if(!ctx){reset();banner.dataset.lenaHeroReady="fallback";return}
   const w=banner.clientWidth,h=banner.clientHeight;
   if(!w||!h)return;
   const key=w+":"+h+":"+pic.naturalWidth+":"+pic.naturalHeight;
   if(last===key)return;
   const scale=h*pic.naturalWidth/(w*pic.naturalHeight);
-  if(scale<=1.02){reset();return}
+  if(scale<=1.02){reset();banner.dataset.lenaHeroReady="raw";return}
   // Give both the portrait and the functional text/CTA area more space.
   // Only decorative edge areas and the gap between the two zones compress.
   const t=Math.max(0,Math.min(1,(scale-1)/.7));
@@ -1317,8 +1322,8 @@ body:has(#homeView[hidden]) #bookSearchShortcutV1{display:none!important}
     else if(e.id==="homeTimerBtn"){const center=(map(x)+map(end))/2;e.style.setProperty("left",Math.max(0,Math.min(1-e.offsetWidth/w,center-e.offsetWidth/w/2))*100+"%","important")}
     else{const y=e.matches(".banner-hotspot-stock,.banner-hotspot-time,.banner-hotspot-avoid,.banner-hotspot-personal")?1:0;e.style.setProperty("left",map(x,y)*100+"%","important");e.style.setProperty("width",Math.max(0,map(end,y)-map(x,y))*100+"%","important")}
    });
-   last=key;
-  }catch(e){reset()}
+   last=key;banner.dataset.lenaHeroReady="corrected";
+  }catch(e){reset();banner.dataset.lenaHeroReady="fallback"}
  }
  function fit(){
   frame=0;
@@ -1338,6 +1343,8 @@ body:has(#homeView[hidden]) #bookSearchShortcutV1{display:none!important}
  window.addEventListener("resize",queue,{passive:true});
  window.addEventListener("orientationchange",queue,{passive:true});
  pic.addEventListener("load",queue);
+ pic.addEventListener("error",()=>{reset();banner.dataset.lenaHeroReady="fallback"});
+ if(pic.complete&&!pic.naturalWidth){banner.dataset.lenaHeroReady="fallback"}
  if(typeof ResizeObserver==="function"){const observer=new ResizeObserver(queue);for(const el of [banner,document.querySelector(".app-header"),home.querySelector(".search-section"),home.querySelector(".nutri-golden-batch-v1155"),home.querySelector(".count-row"),nav])if(el)observer.observe(el)}
  if(typeof MutationObserver==="function")new MutationObserver(queue).observe(home,{attributes:true,attributeFilter:["hidden"]});
  queue();if(document.fonts?.ready)document.fonts.ready.then(queue);
