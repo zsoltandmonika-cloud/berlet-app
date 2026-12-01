@@ -163,6 +163,15 @@ function apply(){
    if(label&&label.textContent!==name)label.textContent=name;
    if(healthTile.getAttribute('aria-label')!==aria)healthTile.setAttribute('aria-label',aria);
   }
+  // Distinguish the full Activity entry from the standalone SHO local-first entry.
+  const activityTile=document.querySelector('#home .hhpg-tile[data-key="activity"]');
+  if(activityTile){
+   const label=activityTile.querySelector('.hhpg-label');
+   const name=english?'Activity – Cloud':'Aktivitás – Cloud';
+   const aria=english?'Open Activity – Cloud':'Aktivitás – Cloud megnyitása';
+   if(label&&label.textContent!==name)label.textContent=name;
+   if(activityTile.getAttribute('aria-label')!==aria)activityTile.setAttribute('aria-label',aria);
+  }
   healthPageLabels(english);
   translateRecordsUi(english);
  }catch(e){console.warn('HealthHub labels:',e)}
