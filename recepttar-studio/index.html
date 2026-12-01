@@ -189,6 +189,13 @@ body:has(#homeView[hidden]) #bookSearchShortcutV1{display:none!important}
 </style>
 <style id="lenaHeroMobileFitV1">
 #homeView .lena-master-banner-final .lena-clock-text-mask{display:none!important}
+/* Desktop/tablet: move only the spice board, without changing its size or rotation. */
+@media(min-width:721px){
+ #homeView .lena-master-banner-final #lenaSpiceOpenV1{
+  left:calc(3.1% + 15px)!important;
+  top:calc(5% - 15px)!important;
+ }
+}
 /* Mobile portrait only: keep the current frame and preserve the original artwork's aspect ratio. */
 @media(max-width:720px) and (orientation:portrait){
  #homeView .lena-master-banner.lena-master-banner-final{
