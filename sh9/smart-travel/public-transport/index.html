@@ -66,6 +66,26 @@ body{background:radial-gradient(ellipse at 50% 25%,#292253,#0c0e24 67%)}
 
 </style><link rel="stylesheet" href="./public-transport-grand-v2.css?v=5-approved-art"><link rel="stylesheet" href="./public-transport-smart-trip-golden-v2.css"><link rel="stylesheet" href="./public-transport-smart-trip-mobile-v3.css?v=3"><link rel="stylesheet" href="./public-transport-smoked-glass-v950.css?v=951-deep-smoked-unified-nav"><link rel="stylesheet" href="./public-transport-datetime-half-v1010.css?v=1010-equal-tap-targets"><link rel="stylesheet" href="/berlet-app/sh9/shared/sh9-golden-controls-v1.css?v=935-selective-dock-lift5">
 <link rel="stylesheet" href="/berlet-app/sh9/shared/sh9-golden-bottom-nav-v924.css?v=924-unified">
+<style id="pt-tablet-dock-offset-v1">
+/* Tablet: extend the existing dock host below its unscaled artwork by 35px.
+   The bottom-anchored quick dock and following cards move together. */
+@media(min-width:601px) and (max-width:1049px){
+ main.transport-grand > .transport-visual{
+  aspect-ratio:auto;height:auto;max-height:none;flex:none;padding-bottom:35px;
+ }
+ main.transport-grand > .transport-visual > #transportPoster{
+  width:100%;height:auto;aspect-ratio:941/785;object-fit:contain;
+ }
+}
+/* In the tablet landscape split layout the cards are in a parallel column. */
+@media(min-width:900px) and (max-width:1049px) and (min-height:500px) and (orientation:landscape){
+ @layer sho-space-batch {
+  html[data-sho-batch="menu"]:not([data-sho-batch-off]) main.transport-grand[data-batch-role~="layout"] > .transport-options[data-batch-role~="controls"]{
+   margin-top:35px!important;
+  }
+ }
+}
+</style>
 </head><body>
 <main class="shell transport-grand" aria-label="SH9 · Public Transport Golden Glass" data-batch-role="shell layout">
 <section class="transport-visual" aria-label="Public Transport · Léna, Buddy, Zsolt, Mónika és Corky Budapesten" data-batch-role="support">
