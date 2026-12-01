@@ -130,20 +130,36 @@ body:has(#homeView[hidden]) #bookSearchShortcutV1{display:none!important}
 #homeTimerBtn.home-timer-launch:hover{box-shadow:0 3px 10px rgba(0,0,0,.55),0 0 7px rgba(223,176,112,.25)!important}
 </style>
 <style id="lenaHeroMobileFitV1">
-.lena-hero-corrected-v2{display:none}
+/* One native artwork on mobile; never paint the desktop source or a canvas first. */
+.lena-hero-art-v3{display:none}
 @media(max-width:720px) and (orientation:portrait){
  #homeView .lena-master-banner.lena-master-banner-final{
   height:var(--lena-hero-fit-height,clamp(170px,26vw + 90px,245px))!important;
-  min-height:0!important;
+  min-height:0!important;--lena-source-ratio:.29;
  }
- #homeView .lena-master-banner.lena-master-banner-final>img{
-  width:100%!important;height:100%!important;object-fit:contain!important;visibility:hidden!important;
+ #homeView .lena-master-banner.lena-master-banner-final>img{display:none!important}
+ #homeView .lena-hero-art-v3{
+  display:flex;flex-direction:column;position:absolute;inset:0;
+  container-type:size;overflow:hidden;pointer-events:none;z-index:1;
  }
- #homeView .lena-master-banner-final[data-lena-hero-ready="raw"]>img{visibility:visible!important}
- #homeView .lena-master-banner-final[data-lena-hero-ready="fallback"]>img{visibility:visible!important;object-fit:contain!important}
- #homeView .lena-master-banner-final:not([data-lena-hero-ready])>button{visibility:hidden!important}
- #homeView .lena-hero-corrected-v2{position:absolute;inset:0;width:100%;height:100%;display:block;visibility:hidden;pointer-events:none;z-index:1}
- #homeView .lena-master-banner-final[data-lena-hero-ready="corrected"]>.lena-hero-corrected-v2{visibility:visible}
+ .lena-hero-band-v3{
+  display:grid;flex:0 0 var(--band-h);min-height:0;
+  --t:clamp(0px,calc((100cqh / var(--lena-source-ratio) - 100cqw) / .7),100cqw);
+  --x1:calc(15.5cqw - .055 * var(--t));
+  --x2:calc(var(--x1) + min(32cqw,calc(18cqh / var(--lena-source-ratio))));
+  --x3-top:calc(var(--x2) + 8.5cqw - .04 * var(--t));
+  --x4-top:calc(var(--x3-top) + 34cqw + .06 * var(--t));
+  --x3-bottom:max(calc(var(--x2) + 2.5cqw),calc(var(--x3-top) - .022 * var(--t)));
+  --x4-bottom:min(94cqw,calc(var(--x4-top) + .075 * var(--t)));
+  --x3:calc(var(--x3-top) + (var(--x3-bottom) - var(--x3-top)) * var(--blend));
+  --x4:calc(var(--x4-top) + (var(--x4-bottom) - var(--x4-top)) * var(--blend));
+  grid-template-columns:var(--x1) calc(var(--x2) - var(--x1)) calc(var(--x3) - var(--x2)) calc(var(--x4) - var(--x3)) calc(100cqw - var(--x4));
+ }
+ .lena-hero-band-v3>span{
+  display:block;min-width:0;min-height:0;
+  background-image:url("assets/lena-kitchen-banner-master.png?v=1");
+  background-repeat:no-repeat;background-size:var(--bg-w) var(--bg-h);background-position:var(--bg-x) var(--bg-y);
+ }
  #homeView .lena-master-banner-final #lenaSpiceOpenV1{
   top:calc(5% - 15px)!important;height:calc(34% + 10px)!important;min-height:54px!important;
  }
@@ -176,6 +192,22 @@ body:has(#homeView[hidden]) #bookSearchShortcutV1{display:none!important}
   <section class="what-cook-home">
     <div class="lena-master-banner lena-master-banner-final" role="group" aria-label="Léna, mit főzzünk? Gyors konyhai műveletek">
       <img fetchpriority="high" loading="eager" src="assets/lena-kitchen-banner-master.png?v=1" alt="Léna, mit főzzünk? Személyre szabott receptötletek 4 főre">
+      <div class="lena-hero-art-v3" role="img" aria-label="Léna, mit főzzünk? Személyre szabott receptötletek 4 főre">
+        <div class="lena-hero-band-v3" style="--band-h:66.5%;--blend:0;--bg-h:150.37593985%;--bg-y:0%"><span style="--bg-w:645.16129032%;--bg-x:0%"></span><span style="--bg-w:555.55555556%;--bg-x:18.90243902%"></span><span style="--bg-w:1176.47058824%;--bg-x:36.61202186%"></span><span style="--bg-w:294.11764706%;--bg-x:63.63636364%"></span><span style="--bg-w:416.66666667%;--bg-x:100%"></span></div>
+        <div class="lena-hero-band-v3" style="--band-h:0.375%;--blend:0.04166667;--bg-h:26666.66666667%;--bg-y:66.75031368%"><span style="--bg-w:645.16129032%;--bg-x:0%"></span><span style="--bg-w:555.55555556%;--bg-x:18.90243902%"></span><span style="--bg-w:1176.47058824%;--bg-x:36.61202186%"></span><span style="--bg-w:294.11764706%;--bg-x:63.63636364%"></span><span style="--bg-w:416.66666667%;--bg-x:100%"></span></div>
+        <div class="lena-hero-band-v3" style="--band-h:0.375%;--blend:0.125;--bg-h:26666.66666667%;--bg-y:67.12672522%"><span style="--bg-w:645.16129032%;--bg-x:0%"></span><span style="--bg-w:555.55555556%;--bg-x:18.90243902%"></span><span style="--bg-w:1176.47058824%;--bg-x:36.61202186%"></span><span style="--bg-w:294.11764706%;--bg-x:63.63636364%"></span><span style="--bg-w:416.66666667%;--bg-x:100%"></span></div>
+        <div class="lena-hero-band-v3" style="--band-h:0.375%;--blend:0.20833333;--bg-h:26666.66666667%;--bg-y:67.50313676%"><span style="--bg-w:645.16129032%;--bg-x:0%"></span><span style="--bg-w:555.55555556%;--bg-x:18.90243902%"></span><span style="--bg-w:1176.47058824%;--bg-x:36.61202186%"></span><span style="--bg-w:294.11764706%;--bg-x:63.63636364%"></span><span style="--bg-w:416.66666667%;--bg-x:100%"></span></div>
+        <div class="lena-hero-band-v3" style="--band-h:0.375%;--blend:0.29166667;--bg-h:26666.66666667%;--bg-y:67.87954831%"><span style="--bg-w:645.16129032%;--bg-x:0%"></span><span style="--bg-w:555.55555556%;--bg-x:18.90243902%"></span><span style="--bg-w:1176.47058824%;--bg-x:36.61202186%"></span><span style="--bg-w:294.11764706%;--bg-x:63.63636364%"></span><span style="--bg-w:416.66666667%;--bg-x:100%"></span></div>
+        <div class="lena-hero-band-v3" style="--band-h:0.375%;--blend:0.375;--bg-h:26666.66666667%;--bg-y:68.25595985%"><span style="--bg-w:645.16129032%;--bg-x:0%"></span><span style="--bg-w:555.55555556%;--bg-x:18.90243902%"></span><span style="--bg-w:1176.47058824%;--bg-x:36.61202186%"></span><span style="--bg-w:294.11764706%;--bg-x:63.63636364%"></span><span style="--bg-w:416.66666667%;--bg-x:100%"></span></div>
+        <div class="lena-hero-band-v3" style="--band-h:0.375%;--blend:0.45833333;--bg-h:26666.66666667%;--bg-y:68.63237139%"><span style="--bg-w:645.16129032%;--bg-x:0%"></span><span style="--bg-w:555.55555556%;--bg-x:18.90243902%"></span><span style="--bg-w:1176.47058824%;--bg-x:36.61202186%"></span><span style="--bg-w:294.11764706%;--bg-x:63.63636364%"></span><span style="--bg-w:416.66666667%;--bg-x:100%"></span></div>
+        <div class="lena-hero-band-v3" style="--band-h:0.375%;--blend:0.54166667;--bg-h:26666.66666667%;--bg-y:69.00878294%"><span style="--bg-w:645.16129032%;--bg-x:0%"></span><span style="--bg-w:555.55555556%;--bg-x:18.90243902%"></span><span style="--bg-w:1176.47058824%;--bg-x:36.61202186%"></span><span style="--bg-w:294.11764706%;--bg-x:63.63636364%"></span><span style="--bg-w:416.66666667%;--bg-x:100%"></span></div>
+        <div class="lena-hero-band-v3" style="--band-h:0.375%;--blend:0.625;--bg-h:26666.66666667%;--bg-y:69.38519448%"><span style="--bg-w:645.16129032%;--bg-x:0%"></span><span style="--bg-w:555.55555556%;--bg-x:18.90243902%"></span><span style="--bg-w:1176.47058824%;--bg-x:36.61202186%"></span><span style="--bg-w:294.11764706%;--bg-x:63.63636364%"></span><span style="--bg-w:416.66666667%;--bg-x:100%"></span></div>
+        <div class="lena-hero-band-v3" style="--band-h:0.375%;--blend:0.70833333;--bg-h:26666.66666667%;--bg-y:69.76160602%"><span style="--bg-w:645.16129032%;--bg-x:0%"></span><span style="--bg-w:555.55555556%;--bg-x:18.90243902%"></span><span style="--bg-w:1176.47058824%;--bg-x:36.61202186%"></span><span style="--bg-w:294.11764706%;--bg-x:63.63636364%"></span><span style="--bg-w:416.66666667%;--bg-x:100%"></span></div>
+        <div class="lena-hero-band-v3" style="--band-h:0.375%;--blend:0.79166667;--bg-h:26666.66666667%;--bg-y:70.13801757%"><span style="--bg-w:645.16129032%;--bg-x:0%"></span><span style="--bg-w:555.55555556%;--bg-x:18.90243902%"></span><span style="--bg-w:1176.47058824%;--bg-x:36.61202186%"></span><span style="--bg-w:294.11764706%;--bg-x:63.63636364%"></span><span style="--bg-w:416.66666667%;--bg-x:100%"></span></div>
+        <div class="lena-hero-band-v3" style="--band-h:0.375%;--blend:0.875;--bg-h:26666.66666667%;--bg-y:70.51442911%"><span style="--bg-w:645.16129032%;--bg-x:0%"></span><span style="--bg-w:555.55555556%;--bg-x:18.90243902%"></span><span style="--bg-w:1176.47058824%;--bg-x:36.61202186%"></span><span style="--bg-w:294.11764706%;--bg-x:63.63636364%"></span><span style="--bg-w:416.66666667%;--bg-x:100%"></span></div>
+        <div class="lena-hero-band-v3" style="--band-h:0.375%;--blend:0.95833333;--bg-h:26666.66666667%;--bg-y:70.89084065%"><span style="--bg-w:645.16129032%;--bg-x:0%"></span><span style="--bg-w:555.55555556%;--bg-x:18.90243902%"></span><span style="--bg-w:1176.47058824%;--bg-x:36.61202186%"></span><span style="--bg-w:294.11764706%;--bg-x:63.63636364%"></span><span style="--bg-w:416.66666667%;--bg-x:100%"></span></div>
+        <div class="lena-hero-band-v3" style="--band-h:29%;--blend:1;--bg-h:344.82758621%;--bg-y:100%"><span style="--bg-w:645.16129032%;--bg-x:0%"></span><span style="--bg-w:555.55555556%;--bg-x:18.90243902%"></span><span style="--bg-w:1176.47058824%;--bg-x:36.61202186%"></span><span style="--bg-w:294.11764706%;--bg-x:63.63636364%"></span><span style="--bg-w:416.66666667%;--bg-x:100%"></span></div>
+      </div>
       <button id="lenaSpiceOpenV1" class="lenaSpiceBoardV2" type="button" aria-label="Fűszerek / Spices megnyitása" title="Fűszerek / Spices" aria-haspopup="dialog"><svg viewBox="0 0 144 114" aria-hidden="true" focusable="false"><defs><linearGradient id="spiceWoodV2" x2="0.8" y2="1"><stop stop-color="#b98048"/><stop offset=".25" stop-color="#e2aa66"/><stop offset=".5" stop-color="#875026"/><stop offset=".78" stop-color="#b97536"/><stop offset="1" stop-color="#6c3c20"/></linearGradient><radialGradient id="spiceSlateV2"><stop stop-color="#2e2c26"/><stop offset="1" stop-color="#13130f"/></radialGradient></defs><rect x="1" y="1" width="142" height="112" rx="3" fill="url(#spiceWoodV2)" stroke="#4b2b16" stroke-width="2"/><path d="M4 5H140M3 109H141M5 8V107M139 8V107" stroke="#f1bc7d" stroke-opacity=".5" fill="none"/><rect x="8" y="8" width="128" height="98" rx="2" fill="url(#spiceSlateV2)" stroke="#4b2c18"/><g fill="#f3eddb" text-anchor="middle" font-family="Georgia,serif"><text x="72" y="30" font-size="21" font-style="italic" font-weight="bold" letter-spacing="-1">Fűszerek</text><path d="M18 37Q72 43 126 37" fill="none" stroke="#d4c7a8" stroke-width=".8"/><text x="72" y="48" font-size="10">Spices</text><text x="72" y="63" font-size="11" font-style="italic">Bay leaf · Paprika</text><text x="72" y="77" font-size="11" font-style="italic">Basil · Rosemary</text><path d="M24 89h96" stroke="#c8b892" stroke-opacity=".65"/><text x="72" y="99" font-size="10">✧</text></g></svg></button>
       <button id="homeTimerBtn" type="button" class="home-timer-launch" aria-label="Léna Golden Timer megnyitása" title="Golden Timer">
         <span class="home-timer-launch-icon" aria-hidden="true"><svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" focusable="false">
@@ -623,20 +655,19 @@ body:has(#homeView[hidden]) #bookSearchShortcutV1{display:none!important}
  const mq=matchMedia("(max-width:720px) and (orientation:portrait)");
  const pic=banner.querySelector(":scope > img");
  if(!pic)return;
- const canvas=document.createElement("canvas");canvas.className="lena-hero-corrected-v2";canvas.setAttribute("aria-hidden","true");banner.append(canvas);
- const ctx=canvas.getContext("2d");
+ // The mobile artwork is native CSS. JavaScript only aligns existing buttons.
  const controls=[...banner.querySelectorAll(".banner-hotspot,#lenaSpiceOpenV1,#homeTimerBtn")];
  let frame=0,last="";
- function reset(){delete banner.dataset.lenaHeroReady;controls.forEach(e=>{e.style.removeProperty("left");e.style.removeProperty("width")});last="";canvas.width=0;canvas.height=0}
+ function reset(){controls.forEach(e=>{e.style.removeProperty("left");e.style.removeProperty("width")});last=""}
  function correct(){
-  if(!pic.naturalWidth||!pic.naturalHeight)return;
-  if(!ctx){reset();banner.dataset.lenaHeroReady="fallback";return}
+  const ratio=pic.naturalWidth&&pic.naturalHeight?pic.naturalHeight/pic.naturalWidth:.29;
+  banner.style.setProperty("--lena-source-ratio",String(ratio));
   const w=banner.clientWidth,h=banner.clientHeight;
   if(!w||!h)return;
-  const key=w+":"+h+":"+pic.naturalWidth+":"+pic.naturalHeight;
+  const key=w+":"+h+":"+ratio;
   if(last===key)return;
-  const scale=h*pic.naturalWidth/(w*pic.naturalHeight);
-  if(scale<=1.02){reset();banner.dataset.lenaHeroReady="raw";return}
+  const scale=h/(w*ratio);
+  if(scale<=1.02){reset();return}
   // Give both the portrait and the functional text/CTA area more space.
   // Only decorative edge areas and the gap between the two zones compress.
   const t=Math.max(0,Math.min(1,(scale-1)/.7));
@@ -651,22 +682,7 @@ body:has(#homeView[hidden]) #bookSearchShortcutV1{display:none!important}
   const bottomBlend=y=>Math.max(0,Math.min(1,(y-.665)/.045));
   const rowDst=y=>{const k=bottomBlend(y);return dst.map((v,i)=>v+(iconDst[i]-v)*k)};
   const map=(x,y=0)=>{x=Math.max(0,Math.min(1,x));let i=0;while(i<src.length-2&&x>src[i+1])i++;const d=rowDst(y);return d[i]+(x-src[i])*(d[i+1]-d[i])/(src[i+1]-src[i])};
-  const dpr=Math.min(2,window.devicePixelRatio||1),cw=Math.round(w*dpr),ch=Math.round(h*dpr);
   try{
-   canvas.width=cw;canvas.height=ch;
-   const sx=src.map(x=>Math.round(x*pic.naturalWidth));
-   // Render the upper and lower areas independently; blend in narrow
-   // scanlines so the tabletop and decorative objects have no hard seam.
-   const band=(y0,y1,blendY)=>{
-    const sy0=Math.round(y0*pic.naturalHeight),sy1=Math.round(y1*pic.naturalHeight);
-    const dy0=Math.round(y0*ch),dy1=Math.round(y1*ch);
-    if(sy1<=sy0||dy1<=dy0)return;
-    const dx=rowDst(blendY).map(x=>Math.round(x*cw));
-    for(let i=0;i<src.length-1;i++)if(dx[i+1]>dx[i])ctx.drawImage(pic,sx[i],sy0,sx[i+1]-sx[i],sy1-sy0,dx[i],dy0,dx[i+1]-dx[i],dy1-dy0);
-   };
-   band(0,.665,0);
-   for(let j=0;j<12;j++){const y0=.665+.045*j/12,y1=.665+.045*(j+1)/12;band(y0,y1,(y0+y1)/2)}
-   band(.71,1,1);
    controls.forEach(e=>{e.style.removeProperty("left");e.style.removeProperty("width")});
    controls.forEach(e=>{
     const x=e.offsetLeft/w,end=Math.min(1,(e.offsetLeft+e.offsetWidth)/w);
@@ -678,8 +694,8 @@ body:has(#homeView[hidden]) #bookSearchShortcutV1{display:none!important}
     else if(e.id==="homeTimerBtn"){const center=(map(x)+map(end))/2;e.style.setProperty("left",Math.max(0,Math.min(1-e.offsetWidth/w,center-e.offsetWidth/w/2))*100+"%","important")}
     else{const y=e.matches(".banner-hotspot-stock,.banner-hotspot-time,.banner-hotspot-avoid,.banner-hotspot-personal")?1:0;e.style.setProperty("left",map(x,y)*100+"%","important");e.style.setProperty("width",Math.max(0,map(end,y)-map(x,y))*100+"%","important")}
    });
-   last=key;banner.dataset.lenaHeroReady="corrected";
-  }catch(e){reset();banner.dataset.lenaHeroReady="fallback"}
+   last=key;
+  }catch(e){reset()}
  }
  function fit(){
   frame=0;
@@ -699,11 +715,10 @@ body:has(#homeView[hidden]) #bookSearchShortcutV1{display:none!important}
  window.addEventListener("resize",queue,{passive:true});
  window.addEventListener("orientationchange",queue,{passive:true});
  pic.addEventListener("load",fit);
- pic.addEventListener("error",()=>{reset();banner.dataset.lenaHeroReady="fallback"});
- if(pic.complete&&!pic.naturalWidth){banner.dataset.lenaHeroReady="fallback"}
+
  if(typeof ResizeObserver==="function"){const observer=new ResizeObserver(queue);for(const el of [banner,document.querySelector(".app-header"),home.querySelector(".search-section"),home.querySelector(".nutri-golden-batch-v1155"),home.querySelector(".count-row"),nav])if(el)observer.observe(el)}
  if(typeof MutationObserver==="function")new MutationObserver(queue).observe(home,{attributes:true,attributeFilter:["hidden"]});
- // Render before the recipe data and cloud scripts; do not wait for a later frame.
+ // Align buttons before recipe data and cloud scripts; the artwork is already native.
  fit();if(document.fonts?.ready)document.fonts.ready.then(queue);
 })();
 </script>
