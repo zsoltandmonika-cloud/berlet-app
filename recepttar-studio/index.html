@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="hu" data-sho-batch="collection" data-lena-book-boot="pending">
+<html lang="hu" data-sho-batch="collection" data-lena-local-first="complete">
 <head><script id="shoBatchRollback">(function(){try{if(new URLSearchParams(location.search).get('smartLayout')==='0')document.documentElement.dataset.shoBatchOff='1'}catch(_){}})();</script><link rel="stylesheet" media="(min-width:601px) and (min-height:500px), (min-width:1050px)" href="/berlet-app/sh9/shared/sho-smart-layout-preview-v1.css?v=3">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -154,37 +154,7 @@ body:has(#homeView[hidden]) #bookSearchShortcutV1{display:none!important}
  }
 }
 </style>
-<style id="lenaBookInitialViewV1">
-/* Keep the incomplete local-first home out of the first paint. Its layout stays measurable. */
-html[data-lena-book-boot="pending"] #homeView{opacity:0!important;pointer-events:none!important}
-#lenaBookBootV1{display:none}
-html[data-lena-book-boot="pending"] #lenaBookBootV1{display:grid;position:fixed;inset:0;place-content:center;justify-items:center;gap:12px;padding:24px;text-align:center;z-index:5;pointer-events:none;color:#e8d9be}
-html[data-lena-book-boot="pending"] body:has(#homeView[hidden]) #lenaBookBootV1{display:none}
-#lenaBookBootV1 button{pointer-events:auto;min-height:44px;padding:8px 14px;border:1px solid #625748;border-radius:12px;background:#282722;color:#e8d9be}
-#lenaBookBootV1 button[hidden]{display:none!important}
-</style>
-<script id="lenaBookInitialViewScriptV1">
-(function(){
- const root=document.documentElement;
- let ready=false,domReady=false,released=false;
- function release(){
-  if(released)return;released=true;
-  root.removeAttribute("data-lena-book-boot");
-  const home=document.getElementById("homeView");
-  if(home){home.removeAttribute("aria-busy");home.removeAttribute("inert")}
- }
- function settle(){
-  if(ready&&domReady&&!released)requestAnimationFrame(()=>requestAnimationFrame(release));
- }
- document.addEventListener("lena:book-initial-view-ready",()=>{ready=true;settle()},{once:true});
- document.addEventListener("DOMContentLoaded",()=>{
-  domReady=true;ready=ready||window.LENA_RECIPE_INITIAL_VIEW_READY_V1===true;
-  const local=document.getElementById("lenaBookLocalV1");
-  if(local){local.addEventListener("click",release,{once:true});setTimeout(()=>{if(!released)local.hidden=false},6000)}
-  settle();
- },{once:true});
-})();
-</script>
+
 </head>
 <body>
 
@@ -196,8 +166,8 @@ html[data-lena-book-boot="pending"] body:has(#homeView[hidden]) #lenaBookBootV1{
   <button id="topHome" class="square-btn brand-line-icon" title="Főoldal" aria-label="Főoldal"><svg viewBox="0 0 48 48"><path d="M7 22 24 8l17 14"/><path d="M11 20v21h26V20M20 41V28h8v13"/></svg></button>
 </header>
 
-<div id="lenaBookBootV1" role="status" aria-live="polite"><button id="lenaBookLocalV1" type="button" hidden>Helyi receptek megnyitása</button></div>
-<main id="homeView" data-batch-role="shell" aria-busy="true" inert>
+
+<main id="homeView" data-batch-role="shell">
   <div class="book-intro-v1">
   <section class="search-section">
     <div class="searchbox"><span>🔎</span><input id="search" placeholder="Recept keresése…" autocomplete="off" enterkeyhint="search"><button id="bookSearchVoice" class="book-voice-button" type="button" aria-label="Hangkeresés indítása" aria-pressed="false" title="Hangkeresés indítása"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M9 22h6"/></svg></button><button id="clearSearch">×</button><span id="bookSearchVoiceStatus" class="book-voice-status" role="status" aria-live="polite"></span></div>
@@ -261,15 +231,15 @@ html[data-lena-book-boot="pending"] body:has(#homeView[hidden]) #lenaBookBootV1{
       <small>Automatikus az új receptkártyákhoz</small>
     </div>
     <div class="nutri-golden-actions-v1155">
-      <button id="nutriBulkStartV1155" type="button">✨ Hiányzó Nutri Info pótlása minden recepthez</button>
+      <button id="nutriBulkStartV1155" type="button" disabled>✨ Hiányzó Nutri Info pótlása minden recepthez</button>
       <button id="nutriBulkStopV1155" type="button" hidden>⏸ Megállítás</button>
 
-      <span id="nutriBulkCountsV1155">Receptek ellenőrzése…</span>
+      <span id="nutriBulkCountsV1155"></span>
     </div>
     <div id="nutriBulkStatusV1155" role="status" aria-live="polite"></div>
   </section>
   <div class="count-row">
-    <span><b id="count">0</b> recept</span>
+    <span><b id="count"></b> recept</span>
     <div class="count-actions">
       <button id="studioBtn" class="studio-launch-btn">✨ Recept Studio</button>
       <button id="addRecipeBtn" class="add-recipe-btn">＋ Kártya feltöltése</button>
@@ -1083,11 +1053,11 @@ html[data-lena-book-boot="pending"] body:has(#homeView[hidden]) #lenaBookBootV1{
 <script src="csabai-burgonyaleves-2026.js?v=1"></script>
 <script src="../healthhub/nutrition/hh-cookbook-portion-math-v1154.js?v=1154"></script>
 <script src="recipe-asset-cache-v1.js?v=1-local-first"></script>
-<script src="app-cf-book-home-v5.js?v=20261201-initial-view-ready-1"></script>
+<script src="app-cf-book-home-v5.js?v=20261201-complete-local-first-1"></script>
 <script src="golden-master-pilot-v1.js?v=2"></script>
 <script src="golden-master-import-v1.js?v=1"></script>
 <script src="hh-nutrition-export-v1154.js?v=1160-nutri-read-fallback-1"></script>
-<script src="hh-nutri-cf-preview.js?v=1168-cloudflare-pilot"></script>
+<script src="hh-nutri-cf-preview.js?v=20261201-complete-local-first-1"></script>
 
 
 <script defer src="/berlet-app/sh9/shared/sh9-golden-bottom-nav-v924.js?v=924-unified&notv=20261122"></script>
