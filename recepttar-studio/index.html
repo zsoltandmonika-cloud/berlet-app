@@ -196,7 +196,7 @@ body:has(#homeView[hidden]) #bookSearchShortcutV1{display:none!important}
   background:radial-gradient(ellipse at center,#28231c 0%,#171614 75%)!important;
  }
  #homeView .lena-master-banner.lena-master-banner-final>img{
-  width:100%!important;height:100%!important;object-fit:contain!important;
+  width:100%!important;height:100%!important;object-fit:cover!important;
   object-position:left top!important;transform:none!important;
  }
  #homeView .lena-master-banner-final #lenaSpiceOpenV1{
@@ -1342,7 +1342,7 @@ body:has(#homeView[hidden]) #bookSearchShortcutV1{display:none!important}
   const w=banner.clientWidth,h=banner.clientHeight;
   if(!w||!h)return;
   const iw=pic.naturalWidth||1535,ih=pic.naturalHeight||453;
-  const scale=Math.min(w/iw,h/ih),aw=iw*scale,ah=ih*scale;
+  const scale=Math.max(w/iw,h/ih),aw=iw*scale,ah=ih*scale;
   const ox=0,oy=0;
   const key=[w,h,iw,ih].join(":");if(last===key)return;
   for(const {el,x,y,w:rw,h:rh} of items){
