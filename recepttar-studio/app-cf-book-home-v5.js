@@ -137,41 +137,22 @@ function normalizeNutrition(v,id,title){
   source:"ai_estimate"
  }
 }
-// Persist only already-read cloud nutrition in the existing browser storage.
- // The snapshot is keyed by the verified account; local pending edits always win.
-const nutriSnapshotKey=account=>"lena:nutri:cloud-cache:v1:"+encodeURIComponent(account);
-function readNutriSnapshot(account){
- if(!account)return null;
- try{const x=JSON.parse(localStorage.getItem(nutriSnapshotKey(account))||"null");
-  return x?.account===account&&x.values&&typeof x.values==="object"&&!Array.isArray(x.values)?x:null;
- }catch(_){return null}
-}
-function mergeLocalNutrition(snapshot){
+async function loadNutritionCache(){
  const merged={};
  for(let i=0;i<localStorage.length;i++){
    const k=localStorage.key(i);if(!k||!k.startsWith('lena:nutri:local:'))continue;
    try{const v=JSON.parse(localStorage.getItem(k));if(v?.id)merged[v.id]=v}catch(_){}
  }
- for(const v of Object.values(snapshot?.values||{})){
-   if(!v?.id)continue;
-   const id=String(v.id),local=merged[id],pending=localStorage.getItem('lena:nutri:pending:'+id)==='1';
-   if(!pending&&(!local||String(v.updatedAt||'')>=String(local.updatedAt||'')))merged[id]=v;
- }
- return merged;
-}
-async function loadNutritionCache(account=undefined,localOnly=false){
- if(account===undefined)account=await HH_OWN_RECIPE_CLOUD_V1?.account();
- let snapshot=readNutriSnapshot(account);
- if(account&&!localOnly){
+ if(await HH_OWN_RECIPE_CLOUD_V1?.available?.()){
    try{
-     const rows=await HH_OWN_RECIPE_CLOUD_V1.listValues(NUTRI_KEY_PREFIX),values={};
-     if(!Array.isArray(rows))throw Error("Érvénytelen Nutri Info lista");
-     for(const row of rows){const v=row?.value;if(v?.id)values[String(v.id)]=v}
-     snapshot={account,values,checkedAt:Date.now()};
-     try{localStorage.setItem(nutriSnapshotKey(account),JSON.stringify(snapshot))}catch(_){}
-   }catch(e){console.warn('HealthHub Nutri Info felhőolvasás sikertelen, a helyi adatok maradnak',e)}
+     const rows=await HH_OWN_RECIPE_CLOUD_V1.listValues(NUTRI_KEY_PREFIX);
+     for(const row of rows){const v=row?.value;if(!v?.id)continue;
+       const id=String(v.id),local=merged[id],pending=localStorage.getItem('lena:nutri:pending:'+id)==='1';
+       if(!pending&&(!local||String(v.updatedAt||'')>=String(local.updatedAt||'')))merged[id]=v;
+     }
+   }catch(e){console.warn('HealthHub Nutri Info felhőolvasás sikertelen',e)}
  }
- nutritionCache=mergeLocalNutrition(snapshot);refreshBookNutri();return nutritionCache;
+ nutritionCache=merged;refreshBookNutri();return merged
 }
 async function saveNutrition(v){
  localStorage.setItem(nutriLocalKey(v.id),JSON.stringify(v));nutritionCache[v.id]=v;refreshBookNutri(v.id);
@@ -400,17 +381,11 @@ function applySharedCardsV1(next,readable){
 }
 async function cardsFromCatalogueV1(rows,account,offlineOnly){
  const next=[],readable={};
- // Read cache hits in bounded parallel batches, without downloading on the local path.
- const entries=rows.map(entry=>entry?.value||entry);
- const hits=new Map();
- if(account&&offlineOnly){for(let i=0;i<entries.length;i+=12){
-  await Promise.all(entries.slice(i,i+12).map(async v=>{if(v?.id)hits.set(v.id,await RECIPE_ASSET_CACHE_V1?.get(account,v))}));
- }}
- for(const entry of entries){
-  const v=entry&&account?.startsWith('sb:')&&!entry.storage?{...entry,storage:'supabase'}:entry;
+ for(const entry of rows){
+  const v=entry?.value||entry;
   if(!v?.id||!v?.title||!v?.cardPath)continue;
   try{
-   let blob=offlineOnly?hits.get(v.id):(account?await RECIPE_ASSET_CACHE_V1?.get(account,v):null);
+   let blob=account?await RECIPE_ASSET_CACHE_V1?.get(account,v):null;
    if(!blob&&!offlineOnly){
     // Own storage is quota-independent; legacy Puter reads are strictly read-only.
     blob=v.storage==="supabase"?await HH_OWN_RECIPE_CLOUD_V1.download(v.cardPath):await puter.fs.read(v.cardPath);
@@ -423,8 +398,8 @@ async function cardsFromCatalogueV1(rows,account,offlineOnly){
  }
  return {next,readable};
 }
-async function loadSharedRecipes(force=false,readLegacy=false,render=true,accounts=null){
- const ownAccount=accounts?accounts.own:await HH_OWN_RECIPE_CLOUD_V1?.account(),legacyAccount=accounts?accounts.legacy:await recipeCacheAccountKeyV1();
+async function loadSharedRecipes(force=false,readLegacy=false){
+ const ownAccount=await HH_OWN_RECIPE_CLOUD_V1?.account(),legacyAccount=await recipeCacheAccountKeyV1();
  let next=[],readable={},successful=false;
  async function takeCatalogue(account,rows,offlineOnly){
    const result=await cardsFromCatalogueV1(rows,account,offlineOnly);
@@ -442,9 +417,9 @@ async function loadSharedRecipes(force=false,readLegacy=false,render=true,accoun
    try{
      if(force||!cached||!RECIPE_ASSET_CACHE_V1?.fresh(cached)||next.length!==cached.rows.length){
        const rows=await HH_OWN_RECIPE_CLOUD_V1.listRecipes();
-       const oldNext=next,oldReadable=readable;next=[];readable={};
+       const oldNext=next;next=[];readable={};
        await takeCatalogue(ownAccount,rows,false);
-       if(rows.length&&!next.length){next=oldNext;readable=oldReadable}
+       if(rows.length&&!next.length){next=oldNext}
        else{oldNext.forEach(r=>r._url&&URL.revokeObjectURL(r._url));await RECIPE_ASSET_CACHE_V1?.saveCatalogue(ownAccount,rows)}
      }
      successful=true;
@@ -467,7 +442,7 @@ async function loadSharedRecipes(force=false,readLegacy=false,render=true,accoun
  }
  // Keep the previous complete list if both remote services are temporarily offline.
  if(!successful&&!next.length&&sharedRecipes.length)return true;
- applySharedCardsV1(next,readable);if(render)renderHome();
+ applySharedCardsV1(next,readable);renderHome();
  return successful||!!next.length
 }
 async function refreshSharedRecipes(render=true,force=false){
@@ -734,9 +709,7 @@ function refreshBookNutri(id){
  }
 }
 
-let initialBookRenderable=false;
 function renderHome(){
- if(!initialBookRenderable)return;
  window.LENA_GOLDEN_MASTER_PILOT_V1?.beginBrowse();
  renderChips();const list=visibleRecipes();$("#count").textContent=list.length;$("#grid").innerHTML="";$("#favFilter").textContent=(favoritesOnly?"★ ":"☆ ")+"Kedvencek";
  list.forEach(r=>{const a=document.createElement("article");a.className="card";a.dataset.recipeId=r.id;const media=document.createElement("div");media.className="card-media";
@@ -2398,64 +2371,22 @@ function openInitialRoute(preservePending=false){
  if(id&&preservePending){renderHome();return}
  history.replaceState({view:"home"},"",location.pathname+location.search+"#home");renderHome()
 }
-// Hydrate the existing verified, account-scoped card catalogue before first render.
-async function hydrateInitialCatalogue(accounts){
- const own=accounts.own,legacy=accounts.legacy;
- const catalogue=own?await RECIPE_ASSET_CACHE_V1?.catalogue(own):null;
- if(!catalogue||!readNutriSnapshot(own))return {complete:false,fresh:false};
- const result=await cardsFromCatalogueV1(catalogue.rows,own,true);
- let complete=result.next.length===catalogue.rows.length;
- if(legacy){
-  const old=await RECIPE_ASSET_CACHE_V1?.catalogue(legacy);
-  if(old){const extra=await cardsFromCatalogueV1(old.rows,legacy,true);
-   complete=complete&&extra.next.length===old.rows.length;
-   const ids=new Set(result.next.map(r=>r.id));
-   for(const r of extra.next){if(ids.has(r.id)){URL.revokeObjectURL(r._url);continue}
-    ids.add(r.id);result.next.push(r);if(extra.readable[r.id])result.readable[r.id]=extra.readable[r.id];
-   }
-  }
- }
- if(!complete){result.next.forEach(r=>URL.revokeObjectURL(r._url));return {complete:false,fresh:false}}
- applySharedCardsV1(result.next,result.readable);
- return {complete:true,fresh:!!RECIPE_ASSET_CACHE_V1?.fresh(catalogue)};
-}
-function publishInitialBook(){
- if(initialBookRenderable)return;
- initialBookRenderable=true;
- openInitialRoute(false);
- window.LENA_RECIPE_LOCAL_FIRST_BOOT_V1=Date.now();
- window.LENA_RECIPE_INITIAL_VIEW_READY_V1=true;
- window.LENA_NUTRI_STANDARD_V1155?.refresh?.();
- document.dispatchEvent(new Event("lena:book-initial-view-ready"));
-}
-function bookListSignature(){
- return JSON.stringify([categoryConfig,visibleRecipes().map(r=>[r.id,r.title,r.category,r.file,r.deleted,r.pending])]);
-}
 (async()=>{
  migrateCanonicalBaseState();
+ // Critical first paint: existing on-device recipes render BEFORE any cloud call.
  categoryConfig=categoryConfigLocal();
- // Authentication is unchanged: only the verified account may open its private cache.
- const [own,legacy]=await Promise.all([HH_OWN_RECIPE_CLOUD_V1?.account(),recipeCacheAccountKeyV1(),loadCustomRecipes()]);
- const accounts={own,legacy};
- const cached=await hydrateInitialCatalogue(accounts);
- if(cached.complete){
-  // Warm start: full local catalogue and nutrition, no cloud data reads before paint.
-  await loadNutritionCache(own,true);
-  publishInitialBook();
-  const before=bookListSignature();
-  // Refresh only data that can be stale. Keep the existing view available throughout.
-  await Promise.all([
-   cached.fresh?Promise.resolve():loadSharedRecipes(false,false,false,accounts),
-   loadCloudRecipeMeta(),loadCategoryConfig(),loadTasteFeedback(),loadNutritionCache(own)
-  ]);
-  if(!currentId&&before!==bookListSignature())renderHome();
-  window.LENA_NUTRI_STANDARD_V1155?.refresh?.();
- }else{
-  // Cold start or evicted assets: no partial list is rendered. Fetch the missing data once.
-  await Promise.all([loadSharedRecipes(false,false,false,accounts),loadCloudRecipeMeta(),
-   loadCategoryConfig(),loadTasteFeedback(),loadNutritionCache(own)]);
-  publishInitialBook();
- }
+ await loadCustomRecipes();
+ openInitialRoute(true);
+ window.LENA_RECIPE_LOCAL_FIRST_BOOT_V1=Date.now();
+ // Paid API/AI quota and cloud cannot block reading existing local recipes.
+ await loadSharedRecipes();
+ await loadCloudRecipeMeta();
+ await loadCategoryConfig();
+ await loadTasteFeedback();
+ await loadNutritionCache();
+ if(!currentId&&location.hash.startsWith('#recipe='))openInitialRoute(false);
+ else if(!currentId)renderHome();
+ window.LENA_NUTRI_STANDARD_V1155?.refresh?.();
  updateStudioProviderBadge();
  if(await HH_OWN_RECIPE_CLOUD_V1?.available?.())await syncPendingToCloud();
-})().catch(e=>{console.error(e);if(!initialBookRenderable)publishInitialBook()});
+})().catch(e=>{console.error(e);renderHome()});
