@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         SHO Google Home – Golden Mobile Pilot
 // @namespace    sho.local
-// @version      1.4.0
+// @version      1.4.1
 // @description  SHO Golden Tiles + compact mobile shell; native controls unchanged
 // @match        https://home.google.com/*
 // @noframes
@@ -379,6 +379,9 @@ html[data-sho-home="on"] [data-sho-surface="card"][data-sho-light="on"]{
   }
 }
   `;
+  // Apply the Golden finish to light-DOM tiles as well as Shadow DOM tiles.
+  const goldenFinishStart = rootStyle.indexOf('/* SHO Golden Tile finish:');
+  if (goldenFinishStart >= 0) GM_addStyle(rootStyle.slice(goldenFinishStart));
   const observed = new WeakSet();
   const sheets = new WeakSet();
   const tagged = new Set();
@@ -608,9 +611,9 @@ html[data-sho-home="on"] [data-sho-surface="card"][data-sho-light="on"]{
   const dockCss=`
     :host{color-scheme:dark;font:14px/1.2 system-ui,sans-serif}
     *{box-sizing:border-box}
-    nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;padding:2px 8px 2px;background:linear-gradient(145deg,#22262e,#101824);border-top:1px solid #c3a36a;box-shadow:0 -4px 14px #0005;color:#f1d29a}
-    a,button{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:5px;min-height:40px;min-width:0;padding:0 3px;background:none;color:inherit;border:0;border-radius:8px;font:650 10px/1.1 system-ui,sans-serif;text-decoration:none;cursor:pointer;touch-action:manipulation;white-space:nowrap}
-    svg{width:18px;height:18px;flex:0 0 18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+    nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;padding:1px 8px;background:linear-gradient(145deg,#22262e,#101824);border-top:1px solid #c3a36a;box-shadow:0 -4px 14px #0005;color:#f1d29a}
+    a,button{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:4px;min-height:34px;min-width:0;padding:0 2px;background:none;color:inherit;border:0;border-radius:7px;font:650 9px/1.05 system-ui,sans-serif;text-decoration:none;cursor:pointer;touch-action:manipulation;white-space:nowrap}
+    svg{width:16px;height:16px;flex:0 0 16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
     a:active,button:active{background:#c9a66c20}
     button:focus-visible,a:focus-visible{outline:2px solid #f1d59d;outline-offset:-2px}
   `;
@@ -643,7 +646,7 @@ html[data-sho-home="on"] [data-sho-surface="card"][data-sho-light="on"]{
     return Math.max(0,value);
   }
   function make(){
-    const node=el('div');node.id=ID;node.setAttribute('data-sho-version','1.4.0');
+    const node=el('div');node.id=ID;node.setAttribute('data-sho-version','1.4.1');
     const safeBottom=safeBottomInset();node.dataset.shoSafeBottom=String(safeBottom);
     for(const [k,v] of Object.entries({all:'initial',position:'fixed',display:'block',bottom:safeBottom+'px',left:'0px',right:'0px','z-index':'2147483000','pointer-events':'auto','box-sizing':'border-box'}))node.style.setProperty(k,v,'important');
     const shadow=node.attachShadow({mode:'open'});sheet(shadow,dockCss);
