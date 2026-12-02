@@ -274,7 +274,7 @@ async function syncNow(fromSave=false){
  const rev=generation,before=localStorage.getItem(LOCAL_DATA),remote=await meta(),s=snapshot();
  if(rev!==generation||!accountVerified||before!==localStorage.getItem(LOCAL_DATA))return false;
  if(s&&s.id===remote.id&&s.etag===remote.eTag&&clean()){
-  baseline={id:remote.id,etag:remote.eTag};writeEnabled=true;report('🟢 OneDrive szinkron rendben.');return true;
+  baseline={id:remote.id,etag:remote.eTag};writeEnabled=true;report('🟢 OneDrive szinkron rendben.');void restorePhotos(JSON.parse(before||'{}').months||[]);return true;
  }
  const cloud=valid(await (await bodyOf(remote)).json());
  const local=before?valid(JSON.parse(before)):null;
@@ -325,7 +325,7 @@ async function restorePhotos(months){
  const rev=generation,etag=baseline?.etag;
  let count=0;
  for(const m of months){
-  if(!m.meterPhotoFile||!/^20\d{2}-(0[1-9]|1[0-2])$/.test(m.key))continue;
+  if(!m.meterPhotoFile||m.meterPhotoDataUrl||!/^20\d{2}-(0[1-9]|1[0-2])$/.test(m.key))continue;
   try{
    const item=await graph(PHOTO_FOLDER+'/'+m.key+'_meter.jpg');
    const blob=await (await bodyOf(item)).blob();if(blob.size>8000000)continue;
