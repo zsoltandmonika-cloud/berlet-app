@@ -412,6 +412,7 @@ main{padding:9px 10px 112px}
         <div id="oneDriveAccountBadge" role="status" aria-live="polite" class="note" style="padding:10px 12px;margin:10px 0;border:1px solid rgba(210,169,101,.28);border-radius:11px;background:rgba(210,169,101,.08);color:#d4b681;font-weight:700">🔒 OneDrive-fiók: nincs ellenőrzött bejelentkezés</div>
         <div class="sync-actions">
           <button class="sync-login" onclick="oneDriveLogin()">Microsoft bejelentkezés</button>
+          <button class="sync-upload" onclick="window.OneDriveBridge?.reconcile()">Adatok egyeztetése</button>
           <button class="sync-upload" onclick="oneDriveUpload()">Feltöltés OneDrive-ra</button>
           <button class="sync-download" onclick="oneDriveDownload()">Letöltés OneDrive-ról</button>
           <button class="sync-logout" onclick="oneDriveLogout()">Kijelentkezés</button>
@@ -434,7 +435,7 @@ main{padding:9px 10px 112px}
     </div>
   </nav>
 </div>
-<script src="./onedrive-web-bridge.js?v=20261202-safe-sync-v2" defer></script>
+<script src="./onedrive-web-bridge.js?v=20261202-reconcile-v3" defer></script>
 <script>
 const STORAGE_KEY = "lakas_fizetnivalok_v1_1";
 const AUTO_SYNC_ENABLED = true;
@@ -558,13 +559,18 @@ function recommendedElectricityPayment(fee){
 function current(){ return months.find(m=>m.key===currentKey)||months[0]; }
 function el(id){ return document.getElementById(id); }
 function cloneDefaults(){ return DEFAULT_MONTHS.map(m => ({...m})); }
+function combineMonths(incoming){
+  const map=new Map(cloneDefaults().map(m=>[m.key,m]));
+  for(const m of incoming){if(m&&/^\d{4}-(0[1-9]|1[0-2])$/.test(m.key))map.set(m.key,{...(map.get(m.key)||{key:m.key,label:m.label||m.key}),...m});}
+  return [...map.values()].sort((a,b)=>a.key.localeCompare(b.key));
+}
 function loadMonths(){
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return cloneDefaults();
     const parsed = JSON.parse(raw);
     const storedMonths = Array.isArray(parsed.months) ? parsed.months : [];
-    return cloneDefaults().map(base => ({...base, ...(storedMonths.find(m => m.key === base.key) || {})}));
+    return combineMonths(storedMonths);
   } catch (e) {
     return cloneDefaults();
   }
@@ -603,7 +609,7 @@ function init(){
   months.forEach(m=>{ const o=document.createElement('option'); o.value=m.key; o.textContent=m.key===CURRENT_MONTH_KEY ? `${m.label} • aktuális` : m.label; select.appendChild(o); });
   if (!months.some(m => m.key === currentKey)) currentKey = CURRENT_MONTH_KEY;
   select.value=currentKey;
-  select.onchange=()=>{ currentKey=select.value; persist(); renderAll(); };
+  select.onchange=()=>{ currentKey=select.value; localStorage.setItem("lakas_current_month",currentKey); renderAll(); };
   renderAll();
 }
 function renderAll(){ renderDashboard(); renderPayments(); renderMeter(); renderBudget(); renderReport(); }
@@ -1091,7 +1097,6 @@ function autoUploadCurrentMeterPhoto(){
   }catch(e){ oneDriveStatus('Automatikus fotó sync JS hiba: ' + e.message); }
 }
 function getAppDataJson(){
-  persist();
   return JSON.stringify({version: EXPENSE_STORAGE_VERSION, updatedAt:new Date().toISOString(), months: monthsForOneDrive(), expenses: expenseEntries, expenseCategories: EXPENSE_CATEGORIES, expenseCategoryBudgets: EXPENSE_CATEGORY_BUDGETS});
 }
 function appendSyncLog(msg){
@@ -1168,15 +1173,16 @@ function oneDriveLogout(){
     else oneDriveStatus('OneDriveBridge nem elérhető.');
   }catch(e){ oneDriveStatus('Kijelentkezés JS hiba: ' + e.message); }
 }
+window.canAutoApplyOneDrive = ()=>!!document.querySelector("#dashboard.active, #report.active");
 window.applyOneDriveData = function(json){
   try{
     const parsed = typeof json === 'string' ? JSON.parse(json) : json;
     if(!parsed || !Array.isArray(parsed.months)) throw new Error('Nincs months tömb a JSON-ben');
     const oldMonths = months;
-    months = cloneDefaults().map(base => {
-      const incoming = parsed.months.find(m => m.key === base.key) || {};
-      const old = oldMonths.find(m => m.key === base.key) || {};
-      return {...base, ...incoming, meterPhotoDataUrl: incoming.meterPhotoDataUrl || old.meterPhotoDataUrl || null};
+    months = combineMonths(parsed.months).map(incoming => {
+      const old = oldMonths.find(m => m.key === incoming.key) || {};
+      const photoMatches=incoming.meter===old.meter&&incoming.meterPhotoFile===old.meterPhotoFile&&incoming.meterPhotoAt===old.meterPhotoAt;
+      return {...incoming, meterPhotoDataUrl: incoming.meterPhotoDataUrl || (photoMatches?old.meterPhotoDataUrl:null) || null};
     });
     expenseEntries = Array.isArray(parsed.expenses) ? parsed.expenses : expenseEntries;
     // Older OneDrive payloads have no category metadata. Preserve local edits in that case.
@@ -1185,7 +1191,7 @@ window.applyOneDriveData = function(json){
       EXPENSE_CATEGORY_BUDGETS=normalizedCategoryBudgets(parsed.expenseCategoryBudgets,EXPENSE_CATEGORIES);
     }
     persist();
-    renderAll();
+    init();
     showSaved();
     oneDriveStatus('OneDrive adat és elérhető fotók betöltve, helyben elmentve.');
     return true;
