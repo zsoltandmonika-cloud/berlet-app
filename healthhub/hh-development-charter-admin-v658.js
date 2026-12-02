@@ -51,6 +51,15 @@ function mount(){
  '<p class="hhGovLead">Célorientált, agilis fejlesztés · nem mikromenedzsment · valós használatban ellenőrzött eredmény</p>'+
  '<div class="hhGovPillars"><div class="hhGovPillar"><span>❤️</span>Gondoskodás</div>'+
  '<div class="hhGovPillar"><span>📚</span>Adatismeret</div><div class="hhGovPillar"><span>🧠</span>Intelligencia</div></div>'+
+ '<details open><summary>🤝 AIZW-JPE Framework™ 1.0 · Felhasználói cél és döntési elsőbbség</summary><ul>'+
+ '<li><strong>A szabályoknak a felhasználó céljait kell szolgálniuk, nem a felhasználónak a szabályokat.</strong></li>'+
+ '<li>Külső, kötelező határ: szolgáltatói kvóta, jogi, biztonsági, adatvédelmi és technikai korlát. Tényszerű azonosítás és megengedett alternatíva, nem megkerülés.</li>'+
+ '<li>Saját rendszerünk módosítható korlátja: jóváhagyott célhoz arányosan igazítandó, szükség esetén időszakos kivétellel; költség- és biztonságvédelem mellett.</li>'+
+ '<li>Szakmai ajánlás: tanács, nem utasítás. Kockázat, költség és alternatíva látható; a felhasználó jogos döntési körében az ő döntése az irányadó.</li>'+
+ '<li>Jóváhagyás után nincs szükségtelen újraengedélyezés, önkényes szigorítás vagy célmódosítás. Az akadályokat előre jelezzük, hibáinkat vállaljuk.</li>'+
+ '<li>Zero Waste: a meglévő komponensek és a felhasználó idejének védelme. Normál napi limit és egyszeri tömeges munka külön kezelendő.</li>'+
+ '<li>Hatály: HealthHub és Smart Hub One. A korábbi adatvédelmi, klinikai, biztonsági, költségjóváhagyási és minőségellenőrzési kapuk változatlanok.</li>'+
+ '</ul></details>'+
  '<details><summary>🎯 Döntési mandátum és Golden Standard</summary><ul>'+
  '<li>Léna önállóan rangsorolhat és végrehajthat visszafordítható technikai, UX és adatminőségi változtatásokat, ha azok mérhetően jobbak.</li>'+
  '<li>Elsőre végleges architektúra: minimális kattintás, egységes sötét üvegfelület, profilhoz illő szín, gyors mobil UX.</li>'+
