@@ -244,6 +244,10 @@ main{padding:9px 10px 112px}
 @media(min-width:530px){.pixel-shortcuts-secondary{grid-template-columns:repeat(4,minmax(0,1fr))}.pixel-shortcuts-secondary .pixel-shortcut{min-height:105px}.pixel-featured-payment{min-height:110px}}
 @media(max-width:360px){.pixel-featured-payment{gap:7px;padding:10px 9px;min-height:88px}.pixel-featured-icon{flex-basis:35px;width:35px;height:35px}.pixel-featured-copy{flex-basis:90px}.pixel-featured-total strong{font-size:clamp(22px,6.8vw,26px)}.pixel-featured-total small{font-size:10px}.pixel-shortcuts-secondary .pixel-shortcut{min-height:76px}}
 
+    /* Desktop meter photo: double preview height, keep full image visible. */
+    @media (min-width:1024px) and (hover:hover) and (pointer:fine) {
+      #meterPhotoPreview { max-height:520px; height:auto; object-fit:contain; }
+    }
   </style>
 <link rel="stylesheet" href="../assets/embedded-golden.css?v=20261123">
 </head>
