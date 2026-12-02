@@ -3,7 +3,7 @@
  * A Microsoft Entra SPA redirect registration is required for the hosting URL.
  * Does not write until an existing, valid OneDrive JSON was downloaded.
  * Credentials survive reload within the same tab via sessionStorage, never localStorage.
- * Explicit first reconciliation protects existing unsynced financial records.
+ * Automatic sync: newer saved local edits win; remote wins on a clean device. Backups and verified readback remain.
  */
 ((w)=>{
 'use strict';
@@ -169,100 +169,102 @@ function reconciliation(local,remote){
  }
  return {result,choices};
 }
-function describeValue(x){
- if(x===null||x===undefined)return 'Nincs adat';
- if(typeof x!=='object')return String(x);
- if('meter' in x)return 'Óra: '+(x.meter??'—')+' kWh · fogyasztás: '+(x.usage??'—')+' kWh · díj: '+(x.electricity??'—')+' Ft'+(x.meterPhotoFile?' · fotó':'');
- if('amount' in x)return (x.name||x.category||'')+' · '+x.amount+' Ft';
- return JSON.stringify(x);
-}
-let reviewOpen=false;
-function reviewChoices(plan){
- return new Promise(resolve=>{
-  if(reviewOpen){resolve(null);return}reviewOpen=true;
-  const d=w.document, dialog=d.createElement('dialog');
-  dialog.style.cssText='max-width:min(620px,92vw);max-height:85vh;overflow:auto;background:#172132;color:#f5eddf;border:1px solid #deb76c;border-radius:18px;padding:18px;font:14px system-ui;box-sizing:border-box';
-  const node=(tag,txt,parent=dialog)=>{const e=d.createElement(tag);e.textContent=txt;parent.appendChild(e);return e};
-  node('h3','OneDrive · egyszeri adategyeztetés');
-  node('p','A felhőben lévő adatokat megtartjuk. Jelöld be azokat a helyi értékeket, amelyeket át szeretnél venni. A nem jelölt eltéréseknél a felhő értéke marad. Mindkét eredeti adatról helyi biztonsági másolat készül.');
-  const fields=plan.choices.map(ch=>{
-   const row=node('label','');row.style.cssText='display:block;padding:10px 0;border-bottom:1px solid #536079';
-   const cb=d.createElement('input');cb.type='checkbox';cb.checked=ch.selected;row.appendChild(cb);
-   node('strong',' '+ch.label,row);node('div','Helyi: '+describeValue(ch.local),row);node('div','Felhő: '+describeValue(ch.remote),row);return cb;
-  });
-  if(!fields.length)node('p','Nincs átvehető helyi eltérés. A felhőben található adatok betöltése elegendő.');
-  const done=value=>{reviewOpen=false;dialog.remove();resolve(value)};
-  const accept=node('button','Egyeztetés és szinkron');accept.type='button';accept.style.cssText='padding:12px;margin:12px 8px 0 0;background:#165d46;color:white;border:0;border-radius:10px';accept.onclick=()=>done(fields.map(x=>x.checked));
-  const cancel=node('button','Mégse');cancel.type='button';cancel.style.cssText='padding:12px;background:#35445c;color:white;border:0;border-radius:10px';cancel.onclick=()=>done(null);
-  dialog.addEventListener('cancel',e=>{e.preventDefault();done(null)});
-  d.body.appendChild(dialog);if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');
- });
-}
-async function reconcileLocal(){
- if(!accountVerified)throw Error('Előbb Microsoft bejelentkezés szükséges.');
- const rev=generation,before=localStorage.getItem(LOCAL_DATA),remote=await meta();
- const cloud=valid(await (await bodyOf(remote)).json());
- const local=before?valid(JSON.parse(before)):{months:[],expenses:[]};
- const plan=reconciliation(local,cloud),chosen=await reviewChoices(plan);
- if(!chosen)return;
- if(rev!==generation||!accountVerified||before!==localStorage.getItem(LOCAL_DATA))throw Error('A helyi adatok változtak, indítsd újra az egyeztetést.');
- const live=await meta();if(live.id!==remote.id||live.eTag!==remote.eTag)throw Error('A felhő adatai változtak, indítsd újra az egyeztetést.');
- backup();
- localStorage.setItem('lakas_web_remote_backup_'+new Date().toISOString().replace(/[:.]/g,'-'),JSON.stringify(cloud));
- chosen.forEach((v,i)=>{if(v)plan.choices[i].apply()});
- const merged=valid(plan.result);
- let after=remote;
- if(!same(merged,cloud)){
-  merged.updatedAt=new Date().toISOString();
-  const bytes=new TextEncoder().encode(JSON.stringify(merged));
-  const uploaded=await uploadSession('/me/drive/items/'+encodeURIComponent(live.id)+'/createUploadSession',bytes,live.eTag);
-  after=await meta();const readback=valid(await (await bodyOf(after)).json());
-  if(!same(readback,merged)||uploaded.id&&uploaded.id!==after.id)throw Error('A felhő visszaellenőrzése nem egyezik. A helyi eredeti megmaradt.');
+function changedFields(base,local,remote){
+ const result=JSON.parse(JSON.stringify(remote));
+ const own=(o,k)=>Object.prototype.hasOwnProperty.call(o||{},k);
+ const copy=(v)=>v===undefined?undefined:JSON.parse(JSON.stringify(v));
+ function fields(b,l,r){
+  const out={...r};
+  for(const k of new Set([...Object.keys(b||{}),...Object.keys(l||{})])){
+   if(!safeKey(k)||k==='meterPhotoDataUrl'||same(b?.[k],l?.[k]))continue;
+   if(own(l,k))out[k]=copy(l[k]);else delete out[k];
+  }return out;
  }
- if(rev!==generation||!accountVerified||before!==localStorage.getItem(LOCAL_DATA))throw Error('A helyi adat közben változott; a felhő mentve, a helyi eredeti megmaradt.');
- if(w.applyOneDriveData(merged)!==true)throw Error('Helyi betöltés sikertelen, biztonsági mentés elérhető.');
- baseline={id:after.id,etag:after.eTag};writeEnabled=true;remember();
- report('🟢 OneDrive pénzügyi adatok egyeztetve és ellenőrizve.');
- // Photos are separate from the financial JSON. Upload only an explicitly chosen meter photo.
- for(let i=0;i<chosen.length;i++)if(chosen[i]&&plan.choices[i].label.includes('Villanyóra')){
-  const key=plan.choices[i].label.slice(0,7),m=local.months.find(x=>x.key===key);
-  if(m?.meterPhotoDataUrl)await uploadPhotoData(key,m.meterPhotoDataUrl);
+ const bm=new Map(base.months.map(x=>[x.key,x]));
+ for(const l of local.months){
+  const b=bm.get(l.key),i=result.months.findIndex(x=>x.key===l.key);
+  if(!b){if(i<0)result.months.push(copy(l));else result.months[i]=fields({},l,result.months[i]);}
+  else if(i>=0)result.months[i]=fields(b,l,result.months[i]);
+  else if(!same(b,l))result.months.push(copy(l));
  }
- void restorePhotos(merged.months);
+ const be=new Map(base.expenses.map(x=>[String(x.id),x])),le=new Map(local.expenses.map(x=>[String(x.id),x]));
+ result.expenses=result.expenses.filter(x=>!(be.has(String(x.id))&&!le.has(String(x.id))));
+ for(const [id,l] of le){
+  const b=be.get(id);if(same(b,l))continue;
+  const i=result.expenses.findIndex(x=>String(x.id)===id);
+  if(i<0)result.expenses.push(copy(l));else result.expenses[i]=fields(b||{},l,result.expenses[i]);
+ }
+ for(const k of ['expenseCategories','expenseCategoryBudgets'])if(!same(base[k],local[k])&&local[k])result[k]=fields(base[k],local[k],remote[k]);
+ return result;
 }
-
+function savedAt(x){const t=Date.parse(x?.updatedAt||'');return Number.isFinite(t)?t:0}
+function firstMerge(local,remote){
+ const plan=reconciliation(local,remote);
+ // No common ancestor: retain remote-only records. A genuinely newer local snapshot
+ // may replace populated fields, but missing/default fields never erase history.
+ const newer=savedAt(local)>savedAt(remote);
+ for(const ch of plan.choices){
+  if(ch.label.startsWith('Kategória')||ch.label.startsWith('Keret')){
+   if(newer&&remote.expenseCategories&&remote.expenseCategoryBudgets)ch.apply();
+  }else if(ch.selected||newer||ch.label.startsWith('Kiadás')&&ch.remote===null)ch.apply();
+ }
+ return plan.result;
+}
 async function syncRead(){
- if(!accountVerified||reviewOpen||w.canAutoApplyOneDrive?.()===false)return;
- const rev=generation, before=localStorage.getItem(LOCAL_DATA), remote=await meta(), s=snapshot();
- if(rev!==generation||!accountVerified)return;
- if(before!==localStorage.getItem(LOCAL_DATA)||pending!==null)return;
- if(before && !clean()){
-  writeEnabled=false;
-  if(s&&s.id===remote.id&&s.etag===remote.eTag){baseline={id:remote.id,etag:remote.eTag};report('🟠 Helyi módosítás vár feltöltésre. A helyi adat megmaradt.');}
-  else {baseline=null;report('🟠 Eltérő adatok · Riport → Adatok egyeztetése.');}
-  return;
+ if(!accountVerified||w.canAutoApplyOneDrive?.()===false)return;
+ return syncNow(false);
+}
+async function syncNow(fromSave=false){
+ if(!accountVerified)return false;
+ const rev=generation,before=localStorage.getItem(LOCAL_DATA),remote=await meta(),s=snapshot();
+ if(rev!==generation||!accountVerified||before!==localStorage.getItem(LOCAL_DATA))return false;
+ if(s&&s.id===remote.id&&s.etag===remote.eTag&&clean()){
+  baseline={id:remote.id,etag:remote.eTag};writeEnabled=true;report('🟢 OneDrive szinkron rendben.');return true;
  }
- if(s&&s.id===remote.id&&s.etag===remote.eTag){baseline={id:remote.id,etag:remote.eTag};writeEnabled=true;report('🟢 OneDrive szinkron rendben.');return;}
- const data=valid(await (await bodyOf(remote)).json());
- if(rev!==generation||!accountVerified||before!==localStorage.getItem(LOCAL_DATA)||pending!==null)return;
- const again=await meta();if(again.id!==remote.id||again.eTag!==remote.eTag||rev!==generation||before!==localStorage.getItem(LOCAL_DATA)||!accountVerified||w.canAutoApplyOneDrive?.()===false)return;
- backup();
- if(w.applyOneDriveData(data)!==true)throw Error('Adatbetöltés sikertelen');
- baseline={id:remote.id,etag:remote.eTag};writeEnabled=true;remember();report('🟢 OneDrive adatok szinkronizálva.');void restorePhotos(data.months);
+ const cloud=valid(await (await bodyOf(remote)).json());
+ const local=before?valid(JSON.parse(before)):null;
+ let merged=cloud;
+ if(local&&!clean()){
+  if(s?.local&&s.id===remote.id){
+   merged=changedFields(valid(JSON.parse(s.local)),local,cloud);
+  }else merged=firstMerge(local,cloud);
+ }
+ // Compare business data, not UI/cache metadata.
+ const next=valid(payloadView(merged));const cv=payloadView(cloud);
+ let after=remote;
+ if(rev!==generation||!accountVerified||before!==localStorage.getItem(LOCAL_DATA)||(!fromSave&&w.canAutoApplyOneDrive?.()===false))return false;
+ if(!same(next,cv)){
+  backup();
+  localStorage.setItem('lakas_web_remote_backup_'+new Date().toISOString().replace(/[:.]/g,'-'),JSON.stringify(cloud));
+  const live=await meta();
+  if(live.id!==remote.id||live.eTag!==remote.eTag||rev!==generation||before!==localStorage.getItem(LOCAL_DATA))return false;
+  next.version=local?.version||cloud.version;next.updatedAt=new Date().toISOString();
+  // Upload a newly saved meter image before publishing its JSON pointer.
+  for(const m of next.months){
+   const lm=local?.months.find(x=>x.key===m.key),cm=cloud.months.find(x=>x.key===m.key);
+   if(lm?.meterPhotoDataUrl&&m.meterPhotoFile&&m.meterPhotoAt===lm.meterPhotoAt&&m.meterPhotoAt!==cm?.meterPhotoAt){
+    baseline={id:live.id,etag:live.eTag};writeEnabled=true;
+    if(await uploadPhotoData(m.key,lm.meterPhotoDataUrl)!==true)throw Error('Mérőóra-fotó mentése sikertelen');
+   }
+  }
+  if(rev!==generation||!accountVerified||before!==localStorage.getItem(LOCAL_DATA))return false;
+  const uploaded=await uploadSession('/me/drive/items/'+encodeURIComponent(live.id)+'/createUploadSession',new TextEncoder().encode(JSON.stringify(next)),live.eTag);
+  after=await meta();const readback=valid(await (await bodyOf(after)).json());
+  if(!same(readback,next)||uploaded.id&&uploaded.id!==after.id)throw Error('Felhő visszaellenőrzése eltér');
+ }else{
+  const live=await meta();if(live.id!==remote.id||live.eTag!==remote.eTag)return false;
+ }
+ if(rev!==generation||!accountVerified||before!==localStorage.getItem(LOCAL_DATA))return false;
+ if(!fromSave&&w.canAutoApplyOneDrive?.()===false)return false;
+ const applied=same(next,cv)?cloud:next;
+ if(!same(payloadView(local),payloadView(applied))){
+  backup();if(w.applyOneDriveData(applied)!==true)throw Error('Adatbetöltés sikertelen');
+ }
+ baseline={id:after.id,etag:after.eTag};writeEnabled=true;remember();
+ report('🟢 OneDrive szinkron rendben.');void restorePhotos(applied.months);return true;
 }
 function refreshRead(){serial=serial.catch(()=>{}).then(syncRead).catch(e=>{writeEnabled=false;report('🟠 Szinkron ellenőrzés: '+description(e))});}
-async function downloadData(){
- report('OneDrive eredeti adatok ellenőrzése, csak olvasás…');
- const remote=await meta(),data=valid(await (await bodyOf(remote)).json());
- if(!w.confirm('Betöltjük az eredeti OneDrive-adatokat? Először biztonsági másolatot készítünk a böngésző helyi adatairól.')){report('Letöltés megszakítva.');return;}
- const local=localStorage.getItem(LOCAL_DATA);
- if(local){try{localStorage.setItem('lakas_web_before_cloud_'+new Date().toISOString().replace(/[:.]/g,'-'),local)}catch(e){throw Error('Helyi biztonsági mentés nem készült el, ezért nem importálunk.');}}
- if(typeof w.applyOneDriveData!=='function')throw Error('Az alkalmazás adatbetöltője hiányzik.');
- if(w.applyOneDriveData(data)!==true)throw Error('Adatbetöltés sikertelen');
- baseline={id:remote.id,etag:remote.eTag};writeEnabled=true;remember();
- report('✅ Eredeti Appok/Lakás Fizetnivalók adatok letöltve. A felhőben nem történt módosítás.');
- void restorePhotos(data.months);
-}
+async function downloadData(){return syncNow(true)}
 async function restorePhotos(months){
  const rev=generation,etag=baseline?.etag;
  let count=0;
@@ -292,28 +294,13 @@ async function uploadSession(path,bytes,etag){
  if(!res.ok||res.status===202)throw Error('OneDrive feltöltés sikertelen: HTTP '+res.status);
  return res.json();
 }
-async function writeJson(json,manual){
- const localAtStart=localStorage.getItem(LOCAL_DATA),next=valid(JSON.parse(json)),live=await currentBaseline();
- if(manual&&!writeEnabled && !w.confirm('A betöltött OneDrive-adatokat felülírjuk a mostani helyi adatokkal. Biztosan folytatod?')){report('Feltöltés megszakítva.');return false;}
- const bytes=new TextEncoder().encode(JSON.stringify(next));
- const uploaded=await uploadSession('/me/drive/items/'+encodeURIComponent(live.id)+'/createUploadSession',bytes,live.eTag);
- const after=await meta();
- const checked=valid(await (await bodyOf(after)).json());
- if(!same(checked,next))throw Error('Felhő visszaellenőrzése eltér; a helyi adat megmaradt.');
- baseline={id:after.id||live.id,etag:after.eTag};
- writeEnabled=true;
- const currentLocal=localStorage.getItem(LOCAL_DATA);
- if(localAtStart===currentLocal&&same(payloadView(JSON.parse(currentLocal||'null')),payloadView(next))){remember();report('🟢 OneDrive mentés kész.');}
- else report('🟠 Felhőmentés kész, további helyi változás ellenőrzésre vár.');
- return true;
+function queued(){
+ serial=serial.catch(()=>{}).then(()=>syncNow(true));
+ return serial.catch(e=>{report('🔴 OneDrive kapcsolat: '+description(e));return false;});
 }
-function queued(data,manual){
- serial=serial.catch(()=>{}).then(()=>writeJson(data,manual));
- return serial.catch(e=>{report('⛔ OneDrive mentés leállítva: '+description(e));return false;});
-}
-function autoUploadData(data){
- if(!writeEnabled){report('🟠 Helyi mentés kész. Riport → Adatok egyeztetése.');return;}
- pending=data;clearTimeout(timer);timer=setTimeout(()=>{const now=pending;pending=null;if(now)void queued(now,false)},1400);
+function autoUploadData(){
+ if(!accountVerified){report('Helyi mentés kész. Microsoft belépés szükséges.');return;}
+ clearTimeout(timer);timer=setTimeout(()=>{void queued()},400);
 }
 async function photoFolder(){
  try{return await graph(PHOTO_FOLDER)}catch(e){
@@ -323,17 +310,17 @@ async function photoFolder(){
 }
 async function uploadPhotoData(month,picture){
  try{
-  if(!writeEnabled)throw Error('Az első ellenőrzött JSON-mentés még hiányzik.');
+  if(!writeEnabled)throw Error('OneDrive kapcsolat nem aktív.');
   if(!/^20\d{2}-(0[1-9]|1[0-2])$/.test(month)||!/^data:image\/jpeg;base64,/.test(picture))throw Error('Érvénytelen fotó / hónap.');
   await currentBaseline();const folder=await photoFolder(),name=month+'_meter.jpg';
   let previous=null;try{previous=await graph('/me/drive/items/'+encodeURIComponent(folder.id)+':/'+name)}catch(e){if(!description(e).includes('404'))throw e;}
   const bytes=new Uint8Array(await (await fetch(picture)).arrayBuffer());if(bytes.byteLength>8000000)throw Error('Fotó túl nagy.');
   const path=previous?'/me/drive/items/'+encodeURIComponent(previous.id)+'/createUploadSession':'/me/drive/items/'+encodeURIComponent(folder.id)+':/'+name+':/createUploadSession';
-  await uploadSession(path,bytes,previous?.eTag);report('✅ Mérőóra-fotó feltöltve: '+name);
- }catch(e){report('Fotómentés elmaradt: '+description(e));}
+  await uploadSession(path,bytes,previous?.eTag);return true;
+ }catch(e){report('Fotómentés elmaradt: '+description(e));return false;}
 }
 function signOut(notify=true){generation++;try{sessionStorage.removeItem(SESSION_KEY)}catch(_){}clearTimeout(timer);pending=null;credentials=null;baseline=null;writeEnabled=false;accountVerified=false;showAccount(null);if(notify)report('Microsoft-kapcsolat bontva, helyi adatok maradtak.');}
-w.OneDriveBridge={reconcile:()=>{serial=serial.catch(()=>{}).then(reconcileLocal).catch(e=>{report('🟠 Egyeztetés elmaradt: '+description(e))});return serial;},signIn:()=>signIn().catch(e=>report(description(e))),signOut,downloadData:()=>downloadData().catch(e=>report('Letöltés elmaradt: '+description(e))),uploadData:data=>queued(data,true),autoUploadData,uploadPhotoData,autoUploadPhotoData:(month,picture)=>{if(writeEnabled)void uploadPhotoData(month,picture)}};
+w.OneDriveBridge={signIn:()=>signIn().catch(e=>report(description(e))),signOut,downloadData:()=>queued(),uploadData:()=>queued(),autoUploadData,uploadPhotoData,autoUploadPhotoData:()=>{}};
 w.SHO_LAKAS_WEB_PILOT={get hasCloudBaseline(){return !!baseline},get cloudWriteEnabled(){return writeEnabled},get accountVerified(){return accountVerified},get redirectUri(){return uri()},clientId:APP_ID};
 w.addEventListener('DOMContentLoaded',()=>{void consumeRedirect().catch(e=>report('Bejelentkezési hiba: '+description(e)))});
 w.addEventListener('focus',refreshRead);w.document.addEventListener('visibilitychange',()=>{if(!w.document.hidden)refreshRead()});
