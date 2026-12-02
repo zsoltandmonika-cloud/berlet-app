@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         SHO Smart Home – Reverse Shell
 // @namespace    sho.local
-// @version      0.1.4
+// @version      0.1.5
 // @description  Golden Standard mobile shell with edge-aligned navigation and native scrolling
 // @match        https://home.google.com/*
 // @noframes
@@ -47,13 +47,19 @@
     svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
     const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',icons[icon]);svg.append(p);n.append(svg,el('span',label));return n;
   }
+  // Explicit Android return, limited to the two fixed first-party SHO URLs.
+  // Firefox may request confirmation or use the HTTPS fallback.
+  function returnHref(url){
+    if(!/Android/i.test(navigator.userAgent))return url;
+    return 'intent://'+url.slice('https://'.length)+'#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.sec.android.app.sbrowser;S.browser_fallback_url='+encodeURIComponent(url)+';end';
+  }
   function make(){
-    const node=el('div');node.id=ID;node.setAttribute('data-sho-version','0.1.4');
+    const node=el('div');node.id=ID;node.setAttribute('data-sho-version','0.1.5');
     for(const [k,v] of Object.entries({all:'initial',position:'fixed',display:'block',bottom:'0px',left:'0px',right:'0px','z-index':'2147483000','pointer-events':'auto','box-sizing':'border-box'}))node.style.setProperty(k,v,'important');
     const shadow=node.attachShadow({mode:'open'});sheet(shadow,dockCss);
     const nav=el('nav');nav.setAttribute('aria-label','SHO navigáció');
-    const home=item('a','Főoldal','home');home.href=SHO;
-    const house=item('a','Háztartás','house');house.href=SHO+'lifestyle/';
+    const home=item('a','Főoldal','home');home.href=returnHref(SHO);
+    const house=item('a','Háztartás','house');house.href=returnHref(SHO+'lifestyle/');
     const refresh=item('button','Frissítés','refresh');refresh.type='button';refresh.addEventListener('click',()=>location.reload());
     nav.append(home,house,refresh);shadow.append(nav);return node;
   }
