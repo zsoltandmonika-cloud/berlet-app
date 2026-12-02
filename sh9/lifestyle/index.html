@@ -238,13 +238,13 @@ function refreshLifestyleOnly(){
 (function(){
   'use strict';
   const mode=new URLSearchParams(location.search).get('smartHomeSkin');
-  if(mode!=='2'||!/Android/i.test(navigator.userAgent))return;
+  if(!['2','3'].includes(mode)||!/Android/i.test(navigator.userAgent))return;
   const tile=document.querySelector('a.tile.home');
   if(!tile||tile.getAttribute('href')!=='https://home.google.com/')return;
-  tile.setAttribute('href','intent://home.google.com/#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=org.mozilla.firefox;end');
-  tile.setAttribute('title','Golden Skin – Firefox pilot 2');
+  tile.setAttribute('href',mode==='3'?'android-app://org.mozilla.firefox/https/home.google.com/':'intent://home.google.com/#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=org.mozilla.firefox;end');
+  tile.setAttribute('title','Golden Skin – Firefox pilot '+mode);
   const badge=document.createElement('span');
-  badge.textContent='FIREFOX · PILOT 2';
+  badge.textContent='FIREFOX · PILOT '+mode;
   badge.style.cssText='position:absolute;bottom:5px;left:11px;font-size:8px;color:#eac78b;pointer-events:none';
   tile.append(badge);
 })();
