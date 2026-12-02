@@ -237,8 +237,10 @@ function setView({time,note,title,status,link,urgency="unknown"}){
  const t=document.getElementById("hhSmartMatchPinTimeV1"),
   n=document.getElementById("hhSmartMatchPinNoteV1");
  t.textContent=time;n.textContent=note;
- card.title=title||"Smart Match";
- card.setAttribute("aria-label",title||"Smart Match megnyitása");
+ const urgencyText={green:"Kényelmes indulás",amber:"Indulj most",red:"Várhatóan lekésted",unknown:"Indulási tartalék nem ismert"};
+ const description=(title||"Smart Match")+(status==="ready"?" · "+(urgencyText[urgency]||urgencyText.unknown):"");
+ card.title=description;
+ card.setAttribute("aria-label",description);
  card.href=link||FULL;
 }
 function currentLink(item){
@@ -325,13 +327,16 @@ function renderClock(){
  const time=clock(future.displayMs),isToday=future.date===budapestDay(now);
  const from=future.dir==="work"?"Otthonról":"Irodából";
  const leave=future.leaveMs!=null?clock(future.leaveMs):null;
- const reachable=future.match&&future.leaveMs!=null&&(!isToday||future.leaveMs>=now);
+ const urgency=departureUrgency(now,future.leaveMs,state.item.originSafetyMin,
+   future.dir==="other"?null:future.displayMs);
+ const reachable=future.match&&future.leaveMs!=null;
+ const lateText=urgency==="red"?" · késő":urgency==="amber"&&future.leaveMs<now?" · indulj":"";
  const note=future.dir==="work"&&leave?
   (isToday?"":"Holnap · ")+from+" "+leave+
    (future.tramLine&&Number.isFinite(future.tramDepartMs)?
     " · 🚋 "+future.tramLine+" "+clock(future.tramDepartMs):"")+
-   (future.leaveMs<now&&isToday?" · késő":""):
-  reachable?(isToday?"":"Holnap · ")+from+" "+leave:
+   lateText:
+  reachable?(isToday?"":"Holnap · ")+from+" "+leave+lateText:
    (isToday?"":"Holnap · ")+"Csatlakozás nélkül";
  const stop=future.stop||"260-as megálló";
  const title="Smart Match · "+stageText(state.item)+
@@ -344,9 +349,7 @@ function renderClock(){
  const label=document.getElementById(HOST_ID)?.querySelector(".hh-smart-match-pin-label");
  if(label)label.textContent=future.dir==="work"?"🚌 260 · CITRONELLA":
   future.dir==="home"?"🚌 260 · BÉCSI ÚT":"📌 SMART MATCH";
- setView({time,note,status:"ready",title,link,
-  urgency:departureUrgency(now,future.leaveMs,state.item.originSafetyMin,
-   future.dir==="other"?null:future.displayMs)});
+ setView({time,note,status:"ready",title,link,urgency});
 }
 async function updateSchedule({force=false}={}){
  if(!state.item||state.loading||!state.visible)return;
