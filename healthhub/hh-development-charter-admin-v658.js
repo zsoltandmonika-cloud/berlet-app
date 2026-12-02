@@ -56,6 +56,7 @@ function mount(){
  '<li>Külső, kötelező határ: szolgáltatói kvóta, jogi, biztonsági, adatvédelmi és technikai korlát. Tényszerű azonosítás és megengedett alternatíva, nem megkerülés.</li>'+
  '<li>Saját rendszerünk módosítható korlátja: jóváhagyott célhoz arányosan igazítandó, szükség esetén időszakos kivétellel; költség- és biztonságvédelem mellett.</li>'+
  '<li>Szakmai ajánlás: tanács, nem utasítás. Kockázat, költség és alternatíva látható; a felhasználó jogos döntési körében az ő döntése az irányadó.</li>'+
+ '<li><strong>Proaktív egyeztetés / No Surprises:</strong> minden, a cél teljesítését vagy a meglévő használatot érdemben befolyásoló új vagy módosuló belső korlátot, kvótát, konfigurációt, költséget és munkafolyamatot előre egyeztetünk: ok, várható hatás, alternatívák és javaslat. A felhasználó ne hibaüzenetből vagy elakadásból értesüljön. A váratlan külső hibát felfedezéskor azonnal jelezzük. A jóváhagyott célon belüli rutin műszaki döntések továbbra is delegáltak.</li>'+
  '<li>Jóváhagyás után nincs szükségtelen újraengedélyezés, önkényes szigorítás vagy célmódosítás. Az akadályokat előre jelezzük, hibáinkat vállaljuk.</li>'+
  '<li>Zero Waste: a meglévő komponensek és a felhasználó idejének védelme. Normál napi limit és egyszeri tömeges munka külön kezelendő.</li>'+
  '<li>Hatály: HealthHub és Smart Hub One. A korábbi adatvédelmi, klinikai, biztonsági, költségjóváhagyási és minőségellenőrzési kapuk változatlanok.</li>'+
