@@ -38,13 +38,13 @@ function paymentRag(data,now){
  if(!month)return 'neutral';
  const total=['rent','common','electricity','heat','water','parking'].reduce((s,k)=>s+number(month[k]),0);
  const paid=number(month.paid);
+ if(paid>0)return 'green';
  if(!(total>0))return 'neutral';
- if(paid>0&&paid>=total)return 'green';
  return Number(parts.day)<10?'amber':'red';
 }
 function paint(data,cached=false){
  const state=paymentRag(data,new Date());
- const status={green:'Befizetve',amber:'Befizetésre vár',red:'Fizetendő · 10. nap vagy később',neutral:'Nincs ellenőrizhető havi adat'}[state];
+ const status={green:'Befizetés rögzítve',amber:'Befizetésre vár',red:'Fizetendő · 10. nap vagy később',neutral:'Nincs ellenőrizhető havi adat'}[state];
  tile.dataset.rag=state;
  tile.title=status+(cached&&state!=='neutral'?' · utolsó szinkron alapján':'');
  tile.setAttribute('aria-label',label+' · '+tile.title);
