@@ -353,7 +353,7 @@ main{padding:9px 10px 112px}
     <section id="budget" class="screen">
       <div class="section-card">
         <b>💸 Kiadás tracker</b>
-        <div class="note">Excel-logika mobilra ültetve: kategória, alkategória, 500 Ft-os összeglépcső, havi összesítés.</div>
+        <div class="note">A rögzített lakásbefizetések és az igazolt Telekom-befizetések automatikusan megjelennek a havi kiadásokban.</div><div class="note" id="budgetLinkedStatus" aria-live="polite"></div>
       </div>
       <div class="budget-kpi-grid">
         <div class="budget-kpi"><span>Havi keret</span><b id="budgetLimit">—</b></div>
@@ -590,15 +590,74 @@ function loadExpenses(){
     return Array.isArray(parsed.expenses) ? parsed.expenses : [];
   } catch (e) { return []; }
 }
+// Linked payments are read-only projections, never written into the expense ledger.
+let telekomVerifiedPayments=[];
+let telekomPaymentReadState='unknown';
+function linkedBudgetRows(monthKey,manual,housing,receipts){
+  let rows=manual.slice(), conflict=false;
+  const paid=parseNum(housing?.paid);
+  if(paid>0){
+    rows=rows.filter(e=>!(e.category==='Lakhatás'&&e.subcategory==='Lakás fizetnivaló'));
+    rows.push({id:'housing:'+monthKey,month:monthKey,date:housing.paidDate||'',category:'Lakhatás',subcategory:'Lakás fizetnivaló',amount:paid,name:'Rögzített lakásbefizetés',payment:'',linked:true});
+  }
+  const seen=new Set(),verified=[];
+  for(const p of receipts){
+    if(!p||typeof p.id!=='string'||!p.id||seen.has(p.id)||!/^\d{4}-\d{2}-\d{2}$/.test(p.paidDate||'')||p.paidDate.slice(0,7)!==monthKey||typeof p.amount!=='number'||!Number.isFinite(p.amount)||p.amount<=0)continue;
+    seen.add(p.id);
+    verified.push({id:'telekom:'+p.id,month:monthKey,date:p.paidDate,category:'Telekom',subcategory:'Telekom összevont számla',amount:p.amount,name:'Igazolt Telekom-befizetés',payment:'',linked:true});
+  }
+  if(verified.length){
+    const old=rows.filter(e=>e.category==='Telekom');
+    const sum=a=>a.reduce((s,e)=>s+parseNum(e.amount),0);
+    const unmatched=verified.slice();
+    const matched=old.every(e=>{const i=unmatched.findIndex(p=>p.amount===parseNum(e.amount));if(i<0)return false;unmatched.splice(i,1);return true});
+    if(!old.length||matched||sum(old)===sum(verified)){
+      rows=rows.filter(e=>e.category!=='Telekom').concat(verified);
+    }else{
+      // Ambiguous legacy overlap: preserve manual figures until reconciled, never double-count.
+      conflict=true;
+    }
+  }
+  return {rows,conflict};
+}
+function budgetProjection(monthKey){
+  return linkedBudgetRows(monthKey,expenseEntries.filter(e=>e.month===monthKey),months.find(m=>m.key===monthKey),telekomVerifiedPayments);
+}
 function selectedMonthExpenseEntries(){
-  return expenseEntries.filter(e => e.month === currentKey);
+  return budgetProjection(currentKey).rows;
 }
 function sumExpensesForMonth(monthKey){
-  return expenseEntries.filter(e => e.month === monthKey).reduce((s,e)=>s+parseNum(e.amount),0);
+  return budgetProjection(monthKey).rows.reduce((s,e)=>s+parseNum(e.amount),0);
 }
-function sumExpensesByCategory(monthKey, category){
-  return expenseEntries.filter(e => e.month === monthKey && e.category === category).reduce((s,e)=>s+parseNum(e.amount),0);
+function sumExpensesByCategory(monthKey,category){
+  return budgetProjection(monthKey).rows.filter(e=>e.category===category).reduce((s,e)=>s+parseNum(e.amount),0);
 }
+let telekomPaymentBusy=false;
+async function refreshLinkedTelekomPayments(){
+  if(telekomPaymentBusy||document.hidden||!el('budget')?.classList.contains('active'))return;
+  telekomPaymentBusy=true;
+  try{
+    const auth=JSON.parse(sessionStorage.getItem('sho_lakas_session_v2')||'null');
+    if(!auth?.access||Number(auth.until)<=Date.now()+60000)throw Error('OneDrive session');
+    const graph=async path=>{const r=await fetch('https://graph.microsoft.com/v1.0'+path,{headers:{Authorization:'Bearer '+auth.access},cache:'no-store',signal:AbortSignal.timeout(8000)});if(!r.ok)throw Error('OneDrive');return r.json()};
+    const me=await graph('/me?$select=mail,userPrincipalName');
+    if(![me.mail,me.userPrincipalName].some(x=>String(x||'').trim().toLowerCase()==='zsolt.monika@outlook.com'))throw Error('OneDrive account');
+    let item=await graph('/me/drive/root:/Appok/Lak%C3%A1s%20Fizetnival%C3%B3k/telekom-rag-status.json');
+    if(!item['@microsoft.graph.downloadUrl']&&item.id)item=await graph('/me/drive/items/'+encodeURIComponent(item.id));
+    const url=item['@microsoft.graph.downloadUrl'];
+    if(!/^https:\/\//i.test(url||''))throw Error('OneDrive URL');
+    const r=await fetch(url,{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(8000)});
+    if(!r.ok)throw Error('OneDrive status');
+    const data=await r.json();
+    if(data?.version!==1||!['manual','outlook'].includes(data.source))throw Error('OneDrive data');
+    telekomVerifiedPayments=data.source==='outlook'&&Array.isArray(data.paidPayments)?data.paidPayments:[];
+    telekomPaymentReadState='ready';
+  }catch(_){telekomVerifiedPayments=[];telekomPaymentReadState='unknown'}
+  finally{telekomPaymentBusy=false;renderBudget()}
+}
+window.addEventListener('pageshow',refreshLinkedTelekomPayments);
+window.addEventListener('focus',refreshLinkedTelekomPayments);
+document.addEventListener('visibilitychange',refreshLinkedTelekomPayments);
 function todayIso(){ return new Date().toISOString().slice(0,10); }
 function monthFromDate(dateStr){ return (dateStr || todayIso()).slice(0,7); }
 function escapeHtml(v){
@@ -888,6 +947,9 @@ function removeSubcategory(){
 }
 function renderBudget(){
   initBudgetInputs();
+  const projection=budgetProjection(currentKey);
+  const linkedStatus=el('budgetLinkedStatus');
+  if(linkedStatus)linkedStatus.textContent=projection.conflict?'Telekom: kézi és igazolt adatok egyezése még nem egyértelmű; a kézi összeget nem duplázzuk.':telekomPaymentReadState==='ready'?'Automatikus tételek · Lakás és Telekom':'Telekom: igazolt befizetések betöltése OneDrive-kapcsolattal.';
   const spent = sumExpensesForMonth(currentKey);
   const left = EXPENSE_BUDGET_LIMIT - spent;
   if(el('budgetLimit')) el('budgetLimit').textContent = huf(EXPENSE_BUDGET_LIMIT);
@@ -895,8 +957,8 @@ function renderBudget(){
   if(el('budgetLeft')) el('budgetLeft').textContent = huf(left);
   const summary = el('expenseSummary');
   if(summary){
-    summary.innerHTML = Object.keys(EXPENSE_CATEGORY_BUDGETS).map(cat => {
-      const budget = EXPENSE_CATEGORY_BUDGETS[cat];
+    summary.innerHTML = [...new Set([...Object.keys(EXPENSE_CATEGORY_BUDGETS),...projection.rows.filter(e=>e.linked).map(e=>e.category)])].map(cat => {
+      const budget = EXPENSE_CATEGORY_BUDGETS[cat]||0;
       const actual = sumExpensesByCategory(currentKey, cat);
       const diff = budget - actual;
       const status = diff >= 0 ? 'OK' : 'Túllépés';
@@ -905,8 +967,8 @@ function renderBudget(){
   }
   const list = el('expenseList');
   if(list){
-    const rows = selectedMonthExpenseEntries().slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,30);
-    list.innerHTML = rows.length ? rows.map(e => `<div class="expense-row"><div><b>${escapeHtml(e.category)} · ${escapeHtml(e.subcategory)}</b><div class="meta">${escapeHtml(e.date)} · ${escapeHtml(e.name || 'kiadás')} · ${escapeHtml(e.payment || '')}${e.note ? ' · ' + escapeHtml(e.note) : ''}</div></div><div><div class="amt">${huf(e.amount)}</div><button class="mini-delete" onclick="deleteExpense('${e.id}')">Törlés</button></div></div>`).join('') : '<div class="note">Még nincs rögzített kiadás ebben a hónapban.</div>';
+    const rows = projection.rows.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,30);
+    list.innerHTML = rows.length ? rows.map(e => `<div class="expense-row"><div><b>${escapeHtml(e.category)} · ${escapeHtml(e.subcategory)}</b><div class="meta">${escapeHtml(e.date)} · ${escapeHtml(e.name || 'kiadás')} · ${escapeHtml(e.payment || '')}${e.note ? ' · ' + escapeHtml(e.note) : ''}</div></div><div><div class="amt">${huf(e.amount)}</div>${e.linked?'<span class="meta">Automatikus</span>':`<button class="mini-delete" onclick="deleteExpense('${e.id}')">Törlés</button>`}</div></div>`).join('') : '<div class="note">Még nincs rögzített kiadás ebben a hónapban.</div>';
   }
 }
 function saveExpense(){
@@ -995,7 +1057,7 @@ function renderGoldenDashboard(){
   const icon={rent:'⌂',common:'▥',electricity:'ϟ',heat:'♨',water:'≈',parking:'▣'};
   const billRows=fields.filter(([k])=>k!=='paid' && r[k]!=null && parseNum(r[k])>0);
   // Do not fabricate Telecom charges. Telecom lives in the actual expense ledger.
-  const telecomRows=selectedMonthExpenseEntries().filter(e=>e.category==='Telekom' && parseNum(e.amount)>0);
+  const telecomRows=expenseEntries.filter(e=>e.month===currentKey&&e.category==='Telekom' && parseNum(e.amount)>0);
   const values=billRows.map(([k,label])=>`<div class="pixel-bill"><div class="pixel-bill-main"><span class="pixel-bill-symbol" aria-hidden="true">${icon[k]||'▣'}</span><div class="pixel-bill-name"><strong>${escapeHtml(label)}</strong><small>Havi nyilvántartás · ${escapeHtml(r.label)}</small></div></div><span class="pixel-bill-amount">${huf(r[k])}</span></div>`);
   telecomRows.forEach(e=>{values.push(`<div class="pixel-bill"><div class="pixel-bill-main"><span class="pixel-bill-symbol" aria-hidden="true" style="background:linear-gradient(145deg,#e81482,#5b1c59)">T</span><div class="pixel-bill-name"><strong>Telekom</strong><small>${escapeHtml(e.name||e.subcategory||'Összevont számla')} · kiadás</small></div></div><span class="pixel-bill-amount">${huf(e.amount)}</span></div>`);});
   container.innerHTML=values.join('') || '<div class="pixel-bill-empty">Ehhez a hónaphoz még nincs rögzített fizetnivaló.</div>';
@@ -1010,6 +1072,7 @@ function switchTab(tab){
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   el(tab).classList.add('active');
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
+  if(tab==='budget')void refreshLinkedTelekomPayments();
 }
 function showSaved(){
   const msg=el('saveMsg');
