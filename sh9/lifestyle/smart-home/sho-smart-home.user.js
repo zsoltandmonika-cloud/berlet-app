@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         SHO Google Home – Golden Mobile Pilot
 // @namespace    sho.local
-// @version      1.2.0
-// @description  SHO centrally managed Golden Skin + Reverse Shell; native controls unchanged
+// @version      1.3.0
+// @description  SHO Golden Tiles + compact mobile shell; native controls unchanged
 // @match        https://home.google.com/*
 // @noframes
 // @run-at       document-idle
@@ -300,6 +300,33 @@ GM_addStyle("/* SHO Quiet Luxury — visual layer only. No replacement controls.
     height:auto!important;min-height:var(--sho-ota-min-height,64px)!important;align-self:start!important;
   }
 }
+/* SHO Golden Tile finish: clean single-card wrappers, warm gold trim, champagne ON state. */
+html[data-sho-home="on"] [data-sho-surface="card"]{
+  border-radius:18px!important;
+  box-shadow:inset 0 0 0 1px rgba(207,176,121,var(--sho-ota-border,.72)),0 5px 14px #0005!important;
+}
+html[data-sho-home="on"] [data-sho-surface="card"][data-sho-neutral="yes"]{
+  background:linear-gradient(145deg,#293643,#131e2a 72%,#101923)!important;
+  color:#f0e5d1!important;
+}
+html[data-sho-home="on"] [data-sho-surface="card"][data-sho-light="off"]{
+  background:linear-gradient(145deg,#202d3a,#101a26 76%)!important;
+  color:#c7d0d8!important;
+  box-shadow:inset 0 0 0 1px rgba(207,176,121,var(--sho-ota-off-border,.48)),0 5px 14px #0005!important;
+}
+html[data-sho-home="on"] [data-sho-surface="card"][data-sho-light="on"]{
+  background:radial-gradient(ellipse at 84% 0%,rgba(255,215,145,calc(var(--sho-lamp-glow,.25)*.55)),transparent 82%),linear-gradient(135deg,#55452f,#27333d 62%,#172532)!important;
+  color:#fff4df!important;
+  box-shadow:inset 0 0 0 1px rgba(246,216,159,max(var(--sho-ota-on-floor,.72),var(--sho-border-glow,.62))),inset 0 1px #fff3,0 0 16px rgba(231,184,100,calc(var(--sho-lamp-halo,.16)*.65))!important;
+}
+@media(max-width:1100px){
+  html[data-sho-home="on"] [data-sho-room-wrap="yes"]:not([data-sho-surface="card"]){
+    background:transparent!important;background-color:transparent!important;
+    border-color:transparent!important;box-shadow:none!important;outline:0!important;
+    min-height:0!important;height:auto!important;padding:0!important;
+  }
+}
+
   `;
   const observed = new WeakSet();
   const sheets = new WeakSet();
@@ -439,10 +466,22 @@ GM_addStyle("/* SHO Quiet Luxury — visual layer only. No replacement controls.
       for(const x of kids){x.dataset.shoRoomItem='yes';tagged.add(x);}
     }
   }
+  function markCardWrappers(selected){
+    // Mark only one-card presentation wrappers, never a room grid or a native control.
+    for(const card of selected){
+      let node=card.parentElement;
+      for(let depth=0;node&&depth<2;depth++,node=node.parentElement){
+        if(node===document.body||node===html||skip(node)||node.matches('button,a,[role="button"],details,summary,header,nav,[role="dialog"]'))break;
+        const cards=node.querySelectorAll('[data-sho-surface="card"]');
+        if(cards.length!==1||cards[0]!==card)break;
+        node.dataset.shoRoomWrap='yes';tagged.add(node);
+      }
+    }
+  }
   function scan(){
     pending=false;
     // Remove only our own markers before re-reading the original visual states.
-    for(const e of tagged){delete e.dataset.shoSurface;delete e.dataset.shoNeutral;delete e.dataset.shoLight;delete e.dataset.shoDimmer;delete e.dataset.shoBrightness;delete e.dataset.shoPercent;delete e.dataset.shoRoomGrid;delete e.dataset.shoRoomItem;delete e.dataset.shoRoomOpen;} tagged.clear();
+    for(const e of tagged){delete e.dataset.shoSurface;delete e.dataset.shoNeutral;delete e.dataset.shoLight;delete e.dataset.shoDimmer;delete e.dataset.shoBrightness;delete e.dataset.shoPercent;delete e.dataset.shoRoomGrid;delete e.dataset.shoRoomItem;delete e.dataset.shoRoomOpen;delete e.dataset.shoRoomWrap;} tagged.clear();
     if(!/\/devices(?:\/|$)/.test(location.pathname)){delete html.dataset.shoHome;return;}
     html.dataset.shoHome='on';
     const roots=[document], all=[];
@@ -485,6 +524,7 @@ GM_addStyle("/* SHO Quiet Luxury — visual layer only. No replacement controls.
     // Prefer the outer existing tile, not its nested switch, icon or button.
     for(const item of candidates){if(selected.some(p=>composedContains(p,item.e)))continue;selected.push(item.e);const active=item.e.matches('[aria-pressed="true"],[aria-checked="true"],[aria-selected="true"]')||!!item.e.querySelector('[aria-pressed="true"],[aria-checked="true"],[aria-selected="true"]');tag(item.e,'card',!active&&neutral(item.s.backgroundColor));if(item.light)decorateLight(item.e);}
     markRoomGrids(selected);
+    markCardWrappers(selected);
   }
   function schedule(){if(!pending){pending=true;setTimeout(scan,120);}}
   const observer=new MutationObserver(schedule);
