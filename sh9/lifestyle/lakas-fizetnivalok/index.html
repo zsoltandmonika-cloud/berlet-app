@@ -407,7 +407,7 @@ main{padding:9px 10px 112px}
     <section id="report" class="screen">
       <div class="section-card"><b>2026 havi összesítő</b><div class="note">Helyi adatból töltve. A felhőben lévő adatok első letöltése után válik elérhetővé az ellenőrzött mentés.</div></div>
       <div class="section-card">
-        <b>OneDrive webes szinkron · tesztüzem · először letöltés, utána mentés</b>
+        <b>OneDrive szinkron · első egyeztetés után automatikus frissítés</b>
         <div id="oneDriveStatus" class="note">Nincs bejelentkezve. A helyi mentés ettől függetlenül működik.</div>
         <div id="oneDriveAccountBadge" role="status" aria-live="polite" class="note" style="padding:10px 12px;margin:10px 0;border:1px solid rgba(210,169,101,.28);border-radius:11px;background:rgba(210,169,101,.08);color:#d4b681;font-weight:700">🔒 OneDrive-fiók: nincs ellenőrzött bejelentkezés</div>
         <div class="sync-actions">
@@ -434,7 +434,7 @@ main{padding:9px 10px 112px}
     </div>
   </nav>
 </div>
-<script src="./onedrive-web-bridge.js" defer></script>
+<script src="./onedrive-web-bridge.js?v=20261202-safe-sync-v2" defer></script>
 <script>
 const STORAGE_KEY = "lakas_fizetnivalok_v1_1";
 const AUTO_SYNC_ENABLED = true;
@@ -1188,8 +1188,10 @@ window.applyOneDriveData = function(json){
     renderAll();
     showSaved();
     oneDriveStatus('OneDrive adat és elérhető fotók betöltve, helyben elmentve.');
+    return true;
   }catch(e){
     oneDriveStatus('OneDrive adat betöltési hiba: ' + e.message);
+    return false;
   }
 };
 
