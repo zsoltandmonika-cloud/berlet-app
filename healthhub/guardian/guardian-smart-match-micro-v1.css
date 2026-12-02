@@ -166,3 +166,49 @@ html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
   text-align:center!important;
  }
 }
+
+/* Smart Match RAG: one palette for both existing Family Guard displays.
+   Only ready cards receive urgency colors; missing estimates are neutral. */
+:is(#guardianSmartMatchMicroV1,#hhSmartMatchPinV1)[data-urgency="green"]{
+ --sm-rag-bg:linear-gradient(145deg,#c5ffe4,#a1eccb);
+ --sm-rag-edge:#90ffd7;--sm-rag-ink:#083d37;
+}
+:is(#guardianSmartMatchMicroV1,#hhSmartMatchPinV1)[data-urgency="amber"]{
+ --sm-rag-bg:linear-gradient(145deg,#fff1ce,#ffd590);
+ --sm-rag-edge:#ffe7ab;--sm-rag-ink:#65400c;
+}
+:is(#guardianSmartMatchMicroV1,#hhSmartMatchPinV1)[data-urgency="red"]{
+ --sm-rag-bg:linear-gradient(145deg,#ffe3e5,#ffb9c3);
+ --sm-rag-edge:#ffd0d8;--sm-rag-ink:#751e32;
+}
+:is(#guardianSmartMatchMicroV1,#hhSmartMatchPinV1)[data-urgency="unknown"]{
+ --sm-rag-bg:linear-gradient(145deg,#e1edf6,#c8d9ed);
+ --sm-rag-edge:#d7e6f7;--sm-rag-ink:#29445c;
+}
+html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
+.hh-smart-match-micro-v1[data-status="ready"][data-urgency]{
+ background:var(--sm-rag-bg)!important;
+ box-shadow:inset 0 0 0 1px var(--sm-rag-edge),inset 0 1px rgba(255,255,255,.74)!important;
+ color:var(--sm-rag-ink)!important;
+}
+html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
+.hh-smart-match-micro-v1[data-status="ready"][data-urgency]
+:is(.hh-smm-heading-v1,.hh-smm-source-v2,.hh-smm-route-v1,.hh-smm-note-v1,.hh-smm-transfer-v2,.hh-smm-time-v1){
+ color:var(--sm-rag-ink)!important;text-shadow:none!important;
+}
+/* Lower card: recolor the existing full time capsule, not the surrounding
+   dark control grid, map, Smart Location switch or other controls. */
+html body .shell>main>#hhTransitPanel.hh-transit-panel #hhBkkLiveBarV796
+>#hhSmartMatchPinV1[data-state="ready"][data-urgency]::after,
+html:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"]>main>
+#hhTransitPanel.hh-transit-panel #hhBkkLiveBarV796>#hhSmartMatchPinV1[data-state="ready"][data-urgency]::after{
+ background:var(--sm-rag-bg)!important;
+ border-color:var(--sm-rag-edge)!important;
+ box-shadow:inset 0 1px rgba(255,255,255,.74)!important;
+}
+html body .shell>main>#hhTransitPanel.hh-transit-panel #hhBkkLiveBarV796
+>#hhSmartMatchPinV1[data-state="ready"][data-urgency] :is(strong,span),
+html:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"]>main>
+#hhTransitPanel.hh-transit-panel #hhBkkLiveBarV796>#hhSmartMatchPinV1[data-state="ready"][data-urgency] :is(strong,span){
+ color:var(--sm-rag-ink)!important;text-shadow:none!important;
+}
