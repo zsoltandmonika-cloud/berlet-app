@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "revision": "2026-12-02.3",
+  "revision": "2026-12-02.4",
   "gapPx": 6,
   "simpleMinHeightPx": 64,
   "borderOpacity": 0.72,
