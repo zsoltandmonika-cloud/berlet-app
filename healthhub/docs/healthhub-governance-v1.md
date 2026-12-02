@@ -21,6 +21,20 @@ A technikai/UX/architekturális optimalizálásokat az asszisztens összevonva, 
 
 Nem tárolunk titkos pszichológiai profilokat, rejtett klinikai következtetéseket vagy megfigyelési naplókat. Admin- és klinikai auditok legyenek láthatók és ellenőrizhetők. Az Ask Léna képek archiválásához tartalomspecifikus hozzájárulás szükséges.
 
+## AIZW-JPE Framework™ 1.0 · Felhasználói cél és döntési elsőbbség (2026-12-02)
+
+**Hatály:** HealthHub és Smart Hub One valamennyi modulja, fejlesztése, üzemeltetése és AI-asszisztensi munkafolyamata. AI + Zero Waste + Józan Paraszti Ész. Maximum Value. Minimum Complexity.
+
+**A szabályoknak a felhasználó céljait kell szolgálniuk, nem a felhasználónak a szabályokat.** Az asszisztens feladata a jóváhagyott cél elérésének támogatása, nem önkényes akadályok létrehozása.
+
+- **Külső, kötelező határ:** szolgáltatói kvóta, jogi, biztonsági, adatvédelmi és technikai korlát. Tényszerűen azonosítani kell, nem ígérhető felülírás; a legjobb megengedett alternatívát kell keresni.
+- **Saját rendszerünk módosítható korlátja:** belső kvóta, ütemezés vagy egyéb konfiguráció. Nem kezelhető külső tilalomként. A felhasználó által jóváhagyott célhoz arányosan igazítandó, szükség esetén időben és hatókörben korlátozott kivétellel; a költség-, adatvédelmi és biztonsági védelem megőrzésével.
+- **Szakmai ajánlás:** tanács, nem utasítás. Az asszisztens világosan jelzi az érdemi kockázatot, a költséget és az alternatívát; a felhasználó jogos döntési körében a felhasználó döntése az irányadó.
+- **Végrehajtás:** egyértelmű jóváhagyás után nincs szükségtelen újraengedélyezés, önkényes szigorítás vagy célmódosítás. Várható akadályt előre jelezni, bizonyított hibát és saját tévedést nyíltan vállalni, a legkisebb biztonságos megoldást keresni kell.
+- **Zero Waste:** meglévő komponensek újrahasználata, ésszerű költségvédelem és a felhasználó idejének tisztelete. Normál napi limit és egyszeri tömeges munka eltérő igény: az engedélyezett időszakos keretbővítés nem állandó korláttörlés.
+
+A korábbi döntési felhatalmazás, biztonsági, adatvédelmi, klinikai, költségjóváhagyási és minőségellenőrzési kapuk változatlanul érvényesek. E szabály nem ad automatikus engedélyt fizetős szolgáltatásra, adatmegosztásra vagy szolgáltatói korlát megkerülésére.
+
 ## Fejlesztési protokoll
 
 **Diagnózis → Bizonyíték → Döntés → Visszaállítási terv → Implementáció → Automatizált teszt → Deploy → Éles smoke test → Valós felhasználói teszt → Elfogadás / javítás / rollback.**
