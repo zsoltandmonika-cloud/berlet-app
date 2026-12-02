@@ -105,22 +105,50 @@ setInterval(refreshRag,60000);
 refreshRag();
 })();
 
-// Temporary, manually verified Telekom status. No live mailbox integration yet.
+// Private Telekom status, read-only, using the existing OneDrive session.
 (function(){
- const tile=document.getElementById('telekomTile');
+ const tile=document.getElementById('telekomTile'), sub=tile.querySelector('small');
  const checkedDate='2026-12-02';
- function statusForDate(date){return date===checkedDate?'green':'neutral'}
- function paint(){
-  const parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Budapest',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(p=>[p.type,p.value]));
-  const state=statusForDate(parts.year+'-'+parts.month+'-'+parts.day);
+ const dateKey=()=>{const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Budapest',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(x=>[x.type,x.value]));return p.year+'-'+p.month+'-'+p.day};
+ function statusForDate(data,today){
+  if(data?.version===1&&data.source==='outlook'&&['green','amber','red'].includes(data.state)){
+   if(data.state==='green')return data.checkedDate===today?'green':'neutral';
+   if(data.state==='amber'&&Array.isArray(data.openInvoices)&&data.openInvoices.some(x=>/^\d{4}-\d{2}-\d{2}$/.test(x.dueDate||'')&&x.dueDate<today))return 'red';
+   return data.state;
+  }
+  return today===checkedDate?'green':'neutral';
+ }
+ function paint(data){
+  const state=statusForDate(data,dateKey());
   tile.dataset.rag=state;
-  tile.title=state==='green'?'Nincs befizetésre váró számla · manuálisan ellenőrizve: 2026.12.02.':'Nincs friss, ellenőrzött számlainformáció';
+  sub.textContent=state==='amber'?'Új számla érkezett ›':state==='red'?'Lejárt fizetési határidő ›':'Fizetnivalók ›';
+  tile.title=state==='amber'?'Új Telekom-számla érkezett · Outlook':state==='red'?'Lejárt fizetési határidő · Outlook':state==='green'?(data?.source==='outlook'?'Befizetve · Outlook':'Nincs befizetésre váró számla · manuálisan ellenőrizve: 2026.12.02.'):'Nincs friss, ellenőrzött számlainformáció';
   tile.setAttribute('aria-label','Telekom · '+tile.title);
  }
- window.addEventListener('pageshow',paint);
- document.addEventListener('visibilitychange',()=>{if(!document.hidden)paint()});
- document.getElementById('refresh').addEventListener('click',paint);
- setInterval(paint,60000);
- paint();
+ let busy=false;
+ async function refresh(){
+  if(busy||document.hidden)return;busy=true;
+  try{
+   const auth=JSON.parse(sessionStorage.getItem('sho_lakas_session_v2')||'null');
+   if(!auth?.access||Number(auth.until)<=Date.now()+60000){paint(null);return}
+   const graph=async path=>{const r=await fetch('https://graph.microsoft.com/v1.0'+path,{headers:{Authorization:'Bearer '+auth.access},cache:'no-store',signal:AbortSignal.timeout(8000)});if(!r.ok)throw Error('OneDrive');return r.json()};
+   const me=await graph('/me?$select=mail,userPrincipalName');
+   if(![me.mail,me.userPrincipalName].some(x=>String(x||'').trim().toLowerCase()==='zsolt.monika@outlook.com')){paint(null);return}
+   let item=await graph('/me/drive/root:/Appok/Lak%C3%A1s%20Fizetnival%C3%B3k/telekom-rag-status.json');
+   if(!item['@microsoft.graph.downloadUrl']&&item.id)item=await graph('/me/drive/items/'+encodeURIComponent(item.id));
+   const url=item['@microsoft.graph.downloadUrl'];
+   if(!/^https:\/\//i.test(url||'')){paint(null);return}
+   const r=await fetch(url,{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(8000)});
+   if(!r.ok)throw Error('OneDrive status');
+   paint(await r.json());
+  }catch(_){paint(null)}finally{busy=false}
+ }
+ paint(null);
+ window.addEventListener('pageshow',refresh);
+ window.addEventListener('focus',refresh);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+ document.getElementById('refresh').addEventListener('click',refresh);
+ setInterval(refresh,60000);
+ refresh();
 })();
 </script></body></html>
