@@ -947,8 +947,8 @@ function renderReport(){
 function dashboardPaymentRag(r,now){
   const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Budapest',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now).map(x=>[x.type,x.value]));
   const month=p.year+'-'+p.month, amount=total(r), paid=parseNum(r.paid);
+  if(paid>0)return 'green';
   if(!(amount>0))return 'neutral';
-  if(paid>0&&paid>=amount)return 'green';
   if(r.key>month)return 'neutral';
   if(r.key<month)return 'red';
   return Number(p.day)<10?'amber':'red';
@@ -958,7 +958,7 @@ function paintDashboardPaymentRag(){
   if(!tile)return;
   const state=dashboardPaymentRag(current(),new Date());
   tile.dataset.rag=state;
-  tile.title={green:'Befizetve',amber:'Befizetésre vár',red:'Fizetendő · határidő elérve',neutral:'Nincs aktuális fizetési státusz'}[state];
+  tile.title={green:'Befizetés rögzítve',amber:'Befizetésre vár',red:'Fizetendő · határidő elérve',neutral:'Nincs aktuális fizetési státusz'}[state];
   tile.setAttribute('aria-label','Havi fizetnivalók megnyitása · '+tile.title);
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)paintDashboardPaymentRag()});
