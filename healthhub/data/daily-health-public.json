@@ -1,24 +1,24 @@
 {
   "schema": "healthhub.daily-health-public/1",
-  "date": "2026-12-01",
-  "generatedAt": "2026-12-01T12:02:19+01:00",
+  "date": "2026-12-02",
+  "generatedAt": "2026-12-02T18:40:34+01:00",
   "location": "Budapest",
   "weather": {
     "available": true,
-    "observedAt": "2026-12-01T12:00",
-    "temperature": 0.0,
-    "apparentTemperature": -3.1,
-    "daytimeMaxFeelsLike": -2.4,
+    "observedAt": "2026-12-02T18:30",
+    "temperature": -3.5,
+    "apparentTemperature": -7.2,
+    "daytimeMaxFeelsLike": -4.6,
     "uvMax": 1.6,
-    "pressureHpa": 1039.5,
-    "pressureChange6h": 0.2,
-    "windGust": 9.7
+    "pressureHpa": 1037.4,
+    "pressureChange6h": -1.4,
+    "windGust": 11.2
   },
   "air": {
     "available": true,
-    "observedAt": "2026-12-01T12:00",
-    "aqi": 44.0,
-    "pm25": 22.7,
+    "observedAt": "2026-12-02T18:00",
+    "aqi": 77.0,
+    "pm25": 84.8,
     "pollen": {
       "available": true,
       "name": "Éger",
@@ -33,7 +33,14 @@
     "periodEnd": "2026-10-25",
     "signals": []
   },
-  "alerts": [],
+  "alerts": [
+    {
+      "key": "air",
+      "level": "watch",
+      "title": "Kedvezőtlen levegőminőség",
+      "explanation": "Az érzékenyek mérsékeljék az intenzív kültéri terhelést."
+    }
+  ],
   "methodology": "Szabályalapú, tájékoztató összefoglaló, nem orvosi diagnózis, AI-modell vagy gyógyszerrendelés.",
   "sources": [
     {
