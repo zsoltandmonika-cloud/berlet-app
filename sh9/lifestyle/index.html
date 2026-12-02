@@ -234,13 +234,19 @@ function refreshLifestyleOnly(){
 </script>
 <script async src="/berlet-app/sh9/shared/sho-refresh-sound-v1.js?v=1"></script>
 <script id="smart-home-skin-pilot-v1">
-/* Opt-in Android test only. Default Google Home link stays untouched. */
+/* Opt-in Android test only; explicit package, no silent web fallback. */
 (function(){
   'use strict';
-  if(new URLSearchParams(location.search).get('smartHomeSkin')!=='1'||!/Android/i.test(navigator.userAgent))return;
+  const mode=new URLSearchParams(location.search).get('smartHomeSkin');
+  if(mode!=='2'||!/Android/i.test(navigator.userAgent))return;
   const tile=document.querySelector('a.tile.home');
   if(!tile||tile.getAttribute('href')!=='https://home.google.com/')return;
-  tile.setAttribute('href','intent://home.google.com/#Intent;scheme=https;action=android.intent.action.VIEW;package=org.mozilla.firefox;S.browser_fallback_url=https%3A%2F%2Fhome.google.com%2F;end');
+  tile.setAttribute('href','intent://home.google.com/#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=org.mozilla.firefox;end');
+  tile.setAttribute('title','Golden Skin – Firefox pilot 2');
+  const badge=document.createElement('span');
+  badge.textContent='FIREFOX · PILOT 2';
+  badge.style.cssText='position:absolute;bottom:5px;left:11px;font-size:8px;color:#eac78b;pointer-events:none';
+  tile.append(badge);
 })();
 </script>
 </body></html>
