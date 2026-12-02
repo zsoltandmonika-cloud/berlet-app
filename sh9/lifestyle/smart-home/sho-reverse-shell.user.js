@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         SHO Smart Home – Reverse Shell
 // @namespace    sho.local
-// @version      0.1.1
-// @description  Local SHO navigation on Google Home; companion to Golden Mobile Pilot
+// @version      0.1.2
+// @description  Independent mobile SHO navigation dock; no Google DOM selector dependency
 // @match        https://home.google.com/*
 // @noframes
 // @run-at       document-idle
@@ -13,113 +13,62 @@
 
 (() => {
   'use strict';
-  if (location.origin !== 'https://home.google.com' ||
-      !(/Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 0 && innerWidth <= 1200))) return;
-  const SHO = 'https://zsoltandmonika-cloud.github.io/berlet-app/sh9/';
-  const ID = 'sho-reverse-shell';
-  const theme = `
-    :host{display:block;flex:0 0 auto;grid-column:1/-1;min-width:0;width:100%;box-sizing:border-box;color:#f5e9d1;font:14px/1.35 system-ui,sans-serif}
+  if(location.origin !== 'https://home.google.com') return;
+  const SHO='https://zsoltandmonika-cloud.github.io/berlet-app/sh9/';
+  const ID='sho-reverse-shell-dock';
+  let dock=null,observer=null;
+  const css=`
+    :host{color-scheme:dark;font:14px/1.3 system-ui,sans-serif}
     *{box-sizing:border-box}
-    nav{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 10px;background:linear-gradient(120deg,#29251f,#13212e 72%);border:1px solid #c8a46c66;border-radius:13px;margin:6px 0 10px;box-shadow:0 4px 12px #0005}
-    .title{flex:1;min-width:0;font-size:15px;font-weight:750;letter-spacing:.015em}
-    small{display:block;color:#dbb978;font-size:9px;letter-spacing:.12em;font-weight:800}
-    a,button{display:flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:6px 10px;background:#17212d;color:#efd09a;border:1px solid #bba06c66;border-radius:10px;font:700 12px system-ui,sans-serif;text-decoration:none;cursor:pointer}
-    a:focus-visible,button:focus-visible{outline:2px solid #f1d59d;outline-offset:2px}
-    .bottom{justify-content:center;margin:10px 0 6px}
-    .bottom a,.bottom button{flex:1}
-    @media(min-width:650px){nav{padding:10px 16px}.title{font-size:18px}}
+    nav{display:flex;align-items:center;gap:6px;padding:7px;background:linear-gradient(130deg,#30291f,#111c2a 66%);border:1px solid #c6a66f;border-radius:16px;box-shadow:0 6px 24px #000b;color:#f4e4c4}
+    .brand{flex:1;min-width:0;font:800 12px/1.2 system-ui,sans-serif}
+    small{display:block;color:#deb978;font-size:9px;letter-spacing:.08em;margin-bottom:3px}
+    a,button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:6px;background:#1a2532;color:#f1d29a;border:1px solid #bba06c80;border-radius:10px;font:700 11px/1.1 system-ui,sans-serif;text-decoration:none;cursor:pointer}
+    button:focus-visible,a:focus-visible{outline:2px solid #f1d59d;outline-offset:2px}
+    .hidden{display:none!important}
+    @media(min-width:650px){nav{gap:10px;padding:9px}.brand{font-size:15px}a,button{padding:9px 13px}}
   `;
-  let timer=0, host=null, foot=null;
-  function element(tag,text){const e=document.createElement(tag);if(text)e.textContent=text;return e}
-  function link(label,url){const a=element('a',label);a.href=url;return a}
-  function mount(part){
-    const box=document.createElement('sho-shell-'+part);
-    box.id=ID+'-'+part;
-    const root=box.attachShadow({mode:'closed'});
-    const style=element('style',theme);
-    const nav=element('nav');nav.setAttribute('aria-label','SHO navigáció');
-    if(part==='top'){
-      const back=link('‹',SHO+'lifestyle/');back.setAttribute('aria-label','Háztartás');
-      const title=element('div');title.className='title';title.append(element('small','SHO · HOUSEHOLD'),document.createTextNode('Okos otthon'));
-      const home=link('Főoldal',SHO);
-      const refresh=element('button','↻');refresh.type='button';refresh.setAttribute('aria-label','Frissítés');refresh.addEventListener('click',()=>location.reload());
-      nav.append(back,title,home,refresh);
-    }else{
-      nav.className='bottom';
-      const refresh=element('button','↻ Frissítés');refresh.type='button';refresh.addEventListener('click',()=>location.reload());
-      nav.append(link('Főoldal',SHO),link('Háztartás',SHO+'lifestyle/'),refresh);
-    }
-    root.append(style,nav);return box;
-  }
-  const visible=e=>{
-    const r=e.getBoundingClientRect(),s=getComputedStyle(e);
-    return r.width>0&&r.height>0&&s.display!=='none'&&s.visibility!=='hidden';
-  };
-  const flow=e=>{
-    const s=getComputedStyle(e);
-    return visible(e)&&(s.display==='block'||s.display==='flow-root'||s.display==='grid'||
-      (s.display==='flex'&&s.flexDirection==='column'));
-  };
-  function heading(){
-    const label=e=>/^(devices|eszközök)$/i.test((e.textContent||'').trim());
-    const candidates=[...document.querySelectorAll('h1,h2,h3,[role="heading"],div,span,p')].filter(e=>
-      label(e)&&visible(e)&&![...e.children].some(c=>label(c))&&!e.closest('button,a,[role="button"],nav,#sho-reverse-shell-top,#sho-reverse-shell-bottom'));
-    candidates.sort((a,b)=>parseFloat(getComputedStyle(b).fontSize)-parseFloat(getComputedStyle(a).fontSize));
-    return candidates.find(e=>parseFloat(getComputedStyle(e).fontSize)>=18)||null;
-  }
-  function directChild(parent,node){
-    while(node&&node.parentElement!==parent)node=node.parentElement;
+  function el(tag,text){const n=document.createElement(tag);if(text)n.textContent=text;return n}
+  function button(label,aria,action){const n=el('button',label);n.type='button';n.setAttribute('aria-label',aria);n.addEventListener('click',action);return n}
+  function link(label,url){const n=el('a',label);n.href=url;return n}
+  function make(){
+    const node=el('div');node.id=ID;node.setAttribute('data-sho-version','0.1.2');
+    const set=(k,v)=>node.style.setProperty(k,v,'important');
+    for(const [k,v] of Object.entries({all:'initial',position:'fixed',display:'block',bottom:'max(8px, env(safe-area-inset-bottom))',left:'8px',right:'8px','z-index':'2147483000','pointer-events':'auto','box-sizing':'border-box','max-width':'760px',margin:'0 auto'}))set(k,v);
+    const shadow=node.attachShadow({mode:'open'});
+    try{
+      const sheet=new CSSStyleSheet();sheet.replaceSync(css);
+      shadow.adoptedStyleSheets=[sheet];
+    }catch(_){shadow.append(el('style',css))}
+    const nav=el('nav');nav.setAttribute('aria-label','SHO navigáció');
+    const brand=el('div');brand.className='brand';brand.append(el('small','SHO · v0.1.2'),document.createTextNode('Okos otthon'));
+    const home=link('Főoldal',SHO),house=link('Háztartás',SHO+'lifestyle/');
+    const refresh=button('↻','Google Home frissítése',()=>location.reload());
+    let collapsed=false;
+    const toggle=button('−','Navigáció összecsukása',()=>{
+      collapsed=!collapsed;
+      for(const n of [brand,home,house,refresh])n.classList.toggle('hidden',collapsed);
+      toggle.textContent=collapsed?'SHO': '−';
+      toggle.setAttribute('aria-label',collapsed?'SHO navigáció megnyitása':'Navigáció összecsukása');
+      toggle.setAttribute('aria-expanded',String(!collapsed));
+      set('left',collapsed?'auto':'8px');set('margin',collapsed?'0':'0 auto');
+    });
+    toggle.setAttribute('aria-expanded','true');
+    nav.append(brand,home,house,refresh,toggle);shadow.append(nav);
     return node;
   }
-  function reconcile(){
-    timer=0;
-    if(!/\/devices(?:\/|$)/.test(location.pathname)){
-      host?.remove();foot?.remove();return;
-    }
-    const tiles=[...document.querySelectorAll('.on-off-tile,.slider-LIGHT')].filter(visible);
-    if(!tiles.length){host?.remove();foot?.remove();return}
-    const title=heading();
-    // Real Google Home mobile DOM is not guaranteed to expose a semantic main.
-    // Prefer a title + tile common container; keep all Google controls intact.
-    let main=null,anchor=null;
-    if(title){
-      for(let p=title.parentElement;p&&p!==document.body&&p!==document.documentElement;p=p.parentElement){
-        if(p.contains(tiles[0])&&p.contains(tiles[tiles.length-1])&&flow(p)){
-          const child=directChild(p,title);
-          if(child&&!child.contains(tiles[0])){main=p;anchor=child;break}
-        }
-      }
-    }
-    if(!main){
-      main=[...document.querySelectorAll('main,[role="main"]')].find(e=>e.contains(tiles[0])&&e.contains(tiles[tiles.length-1])&&flow(e))||null;
-      anchor=main&&title&&main.contains(title)?directChild(main,title):null;
-    }
-    if(main){
-      if(!host)host=mount('top');
-      if(!foot)foot=mount('bottom');
-      if(host.parentNode!==main||(anchor&&host.nextElementSibling!==anchor)){
-        if(anchor)main.insertBefore(host,anchor);else main.prepend(host);
-      }
-      if(foot.parentNode!==main||main.lastElementChild!==foot)main.append(foot);
-      return;
-    }
-    // Safe fallback: add navigation near the real Devices title, without
-    // inserting into a tile or overlaying any native controls.
-    foot?.remove();
-    if(title){
-      let branch=title,p=title.parentElement;
-      while(p&&p!==document.body&&p!==document.documentElement){
-        if(flow(p)&&!p.closest('button,a,[role="button"],nav')){
-          if(!host)host=mount('top');
-          if(host.parentNode!==p||host.nextElementSibling!==branch)p.insertBefore(host,branch);
-          return;
-        }
-        branch=p;p=p.parentElement;
-      }
-    }
-    host?.remove();
+  function ensure(){
+    if(!document.body)return;
+    const existing=document.getElementById(ID);
+    if(existing&&existing!==dock){dock=existing;return}
+    if(!dock)dock=make();
+    if(dock.parentNode!==document.body)document.body.append(dock);
   }
-  function schedule(){if(!timer)timer=setTimeout(reconcile,150)}
-  new MutationObserver(schedule).observe(document.documentElement,{childList:true,subtree:true});
-  addEventListener('pageshow',schedule);addEventListener('popstate',schedule);addEventListener('resize',schedule,{passive:true});schedule();
+  function start(){
+    if(!document.body)return;
+    ensure();
+    if(!observer){observer=new MutationObserver(ensure);observer.observe(document.body,{childList:true});}
+  }
+  if(document.body)start();else document.addEventListener('DOMContentLoaded',start,{once:true});
+  addEventListener('pageshow',start);
 })();
