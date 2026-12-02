@@ -69,7 +69,7 @@
     .bar > div { height:100%; border-radius:99px; background: linear-gradient(90deg,#06b6d4,#10b981); width:30%; }
     .report-bottom { display:flex; justify-content:space-between; color:#64748b; font-size:12px; margin-top:7px; }
     nav { position:fixed; left:16px; right:16px; bottom: calc(14px + env(safe-area-inset-bottom)); max-width:398px; margin:0 auto; background:rgba(255,255,255,.97); border:1px solid var(--border); border-radius:26px; padding:8px; box-shadow:0 20px 40px rgba(8,47,73,.25); }
-    .nav-grid { display:grid; grid-template-columns:repeat(5,1fr); gap:5px; }
+    .nav-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:5px; }
     nav button { border:0; background:transparent; color:#64748b; font-size:11px; font-weight:900; padding:13px 3px; border-radius:18px; }
     nav button.active { color:white; background:#0e7490; }
 
@@ -247,7 +247,7 @@ main{padding:9px 10px 112px}
 .pixel-budget-standalone{grid-column:auto;display:flex;flex-direction:column;gap:5px;margin-top:9px;padding:10px 13px;border:1px solid rgba(226,183,106,.45);border-radius:14px;background:rgba(15,25,39,.94);box-shadow:inset 0 1px rgba(255,255,255,.05);border-top-color:rgba(226,183,106,.45)}
 .pixel-budget-standalone .pixel-budget-title{font-size:11px}
 .pixel-budget-standalone .pixel-track{height:6px}
-@media(min-width:530px){.pixel-shortcuts-secondary{grid-template-columns:repeat(4,minmax(0,1fr))}.pixel-shortcuts-secondary .pixel-shortcut{min-height:105px}.pixel-featured-payment{min-height:110px}}
+@media(min-width:530px){.pixel-shortcuts-secondary{grid-template-columns:repeat(2,minmax(0,1fr))}.pixel-shortcuts-secondary .pixel-shortcut{min-height:105px}.pixel-featured-payment{min-height:110px}}
 @media(max-width:360px){.pixel-featured-payment{gap:7px;padding:10px 9px;min-height:88px}.pixel-featured-icon{flex-basis:35px;width:35px;height:35px}.pixel-featured-copy{flex-basis:90px}.pixel-featured-total strong{font-size:clamp(22px,6.8vw,26px)}.pixel-featured-total small{font-size:10px}.pixel-shortcuts-secondary .pixel-shortcut{min-height:76px}}
 
     /* Desktop meter photo: double preview height, keep full image visible. */
@@ -277,7 +277,7 @@ main{padding:9px 10px 112px}
         <div class="pixel-hero-copy">
           <div class="pixel-eyebrow">⌂ &nbsp; SHO · ÉLETMÓD</div>
           <h2>Lakás Fizetnivalók</h2>
-          <p>KÖLTSÉGKÖVETÉS ÉS KIADÁSKEZELÉS</p>
+          <p>REZSI ÉS HAVI FIZETNIVALÓK</p>
           <div class="pixel-address">⌖ &nbsp; Kocsis Sándor út 6/A</div>
         </div>
         <svg class="pixel-gold-wave" viewBox="0 0 800 62" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="goldWave" x1="0" x2="1"><stop stop-color="#9c5815"/><stop offset=".45" stop-color="#ffe6a2"/><stop offset="1" stop-color="#a86b22"/></linearGradient></defs><path d="M0 36 Q175 80 390 38 T800 35 L800 62 L0 62Z" fill="#0c1420"/><path d="M0 35 Q175 79 390 37 T800 34" fill="none" stroke="url(#goldWave)" stroke-width="7"/></svg>
@@ -289,9 +289,7 @@ main{padding:9px 10px 112px}
         <span class="pixel-featured-total"><span class="pixel-paid-status" id="dashboardPaidStatus" hidden aria-live="polite"></span><small>Havi összesen</small><strong id="heroTotal" aria-live="polite">—</strong></span>
       </button>
       <div class="pixel-shortcuts pixel-shortcuts-secondary" aria-label="Lakásfizetnivalók további funkciók">
-        <button class="pixel-shortcut" onclick="switchTab('budget')" aria-label="Kiadások megnyitása"><span class="pixel-icon" aria-hidden="true">▥</span><strong>Kiadások</strong><small>Költségkövetés</small></button>
         <button class="pixel-shortcut" onclick="switchTab('meter')" aria-label="Mérőórák megnyitása"><span class="pixel-icon" aria-hidden="true">◴</span><strong>Mérőórák</strong><small>Állások, fotók</small></button>
-        <button class="pixel-shortcut" onclick="openGoldenCategories()" aria-label="Kategóriák szerkesztése"><span class="pixel-icon" aria-hidden="true">▱</span><strong>Kategóriák</strong><small>Szerkeszthető</small></button>
         <button class="pixel-shortcut" onclick="switchTab('report')" aria-label="Riportok megnyitása"><span class="pixel-icon" aria-hidden="true">▤</span><strong>Riportok</strong><small>Havi összesítők</small></button>
       </div>
       <div class="pixel-budget pixel-budget-standalone" aria-label="Keretfelhasználás">
@@ -439,7 +437,6 @@ main{padding:9px 10px 112px}
       <button class="active" data-tab="dashboard" onclick="switchTab('dashboard')">Főoldal</button>
       <button data-tab="payments" onclick="switchTab('payments')">Fizetnivalók</button>
       <button data-tab="meter" onclick="switchTab('meter')">Villanyóra</button>
-      <button data-tab="budget" onclick="switchTab('budget')">Kiadás</button>
       <button data-tab="report" onclick="switchTab('report')">Riport</button>
     </div>
   </nav>
