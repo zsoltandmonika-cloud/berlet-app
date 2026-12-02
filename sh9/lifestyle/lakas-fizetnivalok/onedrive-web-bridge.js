@@ -23,10 +23,64 @@ const LOCAL_DATA='lakas_fizetnivalok_v1_1';
 const SESSION_KEY='sho_lakas_session_v2', SYNC_KEY='sho_lakas_verified_snapshot_v2';
 let refreshPromise=null, generation=0;
 function sessionSave(){try{sessionStorage.setItem(SESSION_KEY,JSON.stringify(credentials))}catch(_){}}
-function snapshot(){try{return JSON.parse(localStorage.getItem(SYNC_KEY)||'null')}catch(_){return null}}
-function remember(){try{localStorage.setItem(SYNC_KEY,JSON.stringify({id:baseline.id,etag:baseline.etag,local:localStorage.getItem(LOCAL_DATA)}))}catch(_){}}
+// Keep only live application data in localStorage. Backup/snapshot data belongs
+// in IndexedDB, which also accommodates legacy meter-photo-containing backups.
+let snapshotCache=null, dbPromise=null, storageReady=null;
+function openSyncDb(){
+ if(!dbPromise)dbPromise=new Promise((resolve,reject)=>{
+  const req=w.indexedDB.open('sho_lakas_sync_storage_v1',1);
+  req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('records'))req.result.createObjectStore('records')};
+  req.onsuccess=()=>resolve(req.result);
+  req.onerror=()=>reject(req.error||Error('Helyi mentési tár nem elérhető'));
+ }).catch(e=>{dbPromise=null;throw e});
+ return dbPromise;
+}
+async function dbGet(key){
+ const db=await openSyncDb();
+ return new Promise((resolve,reject)=>{
+  const req=db.transaction('records','readonly').objectStore('records').get(key);
+  req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
+ });
+}
+async function dbPutMany(entries){
+ if(!entries.length)return;
+ const db=await openSyncDb();
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction('records','readwrite');
+  tx.oncomplete=()=>resolve();tx.onabort=()=>reject(tx.error||Error('Helyi biztonsági mentés megszakadt'));
+  tx.onerror=()=>reject(tx.error||Error('Helyi biztonsági mentés sikertelen'));
+  for(const [key,val] of entries)tx.objectStore('records').put(val,key);
+ });
+}
+function isLegacyBackup(key){return typeof key==='string'&&(key.startsWith('lakas_web_before_cloud_')||key.startsWith('lakas_web_remote_backup_'))}
+async function migrateStorage(){
+ const legacy=[];
+ for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(isLegacyBackup(key))legacy.push([key,localStorage.getItem(key)])}
+ const old=localStorage.getItem(SYNC_KEY);
+ const stored=await dbGet(SYNC_KEY);
+ let parsed=null;try{parsed=JSON.parse(old||'null')}catch(_){}
+ const entries=legacy.filter(([,v])=>v!==null);
+ if(!stored&&parsed)entries.push([SYNC_KEY,parsed]);
+ await dbPutMany(entries);
+ // Delete only the exact old copies after IndexedDB's transaction has committed.
+ // Never remove active finance data or any other SHO module's storage.
+ for(const [key,val] of legacy)if(localStorage.getItem(key)===val)localStorage.removeItem(key);
+ if(old!==null&&(stored||parsed)&&localStorage.getItem(SYNC_KEY)===old)localStorage.removeItem(SYNC_KEY);
+ snapshotCache=stored||parsed;
+}
+function prepareStorage(){if(!storageReady)storageReady=migrateStorage().catch(e=>{storageReady=null;throw e});return storageReady}
+function snapshot(){return snapshotCache}
+async function remember(){
+ const next={id:baseline.id,etag:baseline.etag,local:localStorage.getItem(LOCAL_DATA)};
+ await dbPutMany([[SYNC_KEY,next]]);snapshotCache=next;
+}
 function clean(){const s=snapshot();try{return !!s&&same(payloadView(JSON.parse(s.local)),payloadView(JSON.parse(localStorage.getItem(LOCAL_DATA))))}catch(_){return false}}
-function backup(){const local=localStorage.getItem(LOCAL_DATA);if(local)localStorage.setItem('lakas_web_before_cloud_'+new Date().toISOString().replace(/[:.]/g,'-'),local)}
+async function backup(remote){
+ const local=localStorage.getItem(LOCAL_DATA), entries=[];
+ if(local)entries.push(['latest_local_backup',local]);
+ if(remote)entries.push(['latest_remote_backup',JSON.stringify(remote)]);
+ await dbPutMany(entries);
+}
 let credentials=null,baseline=null,writeEnabled=false,accountVerified=false,serial=Promise.resolve(),pending=null,timer=null;
 const report=message=>{if(typeof w.onOneDriveStatus==='function')w.onOneDriveStatus(message); else console.info(message)};
 const description=e=>e?.message || String(e);
@@ -216,6 +270,7 @@ async function syncRead(){
 }
 async function syncNow(fromSave=false){
  if(!accountVerified)return false;
+ await prepareStorage();
  const rev=generation,before=localStorage.getItem(LOCAL_DATA),remote=await meta(),s=snapshot();
  if(rev!==generation||!accountVerified||before!==localStorage.getItem(LOCAL_DATA))return false;
  if(s&&s.id===remote.id&&s.etag===remote.eTag&&clean()){
@@ -234,8 +289,7 @@ async function syncNow(fromSave=false){
  let after=remote;
  if(rev!==generation||!accountVerified||before!==localStorage.getItem(LOCAL_DATA)||(!fromSave&&w.canAutoApplyOneDrive?.()===false))return false;
  if(!same(next,cv)){
-  backup();
-  localStorage.setItem('lakas_web_remote_backup_'+new Date().toISOString().replace(/[:.]/g,'-'),JSON.stringify(cloud));
+  await backup(cloud);
   const live=await meta();
   if(live.id!==remote.id||live.eTag!==remote.eTag||rev!==generation||before!==localStorage.getItem(LOCAL_DATA))return false;
   next.version=local?.version||cloud.version;next.updatedAt=new Date().toISOString();
@@ -258,9 +312,11 @@ async function syncNow(fromSave=false){
  if(!fromSave&&w.canAutoApplyOneDrive?.()===false)return false;
  const applied=same(next,cv)?cloud:next;
  if(!same(payloadView(local),payloadView(applied))){
-  backup();if(w.applyOneDriveData(applied)!==true)throw Error('Adatbetöltés sikertelen');
+  await backup();
+  if(rev!==generation||!accountVerified||before!==localStorage.getItem(LOCAL_DATA))return false;
+  if(w.applyOneDriveData(applied)!==true)throw Error('Adatbetöltés sikertelen');
  }
- baseline={id:after.id,etag:after.eTag};writeEnabled=true;remember();
+ baseline={id:after.id,etag:after.eTag};writeEnabled=true;await remember();
  report('🟢 OneDrive szinkron rendben.');void restorePhotos(applied.months);return true;
 }
 function refreshRead(){serial=serial.catch(()=>{}).then(syncRead).catch(e=>{writeEnabled=false;report('🟠 Szinkron ellenőrzés: '+description(e))});}
@@ -322,7 +378,7 @@ async function uploadPhotoData(month,picture){
 function signOut(notify=true){generation++;try{sessionStorage.removeItem(SESSION_KEY)}catch(_){}clearTimeout(timer);pending=null;credentials=null;baseline=null;writeEnabled=false;accountVerified=false;showAccount(null);if(notify)report('Microsoft-kapcsolat bontva, helyi adatok maradtak.');}
 w.OneDriveBridge={signIn:()=>signIn().catch(e=>report(description(e))),signOut,downloadData:()=>queued(),uploadData:()=>queued(),autoUploadData,uploadPhotoData,autoUploadPhotoData:()=>{}};
 w.SHO_LAKAS_WEB_PILOT={get hasCloudBaseline(){return !!baseline},get cloudWriteEnabled(){return writeEnabled},get accountVerified(){return accountVerified},get redirectUri(){return uri()},clientId:APP_ID};
-w.addEventListener('DOMContentLoaded',()=>{void consumeRedirect().catch(e=>report('Bejelentkezési hiba: '+description(e)))});
+w.addEventListener('DOMContentLoaded',()=>{void prepareStorage().then(consumeRedirect).catch(e=>report('OneDrive: '+description(e)))});
 w.addEventListener('focus',refreshRead);w.document.addEventListener('visibilitychange',()=>{if(!w.document.hidden)refreshRead()});
 w.setInterval(()=>{if(!w.document.hidden&&accountVerified)refreshRead()},60000);
 })(window);
