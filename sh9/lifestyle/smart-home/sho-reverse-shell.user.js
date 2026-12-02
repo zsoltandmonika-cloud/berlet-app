@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         SHO Smart Home – Reverse Shell
 // @namespace    sho.local
-// @version      0.1.3
+// @version      0.1.4
 // @description  Golden Standard mobile shell with edge-aligned navigation and native scrolling
 // @match        https://home.google.com/*
 // @noframes
@@ -48,7 +48,7 @@
     const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',icons[icon]);svg.append(p);n.append(svg,el('span',label));return n;
   }
   function make(){
-    const node=el('div');node.id=ID;node.setAttribute('data-sho-version','0.1.3');
+    const node=el('div');node.id=ID;node.setAttribute('data-sho-version','0.1.4');
     for(const [k,v] of Object.entries({all:'initial',position:'fixed',display:'block',bottom:'0px',left:'0px',right:'0px','z-index':'2147483000','pointer-events':'auto','box-sizing':'border-box'}))node.style.setProperty(k,v,'important');
     const shadow=node.attachShadow({mode:'open'});sheet(shadow,dockCss);
     const nav=el('nav');nav.setAttribute('aria-label','SHO navigáció');
@@ -100,10 +100,76 @@
       /^(devices|eszközök)$/i.test((e.textContent||'').trim())&&e.children.length===0&&visible(e))||null;
     if(heading){markSheet(heading.getRootNode());heading.setAttribute('data-sho-shell-title','yes')}
   }
+  // Room pages are a presentation-only enhancement. Never hide, move, clone,
+  // or activate native devices. Unknown room structures retain native scrolling.
+  let roomState=null;
+  function roomBlocks(){
+    const gridSelector='[data-sho-room-grid="yes"]';
+    const titleSelector='h2,h3,h4,[role="heading"],[data-sho-surface="heading"]';
+    const roots=[document];
+    for(let i=0;i<roots.length&&i<32;i++){
+      for(const e of roots[i].querySelectorAll('*'))if(e.shadowRoot&&e!==dock)roots.push(e.shadowRoot);
+    }
+    const groups=new Map();
+    for(const root of roots){
+      for(const grid of root.querySelectorAll(gridSelector)){
+        if(!visible(grid)||grid.querySelector(gridSelector))continue;
+        for(let p=grid.parentElement,depth=0;p&&depth<5;p=p.parentElement,depth++){
+          if(p===document.body||p===document.documentElement||p.matches('button,a,nav,header,[role="button"],[role="dialog"]'))break;
+          if(p.querySelectorAll(gridSelector).length!==1)break;
+          const labels=[...p.querySelectorAll(titleSelector)].filter(e=>!grid.contains(e)&&visible(e)&&
+            !e.closest('button,a,[role="button"]')&&e.textContent.trim().length>0&&e.textContent.trim().length<80&&
+            !/^(devices|eszközök|okos otthon)$/i.test(e.textContent.trim()));
+          if(labels.length!==1)continue;
+          const group=p.parentElement;if(!group||group===document.body||group===document.documentElement)break;
+          if(!groups.has(group))groups.set(group,new Set());
+          groups.get(group).add(p);break;
+        }
+      }
+    }
+    const options=[...groups.entries()].filter(([g,blocks])=>blocks.size>=2&&
+      [...g.children].filter(e=>visible(e)&&e.querySelector(gridSelector)).every(e=>blocks.has(e)));
+    options.sort((a,b)=>b[1].size-a[1].size);
+    return options.length?[...options[0][1]]:[];
+  }
+  function clearRooms(){
+    if(!roomState)return;
+    for(const [n,k,value,priority] of roomState.saved){
+      if(value)n.style.setProperty(k,value,priority);else n.style.removeProperty(k);
+    }
+    roomState=null;
+  }
+  function roomPages(){
+    if(!/Android/i.test(navigator.userAgent)&&!(navigator.maxTouchPoints>0&&innerWidth<=1200)){clearRooms();return}
+    const blocks=roomBlocks();
+    if(blocks.length<2){clearRooms();return}
+    let scroller=null;
+    for(let n=parent(blocks[0]);n&&n!==document.body&&n!==document.documentElement;n=parent(n)){
+      const style=getComputedStyle(n),r=n.getBoundingClientRect();
+      if(/^(auto|scroll|overlay)$/.test(style.overflowY)&&r.height>180&&blocks.every(b=>n.contains(b))){scroller=n;break}
+    }
+    scroller=scroller||document.scrollingElement||document.documentElement;
+    const rect=scroller.getBoundingClientRect();
+    const top=scroller===document.scrollingElement?Math.max(0,blocks[0].getBoundingClientRect().top+(window.scrollY||0)):Math.max(0,rect.top);
+    const available=Math.floor(dock.getBoundingClientRect().top-top-10);
+    if(available<220){clearRooms();return}
+    if(roomState&&roomState.scroller===scroller&&roomState.blocks.length===blocks.length&&
+      roomState.blocks.every((n,i)=>n===blocks[i])&&roomState.available===available)return;
+    clearRooms();roomState={scroller,blocks,available,saved:[]};
+    function apply(n,k,v){roomState.saved.push([n,k,n.style.getPropertyValue(k),n.style.getPropertyPriority(k)]);n.style.setProperty(k,v,'important')}
+    apply(scroller,'scroll-snap-type','y proximity');
+    apply(scroller,'scroll-padding-top','8px');
+    for(const block of blocks){
+      apply(block,'min-height',available+'px');
+      apply(block,'box-sizing','border-box');
+      apply(block,'scroll-snap-align','start');
+      apply(block,'scroll-snap-stop','normal');
+    }
+  }
   function reconcile(){
     timer=0;if(!document.body)return;
     if(!/\/devices(?:\/|$)/.test(location.pathname)){
-      restore();dock?.remove();heading?.removeAttribute('data-sho-shell-title');heading=null;return;
+      clearRooms();restore();dock?.remove();heading?.removeAttribute('data-sho-shell-title');heading=null;return;
     }
     if(!dock)dock=make();
     if(dock.parentNode!==document.body)document.body.append(dock);
@@ -112,8 +178,8 @@
     const modal=document.fullscreenElement||[...document.querySelectorAll('[role="dialog"],[aria-modal="true"],dialog[open]')].find(visible);
     const display=modal?'none':'block';
     if(dock.style.getPropertyValue('display')!==display)dock.style.setProperty('display',display,'important');
-    if(modal){restore();return}
-    setReserve();
+    if(modal){clearRooms();restore();return}
+    setReserve();roomPages();
   }
   function schedule(){if(!timer)timer=setTimeout(reconcile,180)}
   function start(){
@@ -123,5 +189,5 @@
   }
   if(document.body)start();else document.addEventListener('DOMContentLoaded',start,{once:true});
   addEventListener('pageshow',start);addEventListener('popstate',schedule);addEventListener('resize',schedule,{passive:true});
-  document.addEventListener('fullscreenchange',schedule);visualViewport?.addEventListener('resize',schedule,{passive:true});
+  document.addEventListener('fullscreenchange',schedule);window.visualViewport?.addEventListener('resize',schedule,{passive:true});
 })();
