@@ -55,7 +55,7 @@ async function signIn(){
  w.location.assign(url.toString());
 }
 async function consumeRedirect(){
- const u=new URL(w.location.href),code=u.searchParams.get('code'),error=u.searchParams.get('error');if(!code&&!error){try{credentials=JSON.parse(sessionStorage.getItem(SESSION_KEY)||'null')}catch(_){} if(credentials){try{await verifyAccount();await syncRead()}catch(e){signOut(false);report('🟠 OneDrive munkamenet nem állítható helyre: '+description(e))}}return;}
+ const u=new URL(w.location.href),code=u.searchParams.get('code'),error=u.searchParams.get('error');if(!code&&!error){try{credentials=JSON.parse(sessionStorage.getItem(SESSION_KEY)||'null')}catch(_){} if(credentials){try{await verifyAccount()}catch(e){signOut(false);report('🟠 OneDrive munkamenet nem állítható helyre: '+description(e));return;}try{await syncRead()}catch(e){report('🟠 OneDrive adatellenőrzés: '+description(e))}}return;}
  const state=u.searchParams.get('state');for(const k of ['code','state','session_state','error','error_description'])u.searchParams.delete(k);
  w.history.replaceState(null,'',u.pathname+u.search+u.hash);
  const data=sessionStorage.getItem(STATE_KEY);sessionStorage.removeItem(STATE_KEY);
@@ -222,12 +222,13 @@ async function reconcileLocal(){
  if(rev!==generation||!accountVerified||before!==localStorage.getItem(LOCAL_DATA))throw Error('A helyi adat közben változott; a felhő mentve, a helyi eredeti megmaradt.');
  if(w.applyOneDriveData(merged)!==true)throw Error('Helyi betöltés sikertelen, biztonsági mentés elérhető.');
  baseline={id:after.id,etag:after.eTag};writeEnabled=true;remember();
- report('🟢 OneDrive egyeztetve · ellenőrzött adatok.');
+ report('🟢 OneDrive pénzügyi adatok egyeztetve és ellenőrizve.');
  // Photos are separate from the financial JSON. Upload only an explicitly chosen meter photo.
  for(let i=0;i<chosen.length;i++)if(chosen[i]&&plan.choices[i].label.includes('Villanyóra')){
   const key=plan.choices[i].label.slice(0,7),m=local.months.find(x=>x.key===key);
   if(m?.meterPhotoDataUrl)await uploadPhotoData(key,m.meterPhotoDataUrl);
  }
+ void restorePhotos(merged.months);
 }
 
 async function syncRead(){
@@ -247,7 +248,7 @@ async function syncRead(){
  const again=await meta();if(again.id!==remote.id||again.eTag!==remote.eTag||rev!==generation||before!==localStorage.getItem(LOCAL_DATA)||!accountVerified||w.canAutoApplyOneDrive?.()===false)return;
  backup();
  if(w.applyOneDriveData(data)!==true)throw Error('Adatbetöltés sikertelen');
- baseline={id:remote.id,etag:remote.eTag};writeEnabled=true;remember();report('🟢 OneDrive adatok szinkronizálva.');
+ baseline={id:remote.id,etag:remote.eTag};writeEnabled=true;remember();report('🟢 OneDrive adatok szinkronizálva.');void restorePhotos(data.months);
 }
 function refreshRead(){serial=serial.catch(()=>{}).then(syncRead).catch(e=>{writeEnabled=false;report('🟠 Szinkron ellenőrzés: '+description(e))});}
 async function downloadData(){
@@ -263,6 +264,7 @@ async function downloadData(){
  void restorePhotos(data.months);
 }
 async function restorePhotos(months){
+ const rev=generation,etag=baseline?.etag;
  let count=0;
  for(const m of months){
   if(!m.meterPhotoFile||!/^20\d{2}-(0[1-9]|1[0-2])$/.test(m.key))continue;
@@ -270,6 +272,9 @@ async function restorePhotos(months){
    const item=await graph(PHOTO_FOLDER+'/'+m.key+'_meter.jpg');
    const blob=await (await bodyOf(item)).blob();if(blob.size>8000000)continue;
    const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(reader.error);reader.readAsDataURL(blob)});
+   if(rev!==generation||!accountVerified||baseline?.etag!==etag)return;
+   const current=JSON.parse(localStorage.getItem(LOCAL_DATA)||'{}').months?.find(x=>x.key===m.key);
+   if(!current||current.meter!==m.meter||current.meterPhotoFile!==m.meterPhotoFile||current.meterPhotoAt!==m.meterPhotoAt||current.meterPhotoDataUrl)continue;
    if(w.applyOneDriveMeterPhoto)w.applyOneDriveMeterPhoto(m.key,data);count++;
   }catch(e){/* missing individual photo must never stop financial data import */}
  }
@@ -296,7 +301,11 @@ async function writeJson(json,manual){
  const checked=valid(await (await bodyOf(after)).json());
  if(!same(checked,next))throw Error('Felhő visszaellenőrzése eltér; a helyi adat megmaradt.');
  baseline={id:after.id||live.id,etag:after.eTag};
- writeEnabled=true;if(localAtStart===localStorage.getItem(LOCAL_DATA))remember();report('🟢 OneDrive mentés kész.');return true;
+ writeEnabled=true;
+ const currentLocal=localStorage.getItem(LOCAL_DATA);
+ if(localAtStart===currentLocal&&same(payloadView(JSON.parse(currentLocal||'null')),payloadView(next))){remember();report('🟢 OneDrive mentés kész.');}
+ else report('🟠 Felhőmentés kész, további helyi változás ellenőrzésre vár.');
+ return true;
 }
 function queued(data,manual){
  serial=serial.catch(()=>{}).then(()=>writeJson(data,manual));
