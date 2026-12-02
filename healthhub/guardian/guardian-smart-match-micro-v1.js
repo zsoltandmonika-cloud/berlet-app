@@ -101,9 +101,14 @@
    display.title="Smart Match · "+(valid?"260-as menetrendi indulás "+candidate+" · "+detail:note.textContent)+
     " · Tájékoztató kijelző, nem BKK Live";
    display.dataset.status=valid?"ready":"inactive";
+   const urgency=valid&&["green","amber","red"].includes(source.dataset.urgency)?source.dataset.urgency:"unknown";
+   display.dataset.urgency=urgency;
+   const urgencyText={green:"Kényelmes indulás",amber:"Indulj most",red:"Várhatóan lekésted",unknown:"Indulási tartalék nem ismert"}[urgency];
+   display.querySelector(".hh-smm-source-v2").textContent=urgency==="amber"?"INDULJ MOST":urgency==="red"?"VÁRHATÓAN KÉSŐ":"BKK MENETREND";
+   if(valid)display.title+=" · "+urgencyText;
    const isRouteLink=new URL(display.href,w.location.href).searchParams.get("pinned")==="1";
    display.setAttribute("aria-label",valid?
-    "Aktuális Smart Match "+(isRouteLink?"útvonal":"főoldal")+" megnyitása · "+route.textContent+" · menetrend szerinti indulás "+candidate:
+    "Aktuális Smart Match "+(isRouteLink?"útvonal":"főoldal")+" megnyitása · "+route.textContent+" · menetrend szerinti indulás "+candidate+" · "+urgencyText:
     "Aktuális Smart Match "+(isRouteLink?"útvonal":"főoldal")+" megnyitása");
   }
   function attach(){
@@ -113,7 +118,7 @@
    if(mirror)mirror.disconnect();
    observed=source;
    mirror=new MutationObserver(update);
-   mirror.observe(source,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["data-state","href","data-temporary-pin"]});
+   mirror.observe(source,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["data-state","href","data-temporary-pin","data-urgency"]});
    update();
    return true;
   }
