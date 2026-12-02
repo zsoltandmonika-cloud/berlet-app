@@ -496,7 +496,6 @@ function getCurrentMonthKey(){
 const CURRENT_MONTH_KEY = getCurrentMonthKey();
 
 const EXPENSE_STORAGE_VERSION = "1.5.0";
-const EXPENSE_BUDGET_LIMIT = 740000;
 const HOUSING_MONTHLY_BUDGET = 500000;
 const EXPENSE_CATEGORIES_DEFAULT = {
   "Lakhatás": ["Lakás fizetnivaló"],
@@ -987,17 +986,21 @@ function removeSubcategory(){
   EXPENSE_CATEGORIES[cat]=EXPENSE_CATEGORIES[cat].filter(x=>x!==name);
   refreshCategoryManager(cat);saveCategoryConfig('Üres alkategória törölve.');
 }
+function getExpenseBudgetLimit(){
+  return Object.values(EXPENSE_CATEGORY_BUDGETS).reduce((sum,value)=>sum+Math.max(0,parseNum(value)),0);
+}
 function renderBudget(){
   initBudgetInputs();
   const projection=budgetProjection(currentKey);
   const linkedStatus=el('budgetLinkedStatus');
   if(linkedStatus)linkedStatus.textContent=projection.conflict?'Telekom: kézi és igazolt adatok egyezése még nem egyértelmű; a kézi összeget nem duplázzuk.':telekomPaymentReadState==='ready'?'Automatikus tételek · Lakás és Telekom':'Telekom: igazolt befizetések betöltése OneDrive-kapcsolattal.';
   const spent = sumExpensesForMonth(currentKey);
-  const left = EXPENSE_BUDGET_LIMIT - spent;
-  if(el('budgetLimit')) el('budgetLimit').textContent = huf(EXPENSE_BUDGET_LIMIT);
+  const monthlyLimit = getExpenseBudgetLimit();
+  const left = monthlyLimit - spent;
+  if(el('budgetLimit')) el('budgetLimit').textContent = huf(monthlyLimit);
   if(el('budgetSpent')) el('budgetSpent').textContent = huf(spent);
   if(el('budgetLeft')) el('budgetLeft').textContent = huf(left);
-  const pct=EXPENSE_BUDGET_LIMIT>0?Math.round(spent/EXPENSE_BUDGET_LIMIT*100):0;
+  const pct=monthlyLimit>0?Math.round(spent/monthlyLimit*100):spent>0?100:0;
   if(el('budgetMonthLabel'))el('budgetMonthLabel').textContent=current()?.label||currentKey;
   if(el('budgetUsagePct'))el('budgetUsagePct').textContent=pct+'%';
   if(el('budgetUsageBar'))el('budgetUsageBar').style.width=Math.max(0,Math.min(100,pct))+'%';
