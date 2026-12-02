@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "revision": "2026-12-02.1",
+  "gapPx": 5,
+  "simpleMinHeightPx": 64,
+  "borderOpacity": 0.65,
+  "offBorderOpacity": 0.55,
+  "onBorderFloor": 0.6
+}
