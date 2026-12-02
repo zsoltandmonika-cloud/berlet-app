@@ -234,15 +234,28 @@ function refreshLifestyleOnly(){
 </script>
 <script async src="/berlet-app/sh9/shared/sho-refresh-sound-v1.js?v=1"></script>
 <script id="smart-home-skin-pilot-v1">
-/* Opt-in Android test only; explicit package or dedicated native launcher, no silent web fallback. */
+/* Android production uses the validated dedicated launcher; desktop and explicit rollback retain Google Home. */
 (function(){
   'use strict';
   const mode=new URLSearchParams(location.search).get('smartHomeSkin');
-  if(!['2','3','4'].includes(mode)||!/Android/i.test(navigator.userAgent))return;
+  const production=mode===null;
+  if((!production&&!['2','3','4'].includes(mode))||!/Android/i.test(navigator.userAgent))return;
   const tile=document.querySelector('a.tile.home');
   if(!tile||tile.getAttribute('href')!=='https://home.google.com/')return;
-  tile.setAttribute('href',mode==='4'?'sho-smarthome://open':mode==='3'?'android-app://org.mozilla.firefox/https/home.google.com/':'intent://home.google.com/#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=org.mozilla.firefox;end');
-  tile.setAttribute('title','Golden Skin – Firefox pilot '+mode);
+  tile.setAttribute('href',(production||mode==='4')?'sho-smarthome://open':mode==='3'?'android-app://org.mozilla.firefox/https/home.google.com/':'intent://home.google.com/#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=org.mozilla.firefox;end');
+  tile.setAttribute('title',production?'Okos otthon · Golden Edition':'Golden Skin – Firefox pilot '+mode);
+  if(production){
+    const grid=tile.closest('.tiles');
+    if(grid){
+      const recovery=document.createElement('div');
+      recovery.style.cssText='display:flex;justify-content:center;flex-wrap:wrap;gap:6px 14px;padding:5px 0;font:11px/1.3 system-ui,sans-serif';
+      for(const [label,url] of [['Eredeti Google Home','https://home.google.com/'],['Indító telepítése','?smartHomeSkin=4']]){
+        const a=document.createElement('a');a.textContent=label;a.href=url;a.style.cssText='color:#c6b595;padding:5px 2px';recovery.append(a);
+      }
+      grid.after(recovery);
+    }
+    return;
+  }
   const badge=document.createElement('span');
   badge.textContent='FIREFOX · PILOT '+mode;
   badge.style.cssText='position:absolute;bottom:5px;left:11px;font-size:8px;color:#eac78b;pointer-events:none';
