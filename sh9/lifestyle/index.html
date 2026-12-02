@@ -247,6 +247,24 @@ function refreshLifestyleOnly(){
   badge.textContent='FIREFOX · PILOT '+mode;
   badge.style.cssText='position:absolute;bottom:5px;left:11px;font-size:8px;color:#eac78b;pointer-events:none';
   tile.append(badge);
+  if(mode==='4'){
+    const grid=tile.closest('.tiles');
+    if(!grid)return;
+    const panel=document.createElement('section');
+    panel.id='sho-smart-home-pilot-install';
+    panel.style.cssText='margin:10px 0;padding:12px;border:1px solid #d5b57988;border-radius:14px;background:#17212e;color:#f3e7d0;font:13px/1.45 system-ui,sans-serif';
+    const title=document.createElement('strong');
+    title.textContent='Smart Home · egyszeri telepítés';
+    const info=document.createElement('p');
+    info.textContent='Ha még nincs telepítve az indító, töltsd le az aláírt 0.1.0 APK-t. Az Android telepítési jóváhagyása szükséges. Ha már telepítetted, csak az Okos otthon csempét használd.';
+    info.style.cssText='margin:5px 0 9px;color:#c5cbd4';
+    const install=document.createElement('a');
+    install.href='https://github.com/zsoltandmonika-cloud/berlet-app/releases/download/sho-smart-home-launcher-v0.1.0/SHO-Smart-Home-Launcher-v0.1.0.apk';
+    install.textContent='↓ Aláírt indító telepítése · 12,9 KB';
+    install.style.cssText='display:block;padding:11px 8px;text-align:center;background:#e1c080;color:#141922;border-radius:10px;font-weight:800;text-decoration:none';
+    panel.append(title,info,install);
+    grid.after(panel);
+  }
 })();
 </script>
 </body></html>
