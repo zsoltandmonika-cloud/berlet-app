@@ -221,9 +221,19 @@ function dock(card){
   if(toggle&&toggle.parentElement!==bar)card.insertAdjacentElement("afterend",toggle);
  }else if(!card.isConnected)holder.prepend(card);
 }
-function setView({time,note,title,status,link}){
+// RAG is a timetable-based estimate, not the current walking position.
+ // leaveMs already includes originSafetyMin; do not subtract the walk twice.
+function departureUrgency(now,leaveMs,safetyMin,departMs){
+ if(Number.isFinite(departMs)&&now>=departMs)return "red";
+ if(!Number.isFinite(leaveMs)||!Number.isFinite(safetyMin)||safetyMin<0||safetyMin>10)return "unknown";
+ const latest=leaveMs+safetyMin*60000;
+ if(now>latest)return "red";
+ return leaveMs-now>3*60000?"green":"amber";
+}
+function setView({time,note,title,status,link,urgency="unknown"}){
  const card=document.getElementById(HOST_ID);if(!card)return;
  card.dataset.state=status||"idle";
+ card.dataset.urgency=status==="ready"?urgency:"unknown";
  const t=document.getElementById("hhSmartMatchPinTimeV1"),
   n=document.getElementById("hhSmartMatchPinNoteV1");
  t.textContent=time;n.textContent=note;
@@ -267,7 +277,8 @@ function renderTemporaryDeparture(now=Date.now()){
   title:"Smart Match · IDEIGLENESEN KITŰZVE · "+line+" · "+stop+
    " · menetrend szerinti indulás "+clock(focus.departMs)+
    " · lejárat "+clock(focus.expiresAt)+" · nem élő járműadat",
-  status:"ready",link});
+  status:"ready",link,urgency:departureUrgency(now,focus.leaveMs,
+   state.item?.originSafetyMin,focus.departMs)});
  return true;
 }
 function renderClock(){
@@ -308,7 +319,7 @@ function renderClock(){
   const label=document.getElementById(HOST_ID)?.querySelector(".hh-smart-match-pin-label");
   if(label)label.textContent="📌 SMART MATCH";
   setView({time,note:(today?"":"Holnap · ")+future.lines+" · ≈ érkezés "+clock(future.arrivalMs),
-   title:"Smart Match · "+stageText(state.item)+" · becsült indulás "+time+" · "+future.lines+" · BKK statikus menetrend, nem élő",status:"ready",link});
+   title:"Smart Match · "+stageText(state.item)+" · becsült indulás "+time+" · "+future.lines+" · BKK statikus menetrend, nem élő",status:"ready",link,urgency:departureUrgency(now,future.leaveMs,state.item?.originSafetyMin,null)});
   return;
  }
  const time=clock(future.displayMs),isToday=future.date===budapestDay(now);
@@ -333,7 +344,9 @@ function renderClock(){
  const label=document.getElementById(HOST_ID)?.querySelector(".hh-smart-match-pin-label");
  if(label)label.textContent=future.dir==="work"?"🚌 260 · CITRONELLA":
   future.dir==="home"?"🚌 260 · BÉCSI ÚT":"📌 SMART MATCH";
- setView({time,note,status:"ready",title,link});
+ setView({time,note,status:"ready",title,link,
+  urgency:departureUrgency(now,future.leaveMs,state.item.originSafetyMin,
+   future.dir==="other"?null:future.displayMs)});
 }
 async function updateSchedule({force=false}={}){
  if(!state.item||state.loading||!state.visible)return;
