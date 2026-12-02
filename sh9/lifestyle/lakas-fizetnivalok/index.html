@@ -264,6 +264,9 @@ main{padding:9px 10px 112px}
     #budget .budget-meter-label{display:flex;justify-content:space-between;font-size:11px;color:#c5d0dc}
     #budget .budget-meter{height:7px;border-radius:20px;overflow:hidden;background:#ffffff14;margin:7px 0 14px}
     #budget .budget-meter>div{height:100%;width:0;border-radius:inherit;background:#85e4b1}
+    #budget .budget-overview[data-rag="green"]{border-color:#85e4b1;box-shadow:0 0 9px #85e4b130,inset 0 1px #ffffff12}
+    #budget .budget-overview[data-rag="amber"]{border-color:#efbd69;box-shadow:0 0 9px #efbd6930,inset 0 1px #ffffff12}
+    #budget .budget-overview[data-rag="red"]{border-color:#f58d93;box-shadow:0 0 9px #f58d9330,inset 0 1px #ffffff12}
     #budget .budget-overview[data-rag="amber"] .budget-meter>div{background:#efbd69}
     #budget .budget-overview[data-rag="red"] .budget-meter>div{background:#f58d93}
     #budget .budget-overview[data-rag="red"] #budgetLeft{color:#f58d93}
@@ -483,6 +486,7 @@ main{padding:9px 10px 112px}
     <div class="nav-grid" id="familyBudgetNav" hidden><button type="button" class="active" data-budget-nav="home" onclick="openBudgetPanel('home')">Főoldal</button><button type="button" data-budget-nav="budgetAddPanel" onclick="openBudgetPanel('budgetAddPanel')">Új kiadás</button><button type="button" data-budget-nav="budgetCategoryPanel" onclick="openBudgetPanel('budgetCategoryPanel')">Kategóriák</button><button type="button" data-budget-nav="budgetRecentPanel" onclick="openBudgetPanel('budgetRecentPanel')">Tételek</button></div>
   </nav>
 </div>
+<script src="../assets/family-budget-rag-v1.js"></script>
 <script src="./onedrive-web-bridge.js?v=20261202-autosync-v4-storage-photos" defer></script>
 <script>
 const STORAGE_KEY = "lakas_fizetnivalok_v1_1";
@@ -662,7 +666,7 @@ function linkedBudgetRows(monthKey,manual,housing,receipts){
   return {rows,conflict};
 }
 function budgetProjection(monthKey){
-  return linkedBudgetRows(monthKey,expenseEntries.filter(e=>e.month===monthKey),months.find(m=>m.key===monthKey),telekomVerifiedPayments);
+  return (window.SHOFamilyBudgetRag?.linkedBudgetRows||linkedBudgetRows)(monthKey,expenseEntries.filter(e=>e.month===monthKey),months.find(m=>m.key===monthKey),telekomVerifiedPayments);
 }
 function selectedMonthExpenseEntries(){
   return budgetProjection(currentKey).rows;
@@ -987,7 +991,7 @@ function removeSubcategory(){
   refreshCategoryManager(cat);saveCategoryConfig('Üres alkategória törölve.');
 }
 function getExpenseBudgetLimit(){
-  return Object.values(EXPENSE_CATEGORY_BUDGETS).reduce((sum,value)=>sum+Math.max(0,parseNum(value)),0);
+  return window.SHOFamilyBudgetRag?.limit(EXPENSE_CATEGORY_BUDGETS)??Object.values(EXPENSE_CATEGORY_BUDGETS).reduce((sum,value)=>sum+Math.max(0,parseNum(value)),0);
 }
 function renderBudget(){
   initBudgetInputs();
@@ -1005,7 +1009,7 @@ function renderBudget(){
   if(el('budgetUsagePct'))el('budgetUsagePct').textContent=pct+'%';
   if(el('budgetUsageBar'))el('budgetUsageBar').style.width=Math.max(0,Math.min(100,pct))+'%';
   if(el('budgetUsageTrack'))el('budgetUsageTrack').setAttribute('aria-valuenow',String(Math.max(0,Math.min(100,pct))));
-  if(el('budgetOverview'))el('budgetOverview').dataset.rag=left<0?'red':pct>=80?'amber':'green';
+  if(el('budgetOverview'))el('budgetOverview').dataset.rag=window.SHOFamilyBudgetRag?.rag(spent,monthlyLimit)??(left<0?'red':left===0?'amber':'green');
   if(el('budgetLeftLabel'))el('budgetLeftLabel').textContent=left<0?'Keret túllépése':'Fennmaradó keret';
   if(el('budgetHousingPaid'))el('budgetHousingPaid').textContent=huf(sumExpensesByCategory(currentKey,'Lakhatás'));
   if(el('budgetTelekomPaid'))el('budgetTelekomPaid').textContent=huf(sumExpensesByCategory(currentKey,'Telekom'));
