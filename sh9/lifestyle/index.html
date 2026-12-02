@@ -234,14 +234,14 @@ function refreshLifestyleOnly(){
 </script>
 <script async src="/berlet-app/sh9/shared/sho-refresh-sound-v1.js?v=1"></script>
 <script id="smart-home-skin-pilot-v1">
-/* Opt-in Android test only; explicit package, no silent web fallback. */
+/* Opt-in Android test only; explicit package or dedicated native launcher, no silent web fallback. */
 (function(){
   'use strict';
   const mode=new URLSearchParams(location.search).get('smartHomeSkin');
-  if(!['2','3'].includes(mode)||!/Android/i.test(navigator.userAgent))return;
+  if(!['2','3','4'].includes(mode)||!/Android/i.test(navigator.userAgent))return;
   const tile=document.querySelector('a.tile.home');
   if(!tile||tile.getAttribute('href')!=='https://home.google.com/')return;
-  tile.setAttribute('href',mode==='3'?'android-app://org.mozilla.firefox/https/home.google.com/':'intent://home.google.com/#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=org.mozilla.firefox;end');
+  tile.setAttribute('href',mode==='4'?'sho-smarthome://open':mode==='3'?'android-app://org.mozilla.firefox/https/home.google.com/':'intent://home.google.com/#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=org.mozilla.firefox;end');
   tile.setAttribute('title','Golden Skin – Firefox pilot '+mode);
   const badge=document.createElement('span');
   badge.textContent='FIREFOX · PILOT '+mode;
