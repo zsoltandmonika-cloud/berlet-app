@@ -254,6 +254,35 @@ main{padding:9px 10px 112px}
     @media (min-width:1024px) and (hover:hover) and (pointer:fine) {
       #meterPhotoPreview { max-height:520px; height:auto; object-fit:contain; }
     }
+
+    #housingNav[hidden],#familyBudgetNav[hidden]{display:none!important}
+    #budget .budget-overview{padding:16px;background:radial-gradient(ellipse at 92% 5%,#73532955,transparent 65%),linear-gradient(135deg,#26313b,#111e2c);border-color:#d4ad6b77}
+    #budget .budget-overline{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:10px;font-weight:800;letter-spacing:.07em;color:#eac78b}
+    #budget .budget-overline span{letter-spacing:0;color:#bdc9d6}
+    #budget .budget-actual-label{margin-top:13px;font-size:12px;color:#b9c9d5}
+    #budget .budget-actual{display:block;color:#ffe0a0;font-size:clamp(28px,7vw,42px);line-height:1.15;letter-spacing:-.04em;margin:4px 0 15px;font-variant-numeric:tabular-nums}
+    #budget .budget-meter-label{display:flex;justify-content:space-between;font-size:11px;color:#c5d0dc}
+    #budget .budget-meter{height:7px;border-radius:20px;overflow:hidden;background:#ffffff14;margin:7px 0 14px}
+    #budget .budget-meter>div{height:100%;width:0;border-radius:inherit;background:#85e4b1}
+    #budget .budget-overview[data-rag="amber"] .budget-meter>div{background:#efbd69}
+    #budget .budget-overview[data-rag="red"] .budget-meter>div{background:#f58d93}
+    #budget .budget-overview[data-rag="red"] #budgetLeft{color:#f58d93}
+    #budget .budget-totals,#budget .budget-fixed-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    #budget .budget-totals>div,#budget .budget-fixed-grid>div{min-width:0;border-top:1px solid #d4ad6b35;padding-top:10px}
+    #budget .budget-totals span,#budget .budget-fixed-grid span{display:block;color:#afbdce;font-size:11px}
+    #budget .budget-totals b,#budget .budget-fixed-grid b{display:block;color:#f5e1b5;font-size:clamp(15px,4vw,21px);margin-top:3px;overflow-wrap:anywhere}
+    #budget .budget-fixed-grid{margin:8px 0}
+    #budget .budget-fixed .note{font-size:11px;margin:6px 0 0}
+    #budget .budget-shortcuts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 12px}
+    #budget .budget-shortcuts .pixel-shortcut{grid-column:auto!important;min-height:80px;padding:8px 6px}
+    #budget .budget-shortcuts .pixel-icon{font-size:24px}
+    #budget .budget-panel{padding:0;scroll-margin-top:95px}
+    #budget .budget-panel summary{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:13px 14px;font-weight:750;color:#f4d69e;cursor:pointer;list-style:none}
+    #budget .budget-panel summary::-webkit-details-marker{display:none}
+    #budget .budget-panel[open] summary>span{transform:rotate(180deg)}
+    #budget .budget-panel-body{padding:0 12px 12px}
+    #budget #categoryManager{scroll-margin-top:95px}
+    @media(min-width:650px){#budget .budget-shortcuts{grid-template-columns:repeat(4,minmax(0,1fr))}#budget .budget-detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}}
   </style>
 <link rel="stylesheet" href="../assets/embedded-golden.css?v=20261123">
 </head>
@@ -263,7 +292,7 @@ main{padding:9px 10px 112px}
   <header>
     <a class="sho-back" href="../financial-center/?v=2" aria-label="Vissza a Léna Financial Centerbe">‹ &nbsp; Financial Center</a>
     <div class="header-row">
-      <div class="brand-stack"><div class="brand-kicker">⌂ &nbsp; SHO · ÉLETMÓD</div><h1>Lakásfizetnivalók</h1></div>
+      <div class="brand-stack"><div class="brand-kicker">⌂ &nbsp; SHO · ÉLETMÓD</div><h1 id="financeViewTitle">Lakásfizetnivalók</h1></div>
       <select id="monthSelect"></select>
     </div>
   </header>
@@ -351,16 +380,38 @@ main{padding:9px 10px 112px}
 
 
     <section id="budget" class="screen">
-      <div class="section-card">
-        <b>💸 Kiadás tracker</b>
-        <div class="note">A rögzített lakásbefizetések és az igazolt Telekom-befizetések automatikusan megjelennek a havi kiadásokban.</div><div class="note" id="budgetLinkedStatus" aria-live="polite"></div>
-      </div>
-      <div class="budget-kpi-grid">
-        <div class="budget-kpi"><span>Havi keret</span><b id="budgetLimit">—</b></div>
-        <div class="budget-kpi"><span>Tényleges</span><b id="budgetSpent">—</b></div>
-        <div class="budget-kpi"><span>Maradék</span><b id="budgetLeft">—</b></div>
-      </div>
-      <details class="category-manager section-card" id="categoryManager">
+  <div class="section-card budget-overview" id="budgetOverview">
+    <div class="budget-overline">HAVI KÖLTSÉGVETÉS <span id="budgetMonthLabel"></span></div>
+    <div class="budget-actual-label">Tényleges kiadások</div><strong id="budgetSpent" class="budget-actual">—</strong>
+    <div class="budget-meter-label"><span>Keretfelhasználás</span><b id="budgetUsagePct">—</b></div>
+    <div class="budget-meter" role="progressbar" aria-label="Keretfelhasználás" aria-valuemin="0" aria-valuemax="100" id="budgetUsageTrack"><div id="budgetUsageBar"></div></div>
+    <div class="budget-totals"><div><span>Havi keret</span><b id="budgetLimit">—</b></div><div><span id="budgetLeftLabel">Fennmaradó keret</span><b id="budgetLeft">—</b></div></div>
+  </div>
+  <div class="budget-shortcuts">
+    <button class="pixel-shortcut" type="button" onclick="openBudgetPanel('budgetAddPanel')"><span class="pixel-icon" aria-hidden="true">＋</span><strong>Új kiadás</strong><small>Gyors rögzítés</small></button>
+    <button class="pixel-shortcut" type="button" onclick="openBudgetPanel('budgetCategoryPanel')"><span class="pixel-icon" aria-hidden="true">▥</span><strong>Kategóriák</strong><small>Keretfelhasználás</small></button>
+    <button class="pixel-shortcut" type="button" onclick="openBudgetPanel('budgetRecentPanel')"><span class="pixel-icon" aria-hidden="true">▤</span><strong>Tételek</strong><small>Havi kiadások</small></button>
+    <button class="pixel-shortcut" type="button" onclick="openBudgetPanel('categoryManager')"><span class="pixel-icon" aria-hidden="true">⚙</span><strong>Beállítások</strong><small>Kategóriák kezelése</small></button>
+  </div>
+  <div class="section-card budget-fixed">
+    <div class="budget-overline">HAVI BEFIZETÉSEK</div>
+    <div class="budget-fixed-grid"><div><span>⌂ Lakhatás</span><b id="budgetHousingPaid">—</b></div><div><span>Telekom</span><b id="budgetTelekomPaid">—</b></div></div>
+    <div class="note" id="budgetLinkedStatus" aria-live="polite"></div>
+  </div>
+  <details class="section-card budget-panel" id="budgetAddPanel"><summary>Új kiadás rögzítése<span aria-hidden="true">⌄</span></summary><div class="budget-panel-body"><label class="field"><span>Dátum</span><input id="expenseDate" type="date"></label>
+      <label class="field"><span>Kategória</span><select id="expenseCategory" onchange="updateExpenseSubcategories()"></select></label>
+      <label class="field"><span>Alkategória</span><select id="expenseSubcategory"></select></label>
+      <label class="field"><span>Tétel / megnevezés</span><input id="expenseName" placeholder="pl. heti bevásárlás, Netflix, gyógyszer"></label>
+      <label class="field"><span>Összeg</span><select id="expenseAmount"></select></label>
+      <label class="field"><span>Fizetési mód</span><select id="expensePayment"></select></label>
+      <label class="field"><span>Megjegyzés</span><textarea id="expenseNote" placeholder="opcionális"></textarea></label>
+      <button class="primary" onclick="saveExpense()">Kiadás hozzáadása</button>
+      </div></details>
+  <div class="budget-detail-grid">
+  <details class="section-card budget-panel" id="budgetCategoryPanel"><summary>Kategóriák · keretfelhasználás<span aria-hidden="true">⌄</span></summary><div class="budget-panel-body"><div id="expenseSummary"></div></div></details>
+  <details class="section-card budget-panel" id="budgetRecentPanel"><summary>Legutóbbi tételek<span aria-hidden="true">⌄</span></summary><div class="budget-panel-body"><div id="expenseList"></div></div></details>
+  </div>
+  <details class="category-manager section-card" id="categoryManager">
         <summary>⚙️ Kategóriák és alkategóriák szerkesztése <span class="manager-chevron">⌄</span></summary>
         <p class="note">Hozzáadás, átnevezés, keretmódosítás. A változások menthetők a megszokott OneDrive-adatokkal. Törléskor a rögzített kiadásokat védjük.</p>
         <div class="manager-inner">
@@ -400,17 +451,7 @@ main{padding:9px 10px 112px}
           <div role="status" id="categoryManagerStatus" class="manager-status" aria-live="polite"></div>
         </div>
       </details>
-      <label class="field"><span>Dátum</span><input id="expenseDate" type="date"></label>
-      <label class="field"><span>Kategória</span><select id="expenseCategory" onchange="updateExpenseSubcategories()"></select></label>
-      <label class="field"><span>Alkategória</span><select id="expenseSubcategory"></select></label>
-      <label class="field"><span>Tétel / megnevezés</span><input id="expenseName" placeholder="pl. heti bevásárlás, Netflix, gyógyszer"></label>
-      <label class="field"><span>Összeg</span><select id="expenseAmount"></select></label>
-      <label class="field"><span>Fizetési mód</span><select id="expensePayment"></select></label>
-      <label class="field"><span>Megjegyzés</span><textarea id="expenseNote" placeholder="opcionális"></textarea></label>
-      <button class="primary" onclick="saveExpense()">Kiadás hozzáadása</button>
-      <div class="section-card" style="margin-top:12px"><b>Kategória szerinti havi kontroll</b><div id="expenseSummary" style="margin-top:8px"></div></div>
-      <div class="section-card"><b>Legutóbbi tételek</b><div id="expenseList" style="margin-top:8px"></div></div>
-    </section>
+</section>
 
     <section id="report" class="screen">
       <div class="section-card"><b>2026 havi összesítő</b><div class="note">Helyi adatból töltve. A felhőben lévő adatok első letöltése után válik elérhetővé az ellenőrzött mentés.</div></div>
@@ -433,12 +474,13 @@ main{padding:9px 10px 112px}
   </main>
 
   <nav data-batch-role="dock">
-    <div class="nav-grid">
+    <div class="nav-grid" id="housingNav">
       <button class="active" data-tab="dashboard" onclick="switchTab('dashboard')">Főoldal</button>
       <button data-tab="payments" onclick="switchTab('payments')">Fizetnivalók</button>
       <button data-tab="meter" onclick="switchTab('meter')">Villanyóra</button>
       <button data-tab="report" onclick="switchTab('report')">Riport</button>
     </div>
+    <div class="nav-grid" id="familyBudgetNav" hidden><button type="button" class="active" data-budget-nav="home" onclick="openBudgetPanel('home')">Főoldal</button><button type="button" data-budget-nav="budgetAddPanel" onclick="openBudgetPanel('budgetAddPanel')">Új kiadás</button><button type="button" data-budget-nav="budgetCategoryPanel" onclick="openBudgetPanel('budgetCategoryPanel')">Kategóriák</button><button type="button" data-budget-nav="budgetRecentPanel" onclick="openBudgetPanel('budgetRecentPanel')">Tételek</button></div>
   </nav>
 </div>
 <script src="./onedrive-web-bridge.js?v=20261202-autosync-v4-storage-photos" defer></script>
@@ -955,6 +997,15 @@ function renderBudget(){
   if(el('budgetLimit')) el('budgetLimit').textContent = huf(EXPENSE_BUDGET_LIMIT);
   if(el('budgetSpent')) el('budgetSpent').textContent = huf(spent);
   if(el('budgetLeft')) el('budgetLeft').textContent = huf(left);
+  const pct=EXPENSE_BUDGET_LIMIT>0?Math.round(spent/EXPENSE_BUDGET_LIMIT*100):0;
+  if(el('budgetMonthLabel'))el('budgetMonthLabel').textContent=current()?.label||currentKey;
+  if(el('budgetUsagePct'))el('budgetUsagePct').textContent=pct+'%';
+  if(el('budgetUsageBar'))el('budgetUsageBar').style.width=Math.max(0,Math.min(100,pct))+'%';
+  if(el('budgetUsageTrack'))el('budgetUsageTrack').setAttribute('aria-valuenow',String(Math.max(0,Math.min(100,pct))));
+  if(el('budgetOverview'))el('budgetOverview').dataset.rag=left<0?'red':pct>=80?'amber':'green';
+  if(el('budgetLeftLabel'))el('budgetLeftLabel').textContent=left<0?'Keret túllépése':'Fennmaradó keret';
+  if(el('budgetHousingPaid'))el('budgetHousingPaid').textContent=huf(sumExpensesByCategory(currentKey,'Lakhatás'));
+  if(el('budgetTelekomPaid'))el('budgetTelekomPaid').textContent=huf(sumExpensesByCategory(currentKey,'Telekom'));
   const summary = el('expenseSummary');
   if(summary){
     summary.innerHTML = [...new Set([...Object.keys(EXPENSE_CATEGORY_BUDGETS),...projection.rows.filter(e=>e.linked).map(e=>e.category)])].map(cat => {
@@ -1072,7 +1123,19 @@ function switchTab(tab){
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   el(tab).classList.add('active');
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
-  if(tab==='budget')void refreshLinkedTelekomPayments();
+  const budgetMode=tab==='budget';
+  el('housingNav').hidden=budgetMode;
+  el('familyBudgetNav').hidden=!budgetMode;
+  el('financeViewTitle').textContent=budgetMode?'Családi költségvetés':'Lakásfizetnivalók';
+  if(budgetMode){document.querySelector('[data-budget-nav="home"]').classList.add('active');void refreshLinkedTelekomPayments();}
+}
+function openBudgetPanel(id){
+  document.querySelectorAll('#familyBudgetNav button').forEach(b=>b.classList.toggle('active',b.dataset.budgetNav===id));
+  if(id==='home'){
+    ['budgetAddPanel','budgetCategoryPanel','budgetRecentPanel','categoryManager'].forEach(k=>{const p=el(k);if(p)p.open=false});
+    el('budgetOverview').scrollIntoView({block:'start',behavior:'smooth'});return;
+  }
+  const p=el(id);if(p){p.open=true;p.scrollIntoView({block:'start',behavior:'smooth'});}
 }
 function showSaved(){
   const msg=el('saveMsg');
