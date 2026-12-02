@@ -2,7 +2,8 @@
  * Existing native app client ID, existing OneDrive Appok/Lakás Fizetnivalók folder, OAuth 2.0 PKCE.
  * A Microsoft Entra SPA redirect registration is required for the hosting URL.
  * Does not write until an existing, valid OneDrive JSON was downloaded.
- * All tokens are memory-only; no credentials saved to localStorage.
+ * Credentials survive reload within the same tab via sessionStorage, never localStorage.
+ * Explicit first reconciliation protects existing unsynced financial records.
  */
 ((w)=>{
 'use strict';
@@ -19,6 +20,13 @@ const DATA_FILE=ROOT_FOLDER+'/lakas_fizetnivalok.json';
 const PHOTO_FOLDER=ROOT_FOLDER+'/meter_photos';
 const STATE_KEY='sho_lakas_pkce_single_v1';
 const LOCAL_DATA='lakas_fizetnivalok_v1_1';
+const SESSION_KEY='sho_lakas_session_v2', SYNC_KEY='sho_lakas_verified_snapshot_v2';
+let refreshPromise=null, generation=0;
+function sessionSave(){try{sessionStorage.setItem(SESSION_KEY,JSON.stringify(credentials))}catch(_){}}
+function snapshot(){try{return JSON.parse(localStorage.getItem(SYNC_KEY)||'null')}catch(_){return null}}
+function remember(){try{localStorage.setItem(SYNC_KEY,JSON.stringify({id:baseline.id,etag:baseline.etag,local:localStorage.getItem(LOCAL_DATA)}))}catch(_){}}
+function clean(){const s=snapshot();return s&&s.local===localStorage.getItem(LOCAL_DATA)}
+function backup(){const local=localStorage.getItem(LOCAL_DATA);if(local)localStorage.setItem('lakas_web_before_cloud_'+new Date().toISOString().replace(/[:.]/g,'-'),local)}
 let credentials=null,baseline=null,writeEnabled=false,accountVerified=false,serial=Promise.resolve(),pending=null,timer=null;
 const report=message=>{if(typeof w.onOneDriveStatus==='function')w.onOneDriveStatus(message); else console.info(message)};
 const description=e=>e?.message || String(e);
@@ -36,6 +44,7 @@ async function exchange(data){
  const res=await fetch(AUTH+'/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(data)});
  const json=await res.json();if(!res.ok||!json.access_token)throw Error((json.error_description||json.error||'Microsoft belépési hiba')+'; ellenőrizd a regisztrált SPA redirect URI-t.');
  credentials={access:json.access_token,refresh:json.refresh_token||credentials?.refresh,until:Date.now()+1000*Math.max(60,Number(json.expires_in||3600))};
+ sessionSave();
 }
 async function signIn(){
  if(!(w.isSecureContext&&(w.location.protocol==='https:'||(w.location.protocol==='http:'&&['localhost','127.0.0.1'].includes(w.location.hostname)))))throw Error('A Microsoft webes belépéshez HTTPS-es SHO URL szükséges.');
@@ -46,7 +55,7 @@ async function signIn(){
  w.location.assign(url.toString());
 }
 async function consumeRedirect(){
- const u=new URL(w.location.href),code=u.searchParams.get('code'),error=u.searchParams.get('error');if(!code&&!error)return;
+ const u=new URL(w.location.href),code=u.searchParams.get('code'),error=u.searchParams.get('error');if(!code&&!error){try{credentials=JSON.parse(sessionStorage.getItem(SESSION_KEY)||'null')}catch(_){} if(credentials){try{await verifyAccount();await syncRead()}catch(e){signOut(false);report('🟠 OneDrive munkamenet nem állítható helyre: '+description(e))}}return;}
  const state=u.searchParams.get('state');for(const k of ['code','state','session_state','error','error_description'])u.searchParams.delete(k);
  w.history.replaceState(null,'',u.pathname+u.search+u.hash);
  const data=sessionStorage.getItem(STATE_KEY);sessionStorage.removeItem(STATE_KEY);
@@ -56,12 +65,13 @@ async function consumeRedirect(){
  await exchange({client_id:APP_ID,grant_type:'authorization_code',code,code_verifier:saved.verifier,redirect_uri:uri(),scope:SCOPE});
  try{await verifyAccount();}
  catch(e){signOut(false);throw e;}
- report('✅ Ellenőrzött Microsoft-fiók: '+EXPECTED_ACCOUNT+'. A OneDrive-ot csak a Letöltés gombbal olvassuk be.');
+ report('🟢 Ellenőrzött Microsoft-fiók: '+EXPECTED_ACCOUNT);await syncRead();
 }
 async function token(){
  if(credentials && Date.now()+60000<credentials.until)return credentials.access;
  if(!credentials?.refresh)throw Error('OneDrive bejelentkezés szükséges.');
- await exchange({client_id:APP_ID,grant_type:'refresh_token',refresh_token:credentials.refresh,scope:SCOPE});
+ if(!refreshPromise)refreshPromise=exchange({client_id:APP_ID,grant_type:'refresh_token',refresh_token:credentials.refresh,scope:SCOPE}).finally(()=>{refreshPromise=null});
+ await refreshPromise;
  return credentials.access;
 }
 async function graph(path,opts={}){
@@ -111,6 +121,26 @@ async function bodyOf(fileMeta){
  if(!res.ok)throw Error('OneDrive letöltés: HTTP '+res.status);
  return res;
 }
+async function syncRead(){
+ if(!accountVerified)return;
+ const rev=generation, before=localStorage.getItem(LOCAL_DATA), remote=await meta(), s=snapshot();
+ if(rev!==generation||!accountVerified)return;
+ if(before!==localStorage.getItem(LOCAL_DATA)||pending!==null)return;
+ if(before && !clean()){
+  writeEnabled=false;
+  if(s&&s.id===remote.id&&s.etag===remote.eTag){baseline={id:remote.id,etag:remote.eTag};report('🟠 Helyi módosítás vár feltöltésre. A helyi adat megmaradt.');}
+  else {baseline=null;report('🟠 Első egyeztetés vagy eltérő helyi adatok. Automatikus felülírás nincs.');}
+  return;
+ }
+ if(s&&s.id===remote.id&&s.etag===remote.eTag){baseline={id:remote.id,etag:remote.eTag};writeEnabled=true;report('🟢 OneDrive szinkron rendben.');return;}
+ const data=valid(await (await bodyOf(remote)).json());
+ if(rev!==generation||!accountVerified||before!==localStorage.getItem(LOCAL_DATA)||pending!==null)return;
+ const again=await meta();if(again.id!==remote.id||again.eTag!==remote.eTag||rev!==generation||before!==localStorage.getItem(LOCAL_DATA)||!accountVerified)return;
+ backup();
+ if(w.applyOneDriveData(data)!==true)throw Error('Adatbetöltés sikertelen');
+ baseline={id:remote.id,etag:remote.eTag};writeEnabled=true;remember();report('🟢 OneDrive adatok szinkronizálva.');
+}
+function refreshRead(){serial=serial.catch(()=>{}).then(syncRead).catch(e=>{writeEnabled=false;report('🟠 Szinkron ellenőrzés: '+description(e))});}
 async function downloadData(){
  report('OneDrive eredeti adatok ellenőrzése, csak olvasás…');
  const remote=await meta(),data=valid(await (await bodyOf(remote)).json());
@@ -118,8 +148,8 @@ async function downloadData(){
  const local=localStorage.getItem(LOCAL_DATA);
  if(local){try{localStorage.setItem('lakas_web_before_cloud_'+new Date().toISOString().replace(/[:.]/g,'-'),local)}catch(e){throw Error('Helyi biztonsági mentés nem készült el, ezért nem importálunk.');}}
  if(typeof w.applyOneDriveData!=='function')throw Error('Az alkalmazás adatbetöltője hiányzik.');
- w.applyOneDriveData(data);
- baseline={id:remote.id,etag:remote.eTag};writeEnabled=false;
+ if(w.applyOneDriveData(data)!==true)throw Error('Adatbetöltés sikertelen');
+ baseline={id:remote.id,etag:remote.eTag};writeEnabled=true;remember();
  report('✅ Eredeti Appok/Lakás Fizetnivalók adatok letöltve. A felhőben nem történt módosítás.');
  void restorePhotos(data.months);
 }
@@ -149,13 +179,13 @@ async function uploadSession(path,bytes,etag){
  return res.json();
 }
 async function writeJson(json,manual){
- const next=valid(JSON.parse(json)),live=await currentBaseline();
+ const localAtStart=localStorage.getItem(LOCAL_DATA),next=valid(JSON.parse(json)),live=await currentBaseline();
  if(manual&&!writeEnabled && !w.confirm('A betöltött OneDrive-adatokat felülírjuk a mostani helyi adatokkal. Biztosan folytatod?')){report('Feltöltés megszakítva.');return false;}
  const bytes=new TextEncoder().encode(JSON.stringify(next));
  const uploaded=await uploadSession('/me/drive/items/'+encodeURIComponent(live.id)+'/createUploadSession',bytes,live.eTag);
  const after=uploaded.eTag ? uploaded : await meta();
  baseline={id:after.id||live.id,etag:after.eTag};
- writeEnabled=true;report('✅ OneDrive mentés kész.');return true;
+ writeEnabled=true;if(localAtStart===localStorage.getItem(LOCAL_DATA))remember();report('🟢 OneDrive mentés kész.');return true;
 }
 function queued(data,manual){
  serial=serial.catch(()=>{}).then(()=>writeJson(data,manual));
@@ -182,8 +212,10 @@ async function uploadPhotoData(month,picture){
   await uploadSession(path,bytes,previous?.eTag);report('✅ Mérőóra-fotó feltöltve: '+name);
  }catch(e){report('Fotómentés elmaradt: '+description(e));}
 }
-function signOut(notify=true){clearTimeout(timer);pending=null;credentials=null;baseline=null;writeEnabled=false;accountVerified=false;showAccount(null);if(notify)report('Microsoft-kapcsolat bontva, helyi adatok maradtak.');}
+function signOut(notify=true){generation++;try{sessionStorage.removeItem(SESSION_KEY)}catch(_){}clearTimeout(timer);pending=null;credentials=null;baseline=null;writeEnabled=false;accountVerified=false;showAccount(null);if(notify)report('Microsoft-kapcsolat bontva, helyi adatok maradtak.');}
 w.OneDriveBridge={signIn:()=>signIn().catch(e=>report(description(e))),signOut,downloadData:()=>downloadData().catch(e=>report('Letöltés elmaradt: '+description(e))),uploadData:data=>queued(data,true),autoUploadData,uploadPhotoData,autoUploadPhotoData:(month,picture)=>{if(writeEnabled)void uploadPhotoData(month,picture)}};
 w.SHO_LAKAS_WEB_PILOT={get hasCloudBaseline(){return !!baseline},get cloudWriteEnabled(){return writeEnabled},get accountVerified(){return accountVerified},get redirectUri(){return uri()},clientId:APP_ID};
 w.addEventListener('DOMContentLoaded',()=>{void consumeRedirect().catch(e=>report('Bejelentkezési hiba: '+description(e)))});
+w.addEventListener('focus',refreshRead);w.document.addEventListener('visibilitychange',()=>{if(!w.document.hidden)refreshRead()});
+w.setInterval(()=>{if(!w.document.hidden&&accountVerified)refreshRead()},60000);
 })(window);
