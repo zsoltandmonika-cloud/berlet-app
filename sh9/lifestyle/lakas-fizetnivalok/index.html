@@ -224,6 +224,11 @@ main{padding:9px 10px 112px}
 
 /* S24 dashboard: prominent monthly payable total above the compact 2×2 tools. */
 .pixel-featured-payment{width:100%;min-width:0;min-height:96px;display:flex;align-items:center;gap:11px;text-align:left;margin:11px 0 0;padding:13px 14px;position:relative;overflow:hidden;cursor:pointer;color:#fff;border:1.5px solid rgba(243,200,119,.94);border-radius:19px;background:radial-gradient(ellipse at 92% 20%,rgba(245,189,78,.22),transparent 58%),linear-gradient(112deg,rgba(64,45,28,.98),rgba(15,26,41,.98) 74%);box-shadow:inset 0 1px rgba(255,247,220,.24),0 0 16px rgba(232,167,57,.19),0 9px 20px rgba(0,0,0,.31)}
+/* Same discreet RAG colors as the Financial Center; keep the golden card design. */
+#dashboardPaymentTile[data-rag="green"]{border-color:#85e4b1;box-shadow:inset 0 1px rgba(255,247,220,.24),0 0 9px #85e4b130,0 9px 20px rgba(0,0,0,.31)}
+#dashboardPaymentTile[data-rag="amber"]{border-color:#efbd69;box-shadow:inset 0 1px rgba(255,247,220,.24),0 0 9px #efbd6930,0 9px 20px rgba(0,0,0,.31)}
+#dashboardPaymentTile[data-rag="red"]{border-color:#f58d93;box-shadow:inset 0 1px rgba(255,247,220,.24),0 0 9px #f58d9330,0 9px 20px rgba(0,0,0,.31)}
+#dashboardPaymentTile[data-rag="neutral"]{border-color:#8cc9ad45;box-shadow:inset 0 1px rgba(255,247,220,.12),0 9px 20px rgba(0,0,0,.31)}
 .pixel-featured-payment:active{transform:scale(.992)}
 .pixel-featured-payment:focus-visible{outline:3px solid #ffe1a1;outline-offset:2px}
 .pixel-featured-icon{flex:0 0 42px;width:42px;height:42px;display:grid;place-items:center;border-radius:13px;border:1px solid rgba(253,219,139,.61);background:linear-gradient(145deg,#806030,#3e3228);box-shadow:inset 0 1px rgba(255,240,204,.25);color:#ffe3a4;font:800 26px/1 system-ui}
@@ -277,7 +282,7 @@ main{padding:9px 10px 112px}
         <svg class="pixel-gold-wave" viewBox="0 0 800 62" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="goldWave" x1="0" x2="1"><stop stop-color="#9c5815"/><stop offset=".45" stop-color="#ffe6a2"/><stop offset="1" stop-color="#a86b22"/></linearGradient></defs><path d="M0 36 Q175 80 390 38 T800 35 L800 62 L0 62Z" fill="#0c1420"/><path d="M0 35 Q175 79 390 37 T800 34" fill="none" stroke="url(#goldWave)" stroke-width="7"/></svg>
       </div>
       <!-- Primary financial action: above the secondary tiles, directly under the hero. -->
-      <button type="button" class="pixel-featured-payment" onclick="switchTab('payments')" aria-label="Havi fizetnivalók megnyitása">
+      <button type="button" class="pixel-featured-payment" id="dashboardPaymentTile" data-rag="neutral" onclick="switchTab('payments')" aria-label="Havi fizetnivalók megnyitása">
         <span class="pixel-featured-icon" aria-hidden="true">▣</span>
         <span class="pixel-featured-copy"><strong>Fizetnivalók</strong><small id="dashboardMonthLabel">—</small></span>
         <span class="pixel-featured-total"><span class="pixel-paid-status" id="dashboardPaidStatus" hidden aria-live="polite"></span><small>Havi összesen</small><strong id="heroTotal" aria-live="polite">—</strong></span>
@@ -939,8 +944,30 @@ function renderReport(){
 }
 
 // Read-only on-screen presentation, not a financial transaction or data schema change.
+function dashboardPaymentRag(r,now){
+  const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Budapest',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now).map(x=>[x.type,x.value]));
+  const month=p.year+'-'+p.month, amount=total(r), paid=parseNum(r.paid);
+  if(!(amount>0))return 'neutral';
+  if(paid>0&&paid>=amount)return 'green';
+  if(r.key>month)return 'neutral';
+  if(r.key<month)return 'red';
+  return Number(p.day)<10?'amber':'red';
+}
+function paintDashboardPaymentRag(){
+  const tile=el('dashboardPaymentTile');
+  if(!tile)return;
+  const state=dashboardPaymentRag(current(),new Date());
+  tile.dataset.rag=state;
+  tile.title={green:'Befizetve',amber:'Befizetésre vár',red:'Fizetendő · határidő elérve',neutral:'Nincs aktuális fizetési státusz'}[state];
+  tile.setAttribute('aria-label','Havi fizetnivalók megnyitása · '+tile.title);
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)paintDashboardPaymentRag()});
+window.addEventListener('pageshow',paintDashboardPaymentRag);
+setInterval(()=>{if(!document.hidden)paintDashboardPaymentRag()},60000);
+
 function renderGoldenDashboard(){
   const r=current();
+  paintDashboardPaymentRag();
   const month=el('dashboardMonthLabel');
   if(month) month.textContent=r.label;
   const monthlyTotal=total(r);
