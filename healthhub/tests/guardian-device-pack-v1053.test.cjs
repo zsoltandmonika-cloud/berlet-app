@@ -76,3 +76,42 @@ test('pure client UI consumes native OTA report, no new API or Android permissio
 
 // Include the dark-blue Bluetooth regression gates in the established device-pack QA.
 require('./guardian-bluetooth-radio-v1058.test.cjs');
+
+test('hero Smart Location delegates exactly one click to lower switch, follows its state and preserves OTA fallback',()=>{
+ let pressed='true',clicks=0;
+ const control={hidden:false,disabled:false,getAttribute:()=>pressed,click(){clicks++;pressed=pressed==='true'?'false':'true'}};
+ const d={documentElement:{dataset:{guardianProfile:'m',hhDevicePackLiveV1056:'on'}},getElementById:id=>id==='hhSmartLocationSwitchV1'?control:null};
+ assert.equal(api.smartLocationMode(d),'on');
+ assert.equal(api.toggleSmartLocation(d),true);assert.equal(clicks,1);assert.equal(api.smartLocationMode(d),'off');
+ assert.equal(api.toggleSmartLocation(d),true);assert.equal(clicks,2);assert.equal(api.smartLocationMode(d),'on');
+ pressed='false';assert.equal(api.smartLocationMode(d),'off');
+ d.documentElement.dataset.guardianProfile='z';
+ assert.equal(api.smartLocationMode(d),null);assert.equal(api.toggleSmartLocation(d),false);
+ d.documentElement.dataset.guardianProfile='m';control.hidden=true;
+ assert.equal(api.toggleSmartLocation(d),false);
+ control.hidden=false;control.disabled=true;assert.equal(api.toggleSmartLocation(d),false);
+ control.disabled=false;pressed=null;assert.equal(api.smartLocationMode(d),null);
+ pressed='true';d.documentElement.dataset.hhDevicePackLiveV1056='off';assert.equal(api.toggleSmartLocation(d),false);
+ assert.equal(clicks,2);
+ assert.match(source,/attributeFilter:\['aria-pressed','hidden','disabled'\]/);
+ assert.match(source,/if\(id==='ota'&&smartLocationSlot\(d\)\)\{toggleSmartLocation\(d\);paint\(\);return\}/);
+ assert.match(css,/data-control="smart-location"/);
+ assert.match(html,/id="guardianOtaCheckV1042"/);
+});
+
+test('Monika hero reserves the same slot while the lower controller loads or remounts; never falls back to OTA',()=>{
+ let control=null;
+ const d={documentElement:{dataset:{guardianProfile:'m',hhDevicePackLiveV1056:'on'}},getElementById:()=>control};
+ assert.equal(api.smartLocationSlot(d),true);
+ assert.equal(api.smartLocationMode(d),null);
+ assert.equal(api.toggleSmartLocation(d),false);
+ control={getAttribute:()=> 'true',hidden:false,disabled:false};
+ assert.equal(api.smartLocationMode(d),'on');
+ control=null;
+ assert.equal(api.smartLocationSlot(d),true);
+ assert.equal(api.smartLocationMode(d),null);
+ d.documentElement.dataset.guardianProfile='z';
+ assert.equal(api.smartLocationSlot(d),false);
+ assert.match(source,/button\.disabled=!ready/);
+ assert.match(source,/if\(current===observed\)return/);
+});

@@ -11,6 +11,7 @@
  'use strict';
  const TTL=20*60*1000,IDS=['ota','wifi','mobile','bluetooth','cloud'];
  const glyph={
+  location:'<path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>',
   ota:'<path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/>',
   wifi:'<path d="M2 8.5a16 16 0 0 1 20 0M5.5 12.2a11 11 0 0 1 13 0M9 16a5 5 0 0 1 6 0"/><path d="M12 19.4h.01"/>',
   mobile:'<path d="M3 20v-3h3v3M9 20v-7h3v7M15 20V9h3v11M21 4v16"/>',
@@ -72,6 +73,29 @@
    cloud:cloudState
   };
  }
+ // The original lower switch is the sole controller. No separate setting,
+ // profile, route selection or GPS state may be introduced in this tile.
+ function smartLocationSlot(d){
+  const root=d?.documentElement?.dataset;
+  return root?.hhDevicePackLiveV1056==='on'&&root.guardianProfile==='m';
+ }
+ function smartLocationControl(d){
+  if(!smartLocationSlot(d))return null;
+  const control=d.getElementById('hhSmartLocationSwitchV1');
+  const pressed=control?.getAttribute('aria-pressed');
+  return control&&!control.hidden&&!control.disabled&&
+   (pressed==='true'||pressed==='false')?control:null;
+ }
+ function smartLocationMode(d){
+  const control=smartLocationControl(d);
+  return control?control.getAttribute('aria-pressed')==='true'?'on':'off':null;
+ }
+ function toggleSmartLocation(d){
+  const control=smartLocationControl(d);
+  if(!control)return false;
+  control.click();
+  return true;
+ }
  function install(){
   const d=w.document;
   if(!d||d.documentElement?.dataset?.hhDevicePackPreview!=='on')return false;
@@ -111,16 +135,79 @@
    button.setAttribute('aria-label',label[id]+' · nincs ellenőrzött állapot');
    const icon=d.createElement('span');icon.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+glyph[id]+'</svg>';
    const text=d.createElement('span');text.textContent=label[id];button.append(icon,text);
-   button.addEventListener('click',()=>open(id));
-   container.appendChild(button);buttons[id]=button;
+   button.addEventListener('click',()=>{
+    if(id==='ota'&&smartLocationSlot(d)){toggleSmartLocation(d);paint();return}
+    open(id);
+   });
+   container.appendChild(button);buttons[id]=button;icons[id]=icon;
   }
   function paint(){
    const states=derive(selected(),previous,checkOta(),w.navigator?.onLine);
    for(const id of IDS){
+    const button=buttons[id];
+    if(id==='ota'){
+     const mode=smartLocationMode(d),caption=button.lastElementChild;
+     if(smartLocationSlot(d)){
+      if(button.dataset.control!=='smart-location'){
+       button.dataset.control='smart-location';
+       icons[id].innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+glyph.location+'</svg>';
+       const status=d.createElement('strong');status.className='hh-smart-location-hero-state';icons[id].appendChild(status);
+       caption.textContent='SMART LOC';
+      }
+      const on=mode==='on',ready=mode!==null;
+      const status=icons[id].querySelector('.hh-smart-location-hero-state');
+      const value=ready?(on?'ON':'OFF'):'…';
+      if(status.textContent!==value)status.textContent=value;
+      button.dataset.signal=ready?(on?'green':'red'):'gray';
+      button.disabled=!ready;
+      if(ready)button.setAttribute('aria-pressed',String(on));
+      else button.removeAttribute('aria-pressed');
+      button.setAttribute('aria-label',ready?'Smart Location '+(on?'bekapcsolva; kézi módra váltás':'kikapcsolva; automatikus irányváltás bekapcsolása'):'Smart Location · vezérlő betöltése');
+      button.title=ready?'Smart Location · '+(on?'ON · automatikus útirány':'OFF · kézi útirány'):'Smart Location · vezérlő nem elérhető';
+      continue;
+     }
+     if(button.dataset.control==='smart-location'){
+      delete button.dataset.control;
+      button.disabled=false;
+      button.removeAttribute('aria-pressed');
+      icons[id].innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+glyph.ota+'</svg>';
+      caption.textContent=label.ota;
+     }
+    }
     buttons[id].dataset.signal=states[id].color;
     buttons[id].setAttribute('aria-label',(selected()==='monika'?'Mónika':'Zsolt')+' · '+label[id]+' · '+states[id].details);
     buttons[id].title=states[id].details;
    }
+  }
+  // Observe only the existing switch's presentation attributes. This works
+  // in both directions, including storage events and profile changes.
+  if(typeof w.MutationObserver==='function'){
+   let observed=null;
+   const mirror=new w.MutationObserver(paint);
+   const attach=()=>{
+    const control=d.getElementById('hhSmartLocationSwitchV1');
+    if(!control)return false;
+    if(observed!==control){
+     mirror.disconnect();observed=control;
+     mirror.observe(control,{attributes:true,attributeFilter:['aria-pressed','hidden','disabled']});
+    }
+    paint();return true;
+   };
+   const transit=d.getElementById('hhTransitPanel');
+   attach();
+   if(transit){
+    // Rebind if the lower control is removed/recreated during a layout update.
+    // Filter on node identity, not unrelated timetable DOM mutations.
+    const pending=new w.MutationObserver(()=>{
+     const current=d.getElementById('hhSmartLocationSwitchV1');
+     if(current===observed)return;
+     if(!current){mirror.disconnect();observed=null;paint();return}
+     attach();
+    });
+    pending.observe(transit,{childList:true,subtree:true});
+   }
+   new w.MutationObserver(paint).observe(d.documentElement,
+    {attributes:true,attributeFilter:['data-guardian-profile','data-hh-device-pack-live-v1056']});
   }
   function clear(){previous=null;if(dialog.open)dialog.close();paint()}
   w.addEventListener('hh-guardian-device-evidence-v1053',event=>{
@@ -166,5 +253,5 @@
   if(w.document.readyState==='loading')w.document.addEventListener('DOMContentLoaded',install,{once:true});
   else install();
  }
- return Object.freeze({owner,verified,derive,install});
+ return Object.freeze({owner,verified,derive,smartLocationSlot,smartLocationMode,toggleSmartLocation,install});
 });

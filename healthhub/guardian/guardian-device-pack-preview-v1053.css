@@ -111,3 +111,36 @@ html[data-hh-device-pack-preview="on"][data-guardian-profile="m"] #guardianDevic
 @media(prefers-reduced-motion:reduce){
  html[data-hh-device-pack-preview="on"] .guardian-hero>#guardianTrioV845 *{animation:none!important;transition:none!important}
 }
+
+/* Same OTA slot, same grid track. The lower Smart Location controller owns
+   the actual mode; these colors are a switch indication, not GPS validity. */
+html[data-hh-device-pack-preview="on"][data-guardian-profile="m"] .guardian-hero>#guardianTrioV845
+>#guardianPackOtaV1053[data-control="smart-location"]{
+ border:1px solid rgba(170,223,204,.26)!important;
+}
+html[data-hh-device-pack-preview="on"][data-guardian-profile="m"] .guardian-hero>#guardianTrioV845
+>#guardianPackOtaV1053[data-control="smart-location"]>span:first-child{
+ display:flex!important;align-items:center!important;justify-content:center!important;gap:2px!important;
+ max-width:100%!important;overflow:hidden!important;
+}
+html[data-hh-device-pack-preview="on"][data-guardian-profile="m"] .guardian-hero>#guardianTrioV845
+>#guardianPackOtaV1053[data-control="smart-location"]>span:last-child{
+ order:-1;font-size:clamp(5px,1.35vw,8px)!important;letter-spacing:0!important;
+}
+html[data-hh-device-pack-preview="on"][data-guardian-profile="m"] .guardian-hero>#guardianTrioV845
+>#guardianPackOtaV1053[data-control="smart-location"] svg{
+ width:clamp(9px,2.4vw,14px)!important;height:clamp(9px,2.4vw,14px)!important;
+}
+#guardianPackOtaV1053[data-control="smart-location"] .hh-smart-location-hero-state{
+ font:800 clamp(7px,1.75vw,10px)/1 system-ui,sans-serif;
+}
+#guardianPackOtaV1053[data-control="smart-location"][aria-pressed="true"] .hh-smart-location-hero-state{
+ color:#80e7b6;text-shadow:0 0 5px rgba(67,221,157,.38);
+}
+#guardianPackOtaV1053[data-control="smart-location"][aria-pressed="false"] .hh-smart-location-hero-state{
+ color:#ff9baa;text-shadow:0 0 5px rgba(255,97,131,.32);
+}
+html[data-hh-device-pack-preview="on"][data-guardian-profile="m"] .guardian-hero>#guardianTrioV845
+>#guardianPackOtaV1053[data-control="smart-location"][aria-pressed="false"]{
+ border-color:rgba(255,145,164,.27)!important;
+}
