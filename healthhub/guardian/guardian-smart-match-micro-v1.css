@@ -231,7 +231,7 @@ html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
 html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
 #guardianSmartMatchMicroV1[data-departure-first="on"] .hh-smm-bus-time-v1{
  grid-column:1;grid-row:2/4;text-align:center;min-width:0;
- white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+ white-space:normal;overflow:hidden;text-overflow:ellipsis;
  font:750 clamp(9px,2.4vw,14px)/1.1 system-ui,sans-serif;
  color:var(--sm-rag-ink);
 }
@@ -254,4 +254,10 @@ html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
 html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
 #guardianSmartMatchMicroV1[data-departure-first="on"][data-fit="short"] .hh-smm-top-v2{
  display:none!important;
+}
+
+/* Existing bus column only; do not shrink the personal departure. */
+#guardianSmartMatchMicroV1 .hh-smm-bus-delay-v1{
+ display:inline-block;font:800 clamp(7px,1.9vw,11px)/1.05 system-ui,sans-serif;
+ font-variant-numeric:tabular-nums;white-space:nowrap;
 }

@@ -278,10 +278,13 @@ function departureUrgency(now,leaveMs,safetyMin,departMs){
  if(now>latest)return "red";
  return leaveMs-now>3*60000?"green":"amber";
 }
-function setView({time,note,title,status,link,urgency="unknown"}){
+function setView({time,note,title,status,link,urgency="unknown",busStopId=null,busDeparture=null}){
  const card=document.getElementById(HOST_ID);if(!card)return;
  card.dataset.state=status||"idle";
  card.dataset.urgency=status==="ready"?urgency:"unknown";
+ // Exact stop and epoch for the read-only live-delay badge; never infer from a label.
+ card.dataset.busStopId=status==="ready"&&busStopId?busStopId:"";
+ card.dataset.busDeparture=status==="ready"&&Number.isSafeInteger(busDeparture)?String(busDeparture):"";
  const t=document.getElementById("hhSmartMatchPinTimeV1"),
   n=document.getElementById("hhSmartMatchPinNoteV1");
  t.textContent=time;n.textContent=note;
@@ -397,7 +400,7 @@ function renderClock(){
  const label=document.getElementById(HOST_ID)?.querySelector(".hh-smart-match-pin-label");
  if(label)label.textContent=future.dir==="work"?"🚌 260 · CITRONELLA":
   future.dir==="home"?"🚌 260 · BÉCSI ÚT":"📌 SMART MATCH";
- setView({time,note,status:"ready",title,link,urgency});
+ setView({time,note,status:"ready",title,link,urgency,busStopId:future.stopId,busDeparture:future.dir==="home"||future.dir==="work"?future.displayMs:null});
 }
 async function updateSchedule({force=false}={}){
  if(!state.item||state.loading||!state.visible)return;
@@ -462,7 +465,7 @@ async function updateSchedule({force=false}={}){
     const paired=pair260Connections(full,connections,expanded);
     for(const bus of paired.rows){
      out.push({date,displayMs:bus.departMs,leaveMs:Number.isFinite(bus.leaveMs)?bus.leaveMs:null,
-      stop:bus.stop,dir,match:bus.connectionOk,
+      stop:bus.stop,stopId:bus.stopId,dir,match:bus.connectionOk,
       tramLine:dir==="work"&&bus.connectionOk?bus.match?.line:null,
       tramDepartMs:dir==="work"&&bus.connectionOk?bus.match?.departMs:null});
     }
