@@ -75,9 +75,12 @@
  }
  // The original lower switch is the sole controller. No separate setting,
  // profile, route selection or GPS state may be introduced in this tile.
- function smartLocationControl(d){
+ function smartLocationSlot(d){
   const root=d?.documentElement?.dataset;
-  if(root?.hhDevicePackLiveV1056!=='on'||root.guardianProfile!=='m')return null;
+  return root?.hhDevicePackLiveV1056==='on'&&root.guardianProfile==='m';
+ }
+ function smartLocationControl(d){
+  if(!smartLocationSlot(d))return null;
   const control=d.getElementById('hhSmartLocationSwitchV1');
   const pressed=control?.getAttribute('aria-pressed');
   return control&&!control.hidden&&!control.disabled&&
@@ -133,7 +136,7 @@
    const icon=d.createElement('span');icon.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+glyph[id]+'</svg>';
    const text=d.createElement('span');text.textContent=label[id];button.append(icon,text);
    button.addEventListener('click',()=>{
-    if(id==='ota'&&toggleSmartLocation(d)){paint();return}
+    if(id==='ota'&&smartLocationSlot(d)){toggleSmartLocation(d);paint();return}
     open(id);
    });
    container.appendChild(button);buttons[id]=button;icons[id]=icon;
@@ -144,24 +147,28 @@
     const button=buttons[id];
     if(id==='ota'){
      const mode=smartLocationMode(d),caption=button.lastElementChild;
-     if(mode){
+     if(smartLocationSlot(d)){
       if(button.dataset.control!=='smart-location'){
        button.dataset.control='smart-location';
        icons[id].innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+glyph.location+'</svg>';
        const status=d.createElement('strong');status.className='hh-smart-location-hero-state';icons[id].appendChild(status);
        caption.textContent='SMART LOC';
       }
-      const on=mode==='on';
+      const on=mode==='on',ready=mode!==null;
       const status=icons[id].querySelector('.hh-smart-location-hero-state');
-      if(status.textContent!==(on?'ON':'OFF'))status.textContent=on?'ON':'OFF';
-      button.dataset.signal=on?'green':'red';
-      button.setAttribute('aria-pressed',String(on));
-      button.setAttribute('aria-label','Smart Location '+(on?'bekapcsolva; kézi módra váltás':'kikapcsolva; automatikus irányváltás bekapcsolása'));
-      button.title='Smart Location · '+(on?'ON · automatikus útirány':'OFF · kézi útirány');
+      const value=ready?(on?'ON':'OFF'):'…';
+      if(status.textContent!==value)status.textContent=value;
+      button.dataset.signal=ready?(on?'green':'red'):'gray';
+      button.disabled=!ready;
+      if(ready)button.setAttribute('aria-pressed',String(on));
+      else button.removeAttribute('aria-pressed');
+      button.setAttribute('aria-label',ready?'Smart Location '+(on?'bekapcsolva; kézi módra váltás':'kikapcsolva; automatikus irányváltás bekapcsolása'):'Smart Location · vezérlő betöltése');
+      button.title=ready?'Smart Location · '+(on?'ON · automatikus útirány':'OFF · kézi útirány'):'Smart Location · vezérlő nem elérhető';
       continue;
      }
      if(button.dataset.control==='smart-location'){
       delete button.dataset.control;
+      button.disabled=false;
       button.removeAttribute('aria-pressed');
       icons[id].innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+glyph.ota+'</svg>';
       caption.textContent=label.ota;
@@ -187,8 +194,16 @@
     paint();return true;
    };
    const transit=d.getElementById('hhTransitPanel');
-   if(!attach()&&transit){
-    const pending=new w.MutationObserver(()=>{if(attach())pending.disconnect()});
+   attach();
+   if(transit){
+    // Rebind if the lower control is removed/recreated during a layout update.
+    // Filter on node identity, not unrelated timetable DOM mutations.
+    const pending=new w.MutationObserver(()=>{
+     const current=d.getElementById('hhSmartLocationSwitchV1');
+     if(current===observed)return;
+     if(!current){mirror.disconnect();observed=null;paint();return}
+     attach();
+    });
     pending.observe(transit,{childList:true,subtree:true});
    }
    new w.MutationObserver(paint).observe(d.documentElement,
@@ -238,5 +253,5 @@
   if(w.document.readyState==='loading')w.document.addEventListener('DOMContentLoaded',install,{once:true});
   else install();
  }
- return Object.freeze({owner,verified,derive,smartLocationMode,toggleSmartLocation,install});
+ return Object.freeze({owner,verified,derive,smartLocationSlot,smartLocationMode,toggleSmartLocation,install});
 });
