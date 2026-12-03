@@ -32,13 +32,18 @@ export function selectSmartMatchDeparture(entries,now,scope,previous,snapshot){
  if(prior&&prior.displayMs<now){
   const fresh=estimate(prior,snapshot,now);
   const old=previous.estimate;
-  // Never extend a stale estimate by rendering or replaying the same batch.
-  const cached=old&&now-old.stamp<GRACE&&old.stamp<=now+10_000?old:null;
-  const live=fresh||cached;
+  // Smart Delay Follow: retain the last verified predicted departure as a
+  // selection deadline even if its live signal expires. It is not a fresh
+  // delay value and must never be shown as live by the delay pill.
+  // Never extend the deadline by rendering or replaying the same batch.
+  const previousEstimate=old&&Number.isSafeInteger(old.predictedMs)&&Number.isFinite(old.stamp)&&
+   old.stamp<=now+10_000&&old.predictedMs<=prior.displayMs+MAX_DELAY+30_000?old:null;
+  const live=fresh&&(!previousEstimate||fresh.stamp>=previousEstimate.stamp)?fresh:null;
+  const retained=live||previousEstimate;
   const deadline=Math.min(prior.displayMs+MAX_DELAY+GRACE,
-   Math.max(prior.displayMs+GRACE,live?live.predictedMs+GRACE:0));
-  if(now<deadline)return {entry:prior,memory:{scope,key:key(prior),estimate:live},
-   status:fresh?"estimated-hold":"unconfirmed-hold"};
+   Math.max(prior.displayMs+GRACE,retained?retained.predictedMs+GRACE:0));
+  if(now<deadline)return {entry:prior,memory:{scope,key:key(prior),estimate:retained},
+   status:live?"estimated-hold":"unconfirmed-hold"};
  }
  // After reloading, recover a past scheduled row only with a fresh, unique
  // still-future prediction. Never guess which past vehicle is still coming.
