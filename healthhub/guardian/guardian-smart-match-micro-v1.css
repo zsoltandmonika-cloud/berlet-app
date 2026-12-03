@@ -258,6 +258,6 @@ html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
 
 /* Existing bus column only; do not shrink the personal departure. */
 #guardianSmartMatchMicroV1 .hh-smm-bus-delay-v1{
- display:block;font:800 clamp(7px,1.9vw,11px)/1.05 system-ui,sans-serif;
+ display:inline-block;margin-inline-start:3px;font:800 clamp(7px,1.9vw,11px)/1.05 system-ui,sans-serif;
  font-variant-numeric:tabular-nums;white-space:nowrap;
 }
