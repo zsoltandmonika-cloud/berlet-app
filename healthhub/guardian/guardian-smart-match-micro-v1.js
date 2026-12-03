@@ -39,7 +39,8 @@
    if(status.status==="unknown")return null;
    const mins=Math.ceil(Math.abs(pred.delaySeconds)/60);
    const approx=pred.delayPrecision==="minute";
-   return {text:(pred.delaySeconds>0?"−":pred.delaySeconds<0?"+":"")+mins,
+   return {text:(pred.delaySeconds>0?"−":pred.delaySeconds<0?"+":"")+mins+" perc",
+    label:pred.delaySeconds>0?"Késik":pred.delaySeconds===0&&approx?"Becsült":"Pontos",
     description:(vehicleFallback?"Közelítő, azonosított jármű BKK-késése: ":approx?"Közelítő BKK-adat: ":"BKK élő adat: ")+status.description,
     rag:pred.delaySeconds<0||pred.delaySeconds===0&&!approx?"green":
      (pred.delaySeconds<=300)?"amber":"red"};
@@ -89,6 +90,11 @@
   const delta=d.createElement("span");
   delta.className="hh-smm-bus-delay-v1";
   delta.hidden=true;
+  const deltaValue=d.createElement("span");
+  deltaValue.className="hh-smm-delay-value-v1";
+  const deltaStatus=d.createElement("span");
+  deltaStatus.className="hh-smm-delay-status-v1";
+  delta.append(deltaValue,deltaStatus);
   core.append(route,busLabel,busTime,delta,departureLabel,time);
   const transfer=d.createElement("span");
   transfer.className="hh-smm-transfer-v2";
@@ -160,7 +166,9 @@
    busTime.textContent=promote?candidate:"";
    const live=promote?busDelay(source):null;
    delta.hidden=!promote;
-   delta.textContent=live?live.text:promote?"Nincs élő adat":"";
+   deltaValue.textContent=live?live.text:promote?"Nincs élő adat":"";
+   deltaStatus.textContent=live?live.label:"";
+   deltaStatus.hidden=!live;
    delta.dataset.rag=live?.rag||"unknown";
    delta.title=live?.description||(promote?"Ehhez a 260-as induláshoz nincs friss, ellenőrzött BKK-késésadat.":"");
    delta.setAttribute("aria-label",delta.title);
