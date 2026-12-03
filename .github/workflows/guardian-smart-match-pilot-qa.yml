@@ -1,0 +1,40 @@
+name: Smart Match isolated browser pilot QA
+on:
+  push:
+    branches:
+      - pilot/guardian-smart-match-20261203
+permissions:
+  contents: read
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax and isolated asset references
+        run: |
+          cd healthhub/guardian
+          for file in guardian-smart-match-pilot-*.js guardian-smart-match-pilot-*.mjs smart-match-departure-retention-v1.mjs smart-match-elastic-timing-v1.mjs smart-260-connect/core-pilot-v1.mjs; do node --check "$file" || exit 1; done
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          import vm from 'node:vm';
+          const html=fs.readFileSync('smart-match-pilot-20261203.html','utf8');
+          for(const name of ['guardian-smart-match-pilot-micro-v1.css','guardian-smart-match-pilot-micro-v1.js','guardian-smart-match-pilot-pin-v1.mjs','guardian-smart-match-pilot-transit-v1.js']){
+            assert.ok(html.includes('./'+name+'?'),name);
+            assert.ok(fs.existsSync(name),name);
+            assert.ok(!fs.readFileSync('index.html','utf8').includes(name),name);
+          }
+          assert.ok(!html.includes('./guardian-smart-match-pin-v1.mjs?'));
+          assert.ok(!html.includes('./guardian-transit-v791.js?'));
+          assert.ok(fs.readFileSync('guardian-smart-match-pilot-transit-v1.js','utf8').includes('guardian-smart-match-pilot-live-v1.js'));
+          assert.ok(fs.readFileSync('guardian-smart-match-pilot-pin-v1.mjs','utf8').includes('core-pilot-v1.mjs'));
+          const diag=html.match(/<script>\s*\(\(\)=>\{let vehicles=\[\];[\s\S]*?<\/script>/);
+          assert.ok(diag,'diagnostic script missing');
+          new vm.Script(diag[0].replace(/^<script>/,'').replace(/<\/script>$/,''));
+          JS
+      - name: Run existing pure retention and elastic timing tests
+        run: node --test healthhub/tests/guardian-smart-match-pilot-retention.test.mjs healthhub/tests/guardian-smart-match-pilot-elastic.test.mjs

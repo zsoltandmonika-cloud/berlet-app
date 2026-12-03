@@ -1,0 +1,1182 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<!-- v1012: before first paint, keep the retired dock offscreen until SH9 replaces it.
+     If the SH9 script cannot mount, restore the still-working (dark) fallback dock. -->
+<script id="hh-dock-boot-v1012">
+(function(){
+ try{if(new URLSearchParams(location.search).get('sh9dock')==='0')return}catch(_){}
+ document.documentElement.dataset.hhDockPrepaint='pending';
+ setTimeout(function(){
+  if(document.documentElement.dataset.hhDockPrepaint!=='pending')return;
+  document.documentElement.dataset.hhDockPrepaint=
+   document.getElementById('sh9GlobalNavV24')?'ready':'fallback';
+ },7000);
+})();
+</script>
+<style id="hh-dock-prepaint-v1012">
+html[data-hh-dock-prepaint="pending"] .hhBottomNav{visibility:hidden!important}
+html[data-hh-dock-prepaint] .hhBottomNav{
+ background:rgba(15,30,54,.97)!important;
+ border-top-color:rgba(140,198,243,.25)!important;
+ box-shadow:0 -7px 22px rgba(0,0,0,.25)!important;
+ color:#b9d0e8!important
+}
+html[data-hh-dock-prepaint] .hhBottomNav :is(a,button){
+ color:#b9d0e8!important
+}
+</style>
+
+<meta charset="utf-8">
+<script id="hh-one-native-pkce-return-v1063">
+/* A Supabase PKCE code is never exchanged in this EXTERNAL browser:
+   its verifier remains inside the HH One app-private WebView storage. */
+(function(){
+ try{
+  const p=new URLSearchParams(location.search),code=p.get('code');
+  if(p.get('sh9native')==='1'&&Number(p.get('hhBuildCode'))>=40&&
+    ['zsolt','monika'].includes(p.get('hhOwner'))){
+   sessionStorage.setItem('hh-one-native-oauth-v1063','1');
+  }
+  if(!code||!(/^[A-Za-z0-9._~-]{8,1024}$/).test(code))return;
+  history.replaceState(history.state,'',location.pathname+location.hash);
+  document.addEventListener('DOMContentLoaded',function(){
+   const panel=document.createElement('section');
+   panel.id='hhNativeOAuthReturnV1063';
+   panel.style.cssText='position:fixed;inset:0;z-index:2147483647;display:flex;justify-content:center;align-items:center;padding:20px;background:#071a36;color:#fff;font:16px/1.5 system-ui';
+   const inner=document.createElement('div');
+   inner.style.cssText='max-width:370px;text-align:center';
+   const h=document.createElement('h2');h.textContent='🔐 HH One · Biztonságos visszatérés';
+   const p=document.createElement('p');p.textContent='A Google-belépés elkészült. Koppints az alábbi gombra, hogy a HH One saját munkamenetében fejeződjön be.';
+   const btn=document.createElement('button');btn.type='button';btn.textContent='📱 Vissza a HH One-hoz';
+   btn.style.cssText='min-height:52px;padding:12px 22px;border-radius:14px;background:#367dce;color:white;border:1px solid #a2d2ff;font:700 16px system-ui';
+   btn.onclick=function(){location.href='healthhubconnect://auth-return?code='+encodeURIComponent(code)};
+   inner.append(h,p,btn);panel.append(inner);document.body.append(panel);
+  },{once:true});
+ }catch(_){}
+})();
+</script>
+
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1425">
+<script>
+/* v949: restore the SH9 view after a Family Live Google OAuth round trip.
+   Keep the URL hash intact: Supabase implicit OAuth reads the auth fragment. */
+try{
+ if(sessionStorage.getItem('hh-sh9-family-login-return-v949')==='1'){
+  sessionStorage.removeItem('hh-sh9-family-login-return-v949');
+  const q=new URLSearchParams(location.search);
+  if(q.get('sh9Transit')!=='1'){
+   q.set('sh9Transit','1');
+   history.replaceState(history.state,'',location.pathname+'?'+q.toString()+location.hash);
+  }
+ }
+}catch(_){}
+if(new URLSearchParams(location.search).get('sh9Transit')==='1'){
+ document.documentElement.dataset.sh9Transit='on';
+ if(!location.hash){try{history.scrollRestoration='manual'}catch(_){}}
+}
+</script>
+<style id="sh9-bkk-first-paint-v957">
+/* v957: critical first-paint styles. URL mode is set synchronously ABOVE.
+   Legacy transport selections stay in DOM for internal route logic but never
+   appear on SH9 while waiting for Watchlist JavaScript. No flash or overlays. */
+html[data-sh9-transit="on"] #hhTransitPanel .hh-transit-choices,
+html[data-sh9-transit="on"] #hhTransitPanel #hhTransitCardsV791{display:none!important}
+/* One sheet from the very first frame, even before secondary CSS arrives. */
+html[data-sh9-transit="on"] body .shell>main>#hhTransitPanel.hh-transit-panel{
+ box-sizing:border-box!important;
+ width:100%!important;margin:9px 0 14px!important;padding:11px 12px 12px!important;
+ border:1px solid rgba(255,255,255,.86)!important;border-radius:20px!important;
+ background:linear-gradient(138deg,var(--hhg-panel-start,rgba(223,239,252,.86)),
+ var(--hhg-panel-end,rgba(189,221,246,.78)))!important;
+ color:var(--hhg-ink,#193653)!important;
+ box-shadow:inset 0 1px rgba(255,255,255,.9),0 7px 21px var(--hhg-shadow,rgba(37,63,101,.10))!important;
+ -webkit-backdrop-filter:blur(20px) saturate(118%)!important;
+ backdrop-filter:blur(20px) saturate(118%)!important;
+}
+html[data-sh9-transit="on"] body .shell>main>#hhTransitPanel.hh-transit-panel>.hh-transit-body{
+ padding:0!important;margin:0!important;background:transparent!important;
+ max-height:none!important;overflow:visible!important
+}
+html[data-sh9-transit="on"] body .shell>main>#hhTransitPanel.hh-transit-panel>#hhBkkLiveBarV796{
+ margin:0!important;padding:2px 0 11px!important;
+ background:transparent!important;border:0!important;
+ border-bottom:1px solid rgba(83,108,138,.24)!important;border-radius:0!important;
+ box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+html[data-sh9-transit="on"] body .shell>main>#hhTransitPanel.hh-transit-panel .hh-bkk-watchlist-v814,
+html[data-sh9-transit="on"] body .shell>main>#hhTransitPanel.hh-transit-panel .hh-bkk-watchlist-v814:has(.hh-bkk-watch-content-v858[hidden]){
+ margin:0!important;padding:7px 0 10px!important;
+ border:0!important;border-bottom:1px solid rgba(83,108,138,.24)!important;
+ border-radius:0!important;background:transparent!important;box-shadow:none!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+html[data-sh9-transit="on"] body .shell>main>#hhTransitPanel.hh-transit-panel #hhBkkCatalogV801{
+ margin:0!important;padding:0 0 2px!important;
+ border:0!important;border-bottom:1px solid rgba(83,108,138,.24)!important;
+ border-radius:0!important;background:transparent!important;box-shadow:none!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+html[data-sh9-transit="on"] body .shell>main>#hhTransitPanel.hh-transit-panel #hhSmartHubDestinationV802.hh-smart-hub-v802{
+ margin:0!important;padding:12px 0 1px!important;
+ border:0!important;border-radius:0!important;background:transparent!important;
+ box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+html[data-sh9-transit="on"][data-guardian-profile="m"] body .shell>main>#hhTransitPanel.hh-transit-panel{
+ background:linear-gradient(138deg,rgba(255,238,249,.86),rgba(239,210,233,.79))!important
+}
+</style>
+<style id="guardian-bkk-family-first-paint-v959">
+/* The regular Family Guard gets the same approved one-card BKK Control.
+   Hide obsolete 260 / 17 / 19 selector cards before Watchlist JS loads.
+   Keep the controls mounted for the existing BKK/MapLibre logic. */
+html:not([data-sh9-transit="on"]) #hhTransitPanel .hh-transit-choices,
+html:not([data-sh9-transit="on"]) #hhTransitPanel #hhTransitCardsV791{
+ display:none!important
+}
+/* One surface immediately, scoped away from the tested SH9 view. */
+html:not([data-sh9-transit="on"]) body .shell>main>#hhTransitPanel.hh-transit-panel{
+ box-sizing:border-box!important;
+ margin:9px 0 14px!important;padding:11px 12px 12px!important;
+ border:1px solid rgba(255,255,255,.86)!important;border-radius:20px!important;
+ background:linear-gradient(138deg,var(--hhg-panel-start,rgba(223,239,252,.86)),
+ var(--hhg-panel-end,rgba(189,221,246,.78)))!important;
+ color:var(--hhg-ink,#193653)!important;
+ box-shadow:inset 0 1px rgba(255,255,255,.9),0 7px 21px var(--hhg-shadow,rgba(37,63,101,.10))!important;
+}
+html:not([data-sh9-transit="on"]) body .shell>main>#hhTransitPanel.hh-transit-panel .hh-bkk-watchlist-v814,
+html:not([data-sh9-transit="on"]) body .shell>main>#hhTransitPanel.hh-transit-panel #hhBkkCatalogV801,
+html:not([data-sh9-transit="on"]) body .shell>main>#hhTransitPanel.hh-transit-panel #hhSmartHubDestinationV802.hh-smart-hub-v802{
+ background:transparent!important;border-radius:0!important;
+ border:0!important;box-shadow:none!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+</style>
+<title>HealthHub · Family Guard</title>
+<style id="guardian-ota-style-v1042">
+.guardian-hero .guardian-ota-alert-v1042{position:absolute;z-index:8;right:11px;top:8px;display:flex;align-items:center;gap:7px;padding:8px 11px;min-height:44px;background:linear-gradient(110deg,rgba(19,41,87,.90),rgba(74,43,97,.88));color:#fff;border:1px solid rgba(243,213,255,.76);border-radius:999px;box-shadow:0 4px 16px rgba(13,18,41,.25);font:800 12px/1.15 system-ui;text-decoration:none;backdrop-filter:blur(13px)}
+.guardian-hero .guardian-ota-alert-v1042[hidden]{display:none!important}
+.guardian-ota-dot-v1042{width:9px;height:9px;border-radius:50%;background:#f1b540;box-shadow:0 0 7px #ffba38;animation:hhGuardianOtaBlink 1.65s ease-in-out infinite}
+@keyframes hhGuardianOtaBlink{0%,100%{opacity:1}50%{opacity:.32}}
+@media (prefers-reduced-motion:reduce){.guardian-ota-dot-v1042{animation:none}}
+.guardian-ota-status-v1042{padding:9px;border:1px solid rgba(188,219,245,.5);border-radius:12px}
+.guardian-ota-status-v1042 p{margin:6px 0;color:inherit;font:600 12px/1.5 system-ui}
+.guardian-ota-status-v1042 button,.guardian-ota-status-v1042 a{display:inline-block;min-height:44px;margin:4px 7px 7px 0;padding:9px 12px;border:1px solid rgba(169,190,238,.7);border-radius:10px;background:rgba(72,109,157,.6);color:inherit;font:800 12px/1.25 system-ui;text-decoration:none}
+.guardian-ota-status-v1042 a[hidden]{display:none!important}
+.guardian-ota-status-v1042 small{display:block;font:500 11px/1.5 system-ui}
+</style>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<link rel="stylesheet" href="./guardian.css?v=761-first-map">
+<link rel="stylesheet" href="./guardian-golden-v762.css?v=762-glass-map">
+<style id="guardian-live-first-v818">#guardianFamilyPanel>.guardian-live-v785{margin-top:0;margin-bottom:12px}</style>
+<link rel="stylesheet" href="./guardian-polish-v767.css?v=768-family-guard-hero">
+<link rel="stylesheet" href="./guardian-daylight-v773.css?v=773-natural-bright-map">
+<link rel="stylesheet" href="./guardian-landmarks-sync-v787.css?v=787-optin-private-common">
+<link rel="stylesheet" href="./guardian-arrival-studio-v788.css?v=789-buddy-volume">
+<link rel="stylesheet" href="./guardian-buddy-stop-alert-v815.css?v=815">
+<link rel="stylesheet" href="./guardian-transit-v790.css?v=790-bkk-route-choices">
+<link rel="stylesheet" href="./guardian-transit-v791.css?v=799-transport-color">
+<link rel="stylesheet" href="./guardian-bkk-catalog-v801.css?v=801-catalog-a">
+<link rel="stylesheet" href="./guardian-bkk-watchlist-v814.css?v=912-route-popups">
+<link rel="stylesheet" href="./guardian-smart-hub-v802.css?v=802-destination-a">
+<link rel="stylesheet" href="./guardian-smart-hub-native-v803.css?v=803-native-b">
+<link rel="stylesheet" href="./guardian-smart-hub-router-v804.css?v=804-router-a">
+<link rel="stylesheet" href="./guardian-smart-hub-go-v805.css?v=805-fewest-go-a">
+<link rel="stylesheet" href="./guardian-smart-hub-v806.css?v=806-fields-b">
+<link rel="stylesheet" href="./guardian-map-search-v819.css?v=824-unified-results">
+<link rel="stylesheet" href="./bkk-live-glass-v800.css?v=934-static-time-compare">
+<style id="guardian-profile-hero-v772">
+/* v772: real profile switch lives at the red-arrow target: hero bottom-left.
+   Keep the regular FIVE-slot HealthHub bottom nav unchanged. */
+#guardianHHNav.hhBottomNav{
+  grid-template-columns:repeat(5,minmax(0,1fr))!important;
+}
+.guardian-hero{
+  position:relative!important;
+}
+.guardian-hero>#guardianProfileSwitch.guardian-standard-profile{
+  position:absolute!important;
+  top:auto!important;right:auto!important;bottom:4px!important;left:4px!important;
+  inset:auto auto 4px 4px!important;
+  transform:none!important;z-index:20!important;
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  width:auto!important;height:28px!important;min-height:28px!important;
+  margin:0!important;padding:0 8px!important;
+  border:1px solid var(--guard-cyan,#79c5ff)!important;border-radius:999px!important;
+  background:rgba(8,30,63,.94)!important;backdrop-filter:blur(12px)!important;
+  -webkit-backdrop-filter:blur(12px)!important;
+  color:#fff!important;box-shadow:0 2px 12px rgba(0,0,0,.6)!important;
+  font:750 10px/1 system-ui,-apple-system,"Segoe UI",sans-serif!important;
+  white-space:nowrap!important;cursor:pointer!important;touch-action:manipulation!important;
+}
+:root[data-guardian-profile="m"] .guardian-hero>#guardianProfileSwitch.guardian-standard-profile{
+  background:rgba(64,27,69,.94)!important;
+}
+.guardian-hero>#guardianProfileSwitch:focus-visible{
+  outline:3px solid var(--guard-cyan,#79c5ff)!important;outline-offset:2px!important;
+}
+</style>
+<link rel="stylesheet" href="./guardian-landmarks-v776.css?v=776-destinations">
+<link rel="stylesheet" href="./guardian-premium-v780.css?v=780-golden-controls">
+<link rel="stylesheet" href="./guardian-map-palette-v781.css?v=781-shared-flat-3d">
+<link rel="stylesheet" href="./guardian-controls-v782.css?v=782-compact-corners">
+<link rel="stylesheet" href="./guardian-avatars-v783.css?v=783-neon-profile-ring">
+<link rel="stylesheet" href="./guardian-icons-v784.css?v=784-glass-location-medallions">
+<link rel="stylesheet" href="./guardian-live-v785.css?v=807-last-known-private-live">
+<link rel="stylesheet" href="./guardian-search-results-v824.css?v=824-unified-dual-glass">
+<link rel="stylesheet" href="./guardian-map-glass-pin-v826.css?v=826-pin-soft-glass">
+<link rel="stylesheet" href="./guardian-map-dock-fill-v828.css?v=828-map-credits-inset">
+<link rel="stylesheet" href="./guardian-map-final-v829.css?v=829-compact-dock-attribution">
+<link rel="stylesheet" href="./guardian-attribution-v830.css?v=830-no-visible-banner">
+<link rel="stylesheet" href="./guardian-attribution-top-left-v831.css?v=831-20px-top-left">
+<link rel="stylesheet" href="./guardian-attribution-dot-v834.css?v=834-transparent-dot">
+<link rel="stylesheet" href="./guardian-keyboard-guard-v832.css?v=832-keyboard-safe">
+<link rel="stylesheet" href="./guardian-zoom-center-v835.css?v=835-mobile-center">
+<link rel="stylesheet" href="./guardian-origin-search-v836.css?v=1169-nearby-stops-map-first">
+<link rel="stylesheet" href="./guardian-profile-follow-v837.css?v=1181-stale-portrait-label">
+<link rel="stylesheet" href="./guardian-native-source-v1174.css?v=1174-outlook-gmail-diagnostics">
+<link rel="stylesheet" href="./guardian-profile-foreground-v838.css?v=838-gps-portraits-top">
+<link rel="stylesheet" href="./guardian-speed-glass-v850.css?v=851-attached-name-dropdown">
+<link rel="stylesheet" href="./guardian-smart-places-v1068.css?v=1068-first-browser-release&ui=1069-label-edit">
+<link rel="stylesheet" href="./guardian-buddy-place-alerts-v1.css?v=1-rag-iconpack">
+<link rel="stylesheet" href="./guardian-profile-battery-v841.css?v=841-hero-owner-battery">
+<link rel="stylesheet" href="./guardian-live-trio-v845.css?v=849-type-minus-one">
+<link rel="stylesheet" href="./guardian-soft-glass-v852.css?v=852-pastel-profile-compact">
+<link rel="stylesheet" href="./guardian-bkk-pastel-v853.css?v=853-watchlist-catalog-profile">
+<link rel="stylesheet" href="./guardian-trip-flow-v854.css?v=854-compact-offer-timeline">
+<link rel="stylesheet" href="./guardian-bkk-polish-v855.css?v=855-pastel-routes-gold-favorites">
+<link rel="stylesheet" href="./guardian-planner-compact-v856.css?v=856-one-row-saved-predictions">
+<link rel="stylesheet" href="./guardian-planner-time-v939.css?v=939-arrival-departure">
+<link rel="stylesheet" href="./guardian-route-stars-v857.css?v=859-scheduled-trip-clocks">
+<link rel="stylesheet" href="./guardian-bkk-watch-collapse-v858.css?v=859-always-open">
+<link rel="stylesheet" href="./guardian-bkk-watch-compact-v1.css?v=2">
+<link rel="stylesheet" href="./guardian-smart-hub-location-v860.css?v=860-device-position-button">
+<link rel="stylesheet" href="./guardian-final-panels-glass-v861.css?v=861-profile-final-sections">
+<link rel="stylesheet" href="./guardian-active-transit-v862.css?v=862-final-boarding-local-family">
+<link rel="stylesheet" href="./guardian-live-flow-v863.css?v=863-fullscreen-bottom-actions">
+<link rel="stylesheet" href="./guardian-map-size-v864.css?v=864-glass-full-minimize">
+<link rel="stylesheet" href="./guardian-battery-rag-v866.css?v=866-realfill-rag-charge-caption">
+<link rel="stylesheet" href="./guardian-bkk-status-glass-v867.css?v=867-profiled-gtfs-credit">
+<link rel="stylesheet" href="./guardian-theme-final-lock-v868.css?v=869-high-contrast-bkk-credit">
+<link rel="stylesheet" href="./guardian-sh9-transit-v927.css?v=953-compact-title-up">
+<link rel="stylesheet" href="./guardian-sh9-all-bkk-v928.css?v=936-quiet-map-init">
+<link rel="stylesheet" href="./guardian-smart-hub-clean-space-v954.css?v=954">
+<link rel="stylesheet" href="./guardian-smart-planner-unified-v955.css?v=955-one-surface">
+<link rel="stylesheet" href="./guardian-bkk-control-one-card-v956.css?v=957-firstpaint">
+<link rel="stylesheet" href="./guardian-bkk-first-paint-v957.css?v=957">
+<link rel="stylesheet" href="./guardian-bkk-family-one-card-v959.css?v=959-guardian-parity">
+<link rel="stylesheet" href="./guardian-bkk-extra-routes-order-v960.css?v=960">
+<link rel="stylesheet" href="./guardian-bkk-directions-cleanup-v961.css?v=961">
+<link rel="stylesheet" href="./guardian-family-live-control-v962.css?v=962-one-card">
+<link rel="stylesheet" href="./guardian-trip-time-summary-v966.css?v=966-schedule-duration">
+<link rel="stylesheet" href="./guardian-bkk-golden-planner-v968.css?v=978-datetime-soft-pastel">
+<link rel="stylesheet" href="./guardian-family-favorites-v972.css?v=972-shared40-scroll">
+<link rel="stylesheet" href="./guardian-nearby-departures-v975.css?v=976-rag-catchability">
+<link rel="stylesheet" href="./guardian-bkk-keyboard-dock-v964.css?v=1197-dark-results-core">
+<link rel="stylesheet" href="./guardian-bkk-pastel-merge-v979.css?v=979-profile-soft-one-sheet">
+<!-- v1198: legacy v977 pastel map-search override retired. Dark map search
+     is scoped to the REAL v819 tray and its result list in one final stylesheet. -->
+<style id="guardian-admin-one-card-v963">
+/* v963: one profile-aware Family Guard settings glass card, three independently accessible sections. */
+#guardianAdminControlsV963{
+ --fg-ink:#193653;--fg-muted:#4d6984;--fg-accent:#78b4e6;--fg-seam:rgba(74,112,142,.22);
+ box-sizing:border-box;min-width:0;margin:11px 0 13px;padding:0 12px;
+ color:var(--fg-ink);border:1px solid rgba(255,255,255,.86);border-radius:19px;
+ background:linear-gradient(138deg,rgba(223,239,252,.86),rgba(189,221,246,.77));
+ box-shadow:inset 0 1px rgba(255,255,255,.89),0 7px 22px rgba(37,63,101,.10);
+ -webkit-backdrop-filter:blur(20px) saturate(118%);backdrop-filter:blur(20px) saturate(118%)
+}
+:root[data-guardian-profile="m"] #guardianAdminControlsV963{
+ --fg-ink:#562946;--fg-muted:#77536d;--fg-accent:#dc8fc0;--fg-seam:rgba(126,69,108,.22);
+ background:linear-gradient(138deg,rgba(255,238,249,.86),rgba(239,210,233,.79))
+}
+#guardianAdminControlsV963 > .guardian-admin-heading-v963{
+ list-style:none;display:flex;align-items:center;gap:8px;min-height:52px;
+ box-sizing:border-box;padding:10px 3px;cursor:pointer;touch-action:manipulation;color:var(--fg-ink)
+}
+#guardianAdminControlsV963 summary::-webkit-details-marker{display:none}
+#guardianAdminControlsV963 > .guardian-admin-heading-v963 strong{
+ font:800 13px/1.3 system-ui,sans-serif;flex:1;min-width:0
+}
+#guardianAdminControlsV963 > .guardian-admin-heading-v963 small{
+ font:650 10px/1.2 system-ui,sans-serif;text-align:right;color:var(--fg-muted)
+}
+#guardianAdminControlsV963 > .guardian-admin-heading-v963::after{
+ content:'⌄';font:800 18px/1 system-ui,sans-serif;color:var(--fg-muted);
+ margin-left:2px;transition:transform .18s
+}
+#guardianAdminControlsV963[open] > .guardian-admin-heading-v963::after{transform:rotate(180deg)}
+#guardianAdminControlsV963 > .guardian-landmarks,
+#guardianAdminControlsV963 > .hh-arrival-studio,
+#guardianAdminControlsV963 > #guardianFamilyLiveControlV962{
+ box-sizing:border-box!important;min-width:0;margin:0!important;padding:0!important;
+ border:0!important;border-top:1px solid var(--fg-seam)!important;
+ border-radius:0!important;background:transparent!important;background-image:none!important;
+ box-shadow:none!important;-webkit-backdrop-filter:none!important;
+ backdrop-filter:none!important;color:var(--fg-ink)!important;overflow:visible
+}
+#guardianAdminControlsV963 > .guardian-landmarks .guardian-landmarks-details > summary,
+#guardianAdminControlsV963 > .hh-arrival-studio > summary,
+#guardianAdminControlsV963 > #guardianFamilyLiveControlV962 > summary{
+ list-style:none;box-sizing:border-box;min-height:48px!important;
+ padding:10px 4px!important;color:var(--fg-ink)!important;
+ font:780 12px/1.35 system-ui,sans-serif!important;
+ cursor:pointer;touch-action:manipulation
+}
+#guardianAdminControlsV963 > .hh-arrival-studio > summary small{font-size:10px!important;white-space:normal}
+#guardianAdminControlsV963 > #guardianFamilyLiveControlV962 > summary{
+ display:flex;gap:8px;align-items:center;border:0!important;
+}
+#guardianAdminControlsV963 > #guardianFamilyLiveControlV962 > summary strong{
+ font:800 12px/1.3 system-ui,sans-serif
+}
+#guardianAdminControlsV963 > #guardianFamilyLiveControlV962[open] > summary{
+ border-bottom:1px solid var(--fg-seam)!important
+}
+#guardianAdminControlsV963 > #guardianFamilyLiveControlV962 > #guardianFamilyPanel.family-panel,
+#guardianAdminControlsV963 > #guardianFamilyLiveControlV962 > .gps-panel{
+ background:transparent!important
+}
+#guardianAdminControlsV963 :is(summary,button,select,input,textarea):focus-visible{
+ outline:2px solid var(--fg-accent)!important;outline-offset:2px
+}
+@media(max-width:390px){
+ #guardianAdminControlsV963{padding:0 9px}
+ #guardianAdminControlsV963 > .guardian-admin-heading-v963 small{font-size:9px}
+}
+@media(prefers-reduced-transparency:reduce){
+ #guardianAdminControlsV963{background:#dceaf8!important}
+ :root[data-guardian-profile="m"] #guardianAdminControlsV963{background:#f5e1ee!important}
+}
+</style>
+<link rel="stylesheet" href="./guardian-satellite-v1033.css?v=1052-compact-maptiler-mobile">
+<link rel="stylesheet" href="./guardian-device-pack-preview-v1053.css?v=1058-bluetooth-blue">
+<link rel="stylesheet" href="./guardian-device-pack-tall-v1054.css?v=1054-laptop-clear-logo">
+<link rel="stylesheet" href="./guardian-device-pack-full-v1055.css?v=1055-full-height-preview">
+<link rel="stylesheet" href="./guardian-device-pack-live-v1056.css?v=1066-soft-glass-15">
+<link rel="stylesheet" href="./guardian-device-pack-landscape-v1070.css?v=1071-single-upper-right-box">
+<script>
+/* Independent preview switches: leave normal v1052 and v1053 unchanged. */
+const hhPackPreview=new URLSearchParams(location.search);
+const hhPackMode=hhPackPreview.get("devicePack");
+const hhPackDefault=hhPackMode===null&&hhPackPreview.get("sh9Transit")!=="1";
+if(hhPackDefault||hhPackPreview.get("devicePack")==="v1053"||
+   hhPackPreview.get("devicePack")==="v1054"||
+   hhPackPreview.get("devicePack")==="v1055"||
+   hhPackPreview.get("devicePack")==="v1056"){
+ document.documentElement.dataset.hhDevicePackPreview="on";
+ if(hhPackDefault||hhPackPreview.get("devicePack")==="v1054"||
+    hhPackPreview.get("devicePack")==="v1055"||
+    hhPackPreview.get("devicePack")==="v1056")document.documentElement.dataset.hhDevicePackLayout="tall";
+ if(hhPackDefault||hhPackPreview.get("devicePack")==="v1055"||
+    hhPackPreview.get("devicePack")==="v1056")document.documentElement.dataset.hhDevicePackFullV1055="on";
+ if(hhPackDefault||hhPackPreview.get("devicePack")==="v1056")
+    document.documentElement.dataset.hhDevicePackLiveV1056="on";
+}
+// Restore the previous unmodified status trio at ?devicePack=v1052.
+// Preserve the existing transit-only app shell when ?sh9Transit=1.
+</script>
+<link rel="stylesheet" href="/berlet-app/sh9/shared/sh9-golden-controls-v1.css?v=934-unified-glass-dock">
+<link rel="stylesheet" href="/berlet-app/sh9/shared/sh9-golden-bottom-nav-v924.css?v=924-unified">
+<link rel="stylesheet" href="./guardian-trip-truth-v1170.css?v=1170-real-departures">
+<link rel="stylesheet" href="./guardian-smart-match-pin-v1.css?v=3">
+<link rel="stylesheet" href="./guardian-smart-match-pilot-micro-v1.css?v=5-rag&departureFirst=1&busDelay=1&compactFit=1&threeCol=1&adaptiveType=1&mobileType=2&premiumLabels=1&statusPill=1&twoLinePill=1&elasticTiming=1">
+<link rel="stylesheet" href="./guardian-bkk-brand-sheet-v1.css?v=1">
+
+<link rel="stylesheet" href="./guardian-bkk-golden-reference-v4.css?v=5.5-match-clock-down2">
+<link rel="stylesheet" href="./guardian-bkk-watch-unified-v1.css?v=1.1-remove-obsolete-live-button">
+<link rel="stylesheet" href="./guardian-map-search-sho-dock-v1.css?v=1-edge2edge">
+<link rel="stylesheet" href="../skins/lena-premium-v1.css?v=1">
+<link rel="stylesheet" href="./guardian-lena-premium-v1182.css?v=1182-guardian-energy-bluetooth">
+<link rel="stylesheet" href="./guardian-lena-premium-lower-v1183.css?v=1183-full-scroll">
+<link rel="stylesheet" href="./guardian-lena-benchmark-v1184.css?v=1184-sleep-v1173-wave">
+<link rel="stylesheet" href="./guardian-bkk-readable-controls-v1185.css?v=1186-dark-glass-header">
+<link rel="stylesheet" href="./guardian-zoom-alignment-v1187.css?v=1190-40px-right">
+<link rel="stylesheet" href="./guardian-map-top-inset-v1191.css?v=1192-visible-36x36">
+<link rel="stylesheet" href="./guardian-search-fixed-bottom-v1193.css?v=1193-screen-nav">
+<link rel="stylesheet" href="./guardian-search-screen-portal-v1195.css?v=1195-samsung-screen-layer">
+<link rel="stylesheet" href="./guardian-bkk-keyboard-premium-dark-v1196.css?v=1196-golden-standard">
+<link rel="stylesheet" href="./guardian-map-search-premium-dark-v1198.css?v=1198-map-suggestions-dark">
+<link rel="stylesheet" media="(min-width:601px)" href="../../sh9/shared/sho-responsive-layout-v1.css?v=5">
+<style id="guardian-wide-bottom-dock-v1">
+/* Family Guard tablet/desktop only. Keep the existing five actions and
+   their heights, typography, handlers and visibility rules unchanged. */
+@media(min-width:601px){
+ html:not([data-sh9-transit="on"]):not(:has(.hh-map-full-v819)):not(:has(:fullscreen)) body :is(#sh9GlobalNavV24.sh9GlobalNavV24,#guardianHHNav.hhBottomNav){
+  box-sizing:border-box!important;
+  width:100%!important;
+  max-width:none!important;
+  left:0!important;
+  right:0!important;
+  transform:none!important;
+  margin-inline:0!important;
+  grid-template-columns:repeat(5,minmax(0,1fr))!important;
+ }
+}
+</style>
+<style id="guardian-tablet-status-scale-v1">
+/* Tablet: enlarge all eight status indicators' glyphs and readings by 40%.
+   Preserve the approved 4x2 card grid, logo, panel footprint and live states. */
+@media(min-width:601px) and (max-width:1049px){
+ html[data-hh-device-pack-live-v1056="on"][data-hh-guardian-landscape-v1070="on"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"] .guardian-hero > #guardianTrioV845 .hh-device-pack-signal-v1053 svg{
+  width:23.8px!important;height:23.8px!important;
+ }
+ html[data-hh-device-pack-live-v1056="on"][data-hh-guardian-landscape-v1070="on"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"] .guardian-hero > #guardianTrioV845 .hh-guardian-icon-v845{
+  width:22.4px!important;height:22.4px!important;
+ }
+ html[data-hh-device-pack-live-v1056="on"][data-hh-guardian-landscape-v1070="on"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"] .guardian-hero > #guardianTrioV845 :is(.hh-guardian-caption-v845,#guardianBatteryCaptionV845){
+  font-size:12.6px!important;
+ }
+ html[data-hh-device-pack-live-v1056="on"][data-hh-guardian-landscape-v1070="on"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"] .guardian-hero > #guardianTrioV845 .hh-device-pack-signal-v1053 span{
+  font-size:11.2px!important;
+ }
+ html[data-hh-device-pack-live-v1056="on"][data-hh-guardian-landscape-v1070="on"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"] .guardian-hero > #guardianTrioV845 .hh-guardian-value-v845{font-size:18.2px!important}
+ html[data-hh-device-pack-live-v1056="on"][data-hh-guardian-landscape-v1070="on"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"] .guardian-hero > #guardianTrioV845 .guardian-battery-text-v841{font-size:14px!important}
+ html[data-hh-device-pack-live-v1056="on"][data-hh-guardian-landscape-v1070="on"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"] .guardian-hero > #guardianTrioV845 #guardianGpsTextV845{font-size:11.2px!important}
+ html[data-hh-device-pack-live-v1056="on"][data-hh-guardian-landscape-v1070="on"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"] .guardian-hero > #guardianTrioV845 .guardian-battery-icon-v841{
+  width:21px!important;min-width:21px!important;flex-basis:21px!important;
+  height:12.6px!important;min-height:12.6px!important;
+ }
+ html[data-hh-device-pack-live-v1056="on"][data-hh-guardian-landscape-v1070="on"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"] .guardian-hero > #guardianTrioV845 .guardian-battery-charge-v841{font-size:16.8px!important}
+ html[data-hh-device-pack-live-v1056="on"][data-hh-guardian-landscape-v1070="on"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"] .guardian-hero > #guardianTrioV845 > #guardianPackBluetoothV1053 > span:first-child{
+  width:39.2px!important;height:37.8px!important;min-height:37.8px!important;
+ }
+ html[data-hh-device-pack-live-v1056="on"][data-hh-guardian-landscape-v1070="on"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"] .guardian-hero > #guardianTrioV845 > #guardianPackBluetoothV1053 svg{
+  width:32.2px!important;height:33.6px!important;
+ }
+ html[data-hh-device-pack-live-v1056="on"][data-hh-guardian-landscape-v1070="on"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"] .guardian-hero > #guardianTrioV845 > #guardianPackBluetoothV1053 > span:last-child{font-size:12.6px!important}
+}
+</style>
+<style id="guardian-desktop-admin-position-v1">
+/* Desktop workspace only: settings immediately below both main columns.
+   Keep the native GPS source visible in its own row below settings. */
+@media(min-width:1050px){
+ @layer sho-space-workspace {
+  html[data-sho-space="workspace"]:not([data-sh9-transit="on"]):not(:has(.hh-map-full-v819)):not(:has(:fullscreen)) body .shell[data-hh-skin="lena-premium"] > main[data-space-role="layout"] > #guardianAdminControlsV963{
+   grid-column:1/-1!important;
+   grid-row:3!important;
+   margin-top:-14px!important;
+   margin-bottom:14px!important;
+  }
+  html[data-sho-space="workspace"]:not([data-sh9-transit="on"]):not(:has(.hh-map-full-v819)):not(:has(:fullscreen)) body .shell[data-hh-skin="lena-premium"] > main[data-space-role="layout"] > #guardianNativeGpsSourceV1174{
+   grid-column:1/-1!important;
+   grid-row:4!important;
+   margin-top:0!important;
+  }
+ }
+}
+</style>
+<!-- Family Guard desktop first paint: use the existing workspace CSS as a
+     parser-discovered stylesheet; roles are present in the initial markup.
+     Keep the opt-out, mobile layout and separate SH9 transit mode intact. -->
+<script id="shoSmartLayoutPreviewGate">
+(function(){
+ try{
+  const html=document.documentElement;
+  const q=new URLSearchParams(location.search);
+  const preference=q.get('smartLayout');
+  if(html.dataset.sh9Transit==='on'||q.get('sh9Transit')==='1'||(preference!==null&&preference!=='1'))return;
+  const m=matchMedia('(min-width:1050px)');
+  function start(){
+   if(!m.matches||html.dataset.shoLayoutCssFailed==='1')return;
+   html.dataset.shoPreviewRequested='1';
+   html.dataset.shoSpace='workspace';
+   m.removeEventListener('change',start);
+  }
+  if(m.matches)start();else m.addEventListener('change',start);
+ }catch(_){}
+})();
+</script>
+<link id="shoSmartLayoutPreviewCss" rel="stylesheet" media="(min-width:1050px)" href="/berlet-app/sh9/shared/sho-smart-layout-preview-v1.css?v=2" onerror="document.documentElement.dataset.shoLayoutCssFailed='1';delete document.documentElement.dataset.shoSpace;delete document.documentElement.dataset.shoPreviewRequested">
+</head>
+<body>
+<header id="sh9TransitHeaderV927" hidden aria-label="SH9 Smart Travel saját közlekedési térkép">
+ <div class="sh9-transit-top-v927">
+  <div class="sh9-transit-name-v927"><strong>SH9 Smart Travel</strong></div>
+  <span id="sh9TransitProfileV927" aria-label="Aktív profil">Zsolt</span>
+ </div>
+ <p class="sh9-transit-subtitle-v927">Következő járat · a saját Family Guard térképünkkel. Hivatalos útvonalak és ellenőrzött élő járműjelzések, ha elérhetők.</p>
+ <div class="sh9-transit-actions-v927" aria-label="Közlekedési gyorsműveletek">
+  <button type="button" id="sh9TransitMapV927">🗺️ Térkép</button>
+  <button type="button" id="sh9TransitFavoritesV927">⭐ Kedvenceim</button>
+  <button type="button" id="sh9TransitPlannerV927">📍 Útvonal</button>
+ </div>
+ <div id="sh9AllVehiclesControlsV928" aria-label="Összes BKK-jármű, takarékos lekérdezés">
+  <button id="sh9AllVehiclesToggleV928" type="button" aria-pressed="true">🟢 Összes BKK-jármű: BE</button>
+  <button id="sh9AllVehiclesRefreshV928" type="button">↻ Frissítés</button>
+ </div>
+ <p id="sh9AllVehiclesStatusV928" role="status" aria-live="polite"></p>
+  <div id="sh9BkkSmartDelayLegendV931" class="sh9-bkk-delay-legend-v931" hidden role="status" aria-live="polite" aria-label="BKK Smart Delay állapotjelzések">
+   <strong>🚦 BKK Smart Delay</strong>
+   <div class="sh9-bkk-delay-legend-keys-v931">
+    <span data-delay="ontime">● 0p pontos</span>
+    <span data-delay="early">● +p korábban</span>
+    <span data-delay="late">● −p késés</span>
+    <span data-delay="unknown">● — nincs élő adat</span>
+   </div>
+   <small id="sh9BkkSmartDelayCoverageV931">Ellenőrzött késésadatokra várunk…</small>
+  </div>
+ <p id="sh9TransitStatusV927" role="status">A meglévő BKK-térkép betöltése…</p>
+</header>
+<div class="shell" data-hh-skin="lena-premium" data-space-role="shell">
+<main data-space-role="layout">
+ <section class="intro guardian-hero" data-space-role="support" aria-label="A jóváhagyott Léna és Buddy Family Guard nyitókép: színes esti Budapest, szívpajzs és családi térkép">
+
+   <div id="guardianTrioV845" class="hh-guardian-trio-v845" role="group" aria-label="Family Guard · Battery, GPS és Health napi állapot">
+    <div id="guardianBatteryV841" class="guardian-battery-v841" data-level="unknown" data-charging="false"
+      role="img" aria-label="A kiválasztott profil telefonjának töltöttsége: nincs friss adat">
+     <div class="hh-guardian-card-top-v845">
+      <span class="guardian-battery-icon-v841" aria-hidden="true"><span id="guardianBatteryFillV841" class="guardian-battery-fill-v841"></span></span>
+      <span id="guardianBatteryTextV841" class="guardian-battery-text-v841">—</span>
+      <span class="guardian-battery-charge-v841" aria-hidden="true">⚡</span>
+     </div>
+     <span class="hh-guardian-caption-v845" id="guardianBatteryCaptionV845">Zsolt Mobil</span>
+    </div>
+    <div class="hh-guardian-card-v845 hh-gps-v845" id="guardianGpsCardV845"
+      role="status" aria-label="Kiválasztott családtag GPS-kapcsolata">
+     <div class="hh-guardian-card-top-v845">
+      <svg class="hh-guardian-icon-v845 hh-gps-pin-v845" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a8 8 0 0 0-8 8c0 5.4 8 12 8 12s8-6.6 8-12a8 8 0 0 0-8-8Zm0 11.1a3.1 3.1 0 1 1 0-6.2 3.1 3.1 0 0 1 0 6.2Z"/></svg>
+      <strong class="hh-guardian-value-v845">GPS</strong>
+     </div>
+     <small class="hh-guardian-caption-v845" id="guardianGpsTextV845">Nincs jel</small>
+    </div>
+    <button type="button" class="hh-guardian-card-v845 hh-health-v845" id="guardianHealthCardV845"
+      aria-controls="guardianHealthPopupV845" aria-expanded="false" data-rag="unknown"
+      aria-label="Samsung Energy Score és napi státusz. Koppints a részletekhez.">
+     <div class="hh-guardian-card-top-v845">
+      <svg class="hh-guardian-icon-v845 hh-health-heart-v845" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.7a5.7 5.7 0 0 0-8.05 0L12 5.5l-.75-.8a5.7 5.7 0 0 0-8.05 8.05L12 21l8.8-8.25a5.7 5.7 0 0 0 0-8.05Z"/><path d="M4.3 12.5h4l2-3.1 3.1 6 2.1-3.1h4"/></svg>
+      <strong class="hh-guardian-value-v845" id="guardianHealthTextV845">—</strong>
+     </div>
+     <small class="hh-guardian-caption-v845">Energy</small>
+    </button>
+   </div>
+   <button type="button" id="guardianHealthPopupV845" class="hh-guardian-health-popup-v845"
+     aria-label="Health napi részletek · koppints a bezáráshoz" hidden>
+     <span class="hh-health-popup-heading-v845"><span>♡ Health · napi státusz</span><span class="hh-health-popup-close-v845">✕</span></span>
+     <span class="hh-health-popup-row-v845" id="guardianHealthSleepRowV845" data-rag="unknown">
+      <span class="hh-health-popup-status-v845" aria-hidden="true">☾</span>
+      <span class="hh-health-popup-data-v845">
+       <strong>Samsung Energy Score · <span id="guardianHealthSleepDetailV845">—</span></strong>
+       <small id="guardianHealthSleepMetaV845">Hitelesített Samsung-értékre vár</small>
+      </span>
+     </span>
+     <span class="hh-health-popup-row-v845" id="guardianHealthNutriRowV845" data-rag="unknown">
+      <span class="hh-health-popup-status-v845" aria-hidden="true">⚖</span>
+      <span class="hh-health-popup-data-v845">
+       <strong>Nutrition RAG · <span id="guardianHealthNutriDetailV845">—</span></strong>
+       <small id="guardianHealthNutriMetaV845">Kalóriaegyensúlyra vár</small>
+      </span>
+     </span>
+     <span class="hh-health-popup-explain-v845" id="guardianHealthNoteV845">Tájékoztató státusz · koppints a becsukáshoz</span>
+   </button>
+  <a id="guardianOtaAlertV1042" class="guardian-ota-alert-v1042" hidden href="#" aria-label="HH One új frissítés elérhető">
+    <span class="guardian-ota-dot-v1042" aria-hidden="true"></span><span>📦 Frissítés elérhető</span>
+  </a>
+  <div class="guardian-hero-monitor" aria-label="A monitoron a két eredeti HealthHub családi profil, csak vizuális illusztráció">
+   <strong class="guardian-hero-monitor-title">CSALÁDI TÉRKÉP</strong>
+   <div class="guardian-hero-monitor-members">
+    <span class="guardian-hero-monitor-member"><img id="guardianHeroZsolt" alt="Zsolt valódi profilfotója"><b>Zsolt</b></span>
+    <span class="guardian-hero-monitor-heart" aria-hidden="true">♥</span>
+    <span class="guardian-hero-monitor-member"><img id="guardianHeroMonika" alt="Mónika valódi profilfotója"><b>Mónika</b></span>
+   </div>
+   <span class="guardian-hero-monitor-note">ILLUSZTRÁCIÓ · NEM ÉLŐ GPS</span>
+  </div>
+  <div class="guardian-hero-overlay">
+   <div class="intro-head"><span class="eyebrow">LÉNA · FAMILY GUARD</span><span class="status-dot" id="guardianLiveDot" aria-hidden="true"></span></div>
+   <h1>Akik fontosak, közelebb.</h1>
+   <p>Léna és Buddy veletek az úton. A biztonságos családi helyzetmegosztást együtt építjük fel.</p>
+  </div>
+  <button id="guardianProfileSwitch" class="guardian-standard-profile" type="button" aria-label="Profilváltás" title="Profilváltás">Zsolt ⇄</button>
+ </section>
+ <section class="map-card" data-space-role="primary" aria-label="Guardian interaktív térkép">
+  <div id="guardianMap" data-space-role="canvas" role="region" aria-label="Interaktív Budapest térkép, érintéssel nagyítható és mozgatható"></div>
+  <div id="guardianMapMessage" class="map-message" hidden role="status"></div>
+  <span class="map-label" id="guardianMapLabel" hidden aria-hidden="true"></span>
+  <button type="button" id="guardianMapSizeToggleV864" class="hh-map-size-toggle-v864" aria-label="Térkép teljes képernyőre nagyítása" aria-controls="guardianMap" aria-pressed="false" title="Teljes képernyő">
+   <span id="guardianMapSizeIconV864" aria-hidden="true">⛶</span>
+  </button>
+  <button id="guardianFollow" class="map-follow" type="button" aria-pressed="true" aria-label="Saját pozíció követése"><span class="guardian-control-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.8"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></span><span class="guardian-control-text">Követés</span></button>
+  <button id="guardian3D" class="map-3d" type="button" aria-pressed="true" aria-label="Térkép 3D nézete"><span class="guardian-control-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 9 5-9 5-9-5 9-5Z"/><path d="M3 7v10l9 5 9-5V7M12 12v10"/></svg></span><span class="guardian-control-text">3D</span></button>
+  <button id="guardianSatelliteV1033" class="map-satellite" type="button" aria-pressed="false" aria-label="Műholdnézet bekapcsolása"><span class="guardian-control-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="8" rx="1.2" transform="rotate(45 12 6.5)"/><path d="M6 11.5a8 8 0 0 0 6.5 6.5M9 10a4.8 4.8 0 0 0 5 5M15.5 18.5l4 4M12 18l2.6-2.6"/><path d="m8.2 6.9-3.5 3.5"/></svg></span><span class="guardian-control-text">Műhold</span></button>
+  <a id="guardianSatelliteLogoV1033" hidden href="https://www.maptiler.com/" target="_blank" rel="noopener noreferrer" aria-label="MapTiler műholdas térkép"><img id="guardianSatelliteLogoImgV1033" data-src="https://api.maptiler.com/resources/logo.svg" alt="MapTiler" width="85" height="24"></a>
+  <div id="guardianLandmarkHint" class="guardian-landmark-hint" hidden role="status">📍 Koppints a térképre a kívánt helyen</div>
+  <button type="button" id="guardianMapSearchExitV819" class="hh-map-search-exit-v819" hidden aria-label="Teljes képernyős térkép bezárása">← Vissza a Family Guardhoz</button>
+  <div id="guardianMapSearchV819" class="hh-map-search-v819" role="search" aria-label="Címkeresés a Family Guard térképén">
+   <div class="hh-map-search-row-v819">
+    <span class="hh-map-search-icon-v819" aria-hidden="true">⌕</span>
+    <input id="guardianMapSearchInputV819" class="hh-map-search-input-v819" type="search" autocomplete="off" enterkeyhint="search" maxlength="120" aria-label="Keress budapesti címet, mentett kedvencet vagy közös helyet" aria-controls="guardianMapSearchResultsV819" aria-expanded="false" placeholder="Cím, Otthon, Munkahely…">
+    <button type="button" id="guardianMapSearchMicV819" aria-label="Cím bemondása mikrofonnal" title="Cím bemondása">🎙️</button>
+    <button type="button" id="guardianMapSearchGoV819" aria-label="Cím keresése vagy megmutatása a térképen" title="Keresés">⌕</button>
+    <button type="button" id="guardianMapSearchNavigateV819" class="hh-map-search-nav-v819" aria-label="Útvonaltervezés a kiválasztott címre · Smart Travel" title="Útvonaltervezés · Smart Travel" hidden>🧭</button>
+   </div>
+   <div id="guardianMapSearchResultsV819" class="hh-map-search-hits-v819" role="group" aria-label="Mentett helyek és címjavaslatok" hidden></div>
+   <p id="guardianMapSearchStatusV819" class="hh-map-search-status-v819" role="status" aria-live="polite">Címkeresés Budapest környékén</p>
+  </div>
+  <div id="guardianMapOriginV836" role="search" aria-label="Kiindulási pont keresése a kiválasztott úti célhoz">
+   <label for="guardianMapOriginInputV836" class="hh-origin-label-v836">Kiindulási pont</label>
+   <input id="guardianMapOriginInputV836" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" maxlength="120"
+    placeholder="Honnan indulunk?" aria-label="Kiindulási pont címe vagy mentett helye" aria-controls="guardianMapOriginResultsV836" aria-expanded="false">
+   <button type="button" id="guardianMapOriginGoV836" aria-label="Kiindulási pont keresése" title="Keresés">⌕</button>
+   <button type="button" id="guardianMapOriginGpsV1165" class="hh-origin-gps-v1165" aria-label="Jelenlegi GPS-pozícióm használata kiindulási helyként" aria-busy="false" title="Az aktuális helyem használata">📍 Itt vagyok</button>
+   <div id="guardianMapOriginGpsStatusV1165" class="hh-origin-gps-status-v1165" role="status" aria-live="polite" hidden></div>
+   <div id="guardianMapOriginResultsV836" role="group" aria-label="Kiindulási pont találatok" hidden></div>
+   <p id="guardianMapOriginStatusV836" role="status" aria-live="polite">Válassz kiindulási pontot.</p>
+  </div>
+ </section>
+ <section class="guardian-native-source-v1174" id="guardianNativeGpsSourceV1174" hidden aria-label="Kiválasztott natív GPS-route állapota">
+  <strong id="guardianNativeGpsTitleV1177">GPS</strong>
+  <span id="guardianNativeGpsMessageV1174" role="status" aria-live="polite">Hitelesített natív forrás ellenőrzése...</span>
+  <a href="../index.html" id="guardianNativeGpsConnectV1174" hidden>Outlook Dropbox csatlakoztatása a HealthHubban</a>
+ </section>
+ <section id="hhTransitPanel" data-space-role="secondary" class="hh-transit-panel" aria-label="HealthHub Transit, BKK járatválasztó">
+   <div class="hh-transit-body">
+    <section id="hhBkkWatchlistV814" class="hh-bkk-watchlist-v814" aria-label="Saját BKK figyelőlista" hidden>
+     <div class="hh-bkk-watch-header-v814">
+      <div id="hhBkkWatchToggleV858" class="hh-bkk-watch-toggle-v858" role="heading" aria-level="3">
+       <span class="hh-bkk-watch-toggle-label-v858"><strong>BKK Watchlist</strong><small id="hhBkkWatchCountV814">Járatok betöltése…</small></span>
+      </div>
+      <button id="hhBkkWatchEditV814" class="hh-bkk-watch-edit-v814" type="button" aria-controls="hhBkkCatalogV801" aria-expanded="false">✎ Szerkesztés</button>
+     </div>
+     <div id="hhBkkWatchContentV858" class="hh-bkk-watch-content-v858">
+      <div id="hhBkkWatchRowsV814" class="hh-bkk-watch-rows-v814" aria-live="polite"></div>
+      <p class="hh-bkk-watch-note-v814">Járatok keresése, hozzáadása, eltávolítása és sorrendezése · profilonként ezen az eszközön. Élő járműjel csak támogatott vonalakon és friss BKK-adatok esetén.</p>
+     </div>
+    </section>
+    <div class="hh-transit-choices">
+     <div class="hh-transit-item hh-transit-bus">
+      <label><input type="checkbox" id="hhTransitRoute260" checked><span class="hh-transit-line-num">260</span><span class="hh-transit-item-name"><strong>260-as busz</strong><small>Útvonal + megállók</small></span></label>
+      <button id="hhTransitShow260" disabled type="button" aria-label="260-as busz teljes útvonalának megmutatása">Mutasd <span aria-hidden="true">↗</span></button>
+     </div>
+     <div class="hh-transit-item hh-transit-tram">
+      <label><input type="checkbox" id="hhTransitRoute17"><span class="hh-transit-line-num">17</span><span class="hh-transit-item-name"><strong>17-es villamos</strong><small>Útvonal + megállók</small></span></label>
+      <button id="hhTransitShow17" disabled type="button" aria-label="17-es villamos teljes útvonalának megmutatása">Mutasd <span aria-hidden="true">↗</span></button>
+     </div>
+     <div class="hh-transit-item hh-transit-tram">
+      <label><input type="checkbox" id="hhTransitRoute19"><span class="hh-transit-line-num">19</span><span class="hh-transit-item-name"><strong>19-es villamos</strong><small>Útvonal + megállók</small></span></label>
+      <button id="hhTransitShow19" disabled type="button" aria-label="19-es villamos teljes útvonalának megmutatása">Mutasd <span aria-hidden="true">↗</span></button>
+     </div>
+    </div>
+    <div id="hhTransitCardsV791" class="hh-transit-premium-cards" aria-label="Kiválasztott járatok prémium kártyái"></div>
+    <section id="hhSmartHubDestinationV802" class="hh-smart-hub-v802" aria-label="Smart Hub · Saját helykereső">
+      <div class="hh-smart-hub-top-v802">
+        <div><span class="hh-smart-hub-eyebrow-v802">SMART HUB · SAJÁT HELYKERESŐ</span><strong>Hová szeretnél menni?</strong></div>
+        <span class="hh-smart-hub-search-icon-v802" aria-hidden="true">⌕</span>
+      </div>
+      <section id="hhActiveTransitPanelV862" class="hh-active-transit-v862" aria-label="Aktív utazás · Felszálltam">
+       <div class="hh-active-transit-top-v862">
+        <button id="hhActiveTransitBoardV862" type="button" class="hh-active-transit-board-v862">🚋 Felszálltam</button>
+        <button id="hhActiveTransitStopV862" type="button" class="hh-active-transit-stop-v862" hidden>Utazás befejezése</button>
+       </div>
+       <p id="hhActiveTransitCurrentV862" class="hh-active-transit-current-v862" role="status">Nincs aktív utazás.</p>
+       <button type="button" id="hhLiveFlowOpenV863" class="hh-flow-reopen-v863" hidden>🧭 Élő Trip Flow megnyitása</button>
+       <div id="hhActiveTransitSelectV862" class="hh-active-transit-select-v862" hidden>
+        <p class="hh-active-transit-hint-v862">GPS alapján lehetséges járatok. A járatot te erősíted meg.</p>
+        <div id="hhActiveTransitCandidatesV862" class="hh-active-transit-candidates-v862"></div>
+        <div class="hh-active-transit-manual-v862">
+         <input type="search" id="hhActiveTransitManualV862" placeholder="Járatszám · pl. 17" maxlength="16" aria-label="Járatszám kézi megadása">
+         <select id="hhActiveTransitModeV862" aria-label="Jármű típusa">
+          <option value="tram">🚋 Villamos</option><option value="bus">🚌 Busz</option>
+          <option value="trolley">🚎 Troli</option><option value="metro">🚇 Metró</option>
+          <option value="hev">🚈 HÉV</option><option value="rail">🚆 Vonat</option>
+         </select>
+         <button id="hhActiveTransitConfirmV862" type="button">✓ Ezen utazom</button>
+        </div>
+       </div>
+       <p id="hhActiveTransitStatusV862" class="hh-active-transit-status-v862" aria-live="polite"></p>
+      </section>
+      <div id="hhSmartHubPairedV806" class="hh-smart-hub-paired-v806">
+        <div class="hh-smart-hub-field-v806">
+          <label for="hhSmartHubFromV806">🚶 HONNAN</label>
+          <div class="hh-smart-hub-origin-row-v860">
+           <input id="hhSmartHubFromV806" type="search" autocomplete="off" maxlength="120" aria-controls="hhSmartHubNativeResultsV803" placeholder="Pl. Mónika Munkahely vagy cím…">
+           <button type="button" id="hhSmartHubCurrentPositionV860" class="hh-smart-hub-current-v860" aria-label="Jelenlegi pozícióm használata indulási helyként" title="Jelenlegi pozícióm" aria-busy="false">
+            <span class="hh-smart-hub-current-icon-v860" aria-hidden="true">⌖</span>
+           </button>
+          </div>
+        </div>
+        <button type="button" id="hhSmartHubSwapV806" class="hh-smart-hub-swap-v806" aria-label="Honnan és Hová helyek felcserélése" title="Helyek felcserélése">⇅ <span>Csere</span></button>
+        <div class="hh-smart-hub-field-v806">
+          <label for="hhSmartHubToV806">📍 HOVÁ</label>
+          <input id="hhSmartHubToV806" type="search" autocomplete="off" maxlength="120" aria-controls="hhSmartHubNativeResultsV803" placeholder="Pl. Otthon vagy mentett cím…">
+        </div>
+      </div>
+      <section id="hhPlannerTimeV939" class="hh-planner-time-v939" aria-label="Utazás időpontja">
+        <div class="hh-planner-time-buttons-v939" role="group" aria-label="Időpont típusa">
+          <button id="hhPlannerNowV939" type="button" aria-pressed="true">Indulás most</button>
+          <button id="hhPlannerDepartV939" type="button" aria-pressed="false">Indulás</button>
+          <button id="hhPlannerArriveV939" type="button" aria-pressed="false">Érkezés</button>
+        </div>
+        <label id="hhPlannerTimeLabelV939" for="hhPlannerDateV939" hidden>Választott időpont</label>
+        <input type="datetime-local" id="hhPlannerDateV939" aria-labelledby="hhPlannerTimeLabelV939" step="60" hidden>
+        <p id="hhPlannerTimeStatusV939" role="status" aria-live="polite"></p>
+      </section>
+      <p id="hhSmartHubDestinationStatusV802" class="hh-smart-hub-status-v802" role="status" aria-live="polite"></p>
+      <div id="hhSmartHubNativeResultsV803" class="hh-smart-hub-results-v803" role="list" aria-label="Valós helytalálatok"></div>
+      <div class="hh-smart-hub-auto-v806" hidden>
+        <button type="button" id="hhSmartHubPlanV806" disabled>🧭 Útvonaltervezés · válassz két helyet</button>
+      </div>
+      <details id="hhBkkCatalogV801" class="hh-bkk-catalog-v801">
+        <summary><span aria-hidden="true">🔎</span> Smart Hub · További BKK-járatok <span class="hh-bkk-catalog-chevron" aria-hidden="true">⌄</span></summary>
+        <div class="hh-bkk-catalog-body-v801">
+          <label class="hh-bkk-catalog-label-v801" for="hhBkkCatalogSearchV801">Járatszám vagy végállomás keresése</label>
+          <input id="hhBkkCatalogSearchV801" type="search" autocomplete="off" maxlength="80" placeholder="Pl. 9, H5, 1, Óbuda…" aria-controls="hhBkkCatalogResultsV801">
+          <div class="hh-bkk-catalog-filters-v801" role="group" aria-label="Közlekedési mód szűrése">
+            <button type="button" data-hh-bkk-catalog-mode="all" aria-pressed="true">Összes</button>
+            <button type="button" data-hh-bkk-catalog-mode="bus" aria-pressed="false">🚌 Busz</button>
+            <button type="button" data-hh-bkk-catalog-mode="tram" aria-pressed="false">🚋 Villamos</button>
+            <button type="button" data-hh-bkk-catalog-mode="trolley" aria-pressed="false">🚎 Troli</button>
+            <button type="button" data-hh-bkk-catalog-mode="metro" aria-pressed="false">🚇 Metró</button>
+            <button type="button" data-hh-bkk-catalog-mode="hev" aria-pressed="false">🚈 HÉV</button>
+          </div>
+          <p id="hhBkkCatalogMetaV801" class="hh-bkk-catalog-meta-v801" role="status" aria-live="polite">A BKK-járatlista betöltése…</p>
+          <div id="hhBkkCatalogResultsV801" class="hh-bkk-catalog-results-v801" role="list" aria-label="Hivatalos BKK-járatok"></div>
+          <p id="hhBkkCatalogEmptyV801" class="hh-bkk-catalog-meta-v801" hidden>Nincs találat ezzel a szűréssel.</p>
+          <button id="hhBkkCatalogMoreV801" class="hh-bkk-catalog-more-v801" type="button" hidden>További járatok betöltése</button>
+          <p class="hh-bkk-catalog-note-v801">A kedvencek profilonként, ezen az eszközön tárolódnak. A 260-as, 17-es és 19-es támogatott élő járműréteggel; az 1-es és 41-es villamoshoz ellenőrzött BKK menetrendi útvonal jeleníthető meg, amint a GTFS-adatok betöltődtek (nem élő járműkövetés). Forrás: <a href="https://opendata.bkk.hu/data-sources" target="_blank" rel="noopener noreferrer">BKK Zrt., CC BY 4.0</a>. Helykeresés: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap-közreműködők</a> · Photon (komoot).</p>
+        </div>
+      </details>
+      <details id="hhSmartHubFavoritesV806" class="hh-smart-hub-favorites-v806">
+        <summary>⭐ Kedvenc helyek <small>40 közös családi cím · BKK / MÁV / Volán</small></summary>
+        <p class="hh-smart-hub-privacy-v802">Válassz egy Honnan vagy Hová mezőt, majd keresd meg a címet. A Mentés a kiválasztott helyet rögzíti, a kedvenc címére kattintva pedig betöltjük az aktív mezőbe.</p>
+        <p id="hhSmartHubFavoriteProfileV806" class="hh-smart-hub-favorite-profile-v806"></p>
+        <div id="hhSmartHubFavoriteRowsV806" class="hh-smart-hub-favorite-list-v806"></div>
+        <p class="hh-smart-hub-privacy-v802">A kedvencek ezen az eszközön, Zsolt és Mónika profiljában külön tárolódnak. Nem kerülnek automatikusan a Dropboxba.</p>
+      </details>
+      <section class="hh-smart-hub-routes-v804" aria-label="BKK menetrendi útvonaljavaslatok">
+        <div class="hh-smart-trip-title-v804"><strong>🧭 BKK útvonaljavaslatok</strong><small id="hhSmartHubCoverageV806">Ellenőrzött BKK GTFS</small></div>
+        <div class="hh-smart-hub-priority-v805" role="group" aria-label="Útvonalválasztás szempontja">
+          <button type="button" id="hhSmartHubPriorityTransfersV805" aria-pressed="true">Kevesebb átszállás</button>
+          <button type="button" id="hhSmartHubPriorityWalkingV805" aria-pressed="false">Kevesebb gyaloglás</button>
+          <button type="button" id="hhSmartHubPriorityWaitingV806" aria-pressed="false" disabled title="Menetrendi és csatlakozási időadatok bekötése után">Kevesebb várakozás</button>
+        </div>
+        <p id="hhSmartHubTripStatusV804" class="hh-smart-hub-status-v802" role="status" aria-live="polite"></p>
+        <div id="hhSmartHubTripPlansV804" class="hh-smart-hub-plans-v804"></div>
+        <section id="hhSmartHubGuideV805" class="hh-smart-trip-guide-v805" aria-label="Trip Plan Flow · teljes útvonal áttekintése" hidden>
+          <div class="hh-smart-trip-guide-top-v805">
+            <strong id="hhSmartHubGuideTitleV805">Trip Plan Flow</strong>
+            <button id="hhSmartHubGuideCloseV805" type="button" aria-label="Útvonalterv bezárása">✕</button>
+          </div>
+          <p class="hh-smart-trip-guide-disclaimer-v805">Teljes útvonal megállókkal és átszállásokkal. A menetrendi időpont csak pontos járat/megálló-egyezéskor jelenik meg; a gyaloglási idő becsült és nincs élő késési korrekció.</p>
+          <div id="hhSmartHubGuideProgressV805" class="hh-smart-trip-guide-progress-v805" aria-live="polite"></div>
+          <div id="hhSmartHubGuideStepV805" class="hh-smart-trip-guide-step-v805"></div>
+          <div class="hh-smart-trip-guide-controls-v805">
+            <button type="button" id="hhSmartHubGuideBackV805" disabled>← Előző</button>
+            <button type="button" id="hhSmartHubGuideNextV805">Következő lépés →</button>
+          </div>
+        </section>
+        </section>
+    </section>
+    <div class="hh-transit-v791" aria-label="BKK járatirányok"><label for="hhTransitProfileV791" hidden>Profil</label><select id="hhTransitProfileV791" hidden aria-label="Aktív Family Guard profil, automatikus szinkronizálás"><option value="monika">Mónika</option><option value="zsolt">Zsolt</option></select><div id="hhTransitDirectionsV791" class="hh-transit-v791-directions" aria-live="polite"><p>A hivatalos BKK irányadatok betöltése…</p></div></div>
+    <p id="hhTransitStatus" class="hh-transit-status" role="status" aria-live="polite" hidden></p>
+   </div>
+ </section>
+ <details class="guardian-admin-controls-v963" id="guardianAdminControlsV963" aria-label="Family Guard admin és beállítások">
+  <summary class="guardian-admin-heading-v963"><strong>⚙️ Family Guard beállítások</strong><small>Helyek · Buddy · Család</small></summary>
+ <section class="guardian-landmarks" aria-label="Fontos helyek kezelése">
+  <details id="guardianLandmarks" class="guardian-landmarks-details">
+   <summary>📍 Fontos helyek <span class="guardian-landmarks-count" id="guardianLandmarksCount">0</span></summary>
+   <div class="guardian-landmarks-body">
+    <p class="guardian-landmarks-help">Jelöld ki a hely típusát és nevét, majd koppints a térképre. A mentett pontokat bármikor megnyithatod. A régi mentett helyek privátak maradnak. A közösnek jelölt helyek titkosított kapcsolaton keresztül a családi Supabase-fiókba kerülnek, és a másik telefonon is megjelennek.</p>
+    <div class="guardian-landmarks-picker" role="group" aria-label="Hely ikonja">
+     <button type="button" class="guardian-landmarks-choice" data-guardian-landmark-kind="home" aria-pressed="true"><span class="guardian-landmarks-emoji" aria-hidden="true">🏠</span>Otthon</button>
+     <button type="button" class="guardian-landmarks-choice" data-guardian-landmark-kind="work" aria-pressed="false"><span class="guardian-landmarks-emoji" aria-hidden="true">💼</span>Munkahely</button>
+     <button type="button" class="guardian-landmarks-choice" data-guardian-landmark-kind="doctor" aria-pressed="false"><span class="guardian-landmarks-emoji" aria-hidden="true">🏥</span>Orvos</button>
+     <button type="button" class="guardian-landmarks-choice" data-guardian-landmark-kind="family" aria-pressed="false"><span class="guardian-landmarks-emoji" aria-hidden="true">❤️</span>Család</button>
+     <button type="button" class="guardian-landmarks-choice" data-guardian-landmark-kind="favorite" aria-pressed="false"><span class="guardian-landmarks-emoji" aria-hidden="true">⭐</span>Kedvenc</button>
+     <button type="button" class="guardian-landmarks-choice" data-guardian-landmark-kind="bus" aria-pressed="false"><span class="guardian-landmarks-emoji" aria-hidden="true">🚌</span>Buszmegálló</button>
+     <button type="button" class="guardian-landmarks-choice" data-guardian-landmark-kind="tram" aria-pressed="false"><span class="guardian-landmarks-emoji" aria-hidden="true">🚊</span>Villamosmegálló</button>
+     <button type="button" class="guardian-landmarks-choice" data-guardian-landmark-kind="shopping" aria-pressed="false"><span class="guardian-landmarks-emoji" aria-hidden="true">🛍️</span>Bevásárlás</button>
+     <button type="button" class="guardian-landmarks-choice" data-guardian-landmark-kind="other" aria-pressed="false"><span class="guardian-landmarks-emoji" aria-hidden="true">📍</span>Egyéb</button>
+    </div>
+    <label class="guardian-landmarks-name-label" for="guardianLandmarkScope">Láthatóság / mentés helye</label>
+    <select id="guardianLandmarkScope" class="guardian-landmark-scope-select" aria-label="Hely láthatósága">
+      <option value="private" selected>🔒 Privát · csak ezen a telefonon</option>
+      <option value="shared">☁ Közös · mindkét telefonon</option>
+    </select>
+    <p id="guardianLandmarkSyncStatus" class="guardian-landmark-sync-status" role="status" aria-live="polite">☁ Családi helyek szinkronjának ellenőrzése…</p>
+    <label class="guardian-landmarks-name-label" for="guardianLandmarkName">Hely neve</label>
+    <input id="guardianLandmarkName" type="text" maxlength="40" autocomplete="off" placeholder="Például: Otthon" value="Otthon">
+    <div class="guardian-landmarks-actions">
+     <button type="button" class="guardian-landmarks-action" id="guardianLandmarksSelect" aria-pressed="false">🎯 Kijelölés a térképen</button>
+     <button type="button" class="guardian-landmarks-action" id="guardianLandmarksCenter">⊕ Térkép közepe</button>
+     <button type="button" class="guardian-landmarks-action" id="guardianLandmarksSave" disabled>💾 Pont mentése</button>
+    </div>
+    <p id="guardianLandmarkStatus" class="guardian-landmarks-status" role="status" aria-live="polite">Válassz ikont és jelölj ki egy helyet.</p>
+    <div class="guardian-landmarks-saved-heading">Mentett helyek</div>
+    <p id="guardianLandmarksEmpty" class="guardian-landmarks-empty">Még nincs mentett hely ezen a készüléken.</p>
+    <ul id="guardianLandmarksList" class="guardian-landmarks-list"></ul>
+   </div>
+  </details>
+ </section>
+ <details id="hhArrivalStudio" class="hh-arrival-studio" aria-label="Smart Arrival Buddy értesítés szerkesztő">
+  <summary>🐿️ Buddy Smart Arrival Studio <small>Hangok · hangerő · előnézet</small></summary>
+  <div class="hh-arrival-body">
+   <section id="hhStopAlertStudioV815" class="hh-stop-studio-v815" aria-label="Buddy leszállás- és indulásjelző">
+    <h3>🚌🚋 Buddy · Leszállás- és indulásjelző</h3>
+    <p>Válaszd ki a járatot, az irányt és a megállót. Csak a látható, aktív Edge-oldalon figyelünk; a riasztást külön kell indítani.</p>
+    <div class="hh-stop-grid-v815">
+     <label class="hh-stop-field-v815">Járat
+      <select id="hhStopRouteV815"><option value="260">🚌 260-as busz</option><option value="17">🚋 17-es villamos</option><option value="19">🚋 19-es villamos</option></select>
+     </label>
+     <label class="hh-stop-field-v815">Riasztás típusa
+      <select id="hhStopModeV815"><option value="alight">🔔 Egy megállóval leszállás előtt</option><option value="leave">🏠 Mónika induljon a 260-ashoz</option></select>
+     </label>
+     <label class="hh-stop-field-v815 wide">Menetirány
+      <select id="hhStopDirectionV815"><option value="">BKK-megállósorrend betöltése…</option></select>
+     </label>
+     <label class="hh-stop-field-v815 wide">Célmegálló
+      <select id="hhStopTargetV815"><option value="">Válassz célt…</option></select>
+     </label>
+     <div class="hh-stop-lead-v815 hh-stop-field-v815 wide" id="hhStopLeadV815">Az előző megállót a cél kiválasztása után mutatjuk.</div>
+     <div class="hh-stop-field-v815 wide" id="hhStopLeaveSettingsV815" hidden>
+      <label class="hh-stop-field-v815">Jelzőmegálló a Citronella előtt
+       <select id="hhStopWatchV815"><option value="">Válassz a 260-as Harsánylejtő irányában…</option></select>
+      </label>
+      <label class="hh-stop-field-v815">Mónika indulási üzenete
+       <textarea id="hhStopLeaveTextV815" maxlength="240" rows="2">Mónika, ideje elindulni a Citronella utcai megállóhoz!</textarea>
+      </label>
+     </div>
+     <label class="hh-stop-field-v815 wide">Buddy leszállásjelző üzenete · szerkeszthető
+      <textarea id="hhStopTextV815" maxlength="240" rows="2">Figyelem, a beállított célállomás következik!</textarea>
+     </label>
+     <label class="hh-stop-field-v815">Hang
+      <select id="hhStopSoundV815"><option value="mokuska">🐿️ Játékos Buddy</option><option value="chime">🔔 Csilingelés</option><option value="tada">🎺 Ta-daaa!</option><option value="soft">✨ Diszkrét</option><option value="silent">🔕 Néma</option></select>
+     </label>
+     <label class="hh-stop-field-v815">🔊 Hangerő <output id="hhStopVolumeValueV815">75%</output>
+      <input type="range" id="hhStopVolumeV815" min="0" max="100" step="5" value="75">
+     </label>
+    </div>
+    <p id="hhStopModeHelpV815" class="hh-stop-note-v815">Ez a saját GPS-pozícióból ad megálló-előjelzést.</p>
+    <div class="hh-stop-actions-v815">
+     <button id="hhStopSaveV815" type="button">💾 Mentés</button>
+     <button id="hhStopStartV815" type="button">▶ Figyelés indítása</button>
+     <button id="hhStopStopV815" type="button" hidden>■ Figyelés leállítása</button>
+     <button id="hhStopTestV815" type="button">🐿️ Buddy TESZT</button>
+    </div>
+    <p id="hhStopStatusV815" class="hh-stop-status-v815" role="status" aria-live="polite">A BKK-megállóadatok ellenőrzése…</p>
+    <p class="hh-stop-note-v815">A BKK-járműpozíció alapján csak közelítést érzékelünk, nem bizonyított megállást vagy valós érkezési időt. Az Edge a képernyő lezárásakor megszakíthatja a követést. Nem biztonsági riasztó.</p>
+   </section>
+   <p class="hh-arrival-about">Saját Buddy-értesítéseket tervezhettek és menthettek ezen a telefonon. A <strong>TESZT</strong> gomb csak előnézetet ad: valódi helyérkezés-érzékelés és automatikus értesítés még nincs bekapcsolva.</p>
+   <div class="hh-arrival-grid">
+    <label class="hh-arrival-field">Kiről szól?
+     <select id="hhArrivalPerson"><option value="monika" selected>Mónika</option><option value="zsolt">Zsolt</option></select>
+    </label>
+    <label class="hh-arrival-field">Fontos hely
+     <select id="hhArrivalPlace"><option value="home" selected>🏠 Otthon</option><option value="work">💼 Munkahely</option></select>
+    </label>
+    <label class="hh-arrival-field hh-arrival-field-wide">Esemény
+     <select id="hhArrivalEvent"><option value="arrive" selected>Megérkezett</option><option value="leave">Elindult / távozott</option></select>
+    </label>
+    <label class="hh-arrival-field hh-arrival-field-wide">Értesítés címe (szerkeszthető)
+     <input id="hhArrivalTitle" maxlength="90" autocomplete="off" aria-label="Értesítés egyedi címe">
+    </label>
+    <label class="hh-arrival-field hh-arrival-field-wide">Üzenet (szerkeszthető)
+     <textarea id="hhArrivalBody" maxlength="240" rows="2" aria-label="Értesítés egyedi szövege"></textarea>
+    </label>
+    <label class="hh-arrival-field hh-arrival-field-wide">Választható hang
+     <select id="hhArrivalSound">
+      <option value="mokuska" selected>🐿️ Játékos Buddy · alapértelmezett</option>
+      <option value="tada">🎺 Vidám Ta-daaa!</option>
+      <option value="chime">🔔 Lágy csilingelés</option>
+      <option value="soft">✨ Diszkrét jelzés</option>
+      <option value="silent">🔕 Néma</option>
+     </select>
+    </label>
+    <div class="hh-arrival-volume hh-arrival-field-wide">
+      <label for="hhArrivalVolume">🔊 Hangeffekt hangerő <output id="hhArrivalVolumeValue" for="hhArrivalVolume">75%</output></label>
+      <input id="hhArrivalVolume" type="range" min="0" max="100" step="5" value="75" aria-label="Buddy hangeffekt hangerő százalékban">
+      <div class="hh-arrival-volume-scale" aria-hidden="true"><span>0% · Néma</span><span>100% · Maximális</span></div>
+      <small>Csak a Smart Arrival saját hangeffektjét szabályozza, a telefon rendszerhangerejét nem.</small>
+    </div>
+   </div>
+   <div class="hh-arrival-flags">
+    <label><input id="hhArrivalAnimation" type="checkbox" checked> Animált Buddy-pop-up</label>
+    <label><input id="hhArrivalQuiet" type="checkbox" checked> Éjszakai csendes mód (a későbbi automatikus értesítéshez)</label>
+    <label><input id="hhArrivalEnabled" type="checkbox" checked> Ennek az eseménysablonnak az engedélyezése</label>
+   </div>
+   <div class="hh-arrival-preview" aria-label="Szerkesztett értesítés előnézete">
+    <img id="hhArrivalPreviewMascot" src="../nutrition/nutri-chipmunk-3d-v594.webp" alt="Buddy, a HealthHub standard chipmunk asszisztense" loading="lazy">
+    <div><strong id="hhArrivalPreviewTitle">Mónika hazaért! 🏡</strong>
+    <p id="hhArrivalPreviewText">Buddy jelenti: Mónika megérkezett.</p>
+    <small><span id="hhArrivalPreviewSound">🐿️ Játékos Buddy</span> · <span id="hhArrivalPreviewActive">Értesítés: BE</span></small></div>
+   </div>
+   <div class="hh-arrival-actions">
+    <button type="button" class="hh-arrival-primary" id="hhArrivalSave">💾 Sablon mentése</button>
+    <button type="button" id="hhArrivalTest">🐿️ Buddy TESZT · Hang + pop-up</button>
+    <button type="button" id="hhArrivalReset">↺ Alapértékek</button>
+   </div>
+   <p id="hhArrivalStatus" role="status" aria-live="polite" class="hh-arrival-status">Szerkeszthető értesítési sablon.</p>
+  </div>
+ </details>
+ <details class="family-live-control-v962" id="guardianFamilyLiveControlV962" aria-label="Family Live és GPS vezérlés">
+  <summary id="guardianFamilyButton" class="family-live-control-head-v962" aria-controls="guardianFamilyPanel">
+   <strong>👨‍👩‍👧 Család · Family Live</strong>
+   <span class="guardian-live-pill">VALÓDI GPS</span>
+  </summary>
+ <section class="family-panel" id="guardianFamilyPanel" aria-label="Családi helyzetek">
+  <div class="family-panel-head"><strong>🛡️ Család a térképen</strong><span>Valós helyadatok, ha elérhetők</span></div>
+  <section class="guardian-live-v785" aria-label="Family Live vezérlés">
+   <div class="guardian-live-head"><strong>🛡️ Family Live</strong><span class="guardian-live-pill">VALÓDI GPS</span></div>
+   <p class="guardian-live-help">Két telefon · hitelesített családi fiók · böngészős élő GPS csak előtérben. Lezárt vagy háttérben lévő telefon utolsó ismert helye külön, nem élőként, frissítési idővel jelenhet meg.</p>
+   <p class="guardian-live-auth" id="guardianLiveAuth">Belépés ellenőrzése…</p>
+   <p class="guardian-live-note" id="guardianLocationSyncStatus">Helybeállítások · szinkronizáció előkészítése…</p>
+   <p class="guardian-live-note" id="guardianLiveIdentity">Saját telefon: még nincs hozzárendelve</p>
+   <div id="guardianLiveOwnerHelp811" class="guardian-live-note" hidden role="alert">
+    ⚠️ Ez a böngésző egy másik családtag saját telefonjához van kötve. Ne állítsd át pusztán azért, mert profilt váltottál. Ha ténylegesen ez Mónika saját készüléke, külön jóváhagyással módosítható.
+   </div>
+   <button id="guardianLiveResolveOwner811" type="button" class="guardian-live-reset" hidden>📱 Saját telefon hozzárendelésének ellenőrzése</button>
+   <div class="guardian-live-buttons">
+    <button id="guardianLiveLogin" type="button">Google-belépés</button>
+    <button id="guardianLiveLogout" type="button" hidden>Kijelentkezés</button>
+    <button id="guardianLiveStart" type="button" disabled>📍 Élő megosztás indítása</button>
+    <button id="guardianLiveStop" class="guardian-live-stop" type="button" hidden>■ Megosztás leállítása</button>
+   </div>
+   <div class="guardian-live-settings">
+    <label>GPS-frissítés (célidő)
+     <select id="guardianLiveInterval" aria-label="Élő pozíció frissítésének célideje">
+      <option value="1000">1 másodperc</option>
+      <option value="3000">3 másodperc</option>
+      <option value="5000" selected>5 másodperc</option>
+      <option value="10000">10 másodperc</option>
+      <option value="30000">30 másodperc</option>
+      <option value="60000">60 másodperc</option>
+     </select>
+    </label>
+    <label>Pillanatnyi sebesség
+     <span id="guardianLiveOwnSpeed" class="guardian-live-speed">—</span>
+    </label>
+   </div>
+   <p id="guardianLiveStatus" class="guardian-live-status" aria-live="polite">A Family Live csak külön engedéllyel küld helyadatot.</p>
+   <p id="guardianLiveGpsDetail811" class="guardian-live-note" role="status">⚪ Böngészős GPS: még nem indult. A külön jóváhagyott HH One natív helymegosztás lezárt képernyőn is működhet.</p>
+   <p class="guardian-live-note">📍 Natív Family Guard: a HH One privát Dropbox-feltöltése külön, a saját telefonon jóváhagyható. A másik családtag böngészőjében a családi <a href="../index.html">HealthHub Dropbox Vault</a> kapcsolata is szükséges. Nincs helyelőzmény vagy rejtett kamera/mikrofon.</p>
+   <p id="guardianLiveAutoStatus" class="guardian-live-note">Automatikus előtéri indulás: KI</p>
+   <p id="guardianLivePeerStatus" class="guardian-live-peer">A másik telefon élő helyzete belépés után jelenhet meg.</p>
+   <p id="guardianSourceStatusV1038" class="guardian-live-note" role="status">📡 Adatcsatorna: ellenőrzésre vár. A privát Dropbox-állapot csak hitelesítés után látható.</p>
+   <p id="guardianGpsSourceConflictV1072" class="guardian-live-note" role="alert" hidden></p>
+   <div class="guardian-live-note guardian-ota-status-v1042">
+    <strong>📦 HH One · Quick Update</strong>
+    <p id="guardianOtaStatusV1042" role="status">Verzió-ellenőrzés az oldal megnyitásakor. Csak hitelesített telefonjelentés alapján jelez.</p>
+    <button type="button" id="guardianOtaCheckV1042">↻ Frissítés ellenőrzése</button>
+    <a id="guardianOtaOpenV1042" href="#" hidden>📥 Letöltés és telepítés</a>
+    <a id="guardianOtaFallbackV1042" href="healthhubconnect://settings">📱 Frissítő megnyitása a saját telefonomon</a>
+    <small>Ha nincs új frissítés, nem villog. Az APK ellenőrzése után az Android kéri a telepítés jóváhagyását. A távoli adminisztráció engedélyét külön kell megadni.</small>
+   </div>
+   <button type="button" id="guardianLiveDisableAuto" class="guardian-live-reset" hidden>⏹️ Automatikus GPS és megosztás kikapcsolása</button>
+   <button type="button" id="guardianLiveResetDevice" class="guardian-live-reset" hidden>Ez egy másik családtag telefonja</button>
+   <p class="guardian-live-note">🔒 Az automatikus előtéri induláshoz egyszeri, visszavonható engedély kell minden saját telefonon. Másik profilra váltás nem indít idegen helymegosztást. Leállításkor az automatikus újraindítás is kikapcsol. 20 mp frissítés nélkül a jelölő UTOLSÓ ISMERT HELY állapotra vált (legfeljebb 12 óráig). Tudatos leállításkor a szerveroldali hely törlődik. Lezárt telefonon a böngésző nem végez háttérkövetést.</p>
+  </section>
+  <div class="family-grid">
+   <div class="family-member" id="guardianMeCard"><img id="guardianMePhoto" alt="" class="family-face" width="38" height="38"><div><strong id="guardianMeName">Saját telefon</strong><small id="guardianMeState">GPS kikapcsolva</small></div><i class="family-dot" aria-hidden="true"></i></div>
+   <div class="family-member" id="guardianOtherCard"><img id="guardianOtherPhoto" alt="" class="family-face" width="38" height="38"><div><strong id="guardianOtherName">Családtag</strong><small id="guardianOtherState">Hitelesített élő jelre vár</small></div><i class="family-dot" aria-hidden="true"></i></div>
+   <div class="family-member" id="guardianCorkyCard"><span class="family-face family-corky" aria-hidden="true">🐶</span><div><strong>Corky</strong><small>Tablet · még nincs összekötve</small></div><i class="family-dot" aria-hidden="true"></i></div>
+  </div>
+  <p class="family-note">Corky helyzetét később a hozzá társított tablet adhatja. A GPS a készülék helyét méri, nem a kutyusét. Nem mutatunk kitalált pozíciót.</p>
+ </section>
+ <section class="gps-panel" aria-label="GPS és nyomvonal">
+  <div class="state-row"><span id="guardianStatus" role="status" aria-live="polite">GPS kikapcsolva</span><span id="guardianProfile">Profil</span></div>
+  <p class="mode-note" id="guardianModeNote">Böngészős GPS: csak nyitott oldalon. A HH One tartós háttérkövetése még fejlesztés alatt.</p>
+  <div class="actions">
+   <button type="button" id="guardianStart" class="primary">◎ GPS indítása</button>
+   <button type="button" id="guardianStop" class="secondary" disabled>■ Leállítás</button>
+   <button type="button" id="guardianClear" class="secondary">↺ Nyomvonal törlése</button>
+   <button type="button" id="guardianRetryGps812" class="secondary" hidden>📡 GPS újrapróba</button>
+  </div>
+  <button type="button" id="guardianNativeGps" class="native-setup" hidden>📍 HH One · GPS és Android-engedélyek</button>
+  
+  <div class="stats">
+   <div><small>GPS-pontosság</small><strong id="guardianAccuracy">—</strong></div>
+   <div><small>Nyomvonal</small><strong id="guardianDistance">0 m</strong></div>
+   <div><small>Utolsó GPS-jel</small><strong id="guardianUpdated">—</strong></div>
+  </div>
+ </section>
+ </details>
+ </details>
+</main>
+</div>
+<nav id="guardianHHNav" data-space-role="dock" class="hhBottomNav" aria-label="HealthHub standard alsó navigáció">
+ <a href="../index.html" aria-label="HealthHub kezdőlap"><span class="hhNavIcon" aria-hidden="true">⌂</span><span>Kezdőlap</span></a>
+ <a href="../index.html?hhnav=health" aria-label="HealthRadar megnyitása"><span class="hhNavIcon" aria-hidden="true">♡</span><span>HealthRadar</span></a>
+ <a href="../index.html?hhnav=timeline" aria-label="Idővonal megnyitása"><span class="hhNavIcon" aria-hidden="true">▣</span><span>Idővonal</span></a>
+ <button type="button" data-guardian-nav-info="Az Elemzések oldal jelenleg a HealthHub főoldaláról érhető el." aria-label="Elemzések navigáció"><span class="hhNavIcon" aria-hidden="true">▥</span><span>Elemzések</span></button>
+ <button type="button" data-guardian-nav-info="A Továbbiak / Admin oldal a HealthHub főoldaláról érhető el." aria-label="Továbbiak navigáció"><span class="hhNavIcon" aria-hidden="true">•••</span><span>Továbbiak</span></button>
+</nav>
+<div id="guardianNavToast" class="hhNavToast" role="status" aria-live="polite" hidden></div>
+<nav id="sh9TransitNavV927" hidden aria-label="SH9 Golden Standard navigáció">
+ <a href="../../sh9/" aria-label="Kezdőlap"><svg viewBox="0 0 24 24"><path d="m3 11 9-8 9 8v10h-7v-7h-4v7H3z"/></svg><span>Kezdőlap</span></a>
+ <a href="../index.html?sh9nav=timeline" aria-label="Idővonal"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg><span>Idővonal</span></a>
+ <a href="../../sh9/smart-travel/public-transport/bkk/" aria-label="Vissza a BKK Smart Control oldalára"><svg viewBox="0 0 24 24"><path d="M19 12H5m7-7-7 7 7 7"/></svg><span>Vissza</span></a>
+ <button id="sh9TransitNotifierV927" type="button" aria-label="Értesítések"><svg viewBox="0 0 24 24"><path d="M6 17h12l-2-3V9a4 4 0 0 0-8 0v5zM10 20a2 2 0 0 0 4 0"/></svg><span>Értesítések</span></button>
+ <a href="../index.html?sh9nav=admin" aria-label="Admin"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m9 2 1 3h4l1-3 3 2-1 3 3 2v4l-3 1 1 3-3 2-2-3h-3l-2 3-3-2 1-3-3-1V9l3-2-1-3z"/></svg><span>Admin</span></a>
+</nav>
+<div id="sh9TransitNoticeV927" hidden role="status"></div>
+<dialog id="guardianSmartPlaceDialogV1068" aria-labelledby="guardianSmartPlaceTitleV1068" aria-modal="true">
+ <h3 id="guardianSmartPlaceTitleV1068">📍 SH9 Smart Places</h3>
+ <p>Egy koppintással mentett, friss GPS-hely. A név és a 150 méteres zóna utólag szerkeszthető, a családi kedvencek közé szinkronizálódik.</p>
+ <div class="hh-sp-form">
+  <label for="guardianSmartPlaceNameV1068">Hely neve
+   <input id="guardianSmartPlaceNameV1068" maxlength="40" autocomplete="off" placeholder="Például: Anyunál">
+  </label>
+  <label for="guardianSmartPlaceRadiusV1068">Érkezési zóna
+   <select id="guardianSmartPlaceRadiusV1068"><option value="100">100 méter</option><option value="150" selected>150 méter</option><option value="200">200 méter</option><option value="300">300 méter</option></select>
+  </label>
+  <label for="guardianSmartPlaceArrivalV1068">Érkezési hang
+   <select id="guardianSmartPlaceArrivalV1068"><option value="chime">🔔 Lágy csengő</option><option value="bell">🎵 Dupla csilingelés</option><option value="digital">📱 Digitális jelzés</option><option value="silent">🔕 Néma</option></select>
+  </label>
+  <label for="guardianSmartPlaceDepartureV1068">Távozási hang
+   <select id="guardianSmartPlaceDepartureV1068"><option value="chime">🔔 Lágy csengő</option><option value="bell" selected>🎵 Dupla csilingelés</option><option value="digital">📱 Digitális jelzés</option><option value="silent">🔕 Néma</option></select>
+  </label>
+  <label class="hh-sp-check" for="guardianSmartPlaceSoundV1068">
+   <input id="guardianSmartPlaceSoundV1068" type="checkbox"> Hang és értesítés engedélyezése ebben a böngészőben
+  </label>
+  <p id="guardianSmartPlaceStatusV1068" role="status" aria-live="polite">A családi hely frissítése ellenőrzés alatt.</p>
+  <div class="hh-sp-buttons">
+   <button type="button" id="guardianSmartPlaceSaveV1068">💾 Mentés + SYNC</button>
+   <button type="button" id="guardianSmartPlaceDeleteV1068" hidden>🗑️ Törlés</button>
+   <button type="button" id="guardianSmartPlaceCloseV1068">Bezárás</button>
+  </div>
+  <small>A hangjelzések az aktív oldalon működnek. Lezárt telefonon Chrome/Edge nem garantálja a helyi riasztást. A GPS megosztását nem módosítja.</small>
+ </div>
+</dialog>
+<div id="guardianSmartPlaceToastV1068" role="status" aria-live="polite" hidden></div>
+<script src="../golden-standard-avatars-v529.js?v=529-existing-photos"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script defer src="./guardian-icons-v784.js?v=784-translucent-svg-icons"></script>
+<script defer src="./guardian-landmarks-v776.js?v=787-private-and-common"></script>
+<script defer src="../central-vault/config.js?v=785-family-live-publishable"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.2/dist/umd/supabase.min.js"></script>
+<script defer src="./guardian.js?v=1171-cross-profile-owner-preservation&service=806&attrib=831&handoff=839&ui=1070-family-admin&gps=1071-owner-lock&native=1174&camera=1176&router=1177&local-owner=1196"></script>
+<script defer src="./guardian-gps-routes-v1177.js?v=1178-monika-outlook-primary"></script>
+<script defer src="./guardian-native-dropbox-v156.js?v=1178-outlook-only-no-gmail-bridge"></script>
+<script defer src="./guardian-gps-router-v1177.js?v=1178-outlook-only"></script>
+<script defer src="./guardian-native-auth-v1063.js?v=1063-pkce-external-browser"></script>
+<script defer src="./guardian-live-v785.js?v=1181-stable-peers&native=156&router=1177"></script>
+<script defer src="./guardian-profile-follow-v837.js?v=1181-stable-selected&native=156&router=1177&owner=v1174&last-known=1196"></script>
+<script defer src="./guardian-profile-battery-v841.js?v=1038-fresh-cache-on-dropbox-error"></script>
+<script defer src="./guardian-live-trio-v845.js?v=1182-samsung-energy-score&router=1177"></script>
+<script defer src="./guardian-landmarks-sync-v787.js?v=787-shared-bookmarks"></script>
+<script defer src="./guardian-arrival-studio-v788.js?v=789-buddy-volume"></script>
+<script defer src="./guardian-buddy-stop-core-v815.js?v=815"></script>
+<script defer src="./guardian-buddy-stop-alert-v815.js?v=815"></script>
+<script defer src="./guardian-bkk-live-per-line-v909.js?v=911-universal-bkk-live"></script>
+<script defer src="./guardian-smart-match-pilot-transit-v1.js?v=937-smart-match-fyi&vehicleMatch=2-live-bridge"></script>
+<script defer src="./guardian-bkk-catalog-v801.js?v=911-universal-bkk-live"></script>
+<script defer src="./guardian-bkk-extra-route-v912.js?v=913-static-no-auto-popup&auto=20261127"></script>
+<script defer src="./guardian-bkk-watchlist-v814.js?v=962-unified-live-route&auto=20261127"></script>
+<script defer src="./guardian-family-favorites-v972.js?v=972-shared-40-cloud-cache"></script>
+<script defer src="./guardian-place-alert-rules-v2.js?v=2-cloud-alerts"></script>
+<script defer src="../../sh9/notification-center/notification-core-v1.js?v=6-buddy-place-alerts"></script>
+<script defer src="./guardian-buddy-place-alerts-v1.js?v=2-android-os-foreground"></script>
+<script defer src="./guardian-smart-places-v1068.js?v=1068-family-sync-geofence&ui=1069-label-edit&rules=2"></script>
+<script defer src="./guardian-smart-hub-fields-v806.js?v=1168-quiet-gps-errors&pin=829&ui=1069-label-edit"></script>
+<script defer src="./guardian-bkk-keyboard-dock-v964.js?v=1034-no-auto-search-on-entry"></script>
+<script defer src="./guardian-map-search-v819.js?v=864-one-tap-full-minimize&ui=1069-label-edit"></script>
+<script defer src="./guardian-map-dock-fill-v828.js?v=1050-sh9-visible-dock-viewport"></script>
+<script defer src="./guardian-keyboard-guard-v832.js?v=832-keyboard-safe"></script>
+<script defer src="./guardian-origin-search-v836.js?v=1170-stop-details-top"></script>
+<script defer src="./guardian-smart-hub-network-v806.js?v=806-network-a&no960=840"></script>
+<script defer src="./guardian-bkk-timetable-v859.js?v=1170-added-lines"></script>
+<script defer src="./guardian-smart-hub-router-v804.js?v=1170-verified-flow&no960=840"></script>
+<script defer src="./guardian-bkk-golden-planner-v968.js?v=970-picker-safe"></script>
+<script defer src="./guardian-nearby-departures-v975.js?v=976-rag-catchability"></script>
+<script defer src="./guardian-live-flow-core-v863.js?v=863-direction-confidence-fix"></script>
+<script defer src="./guardian-active-transit-v862.js?v=864-one-tap-alight"></script>
+<script defer src="./guardian-live-flow-v863.js?v=863-family-gps-freshness-fix"></script>
+<section id="hhLiveFlowV863" class="hh-live-flow-fullscreen-v863" role="dialog" aria-modal="true" aria-label="Live Trip Flow · utazás megállóinak követése" data-mode="tram" data-alarm="normal" hidden>
+ <header class="hh-live-flow-header-v863">
+  <div class="hh-live-flow-header-titles-v863">
+   <small>ACTIVE TRANSIT · LIVE STOP FLOW</small>
+   <strong id="hhLiveFlowTitleV863">🚋 Live Trip Flow</strong>
+   <span id="hhLiveFlowCaptionV863">A járatot és irányt a GPS alapján becsüljük</span>
+  </div>
+  <button type="button" id="hhLiveFlowCloseV863" class="hh-live-flow-close-v863" aria-label="Teljes képernyős nézet bezárása, utazás folytatása">✕</button>
+ </header>
+ <p id="hhLiveFlowWarningV863" class="hh-live-flow-warning-v863" role="alert" hidden>⚠️ Ellenőrizd az útirányt!</p>
+ <p id="hhLiveFlowStateV863" class="hh-live-flow-state-v863" role="status" aria-live="polite">GPS-jelre várunk…</p>
+ <div id="hhLiveFlowScrollerV863" class="hh-live-flow-scroller-v863" tabindex="0" aria-label="A járat megállóinak sorrendje és a becsült GPS-pozíció">
+  <div id="hhLiveFlowDirectionsV863" class="hh-flow-directions-v863"></div>
+  <div id="hhLiveFlowStopsV863" class="hh-flow-stops-v863"></div>
+ </div>
+ <footer class="hh-live-flow-bottom-v863">
+  <button type="button" id="hhLiveFlowConfirmV863" class="hh-flow-confirm-v863" hidden>✓ Igen, ezen utazom</button>
+  <button type="button" id="hhLiveFlowChangeV863" class="hh-flow-change-v863">↔ Irány ellenőrzése</button>
+  <div class="hh-flow-bottom-secondary-v863">
+   <button type="button" id="hhLiveFlowCloseBottomV863" class="hh-flow-minimize-v863">↓ Bezárás</button>
+   <button type="button" id="hhLiveFlowSwitchLineV863" class="hh-flow-switch-v863">↻ Másik járat</button>
+   <button type="button" id="hhLiveFlowEndV863" class="hh-flow-end-v863" hidden>■ Utazás vége</button>
+  </div>
+ </footer>
+</section>
+<div id="hhStopPopupV815" class="hh-stop-popup-v815" role="alert" aria-live="assertive" hidden>
+ <div class="hh-stop-popup-card-v815">
+  <img src="../nutrition/nutri-chipmunk-3d-v594.webp" alt="Buddy mókus" loading="lazy">
+  <div><small id="hhStopPopupFlagV815">🐿️ BUDDY · ÉRTESÍTÉS</small><strong id="hhStopPopupTitleV815">Leszállásjelző</strong>
+   <p id="hhStopPopupBodyV815">Figyelem, a beállított célállomás következik!</p>
+  </div><button id="hhStopClosePopupV815" aria-label="Értesítés bezárása" type="button">×</button>
+ </div>
+</div>
+<div id="hhArrivalTestPopup" class="hh-arrival-test-popup" hidden role="status" aria-live="polite" aria-label="TESZT értesítés, nem valódi érkezés">
+ <div class="hh-arrival-test-card">
+  <img id="hhArrivalTestMascot" src="../nutrition/nutri-chipmunk-3d-v594.webp" alt="Buddy, a HealthHub chipmunk asszisztense" loading="lazy">
+  <div><span class="hh-arrival-test-flag">🐿️ BUDDY · SMART ARRIVAL · TESZT</span>
+   <strong id="hhArrivalTestTitle">Tesztértesítés</strong><p id="hhArrivalTestText">Nem valódi helyzetesemény.</p>
+  </div>
+  <button type="button" id="hhArrivalTestClose" class="hh-arrival-test-close" aria-label="Tesztértesítés bezárása">×</button>
+ </div>
+</div>
+
+<link rel="stylesheet" href="../sh9-unified-nav-v24.css?v=24">
+<script src="../sh9-unified-nav-v24.js?v=1012-first-paint"></script>
+
+<script defer src="../../sh9/family-hub/family-notifier-v880.js?v=920-sticky-status-note"></script>
+<script defer src="./guardian-sh9-transit-v927.js?v=932-reload-scroll-top"></script>
+<script defer src="./guardian-sh9-all-bkk-v928.js?v=936-quiet-map-init"></script>
+<link rel="stylesheet" href="./guardian-bkk-success-v985.css?v=985"><script defer src="./guardian-bkk-grand-handoff-v1.js?v=985-focus-tadaa"></script>
+
+<dialog id="guardianSatelliteConfigV1033" aria-labelledby="guardianSatelliteTitleV1033">
+ <h3 id="guardianSatelliteTitleV1033">🛰️ HD műholdkép · MapTiler</h3>
+ <p>A műholdnézet külön képrétegként kapcsolható be. A GPS, a családjelölők és a 3D térkép változatlanok maradnak. A képek letöltése beleszámít a MapTiler használati keretébe.</p>
+ <p>Az ingyenes MapTiler fiókban készíts böngészős API-kulcsot, és korlátozd a <strong>zsoltandmonika-cloud.github.io</strong> webhelyre. A kulcsot csak ennek a böngészőlapnak a munkamenetében tároljuk, nem a GitHubban.</p>
+ <label for="guardianSatelliteKeyV1033">MapTiler API-kulcs</label>
+ <input id="guardianSatelliteKeyV1033" type="password" autocomplete="off" spellcheck="false" placeholder="API-kulcs beillesztése" maxlength="160">
+ <label for="guardianSatelliteRememberV1035" class="hh-satellite-remember-v1035"><input type="checkbox" id="guardianSatelliteRememberV1035" checked> <span>Jegyezze meg ezen a készüléken (nem kell újra beírni)</span></label>
+ <p id="guardianSatelliteErrorV1033" role="status" aria-live="polite"></p>
+ <div class="guardian-sat-actions">
+  <button type="button" id="guardianSatelliteSaveV1033">🛰️ Műhold bekapcsolása</button>
+  <button type="button" id="guardianSatelliteCancelV1033">Mégsem</button>
+  <button type="button" id="guardianSatelliteForgetV1035">Mentett kulcs törlése</button>
+ </div>
+ <p style="margin-top:12px"><a href="https://cloud.maptiler.com/account/keys/" target="_blank" rel="noopener noreferrer">MapTiler API-kulcsok kezelése</a></p>
+</dialog>
+<dialog id="guardianMaptilerAttributionV1052" aria-labelledby="guardianMaptilerAttributionTitleV1052">
+ <h3 id="guardianMaptilerAttributionTitleV1052">Térképforrások</h3>
+ <a class="hh-maptiler-logo-v1052" href="https://www.maptiler.com/" target="_blank" rel="noopener noreferrer" aria-label="MapTiler hivatalos oldala"><img src="https://api.maptiler.com/resources/logo.svg" alt="MapTiler" width="85" height="24"></a>
+ <p class="hh-maptiler-source-links-v1052">
+  <a href="https://www.maptiler.com/copyright/" target="_blank" rel="noopener noreferrer">© MapTiler</a>
+  · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>
+ </p>
+ <button id="guardianMaptilerAttributionCloseV1052" type="button">Bezárás</button>
+</dialog>
+<script defer src="./guardian-satellite-v1033.js?v=1052-compact-attribution-mobile"></script>
+<script defer src="./guardian-ota-assistant-v1042.js?v=1060-monika-network-refresh"></script>
+<script defer src="./guardian-device-pack-preview-v1053.js?v=1060-verified-network-detail&locationTile=1"></script>
+<script defer src="./guardian-device-pack-tall-v1054.js?v=1054-brand-header"></script>
+<script defer src="./guardian-device-pack-full-v1055.js?v=1055-logo-and-icons"></script>
+<script defer src="./guardian-device-pack-live-v1056.js?v=1057-original-logo-full-res"></script>
+<script defer src="./guardian-device-pack-landscape-v1070.js?v=1071-single-upper-right-box"></script>
+<script defer src="/berlet-app/sh9/shared/sh9-golden-controls-v1.js?v=934-unified-glass-dock&notv=20261122"></script>
+<script defer src="/berlet-app/sh9/shared/sh9-golden-bottom-nav-v924.js?v=925-native-nav-safe&notv=20261122"></script>
+<script defer src="./guardian-search-fixed-bottom-v1193.js?v=1194-sticky-screen-nav"></script>
+<script defer src="./guardian-search-screen-portal-v1195.js?v=1195-samsung-screen-layer"></script>
+<script defer src="/berlet-app/sh9/shared/sh9-language-bridge-v1.js?v=3-health-en-audit"></script>
+<script defer src="./guardian-smart-match-pilot-micro-v1.js?v=6-rag&homeLabel=1&workLabel=1&departureFirst=1&busDelay=1&threeCol=1&statusPill=1&signed=1&vehicleMatch=2-live-bridge&twoLinePill=1&elasticTiming=1"></script>
+<script type="module" src="./guardian-smart-match-pilot-pin-v1.mjs?v=20261128-family-safe&smartLocation=4-family-pair&manualSync=2-foreground&autoRefresh=1&rag=1&locationTile=1&busDelay=1&departureRetention=1&elasticTiming=1&vehiclePreMatch=1"></script>
+<script async src="/berlet-app/sh9/shared/sho-refresh-sound-v1.js?v=1"></script>
+<details id="hhSmartMatchPilotDiagnostics" style="position:fixed;z-index:2147482000;right:8px;top:8px;max-width:min(86vw,410px);background:#25354a;color:#fff;border:1px solid #91afcc;border-radius:8px;padding:7px 10px;font:12px system-ui;box-shadow:0 2px 6px #0005"><summary style="cursor:pointer;font-weight:700">SMART MATCH PILOT</summary><p style="margin:5px 0">Csak a pilot használja az új algoritmust. A normál Family Guard változatlan. A megállóelhagyás igazolása csak akkor lehetséges, ha a backend küld járműhaladási adatot.</p><pre id="hhSmartMatchPilotDiagnosticText" style="margin:5px 0;white-space:pre-wrap">Élő adatcsomagra vár…</pre><a href="./index.html" style="color:#e2f2ff">Vissza a normál Family Guardhoz</a></details>
+<script>
+(()=>{let vehicles=[];const norm=x=>String(x||"").replace(/^BKK_/,"");const time=x=>Number.isFinite(x)?new Date(x).toLocaleTimeString("hu-HU",{timeZone:"Europe/Budapest",hour:"2-digit",minute:"2-digit"}):"—";function draw(){const out=document.getElementById("hhSmartMatchPilotDiagnosticText"),pin=document.getElementById("hhSmartMatchPinV1");if(!out)return;const doc=window.HH_BKK_SMART_MATCH_SNAPSHOT_V1;const stop=pin?.dataset.busStopId||"",ms=Number(pin?.dataset.busDeparture||NaN);const rows=[...(doc?.rows||[]),...(doc?.vehicleRows||[])].filter(x=>x.routeKey==="bus:260");const exact=rows.filter(x=>norm(x.stopId)===norm(stop)&&Math.abs(x.scheduledMs-ms)<=30000);const nearby=rows.filter(x=>norm(x.stopId)===norm(stop)).map(x=>time(x.scheduledMs)+": "+x.delaySeconds+" mp");out.textContent=["Eredeti célidő: "+time(ms),"Megálló ID: "+(stop||"—"),"260 élő járművek: "+vehicles.length,"260 késésadat a csomagban: "+rows.length,"Pontos stop/idő egyezés: "+exact.length,"Ugyanezen megálló időpontjai: "+([...new Set(nearby)].slice(0,8).join(", ")||"—"),"TIG adat: "+(Array.isArray(doc?.vehicleProgress)&&doc.vehicleProgress.length?doc.vehicleProgress.length+" sor":"nem érkezett"),"Adatcsomag: "+(doc?.generatedAt||"—")].join("\n");}
+window.addEventListener("hh-bkk-live-verified-v815",e=>{vehicles=(e.detail?.vehicles||[]).filter(v=>v.routeKey==="bus:260");draw()});window.addEventListener("hh-smart-match-predictions-updated-v1",draw);setInterval(draw,1000);draw();})();
+</script>
+</body>
+</html>
