@@ -35,7 +35,7 @@
    return {text:(pred.delaySeconds>0?"−":pred.delaySeconds<0?"+":"")+mins,
     description:(approx?"Közelítő BKK-adat: ":"BKK élő adat: ")+status.description,
     rag:pred.delaySeconds<0||pred.delaySeconds===0&&!approx?"green":
-     (pred.delaySeconds<=180)?"amber":"red"};
+     (pred.delaySeconds<=300)?"amber":"red"};
   }catch(_){return null}
  }
  function mount(){
