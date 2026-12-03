@@ -39,7 +39,13 @@
   top.append(heading,source);
   const core=d.createElement("div");
   core.className="hh-smm-core-v2";
-  core.append(route,time);
+  const busTime=d.createElement("span");
+  busTime.className="hh-smm-bus-time-v1";
+  busTime.hidden=true;
+  const departureLabel=d.createElement("span");
+  departureLabel.className="hh-smm-departure-label-v1";
+  departureLabel.hidden=true;
+  core.append(route,busTime,departureLabel,time);
   const transfer=d.createElement("span");
   transfer.className="hh-smm-transfer-v2";
   transfer.hidden=true;
@@ -95,9 +101,24 @@
    const pieces=valid?cleanDetail.split(/\s*·\s*/).map(x=>x.trim()).filter(Boolean):[];
    const matched=pieces.find(x=>/^🚋\s+/.test(x))||"";
    const remaining=pieces.filter(x=>x!==matched).join(" · ");
+   // Promote only an explicitly supplied origin time; never calculate one here.
+   const expectedOrigin=routeId==="monika-260"?"Irodából":
+    routeId==="monika-home-to-office"?"Otthonról":"";
+   const originPart=pieces.find(x=>/^(Irodából|Otthonról) (?:[01]?[0-9]|2[0-3]):[0-5][0-9]$/.test(x)&&
+    x.startsWith(expectedOrigin+" "));
+   const promote=!!(valid&&expectedOrigin&&routeLabel.startsWith("260 · ")&&originPart);
+   const tomorrow=pieces.includes("Holnap");
+   display.dataset.departureFirst=promote?"on":"off";
+   busTime.hidden=!promote;
+   departureLabel.hidden=!promote;
+   busTime.textContent=promote?"260 · "+candidate:"";
+   departureLabel.textContent=promote?(tomorrow?"Holnap · ":"")+expectedOrigin:"";
+   if(promote)time.textContent=originPart.slice(expectedOrigin.length+1);
+   const secondary=pieces.filter(x=>x!==matched&&(!promote||(x!==originPart&&x!=="Holnap"))).join(" · ");
+   display.dataset.departureDetail=promote&&(secondary||matched)?"on":"off";
    transfer.textContent=matched;
    transfer.hidden=!matched;
-   note.textContent=valid?(remaining||"Menetrendi idő"):
+   note.textContent=valid?(promote?secondary:(remaining||"Menetrendi idő")):
     state==="loading"?"Menetrend betöltése":
     state==="error"?"Menetrend nem elérhető":
     state==="empty"?"Nincs következő indulás":
@@ -113,7 +134,7 @@
    if(valid)display.title+=" · "+urgencyText;
    const isRouteLink=new URL(display.href,w.location.href).searchParams.get("pinned")==="1";
    display.setAttribute("aria-label",valid?
-    "Aktuális Smart Match "+(isRouteLink?"útvonal":"főoldal")+" megnyitása · "+route.textContent+" · menetrend szerinti indulás "+candidate+" · "+urgencyText:
+    "Aktuális Smart Match "+(isRouteLink?"útvonal":"főoldal")+" megnyitása · "+route.textContent+" · "+(promote?departureLabel.textContent+" "+time.textContent+" · 260-as busz indulása "+candidate:"menetrend szerinti indulás "+candidate)+" · "+urgencyText:
     "Aktuális Smart Match "+(isRouteLink?"útvonal":"főoldal")+" megnyitása");
   }
   function attach(){
