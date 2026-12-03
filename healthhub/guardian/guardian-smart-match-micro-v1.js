@@ -168,7 +168,8 @@
     routeId==="monika-home-to-office"?"Otthonról":"";
    const originPart=pieces.find(x=>/^(Irodából|Otthonról) (?:[01]?[0-9]|2[0-3]):[0-5][0-9]$/.test(x)&&
     x.startsWith(expectedOrigin+" "));
-   const promote=!!(valid&&expectedOrigin&&routeLabel.startsWith("260 · ")&&originPart);
+   const elastic=valid&&source.dataset.elastic==="on";
+   const promote=!!(valid&&expectedOrigin&&routeLabel.startsWith("260 · ")&&(originPart||elastic));
    const tomorrow=pieces.includes("Holnap");
    display.dataset.departureFirst=promote?"on":"off";
    busTime.hidden=!promote;
@@ -176,7 +177,11 @@
    busLabel.hidden=!promote;
    busLabel.textContent=promote?routeLabel.split(" · ")[0]:"";
    busTime.textContent=promote?candidate:"";
-   const delayResult=promote?busDelay(source):null;
+   const seconds=Number(source.dataset.elasticDelay);
+   const elasticLive=elastic&&source.dataset.elasticDelay!==""&&Number.isInteger(seconds);
+   const delayResult=elastic?(elasticLive?{text:(seconds>0?"−":seconds<0?"+":"")+Math.ceil(Math.abs(seconds)/60)+" perc",
+    label:seconds>0?"Késik":seconds===0&&source.dataset.elasticApprox==="on"?"Becsült":"Pontos",
+    rag:source.dataset.urgency,description:"Az azonosított 260-as járat élő eltérése"}:{reason:"Nincs friss, egyértelmű járatadat"}):promote?busDelay(source):null;
    const live=delayResult?.text?delayResult:null;
    delta.hidden=!promote;
    deltaValue.textContent=live?live.text:promote?"Nincs élő adat":"";
@@ -186,7 +191,7 @@
    delta.title=live?.description||(promote?(delayResult?.reason||"Ehhez a 260-as induláshoz nincs friss, ellenőrzött BKK-késésadat."):"");
    delta.setAttribute("aria-label",delta.title);
    departureLabel.textContent=promote?(tomorrow?"Holnap · ":"")+expectedOrigin:"";
-   if(promote)time.textContent=originPart.slice(expectedOrigin.length+1);
+   if(promote)time.textContent=originPart?originPart.slice(expectedOrigin.length+1):"–:–";
    const secondary=pieces.filter(x=>x!==matched&&(!promote||(x!==originPart&&x!=="Holnap"))).join(" · ");
    display.dataset.departureDetail=promote&&(secondary||matched)?"on":"off";
    transfer.textContent=matched;
@@ -197,13 +202,14 @@
     state==="empty"?"Nincs következő indulás":
     state==="inactive"?"Nincs aktív indulás":
     "Indulási adatra vár";
-   display.title="Smart Match · "+(valid?"260-as menetrendi indulás "+candidate+" · "+detail:note.textContent)+
-    " · Tájékoztató kijelző, nem BKK Live";
+   display.title="Smart Match · "+(valid?(elastic&&live?"260-as várható indulás ":"260-as menetrendi indulás ")+candidate+" · "+detail:note.textContent)+
+    (elastic&&live?" · BKK élő becslés":" · Tájékoztató menetrend");
    display.dataset.status=valid?"ready":"inactive";
    const urgency=valid&&["green","amber","red"].includes(source.dataset.urgency)?source.dataset.urgency:"unknown";
    display.dataset.urgency=urgency;
-   const urgencyText={green:"Kényelmes indulás",amber:"Indulj most",red:"Várhatóan lekésted",unknown:"Indulási tartalék nem ismert"}[urgency];
-   display.querySelector(".hh-smm-source-v2").textContent=urgency==="amber"?"INDULJ MOST":urgency==="red"?"VÁRHATÓAN KÉSŐ":"BKK MENETREND";
+   const urgencyText=elastic?(live?.label||"Nincs élő adat"):{green:"Kényelmes indulás",amber:"Indulj most",red:"Várhatóan lekésted",unknown:"Indulási tartalék nem ismert"}[urgency];
+   display.dataset.elastic=elastic?"on":"off";
+   display.querySelector(".hh-smm-source-v2").textContent=elastic?(live?"BKK ÉLŐ":"BKK MENETREND"):urgency==="amber"?"INDULJ MOST":urgency==="red"?"VÁRHATÓAN KÉSŐ":"BKK MENETREND";
    if(valid)display.title+=" · "+urgencyText;
    if(live)display.title+=" · "+live.description;
    const isRouteLink=new URL(display.href,w.location.href).searchParams.get("pinned")==="1";
@@ -220,7 +226,7 @@
    if(mirror)mirror.disconnect();
    observed=source;
    mirror=new MutationObserver(update);
-   mirror.observe(source,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["data-state","href","data-temporary-pin","data-urgency","data-bus-stop-id","data-bus-departure"]});
+   mirror.observe(source,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["data-state","href","data-temporary-pin","data-urgency","data-bus-stop-id","data-bus-departure","data-elastic","data-elastic-delay","data-elastic-approx"]});
    update();
    return true;
   }
