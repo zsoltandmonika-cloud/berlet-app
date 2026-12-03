@@ -19,23 +19,30 @@
    if(doc?.schemaVersion!==1||doc.source!=="BKK Zrt., CC BY 4.0"||
     !Number.isFinite(stamp)||stamp>now+10000||now-stamp>90000||
     !Array.isArray(doc.rows)||doc.rows.length>1800)return null;
-   const rows=doc.rows.filter(p=>p&&p.routeKey==="bus:260"&&
+   const valid=p=>p&&p.routeKey==="bus:260"&&
     typeof p.stopId==="string"&&/^(?:BKK_)?[A-Za-z0-9_-]{2,30}$/.test(p.stopId)&&
     Number.isSafeInteger(p.scheduledMs)&&Number.isSafeInteger(p.predictedMs)&&
     Number.isInteger(p.delaySeconds)&&p.delaySeconds>=-1800&&p.delaySeconds<=7200&&
     Math.abs(p.predictedMs-p.scheduledMs-p.delaySeconds*1000)<=30000&&
     p.predictedMs>=now-180000&&p.predictedMs<=now+7200000&&
-    p.asOf===doc.generatedAt&&(p.delayPrecision===undefined||p.delayPrecision==="minute"));
-   const pred=api.matchStopPrediction(rows,"bus:260",stop,ms,now);
+    p.asOf===doc.generatedAt&&(p.delayPrecision===undefined||p.delayPrecision==="minute");
+   const rows=doc.rows.filter(valid);
+   const exactCandidates=rows.filter(p=>api.normalizeStop(p.stopId)===api.normalizeStop(stop)&&Math.abs(p.scheduledMs-ms)<=30000);
+   let pred=api.matchStopPrediction(rows,"bus:260",stop,ms,now);
+   let vehicleFallback=false;
+   if(!pred&&!exactCandidates.length&&Array.isArray(doc.vehicleRows)&&doc.vehicleRows.length<=400){
+    pred=api.matchStopPrediction(doc.vehicleRows.filter(p=>valid(p)&&p.delayPrecision==="minute"),"bus:260",stop,ms,now);
+    vehicleFallback=!!pred;
+   }
    if(!pred)return null;
    const status=api.classify(pred.delaySeconds,pred.asOf,now);
    if(status.status==="unknown")return null;
    const mins=Math.ceil(Math.abs(pred.delaySeconds)/60);
    const approx=pred.delayPrecision==="minute";
-   return {text:(approx?"≈":"")+(pred.delaySeconds>0?"+":pred.delaySeconds<0?"−":"")+mins+" perc"+(pred.delaySeconds>0?" késés":pred.delaySeconds<0?" korábban":""),
-    description:(approx?"Közelítő BKK-adat: ":"BKK élő adat: ")+status.description,
-    rag:pred.delaySeconds===0&&!approx?"green":
-     (pred.delaySeconds<=180)?"amber":"red"};
+   return {text:(pred.delaySeconds>0?"−":pred.delaySeconds<0?"+":"")+mins,
+    description:(vehicleFallback?"Közelítő, azonosított jármű BKK-késése: ":approx?"Közelítő BKK-adat: ":"BKK élő adat: ")+status.description,
+    rag:pred.delaySeconds<0||pred.delaySeconds===0&&!approx?"green":
+     (pred.delaySeconds<=300)?"amber":"red"};
   }catch(_){return null}
  }
  function mount(){
@@ -183,6 +190,8 @@
     "Aktuális Smart Match "+(isRouteLink?"útvonal":"főoldal")+" megnyitása · "+route.textContent+" · "+(promote?departureLabel.textContent+" "+time.textContent+" · 260-as busz indulása "+candidate:"menetrend szerinti indulás "+candidate)+" · "+urgencyText+(live?" · "+live.description:""):
     "Aktuális Smart Match "+(isRouteLink?"útvonal":"főoldal")+" megnyitása");
   }
+  w.addEventListener("hh-smart-match-predictions-updated-v1",update);
+  w.addEventListener("storage",e=>{if(e.key==="hh-bkk-smart-match-fyi-v937")update()});
   function attach(){
    const source=d.getElementById(SOURCE);
    if(!source)return false;
