@@ -10,6 +10,9 @@ on:
       - 'healthhub/tests/guardian-smart-match-live-bridge.test.mjs'
       - 'healthhub/guardian/smart-match-vehicle-lock-v1.mjs'
       - 'healthhub/guardian/smart-match-departure-retention-v1.mjs'
+      - 'healthhub/guardian/smart-match-elastic-timing-v1.mjs'
+      - 'healthhub/guardian/smart-260-connect/core.mjs'
+      - 'healthhub/tests/guardian-smart-match-elastic-timing.test.mjs'
       - 'healthhub/guardian/guardian-smart-match-pin-v1.mjs'
       - 'healthhub/tests/guardian-smart-match-departure-retention.test.mjs'
       - 'supabase/functions/hh-bkk-live-v793-preview/index.ts'
@@ -34,5 +37,7 @@ jobs:
           node --check healthhub/guardian/smart-match-vehicle-lock-v1.mjs
           node --check healthhub/guardian/smart-match-departure-retention-v1.mjs
           node --check healthhub/guardian/guardian-smart-match-pin-v1.mjs
+          node --check healthhub/guardian/smart-match-elastic-timing-v1.mjs
+          node --check healthhub/guardian/smart-260-connect/core.mjs
       - name: Test live bridge without network or credentials
-        run: node --test healthhub/tests/guardian-smart-match-live-bridge.test.mjs healthhub/tests/guardian-smart-match-vehicle-lock.test.mjs healthhub/tests/guardian-smart-match-departure-retention.test.mjs
+        run: node --test healthhub/tests/guardian-smart-match-live-bridge.test.mjs healthhub/tests/guardian-smart-match-vehicle-lock.test.mjs healthhub/tests/guardian-smart-match-departure-retention.test.mjs healthhub/tests/guardian-smart-match-elastic-timing.test.mjs
