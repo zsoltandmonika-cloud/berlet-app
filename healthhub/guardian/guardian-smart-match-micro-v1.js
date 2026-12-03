@@ -32,7 +32,7 @@
    if(status.status==="unknown")return null;
    const mins=Math.ceil(Math.abs(pred.delaySeconds)/60);
    const approx=pred.delayPrecision==="minute";
-   return {text:(approx?"≈":"")+(pred.delaySeconds>0?"+":pred.delaySeconds<0?"−":"")+mins+"p",
+   return {text:(approx?"≈":"")+(pred.delaySeconds>0?"+":pred.delaySeconds<0?"−":"")+mins+" perc",
     description:(approx?"Közelítő BKK-adat: ":"BKK élő adat: ")+status.description};
   }catch(_){return null}
  }
@@ -145,7 +145,7 @@
    if(live){
     const delta=d.createElement("span");
     delta.className="hh-smm-bus-delay-v1";
-    delta.textContent=live.text;
+    delta.textContent="("+live.text+")";
     delta.title=live.description;
     delta.setAttribute("aria-label",live.description);
     busTime.append(delta);
