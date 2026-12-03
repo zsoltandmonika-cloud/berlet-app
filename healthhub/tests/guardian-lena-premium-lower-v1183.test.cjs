@@ -21,7 +21,7 @@ test('below-fold premium ships separately after v1182 without rewriting approved
  assert.doesNotMatch(css,/(^|\n)\s*[^/*\n]*#guardianTrioV845\s*[>{.:{\s]/m);
  assert.doesNotMatch(css,/(^|\n)\s*[^/*\n]*#guardianPackBluetoothV1053\s*[>{.:{\s]/m);
  assert.doesNotMatch(css,/(^|\n)\s*[^/*\n]*#guardianMapSearchV819\s*[>{.:{\s]/m);
- assert.match(html,/<div class="shell" data-hh-skin="lena-premium">/);
+ assert.match(html,/<div class="shell" data-hh-skin="lena-premium"(?: data-space-role="shell")?>/);
  assert.match(pack,/--lp-accent:#f0a5d7/);
  assert.match(trio,/samsungEnergyScore\(profile,raw,stamp\)/);
 });
