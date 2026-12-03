@@ -214,15 +214,15 @@ html:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"]>main>
 }
 
 
-/* Three-column departure hierarchy, confined to the existing hero cell. */
-#guardianSmartMatchMicroV1 :is(.hh-smm-bus-label-v2,.hh-smm-bus-time-v1,.hh-smm-bus-delay-v1,.hh-smm-departure-label-v1)[hidden]{display:none!important}
+/* Two-column departure hierarchy, confined to the existing hero cell. */
+#guardianSmartMatchMicroV1 :is(.hh-smm-bus-label-v2,.hh-smm-bus-time-v1,.hh-smm-departure-label-v1)[hidden]{display:none!important}
 html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
 #guardianSmartMatchMicroV1[data-departure-first="on"] .hh-smm-core-v2{
  container-type:size;
  --sm-time-size:clamp(7px,min(40cqh,10.5cqw),40px);
  --sm-label-size:clamp(5px,min(23cqh,5.5cqw),16px);
  display:grid!important;
- grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr)!important;
+ grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
  grid-template-rows:minmax(0,1.2fr) minmax(0,.85fr) minmax(0,1.5fr)!important;
  align-items:center!important;align-content:stretch!important;gap:0 3px!important;
 }
@@ -241,7 +241,7 @@ html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
  color:var(--sm-rag-ink);
 }
 #guardianSmartMatchMicroV1 .hh-smm-bus-label-v2{grid-column:1;text-align:left}
-#guardianSmartMatchMicroV1 .hh-smm-departure-label-v1{grid-column:3;text-align:right}
+#guardianSmartMatchMicroV1 .hh-smm-departure-label-v1{grid-column:2;text-align:right}
 html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
 #guardianSmartMatchMicroV1[data-departure-first="on"] :is(.hh-smm-bus-time-v1,.hh-smm-time-v1){
  grid-row:3;min-width:0;min-height:0;max-width:100%!important;
@@ -251,32 +251,7 @@ html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
  white-space:nowrap;align-self:end;
 }
 #guardianSmartMatchMicroV1 .hh-smm-bus-time-v1{grid-column:1;text-align:left}
-#guardianSmartMatchMicroV1 .hh-smm-time-v1{grid-column:3;text-align:right!important}
-#guardianSmartMatchMicroV1 .hh-smm-bus-delay-v1{
- grid-column:2;grid-row:2/4;justify-self:stretch;align-self:stretch;
- min-width:0;min-height:0;max-width:100%;margin:1px 0;
- box-sizing:border-box;padding:0 2px;border-radius:999px;
- display:flex;flex-direction:column;justify-content:center;align-items:center;
- gap:0;overflow:hidden;text-align:center;
- font:800 clamp(6px,min(25cqh,5.4cqw),20px)/1 system-ui,sans-serif;
- font-variant-numeric:tabular-nums;white-space:normal;
-}
-#guardianSmartMatchMicroV1 .hh-smm-delay-value-v1{
- display:block;max-width:100%;font-weight:900;line-height:1.04;white-space:nowrap;
-}
-#guardianSmartMatchMicroV1 .hh-smm-delay-status-v1{
- display:block;max-width:100%;
- font:750 clamp(5px,min(19cqh,4.7cqw),16px)/1.08 system-ui,sans-serif;
- white-space:nowrap;
-}
-#guardianSmartMatchMicroV1 .hh-smm-delay-status-v1[hidden]{display:none!important}
-#guardianSmartMatchMicroV1 .hh-smm-bus-delay-v1[data-rag="unknown"] .hh-smm-delay-value-v1{
- font-size:clamp(5px,min(18cqh,4.2cqw),14px);white-space:normal;
-}
-#guardianSmartMatchMicroV1 .hh-smm-bus-delay-v1[data-rag="green"]{background:#d1fae5;color:#065f46}
-#guardianSmartMatchMicroV1 .hh-smm-bus-delay-v1[data-rag="amber"]{background:#fef3c7;color:#854d0e}
-#guardianSmartMatchMicroV1 .hh-smm-bus-delay-v1[data-rag="red"]{background:#991b1b;color:#fff}
-#guardianSmartMatchMicroV1 .hh-smm-bus-delay-v1[data-rag="unknown"]{background:#e2e8f0;color:#475569}
+#guardianSmartMatchMicroV1 .hh-smm-time-v1{grid-column:2;text-align:right!important}
 html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
 #guardianSmartMatchMicroV1[data-departure-first="on"][data-departure-detail="off"] .hh-smm-foot-v2{display:none!important}
 @container (max-height:65px){
@@ -295,7 +270,7 @@ html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
  #guardianSmartMatchMicroV1[data-departure-first="on"] .hh-smm-top-v2{display:none!important}
 }
 
-/* Very narrow phones retain smaller clocks; preserve all three columns. */
+/* Very narrow phones retain smaller clocks; preserve both columns. */
 @container (max-width:145px){
  html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
  #guardianSmartMatchMicroV1[data-departure-first="on"] .hh-smm-core-v2{
