@@ -10,16 +10,16 @@ const Z_STORAGE="sh9-smart-match-templates-v1-z";
 const Z_ACTIVE="sh9-smart-match-active-pin-v1-z";
 const CITRONELLA_DEFAULT_APPLIED="hh-smart-match-citronella-default-v2-m";
 const FULL="/berlet-app/healthhub/guardian/smart-260-connect/";
-import {HOME as MONIKA_DEFAULT,DEFAULT as OFFICE_TO_HOME,REVERSE as HOME_TO_OFFICE,compute,bus260DirectionForTemplate,full260Timetable,pair260Connections} from "./smart-260-connect/core.mjs?v=45-multi-tram-5min";
+import {HOME as MONIKA_DEFAULT,DEFAULT as OFFICE_TO_HOME,REVERSE as HOME_TO_OFFICE,compute,bus260DirectionForTemplate,full260Timetable,pair260Connections} from "./smart-260-connect/core.mjs?v=46-elastic-feeders";
 import {chooseLocation,routePair} from "./guardian-smart-location-family-v2.mjs?v=1";
 import {readDepartureFocus,focusKey} from "./smart-match-departure-focus-v1.mjs?v=1";
-import {selectSmartMatchDeparture} from "./smart-match-departure-retention-v1.mjs?v=2";
+import {selectSmartMatchDeparture} from "./smart-match-departure-retention-v1.mjs?v=3";
 import {elasticTiming} from "./smart-match-elastic-timing-v1.mjs?v=1";
 const HOST_ID="hhSmartMatchPinV1";
 const AUTO_KEY="sh9-smart-location-switch-v1-m";
 const SWITCH_ID="hhSmartLocationSwitchV1";
 const holder=document.getElementById("hhTransitPanel");
-const state={item:null,id:null,entries:[],day:null,loaded:null,loading:false,visible:false,lastLoadAt:0,
+const state={item:null,id:null,entries:[],day:null,loaded:null,loading:false,visible:false,lastLoadAt:0,lastAttemptAt:0,
  autoId:null,autoPair:null,autoSince:0,pendingZone:null,pendingAt:0,pendingFixTs:0,confirmedZone:null,
  autoEnabled:true,savedActive:undefined,retainedDeparture:null,elasticInputs:new Map(),elasticTiming:null};
 // An explicit Family Guard reload re-arms Smart Location for Mónika.
@@ -373,6 +373,7 @@ function renderClock(){
    window.HH_BKK_SMART_MATCH_SNAPSHOT_V1:
    JSON.parse(localStorage.getItem("hh-bkk-smart-match-fyi-v937")||"null");
  }catch(_){}
+ if(state.retainedDeparture&&state.retainedDeparture.scope!==scope)state.elasticTiming=null;
  const selection=selectSmartMatchDeparture(state.entries,now,scope,state.retainedDeparture,snapshot);
  state.retainedDeparture=selection.memory;
  const future=selection.entry;
@@ -456,7 +457,7 @@ async function updateSchedule({force=false}={}){
  if(!force&&state.loaded&&state.day===day&&now-state.lastLoadAt<4*3600000){
   renderClock();return;
  }
- state.loading=true;state.day=day;
+ state.loading=true;state.day=day;state.lastAttemptAt=now;
  const item=state.item,requestedId=state.id;
  if(!state.entries.length)setView({time:"…",note:monikaFamily?"260 / 17–19 / 4–6":"260-as menetrend",status:"loading",
   title:monikaFamily?"Smart Match · budai rakparti családi útvonal menetrendje":"Smart Match · teljes BKK 260-as menetrend betöltése",link:currentLink(item)});
@@ -600,7 +601,7 @@ function start(){
  // Re-evaluate the boarding selection on every existing live batch.
  window.addEventListener("hh-smart-match-predictions-updated-v1",()=>{if(state.visible)renderClock()});
  // Local display refresh only; the 10s interval never polls BKK or GPS.
- setInterval(()=>{if(state.visible){renderClock();if(!state.loading&&state.loaded&&Date.now()-state.lastLoadAt>=4*3600000)updateSchedule({force:false})}},10000);
+ setInterval(()=>{if(state.visible){renderClock();if(!state.loading&&state.loaded&&Date.now()-state.lastLoadAt>=4*3600000&&Date.now()-state.lastAttemptAt>=15*60000)updateSchedule({force:false})}},10000);
  // Poll only an already cached verified Family Guard fix; no new GPS requests.
  setInterval(considerLocation,12000);
  // A local event enables deterministic QA and timely foreground refresh.
