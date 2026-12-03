@@ -9,6 +9,10 @@ on:
       - 'healthhub/guardian/guardian-live-pilot-v793.js'
       - 'healthhub/tests/guardian-smart-match-live-bridge.test.mjs'
       - 'healthhub/guardian/smart-match-vehicle-lock-v1.mjs'
+      - 'healthhub/guardian/smart-match-departure-retention-v1.mjs'
+      - 'healthhub/guardian/guardian-smart-match-pin-v1.mjs'
+      - 'healthhub/tests/guardian-smart-match-departure-retention.test.mjs'
+      - 'supabase/functions/hh-bkk-live-v793-preview/index.ts'
       - 'healthhub/tests/guardian-smart-match-vehicle-lock.test.mjs'
       - '.github/workflows/guardian-smart-match-live-bridge-qa.yml'
 permissions:
@@ -28,5 +32,7 @@ jobs:
           node --check healthhub/guardian/guardian-smart-match-micro-v1.js
           node --check healthhub/guardian/guardian-transit-v791.js
           node --check healthhub/guardian/smart-match-vehicle-lock-v1.mjs
+          node --check healthhub/guardian/smart-match-departure-retention-v1.mjs
+          node --check healthhub/guardian/guardian-smart-match-pin-v1.mjs
       - name: Test live bridge without network or credentials
-        run: node --test healthhub/tests/guardian-smart-match-live-bridge.test.mjs healthhub/tests/guardian-smart-match-vehicle-lock.test.mjs
+        run: node --test healthhub/tests/guardian-smart-match-live-bridge.test.mjs healthhub/tests/guardian-smart-match-vehicle-lock.test.mjs healthhub/tests/guardian-smart-match-departure-retention.test.mjs
