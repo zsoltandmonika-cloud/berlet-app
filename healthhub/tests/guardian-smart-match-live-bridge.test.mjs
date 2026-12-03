@@ -61,3 +61,27 @@ test("existing live event updates the micro widget without any network call",()=
  assert.match(consumer,/addEventListener\("hh-smart-match-predictions-updated-v1",update\)/);
  assert.doesNotMatch(consumer,/\bfetch\s*\(/);
 });
+
+test("Smart Match uses the matched physical vehicle's current map delay over a stop forecast",()=>{
+ const h=harness();
+ h.publish(batch([row(180)],[row(60,{delayPrecision:"minute"})]));
+ assert.equal(h.read(target).text,"−1 perc");
+ h.publish(batch([row(180)],[row(-60,{delayPrecision:"minute"})]));
+ assert.equal(h.read(target).text,"+1 perc");
+ assert.equal(h.events.length,2);
+});
+test("a new departure never inherits the previous vehicle delay",()=>{
+ const h=harness();
+ h.publish(batch([], [row(60,{delayPrecision:"minute"})]));
+ const next=scheduledMs+30*60000;
+ const nextTarget={dataset:{busStopId:"007881",busDeparture:String(next)}};
+ assert.equal(h.read(nextTarget).text,undefined);
+ h.publish(batch([], [row(-60,{scheduledMs:next,predictedMs:next-60000,delayPrecision:"minute"})]));
+ assert.equal(h.read(nextTarget).text,"+1 perc");
+ assert.equal(h.read(target).text,undefined);
+});
+test("multiple vehicle candidates never choose an arbitrary bus",()=>{
+ const h=harness();
+ h.publish(batch([], [row(60,{delayPrecision:"minute"}),row(-60,{delayPrecision:"minute"})]));
+ assert.equal(h.read(target).text,undefined);
+});
