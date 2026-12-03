@@ -387,7 +387,7 @@ function renderClock(){
    (future.tramLine&&Number.isFinite(future.tramDepartMs)?
     " · 🚋 "+future.tramLine+" "+clock(future.tramDepartMs):"")+
    lateText:
-  reachable?(isToday?"":"Holnap · ")+from+" "+leave+lateText:
+  reachable?(isToday?"":"Holnap · ")+from+" "+leave+(future.tramLine&&Number.isFinite(future.tramDepartMs)?" · 🚋 "+future.tramLine+" "+clock(future.tramDepartMs):"")+lateText:
    (isToday?"":"Holnap · ")+"Csatlakozás nélkül";
  const stop=future.stop||"260-as megálló";
  const title="Smart Match · "+stageText(state.item)+
@@ -466,8 +466,8 @@ async function updateSchedule({force=false}={}){
     for(const bus of paired.rows){
      out.push({date,displayMs:bus.departMs,leaveMs:Number.isFinite(bus.leaveMs)?bus.leaveMs:null,
       stop:bus.stop,stopId:bus.stopId,dir,match:bus.connectionOk,
-      tramLine:dir==="work"&&bus.connectionOk?bus.match?.line:null,
-      tramDepartMs:dir==="work"&&bus.connectionOk?bus.match?.departMs:null});
+      tramLine:bus.connectionOk?(dir==="work"?bus.match?.line:bus.match?.best?.feederLine):null,
+      tramDepartMs:bus.connectionOk?(dir==="work"?bus.match?.departMs:bus.match?.best?.feederDepartMs):null});
     }
    }
   }else{
