@@ -88,7 +88,7 @@ test("multiple vehicle candidates never choose an arbitrary bus",()=>{
 
 test("backend keeps delayed departures eligible until predicted departure, not scheduled time",()=>{
  const source=readFileSync(new URL("../../supabase/functions/hh-bkk-live-v793-preview/index.ts",import.meta.url),"utf8");
- const fn=source.slice(source.indexOf("function vehicleBoardingRows("),source.indexOf("async function fetchLive("))
+ const fn=source.slice(source.indexOf("function vehicleBoardingRows("),source.indexOf("// Ordered stop IDs are taken"))
   .replace("plan:PlannedIndex|null,tripId:string,update:DelayTrip,seconds:number,asOf:string,now:number):DelayRow[]","plan,tripId,update,seconds,asOf,now)");
  const signed=source.match(/^const signedDelay=.*$/m)?.[0]?.replace("(x:unknown)","(x)");
  assert.ok(signed);
@@ -105,4 +105,22 @@ test("backend keeps delayed departures eligible until predicted departure, not s
  assert.equal(boarding(plan,"trip-a",update,240,asOf,scheduled+241).length,0);
  assert.equal(boarding(plan,"wrong-trip",update,240,asOf,scheduled+60).length,0);
  assert.equal(boarding(plan,"trip-a",{...update,blockedStops:new Set(["007881"])},240,asOf,scheduled+60).length,0);
+});
+
+test("backend only confirms passage for a unique trip and a later scheduled stop",()=>{
+ const source=readFileSync(new URL("../../supabase/functions/hh-bkk-live-v793-preview/index.ts",import.meta.url),"utf8");
+ const fn=source.slice(source.indexOf("function vehicleProgressRows("),source.indexOf("async function fetchLive("))
+  .replace("plan:PlannedIndex|null,tripId:string,vehicleId:string,currentStop:string|null,observed:number,now:number","plan,tripId,vehicleId,currentStop,observed,now");
+ const progress=vm.runInNewContext(fn+"\nvehicleProgressRows");
+ const t=scheduledMs/1000;
+ const trip={routeKey:"bus:260",stops:new Map([
+  ["before",{departure:t-60}],["007881",{departure:t}],["after",{departure:t+60}]
+ ])};
+ const plan=new Map([["trip-a",[trip]]]);
+ assert.equal(progress(plan,"trip-a","bus-a","before",t,t)[0].progress,"approaching");
+ assert.equal(progress(plan,"trip-a","bus-a","007881",t,t)[0].progress,"approaching");
+ assert.equal(progress(plan,"trip-a","bus-a","after",t,t)[0].progress,"passed");
+ assert.equal(progress(plan,"trip-a","bus-a",null,t,t).length,0);
+ assert.equal(progress(plan,"trip-a","bus-a","unknown",t,t).length,0);
+ assert.equal(progress(new Map([["trip-a",[trip,trip]]]),"trip-a","bus-a","after",t,t).length,0);
 });
