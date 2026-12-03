@@ -148,7 +148,7 @@
     delta.textContent="("+live.text+")";
     delta.title=live.description;
     delta.setAttribute("aria-label",live.description);
-    busTime.append(delta);
+    busTime.append(" ",delta);
    }
    departureLabel.textContent=promote?(tomorrow?"Holnap · ":"")+expectedOrigin:"";
    if(promote)time.textContent=originPart.slice(expectedOrigin.length+1);
