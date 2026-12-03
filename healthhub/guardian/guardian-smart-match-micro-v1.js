@@ -152,10 +152,10 @@
    busLabel.textContent=promote?routeLabel.split(" · ")[0]:"";
    busTime.textContent=promote?candidate:"";
    const live=promote?busDelay(source):null;
-   delta.hidden=!live;
-   delta.textContent=live?live.text:"";
+   delta.hidden=!promote;
+   delta.textContent=live?live.text:promote?"Nincs élő adat":"";
    delta.dataset.rag=live?.rag||"unknown";
-   delta.title=live?.description||"";
+   delta.title=live?.description||(promote?"Ehhez a 260-as induláshoz nincs friss, ellenőrzött BKK-késésadat.":"");
    delta.setAttribute("aria-label",delta.title);
    departureLabel.textContent=promote?(tomorrow?"Holnap · ":"")+expectedOrigin:"";
    if(promote)time.textContent=originPart.slice(expectedOrigin.length+1);
