@@ -13,7 +13,7 @@ const FULL="/berlet-app/healthhub/guardian/smart-260-connect/";
 import {HOME as MONIKA_DEFAULT,DEFAULT as OFFICE_TO_HOME,REVERSE as HOME_TO_OFFICE,compute,bus260DirectionForTemplate,full260Timetable,pair260Connections} from "./smart-260-connect/core.mjs?v=46-elastic-feeders";
 import {chooseLocation,routePair} from "./guardian-smart-location-family-v2.mjs?v=1";
 import {readDepartureFocus,focusKey} from "./smart-match-departure-focus-v1.mjs?v=1";
-import {selectSmartMatchDeparture} from "./smart-match-departure-retention-v1.mjs?v=3";
+import {selectSmartMatchDeparture} from "./smart-match-departure-retention-v1.mjs?v=4";
 import {elasticTiming} from "./smart-match-elastic-timing-v1.mjs?v=1";
 const HOST_ID="hhSmartMatchPinV1";
 const AUTO_KEY="sh9-smart-location-switch-v1-m";
@@ -393,7 +393,12 @@ function renderClock(){
    title:"Smart Match · "+stageText(state.item)+" · becsült indulás "+time+" · "+future.lines+" · BKK statikus menetrend, nem élő",status:"ready",link,urgency:departureUrgency(now,future.leaveMs,state.item?.originSafetyMin,null)});
   return;
  }
- const elastic=["home","work"].includes(future.dir)?elasticTiming(future,state.item,snapshot,now,state.elasticInputs.get(future.date),state.elasticTiming):null;
+ const retainedEstimate=selection.memory?.estimate;
+ const elasticKey=future.dir+"|"+String(future.stopId||"").replace(/^BKK_/,"")+"|"+future.displayMs;
+ const previousTiming=state.elasticTiming?.key===elasticKey?state.elasticTiming:
+  retainedEstimate&&Number.isFinite(retainedEstimate.predictedMs)&&now-retainedEstimate.stamp<90000?
+   {key:elasticKey,targetMs:retainedEstimate.predictedMs,source:"last-known"}:null;
+ const elastic=["home","work"].includes(future.dir)?elasticTiming(future,state.item,snapshot,now,state.elasticInputs.get(future.date),previousTiming):null;
  state.elasticTiming=elastic;
  const time=clock(elastic?.targetMs??future.displayMs),isToday=future.date===budapestDay(now);
  const from=future.dir==="work"?"Otthonról":"Irodából";
