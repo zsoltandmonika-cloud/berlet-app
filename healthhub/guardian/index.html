@@ -1,7 +1,6 @@
 <!doctype html>
 <html lang="hu">
 <head>
-<script id="shoSmartLayoutPreviewGate">(function(){try{var q=new URLSearchParams(location.search).get('smartLayout');if(q!==null&&q!=='1')return;var m=matchMedia('(min-width:1050px)');function start(){if(!m.matches||document.documentElement.dataset.shoPreviewRequested==='1')return;document.documentElement.dataset.shoPreviewRequested='1';var s=document.createElement('script');s.src='/berlet-app/sh9/shared/sho-smart-layout-preview-v1.js?v=2';s.async=true;document.head.appendChild(s);m.removeEventListener('change',start)}if(m.matches)start();else m.addEventListener('change',start)}catch(_){}})();</script>
 <!-- v1012: before first paint, keep the retired dock offscreen until SH9 replaces it.
      If the SH9 script cannot mount, restore the still-working (dark) fallback dock. -->
 <script id="hh-dock-boot-v1012">
@@ -469,6 +468,28 @@ if(hhPackDefault||hhPackPreview.get("devicePack")==="v1053"||
  }
 }
 </style>
+<!-- Family Guard desktop first paint: use the existing workspace CSS as a
+     parser-discovered stylesheet; roles are present in the initial markup.
+     Keep the opt-out, mobile layout and separate SH9 transit mode intact. -->
+<script id="shoSmartLayoutPreviewGate">
+(function(){
+ try{
+  const html=document.documentElement;
+  const q=new URLSearchParams(location.search);
+  const preference=q.get('smartLayout');
+  if(html.dataset.sh9Transit==='on'||q.get('sh9Transit')==='1'||(preference!==null&&preference!=='1'))return;
+  const m=matchMedia('(min-width:1050px)');
+  function start(){
+   if(!m.matches||html.dataset.shoLayoutCssFailed==='1')return;
+   html.dataset.shoPreviewRequested='1';
+   html.dataset.shoSpace='workspace';
+   m.removeEventListener('change',start);
+  }
+  if(m.matches)start();else m.addEventListener('change',start);
+ }catch(_){}
+})();
+</script>
+<link id="shoSmartLayoutPreviewCss" rel="stylesheet" media="(min-width:1050px)" href="/berlet-app/sh9/shared/sho-smart-layout-preview-v1.css?v=2" onerror="document.documentElement.dataset.shoLayoutCssFailed='1';delete document.documentElement.dataset.shoSpace;delete document.documentElement.dataset.shoPreviewRequested">
 </head>
 <body>
 <header id="sh9TransitHeaderV927" hidden aria-label="SH9 Smart Travel saját közlekedési térkép">
@@ -499,9 +520,9 @@ if(hhPackDefault||hhPackPreview.get("devicePack")==="v1053"||
   </div>
  <p id="sh9TransitStatusV927" role="status">A meglévő BKK-térkép betöltése…</p>
 </header>
-<div class="shell" data-hh-skin="lena-premium">
-<main>
- <section class="intro guardian-hero" aria-label="A jóváhagyott Léna és Buddy Family Guard nyitókép: színes esti Budapest, szívpajzs és családi térkép">
+<div class="shell" data-hh-skin="lena-premium" data-space-role="shell">
+<main data-space-role="layout">
+ <section class="intro guardian-hero" data-space-role="support" aria-label="A jóváhagyott Léna és Buddy Family Guard nyitókép: színes esti Budapest, szívpajzs és családi térkép">
 
    <div id="guardianTrioV845" class="hh-guardian-trio-v845" role="group" aria-label="Family Guard · Battery, GPS és Health napi állapot">
     <div id="guardianBatteryV841" class="guardian-battery-v841" data-level="unknown" data-charging="false"
@@ -569,8 +590,8 @@ if(hhPackDefault||hhPackPreview.get("devicePack")==="v1053"||
   </div>
   <button id="guardianProfileSwitch" class="guardian-standard-profile" type="button" aria-label="Profilváltás" title="Profilváltás">Zsolt ⇄</button>
  </section>
- <section class="map-card" aria-label="Guardian interaktív térkép">
-  <div id="guardianMap" role="region" aria-label="Interaktív Budapest térkép, érintéssel nagyítható és mozgatható"></div>
+ <section class="map-card" data-space-role="primary" aria-label="Guardian interaktív térkép">
+  <div id="guardianMap" data-space-role="canvas" role="region" aria-label="Interaktív Budapest térkép, érintéssel nagyítható és mozgatható"></div>
   <div id="guardianMapMessage" class="map-message" hidden role="status"></div>
   <span class="map-label" id="guardianMapLabel" hidden aria-hidden="true"></span>
   <button type="button" id="guardianMapSizeToggleV864" class="hh-map-size-toggle-v864" aria-label="Térkép teljes képernyőre nagyítása" aria-controls="guardianMap" aria-pressed="false" title="Teljes képernyő">
@@ -609,7 +630,7 @@ if(hhPackDefault||hhPackPreview.get("devicePack")==="v1053"||
   <span id="guardianNativeGpsMessageV1174" role="status" aria-live="polite">Hitelesített natív forrás ellenőrzése...</span>
   <a href="../index.html" id="guardianNativeGpsConnectV1174" hidden>Outlook Dropbox csatlakoztatása a HealthHubban</a>
  </section>
- <section id="hhTransitPanel" class="hh-transit-panel" aria-label="HealthHub Transit, BKK járatválasztó">
+ <section id="hhTransitPanel" data-space-role="secondary" class="hh-transit-panel" aria-label="HealthHub Transit, BKK járatválasztó">
    <div class="hh-transit-body">
     <section id="hhBkkWatchlistV814" class="hh-bkk-watchlist-v814" aria-label="Saját BKK figyelőlista" hidden>
      <div class="hh-bkk-watch-header-v814">
@@ -974,7 +995,7 @@ if(hhPackDefault||hhPackPreview.get("devicePack")==="v1053"||
  </details>
 </main>
 </div>
-<nav id="guardianHHNav" class="hhBottomNav" aria-label="HealthHub standard alsó navigáció">
+<nav id="guardianHHNav" data-space-role="dock" class="hhBottomNav" aria-label="HealthHub standard alsó navigáció">
  <a href="../index.html" aria-label="HealthHub kezdőlap"><span class="hhNavIcon" aria-hidden="true">⌂</span><span>Kezdőlap</span></a>
  <a href="../index.html?hhnav=health" aria-label="HealthRadar megnyitása"><span class="hhNavIcon" aria-hidden="true">♡</span><span>HealthRadar</span></a>
  <a href="../index.html?hhnav=timeline" aria-label="Idővonal megnyitása"><span class="hhNavIcon" aria-hidden="true">▣</span><span>Idővonal</span></a>
