@@ -265,7 +265,7 @@ html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
 /* Compact hero: explicit, non-overlapping tracks. The small fixed-height
    phone cell cannot accommodate an additional independent footer. Its details
    remain in the native link title and full Smart Match route. */
-@container (max-height: 55px){
+@container (max-height: 65px){
  html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
  #guardianSmartMatchMicroV1[data-departure-first="on"] .hh-smm-foot-v2{
   display:none!important;
