@@ -100,3 +100,73 @@ test("confirmed passage before scheduled time skips the passed departure",()=>{
  const b=select(rows,t-30_000,scope,a.memory,movement(t-30_000,"passed"));
  assert.equal(b.entry,next);
 });
+
+function batch(now,items){
+ const asOf=new Date(now).toISOString();
+ return {schemaVersion:1,source:"BKK Zrt., CC BY 4.0",generatedAt:asOf,
+ rows:items.filter(i=>i.delay!==undefined).map(i=>({routeKey:"bus:260",stopId:i.entry.stopId,
+  scheduledMs:i.entry.displayMs,predictedMs:i.entry.displayMs+i.delay*1000,delaySeconds:i.delay,asOf})),
+ vehicleRows:[],vehicleProgress:items.filter(i=>i.phase).map(i=>({routeKey:"bus:260",
+  stopId:i.entry.stopId,scheduledMs:i.entry.displayMs,tripId:i.id,vehicleId:i.id+"-bus",observedMs:now,progress:i.phase}))};
+}
+const observation=(entry,id,phase="approaching",delay=0)=>({entry,id,phase,delay});
+test("next vehicle pre-match never replaces the still approaching active bus",()=>{
+ const now=t-60000;
+ const a=select(rows,now,scope,null,batch(now,[observation(bus,"a","approaching",240),observation(next,"b","approaching",60)]));
+ assert.equal(a.entry,bus);
+ assert.equal(a.memory.identity.tripId,"a");
+ assert.equal(a.memory.standby.identity.tripId,"b");
+ assert.equal(a.memory.standby.estimate.predictedMs,next.displayMs+60000);
+});
+test("handover promotes only next bus's own pre-match during brief loss",()=>{
+ const now=t-10000;
+ const a=select(rows,now,scope,null,batch(now,[observation(bus,"a"),observation(next,"b","approaching",120)]));
+ const b=select(rows,now+30000,scope,a.memory,batch(now+30000,[observation(bus,"a","passed")]));
+ assert.equal(b.entry,next);assert.equal(b.memory.identity.tripId,"b");
+ assert.equal(b.memory.estimate.predictedMs,next.displayMs+120000);
+ const c=select(rows,now+45000,scope,b.memory,batch(now+45000,[observation(next,"b","approaching",180)]));
+ assert.equal(c.entry,next);assert.equal(c.memory.estimate.predictedMs,next.displayMs+180000);
+});
+test("missing standby match retries automatically on later batches",()=>{
+ const now=t-10000;
+ const a=select(rows,now,scope,null,batch(now,[observation(bus,"a")]));
+ assert.equal(a.memory.standby,null);
+ const b=select(rows,now+30000,scope,a.memory,batch(now+30000,[observation(bus,"a","passed")]));
+ assert.equal(b.entry,next);assert.equal(b.memory.identity,null);
+ const c=select(rows,now+45000,scope,b.memory,batch(now+45000,[observation(next,"b","approaching",60)]));
+ assert.equal(c.entry,next);assert.equal(c.memory.identity.tripId,"b");
+ assert.equal(c.memory.estimate.predictedMs,next.displayMs+60000);
+});
+test("expired standby never becomes a current match",()=>{
+ const now=t-60000;
+ const a=select(rows,now,scope,null,batch(now,[observation(bus,"a"),observation(next,"b")]));
+ const b=select(rows,now+90000,scope,a.memory,batch(now+90000,[observation(bus,"a","passed")]));
+ assert.equal(b.entry,next);assert.equal(b.memory.identity,null);assert.equal(b.memory.estimate,null);
+});
+test("standby remains route/profile scoped",()=>{
+ const now=t-10000;
+ const a=select(rows,now,scope,null,batch(now,[observation(bus,"a"),observation(next,"b")]));
+ const b=select(rows,now+30000,"z:home",a.memory,null);
+ assert.equal(b.entry,next);assert.equal(b.memory.identity,null);assert.equal(b.memory.estimate,null);
+});
+test("confirmed passed standby is not promoted",()=>{
+ const later={...next,displayMs:next.displayMs+20*60000};
+ const now=t-10000;
+ const a=select([bus,next,later],now,scope,null,batch(now,[observation(bus,"a"),observation(next,"b")]));
+ const b=select([bus,next,later],now+30000,scope,a.memory,batch(now+30000,[observation(bus,"a","passed"),observation(next,"b","passed")]));
+ assert.equal(b.entry,later);assert.equal(b.memory.identity,null);
+});
+test("five consecutive handovers are automatic and isolated",()=>{
+ const timetable=Array.from({length:6},(_,i)=>({...bus,displayMs:t+i*20*60000}));
+ let now=t-10000;
+ let state=select(timetable,now,scope,null,batch(now,[observation(timetable[0],"0"),observation(timetable[1],"1")]));
+ for(let i=0;i<5;i++){
+  now=timetable[i].displayMs+10000;
+  const items=[observation(timetable[i],String(i),"passed"),observation(timetable[i+1],String(i+1),"approaching",60)];
+  if(timetable[i+2])items.push(observation(timetable[i+2],String(i+2)));
+  state=select(timetable,now,scope,state.memory,batch(now,items));
+  assert.equal(state.entry,timetable[i+1]);
+  assert.equal(state.memory.identity.tripId,String(i+1));
+  assert.equal(state.memory.estimate.predictedMs,timetable[i+1].displayMs+60000);
+ }
+});
