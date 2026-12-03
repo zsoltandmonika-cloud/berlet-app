@@ -52,6 +52,19 @@
   const transfer=d.createElement("span");
   transfer.className="hh-smm-transfer-v2";
   transfer.hidden=true;
+  const tram=d.createElement("span");
+  tram.className="hh-smm-tram-v3";
+  tram.hidden=true;
+  const tramIcon=d.createElement("span");
+  tramIcon.className="hh-smm-tram-icon-v3";
+  tramIcon.innerHTML="<svg viewBox=\"0 0 48 48\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M17 11 12 4h24l-5 7M24 4v7\" fill=\"none\" stroke=\"#ffe05a\" stroke-width=\"2.5\" stroke-linejoin=\"round\"/><rect x=\"7\" y=\"12\" width=\"34\" height=\"30\" rx=\"8\" fill=\"#ffc400\" stroke=\"#fff09a\" stroke-width=\"1.5\"/><path d=\"M12 19q0-3 3-3h18q3 0 3 3v11H12z\" fill=\"#124b50\"/><path d=\"M24 16v14\" stroke=\"#78b8b6\" stroke-width=\"1.5\"/><path d=\"M11 35h26\" stroke=\"#d88b00\" stroke-width=\"2\"/><circle cx=\"14\" cy=\"37\" r=\"2.5\" fill=\"#fff9c4\"/><circle cx=\"34\" cy=\"37\" r=\"2.5\" fill=\"#fff9c4\"/><path d=\"m15 43-4 4m22-4 4 4\" stroke=\"#ffe05a\" stroke-width=\"2\" stroke-linecap=\"round\"/></svg>";
+  const tramCopy=d.createElement("span");
+  tramCopy.className="hh-smm-tram-copy-v3";
+  const tramLine=d.createElement("strong");
+  const tramTime=d.createElement("span");
+  tramCopy.append(tramLine,tramTime);
+  tram.append(tramIcon,tramCopy);
+  core.append(tram);
   const foot=d.createElement("div");
   foot.className="hh-smm-foot-v2";
   foot.append(note,transfer);
@@ -120,9 +133,16 @@
    departureLabel.textContent=promote?(tomorrow?"Holnap · ":"")+expectedOrigin:"";
    if(promote)time.textContent=originPart.slice(expectedOrigin.length+1);
    const secondary=pieces.filter(x=>x!==matched&&(!promote||(x!==originPart&&x!=="Holnap"))).join(" · ");
-   display.dataset.departureDetail=promote&&(secondary||matched)?"on":"off";
-   transfer.textContent=matched;
-   transfer.hidden=!matched;
+   const connection=matched.match(/^🚋\s+([0-9]{1,3}[A-Z]?)\s+((?:[01]?[0-9]|2[0-3]):[0-5][0-9])$/u);
+   const showTram=!!(promote&&connection);
+   tram.hidden=!showTram;
+   display.dataset.tramConnection=showTram?"on":"off";
+   tramLine.textContent=showTram?connection[1]:"";
+   tramTime.textContent=showTram?connection[2]:"";
+   tram.setAttribute("aria-label",showTram?connection[1]+"-es villamos, indulás "+connection[2]:"");
+   display.dataset.departureDetail=promote&&(secondary||(!showTram&&matched))?"on":"off";
+   transfer.textContent=showTram?"":matched;
+   transfer.hidden=showTram||!matched;
    note.textContent=valid?(promote?secondary:(remaining||"Menetrendi idő")):
     state==="loading"?"Menetrend betöltése":
     state==="error"?"Menetrend nem elérhető":
