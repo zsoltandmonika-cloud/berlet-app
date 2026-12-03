@@ -4,7 +4,7 @@
  * No I/O, timers, storage writes or network.
  */
 import {matchElasticPrediction} from "./smart-match-elastic-timing-v1.mjs?v=1";
-const GRACE=90_000, MAX_DELAY=7_200_000;
+const GRACE=90_000, HOLD_GRACE=300_000, MAX_DELAY=7_200_000;
 const norm=x=>typeof x==="string"?x.replace(/^BKK_/,""):"";
 const bus=e=>e&&["home","work"].includes(e.dir)&&!!norm(e.stopId)&&Number.isSafeInteger(e.displayMs);
 const key=e=>bus(e)?e.dir+"|"+norm(e.stopId)+"|"+e.displayMs:null;
@@ -62,9 +62,9 @@ export function selectSmartMatchDeparture(entries,now,scope,previous,snapshot){
   const trusted=observed&&(!oldIdentity||sameVehicle(observed,oldIdentity)&&
    observed.observedMs>=oldIdentity.observedMs)?observed:null;
   const identity=trusted||oldIdentity||null;
-  const deadline=Math.min(prior.displayMs+MAX_DELAY+GRACE,
-   Math.max(prior.displayMs+GRACE,retained?retained.predictedMs+GRACE:0));
-  const hardLimit=prior.displayMs+MAX_DELAY+GRACE;
+  const deadline=Math.min(prior.displayMs+MAX_DELAY+HOLD_GRACE,
+   Math.max(prior.displayMs+HOLD_GRACE,retained?retained.predictedMs+HOLD_GRACE:0));
+  const hardLimit=prior.displayMs+MAX_DELAY+HOLD_GRACE;
   if(trusted?.progress==="passed"){
    released=Math.max(released,prior.displayMs);
   }else if(now<hardLimit&&(prior.displayMs>=now||trusted?.progress==="approaching"||now<deadline||
