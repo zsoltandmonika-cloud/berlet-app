@@ -158,8 +158,8 @@ function plannedDelay(index:PlannedIndex|null,tripId:string,routeKey:string|null
 }
 
 type DelayRow={routeKey:string,stopId:string,stopSequence:number,scheduledMs:number|null,predictedMs:number|null,delaySeconds:number,asOf:string,delayPrecision?:"minute"};
-type DelayTrip={routeKey:string|null,startDate:string,rows:DelayRow[],tripDelaySeconds:number|null};
-type DelayPayload={trips:Map<string,DelayTrip>,departures:DelayRow[],asOf:string,
+type DelayTrip={routeKey:string|null,startDate:string,rows:DelayRow[],tripDelaySeconds:number|null,blockedStops:Set<string>,fallbackBlocked:boolean};
+type DelayPayload={trips:Map<string,DelayTrip>,departures:DelayRow[],asOf:string,plan:PlannedIndex|null,
  stats:{stopLevel:number,tripLevel:number,missingDelay:number,estimated:number}};
 async function getUpdates(key:string,mapping:RouteMap):Promise<DelayPayload|null>{
  try{
@@ -196,9 +196,10 @@ async function getUpdates(key:string,mapping:RouteMap):Promise<DelayPayload|null
    if(Number.isFinite(time)&&(time>now+10||now-time>MAX_AGE_S))continue;
    if(tripDelaySeconds!==null)stats.tripLevel++;
    const rows:DelayRow[]=[];
+   const blockedStops=new Set<string>();let fallbackBlocked=false;
    for(const st of (Array.isArray(tu?.stopTimeUpdate)?tu.stopTimeUpdate:[])){
     // SKIPPED and NO_DATA do not supply a valid prediction for this stop.
-    if(st?.scheduleRelationship===1||st?.scheduleRelationship===2)continue;
+    if(st?.scheduleRelationship===1||st?.scheduleRelationship===2){const stop=safeStop(st?.stopId);if(stop)blockedStops.add(stop);else fallbackBlocked=true;continue;}
     const stopId=safeStop(st?.stopId),dep=explicitDelay(st?.departure),arr=explicitDelay(st?.arrival);
     if(!stopId)continue;
     // Protobuf inherited time=0 is not a transmitted prediction.
@@ -231,11 +232,29 @@ async function getUpdates(key:string,mapping:RouteMap):Promise<DelayPayload|null
      departures.push({...row,scheduledMs:(depAt-delaySeconds)*1000,predictedMs:depAt*1000,delaySeconds});
    }
    if(rows.length||tripDelaySeconds!==null)trips.set(id,{routeKey:mapped?.routeKey||null,
-    startDate:typeof descriptor?.startDate==="string"?descriptor.startDate:"",rows,tripDelaySeconds});
+    startDate:typeof descriptor?.startDate==="string"?descriptor.startDate:"",rows,tripDelaySeconds,blockedStops,fallbackBlocked});
    else stats.missingDelay++;
   }
-  return {trips,departures,asOf,stats};
+  return {trips,departures,asOf,stats,plan};
  }catch(_){return null}
+}
+
+// Read-only approximate 260 boarding deviation from the SAME verified vehicle
+// and its uniquely identified official scheduled trip. No route-only matching.
+function vehicleBoardingRows(plan:PlannedIndex|null,tripId:string,update:DelayTrip,seconds:number,asOf:string,now:number):DelayRow[]{
+ if(!plan||!tripId||update.fallbackBlocked||signedDelay(seconds)===null)return [];
+ const candidates=(plan.get(tripId)||[]).filter(t=>t.routeKey==="bus:260"&&
+  [...t.stops.values()].some(p=>p&&p.departure>=now-7200&&p.departure<=now+7200));
+ if(candidates.length!==1)return [];
+ const result=[];
+ for(const [stopId,p] of candidates[0].stops){
+  if(!p||update.blockedStops.has(stopId)||p.departure<now||p.departure>now+7200)continue;
+  const predicted=p.departure+seconds;
+  if(predicted<now||predicted>now+7200)continue;
+  result.push({routeKey:"bus:260",stopId,stopSequence:-1,scheduledMs:p.departure*1000,
+   predictedMs:predicted*1000,delaySeconds:seconds,asOf,delayPrecision:"minute"});
+ }
+ return result;
 }
 
 async function fetchLive():Promise<Record<string,unknown>>{
@@ -260,6 +279,7 @@ async function fetchLive():Promise<Record<string,unknown>>{
  if(!Number.isFinite(timestamp)||timestamp<now-MAX_AGE_S||timestamp>now+10)throw new Error("bkk-feed-stale");
  const updates=await updatesPromise;
  const seen=new Set<string>();
+ const vehicleMatchRows=new Map<string,DelayRow[]|null>();
  const vehicles=[];
  for(const entity of (Array.isArray(feed?.entity)?feed.entity:[])){
   const v=entity?.vehicle;
@@ -299,11 +319,17 @@ async function fetchLive():Promise<Record<string,unknown>>{
     entry.delaySeconds=update.tripDelaySeconds;entry.delayObservedAt=updates!.asOf;
    }
   }
+  if(route.routeKey==="bus:260"&&tripId&&update&&typeof entry.delaySeconds==="number"&&typeof entry.delayObservedAt==="string"&&
+   (!update.startDate||!v?.trip?.startDate||update.startDate===v.trip.startDate)){
+   if(vehicleMatchRows.has(tripId))vehicleMatchRows.set(tripId,null);
+   else vehicleMatchRows.set(tripId,vehicleBoardingRows(updates?.plan||null,tripId,update,entry.delaySeconds,entry.delayObservedAt,now));
+  }
   vehicles.push(entry);
  }
  const payload={schemaVersion:1,source:SOURCE,feedType:"GTFS-RT VehiclePositions",
   generatedAt:new Date(timestamp*1000).toISOString(),vehicles,
   delayGeneratedAt:updates?.asOf||null,stopPredictions:updates?.departures||[],
+  vehiclePredictions:[...vehicleMatchRows.values()].flatMap(rows=>rows||[]).slice(0,400),
   delayCoverage:{feedAvailable:!!updates,stopLevel:updates?.stats.stopLevel||0,
    tripLevel:updates?.stats.tripLevel||0,estimated:updates?.stats.estimated||0,
    withDelay:vehicles.filter(v=>typeof v.delaySeconds==="number").length}};
@@ -406,7 +432,7 @@ Deno.serve(async req=>{
    shown:vehicles.length,
    withDelay:vehicles.filter(v=>typeof (v as {delaySeconds?:number}).delaySeconds==="number").length};
   return reply(req,200,{...payload,delayCoverage:coverage,
-   stopPredictions:predictions,vehicles,truncated:matched.length>vehicles.length});
+   stopPredictions:predictions,vehiclePredictions:shareMatch?payload.vehiclePredictions:[],vehicles,truncated:matched.length>vehicles.length});
  }
  catch(e){const reason=e instanceof Error&&/^(route-map-|bkk-)/.test(e.message)?e.message:"live-unavailable";
   return reply(req,503,{ok:false,reason,vehicles:[]})}
