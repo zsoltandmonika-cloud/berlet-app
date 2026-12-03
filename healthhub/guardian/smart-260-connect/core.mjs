@@ -135,7 +135,12 @@ function options(data,date,cfg=DEFAULT,clock=Date.now()){
  }
  rows.sort((a,b)=>a.departMs-b.departMs);
  return {date,rows,matchingCount:rows.filter(r=>r.best).length,
-  totalCount:rows.length,source:"BKK Zrt., CC BY 4.0",live:false,config:cfg};
+  totalCount:rows.length,source:"BKK Zrt., CC BY 4.0",live:false,config:cfg,
+  ...(cfg.elasticInputs===true?{elasticFeeders:feeders.flatMap(f=>[...boarding].flatMap(boardingId=>{
+   const meters=dist(data.stops[f.endId],data.stops[boardingId]);
+   return meters<=cfg.maxTransferMeters?[{...f,boardingId,transferMeters:meters,
+    transferWalkMin:Math.max(cfg.transferWalkMin,Math.ceil(meters*1.4/65))}]:[];
+  }))}: {})};
 }
 /* A bus-first, full-service-day timetable for the exact 260 stop and direction.
  * This is INDEPENDENT of which tram connections pass the user's constraints.
