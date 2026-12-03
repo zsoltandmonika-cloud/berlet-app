@@ -6,9 +6,9 @@ const path=require('node:path');
 const vm=require('node:vm');
 const root=path.resolve(__dirname,'../..');
 const read=p=>fs.readFileSync(path.join(root,p),'utf8');
-const entries=['sh9/index.html','healthhub/guardian/index.html','sh9/smart-travel/index.html','sh9/sport/index.html'];
+const entries=['sh9/index.html','sh9/smart-travel/index.html','sh9/sport/index.html'];
 const src=read('sh9/shared/sho-smart-layout-preview-v1.js');
-test('All four approved masters activate on desktop only; zero mobile requests',()=>{
+test('Three shared preview masters activate on desktop only; zero mobile requests',()=>{
  for(const entry of entries){
   const gate=read(entry).match(/<script id="shoSmartLayoutPreviewGate">([\s\S]*?)<\/script>/g);
   assert.equal(gate.length,1);
@@ -41,4 +41,37 @@ test('Preview applies roles only after local stylesheet load; protects transit m
   assert.equal(nodes.filter(n=>n.dataset.spaceRole).length,kind==='dashboard'||kind==='travel'?5:kind==='sport'?3:7);
   assert.equal(resize,1);
  }
+});
+
+test('Family Guard initial desktop workspace is parser-discovered, with unchanged mode gates',()=>{
+ const source=read('healthhub/guardian/index.html');
+ const head=source.slice(0,source.indexOf('</head>'));
+ const gate=head.match(/<script id="shoSmartLayoutPreviewGate">([\s\S]*?)<\/script>/);
+ assert.ok(gate);
+ assert.ok(head.indexOf("dataset.sh9Transit='on'")<gate.index,'transit restoration precedes layout gate');
+ const css=head.match(/<link id="shoSmartLayoutPreviewCss"[^>]+>/);
+ assert.ok(css,'stylesheet is in original head, not injected after first paint');
+ assert.match(css[0],/rel="stylesheet" media="\(min-width:1050px\)" href="\/berlet-app\/sh9\/shared\/sho-smart-layout-preview-v1\.css\?v=2"/);
+ assert.doesNotMatch(source,/sho-smart-layout-preview-v1\.js\?v=2/);
+ const roles=[...source.matchAll(/<(?:div|main|section|nav)\b[^>]*\bdata-space-role="([^"]+)"/g)].map(m=>m[1]);
+ assert.deepEqual(roles,['shell','layout','support','primary','canvas','secondary','dock']);
+ for(const wide of [true,false])for(const [search,transit,allowed] of [['',false,true],['?smartLayout=1',false,true],['?smartLayout=0',false,false],['?smartLayout=1x',false,false],['?sh9Transit=1',false,false],['',true,false]]){
+  const html={dataset:transit?{sh9Transit:'on'}:{}};
+  let listener;
+  const media={matches:wide,addEventListener:(type,fn)=>{assert.equal(type,'change');listener=fn},removeEventListener:()=>{listener=undefined}};
+  vm.runInNewContext(gate[1],{document:{documentElement:html},URLSearchParams,location:{search},matchMedia:()=>media});
+  assert.equal(html.dataset.shoSpace,wide&&allowed?'workspace':undefined);
+  assert.equal(html.dataset.shoPreviewRequested,wide&&allowed?'1':undefined);
+  if(!wide&&allowed){
+   assert.equal(typeof listener,'function');
+   media.matches=true;listener();
+   assert.equal(html.dataset.shoSpace,'workspace');
+   assert.equal(listener,undefined);
+  }else assert.equal(listener,undefined);
+ }
+ const onerror=css[0].match(/onerror="([^"]+)"/);
+ assert.ok(onerror);
+ const html={dataset:{shoSpace:'workspace',shoPreviewRequested:'1'}};
+ vm.runInNewContext(onerror[1],{document:{documentElement:html}});
+ assert.deepEqual(html.dataset,{shoLayoutCssFailed:'1'});
 });
