@@ -19,7 +19,7 @@ const SWITCH_ID="hhSmartLocationSwitchV1";
 const holder=document.getElementById("hhTransitPanel");
 const state={item:null,id:null,entries:[],day:null,loaded:null,loading:false,visible:false,lastLoadAt:0,
  autoId:null,autoPair:null,autoSince:0,pendingZone:null,pendingAt:0,pendingFixTs:0,confirmedZone:null,
- autoEnabled:true};
+ autoEnabled:true,savedActive:undefined};
 // An explicit Family Guard reload re-arms Smart Location for Mónika.
 // Normal navigation/back and in-page refresh preserve the manual override.
 function restoreAutoEnabled(storage,navigationType,profile){
@@ -136,6 +136,22 @@ function stageText(item){
  if(!item)return"Kitűzhető útvonal";
  return (item.title||"Smart Match").replace(/^(?:Mónika|Zsolt)\s*·\s*/,"").slice(0,48);
 }
+// A same-tab Smart Match navigation can update localStorage without a storage
+// event reaching a Family Guard document restored from the back/forward cache.
+function syncSavedSelection(){
+ if(activeProfile()!=="monika")return false;
+ let enabled,active;
+ try{enabled=localStorage.getItem(AUTO_KEY)!=="off";active=localStorage.getItem(ACTIVE)}catch(_){return false}
+ const changed=enabled!==state.autoEnabled||
+  (state.savedActive!==undefined&&state.savedActive!==active);
+ state.savedActive=active;
+ if(!changed)return false;
+ state.autoEnabled=enabled;
+ state.autoId=null;state.confirmedZone=null;state.pendingZone=null;
+ state.pendingAt=0;state.pendingFixTs=0;state.autoSince=0;
+ paintSwitch(enabled?"BE · GPS-megerősítésre vár.":"KI · kézi útvonal.");
+ return true;
+}
 function switchButton(){
  const b=document.createElement("button");
  b.type="button";b.id=SWITCH_ID;b.className="hh-smart-location-switch-v1";
@@ -144,6 +160,7 @@ function switchButton(){
  b.setAttribute("title","Csak a már hitelesített Family Guard GPS-ből és mentett helyekből választ. Nincs új helymeghatározás.");
  b.textContent=state.autoEnabled?"📍\nBE":"📍\nKI";
  b.addEventListener("click",()=>{
+  syncSavedSelection();
   state.autoEnabled=!state.autoEnabled;
   try{localStorage.setItem(AUTO_KEY,state.autoEnabled?"on":"off")}catch(_){}
   if(!state.autoEnabled){
@@ -167,7 +184,10 @@ function paintSwitch(label=""){
  if(label)b.title=label;
 }
 function considerLocation(){
- if(!state.autoEnabled||!state.visible||document.hidden||activeProfile()!=="monika")return;
+ if(activeProfile()!=="monika"||document.hidden)return;
+ const selectionChanged=syncSavedSelection();
+ if(selectionChanged&&state.visible)refresh({force:true});
+ if(!state.autoEnabled||!state.visible)return;
  // Already owner-verified Family Guard fix. This code NEVER reads the GPS
  // sensor, native relay, cloud API or map camera and never uploads coordinates.
  const follow=window.HH_GUARDIAN_PROFILE_FOLLOW_V837;
@@ -506,19 +526,19 @@ function start(){
   window.addEventListener("hh-smart-match-hero-mounted-v1",observeHero);
  }else{state.visible=true;refresh({force:true});considerLocation()}
  window.addEventListener("storage",e=>{
-  if(e.key===AUTO_KEY){
-   state.autoEnabled=e.newValue!=="off";
-   if(!state.autoEnabled){state.autoId=null;state.confirmedZone=null;state.pendingZone=null;state.pendingFixTs=0}
-   paintSwitch();refresh({force:true});if(state.autoEnabled)considerLocation();
+  if(e.key===AUTO_KEY||e.key===ACTIVE){
+   const changed=syncSavedSelection();
+   if(changed&&state.visible)refresh({force:true});
+   considerLocation();
   }
   if(e.key===STORAGE||e.key===ACTIVE||e.key===Z_STORAGE||e.key===Z_ACTIVE){refresh({force:true});if(e.key===ACTIVE||e.key===STORAGE)considerLocation()}
   if(e.key===focusKey(activeProfile()))renderClock();
  });
- window.addEventListener("pageshow",()=>{if(state.visible){considerLocation();refresh({force:true})}});
+ window.addEventListener("pageshow",()=>{considerLocation();if(state.visible)refresh({force:true})});
  document.addEventListener("visibilitychange",()=>{
-  if(!document.hidden&&state.visible){considerLocation();refresh({force:false})}
+  if(!document.hidden){considerLocation();if(state.visible)refresh({force:false})}
  });
- window.addEventListener("focus",()=>{if(state.visible){considerLocation();refresh({force:false})}});
+ window.addEventListener("focus",()=>{considerLocation();if(state.visible)refresh({force:false})});
  // Local display refresh only; the 10s interval never polls BKK or GPS.
  setInterval(()=>{if(state.visible)renderClock()},10000);
  // Poll only an already cached verified Family Guard fix; no new GPS requests.
