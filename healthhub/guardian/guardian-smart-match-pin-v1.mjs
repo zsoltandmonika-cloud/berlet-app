@@ -13,14 +13,15 @@ const FULL="/berlet-app/healthhub/guardian/smart-260-connect/";
 import {HOME as MONIKA_DEFAULT,DEFAULT as OFFICE_TO_HOME,REVERSE as HOME_TO_OFFICE,compute,bus260DirectionForTemplate,full260Timetable,pair260Connections} from "./smart-260-connect/core.mjs?v=45-multi-tram-5min";
 import {chooseLocation,routePair} from "./guardian-smart-location-family-v2.mjs?v=1";
 import {readDepartureFocus,focusKey} from "./smart-match-departure-focus-v1.mjs?v=1";
-import {selectSmartMatchDeparture} from "./smart-match-departure-retention-v1.mjs?v=1";
+import {selectSmartMatchDeparture} from "./smart-match-departure-retention-v1.mjs?v=2";
+import {elasticTiming} from "./smart-match-elastic-timing-v1.mjs?v=1";
 const HOST_ID="hhSmartMatchPinV1";
 const AUTO_KEY="sh9-smart-location-switch-v1-m";
 const SWITCH_ID="hhSmartLocationSwitchV1";
 const holder=document.getElementById("hhTransitPanel");
 const state={item:null,id:null,entries:[],day:null,loaded:null,loading:false,visible:false,lastLoadAt:0,
  autoId:null,autoPair:null,autoSince:0,pendingZone:null,pendingAt:0,pendingFixTs:0,confirmedZone:null,
- autoEnabled:true,savedActive:undefined,retainedDeparture:null};
+ autoEnabled:true,savedActive:undefined,retainedDeparture:null,elasticInputs:new Map()};
 // An explicit Family Guard reload re-arms Smart Location for Mónika.
 // Normal navigation/back and in-page refresh preserve the manual override.
 function restoreAutoEnabled(storage,navigationType,profile){
@@ -279,10 +280,13 @@ function departureUrgency(now,leaveMs,safetyMin,departMs){
  if(now>latest)return "red";
  return leaveMs-now>3*60000?"green":"amber";
 }
-function setView({time,note,title,status,link,urgency="unknown",busStopId=null,busDeparture=null}){
+function setView({time,note,title,status,link,urgency="unknown",busStopId=null,busDeparture=null,elastic=null}){
  const card=document.getElementById(HOST_ID);if(!card)return;
  card.dataset.state=status||"idle";
  card.dataset.urgency=status==="ready"?urgency:"unknown";
+ card.dataset.elastic=elastic?"on":"off";
+ card.dataset.elasticDelay=elastic?.live?String(elastic.delaySeconds):"";
+ card.dataset.elasticApprox=elastic?.approximate?"on":"off";
  // Exact stop and epoch for the read-only live-delay badge; never infer from a label.
  card.dataset.busStopId=status==="ready"&&busStopId?busStopId:"";
  card.dataset.busDeparture=status==="ready"&&Number.isSafeInteger(busDeparture)?String(busDeparture):"";
@@ -290,7 +294,7 @@ function setView({time,note,title,status,link,urgency="unknown",busStopId=null,b
   n=document.getElementById("hhSmartMatchPinNoteV1");
  t.textContent=time;n.textContent=note;
  const urgencyText={green:"Kényelmes indulás",amber:"Indulj most",red:"Várhatóan lekésted",unknown:"Indulási tartalék nem ismert"};
- const description=(title||"Smart Match")+(status==="ready"?" · "+(urgencyText[urgency]||urgencyText.unknown):"");
+ const description=(title||"Smart Match")+(status==="ready"&&!elastic?" · "+(urgencyText[urgency]||urgencyText.unknown):"");
  card.title=description;
  card.setAttribute("aria-label",description);
  card.href=link||FULL;
@@ -387,33 +391,36 @@ function renderClock(){
    title:"Smart Match · "+stageText(state.item)+" · becsült indulás "+time+" · "+future.lines+" · BKK statikus menetrend, nem élő",status:"ready",link,urgency:departureUrgency(now,future.leaveMs,state.item?.originSafetyMin,null)});
   return;
  }
- const time=clock(future.displayMs),isToday=future.date===budapestDay(now);
+ const elastic=["home","work"].includes(future.dir)?elasticTiming(future,state.item,snapshot,now,state.elasticInputs.get(future.date)):null;
+ const time=clock(elastic?.targetMs??future.displayMs),isToday=future.date===budapestDay(now);
  const from=future.dir==="work"?"Otthonról":"Irodából";
- const leave=future.leaveMs!=null?clock(future.leaveMs):null;
- const urgency=departureUrgency(now,future.leaveMs,state.item.originSafetyMin,
-   future.dir==="other"?null:future.displayMs);
- const reachable=future.match&&future.leaveMs!=null;
- const lateText=urgency==="red"?" · késő":urgency==="amber"&&future.leaveMs<now?" · indulj":"";
+ const leaveMs=elastic?elastic.leaveMs:future.leaveMs;
+ const leave=Number.isFinite(leaveMs)?clock(leaveMs):null;
+ const urgency=elastic?elastic.rag:departureUrgency(now,future.leaveMs,state.item.originSafetyMin,null);
+ const reachable=!!leave&&(elastic?.live||future.match);
+ const lateText=elastic?"":urgency==="red"?" · késő":urgency==="amber"&&future.leaveMs<now?" · indulj":"";
+ const tramLine=elastic?elastic.tramLine:future.tramLine;
+ const tramDepartMs=elastic?elastic.tramDepartMs:future.tramDepartMs;
  const note=future.dir==="work"&&leave?
   (isToday?"":"Holnap · ")+from+" "+leave+
-   (future.tramLine&&Number.isFinite(future.tramDepartMs)?
-    " · 🚋 "+future.tramLine+" "+clock(future.tramDepartMs):"")+
+   (tramLine&&Number.isFinite(tramDepartMs)?
+    " · 🚋 "+tramLine+" "+clock(tramDepartMs):"")+
    lateText:
   reachable?(isToday?"":"Holnap · ")+from+" "+leave+lateText:
    (isToday?"":"Holnap · ")+"Csatlakozás nélkül";
  const stop=future.stop||"260-as megálló";
  const title="Smart Match · "+stageText(state.item)+
-  " · 260-as "+stop+" · menetrend szerinti indulás "+time+
+  " · 260-as "+stop+" · menetrend szerinti indulás "+clock(future.displayMs)+(elastic?.live?" · várható indulás "+time:"")+
   (selection.status==="estimated-hold"?" · Élő becslés alapján megtartva; áthaladás nem igazolt":selection.status==="unconfirmed-hold"?" · Átmeneti megtartás, áthaladás nem igazolt":"")+
   (reachable?" · ajánlott indulás "+from.toLowerCase()+" "+leave+
-   (future.tramLine&&Number.isFinite(future.tramDepartMs)?
-    " · "+future.tramLine+"-es villamos "+clock(future.tramDepartMs):""):
+   (tramLine&&Number.isFinite(tramDepartMs)?
+    " · "+tramLine+"-es villamos "+clock(tramDepartMs):""):
    future.dir==="work"&&leave?" · "+from.toLowerCase()+" "+leave:
    " · nincs igazolt, legfeljebb "+(state.item?.maxWaitMin??3)+" perces csatlakozás");
  const label=document.getElementById(HOST_ID)?.querySelector(".hh-smart-match-pin-label");
  if(label)label.textContent=future.dir==="work"?"🚌 260 · CITRONELLA":
   future.dir==="home"?"🚌 260 · BÉCSI ÚT":"📌 SMART MATCH";
- setView({time,note,status:"ready",title,link,urgency,busStopId:future.stopId,busDeparture:future.dir==="home"||future.dir==="work"?future.displayMs:null});
+ setView({time,note,status:"ready",title,link,urgency,busStopId:future.stopId,busDeparture:future.dir==="home"||future.dir==="work"?future.displayMs:null,elastic});
 }
 async function updateSchedule({force=false}={}){
  if(!state.item||state.loading||!state.visible)return;
@@ -449,7 +456,7 @@ async function updateSchedule({force=false}={}){
  }
  state.loading=true;state.day=day;
  const item=state.item,requestedId=state.id;
- setView({time:"…",note:monikaFamily?"260 / 17–19 / 4–6":"260-as menetrend",status:"loading",
+ if(!state.entries.length)setView({time:"…",note:monikaFamily?"260 / 17–19 / 4–6":"260-as menetrend",status:"loading",
   title:monikaFamily?"Smart Match · budai rakparti családi útvonal menetrendje":"Smart Match · teljes BKK 260-as menetrend betöltése",link:currentLink(item)});
  try{
   // Same verified BKK feed and exact stop/boarding-platform matching as
@@ -457,7 +464,7 @@ async function updateSchedule({force=false}={}){
   // as the source of the mini-card's next bus.
   const {readOfficialSnapshot}=await import("../../sh9/smart-travel/lena-native/bkk/bkk-feed-client-v1106.mjs");
   const {data,manifest}=await readOfficialSnapshot();
-  const dates=[day,nextDay(day)],out=[];
+  const dates=[day,nextDay(day)],out=[],elasticInputs=new Map();
   const dir=bus260DirectionForTemplate(item);
   if(monikaFamily){
    const family=await import("./smart-260-connect/family-corridor-v1.mjs?v=1");
@@ -473,8 +480,9 @@ async function updateSchedule({force=false}={}){
     if(date<data.feedStart||date>data.feedEnd)continue;
     const full=full260Timetable(data,date,dir);
     // Complete service day independent of saved partial matching window.
-    const expanded={...item,startHour:0,endHour:24};
+    const expanded={...item,startHour:0,endHour:24,elasticInputs:dir==="home"};
     const connections=compute(data,date,expanded);
+    elasticInputs.set(date,{feeders:connections.elasticFeeders||[]});
     const paired=pair260Connections(full,connections,expanded);
     for(const bus of paired.rows){
      out.push({date,displayMs:bus.departMs,leaveMs:Number.isFinite(bus.leaveMs)?bus.leaveMs:null,
@@ -497,7 +505,7 @@ async function updateSchedule({force=false}={}){
   }
   if(state.id!==requestedId)return;
   out.sort((a,b)=>a.displayMs-b.displayMs);
-  state.entries=out;state.loaded=manifest;state.lastLoadAt=Date.now();
+  state.entries=out;state.elasticInputs=elasticInputs;state.loaded=manifest;state.lastLoadAt=Date.now();
   renderClock();
  }catch(_){
   if(state.id!==requestedId)return;
@@ -589,7 +597,7 @@ function start(){
  // Re-evaluate the boarding selection on every existing live batch.
  window.addEventListener("hh-smart-match-predictions-updated-v1",()=>{if(state.visible)renderClock()});
  // Local display refresh only; the 10s interval never polls BKK or GPS.
- setInterval(()=>{if(state.visible)renderClock()},10000);
+ setInterval(()=>{if(state.visible){renderClock();if(!state.loading&&state.loaded&&Date.now()-state.lastLoadAt>=4*3600000)updateSchedule({force:false})}},10000);
  // Poll only an already cached verified Family Guard fix; no new GPS requests.
  setInterval(considerLocation,12000);
  // A local event enables deterministic QA and timely foreground refresh.
