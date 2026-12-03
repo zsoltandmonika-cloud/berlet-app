@@ -311,3 +311,10 @@ html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
 /* Approved header-free ready card: retain urgency in the RAG fill and accessible title. */
 html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
 #guardianSmartMatchMicroV1[data-departure-first="on"] .hh-smm-top-v2{display:none!important}
+
+/* Elastic 260: neutral whole-block status until a reliable live delay arrives.
+   Existing green/amber/red palette and layout remain unchanged. */
+:is(#guardianSmartMatchMicroV1,#hhSmartMatchPinV1)[data-elastic="on"][data-urgency="unknown"]{
+ --sm-rag-bg:linear-gradient(145deg,#e5e7eb,#cbd5e1);
+ --sm-rag-edge:#d1d5db;--sm-rag-ink:#374151;
+}

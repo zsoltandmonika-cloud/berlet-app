@@ -248,11 +248,39 @@ function vehicleBoardingRows(plan:PlannedIndex|null,tripId:string,update:DelayTr
  if(candidates.length!==1)return [];
  const result=[];
  for(const [stopId,p] of candidates[0].stops){
-  if(!p||update.blockedStops.has(stopId)||p.departure<now||p.departure>now+7200)continue;
+  // Keep a delayed scheduled departure eligible while its estimated
+  // departure is still in the future. Scheduled time passing is not passage.
+  // This is an estimate, NOT proof the vehicle has reached the stop.
+  if(!p||update.blockedStops.has(stopId)||p.departure<now-7200||p.departure>now+7200)continue;
   const predicted=p.departure+seconds;
   if(predicted<now||predicted>now+7200)continue;
   result.push({routeKey:"bus:260",stopId,stopSequence:-1,scheduledMs:p.departure*1000,
    predictedMs:predicted*1000,delaySeconds:seconds,asOf,delayPrecision:"minute"});
+ }
+ return result;
+}
+
+// Ordered stop IDs are taken from the existing static GTFS stop_sequence sort.
+// Require a unique current stop and trip occurrence; never infer passage from
+// predicted time, missing signal, GPS proximity, or another 260 vehicle.
+function vehicleProgressRows(plan:PlannedIndex|null,tripId:string,vehicleId:string,currentStop:string|null,observed:number,now:number){
+ if(!plan||!tripId||tripId.length>160||!vehicleId||vehicleId.length>160||!currentStop)return [];
+ const candidates=(plan.get(tripId)||[]).filter(t=>t.routeKey==="bus:260"&&
+  [...t.stops.values()].some(p=>p&&p.departure>=now-7200&&p.departure<=now+7200));
+ if(candidates.length!==1)return [];
+ const stops=candidates[0].stops;
+ if(!stops.get(currentStop))return [];
+ const ordered=[...stops.keys()],position=ordered.indexOf(currentStop);
+ // The three known boarding platforms, including the other Váradi platform
+ // IDs, are all exact stop IDs. The client also checks the chosen epoch.
+ const boarding=new Set(["007881","056124","F00590","F00591","F00592"]);
+ const result=[];
+ for(const stopId of ordered){
+  const p=stops.get(stopId);
+  if(!boarding.has(stopId)||!p||Math.abs(p.departure-now)>7200)continue;
+  result.push({routeKey:"bus:260",stopId,scheduledMs:p.departure*1000,
+   tripId,vehicleId,observedMs:observed*1000,
+   progress:position>ordered.indexOf(stopId)?"passed":"approaching"});
  }
  return result;
 }
@@ -280,6 +308,7 @@ async function fetchLive():Promise<Record<string,unknown>>{
  const updates=await updatesPromise;
  const seen=new Set<string>();
  const vehicleMatchRows=new Map<string,DelayRow[]|null>();
+ const progressByTrip=new Map<string,ReturnType<typeof vehicleProgressRows>|null>();
  const vehicles=[];
  for(const entity of (Array.isArray(feed?.entity)?feed.entity:[])){
   const v=entity?.vehicle;
@@ -324,12 +353,24 @@ async function fetchLive():Promise<Record<string,unknown>>{
    if(vehicleMatchRows.has(tripId))vehicleMatchRows.set(tripId,null);
    else vehicleMatchRows.set(tripId,vehicleBoardingRows(updates?.plan||null,tripId,update,entry.delaySeconds,entry.delayObservedAt,now));
   }
+  if(route.routeKey==="bus:260"&&tripId){
+   const currentStop=Object.prototype.hasOwnProperty.call(v,"stopId")?safeStop(v.stopId):null;
+   const seq=Object.prototype.hasOwnProperty.call(v,"currentStopSequence")?v.currentStopSequence:null;
+   const scheduled=v.trip?.scheduleRelationship===undefined||v.trip.scheduleRelationship===0;
+   const validTrip=scheduled&&(!update||(!update.routeKey||update.routeKey===route.routeKey)&&
+    (!update.startDate||!v.trip?.startDate||update.startDate===v.trip.startDate));
+   if(progressByTrip.has(tripId))progressByTrip.set(tripId,null);
+   else if(validTrip&&Number.isInteger(seq)&&seq>0){
+    progressByTrip.set(tripId,vehicleProgressRows(updates?.plan||null,tripId,id,currentStop,observed,now));
+   }else progressByTrip.set(tripId,null);
+  }
   vehicles.push(entry);
  }
  const payload={schemaVersion:1,source:SOURCE,feedType:"GTFS-RT VehiclePositions",
   generatedAt:new Date(timestamp*1000).toISOString(),vehicles,
   delayGeneratedAt:updates?.asOf||null,stopPredictions:updates?.departures||[],
   vehiclePredictions:[...vehicleMatchRows.values()].flatMap(rows=>rows||[]).slice(0,400),
+  vehicleProgress:[...progressByTrip.values()].flatMap(rows=>rows||[]).slice(0,400),
   delayCoverage:{feedAvailable:!!updates,stopLevel:updates?.stats.stopLevel||0,
    tripLevel:updates?.stats.tripLevel||0,estimated:updates?.stats.estimated||0,
    withDelay:vehicles.filter(v=>typeof v.delaySeconds==="number").length}};
@@ -432,7 +473,8 @@ Deno.serve(async req=>{
    shown:vehicles.length,
    withDelay:vehicles.filter(v=>typeof (v as {delaySeconds?:number}).delaySeconds==="number").length};
   return reply(req,200,{...payload,delayCoverage:coverage,
-   stopPredictions:predictions,vehiclePredictions:shareMatch?payload.vehiclePredictions:[],vehicles,truncated:matched.length>vehicles.length});
+   stopPredictions:predictions,vehiclePredictions:shareMatch?payload.vehiclePredictions:[],
+   vehicleProgress:shareMatch?payload.vehicleProgress:[],vehicles,truncated:matched.length>vehicles.length});
  }
  catch(e){const reason=e instanceof Error&&/^(route-map-|bkk-)/.test(e.message)?e.message:"live-unavailable";
   return reply(req,503,{ok:false,reason,vehicles:[]})}

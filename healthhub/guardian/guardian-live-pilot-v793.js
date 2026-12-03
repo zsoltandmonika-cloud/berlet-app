@@ -61,18 +61,35 @@ let lastVerified=null;
 let lastSourceSnapshot=null; // validated, UNFILTERED BKK response; redraw never refetches
 
 const SMART_MATCH_FYI_KEY='hh-bkk-smart-match-fyi-v937';
-// Only public BKK stop predictions cross the same-origin page boundary.
-// Never store a token, phone/GPS coordinates or another person's travel plan.
+// Only sanitized public BKK predictions are shared; no tokens, GPS or profiles.
+// The same-page Smart Match must receive every snapshot even if storage is blocked.
+function publishSmartMatchSnapshot(snapshot){
+ w.HH_BKK_SMART_MATCH_SNAPSHOT_V1=snapshot;
+ try{
+  if(snapshot)w.localStorage.setItem(SMART_MATCH_FYI_KEY,JSON.stringify(snapshot));
+  else w.localStorage.removeItem(SMART_MATCH_FYI_KEY);
+ }catch(_){/* Cross-page cache is optional; the same-page bridge is independent. */}
+ w.dispatchEvent(new Event('hh-smart-match-predictions-updated-v1'));
+}
 function shareSmartMatchPredictions(payload){
  try{
-  const stored=w.localStorage;
-  if(!stored)return;
   const stamp=Date.parse(payload?.delayGeneratedAt||'');
   const now=Date.now();
-  if(!Number.isFinite(stamp)||stamp>now+10000||now-stamp>90000||
-     !Array.isArray(payload?.stopPredictions)){
-   stored.removeItem(SMART_MATCH_FYI_KEY);return;
-  }
+  const delayFresh=Number.isFinite(stamp)&&stamp<=now+10000&&now-stamp<90000&&Array.isArray(payload?.stopPredictions);
+  const vehicleStamp=Date.parse(payload?.generatedAt||'');
+  const vehicleProgress=Number.isFinite(vehicleStamp)&&vehicleStamp<=now+10000&&now-vehicleStamp<90000&&
+   Array.isArray(payload.vehicleProgress)&&payload.vehicleProgress.length<=400?
+   payload.vehicleProgress.filter(p=>p&&p.routeKey==='bus:260'&&
+    typeof p.stopId==='string'&&/^[A-Za-z0-9_-]{2,30}$/.test(p.stopId)&&
+    typeof p.tripId==='string'&&p.tripId.length>0&&p.tripId.length<=160&&
+    typeof p.vehicleId==='string'&&p.vehicleId.length>0&&p.vehicleId.length<=160&&
+    Number.isSafeInteger(p.scheduledMs)&&Math.abs(p.scheduledMs-now)<=7200000&&
+    Number.isSafeInteger(p.observedMs)&&p.observedMs<=now+10000&&now-p.observedMs<90000&&
+    ['approaching','passed'].includes(p.progress)).map(p=>({
+     routeKey:p.routeKey,stopId:p.stopId,tripId:p.tripId,vehicleId:p.vehicleId,
+     scheduledMs:p.scheduledMs,observedMs:p.observedMs,progress:p.progress
+   })):[];
+  if(!delayFresh&&!vehicleProgress.length){publishSmartMatchSnapshot(null);return}
   const keys=new Set(['bus:260','tram:17','tram:19','tram:41']);
   function sanitize(rows,limit){
   const valid=[];
@@ -92,15 +109,14 @@ function shareSmartMatchPredictions(payload){
   }
   return valid;
   }
-  const valid=sanitize(payload.stopPredictions,1800);
-  const vehicleRows=sanitize(Array.isArray(payload.vehiclePredictions)?payload.vehiclePredictions:[],400).filter(p=>p.routeKey==='bus:260'&&p.delayPrecision==='minute');
-  if(!valid.length&&!vehicleRows.length){stored.removeItem(SMART_MATCH_FYI_KEY);return}
-  stored.setItem(SMART_MATCH_FYI_KEY,JSON.stringify({
+  const valid=delayFresh?sanitize(payload.stopPredictions,1800):[];
+  const vehicleRows=delayFresh?sanitize(Array.isArray(payload.vehiclePredictions)?payload.vehiclePredictions:[],400).filter(p=>p.routeKey==='bus:260'&&p.delayPrecision==='minute'):[];
+  if(!valid.length&&!vehicleRows.length&&!vehicleProgress.length){publishSmartMatchSnapshot(null);return}
+  publishSmartMatchSnapshot({
    schemaVersion:1,source:'BKK Zrt., CC BY 4.0',
-   generatedAt:payload.delayGeneratedAt,rows:valid,vehicleRows
-  }));
-  w.dispatchEvent(new Event('hh-smart-match-predictions-updated-v1'));
- }catch(_){/* Storage blocked/full: Smart Match remains purely scheduled. */}
+   generatedAt:delayFresh?payload.delayGeneratedAt:payload.generatedAt,rows:valid,vehicleRows,vehicleProgress
+  });
+ }catch(_){publishSmartMatchSnapshot(null)}
 }
 
 // Live map visibility is a presentation toggle, not a change to BKK polling.

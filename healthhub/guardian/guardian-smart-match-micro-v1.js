@@ -12,13 +12,19 @@
  function busDelay(source,now=Date.now()){
   const stop=source.dataset.busStopId,ms=Number(source.dataset.busDeparture);
   const api=w.HH_BKK_SMART_DELAY_V1;
-  if(!api||!stop||!source.dataset.busDeparture||!Number.isSafeInteger(ms))return null;
+  if(!api)return {reason:"A késésfeldolgozó modul még nem elérhető."};
+  if(!stop||!source.dataset.busDeparture||!Number.isSafeInteger(ms))return {reason:"A kiválasztott indulás pontos megállóazonosítója hiányzik."};
   try{
-   const doc=JSON.parse(w.localStorage.getItem("hh-bkk-smart-match-fyi-v937")||"null");
+   // The map publishes the same sanitized live batch directly in this page.
+   // An explicit null invalidates previous data; never resurrect a stale cache.
+   const doc=Object.prototype.hasOwnProperty.call(w,"HH_BKK_SMART_MATCH_SNAPSHOT_V1")?
+    w.HH_BKK_SMART_MATCH_SNAPSHOT_V1:
+    JSON.parse(w.localStorage.getItem("hh-bkk-smart-match-fyi-v937")||"null");
+   if(!doc)return {reason:"Az utolsó élő adatcsomagban nincs használható indulási késésadat."};
    const stamp=Date.parse(doc?.generatedAt||"");
    if(doc?.schemaVersion!==1||doc.source!=="BKK Zrt., CC BY 4.0"||
     !Number.isFinite(stamp)||stamp>now+10000||now-stamp>90000||
-    !Array.isArray(doc.rows)||doc.rows.length>1800)return null;
+    !Array.isArray(doc.rows)||doc.rows.length>1800)return {reason:"Az élő indulási adatcsomag lejárt vagy nem ellenőrizhető."};
    const valid=p=>p&&p.routeKey==="bus:260"&&
     typeof p.stopId==="string"&&/^(?:BKK_)?[A-Za-z0-9_-]{2,30}$/.test(p.stopId)&&
     Number.isSafeInteger(p.scheduledMs)&&Number.isSafeInteger(p.predictedMs)&&
@@ -28,15 +34,21 @@
     p.asOf===doc.generatedAt&&(p.delayPrecision===undefined||p.delayPrecision==="minute");
    const rows=doc.rows.filter(valid);
    const exactCandidates=rows.filter(p=>api.normalizeStop(p.stopId)===api.normalizeStop(stop)&&Math.abs(p.scheduledMs-ms)<=30000);
-   let pred=api.matchStopPrediction(rows,"bus:260",stop,ms,now);
-   let vehicleFallback=false;
-   if(!pred&&!exactCandidates.length&&Array.isArray(doc.vehicleRows)&&doc.vehicleRows.length<=400){
-    pred=api.matchStopPrediction(doc.vehicleRows.filter(p=>valid(p)&&p.delayPrecision==="minute"),"bus:260",stop,ms,now);
-    vehicleFallback=!!pred;
-   }
-   if(!pred)return null;
+   // The map's verified physical-vehicle delay is the primary display value.
+   // The server already associates it with the unique scheduled GTFS trip.
+   // Never select by proximity, route number alone, or an ambiguous departure.
+   const vehicleCandidates=Array.isArray(doc.vehicleRows)&&doc.vehicleRows.length<=400?
+    doc.vehicleRows.filter(p=>valid(p)&&p.delayPrecision==="minute"&&
+     api.normalizeStop(p.stopId)===api.normalizeStop(stop)&&Math.abs(p.scheduledMs-ms)<=30000):[];
+   const vehicleMatch=exactCandidates.length<=1&&vehicleCandidates.length===1?
+    api.matchStopPrediction(vehicleCandidates,"bus:260",stop,ms,now):null;
+   const vehicleFallback=!!vehicleMatch;
+   let pred=vehicleMatch||api.matchStopPrediction(rows,"bus:260",stop,ms,now);
+   if(!pred)return {reason:exactCandidates.length>1||vehicleCandidates.length>1?
+    "Több lehetséges élő indulás; a konkrét járat nem azonosítható egyértelműen.":
+    "A kiválasztott megállóhoz és indulási időhöz nincs egyértelmű élő egyezés."};
    const status=api.classify(pred.delaySeconds,pred.asOf,now);
-   if(status.status==="unknown")return null;
+   if(status.status==="unknown")return {reason:"A járat élő késésadata lejárt vagy nem ellenőrizhető."};
    const mins=Math.ceil(Math.abs(pred.delaySeconds)/60);
    const approx=pred.delayPrecision==="minute";
    return {text:(pred.delaySeconds>0?"−":pred.delaySeconds<0?"+":"")+mins+" perc",
@@ -44,7 +56,7 @@
     description:(vehicleFallback?"Közelítő, azonosított jármű BKK-késése: ":approx?"Közelítő BKK-adat: ":"BKK élő adat: ")+status.description,
     rag:pred.delaySeconds<0||pred.delaySeconds===0&&!approx?"green":
      (pred.delaySeconds<=300)?"amber":"red"};
-  }catch(_){return null}
+  }catch(_){return {reason:"A késésadat feldolgozása sikertelen."}}
  }
  function mount(){
   if(d.documentElement.dataset.hhDevicePackLiveV1056!=="on")return false;
@@ -156,7 +168,8 @@
     routeId==="monika-home-to-office"?"Otthonról":"";
    const originPart=pieces.find(x=>/^(Irodából|Otthonról) (?:[01]?[0-9]|2[0-3]):[0-5][0-9]$/.test(x)&&
     x.startsWith(expectedOrigin+" "));
-   const promote=!!(valid&&expectedOrigin&&routeLabel.startsWith("260 · ")&&originPart);
+   const elastic=valid&&source.dataset.elastic==="on";
+   const promote=!!(valid&&expectedOrigin&&routeLabel.startsWith("260 · ")&&(originPart||elastic));
    const tomorrow=pieces.includes("Holnap");
    display.dataset.departureFirst=promote?"on":"off";
    busTime.hidden=!promote;
@@ -164,16 +177,22 @@
    busLabel.hidden=!promote;
    busLabel.textContent=promote?routeLabel.split(" · ")[0]:"";
    busTime.textContent=promote?candidate:"";
-   const live=promote?busDelay(source):null;
+   const lastKnown=elastic&&source.dataset.elasticSource==="last-known";
+   const seconds=Number(source.dataset.elasticDelay);
+   const elasticLive=elastic&&source.dataset.elasticDelay!==""&&Number.isInteger(seconds);
+   const delayResult=elastic?(elasticLive?{text:(seconds>0?"−":seconds<0?"+":"")+Math.ceil(Math.abs(seconds)/60)+" perc",
+    label:seconds>0?"Késik":seconds===0&&source.dataset.elasticApprox==="on"?"Becsült":"Pontos",
+    rag:source.dataset.urgency,description:"Az azonosított 260-as járat élő eltérése"}:{reason:"Nincs friss, egyértelmű járatadat"}):promote?busDelay(source):null;
+   const live=delayResult?.text?delayResult:null;
    delta.hidden=!promote;
-   deltaValue.textContent=live?live.text:promote?"Nincs élő adat":"";
+   deltaValue.textContent=live?live.text:promote?(lastKnown?"Jelre vár":"Nincs élő adat"):"";
    deltaStatus.textContent=live?live.label:"";
    deltaStatus.hidden=!live;
    delta.dataset.rag=live?.rag||"unknown";
-   delta.title=live?.description||(promote?"Ehhez a 260-as induláshoz nincs friss, ellenőrzött BKK-késésadat.":"");
+   delta.title=live?.description||(promote?(delayResult?.reason||"Ehhez a 260-as induláshoz nincs friss, ellenőrzött BKK-késésadat."):"");
    delta.setAttribute("aria-label",delta.title);
    departureLabel.textContent=promote?(tomorrow?"Holnap · ":"")+expectedOrigin:"";
-   if(promote)time.textContent=originPart.slice(expectedOrigin.length+1);
+   if(promote)time.textContent=originPart?originPart.slice(expectedOrigin.length+1):"–:–";
    const secondary=pieces.filter(x=>x!==matched&&(!promote||(x!==originPart&&x!=="Holnap"))).join(" · ");
    display.dataset.departureDetail=promote&&(secondary||matched)?"on":"off";
    transfer.textContent=matched;
@@ -184,13 +203,14 @@
     state==="empty"?"Nincs következő indulás":
     state==="inactive"?"Nincs aktív indulás":
     "Indulási adatra vár";
-   display.title="Smart Match · "+(valid?"260-as menetrendi indulás "+candidate+" · "+detail:note.textContent)+
-    " · Tájékoztató kijelző, nem BKK Live";
+   display.title="Smart Match · "+(valid?(lastKnown?"260-as utolsó ismert várható indulás ":elastic&&live?"260-as várható indulás ":"260-as menetrendi indulás ")+candidate+" · "+detail:note.textContent)+
+    (elastic&&live?" · BKK élő becslés":" · Tájékoztató menetrend");
    display.dataset.status=valid?"ready":"inactive";
    const urgency=valid&&["green","amber","red"].includes(source.dataset.urgency)?source.dataset.urgency:"unknown";
    display.dataset.urgency=urgency;
-   const urgencyText={green:"Kényelmes indulás",amber:"Indulj most",red:"Várhatóan lekésted",unknown:"Indulási tartalék nem ismert"}[urgency];
-   display.querySelector(".hh-smm-source-v2").textContent=urgency==="amber"?"INDULJ MOST":urgency==="red"?"VÁRHATÓAN KÉSŐ":"BKK MENETREND";
+   const urgencyText=elastic?(live?.label||"Nincs élő adat"):{green:"Kényelmes indulás",amber:"Indulj most",red:"Várhatóan lekésted",unknown:"Indulási tartalék nem ismert"}[urgency];
+   display.dataset.elastic=elastic?"on":"off";
+   display.querySelector(".hh-smm-source-v2").textContent=elastic?(live?"BKK ÉLŐ":lastKnown?"UTOLSÓ ADAT":"BKK MENETREND"):urgency==="amber"?"INDULJ MOST":urgency==="red"?"VÁRHATÓAN KÉSŐ":"BKK MENETREND";
    if(valid)display.title+=" · "+urgencyText;
    if(live)display.title+=" · "+live.description;
    const isRouteLink=new URL(display.href,w.location.href).searchParams.get("pinned")==="1";
@@ -207,7 +227,7 @@
    if(mirror)mirror.disconnect();
    observed=source;
    mirror=new MutationObserver(update);
-   mirror.observe(source,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["data-state","href","data-temporary-pin","data-urgency","data-bus-stop-id","data-bus-departure"]});
+   mirror.observe(source,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["data-state","href","data-temporary-pin","data-urgency","data-bus-stop-id","data-bus-departure","data-elastic","data-elastic-delay","data-elastic-approx","data-elastic-source"]});
    update();
    return true;
   }
