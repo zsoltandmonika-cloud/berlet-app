@@ -32,7 +32,7 @@
    if(status.status==="unknown")return null;
    const mins=Math.ceil(Math.abs(pred.delaySeconds)/60);
    const approx=pred.delayPrecision==="minute";
-   return {text:(approx?"≈":"")+(pred.delaySeconds>0?"+":pred.delaySeconds<0?"−":"")+mins+" perc"+(pred.delaySeconds>0?" késés":pred.delaySeconds<0?" korábban":""),
+   return {text:(pred.delaySeconds>0?"−":pred.delaySeconds<0?"+":"")+mins,
     description:(approx?"Közelítő BKK-adat: ":"BKK élő adat: ")+status.description,
     rag:pred.delaySeconds===0&&!approx?"green":
      (pred.delaySeconds<=180)?"amber":"red"};
