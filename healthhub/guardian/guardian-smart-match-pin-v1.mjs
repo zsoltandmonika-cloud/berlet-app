@@ -13,13 +13,14 @@ const FULL="/berlet-app/healthhub/guardian/smart-260-connect/";
 import {HOME as MONIKA_DEFAULT,DEFAULT as OFFICE_TO_HOME,REVERSE as HOME_TO_OFFICE,compute,bus260DirectionForTemplate,full260Timetable,pair260Connections} from "./smart-260-connect/core.mjs?v=45-multi-tram-5min";
 import {chooseLocation,routePair} from "./guardian-smart-location-family-v2.mjs?v=1";
 import {readDepartureFocus,focusKey} from "./smart-match-departure-focus-v1.mjs?v=1";
+import {selectSmartMatchDeparture} from "./smart-match-departure-retention-v1.mjs?v=1";
 const HOST_ID="hhSmartMatchPinV1";
 const AUTO_KEY="sh9-smart-location-switch-v1-m";
 const SWITCH_ID="hhSmartLocationSwitchV1";
 const holder=document.getElementById("hhTransitPanel");
 const state={item:null,id:null,entries:[],day:null,loaded:null,loading:false,visible:false,lastLoadAt:0,
  autoId:null,autoPair:null,autoSince:0,pendingZone:null,pendingAt:0,pendingFixTs:0,confirmedZone:null,
- autoEnabled:true,savedActive:undefined};
+ autoEnabled:true,savedActive:undefined,retainedDeparture:null};
 // An explicit Family Guard reload re-arms Smart Location for Mónika.
 // Normal navigation/back and in-page refresh preserve the manual override.
 function restoreAutoEnabled(storage,navigationType,profile){
@@ -308,6 +309,7 @@ function renderTemporaryDeparture(now=Date.now()){
  // card even after a successful manual/automatic direction change.
  const focus=readDepartureFocus(activeProfile(),state.item?.id||null,now);
  if(!focus)return false;
+ state.retainedDeparture=null; // explicit manual selection takes priority
  const profile=activeProfile()==="zsolt"?"z":"m";
  const direction=focus.direction==="home"?"Irodából":focus.direction==="work"?"Otthonról":"Indulás";
  const leave=Number.isFinite(focus.leaveMs)?clock(focus.leaveMs):"";
@@ -356,9 +358,19 @@ function renderClock(){
   return;
  }
  const now=Date.now();
- // Match the full-size pinned card: focus the NEXT official 260 departure
- // at the selected stop, even if no short tram connection is possible.
- const future=state.entries.find(x=>x.displayMs>=now);
+ // Keep the displayed timetable time but do not switch a known delayed
+ // boarding row just because its scheduled time has elapsed.
+ // Only the existing BKK snapshot is read. No new API or GPS request.
+ const scope=activeProfile()+":"+state.id;
+ let snapshot=null;
+ try{
+  snapshot=Object.prototype.hasOwnProperty.call(window,"HH_BKK_SMART_MATCH_SNAPSHOT_V1")?
+   window.HH_BKK_SMART_MATCH_SNAPSHOT_V1:
+   JSON.parse(localStorage.getItem("hh-bkk-smart-match-fyi-v937")||"null");
+ }catch(_){}
+ const selection=selectSmartMatchDeparture(state.entries,now,scope,state.retainedDeparture,snapshot);
+ state.retainedDeparture=selection.memory;
+ const future=selection.entry;
  const link=currentLink(state.item);
  if(!future){
   const reason=state.loaded?"Nincs több indulás ma":"Menetrend ellenőrzése";
@@ -392,6 +404,7 @@ function renderClock(){
  const stop=future.stop||"260-as megálló";
  const title="Smart Match · "+stageText(state.item)+
   " · 260-as "+stop+" · menetrend szerinti indulás "+time+
+  (selection.status==="estimated-hold"?" · Élő becslés alapján megtartva; áthaladás nem igazolt":selection.status==="unconfirmed-hold"?" · Átmeneti megtartás, áthaladás nem igazolt":"")+
   (reachable?" · ajánlott indulás "+from.toLowerCase()+" "+leave+
    (future.tramLine&&Number.isFinite(future.tramDepartMs)?
     " · "+future.tramLine+"-es villamos "+clock(future.tramDepartMs):""):
@@ -501,7 +514,7 @@ async function updateSchedule({force=false}={}){
 function refresh({force=false}={}){
  const item=readPin();
  if(!item){
-  state.item=null;state.id=null;state.entries=[];state.loaded=null;
+  state.item=null;state.id=null;state.entries=[];state.loaded=null;state.retainedDeparture=null;
   if(renderTemporaryDeparture())return;
   const z=activeProfile()==="zsolt";
   setView({time:"Smart Match",note:z?"Zsolt · saját útvonal beállítása ↗":"Mónika-profilban aktív ↗",status:"inactive",
@@ -512,7 +525,7 @@ function refresh({force=false}={}){
  const change=state.id!==item.id||JSON.stringify(state.item)!==JSON.stringify(item);
  state.item=item;state.id=item.id;
  if(change){
-  state.entries=[];state.loaded=null;
+  state.entries=[];state.loaded=null;state.retainedDeparture=null;
   // The pinned direction and link must be correct immediately, before the
   // old/new BKK feed returns, including while another route is loading.
   setView({time:"…",note:"⇄ "+stageText(item)+" · menetrend ellenőrzése",
@@ -573,6 +586,8 @@ function start(){
   if(!document.hidden){considerLocation();if(state.visible)refresh({force:false})}
  });
  window.addEventListener("focus",()=>{considerLocation();if(state.visible)refresh({force:false})});
+ // Re-evaluate the boarding selection on every existing live batch.
+ window.addEventListener("hh-smart-match-predictions-updated-v1",()=>{if(state.visible)renderClock()});
  // Local display refresh only; the 10s interval never polls BKK or GPS.
  setInterval(()=>{if(state.visible)renderClock()},10000);
  // Poll only an already cached verified Family Guard fix; no new GPS requests.
