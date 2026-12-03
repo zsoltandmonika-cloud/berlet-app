@@ -79,6 +79,8 @@
   if(!container||d.getElementById('guardianPackOtaV1053'))return false;
   container.setAttribute('aria-label','Family Guard · egységes 8 állapotjelző · előnézet');
   const buttons={},icons={};
+  // Keep the existing fourth-cell ID for the approved eight-cell layout.
+  const locationSlot=d.documentElement.dataset.hhDevicePackLiveV1056==='on'&&d.documentElement.dataset.sh9Transit!=='on';
   const dialog=d.createElement('dialog');dialog.id='guardianDevicePackDialogV1053';
   const title=d.createElement('h3');title.id='guardianDevicePackTitleV1053';
   const desc=d.createElement('p');desc.id='guardianDevicePackDescV1053';
@@ -111,12 +113,19 @@
    button.setAttribute('aria-label',label[id]+' · nincs ellenőrzött állapot');
    const icon=d.createElement('span');icon.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+glyph[id]+'</svg>';
    const text=d.createElement('span');text.textContent=label[id];button.append(icon,text);
-   button.addEventListener('click',()=>open(id));
+   if(id==='ota'&&locationSlot){
+    button.dataset.smartLocationSlot='on';
+    button.disabled=true;
+    button.setAttribute('aria-label','Smart Location · betöltés');
+    icon.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>';
+    text.textContent='Loc. …';
+   }else button.addEventListener('click',()=>open(id));
    container.appendChild(button);buttons[id]=button;
   }
   function paint(){
    const states=derive(selected(),previous,checkOta(),w.navigator?.onLine);
    for(const id of IDS){
+    if(id==='ota'&&locationSlot)continue;
     buttons[id].dataset.signal=states[id].color;
     buttons[id].setAttribute('aria-label',(selected()==='monika'?'Mónika':'Zsolt')+' · '+label[id]+' · '+states[id].details);
     buttons[id].title=states[id].details;
