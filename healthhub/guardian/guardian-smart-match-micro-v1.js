@@ -33,7 +33,9 @@
    const mins=Math.ceil(Math.abs(pred.delaySeconds)/60);
    const approx=pred.delayPrecision==="minute";
    return {text:(approx?"≈":"")+(pred.delaySeconds>0?"+":pred.delaySeconds<0?"−":"")+mins+" perc",
-    description:(approx?"Közelítő BKK-adat: ":"BKK élő adat: ")+status.description};
+    description:(approx?"Közelítő BKK-adat: ":"BKK élő adat: ")+status.description,
+    rag:pred.delaySeconds===0&&!approx?"green":
+     pred.delaySeconds>=0&&pred.delaySeconds<=180||pred.delaySeconds<0?"amber":"red"};
   }catch(_){return null}
  }
  function mount(){
@@ -74,7 +76,13 @@
   const departureLabel=d.createElement("span");
   departureLabel.className="hh-smm-departure-label-v1";
   departureLabel.hidden=true;
-  core.append(route,busTime,departureLabel,time);
+  const busLabel=d.createElement("span");
+  busLabel.className="hh-smm-bus-label-v2";
+  busLabel.hidden=true;
+  const delta=d.createElement("span");
+  delta.className="hh-smm-bus-delay-v1";
+  delta.hidden=true;
+  core.append(route,busLabel,busTime,delta,departureLabel,time);
   const transfer=d.createElement("span");
   transfer.className="hh-smm-transfer-v2";
   transfer.hidden=true;
@@ -140,16 +148,15 @@
    display.dataset.departureFirst=promote?"on":"off";
    busTime.hidden=!promote;
    departureLabel.hidden=!promote;
-   busTime.textContent=promote?"260 · "+candidate:"";
+   busLabel.hidden=!promote;
+   busLabel.textContent=promote?routeLabel.split(" · ")[0]:"";
+   busTime.textContent=promote?candidate:"";
    const live=promote?busDelay(source):null;
-   if(live){
-    const delta=d.createElement("span");
-    delta.className="hh-smm-bus-delay-v1";
-    delta.textContent="("+live.text+")";
-    delta.title=live.description;
-    delta.setAttribute("aria-label",live.description);
-    busTime.append(" ",delta);
-   }
+   delta.hidden=!live;
+   delta.textContent=live?live.text:"";
+   delta.dataset.rag=live?.rag||"unknown";
+   delta.title=live?.description||"";
+   delta.setAttribute("aria-label",delta.title);
    departureLabel.textContent=promote?(tomorrow?"Holnap · ":"")+expectedOrigin:"";
    if(promote)time.textContent=originPart.slice(expectedOrigin.length+1);
    const secondary=pieces.filter(x=>x!==matched&&(!promote||(x!==originPart&&x!=="Holnap"))).join(" · ");
