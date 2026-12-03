@@ -61,7 +61,7 @@ test('Guardian keeps original eight live cells, only replaces Energy caption and
  assert.match(html,/Samsung Energy Score · <span id="guardianHealthSleepDetailV845">/);
  assert.match(html,/guardian-lena-premium-v1182\.css\?v=1182-guardian-energy-bluetooth/);
  assert.match(html,/guardian-live-trio-v845\.js\?v=1182-samsung-energy-score&router=1177/);
- assert.match(html,/<div class="shell" data-hh-skin="lena-premium">/);
+ assert.match(html,/<div class="shell" data-hh-skin="lena-premium"(?: data-space-role="shell")?>/);
  assert.match(css,/#guardianPackBluetoothV1053\[data-signal="blue"\] svg/);
  assert.match(css,/width:23px!important;height:24px!important/);
  assert.match(css,/stroke-width:2\.8!important/);
