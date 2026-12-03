@@ -21,7 +21,7 @@ const SWITCH_ID="hhSmartLocationSwitchV1";
 const holder=document.getElementById("hhTransitPanel");
 const state={item:null,id:null,entries:[],day:null,loaded:null,loading:false,visible:false,lastLoadAt:0,
  autoId:null,autoPair:null,autoSince:0,pendingZone:null,pendingAt:0,pendingFixTs:0,confirmedZone:null,
- autoEnabled:true,savedActive:undefined,retainedDeparture:null,elasticInputs:new Map()};
+ autoEnabled:true,savedActive:undefined,retainedDeparture:null,elasticInputs:new Map(),elasticTiming:null};
 // An explicit Family Guard reload re-arms Smart Location for Mónika.
 // Normal navigation/back and in-page refresh preserve the manual override.
 function restoreAutoEnabled(storage,navigationType,profile){
@@ -287,6 +287,7 @@ function setView({time,note,title,status,link,urgency="unknown",busStopId=null,b
  card.dataset.elastic=elastic?"on":"off";
  card.dataset.elasticDelay=elastic?.live?String(elastic.delaySeconds):"";
  card.dataset.elasticApprox=elastic?.approximate?"on":"off";
+ card.dataset.elasticSource=elastic?.source||"";
  // Exact stop and epoch for the read-only live-delay badge; never infer from a label.
  card.dataset.busStopId=status==="ready"&&busStopId?busStopId:"";
  card.dataset.busDeparture=status==="ready"&&Number.isSafeInteger(busDeparture)?String(busDeparture):"";
@@ -313,7 +314,7 @@ function renderTemporaryDeparture(now=Date.now()){
  // card even after a successful manual/automatic direction change.
  const focus=readDepartureFocus(activeProfile(),state.item?.id||null,now);
  if(!focus)return false;
- state.retainedDeparture=null; // explicit manual selection takes priority
+ state.retainedDeparture=null;state.elasticTiming=null; // explicit manual selection takes priority
  const profile=activeProfile()==="zsolt"?"z":"m";
  const direction=focus.direction==="home"?"Irodából":focus.direction==="work"?"Otthonról":"Indulás";
  const leave=Number.isFinite(focus.leaveMs)?clock(focus.leaveMs):"";
@@ -391,7 +392,8 @@ function renderClock(){
    title:"Smart Match · "+stageText(state.item)+" · becsült indulás "+time+" · "+future.lines+" · BKK statikus menetrend, nem élő",status:"ready",link,urgency:departureUrgency(now,future.leaveMs,state.item?.originSafetyMin,null)});
   return;
  }
- const elastic=["home","work"].includes(future.dir)?elasticTiming(future,state.item,snapshot,now,state.elasticInputs.get(future.date)):null;
+ const elastic=["home","work"].includes(future.dir)?elasticTiming(future,state.item,snapshot,now,state.elasticInputs.get(future.date),state.elasticTiming):null;
+ state.elasticTiming=elastic;
  const time=clock(elastic?.targetMs??future.displayMs),isToday=future.date===budapestDay(now);
  const from=future.dir==="work"?"Otthonról":"Irodából";
  const leaveMs=elastic?elastic.leaveMs:future.leaveMs;
@@ -407,7 +409,7 @@ function renderClock(){
     " · 🚋 "+tramLine+" "+clock(tramDepartMs):"")+
    lateText:
   reachable?(isToday?"":"Holnap · ")+from+" "+leave+lateText:
-   (isToday?"":"Holnap · ")+"Csatlakozás nélkül";
+   (isToday?"":"Holnap · ")+(elastic?.source==="last-known"?"Utolsó ismert célidő · jelre vár": "Csatlakozás nélkül");
  const stop=future.stop||"260-as megálló";
  const title="Smart Match · "+stageText(state.item)+
   " · 260-as "+stop+" · menetrend szerinti indulás "+clock(future.displayMs)+(elastic?.live?" · várható indulás "+time:"")+
@@ -509,6 +511,7 @@ async function updateSchedule({force=false}={}){
   renderClock();
  }catch(_){
   if(state.id!==requestedId)return;
+  if(state.entries.length){renderClock();return;}
   state.entries=[];state.loaded=null;
   setView({time:"–:–",note:monikaFamily?"4/6 menetrendi kiegészítés még nem érhető el":stageText(item)+" · Menetrend nem elérhető",status:"error",
    title:"Smart Match · "+stageText(item)+" · nem sikerült ellenőrizni a BKK-menetrendet",
@@ -522,7 +525,7 @@ async function updateSchedule({force=false}={}){
 function refresh({force=false}={}){
  const item=readPin();
  if(!item){
-  state.item=null;state.id=null;state.entries=[];state.loaded=null;state.retainedDeparture=null;
+  state.item=null;state.id=null;state.entries=[];state.loaded=null;state.retainedDeparture=null;state.elasticTiming=null;
   if(renderTemporaryDeparture())return;
   const z=activeProfile()==="zsolt";
   setView({time:"Smart Match",note:z?"Zsolt · saját útvonal beállítása ↗":"Mónika-profilban aktív ↗",status:"inactive",
@@ -533,7 +536,7 @@ function refresh({force=false}={}){
  const change=state.id!==item.id||JSON.stringify(state.item)!==JSON.stringify(item);
  state.item=item;state.id=item.id;
  if(change){
-  state.entries=[];state.loaded=null;state.retainedDeparture=null;
+  state.entries=[];state.loaded=null;state.retainedDeparture=null;state.elasticTiming=null;
   // The pinned direction and link must be correct immediately, before the
   // old/new BKK feed returns, including while another route is loading.
   setView({time:"…",note:"⇄ "+stageText(item)+" · menetrend ellenőrzése",
