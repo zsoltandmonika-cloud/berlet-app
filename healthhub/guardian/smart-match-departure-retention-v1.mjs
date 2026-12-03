@@ -79,7 +79,14 @@ export function selectSmartMatchDeparture(entries,now,scope,previous,snapshot){
  }
  const remaining=entries.filter(e=>!bus(e)||e.displayMs>released);
  const eligible=remaining.filter(e=>bus(e)&&e.displayMs<now&&now-e.displayMs<=MAX_DELAY)
-  .map(entry=>({entry,estimate:estimate(entry,snapshot,now),identity:progress(entry,snapshot,now)}))
+  .map(entry=>{
+   const live=estimate(entry,snapshot,now),identity=progress(entry,snapshot,now);
+   const standby=memory?.standby?.key===key(entry)?memory.standby:null;
+   const compatible=(!identity||!standby?.identity||sameVehicle(identity,standby.identity))&&identity?.progress!=="passed";
+   const cached=compatible&&standby?.estimate&&now-standby.estimate.stamp<GRACE?standby.estimate:null;
+   const cachedIdentity=compatible&&standby?.identity&&now-standby.identity.observedMs<GRACE?standby.identity:null;
+   return {entry,estimate:live||cached,identity:identity||cachedIdentity};
+  })
   .filter(x=>x.identity?.progress==="approaching"||x.identity?.progress!=="passed"&&x.estimate?.predictedMs>now);
  const recovered=eligible.length===1?eligible[0]:null;
  let entry=recovered?.entry||remaining.find(x=>x.displayMs>=now)||null;
