@@ -685,16 +685,40 @@ async function guardianSmartLocationSmoke(browser,base,device){
    "Home GPS should recommend Otthon -> Munkahely");
   await page.screenshot({path:path.join(output,device+"-guardian-smart-location-on-one-row.png"),
    fullPage:true});
+  // Same-tab manual selection followed by a restored Guardian document:
+  // localStorage changes do not emit a storage event in the same document.
+  await page.evaluate(()=>{
+   localStorage.setItem("sh9-smart-location-switch-v1-m","off");
+   localStorage.setItem("sh9-smart-match-active-pin-v1-m","monika-260");
+   window.dispatchEvent(new Event("pageshow"));
+  });
+  assert.equal(await toggle.getAttribute("aria-pressed"),"false",
+   "Returning from manual direction selection must reflect persisted OFF");
+  assert.match(await page.locator("#hhSmartMatchPinV1").getAttribute("href"),/id=monika-260/);
+  await toggle.click();
+  assert.equal(await toggle.getAttribute("aria-pressed"),"true");
+  assert.match(await page.locator("#hhSmartMatchPinV1").getAttribute("href"),/id=monika-260/,
+   "Rearming must not reuse a previously confirmed GPS zone");
+  await page.evaluate(()=>{
+   Date.now=()=>window.__testEpoch+40000;
+   window.__testFix={...window.__testFix,ts:window.__testEpoch+40000};
+   window.dispatchEvent(new Event("hh-smart-location-check-v1"));
+  });
+  await page.waitForFunction(()=>document.getElementById("hhSmartMatchPinV1")?.href?.includes("id=monika-home-to-office"));
+  assert.equal(await toggle.getAttribute("data-zone"),"home");
+  assert.equal(await page.evaluate(()=>localStorage.getItem("sh9-smart-match-active-pin-v1-m")),"monika-260",
+   "Automatic correction must not overwrite the manual pin");
   await toggle.click();
   assert.equal(await toggle.getAttribute("aria-pressed"),"false");
   assert.equal(await page.evaluate(()=>localStorage.getItem("sh9-smart-location-switch-v1-m")),"off");
+  // Existing product behavior: an explicit reload re-arms Monika's automatic
+  // mode; ordinary back/forward navigation preserves the manual override.
   await page.reload({waitUntil:"domcontentloaded"});
-  await page.waitForFunction(()=>document.getElementById("hhSmartLocationSwitchV1")?.getAttribute("aria-pressed")==="false");
-  assert.match(await page.locator("#hhSmartLocationSwitchV1").textContent(),/KI/,
-   "User OFF preference must persist");
+  await page.waitForFunction(()=>document.getElementById("hhSmartLocationSwitchV1")?.getAttribute("aria-pressed")==="true");
+  assert.match(await page.locator("#hhSmartLocationSwitchV1").textContent(),/BE/);
   assert.equal(await page.locator("#hhBkkFocusV796").textContent(),"Ne mutasd élő járműveket");
   return {device,layout:"unified-hero",locationDefault:"on",workFromOffice:"passed",
-   workFromHome:"passed",gpsReadOnly:"passed",togglePersists:"passed",bkkLive:"untouched"};
+   workFromHome:"passed",gpsReadOnly:"passed",foregroundRearm:"passed",bkkLive:"untouched"};
  }finally{await context.close()}
 }
 
