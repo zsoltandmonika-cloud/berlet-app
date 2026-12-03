@@ -74,8 +74,9 @@ function shareSmartMatchPredictions(payload){
    stored.removeItem(SMART_MATCH_FYI_KEY);return;
   }
   const keys=new Set(['bus:260','tram:17','tram:19','tram:41']);
+  function sanitize(rows,limit){
   const valid=[];
-  for(const p of payload.stopPredictions){
+  for(const p of rows){
    if(!p||!keys.has(p.routeKey)||typeof p.stopId!=='string'||
     !/^(?:BKK_)?[A-Za-z0-9_-]{2,30}$/.test(p.stopId)||
     !Number.isSafeInteger(p.scheduledMs)||!Number.isSafeInteger(p.predictedMs)||
@@ -87,13 +88,18 @@ function shareSmartMatchPredictions(payload){
    valid.push({routeKey:p.routeKey,stopId:p.stopId,scheduledMs:p.scheduledMs,
     predictedMs:p.predictedMs,delaySeconds:p.delaySeconds,asOf:p.asOf,
     ...(p.delayPrecision==='minute'?{delayPrecision:'minute'}:{})});
-   if(valid.length>=1800)break;
+   if(valid.length>=limit)break;
   }
-  if(!valid.length){stored.removeItem(SMART_MATCH_FYI_KEY);return}
+  return valid;
+  }
+  const valid=sanitize(payload.stopPredictions,1800);
+  const vehicleRows=sanitize(Array.isArray(payload.vehiclePredictions)?payload.vehiclePredictions:[],400).filter(p=>p.routeKey==='bus:260'&&p.delayPrecision==='minute');
+  if(!valid.length&&!vehicleRows.length){stored.removeItem(SMART_MATCH_FYI_KEY);return}
   stored.setItem(SMART_MATCH_FYI_KEY,JSON.stringify({
    schemaVersion:1,source:'BKK Zrt., CC BY 4.0',
-   generatedAt:payload.delayGeneratedAt,rows:valid
+   generatedAt:payload.delayGeneratedAt,rows:valid,vehicleRows
   }));
+  w.dispatchEvent(new Event('hh-smart-match-predictions-updated-v1'));
  }catch(_){/* Storage blocked/full: Smart Match remains purely scheduled. */}
 }
 
