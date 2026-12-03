@@ -1,0 +1,63 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import vm from "node:vm";
+
+const read=name=>readFileSync(new URL("../guardian/"+name,import.meta.url),"utf8");
+const producer=read("guardian-live-pilot-v793.js");
+const consumer=read("guardian-smart-match-micro-v1.js");
+const shared=read("bkk-smart-delay-v1.js");
+const now=Date.parse("2026-12-03T16:16:00Z");
+const asOf=new Date(now).toISOString(), scheduledMs=Date.parse("2026-12-03T16:27:00Z");
+const target={dataset:{busStopId:"007881",busDeparture:String(scheduledMs)}};
+const row=(delaySeconds=60,extra={})=>({routeKey:"bus:260",stopId:"007881",scheduledMs,
+ predictedMs:scheduledMs+delaySeconds*1000,delaySeconds,asOf,...extra});
+const batch=(stopPredictions=[],vehiclePredictions=[])=>({delayGeneratedAt:asOf,stopPredictions,vehiclePredictions});
+function harness(blocked=false){
+ const events=[],cache=new Map();
+ const w={dispatchEvent:e=>events.push(e.type)};
+ Object.defineProperty(w,"localStorage",{get(){
+  if(blocked)throw Error("storage blocked");
+  return {setItem:(k,v)=>cache.set(k,v),getItem:k=>cache.get(k)||null,removeItem:k=>cache.delete(k)};
+ }});
+ class Clock extends Date{static now(){return now}}
+ const ctx=vm.createContext({w,window:w,Date:Clock,Event:class{constructor(type){this.type=type}}});
+ vm.runInContext(shared,ctx);
+ const bridge=producer.slice(producer.indexOf("const SMART_MATCH_FYI_KEY"),producer.indexOf("// Live map visibility"));
+ const delay=consumer.slice(consumer.indexOf("function busDelay"),consumer.indexOf("function mount()"));
+ vm.runInContext(bridge+"\n"+delay+"\nthis.publish=shareSmartMatchPredictions;this.read=busDelay;",ctx);
+ return {w,events,cache,publish:ctx.publish,read:ctx.read};
+}
+test("exact live departure arrives directly even with blocked localStorage",()=>{
+ const h=harness(true);h.publish(batch([row(60)]));
+ assert.equal(h.read(target).text,"−1 perc");
+ assert.equal(h.events.length,1);
+ h.publish(batch([row(-60)]));assert.equal(h.read(target).text,"+1 perc");
+ assert.equal(h.events.length,2);
+});
+test("same verified vehicle's approximate delay is a safe fallback",()=>{
+ const h=harness();h.publish(batch([], [row(0,{delayPrecision:"minute"})]));
+ assert.equal(h.read(target).text,"0 perc");assert.equal(h.read(target).label,"Becsült");
+ assert.equal(h.read(target).rag,"amber");
+});
+test("explicit empty snapshot clears current and cached values, emits update",()=>{
+ const h=harness();h.publish(batch([row()]));h.publish(batch());
+ assert.equal(h.w.HH_BKK_SMART_MATCH_SNAPSHOT_V1,null);
+ assert.equal(h.read(target).text,undefined);assert.equal(h.cache.size,0);
+ assert.equal(h.events.length,2);
+});
+test("stale, wrong stop and ambiguous candidates cannot become punctual",()=>{
+ const h=harness();
+ h.publish(batch([row()]));assert.equal(h.read(target,now+91000).text,undefined);
+ h.publish(batch([row(0,{stopId:"F00590"})]));assert.equal(h.read(target).text,undefined);
+ h.publish(batch([row(0),row(60)],[row(0,{delayPrecision:"minute"})]));
+ assert.equal(h.read(target).text,undefined);
+});
+test("cross-page cache remains backward-compatible before the first live batch",()=>{
+ const h=harness();h.publish(batch([row(0)]));delete h.w.HH_BKK_SMART_MATCH_SNAPSHOT_V1;
+ assert.equal(h.read(target).text,"0 perc");assert.equal(h.read(target).rag,"green");
+});
+test("existing live event updates the micro widget without any network call",()=>{
+ assert.match(consumer,/addEventListener\("hh-smart-match-predictions-updated-v1",update\)/);
+ assert.doesNotMatch(consumer,/\bfetch\s*\(/);
+});
