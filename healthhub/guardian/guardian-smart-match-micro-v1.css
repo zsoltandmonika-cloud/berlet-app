@@ -214,114 +214,64 @@ html:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"]>main>
 }
 
 
-/* Departure-first hierarchy: only the existing Family Guard hero mirror. */
-#guardianSmartMatchMicroV1 .hh-smm-bus-time-v1[hidden],
-#guardianSmartMatchMicroV1 .hh-smm-departure-label-v1[hidden]{display:none!important}
+/* Three-column departure hierarchy, confined to the existing hero cell. */
+#guardianSmartMatchMicroV1 :is(.hh-smm-bus-label-v2,.hh-smm-bus-time-v1,.hh-smm-bus-delay-v1,.hh-smm-departure-label-v1)[hidden]{display:none!important}
 html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
 #guardianSmartMatchMicroV1[data-departure-first="on"] .hh-smm-core-v2{
- display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)!important;
- grid-template-rows:auto auto minmax(0,1fr)!important;gap:0 4px!important;
- align-items:center!important;align-content:center!important;
+ --sm-time-size:clamp(10px,min(30cqh,10cqw),32px);
+ --sm-label-size:clamp(6px,min(16cqh,5cqw),13px);
+ display:grid!important;
+ grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr)!important;
+ grid-template-rows:minmax(0,1fr) minmax(0,.8fr) minmax(0,1.5fr)!important;
+ align-items:center!important;align-content:stretch!important;gap:0 3px!important;
 }
 html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
 #guardianSmartMatchMicroV1[data-departure-first="on"] .hh-smm-route-v1{
  grid-column:1/-1;grid-row:1;text-align:center!important;width:100%!important;
- font-size:clamp(8px,2.1vw,12px)!important;
+ font-size:clamp(7px,min(20cqh,5.6cqw),17px)!important;
+ line-height:1!important;min-height:0!important;
 }
 html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
-#guardianSmartMatchMicroV1[data-departure-first="on"] .hh-smm-bus-time-v1{
- grid-column:1;grid-row:2/4;text-align:center;min-width:0;
- white-space:normal;overflow:hidden;text-overflow:ellipsis;
- font:750 clamp(9px,2.4vw,14px)/1.1 system-ui,sans-serif;
+#guardianSmartMatchMicroV1[data-departure-first="on"] :is(.hh-smm-bus-label-v2,.hh-smm-departure-label-v1){
+ grid-row:2;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+ font:800 var(--sm-label-size)/1 system-ui,sans-serif!important;
  color:var(--sm-rag-ink);
 }
+#guardianSmartMatchMicroV1 .hh-smm-bus-label-v2{grid-column:1;text-align:left}
+#guardianSmartMatchMicroV1 .hh-smm-departure-label-v1{grid-column:3;text-align:right}
 html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
-#guardianSmartMatchMicroV1[data-departure-first="on"] .hh-smm-departure-label-v1{
- grid-column:2;grid-row:2;text-align:center;min-width:0;
- white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
- font:800 clamp(7px,1.9vw,11px)/1.05 system-ui,sans-serif;
- color:var(--sm-rag-ink);
+#guardianSmartMatchMicroV1[data-departure-first="on"] :is(.hh-smm-bus-time-v1,.hh-smm-time-v1){
+ grid-row:3;min-width:0;min-height:0;max-width:100%!important;
+ font:900 var(--sm-time-size)/1 system-ui,sans-serif!important;
+ font-variant-numeric:tabular-nums!important;letter-spacing:-.04em!important;
+ color:var(--sm-rag-ink)!important;text-shadow:none!important;
+ white-space:nowrap;align-self:end;
 }
-html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
-#guardianSmartMatchMicroV1[data-departure-first="on"] .hh-smm-time-v1{
- grid-column:2;grid-row:3;text-align:center!important;max-width:100%!important;
- font-size:clamp(13px,27cqh,29px)!important;
-}
-html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
-#guardianSmartMatchMicroV1[data-departure-first="on"][data-departure-detail="off"] .hh-smm-foot-v2{
- display:none!important;
-}
-html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
-#guardianSmartMatchMicroV1[data-departure-first="on"][data-fit="short"] .hh-smm-top-v2{
- display:none!important;
-}
-
-/* Existing bus column only; do not shrink the personal departure. */
+#guardianSmartMatchMicroV1 .hh-smm-bus-time-v1{grid-column:1;text-align:left}
+#guardianSmartMatchMicroV1 .hh-smm-time-v1{grid-column:3;text-align:right!important}
 #guardianSmartMatchMicroV1 .hh-smm-bus-delay-v1{
- display:inline-block;font:800 clamp(7px,1.9vw,11px)/1.05 system-ui,sans-serif;
- font-variant-numeric:tabular-nums;white-space:nowrap;
+ grid-column:2;grid-row:2/4;justify-self:center;align-self:center;max-width:100%;
+ box-sizing:border-box;padding:2px 3px;border-radius:4px;
+ font:800 clamp(6px,min(18cqh,5cqw),12px)/1.05 system-ui,sans-serif;
+ font-variant-numeric:tabular-nums;white-space:normal;text-align:center;
 }
-
-/* Compact hero: explicit, non-overlapping tracks. The small fixed-height
-   phone cell cannot accommodate an additional independent footer. Its details
-   remain in the native link title and full Smart Match route. */
-@container (max-height: 65px){
+#guardianSmartMatchMicroV1 .hh-smm-bus-delay-v1[data-rag="green"]{background:#d1fae5;color:#065f46}
+#guardianSmartMatchMicroV1 .hh-smm-bus-delay-v1[data-rag="amber"]{background:#fef3c7;color:#854d0e}
+#guardianSmartMatchMicroV1 .hh-smm-bus-delay-v1[data-rag="red"]{background:#991b1b;color:#fff}
+html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
+#guardianSmartMatchMicroV1[data-departure-first="on"][data-departure-detail="off"] .hh-smm-foot-v2{display:none!important}
+@container (max-height:65px){
  html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
- #guardianSmartMatchMicroV1[data-departure-first="on"] .hh-smm-foot-v2{
-  display:none!important;
- }
- html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
- #guardianSmartMatchMicroV1[data-departure-first="on"] .hh-smm-core-v2{
-  grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)!important;
-  grid-template-rows:minmax(0,1fr) minmax(0,.82fr) minmax(0,1.45fr)!important;
-  align-content:stretch!important;gap:0 3px!important;
- }
- html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
- #guardianSmartMatchMicroV1[data-departure-first="on"] .hh-smm-route-v1{
-  font-size:clamp(7px,19cqh,10px)!important;line-height:1!important;
-  min-height:0!important;
- }
- html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
- #guardianSmartMatchMicroV1[data-departure-first="on"] .hh-smm-bus-time-v1{
-  font-size:clamp(8px,23cqh,11px)!important;line-height:1.04!important;
-  min-height:0!important;
- }
- html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
- #guardianSmartMatchMicroV1[data-departure-first="on"] .hh-smm-bus-delay-v1{
-  font-size:clamp(6px,17cqh,9px)!important;line-height:1!important;
- }
- html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
- #guardianSmartMatchMicroV1[data-departure-first="on"] .hh-smm-departure-label-v1{
-  font-size:clamp(6px,17cqh,9px)!important;line-height:1!important;
-  min-height:0!important;
- }
- html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
- #guardianSmartMatchMicroV1[data-departure-first="on"] .hh-smm-time-v1{
-  font-size:clamp(10px,30cqh,16px)!important;line-height:1!important;
-  min-height:0!important;
+ #guardianSmartMatchMicroV1[data-departure-first="on"] .hh-smm-foot-v2{display:none!important}
+}
+@container (max-height:45px){
+ #guardianSmartMatchMicroV1[data-departure-first="on"] .hh-smm-top-v2 :is(.hh-smm-heading-v1,.hh-smm-source-v2){
+  font-size:clamp(6px,17cqh,8px)!important;line-height:1!important;
  }
 }
-/* Extremely short cells use a single decision row, never overlapping text. */
-@container (max-height: 33px){
+html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
+#guardianSmartMatchMicroV1[data-departure-first="on"][data-fit="short"] .hh-smm-top-v2{display:none!important}
+@container (max-height:33px){
  html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
- #guardianSmartMatchMicroV1[data-departure-first="on"] .hh-smm-top-v2{
-  display:none!important;
- }
- html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
- #guardianSmartMatchMicroV1[data-departure-first="on"] .hh-smm-core-v2{
-  grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) auto!important;
-  grid-template-rows:minmax(0,1fr) minmax(0,1.3fr)!important;
- }
- html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
- #guardianSmartMatchMicroV1[data-departure-first="on"] .hh-smm-bus-time-v1{
-  grid-row:2;grid-column:1;
- }
- html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
- #guardianSmartMatchMicroV1[data-departure-first="on"] .hh-smm-departure-label-v1{
-  grid-row:2;grid-column:2;
- }
- html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
- #guardianSmartMatchMicroV1[data-departure-first="on"] .hh-smm-time-v1{
-  grid-row:2;grid-column:3;
- }
+ #guardianSmartMatchMicroV1[data-departure-first="on"] .hh-smm-top-v2{display:none!important}
 }
