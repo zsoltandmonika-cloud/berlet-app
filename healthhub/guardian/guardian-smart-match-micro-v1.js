@@ -34,13 +34,17 @@
     p.asOf===doc.generatedAt&&(p.delayPrecision===undefined||p.delayPrecision==="minute");
    const rows=doc.rows.filter(valid);
    const exactCandidates=rows.filter(p=>api.normalizeStop(p.stopId)===api.normalizeStop(stop)&&Math.abs(p.scheduledMs-ms)<=30000);
-   let pred=api.matchStopPrediction(rows,"bus:260",stop,ms,now);
-   let vehicleFallback=false;
-   if(!pred&&!exactCandidates.length&&Array.isArray(doc.vehicleRows)&&doc.vehicleRows.length<=400){
-    pred=api.matchStopPrediction(doc.vehicleRows.filter(p=>valid(p)&&p.delayPrecision==="minute"),"bus:260",stop,ms,now);
-    vehicleFallback=!!pred;
-   }
-   if(!pred)return {reason:exactCandidates.length>1?
+   // The map's verified physical-vehicle delay is the primary display value.
+   // The server already associates it with the unique scheduled GTFS trip.
+   // Never select by proximity, route number alone, or an ambiguous departure.
+   const vehicleCandidates=Array.isArray(doc.vehicleRows)&&doc.vehicleRows.length<=400?
+    doc.vehicleRows.filter(p=>valid(p)&&p.delayPrecision==="minute"&&
+     api.normalizeStop(p.stopId)===api.normalizeStop(stop)&&Math.abs(p.scheduledMs-ms)<=30000):[];
+   const vehicleMatch=exactCandidates.length<=1&&vehicleCandidates.length===1?
+    api.matchStopPrediction(vehicleCandidates,"bus:260",stop,ms,now):null;
+   const vehicleFallback=!!vehicleMatch;
+   let pred=vehicleMatch||api.matchStopPrediction(rows,"bus:260",stop,ms,now);
+   if(!pred)return {reason:exactCandidates.length>1||vehicleCandidates.length>1?
     "Több lehetséges élő indulás; a konkrét járat nem azonosítható egyértelműen.":
     "A kiválasztott megállóhoz és indulási időhöz nincs egyértelmű élő egyezés."};
    const status=api.classify(pred.delaySeconds,pred.asOf,now);
