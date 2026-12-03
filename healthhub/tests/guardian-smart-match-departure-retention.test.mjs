@@ -65,3 +65,38 @@ test("Smart Delay Follow adjusts the deadline to a newly verified delay",()=>{
  const d=select(rows,t+570_000,scope,c.memory,null);
  assert.equal(d.entry,next);
 });
+
+function movement(now,phase="approaching",extra={}){
+ const doc=snapshot(now);
+ doc.vehicleProgress=[{routeKey:"bus:260",stopId:"007881",scheduledMs:t,
+  tripId:"trip-a",vehicleId:"bus-a",observedMs:now,progress:phase,...extra}];
+ return doc;
+}
+test("Elastic Schedule Chaser retains an approaching bus even beyond the estimated deadline",()=>{
+ const a=select(rows,t-10_000,scope,null,movement(t-10_000));
+ const b=select(rows,t+600_000,scope,a.memory,movement(t+600_000));
+ assert.equal(b.entry,bus);assert.equal(b.status,"vehicle-follow");
+});
+test("same vehicle at downstream stop releases immediately and cannot reappear from older data",()=>{
+ const a=select(rows,t-10_000,scope,null,movement(t-10_000));
+ const b=select(rows,t+60_000,scope,a.memory,movement(t+60_000,"passed"));
+ assert.equal(b.entry,next);
+ const c=select(rows,t+70_000,scope,b.memory,movement(t+50_000));
+ assert.equal(c.entry,next);
+});
+test("different vehicle or wrong stop cannot release the locked bus",()=>{
+ const a=select(rows,t-10_000,scope,null,movement(t-10_000));
+ const b=select(rows,t+60_000,scope,a.memory,movement(t+60_000,"passed",{vehicleId:"bus-b"}));
+ assert.equal(b.entry,bus);
+ const c=select(rows,t+70_000,scope,b.memory,movement(t+70_000,"passed",{stopId:"056124"}));
+ assert.equal(c.entry,bus);
+});
+test("fresh approaching vehicle can recover the delayed departure after page reload",()=>{
+ const a=select(rows,t+600_000,scope,null,movement(t+600_000));
+ assert.equal(a.entry,bus);
+});
+test("confirmed passage before scheduled time skips the passed departure",()=>{
+ const a=select(rows,t-60_000,scope,null,movement(t-60_000));
+ const b=select(rows,t-30_000,scope,a.memory,movement(t-30_000,"passed"));
+ assert.equal(b.entry,next);
+});
