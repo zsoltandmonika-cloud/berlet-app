@@ -248,7 +248,10 @@ function vehicleBoardingRows(plan:PlannedIndex|null,tripId:string,update:DelayTr
  if(candidates.length!==1)return [];
  const result=[];
  for(const [stopId,p] of candidates[0].stops){
-  if(!p||update.blockedStops.has(stopId)||p.departure<now||p.departure>now+7200)continue;
+  // Keep a delayed scheduled departure eligible while its estimated
+  // departure is still in the future. Scheduled time passing is not passage.
+  // This is an estimate, NOT proof the vehicle has reached the stop.
+  if(!p||update.blockedStops.has(stopId)||p.departure<now-7200||p.departure>now+7200)continue;
   const predicted=p.departure+seconds;
   if(predicted<now||predicted>now+7200)continue;
   result.push({routeKey:"bus:260",stopId,stopSequence:-1,scheduledMs:p.departure*1000,
