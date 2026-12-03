@@ -85,3 +85,24 @@ test("multiple vehicle candidates never choose an arbitrary bus",()=>{
  h.publish(batch([], [row(60,{delayPrecision:"minute"}),row(-60,{delayPrecision:"minute"})]));
  assert.equal(h.read(target).text,undefined);
 });
+
+test("backend keeps delayed departures eligible until predicted departure, not scheduled time",()=>{
+ const source=readFileSync(new URL("../../supabase/functions/hh-bkk-live-v793-preview/index.ts",import.meta.url),"utf8");
+ const fn=source.slice(source.indexOf("function vehicleBoardingRows("),source.indexOf("async function fetchLive("))
+  .replace("plan:PlannedIndex|null,tripId:string,update:DelayTrip,seconds:number,asOf:string,now:number):DelayRow[]","plan,tripId,update,seconds,asOf,now)");
+ const signed=source.match(/^const signedDelay=.*$/m)?.[0]?.replace("(x:unknown)","(x)");
+ assert.ok(signed);
+ const boarding=vm.runInNewContext(signed+"\n"+fn+"\nvehicleBoardingRows"); 
+ const scheduled=scheduledMs/1000;
+ const plan=new Map([["trip-a",[{routeKey:"bus:260",stops:new Map([["007881",{departure:scheduled}]])}]]]);
+ const update={fallbackBlocked:false,blockedStops:new Set()};
+ assert.equal(boarding(plan,"trip-a",update,0,asOf,scheduled-60).length,1);
+ const late=boarding(plan,"trip-a",update,240,asOf,scheduled+60);
+ assert.equal(late.length,1);
+ assert.equal(late[0].delaySeconds,240);
+ assert.equal(late[0].scheduledMs,scheduledMs);
+ assert.equal(late[0].predictedMs,scheduledMs+240000);
+ assert.equal(boarding(plan,"trip-a",update,240,asOf,scheduled+241).length,0);
+ assert.equal(boarding(plan,"wrong-trip",update,240,asOf,scheduled+60).length,0);
+ assert.equal(boarding(plan,"trip-a",{...update,blockedStops:new Set(["007881"])},240,asOf,scheduled+60).length,0);
+});
