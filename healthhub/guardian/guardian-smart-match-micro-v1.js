@@ -7,45 +7,6 @@
  "use strict";
  const PANEL="guardianSmartMatchMicroV1";
  const SOURCE="hhSmartMatchPinV1";
- // Reuse the sanitized stop predictions already published by the map.
- // No network requests, no effect on the scheduled departure or RAG.
- function busDelay(source,now=Date.now()){
-  const stop=source.dataset.busStopId,ms=Number(source.dataset.busDeparture);
-  const api=w.HH_BKK_SMART_DELAY_V1;
-  if(!api||!stop||!source.dataset.busDeparture||!Number.isSafeInteger(ms))return null;
-  try{
-   const doc=JSON.parse(w.localStorage.getItem("hh-bkk-smart-match-fyi-v937")||"null");
-   const stamp=Date.parse(doc?.generatedAt||"");
-   if(doc?.schemaVersion!==1||doc.source!=="BKK Zrt., CC BY 4.0"||
-    !Number.isFinite(stamp)||stamp>now+10000||now-stamp>90000||
-    !Array.isArray(doc.rows)||doc.rows.length>1800)return null;
-   const valid=p=>p&&p.routeKey==="bus:260"&&
-    typeof p.stopId==="string"&&/^(?:BKK_)?[A-Za-z0-9_-]{2,30}$/.test(p.stopId)&&
-    Number.isSafeInteger(p.scheduledMs)&&Number.isSafeInteger(p.predictedMs)&&
-    Number.isInteger(p.delaySeconds)&&p.delaySeconds>=-1800&&p.delaySeconds<=7200&&
-    Math.abs(p.predictedMs-p.scheduledMs-p.delaySeconds*1000)<=30000&&
-    p.predictedMs>=now-180000&&p.predictedMs<=now+7200000&&
-    p.asOf===doc.generatedAt&&(p.delayPrecision===undefined||p.delayPrecision==="minute");
-   const rows=doc.rows.filter(valid);
-   const exactCandidates=rows.filter(p=>api.normalizeStop(p.stopId)===api.normalizeStop(stop)&&Math.abs(p.scheduledMs-ms)<=30000);
-   let pred=api.matchStopPrediction(rows,"bus:260",stop,ms,now);
-   let vehicleFallback=false;
-   if(!pred&&!exactCandidates.length&&Array.isArray(doc.vehicleRows)&&doc.vehicleRows.length<=400){
-    pred=api.matchStopPrediction(doc.vehicleRows.filter(p=>valid(p)&&p.delayPrecision==="minute"),"bus:260",stop,ms,now);
-    vehicleFallback=!!pred;
-   }
-   if(!pred)return null;
-   const status=api.classify(pred.delaySeconds,pred.asOf,now);
-   if(status.status==="unknown")return null;
-   const mins=Math.ceil(Math.abs(pred.delaySeconds)/60);
-   const approx=pred.delayPrecision==="minute";
-   return {text:(pred.delaySeconds>0?"−":pred.delaySeconds<0?"+":"")+mins+" perc",
-    label:pred.delaySeconds>0?"Késik":pred.delaySeconds===0&&approx?"Becsült":"Pontos",
-    description:(vehicleFallback?"Közelítő, azonosított jármű BKK-késése: ":approx?"Közelítő BKK-adat: ":"BKK élő adat: ")+status.description,
-    rag:pred.delaySeconds<0||pred.delaySeconds===0&&!approx?"green":
-     (pred.delaySeconds<=300)?"amber":"red"};
-  }catch(_){return null}
- }
  function mount(){
   if(d.documentElement.dataset.hhDevicePackLiveV1056!=="on")return false;
   const host=d.getElementById("guardianDevicePackLogoV1054");
@@ -87,15 +48,7 @@
   const busLabel=d.createElement("span");
   busLabel.className="hh-smm-bus-label-v2";
   busLabel.hidden=true;
-  const delta=d.createElement("span");
-  delta.className="hh-smm-bus-delay-v1";
-  delta.hidden=true;
-  const deltaValue=d.createElement("span");
-  deltaValue.className="hh-smm-delay-value-v1";
-  const deltaStatus=d.createElement("span");
-  deltaStatus.className="hh-smm-delay-status-v1";
-  delta.append(deltaValue,deltaStatus);
-  core.append(route,busLabel,busTime,delta,departureLabel,time);
+  core.append(route,busLabel,busTime,departureLabel,time);
   const transfer=d.createElement("span");
   transfer.className="hh-smm-transfer-v2";
   transfer.hidden=true;
@@ -164,14 +117,6 @@
    busLabel.hidden=!promote;
    busLabel.textContent=promote?routeLabel.split(" · ")[0]:"";
    busTime.textContent=promote?candidate:"";
-   const live=promote?busDelay(source):null;
-   delta.hidden=!promote;
-   deltaValue.textContent=live?live.text:promote?"Nincs élő adat":"";
-   deltaStatus.textContent=live?live.label:"";
-   deltaStatus.hidden=!live;
-   delta.dataset.rag=live?.rag||"unknown";
-   delta.title=live?.description||(promote?"Ehhez a 260-as induláshoz nincs friss, ellenőrzött BKK-késésadat.":"");
-   delta.setAttribute("aria-label",delta.title);
    departureLabel.textContent=promote?(tomorrow?"Holnap · ":"")+expectedOrigin:"";
    if(promote)time.textContent=originPart.slice(expectedOrigin.length+1);
    const secondary=pieces.filter(x=>x!==matched&&(!promote||(x!==originPart&&x!=="Holnap"))).join(" · ");
@@ -192,14 +137,11 @@
    const urgencyText={green:"Kényelmes indulás",amber:"Indulj most",red:"Várhatóan lekésted",unknown:"Indulási tartalék nem ismert"}[urgency];
    display.querySelector(".hh-smm-source-v2").textContent=urgency==="amber"?"INDULJ MOST":urgency==="red"?"VÁRHATÓAN KÉSŐ":"BKK MENETREND";
    if(valid)display.title+=" · "+urgencyText;
-   if(live)display.title+=" · "+live.description;
    const isRouteLink=new URL(display.href,w.location.href).searchParams.get("pinned")==="1";
    display.setAttribute("aria-label",valid?
-    "Aktuális Smart Match "+(isRouteLink?"útvonal":"főoldal")+" megnyitása · "+route.textContent+" · "+(promote?departureLabel.textContent+" "+time.textContent+" · 260-as busz indulása "+candidate:"menetrend szerinti indulás "+candidate)+" · "+urgencyText+(live?" · "+live.description:""):
+    "Aktuális Smart Match "+(isRouteLink?"útvonal":"főoldal")+" megnyitása · "+route.textContent+" · "+(promote?departureLabel.textContent+" "+time.textContent+" · 260-as busz indulása "+candidate:"menetrend szerinti indulás "+candidate)+" · "+urgencyText:
     "Aktuális Smart Match "+(isRouteLink?"útvonal":"főoldal")+" megnyitása");
   }
-  w.addEventListener("hh-smart-match-predictions-updated-v1",update);
-  w.addEventListener("storage",e=>{if(e.key==="hh-bkk-smart-match-fyi-v937")update()});
   function attach(){
    const source=d.getElementById(SOURCE);
    if(!source)return false;
@@ -207,7 +149,7 @@
    if(mirror)mirror.disconnect();
    observed=source;
    mirror=new MutationObserver(update);
-   mirror.observe(source,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["data-state","href","data-temporary-pin","data-urgency","data-bus-stop-id","data-bus-departure"]});
+   mirror.observe(source,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["data-state","href","data-temporary-pin","data-urgency"]});
    update();
    return true;
   }
