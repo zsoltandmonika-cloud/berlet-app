@@ -143,7 +143,11 @@ function switchButton(){
  b.setAttribute("aria-pressed",String(state.autoEnabled));
  b.setAttribute("title","Csak a már hitelesített Family Guard GPS-ből és mentett helyekből választ. Nincs új helymeghatározás.");
  b.textContent=state.autoEnabled?"📍\nBE":"📍\nKI";
- b.addEventListener("click",()=>{
+ b.addEventListener("click",toggleAutoLocation);
+ return b;
+}
+function toggleAutoLocation(){
+  if(activeProfile()!=="monika")return;
   state.autoEnabled=!state.autoEnabled;
   try{localStorage.setItem(AUTO_KEY,state.autoEnabled?"on":"off")}catch(_){}
   if(!state.autoEnabled){
@@ -151,10 +155,34 @@ function switchButton(){
    refresh({force:true});
   }else considerLocation();
   paintSwitch();
- });
- return b;
+}
+function heroLocationButton(){
+ const b=document.getElementById("guardianPackOtaV1053");
+ return b?.dataset.smartLocationSlot==="on"?b:null;
+}
+function bindHeroLocation(){
+ const b=heroLocationButton();if(!b)return;
+ if(b.dataset.smartLocationBound!=="1"){
+  b.dataset.smartLocationBound="1";
+  b.addEventListener("click",toggleAutoLocation);
+ }
+ paintHeroLocation();
+}
+function paintHeroLocation(){
+ const b=heroLocationButton();if(!b)return;
+ const supported=activeProfile()==="monika";
+ b.disabled=!supported;
+ b.dataset.signal=supported&&state.autoEnabled?"green":"gray";
+ if(supported)b.setAttribute("aria-pressed",String(state.autoEnabled));
+ else b.removeAttribute("aria-pressed");
+ const label=b.lastElementChild;
+ if(label)label.textContent=!supported?"Loc. N/A":state.autoEnabled?"Loc. ON":"Loc. OFF";
+ const description=!supported?"Smart Location · ezen a profilon nem elérhető":
+  state.autoEnabled?"Smart Location bekapcsolva · kikapcsolás":"Smart Location kikapcsolva · bekapcsolás";
+ b.setAttribute("aria-label",description);b.title=description;
 }
 function paintSwitch(label=""){
+ paintHeroLocation();
  const b=document.getElementById(SWITCH_ID);if(!b)return;
  b.setAttribute("aria-pressed",String(state.autoEnabled));
  b.hidden=activeProfile()!=="monika";
@@ -477,6 +505,9 @@ function start(){
  dock(card);
  card.insertAdjacentElement("afterend",toggle);
  paintSwitch();
+ // Reuse the same state and click handler; the device pack mounts at DOMContentLoaded.
+ bindHeroLocation();
+ if(document.readyState!=="complete")document.addEventListener("DOMContentLoaded",bindHeroLocation,{once:true});
  const themeWatcher=new MutationObserver(()=>{state.autoId=null;state.confirmedZone=null;paintSwitch();refresh({force:true});considerLocation()});
  themeWatcher.observe(document.documentElement,{attributes:true,attributeFilter:["data-guardian-profile"]});
  // Existing BKK Live module creates its bar asynchronously. Append without replacing it.
