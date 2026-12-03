@@ -1,0 +1,320 @@
+/* SHO Family Guard · Smart Match V3 / larger text + full-header native link
+ * Owns ONLY the pre-existing brand-header cell.
+ * The 8 status cards, hero image, panel grid, map, dock, GPS and network remain unchanged.
+ */
+html[data-hh-device-pack-live-v1056="on"] .guardian-hero
+> #guardianTrioV845 > #guardianDevicePackLogoV1054.hh-smart-match-micro-active-v1
+> .fg-brand-image-v1056{
+ display:none!important;
+}
+html[data-hh-device-pack-live-v1056="on"]
+#guardianDevicePackLogoV1054.hh-smart-match-micro-active-v1{
+ min-width:0!important;min-height:0!important;overflow:hidden!important;
+ box-sizing:border-box!important;padding:0!important;
+}
+html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
+.hh-smart-match-micro-v1{
+ box-sizing:border-box!important;width:100%!important;height:100%!important;
+ min-width:0!important;min-height:0!important;
+ display:flex!important;flex-direction:column!important;
+ justify-content:space-between!important;gap:0!important;
+ padding:2px 4px 2px!important;margin:0!important;
+ overflow:hidden!important;pointer-events:auto!important;
+ cursor:pointer!important;touch-action:manipulation!important;text-decoration:none!important;
+ -webkit-tap-highlight-color:transparent!important;
+ border-radius:5px!important;
+ background:linear-gradient(110deg,rgba(39,21,78,.96),rgba(23,21,66,.96))!important;
+ box-shadow:inset 0 0 0 1px rgba(247,186,231,.19)!important;
+ color:#f7e9fa!important;
+}
+html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
+:is(.hh-smm-top-v2,.hh-smm-core-v2,.hh-smm-foot-v2){
+ display:flex!important;align-items:center!important;justify-content:space-between!important;
+ width:100%!important;min-width:0!important;max-width:100%!important;
+ gap:4px!important;margin:0!important;padding:0!important;
+ overflow:hidden!important;white-space:nowrap!important;
+}
+html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
+:is(.hh-smm-heading-v1,.hh-smm-source-v2,.hh-smm-route-v1,.hh-smm-note-v1,.hh-smm-transfer-v2){
+ display:block!important;min-width:0!important;max-width:100%!important;
+ overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;
+ text-align:left!important;letter-spacing:0!important;
+}
+html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
+.hh-smm-top-v2{flex:0 0 auto!important;min-height:0!important}
+html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
+.hh-smm-heading-v1{
+ color:#FFC4E8!important;font:850 clamp(7px,1.85vw,11px)/1.05 system-ui,sans-serif!important;
+ letter-spacing:.07em!important;
+}
+html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
+.hh-smm-source-v2{
+ flex:0 1 auto!important;color:#AFEEE4!important;
+ font:720 clamp(6px,1.52vw,9px)/1.05 system-ui,sans-serif!important;
+ letter-spacing:.035em!important;
+}
+html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
+.hh-smm-core-v2{flex:1 1 auto!important;min-height:0!important}
+html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
+.hh-smm-route-v1{
+ flex:1 1 auto!important;color:#BCF2EA!important;
+ font:830 clamp(9px,2.35vw,13px)/1.12 system-ui,sans-serif!important;
+}
+html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
+.hh-smm-time-v1{
+ flex:none!important;max-width:45%!important;white-space:nowrap!important;
+ font:900 clamp(16px,5vw,28px)/1 system-ui,sans-serif!important;
+ font-variant-numeric:tabular-nums!important;letter-spacing:-.04em!important;
+ color:#FFE1F5!important;text-shadow:0 0 8px rgba(249,143,225,.25)!important;
+}
+html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
+.hh-smm-foot-v2{flex:0 0 auto!important;min-height:0!important;gap:3px!important}
+html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
+.hh-smm-note-v1{
+ flex:1 1 auto!important;color:#DED0F5!important;
+ font:660 clamp(7.5px,1.85vw,10px)/1.08 system-ui,sans-serif!important;
+}
+html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
+.hh-smm-transfer-v2{
+ flex:0 1 auto!important;max-width:48%!important;color:#AAF0E2!important;
+ font:760 clamp(7px,1.78vw,10px)/1.08 system-ui,sans-serif!important;
+}
+html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
+.hh-smm-transfer-v2[hidden]{display:none!important}
+html[data-hh-device-pack-live-v1056="on"][data-guardian-profile="z"]
+#guardianDevicePackLogoV1054 .hh-smm-heading-v1{color:#CBE9FF!important}
+html[data-hh-device-pack-live-v1056="on"][data-guardian-profile="z"]
+#guardianDevicePackLogoV1054 .hh-smm-time-v1{color:#DBECFF!important}
+html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
+.hh-smart-match-micro-v1[data-fit="narrow"] .hh-smm-transfer-v2{display:none!important}
+html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
+.hh-smart-match-micro-v1[data-fit="narrow"] .hh-smm-source-v2{display:none!important}
+html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
+.hh-smart-match-micro-v1[data-fit="short"] .hh-smm-foot-v2{display:none!important}
+html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
+.hh-smart-match-micro-v1[data-fit="short"] .hh-smm-source-v2{display:none!important}
+html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
+.hh-smart-match-micro-v1[data-fit="short"]{padding:0 2px!important}
+@media(max-width:390px){
+ html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
+ .hh-smart-match-micro-v1{padding:1px 2px!important}
+ html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
+ .hh-smm-time-v1{font-size:clamp(15px,4.5vw,21px)!important}
+}
+@media(prefers-reduced-motion:reduce){
+ html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
+ .hh-smart-match-micro-v1 *{animation:none!important;transition:none!important}
+}
+
+/* The existing v1071 header container used pointer-events:none for the logo.
+   Override ONLY that exact cell, never the adjacent eight status controls. */
+html[data-hh-device-pack-live-v1056="on"][data-hh-guardian-landscape-v1070="on"]
+.guardian-hero > #guardianTrioV845 > #guardianDevicePackLogoV1054.hh-smart-match-micro-active-v1{
+ pointer-events:auto!important;
+}
+html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
+.hh-smart-match-micro-v1:focus-visible{
+ outline:2px solid #ffd1ed!important;
+ outline-offset:-2px!important;
+}
+html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
+.hh-smart-match-micro-v1:active{
+ filter:brightness(1.08)!important;
+}
+
+/* Golden Smart Match mint · same palette as the lower BKK ready capsule.
+   Presentation only: the existing mirror's data-status is the sole gate.
+   The host's fixed grid track and the other eight indicators stay untouched. */
+html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
+.hh-smart-match-micro-v1[data-status="ready"]{
+ background:linear-gradient(145deg,#c5ffe4,#a1eccb)!important;
+ box-shadow:inset 0 0 0 1px rgba(144,255,215,.83),inset 0 1px rgba(255,255,255,.74)!important;
+ color:#083d37!important;
+ container-type:size;
+}
+html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
+.hh-smart-match-micro-v1[data-status="ready"]
+:is(.hh-smm-heading-v1,.hh-smm-source-v2,.hh-smm-route-v1,.hh-smm-note-v1,.hh-smm-transfer-v2){
+ color:#194d47!important;text-shadow:none!important;
+}
+html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
+.hh-smart-match-micro-v1[data-status="ready"] .hh-smm-time-v1{
+ color:#083d37!important;text-shadow:none!important;
+}
+html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
+.hh-smart-match-micro-v1[data-status="ready"]:focus-visible{
+ outline-color:#06463a!important;
+}
+/* Centre the departure in the available cell on mobile, tablet and desktop.
+   On very compact cells retain the original horizontal core to avoid clipping. */
+@container (min-height: 48px) and (min-width: 165px){
+ html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
+ .hh-smart-match-micro-v1[data-status="ready"] .hh-smm-core-v2{
+  flex-direction:column!important;justify-content:center!important;gap:0!important;
+ }
+ html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
+ .hh-smart-match-micro-v1[data-status="ready"] .hh-smm-route-v1{
+  flex:0 0 auto!important;text-align:center!important;width:100%!important;
+  font-size:clamp(9px,18cqh,12px)!important;
+ }
+ html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
+ .hh-smart-match-micro-v1[data-status="ready"] .hh-smm-time-v1{
+  max-width:100%!important;font-size:clamp(16px,32cqh,32px)!important;
+ }
+ html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
+ .hh-smart-match-micro-v1[data-status="ready"] .hh-smm-note-v1{
+  text-align:center!important;
+ }
+}
+
+/* Smart Match RAG: one palette for both existing Family Guard displays.
+   Only ready cards receive urgency colors; missing estimates are neutral. */
+:is(#guardianSmartMatchMicroV1,#hhSmartMatchPinV1)[data-urgency="green"]{
+ --sm-rag-bg:linear-gradient(145deg,#c5ffe4,#a1eccb);
+ --sm-rag-edge:#90ffd7;--sm-rag-ink:#083d37;
+}
+:is(#guardianSmartMatchMicroV1,#hhSmartMatchPinV1)[data-urgency="amber"]{
+ --sm-rag-bg:linear-gradient(145deg,#fff1ce,#ffd590);
+ --sm-rag-edge:#ffe7ab;--sm-rag-ink:#65400c;
+}
+:is(#guardianSmartMatchMicroV1,#hhSmartMatchPinV1)[data-urgency="red"]{
+ --sm-rag-bg:linear-gradient(145deg,#ffe3e5,#ffb9c3);
+ --sm-rag-edge:#ffd0d8;--sm-rag-ink:#751e32;
+}
+:is(#guardianSmartMatchMicroV1,#hhSmartMatchPinV1)[data-urgency="unknown"]{
+ --sm-rag-bg:linear-gradient(145deg,#e1edf6,#c8d9ed);
+ --sm-rag-edge:#d7e6f7;--sm-rag-ink:#29445c;
+}
+html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
+.hh-smart-match-micro-v1[data-status="ready"][data-urgency]{
+ background:var(--sm-rag-bg)!important;
+ box-shadow:inset 0 0 0 1px var(--sm-rag-edge),inset 0 1px rgba(255,255,255,.74)!important;
+ color:var(--sm-rag-ink)!important;
+}
+html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
+.hh-smart-match-micro-v1[data-status="ready"][data-urgency]
+:is(.hh-smm-heading-v1,.hh-smm-source-v2,.hh-smm-route-v1,.hh-smm-note-v1,.hh-smm-transfer-v2,.hh-smm-time-v1){
+ color:var(--sm-rag-ink)!important;text-shadow:none!important;
+}
+/* Lower card: recolor the existing full time capsule, not the surrounding
+   dark control grid, map, Smart Location switch or other controls. */
+html body .shell>main>#hhTransitPanel.hh-transit-panel #hhBkkLiveBarV796
+>#hhSmartMatchPinV1[data-state="ready"][data-urgency]::after,
+html:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"]>main>
+#hhTransitPanel.hh-transit-panel #hhBkkLiveBarV796>#hhSmartMatchPinV1[data-state="ready"][data-urgency]::after{
+ background:var(--sm-rag-bg)!important;
+ border-color:var(--sm-rag-edge)!important;
+ box-shadow:inset 0 1px rgba(255,255,255,.74)!important;
+}
+html body .shell>main>#hhTransitPanel.hh-transit-panel #hhBkkLiveBarV796
+>#hhSmartMatchPinV1[data-state="ready"][data-urgency] :is(strong,span),
+html:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"]>main>
+#hhTransitPanel.hh-transit-panel #hhBkkLiveBarV796>#hhSmartMatchPinV1[data-state="ready"][data-urgency] :is(strong,span){
+ color:var(--sm-rag-ink)!important;text-shadow:none!important;
+}
+
+
+/* Three-column departure hierarchy, confined to the existing hero cell. */
+#guardianSmartMatchMicroV1 :is(.hh-smm-bus-label-v2,.hh-smm-bus-time-v1,.hh-smm-bus-delay-v1,.hh-smm-departure-label-v1)[hidden]{display:none!important}
+html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
+#guardianSmartMatchMicroV1[data-departure-first="on"] .hh-smm-core-v2{
+ container-type:size;
+ --sm-time-size:clamp(7px,min(40cqh,10.5cqw),40px);
+ --sm-label-size:clamp(5px,min(23cqh,5.5cqw),16px);
+ display:grid!important;
+ grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr)!important;
+ grid-template-rows:minmax(0,1.2fr) minmax(0,.85fr) minmax(0,1.5fr)!important;
+ align-items:center!important;align-content:stretch!important;gap:0 3px!important;
+}
+html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
+#guardianSmartMatchMicroV1[data-departure-first="on"] .hh-smm-route-v1{
+ grid-column:1/-1;grid-row:1;text-align:center!important;width:100%!important;
+ font-size:clamp(5px,min(29cqh,5.6cqw),23px)!important;
+ line-height:1.05!important;min-height:0!important;align-self:center;
+ background:rgba(0,0,0,.085);border-radius:4px;
+ box-shadow:inset 0 1px 1px rgba(255,255,255,.25);
+}
+html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
+#guardianSmartMatchMicroV1[data-departure-first="on"] :is(.hh-smm-bus-label-v2,.hh-smm-departure-label-v1){
+ grid-row:2;align-self:center;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+ font:800 var(--sm-label-size)/1.1 system-ui,sans-serif!important;
+ color:var(--sm-rag-ink);
+}
+#guardianSmartMatchMicroV1 .hh-smm-bus-label-v2{grid-column:1;text-align:left}
+#guardianSmartMatchMicroV1 .hh-smm-departure-label-v1{grid-column:3;text-align:right}
+html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
+#guardianSmartMatchMicroV1[data-departure-first="on"] :is(.hh-smm-bus-time-v1,.hh-smm-time-v1){
+ grid-row:3;min-width:0;min-height:0;max-width:100%!important;
+ font:900 var(--sm-time-size)/1 system-ui,sans-serif!important;
+ font-variant-numeric:tabular-nums!important;letter-spacing:-.04em!important;
+ color:var(--sm-rag-ink)!important;text-shadow:none!important;
+ white-space:nowrap;align-self:end;
+}
+#guardianSmartMatchMicroV1 .hh-smm-bus-time-v1{grid-column:1;text-align:left}
+#guardianSmartMatchMicroV1 .hh-smm-time-v1{grid-column:3;text-align:right!important}
+#guardianSmartMatchMicroV1 .hh-smm-bus-delay-v1{
+ grid-column:2;grid-row:2/4;justify-self:stretch;align-self:stretch;
+ min-width:0;min-height:0;max-width:100%;margin:1px 0;
+ box-sizing:border-box;padding:0 2px;border-radius:999px;
+ display:flex;flex-direction:column;justify-content:center;align-items:center;
+ gap:0;overflow:hidden;text-align:center;
+ font:800 clamp(6px,min(25cqh,5.4cqw),20px)/1 system-ui,sans-serif;
+ font-variant-numeric:tabular-nums;white-space:normal;
+}
+#guardianSmartMatchMicroV1 .hh-smm-delay-value-v1{
+ display:block;max-width:100%;font-weight:900;line-height:1.04;white-space:nowrap;
+}
+#guardianSmartMatchMicroV1 .hh-smm-delay-status-v1{
+ display:block;max-width:100%;
+ font:750 clamp(5px,min(19cqh,4.7cqw),16px)/1.08 system-ui,sans-serif;
+ white-space:nowrap;
+}
+#guardianSmartMatchMicroV1 .hh-smm-delay-status-v1[hidden]{display:none!important}
+#guardianSmartMatchMicroV1 .hh-smm-bus-delay-v1[data-rag="unknown"] .hh-smm-delay-value-v1{
+ font-size:clamp(5px,min(18cqh,4.2cqw),14px);white-space:normal;
+}
+#guardianSmartMatchMicroV1 .hh-smm-bus-delay-v1[data-rag="green"]{background:#d1fae5;color:#065f46}
+#guardianSmartMatchMicroV1 .hh-smm-bus-delay-v1[data-rag="amber"]{background:#fef3c7;color:#854d0e}
+#guardianSmartMatchMicroV1 .hh-smm-bus-delay-v1[data-rag="red"]{background:#991b1b;color:#fff}
+#guardianSmartMatchMicroV1 .hh-smm-bus-delay-v1[data-rag="unknown"]{background:#e2e8f0;color:#475569}
+html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
+#guardianSmartMatchMicroV1[data-departure-first="on"][data-departure-detail="off"] .hh-smm-foot-v2{display:none!important}
+@container (max-height:65px){
+ html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
+ #guardianSmartMatchMicroV1[data-departure-first="on"] .hh-smm-foot-v2{display:none!important}
+}
+@container (max-height:45px){
+ #guardianSmartMatchMicroV1[data-departure-first="on"] .hh-smm-top-v2 :is(.hh-smm-heading-v1,.hh-smm-source-v2){
+  font-size:clamp(6px,17cqh,8px)!important;line-height:1!important;
+ }
+}
+html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
+#guardianSmartMatchMicroV1[data-departure-first="on"][data-fit="short"] .hh-smm-top-v2{display:none!important}
+@container (max-height:33px){
+ html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
+ #guardianSmartMatchMicroV1[data-departure-first="on"] .hh-smm-top-v2{display:none!important}
+}
+
+/* Very narrow phones retain smaller clocks; preserve all three columns. */
+@container (max-width:145px){
+ html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
+ #guardianSmartMatchMicroV1[data-departure-first="on"] .hh-smm-core-v2{
+  --sm-time-size:clamp(7px,min(39cqh,10.5cqw),40px);
+  --sm-label-size:clamp(5px,min(21cqh,5.5cqw),16px);
+ }
+ html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
+ #guardianSmartMatchMicroV1[data-departure-first="on"] .hh-smm-route-v1{
+  font-size:clamp(5px,min(28cqh,5.6cqw),23px)!important;
+ }
+}
+
+/* Approved header-free ready card: retain urgency in the RAG fill and accessible title. */
+html[data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054
+#guardianSmartMatchMicroV1[data-departure-first="on"] .hh-smm-top-v2{display:none!important}
+
+/* Elastic 260: neutral whole-block status until a reliable live delay arrives.
+   Existing green/amber/red palette and layout remain unchanged. */
+:is(#guardianSmartMatchMicroV1,#hhSmartMatchPinV1)[data-elastic="on"][data-urgency="unknown"]{
+ --sm-rag-bg:linear-gradient(145deg,#e5e7eb,#cbd5e1);
+ --sm-rag-edge:#d1d5db;--sm-rag-ink:#374151;
+}
