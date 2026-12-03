@@ -29,6 +29,24 @@ function progress(entry,snapshot,now){
  return matches.length===1?matches[0]:null;
 }
 const sameVehicle=(a,b)=>a&&b&&a.vehicleId===b.vehicleId&&a.tripId===b.tripId;
+// Standby is a single exact next departure, never an alternative active bus.
+// Re-evaluate on every existing batch; old observations never count as live.
+function nextStandby(entries,entry,old,snapshot,now){
+ if(!bus(entry))return null;
+ const next=entries.find(e=>bus(e)&&e.dir===entry.dir&&e.displayMs>entry.displayMs);
+ if(!next)return null;
+ const id=key(next),observed=progress(next,snapshot,now),live=estimate(next,snapshot,now);
+ if(observed?.progress==="passed")return null;
+ const prior=old?.key===id?old:null;
+ // Do not retain contradictory physical identities or replay older observations.
+ const conflict=prior?.identity&&observed&&!sameVehicle(prior.identity,observed);
+ if(conflict)return null;
+ const identity=observed&&(!prior?.identity||observed.observedMs>=prior.identity.observedMs)?observed:
+  prior?.identity&&now-prior.identity.observedMs<GRACE?prior.identity:null;
+ const predicted=live&&(!prior?.estimate||live.stamp>=prior.estimate.stamp)?live:
+  prior?.estimate&&now-prior.estimate.stamp<GRACE?prior.estimate:null;
+ return identity||predicted?{key:id,identity,estimate:predicted}:null;
+}
 export function selectSmartMatchDeparture(entries,now,scope,previous,snapshot){
  const memory=previous?.scope===scope?previous:null;
  let released=Number.isSafeInteger(memory?.releasedThrough)?memory.releasedThrough:-Infinity;
@@ -51,7 +69,8 @@ export function selectSmartMatchDeparture(entries,now,scope,previous,snapshot){
    released=Math.max(released,prior.displayMs);
   }else if(now<hardLimit&&(prior.displayMs>=now||trusted?.progress==="approaching"||now<deadline||
    identity?.progress==="approaching"&&now-identity.observedMs<GRACE)){
-   return {entry:prior,memory:{scope,key:key(prior),estimate:retained,identity,releasedThrough:released},
+   return {entry:prior,memory:{scope,key:key(prior),estimate:retained,identity,releasedThrough:released,
+    standby:nextStandby(entries,prior,memory.standby,snapshot,now)},
     status:prior.displayMs>=now?"scheduled":trusted?"vehicle-follow":live?"estimated-hold":"unconfirmed-hold"};
   }else{
    // Bounded uncertainty release is not a verified physical departure.
@@ -71,7 +90,15 @@ export function selectSmartMatchDeparture(entries,now,scope,previous,snapshot){
  }
  const live=entry?estimate(entry,snapshot,now):null;
  const identity=entry?progress(entry,snapshot,now):null;
- return {entry,memory:key(entry)?{scope,key:key(entry),estimate:live,identity,releasedThrough:released}:
+ const standby=memory?.standby?.key===key(entry)?memory.standby:null;
+ // A recent pre-match can seed the newly selected bus during a missing batch.
+ // Only current observations may be displayed as live. Never inherit old bus data.
+ const cachedIdentity=standby?.identity&&now-standby.identity.observedMs<GRACE&&
+  standby.identity.progress==="approaching"&&(!identity||sameVehicle(identity,standby.identity))?standby.identity:null;
+ const cachedEstimate=standby?.estimate&&now-standby.estimate.stamp<GRACE&&
+  (!identity||!standby.identity||sameVehicle(identity,standby.identity))?standby.estimate:null;
+ return {entry,memory:key(entry)?{scope,key:key(entry),estimate:live||cachedEstimate,identity:identity||cachedIdentity,releasedThrough:released,
+  standby:nextStandby(entries,entry,null,snapshot,now)}:
   Number.isFinite(released)?{scope,key:null,releasedThrough:released}:null,
   status:entry===recovered?.entry?"estimated-hold":"scheduled"};
 }
