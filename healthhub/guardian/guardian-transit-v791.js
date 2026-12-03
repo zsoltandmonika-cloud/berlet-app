@@ -380,7 +380,7 @@ if(new URLSearchParams(w.location.search).get('hhLivePilot')!=='off'){
   if(file==='guardian-live-pilot-v793.js')url.searchParams.set('ui','963-retire-legacy-live-button');
   // Refresh all BKK modules in favorites and full-map views.
   url.searchParams.set('rt','937-smart-match-fyi');
-   if(file==='guardian-live-pilot-v793.js')url.searchParams.set('vehicleMatch','1');
+   if(file==='guardian-live-pilot-v793.js')url.searchParams.set('vehicleMatch','2-live-bridge');
   script.src=url.href;
   script.onerror=function(){
    const holder=d.getElementById('hhTransitPanel');
