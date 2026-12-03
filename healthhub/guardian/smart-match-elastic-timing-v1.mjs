@@ -17,13 +17,20 @@ export function matchElasticPrediction(entry,doc,now){
  if(exact.length>1||vehicle.length>1)return null;
  return vehicle[0]||exact[0]||null;
 }
-export function elasticTiming(entry,cfg,doc,now,inputs){
+export function elasticTiming(entry,cfg,doc,now,inputs,previous=null){
  const p=matchElasticPrediction(entry,doc,now);
- if(!p)return {targetMs:entry.displayMs,leaveMs:entry.leaveMs,rag:"unknown",live:false,
-  tramLine:entry.tramLine,tramDepartMs:entry.tramDepartMs,source:"schedule"};
+ const key=entry.dir+"|"+norm(entry.stopId)+"|"+entry.displayMs;
+ if(!p){
+  // A missing batch must not rewind the retained bus to its original clock.
+  // Never publish stale delay or an unverified origin recommendation as live.
+  if(previous?.key===key&&previous.source!=="schedule"&&Number.isFinite(previous.targetMs))
+   return {...previous,live:false,rag:"unknown",source:"last-known",leaveMs:null,tramLine:null,tramDepartMs:null};
+  return {key,targetMs:entry.displayMs,leaveMs:entry.leaveMs,rag:"unknown",live:false,
+   tramLine:entry.tramLine,tramDepartMs:entry.tramDepartMs,source:"schedule"};
+ }
  const targetMs=p.predictedMs;
  const rag=p.delaySeconds<=0?(p.delaySeconds===0&&p.delayPrecision==="minute"?"amber":"green"):p.delaySeconds<=300?"amber":"red";
- const result={targetMs,leaveMs:null,rag,live:true,delaySeconds:p.delaySeconds,
+ const result={key,targetMs,leaveMs:null,rag,live:true,delaySeconds:p.delaySeconds,
   approximate:p.delayPrecision==="minute",source:"live",tramLine:null,tramDepartMs:null};
  const walk=(cfg.originWalkMin+cfg.originSafetyMin)*M;
  if(!Number.isFinite(walk)||walk<0)return result;
