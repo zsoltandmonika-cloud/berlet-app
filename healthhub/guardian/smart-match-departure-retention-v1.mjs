@@ -3,28 +3,14 @@
  * Predicted departure and timeout are never proof of passage.
  * No I/O, timers, storage writes or network.
  */
+import {matchElasticPrediction} from "./smart-match-elastic-timing-v1.mjs?v=1";
 const GRACE=90_000, MAX_DELAY=7_200_000;
 const norm=x=>typeof x==="string"?x.replace(/^BKK_/,""):"";
 const bus=e=>e&&["home","work"].includes(e.dir)&&!!norm(e.stopId)&&Number.isSafeInteger(e.displayMs);
 const key=e=>bus(e)?e.dir+"|"+norm(e.stopId)+"|"+e.displayMs:null;
 function estimate(entry,snapshot,now){
- if(!bus(entry)||snapshot?.schemaVersion!==1||snapshot.source!=="BKK Zrt., CC BY 4.0")return null;
- const stamp=Date.parse(snapshot.generatedAt);
- if(!Number.isFinite(stamp)||stamp>now+10_000||now-stamp>=GRACE)return null;
- const matches=rows=>Array.isArray(rows)?rows.filter(p=>p?.routeKey==="bus:260"&&
-  norm(p.stopId)===norm(entry.stopId)&&Number.isSafeInteger(p.scheduledMs)&&
-  Math.abs(p.scheduledMs-entry.displayMs)<=30_000&&Number.isSafeInteger(p.predictedMs)&&
-  Number.isInteger(p.delaySeconds)&&p.delaySeconds>=-1800&&p.delaySeconds<=7200&&
-  Math.abs(p.predictedMs-p.scheduledMs-p.delaySeconds*1000)<=30_000&&
-  p.asOf===snapshot.generatedAt&&p.predictedMs<=entry.displayMs+MAX_DELAY+30_000&&
-  p.predictedMs>=now-GRACE):[];
- if(!Array.isArray(snapshot.rows)||snapshot.rows.length>1800)return null;
- const exact=matches(snapshot.rows);
- if(exact.length>1)return null;
- const fallback=Array.isArray(snapshot.vehicleRows)&&snapshot.vehicleRows.length<=400?
-  matches(snapshot.vehicleRows).filter(p=>p.delayPrecision==="minute"):[];
- const p=exact[0]||(fallback.length===1?fallback[0]:null);
- return p?{predictedMs:p.predictedMs,stamp}:null;
+ const p=matchElasticPrediction(entry,snapshot,now);
+ return p?{predictedMs:p.predictedMs,stamp:Date.parse(snapshot.generatedAt)}:null;
 }
 
 // A unique, recent observation of the same vehicle/trip at a downstream stop
