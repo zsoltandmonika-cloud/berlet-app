@@ -85,9 +85,11 @@
    time.textContent=valid?candidate:"–:–";
    heading.textContent=manual?"📌 SMART MATCH":"SMART MATCH";
    const routeLabel=valid?(line.replace("🚌 ","")||"MENETREND"):"260 · MENETREND";
-   route.textContent=routeLabel==="260 · BÉCSI ÚT"&&
-    new URL(display.href,w.location.href).searchParams.get("id")==="monika-260"?
-    routeLabel+" - HOME":routeLabel;
+   const routeId=new URL(display.href,w.location.href).searchParams.get("id");
+   route.textContent=routeLabel==="260 · BÉCSI ÚT"&&routeId==="monika-260"?
+    routeLabel+" - HOME":
+    routeLabel==="260 · CITRONELLA"&&routeId==="monika-home-to-office"?
+    "260 · HOME (Citronella) - Work":routeLabel;
    // Only an explicitly matched tram segment from the CURRENT Smart Match
    // note may appear here. Do not invent or infer 17/19 connections.
    const pieces=valid?cleanDetail.split(/\s*·\s*/).map(x=>x.trim()).filter(Boolean):[];
