@@ -94,7 +94,24 @@ test('hero Smart Location delegates exactly one click to lower switch, follows i
  pressed='true';d.documentElement.dataset.hhDevicePackLiveV1056='off';assert.equal(api.toggleSmartLocation(d),false);
  assert.equal(clicks,2);
  assert.match(source,/attributeFilter:\['aria-pressed','hidden','disabled'\]/);
- assert.match(source,/if\(id==='ota'&&toggleSmartLocation\(d\)\)\{paint\(\);return\}/);
+ assert.match(source,/if\(id==='ota'&&smartLocationSlot\(d\)\)\{toggleSmartLocation\(d\);paint\(\);return\}/);
  assert.match(css,/data-control="smart-location"/);
  assert.match(html,/id="guardianOtaCheckV1042"/);
+});
+
+test('Monika hero reserves the same slot while the lower controller loads or remounts; never falls back to OTA',()=>{
+ let control=null;
+ const d={documentElement:{dataset:{guardianProfile:'m',hhDevicePackLiveV1056:'on'}},getElementById:()=>control};
+ assert.equal(api.smartLocationSlot(d),true);
+ assert.equal(api.smartLocationMode(d),null);
+ assert.equal(api.toggleSmartLocation(d),false);
+ control={getAttribute:()=> 'true',hidden:false,disabled:false};
+ assert.equal(api.smartLocationMode(d),'on');
+ control=null;
+ assert.equal(api.smartLocationSlot(d),true);
+ assert.equal(api.smartLocationMode(d),null);
+ d.documentElement.dataset.guardianProfile='z';
+ assert.equal(api.smartLocationSlot(d),false);
+ assert.match(source,/button\.disabled=!ready/);
+ assert.match(source,/if\(current===observed\)return/);
 });
