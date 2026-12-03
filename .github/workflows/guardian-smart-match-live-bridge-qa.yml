@@ -1,0 +1,29 @@
+name: Smart Match live bridge focused QA
+on:
+  push:
+    branches:
+      - fix/guardian-smart-match-live-bridge-20261203
+  pull_request:
+    paths:
+      - 'healthhub/guardian/guardian-smart-match-micro-v1.js'
+      - 'healthhub/guardian/guardian-live-pilot-v793.js'
+      - 'healthhub/tests/guardian-smart-match-live-bridge.test.mjs'
+      - '.github/workflows/guardian-smart-match-live-bridge-qa.yml'
+permissions:
+  contents: read
+jobs:
+  focused-qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax check changed scripts
+        run: |
+          node --check healthhub/guardian/guardian-live-pilot-v793.js
+          node --check healthhub/guardian/guardian-smart-match-micro-v1.js
+          node --check healthhub/guardian/guardian-transit-v791.js
+      - name: Test live bridge without network or credentials
+        run: node --test healthhub/tests/guardian-smart-match-live-bridge.test.mjs
