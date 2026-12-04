@@ -1,4 +1,4 @@
-// Internal one-shot 260/Bobita pilot delivery orchestration. NOT a public endpoint.
+// Internal one-shot 260 pilot delivery orchestration. NOT a public endpoint.
 // Real persistence, authorization and web-push transport adapters are mandatory; none are mocked in production.
 export async function dispatchArrival({activation,event,now,authorize,claim,send,record}){
  const uuid=x=>typeof x==="string"&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(x);
@@ -7,7 +7,9 @@ export async function dispatchArrival({activation,event,now,authorize,claim,send
  !uuid(activation.id)||!uuid(activation.userId)||!uuid(activation.deviceId)||
  !Number.isSafeInteger(now)||!Number.isSafeInteger(activation.armedAt)||
  !Number.isSafeInteger(activation.expiresAt)||now<activation.armedAt||now>=activation.expiresAt||
- !event||event.ruleId!==activation.id||event.stopId!=="F00630"||
+ activation.routeKey!=="bus:260"||activation.directionId!==1||
+ !["F00630","008412"].includes(activation.stopId)||
+ !event||event.ruleId!==activation.id||event.stopId!==activation.stopId||
  !["approaching","arrived"].includes(event.type)||!Number.isSafeInteger(event.observedMs)||
  event.observedMs<activation.armedAt||event.observedMs>now||now-event.observedMs>30000||
  typeof event.key!=="string"||!event.key||event.key.length>1000)return {status:"rejected"};
