@@ -1,0 +1,25 @@
+import { normalizeArrivalBatch } from '../guardian/smart-arrival-alert-gtfs-v1.mjs';
+import { test } from 'node:test';
+const adapterTests = (normalizeArrivalBatch)=>{
+ const now=1800000000000;
+ const t={tripId:"trip",routeId:"2600",startDate:"20270115",directionId:1};
+ const row={vehicle:{id:"physical"},trip:t,timestamp:now/1000,currentStopSequence:12,currentStatus:0,stopId:"BKK_stop"};
+ const feed={header:{timestamp:now/1000},entity:[{vehicle:row}]};
+ const resolve=()=>({tripInstanceId:"service-trip",routeKey:"bus:260",directionId:1,stopId:"stop"});
+ let passed=0;
+ const eq=(got,want)=>{if(got!==want)throw Error(`${got} != ${want}`);passed++};
+ const evalRow=(v,f=resolve)=>normalizeArrivalBatch({...feed,entity:[{vehicle:v}]},f,now).observations;
+ eq(evalRow(row)[0].status,"INCOMING_AT");
+ eq(evalRow({...row,currentStatus:1})[0].status,"STOPPED_AT");
+ eq(evalRow({...row,currentStatus:2})[0].status,"IN_TRANSIT_TO");
+ eq(evalRow(Object.assign(Object.create({currentStatus:0}),{...row,currentStatus:undefined})).length,0);
+ const missing={...row};delete missing.currentStatus;Object.setPrototypeOf(missing,{currentStatus:0});eq(evalRow(missing).length,0);
+ eq(evalRow({...row,vehicle:{}}).length,0);
+ eq(evalRow({...row,stopId:"other"}).length,0);
+ eq(evalRow({...row,trip:{...t,directionId:0}}).length,0);
+ eq(evalRow({...row,timestamp:now/1000-31}).length,0);
+ eq(evalRow(row,()=>null).length,0);
+ eq(normalizeArrivalBatch({...feed,header:{timestamp:now/1000-31}},resolve,now),null);
+ return passed;
+};
+test('isolated GTFS normalization fixtures',()=>{console.log(adapterTests(normalizeArrivalBatch).length+' assertions passed');});
