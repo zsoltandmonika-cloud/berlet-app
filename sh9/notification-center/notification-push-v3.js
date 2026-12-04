@@ -9,7 +9,11 @@ const SW='/berlet-app/sh9/sw.js',SCOPE='/berlet-app/sh9/';
 const SESSION_KEY='hh-guardian-family-auth-v785';
 const PROJECT_JS='/berlet-app/healthhub/central-vault/config.js?v=785';
 const SUPABASE_JS='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.2/dist/umd/supabase.min.js';
-let client=null,publicKey='',busy=false,loadInProgress=null,lastProfile='',lastMessage='',initialized=false;
+let client=null,publicKey='',busy=false,loadInProgress=null,refreshId=0,lastMessage='',initialized=false;
+const stepText={auth:['Family Guard session','Family Guard bejelentkezés'],config:['Push gateway configuration','Push-kiszolgáló konfigurációja'],worker:['Background service (Service Worker)','Háttérszolgáltatás (Service Worker)'],subscription:['Browser push subscription','Böngésző push-előfizetése'],remote:['Profile registration check','Profilregisztráció ellenőrzése'],permission:['Android / browser permission','Android / böngésző engedélye'],save:['Saving profile registration','Profilregisztráció mentése']};
+function stepName(key){return stepText[key][en()?0:1]}
+function progress(key){status(stepName(key)+'…')}
+async function bounded(key,fn,ms=12000){let timer;try{return await Promise.race([Promise.resolve().then(fn),new Promise((_,reject)=>{timer=w.setTimeout(()=>reject(Error('timeout_'+key)),ms)})])}finally{w.clearTimeout(timer)}}
 const en=()=>{try{return w.localStorage.getItem('sh9-language-v1')==='en'}catch(_){return false}};
 const words=()=>en()?{
  status:'Background push',intro:'Opt-in notification on Android, even while SHO is closed.',
@@ -90,10 +94,13 @@ async function getClient(){
  return loadInProgress;
 }
 async function invoke(action,details={}){
- const api=await getClient();if(!api)throw Error('login');
- const {data:{user},error:userError}=await api.auth.getUser();
+ const target=profile();
+ const api=await bounded('auth',()=>getClient());if(!api)throw Error('login');
+ const {data:{user},error:userError}=await bounded('auth',()=>api.auth.getUser());
  if(userError||!user)throw Error('login');
- const {data,error}=await api.functions.invoke('sho-webpush-v3',{body:{action,profile:profile(),...details}});
+ if(profile()!==target)throw Error('profile_changed');
+ const request=()=>api.functions.invoke('sho-webpush-v3',{body:{action,profile:target,...details}});
+ const {data,error}=await (action==='config'||action==='status'?bounded(action==='config'?'config':'remote',request):request());
  if(error){
   // FunctionsHttpError keeps the error code in a Response. Never expose raw
   // server payloads, push endpoints or authentication keys in the UI.
@@ -115,12 +122,13 @@ function unbase64url(value){
  return Uint8Array.from(decoded,c=>c.charCodeAt(0));
 }
 async function currentSubscription(){
- const registration=await navigator.serviceWorker.getRegistration(SCOPE);
- return registration?.pushManager?await registration.pushManager.getSubscription():null;
+ const registration=await bounded('worker',()=>navigator.serviceWorker.getRegistration(SCOPE));
+ return registration?.pushManager?await bounded('subscription',()=>registration.pushManager.getSubscription()):null;
 }
 async function refresh(){
  if(busy)return;
- const wds=words();lastProfile=profile();publicKey='';
+ const wds=words(),target=profile(),id=++refreshId;publicKey='';
+ const current=()=>id===refreshId&&profile()===target&&!busy;
  $('ncPushTitle').textContent=wds.status;$('ncPushDescription').textContent=wds.intro;
  $('ncPushCheck').textContent=wds.support;$('ncPushEnable').textContent=wds.enable;
  $('ncPushDisable').textContent=wds.disable;$('ncPushTest').textContent=wds.test;
@@ -128,17 +136,22 @@ async function refresh(){
  if(!supports()){status(wds.unsupported);return}
  if(w.Notification.permission==='denied'){status(wds.denied);return}
  try{
+  progress('config');
   const result=await invoke('config');
-  if(profile()!==lastProfile)return;
+  if(!current())return;
   if(typeof result.publicKey!=='string'||result.publicKey.length<60)throw Error('no_key');
   publicKey=result.publicKey;
+  progress('subscription');
   const sub=await currentSubscription();
+  if(!current())return;
   if(!sub){toggle(true,false);status(wds.off);return}
+  progress('remote');
   const remote=await invoke('status',{endpoint:sub.endpoint});
-  if(profile()!==lastProfile)return;
+  if(!current())return;
   toggle(true,remote.subscribed===true);
   status(remote.subscribed===true?wds.on:wds.off);
  }catch(err){
+  if(!current())return;
   const e=String(err?.message||'');
   status(e==='login'?wds.login:registrationIssue('server',err));
   toggle(false);
@@ -154,6 +167,8 @@ function registrationIssue(phase,err){
   invalid_subscription_keys:['The browser did not supply valid push encryption keys.','A böngésző nem adott érvényes push-titkosítási kulcsokat.'],
   unsupported:['The required push feature is missing. Update Samsung Internet.','A szükséges push-funkció hiányzik. Frissítsd a Samsung Internetet.']
  };
+ if(code.startsWith('timeout_')&&stepText[code.slice(8)])return stepName(code.slice(8))+(english?' timed out. Retry the check.':' időtúllépés. Indítsd újra az ellenőrzést.');
+ if(code==='profile_changed')return english?'Profile changed. Check again.':'Profilváltás történt. Indítsd újra az ellenőrzést.';
  if(map[code])return map[code][english?0:1];
  if(phase==='permission'||name==='NotAllowedError'||name==='SecurityError')
   return english?'Android or Samsung Internet blocked notifications. Check both app and site permissions.':'Az Android vagy a Samsung Internet tiltja az értesítéseket. Ellenőrizd az alkalmazás- és webhelyengedélyeket.';
@@ -169,27 +184,28 @@ async function enable(){
  if(busy||!publicKey||!supports())return;
  const target=profile(),wds=words();
  if(w.Notification.permission==='denied'){status(wds.denied);return}
- busy=true;toggle(false);status(wds.loading);
+ busy=true;++refreshId;toggle(false);progress('permission');
  let stage='permission',completed=false,granted=false;
  try{
   // Samsung Internet may reject a second permission prompt even if granted.
   // New permission is requested ONLY by the actual enable-button click.
-  const permission=w.Notification.permission==='granted'?'granted':await w.Notification.requestPermission();
+  const permission=w.Notification.permission==='granted'?'granted':await bounded('permission',()=>w.Notification.requestPermission(),30000);
   if(permission!=='granted'){status(wds.blocked);return}
   granted=true;
   if(profile()!==target)throw Error('profile_changed');
-  stage='worker';
-  const registration=await navigator.serviceWorker.register(SW,{scope:SCOPE});
+  stage='worker';progress('worker');
+  const registration=await bounded('worker',()=>navigator.serviceWorker.register(SW,{scope:SCOPE}));
   if(!registration?.pushManager)throw Error('unsupported');
-  stage='subscribe';
-  const existing=await registration.pushManager.getSubscription();
-  const subscription=existing||await registration.pushManager.subscribe({
+  stage='subscribe';progress('subscription');
+  const existing=await bounded('subscription',()=>registration.pushManager.getSubscription());
+  const subscription=existing||await bounded('subscription',()=>registration.pushManager.subscribe({
    userVisibleOnly:true,applicationServerKey:unbase64url(publicKey)
-  });
+  }),30000);
   if(!subscription?.endpoint||typeof subscription.toJSON!=='function')throw Error('unsupported');
   const keys=subscription.toJSON()?.keys;
   if(!keys?.p256dh||!keys?.auth)throw Error('invalid_subscription_keys');
-  stage='server';
+  if(profile()!==target)throw Error('profile_changed');
+  stage='server';progress('save');
   await invoke('subscribe',{endpoint:subscription.endpoint,keys});
   if(profile()!==target)return;
   completed=true;status(wds.registered);
@@ -198,7 +214,7 @@ async function enable(){
   busy=false;
   // Never erase a failure instantly with the old unconditional refresh().
   if(completed)void refresh();
-  else toggle(granted&&!!publicKey,false);
+  else toggle(!!publicKey&&w.Notification.permission!=='denied',false);
  }
 }
 async function disable(){
@@ -222,8 +238,8 @@ async function test(){
   if(!sub)throw Error('missing_subscription');
   const result=await invoke('test',{endpoint:sub.endpoint});
   status(result.delivered>0?words().sent:words().sendFailed);
- }catch(_){status(words().sendFailed)}
- finally{busy=false;w.setTimeout(()=>{void refresh()},2500)}
+ }catch(err){status(String(err?.message)==='rate_limited'?(en()?'Test limited to once per 60 seconds.':'Próbaüzenet 60 másodpercenként egyszer küldhető.'):String(err?.message||'').startsWith('timeout_')?registrationIssue('server',err):words().sendFailed)}
+ finally{busy=false;toggle(true,true)}
 }
 function init(){
  if(initialized||!$('ncPushTitle'))return;initialized=true;
