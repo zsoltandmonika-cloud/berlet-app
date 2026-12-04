@@ -1,4 +1,5 @@
 import { arrivalCoverage } from "./arrival-shadow-coverage-v1.mjs";
+import { resolvedArrivalCoverage } from "./arrival-resolved-shadow-v1.mjs";
 /* Smart Arrival v793 preview: BKK GTFS-RT VehiclePositions -> scoped JSON.
  * Secret BKK_API_KEY stays in Supabase Edge Function environment.
  * Public status checks never fetch the upstream feed. Live requests verify Supabase Auth JWT.
@@ -284,6 +285,8 @@ async function fetchLive():Promise<Record<string,unknown>>{
  if(Date.now()>=Date.parse("2026-12-04T20:40:00Z")&&Date.now()<Date.parse("2026-12-04T22:40:00Z")&&Deno.env.get("HH_ARRIVAL_SHADOW_V1")!=="0"){
   try{console.info("HH_ARRIVAL_SHADOW_V1",JSON.stringify(arrivalCoverage(feed,Date.now())))}
   catch(_){/* Diagnostics must not disrupt existing BKK responses. */}
+  try{console.info("HH_ARRIVAL_RESOLVED_V1",JSON.stringify(resolvedArrivalCoverage(feed,Date.now())))}
+  catch(_){/* Resolved audit is isolated, no effect on existing BKK responses. */}
  }
  const seen=new Set<string>();
  const vehicleMatchRows=new Map<string,DelayRow[]|null>();
