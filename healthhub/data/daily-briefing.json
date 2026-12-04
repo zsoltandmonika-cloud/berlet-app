@@ -1,226 +1,226 @@
 {
   "schemaVersion": 1,
-  "date": "2026-12-01",
-  "generatedAt": "2026-12-01T23:45:38+01:00",
-  "headline": "A reggel fő témái: Jensen Huang tells US Congress he doesn't believe he gave sensitive information to alleged China spy; Israeli extremists set fire to West Bank churches as US envoy condemns 'disgusting acts'",
+  "date": "2026-12-04",
+  "generatedAt": "2026-12-04T15:58:16+01:00",
+  "headline": "A reggel fő témái: Five killed in explosives accident at Russian nuclear centre, officials say; Trump defends Jensen Huang day after Nvidia CEO's grilling in Congress",
   "sections": [
     {
       "id": "executive",
       "title": "Vezetői összefoglaló",
       "items": [
-        "BBC World: Jensen Huang tells US Congress he doesn't believe he gave sensitive information to alleged China spy",
-        "BBC World: Israeli extremists set fire to West Bank churches as US envoy condemns 'disgusting acts'",
-        "BBC World: Spain's vote-winner vows to govern but not cling to power at all costs",
-        "BBC World: UN says Israel and Hezbollah may have committed war crimes in Lebanon conflict"
+        "BBC World: Five killed in explosives accident at Russian nuclear centre, officials say",
+        "BBC World: Trump defends Jensen Huang day after Nvidia CEO's grilling in Congress",
+        "BBC World: Hong Kong influencer Abby Choi's ex-husband and in-laws convicted of her brutal murder",
+        "BBC World: BBC boss warns of 'real jeopardy' for UK media as licence fee decision looms"
       ]
     },
     {
       "id": "overnight",
       "title": "Éjszakai fejlemények",
       "items": [
-        "BBC World: Jensen Huang tells US Congress he doesn't believe he gave sensitive information to alleged China spy",
-        "BBC World: Israeli extremists set fire to West Bank churches as US envoy condemns 'disgusting acts'",
-        "BBC World: Spain's vote-winner vows to govern but not cling to power at all costs"
+        "BBC World: Five killed in explosives accident at Russian nuclear centre, officials say",
+        "BBC World: Trump defends Jensen Huang day after Nvidia CEO's grilling in Congress",
+        "BBC World: Hong Kong influencer Abby Choi's ex-husband and in-laws convicted of her brutal murder"
       ]
     },
     {
       "id": "geopolitics",
       "title": "Külpolitika / Geopolitika",
       "items": [
-        "BBC World: Jensen Huang tells US Congress he doesn't believe he gave sensitive information to alleged China spy",
-        "BBC World: Israeli extremists set fire to West Bank churches as US envoy condemns 'disgusting acts'",
-        "BBC World: Spain's vote-winner vows to govern but not cling to power at all costs"
+        "BBC World: Five killed in explosives accident at Russian nuclear centre, officials say",
+        "BBC World: Trump defends Jensen Huang day after Nvidia CEO's grilling in Congress",
+        "BBC World: Hong Kong influencer Abby Choi's ex-husband and in-laws convicted of her brutal murder"
       ]
     },
     {
       "id": "hungary",
       "title": "Magyarország",
       "items": [
-        "Telex: Eladó a magyar Tesco, egy komoly magyar érdeklődő maradt - Telex",
-        "Forbes Magyarország: Magyar Péter az év embere: 22 oldalas interjú - Forbes Magyarország",
-        "Magyarország Kormánya: Döntött a kormány a jövő évi hulladékgazdálkodási díjakról - Magyarország Kormánya"
+        "| hvg.hu: Gazdaság: Kapitány István szerint jövő novemberre Magyarország le tud válni az orosz gázról - | hvg.hu",
+        "Magyarország Kormánya: Elindítja az alkotmányozás folyamatáról szóló társadalmi párbeszédet a kormány - Magyarország Kormánya",
+        "Pénzcentrum: Februárra fizetésképtelenné válhat Magyarország egyik legjobb színházi társulata: 70 millió forint hiányzik a működéshez - Pénzcentrum"
       ]
     },
     {
       "id": "economy",
       "title": "Gazdaság / Piacok",
       "items": [
-        "BBC Business: Jensen Huang tells US Congress he doesn't believe he gave sensitive information to alleged China spy",
-        "BBC Business: Ford to end car production in Germany after more than 100 years",
-        "BBC Business: Discount retailer Poundstretcher up for sale, boss tells staff"
+        "BBC Business: OECD upgrades UK growth outlook but says inflation risks remain",
+        "BBC Business: Surprise 6,000 fall in US jobs in November ahead of Fed rate decision",
+        "BBC Business: The biggest revelations of Jensen Huang's week in Washington"
       ]
     },
     {
       "id": "technology",
       "title": "Technológia / AI",
       "items": [
-        "BBC Technology: Jensen Huang tells US Congress he doesn't believe he gave sensitive information to alleged China spy",
-        "BBC Technology: Canada warns some public websites may go offline after AI cyber threats",
-        "BBC Technology: How Nvidia became a money-making machine worth trillions"
+        "BBC Technology: Tech giants agree to 10 rules for AI development after meeting with the King",
+        "BBC Technology: Jensen Huang says AI chips were smuggled into China in bruising Senate hearing",
+        "BBC Technology: Game companies told to do more to protect children from loot boxes"
       ]
     },
     {
       "id": "risks",
       "title": "Mai kockázatok",
       "items": [
-        "Figyelmi pont: UN says Israel and Hezbollah may have committed war crimes in Lebanon conflict (BBC World).",
-        "Figyelmi pont: Below-inflation public sector pay would be a 'disgrace', union says (BBC Business).",
-        "Figyelmi pont: Canada warns some public websites may go offline after AI cyber threats (BBC Technology)."
+        "Figyelmi pont: BBC boss warns of 'real jeopardy' for UK media as licence fee decision looms (BBC World).",
+        "Figyelmi pont: Kapitány István elárulta, mikorra készülhet fel Magyarország az orosz gáz és olaj leváltására - Portfolio.hu (Portfolio.hu).",
+        "Figyelmi pont: OECD upgrades UK growth outlook but says inflation risks remain (BBC Business)."
       ]
     },
     {
       "id": "watch",
       "title": "Mi számít igazán / Figyelmi szint",
       "items": [
-        "BBC World: Jensen Huang tells US Congress he doesn't believe he gave sensitive information to alleged China spy",
-        "BBC World: Israeli extremists set fire to West Bank churches as US envoy condemns 'disgusting acts'"
+        "BBC World: Five killed in explosives accident at Russian nuclear centre, officials say",
+        "BBC World: Trump defends Jensen Huang day after Nvidia CEO's grilling in Congress"
       ]
     }
   ],
   "sources": [
     {
-      "title": "Jensen Huang tells US Congress he doesn't believe he gave sensitive information to alleged China spy",
+      "title": "Five killed in explosives accident at Russian nuclear centre, officials say",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/cj5y12ge4rd3o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-01"
+      "url": "https://www.bbc.co.uk/news/articles/c8zx9325q13eo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-04"
     },
     {
-      "title": "Israeli extremists set fire to West Bank churches as US envoy condemns 'disgusting acts'",
+      "title": "Trump defends Jensen Huang day after Nvidia CEO's grilling in Congress",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/cmn907005893o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-01"
+      "url": "https://www.bbc.co.uk/news/articles/cm4gn0k3yl1do?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-04"
     },
     {
-      "title": "Spain's vote-winner vows to govern but not cling to power at all costs",
+      "title": "Hong Kong influencer Abby Choi's ex-husband and in-laws convicted of her brutal murder",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/cm1ew48pzg1jo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-01"
+      "url": "https://www.bbc.co.uk/news/articles/ckm2my74gn6ro?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-04"
     },
     {
-      "title": "UN says Israel and Hezbollah may have committed war crimes in Lebanon conflict",
+      "title": "BBC boss warns of 'real jeopardy' for UK media as licence fee decision looms",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/cqj6l9z18rn5o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-01"
+      "url": "https://www.bbc.co.uk/news/articles/cm5y1526nr29o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-04"
     },
     {
-      "title": "Mass trial of more than 560 alleged gang members begins in El Salvador",
+      "title": "Exiled opposition leader Edmundo González returns to Venezuela",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/cmn50lx161g2o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-01"
+      "url": "https://www.bbc.co.uk/news/articles/c3702117kdj5o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-04"
     },
     {
-      "title": "More than 220 migrants die after boat capsizes off Mauritania, official says",
+      "title": "Carney abandons 2030 climate target as his major projects bill advances",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/cqkg7d1z4yv1o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-01"
+      "url": "https://www.bbc.co.uk/news/articles/cmdx1jkl51wlo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-04"
     },
     {
-      "title": "New Ghana banknote to be changed after complaints it featured wrong sister",
+      "title": "Number of billionaires hits record high, banking giant says",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/cm62pd9ey59zo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-01"
+      "url": "https://www.bbc.co.uk/news/articles/cm742wxl49p1o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-04"
     },
     {
-      "title": "Ex-president Duterte defence dismiss death squad accusations as 'folklore'",
+      "title": "Young Africans increasingly keen to study and work in China, report shows",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/ckjwjy312ql3o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-01"
+      "url": "https://www.bbc.co.uk/news/articles/cvze7jj07lexo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-04"
     },
     {
-      "title": "Eladó a magyar Tesco, egy komoly magyar érdeklődő maradt - Telex",
-      "publisher": "Telex",
-      "url": "https://news.google.com/rss/articles/CBMikAFBVV95cUxQY2hJN3Z4STQ2MzYwamNkekw0Q1Z0TG04d0dSbzUwY0pyUDl6M3dYZ3p3a2wySWtFbjB0anFaZi1TOW93RXp5NC0tWlZ2QnN1b3UwdEg0UDJRQURtMzUzeFpOQkN5elJSc2FCTzRvVW82ME5xd1pwa2sxSjVzMmMyT25pZVZYRGpTS3VxM0YwUDE?oc=5",
-      "publishedAt": "2026-12-01"
+      "title": "Gazdaság: Kapitány István szerint jövő novemberre Magyarország le tud válni az orosz gázról - | hvg.hu",
+      "publisher": "| hvg.hu",
+      "url": "https://news.google.com/rss/articles/CBMihgFBVV95cUxPS0NiQzFodnRSc2NjNS1hT3FfZWNQYlFKMnd0cG5rcUhsRDRnMklzMnhOZVhncjI0V1JEVFJqeFVhTGxOMDhDelVSM2RhOTdmUHl6RC1tSmpJZ0dIS2lDSkxvVG5RNDZFcXk2bzFRSnprWTd6YjlqdjVtOGN1ZXhUd1Y3NVRpQQ?oc=5",
+      "publishedAt": "2026-12-04"
     },
     {
-      "title": "Magyar Péter az év embere: 22 oldalas interjú - Forbes Magyarország",
-      "publisher": "Forbes Magyarország",
-      "url": "https://news.google.com/rss/articles/CBMia0FVX3lxTE90aloyTVVNWFB4VWpLWVI1QVgyWFBpbjhOVm40eEdNN1Zja2VYVkNCclQ5YVJUY1BIV0lFYy0zMFJKcGV0MzJSdG84MHBhRmRNQmZWbmI5Sm9qcTZjeUZVcVR3QW5GbnFfZWR3?oc=5",
-      "publishedAt": "2026-12-01"
-    },
-    {
-      "title": "Döntött a kormány a jövő évi hulladékgazdálkodási díjakról - Magyarország Kormánya",
+      "title": "Elindítja az alkotmányozás folyamatáról szóló társadalmi párbeszédet a kormány - Magyarország Kormánya",
       "publisher": "Magyarország Kormánya",
-      "url": "https://news.google.com/rss/articles/CBMiiwFBVV95cUxPVkR0VlBESktFa1ZJU3czQkl1V2t3Tl9MWTJjWk4zdXdDOTU2a1dqdlZSMzVvX2ZURXhKN3VkUjA3c1BWbzA3cGJjWWhHRThYWUQwZXJBTWRkZy1xbWlCcjlwaFA4QnJxMkhJMWR2WHhsWll0bHNxVFVIRk10RmNFTUwzVmFKYldmVHg0?oc=5",
-      "publishedAt": "2026-12-01"
+      "url": "https://news.google.com/rss/articles/CBMipgFBVV95cUxOTDlVLTg3SWFzS3lNSGtmeHFzcmdOckVHYTdOZloxVjZjdXc4dFBZbDdDQ01mOHU4UTdYZWFManVkMlBCYnMwejVWV2o4R2dwMWNGTHNxbUdYTlBQbm1hSzk5MVBpVEJ1SzdsR0FXR3JRcTNGcVJ4WFdWOGJTQXA4T1NyVlNxMjVkR0k2bDJpdkJXS1ozQ21Qa0hMUXgwZ1E2RU9Sb3p3?oc=5",
+      "publishedAt": "2026-12-04"
     },
     {
-      "title": "Orbán Viktor: Megkezdődött Magyarország kiárusítása! - Növekedés.hu",
-      "publisher": "Növekedés.hu",
-      "url": "https://news.google.com/rss/articles/CBMiowFBVV95cUxPcUV2REpPczE1UUFWRTZxRUg4SXM3QUtRYTdwYVRkZFMzYUJReE4tYTdOZUZxWUdxMWlqcEtDNDVFcDZnUzNqUzhHMkkxcGozWG9jZE56UC1oSGNzX29LVFgxcXZSMkVQS3JiQzFzVEZsNE1CcG9hUGREdl9wWkZJbkhKY0ZIa05fRzZFanJGTzM0bzg4YWk2ZnE1RzJPRGVRaGhV?oc=5",
-      "publishedAt": "2026-12-01"
+      "title": "Februárra fizetésképtelenné válhat Magyarország egyik legjobb színházi társulata: 70 millió forint hiányzik a működéshez - Pénzcentrum",
+      "publisher": "Pénzcentrum",
+      "url": "https://news.google.com/rss/articles/CBMihAJBVV95cUxOVXVKUmpKSXA2Y0h3NVVfVHlfT0JfX09VaU5xUFFJVExmcDNqRXJzQjlPQVR2NXVnaXJRQ1pMNHd4ak1HbEUxTzB6dGVCaVVhNWROckh2Q0Zvemp5ajRNV3E0R055TUtaVzdtM1VFcUVDcEJYeVo0NzlVMWhNOG1qTHBpLUdTY1oza2V3eEEzLThHNDBuaDAxSWszTS1KQmg1RjdtSE1PTWtQcmlfM1Fmalh3bGR6bTYzTnlVMzFXS1VTamZFdFl2T25nSUtqNUxac1RnWVF2eHJnYmU2bi1BSnA5VUUtMWVwaEFNbENWUzBjdzU1ajNYWnQ3dlRQU0ZKWllIQQ?oc=5",
+      "publishedAt": "2026-12-04"
     },
     {
-      "title": "Európa egyik legmodernebb szennyvíztisztító telepét alakította ki a SWIETELSKY Magyarország Cegléden - Magyar Építők",
-      "publisher": "Magyar Építők",
-      "url": "https://news.google.com/rss/articles/CBMi4AFBVV95cUxPd1NjZEpudEhyMjR5TGxUM09iaVdNZWRtN29QWG1QN1dqdHMxaHF3cm5vWHJ6TmRqeFJER0FBMmZKaFpKQ3ZPcUItTldjQXVibzljRGgyM1R1X3NEQ3RVdHZOMDBwRmZibnoyZGNxNTl0bzZPM3VJRGFkWEtYSjg1ck1YQWpWYWpaRGJMRUFnNk5jYlpiNjdNUWtaeXNBdGJhQjFYSVJFTnJfRXBhMGJIODFzX1ZOOGtXVUt5MnVJNDVTbjRlQUFvT3ZmSWRraUhQSUdhZFVuRVlpck9TTzhtZQ?oc=5",
-      "publishedAt": "2026-12-01"
-    },
-    {
-      "title": "Gazdaság - Orbán Viktor: Magyarország kiárusítása megkezdődött - Index.hu",
-      "publisher": "Index.hu",
-      "url": "https://news.google.com/rss/articles/CBMiogFBVV95cUxOSlhmOFZKUUdPZU9TbHhPby0wbVh3WTNSa0RrM0NCMmxQV183OXV6V01hWEUtVW50WVFQN0VuT2lFMmpESWRMdlFOMUI5cFNXeDd2TXZlSUJkT3ZydzRjZ2hxYVBtSzA0UGFTVVo0Rk1RT2QyeEJwazJXV0NtLXZ3UmhqWFRiSm15Y3JrcV9VbTVnYWdOMEFpVTFZMVBxZjMtcmc?oc=5",
-      "publishedAt": "2026-12-01"
-    },
-    {
-      "title": "Orbán Viktor: „Magyarország kiárusítása megkezdődött” - Infostart",
+      "title": "Itt a fontos dátum: Magyarország 11 hónap múlva „jönne le” az orosz gázról - Infostart",
       "publisher": "Infostart",
-      "url": "https://news.google.com/rss/articles/CBMilAFBVV95cUxOaVNLVWxpdS16UG1mWC1HSHRfSUl0Y3R4OTV6VkxZVmFXMEVSNkgzQjJQNWNJdXZrSWs0MEcwSEpEWFRCdFR5N3FXd3RNa0xoXzlXbHNfUEhfRzZUbkU0eUo0bTYxNmZPckRXaV9qTU9BVEl4MWcwcGN4Mm1Ma2xTa3FJWFdZNmlIdFhsRGk5NXg0OEht?oc=5",
-      "publishedAt": "2026-12-01"
+      "url": "https://news.google.com/rss/articles/CBMisAFBVV95cUxNV2Zrdk9uRWJKOW52Ym9LOHRlcDhrNkdQMkJ3Vkl4aU1ITjhldDlINTdpbk96TS1iS0w1NmZMT2NtYlNTNFA3c3JxcDNOZlJqUkJXOXJkRThKa0E1eUM2N1R6SUlSMXpRUzlJcE16MWdSazZWbzlLTmk0NHBfVnpFdEJORlQxVDlteHdFeHFLTGdUeTlSTzQwOUJtejVEcExNVEJ2V1NMalAxejYwTDRjSQ?oc=5",
+      "publishedAt": "2026-12-04"
     },
     {
-      "title": "Az EU Szolidaritási Alapjából 2,2 milliárd forint előleget kap Magyarország az aszály és az erdőtüzek utáni helyreállításra - 444",
-      "publisher": "444",
-      "url": "https://news.google.com/rss/articles/CBMi4gFBVV95cUxNajNWa1BXQWtTSWVkYmRxallsVFBTeVMxY2tqZ1IxWkgxaVVidkN2bGpOam9IMlhjZ2xVTGVqMTBIWWUxQ3Zfbmx2MlVRSVc3RjR4OURteUFWLUZZVVdlYTVTVzNCd1REaGtmV0lwSWlUQk9VTVV4ekU0WElQaXFKdHZTX3lUaWlOZlc4OEZsblR4U0otS0RDTWJrcXA3d0Q4Q0xwXzg2RkpIc3luRWJkdDJYSFlOeDJNaWlBOXNFblozMko5SWUzTmNGU0tuV2wtQmVwMFkwc1FQZzRtTnNlMDhB?oc=5",
-      "publishedAt": "2026-12-01"
+      "title": "G7: Lengyelország elvesztheti, Magyarország megnyerheti az ukrán dolgozókat - Telex",
+      "publisher": "Telex",
+      "url": "https://news.google.com/rss/articles/CBMihgFBVV95cUxQZy1tX0F3OHI1RGw2OFQtM2xPMGlWTko5SDVEUUxMRTlDWHJfWnZ4Z2xPa0RCd3YwT3BYLTd6Y2NFV2hvcU9uMzlmTEhzNGdjS29adl9uMmdFLTg5YXp0UjRBTmItODNKVXNyOFY5Q2pWbTlVSi12VURVd25UaFJMbWlaU0RqQQ?oc=5",
+      "publishedAt": "2026-12-04"
     },
     {
-      "title": "Ford to end car production in Germany after more than 100 years",
+      "title": "Tovább erősödhet az együttműködés Ausztria és Magyarország között Baka András szerint - Nemzeti Hírügynökség",
+      "publisher": "Nemzeti Hírügynökség",
+      "url": "https://news.google.com/rss/articles/CBMirgFBVV95cUxOWlZ0V0c3NExGWWxneGdmZzRQN3otQ3Z1eHRYb2h0WFYxMEJ4T3lrQmllMzB3VzhPUndVRjY5NFliaU05UHVhaXZKV3R0cFREbm1vZXoyQnQ3VjlPejN2OTlYMS1qT2ZSenVQTzJiS19FLVpTWFpVVnVuVll3YXBvRENPcEZybFZVVHUyeVFvLTdOc2Y0N2NMWW04RDRXRHVfd3hLa0tYRVVlOFB3X0E?oc=5",
+      "publishedAt": "2026-12-04"
+    },
+    {
+      "title": "Gazdaság - Kapitány István: 2027 novemberére Magyarország leválhat az orosz gázról - Index.hu",
+      "publisher": "Index.hu",
+      "url": "https://news.google.com/rss/articles/CBMiugFBVV95cUxONFJWcTVmM2szR0Y2aF92bzBDT05RMThqdmVDb25IakZ6Qy1pNHZzdEN2ZmlPclZ5U011RUhGVEM2OVFnNzA0UU5rX0x6emNOM3J3Rk84Q0VzS19jdDZ0ZjZveEJYcGRPLTh3b0JwTFFUbUhpN1hwcDVORU91M3R3SGpnczFJMlVGd19FVmR6S3h1cy1QekxzRThyRm9zaUFVanJ2TVdfdFFJallVVWhqbXVWOGFNdUsza1E?oc=5",
+      "publishedAt": "2026-12-04"
+    },
+    {
+      "title": "Kapitány István elárulta, mikorra készülhet fel Magyarország az orosz gáz és olaj leváltására - Portfolio.hu",
+      "publisher": "Portfolio.hu",
+      "url": "https://news.google.com/rss/articles/CBMi3wFBVV95cUxNb2d2SFlpaS1XTTdtR1NjX1k1VU5NNjRlMDZNaV9WTExveFEtMUl2X1Z4M2tHOVVSM09Ea0NMUHJTX18wZGVBVzlYT2F2dmFRSzRzVTl1QkNqaGRHQjd4TDZDUUZDZ1pha3FFeERjYWFfRXpRWVEwbjlJN0RMUFZoR0tvaTJ0WDduYXd6YUp6cUczcGhNaEZ1WW13MkdTbExUYl8tdWZoNXY0TVdJbmFYYm1rU1h3anpXR1JQSV9tbzY3YlQ5cG1sM2VVMkhvUTFxWGU3bmc0SVVhektDT1dj0gHfAUFVX3lxTE1vZ3ZIWWlpLVdNN21HU2NfWTVVTk02NGUwNk1pX1ZMTG94US0xSXZfVngza0c5VVIzT0RrQ0xQclNfXzBkZUFXOVhPYXZ2YVFLNHNVOXVCQ2poZEdCN3hMNkNRRkNnWmFrcUV4RGNhYV9FelFZUTBuOUk3RExQVmhHS29pMnRYN25hd3phSnpxRzNwaE1oRnVZbXcyR1NsTFRiXy11Zmg1djRNV0luYVhibWtTWHdqeldHUlBJX21vNjdiVDlwbWwzZVUySG9RMXFYZTduZzRJVWF6S0NPV2M?oc=5",
+      "publishedAt": "2026-12-04"
+    },
+    {
+      "title": "OECD upgrades UK growth outlook but says inflation risks remain",
       "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/crly5z4ppvjko?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-01"
+      "url": "https://www.bbc.co.uk/news/articles/ckj05n9p4v3mo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-04"
     },
     {
-      "title": "Discount retailer Poundstretcher up for sale, boss tells staff",
+      "title": "Surprise 6,000 fall in US jobs in November ahead of Fed rate decision",
       "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/c5kg7drm3gv0o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-01"
+      "url": "https://www.bbc.co.uk/news/articles/c5y4jgzp8n3mo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-04"
     },
     {
-      "title": "How Nvidia became a money-making machine worth trillions",
+      "title": "The biggest revelations of Jensen Huang's week in Washington",
       "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/cmlywr43871do?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-01"
+      "url": "https://www.bbc.co.uk/news/articles/cw1l0r63np6qo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-03"
     },
     {
-      "title": "Thames Water's lenders submit last ditch rescue plan",
+      "title": "Silly, practical or thoughtful - what makes the best Secret Santa gift?",
       "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/cqy4jpx8l1g3o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-01"
+      "url": "https://www.bbc.co.uk/news/articles/c8e39xwq0q35o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-04"
     },
     {
-      "title": "Anthropic says it has found theoretical weaknesses in encryption technology",
+      "title": "Why people see totally different social media comments",
       "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/c6y80vl349zko?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-01"
+      "url": "https://www.bbc.co.uk/news/articles/cwn70dlxn31vo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-04"
     },
     {
-      "title": "Post Office Horizon scandal victim calls for action as inquiry focuses on 15 suspects",
+      "title": "Jensen Huang says AI chips were smuggled into China in bruising Senate hearing",
       "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/cw9876v28l8no?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-01"
+      "url": "https://www.bbc.co.uk/news/articles/cmrrgn7k29wdo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-04"
     },
     {
-      "title": "Below-inflation public sector pay would be a 'disgrace', union says",
+      "title": "Bitcoin hits two-year low over AI encryption fears",
       "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/cw8083nzje0jo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-01"
+      "url": "https://www.bbc.co.uk/news/articles/cw5y12262y5no?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-04"
     },
     {
-      "title": "Canada warns some public websites may go offline after AI cyber threats",
+      "title": "Tech giants agree to 10 rules for AI development after meeting with the King",
       "publisher": "BBC Technology",
-      "url": "https://www.bbc.co.uk/news/articles/cqpv9dyxm4e3o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-01"
+      "url": "https://www.bbc.co.uk/news/articles/cq4gnw481y3mo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-04"
     }
   ]
 }
