@@ -17,7 +17,9 @@ test('actual static GTFS: all daytime pilot-window Bóbita trips resolve in corr
   if(Number(time.hour)<17||Number(time.hour)>=19)continue;
   const q={tripId:t[1],rawRouteId:'2600',startDate:d.year+d.month+d.day,directionId:1,rawStopId:'F00630',stopSequence:3,observedMs:st[1]*60000};
   const match=resolve(q);assert.ok(match,t[1]);assert.equal(match.stopId,'F00630');
+  assert.equal(resolve({...q,directionId:null})?.directionId,1);
   assert.equal(resolve({...q,directionId:0}),null);
+  assert.equal(resolve({...q,directionId:2}),null);
   assert.equal(resolve({...q,rawStopId:'F00631'}),null);
   assert.equal(resolve({...q,startDate:null}),null);
   assert.equal(resolve({...q,tripId:'unknown-fixture'}),null);
