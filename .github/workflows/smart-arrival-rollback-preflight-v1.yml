@@ -1,0 +1,59 @@
+name: Smart Arrival v1 - read-only rollback preflight
+on:
+  push:
+    branches: [feature/smart-arrival-alert-poc-v1]
+    paths: ['.github/workflows/smart-arrival-rollback-preflight-v1.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: smart-arrival-rollback-preflight
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.122.1
+      - name: Validate staged JavaScript
+        run: |
+          node --test healthhub/tests/smart-arrival-alert-core-v1.test.mjs healthhub/tests/smart-arrival-alert-gtfs-v1.test.mjs healthhub/tests/smart-arrival-alert-pilot-resolver-v1.test.mjs healthhub/tests/smart-arrival-alert-shadow-v1.test.mjs healthhub/tests/smart-arrival-dispatch-poc-v1.test.mjs healthhub/tests/smart-arrival-shadow-coverage-v1.test.mjs healthhub/tests/smart-arrival-end-to-end-poc-v1.test.mjs
+      - name: Retrieve deployed source in disposable cloud runner
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "${SUPABASE_ACCESS_TOKEN:-}" || { echo "::error::Existing deployment credential unavailable"; exit 1; }
+          temp="$(mktemp -d)"
+          trap 'rm -rf "$temp"' EXIT
+          cd "$temp"
+          supabase --version
+          supabase init > /dev/null
+          help="$(supabase functions download --help)"
+          if ! grep -q -- '--project-ref' <<< "$help"; then
+            echo "::error::Pinned CLI does not offer expected project-ref flag"
+            exit 1
+          fi
+          docker info --format '{{.ServerVersion}}'
+          # Default CLI download uses local unbundling; do not use --use-api.
+          # No deploy, link, secret changes, cron or database writes.
+          if ! supabase functions download hh-bkk-live-v793-preview --project-ref vhsrupphzcjkdrusonzh > "$temp/download.log" 2>&1; then
+            echo "::error::Official CLI download failed; production remains untouched"
+            exit 1
+          fi
+          source="$temp/supabase/functions/hh-bkk-live-v793-preview/index.ts"
+          test -f "$source" || { echo "::error::Downloaded entrypoint missing"; exit 1; }
+          git -C "$GITHUB_WORKSPACE" show 7475f5d22b899bb720a26a5ea076685b0a64a748:supabase/functions/hh-bkk-live-v793-preview/index.ts > "$temp/expected.ts" || { echo "::error::Baseline commit unavailable in checkout"; exit 1; }
+          cmp -s "$source" "$temp/expected.ts" || { echo "::error::Live source differs from known baseline; rollback unverified"; exit 1; }
+          echo "Entry point matches known baseline exactly"
+          # Only show count and digest, not source contents or secrets.
+          find "$temp/supabase/functions" -type f | wc -l
+          sha256sum "$source" | cut -d ' ' -f1
+          echo "Entry-point comparison PASS; dependency and deployment rollback still require review."
