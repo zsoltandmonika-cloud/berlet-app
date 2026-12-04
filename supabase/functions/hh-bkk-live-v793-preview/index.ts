@@ -279,8 +279,9 @@ async function fetchLive():Promise<Record<string,unknown>>{
  const now=Math.floor(Date.now()/1000);
  if(!Number.isFinite(timestamp)||timestamp<now-MAX_AGE_S||timestamp>now+10)throw new Error("bkk-feed-stale");
  const updates=await updatesPromise;
- // Disabled by default. Share the existing upstream sample; never perform a separate poll.
- if(Deno.env.get("HH_ARRIVAL_SHADOW_V1")==="1"){
+ // Bounded live shadow pilot: existing upstream sample only. No extra poll or notification.
+ // Auto-stop 2026-12-04 23:40 CET; HH_ARRIVAL_SHADOW_V1=0 is an optional kill switch.
+ if(Date.now()>=Date.parse("2026-12-04T20:40:00Z")&&Date.now()<Date.parse("2026-12-04T22:40:00Z")&&Deno.env.get("HH_ARRIVAL_SHADOW_V1")!=="0"){
   try{console.info("HH_ARRIVAL_SHADOW_V1",JSON.stringify(arrivalCoverage(feed,Date.now())))}
   catch(_){/* Diagnostics must not disrupt existing BKK responses. */}
  }
