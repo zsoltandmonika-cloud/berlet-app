@@ -1,0 +1,23 @@
+name: Smart Arrival v1 - background integration QA
+on:
+  push:
+    branches: [feature/smart-arrival-alert-poc-v1]
+    paths: ['.github/workflows/smart-arrival-background-qa-v1.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run existing and background integration tests
+        run: node --test healthhub/tests/smart-arrival-*.test.mjs
+      - name: Service worker syntax
+        run: node --check sh9/sw.js
