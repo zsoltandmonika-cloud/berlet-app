@@ -19,6 +19,8 @@ type RouteInfo={routeId:string,routeKey:string,mode:string};
 type RouteMap=Map<string,RouteInfo>;
 let routeCache:{at:number,map:RouteMap}|null=null;
 let feedCache:{at:number,payload:Record<string,unknown>}|null=null;
+// Compact pilot projections from the existing fetches, no separate BKK feed.
+let arrivalCatalogDoc:any=null,arrivalPlanDoc:any=null,arrivalFeed:any=null;
 
 function headers(request:Request){
  const origin=request.headers.get("origin");
@@ -54,6 +56,7 @@ async function routeMap():Promise<RouteMap>{
   }
  }
  if(ids.get("2600")?.routeKey!=="bus:260")throw new Error("route-map-pending");
+ arrivalCatalogDoc={schemaVersion:doc.schemaVersion,source:doc.source,generatedAt:doc.generatedAt,routes:doc.routes.filter((r:any)=>r.gtfsRouteIds?.includes('2600'))};
  routeCache={at:Date.now(),map:ids};
  return ids;
 }
@@ -137,8 +140,9 @@ async function loadPlan():Promise<PlannedIndex|null>{
    index.set(item[1],prior);
   }
   if(index.size<30)throw Error("plan-empty");
+  arrivalPlanDoc={schemaVersion:doc.schemaVersion,source:doc.source,generatedAt:doc.generatedAt,feedType:doc.feedType,timezone:doc.timezone,days:doc.days,trips:doc.trips.filter((t:any)=>Array.isArray(t)&&t[0]==='260')};
   planCache={at:Date.now(),data:index};return index;
- }catch(_){planCache={at:Date.now(),data:null};return null}
+ }catch(_){arrivalPlanDoc=null;planCache={at:Date.now(),data:null};return null}
 }
 type EstimatedDelay={seconds:number,routeKey:string,kind:"arrival"|"departure"};
 function plannedDelay(index:PlannedIndex|null,tripId:string,routeKey:string|null,
@@ -343,11 +347,36 @@ async function fetchLive():Promise<Record<string,unknown>>{
   delayCoverage:{feedAvailable:!!updates,stopLevel:updates?.stats.stopLevel||0,
    tripLevel:updates?.stats.tripLevel||0,estimated:updates?.stats.estimated||0,
    withDelay:vehicles.filter(v=>typeof v.delaySeconds==="number").length}};
+ arrivalFeed={header:feed.header,entity:(Array.isArray(feed.entity)?feed.entity:[]).filter((e:any)=>e?.vehicle?.trip?.routeId==='2600')};
  feedCache={at:Date.now(),payload};
  return payload;
 }
+// Dedicated authenticated scheduler path. It remains disabled without a separately provisioned secret.
+async function arrivalScheduler(req:Request){
+ const secret=Deno.env.get("HH_ARRIVAL_CRON_SECRET_V1");
+ if(!secret||secret.length<32)return reply(req,404,{ok:false,reason:"not-enabled"});
+ try{
+  const runtime=await import("./arrival-background-runtime-v1.mjs");
+  if(!await runtime.authorizedScheduler(req,secret))return reply(req,401,{ok:false,reason:"unauthorized"});
+  const base=Deno.env.get("SUPABASE_URL")||"";
+  let serverKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||"";
+  const modern=Deno.env.get("SUPABASE_SECRET_KEYS");
+  if(modern){try{const keys=JSON.parse(modern);if(typeof keys?.default==="string")serverKey=keys.default}catch(_){}}
+  if(!base||!serverKey)return reply(req,503,{ok:false,reason:"not-configured"});
+  const admin=createClient(base,serverKey,{auth:{persistSession:false,autoRefreshToken:false}});
+  const webpush=(await import("npm:web-push@3.6.7")).default;
+  const result=await runtime.runServerArrivalTick({admin,webpush,loadStatic:async()=>{
+   await Promise.all([routeMap(),loadPlan()]);
+   if(!arrivalPlanDoc||!arrivalCatalogDoc)return null;
+   const network=await runtime.fetchArrivalNetwork();
+   return network?[network,arrivalPlanDoc,arrivalCatalogDoc]:null;
+  },acquire:async()=>{await fetchLive();return arrivalFeed}});
+  return reply(req,200,{ok:true,...result});
+ }catch(_){return reply(req,503,{ok:false,reason:"arrival-unavailable"})}
+}
 Deno.serve(async req=>{
  if(req.method==="OPTIONS")return new Response("ok",{status:200,headers:headers(req)});
+ if(req.method==="POST"&&new URL(req.url).searchParams.get("arrivalScheduler")==="1")return arrivalScheduler(req);
  if(req.method!=="GET")return reply(req,405,{ok:false,reason:"method-not-allowed"});
  if(new URL(req.url).searchParams.get("status")==="1"){
   return reply(req,200,{ok:true,version:"793-preview",configured:!!Deno.env.get("BKK_API_KEY"),liveEndpoint:"auth-required"});
