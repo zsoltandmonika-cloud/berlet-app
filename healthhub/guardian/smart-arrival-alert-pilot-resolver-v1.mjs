@@ -13,13 +13,23 @@ export function createPilotResolver(network,timetable,catalog,now){
  if(patterns.length!==2||new Set(patterns.map(p=>p.directionId)).size!==2)return null;
  const norm=s=>typeof s==="string"?s.replace(/^BKK_/,""):"";
  const target=patterns.find(p=>p.headsign==="Harsánylejtő");
- if(!target||target.directionId!==1||target.stops.filter(s=>norm(s)==="F00630").length!==1)return null;
+ const opposite=patterns.find(p=>p.directionId===0);
+ if(!target||target.directionId!==1||target.stops.filter(s=>norm(s)==="F00630").length!==1||
+ !opposite||opposite.stops.filter(s=>norm(s)==="F00631").length!==1||
+ target.stops.includes("F00631")||opposite.stops.includes("F00630"))return null;
  const tz=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Budapest",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",hourCycle:"h23"});
  const index=new Map();
  for(const trip of timetable.trips){
   if(!Array.isArray(trip)||trip.length!==3||trip[0]!=="260"||typeof trip[1]!=="string"||!Array.isArray(trip[2])||trip[2].length<2)continue;
   const rows=trip[2];if(rows.some((s,i)=>!Array.isArray(s)||!norm(s[0])||!Number.isSafeInteger(s[1])||!Number.isSafeInteger(s[2])||s[1]>s[2]||(i>0&&s[1]<rows[i-1][2])))continue;
-  const matched=patterns.filter(p=>p.stops.length===rows.length&&p.stops.every((s,i)=>norm(s)===norm(rows[i][0])));
+  // Both regular 260 stop-pattern variants may share the same directional
+  // Bóbita platform. Verify the actual trip's ordered anchor stops, not an
+  // exact match to the one representative network pattern.
+  const stops=rows.map(s=>norm(s[0]));
+  const unique=s=>stops.filter(x=>x===s).length===1;
+  const toward=unique("F00630")&&unique("056124")&&!stops.includes("F00631")&&stops.indexOf("F00630")<stops.indexOf("056124");
+  const reverse=unique("F00631")&&unique("056124")&&!stops.includes("F00630")&&stops.indexOf("056124")<stops.indexOf("F00631");
+  const matched=patterns.filter(p=>p.directionId===1?toward:reverse);
   if(matched.length!==1)continue;
   // This pilot is restricted to regular daytime 260 trips. Existing v859 strips
   // service date and raw stop_sequence; no midnight/frequency/variant inference.
