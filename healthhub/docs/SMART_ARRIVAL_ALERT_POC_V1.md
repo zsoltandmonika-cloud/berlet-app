@@ -22,3 +22,10 @@ Pure selectArrival evaluator and raw GTFS normalization adapter, with 25 and 11 
 5. Universal route/direction/stop chooser and one-tap opt-in only after successful live pilot. UI state: off / armed / data unavailable / sent; no stale data marked as live.
 
 Rollback: discard isolated feature branch before integration; after integration disable flag and scheduler, expire activations, stop sends; leave original BKK and push behavior intact. No user laptop changes.
+
+## 2026-12-04 – device and transport checkpoint
+- User confirmed successful phone test notification on Zsolt's S24 Ultra. Read-only DB aggregate independently confirms one enabled Zsolt registration with a successful provider-side test timestamp (08:24:09 UTC). This does not yet verify locked-screen delivery.
+- Branch contains a fixed-message, expiring, allowlisted arrival receiver in the existing SH9 service worker. Existing test kind preserved; mock worker fixtures verified rendering, invalid/expired payload rejection and old test notification. No OTA/deployment performed.
+- Branch contains internal exact-device dispatch orchestration, with six synthetic gate assertions passed. The durable atomic claim, real permission/device binding adapters, scheduler and transport are still absent. No automatic push send has occurred.
+- Pilot static resolver: current BKK data has 20/20 target-stop instances resolved during 17–19h over four service days; 158/166 across all hours under the conservative daytime bounds. No raw live arrival evidence yet.
+- Live feed needs explicit service date, direction, stop ID, sequence and status coverage measurement. Do not start a parallel live poller or repurpose unrelated cron credentials. Existing live function exposes sanitized rows, not enough raw observations to establish these fields. No live server change or extra billing initiated.
