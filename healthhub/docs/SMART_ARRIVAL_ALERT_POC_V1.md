@@ -29,3 +29,9 @@ Rollback: discard isolated feature branch before integration; after integration 
 - Branch contains internal exact-device dispatch orchestration, with six synthetic gate assertions passed. The durable atomic claim, real permission/device binding adapters, scheduler and transport are still absent. No automatic push send has occurred.
 - Pilot static resolver: current BKK data has 20/20 target-stop instances resolved during 17–19h over four service days; 158/166 across all hours under the conservative daytime bounds. No raw live arrival evidence yet.
 - Live feed needs explicit service date, direction, stop ID, sequence and status coverage measurement. Do not start a parallel live poller or repurpose unrelated cron credentials. Existing live function exposes sanitized rows, not enough raw observations to establish these fields. No live server change or extra billing initiated.
+
+## 10:36 CET checkpoint – shared live feed shadow adapter
+- Active BKK Edge Function v27 source is exactly equal to the pre-change GitHub source. Push v8 and BKK v27 remain active and unchanged.
+- Direct one-time upstream audit could not be completed: security validation blocked the invocation. No diagnostic function was deployed (verified active list), no result inferred. Existing log query did not yield matching entries for the checked interval.
+- Staged a default-off, aggregate-only diagnostic hook on the existing BKK fetch path, behind HH_ARRIVAL_SHADOW_V1. No extra upstream fetch, no user or vehicle identifiers in logs, no push, no scheduler. Ten synthetic assertions passed in JS. Reproducible Node fixture added; full CI not run in this session.
+- Still STOP for live activation: actual explicit status/stop/date/direction coverage and device-locked delivery not proven. Enable only via reviewed deployment of the existing function, with feature-flag rollback; do not activate a new polling service or expose credentials.
