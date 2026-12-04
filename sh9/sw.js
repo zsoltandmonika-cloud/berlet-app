@@ -46,18 +46,6 @@ self.addEventListener('push',event=>{
  event.waitUntil((async()=>{
   let data=null;
   try{data=event.data?.json()}catch(_){return}
-  if(data?.kind==='sho-arrival-v1'){
-   if(typeof data.eventId!=='string'||!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(data.eventId)||
-      !Number.isSafeInteger(data.expiresAt)||data.expiresAt<=Date.now()||data.expiresAt>Date.now()+60000)return;
-   await self.registration.showNotification('SHO · Smart Arrival',{
-    body:'A figyelt 260-as busz érkezési jelzése a kiválasztott megállónál.',
-    icon:new URL('assets/sho-fancy-install-192-v1.png',ROOT).href,
-    badge:new URL('assets/sho-fancy-install-192-v1.png',ROOT).href,
-    tag:'sho-arrival-v1-'+data.eventId,renotify:false,requireInteraction:false,
-    data:{url:new URL('notification-center/',ROOT).href,kind:'sho-arrival-v1'}
-   });
-   return;
-  }
   if(data?.kind!=='sho-test-v3')return;
   const notificationUrl=new URL('notification-center/',ROOT).href;
   await self.registration.showNotification('SHO · Smart Hub One',{
@@ -72,7 +60,7 @@ self.addEventListener('push',event=>{
  })());
 });
 self.addEventListener('notificationclick',event=>{
- if(!['sho-test-v3','sho-buddy-place-foreground-v2','sho-arrival-v1'].includes(event.notification?.data?.kind))return;
+ if(!['sho-test-v3','sho-buddy-place-foreground-v2'].includes(event.notification?.data?.kind))return;
  event.notification.close();
  event.waitUntil((async()=>{
   const safeTarget=new URL('notification-center/',ROOT).href;
