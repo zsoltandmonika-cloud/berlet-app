@@ -1,0 +1,24 @@
+# Smart Arrival Alert v1 – gated proof of concept (2026-12-04)
+
+## Scope and status
+Isolated development branch, not imported by the application, not deployed, no live push, no database changes. Existing Smart Match, Place Alert, BKK API and Notification Center remain untouched. No new dependencies, subscriptions or user-device installation.
+
+Pilot: bus 260 towards Harsánylejtő, Bóbita utca, one explicit activation, one intended registered Android device, first confirmed approach (INCOMING_AT) or stopped (STOPPED_AT). Resolve exact directional stop ID from official static GTFS, not stop name. The numeric direction and stop ID in tests are synthetic. Optional exact trip lock. Later extend to other routes and configured time windows; do not make a recurrent rule active without express user configuration.
+
+## Verified audit
+- Supabase Edge deployments hh-bkk-live-v793-preview v27 and sho-webpush-v3 v8 are active.
+- Deployed BKK function uses authenticated upstream vehicle/trip data and caches in the worker for 12.5 seconds; public normalized vehicle rows currently omit explicit current_status, current_stop_sequence, direction and service trip identity. Existence of raw GTFS fields in the BKK feed is not yet demonstrated.
+- Push v3 is a generic test sender; sh9/sw.js accepts only the test push kind. Registration aggregate showed 2 enabled, previously tested devices for the target profile. Provider acceptance is not evidence that a specific phone displayed the notification. Do not send to both by default.
+- Current BKK fetch is request-driven; a closed application cannot be guaranteed to generate a request. Need shared server-side poller only when rules armed; no duplicate BKK poller or per-device polling.
+
+## Completed
+Pure selectArrival evaluator and raw GTFS normalization adapter, with 25 and 11 deterministic synthetic assertions executed in isolated JavaScript. No live evidence claimed. A real authoritative service-date trip/stop/direction resolver is still required. 30-second freshness limit is a proposed pilot setting; measure observed BKK update cadence before choosing a production threshold. Never infer approach from delay, schedule or inherited protobuf enum defaults.
+
+## STOP/GO gates
+1. Read-only feed coverage: confirm the selected directional stop and service trip instance from current GTFS; measure explicit stop status/sequence, observation freshness and missed stop observations across actual 260 arrivals. If absent or too sparse, design separately validated route-progress GPS crossing fallback, not a generic circular proximity guess. No automatic late or false alert.
+2. Before server changes, validate existing quota, poll cadence and cost. At a 15-second interval, a two-hour window is 480 polling cycles, with up to 2 upstream BKK feed requests per cycle if both feeds are fetched. Do not start new billing or a new always-on service. Cost target zero marginal invoice increase; not verified. Validate quota and existing cost ceiling.
+3. Persist profile-scoped opt-in activation, target device, expiry and unique claim plus transactional outbox. Check profile authorization on every action and at delivery, device binding, retry TTL and disable. Atomic claim must precede delivery; distinguish push-provider acceptance from actual receipt. Use short TTL and notification tag to mitigate duplicate display, and do not claim exactly-once across external retries. Reuse existing push keys and service worker, add a separate server-generated allowlisted kind, no free-form client payload; generic lock-screen text by default (detailed text only via explicit opt-in).
+4. End-to-end test: first run shadow logging on real data (no push). Confirm one actual 260 event and no wrong-direction or duplicate alerts. Then test one real notification on intended S24 Ultra while SHO is closed and phone locked; measure observation-to-display delay. Test offline/stale input, missed stop, wrong direction, cancellation, re-arm, service day, vehicle replacement, revoked access, no subscription, and worker rollback. 99% and 15–30 seconds remain quality targets, not verified claims.
+5. Universal route/direction/stop chooser and one-tap opt-in only after successful live pilot. UI state: off / armed / data unavailable / sent; no stale data marked as live.
+
+Rollback: discard isolated feature branch before integration; after integration disable flag and scheduler, expire activations, stop sends; leave original BKK and push behavior intact. No user laptop changes.
