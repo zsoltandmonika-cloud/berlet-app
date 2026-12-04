@@ -120,36 +120,34 @@ async function main(req:Request){
   if(res.error)throw new Error('Subscription persistence failed');
   return json({ok:true,subscribed:true});
  }
- const {data:devices,error}=await admin.from('sho_push_devices_v3')
+ // A test is for the requesting browser only, never the entire profile.
+ const {data:device,error}=await admin.from('sho_push_devices_v3')
   .select('id,endpoint,p256dh,auth_secret,last_test_at')
-  .eq('user_id',user.id).eq('profile_key',profile).eq('enabled',true).limit(MAX_DEVICE_COUNT);
+  .eq('user_id',user.id).eq('profile_key',profile).eq('enabled',true)
+  .eq('endpoint',endpoint).maybeSingle();
  if(error)throw new Error('Push devices unavailable');
- if(!devices?.some((d:Device)=>d.endpoint===endpoint))return json({error:'current_device_not_subscribed'},403);
+ if(!device)return json({error:'current_device_not_subscribed'},403);
  const now=Date.now();
- if(devices.some((d:Device)=>d.last_test_at&&now-Date.parse(d.last_test_at)<60000))
+ if(device.last_test_at&&now-Date.parse(device.last_test_at)<60000)
   return json({error:'rate_limited',retryAfterSeconds:60},429);
  const key=await getKeys(admin);
  webpush.setVapidDetails(VAPID_SUBJECT,key.public_key,key.private_key);
- // Always generic. Never display task titles, location, medical measurements or tickets on lock screens.
  const payload=JSON.stringify({kind:'sho-test-v3',title:'SHO · Smart Hub One',
   body:'Próbaértesítés. A háttérben is működő push csatorna tesztje.',
   url:CLIENT_ROOT,tag:'sho-webpush-v3'});
- let delivered=0,failed=0;
- for(const device of devices as Device[]){
-  try{
-   await webpush.sendNotification({endpoint:device.endpoint,keys:{p256dh:device.p256dh,auth:device.auth_secret}},payload,{TTL:180});
-   delivered++;
-  }catch(err){
-   failed++;
-   const status=Number((err as {statusCode?:unknown})?.statusCode)||0;
-   if(status===404||status===410)await admin.from('sho_push_devices_v3').delete().eq('id',device.id);
-  }
+ try{
+  const result=await webpush.sendNotification({endpoint:device.endpoint,keys:{p256dh:device.p256dh,auth:device.auth_secret}},payload,{TTL:180});
+  console.info('SHO push test current device: provider_status='+Number(result.statusCode||0));
+ }catch(err){
+  const status=Number((err as {statusCode?:unknown})?.statusCode)||0;
+  console.info('SHO push test current device: provider_error='+status);
+  if(status===404||status===410)await admin.from('sho_push_devices_v3').delete().eq('id',device.id).eq('user_id',user.id).eq('profile_key',profile).eq('endpoint',endpoint);
+  return json({ok:false,delivered:0,failed:1,error:'provider_rejected'},502);
  }
- if(delivered){
-  await admin.from('sho_push_devices_v3').update({last_test_at:new Date(now).toISOString()})
-   .eq('user_id',user.id).eq('profile_key',profile).eq('enabled',true);
- }
- return json({ok:delivered>0,delivered,failed},delivered?200:502);
+ const {error:stampError}=await admin.from('sho_push_devices_v3').update({last_test_at:new Date(now).toISOString()})
+  .eq('id',device.id).eq('user_id',user.id).eq('profile_key',profile).eq('endpoint',endpoint).eq('enabled',true);
+ if(stampError)console.warn('SHO push test: timestamp persistence failed');
+ return json({ok:true,delivered:1,failed:0,providerAccepted:true});
 }
 Deno.serve(async request=>{
  try{return await main(request)}
