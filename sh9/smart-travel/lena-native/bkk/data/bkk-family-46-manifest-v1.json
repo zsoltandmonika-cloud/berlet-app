@@ -1,11 +1,11 @@
 {
   "schema": "sh9.bkk.family46/1",
   "filename": "bkk-family-46-v1.json",
-  "sha256": "456bd19cda9bb151f577ac709f7d2a66b959af0f7d07cfe93d0b30c505f775ee",
-  "sourceSha256": "afd49f9f08018f46d648ff2aa17e636b94b1a3f435a436d5f8d366ebd631ca1c",
-  "bytes": 1387136,
-  "validatedAt": "2026-12-03T11:37:32Z",
-  "generatedAt": "2026-12-03T11:37:32Z",
+  "sha256": "c144e7dc6eb90a2355fa5761404260b0e747052d613ea91edbca272e82aa98fe",
+  "sourceSha256": "4918fe67ee3f8b6da7dedccd66194e7bcde06309941c8d7ca89fd7e162196869",
+  "bytes": 1387118,
+  "validatedAt": "2026-12-04T08:44:46Z",
+  "generatedAt": "2026-12-04T08:44:46Z",
   "source": "BKK Zrt., CC BY 4.0",
   "license": "CC-BY-4.0",
   "routes": [
@@ -13,7 +13,7 @@
     "4-6",
     "6"
   ],
-  "feedStart": "2026-12-02",
+  "feedStart": "2026-12-03",
   "feedEnd": "2027-01-01",
   "tripCount": 13137,
   "live": false
