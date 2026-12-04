@@ -31,22 +31,23 @@ export function createPilotResolver(network,timetable,catalog,now){
   const reverse=unique("F00631")&&unique("056124")&&!stops.includes("F00630")&&stops.indexOf("056124")<stops.indexOf("F00631");
   const matched=patterns.filter(p=>p.directionId===1?toward:reverse);
   if(matched.length!==1)continue;
-  // This pilot is restricted to regular daytime 260 trips. Existing v859 strips
+  // This pilot is restricted to same-service-day regular 260 trips. Existing v859 strips
   // service date and raw stop_sequence; no midnight/frequency/variant inference.
   const part=t=>Object.fromEntries(tz.formatToParts(t).map(x=>[x.type,x.value]));
   const first=part(rows[0][1]*60000),last=part(rows[rows.length-1][2]*60000);
   const date=first.year+first.month+first.day;
-  if(date!==last.year+last.month+last.day||Number(first.hour)<5||Number(last.hour)>22||!timetable.days.includes(first.year+"-"+first.month+"-"+first.day))continue;
+  if(date!==last.year+last.month+last.day||Number(first.hour)<5||Number(last.hour)>23||!timetable.days.includes(first.year+"-"+first.month+"-"+first.day))continue;
   const row={directionId:matched[0].directionId,stops:rows.map(s=>norm(s[0])),firstMs:rows[0][1]*60000,lastMs:rows[rows.length-1][2]*60000};
   const id=JSON.stringify([trip[1],date]);const entries=index.get(id)||[];entries.push(row);index.set(id,entries);
  }
  return function resolve(q){
   if(!q||q.rawRouteId!==rawId||typeof q.tripId!=="string"||!(/^\d{8}$/).test(q.startDate||"")||
-   ![0,1].includes(q.directionId)||!norm(q.rawStopId)||!Number.isSafeInteger(q.stopSequence)||!Number.isSafeInteger(q.observedMs))return null;
+   !(q.directionId===null||[0,1].includes(q.directionId))||!norm(q.rawStopId)||!Number.isSafeInteger(q.stopSequence)||!Number.isSafeInteger(q.observedMs))return null;
   const id=JSON.stringify([q.tripId,q.startDate]),rows=index.get(id);
   if(rows?.length!==1)return null;
+  // An omitted RT direction is resolved only by a unique dated static trip and explicit RT stop membership.
   const r=rows[0],stop=norm(q.rawStopId);
-  if(r.directionId!==q.directionId||r.stops.filter(s=>s===stop).length!==1||
+  if((q.directionId!==null&&r.directionId!==q.directionId)||r.stops.filter(s=>s===stop).length!==1||
    q.observedMs<r.firstMs-10*60000||q.observedMs>r.lastMs+2*3600000)return null;
   // v859 has no raw sequence number, so trust ONLY the explicit RT stop ID
   // after membership/direction validation; do not map seq to array offset.
