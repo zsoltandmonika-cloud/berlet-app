@@ -19,8 +19,8 @@ test('BKK aggregate diagnostics require explicit fresh source fields',()=>{
  assert.equal(arrivalCoverage({...feed,header:{timestamp:now/1000-31}},now).complete,0);
  assert.doesNotMatch(JSON.stringify(sample(v)),/vehicle-fixture|trip-fixture|47\.57|19\.01/);
 });
-test('shadow uses existing fetch path, default off and isolated error handling',()=>{
+test('shadow uses existing fetch path, bounded expiry, kill switch and isolated error handling',()=>{
  const src=readFileSync(new URL('../../supabase/functions/hh-bkk-live-v793-preview/index.ts',import.meta.url),'utf8');
- assert.match(src,/Deno\.env\.get\("HH_ARRIVAL_SHADOW_V1"\)==="1"/);
+ assert.ok(src.includes('Date.now()>=Date.parse("2026-12-04T20:40:00Z")&&Date.now()<Date.parse("2026-12-04T22:40:00Z")&&Deno.env.get("HH_ARRIVAL_SHADOW_V1")!=="0"'));
  assert.match(src,/try\{console\.info\("HH_ARRIVAL_SHADOW_V1",JSON\.stringify\(arrivalCoverage\(feed,Date\.now\(\)\)\)\)\}/);
 });
