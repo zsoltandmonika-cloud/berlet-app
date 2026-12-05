@@ -77,9 +77,11 @@
     row[1].length<2||row[1].length>500)continue;
    let previous=-Infinity,stops=[],valid=true;
    for(const stop of row[1]){
-    if(!Array.isArray(stop)||stop.length!==3||typeof stop[0]!=='string'||
+    if(!Array.isArray(stop)||![3,5].includes(stop.length)||typeof stop[0]!=='string'||
      !stop[0]||stop[0].length>120||!Number.isInteger(stop[1])||
-     !Number.isInteger(stop[2])||stop[1]>stop[2]||stop[1]<previous){
+     !Number.isInteger(stop[2])||stop[1]>stop[2]||stop[1]<previous||
+     (stop.length===5&&(!Number.isInteger(stop[3])||stop[3]<0||stop[3]>4||
+      !Number.isInteger(stop[4])||stop[4]<0||stop[4]>4))){
      valid=false;break;
     }
     previous=stop[2];stops.push(stop);
