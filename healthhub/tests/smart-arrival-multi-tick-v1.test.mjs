@@ -17,7 +17,14 @@ async function simulate(rows,entities,opts={}){
  return {result,gets,loads,sends,records};
 }
 test('idle does not acquire',async()=>{const z=await simulate([],[]);assert.equal(z.gets,0);assert.equal(z.result.status,'idle')});
-test('single pilot remains compatible',async()=>{const z=await simulate([row(1)],[entity(1,'F00630')]);assert.equal(z.result.status,'provider-accepted');assert.equal(z.sends.length,1)});
+test('single Harsánylejtő pilot remains compatible',async()=>{const z=await simulate([row(1)],[entity(1,'F00630')]);assert.equal(z.result.status,'provider-accepted');assert.equal(z.sends.length,1)});
+test('reverse 260 direction to Óbudai rendelőintézet is eligible at Bóbita utca',async()=>{
+ const reverse=row(4,'F00631',{direction_id:0});
+ const z=await simulate([reverse],[entity(4,'F00631',1,0)]);
+ assert.equal(z.result.status,'provider-accepted');
+ assert.equal(z.sends.length,1);
+ assert.equal(z.sends[0].id,uid(4));
+});
 test('three rules share one fetch and separate atomic claims',async()=>{const z=await simulate([row(1),row(2,'008412'),row(3)],[entity(1,'F00630'),entity(2,'008412')]);assert.equal(z.gets,1);assert.equal(z.loads,1);assert.equal(z.result.counts['provider-accepted'],3);assert.equal(new Set(z.sends.map(s=>s.id)).size,3)});
 test('auth error/denial cannot prevent eligible rule or leak sends',async()=>{for(const opts of [{deny:uid(1)},{throwAuth:uid(1)}]){const z=await simulate([row(1),row(2,'008412')],[entity(1,'F00630'),entity(2,'008412')],opts);assert.deepEqual(z.sends.map(s=>s.id),[uid(2)])}});
 test('no alert for stale data or IN_TRANSIT_TO',async()=>{const rows=[row(1),row(2,'008412')];let z=await simulate(rows,[entity(1,'F00630',2),entity(2,'008412')]);assert.deepEqual(z.sends.map(s=>s.id),[uid(2)]);z=await simulate(rows,[entity(1,'F00630'),entity(2,'008412')],{stale:true});assert.equal(z.sends.length,0)});

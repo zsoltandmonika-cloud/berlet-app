@@ -56,8 +56,11 @@ function budapestInstant(date,time){
 function pilotScope(x,owner){
  if(!['zsolt','monika'].includes(owner))return 'Válassz érvényes Family Guard profilt.';
  if(x.routeKey==='bus:260'){
-  if(x.direction!==1)return 'Válaszd a Harsánylejtő irányt.';
-  if(!['F00630','008412'].includes(x.stopId))return 'Válaszd a Bóbita utca vagy a Bécsi út / Vörösvári út · 008412 megállót.';
+  if(x.direction===1){
+   if(!['F00630','008412'].includes(x.stopId))return 'Harsánylejtő irányban válaszd a Bóbita utca · F00630 vagy a Bécsi út / Vörösvári út · 008412 megállót.';
+  }else if(x.direction===0){
+   if(!['F00631','F00570'].includes(x.stopId))return 'Óbudai rendelőintézet irányban válaszd a Bóbita utca · F00631 vagy a Bécsi út / Vörösvári út · F00570 megállót.';
+  }else return 'Válassz támogatott 260-as irányt: Harsánylejtő vagy Óbudai rendelőintézet.';
   if(!['arrival','approach'].includes(x.trigger))return 'Válassz érkezést vagy közeledést.';
  }else if(['tram:17','tram:19'].includes(x.routeKey)){
   if(x.direction!==(x.routeKey==='tram:17'?1:0)||x.stopId!=='F00590')return 'Váradi utca, 17 Savoya Park / 19 Kelenföld irány.';
