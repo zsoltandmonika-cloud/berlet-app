@@ -56,7 +56,7 @@ test('v804 has own HealthHub UI, origin chooser and no fabricated ETA or GPS acc
  const code=read('guardian-smart-hub-router-v804.js'),css=read('guardian-smart-hub-router-v804.css');
  for(const id of ['hhSmartHubFromV806','hhSmartHubToV806','hhSmartHubTripPlansV804','hhSmartHubTripStatusV804'])
   assert.ok(html.includes(id),id);
- assert.ok(html.includes('guardian-smart-hub-router-v804.js?v=1172-full-bkk-timetable&no960=840'));
+ assert.ok(html.includes('guardian-smart-hub-router-v804.js?v=1180-full-bkk-trip-planner&no960=840'));
  assert.ok(html.includes('guardian-smart-hub-router-v804.css?v=804-router-a'));
  assert.ok(js.includes('HH_SMART_HUB_ROUTER_V804'));
  assert.ok(js.includes("router.setPlace(mode,item)"));
