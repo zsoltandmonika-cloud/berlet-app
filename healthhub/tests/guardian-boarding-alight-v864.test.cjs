@@ -9,9 +9,11 @@ const html=readFileSync(join(__dirname,'../guardian/index.html'),'utf8');
 
 function mobile(options={}){
  const callbacks=new Map(),nodes=new Map(),store=new Map(),events=[];
- for(const id of ['hhActiveTransitPanelV862','hhActiveTransitBoardV862',
-    'hhActiveTransitStopV862','hhActiveTransitCurrentV862',
-    'hhActiveTransitStatusV862','hhActiveTransitSelectV862']){
+ const ids=['hhActiveTransitPanelV862','hhActiveTransitBoardV862',
+  'hhActiveTransitStopV862','hhActiveTransitCurrentV862',
+  'hhActiveTransitStatusV862','hhActiveTransitSelectV862'];
+ if(options.skipInit)ids.splice(ids.indexOf('hhActiveTransitPanelV862'),1);
+ for(const id of ids){
   nodes.set(id,{hidden:false,textContent:'',
    addEventListener(type,fn){callbacks.set(id+':'+type,fn)}});
  }
@@ -85,7 +87,7 @@ test('server-only active trip can be ended and removed for the selected family p
   expires_at:new Date(started+2*3600000).toISOString()};
  const rows=new Map([['zsolt',row]]);
  const phone=mobile({profile:'z',boundProfile:null,authenticated:true,
-  familyAuthorized:true,client:serverClient(rows)});
+  familyAuthorized:true,client:serverClient(rows),skipInit:true});
  await phone.api.refresh();
  assert.equal(phone.api.getStatus('zsolt').route,'260');
  assert.equal(await phone.api.stop(),true);
@@ -99,7 +101,7 @@ test('a device bound to the other profile cannot end that profile server trip',a
   expires_at:new Date(started+2*3600000).toISOString()};
  const rows=new Map([['zsolt',row]]);
  const phone=mobile({profile:'z',boundProfile:'monika',authenticated:true,
-  familyAuthorized:true,client:serverClient(rows)});
+  familyAuthorized:true,client:serverClient(rows),skipInit:true});
  await phone.api.refresh();
  assert.equal(await phone.api.stop(),false);
  assert.equal(rows.has('zsolt'),true);
