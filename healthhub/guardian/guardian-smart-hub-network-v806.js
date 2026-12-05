@@ -23,7 +23,7 @@
  function validate(raw,minRoutes=100){
   if(!raw||raw.schemaVersion!==1||raw.source!==SOURCE||!Array.isArray(raw.routes))return null;
   const when=Date.parse(raw.generatedAt||'');
-  if(!Number.isFinite(when)||Date.now()-when>36*3600000||when>Date.now()+60000)return null;
+  if(!Number.isFinite(when)||Date.now()-when>30*3600000||when>Date.now()+60000)return null;
   if(raw.routes.length<minRoutes||raw.routes.length>8000)return null;
   const routes=[];
   for(const r of raw.routes){
