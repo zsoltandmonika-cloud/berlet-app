@@ -173,7 +173,7 @@
     if(rows!==item.stopTimeRows)throw Error('Shard stop-time count mismatch');
     cache.set(key,trips);
     return {trips,failed:false};
-   }catch(_){cache.set(key,null);return {trips:[],failed:true}}
+   }catch(_){return {trips:[],failed:true}}
    finally{pending.delete(key)}
   })();
   pending.set(key,task);return task;
