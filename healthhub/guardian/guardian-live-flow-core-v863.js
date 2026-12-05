@@ -44,8 +44,19 @@
    Number.isFinite(fix.accuracy)&&fix.accuracy>=0&&fix.accuracy<=100;
  }
  function variants(lines,routeId){
-  return (Array.isArray(lines)?lines:[]).filter(l=>l&&String(l.id)===String(routeId)&&
+  const matches=(Array.isArray(lines)?lines:[]).filter(l=>l&&String(l.id)===String(routeId)&&
    Array.isArray(l.stops)&&l.stops.length>1&&l.stops.every(s=>Number.isFinite(s.lat)&&Number.isFinite(s.lng)));
+  const directions=new Map();
+  for(const line of matches){
+   const terminal=line.stops[line.stops.length-1]?.name||'';
+   const label=String(line.headsign||terminal).trim();
+   const key=label.normalize('NFC').toLocaleLowerCase('hu-HU')||line.stops.map(s=>s.id).join('|');
+   const previous=directions.get(key);
+   // One visible choice per destination. If the feed contains duplicate
+   // variants for the same headsign, keep the most complete stop sequence.
+   if(!previous||line.stops.length>previous.stops.length)directions.set(key,line);
+  }
+  return [...directions.values()];
  }
  function match(lines,routeId,fix,previous=null){
   if(!isFresh(fix))return {status:'no-gps',options:[]};
