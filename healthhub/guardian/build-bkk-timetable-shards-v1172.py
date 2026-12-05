@@ -226,6 +226,13 @@ def build_snapshot(raw: bytes, today: date | None = None,
 
         if len(stop_ids) < 100:
             raise ValueError("BKK timetable stop coverage unexpectedly sparse")
+        available_stops = {
+            (row.get("stop_id") or "").strip()
+            for row in rows(zf, "stops.txt")
+            if (row.get("stop_id") or "").strip()
+        }
+        if not stop_ids.issubset(available_stops):
+            raise ValueError("BKK timetable references missing GTFS stops")
 
     shard_files: dict[str, str] = {}
     manifest_routes: dict[str, dict] = {
