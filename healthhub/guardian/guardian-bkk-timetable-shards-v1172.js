@@ -155,7 +155,7 @@
   if(pending.has(key))return pending.get(key);
   const task=(async()=>{
    try{
-    const url=new URL(item.path,baseUrl).href+'?v='+encodeURIComponent(manifest.generatedAt);
+    const url=new URL(item.path,baseUrl).href+'?v='+encodeURIComponent(item.sha256);
     const response=await fetcher(url,{cache:'force-cache'});
     if(!response.ok)throw Error('HTTP '+response.status);
     const text=await response.text();
