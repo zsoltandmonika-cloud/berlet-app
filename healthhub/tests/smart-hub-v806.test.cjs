@@ -99,8 +99,8 @@ test('v806 UI provides paired inputs, one-tap swap, favorites and guarded waitin
   'hhSmartHubPriorityWaitingV806'])
   assert.ok(html.includes(id),'Missing '+id);
  assert.ok(html.includes('guardian-smart-hub-fields-v806.js?v=1168-quiet-gps-errors'));
- assert.ok(html.includes('guardian-smart-hub-network-v806.js?v=806-network-a&no960=840'));
- assert.ok(html.includes('guardian-smart-hub-router-v804.js?v=1170-verified-flow&no960=840'));
+ assert.ok(html.includes('guardian-smart-hub-network-v806.js?v=1172-gtfs-route-id&no960=840'));
+ assert.ok(html.includes('guardian-smart-hub-router-v804.js?v=1172-full-bkk-timetable&no960=840'));
  assert.match(js,/router\.setJourney\(state\.origin,state\.destination\)/);
  assert.match(js,/hh-smart-arrival-favorite-places-v806-/);
  assert.match(html,/id="hhSmartHubPriorityWaitingV806"[^>]*disabled[^>]*>Kevesebb várakozás<\/button>/);
