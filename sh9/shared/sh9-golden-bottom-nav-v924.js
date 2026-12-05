@@ -106,11 +106,12 @@
   d.body.dataset.sh9GoldenFallback='on';
   normalize(nav);
  }
- /* Use the central Notification Center on all SHO module pages. Keep the
-    existing HealthHub/Guardian notifications untouched until separately integrated. */
+ /* Central Notification Center on SHO modules and the production Family Guard.
+    Other legacy HealthHub pages and the developer lab remain unchanged. */
  function notificationPilotRoute(){
   const path=w.location?.pathname||'';
-  return path==='/berlet-app/sh9'||path.startsWith('/berlet-app/sh9/');
+  return path==='/berlet-app/sh9'||path.startsWith('/berlet-app/sh9/')||
+   /^\/berlet-app\/healthhub\/guardian(?:\/(?:index\.html)?)?$/.test(path);
  }
  /* Capture the shared bell on every SHO module, not just the launcher. */
  function isNotificationEntry(node){
