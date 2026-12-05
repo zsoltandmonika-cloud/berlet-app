@@ -1,0 +1,44 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const root=path.resolve(__dirname,'../..');
+const read=p=>fs.readFileSync(path.join(root,p),'utf8');
+const config=require('../notification-center/notification-arrival-config-v1.js');
+const client=read('sh9/notification-center/notification-push-v3.js');
+const tick=read('supabase/functions/hh-bkk-live-v793-preview/smart-arrival-background-tick-v1.mjs');
+const dispatch=read('supabase/functions/hh-bkk-live-v793-preview/smart-arrival-dispatch-poc-v1.mjs');
+const migration=read('supabase/migrations/20261205210500_sho_arrival_two_profile_control_v1.sql');
+
+test('Smart Arrival pilot accepts both authorized family profiles and rejects unknown profiles',()=>{
+ const rule={routeKey:'bus:260',direction:1,stopId:'F00630',trigger:'arrival',repeat:'once'};
+ assert.equal(config.pilotScope(rule,'zsolt'),'');
+ assert.equal(config.pilotScope(rule,'monika'),'');
+ assert.match(config.pilotScope(rule,'external'),/érvényes Family Guard profilt/);
+});
+
+test('Monika can arm a current 260 window while the expired tram pilot stays closed',()=>{
+ const now=Date.parse('2026-12-05T20:03:00Z');
+ const bus={routeKey:'bus:260',direction:1,stopId:'F00630',trigger:'arrival',repeat:'once',date:'2026-12-05',start:'21:05',end:'22:05'};
+ const result=config.pilotWindow(bus,'monika',now);
+ assert.deepEqual(result,{start:'2026-12-05T20:05:00.000Z',end:'2026-12-05T21:05:00.000Z'});
+ const tram={...bus,routeKey:'tram:17',direction:1,stopId:'F00590'};
+ assert.match(config.pilotWindow(tram,'monika',now).error,/13:00-kor lezárul/);
+});
+
+test('browser control follows the active profile but never accepts arbitrary profile keys',()=>{
+ assert.match(client,/!\['zsolt','monika'\]\.includes\(target\)/);
+ assert.match(client,/const target=profile\(\)/);
+ assert.doesNotMatch(client,/target!==['"]zsolt['"]/);
+});
+
+test('server scheduler and dispatch accept both profiles; delivery remains profile/device bound',()=>{
+ assert.match(tick,/!\['zsolt','monika'\]\.includes\(a\.profile\)/);
+ assert.match(dispatch,/!\["zsolt","monika"\]\.includes\(activation\.profile\)/);
+ assert.match(dispatch,/if\(!await authorize\(activation\)\)/);
+ assert.match(migration,/d\.user_id=u and d\.endpoint=p_endpoint and d\.enabled and d\.last_test_at is not null/);
+ assert.match(migration,/profile_key=owner_profile and device_id=dev/);
+ assert.match(migration,/values\(p_id,u,owner_profile,dev/);
+ assert.doesNotMatch(migration,/profile_key\s*=\s*'zsolt'/);
+});

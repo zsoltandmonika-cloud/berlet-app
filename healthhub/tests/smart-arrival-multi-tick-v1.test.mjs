@@ -11,7 +11,7 @@ async function simulate(rows,entities,opts={}){
  const result=await runArrivalTick({now,clock:()=>now,listActive:async()=>rows,loadResolver:async()=>{loads++;return opts.noResolver?null:resolve},acquire:async()=>{gets++;return {header:{timestamp:(now+(opts.stale?-31000:0))/1000},entity:entities}},delivery:{
  authorize:async a=>{if(opts.throwAuth===a.id)throw Error("auth");return a.id!==opts.deny},
  claim:async a=>{if(claimed.has(a.id)||a.id===opts.alreadyClaimed)return null;claimed.add(a.id);return {id:a.id}},
- send:async(a,p)=>{sends.push({id:a.id,p});if(opts.throwSend===a.id)throw Error("send");return "provider-accepted"},
+ send:async(a,p)=>{sends.push({id:a.id,profile:a.profile,deviceId:a.deviceId,p});if(opts.throwSend===a.id)throw Error("send");return "provider-accepted"},
  record:async(id,status)=>{records.push({id,status})}
  }});
  return {result,gets,loads,sends,records};
@@ -21,6 +21,15 @@ test('single pilot remains compatible',async()=>{const z=await simulate([row(1)]
 test('three rules share one fetch and separate atomic claims',async()=>{const z=await simulate([row(1),row(2,'008412'),row(3)],[entity(1,'F00630'),entity(2,'008412')]);assert.equal(z.gets,1);assert.equal(z.loads,1);assert.equal(z.result.counts['provider-accepted'],3);assert.equal(new Set(z.sends.map(s=>s.id)).size,3)});
 test('auth error/denial cannot prevent eligible rule or leak sends',async()=>{for(const opts of [{deny:uid(1)},{throwAuth:uid(1)}]){const z=await simulate([row(1),row(2,'008412')],[entity(1,'F00630'),entity(2,'008412')],opts);assert.deepEqual(z.sends.map(s=>s.id),[uid(2)])}});
 test('no alert for stale data or IN_TRANSIT_TO',async()=>{const rows=[row(1),row(2,'008412')];let z=await simulate(rows,[entity(1,'F00630',2),entity(2,'008412')]);assert.deepEqual(z.sends.map(s=>s.id),[uid(2)]);z=await simulate(rows,[entity(1,'F00630'),entity(2,'008412')],{stale:true});assert.equal(z.sends.length,0)});
-test('duplicates, overflow and unapproved profile are fail closed',async()=>{for(const rows of [[row(1),row(1)],Array.from({length:MAX_ACTIVE+1},(_,i)=>row(i+1)),[row(1,'F00630',{profile_key:'monika'})]]){const z=await simulate(rows,[]);assert.equal(z.gets,0);assert.equal(z.sends.length,0)}});
+test('Zsolt and Monika activations dispatch independently to their profile-owned devices',async()=>{
+ const zsolt=row(1,'F00630',{profile_key:'zsolt',device_id:uid(201)});
+ const monika=row(2,'008412',{profile_key:'monika',device_id:uid(202)});
+ const z=await simulate([zsolt,monika],[entity(1,'F00630'),entity(2,'008412')]);
+ assert.equal(z.gets,1);
+ assert.equal(z.sends.length,2);
+ assert.deepEqual(z.sends.map(s=>[s.profile,s.deviceId]).sort((a,b)=>a[0].localeCompare(b[0])),[['monika',uid(202)],['zsolt',uid(201)]]);
+ assert.equal(z.result.counts['provider-accepted'],2);
+});
+test('duplicates, overflow and unknown profiles are fail closed',async()=>{for(const rows of [[row(1),row(1)],Array.from({length:MAX_ACTIVE+1},(_,i)=>row(i+1)),[row(1,'F00630',{profile_key:'external'})]]){const z=await simulate(rows,[]);assert.equal(z.gets,0);assert.equal(z.sends.length,0)}});
 test('replays and uncertain sends are isolated',async()=>{const rows=[row(1),row(2,'008412')],entities=[entity(1,'F00630'),entity(2,'008412')];let z=await simulate(rows,entities,{alreadyClaimed:uid(1)});assert.equal(z.result.counts['already-claimed'],1);assert.equal(z.sends.length,1);z=await simulate(rows,entities,{throwSend:uid(1)});assert.equal(z.result.counts.uncertain,1);assert.equal(z.result.counts['provider-accepted'],1)});
 test('unavailable resolver and ambiguous observations do not fabricate arrivals',async()=>{const rows=[row(1),row(2,'008412')];let z=await simulate(rows,[],{noResolver:true});assert.equal(z.gets,0);z=await simulate(rows,[entity(1,'F00630'),entity(2,'F00630'),entity(3,'008412')]);assert.equal(z.result.counts.ambiguous,1);assert.deepEqual(z.sends.map(s=>s.id),[uid(2)])});

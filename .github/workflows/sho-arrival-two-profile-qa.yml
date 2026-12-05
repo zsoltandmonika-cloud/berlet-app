@@ -1,0 +1,35 @@
+name: Smart Arrival Two-Profile QA
+on:
+  pull_request:
+    paths:
+      - 'sh9/notification-center/notification-arrival-config-v1.js'
+      - 'sh9/notification-center/notification-push-v3.js'
+      - 'sh9/tests/sho-arrival-two-profile-v1.test.cjs'
+      - 'sh9/tests/sho-webpush-v3.test.cjs'
+      - 'sh9/tests/sho-samsung-push-diagnostics-v4.test.cjs'
+      - 'healthhub/tests/smart-arrival-multi-tick-v1.test.mjs'
+      - 'healthhub/tests/smart-arrival-mixed-pilot-v1.test.mjs'
+      - 'supabase/functions/hh-bkk-live-v793-preview/smart-arrival-background-tick-v1.mjs'
+      - 'supabase/functions/hh-bkk-live-v793-preview/smart-arrival-dispatch-poc-v1.mjs'
+      - 'supabase/migrations/*sho_arrival_two_profile*'
+      - '.github/workflows/sho-arrival-two-profile-qa.yml'
+permissions:
+  contents: read
+jobs:
+  two-profile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax validation
+        run: |
+          node --check sh9/notification-center/notification-arrival-config-v1.js
+          node --check sh9/notification-center/notification-push-v3.js
+          node --check supabase/functions/hh-bkk-live-v793-preview/smart-arrival-background-tick-v1.mjs
+          node --check supabase/functions/hh-bkk-live-v793-preview/smart-arrival-dispatch-poc-v1.mjs
+      - name: Two-profile and fail-closed regression
+        run: |
+          node --test sh9/tests/sho-arrival-two-profile-v1.test.cjs healthhub/tests/smart-arrival-multi-tick-v1.test.mjs healthhub/tests/smart-arrival-mixed-pilot-v1.test.mjs

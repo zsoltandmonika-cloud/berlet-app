@@ -6,6 +6,9 @@ on:
       - 'healthhub/guardian/build-bkk-routes-v790.py'
       - 'healthhub/tests/bkk-live*.test.cjs'
       - 'supabase/functions/hh-bkk-live-v793-preview/**'
+      - 'supabase/migrations/*sho_arrival_two_profile*'
+      - 'healthhub/tests/smart-arrival-multi-tick-v1.test.mjs'
+      - 'healthhub/tests/smart-arrival-mixed-pilot-v1.test.mjs'
       - '.github/workflows/healthhub-bkk-live-v793-preview.yml'
   workflow_dispatch:
   push:
@@ -27,7 +30,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: feature/smart-arrival-live-v793
           persist-credentials: true
       - uses: actions/setup-python@v5
         with:
@@ -38,7 +40,7 @@ jobs:
       - name: Test BKK route ID extraction from synthetic GTFS
         run: python -m unittest discover -s healthhub/guardian -p 'test_build_bkk_routes_v790.py' -v
       - name: Test GTFS-RT fail-closed validation and MapLibre rendering
-        run: node --test healthhub/tests/bkk-live-v793.test.cjs healthhub/tests/bkk-live-map-v793.test.cjs
+        run: node --test healthhub/tests/bkk-live-v793.test.cjs healthhub/tests/bkk-live-map-v793.test.cjs healthhub/tests/smart-arrival-multi-tick-v1.test.mjs healthhub/tests/smart-arrival-mixed-pilot-v1.test.mjs
       - name: Build real BKK route IDs from official static GTFS
         run: python healthhub/guardian/build-bkk-routes-v790.py
       - name: Verify source-derived IDs for 260, 17, 19

@@ -54,7 +54,7 @@ function budapestInstant(date,time){
  return matches.length===1?matches[0]:NaN;
 }
 function pilotScope(x,owner){
- if(owner!=='zsolt')return 'A pilot egyelőre csak a Zsolt profilban indítható.';
+ if(!['zsolt','monika'].includes(owner))return 'Válassz érvényes Family Guard profilt.';
  if(x.routeKey==='bus:260'){
   if(x.direction!==1)return 'Válaszd a Harsánylejtő irányt.';
   if(!['F00630','008412'].includes(x.stopId))return 'Válaszd a Bóbita utca vagy a Bécsi út / Vörösvári út · 008412 megállót.';
@@ -103,7 +103,7 @@ function remoteState(x){return x.activationId?(remoteStates.get(remoteKey(curren
 function locked(x){const s=remoteState(x);return x.activationId&&!terminal.has(s)&&!(s==='not_found'&&Number.isFinite(budapestInstant(x.date,x.start))&&Date.now()>Date.parse(pilotEnd(x))+120000)}
 function pilotEnd(x){let date=x.date;if(x.end<x.start){const t=Date.parse(date+'T00:00:00Z');if(!Number.isFinite(t))return '';date=new Date(t+86400000).toISOString().slice(0,10)}const ms=budapestInstant(date,x.end);return Number.isFinite(ms)?new Date(ms).toISOString():''}
 function remoteLabel(s,x){return ({armed:'🟢 Szerveren aktív',claimed:'🟠 Esemény feldolgozása','provider-accepted':'🟢 Push szolgáltató elfogadta',revoked:'⚪ Visszavonva',expired:'⚪ Lejárt',failed:'🔴 Sikertelen',uncertain:'🟠 Kézbesítés bizonytalan',cancelled:'⚪ Leállítva',not_found:'⚪ Nincs szerveroldali rekord',unknown:'🟠 Állapot ellenőrzendő'})[s]||(x.requested?'🟠 Előkészítve':'⚪ Kikapcsolt terv')}
-const failures={tram_worker_required:'Frissítsd a SHO-t: a villamos értesítést kezelő aktív Service Worker még nem érhető el.',login:'Jelentkezz be a Family Guardba.',missing_subscription:'Ezen a böngészőn kapcsold be és teszteld az Android push értesítést.',current_device_not_subscribed:'A készülék nincs a Zsolt profilhoz teszteltként regisztrálva.',outside_pilot_scope:'Nem támogatott pilot konfiguráció.',outside_pilot_window:'A szerver elutasította az időablakot.',duplicate_active:'Egy ilyen figyelés már aktív.',activation_limit:'A pilot elérte a figyelési limitet.',activation_conflict:'Az aktiválás adatai ütköznek.',profile_access_denied:'Nincs profilhozzáférés.',profile_changed:'A profil megváltozott.'};
+const failures={tram_worker_required:'Frissítsd a SHO-t: a villamos értesítést kezelő aktív Service Worker még nem érhető el.',login:'Jelentkezz be a Family Guardba.',missing_subscription:'Ezen a böngészőn kapcsold be és teszteld az Android push értesítést.',current_device_not_subscribed:'A készülék nincs az aktuális profilhoz teszteltként regisztrálva.',outside_pilot_scope:'Nem támogatott pilot konfiguráció.',outside_pilot_window:'A szerver elutasította az időablakot.',duplicate_active:'Egy ilyen figyelés már aktív.',activation_limit:'A pilot elérte a figyelési limitet.',activation_conflict:'Az aktiválás adatai ütköznek.',profile_access_denied:'Nincs profilhozzáférés.',profile_changed:'A profil megváltozott.'};
 async function control(x,action){
  if(busy)return;
  if(profile()!==current){switchProfile();tell('Profilváltás történt; ellenőrizd a kiválasztott profilt.');return}

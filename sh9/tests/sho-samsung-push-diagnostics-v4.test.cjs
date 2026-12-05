@@ -24,6 +24,6 @@ test('existing Web Push v3 service worker / profile scope is retained',()=>{
  assert.match(src,/SW='\/berlet-app\/sh9\/sw\.js',SCOPE='\/berlet-app\/sh9\/'/);
  assert.match(src,/hh-guardian-family-auth-v785/);
  assert.match(src,/functions\.invoke\('sho-webpush-v3'/);
- assert.match(html,/notification-push-v3\.js\?v=3/);
+ assert.match(html,/notification-push-v3\.js\?v=4/);
  assert.doesNotMatch(src,/service_role|SUPABASE_SERVICE_ROLE_KEY|VAPID_PRIVATE/);
 });
