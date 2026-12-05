@@ -11,6 +11,7 @@ on:
       - 'healthhub/guardian/build-bkk-network-v806.py'
       - 'healthhub/guardian/build-bkk-timetable-v859.py'
       - 'healthhub/guardian/build-bkk-timetable-shards-v1172.py'
+      - 'healthhub/guardian/test_build_bkk_timetable_shards_v1172.py'
       - '.github/workflows/healthhub-transit-bkk-v790.yml'
 
 permissions:
@@ -81,6 +82,8 @@ jobs:
           assert all(isinstance(s[1],int) and isinstance(s[2],int) and s[1]<=s[2] for _,_,stops in f['trips'] for s in stops)
           print('Verified planned GTFS departures:',len(f['trips']),'trip instances')
           PY
+      - name: Run v1172 timetable shard builder regression tests
+        run: python -m unittest discover -s healthhub/guardian -p 'test_build_bkk_timetable_shards_v1172.py' -v
       - name: Validate complete v1172 route/day timetable shards
         run: |
           python - <<'PY'
