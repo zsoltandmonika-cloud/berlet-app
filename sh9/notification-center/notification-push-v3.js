@@ -331,7 +331,7 @@ async function arrivalControl(action,args){
  if(profile()!==target)throw Error('profile_changed');
  const body={p_action:action,p_endpoint:sub.endpoint,p_id:args.id};
  if(action==='arm')Object.assign(body,{p_stop:args.stop,p_trigger:args.trigger,p_start:args.start,p_end:args.end});
- const {data,error}=await api.rpc('sho_arrival_control_v1',body);
+ const {data,error}=await bounded('remote',()=>api.rpc('sho_arrival_control_v1',body),15000);
  if(error||!data)throw Error('arrival_gateway');
  if(data.ok!==true)throw Error(typeof data.error==='string'&&/^[a-z_]{3,60}$/.test(data.error)?data.error:'arrival_gateway');
  if(!['armed','claimed','provider-accepted','revoked','expired','failed','uncertain','cancelled','not_found'].includes(data.state))throw Error('arrival_gateway');
