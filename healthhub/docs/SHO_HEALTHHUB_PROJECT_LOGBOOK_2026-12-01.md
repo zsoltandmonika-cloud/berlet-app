@@ -52,3 +52,20 @@ FREEZE → BACKUP → AUDIT → OPTIMIZE.
 
 ### Project Hours / Vibe Coded Hours
 A hivatalos időnapló forrása a Project Control privát böngésző-local könyve és opcionális, hash-ellenőrzött Dropbox exportja (`project-hours.json`). A 2026-12-01-i ellenőrzésben a csatlakoztatott Analytics mappában nem volt ilyen fájl, így a tényleges kumulatív óraértéket és a helyi munkameneteket nem lehetett hitelesíteni. A beszélgetési időablak becslés nem egyenlő a ledolgozott aktív órákkal; nem írjuk automatikusan a hivatalos könyvbe és nem publikáljuk a privát értékeket GitHubon. Nincs kitalált backfill.
+
+### December 5. · Core BKK Route Planner P0 issue registered
+
+**Felhasználói hibajelzés:** a normál BKK útvonaltervező nem működik. Ez nem Smart Match-hiba.
+
+- A kiindulási pont az aktuális GPS-pozíció.
+- A célállomás lehet kézzel megadott hely (például Parlament / Kossuth Lajos tér) vagy mentett Smart Place (például „Dávid & Anna Otthona”).
+- A megjelenített útvonalak statikus vázlatként jelennek meg.
+- Nincs ellenőrzött indulási/érkezési idő, az útvonalkártyák és az indítás szürkítettek, ezért az út nem választható ki és nem indítható.
+
+**Project Control:** `HH-BKK-CORE-001` – Critical / Next P0 – Core BKK Route Planner.  
+**Állapot:** Ready for diagnosis; a gyökérok még nem ismert.  
+**Scope:** kizárólag a normál BKK útvonaltervező alapfunkciójának helyreállítása, külön a Smart Match-től.  
+**Elfogadási feltétel:** current GPS → célállomás útvonal valós, forrással jelölt menetrendi/valós idejű adatokkal; kiválasztható és indítható útvonal; a statikus fallback egyértelműen jelölt, nem megtévesztő és nem blokkolja indokolatlanul a használható útvonalat.
+
+**Biztonsági kapu:** ez a bejegyzés csak tervezési rögzítés. Gyökérok-vizsgálat, dokumentált javítási terv, backup/rollback és külön jóváhagyás nélkül semmilyen kódmódosítás nem történik.
+
