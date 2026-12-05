@@ -169,6 +169,24 @@ test('v1172 refuses trips where GTFS prohibits boarding or alighting',()=>{
  assert.ok(matcher.findTiming(schedule(0,0),itinerary(),now));
 });
 
+test('v1180 matches the exact stop pattern and keeps branch-specific cache entries',()=>{
+ const planA=itinerary(),planB=itinerary();
+ planA.legs[0].line.stops=[{id:'STOP_A'},{id:'STOP_MID'},{id:'STOP_B'}];
+ planB.legs[0].line.stops=[{id:'STOP_A'},{id:'STOP_ALT'},{id:'STOP_B'}];
+ const schedule={generatedAt:new Date(now-5*60000).toISOString(),_index:new Map(),trips:[
+  {routeId:'R260',line:'260',mode:'bus',tripId:'branch-mid',stops:[
+   ['STOP_A',minute+10,minute+10],['STOP_MID',minute+15,minute+15],['STOP_B',minute+20,minute+20]
+  ]},
+  {routeId:'R260',line:'260',mode:'bus',tripId:'branch-alt',stops:[
+   ['STOP_A',minute+11,minute+11],['STOP_ALT',minute+16,minute+16],['STOP_B',minute+22,minute+22]
+  ]}
+ ]};
+ const a=matcher.findTiming(schedule,planA,now);
+ const b=matcher.findTiming(schedule,planB,now);
+ assert.equal(a.matchedLegs[0].tripId,'branch-mid');
+ assert.equal(b.matchedLegs[0].tripId,'branch-alt');
+});
+
 test('v1180 preserves separate boarding and alighting branches for the same GTFS route ID',()=>{
  const line={id:'260',mode:'bus',gtfsRouteId:'R260',direction:'0'};
  const candidates=[
