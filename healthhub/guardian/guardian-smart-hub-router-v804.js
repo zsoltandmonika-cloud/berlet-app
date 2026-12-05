@@ -1,7 +1,7 @@
-/* Smart Arrival v804 · honest static BKK three-line pilot router.
- * Source: official GTFS stops and stop ORDER for 260, 17 and 19 only.
- * Walking distances are direct-line comparisons, NOT pedestrian navigation.
- * No schedules, ETA, real-time route planning or unsupported other 387 lines.
+/* Smart Arrival · full-network BKK route planner.
+ * Routes and planned times are matched to official GTFS route IDs and stop IDs.
+ * Walking distances remain straight-line estimates, NOT pedestrian navigation.
+ * Scheduled departures are not realtime vehicle positions or delay predictions.
  */
 (function(root,factory){
  const api=factory(root);
@@ -12,7 +12,9 @@
  const SOURCE='BKK Zrt., CC BY 4.0';
  const LINES=new Set(['260','17','19']);
  const WALK=1000,CHANGE=180,MAX_RESULTS=3;
- let start=null,target=null,feed=null,network=null,timetable=null,plans=[],loading=null,priority='transfers',activeGuide=null,activeStep=0;
+ let start=null,target=null,feed=null,network=null,timetable=null,timetableManifest=null,
+  timetableRequestKey='',timetableLoadPending=false,timetableLoadError=false,timetableLoadVersion=0,
+  plans=[],loading=null,priority='transfers',activeGuide=null,activeStep=0;
  let timeChoice={mode:'now',at:null};
  const $=id=>w&&w.document&&w.document.getElementById(id);
  function distance(a,b){
@@ -290,6 +292,7 @@ function renderGuide(){
   if(!Array.isArray(t.matchedLegs)||t.matchedLegs.length!==p.legs.length)return null;
   if(!t.matchedLegs.every((entry,i)=>entry&&
    String(entry.lineId)===String(p.legs[i].line.id)&&
+   (!p.legs[i].line.gtfsRouteId||String(entry.routeId||'')===String(p.legs[i].line.gtfsRouteId))&&
    String(entry.boardStopId)===String(p.legs[i].enter.id)&&
    String(entry.alightStopId)===String(p.legs[i].exit.id)&&
    typeof entry.tripId==='string'&&entry.tripId.length>0))return null;
@@ -387,25 +390,31 @@ function renderGuide(){
     option.legs.every(leg=>leg&&leg.line&&
      !['960','917','917A'].includes(String(leg.line.id).trim())));
   const schedules=w.HH_BKK_TIMETABLE_V859;
+  const shardLoader=w.HH_BKK_TIMETABLE_SHARDS_V1172;
   const query=timeChoice.mode==='now'?{mode:'now'}:{...timeChoice};
+  if(timetableManifest&&shardLoader?.loadForPlans)downloadTimetableForPlans(raw);
   plans=rankOffers(raw.map(option=>{
    if(!timetable||!schedules?.findTiming)return option;
    const match=timeChoice.mode==='now'
     ?schedules.findTiming(timetable,option)
     :schedules.findTimings?.(timetable,option,query,1)?.[0];
    return match?{...option,timing:match}:option;
-  }));
+  })).slice(0,3);
   const coverage=$('hhSmartHubCoverageV806');
-  if(coverage)coverage.textContent=broad?'Teljesebb BKK hálózati pilot · statikus GTFS':'260 · 17 · 19 · hálózati adat még nincs';
+  if(coverage)coverage.textContent=timetableManifest?'Teljes BKK menetrend · hivatalos GTFS':
+   broad?'BKK-hálózat · menetrendi ellenőrzés':'260 · 17 · 19 · hálózati adat még nincs';
 
   const timeMatches=plans.filter(p=>verifiedTiming(p)).length;
   note.textContent=plans.length?
    (timeMatches>0?
     plans.length+' BKK útvonaljavaslat · '+timeMatches+
      ' menetrendileg ellenőrzött utazás (tervezett idő, nem élő késés).':
+    timetableLoadPending?'A BKK menetrendi adatok betöltése…':
+    timetableLoadError?'A BKK menetrendi adat egy része nem érhető el. A nem ellenőrzött útvonal nem indítható.':
+    timetableManifest?'A kiválasztott időablakban nem találtam menetrendileg igazolt csatlakozást ezekhez a járatokhoz.':
     plans.length+' statikus BKK útvonalvázlat · nincs ellenőrzött indulási idő ezekhez a járatsorokhoz. A valós utazást a BudapestGO-ban ellenőrizd.')+
    ' A séta légvonalból becsült.':
-   (broad?'Nem találtam ellenőrizhető statikus útvonalat a rendelkezésre álló BKK-mintákon. Lehet másik útvonal vagy több átszállás.':
+   (broad?'Nem találtam ellenőrizhető statikus útvonalat a teljes BKK-hálózaton. Lehet másik útvonal vagy több átszállás.':
     'A 260-as, 17-es és 19-es járat között nincs statikus összeköttetés. A teljesebb BKK-adatok betöltéséig ez még korlátozott pilot.');
   plans.forEach((p,i)=>{
    const d=w.document,row=d.createElement('article');
@@ -590,6 +599,23 @@ function renderGuide(){
   });
  }
  async function downloadTimetable(){
+  const shardModule=w.HH_BKK_TIMETABLE_SHARDS_V1172;
+  if(shardModule?.loadManifest&&w.fetch){
+   try{
+    const manifest=await shardModule.loadManifest({
+     baseUrl:new URL('./bkk-timetable-v1172/',w.location.href).href,
+     fetcher:w.fetch.bind(w)
+    });
+    if(manifest){
+     timetableManifest=manifest;timetable=null;timetableRequestKey='';
+     timetableLoadPending=false;timetableLoadError=false;render();
+     w.dispatchEvent?.(new w.CustomEvent('hh-transit-timetable-ready-v1172'));
+     return true;
+    }
+   }catch(_){}
+  }
+  // Compatibility fallback: retain the previous eight-line timetable if the
+  // complete route/day manifest is temporarily unavailable.
   const module=w.HH_BKK_TIMETABLE_V859;
   if(!module||!module.validate||!w.fetch)return false;
   const urls=[new URL('./bkk-timetable-v859.json',w.location.href).href,
@@ -599,12 +625,35 @@ function renderGuide(){
     const res=await w.fetch(url,{cache:'no-store'});
     if(!res.ok)continue;
     const checked=module.validate(await res.json());
-    if(checked){timetable=checked;render();
+    if(checked){timetable=checked;timetableManifest=null;render();
      w.dispatchEvent?.(new w.CustomEvent('hh-transit-timetable-ready-v1170'));
      return true}
    }catch(_){}
   }
-  timetable=null;return false;
+  timetable=null;timetableManifest=null;return false;
+ }
+ async function downloadTimetableForPlans(raw){
+  const shardModule=w.HH_BKK_TIMETABLE_SHARDS_V1172;
+  if(!timetableManifest||!shardModule?.loadForPlans)return false;
+  const query=timeChoice.mode==='now'?{mode:'now'}:{...timeChoice};
+  const key=shardModule.requestKey(raw,query,timetableManifest);
+  if(!key||key===timetableRequestKey)return false;
+  timetableRequestKey=key;timetableLoadPending=true;timetableLoadError=false;
+  const version=++timetableLoadVersion;
+  try{
+   const schedule=await shardModule.loadForPlans(raw,query,{
+    manifest:timetableManifest,
+    // loadManifest records the actual local or fallback base URL; reuse it here.
+    fetcher:w.fetch.bind(w)
+   });
+   if(version!==timetableLoadVersion)return false;
+   timetable=schedule;timetableLoadPending=false;
+   timetableLoadError=schedule.failedCount>0;
+   render();return schedule.failedCount===0;
+  }catch(_){
+   if(version===timetableLoadVersion){timetableLoadPending=false;timetableLoadError=true;render()}
+   return false;
+  }
  }
  async function downloadNetwork(){
   const module=w.HH_SMART_HUB_NETWORK_V806;
@@ -680,12 +729,11 @@ function renderGuide(){
   if(back)back.addEventListener('click',guideBack);
   if(close)close.addEventListener('click',closeGuide);
   renderGuide();render();loading=download();downloadTimetable();
-  // The static schedule is date-sensitive; update offers when the page becomes visible.
+  // Re-check the small manifest when a long-lived mobile tab returns to foreground.
   if(w.addEventListener)w.addEventListener('focus',()=>{
-   // Long-lived mobile tab: only re-fetch if its daily GTFS snapshot expired.
-   const age=timetable?Date.now()-Date.parse(timetable.generatedAt):Infinity;
+   const age=timetableManifest?Date.now()-Date.parse(timetableManifest.generatedAt):Infinity;
    if(age>30*3600000)downloadTimetable();
-   else render();
+   else {timetableRequestKey='';render()}
   });
  }
  if(w&&w.document){
