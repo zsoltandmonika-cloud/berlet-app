@@ -162,6 +162,25 @@ test('v1172 refuses trips where GTFS prohibits boarding or alighting',()=>{
  assert.ok(matcher.findTiming(schedule(0,0),itinerary(),now));
 });
 
+test('v1180 now-mode compares later departures before choosing the fastest arrival',()=>{
+ const trips=[];
+ for(let i=0;i<5;i++)trips.push({
+  routeId:'R260',line:'260',mode:'bus',tripId:'early-'+i,stops:[
+   ['STOP_A',minute+10+i,minute+10+i,0,0],
+   ['STOP_B',minute+90,minute+90,0,0]
+  ]
+ });
+ trips.push({routeId:'R260',line:'260',mode:'bus',tripId:'fastest-later',stops:[
+  ['STOP_A',minute+16,minute+16,0,0],
+  ['STOP_B',minute+25,minute+25,0,0]
+ ]});
+ const schedule={generatedAt:new Date(now-5*60000).toISOString(),_index:new Map(),trips};
+ const timing=matcher.findTiming(schedule,itinerary(),now);
+ assert.ok(timing);
+ assert.equal(timing.matchedLegs[0].tripId,'fastest-later');
+ assert.equal(Date.parse(timing.arrival),(minute+25)*60000);
+});
+
 test('v1172 backtracks when the earliest transfer cannot connect to the next leg',()=>{
  const stop=(id,name)=>({id,name,lat:47.5,lng:19.0});
  const schedule={generatedAt:new Date(now-5*60000).toISOString(),_index:new Map(),trips:[
