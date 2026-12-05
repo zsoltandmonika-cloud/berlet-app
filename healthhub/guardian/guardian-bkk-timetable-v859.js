@@ -162,11 +162,11 @@
   out.sort((a,b)=>mode==='arrive'
    ?Date.parse(b.departure)-Date.parse(a.departure)||Date.parse(a.arrival)-Date.parse(b.arrival)
    :Date.parse(a.departure)-Date.parse(b.departure)||Date.parse(a.arrival)-Date.parse(b.arrival));
-  const keep=Number.isInteger(limit)?Math.max(1,Math.min(5,limit)):3;
+  const keep=Number.isInteger(limit)?Math.max(1,Math.min(50,limit)):3;
   return out.slice(0,keep);
  }
  function findTiming(schedule,itinerary,now=Date.now()){
-  const matches=findTimings(schedule,itinerary,{mode:'now'},5,now);
+  const matches=findTimings(schedule,itinerary,{mode:'now'},50,now);
   return matches.sort((a,b)=>Date.parse(a.arrival)-Date.parse(b.arrival)||
    Date.parse(a.departure)-Date.parse(b.departure))[0]||null;
  }
