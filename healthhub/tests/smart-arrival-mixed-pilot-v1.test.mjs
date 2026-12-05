@@ -31,7 +31,8 @@ z=await run([a,c],[ea,ec],{stale:true});check(z.sent.length===0,'stale no send')
 z=await run([b,a,c],[eb,ea,ec],{incremental:true});check(z.sent.length===1&&z.sent[0].kind==='sho-arrival-v1','tram incremental blocked without bus regression');
 z=await run([a,c],[ea,ea,ec]);check(z.sent.length===1&&z.sent[0].routeKey==='tram:19','duplicate raw record blocks only affected line');
 z=await run([a,c],[ent(2,'3170',1,'F00590',2),ec]);check(z.sent.length===1&&z.sent[0].routeKey==='tram:19','transit not arrival');
-for(const bad of [{direction_id:0},{stop_id:'F00595'},{profile_key:'monika'},{trigger_kind:'approach'},{expires_at:new Date(TRAM_PILOT_END+1000).toISOString()}]){
+z=await run([row(4,'bus:260',1,'F00630',{profile_key:'monika',device_id:uid(102)})],[eb]);check(z.sent.length===1,'Monika bus activation accepted');
+for(const bad of [{direction_id:0},{stop_id:'F00595'},{profile_key:'external'},{trigger_kind:'approach'},{expires_at:new Date(TRAM_PILOT_END+1000).toISOString()}]){
  z=await run([{...a,...bad}],[ea]);check(z.gets===0&&z.sent.length===0,'scope denied');
 }
 check(!payloadMatches({id:a.id,routeKey:'tram:17',directionId:1,stopId:'F00590'},{kind:'sho-arrival-tram-v1',eventId:a.id,routeKey:'tram:19'}),'cross-line payload rejected');
