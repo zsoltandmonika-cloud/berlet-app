@@ -20,3 +20,11 @@
 #ncArrivalFormV1 .nc-arrival-check{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:38px}
 #ncArrivalFormV1 input[type=checkbox]{width:20px;height:20px;accent-color:var(--nc-accent)}
 @media(max-width:350px){#ncArrivalFormV1 .nc-arrival-grid{grid-template-columns:1fr}}
+
+#ncArrivalFormV1 textarea{font:inherit;font-size:16px;box-sizing:border-box;width:100%;min-width:0;min-height:84px;resize:vertical;border:1px solid var(--nc-edge);border-radius:10px;background:#0b1c34;color:var(--nc-ink);padding:9px}
+#ncArrivalFormV1 textarea:focus-visible{outline:2px solid var(--nc-accent);outline-offset:3px}
+#ncArrivalV1 .nc-arrival-message-meta{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:10px;color:var(--nc-muted)}
+#ncArrivalV1 .nc-arrival-message-preview{display:grid;gap:4px;padding:10px;margin:6px 0;border-radius:12px;border:1px solid var(--nc-edge);background:rgba(7,22,44,.68);overflow-wrap:anywhere;min-width:0}
+#ncArrivalV1 .nc-arrival-message-preview small{font-size:9px;letter-spacing:.08em;color:var(--nc-accent)}
+#ncArrivalV1 .nc-arrival-message-preview strong{font-size:13px;font-weight:800}
+#ncArrivalV1 .nc-arrival-message-preview p{font-size:12px;margin:0;color:var(--nc-muted)}

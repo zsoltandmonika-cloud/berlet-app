@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="../shared/sh9-golden-bottom-nav-v924.css?v=925-notification-center">
 <link rel="stylesheet" href="./notification-center-v1.css?v=4-golden-links">
 <link rel="stylesheet" href="./notification-place-alerts-v2.css?v=2">
-<link rel="stylesheet" href="./notification-arrival-config-v1.css?v=1">
+<link rel="stylesheet" href="./notification-arrival-config-v1.css?v=2-custom-message">
 <link rel="stylesheet" href="/berlet-app/sh9/shared/lena-premium-wave-v2.css?v=2-sleep1173">
 <script defer src="/berlet-app/sh9/shared/lena-premium-wave-v2.js?v=2-owner"></script>
 <link rel="stylesheet" media="(min-width:601px)" href="/berlet-app/sh9/shared/sho-responsive-layout-v1.css?v=6"></head>
@@ -106,6 +106,10 @@
      <label>Ismétlődés<select id="ncArrivalRepeatV1"><option value="once">Egyszeri</option><option value="weekdays">Hétköznap</option><option value="daily">Naponta</option></select></label>
      <label>Dátum (egyszeri)<input type="date" id="ncArrivalDateV1"></label>
      <div class="nc-arrival-grid"><label>Figyelés kezdete<input type="time" id="ncArrivalStartV1" required></label><label>Figyelés vége<input type="time" id="ncArrivalEndV1" required></label></div>
+     <label>Értesítés címe (opcionális)<input type="text" id="ncArrivalCustomTitleV1" maxlength="80" placeholder="Automatikus cím"></label>
+     <label>Egyedi üzenet · Custom Message<textarea id="ncArrivalCustomMessageV1" rows="3" maxlength="240" placeholder="Indulhatsz, megjött a buszod!"></textarea></label>
+     <div class="nc-arrival-message-meta"><span>Üresen automatikus járat- és megállóüzenet.</span><span id="ncArrivalMessageCountV1">0 / 240</span></div>
+     <div class="nc-arrival-message-preview" aria-label="Értesítés előnézete"><small>ÉRTESÍTÉS ELŐNÉZETE · NEM KÜLDÉS</small><strong id="ncArrivalPreviewTitleV1"></strong><p id="ncArrivalPreviewBodyV1"></p></div>
      <label class="nc-arrival-check">Tervezett hangjelzés<input type="checkbox" id="ncArrivalSoundV1" checked></label>
      <label class="nc-arrival-check">Tervezett bekapcsolás<input type="checkbox" id="ncArrivalRequestedV1"></label>
      <div class="nc-arrival-actions"><button type="submit">Mentés</button><button type="button" id="ncArrivalCancelV1">Mégse</button></div>
@@ -159,7 +163,7 @@
 <script defer src="../../healthhub/guardian/guardian-place-alert-rules-v2.js?v=2-cloud-alerts"></script>
 <script defer src="./notification-place-alerts-v2.js?v=2-favorites"></script>
 <script defer src="./notification-push-v3.js?v=3&amp;samsung=7-push-trace"></script>
-<script defer src="./notification-arrival-config-v1.js?v=1"></script>
+<script defer src="./notification-arrival-config-v1.js?v=2-custom-message"></script>
 <script defer src="../shared/sh9-golden-controls-v1.js?v=934-unified-glass-dock&notv=20261122"></script>
 <script defer src="../shared/sh9-golden-bottom-nav-v924.js?v=929-sport-schedule&notv=20261122"></script>
 <script async src="/berlet-app/sh9/shared/sho-refresh-sound-v1.js?v=1"></script>
