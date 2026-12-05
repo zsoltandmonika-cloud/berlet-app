@@ -1,0 +1,175 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const crypto=require('node:crypto');
+const shards=require('../guardian/guardian-bkk-timetable-shards-v1172.js');
+const matcher=require('../guardian/guardian-bkk-timetable-v859.js');
+const router=require('../guardian/guardian-smart-hub-router-v804.js');
+
+const now=Date.parse('2026-12-05T12:00:00Z');
+const minute=Math.floor(now/60000);
+const days=['2026-12-04','2026-12-05','2026-12-06','2026-12-07','2026-12-08'];
+const hash=text=>crypto.createHash('sha256').update(text).digest('hex');
+
+function fixture(){
+ const routeId='R260',serviceDate='2026-12-05';
+ const shard={
+  schemaVersion:1,source:'BKK Zrt., CC BY 4.0',
+  feedType:'BKK GTFS route/day shard - planned departures, NOT realtime',
+  serviceDate,routeId,shortName:'260',mode:'bus',
+  trips:[['TRIP_260_1',[
+   ['STOP_A',minute+10,minute+10,0,0],['STOP_B',minute+20,minute+20,0,0]
+  ]]]
+ };
+ const text=JSON.stringify(shard)+'\n';
+ const digest=hash(text),path='days/'+serviceDate+'/r-'+hash(routeId)+'.json';
+ const routes={};
+ for(let i=0;i<99;i++)routes['EXTRA_'+i]={
+  shortName:'X'+i,mode:'bus',shards:{}
+ };
+ routes[routeId]={
+  shortName:'260',mode:'bus',
+  shards:{[serviceDate]:{path,sha256:digest,bytes:Buffer.byteLength(text),tripCount:1,stopTimeRows:2}}
+ };
+ const manifest={
+  schemaVersion:1,source:'BKK Zrt., CC BY 4.0',
+  feedType:'BKK GTFS route/day manifest - planned departures, NOT realtime',
+  generatedAt:new Date(now-5*60000).toISOString(),
+  timezone:'Europe/Budapest',days,routeCount:Object.keys(routes).length,
+  tripCount:1000,stopTimeRows:10000,bytes:Buffer.byteLength(text),routes
+ };
+ return {manifest,shard,text,routeId,path};
+}
+function itinerary(routeId='R260',line='260',mode='bus'){
+ return {legs:[{
+  line:{id:line,mode,gtfsRouteId:routeId},
+  enter:{id:'STOP_A',name:'Induló megálló'},
+  exit:{id:'STOP_B',name:'Érkező megálló'},stopCount:1
+ }],approach:0,finish:0,transfer:0,walk:0};
+}
+
+test('v1172 validates full route manifest and rejects unsafe shard paths',()=>{
+ const {manifest}=fixture();
+ assert.ok(shards.validateManifest(manifest,now));
+ const bad=structuredClone(manifest);
+ bad.routes.R260.shards['2026-12-05'].path='../private.json';
+ assert.equal(shards.validateManifest(bad,now),null);
+ assert.equal(shards.validateManifest({...manifest,generatedAt:new Date(now-40*3600000).toISOString()},now),null);
+});
+
+test('v1172 fetches only candidate route/day shards and verifies their checksum',async()=>{
+ const {manifest,text,routeId,path}=fixture();
+ const requested=[];
+ const fetcher=async url=>{
+  requested.push(String(url));
+  return {ok:true,status:200,text:async()=>text};
+ };
+ const schedule=await shards.loadForPlans([itinerary()],{mode:'now'},{
+  manifest,baseUrl:'https://example.test/timetable/',fetcher,now
+ });
+ assert.equal(schedule.trips.length,1);
+ assert.equal(schedule.trips[0].routeId,routeId);
+ assert.equal(schedule.trips[0].line,'260');
+ assert.equal(schedule.failedCount,0);
+ assert.equal(schedule.requestedCount,1);
+ assert.equal(requested.length,1);
+ assert.ok(requested[0].includes(path));
+});
+
+test('v1172 fails closed when a downloaded route shard does not match its manifest checksum',async()=>{
+ shards.clearCache();
+ const {manifest}=fixture();
+ const fetcher=async()=>({ok:true,status:200,text:async()=>'{"corrupt":true}'});
+ const schedule=await shards.loadForPlans([itinerary()],{mode:'now'},{
+  manifest,baseUrl:'https://example.test/timetable/',fetcher,now
+ });
+ assert.equal(schedule.trips.length,0);
+ assert.equal(schedule.failedCount,1);
+});
+
+test('v1172 resolves legacy public line numbers only when the mode mapping is unambiguous',()=>{
+ const {manifest}=fixture();
+ manifest.routes.R17A={shortName:'17',mode:'tram',shards:{}};
+ manifest.routes.R17B={shortName:'17',mode:'tram',shards:{}};
+ const ambiguous=shards.resolveRouteIds([itinerary('','17','tram')],manifest);
+ assert.deepEqual(ambiguous,[]);
+ const exact=shards.resolveRouteIds([itinerary('R260')],manifest);
+ assert.deepEqual(exact,['R260']);
+});
+
+test('v1172 schedule matcher uses exact GTFS route IDs, not just public route numbers',()=>{
+ const schedule={generatedAt:new Date(now-5*60000).toISOString(),_index:new Map(),trips:[
+  {routeId:'R17BUS',line:'17',mode:'bus',tripId:'replacement-bus',stops:[
+   ['STOP_A',minute+10,minute+10],['STOP_B',minute+20,minute+20]
+  ]}
+ ]};
+ const tram=itinerary('R17TRAM','17','tram');
+ assert.equal(matcher.findTiming(schedule,tram,now),null);
+});
+
+test('v1172 legacy short-name data cannot be trusted when the network has an exact GTFS route ID',()=>{
+ const legacy={generatedAt:new Date(now-5*60000).toISOString(),_index:new Map(),trips:[
+  {line:'17',tripId:'legacy-short-name-only',stops:[
+   ['STOP_A',minute+10,minute+10],['STOP_B',minute+20,minute+20]
+  ]}
+ ]};
+ assert.equal(matcher.findTiming(legacy,itinerary('R17TRAM','17','tram'),now),null);
+ assert.ok(matcher.findTiming(legacy,{...itinerary('','17','tram'),
+  legs:[{...itinerary('','17','tram').legs[0],line:{id:'17',mode:'tram'}}]},now));
+});
+
+test('v1172 refuses trips where GTFS prohibits boarding or alighting',()=>{
+ const trip=(pickup,dropoff)=>({routeId:'R260',line:'260',mode:'bus',tripId:'restricted',stops:[
+  ['STOP_A',minute+10,minute+10,pickup,0],
+  ['STOP_B',minute+20,minute+20,0,dropoff]
+ ]});
+ const schedule=(pickup,dropoff)=>({
+  generatedAt:new Date(now-5*60000).toISOString(),_index:new Map(),
+  trips:[trip(pickup,dropoff)]
+ });
+ assert.equal(matcher.findTiming(schedule(1,0),itinerary(),now),null);
+ assert.equal(matcher.findTiming(schedule(0,1),itinerary(),now),null);
+ assert.ok(matcher.findTiming(schedule(0,0),itinerary(),now));
+});
+
+test('v1172 backtracks when the earliest transfer cannot connect to the next leg',()=>{
+ const stop=(id,name)=>({id,name,lat:47.5,lng:19.0});
+ const schedule={generatedAt:new Date(now-5*60000).toISOString(),_index:new Map(),trips:[
+  {routeId:'R1',line:'1',mode:'bus',tripId:'first',stops:[
+   ['A',minute+10,minute+10],['X',minute+20,minute+20]
+  ]},
+  {routeId:'R2',line:'2',mode:'bus',tripId:'slow-transfer',stops:[
+   ['X',minute+22,minute+22],['Y',minute+55,minute+55]
+  ]},
+  {routeId:'R2',line:'2',mode:'bus',tripId:'fast-transfer',stops:[
+   ['X',minute+30,minute+30],['Y',minute+40,minute+40]
+  ]},
+  {routeId:'R3',line:'3',mode:'bus',tripId:'last-leg',stops:[
+   ['Y',minute+50,minute+50],['Z',minute+60,minute+60]
+  ]}
+ ]};
+ const plan={approach:0,finish:0,transfer:2,legs:[
+  {line:{id:'1',mode:'bus',gtfsRouteId:'R1'},enter:stop('A','A'),exit:stop('X','X'),stopCount:1},
+  {line:{id:'2',mode:'bus',gtfsRouteId:'R2'},enter:stop('X','X'),exit:stop('Y','Y'),stopCount:1},
+  {line:{id:'3',mode:'bus',gtfsRouteId:'R3'},enter:stop('Y','Y'),exit:stop('Z','Z'),stopCount:1}
+ ]};
+ const matches=matcher.findTimings(schedule,plan,{mode:'now'},5,now);
+ assert.ok(matches.length>0);
+ assert.deepEqual(matches[0].matchedLegs.map(x=>x.tripId),['first','fast-transfer','last-leg']);
+});
+
+test('v1172 exact route-ID timetable match produces a verified scheduled itinerary',async()=>{
+ const {manifest,text}=fixture();
+ const schedule=await shards.loadForPlans([itinerary()],{mode:'now'},{
+  manifest,baseUrl:'https://example.test/timetable/',
+  fetcher:async()=>({ok:true,status:200,text:async()=>text}),now
+ });
+ const plan=itinerary();
+ const timing=matcher.findTiming(schedule,plan,now);
+ assert.ok(timing);
+ assert.equal(timing.matchedLegs[0].lineId,'260');
+ assert.equal(timing.matchedLegs[0].routeId,'R260');
+ const checked=router.verifiedTiming({...plan,timing},now);
+ assert.ok(checked);
+ assert.equal(checked.durationMinutes,11);
+});
