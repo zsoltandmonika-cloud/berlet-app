@@ -1,0 +1,47 @@
+{
+  "schema": "sho.arrival.candidate-manifest/1",
+  "source": "BKK Zrt., CC BY 4.0",
+  "sourceSha256": "44535f0da85a50841dbf65739f2a8138ed45aebecc75133f6566b5a77e0d8989",
+  "generatedAt": "2026-12-05T08:32:38+00:00",
+  "live": false,
+  "files": [
+    {
+      "key": "tram:17",
+      "name": "tram-17.json",
+      "sha256": "ad28db012c22835533638a8a6c360bc0c3b882b732a328fd5fb0951d3d4f3f46",
+      "bytes": 1451360,
+      "trips": 2586,
+      "skipped": 0,
+      "rows": 94418,
+      "directions": [
+        1289,
+        1297
+      ],
+      "activeDirections": [
+        108,
+        107
+      ],
+      "uniqueStops": 80,
+      "checks": 215
+    },
+    {
+      "key": "tram:19",
+      "name": "tram-19.json",
+      "sha256": "156ebeef84befc25408a00ee2564b8edb531b50ee2487f9b7df537a7e2d18c1d",
+      "bytes": 1095884,
+      "trips": 2799,
+      "skipped": 0,
+      "rows": 68449,
+      "directions": [
+        1410,
+        1389
+      ],
+      "activeDirections": [
+        73,
+        72
+      ],
+      "uniqueStops": 49,
+      "checks": 145
+    }
+  ]
+}
