@@ -11,7 +11,6 @@ on:
       - 'healthhub/guardian/build-bkk-network-v806.py'
       - 'healthhub/guardian/build-bkk-timetable-v859.py'
       - 'healthhub/guardian/build-bkk-timetable-shards-v1172.py'
-      - 'healthhub/guardian/test_build_bkk_timetable_shards_v1172.py'
       - '.github/workflows/healthhub-transit-bkk-v790.yml'
 
 permissions:
