@@ -19,6 +19,8 @@ async function run(rows,entity,opts={}){
  return {value,gets,sent};
 }
 let z=await run([b,a,c],[eb,ea,ec]);check(z.gets===1&&z.sent.length===3,'three routes one acquisition');
+const reverseBus=row(4,'bus:260',0,'F00631'),reverseEntity=ent(4,'2600',0,'F00631');
+z=await run([reverseBus],[reverseEntity]);check(z.sent.length===1&&z.sent[0].kind==='sho-arrival-v1','260 reverse direction to Óbudai rendelőintézet accepted');
 check(z.sent.some(p=>p.kind==='sho-arrival-v1'&&!p.routeKey),'legacy payload unchanged');
 check(z.sent.some(p=>p.routeKey==='tram:17')&&z.sent.some(p=>p.routeKey==='tram:19'),'same platform independent payloads');
 z=await run([a,c],[ea]);check(z.sent.length===1&&z.sent[0].routeKey==='tram:17','not cross-line');
