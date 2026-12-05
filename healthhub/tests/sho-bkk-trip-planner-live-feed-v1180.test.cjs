@@ -61,13 +61,29 @@ test('v1180 real BKK feed: Deák Ferenc tér → Kossuth Lajos tér yields a sel
   fetcher:localShardFetcher,now
  });
  assert.equal(schedule.failedCount,0,'all requested route/day shards must validate');
+ console.log('REAL BKK diagnostics:',JSON.stringify({
+  candidateCount:plans.length,requestedShards:schedule.requestedCount,
+  loadedTrips:schedule.trips.length,loadedRouteIds:[...new Set(schedule.trips.map(x=>x.routeId))],
+  candidates:plans.map(plan=>plan.legs.map(leg=>({
+   line:leg.line.id,mode:leg.line.mode,routeId:leg.line.gtfsRouteId,
+   from:leg.enter.name,to:leg.exit.name,
+   stops:(leg.line.stops||[]).slice(
+    (leg.line.stops||[]).findIndex(x=>x.id===leg.enter.id),
+    (leg.line.stops||[]).findIndex(x=>x.id===leg.exit.id)+1
+   ).map(x=>x.id)
+  })))
+ },null,2));
  const verified=[];
+ const matchSummary=[];
  for(const plan of plans){
-  const timing=matcher.findTimings(schedule,plan,query,1,now)[0];
-  if(!timing)continue;
-  const accepted=router.verifiedTiming({...plan,timing},now);
-  if(accepted)verified.push({plan,timing,accepted});
+  const timings=matcher.findTimings(schedule,plan,query,5,now);
+  matchSummary.push({lines:plan.legs.map(x=>x.line.id).join(' → '),routeIds:plan.legs.map(x=>x.line.gtfsRouteId),timings:timings.length});
+  for(const timing of timings){
+   const accepted=router.verifiedTiming({...plan,timing},now);
+   if(accepted)verified.push({plan,timing,accepted});
+  }
  }
+ console.log('REAL BKK match summary:',JSON.stringify(matchSummary));
  assert.ok(verified.length>0,
   'at least one real GTFS path must have an exact route, stop-pattern and scheduled connection');
  const best=verified[0];
