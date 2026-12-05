@@ -92,13 +92,14 @@
   const approach=walkingMinutes(itinerary.approach);
   const finish=walkingMinutes(itinerary.finish);
   if(approach===null||finish===null)return [];
-  const transferWalks=[];
+  const transferWalks=[],transferMinimums=[];
   for(let i=1;i<itinerary.legs.length;i++){
    const a=itinerary.legs[i-1],b=itinerary.legs[i],walk=walkingMinutes(distance(a.exit,b.enter));
    if(walk===null)return [];
-   // A transfer always needs a practical minimum interchange allowance, even
-   // when GTFS platform coordinates are identical. Walking remains estimated.
-   transferWalks.push(Math.max(3,walk));
+   // Keep estimated walking separate from interchange buffer. Even identical
+   // platform coordinates need a minimum 3-minute connection allowance.
+   transferWalks.push(walk);
+   transferMinimums.push(Math.max(3,walk+2));
   }
   const choices=itinerary.legs.map(leg=>legMatches(schedule,leg));
   if(choices.some(a=>!a.length))return [];
@@ -144,13 +145,13 @@
   function connect(initial,index,previous,legs,waiting){
    if(stopSearch||++explored>MAX_STATES){stopSearch=true;return}
    if(index>=choices.length){emit(initial,legs,waiting);return}
-   const walk=transferWalks[index-1];
-   const earliest=previous.alight+walk+1,latest=previous.alight+walk+90;
+   const minimum=transferMinimums[index-1];
+   const earliest=previous.alight+minimum+1,latest=previous.alight+minimum+90;
    for(const next of choices[index]){
     if(next.board<earliest)continue;
     if(next.board>latest)break;
     legs.push(next);
-    connect(initial,index+1,next,legs,waiting+next.board-previous.alight-walk);
+    connect(initial,index+1,next,legs,waiting+next.board-previous.alight-minimum);
     legs.pop();
     if(stopSearch)return;
    }
