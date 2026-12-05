@@ -1,15 +1,54 @@
-# Smart Arrival Universal · candidate 1
+# Smart Arrival Universal · release closure
 
-Production 260 and its device-bound control, scheduler, push payload and SW are unchanged. This branch is offline only.
+Status: **Pilot milestone closed; implementation frozen.** This closes the bounded 17/19 Android notification pilot, not the wider HealthHub/SHO repository QA.
 
-The existing v1106 routing snapshot discards raw trip_id/direction_id/stop_sequence; v859 has only eight short names and omits raw sequences, and bus/tram 41 share a short name. Do not use either to guess universal trip identity.
+## Released components
 
-Candidate: one bounded raw GTFS route index (exact mode:line, raw route IDs, trip IDs, static direction, service calendar, raw stop_sequence and stop ID) with strict RT matching, no inferred arrivals and no new provider calls. Scheduled non-frequency trips only. A complete raw feed is needed to detect contradictory vehicle/trip assignments. All active route shards must come from the same verified official ZIP publication and be integrity/freshness checked before use. Current builder takes iterable parsed CSV rows; no ZIP download or workflow wiring is implemented here.
+- GitHub main release commit: `1810fd835a45bd393cda19aa0924c659af8f6c69`
+- Supabase Edge Function: `hh-bkk-live-v793-preview`, version 36
+- Database migration: `20261205090929_sho_arrival_control_bounded_tram_v2`
+- Notification Center: Pilot UI v6
+- Service Worker: distinct `sho-arrival-tram-v1` payload and capability handshake
+- Scope: Zsolt profile only; 17 Savoya Park direction (direction 1) and 19 Kelenföld direction (direction 0); Váradi utca F00590; arrival-only; one-shot; bounded expiry 2026-12-05 13:00 Europe/Budapest.
 
-Test: node healthhub/tests/smart-arrival-universal-resolver-v1.test.mjs. Fixtures use known BKK 17/19/41 mappings but are synthetic trips. Direct official ZIP download from the assistant environment failed. Next gate: use the existing verified official ZIP pipeline to publish the first two bounded shards, validate real RT coverage in read-only shadow mode, then extend server allowlists and notification payloads in a controlled pilot. No production enablement, no recurring task, no extra infrastructure.
+The legacy 260 control RPC and `sho-arrival-v1` push payload remain unchanged. The shared background tick handles bus and tram batches independently and isolates resolver failure by mode.
 
-Phase 2 candidate: one branch-only GitHub Actions run reuses the v1106 official ZIP URLs, table reader and size envelope. It uses no secrets, no write permissions and no recurring schedule; only the two verified static shards plus hash manifest are retained for 1 day. It does NOT integrate with production publishing, consume real-time data, alter the 260, or enable alerts. Real GTFS may omit direction_id; such trips are excluded, and zero active trips in either direction blocks the artifact. The next gate requires verified live vehicle coverage, not just this static check.
+## Verified evidence · 2026-12-05
 
-Live shadow PASS: 17 direction 1 at F00590 (09:55:53 and 09:56:23 CET), 19 direction 0 at F00590 (09:57:38 CET), 2026-12-05. 20 samples: 179/185 and 134/138 resolved records. Counts are observations, not unique trips. Candidate server mixed tick supports same-platform independent claims and distinct tram payloads, keeps legacy 260 batch/payload, isolates resolver failure. Bounded tram scope Zsolt only, arrival only, until 13:00 CET today. Not deployed; SQL activation, SW capability/UI, database regression and release verification remain. No actual tram notification has been sent.
+1. Read-only live shadow identified 17 and 19 at the exact Váradi utca stop and direction. Earlier shadow sample totals were 179/185 resolved records for 17 and 134/138 for 19 across 20 observations; these are record observations, not unique vehicles.
+2. Both tram activations were created successfully and independently.
+3. Server event times:
+   - 17: observed 12:22:37 CET; state `provider-accepted`.
+   - 19: observed 12:26:56 CET; state `provider-accepted`.
+4. The user confirmed that both Android notifications physically arrived.
+5. The 15-second database scheduler recorded 32 successful ticks and 0 failed ticks during the observed pilot window. Once no armed activation remained, the scheduler self-unscheduled.
+6. Final database read: 0 live armed activations; 0 active Smart Arrival cron jobs; both tram rows terminal at `provider-accepted`. No test activation was left running.
+7. Authorization check: anon cannot execute the public v2 control RPC or select the activation table. Direct table reads are denied to anon and authenticated; the server role performs background reads. The authenticated RPC remains profile- and device-bound.
 
-2026-12-05 10:10 CET release: Edge v36, exact source readback; HTTP200 status and signed idle, no upstream call. Applied migration 20261205090929; transactional 16 checks passed and rollback verified zero active rows/cron. Frontend v6 and distinct tram payload capability gate candidate tested; actual device delivery remains unverified. Fixed tram pilot expires 13:00 CET, no permanent scheduled expansion. Existing 260 v1 RPC and notification payload unchanged. Static files pinned to validated isolated commit, not bundled into the PWA. Rollback: stop/cancel active tram rules before reverting; restore 35 (or 34) source, revoke v2 execute, revert frontend changes. Do not remove any already-valid 260 records.
+## Targeted test evidence
+
+- Mixed bus/tram background tick: 31 targeted checks passed in the development harness.
+- Notification Center pilot scope/window: 9 checks passed.
+- Service Worker capability and push routing simulation: 6 checks passed.
+- Database scope, retry, conflict, isolation and rollback: 16 transactional checks reported PASS; test rows were rolled back.
+- Focused BKK live-map workflow: passed.
+- End-to-end Android push: both 17 and 19 confirmed by the user and matched to server `provider-accepted` records.
+
+## Explicitly not claimed
+
+- Physical arrival accuracy during normal, non-replacement tram service has not yet been revalidated. The pilot ran while the user reported tram replacement service.
+- A locked-screen / app-closed Android test has not been separately confirmed in the evidence available for this closure.
+- The entire repository CI is not green: the HealthHub Level 3 Guard failed in the separate Universal BKK favorites/watchlist check, and the SH9 installable-PWA QA failed in its broader manifest/icon/cache/navigation suite. These remain separate QA items; no unrelated modules were changed as part of this closure.
+- Supabase project-wide advisor findings remain outside this scoped release; no global schema, security or performance cleanup was attempted.
+
+## Stabilization decision
+
+- No further feature work or route expansion in this release.
+- Keep the 260 path intact.
+- Do not extend the tram pilot expiry or create a permanent schedule without a separate reviewed change.
+- Next acceptance check, when normal tram service is restored: one real 17 arrival and one real 19 arrival at F00590 with the app backgrounded/phone locked, then inspect the server event and device notification together.
+- Any future modification requires a separate change, focused tests, regression review and rollback plan.
+
+## Rollback notes
+
+The bounded tram rules are time-limited and terminal after provider acceptance. If a rollback is required before changing source, first cancel any still-armed tram activations. Revert the Notification Center and Service Worker tram branch, revoke authenticated execute on `sho_arrival_control_v2`, and restore the prior Edge source. Do not remove or rewrite valid 260 activation records.
