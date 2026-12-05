@@ -1,0 +1,96 @@
+name: HealthHub · BKK full timetable shards v1172
+on:
+  pull_request:
+    paths:
+      - 'healthhub/guardian/build-bkk-timetable-shards-v1172.py'
+      - 'healthhub/guardian/build-bkk-routes-v790.py'
+      - 'healthhub/guardian/build-bkk-network-v806.py'
+      - 'healthhub/guardian/guardian-smart-hub-network-v806.js'
+      - 'healthhub/guardian/guardian-bkk-timetable-v859.js'
+      - 'healthhub/guardian/guardian-bkk-timetable-shards-v1172.js'
+      - 'healthhub/guardian/guardian-smart-hub-router-v804.js'
+      - 'healthhub/guardian/index.html'
+      - 'healthhub/guardian/smart-match-lab-developer.html'
+      - 'healthhub/guardian/test_build_bkk_network_v806.py'
+      - 'healthhub/guardian/test_build_bkk_timetable_shards_v1172.py'
+      - 'healthhub/tests/guardian-bkk-timetable-shards-v1172.test.cjs'
+      - 'healthhub/tests/smart-hub-v806.test.cjs'
+      - 'healthhub/tests/smart-hub-router-v804.test.cjs'
+      - 'healthhub/tests/smart-hub-star-ranking-v857.test.cjs'
+      - 'healthhub/tests/guardian-bkk-schedule-coverage-v1170.test.cjs'
+      - '.github/workflows/guardian-bkk-timetable-v1172.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'healthhub/guardian/build-bkk-timetable-shards-v1172.py'
+      - 'healthhub/guardian/build-bkk-network-v806.py'
+      - 'healthhub/guardian/guardian-smart-hub-network-v806.js'
+      - 'healthhub/guardian/guardian-bkk-timetable-v859.js'
+      - 'healthhub/guardian/guardian-bkk-timetable-shards-v1172.js'
+      - 'healthhub/guardian/guardian-smart-hub-router-v804.js'
+      - 'healthhub/guardian/index.html'
+      - 'healthhub/guardian/smart-match-lab-developer.html'
+      - 'healthhub/guardian/test_build_bkk_network_v806.py'
+      - 'healthhub/guardian/test_build_bkk_timetable_shards_v1172.py'
+      - 'healthhub/tests/guardian-bkk-timetable-shards-v1172.test.cjs'
+      - 'healthhub/tests/smart-hub-v806.test.cjs'
+      - 'healthhub/tests/smart-hub-router-v804.test.cjs'
+      - 'healthhub/tests/smart-hub-star-ranking-v857.test.cjs'
+      - 'healthhub/tests/guardian-bkk-schedule-coverage-v1170.test.cjs'
+      - '.github/workflows/guardian-bkk-timetable-v1172.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Python syntax and GTFS shard builder tests
+        run: |
+          python -m py_compile healthhub/guardian/build-bkk-timetable-shards-v1172.py
+          python -m unittest discover -s healthhub/guardian -p 'test_build_bkk_timetable_shards_v1172.py' -v
+          python -m unittest discover -s healthhub/guardian -p 'test_build_bkk_network_v806.py' -v
+      - name: JavaScript syntax
+        run: |
+          node --check healthhub/guardian/guardian-smart-hub-network-v806.js
+          node --check healthhub/guardian/guardian-bkk-timetable-v859.js
+          node --check healthhub/guardian/guardian-bkk-timetable-shards-v1172.js
+          node --check healthhub/guardian/guardian-smart-hub-router-v804.js
+      - name: Official BKK GTFS end-to-end dry run
+        run: |
+          python healthhub/guardian/build-bkk-routes-v790.py
+          python - <<'PY'
+          import hashlib,json,pathlib
+          root=pathlib.Path('healthhub/guardian/bkk-timetable-v1172')
+          m=json.loads((root/'manifest.json').read_text(encoding='utf-8'))
+          assert m['routeCount']>=100 and m['tripCount']>=1000
+          assert {'260','17','19'}.issubset({v['shortName'] for v in m['routes'].values()})
+          total=0;count=0
+          for route_id,route in m['routes'].items():
+            for day,meta in route['shards'].items():
+              raw=(root/meta['path']).read_bytes()
+              assert len(raw)==meta['bytes']
+              assert hashlib.sha256(raw).hexdigest()==meta['sha256']
+              doc=json.loads(raw)
+              assert doc['routeId']==route_id and doc['serviceDate']==day
+              assert doc['shortName']==route['shortName'] and doc['mode']==route['mode']
+              total+=len(raw);count+=1
+          assert total==m['bytes'] and total<=140*1024*1024
+          print('Official BKK GTFS dry run PASS:',m['routeCount'],'route IDs;',m['tripCount'],'trip instances;',count,'shards;',total,'bytes')
+          PY
+      - name: BKK route identity, shard loading, routing and UI regression tests
+        run: |
+          node --test healthhub/tests/guardian-bkk-timetable-shards-v1172.test.cjs
+          node --test healthhub/tests/smart-hub-v806.test.cjs
+          node --test healthhub/tests/smart-hub-router-v804.test.cjs
+          node --test healthhub/tests/smart-hub-star-ranking-v857.test.cjs
+          node --test healthhub/tests/guardian-bkk-schedule-coverage-v1170.test.cjs

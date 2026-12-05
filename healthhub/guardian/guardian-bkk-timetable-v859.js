@@ -42,22 +42,33 @@
  }
  function legMatches(schedule,leg){
   if(!schedule||!leg||!leg.line)return [];
-  const routeId=String(leg.line.id),boardId=String(leg.enter?.id||''),
+  const routeId=String(leg.line.gtfsRouteId||leg.line.id),shortName=String(leg.line.id),
+    mode=String(leg.line.mode||''),boardId=String(leg.enter?.id||''),
    alightId=String(leg.exit?.id||'');
   if(!boardId||!alightId||boardId===alightId)return [];
   const key=routeId+':'+boardId+':'+alightId;
   if(schedule._index?.has(key))return schedule._index.get(key);
   const matched=[];
   for(const trip of schedule.trips){
-   if(trip.line!==routeId)continue;
+   const tripRouteId=String(trip.routeId||'');
+    const routeMatch=tripRouteId?tripRouteId===routeId:
+     !leg.line.gtfsRouteId&&String(trip.line||'')===shortName&&
+      (!mode||!trip.mode||String(trip.mode)===mode);
+    if(!routeMatch)continue;
    let board=null;
    for(const stop of trip.stops){
-    if(!board&&stop[0]===boardId){board=stop;continue}
+    if(!board&&stop[0]===boardId){
+     const pickupType=stop.length>=5?stop[3]:0;
+     if(pickupType!==0)continue;
+     board=stop;continue;
+    }
     if(board&&stop[0]===alightId){
-     if(stop[1]>board[2])matched.push({
-      routeId,tripId:trip.tripId,boardId,alightId,
-      board:board[2],alight:stop[1]});
-     break;
+     const dropoffType=stop.length>=5?stop[4]:0;
+     if(dropoffType===0&&stop[1]>board[2]){
+      matched.push({routeId,lineId:shortName,mode,tripId:trip.tripId,boardId,alightId,
+       board:board[2],alight:stop[1]});
+      break;
+     }
     }
    }
   }
@@ -99,22 +110,17 @@
    const origin=a.board-approach-1;
    return origin>=minOrigin&&origin<=maxOrigin;
   });
-  // For arrive-by, prefer the LATEST candidate departures if service is frequent.
-  const candidates=mode==='arrive'?first.slice(-600):first.slice(0,600);
-  for(const initial of candidates){
-   let previous=initial,legs=[initial],waiting=0,possible=true;
-   for(let i=1;i<choices.length;i++){
-    const walk=transferWalks[i-1];
-    const next=choices[i].find(t=>t.board>=previous.alight+walk+1&&
-     t.board<=previous.alight+walk+90);
-    if(!next){possible=false;break}
-    waiting+=next.board-previous.alight-walk;
-    previous=next;legs.push(next);
-   }
-   if(!possible)continue;
+  // Arrive-by explores the latest candidate departures first. The bounded
+  // depth-first search backtracks across later legs instead of trusting the
+  // first connecting bus/tram when that choice makes a subsequent transfer fail.
+  const candidates=mode==='arrive'?first.slice(-600).reverse():first.slice(0,600);
+  let explored=0,stopSearch=false;
+  const MAX_STATES=12000,MAX_OUTPUT=500;
+  function emit(initial,legs,waiting){
+   const previous=legs[legs.length-1];
    const originMin=initial.board-approach-1,arrivalMin=previous.alight+finish;
    if(originMin<nowMin||arrivalMin<=originMin||
-      (mode==='arrive'&&arrivalMin>atMin))continue;
+      (mode==='arrive'&&arrivalMin>atMin))return;
    out.push({departure:new Date(originMin*60000).toISOString(),
     arrival:new Date(arrivalMin*60000).toISOString(),
     firstBoard:new Date(initial.board*60000).toISOString(),
@@ -123,15 +129,33 @@
     walkMinutes:approach+finish+transferWalks.reduce((a,b)=>a+b,0),
     walkVerified:false,verified:true,source:'BKK_GTFS',
     generatedAt:schedule.generatedAt,
-    matchedLegs:legs.map((t,i)=>({lineId:t.routeId,boardStopId:t.boardId,
-     alightStopId:t.alightId,tripId:t.tripId})),
-    // SH9 v1110: expose exact provider-matched GTFS leg clocks.
-    // No second routing pass and no guessed interchanges.
+    matchedLegs:legs.map(t=>({lineId:t.lineId||t.routeId,routeId:t.routeId,
+     mode:t.mode||'',boardStopId:t.boardId,alightStopId:t.alightId,tripId:t.tripId})),
+    // Expose the exact provider-matched GTFS leg clocks; never infer a trip.
     legTimes:legs.map(t=>({
      departure:new Date(t.board*60000).toISOString(),
      arrival:new Date(t.alight*60000).toISOString()
     }))
    });
+   if(out.length>=MAX_OUTPUT)stopSearch=true;
+  }
+  function connect(initial,index,previous,legs,waiting){
+   if(stopSearch||++explored>MAX_STATES){stopSearch=true;return}
+   if(index>=choices.length){emit(initial,legs,waiting);return}
+   const walk=transferWalks[index-1];
+   const earliest=previous.alight+walk+1,latest=previous.alight+walk+90;
+   for(const next of choices[index]){
+    if(next.board<earliest)continue;
+    if(next.board>latest)break;
+    legs.push(next);
+    connect(initial,index+1,next,legs,waiting+next.board-previous.alight-walk);
+    legs.pop();
+    if(stopSearch)return;
+   }
+  }
+  for(const initial of candidates){
+   connect(initial,1,initial,[initial],0);
+   if(stopSearch)break;
   }
   out.sort((a,b)=>mode==='arrive'
    ?Date.parse(b.departure)-Date.parse(a.departure)||Date.parse(a.arrival)-Date.parse(b.arrival)

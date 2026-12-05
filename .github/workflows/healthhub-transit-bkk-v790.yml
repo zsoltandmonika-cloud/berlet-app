@@ -10,6 +10,7 @@ on:
       - 'healthhub/guardian/build-bkk-catalog-v801.py'
       - 'healthhub/guardian/build-bkk-network-v806.py'
       - 'healthhub/guardian/build-bkk-timetable-v859.py'
+      - 'healthhub/guardian/build-bkk-timetable-shards-v1172.py'
       - '.github/workflows/healthhub-transit-bkk-v790.yml'
 
 permissions:
@@ -66,6 +67,7 @@ jobs:
           assert len(f['routes'])>=100
           assert {'260','17','19'}.issubset({x['id'] for x in f['routes']})
           assert all(len(x['stops'])>=2 for x in f['routes'])
+          assert all(x.get('gtfsRouteId') for x in f['routes'])
           assert all(all(isinstance(y[2],(int,float)) and isinstance(y[3],(int,float)) for y in x['stops']) for x in f['routes'])
           print('Verified v806 full BKK static stop graph:',len(f['routes']),'directed variants')
           PY
@@ -79,11 +81,37 @@ jobs:
           assert all(isinstance(s[1],int) and isinstance(s[2],int) and s[1]<=s[2] for _,_,stops in f['trips'] for s in stops)
           print('Verified planned GTFS departures:',len(f['trips']),'trip instances')
           PY
+      - name: Validate complete v1172 route/day timetable shards
+        run: |
+          python - <<'PY'
+          import hashlib,json,pathlib
+          root=pathlib.Path('healthhub/guardian/bkk-timetable-v1172')
+          m=json.loads((root/'manifest.json').read_text(encoding='utf-8'))
+          assert m['schemaVersion']==1 and m['source']=='BKK Zrt., CC BY 4.0'
+          assert m['feedType']=='BKK GTFS route/day manifest - planned departures, NOT realtime'
+          assert m['routeCount']>=100 and len(m['routes'])==m['routeCount']
+          assert len(m['days'])==5 and m['tripCount']>=1000 and m['stopTimeRows']>=10000
+          assert {'260','17','19'}.issubset({v['shortName'] for v in m['routes'].values()})
+          total=0;shards=0
+          for route_id,route in m['routes'].items():
+            for day,meta in route['shards'].items():
+              f=root/meta['path'];raw=f.read_bytes()
+              assert len(raw)==meta['bytes']
+              assert hashlib.sha256(raw).hexdigest()==meta['sha256']
+              d=json.loads(raw)
+              assert d['routeId']==route_id and d['serviceDate']==day
+              assert d['shortName']==route['shortName'] and d['mode']==route['mode']
+              assert len(d['trips'])==meta['tripCount']
+              assert sum(len(t[1]) for t in d['trips'])==meta['stopTimeRows']
+              total+=len(raw);shards+=1
+          assert total==m['bytes'] and total<=140*1024*1024
+          print('Verified complete BKK timetable:',m['routeCount'],'route IDs;',m['tripCount'],'trip instances;',shards,'shards;',total,'bytes')
+          PY
       - name: Publish BKK snapshot to GitHub Pages source branch
         run: |
           git config user.name "healthhub-bkk-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add healthhub/guardian/bkk-routes-v790.json healthhub/guardian/bkk-catalog-v801.json healthhub/guardian/bkk-network-v806.json healthhub/guardian/bkk-timetable-v859.json
+          git add healthhub/guardian/bkk-routes-v790.json healthhub/guardian/bkk-catalog-v801.json healthhub/guardian/bkk-network-v806.json healthhub/guardian/bkk-timetable-v859.json healthhub/guardian/bkk-timetable-v1172
           if git diff --cached --quiet; then
             echo "BKK snapshot is unchanged."
             exit 0
