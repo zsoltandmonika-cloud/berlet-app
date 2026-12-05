@@ -1,0 +1,55 @@
+name: Smart Arrival 17-19 static identity candidate
+on:
+  push:
+    branches: [smart-arrival-universal-v1-20261205]
+    paths:
+      - '.github/workflows/sho-arrival-identity-candidate-v1.yml'
+      - 'sh9/smart-travel/lena-native/bkk/extract_arrival_identity_v1.py'
+      - 'sh9/smart-travel/lena-native/bkk/validate_arrival_identity_v1.mjs'
+      - 'supabase/functions/hh-bkk-live-v793-preview/smart-arrival-universal-resolver-v1.mjs'
+      - 'healthhub/tests/smart-arrival-universal-resolver-v1.test.mjs'
+permissions:
+  contents: read
+concurrency:
+  group: sho-arrival-identity-candidate
+  cancel-in-progress: true
+jobs:
+  candidate:
+    if: github.ref == 'refs/heads/smart-arrival-universal-v1-20261205'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Offline regression
+        run: node healthhub/tests/smart-arrival-universal-resolver-v1.test.mjs
+      - name: Acquire official GTFS with existing v1106 source and limits
+        shell: bash
+        run: |
+          set -euo pipefail
+          zip="$RUNNER_TEMP/arrival-official.zip"
+          if ! curl --fail --show-error --silent --location --retry 2 --connect-timeout 15 --max-time 150 --max-filesize 90000000 'https://go.bkk.hu/api/static/v1/public-gtfs/budapest_gtfs.zip' -o "$zip"; then
+            rm -f "$zip"
+            curl --fail --show-error --silent --location --retry 2 --connect-timeout 15 --max-time 150 --max-filesize 90000000 'https://bkk.hu/gtfs/budapest_gtfs.zip' -o "$zip"
+          fi
+      - name: Build and verify exact static identity shards
+        shell: bash
+        run: |
+          set -euo pipefail
+          python sh9/smart-travel/lena-native/bkk/extract_arrival_identity_v1.py --zip "$RUNNER_TEMP/arrival-official.zip" --catalog healthhub/guardian/bkk-catalog-v801.json --output "$RUNNER_TEMP/arrival-raw.json"
+          node sh9/smart-travel/lena-native/bkk/validate_arrival_identity_v1.mjs "$RUNNER_TEMP/arrival-raw.json" "$RUNNER_TEMP/arrival-candidate"
+          cat "$RUNNER_TEMP/arrival-candidate/manifest.json" >> "$GITHUB_STEP_SUMMARY"
+      - name: Retain verified candidate only
+        uses: actions/upload-artifact@v4
+        with:
+          name: sho-arrival-identity-17-19
+          path: ${{ runner.temp }}/arrival-candidate/
+          if-no-files-found: error
+          retention-days: 1
