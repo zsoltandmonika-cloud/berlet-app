@@ -14,7 +14,7 @@
  // This static graph knows stops, NOT service hours or booked departures.
  const NON_ROUTABLE=new Set(['960','917','917A']);
  function routeAllowed(line){return !!line&&typeof line.id==='string'&&!NON_ROUTABLE.has(line.id.trim())}
- const LIMIT=3,ACCESS=950,TRANSFER=180,MAX_TRANSFERS=3,MAX_ITER=90000;
+ const LIMIT=12,ACCESS=950,TRANSFER=180,MAX_TRANSFERS=3,MAX_ITER=90000;
  const rad=Math.PI/180;
  function distance(a,b){
   if(!a||!b||![a.lat,a.lng,b.lat,b.lng].every(Number.isFinite))return Infinity;
