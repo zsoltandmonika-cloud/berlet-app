@@ -1,5 +1,5 @@
-/* Smart Arrival configuration v1 · local per-profile drafts.
- * No scheduler, location, push subscription, or server activation is performed.
+/* Smart Arrival configuration v1 · local drafts + explicit bounded 260 server pilot.
+ * No automatic activation, recurring schedule, or subscription changes.
  * Existing BKK static patterns supply exact route/direction/stop identifiers. */
 (function(w,d){
 'use strict';
@@ -33,7 +33,7 @@ function notificationText(x){
 function normalize(x){
  if(!x||typeof x.id!=='string'||!/^[a-zA-Z0-9-]{1,80}$/.test(x.id))return null;
  const str=(s,n)=>typeof s==='string'?s.slice(0,n):'';
- return {id:x.id,routeKey:str(x.routeKey,50),direction:x.direction===1?1:0,stopId:str(x.stopId,50),routeLabel:str(x.routeLabel,80),headsign:str(x.headsign,120),stopName:str(x.stopName,150),trigger:x.trigger==='approach'?'approach':'arrival',repeat:['once','weekdays','daily'].includes(x.repeat)?x.repeat:'once',date:/^\d{4}-\d{2}-\d{2}$/.test(x.date||'')?x.date:'',start:/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(x.start||'')?x.start:'07:00',end:/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(x.end||'')?x.end:'08:00',sound:x.sound!==false,requested:x.requested===true,customTitle:plain(x.customTitle,TITLE_LIMIT),customMessage:plain(x.customMessage,MESSAGE_LIMIT)};
+ return {id:x.id,routeKey:str(x.routeKey,50),direction:x.direction===1?1:0,stopId:str(x.stopId,50),routeLabel:str(x.routeLabel,80),headsign:str(x.headsign,120),stopName:str(x.stopName,150),trigger:x.trigger==='approach'?'approach':'arrival',repeat:['once','weekdays','daily'].includes(x.repeat)?x.repeat:'once',date:/^\d{4}-\d{2}-\d{2}$/.test(x.date||'')?x.date:'',start:/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(x.start||'')?x.start:'07:00',end:/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(x.end||'')?x.end:'08:00',sound:x.sound!==false,requested:x.requested===true,customTitle:plain(x.customTitle,TITLE_LIMIT),customMessage:plain(x.customMessage,MESSAGE_LIMIT),activationId:typeof x.activationId==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x.activationId)?x.activationId:null};
 }
 function load(storage,profile){try{const list=JSON.parse(storage.getItem(KEY+profile)||'[]');if(!Array.isArray(list))return [];const seen=new Set();return list.map(normalize).filter(x=>x&&!seen.has(x.id)&&seen.add(x.id)).slice(0,LIMIT)}catch{return []}}
 function save(storage,profile,list){try{storage.setItem(KEY+profile,JSON.stringify(list));return true}catch{return false}}
@@ -45,14 +45,32 @@ function validate(x,rows){
  if(x.repeat==='once'){const t=new Date(x.date+'T'+x.start+':00');if(!Number.isFinite(t.getTime())||t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')!==x.date)return 'Érvénytelen dátum.'}
  return '';
 }
-if(typeof module==='object'&&module.exports)module.exports={catalog,normalize,load,save,validate,notificationText,plain,LIMIT,TITLE_LIMIT,MESSAGE_LIMIT};
+// Convert civil Budapest time to an unambiguous UTC timestamp; reject DST gaps/folds.
+function budapestInstant(date,time){
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time))return NaN;
+ const naive=Date.parse(date+'T'+time+':00Z');if(!Number.isFinite(naive))return NaN;
+ const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Budapest',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+ const matches=[60,120].map(m=>naive-m*60000).filter(t=>{const p=Object.fromEntries(fmt.formatToParts(t).map(x=>[x.type,x.value]));return p.year+'-'+p.month+'-'+p.day===date&&p.hour+':'+p.minute===time});
+ return matches.length===1?matches[0]:NaN;
+}
+function pilotWindow(x,owner,now=Date.now()){
+ if(owner!=='zsolt'||x.routeKey!=='bus:260'||x.direction!==1||!['F00630','008412'].includes(x.stopId)||!['arrival','approach'].includes(x.trigger))return {error:'A pilot a Zsolt profil 260-as járatának két megállóján érhető el.'};
+ if(x.repeat!=='once')return {error:'Az ismétlődő figyelés még csak helyi terv.'};
+ let date=x.date;if(x.end<x.start){const t=Date.parse(date+'T00:00:00Z');if(!Number.isFinite(t))return {error:'Érvénytelen dátum.'};date=new Date(t+86400000).toISOString().slice(0,10)}
+ const a=budapestInstant(x.date,x.start),b=budapestInstant(date,x.end);
+ if(!Number.isFinite(a)||!Number.isFinite(b)||b<=a||b-a>7200000||a<now-7200000||a>now+900000||b<=now)return {error:'Egyszeri, legfeljebb 2 órás, most futó vagy 15 percen belül induló időablak szükséges.'};
+ return {start:new Date(a).toISOString(),end:new Date(b).toISOString()};
+}
+const terminal=new Set(['provider-accepted','revoked','expired','failed','uncertain','cancelled']);
+if(typeof module==='object'&&module.exports)module.exports={catalog,normalize,load,save,validate,notificationText,plain,pilotWindow,budapestInstant,LIMIT,TITLE_LIMIT,MESSAGE_LIMIT};
 if(!w||!d)return;
 const $=id=>d.getElementById(id);
 const panel=$('ncArrivalV1'),list=$('ncArrivalListV1'),form=$('ncArrivalFormV1'),status=$('ncArrivalStatusV1'),add=$('ncArrivalAddV1');
 if(!panel||!list||!form||!status||!add)return;
 const fields={route:$('ncArrivalRouteV1'),direction:$('ncArrivalDirectionV1'),stop:$('ncArrivalStopV1'),trigger:$('ncArrivalTriggerV1'),repeat:$('ncArrivalRepeatV1'),date:$('ncArrivalDateV1'),start:$('ncArrivalStartV1'),end:$('ncArrivalEndV1'),sound:$('ncArrivalSoundV1'),requested:$('ncArrivalRequestedV1'),customTitle:$('ncArrivalCustomTitleV1'),customMessage:$('ncArrivalCustomMessageV1')};
 const profile=()=>{try{return w.localStorage.getItem('hh-profile')==='m'?'monika':'zsolt'}catch{return 'zsolt'}};
-let current=profile(),rows=[],flight=null,editing=null;
+let current=profile(),rows=[],flight=null,editing=null,busy=false;
+const remoteStates=new Map();
 function tell(s){status.textContent=s}
 function node(tag,text){const n=d.createElement(tag);if(text)n.textContent=text;return n}
 function options(select,items,placeholder){select.replaceChildren();if(placeholder){const o=node('option',placeholder);o.value='';select.append(o)}for(const [value,label] of items){const o=node('option',label);o.value=value;select.append(o)}}
@@ -67,6 +85,39 @@ function preview(){
  $('ncArrivalPreviewBodyV1').textContent=info.body;
  $('ncArrivalMessageCountV1').textContent=Array.from(fields.customMessage.value).length+' / '+MESSAGE_LIMIT;
 }
+function remoteKey(owner,x){return owner+':'+x.activationId}
+function remoteState(x){return x.activationId?(remoteStates.get(remoteKey(current,x))||'unknown'):'draft'}
+function locked(x){const s=remoteState(x);return x.activationId&&!terminal.has(s)&&!(s==='not_found'&&Number.isFinite(budapestInstant(x.date,x.start))&&Date.now()>Date.parse(pilotEnd(x))+120000)}
+function pilotEnd(x){let date=x.date;if(x.end<x.start){const t=Date.parse(date+'T00:00:00Z');if(!Number.isFinite(t))return '';date=new Date(t+86400000).toISOString().slice(0,10)}const ms=budapestInstant(date,x.end);return Number.isFinite(ms)?new Date(ms).toISOString():''}
+function remoteLabel(s,x){return ({armed:'🟢 Szerveren aktív',claimed:'🟠 Esemény feldolgozása','provider-accepted':'🟢 Push szolgáltató elfogadta',revoked:'⚪ Visszavonva',expired:'⚪ Lejárt',failed:'🔴 Sikertelen',uncertain:'🟠 Kézbesítés bizonytalan',cancelled:'⚪ Leállítva',not_found:'⚪ Nincs szerveroldali rekord',unknown:'🟠 Állapot ellenőrzendő'})[s]||(x.requested?'🟠 Előkészítve':'⚪ Kikapcsolt terv')}
+const failures={login:'Jelentkezz be a Family Guardba.',missing_subscription:'Ezen a böngészőn kapcsold be és teszteld az Android push értesítést.',current_device_not_subscribed:'A készülék nincs a Zsolt profilhoz teszteltként regisztrálva.',outside_pilot_scope:'Nem támogatott pilot konfiguráció.',outside_pilot_window:'A szerver elutasította az időablakot.',duplicate_active:'Egy ilyen figyelés már aktív.',activation_limit:'A pilot elérte a figyelési limitet.',activation_conflict:'Az aktiválás adatai ütköznek.',profile_access_denied:'Nincs profilhozzáférés.',profile_changed:'A profil megváltozott.'};
+async function control(x,action){
+ if(busy||profile()!==current)return;
+ const owner=current,items=load(w.localStorage,owner),fresh=items.find(y=>y.id===x.id);
+ if(!fresh||fresh.activationId!==x.activationId)return;
+ let record=fresh,win=null;
+ if(action==='arm'){
+  win=pilotWindow(record,owner);if(win.error){tell(win.error);return}
+  if(!w.SHO_WEBPUSH_V3?.arrivalControl){tell('Frissítsd a SHO-t: az aktiválási kliens nem elérhető.');return}
+  const known=remoteState(record);
+  if(record.activationId&&!terminal.has(known)&&known!=='not_found'&&known!=='unknown'){tell('A meglévő figyelést ellenőrizd vagy állítsd le.');return}
+  if(!record.activationId||terminal.has(known)){
+   record={...record,activationId:w.crypto.randomUUID()};
+   if(!save(w.localStorage,owner,items.map(y=>y.id===record.id?record:y))){tell('Nem menthető az aktiválási azonosító; nem indult figyelés.');return}
+  }
+ }
+ if(!record.activationId)return;
+ busy=true;render();tell('Szerveroldali '+(action==='arm'?'aktiválás':action==='cancel'?'leállítás':'állapotellenőrzés')+'…');
+ try{
+  if(!w.SHO_WEBPUSH_V3?.arrivalControl)throw Error('arrival_gateway');
+  const data=await w.SHO_WEBPUSH_V3.arrivalControl(action,{id:record.activationId,stop:record.stopId,trigger:record.trigger,...(win||{})});
+  remoteStates.set(remoteKey(owner,record),data.state);
+  if(current===owner&&profile()===owner)tell(remoteLabel(data.state,record)+(data.state==='armed'?' · A figyelés bezárt SHO mellett is fut.':data.state==='provider-accepted'?' · A telefonon való megjelenés külön ellenőrzendő.':''));
+ }catch(e){
+  remoteStates.set(remoteKey(owner,record),'unknown');
+  if(current===owner&&profile()===owner)tell((failures[e?.message]||'A szerver válasza nem igazolható.')+' Az azonosító megmaradt; ellenőrizd az állapotot.');
+ }finally{busy=false;render()}
+}
 function render(){
  const items=load(w.localStorage,current);list.replaceChildren();$('ncArrivalProfileV1').textContent=(current==='monika'?'Mónika':'Zsolt')+' · '+items.length+'/'+LIMIT+' konfiguráció';
  add.disabled=items.length>=LIMIT;
@@ -75,7 +126,7 @@ function render(){
   const card=node('article');card.className='nc-arrival-card';
   const head=node('div');head.className='nc-arrival-head';
   const title=node('strong',(x.routeLabel||x.routeKey||'Járat')+' · '+(x.stopName||x.stopId||'Megálló'));head.append(title);
-  const pill=node('span',x.requested?'🟠 Előkészítve':'⚪ Kikapcsolt terv');pill.className='nc-arrival-pill';head.append(pill);card.append(head);
+  const pill=node('span',remoteLabel(remoteState(x),x));pill.className='nc-arrival-pill';head.append(pill);card.append(head);
   card.append(node('p',x.headsign+' · '+(x.trigger==='arrival'?'Érkezés':'Közeledés')+' · '+(x.repeat==='once'?x.date:x.repeat==='weekdays'?'Hétköznap':'Naponta')+' · '+x.start+'–'+x.end+(x.end<x.start?' (+1 nap)':'')+' · '+(x.sound?'Hang':'Néma')));
   const message=notificationText(x),sample=node('div');sample.className='nc-arrival-message-preview';
   sample.append(node('strong',message.title),node('p',message.body));card.append(sample);
@@ -83,10 +134,23 @@ function render(){
   const edit=node('button','Szerkesztés');edit.type='button';edit.addEventListener('click',()=>open(x));
   const toggle=node('button',x.requested?'Terv kikapcsolása':'Terv bekapcsolása');toggle.type='button';toggle.addEventListener('click',()=>change(x.id,y=>({...y,requested:!y.requested})));
   const del=node('button','Törlés');del.type='button';del.addEventListener('click',()=>{if(w.confirm('Törlöd ezt a járatfigyelési tervet?'))change(x.id,()=>null)});
-  controls.append(edit,toggle,del);card.append(controls);list.append(card);
+  edit.disabled=toggle.disabled=del.disabled=busy||!!locked(x);
+  controls.append(edit,toggle,del);
+  const scope=current==='zsolt'&&x.routeKey==='bus:260'&&x.direction===1&&['F00630','008412'].includes(x.stopId)&&x.repeat==='once';
+  if(scope){
+   const state=remoteState(x);
+   if(!x.activationId||terminal.has(state)||state==='not_found'||state==='unknown'){
+    const arm=node('button',x.activationId&&state==='unknown'?'Aktiválás újra (azonos ID)':'Pilot indítása');arm.type='button';arm.disabled=busy;arm.addEventListener('click',()=>control(x,'arm'));controls.append(arm)
+   }
+   if(x.activationId){
+    const check=node('button','Szerverállapot');check.type='button';check.disabled=busy;check.addEventListener('click',()=>control(x,'status'));controls.append(check);
+    if(!terminal.has(state)){const cancel=node('button','Figyelés leállítása');cancel.type='button';cancel.disabled=busy;cancel.addEventListener('click',()=>control(x,'cancel'));controls.append(cancel)}
+   }
+  }
+  card.append(controls);list.append(card);
  }
 }
-function change(id,fn){if(profile()!==current){switchProfile();return}const items=load(w.localStorage,current).map(x=>x.id===id?fn(x):x).filter(Boolean);if(save(w.localStorage,current,items)){render();tell('Helyi terv mentve. Háttérfigyelés nem indult.')}else tell('A mentés nem sikerült.')}
+function change(id,fn){if(profile()!==current){switchProfile();return}const old=load(w.localStorage,current);if(busy||old.some(x=>x.id===id&&locked(x)))return;const items=old.map(x=>x.id===id?fn(x):x).filter(Boolean);if(save(w.localStorage,current,items)){render();tell('Helyi terv mentve. Háttérfigyelés nem indult.')}else tell('A mentés nem sikerült.')}
 async function getCatalog(){
  if(rows.length)return true;
  if(flight)return flight;
@@ -96,28 +160,29 @@ async function getCatalog(){
 function today(){const t=new Date();return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')}
 function close(){editing=null;form.hidden=true}
 async function open(x){
+ if(busy||(x&&locked(x)))return;
  const target=current;add.disabled=true;tell('BKK megállólista betöltése…');const ok=await getCatalog();
  if(target!==current||profile()!==target){switchProfile();return}
  add.disabled=load(w.localStorage,current).length>=LIMIT;
  if(!ok){tell('A BKK megállólista nem elérhető. Próbáld újra.');return}
  editing=x?.id||null;options(fields.route,routes(),'Válassz járatot');fields.route.value=x?.routeKey||'bus:260';directionOptions(x?.direction??1);stopOptions(x?.stopId||'F00630');
- fields.trigger.value=x?.trigger||'arrival';fields.repeat.value=x?.repeat||'once';fields.date.value=x?.date||today();fields.start.value=x?.start||'07:00';fields.end.value=x?.end||'08:00';fields.sound.checked=x?.sound!==false;fields.requested.checked=x?.requested===true;fields.date.disabled=fields.repeat.value!=='once';fields.customTitle.value=x?.customTitle||'';fields.customMessage.value=x?.customMessage||'';preview();form.hidden=false;tell('A megadott konfiguráció helyi terv. A szerveroldali aktiválás még nem elérhető.');
+ fields.trigger.value=x?.trigger||'arrival';fields.repeat.value=x?.repeat||'once';fields.date.value=x?.date||today();fields.start.value=x?.start||'07:00';fields.end.value=x?.end||'08:00';fields.sound.checked=x?.sound!==false;fields.requested.checked=x?.requested===true;fields.date.disabled=fields.repeat.value!=='once';fields.customTitle.value=x?.customTitle||'';fields.customMessage.value=x?.customMessage||'';preview();form.hidden=false;tell('Mentés után a támogatott konfigurációt külön a Pilot indítása gombbal aktiválhatod.');
 }
 fields.route.addEventListener('change',()=>{directionOptions();preview()});fields.direction.addEventListener('change',()=>{stopOptions();preview()});fields.stop.addEventListener('change',preview);fields.trigger.addEventListener('change',preview);
 fields.customTitle.addEventListener('input',preview);fields.customMessage.addEventListener('input',preview);
 fields.repeat.addEventListener('change',()=>{fields.date.disabled=fields.repeat.value!=='once'});
 form.addEventListener('submit',e=>{
- e.preventDefault();if(profile()!==current){switchProfile();return}
+ e.preventDefault();if(profile()!==current){switchProfile();return}if(busy)return;
  const items=load(w.localStorage,current),r=rows.find(r=>r.routeKey===fields.route.value&&String(r.direction)===fields.direction.value),s=r?.stops.find(s=>s.id===fields.stop.value);
  if(!r||!s){tell('Válassz járatot, irányt és megállót.');return}
  if(!editing&&items.length>=LIMIT){tell('Legfeljebb '+LIMIT+' konfiguráció menthető.');return}
- const id=editing||w.crypto.randomUUID();const x=normalize({id,routeKey:r.routeKey,direction:r.direction,stopId:s.id,routeLabel:r.route+' · '+(modes[r.mode]||r.mode),headsign:r.headsign,stopName:s.label,trigger:fields.trigger.value,repeat:fields.repeat.value,date:fields.date.value,start:fields.start.value,end:fields.end.value,sound:fields.sound.checked,requested:fields.requested.checked,customTitle:fields.customTitle.value,customMessage:fields.customMessage.value});
+ const previous=items.find(y=>y.id===editing);if(previous&&locked(previous)){tell('Előbb ellenőrizd vagy állítsd le a figyelést.');return} const id=editing||w.crypto.randomUUID();const x=normalize({id,routeKey:r.routeKey,direction:r.direction,stopId:s.id,routeLabel:r.route+' · '+(modes[r.mode]||r.mode),headsign:r.headsign,stopName:s.label,trigger:fields.trigger.value,repeat:fields.repeat.value,date:fields.date.value,start:fields.start.value,end:fields.end.value,sound:fields.sound.checked,requested:fields.requested.checked,customTitle:fields.customTitle.value,customMessage:fields.customMessage.value});
  const error=validate(x,rows);if(error){tell(error);return}
  const next=editing?items.map(y=>y.id===editing?x:y):[...items,x];
  if(save(w.localStorage,current,next)){close();render();tell('Helyi terv mentve. Háttérfigyelés nem indult.')}else tell('A mentés nem sikerült.');
 });
 function switchProfile(){const next=profile();if(next===current)return;current=next;close();render();tell('A kiválasztott profil helyi konfigurációi.')}
 add.addEventListener('click',()=>open(null));$('ncArrivalCancelV1').addEventListener('click',close);
-w.addEventListener('sh9:profilechange',switchProfile);w.addEventListener('storage',switchProfile);w.addEventListener('focus',switchProfile);
+w.addEventListener('sh9:profilechange',switchProfile);w.addEventListener('hh-family-profile-changed',switchProfile);w.addEventListener('storage',()=>{switchProfile();render()});w.addEventListener('focus',()=>{switchProfile();render()});
 render();
 })(typeof window==='undefined'?null:window,typeof document==='undefined'?null:document);

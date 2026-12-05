@@ -317,6 +317,27 @@ function init(){
  w.addEventListener('sh9:languagechange',()=>{if(!panel.hidden)void refresh()});
  status(words().waiting);
 }
-w.SHO_WEBPUSH_V3=Object.freeze({version:3,supported:supports,refresh,localTest});
+// Arrival control shares the existing authenticated client and exact browser endpoint.
+async function arrivalControl(action,args){
+ const target=profile();
+ if(target!=='zsolt'||!['arm','status','cancel'].includes(action))throw Error('outside_pilot_scope');
+ if(action==='arm'&&(!supports()||w.Notification.permission!=='granted'))throw Error('missing_subscription');
+ const api=await bounded('auth',()=>getClient());
+ if(!api)throw Error('login');
+ const {data:{user},error:userError}=await bounded('auth',()=>api.auth.getUser());
+ if(userError||!user)throw Error('login');
+ const sub=await currentSubscription();
+ if(!sub)throw Error('missing_subscription');
+ if(profile()!==target)throw Error('profile_changed');
+ const body={p_action:action,p_endpoint:sub.endpoint,p_id:args.id};
+ if(action==='arm')Object.assign(body,{p_stop:args.stop,p_trigger:args.trigger,p_start:args.start,p_end:args.end});
+ const {data,error}=await api.rpc('sho_arrival_control_v1',body);
+ if(error||!data)throw Error('arrival_gateway');
+ if(data.ok!==true)throw Error(typeof data.error==='string'&&/^[a-z_]{3,60}$/.test(data.error)?data.error:'arrival_gateway');
+ if(!['armed','claimed','provider-accepted','revoked','expired','failed','uncertain','cancelled','not_found'].includes(data.state))throw Error('arrival_gateway');
+ if(data.state!=='not_found'&&data.id!==args.id)throw Error('arrival_gateway');
+ return data;
+}
+w.SHO_WEBPUSH_V3=Object.freeze({version:3,supported:supports,refresh,localTest,arrivalControl});
 if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })(window,document);
