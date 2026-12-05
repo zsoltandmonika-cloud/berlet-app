@@ -63,7 +63,7 @@ test('v1180 real BKK feed: Deák Ferenc tér → Kossuth Lajos tér yields a sel
  assert.equal(schedule.failedCount,0,'all requested route/day shards must validate');
  console.log('REAL BKK diagnostics:',JSON.stringify({
   candidateCount:plans.length,requestedShards:schedule.requestedCount,
-  serviceDays:shards.serviceDates(query,manifest,now),
+  serviceDays:shards.serviceDates(query,now,manifest.days),
   resolvedRouteIds:shards.resolveRouteIds(plans,manifest),
   loadedTrips:schedule.trips.length,loadedRouteIds:[...new Set(schedule.trips.map(x=>x.routeId))],
   candidateMeta:plans.flatMap(plan=>plan.legs.map(leg=>({
