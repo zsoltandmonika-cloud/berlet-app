@@ -1,3 +1,4 @@
+import {payloadMatches,pilotScope} from './arrival-tram-pilot-scope-v1.mjs';
 // Internal server-only adapter to the real v1 activation store and existing Web Push v3 device/key schema.
 // Never expose this as a browser action. Does not create new VAPID keys or subscriptions.
 export function createArrivalDeliveryAdapters(admin,webpush,clock=Date.now){
@@ -14,8 +15,8 @@ export function createArrivalDeliveryAdapters(admin,webpush,clock=Date.now){
   return id===a.id?{id}:null;
  }
  async function send(a,payload){
-  if(payload.eventId!==a.id||payload.kind!=='sho-arrival-v1'||payload.expiresAt<=clock())return 'expired';
-  const claimed=await read(admin.from('sho_arrival_activations_v1').select('id,delivery_expires_at').eq('id',a.id).eq('user_id',a.userId).eq('profile_key',a.profile).eq('device_id',a.deviceId).eq('state','claimed').maybeSingle());
+  if(!payloadMatches(a,payload)||!pilotScope(a,clock())||payload.expiresAt<=clock())return 'expired';
+  const claimed=await read(admin.from('sho_arrival_activations_v1').select('id,delivery_expires_at').eq('id',a.id).eq('user_id',a.userId).eq('profile_key',a.profile).eq('device_id',a.deviceId).eq('route_key',a.routeKey).eq('direction_id',a.directionId).eq('stop_id',a.stopId).eq('trigger_kind',a.trigger).eq('state','claimed').maybeSingle());
   if(!claimed||Date.parse(claimed.delivery_expires_at)!==payload.expiresAt)return 'revoked';
   if(!await access(a))return 'revoked';
   const d=await device(a);if(!validDevice(d))return 'revoked';

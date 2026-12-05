@@ -1,3 +1,4 @@
+import {pilotScope} from './arrival-tram-pilot-scope-v1.mjs';
 // Server-only bounded multi-activation pilot. One BKK acquisition and normalization per tick.
 import {normalizeArrivalBatch} from './smart-arrival-alert-gtfs-v1.mjs';
 import {selectArrival} from './smart-arrival-alert-core-v1.mjs';
@@ -9,11 +10,10 @@ function activation(row,now){
  if(!row||typeof row!=='object')return null;
  const a={id:row.id,userId:row.user_id,profile:row.profile_key,deviceId:row.device_id,enabled:row.state==='armed',routeKey:row.route_key,directionId:row.direction_id,stopId:row.stop_id,trigger:row.trigger_kind,armedAt:Date.parse(row.armed_at),expiresAt:Date.parse(row.expires_at)};
  // No expansion of the approved pilot recipient, line, direction or stops.
- if(!a.enabled||a.profile!=='zsolt'||!uuid(a.id)||!uuid(a.userId)||!uuid(a.deviceId)||a.routeKey!=='bus:260'||a.directionId!==1||
- !['F00630','008412'].includes(a.stopId)||!['approach','arrival'].includes(a.trigger)||!Number.isFinite(a.armedAt)||!Number.isFinite(a.expiresAt)||a.armedAt>now||a.expiresAt<=now||a.expiresAt-a.armedAt>7200000)return null;
+ if(!a.enabled||a.profile!=='zsolt'||!uuid(a.id)||!uuid(a.userId)||!uuid(a.deviceId)||!pilotScope(a,now)||!['approach','arrival'].includes(a.trigger)||!Number.isFinite(a.armedAt)||!Number.isFinite(a.expiresAt)||a.armedAt>now||a.expiresAt<=now||a.expiresAt-a.armedAt>7200000)return null;
  return a;
 }
-export async function runArrivalTick({now,listActive,loadResolver,acquire,delivery,clock=Date.now}){
+export async function runArrivalTick({now,listActive,loadResolver,acquire,delivery,clock=Date.now,normalize=normalizeArrivalBatch}){
  const rows=await listActive(now);
  if(!Array.isArray(rows)||rows.length>MAX_ACTIVE)return {status:'activation-limit',upstream:false};
  if(!rows.length)return {status:'idle',upstream:false};
@@ -36,21 +36,23 @@ export async function runArrivalTick({now,listActive,loadResolver,acquire,delive
   eligible.push({a,i});
  }));
  if(!eligible.length)return finish(false);
- const resolve=await loadResolver(now);
+ const resolve=await loadResolver(now,eligible.map(({a})=>a));
  if(typeof resolve!=='function'){for(const {i} of eligible)statuses[i]='static-unavailable';return finish(false)}
  const active=eligible.filter(({a,i})=>{
   if(clock()>=a.expiresAt){statuses[i]='expired';return false}
+  if(typeof resolve.supportsRoute==='function'&&!resolve.supportsRoute(a.routeKey)){statuses[i]='static-unavailable';return false}
   return true;
  });
  if(!active.length)return finish(false);
  const raw=await acquire(),observedNow=clock();
- const batch=normalizeArrivalBatch(raw,resolve,observedNow);
+ const batches=new Map();
+ const batchFor=key=>{const group=key==='bus:260'?'bus':'tram';if(!batches.has(group))batches.set(group,normalize(raw,resolve,observedNow,key));return batches.get(group)};
  // Evaluate independent rules against the identical normalized observation set.
  // Only exact, fresh, uniquely resolved candidates can reach the existing atomic claim.
  const candidates=[];
  for(const {a,i} of active){
   if(observedNow>=a.expiresAt){statuses[i]='expired';continue}
-  const result=selectArrival(a,batch,observedNow);
+  const result=selectArrival(a,batchFor(a.routeKey),observedNow);
   statuses[i]=result.status;
   if(result.events.length===1)candidates.push({a,i,event:result.events[0]});
  }

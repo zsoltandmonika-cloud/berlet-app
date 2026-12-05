@@ -1,3 +1,5 @@
+import {loadTramResolver} from './arrival-tram-shadow-v1.mjs';
+import {mixedResolver,normalizeMixed} from './arrival-mixed-resolver-v1.mjs';
 // Pilot-only, authenticated server scheduler entry. No public activation or send API.
 import {runArrivalTick,MAX_ACTIVE} from './smart-arrival-background-tick-v1.mjs';
 import {createArrivalDeliveryAdapters} from './smart-arrival-delivery-adapters-v1.mjs';
@@ -43,5 +45,5 @@ export async function runServerArrivalTick({admin,webpush,loadStatic,acquire,clo
   if(error)throw Error('arrival activation lookup failed');
   return data;
  };
- return runArrivalTick({now,listActive,loadResolver:t=>loadArrivalResolver(t,loadStatic),acquire,delivery:createArrivalDeliveryAdapters(admin,webpush,clock),clock});
+ return runArrivalTick({now,listActive,loadResolver:async(t,rules)=>{const [bus,tram]=await Promise.all([rules.some(a=>a.routeKey==='bus:260')?loadArrivalResolver(t,loadStatic).catch(()=>null):null,rules.some(a=>a.routeKey.startsWith('tram:'))?loadTramResolver(t).catch(()=>null):null]);return mixedResolver(bus,tram)},normalize:normalizeMixed,acquire,delivery:createArrivalDeliveryAdapters(admin,webpush,clock),clock});
 }

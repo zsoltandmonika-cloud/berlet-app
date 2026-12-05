@@ -1,3 +1,4 @@
+import { observeTramShadow } from "./arrival-tram-shadow-v1.mjs";
 import { arrivalCoverage } from "./arrival-shadow-coverage-v1.mjs";
 import { resolvedArrivalCoverage } from "./arrival-resolved-shadow-v1.mjs";
 /* Smart Arrival v793 preview: BKK GTFS-RT VehiclePositions -> scoped JSON.
@@ -284,6 +285,8 @@ async function fetchLive():Promise<Record<string,unknown>>{
  const now=Math.floor(Date.now()/1000);
  if(!Number.isFinite(timestamp)||timestamp<now-MAX_AGE_S||timestamp>now+10)throw new Error("bkk-feed-stale");
  const updates=await updatesPromise;
+ // Passive 17/19 shadow; strictly bounded and no extra BKK fetch or push.
+ try{const rt=(globalThis as any).EdgeRuntime;if(rt&&typeof rt.waitUntil==="function"&&Deno.env.get("HH_ARRIVAL_TRAM_SHADOW_V1")!=="0"){const task=observeTramShadow(feed,Date.now());if(task)rt.waitUntil(task)}}catch(_){/* Isolated diagnostic */}
  // Bounded live shadow pilot: existing upstream sample only. No extra poll or notification.
  // Auto-stop 2026-12-04 23:40 CET; HH_ARRIVAL_SHADOW_V1=0 is an optional kill switch.
  if(Date.now()>=Date.parse("2026-12-04T20:40:00Z")&&Date.now()<Date.parse("2026-12-04T22:40:00Z")&&Deno.env.get("HH_ARRIVAL_SHADOW_V1")!=="0"){
@@ -347,7 +350,7 @@ async function fetchLive():Promise<Record<string,unknown>>{
   delayCoverage:{feedAvailable:!!updates,stopLevel:updates?.stats.stopLevel||0,
    tripLevel:updates?.stats.tripLevel||0,estimated:updates?.stats.estimated||0,
    withDelay:vehicles.filter(v=>typeof v.delaySeconds==="number").length}};
- arrivalFeed={header:feed.header,entity:(Array.isArray(feed.entity)?feed.entity:[]).filter((e:any)=>e?.vehicle?.trip?.routeId==='2600')};
+ arrivalFeed={header:feed.header,entity:Array.isArray(feed.entity)?feed.entity:[]};
  feedCache={at:Date.now(),payload};
  return payload;
 }

@@ -1,3 +1,4 @@
+import {pilotScope,arrivalPayload} from './arrival-tram-pilot-scope-v1.mjs';
 // Internal one-shot 260 pilot delivery orchestration. NOT a public endpoint.
 // Real persistence, authorization and web-push transport adapters are mandatory; none are mocked in production.
 export async function dispatchArrival({activation,event,now,authorize,claim,send,record}){
@@ -7,10 +8,9 @@ export async function dispatchArrival({activation,event,now,authorize,claim,send
  !uuid(activation.id)||!uuid(activation.userId)||!uuid(activation.deviceId)||
  !Number.isSafeInteger(now)||!Number.isSafeInteger(activation.armedAt)||
  !Number.isSafeInteger(activation.expiresAt)||now<activation.armedAt||now>=activation.expiresAt||
- activation.routeKey!=="bus:260"||activation.directionId!==1||
- !["F00630","008412"].includes(activation.stopId)||
+ !pilotScope(activation,now)||
  !event||event.ruleId!==activation.id||event.stopId!==activation.stopId||
- !["approaching","arrived"].includes(event.type)||!Number.isSafeInteger(event.observedMs)||
+ !["approaching","arrived"].includes(event.type)||(activation.trigger==="arrival"&&event.type!=="arrived")||!Number.isSafeInteger(event.observedMs)||
  event.observedMs<activation.armedAt||event.observedMs>now||now-event.observedMs>30000||
  typeof event.key!=="string"||!event.key||event.key.length>1000)return {status:"rejected"};
  // Authorize resolves only the exact active, profile-owned device. No broadcast.
@@ -23,7 +23,7 @@ export async function dispatchArrival({activation,event,now,authorize,claim,send
  if(!claimed)return {status:"already-claimed"};
  if(!uuid(claimed.id))return {status:"claim-invalid"};
  // Transport must recheck authorization/expiry immediately before sending.
- const payload={kind:"sho-arrival-v1",eventId:claimed.id,expiresAt};
+ const payload=arrivalPayload(activation,claimed.id,expiresAt);
  let outcome;
  try{outcome=await send(activation,payload)}catch(_){outcome="uncertain"}
  const status=["provider-accepted","revoked","expired","failed","uncertain"].includes(outcome)?outcome:"uncertain";
