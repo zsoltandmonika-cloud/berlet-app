@@ -337,7 +337,7 @@ async function requireTramWorker(endpoint){
 // Arrival control shares the existing authenticated client and exact browser endpoint.
 async function arrivalControl(action,args){
  const target=profile();
- if(target!=='zsolt'||!['arm','status','cancel'].includes(action))throw Error('outside_pilot_scope');
+ if(!['zsolt','monika'].includes(target)||!['arm','status','cancel'].includes(action))throw Error('outside_pilot_scope');
  if(action==='arm'&&(!supports()||w.Notification.permission!=='granted'))throw Error('missing_subscription');
  const api=await bounded('auth',()=>getClient());
  if(!api)throw Error('login');
