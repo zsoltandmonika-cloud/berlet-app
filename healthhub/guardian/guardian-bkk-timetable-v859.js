@@ -57,12 +57,18 @@
     if(!routeMatch)continue;
    let board=null;
    for(const stop of trip.stops){
-    if(!board&&stop[0]===boardId){board=stop;continue}
+    if(!board&&stop[0]===boardId){
+     const pickupType=stop.length>=5?stop[3]:0;
+     if(pickupType!==0)continue;
+     board=stop;continue;
+    }
     if(board&&stop[0]===alightId){
-     if(stop[1]>board[2])matched.push({
-      routeId,lineId:shortName,mode,tripId:trip.tripId,boardId,alightId,
-      board:board[2],alight:stop[1]});
-     break;
+     const dropoffType=stop.length>=5?stop[4]:0;
+     if(dropoffType===0&&stop[1]>board[2]){
+      matched.push({routeId,lineId:shortName,mode,tripId:trip.tripId,boardId,alightId,
+       board:board[2],alight:stop[1]});
+      break;
+     }
     }
    }
   }
