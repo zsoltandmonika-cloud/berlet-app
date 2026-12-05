@@ -233,7 +233,7 @@ test('v1180 loads the complete BKK planner modules in dependency order',()=>{
  const html=read('index.html');
  const network=html.indexOf('guardian-smart-hub-network-v806.js?v=1180-complete-patterns');
  const matcher=html.indexOf('guardian-bkk-timetable-v859.js?v=1180-route-id-backtracking');
- const shards=html.indexOf('guardian-bkk-timetable-shards-v1172.js?v=1180-lazy-full-gtfs');
+ const shards=html.indexOf('guardian-bkk-timetable-shards-v1172.js?v=1181-local-base-fix');
  const router=html.indexOf('guardian-smart-hub-router-v804.js?v=1180-full-bkk-trip-planner');
  assert.ok(network>=0&&matcher>=0&&shards>=0&&router>=0);
  assert.ok(network<matcher&&matcher<shards&&shards<router,

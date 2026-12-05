@@ -2,6 +2,9 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const crypto=require('node:crypto');
+const fs=require('node:fs');
+const path=require('node:path');
+const vm=require('node:vm');
 const shards=require('../guardian/guardian-bkk-timetable-shards-v1172.js');
 const network=require('../guardian/guardian-smart-hub-network-v806.js');
 const matcher=require('../guardian/guardian-bkk-timetable-v859.js');
@@ -48,6 +51,28 @@ function itinerary(routeId='R260',line='260',mode='bus'){
   exit:{id:'STOP_B',name:'Érkező megálló'},stopCount:1
  }],approach:0,finish:0,transfer:0,walk:0};
 }
+
+test('v1181 resolves the relative local manifest base against the SHO page URL',async()=>{
+ const source=fs.readFileSync(path.join(__dirname,'../guardian/guardian-bkk-timetable-shards-v1172.js'),'utf8');
+ const browserWindow={location:{href:'https://example.test/healthhub/guardian/index.html'}};
+ const sandbox={window:browserWindow,URL,TextEncoder,Date,Intl,Map,Set,Array,Object,String,Number,RegExp,Math,Promise,console};
+ vm.runInNewContext(source,sandbox);
+ const api=browserWindow.HH_BKK_TIMETABLE_SHARDS_V1172;
+ const manifest=fixture().manifest;
+ manifest.generatedAt=new Date().toISOString();
+ const requested=[];
+ const loaded=await api.loadManifest({
+  baseUrl:'./bkk-timetable-v1172/',
+  fetcher:async url=>{
+   requested.push(String(url));
+   return {ok:true,status:200,json:async()=>manifest};
+  }
+ });
+ assert.ok(loaded);
+ assert.deepEqual(requested,[
+  'https://example.test/healthhub/guardian/bkk-timetable-v1172/manifest.json'
+ ]);
+});
 
 test('v1172 validates full route manifest and rejects unsafe shard paths',()=>{
  const {manifest}=fixture();
