@@ -196,7 +196,7 @@
    if(distDest[nid]<=ACCESS&&st.stops>0){
     const result=reconstruct(nid);
     if(result){
-     const sig=result.legs.map(x=>x.line.mode+':'+x.line.id).join('>');
+     const sig=result.legs.map(x=>x.line.mode+':'+x.line.id+':'+(x.line.gtfsRouteId||'')).join('>');
      if(!seenRoutes.has(sig)){finished.push(result);seenRoutes.add(sig)}
      if(finished.length>=LIMIT)break;
     }
