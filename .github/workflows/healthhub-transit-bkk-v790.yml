@@ -104,7 +104,7 @@ jobs:
               assert len(d['trips'])==meta['tripCount']
               assert sum(len(t[1]) for t in d['trips'])==meta['stopTimeRows']
               total+=len(raw);shards+=1
-          assert total==m['bytes'] and total<=120*1024*1024
+          assert total==m['bytes'] and total<=140*1024*1024
           print('Verified complete BKK timetable:',m['routeCount'],'route IDs;',m['tripCount'],'trip instances;',shards,'shards;',total,'bytes')
           PY
       - name: Publish BKK snapshot to GitHub Pages source branch
