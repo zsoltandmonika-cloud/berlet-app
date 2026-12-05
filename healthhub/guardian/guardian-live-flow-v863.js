@@ -18,6 +18,7 @@
  const d=()=>w?.document;
  let opened=false,variant=null,route=null,mode=null,fix=null,previous=null,chosen=null;
  let forced=null,warning=null,preview=false,manuallyDismissed='',lastAuto='',lastPos=null;
+ let profileSwitchPending=false;
  let warningState={reverse:0,off:0,lastTs:0}, lastRenderedSegment=-2,initialized=false;
  function isOwner(){
   const bind=own();return !bind||bind===selected();
@@ -59,6 +60,7 @@
   return true;
  }
  function openFromStatus(auto=true){
+  profileSwitchPending=false;
   const s=state();
   if(!s||!isOwner())return false;
   const key=routeKey(s);
@@ -72,6 +74,7 @@
  }
  function previewRoute(id,transport,newFix=null,oldFix=null){
   if(!isOwner()||!routeIdOk(id)||!engine()||state()?.onboard)return false;
+  profileSwitchPending=false;manuallyDismissed='';
   const s=state();
   if(s&&s.route!==id)return false;
   const current=newFix&&engine().isFresh(newFix)?newFix:currentFix();
@@ -142,8 +145,20 @@
   const c=pos?.coords;if(!c)return;
   setFix({lat:c.latitude,lng:c.longitude,accuracy:c.accuracy,ts:pos.timestamp});
  }
- function sync(){
+ function sync(event){
   const s=state();
+  if(profileSwitchPending){
+   if(event?.type==='hh-guardian-active-transit-updated-v862'){
+    if(s){
+     manuallyDismissed=routeKey(s);route=s.route;mode=s.mode;chosen=s;preview=false;
+    }else{
+     manuallyDismissed='';route=null;mode=null;chosen=null;preview=false;
+    }
+    resetRoute();if(opened)show(false);
+    profileSwitchPending=false;
+   }else if(opened)show(false);
+   return;
+  }
   const button=$('hhLiveFlowOpenV863');
   if(button)button.hidden=!s;
   if(!s){
@@ -260,6 +275,7 @@
   renderDirections();renderStops();
  }
  function openManually(){
+  profileSwitchPending=false;manuallyDismissed='';
   const s=state();
   if(s){
    route=s.route;mode=s.mode;chosen=s;preview=false;
@@ -282,7 +298,13 @@
   render();
   box.scrollIntoView?.({block:'center',behavior:'smooth'});
  }
- function endTrip(){activeTransit()?.stop?.();preview=false;show(false)}
+ async function endTrip(){
+  const ended=await activeTransit()?.stop?.();
+  if(ended===true){preview=false;show(false);return}
+  const line=$('hhLiveFlowStateV863');
+  if(line)line.textContent='Az utazás szerveres lezárása nem sikerült. A státusz változatlan maradt.';
+  render();
+ }
  function init(){
   if(initialized||!d()||!$('hhLiveFlowV863'))return;
   initialized=true;
@@ -298,6 +320,15 @@
   $('hhLiveFlowChangeV863')?.addEventListener('click',changeDirection);
   $('hhLiveFlowConfirmV863')?.addEventListener('click',confirm);
   $('hhLiveFlowEndV863')?.addEventListener('click',endTrip);
+  const onProfileSwitch=()=>{
+   profileSwitchPending=true;preview=false;fix=null;previous=null;lastPos=null;
+   route=null;mode=null;chosen=null;resetRoute();show(false);
+  };
+  $('guardianProfileSwitch')?.addEventListener('click',onProfileSwitch);
+  w.addEventListener?.('storage',event=>{if(event.key==='hh-profile')onProfileSwitch()});
+  w.addEventListener?.('hh-guardian-transit-explicit-selection-v862',event=>{
+   if(event.detail?.profile===selected()){profileSwitchPending=false;manuallyDismissed=''}
+  });
   w.addEventListener?.('hh-guardian-own-fix-v862',event=>takeGps(event.detail));
   w.addEventListener?.('hh-guardian-active-transit-updated-v862',sync);
   w.addEventListener?.('hh-transit-network-ready-v862',()=>{if(opened){updateEstimate();render()}});
