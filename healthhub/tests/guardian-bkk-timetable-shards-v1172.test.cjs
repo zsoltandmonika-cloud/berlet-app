@@ -86,6 +86,13 @@ test('v1172 fails closed when a downloaded route shard does not match its manife
  });
  assert.equal(schedule.trips.length,0);
  assert.equal(schedule.failedCount,1);
+ const {text}=fixture();
+ const recovered=await shards.loadForPlans([itinerary()],{mode:'now'},{
+  manifest,baseUrl:'https://example.test/timetable/',
+  fetcher:async()=>({ok:true,status:200,text:async()=>text}),now
+ });
+ assert.equal(recovered.failedCount,0);
+ assert.equal(recovered.trips.length,1,'a transient failed shard must be retryable');
 });
 
 test('v1172 resolves legacy public line numbers only when the mode mapping is unambiguous',()=>{
