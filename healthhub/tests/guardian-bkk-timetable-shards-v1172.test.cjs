@@ -97,6 +97,35 @@ test('v1172 resolves legacy public line numbers only when the mode mapping is un
  assert.deepEqual(exact,['R260']);
 });
 
+test('v1180 rejects an exact GTFS route ID whose public line or mode does not match',()=>{
+ const {manifest}=fixture();
+ assert.deepEqual(shards.resolveRouteIds([itinerary('R260','999','bus')],manifest),[]);
+ assert.deepEqual(shards.resolveRouteIds([itinerary('R260','260','tram')],manifest),[]);
+});
+
+test('v1180 shard requests follow the same fallback base that supplied the manifest',async()=>{
+ shards.clearCache();
+ const {manifest,text,path}=fixture();
+ const calls=[];
+ const fallback='https://raw.githubusercontent.com/zsoltandmonika-cloud/berlet-app/main/healthhub/guardian/bkk-timetable-v1172/';
+ const fetcher=async url=>{
+  const value=String(url);calls.push(value);
+  if(value==='https://local.example/timetable/manifest.json')
+   return {ok:false,status:404,json:async()=>null};
+  if(value===fallback+'manifest.json')
+   return {ok:true,status:200,json:async()=>manifest};
+  if(value.startsWith(fallback+path))
+   return {ok:true,status:200,text:async()=>text};
+  return {ok:false,status:404,text:async()=>''};
+ };
+ const loaded=await shards.loadManifest({baseUrl:'https://local.example/timetable/',fetcher});
+ assert.ok(loaded);
+ const schedule=await shards.loadForPlans([itinerary()],{mode:'now'},{manifest:loaded,fetcher,now});
+ assert.equal(schedule.trips.length,1);
+ assert.ok(calls.some(x=>x.startsWith(fallback+path)),
+  'route/day shard must use the exact base that supplied its manifest');
+});
+
 test('v1172 schedule matcher uses exact GTFS route IDs, not just public route numbers',()=>{
  const schedule={generatedAt:new Date(now-5*60000).toISOString(),_index:new Map(),trips:[
   {routeId:'R17BUS',line:'17',mode:'bus',tripId:'replacement-bus',stops:[
