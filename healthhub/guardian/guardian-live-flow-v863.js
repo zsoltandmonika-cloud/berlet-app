@@ -301,9 +301,9 @@
  async function endTrip(){
   const ended=await activeTransit()?.stop?.();
   if(ended===true){preview=false;show(false);return}
+  render();
   const line=$('hhLiveFlowStateV863');
   if(line)line.textContent='Az utazás szerveres lezárása nem sikerült. A státusz változatlan maradt.';
-  render();
  }
  function init(){
   if(initialized||!d()||!$('hhLiveFlowV863'))return;
