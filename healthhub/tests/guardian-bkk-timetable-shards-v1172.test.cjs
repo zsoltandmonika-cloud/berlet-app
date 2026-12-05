@@ -162,6 +162,17 @@ test('v1172 refuses trips where GTFS prohibits boarding or alighting',()=>{
  assert.ok(matcher.findTiming(schedule(0,0),itinerary(),now));
 });
 
+test('v1180 preserves separate boarding and alighting branches for the same GTFS route ID',()=>{
+ const line={id:'260',mode:'bus',gtfsRouteId:'R260',direction:'0'};
+ const candidates=[
+  {legs:[{line,enter:{id:'STOP_A'},exit:{id:'STOP_B'}}],score:1,walk:0,transfer:0},
+  {legs:[{line,enter:{id:'STOP_A'},exit:{id:'STOP_C'}}],score:2,walk:0,transfer:0}
+ ];
+ const distinct=network.diversifyEquivalentTrams(candidates,[line]);
+ assert.equal(distinct.length,2);
+ assert.deepEqual(distinct.map(x=>x.legs[0].exit.id).sort(),['STOP_B','STOP_C']);
+});
+
 test('v1180 now-mode compares later departures before choosing the fastest arrival',()=>{
  const trips=[];
  for(let i=0;i<5;i++)trips.push({
