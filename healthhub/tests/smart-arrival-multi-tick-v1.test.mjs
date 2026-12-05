@@ -1,0 +1,26 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {runArrivalTick,MAX_ACTIVE} from '../../supabase/functions/hh-bkk-live-v793-preview/smart-arrival-background-tick-v1.mjs';
+const now=Date.parse('2026-12-05T06:00:00Z');
+const uid=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
+const row=(i,stop='F00630',extra={})=>({id:uid(i),user_id:uid(100),device_id:uid(101),profile_key:'zsolt',route_key:'bus:260',direction_id:1,stop_id:stop,trigger_kind:'arrival',armed_at:new Date(now-60000).toISOString(),expires_at:new Date(now+600000).toISOString(),state:'armed',...extra});
+const entity=(i,stop,status=1,dir=1,offset=0)=>({vehicle:{trip:{tripId:'trip'+i,routeId:'2600',startDate:'20261205',directionId:dir},vehicle:{id:'vehicle'+i},timestamp:(now+offset)/1000,currentStopSequence:5,currentStatus:status,stopId:stop}});
+const resolve=q=>({tripInstanceId:q.tripId+':'+q.startDate,routeKey:'bus:260',directionId:q.directionId,stopId:q.rawStopId});
+async function simulate(rows,entities,opts={}){
+ let gets=0,loads=0,sends=[],claimed=new Set(),records=[];
+ const result=await runArrivalTick({now,clock:()=>now,listActive:async()=>rows,loadResolver:async()=>{loads++;return opts.noResolver?null:resolve},acquire:async()=>{gets++;return {header:{timestamp:(now+(opts.stale?-31000:0))/1000},entity:entities}},delivery:{
+ authorize:async a=>{if(opts.throwAuth===a.id)throw Error("auth");return a.id!==opts.deny},
+ claim:async a=>{if(claimed.has(a.id)||a.id===opts.alreadyClaimed)return null;claimed.add(a.id);return {id:a.id}},
+ send:async(a,p)=>{sends.push({id:a.id,p});if(opts.throwSend===a.id)throw Error("send");return "provider-accepted"},
+ record:async(id,status)=>{records.push({id,status})}
+ }});
+ return {result,gets,loads,sends,records};
+}
+test('idle does not acquire',async()=>{const z=await simulate([],[]);assert.equal(z.gets,0);assert.equal(z.result.status,'idle')});
+test('single pilot remains compatible',async()=>{const z=await simulate([row(1)],[entity(1,'F00630')]);assert.equal(z.result.status,'provider-accepted');assert.equal(z.sends.length,1)});
+test('three rules share one fetch and separate atomic claims',async()=>{const z=await simulate([row(1),row(2,'008412'),row(3)],[entity(1,'F00630'),entity(2,'008412')]);assert.equal(z.gets,1);assert.equal(z.loads,1);assert.equal(z.result.counts['provider-accepted'],3);assert.equal(new Set(z.sends.map(s=>s.id)).size,3)});
+test('auth error/denial cannot prevent eligible rule or leak sends',async()=>{for(const opts of [{deny:uid(1)},{throwAuth:uid(1)}]){const z=await simulate([row(1),row(2,'008412')],[entity(1,'F00630'),entity(2,'008412')],opts);assert.deepEqual(z.sends.map(s=>s.id),[uid(2)])}});
+test('no alert for stale data or IN_TRANSIT_TO',async()=>{const rows=[row(1),row(2,'008412')];let z=await simulate(rows,[entity(1,'F00630',2),entity(2,'008412')]);assert.deepEqual(z.sends.map(s=>s.id),[uid(2)]);z=await simulate(rows,[entity(1,'F00630'),entity(2,'008412')],{stale:true});assert.equal(z.sends.length,0)});
+test('duplicates, overflow and unapproved profile are fail closed',async()=>{for(const rows of [[row(1),row(1)],Array.from({length:MAX_ACTIVE+1},(_,i)=>row(i+1)),[row(1,'F00630',{profile_key:'monika'})]]){const z=await simulate(rows,[]);assert.equal(z.gets,0);assert.equal(z.sends.length,0)}});
+test('replays and uncertain sends are isolated',async()=>{const rows=[row(1),row(2,'008412')],entities=[entity(1,'F00630'),entity(2,'008412')];let z=await simulate(rows,entities,{alreadyClaimed:uid(1)});assert.equal(z.result.counts['already-claimed'],1);assert.equal(z.sends.length,1);z=await simulate(rows,entities,{throwSend:uid(1)});assert.equal(z.result.counts.uncertain,1);assert.equal(z.result.counts['provider-accepted'],1)});
+test('unavailable resolver and ambiguous observations do not fabricate arrivals',async()=>{const rows=[row(1),row(2,'008412')];let z=await simulate(rows,[],{noResolver:true});assert.equal(z.gets,0);z=await simulate(rows,[entity(1,'F00630'),entity(2,'F00630'),entity(3,'008412')]);assert.equal(z.result.counts.ambiguous,1);assert.deepEqual(z.sends.map(s=>s.id),[uid(2)])});
