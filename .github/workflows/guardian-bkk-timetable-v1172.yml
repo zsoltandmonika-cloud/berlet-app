@@ -19,25 +19,6 @@ on:
       - 'healthhub/tests/smart-hub-star-ranking-v857.test.cjs'
       - 'healthhub/tests/guardian-bkk-schedule-coverage-v1170.test.cjs'
       - '.github/workflows/guardian-bkk-timetable-v1172.yml'
-  push:
-    branches: [main]
-    paths:
-      - 'healthhub/guardian/build-bkk-timetable-shards-v1172.py'
-      - 'healthhub/guardian/build-bkk-network-v806.py'
-      - 'healthhub/guardian/guardian-smart-hub-network-v806.js'
-      - 'healthhub/guardian/guardian-bkk-timetable-v859.js'
-      - 'healthhub/guardian/guardian-bkk-timetable-shards-v1172.js'
-      - 'healthhub/guardian/guardian-smart-hub-router-v804.js'
-      - 'healthhub/guardian/index.html'
-      - 'healthhub/guardian/test_build_bkk_network_v806.py'
-      - 'healthhub/guardian/test_build_bkk_timetable_shards_v1172.py'
-      - 'healthhub/tests/guardian-bkk-timetable-shards-v1172.test.cjs'
-      - 'healthhub/tests/smart-hub-v806.test.cjs'
-      - 'healthhub/tests/smart-hub-router-v804.test.cjs'
-      - 'healthhub/tests/smart-hub-star-ranking-v857.test.cjs'
-      - 'healthhub/tests/guardian-bkk-schedule-coverage-v1170.test.cjs'
-      - '.github/workflows/guardian-bkk-timetable-v1172.yml'
-
 permissions:
   contents: read
 
