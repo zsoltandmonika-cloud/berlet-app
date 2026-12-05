@@ -61,39 +61,25 @@ test('v1180 real BKK feed: Deák Ferenc tér → Kossuth Lajos tér yields a sel
   fetcher:localShardFetcher,now
  });
  assert.equal(schedule.failedCount,0,'all requested route/day shards must validate');
- console.log('REAL BKK diagnostics:',JSON.stringify({
-  candidateCount:plans.length,requestedShards:schedule.requestedCount,
-  serviceDays:shards.serviceDates(query,now,manifest.days),
-  resolvedRouteIds:shards.resolveRouteIds(plans,manifest),
-  loadedTrips:schedule.trips.length,loadedRouteIds:[...new Set(schedule.trips.map(x=>x.routeId))],
-  candidateMeta:plans.flatMap(plan=>plan.legs.map(leg=>({
-   id:leg.line.id,mode:leg.line.mode,routeId:leg.line.gtfsRouteId,
-   meta:manifest.routes[leg.line.gtfsRouteId]||null
-  }))),
-  candidates:plans.map(plan=>plan.legs.map(leg=>({
-   line:leg.line.id,mode:leg.line.mode,routeId:leg.line.gtfsRouteId,
-   from:leg.enter.name,to:leg.exit.name,
-   stops:(leg.line.stops||[]).slice(
-    (leg.line.stops||[]).findIndex(x=>x.id===leg.enter.id),
-    (leg.line.stops||[]).findIndex(x=>x.id===leg.exit.id)+1
-   ).map(x=>x.id)
-  })))
- },null,2));
  const verified=[];
- const matchSummary=[];
  for(const plan of plans){
-  const timings=matcher.findTimings(schedule,plan,query,5,now);
-  matchSummary.push({lines:plan.legs.map(x=>x.line.id).join(' → '),routeIds:plan.legs.map(x=>x.line.gtfsRouteId),timings:timings.length});
-  for(const timing of timings){
-   const accepted=router.verifiedTiming({...plan,timing},now);
-   if(accepted)verified.push({plan,timing,accepted});
-  }
+  // Match the SHO UI: one best scheduled journey per static candidate.
+  const timing=matcher.findTimings(schedule,plan,query,1,now)[0];
+  if(!timing)continue;
+  const accepted=router.verifiedTiming({...plan,timing},now);
+  if(accepted)verified.push({plan,timing,accepted});
  }
- console.log('REAL BKK match summary:',JSON.stringify(matchSummary));
- assert.ok(verified.length>0,
-  'at least one real GTFS path must have an exact route, stop-pattern and scheduled connection');
- const best=verified[0];
- console.log('REAL BKK SHO planner PASS:',best.plan.legs.map(x=>x.line.id).join(' → '),
-  '|',best.timing.departure,'→',best.timing.arrival,
-  '|',best.timing.matchedLegs.map(x=>x.routeId).join(','));
+ const offers=router.rankOffers(verified.map(item=>({...item.plan,timing:item.timing})),now);
+ assert.ok(offers.length>=3,
+  'the real BKK graph should provide at least three selectable scheduled alternatives');
+ assert.ok(offers.slice(0,3).every(item=>router.verifiedTiming(item,now)),
+  'the three visible SHO offers must all be timetable-verified');
+ const best=offers[0];
+ console.log('REAL BKK SHO planner PASS:',JSON.stringify({
+  candidateCount:plans.length,requestedShards:schedule.requestedCount,
+  loadedTrips:schedule.trips.length,selectableOffers:offers.length,
+  bestLines:best.legs.map(x=>x.line.id).join(' → '),
+  departure:best.timing.departure,arrival:best.timing.arrival,
+  routeIds:best.timing.matchedLegs.map(x=>x.routeId)
+ }));
 });
