@@ -77,6 +77,7 @@ test('v1172 fetches only candidate route/day shards and verifies their checksum'
 });
 
 test('v1172 fails closed when a downloaded route shard does not match its manifest checksum',async()=>{
+ shards.clearCache();
  const {manifest}=fixture();
  const fetcher=async()=>({ok:true,status:200,text:async()=>'{"corrupt":true}'});
  const schedule=await shards.loadForPlans([itinerary()],{mode:'now'},{
@@ -118,14 +119,17 @@ test('v1172 legacy short-name data cannot be trusted when the network has an exa
 });
 
 test('v1172 refuses trips where GTFS prohibits boarding or alighting',()=>{
- const base={generatedAt:new Date(now-5*60000).toISOString(),_index:new Map()};
  const trip=(pickup,dropoff)=>({routeId:'R260',line:'260',mode:'bus',tripId:'restricted',stops:[
   ['STOP_A',minute+10,minute+10,pickup,0],
   ['STOP_B',minute+20,minute+20,0,dropoff]
  ]});
- assert.equal(matcher.findTiming({...base,trips:[trip(1,0)]},itinerary(),now),null);
- assert.equal(matcher.findTiming({...base,trips:[trip(0,1)]},itinerary(),now),null);
- assert.ok(matcher.findTiming({...base,trips:[trip(0,0)]},itinerary(),now));
+ const schedule=(pickup,dropoff)=>({
+  generatedAt:new Date(now-5*60000).toISOString(),_index:new Map(),
+  trips:[trip(pickup,dropoff)]
+ });
+ assert.equal(matcher.findTiming(schedule(1,0),itinerary(),now),null);
+ assert.equal(matcher.findTiming(schedule(0,1),itinerary(),now),null);
+ assert.ok(matcher.findTiming(schedule(0,0),itinerary(),now));
 });
 
 test('v1172 backtracks when the earliest transfer cannot connect to the next leg',()=>{
