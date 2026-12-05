@@ -1,0 +1,57 @@
+name: Smart Arrival verified candidate publication
+on:
+  push:
+    branches: [smart-arrival-universal-v1-20261205]
+    paths: ['.github/workflows/sho-arrival-candidate-publication-v1.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/smart-arrival-universal-v1-20261205'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: smart-arrival-universal-v1-20261205
+      - uses: actions/download-artifact@v4
+        with:
+          name: sho-arrival-identity-17-19
+          run-id: 47499589741
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/arrival-verified
+      - name: Verify the exact previously passed artifacts
+        env:
+          CANDIDATE_DIR: ${{ runner.temp }}/arrival-verified
+        run: |
+          python - <<'PY'
+          import hashlib,json,pathlib,os,shutil
+          p=pathlib.Path(os.environ["CANDIDATE_DIR"])
+          expected={"tram-17.json":("ad28db012c22835533638a8a6c360bc0c3b882b732a328fd5fb0951d3d4f3f46",1451360,"tram:17"),"tram-19.json":("156ebeef84befc25408a00ee2564b8edb531b50ee2487f9b7df537a7e2d18c1d",1095884,"tram:19")}
+          assert {f.name for f in p.iterdir()}=={"manifest.json",*expected}
+          m=json.loads((p/"manifest.json").read_bytes())
+          assert m["schema"]=="sho.arrival.candidate-manifest/1" and m["live"] is False
+          assert m["sourceSha256"]=="44535f0da85a50841dbf65739f2a8138ed45aebecc75133f6566b5a77e0d8989"
+          assert len(m["files"])==2 and {f["name"] for f in m["files"]}==set(expected)
+          for f in m["files"]:
+              h,n,k=expected[f["name"]]
+              raw=(p/f["name"]).read_bytes()
+              assert len(raw)==n==f["bytes"] and hashlib.sha256(raw).hexdigest()==h==f["sha256"] and f["key"]==k
+              assert f["skipped"]==0 and all(x>0 for x in f["activeDirections"])
+          target=pathlib.Path("healthhub/guardian/arrival-candidate-v1")
+          target.mkdir(parents=True,exist_ok=True)
+          for f in p.iterdir(): shutil.copyfile(f,target/f.name)
+          print("Verified exact artifact hashes; no new BKK acquisition.")
+          PY
+      - name: Publish only to isolated development branch
+        env:
+          EXPECTED_HEAD: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- healthhub/guardian/arrival-candidate-v1
+          git commit -m "Retain verified 17/19 static candidate for bounded shadow"
+          git push origin HEAD:refs/heads/smart-arrival-universal-v1-20261205
