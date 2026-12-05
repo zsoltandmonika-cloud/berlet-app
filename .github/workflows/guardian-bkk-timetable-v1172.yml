@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'healthhub/guardian/build-bkk-timetable-shards-v1172.py'
+      - 'healthhub/guardian/build-bkk-routes-v790.py'
       - 'healthhub/guardian/build-bkk-network-v806.py'
       - 'healthhub/guardian/guardian-smart-hub-network-v806.js'
       - 'healthhub/guardian/guardian-bkk-timetable-v859.js'
