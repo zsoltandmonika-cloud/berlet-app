@@ -317,6 +317,23 @@ function init(){
  w.addEventListener('sh9:languagechange',()=>{if(!panel.hidden)void refresh()});
  status(words().waiting);
 }
+// New tram payload must be understood by the active worker before arming.
+async function requireTramWorker(endpoint){
+ try{
+  const reg=await bounded('worker',()=>navigator.serviceWorker.getRegistration(SCOPE));
+  if(!reg?.active||typeof w.MessageChannel!=='function')throw Error('worker');
+  const current=await bounded('subscription',()=>reg.pushManager.getSubscription());
+  if(current?.endpoint!==endpoint)throw Error('subscription');
+  const worker=reg.active,channel=new w.MessageChannel();
+  try{
+   const ready=await bounded('worker',()=>new Promise(resolve=>{
+    channel.port1.onmessage=e=>resolve(e.data?.kind==='sho-arrival-tram-capability-v1'&&e.data?.ready===true);
+    worker.postMessage({kind:'sho-arrival-tram-capability-v1'},[channel.port2]);
+   }),2500);
+   if(!ready||reg.active!==worker)throw Error('worker');
+  }finally{channel.port1.close()}
+ }catch(_){throw Error('tram_worker_required')}
+}
 // Arrival control shares the existing authenticated client and exact browser endpoint.
 async function arrivalControl(action,args){
  const target=profile();
@@ -329,13 +346,19 @@ async function arrivalControl(action,args){
  const sub=await currentSubscription();
  if(!sub)throw Error('missing_subscription');
  if(profile()!==target)throw Error('profile_changed');
+ const tram=['tram:17','tram:19'].includes(args.route);
+ if(action==='arm'&&tram)await requireTramWorker(sub.endpoint);
+ if(profile()!==target)throw Error('profile_changed');
  const body={p_action:action,p_endpoint:sub.endpoint,p_id:args.id};
- if(action==='arm')Object.assign(body,{p_stop:args.stop,p_trigger:args.trigger,p_start:args.start,p_end:args.end});
- const {data,error}=await bounded('remote',()=>api.rpc('sho_arrival_control_v1',body),15000);
+ if(action==='arm'){
+  Object.assign(body,{p_stop:args.stop,p_trigger:args.trigger,p_start:args.start,p_end:args.end});
+  if(tram)Object.assign(body,{p_route:args.route,p_direction:args.direction});
+ }
+ const {data,error}=await bounded('remote',()=>api.rpc(tram?'sho_arrival_control_v2':'sho_arrival_control_v1',body),15000);
  if(error||!data)throw Error('arrival_gateway');
  if(data.ok!==true)throw Error(typeof data.error==='string'&&/^[a-z_]{3,60}$/.test(data.error)?data.error:'arrival_gateway');
  if(!['armed','claimed','provider-accepted','revoked','expired','failed','uncertain','cancelled','not_found'].includes(data.state))throw Error('arrival_gateway');
- if(data.state!=='not_found'&&data.id!==args.id)throw Error('arrival_gateway');
+ if(data.state!=='not_found'&&(data.id!==args.id||(tram&&(data.routeKey!==args.route||data.directionId!==args.direction||data.stopId!==args.stop||data.trigger!==args.trigger))))throw Error('arrival_gateway');
  return data;
 }
 w.SHO_WEBPUSH_V3=Object.freeze({version:3,supported:supports,refresh,localTest,arrivalControl});

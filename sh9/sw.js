@@ -48,6 +48,8 @@ function traceClient(client){
  try{return new URL(client.url).origin===ROOT.origin&&new URL(client.url).pathname.startsWith(new URL('notification-center/',ROOT).pathname)}catch(_){return false}
 }
 self.addEventListener('message',event=>{
+ if(event.data?.kind==='sho-arrival-tram-capability-v1'&&event.ports?.[0]&&traceClient(event.source))
+  event.ports[0].postMessage({kind:'sho-arrival-tram-capability-v1',ready:true});
  if(event.data?.kind===PUSH_TRACE&&event.data?.action==='ping'&&event.ports?.[0]&&traceClient(event.source))
   event.ports[0].postMessage({kind:PUSH_TRACE,stage:'ready'});
 });
@@ -61,6 +63,19 @@ self.addEventListener('push',event=>{
  event.waitUntil((async()=>{
   let data=null;
   try{data=event.data?.json()}catch(_){await pushTrace('invalid_payload');return}
+  if(data?.kind==='sho-arrival-tram-v1'){
+   if(!['tram:17','tram:19'].includes(data.routeKey)||typeof data.eventId!=='string'||!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(data.eventId)||
+      !Number.isSafeInteger(data.expiresAt)||data.expiresAt<=Date.now()||data.expiresAt>Date.now()+60000)return;
+   const line=data.routeKey==='tram:17'?'17':'19';
+   await self.registration.showNotification('🚋 '+line+'-es villamos · Megérkezett',{
+    body:'A '+line+'-es villamos érkezési jelzése: Váradi utca.',
+    icon:new URL('assets/sho-fancy-install-192-v1.png',ROOT).href,
+    badge:new URL('assets/sho-fancy-install-192-v1.png',ROOT).href,
+    tag:'sho-arrival-tram-v1-'+data.eventId,renotify:false,requireInteraction:false,
+    data:{url:new URL('notification-center/',ROOT).href,kind:'sho-arrival-tram-v1'}
+   });
+   return;
+  }
   if(data?.kind==='sho-arrival-v1'){
    if(typeof data.eventId!=='string'||!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(data.eventId)||
       !Number.isSafeInteger(data.expiresAt)||data.expiresAt<=Date.now()||data.expiresAt>Date.now()+60000)return;
@@ -88,7 +103,7 @@ self.addEventListener('push',event=>{
  })());
 });
 self.addEventListener('notificationclick',event=>{
- if(!['sho-test-v3','sho-buddy-place-foreground-v2','sho-arrival-v1'].includes(event.notification?.data?.kind))return;
+ if(!['sho-test-v3','sho-buddy-place-foreground-v2','sho-arrival-v1','sho-arrival-tram-v1'].includes(event.notification?.data?.kind))return;
  event.notification.close();
  event.waitUntil((async()=>{
   const safeTarget=new URL('notification-center/',ROOT).href;
