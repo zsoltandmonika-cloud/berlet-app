@@ -81,6 +81,8 @@ test('v806 loads source-backed directed BKK graph and finds at least one connect
  assert.equal(list.length,3);
  assert.equal(net.validate({...raw,source:'Fake'},3),null);
  assert.equal(net.validate({...raw,generatedAt:'2020-01-01'},3),null);
+ assert.ok(net.validate({...raw,generatedAt:new Date(Date.now()-30*3600000).toISOString()},3));
+ assert.equal(net.validate({...raw,generatedAt:new Date(Date.now()-37*3600000).toISOString()},3),null);
  const from=p('Start',47.5,19),to=p('End',47.56,19.04);
  const plans=net.plan(list,from,to);
  assert.ok(plans.length>0,'expected one true stop-graph connection');
