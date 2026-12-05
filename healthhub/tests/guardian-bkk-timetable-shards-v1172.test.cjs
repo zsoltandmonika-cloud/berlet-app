@@ -203,13 +203,19 @@ test('v1180 matches the exact stop pattern and keeps branch-specific cache entri
 
 test('v1180 preserves separate boarding and alighting branches for the same GTFS route ID',()=>{
  const line={id:'260',mode:'bus',gtfsRouteId:'R260',direction:'0'};
+ const lineMid={...line,stops:[{id:'STOP_A'},{id:'STOP_MID'},{id:'STOP_B'}]};
+ const lineAlt={...line,stops:[{id:'STOP_A'},{id:'STOP_ALT'},{id:'STOP_B'}]};
  const candidates=[
   {legs:[{line,enter:{id:'STOP_A'},exit:{id:'STOP_B'}}],score:1,walk:0,transfer:0},
-  {legs:[{line,enter:{id:'STOP_A'},exit:{id:'STOP_C'}}],score:2,walk:0,transfer:0}
+  {legs:[{line,enter:{id:'STOP_A'},exit:{id:'STOP_C'}}],score:2,walk:0,transfer:0},
+  {legs:[{line:lineMid,enter:{id:'STOP_A'},exit:{id:'STOP_B'}}],score:3,walk:0,transfer:0},
+  {legs:[{line:lineAlt,enter:{id:'STOP_A'},exit:{id:'STOP_B'}}],score:4,walk:0,transfer:0}
  ];
- const distinct=network.diversifyEquivalentTrams(candidates,[line]);
- assert.equal(distinct.length,2);
- assert.deepEqual(distinct.map(x=>x.legs[0].exit.id).sort(),['STOP_B','STOP_C']);
+ const distinct=network.diversifyEquivalentTrams(candidates,[line,lineMid,lineAlt]);
+ assert.equal(distinct.length,4);
+ assert.equal(distinct.filter(x=>x.legs[0].exit.id==='STOP_B').length,3);
+ assert.deepEqual(distinct.filter(x=>x.legs[0].line.stops).map(x=>x.legs[0].line.stops[1].id).sort(),
+  ['STOP_ALT','STOP_MID']);
 });
 
 test('v1180 now-mode compares later departures before choosing the fastest arrival',()=>{
