@@ -42,20 +42,24 @@
  }
  function legMatches(schedule,leg){
   if(!schedule||!leg||!leg.line)return [];
-  const routeId=String(leg.line.id),boardId=String(leg.enter?.id||''),
+  const routeId=String(leg.line.gtfsRouteId||leg.line.id),shortName=String(leg.line.id),
+    mode=String(leg.line.mode||''),boardId=String(leg.enter?.id||''),
    alightId=String(leg.exit?.id||'');
   if(!boardId||!alightId||boardId===alightId)return [];
   const key=routeId+':'+boardId+':'+alightId;
   if(schedule._index?.has(key))return schedule._index.get(key);
   const matched=[];
   for(const trip of schedule.trips){
-   if(trip.line!==routeId)continue;
+   const tripRouteId=String(trip.routeId||'');
+    const routeMatch=tripRouteId?tripRouteId===routeId:
+     String(trip.line||'')===shortName&&(!mode||!trip.mode||String(trip.mode)===mode);
+    if(!routeMatch)continue;
    let board=null;
    for(const stop of trip.stops){
     if(!board&&stop[0]===boardId){board=stop;continue}
     if(board&&stop[0]===alightId){
      if(stop[1]>board[2])matched.push({
-      routeId,tripId:trip.tripId,boardId,alightId,
+      routeId,lineId:shortName,mode,tripId:trip.tripId,boardId,alightId,
       board:board[2],alight:stop[1]});
      break;
     }
@@ -123,7 +127,7 @@
     walkMinutes:approach+finish+transferWalks.reduce((a,b)=>a+b,0),
     walkVerified:false,verified:true,source:'BKK_GTFS',
     generatedAt:schedule.generatedAt,
-    matchedLegs:legs.map((t,i)=>({lineId:t.routeId,boardStopId:t.boardId,
+    matchedLegs:legs.map((t,i)=>({lineId:t.lineId||t.routeId,routeId:t.routeId,mode:t.mode||'',boardStopId:t.boardId,
      alightStopId:t.alightId,tripId:t.tripId})),
     // SH9 v1110: expose exact provider-matched GTFS leg clocks.
     // No second routing pass and no guessed interchanges.
