@@ -139,8 +139,9 @@
  async function loadManifest(options={}){
   const fetcher=options.fetcher||w?.fetch?.bind(w)||globalThis.fetch;
   if(typeof fetcher!=='function')return null;
-  const localBase=options.baseUrl|| (w?.location?.href?
-   new URL('./bkk-timetable-v1172/',w.location.href).href:'');
+  const localBase=options.baseUrl?
+   new URL(options.baseUrl,w?.location?.href||fallbackBase).href:
+   (w?.location?.href?new URL('./bkk-timetable-v1172/',w.location.href).href:'');
   const bases=[localBase,fallbackBase].filter((x,i,a)=>x&&a.indexOf(x)===i);
   for(const base of bases){
    try{
