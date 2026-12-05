@@ -55,7 +55,7 @@ test('v1180 real BKK feed: Deák Ferenc tér → Kossuth Lajos tér yields a sel
  const plans=network.plan(graph,origin,destination,'transfers');
  assert.ok(plans.length>0,'official BKK graph must find a Budapest route');
 
- const query={mode:'depart',at:new Date(nextDayLocalNoon(now)).toISOString()};
+ const query={mode:'depart',at:nextDayLocalNoon(now)};
  const schedule=await shards.loadForPlans(plans,query,{
   manifest,baseUrl:'https://local.test/bkk-timetable-v1172/',
   fetcher:localShardFetcher,now
