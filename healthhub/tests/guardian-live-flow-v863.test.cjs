@@ -63,7 +63,7 @@ test('new UI reuses existing foreground GPS and RLS family reads',()=>{
  assert.match(view,/hh-guardian-transit-explicit-selection-v862/);
  assert.match(view,/await activeTransit\(\)\?\.stop\?\.\(\)/);
  assert.match(follow,/w\.setInterval\?\.\(\(\)=>\{[\s\S]*?\},3000\)/);
- assert.match(follow,/duration=850/);
+ assert.match(follow,/duration=smoothingMs\(cadence,fastTransitMotion\(fix,delta\)\)/);
  assert.doesNotMatch(view,/watchPosition\(/);
  assert.equal((html.match(/<script\b/g)||[]).length,(html.match(/<\/script>/g)||[]).length);
 });
