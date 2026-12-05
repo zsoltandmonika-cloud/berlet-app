@@ -27,6 +27,8 @@ This work is a repair and completion of the existing BKK Backbone + SHO Trip Pla
 ### Smart Match
 - Separate product and separate runtime responsibility.
 - Its dedicated `smart-260-connect/**` implementation and `guardian-smart-match*` modules are outside this change.
+- Smart Match continues to use its own matching code and state. It does not call the SHO router/network modules, and the SHO planner does not call Smart Match modules.
+- The official GTFS ZIP may be the common upstream data source, but the new route/day shard loader is consumed only by SHO Trip Planner. The legacy `bkk-timetable-v859.json` contract is preserved for existing separate consumers.
 - No Smart Match algorithm, live-data bridge, vehicle matching, route template, alert, profile state or UI file is modified by this recovery.
 - The Smart Match developer lab is also intentionally left unchanged.
 
