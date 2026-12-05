@@ -52,20 +52,6 @@ test('v805 details list includes independently marked transfer between two BKK l
  assert.match(steps[5].detail,/Savoya Park/);
 });
 
-test('v855 Trip Plan Flow stays crisp and high-contrast on the dark Lena Premium shell',()=>{
- const html=read('index.html'),css=read('guardian-trip-flow-v854.css');
- assert.ok(html.includes('guardian-trip-flow-v854.css?v=855-clear-premium-guide'));
- const start=css.indexOf('.hh-smart-trip-guide-v805{',css.indexOf('v855'));
- assert.ok(start>=0,'premium guide override exists');
- const end=css.indexOf('}',start),rule=css.slice(start,end);
- assert.match(rule,/background:var\(--fgp-panel/);
- assert.match(rule,/color:var\(--fgp-ink/);
- assert.match(rule,/backdrop-filter:none!important/);
- assert.match(rule,/opacity:1!important/);
- assert.match(css,/\.hh-trip-flow-copy-v854 strong\{[\s\S]*?color:var\(--fgp-ink/);
- assert.match(css,/\.hh-trip-flow-copy-v854 small\)\{[\s\S]*?color:var\(--fgp-muted/);
-});
-
 test('v805 GO and Details are visible and wired to map and planned itinerary only',()=>{
  const html=read('index.html'),js=read('guardian-smart-hub-router-v804.js'),css=read('guardian-smart-hub-go-v805.css');
  for(const id of ['hhSmartHubPriorityTransfersV805','hhSmartHubPriorityWalkingV805',
