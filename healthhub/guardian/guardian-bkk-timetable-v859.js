@@ -43,32 +43,50 @@
  function legMatches(schedule,leg){
   if(!schedule||!leg||!leg.line)return [];
   const routeId=String(leg.line.gtfsRouteId||leg.line.id),shortName=String(leg.line.id),
-    mode=String(leg.line.mode||''),boardId=String(leg.enter?.id||''),
+   mode=String(leg.line.mode||''),boardId=String(leg.enter?.id||''),
    alightId=String(leg.exit?.id||'');
   if(!boardId||!alightId||boardId===alightId)return [];
-  const key=routeId+':'+boardId+':'+alightId;
+  const lineStops=Array.isArray(leg.line.stops)?leg.line.stops:[];
+  let expected=null;
+  if(lineStops.length){
+   const from=lineStops.findIndex(stop=>String(stop?.id||'')===boardId);
+   const to=lineStops.findIndex((stop,index)=>index>from&&String(stop?.id||'')===alightId);
+   if(from<0||to<=from)return [];
+   expected=lineStops.slice(from,to+1).map(stop=>String(stop.id));
+  }
+  // Different branches of the same GTFS route can share board/alight stops.
+  // Include the complete expected stop segment in the cache key.
+  const key=routeId+':'+boardId+':'+alightId+':'+(expected?JSON.stringify(expected):'*');
   if(schedule._index?.has(key))return schedule._index.get(key);
   const matched=[];
   for(const trip of schedule.trips){
    const tripRouteId=String(trip.routeId||'');
-    const routeMatch=tripRouteId?tripRouteId===routeId:
-     !leg.line.gtfsRouteId&&String(trip.line||'')===shortName&&
-      (!mode||!trip.mode||String(trip.mode)===mode);
-    if(!routeMatch)continue;
-   let board=null;
-   for(const stop of trip.stops){
-    if(!board&&stop[0]===boardId){
+   const routeMatch=tripRouteId?tripRouteId===routeId:
+    !leg.line.gtfsRouteId&&String(trip.line||'')===shortName&&
+     (!mode||!trip.mode||String(trip.mode)===mode);
+   if(!routeMatch)continue;
+   let board=null,boardIndex=-1;
+   for(let i=0;i<trip.stops.length;i++){
+    const stop=trip.stops[i];
+    if(boardIndex<0&&stop[0]===boardId){
      const pickupType=stop.length>=5?stop[3]:0;
      if(pickupType!==0)continue;
-     board=stop;continue;
+     board=stop;boardIndex=i;continue;
     }
-    if(board&&stop[0]===alightId){
+    if(boardIndex>=0&&stop[0]===alightId){
      const dropoffType=stop.length>=5?stop[4]:0;
-     if(dropoffType===0&&stop[1]>board[2]){
-      matched.push({routeId,lineId:shortName,mode,tripId:trip.tripId,boardId,alightId,
-       board:board[2],alight:stop[1]});
-      break;
+     if(dropoffType!==0||stop[1]<=board[2])continue;
+     if(expected){
+      const actual=[];
+      for(let j=boardIndex;j<=i;j++){
+       const id=String(trip.stops[j]?.[0]||'');
+       if(id&&(!actual.length||actual[actual.length-1]!==id))actual.push(id);
+      }
+      if(actual.length!==expected.length||actual.some((id,index)=>id!==expected[index]))continue;
      }
+     matched.push({routeId,lineId:shortName,mode,tripId:trip.tripId,boardId,alightId,
+      board:board[2],alight:stop[1]});
+     break;
     }
    }
   }
