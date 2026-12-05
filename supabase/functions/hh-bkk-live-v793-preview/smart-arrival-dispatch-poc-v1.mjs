@@ -4,7 +4,7 @@ import {pilotScope,arrivalPayload} from './arrival-tram-pilot-scope-v1.mjs';
 export async function dispatchArrival({activation,event,now,authorize,claim,send,record}){
  const uuid=x=>typeof x==="string"&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(x);
  // A caller must be the trusted scheduler, never a browser request.
- if(!activation||activation.enabled!==true||activation.profile!=="zsolt"||
+ if(!activation||activation.enabled!==true||!["zsolt","monika"].includes(activation.profile)||
  !uuid(activation.id)||!uuid(activation.userId)||!uuid(activation.deviceId)||
  !Number.isSafeInteger(now)||!Number.isSafeInteger(activation.armedAt)||
  !Number.isSafeInteger(activation.expiresAt)||now<activation.armedAt||now>=activation.expiresAt||
