@@ -56,7 +56,7 @@
   }
   // Different branches of the same GTFS route can share board/alight stops.
   // Include the complete expected stop segment in the cache key.
-  const key=routeId+':'+boardId+':'+alightId+':'+(expected?JSON.stringify(expected):'*');
+  const key=[routeId,shortName,mode,boardId,alightId,expected?JSON.stringify(expected):'*'].join(':');
   if(schedule._index?.has(key))return schedule._index.get(key);
   const matched=[];
   for(const trip of schedule.trips){
