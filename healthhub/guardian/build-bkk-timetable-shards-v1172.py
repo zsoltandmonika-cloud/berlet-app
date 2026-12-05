@@ -76,6 +76,17 @@ def gtfs_date(value: str | None) -> date | None:
         return None
 
 
+def gtfs_stop_rule(value: str | None) -> int:
+    try:
+        text = (value or "").strip()
+        if not text:
+            return 0
+        number = int(text)
+        return number if 0 <= number <= 4 else 4
+    except (AttributeError, TypeError, ValueError):
+        return 4
+
+
 def gtfs_minute(value: str | None) -> int | None:
     try:
         if not value:
@@ -172,7 +183,7 @@ def build_snapshot(raw: bytes, today: date | None = None,
         if len(trip_meta) > MAX_TRIPS:
             raise ValueError(f"Too many active BKK trips: {len(trip_meta)}")
 
-        events_by_trip: dict[str, list[tuple[int, str, int, int]]] = defaultdict(list)
+        events_by_trip: dict[str, list[tuple[int, str, int, int, int, int]]] = defaultdict(list)
         selected_rows = 0
         for row in rows(zf, "stop_times.txt"):
             trip_id = (row.get("trip_id") or "").strip()
@@ -193,7 +204,9 @@ def build_snapshot(raw: bytes, today: date | None = None,
                 continue
             if sequence <= 0:
                 continue
-            events_by_trip[trip_id].append((sequence, stop_id, arrival, departure))
+            pickup_type = gtfs_stop_rule(row.get("pickup_type"))
+            dropoff_type = gtfs_stop_rule(row.get("drop_off_type"))
+            events_by_trip[trip_id].append((sequence, stop_id, arrival, departure, pickup_type, dropoff_type))
             selected_rows += 1
         if selected_rows < 100:
             raise ValueError("BKK timetable unexpectedly sparse")
@@ -206,22 +219,22 @@ def build_snapshot(raw: bytes, today: date | None = None,
                 continue
             previous = -1
             clean = []
-            for sequence, stop_id, arrival, departure in events:
+            for sequence, stop_id, arrival, departure, pickup_type, dropoff_type in events:
                 if arrival < previous or departure < arrival:
                     clean = []
                     break
                 previous = departure
-                clean.append((stop_id, arrival, departure))
+                clean.append((stop_id, arrival, departure, pickup_type, dropoff_type))
                 stop_ids.add(stop_id)
             if len(clean) < 2:
                 continue
             for service_day in active_days:
                 midnight = datetime.combine(service_day, time(0, 0), tzinfo=LOCAL)
                 record = []
-                for stop_id, arrival, departure in clean:
+                for stop_id, arrival, departure, pickup_type, dropoff_type in clean:
                     arrival_epoch = int((midnight + timedelta(minutes=arrival)).timestamp() // 60)
                     departure_epoch = int((midnight + timedelta(minutes=departure)).timestamp() // 60)
-                    record.append([stop_id, arrival_epoch, departure_epoch])
+                    record.append([stop_id, arrival_epoch, departure_epoch, pickup_type, dropoff_type])
                 route_day_trips[(route_id, service_day.isoformat())].append([trip_id, record])
 
         if len(stop_ids) < 100:
