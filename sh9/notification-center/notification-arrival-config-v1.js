@@ -53,16 +53,24 @@ function budapestInstant(date,time){
  const matches=[60,120].map(m=>naive-m*60000).filter(t=>{const p=Object.fromEntries(fmt.formatToParts(t).map(x=>[x.type,x.value]));return p.year+'-'+p.month+'-'+p.day===date&&p.hour+':'+p.minute===time});
  return matches.length===1?matches[0]:NaN;
 }
+function pilotScope(x,owner){
+ if(owner!=='zsolt')return 'A pilot egyelőre csak a Zsolt profilban indítható.';
+ if(x.routeKey!=='bus:260')return 'A pilot jelenleg csak a 260-as buszt támogatja.';
+ if(x.direction!==1)return 'Válaszd a Harsánylejtő irányt.';
+ if(!['F00630','008412'].includes(x.stopId))return 'Válaszd a Bóbita utca vagy a Bécsi út / Vörösvári út · 008412 megállót.';
+ if(!['arrival','approach'].includes(x.trigger))return 'Válassz érkezést vagy közeledést.';
+ if(x.repeat!=='once')return 'Az ismétlődő figyelés még helyi terv; válaszd az Egyszeri beállítást.';
+ return '';
+}
 function pilotWindow(x,owner,now=Date.now()){
- if(owner!=='zsolt'||x.routeKey!=='bus:260'||x.direction!==1||!['F00630','008412'].includes(x.stopId)||!['arrival','approach'].includes(x.trigger))return {error:'A pilot a Zsolt profil 260-as járatának két megállóján érhető el.'};
- if(x.repeat!=='once')return {error:'Az ismétlődő figyelés még csak helyi terv.'};
+ const reason=pilotScope(x,owner);if(reason)return {error:reason};
  let date=x.date;if(x.end<x.start){const t=Date.parse(date+'T00:00:00Z');if(!Number.isFinite(t))return {error:'Érvénytelen dátum.'};date=new Date(t+86400000).toISOString().slice(0,10)}
  const a=budapestInstant(x.date,x.start),b=budapestInstant(date,x.end);
  if(!Number.isFinite(a)||!Number.isFinite(b)||b<=a||b-a>7200000||a<now-7200000||a>now+900000||b<=now)return {error:'Egyszeri, legfeljebb 2 órás, most futó vagy 15 percen belül induló időablak szükséges.'};
  return {start:new Date(a).toISOString(),end:new Date(b).toISOString()};
 }
 const terminal=new Set(['provider-accepted','revoked','expired','failed','uncertain','cancelled']);
-if(typeof module==='object'&&module.exports)module.exports={catalog,normalize,load,save,validate,notificationText,plain,pilotWindow,budapestInstant,LIMIT,TITLE_LIMIT,MESSAGE_LIMIT};
+if(typeof module==='object'&&module.exports)module.exports={catalog,normalize,load,save,validate,notificationText,plain,pilotScope,pilotWindow,budapestInstant,LIMIT,TITLE_LIMIT,MESSAGE_LIMIT};
 if(!w||!d)return;
 const $=id=>d.getElementById(id);
 const panel=$('ncArrivalV1'),list=$('ncArrivalListV1'),form=$('ncArrivalFormV1'),status=$('ncArrivalStatusV1'),add=$('ncArrivalAddV1');
@@ -121,7 +129,7 @@ async function control(x,action){
 function render(){
  const items=load(w.localStorage,current);list.replaceChildren();$('ncArrivalProfileV1').textContent=(current==='monika'?'Mónika':'Zsolt')+' · '+items.length+'/'+LIMIT+' konfiguráció';
  add.disabled=items.length>=LIMIT;
- if(!items.length){list.append(node('p','Még nincs járatfigyelés beállítva.'));return}
+ if(!items.length){list.append(node('p','Még nincs járatfigyelés beállítva. Az Új járatfigyelés mentése után jelenik meg a Pilot indítása gomb.'));return}
  for(const x of items){
   const card=node('article');card.className='nc-arrival-card';
   const head=node('div');head.className='nc-arrival-head';
@@ -136,8 +144,11 @@ function render(){
   const del=node('button','Törlés');del.type='button';del.addEventListener('click',()=>{if(w.confirm('Törlöd ezt a járatfigyelési tervet?'))change(x.id,()=>null)});
   edit.disabled=toggle.disabled=del.disabled=busy||!!locked(x);
   controls.append(edit,toggle,del);
-  const scope=current==='zsolt'&&x.routeKey==='bus:260'&&x.direction===1&&['F00630','008412'].includes(x.stopId)&&x.repeat==='once';
-  if(scope){
+  const reason=pilotScope(x,current);
+  if(reason){
+   const unavailable=node('button','Pilot indítása');unavailable.type='button';unavailable.disabled=true;controls.append(unavailable);
+   const hint=node('p','Pilot nem indítható: '+reason);hint.className='nc-arrival-notice';card.append(hint);
+  }else{
    const state=remoteState(x);
    if(!x.activationId||terminal.has(state)||state==='not_found'||state==='unknown'){
     const arm=node('button',x.activationId&&state==='unknown'?'Aktiválás újra (azonos ID)':'Pilot indítása');arm.type='button';arm.disabled=busy;arm.addEventListener('click',()=>control(x,'arm'));controls.append(arm)
