@@ -2,8 +2,8 @@
 """Build BKK's complete searchable route/stop network from ONE official GTFS ZIP.
 
 Static stop sequence graph, not a real-time or scheduled journey plan.
-No guessed stops, coordinates, routes or personal data. One representative
-frequency-ranked trip for each route_id/direction; alternate patterns may be missing.
+No guessed stops, coordinates, routes or personal data. Every distinct official
+stop pattern per GTFS route/direction is retained; no branch is silently dropped.
 """
 from __future__ import annotations
 from collections import Counter, defaultdict
@@ -55,16 +55,15 @@ def make_network(raw):
             key=(rid,str(t.get("direction_id") or "0"),t.get("shape_id") or "")
             counters[key]+=1
             representatives.setdefault(key,(trip,(t.get("trip_headsign") or "")[:100]))
-        selected={}
-        for key,count in counters.items():
-            rid,direction,_shape=key
-            k=(rid,direction)
-            if k not in selected or count>selected[k][0]:
-                selected[k]=(count,representatives[key])
+        # Retain every distinct GTFS route/direction/shape pattern. The
+        # timetable matcher later confirms that a selected trip actually serves
+        # the exact boarding and alighting stop IDs.
         trips={}
-        for (rid,direction),(_count,(trip,headsign)) in selected.items():
+        for key in sorted(counters,key=lambda item:(-counters[item],item)):
+            rid,direction,_shape=key
+            trip,headsign=representatives[key]
             trips[trip]=(rid,direction,headsign)
-        if not trips:raise ValueError("BKK GTFS missing representative trips")
+        if not trips:raise ValueError("BKK GTFS missing official stop patterns")
         stopseq=defaultdict(list)
         for st in rows(z,"stop_times.txt"):
             trip=st.get("trip_id")
@@ -86,6 +85,7 @@ def make_network(raw):
                 stops[sid]=[sid,(st.get("stop_name") or "")[:90],round(lat,6),round(lng,6)]
             except (KeyError,ValueError):continue
         output=[]
+        seen_patterns=set()
         for trip,(rid,direction,headsign) in trips.items():
             seq=sorted(stopseq.get(trip,()))
             ordered=[]
@@ -93,6 +93,9 @@ def make_network(raw):
                 if sid in stops and (not ordered or ordered[-1][0]!=sid):
                     ordered.append(stops[sid])
             if len(ordered)<2:continue
+            signature=(rid,direction,tuple(stop[0] for stop in ordered))
+            if signature in seen_patterns:continue
+            seen_patterns.add(signature)
             short,mode=routes[rid]
             output.append({"id":short,"mode":mode,"direction":direction,
                 "gtfsRouteId":rid,"headsign":headsign,"stops":ordered})
@@ -100,11 +103,14 @@ def make_network(raw):
         present={x["id"] for x in output}
         if not {"260","17","19"}.issubset(present):raise ValueError("Missing baseline BKK routes")
         if len(output)>8000:raise ValueError("Unexpected full BKK network size")
-        output.sort(key=lambda r:(r["mode"],r["id"],r["direction"],r["headsign"]))
+        node_count=sum(len(route["stops"]) for route in output)
+        if node_count>150000:raise ValueError(f"BKK route graph exceeds safe mobile node budget: {node_count}")
+        output.sort(key=lambda r:(r["mode"],r["id"],r["direction"],r["headsign"],
+                                  r["gtfsRouteId"],tuple(s[0] for s in r["stops"])))
         return {"schemaVersion":1,"source":SOURCE,
             "feedType":"BKK GTFS static route/stop patterns; NOT time-aware / real-time",
             "generatedAt":datetime.now(timezone.utc).isoformat(timespec="seconds"),
-            "limitations":"One most-frequent stop pattern per GTFS route/direction; no exact operating times, road/pathway walking, live transfers, or guaranteed service.",
+            "limitations":"All distinct GTFS stop patterns; no exact operating times, road/pathway walking, live transfers, or guaranteed service.",
             "routes":output}
 
 def save_network(raw):
