@@ -28,7 +28,7 @@ def fixture(missing_stop: bool = False) -> bytes:
     route_rows.extend([[f"REXTRA{i}", f"X{i}", "3"] for i in range(100)])
     routes = [["route_id", "route_short_name", "route_type"], *route_rows]
     trips = [["route_id", "service_id", "trip_id", "trip_headsign"]]
-    stop_times = [["trip_id", "arrival_time", "departure_time", "stop_id", "stop_sequence"]]
+    stop_times = [["trip_id", "arrival_time", "departure_time", "stop_id", "stop_sequence", "pickup_type", "drop_off_type"]]
     stops = [["stop_id", "stop_name", "stop_lat", "stop_lon"]]
     stop_index = 0
     for route_id, short_name, _mode in route_rows:
@@ -43,9 +43,12 @@ def fixture(missing_stop: bool = False) -> bytes:
                 minute = 5 + index
                 first_time = f"08:{minute:02d}:00"
                 second_time = f"08:{minute + 10:02d}:00"
-            stop_times.append([trip_id, first_time, first_time, first, "1"])
+            pickup_first = "1" if route_id == "R260" and index == 1 else "0"
+            dropoff_second = "1" if route_id == "R260" and index == 2 else "0"
+            stop_times.append([trip_id, first_time, first_time, first, "1", pickup_first, "0"])
             stop_times.append([trip_id, second_time, second_time,
-                               "MISSING" if missing_stop and route_id == "R260" and index == 0 else second, "2"])
+                               "MISSING" if missing_stop and route_id == "R260" and index == 0 else second,
+                               "2", "0", dropoff_second])
             stops.append([first, f"Induló {stop_index}", "47.510000", "19.041000"])
             stops.append([second, f"Érkező {stop_index}", "47.520000", "19.051000"])
     docs = {
@@ -120,6 +123,15 @@ class BkkTimetableShardTests(unittest.TestCase):
         ).astimezone(ZoneInfo("Europe/Budapest"))
         self.assertEqual(arrival.date(), dt.date(2026, 12, 6))
         self.assertEqual((arrival.hour, arrival.minute), (1, 10))
+
+    def test_pickup_and_dropoff_restrictions_are_preserved(self):
+        manifest, shards = builder.build_snapshot(fixture(), self.today, self.now)
+        meta = manifest["routes"]["R260"]["shards"]["2026-12-05"]
+        shard = json.loads(shards[meta["path"]])
+        pickup_restricted = next(item for item in shard["trips"] if item[0] == "T_R260_1")
+        dropoff_restricted = next(item for item in shard["trips"] if item[0] == "T_R260_2")
+        self.assertEqual(pickup_restricted[1][0][3], 1)
+        self.assertEqual(dropoff_restricted[1][1][4], 1)
 
     def test_missing_referenced_stop_fails_closed(self):
         with self.assertRaisesRegex(ValueError, "missing GTFS stops"):
