@@ -1,136 +1,172 @@
 {
   "schemaVersion": 1,
-  "date": "2026-12-04",
-  "generatedAt": "2026-12-04T15:58:16+01:00",
-  "headline": "A reggel fő témái: Five killed in explosives accident at Russian nuclear centre, officials say; Trump defends Jensen Huang day after Nvidia CEO's grilling in Congress",
+  "date": "2026-12-05",
+  "generatedAt": "2026-12-05T14:27:08+01:00",
+  "headline": "A reggel fő témái: Pilot rescued after US fighter jet downed in Strait of Hormuz; Five killed and foreign hostages seized in militant attack on Pakistan mine",
   "sections": [
     {
       "id": "executive",
       "title": "Vezetői összefoglaló",
       "items": [
-        "BBC World: Five killed in explosives accident at Russian nuclear centre, officials say",
-        "BBC World: Trump defends Jensen Huang day after Nvidia CEO's grilling in Congress",
-        "BBC World: Hong Kong influencer Abby Choi's ex-husband and in-laws convicted of her brutal murder",
-        "BBC World: BBC boss warns of 'real jeopardy' for UK media as licence fee decision looms"
+        "BBC World: Pilot rescued after US fighter jet downed in Strait of Hormuz",
+        "BBC World: Five killed and foreign hostages seized in militant attack on Pakistan mine",
+        "BBC World: From 'Signalgate' to White House press secretary: Who is Trump's new spokesman Mike Waltz?",
+        "BBC World: Highway tunnel fire in China kills 26, state media reports"
       ]
     },
     {
       "id": "overnight",
       "title": "Éjszakai fejlemények",
       "items": [
-        "BBC World: Five killed in explosives accident at Russian nuclear centre, officials say",
-        "BBC World: Trump defends Jensen Huang day after Nvidia CEO's grilling in Congress",
-        "BBC World: Hong Kong influencer Abby Choi's ex-husband and in-laws convicted of her brutal murder"
+        "BBC World: Pilot rescued after US fighter jet downed in Strait of Hormuz",
+        "BBC World: Five killed and foreign hostages seized in militant attack on Pakistan mine",
+        "BBC World: From 'Signalgate' to White House press secretary: Who is Trump's new spokesman Mike Waltz?"
       ]
     },
     {
       "id": "geopolitics",
       "title": "Külpolitika / Geopolitika",
       "items": [
-        "BBC World: Five killed in explosives accident at Russian nuclear centre, officials say",
-        "BBC World: Trump defends Jensen Huang day after Nvidia CEO's grilling in Congress",
-        "BBC World: Hong Kong influencer Abby Choi's ex-husband and in-laws convicted of her brutal murder"
+        "BBC World: Pilot rescued after US fighter jet downed in Strait of Hormuz",
+        "BBC World: Five killed and foreign hostages seized in militant attack on Pakistan mine",
+        "BBC World: From 'Signalgate' to White House press secretary: Who is Trump's new spokesman Mike Waltz?"
       ]
     },
     {
       "id": "hungary",
       "title": "Magyarország",
       "items": [
-        "| hvg.hu: Gazdaság: Kapitány István szerint jövő novemberre Magyarország le tud válni az orosz gázról - | hvg.hu",
-        "Magyarország Kormánya: Elindítja az alkotmányozás folyamatáról szóló társadalmi párbeszédet a kormány - Magyarország Kormánya",
-        "Pénzcentrum: Februárra fizetésképtelenné válhat Magyarország egyik legjobb színházi társulata: 70 millió forint hiányzik a működéshez - Pénzcentrum"
+        "Index.hu: Gazdaság - Nagy árat fizethet Magyarország, ha most nem kezdődik meg a változás - Index.hu",
+        "Eurosport: ÉLŐ | Magyarország – Szlovénia | Női kézilabda Európa-bajnokság - Eurosport",
+        "Infostart: Egy lépést hátrálhatott Magyarország a szakadék szélétől - Infostart"
       ]
     },
     {
       "id": "economy",
       "title": "Gazdaság / Piacok",
       "items": [
-        "BBC Business: OECD upgrades UK growth outlook but says inflation risks remain",
-        "BBC Business: Surprise 6,000 fall in US jobs in November ahead of Fed rate decision",
-        "BBC Business: The biggest revelations of Jensen Huang's week in Washington"
+        "BBC Business: Nvidia shares tumble and US markets slide on ongoing AI concerns",
+        "BBC Business: Trump defends Jensen Huang day after Nvidia CEO's grilling in Congress",
+        "BBC Business: Surprise 6,000 fall in US jobs in November ahead of Fed rate decision"
       ]
     },
     {
       "id": "technology",
       "title": "Technológia / AI",
       "items": [
-        "BBC Technology: Tech giants agree to 10 rules for AI development after meeting with the King",
-        "BBC Technology: Jensen Huang says AI chips were smuggled into China in bruising Senate hearing",
-        "BBC Technology: Game companies told to do more to protect children from loot boxes"
+        "BBC Technology: Keep AI under human control or risk extinction, Anthropic investor warns",
+        "BBC Technology: Anthropic investor warns of 'human extinction' threat from AI",
+        "BBC Technology: Meet the face behind a viral AI chatbot"
       ]
     },
     {
       "id": "risks",
       "title": "Mai kockázatok",
       "items": [
-        "Figyelmi pont: BBC boss warns of 'real jeopardy' for UK media as licence fee decision looms (BBC World).",
-        "Figyelmi pont: Kapitány István elárulta, mikorra készülhet fel Magyarország az orosz gáz és olaj leváltására - Portfolio.hu (Portfolio.hu).",
-        "Figyelmi pont: OECD upgrades UK growth outlook but says inflation risks remain (BBC Business)."
+        "Figyelmi pont: Five killed and foreign hostages seized in militant attack on Pakistan mine (BBC World).",
+        "Figyelmi pont: Keep AI under human control or risk extinction, Anthropic investor warns (BBC World).",
+        "Figyelmi pont: Surprise 6,000 fall in US jobs in November ahead of Fed rate decision (BBC Business)."
       ]
     },
     {
       "id": "watch",
       "title": "Mi számít igazán / Figyelmi szint",
       "items": [
-        "BBC World: Five killed in explosives accident at Russian nuclear centre, officials say",
-        "BBC World: Trump defends Jensen Huang day after Nvidia CEO's grilling in Congress"
+        "BBC World: Pilot rescued after US fighter jet downed in Strait of Hormuz",
+        "BBC World: Five killed and foreign hostages seized in militant attack on Pakistan mine"
       ]
     }
   ],
   "sources": [
     {
-      "title": "Five killed in explosives accident at Russian nuclear centre, officials say",
+      "title": "Pilot rescued after US fighter jet downed in Strait of Hormuz",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/c8zx9325q13eo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-04"
+      "url": "https://www.bbc.co.uk/news/articles/ck868y92xjy6o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-05"
     },
     {
-      "title": "Trump defends Jensen Huang day after Nvidia CEO's grilling in Congress",
+      "title": "Five killed and foreign hostages seized in militant attack on Pakistan mine",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/cm4gn0k3yl1do?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-04"
+      "url": "https://www.bbc.co.uk/news/articles/cm782xw1dw56o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-05"
     },
     {
-      "title": "Hong Kong influencer Abby Choi's ex-husband and in-laws convicted of her brutal murder",
+      "title": "From 'Signalgate' to White House press secretary: Who is Trump's new spokesman Mike Waltz?",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/ckm2my74gn6ro?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-04"
+      "url": "https://www.bbc.co.uk/news/articles/cwvg2vqem094o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-05"
     },
     {
-      "title": "BBC boss warns of 'real jeopardy' for UK media as licence fee decision looms",
+      "title": "Highway tunnel fire in China kills 26, state media reports",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/cm5y1526nr29o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-04"
+      "url": "https://www.bbc.co.uk/news/articles/cmg46g5657e6o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-05"
     },
     {
-      "title": "Exiled opposition leader Edmundo González returns to Venezuela",
+      "title": "Ex-Trump adviser John Bolton jailed for mishandling classified material",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/c3702117kdj5o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-04"
+      "url": "https://www.bbc.co.uk/news/articles/cwvg2ryy4np3o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-05"
     },
     {
-      "title": "Carney abandons 2030 climate target as his major projects bill advances",
+      "title": "Keep AI under human control or risk extinction, Anthropic investor warns",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/cmdx1jkl51wlo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-04"
+      "url": "https://www.bbc.co.uk/news/articles/c6wy48yv4xw7o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-05"
     },
     {
-      "title": "Number of billionaires hits record high, banking giant says",
+      "title": "'There's no way to prepare': The Americans who have witnessed firing squad executions",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/cm742wxl49p1o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-04"
+      "url": "https://www.bbc.co.uk/news/articles/crp3eze24w1po?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-05"
     },
     {
-      "title": "Young Africans increasingly keen to study and work in China, report shows",
+      "title": "Huang said 'I do not recall' and 'I don't know' more than 250 times in closed-door testimony",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/cvze7jj07lexo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-04"
+      "url": "https://www.bbc.co.uk/news/articles/c3zxv7r15wpno?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-05"
     },
     {
-      "title": "Gazdaság: Kapitány István szerint jövő novemberre Magyarország le tud válni az orosz gázról - | hvg.hu",
+      "title": "Gazdaság - Nagy árat fizethet Magyarország, ha most nem kezdődik meg a változás - Index.hu",
+      "publisher": "Index.hu",
+      "url": "https://news.google.com/rss/articles/CBMingFBVV95cUxOWExERG9rLVUwSEpwR3dYSDR0NUdrLW4xXzltWlQ0YU5nbXppZlRycGdlLXV0QWJjNmdRQUpUSXhhek9hNkdBY0FmOEw3WHVhS0FpTlVfV2ZHZWRrVEp6TU95bFAyTEd6dDZOOVhucGlDVWg5SHJEX0U0YjhhR0VrTVhsd1NxdXg4aDVlQ19xZ2FuU2prRVpzOWZ4QUhIUQ?oc=5",
+      "publishedAt": "2026-12-05"
+    },
+    {
+      "title": "ÉLŐ | Magyarország – Szlovénia | Női kézilabda Európa-bajnokság - Eurosport",
+      "publisher": "Eurosport",
+      "url": "https://news.google.com/rss/articles/CBMiqAFBVV95cUxPMmF0THlrMWVCbjZQUGtCVXhJZFBUMlhidDNGaEhIaS1kT184TnhmbTA2OHNPY1cyUnliaUd6TUVWVTZzektyQkZQSXZ2NnBVdzdrMTVHZ2tKNGhwQmdrZTZCZk5NNS1zazZ4dE5qMmxXNEtreW0yRnVzZWpMNzlOcUpZdDFLYTNRU09QVlJKMC1iREY1UnBWSVNneDlWdC1TSmNfa25XeEY?oc=5",
+      "publishedAt": "2026-12-05"
+    },
+    {
+      "title": "Egy lépést hátrálhatott Magyarország a szakadék szélétől - Infostart",
+      "publisher": "Infostart",
+      "url": "https://news.google.com/rss/articles/CBMingFBVV95cUxNLUxWX1UzbTgzbW01WFBHcWZYaFRzcHViSUhHN3JmT3ZfSDdxemdtNV9rX3l4aXJiVjU2cVJGYWtTTGVwRWpITFZXdW5WNDE0VDZUSUV1bTZLZkJlSkt4alk0MU5taTB1cEwwYXoxUjRrbWFXaFZ1UEtwUnpPTkZYTlVXbVlXY0xPYi1LQ0lBNlk3N3FVSlFjN2k0R1dJZw?oc=5",
+      "publishedAt": "2026-12-05"
+    },
+    {
+      "title": "Gazdaság: Háromból három: a Fitch is stabilra javította Magyarország adóskilátását - | hvg.hu",
       "publisher": "| hvg.hu",
-      "url": "https://news.google.com/rss/articles/CBMihgFBVV95cUxPS0NiQzFodnRSc2NjNS1hT3FfZWNQYlFKMnd0cG5rcUhsRDRnMklzMnhOZVhncjI0V1JEVFJqeFVhTGxOMDhDelVSM2RhOTdmUHl6RC1tSmpJZ0dIS2lDSkxvVG5RNDZFcXk2bzFRSnprWTd6YjlqdjVtOGN1ZXhUd1Y3NVRpQQ?oc=5",
+      "url": "https://news.google.com/rss/articles/CBMib0FVX3lxTE5qS29EamRKcEVHWHdoZDJObERfMG5QNTZhNFFNdEtWbDRMMTNFREZGeGt5RnZJeEF0UW5SM21KX2tBR0NHUUhNdFJBV211SGVSdFpVcnVveHZac2czbzQ1S3I3UEZuQUU4VlhBTllLcw?oc=5",
       "publishedAt": "2026-12-04"
+    },
+    {
+      "title": "Baka András: határozott szándék van arra, hogy Magyarország egy teljesen más ország legyen - Nemzeti Hírügynökség",
+      "publisher": "Nemzeti Hírügynökség",
+      "url": "https://news.google.com/rss/articles/CBMiswFBVV95cUxOTEh5eG9wUjNramZOd05WWUdmY3VGNElIUGFERnRRWW96R3FUUGFQQ2dtMlB1TFhPcS1jZDdFZC0zS3h0RU5VT2FQUmFGVDNrOVVVUUgtUGd1UnhFRFhPOS1tQXpQaHBibEJFNVJCTm1iWUJ3d25qU2dDM0NxRG81NTNOdlhnUXpCVGdaU2ZsTktJVGwycHNscGpyOW9BVlFENXdOQ0IxQU1MNXRmQnBnNGgtSQ?oc=5",
+      "publishedAt": "2026-12-05"
+    },
+    {
+      "title": "Mindenki előtt ismert, mit tesz Oroszország és az is, mire lehet szükségünk. Minden ország maga dönti el, hogyan kész segíteni - Telex",
+      "publisher": "Telex",
+      "url": "https://news.google.com/rss/articles/CBMi2gFBVV95cUxOLU9MT19PaThhT3RZSHE2b0xVeVUwdUhIb0Y0WXh4VWZ4cjZQYnN2OXRsZ2NDeGxMRUhlZW1IMDZQX2dCRU1zMXJVYmxieUtQUHptemNwYmkwVzBPQndrN2w1bXBlSGIxcnZVdXhFWmhSdzBfMzNZRHRmS0wzZjdxMmlsZFd2dU9ncTFzU0FjZ01BQjFwUWViTHRJSkpGSmlzWGgtaDNDcTB5VU5oTnFfSW1tRmwwTG5uUzlHM3FjaUdvWFZGSWVKUjRBem9GdFZhbE1tNGF6aF9Idw?oc=5",
+      "publishedAt": "2026-12-05"
+    },
+    {
+      "title": "Közel a megállapodás: csaknem ezermilliárd forintos uniós forrás érkezhet Magyarország számára - Pénzcentrum",
+      "publisher": "Pénzcentrum",
+      "url": "https://news.google.com/rss/articles/CBMi3wFBVV95cUxQcDlaaEpjTDlzS3RFZmFnMXNnbnRtUWVPYkNYZVkxa19zWnNGY0ZOa3M1V3BEVmJ3SFU0c0VON2ZhREVEY2FZbGRvRjBnNUpoQjNFSTNlTUh3VWtXTXBhWGNvNTZOZXd2ajJnbEhhYmZwb2JwY1ZtUnAxejd3MlJxZTFFRHdJT3lla2RNaFQzNXJQV19ac1Y1RkxOTV9ZY0l5RHJfa2dWcllENVVzLWJMZU5GM0RUaEZvY2o1MVAyalhTNmtTcnA4VlhMT09VS3FlTUU1aW1tcUFlRUhKcUJv?oc=5",
+      "publishedAt": "2026-12-05"
     },
     {
       "title": "Elindítja az alkotmányozás folyamatáról szóló társadalmi párbeszédet a kormány - Magyarország Kormánya",
@@ -139,39 +175,27 @@
       "publishedAt": "2026-12-04"
     },
     {
-      "title": "Februárra fizetésképtelenné válhat Magyarország egyik legjobb színházi társulata: 70 millió forint hiányzik a működéshez - Pénzcentrum",
-      "publisher": "Pénzcentrum",
-      "url": "https://news.google.com/rss/articles/CBMihAJBVV95cUxOVXVKUmpKSXA2Y0h3NVVfVHlfT0JfX09VaU5xUFFJVExmcDNqRXJzQjlPQVR2NXVnaXJRQ1pMNHd4ak1HbEUxTzB6dGVCaVVhNWROckh2Q0Zvemp5ajRNV3E0R055TUtaVzdtM1VFcUVDcEJYeVo0NzlVMWhNOG1qTHBpLUdTY1oza2V3eEEzLThHNDBuaDAxSWszTS1KQmg1RjdtSE1PTWtQcmlfM1Fmalh3bGR6bTYzTnlVMzFXS1VTamZFdFl2T25nSUtqNUxac1RnWVF2eHJnYmU2bi1BSnA5VUUtMWVwaEFNbENWUzBjdzU1ajNYWnQ3dlRQU0ZKWllIQQ?oc=5",
+      "title": "Nvidia shares tumble and US markets slide on ongoing AI concerns",
+      "publisher": "BBC Business",
+      "url": "https://www.bbc.co.uk/news/articles/cqgm340l8x41o?at_medium=RSS&at_campaign=rss",
       "publishedAt": "2026-12-04"
     },
     {
-      "title": "Itt a fontos dátum: Magyarország 11 hónap múlva „jönne le” az orosz gázról - Infostart",
-      "publisher": "Infostart",
-      "url": "https://news.google.com/rss/articles/CBMisAFBVV95cUxNV2Zrdk9uRWJKOW52Ym9LOHRlcDhrNkdQMkJ3Vkl4aU1ITjhldDlINTdpbk96TS1iS0w1NmZMT2NtYlNTNFA3c3JxcDNOZlJqUkJXOXJkRThKa0E1eUM2N1R6SUlSMXpRUzlJcE16MWdSazZWbzlLTmk0NHBfVnpFdEJORlQxVDlteHdFeHFLTGdUeTlSTzQwOUJtejVEcExNVEJ2V1NMalAxejYwTDRjSQ?oc=5",
+      "title": "Trump defends Jensen Huang day after Nvidia CEO's grilling in Congress",
+      "publisher": "BBC Business",
+      "url": "https://www.bbc.co.uk/news/articles/cm4gn0k3yl1do?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-05"
+    },
+    {
+      "title": "Surprise 6,000 fall in US jobs in November ahead of Fed rate decision",
+      "publisher": "BBC Business",
+      "url": "https://www.bbc.co.uk/news/articles/c5y4jgzp8n3mo?at_medium=RSS&at_campaign=rss",
       "publishedAt": "2026-12-04"
     },
     {
-      "title": "G7: Lengyelország elvesztheti, Magyarország megnyerheti az ukrán dolgozókat - Telex",
-      "publisher": "Telex",
-      "url": "https://news.google.com/rss/articles/CBMihgFBVV95cUxQZy1tX0F3OHI1RGw2OFQtM2xPMGlWTko5SDVEUUxMRTlDWHJfWnZ4Z2xPa0RCd3YwT3BYLTd6Y2NFV2hvcU9uMzlmTEhzNGdjS29adl9uMmdFLTg5YXp0UjRBTmItODNKVXNyOFY5Q2pWbTlVSi12VURVd25UaFJMbWlaU0RqQQ?oc=5",
-      "publishedAt": "2026-12-04"
-    },
-    {
-      "title": "Tovább erősödhet az együttműködés Ausztria és Magyarország között Baka András szerint - Nemzeti Hírügynökség",
-      "publisher": "Nemzeti Hírügynökség",
-      "url": "https://news.google.com/rss/articles/CBMirgFBVV95cUxOWlZ0V0c3NExGWWxneGdmZzRQN3otQ3Z1eHRYb2h0WFYxMEJ4T3lrQmllMzB3VzhPUndVRjY5NFliaU05UHVhaXZKV3R0cFREbm1vZXoyQnQ3VjlPejN2OTlYMS1qT2ZSenVQTzJiS19FLVpTWFpVVnVuVll3YXBvRENPcEZybFZVVHUyeVFvLTdOc2Y0N2NMWW04RDRXRHVfd3hLa0tYRVVlOFB3X0E?oc=5",
-      "publishedAt": "2026-12-04"
-    },
-    {
-      "title": "Gazdaság - Kapitány István: 2027 novemberére Magyarország leválhat az orosz gázról - Index.hu",
-      "publisher": "Index.hu",
-      "url": "https://news.google.com/rss/articles/CBMiugFBVV95cUxONFJWcTVmM2szR0Y2aF92bzBDT05RMThqdmVDb25IakZ6Qy1pNHZzdEN2ZmlPclZ5U011RUhGVEM2OVFnNzA0UU5rX0x6emNOM3J3Rk84Q0VzS19jdDZ0ZjZveEJYcGRPLTh3b0JwTFFUbUhpN1hwcDVORU91M3R3SGpnczFJMlVGd19FVmR6S3h1cy1QekxzRThyRm9zaUFVanJ2TVdfdFFJallVVWhqbXVWOGFNdUsza1E?oc=5",
-      "publishedAt": "2026-12-04"
-    },
-    {
-      "title": "Kapitány István elárulta, mikorra készülhet fel Magyarország az orosz gáz és olaj leváltására - Portfolio.hu",
-      "publisher": "Portfolio.hu",
-      "url": "https://news.google.com/rss/articles/CBMi3wFBVV95cUxNb2d2SFlpaS1XTTdtR1NjX1k1VU5NNjRlMDZNaV9WTExveFEtMUl2X1Z4M2tHOVVSM09Ea0NMUHJTX18wZGVBVzlYT2F2dmFRSzRzVTl1QkNqaGRHQjd4TDZDUUZDZ1pha3FFeERjYWFfRXpRWVEwbjlJN0RMUFZoR0tvaTJ0WDduYXd6YUp6cUczcGhNaEZ1WW13MkdTbExUYl8tdWZoNXY0TVdJbmFYYm1rU1h3anpXR1JQSV9tbzY3YlQ5cG1sM2VVMkhvUTFxWGU3bmc0SVVhektDT1dj0gHfAUFVX3lxTE1vZ3ZIWWlpLVdNN21HU2NfWTVVTk02NGUwNk1pX1ZMTG94US0xSXZfVngza0c5VVIzT0RrQ0xQclNfXzBkZUFXOVhPYXZ2YVFLNHNVOXVCQ2poZEdCN3hMNkNRRkNnWmFrcUV4RGNhYV9FelFZUTBuOUk3RExQVmhHS29pMnRYN25hd3phSnpxRzNwaE1oRnVZbXcyR1NsTFRiXy11Zmg1djRNV0luYVhibWtTWHdqeldHUlBJX21vNjdiVDlwbWwzZVUySG9RMXFYZTduZzRJVWF6S0NPV2M?oc=5",
+      "title": "Wall Street to launch all-night share trading",
+      "publisher": "BBC Business",
+      "url": "https://www.bbc.co.uk/news/articles/c94gnlype6g8o?at_medium=RSS&at_campaign=rss",
       "publishedAt": "2026-12-04"
     },
     {
@@ -181,46 +205,22 @@
       "publishedAt": "2026-12-04"
     },
     {
-      "title": "Surprise 6,000 fall in US jobs in November ahead of Fed rate decision",
+      "title": "State pension and child maintenance sites back online after cyber-attack",
       "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/c5y4jgzp8n3mo?at_medium=RSS&at_campaign=rss",
+      "url": "https://www.bbc.co.uk/news/articles/c64gnrgdxex7o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-04"
+    },
+    {
+      "title": "Chancellor confirms £1.2bn miners' pension cash move",
+      "publisher": "BBC Business",
+      "url": "https://www.bbc.co.uk/news/articles/cm4gnvnw4890o?at_medium=RSS&at_campaign=rss",
       "publishedAt": "2026-12-04"
     },
     {
       "title": "The biggest revelations of Jensen Huang's week in Washington",
       "publisher": "BBC Business",
       "url": "https://www.bbc.co.uk/news/articles/cw1l0r63np6qo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-03"
-    },
-    {
-      "title": "Silly, practical or thoughtful - what makes the best Secret Santa gift?",
-      "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/c8e39xwq0q35o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-04"
-    },
-    {
-      "title": "Why people see totally different social media comments",
-      "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/cwn70dlxn31vo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-04"
-    },
-    {
-      "title": "Jensen Huang says AI chips were smuggled into China in bruising Senate hearing",
-      "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/cmrrgn7k29wdo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-04"
-    },
-    {
-      "title": "Bitcoin hits two-year low over AI encryption fears",
-      "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/cw5y12262y5no?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-04"
-    },
-    {
-      "title": "Tech giants agree to 10 rules for AI development after meeting with the King",
-      "publisher": "BBC Technology",
-      "url": "https://www.bbc.co.uk/news/articles/cq4gnw481y3mo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-04"
+      "publishedAt": "2026-12-05"
     }
   ]
 }
