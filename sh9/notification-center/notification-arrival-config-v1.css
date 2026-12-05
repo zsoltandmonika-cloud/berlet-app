@@ -1,0 +1,22 @@
+/* Smart Arrival local configuration, scoped to Notification Center */
+#ncArrivalV1{margin:12px 0;padding:13px;border:1px solid var(--nc-edge);border-radius:16px;background:linear-gradient(145deg,var(--nc-soft),rgba(7,22,44,.65));color:var(--nc-ink)}
+#ncArrivalV1 summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:800;min-height:32px}
+#ncArrivalV1 summary::-webkit-details-marker{display:none}
+#ncArrivalV1 summary::after{content:'⌄';color:var(--nc-accent)}
+#ncArrivalV1[open] summary::after{content:'⌃'}
+#ncArrivalV1 p{margin:7px 0;color:var(--nc-muted);font-size:11px;overflow-wrap:anywhere}
+#ncArrivalV1 .nc-arrival-notice{color:#ffd69c}
+#ncArrivalListV1{display:grid;gap:8px;margin:9px 0}
+#ncArrivalV1 .nc-arrival-card{border:1px solid var(--nc-edge);border-radius:13px;padding:10px;background:rgba(6,19,38,.68)}
+#ncArrivalV1 .nc-arrival-head{display:flex;gap:6px;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;font-size:12px}
+#ncArrivalV1 .nc-arrival-pill{font-size:10px;color:#ffd69c}
+#ncArrivalV1 .nc-arrival-actions{display:flex;flex-wrap:wrap;gap:6px}
+#ncArrivalV1 button{min-height:38px;border:1px solid var(--nc-edge);border-radius:10px;background:var(--nc-soft);color:var(--nc-ink);padding:6px 9px;font-size:11px;font-weight:750}
+#ncArrivalV1 button:disabled{opacity:.45;cursor:not-allowed}
+#ncArrivalFormV1{display:grid;gap:9px;margin:10px 0}
+#ncArrivalFormV1 label{display:grid;gap:4px;color:var(--nc-muted);font-size:11px;min-width:0}
+#ncArrivalFormV1 select,#ncArrivalFormV1 input:not([type=checkbox]){width:100%;min-width:0;max-width:100%;min-height:42px;border:1px solid var(--nc-edge);border-radius:10px;background:#0b1c34;color:var(--nc-ink);padding:6px;font-size:16px}
+#ncArrivalFormV1 .nc-arrival-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#ncArrivalFormV1 .nc-arrival-check{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:38px}
+#ncArrivalFormV1 input[type=checkbox]{width:20px;height:20px;accent-color:var(--nc-accent)}
+@media(max-width:350px){#ncArrivalFormV1 .nc-arrival-grid{grid-template-columns:1fr}}

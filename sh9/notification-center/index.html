@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="../shared/sh9-golden-bottom-nav-v924.css?v=925-notification-center">
 <link rel="stylesheet" href="./notification-center-v1.css?v=4-golden-links">
 <link rel="stylesheet" href="./notification-place-alerts-v2.css?v=2">
+<link rel="stylesheet" href="./notification-arrival-config-v1.css?v=1">
 <link rel="stylesheet" href="/berlet-app/sh9/shared/lena-premium-wave-v2.css?v=2-sleep1173">
 <script defer src="/berlet-app/sh9/shared/lena-premium-wave-v2.js?v=2-owner"></script>
 <link rel="stylesheet" media="(min-width:601px)" href="/berlet-app/sh9/shared/sho-responsive-layout-v1.css?v=6"></head>
@@ -91,6 +92,27 @@
     </div>
     <p class="nc-push-note">A háttérben az Android rendszerhangja használható. A személyes egészségügyi értesítések nincsenek bekötve.</p>
    </section>
+   <details id="ncArrivalV1">
+    <summary>🚌 Smart Arrival Notification</summary>
+    <p id="ncArrivalProfileV1"></p>
+    <p class="nc-arrival-notice">Konfigurációs pilot · helyi tervek. A mentés és a tervkapcsoló még nem indít szerveroldali figyelést vagy push értesítést.</p>
+    <div id="ncArrivalListV1"></div>
+    <button type="button" id="ncArrivalAddV1">＋ Új járatfigyelés</button>
+    <form id="ncArrivalFormV1" hidden>
+     <label>Járat<select id="ncArrivalRouteV1" required></select></label>
+     <label>Menetirány<select id="ncArrivalDirectionV1" required></select></label>
+     <label>Megálló<select id="ncArrivalStopV1" required></select></label>
+     <label>Esemény<select id="ncArrivalTriggerV1"><option value="arrival">Megérkezés</option><option value="approach">Közeledés</option></select></label>
+     <label>Ismétlődés<select id="ncArrivalRepeatV1"><option value="once">Egyszeri</option><option value="weekdays">Hétköznap</option><option value="daily">Naponta</option></select></label>
+     <label>Dátum (egyszeri)<input type="date" id="ncArrivalDateV1"></label>
+     <div class="nc-arrival-grid"><label>Figyelés kezdete<input type="time" id="ncArrivalStartV1" required></label><label>Figyelés vége<input type="time" id="ncArrivalEndV1" required></label></div>
+     <label class="nc-arrival-check">Tervezett hangjelzés<input type="checkbox" id="ncArrivalSoundV1" checked></label>
+     <label class="nc-arrival-check">Tervezett bekapcsolás<input type="checkbox" id="ncArrivalRequestedV1"></label>
+     <div class="nc-arrival-actions"><button type="submit">Mentés</button><button type="button" id="ncArrivalCancelV1">Mégse</button></div>
+    </form>
+    <p id="ncArrivalStatusV1" role="status" aria-live="polite"></p>
+    <p>Forrás: BKK Zrt., CC BY 4.0 · statikus GTFS megállólista. A valós idejű támogatás még nem igazolt minden járathoz.</p>
+   </details>
    <section class="nc-place-panel" id="ncPlaceAlertsV2" aria-label="Smart Buddy kedvenc helyek értesítései">
     <div class="nc-place-header">
      <div><strong>🐿️ Smart Buddy · Place Alerts</strong>
@@ -137,6 +159,7 @@
 <script defer src="../../healthhub/guardian/guardian-place-alert-rules-v2.js?v=2-cloud-alerts"></script>
 <script defer src="./notification-place-alerts-v2.js?v=2-favorites"></script>
 <script defer src="./notification-push-v3.js?v=3&amp;samsung=7-push-trace"></script>
+<script defer src="./notification-arrival-config-v1.js?v=1"></script>
 <script defer src="../shared/sh9-golden-controls-v1.js?v=934-unified-glass-dock&notv=20261122"></script>
 <script defer src="../shared/sh9-golden-bottom-nav-v924.js?v=929-sport-schedule&notv=20261122"></script>
 <script async src="/berlet-app/sh9/shared/sho-refresh-sound-v1.js?v=1"></script>
