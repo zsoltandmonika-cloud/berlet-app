@@ -1,0 +1,93 @@
+/* Family Guard v1199 · BKK Trip Plan contrast repair.
+ * Visual-only: restore the dark Premium Glass palette on route results.
+ * Keep BKK/GTFS data, route ranking, Smart Match, GPS and all handlers untouched.
+ * Route badges keep their official mode colors from guardian-bkk-polish-v855.
+ */
+html:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"]>main>
+#hhTransitPanel.hh-transit-panel #hhSmartHubTripPlansV804{
+ --ink:var(--fgp-ink,#f6f8ff)!important;
+ --muted:var(--fgp-muted,#c8d7ee)!important;
+ --surface:var(--fgp-panel,linear-gradient(141deg,rgba(54,65,120,.94),rgba(21,44,94,.96)))!important;
+ --edge:var(--fgp-seam,rgba(168,198,243,.34))!important;
+ --selected:linear-gradient(128deg,rgba(48,72,129,.96),rgba(29,49,103,.98))!important;
+ --accent:var(--lp-accent,#99d4ff)!important;
+ --hh-accent:var(--lp-accent,#99d4ff)!important;
+ color:var(--ink)!important;
+}
+
+/* The offer itself and its timetable panel use the same dark glass surface. */
+html:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"]>main>
+#hhTransitPanel.hh-transit-panel #hhSmartHubTripPlansV804 .hh-trip-card-compact-v854{
+ background:var(--surface)!important;
+ color:var(--ink)!important;
+ border-color:var(--edge)!important;
+ box-shadow:inset 0 1px rgba(255,255,255,.16),
+            0 7px 18px rgba(2,8,28,.25)!important;
+}
+html:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"]>main>
+#hhTransitPanel.hh-transit-panel #hhSmartHubTripPlansV804 .hh-trip-times-v857{
+ background:var(--selected)!important;
+ border:1px solid var(--edge)!important;
+ box-shadow:inset 0 1px rgba(255,255,255,.16)!important;
+}
+html:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"]>main>
+#hhTransitPanel.hh-transit-panel #hhSmartHubTripPlansV804 .hh-trip-times-v857 :is(strong,b){
+ color:var(--ink)!important;
+}
+html:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"]>main>
+#hhTransitPanel.hh-transit-panel #hhSmartHubTripPlansV804 .hh-trip-timing-source-v966{
+ color:var(--muted)!important;
+}
+html:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"]>main>
+#hhTransitPanel.hh-transit-panel #hhSmartHubTripPlansV804 .hh-trip-card-head-v854 .hh-trip-transfer-count-v854,
+html:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"]>main>
+#hhTransitPanel.hh-transit-panel #hhSmartHubTripPlansV804 .hh-trip-card-compact-v854 :is(.hh-trip-card-stops-v854,.hh-trip-card-walk-v854,.hh-trip-card-time-v854){
+ color:var(--muted)!important;
+}
+html:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"]>main>
+#hhTransitPanel.hh-transit-panel #hhSmartHubTripPlansV804 .hh-trip-card-boarding-v859{
+ color:var(--ink)!important;
+}
+
+/* Gold rating stays gold; bus/tram route-number colors remain owned by v855. */
+html:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"]>main>
+#hhTransitPanel.hh-transit-panel #hhSmartHubTripPlansV804 .hh-trip-card-compact-v854:not(.hh-trip-untimed-v1170) .hh-trip-stars-v857{
+ color:#f2c65d!important;
+ text-shadow:0 1px 5px rgba(3,8,25,.42)!important;
+}
+
+/* Dark glass actions with a clear primary route-selection action. */
+html:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"]>main>
+#hhTransitPanel.hh-transit-panel #hhSmartHubTripPlansV804 .hh-trip-actions-v854 :is(button,a){
+ background:var(--selected)!important;
+ color:var(--ink)!important;
+ border-color:var(--edge)!important;
+ box-shadow:inset 0 1px rgba(255,255,255,.14)!important;
+}
+html:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"]>main>
+#hhTransitPanel.hh-transit-panel #hhSmartHubTripPlansV804 .hh-active-route-select-v862:not(:disabled){
+ background:linear-gradient(135deg,#338cc9,#315ca6)!important;
+ color:#fff!important;
+ border-color:rgba(175,223,255,.82)!important;
+ box-shadow:inset 0 1px rgba(255,255,255,.24),
+            0 4px 11px rgba(2,10,31,.24)!important;
+}
+html:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"]>main>
+#hhTransitPanel.hh-transit-panel #hhSmartHubTripPlansV804 .hh-next-departures-v939{
+ background:var(--surface)!important;
+ color:var(--ink)!important;
+ border-color:var(--edge)!important;
+}
+html:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"]>main>
+#hhTransitPanel.hh-transit-panel #hhSmartHubTripPlansV804 .hh-trip-budapestgo-v1170{
+ background:rgba(110,174,231,.18)!important;
+ color:var(--ink)!important;
+ border-color:var(--edge)!important;
+}
+
+/* Disabled actions remain visibly disabled; no availability semantics change. */
+html:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"]>main>
+#hhTransitPanel.hh-transit-panel #hhSmartHubTripPlansV804 button:disabled{
+ opacity:.52!important;
+ cursor:not-allowed!important;
+}
