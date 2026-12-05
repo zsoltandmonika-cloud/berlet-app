@@ -19,6 +19,7 @@ on:
       - 'healthhub/tests/smart-hub-router-v804.test.cjs'
       - 'healthhub/tests/smart-hub-star-ranking-v857.test.cjs'
       - 'healthhub/tests/guardian-bkk-schedule-coverage-v1170.test.cjs'
+      - '.github/workflows/healthhub-transit-bkk-v790.yml'
       - '.github/workflows/guardian-bkk-timetable-v1172.yml'
 permissions:
   contents: read
