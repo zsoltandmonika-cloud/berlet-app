@@ -1,0 +1,32 @@
+name: Family Guard Live Trip Flow v864 QA
+
+on:
+  pull_request:
+    paths:
+      - 'healthhub/guardian/guardian-active-transit-v862.js'
+      - 'healthhub/guardian/guardian-live-flow-v863.js'
+      - 'healthhub/guardian/guardian-live-flow-core-v863.js'
+      - 'healthhub/guardian/index.html'
+      - 'healthhub/tests/guardian-boarding-alight-v864.test.cjs'
+      - 'healthhub/tests/guardian-live-flow-v863.test.cjs'
+      - '.github/workflows/guardian-live-trip-flow-v864-qa.yml'
+
+jobs:
+  live-trip-flow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check changed Family Guard modules
+        run: |
+          node --check healthhub/guardian/guardian-active-transit-v862.js
+          node --check healthhub/guardian/guardian-live-flow-v863.js
+          node --check healthhub/guardian/guardian-live-flow-core-v863.js
+          node --check healthhub/tests/guardian-boarding-alight-v864.test.cjs
+          node --check healthhub/tests/guardian-live-flow-v863.test.cjs
+      - name: Run server trip-end, profile-switch and direction regressions
+        run: |
+          node --test healthhub/tests/guardian-boarding-alight-v864.test.cjs healthhub/tests/guardian-live-flow-v863.test.cjs
