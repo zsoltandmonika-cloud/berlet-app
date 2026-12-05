@@ -14,6 +14,7 @@ on:
       - 'healthhub/guardian/test_build_bkk_network_v806.py'
       - 'healthhub/guardian/test_build_bkk_timetable_shards_v1172.py'
       - 'healthhub/tests/guardian-bkk-timetable-shards-v1172.test.cjs'
+      - 'healthhub/tests/sho-bkk-trip-planner-live-feed-v1180.test.cjs'
       - 'healthhub/tests/smart-hub-v806.test.cjs'
       - 'healthhub/tests/smart-hub-router-v804.test.cjs'
       - 'healthhub/tests/smart-hub-star-ranking-v857.test.cjs'
@@ -70,6 +71,7 @@ jobs:
       - name: BKK route identity, shard loading, routing and UI regression tests
         run: |
           node --test healthhub/tests/guardian-bkk-timetable-shards-v1172.test.cjs
+          node --test healthhub/tests/sho-bkk-trip-planner-live-feed-v1180.test.cjs
           node --test healthhub/tests/smart-hub-v806.test.cjs
           node --test healthhub/tests/smart-hub-router-v804.test.cjs
           node --test healthhub/tests/smart-hub-star-ranking-v857.test.cjs
