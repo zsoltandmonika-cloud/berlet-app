@@ -8,7 +8,7 @@ on:
       - 'healthhub/guardian/guardian-live-flow-core-v863.js'
       - 'healthhub/guardian/index.html'
       - 'healthhub/guardian/guardian-trip-flow-v854.css'
-      - 'healthhub/tests/smart-hub-go-v805.test.cjs'
+      - 'healthhub/tests/guardian-trip-plan-flow-v855.test.cjs'
       - 'healthhub/tests/guardian-boarding-alight-v864.test.cjs'
       - 'healthhub/tests/guardian-live-flow-v863.test.cjs'
       - '.github/workflows/guardian-live-trip-flow-v864-qa.yml'
@@ -34,4 +34,5 @@ jobs:
           node --test healthhub/tests/guardian-boarding-alight-v864.test.cjs healthhub/tests/guardian-live-flow-v863.test.cjs
       - name: Run Trip Plan Flow contrast and route overview regressions
         run: |
-          node --test healthhub/tests/smart-hub-go-v805.test.cjs
+          node --check healthhub/tests/guardian-trip-plan-flow-v855.test.cjs
+          node --test healthhub/tests/guardian-trip-plan-flow-v855.test.cjs
