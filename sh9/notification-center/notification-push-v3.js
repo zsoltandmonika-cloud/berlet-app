@@ -131,7 +131,7 @@ async function refresh(){
  const current=()=>id===refreshId&&profile()===target&&!busy;
  $('ncPushTitle').textContent=wds.status;$('ncPushDescription').textContent=wds.intro;
  $('ncPushCheck').textContent=wds.support;$('ncPushEnable').textContent=wds.enable;
- $('ncPushDisable').textContent=wds.disable;$('ncPushTest').textContent=wds.test;
+ $('ncPushDisable').textContent=wds.disable;$('ncPushTest').textContent=wds.test;if($('ncPushLocalTest'))$('ncPushLocalTest').textContent=en()?'Local Android test':'Helyi Android teszt';
  toggle(false);status(wds.loading);
  if(!supports()){status(wds.unsupported);return}
  if(w.Notification.permission==='denied'){status(wds.denied);return}
@@ -241,12 +241,37 @@ async function test(){
  }catch(err){status(String(err?.message)==='rate_limited'?(en()?'Test limited to once per 60 seconds.':'Próbaüzenet 60 másodpercenként egyszer küldhető.'):String(err?.message||'').startsWith('timeout_')?registrationIssue('server',err):words().sendFailed)}
  finally{busy=false;toggle(true,true)}
 }
+async function localTest(){
+ if(busy)return;
+ const english=en(),button=$('ncPushLocalTest');
+ if(!supports()){status(words().unsupported);return}
+ if(w.Notification.permission!=='granted'){status(english?'Local test: browser notification permission is not granted.':'Helyi teszt: a böngésző értesítési engedélye nincs megadva.');return}
+ busy=true;++refreshId;if(button)button.disabled=true;
+ status(english?'Local test: checking active Service Worker…':'Helyi teszt: aktív Service Worker ellenőrzése…');
+ try{
+  const registration=await bounded('worker',()=>navigator.serviceWorker.getRegistration(SCOPE));
+  if(!registration?.active||typeof registration.showNotification!=='function'){
+   status(english?'Local test: no active SHO Service Worker.':'Helyi teszt: nincs aktív SHO Service Worker.');return;
+  }
+  await bounded('worker',()=>registration.showNotification('SHO · Helyi teszt',{
+   body:english?'Local Android notification test. No server involved.':'Helyi Android értesítési teszt. Szerver nélkül.',
+   tag:'sho-local-diagnostic-'+Date.now(),
+   icon:'/berlet-app/sh9/assets/sho-fancy-install-192-v1.png'
+  }));
+  status(english?'Local notification accepted by browser. Check Android notification shade.':'Helyi értesítést a böngésző elfogadta. Ellenőrizd az Android értesítési sávját.');
+ }catch(err){
+  const name=String(err?.name||'');
+  const code=String(err?.message||'').startsWith('timeout_')?'timeout':name==='NotAllowedError'?'NotAllowedError':name==='InvalidStateError'?'InvalidStateError':name==='SecurityError'?'SecurityError':'display_error';
+  status((english?'Local notification failed: ':'Helyi értesítési hiba: ')+code);
+ }finally{busy=false;if(button)button.disabled=false}
+}
 function init(){
  if(initialized||!$('ncPushTitle'))return;initialized=true;
  $('ncPushCheck').addEventListener('click',()=>{void refresh()});
  $('ncPushEnable').addEventListener('click',()=>{void enable()});
  $('ncPushDisable').addEventListener('click',()=>{void disable()});
  $('ncPushTest').addEventListener('click',()=>{void test()});
+ $('ncPushLocalTest')?.addEventListener('click',()=>{void localTest()});
  const panel=$('ncSettingsPanel');
  if(typeof MutationObserver!=='undefined'){
   const observer=new MutationObserver(()=>{
@@ -260,6 +285,6 @@ function init(){
  w.addEventListener('sh9:languagechange',()=>{if(!panel.hidden)void refresh()});
  status(words().waiting);
 }
-w.SHO_WEBPUSH_V3=Object.freeze({version:3,supported:supports,refresh});
+w.SHO_WEBPUSH_V3=Object.freeze({version:3,supported:supports,refresh,localTest});
 if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })(window,document);
