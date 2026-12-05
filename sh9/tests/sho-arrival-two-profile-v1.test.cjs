@@ -9,6 +9,7 @@ const config=require('../notification-center/notification-arrival-config-v1.js')
 const client=read('sh9/notification-center/notification-push-v3.js');
 const tick=read('supabase/functions/hh-bkk-live-v793-preview/smart-arrival-background-tick-v1.mjs');
 const dispatch=read('supabase/functions/hh-bkk-live-v793-preview/smart-arrival-dispatch-poc-v1.mjs');
+const scope=read('supabase/functions/hh-bkk-live-v793-preview/arrival-tram-pilot-scope-v1.mjs');
 const migration=read('supabase/migrations/20261205214500_sho_arrival_260_both_directions_v1.sql');
 
 test('Smart Arrival pilot accepts both authorized family profiles and rejects unknown profiles',()=>{
@@ -43,6 +44,7 @@ test('server scheduler and dispatch accept both profiles; delivery remains profi
  assert.match(tick,/!\['zsolt','monika'\]\.includes\(a\.profile\)/);
  assert.match(dispatch,/!\["zsolt","monika"\]\.includes\(activation\.profile\)/);
  assert.match(dispatch,/if\(!await authorize\(activation\)\)/);
+ assert.match(scope,/directionId===0/);
  assert.match(migration,/d\.user_id=u and d\.endpoint=p_endpoint and d\.enabled and d\.last_test_at is not null/);
  assert.match(migration,/profile_key=owner_profile and device_id=dev/);
  assert.match(migration,/values\(p_id,u,owner_profile,dev/);
