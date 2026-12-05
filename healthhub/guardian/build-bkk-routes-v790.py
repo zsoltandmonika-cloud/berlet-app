@@ -211,6 +211,13 @@ def main():
     schedule = importlib.util.module_from_spec(schedule_spec)
     schedule_spec.loader.exec_module(schedule)
     schedule.save_schedule(raw)
+    # v1172: publish every routable GTFS route as small route/service-day shards.
+    # This reuses the same official ZIP and keeps mobile downloads lazy.
+    shard_script = HERE / "build-bkk-timetable-shards-v1172.py"
+    shard_spec = importlib.util.spec_from_file_location("hh_bkk_timetable_shards_v1172", shard_script)
+    shards = importlib.util.module_from_spec(shard_spec)
+    shard_spec.loader.exec_module(shards)
+    shards.save_snapshot(raw)
     print(f"Validated official BKK GTFS: {', '.join(NAMES)}; {len(serialized):,} bytes")
     for key, route in doc["routes"].items():
         print(f"  {key}: {len(route['variants'])} directions, " +
