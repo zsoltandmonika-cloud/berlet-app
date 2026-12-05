@@ -25,10 +25,17 @@
    lastGesture=Date.now();
   try{
    const Audio=w.AudioContext||w.webkitAudioContext;
-   if(!Audio)return;
-   if(!feedbackAudio||feedbackAudio.state==='closed')feedbackAudio=new Audio();
-   if(feedbackAudio.state==='suspended')Promise.resolve(feedbackAudio.resume()).catch(()=>{});
+   if(Audio){
+    if(!feedbackAudio||feedbackAudio.state==='closed')feedbackAudio=new Audio();
+    if(feedbackAudio.state==='suspended')Promise.resolve(feedbackAudio.resume()).catch(()=>{});
+   }
   }catch(_){}
+  // Confirm the physical tap immediately, not the later GPS/route result.
+  // Synthetic clicks forwarded to the existing GPS controller are ignored.
+  if(event.type==='click'){
+   const gps=event.target?.closest?.('#guardianMapOriginGpsV1165');
+   if(gps&&!gps.disabled)confirmFeedback();
+  }
  }
  function confirmFeedback(){
   if(!w||w.document?.hidden)return;
