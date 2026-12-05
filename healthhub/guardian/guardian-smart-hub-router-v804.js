@@ -285,7 +285,7 @@ function renderGuide(){
   if(!t||t.verified!==true||t.source!=='BKK_GTFS'||
     typeof t.generatedAt!=='string'||!Number.isFinite(Date.parse(t.generatedAt)))return null;
   const created=Date.parse(t.generatedAt);
-  if(created>now+60000||now-created>24*3600000)return null;
+  if(created>now+60000||now-created>30*3600000)return null;
   const departure=Date.parse(t.departure),arrival=Date.parse(t.arrival);
   if(!Number.isFinite(departure)||!Number.isFinite(arrival)||arrival<=departure||
     arrival-departure>5*3600000||departure<now-5*60000||departure>now+72*3600000)return null;
