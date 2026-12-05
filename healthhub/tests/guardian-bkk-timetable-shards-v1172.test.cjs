@@ -18,7 +18,7 @@ function fixture(){
   feedType:'BKK GTFS route/day shard - planned departures, NOT realtime',
   serviceDate,routeId,shortName:'260',mode:'bus',
   trips:[['TRIP_260_1',[
-   ['STOP_A',minute+10,minute+10],['STOP_B',minute+20,minute+20]
+   ['STOP_A',minute+10,minute+10,0,0],['STOP_B',minute+20,minute+20,0,0]
   ]]]
  };
  const text=JSON.stringify(shard)+'\n';
@@ -115,6 +115,17 @@ test('v1172 legacy short-name data cannot be trusted when the network has an exa
  assert.equal(matcher.findTiming(legacy,itinerary('R17TRAM','17','tram'),now),null);
  assert.ok(matcher.findTiming(legacy,{...itinerary('','17','tram'),
   legs:[{...itinerary('','17','tram').legs[0],line:{id:'17',mode:'tram'}}]},now));
+});
+
+test('v1172 refuses trips where GTFS prohibits boarding or alighting',()=>{
+ const base={generatedAt:new Date(now-5*60000).toISOString(),_index:new Map()};
+ const trip=(pickup,dropoff)=>({routeId:'R260',line:'260',mode:'bus',tripId:'restricted',stops:[
+  ['STOP_A',minute+10,minute+10,pickup,0],
+  ['STOP_B',minute+20,minute+20,0,dropoff]
+ ]});
+ assert.equal(matcher.findTiming({...base,trips:[trip(1,0)]},itinerary(),now),null);
+ assert.equal(matcher.findTiming({...base,trips:[trip(0,1)]},itinerary(),now),null);
+ assert.ok(matcher.findTiming({...base,trips:[trip(0,0)]},itinerary(),now));
 });
 
 test('v1172 backtracks when the earliest transfer cannot connect to the next leg',()=>{
