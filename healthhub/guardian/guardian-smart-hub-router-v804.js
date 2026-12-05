@@ -657,16 +657,21 @@ function renderGuide(){
  }
  async function downloadNetwork(){
   const module=w.HH_SMART_HUB_NETWORK_V806;
-  if(!module||!module.validate)return false;
-  try{
-   const res=await w.fetch(new URL('./bkk-network-v806.json',w.location.href).href,{cache:'no-store'});
-   if(!res.ok)return false;
-   const checked=module.validate(await res.json());
-   if(!checked)return false;
-   network=checked;render();
-   w.dispatchEvent?.(new w.CustomEvent('hh-transit-network-ready-v862'));
-   return true;
-  }catch(_){return false}
+  if(!module||!module.validate||!w.fetch)return false;
+  const urls=[new URL('./bkk-network-v806.json',w.location.href).href,
+   'https://raw.githubusercontent.com/zsoltandmonika-cloud/berlet-app/main/healthhub/guardian/bkk-network-v806.json'];
+  for(const url of urls){
+   try{
+    const res=await w.fetch(url,{cache:'no-store'});
+    if(!res.ok)continue;
+    const checked=module.validate(await res.json());
+    if(!checked)continue;
+    network=checked;render();
+    w.dispatchEvent?.(new w.CustomEvent('hh-transit-network-ready-v862'));
+    return true;
+   }catch(_){}
+  }
+  return false;
  }
  async function download(){
   const urls=[new URL('./bkk-routes-v790.json',w.location.href).href,
