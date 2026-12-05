@@ -17,6 +17,56 @@
   plans=[],loading=null,priority='transfers',activeGuide=null,activeStep=0;
  let timeChoice={mode:'now',at:null};
  const $=id=>w&&w.document&&w.document.getElementById(id);
+ // Short confirmation only; never let feedback interfere with routing.
+ let feedbackAudio=null,lastGesture=0,pendingFeedbackUntil=0,lastFeedback=0;
+ function unlockFeedback(event){
+  if(!event.isTrusted)return;
+  if(event.target?.closest?.('#guardianMapOriginV836,.hh-map-search-hit-v819,.hh-smart-hub-result-v803,#hhSmartHubPlanV806,#hhSmartHubCurrentPositionV860,#hhSmartHubSwapV806,#hhSmartHubFromV806,#hhSmartHubToV806'))
+   lastGesture=Date.now();
+  try{
+   const Audio=w.AudioContext||w.webkitAudioContext;
+   if(!Audio)return;
+   if(!feedbackAudio||feedbackAudio.state==='closed')feedbackAudio=new Audio();
+   if(feedbackAudio.state==='suspended')Promise.resolve(feedbackAudio.resume()).catch(()=>{});
+  }catch(_){}
+ }
+ function confirmFeedback(){
+  if(!w||w.document?.hidden)return;
+  const now=Date.now();
+  if(now-lastFeedback<250)return;
+  lastFeedback=now;
+  try{w.navigator?.vibrate?.([18,30,24])}catch(_){}
+  try{
+   if(w.localStorage?.getItem('sh9-smart-trip-result-tadaa-v1072')==='off')return;
+   const settings=w.SHO_SOUND_STUDIO_V1?.get?.();
+   const volume=settings?(settings.muted?0:settings.master/100):1;
+   if(!(volume>0)||!feedbackAudio)return;
+   const ctx=feedbackAudio;
+   const play=()=>{
+    if(ctx.state!=='running'||w.document?.hidden)return;
+    try{
+     [659.25,830.61,1046.5].forEach((hz,i)=>{
+      const at=ctx.currentTime+i*.085,osc=ctx.createOscillator(),gain=ctx.createGain();
+      osc.type='sine';osc.frequency.value=hz;
+      gain.gain.setValueAtTime(.0001,at);
+      gain.gain.exponentialRampToValueAtTime(Math.max(.00011,.065*volume),at+.018);
+      gain.gain.exponentialRampToValueAtTime(.0001,at+.15);
+      osc.connect(gain);gain.connect(ctx.destination);
+      osc.start(at);osc.stop(at+.16);
+      osc.onended=()=>{try{osc.disconnect();gain.disconnect()}catch(_){}};
+     });
+    }catch(_){}
+   };
+   if(ctx.state==='running')play();
+   else if(ctx.state==='suspended')Promise.resolve(ctx.resume()).then(play).catch(()=>{});
+  }catch(_){}
+ }
+ function armResultFeedback(){
+  // No chime on restored profiles, polling or background refresh.
+  if(lastGesture&&Date.now()-lastGesture<20000&&!w?.document?.hidden){
+   pendingFeedbackUntil=Date.now()+20000;lastGesture=0;
+  }
+ }
  function distance(a,b){
   if(!a||!b||![a.lat,a.lng,b.lat,b.lng].every(Number.isFinite))return Infinity;
   const rad=Math.PI/180,lat=(a.lat+b.lat)/2*rad;
@@ -586,7 +636,7 @@ function renderGuide(){
    function selectCard(){
     for(const node of host.querySelectorAll('.hh-smart-trip-card-v804'))node.classList.remove('hh-smart-trip-selected-v806');
     row.classList.add('hh-smart-trip-selected-v806');
-    startGuide(currentPlan);
+    if(startGuide(currentPlan))confirmFeedback();
    }
    row.addEventListener('click',event=>{
     if(event.target?.closest?.('button,a,summary'))return;
@@ -598,6 +648,10 @@ function renderGuide(){
     }
    });
   });
+  if(pendingFeedbackUntil&&Date.now()<=pendingFeedbackUntil&&timeMatches>0&&
+     host.querySelector('.hh-smart-trip-card-v804')){
+   pendingFeedbackUntil=0;confirmFeedback();
+  }
  }
  async function downloadTimetable(){
   const shardModule=w.HH_BKK_TIMETABLE_SHARDS_V1172;
@@ -693,8 +747,11 @@ function renderGuide(){
  function setJourney(origin,destination){
   // Apply both endpoints atomically, including null clears. Never reuse stale routes.
   const valid=p=>p&&typeof p.name==='string'&&Number.isFinite(p.lat)&&Number.isFinite(p.lng);
-  start=valid(origin)?origin:null;
-  target=valid(destination)?destination:null;
+  const nextStart=valid(origin)?origin:null,nextTarget=valid(destination)?destination:null;
+  if(!nextStart||!nextTarget)pendingFeedbackUntil=0;
+  else armResultFeedback();
+  start=nextStart;
+  target=nextTarget;
   plans=[];activeGuide=null;activeStep=0;clearMap();renderGuide();render();
   return Boolean(start&&target);
  }
@@ -707,6 +764,9 @@ function renderGuide(){
  }
  function init(){
   if(!$('hhSmartHubTripPlansV804')||!w.fetch)return;
+  w.document.addEventListener('pointerdown',unlockFeedback,{capture:true,passive:true});
+  w.document.addEventListener('click',unlockFeedback,{capture:true,passive:true});
+  w.document.addEventListener('keydown',unlockFeedback,{capture:true,passive:true});
   const dateInput=$('hhPlannerDateV939'),dateStatus=$('hhPlannerTimeStatusV939');
   const choices={now:'hhPlannerNowV939',depart:'hhPlannerDepartV939',arrive:'hhPlannerArriveV939'};
   const report=()=>{if(dateStatus)dateStatus.textContent='A kiválasztott időpont érvénytelen vagy 36 órán túli. Ellenőrizd a dátumot.'};
