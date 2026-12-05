@@ -231,14 +231,45 @@ async function disable(){
  }catch(_){status(wds.error)}
  finally{busy=false;void refresh()}
 }
+let traceWorker=null,traceTimer=null,traceActive=false;
+function traceStatus(message){const el=$('ncPushTrace');if(el){el.hidden=false;el.textContent=message}}
+function stopTrace(){traceActive=false;traceWorker=null;if(traceTimer!==null)w.clearTimeout(traceTimer);traceTimer=null}
+async function armTrace(){
+ stopTrace();
+ if(typeof w.MessageChannel!=='function')return;
+ try{
+  const reg=await bounded('worker',()=>navigator.serviceWorker.getRegistration(SCOPE));
+  if(!reg?.active)throw Error('no_worker');
+  const worker=reg.active,channel=new w.MessageChannel();
+  try{
+   const ready=await bounded('worker',()=>new Promise(resolve=>{
+    channel.port1.onmessage=e=>resolve(e.data?.kind==='sho-push-trace-v1'&&e.data?.stage==='ready');
+    worker.postMessage({kind:'sho-push-trace-v1',action:'ping'},[channel.port2]);
+   }),2000);
+   if(!ready)throw Error('no_trace');
+  }finally{channel.port1.close()}
+  traceWorker=worker;traceActive=true;
+  traceStatus(en()?'Push diagnostic: active worker verified; observing incoming event.':'Push-diagnosztika: aktív Service Worker igazolva; érkező esemény figyelése.');
+  traceTimer=w.setTimeout(()=>{
+   if(traceActive){traceStatus(en()?'No push event observed in this page within 45 seconds.':'45 másodpercen belül nem észleltünk push eseményt ezen az oldalon.');stopTrace()}
+  },45000);
+ }catch(_){traceStatus(en()?'Push diagnostic unavailable: active worker did not answer. Reload SHO.':'Push-diagnosztika nem elérhető: az aktív Service Worker nem válaszolt. Frissítsd a SHO-t.')}
+}
+function onPushTrace(event){
+ if(!traceActive||event.source!==traceWorker||event.data?.kind!=='sho-push-trace-v1')return;
+ const stages={received:['Push event received by Service Worker.','A push esemény megérkezett a Service Workerhez.'],shown:['Service Worker accepted notification display.','A Service Worker értesítés-megjelenítési kérése sikeres.'],display_error:['Service Worker display request failed.','A Service Worker értesítés-megjelenítési hibát jelzett.'],invalid_payload:['Push payload could not be decoded.','A push üzenet tartalma nem dekódolható.']};
+ const stage=event.data.stage;if(!stages[stage])return;
+ traceStatus(stages[stage][en()?0:1]);if(stage!=='received')stopTrace()
+}
 async function test(){
  if(busy)return;busy=true;toggle(false);status(words().loading);
  try{
   const sub=await currentSubscription();
   if(!sub)throw Error('missing_subscription');
+  await armTrace();
   const result=await invoke('test',{endpoint:sub.endpoint});
   status(result.delivered>0?words().sent:words().sendFailed);
- }catch(err){status(String(err?.message)==='rate_limited'?(en()?'Test limited to once per 60 seconds.':'Próbaüzenet 60 másodpercenként egyszer küldhető.'):String(err?.message||'').startsWith('timeout_')?registrationIssue('server',err):words().sendFailed)}
+ }catch(err){if(traceActive){stopTrace();traceStatus(en()?'Push diagnostic stopped: server send failed.':'Push-diagnosztika leállt: a szerveroldali küldés sikertelen.')}status(String(err?.message)==='rate_limited'?(en()?'Test limited to once per 60 seconds.':'Próbaüzenet 60 másodpercenként egyszer küldhető.'):String(err?.message||'').startsWith('timeout_')?registrationIssue('server',err):words().sendFailed)}
  finally{busy=false;toggle(true,true)}
 }
 async function localTest(){
@@ -272,6 +303,7 @@ function init(){
  $('ncPushDisable').addEventListener('click',()=>{void disable()});
  $('ncPushTest').addEventListener('click',()=>{void test()});
  $('ncPushLocalTest')?.addEventListener('click',()=>{void localTest()});
+ navigator.serviceWorker?.addEventListener?.('message',onPushTrace);
  const panel=$('ncSettingsPanel');
  if(typeof MutationObserver!=='undefined'){
   const observer=new MutationObserver(()=>{

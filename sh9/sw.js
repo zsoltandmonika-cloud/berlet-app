@@ -42,13 +42,29 @@ self.addEventListener('fetch',event=>{
 
 /* SHO v3 opt-in Web Push pilot. Does not change the existing offline shell cache.
    Browsers wake this worker for a push after the page closes. Only generic payloads. */
+/* Local-only, opt-in diagnostic view; no payload, endpoint or personal data sent. */
+const PUSH_TRACE='sho-push-trace-v1';
+function traceClient(client){
+ try{return new URL(client.url).origin===ROOT.origin&&new URL(client.url).pathname.startsWith(new URL('notification-center/',ROOT).pathname)}catch(_){return false}
+}
+self.addEventListener('message',event=>{
+ if(event.data?.kind===PUSH_TRACE&&event.data?.action==='ping'&&event.ports?.[0]&&traceClient(event.source))
+  event.ports[0].postMessage({kind:PUSH_TRACE,stage:'ready'});
+});
+async function pushTrace(stage){
+ try{
+  const clients=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+  for(const client of clients.filter(traceClient)){try{client.postMessage({kind:PUSH_TRACE,stage})}catch(_){}}
+ }catch(_){}
+}
 self.addEventListener('push',event=>{
  event.waitUntil((async()=>{
   let data=null;
-  try{data=event.data?.json()}catch(_){return}
+  try{data=event.data?.json()}catch(_){await pushTrace('invalid_payload');return}
   if(data?.kind!=='sho-test-v3')return;
+  const received=pushTrace('received');
   const notificationUrl=new URL('notification-center/',ROOT).href;
-  await self.registration.showNotification('SHO · Smart Hub One',{
+  try{await self.registration.showNotification('SHO · Smart Hub One',{
    body:'Próbaértesítés: a SHO háttérben működő push csatornája.',
    icon:new URL('assets/sho-fancy-install-192-v1.png',ROOT).href,
    badge:new URL('assets/sho-fancy-install-192-v1.png',ROOT).href,
@@ -56,7 +72,7 @@ self.addEventListener('push',event=>{
    renotify:false,
    requireInteraction:false,
    data:{url:notificationUrl,kind:'sho-test-v3'}
-  });
+  });await received;await pushTrace('shown');}catch(error){await received;await pushTrace('display_error');throw error}
  })());
 });
 self.addEventListener('notificationclick',event=>{
