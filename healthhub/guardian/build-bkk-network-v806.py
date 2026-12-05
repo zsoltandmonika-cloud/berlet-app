@@ -95,7 +95,7 @@ def make_network(raw):
             if len(ordered)<2:continue
             short,mode=routes[rid]
             output.append({"id":short,"mode":mode,"direction":direction,
-                "headsign":headsign,"stops":ordered})
+                "gtfsRouteId":rid,"headsign":headsign,"stops":ordered})
         if len(output)<100:raise ValueError("Unexpectedly sparse full BKK network")
         present={x["id"] for x in output}
         if not {"260","17","19"}.issubset(present):raise ValueError("Missing baseline BKK routes")
