@@ -56,7 +56,7 @@ test('v804 has own HealthHub UI, origin chooser and no fabricated ETA or GPS acc
  const code=read('guardian-smart-hub-router-v804.js'),css=read('guardian-smart-hub-router-v804.css');
  for(const id of ['hhSmartHubFromV806','hhSmartHubToV806','hhSmartHubTripPlansV804','hhSmartHubTripStatusV804'])
   assert.ok(html.includes(id),id);
- assert.ok(html.includes('guardian-smart-hub-router-v804.js?v=1170-verified-flow&no960=840'));
+ assert.ok(html.includes('guardian-smart-hub-router-v804.js?v=1180-full-bkk-trip-planner&no960=840'));
  assert.ok(html.includes('guardian-smart-hub-router-v804.css?v=804-router-a'));
  assert.ok(js.includes('HH_SMART_HUB_ROUTER_V804'));
  assert.ok(js.includes("router.setPlace(mode,item)"));
@@ -78,4 +78,26 @@ test('v1170 static routes never masquerade as booked/timed journeys',()=>{
  assert.match(src,/prettyClock\(times\.departure\)/);
  assert.match(src,/prettyClock\(times\.arrival\)/);
  assert.match(src,/canFindLater/,'allow long-wait published services to be checked');
+});
+
+
+test('v1180 verified journeys remain valid through the daily BKK snapshot refresh window',()=>{
+ const now=Date.parse('2026-12-05T12:00:00Z');
+ const departure=new Date(now+10*60000).toISOString();
+ const arrival=new Date(now+20*60000).toISOString();
+ const plan={legs:[{line:{id:'260',gtfsRouteId:'R260'},
+  enter:{id:'STOP_A'},exit:{id:'STOP_B'}}],
+  timing:{verified:true,source:'BKK_GTFS',
+   generatedAt:new Date(now-29*3600000).toISOString(),
+   departure,arrival,firstBoard:departure,departureStop:'Induló',
+   waitMinutes:0,walkMinutes:0,walkVerified:false,
+   matchedLegs:[{lineId:'260',routeId:'R260',boardStopId:'STOP_A',
+    alightStopId:'STOP_B',tripId:'TRIP_1'}],
+   legTimes:[{departure,arrival}]
+  }
+ };
+ assert.ok(router.verifiedTiming(plan,now));
+ const stale={...plan,timing:{...plan.timing,
+  generatedAt:new Date(now-31*3600000).toISOString()}};
+ assert.equal(router.verifiedTiming(stale,now),null);
 });

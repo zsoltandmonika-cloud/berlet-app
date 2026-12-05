@@ -81,6 +81,8 @@ test('v806 loads source-backed directed BKK graph and finds at least one connect
  assert.equal(list.length,3);
  assert.equal(net.validate({...raw,source:'Fake'},3),null);
  assert.equal(net.validate({...raw,generatedAt:'2020-01-01'},3),null);
+ assert.ok(net.validate({...raw,generatedAt:new Date(Date.now()-29*3600000).toISOString()},3));
+ assert.equal(net.validate({...raw,generatedAt:new Date(Date.now()-31*3600000).toISOString()},3),null);
  const from=p('Start',47.5,19),to=p('End',47.56,19.04);
  const plans=net.plan(list,from,to);
  assert.ok(plans.length>0,'expected one true stop-graph connection');
@@ -99,8 +101,8 @@ test('v806 UI provides paired inputs, one-tap swap, favorites and guarded waitin
   'hhSmartHubPriorityWaitingV806'])
   assert.ok(html.includes(id),'Missing '+id);
  assert.ok(html.includes('guardian-smart-hub-fields-v806.js?v=1168-quiet-gps-errors'));
- assert.ok(html.includes('guardian-smart-hub-network-v806.js?v=806-network-a&no960=840'));
- assert.ok(html.includes('guardian-smart-hub-router-v804.js?v=1170-verified-flow&no960=840'));
+ assert.ok(html.includes('guardian-smart-hub-network-v806.js?v=1180-complete-patterns&no960=840'));
+ assert.ok(html.includes('guardian-smart-hub-router-v804.js?v=1180-full-bkk-trip-planner&no960=840'));
  assert.match(js,/router\.setJourney\(state\.origin,state\.destination\)/);
  assert.match(js,/hh-smart-arrival-favorite-places-v806-/);
  assert.match(html,/id="hhSmartHubPriorityWaitingV806"[^>]*disabled[^>]*>Kevesebb várakozás<\/button>/);
@@ -143,8 +145,8 @@ test('v840 skips Telebusz 960 in ALL route recommendations, even if stale GTFS J
  const routerSrc=read('guardian-smart-hub-router-v804.js');
  const html=read('index.html');
  assert.match(routerSrc,/\['960','917','917A'\]\.includes\(String\(leg\.line\.id\)\.trim\(\)\)/);
- assert.match(html,/guardian-smart-hub-network-v806\.js\?v=806-network-a&no960=840/);
- assert.match(html,/guardian-smart-hub-router-v804\.js\?v=1170-verified-flow&no960=840/);
+ assert.match(html,/guardian-smart-hub-network-v806\.js\?v=1180-complete-patterns&no960=840/);
+ assert.match(html,/guardian-smart-hub-router-v804\.js\?v=1180-full-bkk-trip-planner&no960=840/);
 });
 
 test('v840 Kolosy tér → Bécsi út / Vörösvári út recognizes 17, 19 and 41 tram alternatives to bus 260',()=>{
@@ -224,4 +226,16 @@ test('v1167 Guardian existing browser GPS owns the local fix getter; no addition
  assert.match(logic,/gpsNotice\('success','Saját, friss böngészős GPS átvéve/);
  assert.match(logic,/getCurrentPosition\(position=>/,'one-shot fallback is retained');
  assert.doesNotMatch(logic,/latestOwnFix/,'remote profile/native fix is never auto-used for current device');
+});
+
+
+test('v1180 loads the complete BKK planner modules in dependency order',()=>{
+ const html=read('index.html');
+ const network=html.indexOf('guardian-smart-hub-network-v806.js?v=1180-complete-patterns');
+ const matcher=html.indexOf('guardian-bkk-timetable-v859.js?v=1180-route-id-backtracking');
+ const shards=html.indexOf('guardian-bkk-timetable-shards-v1172.js?v=1180-lazy-full-gtfs');
+ const router=html.indexOf('guardian-smart-hub-router-v804.js?v=1180-full-bkk-trip-planner');
+ assert.ok(network>=0&&matcher>=0&&shards>=0&&router>=0);
+ assert.ok(network<matcher&&matcher<shards&&shards<router,
+  'network → matcher → lazy timetable shards → SHO Trip Planner router');
 });

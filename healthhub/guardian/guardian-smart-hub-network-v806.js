@@ -14,7 +14,7 @@
  // This static graph knows stops, NOT service hours or booked departures.
  const NON_ROUTABLE=new Set(['960','917','917A']);
  function routeAllowed(line){return !!line&&typeof line.id==='string'&&!NON_ROUTABLE.has(line.id.trim())}
- const LIMIT=3,ACCESS=950,TRANSFER=180,MAX_TRANSFERS=3,MAX_ITER=90000;
+ const LIMIT=24,ACCESS=950,TRANSFER=180,MAX_TRANSFERS=3,MAX_ITER=90000;
  const rad=Math.PI/180;
  function distance(a,b){
   if(!a||!b||![a.lat,a.lng,b.lat,b.lng].every(Number.isFinite))return Infinity;
@@ -23,7 +23,7 @@
  function validate(raw,minRoutes=100){
   if(!raw||raw.schemaVersion!==1||raw.source!==SOURCE||!Array.isArray(raw.routes))return null;
   const when=Date.parse(raw.generatedAt||'');
-  if(!Number.isFinite(when)||Date.now()-when>14*86400000||when>Date.now()+60000)return null;
+  if(!Number.isFinite(when)||Date.now()-when>30*3600000||when>Date.now()+60000)return null;
   if(raw.routes.length<minRoutes||raw.routes.length>8000)return null;
   const routes=[];
   for(const r of raw.routes){
@@ -37,6 +37,8 @@
    }
    if(stops.length<2)continue;
    routes.push({id:r.id.slice(0,16),mode:String(r.mode||'bus').slice(0,10),
+    gtfsRouteId:typeof r.gtfsRouteId==='string'&&r.gtfsRouteId.length<=100?r.gtfsRouteId:'',
+    direction:String(r.direction||'0').slice(0,8),
     headsign:String(r.headsign||'').slice(0,100),stops,shape:[]});
   }
   return routes.length>=minRoutes?routes:null;
@@ -110,6 +112,15 @@
   }
   return out.length?out:[leg];
  }
+ function legSignature(leg){
+  const line=leg?.line||{},stops=Array.isArray(line.stops)?line.stops:[];
+  const from=stops.findIndex(stop=>String(stop?.id||'')===String(leg?.enter?.id||''));
+  const to=stops.findIndex((stop,index)=>index>from&&String(stop?.id||'')===String(leg?.exit?.id||''));
+  const segment=from>=0&&to>from
+   ?stops.slice(from,to+1).map(stop=>String(stop.id)).join(',')
+   :[String(leg?.enter?.id||''),String(leg?.exit?.id||'')].join(',');
+  return [line.mode||'',line.id||'',line.gtfsRouteId||'',line.direction||'',segment].join(':');
+ }
  function diversifyEquivalentTrams(plans,lines,preference='transfers'){
   const expanded=[];
   for(const candidate of plans){
@@ -124,7 +135,7 @@
   // positions on the same line; keeps the same verified transfers and walking.
   const unique=new Map();
   for(const option of expanded){
-   const key=option.legs.map(leg=>leg.line.mode+':'+leg.line.id).join('>');
+   const key=option.legs.map(legSignature).join('>');
    const prev=unique.get(key);
    if(!prev||option.score<prev.score)unique.set(key,option);
   }
@@ -194,7 +205,7 @@
    if(distDest[nid]<=ACCESS&&st.stops>0){
     const result=reconstruct(nid);
     if(result){
-     const sig=result.legs.map(x=>x.line.mode+':'+x.line.id).join('>');
+     const sig=result.legs.map(legSignature).join('>');
      if(!seenRoutes.has(sig)){finished.push(result);seenRoutes.add(sig)}
      if(finished.length>=LIMIT)break;
     }
