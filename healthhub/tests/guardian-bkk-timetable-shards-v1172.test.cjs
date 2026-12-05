@@ -117,6 +117,32 @@ test('v1172 legacy short-name data cannot be trusted when the network has an exa
   legs:[{...itinerary('','17','tram').legs[0],line:{id:'17',mode:'tram'}}]},now));
 });
 
+test('v1172 backtracks when the earliest transfer cannot connect to the next leg',()=>{
+ const stop=(id,name)=>({id,name,lat:47.5,lng:19.0});
+ const schedule={generatedAt:new Date(now-5*60000).toISOString(),_index:new Map(),trips:[
+  {routeId:'R1',line:'1',mode:'bus',tripId:'first',stops:[
+   ['A',minute+10,minute+10],['X',minute+20,minute+20]
+  ]},
+  {routeId:'R2',line:'2',mode:'bus',tripId:'slow-transfer',stops:[
+   ['X',minute+22,minute+22],['Y',minute+55,minute+55]
+  ]},
+  {routeId:'R2',line:'2',mode:'bus',tripId:'fast-transfer',stops:[
+   ['X',minute+30,minute+30],['Y',minute+40,minute+40]
+  ]},
+  {routeId:'R3',line:'3',mode:'bus',tripId:'last-leg',stops:[
+   ['Y',minute+50,minute+50],['Z',minute+60,minute+60]
+  ]}
+ ]};
+ const plan={approach:0,finish:0,transfer:2,legs:[
+  {line:{id:'1',mode:'bus',gtfsRouteId:'R1'},enter:stop('A','A'),exit:stop('X','X'),stopCount:1},
+  {line:{id:'2',mode:'bus',gtfsRouteId:'R2'},enter:stop('X','X'),exit:stop('Y','Y'),stopCount:1},
+  {line:{id:'3',mode:'bus',gtfsRouteId:'R3'},enter:stop('Y','Y'),exit:stop('Z','Z'),stopCount:1}
+ ]};
+ const matches=matcher.findTimings(schedule,plan,{mode:'now'},5,now);
+ assert.ok(matches.length>0);
+ assert.deepEqual(matches[0].matchedLegs.map(x=>x.tripId),['first','fast-transfer','last-leg']);
+});
+
 test('v1172 exact route-ID timetable match produces a verified scheduled itinerary',async()=>{
  const {manifest,text}=fixture();
  const schedule=await shards.loadForPlans([itinerary()],{mode:'now'},{
