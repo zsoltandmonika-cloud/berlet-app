@@ -350,7 +350,7 @@ async function fetchLive():Promise<Record<string,unknown>>{
   delayCoverage:{feedAvailable:!!updates,stopLevel:updates?.stats.stopLevel||0,
    tripLevel:updates?.stats.tripLevel||0,estimated:updates?.stats.estimated||0,
    withDelay:vehicles.filter(v=>typeof v.delaySeconds==="number").length}};
- arrivalFeed={header:feed.header,entity:(Array.isArray(feed.entity)?feed.entity:[]).filter((e:any)=>e?.vehicle?.trip?.routeId==='2600')};
+ arrivalFeed={header:feed.header,entity:Array.isArray(feed.entity)?feed.entity:[]};
  feedCache={at:Date.now(),payload};
  return payload;
 }

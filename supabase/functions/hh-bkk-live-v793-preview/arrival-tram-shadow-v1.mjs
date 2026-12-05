@@ -10,7 +10,8 @@ const SOURCES=[
 const CATALOG={schemaVersion:1,source:'BKK Zrt., CC BY 4.0',feedType:'GTFS static route catalog (NOT real-time)',generatedAt:'2026-12-04T04:32:59+00:00',routes:[{id:'17',mode:'tram',gtfsRouteIds:['3170']},{id:'19',mode:'tram',gtfsRouteIds:['3190']}]};
 const own=(o,k)=>o!=null&&Object.prototype.hasOwnProperty.call(o,k);
 let resolver=null,pending=null,retryAfter=0,lastSample=0;
-async function load(now){
+export async function loadTramResolver(now){
+ if(now>=Date.parse('2026-12-05T12:00:00Z')||now<START)return null;
  if(resolver)return resolver;
  if(now<retryAfter)return null;
  if(pending)return pending;
@@ -58,7 +59,7 @@ export function observeTramShadow(feed,now){
  busy=true;lastSample=now;
  return (async()=>{
   try{
-   const r=await load(now);
+   const r=await loadTramResolver(now);
    const report=r?summarizeTramShadow(feed,r,now):{status:'static-unavailable'};
    if(Date.now()<END)console.info('HH_ARRIVAL_TRAM_SHADOW_V1',JSON.stringify(report));
   }catch(_){/* Diagnostics never change normal response or deliver anything. */}
