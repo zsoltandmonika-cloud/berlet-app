@@ -42,7 +42,7 @@
   if(ids.length<100||ids.length>MAX_ROUTES||doc.routeCount!==ids.length||
    !Number.isInteger(doc.tripCount)||doc.tripCount<1000||
    !Number.isInteger(doc.stopTimeRows)||doc.stopTimeRows<10000||
-   !Number.isInteger(doc.bytes)||doc.bytes<1||doc.bytes>96*1024*1024)return null;
+   !Number.isInteger(doc.bytes)||doc.bytes<1||doc.bytes>120*1024*1024)return null;
   const routes={};
   for(const id of ids){
    const meta=doc.routes[id];
