@@ -106,6 +106,17 @@ test('v1172 schedule matcher uses exact GTFS route IDs, not just public route nu
  assert.equal(matcher.findTiming(schedule,tram,now),null);
 });
 
+test('v1172 legacy short-name data cannot be trusted when the network has an exact GTFS route ID',()=>{
+ const legacy={generatedAt:new Date(now-5*60000).toISOString(),_index:new Map(),trips:[
+  {line:'17',tripId:'legacy-short-name-only',stops:[
+   ['STOP_A',minute+10,minute+10],['STOP_B',minute+20,minute+20]
+  ]}
+ ]};
+ assert.equal(matcher.findTiming(legacy,itinerary('R17TRAM','17','tram'),now),null);
+ assert.ok(matcher.findTiming(legacy,{...itinerary('','17','tram'),
+  legs:[{...itinerary('','17','tram').legs[0],line:{id:'17',mode:'tram'}}]},now));
+});
+
 test('v1172 exact route-ID timetable match produces a verified scheduled itinerary',async()=>{
  const {manifest,text}=fixture();
  const schedule=await shards.loadForPlans([itinerary()],{mode:'now'},{
