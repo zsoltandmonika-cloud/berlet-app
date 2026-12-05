@@ -22,6 +22,16 @@ test('single, stale or low-quality GPS cannot automatically identify the directi
  assert.equal(core.match([first,opposite],'17',fix(47.50078,31000)).status,'no-gps');
  assert.equal(core.match([first,opposite],'17',fix(47.50078,6000,220)).status,'no-gps');
 });
+test('duplicate GTFS variants with the same destination become one direction choice',()=>{
+ const long={id:'260',mode:'bus',headsign:'Harsánylejtő',
+  stops:[stop('A',47.5),stop('B',47.501),stop('C',47.502),stop('D',47.503)]};
+ const duplicate={...long,headsign:'harsánylejtő',
+  stops:[...long.stops,stop('E',47.504)]};
+ const reverse={...long,headsign:'Óbudai rendelőintézet'};
+ const rows=core.variants([long,duplicate,reverse],'260');
+ assert.equal(rows.length,2);
+ assert.equal(rows.find(x=>x.headsign==='harsánylejtő').stops.length,5);
+});
 test('progress is between the exact official ordered stops, not invented ETAs',()=>{
  const match=core.snap(first,fix(47.5006,3000));
  assert.equal(match.index,0);
@@ -48,8 +58,12 @@ test('new UI reuses existing foreground GPS and RLS family reads',()=>{
  assert.match(css,/data-alarm="red"/);
  assert.match(view,/latestAuthorizedSelectedFix/);
  assert.match(view,/allowed\.lat!==next\.lat/);
- assert.match(follow,/setInterval\?\.\(refresh,3000\)/);
- assert.match(follow,/duration=850/);
+ assert.match(view,/guardianProfileSwitch.*addEventListener/);
+ assert.match(view,/profileSwitchPending/);
+ assert.match(view,/hh-guardian-transit-explicit-selection-v862/);
+ assert.match(view,/await activeTransit\(\)\?\.stop\?\.\(\)/);
+ assert.match(follow,/w\.setInterval\?\.\(\(\)=>\{[\s\S]*?\},3000\)/);
+ assert.match(follow,/duration=smoothingMs\(cadence,fastTransitMotion\(fix,delta\)\)/);
  assert.doesNotMatch(view,/watchPosition\(/);
  assert.equal((html.match(/<script\b/g)||[]).length,(html.match(/<\/script>/g)||[]).length);
 });
