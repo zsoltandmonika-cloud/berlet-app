@@ -223,6 +223,8 @@ test('v1172 backtracks when the earliest transfer cannot connect to the next leg
  const matches=matcher.findTimings(schedule,plan,{mode:'now'},5,now);
  assert.ok(matches.length>0);
  assert.deepEqual(matches[0].matchedLegs.map(x=>x.tripId),['first','fast-transfer','last-leg']);
+ assert.equal(matches[0].walkMinutes,0,'interchange buffer must not be reported as walking');
+ assert.equal(matches[0].waitMinutes,14,'3-minute minimum connection buffer is reserved at both transfers');
 });
 
 test('v1180 end-to-end SHO planner path: BKK graph → exact timetable → selectable verified journey',async()=>{
