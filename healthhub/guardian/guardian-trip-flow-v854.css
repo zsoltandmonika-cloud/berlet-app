@@ -122,3 +122,43 @@
  #hhSmartHubDestinationV802 .hh-trip-actions-v854 a{font-size:10px!important}
  #hhSmartHubDestinationV802 .hh-trip-flow-item-v854{gap:6px;grid-template-columns:20px minmax(0,1fr)}
 }
+
+/* v855 · Trip Plan Flow contrast correction for the dark Lena Premium shell.
+   The old pastel surface plus 19px backdrop blur made the whole overview look
+   washed out against the dark shell. Keep the existing layout and route data;
+   use one opaque profile-aware glass surface and readable foreground tokens. */
+:root:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"]
+#hhTransitPanel #hhSmartHubDestinationV802 .hh-smart-trip-guide-v805{
+ background:var(--fgp-panel,linear-gradient(141deg,rgba(54,65,120,.97),rgba(21,44,94,.98) 64%,rgba(16,36,80,.99)))!important;
+ color:var(--fgp-ink,#f6f8ff)!important;
+ border:1px solid var(--fgp-seam,rgba(168,198,243,.34))!important;
+ box-shadow:inset 0 1px rgba(255,255,255,.19),0 8px 20px rgba(2,9,30,.30)!important;
+ -webkit-backdrop-filter:none!important;
+ backdrop-filter:none!important;
+ opacity:1!important;
+ filter:none!important;
+}
+:root:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"]
+#hhTransitPanel #hhSmartHubDestinationV802 .hh-smart-trip-guide-top-v805 strong,
+:root:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"]
+#hhTransitPanel #hhSmartHubDestinationV802 .hh-trip-flow-copy-v854 strong{
+ color:var(--fgp-ink,#f6f8ff)!important;
+ text-shadow:0 1px 5px rgba(2,9,30,.24)!important;
+}
+:root:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"]
+#hhTransitPanel #hhSmartHubDestinationV802
+:is(.hh-smart-trip-guide-disclaimer-v805,.hh-smart-trip-guide-progress-v805,
+.hh-trip-flow-copy-v854 small){
+ color:var(--fgp-muted,#c8d7ee)!important;
+ opacity:1!important;
+}
+:root:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"]
+#hhTransitPanel #hhSmartHubDestinationV802 .hh-smart-trip-guide-top-v805 button{
+ background:var(--fgp-control,rgba(68,84,145,.82))!important;
+ color:var(--fgp-ink,#f6f8ff)!important;
+ border:1px solid var(--fgp-seam,rgba(168,198,243,.34))!important;
+}
+:root:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"]
+#hhTransitPanel #hhSmartHubDestinationV802 .hh-trip-flow-copy-v854{
+ border-bottom-color:var(--fgp-seam,rgba(168,198,243,.30))!important;
+}
