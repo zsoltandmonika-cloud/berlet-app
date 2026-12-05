@@ -1,10 +1,10 @@
 {
   "schemaVersion": "1.0",
   "project": "Léna Health Ecosystem / HealthHub",
-  "updatedAt": "2026-12-01",
+  "updatedAt": "2026-12-05",
   "liveBuild": "v380",
-  "currentFocus": "2026-12-01: SHO/HealthHub Responsive Journey – mobil, tablet, PC vizuálisan elfogadva (Golden Standard). A teljes rendszer funkcionális regressziója, CI és backup/recovery nem minősül lezártnak. Korábbi adatbiztonsági és QA kockázatok továbbra is nyitottak. Előző fókusz: 2026-11-12: Outlook kanonikus Dropbox natív GPS-cutover működik és felhasználói oldalról elfogadott; a legacy Gmail nem GPS Health/Activity/Sleep/Digital Wellbeing egyeztetés P0 nyitott. SHO Smart Trip V5 / Smart Match mobil QA; HealthHub Interfood Smart Lunch v1183 és Interfood Ételeim v1184 user-accepted, két Smart Action közös deduplikációja nyitott.",
-  "nextDevelopment": "2026-12-02 Stabilization & Quality Assurance: FREEZE → BACKUP → AUDIT → OPTIMIZE. P0 mentés/recovery; P1 navigáció, profil/nyelv, sync, teljesítmény és regresszió; P2 infrastruktúra/költség és Cookbook sablonok; P3 Léna Capital pilot. Új scope csak külön jóváhagyással. Korábbi nyitott QA: P0: legacy Gmail → Outlook nem GPS Health/Activity/Sleep adatrekonsziliáció és maradék írók igazolása, biztonságos backup után kivezetés. P1: Family Guard profiljelölő-rerender kéttelefonos QA; Smart Lunch + Ételeim cross-action duplikációvédelem; Smart Trip A terv és kitűzött útvonal e2e; Level 3/Timeline CI hibák külön triázs.",
+  "currentFocus": "2026-12-05: P0 felhasználói hiba rögzítve a normál BKK útvonaltervezőben (nem Smart Match): current GPS → célállomás útvonaltervezés statikus vázlatot ad, ellenőrzött indulási/érkezési idő és indítható útvonal nélkül. Gyökérok még nincs diagnosztizálva; kódmódosítás nem történt. A stabilizációs backup/recovery és adatbiztonsági kapuk érvényben maradnak.",
+  "nextDevelopment": "2026-12-05 prioritásfrissítés: FREEZE → BACKUP → AUDIT → OPTIMIZE. P0 elsőként a meglévő adatbiztonsági és helyreállítási kapuk (verziózott backup/recovery; legacy Gmail → Outlook nem-GPS Health/Activity/Sleep adatrekonsziliáció, maradék írók igazolása, régi adat/engedély törlése tilos az egyeztetés előtt). Ezt követő következő funkcionális P0: HH-BKK-CORE-001 – a normál BKK útvonaltervező helyreállítása (aktuális GPS → célállomás, ellenőrzött indulási/menetrendi adat, kiválasztható és indítható útvonal; kifejezetten külön a Smart Match-től). Csak ennek diagnózisa, javítása és mobilos elfogadási tesztje után folytatódjon a többi Smart Trip QA. Az Ad-hoc/Internal Journey későbbi stratégiai backlog marad, nem mostani fejlesztés. Új scope vagy kódmódosítás csak dokumentált terv és külön jóváhagyás után.",
   "syncStrategy": "Samsung Health → Health Connect → HealthHub Bridge → HealthHub",
   "fallbackStrategy": "Samsung Health ZIP / OMRON CSV csak történeti importhoz, recoveryhez és hibaelhárításhoz",
   "blockers": [
@@ -37,6 +37,11 @@
       "actionId": "HH-IF-202611-02",
       "label": "Interfood dupla naplózás",
       "detail": "Smart Lunch és mentett ételkártya kettős műveleti útvonalának közös idempotenciája még nincs bizonyítva."
+    },
+    {
+      "actionId": "HH-BKK-CORE-001",
+      "label": "BKK alap útvonaltervező",
+      "detail": "Felhasználói teszt: a normál BKK útvonaltervező current GPS → célállomás esetén statikus útvonalvázlatokat ad, nincs ellenőrzött indulási/érkezési idő, az útvonalkártya és az indítás szürkített. Ez nem Smart Match-hiba; P0 alapfunkció-helyreállítás."
     }
   ],
   "actions": [
@@ -2968,6 +2973,24 @@
       "targetDate": "2026-12-02",
       "actualDone": null,
       "notes": "User accepted plan. No new architecture or modules without approval; existing blockers remain open. No unverified completion or hour estimate."
+    },
+    {
+      "id": "HH-BKK-CORE-001",
+      "epic": "SH9 Tömegközlekedés · BKK",
+      "feature": "Core BKK Route Planner",
+      "title": "Restore basic BKK route planning from current GPS to selected destination",
+      "acceptanceCriteria": "From the current GPS origin and a selected destination, including a saved Smart Place, the BKK planner returns a usable itinerary with a clear distinction between verified live departures, timetable-based departures and unavailable data. The route card can be selected and the journey can be started. A static fallback must not be presented as a usable route or silently leave the user with disabled controls.",
+      "priority": "Critical",
+      "sprint": "Next P0 – Core BKK Route Planner",
+      "milestone": "Core BKK Route Planner Recovery",
+      "status": "Ready",
+      "progress": 0,
+      "storyPoints": null,
+      "owner": "Léna + Zsolt",
+      "dependency": "SHO-QA-202612-01",
+      "targetDate": null,
+      "actualDone": null,
+      "notes": "2026-12-05 user-reported P0 basic-function failure, explicitly NOT Smart Match. Screenshots show static route sketches, no verified departure/arrival times and disabled/greyed route-start controls. Reproduction destinations shown: Parliament Building / Kossuth Lajos tér and saved Smart Place 'Dávid & Anna Otthona'. Root cause not yet diagnosed; no code change made. Fix must follow a documented diagnosis, backup and approval gate."
     }
   ],
   "changeLog": [
@@ -3681,6 +3704,12 @@
       "version": "SHO/HealthHub logbook catch-up · 2026-11-16–2026-12-01",
       "type": "DOCUMENTATION / PROJECT CONTROL SYNC",
       "change": "Mérföldkőszintű catch-up, új logbook: healthhub/docs/SHO_HEALTHHUB_PROJECT_LOGBOOK_2026-12-01.md. Stabilization QA terv elfogadva. Hivatalos privát projektóra-export nem található a csatlakoztatott Analytics mappában, nincs kitalált backfill."
+    },
+    {
+      "date": "2026-12-05",
+      "version": "Core BKK Route Planner · P0 issue registered",
+      "type": "USER-REPORTED P0 / PLAN UPDATE ONLY",
+      "change": "A felhasználó jelezte, hogy a normál BKK útvonaltervező nem működik. A képernyőképeken statikus útvonalvázlat, ellenőrzött indulási/érkezési idő hiánya és szürkített/indíthatatlan útvonalkártya látható; példák: current GPS → Parlament / Kossuth Lajos tér, illetve mentett Smart Place. A hiba külön kezelendő a Smart Match motortól. HH-BKK-CORE-001 P0 feladatként rögzítve. Gyökérok nem ismert, javítás nem történt."
     }
   ],
   "liveBuildNote": "A liveBuild=v380 történeti Project Control gyűjtőcímke és NEM aktuális globális SHO/HealthHub verzió. 2026-11-12 mérföldkövek: HealthHub Smart Lunch v1183 és Interfood Ételeim v1184 főági PR-merge + user-accepted UI; egyéb modulok saját verziókon. Tényleges deployhoz ellenőrizd a main commitot, HTML script-include-okat és a telefonos használatot. Központi log: healthhub/docs/SHO_HEALTHHUB_PROJECT_LOGBOOK_2026-11-12.md.\n2026-12-01 Responsive checkpoint: 9d404a773883 (vizuális elfogadás); aktuális részletes log: healthhub/docs/SHO_HEALTHHUB_PROJECT_LOGBOOK_2026-12-01.md. Nincs új univerzális buildszám.",
