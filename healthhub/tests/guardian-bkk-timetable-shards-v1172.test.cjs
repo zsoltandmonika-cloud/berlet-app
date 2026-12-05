@@ -3,6 +3,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const crypto=require('node:crypto');
 const shards=require('../guardian/guardian-bkk-timetable-shards-v1172.js');
+const network=require('../guardian/guardian-smart-hub-network-v806.js');
 const matcher=require('../guardian/guardian-bkk-timetable-v859.js');
 const router=require('../guardian/guardian-smart-hub-router-v804.js');
 
@@ -185,6 +186,33 @@ test('v1172 backtracks when the earliest transfer cannot connect to the next leg
  const matches=matcher.findTimings(schedule,plan,{mode:'now'},5,now);
  assert.ok(matches.length>0);
  assert.deepEqual(matches[0].matchedLegs.map(x=>x.tripId),['first','fast-transfer','last-leg']);
+});
+
+test('v1180 end-to-end SHO planner path: BKK graph → exact timetable → selectable verified journey',async()=>{
+ const graphDoc={
+  schemaVersion:1,source:'BKK Zrt., CC BY 4.0',
+  generatedAt:new Date(now-5*60000).toISOString(),
+  routes:[{id:'260',mode:'bus',gtfsRouteId:'R260',direction:'0',headsign:'Érkező',
+   stops:[['STOP_A','Induló',47.510000,19.041000],['STOP_B','Érkező',47.520000,19.051000]]}]
+ };
+ const graph=network.validate(graphDoc,1);
+ assert.ok(graph);
+ const plans=network.plan(graph,
+  {name:'Induló cím',lat:47.510000,lng:19.041000},
+  {name:'Érkező cím',lat:47.520000,lng:19.051000},'transfers');
+ assert.ok(plans.length>0);
+ assert.equal(plans[0].legs[0].line.gtfsRouteId,'R260');
+ const {manifest,text}=fixture();
+ const schedule=await shards.loadForPlans(plans,{mode:'now'},{
+  manifest,baseUrl:'https://example.test/timetable/',
+  fetcher:async()=>({ok:true,status:200,text:async()=>text}),now
+ });
+ const timing=matcher.findTiming(schedule,plans[0],now);
+ assert.ok(timing);
+ const verified=router.verifiedTiming({...plans[0],timing},now);
+ assert.ok(verified);
+ assert.equal(timing.matchedLegs[0].routeId,'R260');
+ assert.equal(verified.durationMinutes,11);
 });
 
 test('v1172 exact route-ID timetable match produces a verified scheduled itinerary',async()=>{
