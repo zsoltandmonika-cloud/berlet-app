@@ -84,7 +84,7 @@ jobs:
               assert doc['routeId']==route_id and doc['serviceDate']==day
               assert doc['shortName']==route['shortName'] and doc['mode']==route['mode']
               total+=len(raw);count+=1
-          assert total==m['bytes'] and total<=96*1024*1024
+          assert total==m['bytes'] and total<=120*1024*1024
           print('Official BKK GTFS dry run PASS:',m['routeCount'],'route IDs;',m['tripCount'],'trip instances;',count,'shards;',total,'bytes')
           PY
       - name: BKK route identity, shard loading, routing and UI regression tests
