@@ -401,8 +401,9 @@ function renderGuide(){
    return match?{...option,timing:match}:option;
   })).slice(0,3);
   const coverage=$('hhSmartHubCoverageV806');
-  if(coverage)coverage.textContent=timetableManifest?'Teljes BKK menetrend · hivatalos GTFS':
-   broad?'BKK-hálózat · menetrendi ellenőrzés':'260 · 17 · 19 · hálózati adat még nincs';
+  if(coverage)coverage.textContent=timetableManifest&&broad?'Teljes BKK-hálózat + menetrend · hivatalos GTFS':
+   broad?'Teljes BKK-hálózat · menetrend betöltés alatt':
+   timetableManifest?'BKK-menetrend · korlátozott hálózat':'260 · 17 · 19 · hálózati adat még nincs';
 
   const timeMatches=plans.filter(p=>verifiedTiming(p)).length;
   note.textContent=plans.length?
