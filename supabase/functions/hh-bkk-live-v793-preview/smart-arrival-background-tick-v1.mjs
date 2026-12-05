@@ -10,7 +10,7 @@ function activation(row,now){
  if(!row||typeof row!=='object')return null;
  const a={id:row.id,userId:row.user_id,profile:row.profile_key,deviceId:row.device_id,enabled:row.state==='armed',routeKey:row.route_key,directionId:row.direction_id,stopId:row.stop_id,trigger:row.trigger_kind,armedAt:Date.parse(row.armed_at),expiresAt:Date.parse(row.expires_at)};
  // No expansion of the approved pilot recipient, line, direction or stops.
- if(!a.enabled||a.profile!=='zsolt'||!uuid(a.id)||!uuid(a.userId)||!uuid(a.deviceId)||!pilotScope(a,now)||!['approach','arrival'].includes(a.trigger)||!Number.isFinite(a.armedAt)||!Number.isFinite(a.expiresAt)||a.armedAt>now||a.expiresAt<=now||a.expiresAt-a.armedAt>7200000)return null;
+ if(!a.enabled||!['zsolt','monika'].includes(a.profile)||!uuid(a.id)||!uuid(a.userId)||!uuid(a.deviceId)||!pilotScope(a,now)||!['approach','arrival'].includes(a.trigger)||!Number.isFinite(a.armedAt)||!Number.isFinite(a.expiresAt)||a.armedAt>now||a.expiresAt<=now||a.expiresAt-a.armedAt>7200000)return null;
  return a;
 }
 export async function runArrivalTick({now,listActive,loadResolver,acquire,delivery,clock=Date.now,normalize=normalizeArrivalBatch}){
