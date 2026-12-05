@@ -64,7 +64,7 @@ test('client never requests permission or registers without an explicit enabled 
  assert.match(html,/id="ncPushEnable"/);
  assert.match(html,/id="ncPushDisable"/);
  assert.match(html,/id="ncPushTest"/);
- assert.match(html,/notification-push-v3\.js\?v=3/);
+ assert.match(html,/notification-push-v3\.js\?v=4/);
 });
 test('backend requires real JWT, explicit profile membership, restricts SSRF, and sends generic lockscreen text',()=>{
  assert.match(server,/admin\.auth\.getUser\(token\)/);
