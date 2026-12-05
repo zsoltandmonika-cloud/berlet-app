@@ -44,7 +44,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -64,6 +64,28 @@ jobs:
           node --check healthhub/guardian/guardian-bkk-timetable-v859.js
           node --check healthhub/guardian/guardian-bkk-timetable-shards-v1172.js
           node --check healthhub/guardian/guardian-smart-hub-router-v804.js
+      - name: Official BKK GTFS end-to-end dry run
+        run: |
+          python healthhub/guardian/build-bkk-routes-v790.py
+          python - <<'PY'
+          import hashlib,json,pathlib
+          root=pathlib.Path('healthhub/guardian/bkk-timetable-v1172')
+          m=json.loads((root/'manifest.json').read_text(encoding='utf-8'))
+          assert m['routeCount']>=100 and m['tripCount']>=1000
+          assert {'260','17','19'}.issubset({v['shortName'] for v in m['routes'].values()})
+          total=0;count=0
+          for route_id,route in m['routes'].items():
+            for day,meta in route['shards'].items():
+              raw=(root/meta['path']).read_bytes()
+              assert len(raw)==meta['bytes']
+              assert hashlib.sha256(raw).hexdigest()==meta['sha256']
+              doc=json.loads(raw)
+              assert doc['routeId']==route_id and doc['serviceDate']==day
+              assert doc['shortName']==route['shortName'] and doc['mode']==route['mode']
+              total+=len(raw);count+=1
+          assert total==m['bytes'] and total<=96*1024*1024
+          print('Official BKK GTFS dry run PASS:',m['routeCount'],'route IDs;',m['tripCount'],'trip instances;',count,'shards;',total,'bytes')
+          PY
       - name: BKK route identity, shard loading, routing and UI regression tests
         run: |
           node --test healthhub/tests/guardian-bkk-timetable-shards-v1172.test.cjs
