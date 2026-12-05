@@ -96,16 +96,26 @@
   });
   return syncQueue;
  }
- function stopShared(which){
-  if(!which||own()!==which)return syncQueue;
+ function canManageProfile(which){
+  const bound=own(),live=w?.HH_GUARDIAN_LIVE_V785;
+  return !!which&&(bound===which||(!bound&&!!live?.authenticated&&!!live?.familyAuthorized));
+ }
+ async function stopShared(which){
+  if(!canManageProfile(which))return {ok:false,reason:'not-authorized'};
+  if(stopPending.has(which))return {ok:false,reason:'pending'};
   stopPending.add(which);
-  syncQueue=syncQueue.catch(()=>{}).then(async()=>{
-   const c=client();
-   if(c&&own()===which){
-    try{await c.from(TABLE).delete().eq('profile_key',which)}catch(_){}
-   }
-  }).finally(()=>stopPending.delete(which));
-  return syncQueue;
+  try{
+   const c=client();if(!c)return {ok:false,reason:'not-authenticated'};
+   const {data,error}=await c.from(TABLE).delete()
+    .eq('profile_key',which).select('profile_key');
+   if(error)return {ok:false,error};
+   if(Array.isArray(data)&&data.some(row=>row.profile_key===which))return {ok:true};
+   const check=await c.from(TABLE).select('profile_key')
+    .eq('profile_key',which).maybeSingle();
+   if(check.error)return {ok:false,error:check.error};
+   return {ok:!check.data};
+  }catch(error){return {ok:false,error}}
+  finally{stopPending.delete(which)}
  }
  function choose(route,mode,selection='manual',onboard=true){
   const line=String(route||'').trim();
@@ -115,7 +125,11 @@
   const now=Date.now();
   active={profile:displayed(),route:line,mode,selection,
    onboard:!!onboard,started:now,expires:now+MAX_TIME};
-  waiting=false;stopPending.delete(active.profile);save();announce();send();
+  waiting=false;stopPending.delete(active.profile);save();
+  w?.dispatchEvent?.(new w.CustomEvent('hh-guardian-transit-explicit-selection-v862',{
+   detail:{profile:active.profile}
+  }));
+  announce();send();
   setNote((onboard?'Felszállás megjelölve: ':'Kiválasztott útvonal: ')+
    line+'. A járatszám saját választás, nem igazolt járműazonosítás.');
   return true;
@@ -127,11 +141,35 @@
   w?.HH_GUARDIAN_LIVE_FLOW_V863?.setPlannedLeg?.(leg);
   return choose(line.id,line.mode,'planned',false);
  }
- function stop(){
-  const prior=active?.profile;
-  active=null;waiting=false;remote.delete(prior);save();announce();
-  if(prior)stopShared(prior);
-  setNote('Utazási mód kikapcsolva.');
+ async function stop(){
+  const which=displayed();
+  if(stopPending.has(which))return false;
+  const local=active?.profile===which&&active.expires>Date.now()?active:null;
+  const current=getStatus(which);
+  if(!local&&!current){waiting=false;render();setNote('Nincs aktív utazás.');return false;}
+  const bound=own(),live=w?.HH_GUARDIAN_LIVE_V785;
+  if(bound&&bound!==which){setNote('Ez a készülék a másik profilhoz van rendelve.');return false;}
+  const canDelete=!!client()&&(bound===which||(!bound&&!!live?.authenticated&&!!live?.familyAuthorized));
+  if(current&&!local&&!canDelete){
+   setNote('A szerveres utazás lezárásához hitelesített családi hozzáférés szükséges.');
+   return false;
+  }
+  if(canDelete){
+   const result=await stopShared(which);
+   if(!result.ok){
+    await refresh();
+    setNote('A szerveres utazás lezárása nem sikerült. A státusz megmaradt.');
+    return false;
+   }
+  }else if(!local){
+   setNote('A szerveres utazás lezárásához bejelentkezés szükséges.');
+   return false;
+  }
+  if(active?.profile===which)active=null;
+  waiting=false;remote.delete(which);save();announce();
+  setNote(canDelete?'Utazás befejezve · szerverállapot törölve.':
+   'Utazás helyben befejezve · szerverkapcsolat nélkül.');
+  return true;
  }
  function nearestSegmentMeters(p,a,b){
   if(!p||!a||!b)return Infinity;
@@ -266,6 +304,7 @@
     .select('profile_key,route_id,mode,selection,onboard,started_at,expires_at')
     .eq('profile_key',selected).maybeSingle();
    if(error)return;
+   if(stopPending.has(selected))return;
    const checked=normalize(data);
    if(checked)remote.set(selected,checked);else remote.delete(selected);
    announce();
