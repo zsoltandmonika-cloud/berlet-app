@@ -45,36 +45,41 @@ def make_network(raw):
             if not rid or not short or len(short)>16 or short in NON_ROUTABLE:continue
             routes[rid]=(short,getmode(r))
         if not routes:raise ValueError("BKK GTFS has no routes")
-        counters=Counter()
-        representatives={}
+        # Read all active GTFS trips, then group by their actual directed stop
+        # sequence. Shape IDs are not enough: a route can have branches that
+        # share a shape or omit one, and those must not be silently discarded.
+        trip_meta={}
         for t in rows(z,"trips.txt"):
-            rid=t.get("route_id")
+            rid=(t.get("route_id") or "").strip()
             if rid not in routes:continue
-            trip=t.get("trip_id")
+            trip=(t.get("trip_id") or "").strip()
             if not trip:continue
-            key=(rid,str(t.get("direction_id") or "0"),t.get("shape_id") or "")
-            counters[key]+=1
-            representatives.setdefault(key,(trip,(t.get("trip_headsign") or "")[:100]))
-        # Retain every distinct GTFS route/direction/shape pattern. The
-        # timetable matcher later confirms that a selected trip actually serves
-        # the exact boarding and alighting stop IDs.
-        trips={}
-        for key in sorted(counters,key=lambda item:(-counters[item],item)):
-            rid,direction,_shape=key
-            trip,headsign=representatives[key]
-            trips[trip]=(rid,direction,headsign)
-        if not trips:raise ValueError("BKK GTFS missing official stop patterns")
+            if trip in trip_meta:raise ValueError("Duplicate BKK GTFS trip_id")
+            trip_meta[trip]=(rid,str(t.get("direction_id") or "0"),
+                             (t.get("trip_headsign") or "")[:100])
+        if not trip_meta:raise ValueError("BKK GTFS missing official trips")
+        if len(trip_meta)>1000000:raise ValueError("BKK GTFS trip count exceeds safe network build limit")
         stopseq=defaultdict(list)
         for st in rows(z,"stop_times.txt"):
             trip=st.get("trip_id")
-            if trip not in trips:continue
+            if trip not in trip_meta:continue
             try:
                 seq=int(st["stop_sequence"])
                 stopid=st["stop_id"]
                 if not stopid:continue
                 stopseq[trip].append((seq,stopid))
             except (KeyError,ValueError):pass
-        wanted={id for entries in stopseq.values() for _,id in entries}
+        pattern_counts=Counter()
+        for trip,(rid,direction,headsign) in trip_meta.items():
+            ordered_ids=[]
+            for _,sid in sorted(stopseq.get(trip,())):
+                if sid and (not ordered_ids or ordered_ids[-1]!=sid):
+                    ordered_ids.append(sid)
+            if len(ordered_ids)<2:continue
+            pattern_counts[(rid,direction,tuple(ordered_ids),headsign)]+=1
+        if not pattern_counts:raise ValueError("BKK GTFS missing valid directed stop patterns")
+        wanted={sid for (_rid,_direction,sequence,_headsign) in pattern_counts
+                for sid in sequence}
         stops={}
         for st in rows(z,"stops.txt"):
             sid=st.get("stop_id")
@@ -85,17 +90,12 @@ def make_network(raw):
                 stops[sid]=[sid,(st.get("stop_name") or "")[:90],round(lat,6),round(lng,6)]
             except (KeyError,ValueError):continue
         output=[]
-        seen_patterns=set()
-        for trip,(rid,direction,headsign) in trips.items():
-            seq=sorted(stopseq.get(trip,()))
-            ordered=[]
-            for _,sid in seq:
-                if sid in stops and (not ordered or ordered[-1][0]!=sid):
-                    ordered.append(stops[sid])
+        for (rid,direction,sequence,headsign),frequency in sorted(
+                pattern_counts.items(),
+                key=lambda item:(-item[1],item[0][0],item[0][1],item[0][3],item[0][2])):
+            if any(sid not in stops for sid in sequence):continue
+            ordered=[stops[sid] for sid in sequence]
             if len(ordered)<2:continue
-            signature=(rid,direction,tuple(stop[0] for stop in ordered))
-            if signature in seen_patterns:continue
-            seen_patterns.add(signature)
             short,mode=routes[rid]
             output.append({"id":short,"mode":mode,"direction":direction,
                 "gtfsRouteId":rid,"headsign":headsign,"stops":ordered})
