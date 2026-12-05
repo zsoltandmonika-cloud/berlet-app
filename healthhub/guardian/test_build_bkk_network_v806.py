@@ -43,6 +43,8 @@ class NetworkTests(unittest.TestCase):
         self.assertEqual([st[0] for st in bus["stops"]],["A","B","C"])
         self.assertEqual(bus["stops"][0][2:],[47.51,19.041])
         self.assertEqual(bus["headsign"],"Végállomás")
+        self.assertEqual(bus["gtfsRouteId"],"0")
+        self.assertEqual(bus["direction"],"0")
         self.assertEqual(len(json.dumps(network,ensure_ascii=False))>0,True)
     def test_missing_stops_fails_closed(self):
         with zipfile.ZipFile(io.BytesIO(build())) as z:
