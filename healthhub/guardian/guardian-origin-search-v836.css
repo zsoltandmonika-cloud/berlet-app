@@ -82,36 +82,28 @@
  #guardianMapOriginInputV836{font-size:11px;padding:0 6px!important}
 }
 
-/* v1166: keep the primary GPS action ABOVE the bottom origin field on phones and PCs.
- * v1165 placed it below, underneath the phone's navigation area.
- * v1165: one clearly labelled current-location action on immersive origin
- * search. Floats BELOW the existing Golden Glass row, never shrinks its input.
- * No GPS tracking, routing, map, or saved-place CSS is touched. */
+/* v1182: embedded GPS affordance, no floating duplicate. */
+#guardianMapOriginV836 .hh-origin-input-wrap-v1182{
+ position:relative;flex:1;min-width:0;display:flex;align-items:center;
+}
+#guardianMapOriginV836 .hh-origin-input-wrap-v1182 #guardianMapOriginInputV836{
+ padding-right:45px!important;
+}
 .map-card.hh-map-full-v819.hh-map-has-destination-v836 #guardianMapOriginGpsV1165{
- position:absolute!important;top:auto!important;
- left:50%!important;right:auto!important;bottom:calc(100% + 9px)!important;
- transform:translateX(-50%)!important;
- display:flex!important;align-items:center!important;justify-content:center!important;
- white-space:nowrap!important;
- width:max-content!important;min-width:156px!important;max-width:calc(100vw - 24px)!important;
- height:37px!important;min-height:37px!important;
- padding:0 16px!important;
- border:1px solid var(--hh-origin-border)!important;border-radius:12px!important;
- background:var(--hh-origin-tint)!important;color:#fff!important;
- font:800 13px/1.2 system-ui,sans-serif!important;
- box-shadow:0 5px 15px rgba(5,19,42,.42),inset 0 1px rgba(255,255,255,.3)!important;
- -webkit-backdrop-filter:blur(14px)!important;backdrop-filter:blur(14px)!important;
- z-index:34!important;cursor:pointer!important;touch-action:manipulation
+ position:absolute!important;right:2px!important;top:50%!important;
+ transform:translateY(-50%)!important;
+ display:grid!important;place-items:center!important;
+ width:39px!important;min-width:39px!important;height:39px!important;min-height:39px!important;
+ padding:0!important;border:0!important;border-radius:10px!important;
+ background:transparent!important;color:#fff!important;
+ font:800 22px/1 system-ui,sans-serif!important;
+ cursor:pointer!important;touch-action:manipulation;z-index:2;
 }
-#guardianMapOriginGpsV1165:focus-visible{outline:2px solid #fff!important;outline-offset:2px!important}
-#guardianMapOriginGpsV1165:disabled{opacity:.8!important;cursor:progress!important}
-.map-card.hh-map-full-v819.hh-origin-typing-v836 #guardianMapOriginGpsV1165,
-.map-card.hh-map-full-v819 #guardianMapOriginV836:has(#guardianMapOriginResultsV836:not([hidden])) #guardianMapOriginGpsV1165{
- display:none!important
-}
+#guardianMapOriginGpsV1165:focus-visible{outline:2px solid #fff!important;outline-offset:-2px!important}
+#guardianMapOriginGpsV1165:disabled{opacity:.65!important;cursor:progress!important}
 #guardianMapOriginGpsStatusV1165{
  position:absolute!important;left:0!important;right:0!important;
- bottom:calc(100% + 54px)!important;z-index:35!important;
+ bottom:calc(100% + 8px)!important;z-index:35!important;
  box-sizing:border-box!important;width:100%!important;
  border:1px solid var(--hh-origin-border)!important;
  border-radius:13px!important;
@@ -128,14 +120,6 @@
 #guardianMapOriginGpsStatusV1165[data-state="error"]{
  border-color:rgba(255,185,166,.8)!important;color:#ffe9e4!important
 }
-@media(max-width:385px){
- .map-card.hh-map-full-v819.hh-map-has-destination-v836 #guardianMapOriginGpsV1165{
-  min-width:138px!important;height:36px!important;min-height:36px!important;
-  font-size:12px!important
- }
-}
-
-
 /* v1168 · A one-tap, Google Maps-like choice. No technical dialogs.
  * Status is a discreet, single-line notice ONLY when browser GPS fails. */
 #guardianMapOriginGpsStatusV1165{
@@ -147,17 +131,11 @@
  border-radius:12px!important;
 }
 #guardianMapOriginGpsStatusV1165[hidden]{display:none!important}
-.map-card.hh-map-full-v819.hh-map-has-destination-v836 #guardianMapOriginGpsV1165{
- min-width:165px!important;max-width:calc(100vw - 24px)!important;
- width:auto!important;min-height:41px!important;
- padding:0 14px!important;font-size:13px!important;
-}
-
 /* v1169 · My Location stays on map: compact nearby BKK stop chooser.
    Stops are verified static GTFS locations. Distances are STRAIGHT-LINE. */
 .map-card.hh-map-full-v819.hh-map-has-destination-v836 #guardianMapNearbyStopsV1169{
  position:absolute!important;left:50%!important;right:auto!important;
- bottom:calc(100% + 61px)!important;top:auto!important;
+ bottom:calc(100% + 9px)!important;top:auto!important;
  transform:translateX(-50%)!important;z-index:36!important;
  display:flex!important;flex-direction:column!important;gap:5px!important;
  width:min(84vw,340px)!important;max-width:calc(100vw - 22px)!important;

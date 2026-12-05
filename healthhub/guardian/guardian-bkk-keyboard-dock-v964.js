@@ -108,7 +108,8 @@
    // Capture also handles a tap swallowed by the new Golden grid.
    if(row){
     row.addEventListener('pointerdown',trigger,{capture:true,passive:false});
-    row.addEventListener('click',()=>{
+    row.addEventListener('click',event=>{
+     if(event.target.closest('button'))return;
      if(!active&&!closing&&mobile())open(kind);
     });
    }

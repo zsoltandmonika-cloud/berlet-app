@@ -333,7 +333,7 @@
   }
   input.addEventListener('focus',onFocus);
   input.addEventListener('input',()=>{
-   clearPrevious();stop();
+   gpsRouteRequested=false;clearPrevious();stop();
    const locals=saved(input.value);showResults(locals);
    const value=g()?.queryText(input.value);
    if(!value){tell(locals.length?'Mentett helyek, koppints a címre.':'Kiindulási pont keresése.');return}
@@ -346,29 +346,25 @@
   input.addEventListener('blur',()=>{
    blurTimer=w.setTimeout(()=>{blurTimer=null;hideKeyboardMode()},300);
   });
-  // v1168: one-tap location. Show the named verified profile when available,
-  // otherwise request the physical phone's browser GPS only once. No tech story.
-  const namedProfileOrigin=()=>{
-   const selected=profile(),owner=selected==='m'?'monika':'zsolt';
-   const live=w.HH_GUARDIAN_LIVE_V785;
-   const allowed=!!(live?.authenticated&&(live.familyAuthorized||live.boundProfile===owner));
-   return profileOrigin(w.HH_GUARDIAN_PROFILE_FOLLOW_V837?.latestAuthorizedSelectedFix,
-    selected,allowed);
-  };
+  // v1182: "Jelenlegi pozícióm" is always THIS device's browser GPS.
+  // Never substitute a different family member's shared coordinates.
+  let gpsRouteRequested=false;
   function gpsLabel(){
    if(!gps||gps.disabled)return;
-   const here=namedProfileOrigin();
-   gps.textContent=here?'📍 '+here.name:'📍 Jelenlegi helyem';
-   gps.title=here?'Indulás a kiválasztott profil friss helyéről':
-    'A telefon aktuális pozíciója';
-   gps.setAttribute('aria-label',here?
-    here.name+' · megosztott profilhely használata indulásként':
-    'A telefon saját GPS-helyének használata indulásként');
+   gps.textContent='⌖';
+   gps.title='Jelenlegi pozícióm · útvonaltervezés';
+   gps.setAttribute('aria-label','Jelenlegi pozícióm használata és útvonaltervezés');
   }
   function showRoute(){
-   // Map-first UX. Selecting My Location shows actual nearby stops instead
-   // of automatically scrolling to an empty static journey result section.
-   if(origin)showNearby(origin);
+   if(!origin)return;
+   if(!destination){showNearby(origin);return}
+   // v806 already submitted both verified coordinates to the single router.
+   // Reveal the planner even while data loads or if no verified route exists.
+   clearNearby();stop();clearHits();input.blur();hideKeyboardMode();
+   $('guardianMapSearchExitV819')?.click();
+   w.setTimeout(()=>$('hhSmartHubTripPlansV804')?.scrollIntoView?.({
+    behavior:'smooth',block:'nearest'
+   }),120);
   }
   function gpsNotice(kind,text){
    if(!gps||!gpsStatus)return;
@@ -378,44 +374,42 @@
    gpsStatus.textContent=text;
    gpsStatus.dataset.state=kind;
    gpsStatus.hidden=kind!=='error';
-   if(kind==='loading')gps.textContent='📍 Helykeresés…';
+   if(kind==='loading')gps.textContent='…';
    else gpsLabel();
   }
   if(gps&&gpsStatus){
    gpsLabel();
    gps.addEventListener('click',()=>{
     if(gps.disabled)return;
-    const saved=namedProfileOrigin();
-    if(saved){
-     // The button is labelled "Zsolt helye" / "Mónika helye":
-     // one explicit tap authorizes its use as a departure point.
-     stop();clearHits();hideKeyboardMode();clearGpsTimeout();
-     if(select(saved,{keepMapAtOrigin:true})){
-      gpsNotice('success','');
-      showRoute();
-     }else gpsNotice('error','Nem sikerült beállítani az indulási helyet.');
-     return;
-    }
     const original=$('hhSmartHubCurrentPositionV860');
     if(!original||typeof original.click!=='function'||original.disabled){
      gpsNotice('error','Hely nem érhető el. Válassz címet vagy megállót.');
      return;
     }
+    gpsRouteRequested=true;
     stop();clearHits();hideKeyboardMode();
     if(typeof input.blur==='function')input.blur();
     gpsNotice('loading','Helyzet keresése…');
     gpsTimeout=w.setTimeout(()=>{
      gpsTimeout=null;
-     if(gpsStatus.dataset.state==='loading')
+     if(gpsStatus.dataset.state==='loading'){
+      gpsRouteRequested=false;
       gpsNotice('error','Hely nem érhető el. Válassz címet vagy megállót.');
+     }
     },16000);
     original.click();
    });
    w.addEventListener('hh-guardian-origin-gps-status-v1165',event=>{
     const kind=event?.detail?.kind;
     if(kind==='loading')gpsNotice('loading','Helyzet keresése…');
-    else if(kind==='success'){gpsNotice('success','');showRoute()}
-    else if(kind==='error')gpsNotice('error','Hely nem érhető el. Válassz címet vagy megállót.');
+    else if(kind==='success'){
+     const requested=gpsRouteRequested;gpsRouteRequested=false;
+     gpsNotice('success','');
+     if(requested&&card.classList.contains('hh-map-full-v819'))showRoute();
+    }else if(kind==='error'){
+     gpsRouteRequested=false;
+     gpsNotice('error','Hely nem érhető el. Válassz címet vagy megállót.');
+    }
    });
    w.addEventListener('focus',gpsLabel);
    w.addEventListener('hh-transit-network-ready-v862',()=>{
@@ -443,8 +437,8 @@
    }
   });
   const reset=()=>{
-   clearNearby();clearGpsTimeout();stop();clearHits();destination=null;origin=null;input.value='';
-   if(gps){gps.disabled=false;gps.setAttribute('aria-busy','false');gps.textContent='📍 Jelenlegi helyem';gpsLabel()}
+   gpsRouteRequested=false;clearNearby();clearGpsTimeout();stop();clearHits();destination=null;origin=null;input.value='';
+   if(gps){gps.disabled=false;gps.setAttribute('aria-busy','false');gps.textContent='⌖';gpsLabel()}
    if(gpsStatus){gpsStatus.hidden=true;gpsStatus.textContent=''}
    input.classList.remove('hh-origin-confirmed-v836');
    go.textContent='⌕';go.title='Kiindulási pont keresése';
@@ -466,5 +460,5 @@
   if(w.document.readyState==='loading')w.document.addEventListener('DOMContentLoaded',init);
   else init();
  }
- return {verified,displayName,profileOrigin,nearestStops,scheduledStopDepartures,init,version:'1170'};
+ return {verified,displayName,profileOrigin,nearestStops,scheduledStopDepartures,init,version:'1182'};
 });
