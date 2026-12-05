@@ -52,7 +52,8 @@
   for(const trip of schedule.trips){
    const tripRouteId=String(trip.routeId||'');
     const routeMatch=tripRouteId?tripRouteId===routeId:
-     String(trip.line||'')===shortName&&(!mode||!trip.mode||String(trip.mode)===mode);
+     !leg.line.gtfsRouteId&&String(trip.line||'')===shortName&&
+      (!mode||!trip.mode||String(trip.mode)===mode);
     if(!routeMatch)continue;
    let board=null;
    for(const stop of trip.stops){
