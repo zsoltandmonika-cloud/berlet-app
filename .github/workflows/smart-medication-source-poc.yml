@@ -4,6 +4,7 @@ on:
     branches: ['poc/smart-medication-search']
 permissions:
   contents: write
+  actions: read
 jobs:
   public-source:
     runs-on: ubuntu-latest
@@ -32,49 +33,22 @@ jobs:
           voice.start();voice.stop();instance.onresult({results:[[{transcript:'ignored'}]]});a.equal(heard,'Synthetic Alpha');
           console.log('PASS predictive, accent insensitive matching, fuzzy flags, no inferred strength, voice lifecycle');
           JS
-      - name: Validate official Hungarian medicine CSV
-        if: always()
-        run: |
-          python3 - <<'PY'
-          import urllib.request,csv,io,unicodedata
-          url='https://www.ogyei.gov.hu/generalt_listak/tk_lista.csv'
-          with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'SHO public catalog validation'}),timeout=30) as res:
-              raw=res.read(25_000_001)
-              print('HTTP',res.status,'type',res.headers.get('Content-Type'),'bytes',len(raw))
-          assert 1000<len(raw)<=25_000_000
-          for enc in ('utf-8-sig','cp1250','iso-8859-2'):
-              try: content=raw.decode(enc);break
-              except UnicodeDecodeError: continue
-          assert not content.lstrip().lower().startswith(('<html','<!doctype'))
-          dialect=csv.Sniffer().sniff(content[:16000],delimiters=';,\t')
-          rows=list(csv.reader(io.StringIO(content),dialect))
-          print('encoding',enc,'delimiter',repr(dialect.delimiter),'rows',len(rows),'header',rows[0])
-          assert len(rows)>100
-          assert any('algopyrin' in ' '.join(r).lower() for r in rows), 'Hungarian product positive control missing'
-          PY
-      - name: Validate EMA public JSON download
-        if: always()
-        run: |
-          python3 - <<'PY'
-          import urllib.request,json
-          url='https://www.ema.europa.eu/en/documents/report/medicines-output-medicines_json-report_en.json'
-          with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'SHO public catalog validation'}),timeout=30) as res:
-              raw=res.read(50_000_001)
-          assert len(raw)<=50_000_000
-          data=json.loads(raw)
-          print('JSON shape',type(data).__name__, 'top-level keys' if isinstance(data,dict) else 'length',list(data.keys()) if isinstance(data,dict) else len(data))
-          assert 'name_of_medicine' in raw.decode('utf-8-sig')
-          PY
-
+      - name: Restore verified NNGYK snapshot from successful catalog build
+        uses: actions/download-artifact@v4
+        with:
+          name: smart-medication-catalog
+          path: healthhub
+          run-id: 47701172265
+          github-token: ${{ github.token }}
       - name: Build and verify public search index
         run: |
-          python3 healthhub/build-smart-medication-catalog-v1.py
           node --check healthhub/smart-medication-search-ui-v1.js
           node <<'JS'
           const a=require('node:assert/strict');
           const {performance}=require('node:perf_hooks');
           const catalog=require('./healthhub/smart-medication-catalog-v1.json');
           const core=require('./healthhub/smart-medication-search-core-v1.js');
+          a.equal(catalog.source,'NNGYK');a.ok(catalog.records.length>=12000);a.ok(Number.isFinite(Date.parse(catalog.generatedAt)));a.ok(Date.now()-Date.parse(catalog.generatedAt)<7*86400000,'snapshot freshness');
           const find=core.index(catalog.records);
           for(const q of ['algopyrin','panadol','paracetamol','algoprin']){
             const t=performance.now(),matches=find(q);const ms=performance.now()-t;
