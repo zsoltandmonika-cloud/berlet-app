@@ -45,7 +45,7 @@
   #shoMedSearchV1 .smPhoto{margin:0;min-height:110px;display:grid;place-items:center;gap:8px;border:1px solid var(--edge);border-radius:16px;padding:12px;background:#ffffff08} #shoMedSearchV1 .smPhoto img{max-width:100%;width:auto;height:auto;max-height:210px;object-fit:contain;background:#fff;border-radius:8px} #shoMedSearchV1 .smPhoto figcaption{font-size:12px;color:var(--accent)} #shoMedSearchV1 .smDetail{display:grid;gap:12px} #shoMedSearchV1 .smDetail[hidden],#shoMedSearchV1 .smList[hidden]{display:none}
   `;d.head.append(css);
   dialog=el('dialog');dialog.id='shoMedSearchV1';dialog.setAttribute('aria-label','Smart Medication Search');
-  const shell=el('div',null,'smShell'),header=el('header'),close=button('‹',()=>dialog.close());
+  const shell=el('div',null,'smShell'),header=el('header'),close=button('‹',()=>{if(!detail.hidden){draw(false);dialog.scrollTop=0;return}dialog.close()});
   close.setAttribute('aria-label',tr('Vissza','Back'));header.append(close,el('h1','✦ Smart Medication Search'));shell.append(header);
   const form=el('form',null,'smBar');input=el('input');input.type='search';input.autocomplete='off';input.maxLength=100;input.placeholder=tr('Keresés','Search');input.setAttribute('aria-label',input.placeholder);
   const clear=button('×',()=>{input.value='';draw(false);input.focus()});clear.setAttribute('aria-label',tr('Törlés','Clear'));
@@ -105,7 +105,7 @@
  function show(record){
   list.hidden=true;detail.hidden=false;detail.replaceChildren();
   const refs=w.SHO_MED_PUBLIC_REFERENCE_V1,exact={name:record.name},links=refs?.productLinks(exact),photo=refs?.autoPhoto(exact),reference=refs?.publicReference(exact);
-  detail.append(button(tr('‹ Találatok','‹ Results'),()=>draw(false)),el('h2',record.name));
+  detail.append(el('h2',record.name));status.textContent=tr('Készítményadatlap · NNGYK','Product details · NNGYK');dialog.scrollTop=0;
   const figure=el('figure',null,'smPhoto');const label=el('figcaption',tr('Nincs ellenőrzött termékfotó.','No verified product photo.'));
   figure.append(label);
   if(photo){const img=el('img');img.alt=record.name;img.referrerPolicy='no-referrer';img.addEventListener('load',()=>{label.textContent=tr('Referenciafotó: ','Reference photo: ')+photo.source+' · '+photo.market+' · '+photo.pack+' db'});img.addEventListener('error',()=>{img.remove();label.textContent=tr('A referenciafotó nem tölthető be.','Reference photo could not load.')});figure.prepend(img);img.src=photo.url}
