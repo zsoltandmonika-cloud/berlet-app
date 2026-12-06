@@ -33,6 +33,7 @@ jobs:
           console.log('PASS predictive, accent insensitive matching, fuzzy flags, no inferred strength, voice lifecycle');
           JS
       - name: Validate official Hungarian medicine CSV
+        if: always()
         run: |
           python3 - <<'PY'
           import urllib.request,csv,io,unicodedata
@@ -52,6 +53,7 @@ jobs:
           assert any('algopyrin' in ' '.join(r).lower() for r in rows), 'Hungarian product positive control missing'
           PY
       - name: Validate EMA public JSON download
+        if: always()
         run: |
           python3 - <<'PY'
           import urllib.request,json
