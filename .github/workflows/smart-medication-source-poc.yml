@@ -120,11 +120,15 @@ jobs:
                 const refs=await page.evaluate(()=>({plain:SHO_MED_PUBLIC_REFERENCE_V1.productLinks({name:'ALGOPYRIN 500 mg tabletta'}).official,film:SHO_MED_PUBLIC_REFERENCE_V1.productLinks({name:'ALGOPYRIN 500 mg filmtabletta'}).official,ambiguous:SHO_MED_PUBLIC_REFERENCE_V1.productLinks({name:'ALGOPYRIN 500 mg'}).official,photo:SHO_MED_PUBLIC_REFERENCE_V1.autoPhoto({name:'TOLURA 40 mg tabletta'})?.id}));
                 a.ok(refs.plain.endsWith('18954'));a.ok(refs.film.endsWith('221373'));a.equal(refs.ambiguous,'');a.equal(refs.photo,'57705');
                 a.deepEqual(await page.evaluate(()=>vibes),[35,35]);
-                await dialog.locator('button[aria-label="Hangalapú keresés"]').click();
+                const mic=dialog.locator('#shoMedSearchMicV1');
+                a.equal(await mic.getAttribute('aria-label'),'Hangalapú keresés');
+                a.equal(await mic.isEnabled(),true,'mock recognition is supported');
+                await mic.click({timeout:5000});
                 a.equal(await input.inputValue(),'Panadol');
                 a.deepEqual(await page.evaluate(()=>vibes),[35,35,12,35]);
                 await page.evaluate(()=>window.dispatchEvent(new Event('healthhub:profile-changed')));
                 await dialog.waitFor({state:'hidden'});
+                await page.waitForFunction(()=>document.querySelector('#shoMedSearchV1 input').value==='');
                 a.equal(await input.inputValue(),'');
                 a.deepEqual(errors,[]);
                 await page.close();
