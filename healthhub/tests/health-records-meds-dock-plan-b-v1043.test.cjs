@@ -4,7 +4,7 @@ const fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(__dirname,'../..');
 const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 
-test('Leletek + Gyógyszerek render the same working search in Hero and Golden Dock BELOW',()=>{
+test('Leletek hero search, shared medication search/add row and Golden Dock BELOW',()=>{
  const js=read('sh9/shared/sh9-golden-controls-v1.js');
  const h=read('healthhub/index.html');
  const search=read('healthhub/health-records-hero-search-v1016.js');
@@ -17,7 +17,7 @@ test('Leletek + Gyógyszerek render the same working search in Hero and Golden D
  assert.match(search,/search\.parentNode!==hero/);
  assert.match(search,/hero\.appendChild\(search\)/);
  assert.match(search,/input\.placeholder=records\?/);
- assert.match(h,/health-records-hero-search-v1016\.js\?v=1017-en-search/);
+ assert.match(h,/health-records-hero-search-v1016\.js\?v=1018-med-search-add/);
  assert.match(h,/health-records-meds-plan-b-v1043\.css\?v=1045-centered-search/);
  assert.equal((h.match(/sh9-golden-controls-v1\.js\?v=1043-records-meds-dock-plan-b/g)||[]).length,2);
  assert.equal((h.match(/sh9-golden-controls-v1\.css\?v=1043-records-meds-dock-plan-b/g)||[]).length,2);
@@ -29,7 +29,12 @@ test('Leletek + Gyógyszerek render the same working search in Hero and Golden D
 
  assert.match(css,/height:34px!important/);
 
- // Both pages share the same original search, now 75% of its previous width.
+ // Only the records hero retains the 75%-width search presentation.
+ assert.match(search,/medications&&medicationRow\(page,search,input\)/);
+ assert.match(search,/move\(row,search,add\)/);
+ assert.match(search,/grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+ assert.match(search,/input\.placeholder=en\(\)\?'Search':'Keresés'/);
+ assert.match(search,/move\(hero,search,null\)/);
  assert.match(css,/width:min\(178\.5px,calc\(75% - 108\.75px\)\)!important/);
  assert.match(css,/max-width:calc\(75% - 108\.75px\)!important/);
  assert.match(css,/top:4px!important/); // Narrow device: was 9px.
