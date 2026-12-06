@@ -5,12 +5,17 @@
 })(typeof globalThis==='object'?globalThis:this,function(){
  'use strict';
  const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/\s+/g,' ');
- function distance(a,b){
-  let prev=Array.from({length:b.length+1},(_,i)=>i);
-  for(let i=1;i<=a.length;i++){
-   const row=[i];for(let j=1;j<=b.length;j++)row[j]=Math.min(row[j-1]+1,prev[j]+1,prev[j-1]+(a[i-1]!==b[j-1]));
-   prev=row;
-  }return prev[b.length];
+ // A bounded one-edit check, O(n), rather than allocating a DP matrix for every token.
+ function withinOne(a,b){
+  if(Math.abs(a.length-b.length)>1)return false;
+  let i=0,j=0,edits=0;
+  while(i<a.length&&j<b.length){
+   if(a[i]===b[j]){i++;j++;continue}
+   if(++edits>1)return false;
+   if(a.length>=b.length)i++;
+   if(b.length>=a.length)j++;
+  }
+  return edits+(a.length-i)+(b.length-j)<=1;
  }
  function index(rows){
   const entries=(Array.isArray(rows)?rows:[]).filter(r=>r&&typeof r.name==='string'&&r.name.trim()).map(r=>({record:r,name:norm(r.name),ingredient:norm(r.ingredient),tokens:norm(r.name+' '+(r.ingredient||'')).split(/\s+/)}));
@@ -21,7 +26,7 @@
    for(const e of entries){
     let rank=e.name===q?0:e.name.startsWith(q)?1:e.ingredient.startsWith(q)?2:e.name.includes(q)||e.ingredient.includes(q)?3:Infinity;
     if(!numeric&&!Number.isFinite(rank)&&q.length>=4&&!q.includes(' ')){
-     if(e.tokens.some(t=>t.length>=4&&[q.length-1,q.length,q.length+1].some(n=>distance(q,t.slice(0,n))<=1)))rank=4;
+     if(e.tokens.some(t=>t.length>=4&&[q.length-1,q.length,q.length+1].some(n=>withinOne(q,t.slice(0,n)))))rank=4;
     }
     if(Number.isFinite(rank))scored.push({record:e.record,rank,fuzzy:rank===4});
    }
