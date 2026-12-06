@@ -49,8 +49,8 @@
   close.setAttribute('aria-label',tr('Vissza','Back'));header.append(close,el('h1','✦ Smart Medication Search'));shell.append(header);
   const form=el('form',null,'smBar');input=el('input');input.type='search';input.autocomplete='off';input.maxLength=100;input.placeholder=tr('Keresés','Search');input.setAttribute('aria-label',input.placeholder);
   const clear=button('×',()=>{input.value='';draw(false);input.focus()});clear.setAttribute('aria-label',tr('Törlés','Clear'));
-  mic=button('🎙',()=>{if(mic.getAttribute('aria-pressed')==='true'){resetVoice();return}if(!voice)return;unlock();vibration(12);mic.setAttribute('aria-pressed','true');if(!voice.start())mic.setAttribute('aria-pressed','false')});
-  mic.setAttribute('aria-label',tr('Hangalapú keresés','Voice search'));mic.setAttribute('aria-pressed','false');
+  mic=button('🎙',()=>{if(mic.getAttribute('aria-pressed')==='true'){voice?.stop();mic.setAttribute('aria-pressed','false');return}if(!voice)return;unlock();vibration(12);mic.setAttribute('aria-pressed','true');if(!voice.start())mic.setAttribute('aria-pressed','false')});
+  mic.id='shoMedSearchMicV1';mic.setAttribute('aria-label',tr('Hangalapú keresés','Voice search'));mic.setAttribute('aria-pressed','false');
   submit=el('button','🔎');submit.type='submit';submit.setAttribute('aria-label',tr('Keresés','Search'));
   form.append(input,clear,mic,submit);shell.append(form);
   status=el('p',null,'smStatus');status.setAttribute('role','status');shell.append(status);
@@ -62,7 +62,7 @@
  }
  function voiceSetup(){
   resetVoice();voice=core.voice(w,{language:en()?'en':'hu',onText:t=>{if(!dialog.open)return;input.value=t;draw(true)},onError:()=>{status.textContent=tr('A hangkeresés nem érhető el. Gépeléssel folytatható.','Voice search unavailable. Continue by typing.')},onEnd:()=>mic.setAttribute('aria-pressed','false')});
-  mic.disabled=!voice.supported;mic.title=tr('A beszédfelismeréshez a böngésző külső szolgáltatást használhat.','Speech recognition may use an external browser service.');
+  mic.disabled=!voice.supported;mic.setAttribute('aria-label',tr('Hangalapú keresés','Voice search'));mic.title=tr('A beszédfelismeréshez a böngésző külső szolgáltatást használhat.','Speech recognition may use an external browser service.');
  }
  async function catalog(){
   if(find)return;if(loading)return loading;
