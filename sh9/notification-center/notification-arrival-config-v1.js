@@ -33,7 +33,7 @@ function notificationText(x){
 function normalize(x){
  if(!x||typeof x.id!=='string'||!/^[a-zA-Z0-9-]{1,80}$/.test(x.id))return null;
  const str=(s,n)=>typeof s==='string'?s.slice(0,n):'';
- return {id:x.id,routeKey:str(x.routeKey,50),direction:x.direction===1?1:0,stopId:str(x.stopId,50),routeLabel:str(x.routeLabel,80),headsign:str(x.headsign,120),stopName:str(x.stopName,150),trigger:x.trigger==='approach'?'approach':'arrival',repeat:['once','weekdays','daily'].includes(x.repeat)?x.repeat:'once',date:/^\d{4}-\d{2}-\d{2}$/.test(x.date||'')?x.date:'',start:/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(x.start||'')?x.start:'07:00',end:/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(x.end||'')?x.end:'08:00',sound:x.sound!==false,requested:x.requested===true,customTitle:plain(x.customTitle,TITLE_LIMIT),customMessage:plain(x.customMessage,MESSAGE_LIMIT),activationId:typeof x.activationId==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x.activationId)?x.activationId:null};
+ return {id:x.id,routeKey:str(x.routeKey,50),direction:x.direction===1?1:0,stopId:str(x.stopId,50),routeLabel:str(x.routeLabel,80),headsign:str(x.headsign,120),stopName:str(x.stopName,150),trigger:x.trigger==='approach'?'approach':'arrival',repeat:['once','weekdays','daily'].includes(x.repeat)?x.repeat:'once',date:/^\d{4}-\d{2}-\d{2}$/.test(x.date||'')?x.date:'',start:/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(x.start||'')?x.start:'07:00',end:/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(x.end||'')?x.end:'08:00',sound:x.sound!==false,requested:x.requested===true,customTitle:plain(x.customTitle,TITLE_LIMIT),customMessage:plain(x.customMessage,MESSAGE_LIMIT),controlVersion:x.controlVersion===3?3:1,activationId:typeof x.activationId==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x.activationId)?x.activationId:null};
 }
 function load(storage,profile){try{const list=JSON.parse(storage.getItem(KEY+profile)||'[]');if(!Array.isArray(list))return [];const seen=new Set();return list.map(normalize).filter(x=>x&&!seen.has(x.id)&&seen.add(x.id)).slice(0,LIMIT)}catch{return []}}
 function save(storage,profile,list){try{storage.setItem(KEY+profile,JSON.stringify(list));return true}catch{return false}}
@@ -77,8 +77,21 @@ function pilotWindow(x,owner,now=Date.now()){
  if(x.routeKey.startsWith('tram:')&&b>Date.parse('2026-12-05T12:00:00Z'))return {error:'A villamospilot december 5-én 13:00-kor lezárul.'};
  return {start:new Date(a).toISOString(),end:new Date(b).toISOString()};
 }
+// v3 schedules use the same validated 260 direction/stop scope; recurrence is server-owned.
+function scheduleWindow(x,owner,now=Date.now()){
+ const reason=pilotScope({...x,repeat:'once'},owner);
+ if(reason||x.routeKey!=='bus:260')return {error:reason||'Ehhez a járathoz még nem érhető el háttérfigyelés.'};
+ if(!['once','daily','weekdays'].includes(x.repeat)||!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(x.start||'')||!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(x.end||'')||x.start===x.end)return {error:'Adj meg érvényes, eltérő időpontokat.'};
+ if(x.repeat==='once'){
+  const a=budapestInstant(x.date,x.start);let date=x.date;
+  if(x.end<x.start){const t=Date.parse(date+'T00:00:00Z');if(!Number.isFinite(t))return {error:'Érvénytelen dátum.'};date=new Date(t+86400000).toISOString().slice(0,10)}
+  const b=budapestInstant(date,x.end);
+  if(!Number.isFinite(a)||!Number.isFinite(b)||b<=a||b<=now)return {error:'Érvénytelen vagy már lezárult időablak.'};
+ }
+ return {repeat:x.repeat,date:x.repeat==='once'?x.date:null,startTime:x.start,endTime:x.end};
+}
 const terminal=new Set(['provider-accepted','revoked','expired','failed','uncertain','cancelled']);
-if(typeof module==='object'&&module.exports)module.exports={catalog,normalize,load,save,validate,notificationText,plain,pilotScope,pilotWindow,budapestInstant,LIMIT,TITLE_LIMIT,MESSAGE_LIMIT};
+if(typeof module==='object'&&module.exports)module.exports={catalog,normalize,load,save,validate,notificationText,plain,pilotScope,pilotWindow,scheduleWindow,budapestInstant,LIMIT,TITLE_LIMIT,MESSAGE_LIMIT};
 if(!w||!d)return;
 const $=id=>d.getElementById(id);
 const panel=$('ncArrivalV1'),list=$('ncArrivalListV1'),form=$('ncArrivalFormV1'),status=$('ncArrivalStatusV1'),add=$('ncArrivalAddV1');
@@ -103,9 +116,9 @@ function preview(){
 }
 function remoteKey(owner,x){return owner+':'+x.activationId}
 function remoteState(x){return x.activationId?(remoteStates.get(remoteKey(current,x))||'unknown'):'draft'}
-function locked(x){const s=remoteState(x);return x.activationId&&!terminal.has(s)&&!(s==='not_found'&&Number.isFinite(budapestInstant(x.date,x.start))&&Date.now()>Date.parse(pilotEnd(x))+120000)}
+function locked(x){const s=remoteState(x);return x.activationId&&!terminal.has(s)&&!(x.controlVersion===3&&s==='not_found')&&!(s==='not_found'&&Number.isFinite(budapestInstant(x.date,x.start))&&Date.now()>Date.parse(pilotEnd(x))+120000)}
 function pilotEnd(x){let date=x.date;if(x.end<x.start){const t=Date.parse(date+'T00:00:00Z');if(!Number.isFinite(t))return '';date=new Date(t+86400000).toISOString().slice(0,10)}const ms=budapestInstant(date,x.end);return Number.isFinite(ms)?new Date(ms).toISOString():''}
-function remoteLabel(s,x){return ({armed:'🟢 Szerveren aktív',claimed:'🟠 Esemény feldolgozása','provider-accepted':'🟢 Push szolgáltató elfogadta',revoked:'⚪ Visszavonva',expired:'⚪ Lejárt',failed:'🔴 Sikertelen',uncertain:'🟠 Kézbesítés bizonytalan',cancelled:'⚪ Leállítva',not_found:'⚪ Nincs szerveroldali rekord',unknown:'🟠 Állapot ellenőrzendő'})[s]||'⚪ Nem aktív'}
+function remoteLabel(s,x){return ({armed:'🟢 Bekapcsolva',claimed:'🟠 Esemény feldolgozása','provider-accepted':'🟢 Push szolgáltató elfogadta',revoked:'⚪ Visszavonva',expired:'⚪ Lejárt',failed:'🔴 Sikertelen',uncertain:'🟠 Kézbesítés bizonytalan',cancelled:'⚪ Leállítva',not_found:'⚪ Nincs szerveroldali rekord',unknown:'🟠 Állapot ellenőrzendő'})[s]||'⚪ Nem aktív'}
 const failures={tram_worker_required:'Frissítsd a SHO-t: a villamos értesítést kezelő aktív Service Worker még nem érhető el.',login:'Jelentkezz be a Family Guardba.',missing_subscription:'Ezen a böngészőn kapcsold be és teszteld az Android push értesítést.',current_device_not_subscribed:'A készülék nincs az aktuális profilhoz teszteltként regisztrálva.',outside_pilot_scope:'Nem támogatott pilot konfiguráció.',outside_pilot_window:'A szerver elutasította az időablakot.',duplicate_active:'Egy ilyen figyelés már aktív.',activation_limit:'A pilot elérte a figyelési limitet.',activation_conflict:'Az aktiválás adatai ütköznek.',profile_access_denied:'Nincs profilhozzáférés.',profile_changed:'A profil megváltozott.'};
 async function control(x,action){
  if(busy)return;
@@ -116,12 +129,13 @@ async function control(x,action){
  const feedback=(message)=>{cardFeedback.set(key,message);if(current===owner&&profile()===owner){tell(message);render()}};
  let record=fresh,win=null;
  if(action==='arm'){
-  win=pilotWindow(record,owner);if(win.error){feedback('🔴 Nem indult el: '+win.error);return}
+  const version=record.activationId&&!terminal.has(remoteState(record))?record.controlVersion:3;
+  win=version===3?scheduleWindow(record,owner):pilotWindow(record,owner);if(win.error){feedback('🔴 Nem indult el: '+win.error);return}
   if(!w.SHO_WEBPUSH_V3?.arrivalControl){feedback('🔴 Frissítsd a SHO-t: az aktiválási kliens nem elérhető.');return}
   const known=remoteState(record);
   if(record.activationId&&!terminal.has(known)&&known!=='not_found'&&known!=='unknown'){feedback('A meglévő figyelést ellenőrizd vagy állítsd le.');return}
   if(!record.activationId||terminal.has(known)){
-   record={...record,activationId:w.crypto.randomUUID()};
+   record={...record,controlVersion:3,activationId:w.crypto.randomUUID()};
    if(!save(w.localStorage,owner,items.map(y=>y.id===record.id?record:y))){feedback('🔴 Nem menthető az aktiválási azonosító; nem indult figyelés.');return}
   }
  }
@@ -129,9 +143,9 @@ async function control(x,action){
  busy=true;feedback('🟠 Szerveroldali '+(action==='arm'?'aktiválás':action==='cancel'?'leállítás':'állapotellenőrzés')+'…');
  try{
   if(!w.SHO_WEBPUSH_V3?.arrivalControl)throw Error('arrival_gateway');
-  const data=await w.SHO_WEBPUSH_V3.arrivalControl(action,{id:record.activationId,route:record.routeKey,direction:record.direction,stop:record.stopId,trigger:record.trigger,...(win||{})});
+  const data=await w.SHO_WEBPUSH_V3.arrivalControl(action,{id:record.activationId,version:record.controlVersion,route:record.routeKey,direction:record.direction,stop:record.stopId,trigger:record.trigger,...(win||{})});
   remoteStates.set(remoteKey(owner,record),data.state);
-  feedback(remoteLabel(data.state,record)+(data.state==='armed'?' · A figyelés bezárt SHO mellett is fut.':data.state==='provider-accepted'?' · A telefonon való megjelenés külön ellenőrzendő.':''));
+  feedback(remoteLabel(data.state,record)+(data.state==='armed'?' · Szerveroldali ütemezés bekapcsolva.':data.state==='provider-accepted'?' · A telefonon való megjelenés külön ellenőrzendő.':''));
  }catch(e){
   remoteStates.set(remoteKey(owner,record),'unknown');
   feedback('🔴 '+(failures[e?.message]||'A szerver válasza nem igazolható.')+' Az azonosító megmaradt; ellenőrizd az állapotot.');
@@ -155,11 +169,11 @@ function render(){
   const del=node('button','Törlés');del.type='button';del.addEventListener('click',()=>{if(w.confirm('Törlöd ezt a járatfigyelési tervet?'))change(x.id,()=>null)});
   edit.disabled=del.disabled=busy||!!locked(x);
   controls.append(edit,del);
-  const reason=pilotWindow(x,current).error;
+  const reason=(x.activationId&&!terminal.has(state)&&x.controlVersion!==3?pilotWindow(x,current):scheduleWindow(x,current)).error;
   if(!reason&&(!locked(x)||state==='unknown'||state==='not_found')){
    const arm=node('button',x.activationId&&(state==='unknown'||state==='not_found')?'Bekapcsolás újra':'Bekapcsolás');arm.type='button';arm.disabled=busy;arm.addEventListener('click',()=>control(x,'arm'));controls.append(arm);
   }else if(!locked(x)&&reason){
-   const hint=node('p',x.repeat!=='once'?'Mentve · az ismétlődő háttérfigyelés még nem elérhető.':'Mentve · ehhez a beállításhoz jelenleg nem indítható háttérfigyelés.');card.append(hint);
+   const hint=node('p','Mentve · ehhez a beállításhoz jelenleg nem indítható háttérfigyelés.');card.append(hint);
   }
   if(x.activationId){
    const check=node('button','Állapot ellenőrzése');check.type='button';check.disabled=busy;check.addEventListener('click',()=>control(x,'status'));controls.append(check);
@@ -199,7 +213,7 @@ form.addEventListener('submit',e=>{
  const previous=items.find(y=>y.id===editing);if(previous&&locked(previous)){tell('Előbb ellenőrizd vagy állítsd le a figyelést.');return} const id=editing||w.crypto.randomUUID();const x=normalize({id,routeKey:r.routeKey,direction:r.direction,stopId:s.id,routeLabel:r.route+' · '+(modes[r.mode]||r.mode),headsign:r.headsign,stopName:s.label,trigger:fields.trigger.value,repeat:fields.repeat.value,date:fields.date.value,start:fields.start.value,end:fields.end.value,sound:fields.sound.checked,requested:fields.requested.checked,customTitle:fields.customTitle.value,customMessage:fields.customMessage.value});
  const error=validate(x,rows);if(error){tell(error);return}
  const next=editing?items.map(y=>y.id===editing?x:y):[...items,x];
- if(save(w.localStorage,current,next)){cardFeedback.delete(current+':'+id);close();render();if(x.requested&&!pilotWindow(x,current).error){void control(x,'arm')}else tell('Mentve · háttérfigyelés nem aktív.')}else tell('A mentés nem sikerült.');
+ if(save(w.localStorage,current,next)){cardFeedback.delete(current+':'+id);close();render();if(x.requested&&!scheduleWindow(x,current).error){void control(x,'arm')}else tell('Mentve · háttérfigyelés nem aktív.')}else tell('A mentés nem sikerült.');
 });
 function switchProfile(){const next=profile();if(next===current)return;current=next;close();render();tell('A kiválasztott profil helyi konfigurációi.')}
 add.addEventListener('click',()=>open(null));$('ncArrivalCancelV1').addEventListener('click',close);
