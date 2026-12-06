@@ -13,6 +13,7 @@ on:
       - 'supabase/functions/hh-bkk-live-v793-preview/smart-arrival-background-tick-v1.mjs'
       - 'supabase/functions/hh-bkk-live-v793-preview/smart-arrival-dispatch-poc-v1.mjs'
       - 'supabase/migrations/*sho_arrival*'
+      - 'healthhub/guardian/arrival-candidate-v1/recurring-control-v3*.sql'
       - '.github/workflows/sho-arrival-two-profile-qa.yml'
 permissions:
   contents: read
@@ -35,3 +36,25 @@ jobs:
       - name: Two-profile and fail-closed regression
         run: |
           node --test sh9/tests/sho-arrival-two-profile-v1.test.cjs healthhub/tests/smart-arrival-multi-tick-v1.test.mjs healthhub/tests/smart-arrival-mixed-pilot-v1.test.mjs
+
+  recurring-db:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: local-ci-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test schedule lifecycle in isolated PostgreSQL
+        env:
+          PGPASSWORD: local-ci-only
+        run: psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -f healthhub/guardian/arrival-candidate-v1/recurring-control-v3.test.sql
