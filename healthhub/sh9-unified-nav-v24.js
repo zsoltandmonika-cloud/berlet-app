@@ -69,7 +69,7 @@ function handle(action){
  case 'Kezdőlap':w.location.assign(hub);break;
  case 'Idővonal':enterTimeline();break;
  case 'Vissza':back();break;
- case 'Értesítések':notice('Az SH9 értesítési központja még fejlesztés alatt áll.');break;
+ case 'Értesítések':w.location.assign(hub+'notification-center/');break;
  case 'Admin':enterAdmin();break;
  }
 }
