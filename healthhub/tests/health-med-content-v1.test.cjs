@@ -46,3 +46,16 @@ test('direct official detail uses exact brand and strength, never a similar prod
  assert.equal(id({name:'Tolura',dose:'40 mg'}),'');
  assert.equal(api.productLinks({name:'Forxiga',strength:'10mg'}).officialSearch,'');
 });
+
+test('photo cache requires exact identity and owner, never dosage inference',()=>{
+ const r={name:'Synthetic A',strength:'10 mg',dosageForm:'tablet'};
+ assert.ok(api.photoIdentity(r));
+ assert.notEqual(api.photoKey('monika',r),api.photoKey('zsolt',r));
+ assert.notEqual(api.photoKey('monika',r),api.photoKey('monika',{...r,strength:'20 mg'}));
+ assert.equal(api.photoIdentity({name:'Controloc'}),'');
+ assert.equal(api.photoIdentity({name:'Aerius 5 mg'}),'');
+ assert.equal(api.photoIdentity({name:'Synthetic A',dose:'10 mg',dosageForm:'tablet'}),'');
+ assert.equal(api.photoIdentity({name:'Concor Cor 2,5 mg',strength:'2,5 mg'}),'registry:159899');
+ const png=Buffer.alloc(33);Buffer.from([137,80,78,71,13,10,26,10]).copy(png);png.write('IHDR',12);png.writeUInt32BE(64,16);png.writeUInt32BE(64,20);
+ assert.equal(api.pngBytes(png),true);png.writeUInt32BE(4096,16);assert.equal(api.pngBytes(png),false);assert.equal(api.pngBytes(Buffer.from('fake')),false);
+});
