@@ -128,7 +128,7 @@
   .shoMedInlineV1 .smInlineResults button{display:grid;gap:3px;text-align:left;width:100%;padding:10px 12px;border:1px solid var(--sm-edge);border-radius:14px;background:#ffffff0b;color:inherit;min-height:44px;font:650 13px/1.35 system-ui,sans-serif}
   .shoMedInlineV1 .smInlineResults small,.shoMedInlineV1 .smInlineStatus{font-size:12px;color:var(--sm-accent)}
   .shoMedInlineV1 .smInlineStatus:empty{display:none}
-  @media(max-width:600px){#healthSection #healthSubContent .hhMedSearchAddRowV1.shoMedInlineActiveV1{grid-template-columns:minmax(0,1fr)!important}.shoMedInlineV1 .smInlineBar{min-height:52px}}
+  @media(max-width:600px){#healthSection #healthSubContent .hhMedSearchAddRowV1.shoMedInlineActiveV1{grid-template-columns:minmax(0,1fr) minmax(100px,32%)!important;gap:6px}.shoMedInlineV1 .smInlineBar{min-height:44px;padding:0 4px;gap:0}.shoMedInlineV1 .smInlineBar button{flex:0 0 32px;width:32px;min-height:44px}.shoMedInlineV1 .smInlineBar input{padding:0 3px!important;font-size:12px!important}}
   `;d.head.append(css);
  }
  function inlineValid(x){return inline===x&&x.host.isConnected&&w.healthSectionKind==='medications'}
