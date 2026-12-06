@@ -80,3 +80,11 @@ test('legacy exact Tolura row resolves the existing recorded presentation for ph
  assert.equal(api.resolve(null,'zsolt',key,'Tolura 80 mg'),null);
  assert.equal(api.autoPhoto({name:'Tolura',dose:'40 mg'}),null);
 });
+
+test('general public reference exact-match only, preserves private dosage',()=>{
+ const r=api.resolve(null,'zsolt',{id:'med-zsolt-tolura',private:false},'Tolura');
+ assert.equal(api.publicReference(r).activeIngredient,'telmizartán');
+ assert.match(api.publicReference(r).leaflet,/ema\.europa\.eu/);
+ assert.equal(api.publicReference({name:'Tolura 80 mg'}),null);
+ assert.equal(api.publicReference({name:'Tolura',dose:'40 mg'}),null);
+});
