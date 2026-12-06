@@ -23,5 +23,26 @@ test('readonly adapter and original editor delegation, product lookup limited to
  const links=api.productLinks({name:'Synthetic A 10 mg',strength:'10 mg',schedule:'PRIVATE_SCHEDULE',profile:'PRIVATE_PROFILE',note:'PRIVATE_NOTE'});
  assert.equal(new URL(links.images).searchParams.get('q'),'Synthetic A 10 mg gyógyszer csomagolás');
  assert.ok(Object.values(links).every(x=>!x.includes('PRIVATE_')));
- assert.equal(new URL(links.official).hostname,'ogyei.gov.hu');
+ assert.equal(links.official,'');
+ assert.ok(new URL(links.officialSearch).searchParams.get('q').startsWith('site:ogyei.gov.hu/gyogyszeradatbazis'));
+});
+
+test('direct official detail uses exact brand and strength, never a similar product',()=>{
+ const id=(r)=>api.productLinks(r).official.split('item=')[1]||'';
+ assert.equal(id({name:'Concor Cor 2,5 mg',strength:'2,5 mg'}),'159899');
+ assert.equal(id({name:'Forxiga',strength:'10 mg'}),'90054');
+ assert.equal(id({name:'Inspra 25 mg',strength:'25 mg'}),'24043');
+ assert.equal(id({name:'Entresto 24/26 mg',strength:'24/26 mg'}),'144008');
+ assert.equal(id({name:'Rozuva-Teva 10 mg',strength:'10 mg'}),'130778');
+ assert.equal(id({name:'Tolura',strength:'40 mg'}),'57705');
+ assert.equal(id({name:'Aerius 5 mg'}),'');
+ assert.equal(id({name:'Aerius 5 mg filmtabletta'}),'29873');
+ assert.equal(id({name:'Aerius 5 mg belsőleges liofilizátum'}),'29872');
+ assert.equal(id({name:'Noacid 40 mg gyomornedv-ellenálló tabletta'}),'27149');
+ assert.equal(id({name:'Noacid 40 mg por oldatos injekcióhoz'}),'');
+ assert.equal(id({name:'Concor 2.5 mg'}),'');
+ assert.equal(id({name:'Concor Cor 2.5 mg',strength:'5 mg'}),'');
+ assert.equal(id({name:'Forxiga 5 mg'}),'');
+ assert.equal(id({name:'Tolura',dose:'40 mg'}),'');
+ assert.equal(api.productLinks({name:'Forxiga',strength:'10mg'}).officialSearch,'');
 });
