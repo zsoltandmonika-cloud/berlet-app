@@ -1,9 +1,9 @@
-name: HH One 0.15.27 · SC Samsung signed candidate (NO OTA)
+name: HH One 0.15.28 · Wellness Samsung signed candidate (NO OTA)
 
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-    branches: [fix/guardian-gps-ota-01524-qa-20261122]
+    branches: [candidate/hh-one-01528-baseline]
     paths:
       - ".github/workflows/hh-one-guardian-private-samsung-candidate.yml"
       - "healthhub/android-bridge/scripts/load-samsung-sdk-secrets.py"
@@ -16,16 +16,18 @@ on:
       - "healthhub/android-bridge/app/src/main/java/hu/zsoltmonika/healthhubbridge/FamilyGuardNativeRelay.kt"
       - "healthhub/android-bridge/app/src/main/java/hu/zsoltmonika/healthhubbridge/OrchestratorWorker.kt"
       - "healthhub/android-bridge/tests/dropbox-uploader-recovery-20261122.test.cjs"
+      - "healthhub/android-bridge/app/src/samsungDirectPilot/**"
+      - "healthhub/android-bridge/tests/samsung-wellness-restore-01528.test.cjs"
 
 permissions:
   contents: read
 
 jobs:
   safe-integrated-candidate:
-    name: Sign and inspect Samsung SDK integrated GPS-fix APK (STAGING ONLY)
+    name: Sign and inspect Samsung SDK integrated wellness APK (STAGING ONLY)
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event.pull_request.head.ref == 'feature/sc-native-01527-samsung-pilot'
+      github.event.pull_request.head.ref == 'feature/hh-one-01528-wellness-restore'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -43,7 +45,7 @@ jobs:
         with:
           node-version: "22"
       - name: GPS uploader and privacy safety contract
-        run: node --test healthhub/android-bridge/tests/dropbox-uploader-recovery-20261122.test.cjs
+        run: node --test healthhub/android-bridge/tests/dropbox-uploader-recovery-20261122.test.cjs healthhub/android-bridge/tests/samsung-wellness-restore-01528.test.cjs
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -82,7 +84,7 @@ jobs:
           python3 healthhub/android-bridge/scripts/load-samsung-sdk-secrets.py
           test -s healthhub/android-bridge/app/private-samsung-sdk/samsung-health-data-api.aar
           # No vendor AAR bytes enter repository, job logs, or artifacts.
-      - name: Build verified production-signer-compatible Samsung GPS-fix candidate
+      - name: Build verified production-signer-compatible Samsung wellness candidate
         shell: bash
         working-directory: healthhub/android-bridge
         run: |
@@ -102,15 +104,15 @@ jobs:
           "$SIGNER" verify --verbose "$APK"
           BADGE="$("$AAPT" dump badging "$APK" | head -1)"
           [[ "$BADGE" == *"name='hu.zsoltmonika.healthhubbridge'"* ]]
-          [[ "$BADGE" == *"versionCode='54'"* ]]
-          [[ "$BADGE" == *"versionName='0.15.27'"* ]]
+          [[ "$BADGE" == *"versionCode='55'"* ]]
+          [[ "$BADGE" == *"versionName='0.15.28'"* ]]
           "$AAPT" dump permissions "$APK" | grep -F 'android.permission.READ_CONTACTS'
           echo "Candidate Samsung APK has correct identity and contact permission."
           mkdir -p "$RUNNER_TEMP/hh-previous"
-          gh release download healthhub-connect-ota-v0.15.23 --repo "$GITHUB_REPOSITORY" --pattern "HealthHub-Connect-v0.15.23-ota.apk" --dir "$RUNNER_TEMP/hh-previous"
-          PREV="$RUNNER_TEMP/hh-previous/HealthHub-Connect-v0.15.23-ota.apk"
+          gh release download healthhub-connect-ota-v0.15.27 --repo "$GITHUB_REPOSITORY" --pattern "HealthHub-Connect-v0.15.27-ota.apk" --dir "$RUNNER_TEMP/hh-previous"
+          PREV="$RUNNER_TEMP/hh-previous/HealthHub-Connect-v0.15.27-ota.apk"
           test -s "$PREV"
-          EXPECTED="$(python3 -c 'import json; print(json.load(open("../data/bridge-ota.json"))["sha256"])')"
+          EXPECTED="139f43da5493ab9bffcca9d8f5cd856681696501fb4d2eee0f46ff2d9b948b26"
           [[ "$(sha256sum "$PREV" | cut -d' ' -f1)" == "$EXPECTED" ]]
           OLD_CERT="$("$SIGNER" verify --print-certs "$PREV" | awk -F': ' '/Signer #1 certificate SHA-256 digest/{print $2; exit}')"
           NEW_CERT="$("$SIGNER" verify --print-certs "$APK" | awk -F': ' '/Signer #1 certificate SHA-256 digest/{print $2; exit}')"
@@ -123,25 +125,28 @@ jobs:
               dex=b''.join(z.read(n) for n in z.namelist() if n.startswith('classes') and n.endswith('.dex'))
               assert b'SamsungHealthDirectPilot' in dex, 'Samsung Health Direct classes missing'
               assert b'SamsungDirectBackgroundSync' in dex, 'Samsung background sync missing'
+              assert b'SamsungWellnessCollector' in dex, 'Samsung wellness collector missing'
+              for field in (b'samsungSleepSessions', b'samsungEnergyScores', b'samsungNightOxygen', b'samsungNightSkinTemperature'):
+                  assert field in dex, 'Wellness export field missing: ' + field.decode('ascii')
               assert b'com/samsung/android/sdk/health/data' in dex, 'Proprietary Samsung SDK classes missing'
               assert b'FamilyGuardNativeRelay' in dex, 'Family Guard GPS sender missing'
               assert b'ScNativeContacts' in dex, 'SC native contact search missing'
           print('PASS: same-signer candidate, Samsung SDK + GPS classes present, content-size sanity checked.')
           PY
-          DEST="$GITHUB_WORKSPACE/HH-One-SC-SAMSUNG-v0.15.27-SIGNED-NOT-LIVE.apk"
+          DEST="$GITHUB_WORKSPACE/HH-One-WELLNESS-SAMSUNG-v0.15.28-SIGNED-NOT-LIVE.apk"
           cp "$APK" "$DEST"
           {
             echo '### Signed Samsung-integrated GPS fix candidate'
             echo '- Proprietary Samsung SDK from encrypted secrets: PASS'
             echo '- Same signing certificate as installed release baseline: PASS'
-            echo '- Correct package and monotonic versionCode 54: PASS'
+            echo '- Correct package and monotonic versionCode 55: PASS'
             echo '- Native GPS sender + Samsung SDK classes present: PASS'
             echo '- **ARTIFACT ONLY. No OTA, no deployment, no install.**'
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
-          name: HH-One-SC-SAMSUNG-v0.15.27-SIGNED-NOT-LIVE
-          path: HH-One-SC-SAMSUNG-v0.15.27-SIGNED-NOT-LIVE.apk
+          name: HH-One-WELLNESS-SAMSUNG-v0.15.28-SIGNED-NOT-LIVE
+          path: HH-One-WELLNESS-SAMSUNG-v0.15.28-SIGNED-NOT-LIVE.apk
           if-no-files-found: error
           retention-days: 3
           compression-level: 0
