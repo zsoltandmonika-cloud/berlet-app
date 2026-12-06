@@ -27,6 +27,8 @@
  // Sources: official indexed product detail headings, checked 2026-12-06.
  // Match exact brand + strength; no fuzzy matching or ingredient substitution.
  var officialProducts=[
+  {name:'Algopyrin',strength:'500 mg',form:'tabletta',id:'18954',requireForm:true},
+  {name:'Algopyrin',strength:'500 mg',form:'filmtabletta',id:'221373',requireForm:true},
   {name:'Concor Cor',strength:'2.5 mg',form:'filmtabletta',id:'18957'},
   {name:'Forxiga',strength:'10 mg',form:'filmtabletta',id:'90054'},
   {name:'Inspra',strength:'25 mg',form:'filmtabletta',id:'24043'},
@@ -84,6 +86,8 @@
  }
  var api={identity:identity,resolve:resolve,productLinks:productLinks,photoIdentity:photoIdentity,photoKey:photoKey,pngBytes:pngBytes,autoPhoto:autoPhoto,publicReference:publicReference};
  if(typeof module==='object'&&module.exports)module.exports=api;
+ // Public reference helpers only; no personal medication records or storage exposed.
+ if(w)w.SHO_MED_PUBLIC_REFERENCE_V1=Object.freeze({productLinks:productLinks,autoPhoto:autoPhoto,publicReference:publicReference});
  if(!w||!d||typeof w.HTMLDialogElement==='undefined'||typeof w.HTMLDialogElement.prototype.showModal!=='function')return;
  var q=new URLSearchParams(w.location.search);
  if(['hhmedcontent','hhmeds1018','hhscrollselect','hhpremium'].some(function(k){return q.get(k)==='0'}))return;
