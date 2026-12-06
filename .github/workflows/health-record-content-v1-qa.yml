@@ -1,0 +1,29 @@
+name: Health records content-first QA
+on:
+  pull_request:
+    paths:
+      - 'healthhub/health-record-content-v1.*'
+      - 'healthhub/tests/health-record-content-v1*'
+      - 'healthhub/index.html'
+      - '.github/workflows/health-record-content-v1-qa.yml'
+permissions:
+  contents: read
+jobs:
+  record-ui:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node --check healthhub/health-record-content-v1.js
+      - run: node --test healthhub/tests/health-record-content-v1.test.cjs
+      - id: chrome
+        uses: browser-actions/setup-chrome@v2
+        with:
+          chrome-version: stable
+      - run: npm --prefix "$RUNNER_TEMP/records-qa" install --no-audit --no-fund --no-save --no-package-lock playwright-core@1.56.1
+      - name: Synthetic browser acceptance
+        env:
+          CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
+        run: NODE_PATH="$RUNNER_TEMP/records-qa/node_modules" node healthhub/tests/health-record-content-v1-browser.cjs
