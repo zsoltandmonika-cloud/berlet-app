@@ -102,7 +102,7 @@
   var toggle=make('button','hhMedPackToggleV1');toggle.type='button';toggle.setAttribute('aria-label',tr('Termékfotó beállítása','Set product photo'));toggle.setAttribute('aria-expanded','false');
   toggle.append(placeholder,img,caption);frame.append(toggle);
   var panel=make('div','hhMedPackPanelV1');panel.hidden=true;frame.append(panel);
-  var msg=make('p','hhMedPackMessageV1',key?tr('Válaszd ki a pontos készítmény csomagolását. A kép helyben marad.','Choose the exact product package. The image stays on this device.'):tr('A fotó társításához pontos készítményazonosító szükséges. Ellenőrizd a nevet, hatáserősséget és gyógyszerformát.','An exact product identity is needed. Check name, strength and dosage form.'));
+  var msg=make('p','hhMedPackMessageV1',automatic?tr('A referenciafotó automatikusan jelenik meg. Nincs szükség feltöltésre.','The reference image loads automatically. No upload required.'):tr('Ehhez a pontos készítményhez még nincs ellenőrzött referenciafotó.','No verified reference image is available for this exact product yet.'));
   panel.append(msg);
   if(automatic){
    panel.append(make('p','hhMedPackMessageV1',tr('Referenciafotó: ','Reference photo: ')+automatic.source+' · '+automatic.market+' · '+automatic.pack+' '+tr('db','units')+'. '+tr('A csomagolás eltérhet. A kép nem használható gyógyszerazonosításra.','Packaging may differ. Do not use the image to identify medication.')));
@@ -115,7 +115,7 @@
    var saved='';try{if(key)saved=w.localStorage.getItem(key)||''}catch(_){}
    img.removeAttribute('src');img.classList.remove('hhMedPackAutoV1');img.hidden=true;placeholder.hidden=false;
    if(/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(saved)&&saved.length<=900000){img.alt=tr('Felhasználó által társított termékfotó','User-selected product photo');img.src=saved;caption.textContent=tr('Társított termékfotó','Selected photo')}
-   else if(automatic){img.alt=tr('Referencia csomagolás','Reference packaging')+' · '+automatic.market+' · '+automatic.pack;img.classList.add('hhMedPackAutoV1');caption.textContent=tr('Referenciafotó','Reference photo')+' · '+automatic.market;img.src=automatic.url}
+   else if(automatic){img.alt=tr('Referencia csomagolás','Reference packaging')+' · '+automatic.market+' · '+automatic.pack;img.classList.add('hhMedPackAutoV1');caption.textContent=tr('Referenciafotó','Reference photo')+' · '+automatic.market+' · '+automatic.pack+' '+tr('db','units');img.src=automatic.url}
    else caption.textContent=tr('Termékfotó','Product photo')
   }
   img.addEventListener('load',function(){img.hidden=false;placeholder.hidden=true});
