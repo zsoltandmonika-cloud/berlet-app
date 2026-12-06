@@ -93,17 +93,96 @@
   if(reference?.purpose)detail.append(el('h3',tr('Léna magyarázata','Léna’s explanation')),el('p',reference.purpose),el('p',reference.benefit),el('small',reference.caution));
   detail.append(el('p',tr('A keresési javaslat nem személyre szabott gyógyszerelési ajánlás.','Search suggestions are not personalized treatment recommendations.')));
  }
- async function open(){
-  build();if(dialog.open)return;previous=d.activeElement;unlock();input.value='';list.replaceChildren();detail.hidden=true;list.hidden=false;dialog.showModal();voiceSetup();input.focus();
+ async function open(options={}){
+  build();if(dialog.open)return;previous=d.activeElement;unlock();input.value=String(options.query||'').slice(0,100);list.replaceChildren();detail.hidden=true;list.hidden=false;dialog.showModal();voiceSetup();
+  if(options.record||options.confirmed)dialog.querySelector('header button')?.focus();else input.focus();
   const ticket=++epoch;status.textContent=tr('Katalógus betöltése…','Loading catalog…');
-  try{await catalog();if(ticket===epoch&&dialog.open)draw(false)}catch(_){if(ticket===epoch&&dialog.open)status.textContent=tr('A katalógus betöltése sikertelen. Nyisd meg újra a keresőt.','Catalog failed to load. Reopen search.')}
+  try{await catalog();if(ticket!==epoch||!dialog.open)return;
+   if(options.record){show(options.record);status.textContent=tr('Készítményadatlap · NNGYK','Product details · NNGYK');tada()}
+   else draw(Boolean(options.confirmed));
+  }catch(_){if(ticket===epoch&&dialog.open)status.textContent=tr('A katalógus betöltése sikertelen. Nyisd meg újra a keresőt.','Catalog failed to load. Reopen search.')}
  }
+ // Inline entry shares the public index, voice adapter and feedback.
+ // Preserve the original HealthRadar search element for all other sections.
+ let inline=null,inlineSerial=0,inlineScheduled=false;
+ function disposeInline(){
+  inlineSerial++;if(!inline)return;inline.voice?.stop();inline.row.classList.remove('shoMedInlineActiveV1');inline.host.remove();inline=null;
+ }
+ function inlineStyle(){
+  if(d.getElementById('shoMedInlineStyleV1'))return;
+  const css=el('style');css.id='shoMedInlineStyleV1';css.textContent=`
+  #healthSection #healthSubContent .hhMedSearchAddRowV1.shoMedInlineActiveV1{grid-template-columns:minmax(0,1fr) minmax(112px,auto)!important;align-items:start!important}
+  #healthSection #healthSubContent .shoMedInlineActiveV1>.healthSearchWrap{display:none!important}
+  #healthSection #healthSubContent .shoMedInlineActiveV1>.hhMed657Add{align-self:start;min-height:44px!important;margin:0!important}
+  .shoMedInlineV1{--sm-edge:#8aa6be;--sm-accent:#d2e3f2;min-width:0;width:100%;color:var(--sm-accent)}
+  html[data-hh-system-profile="m"] .shoMedInlineV1{--sm-edge:#d6a8c8;--sm-accent:#f1c3d7}
+  .shoMedInlineV1 .smInlineBar{display:flex;align-items:center;gap:4px;padding:4px 9px;border:1px solid var(--sm-edge);border-radius:999px;background:#ffffff08;min-height:44px;box-sizing:border-box}
+  .shoMedInlineV1 .smInlineBar:focus-within{outline:2px solid var(--sm-accent);outline-offset:-2px}
+  .shoMedInlineV1 .smInlineBar input{min-width:0!important;flex:1;width:100%!important;height:40px!important;padding:0 6px!important;margin:0!important;border:0!important;background:transparent!important;box-shadow:none!important;border-radius:0!important;outline:none!important;color:inherit;font:650 13px/1.3 system-ui,sans-serif!important;appearance:none!important}
+  .shoMedInlineV1 .smInlineBar input::-webkit-search-cancel-button{display:none}
+  .shoMedInlineV1 .smInlineBar button{flex:0 0 44px;width:44px;min-height:44px;padding:0!important;margin:0!important;border:0!important;background:transparent!important;box-shadow:none!important;color:inherit;font:650 16px system-ui,sans-serif;cursor:pointer}
+  .shoMedInlineV1 .smInlineBar button:disabled{opacity:.4}
+  .shoMedInlineV1 .smInlineBar button[aria-pressed="true"]{color:#ff849c}
+  .shoMedInlineV1 .smInlineResults{display:grid;gap:6px;margin:6px 0}
+  .shoMedInlineV1 .smInlineResults[hidden]{display:none}
+  .shoMedInlineV1 .smInlineResults button{display:grid;gap:3px;text-align:left;width:100%;padding:10px 12px;border:1px solid var(--sm-edge);border-radius:14px;background:#ffffff0b;color:inherit;min-height:44px;font:650 13px/1.35 system-ui,sans-serif}
+  .shoMedInlineV1 .smInlineResults small,.shoMedInlineV1 .smInlineStatus{font-size:12px;color:var(--sm-accent)}
+  .shoMedInlineV1 .smInlineStatus:empty{display:none}
+  @media(max-width:600px){#healthSection #healthSubContent .hhMedSearchAddRowV1.shoMedInlineActiveV1{grid-template-columns:minmax(0,1fr)!important}.shoMedInlineV1 .smInlineBar{min-height:52px}}
+  `;d.head.append(css);
+ }
+ function inlineValid(x){return inline===x&&x.host.isConnected&&w.healthSectionKind==='medications'}
+ function clearInline(x){x.serial=++inlineSerial;x.input.value='';x.results.replaceChildren();x.results.hidden=true;x.status.textContent='';x.voice?.stop();x.mic.setAttribute('aria-pressed','false')}
+ async function predict(x){
+  const q=x.input.value.trim(),ticket=x.serial=++inlineSerial;x.results.replaceChildren();x.results.hidden=true;
+  if(q.length<3){x.status.textContent=q?tr('Legalább 3 karakter','At least 3 characters'):'';return}
+  x.status.textContent=tr('Katalógus betöltése…','Loading catalog…');
+  try{await catalog();if(!inlineValid(x)||x.serial!==ticket)return;
+   const hits=find(q,8);x.status.textContent=hits.length?tr('NNGYK · Javaslatok','NNGYK · Suggestions'):tr('Nincs találat','No results');
+   for(const hit of hits){const btn=button(hit.record.name,()=>{if(!inlineValid(x))return;unlock();void open({query:q,record:hit.record})});if(hit.record.ingredient)btn.append(el('small',hit.record.ingredient));if(hit.fuzzy)btn.append(el('small',tr('Hasonló név – ellenőrizd!','Similar name – verify!')));x.results.append(btn)}
+   x.results.hidden=!hits.length;
+  }catch(_){if(inlineValid(x)&&x.serial===ticket)x.status.textContent=tr('Katalógus nem elérhető. Próbáld újra.','Catalog unavailable. Try again.')}
+ }
+ function confirmInline(x){
+  if(!inlineValid(x))return;const q=x.input.value.trim();
+  if(q.length<3){x.status.textContent=tr('Legalább 3 karakter','At least 3 characters');x.input.focus();return}
+  unlock();x.serial=++inlineSerial;x.results.hidden=true;x.voice?.stop();x.mic.setAttribute('aria-pressed','false');void open({query:q,confirmed:true})
+ }
+ function mountInline(row){
+  inlineStyle();const host=el('div',null,'shoMedInlineV1'),form=el('form',null,'smInlineBar'),field=el('input');field.type='search';field.id='shoMedInlineInputV1';field.autocomplete='off';field.maxLength=100;field.placeholder=tr('Keresés','Search');field.setAttribute('aria-label',tr('Gyógyszer keresése','Search medicines'));
+  const status=el('div',null,'smInlineStatus');status.setAttribute('role','status');
+  const results=el('div',null,'smInlineResults');results.hidden=true;
+  const x={row,host,input:field,status,results,serial:0,voice:null,mic:null};inline=x;
+  const clear=button('×',()=>{clearInline(x);field.focus()});clear.setAttribute('aria-label',tr('Törlés','Clear'));
+  const m=button('🎙',()=>{if(!inlineValid(x)||!x.voice)return;if(m.getAttribute('aria-pressed')==='true'){x.voice.stop();m.setAttribute('aria-pressed','false');return}unlock();vibration(12);m.setAttribute('aria-pressed','true');if(!x.voice.start())m.setAttribute('aria-pressed','false')});
+  x.mic=m;m.setAttribute('aria-label',tr('Hangalapú keresés','Voice search'));m.setAttribute('aria-pressed','false');m.title=tr('A böngésző külső beszédfelismerő szolgáltatást használhat.','The browser may use an external speech recognition service.');
+  x.voice=core.voice(w,{language:en()?'en':'hu',onText:t=>{if(inlineValid(x)){field.value=t;confirmInline(x)}},onError:()=>{if(inlineValid(x))status.textContent=tr('A hangkeresés nem érhető el.','Voice search unavailable.')},onEnd:()=>m.setAttribute('aria-pressed','false')});m.disabled=!x.voice.supported;
+  const go=el('button','🔎');go.type='submit';go.setAttribute('aria-label',tr('Keresés','Search'));form.append(field,clear,m,go);host.append(form,status,results);
+  field.addEventListener('focus',()=>{void catalog().catch(()=>{})});
+  field.addEventListener('input',()=>{void predict(x)});form.addEventListener('submit',e=>{e.preventDefault();confirmInline(x)});
+  row.insertBefore(host,row.firstChild);row.classList.add('shoMedInlineActiveV1');
+ }
+ function reconcileInline(){
+  const row=w.healthSectionKind==='medications'&&d.querySelector('#healthSection #healthSubContent .hhMedSearchAddRowV1');
+  if(!row){disposeInline();return}
+  if(inline?.row===row&&inline.host.isConnected)return;
+  disposeInline();mountInline(row);
+ }
+ function scheduleInline(){if(inlineScheduled)return;inlineScheduled=true;w.requestAnimationFrame(()=>{inlineScheduled=false;reconcileInline()})}
+ const inlineEnabled=new URLSearchParams(w.location.search).get('hhmedinline')!=='0';
  function trigger(e){
-  if(w.healthSectionKind!=='medications')return;
+  if(inlineEnabled||w.healthSectionKind!=='medications')return;
   const target=e.target?.closest?.('.hhMedSearchAddRowV1 .healthSearchWrap');if(!target)return;
   if(e.type==='keydown'&&!['Enter',' '].includes(e.key))return;
   e.preventDefault();e.stopImmediatePropagation();void open();
  }
  d.addEventListener('click',trigger,true);d.addEventListener('keydown',trigger,true);
- w.SHO_MED_SEARCH_UI_V1={open};
+ if(inlineEnabled){
+  const bootInline=()=>{const page=d.getElementById('healthSection');if(page)new MutationObserver(scheduleInline).observe(page,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});scheduleInline()};
+  if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',bootInline,{once:true});else bootInline();
+  w.addEventListener('healthhub:profile-changed',()=>{disposeInline();scheduleInline()});
+  w.addEventListener('sh9:languagechange',()=>{disposeInline();scheduleInline()});
+  w.addEventListener('pageshow',scheduleInline);
+ }
+ w.SHO_MED_SEARCH_UI_V1={open,refresh:scheduleInline};
 })(window,document);
