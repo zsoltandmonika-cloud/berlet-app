@@ -1,5 +1,5 @@
 /* Medication content-first view, using existing private reference and editor.
- * No medical database writes, automatic external calls, dosage inference or reminder changes.
+ * No medical database writes, dosage inference or reminder changes. Exact public image URLs only.
  * ?hhmedcontent=0 restores original action cards. */
 (function(w,d){
  'use strict';
@@ -21,7 +21,7 @@
  // Sources: official indexed product detail headings, checked 2026-12-06.
  // Match exact brand + strength; no fuzzy matching or ingredient substitution.
  var officialProducts=[
-  {name:'Concor Cor',strength:'2.5 mg',form:'filmtabletta',id:'159899'},
+  {name:'Concor Cor',strength:'2.5 mg',form:'filmtabletta',id:'18957'},
   {name:'Forxiga',strength:'10 mg',form:'filmtabletta',id:'90054'},
   {name:'Inspra',strength:'25 mg',form:'filmtabletta',id:'24043'},
   {name:'Entresto',strength:'24 mg/26 mg',form:'filmtabletta',id:'144008'},
@@ -49,7 +49,7 @@
  }
  function productLinks(record){var query=productQuery(record),official=officialLink(record);return {official:official,officialSearch:!official&&query?'https://www.google.com/search?q='+encodeURIComponent('site:ogyei.gov.hu/gyogyszeradatbazis "'+query+'"'):'',images:query?'https://www.google.com/search?tbm=isch&q='+encodeURIComponent(query+' gyógyszer csomagolás'):'',info:query?'https://www.google.com/search?q='+encodeURIComponent(query+' betegtájékoztató') :''};}
  // Photos are local, explicitly selected by the user, and bound to an exact
- // product identity (not a dose/schedule). No remote image fetch on card open.
+ // product identity (not a dose/schedule). Automatic public reference packshots are separate.
  function photoIdentity(record){
   var link=officialLink(record);
   if(link)return 'registry:'+link.split('item=')[1];
@@ -60,7 +60,23 @@
  }
  function photoKey(p,record){var id=photoIdentity(record);return id&&['zsolt','monika'].includes(p)?'hh-med-pack-photo-v1:'+p+':'+id:''}
  function pngBytes(bytes){if(bytes.length<33||![137,80,78,71,13,10,26,10].every(function(n,i){return bytes[i]===n})||bytes[12]!==73||bytes[13]!==72||bytes[14]!==68||bytes[15]!==82)return false;var v=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength),width=v.getUint32(16),height=v.getUint32(20);return width>0&&height>0&&width<=2048&&height<=2048}
- var api={identity:identity,resolve:resolve,productLinks:productLinks,photoIdentity:photoIdentity,photoKey:photoKey,pngBytes:pngBytes};
+ // Public reference packshots, checked 2026-12-06 against visible name,
+ // strength and pharmaceutical form. Country and pack size may differ.
+ // No private record or owner values are sent to image hosts.
+ var packshots=[
+  {id:'18957',url:'https://ixxilon.mauve.de/1000/00629985_5.jpg?ver=1765877054',source:'EUmed / Merck',market:'DE',pack:'100',page:'https://www.eumed.ro/concor-cor-2-5-mg-film-coated-tablets/00629985?language_code=en'},
+  {id:'90054',url:'https://cdn.shop-apotheke.com/images/D18/053/540/D18053540-p10.jpg',source:'Shop Apotheke / AstraZeneca',market:'DE',pack:'28',page:'https://www.shop-apotheke.com/arzneimittel/18053540/forxiga-10-mg-filmtabletten.htm'},
+  {id:'24043',url:'https://cdn.shop-apotheke.com/images/D07/586/799/D07586799-p10.jpg',source:'Shop Apotheke / Pfizer',market:'DE',pack:'100',page:'https://www.shop-apotheke.com/arzneimittel/7586799/inspra-25-mg.htm'},
+  {id:'144008',url:'https://cdn.shop-apotheke.com/images/D11/536/092/D11536092-p10.jpg',source:'Shop Apotheke / Novartis',market:'DE',pack:'56',page:'https://www.shop-apotheke.com/arzneimittel/11536092/entresto-24-mg-26-mg.htm'},
+  {id:'57705',url:'https://www.krka.si/_assets/4015SI-PACKSHOT-Tolura-28x40mg-1121-c500x500.jpg',source:'KRKA',market:'SI',pack:'28',page:'https://www.krka.si/izdelki/nasi-izdelki/zdravila-na-recept/tolura/'},
+  {id:'29873',url:'https://liki.ua/content/shop/products/195394/erius-organon-tabletki-po-5-mg-30-2-blistera-h-15-tabletok-organon-big-800-800-ca0d.jpg',source:'Liki / Organon',market:'CZ/SK/HU',pack:'30',page:'https://liki.ua/shop/erius-organon-tabletki-po-5-mg-30-2-blisteri-h-15-tabletok-p195394'}
+ ];
+ function autoPhoto(record){
+  var link=officialLink(record);if(!link)return null;
+  var id=link.split('item=')[1],hit=packshots.find(function(x){return x.id===id});
+  return hit?Object.assign({},hit):null;
+ }
+ var api={identity:identity,resolve:resolve,productLinks:productLinks,photoIdentity:photoIdentity,photoKey:photoKey,pngBytes:pngBytes,autoPhoto:autoPhoto};
  if(typeof module==='object'&&module.exports)module.exports=api;
  if(!w||!d||typeof w.HTMLDialogElement==='undefined'||typeof w.HTMLDialogElement.prototype.showModal!=='function')return;
  var q=new URLSearchParams(w.location.search);
@@ -80,22 +96,30 @@
  function modal(){if(dialog)return dialog;dialog=make('dialog','hhMedContentDialogV1');dialog.id='hhMedContentDialogV1';dialog.setAttribute('aria-labelledby','hhMedContentTitleV1');dialog.addEventListener('cancel',function(e){e.preventDefault();close()});dialog.addEventListener('close',function(){if(!dialog.open){active=null;dialog.replaceChildren()}});d.body.appendChild(dialog);return dialog}
  function section(parent,label,value,cls){if(!clean(value))return;var x=make('section',cls||'hhRcBlockV1');x.append(make('h2','',label),make('p','',value));parent.appendChild(x)}
  function mountPhoto(record,p){
-  var frame=make('div','hhMedPackPhotoV1'),key=photoKey(p,record),img=make('img','hhMedPackImgV1'),placeholder=make('span','hhMedPackPlaceholderV1','◇');
-  placeholder.setAttribute('aria-hidden','true');img.alt=tr('Felhasználó által társított termékfotó','User-selected product photo');img.hidden=true;
+  var frame=make('div','hhMedPackPhotoV1'),key=photoKey(p,record),automatic=autoPhoto(record),img=make('img','hhMedPackImgV1'),placeholder=make('span','hhMedPackPlaceholderV1','◇');
+  placeholder.setAttribute('aria-hidden','true');img.alt=tr('Felhasználó által társított termékfotó','User-selected product photo');img.hidden=true;img.referrerPolicy='no-referrer';img.decoding='async';
   var caption=make('small','hhMedPackCaptionV1',tr('Termékfotó','Product photo'));
   var toggle=make('button','hhMedPackToggleV1');toggle.type='button';toggle.setAttribute('aria-label',tr('Termékfotó beállítása','Set product photo'));toggle.setAttribute('aria-expanded','false');
   toggle.append(placeholder,img,caption);frame.append(toggle);
   var panel=make('div','hhMedPackPanelV1');panel.hidden=true;frame.append(panel);
-  var msg=make('p','hhMedPackMessageV1',key?tr('Válaszd ki a pontos készítmény csomagolását. A kép helyben marad.','Choose the exact product package. The image stays on this device.'):tr('A fotó társításához pontos készítményazonosító szükséges. Ellenőrizd a nevet, hatáserősséget és gyógyszerformát.','An exact product identity is needed. Check name, strength and dosage form.'));
+  var msg=make('p','hhMedPackMessageV1',automatic?tr('A referenciafotó automatikusan jelenik meg. Nincs szükség feltöltésre.','The reference image loads automatically. No upload required.'):tr('Ehhez a pontos készítményhez még nincs ellenőrzött referenciafotó.','No verified reference image is available for this exact product yet.'));
   panel.append(msg);
+  if(automatic){
+   panel.append(make('p','hhMedPackMessageV1',tr('Referenciafotó: ','Reference photo: ')+automatic.source+' · '+automatic.market+' · '+automatic.pack+' '+tr('db','units')+'. '+tr('A csomagolás eltérhet. A kép nem használható gyógyszerazonosításra.','Packaging may differ. Do not use the image to identify medication.')));
+   var attribution=make('a','hhMedSourceV1',tr('Kép forrása ↗','Photo source ↗'));attribution.href=automatic.page;attribution.target='_blank';attribution.rel='noopener noreferrer';attribution.referrerPolicy='no-referrer';panel.append(attribution);
+   panel.append(make('p','hhMedPackMessageV1',tr('Az automatikus kép külső képforrásról töltődik be, amely látja a kép kérését és az IP-címet. A profilnevet és az adagolást nem küldjük el.','The external image host sees the image request and IP address, not the profile or dosage.')));
+  }
   var search=make('a','hhMedSourceV1',tr('Képkeresés ↗','Find product photo ↗'));
   var links=productLinks(record);var searchUrl=new URL(links.images);searchUrl.searchParams.set('tbs','ic:trans,ift:png');search.href=searchUrl.href;search.target='_blank';search.rel='noopener noreferrer';search.referrerPolicy='no-referrer';panel.append(search);
   function show(){
    var saved='';try{if(key)saved=w.localStorage.getItem(key)||''}catch(_){}
-   if(/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(saved)&&saved.length<=900000){img.src=saved;img.hidden=false;placeholder.hidden=true;caption.textContent=tr('Társított termékfotó','Selected photo')}
-   else{img.removeAttribute('src');img.hidden=true;placeholder.hidden=false;caption.textContent=tr('Termékfotó','Product photo')}
+   img.removeAttribute('src');img.classList.remove('hhMedPackAutoV1');img.hidden=true;placeholder.hidden=false;
+   if(/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(saved)&&saved.length<=900000){img.alt=tr('Felhasználó által társított termékfotó','User-selected product photo');img.src=saved;caption.textContent=tr('Társított termékfotó','Selected photo')}
+   else if(automatic){img.alt=tr('Referencia csomagolás','Reference packaging')+' · '+automatic.market+' · '+automatic.pack;img.classList.add('hhMedPackAutoV1');caption.textContent=tr('Referenciafotó','Reference photo')+' · '+automatic.market+' · '+automatic.pack+' '+tr('db','units');img.src=automatic.url}
+   else caption.textContent=tr('Termékfotó','Product photo')
   }
-  img.addEventListener('error',function(){img.hidden=true;placeholder.hidden=false;caption.textContent=tr('Termékfotó','Product photo')});
+  img.addEventListener('load',function(){img.hidden=false;placeholder.hidden=true});
+  img.addEventListener('error',function(){img.hidden=true;placeholder.hidden=false;caption.textContent=tr('Fotó nem elérhető','Photo unavailable')});
   toggle.onclick=function(){panel.hidden=!panel.hidden;toggle.setAttribute('aria-expanded',String(!panel.hidden))};
   if(key){
    var input=make('input','hhMedPackInputV1');input.type='file';input.accept='image/png,.png';input.hidden=true;

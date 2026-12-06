@@ -29,7 +29,7 @@ test('readonly adapter and original editor delegation, product lookup limited to
 
 test('direct official detail uses exact brand and strength, never a similar product',()=>{
  const id=(r)=>api.productLinks(r).official.split('item=')[1]||'';
- assert.equal(id({name:'Concor Cor 2,5 mg',strength:'2,5 mg'}),'159899');
+ assert.equal(id({name:'Concor Cor 2,5 mg',strength:'2,5 mg'}),'18957');
  assert.equal(id({name:'Forxiga',strength:'10 mg'}),'90054');
  assert.equal(id({name:'Inspra 25 mg',strength:'25 mg'}),'24043');
  assert.equal(id({name:'Entresto 24/26 mg',strength:'24/26 mg'}),'144008');
@@ -55,7 +55,16 @@ test('photo cache requires exact identity and owner, never dosage inference',()=
  assert.equal(api.photoIdentity({name:'Controloc'}),'');
  assert.equal(api.photoIdentity({name:'Aerius 5 mg'}),'');
  assert.equal(api.photoIdentity({name:'Synthetic A',dose:'10 mg',dosageForm:'tablet'}),'');
- assert.equal(api.photoIdentity({name:'Concor Cor 2,5 mg',strength:'2,5 mg'}),'registry:159899');
+ assert.equal(api.photoIdentity({name:'Concor Cor 2,5 mg',strength:'2,5 mg'}),'registry:18957');
  const png=Buffer.alloc(33);Buffer.from([137,80,78,71,13,10,26,10]).copy(png);png.write('IHDR',12);png.writeUInt32BE(64,16);png.writeUInt32BE(64,20);
  assert.equal(api.pngBytes(png),true);png.writeUInt32BE(4096,16);assert.equal(api.pngBytes(png),false);assert.equal(api.pngBytes(Buffer.from('fake')),false);
+});
+
+test('automatic photos match exact public product, never ambiguous or missing strength',()=>{
+ for(const r of [{name:'Concor Cor 2,5 mg',strength:'2,5 mg'},{name:'Forxiga 10 mg'},{name:'Inspra 25 mg'},{name:'Entresto 24/26 mg'},{name:'Tolura 40 mg'},{name:'Aerius 5 mg filmtabletta'}]){
+  const p=api.autoPhoto({...r,profile:'PRIVATE_PROFILE',schedule:'PRIVATE_SCHEDULE'});
+  assert.ok(p&&p.url.startsWith('https://')&&p.page.startsWith('https://')&&p.market&&p.pack);
+  assert.ok(!JSON.stringify(p).includes('PRIVATE_'));
+ }
+ for(const r of [{name:'Controloc'},{name:'Aerius 5 mg'},{name:'Concor Cor 5 mg'},{name:'Forxiga 10 mg',strength:'5 mg'},{name:'Tolura',dose:'40 mg'},{name:'Aerius 5 mg belsőleges liofilizátum'}]) assert.equal(api.autoPhoto(r),null);
 });

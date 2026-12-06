@@ -95,3 +95,6 @@ html[data-hh-scroll-select="preview"] #healthSection #healthSubContent .hhMeds10
 #hhMedContentDialogV1 .hhMedPackMessageV1{margin:0;color:var(--rc-sub);font-size:12px;line-height:1.5}
 #hhMedContentDialogV1 .hhMedPackPhotoV1 [hidden]{display:none!important}
 @media(min-width:700px){#hhMedContentDialogV1 .hhMedHeroTopV1{grid-template-columns:minmax(0,1fr) 190px}#hhMedContentDialogV1 .hhMedPackImgV1{height:135px}}
+
+/* Preserve reference photo colors and labels; never recolor or crop a medication. */
+#hhMedContentDialogV1 .hhMedPackImgV1.hhMedPackAutoV1{background:#fff;border-radius:9px;filter:none;padding:3px;box-sizing:border-box;object-fit:contain}

@@ -8,7 +8,7 @@ const root=path.resolve(__dirname,'..');
  await page.goto('https://meds.test/');
  await page.evaluate(async()=>{
   localStorage.setItem('hh-profile','m');window.healthSectionKind='medications';window.edits=[];window.toast=()=>{};
-  const docs=[{id:'one',name:'Synthetic A',strength:'10 mg',dosageForm:'tablet',schedule:'Saved schedule',status:'aktuális',purpose:'Saved purpose',benefit:'Saved benefit',caution:'Saved caution'},{id:'missing',name:'Synthetic B',strength:'5 mg',status:'aktuális'}];
+  const docs=[{id:'one',name:'Synthetic A',strength:'10 mg',dosageForm:'tablet',schedule:'Saved schedule',status:'aktuális',purpose:'Saved purpose',benefit:'Saved benefit',caution:'Saved caution'},{id:'missing',name:'Synthetic B',strength:'5 mg',status:'aktuális'},{id:'auto',name:'Forxiga 10 mg',strength:'10 mg',status:'aktuális'},{id:'failed',name:'Inspra 25 mg',strength:'25 mg',status:'aktuális'}];
   const payload={profiles:{monika:{medications:docs},zsolt:{medications:[{id:'one',name:'Synthetic A',purpose:'OTHER_OWNER_PRIVATE'}]}}};
   await new Promise((ok,no)=>{const r=indexedDB.open('healthhub-healthradar-v2',1);r.onupgradeneeded=()=>r.result.createObjectStore('meta',{keyPath:'key'});r.onerror=no;r.onsuccess=()=>{const db=r.result,tx=db.transaction('meta','readwrite');tx.objectStore('meta').put({key:'private-reference',payload});tx.oncomplete=()=>{db.close();ok()};tx.onerror=no}});
   window.renderHealthSection=async()=>{const host=document.getElementById('healthSubContent');host.innerHTML='<div class="hhMeds1018 hhRsmSection"><div class="hhRsmTrack"></div></div>';const track=host.querySelector('.hhRsmTrack');for(const x of docs){const row=document.createElement('div');row.className='hhMeds1018Card hhRsmCard';row.dataset.hhPrivateMed='1';row.dataset.hhMedId=x.id;row.innerHTML='<div class="hhMeds1018Badge">💊</div><div><b>'+x.name+'</b><small>'+x.strength+'</small></div><span class="hrTag">aktuális</span><div class="hhRsmActions"><button>Részletek</button><button class="hhMeds1018Purpose">Mire való?</button></div>';row.addEventListener('click',()=>window.edits.push('legacy-row'));row.querySelector('button').onclick=e=>{e.stopPropagation();window.edits.push(x.id)};row.querySelector('.hhMeds1018Purpose').onclick=e=>{e.stopPropagation();window.edits.push('purpose-'+x.id)};track.append(row)}};
@@ -39,7 +39,24 @@ const root=path.resolve(__dirname,'..');
  await dialog.locator('footer button').click();assert.deepEqual(await page.evaluate(()=>window.edits),['one']);
  await page.locator('.hhMeds1018Card').nth(1).click();await dialog.waitFor({state:'visible'});assert.ok(await dialog.getByText('Ehhez a gyógyszerhez nincs mentett magyarázat',{exact:false}).isVisible());
  await page.keyboard.press('Escape');assert.equal(await dialog.isVisible(),false);
+ const autoUrl='https://cdn.shop-apotheke.com/images/D18/053/540/D18053540-p10.jpg';
+ await page.route(autoUrl,route=>route.fulfill({status:200,contentType:'image/png',body:Buffer.from(png,'base64')}));
+ await page.locator('.hhMeds1018Card').nth(2).click();await dialog.waitFor({state:'visible'});
+ await dialog.locator('.hhMedPackImgV1').waitFor({state:'visible'});
+ assert.equal(await dialog.locator('.hhMedPackImgV1').getAttribute('src'),autoUrl);
+ assert.ok(await dialog.locator('.hhMedPackCaptionV1').textContent().then(x=>x.includes('DE')));
+ assert.deepEqual(outside,[autoUrl]);
+ await page.keyboard.press('Escape');
+ // Test a different exact image URL that has never been loaded in this browser.
+ // Chromium can reuse a decoded image in memory even if network routing changes.
+ const failedUrl=require('../health-med-content-v1.js').autoPhoto({name:'Inspra 25 mg'}).url;
+ await page.route(failedUrl,route=>route.abort());
+ await page.locator('.hhMeds1018Card').nth(3).click();await dialog.waitFor({state:'visible'});
+ await dialog.getByText('Fotó nem elérhető',{exact:true}).waitFor({state:'visible',timeout:10000});
+ assert.ok(await dialog.locator('.hhMedPackPlaceholderV1').isVisible());
+ assert.ok(outside.includes(failedUrl));
+ await page.keyboard.press('Escape');
  await page.locator('.hhMeds1018Card').first().focus();await page.keyboard.press('Enter');await dialog.waitFor({state:'visible'});
  await page.evaluate(()=>{localStorage.setItem('hh-profile','z');window.dispatchEvent(new Event('healthhub:profile-changed'))});assert.equal(await dialog.isVisible(),false);assert.equal(await page.getByText('Saved purpose',{exact:true}).count(),0);assert.deepEqual(errors,[]);await page.close();
- }console.log('PASS: full viewport medication cards, exact editor, no automatic network, source links, profile isolation and keyboard');
+ }console.log('PASS: full viewport medication cards, exact editor, no unknown-product network, exact automatic image and fallback, source links, profile isolation and keyboard');
  }finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});
