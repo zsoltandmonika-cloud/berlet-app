@@ -80,7 +80,7 @@ function mount(){
  const close=()=>{stop();dialog.close();};dialog.addEventListener("close",stop);
  const input=(label,value,type="text",max=120)=>{const w=el("label",label),i=el("input");i.type=type;i.value=value;if(type==="number"){i.min="0";i.max=String(max);i.step="1";}else i.maxLength=max;w.append(i);return [w,i];};
  function open(d){
-  stop();dir=d;owner=profile();config=load(localStorage,owner,dir);render();if(!dialog.open)dialog.showModal();
+  stop();dir=d;owner=profile();config=load(localStorage,owner,dir);if(!dialog.open)dialog.showModal();render();
  }
  function render(){
   dialog.replaceChildren();const head=el("div",null,"sfv1-actions");
@@ -97,13 +97,13 @@ function mount(){
     const show=()=>{if(token!==generation||!dialog.open)return;const now=Date.now(),at=date===day(now)?Math.max(earliest,now):earliest;const plan=chooseJourney(lists,selected.legs,at,selected.walk,selected.safety,firstOnly?0:selected.finish);
      output.replaceChildren();if(!plan){output.textContent="Nincs további ellenőrzött indulás a megadott időablakban.";return;}
      const a=plan.legs[0];output.append(el("strong","Indulás: "+clock(plan.leave),"sfv1-time"));
-     if(firstOnly){const sec=Math.max(0,Math.floor((plan.leave-now)/1000));output.append(el("p",a.line+" · "+a.from+" · "+clock(a.depart)+" · menetrend"),el("p",date===day(now)?Math.floor(sec/60)+" perc "+String(sec%60).padStart(2,"0")+" mp az indulásig":"Kiválasztott napi indulás"),el("small","A további járatok csak tájékoztató jellegűek."));const live=readLive(a,now);output.append(el("p",live?"BKK élő előrejelzés: "+clock(live.predictedMs)+" · "+(live.delaySeconds>0?"+":"")+Math.round(live.delaySeconds/60)+" perc":"Élő járműjel nem elérhető · menetrendi indulás.","sfv1-live"));}
+     if(firstOnly){const sec=Math.max(0,Math.floor((plan.leave-now)/1000));output.append(el("p",a.line+" · "+a.from+" · "+clock(a.depart)+" · menetrend"),el("p",date===day(now)?Math.floor(sec/60)+" perc "+String(sec%60).padStart(2,"0")+" mp az indulásig":"Kiválasztott napi indulás"),el("small","A további járatok csak tájékoztató jellegűek."));const live=readLive(a,now);output.append(el("p",live?"BKK élő előrejelzés: "+clock(live.predictedMs)+" · "+window.HH_BKK_SMART_DELAY_V1.classify(live.delaySeconds,live.asOf,now).text:"Élő járműjel nem elérhető · menetrendi indulás.","sfv1-live"));}
      else{for(const l of plan.legs)output.append(el("p",l.line+" · "+clock(l.depart)+" "+l.from+" → "+clock(l.arrive)+" "+l.to));output.append(el("strong","Becsült érkezés: "+clock(plan.arrival)),el("small","Hiteles statikus BKK-menetrend; gyaloglási és átszállási idők becslések."));}
     };show();if(firstOnly)timer=setInterval(show,1000);
    }catch(e){if(token===generation)output.textContent=e.message||"Menetrend nem elérhető.";}
   }
   dialog.append(button(firstOnly?"▶ Első járat figyelése":"⌕ Teljes útvonal újratervezése",search));
-  const cross=el("a",firstOnly?"🗺 Megnyitás a Smart Tripben":"🧭 Megnyitás a Smart Matchben","sfv1-btn");cross.href=firstOnly?"/berlet-app/sh9/smart-travel/public-transport/smart-trip/?favoriteII="+dir:"/berlet-app/healthhub/guardian/smart-260-connect/?profile="+owner+"&favoriteII="+dir;dialog.append(cross);
+  const cross=el("a",firstOnly?"🗺 Megnyitás a Smart Tripben":"🧭 Megnyitás a Smart Matchben","sfv1-btn");cross.href=firstOnly?"/berlet-app/sh9/smart-travel/public-transport/smart-trip/?favoriteII="+dir:"/berlet-app/healthhub/guardian/smart-260-connect/?profile="+owner+"&favoriteII="+dir;cross.addEventListener("click",event=>{if(firstOnly&&owner!==(localStorage.getItem("hh-profile")==="m"?"m":"z")){event.preventDefault();output.textContent="A Smart Trip profilját előbb állítsd a megfelelő tulajdonosra.";}});dialog.append(cross);
   const details=el("details"),summaryEdit=el("summary","✎ Útvonal szerkesztése");details.append(summaryEdit);
   const fields=el("div",null,"sfv1-grid");const controls={};
   for(const [key,label,type,max] of [["title","Név","text",80],["walk","Kezdő séta (perc)","number",45],["safety","Indulási tartalék (perc)","number",20],["finish","Utolsó séta (perc)","number",45],["start","Időablak kezdete","time",5],["end","Időablak vége","time",5]]){const [w,i]=input(label,config[key],type,max);controls[key]=i;fields.append(w);}
@@ -112,6 +112,7 @@ function mount(){
    const mw=el("label","Járműtípus"),sel=el("select");for(const [v,t] of [["bus","Busz"],["tram","Villamos"],["metro","Metró"],["trolley","Troli"],["hev","HÉV"]]){const o=el("option",t);o.value=v;sel.append(o);}sel.value=l.mode;mw.append(sel);row.mode=sel;block.append(mw,button("↑",()=>move(row,-1)),button("↓",()=>move(row,1)),button("Törlés",()=>{if(rows.length>1){rows=rows.filter(x=>x!==row);block.remove();}}));rows.push(row);legs.append(block);};
   function move(row,n){const i=rows.indexOf(row),j=i+n;if(j<0||j>=rows.length)return;[rows[i],rows[j]]=[rows[j],rows[i]];rows.forEach(x=>legs.append(x.block));}
   config.legs.forEach(addRow);details.append(button("＋ Járatszakasz",()=>{if(rows.length<5)addRow({line:"",from:"",to:"",headsign:"",mode:"tram",transfer:5});}),button("💾 Mentés",()=>{try{if(profile()!==owner)throw Error("Profil megváltozott.");const x={};for(const [k,i] of Object.entries(controls))x[k]=i.type==="number"?Number(i.value):i.value.trim();x.legs=rows.map((r,j)=>({line:r.line.value.trim(),from:r.from.value.trim(),to:r.to.value.trim(),headsign:r.headsign.value.trim(),mode:r.mode.value,transfer:j===0?0:Number(r.transfer.value)}));save(localStorage,owner,dir,x);stop();config=x;render();dialog.querySelector(".sfv1-result").textContent="✓ Kedvenc útvonal mentve.";}catch(e){output.textContent=e.message;}}));dialog.append(details);
+  if(firstOnly)void search();
  }
  actions.append(button("⭐ Home → Dávid & Anna II.",()=>open("out")),button("⭐ Dávid & Anna → Home II.",()=>open("back")));
  const requested=new URLSearchParams(location.search).get("favoriteII");if(requested==="out"||requested==="back")open(requested);
