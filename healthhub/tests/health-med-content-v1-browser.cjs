@@ -1,0 +1,33 @@
+'use strict';
+const {chromium}=require('playwright-core'),assert=require('node:assert/strict'),path=require('node:path');
+const root=path.resolve(__dirname,'..');
+(async()=>{const browser=await chromium.launch({executablePath:process.env.CHROME_PATH,headless:true,args:['--no-sandbox']});
+ try{for(const viewport of [{width:412,height:891},{width:1440,height:900}]){
+ const page=await browser.newPage({viewport});const errors=[];const outside=[];page.on('pageerror',e=>errors.push(String(e)));page.on('request',r=>{if(!r.url().startsWith('https://meds.test/'))outside.push(r.url())});
+ await page.route('https://meds.test/**',r=>r.fulfill({status:200,contentType:'text/html',body:'<!doctype html><html data-hh-scroll-select="preview" data-hh-system-profile="m"><body><section id="healthSection" class="on"><div id="healthSubContent"></div></section></body></html>'}));
+ await page.goto('https://meds.test/');
+ await page.evaluate(async()=>{
+  localStorage.setItem('hh-profile','m');window.healthSectionKind='medications';window.edits=[];window.toast=()=>{};
+  const docs=[{id:'one',name:'Synthetic A',strength:'10 mg',schedule:'Saved schedule',status:'aktuális',purpose:'Saved purpose',benefit:'Saved benefit',caution:'Saved caution'},{id:'missing',name:'Synthetic B',strength:'5 mg',status:'aktuális'}];
+  const payload={profiles:{monika:{medications:docs},zsolt:{medications:[{id:'one',name:'Synthetic A',purpose:'OTHER_OWNER_PRIVATE'}]}}};
+  await new Promise((ok,no)=>{const r=indexedDB.open('healthhub-healthradar-v2',1);r.onupgradeneeded=()=>r.result.createObjectStore('meta',{keyPath:'key'});r.onerror=no;r.onsuccess=()=>{const db=r.result,tx=db.transaction('meta','readwrite');tx.objectStore('meta').put({key:'private-reference',payload});tx.oncomplete=()=>{db.close();ok()};tx.onerror=no}});
+  window.renderHealthSection=async()=>{const host=document.getElementById('healthSubContent');host.innerHTML='<div class="hhMeds1018 hhRsmSection"><div class="hhRsmTrack"></div></div>';const track=host.querySelector('.hhRsmTrack');for(const x of docs){const row=document.createElement('div');row.className='hhMeds1018Card hhRsmCard';row.dataset.hhPrivateMed='1';row.dataset.hhMedId=x.id;row.innerHTML='<div class="hhMeds1018Badge">💊</div><div><b>'+x.name+'</b><small>'+x.strength+'</small></div><span class="hrTag">aktuális</span><div class="hhRsmActions"><button>Részletek</button><button class="hhMeds1018Purpose">Mire való?</button></div>';row.addEventListener('click',()=>window.edits.push('legacy-row'));row.querySelector('button').onclick=e=>{e.stopPropagation();window.edits.push(x.id)};row.querySelector('.hhMeds1018Purpose').onclick=e=>{e.stopPropagation();window.edits.push('purpose-'+x.id)};track.append(row)}};
+ });
+ await page.addStyleTag({path:path.join(root,'health-medications-vertical-v1018.css')});
+ await page.addStyleTag({path:path.join(root,'health-med-content-v1.css')});
+ await page.addScriptTag({path:path.join(root,'health-med-content-v1.js')});
+ await page.evaluate(()=>window.renderHealthSection());await page.waitForSelector('[data-hh-med-content-v1="on"]');
+ assert.equal(await page.locator('.hhRsmActions:visible').count(),0);
+ assert.equal(await page.getByText('OTHER_OWNER_PRIVATE').count(),0);
+ await page.locator('.hhMeds1018Card').first().click();const dialog=page.locator('#hhMedContentDialogV1');await dialog.waitFor({state:'visible'});
+ assert.equal(await dialog.locator('h1').textContent(),'Synthetic A');assert.equal(await dialog.getByText('Saved schedule',{exact:true}).count(),1);assert.equal(await dialog.getByText('Saved caution',{exact:true}).count(),1);
+ assert.equal(await dialog.locator('footer button').count(),1);assert.equal(await dialog.locator('.hhMedSourceV1').count(),3);
+ assert.ok((await dialog.locator('.hhMedSourceV1').nth(1).getAttribute('href')).includes('Synthetic%20A%2010%20mg'));
+ assert.deepEqual(outside,[]);const b=await dialog.boundingBox();assert.ok(b.width>=viewport.width-2&&b.height>=viewport.height-2,'full viewport');
+ await dialog.locator('footer button').click();assert.deepEqual(await page.evaluate(()=>window.edits),['one']);
+ await page.locator('.hhMeds1018Card').nth(1).click();await dialog.waitFor({state:'visible'});assert.ok(await dialog.getByText('Ehhez a gyógyszerhez nincs mentett magyarázat',{exact:false}).isVisible());
+ await page.keyboard.press('Escape');assert.equal(await dialog.isVisible(),false);
+ await page.locator('.hhMeds1018Card').first().focus();await page.keyboard.press('Enter');await dialog.waitFor({state:'visible'});
+ await page.evaluate(()=>{localStorage.setItem('hh-profile','z');window.dispatchEvent(new Event('healthhub:profile-changed'))});assert.equal(await dialog.isVisible(),false);assert.equal(await page.getByText('Saved purpose',{exact:true}).count(),0);assert.deepEqual(errors,[]);await page.close();
+ }console.log('PASS: full viewport medication cards, exact editor, no automatic network, source links, profile isolation and keyboard');
+ }finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});

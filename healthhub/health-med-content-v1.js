@@ -1,0 +1,120 @@
+/* Medication content-first view, using existing private reference and editor.
+ * No database writes, external calls, dosage inference or reminder changes.
+ * ?hhmedcontent=0 restores original action cards. */
+(function(w,d){
+ 'use strict';
+ function clean(x){return typeof x==='string'?x.trim():''}
+ function list(payload,owner){var a=payload&&payload.profiles&&payload.profiles[owner]&&payload.profiles[owner].medications;return Array.isArray(a)?a:[]}
+ function identity(row){if(row.dataset.hhPrivateMed==='1'&&row.dataset.hhMedId)return {id:row.dataset.hhMedId,private:true};
+  var m=(row.getAttribute('onclick')||'').match(/^openHrDetail\('medication','([^']+)'\)\s*;?$/);return m?{id:m[1],private:false}:null;}
+ function resolve(payload,owner,key,name){
+  if(!['zsolt','monika'].includes(owner)||!key)return null;
+  var a=list(payload,owner);
+  if(key.private){var hits=a.filter(function(x){return x&&String(x.id)===key.id&&clean(x.name)===clean(name)});return hits.length===1?hits[0]:null;}
+  // Existing authoritative Zsolt legacy row only; never infer a dose or
+  // match a different strength by similar name.
+  if(owner!=='zsolt'||key.id!=='med-zsolt-tolura'||name!=='Tolura')return null;
+  return {name:name,legacy:true};
+ }
+ function productQuery(record){var name=clean(record&&record.name),strength=clean(record&&record.strength);if(!name)return '';return name+(strength&&!name.includes(strength)?' '+strength:'');}
+ function productLinks(record){var query=productQuery(record);return {official:'https://ogyei.gov.hu/gyogyszeradatbazis/',images:query?'https://www.google.com/search?tbm=isch&q='+encodeURIComponent(query+' gyógyszer csomagolás'):'',info:query?'https://www.google.com/search?q='+encodeURIComponent(query+' betegtájékoztató') :''};}
+ var api={identity:identity,resolve:resolve,productLinks:productLinks};
+ if(typeof module==='object'&&module.exports)module.exports=api;
+ if(!w||!d||typeof w.HTMLDialogElement==='undefined'||typeof w.HTMLDialogElement.prototype.showModal!=='function')return;
+ var q=new URLSearchParams(w.location.search);
+ if(['hhmedcontent','hhmeds1018','hhscrollselect','hhpremium'].some(function(k){return q.get(k)==='0'}))return;
+ var previous=w.renderHealthSection;if(typeof previous!=='function')return;
+ var generation=0,dialog=null,active=null,reading=false,queued=false,observer=null;
+ function owner(){try{return w.localStorage.getItem('hh-profile')==='m'?'monika':'zsolt'}catch(_){return null}}
+ function tr(hu,en){try{return w.localStorage.getItem('sh9-language-v1')==='en'?en:hu}catch(_){return hu}}
+ function make(tag,cls,value){var x=d.createElement(tag);if(cls)x.className=cls;if(value!=null)x.textContent=value;return x}
+ function read(){return new Promise(function(ok,no){
+  var r=w.indexedDB.open('healthhub-healthradar-v2',1);r.onupgradeneeded=function(){r.transaction.abort()};r.onerror=function(){no(Error('unavailable'))};
+  r.onsuccess=function(){var db=r.result;try{var tx=db.transaction('meta','readonly'),req=tx.objectStore('meta').get('private-reference'),data=null;req.onsuccess=function(){data=req.result&&req.result.payload||null};tx.oncomplete=function(){db.close();ok(data)};tx.onabort=tx.onerror=function(){db.close();no(Error('unavailable'))}}catch(_){db.close();no(Error('unavailable'))}};
+ })}
+ function page(){var p=d.getElementById('healthSection');return w.healthSectionKind==='medications'&&p&&p.classList.contains('on')}
+ function rows(){return Array.from(d.querySelectorAll('#healthSubContent .hhMeds1018 .hhRsmTrack .hhMeds1018Card'))}
+ function close(focus){var old=active;active=null;if(dialog&&dialog.open)dialog.close();if(dialog)dialog.replaceChildren();if(focus!==false&&old&&old.row.isConnected&&owner()===old.owner)old.row.focus({preventScroll:true})}
+ function modal(){if(dialog)return dialog;dialog=make('dialog','hhMedContentDialogV1');dialog.id='hhMedContentDialogV1';dialog.setAttribute('aria-labelledby','hhMedContentTitleV1');dialog.addEventListener('cancel',function(e){e.preventDefault();close()});dialog.addEventListener('close',function(){if(!dialog.open){active=null;dialog.replaceChildren()}});d.body.appendChild(dialog);return dialog}
+ function section(parent,label,value,cls){if(!clean(value))return;var x=make('section',cls||'hhRcBlockV1');x.append(make('h2','',label),make('p','',value));parent.appendChild(x)}
+ function render(record,row,key,p,edit){
+  var m=modal();m.replaceChildren();m.dataset.owner=p;
+  var shell=make('div','hhRcShellV1'),header=make('header','hhRcHeaderV1'),back=make('button','hhRcBackV1','‹ '+tr('Gyógyszerek','Medications'));back.type='button';back.onclick=function(){close()};header.append(back,make('span','hhRcEyebrowV1',tr('EGÉSZSÉG · GYÓGYSZER','HEALTH · MEDICATION')));
+  var body=make('main','hhRcBodyV1'),hero=make('section','hhRcHeroV1'),meta=make('div','hhRcMetaV1');
+  meta.append(make('span','',p==='monika'?'Mónika':'Zsolt'));
+  var status=clean(record.status)||clean(row.querySelector('.hrTag')?.textContent);if(status)meta.append(make('span','',status));
+  var title=make('h1','',record.name);title.id='hhMedContentTitleV1';hero.append(meta,title);
+  if(clean(record.activeIngredient))hero.append(make('p','hhRcFilenameV1',record.activeIngredient));
+  var grid=make('div','hhMedFactsV1');
+  function fact(label,value){if(!clean(value))return;var el=make('div','hhMedFactV1');el.append(make('small','',label),make('strong','',value));grid.append(el)}
+  if(record.legacy){var saved=Array.from(row.querySelectorAll('small')).find(function(n){return !n.classList.contains('hhMeds1018Status')});fact(tr('Rögzített adatok','Recorded details'),saved&&saved.textContent)}
+  else{fact(tr('Hatáserősség','Strength'),record.strength);fact(tr('Rögzített adagolás','Recorded dosage'),record.schedule||record.dose)}
+  if(grid.children.length)hero.append(grid);body.append(hero);
+  var explanation=make('section','hhRcExplanationV1');explanation.append(make('h2','hhRcLenaV1','✦ '+tr('Léna magyarázata',"Léna’s explanation")));
+  if(clean(record.purpose)||clean(record.benefit)||clean(record.caution)||clean(record.note)){
+   section(explanation,tr('Mire való?','What is it for?'),record.purpose,'hhRcSummaryV1 hhMedPurposeV1');
+   section(explanation,tr('Hogyan segít?','How does it help?'),record.benefit);
+   section(explanation,tr('Fontos tudnivalók','Important information'),record.caution);
+   section(explanation,tr('Megjegyzés','Note'),record.note);
+  }else {
+   explanation.append(make('p','hhRcMissingV1',tr('Ehhez a gyógyszerhez nincs mentett magyarázat ezen a készüléken.','No saved explanation is available on this device.')));
+   var legacyPurpose=row.querySelector('.hhMeds1018Purpose,.hhMedPurposeBtn');
+   if(legacyPurpose){var old=make('button','hhRcBackV1',tr('Korábbi magyarázat / import','Previous explanation / import'));old.type='button';old.onclick=function(){if(owner()!==p){close(false);return}close(false);legacyPurpose.click()};explanation.append(old)}
+  }
+  explanation.append(make('p','hhRcProvenanceV1',tr('Forrás: a rögzített gyógyszerkarton.','Source: saved medication record.')),make('p','hhRcNoteV1',tr('A rögzített adatok nem helyettesítik az aktuális orvosi utasítást. Az adagolást ne módosítsátok önállóan.','Saved information does not replace current medical instructions. Do not change the dosage independently.')));
+  body.append(explanation);
+  var product=make('section','hhMedProductV1');product.append(make('h2','',tr('Termékinformáció','Product information')));
+  product.append(make('p','hhMedProductNameV1',productQuery(record)));
+  product.append(make('p','hhRcNoteV1',tr('A csomagolás országonként és kiszerelésenként változhat. Ellenőrizd a nevet, hatáserősséget és gyógyszerformát.','Packaging can vary by market and pack size. Check the name, strength and dosage form.')));
+  var links=productLinks(record),linkGrid=make('div','hhMedSourceLinksV1');
+  function link(label,url){if(!url)return;var a=make('a','hhMedSourceV1',label);a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';linkGrid.append(a);}
+  link(tr('NNGYK · hivatalos gyógyszeradatbázis ↗','NNGYK · official medicine database ↗'),links.official);
+  link(tr('Termékfotók · Google Képek ↗','Product photos · Google Images ↗'),links.images);
+  link(tr('Betegtájékoztató keresése ↗','Find patient leaflet ↗'),links.info);
+  product.append(linkGrid,make('p','hhRcProvenanceV1',tr('A Google-link csak a készítmény nevét és hatáserősségét küldi el kattintáskor. A találati képek nem ellenőrzött gyógyszerazonosítók.','Google links send only the product name and strength on click. Search result photos are not verified medication identifiers.')));
+  body.append(product);
+  var footer=make('footer','hhRcFooterV1'),btn=make('button','hhRcPdfV1',key.private?tr('✎  Adatok szerkesztése','✎  Edit details'):tr('Rögzített adatok megnyitása','Open saved details'));btn.type='button';
+  btn.onclick=function(){if(owner()!==p||!active||active.key.id!==key.id||!row.isConnected){close(false);return}close(false);edit.click()};
+  footer.append(btn);shell.append(header,body,footer);m.append(shell);active={owner:p,row:row,key:key};if(!m.open)m.showModal();back.focus({preventScroll:true})
+ }
+ async function open(row,key,name,edit,p){
+  var ticket=++generation;
+  if(owner()!==p||!page())return;
+  try{var data=await read(),record=resolve(data,p,key,name);
+   if(ticket!==generation||owner()!==p||!row.isConnected||!page())return;
+   if(!record){w.toast?.(tr('A gyógyszeradat most nem érhető el.','Medication record unavailable.'));return}
+   render(record,row,key,p,edit);try{w.navigator.vibrate?.(12)}catch(_){}
+  }catch(_){w.toast?.(tr('A gyógyszeradat most nem tölthető be.','Medication details unavailable.'))}
+ }
+ async function decorate(){
+  if(!page()||reading)return;
+  var p=owner(),ticket=generation,items=rows().filter(function(row){return row.dataset.hhMedContentV1!=='on'});if(!p||!items.length)return;
+  reading=true;var data;try{data=await read()}catch(_){return}finally{reading=false}
+  if(ticket!==generation||owner()!==p||!page()){schedule();return}
+  items.forEach(function(row){
+   if(!row.isConnected||row.dataset.hhMedContentV1==='on')return;
+   var key=identity(row),name=clean(row.querySelector('b')?.textContent),record=resolve(data,p,key,name);
+   var actions=row.querySelector('.hhRsmActions'),edit=actions&&actions.querySelector('button');
+   if(!record||!edit)return;
+   var info=make('div','hhMedPreviewV1'),purpose=clean(record.purpose);
+   info.append(make('span','hhMedPreviewLabelV1','✦ '+(purpose?tr('Mire való?','What is it for?'):tr('Nincs mentett magyarázat','No saved explanation'))));
+   if(purpose)info.append(make('p','hhMedPreviewTextV1',purpose));
+   var arrow=make('span','hhMedChevronV1','›');arrow.setAttribute('aria-hidden','true');row.append(info,arrow);actions.hidden=true;
+   row.dataset.hhMedContentV1='on';row.dataset.hhMedOwnerV1=p;row.setAttribute('role','button');row.tabIndex=0;
+   row.setAttribute('aria-label',name+' · '+tr('Gyógyszer megnyitása','Open medication'));
+   // Capture intercepts the private row's existing editor handler. Preserve
+   // original action nodes; programmatic edit.click() still invokes native code.
+   row.addEventListener('click',function(e){if(e.target.closest('.hhRsmActions'))return;e.preventDefault();e.stopImmediatePropagation();void open(row,key,name,edit,p)},true);
+   row.addEventListener('keydown',function(e){if(e.target!==row||!['Enter',' '].includes(e.key))return;e.preventDefault();e.stopImmediatePropagation();void open(row,key,name,edit,p)},true);
+  })
+ }
+ function schedule(){if(queued)return;queued=true;w.requestAnimationFrame(function(){queued=false;if(active&&(!page()||owner()!==active.owner))close(false);void decorate()})}
+ w.renderHealthSection=async function(){var result=await previous.apply(this,arguments);if(active&&(!page()||owner()!==active.owner))close(false);await decorate();return result};
+ function changed(){generation++;close(false);rows().forEach(function(row){if(row.dataset.hhMedContentV1==='on'&&row.dataset.hhMedOwnerV1!==owner()){row.querySelector('.hhMedPreviewV1')?.remove();row.hidden=true}});schedule()}
+ w.addEventListener('healthhub:profile-changed',changed);w.addEventListener('storage',function(e){if(e.key==='hh-profile')changed()});
+ w.addEventListener('pagehide',function(){generation++;close(false)});
+ w.addEventListener('sh9:languagechange',function(){close();schedule()});
+ function boot(){var root=d.getElementById('healthSection');if(!root)return;observer=new MutationObserver(schedule);observer.observe(root,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});schedule()}
+ if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
+ w.HH_MED_CONTENT_V1=Object.freeze(api);
+})(typeof window==='undefined'?null:window,typeof document==='undefined'?null:document);
