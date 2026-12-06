@@ -128,8 +128,6 @@
   resetVoice();dialog.dataset.detail='true';dialog.querySelector('#shoMedHeadingV1').textContent=record.name;list.hidden=true;pager.hidden=true;detail.hidden=false;detail.replaceChildren();
   const refs=w.SHO_MED_PUBLIC_REFERENCE_V1,exact={name:record.name},links=refs?.productLinks(exact),reference=refs?.publicReference(exact);
   const official=registryUrl(record,links?.official);const photo=official?.endsWith('&item=30681')?{url:'https://cdn.shop-apotheke.com/images/D08/906/763/D08906763-p10.jpg',source:'Shop Apotheke / Pfizer',market:'DE',pack:'4'}:refs?.autoPhoto(exact);
-  if(official)detail.append(link(tr('NNGYK hivatalos adatlap ↗','NNGYK official product details ↗'),official));
-  else detail.append(el('small',tr('Közvetlen NNGYK adatlap még nincs összerendelve.','Direct official NNGYK page not mapped yet.')));
   dialog.scrollTop=0;
   const figure=el('figure',null,'smPhoto');const label=el('figcaption',tr('Nincs ellenőrzött termékfotó.','No verified product photo.'));
   figure.append(label);
