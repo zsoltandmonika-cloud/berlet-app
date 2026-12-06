@@ -42,7 +42,7 @@
   #shoMedSearchV1 .smList button{text-align:left;display:grid;gap:4px;padding:14px}
   #shoMedSearchV1 small,#shoMedSearchV1 .smStatus{color:var(--accent)}
   #shoMedSearchV1 .smStatus{font-size:13px;margin:12px 2px}
-  #shoMedSearchV1 .smDetail{display:grid;gap:12px} #shoMedSearchV1 .smDetail[hidden],#shoMedSearchV1 .smList[hidden]{display:none}
+  #shoMedSearchV1 .smPhoto{margin:0;min-height:110px;display:grid;place-items:center;gap:8px;border:1px solid var(--edge);border-radius:16px;padding:12px;background:#ffffff08} #shoMedSearchV1 .smPhoto img{max-width:100%;width:auto;height:auto;max-height:210px;object-fit:contain;background:#fff;border-radius:8px} #shoMedSearchV1 .smPhoto figcaption{font-size:12px;color:var(--accent)} #shoMedSearchV1 .smDetail{display:grid;gap:12px} #shoMedSearchV1 .smDetail[hidden],#shoMedSearchV1 .smList[hidden]{display:none}
   `;d.head.append(css);
   dialog=el('dialog');dialog.id='shoMedSearchV1';dialog.setAttribute('aria-label','Smart Medication Search');
   const shell=el('div',null,'smShell'),header=el('header'),close=button('‹',()=>dialog.close());
@@ -81,8 +81,17 @@
  }
  function show(record){
   list.hidden=true;detail.hidden=false;detail.replaceChildren();
-  detail.append(button(tr('‹ Találatok','‹ Results'),()=>draw(false)),el('h2',record.name),el('p',tr('Hatóanyag: ','Active ingredient: ')+(record.ingredient||tr('Nem szerepel a listában','Not listed'))),el('p',tr('Nyilvántartási szám: ','Registration: ')+(record.registrations||[]).join(', ')),el('small',tr('Forrás: NNGYK nyilvános katalógus · ','Source: NNGYK public catalog · ')+String(meta.generatedAt||'').slice(0,10)),link(tr('NNGYK hivatalos adatbázis – kereső','NNGYK official database – search'),'https://ogyei.gov.hu/gyogyszeradatbazis'));
-  detail.append(el('p',tr('A pontos készítményadatlap és termékfotó még nincs összerendelve. Az adagolást ne a keresési javaslat alapján válaszd ki.','Exact product page and packshot are not yet mapped. Do not select dosage based on search suggestions.')));
+  const refs=w.SHO_MED_PUBLIC_REFERENCE_V1,exact={name:record.name},links=refs?.productLinks(exact),photo=refs?.autoPhoto(exact),reference=refs?.publicReference(exact);
+  detail.append(button(tr('‹ Találatok','‹ Results'),()=>draw(false)),el('h2',record.name));
+  const figure=el('figure',null,'smPhoto');const label=el('figcaption',tr('Nincs ellenőrzött termékfotó.','No verified product photo.'));
+  figure.append(label);
+  if(photo){const img=el('img');img.alt=record.name;img.referrerPolicy='no-referrer';img.addEventListener('load',()=>{label.textContent=tr('Referenciafotó: ','Reference photo: ')+photo.source+' · '+photo.market+' · '+photo.pack+' db'});img.addEventListener('error',()=>{img.remove();label.textContent=tr('A referenciafotó nem tölthető be.','Reference photo could not load.')});figure.prepend(img);img.src=photo.url}
+  detail.append(figure,el('p',tr('Hatóanyag: ','Active ingredient: ')+(record.ingredient||tr('Nem szerepel a listában','Not listed'))),el('p',tr('Nyilvántartási szám: ','Registration: ')+(record.registrations||[]).join(', ')),el('small',tr('Forrás: NNGYK nyilvános katalógus · ','Source: NNGYK public catalog · ')+String(meta.generatedAt||'').slice(0,10)));
+  if(links?.official)detail.append(link(tr('NNGYK hivatalos készítményadatlap ↗','NNGYK official product details ↗'),links.official));
+  else detail.append(link(tr('Pontos adatlap keresése ↗','Find exact official product ↗'),'https://www.google.com/search?q='+encodeURIComponent('site:ogyei.gov.hu/gyogyszeradatbazis "'+record.name+'"')),el('small',tr('A közvetlen adatlap-azonosító még nincs ellenőrizve.','Direct product page identifier has not yet been verified.')));
+  if(reference?.leaflet)detail.append(link(tr('Hivatalos EMA betegtájékoztató ↗','Official EMA product information ↗'),reference.leaflet));
+  if(reference?.purpose)detail.append(el('h3',tr('Léna magyarázata','Léna’s explanation')),el('p',reference.purpose),el('p',reference.benefit),el('small',reference.caution));
+  detail.append(el('p',tr('A keresési javaslat nem személyre szabott gyógyszerelési ajánlás.','Search suggestions are not personalized treatment recommendations.')));
  }
  async function open(){
   build();if(dialog.open)return;previous=d.activeElement;unlock();input.value='';list.replaceChildren();detail.hidden=true;list.hidden=false;dialog.showModal();voiceSetup();input.focus();
