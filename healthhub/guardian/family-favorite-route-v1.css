@@ -1,0 +1,21 @@
+/* Scoped family favorite controls, no styling of existing Smart Match or planner. */
+#shoFamilyFavoriteII {margin:10px 0;color:inherit}
+#shoFamilyFavoriteII .sfv1-actions {display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#shoFamilyFavoriteII .sfv1-btn {border:1px solid rgba(220,190,126,.38);border-radius:12px;padding:10px 12px;color:inherit;background:rgba(137,113,67,.12);font:inherit;font-weight:650;cursor:pointer;text-decoration:none;min-height:44px;box-sizing:border-box}
+#shoFamilyFavoriteII .sfv1-btn:focus-visible {outline:2px solid #d5bd85;outline-offset:3px}
+#shoFamilyFavoriteII .sfv1-dialog {width:min(94vw,680px);max-height:88dvh;overflow:auto;box-sizing:border-box;background:#14243a;color:#f0f3f8;border:1px solid #8b7854;border-radius:20px;padding:18px;box-shadow:0 12px 60px #0009;font:inherit;text-align:left}
+#shoFamilyFavoriteII .sfv1-dialog::backdrop {background:#080d19c7}
+#shoFamilyFavoriteII .sfv1-dialog p {margin:8px 0}
+#shoFamilyFavoriteII .sfv1-lines {font-size:1.35rem;font-weight:750;color:#e5cc93}
+#shoFamilyFavoriteII .sfv1-itinerary {margin:10px 0;padding-left:22px;font-size:.88rem;line-height:1.55}
+#shoFamilyFavoriteII .sfv1-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:10px;margin:12px 0}
+#shoFamilyFavoriteII label {display:flex;flex-direction:column;gap:5px;font-size:.78rem;color:#c5d2e7}
+#shoFamilyFavoriteII input,#shoFamilyFavoriteII select {min-width:0;width:100%;box-sizing:border-box;border:1px solid #536681;border-radius:10px;background:#1f344e;color:#f0f3f8;padding:9px;font:inherit;font-size:16px}
+#shoFamilyFavoriteII fieldset {border:1px solid #4d617a;border-radius:12px;padding:10px;min-width:0}
+#shoFamilyFavoriteII .sfv1-result {margin:12px 0;padding:14px;border:1px solid #5a7394;border-radius:14px;background:#1b304a;line-height:1.5}
+#shoFamilyFavoriteII .sfv1-time {font-size:1.7rem;color:#e5cc93}
+#shoFamilyFavoriteII .sfv1-live {color:#b9d3e9;font-size:.85rem}
+#shoFamilyFavoriteII details {margin-top:16px}
+#shoFamilyFavoriteII summary {cursor:pointer;padding:12px 0;font-weight:700}
+#shoFamilyFavoriteII .sfv1-dialog > .sfv1-btn {display:inline-flex;margin:3px 6px 3px 0;align-items:center}
+@media(max-width:420px){#shoFamilyFavoriteII .sfv1-dialog{padding:12px}#shoFamilyFavoriteII .sfv1-actions>.sfv1-btn{flex:1 1 150px}}
