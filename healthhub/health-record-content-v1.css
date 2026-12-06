@@ -51,8 +51,29 @@ html[data-hh-records-v1015="on"] #healthSection #healthSubContent .hhDocs1015Car
 #hhRecordContentDialogV1 .hhRcProvenanceV1,#hhRecordContentDialogV1 .hhRcNoteV1{font-size:11px;line-height:1.55;color:var(--rc-sub);margin:16px 0 0}
 #hhRecordContentDialogV1 .hhRcNoteV1{border-top:1px solid var(--rc-line);padding-top:11px}
 #hhRecordContentDialogV1 .hhRcFooterV1{padding:12px 18px calc(13px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--rc-line);background:#101d2eea}
-#hhRecordContentDialogV1 .hhRcPdfV1{width:100%;min-height:52px;border-radius:15px;border:1px solid var(--rc-accent);background:linear-gradient(135deg,#a8c9e6,#829ebd);color:#142438;font:750 15px/1.4 system-ui,sans-serif;cursor:pointer;box-shadow:inset 0 1px rgba(255,255,255,.3)}
-#hhRecordContentDialogV1[data-owner="monika"] .hhRcPdfV1{background:linear-gradient(135deg,#ecc0d2,#c291ad);color:#332338}
+/* Quiet Luxury CTA: subdued metallic glass, no solid accent fill. */
+#hhRecordContentDialogV1 .hhRcPdfV1{
+ --rc-btn-edge:rgba(181,205,228,.44);--rc-btn-glint:rgba(218,233,248,.09);
+ --rc-btn-top:#26384d;--rc-btn-bottom:#152235;--rc-btn-ink:#e3edf8;
+ display:flex;align-items:center;justify-content:center;gap:8px;
+ width:100%;min-height:52px;box-sizing:border-box;padding:12px 16px;
+ border-radius:15px;border:1px solid var(--rc-btn-edge);
+ background:radial-gradient(ellipse at 50% 0%,var(--rc-btn-glint),transparent 75%),linear-gradient(155deg,var(--rc-btn-top),var(--rc-btn-bottom));
+ color:var(--rc-btn-ink);font:650 15px/1.4 system-ui,sans-serif;letter-spacing:.015em;
+ text-align:center;cursor:pointer;text-shadow:0 1px 2px #07111f70;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.09),inset 0 -1px 0 rgba(0,0,0,.18),0 4px 14px rgba(3,10,23,.22);
+ transition:border-color .16s ease,box-shadow .16s ease,filter .16s ease;
+}
+@media(hover:hover){
+ #hhRecordContentDialogV1 .hhRcPdfV1:hover{border-color:var(--rc-accent);filter:brightness(1.09)}
+}
+#hhRecordContentDialogV1 .hhRcPdfV1:active{filter:brightness(1.13);box-shadow:inset 0 2px 6px rgba(0,0,0,.22)}
+@media(prefers-reduced-motion:reduce){#hhRecordContentDialogV1 .hhRcPdfV1{transition:none}}
+
+#hhRecordContentDialogV1[data-owner="monika"] .hhRcPdfV1{
+ --rc-btn-edge:rgba(224,175,199,.43);--rc-btn-glint:rgba(245,207,225,.09);
+ --rc-btn-top:#3a3042;--rc-btn-bottom:#241f32;--rc-btn-ink:#f2dce7;
+}
 #hhRecordContentDialogV1 button:focus-visible{outline:2px solid var(--rc-accent);outline-offset:3px}
 @media(min-width:700px){#hhRecordContentDialogV1 .hhRcBodyV1{padding:32px 38px}#hhRecordContentDialogV1 .hhRcHeaderV1,#hhRecordContentDialogV1 .hhRcFooterV1{padding-left:38px;padding-right:38px}}
 @media(prefers-reduced-motion:reduce){.hhDocs1015Card[data-hh-record-content-v1="on"]{transition:none!important}}
