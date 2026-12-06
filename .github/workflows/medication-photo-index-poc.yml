@@ -1,0 +1,17 @@
+name: Medication photo index source validation
+on:
+  push:
+    branches: [poc/medication-photo-index-v1]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 healthhub/build-smart-medication-photo-index-v1.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: medication-photo-index-poc
+          path: healthhub/smart-medication-photo-index-v1.json
