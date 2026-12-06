@@ -14,7 +14,9 @@
   // Existing authoritative Zsolt legacy row only; never infer a dose or
   // match a different strength by similar name.
   if(owner!=='zsolt'||key.id!=='med-zsolt-tolura'||name!=='Tolura')return null;
-  return {name:name,legacy:true};
+  // Exact legacy product ID maps to the existing v126 source's explicit 40 mg presentation.
+  // Preserve the original recorded dosage display; never derive strength from free-form instructions.
+  return {name:name,strength:'40 mg',dosageForm:'tabletta',legacy:true};
  }
  function productQuery(record){var name=clean(record&&record.name),strength=clean(record&&record.strength);if(!name)return '';return name+(strength&&!name.includes(strength)?' '+strength:'');}
  // Public product registry entries only, never household/profile associations.
