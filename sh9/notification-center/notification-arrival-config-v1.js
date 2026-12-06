@@ -156,8 +156,8 @@ function render(){
   edit.disabled=del.disabled=busy||!!locked(x);
   controls.append(edit,del);
   const reason=pilotWindow(x,current).error;
-  if(!locked(x)&&!reason){
-   const arm=node('button','Bekapcsolás');arm.type='button';arm.disabled=busy;arm.addEventListener('click',()=>control(x,'arm'));controls.append(arm);
+  if(!reason&&(!locked(x)||state==='unknown'||state==='not_found')){
+   const arm=node('button',x.activationId&&(state==='unknown'||state==='not_found')?'Bekapcsolás újra':'Bekapcsolás');arm.type='button';arm.disabled=busy;arm.addEventListener('click',()=>control(x,'arm'));controls.append(arm);
   }else if(!locked(x)&&reason){
    const hint=node('p',x.repeat!=='once'?'Mentve · az ismétlődő háttérfigyelés még nem elérhető.':'Mentve · ehhez a beállításhoz jelenleg nem indítható háttérfigyelés.');card.append(hint);
   }
