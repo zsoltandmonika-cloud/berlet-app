@@ -4,6 +4,33 @@
  if(w.SHO_MED_SEARCH_UI_V1||!w.SHO_MED_SEARCH_V1)return;
  const core=w.SHO_MED_SEARCH_V1;
  const asset=new URL('smart-medication-catalog-v1.json',d.currentScript.src).href;
+ const photoAsset=new URL('smart-medication-photo-index-v1.json?v=1',d.currentScript.src).href;
+ let photoIndex;
+ function loadPhotoIndex(){
+  if(!photoIndex)photoIndex=w.fetch(photoAsset,{credentials:'same-origin'}).then(r=>{if(!r.ok)throw Error('photo index');return r.json()}).then(j=>j.source==='BENU public sitemap'&&j.photos?j.photos:{}).catch(()=>{photoIndex=null;return {}});
+  return photoIndex;
+ }
+ function mountReferencePhoto(record,fallback){
+  const figure=el('figure',null,'smPhoto');figure.hidden=true;detail.append(figure);
+  const caption=el('figcaption');
+  const img=el('img');img.alt=tr('Referencia csomagolás: ','Reference packaging: ')+record.name;img.referrerPolicy='no-referrer';img.decoding='async';
+  figure.append(img,caption);
+  function active(){return figure.isConnected&&dialog.open&&!detail.hidden}
+  function setPhoto(photo,otherwise){
+   if(!active())return;
+   if(!photo?.url){figure.remove();return}
+   img.onload=()=>{if(!active())return;caption.textContent=tr('Referenciafotó · ','Reference photo · ')+photo.source+' · '+photo.market+(photo.pack?' · '+photo.pack+' db':'');figure.hidden=false};
+   img.onerror=()=>{if(!active())return;figure.hidden=true;if(otherwise&&otherwise.url!==photo.url)setPhoto(otherwise,null);else figure.remove()};
+   img.src=photo.url;
+  }
+  loadPhotoIndex().then(index=>{
+   if(!active())return;
+   const photo=Object.prototype.hasOwnProperty.call(index,record.name)?index[record.name]:null;
+   const safe=photo?.source==='BENU'&&/^https:\/\/(?:cdn\.shopify\.com|(?:www\.)?benu\.hu)\//.test(photo.url);
+   setPhoto(safe?photo:fallback,safe?fallback:null);
+  });
+ }
+
  const el=(tag,text,cls)=>{const n=d.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n};
  let dialog,input,list,status,mic,submit,detail,voice,controller,find,meta,loading,audio,epoch=0,previous;
  const en=()=>{try{return w.localStorage.getItem('sh9-language-v1')==='en'}catch(_){return false}};
@@ -42,7 +69,7 @@
   #shoMedSearchV1 .smList button{text-align:left;display:grid;gap:2px;padding:10px 12px;line-height:1.25;overflow-wrap:anywhere} #shoMedSearchV1 .smList button small{font-size:11px;line-height:1.2} #shoMedSearchV1 .smPager{display:flex;align-items:center;justify-content:center;gap:16px;margin:6px 0} #shoMedSearchV1 .smPager[hidden]{display:none} #shoMedSearchV1 .smPager button{min-width:44px;padding:8px}
   #shoMedSearchV1 small,#shoMedSearchV1 .smStatus{color:var(--accent)}
   #shoMedSearchV1 .smStatus{font-size:13px;margin:12px 2px}
-  #shoMedSearchV1 .smInfoLine{display:grid;gap:3px} #shoMedSearchV1 .smInfoLine strong{color:var(--accent);font-size:14px} #shoMedSearchV1 .smInfoLine p{margin:0;font-size:14px;line-height:1.35} #shoMedSearchV1 .smIngredient{font-size:14px} #shoMedSearchV1 .smPhoto{margin:0;min-height:110px;display:grid;place-items:center;gap:8px;border:1px solid var(--edge);border-radius:16px;padding:12px;background:#ffffff08} #shoMedSearchV1 .smPhoto img{max-width:100%;width:auto;height:auto;max-height:210px;object-fit:contain;background:#fff;border-radius:8px} #shoMedSearchV1 .smPhoto figcaption{font-size:12px;color:var(--accent)} #shoMedSearchV1 .smDetail{display:grid;gap:12px} #shoMedSearchV1 .smDetail[hidden],#shoMedSearchV1 .smList[hidden]{display:none}
+  #shoMedSearchV1 .smInfoLine{display:grid;gap:3px} #shoMedSearchV1 .smInfoLine strong{color:var(--accent);font-size:14px} #shoMedSearchV1 .smInfoLine p{margin:0;font-size:14px;line-height:1.35} #shoMedSearchV1 .smIngredient{font-size:14px} #shoMedSearchV1 .smPhoto{margin:0;min-height:110px;display:grid;place-items:center;gap:8px;border:1px solid var(--edge);border-radius:16px;padding:12px;background:#ffffff08} #shoMedSearchV1 .smPhoto[hidden]{display:none!important} #shoMedSearchV1 .smPhoto img{max-width:100%;width:auto;height:auto;max-height:210px;object-fit:contain;background:#fff;border-radius:8px} #shoMedSearchV1 .smPhoto figcaption{font-size:12px;color:var(--accent)} #shoMedSearchV1 .smDetail{display:grid;gap:12px} #shoMedSearchV1 .smDetail[hidden],#shoMedSearchV1 .smList[hidden]{display:none}
   @media(max-width:600px){#shoMedSearchV1 .smShell{padding:12px 12px max(10px,env(safe-area-inset-bottom))} #shoMedSearchV1 header{margin-bottom:10px} #shoMedSearchV1 .smBar{padding:2px 6px;gap:3px} #shoMedSearchV1 .smStatus{margin:8px 2px} #shoMedSearchV1 .smList{gap:5px;margin:6px 0} #shoMedSearchV1 .smDetail{gap:8px;font-size:14px;line-height:1.35} #shoMedSearchV1 .smDetail p,#shoMedSearchV1 .smDetail h3{margin:3px 0;overflow-wrap:anywhere} #shoMedSearchV1 .smPhoto{min-height:0;padding:8px;gap:4px} #shoMedSearchV1 .smPhoto img{max-height:min(160px,24dvh)} #shoMedSearchV1 .smDetail a{padding:10px;min-height:44px} #shoMedSearchV1 .smDetail small{font-size:11px}} 
   `;d.head.append(css);
   dialog=el('dialog');dialog.id='shoMedSearchV1';dialog.setAttribute('aria-label','Smart Medication Search');
@@ -129,10 +156,7 @@
   const refs=w.SHO_MED_PUBLIC_REFERENCE_V1,exact={name:record.name},links=refs?.productLinks(exact),reference=refs?.publicReference(exact);
   const official=registryUrl(record,links?.official);const photo=official?.endsWith('&item=30681')?{url:'https://cdn.shop-apotheke.com/images/D08/906/763/D08906763-p10.jpg',source:'Shop Apotheke / Pfizer',market:'DE',pack:'4'}:refs?.autoPhoto(exact);
   dialog.scrollTop=0;
-  const figure=el('figure',null,'smPhoto');const label=el('figcaption',tr('Nincs ellenőrzött termékfotó.','No verified product photo.'));
-  figure.append(label);
-  if(photo){const img=el('img');img.alt=record.name;img.referrerPolicy='no-referrer';img.addEventListener('load',()=>{label.textContent=tr('Referenciafotó: ','Reference photo: ')+photo.source+' · '+photo.market+' · '+photo.pack+' db'});img.addEventListener('error',()=>{img.remove();label.textContent=tr('A referenciafotó nem tölthető be.','Reference photo could not load.')});figure.prepend(img);img.src=photo.url}
-  if(photo)detail.append(figure);
+  mountReferencePhoto(record,photo);
   if(renderReviewed(record,official))return;
   detail.append(el('p',tr('Hatóanyag: ','Active ingredient: ')+(record.ingredient||tr('Nem szerepel a listában','Not listed'))));
   if(reference?.purpose){detail.append(el('strong',tr('Mire jó?','Uses')),el('p',reference.purpose),el('p',reference.benefit),el('small',reference.caution));if(reference.leaflet)detail.append(link(tr('Hivatalos betegtájékoztató ↗','Official patient leaflet ↗'),reference.leaflet))}
