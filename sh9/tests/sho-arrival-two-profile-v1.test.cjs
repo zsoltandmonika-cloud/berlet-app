@@ -54,3 +54,16 @@ test('server scheduler and dispatch accept both profiles; delivery remains profi
  assert.match(migration,/pilot_direction/);
  assert.match(migration,/p_direction=0 and p_stop in \('F00631','F00570'\)/);
 });
+
+test('Simplified activation controls preserve explicit server acknowledgement and shared profile scope',()=>{
+ const ui=read('sh9/notification-center/notification-arrival-config-v1.js');
+ const html=read('sh9/notification-center/index.html');
+ assert.doesNotMatch(ui,/Terv bekapcsolása|Pilot indítása/);
+ assert.doesNotMatch(html,/Szerverpilot · 260-as/);
+ assert.match(ui,/if\(x\.requested&&!pilotWindow\(x,current\)\.error\)\{void control\(x,'arm'\)\}/);
+ assert.match(ui,/Mentve · háttérfigyelés nem aktív/);
+ assert.match(ui,/remoteStates\.set\(remoteKey\(owner,record\),data\.state\)/);
+ assert.match(ui,/control\(x,'cancel'\)/);
+ assert.match(html,/Bekapcsolás mentéskor/);
+ assert.match(html,/v=9-simple-controls/);
+});
