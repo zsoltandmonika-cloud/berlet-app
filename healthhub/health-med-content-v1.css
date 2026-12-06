@@ -80,3 +80,18 @@ html[data-hh-scroll-select="preview"] #healthSection #healthSubContent .hhMeds10
 #hhMedContentDialogV1 .hhMedSourceLinksV1{display:grid;gap:8px;margin-top:12px}
 #hhMedContentDialogV1 .hhMedSourceV1{display:flex;align-items:center;min-height:44px;padding:8px 12px;box-sizing:border-box;border:1px solid var(--rc-line);border-radius:12px;color:var(--rc-accent);text-decoration:none;font-size:13px;font-weight:650;background:rgba(146,184,218,.06)}
 #hhMedContentDialogV1 .hhMedSourceV1:focus-visible{outline:2px solid var(--rc-accent);outline-offset:2px}
+
+/* Product photo hero: the original dark panel remains visible through the PNG. */
+#hhMedContentDialogV1 .hhMedHeroTopV1{display:grid;grid-template-columns:minmax(0,1fr) minmax(100px,36%);gap:12px;align-items:start}
+#hhMedContentDialogV1 .hhMedHeroIdentityV1{min-width:0}
+#hhMedContentDialogV1 .hhMedPackPhotoV1{min-width:0;position:relative}
+#hhMedContentDialogV1 .hhMedPackToggleV1{display:flex;flex-direction:column;justify-content:center;align-items:center;width:100%;min-height:110px;padding:8px;gap:6px;box-sizing:border-box;border:1px solid var(--rc-line);border-radius:16px;background:radial-gradient(ellipse at 50% 45%,rgba(171,189,211,.10),transparent 74%);color:var(--rc-accent);cursor:pointer}
+#hhMedContentDialogV1 .hhMedPackPlaceholderV1{font-size:38px;line-height:1;opacity:.7}
+#hhMedContentDialogV1 .hhMedPackImgV1{width:100%;height:100px;object-fit:contain;filter:drop-shadow(0 3px 10px rgba(181,198,219,.16))}
+#hhMedContentDialogV1 .hhMedPackCaptionV1{font-size:10px;line-height:1.4;text-align:center;font-weight:600}
+#hhMedContentDialogV1 .hhMedPackPanelV1{position:absolute;right:0;top:calc(100% + 6px);z-index:5;width:min(270px,75vw);padding:12px;box-sizing:border-box;border:1px solid var(--rc-line);border-radius:15px;background:#1a293b;box-shadow:0 10px 24px #081122aa}
+#hhMedContentDialogV1[data-owner="monika"] .hhMedPackPanelV1{background:#302638}
+#hhMedContentDialogV1 .hhMedPackPanelV1 .hhMedSourceV1{width:100%;margin-top:7px;cursor:pointer;font:650 12px/1.4 system-ui,sans-serif}
+#hhMedContentDialogV1 .hhMedPackMessageV1{margin:0;color:var(--rc-sub);font-size:12px;line-height:1.5}
+#hhMedContentDialogV1 .hhMedPackPhotoV1 [hidden]{display:none!important}
+@media(min-width:700px){#hhMedContentDialogV1 .hhMedHeroTopV1{grid-template-columns:minmax(0,1fr) 190px}#hhMedContentDialogV1 .hhMedPackImgV1{height:135px}}
