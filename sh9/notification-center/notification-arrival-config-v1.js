@@ -81,7 +81,7 @@ function pilotWindow(x,owner,now=Date.now()){
 function scheduleWindow(x,owner,now=Date.now()){
  const reason=pilotScope({...x,repeat:'once'},owner);
  if(reason||x.routeKey!=='bus:260')return {error:reason||'Ehhez a járathoz még nem érhető el háttérfigyelés.'};
- if(!['once','daily','weekdays'].includes(x.repeat)||!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(x.start||'')||!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(x.end||'')||x.start===x.end)return {error:'Adj meg érvényes, eltérő időpontokat.'};
+ if(!['once','daily','weekdays'].includes(x.repeat)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(x.start||'')||!/^([01]\d|2[0-3]):[0-5]\d$/.test(x.end||'')||x.start===x.end)return {error:'Adj meg érvényes, eltérő időpontokat.'};
  if(x.repeat==='once'){
   const a=budapestInstant(x.date,x.start);let date=x.date;
   if(x.end<x.start){const t=Date.parse(date+'T00:00:00Z');if(!Number.isFinite(t))return {error:'Érvénytelen dátum.'};date=new Date(t+86400000).toISOString().slice(0,10)}
@@ -129,12 +129,12 @@ async function control(x,action){
  const feedback=(message)=>{cardFeedback.set(key,message);if(current===owner&&profile()===owner){tell(message);render()}};
  let record=fresh,win=null;
  if(action==='arm'){
-  const version=record.activationId&&!terminal.has(remoteState(record))?record.controlVersion:3;
+  const version=record.activationId&&!terminal.has(remoteState(record))&&!(record.controlVersion!==3&&remoteState(record)==='not_found')?record.controlVersion:3;
   win=version===3?scheduleWindow(record,owner):pilotWindow(record,owner);if(win.error){feedback('🔴 Nem indult el: '+win.error);return}
   if(!w.SHO_WEBPUSH_V3?.arrivalControl){feedback('🔴 Frissítsd a SHO-t: az aktiválási kliens nem elérhető.');return}
   const known=remoteState(record);
   if(record.activationId&&!terminal.has(known)&&known!=='not_found'&&known!=='unknown'){feedback('A meglévő figyelést ellenőrizd vagy állítsd le.');return}
-  if(!record.activationId||terminal.has(known)){
+  if(!record.activationId||terminal.has(known)||(record.controlVersion!==3&&known==='not_found')){
    record={...record,controlVersion:3,activationId:w.crypto.randomUUID()};
    if(!save(w.localStorage,owner,items.map(y=>y.id===record.id?record:y))){feedback('🔴 Nem menthető az aktiválási azonosító; nem indult figyelés.');return}
   }
@@ -169,7 +169,7 @@ function render(){
   const del=node('button','Törlés');del.type='button';del.addEventListener('click',()=>{if(w.confirm('Törlöd ezt a járatfigyelési tervet?'))change(x.id,()=>null)});
   edit.disabled=del.disabled=busy||!!locked(x);
   controls.append(edit,del);
-  const reason=(x.activationId&&!terminal.has(state)&&x.controlVersion!==3?pilotWindow(x,current):scheduleWindow(x,current)).error;
+  const reason=(x.activationId&&!terminal.has(state)&&state!=='not_found'&&x.controlVersion!==3?pilotWindow(x,current):scheduleWindow(x,current)).error;
   if(!reason&&(!locked(x)||state==='unknown'||state==='not_found')){
    const arm=node('button',x.activationId&&(state==='unknown'||state==='not_found')?'Bekapcsolás újra':'Bekapcsolás');arm.type='button';arm.disabled=busy;arm.addEventListener('click',()=>control(x,'arm'));controls.append(arm);
   }else if(!locked(x)&&reason){
