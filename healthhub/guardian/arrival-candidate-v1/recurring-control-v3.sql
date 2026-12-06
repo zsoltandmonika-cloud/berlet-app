@@ -56,13 +56,17 @@ begin
  for r in select * from sho_arrival_control_private.rules_v3 where enabled order by id for update loop
   if not exists(select 1 from public.sho_push_devices_v3 d where d.id=r.device_id and d.user_id=r.user_id and d.profile_key=r.profile_key and d.enabled and d.last_test_at is not null)
     or not exists(select 1 from public.hh_profile_access pa where pa.user_id=r.user_id and pa.profile_key=r.profile_key) then
-   update public.sho_arrival_activations_v1 set state='cancelled' where id=r.activation_id and state='armed';
+   update public.sho_arrival_activations_v1 set state='cancelled' where id=r.activation_id and state in ('armed','claimed');
    update sho_arrival_control_private.rules_v3 set enabled=false,disabled_state='revoked' where id=r.id;
    continue;
   end if;
   select * into a from public.sho_arrival_activations_v1 where id=r.activation_id;
   if a.state='armed' and a.expires_at<=p_now then
    update public.sho_arrival_activations_v1 set state='expired' where id=a.id and state='armed' returning * into a;
+   if a.id is null then select * into a from public.sho_arrival_activations_v1 where id=r.activation_id; end if;
+  end if;
+  if a.state='claimed' and a.delivery_expires_at<=p_now then
+   update public.sho_arrival_activations_v1 set state='uncertain' where id=a.id and state='claimed' returning * into a;
    if a.id is null then select * into a from public.sho_arrival_activations_v1 where id=r.activation_id; end if;
   end if;
   -- Any claimed/attempted event is final for this occurrence, including uncertain or failed.
@@ -134,15 +138,15 @@ end $fn$;
 revoke all on function sho_arrival_control_private.wake_v3() from public,anon,authenticated,service_role;
 
 create or replace function sho_arrival_control_private.control_v3(
- p_action text,p_endpoint text,p_id uuid,p_route text,p_direction integer,p_stop text,p_trigger text,
+ p_action text,p_endpoint text,p_id uuid,p_profile text,p_route text,p_direction integer,p_stop text,p_trigger text,
  p_repeat text,p_date date,p_start time,p_end time)
 returns jsonb language plpgsql security definer set search_path='' as $fn$
 declare u uuid:=auth.uid(); dev uuid; owner_profile text; r sho_arrival_control_private.rules_v3%rowtype;
  n timestamptz; local_day date; local_now timestamp;
 begin
  if u is null or coalesce(auth.jwt()->>'is_anonymous','false')='true' then return '{"ok":false,"error":"authentication_required"}'::jsonb; end if;
- if p_id is null or p_action is null or p_action not in ('arm','status','cancel') or p_endpoint is null or pg_catalog.length(p_endpoint) not between 60 and 1800 then return '{"ok":false,"error":"invalid_request"}'::jsonb; end if;
- select d.id,d.profile_key into dev,owner_profile from public.sho_push_devices_v3 d where d.user_id=u and d.endpoint=p_endpoint and d.enabled and d.last_test_at is not null;
+ if p_id is null or p_profile is null or p_profile not in ('zsolt','monika') or p_action is null or p_action not in ('arm','status','cancel') or p_endpoint is null or pg_catalog.length(p_endpoint) not between 60 and 1800 then return '{"ok":false,"error":"invalid_request"}'::jsonb; end if;
+ select d.id,d.profile_key into dev,owner_profile from public.sho_push_devices_v3 d where d.user_id=u and d.profile_key=p_profile and d.endpoint=p_endpoint and d.enabled and d.last_test_at is not null;
  if dev is null then return '{"ok":false,"error":"current_device_not_subscribed"}'::jsonb; end if;
  if owner_profile is null or owner_profile not in ('zsolt','monika') or not exists(select 1 from public.hh_profile_access pa where pa.user_id=u and pa.profile_key=owner_profile) then return '{"ok":false,"error":"profile_access_denied"}'::jsonb; end if;
  perform pg_catalog.pg_advisory_xact_lock(80311605);
@@ -165,16 +169,16 @@ begin
   end if;
  elsif r.id is null then return '{"ok":true,"state":"not_found"}'::jsonb;
  elsif p_action='cancel' then
-  update public.sho_arrival_activations_v1 set state='cancelled' where id=r.activation_id and state='armed';
+  update public.sho_arrival_activations_v1 set state='cancelled' where id=r.activation_id and state in ('armed','claimed');
   update sho_arrival_control_private.rules_v3 set enabled=false,disabled_state='cancelled' where id=r.id returning * into r;
  end if;
- return pg_catalog.jsonb_build_object('ok',true,'id',r.id,'state',case when r.enabled then 'armed' else r.disabled_state end,'routeKey',r.route_key,'directionId',r.direction_id,'stopId',r.stop_id,'trigger',r.trigger_kind);
+ return pg_catalog.jsonb_build_object('ok',true,'id',r.id,'profile',r.profile_key,'state',case when r.enabled then 'armed' else r.disabled_state end,'routeKey',r.route_key,'directionId',r.direction_id,'stopId',r.stop_id,'trigger',r.trigger_kind);
 end $fn$;
-revoke all on function sho_arrival_control_private.control_v3(text,text,uuid,text,integer,text,text,text,date,time,time) from public,anon,authenticated,service_role;
-grant execute on function sho_arrival_control_private.control_v3(text,text,uuid,text,integer,text,text,text,date,time,time) to authenticated;
-create or replace function public.sho_arrival_control_v3(p_action text,p_endpoint text,p_id uuid,p_route text default null,p_direction integer default null,p_stop text default null,p_trigger text default null,p_repeat text default null,p_date date default null,p_start time default null,p_end time default null)
+revoke all on function sho_arrival_control_private.control_v3(text,text,uuid,text,text,integer,text,text,text,date,time,time) from public,anon,authenticated,service_role;
+grant execute on function sho_arrival_control_private.control_v3(text,text,uuid,text,text,integer,text,text,text,date,time,time) to authenticated;
+create or replace function public.sho_arrival_control_v3(p_action text,p_endpoint text,p_id uuid,p_profile text,p_route text default null,p_direction integer default null,p_stop text default null,p_trigger text default null,p_repeat text default null,p_date date default null,p_start time default null,p_end time default null)
 returns jsonb language sql security invoker set search_path='' as $fn$
- select sho_arrival_control_private.control_v3(p_action,p_endpoint,p_id,p_route,p_direction,p_stop,p_trigger,p_repeat,p_date,p_start,p_end)
+ select sho_arrival_control_private.control_v3(p_action,p_endpoint,p_id,p_profile,p_route,p_direction,p_stop,p_trigger,p_repeat,p_date,p_start,p_end)
 $fn$;
-revoke all on function public.sho_arrival_control_v3(text,text,uuid,text,integer,text,text,text,date,time,time) from public,anon,authenticated,service_role;
-grant execute on function public.sho_arrival_control_v3(text,text,uuid,text,integer,text,text,text,date,time,time) to authenticated;
+revoke all on function public.sho_arrival_control_v3(text,text,uuid,text,text,integer,text,text,text,date,time,time) from public,anon,authenticated,service_role;
+grant execute on function public.sho_arrival_control_v3(text,text,uuid,text,text,integer,text,text,text,date,time,time) to authenticated;
