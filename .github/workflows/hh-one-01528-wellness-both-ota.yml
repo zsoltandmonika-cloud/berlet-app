@@ -1,0 +1,129 @@
+name: HH One 0.15.28 · Samsung wellness OTA (both owners)
+
+# One-shot promotion of the exact signed artifact already validated in CI.
+# Owner-approved rollout to Zsolt and Monika; no rebuild or automatic installation.
+on:
+  push:
+    paths:
+      - '.github/workflows/hh-one-01528-wellness-both-ota.yml'
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: hh-one-01528-wellness-both-ota
+  cancel-in-progress: false
+jobs:
+  publish-both-owners:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SOURCE_RUN: "47661484931"
+      SOURCE_HEAD: "11f0c6ee7559b0c5380c4dce2370e59f8fb8510b"
+      ARTIFACT_ID: "15992931195"
+      ARTIFACT_NAME: "HH-One-WELLNESS-SAMSUNG-v0.15.28-SIGNED-NOT-LIVE"
+      ARTIFACT_SHA: "99e8ce70ff5a871e9134a7c3b2bb6412472eb3b3a21bbcc7822510d0327f5281"
+      BASE_SHA: "139f43da5493ab9bffcca9d8f5cd856681696501fb4d2eee0f46ff2d9b948b26"
+      BASE_MANIFEST_BLOB: "191a8551ce90770f93b1c901408cb6f712c2ebbc"
+      SC_WEB_BLOB: "eb801a107b57c6a99a2b99c28d0088909babc3b6"
+      SIGNER_SHA: "1045e5cc520eded12ebdec76eaf946cda0888f8cbccc7a2cdfc62a6aec92eb1e"
+      VERSION: "0.15.28"
+      CODE: "55"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+      - name: Check exact baseline and native web handoff
+        run: |
+          set -euo pipefail
+          test "$(git hash-object healthhub/data/bridge-ota.json)" = "$BASE_MANIFEST_BLOB"
+          test "$(git hash-object staging/smart-connect/index.html)" = "$SC_WEB_BLOB"
+          python3 - <<'PY'
+          import json,os
+          x=json.load(open('healthhub/data/bridge-ota.json'))
+          assert x['schema']=='healthhub.connect.ota/1' and x['channel']=='signed-release'
+          assert x['applicationId']=='hu.zsoltmonika.healthhubbridge'
+          assert x['version']=='0.15.27' and x['versionCode']==54 and x['sha256']==os.environ['BASE_SHA']
+          assert set(x['rolloutProfiles'])=={'zsolt','monika'}
+          PY
+      - name: Retrieve and verify exact successful CI artifact
+        run: |
+          set -euo pipefail
+          gh run view "$SOURCE_RUN" --repo "$GITHUB_REPOSITORY" --json headSha,conclusion,status | python3 -c 'import json,os,sys;x=json.load(sys.stdin);assert x["status"]=="completed" and x["conclusion"]=="success" and x["headSha"]==os.environ["SOURCE_HEAD"]'
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID" | python3 -c 'import json,os,sys;x=json.load(sys.stdin);assert not x["expired"] and x["name"]==os.environ["ARTIFACT_NAME"] and x["digest"]=="sha256:"+os.environ["ARTIFACT_SHA"];assert str(x["workflow_run"]["id"])==os.environ["SOURCE_RUN"] and x["workflow_run"]["head_sha"]==os.environ["SOURCE_HEAD"]'
+          mkdir -p "$RUNNER_TEMP/sc-pilot"
+          curl --fail --silent --show-error --location --header "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID/zip" --output "$RUNNER_TEMP/sc-pilot/artifact.zip"
+          test "$(sha256sum "$RUNNER_TEMP/sc-pilot/artifact.zip" | cut -d' ' -f1)" = "$ARTIFACT_SHA"
+          python3 - <<'PY'
+          import os,pathlib,zipfile
+          p=pathlib.Path(os.environ['RUNNER_TEMP'])/'sc-pilot'
+          with zipfile.ZipFile(p/'artifact.zip') as z:
+              name='HH-One-WELLNESS-SAMSUNG-v0.15.28-SIGNED-NOT-LIVE.apk'
+              assert z.namelist()==[name], 'Unexpected artifact contents'
+              assert z.getinfo(name).file_size<120*1024*1024
+              (p/'HealthHub-Connect-v0.15.28-ota.apk').write_bytes(z.read(name))
+          PY
+          echo "PILOT_APK=$RUNNER_TEMP/sc-pilot/HealthHub-Connect-v0.15.28-ota.apk" >> "$GITHUB_ENV"
+      - name: Recheck APK identity, contact permission, original signer and SDK
+        run: |
+          set -euo pipefail
+          SIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
+          test -x "$SIGNER" && test -x "$AAPT"
+          "$SIGNER" verify --verbose "$PILOT_APK"
+          BADGE="$("$AAPT" dump badging "$PILOT_APK" | head -1)"
+          [[ "$BADGE" == *"name='hu.zsoltmonika.healthhubbridge'"* && "$BADGE" == *"versionCode='55'"* && "$BADGE" == *"versionName='0.15.28'"* ]]
+          "$AAPT" dump permissions "$PILOT_APK" | grep -F 'android.permission.READ_CONTACTS'
+          mkdir -p "$RUNNER_TEMP/sc-baseline"
+          gh release download healthhub-connect-ota-v0.15.27 --repo "$GITHUB_REPOSITORY" --pattern HealthHub-Connect-v0.15.27-ota.apk --dir "$RUNNER_TEMP/sc-baseline"
+          BASE="$RUNNER_TEMP/sc-baseline/HealthHub-Connect-v0.15.27-ota.apk"
+          test "$(sha256sum "$BASE" | cut -d' ' -f1)" = "$BASE_SHA"
+          "$SIGNER" verify "$BASE"
+          OLD_CERT="$("$SIGNER" verify --print-certs "$BASE" | awk -F': ' '/Signer #1 certificate SHA-256 digest/{print $2;exit}' | tr 'A-F' 'a-f' | tr -d '\r\n')"
+          NEW_CERT="$("$SIGNER" verify --print-certs "$PILOT_APK" | awk -F': ' '/Signer #1 certificate SHA-256 digest/{print $2;exit}' | tr 'A-F' 'a-f' | tr -d '\r\n')"
+          test "$NEW_CERT" = "$OLD_CERT"
+          test "$NEW_CERT" = "$SIGNER_SHA"
+          python3 - "$PILOT_APK" "$BASE" <<'PY'
+          import os,sys,zipfile
+          apk,base=sys.argv[1:]
+          assert os.path.getsize(apk)>os.path.getsize(base)*0.70
+          with zipfile.ZipFile(apk) as z:
+              dex=b''.join(z.read(n) for n in z.namelist() if n.startswith('classes') and n.endswith('.dex'))
+              for marker in (b'SamsungHealthDirectPilot',b'SamsungDirectBackgroundSync',b'com/samsung/android/sdk/health/data',b'FamilyGuardNativeRelay',b'ScNativeContacts',b'SamsungWellnessCollector',b'samsungSleepSessions',b'samsungEnergyScores',b'samsungNightOxygen',b'samsungNightSkinTemperature'):
+                  assert marker in dex, marker
+          PY
+          echo "PILOT_SHA=$(sha256sum "$PILOT_APK" | cut -d' ' -f1)" >> "$GITHUB_ENV"
+      - name: Publish immutable signed prerelease asset
+        run: |
+          set -euo pipefail
+          TAG="healthhub-connect-ota-v$VERSION"
+          APK="HealthHub-Connect-v$VERSION-ota.apk"
+          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$TAG" "$PILOT_APK" --repo "$GITHUB_REPOSITORY" --target main --prerelease --title "HH One 0.15.28 · Samsung Direct wellness" --notes "Exact signed build55 from CI run 47661484931, source 11f0c6ee7559b0c5380c4dce2370e59f8fb8510b. Restores wellness data collection and configurable Samsung sync. Both owners explicitly approved. Android consent required; real-device measurement validation pending. Historical QA failures remain; HRV and respiratory rate not promised."
+          fi
+          mkdir -p "$RUNNER_TEMP/sc-published"
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "$APK" --dir "$RUNNER_TEMP/sc-published"
+          test "$(sha256sum "$RUNNER_TEMP/sc-published/$APK" | cut -d' ' -f1)" = "$PILOT_SHA"
+      - name: Offer both-owner OTA after every gate passes
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          git checkout --detach origin/main
+          test "$(git hash-object healthhub/data/bridge-ota.json)" = "$BASE_MANIFEST_BLOB"
+          test "$(git hash-object staging/smart-connect/index.html)" = "$SC_WEB_BLOB"
+          python3 - <<'PY'
+          import json,os,pathlib
+          p=pathlib.Path('healthhub/data/bridge-ota.json')
+          old=json.loads(p.read_text())
+          assert old['versionCode']==54 and old['sha256']==os.environ['BASE_SHA']
+          v=os.environ['VERSION']
+          p.write_text(json.dumps({'schema':'healthhub.connect.ota/1','channel':'signed-release','applicationId':'hu.zsoltmonika.healthhubbridge','version':v,'versionCode':55,'rolloutProfiles':['zsolt','monika'],'downloadUrl':'https://github.com/zsoltandmonika-cloud/berlet-app/releases/download/healthhub-connect-ota-v'+v+'/HealthHub-Connect-v'+v+'-ota.apk','sha256':os.environ['PILOT_SHA']},indent=2)+'\n')
+          PY
+          git config user.name healthhub-ota-bot
+          git config user.email healthhub-ota-bot@users.noreply.github.com
+          git add healthhub/data/bridge-ota.json
+          git commit -m "release: signed HH One 0.15.28 build55 Samsung wellness for both owners"
+          git push origin HEAD:main
+          echo "PASS: exact verified signed build55 offered to both owners. No automatic installation." >> "$GITHUB_STEP_SUMMARY"
