@@ -26,7 +26,7 @@
  var q=new URLSearchParams(w.location.search);
  if(['hhrecordscontent','hhrecords1015','hhpremium','hhscrollselect'].some(function(k){return q.get(k)==='0'}))return;
  var previous=w.renderHealthSection;if(typeof previous!=='function')return;
- var generation=0,dialog=null,active=null,observer=null,queued=false;
+ var generation=0,dialog=null,active=null,observer=null,queued=false,reading=false;
  var DB='healthhub-healthradar-v2';
  function profile(){try{return w.localStorage.getItem('hh-profile')==='m'?'monika':'zsolt'}catch(_){return null}}
  function en(){try{return w.localStorage.getItem('sh9-language-v1')==='en'}catch(_){return false}}
@@ -123,12 +123,12 @@
   }catch(_){w.toast?.(tr('A lelet részletei most nem tölthetők be.','Record details are unavailable.'))}
  }
  async function decorate(){
-  if(w.healthSectionKind!=='records')return;
+  if(w.healthSectionKind!=='records'||reading)return;
   var owner=profile(),items=rows().map(function(row){return {row:row,id:recordId(row)}}).filter(function(x){return x.id&&x.row.dataset.hhRecordContentV1!=='on'});
   if(!items.length||!owner)return;
-  var ticket=generation,map;
-  try{map=await read(items.map(function(x){return x.id}))}catch(_){return}
-  if(ticket!==generation||profile()!==owner||w.healthSectionKind!=='records')return;
+  var ticket=generation,map;reading=true;
+  try{map=await read(items.map(function(x){return x.id}))}catch(_){return}finally{reading=false}
+  if(ticket!==generation||profile()!==owner||w.healthSectionKind!=='records'){schedule();return;}
   items.forEach(function(x){
    var row=x.row,record=map.get(x.id);if(!row.isConnected||!record||row.dataset.hhRecordContentV1==='on')return;
    var actions=row.querySelector('.hhRsmActions'),title=row.querySelector('b');if(!title||!actions)return;
@@ -142,7 +142,7 @@
    if(snippet)info.append(make('p','hhRcPreviewTextV1',snippet));
    var hint=make('span','hhRcChevronV1','›');hint.setAttribute('aria-hidden','true');
    row.append(info,hint);
-   row.dataset.hhRecordContentV1='on';row.removeAttribute('onclick');row.onclick=null;
+   row.dataset.hhRecordContentV1='on';row.dataset.hhRecordOwnerV1=owner;actions.hidden=true;row.removeAttribute('onclick');row.onclick=null;
    row.setAttribute('role','button');row.tabIndex=0;
    row.setAttribute('aria-label',title.textContent+' · '+tr('Lelet megnyitása','Open record'));
    row.addEventListener('click',function(e){if(e.target.closest('.hhRsmActions'))return;open(x.id,row)});
@@ -154,7 +154,7 @@
   w.requestAnimationFrame(function(){queued=false;if(active&&(!recordsPage()||profile()!==active.profile))close(false);void decorate()});
  }
  w.renderHealthSection=async function(){var result=await previous.apply(this,arguments);if(active&&(!recordsPage()||profile()!==active.profile))close(false);await decorate();return result};
- function profileChanged(){generation++;close(false);schedule()}
+ function profileChanged(){generation++;close(false);rows().forEach(function(row){if(row.dataset.hhRecordContentV1==='on'){row.querySelector('.hhRcPreviewV1')?.remove();row.hidden=true}});schedule()}
  w.addEventListener('healthhub:profile-changed',profileChanged);
  w.addEventListener('storage',function(e){if(e.key==='hh-profile')profileChanged()});
  w.addEventListener('pagehide',function(){generation++;close(false)});
