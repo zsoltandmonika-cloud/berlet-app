@@ -18,6 +18,10 @@
   // Preserve the original recorded dosage display; never derive strength from free-form instructions.
   return {name:name,strength:'40 mg',dosageForm:'tabletta',legacy:true};
  }
+ // Public EMA product information, not a personal treatment recommendation.
+ function publicReference(record){if(officialLink(record)!=='https://ogyei.gov.hu/gyogyszeradatbazis&action=show_details&item=57705')return null;
+  return {activeIngredient:'telmizartán',purpose:'Felnőttek magas vérnyomásának kezelésére szolgáló készítmény.',benefit:'Az angiotenzin II hatásának gátlásával segíti az erek ellazulását és a vérnyomás csökkentését.',caution:'A személyre szabott adagolást az orvos határozza meg. A készítmény teljes alkalmazási és biztonsági információja a hivatalos betegtájékoztatóban található.',source:'https://www.ema.europa.eu/en/medicines/human/EPAR/tolura',leaflet:'https://www.ema.europa.eu/hu/documents/product-information/tolura-epar-product-information_hu.pdf'};
+ }
  function productQuery(record){var name=clean(record&&record.name),strength=clean(record&&record.strength);if(!name)return '';return name+(strength&&!name.includes(strength)?' '+strength:'');}
  // Public product registry entries only, never household/profile associations.
  // Sources: official indexed product detail headings, checked 2026-12-06.
@@ -78,7 +82,7 @@
   var id=link.split('item=')[1],hit=packshots.find(function(x){return x.id===id});
   return hit?Object.assign({},hit):null;
  }
- var api={identity:identity,resolve:resolve,productLinks:productLinks,photoIdentity:photoIdentity,photoKey:photoKey,pngBytes:pngBytes,autoPhoto:autoPhoto};
+ var api={identity:identity,resolve:resolve,productLinks:productLinks,photoIdentity:photoIdentity,photoKey:photoKey,pngBytes:pngBytes,autoPhoto:autoPhoto,publicReference:publicReference};
  if(typeof module==='object'&&module.exports)module.exports=api;
  if(!w||!d||typeof w.HTMLDialogElement==='undefined'||typeof w.HTMLDialogElement.prototype.showModal!=='function')return;
  var q=new URLSearchParams(w.location.search);
@@ -153,29 +157,31 @@
  }
  function render(record,row,key,p,edit){
   var m=modal();m.replaceChildren();m.dataset.owner=p;
+  var reference=publicReference(record),display=reference?Object.assign({},reference,record):record;
+  if(reference)['activeIngredient','purpose','benefit','caution'].forEach(function(k){if(!clean(record[k]))display[k]=reference[k]});
   var shell=make('div','hhRcShellV1'),header=make('header','hhRcHeaderV1'),back=make('button','hhRcBackV1','‹ '+tr('Gyógyszerek','Medications'));back.type='button';back.onclick=function(){close()};header.append(back,make('span','hhRcEyebrowV1',tr('EGÉSZSÉG · GYÓGYSZER','HEALTH · MEDICATION')));
   var body=make('main','hhRcBodyV1'),hero=make('section','hhRcHeroV1'),meta=make('div','hhRcMetaV1');
   meta.append(make('span','',p==='monika'?'Mónika':'Zsolt'));
   var status=clean(record.status)||clean(row.querySelector('.hrTag')?.textContent);if(status)meta.append(make('span','',status));
   var title=make('h1','',record.name);title.id='hhMedContentTitleV1';var identity=make('div','hhMedHeroIdentityV1');identity.append(meta,title);var top=make('div','hhMedHeroTopV1');top.append(identity,mountPhoto(record,p));hero.append(top);
-  if(clean(record.activeIngredient))identity.append(make('p','hhRcFilenameV1',record.activeIngredient));
+  if(clean(display.activeIngredient))identity.append(make('p','hhRcFilenameV1',display.activeIngredient));
   var grid=make('div','hhMedFactsV1');
   function fact(label,value){if(!clean(value))return;var el=make('div','hhMedFactV1');el.append(make('small','',label),make('strong','',value));grid.append(el)}
   if(record.legacy){var saved=Array.from(row.querySelectorAll('small')).find(function(n){return !n.classList.contains('hhMeds1018Status')});fact(tr('Rögzített adatok','Recorded details'),saved&&saved.textContent)}
   else{fact(tr('Hatáserősség','Strength'),record.strength);fact(tr('Rögzített adagolás','Recorded dosage'),record.schedule||record.dose)}
   if(grid.children.length)hero.append(grid);body.append(hero);
   var explanation=make('section','hhRcExplanationV1');explanation.append(make('h2','hhRcLenaV1','✦ '+tr('Léna magyarázata',"Léna’s explanation")));
-  if(clean(record.purpose)||clean(record.benefit)||clean(record.caution)||clean(record.note)){
-   section(explanation,tr('Mire való?','What is it for?'),record.purpose,'hhRcSummaryV1 hhMedPurposeV1');
-   section(explanation,tr('Hogyan segít?','How does it help?'),record.benefit);
-   section(explanation,tr('Fontos tudnivalók','Important information'),record.caution);
+  if(clean(display.purpose)||clean(display.benefit)||clean(display.caution)||clean(display.note)){
+   section(explanation,tr('Mire való?','What is it for?'),display.purpose,'hhRcSummaryV1 hhMedPurposeV1');
+   section(explanation,tr('Hogyan segít?','How does it help?'),display.benefit);
+   section(explanation,tr('Fontos tudnivalók','Important information'),display.caution);
    section(explanation,tr('Megjegyzés','Note'),record.note);
   }else {
    explanation.append(make('p','hhRcMissingV1',tr('Ehhez a gyógyszerhez nincs mentett magyarázat ezen a készüléken.','No saved explanation is available on this device.')));
    var legacyPurpose=row.querySelector('.hhMeds1018Purpose,.hhMedPurposeBtn');
    if(legacyPurpose){var old=make('button','hhRcBackV1',tr('Korábbi magyarázat / import','Previous explanation / import'));old.type='button';old.onclick=function(){if(owner()!==p){close(false);return}close(false);legacyPurpose.click()};explanation.append(old)}
   }
-  explanation.append(make('p','hhRcProvenanceV1',tr('Forrás: a rögzített gyógyszerkarton.','Source: saved medication record.')),make('p','hhRcNoteV1',tr('A rögzített adatok nem helyettesítik az aktuális orvosi utasítást. Az adagolást ne módosítsátok önállóan.','Saved information does not replace current medical instructions. Do not change the dosage independently.')));
+  explanation.append(make('p','hhRcProvenanceV1',reference?tr('Forrás: EMA hivatalos készítményinformáció; a rögzített adagolás a gyógyszerkartonból származik.','Source: EMA public product information; recorded dosage comes from the medication record.'):tr('Forrás: a rögzített gyógyszerkarton.','Source: saved medication record.')),make('p','hhRcNoteV1',tr('A rögzített adatok nem helyettesítik az aktuális orvosi utasítást. Az adagolást ne módosítsátok önállóan.','Saved information does not replace current medical instructions. Do not change the dosage independently.')));
   body.append(explanation);
   var product=make('section','hhMedProductV1');product.append(make('h2','',tr('Termékinformáció','Product information')));
   product.append(make('p','hhMedProductNameV1',productQuery(record)));
@@ -184,7 +190,7 @@
   function link(label,url){if(!url)return;var a=make('a','hhMedSourceV1',label);a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';linkGrid.append(a);}
   if(links.official)link(tr('Hivatalos készítményadatlap ↗','Official product details ↗'),links.official);
   else {link(tr('Hivatalos adatlap keresése ↗','Find official product details ↗'),links.officialSearch);product.append(make('p','hhRcProvenanceV1',tr('Pontos adatlapazonosító még nincs ellenőrizve. A keresés nem közvetlen adatlap.','Exact product identifier is not verified yet. This is a search, not a direct product page.')));}
-  link(tr('Betegtájékoztató keresése ↗','Find patient leaflet ↗'),links.info);
+  if(reference)link(tr('Hivatalos EMA betegtájékoztató ↗','Official EMA patient information ↗'),reference.leaflet);else link(tr('Betegtájékoztató keresése ↗','Find patient leaflet ↗'),links.info);
   product.append(linkGrid,make('p','hhRcProvenanceV1',tr('A Google-link csak a készítmény nevét és hatáserősségét küldi el kattintáskor. A találati képek nem ellenőrzött gyógyszerazonosítók.','Google links send only the product name and strength on click. Search result photos are not verified medication identifiers.')));
   body.append(product);
   var footer=make('footer','hhRcFooterV1'),btn=make('button','hhRcPdfV1',key.private?tr('✎  Adatok szerkesztése','✎  Edit details'):tr('Rögzített adatok megnyitása','Open saved details'));btn.type='button';
@@ -194,7 +200,7 @@
  async function open(row,key,name,edit,p){
   var ticket=++generation;
   if(owner()!==p||!page())return;
-  try{var data=await read(),record=resolve(data,p,key,name);
+  try{var data=key.private?await read():null,record=resolve(data,p,key,name);
    if(ticket!==generation||owner()!==p||!row.isConnected||!page())return;
    if(!record){w.toast?.(tr('A gyógyszeradat most nem érhető el.','Medication record unavailable.'));return}
    render(record,row,key,p,edit);try{w.navigator.vibrate?.(12)}catch(_){}
@@ -203,14 +209,14 @@
  async function decorate(){
   if(!page()||reading)return;
   var p=owner(),ticket=generation,items=rows().filter(function(row){return row.dataset.hhMedContentV1!=='on'});if(!p||!items.length)return;
-  reading=true;var data;try{data=await read()}catch(_){return}finally{reading=false}
+  reading=true;var data=null;try{if(items.some(function(row){return row.dataset.hhPrivateMed==='1'}))data=await read()}catch(_){/* Legacy records have their own canonical source. */}finally{reading=false}
   if(ticket!==generation||owner()!==p||!page()){schedule();return}
   items.forEach(function(row){
    if(!row.isConnected||row.dataset.hhMedContentV1==='on')return;
    var key=identity(row),name=clean(row.querySelector('b')?.textContent),record=resolve(data,p,key,name);
    var actions=row.querySelector('.hhRsmActions'),edit=actions&&actions.querySelector('button');
    if(!record||!edit)return;
-   var info=make('div','hhMedPreviewV1'),purpose=clean(record.purpose);
+   var info=make('div','hhMedPreviewV1'),purpose=clean(record.purpose)||clean(publicReference(record)?.purpose);
    info.append(make('span','hhMedPreviewLabelV1','✦ '+(purpose?tr('Mire való?','What is it for?'):tr('Nincs mentett magyarázat','No saved explanation'))));
    if(purpose)info.append(make('p','hhMedPreviewTextV1',purpose));
    var arrow=make('span','hhMedChevronV1','›');arrow.setAttribute('aria-hidden','true');row.append(info,arrow);actions.hidden=true;
