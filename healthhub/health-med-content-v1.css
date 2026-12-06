@@ -102,7 +102,7 @@ html[data-hh-scroll-select="preview"] #healthSection #healthSubContent .hhMeds10
 /* Legacy local-vault cards share the content-first presentation even before
    the optional vertical renderer mounts. Other profiles are untouched. */
 #healthSection #healthSubContent .hhMedLegacyContentV1[data-hh-med-owner-v1="zsolt"][data-hh-med-content-v1="on"]{display:grid!important;grid-template-columns:58px minmax(0,1fr) 12px!important;grid-template-rows:auto auto!important;gap:7px 10px!important;padding:12px!important;border-radius:17px!important;background:linear-gradient(145deg,rgba(74,76,108,.43),rgba(22,35,57,.94))!important;cursor:pointer}
-#healthSection #healthSubContent .hhMedLegacyContentV1[hidden]{display:none!important}
+#healthSection #healthSubContent .hhMedLegacyContentV1[data-hh-med-owner-v1="zsolt"][data-hh-med-content-v1="on"][hidden]{display:none!important}
 #healthSection #healthSubContent .hhMedLegacyContentV1>.hhMedPreviewV1{grid-column:1/-1!important;grid-row:2!important;border-top:1px solid rgba(166,193,222,.14);padding-top:8px;min-width:0}
 #healthSection #healthSubContent .hhMedLegacyContentV1 .hhMedPurposeBtn[hidden],#healthSection #healthSubContent .hhMedLegacyContentV1>.hhRsmActions[hidden]{display:none!important}
 #healthSection #healthSubContent .hhMedLegacyContentV1>.hrTag{display:none!important}
