@@ -69,14 +69,14 @@ begin
   if a.id is not null and (a.event_key is not null or a.state not in ('armed','expired')) then
    r.occurrence_done:=true;
    update sho_arrival_control_private.rules_v3 set occurrence_done=true where id=r.id;
-   if r.repeat_kind='once' then
+   if r.repeat_kind='once' and a.state<>'claimed' then
     update sho_arrival_control_private.rules_v3 set enabled=false,disabled_state=a.state where id=r.id;
     continue;
    end if;
   end if;
   select * into win from sho_arrival_control_private.window_v3(p_now,r.repeat_kind,r.start_date,r.start_time,r.end_time);
   if not found then
-   if r.repeat_kind='once' and local_now >= (r.start_date+(case when r.end_time<r.start_time then 1 else 0 end)+r.end_time) then
+   if r.repeat_kind='once' and coalesce(a.state,'')<>'claimed' and local_now >= (r.start_date+(case when r.end_time<r.start_time then 1 else 0 end)+r.end_time) then
     update sho_arrival_control_private.rules_v3 set enabled=false,disabled_state='expired' where id=r.id;
    end if;
    continue;
@@ -87,7 +87,7 @@ begin
    r.occurrence_date:=win.day_key;r.occurrence_done:=false;r.activation_id:=null;
    update sho_arrival_control_private.rules_v3 set occurrence_date=win.day_key,occurrence_done=false,activation_id=null where id=r.id;
   end if;
-  if r.occurrence_done or (a.id is not null and a.state='armed') then continue; end if;
+  if r.occurrence_done or (a.id is not null and a.state in ('armed','claimed')) then continue; end if;
   if (select count(*) from public.sho_arrival_activations_v1 where state='armed' and expires_at>p_now)>=10 then continue; end if;
   if exists(select 1 from public.sho_arrival_activations_v1 x where x.user_id=r.user_id and x.profile_key=r.profile_key and x.device_id=r.device_id and x.route_key=r.route_key and x.direction_id=r.direction_id and x.stop_id=r.stop_id and x.trigger_kind=r.trigger_kind and x.state='armed' and x.expires_at>p_now) then continue; end if;
   id_new:=pg_catalog.gen_random_uuid();
