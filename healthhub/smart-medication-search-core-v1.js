@@ -21,7 +21,7 @@
    for(const e of entries){
     let rank=e.name===q?0:e.name.startsWith(q)?1:e.ingredient.startsWith(q)?2:e.name.includes(q)||e.ingredient.includes(q)?3:Infinity;
     if(!numeric&&!Number.isFinite(rank)&&q.length>=4&&!q.includes(' ')){
-     if(e.tokens.some(t=>t.length>=4&&distance(q,t.slice(0,q.length))<=1))rank=4;
+     if(e.tokens.some(t=>t.length>=4&&[q.length-1,q.length,q.length+1].some(n=>distance(q,t.slice(0,n))<=1)))rank=4;
     }
     if(Number.isFinite(rank))scored.push({record:e.record,rank,fuzzy:rank===4});
    }
