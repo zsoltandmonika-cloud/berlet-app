@@ -27,11 +27,14 @@
   {name:'Entresto',strength:'24 mg/26 mg',form:'filmtabletta',id:'144008'},
   {name:'Rozuva-Teva',strength:'10 mg',form:'filmtabletta',id:'130778'},
   {name:'Tolura',strength:'40 mg',form:'tabletta',id:'57705'},
+  // Manufacturer-published exact official oral product links; form required.
+  {name:'Noacid',strength:'20 mg',form:'gyomornedv-ellenálló tabletta',id:'27148',requireForm:true},
+  {name:'Noacid',strength:'40 mg',form:'gyomornedv-ellenálló tabletta',id:'27149',requireForm:true},
   // Different forms exist at the same strength. Require explicit form.
   {name:'Aerius',strength:'5 mg',form:'filmtabletta',id:'29873',requireForm:true},
   {name:'Aerius',strength:'5 mg',form:'belsőleges liofilizátum',id:'29872',requireForm:true}
  ];
- function canon(s){return clean(s).normalize('NFKC').toLowerCase().replace(/(\d),(\d)/g,'$1.$2').replace(/\s*\/\s*/g,'/').replace(/(\d)\s*mg\b/g,'$1 mg').replace(/\s+/g,' ').trim()}
+ function canon(s){return clean(s).normalize('NFKC').toLowerCase().replace(/(\d),(\d)/g,'$1.$2').replace(/\s*\/\s*/g,'/').replace(/(\d)\s*mg\b/g,'$1 mg').replace(/(\d)\/(\d+(?:\.\d+)?) mg\b/g,'$1 mg/$2 mg').replace(/\s+/g,' ').trim()}
  function officialLink(record){
   var name=canon(record&&record.name),strength=canon(record&&record.strength),form=canon(record&&(record.dosageForm||record.form));
   var hits=officialProducts.filter(function(x){
