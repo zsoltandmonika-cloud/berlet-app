@@ -23,6 +23,7 @@
  api={selected:selected,excerpt:excerpt,permitted:permitted,recordId:recordId};
  if(typeof module==='object'&&module.exports)module.exports=api;
  if(!w||!d)return;
+ if(typeof w.HTMLDialogElement==='undefined'||typeof w.HTMLDialogElement.prototype.showModal!=='function')return;
  var q=new URLSearchParams(w.location.search);
  if(['hhrecordscontent','hhrecords1015','hhpremium','hhscrollselect'].some(function(k){return q.get(k)==='0'}))return;
  var previous=w.renderHealthSection;if(typeof previous!=='function')return;
@@ -123,7 +124,7 @@
   }catch(_){w.toast?.(tr('A lelet részletei most nem tölthetők be.','Record details are unavailable.'))}
  }
  async function decorate(){
-  if(w.healthSectionKind!=='records'||reading)return;
+  if(w.healthSectionKind!=='records'||reading||typeof w.openHrDocument!=='function')return;
   var owner=profile(),items=rows().map(function(row){return {row:row,id:recordId(row)}}).filter(function(x){return x.id&&x.row.dataset.hhRecordContentV1!=='on'});
   if(!items.length||!owner)return;
   var ticket=generation,map;reading=true;
@@ -154,7 +155,7 @@
   w.requestAnimationFrame(function(){queued=false;if(active&&(!recordsPage()||profile()!==active.profile))close(false);void decorate()});
  }
  w.renderHealthSection=async function(){var result=await previous.apply(this,arguments);if(active&&(!recordsPage()||profile()!==active.profile))close(false);await decorate();return result};
- function profileChanged(){generation++;close(false);rows().forEach(function(row){if(row.dataset.hhRecordContentV1==='on'){row.querySelector('.hhRcPreviewV1')?.remove();row.hidden=true}});schedule()}
+ function profileChanged(){generation++;close(false);rows().forEach(function(row){if(row.dataset.hhRecordContentV1==='on'&&row.dataset.hhRecordOwnerV1!==profile()){row.querySelector('.hhRcPreviewV1')?.remove();row.hidden=true}});schedule()}
  w.addEventListener('healthhub:profile-changed',profileChanged);
  w.addEventListener('storage',function(e){if(e.key==='hh-profile')profileChanged()});
  w.addEventListener('pagehide',function(){generation++;close(false)});
