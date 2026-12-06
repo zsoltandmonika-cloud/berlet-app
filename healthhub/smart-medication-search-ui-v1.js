@@ -119,6 +119,8 @@
   .shoMedInlineV1 .smInlineBar{display:flex;align-items:center;gap:4px;padding:4px 9px;border:1px solid var(--sm-edge);border-radius:999px;background:#ffffff08;min-height:44px;box-sizing:border-box}
   .shoMedInlineV1 .smInlineBar:focus-within{outline:2px solid var(--sm-accent);outline-offset:-2px}
   .shoMedInlineV1 .smInlineBar input{min-width:0!important;flex:1;width:100%!important;height:40px!important;padding:0 6px!important;margin:0!important;border:0!important;background:transparent!important;box-shadow:none!important;border-radius:0!important;outline:none!important;color:inherit;font:650 13px/1.3 system-ui,sans-serif!important;appearance:none!important}
+  #healthSection #healthSubContent .shoMedInlineV1 .smInlineBar #shoMedInlineInputV1,#shoMedSearchV1 .smBar input{background:transparent!important;background-color:transparent!important;background-image:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;-webkit-box-shadow:none!important;filter:none!important;outline:none!important;appearance:none!important;-webkit-appearance:none!important}
+  #healthSection #healthSubContent .shoMedInlineV1 .smInlineBar button{background:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important;outline-offset:-2px}
   .shoMedInlineV1 .smInlineBar input::-webkit-search-cancel-button{display:none}
   .shoMedInlineV1 .smInlineBar button{flex:0 0 44px;width:44px;min-height:44px;padding:0!important;margin:0!important;border:0!important;background:transparent!important;box-shadow:none!important;color:inherit;font:650 16px system-ui,sans-serif;cursor:pointer}
   .shoMedInlineV1 .smInlineBar button:disabled{opacity:.4}
