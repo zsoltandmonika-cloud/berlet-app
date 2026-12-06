@@ -3,11 +3,11 @@ on:
   push:
     branches: ['poc/smart-medication-search']
 permissions:
-  contents: read
+  contents: write
 jobs:
   public-source:
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - name: Predictive and voice adapter tests with synthetic data
@@ -87,3 +87,57 @@ jobs:
           name: smart-medication-catalog
           path: healthhub/smart-medication-catalog-v1.json
           retention-days: 7
+
+      - name: Browser integration on mobile and desktop
+        run: |
+          npm install --no-save --package-lock=false playwright
+          npx playwright install chromium
+          python3 -m http.server 8765 > /tmp/med-server.log 2>&1 &
+          node <<'JS'
+          const a=require('node:assert/strict');
+          const {chromium}=require('playwright');
+          (async()=>{
+            const browser=await chromium.launch({headless:true});
+            try{
+              for(const [profile,width,height] of [['z',390,844],['m',390,844],['z',1280,800],['m',1280,800]]){
+                const page=await browser.newPage({viewport:{width,height}});
+                const errors=[];page.on('pageerror',e=>errors.push(String(e)));
+                await page.route('http://127.0.0.1:8765/med-test',route=>route.fulfill({contentType:'text/html',body:`<!doctype html><html data-hh-system-profile="${profile}"><body><div class="hhMedSearchAddRowV1"><div class="healthSearchWrap"><input placeholder="Keresés"></div><button id="add">+ Hozzáadás</button></div><script>window.healthSectionKind='medications';window.addCount=0;document.querySelector('#add').onclick=()=>addCount++;window.vibes=[];Object.defineProperty(navigator,'vibrate',{value:n=>{vibes.push(n);return true}});window.SpeechRecognition=class{start(){this.onresult({results:[[{transcript:'Panadol'}]]});this.onend()}abort(){}};</script><script src="/healthhub/smart-medication-search-core-v1.js"></script><script src="/healthhub/smart-medication-search-ui-v1.js"></script></body></html>`}));
+                await page.goto('http://127.0.0.1:8765/med-test');
+                await page.locator('#add').click();a.equal(await page.evaluate(()=>addCount),1);
+                await page.locator('.healthSearchWrap input').click();
+                const dialog=page.locator('#shoMedSearchV1');
+                await dialog.waitFor({state:'visible'});
+                await page.waitForFunction(()=>document.querySelector('.smStatus').textContent.includes('3 karakter'));
+                const box=await dialog.boundingBox();a.ok(box.width>=width-2&&box.height>=height-2);
+                const input=dialog.locator('input');await input.fill('Algoprin');
+                await dialog.locator('.smList button').first().waitFor();
+                a.equal((await page.evaluate(()=>vibes)).length,0,'typing silent');
+                await dialog.locator('button[type=submit]').click();
+                a.deepEqual(await page.evaluate(()=>vibes),[35]);
+                await dialog.locator('.smList button').first().click();
+                await dialog.locator('.smDetail h2').waitFor();
+                a.deepEqual(await page.evaluate(()=>vibes),[35,35]);
+                await dialog.locator('button[aria-label="Hangalapú keresés"]').click();
+                a.equal(await input.inputValue(),'Panadol');
+                a.deepEqual(await page.evaluate(()=>vibes),[35,35,12,35]);
+                await page.evaluate(()=>window.dispatchEvent(new Event('healthhub:profile-changed')));
+                await dialog.waitFor({state:'hidden'});
+                a.equal(await input.inputValue(),'');
+                a.deepEqual(errors,[]);
+                await page.close();
+              }
+              console.log('PASS mobile + desktop, both profiles, real catalog, search/add, predictive silence, confirmed haptic, mocked voice, profile closure');
+            }finally{await browser.close()}
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          JS
+      - name: Stage validated public catalog on rollout branch
+        if: success()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f healthhub/smart-medication-catalog-v1.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Release validated public NNGYK medication catalog"
+            git push origin HEAD:refs/heads/poc/smart-medication-search
+          fi
