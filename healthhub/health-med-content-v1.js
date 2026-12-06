@@ -27,6 +27,8 @@
  // Sources: official indexed product detail headings, checked 2026-12-06.
  // Match exact brand + strength; no fuzzy matching or ingredient substitution.
  var officialProducts=[
+  {name:'Algopyrin',strength:'500 mg',form:'tabletta',id:'18954',requireForm:true},
+  {name:'Algopyrin',strength:'500 mg',form:'filmtabletta',id:'221373',requireForm:true},
   {name:'Concor Cor',strength:'2.5 mg',form:'filmtabletta',id:'18957'},
   {name:'Forxiga',strength:'10 mg',form:'filmtabletta',id:'90054'},
   {name:'Inspra',strength:'25 mg',form:'filmtabletta',id:'24043'},
