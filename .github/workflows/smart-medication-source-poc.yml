@@ -65,3 +65,25 @@ jobs:
           print('JSON shape',type(data).__name__, 'top-level keys' if isinstance(data,dict) else 'length',list(data.keys()) if isinstance(data,dict) else len(data))
           assert 'name_of_medicine' in raw.decode('utf-8-sig')
           PY
+
+      - name: Build and verify public search index
+        run: |
+          python3 healthhub/build-smart-medication-catalog-v1.py
+          node --check healthhub/smart-medication-search-ui-v1.js
+          node <<'JS'
+          const a=require('node:assert/strict');
+          const {performance}=require('node:perf_hooks');
+          const catalog=require('./healthhub/smart-medication-catalog-v1.json');
+          const core=require('./healthhub/smart-medication-search-core-v1.js');
+          const find=core.index(catalog.records);
+          for(const q of ['algopyrin','panadol','paracetamol','algoprin']){
+            const t=performance.now(),matches=find(q);const ms=performance.now()-t;
+            console.log(q, matches.length, Math.round(ms)+'ms');
+            a.ok(matches.length);a.ok(ms<300,'predictive response under 300ms on runner');
+          }
+          JS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: smart-medication-catalog
+          path: healthhub/smart-medication-catalog-v1.json
+          retention-days: 7
