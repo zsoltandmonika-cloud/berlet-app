@@ -6,17 +6,24 @@
  function clean(x){return typeof x==='string'?x.trim():''}
  function list(payload,owner){var a=payload&&payload.profiles&&payload.profiles[owner]&&payload.profiles[owner].medications;return Array.isArray(a)?a:[]}
  function identity(row){if(row.dataset.hhPrivateMed==='1'&&row.dataset.hhMedId)return {id:row.dataset.hhMedId,private:true};
-  var m=(row.getAttribute('onclick')||'').match(/^openHrDetail\('medication','([^']+)'\)\s*;?$/);return m?{id:m[1],private:false}:null;}
+  var m=(row.getAttribute('onclick')||'').match(/^\s*openHrDetail\(\s*(['"])medication\1\s*,\s*(['"])([^'"]+)\2\s*\)\s*;?\s*$/);return m?{id:m[3],private:false}:null;}
  function resolve(payload,owner,key,name){
   if(!['zsolt','monika'].includes(owner)||!key)return null;
   var a=list(payload,owner);
   if(key.private){var hits=a.filter(function(x){return x&&String(x.id)===key.id&&clean(x.name)===clean(name)});return hits.length===1?hits[0]:null;}
-  // Existing authoritative Zsolt legacy row only; never infer a dose or
-  // match a different strength by similar name.
-  if(owner!=='zsolt'||key.id!=='med-zsolt-tolura'||name!=='Tolura')return null;
-  // Exact legacy product ID maps to the existing v126 source's explicit 40 mg presentation.
-  // Preserve the original recorded dosage display; never derive strength from free-form instructions.
-  return {name:name,strength:'40 mg',dosageForm:'tabletta',legacy:true};
+  // v126 full-migration row; v111 may instead use an imported local-vault ID.
+  // Both are read-only and restricted to the active legacy profile.
+  if(owner!=='zsolt')return null;
+  if(key.id==='med-zsolt-tolura'&&name==='Tolura')
+   return {name:name,strength:'40 mg',dosageForm:'tabletta',legacy:true};
+  var imported=a.filter(function(x){return x&&String(x.id)===key.id&&clean(x.title||x.name||x.label)===clean(name)});
+  if(imported.length!==1)return null;
+  var item=imported[0];
+  // Use only recorded presentation fields. Never treat the prescribed dose as the strength.
+  return {name:clean(item.name)||clean(name),displayName:clean(name),strength:clean(item.strength),
+   dosageForm:clean(item.dosageForm||item.form),activeIngredient:clean(item.activeIngredient),
+   purpose:clean(item.purpose),benefit:clean(item.benefit),caution:clean(item.caution),note:clean(item.note),
+   status:clean(item.status),legacy:true};
  }
  // Public EMA product information, not a personal treatment recommendation.
  function publicReference(record){if(officialLink(record)!=='https://ogyei.gov.hu/gyogyszeradatbazis&action=show_details&item=57705')return null;
@@ -97,7 +104,21 @@
   r.onsuccess=function(){var db=r.result;try{var tx=db.transaction('meta','readonly'),req=tx.objectStore('meta').get('private-reference'),data=null;req.onsuccess=function(){data=req.result&&req.result.payload||null};tx.oncomplete=function(){db.close();ok(data)};tx.onabort=tx.onerror=function(){db.close();no(Error('unavailable'))}}catch(_){db.close();no(Error('unavailable'))}};
  })}
  function page(){var p=d.getElementById('healthSection');return w.healthSectionKind==='medications'&&p&&p.classList.contains('on')}
- function rows(){return Array.from(d.querySelectorAll('#healthSubContent .hhMeds1018 .hhRsmTrack .hhMeds1018Card'))}
+ function rows(){
+  var nodes=Array.from(d.querySelectorAll('#healthSubContent .hhMeds1018 .hhRsmTrack .hhMeds1018Card'));
+  if(owner()==='zsolt')d.querySelectorAll('#healthSubContent .hrRow[onclick*="medication"]').forEach(function(row){
+   if(identity(row)&&!nodes.includes(row))nodes.push(row);
+  });
+  return nodes;
+ }
+ function legacyVault(){
+  // v111/v125 already use this private, device-local source. No migration or writes.
+  try{return owner()==='zsolt'?JSON.parse(w.localStorage.getItem('hh-health-vault-v1')||'null'):null}catch(_){return null}
+ }
+ function legacyAction(row,key,p){
+  if(key.private||p!=='zsolt'||typeof w.openHrDetail!=='function')return null;
+  return {click:function(){if(owner()===p&&row.isConnected&&page())w.openHrDetail('medication',key.id)}};
+ }
  function close(focus){var old=active;active=null;if(dialog&&dialog.open)dialog.close();if(dialog)dialog.replaceChildren();if(focus!==false&&old&&old.row.isConnected&&owner()===old.owner)old.row.focus({preventScroll:true})}
  function modal(){if(dialog)return dialog;dialog=make('dialog','hhMedContentDialogV1');dialog.id='hhMedContentDialogV1';dialog.setAttribute('aria-labelledby','hhMedContentTitleV1');dialog.addEventListener('cancel',function(e){e.preventDefault();close()});dialog.addEventListener('close',function(){if(!dialog.open){active=null;dialog.replaceChildren()}});d.body.appendChild(dialog);return dialog}
  function section(parent,label,value,cls){if(!clean(value))return;var x=make('section',cls||'hhRcBlockV1');x.append(make('h2','',label),make('p','',value));parent.appendChild(x)}
@@ -163,7 +184,7 @@
   var body=make('main','hhRcBodyV1'),hero=make('section','hhRcHeroV1'),meta=make('div','hhRcMetaV1');
   meta.append(make('span','',p==='monika'?'Mónika':'Zsolt'));
   var status=clean(record.status)||clean(row.querySelector('.hrTag')?.textContent);if(status)meta.append(make('span','',status));
-  var title=make('h1','',record.name);title.id='hhMedContentTitleV1';var identity=make('div','hhMedHeroIdentityV1');identity.append(meta,title);var top=make('div','hhMedHeroTopV1');top.append(identity,mountPhoto(record,p));hero.append(top);
+  var title=make('h1','',record.displayName||record.name);title.id='hhMedContentTitleV1';var identity=make('div','hhMedHeroIdentityV1');identity.append(meta,title);var top=make('div','hhMedHeroTopV1');top.append(identity,mountPhoto(record,p));hero.append(top);
   if(clean(display.activeIngredient))identity.append(make('p','hhRcFilenameV1',display.activeIngredient));
   var grid=make('div','hhMedFactsV1');
   function fact(label,value){if(!clean(value))return;var el=make('div','hhMedFactV1');el.append(make('small','',label),make('strong','',value));grid.append(el)}
@@ -200,33 +221,44 @@
  async function open(row,key,name,edit,p){
   var ticket=++generation;
   if(owner()!==p||!page())return;
-  try{var data=key.private?await read():null,record=resolve(data,p,key,name);
+  try{var data=key.private?await read():legacyVault(),record=resolve(data,p,key,name);
    if(ticket!==generation||owner()!==p||!row.isConnected||!page())return;
    if(!record){w.toast?.(tr('A gyógyszeradat most nem érhető el.','Medication record unavailable.'));return}
    render(record,row,key,p,edit);try{w.navigator.vibrate?.(12)}catch(_){}
   }catch(_){w.toast?.(tr('A gyógyszeradat most nem tölthető be.','Medication details unavailable.'))}
  }
- async function decorate(){
-  if(!page()||reading)return;
-  var p=owner(),ticket=generation,items=rows().filter(function(row){return row.dataset.hhMedContentV1!=='on'});if(!p||!items.length)return;
-  reading=true;var data=null;try{if(items.some(function(row){return row.dataset.hhPrivateMed==='1'}))data=await read()}catch(_){/* Legacy records have their own canonical source. */}finally{reading=false}
-  if(ticket!==generation||owner()!==p||!page()){schedule();return}
-  items.forEach(function(row){
-   if(!row.isConnected||row.dataset.hhMedContentV1==='on')return;
+ function decorateRow(row,data,p){
+   if(!row.isConnected||row.dataset.hhMedContentV1==='on'||owner()!==p||!page())return;
    var key=identity(row),name=clean(row.querySelector('b')?.textContent),record=resolve(data,p,key,name);
+   if(!record)return;
    var actions=row.querySelector('.hhRsmActions'),edit=actions&&actions.querySelector('button');
-   if(!record||!edit)return;
+   if(!edit)edit=legacyAction(row,key,p);
+   if(!edit)return;
    var info=make('div','hhMedPreviewV1'),purpose=clean(record.purpose)||clean(publicReference(record)?.purpose);
    info.append(make('span','hhMedPreviewLabelV1','✦ '+(purpose?tr('Mire való?','What is it for?'):tr('Nincs mentett magyarázat','No saved explanation'))));
    if(purpose)info.append(make('p','hhMedPreviewTextV1',purpose));
-   var arrow=make('span','hhMedChevronV1','›');arrow.setAttribute('aria-hidden','true');row.append(info,arrow);actions.hidden=true;
+   var arrow=make('span','hhMedChevronV1','›');arrow.setAttribute('aria-hidden','true');row.append(info,arrow);
+   if(actions)actions.hidden=true;
+   // The v111 fallback can lack the optional vertical-list wrapper.
+   if(!key.private){row.classList.add('hhMedLegacyContentV1');row.querySelectorAll('.hhMedPurposeBtn').forEach(function(b){b.hidden=true})}
    row.dataset.hhMedContentV1='on';row.dataset.hhMedOwnerV1=p;row.setAttribute('role','button');row.tabIndex=0;
    row.setAttribute('aria-label',name+' · '+tr('Gyógyszer megnyitása','Open medication'));
-   // Capture intercepts the private row's existing editor handler. Preserve
-   // original action nodes; programmatic edit.click() still invokes native code.
    row.addEventListener('click',function(e){if(e.target.closest('.hhRsmActions'))return;e.preventDefault();e.stopImmediatePropagation();void open(row,key,name,edit,p)},true);
    row.addEventListener('keydown',function(e){if(e.target!==row||!['Enter',' '].includes(e.key))return;e.preventDefault();e.stopImmediatePropagation();void open(row,key,name,edit,p)},true);
-  })
+ }
+ async function decorate(){
+  if(!page())return;
+  var p=owner(),ticket=generation,items=rows().filter(function(row){return row.dataset.hhMedContentV1!=='on'});if(!p||!items.length)return;
+  // Legacy rows must not wait on private-reference IndexedDB or its renderer.
+  if(p==='zsolt'){
+   var legacy=legacyVault();
+   items.filter(function(row){return !row.dataset.hhPrivateMed}).forEach(function(row){decorateRow(row,legacy,p)});
+  }
+  var privateRows=items.filter(function(row){return row.dataset.hhPrivateMed==='1'});
+  if(!privateRows.length||reading)return;
+  reading=true;var data=null;try{data=await read()}catch(_){return}finally{reading=false}
+  if(ticket!==generation||owner()!==p||!page()){schedule();return}
+  privateRows.forEach(function(row){decorateRow(row,data,p)})
  }
  function schedule(){if(queued)return;queued=true;w.requestAnimationFrame(function(){queued=false;if(active&&(!page()||owner()!==active.owner))close(false);void decorate()})}
  w.renderHealthSection=async function(){var result=await previous.apply(this,arguments);if(active&&(!page()||owner()!==active.owner))close(false);await decorate();return result};
