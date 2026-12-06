@@ -39,13 +39,14 @@
   #shoMedSearchV1 button:disabled{opacity:.5;cursor:default}
   #shoMedSearchV1 .smBar button{border:0;background:transparent;padding:8px;min-width:44px}
   #shoMedSearchV1 .smList{display:grid;gap:8px;margin:12px 0}
-  #shoMedSearchV1 .smList button{text-align:left;display:grid;gap:4px;padding:14px}
+  #shoMedSearchV1 .smList button{text-align:left;display:grid;gap:2px;padding:10px 12px;line-height:1.25;overflow-wrap:anywhere} #shoMedSearchV1 .smList button small{font-size:11px;line-height:1.2} #shoMedSearchV1 .smPager{display:flex;align-items:center;justify-content:center;gap:16px;margin:6px 0} #shoMedSearchV1 .smPager[hidden]{display:none} #shoMedSearchV1 .smPager button{min-width:44px;padding:8px}
   #shoMedSearchV1 small,#shoMedSearchV1 .smStatus{color:var(--accent)}
   #shoMedSearchV1 .smStatus{font-size:13px;margin:12px 2px}
   #shoMedSearchV1 .smPhoto{margin:0;min-height:110px;display:grid;place-items:center;gap:8px;border:1px solid var(--edge);border-radius:16px;padding:12px;background:#ffffff08} #shoMedSearchV1 .smPhoto img{max-width:100%;width:auto;height:auto;max-height:210px;object-fit:contain;background:#fff;border-radius:8px} #shoMedSearchV1 .smPhoto figcaption{font-size:12px;color:var(--accent)} #shoMedSearchV1 .smDetail{display:grid;gap:12px} #shoMedSearchV1 .smDetail[hidden],#shoMedSearchV1 .smList[hidden]{display:none}
+  @media(max-width:600px){#shoMedSearchV1 .smShell{padding:12px 12px max(10px,env(safe-area-inset-bottom))} #shoMedSearchV1 header{margin-bottom:10px} #shoMedSearchV1 .smBar{padding:2px 6px;gap:3px} #shoMedSearchV1 .smStatus{margin:8px 2px} #shoMedSearchV1 .smList{gap:5px;margin:6px 0} #shoMedSearchV1 .smDetail{gap:8px;font-size:14px;line-height:1.35} #shoMedSearchV1 .smDetail p,#shoMedSearchV1 .smDetail h3{margin:3px 0;overflow-wrap:anywhere} #shoMedSearchV1 .smPhoto{min-height:0;padding:8px;gap:4px} #shoMedSearchV1 .smPhoto img{max-height:min(160px,24dvh)} #shoMedSearchV1 .smDetail a{padding:10px;min-height:44px} #shoMedSearchV1 .smDetail small{font-size:11px}} 
   `;d.head.append(css);
   dialog=el('dialog');dialog.id='shoMedSearchV1';dialog.setAttribute('aria-label','Smart Medication Search');
-  const shell=el('div',null,'smShell'),header=el('header'),close=button('‹',()=>{if(!detail.hidden){voiceSetup();draw(false);dialog.scrollTop=0;return}dialog.close()});
+  const shell=el('div',null,'smShell'),header=el('header'),close=button('‹',()=>{if(!detail.hidden){voiceSetup();draw(false,true);dialog.scrollTop=0;return}dialog.close()});
   close.setAttribute('aria-label',tr('Vissza','Back'));const heading=el('h1','✦ Smart Medication Search');heading.id='shoMedHeadingV1';header.append(close,heading);shell.append(header);
   const form=el('form',null,'smBar');input=el('input');input.type='search';input.autocomplete='off';input.maxLength=100;input.placeholder=tr('Keresés','Search');input.setAttribute('aria-label',input.placeholder);
   const clear=button('×',()=>{input.value='';draw(false);input.focus()});clear.setAttribute('aria-label',tr('Törlés','Clear'));
@@ -54,7 +55,7 @@
   submit=el('button','🔎');submit.type='submit';submit.setAttribute('aria-label',tr('Keresés','Search'));
   form.append(input,clear,mic,submit);shell.append(form);
   status=el('p',null,'smStatus');status.setAttribute('role','status');shell.append(status);
-  list=el('div',null,'smList');detail=el('section',null,'smDetail');detail.hidden=true;shell.append(list,detail);
+  list=el('div',null,'smList');detail=el('section',null,'smDetail');detail.hidden=true;pager=el('nav',null,'smPager');pager.hidden=true;pager.setAttribute('aria-label',tr('Találati oldalak','Result pages'));shell.append(list,pager,detail);
   input.addEventListener('input',()=>draw(false));form.addEventListener('submit',e=>{e.preventDefault();unlock();draw(true)});
   dialog.append(shell);d.body.append(dialog);
   dialog.addEventListener('close',()=>{epoch++;resetVoice();input.value='';list.replaceChildren();detail.replaceChildren();previous?.focus?.({preventScroll:true});previous=null});
@@ -69,14 +70,22 @@
   loading=(async()=>{const r=await fetch(asset,{credentials:'omit',cache:'default',referrerPolicy:'no-referrer'});if(!r.ok)throw Error('catalog unavailable');const j=await r.json();if(j.source!=='NNGYK'||!Array.isArray(j.records)||j.records.length<100)throw Error('invalid public catalog');meta=j;find=core.index(j.records)})();
   try{await loading}finally{loading=null}
  }
- function draw(confirmed){
+ let resultPage=0,resultQuery='',resultConfirmed=false,pager;
+ function draw(confirmed,keepPage=false){
   if(!dialog?.open)return;
-  dialog.removeAttribute('data-detail');dialog.querySelector('#shoMedHeadingV1').textContent='✦ Smart Medication Search';detail.hidden=true;list.hidden=false;list.replaceChildren();detail.replaceChildren();
+  dialog.removeAttribute('data-detail');dialog.querySelector('#shoMedHeadingV1').textContent='✦ Smart Medication Search';detail.hidden=true;list.hidden=false;list.replaceChildren();detail.replaceChildren();pager.hidden=true;pager.replaceChildren();
+  const q=input.value.trim();
+  if(!keepPage||q!==resultQuery){resultPage=0;resultQuery=q;resultConfirmed=confirmed}
   if(!find){status.textContent=tr('A nyilvános katalógus még nem érhető el.','Public catalog not available.');return}
-  if(input.value.trim().length<3){status.textContent=tr('Legalább 3 karakter · NNGYK katalógus','At least 3 characters · NNGYK catalog');return}
-  const results=find(input.value,confirmed?30:8);
+  if(q.length<3){status.textContent=tr('Legalább 3 karakter · NNGYK katalógus','At least 3 characters · NNGYK catalog');return}
+  const results=find(q,resultConfirmed?30:8);
+  const height=dialog.clientHeight||w.innerHeight;
+  const mobile=w.innerWidth<=600;
+  const size=mobile?Math.max(1,Math.min(5,Math.floor((height-240)/82))):Math.max(2,Math.min(8,Math.floor((height-240)/72)));
+  const pages=Math.max(1,Math.ceil(results.length/size));resultPage=Math.min(resultPage,pages-1);
   status.textContent=results.length?tr('Találatok · NNGYK','Results · NNGYK')+' · '+results.length:tr('Nincs találat','No results');
-  for(const item of results){const b=button(item.record.name,()=>{unlock();show(item.record);tada()});if(item.record.ingredient)b.append(el('small',item.record.ingredient));if(item.fuzzy)b.append(el('small',tr('Hasonló név – ellenőrizd!','Similar name – verify!')));list.append(b)}
+  for(const item of results.slice(resultPage*size,(resultPage+1)*size)){const b=button(item.record.name,()=>{unlock();show(item.record);tada()});if(item.record.ingredient)b.append(el('small',item.record.ingredient));if(item.fuzzy)b.append(el('small',tr('Hasonló név – ellenőrizd!','Similar name – verify!')));list.append(b)}
+  if(pages>1){const prev=button('‹',()=>{resultPage--;draw(false,true)}),next=button('›',()=>{resultPage++;draw(false,true)});prev.disabled=resultPage===0;next.disabled=resultPage===pages-1;prev.setAttribute('aria-label',tr('Előző oldal','Previous page'));next.setAttribute('aria-label',tr('Következő oldal','Next page'));pager.append(prev,el('small',(resultPage+1)+' / '+pages),next);pager.hidden=false}
   if(confirmed&&results.length)tada();
  }
  // Exact official product headings and registration stems verified on OGYI pages.
@@ -104,7 +113,7 @@
   return /^https:\/\/ogyei\.gov\.hu\/gyogyszeradatbazis&action=show_details&item=\d+$/.test(known||'')?known:'';
  }
  function show(record){
-  resetVoice();dialog.dataset.detail='true';dialog.querySelector('#shoMedHeadingV1').textContent=record.name;list.hidden=true;detail.hidden=false;detail.replaceChildren();
+  resetVoice();dialog.dataset.detail='true';dialog.querySelector('#shoMedHeadingV1').textContent=record.name;list.hidden=true;pager.hidden=true;detail.hidden=false;detail.replaceChildren();
   const refs=w.SHO_MED_PUBLIC_REFERENCE_V1,exact={name:record.name},links=refs?.productLinks(exact),reference=refs?.publicReference(exact);
   const official=registryUrl(record,links?.official);const photo=official?.endsWith('&item=30681')?{url:'https://cdn.shop-apotheke.com/images/D08/906/763/D08906763-p10.jpg',source:'Shop Apotheke / Pfizer',market:'DE',pack:'4'}:refs?.autoPhoto(exact);
   if(official)detail.append(link(tr('NNGYK hivatalos adatlap ↗','NNGYK official product details ↗'),official));
@@ -121,7 +130,7 @@
   detail.append(el('small',tr('Tájékoztató adatok, nem gyógyszerelési ajánlás.','Reference information, not treatment advice.')));
  }
  async function open(options={}){
-  build();if(dialog.open)return;dialog.removeAttribute('data-detail');dialog.querySelector('#shoMedHeadingV1').textContent='✦ Smart Medication Search';previous=d.activeElement;unlock();input.value=String(options.query||'').slice(0,100);list.replaceChildren();detail.hidden=true;list.hidden=false;dialog.showModal();voiceSetup();
+  build();if(dialog.open)return;dialog.removeAttribute('data-detail');dialog.querySelector('#shoMedHeadingV1').textContent='✦ Smart Medication Search';previous=d.activeElement;unlock();input.value=String(options.query||'').slice(0,100);list.replaceChildren();detail.hidden=true;list.hidden=false;dialog.showModal();resultPage=0;resultQuery=input.value.trim();resultConfirmed=Boolean(options.confirmed);pager.hidden=true;voiceSetup();
   if(options.record||options.confirmed)dialog.querySelector('header button')?.focus();else input.focus();
   const ticket=++epoch;status.textContent=tr('Katalógus betöltése…','Loading catalog…');
   try{await catalog();if(ticket!==epoch||!dialog.open)return;
