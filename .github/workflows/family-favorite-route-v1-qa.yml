@@ -1,0 +1,21 @@
+name: Family Favorite II targeted QA
+on:
+  pull_request:
+    paths:
+      - 'healthhub/guardian/family-favorite-route-v1.*'
+      - 'healthhub/tests/family-favorite-route-v1.test.mjs'
+      - 'healthhub/guardian/smart-260-connect/index.html'
+      - 'sh9/smart-travel/public-transport/smart-trip/index.html'
+      - '.github/workflows/family-favorite-route-v1-qa.yml'
+permissions:
+  contents: read
+jobs:
+  favorite:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node --check healthhub/guardian/family-favorite-route-v1.mjs
+      - run: node --test healthhub/tests/family-favorite-route-v1.test.mjs
