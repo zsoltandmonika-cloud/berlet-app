@@ -17,7 +17,34 @@
   return {name:name,legacy:true};
  }
  function productQuery(record){var name=clean(record&&record.name),strength=clean(record&&record.strength);if(!name)return '';return name+(strength&&!name.includes(strength)?' '+strength:'');}
- function productLinks(record){var query=productQuery(record);return {official:'https://ogyei.gov.hu/gyogyszeradatbazis/',images:query?'https://www.google.com/search?tbm=isch&q='+encodeURIComponent(query+' gyógyszer csomagolás'):'',info:query?'https://www.google.com/search?q='+encodeURIComponent(query+' betegtájékoztató') :''};}
+ // Public product registry entries only, never household/profile associations.
+ // Sources: official indexed product detail headings, checked 2026-12-06.
+ // Match exact brand + strength; no fuzzy matching or ingredient substitution.
+ var officialProducts=[
+  {name:'Concor Cor',strength:'2.5 mg',form:'filmtabletta',id:'159899'},
+  {name:'Forxiga',strength:'10 mg',form:'filmtabletta',id:'90054'},
+  {name:'Inspra',strength:'25 mg',form:'filmtabletta',id:'24043'},
+  {name:'Entresto',strength:'24 mg/26 mg',form:'filmtabletta',id:'144008'},
+  {name:'Rozuva-Teva',strength:'10 mg',form:'filmtabletta',id:'130778'},
+  {name:'Tolura',strength:'40 mg',form:'tabletta',id:'57705'},
+  // Different forms exist at the same strength. Require explicit form.
+  {name:'Aerius',strength:'5 mg',form:'filmtabletta',id:'29873',requireForm:true},
+  {name:'Aerius',strength:'5 mg',form:'belsőleges liofilizátum',id:'29872',requireForm:true}
+ ];
+ function canon(s){return clean(s).normalize('NFKC').toLowerCase().replace(/(\d),(\d)/g,'$1.$2').replace(/\s*\/\s*/g,'/').replace(/(\d)\s*mg\b/g,'$1 mg').replace(/\s+/g,' ').trim()}
+ function officialLink(record){
+  var name=canon(record&&record.name),strength=canon(record&&record.strength),form=canon(record&&(record.dosageForm||record.form));
+  var hits=officialProducts.filter(function(x){
+   var brand=canon(x.name),power=canon(x.strength),kind=canon(x.form);
+   var base=brand+' '+power,full=base+' '+kind;
+   if(strength&&strength!==power)return false;
+   if(form&&form!==kind)return false;
+   if(x.requireForm&&name!==full&&form!==kind)return false;
+   return name===full||name===base||name===brand&&strength===power||name===brand+' '+kind&&strength===power;
+  });
+  return hits.length===1?'https://ogyei.gov.hu/gyogyszeradatbazis&action=show_details&item='+hits[0].id:'';
+ }
+ function productLinks(record){var query=productQuery(record),official=officialLink(record);return {official:official,officialSearch:!official&&query?'https://www.google.com/search?q='+encodeURIComponent('site:ogyei.gov.hu/gyogyszeradatbazis "'+query+'"'):'',images:query?'https://www.google.com/search?tbm=isch&q='+encodeURIComponent(query+' gyógyszer csomagolás'):'',info:query?'https://www.google.com/search?q='+encodeURIComponent(query+' betegtájékoztató') :''};}
  var api={identity:identity,resolve:resolve,productLinks:productLinks};
  if(typeof module==='object'&&module.exports)module.exports=api;
  if(!w||!d||typeof w.HTMLDialogElement==='undefined'||typeof w.HTMLDialogElement.prototype.showModal!=='function')return;
@@ -68,7 +95,8 @@
   product.append(make('p','hhRcNoteV1',tr('A csomagolás országonként és kiszerelésenként változhat. Ellenőrizd a nevet, hatáserősséget és gyógyszerformát.','Packaging can vary by market and pack size. Check the name, strength and dosage form.')));
   var links=productLinks(record),linkGrid=make('div','hhMedSourceLinksV1');
   function link(label,url){if(!url)return;var a=make('a','hhMedSourceV1',label);a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';linkGrid.append(a);}
-  link(tr('NNGYK · hivatalos gyógyszeradatbázis ↗','NNGYK · official medicine database ↗'),links.official);
+  if(links.official)link(tr('Hivatalos készítményadatlap ↗','Official product details ↗'),links.official);
+  else {link(tr('Hivatalos adatlap keresése ↗','Find official product details ↗'),links.officialSearch);product.append(make('p','hhRcProvenanceV1',tr('Pontos adatlapazonosító még nincs ellenőrizve. A keresés nem közvetlen adatlap.','Exact product identifier is not verified yet. This is a search, not a direct product page.')));}
   link(tr('Termékfotók · Google Képek ↗','Product photos · Google Images ↗'),links.images);
   link(tr('Betegtájékoztató keresése ↗','Find patient leaflet ↗'),links.info);
   product.append(linkGrid,make('p','hhRcProvenanceV1',tr('A Google-link csak a készítmény nevét és hatáserősségét küldi el kattintáskor. A találati képek nem ellenőrzött gyógyszerazonosítók.','Google links send only the product name and strength on click. Search result photos are not verified medication identifiers.')));
