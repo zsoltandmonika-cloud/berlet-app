@@ -16,7 +16,9 @@
   if(owner!=='zsolt'||key.id!=='med-zsolt-tolura'||name!=='Tolura')return null;
   return {name:name,legacy:true};
  }
- var api={identity:identity,resolve:resolve};
+ function productQuery(record){var name=clean(record&&record.name),strength=clean(record&&record.strength);if(!name)return '';return name+(strength&&!name.includes(strength)?' '+strength:'');}
+ function productLinks(record){var query=productQuery(record);return {official:'https://ogyei.gov.hu/gyogyszeradatbazis/',images:query?'https://www.google.com/search?tbm=isch&q='+encodeURIComponent(query+' gyógyszer csomagolás'):'',info:query?'https://www.google.com/search?q='+encodeURIComponent(query+' betegtájékoztató') :''};}
+ var api={identity:identity,resolve:resolve,productLinks:productLinks};
  if(typeof module==='object'&&module.exports)module.exports=api;
  if(!w||!d||typeof w.HTMLDialogElement==='undefined'||typeof w.HTMLDialogElement.prototype.showModal!=='function')return;
  var q=new URLSearchParams(w.location.search);
@@ -54,9 +56,23 @@
    section(explanation,tr('Hogyan segít?','How does it help?'),record.benefit);
    section(explanation,tr('Fontos tudnivalók','Important information'),record.caution);
    section(explanation,tr('Megjegyzés','Note'),record.note);
-  }else explanation.append(make('p','hhRcMissingV1',tr('Ehhez a gyógyszerhez nincs mentett magyarázat ezen a készüléken.','No saved explanation is available on this device.')));
+  }else {
+   explanation.append(make('p','hhRcMissingV1',tr('Ehhez a gyógyszerhez nincs mentett magyarázat ezen a készüléken.','No saved explanation is available on this device.')));
+   var legacyPurpose=row.querySelector('.hhMeds1018Purpose,.hhMedPurposeBtn');
+   if(legacyPurpose){var old=make('button','hhRcBackV1',tr('Korábbi magyarázat / import','Previous explanation / import'));old.type='button';old.onclick=function(){if(owner()!==p){close(false);return}close(false);legacyPurpose.click()};explanation.append(old)}
+  }
   explanation.append(make('p','hhRcProvenanceV1',tr('Forrás: a rögzített gyógyszerkarton.','Source: saved medication record.')),make('p','hhRcNoteV1',tr('A rögzített adatok nem helyettesítik az aktuális orvosi utasítást. Az adagolást ne módosítsátok önállóan.','Saved information does not replace current medical instructions. Do not change the dosage independently.')));
   body.append(explanation);
+  var product=make('section','hhMedProductV1');product.append(make('h2','',tr('Termékinformáció','Product information')));
+  product.append(make('p','hhMedProductNameV1',productQuery(record)));
+  product.append(make('p','hhRcNoteV1',tr('A csomagolás országonként és kiszerelésenként változhat. Ellenőrizd a nevet, hatáserősséget és gyógyszerformát.','Packaging can vary by market and pack size. Check the name, strength and dosage form.')));
+  var links=productLinks(record),linkGrid=make('div','hhMedSourceLinksV1');
+  function link(label,url){if(!url)return;var a=make('a','hhMedSourceV1',label);a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';linkGrid.append(a);}
+  link(tr('NNGYK · hivatalos gyógyszeradatbázis ↗','NNGYK · official medicine database ↗'),links.official);
+  link(tr('Termékfotók · Google Képek ↗','Product photos · Google Images ↗'),links.images);
+  link(tr('Betegtájékoztató keresése ↗','Find patient leaflet ↗'),links.info);
+  product.append(linkGrid,make('p','hhRcProvenanceV1',tr('A Google-link csak a készítmény nevét és hatáserősségét küldi el kattintáskor. A találati képek nem ellenőrzött gyógyszerazonosítók.','Google links send only the product name and strength on click. Search result photos are not verified medication identifiers.')));
+  body.append(product);
   var footer=make('footer','hhRcFooterV1'),btn=make('button','hhRcPdfV1',key.private?tr('✎  Adatok szerkesztése','✎  Edit details'):tr('Rögzített adatok megnyitása','Open saved details'));btn.type='button';
   btn.onclick=function(){if(owner()!==p||!active||active.key.id!==key.id||!row.isConnected){close(false);return}close(false);edit.click()};
   footer.append(btn);shell.append(header,body,footer);m.append(shell);active={owner:p,row:row,key:key};if(!m.open)m.showModal();back.focus({preventScroll:true})
