@@ -84,6 +84,8 @@
  }
  var api={identity:identity,resolve:resolve,productLinks:productLinks,photoIdentity:photoIdentity,photoKey:photoKey,pngBytes:pngBytes,autoPhoto:autoPhoto,publicReference:publicReference};
  if(typeof module==='object'&&module.exports)module.exports=api;
+ // Public reference helpers only; no personal medication records or storage exposed.
+ if(w)w.SHO_MED_PUBLIC_REFERENCE_V1=Object.freeze({productLinks:productLinks,autoPhoto:autoPhoto,publicReference:publicReference});
  if(!w||!d||typeof w.HTMLDialogElement==='undefined'||typeof w.HTMLDialogElement.prototype.showModal!=='function')return;
  var q=new URLSearchParams(w.location.search);
  if(['hhmedcontent','hhmeds1018','hhscrollselect','hhpremium'].some(function(k){return q.get(k)==='0'}))return;
