@@ -54,3 +54,34 @@ test('server scheduler and dispatch accept both profiles; delivery remains profi
  assert.match(migration,/pilot_direction/);
  assert.match(migration,/p_direction=0 and p_stop in \('F00631','F00570'\)/);
 });
+
+test('Simplified activation controls preserve explicit server acknowledgement and shared profile scope',()=>{
+ const ui=read('sh9/notification-center/notification-arrival-config-v1.js');
+ const html=read('sh9/notification-center/index.html');
+ assert.doesNotMatch(ui,/Terv bekapcsolása|Pilot indítása/);
+ assert.doesNotMatch(html,/Szerverpilot · 260-as/);
+ assert.match(ui,/if\(x\.requested&&!scheduleWindow\(x,current\)\.error\)\{void control\(x,'arm'\)\}/);
+ assert.match(ui,/Mentve · háttérfigyelés nem aktív/);
+ assert.match(ui,/remoteStates\.set\(remoteKey\(owner,record\),data\.state\)/);
+ assert.match(ui,/control\(x,'cancel'\)/);
+ assert.match(html,/Bekapcsolás mentéskor/);
+ assert.match(html,/v=10-scheduled-arrival/);
+});
+
+test('Both profiles can create a seven-hour daily rule and an overnight weekday rule',()=>{
+ const daily={routeKey:'bus:260',direction:1,stopId:'F00630',trigger:'arrival',repeat:'daily',date:'',start:'09:17',end:'16:17'};
+ for(const owner of ['zsolt','monika']){
+  assert.deepEqual(config.scheduleWindow(daily,owner),{repeat:'daily',date:null,startTime:'09:17',endTime:'16:17'});
+  assert.deepEqual(config.scheduleWindow({...daily,repeat:'weekdays',start:'22:00',end:'06:00'},owner),{repeat:'weekdays',date:null,startTime:'22:00',endTime:'06:00'});
+ }
+ assert.ok(config.scheduleWindow(daily,'external').error);
+ assert.ok(config.scheduleWindow({...daily,start:'99:17'},'zsolt').error);
+ assert.ok(config.scheduleWindow({...daily,end:'09:17'},'zsolt').error);
+ assert.ok(config.scheduleWindow({...daily,routeKey:'tram:17',stopId:'F00590'},'zsolt').error);
+ const future={...daily,repeat:'once',date:'2026-12-10'};
+ assert.deepEqual(config.scheduleWindow(future,'monika',Date.parse('2026-12-06T08:00:00Z')),{repeat:'once',date:'2026-12-10',startTime:'09:17',endTime:'16:17'});
+ assert.ok(config.scheduleWindow(future,'monika',Date.parse('2026-12-11T08:00:00Z')).error);
+ assert.match(client,/if\(scheduled\)body\.p_profile=target/);
+ assert.match(client,/scheduled\?'sho_arrival_control_v3'/);
+ assert.match(client,/data\.profile!==target/);
+});

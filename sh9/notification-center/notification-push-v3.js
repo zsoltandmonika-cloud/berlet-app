@@ -349,16 +349,22 @@ async function arrivalControl(action,args){
  const tram=['tram:17','tram:19'].includes(args.route);
  if(action==='arm'&&tram)await requireTramWorker(sub.endpoint);
  if(profile()!==target)throw Error('profile_changed');
+ const scheduled=args.version===3;
  const body={p_action:action,p_endpoint:sub.endpoint,p_id:args.id};
+ if(scheduled)body.p_profile=target;
  if(action==='arm'){
-  Object.assign(body,{p_stop:args.stop,p_trigger:args.trigger,p_start:args.start,p_end:args.end});
-  if(tram)Object.assign(body,{p_route:args.route,p_direction:args.direction});
+  if(scheduled)Object.assign(body,{p_route:args.route,p_direction:args.direction,p_stop:args.stop,p_trigger:args.trigger,p_repeat:args.repeat,p_date:args.date,p_start:args.startTime,p_end:args.endTime});
+  else{
+   Object.assign(body,{p_stop:args.stop,p_trigger:args.trigger,p_start:args.start,p_end:args.end});
+   if(tram)Object.assign(body,{p_route:args.route,p_direction:args.direction});
+  }
  }
- const {data,error}=await bounded('remote',()=>api.rpc(tram?'sho_arrival_control_v2':'sho_arrival_control_v1',body),15000);
+ const {data,error}=await bounded('remote',()=>api.rpc(scheduled?'sho_arrival_control_v3':tram?'sho_arrival_control_v2':'sho_arrival_control_v1',body),15000);
  if(error||!data)throw Error('arrival_gateway');
  if(data.ok!==true)throw Error(typeof data.error==='string'&&/^[a-z_]{3,60}$/.test(data.error)?data.error:'arrival_gateway');
  if(!['armed','claimed','provider-accepted','revoked','expired','failed','uncertain','cancelled','not_found'].includes(data.state))throw Error('arrival_gateway');
- if(data.state!=='not_found'&&(data.id!==args.id||(tram&&(data.routeKey!==args.route||data.directionId!==args.direction||data.stopId!==args.stop||data.trigger!==args.trigger))))throw Error('arrival_gateway');
+ if(data.state!=='not_found'&&(data.id!==args.id||((tram||scheduled)&&(data.routeKey!==args.route||data.directionId!==args.direction||data.stopId!==args.stop||data.trigger!==args.trigger))))throw Error('arrival_gateway');
+ if(scheduled&&data.state!=='not_found'&&data.profile!==target)throw Error('profile_access_denied');
  return data;
 }
 w.SHO_WEBPUSH_V3=Object.freeze({version:3,supported:supports,refresh,localTest,arrivalControl});
