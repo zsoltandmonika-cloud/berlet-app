@@ -62,10 +62,10 @@ test('Simplified activation controls preserve explicit server acknowledgement an
  assert.doesNotMatch(html,/Szerverpilot · 260-as/);
  assert.match(ui,/if\(x\.requested&&!scheduleWindow\(x,current\)\.error\)\{void control\(x,'arm'\)\}/);
  assert.match(ui,/Mentve · háttérfigyelés nem aktív/);
- assert.match(ui,/remoteStates\.set\(remoteKey\(owner,record\),data\.state\)/);
+ assert.match(ui,/acceptState\(owner,record,data\)/);
  assert.match(ui,/control\(x,'cancel'\)/);
  assert.match(html,/Bekapcsolás mentéskor/);
- assert.match(html,/v=10-scheduled-arrival/);
+ assert.match(html,/v=11-auto-status-edit/);
 });
 
 test('Both profiles can create a seven-hour daily rule and an overnight weekday rule',()=>{
@@ -84,4 +84,16 @@ test('Both profiles can create a seven-hour daily rule and an overnight weekday 
  assert.match(client,/if\(scheduled\)body\.p_profile=target/);
  assert.match(client,/scheduled\?'sho_arrival_control_v3'/);
  assert.match(client,/data\.profile!==target/);
+});
+
+test('Status refresh and editing do not request re-activation',()=>{
+ const ui=read('sh9/notification-center/notification-arrival-config-v1.js');
+ assert.doesNotMatch(ui,/Bekapcsolás újra/);
+ assert.match(ui,/arrivalControl\('status'/);
+ assert.match(ui,/arrivalControl\('edit'/);
+ assert.match(ui,/activationId:previous\.activationId,controlVersion:3,requested:true/);
+ assert.match(ui,/render\(\);void refreshStates\(true\);/);
+ assert.match(ui,/watching:'🟢 Figyelés aktív',scheduled:'🟠 Ütemezve'/);
+ assert.match(ui,/if\(current!==owner\|\|profile\(\)!==owner\|\|busy\)break/);
+ assert.match(ui,/previous\.controlVersion===3&&remoteState\(previous\)==='armed'/);
 });

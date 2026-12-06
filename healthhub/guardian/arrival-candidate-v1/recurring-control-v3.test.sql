@@ -32,6 +32,7 @@ create table net.calls(n bigint generated always as identity);
 create function net.http_post(url text,headers jsonb,body jsonb,timeout_milliseconds integer) returns bigint language sql as $$ insert into net.calls default values returning n $$;
 
 \ir recurring-control-v3.sql
+\ir status-edit-v4.sql
 
 insert into public.hh_profile_access values ('zsolt','00000000-0000-0000-0000-000000000001'),('monika','00000000-0000-0000-0000-000000000002');
 insert into public.sho_push_devices_v3 values
@@ -84,4 +85,30 @@ begin
  if not (select enabled from sho_arrival_control_private.rules_v3 where id=z) then raise exception 'cancel affected other owner'; end if;
  if (select count(*) from net.calls)<>0 then raise exception 'unexpected acquisition'; end if;
  raise notice 'PASS: civil windows, authorization, idempotency, independent profiles, long window, daily rearm, cancellation';
+end $$;
+
+-- Active rule edit keeps identity, does not rearm on status reads, never crosses profiles.
+do $$
+declare z uuid:='00000000-0000-0000-0000-000000000101'; m uuid:='00000000-0000-0000-0000-000000000102'; 
+ oldchild uuid; res jsonb; count_before bigint; n timestamptz:=clock_timestamp(); local_day date:=(n at time zone 'Europe/Budapest')::date;
+begin
+ perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',true);
+ update sho_arrival_control_private.rules_v3 set start_date=local_day, start_time='00:00',end_time='23:59:59',occurrence_date=local_day,occurrence_done=false where id=z;
+ select activation_id into oldchild from sho_arrival_control_private.rules_v3 where id=z;
+ update public.sho_arrival_activations_v1 set state='armed',armed_at=n-interval '1 minute',expires_at=n+interval '59 minutes',event_key=null where id=oldchild;
+ select count(*) into count_before from public.sho_arrival_activations_v1;
+ res:=public.sho_arrival_control_v3('status',repeat('z',70),z,'zsolt');
+ if res->>'phase' is distinct from 'watching' or res->>'state' is distinct from 'armed' then raise exception 'actual watching status: %',res; end if;
+ if (select count(*) from public.sho_arrival_activations_v1)<>count_before then raise exception 'status side effect'; end if;
+ res:=public.sho_arrival_control_v3('edit',repeat('z',70),z,'zsolt','bus:260',1,'F00630','arrival','daily',null,'00:00','23:59:59');
+ if res->>'state' is distinct from 'armed' or (select activation_id from sho_arrival_control_private.rules_v3 where id=z) is distinct from oldchild then raise exception 'no-op edit reset'; end if;
+ res:=public.sho_arrival_control_v3('edit',repeat('z',70),z,'zsolt','bus:260',1,'008412','arrival','daily',null,'09:17','16:17');
+ if res->>'id' is distinct from z::text or res->>'state' is distinct from 'armed' or res->>'startTime' is distinct from '09:17' or res->>'stopId' is distinct from '008412' then raise exception 'edit not atomic: %',res; end if;
+ if (select state from public.sho_arrival_activations_v1 where id=oldchild) is distinct from 'cancelled' then raise exception 'old child not retired'; end if;
+ if not (select enabled from sho_arrival_control_private.rules_v3 where id=z) then raise exception 'edit disabled parent'; end if;
+ perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',true);
+ res:=public.sho_arrival_control_v3('edit',repeat('m',70),z,'monika','bus:260',0,'F00631','arrival','daily',null,'09:00','10:00');
+ if res->>'state' is distinct from 'not_found' then raise exception 'cross-profile edit'; end if;
+ if (select start_time from sho_arrival_control_private.rules_v3 where id=z) is distinct from time '09:17' then raise exception 'profile isolation'; end if;
+ raise notice 'PASS: read-only actual status, idempotent edit, atomic active edit, same ID and profile isolation';
 end $$;
