@@ -1,0 +1,35 @@
+name: Smart Medication Search - public source PoC
+on:
+  push:
+    branches: ['poc/smart-medication-search']
+    paths: ['.github/workflows/smart-medication-source-poc.yml']
+permissions:
+  contents: read
+jobs:
+  public-source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check public EMA API with unrelated synthetic product queries
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, urllib.request, urllib.parse
+          base = 'https://api.pms.ema.europa.eu/public/v1/MedicinalProductDefinition'
+          origin = 'https://zsoltandmonika-cloud.github.io'
+          for name in ['Algopyrin', 'Panadol', 'Comirnaty']:
+              url = base + '?' + urllib.parse.urlencode({'name':name})
+              req = urllib.request.Request(url, headers={'Accept':'application/fhir+json','Origin':origin,'User-Agent':'SHO public source validation'})
+              with urllib.request.urlopen(req,timeout=20) as res:
+                  data = json.load(res)
+                  assert data.get('resourceType') == 'Bundle'
+                  assert isinstance(data.get('entry',[]),list)
+                  cors = res.headers.get('Access-Control-Allow-Origin','')
+                  print(name, 'total=',data.get('total'), 'returned=',len(data.get('entry',[])), 'browser_cors=',cors in ('*',origin))
+                  for item in data.get('entry',[])[:3]:
+                      resource=item.get('resource',{})
+                      print('  ',resource.get('id'),[n.get('productName') for n in resource.get('name',[])])
+                  if name=='Comirnaty':
+                      assert data.get('entry'), 'positive control must return products'
+          PY
