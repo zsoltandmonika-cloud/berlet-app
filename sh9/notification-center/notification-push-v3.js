@@ -337,7 +337,7 @@ async function requireTramWorker(endpoint){
 // Arrival control shares the existing authenticated client and exact browser endpoint.
 async function arrivalControl(action,args){
  const target=profile();
- if(!['zsolt','monika'].includes(target)||!['arm','status','cancel'].includes(action))throw Error('outside_pilot_scope');
+ if(!['zsolt','monika'].includes(target)||!['arm','status','cancel','edit'].includes(action)||(action==='edit'&&args.version!==3))throw Error('outside_pilot_scope');
  if(action==='arm'&&(!supports()||w.Notification.permission!=='granted'))throw Error('missing_subscription');
  const api=await bounded('auth',()=>getClient());
  if(!api)throw Error('login');
@@ -352,7 +352,7 @@ async function arrivalControl(action,args){
  const scheduled=args.version===3;
  const body={p_action:action,p_endpoint:sub.endpoint,p_id:args.id};
  if(scheduled)body.p_profile=target;
- if(action==='arm'){
+ if(action==='arm'||action==='edit'){
   if(scheduled)Object.assign(body,{p_route:args.route,p_direction:args.direction,p_stop:args.stop,p_trigger:args.trigger,p_repeat:args.repeat,p_date:args.date,p_start:args.startTime,p_end:args.endTime});
   else{
    Object.assign(body,{p_stop:args.stop,p_trigger:args.trigger,p_start:args.start,p_end:args.end});
@@ -363,8 +363,9 @@ async function arrivalControl(action,args){
  if(error||!data)throw Error('arrival_gateway');
  if(data.ok!==true)throw Error(typeof data.error==='string'&&/^[a-z_]{3,60}$/.test(data.error)?data.error:'arrival_gateway');
  if(!['armed','claimed','provider-accepted','revoked','expired','failed','uncertain','cancelled','not_found'].includes(data.state))throw Error('arrival_gateway');
- if(data.state!=='not_found'&&(data.id!==args.id||((tram||scheduled)&&(data.routeKey!==args.route||data.directionId!==args.direction||data.stopId!==args.stop||data.trigger!==args.trigger))))throw Error('arrival_gateway');
+ if(data.state!=='not_found'&&(data.id!==args.id||((tram||(scheduled&&['arm','edit'].includes(action)))&&(data.routeKey!==args.route||data.directionId!==args.direction||data.stopId!==args.stop||data.trigger!==args.trigger))))throw Error('arrival_gateway');
  if(scheduled&&data.state!=='not_found'&&data.profile!==target)throw Error('profile_access_denied');
+ if(profile()!==target)throw Error('profile_changed');
  return data;
 }
 w.SHO_WEBPUSH_V3=Object.freeze({version:3,supported:supports,refresh,localTest,arrivalControl});
