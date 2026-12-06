@@ -1,0 +1,75 @@
+/* Quiet Luxury content-first medication list. Scoped independently of records. */
+html[data-hh-scroll-select="preview"] #healthSection #healthSubContent .hhMeds1018 .hhRsmTrack .hhMeds1018Card[data-hh-med-content-v1="on"]{
+ grid-template-columns:58px minmax(0,1fr) 12px!important;grid-template-rows:auto auto!important;gap:7px 10px!important;
+ padding:12px!important;border-radius:17px!important;background:linear-gradient(145deg,rgba(74,76,108,.43),rgba(22,35,57,.94))!important;cursor:pointer;touch-action:pan-y;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 5px 16px #04112633!important;
+}
+html[data-hh-scroll-select="preview"] #healthSection #healthSubContent .hhMeds1018 .hhMeds1018Card[data-hh-med-content-v1="on"]>.hhRsmActions{display:none!important}
+html[data-hh-scroll-select="preview"] #healthSection #healthSubContent .hhMeds1018 .hhMeds1018Card[data-hh-med-content-v1="on"] .hhMeds1018Badge{width:58px!important;min-height:57px!important}
+html[data-hh-scroll-select="preview"] #healthSection #healthSubContent .hhMeds1018 .hhMeds1018Card[data-hh-med-content-v1="on"]>.hhMedPreviewV1{grid-column:1/-1!important;grid-row:2!important;border-top:1px solid rgba(166,193,222,.14);padding-top:8px;min-width:0}
+.hhMedPreviewLabelV1{display:block;color:#b9cde3;font-size:10px;font-weight:700;letter-spacing:.025em}
+.hhMedPreviewTextV1{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin:5px 0 0!important;font-size:12px!important;line-height:1.55!important;color:#d9e3f0!important;overflow-wrap:anywhere}
+.hhMedChevronV1{grid-column:3!important;grid-row:1!important;align-self:center;color:#a8bed9;font-size:25px;line-height:1}
+html[data-hh-scroll-select="preview"] #healthSection #healthSubContent .hhMeds1018Card[data-hh-med-content-v1="on"]:focus-visible{outline:2px solid #a7d6ef!important;outline-offset:-3px}
+#hhMedContentDialogV1 .hhMedFactsV1{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:10px;margin-top:18px}
+#hhMedContentDialogV1 .hhMedFactV1{padding:13px;border:1px solid var(--rc-line);border-radius:14px;background:rgba(146,184,218,.08)}
+#hhMedContentDialogV1 .hhMedFactV1 small{display:block;color:var(--rc-accent);font-size:12px}
+#hhMedContentDialogV1 .hhMedFactV1 strong{display:block;color:var(--rc-ink);font-size:16px;line-height:1.5;overflow-wrap:anywhere;margin-top:4px}
+#hhMedContentDialogV1 .hhMedPurposeV1 h2{color:var(--rc-accent);font-weight:730;font-size:13px;margin:0 0 8px}
+#hhMedContentDialogV1 .hhRcBlockV1 p{font-size:15px;color:var(--rc-ink);line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+#hhMedContentDialogV1{
+ --rc-accent:#a8c9e6;--rc-line:rgba(164,195,225,.23);--rc-ink:#f2f6fc;--rc-sub:#b5c7dc;
+ position:fixed;inset:0;box-sizing:border-box;width:100%;height:100%;height:100dvh;
+ max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;
+ background:radial-gradient(ellipse at 12% 0%,#263d5a 0%,#14253b 42%,#0a1424 100%);
+ color:var(--rc-ink);font:400 16px/1.6 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+ overflow:hidden;
+}
+#hhMedContentDialogV1[data-owner="monika"]{--rc-accent:#ecc0d2;--rc-line:rgba(231,173,201,.24);background:radial-gradient(ellipse at 12% 0%,#41334b 0%,#22283d 42%,#101623 100%)}
+#hhMedContentDialogV1::backdrop{background:#07101e}
+#hhMedContentDialogV1 .hhRcShellV1{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100%;max-width:900px;margin:0 auto;box-sizing:border-box}
+#hhMedContentDialogV1 .hhRcHeaderV1{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(10px + env(safe-area-inset-top,0px)) 18px 10px;border-bottom:1px solid var(--rc-line)}
+#hhMedContentDialogV1 .hhRcBackV1{font:650 14px/1.4 system-ui,sans-serif;color:var(--rc-ink);background:rgba(174,199,230,.09);border:1px solid var(--rc-line);border-radius:13px;min-height:44px;padding:8px 14px;cursor:pointer}
+#hhMedContentDialogV1 .hhRcEyebrowV1{font-size:10px;font-weight:750;letter-spacing:.12em;color:var(--rc-accent);text-align:right}
+#hhMedContentDialogV1 .hhRcBodyV1{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:22px 18px 26px;scrollbar-width:thin}
+#hhMedContentDialogV1 .hhRcHeroV1{margin:0 0 16px;padding:6px 2px 18px;border-bottom:1px solid var(--rc-line)}
+#hhMedContentDialogV1 .hhRcMetaV1{display:flex;flex-wrap:wrap;gap:6px 13px;color:var(--rc-accent);font-size:12px;font-weight:650;line-height:1.4}
+#hhMedContentDialogV1 h1{font-size:clamp(23px,5.5vw,36px);line-height:1.22;letter-spacing:-.025em;font-weight:750;margin:15px 0 8px;color:var(--rc-ink);overflow-wrap:anywhere}
+#hhMedContentDialogV1 .hhRcFilenameV1{font-size:11px;color:var(--rc-sub);overflow-wrap:anywhere;margin:0}
+#hhMedContentDialogV1 .hhRcExplanationV1{border:1px solid var(--rc-line);border-radius:22px;padding:18px;background:linear-gradient(145deg,rgba(136,155,190,.09),rgba(12,21,38,.22));box-shadow:inset 0 1px rgba(255,255,255,.06)}
+#hhMedContentDialogV1 .hhRcLenaV1{font-size:18px;font-weight:740;color:var(--rc-accent);margin:0 0 15px}
+#hhMedContentDialogV1 .hhRcSummaryV1{padding:15px;border-radius:15px;background:rgba(146,184,218,.08);border:1px solid var(--rc-line)}
+#hhMedContentDialogV1 .hhRcSummaryV1 h3,#hhMedContentDialogV1 .hhRcBlockV1 h2{color:var(--rc-accent);font-weight:730;font-size:13px;line-height:1.5;margin:0 0 8px}
+#hhMedContentDialogV1 .hhRcBlockV1{margin-top:19px;padding-top:15px;border-top:1px solid var(--rc-line)}
+#hhMedContentDialogV1 .hhRcSummaryV1 p,#hhMedContentDialogV1 .hhRcBlockV1 li,#hhMedContentDialogV1 .hhRcMissingV1{font-size:15px;color:var(--rc-ink);line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+#hhMedContentDialogV1 ul{padding:0 0 0 18px;margin:0}
+#hhMedContentDialogV1 li+li{margin-top:8px}
+#hhMedContentDialogV1 .hhRcProvenanceV1,#hhMedContentDialogV1 .hhRcNoteV1{font-size:11px;line-height:1.55;color:var(--rc-sub);margin:16px 0 0}
+#hhMedContentDialogV1 .hhRcNoteV1{border-top:1px solid var(--rc-line);padding-top:11px}
+#hhMedContentDialogV1 .hhRcFooterV1{padding:12px 18px calc(13px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--rc-line);background:#101d2eea}
+/* Quiet Luxury CTA: subdued metallic glass, no solid accent fill. */
+#hhMedContentDialogV1 .hhRcPdfV1{
+ --rc-btn-edge:rgba(181,205,228,.44);--rc-btn-glint:rgba(218,233,248,.09);
+ --rc-btn-top:#26384d;--rc-btn-bottom:#152235;--rc-btn-ink:#e3edf8;
+ display:flex;align-items:center;justify-content:center;gap:8px;
+ width:100%;min-height:52px;box-sizing:border-box;padding:12px 16px;
+ border-radius:15px;border:1px solid var(--rc-btn-edge);
+ background:radial-gradient(ellipse at 50% 0%,var(--rc-btn-glint),transparent 75%),linear-gradient(155deg,var(--rc-btn-top),var(--rc-btn-bottom));
+ color:var(--rc-btn-ink);font:650 15px/1.4 system-ui,sans-serif;letter-spacing:.015em;
+ text-align:center;cursor:pointer;text-shadow:0 1px 2px #07111f70;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.09),inset 0 -1px 0 rgba(0,0,0,.18),0 4px 14px rgba(3,10,23,.22);
+ transition:border-color .16s ease,box-shadow .16s ease,filter .16s ease;
+}
+@media(hover:hover){
+ #hhMedContentDialogV1 .hhRcPdfV1:hover{border-color:var(--rc-accent);filter:brightness(1.09)}
+}
+#hhMedContentDialogV1 .hhRcPdfV1:active{filter:brightness(1.13);box-shadow:inset 0 2px 6px rgba(0,0,0,.22)}
+@media(prefers-reduced-motion:reduce){#hhMedContentDialogV1 .hhRcPdfV1{transition:none}}
+
+#hhMedContentDialogV1[data-owner="monika"] .hhRcPdfV1{
+ --rc-btn-edge:rgba(224,175,199,.43);--rc-btn-glint:rgba(245,207,225,.09);
+ --rc-btn-top:#3a3042;--rc-btn-bottom:#241f32;--rc-btn-ink:#f2dce7;
+}
+#hhMedContentDialogV1 button:focus-visible{outline:2px solid var(--rc-accent);outline-offset:3px}
+@media(min-width:700px){#hhMedContentDialogV1 .hhRcBodyV1{padding:32px 38px}#hhMedContentDialogV1 .hhRcHeaderV1,#hhMedContentDialogV1 .hhRcFooterV1{padding-left:38px;padding-right:38px}}
+
