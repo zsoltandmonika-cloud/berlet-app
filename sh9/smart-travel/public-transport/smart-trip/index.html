@@ -36,6 +36,7 @@
 </style>
 <link rel="stylesheet" href="./smart-trip-v5-premium-flow-v1.css?v=1-brands-ticket-timeline">
 <link rel="stylesheet" href="./smart-trip-smart-match-promo-v942.css?v=942-launch-glass">
+<link rel="stylesheet" href="/berlet-app/healthhub/guardian/family-favorite-route-v1.css?v=1">
 </head>
 <body>
 <main class="st22-shell" id="st22Shell" data-batch-role="shell">
@@ -68,6 +69,7 @@
    </div>
    </div>
    <button class="st22-favorites" id="st22Favorites" type="button">⭐ Kedvenc helyek · családi címek</button>
+   <section id="shoFamilyFavoriteII" data-mode="planner" aria-label="Kedvenc útvonalak · Dávidék"></section>
    <div class="st22-opt"><label for="st22Priority">Mi legyen a legfontosabb?</label><select id="st22Priority"><option value="balanced">✨ Léna ajánlása</option><option value="wait">⏱ Legkevesebb várakozás</option><option value="transfers">⇄ Legkevesebb átszállás</option><option value="walk">🚶 Legkevesebb gyaloglás</option></select></div>
    <div class="st22-opt"><label for="st22SearchMethod">Keresőmotor · alapértelmezett</label><select id="st22SearchMethod" aria-label="Alapértelmezett keresőmotor, profilonként mentve"><option value="chatgpt">✨ Léna · ChatGPT (külön chat)</option><option value="google">🗺️ Google Térkép</option><option value="native">🧠 SH9 saját · kísérleti</option><option value="lena_native">🧪 Léna Native AI · előnézet</option><option value="bkk_gtfs">🚌 Léna BKK · hiteles menetrend (próba)</option><option value="google_api_v5">🌍 Valódi Google útvonal · elsődleges</option></select></div>
    <p id="st22V5CostNote" hidden>🧪 Fejlesztői V5: az „Útvonal keresése” közvetlen Google Routes API-hívást indít, amely díjköteles lehet. Nincs SHO-s napi kvóta, az API-kéréseket naplózzuk.</p>
@@ -186,4 +188,5 @@
 <script defer src="/berlet-app/sh9/shared/sh9-golden-bottom-nav-v924.js?v=924-unified&notv=20261122"></script>
 <script defer src="/berlet-app/sh9/shared/sh9-language-bridge-v1.js?v=2-module-names"></script>
 <script async src="/berlet-app/sh9/shared/sho-refresh-sound-v1.js?v=1"></script>
+<script type="module" src="/berlet-app/healthhub/guardian/family-favorite-route-v1.mjs?v=1"></script>
 </body></html>
