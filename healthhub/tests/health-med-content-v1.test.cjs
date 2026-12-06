@@ -88,3 +88,15 @@ test('general public reference exact-match only, preserves private dosage',()=>{
  assert.equal(api.publicReference({name:'Tolura 80 mg'}),null);
  assert.equal(api.publicReference({name:'Tolura',dose:'40 mg'}),null);
 });
+
+test('legacy local vault exact ID and display identity only',()=>{
+ const key={id:'imported',private:false};
+ const payload={profiles:{zsolt:{medications:[{id:'imported',name:'Tolura 40 mg',strength:'40 mg',dose:'not used as strength'}]},monika:{medications:[]}}};
+ const record=api.resolve(payload,'zsolt',key,'Tolura 40 mg');
+ assert.equal(record.legacy,true);
+ assert.equal(api.photoIdentity(record),'registry:57705');
+ assert.equal(api.resolve(payload,'monika',key,'Tolura 40 mg'),null);
+ assert.equal(api.resolve(payload,'zsolt',key,'Tolura 80 mg'),null);
+ assert.equal(api.resolve(null,'zsolt',key,'Tolura 40 mg'),null);
+ assert.deepEqual(api.identity({dataset:{},getAttribute:()=>`openHrDetail("medication", 'imported');`}),key);
+});

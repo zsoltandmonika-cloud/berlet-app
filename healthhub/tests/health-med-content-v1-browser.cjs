@@ -93,6 +93,26 @@ const root=path.resolve(__dirname,'..');
  assert.deepEqual(await legacy.evaluate(()=>window.details),[]);
  await ld.locator('footer button').click();
  assert.deepEqual(await legacy.evaluate(()=>window.details),[['medication','med-zsolt-tolura']]);
+ assert.deepEqual(legacyErrors,[]);
+ // Same browser, v111 imported vault fallback: alternate ID, bare row,
+ // direct original detail callback, no optional vertical layer.
+ await legacy.evaluate(()=>{
+  localStorage.setItem('hh-health-vault-v1',JSON.stringify({profiles:{zsolt:{medications:[{id:'imported-a',name:'Tolura 40 mg',strength:'40 mg',dose:'Saved instruction'}]},monika:{medications:[{id:'imported-a',name:'Other owner'}]}}}));
+  const root=document.getElementById('healthSubContent');
+  root.innerHTML=`<div class="hrSectionCard"><div class="hrRow clickable" onclick="openHrDetail('medication', 'imported-a')"><div class="hrIco">💊</div><div><b>Tolura 40 mg</b><small>Saved instruction</small></div><span class="hrTag">migrált</span><button class="hhMedPurposeBtn">Mire való?</button></div></div>`;
+ });
+ await legacy.waitForSelector('.hrRow[data-hh-med-content-v1="on"]');
+ assert.equal(await legacy.locator('.hhMedPurposeBtn:visible').count(),0);
+ await legacy.locator('.hrRow').click();
+ await ld.waitFor({state:'visible'});
+ assert.equal(await ld.locator('h1').textContent(),'Tolura 40 mg');
+ assert.ok(await ld.getByText('Saved instruction',{exact:true}).isVisible());
+ await ld.locator('.hhMedPackImgV1').waitFor({state:'visible'});
+ await ld.locator('footer button').click();
+ assert.deepEqual(await legacy.evaluate(()=>window.details),[['medication','med-zsolt-tolura'],['medication','imported-a']]);
+ await legacy.locator('.hrRow').click();await ld.waitFor({state:'visible'});
+ await legacy.evaluate(()=>{localStorage.setItem('hh-profile','m');window.dispatchEvent(new Event('healthhub:profile-changed'))});
+ assert.equal(await ld.isVisible(),false);assert.equal(await legacy.locator('.hrRow').isVisible(),false);
  assert.deepEqual(legacyErrors,[]);await legacy.close();
  }console.log('PASS: full viewport medication cards, exact editor, no unknown-product network, exact automatic image and fallback, source links, profile isolation and keyboard');
  }finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});
