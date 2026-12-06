@@ -73,3 +73,10 @@ html[data-hh-scroll-select="preview"] #healthSection #healthSubContent .hhMeds10
 #hhMedContentDialogV1 button:focus-visible{outline:2px solid var(--rc-accent);outline-offset:3px}
 @media(min-width:700px){#hhMedContentDialogV1 .hhRcBodyV1{padding:32px 38px}#hhMedContentDialogV1 .hhRcHeaderV1,#hhMedContentDialogV1 .hhRcFooterV1{padding-left:38px;padding-right:38px}}
 
+
+#hhMedContentDialogV1 .hhMedProductV1{margin-top:16px;padding:18px;border:1px solid var(--rc-line);border-radius:22px;background:rgba(136,155,190,.07)}
+#hhMedContentDialogV1 .hhMedProductV1 h2{color:var(--rc-accent);font-size:18px;margin:0 0 8px}
+#hhMedContentDialogV1 .hhMedProductNameV1{font-size:15px;font-weight:650;margin:0;color:var(--rc-ink)}
+#hhMedContentDialogV1 .hhMedSourceLinksV1{display:grid;gap:8px;margin-top:12px}
+#hhMedContentDialogV1 .hhMedSourceV1{display:flex;align-items:center;min-height:44px;padding:8px 12px;box-sizing:border-box;border:1px solid var(--rc-line);border-radius:12px;color:var(--rc-accent);text-decoration:none;font-size:13px;font-weight:650;background:rgba(146,184,218,.06)}
+#hhMedContentDialogV1 .hhMedSourceV1:focus-visible{outline:2px solid var(--rc-accent);outline-offset:2px}
