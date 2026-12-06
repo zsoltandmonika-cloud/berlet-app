@@ -1,5 +1,5 @@
 /* Medication content-first view, using existing private reference and editor.
- * No database writes, external calls, dosage inference or reminder changes.
+ * No medical database writes, automatic external calls, dosage inference or reminder changes.
  * ?hhmedcontent=0 restores original action cards. */
 (function(w,d){
  'use strict';
@@ -48,7 +48,19 @@
   return hits.length===1?'https://ogyei.gov.hu/gyogyszeradatbazis&action=show_details&item='+hits[0].id:'';
  }
  function productLinks(record){var query=productQuery(record),official=officialLink(record);return {official:official,officialSearch:!official&&query?'https://www.google.com/search?q='+encodeURIComponent('site:ogyei.gov.hu/gyogyszeradatbazis "'+query+'"'):'',images:query?'https://www.google.com/search?tbm=isch&q='+encodeURIComponent(query+' gyógyszer csomagolás'):'',info:query?'https://www.google.com/search?q='+encodeURIComponent(query+' betegtájékoztató') :''};}
- var api={identity:identity,resolve:resolve,productLinks:productLinks};
+ // Photos are local, explicitly selected by the user, and bound to an exact
+ // product identity (not a dose/schedule). No remote image fetch on card open.
+ function photoIdentity(record){
+  var link=officialLink(record);
+  if(link)return 'registry:'+link.split('item=')[1];
+  var name=canon(record&&record.name),strength=canon(record&&record.strength),form=canon(record&&(record.dosageForm||record.form));
+  // A brand alone or a strength alone cannot identify a package.
+  if(!name||!strength||!form)return '';
+  return 'exact:'+JSON.stringify([name,strength,form]);
+ }
+ function photoKey(p,record){var id=photoIdentity(record);return id&&['zsolt','monika'].includes(p)?'hh-med-pack-photo-v1:'+p+':'+id:''}
+ function pngBytes(bytes){return bytes.length>=33&&[137,80,78,71,13,10,26,10].every(function(n,i){return bytes[i]===n})&&bytes[12]===73&&bytes[13]===72&&bytes[14]===68&&bytes[15]===82}
+ var api={identity:identity,resolve:resolve,productLinks:productLinks,photoIdentity:photoIdentity,photoKey:photoKey,pngBytes:pngBytes};
  if(typeof module==='object'&&module.exports)module.exports=api;
  if(!w||!d||typeof w.HTMLDialogElement==='undefined'||typeof w.HTMLDialogElement.prototype.showModal!=='function')return;
  var q=new URLSearchParams(w.location.search);
@@ -67,14 +79,60 @@
  function close(focus){var old=active;active=null;if(dialog&&dialog.open)dialog.close();if(dialog)dialog.replaceChildren();if(focus!==false&&old&&old.row.isConnected&&owner()===old.owner)old.row.focus({preventScroll:true})}
  function modal(){if(dialog)return dialog;dialog=make('dialog','hhMedContentDialogV1');dialog.id='hhMedContentDialogV1';dialog.setAttribute('aria-labelledby','hhMedContentTitleV1');dialog.addEventListener('cancel',function(e){e.preventDefault();close()});dialog.addEventListener('close',function(){if(!dialog.open){active=null;dialog.replaceChildren()}});d.body.appendChild(dialog);return dialog}
  function section(parent,label,value,cls){if(!clean(value))return;var x=make('section',cls||'hhRcBlockV1');x.append(make('h2','',label),make('p','',value));parent.appendChild(x)}
+ function mountPhoto(record,p){
+  var frame=make('div','hhMedPackPhotoV1'),key=photoKey(p,record),img=make('img','hhMedPackImgV1'),placeholder=make('span','hhMedPackPlaceholderV1','◇');
+  placeholder.setAttribute('aria-hidden','true');img.alt=tr('Felhasználó által társított termékfotó','User-selected product photo');img.hidden=true;
+  var caption=make('small','hhMedPackCaptionV1',tr('Termékfotó','Product photo'));
+  var toggle=make('button','hhMedPackToggleV1');toggle.type='button';toggle.setAttribute('aria-label',tr('Termékfotó beállítása','Set product photo'));toggle.setAttribute('aria-expanded','false');
+  toggle.append(placeholder,img,caption);frame.append(toggle);
+  var panel=make('div','hhMedPackPanelV1');panel.hidden=true;frame.append(panel);
+  var msg=make('p','hhMedPackMessageV1',key?tr('Válaszd ki a pontos készítmény csomagolását. A kép helyben marad.','Choose the exact product package. The image stays on this device.'):tr('A fotó társításához pontos készítményazonosító szükséges. Ellenőrizd a nevet, hatáserősséget és gyógyszerformát.','An exact product identity is needed. Check name, strength and dosage form.'));
+  panel.append(msg);
+  var search=make('a','hhMedSourceV1',tr('Képkeresés ↗','Find product photo ↗'));
+  var links=productLinks(record);search.href=links.images;search.target='_blank';search.rel='noopener noreferrer';search.referrerPolicy='no-referrer';panel.append(search);
+  function show(){
+   var saved='';try{if(key)saved=w.localStorage.getItem(key)||''}catch(_){}
+   if(/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(saved)&&saved.length<=900000){img.src=saved;img.hidden=false;placeholder.hidden=true;caption.textContent=tr('Társított termékfotó','Selected photo')}
+   else{img.removeAttribute('src');img.hidden=true;placeholder.hidden=false;caption.textContent=tr('Termékfotó','Product photo')}
+  }
+  img.addEventListener('error',function(){img.hidden=true;placeholder.hidden=false;caption.textContent=tr('Termékfotó','Product photo')});
+  toggle.onclick=function(){panel.hidden=!panel.hidden;toggle.setAttribute('aria-expanded',String(!panel.hidden))};
+  if(key){
+   var input=make('input','hhMedPackInputV1');input.type='file';input.accept='image/png,.png';input.hidden=true;
+   var add=make('button','hhMedSourceV1',tr('PNG hozzáadása','Add PNG'));add.type='button';add.onclick=function(){input.click()};
+   var remove=make('button','hhMedSourceV1',tr('Kép eltávolítása','Remove image'));remove.type='button';
+   remove.onclick=function(){if(owner()!==p||!frame.isConnected)return;try{w.localStorage.removeItem(key);show();msg.textContent=tr('A helyi kép eltávolítva.','Local photo removed.')}catch(_){msg.textContent=tr('A kép nem távolítható el.','Unable to remove photo.')}};
+   input.onchange=async function(){
+    var file=input.files&&input.files[0];input.value='';if(!file)return;
+    try{
+     if(file.size>2*1024*1024||!pngBytes(new Uint8Array(await file.arrayBuffer())))throw Error('png');
+     var bitmap=await w.createImageBitmap(file);
+     try{
+      if(bitmap.width>2048||bitmap.height>2048||!bitmap.width||!bitmap.height)throw Error('size');
+      var canvas=d.createElement('canvas'),scale=Math.min(1,640/Math.max(bitmap.width,bitmap.height));canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+      var ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
+      var rgba=ctx.getImageData(0,0,canvas.width,canvas.height).data,transparent=false;
+      for(var i=3;i<rgba.length;i+=4)if(rgba[i]<255){transparent=true;break}
+      if(!transparent)throw Error('alpha');
+      var data=canvas.toDataURL('image/png');if(data.length>900000)throw Error('size');
+      if(owner()!==p||!frame.isConnected||!active||active.owner!==p)return;
+      if(!w.confirm(tr('A kép pontosan ehhez a készítményhez tartozik? '+productQuery(record),'Does the photo show this exact product? '+productQuery(record))))return;
+      w.localStorage.setItem(key,data);show();panel.hidden=true;toggle.setAttribute('aria-expanded','false');
+     }finally{bitmap.close()}
+    }catch(_){if(frame.isConnected)msg.textContent=tr('Átlátszó hátterű PNG szükséges (legfeljebb 2 MB, 2048 px). A helyi tárhely is megtelhetett.','Use a transparent PNG (up to 2 MB, 2048 px). Local storage may also be full.')}
+   };
+   panel.append(add,remove,input);
+  }
+  show();return frame;
+ }
  function render(record,row,key,p,edit){
   var m=modal();m.replaceChildren();m.dataset.owner=p;
   var shell=make('div','hhRcShellV1'),header=make('header','hhRcHeaderV1'),back=make('button','hhRcBackV1','‹ '+tr('Gyógyszerek','Medications'));back.type='button';back.onclick=function(){close()};header.append(back,make('span','hhRcEyebrowV1',tr('EGÉSZSÉG · GYÓGYSZER','HEALTH · MEDICATION')));
   var body=make('main','hhRcBodyV1'),hero=make('section','hhRcHeroV1'),meta=make('div','hhRcMetaV1');
   meta.append(make('span','',p==='monika'?'Mónika':'Zsolt'));
   var status=clean(record.status)||clean(row.querySelector('.hrTag')?.textContent);if(status)meta.append(make('span','',status));
-  var title=make('h1','',record.name);title.id='hhMedContentTitleV1';hero.append(meta,title);
-  if(clean(record.activeIngredient))hero.append(make('p','hhRcFilenameV1',record.activeIngredient));
+  var title=make('h1','',record.name);title.id='hhMedContentTitleV1';var identity=make('div','hhMedHeroIdentityV1');identity.append(meta,title);var top=make('div','hhMedHeroTopV1');top.append(identity,mountPhoto(record,p));hero.append(top);
+  if(clean(record.activeIngredient))identity.append(make('p','hhRcFilenameV1',record.activeIngredient));
   var grid=make('div','hhMedFactsV1');
   function fact(label,value){if(!clean(value))return;var el=make('div','hhMedFactV1');el.append(make('small','',label),make('strong','',value));grid.append(el)}
   if(record.legacy){var saved=Array.from(row.querySelectorAll('small')).find(function(n){return !n.classList.contains('hhMeds1018Status')});fact(tr('Rögzített adatok','Recorded details'),saved&&saved.textContent)}
@@ -100,7 +158,6 @@
   function link(label,url){if(!url)return;var a=make('a','hhMedSourceV1',label);a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';linkGrid.append(a);}
   if(links.official)link(tr('Hivatalos készítményadatlap ↗','Official product details ↗'),links.official);
   else {link(tr('Hivatalos adatlap keresése ↗','Find official product details ↗'),links.officialSearch);product.append(make('p','hhRcProvenanceV1',tr('Pontos adatlapazonosító még nincs ellenőrizve. A keresés nem közvetlen adatlap.','Exact product identifier is not verified yet. This is a search, not a direct product page.')));}
-  link(tr('Termékfotók · Google Képek ↗','Product photos · Google Images ↗'),links.images);
   link(tr('Betegtájékoztató keresése ↗','Find patient leaflet ↗'),links.info);
   product.append(linkGrid,make('p','hhRcProvenanceV1',tr('A Google-link csak a készítmény nevét és hatáserősségét küldi el kattintáskor. A találati képek nem ellenőrzött gyógyszerazonosítók.','Google links send only the product name and strength on click. Search result photos are not verified medication identifiers.')));
   body.append(product);
