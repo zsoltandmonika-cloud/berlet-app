@@ -79,6 +79,29 @@
   for(const item of results){const b=button(item.record.name,()=>{unlock();show(item.record);tada()});if(item.record.ingredient)b.append(el('small',item.record.ingredient));if(item.fuzzy)b.append(el('small',tr('Hasonló név – ellenőrizd!','Similar name – verify!')));list.append(b)}
   if(confirmed&&results.length)tada();
  }
+ // Exact official product headings and registration stems verified on OGYI pages.
+ // The same registration stem may identify multiple forms: require full product name too.
+ const exactRegistryRows=Object.freeze([
+  ['ALGOPYRIN 500 mg tabletta','OGYI-T-07845','18954'],
+  ['ALGOPYRIN 500 mg filmtabletta','OGYI-T-24234','221373'],
+  ['ALGOPYRIN 500 mg/ml belsőleges oldatos cseppek','OGYI-T-07845','232758'],
+  ['ALGOPYRIN TRIO tabletta','OGYI-T-03467','16151'],
+  ['PANADOL BABY 24 mg/ml belsőleges szuszpenzió','OGYI-T-01711','16186'],
+  ['PANADOL RAPID 500 mg filmtabletta','OGYI-T-01711','40462'],
+  ['PANADOL RAPID EXTRA 500 mg/65 mg filmtabletta','OGYI-T-01707','16214'],
+  ['NUROFEN 200 mg bevont tabletta','OGYI-T-06793','15588'],
+  ['NUROFEN 200 mg gyógyszeres tapasz','OGYI-T-06793','168998']
+ ]);
+ function registryUrl(record,known){
+  const name=String(record.name||'').normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase();
+  const hit=exactRegistryRows.find(r=>r[0].toLowerCase()===name);
+  if(hit){
+   const regs=Array.isArray(record.registrations)?record.registrations:[];
+   if(!regs.some(r=>String(r).replace(/\s/g,'').startsWith(hit[1]+'/')))return '';
+   return 'https://ogyei.gov.hu/gyogyszeradatbazis&action=show_details&item='+hit[2];
+  }
+  return /^https:\/\/ogyei\.gov\.hu\/gyogyszeradatbazis&action=show_details&item=\d+$/.test(known||'')?known:'';
+ }
  function show(record){
   list.hidden=true;detail.hidden=false;detail.replaceChildren();
   const refs=w.SHO_MED_PUBLIC_REFERENCE_V1,exact={name:record.name},links=refs?.productLinks(exact),photo=refs?.autoPhoto(exact),reference=refs?.publicReference(exact);
@@ -87,8 +110,9 @@
   figure.append(label);
   if(photo){const img=el('img');img.alt=record.name;img.referrerPolicy='no-referrer';img.addEventListener('load',()=>{label.textContent=tr('Referenciafotó: ','Reference photo: ')+photo.source+' · '+photo.market+' · '+photo.pack+' db'});img.addEventListener('error',()=>{img.remove();label.textContent=tr('A referenciafotó nem tölthető be.','Reference photo could not load.')});figure.prepend(img);img.src=photo.url}
   detail.append(figure,el('p',tr('Hatóanyag: ','Active ingredient: ')+(record.ingredient||tr('Nem szerepel a listában','Not listed'))),el('p',tr('Nyilvántartási szám: ','Registration: ')+(record.registrations||[]).join(', ')),el('small',tr('Forrás: NNGYK nyilvános katalógus · ','Source: NNGYK public catalog · ')+String(meta.generatedAt||'').slice(0,10)));
-  if(links?.official)detail.append(link(tr('NNGYK hivatalos készítményadatlap ↗','NNGYK official product details ↗'),links.official));
-  else detail.append(link(tr('Pontos adatlap keresése ↗','Find exact official product ↗'),'https://www.google.com/search?q='+encodeURIComponent('site:ogyei.gov.hu/gyogyszeradatbazis "'+record.name+'"')),el('small',tr('A közvetlen adatlap-azonosító még nincs ellenőrizve.','Direct product page identifier has not yet been verified.')));
+  const official=registryUrl(record,links?.official);
+  if(official)detail.append(link(tr('NNGYK hivatalos készítményadatlap ↗','NNGYK official product details ↗'),official));
+  else detail.append(el('small',tr('A készítmény közvetlen hivatalos adatlapja még nincs összerendelve.','The direct official product page has not yet been mapped.')));
   if(reference?.leaflet)detail.append(link(tr('Hivatalos EMA betegtájékoztató ↗','Official EMA product information ↗'),reference.leaflet));
   if(reference?.purpose)detail.append(el('h3',tr('Léna magyarázata','Léna’s explanation')),el('p',reference.purpose),el('p',reference.benefit),el('small',reference.caution));
   detail.append(el('p',tr('A keresési javaslat nem személyre szabott gyógyszerelési ajánlás.','Search suggestions are not personalized treatment recommendations.')));
