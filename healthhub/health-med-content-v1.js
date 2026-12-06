@@ -59,7 +59,7 @@
   return 'exact:'+JSON.stringify([name,strength,form]);
  }
  function photoKey(p,record){var id=photoIdentity(record);return id&&['zsolt','monika'].includes(p)?'hh-med-pack-photo-v1:'+p+':'+id:''}
- function pngBytes(bytes){return bytes.length>=33&&[137,80,78,71,13,10,26,10].every(function(n,i){return bytes[i]===n})&&bytes[12]===73&&bytes[13]===72&&bytes[14]===68&&bytes[15]===82}
+ function pngBytes(bytes){if(bytes.length<33||![137,80,78,71,13,10,26,10].every(function(n,i){return bytes[i]===n})||bytes[12]!==73||bytes[13]!==72||bytes[14]!==68||bytes[15]!==82)return false;var v=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength),width=v.getUint32(16),height=v.getUint32(20);return width>0&&height>0&&width<=2048&&height<=2048}
  var api={identity:identity,resolve:resolve,productLinks:productLinks,photoIdentity:photoIdentity,photoKey:photoKey,pngBytes:pngBytes};
  if(typeof module==='object'&&module.exports)module.exports=api;
  if(!w||!d||typeof w.HTMLDialogElement==='undefined'||typeof w.HTMLDialogElement.prototype.showModal!=='function')return;
@@ -89,7 +89,7 @@
   var msg=make('p','hhMedPackMessageV1',key?tr('Válaszd ki a pontos készítmény csomagolását. A kép helyben marad.','Choose the exact product package. The image stays on this device.'):tr('A fotó társításához pontos készítményazonosító szükséges. Ellenőrizd a nevet, hatáserősséget és gyógyszerformát.','An exact product identity is needed. Check name, strength and dosage form.'));
   panel.append(msg);
   var search=make('a','hhMedSourceV1',tr('Képkeresés ↗','Find product photo ↗'));
-  var links=productLinks(record);search.href=links.images;search.target='_blank';search.rel='noopener noreferrer';search.referrerPolicy='no-referrer';panel.append(search);
+  var links=productLinks(record);var searchUrl=new URL(links.images);searchUrl.searchParams.set('tbs','ic:trans,ift:png');search.href=searchUrl.href;search.target='_blank';search.rel='noopener noreferrer';search.referrerPolicy='no-referrer';panel.append(search);
   function show(){
    var saved='';try{if(key)saved=w.localStorage.getItem(key)||''}catch(_){}
    if(/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(saved)&&saved.length<=900000){img.src=saved;img.hidden=false;placeholder.hidden=true;caption.textContent=tr('Társított termékfotó','Selected photo')}
@@ -111,9 +111,9 @@
       if(bitmap.width>2048||bitmap.height>2048||!bitmap.width||!bitmap.height)throw Error('size');
       var canvas=d.createElement('canvas'),scale=Math.min(1,640/Math.max(bitmap.width,bitmap.height));canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
       var ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
-      var rgba=ctx.getImageData(0,0,canvas.width,canvas.height).data,transparent=false;
-      for(var i=3;i<rgba.length;i+=4)if(rgba[i]<255){transparent=true;break}
-      if(!transparent)throw Error('alpha');
+      var rgba=ctx.getImageData(0,0,canvas.width,canvas.height).data,transparent=false,visible=false;
+      for(var i=3;i<rgba.length;i+=4){if(rgba[i]<255)transparent=true;if(rgba[i]>0)visible=true;if(transparent&&visible)break}
+      if(!transparent||!visible)throw Error('alpha');
       var data=canvas.toDataURL('image/png');if(data.length>900000)throw Error('size');
       if(owner()!==p||!frame.isConnected||!active||active.owner!==p)return;
       if(!w.confirm(tr('A kép pontosan ehhez a készítményhez tartozik? '+productQuery(record),'Does the photo show this exact product? '+productQuery(record))))return;
