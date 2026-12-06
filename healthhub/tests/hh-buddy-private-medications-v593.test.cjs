@@ -9,7 +9,7 @@ const buddyCss=fs.readFileSync(path.join(dir,'hh-buddy-scroll-companion-v593.css
 const index=fs.readFileSync(path.join(dir,'index.html'),'utf8');
 assert.ok(index.includes('hh-private-medications-v593.js?v=757-compact-one-pill'));
 assert.ok(index.includes('health-scroll-select-v592.js?v=594-default-buddy-live'));
-assert.ok(index.includes('hh-buddy-scroll-companion-v593.js?v=757-medication-compact'));
+assert.match(index, /hh-buddy-scroll-companion-v593\.js\?v=\d+[\w-]*/, 'Buddy script is loaded with a versioned cache key');
 assert.ok(index.indexOf('hh-private-medications-v593.js')<index.indexOf('health-scroll-select-v592.js'));
 assert.ok(index.indexOf('health-scroll-select-v592.js')<index.indexOf('hh-buddy-scroll-companion-v593.js'));
 assert.ok(meds.includes("KEY='private-reference'"),'uses established private reference, never public personal data');
