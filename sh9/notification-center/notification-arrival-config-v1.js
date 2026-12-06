@@ -121,7 +121,7 @@ function editable(x){return !locked(x)||(x.controlVersion===3&&remoteState(x)===
 function locked(x){const s=remoteState(x);return x.activationId&&!terminal.has(s)&&!(x.controlVersion===3&&s==='not_found')&&!(s==='not_found'&&Number.isFinite(budapestInstant(x.date,x.start))&&Date.now()>Date.parse(pilotEnd(x))+120000)}
 function pilotEnd(x){let date=x.date;if(x.end<x.start){const t=Date.parse(date+'T00:00:00Z');if(!Number.isFinite(t))return '';date=new Date(t+86400000).toISOString().slice(0,10)}const ms=budapestInstant(date,x.end);return Number.isFinite(ms)?new Date(ms).toISOString():''}
 function remoteLabel(s,x){
- if(s==='armed'&&x.controlVersion===3)return ({watching:'🟢 Figyelés aktív',scheduled:'🟠 Ütemezve',starting:'🟠 Figyelés indul',processing:'🟠 Értesítés folyamatban',completed:'🟢 Mai jelzés teljesítve'})[remotePhases.get(remoteKey(current,x))]||'🟠 Ütemezés ellenőrzése';
+ if(s==='armed'&&x.controlVersion===3)return ({watching:'🟢 Figyelés aktív',scheduled:'🟠 Ütemezve',starting:'🟠 Figyelés indul',processing:'🟠 Értesítés folyamatban',completed:'⚪ Mai figyelés lezárva'})[remotePhases.get(remoteKey(current,x))]||'🟠 Ütemezés ellenőrzése';
  return ({armed:'🟢 Bekapcsolva',claimed:'🟠 Esemény feldolgozása','provider-accepted':'🟢 Push szolgáltató elfogadta',revoked:'⚪ Visszavonva',expired:'⚪ Lejárt',failed:'🔴 Sikertelen',uncertain:'🟠 Kézbesítés bizonytalan',cancelled:'⚪ Leállítva',not_found:'⚪ Nincs szerveroldali rekord',unknown:'🟠 Állapot betöltése',unavailable:'🟠 Szerver nem elérhető'})[s]||'⚪ Nem aktív'}
 const failures={tram_worker_required:'Frissítsd a SHO-t: a villamos értesítést kezelő aktív Service Worker még nem érhető el.',login:'Jelentkezz be a Family Guardba.',missing_subscription:'Ezen a böngészőn kapcsold be és teszteld az Android push értesítést.',current_device_not_subscribed:'A készülék nincs az aktuális profilhoz teszteltként regisztrálva.',outside_pilot_scope:'Nem támogatott pilot konfiguráció.',outside_pilot_window:'A szerver elutasította az időablakot.',duplicate_active:'Egy ilyen figyelés már aktív.',activation_limit:'A pilot elérte a figyelési limitet.',activation_conflict:'Az aktiválás adatai ütköznek.',profile_access_denied:'Nincs profilhozzáférés.',profile_changed:'A profil megváltozott.'};
 function acceptState(owner,x,data){
@@ -130,6 +130,7 @@ function acceptState(owner,x,data){
 }
 async function refreshStates(force=false){
  if(refreshing||busy){refreshQueued=true;return}
+ if(!form.hidden)return;
  if(!force&&Date.now()-lastRefresh<10000)return;
  if(!w.SHO_WEBPUSH_V3?.arrivalControl)return;
  const owner=current;refreshing=true;lastRefresh=Date.now();
@@ -202,7 +203,7 @@ async function control(x,action){
   acceptState(owner,record,data);
   feedback(remoteLabel(data.state,record)+(data.state==='armed'?' · Szerveroldali ütemezés bekapcsolva.':data.state==='provider-accepted'?' · A telefonon való megjelenés külön ellenőrzendő.':''));
  }catch(e){
-  remoteStates.set(remoteKey(owner,record),'unknown');
+  remoteStates.set(remoteKey(owner,record),'unavailable');refreshQueued=true;
   feedback('🔴 '+(failures[e?.message]||'A szerver válasza nem igazolható.')+' Az azonosító megmaradt; ellenőrizd az állapotot.');
  }finally{busy=false;render();if(refreshQueued){refreshQueued=false;void refreshStates(true)}}
 }
@@ -272,7 +273,7 @@ form.addEventListener('submit',async e=>{
  if(save(w.localStorage,current,next)){cardFeedback.delete(current+':'+id);close();render();if(x.requested&&!scheduleWindow(x,current).error){void control(x,'arm')}else tell('Mentve · háttérfigyelés nem aktív.')}else tell('A mentés nem sikerült.');
 });
 function switchProfile(){const next=profile();if(next===current)return;current=next;close();render();tell('');void refreshStates(true)}
-add.addEventListener('click',()=>open(null));$('ncArrivalCancelV1').addEventListener('click',close);
+add.addEventListener('click',()=>open(null));$('ncArrivalCancelV1').addEventListener('click',()=>{close();void refreshStates(true)});
 w.addEventListener('sh9:profilechange',switchProfile);w.addEventListener('hh-family-profile-changed',switchProfile);w.addEventListener('storage',()=>{switchProfile();render();void refreshStates()});w.addEventListener('focus',()=>{switchProfile();void refreshStates(true)});
 w.addEventListener('pageshow',()=>{switchProfile();void refreshStates(true)});panel.addEventListener('toggle',()=>{if(panel.open)void refreshStates()});
 d.addEventListener('visibilitychange',()=>{if(!d.hidden)void refreshStates(true)});
