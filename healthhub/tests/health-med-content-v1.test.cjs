@@ -68,3 +68,15 @@ test('automatic photos match exact public product, never ambiguous or missing st
  }
  for(const r of [{name:'Controloc'},{name:'Aerius 5 mg'},{name:'Concor Cor 5 mg'},{name:'Forxiga 10 mg',strength:'5 mg'},{name:'Tolura',dose:'40 mg'},{name:'Aerius 5 mg belsőleges liofilizátum'}]) assert.equal(api.autoPhoto(r),null);
 });
+
+test('legacy exact Tolura row resolves the existing recorded presentation for photo and official link',()=>{
+ const key={id:'med-zsolt-tolura',private:false};
+ const record=api.resolve(null,'zsolt',key,'Tolura');
+ assert.equal(record.strength,'40 mg');
+ assert.equal(api.photoIdentity(record),'registry:57705');
+ assert.ok(api.autoPhoto(record).url.includes('Tolura-28x40mg'));
+ assert.equal(api.resolve(null,'monika',key,'Tolura'),null);
+ assert.equal(api.resolve(null,'zsolt',{id:'other',private:false},'Tolura'),null);
+ assert.equal(api.resolve(null,'zsolt',key,'Tolura 80 mg'),null);
+ assert.equal(api.autoPhoto({name:'Tolura',dose:'40 mg'}),null);
+});
