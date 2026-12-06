@@ -105,7 +105,7 @@
  })}
  function page(){var p=d.getElementById('healthSection');return w.healthSectionKind==='medications'&&p&&p.classList.contains('on')}
  function rows(){
-  var nodes=Array.from(d.querySelectorAll('#healthSubContent .hhMeds1018 .hhRsmTrack .hhMeds1018Card'));
+  var nodes=Array.from(d.querySelectorAll('#healthSubContent .hhMeds1018 .hhRsmTrack .hhMeds1018Card, #healthSubContent .hhMedLegacyContentV1'));
   if(owner()==='zsolt')d.querySelectorAll('#healthSubContent .hrRow[onclick*="medication"]').forEach(function(row){
    if(identity(row)&&!nodes.includes(row))nodes.push(row);
   });
