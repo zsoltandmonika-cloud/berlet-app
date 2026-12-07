@@ -16,3 +16,7 @@ html[data-sho-quiet-luxury="on"] nav[data-sh9-golden-bottom-nav="on"]{
 }
 html[data-sho-quiet-luxury="on"] nav[data-sh9-golden-bottom-nav="on"] > :not([data-sho-smart-connect="1"]):not([data-sho-notify-attention="on"]){color:var(--ql-primary)!important}
 html[data-sho-quiet-luxury="on"] nav[data-sh9-golden-bottom-nav="on"] > [data-sho-smart-connect="1"]{color:#66e9a4!important}
+
+html[data-sho-quiet-luxury="on"] nav[data-sh9-golden-bottom-nav="on"] .sho-sc-taskbar-icon{display:block!important;width:30px!important;height:30px!important;flex:0 0 30px!important;stroke:#66e9a4!important;fill:none!important;margin:0 auto!important}
+html[data-sho-quiet-luxury="on"] nav[data-sh9-golden-bottom-nav="on"] > [data-sho-smart-connect="1"] > span{color:#66e9a4!important;font-weight:750!important}
+html[data-sho-quiet-luxury="on"][data-ql-family-ready="on"] #qlGuardianBack{position:absolute;z-index:25;left:8px;top:8px;min-width:36px;min-height:36px;border:1px solid var(--ql-edge);border-radius:12px;background:var(--ql-glass);color:var(--ql-highlight);font:700 22px/1 system-ui;box-shadow:var(--ql-shadow)}
