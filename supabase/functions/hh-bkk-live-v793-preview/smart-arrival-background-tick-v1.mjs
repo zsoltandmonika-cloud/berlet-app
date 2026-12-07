@@ -45,7 +45,7 @@ export function auditArrival(rule,raw,batch,now){
  const headerAge=now-ms(raw?.header?.timestamp);
  return {feedAgeMs:Number.isFinite(headerAge)?headerAge:null,batchAvailable:!!batch,...counts};
 }
-export async function runArrivalTick({now,listActive,loadResolver,acquire,delivery,clock=Date.now,normalize=normalizeArrivalBatch,audit}){
+export async function runArrivalTick({now,listActive,loadResolver,acquire,delivery,clock=Date.now,normalize=normalizeArrivalBatch,audit,exchangeBusSnapshot=null}){
  const rows=await listActive(now);
  if(!Array.isArray(rows)||rows.length>MAX_ACTIVE)return {status:'activation-limit',upstream:false};
  if(!rows.length)return {status:'idle',upstream:false};
@@ -79,14 +79,21 @@ export async function runArrivalTick({now,listActive,loadResolver,acquire,delive
  const raw=await acquire(),observedNow=clock();
  const batches=new Map();
  const batchFor=key=>{const group=key==='bus:260'?'bus':'tram';if(!batches.has(group))batches.set(group,normalize(raw,resolve,observedNow,key));return batches.get(group)};
+ let previousBus=null,snapshotAvailable=false;
+ if(exchangeBusSnapshot&&active.some(({a})=>a.routeKey==='bus:260'&&a.watchRuleId&&a.trigger==='arrival')){
+  const bus=batchFor('bus:260');
+  if(bus?.schemaVersion===1&&Number.isSafeInteger(bus.generatedMs)&&Array.isArray(bus.observations)){
+   try{previousBus=await exchangeBusSnapshot(bus);snapshotAvailable=true}catch(_){/* Direct STOPPED_AT path must remain available. */}
+  }
+ }
  // Evaluate independent rules against the identical normalized observation set.
  // Only exact, fresh, uniquely resolved candidates can reach the existing atomic claim.
  const candidates=[];
  for(const {a,i} of active){
   if(observedNow>=a.expiresAt){statuses[i]='expired';continue}
   const batch=batchFor(a.routeKey);
-  const result=selectArrival(a,batch,observedNow,[],!!a.watchRuleId);
-  if(typeof audit==='function'){try{audit({...auditArrival(a,raw,batch,observedNow),candidateCount:result.events.length,evaluation:result.status})}catch(_){}}
+  const result=selectArrival(a,batch,observedNow,[],!!a.watchRuleId,a.routeKey==='bus:260'?previousBus:null);
+  if(typeof audit==='function'){try{audit({...auditArrival(a,raw,batch,observedNow),candidateCount:result.events.length,transitionCount:result.events.filter(x=>x.evidence==='next-stop-transition').length,snapshotAvailable,previousSnapshot:!!previousBus,evaluation:result.status})}catch(_){}}
   statuses[i]=result.status;
   for(const event of result.events)candidates.push({a,i,event});
  }
