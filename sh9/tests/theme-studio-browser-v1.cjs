@@ -17,13 +17,14 @@ const server=http.createServer((req,res)=>{try{
  try {
  const context=await browser.newContext({viewport:{width:1440,height:1000},serviceWorkers:'block'});let external=0;
  await context.route('**/*',route=>{if(route.request().url().startsWith(origin+'/'))return route.continue();external++;return route.abort()});
- const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ const page=await context.newPage();const errors=[];page.on('pageerror',e=>{errors.push(e.stack||e.message);console.error('PAGEERROR',page.url(),e.stack||e.message)});
  const check=(name,b)=>{assert.ok(b,name);report.push(name)};
  const status=async text=>page.waitForFunction(t=>document.querySelector('#status').textContent.includes(t),text,{timeout:15000});
  const state=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('sho-theme-studio-preview-v1')));
  await page.goto(url);await status('Statikus preview betöltve: Original Standard');
  const preview=page.frameLocator('#preview');
  check('original has module board',await preview.locator('.module-board').count()>0);
+ check('S24 viewport 412 x 915',await preview.locator('html').evaluate(()=>innerWidth===412&&innerHeight===915));
  check('deploy disabled initially',await page.locator('#deploy').isDisabled());
  await page.evaluate(()=>localStorage.setItem('sho-quiet-luxury-theme-v1','original'));
  await page.click('#import');await status('Main baseline azonosítva');
@@ -57,6 +58,6 @@ const server=http.createServer((req,res)=>{try{
  const fallback=await nojs.newPage();await fallback.goto(url+'original-safe.html');
  check('safe mode works without JS',await fallback.frameLocator('iframe').locator('.module-board').count()>0);
  await nojs.close();
- check('no external network requests',external===0);check('no uncaught parent JS errors',errors.length===0);
+ check('no external network requests',external===0);check('no uncaught parent JS errors: '+errors.join(' | '),errors.length===0);
  }finally{fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({passed:report.length,checks:report},null,2));await browser.close();server.close()}
 })().catch(e=>{console.error(e);server.close();process.exitCode=1});
