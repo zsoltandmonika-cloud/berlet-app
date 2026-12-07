@@ -269,6 +269,7 @@ async function test(){
   await armTrace();
   const result=await invoke('test',{endpoint:sub.endpoint});
   status(result.delivered>0?words().sent:words().sendFailed);
+  if(result.delivered>0)try{w.dispatchEvent(new CustomEvent('sho:push-test-passed'))}catch(_){}
  }catch(err){if(traceActive){stopTrace();traceStatus(en()?'Push diagnostic stopped: server send failed.':'Push-diagnosztika leállt: a szerveroldali küldés sikertelen.')}status(String(err?.message)==='rate_limited'?(en()?'Test limited to once per 60 seconds.':'Próbaüzenet 60 másodpercenként egyszer küldhető.'):String(err?.message||'').startsWith('timeout_')?registrationIssue('server',err):words().sendFailed)}
  finally{busy=false;toggle(true,true)}
 }
