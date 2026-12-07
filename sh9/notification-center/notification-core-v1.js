@@ -203,7 +203,7 @@ function arrivalInboxItem(event){
  if(!event||event.pending!==1||!uuid(event.eventId)||!uuid(event.ruleId)||
  !['zsolt','monika'].includes(event.profile)||!['bus:260','tram:17','tram:19'].includes(event.routeKey)||
  ![0,1].includes(event.directionId)||typeof event.stopId!=='string'||!/^[A-Za-z0-9]{1,50}$/.test(event.stopId)||
- !['arrival','approach'].includes(event.trigger)||!Number.isSafeInteger(event.observedAt)||event.observedAt<=0||event.observedAt>Date.now())return null;
+ !['arrival','approach'].includes(event.trigger)||!Number.isSafeInteger(event.observedAt)||event.observedAt<=0)return null;
  const p=profile(event.profile),drafts=read('sho-arrival-drafts-v1-'+event.profile,[]);
  const draft=(Array.isArray(drafts)?drafts:[]).find(x=>x?.activationId===event.ruleId&&x.routeKey===event.routeKey&&x.direction===event.directionId&&x.stopId===event.stopId&&x.trigger===event.trigger);
  const line=event.routeKey.split(':')[1],tram=event.routeKey.startsWith('tram:'),route=cleanLabel(draft?.routeLabel||line+' · '+(tram?'Villamos':'Busz'),80);
