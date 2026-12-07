@@ -171,7 +171,11 @@
         },
         "adapter": {
           "script": "sh9/shared/quiet-luxury-module-hero-v2.js",
-          "stylesheet": "sh9/shared/quiet-luxury-module-hero-v2.css"
+          "stylesheet": "sh9/shared/quiet-luxury-module-hero-v2.css",
+          "version": 2,
+          "controlledAssertions": 15,
+          "scriptBlobSha": "d8943bf928b11682e2864add81ef090dfaae19f3",
+          "stylesheetBlobSha": "68c2438464a0c9b5da75224e7581b746c516e21f"
         }
       }
     },
@@ -219,7 +223,11 @@
         },
         "adapter": {
           "script": "sh9/shared/quiet-luxury-module-hero-v2.js",
-          "stylesheet": "sh9/shared/quiet-luxury-module-hero-v2.css"
+          "stylesheet": "sh9/shared/quiet-luxury-module-hero-v2.css",
+          "version": 2,
+          "controlledAssertions": 15,
+          "scriptBlobSha": "d8943bf928b11682e2864add81ef090dfaae19f3",
+          "stylesheetBlobSha": "68c2438464a0c9b5da75224e7581b746c516e21f"
         }
       }
     },
@@ -334,7 +342,11 @@
         },
         "adapter": {
           "script": "sh9/shared/quiet-luxury-module-hero-v2.js",
-          "stylesheet": "sh9/shared/quiet-luxury-module-hero-v2.css"
+          "stylesheet": "sh9/shared/quiet-luxury-module-hero-v2.css",
+          "version": 2,
+          "controlledAssertions": 15,
+          "scriptBlobSha": "d8943bf928b11682e2864add81ef090dfaae19f3",
+          "stylesheetBlobSha": "68c2438464a0c9b5da75224e7581b746c516e21f"
         }
       }
     },
@@ -477,7 +489,11 @@
         },
         "adapter": {
           "script": "sh9/shared/quiet-luxury-module-hero-v2.js",
-          "stylesheet": "sh9/shared/quiet-luxury-module-hero-v2.css"
+          "stylesheet": "sh9/shared/quiet-luxury-module-hero-v2.css",
+          "version": 2,
+          "controlledAssertions": 16,
+          "scriptBlobSha": "d8943bf928b11682e2864add81ef090dfaae19f3",
+          "stylesheetBlobSha": "68c2438464a0c9b5da75224e7581b746c516e21f"
         }
       }
     },
