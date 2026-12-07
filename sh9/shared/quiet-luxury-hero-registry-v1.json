@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "status": "vector-layer-pilot; full submodule audit and HD visual approval pending",
+  "status": "expanded source inventory; runtime and HD artwork approval pending",
   "modules": [
     {
       "id": "sho",
@@ -29,7 +29,7 @@
       "id": "health",
       "route": "healthhub/",
       "selector": "#heroH",
-      "originalAsset": null,
+      "originalAsset": "healthhub/assets/health-medical-lena-approved-v548.webp",
       "originalRatio": [
         1672,
         941
@@ -49,7 +49,8 @@
           "background": "sh9/shared/quiet-luxury-wave-z-v1.svg",
           "icon": "health"
         }
-      }
+      },
+      "layoutStatus": "document.write boot; runtime audit required"
     },
     {
       "id": "family-guard",
@@ -179,7 +180,7 @@
       "id": "household",
       "route": "sh9/lifestyle/",
       "selector": ".hero",
-      "originalAsset": null,
+      "originalAsset": "sh9/lifestyle/assets/hero.webp",
       "originalRatio": null,
       "newAssets": {
         "m": null,
@@ -202,7 +203,7 @@
       "id": "nutrition",
       "route": "healthhub/nutrition/",
       "selector": "#nutritionApprovedHero",
-      "originalAsset": null,
+      "originalAsset": "healthhub/nutrition/healthhub-nutrition-lena-buddy-approved.webp",
       "originalRatio": null,
       "newAssets": {
         "m": null,
@@ -242,7 +243,8 @@
           "background": "sh9/shared/quiet-luxury-wave-z-v1.svg",
           "icon": "activity"
         }
-      }
+      },
+      "layoutStatus": "dynamic split boot; runtime audit required"
     },
     {
       "id": "sleep",
@@ -265,7 +267,8 @@
           "background": "sh9/shared/quiet-luxury-wave-z-v1.svg",
           "icon": "sleep"
         }
-      }
+      },
+      "layoutStatus": "dynamic split boot; runtime audit required"
     },
     {
       "id": "wallet",
@@ -314,7 +317,8 @@
           "background": "sh9/shared/quiet-luxury-wave-z-v1.svg",
           "icon": "notes"
         }
-      }
+      },
+      "layoutStatus": "header-based page; runtime audit required"
     },
     {
       "id": "contacts",
@@ -352,5 +356,303 @@
     "sprite": "sh9/shared/quiet-luxury-icons-v1.svg",
     "title": "localized HTML",
     "composition": "background + emblem + title; live controls stay independent"
-  }
+  },
+  "submodules": [
+    {
+      "id": "public-transport",
+      "parent": "travel",
+      "route": "sh9/smart-travel/public-transport/",
+      "sourceFile": "sh9/smart-travel/public-transport/index.html",
+      "sourceBlobSha": "7b40a2cfbe40d08276f8a41111c9b2d97e2a6677",
+      "selector": null,
+      "layoutStatus": "needs-runtime-selector-audit",
+      "newAssets": {
+        "m": null,
+        "z": null
+      },
+      "status": "inventory-only; no theme integration"
+    },
+    {
+      "id": "smart-trip",
+      "parent": "travel",
+      "route": "sh9/smart-travel/public-transport/smart-trip/",
+      "sourceFile": "sh9/smart-travel/public-transport/smart-trip/index.html",
+      "sourceBlobSha": "d82daf59b29173b6df28f3c7de3ffe9af13e8365",
+      "selector": ".st22-hero-img",
+      "layoutStatus": "static-candidate-not-computed",
+      "newAssets": {
+        "m": null,
+        "z": null
+      },
+      "status": "inventory-only; no theme integration"
+    },
+    {
+      "id": "bkk",
+      "parent": "travel",
+      "route": "sh9/smart-travel/public-transport/bkk/",
+      "sourceFile": "sh9/smart-travel/public-transport/bkk/index.html",
+      "sourceBlobSha": "02fc7d69d32f6a17e390ad5a629165613f6cacba",
+      "selector": null,
+      "layoutStatus": "needs-runtime-selector-audit",
+      "newAssets": {
+        "m": null,
+        "z": null
+      },
+      "status": "inventory-only; no theme integration"
+    },
+    {
+      "id": "taxi",
+      "parent": "travel",
+      "route": "sh9/smart-travel/taxi/",
+      "sourceFile": "sh9/smart-travel/taxi/index.html",
+      "sourceBlobSha": "ebab522edb82d0ef29adfef3224885f3a309e601",
+      "selector": null,
+      "layoutStatus": "needs-runtime-selector-audit",
+      "newAssets": {
+        "m": null,
+        "z": null
+      },
+      "status": "inventory-only; no theme integration"
+    },
+    {
+      "id": "my-trips",
+      "parent": "travel",
+      "route": "sh9/smart-travel/my-trips/",
+      "sourceFile": "sh9/smart-travel/my-trips/index.html",
+      "sourceBlobSha": "e459ef4a33f5accd5db6015d57d2fd3d4f0c2d8f",
+      "selector": ".mt-hero",
+      "layoutStatus": "static-candidate-not-computed",
+      "newAssets": {
+        "m": null,
+        "z": null
+      },
+      "status": "inventory-only; no theme integration"
+    },
+    {
+      "id": "book-studio",
+      "parent": "entertainment",
+      "route": "sh9/entertainment/book-studio/",
+      "sourceFile": "sh9/entertainment/book-studio/index.html",
+      "sourceBlobSha": "753d5bcd6273d1fa9150f508ceb1e220ed25c403",
+      "selector": ".hero",
+      "layoutStatus": "static-candidate-not-computed",
+      "newAssets": {
+        "m": null,
+        "z": null
+      },
+      "status": "inventory-only; no theme integration"
+    },
+    {
+      "id": "culture",
+      "parent": "entertainment",
+      "route": "sh9/entertainment/kultura/",
+      "sourceFile": "sh9/entertainment/kultura/index.html",
+      "sourceBlobSha": "7e6aa888d4aaf0fd97511e817a69642ae060d7bd",
+      "selector": ".hero",
+      "layoutStatus": "static-candidate-not-computed",
+      "newAssets": {
+        "m": null,
+        "z": null
+      },
+      "status": "inventory-only; no theme integration"
+    },
+    {
+      "id": "media-center",
+      "parent": "entertainment",
+      "route": "sh9/entertainment/media-center/",
+      "sourceFile": "sh9/entertainment/media-center/index.html",
+      "sourceBlobSha": "aca1f87a79c13a224d4b0d8f96182f60b9dab0fa",
+      "selector": null,
+      "layoutStatus": "needs-runtime-selector-audit",
+      "newAssets": {
+        "m": null,
+        "z": null
+      },
+      "status": "inventory-only; no theme integration"
+    },
+    {
+      "id": "events",
+      "parent": "entertainment",
+      "route": "sh9/entertainment/rendezvenyek/",
+      "sourceFile": "sh9/entertainment/rendezvenyek/index.html",
+      "sourceBlobSha": "bd320cf3dede5526252b739f71366d418b06a321",
+      "selector": ".hero",
+      "layoutStatus": "static-candidate-not-computed",
+      "newAssets": {
+        "m": null,
+        "z": null
+      },
+      "status": "inventory-only; no theme integration"
+    },
+    {
+      "id": "financial-center",
+      "parent": "household",
+      "route": "sh9/lifestyle/financial-center/",
+      "sourceFile": "sh9/lifestyle/financial-center/index.html",
+      "sourceBlobSha": "c8d06db76d5678fdd0335d1cd1aab7d9f08a00c9",
+      "selector": ".glass.hero",
+      "layoutStatus": "static-candidate-not-computed",
+      "newAssets": {
+        "m": null,
+        "z": null
+      },
+      "status": "inventory-only; no theme integration"
+    },
+    {
+      "id": "home-expenses",
+      "parent": "household",
+      "route": "sh9/lifestyle/lakas-fizetnivalok/",
+      "sourceFile": "sh9/lifestyle/lakas-fizetnivalok/index.html",
+      "sourceBlobSha": "8303321687572c04e441ac3050d0b2500ec4a9eb",
+      "selector": ".pixel-hero",
+      "layoutStatus": "static-candidate-not-computed",
+      "newAssets": {
+        "m": null,
+        "z": null
+      },
+      "status": "inventory-only; no theme integration"
+    },
+    {
+      "id": "capital",
+      "parent": "household",
+      "route": "sh9/lifestyle/lena-capital/",
+      "sourceFile": "sh9/lifestyle/lena-capital/index.html",
+      "sourceBlobSha": "8a38816f42a405fb87c380fb3fe39318821f1b9d",
+      "selector": ".hero.glass",
+      "layoutStatus": "static-candidate-not-computed",
+      "newAssets": {
+        "m": null,
+        "z": null
+      },
+      "status": "inventory-only; no theme integration"
+    },
+    {
+      "id": "smart-home",
+      "parent": "household",
+      "route": "sh9/lifestyle/smart-home/",
+      "sourceFile": "sh9/lifestyle/smart-home/index.html",
+      "sourceBlobSha": "1dd53b6bea0205ff4d5762edf6a02912f53b797b",
+      "selector": null,
+      "layoutStatus": "needs-runtime-selector-audit",
+      "newAssets": {
+        "m": null,
+        "z": null
+      },
+      "status": "inventory-only; no theme integration"
+    },
+    {
+      "id": "family-tasks",
+      "parent": "sho",
+      "route": "sh9/family-hub/",
+      "sourceFile": "sh9/family-hub/index.html",
+      "sourceBlobSha": "5939258c5c614b5b6e598a247a21b3279f596032",
+      "selector": ".fh-hero",
+      "layoutStatus": "static-candidate-not-computed",
+      "newAssets": {
+        "m": null,
+        "z": null
+      },
+      "status": "inventory-only; no theme integration"
+    },
+    {
+      "id": "intelligence-center",
+      "parent": "sho",
+      "route": "sh9/lena-intelligence-center/",
+      "sourceFile": "sh9/lena-intelligence-center/index.html",
+      "sourceBlobSha": "f2bb83499b063075a939fa27724dda6dfb262e73",
+      "selector": null,
+      "layoutStatus": "needs-runtime-selector-audit",
+      "newAssets": {
+        "m": null,
+        "z": null
+      },
+      "status": "inventory-only; no theme integration"
+    },
+    {
+      "id": "notifications",
+      "parent": "sho",
+      "route": "sh9/notification-center/",
+      "sourceFile": "sh9/notification-center/index.html",
+      "sourceBlobSha": "b9ba62643c4d85a61ffd0fbc91c9a754fc4e946f",
+      "selector": ".nc-hero",
+      "layoutStatus": "static-candidate-not-computed",
+      "newAssets": {
+        "m": null,
+        "z": null
+      },
+      "status": "inventory-only; no theme integration"
+    },
+    {
+      "id": "smart-match",
+      "parent": "family-guard",
+      "route": "healthhub/guardian/smart-260-connect/",
+      "sourceFile": "healthhub/guardian/smart-260-connect/index.html",
+      "sourceBlobSha": "0e14ec6a8749ce34a70292f93dd090b1692f4c2e",
+      "selector": ".hero.glass",
+      "layoutStatus": "static-candidate-not-computed",
+      "newAssets": {
+        "m": null,
+        "z": null
+      },
+      "status": "inventory-only; no theme integration"
+    },
+    {
+      "id": "digital-health",
+      "parent": "health",
+      "route": "healthhub/digital-health/",
+      "sourceFile": "healthhub/digital-health/index.html",
+      "sourceBlobSha": "aea4b58398075a90ed947ea5f4e50a850f825c12",
+      "selector": ".hero-art",
+      "layoutStatus": "static-candidate-not-computed",
+      "newAssets": {
+        "m": null,
+        "z": null
+      },
+      "status": "inventory-only; no theme integration"
+    },
+    {
+      "id": "smart-connect",
+      "parent": "sho",
+      "route": "staging/smart-connect/",
+      "sourceFile": "staging/smart-connect/index.html",
+      "sourceBlobSha": "eb801a107b57c6a99a2b99c28d0088909babc3b6",
+      "selector": null,
+      "layoutStatus": "needs-runtime-selector-audit",
+      "newAssets": {
+        "m": null,
+        "z": null
+      },
+      "status": "inventory-only; no theme integration"
+    }
+  ],
+  "directoryCandidates": [
+    {
+      "sourceFile": "sh9/shopping/smart-list.html",
+      "status": "directory-listed; source audit pending"
+    },
+    {
+      "sourceFile": "sh9/shopping/basket-matrix-v1.html",
+      "status": "directory-listed; source audit pending"
+    },
+    {
+      "sourceFile": "sh9/shopping/merchant-smart-v1.html",
+      "status": "directory-listed; source audit pending"
+    },
+    {
+      "sourceFile": "sh9/shopping/store-manager-v1.html",
+      "status": "directory-listed; source audit pending"
+    },
+    {
+      "sourceFile": "sh9/shopping/three-store-bridge-v2.html",
+      "status": "directory-listed; source audit pending"
+    },
+    {
+      "sourceFile": "sh9/shopping/tesco-bridge-v2.html",
+      "status": "directory-listed; source audit pending"
+    },
+    {
+      "sourceFile": "sh9/shopping/tesco-bridge-v3.html",
+      "status": "directory-listed; source audit pending"
+    }
+  ]
 }
