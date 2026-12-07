@@ -1078,6 +1078,21 @@
       "excludeFromThemeArtworkOverlays": true,
       "preserveInteractiveArtwork": true,
       "reason": "User-approved exception: integrated wall clock, spice list and artwork-bound controls. Preserve original image, geometry and hit areas in all themes."
+    },
+    {
+      "id": "shopping-merchant-logos",
+      "route": "sh9/shopping/",
+      "selectors": [
+        ".gs-ref-store-logos",
+        ".gs-ref-logo",
+        "#retailerLinks"
+      ],
+      "policy": "preserve-original",
+      "preserveBrandColors": true,
+      "preserveAssets": true,
+      "preserveLinks": true,
+      "excludeFromIconReplacement": true,
+      "reason": "User-approved exception: all merchant brand logos retain original artwork and links across themes."
     }
   ]
 }
