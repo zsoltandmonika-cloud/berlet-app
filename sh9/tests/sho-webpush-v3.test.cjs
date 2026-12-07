@@ -86,3 +86,64 @@ test('pilot tables are RLS-locked, service role only, no public subscription exp
  assert.match(migration,/grant select,insert,update,delete on public\.sho_push_devices_v3 to service_role/);
  assert.doesNotMatch(migration,/create policy/);
 });
+
+async function arrivalInboxFixture(sw,core,URLClass){
+ const assert=(condition,message)=>{if(!condition)throw Error(message)};
+ const wait=()=>new Promise(r=>setTimeout(r,0)),records=new Map(),storage=new Map(),events=new Map(),signals=[],clientMessages=[],pushes=[];
+ let initialized=false;
+ const clone=x=>x===undefined?undefined:JSON.parse(JSON.stringify(x));
+ const indexedDB={open(){
+  const req={};Promise.resolve().then(()=>{
+   req.result={createObjectStore:()=>({createIndex(){}}),close(){},transaction(){
+    let pending=0,ended=false;const tx={};
+    const request=fn=>{
+     pending++;const r={};Promise.resolve().then(()=>{
+      try{r.result=clone(fn());r.onsuccess?.()}catch(e){tx.error=e;tx.onerror?.()}
+      pending--;if(!pending&&!ended){ended=true;Promise.resolve().then(()=>tx.oncomplete?.())}
+     });return r;
+    };
+    tx.objectStore=()=>({
+     get:id=>request(()=>records.get(id)),
+     add:x=>request(()=>{if(records.has(x.eventId))throw Error('duplicate');records.set(x.eventId,clone(x))}),
+     put:x=>request(()=>records.set(x.eventId,clone(x))&&undefined),
+     index:()=>({getAll:key=>request(()=>[...records.values()].filter(x=>x.pending===key))})
+    });return tx;
+   }};
+   if(!initialized){initialized=true;req.onupgradeneeded?.()}req.onsuccess?.();
+  });return req;
+ }};
+ const swHandlers=new Map(),listeners=new Map(),messageListeners=[];
+ const self={indexedDB,location:new URLClass('https://example.org/berlet-app/sh9/sw.js'),registration:{scope:'https://example.org/berlet-app/sh9/',showNotification:async(title,opts)=>pushes.push({title,opts})},addEventListener:(k,fn)=>swHandlers.set(k,fn),clients:{matchAll:async()=>[{url:'https://example.org/berlet-app/healthhub/guardian/',postMessage:d=>{clientMessages.push(d);for(const cb of messageListeners)cb({data:d})}}]}};
+ new Function('self','caches','URL','fetch',sw)(self,{},URLClass,()=>{});
+ const uuid=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0'),t=Date.now()-1000;
+ const make=(n,profile,rule)=>({kind:'sho-arrival-v1',eventId:uuid(n),expiresAt:t+50000,inbox:{profile,ruleId:uuid(rule),routeKey:'bus:260',stopId:'F00617',directionId:1,trigger:'arrival',observedAt:t}});
+ async function push(data){let promise;swHandlers.get('push')({data:{json:()=>data},waitUntil:p=>promise=p});await promise;await wait()}
+ // Simulate push while the page is closed.
+ await push(make(1,'zsolt',101));
+ assert(records.get(uuid(1))?.pending===1,'background event persisted');
+ assert(pushes.length===1&&pushes[0].title==='SHO · Smart Arrival','Android title unchanged');
+ storage.set('hh-profile','m');
+ storage.set('sho-arrival-drafts-v1-zsolt',JSON.stringify([{activationId:uuid(101),routeKey:'bus:260',direction:1,stopId:'F00617',trigger:'arrival',routeLabel:'260 · Busz',stopName:'ATI',customTitle:'A 260-as busz a célegyenesben',customMessage:'Ideje indulni!'}]));
+ const window={indexedDB,localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,String(v))},location:{href:'https://example.org/berlet-app/sh9/',origin:'https://example.org'},navigator:{serviceWorker:{addEventListener:(k,cb)=>messageListeners.push(cb)}},document:{addEventListener(){},visibilityState:'visible'},addEventListener:(k,fn)=>listeners.set(k,fn),dispatchEvent:e=>signals.push(e.type)};
+ new Function('window','URL','CustomEvent',core)(window,URLClass,class{constructor(type,options={}){this.type=type;this.detail=options.detail}});
+ await wait();await wait();
+ const api=window.SHO_NOTIFICATION_CORE_V1;
+ assert(api.state('z').unread===1&&api.state('m').unread===0,'strict profile isolation even when Monika selected');
+ assert(api.list('z')[0].title==='A 260-as busz a célegyenesben'&&api.list('z')[0].message==='Ideje indulni!','custom draft content');
+ assert(api.list('z')[0].createdAt===t&&records.get(uuid(1)).pending===undefined,'timestamp and durable receipt');
+ assert(signals.includes('sho:notifications-changed')&&!signals.includes('sho:notification-received'),'badge updated without duplicate chime');
+ await push(make(2,'zsolt',101));await wait();
+ assert(api.state('z').unread===2,'second vehicle separate unread entry');
+ await push(make(3,'monika',102));await wait();
+ assert(api.state('m').unread===1&&api.state('z').unread===2,'both profiles independently');
+ const item=api.list('z').find(x=>x.id==='sho-arrival-'+uuid(1));
+ api.markRead('z',item.id);assert(api.state('z').unread===1,'existing read state');
+ api.removeNotification('z',item.id);
+ await push(make(1,'zsolt',101));await wait();
+ assert(api.list('z').length===1,'replay does not recreate deleted event');
+ const bad=make(4,'unknown',101);
+ await push(bad);await wait();
+ assert(!records.has(uuid(4)),'invalid profile rejected');
+ return {background:true,customText:true,profileIsolation:true,badge:true,secondArrival:true,readDeleteReplay:true,androidUnchanged:true};
+}
+test('SmartArrival push persists and imports profile-specific inbox records without duplicate sound or replay',async()=>{await arrivalInboxFixture(sw,read('sh9/notification-center/notification-core-v1.js'),URL)});
