@@ -25,7 +25,8 @@ export function normalizeArrivalBatch(feed,resolve,now){
   if(own(v,"stopId")&&typeof v.stopId==="string"&&v.stopId.replace(/^BKK_/,"")!==resolved.stopId)continue;
   observations.push({tripInstanceId:resolved.tripInstanceId,routeKey:resolved.routeKey,
    directionId:resolved.directionId,stopId:resolved.stopId,stopSequence:seq,vehicleId:v.vehicle.id,
-   observedMs,status:["INCOMING_AT","STOPPED_AT","IN_TRANSIT_TO"][v.currentStatus]});
+   observedMs,status:["INCOMING_AT","STOPPED_AT","IN_TRANSIT_TO"][v.currentStatus],
+   ...(safeId(resolved.nextStopId)?{nextStopId:resolved.nextStopId}:{})});
  }
  return {schemaVersion:1,source:"BKK Zrt., CC BY 4.0",feedType:"GTFS-RT VehiclePositions",generatedMs,observations};
 }
