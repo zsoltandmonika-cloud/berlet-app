@@ -97,3 +97,24 @@ test('Status refresh and editing do not request re-activation',()=>{
  assert.match(ui,/if\(current!==owner\|\|profile\(\)!==owner\|\|busy\)break/);
  assert.match(ui,/previous\.controlVersion===3&&remoteState\(previous\)==='armed'/);
 });
+
+test('all current 260 stop variants are selectable and supported in both directions',async()=>{
+ const net=JSON.parse(read('healthhub/guardian/bkk-network-v806.json'));
+ const bus=net.routes.filter(r=>r.id==='260'&&r.mode==='bus');
+ const catalog=config.catalog({...net,routes:bus});
+ const scope=await import('../../supabase/functions/hh-bkk-live-v793-preview/arrival-tram-pilot-scope-v1.mjs');
+ for(const direction of [0,1]){
+  const expected=[...new Set(bus.filter(r=>Number(r.direction)===direction).flatMap(r=>r.stops.map(s=>s[0])))].sort();
+  const actual=catalog.find(r=>r.routeKey==='bus:260'&&r.direction===direction).stops.map(s=>s.id).sort();
+  assert.deepEqual(actual,expected);
+  for(const stopId of expected){
+   const rule={routeKey:'bus:260',direction,stopId,trigger:'arrival',repeat:'daily',start:'07:00',end:'09:00'};
+   assert.equal(config.scheduleWindow(rule,'zsolt').error,undefined,stopId);
+   assert.equal(config.scheduleWindow(rule,'monika').error,undefined,stopId);
+   assert.equal(scope.busScope({...rule,directionId:direction}),true,stopId);
+  }
+ }
+ assert.equal(scope.busScope({routeKey:'bus:260',directionId:1,stopId:'F00618'}),false);
+ assert.equal(scope.busScope({routeKey:'bus:260',directionId:0,stopId:'F00617'}),false);
+ assert.equal(scope.busScope({routeKey:'bus:260',directionId:1,stopId:'invalid'}),false);
+});
