@@ -1,6 +1,6 @@
 /* Opt-in only; existing nodes/handlers and map untouched. */
 html[data-sho-quiet-luxury="on"][data-ql-family-ready="on"]:not([data-sh9-transit="on"]) body .shell .guardian-hero{
- background:radial-gradient(ellipse at 75% 0%,var(--ql-surface),transparent 70%),var(--ql-bg)!important;
+ background:var(--ql-bg) var(--ql-wave) center/cover no-repeat!important;
  height:auto!important;min-height:0!important;max-height:none!important;aspect-ratio:auto!important;overflow:visible!important;
  display:flex!important;flex-direction:column!important;padding:5px!important;gap:4px!important;
 }
@@ -35,3 +35,6 @@ html[data-sho-quiet-luxury="on"][data-ql-family-ready="on"] .guardian-hero #guar
 @media(max-width:340px){
  html[data-sho-quiet-luxury="on"][data-ql-family-ready="on"][data-hh-guardian-landscape-v1070="on"] body .shell .guardian-hero>#guardianTrioV845>#guardianDevicePackLogoV1054{display:flex!important}
 }
+
+html[data-sho-quiet-luxury="on"][data-ql-family-ready="on"] #qlGuardianBrand{display:flex;align-items:center;justify-content:center;gap:7px;min-height:36px;padding:2px 44px;color:var(--ql-highlight);font:700 clamp(16px,4.7vw,23px)/1.1 system-ui;box-sizing:border-box}
+html[data-sho-quiet-luxury="on"][data-ql-family-ready="on"] #qlGuardianBrand svg{width:30px;height:30px;flex:none;color:var(--ql-primary);filter:drop-shadow(0 1px 3px var(--ql-edge))}
