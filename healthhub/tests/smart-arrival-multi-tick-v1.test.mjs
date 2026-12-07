@@ -40,3 +40,32 @@ test('Zsolt and Monika activations dispatch independently to their profile-owned
 test('duplicates, overflow and unknown profiles are fail closed',async()=>{for(const rows of [[row(1),row(1)],Array.from({length:MAX_ACTIVE+1},(_,i)=>row(i+1)),[row(1,'F00630',{profile_key:'external'})]]){const z=await simulate(rows,[]);assert.equal(z.gets,0);assert.equal(z.sends.length,0)}});
 test('replays and uncertain sends are isolated',async()=>{const rows=[row(1),row(2,'008412')],entities=[entity(1,'F00630'),entity(2,'008412')];let z=await simulate(rows,entities,{alreadyClaimed:uid(1)});assert.equal(z.result.counts['already-claimed'],1);assert.equal(z.sends.length,1);z=await simulate(rows,entities,{throwSend:uid(1)});assert.equal(z.result.counts.uncertain,1);assert.equal(z.result.counts['provider-accepted'],1)});
 test('unavailable resolver and ambiguous observations do not fabricate arrivals',async()=>{const rows=[row(1),row(2,'008412')];let z=await simulate(rows,[],{noResolver:true});assert.equal(z.gets,0);z=await simulate(rows,[entity(1,'F00630'),entity(2,'F00630'),entity(3,'008412')]);assert.equal(z.result.counts.ambiguous,1);assert.deepEqual(z.sends.map(s=>s.id),[uid(2)])});
+
+test('scheduled ATI watch sends separate trips, deduplicates replay, and stays armed across polls',async()=>{
+ const watch=row(1,'F00617',{watch_rule_id:uid(301)});
+ const sent=[],claimed=new Map(),recorded=[];
+ let next=500;
+ const tick=entities=>runArrivalTick({
+  now,clock:()=>now,listActive:async()=>[watch],loadResolver:async()=>resolve,
+  acquire:async()=>({header:{timestamp:now/1000},entity:entities}),
+  delivery:{
+   authorize:async a=>a.id===watch.id,
+   claim:async(a,event)=>{
+    const key=a.watchRuleId+':'+event.tripInstanceId;
+    if(claimed.has(key))return null;
+    const id=uid(next++);claimed.set(key,id);return {id};
+   },
+   send:async(a,p)=>{
+    assert.equal(a.watchId,watch.id);assert.notEqual(a.id,watch.id);assert.equal(p.eventId,a.id);
+    sent.push(a.id);return 'provider-accepted';
+   },
+   record:async(id,status)=>recorded.push({id,status})
+  }
+ });
+ await tick([entity(1,'F00617'),entity(2,'F00617')]);
+ assert.equal(sent.length,2,'two distinct simultaneous trips');
+ await tick([entity(1,'F00617'),entity(2,'F00617'),entity(3,'F00617')]);
+ assert.equal(sent.length,3,'replays skipped, third distinct trip sent');
+ assert.equal(new Set(sent).size,3);
+ assert.equal(recorded.filter(x=>x.status==='provider-accepted').length,3);
+});
