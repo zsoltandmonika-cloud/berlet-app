@@ -1,7 +1,7 @@
-/* Conservative complex module theme. No native image or control replacement. */
+/* Quiet Luxury complex module artwork. Native interactive images and controls remain intact. */
 (function(w,d){
 'use strict';
-const root=d.documentElement,rules={"entertainment":{"selector":".hero","kind":"frame"},"nutrition":{"selector":"#nutritionApprovedHero","kind":"art"},"activity":{"selector":"#hhActivityPage191 .a191Hero","kind":"frame"},"sleep":{"selector":"#hhSleepPage .hhSleepDoctorHero","kind":"frame"},"notes":{"selector":"main>header","kind":"frame"}},path=w.location.pathname;
+const root=d.documentElement,rules={"entertainment":{"selector":".hero","kind":"band","label":"Smart Entertainment"},"nutrition":{"selector":"#nutritionApprovedHero","kind":"art","label":"Nutrition"},"activity":{"selector":"#hhActivityPage191 .a191Hero","kind":"band","label":"Activity"},"sleep":{"selector":"#hhSleepPage .hhSleepDoctorHero","kind":"band","label":"Sleep"},"notes":{"selector":"main>header","kind":"header","label":"Smart Notes"}},path=w.location.pathname;
 const id=path.includes('/activity-one/')?'activity':path.includes('/sleep-one/')?'sleep':path.includes('/smart-notes/')?'notes':path.includes('/nutrition/')?'nutrition':path.includes('/entertainment/')?'entertainment':null;
 if(!id)return;const rule=rules[id];
 let hero=null,owner='',pending=null,layer=null,generation=0,frame=0;
@@ -17,16 +17,16 @@ function sync(){
  if(h!==hero){reset();hero=h}
  if(root.dataset.shoQuietLuxury!=='on'||!hero){if(owner||pending||layer)reset();return}
  const p=profile();if(owner===p)return;reset();owner=p;root.dataset.qlComplex=id;root.dataset.qlComplexOwner=p;
- if(rule.kind!=='art')return;
- const img=new w.Image(),token=generation;pending=img;
+  const img=new w.Image(),token=generation;pending=img;
  img.alt='';img.width=1920;img.height=1080;
  img.onload=()=>{
  if(token!==generation||pending!==img||root.dataset.shoQuietLuxury!=='on'||profile()!==p||!hero?.isConnected)return;
  pending=null;if(img.naturalWidth!==1920||img.naturalHeight!==1080){root.dataset.qlComplexArt='fallback';return}
- const a=d.createElement('div'),label=d.createElement('span');a.className='ql-complex-art';a.setAttribute('aria-hidden','true');label.textContent='Nutrition';a.append(img,label);hero.prepend(a);layer=a;root.dataset.qlComplexArt=p;
+ const a=d.createElement('div'),label=d.createElement('span');a.className=rule.kind==='art'?'ql-complex-art':rule.kind==='header'?'ql-complex-header-art':'ql-complex-hero-band';a.setAttribute('aria-hidden','true');label.textContent=rule.label; if(rule.kind==='header')a.append(img);else a.append(img,label);
+  if(rule.kind==='band'){if(!hero.parentElement){root.dataset.qlComplexArt='fallback';return}hero.parentElement.insertBefore(a,hero)}else hero.prepend(a);layer=a;root.dataset.qlComplexArt=p;
  };
  img.onerror=()=>{if(token===generation&&pending===img){pending=null;root.dataset.qlComplexArt='fallback'}};
- root.dataset.qlComplexArt='loading';img.src='/berlet-app/sh9/shared/quiet-luxury-v2/heroes/nutrition-'+p+'.svg';
+ root.dataset.qlComplexArt='loading';img.src='/berlet-app/sh9/shared/quiet-luxury-v2/heroes/'+id+'-'+p+'.svg';
 }
 function schedule(){if(!frame)frame=w.requestAnimationFrame(sync)}
 function start(){

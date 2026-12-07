@@ -280,7 +280,7 @@
         "m": null,
         "z": null
       },
-      "status": "partial pilot frame/controls themed; native artwork preserved; final hero pending",
+      "status": "V2 compact companion Hero integrated; original interactive artwork retained; full replacement pending",
       "iconId": "entertainment",
       "vectorLayers": {
         "m": {
@@ -298,7 +298,12 @@
           "m": "sh9/shared/quiet-luxury-v2/heroes/entertainment-m.svg",
           "z": "sh9/shared/quiet-luxury-v2/heroes/entertainment-z.svg"
         },
-        "status": "standalone SVG candidate; not runtime integrated"
+        "status": "V2 compact companion Hero integrated; original interactive artwork retained; full replacement pending",
+        "integration": {
+          "mode": "compact-companion-band",
+          "preserveNative": true,
+          "originalRollback": true
+        }
       },
       "complexAdapter": {
         "script": "sh9/shared/quiet-luxury-complex-modules-v1.js",
@@ -403,7 +408,7 @@
         "m": null,
         "z": null
       },
-      "status": "partial pilot frame/controls themed; native artwork preserved; final hero pending",
+      "status": "V2 compact companion Hero integrated; original interactive artwork retained; full replacement pending",
       "iconId": "activity",
       "vectorLayers": {
         "m": {
@@ -422,7 +427,12 @@
           "m": "sh9/shared/quiet-luxury-v2/heroes/activity-m.svg",
           "z": "sh9/shared/quiet-luxury-v2/heroes/activity-z.svg"
         },
-        "status": "standalone SVG candidate; not runtime integrated"
+        "status": "V2 compact companion Hero integrated; original interactive artwork retained; full replacement pending",
+        "integration": {
+          "mode": "compact-companion-band",
+          "preserveNative": true,
+          "originalRollback": true
+        }
       },
       "complexAdapter": {
         "script": "sh9/shared/quiet-luxury-complex-modules-v1.js",
@@ -441,7 +451,7 @@
         "m": null,
         "z": null
       },
-      "status": "partial pilot frame/controls themed; native artwork preserved; final hero pending",
+      "status": "V2 compact companion Hero integrated; original interactive artwork retained; full replacement pending",
       "iconId": "sleep",
       "vectorLayers": {
         "m": {
@@ -460,7 +470,12 @@
           "m": "sh9/shared/quiet-luxury-v2/heroes/sleep-m.svg",
           "z": "sh9/shared/quiet-luxury-v2/heroes/sleep-z.svg"
         },
-        "status": "standalone SVG candidate; not runtime integrated"
+        "status": "V2 compact companion Hero integrated; original interactive artwork retained; full replacement pending",
+        "integration": {
+          "mode": "compact-companion-band",
+          "preserveNative": true,
+          "originalRollback": true
+        }
       },
       "complexAdapter": {
         "script": "sh9/shared/quiet-luxury-complex-modules-v1.js",
@@ -531,7 +546,7 @@
         "m": null,
         "z": null
       },
-      "status": "partial pilot frame/controls themed; native artwork preserved; final hero pending",
+      "status": "V2 decorative header artwork integrated; native controls preserved; QA pending",
       "iconId": "notes",
       "vectorLayers": {
         "m": {
@@ -550,7 +565,12 @@
           "m": "sh9/shared/quiet-luxury-v2/heroes/notes-m.svg",
           "z": "sh9/shared/quiet-luxury-v2/heroes/notes-z.svg"
         },
-        "status": "standalone SVG candidate; not runtime integrated"
+        "status": "V2 decorative header artwork integrated; native controls preserved; QA pending",
+        "integration": {
+          "mode": "decorative-header",
+          "preserveNative": true,
+          "originalRollback": true
+        }
       },
       "complexAdapter": {
         "script": "sh9/shared/quiet-luxury-complex-modules-v1.js",
@@ -1093,6 +1113,26 @@
       "preserveLinks": true,
       "excludeFromIconReplacement": true,
       "reason": "User-approved exception: all merchant brand logos retain original artwork and links across themes."
+    }
+  ],
+  "interactiveArtworkConstraints": [
+    {
+      "id": "entertainment",
+      "source": "sh9/entertainment/pixel-artwork-v3.css",
+      "reason": "Mobile hero contains baked-in navigation and category imagery; actual anchors are transparent",
+      "policy": "preserve existing image and hit regions until independently visible controls recreated"
+    },
+    {
+      "id": "activity",
+      "source": "healthhub/activity-fast/activity-engine-v3.js",
+      "reason": "Runner profile/calendar/weather/settings are image-aligned transparent buttons",
+      "policy": "preserve existing image and hit regions"
+    },
+    {
+      "id": "sleep",
+      "source": "healthhub/live-v170.js",
+      "reason": "Doctor atlas and profile hit region aligned",
+      "policy": "preserve existing image and hit regions"
     }
   ]
 }
