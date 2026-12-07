@@ -65,3 +65,6 @@ Pilot review assets:
 - No production merge or OTA. All seven release gates remain pending; NO-GO.
 
 - Shopping merchant brand artwork is protected at user request. All 12 webshop logo markup and destination URLs compared equal to main; merchant assets and links must remain original across themes. Only surrounding theme surfaces may change.
+
+## Special module dock integration
+- Shopping, Household and Notes now have opt-in canonical five-slot glass dock entry points. Native Shopping Basket/Back and Household Shopping/Finance retain their original DOM nodes, handlers and translations in a compact separate action rail. Notes editor deliberately does not mount the global dock; its footer and note tabs remain intact. No merchant logo or Cookbook source edits. Notification count reads existing core state or read-only existing local inbox; no new notification transport or permission. Real-device fit and interactions pending. NO-GO.

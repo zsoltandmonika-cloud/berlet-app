@@ -110,6 +110,18 @@
         "radiusPx": 20,
         "smartConnect": "#66E9A4",
         "preserveNotificationBadge": true
+      },
+      "specialRoutes": {
+        "routes": [
+          "shopping",
+          "household",
+          "notes"
+        ],
+        "script": "sh9/shared/quiet-luxury-special-dock-v1.js",
+        "stylesheet": "sh9/shared/quiet-luxury-special-dock-v1.css",
+        "status": "wired; fixture and browser QA pending",
+        "nativeActions": "original nodes retained; separate compact rail; Notes dock only on list screen",
+        "notifications": "existing API or read-only local inbox fallback"
       }
     }
   },
