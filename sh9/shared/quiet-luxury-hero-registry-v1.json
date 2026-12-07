@@ -208,7 +208,7 @@
         "m": null,
         "z": null
       },
-      "status": "vector-composition-preview-only; module-integration-pending",
+      "status": "v2 candidate wired in opt-in pilot; visual acceptance pending",
       "iconId": "sport",
       "vectorLayers": {
         "m": {
@@ -226,7 +226,12 @@
           "m": "sh9/shared/quiet-luxury-v2/heroes/sport-m.svg",
           "z": "sh9/shared/quiet-luxury-v2/heroes/sport-z.svg"
         },
-        "status": "standalone SVG candidate; not runtime integrated"
+        "status": "opt-in adapter wired; original art and controls retained",
+        "adapter": {
+          "script": "sh9/sport/quiet-luxury-sport-hero-v1.js",
+          "stylesheet": "sh9/sport/quiet-luxury-sport-hero-v1.css",
+          "controlledAssertions": 14
+        }
       }
     },
     {
