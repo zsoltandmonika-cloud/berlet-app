@@ -19,12 +19,13 @@ function weather(now){
  if(!Number.isFinite(at)||at>now+60000||now-at>3600000||!Number.isFinite(x.temp)||x.temp< -70||x.temp>65)return null;
  return {value:Math.round(x.temp)+'°C',condition:String(x.condition||'Weather').slice(0,24),detail:'Budapest III. · '+String(x.condition||'').slice(0,40)+' · '+String(x.source||'')};}catch(_){return null}
 }
+function reset(){d.getElementById('qlSpeed')?.remove();d.getElementById('qlWeather')?.remove();d.getElementById('qlGuardianBrand')?.remove();delete root.dataset.qlFamilyReady;}
 function paint(){
  const pack=d.getElementById('guardianTrioV845'),host=d.getElementById('guardianDevicePackLogoV1054');
  if(root.dataset.shoQuietLuxury!=='on'||root.dataset.sh9Transit==='on'){
- d.getElementById('qlSpeed')?.remove();d.getElementById('qlWeather')?.remove();d.getElementById('qlGuardianBrand')?.remove();delete root.dataset.qlFamilyReady;return;
+ reset();return;
  }
- if(!pack||!host||host.parentElement!==pack||root.dataset.hhGuardianLandscapeV1070!=='on'||!d.getElementById('guardianSmartMatchMicroV1')||!ids.every(id=>d.getElementById(id)?.parentElement===pack)){delete root.dataset.qlFamilyReady;return;}
+ if(!pack||!host||host.parentElement!==pack||root.dataset.hhGuardianLandscapeV1070!=='on'||!d.getElementById('guardianSmartMatchMicroV1')||!ids.every(id=>d.getElementById(id)?.parentElement===pack)){reset();return;}
  if(!d.getElementById('qlGuardianBrand')){
  const brand=d.createElement('div');brand.id='qlGuardianBrand';
  const icon=d.createElementNS(ns,'svg'),use=d.createElementNS(ns,'use');
