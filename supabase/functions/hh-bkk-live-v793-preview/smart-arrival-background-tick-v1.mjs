@@ -13,7 +13,39 @@ function activation(row,now){
  if(!a.enabled||!['zsolt','monika'].includes(a.profile)||!uuid(a.id)||!uuid(a.userId)||!uuid(a.deviceId)||(a.watchRuleId!==null&&!uuid(a.watchRuleId))||!pilotScope(a,now)||!['approach','arrival'].includes(a.trigger)||!Number.isFinite(a.armedAt)||!Number.isFinite(a.expiresAt)||a.armedAt>now||a.expiresAt<=now||a.expiresAt-a.armedAt>7200000)return null;
  return a;
 }
-export async function runArrivalTick({now,listActive,loadResolver,acquire,delivery,clock=Date.now,normalize=normalizeArrivalBatch}){
+// Read-only evidence counters for an already active watch; never trigger a delivery.
+export function auditArrival(rule,raw,batch,now){
+ const own=(o,k)=>o!=null&&Object.prototype.hasOwnProperty.call(o,k);
+ const routeId=rule.routeKey==='bus:260'?'2600':rule.routeKey==='tram:17'?'3170':rule.routeKey==='tram:19'?'3190':null;
+ const rows=(Array.isArray(raw?.entity)?raw.entity:[]).filter(e=>e?.vehicle?.trip?.routeId===routeId).map(e=>e.vehicle);
+ const ms=x=>{try{return Number(x?.toString())*1000}catch(_){return NaN}};
+ const fresh=v=>own(v,'timestamp')&&Number.isFinite(ms(v.timestamp))&&ms(v.timestamp)<=now&&now-ms(v.timestamp)<=30000;
+ const counts={rows:rows.length,fresh:0,serviceDate:0,direction:0,stopId:0,sequence:0,status:0,target:0,targetFresh:0,targetStopped:0,targetIncoming:0,targetTransit:0,targetDirectionConflict:0,resolved:0,resolvedTarget:0,resolvedStopped:0,resolvedIncoming:0,resolvedTransit:0};
+ for(const v of rows){
+  if(fresh(v))counts.fresh++;
+  if(own(v.trip,'startDate')&&/^\d{8}$/.test(v.trip.startDate||''))counts.serviceDate++;
+  if(own(v.trip,'directionId')&&[0,1].includes(v.trip.directionId))counts.direction++;
+  if(own(v,'stopId')&&typeof v.stopId==='string'&&v.stopId)counts.stopId++;
+  if(own(v,'currentStopSequence')&&Number.isSafeInteger(v.currentStopSequence))counts.sequence++;
+  if(own(v,'currentStatus')&&[0,1,2].includes(v.currentStatus))counts.status++;
+  if(typeof v.stopId!=='string'||v.stopId.replace(/^BKK_/,'')!==rule.stopId)continue;
+  counts.target++;if(fresh(v))counts.targetFresh++;
+  if(own(v.trip,'directionId')&&v.trip.directionId!==rule.directionId){counts.targetDirectionConflict++;continue}
+  if(own(v,'currentStatus')&&v.currentStatus===1)counts.targetStopped++;
+  if(own(v,'currentStatus')&&v.currentStatus===0)counts.targetIncoming++;
+  if(own(v,'currentStatus')&&v.currentStatus===2)counts.targetTransit++;
+ }
+ for(const v of batch?.observations||[]){
+  if(v.routeKey!==rule.routeKey)continue;counts.resolved++;
+  if(v.directionId!==rule.directionId||v.stopId!==rule.stopId)continue;counts.resolvedTarget++;
+  if(v.status==='STOPPED_AT')counts.resolvedStopped++;
+  if(v.status==='INCOMING_AT')counts.resolvedIncoming++;
+  if(v.status==='IN_TRANSIT_TO')counts.resolvedTransit++;
+ }
+ const headerAge=now-ms(raw?.header?.timestamp);
+ return {feedAgeMs:Number.isFinite(headerAge)?headerAge:null,batchAvailable:!!batch,...counts};
+}
+export async function runArrivalTick({now,listActive,loadResolver,acquire,delivery,clock=Date.now,normalize=normalizeArrivalBatch,audit}){
  const rows=await listActive(now);
  if(!Array.isArray(rows)||rows.length>MAX_ACTIVE)return {status:'activation-limit',upstream:false};
  if(!rows.length)return {status:'idle',upstream:false};
@@ -52,7 +84,9 @@ export async function runArrivalTick({now,listActive,loadResolver,acquire,delive
  const candidates=[];
  for(const {a,i} of active){
   if(observedNow>=a.expiresAt){statuses[i]='expired';continue}
-  const result=selectArrival(a,batchFor(a.routeKey),observedNow,[],!!a.watchRuleId);
+  const batch=batchFor(a.routeKey);
+  const result=selectArrival(a,batch,observedNow,[],!!a.watchRuleId);
+  if(typeof audit==='function'){try{audit({...auditArrival(a,raw,batch,observedNow),candidateCount:result.events.length,evaluation:result.status})}catch(_){}}
   statuses[i]=result.status;
   for(const event of result.events)candidates.push({a,i,event});
  }
