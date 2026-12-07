@@ -206,7 +206,7 @@ function themeStudio(root){
  const panel=d.createElement('section');panel.id='hhThemeStudioPreviewV1';
  const h=d.createElement('h3');h.textContent='🎨 SHO Theme Studio';
  const p=d.createElement('p');p.textContent='Original import · Save · Restore · Theme Pack Preview. Nincs production publish.';
- const a=d.createElement('a');a.textContent='SHO Theme Studio megnyitása';a.href='../sh9/theme-studio/';a.target='_blank';a.rel='noopener';a.style.cssText='display:inline-flex;min-height:44px;align-items:center;padding:8px 14px;border:1px solid currentColor;border-radius:10px';
+ const a=d.createElement('a');a.textContent='SHO Theme Studio megnyitása';a.href='https://zsoltandmonika-cloud.github.io/SHO-Theme-Studio/';a.target='_blank';a.rel='noopener noreferrer';a.style.cssText='display:inline-flex;min-height:44px;align-items:center;padding:8px 14px;border:1px solid currentColor;border-radius:10px';
  panel.append(h,p,a);root.append(panel);
 }
 function hideObsoleteInfo(){
