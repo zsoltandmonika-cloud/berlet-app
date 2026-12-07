@@ -12,7 +12,7 @@
         "m": null,
         "z": null
       },
-      "status": "original-logo-art-retained; new-logo-asset-pending",
+      "status": "canonical SVG logo recolor integrated on opt-in launcher; final HD artwork and runtime approval pending",
       "iconId": null,
       "vectorLayers": {
         "m": {
@@ -23,7 +23,23 @@
           "background": "sh9/shared/quiet-luxury-wave-z-v1.svg",
           "icon": null
         }
-      }
+      },
+      "logoSource": {
+        "path": "sh9/sho-preview/favicon.svg",
+        "blobSha": "9847bdd7961c1849f39389abee0661540ca18565",
+        "geometry": "preserved"
+      },
+      "logoCandidates": {
+        "m": {
+          "path": "sh9/shared/quiet-luxury-sho-logo-m-v1.svg",
+          "blobSha": "dc5628f7cf7f980b77730c104f50a80f1458c1e6"
+        },
+        "z": {
+          "path": "sh9/shared/quiet-luxury-sho-logo-z-v1.svg",
+          "blobSha": "e08ee6c869f3b3bc6d61fccfc59d919c7910b6cd"
+        }
+      },
+      "compositionCss": "sh9/shared/quiet-luxury-launcher-hero-v1.css"
     },
     {
       "id": "health",
@@ -50,7 +66,22 @@
           "icon": "health"
         }
       },
-      "layoutStatus": "document.write boot; runtime audit required"
+      "layoutStatus": "document.write boot; runtime audit required",
+      "localArtworkCandidates": {
+        "m": {
+          "file": "health-hero-rose-gold.webp",
+          "sha256": "2047e38f27ffd94a7f755a4badc4ab25510d3345d7d0bca2ea486cd7e1311801"
+        },
+        "z": {
+          "file": "health-hero-platinum-silver.webp",
+          "sha256": "e25eb4401ef60941789d2d0df3985ad44f9756a472ce8ffb6f2107c1484a0ff9"
+        },
+        "dimensions": [
+          1672,
+          941
+        ],
+        "status": "local review package only; binary upload pending; no runtime references"
+      }
     },
     {
       "id": "family-guard",
