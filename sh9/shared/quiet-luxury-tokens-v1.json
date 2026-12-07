@@ -139,5 +139,27 @@
     ],
     "preserveOriginalIds": true
   },
-  "validation": "pending"
+  "validation": "pending",
+  "launcherIconIntegration": {
+    "version": 2,
+    "status": "pilot runtime wired; visual and regression QA pending",
+    "source": "sh9/shared/quiet-luxury-v2/icons-{m,z}.svg",
+    "map": {
+      "Egészség": "health",
+      "Biztonság": "shield",
+      "Utazás": "travel",
+      "Szórakozás": "entertainment",
+      "Bevásárlás": "shopping",
+      "Sport": "sport",
+      "Wallet": "wallet",
+      "Kapcsolatok": "contacts",
+      "Életmód": "household",
+      "Táplálkozás": "nutrition",
+      "Aktivitás": "activity",
+      "Alvás": "sleep"
+    },
+    "assets": "sh9/shared/quiet-luxury-v2/tiles/{icon}-{profile}.svg",
+    "preserveNative": true,
+    "atomicProfileSwap": true
+  }
 }

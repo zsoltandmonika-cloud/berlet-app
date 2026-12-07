@@ -1,0 +1,5 @@
+/* Same tile geometry, V2 image replaces only native decorative glyph after complete load. */
+html[data-sho-quiet-luxury="on"][data-ql-launcher-icons="on"] body[data-lp-module="launcher"] .module-grid>.tile>.sym{position:relative!important;overflow:visible!important;background:transparent!important;border-color:transparent!important;box-shadow:none!important}
+html[data-sho-quiet-luxury="on"][data-ql-launcher-icons="on"] body[data-lp-module="launcher"] .module-grid>.tile>.sym>:not(.ql-launcher-v2-icon){visibility:hidden!important}
+html[data-sho-quiet-luxury="on"] body[data-lp-module="launcher"] .module-grid>.tile>.sym>.ql-launcher-v2-icon{display:none!important}
+html[data-sho-quiet-luxury="on"][data-ql-launcher-icons="on"] body[data-lp-module="launcher"] .module-grid>.tile>.sym>.ql-launcher-v2-icon{display:block!important;position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;pointer-events:none!important;visibility:visible!important}
