@@ -55,6 +55,7 @@ export function createPilotResolver(network,timetable,catalog,now){
    q.observedMs<r.firstMs-10*60000||q.observedMs>r.lastMs+2*3600000)return null;
   // v859 has no raw sequence number, so trust ONLY the explicit RT stop ID
   // after membership/direction validation; do not map seq to array offset.
-  return {routeKey:key,directionId:r.directionId,stopId:stop,tripInstanceId:id};
+  const next=r.stops[r.stops.indexOf(stop)+1];
+  return {routeKey:key,directionId:r.directionId,stopId:stop,tripInstanceId:id,nextStopId:next&&r.stops.filter(s=>s===next).length===1?next:null};
  };
 }
