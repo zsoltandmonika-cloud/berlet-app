@@ -637,7 +637,7 @@
         "m": null,
         "z": null
       },
-      "status": "inventory-only; no theme integration",
+      "status": "V2 artwork accent/frame wired; original image and native actions retained; browser QA pending",
       "vectorCandidateV2": {
         "iconId": "public-transport",
         "assets": {
@@ -645,6 +645,14 @@
           "z": "sh9/shared/quiet-luxury-v2/heroes/public-transport-z.svg"
         },
         "status": "standalone SVG candidate; not runtime integrated"
+      },
+      "integration": {
+        "script": "sh9/shared/quiet-luxury-submodule-art-v1.js",
+        "stylesheet": "sh9/shared/quiet-luxury-submodule-art-v1.css",
+        "version": 3,
+        "selector": ".transport-visual",
+        "mode": "accent",
+        "originalRollback": true
       }
     },
     {
@@ -659,7 +667,7 @@
         "m": null,
         "z": null
       },
-      "status": "inventory-only; no theme integration",
+      "status": "V2 artwork accent/frame wired; original image and native actions retained; browser QA pending",
       "vectorCandidateV2": {
         "iconId": "smart-trip",
         "assets": {
@@ -667,6 +675,14 @@
           "z": "sh9/shared/quiet-luxury-v2/heroes/smart-trip-z.svg"
         },
         "status": "standalone SVG candidate; not runtime integrated"
+      },
+      "integration": {
+        "script": "sh9/shared/quiet-luxury-submodule-art-v1.js",
+        "stylesheet": "sh9/shared/quiet-luxury-submodule-art-v1.css",
+        "version": 3,
+        "selector": ".st22-header",
+        "mode": "accent",
+        "originalRollback": true
       }
     },
     {
@@ -681,7 +697,7 @@
         "m": null,
         "z": null
       },
-      "status": "inventory-only; no theme integration",
+      "status": "V2 artwork accent/frame wired; original image and native actions retained; browser QA pending",
       "vectorCandidateV2": {
         "iconId": "bkk",
         "assets": {
@@ -689,6 +705,15 @@
           "z": "sh9/shared/quiet-luxury-v2/heroes/bkk-z.svg"
         },
         "status": "standalone SVG candidate; not runtime integrated"
+      },
+      "integration": {
+        "script": "sh9/shared/quiet-luxury-submodule-art-v1.js",
+        "stylesheet": "sh9/shared/quiet-luxury-submodule-art-v1.css",
+        "version": 3,
+        "selector": ".bkk-first-fold>figure.hero",
+        "mode": "accent",
+        "originalRollback": true,
+        "additionalRoute": "sh9/smart-travel/public-transport/bkk/grand-concept/index.html"
       }
     },
     {
@@ -703,7 +728,7 @@
         "m": null,
         "z": null
       },
-      "status": "inventory-only; no theme integration",
+      "status": "V2 artwork accent/frame wired; original image and native actions retained; browser QA pending",
       "vectorCandidateV2": {
         "iconId": "taxi",
         "assets": {
@@ -711,6 +736,15 @@
           "z": "sh9/shared/quiet-luxury-v2/heroes/taxi-z.svg"
         },
         "status": "standalone SVG candidate; not runtime integrated"
+      },
+      "integration": {
+        "script": "sh9/shared/quiet-luxury-submodule-art-v1.js",
+        "stylesheet": "sh9/shared/quiet-luxury-submodule-art-v1.css",
+        "version": 3,
+        "selector": ".reference",
+        "mode": "frame",
+        "originalRollback": true,
+        "note": "Frame only: image-aligned operator/tariff/order hit targets retained; not full Hero replacement"
       }
     },
     {

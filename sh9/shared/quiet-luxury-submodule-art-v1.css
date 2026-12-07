@@ -18,3 +18,9 @@ html[data-sho-quiet-luxury="on"][data-ql-submodule="financial-center"][data-ql-s
 html[data-sho-quiet-luxury="on"][data-ql-submodule="capital"][data-ql-submodule-art="on"] .hero.glass{background:var(--ql-sub-bg)!important}
 html[data-sho-quiet-luxury="on"][data-ql-submodule="capital"][data-ql-submodule-art="on"] .hero.glass>.ql-submodule-art{opacity:.3!important}
 html[data-sho-quiet-luxury="on"][data-ql-submodule-art="on"]:is([data-ql-submodule="home-expenses"],[data-ql-submodule="family-tasks"]) :is(.pixel-hero,.fh-hero)>.ql-submodule-art{z-index:1!important;inset:4px 4px auto auto!important;width:25%!important;height:clamp(34px,8vw,64px)!important;object-fit:contain!important;object-position:right center!important;opacity:.8!important;border-radius:8px}
+
+/* Transport originals include approved imagery and semantic controls. Small accents
+   occupy non-action corners; taxi's image-bound hit grid must not be obscured. */
+html[data-sho-quiet-luxury="on"][data-ql-submodule-art="on"] :is(.transport-visual,.st22-header):has(>.ql-submodule-art){position:relative!important;isolation:isolate;outline:1px solid var(--ql-sub-edge)!important;outline-offset:-1px}
+html[data-sho-quiet-luxury="on"][data-ql-submodule-art="on"]:is([data-ql-submodule="public-transport"],[data-ql-submodule="smart-trip"],[data-ql-submodule="bkk"],[data-ql-submodule="bkk-grand"]) .ql-submodule-art{inset:auto 4px 4px auto!important;width:25%!important;height:clamp(34px,8vw,64px)!important;object-fit:contain!important;object-position:right center!important;z-index:1!important;opacity:.8!important;border-radius:8px}
+html[data-sho-quiet-luxury="on"][data-ql-submodule="taxi"][data-ql-submodule-art="frame"] .reference{outline:2px solid var(--ql-sub-edge)!important;outline-offset:-2px;box-shadow:0 0 16px color-mix(in srgb,var(--ql-sub-edge) 26%,transparent)!important}
