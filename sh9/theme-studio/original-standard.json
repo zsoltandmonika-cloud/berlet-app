@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "id": "original",
+  "name": "Original Standard",
+  "sourceCommit": "fb112cf4fff51d8b63eb7c5d69dc44d471806046",
+  "sourceTree": "26ef013efa146a002f50460fa2cb164f86eb0384",
+  "sourcePath": "sh9/index.html",
+  "inheritLegacy": true
+}
