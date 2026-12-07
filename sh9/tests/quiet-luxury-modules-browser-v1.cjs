@@ -1,0 +1,101 @@
+'use strict';
+/* Full checked-out application browser QA, isolated origin and no live personal data.
+ * No production access, writes, credentials, service workers or external network.
+ * Reports geometry only, not text, profile names, records or screenshots. */
+const fs=require('node:fs/promises');
+const path=require('node:path');
+const {chromium}=require('playwright');
+const root=path.resolve(__dirname,'../..');
+const origin='https://quiet-luxury-qa.invalid', prefix='/berlet-app/';
+const mime={'.html':'text/html; charset=utf-8','.js':'application/javascript; charset=utf-8','.mjs':'application/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.webp':'image/webp','.avif':'image/avif','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.gif':'image/gif','.ico':'image/x-icon','.woff2':'font/woff2','.woff':'font/woff','.ttf':'font/ttf','.webmanifest':'application/manifest+json'};
+const groups={"static":[["travel","sh9/smart-travel/index.html"],["shopping","sh9/shopping/index.html"],["household","sh9/lifestyle/index.html"],["wallet","sh9/wallet/index.html"]],"complex":[["entertainment","sh9/entertainment/index.html"],["nutrition","healthhub/nutrition/index.html"],["activity","healthhub/activity-one/index.html"],["sleep","healthhub/sleep-one/index.html"]],"other":[["notes","sh9/smart-notes/index.html"],["sport","sh9/sport/index.html"],["health","healthhub/index.html"]]};
+const routes=groups[process.env.QL_GROUP];if(!routes)throw Error('Unknown QA group');
+const sizes=[[412,915],[768,1024],[1280,800]];
+const report={schema:1,scope:'actual repository HTML/CSS/JS; offline read-only; no auth or live data',cases:[]};
+async function run(browser,id,file,width,height,profile,theme){
+ const ctx=await browser.newContext({viewport:{width,height},deviceScaleFactor:1,locale:'hu-HU',timezoneId:'Europe/Budapest',reducedMotion:'reduce',serviceWorkers:'block',acceptDownloads:false});
+ let blocked=0,errors=0;
+ try{
+  await ctx.addInitScript(p=>{try{localStorage.setItem('hh-profile',p)}catch(_){}},profile);
+  await ctx.routeWebSocket('**/*',ws=>ws.close());
+  await ctx.route('**/*',async r=>{
+   const req=r.request(),u=new URL(req.url());
+   const reject=()=>{blocked++;return r.abort()};
+   if(u.origin!==origin||req.method()!=='GET'||!u.pathname.startsWith(prefix)||!['document','script','stylesheet','image','font','manifest'].includes(req.resourceType()))return reject();
+   let relative;try{relative=decodeURIComponent(u.pathname.slice(prefix.length))}catch(_){return reject()}
+   if(!/^(healthhub|sh9)\//.test(relative)||relative.split('/').some(s=>s==='..'||s==='.'||s.includes('\\')))return reject();
+   if(req.resourceType()==='document'&&relative!==file)return reject();
+   const contentType=mime[path.extname(relative).toLowerCase()];
+   if(!contentType)return reject();
+   try{const actual=await fs.realpath(path.resolve(root,relative));if(!actual.startsWith(root+path.sep))return reject();return r.fulfill({status:200,contentType,body:await fs.readFile(actual)})}catch(_){return reject()}
+  });
+  const page=await ctx.newPage();page.on('pageerror',()=>errors++);
+  await page.goto(origin+prefix+file+'?shoTheme='+theme,{waitUntil:'domcontentloaded',timeout:30000});
+  if(theme==='quietLuxury')await page.waitForFunction(()=>!!document.querySelector('[data-ql-canonical-dock="on"]'),null,{timeout:5000}).catch(()=>{});
+  if(theme==='quietLuxury')await page.waitForFunction(id=>{const s=document.documentElement.dataset;if(['travel','shopping','household','wallet'].includes(id))return s.qlModuleArt===id;if(id==='sport')return ['m','z'].includes(s.qlSportArt);if(id==='health')return ['m','z'].includes(s.qlHealthHero);if(id==='nutrition')return ['m','z'].includes(s.qlComplexArt);return s.qlComplex===id},id,{timeout:5000}).catch(()=>{});
+  await page.waitForTimeout(500);
+  const a=await page.evaluate(({id,profile,theme})=>{
+   const q=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)],r=n=>{if(!n)return null;const t=n.getBoundingClientRect();return {x:t.x,y:t.y,w:t.width,h:t.height,right:t.right,bottom:t.bottom}},visible=n=>!!n&&getComputedStyle(n).display!=='none'&&getComputedStyle(n).visibility!=='hidden'&&n.getBoundingClientRect().height>0;
+   const root=document.documentElement,ql=theme==='quietLuxury',checks={},blocked=[];
+   checks.theme=(root.dataset.shoQuietLuxury==='on')===ql;
+   checks.noHorizontalOverflow=root.scrollWidth<=innerWidth+2;
+   const dock=q('[data-ql-canonical-dock="on"]');
+   if(ql){if(!visible(dock))blocked.push('canonical dock not mounted');else{
+    const children=[...dock.children].filter(x=>visible(x)&&x.dataset.qlDockRole!=='back');
+    checks.fiveDockSlots=children.length===5;
+    checks.dockRoles=children.map(x=>x.dataset.qlDockRole).join(',')==='home,ask,sc,notifications,admin';
+    checks.dockInViewport=r(dock).x>=-2&&r(dock).right<=innerWidth+2&&r(dock).bottom<=innerHeight+2;
+    checks.dockGlass=getComputedStyle(dock).backdropFilter.includes('blur(');
+    checks.dockProfile=dock.dataset.qlDockOwner===profile;
+   }}else checks.originalNoCanonicalDock=!dock;
+   let geometry={dock:r(dock)};
+   const data=root.dataset;
+   const modules=['travel','shopping','household','wallet'];
+   const artSelector=modules.includes(id)?'.ql-module-art':id==='sport'?'.ql-sport-art':id==='health'?'.ql-health-hero-art':id==='nutrition'?'.ql-complex-art':null;
+   if(ql){
+    if(artSelector){
+     const layer=q(artSelector),img=layer?.matches('img')?layer:layer?.querySelector('img');
+     if(!layer||!img)blocked.push('candidate art did not mount');
+     else{
+      checks.imageDecoded=img.complete&&img.naturalWidth>0&&img.naturalHeight>0;
+      checks.imageProfile=modules.includes(id)?data.qlModuleOwner===profile:id==='sport'?data.qlSportArt===profile:id==='health'?data.qlHealthHero===profile:data.qlComplexArt===profile;
+      checks.decorativeOnly=layer.getAttribute('aria-hidden')==='true'&&getComputedStyle(layer).pointerEvents==='none';
+      // Health is a nested panel, so an inactive native panel is not claimed as visual acceptance.
+      if(id!=='health')checks.artVisible=visible(layer);
+      else if(!visible(layer))blocked.push('Health nested landing not visible on default entry');
+      geometry.art=r(layer);
+     }
+    }else{
+     checks.frameMounted=data.qlComplex===id&&data.qlComplexOwner===profile;
+    }
+    if(['shopping','household'].includes(id)){
+     const rail=q('nav[data-ql-special-native="on"]'),kept=rail?all('nav[data-ql-special-native="on"]>[data-ql-special-native-role="keep"]'):[];
+     checks.nativeRail=visible(rail)&&kept.length===2&&kept.every(visible);
+     if(visible(rail)&&visible(dock))checks.railNoOverlap=r(rail).bottom<=r(dock).y+2;
+     geometry.rail=r(rail);
+    }
+    if(id==='notes')checks.editorControls=!!q('#edit #save')&&!!q('#edit #paperView');
+   }else{
+    checks.originalNoArtwork=!q('.ql-module-art,.ql-sport-art,.ql-health-hero-art,.ql-complex-art');
+    checks.originalNoSpecialRail=!q('[data-ql-special-native]');
+    checks.originalNoComplex=!data.qlComplex;
+   }
+   if(id==='shopping'){
+    const logos=all('.gs-ref-store-logos .gs-ref-logo');
+    checks.twelveBrandLogos=logos.length===12&&logos.every(x=>!!x.querySelector('img[src]')&&x.getAttribute('href')?.startsWith('https://'));
+    checks.noBrandReplacement=logos.every(x=>!x.querySelector('.ql-module-art,.ql-complex-art'));
+   }
+   return {checks,blocked,geometry};
+  },{id,profile,theme});
+  return {id,width,height,profile,theme,...a,blockedRequests:blocked,pageErrors:errors};
+ }catch(_){return {id,width,height,profile,theme,checks:{navigationCompleted:false},blocked:['navigation or evaluation did not complete'],blockedRequests:blocked,pageErrors:errors}}
+ finally{await ctx.close()}
+}
+(async()=>{
+ const browser=await chromium.launch({headless:true});
+ try{for(const [id,file] of routes)for(const [width,height] of sizes)for(const profile of ['m','z'])for(const theme of ['quietLuxury','original'])report.cases.push(await run(browser,id,file,width,height,profile,theme))}
+ finally{await browser.close()}
+ const checks=report.cases.flatMap(x=>Object.values(x.checks));report.summary={cases:report.cases.length,passed:checks.filter(Boolean).length,failed:checks.filter(x=>!x).length,blockedCases:report.cases.filter(x=>x.blocked.length).length};
+ const out=path.join(root,'artifacts','quiet-luxury-qa');await fs.mkdir(out,{recursive:true});await fs.writeFile(path.join(out,'report.json'),JSON.stringify(report,null,2));
+ console.log(JSON.stringify(report.summary));for(const c of report.cases){const failed=Object.entries(c.checks).filter(([,v])=>!v).map(([k])=>k);if(failed.length||c.blocked.length)console.log(JSON.stringify({id:c.id,width:c.width,height:c.height,profile:c.profile,theme:c.theme,failed,blocked:c.blocked}));}if(report.summary.failed||report.summary.blockedCases)process.exitCode=1;
+})().catch(()=>{console.error('QA runner failed before report completion');process.exitCode=1});
