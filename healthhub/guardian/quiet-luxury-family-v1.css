@@ -19,3 +19,19 @@ html[data-sho-quiet-luxury="on"][data-ql-family-ready="on"][data-hh-guardian-lan
 html[data-sho-quiet-luxury="on"][data-ql-family-ready="on"] .ql-extra-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;color:var(--ql-highlight);font:600 10px/1.1 system-ui;gap:2px;overflow:hidden}
 .ql-extra-tile svg{width:24px;height:24px;color:var(--ql-primary)}.ql-extra-tile strong{font-size:11px;white-space:nowrap}.ql-extra-tile small{font-size:9px}
 html[data-sho-quiet-luxury="on"][data-ql-family-ready="on"] .guardian-hero>#guardianProfileSwitch.guardian-standard-profile{position:relative!important;inset:auto!important;align-self:start!important}
+
+/* Full-width Smart Match: keep existing live link, transfer badge and urgency semantics. */
+html[data-sho-quiet-luxury="on"][data-ql-family-ready="on"][data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054 #guardianSmartMatchMicroV1{
+ padding:6px 9px!important;border-radius:12px!important;
+}
+html[data-sho-quiet-luxury="on"][data-ql-family-ready="on"][data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054 #guardianSmartMatchMicroV1[data-departure-first="on"] .hh-smm-core-v2{
+ --sm-time-size:clamp(20px,7vw,34px);--sm-label-size:clamp(10px,3vw,15px);
+}
+html[data-sho-quiet-luxury="on"][data-ql-family-ready="on"][data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054 #guardianSmartMatchMicroV1[data-departure-first="on"] .hh-smm-route-v1{
+ font-size:clamp(13px,4vw,20px)!important;
+}
+html[data-sho-quiet-luxury="on"][data-ql-family-ready="on"][data-hh-device-pack-live-v1056="on"] #guardianDevicePackLogoV1054 #guardianSmartMatchMicroV1[data-departure-first="on"] .hh-smm-top-v2{display:flex!important}
+html[data-sho-quiet-luxury="on"][data-ql-family-ready="on"] .guardian-hero #guardianTrioV845 .ql-extra-tile small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:340px){
+ html[data-sho-quiet-luxury="on"][data-ql-family-ready="on"][data-hh-guardian-landscape-v1070="on"] body .shell .guardian-hero>#guardianTrioV845>#guardianDevicePackLogoV1054{display:flex!important}
+}
