@@ -1,0 +1,21 @@
+/* Opt-in only; existing nodes/handlers and map untouched. */
+html[data-sho-quiet-luxury="on"][data-ql-family-ready="on"]:not([data-sh9-transit="on"]) body .shell .guardian-hero{
+ background:radial-gradient(ellipse at 75% 0%,var(--ql-surface),transparent 70%),var(--ql-bg)!important;
+ height:auto!important;min-height:0!important;max-height:none!important;aspect-ratio:auto!important;overflow:visible!important;
+ display:flex!important;flex-direction:column!important;padding:5px!important;gap:4px!important;
+}
+html[data-sho-quiet-luxury="on"][data-ql-family-ready="on"] .guardian-hero :is(.guardian-hero-monitor,.guardian-hero-overlay){display:none!important}
+html[data-sho-quiet-luxury="on"][data-ql-family-ready="on"] .guardian-hero::before,html[data-sho-quiet-luxury="on"][data-ql-family-ready="on"] .guardian-hero::after{background-image:none!important;pointer-events:none!important}
+html[data-sho-quiet-luxury="on"][data-ql-family-ready="on"][data-hh-device-pack-live-v1056="on"][data-hh-guardian-landscape-v1070="on"] body .shell .guardian-hero>#guardianTrioV845{
+ position:relative!important;inset:auto!important;width:100%!important;height:auto!important;max-height:none!important;min-height:0!important;
+ display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;grid-template-rows:112px repeat(2,minmax(48px,auto))!important;gap:4px!important;padding:4px!important;background:var(--ql-glass)!important;border-color:var(--ql-edge)!important;box-shadow:var(--ql-shadow)!important;overflow:visible!important;
+}
+html[data-sho-quiet-luxury="on"][data-ql-family-ready="on"][data-hh-guardian-landscape-v1070="on"] body .shell .guardian-hero>#guardianTrioV845>#guardianDevicePackLogoV1054{
+ grid-column:1/-1!important;grid-row:1!important;min-height:112px!important;background:var(--ql-glass)!important;border:1px solid var(--ql-edge)!important;border-radius:12px!important;pointer-events:auto!important;
+}
+html[data-sho-quiet-luxury="on"][data-ql-family-ready="on"][data-hh-guardian-landscape-v1070="on"] body .shell .guardian-hero>#guardianTrioV845>:is(.guardian-battery-v841,.hh-guardian-card-v845,.hh-device-pack-signal-v1053,.ql-extra-tile){
+ background:var(--ql-glass)!important;border:1px solid var(--ql-edge)!important;border-radius:10px!important;box-shadow:var(--ql-shadow)!important;min-height:48px!important;grid-column:auto!important;grid-row:auto!important;
+}
+html[data-sho-quiet-luxury="on"][data-ql-family-ready="on"] .ql-extra-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;color:var(--ql-highlight);font:600 10px/1.1 system-ui;gap:2px;overflow:hidden}
+.ql-extra-tile svg{width:24px;height:24px;color:var(--ql-primary)}.ql-extra-tile strong{font-size:11px;white-space:nowrap}.ql-extra-tile small{font-size:9px}
+html[data-sho-quiet-luxury="on"][data-ql-family-ready="on"] .guardian-hero>#guardianProfileSwitch.guardian-standard-profile{position:relative!important;inset:auto!important;align-self:start!important}
