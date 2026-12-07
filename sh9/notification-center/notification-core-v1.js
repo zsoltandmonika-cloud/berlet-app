@@ -30,6 +30,10 @@ const builtin=[
   {key:'transfer',group:{hu:'Csatlakozás',en:'Transfers'},name:{hu:'Átszállás közeledik',en:'Upcoming transfer'}},
   {key:'change',group:{hu:'Forgalom',en:'Disruptions'},name:{hu:'Menetrendi változás',en:'Schedule change'}}
  ]},
+ {id:'smartarrival',name:{hu:'SmartArrival',en:'SmartArrival'},icon:'bus-front',events:[
+  {key:'arrival',group:{hu:'Járatfigyelés',en:'Arrival monitoring'},name:{hu:'Járatérkezés',en:'Vehicle arrival'}},
+  {key:'approach',group:{hu:'Járatfigyelés',en:'Arrival monitoring'},name:{hu:'Járat közeledik',en:'Vehicle approaching'}}
+ ]},
  {id:'tasks',name:{hu:'Feladatok',en:'Tasks'},icon:'list-checks',events:[
   {key:'new',group:{hu:'Családi feladatok',en:'Family tasks'},name:{hu:'Új feladat érkezett',en:'New task received'}},
   {key:'due',group:{hu:'Határidők',en:'Deadlines'},name:{hu:'Feladat határideje',en:'Task due soon'},settings:[{key:'leadMinutes',kind:'select',options:[15,60,1440],default:60,unit:'perc'}]},
@@ -191,6 +195,63 @@ function publish(payload){
  try{w.dispatchEvent(new CustomEvent('sho:notification-received',{detail:{profile:p,id:item.id,type:item.type}}))}catch(_){}
  return item;
 }
+/* Import only the authenticated push's addressed profile, never the active UI profile.
+   Existing local SmartArrival drafts supply the user-defined text. The system push
+   already makes sound, so importing its history does not play a second chime. */
+function arrivalInboxItem(event){
+ const uuid=s=>typeof s==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(s);
+ if(!event||event.pending!==1||!uuid(event.eventId)||!uuid(event.ruleId)||
+ !['zsolt','monika'].includes(event.profile)||!['bus:260','tram:17','tram:19'].includes(event.routeKey)||
+ ![0,1].includes(event.directionId)||typeof event.stopId!=='string'||!/^[A-Za-z0-9]{1,50}$/.test(event.stopId)||
+ !['arrival','approach'].includes(event.trigger)||!Number.isSafeInteger(event.observedAt)||event.observedAt<=0||event.observedAt>Date.now())return null;
+ const p=profile(event.profile),drafts=read('sho-arrival-drafts-v1-'+event.profile,[]);
+ const draft=(Array.isArray(drafts)?drafts:[]).find(x=>x?.activationId===event.ruleId&&x.routeKey===event.routeKey&&x.direction===event.directionId&&x.stopId===event.stopId&&x.trigger===event.trigger);
+ const line=event.routeKey.split(':')[1],tram=event.routeKey.startsWith('tram:'),route=cleanLabel(draft?.routeLabel||line+' · '+(tram?'Villamos':'Busz'),80);
+ const stop=cleanLabel(draft?.stopName||event.stopId,150),approach=event.trigger==='approach',english=rawGet('sh9-language-v1')==='en';
+ const title=cleanLabel(draft?.customTitle,80)||((tram?'🚋 ':'🚌 ')+route+' · '+(english?(approach?'Approaching':'Arrived'):(approach?'Közeledik':'Megérkezett')));
+ const message=cleanLabel(draft?.customMessage,240)||(english?route+(approach?' approaching ':' arrived at ')+stop+'.':route+(approach?' közeledik a megállóhoz: ':' megérkezett ide: ')+stop+'.');
+ return {id:'sho-arrival-'+event.eventId,profile:p,type:'smartarrival.'+event.trigger,title,message,createdAt:event.observedAt,readAt:0,targetUrl:'',dedupeKey:'arrival:'+event.eventId,demo:false};
+}
+function arrivalInboxDb(){
+ return new Promise((resolve,reject)=>{
+  const req=w.indexedDB.open('sho-arrival-inbox-v1',1);
+  req.onupgradeneeded=()=>{req.result.createObjectStore('events',{keyPath:'eventId'}).createIndex('pending','pending')};
+  req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);req.onblocked=()=>reject(Error('inbox blocked'));
+ });
+}
+let arrivalImportRunning=false,arrivalImportAgain=false;
+async function importArrivalInbox(){
+ if(!w.indexedDB)return;
+ if(arrivalImportRunning){arrivalImportAgain=true;return}
+ arrivalImportRunning=true;
+ try{
+  do{
+   arrivalImportAgain=false;
+   const db=await arrivalInboxDb();let changed=false;
+   try{await new Promise((resolve,reject)=>{
+    // Readwrite transaction serializes imports across tabs. Commit receipts only
+    // after durable localStorage write; failed writes remain pending for retry.
+    const tx=db.transaction('events','readwrite'),store=tx.objectStore('events'),req=store.index('pending').getAll(1);
+    req.onsuccess=()=>{
+     const groups=new Map();
+     for(const event of req.result||[]){
+      const item=arrivalInboxItem(event);if(!item)continue;
+      if(!groups.has(item.profile))groups.set(item.profile,[]);
+      groups.get(item.profile).push({event,item});
+     }
+     for(const [p,entries] of groups){
+      const items=inbox(p),ids=new Set(items.map(x=>x.id)),fresh=entries.filter(x=>!ids.has(x.item.id)).map(x=>x.item);
+      if(fresh.length&&!rawSet(inboxKey(p),JSON.stringify([...fresh,...items].sort((a,b)=>b.createdAt-a.createdAt).slice(0,80))))continue;
+      for(const {event} of entries)store.put({eventId:event.eventId});
+      if(fresh.length)changed=true;
+     }
+    };
+    tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);
+   })}finally{db.close()}
+   if(changed)signal();
+  }while(arrivalImportAgain);
+ }catch(_){}finally{arrivalImportRunning=false}
+}
 function markRead(p,id){
  const items=inbox(p);const item=items.find(x=>x.id===id);
  if(!item||item.readAt)return false;
@@ -221,4 +282,11 @@ function acknowledge(p){rawSet(ackKey(p),String(Date.now()));signal()}
 w.SHO_NOTIFICATION_CORE_V1=Object.freeze({version:1,profile,definitions:defs,modules:moduleList,registerModule,preference,updatePreference,
  list:all,state,publish,markRead,markAllRead,removeNotification,clearRead,clearAll,acknowledge,safeHref,moduleTarget,resolveTarget,soundEnabled,setSoundEnabled});
 w.addEventListener?.('storage',e=>{if(e.key?.startsWith(PREFIX)||e.key===PROFILE_KEY)signal()});
+if(w.indexedDB){
+ w.navigator?.serviceWorker?.addEventListener?.('message',e=>{if(e.data?.kind==='sho-arrival-inbox-v1')void importArrivalInbox()});
+ w.addEventListener?.('pageshow',()=>void importArrivalInbox());
+ w.addEventListener?.('focus',()=>void importArrivalInbox());
+ w.document?.addEventListener?.('visibilitychange',()=>{if(w.document.visibilityState==='visible')void importArrivalInbox()});
+ void importArrivalInbox();
+}
 })(window);
