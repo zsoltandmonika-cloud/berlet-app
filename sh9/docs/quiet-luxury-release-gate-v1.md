@@ -56,3 +56,5 @@ Pilot review assets:
 
 ## Complex module pilot
 - Nutrition opt-in candidate overlay with dimension and profile-race guards. Entertainment, Activity, Sleep, Smart Notes: conservative opt-in frame/heading/top-dock skin only; original images and embedded controls retained. These four are partial integrations, not complete Hero replacements. Dynamic mount detection and Notes-specific profile handling added. No changes to data engines or paper view. Browser acceptance pending. NO-GO.
+
+- Complex adapter source fixture: 42/42 assertions passed (Nutrition 14, four frame modules 7 each), JS blob 93437fd47ff7c009abb624a8ebb6717946e2ec12. Dynamic mount, profile selection, no native image replacement for frame modules, missing/wrong-size Nutrition fallback, stale load and rollback covered. This is not browser acceptance. 13/13 tracked main module entry points now contain full or partial theme integration, not 13/13 completed artwork. Contacts remains a separate unresolved registry entry. All seven release gates remain unvalidated.
