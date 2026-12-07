@@ -1,0 +1,94 @@
+{
+  "version": 1,
+  "defaultTheme": "original",
+  "themes": {
+    "original": {
+      "inheritLegacy": true
+    },
+    "quietLuxury": {
+      "profiles": {
+        "m": {
+          "name": "Rose Gold",
+          "background": "#191417",
+          "surface": "#39282B",
+          "primary": "#D4A195",
+          "highlight": "#F4D6CB",
+          "edge": "#C99B89",
+          "glow": "#E8B4A0",
+          "text": "#FFF5F0",
+          "muted": "#D8B8AD"
+        },
+        "z": {
+          "name": "Platinum Silver",
+          "background": "#111720",
+          "surface": "#303A47",
+          "primary": "#C4CDD8",
+          "highlight": "#EEF2F6",
+          "edge": "#AEBAC8",
+          "glow": "#D7E4F2",
+          "text": "#F4F7FA",
+          "muted": "#B9C4D0"
+        }
+      }
+    }
+  },
+  "semantic": {
+    "success": "#70D99A",
+    "warning": "#F4C76A",
+    "danger": "#F16C78",
+    "unknown": "#9299A3",
+    "bluetooth": "#79BFFF"
+  },
+  "spacing": [
+    4,
+    8,
+    12,
+    16,
+    24
+  ],
+  "radius": [
+    8,
+    12,
+    18,
+    24
+  ],
+  "iconRegistry": {
+    "status": "planned",
+    "format": "svg",
+    "preserveCanonicalNavigation": true
+  },
+  "hero": {
+    "status": "inventory-pending",
+    "masterArtwork": [
+      1920,
+      1080
+    ],
+    "allowAspectOverrides": true
+  },
+  "navigation": {
+    "source": "sh9/shared/sh9-golden-bottom-nav-v924.js",
+    "roles": [
+      "home",
+      "ask",
+      "smart-connect",
+      "notifications",
+      "admin"
+    ],
+    "preserveHandlers": true
+  },
+  "familyGuard": {
+    "route": "healthhub/guardian/",
+    "layout": {
+      "smartMatch": "full-width",
+      "columns": 5,
+      "rows": 2,
+      "tiles": 10
+    },
+    "additionalTiles": [
+      "live-speed",
+      "current-weather"
+    ],
+    "preserveOriginalIds": true
+  },
+  "validation": "pending"
+}
