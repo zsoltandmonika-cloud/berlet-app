@@ -140,3 +140,5 @@ Pilot review assets:
 
 ## Final inventoried submodule artwork batch
 - Smart Match decorative low-opacity background (explicit pinned profile takes priority), Digital Health decorative image layer only (clock and metrics unchanged), Smart Connect compact header (existing green communication functions, favorites and cloud actions unchanged). 19/19 inventoried submodules have full or partial theme wiring; Taxi frame only and other documented partial integrations remain. This is not complete coverage of every repository route or final HD artwork acceptance. Existing native navigation retained; no auth, data, communications, schedule or transport changes. Browser QA pending. NO-GO.
+
+- Added finalModules browser QA group (36 cases; 372 planned total), strictly permitting staging/smart-connect static files in existing isolated route handler. Checks decoded art, theme/profile, native Smart Match time/delay/countdown, Digital Health clock and original image, Smart Connect favorite/import controls and native logo, Original restoration. No real messages, calls, GPS, health or cloud access; actual control actions untested. QA pending.
