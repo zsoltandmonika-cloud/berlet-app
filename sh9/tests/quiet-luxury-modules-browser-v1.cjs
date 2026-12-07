@@ -31,6 +31,11 @@ async function run(browser,id,file,width,height,profile,theme){
   });
   const page=await ctx.newPage();page.on('pageerror',()=>errors++);
   await page.goto(origin+prefix+file+'?shoTheme='+theme,{waitUntil:'domcontentloaded',timeout:30000});
+  if(id==='health'){
+   await page.waitForSelector('#home.on .hhpg-tile[data-key="health"]',{state:'visible',timeout:20000});
+   await page.locator('#home.on .hhpg-tile[data-key="health"]').click({timeout:5000});
+   await page.waitForSelector('#health.on',{state:'visible',timeout:10000});
+  }
   if(theme==='quietLuxury')await page.waitForFunction(()=>!!document.querySelector('[data-ql-canonical-dock="on"]'),null,{timeout:5000}).catch(()=>{});
   if(theme==='quietLuxury')await page.waitForFunction(id=>{const s=document.documentElement.dataset;if(['travel','shopping','household','wallet'].includes(id))return s.qlModuleArt===id;if(id==='sport')return ['m','z'].includes(s.qlSportArt);if(id==='health')return ['m','z'].includes(s.qlHealthHero);if(id==='nutrition')return ['m','z'].includes(s.qlComplexArt);return s.qlComplex===id},id,{timeout:5000}).catch(()=>{});
   await page.waitForTimeout(500);
@@ -46,7 +51,7 @@ async function run(browser,id,file,width,height,profile,theme){
     checks.dockRoles=children.map(x=>x.dataset.qlDockRole).join(',')==='home,ask,sc,notifications,admin';
     checks.dockInViewport=r(dock).x>=-2&&r(dock).right<=innerWidth+2&&r(dock).bottom<=innerHeight+2;
     checks.dockGlass=getComputedStyle(dock).backdropFilter.includes('blur(');
-    checks.dockProfile=dock.dataset.qlDockOwner===profile;
+    checks.dockProfile=dock.dataset.qlDockOwner===(id==='notes'?root.dataset.notesProfile:profile);
    }}else checks.originalNoCanonicalDock=!dock;
    let geometry={dock:r(dock)};
    const data=root.dataset;
@@ -62,11 +67,11 @@ async function run(browser,id,file,width,height,profile,theme){
       checks.decorativeOnly=layer.getAttribute('aria-hidden')==='true'&&getComputedStyle(layer).pointerEvents==='none';
       // Health is a nested panel, so an inactive native panel is not claimed as visual acceptance.
       if(id!=='health')checks.artVisible=visible(layer);
-      else if(!visible(layer))blocked.push('Health nested landing not visible on default entry');
+      else checks.healthLandingVisible=visible(q('#health.on'))&&visible(layer);
       geometry.art=r(layer);
      }
     }else{
-     checks.frameMounted=data.qlComplex===id&&data.qlComplexOwner===profile;
+     checks.frameMounted=data.qlComplex===id&&data.qlComplexOwner===(id==='notes'?data.notesProfile:profile);
     }
     if(['shopping','household'].includes(id)){
      const rail=q('nav[data-ql-special-native="on"]'),kept=rail?all('nav[data-ql-special-native="on"]>[data-ql-special-native-role="keep"]'):[];
@@ -74,7 +79,11 @@ async function run(browser,id,file,width,height,profile,theme){
      if(visible(rail)&&visible(dock))checks.railNoOverlap=r(rail).bottom<=r(dock).y+2;
      geometry.rail=r(rail);
     }
-    if(id==='notes')checks.editorControls=!!q('#edit #save')&&!!q('#edit #paperView');
+    if(id==='notes'){
+     checks.editorControls=!!q('#edit #save')&&!!q('#edit #paperView');
+     checks.nativeProfileValid=['m','z'].includes(data.notesProfile);
+     checks.offlineProfileSwitchDisabled=q('#profileSwitch')?.disabled===true;
+    }
    }else{
     checks.originalNoArtwork=!q('.ql-module-art,.ql-sport-art,.ql-health-hero-art,.ql-complex-art');
     checks.originalNoSpecialRail=!q('[data-ql-special-native]');
@@ -85,7 +94,7 @@ async function run(browser,id,file,width,height,profile,theme){
     checks.twelveBrandLogos=logos.length===12&&logos.every(x=>!!x.querySelector('img[src]')&&x.getAttribute('href')?.startsWith('https://'));
     checks.noBrandReplacement=logos.every(x=>!x.querySelector('.ql-module-art,.ql-complex-art'));
    }
-   return {checks,blocked,geometry};
+   return {checks,blocked,geometry,limitations:id==='notes'?['Authenticated Notes profile selection and data access not tested; theme follows native offline profile']:[]};
   },{id,profile,theme});
   return {id,width,height,profile,theme,...a,blockedRequests:blocked,pageErrors:errors};
  }catch(_){return {id,width,height,profile,theme,checks:{navigationCompleted:false},blocked:['navigation or evaluation did not complete'],blockedRequests:blocked,pageErrors:errors}}
