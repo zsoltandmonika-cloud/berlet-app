@@ -1,0 +1,388 @@
+{
+  "version": 2,
+  "status": "review-candidates; not final 3D approval",
+  "sourceSpriteSha": "57cbee4f3a9e36adde857cc896c2a831da0bfb24",
+  "coordinateSystem": "64 x 64 glyph / 256 x 256 glass emblem; 1920 x 1080 master hero; labels remain HTML",
+  "profiles": {
+    "m": {
+      "name": "Rose Gold",
+      "iconSprite": "sh9/shared/quiet-luxury-v2/icons-m.svg"
+    },
+    "z": {
+      "name": "Platinum Silver",
+      "iconSprite": "sh9/shared/quiet-luxury-v2/icons-z.svg"
+    }
+  },
+  "modules": [
+    {
+      "id": "family-guard",
+      "iconId": "family",
+      "route": "healthhub/guardian/",
+      "assets": {
+        "m": "sh9/shared/quiet-luxury-v2/heroes/family-guard-m.svg",
+        "z": "sh9/shared/quiet-luxury-v2/heroes/family-guard-z.svg"
+      },
+      "status": "standalone SVG candidate; not runtime integrated"
+    },
+    {
+      "id": "travel",
+      "iconId": "travel",
+      "route": "sh9/smart-travel/",
+      "assets": {
+        "m": "sh9/shared/quiet-luxury-v2/heroes/travel-m.svg",
+        "z": "sh9/shared/quiet-luxury-v2/heroes/travel-z.svg"
+      },
+      "status": "standalone SVG candidate; not runtime integrated"
+    },
+    {
+      "id": "shopping",
+      "iconId": "shopping",
+      "route": "sh9/shopping/",
+      "assets": {
+        "m": "sh9/shared/quiet-luxury-v2/heroes/shopping-m.svg",
+        "z": "sh9/shared/quiet-luxury-v2/heroes/shopping-z.svg"
+      },
+      "status": "standalone SVG candidate; not runtime integrated"
+    },
+    {
+      "id": "sport",
+      "iconId": "sport",
+      "route": "sh9/sport/",
+      "assets": {
+        "m": "sh9/shared/quiet-luxury-v2/heroes/sport-m.svg",
+        "z": "sh9/shared/quiet-luxury-v2/heroes/sport-z.svg"
+      },
+      "status": "standalone SVG candidate; not runtime integrated"
+    },
+    {
+      "id": "entertainment",
+      "iconId": "entertainment",
+      "route": "sh9/entertainment/",
+      "assets": {
+        "m": "sh9/shared/quiet-luxury-v2/heroes/entertainment-m.svg",
+        "z": "sh9/shared/quiet-luxury-v2/heroes/entertainment-z.svg"
+      },
+      "status": "standalone SVG candidate; not runtime integrated"
+    },
+    {
+      "id": "household",
+      "iconId": "household",
+      "route": "sh9/lifestyle/",
+      "assets": {
+        "m": "sh9/shared/quiet-luxury-v2/heroes/household-m.svg",
+        "z": "sh9/shared/quiet-luxury-v2/heroes/household-z.svg"
+      },
+      "status": "standalone SVG candidate; not runtime integrated"
+    },
+    {
+      "id": "nutrition",
+      "iconId": "nutrition",
+      "route": "healthhub/nutrition/",
+      "assets": {
+        "m": "sh9/shared/quiet-luxury-v2/heroes/nutrition-m.svg",
+        "z": "sh9/shared/quiet-luxury-v2/heroes/nutrition-z.svg"
+      },
+      "status": "standalone SVG candidate; not runtime integrated"
+    },
+    {
+      "id": "activity",
+      "iconId": "activity",
+      "route": "healthhub/activity-one/",
+      "assets": {
+        "m": "sh9/shared/quiet-luxury-v2/heroes/activity-m.svg",
+        "z": "sh9/shared/quiet-luxury-v2/heroes/activity-z.svg"
+      },
+      "status": "standalone SVG candidate; not runtime integrated"
+    },
+    {
+      "id": "sleep",
+      "iconId": "sleep",
+      "route": "healthhub/sleep-one/",
+      "assets": {
+        "m": "sh9/shared/quiet-luxury-v2/heroes/sleep-m.svg",
+        "z": "sh9/shared/quiet-luxury-v2/heroes/sleep-z.svg"
+      },
+      "status": "standalone SVG candidate; not runtime integrated"
+    },
+    {
+      "id": "wallet",
+      "iconId": "wallet",
+      "route": "sh9/wallet/",
+      "assets": {
+        "m": "sh9/shared/quiet-luxury-v2/heroes/wallet-m.svg",
+        "z": "sh9/shared/quiet-luxury-v2/heroes/wallet-z.svg"
+      },
+      "status": "standalone SVG candidate; not runtime integrated"
+    },
+    {
+      "id": "notes",
+      "iconId": "notes",
+      "route": "sh9/smart-notes/",
+      "assets": {
+        "m": "sh9/shared/quiet-luxury-v2/heroes/notes-m.svg",
+        "z": "sh9/shared/quiet-luxury-v2/heroes/notes-z.svg"
+      },
+      "status": "standalone SVG candidate; not runtime integrated"
+    },
+    {
+      "id": "contacts",
+      "iconId": "contacts",
+      "route": null,
+      "assets": {
+        "m": "sh9/shared/quiet-luxury-v2/heroes/contacts-m.svg",
+        "z": "sh9/shared/quiet-luxury-v2/heroes/contacts-z.svg"
+      },
+      "status": "standalone SVG candidate; not runtime integrated"
+    },
+    {
+      "id": "public-transport",
+      "iconId": "public-transport",
+      "route": "sh9/smart-travel/public-transport/",
+      "assets": {
+        "m": "sh9/shared/quiet-luxury-v2/heroes/public-transport-m.svg",
+        "z": "sh9/shared/quiet-luxury-v2/heroes/public-transport-z.svg"
+      },
+      "status": "standalone SVG candidate; not runtime integrated"
+    },
+    {
+      "id": "smart-trip",
+      "iconId": "smart-trip",
+      "route": "sh9/smart-travel/public-transport/smart-trip/",
+      "assets": {
+        "m": "sh9/shared/quiet-luxury-v2/heroes/smart-trip-m.svg",
+        "z": "sh9/shared/quiet-luxury-v2/heroes/smart-trip-z.svg"
+      },
+      "status": "standalone SVG candidate; not runtime integrated"
+    },
+    {
+      "id": "bkk",
+      "iconId": "bkk",
+      "route": "sh9/smart-travel/public-transport/bkk/",
+      "assets": {
+        "m": "sh9/shared/quiet-luxury-v2/heroes/bkk-m.svg",
+        "z": "sh9/shared/quiet-luxury-v2/heroes/bkk-z.svg"
+      },
+      "status": "standalone SVG candidate; not runtime integrated"
+    },
+    {
+      "id": "taxi",
+      "iconId": "taxi",
+      "route": "sh9/smart-travel/taxi/",
+      "assets": {
+        "m": "sh9/shared/quiet-luxury-v2/heroes/taxi-m.svg",
+        "z": "sh9/shared/quiet-luxury-v2/heroes/taxi-z.svg"
+      },
+      "status": "standalone SVG candidate; not runtime integrated"
+    },
+    {
+      "id": "my-trips",
+      "iconId": "my-trips",
+      "route": "sh9/smart-travel/my-trips/",
+      "assets": {
+        "m": "sh9/shared/quiet-luxury-v2/heroes/my-trips-m.svg",
+        "z": "sh9/shared/quiet-luxury-v2/heroes/my-trips-z.svg"
+      },
+      "status": "standalone SVG candidate; not runtime integrated"
+    },
+    {
+      "id": "book-studio",
+      "iconId": "book-studio",
+      "route": "sh9/entertainment/book-studio/",
+      "assets": {
+        "m": "sh9/shared/quiet-luxury-v2/heroes/book-studio-m.svg",
+        "z": "sh9/shared/quiet-luxury-v2/heroes/book-studio-z.svg"
+      },
+      "status": "standalone SVG candidate; not runtime integrated"
+    },
+    {
+      "id": "culture",
+      "iconId": "culture",
+      "route": "sh9/entertainment/kultura/",
+      "assets": {
+        "m": "sh9/shared/quiet-luxury-v2/heroes/culture-m.svg",
+        "z": "sh9/shared/quiet-luxury-v2/heroes/culture-z.svg"
+      },
+      "status": "standalone SVG candidate; not runtime integrated"
+    },
+    {
+      "id": "media-center",
+      "iconId": "media-center",
+      "route": "sh9/entertainment/media-center/",
+      "assets": {
+        "m": "sh9/shared/quiet-luxury-v2/heroes/media-center-m.svg",
+        "z": "sh9/shared/quiet-luxury-v2/heroes/media-center-z.svg"
+      },
+      "status": "standalone SVG candidate; not runtime integrated"
+    },
+    {
+      "id": "events",
+      "iconId": "events",
+      "route": "sh9/entertainment/rendezvenyek/",
+      "assets": {
+        "m": "sh9/shared/quiet-luxury-v2/heroes/events-m.svg",
+        "z": "sh9/shared/quiet-luxury-v2/heroes/events-z.svg"
+      },
+      "status": "standalone SVG candidate; not runtime integrated"
+    },
+    {
+      "id": "financial-center",
+      "iconId": "financial-center",
+      "route": "sh9/lifestyle/financial-center/",
+      "assets": {
+        "m": "sh9/shared/quiet-luxury-v2/heroes/financial-center-m.svg",
+        "z": "sh9/shared/quiet-luxury-v2/heroes/financial-center-z.svg"
+      },
+      "status": "standalone SVG candidate; not runtime integrated"
+    },
+    {
+      "id": "home-expenses",
+      "iconId": "home-expenses",
+      "route": "sh9/lifestyle/lakas-fizetnivalok/",
+      "assets": {
+        "m": "sh9/shared/quiet-luxury-v2/heroes/home-expenses-m.svg",
+        "z": "sh9/shared/quiet-luxury-v2/heroes/home-expenses-z.svg"
+      },
+      "status": "standalone SVG candidate; not runtime integrated"
+    },
+    {
+      "id": "capital",
+      "iconId": "capital",
+      "route": "sh9/lifestyle/lena-capital/",
+      "assets": {
+        "m": "sh9/shared/quiet-luxury-v2/heroes/capital-m.svg",
+        "z": "sh9/shared/quiet-luxury-v2/heroes/capital-z.svg"
+      },
+      "status": "standalone SVG candidate; not runtime integrated"
+    },
+    {
+      "id": "smart-home",
+      "iconId": "smart-home",
+      "route": "sh9/lifestyle/smart-home/",
+      "assets": {
+        "m": "sh9/shared/quiet-luxury-v2/heroes/smart-home-m.svg",
+        "z": "sh9/shared/quiet-luxury-v2/heroes/smart-home-z.svg"
+      },
+      "status": "standalone SVG candidate; not runtime integrated"
+    },
+    {
+      "id": "family-tasks",
+      "iconId": "family-tasks",
+      "route": "sh9/family-hub/",
+      "assets": {
+        "m": "sh9/shared/quiet-luxury-v2/heroes/family-tasks-m.svg",
+        "z": "sh9/shared/quiet-luxury-v2/heroes/family-tasks-z.svg"
+      },
+      "status": "standalone SVG candidate; not runtime integrated"
+    },
+    {
+      "id": "intelligence-center",
+      "iconId": "intelligence-center",
+      "route": "sh9/lena-intelligence-center/",
+      "assets": {
+        "m": "sh9/shared/quiet-luxury-v2/heroes/intelligence-center-m.svg",
+        "z": "sh9/shared/quiet-luxury-v2/heroes/intelligence-center-z.svg"
+      },
+      "status": "standalone SVG candidate; not runtime integrated"
+    },
+    {
+      "id": "notifications",
+      "iconId": "notifications",
+      "route": "sh9/notification-center/",
+      "assets": {
+        "m": "sh9/shared/quiet-luxury-v2/heroes/notifications-m.svg",
+        "z": "sh9/shared/quiet-luxury-v2/heroes/notifications-z.svg"
+      },
+      "status": "standalone SVG candidate; not runtime integrated"
+    },
+    {
+      "id": "smart-match",
+      "iconId": "smart-match",
+      "route": "healthhub/guardian/smart-260-connect/",
+      "assets": {
+        "m": "sh9/shared/quiet-luxury-v2/heroes/smart-match-m.svg",
+        "z": "sh9/shared/quiet-luxury-v2/heroes/smart-match-z.svg"
+      },
+      "status": "standalone SVG candidate; not runtime integrated"
+    },
+    {
+      "id": "digital-health",
+      "iconId": "digital-health",
+      "route": "healthhub/digital-health/",
+      "assets": {
+        "m": "sh9/shared/quiet-luxury-v2/heroes/digital-health-m.svg",
+        "z": "sh9/shared/quiet-luxury-v2/heroes/digital-health-z.svg"
+      },
+      "status": "standalone SVG candidate; not runtime integrated"
+    },
+    {
+      "id": "smart-connect",
+      "iconId": "smart-connect",
+      "route": "staging/smart-connect/",
+      "assets": {
+        "m": "sh9/shared/quiet-luxury-v2/heroes/smart-connect-m.svg",
+        "z": "sh9/shared/quiet-luxury-v2/heroes/smart-connect-z.svg"
+      },
+      "status": "standalone SVG candidate; not runtime integrated"
+    }
+  ],
+  "iconIds": [
+    "shield",
+    "speed",
+    "weather",
+    "health",
+    "travel",
+    "entertainment",
+    "shopping",
+    "sport",
+    "wallet",
+    "contacts",
+    "household",
+    "nutrition",
+    "activity",
+    "sleep",
+    "notes",
+    "battery",
+    "gps",
+    "location",
+    "wifi",
+    "mobile",
+    "bluetooth",
+    "cloud",
+    "family",
+    "public-transport",
+    "smart-trip",
+    "bkk",
+    "taxi",
+    "my-trips",
+    "book-studio",
+    "culture",
+    "media-center",
+    "events",
+    "financial-center",
+    "home-expenses",
+    "capital",
+    "smart-home",
+    "family-tasks",
+    "intelligence-center",
+    "notifications",
+    "smart-match",
+    "digital-health",
+    "smart-connect"
+  ],
+  "preservedSpecialAssets": {
+    "sho": {
+      "m": {
+        "path": "sh9/shared/quiet-luxury-sho-logo-m-v1.svg",
+        "blobSha": "dc5628f7cf7f980b77730c104f50a80f1458c1e6"
+      },
+      "z": {
+        "path": "sh9/shared/quiet-luxury-sho-logo-z-v1.svg",
+        "blobSha": "e08ee6c869f3b3bc6d61fccfc59d919c7910b6cd"
+      }
+    },
+    "health": {
+      "m": "healthhub/assets/quiet-luxury/health-hero-rose-gold.webp",
+      "z": "healthhub/assets/quiet-luxury/health-hero-platinum-silver.webp"
+    }
+  }
+}

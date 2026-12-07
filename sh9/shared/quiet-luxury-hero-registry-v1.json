@@ -117,6 +117,14 @@
           "background": "sh9/shared/quiet-luxury-wave-z-v1.svg",
           "icon": "family"
         }
+      },
+      "vectorCandidateV2": {
+        "iconId": "family",
+        "assets": {
+          "m": "sh9/shared/quiet-luxury-v2/heroes/family-guard-m.svg",
+          "z": "sh9/shared/quiet-luxury-v2/heroes/family-guard-z.svg"
+        },
+        "status": "standalone SVG candidate; not runtime integrated"
       }
     },
     {
@@ -143,6 +151,14 @@
           "background": "sh9/shared/quiet-luxury-wave-z-v1.svg",
           "icon": "travel"
         }
+      },
+      "vectorCandidateV2": {
+        "iconId": "travel",
+        "assets": {
+          "m": "sh9/shared/quiet-luxury-v2/heroes/travel-m.svg",
+          "z": "sh9/shared/quiet-luxury-v2/heroes/travel-z.svg"
+        },
+        "status": "standalone SVG candidate; not runtime integrated"
       }
     },
     {
@@ -169,6 +185,14 @@
           "background": "sh9/shared/quiet-luxury-wave-z-v1.svg",
           "icon": "shopping"
         }
+      },
+      "vectorCandidateV2": {
+        "iconId": "shopping",
+        "assets": {
+          "m": "sh9/shared/quiet-luxury-v2/heroes/shopping-m.svg",
+          "z": "sh9/shared/quiet-luxury-v2/heroes/shopping-z.svg"
+        },
+        "status": "standalone SVG candidate; not runtime integrated"
       }
     },
     {
@@ -195,6 +219,14 @@
           "background": "sh9/shared/quiet-luxury-wave-z-v1.svg",
           "icon": "sport"
         }
+      },
+      "vectorCandidateV2": {
+        "iconId": "sport",
+        "assets": {
+          "m": "sh9/shared/quiet-luxury-v2/heroes/sport-m.svg",
+          "z": "sh9/shared/quiet-luxury-v2/heroes/sport-z.svg"
+        },
+        "status": "standalone SVG candidate; not runtime integrated"
       }
     },
     {
@@ -218,6 +250,14 @@
           "background": "sh9/shared/quiet-luxury-wave-z-v1.svg",
           "icon": "entertainment"
         }
+      },
+      "vectorCandidateV2": {
+        "iconId": "entertainment",
+        "assets": {
+          "m": "sh9/shared/quiet-luxury-v2/heroes/entertainment-m.svg",
+          "z": "sh9/shared/quiet-luxury-v2/heroes/entertainment-z.svg"
+        },
+        "status": "standalone SVG candidate; not runtime integrated"
       }
     },
     {
@@ -241,6 +281,14 @@
           "background": "sh9/shared/quiet-luxury-wave-z-v1.svg",
           "icon": "household"
         }
+      },
+      "vectorCandidateV2": {
+        "iconId": "household",
+        "assets": {
+          "m": "sh9/shared/quiet-luxury-v2/heroes/household-m.svg",
+          "z": "sh9/shared/quiet-luxury-v2/heroes/household-z.svg"
+        },
+        "status": "standalone SVG candidate; not runtime integrated"
       }
     },
     {
@@ -264,6 +312,14 @@
           "background": "sh9/shared/quiet-luxury-wave-z-v1.svg",
           "icon": "nutrition"
         }
+      },
+      "vectorCandidateV2": {
+        "iconId": "nutrition",
+        "assets": {
+          "m": "sh9/shared/quiet-luxury-v2/heroes/nutrition-m.svg",
+          "z": "sh9/shared/quiet-luxury-v2/heroes/nutrition-z.svg"
+        },
+        "status": "standalone SVG candidate; not runtime integrated"
       }
     },
     {
@@ -288,7 +344,15 @@
           "icon": "activity"
         }
       },
-      "layoutStatus": "dynamic split boot; runtime audit required"
+      "layoutStatus": "dynamic split boot; runtime audit required",
+      "vectorCandidateV2": {
+        "iconId": "activity",
+        "assets": {
+          "m": "sh9/shared/quiet-luxury-v2/heroes/activity-m.svg",
+          "z": "sh9/shared/quiet-luxury-v2/heroes/activity-z.svg"
+        },
+        "status": "standalone SVG candidate; not runtime integrated"
+      }
     },
     {
       "id": "sleep",
@@ -312,7 +376,15 @@
           "icon": "sleep"
         }
       },
-      "layoutStatus": "dynamic split boot; runtime audit required"
+      "layoutStatus": "dynamic split boot; runtime audit required",
+      "vectorCandidateV2": {
+        "iconId": "sleep",
+        "assets": {
+          "m": "sh9/shared/quiet-luxury-v2/heroes/sleep-m.svg",
+          "z": "sh9/shared/quiet-luxury-v2/heroes/sleep-z.svg"
+        },
+        "status": "standalone SVG candidate; not runtime integrated"
+      }
     },
     {
       "id": "wallet",
@@ -338,6 +410,14 @@
           "background": "sh9/shared/quiet-luxury-wave-z-v1.svg",
           "icon": "wallet"
         }
+      },
+      "vectorCandidateV2": {
+        "iconId": "wallet",
+        "assets": {
+          "m": "sh9/shared/quiet-luxury-v2/heroes/wallet-m.svg",
+          "z": "sh9/shared/quiet-luxury-v2/heroes/wallet-z.svg"
+        },
+        "status": "standalone SVG candidate; not runtime integrated"
       }
     },
     {
@@ -362,7 +442,15 @@
           "icon": "notes"
         }
       },
-      "layoutStatus": "header-based page; runtime audit required"
+      "layoutStatus": "header-based page; runtime audit required",
+      "vectorCandidateV2": {
+        "iconId": "notes",
+        "assets": {
+          "m": "sh9/shared/quiet-luxury-v2/heroes/notes-m.svg",
+          "z": "sh9/shared/quiet-luxury-v2/heroes/notes-z.svg"
+        },
+        "status": "standalone SVG candidate; not runtime integrated"
+      }
     },
     {
       "id": "contacts",
@@ -385,7 +473,15 @@
           "icon": "contacts"
         }
       },
-      "status": "launcher-tile-exists; standalone-route-unverified"
+      "status": "launcher-tile-exists; standalone-route-unverified",
+      "vectorCandidateV2": {
+        "iconId": "contacts",
+        "assets": {
+          "m": "sh9/shared/quiet-luxury-v2/heroes/contacts-m.svg",
+          "z": "sh9/shared/quiet-luxury-v2/heroes/contacts-z.svg"
+        },
+        "status": "standalone SVG candidate; not runtime integrated"
+      }
     }
   ],
   "assetContract": {
@@ -414,7 +510,15 @@
         "m": null,
         "z": null
       },
-      "status": "inventory-only; no theme integration"
+      "status": "inventory-only; no theme integration",
+      "vectorCandidateV2": {
+        "iconId": "public-transport",
+        "assets": {
+          "m": "sh9/shared/quiet-luxury-v2/heroes/public-transport-m.svg",
+          "z": "sh9/shared/quiet-luxury-v2/heroes/public-transport-z.svg"
+        },
+        "status": "standalone SVG candidate; not runtime integrated"
+      }
     },
     {
       "id": "smart-trip",
@@ -428,7 +532,15 @@
         "m": null,
         "z": null
       },
-      "status": "inventory-only; no theme integration"
+      "status": "inventory-only; no theme integration",
+      "vectorCandidateV2": {
+        "iconId": "smart-trip",
+        "assets": {
+          "m": "sh9/shared/quiet-luxury-v2/heroes/smart-trip-m.svg",
+          "z": "sh9/shared/quiet-luxury-v2/heroes/smart-trip-z.svg"
+        },
+        "status": "standalone SVG candidate; not runtime integrated"
+      }
     },
     {
       "id": "bkk",
@@ -442,7 +554,15 @@
         "m": null,
         "z": null
       },
-      "status": "inventory-only; no theme integration"
+      "status": "inventory-only; no theme integration",
+      "vectorCandidateV2": {
+        "iconId": "bkk",
+        "assets": {
+          "m": "sh9/shared/quiet-luxury-v2/heroes/bkk-m.svg",
+          "z": "sh9/shared/quiet-luxury-v2/heroes/bkk-z.svg"
+        },
+        "status": "standalone SVG candidate; not runtime integrated"
+      }
     },
     {
       "id": "taxi",
@@ -456,7 +576,15 @@
         "m": null,
         "z": null
       },
-      "status": "inventory-only; no theme integration"
+      "status": "inventory-only; no theme integration",
+      "vectorCandidateV2": {
+        "iconId": "taxi",
+        "assets": {
+          "m": "sh9/shared/quiet-luxury-v2/heroes/taxi-m.svg",
+          "z": "sh9/shared/quiet-luxury-v2/heroes/taxi-z.svg"
+        },
+        "status": "standalone SVG candidate; not runtime integrated"
+      }
     },
     {
       "id": "my-trips",
@@ -470,7 +598,15 @@
         "m": null,
         "z": null
       },
-      "status": "inventory-only; no theme integration"
+      "status": "inventory-only; no theme integration",
+      "vectorCandidateV2": {
+        "iconId": "my-trips",
+        "assets": {
+          "m": "sh9/shared/quiet-luxury-v2/heroes/my-trips-m.svg",
+          "z": "sh9/shared/quiet-luxury-v2/heroes/my-trips-z.svg"
+        },
+        "status": "standalone SVG candidate; not runtime integrated"
+      }
     },
     {
       "id": "book-studio",
@@ -484,7 +620,15 @@
         "m": null,
         "z": null
       },
-      "status": "inventory-only; no theme integration"
+      "status": "inventory-only; no theme integration",
+      "vectorCandidateV2": {
+        "iconId": "book-studio",
+        "assets": {
+          "m": "sh9/shared/quiet-luxury-v2/heroes/book-studio-m.svg",
+          "z": "sh9/shared/quiet-luxury-v2/heroes/book-studio-z.svg"
+        },
+        "status": "standalone SVG candidate; not runtime integrated"
+      }
     },
     {
       "id": "culture",
@@ -498,7 +642,15 @@
         "m": null,
         "z": null
       },
-      "status": "inventory-only; no theme integration"
+      "status": "inventory-only; no theme integration",
+      "vectorCandidateV2": {
+        "iconId": "culture",
+        "assets": {
+          "m": "sh9/shared/quiet-luxury-v2/heroes/culture-m.svg",
+          "z": "sh9/shared/quiet-luxury-v2/heroes/culture-z.svg"
+        },
+        "status": "standalone SVG candidate; not runtime integrated"
+      }
     },
     {
       "id": "media-center",
@@ -512,7 +664,15 @@
         "m": null,
         "z": null
       },
-      "status": "inventory-only; no theme integration"
+      "status": "inventory-only; no theme integration",
+      "vectorCandidateV2": {
+        "iconId": "media-center",
+        "assets": {
+          "m": "sh9/shared/quiet-luxury-v2/heroes/media-center-m.svg",
+          "z": "sh9/shared/quiet-luxury-v2/heroes/media-center-z.svg"
+        },
+        "status": "standalone SVG candidate; not runtime integrated"
+      }
     },
     {
       "id": "events",
@@ -526,7 +686,15 @@
         "m": null,
         "z": null
       },
-      "status": "inventory-only; no theme integration"
+      "status": "inventory-only; no theme integration",
+      "vectorCandidateV2": {
+        "iconId": "events",
+        "assets": {
+          "m": "sh9/shared/quiet-luxury-v2/heroes/events-m.svg",
+          "z": "sh9/shared/quiet-luxury-v2/heroes/events-z.svg"
+        },
+        "status": "standalone SVG candidate; not runtime integrated"
+      }
     },
     {
       "id": "financial-center",
@@ -540,7 +708,15 @@
         "m": null,
         "z": null
       },
-      "status": "inventory-only; no theme integration"
+      "status": "inventory-only; no theme integration",
+      "vectorCandidateV2": {
+        "iconId": "financial-center",
+        "assets": {
+          "m": "sh9/shared/quiet-luxury-v2/heroes/financial-center-m.svg",
+          "z": "sh9/shared/quiet-luxury-v2/heroes/financial-center-z.svg"
+        },
+        "status": "standalone SVG candidate; not runtime integrated"
+      }
     },
     {
       "id": "home-expenses",
@@ -554,7 +730,15 @@
         "m": null,
         "z": null
       },
-      "status": "inventory-only; no theme integration"
+      "status": "inventory-only; no theme integration",
+      "vectorCandidateV2": {
+        "iconId": "home-expenses",
+        "assets": {
+          "m": "sh9/shared/quiet-luxury-v2/heroes/home-expenses-m.svg",
+          "z": "sh9/shared/quiet-luxury-v2/heroes/home-expenses-z.svg"
+        },
+        "status": "standalone SVG candidate; not runtime integrated"
+      }
     },
     {
       "id": "capital",
@@ -568,7 +752,15 @@
         "m": null,
         "z": null
       },
-      "status": "inventory-only; no theme integration"
+      "status": "inventory-only; no theme integration",
+      "vectorCandidateV2": {
+        "iconId": "capital",
+        "assets": {
+          "m": "sh9/shared/quiet-luxury-v2/heroes/capital-m.svg",
+          "z": "sh9/shared/quiet-luxury-v2/heroes/capital-z.svg"
+        },
+        "status": "standalone SVG candidate; not runtime integrated"
+      }
     },
     {
       "id": "smart-home",
@@ -582,7 +774,15 @@
         "m": null,
         "z": null
       },
-      "status": "inventory-only; no theme integration"
+      "status": "inventory-only; no theme integration",
+      "vectorCandidateV2": {
+        "iconId": "smart-home",
+        "assets": {
+          "m": "sh9/shared/quiet-luxury-v2/heroes/smart-home-m.svg",
+          "z": "sh9/shared/quiet-luxury-v2/heroes/smart-home-z.svg"
+        },
+        "status": "standalone SVG candidate; not runtime integrated"
+      }
     },
     {
       "id": "family-tasks",
@@ -596,7 +796,15 @@
         "m": null,
         "z": null
       },
-      "status": "inventory-only; no theme integration"
+      "status": "inventory-only; no theme integration",
+      "vectorCandidateV2": {
+        "iconId": "family-tasks",
+        "assets": {
+          "m": "sh9/shared/quiet-luxury-v2/heroes/family-tasks-m.svg",
+          "z": "sh9/shared/quiet-luxury-v2/heroes/family-tasks-z.svg"
+        },
+        "status": "standalone SVG candidate; not runtime integrated"
+      }
     },
     {
       "id": "intelligence-center",
@@ -610,7 +818,15 @@
         "m": null,
         "z": null
       },
-      "status": "inventory-only; no theme integration"
+      "status": "inventory-only; no theme integration",
+      "vectorCandidateV2": {
+        "iconId": "intelligence-center",
+        "assets": {
+          "m": "sh9/shared/quiet-luxury-v2/heroes/intelligence-center-m.svg",
+          "z": "sh9/shared/quiet-luxury-v2/heroes/intelligence-center-z.svg"
+        },
+        "status": "standalone SVG candidate; not runtime integrated"
+      }
     },
     {
       "id": "notifications",
@@ -624,7 +840,15 @@
         "m": null,
         "z": null
       },
-      "status": "inventory-only; no theme integration"
+      "status": "inventory-only; no theme integration",
+      "vectorCandidateV2": {
+        "iconId": "notifications",
+        "assets": {
+          "m": "sh9/shared/quiet-luxury-v2/heroes/notifications-m.svg",
+          "z": "sh9/shared/quiet-luxury-v2/heroes/notifications-z.svg"
+        },
+        "status": "standalone SVG candidate; not runtime integrated"
+      }
     },
     {
       "id": "smart-match",
@@ -638,7 +862,15 @@
         "m": null,
         "z": null
       },
-      "status": "inventory-only; no theme integration"
+      "status": "inventory-only; no theme integration",
+      "vectorCandidateV2": {
+        "iconId": "smart-match",
+        "assets": {
+          "m": "sh9/shared/quiet-luxury-v2/heroes/smart-match-m.svg",
+          "z": "sh9/shared/quiet-luxury-v2/heroes/smart-match-z.svg"
+        },
+        "status": "standalone SVG candidate; not runtime integrated"
+      }
     },
     {
       "id": "digital-health",
@@ -652,7 +884,15 @@
         "m": null,
         "z": null
       },
-      "status": "inventory-only; no theme integration"
+      "status": "inventory-only; no theme integration",
+      "vectorCandidateV2": {
+        "iconId": "digital-health",
+        "assets": {
+          "m": "sh9/shared/quiet-luxury-v2/heroes/digital-health-m.svg",
+          "z": "sh9/shared/quiet-luxury-v2/heroes/digital-health-z.svg"
+        },
+        "status": "standalone SVG candidate; not runtime integrated"
+      }
     },
     {
       "id": "smart-connect",
@@ -666,7 +906,15 @@
         "m": null,
         "z": null
       },
-      "status": "inventory-only; no theme integration"
+      "status": "inventory-only; no theme integration",
+      "vectorCandidateV2": {
+        "iconId": "smart-connect",
+        "assets": {
+          "m": "sh9/shared/quiet-luxury-v2/heroes/smart-connect-m.svg",
+          "z": "sh9/shared/quiet-luxury-v2/heroes/smart-connect-z.svg"
+        },
+        "status": "standalone SVG candidate; not runtime integrated"
+      }
     }
   ],
   "directoryCandidates": [
@@ -698,5 +946,12 @@
       "sourceFile": "sh9/shopping/tesco-bridge-v3.html",
       "status": "directory-listed; source audit pending"
     }
-  ]
+  ],
+  "vectorCollectionV2": {
+    "manifest": "sh9/shared/quiet-luxury-v2/manifest.json",
+    "review": "sh9/shared/quiet-luxury-v2/review.html",
+    "status": "standalone candidate assets; not final approved or runtime integrated",
+    "iconCount": 42,
+    "heroCount": 62
+  }
 }
