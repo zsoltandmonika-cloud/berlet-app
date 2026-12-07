@@ -27,3 +27,15 @@ html[data-sho-quiet-luxury="on"][data-ql-complex="notes"] main>header{position:r
 html[data-sho-quiet-luxury="on"][data-ql-complex="notes"] main>header>.ql-complex-header-art{position:absolute!important;inset:0!important;z-index:-1!important;overflow:hidden!important;border-radius:inherit;pointer-events:none!important;opacity:.38}
 html[data-sho-quiet-luxury="on"][data-ql-complex="notes"] main>header>.ql-complex-header-art>img{width:100%!important;height:100%!important;object-fit:cover!important;object-position:center right!important;pointer-events:none!important}
 html:not([data-sho-quiet-luxury="on"]) :is(.ql-complex-hero-band,.ql-complex-header-art){display:none!important}
+
+/* Explicit desktop grid rows: companion band occupies row 1; retain native split. */
+@media(min-width:1050px), (min-width:900px) and (min-height:500px) and (orientation:landscape){
+ @layer sho-space-batch{
+  html[data-sho-quiet-luxury="on"][data-sho-batch="health"][data-ql-complex-art]:not([data-ql-complex-art="loading"]):not([data-ql-complex-art="fallback"]):not([data-sho-batch-off]) :is(#hhActivityPage191.on,#hhSleepPage.on)>.ql-complex-hero-band{grid-column:1/-1!important;grid-row:1!important;align-self:start!important}
+  html[data-sho-quiet-luxury="on"][data-sho-batch="health"][data-ql-complex-art]:not([data-ql-complex-art="loading"]):not([data-ql-complex-art="fallback"]):not([data-sho-batch-off]) #hhActivityPage191.on>.a191Hero{grid-column:1!important;grid-row:2/4!important}
+  html[data-sho-quiet-luxury="on"][data-sho-batch="health"][data-ql-complex-art]:not([data-ql-complex-art="loading"]):not([data-ql-complex-art="fallback"]):not([data-sho-batch-off]) #hhActivityPage191.on>.a191Periods{grid-column:2!important;grid-row:2!important}
+  html[data-sho-quiet-luxury="on"][data-sho-batch="health"][data-ql-complex-art]:not([data-ql-complex-art="loading"]):not([data-ql-complex-art="fallback"]):not([data-sho-batch-off]) #hhActivityPage191.on>.a191Body{grid-column:2!important;grid-row:3!important}
+  html[data-sho-quiet-luxury="on"][data-sho-batch="health"][data-ql-complex-art]:not([data-ql-complex-art="loading"]):not([data-ql-complex-art="fallback"]):not([data-sho-batch-off]) #hhSleepPage.on>.hhSleepDoctorHero{grid-column:1!important;grid-row:2!important}
+  html[data-sho-quiet-luxury="on"][data-sho-batch="health"][data-ql-complex-art]:not([data-ql-complex-art="loading"]):not([data-ql-complex-art="fallback"]):not([data-sho-batch-off]) #hhSleepPage.on>.hhSleepSurface{grid-column:2!important;grid-row:2!important}
+ }
+}
