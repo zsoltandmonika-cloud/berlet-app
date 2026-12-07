@@ -9,7 +9,7 @@ const cssKeys={background:"bg",surface:"surface",primary:"primary",highlight:"hi
 const origin=location.origin;
 function currentPack(){return forceOriginal||mode==="original"?api.original:mode==="draft"?draft:state.getActive()}
 function effects(){const profile=draft.profiles[el("profile").value];return profile.effects||(profile.effects={glow:35,glass:40})}
-function readLive(){try{const x=JSON.parse(localStorage.getItem(draftKey));if(x&&api.validPack(x.draft)){draft=x.draft;mode=["saved","original","draft"].includes(x.mode)?x.mode:"saved";if(["m","z"].includes(x.profile))el("profile").value=x.profile;if(["412","768","1200"].includes(x.size))el("size").value=x.size}}catch(_){}}
+function readLive(){mode="saved";try{const x=JSON.parse(localStorage.getItem(draftKey));if(x&&api.validPack(x.draft)){draft=x.draft;mode=["saved","original","draft"].includes(x.mode)?x.mode:"saved";if(["m","z"].includes(x.profile))el("profile").value=x.profile;if(["412","768","1200"].includes(x.size))el("size").value=x.size}}catch(_){}}
 function publishLive(){if(viewOnly)return;try{localStorage.setItem(draftKey,JSON.stringify({draft,mode,profile:el("profile").value,size:el("size").value}))}catch(_){}}
 let pendingPreview;
 function live(){mode="draft";publishLive();clearTimeout(pendingPreview);pendingPreview=setTimeout(preview,70)}
@@ -36,7 +36,7 @@ el("commit").textContent=api.original.sourceCommit;
 el("import").onclick=async()=>{try{await getSource();imported=true;msg("Main baseline azonosítva; Save Original elérhető.");refresh()}catch(e){msg(e.message)}};
 el("save").onclick=()=>action(()=>{state.saveOriginal();clearLive();msg("Original mentve és visszaolvasva.");preview()});
 el("restore").onclick=()=>action(()=>{state.restore();clearLive();msg("Original visszaállítva a preview-ban; ellenőrizd a képet.");preview()});
-el("escape").onclick=()=>{try{state.restore()}catch(_){}location.replace("original-safe.html")};
+el("escape").onclick=()=>{clearTimeout(pendingPreview);try{state.restore()}catch(_){}mode="original";try{localStorage.setItem(draftKey,JSON.stringify({draft,mode,profile:el("profile").value,size:el("size").value}))}catch(_){}location.replace("original-safe.html")};
 el("verify").onclick=()=>action(()=>{if(!renderedOriginal)throw Error("Original preview még nem töltődött be");state.verifyRestore();msg("Vizuális visszaállítás admin által megerősítve.")});
 el("saveDraft").onclick=()=>action(()=>{const s=state.saveDraft(clone(draft));msg("Draft v"+s.revisions.length+" mentve.");refresh();el("revision").value=String(s.revisions.length-1)});
 el("deploy").onclick=()=>action(()=>{state.activate(Number(el("revision").value));clearLive();preview()});
