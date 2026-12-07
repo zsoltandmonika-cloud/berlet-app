@@ -1,178 +1,201 @@
 {
   "schemaVersion": 1,
-  "date": "2026-12-06",
-  "generatedAt": "2026-12-06T14:37:34+01:00",
-  "headline": "A reggel fő témái: Crowds gather on Bondi Beach to mark anniversary of mass shooting; Hamas military chief killed in overnight Gaza strike",
+  "date": "2026-12-07",
+  "generatedAt": "2026-12-07T16:34:30+01:00",
+  "headline": "A reggel fő témái: Eisenkot in talks to broaden coalition ahead of vote that would unseat Netanyahu as Israel PM; Eisenkot's plan could make him Israel's next PM - but it's a gamble",
   "sections": [
     {
       "id": "executive",
       "title": "Vezetői összefoglaló",
       "items": [
-        "BBC World: Crowds gather on Bondi Beach to mark anniversary of mass shooting",
-        "BBC World: Hamas military chief killed in overnight Gaza strike",
-        "BBC World: US military executes Fort Hood attacker by firing squad",
-        "BBC World: Surfer dies in shark attack in eastern Australia"
+        "BBC World: Eisenkot in talks to broaden coalition ahead of vote that would unseat Netanyahu as Israel PM",
+        "BBC World: Eisenkot's plan could make him Israel's next PM - but it's a gamble",
+        "BBC World: Fighter jet downed near Hormuz was 'friendly fire' incident, US military says",
+        "BBC World: OpenAI boss says US government wants closer ties with AI firms over security risks"
       ]
     },
     {
       "id": "overnight",
       "title": "Éjszakai fejlemények",
       "items": [
-        "BBC World: Crowds gather on Bondi Beach to mark anniversary of mass shooting",
-        "BBC World: Hamas military chief killed in overnight Gaza strike",
-        "BBC World: Surfer dies in shark attack in eastern Australia"
+        "BBC World: Eisenkot in talks to broaden coalition ahead of vote that would unseat Netanyahu as Israel PM",
+        "BBC World: Eisenkot's plan could make him Israel's next PM - but it's a gamble",
+        "BBC World: Fighter jet downed near Hormuz was 'friendly fire' incident, US military says"
       ]
     },
     {
       "id": "geopolitics",
       "title": "Külpolitika / Geopolitika",
       "items": [
-        "BBC World: Crowds gather on Bondi Beach to mark anniversary of mass shooting",
-        "BBC World: Hamas military chief killed in overnight Gaza strike",
-        "BBC World: US military executes Fort Hood attacker by firing squad"
+        "BBC World: Eisenkot in talks to broaden coalition ahead of vote that would unseat Netanyahu as Israel PM",
+        "BBC World: Eisenkot's plan could make him Israel's next PM - but it's a gamble",
+        "BBC World: Fighter jet downed near Hormuz was 'friendly fire' incident, US military says"
       ]
     },
     {
       "id": "hungary",
       "title": "Magyarország",
       "items": [
-        "Agroinform: Eldőlt, melyik méz lett Magyarország legjobbja 2026-ban - Agroinform",
-        "Telex: Megkövette Magyarország az ENSZ drogügyi bizottságát, amiért korábban kiszavazott az EU-tagállamok közül - Telex",
-        "Economx.hu: Magyarország új kormánya továbbra is az EU-átlagot meghaladó mértékben költ sportra - Economx.hu"
+        "M4 Sport: Magyarország az Eb-selejtező sorsolásának egyik legnagyobb nyertese – viszont innen már csak veszíteni lehet - M4 Sport",
+        "Magyarország Kormánya: Pályázat felsőoktatási hallgatóknak Magyarország és az EU viszonyáról - Magyarország Kormánya",
+        "Portfolio.hu: Európai GDP-rangsor: megúszta Magyarország a drasztikus visszaesést, de még mindig messze van a középmezőny - Portfolio.hu"
       ]
     },
     {
       "id": "economy",
       "title": "Gazdaság / Piacok",
       "items": [
-        "BBC Business: Business secretary warns against laws to slow AI development",
-        "BBC Business: Do you need a back-up bank account? Why millions of people already have one",
-        "BBC Business: Jensen Huang's Senate grilling may be just a preview for what big tech has coming"
+        "BBC Business: Elon Musk's Tesla and SpaceX call off talks over mega-merger",
+        "BBC Business: Warning ticket prices will rise if more budget airlines collapse",
+        "BBC Business: New 23-hour-a-day Wall Street trading kicks off"
       ]
     },
     {
       "id": "technology",
       "title": "Technológia / AI",
       "items": [
-        "BBC Technology: Hits, misses and hidden gems - the games that made 2026",
-        "BBC Technology: OpenAI and Anthropic say their discovery prompted US encryption warning",
-        "BBC Technology: Keep AI under human control or risk extinction, Anthropic investor warns"
+        "BBC Technology: OpenAI boss says US government wants closer ties with AI firms over security risks",
+        "BBC Technology: India wants to be a chip powerhouse. What's standing in its way?",
+        "BBC Technology: Hits, misses and hidden gems - the games that made 2026"
       ]
     },
     {
       "id": "risks",
       "title": "Mai kockázatok",
       "items": [
-        "Figyelmi pont: Hamas military chief killed in overnight Gaza strike (BBC World).",
-        "Figyelmi pont: US military executes Fort Hood attacker by firing squad (BBC World).",
-        "Figyelmi pont: Surfer dies in shark attack in eastern Australia (BBC World)."
+        "Figyelmi pont: Warning ticket prices will rise if more budget airlines collapse (BBC Business).",
+        "Figyelmi pont: Business secretary warns against laws to slow AI development (BBC Business)."
       ]
     },
     {
       "id": "watch",
       "title": "Mi számít igazán / Figyelmi szint",
       "items": [
-        "BBC World: Crowds gather on Bondi Beach to mark anniversary of mass shooting",
-        "BBC World: Hamas military chief killed in overnight Gaza strike"
+        "BBC World: Eisenkot in talks to broaden coalition ahead of vote that would unseat Netanyahu as Israel PM",
+        "BBC World: Eisenkot's plan could make him Israel's next PM - but it's a gamble"
       ]
     }
   ],
   "sources": [
     {
-      "title": "Crowds gather on Bondi Beach to mark anniversary of mass shooting",
+      "title": "Eisenkot in talks to broaden coalition ahead of vote that would unseat Netanyahu as Israel PM",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/cmy0e526n42jo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-06"
+      "url": "https://www.bbc.co.uk/news/articles/cmp3e89w1k08o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-07"
     },
     {
-      "title": "Hamas military chief killed in overnight Gaza strike",
+      "title": "Eisenkot's plan could make him Israel's next PM - but it's a gamble",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/cmkgk17zkgqeo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-06"
+      "url": "https://www.bbc.co.uk/news/articles/c6n839em4570o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-07"
     },
     {
-      "title": "US military executes Fort Hood attacker by firing squad",
+      "title": "Fighter jet downed near Hormuz was 'friendly fire' incident, US military says",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/cv8e0507432jo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-05"
+      "url": "https://www.bbc.co.uk/news/articles/cje39dnq1lplo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-07"
     },
     {
-      "title": "Surfer dies in shark attack in eastern Australia",
+      "title": "OpenAI boss says US government wants closer ties with AI firms over security risks",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/cqg7le3xp31eo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-06"
+      "url": "https://www.bbc.co.uk/news/articles/c60mdjxzvrero?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-07"
     },
     {
-      "title": "Luigi Mangione's lawyers ask for 25-year maximum prison sentence",
+      "title": "Search for MH370 plane which vanished 12 years ago resumes as families cling to hope",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/crgj3zn13qy1o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-05"
+      "url": "https://www.bbc.co.uk/news/articles/cmz9d05ypvzqo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-07"
     },
     {
-      "title": "'Cutting contact with my family was devastating, but I found peace'",
+      "title": "New stained-glass windows unveiled in Notre-Dame Cathedral",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/cqkgmknzj3n8o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-06"
+      "url": "https://www.bbc.co.uk/news/articles/cmd71jr7p5qzo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-07"
     },
     {
-      "title": "Chicago Med star Marlyne Barrett dies aged 48",
+      "title": "Elon Musk's Tesla and SpaceX call off talks over mega-merger",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/c6vg2j2x92dno?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-06"
+      "url": "https://www.bbc.co.uk/news/articles/cmq5v9qpz638o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-07"
     },
     {
-      "title": "Three foreigners among eight killed in militant attack on Pakistan mine",
+      "title": "One of last WW2 Navajo Code Talkers dies",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/cm782xw1dw56o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-06"
+      "url": "https://www.bbc.co.uk/news/articles/cqvg20m43ld3o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-07"
     },
     {
-      "title": "Eldőlt, melyik méz lett Magyarország legjobbja 2026-ban - Agroinform",
-      "publisher": "Agroinform",
-      "url": "https://news.google.com/rss/articles/CBMiqwFBVV95cUxORndxU2NTU21KNzJnM0ZkanE5R3JLVlpBaGs2YW9oRWxoZldLcF93VDZVQkVBZk1LdVJZbE5QU05JVUR3Q0ZOTkxPYnZZbmtsRzJBZVBLdFZjLU55UEVlWEt4bF9TNEY1TEozSDc0Ri02ZGhTMGFPYmdBeWFXektTOW9ZWUtYc2xsOVNoRFlESGhkOTkteHdzOUJ4YU9xNlhFY3VSZmlRNVFSU0HSAbABQVVfeXFMUEMwUkVuRXF5R3pkc1Vodm1YNDNKMlRDTjFpbzB1YUhXRWJJZWR3TVNGNzhZbkYtOGItUHpsRno3dXNJZkRBOTRMRmtIRC1sUEE3X18xUHB4T1RMVUc2YVJSZWRQUDJfeVJCaWFsOEU0WTJscm9sbjMzRlJ2NFd5VV9DLTFFU0F2ZE5PS0VMNFR1dS1iMVdtQ3N4MjYzZ1NzVlpMM2pqV1JnRXoxakRxR0g?oc=5",
-      "publishedAt": "2026-12-06"
+      "title": "Magyarország az Eb-selejtező sorsolásának egyik legnagyobb nyertese – viszont innen már csak veszíteni lehet - M4 Sport",
+      "publisher": "M4 Sport",
+      "url": "https://news.google.com/rss/articles/CBMi6AFBVV95cUxPWTJidnZraC15V2FHM080b2d3emVUcTlWYkM2WXZyLUVKYjR4SlB0a2F3d0lyaVhvRFpzd2ZubGMzOTQwWVdmUG5XSnJCbzJRakdIQU5rcmwwUW9nVjNldVU5MjVuNmlmU3dxTFNmdXh6RlhnaGZERjNsTUM5Q1hjbi1MMkRkbExMR3NUcEpHR2dZNlBNeFNQbFc1b1l3SGh1NXhnXzZVODY4TFJnUmYyalVLdTR2aEx4RjRtemxEbExFTzdKMXcxYkFhWUlNdE1MY0RscFAyVVpRWmNCZV92M1FqTWhrS3lY?oc=5",
+      "publishedAt": "2026-12-07"
     },
     {
-      "title": "Megkövette Magyarország az ENSZ drogügyi bizottságát, amiért korábban kiszavazott az EU-tagállamok közül - Telex",
-      "publisher": "Telex",
-      "url": "https://news.google.com/rss/articles/CBMikwFBVV95cUxOcXV6OTBLOTVQRFh2a0VNNGo0RlpObHpRSUo2ZjZWUUhQdDc1YVVxMnVfb3RjbHdHNDhMODdsNTNkYmdNWFdQcFZLa1ZLZEk2LWF5aDRWWFBtdFRUUG9Zd1dwOXlKNGxCd19wWkMtYm4wMzJrY3VITlgtX3ZxSE9HRUowUEQ1SnEycHp6b04xbVNHZkU?oc=5",
-      "publishedAt": "2026-12-06"
+      "title": "Pályázat felsőoktatási hallgatóknak Magyarország és az EU viszonyáról - Magyarország Kormánya",
+      "publisher": "Magyarország Kormánya",
+      "url": "https://news.google.com/rss/articles/CBMimgFBVV95cUxPTEdVbW5iWHNia295Nk9wZFM5dGxWNGJYMWUyUmpMZHExTFhKZS1nLUF5dUlPTVVWMU14SEhvOUNPdTVtSEt2OHQyVGNWV3VzcXVsWkpYcHQ0NFRvTkRnc0xfYkNCclNDZklpMVY3SGdCNnNCWk1Bb3BmRGpVc3VmUGhLcFptM1RzcG5jSXVWOTBoaHVGSS1WXzZR?oc=5",
+      "publishedAt": "2026-12-07"
     },
     {
-      "title": "Magyarország új kormánya továbbra is az EU-átlagot meghaladó mértékben költ sportra - Economx.hu",
-      "publisher": "Economx.hu",
-      "url": "https://news.google.com/rss/articles/CBMioAFBVV95cUxOSktPaGswYWtIMEVURThxeWhhaVVDSE1wd3FuZDRnY3htLUVVS1huOEx4X1NCSHNaM2NaY0VuTHdNeFpqNjFJelpha1RwX016bDBLV0Z4NkpNZnpibVItWVQ3YkFDdEY1WU9seW1JRXpqbXNmOWJkLVphTk9Bck0wZHBaMXdoM2ZZcExsNjhPUnhENy1HYlp0eWVHX3NXOXRC?oc=5",
-      "publishedAt": "2026-12-06"
+      "title": "Európai GDP-rangsor: megúszta Magyarország a drasztikus visszaesést, de még mindig messze van a középmezőny - Portfolio.hu",
+      "publisher": "Portfolio.hu",
+      "url": "https://news.google.com/rss/articles/CBMi6wFBVV95cUxQZERoeHZCMWZSamZSbW5kRU5lcXdYRGl1cF9mOF9ETV9qTUtKT1A3YzBRelllTE1zb0tzdVFJQy1YdEJFS2JfUHdLWnV5MXBWUG5fQlJNR2hlRFp0UWdzY3REaHN5cWhUNEx2bTJwSGZzUnZPekxMTVJsNVZ6Ulh0ZUY5QmtMeW0yck1BWm4zUllFdEx2WS1lTk95bEh4RjlyTlNVbUVZM2JydUR6cGhsS2N4Z3Rqd2pWSGF6aHZJVUV1SzZkVzdvX3pmV0dtdW1VcVNERVpVMmRMU3lzZ0JORTRqMlFISFpqZjdJ0gHwAUFVX3lxTE15dExBenBPaTVWSWZNdUlJa2pwcXh3aXhIMmF5MkFOaFZWMkh0dnM5a2R0cE5BVXFZelB0SWM2VUNEc1RVVzRfNjNjWWNPWWZOd1M2dXJUVW9LY1pQalVOaFJmck8wT0hOU0N3MVdpNzVlZkZPSVNDRGprejgzN1lCN0tTMzRucFFKaTU0MkpGcS1ER1ZweXRqWUNKZEJuWHRTaUlLYmFOQnlRaWhUWVRWQlg0blMySy1tTGd3REhBQTNsNHhCSjBPZmEzeTZXaW1OcS1iOThBTjVGRk5kV25iWWpFdDdLRWxSbFFIdXVucg?oc=5",
+      "publishedAt": "2026-12-07"
     },
     {
-      "title": "Vitézy Dávid megmutatta, mit küldött Magyarország Ukrajnába - mfor.hu",
-      "publisher": "mfor.hu",
-      "url": "https://news.google.com/rss/articles/CBMinwFBVV95cUxPdTRkQllhSFZMXzRWS3BLUFlPSjFVQXpQZ3hiQk1ieU56RGwyTGhNQ1FZTHhWSDJMUlNaeUFncHNRZ2FsdFp6WDZiSFp2bk9ncjI1OXZwWUtvNFd3Y0JIaE1wb1RRQld2ekV0c196d2xSS2dibWp3bGJZbmd4ZGVXci1Mc0M2d3NMWHd6dUhQTm1uSjdpSEFqcnJvZ2NGR3M?oc=5",
-      "publishedAt": "2026-12-06"
+      "title": "Két év múlva Magyarország rendezi a világ legnagyobb korrupció elleni konferenciáját - Transparency International Magyarország",
+      "publisher": "Transparency International Magyarország",
+      "url": "https://news.google.com/rss/articles/CBMibEFVX3lxTE0wSlZYdFRUTzViaV9wTjRURXB2UmpGcXlKYjdsZWRJTFM0RVR4NWhlWk83cTJNTWdOZFJjb3Y0RkpDbnNDdEFqcmRqRlZUWVlRWHQ5YWdTOW5fTHI5SWZ4bzRrRk1zT0l0UU1XMg?oc=5",
+      "publishedAt": "2026-12-07"
     },
     {
-      "title": "Női kézilabda Európa-bajnokság, Magyarország - Szlovénia csoportkör mérkőzés - MédiaKlikk",
+      "title": "A szocialisták fékeznék a Magyarország elleni jogállamisági eljárás lezárását - Forbes Magyarország",
+      "publisher": "Forbes Magyarország",
+      "url": "https://news.google.com/rss/articles/CBMioAFBVV95cUxOQUF0QlRyR01UUkVCQXJLUlZIZndzWnl0T1JaYnNQSGNSMFJ1MUNIZnJzRVFyREg5Q3cxVlNFVDBBd0VaU294V0pjSFZWb0ZRSmxsaXV6UTVWRUxfTVhPZ1Z1UkxIaDgtS3gzVmptSzVHWUJ5eTlna09jVUxZVHZYMFh6SGh2X1JZVzNic3N5aFZpc2hncGhKbzVQLWhOSDRS?oc=5",
+      "publishedAt": "2026-12-07"
+    },
+    {
+      "title": "Somló Tamás: Gondolsz-e rám | Magyarország, szeretlek! zenekara - MédiaKlikk",
       "publisher": "MédiaKlikk",
-      "url": "https://news.google.com/rss/articles/CBMisgFBVV95cUxNMC1XX0tuVWhPUnp3bzBCQkJ5bDVpSkt1TmFTWTVoeDRxQUVScUZDaTdfQ2U0STc3ZDlDeUk4RlVvM1ZrMzNnakpDTzFPb0szMWdqNTR4SDlUOEpVcDBBWjJNUmxKY1JxdVBkeWcxN0NEZ0FqWXVRMFpsRURkV0pFNElOQ2NTQXRCRWRYMnMyc1k4SVpMTnlDSkpFRjhHc0ptcXpxbzVtVWlLZjlTeVlrTk9B?oc=5",
-      "publishedAt": "2026-12-05"
+      "url": "https://news.google.com/rss/articles/CBMingFBVV95cUxOVndRcjJXektxVlJyVTN6VDE3WnZobG00cGpFRHZ6WlViOHN0NmlXOVVVSXM0QnJ6bldWTjgyQ1gxNzZpZzAtcnlsSDNYMDNXQ0dUR21BQXo5NTBhV3VCNmw3Z29OcmVZUXlZcUt4dm1jQkJld2syaElERGhlc0Fpc2dta19fUlV6dkpDclJOYlhWNFloT2Q5RDJPRDJOUQ?oc=5",
+      "publishedAt": "2026-12-07"
     },
     {
-      "title": "Figyelmeztetést adott le a Microsoft egyik fontos embere: Magyarország sincs biztonságban, ideje komolyan venni a kiberfenyegetéseket - Raketa.hu",
-      "publisher": "Raketa.hu",
-      "url": "https://news.google.com/rss/articles/CBMiekFVX3lxTE5KQlFXdkVHV3pTaGZ4NXh4SldkZF9Dc18xbVA2OUZPRmhDMmZIZmRXTkIzeExiMDFqVDhDaFI3WEVoanhraENTWUUzcWdnMkZUa01kZm5pLU95c1BFZE1mR1BHNUNvMHNCMzdFdUdJYjdva3pZZVlObVBR?oc=5",
-      "publishedAt": "2026-12-06"
+      "title": "Kazahsztánban kezdjük, Liechtensteinben zárjuk az Eb-selejtezőket - MLSZ válogatottak",
+      "publisher": "MLSZ válogatottak",
+      "url": "https://news.google.com/rss/articles/CBMivgFBVV95cUxNc0VaLTVqOW52OFNGRjYzWnNBUTUtVVk3azFnT29KU3ZrWjB5V1ZLcnZTMnppcGhUMVk1NklIdERUN1l1aWhqa1FhTlBVekl3TTVuWGdKTGtsTVBJMlNKckFuS3lKckdRcktwdG1wMlg4dkNnMEFMaDRyUXRlN09YOVMyMWpJZTRfRWNmdjVIVXQ2a2VSSmtMVGkyTzdaVU9Xa0FvdWtDRFEtTG1naFBJZ1pVNTUzR2tteGo3N05R?oc=5",
+      "publishedAt": "2026-12-07"
     },
     {
-      "title": "A nap képe: erre a 23 éves fiúra büszke ma egész Magyarország - Privátbankár.hu",
-      "publisher": "Privátbankár.hu",
-      "url": "https://news.google.com/rss/articles/CBMiogFBVV95cUxQbXNELTh2dHJEeGZIVU05aS1VcWt0aHNoRE4tYzRMLWFmMHVYR3EwdUtWMXFCMmVhUld5bGNDWTM0U0s5b21iSGVuRXowaGdKMzgyXzRJRnRBOTAxMHlTRFlJeVYzb2dnQlJGTkI5MGlZdFphQjZ3b3ZLWlVHQ21xaTBYdGpvREVCSDFPeUVXd0Q4cUt3UTJvSm5pX04tWkhjNVE?oc=5",
-      "publishedAt": "2026-12-06"
+      "title": "Velkey György László: Magyarország megérdemel egy új, valóban közös és nemzetegyesítő Alkotmányt - reakcio.hu",
+      "publisher": "reakcio.hu",
+      "url": "https://news.google.com/rss/articles/CBMikwJBVV95cUxOZjQ2bmF3QURaNUhqclphTWlXLVFFMUNjYXZKelAxQ3ZVekdQNlczbkk2aVMwSTNuZnJ3cy1vNHYwV0E2dU1zczFQLXItdE5JcUVRYS1tNmc3bFB4M29TdTRxdWpEQ1RidXZhRmtRVzVhQTNMSzNvbEotRlNEdEFXaTByWFJyYzJ3ZkdtUEtNWHpRdlFiZkNpV1NFUzVfOV85UndqU2VfMUtoUHVpMXpBSEZqeTdDOGVvODVvOVIzSUpJckFKOHRINjNzMFBxMWlmYjItNzZlTXFjYTNiMHhqN2Q5cjU3QWdlbVd1bTRVV1I0OU9XUk9RNzNhT1hWdzEyVDFYaFM4OFBLRVF4WGlSVFpZMA?oc=5",
+      "publishedAt": "2026-12-07"
     },
     {
-      "title": "Gazdaság - Washingtonból érkezhet a hidegzuhany, pedig Magyarország épp most kapott jó híreket - Index.hu",
-      "publisher": "Index.hu",
-      "url": "https://news.google.com/rss/articles/CBMiwwFBVV95cUxNV25rQUJ5amZoYzR5M0NCdlRTaGRGMTZQMVJsMGZ6X1Roc3RYYXMxX0RheTh2NjJxQWk2dTNESXVfa1Jqa21IMmJoa21VZEJ0OTFQOU9nbEJZNzZ3djdibDFzcmhYNk4yV3A3OUpScWtDdlFibVFSNXRpOUZId05qS3dGQzhrS3BTenpXRDVwNnpVTXo5Rl83NFdxdlktbTRvNURNR1dwZHVBVXJtWDZQbFZxNmV4OUs4M0JBZERfaXI1bWs?oc=5",
-      "publishedAt": "2026-12-06"
+      "title": "Warning ticket prices will rise if more budget airlines collapse",
+      "publisher": "BBC Business",
+      "url": "https://www.bbc.co.uk/news/articles/cklyew7pg22go?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-07"
+    },
+    {
+      "title": "New 23-hour-a-day Wall Street trading kicks off",
+      "publisher": "BBC Business",
+      "url": "https://www.bbc.co.uk/news/articles/cm7025epy6n3o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-07"
+    },
+    {
+      "title": "Are you already spending too much? Here's how to stop",
+      "publisher": "BBC Business",
+      "url": "https://www.bbc.co.uk/news/articles/cm5y1qvxlvedo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-07"
+    },
+    {
+      "title": "India wants to be a chip powerhouse. What's standing in its way?",
+      "publisher": "BBC Business",
+      "url": "https://www.bbc.co.uk/news/articles/c54gn3mwgx8no?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-07"
     },
     {
       "title": "Business secretary warns against laws to slow AI development",
@@ -181,27 +204,9 @@
       "publishedAt": "2026-12-06"
     },
     {
-      "title": "Do you need a back-up bank account? Why millions of people already have one",
+      "title": "The powerful figures and detail behind Man City deception - over 958 pages",
       "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/c6174zezjlvzo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-06"
-    },
-    {
-      "title": "Jensen Huang's Senate grilling may be just a preview for what big tech has coming",
-      "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/cmlywz07290po?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-06"
-    },
-    {
-      "title": "Keep AI under human control or risk extinction, Anthropic investor warns",
-      "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/c6wy48yv4xw7o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-05"
-    },
-    {
-      "title": "Two British men freed after 18 years in Dubai prison",
-      "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/c6x208vg39yvo?at_medium=RSS&at_campaign=rss",
+      "url": "https://www.bbc.co.uk/sport/football/articles/c60rkx81qxg7o?at_medium=RSS&at_campaign=rss",
       "publishedAt": "2026-12-06"
     },
     {
@@ -209,18 +214,6 @@
       "publisher": "BBC Technology",
       "url": "https://www.bbc.co.uk/news/articles/cwm25d75l8gro?at_medium=RSS&at_campaign=rss",
       "publishedAt": "2026-12-06"
-    },
-    {
-      "title": "OpenAI and Anthropic say their discovery prompted US encryption warning",
-      "publisher": "BBC Technology",
-      "url": "https://www.bbc.co.uk/news/articles/ckreg03197ygo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-05"
-    },
-    {
-      "title": "Anthropic investor warns of 'human extinction' threat from AI",
-      "publisher": "BBC Technology",
-      "url": "https://www.bbc.co.uk/news/videos/cw20x41m4n82o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-05"
     }
   ]
 }
