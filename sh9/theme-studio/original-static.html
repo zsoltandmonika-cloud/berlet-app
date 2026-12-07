@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="hu">
+<head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'none'; connect-src 'none'; frame-src 'none'; form-action 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; base-uri 'self'"><base href="../"><style>body{pointer-events:none!important}</style>
+
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#081326">
+<title>SHO · Smart Hub One</title>
+<link rel="icon" type="image/svg+xml" href="./sho-preview/favicon.svg?v=sho-fancy-v1">
+<link rel="icon" type="image/png" sizes="192x192" href="./assets/sho-fancy-install-192-v1.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./assets/sho-fancy-touch-180-v1.png">
+
+<meta name="application-name" content="SHO · Smart Hub One">
+<meta name="apple-mobile-web-app-title" content="SHO">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="./shared/sh9-golden-bottom-nav-v924.css?v=925-notification-center">
+<link rel="stylesheet" href="./sh9-ota-indicator-v1043.css?v=1068-modal-top-layer">
+<link rel="stylesheet" href="./outlook-agenda-v1.css?v=8-date-time-first">
+<style>
+:root{color-scheme:dark;--accent:#79bfff;--accentSoft:rgba(121,191,255,.22);--border:rgba(150,203,255,.37);--ink:#f2f8ff;--muted:#b8cce4;--pink:#f9a6d3}
+:root[data-sh9-golden-profile="m"]{--accent:#f9a6d3;--accentSoft:rgba(249,166,211,.22);--border:rgba(249,166,211,.46)}
+*{box-sizing:border-box}html,body{height:100%;margin:0}body{background:#030d20;color:var(--ink);font:14px/1.35 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.shell{width:min(100%,420px);height:100dvh;max-height:100dvh;display:flex;flex-direction:column;gap:7px;overflow:hidden;margin:auto;padding:5px 7px 0;background:#071329}
+.head{flex:0 0 auto;position:relative;overflow:hidden;height:clamp(208px,32dvh,290px);border:1px solid var(--border);border-radius:18px;background:radial-gradient(circle at 77% 30%,rgba(242,133,206,.56),transparent 31%),radial-gradient(circle at 48% 3%,rgba(52,147,252,.68),transparent 50%),linear-gradient(148deg,#06152a 7%,#15396d 55%,#512f74 83%,#ea9d8a 110%);box-shadow:0 9px 26px #0008;isolation:isolate}
+.head:before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 74% 84%,rgba(245,170,182,.4),transparent 38%),linear-gradient(0deg,#07142bdc,transparent 42%);pointer-events:none}
+.orbit{position:absolute;border:1px solid rgba(180,222,255,.6);border-radius:100%;width:330px;height:235px;right:-88px;top:-73px;transform:rotate(-24deg);box-shadow:0 0 25px rgba(96,179,255,.35),inset 0 0 15px rgba(255,146,215,.22)}
+.glass{background:linear-gradient(145deg,rgba(62,111,162,.34),rgba(18,33,67,.72));border:1px solid rgba(194,224,255,.37);box-shadow:inset 0 1px rgba(255,255,255,.15),0 4px 16px #0005;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.pills{position:absolute;z-index:4;top:4px;left:5px;display:flex;gap:6px;align-items:center}
+.pill{height:40px;min-width:85px;padding:0 12px;border-radius:24px;background:#0c2446;border:1px solid var(--accent);font-weight:750;font-size:12px}
+.lang button{background:transparent;border:0;padding:7px 4px;border-radius:50%;font-size:13px;font-weight:750}.lang .chosen{background:var(--accentSoft)}
+.led{position:absolute;right:12px;top:11px;z-index:5;border-radius:50%;height:31px;width:31px;border:1px solid #91b2de;background:#0c2446;box-shadow:0 0 10px #000c;display:grid;place-items:center}.led:before{content:"";width:12px;height:12px;border-radius:50%;background:#4ee9a0;box-shadow:0 0 11px #4ee9a0}
+.brand{position:absolute;z-index:2;left:12%;right:12%;top:26%;width:76%;text-align:center;text-shadow:0 4px 18px #091533}
+.brand .infinity{font-size:34px;font-weight:900;line-height:.7;background:linear-gradient(90deg,#70dbff,#c5b8ff,#ff94d4);color:transparent;background-clip:text;-webkit-background-clip:text}
+.brand strong{display:block;font-size:clamp(49px,14vw,67px);font-weight:950;letter-spacing:-.085em;line-height:1.02;color:#fff;filter:drop-shadow(0 1px 7px #86b7ff)}
+.brand small{display:block;font-size:13px;font-weight:800;letter-spacing:.01em}.brand em{display:block;font-size:9px;font-style:normal;letter-spacing:.04em;margin-top:6px;color:#e8f5ff}
+.profile{position:absolute;z-index:4;bottom:5px;left:5px;min-width:98px;height:35px;border-radius:25px;background:#0c2446;border:1px solid var(--accent);font-weight:800;font-size:13px}
+.hero-demo{position:absolute;z-index:4;bottom:9px;right:11px;display:flex;gap:6px;align-items:center}.hero-demo button{border:1px solid var(--border);border-radius:9px;padding:7px 8px;font-size:11px;background:#061934cf;font-weight:750}
+.preview-badge{position:absolute;z-index:5;top:52px;left:11px;padding:3px 7px;border-radius:6px;color:#daf3ff;font-size:9px;font-weight:800;letter-spacing:.09em;background:#07162ea8;border:1px solid #85c8f851}
+.info{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.93fr) minmax(0,1.18fr);grid-template-rows:minmax(0,1fr);flex:0 0 80px;min-height:80px;overflow:hidden;border-radius:17px;border:1px solid var(--border);background:linear-gradient(135deg,#082a50,#102a50 60%,#322047);box-shadow:inset 0 1px rgba(255,255,255,.1)}
+.info>button{min-width:0;min-height:0;height:100%;overflow:hidden;text-align:left;border:0;background:transparent;padding:8px 7px 6px;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;gap:3px}
+.info>button+button,.info>button+a{border-left:1px solid rgba(173,217,254,.2)}
+.info b{flex:0 0 auto;font-size:9px;line-height:1.25;color:#b2daff;letter-spacing:.03em}
+.info strong{display:block;min-width:0;font-size:11.5px;line-height:1.25;color:var(--accent);overflow-wrap:anywhere}
+.info small{display:block;min-width:0;max-width:100%;font-size:9.5px;line-height:1.2;color:#e0ecff;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.info strong[hidden],.info small[hidden]{display:none!important}
+#sh9CalendarCell.sh9-calendar-click-target{text-decoration:none;color:inherit;text-align:left;cursor:pointer;height:100%;min-width:0;overflow:hidden;display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;gap:3px!important;min-height:0!important;padding:8px 7px 6px!important}
+#sh9CalendarCell #sh9CalendarSummary{display:flex;flex-direction:column;flex:0 1 auto;min-height:0;overflow:hidden;gap:2px;justify-content:flex-start;margin-top:5px}
+#sh9CalendarValue{font-size:10.5px!important;line-height:1.2!important;color:var(--accent)!important;overflow-wrap:anywhere}
+#sh9CalendarSub{font-size:9.5px!important;line-height:1.15!important;color:#e3c4ed!important;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+
+.module-board{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#507397 transparent;border-radius:18px 18px 0 0;border:1px solid var(--border);background:linear-gradient(150deg,#143159,#111d3f 65%,#261d49);padding:8px}
+.module-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.tile{min-width:0;height:clamp(77px,10.4dvh,107px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border:1px solid rgba(162,212,255,.32);border-radius:17px;background:linear-gradient(148deg,#244d80b5,#162c51dd 55%,#2a2854cc);box-shadow:inset 0 1px rgba(255,255,255,.13),0 3px 8px #0003}
+.tile:active{transform:scale(.985);border-color:var(--accent)}.tile .sym{display:grid;place-items:center;font-size:21px;width:39px;height:39px;border-radius:14px;border:1px solid #84c8fc66;background:linear-gradient(130deg,#416c9b91,#27395c99)}.tile b{font-size:11px;text-align:center;line-height:1.13;padding:0 2px}
+.tile .sym svg{width:23px;height:23px;display:block;stroke:var(--accent);stroke-width:1.85;fill:none;stroke-linejoin:round;stroke-linecap:round}
+.tile:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.tile.wallet{grid-column:span 3;height:62px;flex-direction:row;gap:13px;border-color:var(--accent);background:linear-gradient(105deg,rgba(44,121,191,.42),rgba(110,52,115,.4))}.tile.wallet .sym{width:42px;height:42px}.tile.wallet b{font-size:14px}.tile.wallet small{font-size:10px;color:var(--muted);display:block}
+.nav{flex:0 0 auto;min-height:70px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:5px 2px calc(5px + env(safe-area-inset-bottom,0px));margin:0 -4px;background:#0e1d38;border-top:1px solid #88c5f544;box-shadow:0 -5px 13px #0005}
+.nav button{min-width:0;background:transparent;border:0;padding:2px 0;display:flex;flex-direction:column;gap:3px;justify-content:center;align-items:center;text-align:center;color:#b9d0e8;font-size:10px}.nav button.active{color:var(--accent)}.nav svg{width:24px;height:24px;stroke:currentColor;stroke-width:1.85;fill:none;stroke-linecap:round;stroke-linejoin:round}.nav span{white-space:nowrap;font-size:10px}
+.scrim{position:fixed;inset:0;background:#010916dc;z-index:30;display:flex;align-items:flex-end;justify-content:center;padding:12px 7px max(8px,env(safe-area-inset-bottom,0px))}
+.scrim[hidden]{display:none}
+.sheet{width:min(100%,420px);max-height:89dvh;overflow:auto;border-radius:23px;border:1px solid var(--border);padding:16px;background:linear-gradient(145deg,#143058,#101a35 70%,#38234c);box-shadow:0 12px 45px #000c}
+.shead{display:flex;align-items:center;justify-content:space-between;gap:8px}.shead h2{font-size:20px;margin:0}.x{width:36px;height:36px;border-radius:50%;border:1px solid var(--border);background:#14294a;font-size:19px}
+.muted{color:var(--muted);font-size:12px}.banner{padding:9px 10px;border:1px dashed var(--border);border-radius:12px;background:#09162a8c;color:#cde8ff;font-size:11px;margin:12px 0}
+.actions{display:flex;gap:7px;flex-wrap:wrap}.action{border:1px solid var(--border);border-radius:12px;padding:10px 12px;background:#17375f;font-weight:750}.action.primary{background:var(--accent);color:#09162c;border-color:var(--accent)}
+.tickets{display:flex;flex-direction:column;gap:8px;margin:13px 0}.ticket-row{width:100%;display:flex;align-items:center;gap:10px;padding:12px 10px;text-align:left;border:1px solid var(--border);border-radius:14px;background:#162d50}.ticket-row .big{font-size:27px}.ticket-row .tlabel{flex:1}.ticket-row .tlabel b{display:block}.ticket-row .tlabel small{color:var(--muted)}.ticket-row .pin{border:1px solid var(--border);background:#092342;padding:5px 8px;border-radius:12px;font-size:16px}
+.viewer{position:fixed;inset:0;z-index:50;background:#020814;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(16px + env(safe-area-inset-top,0px)) 14px calc(12px + env(safe-area-inset-bottom,0px))}
+.viewer[hidden]{display:none}.viewer-top{width:min(100%,420px);display:flex;align-items:center;justify-content:space-between}.viewer-top b{font-size:17px}.ticket-view{width:min(95vw,390px);aspect-ratio:1.45;display:grid;place-items:center;border-radius:21px;border:1px solid #9bd4ff;padding:22px;text-align:center;background:linear-gradient(125deg,#e3f3ff,#fff 45%,#d4eaf6);color:#14304f;box-shadow:0 0 36px #4697d54d;overflow:hidden}.ticket-view b{display:block;font-size:clamp(23px,7vw,34px)}.ticket-view small{display:block;font-weight:750}.ticket-view p{font-size:13px}.ticket-view img{max-width:100%;max-height:100%;object-fit:contain}.demo-mark{font-size:15px;letter-spacing:.16em;color:#a31d39;font-weight:900;border:2px solid #a31d39;padding:6px 10px;transform:rotate(-9deg)}
+.toast{position:fixed;bottom:98px;left:50%;transform:translateX(-50%);z-index:55;background:#19365b;padding:9px 15px;border-radius:12px;border:1px solid var(--border);font-size:12px;box-shadow:0 6px 22px #0009;max-width:90vw;text-align:center}.toast[hidden]{display:none}
+input[type=file]{display:none}
+@media (max-height:740px){.head{height:205px}.tile{height:80px}.info{flex-basis:74px;min-height:74px}}
+@media (max-width:350px){.head{height:203px}.tile b{font-size:10px}.pills{gap:3px}.pill{min-width:76px;padding:0 8px}}
+/* Keep the live OTA status accessible to screen readers without
+   painting the status text across the glass hero on mobile. */
+.visually-hidden{
+ position:absolute!important;width:1px!important;height:1px!important;
+ padding:0!important;margin:-1px!important;overflow:hidden!important;
+ clip:rect(0,0,0,0)!important;white-space:nowrap!important;
+ border:0!important;clip-path:inset(50%)!important;
+}
+/* Live OTA/GPS data is not read here: this lamp is a link, not status proof. */
+.head .led:before{background:#b8cbe0;box-shadow:0 0 8px rgba(184,203,224,.4)}
+/* SHO Preview B · centered artwork, real module links and shared nav */
+.head{
+ background:#061329 url('./sho-preview/sho-hero-minimal-b-v1.avif') 50% 0%/cover no-repeat;
+}
+.head::before,.head .orbit,.head .brand{display:none!important}
+.hero-demo{right:6px;bottom:4px;gap:6px}
+.hero-demo #heroWallet,.hero-demo #pinLauncher{
+ box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;
+ height:40px;min-width:92px;padding:0 12px;border-radius:24px;
+ background:#0c2446;border:1px solid var(--accent);
+ color:#f4faff;font-weight:750;font-size:12px;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 4px 13px rgba(0,0,0,.26);
+ white-space:nowrap;max-width:160px;overflow:hidden;text-overflow:ellipsis;
+}
+.hero-demo #pinLauncher[hidden]{display:none}
+.hero-demo #heroWallet:focus-visible,.hero-demo #pinLauncher:focus-visible{outline:2px solid var(--accent)}
+@media(max-width:365px){.hero-demo #pinLauncher{max-width:88px}.hero-demo #heroWallet{min-width:85px;padding:0 8px}}
+
+
+/* SHO v26 · compact S24 layout; preserves shared v924 taskbar and live modules.
+   Fixed bottom bar is intentionally ABOVE page content but BELOW modal layers. */
+.shell{
+ height:100dvh;max-height:100dvh;min-height:0;
+ overflow:hidden;
+ padding-bottom:calc(69px + env(safe-area-inset-bottom,0px));
+}
+.head{height:clamp(188px,29dvh,250px);background-position:50% 14px}
+.pills{top:7px;left:7px;gap:5px}
+.pills .pill{height:35px;min-width:82px;padding:0 10px;border-radius:22px;font-size:11px}
+.pills .lang button{font-size:12px;line-height:1.1;padding:5px 4px}
+.profile{bottom:7px;left:7px;height:35px}
+.hero-demo{right:7px;bottom:7px}
+.hero-demo #heroWallet,.hero-demo #pinLauncher{
+ height:35px;min-width:86px;padding:0 10px;border-radius:22px;font-size:11px;
+}
+.hero > #sh9OtaIndicatorV1043.sh9-ota-indicator-v1043{top:2px;right:1px}
+.info{
+ flex:0 0 67px;min-height:67px;
+ grid-template-rows:minmax(0,1fr);
+}
+.info>button{padding:5px 6px 4px;gap:2px;min-height:0;overflow:hidden}
+.info b{font-size:8.5px;line-height:1.12}
+.info strong{font-size:10.2px;line-height:1.14}
+.info small{font-size:8.5px;line-height:1.13;-webkit-line-clamp:2}
+#sh9CalendarCell.sh9-calendar-click-target{padding:5px 6px 4px!important;gap:2px!important}
+#sh9CalendarValue{font-size:9.2px!important;line-height:1.12!important}
+#sh9CalendarSub{font-size:8.3px!important;line-height:1.08!important;-webkit-line-clamp:2}
+.module-board{
+ flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;
+ scrollbar-width:thin;
+}
+.tile{height:clamp(74px,9.4dvh,91px)}
+.tile.wallet{height:56px}
+.shell > nav.nav[data-sh9-golden-bottom-nav="on"]{
+ box-sizing:border-box;position:fixed;left:50%;bottom:0;
+ transform:translateX(-50%);width:min(100%,420px);
+ height:calc(65px + env(safe-area-inset-bottom,0px));
+ min-height:0;max-height:none;
+ margin:0!important;padding:4px 4px calc(5px + env(safe-area-inset-bottom,0px));
+ flex:none;z-index:20;
+}
+@media(max-height:740px){
+ .head{height:190px}
+ .info{flex-basis:63px;min-height:63px}
+ .tile{height:76px}
+ .tile.wallet{height:54px}
+}
+@media(max-height:640px){
+ .head{height:180px}
+ .tile{height:70px}
+}
+
+/* SHO production v32 · Refined Unified Glass Dock: wider, slimmer, lower; 40% transparency.
+   Production. Functional controls retain their original IDs and handlers. */
+.head .sho-unified-dock{
+ --sho-dock-color:var(--accent);
+ position:absolute;z-index:6;left:2px;right:2px;bottom:1px;height:50px;
+ display:grid;grid-template-columns:1.1fr 1.15fr .95fr .92fr;
+ align-items:stretch;overflow:hidden;
+ border:1px solid rgba(174,208,241,.3);border-radius:14px;
+ background:rgba(8,42,80,.60);
+ -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 6px 20px rgba(0,8,24,.3);
+}
+.head .sho-dock-cell{position:relative;min-width:0;height:100%;display:flex;align-items:stretch;justify-content:center}
+.head .sho-dock-cell+.sho-dock-cell:before{content:"";position:absolute;left:0;top:13px;bottom:13px;width:1px;background:rgba(178,215,247,.22);pointer-events:none}
+.head .sho-dock-action{
+ position:static;z-index:1;min-width:0;min-height:44px;width:100%;height:100%;
+ display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;
+ padding:4px 1px;border:0;border-radius:0;background:transparent;
+ color:#f2f8ff;box-shadow:none;font-weight:750;line-height:1.05;
+}
+.head .sho-dock-action:focus-visible,.head .sho-dock-flags button:focus-visible{
+ outline:2px solid var(--sho-dock-color);outline-offset:-3px;
+}
+.head .sho-dock-action:active,.head .sho-dock-flags button:active{background:var(--accentSoft)}
+.head .sho-dock-icon{
+ display:block;width:20px;height:20px;flex:0 0 20px;fill:none;
+ stroke:var(--sho-dock-color);stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;
+ filter:drop-shadow(0 1px 3px rgba(0,0,0,.3));
+}
+.head .sho-dock-title{
+ display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+ color:#f4f8ff;font:750 10.4px/1.12 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+ letter-spacing:.005em;text-align:center;
+}
+.head .sho-dock-switch{color:var(--sho-dock-color)}
+.head .sho-dock-language{flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:3px 1px}
+.head .sho-dock-flags{display:flex;align-items:center;justify-content:center;gap:1px;width:100%;height:29px}
+.head .sho-dock-flags button{
+ width:32px;min-width:32px;height:30px;padding:0;display:grid;place-items:center;
+ border:1px solid transparent;border-radius:9px;background:transparent;
+ font:23px/1 "Segoe UI Emoji","Apple Color Emoji",system-ui;filter:saturate(.96);
+}
+.head .sho-dock-flags button.chosen{
+ background:var(--accentSoft);border-color:var(--sho-dock-color);
+ box-shadow:inset 0 1px 2px rgba(255,255,255,.06);
+}
+.head .hero-demo{bottom:58px;right:7px}
+.head .hero-demo #pinLauncher[hidden]{display:none!important}
+@media(max-width:350px){
+ .head .sho-unified-dock{left:2px;right:2px;height:50px;grid-template-columns:1fr 1.1fr .9fr .93fr}
+ .head .sho-dock-title{font-size:9.7px}
+ .head .sho-dock-flags button{width:29px;min-width:29px;font-size:21px}
+}
+
+
+
+/* SHO production v32: preserve approved red-white safety shield. */
+.module-board .tile .sho-security-emblem{display:block;font:26px/1 "Segoe UI Emoji","Noto Color Emoji","Apple Color Emoji",sans-serif;filter:none}
+
+
+/* SHO production v33: move artwork up 44px relative to v32; retain dock geometry. */
+.head{background-position:50% -30px;}
+/* Extra visual row below DATE and WEATHER headings; keep the compact info height. */
+.info>button:nth-child(-n+2)>strong{margin-top:5px;}
+
+/* SHO · only modules not yet live remain visually muted. */
+.module-grid .tile[data-module="Kapcsolatok"] .sym svg{
+ stroke:#9aabbf!important;
+}
+/* Szórakozás is enabled, with the same default tile styling as other live modules. */
+
+/* Five-cell Golden dock; preserve the original outer dimensions. */
+.head .sho-unified-dock{grid-template-columns:1.03fr 1.08fr .84fr .78fr 1fr}
+.head .sho-dock-flags button{width:27.2px;min-width:27.2px;height:25.5px;font-size:19.55px}
+.head .sho-dock-flags{height:25px}
+.head #heroNotes{text-decoration:none;box-sizing:border-box}
+.head #heroNotes .sho-dock-icon{stroke:#f3d18b}
+@media(max-width:350px){.head .sho-unified-dock{grid-template-columns:1.03fr 1.08fr .84fr .78fr 1fr}.head .sho-dock-flags button{width:24.65px;min-width:24.65px;height:25.5px;font-size:17.85px}.head .sho-dock-title{font-size:9.3px}}
+
+/* Smart Connect · Golden Standard: matching 30px frameless phone glyph. */
+nav .sho-sc-taskbar-icon{display:block!important;width:30px!important;height:30px!important;min-width:30px!important;min-height:30px!important;max-width:30px!important;max-height:30px!important;flex:0 0 30px!important;stroke:#66e9a4!important;stroke-width:1.85!important;fill:none!important;background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0 auto!important}
+nav [data-sho-smart-connect="1"]>span{color:#66e9a4!important;font-weight:750!important}
+</style>
+<link rel="stylesheet" href="/berlet-app/sh9/shared/lena-premium-wave-v2.css?v=2-sleep1173">
+
+<link rel="stylesheet" media="(min-width:601px)" href="./shared/sho-responsive-layout-v1.css?v=4">
+<style id="sho-tablet-launcher-offset-v1">
+/* Tablet-only: the dock is bottom-anchored inside the hero.
+   Extend its normal-flow container once, moving dock, info and board together. */
+@media (min-width:601px) and (max-width:1049px){
+ body[data-lp-module="launcher"] > .shell > .head{
+  height:calc(clamp(240px,36vw,340px) + 175px);
+ }
+}
+</style>
+<style id="sho-tablet-launcher-taskbar-v1">
+/* Tablet only: full-width existing Golden Standard taskbar. */
+@media(min-width:601px) and (max-width:1049px){
+ body[data-lp-module="launcher"] > .shell > nav.nav[data-sh9-golden-bottom-nav="on"]{
+  width:100%!important;max-width:none!important;
+  left:0!important;right:0!important;transform:none!important;
+  margin-inline:0!important;
+  grid-template-columns:repeat(5,minmax(0,1fr))!important;
+ }
+}
+</style>
+<style id="sho-tablet-launcher-info-scale-v1">
+/* Tablet only: 140% of the existing compact information typography.
+   Preserve the approved bar width, position, columns and tap targets. */
+@media(min-width:601px) and (max-width:1049px){
+ body[data-lp-module="launcher"] > .shell > .info b{font-size:11.9px}
+ body[data-lp-module="launcher"] > .shell > .info strong{font-size:14.28px}
+ body[data-lp-module="launcher"] > .shell > .info small{font-size:11.9px}
+ body[data-lp-module="launcher"] > .shell > .info #sh9CalendarValue{font-size:12.88px!important}
+ body[data-lp-module="launcher"] > .shell > .info #sh9CalendarSub{font-size:11.62px!important}
+}
+</style>
+<style id="sho-phone-launcher-offset-v1">
+/* Phone only: keep controls and tiles at their existing sizes;
+   the category board remains independently scrollable. */
+@media(max-width:600px){
+ body[data-lp-module="launcher"] > .shell > .head{
+  height:calc(clamp(188px,29dvh,250px) + 20px);
+ }
+}
+@media(max-width:600px) and (max-height:740px){
+ body[data-lp-module="launcher"] > .shell > .head{height:210px}
+}
+@media(max-width:600px) and (max-height:640px){
+ body[data-lp-module="launcher"] > .shell > .head{height:200px}
+}
+</style>
+
+<link rel="stylesheet" href="./shared/quiet-luxury-glass-v1.css?v=3">
+<link rel="stylesheet" href="./shared/quiet-luxury-launcher-hero-v1.css?v=2">
+<link rel="stylesheet" href="/berlet-app/sh9/shared/quiet-luxury-universal-dock-v2.css?v=2">
+
+<link rel="stylesheet" href="./shared/quiet-luxury-launcher-icons-v2.css?v=1">
+
+</head>
+<body data-lp-v2="on" data-lp-module="launcher">
+<main class="shell">
+<section class="head hero" aria-label="SHO · Smart Hub One főoldal">
+<div class="orbit" aria-hidden="true"></div>
+
+<button id="status" class="led" style="display:none" type="button" aria-label="Régi rendszerállapot"></button>
+<a id="sh9OtaIndicatorV1043" class="sh9-ota-indicator-v1043" data-state="unknown"
+    href="healthhubconnect://settings" data-i18n-aria="aria.ota" aria-label="HH One frissítések ellenőrzése"
+    title="HH One frissítések ellenőrzése">
+  <span class="sh9-ota-led-v1043" aria-hidden="true"></span>
+  <span class="sh9-ota-label-v1043" aria-hidden="true">?</span>
+ </a>
+ <span id="sh9OtaStateV1043" class="visually-hidden" role="status" aria-live="polite">HH One OTA állapot ellenőrzése…</span>
+ 
+
+<div class="brand"><div class="infinity">∞</div><strong>SHO</strong><small>Smart Hub One</small><em>One Hub · One Family</em></div>
+
+<div class="sho-unified-dock" role="group" aria-label="SHO gyorsvezérlők">
+ <div class="sho-dock-cell">
+  <button id="profile" class="profile sho-dock-action" type="button" aria-label="Profilváltás">
+   <svg class="sho-dock-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="3.4"/><path d="M5 20v-2.3A5.2 5.2 0 0 1 10.2 12.5h3.6A5.2 5.2 0 0 1 19 17.7V20"/><path d="m18.5 5.5 2 2-2 2m2-2h-5"/></svg>
+   <span class="sho-dock-title"><span id="shoDockProfileName">Zsolt</span> <span class="sho-dock-switch" aria-hidden="true">⇄</span></span>
+  </button>
+ </div>
+ <div class="sho-dock-cell">
+  <button id="tasks" class="sho-dock-action" type="button">
+   <svg class="sho-dock-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m7.5 9 1.5 1.5 2.5-3M13.5 9H17M7.5 15h9"/></svg>
+   <span class="sho-dock-title" id="shoDockTasksLabel">Feladatok</span>
+  </button>
+ </div>
+ <div class="sho-dock-cell">
+  <button id="heroWallet" class="sho-dock-action" type="button">
+   <svg class="sho-dock-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18M15 15h3M6 6V4h12"/></svg>
+   <span class="sho-dock-title">Wallet</span>
+  </button>
+ </div>
+ <div class="sho-dock-cell">
+  <a id="heroNotes" class="sho-dock-action" href="/berlet-app/sh9/smart-notes/" aria-label="Smart Notes megnyitása" title="Smart Notes">
+   <svg class="sho-dock-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M3 7h4M3 12h4M3 17h4M10 8h5M10 12h5M10 16h5"/></svg>
+   <span class="sho-dock-title">SN</span>
+  </a>
+ </div>
+ <div class="sho-dock-cell sho-dock-language" role="group" aria-label="Nyelvválasztó">
+  <div class="sho-dock-flags">
+   <button id="hu" class="chosen" type="button" aria-label="Magyar" title="Magyar" aria-pressed="true">🇭🇺</button>
+   <button id="en" type="button" aria-label="Canadian English" title="Canadian English" aria-pressed="false">🇨🇦</button>
+  </div>
+  <span class="sho-dock-title" id="shoDockLangLabel">Nyelv</span>
+ </div>
+</div>
+<div class="hero-demo"><button type="button" id="pinLauncher" class="pill" hidden>📌 Bérlet megnyitása</button></div>
+</section>
+<section class="info" role="group" aria-label="Dátum, időjárás és naptár">
+<button type="button" data-demo="date"><b id="dateHeading">DÁTUM</b><strong id="date"></strong><small id="nameDay">Névnap betöltése…</small></button>
+<button type="button" data-demo="weather"><b id="weatherHeading">IDŐJÁRÁS</b><strong id="wxValue">Betöltés…</strong><small id="wxSub">Budapest</small></button>
+<a class="sh9-calendar-click-target" id="sh9CalendarCell" href="https://outlook.live.com/calendar/0/view/month" target="_self" rel="noopener noreferrer external" data-calendar-view="month" data-status="pending" aria-label="Outlook havi naptár megnyitása"><b id="calendarHeading">NAPTÁR</b><span id="sh9CalendarSummary" class="sh9-calendar-summary"><strong id="sh9CalendarValue">Nincs összekötve</strong><small id="sh9CalendarSub">Agenda megnyitása</small></span><strong id="calStrong" hidden>Outlook</strong><small id="calSmall" hidden>Agenda</small></a>
+</section>
+<section class="module-board" aria-label="Modulok">
+<div class="module-grid" id="moduleGrid">
+<button class="tile" data-module="Egészség" type="button" onclick="location.assign('/berlet-app/healthhub/')"><span class="sym"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 7.5a5 5 0 0 0-8 0 5 5 0 0 0-8 0c-3 3 0 7 8 13 8-6 11-10 8-13Z"/><path d="M6 12h4l2-3 2 6 2-3h2"/></svg></span><b>Egészség</b></button>
+<button class="tile" data-module="Biztonság" type="button" onclick="location.assign('/berlet-app/healthhub/guardian/')"><span class="sym"><span class="sho-security-emblem" aria-hidden="true">🛡️</span></span><b>Biztonság</b></button>
+<button class="tile" data-module="Utazás" type="button" onclick="location.assign('/berlet-app/sh9/smart-travel/')"><span class="sym"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m2 12 9 2 4 7 2-1-1-8 6-4a2 2 0 0 0-2-3l-8 6-8-4-2 2 6 5-4 4 2 1 6-4"/></svg></span><b>Utazás</b></button>
+<button class="tile" data-module="Szórakozás" type="button" onclick="location.assign('/berlet-app/sh9/entertainment/')" aria-label="Szórakozás megnyitása"><span class="sym"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="7" width="18" height="14" rx="2"/><path d="M3 11h18M5 7l3-4h4l-3 4M14 7l3-4h4l-3 4"/><path d="m10 13 5 3-5 3z"/></svg></span><b>Szórakozás</b></button>
+<button class="tile" data-module="Bevásárlás" type="button" onclick="location.assign('/berlet-app/sh9/shopping/')" aria-label="Smart Shopping megnyitása"><span class="sym"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 10h16l-1.5 10h-13L4 10Z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/><path d="M8 14h8"/></svg></span><b>Bevásárlás</b></button>
+<button class="tile" data-module="Sport" type="button" onclick="location.assign('/berlet-app/sh9/sport/')"><span class="sym"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="16.5" cy="4" r="2"/><path d="m14 9-3 5-5 1m8-6 4 3 3 1m-9 1 3 3-2 5M11 7 6 9l-2 4"/></svg></span><b>Sport</b></button>
+<button class="tile" data-module="Wallet" type="button" onclick="location.assign('/berlet-app/sh9/wallet/')" aria-label="Digitális tárca megnyitása"><span class="sym"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="5" width="20" height="15" rx="3"/><path d="M2 10h20M6 16h5"/></svg></span><b>Digitális tárca</b></button>
+<button class="tile" data-module="Kapcsolatok" type="button"><span class="sym"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="9" cy="8" r="3"/><path d="M3.5 20v-2.3A4.7 4.7 0 0 1 8.2 13h1.6a4.7 4.7 0 0 1 4.7 4.7V20M16 5.5a3 3 0 0 1 0 6M17 13.5c2.3.4 3.5 2 3.5 4.2V20"/></svg></span><b>Kapcsolatok</b></button>
+<button class="tile" data-module="Életmód" type="button" onclick="location.assign('/berlet-app/sh9/lifestyle/')" aria-label="Háztartás megnyitása"><span class="sym"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 11 12 3l9 8M5 10v11h14V10M9 21v-8h6v8"/></svg></span><b>Háztartás</b></button>
+<button class="tile" data-module="Táplálkozás" type="button" onclick="location.assign('/berlet-app/healthhub/nutrition/')" aria-label="Táplálkozás megnyitása"><span class="sym"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" style="stroke:#f44b5e"><path d="M12 7c-2.2-3-6.5-3.2-8.3.2C1.9 11.2 4.2 19.5 8 21c1.6.6 2.8-.6 4-.6s2.6 1.2 4 .6c3.8-1.5 6.2-9.7 4.3-13.8C18.5 3.8 14.3 4 12 7Z"/><path d="M12 7c-.2-3.3 1.2-5.5 4.4-5.5M12 6c-1.4-2-3.2-2.7-5.3-2.4"/></svg></span><b>Táplálkozás</b></button>
+<button class="tile" data-module="Aktivitás" type="button" onclick="location.assign('/berlet-app/healthhub/activity-one/?source=sho')" aria-label="Aktivitás megnyitása"><span class="sym"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="16.5" cy="4" r="2"/><path d="m14 9-3 5-5 1m8-6 4 3 3 1m-9 1 3 3-2 5M11 7 6 9l-2 4"/></svg></span><b>Aktivitás</b></button>
+<button class="tile" data-module="Alvás" type="button" onclick="location.assign('/berlet-app/healthhub/sleep-one/?source=sho')" aria-label="Alvás megnyitása"><span class="sym"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" style="stroke:#FFC15A"><path d="M20 15.5A8.5 8.5 0 0 1 8.5 4 8.5 8.5 0 1 0 20 15.5Z"/><path d="m18.5 3 .8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg></span><b>Alvás</b></button>
+</div>
+</section>
+<nav class="nav" aria-label="SHO Golden Standard navigáció" data-sh9-golden-bottom-nav="on">
+<button type="button" class="active" id="home" data-sh9-bottom-role="home"><svg viewBox="0 0 24 24"><path d="m3 11 9-8 9 8v10h-7v-7h-4v7H3z"/></svg><span>Kezdőlap</span></button>
+<button type="button" id="ask" data-nav="Ask Léna" data-sh9-bottom-role="ask"><svg viewBox="0 0 24 24"><path d="M20.5 11.3c0 4.5-3.7 8.2-8.2 8.2-1.5 0-3-.4-4.2-1.1L3 20l1.5-4.6A8.25 8.25 0 1 1 20.5 11.3Z"/><path d="M9 11h6"/></svg><span>Kérdezd Lénát</span></button>
+<button type="button" id="back" data-sho-smart-connect="1" aria-label="Smart Connect megnyitása" title="Smart Connect"><svg class="sho-sc-taskbar-icon" viewBox="0 0 24 24" fill="none" stroke="#66e9a4" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M22 16.92v3a2 2 0 0 1-2.18 2A19.79 19.79 0 0 1 11.19 18.85a19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.09 4.18 2 2 0 0 1 4.08 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.24a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span style="color:#66e9a4">SC</span></button>
+<button type="button" id="alerts"><svg viewBox="0 0 24 24"><path d="M6 17h12l-2-3V9a4 4 0 0 0-8 0v5zM10 20a2 2 0 0 0 4 0"/></svg><span>Értesítések</span></button>
+<button type="button" id="admin"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m9 2 1 3h4l1-3 3 2-1 3 3 2v4l-3 1 1 3-3-2-2-3h-3l-2 3-3-2 1-3-3-2V9l3-2-1-3z"/></svg><span>Admin</span></button>
+</nav>
+</main>
+<!-- OTA modal is a top-level layer, outside the clipped/isolated hero. -->
+<section id="sh9OtaManualV1044" class="sh9-ota-manual-v1044" role="dialog" aria-modal="true" aria-label="HH One OTA állapot és frissítés" hidden>
+  <div class="sh9-ota-manual-heading-v1044">
+   <strong>📦 HH One · OTA állapot és frissítés</strong>
+   <button type="button" id="sh9OtaManualCloseV1044" aria-label="Frissítési panel bezárása">×</button>
+  </div>
+  <p id="sh9OtaManualStatusV1044" role="status">A telefon ellenőrzése folyamatban…</p>
+  <label class="sh9-ota-owner-v1067" for="sh9OtaDeviceSelectV1067">Figyelt családi telefon
+   <select id="sh9OtaDeviceSelectV1067" aria-label="Kijelölt családi telefon">
+    <option value="">Válassz telefont…</option><option value="zsolt">Zsolt telefonja</option><option value="monika">Mónika telefonja</option>
+   </select>
+  </label>
+  <button type="button" class="sh9-ota-recheck-v1067" id="sh9OtaRefreshV1067">🔄 Friss OTA-állapot lekérése</button>
+  <a id="sh9OtaConnectVaultV1067" href="../healthhub/index.html?sh9nav=admin" hidden>🔐 Dropbox-kapcsolat ellenőrzése</a>
+  <a id="sh9OtaManualSettingsV1044" href="healthhubconnect://settings">📱 HH One frissítő megnyitása</a>
+  <a id="sh9OtaManualApkV1044" href="#" hidden rel="noopener noreferrer" target="_blank">📥 Hitelesített APK kézi letöltése</a>
+  <small>Az APK-t csak a hivatalos, engedélyezett kiadásból ajánljuk fel. A telepítést az Androidon jóvá kell hagyni.</small>
+ </section>
+<section id="sh9AgendaDialog" class="sh9-agenda-overlay" role="dialog" aria-modal="true" aria-label="Outlook Agenda" hidden>
+ <div class="sh9-agenda-panel">
+  <header class="sh9-agenda-head"><div><p class="sh9-agenda-kicker">SHO · OUTLOOK CALENDAR</p><h2>Agenda</h2></div><button id="sh9AgendaClose" type="button" class="sh9-agenda-x" aria-label="Agenda bezárása">×</button></header>
+  <div class="sh9-agenda-content">
+   <p id="sh9AgendaStatus" class="sh9-agenda-status" role="status" aria-live="polite">A Microsoft-naptár külön engedélyezést igényel.</p>
+   <div id="sh9AgendaSetup" class="sh9-agenda-setup">
+    <p>Egyszeri Microsoft-beállítás, utána automatikus belépésmegújítás ezen a készüléken (legfeljebb 24 órás frissítési munkamenet). Hozz létre személyes fiókot támogató SPA alkalmazásregisztrációt, olvasási jogosultsággal. Titkos kulcsot ne adj meg.</p>
+    <label>Microsoft Application (client) ID <input id="sh9AgendaClientId" type="text" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+    <label>Kapcsolni kívánt Outlook e-mail <input id="sh9AgendaAccount" type="email" placeholder="Microsoft-fiók e-mail-címe" autocomplete="email" autocapitalize="off" spellcheck="false"></label>
+    <button id="sh9AgendaSave" type="button">Beállítás mentése ezen az eszközön</button>
+   </div>
+   <div class="sh9-agenda-actions">
+    <button id="sh9AgendaConnect" type="button">Microsoft-belépés</button>
+    <button id="sh9AgendaRefresh" type="button" hidden>Frissítés</button>
+    <button id="sh9AgendaDisconnect" class="sh9-agenda-danger" type="button" hidden>Kapcsolat bontása</button>
+   </div>
+   <div id="sh9AgendaList" class="sh9-agenda-list" aria-label="Időrendben rendezett Outlook események"></div>
+   <div class="sh9-agenda-outlook-footer"><a class="sh9-agenda-outlook" href="https://outlook.live.com/calendar/0/view/month" target="_self" rel="noopener noreferrer external">Outlook naptár megnyitása ↗</a></div>
+  </div>
+ </div>
+</section>
+
+<div id="overlay" class="scrim" hidden><section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><div class="shead"><h2 id="sheetTitle">Előnézet</h2><button class="x" type="button" id="close" aria-label="Bezárás">×</button></div><div id="sheetBody"></div></section></div>
+<div id="viewer" class="viewer" hidden role="dialog" aria-modal="true" aria-label="Jegy teljes képernyős demó nézete"><div class="viewer-top"><b id="viewTitle">Jegy</b><button type="button" class="action" id="viewClose">✕ Bezárás</button></div><div class="ticket-view" id="viewContent"></div><div class="actions"><button type="button" class="action primary" id="flip">🔄 Eleje / hátulja</button><button type="button" class="action" id="viewPin">📌 Kitűzés</button></div></div>
+<div id="toast" class="toast" role="status" hidden></div>
+<input type="file" accept="image/*" id="photo">
+
+
+
+
+<!-- Place one TV shortcut in the hero before the shared navigation initializes. -->
+
+
+
+
+
+
+
+
+
+
+</body></html>

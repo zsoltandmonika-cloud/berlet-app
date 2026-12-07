@@ -14,3 +14,5 @@ Core checks (in-memory browser-storage substitute):
 - PASS revision retained
 - PASS invalid pack rejected
 - PASS corrupt store original fallback
+
+Independent fallback: `original-safe.html` loads a script-stripped static copy of the exact baseline Startpage in a sandbox without running studio or production JS. The preview import checks the original Git blob SHA-1 over fetched HTML bytes. Admin must explicitly restore before confirming restore. This is a static design fallback, not a live-app production rollback.
