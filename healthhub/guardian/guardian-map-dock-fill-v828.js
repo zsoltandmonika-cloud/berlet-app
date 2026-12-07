@@ -56,7 +56,7 @@
   const desired=Math.round(dock.top-mapRect.top-2);
   // Quiet Luxury uses additional dashboard rows. Preserve the original limit outside the pilot.
   const ql=d.documentElement.dataset.shoQuietLuxury==='on'&&d.documentElement.dataset.qlFamilyReady==='on';
-  if(desired<(ql?180:350)||desired>920){resetMapHeight();return;}
+  if(desired<(ql?180:350)||desired>920){if(ql)resetMapHeight();return;}
   if(Math.abs(desired-lastHeight)<2)return;
   lastHeight=desired;
   card.style.setProperty('--hh-guardian-map-dock-height-v828',desired+'px');
