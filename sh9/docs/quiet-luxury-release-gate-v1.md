@@ -25,3 +25,9 @@ Pilot review assets:
 - Chromium fixture QA: 120/120 assertions, 12 viewport/profile combinations, exact Family Guard pilot JS and CSS blob bytes checked. See [fixture report](./quiet-luxury-chromium-fixture-qa-v1.md). Full-app and device validation still pending.
 - Registry now contains 33 entries and seven directory-only candidates; 19 new source-read routes with blob SHAs. This does not constitute a complete submodule inventory or approved artwork.
 - No change to release decision or any of the seven gate statuses.
+
+## Launcher logo and artwork preparation
+- Two profile-specific 1024 × 1024 scalable SVG logos derived from canonical favicon.svg (original geometry, text, gradients and effects structure retained; palette updated). Linked to opt-in Main Page hero with matching mobile row-height CSS. Original artwork remains referenced when the theme is off.
+- 10/10 source assertions passed: both logo normalized source structures match the original, profile palettes differ, 12 tiles unchanged, existing Main Page markup and handlers equal main after removing pilot theme includes, all new CSS scoped to opt-in, both logo references and common row height variable present. No browser/device validation of this latest launcher revision yet.
+- Six previous 1672 × 941 design images prepared locally as WebP, including both cinematic HealthHub hero candidates. The house-emblem concepts are references only, not canonical SHO art. Binary upload to GitHub unavailable via current connector; no raster files are committed or referenced by runtime. Two HealthHub candidate SHA-256 values recorded in the registry.
+- Final HD Hero / HD Icon approval and all seven release gates remain pending. NO-GO.
