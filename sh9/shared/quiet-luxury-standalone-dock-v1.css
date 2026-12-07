@@ -1,0 +1,11 @@
+/* Only the new opt-in dock and its reserved space. */
+html[data-sho-quiet-luxury="on"] body nav[data-ql-standalone-dock="on"]:not([hidden]){
+ position:fixed!important;z-index:90!important;left:50%!important;right:auto!important;
+ bottom:6px!important;transform:translateX(-50%)!important;
+ width:min(calc(100% - 16px),480px)!important;margin:0!important;min-height:64px!important;
+}
+html[data-sho-quiet-luxury="on"] body[data-ql-extra-dock="on"]{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
+html[data-sho-quiet-luxury="on"] body nav[data-ql-standalone-dock="on"][hidden]{display:none!important}
+nav[data-ql-standalone-dock="on"] a:focus-visible{outline:2px solid currentColor!important;outline-offset:-2px}
+nav[data-ql-standalone-dock="on"] [data-sho-notify-unread]:not([data-sho-notify-unread="0"]){position:relative}
+nav[data-ql-standalone-dock="on"] [data-sho-notify-unread]:not([data-sho-notify-unread="0"])::after{content:attr(data-sho-notify-count);position:absolute;top:0;right:calc(50% - 22px);background:#ed435e;color:white;border:1px solid #ffb2c0;border-radius:20px;min-width:15px;text-align:center;padding:1px 3px;font:800 9px/1 system-ui;pointer-events:none}
