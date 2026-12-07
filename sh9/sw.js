@@ -59,6 +59,39 @@ async function pushTrace(stage){
   for(const client of clients.filter(traceClient)){try{client.postMessage({kind:PUSH_TRACE,stage})}catch(_){}}
  }catch(_){}
 }
+/* SmartArrival inbox bridge. Only validated, profile-addressed arrival metadata.
+   IndexedDB is shared with the existing Notification Core on this origin.
+   A receipt survives import/deletion to prevent replay. No health or auth data. */
+function arrivalInboxDb(){
+ return new Promise((resolve,reject)=>{
+  const req=self.indexedDB.open('sho-arrival-inbox-v1',1);
+  req.onupgradeneeded=()=>{req.result.createObjectStore('events',{keyPath:'eventId'}).createIndex('pending','pending')};
+  req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);req.onblocked=()=>reject(Error('inbox blocked'));
+ });
+}
+function arrivalInboxRecord(data){
+ const m=data?.inbox,uuid=s=>typeof s==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(s);
+ if(!m||!uuid(data.eventId)||!uuid(m.ruleId)||!['zsolt','monika'].includes(m.profile)||
+ !['bus:260','tram:17','tram:19'].includes(m.routeKey)||
+ (data.kind==='sho-arrival-v1'?m.routeKey!=='bus:260':data.kind!=='sho-arrival-tram-v1'||m.routeKey!==data.routeKey)||
+ ![0,1].includes(m.directionId)||typeof m.stopId!=='string'||!/^[A-Za-z0-9]{1,50}$/.test(m.stopId)||
+ !['arrival','approach'].includes(m.trigger)||!Number.isSafeInteger(m.observedAt)||
+ m.observedAt>data.expiresAt||data.expiresAt-m.observedAt>60000)return null;
+ return {eventId:data.eventId,pending:1,profile:m.profile,ruleId:m.ruleId,routeKey:m.routeKey,directionId:m.directionId,stopId:m.stopId,trigger:m.trigger,observedAt:m.observedAt};
+}
+async function storeArrivalInbox(data){
+ const item=arrivalInboxRecord(data);if(!item||!self.indexedDB)return;
+ const db=await arrivalInboxDb();let inserted=false;
+ try{await new Promise((resolve,reject)=>{
+  const tx=db.transaction('events','readwrite'),store=tx.objectStore('events'),get=store.get(item.eventId);
+  get.onsuccess=()=>{if(!get.result){store.add(item);inserted=true}};
+  tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);
+ })}finally{db.close()}
+ if(inserted){
+  const clients=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+  for(const client of clients){try{const u=new URL(client.url);if(u.origin===ROOT.origin&&u.pathname.startsWith('/berlet-app/'))client.postMessage({kind:'sho-arrival-inbox-v1'})}catch(_){}}
+ }
+}
 self.addEventListener('push',event=>{
  event.waitUntil((async()=>{
   let data=null;
@@ -67,25 +100,27 @@ self.addEventListener('push',event=>{
    if(!['tram:17','tram:19'].includes(data.routeKey)||typeof data.eventId!=='string'||!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(data.eventId)||
       !Number.isSafeInteger(data.expiresAt)||data.expiresAt<=Date.now()||data.expiresAt>Date.now()+60000)return;
    const line=data.routeKey==='tram:17'?'17':'19';
-   await self.registration.showNotification('🚋 '+line+'-es villamos · Megérkezett',{
+   const inboxWrite=storeArrivalInbox(data).catch(()=>{});
+   try{await self.registration.showNotification('🚋 '+line+'-es villamos · Megérkezett',{
     body:'A '+line+'-es villamos érkezési jelzése: Váradi utca.',
     icon:new URL('assets/sho-fancy-install-192-v1.png',ROOT).href,
     badge:new URL('assets/sho-fancy-install-192-v1.png',ROOT).href,
     tag:'sho-arrival-tram-v1-'+data.eventId,renotify:false,requireInteraction:false,
     data:{url:new URL('notification-center/',ROOT).href,kind:'sho-arrival-tram-v1'}
-   });
+   })}finally{await inboxWrite}
    return;
   }
   if(data?.kind==='sho-arrival-v1'){
    if(typeof data.eventId!=='string'||!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(data.eventId)||
       !Number.isSafeInteger(data.expiresAt)||data.expiresAt<=Date.now()||data.expiresAt>Date.now()+60000)return;
-   await self.registration.showNotification('SHO · Smart Arrival',{
+   const inboxWrite=storeArrivalInbox(data).catch(()=>{});
+   try{await self.registration.showNotification('SHO · Smart Arrival',{
     body:'A figyelt 260-as busz érkezési jelzése a kiválasztott megállónál.',
     icon:new URL('assets/sho-fancy-install-192-v1.png',ROOT).href,
     badge:new URL('assets/sho-fancy-install-192-v1.png',ROOT).href,
     tag:'sho-arrival-v1-'+data.eventId,renotify:false,requireInteraction:false,
     data:{url:new URL('notification-center/',ROOT).href,kind:'sho-arrival-v1'}
-   });
+   })}finally{await inboxWrite}
    return;
   }
   if(data?.kind!=='sho-test-v3')return;
