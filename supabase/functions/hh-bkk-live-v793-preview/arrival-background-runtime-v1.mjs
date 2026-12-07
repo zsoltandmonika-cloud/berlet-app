@@ -45,5 +45,7 @@ export async function runServerArrivalTick({admin,webpush,loadStatic,acquire,clo
   if(error)throw Error('arrival activation lookup failed');
   return data;
  };
- return runArrivalTick({now,listActive,loadResolver:async(t,rules)=>{const [bus,tram]=await Promise.all([rules.some(a=>a.routeKey==='bus:260')?loadArrivalResolver(t,loadStatic).catch(()=>null):null,rules.some(a=>a.routeKey.startsWith('tram:'))?loadTramResolver(t).catch(()=>null):null]);return mixedResolver(bus,tram)},normalize:normalizeMixed,acquire,delivery:createArrivalDeliveryAdapters(admin,webpush,clock),clock});
+ const diagnostics=[];
+ const result=await runArrivalTick({now,listActive,loadResolver:async(t,rules)=>{const [bus,tram]=await Promise.all([rules.some(a=>a.routeKey==='bus:260')?loadArrivalResolver(t,loadStatic).catch(()=>null):null,rules.some(a=>a.routeKey.startsWith('tram:'))?loadTramResolver(t).catch(()=>null):null]);return mixedResolver(bus,tram)},normalize:normalizeMixed,acquire,delivery:createArrivalDeliveryAdapters(admin,webpush,clock),clock,audit:d=>diagnostics.push(d)});
+ return {...result,diagnostics};
 }
