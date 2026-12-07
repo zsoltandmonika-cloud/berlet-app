@@ -11,7 +11,7 @@ function profile(){
 }
 function clear(){
  generation++;pending=null;overlay?.remove();overlay=null;key='';
- delete root.dataset.qlHealthHero;
+ delete root.dataset.qlHealthHero;delete root.dataset.qlHealthOwner;
 }
 function sync(){
  frame=0;
@@ -20,7 +20,7 @@ function sync(){
  if(root.dataset.shoQuietLuxury!=='on'||!hero){if(key||overlay||pending)clear();return}
  const p=profile();
  if(key===p)return;
- clear();key=p;
+ clear();key=p;root.dataset.qlHealthOwner=p;
  const token=generation,img=new w.Image();
  pending=img;
  img.className='ql-health-hero-art';img.alt='';img.setAttribute('aria-hidden','true');img.width=1672;img.height=941;
