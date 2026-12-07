@@ -65,7 +65,7 @@ test('Simplified activation controls preserve explicit server acknowledgement an
  assert.match(ui,/acceptState\(owner,record,data\)/);
  assert.match(ui,/control\(x,'cancel'\)/);
  assert.match(html,/Bekapcsolás mentéskor/);
- assert.match(html,/v=11-auto-status-edit/);
+ assert.match(html,/v=13-manage-without-push/);
 });
 
 test('Both profiles can create a seven-hour daily rule and an overnight weekday rule',()=>{
@@ -118,3 +118,39 @@ test('all current 260 stop variants are selectable and supported in both directi
  assert.equal(scope.busScope({routeKey:'bus:260',directionId:0,stopId:'F00617'}),false);
  assert.equal(scope.busScope({routeKey:'bus:260',directionId:1,stopId:'invalid'}),false);
 });
+
+async function fixture(ui,client){
+ const assert=(ok,message)=>{if(!ok)throw Error(message)};
+ const wait=()=>new Promise(r=>setTimeout(r,0)),id="00000000-0000-4000-8000-000000000001";
+ const args={id,version:3,route:"bus:260",direction:1,stop:"F00617",trigger:"arrival",repeat:"daily",startTime:"07:30",endTime:"10:00"};
+ const begin=client.indexOf("async function arrivalControl(action,args){"),end=client.indexOf("\nw.SHO_WEBPUSH_V3=",begin);
+ assert(begin>=0&&end>begin,"client function found");
+ const calls=[];
+ const api={auth:{getUser:async()=>({data:{user:{id:"fixture"}}})},rpc:async(name,body)=>{calls.push({name,body});return {data:{ok:true,state:"not_found"}}}};
+ const control=new Function("profile","supports","w","bounded","getClient","currentSubscription","requireTramWorker",client.slice(begin,end)+"\nreturn arrivalControl;")(()=> "zsolt",()=>true,{Notification:{permission:"granted"}},async(_,fn)=>fn(),async()=>api,async()=>null,()=>{throw Error("unexpected tram")});
+ for(const action of ["status","edit","cancel"])await control(action,args);
+ assert(calls.length===3&&calls.every(x=>x.body.p_endpoint===null&&x.body.p_profile==="zsolt"),"management RPC does not require push");
+ try{await control("arm",args);throw Error("arm unexpectedly accepted")}catch(e){assert(e.message==="missing_subscription","arm still requires push")}
+ class Node{constructor(tag){this.tagName=tag;this.children=[];this.handlers={};this.textContent="";this.value="";this.hidden=true;this.disabled=false}append(...nodes){this.children.push(...nodes)}replaceChildren(){this.children=[]}addEventListener(k,fn){this.handlers[k]=fn}setAttribute(){}}
+ async function scenario(kind){
+  const nodes=new Map(),storage=new Map(),log=[];
+  const get=id=>{if(!nodes.has(id))nodes.set(id,new Node(id));return nodes.get(id)};
+  const key="sho-arrival-drafts-v1-zsolt";
+  storage.set(key,JSON.stringify([{id:"draft",activationId:id,controlVersion:3,routeKey:"bus:260",routeLabel:"260 · Busz",direction:1,stopId:"F00617",stopName:"ATI",headsign:"Harsánylejtő",trigger:"arrival",repeat:"daily",start:"07:30",end:"10:00",requested:true}]));
+  const data={ok:true,id,profile:"zsolt",state:"armed",phase:"device_pending",routeKey:"bus:260",directionId:1,stopId:"F00617",trigger:"arrival",repeat:"daily",startTime:"07:30",endTime:"10:00"};
+  const win={localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},SHO_WEBPUSH_V3:{arrivalControl:async(action)=>{log.push(action);if(action==="cancel"){if(kind==="cancel-fails")throw Error("arrival_gateway");return {...data,state:"cancelled"}}return kind==="missing"?{ok:true,state:"not_found"}:data}},addEventListener(){},setInterval(){},confirm:()=>true};
+  const doc={getElementById:get,createElement:t=>new Node(t),addEventListener(){},hidden:false};
+  new Function("window","document",ui)(win,doc);await wait();
+  const flatten=n=>[n,...n.children.flatMap(flatten)],button=t=>flatten(get("ncArrivalListV1")).find(n=>n.tagName==="button"&&n.textContent===t);
+  assert(button("Szerkesztés")&&!button("Szerkesztés").disabled,"edit unlocked "+kind);
+  assert(button("Törlés")&&!button("Törlés").disabled,"delete unlocked "+kind);
+  if(kind!=="missing")assert(button("Kikapcsolás")&&!button("Kikapcsolás").disabled,"cancel unlocked");
+  button("Törlés").handlers.click();await wait();await wait();
+  const remaining=JSON.parse(storage.get(key));
+  assert(kind==="cancel-fails"?remaining.length===1:remaining.length===0,"correct local retention "+kind);
+  assert(kind==="missing"?!log.includes("cancel"):log.includes("cancel"),"server cancel before local delete "+kind);
+ }
+ await scenario("missing");await scenario("paused");await scenario("cancel-fails");
+ return {managementWithoutSubscription:true,armStillVerified:true,missingRuleUnlocked:true,pausedRuleUnlocked:true,serverCancelBeforeDelete:true,failedCancelPreservesDraft:true};
+}
+test('SmartArrival management is independent of push; server cancel precedes local delete',async()=>{await fixture(read('sh9/notification-center/notification-arrival-config-v1.js'),client)});
