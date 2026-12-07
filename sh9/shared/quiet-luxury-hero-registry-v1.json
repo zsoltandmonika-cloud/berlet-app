@@ -280,7 +280,7 @@
         "m": null,
         "z": null
       },
-      "status": "vector-composition-preview-only; module-integration-pending",
+      "status": "partial pilot frame/controls themed; native artwork preserved; final hero pending",
       "iconId": "entertainment",
       "vectorLayers": {
         "m": {
@@ -299,6 +299,12 @@
           "z": "sh9/shared/quiet-luxury-v2/heroes/entertainment-z.svg"
         },
         "status": "standalone SVG candidate; not runtime integrated"
+      },
+      "complexAdapter": {
+        "script": "sh9/shared/quiet-luxury-complex-modules-v1.js",
+        "stylesheet": "sh9/shared/quiet-luxury-complex-modules-v1.css",
+        "kind": "frame",
+        "version": 1
       }
     },
     {
@@ -360,7 +366,7 @@
         "m": null,
         "z": null
       },
-      "status": "vector-composition-preview-only; module-integration-pending",
+      "status": "candidate artwork and frame wired; acceptance pending",
       "iconId": "nutrition",
       "vectorLayers": {
         "m": {
@@ -379,19 +385,25 @@
           "z": "sh9/shared/quiet-luxury-v2/heroes/nutrition-z.svg"
         },
         "status": "standalone SVG candidate; not runtime integrated"
+      },
+      "complexAdapter": {
+        "script": "sh9/shared/quiet-luxury-complex-modules-v1.js",
+        "stylesheet": "sh9/shared/quiet-luxury-complex-modules-v1.css",
+        "kind": "art",
+        "version": 1
       }
     },
     {
       "id": "activity",
       "route": "healthhub/activity-one/",
-      "selector": null,
+      "selector": "#hhActivityPage191 .a191Hero",
       "originalAsset": null,
       "originalRatio": null,
       "newAssets": {
         "m": null,
         "z": null
       },
-      "status": "vector-composition-preview-only; module-integration-pending",
+      "status": "partial pilot frame/controls themed; native artwork preserved; final hero pending",
       "iconId": "activity",
       "vectorLayers": {
         "m": {
@@ -411,19 +423,25 @@
           "z": "sh9/shared/quiet-luxury-v2/heroes/activity-z.svg"
         },
         "status": "standalone SVG candidate; not runtime integrated"
+      },
+      "complexAdapter": {
+        "script": "sh9/shared/quiet-luxury-complex-modules-v1.js",
+        "stylesheet": "sh9/shared/quiet-luxury-complex-modules-v1.css",
+        "kind": "frame",
+        "version": 1
       }
     },
     {
       "id": "sleep",
       "route": "healthhub/sleep-one/",
-      "selector": null,
+      "selector": "#hhSleepPage .hhSleepDoctorHero",
       "originalAsset": null,
       "originalRatio": null,
       "newAssets": {
         "m": null,
         "z": null
       },
-      "status": "vector-composition-preview-only; module-integration-pending",
+      "status": "partial pilot frame/controls themed; native artwork preserved; final hero pending",
       "iconId": "sleep",
       "vectorLayers": {
         "m": {
@@ -443,6 +461,12 @@
           "z": "sh9/shared/quiet-luxury-v2/heroes/sleep-z.svg"
         },
         "status": "standalone SVG candidate; not runtime integrated"
+      },
+      "complexAdapter": {
+        "script": "sh9/shared/quiet-luxury-complex-modules-v1.js",
+        "stylesheet": "sh9/shared/quiet-luxury-complex-modules-v1.css",
+        "kind": "frame",
+        "version": 1
       }
     },
     {
@@ -500,14 +524,14 @@
     {
       "id": "notes",
       "route": "sh9/smart-notes/",
-      "selector": null,
+      "selector": "main>header",
       "originalAsset": null,
       "originalRatio": null,
       "newAssets": {
         "m": null,
         "z": null
       },
-      "status": "vector-composition-preview-only; module-integration-pending",
+      "status": "partial pilot frame/controls themed; native artwork preserved; final hero pending",
       "iconId": "notes",
       "vectorLayers": {
         "m": {
@@ -527,6 +551,12 @@
           "z": "sh9/shared/quiet-luxury-v2/heroes/notes-z.svg"
         },
         "status": "standalone SVG candidate; not runtime integrated"
+      },
+      "complexAdapter": {
+        "script": "sh9/shared/quiet-luxury-complex-modules-v1.js",
+        "stylesheet": "sh9/shared/quiet-luxury-complex-modules-v1.css",
+        "kind": "frame",
+        "version": 1
       }
     },
     {
