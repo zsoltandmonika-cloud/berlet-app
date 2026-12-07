@@ -8,9 +8,9 @@ export const MAX_ACTIVE=10;
 const uuid=s=>typeof s==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(s);
 function activation(row,now){
  if(!row||typeof row!=='object')return null;
- const a={id:row.id,userId:row.user_id,profile:row.profile_key,deviceId:row.device_id,enabled:row.state==='armed',routeKey:row.route_key,directionId:row.direction_id,stopId:row.stop_id,trigger:row.trigger_kind,armedAt:Date.parse(row.armed_at),expiresAt:Date.parse(row.expires_at)};
- // No expansion of the approved pilot recipient, line, direction or stops.
- if(!a.enabled||!['zsolt','monika'].includes(a.profile)||!uuid(a.id)||!uuid(a.userId)||!uuid(a.deviceId)||!pilotScope(a,now)||!['approach','arrival'].includes(a.trigger)||!Number.isFinite(a.armedAt)||!Number.isFinite(a.expiresAt)||a.armedAt>now||a.expiresAt<=now||a.expiresAt-a.armedAt>7200000)return null;
+ const a={id:row.id,userId:row.user_id,profile:row.profile_key,deviceId:row.device_id,watchRuleId:row.watch_rule_id||null,enabled:row.state==='armed',routeKey:row.route_key,directionId:row.direction_id,stopId:row.stop_id,trigger:row.trigger_kind,armedAt:Date.parse(row.armed_at),expiresAt:Date.parse(row.expires_at)};
+ // Accept only the two authorized family profiles; route, direction and stop scope stay fixed.
+ if(!a.enabled||!['zsolt','monika'].includes(a.profile)||!uuid(a.id)||!uuid(a.userId)||!uuid(a.deviceId)||(a.watchRuleId!==null&&!uuid(a.watchRuleId))||!pilotScope(a,now)||!['approach','arrival'].includes(a.trigger)||!Number.isFinite(a.armedAt)||!Number.isFinite(a.expiresAt)||a.armedAt>now||a.expiresAt<=now||a.expiresAt-a.armedAt>7200000)return null;
  return a;
 }
 export async function runArrivalTick({now,listActive,loadResolver,acquire,delivery,clock=Date.now,normalize=normalizeArrivalBatch}){
@@ -52,9 +52,9 @@ export async function runArrivalTick({now,listActive,loadResolver,acquire,delive
  const candidates=[];
  for(const {a,i} of active){
   if(observedNow>=a.expiresAt){statuses[i]='expired';continue}
-  const result=selectArrival(a,batchFor(a.routeKey),observedNow);
+  const result=selectArrival(a,batchFor(a.routeKey),observedNow,[],!!a.watchRuleId);
   statuses[i]=result.status;
-  if(result.events.length===1)candidates.push({a,i,event:result.events[0]});
+  for(const event of result.events)candidates.push({a,i,event});
  }
  // Bounded dispatch batches; every send still rechecks the exact owner/device/claim.
  // Per-rule failures must not block other instances or retry an uncertain send.
