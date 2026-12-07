@@ -111,6 +111,11 @@ async function run(browser,id,file,width,height,profile,theme){
        checks.canonicalGeometry=r(dock).x>=-2&&r(dock).right<=innerWidth+2&&r(dock).bottom<=innerHeight+2;
        checks.canonicalSlotsContained=slots.every(n=>r(n).x>=r(dock).x-2&&r(n).right<=r(dock).right+2);
        checks.canonicalGreenSC=getComputedStyle(dock.querySelector('[data-ql-dock-role="sc"]')).color==='rgb(102, 233, 164)';
+       if(id==='digital-health'){
+        const sc=dock.querySelector('[data-ql-dock-role="sc"]'),svg=sc?.querySelector('svg'),label=sc?.querySelector('span');
+        checks.digitalSCIconGreen=!!svg&&getComputedStyle(svg).stroke==='rgb(102, 233, 164)';
+        checks.digitalSCLabelGreen=!!label&&getComputedStyle(label).color==='rgb(102, 233, 164)';
+       }
        checks.canonicalProfile=dock.dataset.qlDockOwner===(id==='digital-health'?expected:id==='smart-match'&&['m','z'].includes(document.body.dataset.smartMatchProfile)?document.body.dataset.smartMatchProfile:profile);
        if(id==='home-expenses'){
         const native=q('.phone>nav[data-batch-role="dock"]'),tabs=[q('#housingNav'),q('#familyBudgetNav')];
