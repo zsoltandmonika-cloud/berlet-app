@@ -37,7 +37,7 @@ async function run(browser,id,file,width,height,profile,theme){
    await page.waitForSelector('#health.on',{state:'visible',timeout:10000});
   }
   if(theme==='quietLuxury')await page.waitForFunction(()=>!!document.querySelector('[data-ql-canonical-dock="on"]'),null,{timeout:5000}).catch(()=>{});
-  if(theme==='quietLuxury')await page.waitForFunction(id=>{const s=document.documentElement.dataset;if(['travel','shopping','household','wallet'].includes(id))return s.qlModuleArt===id;if(id==='sport')return ['m','z'].includes(s.qlSportArt);if(id==='health')return ['m','z'].includes(s.qlHealthHero);if(id==='nutrition')return ['m','z'].includes(s.qlComplexArt);return s.qlComplex===id},id,{timeout:5000}).catch(()=>{});
+  if(theme==='quietLuxury')await page.waitForFunction(id=>{const s=document.documentElement.dataset;if(['travel','shopping','household','wallet'].includes(id))return s.qlModuleArt===id;if(id==='sport')return ['m','z'].includes(s.qlSportArt);if(id==='health')return ['m','z'].includes(s.qlHealthHero);if(['nutrition','entertainment','activity','sleep','notes'].includes(id))return s.qlComplex===id&&['m','z'].includes(s.qlComplexArt);return false},id,{timeout:5000}).catch(()=>{});
   await page.waitForTimeout(500);
   const a=await page.evaluate(({id,profile,theme})=>{
    const q=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)],r=n=>{if(!n)return null;const t=n.getBoundingClientRect();return {x:t.x,y:t.y,w:t.width,h:t.height,right:t.right,bottom:t.bottom}},visible=n=>!!n&&getComputedStyle(n).display!=='none'&&getComputedStyle(n).visibility!=='hidden'&&n.getBoundingClientRect().height>0;
@@ -56,19 +56,33 @@ async function run(browser,id,file,width,height,profile,theme){
    let geometry={dock:r(dock)};
    const data=root.dataset;
    const modules=['travel','shopping','household','wallet'];
-   const artSelector=modules.includes(id)?'.ql-module-art':id==='sport'?'.ql-sport-art':id==='health'?'.ql-health-hero-art':id==='nutrition'?'.ql-complex-art':null;
+   const artSelector=modules.includes(id)?'.ql-module-art':id==='sport'?'.ql-sport-art':id==='health'?'.ql-health-hero-art':id==='nutrition'?'.ql-complex-art':id==='notes'?'.ql-complex-header-art':['entertainment','activity','sleep'].includes(id)?'.ql-complex-hero-band':null;
    if(ql){
     if(artSelector){
      const layer=q(artSelector),img=layer?.matches('img')?layer:layer?.querySelector('img');
      if(!layer||!img)blocked.push('candidate art did not mount');
      else{
       checks.imageDecoded=img.complete&&img.naturalWidth>0&&img.naturalHeight>0;
-      checks.imageProfile=modules.includes(id)?data.qlModuleOwner===profile:id==='sport'?data.qlSportArt===profile:id==='health'?data.qlHealthHero===profile:data.qlComplexArt===profile;
+      checks.imageProfile=modules.includes(id)?data.qlModuleOwner===profile:id==='sport'?data.qlSportArt===profile:id==='health'?data.qlHealthHero===profile:data.qlComplexArt===(id==='notes'?data.notesProfile:profile);
       checks.decorativeOnly=layer.getAttribute('aria-hidden')==='true'&&getComputedStyle(layer).pointerEvents==='none';
       // Health is a nested panel, so an inactive native panel is not claimed as visual acceptance.
       if(id!=='health')checks.artVisible=visible(layer);
       else checks.healthLandingVisible=visible(q('#health.on'))&&visible(layer);
       geometry.art=r(layer);
+      if(['entertainment','activity','sleep'].includes(id)){
+       const nativeSelector={entertainment:'.hero',activity:'#hhActivityPage191 .a191Hero',sleep:'#hhSleepPage .hhSleepDoctorHero'}[id],native=q(nativeSelector);
+       checks.nativeHeroPreserved=visible(native)&&native.previousElementSibling===layer;
+       checks.bandNoNativeOverlap=!!native&&r(layer).bottom<=r(native).y+2;
+       checks.bandHeight=r(layer).h>=54&&r(layer).h<=90;
+       if(id==='entertainment'){
+        checks.nativeCategories=all('.hero .categories .cat').length===4;
+        if(innerWidth<=650)checks.nativePixelArtwork=getComputedStyle(native).backgroundImage.includes('sho-approved-mobile-hero-v3.webp')&&['.pixel-mobile-home','.pixel-mobile-heart','.pixel-mobile-bell','.pixel-mobile-favlist'].every(s=>visible(q(s)));
+       }else if(id==='activity'){
+        checks.nativeActivityImage=!!native?.querySelector(':scope > img:not(.ql-complex-hero-band img)');
+        checks.nativeActivityActions=!!native&&['.runnerProfile','.cal','.weather','.gear'].every(s=>!!native.querySelector('.a191HeroHits '+s));
+       }else checks.nativeSleepActions=!!native&&!!native.querySelector('.hhSleepProfileHit')&&!!native.querySelector('.hhSleepProfileName');
+      }
+      if(id==='notes')checks.nativeHeaderControls=visible(q('main>header .heading'))&&visible(q('#profileSwitch'))&&visible(q('main>header .smart-switch-tabs'));
      }
     }else{
      checks.frameMounted=data.qlComplex===id&&data.qlComplexOwner===(id==='notes'?data.notesProfile:profile);
@@ -85,7 +99,7 @@ async function run(browser,id,file,width,height,profile,theme){
      checks.offlineProfileSwitchDisabled=q('#profileSwitch')?.disabled===true;
     }
    }else{
-    checks.originalNoArtwork=!q('.ql-module-art,.ql-sport-art,.ql-health-hero-art,.ql-complex-art');
+    checks.originalNoArtwork=!q('.ql-module-art,.ql-sport-art,.ql-health-hero-art,.ql-complex-art,.ql-complex-hero-band,.ql-complex-header-art');
     checks.originalNoSpecialRail=!q('[data-ql-special-native]');
     checks.originalNoComplex=!data.qlComplex;
    }
