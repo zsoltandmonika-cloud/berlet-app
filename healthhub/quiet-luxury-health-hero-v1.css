@@ -1,0 +1,26 @@
+/* Opt-in Health landing only; clinical status colors, live cards and event handlers unchanged. */
+html[data-sho-quiet-luxury="on"][data-hh-health-profile="m"],
+html[data-sho-quiet-luxury="on"]:not([data-hh-health-profile])[data-hh-profile="m"]{
+ --ql-bg:#191417;--ql-surface:#39282B;--ql-primary:#D4A195;--ql-highlight:#F4D6CB;--ql-edge:#C99B89;--ql-glow:#E8B4A0;--ql-text:#FFF5F0;--ql-muted:#D8B8AD;
+ --ql-wave:url("../sh9/shared/quiet-luxury-wave-m-v1.svg");
+}
+html[data-sho-quiet-luxury="on"] #health #heroH>.ql-health-hero-art{
+ position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
+ object-fit:contain!important;object-position:center!important;z-index:51!important;
+ pointer-events:none!important;display:block!important;visibility:visible!important;
+}
+html[data-sho-quiet-luxury="on"] #health{
+ background:var(--ql-bg) var(--ql-wave) center/cover no-repeat!important;
+}
+html[data-sho-quiet-luxury="on"] #health>.surface{
+ background:var(--ql-bg) var(--ql-wave) center/cover no-repeat!important;
+}
+html[data-sho-quiet-luxury="on"] #health .quick>.q{
+ background:var(--ql-glass)!important;border-color:var(--ql-edge)!important;box-shadow:var(--ql-shadow)!important;
+}
+html[data-sho-quiet-luxury="on"] #health .quick>.q .qbox{
+ background:var(--ql-glass)!important;border-color:var(--ql-edge)!important;box-shadow:var(--ql-shadow)!important;
+}
+html[data-sho-quiet-luxury="on"] #health #heroH>.hhHealthHeroNativeTap553:focus-visible{
+ outline-color:var(--ql-highlight)!important;
+}
