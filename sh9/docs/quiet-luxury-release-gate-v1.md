@@ -20,3 +20,8 @@ Pilot review assets:
 - sh9/shared/quiet-luxury-icons-v1.svg
 - sh9/shared/quiet-luxury-wave-m-v1.svg
 - sh9/shared/quiet-luxury-wave-z-v1.svg
+
+## Additional evidence
+- Chromium fixture QA: 120/120 assertions, 12 viewport/profile combinations, exact Family Guard pilot JS and CSS blob bytes checked. See [fixture report](./quiet-luxury-chromium-fixture-qa-v1.md). Full-app and device validation still pending.
+- Registry now contains 33 entries and seven directory-only candidates; 19 new source-read routes with blob SHAs. This does not constitute a complete submodule inventory or approved artwork.
+- No change to release decision or any of the seven gate statuses.
