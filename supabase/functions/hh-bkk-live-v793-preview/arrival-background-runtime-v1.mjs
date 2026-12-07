@@ -40,7 +40,7 @@ export async function runServerArrivalTick({admin,webpush,loadStatic,acquire,clo
  const listActive=async time=>{
   const stamp=new Date(time).toISOString();
   const {data,error}=await admin.from('sho_arrival_activations_v1')
-   .select('id,user_id,profile_key,device_id,route_key,direction_id,stop_id,trigger_kind,armed_at,expires_at,state')
+   .select('id,user_id,profile_key,device_id,route_key,direction_id,stop_id,trigger_kind,armed_at,expires_at,state,watch_rule_id')
    .eq('state','armed').lte('armed_at',stamp).gt('expires_at',stamp).limit(MAX_ACTIVE+1);
   if(error)throw Error('arrival activation lookup failed');
   return data;
