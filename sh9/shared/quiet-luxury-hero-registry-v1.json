@@ -850,7 +850,7 @@
         "m": null,
         "z": null
       },
-      "status": "inventory-only; no theme integration",
+      "status": "V2 artwork wired; original controls retained; browser QA pending",
       "vectorCandidateV2": {
         "iconId": "media-center",
         "assets": {
@@ -858,6 +858,14 @@
           "z": "sh9/shared/quiet-luxury-v2/heroes/media-center-z.svg"
         },
         "status": "standalone SVG candidate; not runtime integrated"
+      },
+      "integration": {
+        "script": "sh9/shared/quiet-luxury-submodule-art-v1.js",
+        "stylesheet": "sh9/shared/quiet-luxury-submodule-art-v1.css",
+        "version": 4,
+        "selector": ".media-intro-v6",
+        "mode": "background",
+        "originalRollback": true
       }
     },
     {
@@ -994,7 +1002,7 @@
         "m": null,
         "z": null
       },
-      "status": "inventory-only; no theme integration",
+      "status": "V2 artwork wired; original controls retained; browser QA pending",
       "vectorCandidateV2": {
         "iconId": "smart-home",
         "assets": {
@@ -1002,6 +1010,14 @@
           "z": "sh9/shared/quiet-luxury-v2/heroes/smart-home-z.svg"
         },
         "status": "standalone SVG candidate; not runtime integrated"
+      },
+      "integration": {
+        "script": "sh9/shared/quiet-luxury-submodule-art-v1.js",
+        "stylesheet": "sh9/shared/quiet-luxury-submodule-art-v1.css",
+        "version": 4,
+        "selector": "main>header",
+        "mode": "header",
+        "originalRollback": true
       }
     },
     {
@@ -1047,7 +1063,7 @@
         "m": null,
         "z": null
       },
-      "status": "inventory-only; no theme integration",
+      "status": "V2 artwork wired; original controls retained; browser QA pending",
       "vectorCandidateV2": {
         "iconId": "intelligence-center",
         "assets": {
@@ -1055,6 +1071,14 @@
           "z": "sh9/shared/quiet-luxury-v2/heroes/intelligence-center-z.svg"
         },
         "status": "standalone SVG candidate; not runtime integrated"
+      },
+      "integration": {
+        "script": "sh9/shared/quiet-luxury-submodule-art-v1.js",
+        "stylesheet": "sh9/shared/quiet-luxury-submodule-art-v1.css",
+        "version": 4,
+        "selector": "main>.head",
+        "mode": "header",
+        "originalRollback": true
       }
     },
     {
@@ -1069,7 +1093,7 @@
         "m": null,
         "z": null
       },
-      "status": "inventory-only; no theme integration",
+      "status": "V2 artwork wired; original controls retained; browser QA pending",
       "vectorCandidateV2": {
         "iconId": "notifications",
         "assets": {
@@ -1077,6 +1101,14 @@
           "z": "sh9/shared/quiet-luxury-v2/heroes/notifications-z.svg"
         },
         "status": "standalone SVG candidate; not runtime integrated"
+      },
+      "integration": {
+        "script": "sh9/shared/quiet-luxury-submodule-art-v1.js",
+        "stylesheet": "sh9/shared/quiet-luxury-submodule-art-v1.css",
+        "version": 4,
+        "selector": ".nc-hero",
+        "mode": "background",
+        "originalRollback": true
       }
     },
     {
