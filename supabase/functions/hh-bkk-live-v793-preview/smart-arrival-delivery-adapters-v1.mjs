@@ -17,7 +17,7 @@ export function createArrivalDeliveryAdapters(admin,webpush,clock=Date.now){
  }
  async function send(a,payload){
   if(!payloadMatches(a,payload)||!pilotScope(a,clock())||payload.expiresAt<=clock())return 'expired';
-  const claimed=await read(admin.from('sho_arrival_activations_v1').select('id,delivery_expires_at,watch_rule_id,watch_activation_id').eq('id',a.id).eq('user_id',a.userId).eq('profile_key',a.profile).eq('device_id',a.deviceId).eq('route_key',a.routeKey).eq('direction_id',a.directionId).eq('stop_id',a.stopId).eq('trigger_kind',a.trigger).eq('state','claimed').maybeSingle());
+  const claimed=await read(admin.from('sho_arrival_activations_v1').select('id,delivery_expires_at,watch_rule_id,watch_activation_id,observed_at').eq('id',a.id).eq('user_id',a.userId).eq('profile_key',a.profile).eq('device_id',a.deviceId).eq('route_key',a.routeKey).eq('direction_id',a.directionId).eq('stop_id',a.stopId).eq('trigger_kind',a.trigger).eq('state','claimed').maybeSingle());
   if(!claimed||Date.parse(claimed.delivery_expires_at)!==payload.expiresAt)return 'revoked';
   if(a.watchRuleId){
    if(claimed.watch_rule_id!==a.watchRuleId||claimed.watch_activation_id!==a.watchId)return 'revoked';
@@ -29,8 +29,12 @@ export function createArrivalDeliveryAdapters(admin,webpush,clock=Date.now){
   const keys=await read(admin.from('sho_push_vapid_v3').select('public_key,private_key').eq('singleton',1).maybeSingle());
   if(!keys)return 'failed';
   const ttl=Math.floor((payload.expiresAt-clock())/1000);if(ttl<1)return 'expired';
+  // Extend only the already-authorized encrypted push; its existing Android display stays identical.
+  const observedAt=Date.parse(claimed.observed_at);
+  const inbox={profile:a.profile,ruleId:a.watchRuleId||a.id,routeKey:a.routeKey,directionId:a.directionId,stopId:a.stopId,trigger:a.trigger,observedAt};
+  const wirePayload=Number.isSafeInteger(observedAt)?{...payload,inbox}:payload;
   try{
-   await webpush.sendNotification({endpoint:d.endpoint,keys:{p256dh:d.p256dh,auth:d.auth_secret}},JSON.stringify(payload),{TTL:Math.min(ttl,60),timeout:10000,vapidDetails:{subject:site+'/berlet-app/sh9/',publicKey:keys.public_key,privateKey:keys.private_key}});
+   await webpush.sendNotification({endpoint:d.endpoint,keys:{p256dh:d.p256dh,auth:d.auth_secret}},JSON.stringify(wirePayload),{TTL:Math.min(ttl,60),timeout:10000,vapidDetails:{subject:site+'/berlet-app/sh9/',publicKey:keys.public_key,privateKey:keys.private_key}});
    return 'provider-accepted';
   }catch(e){const status=Number(e?.statusCode)||0;return status===404||status===410?'revoked':status>=400&&status<500?'failed':'uncertain'}
  }
