@@ -12,3 +12,7 @@ html[data-sho-quiet-luxury="on"] body nav[data-ql-canonical-dock="on"]>[data-ql-
 html[data-sho-quiet-luxury="on"] body nav[data-ql-canonical-dock="on"]>[data-ql-dock-role="notifications"][data-sho-notify-attention="on"] svg{color:#ff4e68!important;stroke:#ff4e68!important}
 /* Keep full bilingual labels inside each slot at narrow widths. */
 html[data-sho-quiet-luxury="on"] body nav[data-ql-canonical-dock="on"]>[data-ql-dock-role]>:is(span,small){max-width:100%!important;white-space:normal!important;text-align:center!important;overflow-wrap:anywhere;line-height:1.05!important}
+
+/* Submodule canonical docks: existing bottom position retained. Native Back remains
+   a separate accessible action; reserve room in scrollable content where needed. */
+html[data-sho-quiet-luxury="on"] body nav[data-ql-canonical-dock="on"]>[data-ql-dock-role="back"]{touch-action:manipulation}
