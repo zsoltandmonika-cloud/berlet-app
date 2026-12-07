@@ -51,10 +51,10 @@
         941
       ],
       "newAssets": {
-        "m": null,
-        "z": null
+        "m": "healthhub/assets/quiet-luxury/health-hero-rose-gold.webp",
+        "z": "healthhub/assets/quiet-luxury/health-hero-platinum-silver.webp"
       },
-      "status": "opt-in artwork adapter and glass landing integrated; raster files local only; runtime/device acceptance pending",
+      "status": "HD candidate images committed and opt-in loader wired; browser/device acceptance pending",
       "iconId": "health",
       "vectorLayers": {
         "m": {
@@ -71,18 +71,20 @@
         "m": {
           "file": "health-hero-rose-gold.webp",
           "sha256": "2047e38f27ffd94a7f755a4badc4ab25510d3345d7d0bca2ea486cd7e1311801",
-          "targetPath": "healthhub/assets/quiet-luxury/health-hero-rose-gold.webp"
+          "targetPath": "healthhub/assets/quiet-luxury/health-hero-rose-gold.webp",
+          "gitBlobSha": "426a8d2a2f0c7a34daa60e0d0403854ab532a9d3"
         },
         "z": {
           "file": "health-hero-platinum-silver.webp",
           "sha256": "e25eb4401ef60941789d2d0df3985ad44f9756a472ce8ffb6f2107c1484a0ff9",
-          "targetPath": "healthhub/assets/quiet-luxury/health-hero-platinum-silver.webp"
+          "targetPath": "healthhub/assets/quiet-luxury/health-hero-platinum-silver.webp",
+          "gitBlobSha": "8f964bde54cf5343c9a68b7b6f5b54e6c46b02c8"
         },
         "dimensions": [
           1672,
           941
         ],
-        "status": "binary files prepared with target paths; loader integrated; binary commit pending"
+        "status": "both original WebP files committed to pilot, exact blob hashes verified"
       },
       "artworkAdapter": {
         "script": "healthhub/quiet-luxury-health-hero-v1.js",
@@ -91,7 +93,8 @@
         "scriptBlobSha": "4978bf8182a68ef74f4d03608cddb7604b152c29",
         "stylesheetBlobSha": "ca0f92ba1a9821b0c4e15f0cc2bd51674508266f",
         "fallback": "original retained; only show loaded image of exact dimensions; existing tap overlay preserved"
-      }
+      },
+      "assetCommit": "62049fe607e071594a522db6a95ff4e4fb342d72"
     },
     {
       "id": "family-guard",
