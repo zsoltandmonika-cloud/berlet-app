@@ -53,17 +53,23 @@
     24
   ],
   "iconRegistry": {
-    "status": "planned",
+    "status": "23-symbol-vector-pilot; full HD library pending",
     "format": "svg",
+    "path": "sh9/shared/quiet-luxury-icons-v1.svg",
     "preserveCanonicalNavigation": true
   },
   "hero": {
-    "status": "inventory-pending",
+    "status": "vector-layer-pilot; final HD asset inventory pending",
     "masterArtwork": [
       1920,
       1080
     ],
-    "allowAspectOverrides": true
+    "allowAspectOverrides": true,
+    "registry": "sh9/shared/quiet-luxury-hero-registry-v1.json",
+    "backgrounds": {
+      "m": "sh9/shared/quiet-luxury-wave-m-v1.svg",
+      "z": "sh9/shared/quiet-luxury-wave-z-v1.svg"
+    }
   },
   "navigation": {
     "source": "sh9/shared/sh9-golden-bottom-nav-v924.js",
