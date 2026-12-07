@@ -1,0 +1,5 @@
+/* Opt-in artwork only. Native menu remains above candidate. */
+html[data-sho-quiet-luxury="on"] body[data-lp-module="sport"] .sport-hero>.ql-sport-art{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+html[data-sho-quiet-luxury="on"] body[data-lp-module="sport"] .ql-sport-art img{width:100%;height:100%;object-fit:contain;display:block}
+html[data-sho-quiet-luxury="on"] body[data-lp-module="sport"] .ql-sport-art span{position:absolute;left:6.25%;top:38%;max-width:48%;color:#EEF2F6;font:800 clamp(18px,4.7vw,46px)/1.1 system-ui,sans-serif;text-shadow:0 2px 6px #000b}
+html[data-sho-quiet-luxury="on"][data-ql-sport-art="m"] body[data-lp-module="sport"] .ql-sport-art span{color:#F4D6CB}
