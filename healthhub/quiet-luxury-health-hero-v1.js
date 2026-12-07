@@ -4,6 +4,7 @@
 const root=d.documentElement,assets={m:'./assets/quiet-luxury/health-hero-rose-gold.webp',z:'./assets/quiet-luxury/health-hero-platinum-silver.webp'};
 let hero=null,overlay=null,pending=null,key='',generation=0,frame=0;
 function profile(){
+ try{const saved=w.localStorage.getItem('hh-profile');if(saved==='m'||saved==='z')return saved}catch(_){}
  const p=root.dataset.hhHealthProfile||root.dataset.hhProfile||root.dataset.sh9GoldenProfile;
  if(p==='m'||p==='monika')return 'm';if(p==='z'||p==='zsolt')return 'z';
  try{return w.localStorage.getItem('hh-profile')==='m'?'m':'z'}catch(_){return 'z'}
