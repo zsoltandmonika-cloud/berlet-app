@@ -1,0 +1,177 @@
+{
+  "version": 1,
+  "status": "partial-audit",
+  "modules": [
+    {
+      "id": "sho",
+      "route": "sh9/",
+      "selector": ".head.hero",
+      "originalAsset": null,
+      "originalRatio": null,
+      "newAssets": {
+        "m": null,
+        "z": null
+      },
+      "status": "pending-visual-validation"
+    },
+    {
+      "id": "health",
+      "route": "healthhub/",
+      "selector": "#heroH",
+      "originalAsset": null,
+      "originalRatio": [
+        1672,
+        941
+      ],
+      "newAssets": {
+        "m": null,
+        "z": null
+      },
+      "status": "pending-visual-validation"
+    },
+    {
+      "id": "family-guard",
+      "route": "healthhub/guardian/",
+      "selector": ".guardian-hero",
+      "originalAsset": null,
+      "originalRatio": null,
+      "newAssets": {
+        "m": null,
+        "z": null
+      },
+      "status": "pending-visual-validation"
+    },
+    {
+      "id": "travel",
+      "route": "sh9/smart-travel/",
+      "selector": ".st-hero",
+      "originalAsset": "../assets/SH9_Smart_Travel_Hero_1402x1122.png",
+      "originalRatio": [
+        1402,
+        1122
+      ],
+      "newAssets": {
+        "m": null,
+        "z": null
+      },
+      "status": "pending-visual-validation"
+    },
+    {
+      "id": "shopping",
+      "route": "sh9/shopping/",
+      "selector": ".hero",
+      "originalAsset": "./assets/golden-v3/hero-shopping-natural-v3.svg",
+      "originalRatio": [
+        941,
+        304
+      ],
+      "newAssets": {
+        "m": null,
+        "z": null
+      },
+      "status": "pending-visual-validation"
+    },
+    {
+      "id": "sport",
+      "route": "sh9/sport/",
+      "selector": ".sport-hero",
+      "originalAsset": "./SHO_Sport_hero_1672x941.webp",
+      "originalRatio": [
+        1672,
+        941
+      ],
+      "newAssets": {
+        "m": null,
+        "z": null
+      },
+      "status": "pending-visual-validation"
+    },
+    {
+      "id": "entertainment",
+      "route": "sh9/entertainment/",
+      "selector": ".hero",
+      "originalAsset": null,
+      "originalRatio": null,
+      "newAssets": {
+        "m": null,
+        "z": null
+      },
+      "status": "pending-visual-validation"
+    },
+    {
+      "id": "household",
+      "route": "sh9/lifestyle/",
+      "selector": ".hero",
+      "originalAsset": null,
+      "originalRatio": null,
+      "newAssets": {
+        "m": null,
+        "z": null
+      },
+      "status": "pending-visual-validation"
+    },
+    {
+      "id": "nutrition",
+      "route": "healthhub/nutrition/",
+      "selector": "#nutritionApprovedHero",
+      "originalAsset": null,
+      "originalRatio": null,
+      "newAssets": {
+        "m": null,
+        "z": null
+      },
+      "status": "pending-visual-validation"
+    },
+    {
+      "id": "activity",
+      "route": "healthhub/activity-one/",
+      "selector": null,
+      "originalAsset": null,
+      "originalRatio": null,
+      "newAssets": {
+        "m": null,
+        "z": null
+      },
+      "status": "pending-visual-validation"
+    },
+    {
+      "id": "sleep",
+      "route": "healthhub/sleep-one/",
+      "selector": null,
+      "originalAsset": null,
+      "originalRatio": null,
+      "newAssets": {
+        "m": null,
+        "z": null
+      },
+      "status": "pending-visual-validation"
+    },
+    {
+      "id": "wallet",
+      "route": "sh9/wallet/",
+      "selector": ".sv-hero",
+      "originalAsset": "./smart-valet-hero-v2.svg",
+      "originalRatio": [
+        1200,
+        675
+      ],
+      "newAssets": {
+        "m": null,
+        "z": null
+      },
+      "status": "pending-visual-validation"
+    },
+    {
+      "id": "notes",
+      "route": "sh9/smart-notes/",
+      "selector": null,
+      "originalAsset": null,
+      "originalRatio": null,
+      "newAssets": {
+        "m": null,
+        "z": null
+      },
+      "status": "pending-visual-validation"
+    }
+  ]
+}
