@@ -725,7 +725,7 @@
         "m": null,
         "z": null
       },
-      "status": "inventory-only; no theme integration",
+      "status": "V2 artwork adapter wired; original DOM and controls preserved; browser QA pending",
       "vectorCandidateV2": {
         "iconId": "my-trips",
         "assets": {
@@ -733,6 +733,12 @@
           "z": "sh9/shared/quiet-luxury-v2/heroes/my-trips-z.svg"
         },
         "status": "standalone SVG candidate; not runtime integrated"
+      },
+      "integration": {
+        "script": "sh9/shared/quiet-luxury-submodule-art-v1.js",
+        "stylesheet": "sh9/shared/quiet-luxury-submodule-art-v1.css",
+        "mode": "overlay",
+        "originalRollback": true
       }
     },
     {
@@ -747,7 +753,7 @@
         "m": null,
         "z": null
       },
-      "status": "inventory-only; no theme integration",
+      "status": "V2 artwork adapter wired; original DOM and controls preserved; browser QA pending",
       "vectorCandidateV2": {
         "iconId": "book-studio",
         "assets": {
@@ -755,6 +761,12 @@
           "z": "sh9/shared/quiet-luxury-v2/heroes/book-studio-z.svg"
         },
         "status": "standalone SVG candidate; not runtime integrated"
+      },
+      "integration": {
+        "script": "sh9/shared/quiet-luxury-submodule-art-v1.js",
+        "stylesheet": "sh9/shared/quiet-luxury-submodule-art-v1.css",
+        "mode": "background",
+        "originalRollback": true
       }
     },
     {
@@ -769,7 +781,7 @@
         "m": null,
         "z": null
       },
-      "status": "inventory-only; no theme integration",
+      "status": "V2 artwork adapter wired; original DOM and controls preserved; browser QA pending",
       "vectorCandidateV2": {
         "iconId": "culture",
         "assets": {
@@ -777,6 +789,12 @@
           "z": "sh9/shared/quiet-luxury-v2/heroes/culture-z.svg"
         },
         "status": "standalone SVG candidate; not runtime integrated"
+      },
+      "integration": {
+        "script": "sh9/shared/quiet-luxury-submodule-art-v1.js",
+        "stylesheet": "sh9/shared/quiet-luxury-submodule-art-v1.css",
+        "mode": "background",
+        "originalRollback": true
       }
     },
     {
@@ -813,7 +831,7 @@
         "m": null,
         "z": null
       },
-      "status": "inventory-only; no theme integration",
+      "status": "V2 artwork adapter wired; original DOM and controls preserved; browser QA pending",
       "vectorCandidateV2": {
         "iconId": "events",
         "assets": {
@@ -821,6 +839,12 @@
           "z": "sh9/shared/quiet-luxury-v2/heroes/events-z.svg"
         },
         "status": "standalone SVG candidate; not runtime integrated"
+      },
+      "integration": {
+        "script": "sh9/shared/quiet-luxury-submodule-art-v1.js",
+        "stylesheet": "sh9/shared/quiet-luxury-submodule-art-v1.css",
+        "mode": "background",
+        "originalRollback": true
       }
     },
     {

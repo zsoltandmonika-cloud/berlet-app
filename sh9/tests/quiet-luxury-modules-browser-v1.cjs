@@ -11,7 +11,7 @@ const mime={'.html':'text/html; charset=utf-8','.js':'application/javascript; ch
 const groups={"static":[["travel","sh9/smart-travel/index.html"],["shopping","sh9/shopping/index.html"],["household","sh9/lifestyle/index.html"],["wallet","sh9/wallet/index.html"]],"complex":[["entertainment","sh9/entertainment/index.html"],["nutrition","healthhub/nutrition/index.html"],["activity","healthhub/activity-one/index.html"],["sleep","healthhub/sleep-one/index.html"]],"other":[["notes","sh9/smart-notes/index.html"],["sport","sh9/sport/index.html"],["health","healthhub/index.html"]]};
 const routes=groups[process.env.QL_GROUP];if(!routes)throw Error('Unknown QA group');
 const sizes=[[412,915],[768,1024],[1280,800]];
-const report={schema:1,scope:'actual repository HTML/CSS/JS; offline read-only; no auth or live data',cases:[]};
+const report={schema:2,scope:'actual repository HTML/CSS/JS; offline read-only; no auth or live data',cases:[]};
 async function run(browser,id,file,width,height,profile,theme){
  const ctx=await browser.newContext({viewport:{width,height},deviceScaleFactor:1,locale:'hu-HU',timezoneId:'Europe/Budapest',reducedMotion:'reduce',serviceWorkers:'block',acceptDownloads:false});
  let blocked=0,errors=0;
