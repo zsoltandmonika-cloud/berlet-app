@@ -38,3 +38,15 @@ html[data-sho-quiet-luxury="on"][data-ql-family-ready="on"] .guardian-hero #guar
 
 html[data-sho-quiet-luxury="on"][data-ql-family-ready="on"] #qlGuardianBrand{display:flex;align-items:center;justify-content:center;gap:7px;min-height:36px;padding:2px 44px;color:var(--ql-highlight);font:700 clamp(16px,4.7vw,23px)/1.1 system-ui;box-sizing:border-box}
 html[data-sho-quiet-luxury="on"][data-ql-family-ready="on"] #qlGuardianBrand svg{width:30px;height:30px;flex:none;color:var(--ql-primary);filter:drop-shadow(0 1px 3px var(--ql-edge))}
+
+/* Snug Fit: override inherited compact/legacy pack geometry, never data or map controls. */
+html[data-sho-quiet-luxury="on"][data-ql-family-ready="on"]:not([data-sh9-transit="on"]) body .shell .guardian-hero{align-items:stretch!important;box-sizing:border-box!important}
+html[data-sho-quiet-luxury="on"][data-ql-family-ready="on"][data-hh-device-pack-live-v1056="on"][data-hh-guardian-landscape-v1070="on"] body .shell .guardian-hero>#guardianTrioV845{box-sizing:border-box!important;min-width:0!important;max-width:100%!important;margin:0!important;align-self:stretch!important}
+html[data-sho-quiet-luxury="on"][data-ql-family-ready="on"][data-hh-device-pack-live-v1056="on"][data-hh-guardian-landscape-v1070="on"] body .shell .guardian-hero>#guardianTrioV845>#guardianDevicePackLogoV1054{display:flex!important;width:100%!important;max-width:100%!important;height:100%!important;min-width:0!important;box-sizing:border-box!important;overflow:hidden!important}
+html[data-sho-quiet-luxury="on"][data-ql-family-ready="on"] #guardianDevicePackLogoV1054>#guardianSmartMatchMicroV1{width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important}
+html[data-sho-quiet-luxury="on"][data-ql-family-ready="on"] #guardianDevicePackLogoV1054:has(>#guardianSmartMatchMicroV1)>.fg-brand-image-v1056{display:none!important}
+html[data-sho-quiet-luxury="on"][data-ql-family-ready="on"] .guardian-hero>#guardianProfileSwitch.guardian-standard-profile{flex:0 0 28px!important}
+html[data-sho-quiet-luxury="on"][data-ql-family-ready="on"]:not([data-sh9-transit="on"]) body .shell .map-card:not(.hh-map-full-v819) #guardianMap{min-height:min(350px,var(--hh-guardian-map-dock-height-v828,350px))!important}
+@media(min-width:601px){
+ html[data-sho-quiet-luxury="on"][data-ql-family-ready="on"][data-hh-device-pack-live-v1056="on"][data-hh-guardian-landscape-v1070="on"] body .shell .guardian-hero>#guardianTrioV845{grid-template-rows:112px repeat(2,minmax(64px,auto))!important}
+}
