@@ -1060,5 +1060,24 @@
     "status": "standalone candidate assets; not final approved or runtime integrated",
     "iconCount": 42,
     "heroCount": 62
-  }
+  },
+  "protectedArtwork": [
+    {
+      "id": "lena-cookbook-studio",
+      "route": "recepttar-studio/",
+      "sourceFile": "recepttar-studio/index.html",
+      "sourceBlobSha": "d1020ae42753c3e2ebbea5ce0f45de7ccd049541",
+      "selectors": [
+        ".lena-master-banner-final",
+        "#studioHero",
+        "#lenaSpiceOpenV1",
+        "#lenaSpiceGuideV1"
+      ],
+      "policy": "preserve-original",
+      "excludeFromHeroReplacement": true,
+      "excludeFromThemeArtworkOverlays": true,
+      "preserveInteractiveArtwork": true,
+      "reason": "User-approved exception: integrated wall clock, spice list and artwork-bound controls. Preserve original image, geometry and hit areas in all themes."
+    }
+  ]
 }

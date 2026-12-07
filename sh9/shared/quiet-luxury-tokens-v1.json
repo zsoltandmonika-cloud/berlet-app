@@ -80,7 +80,38 @@
       "notifications",
       "admin"
     ],
-    "preserveHandlers": true
+    "preserveHandlers": true,
+    "quietLuxuryPilot": {
+      "script": "sh9/shared/quiet-luxury-universal-dock-v2.js",
+      "stylesheet": "sh9/shared/quiet-luxury-universal-dock-v2.css",
+      "routes": [
+        "launcher",
+        "travel",
+        "wallet",
+        "entertainment",
+        "sport",
+        "nutrition",
+        "activity",
+        "sleep",
+        "health",
+        "guardian"
+      ],
+      "status": "wired; controlled fixture passed; real browser acceptance pending",
+      "back": "original node remains inside nav; separate positioned control; Guardian keeps its previous hero Back",
+      "exceptions": [
+        "shopping",
+        "household",
+        "notes"
+      ],
+      "controlledAssertions": 136,
+      "glass": {
+        "blurPx": 18,
+        "saturation": 1.15,
+        "radiusPx": 20,
+        "smartConnect": "#66E9A4",
+        "preserveNotificationBadge": true
+      }
+    }
   },
   "familyGuard": {
     "route": "healthhub/guardian/",
