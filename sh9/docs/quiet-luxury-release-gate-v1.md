@@ -135,3 +135,5 @@ Pilot review assets:
 
 ## Fourth submodule artwork batch
 - Run 47883011199: complex 488/488 PASS, financeFamily 360/360 PASS, zero failed/blocked in both. All 16 preceding failures resolved in those groups. Other groups still running at observation. Added Media Center intro, Smart Home management header (not Google Home or OTA user script), Intelligence Center header, Notifications decorative hero. Notification existing bell illustration hidden only after V2 art mount; unread counter, inbox/settings, transport and semantic status colors retained. No data/control changes; 16/19 inventoried submodules have full or partial artwork wiring, three remaining. Browser QA pending. NO-GO.
+
+- Added services matrix: 48 additional offline browser cases for four new headers, native media links, unchanged Smart Home OTA/Google Home links, diagnostic controls and notification counter/settings/confirmation elements. Total 336 planned combinations. No authenticated data, playback, OTA install, notification delivery or diagnostic endpoint tested. QA pending.
