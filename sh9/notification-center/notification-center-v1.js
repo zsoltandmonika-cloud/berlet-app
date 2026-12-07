@@ -36,7 +36,7 @@ const I={
   profileZ:'Zsolt',profileM:'Mónika',unreadSuffix:'unread',home:'Home',ask:'Ask Léna',back:'Back',admin:'Admin',bell:'Notifications',allRead:'Nothing unread'}
 };
 const words=()=>I[language()];
-const EMOJI={healthhub:'💗',sleep:'🌙',sportcentral:'🏆',smarttrip:'🚆',tasks:'✅',wallet:'🎟️',familyguard:'🛡️'};
+const EMOJI={healthhub:'💗',sleep:'🌙',sportcentral:'🏆',smarttrip:'🚆',smartarrival:'🚌',tasks:'✅',wallet:'🎟️',familyguard:'🛡️'};
 let activeTab='inbox',toastTimer=null,pendingDeleteProfile=null;
 const activeOpen=new Set(['healthhub','sportcentral']);
 function chosenProfile(){return api.profile()}
@@ -120,7 +120,7 @@ function renderInbox(){
 }
 function renderSettings(){
  const t=words(),p=chosenProfile(),all=api.definitions();
- const modules=api.modules();
+ const modules=api.modules().filter(m=>m.id!=='smartarrival'); // SmartArrival is controlled by its existing configuration card.
  $('ncCategories').innerHTML=modules.map(m=>{
   const definitions=all.filter(x=>x.moduleId===m.id),grouped=new Map();
   for(const def of definitions){const group=tr(def.group);if(!grouped.has(group))grouped.set(group,[]);grouped.get(group).push(def)}
