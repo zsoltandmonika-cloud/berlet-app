@@ -8,7 +8,7 @@ const {chromium}=require('playwright');
 const root=path.resolve(__dirname,'../..');
 const origin='https://quiet-luxury-qa.invalid', prefix='/berlet-app/';
 const mime={'.html':'text/html; charset=utf-8','.js':'application/javascript; charset=utf-8','.mjs':'application/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.webp':'image/webp','.avif':'image/avif','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.gif':'image/gif','.ico':'image/x-icon','.woff2':'font/woff2','.woff':'font/woff','.ttf':'font/ttf','.webmanifest':'application/manifest+json'};
-const groups={"static":[["travel","sh9/smart-travel/index.html"],["shopping","sh9/shopping/index.html"],["household","sh9/lifestyle/index.html"],["wallet","sh9/wallet/index.html"]],"complex":[["entertainment","sh9/entertainment/index.html"],["nutrition","healthhub/nutrition/index.html"],["activity","healthhub/activity-one/index.html"],["sleep","healthhub/sleep-one/index.html"]],"other":[["notes","sh9/smart-notes/index.html"],["sport","sh9/sport/index.html"],["health","healthhub/index.html"]]};
+const groups={"static":[["travel","sh9/smart-travel/index.html"],["shopping","sh9/shopping/index.html"],["household","sh9/lifestyle/index.html"],["wallet","sh9/wallet/index.html"]],"complex":[["entertainment","sh9/entertainment/index.html"],["nutrition","healthhub/nutrition/index.html"],["activity","healthhub/activity-one/index.html"],["sleep","healthhub/sleep-one/index.html"]],"other":[["notes","sh9/smart-notes/index.html"],["sport","sh9/sport/index.html"],["health","healthhub/index.html"]],"submodules":[["my-trips","sh9/smart-travel/my-trips/index.html"],["book-studio","sh9/entertainment/book-studio/index.html"],["culture","sh9/entertainment/kultura/index.html"],["events","sh9/entertainment/rendezvenyek/index.html"]]};
 const routes=groups[process.env.QL_GROUP];if(!routes)throw Error('Unknown QA group');
 const sizes=[[412,915],[768,1024],[1280,800]];
 const report={schema:2,scope:'actual repository HTML/CSS/JS; offline read-only; no auth or live data',cases:[]};
@@ -36,14 +36,33 @@ async function run(browser,id,file,width,height,profile,theme){
    await page.locator('#home.on .hhpg-tile[data-key="health"]').click({timeout:5000});
    await page.waitForSelector('#health.on',{state:'visible',timeout:10000});
   }
-  if(theme==='quietLuxury')await page.waitForFunction(()=>!!document.querySelector('[data-ql-canonical-dock="on"]'),null,{timeout:5000}).catch(()=>{});
-  if(theme==='quietLuxury')await page.waitForFunction(id=>{const s=document.documentElement.dataset;if(['travel','shopping','household','wallet'].includes(id))return s.qlModuleArt===id;if(id==='sport')return ['m','z'].includes(s.qlSportArt);if(id==='health')return ['m','z'].includes(s.qlHealthHero);if(['nutrition','entertainment','activity','sleep','notes'].includes(id))return s.qlComplex===id&&['m','z'].includes(s.qlComplexArt);return false},id,{timeout:5000}).catch(()=>{});
+  if(theme==='quietLuxury'&&process.env.QL_GROUP!=='submodules')await page.waitForFunction(()=>!!document.querySelector('[data-ql-canonical-dock="on"]'),null,{timeout:5000}).catch(()=>{});
+  if(theme==='quietLuxury')await page.waitForFunction(id=>{const s=document.documentElement.dataset;if(['my-trips','book-studio','culture','events'].includes(id))return s.qlSubmodule===id&&s.qlSubmoduleArt==='on';if(['travel','shopping','household','wallet'].includes(id))return s.qlModuleArt===id;if(id==='sport')return ['m','z'].includes(s.qlSportArt);if(id==='health')return ['m','z'].includes(s.qlHealthHero);if(['nutrition','entertainment','activity','sleep','notes'].includes(id))return s.qlComplex===id&&['m','z'].includes(s.qlComplexArt);return false},id,{timeout:5000}).catch(()=>{});
   await page.waitForTimeout(500);
   const a=await page.evaluate(({id,profile,theme})=>{
    const q=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)],r=n=>{if(!n)return null;const t=n.getBoundingClientRect();return {x:t.x,y:t.y,w:t.width,h:t.height,right:t.right,bottom:t.bottom}},visible=n=>!!n&&getComputedStyle(n).display!=='none'&&getComputedStyle(n).visibility!=='hidden'&&n.getBoundingClientRect().height>0;
    const root=document.documentElement,ql=theme==='quietLuxury',checks={},blocked=[];
    checks.theme=(root.dataset.shoQuietLuxury==='on')===ql;
    checks.noHorizontalOverflow=root.scrollWidth<=innerWidth+2;
+   const sub=['my-trips','book-studio','culture','events'].includes(id);
+   if(sub){
+    const hero=q(id==='my-trips'?'.mt-hero':'.hero'),img=q('.ql-submodule-art');
+    checks.nativeHero=visible(hero);
+    if(ql){
+     if(!img)blocked.push('submodule artwork not mounted');
+     else{
+      checks.imageDecoded=img.complete&&img.naturalWidth===1920&&img.naturalHeight===1080;
+      checks.imageProfile=root.dataset.qlSubmodule===id&&root.dataset.qlSubmoduleOwner===profile&&img.src.endsWith('-'+profile+'.svg');
+      checks.decorativeOnly=img.getAttribute('aria-hidden')==='true'&&getComputedStyle(img).pointerEvents==='none';
+      checks.artVisible=visible(img);
+      checks.imageContained=!!hero&&r(img).x>=r(hero).x-2&&r(img).right<=r(hero).right+2&&r(img).bottom<=r(hero).bottom+2;
+     }
+    }else checks.originalNoArtwork=!img&&!root.dataset.qlSubmodule;
+    if(id==='my-trips'){checks.originalImage=!!q('.mt-hero>img:not(.ql-submodule-art)');checks.nativeControls=visible(q('#mtProfile'))&&visible(q('#mtReload'));}
+    else if(id==='book-studio'){checks.nativeControls=!!q('#uploadFile')&&visible(q('.hero-actions a'))&&visible(q('.hero-actions label'));}
+    else{checks.nativeControls=visible(q('.hero h1'))&&visible(q('#faveOnly'))&&all('#catalog .card .open').length>0;}
+    return {checks,blocked,geometry:{hero:r(hero),art:r(img)},limitations:['Native navigation unchanged; no authenticated data or live actions tested']};
+   }
    const dock=q('[data-ql-canonical-dock="on"]');
    if(ql){if(!visible(dock))blocked.push('canonical dock not mounted');else{
     const children=[...dock.children].filter(x=>visible(x)&&x.dataset.qlDockRole!=='back');

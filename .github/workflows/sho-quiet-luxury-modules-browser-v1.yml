@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [static, complex, other]
+        group: [static, complex, other, submodules]
     steps:
       - uses: actions/checkout@v4
         with:
