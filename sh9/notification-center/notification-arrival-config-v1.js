@@ -11,10 +11,12 @@ function catalog(raw){
  for(const r of raw.routes){
   if(typeof r?.id!=='string'||typeof r.mode!=='string'||!['0','1'].includes(String(r.direction))||!Array.isArray(r.stops)||!r.id||r.id.length>20)continue;
   const key=r.mode+':'+r.id+':'+r.direction;
-  if(map.has(key))continue;
+  const prior=map.get(key),merge260=r.mode==='bus'&&r.id==='260';
+  if(prior&&!merge260)continue;
   const stops=[],seen=new Set(),counts=new Map();
   for(const s of r.stops){if(!Array.isArray(s)||typeof s[0]!=='string'||typeof s[1]!=='string'||!s[0]||!s[1]||seen.has(s[0]))continue;seen.add(s[0]);counts.set(s[1],(counts.get(s[1])||0)+1);stops.push({id:s[0],name:s[1]})}
   if(!stops.length)continue;
+  if(prior){const prev=prior.stops.map(s=>({id:s.id,name:s.name}));const combined=new Map((stops.length>=prev.length?[...stops,...prev]:[...prev,...stops]).map(s=>[s.id,s]));stops.splice(0,stops.length,...combined.values());counts.clear();for(const s of stops)counts.set(s.name,(counts.get(s.name)||0)+1)}
   map.set(key,{key,routeKey:r.mode+':'+r.id,route:r.id,mode:r.mode,direction:Number(r.direction),headsign:String(r.headsign||'').slice(0,120),stops:stops.map(s=>({...s,label:counts.get(s.name)>1?s.name+' · '+s.id:s.name}))});
  }
  return [...map.values()].sort((a,b)=>a.route.localeCompare(b.route,'hu',{numeric:true})||a.direction-b.direction||a.mode.localeCompare(b.mode));
@@ -57,9 +59,9 @@ function pilotScope(x,owner){
  if(!['zsolt','monika'].includes(owner))return 'Válassz érvényes Family Guard profilt.';
  if(x.routeKey==='bus:260'){
   if(x.direction===1){
-   if(!['F00630','008412'].includes(x.stopId))return 'Harsánylejtő irányban válaszd a Bóbita utca · F00630 vagy a Bécsi út / Vörösvári út · 008412 megállót.';
+   if(!["007881","007883","007949","008412","009153","056123","056124","F00518","F00520","F00522","F00549","F00592","F00596","F00597","F00617","F00630","F00680"].includes(x.stopId))return 'Válassz validált 260-as megállót Harsánylejtő irányban.';
   }else if(x.direction===0){
-   if(!['F00631','F00570'].includes(x.stopId))return 'Óbudai rendelőintézet irányban válaszd a Bóbita utca · F00631 vagy a Bécsi út / Vörösvári út · F00570 megállót.';
+   if(!["007949","009153","056124","F00519","F00521","F00550","F00558","F00570","F00618","F00631","F00669"].includes(x.stopId))return 'Válassz validált 260-as megállót Óbudai rendelőintézet irányban.';
   }else return 'Válassz támogatott 260-as irányt: Harsánylejtő vagy Óbudai rendelőintézet.';
   if(!['arrival','approach'].includes(x.trigger))return 'Válassz érkezést vagy közeledést.';
  }else if(['tram:17','tram:19'].includes(x.routeKey)){
