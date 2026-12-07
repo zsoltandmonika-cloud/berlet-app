@@ -3,6 +3,7 @@
 'use strict';
 const root=d.documentElement,markup="<svg class=\"sho-sc-taskbar-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#66e9a4\" stroke-width=\"1.85\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M22 16.92v3a2 2 0 0 1-2.18 2A19.79 19.79 0 0 1 11.19 18.85a19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.09 4.18 2 2 0 0 1 4.08 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.24a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z\"/></svg><span style=\"color:#66e9a4\">SC</span>",path=w.location.pathname.replace(/index\.html$/,'').replace(/\/$/,'');
 const routes={
+'/berlet-app/healthhub/digital-health':'#sh9GlobalNavV24[data-sh9-golden-bottom-nav="on"]',
 "/berlet-app/sh9/entertainment/kultura":"nav.sh9-golden-fallback-v924[data-sh9-golden-bottom-nav=\"on\"]",
 "/berlet-app/sh9/entertainment/rendezvenyek":"nav.sh9-golden-fallback-v924[data-sh9-golden-bottom-nav=\"on\"]",
 "/berlet-app/sh9/smart-travel/my-trips":"nav.mt-nav[data-sh9-golden-bottom-nav=\"on\"]",
@@ -44,7 +45,7 @@ function restore(){
  if(nav){delete nav.dataset.qlCanonicalDock;delete nav.dataset.qlDockOwner;for(const x of items(nav))delete x.dataset.qlDockRole}
  nav=null;
 }
-function profile(){try{const p=w.localStorage.getItem('hh-profile');if(p==='m'||p==='z')return p}catch(_){}return root.dataset.sh9GoldenProfile==='m'?'m':'z'}
+function profile(){if(path.endsWith('/digital-health')&&['m','z'].includes(root.dataset.hhDigitalDockProfile))return root.dataset.hhDigitalDockProfile;try{const p=w.localStorage.getItem('hh-profile');if(p==='m'||p==='z')return p}catch(_){}return root.dataset.sh9GoldenProfile==='m'?'m':'z'}
 function sync(){
  frame=0;
  const n=d.querySelector(routes[path]),enabled=root.dataset.shoQuietLuxury==='on'&&root.dataset.sh9Transit!=='on';
@@ -62,6 +63,6 @@ function sync(){
  for(const x of items(nav))set(x,'qlDockRole',role(x));
 }
 function schedule(){if(!frame)frame=w.requestAnimationFrame(sync)}
-function start(){schedule();new MutationObserver(schedule).observe(root,{attributes:true,attributeFilter:['data-sho-quiet-luxury','data-sh9-transit','data-sh9-golden-profile','data-ql-family-ready']});new MutationObserver(changes=>{if(changes.some(c=>c.type==='attributes'||Array.from(c.addedNodes).concat(Array.from(c.removedNodes)).some(x=>x.nodeType===1&&(x.matches?.('nav,a,button')||x.querySelector?.('nav')))))schedule()}).observe(d.body,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','data-sh9-golden-bottom-nav','data-nav']});w.addEventListener('storage',e=>{if(e.key==='hh-profile')schedule()});w.addEventListener('healthhub:profile-changed',schedule);w.addEventListener('pageshow',schedule)}
+function start(){schedule();new MutationObserver(schedule).observe(root,{attributes:true,attributeFilter:['data-sho-quiet-luxury','data-sh9-transit','data-sh9-golden-profile','data-ql-family-ready','data-hh-digital-dock-profile']});new MutationObserver(changes=>{if(changes.some(c=>c.type==='attributes'||Array.from(c.addedNodes).concat(Array.from(c.removedNodes)).some(x=>x.nodeType===1&&(x.matches?.('nav,a,button')||x.querySelector?.('nav')))))schedule()}).observe(d.body,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','data-sh9-golden-bottom-nav','data-nav']});w.addEventListener('storage',e=>{if(e.key==='hh-profile')schedule()});w.addEventListener('healthhub:profile-changed',schedule);w.addEventListener('pageshow',schedule)}
 if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })(window,document);
