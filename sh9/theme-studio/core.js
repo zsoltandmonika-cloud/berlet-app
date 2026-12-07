@@ -4,7 +4,8 @@
  const clone=x=>JSON.parse(JSON.stringify(x));
  const fresh=()=>({schema:1,baseline:null,revisions:[],active:"original",restoreAttempted:false,restoreVerified:false});
  const fields=["background","surface","primary","highlight","edge","glow","text","muted"];
- const validPack=p=>p&&p.schema===1&&p.id==="quiet-luxury-draft"&&p.sourceCommit===original.sourceCommit&&["m","z"].every(k=>p.profiles&&p.profiles[k]&&fields.every(f=>/^#[0-9a-f]{6}$/i.test(p.profiles[k][f])));
+ const validEffects=e=>e===undefined||e&&Number.isInteger(e.glow)&&e.glow>=0&&e.glow<=100&&Number.isInteger(e.glass)&&e.glass>=0&&e.glass<=100;
+ const validPack=p=>p&&p.schema===1&&p.id==="quiet-luxury-draft"&&p.sourceCommit===original.sourceCommit&&["m","z"].every(k=>p.profiles&&p.profiles[k]&&fields.every(f=>/^#[0-9a-f]{6}$/i.test(p.profiles[k][f]))&&validEffects(p.profiles[k].effects));
  const validBaseline=b=>!!b&&Object.keys(original).every(k=>b[k]===original[k]);
  function open(storage){
   function read(){try{const s=JSON.parse(storage.getItem(key));if(!s||s.schema!==1||!validBaseline(s.baseline)||!Array.isArray(s.revisions)||!s.revisions.every(validPack)||typeof s.restoreAttempted!=="boolean"||typeof s.restoreVerified!=="boolean"||!(s.active==="original"||Number.isInteger(s.active)&&s.active>=0&&s.active<s.revisions.length&&s.restoreVerified))return fresh();return clone(s)}catch(_){return fresh()}}

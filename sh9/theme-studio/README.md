@@ -16,3 +16,5 @@ Core checks (in-memory browser-storage substitute):
 - PASS corrupt store original fallback
 
 Independent fallback: `original-safe.html` loads a script-stripped static copy of the exact baseline Startpage in a sandbox without running studio or production JS. The preview import checks the original Git blob SHA-1 over fetched HTML bytes. Admin must explicitly restore before confirming restore. This is a static design fallback, not a live-app production rollback.
+
+S24 Ultra reference: 412 × 915 CSS px (approximate usable viewport); tablet and desktop presets. Live preview controls change the isolated draft, not the saved/active theme. The separate preview window follows the same namespaced local-storage draft on the same origin; no cross-device synchronization. Fullscreen supported where browser allows. Effects are optional per-profile saved tokens. Static Startpage only; dynamic components and full module previews are not yet certified.
