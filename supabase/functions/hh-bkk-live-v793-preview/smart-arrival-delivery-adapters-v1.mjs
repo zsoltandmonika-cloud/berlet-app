@@ -11,13 +11,19 @@ export function createArrivalDeliveryAdapters(admin,webpush,clock=Date.now){
  const validDevice=d=>d&&d.last_test_at&&validEndpoint(d.endpoint)&&key(d.p256dh,60,200)&&key(d.auth_secret,10,150);
  async function authorize(a){return !!(await access(a))&&!!validDevice(await device(a))}
  async function claim(a,event,expiresAt){
-  const id=await read(admin.rpc('sho_arrival_claim_v1',{p_id:a.id,p_event_key:event.key,p_observed_at:new Date(event.observedMs).toISOString(),p_delivery_expires_at:new Date(expiresAt).toISOString()}));
-  return id===a.id?{id}:null;
+  const args={p_id:a.id,p_event_key:event.key,p_observed_at:new Date(event.observedMs).toISOString(),p_delivery_expires_at:new Date(expiresAt).toISOString()};
+  const id=await read(admin.rpc(a.watchRuleId?'sho_arrival_claim_trip_v1':'sho_arrival_claim_v1',a.watchRuleId?{...args,p_trip_instance_key:event.tripInstanceId}:args));
+  return a.watchRuleId?(typeof id==='string'&&id!==a.id?{id}:null):(id===a.id?{id}:null);
  }
  async function send(a,payload){
   if(!payloadMatches(a,payload)||!pilotScope(a,clock())||payload.expiresAt<=clock())return 'expired';
-  const claimed=await read(admin.from('sho_arrival_activations_v1').select('id,delivery_expires_at').eq('id',a.id).eq('user_id',a.userId).eq('profile_key',a.profile).eq('device_id',a.deviceId).eq('route_key',a.routeKey).eq('direction_id',a.directionId).eq('stop_id',a.stopId).eq('trigger_kind',a.trigger).eq('state','claimed').maybeSingle());
+  const claimed=await read(admin.from('sho_arrival_activations_v1').select('id,delivery_expires_at,watch_rule_id,watch_activation_id').eq('id',a.id).eq('user_id',a.userId).eq('profile_key',a.profile).eq('device_id',a.deviceId).eq('route_key',a.routeKey).eq('direction_id',a.directionId).eq('stop_id',a.stopId).eq('trigger_kind',a.trigger).eq('state','claimed').maybeSingle());
   if(!claimed||Date.parse(claimed.delivery_expires_at)!==payload.expiresAt)return 'revoked';
+  if(a.watchRuleId){
+   if(claimed.watch_rule_id!==a.watchRuleId||claimed.watch_activation_id!==a.watchId)return 'revoked';
+   const watch=await read(admin.from('sho_arrival_activations_v1').select('id,expires_at').eq('id',a.watchId).eq('watch_rule_id',a.watchRuleId).eq('user_id',a.userId).eq('profile_key',a.profile).eq('device_id',a.deviceId).eq('route_key',a.routeKey).eq('direction_id',a.directionId).eq('stop_id',a.stopId).eq('trigger_kind',a.trigger).eq('state','armed').maybeSingle());
+   if(!watch||Date.parse(watch.expires_at)<=clock())return 'revoked';
+  }
   if(!await access(a))return 'revoked';
   const d=await device(a);if(!validDevice(d))return 'revoked';
   const keys=await read(admin.from('sho_push_vapid_v3').select('public_key,private_key').eq('singleton',1).maybeSingle());
