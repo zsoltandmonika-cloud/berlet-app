@@ -54,7 +54,9 @@
   if(!dock)return;
   // Subtract borders to make the painted map edge meet the top of the fixed dock.
   const desired=Math.round(dock.top-mapRect.top-2);
-  if(desired<350||desired>920)return;
+  // Quiet Luxury uses additional dashboard rows. Preserve the original limit outside the pilot.
+  const ql=d.documentElement.dataset.shoQuietLuxury==='on'&&d.documentElement.dataset.qlFamilyReady==='on';
+  if(desired<(ql?180:350)||desired>920){resetMapHeight();return;}
   if(Math.abs(desired-lastHeight)<2)return;
   lastHeight=desired;
   card.style.setProperty('--hh-guardian-map-dock-height-v828',desired+'px');
@@ -101,5 +103,8 @@
  w.setTimeout(schedule,850);
  // Refit if the hero image finishes decoding after the first layout.
  const hero=d.querySelector('.guardian-hero');
- if(hero)hero.addEventListener('load',schedule,true);
+ if(hero){hero.addEventListener('load',schedule,true);
+  if(typeof w.ResizeObserver==='function')new w.ResizeObserver(schedule).observe(hero);
+ }
+ if(typeof w.MutationObserver==='function')new w.MutationObserver(schedule).observe(d.documentElement,{attributes:true,attributeFilter:['data-ql-family-ready','data-sho-quiet-luxury']});
 })(window,document);
