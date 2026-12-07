@@ -69,3 +69,23 @@ test('scheduled ATI watch sends separate trips, deduplicates replay, and stays a
  assert.equal(new Set(sent).size,3);
  assert.equal(recorded.filter(x=>x.status==='provider-accepted').length,3);
 });
+
+test('scheduled arrival recovers a missed stop from two fresh, consistent 260 observations',async()=>{
+ const watch=row(1,'F00630',{watch_rule_id:uid(301)});
+ let clock=now,snapshot=null,failStorage=false;
+ const sent=[],events=[],claimed=new Set();
+ const sample=(n,stop,seq,status,dir=1,vehicle=n)=>({vehicle:{trip:{tripId:'trip'+n,routeId:'2600',startDate:'20261205',directionId:dir},vehicle:{id:'vehicle'+vehicle},timestamp:clock/1000,currentStopSequence:seq,currentStatus:status,stopId:stop}});
+ const resolver=q=>({...resolve(q),nextStopId:q.rawStopId==='F00630'?'F00617':null});
+ const tick=entities=>runArrivalTick({now:clock,clock:()=>clock,listActive:async()=>[watch],loadResolver:async()=>resolver,acquire:async()=>({header:{timestamp:clock/1000},entity:entities}),exchangeBusSnapshot:async batch=>{if(failStorage)throw Error('unavailable');const prior=snapshot;snapshot=batch;return prior},delivery:{
+  authorize:async()=>true,
+  claim:async(a,e)=>{if(claimed.has(e.tripInstanceId))return null;claimed.add(e.tripInstanceId);events.push(e);return {id:uid(500+events.length)}},
+  send:async(a,p)=>{sent.push(p.eventId);return 'provider-accepted'},record:async()=>{}
+ }});
+ await tick([sample(1,'F00630',10,0)]);assert.equal(sent.length,0);
+ clock+=15000;await tick([sample(1,'F00617',11,2)]);assert.equal(sent.length,1);assert.equal(events[0].evidence,'next-stop-transition');
+ clock+=15000;await tick([sample(1,'F00630',10,1),sample(2,'F00630',10,1),sample(3,'F00630',10,0)]);assert.equal(sent.length,2);
+ clock+=15000;await tick([sample(3,'F00617',11,2,0)]);assert.equal(sent.length,2);
+ clock+=15000;await tick([sample(4,'F00630',10,0)]);clock+=15000;await tick([sample(4,'F00617',11,2,1,44)]);assert.equal(sent.length,2);
+ clock+=15000;await tick([sample(5,'F00630',10,2)]);clock+=61000;await tick([sample(5,'F00617',11,2)]);assert.equal(sent.length,2);
+ failStorage=true;clock+=15000;await tick([sample(6,'F00630',10,1)]);assert.equal(sent.length,3);
+});
