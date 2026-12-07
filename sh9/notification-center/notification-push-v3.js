@@ -344,14 +344,15 @@ async function arrivalControl(action,args){
  if(!api)throw Error('login');
  const {data:{user},error:userError}=await bounded('auth',()=>api.auth.getUser());
  if(userError||!user)throw Error('login');
- const sub=await currentSubscription();
- if(!sub)throw Error('missing_subscription');
+ const scheduled=args.version===3;
+ let sub=null;
+ try{sub=await currentSubscription()}catch(e){if(!scheduled||action==='arm')throw e}
+ if(!sub&&(!scheduled||action==='arm'))throw Error('missing_subscription');
  if(profile()!==target)throw Error('profile_changed');
  const tram=['tram:17','tram:19'].includes(args.route);
  if(action==='arm'&&tram)await requireTramWorker(sub.endpoint);
  if(profile()!==target)throw Error('profile_changed');
- const scheduled=args.version===3;
- const body={p_action:action,p_endpoint:sub.endpoint,p_id:args.id};
+ const body={p_action:action,p_endpoint:sub?.endpoint||null,p_id:args.id};
  if(scheduled)body.p_profile=target;
  if(action==='arm'||action==='edit'){
   if(scheduled)Object.assign(body,{p_route:args.route,p_direction:args.direction,p_stop:args.stop,p_trigger:args.trigger,p_repeat:args.repeat,p_date:args.date,p_start:args.startTime,p_end:args.endTime});
