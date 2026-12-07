@@ -1,8 +1,11 @@
 /* Opt-in Health landing only; clinical status colors, live cards and event handlers unchanged. */
-html[data-sho-quiet-luxury="on"][data-hh-health-profile="m"],
-html[data-sho-quiet-luxury="on"]:not([data-hh-health-profile])[data-hh-profile="m"]{
+html[data-sho-quiet-luxury="on"][data-ql-health-owner="m"]{
  --ql-bg:#191417;--ql-surface:#39282B;--ql-primary:#D4A195;--ql-highlight:#F4D6CB;--ql-edge:#C99B89;--ql-glow:#E8B4A0;--ql-text:#FFF5F0;--ql-muted:#D8B8AD;
  --ql-wave:url("../sh9/shared/quiet-luxury-wave-m-v1.svg");
+}
+html[data-sho-quiet-luxury="on"][data-ql-health-owner="z"]{
+ --ql-bg:#111720;--ql-surface:#303A47;--ql-primary:#C4CDD8;--ql-highlight:#EEF2F6;--ql-edge:#AEBAC8;--ql-glow:#D7E4F2;--ql-text:#F4F7FA;--ql-muted:#B9C4D0;
+ --ql-wave:url("../sh9/shared/quiet-luxury-wave-z-v1.svg");
 }
 html[data-sho-quiet-luxury="on"] #health #heroH>.ql-health-hero-art{
  position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
