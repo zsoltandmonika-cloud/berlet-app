@@ -123,7 +123,7 @@ function editable(x){return !locked(x)||(x.controlVersion===3&&remoteState(x)===
 function locked(x){const s=remoteState(x);return x.activationId&&!terminal.has(s)&&!(x.controlVersion===3&&s==='not_found')&&!(s==='not_found'&&Number.isFinite(budapestInstant(x.date,x.start))&&Date.now()>Date.parse(pilotEnd(x))+120000)}
 function pilotEnd(x){let date=x.date;if(x.end<x.start){const t=Date.parse(date+'T00:00:00Z');if(!Number.isFinite(t))return '';date=new Date(t+86400000).toISOString().slice(0,10)}const ms=budapestInstant(date,x.end);return Number.isFinite(ms)?new Date(ms).toISOString():''}
 function remoteLabel(s,x){
- if(s==='armed'&&x.controlVersion===3)return ({watching:'🟢 Figyelés aktív',scheduled:'🟠 Ütemezve',starting:'🟠 Figyelés indul',processing:'🟠 Értesítés folyamatban',completed:'⚪ Mai figyelés lezárva'})[remotePhases.get(remoteKey(current,x))]||'🟠 Ütemezés ellenőrzése';
+ if(s==='armed'&&x.controlVersion===3)return ({watching:'🟢 Figyelés aktív',scheduled:'🟠 Ütemezve',starting:'🟠 Figyelés indul',processing:'🟠 Értesítés folyamatban',device_pending:'🟠 Push-regisztráció ellenőrzése szükséges',completed:'⚪ Mai figyelés lezárva'})[remotePhases.get(remoteKey(current,x))]||'🟠 Ütemezés ellenőrzése';
  return ({armed:'🟢 Bekapcsolva',claimed:'🟠 Esemény feldolgozása','provider-accepted':'🟢 Push szolgáltató elfogadta',revoked:'⚪ Visszavonva',expired:'⚪ Lejárt',failed:'🔴 Sikertelen',uncertain:'🟠 Kézbesítés bizonytalan',cancelled:'⚪ Leállítva',not_found:'⚪ Nincs szerveroldali rekord',unknown:'🟠 Állapot betöltése',device_pending:'🟠 Push-regisztráció ellenőrzése szükséges',login_required:'🟠 Bejelentkezés szükséges',status_error:'🟠 Állapotellenőrzési hiba',unavailable:'🟠 Szerver nem elérhető'})[s]||'⚪ Nem aktív'}
 const failures={tram_worker_required:'Frissítsd a SHO-t: a villamos értesítést kezelő aktív Service Worker még nem érhető el.',login:'Jelentkezz be a Family Guardba.',missing_subscription:'Ezen a böngészőn kapcsold be és teszteld az Android push értesítést.',current_device_not_subscribed:'A készülék nincs az aktuális profilhoz teszteltként regisztrálva.',outside_pilot_scope:'Nem támogatott pilot konfiguráció.',outside_pilot_window:'A szerver elutasította az időablakot.',duplicate_active:'Egy ilyen figyelés már aktív.',activation_limit:'A pilot elérte a figyelési limitet.',activation_conflict:'Az aktiválás adatai ütköznek.',profile_access_denied:'Nincs profilhozzáférés.',profile_changed:'A profil megváltozott.'};
 function arrivalErrorState(e){
@@ -180,7 +180,7 @@ async function editActive(previous,x){
   const updated=normalize({...x,activationId:previous.activationId,controlVersion:3,requested:true});
   if(!save(w.localStorage,owner,items.map(y=>y.id===x.id&&y.activationId===previous.activationId?updated:y)))throw Error('storage');
   acceptState(owner,updated,data);
-  if(current===owner&&profile()===owner){close();cardFeedback.delete(owner+':'+x.id);tell('Mentve. A figyelés bekapcsolva maradt.')}
+  if(current===owner&&profile()===owner){close();cardFeedback.delete(owner+':'+x.id);tell(data.phase==='device_pending'?'Mentve. A kézbesítés push-regisztrációra vár.':'Mentve. A figyelés bekapcsolva maradt.')}
  }catch(e){if(current===owner&&profile()===owner)tell(e?.message==='delivery_in_progress'?'Értesítés küldése folyamatban; próbáld újra rövidesen.':failures[e?.message]||'A mentés nem igazolható. A szerverállapotot automatikusan ellenőrizzük.')}
  finally{busy=false;render();void refreshStates(true)}
 }
@@ -209,7 +209,7 @@ async function control(x,action){
   if(!w.SHO_WEBPUSH_V3?.arrivalControl)throw Error('arrival_gateway');
   const data=await w.SHO_WEBPUSH_V3.arrivalControl(action,{id:record.activationId,version:record.controlVersion,route:record.routeKey,direction:record.direction,stop:record.stopId,trigger:record.trigger,...(win||{})});
   acceptState(owner,record,data);
-  feedback(remoteLabel(data.state,record)+(action==='arm'&&data.state!=='armed'?' · Az aktiválás nem történt meg.':data.state==='armed'?' · Szerveroldali ütemezés bekapcsolva.':data.state==='provider-accepted'?' · A telefonon való megjelenés külön ellenőrzendő.':''));
+  feedback(remoteLabel(data.state,record)+(action==='arm'&&data.state!=='armed'?' · Az aktiválás nem történt meg.':data.state==='armed'&&data.phase!=='device_pending'?' · Szerveroldali ütemezés bekapcsolva.':data.state==='provider-accepted'?' · A telefonon való megjelenés külön ellenőrzendő.':''));
  }catch(e){
   remoteStates.set(remoteKey(owner,record),arrivalErrorState(e));refreshQueued=true;
   feedback('🔴 '+(failures[e?.message]||'A szerver válasza nem igazolható.')+' Az azonosító megmaradt; ellenőrizd az állapotot.');
@@ -230,8 +230,8 @@ function render(){
   const controls=node('div');controls.className='nc-arrival-actions';
   const edit=node('button','Szerkesztés');edit.type='button';edit.addEventListener('click',()=>open(x));
   const state=remoteState(x);
-  const del=node('button','Törlés');del.type='button';del.addEventListener('click',()=>{if(w.confirm('Törlöd ezt a járatfigyelési tervet?'))change(x.id,()=>null)});
-  edit.disabled=busy||refreshing||!editable(x);del.disabled=busy||refreshing||!!locked(x);
+  const del=node('button','Törlés');del.type='button';del.addEventListener('click',()=>{if(w.confirm('Törlöd ezt a járatfigyelési tervet?'))void deleteRule(x)});
+  edit.disabled=busy||refreshing||!editable(x);del.disabled=busy||refreshing||!!(locked(x)&&x.controlVersion!==3);
   controls.append(edit,del);
   const reason=(x.activationId&&!terminal.has(state)&&state!=='not_found'&&x.controlVersion!==3?pilotWindow(x,current):scheduleWindow(x,current)).error;
   if(!reason&&(!locked(x)||state==='not_found')&&state!=='unknown'&&state!=='unavailable'){
@@ -240,15 +240,33 @@ function render(){
    const hint=node('p','Mentve · háttérfigyelés nem aktív: '+reason);card.append(hint);
   }
   if(state==='revoked'){const hint=node('p','A korábbi figyelést visszavonta a szerver. Érvényes push-regisztráció esetén a Bekapcsolás gomb új figyelést indít.');card.append(hint)}
-  if(state==='device_pending')card.append(node('p','A figyelési beállítás megmarad. Sikeres Android próbaértesítés után a korábban aktív, megőrzött szabály automatikusan visszakapcsol.'));
+  if(state==='device_pending'||(state==='armed'&&remotePhases.get(remoteKey(current,x))==='device_pending'))card.append(node('p','A figyelés mentve van. Az értesítés kézbesítéséhez tesztelt push-regisztráció szükséges; a szabály addig is szerkeszthető, leállítható és törölhető.'));
   if(x.activationId){
    if(['unavailable','device_pending','login_required','status_error'].includes(state)){const check=node('button','Frissítés');check.type='button';check.disabled=busy||refreshing;check.addEventListener('click',()=>refreshStates(true));controls.append(check)}
-   if(!terminal.has(state)&&state!=='not_found'){const cancel=node('button','Kikapcsolás');cancel.type='button';cancel.disabled=busy||refreshing||['unknown','unavailable','device_pending','login_required','status_error'].includes(state);cancel.addEventListener('click',()=>control(x,'cancel'));controls.append(cancel)}
+   if(!terminal.has(state)&&state!=='not_found'){const cancel=node('button','Kikapcsolás');cancel.type='button';cancel.disabled=busy||refreshing||(x.controlVersion!==3&&['unknown','unavailable','device_pending','login_required','status_error'].includes(state));cancel.addEventListener('click',()=>control(x,'cancel'));controls.append(cancel)}
   }
   card.append(controls);
   const feedback=cardFeedback.get(current+':'+x.id);if(feedback){const msg=node('p',feedback);msg.className='nc-arrival-notice';msg.setAttribute('role','status');card.append(msg)}
   list.append(card);
  }
+}
+async function deleteRule(x){
+ if(busy||refreshing)return;
+ if(profile()!==current){switchProfile();return}
+ const owner=current,fresh=load(w.localStorage,owner).find(y=>y.id===x.id);
+ if(!fresh||fresh.activationId!==x.activationId){render();return}
+ if(!fresh.activationId||fresh.controlVersion!==3||!locked(fresh)){change(fresh.id,()=>null);return}
+ // A saved recurring rule must be cancelled on the server before removing the local configuration.
+ busy=true;render();tell('Figyelés leállítása és törlése…');
+ try{
+  const data=await w.SHO_WEBPUSH_V3.arrivalControl('cancel',{id:fresh.activationId,version:3,route:fresh.routeKey,direction:fresh.direction,stop:fresh.stopId,trigger:fresh.trigger});
+  if(!['cancelled','not_found'].includes(data.state))throw Error('arrival_gateway');
+  acceptState(owner,fresh,data);
+  const items=load(w.localStorage,owner);
+  if(!save(w.localStorage,owner,items.filter(y=>!(y.id===fresh.id&&y.activationId===fresh.activationId))))throw Error('storage');
+  if(current===owner){cardFeedback.delete(owner+':'+fresh.id);tell('A figyelés leállítva és törölve.')}
+ }catch(e){if(current===owner){cardFeedback.set(owner+':'+fresh.id,'A törlés nem igazolható. A konfiguráció megmaradt. '+(failures[e?.message]||''));tell('A törlés nem igazolható. A konfiguráció megmaradt.')}}
+ finally{busy=false;render();void refreshStates(true)}
 }
 function change(id,fn){if(profile()!==current){switchProfile();return}const old=load(w.localStorage,current);if(busy||old.some(x=>x.id===id&&locked(x)))return;const items=old.map(x=>x.id===id?fn(x):x).filter(Boolean);if(save(w.localStorage,current,items)){render();tell('Helyi terv mentve. Háttérfigyelés nem indult.')}else tell('A mentés nem sikerült.')}
 async function getCatalog(){
