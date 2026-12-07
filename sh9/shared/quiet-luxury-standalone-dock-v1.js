@@ -1,10 +1,11 @@
-/* Opt-in global navigation for exactly three previously dockless pages.
+/* Opt-in global navigation for exactly six previously dockless pages.
    Preserves existing native header and book modal controls. No data fetching. */
 (function(w,d){
 'use strict';
 const root=d.documentElement,path=w.location.pathname.replace(/index\.html$/,'').replace(/\/$/,'');
 const book=path==='/berlet-app/sh9/entertainment/book-studio';
-if(!book&&!['/berlet-app/sh9/lifestyle/financial-center','/berlet-app/sh9/lifestyle/lena-capital'].includes(path))return;
+const media=path==='/berlet-app/sh9/entertainment/media-center';
+if(!book&&!media&&!['/berlet-app/sh9/lifestyle/financial-center','/berlet-app/sh9/lifestyle/lena-capital','/berlet-app/sh9/lifestyle/smart-home','/berlet-app/sh9/lena-intelligence-center'].includes(path))return;
 const base='/berlet-app/',hh=base+'healthhub/index.html',home=base+'sh9/';
 const links=[
  ['home','Kezdőlap',home,'<path d="m3 11 9-8 9 8v10h-7v-7h-4v7H3z"/>'],
@@ -18,7 +19,7 @@ links[2][3]='<path d="M22 16.92v3a2 2 0 0 1-2.18 2A19.79 19.79 0 0 1 11.19 18.85
 let dock=null;
 function profile(){try{return w.localStorage.getItem('hh-profile')==='m'?'m':'z'}catch(_){return 'z'}}
 function english(){try{return w.localStorage.getItem('sh9-language-v1')==='en'}catch(_){return false}}
-function blocked(){return book&&['reader','bsAdminView','odTitleEditor'].some(id=>{const el=d.getElementById(id);return el&&!el.hidden})}
+function blocked(){return (media&&!!d.fullscreenElement)||(book&&['reader','bsAdminView','odTitleEditor'].some(id=>{const el=d.getElementById(id);return el&&!el.hidden}))}
 function paint(){
  if(!dock)return;
  dock.dataset.qlDockOwner=profile();
@@ -53,7 +54,7 @@ function mount(){
  if(hide)delete d.body.dataset.qlExtraDock;else d.body.dataset.qlExtraDock='on';
  paint();
 }
-function start(){mount();new MutationObserver(mount).observe(root,{attributes:true,attributeFilter:['data-sho-quiet-luxury']});
+function start(){mount();if(media)d.addEventListener('fullscreenchange',mount);new MutationObserver(mount).observe(root,{attributes:true,attributeFilter:['data-sho-quiet-luxury']});
  if(book){for(const id of ['reader','bsAdminView','odTitleEditor']){const el=d.getElementById(id);if(el)new MutationObserver(mount).observe(el,{attributes:true,attributeFilter:['hidden']})}}
  for(const e of ['pageshow','healthhub:profile-changed','hh-family-profile-changed','sh9:profilechange','sh9-language-change','sho:notifications-changed'])w.addEventListener(e,mount);
  w.addEventListener('storage',e=>{if(e.key==='hh-profile'||e.key==='sh9-language-v1'||e.key?.startsWith('sho-notification-v1:'))mount()});

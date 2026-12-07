@@ -38,7 +38,7 @@ async function run(browser,id,file,width,height,profile,theme){
   }
   if(theme==='quietLuxury'&&!['submodules','financeFamily','transport','services','finalModules'].includes(process.env.QL_GROUP))await page.waitForFunction(()=>!!document.querySelector('[data-ql-canonical-dock="on"]'),null,{timeout:5000}).catch(()=>{});
   if(theme==='quietLuxury')await page.waitForFunction(id=>{const s=document.documentElement.dataset;if(['my-trips','book-studio','culture','events','financial-center','home-expenses','capital','family-tasks','public-transport','smart-trip','bkk','bkk-grand','taxi','media-center','smart-home','intelligence-center','notifications','smart-match','digital-health','smart-connect'].includes(id))return s.qlSubmodule===id&&s.qlSubmoduleArt===(id==='taxi'?'frame':'on');if(['travel','shopping','household','wallet'].includes(id))return s.qlModuleArt===id;if(id==='sport')return ['m','z'].includes(s.qlSportArt);if(id==='health')return ['m','z'].includes(s.qlHealthHero);if(['nutrition','entertainment','activity','sleep','notes'].includes(id))return s.qlComplex===id&&['m','z'].includes(s.qlComplexArt);return false},id,{timeout:5000}).catch(()=>{});
-  if(theme==='quietLuxury'&&["book-studio","financial-center","capital","culture","events","my-trips","public-transport","smart-trip","bkk","bkk-grand","taxi","family-tasks","notifications","smart-connect"].includes(id))await page.waitForFunction(()=>!!document.querySelector('nav[data-ql-canonical-dock="on"]'),null,{timeout:5000}).catch(()=>{});
+  if(theme==='quietLuxury'&&["media-center","smart-home","intelligence-center","book-studio","financial-center","capital","culture","events","my-trips","public-transport","smart-trip","bkk","bkk-grand","taxi","family-tasks","notifications","smart-connect"].includes(id))await page.waitForFunction(()=>!!document.querySelector('nav[data-ql-canonical-dock="on"]'),null,{timeout:5000}).catch(()=>{});
   await page.waitForTimeout(500);
   let expectedHousingPhoto=null;
   if(id==='home-expenses'){const source=await fs.readFile(path.join(root,'sh9/lifestyle/assets/embedded-golden.css'),'utf8');const match=source.match(/\.pixel-hero\s*\{[^}]*background-image\s*:\s*url\("([^"]+)"\)/);if(!match)throw Error('original embedded hero missing');expectedHousingPhoto=match[1];}
@@ -92,7 +92,7 @@ async function run(browser,id,file,width,height,profile,theme){
     else if(id==='digital-health'){checks.originalImage=!!q('#heroPicture[src]');checks.nativeControls=visible(q('#dwClockTime'))&&all('.periods [data-period]').length===3&&['#usage','#evening','#coverage','#timeline','#apps'].every(s=>!!q(s));}
     else if(id==='smart-connect'){checks.nativeControls=visible(q('#scMain h1'))&&visible(q('#openFavorite'))&&!!q('#cards')&&!!q('#favoritesList')&&!!q('#vcfFile')&&!!q('#favCloudSave');checks.nativeGreenLogo=!!q('.sc-first-screen>header .logo');}
     else{checks.nativeControls=visible(q('.hero h1'))&&visible(q('#faveOnly'))&&all('#catalog .card .open').length>0;}
-    const canonicalIds=["book-studio","financial-center","capital","culture","events","my-trips","public-transport","smart-trip","bkk","bkk-grand","taxi","family-tasks","notifications","smart-connect"];
+    const canonicalIds=["media-center","smart-home","intelligence-center","book-studio","financial-center","capital","culture","events","my-trips","public-transport","smart-trip","bkk","bkk-grand","taxi","family-tasks","notifications","smart-connect"];
     const dock=q('nav[data-ql-canonical-dock="on"]');
     if(canonicalIds.includes(id)){
      if(ql){
@@ -101,8 +101,8 @@ async function run(browser,id,file,width,height,profile,theme){
        const slots=[...dock.children].filter(n=>n.matches('a,button')&&n.dataset.qlDockRole!=='back');
        checks.canonicalFive=slots.map(n=>n.dataset.qlDockRole).join(',')==='home,ask,sc,notifications,admin'&&slots.every(visible);
        checks.singleCanonicalDock=all('nav[data-ql-canonical-dock="on"]').length===1;
-       const standalone=['book-studio','financial-center','capital'].includes(id);
-       checks.nativeBackRetained=standalone?visible(q(id==='book-studio'?'.bshelf-back':id==='financial-center'?'main>.head a':'main>.top a')):visible(dock.querySelector('[data-ql-dock-role="back"]'));
+       const standalone=['book-studio','financial-center','capital','media-center','smart-home','intelligence-center'].includes(id);
+       checks.nativeBackRetained=standalone?visible(q(({'book-studio':'.bshelf-back','financial-center':'main>.head a','capital':'main>.top a','media-center':'.top a.back','smart-home':'main>header a','intelligence-center':'main>.head a'})[id])):visible(dock.querySelector('[data-ql-dock-role="back"]'));
        if(standalone){
         checks.singleStandaloneDock=all('nav[data-ql-standalone-dock="on"]').length===1;
         checks.standaloneDestinations=slots.map(n=>n.getAttribute('href')).join('|')==='/berlet-app/sh9/|/berlet-app/healthhub/index.html?sh9nav=admin&sh9cfg=asklena|/berlet-app/staging/smart-connect/?view=connect|/berlet-app/sh9/notification-center/|/berlet-app/healthhub/index.html?sh9nav=admin';
@@ -115,7 +115,7 @@ async function run(browser,id,file,width,height,profile,theme){
       }
      }else {
       checks.originalNoCanonicalDock=!dock;
-      if(['book-studio','financial-center','capital'].includes(id))checks.originalNoStandaloneDock=!q('nav[data-ql-standalone-dock]')&&!document.body.hasAttribute('data-ql-extra-dock');
+      if(['book-studio','financial-center','capital','media-center','smart-home','intelligence-center'].includes(id))checks.originalNoStandaloneDock=!q('nav[data-ql-standalone-dock]')&&!document.body.hasAttribute('data-ql-extra-dock');
      }
     }
     return {checks,blocked,geometry:{hero:r(hero),art:r(img),dock:r(dock)},limitations:['Offline; native handlers and live actions not exercised']};
@@ -187,6 +187,20 @@ async function run(browser,id,file,width,height,profile,theme){
    }
    return {checks,blocked,geometry,limitations:id==='notes'?['Authenticated Notes profile selection and data access not tested; theme follows native offline profile']:[]};
   },{id,profile,theme,expectedHousingPhoto});
+  // Simulate the existing native reader's hidden-state transition without loading a book or touching records.
+  if(id==='book-studio'&&theme==='quietLuxury'){
+   const dock=page.locator('nav[data-ql-standalone-dock="on"]'),reader=page.locator('#reader');
+   const original=await reader.getAttribute('hidden');
+   if(original!==null&&await dock.count()===1){
+    try{
+     await reader.evaluate(n=>{n.hidden=false});
+     await dock.waitFor({state:'hidden',timeout:2000});
+     a.checks.readerDockHidden=await dock.isHidden()&&await page.locator('body').getAttribute('data-ql-extra-dock')===null;
+    }catch(_){a.checks.readerDockHidden=false}
+    finally{await reader.evaluate(n=>{n.hidden=true})}
+    try{await dock.waitFor({state:'visible',timeout:2000});a.checks.readerDockRestored=await dock.isVisible()&&await page.locator('body').getAttribute('data-ql-extra-dock')==='on'}catch(_){a.checks.readerDockRestored=false}
+   }else a.blocked.push('reader state simulation unavailable');
+  }
   return {id,width,height,profile,theme,...a,blockedRequests:blocked,pageErrors:errors};
  }catch(_){return {id,width,height,profile,theme,checks:{navigationCompleted:false},blocked:['navigation or evaluation did not complete'],blockedRequests:blocked,pageErrors:errors}}
  finally{await ctx.close()}
