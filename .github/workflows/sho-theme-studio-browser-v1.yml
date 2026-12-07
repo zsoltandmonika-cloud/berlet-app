@@ -1,0 +1,37 @@
+name: SHO Theme Studio isolated browser QA
+on:
+  push:
+    branches: ['sho/theme-studio-preview']
+    paths:
+      - 'sh9/theme-studio/**'
+      - 'sh9/tests/theme-studio-browser-v1.cjs'
+      - '.github/workflows/sho-theme-studio-browser-v1.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview-only:
+    if: github.ref == 'refs/heads/sho/theme-studio-preview'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          node --check sh9/theme-studio/core.js
+          node --check sh9/theme-studio/studio.js
+          node --check sh9/tests/theme-studio-browser-v1.cjs
+      - name: Existing pinned browser QA dependency
+        run: |
+          npm install --prefix "$RUNNER_TEMP/ql-qa" --no-save --no-audit --no-fund playwright@1.51.1
+          "$RUNNER_TEMP/ql-qa/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Offline import save restore deploy preview
+        run: NODE_PATH="$RUNNER_TEMP/ql-qa/node_modules" node sh9/tests/theme-studio-browser-v1.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sho-theme-studio-preview-qa
+          path: artifacts/theme-studio/
+          if-no-files-found: warn
+          retention-days: 7
