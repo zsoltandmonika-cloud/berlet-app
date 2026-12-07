@@ -32,3 +32,10 @@ html[data-sho-quiet-luxury="on"][data-ql-submodule="notifications"][data-ql-subm
 html[data-sho-quiet-luxury="on"][data-ql-submodule="notifications"][data-ql-submodule-art="on"] .nc-hero>.ql-submodule-art{object-fit:cover!important;opacity:.7!important}
 html[data-sho-quiet-luxury="on"][data-ql-submodule="notifications"][data-ql-submodule-art="on"] .nc-hero>.nc-hero-visual{visibility:hidden!important}
 html[data-sho-quiet-luxury="on"][data-ql-submodule="notifications"][data-ql-submodule-art="on"] .nc-hero-copy{position:relative;z-index:2}
+
+/* Final three submodules: decorative only, no live metrics, actions or status colors changed. */
+html[data-sho-quiet-luxury="on"][data-ql-submodule="smart-match"][data-ql-submodule-art="on"] .hero.glass:has(>.ql-submodule-art){position:relative!important;isolation:isolate;outline:1px solid var(--ql-sub-edge)!important;outline-offset:-1px}
+html[data-sho-quiet-luxury="on"][data-ql-submodule="smart-match"][data-ql-submodule-art="on"] .hero.glass>.ql-submodule-art{opacity:.18!important;object-fit:cover!important;z-index:-1!important}
+html[data-sho-quiet-luxury="on"][data-ql-submodule="digital-health"][data-ql-submodule-art="on"] .hero-art>.ql-submodule-art{z-index:2!important;background:var(--ql-sub-bg)!important;object-fit:contain!important}
+html[data-sho-quiet-luxury="on"][data-ql-submodule="smart-connect"][data-ql-submodule-art="on"] .sc-first-screen>header:has(>.ql-submodule-art){position:relative!important;isolation:isolate;outline:1px solid var(--ql-sub-edge)!important;outline-offset:-1px;border-radius:12px;background:var(--ql-sub-bg)!important}
+html[data-sho-quiet-luxury="on"][data-ql-submodule="smart-connect"][data-ql-submodule-art="on"] .sc-first-screen>header>.ql-submodule-art{inset:0 4px 0 auto!important;width:38%!important;height:100%!important;object-fit:contain!important;object-position:right center!important;opacity:.5!important}
