@@ -32,6 +32,7 @@ async function run(browser,id,file,width,height,profile,theme){
   await page.goto(origin+prefix+file+'?shoTheme='+theme,{waitUntil:'domcontentloaded',timeout:30000});
   if(id==='guardian'&&theme==='quietLuxury')await page.waitForFunction(()=>document.documentElement.dataset.qlFamilyReady==='on',null,{timeout:8000}).catch(()=>{});
   if(id==='launcher'&&theme==='quietLuxury')await page.waitForFunction(()=>!!document.querySelector('[data-ql-canonical-dock="on"]'),null,{timeout:3000}).catch(()=>{});
+  if(id==='launcher'&&theme==='quietLuxury')await page.waitForFunction(()=>document.documentElement.dataset.qlLauncherIcons==='on',null,{timeout:5000}).catch(()=>{});
   await page.waitForTimeout(500);
   const a=await page.evaluate(({id,profile,theme})=>{
    const q=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)],r=n=>{if(!n)return null;const t=n.getBoundingClientRect();return {x:t.x,y:t.y,w:t.width,h:t.height,right:t.right,bottom:t.bottom}},visible=n=>!!n&&getComputedStyle(n).display!=='none'&&getComputedStyle(n).visibility!=='hidden'&&n.getBoundingClientRect().height>0;
@@ -51,6 +52,14 @@ async function run(browser,id,file,width,height,profile,theme){
    if(id==='launcher'){
     const tiles=all('.module-grid>.tile'),board=q('.module-board'),grid=q('.module-grid'),hero=q('.head.hero'),info=q('.info'),quick=q('.sho-unified-dock');
     checks.twelveTiles=tiles.length===12;
+    const icons=all('.module-grid>.tile>.sym>.ql-launcher-v2-icon');
+    if(ql){
+     checks.twelveNewIcons=icons.length===12&&dataSafeProfile();
+     checks.newIconFiles=icons.length===12&&icons.every(n=>n.complete&&n.naturalWidth===256&&n.naturalHeight===256&&n.src.endsWith('-'+profile+'.svg'));
+     checks.newIconsVisible=icons.length===12&&icons.every(n=>visible(n)&&getComputedStyle(n).pointerEvents==='none'&&r(n).w<=r(n.parentElement).w+2&&r(n).h<=r(n.parentElement).h+2);
+     checks.nativeIconsPreserved=tiles.every(t=>{const h=t.querySelector('.sym');return h&&[...h.children].some(n=>!n.classList.contains('ql-launcher-v2-icon'))});
+    }else checks.originalNoNewIcons=icons.length===0&&!root.dataset.qlLauncherIcons;
+    function dataSafeProfile(){return root.dataset.qlLauncherIcons==='on'&&root.dataset.qlLauncherIconOwner===profile}
     if(ql&&innerWidth<=600&&tiles.length===12&&board&&info&&quick){
      const rows=new Map();for(const t of tiles){const y=Math.round(r(t).y);rows.set(y,(rows.get(y)||0)+1)}
      checks.threeByFour=rows.size===4&&[...rows.values()].every(x=>x===3);
