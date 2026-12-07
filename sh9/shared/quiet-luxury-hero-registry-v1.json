@@ -54,7 +54,7 @@
         "m": null,
         "z": null
       },
-      "status": "vector-composition-preview-only; module-integration-pending",
+      "status": "opt-in artwork adapter and glass landing integrated; raster files local only; runtime/device acceptance pending",
       "iconId": "health",
       "vectorLayers": {
         "m": {
@@ -70,17 +70,27 @@
       "localArtworkCandidates": {
         "m": {
           "file": "health-hero-rose-gold.webp",
-          "sha256": "2047e38f27ffd94a7f755a4badc4ab25510d3345d7d0bca2ea486cd7e1311801"
+          "sha256": "2047e38f27ffd94a7f755a4badc4ab25510d3345d7d0bca2ea486cd7e1311801",
+          "targetPath": "healthhub/assets/quiet-luxury/health-hero-rose-gold.webp"
         },
         "z": {
           "file": "health-hero-platinum-silver.webp",
-          "sha256": "e25eb4401ef60941789d2d0df3985ad44f9756a472ce8ffb6f2107c1484a0ff9"
+          "sha256": "e25eb4401ef60941789d2d0df3985ad44f9756a472ce8ffb6f2107c1484a0ff9",
+          "targetPath": "healthhub/assets/quiet-luxury/health-hero-platinum-silver.webp"
         },
         "dimensions": [
           1672,
           941
         ],
-        "status": "local review package only; binary upload pending; no runtime references"
+        "status": "binary files prepared with target paths; loader integrated; binary commit pending"
+      },
+      "artworkAdapter": {
+        "script": "healthhub/quiet-luxury-health-hero-v1.js",
+        "stylesheet": "healthhub/quiet-luxury-health-hero-v1.css",
+        "version": 2,
+        "scriptBlobSha": "4978bf8182a68ef74f4d03608cddb7604b152c29",
+        "stylesheetBlobSha": "ca0f92ba1a9821b0c4e15f0cc2bd51674508266f",
+        "fallback": "original retained; only show loaded image of exact dimensions; existing tap overlay preserved"
       }
     },
     {
