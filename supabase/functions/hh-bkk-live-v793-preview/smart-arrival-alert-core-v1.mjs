@@ -1,7 +1,7 @@
 // Smart Arrival Alert v1: isolated pure candidate evaluator. No network, UI or sends.
 // Trusted adapter must resolve exact stop, direction and service-date trip instance.
 // claimed contains keys for THIS activation only. Persistent atomic claim is mandatory.
-export function selectArrival(rule,batch,now,claimed=[]){
+export function selectArrival(rule,batch,now,claimed=[],multiple=false){
  const id=x=>typeof x==="string"&&x.length>0&&x.length<=160;
  const age=(x,max)=>Number.isSafeInteger(x)&&x<=now&&now-x<=max;
  if(!Number.isSafeInteger(now)||!rule||rule.enabled!==true||
@@ -39,8 +39,8 @@ export function selectArrival(rule,batch,now,claimed=[]){
     type:v.status==="STOPPED_AT"?"arrived":"approaching"});
  }
  events.sort((a,b)=>a.observedMs-b.observedMs||a.key.localeCompare(b.key));
- // One activation = one notification; consumer must atomically claim activation + outbox.
+ // Legacy pilot: one activation = one notification. Scheduled watchers claim each distinct trip independently.
  if(claimed.length)return {status:"already-claimed",events:[]};
- if(events.length>1)return {status:"ambiguous",events:[]};
+ if(events.length>1&&!multiple)return {status:"ambiguous",events:[]};
  return {status:events.length?"candidate":"watching",events};
 }
