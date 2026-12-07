@@ -145,3 +145,5 @@ Pilot review assets:
 
 ## Submodule canonical taskbar batch 1
 - Added strict route mappings for My Trips, Public Transport, Smart Trip, BKK legacy and Grand Control, Taxi, Family Tasks, Notifications and Smart Connect (8 inventoried submodules / 9 actual routes). Reuses existing normalized nav, injects only canonical SC slot when native third slot is Back; original Back preserved in DOM with separate action, Original rollback. No duplicate bars, no changes to native handlers or notification transport. Existing v924 notification scope unchanged; Smart Connect notification badge remains subject to central inbox integration QA. Other submodules with different or absent navigation need separate audit. Browser QA pending. NO-GO.
+
+- Added real offline browser assertions for nine first-batch canonical submodule routes: ordered five visible slots, single canonical dock, preserved visible Back, blur, viewport containment, green SC, profile and Original absence. Previous QA results predate new dock integration. Existing notification inbox counts and physical device action behavior remain separately unverified.

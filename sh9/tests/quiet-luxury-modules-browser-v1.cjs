@@ -38,6 +38,7 @@ async function run(browser,id,file,width,height,profile,theme){
   }
   if(theme==='quietLuxury'&&!['submodules','financeFamily','transport','services','finalModules'].includes(process.env.QL_GROUP))await page.waitForFunction(()=>!!document.querySelector('[data-ql-canonical-dock="on"]'),null,{timeout:5000}).catch(()=>{});
   if(theme==='quietLuxury')await page.waitForFunction(id=>{const s=document.documentElement.dataset;if(['my-trips','book-studio','culture','events','financial-center','home-expenses','capital','family-tasks','public-transport','smart-trip','bkk','bkk-grand','taxi','media-center','smart-home','intelligence-center','notifications','smart-match','digital-health','smart-connect'].includes(id))return s.qlSubmodule===id&&s.qlSubmoduleArt===(id==='taxi'?'frame':'on');if(['travel','shopping','household','wallet'].includes(id))return s.qlModuleArt===id;if(id==='sport')return ['m','z'].includes(s.qlSportArt);if(id==='health')return ['m','z'].includes(s.qlHealthHero);if(['nutrition','entertainment','activity','sleep','notes'].includes(id))return s.qlComplex===id&&['m','z'].includes(s.qlComplexArt);return false},id,{timeout:5000}).catch(()=>{});
+  if(theme==='quietLuxury'&&["my-trips","public-transport","smart-trip","bkk","bkk-grand","taxi","family-tasks","notifications","smart-connect"].includes(id))await page.waitForFunction(()=>!!document.querySelector('nav[data-ql-canonical-dock="on"]'),null,{timeout:5000}).catch(()=>{});
   await page.waitForTimeout(500);
   let expectedHousingPhoto=null;
   if(id==='home-expenses'){const source=await fs.readFile(path.join(root,'sh9/lifestyle/assets/embedded-golden.css'),'utf8');const match=source.match(/\.pixel-hero\s*\{[^}]*background-image\s*:\s*url\("([^"]+)"\)/);if(!match)throw Error('original embedded hero missing');expectedHousingPhoto=match[1];}
@@ -91,7 +92,25 @@ async function run(browser,id,file,width,height,profile,theme){
     else if(id==='digital-health'){checks.originalImage=!!q('#heroPicture[src]');checks.nativeControls=visible(q('#dwClockTime'))&&all('.periods [data-period]').length===3&&['#usage','#evening','#coverage','#timeline','#apps'].every(s=>!!q(s));}
     else if(id==='smart-connect'){checks.nativeControls=visible(q('#scMain h1'))&&visible(q('#openFavorite'))&&!!q('#cards')&&!!q('#favoritesList')&&!!q('#vcfFile')&&!!q('#favCloudSave');checks.nativeGreenLogo=!!q('.sc-first-screen>header .logo');}
     else{checks.nativeControls=visible(q('.hero h1'))&&visible(q('#faveOnly'))&&all('#catalog .card .open').length>0;}
-    return {checks,blocked,geometry:{hero:r(hero),art:r(img)},limitations:['Native navigation unchanged; no authenticated data or live actions tested']};
+    const canonicalIds=["my-trips","public-transport","smart-trip","bkk","bkk-grand","taxi","family-tasks","notifications","smart-connect"];
+    const dock=q('nav[data-ql-canonical-dock="on"]');
+    if(canonicalIds.includes(id)){
+     if(ql){
+      if(!dock)blocked.push('canonical submodule dock did not mount');
+      else{
+       const slots=[...dock.children].filter(n=>n.matches('a,button')&&n.dataset.qlDockRole!=='back');
+       checks.canonicalFive=slots.map(n=>n.dataset.qlDockRole).join(',')==='home,ask,sc,notifications,admin'&&slots.every(visible);
+       checks.singleCanonicalDock=all('nav[data-ql-canonical-dock="on"]').length===1;
+       checks.nativeBackRetained=visible(dock.querySelector('[data-ql-dock-role="back"]'));
+       checks.canonicalGlass=getComputedStyle(dock).backdropFilter.includes('blur(');
+       checks.canonicalGeometry=r(dock).x>=-2&&r(dock).right<=innerWidth+2&&r(dock).bottom<=innerHeight+2;
+       checks.canonicalSlotsContained=slots.every(n=>r(n).x>=r(dock).x-2&&r(n).right<=r(dock).right+2);
+       checks.canonicalGreenSC=getComputedStyle(dock.querySelector('[data-ql-dock-role="sc"]')).color==='rgb(102, 233, 164)';
+       checks.canonicalProfile=dock.dataset.qlDockOwner===profile;
+      }
+     }else checks.originalNoCanonicalDock=!dock;
+    }
+    return {checks,blocked,geometry:{hero:r(hero),art:r(img),dock:r(dock)},limitations:['Offline; native handlers and live actions not exercised']};
    }
    const dock=q('[data-ql-canonical-dock="on"]');
    if(ql){if(!visible(dock))blocked.push('canonical dock not mounted');else{
