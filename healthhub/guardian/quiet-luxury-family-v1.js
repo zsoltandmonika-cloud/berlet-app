@@ -22,9 +22,17 @@ function weather(now){
 function paint(){
  const pack=d.getElementById('guardianTrioV845'),host=d.getElementById('guardianDevicePackLogoV1054');
  if(root.dataset.shoQuietLuxury!=='on'||root.dataset.sh9Transit==='on'){
- d.getElementById('qlSpeed')?.remove();d.getElementById('qlWeather')?.remove();delete root.dataset.qlFamilyReady;return;
+ d.getElementById('qlSpeed')?.remove();d.getElementById('qlWeather')?.remove();d.getElementById('qlGuardianBrand')?.remove();delete root.dataset.qlFamilyReady;return;
  }
  if(!pack||!host||host.parentElement!==pack||root.dataset.hhGuardianLandscapeV1070!=='on'||!d.getElementById('guardianSmartMatchMicroV1')||!ids.every(id=>d.getElementById(id)?.parentElement===pack)){delete root.dataset.qlFamilyReady;return;}
+ if(!d.getElementById('qlGuardianBrand')){
+ const brand=d.createElement('div');brand.id='qlGuardianBrand';
+ const icon=d.createElementNS(ns,'svg'),use=d.createElementNS(ns,'use');
+ icon.setAttribute('viewBox','0 0 64 64');icon.setAttribute('aria-hidden','true');
+ use.setAttribute('href','../../sh9/shared/quiet-luxury-icons-v1.svg#family');icon.append(use);
+ const name=d.createElement('strong');name.textContent='Family Guard';
+ brand.append(icon,name);pack.before(brand);
+ }
  if(!d.getElementById('qlSpeed'))pack.append(tile('qlSpeed','Speed','speed'));
  if(!d.getElementById('qlWeather'))pack.append(tile('qlWeather','Weather','weather'));
  if(root.dataset.qlFamilyReady!=='on')root.dataset.qlFamilyReady='on';
