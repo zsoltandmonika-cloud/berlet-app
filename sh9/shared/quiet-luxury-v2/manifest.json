@@ -32,7 +32,17 @@
         "m": "sh9/shared/quiet-luxury-v2/heroes/travel-m.svg",
         "z": "sh9/shared/quiet-luxury-v2/heroes/travel-z.svg"
       },
-      "status": "standalone SVG candidate; not runtime integrated"
+      "status": "standalone SVG candidate; not runtime integrated",
+      "nativeCandidate": {
+        "dimensions": [
+          1402,
+          1122
+        ],
+        "assets": {
+          "m": "sh9/shared/quiet-luxury-v2/heroes/travel-native-m.svg",
+          "z": "sh9/shared/quiet-luxury-v2/heroes/travel-native-z.svg"
+        }
+      }
     },
     {
       "id": "shopping",
@@ -42,7 +52,17 @@
         "m": "sh9/shared/quiet-luxury-v2/heroes/shopping-m.svg",
         "z": "sh9/shared/quiet-luxury-v2/heroes/shopping-z.svg"
       },
-      "status": "standalone SVG candidate; not runtime integrated"
+      "status": "standalone SVG candidate; not runtime integrated",
+      "nativeCandidate": {
+        "dimensions": [
+          941,
+          304
+        ],
+        "assets": {
+          "m": "sh9/shared/quiet-luxury-v2/heroes/shopping-native-m.svg",
+          "z": "sh9/shared/quiet-luxury-v2/heroes/shopping-native-z.svg"
+        }
+      }
     },
     {
       "id": "sport",
@@ -72,7 +92,17 @@
         "m": "sh9/shared/quiet-luxury-v2/heroes/household-m.svg",
         "z": "sh9/shared/quiet-luxury-v2/heroes/household-z.svg"
       },
-      "status": "standalone SVG candidate; not runtime integrated"
+      "status": "standalone SVG candidate; not runtime integrated",
+      "nativeCandidate": {
+        "dimensions": [
+          1920,
+          1080
+        ],
+        "assets": {
+          "m": "sh9/shared/quiet-luxury-v2/heroes/household-native-m.svg",
+          "z": "sh9/shared/quiet-luxury-v2/heroes/household-native-z.svg"
+        }
+      }
     },
     {
       "id": "nutrition",
@@ -112,7 +142,17 @@
         "m": "sh9/shared/quiet-luxury-v2/heroes/wallet-m.svg",
         "z": "sh9/shared/quiet-luxury-v2/heroes/wallet-z.svg"
       },
-      "status": "standalone SVG candidate; not runtime integrated"
+      "status": "standalone SVG candidate; not runtime integrated",
+      "nativeCandidate": {
+        "dimensions": [
+          1200,
+          675
+        ],
+        "assets": {
+          "m": "sh9/shared/quiet-luxury-v2/heroes/wallet-native-m.svg",
+          "z": "sh9/shared/quiet-luxury-v2/heroes/wallet-native-z.svg"
+        }
+      }
     },
     {
       "id": "notes",

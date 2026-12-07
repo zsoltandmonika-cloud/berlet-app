@@ -140,7 +140,7 @@
         "m": null,
         "z": null
       },
-      "status": "vector-composition-preview-only; module-integration-pending",
+      "status": "native aspect candidate integrated on pilot; runtime acceptance pending",
       "iconId": "travel",
       "vectorLayers": {
         "m": {
@@ -158,7 +158,21 @@
           "m": "sh9/shared/quiet-luxury-v2/heroes/travel-m.svg",
           "z": "sh9/shared/quiet-luxury-v2/heroes/travel-z.svg"
         },
-        "status": "standalone SVG candidate; not runtime integrated"
+        "status": "native aspect opt-in overlay wired; visual acceptance pending",
+        "nativeCandidate": {
+          "dimensions": [
+            1402,
+            1122
+          ],
+          "assets": {
+            "m": "sh9/shared/quiet-luxury-v2/heroes/travel-native-m.svg",
+            "z": "sh9/shared/quiet-luxury-v2/heroes/travel-native-z.svg"
+          }
+        },
+        "adapter": {
+          "script": "sh9/shared/quiet-luxury-module-hero-v2.js",
+          "stylesheet": "sh9/shared/quiet-luxury-module-hero-v2.css"
+        }
       }
     },
     {
@@ -174,7 +188,7 @@
         "m": null,
         "z": null
       },
-      "status": "vector-composition-preview-only; module-integration-pending",
+      "status": "native aspect candidate integrated on pilot; runtime acceptance pending",
       "iconId": "shopping",
       "vectorLayers": {
         "m": {
@@ -192,7 +206,21 @@
           "m": "sh9/shared/quiet-luxury-v2/heroes/shopping-m.svg",
           "z": "sh9/shared/quiet-luxury-v2/heroes/shopping-z.svg"
         },
-        "status": "standalone SVG candidate; not runtime integrated"
+        "status": "native aspect opt-in overlay wired; visual acceptance pending",
+        "nativeCandidate": {
+          "dimensions": [
+            941,
+            304
+          ],
+          "assets": {
+            "m": "sh9/shared/quiet-luxury-v2/heroes/shopping-native-m.svg",
+            "z": "sh9/shared/quiet-luxury-v2/heroes/shopping-native-z.svg"
+          }
+        },
+        "adapter": {
+          "script": "sh9/shared/quiet-luxury-module-hero-v2.js",
+          "stylesheet": "sh9/shared/quiet-luxury-module-hero-v2.css"
+        }
       }
     },
     {
@@ -275,7 +303,7 @@
         "m": null,
         "z": null
       },
-      "status": "vector-composition-preview-only; module-integration-pending",
+      "status": "native aspect candidate integrated on pilot; runtime acceptance pending",
       "iconId": "household",
       "vectorLayers": {
         "m": {
@@ -293,7 +321,21 @@
           "m": "sh9/shared/quiet-luxury-v2/heroes/household-m.svg",
           "z": "sh9/shared/quiet-luxury-v2/heroes/household-z.svg"
         },
-        "status": "standalone SVG candidate; not runtime integrated"
+        "status": "native aspect opt-in overlay wired; visual acceptance pending",
+        "nativeCandidate": {
+          "dimensions": [
+            1920,
+            1080
+          ],
+          "assets": {
+            "m": "sh9/shared/quiet-luxury-v2/heroes/household-native-m.svg",
+            "z": "sh9/shared/quiet-luxury-v2/heroes/household-native-z.svg"
+          }
+        },
+        "adapter": {
+          "script": "sh9/shared/quiet-luxury-module-hero-v2.js",
+          "stylesheet": "sh9/shared/quiet-luxury-module-hero-v2.css"
+        }
       }
     },
     {
@@ -404,7 +446,7 @@
         "m": null,
         "z": null
       },
-      "status": "vector-composition-preview-only; module-integration-pending",
+      "status": "native aspect candidate integrated on pilot; runtime acceptance pending",
       "iconId": "wallet",
       "vectorLayers": {
         "m": {
@@ -422,7 +464,21 @@
           "m": "sh9/shared/quiet-luxury-v2/heroes/wallet-m.svg",
           "z": "sh9/shared/quiet-luxury-v2/heroes/wallet-z.svg"
         },
-        "status": "standalone SVG candidate; not runtime integrated"
+        "status": "native aspect opt-in overlay wired; visual acceptance pending",
+        "nativeCandidate": {
+          "dimensions": [
+            1200,
+            675
+          ],
+          "assets": {
+            "m": "sh9/shared/quiet-luxury-v2/heroes/wallet-native-m.svg",
+            "z": "sh9/shared/quiet-luxury-v2/heroes/wallet-native-z.svg"
+          }
+        },
+        "adapter": {
+          "script": "sh9/shared/quiet-luxury-module-hero-v2.js",
+          "stylesheet": "sh9/shared/quiet-luxury-module-hero-v2.css"
+        }
       }
     },
     {
