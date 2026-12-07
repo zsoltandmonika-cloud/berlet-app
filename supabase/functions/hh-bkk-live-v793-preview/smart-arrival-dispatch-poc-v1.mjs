@@ -21,11 +21,11 @@ export async function dispatchArrival({activation,event,now,authorize,claim,send
  // it must return null if already claimed or disabled in the same transaction.
  const claimed=await claim(activation,event,expiresAt);
  if(!claimed)return {status:"already-claimed"};
- if(!uuid(claimed.id))return {status:"claim-invalid"};
+ if(!uuid(claimed.id)||(activation.watchRuleId&&claimed.id===activation.id))return {status:"claim-invalid"};
  // Transport must recheck authorization/expiry immediately before sending.
  const payload=arrivalPayload(activation,claimed.id,expiresAt);
  let outcome;
- try{outcome=await send(activation,payload)}catch(_){outcome="uncertain"}
+ try{outcome=await send(activation.watchRuleId?{...activation,id:claimed.id,watchId:activation.id}:activation,payload)}catch(_){outcome="uncertain"}
  const status=["provider-accepted","revoked","expired","failed","uncertain"].includes(outcome)?outcome:"uncertain";
  await record(claimed.id,status);
  return {status};
