@@ -1,0 +1,91 @@
+'use strict';
+/* Full checked-out application browser QA, isolated origin and no live personal data.
+ * No production access, writes, credentials, service workers or external network.
+ * Reports geometry only, not text, profile names, records or screenshots. */
+const fs=require('node:fs/promises');
+const path=require('node:path');
+const {chromium}=require('playwright');
+const root=path.resolve(__dirname,'../..');
+const origin='https://quiet-luxury-qa.invalid', prefix='/berlet-app/';
+const mime={'.html':'text/html; charset=utf-8','.js':'application/javascript; charset=utf-8','.mjs':'application/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.webp':'image/webp','.avif':'image/avif','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.gif':'image/gif','.ico':'image/x-icon','.woff2':'font/woff2','.woff':'font/woff','.ttf':'font/ttf','.webmanifest':'application/manifest+json'};
+const routes=[['launcher','sh9/index.html'],['guardian','healthhub/guardian/index.html']];
+const sizes=[[320,640],[412,915],[768,1024],[1280,800]];
+const report={schema:1,scope:'actual repository HTML/CSS/JS; offline read-only; no auth or live data',cases:[]};
+async function run(browser,id,file,width,height,profile,theme){
+ const ctx=await browser.newContext({viewport:{width,height},deviceScaleFactor:1,locale:'hu-HU',timezoneId:'Europe/Budapest',reducedMotion:'reduce',serviceWorkers:'block',acceptDownloads:false});
+ let blocked=0,errors=0;
+ try{
+  await ctx.addInitScript(p=>{try{localStorage.setItem('hh-profile',p)}catch(_){}},profile);
+  await ctx.routeWebSocket('**/*',ws=>ws.close());
+  await ctx.route('**/*',async r=>{
+   const req=r.request(),u=new URL(req.url());
+   const reject=()=>{blocked++;return r.abort()};
+   if(u.origin!==origin||req.method()!=='GET'||!u.pathname.startsWith(prefix)||!['document','script','stylesheet','image','font','manifest'].includes(req.resourceType()))return reject();
+   let relative;try{relative=decodeURIComponent(u.pathname.slice(prefix.length))}catch(_){return reject()}
+   if(!/^(healthhub|sh9)\//.test(relative)||relative.split('/').some(s=>s==='..'||s==='.'||s.includes('\\')))return reject();
+   if(req.resourceType()==='document'&&relative!==file)return reject();
+   const contentType=mime[path.extname(relative).toLowerCase()];
+   if(!contentType)return reject();
+   try{const actual=await fs.realpath(path.resolve(root,relative));if(!actual.startsWith(root+path.sep))return reject();return r.fulfill({status:200,contentType,body:await fs.readFile(actual)})}catch(_){return reject()}
+  });
+  const page=await ctx.newPage();page.on('pageerror',()=>errors++);
+  await page.goto(origin+prefix+file+'?shoTheme='+theme,{waitUntil:'domcontentloaded',timeout:30000});
+  if(id==='guardian'&&theme==='quietLuxury')await page.waitForFunction(()=>document.documentElement.dataset.qlFamilyReady==='on',null,{timeout:8000}).catch(()=>{});
+  if(id==='launcher'&&theme==='quietLuxury')await page.waitForFunction(()=>!!document.querySelector('[data-ql-canonical-dock="on"]'),null,{timeout:3000}).catch(()=>{});
+  await page.waitForTimeout(500);
+  const a=await page.evaluate(({id,profile,theme})=>{
+   const q=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)],r=n=>{if(!n)return null;const t=n.getBoundingClientRect();return {x:t.x,y:t.y,w:t.width,h:t.height,right:t.right,bottom:t.bottom}},visible=n=>!!n&&getComputedStyle(n).display!=='none'&&getComputedStyle(n).visibility!=='hidden'&&n.getBoundingClientRect().height>0;
+   const root=document.documentElement,ql=theme==='quietLuxury',checks={},blocked=[];
+   checks.theme=(root.dataset.shoQuietLuxury==='on')===ql;
+   checks.noHorizontalOverflow=root.scrollWidth<=innerWidth+2;
+   const dock=q('[data-ql-canonical-dock="on"]');
+   if(ql){if(!visible(dock))blocked.push('canonical dock not mounted');else{
+    const children=[...dock.children].filter(x=>visible(x)&&x.dataset.qlDockRole!=='back');
+    checks.fiveDockSlots=children.length===5;
+    checks.dockRoles=children.map(x=>x.dataset.qlDockRole).join(',')==='home,ask,sc,notifications,admin';
+    checks.dockInViewport=r(dock).x>=-2&&r(dock).right<=innerWidth+2&&r(dock).bottom<=innerHeight+2;
+    checks.dockGlass=getComputedStyle(dock).backdropFilter.includes('blur(');
+    checks.dockProfile=dock.dataset.qlDockOwner===profile;
+   }}else checks.originalNoCanonicalDock=!dock;
+   let geometry={dock:r(dock)};
+   if(id==='launcher'){
+    const tiles=all('.module-grid>.tile'),board=q('.module-board'),grid=q('.module-grid'),hero=q('.head.hero'),info=q('.info'),quick=q('.sho-unified-dock');
+    checks.twelveTiles=tiles.length===12;
+    if(ql&&innerWidth<=600&&tiles.length===12&&board&&info&&quick){
+     const rows=new Map();for(const t of tiles){const y=Math.round(r(t).y);rows.set(y,(rows.get(y)||0)+1)}
+     checks.threeByFour=rows.size===4&&[...rows.values()].every(x=>x===3);
+     checks.tilesVisible=tiles.every(t=>r(t).bottom<=r(board).bottom+2&&r(t).x>=r(board).x-2&&r(t).right<=r(board).right+2);
+     checks.equalRows=tiles.every(t=>Math.abs(r(t).h-r(info).h)<=2)&&Math.abs(r(quick).h-r(info).h)<=2;
+     checks.noBoardScroll=board.scrollHeight<=board.clientHeight+2;
+     checks.brandNoQuickOverlap=!!q('.brand')&&r(q('.brand')).bottom<=r(quick).y+2;
+    }
+    geometry={...geometry,hero:r(hero),board:r(board),grid:r(grid),info:r(info),quick:r(quick)};
+   }else{
+    const hero=q('.guardian-hero'),pack=q('#guardianTrioV845'),host=q('#guardianDevicePackLogoV1054'),match=q('#guardianSmartMatchMicroV1'),map=q('#guardianMap');
+    if(ql){
+     if(root.dataset.qlFamilyReady!=='on'||!pack||!match)blocked.push('Family Guard native authenticated/dynamic pack not ready offline');
+     else{
+      const ids=['guardianBatteryV841','guardianGpsCardV845','guardianHealthCardV845','guardianPackOtaV1053','guardianPackWifiV1053','guardianPackMobileV1053','guardianPackBluetoothV1053','guardianPackCloudV1053','qlSpeed','qlWeather'];
+      const cells=ids.map(x=>document.getElementById(x));checks.tenTiles=cells.every(x=>x?.parentElement===pack&&visible(x));
+      if(checks.tenTiles){const rows=new Map();for(const t of cells){const y=Math.round(r(t).y);rows.set(y,(rows.get(y)||0)+1)}checks.twoByFive=rows.size===2&&[...rows.values()].every(x=>x===5)}
+      checks.matchVisible=visible(match)&&visible(host);
+      checks.matchFullWidth=!!host&&Math.abs(r(host).w-r(pack).w)<=20;
+      checks.matchNoCrossProfile=match.dataset.status!=='ready'||new URL(match.href,location.href).searchParams.get('profile')===root.dataset.guardianProfile;
+     }
+    }else checks.originalNoExtraTiles=!q('#qlSpeed')&&!q('#qlWeather');
+    geometry={...geometry,hero:r(hero),pack:r(pack),smartMatch:r(match),map:r(map)};
+   }
+   return {checks,blocked,geometry};
+  },{id,profile,theme});
+  return {id,width,height,profile,theme,...a,blockedRequests:blocked,pageErrors:errors};
+ }catch(_){return {id,width,height,profile,theme,checks:{navigationCompleted:false},blocked:['navigation or evaluation did not complete'],blockedRequests:blocked,pageErrors:errors}}
+ finally{await ctx.close()}
+}
+(async()=>{
+ const browser=await chromium.launch({headless:true});
+ try{for(const [id,file] of routes)for(const [width,height] of sizes)for(const profile of ['m','z'])for(const theme of ['quietLuxury','original'])report.cases.push(await run(browser,id,file,width,height,profile,theme))}
+ finally{await browser.close()}
+ const checks=report.cases.flatMap(x=>Object.values(x.checks));report.summary={cases:report.cases.length,passed:checks.filter(Boolean).length,failed:checks.filter(x=>!x).length,blockedCases:report.cases.filter(x=>x.blocked.length).length};
+ const out=path.join(root,'artifacts','quiet-luxury-qa');await fs.mkdir(out,{recursive:true});await fs.writeFile(path.join(out,'report.json'),JSON.stringify(report,null,2));
+ console.log(JSON.stringify(report.summary));if(report.summary.failed||report.summary.blockedCases)process.exitCode=1;
+})().catch(()=>{console.error('QA runner failed before report completion');process.exitCode=1});
