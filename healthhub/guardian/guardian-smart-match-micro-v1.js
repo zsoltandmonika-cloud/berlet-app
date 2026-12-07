@@ -96,14 +96,18 @@
   function update(){
    const source=d.getElementById(SOURCE);
    if(!source)return;
-   const state=source.dataset.state||"idle";
+   const ql=d.documentElement.dataset.shoQuietLuxury==="on";
+   const expected=d.documentElement.dataset.guardianProfile;
+   let sameProfile=false;
+   try{const u=new URL(source.getAttribute("href")||source.href,w.location.href);sameProfile=(expected==="m"||expected==="z")&&u.origin===w.location.origin&&u.pathname===ROUTE_HOME&&u.searchParams.get("profile")===expected}catch(_){}
+   const state=ql&&!sameProfile?"loading":source.dataset.state||"idle";
    display.href=routeHref(source);
    const candidate=source.querySelector("#hhSmartMatchPinTimeV1")?.textContent?.trim()||"";
    const line=source.querySelector(".hh-smart-match-pin-label")?.textContent?.trim()||"";
    const detail=source.querySelector("#hhSmartMatchPinNoteV1")?.textContent?.trim()||"";
-   const manual=source.dataset.temporaryPin==="on";
+   const manual=(!ql||sameProfile)&&source.dataset.temporaryPin==="on";
    const cleanDetail=manual?detail.replace(/^📌\s*/,""):detail;
-   const valid=state==="ready"&&/^[0-2]?[0-9]:[0-5][0-9]$/.test(candidate);
+   const valid=state==="ready"&&(ql?/^(?:[01]?[0-9]|2[0-3]):[0-5][0-9]$/:/^[0-2]?[0-9]:[0-5][0-9]$/).test(candidate);
    time.textContent=valid?candidate:"–:–";
    heading.textContent=manual?"📌 SMART MATCH":"SMART MATCH";
    const routeLabel=valid?(line.replace("🚌 ","")||"MENETREND"):"260 · MENETREND";
@@ -173,6 +177,7 @@
    update();
    return true;
   }
+  new MutationObserver(update).observe(d.documentElement,{attributes:true,attributeFilter:["data-guardian-profile","data-sho-quiet-luxury"]});
   if(!attach()){
    const transit=d.getElementById("hhTransitPanel");
    if(transit){

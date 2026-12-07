@@ -10,13 +10,15 @@ function tile(id,label,icon){
 }
 function speed(now){
  try{const fix=w.HH_GUARDIAN_PROFILE_FOLLOW_V837?.latestAuthorizedSelectedFix;
- const profile=root.dataset.guardianProfile==='m'?'monika':'zsolt';
+ const selected=root.dataset.guardianProfile;
+ const profile=selected==='m'?'monika':selected==='z'?'zsolt':null;
+ if(!profile)return '—';
  if(fix?.profile!==profile||fix.stale||!Number.isFinite(fix.ts)||fix.ts>now+5000||now-fix.ts>25000||!Number.isFinite(fix.speedKmh)||fix.speedKmh<0||fix.speedKmh>200)return '—';
  return Math.round(fix.speedKmh)+' km/h';}catch(_){return '—'}
 }
 function weather(now){
  try{const x=w.SHO_QL_WEATHER_V1?.read(now),at=Date.parse(x?.at||'');
- if(!Number.isFinite(at)||at>now+60000||now-at>3600000||!Number.isFinite(x.temp)||x.temp< -70||x.temp>65)return null;
+ if(!Number.isFinite(at)||at>now+60000||now-at>3600000||!Number.isFinite(x.temp)||x.temp< -70||x.temp>65||!['MetNet.hu','wttr.in'].includes(x.source))return null;
  return {value:Math.round(x.temp)+'°C',condition:String(x.condition||'Weather').slice(0,24),detail:'Budapest III. · '+String(x.condition||'').slice(0,40)+' · '+String(x.source||'')};}catch(_){return null}
 }
 function reset(){d.getElementById('qlSpeed')?.remove();d.getElementById('qlWeather')?.remove();d.getElementById('qlGuardianBrand')?.remove();delete root.dataset.qlFamilyReady;}

@@ -335,6 +335,9 @@ function renderTemporaryDeparture(now=Date.now()){
  return true;
 }
 function renderClock(){
+ if(document.documentElement.dataset.shoQuietLuxury==='on'&&state.item&&state.item.profile!==activeProfile()){
+  const p=activeProfile()==='monika'?'m':'z';setView({time:'…',note:'Profilváltás · menetrend ellenőrzése',status:'loading',title:'Smart Match · profilváltás',link:FULL+'?profile='+p});return;
+ }
  if(renderTemporaryDeparture())return;
  const card=document.getElementById(HOST_ID);
  const wasManual=card?.dataset.temporaryPin==="on";
@@ -435,7 +438,8 @@ async function updateSchedule({force=false}={}){
   renderClock();return;
  }
  state.loading=true;state.day=day;
- const item=state.item,requestedId=state.id;
+ const item=state.item,requestedId=state.id,requestedProfile=activeProfile(),requestedSpec=JSON.stringify(item);
+ const superseded=()=>state.id!==requestedId||(document.documentElement.dataset.shoQuietLuxury==="on"&&(activeProfile()!==requestedProfile||JSON.stringify(state.item)!==requestedSpec));
  setView({time:"…",note:monikaFamily?"260 / 17–19 / 4–6":"260-as menetrend",status:"loading",
   title:monikaFamily?"Smart Match · budai rakparti családi útvonal menetrendje":"Smart Match · teljes BKK 260-as menetrend betöltése",link:currentLink(item)});
  try{
@@ -482,12 +486,12 @@ async function updateSchedule({force=false}={}){
     }
    }
   }
-  if(state.id!==requestedId)return;
+  if(superseded())return;
   out.sort((a,b)=>a.displayMs-b.displayMs);
   state.entries=out;state.loaded=manifest;state.lastLoadAt=Date.now();
   renderClock();
  }catch(_){
-  if(state.id!==requestedId)return;
+  if(superseded())return;
   state.entries=[];state.loaded=null;
   setView({time:"–:–",note:monikaFamily?"4/6 menetrendi kiegészítés még nem érhető el":stageText(item)+" · Menetrend nem elérhető",status:"error",
    title:"Smart Match · "+stageText(item)+" · nem sikerült ellenőrizni a BKK-menetrendet",
@@ -495,7 +499,7 @@ async function updateSchedule({force=false}={}){
  }finally{
   state.loading=false;
   // A route may change while public GTFS is loading. Do not display a stale bus.
-  if(state.item&&state.id!==requestedId)updateSchedule({force:true});
+  if(state.item&&superseded())updateSchedule({force:true});
  }
 }
 function refresh({force=false}={}){
