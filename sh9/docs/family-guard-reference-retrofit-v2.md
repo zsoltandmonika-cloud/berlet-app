@@ -95,3 +95,6 @@ V31: user-requested single-unit search matching Quick Launch. Replaced the prior
 
 
 V32: mobile portrait status tiles 48→42px, use existing Quick Launch height token for both grid rows and all ten cards. Glyph dimensions scaled by 42/48 (20→17.5px, Bluetooth holder 22→19.25px, Bluetooth SVG 18→15.75px, battery 15×9→13.125×7.875px). Keep text, state sources, layout outside status grid and desktop unchanged. Expected 12px vertical map space gain. Browser QA pending.
+
+
+V33: exact Main Page material restoration. Verified shared golden-standard-v23.css against final Main Page declarations (13 token values per profile, plus category gradient). Remove Family Guard V29 local brown palette and V28 shadow replacement; remove V27 card→bar alias. Status tiles now inherit Main Page category glass (70/73% base opacity, 29/20% radial glows, 145°) and category shadow. Hero/Smart Match, Quick Launch, Search and Taskbar use Main Page bar material, including original Rose Gold rim highlights as additional background gradient rather than a DOM overlay. Main Page 42% quick divider and 31% taskbar divider. 42px geometry, semantic RAG colors and handlers unchanged. Main Page itself unchanged. Startup mask is separate unresolved issue. Browser QA pending. Rollback 9cae33e8beb7b83156782711c27f3c8f477fd096.
