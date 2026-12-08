@@ -1,0 +1,212 @@
+/* Opt-in launcher artwork: canonical SHO monogram, original live controls.
+   Vector pilot, not final approved photographic/3D Hero.
+   Original fallback is unchanged when Quiet Luxury is off. */
+html[data-sho-main-v9="on"]{
+ --ql-sho-logo:url("../shared/quiet-luxury-sho-logo-z-v1.svg");
+}
+html[data-sho-main-v9="on"][data-lpv-owner="m"],
+html[data-sho-main-v9="on"]:not([data-lpv-owner])[data-lpv-owner="m"]{
+ --ql-sho-logo:url("../shared/quiet-luxury-sho-logo-m-v1.svg");
+}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.head.hero{
+ background:var(--ql-bg) var(--ql-wave) center/cover no-repeat!important;
+}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.head.hero>.brand{
+ position:absolute!important;inset:5px 12% 56px!important;width:auto!important;
+ display:flex!important;flex-direction:column;justify-content:center;align-items:center;
+ gap:2px;color:var(--ql-text);pointer-events:none;text-shadow:0 2px 6px #0008;
+}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"] .brand .infinity{
+ display:block!important;width:min(100%,108px);height:48%;min-height:0;flex:0 1 48%;
+ font-size:0!important;line-height:0!important;background:var(--ql-sho-logo) center/contain no-repeat!important;
+ filter:drop-shadow(0 3px 8px #0008);
+}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"] .brand strong{
+ font:900 clamp(29px,8.2vw,45px)/1 system-ui,sans-serif!important;letter-spacing:-.05em;
+ color:var(--ql-highlight)!important;filter:none!important;
+}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"] .brand small{
+ font:650 clamp(10px,2.7vw,15px)/1.15 system-ui,sans-serif!important;color:var(--ql-text)!important;
+}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"] .brand em{
+ margin-top:1px!important;font:500 clamp(8px,2.3vw,12px)/1.1 system-ui,sans-serif!important;color:var(--ql-muted)!important;
+}
+@media(min-width:601px){
+ html[data-sho-main-v9="on"] body[data-lp-module="launcher"] .brand .infinity{width:180px}
+}
+@media(max-width:600px){
+ html[data-sho-main-v9="on"] body[data-lp-module="launcher"]{
+  --ql-home-row:clamp(54px,8.6dvh,78px);
+ }
+ html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.head.hero>.brand{
+  bottom:calc(var(--ql-home-row) + 5px)!important;
+ }
+ html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.head.hero>.sho-unified-dock{
+  height:var(--ql-home-row)!important;
+ }
+ html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.info{
+  flex:0 0 var(--ql-home-row)!important;min-height:var(--ql-home-row)!important;
+ }
+ html[data-sho-main-v9="on"] body[data-lp-module="launcher"] .module-grid>.tile{
+  height:var(--ql-home-row)!important;
+ }
+ html[data-sho-main-v9="on"] body[data-lp-module="launcher"] .hero-demo{
+  bottom:calc(var(--ql-home-row) + 5px)!important;
+ }
+}
+@media(max-width:600px) and (max-height:680px){
+ html[data-sho-main-v9="on"] body[data-lp-module="launcher"]{--ql-home-row:clamp(52px,8.1dvh,58px)}
+}
+
+/* Mobile Snug Fit: allocate the remaining viewport to five equal-height rows
+   (information + four module rows), leaving the existing dock safe area intact. */
+@media(max-width:600px) and (orientation:portrait){
+ html[data-sho-main-v9="on"] body[data-lp-module="launcher"]{
+  --ql-hero-h:clamp(170px,26dvh,250px);
+  --ql-home-row:clamp(52px,calc((100dvh - var(--ql-hero-h) - 131px - env(safe-area-inset-bottom,0px))/5),110px);
+ }
+ html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell{
+  width:100%!important;gap:7px!important;padding:5px 7px calc(69px + env(safe-area-inset-bottom,0px))!important;
+ }
+ html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.head.hero{height:var(--ql-hero-h)!important}
+ html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.module-board{padding:8px!important;min-height:0!important;overflow-y:auto!important}
+ html[data-sho-main-v9="on"] body[data-lp-module="launcher"] .module-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:7px!important}
+ html[data-sho-main-v9="on"] body[data-lp-module="launcher"] .module-grid>.tile{grid-column:auto!important;min-height:0!important;box-sizing:border-box!important;flex-direction:column!important;gap:3px!important;padding:2px!important}
+ html[data-sho-main-v9="on"] body[data-lp-module="launcher"] .module-grid>.tile .sym{width:clamp(28px,calc(var(--ql-home-row) - 26px),48px)!important;height:clamp(28px,calc(var(--ql-home-row) - 26px),48px)!important;flex:none!important}
+ html[data-sho-main-v9="on"] body[data-lp-module="launcher"] .module-grid>.tile b{font-size:clamp(10px,2.9vw,13px)!important;line-height:1.12!important;max-width:100%;overflow-wrap:anywhere}
+ html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.head.hero>.brand{bottom:calc(var(--ql-home-row) + 5px)!important;gap:1px!important}
+ html[data-sho-main-v9="on"] body[data-lp-module="launcher"] .brand strong{font-size:clamp(21px,3.8dvh,36px)!important}
+ html[data-sho-main-v9="on"] body[data-lp-module="launcher"] .brand .infinity{height:40%!important;flex-basis:40%!important}
+}
+
+/* Main Page recovery v2: shared geometry, static visual review only. */
+html[data-sho-main-v9="on"]{--ql-bg:#15181c;--ql-surface:#343d47;--ql-primary:#C4CDD8;--ql-highlight:#EEF2F6;--ql-edge:#AEBAC8;--ql-glow:#D7E4F2;--ql-text:#F4F7FA;--ql-muted:#B9C4D0;--accent:var(--ql-primary);--border:var(--ql-edge);--ink:var(--ql-text);--muted:var(--ql-muted);--ql-wave:url("../shared/quiet-luxury-wave-z-v1.svg");--ql-sho-logo:url("../shared/quiet-luxury-sho-logo-z-v1.svg")}
+html[data-sho-main-v9="on"][data-lpv-owner="m"]{--ql-bg:#291D20;--ql-surface:#503539;--ql-primary:#E5AE98;--ql-highlight:#FFF3EC;--ql-edge:#B7796C;--ql-glow:#FFD9C6;--ql-text:#FFF3EC;--ql-muted:#D8B8AD;--ql-wave:url("../shared/quiet-luxury-wave-m-v1.svg");--ql-sho-logo:url("../shared/quiet-luxury-sho-logo-m-v1.svg");--accent:var(--ql-primary);--border:var(--ql-edge)}
+html[data-sho-main-v9="on"]{--ql-glass:radial-gradient(ellipse at 9% 0%,color-mix(in srgb,var(--ql-glow) 37%,transparent),transparent 52%),radial-gradient(ellipse at 85% 100%,color-mix(in srgb,var(--ql-glow) 25%,transparent),transparent 49%),linear-gradient(145deg,color-mix(in srgb,var(--ql-surface) 86%,transparent),color-mix(in srgb,var(--ql-bg) 89%,transparent) 58%,color-mix(in srgb,var(--ql-surface) 86%,transparent));--ql-shadow:inset 0 1px 2px #ffffff90,inset 0 -2px 6px color-mix(in srgb,var(--ql-glow) 31%,transparent),0 4px 11px #0007,0 0 9px color-mix(in srgb,var(--ql-glow) 19%,transparent)}
+html[data-sho-main-v9="on"] body{background:var(--ql-bg)!important;color:var(--ql-text)!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell{background:var(--ql-bg) var(--ql-wave) center/cover no-repeat!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.head.hero{background:var(--ql-bg) var(--ql-wave) center/cover no-repeat!important;box-shadow:var(--ql-shadow)!important}
+html[data-sho-main-v9="on"] .head:before{background:radial-gradient(ellipse at 50% 25%,color-mix(in srgb,var(--ql-glow) 13%,transparent),transparent 60%)!important}
+html[data-sho-main-v9="on"] .head .orbit{display:none!important}
+html[data-sho-main-v9="on"] .brand .infinity{background:var(--ql-sho-logo) center/contain no-repeat!important;filter:drop-shadow(0 0 10px color-mix(in srgb,var(--ql-glow) 28%,transparent))!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"] :is(.head .sho-unified-dock,.info,.module-grid .tile,.module-grid .tile.wallet,.shell>nav.nav){background:var(--ql-glass)!important;border-color:color-mix(in srgb,var(--ql-highlight) 62%,var(--ql-edge))!important;box-shadow:var(--ql-shadow)!important;border-radius:19px!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"] .module-board{background:transparent!important;border-color:color-mix(in srgb,var(--ql-edge) 45%,transparent)!important}
+html[data-sho-main-v9="on"] .tile b,html[data-sho-main-v9="on"] .head .sho-dock-title{color:var(--ql-text)!important}
+html[data-sho-main-v9="on"] .info b,html[data-sho-main-v9="on"] .info strong,html[data-sho-main-v9="on"] #sh9CalendarValue{color:var(--ql-primary)!important}
+html[data-sho-main-v9="on"] .info small,html[data-sho-main-v9="on"] #sh9CalendarSub{color:var(--ql-muted)!important}
+html[data-sho-main-v9="on"] .head .sho-unified-dock{--sho-dock-color:var(--ql-primary)}
+html[data-sho-main-v9="on"] .nav button:not([data-sho-smart-connect]){color:var(--ql-primary)!important}
+html[data-sho-main-v9="on"] .nav [data-sho-smart-connect="1"],html[data-sho-main-v9="on"] .nav [data-sho-smart-connect="1"]>span{color:#66e9a4!important}
+html[data-sho-main-v9="on"] .nav .sho-sc-taskbar-icon{stroke:#66e9a4!important}
+html[data-sho-main-v9="on"] .nav button.active{background:color-mix(in srgb,var(--ql-glow) 15%,transparent)!important;border-radius:14px!important}
+@media(max-width:600px) and (orientation:portrait){
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]{--ql-hero-h:clamp(170px,26dvh,250px);--ql-home-row:clamp(48px,calc((100dvh - var(--ql-hero-h) - 147px - env(safe-area-inset-bottom,0px))/5),110px)}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell{padding:5px 7px calc(72px + env(safe-area-inset-bottom,0px))!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"] .module-grid>.tile .sym{width:clamp(33px,calc(var(--ql-home-row) - 24px),57px)!important;height:clamp(33px,calc(var(--ql-home-row) - 24px),57px)!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.module-board{padding:6px!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.head.hero>.brand .infinity{height:50%!important;flex-basis:50%!important;width:110px!important}
+}
+html[data-sho-main-v9="on"][data-lpv-owner="m"] .module-grid>.tile:nth-child(1)>.sym{background:transparent url("../shared/quiet-luxury-v2/tiles/health-m.svg") center/contain no-repeat!important;border:0!important;box-shadow:none!important}html[data-sho-main-v9="on"][data-lpv-owner="m"] .module-grid>.tile:nth-child(1)>.sym>*{visibility:hidden!important}
+html[data-sho-main-v9="on"][data-lpv-owner="m"] .module-grid>.tile:nth-child(3)>.sym{background:transparent url("../shared/quiet-luxury-v2/tiles/travel-m.svg") center/contain no-repeat!important;border:0!important;box-shadow:none!important}html[data-sho-main-v9="on"][data-lpv-owner="m"] .module-grid>.tile:nth-child(3)>.sym>*{visibility:hidden!important}
+html[data-sho-main-v9="on"][data-lpv-owner="m"] .module-grid>.tile:nth-child(4)>.sym{background:transparent url("../shared/quiet-luxury-v2/tiles/entertainment-m.svg") center/contain no-repeat!important;border:0!important;box-shadow:none!important}html[data-sho-main-v9="on"][data-lpv-owner="m"] .module-grid>.tile:nth-child(4)>.sym>*{visibility:hidden!important}
+html[data-sho-main-v9="on"][data-lpv-owner="m"] .module-grid>.tile:nth-child(5)>.sym{background:transparent url("../shared/quiet-luxury-v2/tiles/shopping-m.svg") center/contain no-repeat!important;border:0!important;box-shadow:none!important}html[data-sho-main-v9="on"][data-lpv-owner="m"] .module-grid>.tile:nth-child(5)>.sym>*{visibility:hidden!important}
+html[data-sho-main-v9="on"][data-lpv-owner="m"] .module-grid>.tile:nth-child(6)>.sym{background:transparent url("../shared/quiet-luxury-v2/tiles/sport-m.svg") center/contain no-repeat!important;border:0!important;box-shadow:none!important}html[data-sho-main-v9="on"][data-lpv-owner="m"] .module-grid>.tile:nth-child(6)>.sym>*{visibility:hidden!important}
+html[data-sho-main-v9="on"][data-lpv-owner="m"] .module-grid>.tile:nth-child(7)>.sym{background:transparent url("../shared/quiet-luxury-v2/tiles/wallet-m.svg") center/contain no-repeat!important;border:0!important;box-shadow:none!important}html[data-sho-main-v9="on"][data-lpv-owner="m"] .module-grid>.tile:nth-child(7)>.sym>*{visibility:hidden!important}
+html[data-sho-main-v9="on"][data-lpv-owner="m"] .module-grid>.tile:nth-child(8)>.sym{background:transparent url("../shared/quiet-luxury-v2/tiles/contacts-m.svg") center/contain no-repeat!important;border:0!important;box-shadow:none!important}html[data-sho-main-v9="on"][data-lpv-owner="m"] .module-grid>.tile:nth-child(8)>.sym>*{visibility:hidden!important}
+html[data-sho-main-v9="on"][data-lpv-owner="m"] .module-grid>.tile:nth-child(9)>.sym{background:transparent url("../shared/quiet-luxury-v2/tiles/household-m.svg") center/contain no-repeat!important;border:0!important;box-shadow:none!important}html[data-sho-main-v9="on"][data-lpv-owner="m"] .module-grid>.tile:nth-child(9)>.sym>*{visibility:hidden!important}
+html[data-sho-main-v9="on"][data-lpv-owner="m"] .module-grid>.tile:nth-child(11)>.sym{background:transparent url("../shared/quiet-luxury-v2/tiles/activity-m.svg") center/contain no-repeat!important;border:0!important;box-shadow:none!important}html[data-sho-main-v9="on"][data-lpv-owner="m"] .module-grid>.tile:nth-child(11)>.sym>*{visibility:hidden!important}
+html[data-sho-main-v9="on"][data-lpv-owner="z"] .module-grid>.tile:nth-child(1)>.sym{background:transparent url("../shared/quiet-luxury-v2/tiles/health-z.svg") center/contain no-repeat!important;border:0!important;box-shadow:none!important}html[data-sho-main-v9="on"][data-lpv-owner="z"] .module-grid>.tile:nth-child(1)>.sym>*{visibility:hidden!important}
+html[data-sho-main-v9="on"][data-lpv-owner="z"] .module-grid>.tile:nth-child(3)>.sym{background:transparent url("../shared/quiet-luxury-v2/tiles/travel-z.svg") center/contain no-repeat!important;border:0!important;box-shadow:none!important}html[data-sho-main-v9="on"][data-lpv-owner="z"] .module-grid>.tile:nth-child(3)>.sym>*{visibility:hidden!important}
+html[data-sho-main-v9="on"][data-lpv-owner="z"] .module-grid>.tile:nth-child(4)>.sym{background:transparent url("../shared/quiet-luxury-v2/tiles/entertainment-z.svg") center/contain no-repeat!important;border:0!important;box-shadow:none!important}html[data-sho-main-v9="on"][data-lpv-owner="z"] .module-grid>.tile:nth-child(4)>.sym>*{visibility:hidden!important}
+html[data-sho-main-v9="on"][data-lpv-owner="z"] .module-grid>.tile:nth-child(5)>.sym{background:transparent url("../shared/quiet-luxury-v2/tiles/shopping-z.svg") center/contain no-repeat!important;border:0!important;box-shadow:none!important}html[data-sho-main-v9="on"][data-lpv-owner="z"] .module-grid>.tile:nth-child(5)>.sym>*{visibility:hidden!important}
+html[data-sho-main-v9="on"][data-lpv-owner="z"] .module-grid>.tile:nth-child(6)>.sym{background:transparent url("../shared/quiet-luxury-v2/tiles/sport-z.svg") center/contain no-repeat!important;border:0!important;box-shadow:none!important}html[data-sho-main-v9="on"][data-lpv-owner="z"] .module-grid>.tile:nth-child(6)>.sym>*{visibility:hidden!important}
+html[data-sho-main-v9="on"][data-lpv-owner="z"] .module-grid>.tile:nth-child(7)>.sym{background:transparent url("../shared/quiet-luxury-v2/tiles/wallet-z.svg") center/contain no-repeat!important;border:0!important;box-shadow:none!important}html[data-sho-main-v9="on"][data-lpv-owner="z"] .module-grid>.tile:nth-child(7)>.sym>*{visibility:hidden!important}
+html[data-sho-main-v9="on"][data-lpv-owner="z"] .module-grid>.tile:nth-child(8)>.sym{background:transparent url("../shared/quiet-luxury-v2/tiles/contacts-z.svg") center/contain no-repeat!important;border:0!important;box-shadow:none!important}html[data-sho-main-v9="on"][data-lpv-owner="z"] .module-grid>.tile:nth-child(8)>.sym>*{visibility:hidden!important}
+html[data-sho-main-v9="on"][data-lpv-owner="z"] .module-grid>.tile:nth-child(9)>.sym{background:transparent url("../shared/quiet-luxury-v2/tiles/household-z.svg") center/contain no-repeat!important;border:0!important;box-shadow:none!important}html[data-sho-main-v9="on"][data-lpv-owner="z"] .module-grid>.tile:nth-child(9)>.sym>*{visibility:hidden!important}
+html[data-sho-main-v9="on"][data-lpv-owner="z"] .module-grid>.tile:nth-child(11)>.sym{background:transparent url("../shared/quiet-luxury-v2/tiles/activity-z.svg") center/contain no-repeat!important;border:0!important;box-shadow:none!important}html[data-sho-main-v9="on"][data-lpv-owner="z"] .module-grid>.tile:nth-child(11)>.sym>*{visibility:hidden!important}
+
+
+/* V3 · approved reference: two continuous glass capsules; original controls untouched. */
+html[data-sho-main-v9="on"]{--sho-bar-edge:color-mix(in srgb,var(--ql-highlight) 72%,var(--ql-edge));--sho-bar-metal:linear-gradient(180deg,var(--ql-highlight),var(--ql-primary) 53%,var(--ql-highlight));--sho-bar-surface:radial-gradient(ellipse at 18% 0%,color-mix(in srgb,var(--ql-glow) 43%,transparent),transparent 40%),radial-gradient(ellipse at 79% 100%,color-mix(in srgb,var(--ql-glow) 38%,transparent),transparent 46%),linear-gradient(180deg,color-mix(in srgb,var(--ql-surface) 85%,var(--ql-primary)),var(--ql-bg) 47%,var(--ql-surface));--sho-bar-shadow:inset 0 1px 2px var(--ql-highlight),inset 0 -1px 3px var(--ql-primary),0 0 8px color-mix(in srgb,var(--ql-glow) 27%,transparent),0 4px 12px #0007}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"] .head>.sho-unified-dock,html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>nav.nav[data-sh9-golden-bottom-nav="on"]{background:var(--sho-bar-surface)!important;border:1.5px solid var(--sho-bar-edge)!important;border-radius:26px!important;box-shadow:var(--sho-bar-shadow)!important;isolation:isolate;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"] .head>.sho-unified-dock{left:6px!important;right:6px!important;bottom:5px!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;overflow:hidden}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"] .head .sho-dock-action{color:var(--ql-text)!important;min-width:0!important;gap:4px!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"] .head .sho-dock-icon{width:24px!important;height:24px!important;flex:0 0 24px!important;stroke:var(--ql-highlight)!important;filter:drop-shadow(0 1px 1px #0008) drop-shadow(0 0 3px color-mix(in srgb,var(--ql-glow) 45%,transparent))}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"] .head #heroNotes .sho-dock-icon{stroke:var(--ql-highlight)!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"] .head .sho-dock-title{font-size:clamp(10px,2.7vw,12px)!important;font-weight:650!important;color:var(--ql-text)!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"] .head .sho-dock-cell+.sho-dock-cell:before{top:12px!important;bottom:12px!important;background:color-mix(in srgb,var(--ql-highlight) 42%,transparent)!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"] .head .sho-dock-flags{gap:3px!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"] .head .sho-dock-flags button{width:26px!important;min-width:26px!important;height:25px!important;font-size:19px!important;border-radius:7px!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>nav.nav[data-sh9-golden-bottom-nav="on"]{width:min(calc(100% - 14px),406px)!important;bottom:5px!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:0!important;padding:5px 3px calc(5px + env(safe-area-inset-bottom,0px))!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>nav.nav>button{position:relative;min-width:0!important;background:transparent!important;box-shadow:none!important;border:0!important;border-radius:0!important;gap:4px!important;color:var(--ql-text)!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>nav.nav>button+button{border-left:1px solid color-mix(in srgb,var(--ql-highlight) 31%,transparent)!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>nav.nav>button>span{white-space:normal!important;text-align:center!important;font-size:10px!important;font-weight:600!important;line-height:1.1!important;color:var(--ql-text)!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>nav.nav>button:not([data-sho-smart-connect])>svg{width:25px!important;height:25px!important;min-width:25px!important;min-height:25px!important;stroke:var(--ql-highlight)!important;filter:drop-shadow(0 0 3px color-mix(in srgb,var(--ql-glow) 33%,transparent))!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>nav.nav>button.active>svg{stroke:var(--ql-highlight)!important;filter:drop-shadow(0 0 5px var(--ql-glow))!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>nav.nav>button[data-sho-smart-connect="1"]>.sho-sc-taskbar-icon{stroke:#66e9a4!important;width:30px!important;height:30px!important;filter:drop-shadow(0 0 4px #66e9a488)!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>nav.nav>button[data-sho-smart-connect="1"]>span{color:#66e9a4!important}
+@media(max-width:600px) and (orientation:portrait){
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell{padding-bottom:calc(78px + env(safe-area-inset-bottom,0px))!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.head.hero>.sho-unified-dock{height:56px!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.head.hero>.brand{bottom:66px!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>nav.nav[data-sh9-golden-bottom-nav="on"]{height:calc(62px + env(safe-area-inset-bottom,0px))!important}
+}
+@media(max-width:350px){html[data-sho-main-v9="on"] body[data-lp-module="launcher"] .head .sho-dock-flags button{min-width:23px!important;width:23px!important;font-size:17px!important}}
+
+
+/* V4: compact information capsule; independent from tile row sizing.
+   Keep the same five original Quick Launch and Taskbar actions in both skins. */
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.info{background:var(--sho-bar-surface)!important;border:1.5px solid var(--sho-bar-edge)!important;border-radius:22px!important;box-shadow:var(--sho-bar-shadow)!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.info>button,html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.info>#sh9CalendarCell{justify-content:center!important;gap:3px!important;padding:5px 7px!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.info>button:nth-child(-n+2)>strong,html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.info #sh9CalendarSummary{margin-top:0!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.info b{font-size:9.5px!important;line-height:1.15!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.info strong,html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.info #sh9CalendarValue{font-size:11px!important;line-height:1.15!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.info small,html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.info #sh9CalendarSub{font-size:9px!important;line-height:1.15!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>nav.nav[data-sh9-golden-bottom-nav="on"]>button:not([data-sho-smart-connect])>svg{width:28px!important;height:28px!important;min-width:28px!important;min-height:28px!important;max-width:28px!important;max-height:28px!important;flex:0 0 28px!important}
+@media(max-width:600px) and (orientation:portrait){
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]{--ql-hero-h:clamp(170px,30dvh,275px);--sho-info-h:clamp(52px,6.1dvh,58px);--ql-home-row:clamp(45px,calc((100dvh - var(--ql-hero-h) - var(--sho-info-h) - 142px - env(safe-area-inset-bottom,0px))/4),110px)}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.info{height:var(--sho-info-h)!important;flex:0 0 var(--sho-info-h)!important;min-height:var(--sho-info-h)!important;max-height:var(--sho-info-h)!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.head.hero>.sho-unified-dock{height:56px!important}
+}
+
+
+/* V5 Rose Gold Champagne refinement. Silver, dimensions and control IDs unchanged. */
+html[data-sho-main-v9="on"][data-lpv-owner="m"]{--ql-bg:#28191c;--ql-surface:#593b3c;--ql-primary:#EDB5A2;--ql-highlight:#FFE5D7;--ql-edge:#C58B7B;--ql-glow:#FFC4AE;--ql-text:#FFF3EC;--ql-muted:#E0BCB2;--sho-bar-edge:#EAB39F;--sho-bar-surface:radial-gradient(ellipse at 18% 0%,#FFD6BD80,transparent 37%),radial-gradient(ellipse at 81% 100%,#FFC6AE65,transparent 43%),linear-gradient(180deg,#895B52 0%,#503335 26%,#302023 54%,#543537 86%,#A26E60 100%);--sho-bar-shadow:inset 0 1px 2px #FFEADB,inset 0 -1px 3px #FFCBB2,0 0 9px #F4A99440,0 4px 12px #0007}
+html[data-sho-main-v9="on"][data-lpv-owner="m"] body[data-lp-module="launcher"] .head>.sho-unified-dock,html[data-sho-main-v9="on"][data-lpv-owner="m"] body[data-lp-module="launcher"]>.shell>nav.nav[data-sh9-golden-bottom-nav="on"]{border-color:var(--sho-bar-edge)!important;background:var(--sho-bar-surface)!important;box-shadow:var(--sho-bar-shadow)!important}
+html[data-sho-main-v9="on"][data-lpv-owner="m"] body[data-lp-module="launcher"]>.shell>nav.nav[data-sh9-golden-bottom-nav="on"]{position:fixed;overflow:hidden}
+html[data-sho-main-v9="on"][data-lpv-owner="m"] body[data-lp-module="launcher"]>.shell>nav.nav[data-sh9-golden-bottom-nav="on"]::before,html[data-sho-main-v9="on"][data-lpv-owner="m"] body[data-lp-module="launcher"] .head>.sho-unified-dock::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(ellipse 52px 7px at 26% 0%,#FFF0D7D9,transparent),radial-gradient(ellipse 48px 6px at 73% 100%,#FFE2C9B0,transparent);z-index:0}
+html[data-sho-main-v9="on"][data-lpv-owner="m"] body[data-lp-module="launcher"]>.shell>nav.nav[data-sh9-golden-bottom-nav="on"]>button.active>svg{stroke:#FFF0DF!important;filter:drop-shadow(0 0 3px #FFB396) drop-shadow(0 0 5px #FF9470)!important}
+html[data-sho-main-v9="on"][data-lpv-owner="m"] body[data-lp-module="launcher"]>.shell>nav.nav[data-sh9-golden-bottom-nav="on"]>button[data-sho-smart-connect="1"]>.sho-sc-taskbar-icon{stroke:#66e9a4!important;filter:drop-shadow(0 0 4px #66e9a488)!important}
+
+
+/* V6: slightly more translucent category glass in both profiles.
+   Surface alpha only; preserve text, icons, edges, geometry and controls. */
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.module-board .module-grid>.tile{background:radial-gradient(ellipse at 9% 0%,color-mix(in srgb,var(--ql-glow) 29%,transparent),transparent 52%),radial-gradient(ellipse at 85% 100%,color-mix(in srgb,var(--ql-glow) 20%,transparent),transparent 49%),linear-gradient(145deg,color-mix(in srgb,var(--ql-surface) 70%,transparent),color-mix(in srgb,var(--ql-bg) 73%,transparent) 58%,color-mix(in srgb,var(--ql-surface) 70%,transparent))!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>nav.nav[data-sh9-golden-bottom-nav="on"]{position:fixed!important;bottom:5px!important}
+
+
+/* V7: coherent outlined reference taskbar, no changes to application handlers. */
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>nav.nav[data-sh9-golden-bottom-nav="on"]>button:not([data-sho-smart-connect])>svg{width:26px!important;height:26px!important;min-width:26px!important;min-height:26px!important;max-width:26px!important;max-height:26px!important;flex:0 0 26px!important;stroke-width:1.75!important;stroke-linecap:round!important;stroke-linejoin:round!important;fill:none!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>nav.nav[data-sh9-golden-bottom-nav="on"]>button#admin>svg{width:28px!important;height:28px!important;min-width:28px!important;min-height:28px!important;max-width:28px!important;max-height:28px!important;flex:0 0 28px!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>nav.nav[data-sh9-golden-bottom-nav="on"]>button#admin{grid-column:5!important;justify-self:stretch!important}
+
+
+/* V9: explicit image element; no pseudo-element dependency. Original brand stays underneath as fallback. */
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.head.hero::before{content:none!important;display:none!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.head.hero>.brand{opacity:1!important;z-index:0!important;pointer-events:none!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.head.hero>.sho-photo-hero-v9{display:block!important;position:absolute!important;inset:0 0 auto!important;width:100%!important;height:calc(100% - 61px)!important;object-fit:contain!important;object-position:center top!important;z-index:3!important;pointer-events:none!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.head.hero>#sh9OtaIndicatorV1043.sh9-ota-indicator-v1043{top:6px!important;right:1px!important;min-width:44px!important;min-height:44px!important;background:var(--ql-bg)!important;border-color:var(--ql-edge)!important;z-index:12!important}
+@media(max-width:600px) and (orientation:portrait){
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]{--ql-hero-h:clamp(170px,calc(41.4vw + 59px),290px);--ql-home-row:clamp(45px,calc((100dvh - var(--ql-hero-h) - var(--sho-info-h) - 142px - env(safe-area-inset-bottom,0px))/4),120px)}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.head.hero{height:var(--ql-hero-h)!important}
+}
+
+/* Production main only. Existing shared theme state is not changed. */
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.head.hero>img.sho-photo-hero-v9{display:none!important}
+html[data-sho-main-v9="on"][data-lpv-owner="m"] body[data-lp-module="launcher"]>.shell>.head.hero>img[data-main-hero="m"],
+html[data-sho-main-v9="on"]:not([data-lpv-owner="m"]) body[data-lp-module="launcher"]>.shell>.head.hero>img[data-main-hero="z"]{display:block!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"] .module-grid>.tile:is(:nth-child(2),:nth-child(10),:nth-child(12)) .ql-launcher-v2-icon{display:none!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"] .module-grid>.tile:is(:nth-child(2),:nth-child(10),:nth-child(12))>.sym>:not(.ql-launcher-v2-icon){visibility:visible!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>nav.nav[data-sh9-golden-bottom-nav="on"]>button:has(>svg.sho-main-v9-icon)>svg:not(.sho-main-v9-icon){display:none!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>nav.nav[data-sh9-golden-bottom-nav="on"]>button>svg.sho-main-v9-icon{display:block!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>nav.nav[data-sh9-golden-bottom-nav="on"]>button[data-sho-notify-attention="on"]>svg{stroke:#ff4e68!important;color:#ff4e68!important}

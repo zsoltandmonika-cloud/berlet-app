@@ -1,0 +1,10 @@
+{
+  "previewCommit": "4eb0a5678670a28e8fb208d9935ef070552f4319",
+  "previousProduction": "23f68caa11eea69b5c258f23558026c79b7114d3",
+  "scope": "Main Page only",
+  "default": "quietLuxury",
+  "escape": "/berlet-app/sh9/?shoMainTheme=original&shoTheme=original",
+  "reactivate": "/berlet-app/sh9/?shoMainTheme=quietLuxury",
+  "existingHandlers": "unchanged",
+  "silverKnownDifference": "orchid instead of computer"
+}

@@ -293,6 +293,8 @@ nav [data-sho-smart-connect="1"]>span{color:#66e9a4!important;font-weight:750!im
 <script defer src="/berlet-app/sh9/shared/quiet-luxury-universal-dock-v2.js?v=1"></script>
 <link rel="stylesheet" href="./shared/quiet-luxury-launcher-icons-v2.css?v=1">
 <script defer src="./shared/quiet-luxury-launcher-icons-v2.js?v=1"></script>
+<script src="./main-review/main-theme-v9.js?v=1"></script>
+<link rel="stylesheet" href="./main-review/main-v9.css?v=1">
 </head>
 <body data-lp-v2="on" data-lp-module="launcher">
 <main class="shell">
@@ -311,6 +313,8 @@ nav [data-sho-smart-connect="1"]>span{color:#66e9a4!important;font-weight:750!im
 
 <div class="brand"><div class="infinity">∞</div><strong>SHO</strong><small>Smart Hub One</small><em>One Hub · One Family</em></div>
 
+<img hidden class="sho-photo-hero-v9" data-main-hero="m" src="./main-review/assets/sho-hero-rose-gold-reference.webp" width="901" height="373" alt="SHO · Smart Hub One" loading="eager">
+<img hidden class="sho-photo-hero-v9" data-main-hero="z" src="./main-review/assets/sho-hero-silver-reference.webp" width="901" height="373" alt="SHO · Smart Hub One" loading="eager">
 <div class="sho-unified-dock" role="group" aria-label="SHO gyorsvezérlők">
  <div class="sho-dock-cell">
   <button id="profile" class="profile sho-dock-action" type="button" aria-label="Profilváltás">
@@ -368,11 +372,11 @@ nav [data-sho-smart-connect="1"]>span{color:#66e9a4!important;font-weight:750!im
 </div>
 </section>
 <nav class="nav" aria-label="SHO Golden Standard navigáció" data-sh9-golden-bottom-nav="on">
-<button type="button" class="active" id="home" data-sh9-bottom-role="home"><svg viewBox="0 0 24 24"><path d="m3 11 9-8 9 8v10h-7v-7h-4v7H3z"/></svg><span>Kezdőlap</span></button>
-<button type="button" id="ask" data-nav="Ask Léna" data-sh9-bottom-role="ask"><svg viewBox="0 0 24 24"><path d="M20.5 11.3c0 4.5-3.7 8.2-8.2 8.2-1.5 0-3-.4-4.2-1.1L3 20l1.5-4.6A8.25 8.25 0 1 1 20.5 11.3Z"/><path d="M9 11h6"/></svg><span>Kérdezd Lénát</span></button>
+<button type="button" class="active" id="home" data-sh9-bottom-role="home"><svg viewBox="0 0 24 24"><path d="m3 11 9-8 9 8v10h-7v-7h-4v7H3z"/></svg><svg hidden class="sho-main-v9-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span>Kezdőlap</span></button>
+<button type="button" id="ask" data-nav="Ask Léna" data-sh9-bottom-role="ask"><svg viewBox="0 0 24 24"><path d="M20.5 11.3c0 4.5-3.7 8.2-8.2 8.2-1.5 0-3-.4-4.2-1.1L3 20l1.5-4.6A8.25 8.25 0 1 1 20.5 11.3Z"/><path d="M9 11h6"/></svg><svg hidden class="sho-main-v9-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.95L3 21l1.9-5A8.5 8.5 0 1 1 21 11.5Z"/></svg><span>Kérdezd Lénát</span></button>
 <button type="button" id="back" data-sho-smart-connect="1" aria-label="Smart Connect megnyitása" title="Smart Connect"><svg class="sho-sc-taskbar-icon" viewBox="0 0 24 24" fill="none" stroke="#66e9a4" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M22 16.92v3a2 2 0 0 1-2.18 2A19.79 19.79 0 0 1 11.19 18.85a19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.09 4.18 2 2 0 0 1 4.08 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.24a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span style="color:#66e9a4">SC</span></button>
-<button type="button" id="alerts"><svg viewBox="0 0 24 24"><path d="M6 17h12l-2-3V9a4 4 0 0 0-8 0v5zM10 20a2 2 0 0 0 4 0"/></svg><span>Értesítések</span></button>
-<button type="button" id="admin"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m9 2 1 3h4l1-3 3 2-1 3 3 2v4l-3 1 1 3-3-2-2-3h-3l-2 3-3-2 1-3-3-2V9l3-2-1-3z"/></svg><span>Admin</span></button>
+<button type="button" id="alerts"><svg viewBox="0 0 24 24"><path d="M6 17h12l-2-3V9a4 4 0 0 0-8 0v5zM10 20a2 2 0 0 0 4 0"/></svg><svg hidden class="sho-main-v9-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><span>Értesítések</span></button>
+<button type="button" id="admin"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m9 2 1 3h4l1-3 3 2-1 3 3 2v4l-3 1 1 3-3-2-2-3h-3l-2 3-3-2 1-3-3-2V9l3-2-1-3z"/></svg><svg hidden class="sho-main-v9-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2h.1a2 2 0 0 1 2 2v.2a2 2 0 0 0 1 1.73l.43.25a2 2 0 0 0 2 0l.18-.1a2 2 0 0 1 2.73.73l.2.35a2 2 0 0 1-.73 2.73l-.18.1a2 2 0 0 0-1 1.73v.5a2 2 0 0 0 1 1.73l.18.1a2 2 0 0 1 .73 2.73l-.2.35a2 2 0 0 1-2.73.73l-.18-.1a2 2 0 0 0-2 0l-.43.25a2 2 0 0 0-1 1.73V20a2 2 0 0 1-2 2h-.2a2 2 0 0 1-2-2v-.2a2 2 0 0 0-1-1.73l-.43-.25a2 2 0 0 0-2 0l-.18.1a2 2 0 0 1-2.73-.73l-.2-.35a2 2 0 0 1 .73-2.73l.18-.1a2 2 0 0 0 1-1.73v-.5a2 2 0 0 0-1-1.73l-.18-.1a2 2 0 0 1-.73-2.73l.2-.35a2 2 0 0 1 2.73-.73l.18.1a2 2 0 0 0 2 0l.43-.25a2 2 0 0 0 1-1.73V4a2 2 0 0 1 2-2Z"/><circle cx="12" cy="12" r="3"/></svg><span>Admin</span></button>
 </nav>
 </main>
 <!-- OTA modal is a top-level layer, outside the clipped/isolated hero. -->
