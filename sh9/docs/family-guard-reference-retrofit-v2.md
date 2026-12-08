@@ -37,3 +37,6 @@ V12: user-supplied close-up reference rounded solid front-facing bus, single wid
 
 
 V13: portrait Quiet Luxury map-first compact controls requested by owner. Quick Launch 48→42px, bottom dock 54→46px, address input/button height 40→36px with reduced tray padding, map top margin 4→2px. Map control stack 68×32px right 2px, top 3/37/71px; zoom column moved above search and slimmed. Native functions, approved Smart Match and original/fullscreen layouts untouched. Expected ~22px additional map height before live measurements. V12 focused QA 48002694695: 470 passed, 18 compactMatch checks failed in simple synthetic state; still unresolved. V13 QA and publication not yet verified.
+
+
+V14: common three-state glossy RAG material, remove exact duplicated urgency words from the secondary note only in valid Quiet Luxury RAG states (retain meaningful schedule detail), align status capsule at bottom of time row. Neutralize good Energy tile border only, leave meaningful warning states and icon colors. Lower dock contents down; 32px address controls and explicit normal-mode dock adjacency, typing unaffected. V13 QA 482 pass/24 fail (6 search height, 18 compactMatch); revised V14 not yet verified. No change to urgency calculation or GPS.

@@ -97,7 +97,9 @@ async function run(browser,id,file,width,height,profile,theme){
        const tram=q('.hh-smm-tram-icon-v3 svg');checks.compactTramGlyph=!visible(tram)||(r(tram).w<=23&&r(tram).h<=23);
        checks.compactQuickLaunch=visible(quick)&&r(quick).h<=43;
        checks.compactGlobalDock=visible(nav)&&r(nav).h<=47;
-       checks.compactSearch=visible(search)&&r(search).h<=43;
+       checks.compactSearch=visible(search)&&r(search).h<=38;
+       checks.searchMeetsDock=Math.abs(r(search).bottom-r(nav).y)<=2;
+       const energy=q('#guardianHealthCardV845');if(energy?.dataset.rag==='good')checks.energyNeutralBorder=getComputedStyle(energy).borderTopColor===getComputedStyle(cells.find(n=>n!==energy)).borderTopColor;
        checks.mapQuickGap=getComputedStyle(q('.map-card')).marginTop==='2px';
        checks.noHeaderDeadSpace=visible(quick)&&r(quick).y-r(pack).bottom<=12;
        checks.nativeProfileDelegation=!!q('#guardianProfileSwitch')&&!visible(q('#guardianProfileSwitch'))&&!!quick?.querySelector('#sh9LauncherProfileV1');
@@ -116,6 +118,7 @@ async function run(browser,id,file,width,height,profile,theme){
          sample.dataset.urgency=urgency;sample.dataset.departureDetail=detail;status.textContent=label;note.textContent=detail==='on'?'Menetrendi információ':'';
          const b=r(sample),f=r(foot),st=r(status),l=r(left),rt=r(right),t=r(tram);
          const key=urgency+detail;
+         checks['ragGlass_'+key]=getComputedStyle(status).backgroundImage.includes('linear-gradient')&&getComputedStyle(status).boxShadow.includes('inset');
          checks['statusCentered_'+key]=visible(status)&&Math.abs(center(st)-center(b))<=2&&getComputedStyle(foot).position==='static'&&contains(b,st);
          const ll=r(sq('.hh-smm-bus-label-v2')),rl=r(sq('.hh-smm-departure-label-v1'));
          checks['statusNoOverlap_'+key]=st.y>=t.bottom-1&&Math.max(l.right,ll.right)<=st.x+1&&st.right<=Math.min(rt.x,rl.x)+1&&contains(b,l)&&contains(b,rt)&&contains(b,t)&&contains(b,ll)&&contains(b,rl);
