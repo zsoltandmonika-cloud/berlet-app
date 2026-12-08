@@ -105,3 +105,13 @@ html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"] body[data-lp-
  html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"] body[data-lp-v2="on"][data-lp-module="nutrition"] #balanceCard .hh-showcase-stage-v1202{margin-top:-52px!important}
  html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"] body[data-lp-v2="on"][data-lp-module="nutrition"] #balanceCard .hh-water.glass{background-position:center 112px,center,center!important}
 }
+
+/* Hide redundant hydration kicker; reclaim its space without touching artwork or logic. */
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"] body[data-lp-v2="on"][data-lp-module="nutrition"] #balanceCard .hh-hydration-showcase-v1202 .hh-showcase-kicker-v1202{display:none!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"] body[data-lp-v2="on"][data-lp-module="nutrition"] #balanceCard .hh-hydration-showcase-v1202 .hh-showcase-header-v1202 h3{margin-top:0!important}
+@media(max-width:700px){
+ html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"] body[data-lp-v2="on"][data-lp-module="nutrition"] #balanceCard .hh-water.glass{background-position:center 87px,center,center!important}
+}
+@media(max-width:365px){
+ html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"] body[data-lp-v2="on"][data-lp-module="nutrition"] #balanceCard .hh-water.glass{background-position:center 97px,center,center!important}
+}
