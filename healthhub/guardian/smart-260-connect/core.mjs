@@ -11,7 +11,7 @@ const DEFAULT=Object.freeze({
  targetStop:"Váradi utca",targetAfterStop:"Citronella utca",targetRoute:"260",targetHeadsign:"Harsánylejtő",
  feederRoutes:["17","19","41"],startHour:13,endHour:19,
  originWalkMin:10,originSafetyMin:1,transferWalkMin:2,transferSafetyMin:1,
- maxWaitMin:3,maxTransferMeters:350,destinationTransitStop:"Citronella utca",destinationWalkMin:10
+ maxWaitMin:5,maxTransferMeters:350,destinationTransitStop:"Citronella utca",destinationWalkMin:10
 });
 const clean=s=>String(s??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"")
  .toLocaleLowerCase("hu-HU").replace(/[^\p{L}\p{N}]+/gu," ").trim();
