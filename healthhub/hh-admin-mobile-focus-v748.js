@@ -14,6 +14,7 @@ const CATEGORIES=[
  {id:'architecture',title:'📐 Rendszerterv',note:'Grand Design és Project Control'},
  {id:'recovery',title:'🛡️ Biztonság',note:'Mentések és helyreállítás'},
  {id:'sound',title:'🎛️ Hangok · Sound Studio',note:'SHO Sound Studio · hangerők, némítás és hangpróbák'},
+ {id:'theme',title:'🎨 SHO Theme Studio',note:'Megjelenés és témák · Rose Gold / Silver · Original Standard'},
  {id:'other',title:'⚙️ Egyéb',note:'A meglévő további beállítások'}
 ];
 let selected='registry',mountedRoot=null,lastTouchScroll=0,lastRegistryLoad=0;
@@ -36,6 +37,8 @@ function style(){
  css.push('#'+ID+' button[data-group="architecture"]{background:#29496d;border-color:#9ebde5}');
  css.push('#'+ID+' button[data-group="recovery"]{background:#53422e;border-color:#d6bc88}');
   css.push('#'+ID+' button[data-group="sound"]{background:linear-gradient(115deg,#513461,#293d69);border-color:#efb4e5}');
+ css.push('#'+ID+' button[data-group="theme"]{background:linear-gradient(115deg,#503539,#39282b);border-color:#e5ae98}');
+ css.push('#healthSubContent #hhThemeStudioPreviewV1{padding:14px;border:1px solid #b7796c;border-radius:16px;background:#39282b;color:#fff3ec}#hhThemeStudioPreviewV1 a{color:#fff3ec}');
  css.push('#'+ID+' button[data-group="other"]{background:#32455e;border-color:#a6b8cf}');
  css.push('#'+ID+' button[aria-pressed="true"]{outline:2px solid #f1e6fa;outline-offset:1px;box-shadow:0 0 0 4px #dc9fea30}');
  // v822: direct actions must not shrink into tall, unreadable slivers.
@@ -56,7 +59,7 @@ function style(){
   css.push('#'+ID+' .hhRegistryActionV809 button{background:#663c70;min-height:46px;color:#fff}');
   css.push('#'+ID+' .hhRegistryActionV809[hidden]{display:none!important}');
  css.push('html[data-hh-inline-admin="yes"] #'+ROOT+' .hhAdminGroupLabelV745{margin:2px 0 0!important;padding:13px!important}');
- const colors={architecture:['#203b65','#33578a'],cloud:['#104254','#256b78'],data:['#3c305b','#655183'],recovery:['#4c402f','#7a633f'],sound:['#4b2f60','#875a8c'],other:['#2b3a4e','#52647c']};
+ const colors={architecture:['#203b65','#33578a'],cloud:['#104254','#256b78'],data:['#3c305b','#655183'],recovery:['#4c402f','#7a633f'],sound:['#4b2f60','#875a8c'],theme:['#503539','#b7796c'],other:['#2b3a4e','#52647c']};
  for(const group of CATEGORIES.filter(g=>g.id!=='devices'&&g.id!=='registry')){
   const c=colors[group.id];
   css.push('#hhAdminGroup'+group.id+'V745{background:linear-gradient(125deg,'+c[0]+','+c[1]+')!important;border-color:'+c[1]+'!important}');
@@ -161,6 +164,12 @@ function select(group,scroll){
   }else{
    help('⚠️ A Sound Studio nem töltődött be. Frissítsd a HealthHub oldalt; a többi Admin-funkció változatlan.');
   }
+ }
+ if(group==='theme'){
+  let studio=q('hhThemeStudioPreviewV1');
+  if(!studio){w.HH_UNIFIED_ADMIN_V745?.layout?.();studio=q('hhThemeStudioPreviewV1');}
+  if(studio){if(scroll)studio.scrollIntoView?.({behavior:'smooth',block:'nearest'});help('✓ SHO Theme Studio · nyisd meg a külön előnézetet. Az éles téma változatlan.');}
+  else help('A Theme Studio panel még nem töltődött be. Közvetlenül elérhető a külön Theme Studio weboldalon.');
  }
  // Category selection never jumps to the top of the long Admin page.
  if(changed&&group==='registry'&&Date.now()-lastRegistryLoad>12000){
