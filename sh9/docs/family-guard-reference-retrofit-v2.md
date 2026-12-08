@@ -61,3 +61,6 @@ V20: user-requested resting search height 25→26px and bottom edge 1px lower (5
 
 
 V21: user-requested resting search height 26→28px and bottom edge 2px lower (56→54px inset). Upper edge, focused search and all other controls unchanged. QA expectations updated; publication/device verification pending.
+
+
+V22: user-requested resting search height 28→29px and bottom edge 1px lower (54→53px inset). Upper edge, focused search and all other controls unchanged. QA expectations updated; publication/device verification pending.

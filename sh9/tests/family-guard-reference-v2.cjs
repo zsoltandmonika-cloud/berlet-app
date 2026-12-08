@@ -97,8 +97,8 @@ async function run(browser,id,file,width,height,profile,theme){
        const tram=q('.hh-smm-tram-icon-v3 svg');checks.compactTramGlyph=!visible(tram)||(r(tram).w<=23&&r(tram).h<=23);
        checks.compactQuickLaunch=visible(quick)&&r(quick).h<=43;
        checks.compactGlobalDock=visible(nav)&&r(nav).h<=47;
-       checks.compactSearch=visible(search)&&Math.abs(r(search).h-28)<=1;
-       checks.searchRaised8px=Math.abs(r(nav).y-r(search).bottom-8)<=2;
+       checks.compactSearch=visible(search)&&Math.abs(r(search).h-29)<=1;
+       checks.searchRaised7px=Math.abs(r(nav).y-r(search).bottom-7)<=2;
        const energy=q('#guardianHealthCardV845');if(energy?.dataset.rag==='good')checks.energyNeutralBorder=getComputedStyle(energy).borderTopColor===getComputedStyle(cells.find(n=>n!==energy)).borderTopColor;
        checks.mapQuickGap=getComputedStyle(q('.map-card')).marginTop==='0px';
        const rail=q('#guardianMap .maplibregl-ctrl-bottom-right'),group=rail?.querySelector('.maplibregl-ctrl-group');
