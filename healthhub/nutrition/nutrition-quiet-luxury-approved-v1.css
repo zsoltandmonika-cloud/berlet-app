@@ -95,3 +95,13 @@ html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"] body[data-lp-
 html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"] body[data-lp-v2="on"][data-lp-module="nutrition"] #balanceCard .hh-glass-plus-v1202{background:var(--sho-bar-material)!important;border-color:var(--sho-bar-edge)!important;color:var(--ql-highlight)!important;box-shadow:0 0 12px color-mix(in srgb,var(--ql-glow) 45%,transparent),inset 0 1px #ffffff48!important}
 html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"] body[data-lp-v2="on"][data-lp-module="nutrition"] #balanceCard .hh-glass-label-v1202{color:var(--ql-text)!important;background:var(--sho-bar-material)!important;border-radius:999px;box-shadow:0 0 7px color-mix(in srgb,var(--ql-glow) 28%,transparent)!important;text-shadow:none!important}
 @media(prefers-reduced-transparency:reduce){html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"] body[data-lp-v2="on"][data-lp-module="nutrition"] #balanceCard .hh-water.glass,html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"] body[data-lp-v2="on"][data-lp-module="nutrition"] #balanceCard .hh-showcase-summary-v1202,html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"] body[data-lp-v2="on"][data-lp-module="nutrition"] #balanceCard #hhShowcaseGoalDetailsV1202{background:var(--ql-bg)!important}}
+
+/* Mobile hydration: reclaim empty space above the artwork; preserve pitcher/glass sizing, water animation and carrier snap. */
+@media(max-width:700px){
+ html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"] body[data-lp-v2="on"][data-lp-module="nutrition"] #balanceCard .hh-showcase-stage-v1202{margin-top:-32px!important}
+ html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"] body[data-lp-v2="on"][data-lp-module="nutrition"] #balanceCard .hh-water.glass{background-position:center 112px,center,center!important}
+}
+@media(max-width:365px){
+ html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"] body[data-lp-v2="on"][data-lp-module="nutrition"] #balanceCard .hh-showcase-stage-v1202{margin-top:-22px!important}
+ html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"] body[data-lp-v2="on"][data-lp-module="nutrition"] #balanceCard .hh-water.glass{background-position:center 122px,center,center!important}
+}
