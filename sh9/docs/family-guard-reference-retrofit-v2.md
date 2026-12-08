@@ -52,3 +52,6 @@ V17: user-requested larger lower captions 8→11px, map top margin 2→0px; rest
 
 
 V18: owner-requested narrower/smaller right-hand MapLibre zoom/compass stack, group width 32→28px, button height 30→27px, bottom inset 44→52px (8px up). Existing MapLibre behavior, colors and full-screen/original views retained. Offline geometry assertion conditional on actual controls being present; real map/device validation pending. V17 caption and search adjustments retained.
+
+
+V19: user-requested resting search height 24→25px and bottom edge 1px lower (58→57px inset). Upper edge unchanged; focused search and all other controls unchanged. QA expectations updated; publication/device verification pending.
