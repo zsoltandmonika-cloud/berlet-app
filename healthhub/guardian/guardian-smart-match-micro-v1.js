@@ -143,6 +143,7 @@
    tram.hidden=!showTram;
    display.dataset.tramConnection=showTram?"on":"off";
    tramLine.textContent=showTram?connection[1]:"";
+   if(showTram)tram.dataset.line=connection[1];else delete tram.dataset.line;
    tramTime.textContent=showTram?connection[2]:"";
    tram.setAttribute("aria-label",showTram?connection[1]+"-es villamos, indulás "+connection[2]:"");
    display.dataset.departureDetail=promote&&(secondary||(!showTram&&matched))?"on":"off";
@@ -181,13 +182,20 @@
    return true;
   }
   new MutationObserver(update).observe(d.documentElement,{attributes:true,attributeFilter:["data-guardian-profile","data-sho-quiet-luxury"]});
-  if(!attach()){
-   const transit=d.getElementById("hhTransitPanel");
-   if(transit){
-    const watcher=new MutationObserver(()=>{if(attach())watcher.disconnect()});
-    watcher.observe(transit,{childList:true,subtree:true});
-   }
+  attach();
+  // Rebind after native pin reconstruction, and resync on foreground return.
+  // Never synthesize a route number: the current pin is the sole source.
+  const transit=d.getElementById("hhTransitPanel");
+  if(transit){
+   const watcher=new MutationObserver(()=>{
+    if(d.getElementById(SOURCE)!==observed)attach();
+   });
+   watcher.observe(transit,{childList:true,subtree:true});
   }
+  function resync(){if(attach())update()}
+  w.addEventListener("hh-smart-match-pin-rendered-v1",resync);
+  w.addEventListener("pageshow",resync);
+  d.addEventListener("visibilitychange",()=>{if(!d.hidden)resync()});
   // Existing pin owns the schedule and can now activate its same cached data
   // when this read-only hero screen is on screen.
   // Pure layout adaptation within the existing fixed-size header cell.
