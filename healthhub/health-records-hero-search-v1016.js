@@ -58,7 +58,7 @@
   if(!medications||d.documentElement.dataset.shoQuietLuxury!=='on'){if(medicationArt?.isConnected)medicationArt.remove();return}
   if(!medicationArt){
    medicationArt=new Image();medicationArt.className='hhMedHeroArtV1024';medicationArt.alt='';medicationArt.setAttribute('aria-hidden','true');
-   medicationArt.onload=schedule;medicationArt.src='./assets/quiet-luxury/medications-hero-rose-gold-v1.webp?v=1024-ad2dec9';
+   medicationArt.onload=schedule;medicationArt.src='./assets/quiet-luxury/medications-hero-rose-gold-v2.png?v=1025-1a6357c';
   }
   if(medicationArt.complete&&medicationArt.naturalWidth>0&&medicationArt.parentNode!==hero)hero.appendChild(medicationArt);
  }

@@ -207,3 +207,7 @@ html[data-sho-quiet-luxury="on"] #healthSection.page.on[data-hh-med-hero-v1024="
 html[data-sho-quiet-luxury="on"] #healthSection.page.on[data-hh-med-hero-v1024="on"] #healthSubContent .hhMeds1018 .hhRsmHeading{margin:0 0 4px!important}
 html[data-sho-quiet-luxury="on"] #healthSection.page.on[data-hh-med-hero-v1024="on"] #healthSubContent .hhMeds1018 .hhRsmChips{flex-wrap:nowrap!important;padding:0 1px 2px!important;margin:0!important;scrollbar-width:none!important}
 html[data-sho-quiet-luxury="on"] #healthSection.page.on[data-hh-med-hero-v1024="on"] #healthSubContent .hhMeds1018 .hhRsmTrack{margin-top:0!important}
+
+/* V1025 · Clean medication hero. The existing dock retains its native Back and Admin actions. */
+html[data-sho-quiet-luxury="on"] #healthSection.page.on[data-hh-med-hero-v1024="on"]:has(#sh9GlobalNavV24>[data-ql-dock-role="back"]) .healthSubHero .backBtn{display:none!important;visibility:hidden!important;pointer-events:none!important}
+html[data-sho-quiet-luxury="on"] #healthSection.page.on[data-hh-med-hero-v1024="on"]:has(#sh9GlobalNavV24>[data-ql-dock-role="admin"]) .healthSubHero .healthSubAction{display:none!important;visibility:hidden!important;pointer-events:none!important}
