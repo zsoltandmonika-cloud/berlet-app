@@ -136,6 +136,34 @@ function readPin(){
   return items.find(x=>x.id==="home-citronella-260")||MONIKA_DEFAULT;
  }catch(_){return MONIKA_DEFAULT}
 }
+// Quick reverse uses the same saved profile-bound route pair as the full page.
+function quickReverseTarget(item){
+ if(!item||item.profile!==activeProfile())return null;
+ const id=item.reverseId||(item.id==="monika-260"?"monika-home-to-office":
+  ["monika-home-to-office","home-citronella-260"].includes(item.id)?"monika-260":null);
+ if(!id||id===item.id||!/^[\w-]{1,90}$/.test(id))return null;
+ try{
+  const list=JSON.parse(localStorage.getItem(item.profile==="monika"?STORAGE:Z_STORAGE)||"[]");
+  const target=Array.isArray(list)&&list.find(x=>x&&x.id===id&&x.profile===item.profile);
+  if(target)return target;
+  if(item.profile==="monika"){
+   if(id===OFFICE_TO_HOME.id)return OFFICE_TO_HOME;
+   if(id===HOME_TO_OFFICE.id)return HOME_TO_OFFICE;
+  }
+ }catch(_){}
+ return null;
+}
+function quickReverse(){
+ const target=quickReverseTarget(state.item);
+ if(!target)return;
+ try{
+  localStorage.setItem(target.profile==="monika"?ACTIVE:Z_ACTIVE,target.id);
+  if(target.profile==="monika")localStorage.setItem(AUTO_KEY,"off");
+ }catch(_){return;}
+ // The existing manual route policy prevents GPS from immediately undoing the tap.
+ if(target.profile==="monika"){syncSavedSelection();state.autoEnabled=false;state.autoId=null;state.confirmedZone=null;state.pendingZone=null;state.pendingFixTs=0;paintSwitch("KI · kézi irányváltás");}
+ refresh({force:true});
+}
 function stageText(item){
  if(!item)return"Kitűzhető útvonal";
  return (item.title||"Smart Match").replace(/^(?:Mónika|Zsolt)\s*·\s*/,"").slice(0,48);
@@ -285,6 +313,9 @@ function departureUrgency(now,leaveMs,safetyMin,departMs){
 function setView({time,note,title,status,link,urgency="unknown",busStopId=null,busDeparture=null,elastic=null}){
  const card=document.getElementById(HOST_ID);if(!card)return;
  card.dataset.state=status||"idle";
+ const opposite=quickReverseTarget(state.item);
+ card.dataset.quickReverseId=opposite?.id||"";
+ card.dataset.quickReverseTitle=opposite?stageText(opposite):"";
  card.dataset.urgency=status==="ready"?urgency:"unknown";
  card.dataset.elastic=elastic?"on":"off";
  card.dataset.elasticSource=elastic?.source||"";
@@ -588,6 +619,7 @@ function refresh({force=false}={}){
  else renderClock();
 }
 function start(){
+ window.addEventListener("hh-smart-match-quick-reverse-v1",quickReverse);
  const card=createCard();
  const toggle=switchButton();
  dock(card);
