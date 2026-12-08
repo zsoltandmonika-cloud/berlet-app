@@ -160,7 +160,7 @@
    const urgency=valid&&["green","amber","red"].includes(source.dataset.urgency)?source.dataset.urgency:"unknown";
    display.dataset.urgency=urgency;
    statusPill.hidden=!(ql&&valid&&urgency!=="unknown");
-   statusPill.textContent={green:"Időben vagy",amber:"Indulj",red:"Késésben vagy",unknown:""}[urgency];
+   statusPill.textContent={green:"Időben vagy",amber:"Indulj most",red:"Késésben vagy",unknown:""}[urgency];
    const urgencyText={green:"Kényelmes indulás",amber:"Indulj most",red:"Várhatóan lekésted",unknown:"Indulási tartalék nem ismert"}[urgency];
    display.querySelector(".hh-smm-source-v2").textContent=urgency==="amber"?"INDULJ MOST":urgency==="red"?"VÁRHATÓAN KÉSŐ":"BKK MENETREND";
    if(valid)display.title+=" · "+urgencyText;
