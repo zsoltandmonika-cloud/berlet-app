@@ -82,3 +82,6 @@ V27: owner designated middle Quick Launch bar as canonical per-profile glass ref
 
 
 V28: thinner canonical Quick Launch and global dock rim (1.5→1px); soften shared inset rim and glow without changing gradient, direction, dimensions, or profile hues. All V27 matched surfaces use the same refined shadow. Publication and mobile verification pending.
+
+
+V29: Rose Gold shared material key light moved from 17% to 50% at top; complementary bottom reflected glow from 78% to 50% for a symmetric vertical lighting axis. Preserve existing color stops, intensity, shadow token, rim thickness, geometry and Platinum Silver palette. All V27 matched surfaces inherit the same source. Publication/device verification pending.

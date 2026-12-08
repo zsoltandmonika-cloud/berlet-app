@@ -2,7 +2,7 @@
 html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"]:not([data-sh9-transit="on"])[data-guardian-profile="m"]{
  --ql-bg:#40282A;--ql-surface:#80504F;--ql-primary:#F1B3A2;--ql-highlight:#FFF0E8;--ql-edge:#FFC6B2;--ql-glow:#FFAD97;--ql-text:#FFF5EF;--ql-muted:#F5D0C6;
  --sho-card-glass:radial-gradient(ellipse at 12% 0%,#FFD6CA80,transparent 46%),radial-gradient(ellipse at 78% 100%,#FFC0AB70,transparent 48%),linear-gradient(150deg,#97615F,#4B302F 50%,#694442 82%,#BB7F72);
- --sho-bar-surface:radial-gradient(ellipse at 17% 0%,#FFD6CA95,transparent 42%),radial-gradient(ellipse at 78% 100%,#FFC0AB85,transparent 48%),linear-gradient(180deg,#A56A64,#503230 48%,#694440 82%,#B8796D);
+ --sho-bar-surface:radial-gradient(ellipse at 50% 0%,#FFD6CA95,transparent 42%),radial-gradient(ellipse at 50% 100%,#FFC0AB85,transparent 48%),linear-gradient(180deg,#A56A64,#503230 48%,#694440 82%,#B8796D);
  --sho-bar-edge:#FFD1BD;--ql-shadow:inset 0 1px 2px #FFF1E9, inset 0 -2px 6px #FFAD9766,0 0 8px #FFAD9733,0 4px 10px #0006;--sho-bar-shadow:var(--ql-shadow);
 }
 html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"][data-ql-family-ready="on"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"]{--fgp-panel:var(--sho-card-glass);--fgp-card:var(--sho-card-glass);--fgp-deep:var(--sho-card-glass);--fgp-input:var(--sho-card-glass);--fgp-control:var(--sho-bar-surface);--bkkc-grad:var(--sho-card-glass);--bkkc-edge:var(--ql-edge);--bkkc-tap:var(--sho-bar-surface)}

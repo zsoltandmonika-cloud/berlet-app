@@ -105,6 +105,7 @@ async function run(browser,id,file,width,height,profile,theme){
        const referenceGlass=getComputedStyle(q('#sh9UnifiedGlassDockV34'));
        const matchedSurfaces=[q('#guardianDevicePackLogoV1054'),nav,search,q('#guardianMapSearchInputV819'),...cells,...search.querySelectorAll('.hh-map-search-row-v819>button:not(.listening)')];
        checks.quickLaunchMaterialMatch=referenceGlass.backgroundImage!=='none'&&matchedSurfaces.every(n=>n&&getComputedStyle(n).backgroundImage===referenceGlass.backgroundImage);
+       if(document.documentElement.dataset.guardianProfile==='m')checks.centeredRoseGoldLight=/ellipse at 50% 0%/.test(referenceGlass.backgroundImage)&&/ellipse at 50% 100%/.test(referenceGlass.backgroundImage);
        checks.quickLaunchShadowMatch=matchedSurfaces.every(n=>n&&getComputedStyle(n).boxShadow===referenceGlass.boxShadow);
        checks.thinDockRim=[quick,nav].every(n=>parseFloat(getComputedStyle(n).borderTopWidth)<=1);
        const rail=q('#guardianMap .maplibregl-ctrl-bottom-right'),group=rail?.querySelector('.maplibregl-ctrl-group');
