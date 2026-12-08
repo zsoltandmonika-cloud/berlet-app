@@ -30,7 +30,7 @@ html[data-hh-dock-prepaint] .hhBottomNav :is(a,button){
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#09182d"><meta name="robots" content="noindex,nofollow">
 <title>HealthHub · Nutrition · Kedvencek</title>
-<link rel="preload" as="image" href="./healthhub-nutrition-lena-buddy-approved.webp" type="image/webp" fetchpriority="high">
+<link rel="preload" as="image" href="./sho-nutrition-hero-approved-v1.webp?v=1" type="image/webp" fetchpriority="high">
 <style>
 :root{color-scheme:dark;--ink:#f3f8ff;--soft:#aec3dc;--accent:#70bdff;--accentWash:rgba(80,164,255,.18);--line:rgba(175,212,253,.24);--good:#83eab3;--warn:#ffd18e;--bad:#ff8da3;font-family:Inter,"Segoe UI",Roboto,system-ui,sans-serif}
 :root[data-profile="monika"]{--accent:#f9a6d3;--accentWash:rgba(249,122,189,.18)}
@@ -200,6 +200,14 @@ body[data-sh9-golden-three="on"] #nutritionGoldenHeroHost > #sh9LauncherProfileV
 <link rel="stylesheet" href="/berlet-app/sh9/shared/quiet-luxury-universal-dock-v2.css?v=2">
 <script defer src="/berlet-app/sh9/shared/quiet-luxury-universal-dock-v2.js?v=1"></script>
 <link rel="stylesheet" href="./nutrition-quiet-luxury-approved-v1.css?v=14-quick-entry-3d">
+<style id="hh-nutrition-hero-prepaint-v1">
+/* Only the approved V23 asset may paint in Quiet Luxury; original mode remains reversible. */
+html[data-sho-quiet-luxury="on"] #nutritionApprovedHero.hero.hh-nutrition-approved{background:var(--ql-bg,#191417) none!important;aspect-ratio:1671/941!important;box-shadow:none!important;outline:0!important}
+html[data-sho-quiet-luxury="on"] #nutritionApprovedHero>.ql-complex-art{display:none!important}
+html[data-sho-quiet-luxury="on"]:not([data-ql-nutri-hero="ready"]) #nutritionApprovedHero.hero.hh-nutrition-approved::before{content:"";display:block!important;position:absolute;inset:0;background:url("./sho-nutrition-hero-approved-v1.webp?v=1") center/cover no-repeat!important;filter:grayscale(.88) saturate(.85) contrast(1.02);pointer-events:none;z-index:1}
+html[data-sho-quiet-luxury="on"]:is([data-profile="monika"],[data-profile="m"],:not([data-profile])[data-ql-complex-owner="m"],:not([data-profile])[data-sh9-golden-profile="m"]):not([data-ql-nutri-hero="ready"]) #nutritionApprovedHero.hero.hh-nutrition-approved::before{filter:none}
+html[data-sho-quiet-luxury="on"][data-ql-nutri-hero="ready"] #nutritionApprovedHero.hero.hh-nutrition-approved::before{display:none!important}
+</style>
 <script defer src="./nutrition-quiet-luxury-approved-v1.js?v=3-native-rag"></script>
 </head>
 <body data-lp-v2="on" data-lp-module="nutrition">
