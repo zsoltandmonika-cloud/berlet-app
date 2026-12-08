@@ -92,3 +92,6 @@ Owner explicitly requested removing the retired presentation, not merely hiding 
 
 
 V31: user-requested single-unit search matching Quick Launch. Replaced the prior compact search overrides in place; one 42px shared height token, same radius, rim, glass and shadow, transparent borderless inner controls with 1px shared dividers. Existing portal aligns resting search to the measured Quick Launch width/x on mobile and retains keyboard positioning; zoom rail raised 11px to avoid overlap. Original and transit presentation unchanged. Tests now check actual equality and transparent inner components instead of obsolete individually glassed buttons. No new stylesheet. Syntax check and browser QA pending; startup concealment and palette consolidation are separate open issues.
+
+
+V32: mobile portrait status tiles 48→42px, use existing Quick Launch height token for both grid rows and all ten cards. Glyph dimensions scaled by 42/48 (20→17.5px, Bluetooth holder 22→19.25px, Bluetooth SVG 18→15.75px, battery 15×9→13.125×7.875px). Keep text, state sources, layout outside status grid and desktop unchanged. Expected 12px vertical map space gain. Browser QA pending.

@@ -89,7 +89,8 @@ async function run(browser,id,file,width,height,profile,theme){
       finally{if(wasReady!==null)root.setAttribute('data-ql-family-ready',wasReady)}
       checks.noLegacyHeroAfterReady=getComputedStyle(hero).backgroundImage==='none'&&getComputedStyle(hero,'::before').display==='none'&&getComputedStyle(hero,'::after').display==='none'&&!q('.guardian-hero-monitor')&&!q('.guardian-hero-overlay')&&!q('.fg-brand-image-v1056')&&getComputedStyle(q('.shell')).opacity==='1';
       if(innerWidth<=600){const quick=q('#sh9UnifiedGlassDockV34'),search=q('#guardianMapSearchV819'),nav=q('#sh9GlobalNavV24');
-       checks.compactStatusTiles=cells.every(t=>visible(t)&&Math.abs(r(t).h-48)<=1);
+       checks.compactStatusTiles=cells.every(t=>visible(t)&&Math.abs(r(t).h-r(quick).h)<=1&&Math.abs(r(t).h-42)<=1);
+       checks.compactStatusGlyphs=cells.flatMap(t=>[...t.querySelectorAll('.hh-guardian-icon-v845,.hh-device-pack-signal-v1053 svg,.ql-extra-tile svg')]).every(n=>!visible(n)||r(n).h<=18.5);
        const expand=q('#guardianMapSizeToggleV864'),follow=q('#guardianFollow');
        checks.oneExpandSurface=visible(expand)&&getComputedStyle(expand).backgroundImage==='none'&&getComputedStyle(expand,'::before').backgroundImage===getComputedStyle(q('#sh9GlobalNavV24')).backgroundImage;
        checks.expandCornerInset=visible(expand)&&getComputedStyle(expand).top==='2px'&&getComputedStyle(expand).left==='2px';
