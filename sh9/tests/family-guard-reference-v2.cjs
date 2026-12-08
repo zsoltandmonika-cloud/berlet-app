@@ -123,6 +123,7 @@ async function run(browser,id,file,width,height,profile,theme){
          const ll=r(sq('.hh-smm-bus-label-v2')),rl=r(sq('.hh-smm-departure-label-v1'));
          checks['statusNoOverlap_'+key]=st.y>=t.bottom-1&&Math.max(l.right,ll.right)<=st.x+1&&st.right<=Math.min(rt.x,rl.x)+1&&contains(b,l)&&contains(b,rt)&&contains(b,t)&&contains(b,ll)&&contains(b,rl);
          checks['threeColumns_'+key]=Math.abs(center(t)-center(b))<=2&&Math.abs(l.y-rt.y)<=2&&Math.abs(ll.y-rl.y)<=2;
+         const tn=sq('.hh-smm-tram-copy-v3 strong'),tt=sq('.hh-smm-tram-copy-v3 span'),ti=r(sq('.hh-smm-tram-icon-v3')),nr=r(tn),tr=r(tt);checks['tramSingleRow_'+key]=contains(t,nr)&&contains(t,ti)&&contains(t,tr)&&nr.right<=ti.x+1&&ti.right<=tr.x+1&&Math.abs(nr.y+nr.h/2-tr.y-tr.h/2)<=2&&parseFloat(getComputedStyle(tt).fontSize)>=16;
          checks['compactMatch_'+key]=r(host).h<=(detail==='on'?140:130)+1&&contains(b,st)&&contains(b,l)&&contains(b,rt)&&contains(b,ll)&&contains(b,rl)&&(!note.textContent||contains(b,r(note)));
          const glyph=n=>getComputedStyle(n,'::before').maskImage;
          sample.dataset.qlOrigin='home';const homeGlyph=glyph(right);

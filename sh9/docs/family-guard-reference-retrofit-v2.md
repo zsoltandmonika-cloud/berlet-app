@@ -40,3 +40,6 @@ V13: portrait Quiet Luxury map-first compact controls requested by owner. Quick 
 
 
 V14: common three-state glossy RAG material, remove exact duplicated urgency words from the secondary note only in valid Quiet Luxury RAG states (retain meaningful schedule detail), align status capsule at bottom of time row. Neutralize good Energy tile border only, leave meaningful warning states and icon colors. Lower dock contents down; 32px address controls and explicit normal-mode dock adjacency, typing unaffected. V13 QA 482 pass/24 fail (6 search height, 18 compactMatch); revised V14 not yet verified. No change to urgency calculation or GPS.
+
+
+V15 user annotation: tram number placed before tram icon, departure time larger (16–20px), all on one row inside same 27px capsule. Lower dock contents bottom-aligned without resizing the dock. Existing status, route data, map, and approved bus/home icons unchanged. V14 focused QA failed (details not yet reviewed); V15 publication and geometry verification pending.
