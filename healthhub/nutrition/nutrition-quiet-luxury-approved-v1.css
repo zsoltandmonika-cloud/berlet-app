@@ -1,5 +1,5 @@
-/* Nutrition Golden Standard V23. No change to native data, RAG, photo art, hydration or layout geometry. */
-#qlNutriHeroArtV1,#qlNutriBuddyV1,#qlNutriHeroSampleV1{display:none}
+#qlNutriHeroArtV1,#qlNutriHeroSampleV1{display:none}
+/* Nutrition Golden Standard V23. Original live RAG source, no changes to calculation or diary. */
 html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"]{--nutrition-hero-filter:grayscale(.88) saturate(.85) contrast(1.02)}
 html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"]:is([data-profile="monika"],[data-profile="m"],:not([data-profile])[data-ql-complex-owner="m"],:not([data-profile])[data-sh9-golden-profile="m"]){--nutrition-hero-filter:none}
 html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"] body[data-lp-module="nutrition"]{
@@ -22,11 +22,6 @@ html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"][data-ql-nutri
 html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"][data-ql-nutri-hero="ready"] #nutritionApprovedHero>.ql-complex-art{display:none!important}
 html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"][data-ql-nutri-hero="ready"] #nutritionApprovedHero>#qlNutriHeroArtV1{display:block!important;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:var(--nutrition-hero-filter);pointer-events:none;z-index:2}
 html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"][data-ql-nutri-hero="ready"] #nutritionApprovedHero>#qlNutriHeroSampleV1{display:block;position:absolute;right:2%;bottom:2%;z-index:4;font:600 clamp(7px,1.8vw,11px)/1.2 system-ui;color:#fff;background:#15181ce0;border-radius:4px;padding:2px 4px;pointer-events:none}
-html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"][data-ql-nutri-hero="ready"] #nutritionApprovedHero>#qlNutriBuddyV1{display:block;position:absolute;left:2%;top:12%;height:67%;max-width:27%;aspect-ratio:120/138;background:var(--hh-premium-rag-sprite) center 50%/100% 300% no-repeat;z-index:3;pointer-events:none;--hh-face-tone:#8da1b5;filter:drop-shadow(0 0 7px color-mix(in srgb,var(--hh-face-tone) 42%,transparent))}
-html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"][data-ql-nutri-hero="ready"] #qlNutriBuddyV1[data-face="happy"]{background-position:center 0%;--hh-face-tone:#6fe9a7}
-html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"][data-ql-nutri-hero="ready"] #qlNutriBuddyV1[data-face="regular"]{background-position:center 50%;--hh-face-tone:#ffc477}
-html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"][data-ql-nutri-hero="ready"] #qlNutriBuddyV1[data-face="sad"]{background-position:center 100%;--hh-face-tone:#ff8292}
-html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"][data-ql-nutri-hero="ready"] #balanceCard #hhBuddyMood.hh-buddy-mood{clip-path:inset(50%)!important;width:1px!important;height:1px!important;overflow:hidden!important;pointer-events:none!important}
 @media(prefers-reduced-transparency:reduce){html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"] body[data-lp-module="nutrition"]>main.shell{background:var(--ql-bg)!important}}
 
 /* V23 diary parity: retain water values, artwork, layout and existing event handlers. */
@@ -62,3 +57,16 @@ html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"] body[data-lp-
 html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"] body[data-lp-v2="on"][data-lp-module="nutrition"] .hh-diary-edit-scale-v1161{background:var(--sho-card-glass)!important;border-color:var(--sho-card-edge)!important;color:var(--ql-text)!important}
 html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"] body[data-lp-v2="on"][data-lp-module="nutrition"] .hh-diary-edit-head-v1161 small,
 html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"] body[data-lp-v2="on"][data-lp-module="nutrition"] .hh-diary-edit-unit-v1161{color:var(--ql-primary)!important}
+
+/* Native RAG Buddy in the hero. All facial states still come from nutrition-preview-v592.js. */
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"][data-ql-nutri-hero="ready"] #nutritionApprovedHero>#hhBuddyMood.hh-buddy-mood{position:absolute!important;left:2%!important;top:12%!important;right:auto!important;bottom:auto!important;display:block!important;width:26%!important;height:auto!important;aspect-ratio:120/138;min-height:0!important;margin:0!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;overflow:visible!important;z-index:3;pointer-events:none}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"][data-ql-nutri-hero="ready"] #nutritionApprovedHero>#hhBuddyMood .hh-buddy-face{display:block!important;width:100%!important;height:auto!important;aspect-ratio:120/138!important;border:0!important;border-radius:0!important;background-color:transparent!important;background-image:var(--hh-premium-rag-sprite)!important;background-repeat:no-repeat!important;background-size:100% 300%!important;box-shadow:none!important;filter:drop-shadow(0 0 7px color-mix(in srgb,var(--hh-face-tone) 42%,transparent))!important;transform-origin:50% 85%;transition:filter .24s ease!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"][data-ql-nutri-hero="ready"] #nutritionApprovedHero>#hhBuddyMood[data-face="happy"] .hh-buddy-face{background-position:center 0%!important;animation:qlNutriBuddyHappy .65s ease-out}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"][data-ql-nutri-hero="ready"] #nutritionApprovedHero>#hhBuddyMood[data-face="regular"] .hh-buddy-face{background-position:center 50%!important;animation:qlNutriBuddyNeutral .45s ease-out}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"][data-ql-nutri-hero="ready"] #nutritionApprovedHero>#hhBuddyMood[data-face="unknown"] .hh-buddy-face{background-position:center 50%!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"][data-ql-nutri-hero="ready"] #nutritionApprovedHero>#hhBuddyMood[data-face="sad"] .hh-buddy-face{background-position:center 100%!important;animation:qlNutriBuddySad .65s ease-out}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"][data-ql-nutri-hero="ready"] #nutritionApprovedHero>#hhBuddyMood .hh-buddy-copy{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap!important}
+@keyframes qlNutriBuddyHappy{0%,100%{transform:translateY(0)}35%{transform:translateY(-7%) rotate(-3deg)}65%{transform:translateY(-2%) rotate(2deg)}}
+@keyframes qlNutriBuddyNeutral{0%,100%{transform:rotate(0)}50%{transform:rotate(3deg)}}
+@keyframes qlNutriBuddySad{0%,100%{transform:rotate(0)}45%{transform:translateY(3%) rotate(-4deg)}}
+@media(prefers-reduced-motion:reduce){html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"][data-ql-nutri-hero="ready"] #nutritionApprovedHero>#hhBuddyMood .hh-buddy-face{animation:none!important;transition:none!important}}
