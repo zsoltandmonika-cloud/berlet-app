@@ -310,3 +310,11 @@ html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>nav.nav[d
 html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>nav.nav[data-sh9-golden-bottom-nav="on"]>button[data-sho-smart-connect="1"]>.sho-sc-taskbar-icon{width:26px!important;height:26px!important;min-width:26px!important;max-width:26px!important;min-height:26px!important;max-height:26px!important;flex:0 0 26px!important}
 html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>nav.nav[data-sh9-golden-bottom-nav="on"]>button>span{display:block!important;flex:0 0 auto!important;max-width:100%!important;min-height:0!important;margin:0!important;padding:0!important;font-size:clamp(9px,2.4vw,10px)!important;line-height:1.08!important;white-space:normal!important;text-align:center!important;overflow-wrap:normal!important}
 }
+
+
+/* V15: custom Main Page pull-to-refresh; no layout changes.
+   Suppress competing native overscroll only after the gesture handler initializes. */
+html[data-sho-main-pull-refresh="on"]{overscroll-behavior-y:none}
+html[data-sho-main-pull-refresh="on"] body[data-lp-module="launcher"]{overscroll-behavior-y:none}
+html[data-sho-main-pull-refresh="on"] .sho-main-refresh-hint{position:fixed;z-index:95;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);padding:8px 14px;border:1px solid var(--ql-edge);border-radius:16px;background:var(--ql-bg);color:var(--ql-highlight);box-shadow:0 3px 12px #0006;font:600 12px/1.2 system-ui,sans-serif;pointer-events:none;white-space:nowrap;grid-row:auto}
+html[data-sho-main-pull-refresh="on"] .sho-main-refresh-hint[hidden]{display:none!important}
