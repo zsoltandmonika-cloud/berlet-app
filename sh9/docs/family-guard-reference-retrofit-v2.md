@@ -110,3 +110,6 @@ V36: snug-fit hero artwork; replace contain with center top/cover in existing de
 
 
 V37: remove redundant Family Guard logo SVG, title and subtitle creation from Quiet Luxury header, not CSS concealment. The artwork owns branding; accessible header group label and existing settings button remain. Delete unused logo-only CSS declarations. Preserve the existing header slot, panel geometry, Smart Match, original theme and all functions. Browser QA pending. Rollback bd86150a4958a1bc19442f03453dfaa39613ffa9.
+
+
+V38: apply the existing RAG pill's 3D optical recipe to the tram badge (top-center 40% white radial highlight, 180° gradient, upper and lower inset reflections, diffuse outer glow), retaining teal base colors, gold rim, existing text/icon colors, geometry and data behavior. No new CSS layer; replace the existing tram surface declaration. Browser QA pending. Rollback afedcb9a02114a0c87874b052d67cbf7cbfbca44.

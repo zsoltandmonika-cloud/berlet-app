@@ -142,6 +142,7 @@ async function run(browser,id,file,width,height,profile,theme){
          const b=r(sample),f=r(foot),st=r(status),l=r(left),rt=r(right),t=r(tram);
          const key=urgency+detail;
          checks['ragGlass_'+key]=getComputedStyle(status).backgroundImage.includes('linear-gradient')&&getComputedStyle(status).boxShadow.includes('inset');
+         const tramStyle=getComputedStyle(tram);checks['tramGlass_'+key]=tramStyle.backgroundImage.includes('radial-gradient')&&tramStyle.backgroundImage.includes('linear-gradient')&&(tramStyle.boxShadow.match(/inset/g)||[]).length===2;
          checks['statusCentered_'+key]=visible(status)&&Math.abs(center(st)-center(b))<=2&&getComputedStyle(foot).position==='static'&&contains(b,st);
          const ll=r(sq('.hh-smm-bus-label-v2')),rl=r(sq('.hh-smm-departure-label-v1'));
          checks['statusNoOverlap_'+key]=st.y>=t.bottom-1&&Math.max(l.right,ll.right)<=st.x+1&&st.right<=Math.min(rt.x,rl.x)+1&&contains(b,l)&&contains(b,rt)&&contains(b,t)&&contains(b,ll)&&contains(b,rl);
