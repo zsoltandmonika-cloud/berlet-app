@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="hu" data-sho-batch="analytics">
+<html lang="hu" data-sho-batch="analytics" data-sho-theme-scope="nutrition">
 <head><script id="shoBatchRollback">(function(){try{if(new URLSearchParams(location.search).get('smartLayout')==='0')document.documentElement.dataset.shoBatchOff='1'}catch(_){}})();</script><link rel="stylesheet" media="(min-width:601px) and (min-height:500px), (min-width:1050px)" href="/berlet-app/sh9/shared/sho-smart-layout-preview-v1.css?v=3">
 <!-- v1012: before first paint, keep the retired dock offscreen until SH9 replaces it.
      If the SH9 script cannot mount, restore the still-working (dark) fallback dock. -->
@@ -193,10 +193,14 @@ body[data-sh9-golden-three="on"] #nutritionGoldenHeroHost > #sh9LauncherProfileV
 <link rel="stylesheet" href="./hh-hero-dock-below-image-v1211.css?v=1211-unified-dock-down64-balance-down64">
 <script defer src="/berlet-app/sh9/shared/lena-premium-wave-v2.js?v=2-owner"></script>
 <script src="/berlet-app/sh9/shared/quiet-luxury-engine-v1.js?v=1"></script>
+<script>(function(){try{const p=new URLSearchParams(location.search);if(!p.has("shoTheme")&&!localStorage.getItem("sho-quiet-luxury-theme-v1"))document.documentElement.dataset.shoQuietLuxury="on"}catch(_){}})();</script>
+<link rel="stylesheet" href="/berlet-app/sh9/shared/golden-standard-v23.css?v=3">
 <link rel="stylesheet" href="/berlet-app/sh9/shared/quiet-luxury-complex-modules-v1.css?v=3">
 <script defer src="/berlet-app/sh9/shared/quiet-luxury-complex-modules-v1.js?v=2"></script>
 <link rel="stylesheet" href="/berlet-app/sh9/shared/quiet-luxury-universal-dock-v2.css?v=2">
 <script defer src="/berlet-app/sh9/shared/quiet-luxury-universal-dock-v2.js?v=1"></script>
+<link rel="stylesheet" href="./nutrition-quiet-luxury-approved-v1.css?v=1">
+<script defer src="./nutrition-quiet-luxury-approved-v1.js?v=1"></script>
 </head>
 <body data-lp-v2="on" data-lp-module="nutrition">
 <main class="shell" data-batch-role="shell">

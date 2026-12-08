@@ -1,6 +1,7 @@
 /* SHO Golden Standard V23. Shared source values captured from the accepted Main Page.
    Only explicitly enabled module scopes consume this stylesheet. */
-html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"]:not([data-sh9-transit="on"]){
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"]:not([data-sh9-transit="on"]),
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"]{
  --ql-bg:#15181c;
  --ql-surface:#343d47;
  --ql-primary:#C4CDD8;
@@ -29,7 +30,8 @@ html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"]:not([data-s
  --sho-glass-blur:16px;
  --ql-success:#70D99A;--ql-warning:#F4C76A;--ql-danger:#F16C78;
 }
-html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"]:not([data-sh9-transit="on"]):is([data-guardian-profile="m"],:not([data-guardian-profile])[data-sh9-golden-profile="m"]){
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"]:not([data-sh9-transit="on"]):is([data-guardian-profile="m"],:not([data-guardian-profile])[data-sh9-golden-profile="m"]),
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"]:is([data-profile="monika"],[data-profile="m"],:not([data-profile])[data-ql-complex-owner="m"],:not([data-profile])[data-sh9-golden-profile="m"]){
  --ql-bg:#40232D;
  --ql-surface:#80505D;
  --ql-primary:#EEAEB8;
