@@ -44,7 +44,7 @@ function profileVisuals(){
  if(!enabled){if(oldBack)oldBack.hidden=true;return}
  const grid=page.querySelector('.quick');if(!grid)return;
  for(const tile of grid.querySelectorAll(':scope > .q')){
-  const label=(tile.textContent||'').toLocaleLowerCase('hu-HU').replace(/\\s+/g,'');
+  const label=(tile.textContent||'').toLocaleLowerCase('hu-HU').replace(/\s+/g,'');
   const key=tile.classList.contains('hhSJLaunch307')?'symptom':/leletek|medicalrecords|^records$/.test(label)?'records':/gyógyszer|medication/.test(label)?'meds':/áttekintés|overview/.test(label)?'overview':/mérések|measurements/.test(label)?'measurements':/eszközök|devices/.test(label)?'devices':/idővonal|timeline/.test(label)?'timeline':'';
   if(key&&tile.dataset.qlHealthTile!==key)tile.dataset.qlHealthTile=key;
  }
