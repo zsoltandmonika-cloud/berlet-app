@@ -1,7 +1,7 @@
 /* SH9 installable launcher: narrow, network-first shell only.
    No OAuth callbacks, Dropbox content, HealthHub patient data, or other modules
    are cached by this service worker. Scope is /berlet-app/sh9/ only. */
-const CACHE='sh9-install-shell-v3-calendar-handoff';
+const CACHE='sh9-install-shell-v4-rose-gold-splash';
 const ROOT=new URL('./',self.registration.scope);
 const ALLOWED=new Set([
   ROOT.href,
@@ -13,6 +13,11 @@ const ALLOWED=new Set([
   new URL('assets/sho-fancy-install-512-v1.png',ROOT).href,
   new URL('assets/sho-fancy-maskable-512-v1.png',ROOT).href,
   new URL('assets/sho-fancy-touch-180-v1.png',ROOT).href,
+  new URL('shared/quiet-luxury-sho-logo-m-v1.svg',ROOT).href,
+  new URL('assets/sho-fancy-rose-gold-install-192-v1.png',ROOT).href,
+  new URL('assets/sho-fancy-rose-gold-install-512-v1.png',ROOT).href,
+  new URL('assets/sho-fancy-rose-gold-maskable-512-v1.png',ROOT).href,
+  new URL('assets/sho-fancy-rose-gold-touch-180-v1.png',ROOT).href,
   new URL('manifest.webmanifest',ROOT).href,
   new URL('assets/sh9-icon.png',ROOT).href
 ]);

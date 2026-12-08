@@ -12,25 +12,25 @@
   "orientation": "portrait",
   "icons": [
     {
-      "src": "./assets/sho-fancy-install-192-v1.png",
+      "src": "./assets/sho-fancy-rose-gold-install-192-v1.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "./assets/sho-fancy-install-512-v1.png",
+      "src": "./assets/sho-fancy-rose-gold-install-512-v1.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "./assets/sho-fancy-maskable-512-v1.png",
+      "src": "./assets/sho-fancy-rose-gold-maskable-512-v1.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
     },
     {
-      "src": "./sho-preview/favicon.svg",
+      "src": "./shared/quiet-luxury-sho-logo-m-v1.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"

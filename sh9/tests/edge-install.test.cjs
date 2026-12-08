@@ -21,14 +21,14 @@ test('SHO preserves the existing SH9 stable PWA identity rather than creating a 
  assert.ok(manifest.start_url.startsWith(manifest.scope));
  const berlet=JSON.parse(fs.readFileSync(path.join(root,'manifest.webmanifest'),'utf8'));
  assert.notEqual(manifest.id,berlet.id||new URL(berlet.start_url,'https://example.com/berlet-app/').pathname);
- assert.match(head,/<link rel="manifest" href="\.\/manifest\.webmanifest\?v=sho-fancy-v1">/);
+ assert.match(head,/<link rel="manifest" href="\.\/manifest\.webmanifest\?v=sho-rose-gold-v1">/);
 });
 
-test('approved Fancy SHO monogram is the actual Chrome/Edge install, maskable, shortcut and touch icon',()=>{
+test('approved Rose Gold SHO monogram is the actual Chrome/Edge install, maskable, shortcut and touch icon',()=>{
  const required=[
-  {src:'./assets/sho-fancy-install-192-v1.png',sizes:'192x192',purpose:'any'},
-  {src:'./assets/sho-fancy-install-512-v1.png',sizes:'512x512',purpose:'any'},
-  {src:'./assets/sho-fancy-maskable-512-v1.png',sizes:'512x512',purpose:'maskable'}
+  {src:'./assets/sho-fancy-rose-gold-install-192-v1.png',sizes:'192x192',purpose:'any'},
+  {src:'./assets/sho-fancy-rose-gold-install-512-v1.png',sizes:'512x512',purpose:'any'},
+  {src:'./assets/sho-fancy-rose-gold-maskable-512-v1.png',sizes:'512x512',purpose:'maskable'}
  ];
  for(const expected of required){
   const icon=manifest.icons.find(x=>x.src===expected.src);
@@ -43,30 +43,30 @@ test('approved Fancy SHO monogram is the actual Chrome/Edge install, maskable, s
   assert.equal(bytes.readUInt32BE(16),Number(icon.sizes.split('x')[0]));
   assert.equal(bytes.readUInt32BE(20),Number(icon.sizes.split('x')[1]));
  }
- const svg=manifest.icons.find(x=>x.src==='./sho-preview/favicon.svg');
+ const svg=manifest.icons.find(x=>x.src==='./shared/quiet-luxury-sho-logo-m-v1.svg');
  assert.ok(svg);
  assert.equal(svg.type,'image/svg+xml');
  assert.equal(svg.sizes,'any');
- const original=read('sho-preview/favicon.svg');
+ const original=read('shared/quiet-luxury-sho-logo-m-v1.svg');
  assert.match(original,/SHO/);
- assert.match(original,/#ff82d2/);
- assert.match(head,/rel="icon" type="image\/svg\+xml" href="\.\/sho-preview\/favicon\.svg\?v=sho-fancy-v1"/);
- assert.match(head,/rel="icon" type="image\/png" sizes="192x192" href="\.\/assets\/sho-fancy-install-192-v1\.png"/);
- assert.match(head,/rel="apple-touch-icon" sizes="180x180" href="\.\/assets\/sho-fancy-touch-180-v1\.png"/);
- const touch=fs.readFileSync(path.join(sh9,'assets/sho-fancy-touch-180-v1.png'));
+ assert.match(original,/#f4d6cb/);
+ assert.match(head,/rel="icon" type="image\/svg\+xml" href="\.\/shared\/quiet-luxury-sho-logo-m-v1\.svg\?v=sho-rose-gold-v1"/);
+ assert.match(head,/rel="icon" type="image\/png" sizes="192x192" href="\.\/assets\/sho-fancy-rose-gold-install-192-v1\.png"/);
+ assert.match(head,/rel="apple-touch-icon" sizes="180x180" href="\.\/assets\/sho-fancy-rose-gold-touch-180-v1\.png"/);
+ const touch=fs.readFileSync(path.join(sh9,'assets/sho-fancy-rose-gold-touch-180-v1.png'));
  assert.equal(touch.readUInt32BE(16),180);
- assert.match(head,/class="grid"/);
- assert.match(head,/data-name="HealthHub"/);
- assert.match(head,/data-name="Family Guard"/);
+ assert.match(head,/class="module-grid"/);
+ assert.match(head,/data-module="Egészség"/);
+ assert.match(head,/data-module="Biztonság"/);
 });
 
 test('SHO updates only its isolated PWA shell cache; no logged-in health or OAuth data are cached',()=>{
- assert.match(head,/<script src="\.\/pwa-install-v1\.js\?v=1" defer><\/script>/);
+ assert.match(head,/<script defer src="\.\/pwa-install-v1\.js\?v=3-calendar-handoff"><\/script>/);
  assert.match(launcher,/navigator\.serviceWorker\.register\('\.\/sw\.js',\{scope:'\.\/'\}\)/);
- assert.match(worker,/const CACHE='sh9-install-shell-v2-sho-fancy'/);
- for(const file of ['sho-preview/favicon.svg','assets/sho-fancy-install-192-v1.png',
-  'assets/sho-fancy-install-512-v1.png','assets/sho-fancy-maskable-512-v1.png',
-  'assets/sho-fancy-touch-180-v1.png'])assert.ok(worker.includes(file),file);
+ assert.match(worker,/const CACHE='sh9-install-shell-v4-rose-gold-splash'/);
+ for(const file of ['shared/quiet-luxury-sho-logo-m-v1.svg','assets/sho-fancy-rose-gold-install-192-v1.png',
+  'assets/sho-fancy-rose-gold-install-512-v1.png','assets/sho-fancy-rose-gold-maskable-512-v1.png',
+  'assets/sho-fancy-rose-gold-touch-180-v1.png'])assert.ok(worker.includes(file),file);
  assert.match(worker,/req\.method!=='GET'/);
  assert.match(worker,/url\.origin!==self\.location\.origin/);
  assert.match(worker,/!ALLOWED\.has/);
