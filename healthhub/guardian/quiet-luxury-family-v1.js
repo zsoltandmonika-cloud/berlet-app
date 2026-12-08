@@ -37,7 +37,7 @@ function paint(){
  const copy=d.createElement('span');copy.className='ql-brand-copy';const subtitle=d.createElement('small');subtitle.textContent='SHO · Family Safety & Connection';copy.append(name,subtitle);brand.append(icon,copy);
  const settings=d.createElement('button');settings.id='qlGuardianSettings';settings.type='button';settings.setAttribute('aria-label','Family Guard beállítások');settings.title='Family Guard beállítások';
  settings.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path stroke-linejoin="round" d="M10 3h4l.5 2.5 2 .9 2.3-1.1 2 3.5-1.8 1.8v2.8l1.8 1.8-2 3.5-2.3-1.1-2 .9L14 21h-4l-.5-2.5-2-.9-2.3 1.1-2-3.5L5 13.4v-2.8L3.2 8.8l2-3.5 2.3 1.1 2-.9L10 3Z"/><circle cx="12" cy="12" r="3.3"/></svg>';
- settings.addEventListener('click',()=>{const panel=d.getElementById('guardianAdminControlsV963');if(panel){panel.open=true;panel.scrollIntoView({block:'start',behavior:'auto'});}});brand.append(settings);pack.before(brand);
+ settings.addEventListener('click',()=>{const panel=d.getElementById('guardianAdminControlsV963');if(panel){panel.open=true;panel.scrollIntoView({block:'start',behavior:'auto'});}});brand.append(settings);host.prepend(brand);
  }
  if(!d.getElementById('qlSpeed'))pack.append(tile('qlSpeed','Speed','speed'));
  if(!d.getElementById('qlWeather'))pack.append(tile('qlWeather','Weather','weather'));

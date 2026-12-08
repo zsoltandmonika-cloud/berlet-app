@@ -22,9 +22,7 @@ function sync(){
  sc.innerHTML=markup;
  sc.addEventListener('click',()=>w.location.assign('/berlet-app/staging/smart-connect/?view=connect'));
  old.replaceWith(sc);
- back=d.createElement('button');back.type='button';back.id='qlGuardianBack';back.textContent='‹';
- back.setAttribute('aria-label','Vissza az előző oldalra');back.title='Vissza';
- back.addEventListener('click',()=>original?.click());hero.prepend(back);
+ // V9: no duplicate top Back in Quiet Luxury; Original navigation restores unchanged.
 }
 function start(){sync();new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:['data-sho-quiet-luxury','data-ql-family-ready','data-sh9-transit']});new MutationObserver(sync).observe(d.body,{childList:true,subtree:true});}
 if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',start,{once:true});else start();

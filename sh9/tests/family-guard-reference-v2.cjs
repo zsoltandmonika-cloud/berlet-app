@@ -80,6 +80,9 @@ async function run(browser,id,file,width,height,profile,theme){
       checks.matchVisible=visible(match)&&visible(host);
       checks.matchFullWidth=!!host&&Math.abs(r(host).w-r(pack).w)<=20;
       checks.referenceSettings=!!q('#qlGuardianSettings')&&!!q('#guardianAdminControlsV963');
+      checks.integratedHeader=q('#qlGuardianBrand')?.parentElement===host&&q('#qlGuardianSettings')?.closest('a')===null;
+      checks.noTopBack=!visible(q('#qlGuardianBack'));
+      checks.headerDoesNotOverlapRoute=r(q('#qlGuardianBrand')).bottom<=r(match).y+1;
       // Simulate the synchronous first-paint state without waiting for or mutating live services.
       const wasReady=root.getAttribute('data-ql-family-ready');root.removeAttribute('data-ql-family-ready');
       try{checks.noLegacyHeroBeforeReady=getComputedStyle(hero).backgroundImage==='none'&&getComputedStyle(hero,'::before').display==='none'&&getComputedStyle(hero,'::after').display==='none'&&getComputedStyle(q('.guardian-hero-monitor')).display==='none'&&getComputedStyle(q('.guardian-hero-overlay')).display==='none';}
@@ -114,7 +117,7 @@ async function run(browser,id,file,width,height,profile,theme){
          const ll=r(sq('.hh-smm-bus-label-v2')),rl=r(sq('.hh-smm-departure-label-v1'));
          checks['statusNoOverlap_'+key]=st.y>=t.bottom-1&&Math.max(l.right,ll.right)<=st.x+1&&st.right<=Math.min(rt.x,rl.x)+1&&contains(b,l)&&contains(b,rt)&&contains(b,t)&&contains(b,ll)&&contains(b,rl);
          checks['threeColumns_'+key]=Math.abs(center(t)-center(b))<=2&&Math.abs(l.y-rt.y)<=2&&Math.abs(ll.y-rl.y)<=2;
-         checks['compactMatch_'+key]=b.h<=(detail==='on'?118:108)&&b.h>=100&&(!note.textContent||contains(b,r(note)));
+         checks['compactMatch_'+key]=r(host).h<=(detail==='on'?140:130)&&b.h>=90&&(!note.textContent||contains(b,r(note)));
         }
        }finally{sample.replaceWith(match)}
       }

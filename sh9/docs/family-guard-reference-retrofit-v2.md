@@ -22,3 +22,6 @@ V7 approved reference: removed V6 absolute footer layout entirely; use native th
 
 
 V8 user-requested compact reference: for promoted journeys with tram and real RAG status, replace V7 middle row with centered tram directly under route, then shared bottom row of left time, status, right time. Target 108px simple / 118px detail card track versus 124px before; preserve 56px status tiles and native map fit. Other journeys keep V7. Updated offline synthetic geometry tests for centered non-overlapping status, labels and compact height. No fabricated time or status. Device acceptance pending.
+
+
+V9 explicit user request: remove duplicate upper Back and integrate Family Guard title, emblem, subtitle and native settings shortcut inside the Smart Match tile, outside its clickable link. Remove redundant Smart Match heading. Compact portrait tile target 130/140px including the 34px brand versus previous 52px separate heading plus 108/118px tile. Preserve native schedule state and original rollback. Test and device validation pending.
