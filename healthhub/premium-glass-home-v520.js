@@ -176,6 +176,9 @@
   var img=document.createElement('span');img.className='hhpg-icon';
   img.setAttribute('aria-hidden','true');
   img.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+ICONS[key]+'</svg>';
+  // Quiet Luxury uses the exact approved main-page exceptions; original glyph stays available.
+  var mainNative={"guardian":"<span class=\"sho-security-emblem\" aria-hidden=\"true\">🛡️</span>","nutrition":"<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\" style=\"stroke:#f44b5e\"><path d=\"M12 7c-2.2-3-6.5-3.2-8.3.2C1.9 11.2 4.2 19.5 8 21c1.6.6 2.8-.6 4-.6s2.6 1.2 4 .6c3.8-1.5 6.2-9.7 4.3-13.8C18.5 3.8 14.3 4 12 7Z\"/><path d=\"M12 7c-.2-3.3 1.2-5.5 4.4-5.5M12 6c-1.4-2-3.2-2.7-5.3-2.4\"/></svg>","sleep":"<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\" style=\"stroke:#FFC15A\"><path d=\"M20 15.5A8.5 8.5 0 0 1 8.5 4 8.5 8.5 0 1 0 20 15.5Z\"/><path d=\"m18.5 3 .8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z\"/></svg>"};
+  if(mainNative[key]){var native=document.createElement('span');native.className='hhpg-main-native-icon';native.innerHTML=mainNative[key];img.appendChild(native);}
   var txt=document.createElement('span');txt.className='hhpg-label';txt.textContent=label;
   el.appendChild(img);el.appendChild(txt);
   el.addEventListener('click',function(){go(key)});
