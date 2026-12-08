@@ -208,9 +208,14 @@ html[data-sho-quiet-luxury="on"] #healthSection.page.on[data-hh-med-hero-v1024="
 html[data-sho-quiet-luxury="on"] #healthSection.page.on[data-hh-med-hero-v1024="on"] #healthSubContent .hhMeds1018 .hhRsmChips{flex-wrap:nowrap!important;padding:0 1px 2px!important;margin:0!important;scrollbar-width:none!important}
 html[data-sho-quiet-luxury="on"] #healthSection.page.on[data-hh-med-hero-v1024="on"] #healthSubContent .hhMeds1018 .hhRsmTrack{margin-top:0!important}
 
-/* V1025 · Clean medication hero. The existing dock retains its native Back and Admin actions. */
-html[data-sho-quiet-luxury="on"] #healthSection.page.on[data-hh-med-hero-v1024="on"]:has(#sh9GlobalNavV24>[data-ql-dock-role="back"]) .healthSubHero .backBtn{display:none!important;visibility:hidden!important;pointer-events:none!important}
-html[data-sho-quiet-luxury="on"] #healthSection.page.on[data-hh-med-hero-v1024="on"]:has(#sh9GlobalNavV24>[data-ql-dock-role="admin"]) .healthSubHero .healthSubAction{display:none!important;visibility:hidden!important;pointer-events:none!important}
+/* V1027 · Approved clean medication hero and dock. The canonical five main
+   navigation controls remain visible. Legacy/native navigation handlers stay
+   intact and other HealthHub views retain their original controls.
+   Scope from the document because the canonical dock is outside healthSection. */
+html[data-sho-quiet-luxury="on"]:has(#healthSection.page.on[data-hh-med-hero-v1024="on"]):has(#sh9GlobalNavV24[data-ql-canonical-dock="on"]:not([hidden])>[data-ql-dock-role="home"]):has(#sh9GlobalNavV24[data-ql-canonical-dock="on"]:not([hidden])>[data-ql-dock-role="admin"]) #healthSection.page.on[data-hh-med-hero-v1024="on"] .healthSubHero :is(.backBtn,.healthSubAction),
+html[data-sho-quiet-luxury="on"]:has(#healthSection.page.on[data-hh-med-hero-v1024="on"]):has(#sh9GlobalNavV24[data-ql-canonical-dock="on"]:not([hidden])>[data-ql-dock-role="home"]):has(#sh9GlobalNavV24[data-ql-canonical-dock="on"]:not([hidden])>[data-ql-dock-role="admin"]) body #sh9GlobalNavV24[data-ql-canonical-dock="on"]>[data-ql-dock-role="back"]{
+ display:none!important;visibility:hidden!important;pointer-events:none!important;
+}
 
 /* V1026 · Uniform medication search glass, no dark spot. Native and active search share the same material. */
 html[data-sho-quiet-luxury="on"] #healthSection.page.on[data-hh-med-hero-v1024="on"]{--hh-med-search-fill:rgba(180,195,211,.23)}
