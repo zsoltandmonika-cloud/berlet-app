@@ -113,8 +113,14 @@
   if(!hero||document.documentElement.dataset.hhPremiumPreview!=='on')return;
   var quiet=document.documentElement.dataset.shoQuietLuxury==='on';
   var asset=quiet?(profile()==='m'?'quiet-luxury/health-hero-rose-gold.webp':'quiet-luxury/health-hero-platinum-silver.webp'):(profile()==='m'?'monika-hh-hero-approved-v5261.png':'zsolt-hh-hero-approved-v527.png');
+  // V25: subtle Rose Gold color-grade at display time; original artwork remains intact.
+  var rose=quiet&&profile()==='m';
+  var tint='linear-gradient(0deg,rgba(164,86,121,.23),rgba(226,157,179,.20)),';
+  var image=(rose?tint:'')+'url("./assets/'+asset+'")';
   var current=hero.style.getPropertyValue('background-image')||'';
-  if(current.indexOf(asset)<0)hero.style.setProperty('background-image','url("./assets/'+asset+'")','important');
+  var graded=current.indexOf('linear-gradient(')>=0;
+  if(current.indexOf(asset)<0||graded!==rose||hero.style.getPropertyPriority('background-image')!=='important')
+   hero.style.setProperty('background-image',image,'important');
   // v542: Original full composition, no crop. Canonical legacy Hero
   // scripts and old CSS previously won the background-size cascade.
   // Inline !important is idempotent to avoid a MutationObserver feedback loop.

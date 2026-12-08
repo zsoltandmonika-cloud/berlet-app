@@ -132,3 +132,6 @@ html[data-sho-quiet-luxury="on"][data-sho-theme-scope="health"][data-hh-premium-
 html[data-sho-quiet-luxury="on"][data-sho-theme-scope="health"][data-hh-premium-preview="on"][data-hhpg-profile="z"] #home.on .hhpg-grid>.hhpg-tile[data-key="spark"]{--hh-main-tile-art:url("./assets/quiet-luxury/health-tiles/spark-z.svg")}
 html[data-sho-quiet-luxury="on"][data-sho-theme-scope="health"][data-hh-premium-preview="on"][data-hhpg-profile="z"] #home.on .hhpg-grid>.hhpg-tile[data-key="headline"]{--hh-main-tile-art:url("./assets/quiet-luxury/health-tiles/headline-z.svg")}
 html[data-sho-quiet-luxury="on"][data-sho-theme-scope="health"][data-hh-premium-preview="on"][data-hhpg-profile="z"] #home.on .hhpg-grid>.hhpg-tile[data-key="dailyhealth"]{--hh-main-tile-art:url("./assets/quiet-luxury/health-tiles/dailyhealth-z.svg")}
+
+/* V25: luminance-preserving rose tint on the Home hero background only. */
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="health"][data-hh-premium-preview="on"][data-hhpg-profile="m"] #home.on #heroHome{background-blend-mode:color,normal!important}
