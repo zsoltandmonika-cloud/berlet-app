@@ -503,9 +503,10 @@ if(hhPackDefault||hhPackPreview.get("devicePack")==="v1053"||
 <style id="guardian-quiet-luxury-route-contrast-v1">
 /* Localized contrast wash: retain hero artwork, layout and native Smart Match state. */
 html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"][data-ql-family-ready="on"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"] .guardian-hero>#guardianTrioV845>#guardianDevicePackLogoV1054>#guardianSmartMatchMicroV1 .hh-smm-route-v1{
- --fg-route-wash:color-mix(in srgb,var(--ql-bg) 76%,var(--ql-primary) 24%);
- background:linear-gradient(90deg,transparent 0%,color-mix(in srgb,var(--fg-route-wash) 18%,transparent) 20%,color-mix(in srgb,var(--fg-route-wash) 32%,transparent) 38%,color-mix(in srgb,var(--fg-route-wash) 32%,transparent) 62%,color-mix(in srgb,var(--fg-route-wash) 18%,transparent) 80%,transparent 100%)!important;
- text-shadow:0 1px 1px color-mix(in srgb,var(--ql-bg) 35%,transparent)!important;
+ --fg-route-wash:color-mix(in srgb,var(--ql-bg) 82%,var(--ql-primary) 18%);
+ background:radial-gradient(ellipse at 50% 50%,color-mix(in srgb,var(--fg-route-wash) 34%,transparent) 0%,color-mix(in srgb,var(--fg-route-wash) 22%,transparent) 35%,transparent 73%)!important;
+ text-shadow:0 1px 2px color-mix(in srgb,var(--ql-bg) 38%,transparent),0 0 7px color-mix(in srgb,var(--ql-highlight) 30%,transparent)!important;
+ box-shadow:none!important;
 }
 /* Match the native route variants with sufficient specificity; preserve grid geometry. */
 html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"][data-ql-family-ready="on"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"] .guardian-hero>#guardianTrioV845>#guardianDevicePackLogoV1054>#guardianSmartMatchMicroV1 .hh-smm-route-v1,
