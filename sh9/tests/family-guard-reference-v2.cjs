@@ -97,6 +97,24 @@ async function run(browser,id,file,width,height,profile,theme){
        checks.nativeProfileDelegation=!!q('#guardianProfileSwitch')&&!visible(q('#guardianProfileSwitch'))&&!!quick?.querySelector('#sh9LauncherProfileV1');
        checks.visibleMapBudget=visible(map)&&visible(search)&&visible(nav)&&Math.min(r(search).y,r(nav).y,r(map).bottom)-Math.max(0,r(map).y)>=(innerHeight>=850?270:200);
        checks.mapStartsAboveDock=visible(map)&&r(map).y<r(nav).y;
+       // Offline synthetic state exercise on a temporary clone of the actual live DOM.
+       const sample=match.cloneNode(true);match.replaceWith(sample);
+       try{
+        const sq=s=>sample.querySelector(s),foot=sq('.hh-smm-foot-v2'),status=sq('.ql-smm-status'),left=sq('.hh-smm-bus-time-v1'),right=sq('.hh-smm-time-v1'),tram=sq('.hh-smm-tram-v3'),note=sq('.hh-smm-note-v1'),transfer=sq('.hh-smm-transfer-v2');
+        const contains=(a,b)=>a&&b&&b.x>=a.x-1&&b.right<=a.right+1&&b.y>=a.y-1&&b.bottom<=a.bottom+1;
+        const center=b=>b.x+b.w/2;
+        sample.dataset.status='ready';sample.dataset.departureFirst='on';sample.dataset.fit='normal';sample.dataset.tramConnection='on';
+        for(const [sel,value] of [['.hh-smm-route-v1','260 · HOME (Citronella) - Work'],['.hh-smm-bus-time-v1','07:07'],['.hh-smm-time-v1','06:55'],['.hh-smm-bus-label-v2','260'],['.hh-smm-departure-label-v1','Otthonról'],['.hh-smm-tram-copy-v3 strong','19'],['.hh-smm-tram-copy-v3 span','07:25']]){const n=sq(sel);n.hidden=false;n.textContent=value}
+        tram.hidden=false;status.hidden=false;transfer.hidden=true;transfer.textContent='';
+        for(const [urgency,label] of [['green','Indulás rendben'],['amber','Indulj most'],['red','Várhatóan késő']])for(const detail of ['on','off']){
+         sample.dataset.urgency=urgency;sample.dataset.departureDetail=detail;status.textContent=label;note.textContent=detail==='on'?'Menetrendi információ':'';
+         const b=r(sample),f=r(foot),st=r(status),l=r(left),rt=r(right),t=r(tram);
+         const key=urgency+detail;
+         checks['statusCentered_'+key]=visible(status)&&Math.abs(center(st)-center(b))<=2&&getComputedStyle(foot).position==='static'&&contains(b,st);
+         checks['statusNoOverlap_'+key]=st.y>=Math.max(l.bottom,rt.bottom,t.bottom)-1&&contains(b,l)&&contains(b,rt)&&contains(b,t);
+         checks['threeColumns_'+key]=l.right<=t.x+1&&t.right<=rt.x+1&&Math.abs(center(t)-center(b))<=2;
+        }
+       }finally{sample.replaceWith(match)}
       }
       checks.matchNoCrossProfile=match.dataset.status!=='ready'||new URL(match.href,location.href).searchParams.get('profile')===root.dataset.guardianProfile;
      }

@@ -16,3 +16,6 @@ Mobile screenshot 2026-12-08: corrected fullscreen double surface (legacy purple
 
 
 Upper reference v6: 52px header with metallic ribbon and real settings shortcut to existing accordion. Smart Match departure-first simple state places genuine urgency capsule between the two times, tram centered with correct glyph. Green capsule indicates actual departure readiness, not a fabricated delay of zero. Other states keep native secondary text. Map geometry unchanged. Owner screenshot reference used; no pixel-parity claim.
+
+
+V7 approved reference: removed V6 absolute footer layout entirely; use native three-column grid for times and tram and normal-flow centered RAG status beneath it for all detail states. Preserve existing labels, urgency, timetable and map logic. Added synthetic DOM geometry checks for green/amber/red × details on/off. Test and physical visual acceptance pending. No static mockup is substituted for live data.
