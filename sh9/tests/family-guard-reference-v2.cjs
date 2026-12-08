@@ -86,6 +86,10 @@ async function run(browser,id,file,width,height,profile,theme){
       checks.noLegacyHeroAfterReady=getComputedStyle(hero).backgroundImage==='none'&&getComputedStyle(hero,'::before').display==='none'&&getComputedStyle(hero,'::after').display==='none';
       if(innerWidth<=600){const quick=q('#sh9UnifiedGlassDockV34'),search=q('#guardianMapSearchV819'),nav=q('#sh9GlobalNavV24');
        checks.compactStatusTiles=cells.every(t=>visible(t)&&r(t).h>=52&&r(t).h<=58);
+       const expand=q('#guardianMapSizeToggleV864'),follow=q('#guardianFollow');
+       checks.oneExpandSurface=visible(expand)&&getComputedStyle(expand).backgroundImage==='none'&&getComputedStyle(expand,'::before').backgroundImage===getComputedStyle(q('#sh9GlobalNavV24')).backgroundImage;
+       checks.compactMapControls=visible(follow)&&r(follow).w<=76&&r(follow).h>=35&&r(follow).h<=38;
+       const tram=q('.hh-smm-tram-icon-v3 svg');checks.compactTramGlyph=!visible(tram)||(r(tram).w<=23&&r(tram).h<=23);
        checks.compactQuickLaunch=visible(quick)&&r(quick).h<=50;
        checks.compactGlobalDock=visible(nav)&&r(nav).h<=58;
        checks.noHeaderDeadSpace=visible(quick)&&r(quick).y-r(pack).bottom<=12;

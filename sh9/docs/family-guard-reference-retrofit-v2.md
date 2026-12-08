@@ -10,3 +10,6 @@ Release 2026-12-08: focused QA run 47992666502 passed 170/170, 16 cases, zero bl
 
 
 First-paint hotfix: legacy Hero background and photo pseudo-elements previously remained visible until qlFamilyReady. Disable only obsolete decorative layers at initial theme selection; shell palette also available before readiness. Keep native controls and all data logic intact, Original and transit unaffected. Add before/after readiness CSS assertions to offline QA. User reported underlying old layer; actual device validation pending.
+
+
+Mobile screenshot 2026-12-08: corrected fullscreen double surface (legacy purple ::before over themed outer button), tightened right controls to 74×36 without removing labels, preserved 44px fullscreen hit area, aligned dashboard edges and capped tram glyph 22px. RAG and live map retained. User annotations interpreted as width/controls corrections; visual acceptance pending. Earlier first-paint QA and legacy suites not fully green at authoring.
