@@ -167,7 +167,11 @@ async function nameday(){
   }).formatToParts(new Date());
   const vals=Object.fromEntries(dateParts.filter(x=>x.type!=='literal').map(x=>[x.type,Number(x.value)]));
   const names=data.namedays?.[String(vals.month)]?.[String(vals.day)];
-  $('nameDay').textContent=Array.isArray(names)&&names.length?'NÉVNAP · '+names.join(', '):'Budapest';
+  const nameday=$('nameDay');
+  if(Array.isArray(names)&&names.length){
+   const value=document.createElement('span');value.className='sho-nameday-live-value';value.textContent=names.join(', ');
+   nameday.replaceChildren(document.createTextNode('NÉVNAP · '),value);
+  }else nameday.textContent='Budapest';
  }catch(_){$('nameDay').textContent='Névnap nem elérhető'}
 }
 

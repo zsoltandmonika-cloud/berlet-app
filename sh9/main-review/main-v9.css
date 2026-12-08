@@ -248,3 +248,10 @@ html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>.head.her
 }
 /* Compact geometry is based on stable viewport units, not a changing
    max-height media query. The same row algorithm applies throughout. */
+
+/* V16: emphasize only the two live secondary values, without changing tile geometry. */
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>.info #nameDay .sho-nameday-live-value,html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>.info #sh9CalendarCell[data-status="ready"] #sh9CalendarSub{font-size:12px!important;font-weight:750!important;line-height:1.05!important}
+@media(max-width:600px) and (orientation:portrait){
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>.info #nameDay,html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>.info #sh9CalendarCell[data-status="ready"] #sh9CalendarSub{line-height:11.5px!important;max-height:23px!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>.info #nameDay .sho-nameday-live-value,html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>.info #sh9CalendarCell[data-status="ready"] #sh9CalendarSub{font-size:11px!important;font-weight:750!important;line-height:11.5px!important}
+}
