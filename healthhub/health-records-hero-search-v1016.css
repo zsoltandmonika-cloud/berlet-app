@@ -162,3 +162,7 @@ html[data-sho-quiet-luxury="on"][data-hh-records-v1015="on"] #healthSection.page
 html[data-sho-quiet-luxury="on"][data-hh-records-v1015="on"] #healthSection.page.on[data-hh-records-hero-v2="on"] .healthSubHero :is(.healthSubAction,.hhHealthSubPortraitHit,#hhProfileStandard652){display:none!important;visibility:hidden!important;pointer-events:none!important}
 /* Preserve a native back route until an alternative back action is present. */
 html[data-sho-quiet-luxury="on"][data-hh-records-v1015="on"]:has(#sh9GlobalNavV24>[data-ql-dock-role="back"]) #healthSection.page.on[data-hh-records-hero-v2="on"] .healthSubHero .backBtn{display:none!important}
+
+/* Approved Rose Gold records artwork, loaded separately; failed/missing files keep legacy image. */
+html[data-sho-quiet-luxury="on"][data-hh-records-v1015="on"] #healthSection.page.on[data-hh-records-hero-v2="on"] .healthSubHero>.hhRecordsHeroArtV1021{display:block!important;position:absolute!important;inset:0!important;width:100%!important;height:100%!important;object-fit:cover!important;object-position:center!important;border-radius:inherit!important;z-index:1!important;pointer-events:none!important}
+html[data-sho-quiet-luxury="on"][data-hh-system-profile="z"] #healthSection.page.on[data-hh-records-hero-v2="on"] .healthSubHero>.hhRecordsHeroArtV1021{filter:grayscale(.85) saturate(.55)!important}

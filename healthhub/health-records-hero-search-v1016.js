@@ -30,12 +30,23 @@
   if(search)savedSearch=search;else if(savedSearch){search=savedSearch;input=search.querySelector('#healthSearch')}
   return {page:page,hero:hero,input:input,search:search};
  }
+ // Use the approved records artwork only after the actual asset loads.
+ var recordsArt=null;
+ function syncRecordsArt(hero,records){
+  if(!records||d.documentElement.dataset.shoQuietLuxury!=='on'){if(recordsArt?.isConnected)recordsArt.remove();return}
+  if(!recordsArt){
+   recordsArt=new Image();recordsArt.className='hhRecordsHeroArtV1021';recordsArt.alt='';recordsArt.setAttribute('aria-hidden','true');
+   recordsArt.onload=schedule;recordsArt.src='./assets/quiet-luxury/records-hero-rose-gold-v2.webp';
+  }
+  if(recordsArt.complete&&recordsArt.naturalWidth>0&&recordsArt.parentNode!==hero)hero.appendChild(recordsArt);
+ }
  function reconcile(){
   if(rendering)return;
   var parts=locate(),page=parts.page,hero=parts.hero,input=parts.input,search=parts.search;
   if(!page||!hero||!search||!input)return;
   var records=w.healthSectionKind==='records',medications=w.healthSectionKind==='medications';
   if(records)page.dataset.hhRecordsHeroV2='on';else delete page.dataset.hhRecordsHeroV2;
+  syncRecordsArt(hero,records);
   if(records||medications){
    if(!original||!original.isConnected){
     // Anchor is retained at the exact original search location in the
