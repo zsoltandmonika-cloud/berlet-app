@@ -293,6 +293,8 @@ function setView({time,note,title,status,link,urgency="unknown",busStopId=null,b
  card.title=description;
  card.setAttribute("aria-label",description);
  card.href=link||FULL;
+ // Notify the passive hero only after all fields of the current native state are committed.
+ window.dispatchEvent(new Event("hh-smart-match-pin-rendered-v1"));
 }
 function currentLink(item){
  // The Guardian HOME bus preview opens the complete home-to-work commute,
