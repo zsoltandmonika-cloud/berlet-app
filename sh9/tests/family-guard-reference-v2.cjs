@@ -92,10 +92,13 @@ async function run(browser,id,file,width,height,profile,theme){
        checks.compactStatusTiles=cells.every(t=>visible(t)&&r(t).h>=52&&r(t).h<=58);
        const expand=q('#guardianMapSizeToggleV864'),follow=q('#guardianFollow');
        checks.oneExpandSurface=visible(expand)&&getComputedStyle(expand).backgroundImage==='none'&&getComputedStyle(expand,'::before').backgroundImage===getComputedStyle(q('#sh9GlobalNavV24')).backgroundImage;
-       checks.compactMapControls=visible(follow)&&r(follow).w<=76&&r(follow).h>=35&&r(follow).h<=38;
+       checks.compactMapControls=visible(follow)&&r(follow).w<=69&&r(follow).h>=31&&r(follow).h<=33;
+       const mapControls=[follow,q('#guardian3D'),q('#guardianSatelliteV1033')].filter(visible);checks.alignedMapControls=mapControls.every((n,i)=>Math.abs(r(n).right-r(follow).right)<=1&&(!i||r(n).y>=r(mapControls[i-1]).bottom+1));
        const tram=q('.hh-smm-tram-icon-v3 svg');checks.compactTramGlyph=!visible(tram)||(r(tram).w<=23&&r(tram).h<=23);
-       checks.compactQuickLaunch=visible(quick)&&r(quick).h<=50;
-       checks.compactGlobalDock=visible(nav)&&r(nav).h<=58;
+       checks.compactQuickLaunch=visible(quick)&&r(quick).h<=43;
+       checks.compactGlobalDock=visible(nav)&&r(nav).h<=47;
+       checks.compactSearch=visible(search)&&r(search).h<=43;
+       checks.mapQuickGap=getComputedStyle(q('.map-card')).marginTop==='2px';
        checks.noHeaderDeadSpace=visible(quick)&&r(quick).y-r(pack).bottom<=12;
        checks.nativeProfileDelegation=!!q('#guardianProfileSwitch')&&!visible(q('#guardianProfileSwitch'))&&!!quick?.querySelector('#sh9LauncherProfileV1');
        checks.visibleMapBudget=visible(map)&&visible(search)&&visible(nav)&&Math.min(r(search).y,r(nav).y,r(map).bottom)-Math.max(0,r(map).y)>=(innerHeight>=850?270:200);

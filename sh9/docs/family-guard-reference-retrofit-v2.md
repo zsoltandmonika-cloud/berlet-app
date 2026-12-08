@@ -34,3 +34,6 @@ V11 user-approved front-facing bus glyph with solid metallic body, cutout windsc
 
 
 V12: user-supplied close-up reference rounded solid front-facing bus, single wide windscreen, destination slit, two round headlights and feet; redrawn as metallic SVG mask. Bus only enlarged 30% (27×30 to 35.1×39 CSS px), origin icon and tile height unchanged. Redistribute column widths to accommodate bus; overflow checks retained. Publication and device acceptance pending.
+
+
+V13: portrait Quiet Luxury map-first compact controls requested by owner. Quick Launch 48→42px, bottom dock 54→46px, address input/button height 40→36px with reduced tray padding, map top margin 4→2px. Map control stack 68×32px right 2px, top 3/37/71px; zoom column moved above search and slimmed. Native functions, approved Smart Match and original/fullscreen layouts untouched. Expected ~22px additional map height before live measurements. V12 focused QA 48002694695: 470 passed, 18 compactMatch checks failed in simple synthetic state; still unresolved. V13 QA and publication not yet verified.
