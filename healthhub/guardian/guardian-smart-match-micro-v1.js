@@ -129,6 +129,7 @@
    const promote=!!(valid&&expectedOrigin&&routeLabel.startsWith("260 · ")&&originPart);
    const tomorrow=pieces.includes("Holnap");
    display.dataset.departureFirst=promote?"on":"off";
+   if(promote)display.dataset.qlOrigin=expectedOrigin==="Irodából"?"office":"home";else delete display.dataset.qlOrigin;
    busTime.hidden=!promote;
    departureLabel.hidden=!promote;
    busLabel.hidden=!promote;

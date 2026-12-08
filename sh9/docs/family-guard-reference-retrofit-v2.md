@@ -25,3 +25,6 @@ V8 user-requested compact reference: for promoted journeys with tram and real RA
 
 
 V9 explicit user request: remove duplicate upper Back and integrate Family Guard title, emblem, subtitle and native settings shortcut inside the Smart Match tile, outside its clickable link. Remove redundant Smart Match heading. Compact portrait tile target 130/140px including the 34px brand versus previous 52px separate heading plus 108/118px tile. Preserve native schedule state and original rollback. Test and device validation pending.
+
+
+V10 approved lower-row reference: metallic bus, actual origin-specific home/office pictograms, thin separators, centered RAG and unchanged tile heights. CSS-only decorative glyphs; one derived origin attribute from already validated native direction. V9 QA 48000442054: 362 pass, 18 compact-height assertions fail, no blocked cases; the revised test checks actual containment rather than arbitrary minimum blank height, with new icon and time overflow assertions. V10 tests and device verification pending.

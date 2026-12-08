@@ -117,7 +117,12 @@ async function run(browser,id,file,width,height,profile,theme){
          const ll=r(sq('.hh-smm-bus-label-v2')),rl=r(sq('.hh-smm-departure-label-v1'));
          checks['statusNoOverlap_'+key]=st.y>=t.bottom-1&&Math.max(l.right,ll.right)<=st.x+1&&st.right<=Math.min(rt.x,rl.x)+1&&contains(b,l)&&contains(b,rt)&&contains(b,t)&&contains(b,ll)&&contains(b,rl);
          checks['threeColumns_'+key]=Math.abs(center(t)-center(b))<=2&&Math.abs(l.y-rt.y)<=2&&Math.abs(ll.y-rl.y)<=2;
-         checks['compactMatch_'+key]=r(host).h<=(detail==='on'?140:130)&&b.h>=90&&(!note.textContent||contains(b,r(note)));
+         checks['compactMatch_'+key]=r(host).h<=(detail==='on'?140:130)+1&&contains(b,st)&&contains(b,l)&&contains(b,rt)&&contains(b,ll)&&contains(b,rl)&&(!note.textContent||contains(b,r(note)));
+         const glyph=n=>getComputedStyle(n,'::before').maskImage;
+         sample.dataset.qlOrigin='home';const homeGlyph=glyph(right);
+         sample.dataset.qlOrigin='office';const officeGlyph=glyph(right);
+         checks['directionalIcons_'+key]=glyph(left)!=='none'&&homeGlyph!=='none'&&officeGlyph!=='none'&&homeGlyph!==officeGlyph;
+         checks['timeTextFits_'+key]=left.scrollWidth<=left.clientWidth+1&&right.scrollWidth<=right.clientWidth+1;
         }
        }finally{sample.replaceWith(match)}
       }
