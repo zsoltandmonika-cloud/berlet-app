@@ -89,7 +89,7 @@ async function run(browser,id,file,width,height,profile,theme){
       finally{if(wasReady!==null)root.setAttribute('data-ql-family-ready',wasReady)}
       checks.noLegacyHeroAfterReady=getComputedStyle(hero).backgroundImage==='none'&&getComputedStyle(hero,'::before').display==='none'&&getComputedStyle(hero,'::after').display==='none';
       if(innerWidth<=600){const quick=q('#sh9UnifiedGlassDockV34'),search=q('#guardianMapSearchV819'),nav=q('#sh9GlobalNavV24');
-       checks.compactStatusTiles=cells.every(t=>visible(t)&&Math.abs(r(t).h-52)<=1);
+       checks.compactStatusTiles=cells.every(t=>visible(t)&&Math.abs(r(t).h-48)<=1);
        const expand=q('#guardianMapSizeToggleV864'),follow=q('#guardianFollow');
        checks.oneExpandSurface=visible(expand)&&getComputedStyle(expand).backgroundImage==='none'&&getComputedStyle(expand,'::before').backgroundImage===getComputedStyle(q('#sh9GlobalNavV24')).backgroundImage;
        checks.compactMapControls=visible(follow)&&r(follow).w<=69&&r(follow).h>=31&&r(follow).h<=33;

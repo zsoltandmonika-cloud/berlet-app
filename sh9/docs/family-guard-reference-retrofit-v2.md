@@ -67,3 +67,6 @@ V22: user-requested resting search height 28→29px and bottom edge 1px lower (5
 
 
 V23: approved portrait Quiet Luxury status tiles 56→52px in both rows; vertical padding 3→2px and gap 2→1px, preserving width, icon sizes, text styling, tile actions, Smart Match header and search/dock geometry. Target map gain 8px total; mobile visual and geometry verification pending.
+
+
+V24: approved portrait Quiet Luxury status tiles 52→48px in both rows; vertical padding 2→1px, preserving width, icon sizes, text styling, tile actions, Smart Match header and search/dock geometry. Target map gain another 8px (16px versus V22); mobile visual and geometry verification pending.
