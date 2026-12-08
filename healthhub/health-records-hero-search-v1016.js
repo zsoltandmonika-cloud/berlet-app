@@ -15,6 +15,7 @@
   if(!row){row=d.createElement('div');row.className='hhMedSearchAddRowV1';add.parentNode.insertBefore(row,add);row.appendChild(add)}
   if(search.parentNode!==row)move(row,search,add);
   delete search.dataset.hhRecordsSearchPill;
+  delete search.dataset.hhRecordsBodySearch;
   input.placeholder=en()?'Search':'Keresés';
   var label=en()?'+ Add':'+ Hozzáadás';if(add.textContent!==label)add.textContent=label;
   return true;
@@ -38,7 +39,7 @@
    if(!original||!original.isConnected){
     // Anchor is retained at the exact original search location in the
     // scroll body; never throw away the original form or handler.
-    if(search.parentNode&&search.parentNode!==hero&&!search.parentNode.classList?.contains('hhMedSearchAddRowV1')){
+    if(search.parentNode&&search.parentNode!==hero&&!search.dataset.hhRecordsBodySearch&&!search.parentNode.classList?.contains('hhMedSearchAddRowV1')){
      original=d.createComment('Leletek search original slot v1016');
      search.parentNode.insertBefore(original,search);
      source=search.parentNode;
@@ -49,7 +50,16 @@
     input.setAttribute('aria-label',en()?'Search medications':'Keresés a gyógyszerek között');
     return;
    }
-   if(search.parentNode!==hero)hero.appendChild(search);
+   if(records){
+    // Put the one native input above the filter heading, even when no records match.
+    var content=page.querySelector('#healthSubContent');
+    var recordsCard=content&&content.querySelector('.hhDocs1015');
+    var target=recordsCard&&(recordsCard.querySelector('.hhRsmToolbar')||recordsCard)||content;
+    if(target){search.dataset.hhRecordsBodySearch='on';if(search.parentNode!==target||target.firstChild!==search)move(target,search,target.firstChild)}
+   }else{
+    delete search.dataset.hhRecordsBodySearch;
+    if(search.parentNode!==hero)move(hero,search,null);
+   }
    page.dataset.hhRecordsSearchV1016='on';
    if(search.dataset.hhRecordsSearchPill!=='on'){
     search.dataset.hhRecordsSearchPill='on';
@@ -77,10 +87,11 @@
     input.placeholder=en()?'Search HealthRadar…':(search.dataset.hhOriginalPlaceholder||'Keresés a HealthRadarban…');
     input.setAttribute('aria-label',en()?'Search HealthRadar':'Keresés a HealthRadarban');
     delete search.dataset.hhRecordsSearchPill;
+    delete search.dataset.hhRecordsBodySearch;
    }
    if(original&&original.parentNode&&search.parentNode!==original.parentNode){
     original.parentNode.insertBefore(search,original.nextSibling);
-   }else if(source&&source.isConnected&&search.parentNode===hero){
+   }else if(source&&source.isConnected&&search.parentNode!==source){
     source.insertBefore(search,source.firstChild);
    }
    var unused=page.querySelector('.hhMedSearchAddRowV1');if(unused&&!unused.querySelector('.healthSearchWrap'))unused.remove();
@@ -113,13 +124,14 @@
  var old=w.renderHealthSection;
  if(typeof old==='function')w.renderHealthSection=async function(){
   var parts=locate(),input=parts.input,search=parts.search,hero=parts.hero;
-  var focused=input&&d.activeElement===input,owner;try{owner=w.localStorage.getItem('hh-profile')}catch(_){}
+  var kindBefore=w.healthSectionKind,focused=input&&d.activeElement===input,owner;try{owner=w.localStorage.getItem('hh-profile')}catch(_){}
   var start=focused?input.selectionStart:null,end=focused?input.selectionEnd:null;
   rendering++;
-  if(search&&hero&&search.closest('.hhMedSearchAddRowV1'))move(hero,search,null);
+  // Park the same input outside the replaceable results DOM while rendering.
+  if(search&&hero&&(search.closest('.hhMedSearchAddRowV1')||search.dataset.hhRecordsBodySearch==='on'))move(hero,search,null);
   try{return await old.apply(this,arguments)}finally{
    rendering--;if(!rendering){reconcile();schedule();
-    if(focused&&input.isConnected&&w.healthSectionKind==='medications'&&w.localStorage.getItem('hh-profile')===owner&&(d.activeElement===d.body||d.activeElement===input)){try{if(d.activeElement!==input)input.focus({preventScroll:true});if(start!==null)input.setSelectionRange(start,end)}catch(_){}}
+    if(focused&&input.isConnected&&w.healthSectionKind===kindBefore&&(w.healthSectionKind==='medications'||w.healthSectionKind==='records')&&w.localStorage.getItem('hh-profile')===owner&&(d.activeElement===d.body||d.activeElement===input)){try{if(d.activeElement!==input)input.focus({preventScroll:true});if(start!==null)input.setSelectionRange(start,end)}catch(_){}}
    }
   }
  };
