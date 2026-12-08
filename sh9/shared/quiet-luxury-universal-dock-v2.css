@@ -1,3 +1,4 @@
+@import url("./golden-taskbar-family-reference-v1.css?v=20261208-fg-reference-2");
 /* Same five visible slots as Launcher. Native positioning and responsive width retained. */
 html[data-sho-quiet-luxury="on"] nav[data-ql-canonical-dock="on"]{--ql-dock-edge:#AEBAC8;--ql-dock-ink:#C4CDD8;--ql-dock-fill:linear-gradient(145deg,#EEF2F63b,#303A47df 35%,#111720ed 83%,#C4CDD83d)}
 html[data-sho-quiet-luxury="on"] nav[data-ql-canonical-dock="on"][data-ql-dock-owner="m"]{--ql-dock-edge:#C99B89;--ql-dock-ink:#D4A195;--ql-dock-fill:linear-gradient(145deg,#F4D6CB3b,#39282Bdf 35%,#191417ed 83%,#D4A1953d)}
