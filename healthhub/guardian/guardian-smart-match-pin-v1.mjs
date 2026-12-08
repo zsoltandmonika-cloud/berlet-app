@@ -393,6 +393,8 @@ function renderClock(){
   const p=activeProfile()==='monika'?'m':'z';setView({time:'…',note:'Profilváltás · menetrend ellenőrzése',status:'loading',title:'Smart Match · profilváltás',link:FULL+'?profile='+p});return;
  }
  if(renderTemporaryDeparture())return;
+ // A same-route reload must not erase the last valid timetable while in flight.
+ if(state.loading&&!state.entries.length)return;
  const card=document.getElementById(HOST_ID);
  const wasManual=card?.dataset.temporaryPin==="on";
  if(card){
@@ -500,7 +502,7 @@ async function updateSchedule({force=false}={}){
  state.loading=true;state.day=day;
  const item=state.item,requestedId=state.id,requestedProfile=activeProfile(),requestedSpec=JSON.stringify(item);
  const superseded=()=>state.id!==requestedId||(document.documentElement.dataset.shoQuietLuxury==="on"&&(activeProfile()!==requestedProfile||JSON.stringify(state.item)!==requestedSpec));
- setView({time:"…",note:monikaFamily?"260 / 17–19 / 4–6":"260-as menetrend",status:"loading",
+ if(!state.entries.length)setView({time:"…",note:monikaFamily?"260 / 17–19 / 4–6":"260-as menetrend",status:"loading",
   title:monikaFamily?"Smart Match · budai rakparti családi útvonal menetrendje":"Smart Match · teljes BKK 260-as menetrend betöltése",link:currentLink(item)});
  try{
   // Same verified BKK feed and exact stop/boarding-platform matching as
@@ -553,6 +555,9 @@ async function updateSchedule({force=false}={}){
   renderClock();
  }catch(_){
   if(superseded())return;
+  // Retain a same-route verified schedule on transient reload failure.
+  // renderClock still advances/validates the actual departure; no synthetic live data.
+  if(state.entries.length&&state.loaded){renderClock();return;}
   state.entries=[];state.loaded=null;
   setView({time:"–:–",note:monikaFamily?"4/6 menetrendi kiegészítés még nem érhető el":stageText(item)+" · Menetrend nem elérhető",status:"error",
    title:"Smart Match · "+stageText(item)+" · nem sikerült ellenőrizni a BKK-menetrendet",
@@ -596,7 +601,8 @@ function start(){
  // Reuse the same state and click handler; the device pack mounts at DOMContentLoaded.
  bindHeroLocation();
  if(document.readyState!=="complete")document.addEventListener("DOMContentLoaded",bindHeroLocation,{once:true});
- const themeWatcher=new MutationObserver(()=>{state.autoId=null;state.confirmedZone=null;paintSwitch();refresh({force:true});considerLocation()});
+ let observedProfile=activeProfile();
+ const themeWatcher=new MutationObserver(()=>{const profile=activeProfile();if(profile===observedProfile)return;observedProfile=profile;state.autoId=null;state.confirmedZone=null;paintSwitch();refresh({force:true});considerLocation()});
  themeWatcher.observe(document.documentElement,{attributes:true,attributeFilter:["data-guardian-profile"]});
  // Existing BKK Live module creates its bar asynchronously. Append without replacing it.
  const observer=new MutationObserver(()=>{if(holder.querySelector("#hhBkkLiveBarV796")){dock(card);observer.disconnect()}});
@@ -633,7 +639,7 @@ function start(){
   if(e.key===STORAGE||e.key===ACTIVE||e.key===Z_STORAGE||e.key===Z_ACTIVE){refresh({force:true});if(e.key===ACTIVE||e.key===STORAGE)considerLocation()}
   if(e.key===focusKey(activeProfile()))renderClock();
  });
- window.addEventListener("pageshow",()=>{considerLocation();if(state.visible)refresh({force:true})});
+ window.addEventListener("pageshow",()=>{considerLocation();if(state.visible)refresh({force:!state.loaded||budapestDay(Date.now())!==state.day})});
  document.addEventListener("visibilitychange",()=>{
   if(!document.hidden){considerLocation();if(state.visible)refresh({force:false})}
  });
