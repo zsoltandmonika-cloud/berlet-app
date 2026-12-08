@@ -210,3 +210,27 @@ html[data-sho-main-v9="on"] body[data-lp-module="launcher"] .module-grid>.tile:i
 html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>nav.nav[data-sh9-golden-bottom-nav="on"]>button:has(>svg.sho-main-v9-icon)>svg:not(.sho-main-v9-icon){display:none!important}
 html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>nav.nav[data-sh9-golden-bottom-nav="on"]>button>svg.sho-main-v9-icon{display:block!important}
 html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>nav.nav[data-sh9-golden-bottom-nav="on"]>button[data-sho-notify-attention="on"]>svg{stroke:#ff4e68!important;color:#ff4e68!important}
+
+
+/* V10 mobile Snug Fit: size the four rows from the actual board, not an
+   estimated viewport remainder. Never overlap the fixed five-slot dock. */
+@media(max-width:600px) and (orientation:portrait){
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]{--sho-fit-nav:62px;--sho-fit-gap:6px;--sho-fit-hero:clamp(170px,calc((100vw - 16px)*.414 + 57px),240px);--sho-fit-info:54px}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell{box-sizing:border-box!important;width:100%!important;height:100dvh!important;max-height:100dvh!important;min-height:0!important;display:flex!important;flex-direction:column!important;gap:var(--sho-fit-gap)!important;overflow:hidden!important;padding:5px 7px calc(var(--sho-fit-nav) + 12px + env(safe-area-inset-bottom,0px))!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.head.hero{flex:0 0 var(--sho-fit-hero)!important;height:var(--sho-fit-hero)!important;min-height:0!important;max-height:var(--sho-fit-hero)!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.head.hero>.sho-unified-dock{height:50px!important;bottom:4px!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.head.hero>img.sho-photo-hero-v9{height:calc(100% - 55px)!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.info{flex:0 0 var(--sho-fit-info)!important;height:var(--sho-fit-info)!important;min-height:var(--sho-fit-info)!important;max-height:var(--sho-fit-info)!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.module-board{flex:1 1 0%!important;min-height:0!important;max-height:none!important;height:auto!important;padding:6px!important;overflow-y:auto!important;container-type:size}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.module-board>.module-grid{box-sizing:border-box!important;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-template-rows:repeat(4,minmax(0,1fr))!important;grid-auto-rows:minmax(0,1fr)!important;gap:6px!important;height:100%!important;min-height:0!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.module-board>.module-grid>.tile{grid-column:auto!important;min-height:0!important;height:100%!important;max-height:100%!important;min-width:0!important;padding:3px 2px!important;gap:3px!important;overflow:hidden!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.module-board>.module-grid>.tile>.sym{width:clamp(26px,calc((100cqh - 18px)/4 - 23px),48px)!important;height:clamp(26px,calc((100cqh - 18px)/4 - 23px),48px)!important;flex:0 0 auto!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.module-board>.module-grid>.tile>b{font-size:clamp(10px,2.85vw,12px)!important;line-height:1.12!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>nav.nav[data-sh9-golden-bottom-nav="on"]{height:calc(var(--sho-fit-nav) + env(safe-area-inset-bottom,0px))!important;min-height:0!important;max-height:none!important;bottom:5px!important;position:fixed!important}
+}
+@media(max-width:600px) and (max-height:700px) and (orientation:portrait){
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]{--sho-fit-hero:clamp(140px,30dvh,190px);--sho-fit-info:49px;--sho-fit-nav:57px}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.module-board>.module-grid{min-height:232px!important}
+}
+/* Dynamic primary values only; static titles and location/source text unchanged. */
+html[data-sho-main-v9="on"][data-lpv-owner="m"] body[data-lp-module="launcher"]>.shell>.info :is(#date,#wxValue,#sh9CalendarValue){color:#FFC0CB!important;font-weight:750!important;text-shadow:0 0 5px #FFC0CB25!important}
