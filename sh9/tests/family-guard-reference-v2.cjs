@@ -97,10 +97,10 @@ async function run(browser,id,file,width,height,profile,theme){
        const tram=q('.hh-smm-tram-icon-v3 svg');checks.compactTramGlyph=!visible(tram)||(r(tram).w<=23&&r(tram).h<=23);
        checks.compactQuickLaunch=visible(quick)&&r(quick).h<=43;
        checks.compactGlobalDock=visible(nav)&&r(nav).h<=47;
-       checks.compactSearch=visible(search)&&r(search).h<=38;
-       checks.searchMeetsDock=Math.abs(r(search).bottom-r(nav).y)<=2;
+       checks.compactSearch=visible(search)&&Math.abs(r(search).h-24)<=1;
+       checks.searchRaised12px=Math.abs(r(nav).y-r(search).bottom-12)<=2;
        const energy=q('#guardianHealthCardV845');if(energy?.dataset.rag==='good')checks.energyNeutralBorder=getComputedStyle(energy).borderTopColor===getComputedStyle(cells.find(n=>n!==energy)).borderTopColor;
-       checks.mapQuickGap=getComputedStyle(q('.map-card')).marginTop==='2px';
+       checks.mapQuickGap=getComputedStyle(q('.map-card')).marginTop==='0px';
        checks.noHeaderDeadSpace=visible(quick)&&r(quick).y-r(pack).bottom<=12;
        checks.nativeProfileDelegation=!!q('#guardianProfileSwitch')&&!visible(q('#guardianProfileSwitch'))&&!!quick?.querySelector('#sh9LauncherProfileV1');
        checks.visibleMapBudget=visible(map)&&visible(search)&&visible(nav)&&Math.min(r(search).y,r(nav).y,r(map).bottom)-Math.max(0,r(map).y)>=(innerHeight>=850?270:200);
@@ -132,6 +132,7 @@ async function run(browser,id,file,width,height,profile,theme){
          checks['timeTextFits_'+key]=left.scrollWidth<=left.clientWidth+1&&right.scrollWidth<=right.clientWidth+1;
          const bg=getComputedStyle(left,'::before'),og=getComputedStyle(right,'::before');checks['fullHeightIcons_'+key]=parseFloat(bg.width)===31&&parseFloat(bg.height)===34&&parseFloat(og.width)===33&&parseFloat(og.height)===36&&parseFloat(getComputedStyle(left).paddingLeft)>=35&&parseFloat(getComputedStyle(right).paddingLeft)>=37;
          checks['routeRaised3px_'+key]=getComputedStyle(sq('.hh-smm-route-v1')).top==='-3px';
+         checks['largerCaptions_'+key]=[sq('.hh-smm-bus-label-v2'),sq('.hh-smm-departure-label-v1')].every(n=>parseFloat(getComputedStyle(n).fontSize)===11);
         }
        }finally{sample.replaceWith(match)}
       }
