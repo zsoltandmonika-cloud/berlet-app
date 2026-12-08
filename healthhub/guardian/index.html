@@ -516,6 +516,10 @@ html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"][data-ql-fam
  line-height:1.05!important;
  color:color-mix(in srgb,var(--ql-text) 72%,var(--ql-highlight) 28%)!important;
 }
+/* Soft RAG halo: theme-matched shadow under the existing luminous pill. */
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"][data-ql-family-ready="on"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"] .guardian-hero>#guardianTrioV845>#guardianDevicePackLogoV1054>#guardianSmartMatchMicroV1:is([data-urgency="green"],[data-urgency="amber"],[data-urgency="red"]) .ql-smm-status:not([hidden]){
+ box-shadow:inset 0 1px 3px #ffffff90,inset 0 -2px 6px var(--ql-rag-glow),0 0 5px color-mix(in srgb,var(--ql-rag-glow) 65%,transparent),0 0 12px 3px color-mix(in srgb,var(--ql-bg) 46%,transparent)!important;
+}
 </style>
 <style id="guardian-quiet-luxury-first-paint-v1">
 /* Quiet Luxury never presents the intermediate Original layout. Keep geometry measurable during native initialization. */
