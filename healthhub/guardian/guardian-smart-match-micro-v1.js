@@ -10,7 +10,7 @@
  function mount(){
   if(d.documentElement.dataset.hhDevicePackLiveV1056!=="on")return false;
   const host=d.getElementById("guardianDevicePackLogoV1054");
-  if(!host||!host.querySelector(".fg-brand-image-v1056"))return false;
+  if(!host||host.dataset.liveLogoV1056!=="ready")return false;
   if(d.getElementById(PANEL))return true;
   const display=d.createElement("a");
   display.id=PANEL;
@@ -69,7 +69,7 @@
   foot.className="hh-smm-foot-v2";
   const statusPill=d.createElement("span");statusPill.className="ql-smm-status";statusPill.hidden=true;foot.append(note,transfer,statusPill);
   display.append(top,core,foot);
-  // The original logo remains in the DOM, for instant CSS rollback.
+  // Original-only logo is managed independently; modern presentation does not create it.
   host.appendChild(display);
   host.classList.add("hh-smart-match-micro-active-v1");
   host.setAttribute("role","group");

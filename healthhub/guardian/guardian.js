@@ -6,7 +6,7 @@ const neutral=[19.0467,47.5060]; // Budapest city-center discovery view, NOT a f
 let map=null,marker=null,watchId=null,active=false,hasFix=false,follow=true,threeD=true,path=[],distance=0,ready=false,last=null;
 let gpsSession=0,fallbackAttempted=false,fallbackPending=false,lastBrowserFixAt=0;
 let ownTransitTag=null,ownSpeedTag=null,lastOwnTransitFix=null;
-const status=$('guardianStatus'),dot=$('guardianLiveDot'),mapError=$('guardianMapMessage');
+const status=$('guardianStatus'),mapError=$('guardianMapMessage');
 function name(){return w.localStorage&&w.localStorage.getItem('hh-profile')==='m'?'Mónika':'Zsolt'}
 function theme(){
  const monika=name()==='Mónika';
@@ -62,7 +62,7 @@ function renderButtons(){
  if(retry){retry.hidden=!active||hasFix;retry.disabled=!active||fallbackPending}
  $('guardianStart').disabled=active;
  $('guardianStop').disabled=!active;
- dot.classList.toggle('live',active&&hasFix);
+ $('guardianLiveDot')?.classList.toggle('live',active&&hasFix);
  $('guardianFollow').setAttribute('aria-pressed',String(follow));
  $('guardianFollow').setAttribute('aria-label',!active?'Saját GPS indítása és automatikus követése':follow?'Automatikus térképkövetés kikapcsolása':'Automatikus térképkövetés bekapcsolása');
  $('guardian3D').setAttribute('aria-pressed',String(threeD));

@@ -85,3 +85,7 @@ V28: thinner canonical Quick Launch and global dock rim (1.5→1px); soften shar
 
 
 V29: Rose Gold shared material key light moved from 17% to 50% at top; complementary bottom reflected glow from 78% to 50% for a symmetric vertical lighting axis. Preserve existing color stops, intensity, shadow token, rim thickness, geometry and Platinum Silver palette. All V27 matched surfaces inherit the same source. Publication/device verification pending.
+
+
+## Startup cleanup V30 (2026-12-08)
+Owner explicitly requested removing the retired presentation, not merely hiding it. Modern Quiet Luxury no longer instantiates original monitor/overlay/logo DOM; original markup is an inert template mounted only for Original. Smart Match now depends on the live header initialization flag rather than an obsolete image. Optional legacy GPS status dot is guarded. Prevent intermediate Original layout paint during native assembly without changing measurable geometry; after 8 seconds of failed initialization offer explicit Original recovery, no automatic fallback flash. Existing map, state sources, route links and original artwork retained. This commit addresses startup only; canonical Main Page palette audit and full CSS consolidation remain separate tasks. QA pending. Baseline rollback c30151906db472d76a45e145201faea5e7f61c56.

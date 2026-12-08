@@ -501,7 +501,11 @@ if(hhPackDefault||hhPackPreview.get("devicePack")==="v1053"||
 <script defer src="/berlet-app/sh9/shared/quiet-luxury-universal-dock-v2.js?v=1"></script>
 <link rel="stylesheet" href="./quiet-luxury-family-reference-v2.css?v=29">
 <style id="guardian-quiet-luxury-first-paint-v1">
-/* The selected skin owns decorative paint before the dynamic device pack mounts. */
+/* Quiet Luxury never presents the intermediate Original layout. Keep geometry measurable during native initialization. */
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"]:not([data-sh9-transit="on"]):not([data-ql-family-ready="on"]) body :is(.shell,#sh9GlobalNavV24,#guardianMapSearchV819,.hhBottomNav){opacity:0!important;pointer-events:none!important}
+#qlGuardianBootRecovery{position:fixed;inset:0;display:grid;place-content:center;gap:12px;padding:24px;text-align:center;background:var(--ql-bg,#15181c);color:var(--ql-text,#fff);z-index:10000}
+#qlGuardianBootRecovery[hidden]{display:none!important}
+#qlGuardianBootRecovery a{color:inherit;text-decoration:underline}
 html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"]:not([data-sh9-transit="on"]) body{background-color:var(--ql-bg,#15181c)!important;background-image:none!important}
 html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"]{background:var(--ql-bg,#15181c) var(--ql-wave,none) center/cover no-repeat!important}
 html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"] .guardian-hero{background:transparent!important;background-image:none!important}
@@ -512,6 +516,17 @@ html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"]:not([data-s
 </style>
 </head>
 <body>
+<div id="qlGuardianBootRecovery" role="status" hidden>Az új Family Guard felület nem indult el.<a id="qlGuardianBootOriginal">Original nézet megnyitása</a></div>
+<script id="qlGuardianBootRecoveryInit">
+(function(d,w){
+ const r=d.documentElement,n=d.getElementById('qlGuardianBootRecovery'),a=d.getElementById('qlGuardianBootOriginal');
+ const pending=()=>r.dataset.shoQuietLuxury==='on'&&r.dataset.shoThemeScope==='familyGuard'&&r.dataset.sh9Transit!=='on'&&r.dataset.qlFamilyReady!=='on';
+ const u=new URL(w.location.href);u.searchParams.set('shoFamilyTheme','original');a.href=u.href;
+ let timer;
+ function sync(){w.clearTimeout(timer);n.hidden=true;if(pending())timer=w.setTimeout(()=>{if(pending())n.hidden=false;},8000);}
+ new MutationObserver(sync).observe(r,{attributes:true,attributeFilter:['data-sho-quiet-luxury','data-ql-family-ready','data-sh9-transit']});sync();
+})(document,window);
+</script>
 <header id="sh9TransitHeaderV927" hidden aria-label="SH9 Smart Travel saját közlekedési térkép">
  <div class="sh9-transit-top-v927">
   <div class="sh9-transit-name-v927"><strong>SH9 Smart Travel</strong></div>
@@ -594,7 +609,8 @@ html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"]:not([data-s
   <a id="guardianOtaAlertV1042" class="guardian-ota-alert-v1042" hidden href="#" aria-label="HH One új frissítés elérhető">
     <span class="guardian-ota-dot-v1042" aria-hidden="true"></span><span>📦 Frissítés elérhető</span>
   </a>
-  <div class="guardian-hero-monitor" aria-label="A monitoron a két eredeti HealthHub családi profil, csak vizuális illusztráció">
+  <template id="guardianOriginalDecoration">
+<div class="guardian-hero-monitor" aria-label="A monitoron a két eredeti HealthHub családi profil, csak vizuális illusztráció">
    <strong class="guardian-hero-monitor-title">CSALÁDI TÉRKÉP</strong>
    <div class="guardian-hero-monitor-members">
     <span class="guardian-hero-monitor-member"><img id="guardianHeroZsolt" alt="Zsolt valódi profilfotója"><b>Zsolt</b></span>
@@ -608,6 +624,22 @@ html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"]:not([data-s
    <h1>Akik fontosak, közelebb.</h1>
    <p>Léna és Buddy veletek az úton. A biztonságos családi helyzetmegosztást együtt építjük fel.</p>
   </div>
+  </template>
+  <script id="guardianOriginalDecorationMount">
+(function(d){
+ const root=d.documentElement,t=d.getElementById('guardianOriginalDecoration');
+ let nodes=[];
+ function sync(){
+  const modern=root.dataset.shoQuietLuxury==='on'&&root.dataset.sh9Transit!=='on';
+  if(modern){for(const node of nodes)node.remove();nodes=[];return;}
+  if(nodes.length)return;
+  const f=t.content.cloneNode(true);nodes=Array.from(f.children);t.after(f);
+  const a=window.HH_GOLDEN_AVATARS_V529;
+  if(a){const z=d.getElementById('guardianHeroZsolt'),m=d.getElementById('guardianHeroMonika');if(z)z.src=a.z;if(m)m.src=a.m;}
+ }
+ sync();new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:['data-sho-quiet-luxury','data-sh9-transit']});
+})(document);
+  </script>
   <button id="guardianProfileSwitch" class="guardian-standard-profile" type="button" aria-label="Profilváltás" title="Profilváltás">Zsolt ⇄</button>
  </section>
  <section class="map-card" data-space-role="primary" aria-label="Guardian interaktív térkép">
@@ -1069,7 +1101,7 @@ html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"]:not([data-s
 <script defer src="./guardian-landmarks-v776.js?v=787-private-and-common"></script>
 <script defer src="../central-vault/config.js?v=785-family-live-publishable"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.2/dist/umd/supabase.min.js"></script>
-<script defer src="./guardian.js?v=1171-cross-profile-owner-preservation&service=806&attrib=831&handoff=839&ui=1070-family-admin&gps=1071-owner-lock&native=1174&camera=1176&router=1177&local-owner=1196"></script>
+<script defer src="./guardian.js?v=1171-cross-profile-owner-preservation&service=806&attrib=831&handoff=839&ui=1070-family-admin&gps=1071-owner-lock&native=1174&camera=1176&router=1177&local-owner=1196&legacyDot=optional"></script>
 <script defer src="./guardian-gps-routes-v1177.js?v=1178-monika-outlook-primary"></script>
 <script defer src="./guardian-native-dropbox-v156.js?v=1178-outlook-only-no-gmail-bridge"></script>
 <script defer src="./guardian-gps-router-v1177.js?v=1178-outlook-only"></script>
@@ -1187,15 +1219,15 @@ html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"]:not([data-s
 <script defer src="./guardian-ota-assistant-v1042.js?v=1060-monika-network-refresh"></script>
 <script defer src="./guardian-device-pack-preview-v1053.js?v=1060-verified-network-detail&locationTile=1"></script>
 <script defer src="./guardian-device-pack-tall-v1054.js?v=1054-brand-header"></script>
-<script defer src="./guardian-device-pack-full-v1055.js?v=1055-logo-and-icons"></script>
-<script defer src="./guardian-device-pack-live-v1056.js?v=1057-original-logo-full-res"></script>
+<script defer src="./guardian-device-pack-full-v1055.js?v=1055-original-only"></script>
+<script defer src="./guardian-device-pack-live-v1056.js?v=1058-original-only"></script>
 <script defer src="./guardian-device-pack-landscape-v1070.js?v=1071-single-upper-right-box"></script>
 <script defer src="/berlet-app/sh9/shared/sh9-golden-controls-v1.js?v=934-unified-glass-dock&notv=20261122"></script>
 <script defer src="/berlet-app/sh9/shared/sh9-golden-bottom-nav-v924.js?v=925-native-nav-safe&notv=20261205-guardian-bell"></script>
 <script defer src="./guardian-search-fixed-bottom-v1193.js?v=1194-sticky-screen-nav"></script>
 <script defer src="./guardian-search-screen-portal-v1195.js?v=1195-samsung-screen-layer"></script>
 <script defer src="/berlet-app/sh9/shared/sh9-language-bridge-v1.js?v=3-health-en-audit"></script>
-<script defer src="./guardian-smart-match-micro-v1.js?v=10-ql-reference&homeLabel=1&workLabel=1&departureFirst=1&busDelay=1&threeCol=1&statusPill=1&signed=1&vehicleMatch=1&twoLinePill=1&noStatusPill=1&tramBadge=3"></script>
+<script defer src="./guardian-smart-match-micro-v1.js?v=11-no-legacy-dependency&homeLabel=1&workLabel=1&departureFirst=1&busDelay=1&threeCol=1&statusPill=1&signed=1&vehicleMatch=1&twoLinePill=1&noStatusPill=1&tramBadge=3"></script>
 <script type="module" src="./guardian-smart-match-pin-v1.mjs?v=20261207-ql-race-guard&smartLocation=4-family-pair&manualSync=2-foreground&autoRefresh=1&rag=1&locationTile=1&busDelay=1&inboundTram=1"></script>
 <script async src="/berlet-app/sh9/shared/sho-refresh-sound-v1.js?v=1"></script>
 </body>

@@ -3,6 +3,7 @@
  'use strict';
  function install(){
   if(d.documentElement?.dataset?.hhDevicePackFullV1055!=='on')return false;
+  if(d.documentElement.dataset.shoQuietLuxury==='on'&&d.documentElement.dataset.sh9Transit!=='on')return false;
   const head=d.getElementById('guardianDevicePackLogoV1054');
   if(!head||head.dataset.brandV1055==='ready')return false;
   head.dataset.brandV1055='ready';

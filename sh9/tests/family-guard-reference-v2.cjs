@@ -85,9 +85,9 @@ async function run(browser,id,file,width,height,profile,theme){
       checks.headerDoesNotOverlapRoute=r(q('#qlGuardianBrand')).bottom<=r(match).y+1;
       // Simulate the synchronous first-paint state without waiting for or mutating live services.
       const wasReady=root.getAttribute('data-ql-family-ready');root.removeAttribute('data-ql-family-ready');
-      try{checks.noLegacyHeroBeforeReady=getComputedStyle(hero).backgroundImage==='none'&&getComputedStyle(hero,'::before').display==='none'&&getComputedStyle(hero,'::after').display==='none'&&getComputedStyle(q('.guardian-hero-monitor')).display==='none'&&getComputedStyle(q('.guardian-hero-overlay')).display==='none';}
+      try{checks.noLegacyHeroBeforeReady=getComputedStyle(hero).backgroundImage==='none'&&getComputedStyle(hero,'::before').display==='none'&&getComputedStyle(hero,'::after').display==='none'&&!q('.guardian-hero-monitor')&&!q('.guardian-hero-overlay')&&!q('.fg-brand-image-v1056')&&getComputedStyle(q('.shell')).opacity==='0';}
       finally{if(wasReady!==null)root.setAttribute('data-ql-family-ready',wasReady)}
-      checks.noLegacyHeroAfterReady=getComputedStyle(hero).backgroundImage==='none'&&getComputedStyle(hero,'::before').display==='none'&&getComputedStyle(hero,'::after').display==='none';
+      checks.noLegacyHeroAfterReady=getComputedStyle(hero).backgroundImage==='none'&&getComputedStyle(hero,'::before').display==='none'&&getComputedStyle(hero,'::after').display==='none'&&!q('.guardian-hero-monitor')&&!q('.guardian-hero-overlay')&&!q('.fg-brand-image-v1056')&&getComputedStyle(q('.shell')).opacity==='1';
       if(innerWidth<=600){const quick=q('#sh9UnifiedGlassDockV34'),search=q('#guardianMapSearchV819'),nav=q('#sh9GlobalNavV24');
        checks.compactStatusTiles=cells.every(t=>visible(t)&&Math.abs(r(t).h-48)<=1);
        const expand=q('#guardianMapSizeToggleV864'),follow=q('#guardianFollow');
@@ -147,7 +147,7 @@ async function run(browser,id,file,width,height,profile,theme){
       }
       checks.matchNoCrossProfile=match.dataset.status!=='ready'||new URL(match.href,location.href).searchParams.get('profile')===root.dataset.guardianProfile;
      }
-    }else checks.originalNoExtraTiles=!q('#qlSpeed')&&!q('#qlWeather');
+    }else{checks.originalNoExtraTiles=!q('#qlSpeed')&&!q('#qlWeather');checks.originalDecorationRestored=!!q('.guardian-hero-monitor')&&!!q('.guardian-hero-overlay');}
     geometry={...geometry,hero:r(hero),pack:r(pack),smartMatch:r(match),map:r(map),quick:r(q('#sh9UnifiedGlassDockV34')),search:r(q('#guardianMapSearchV819')),nativeProfile:r(q('#guardianProfileSwitch'))};
    }
    return {checks,blocked,geometry};
