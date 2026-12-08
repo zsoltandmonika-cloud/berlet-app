@@ -10,7 +10,7 @@
   const SOUND_KEY='hh-nutrition-PREVIEW-sound';
   const MOBILE_LIMIT=700;
   const BOTTOM_DOCK_PX=72;
-  const SETTLE_MS=185;
+  const SETTLE_MS=145;
   let audio=null,armed=false,moved=false,snapping=false,latched=false;
   let gestureY=root.scrollY||0,snapY=0,settleTimer=0,snapTimer=0;
 
@@ -61,11 +61,20 @@
    const rect=card.getBoundingClientRect();
    // Dock is deliberately outside the artwork; reserve its visible area.
    const viewHeight=root.innerHeight;
-   const usable=viewHeight-BOTTOM_DOCK_PX-Math.max(0,Number.parseFloat(
-    root.getComputedStyle(document.documentElement).getPropertyValue('--sat-bottom')||'0'
-   )||0);
-   if(!Number.isFinite(usable)||usable<380||rect.height>usable-18)return null;
-   const center=usable/2;
+   const vv=root.visualViewport;
+   const top=vv?Math.max(0,vv.offsetTop||0):0;
+   const bottom=vv?Math.min(viewHeight,top+vv.height):viewHeight;
+   const safe=Math.max(0,Number.parseFloat(root.getComputedStyle(document.documentElement).getPropertyValue('--sat-bottom')||'0')||0);
+   let usableBottom=bottom-BOTTOM_DOCK_PX-safe;
+   // Prefer the actual visible dock edge over a fixed estimate on Samsung PWA.
+   const dock=document.querySelector('nav[data-ql-canonical-dock="on"]:not([hidden])')||document.querySelector('#nutritionHHNav');
+   if(dock&&dock.getBoundingClientRect){
+    const d=dock.getBoundingClientRect();
+    if(d.height>0&&d.top>top&&d.top<bottom&&d.bottom<=bottom+8)usableBottom=d.top;
+   }
+   const usable=usableBottom-top;
+   if(!Number.isFinite(usable)||usable<380||rect.height>usable-8)return null;
+   const center=top+usable/2;
    const delta=rect.top+rect.height/2-center;
    const current=root.scrollY||0;
    const scrollElement=document.scrollingElement||document.documentElement;
@@ -93,8 +102,8 @@
    if(!armed||!moved||snapping)return;
    armed=false;moved=false;
    const position=measure();
-   if(!position)return;
-   if(Math.abs(position.delta)>Math.min(165,root.innerHeight*.23))return;
+   if(!position||latched)return;
+   if(Math.abs(position.delta)>Math.min(230,root.innerHeight*.30))return;
    if(Math.abs(position.delta)<=4){
     if(!latched){latched=true;clickOnce();}
     return;
@@ -115,7 +124,7 @@
    if(Math.abs(current-gestureY)>=9)moved=true;
    if(latched){
     const position=measure();
-    if(!position||Math.abs(position.delta)>185)latched=false;
+    if(!position||Math.abs(position.delta)>Math.min(260,root.innerHeight*.34))latched=false;
    }
    if(!armed&&!snapping)return;
    root.clearTimeout(settleTimer);
