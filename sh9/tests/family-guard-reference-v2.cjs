@@ -111,8 +111,10 @@ async function run(browser,id,file,width,height,profile,theme){
          const b=r(sample),f=r(foot),st=r(status),l=r(left),rt=r(right),t=r(tram);
          const key=urgency+detail;
          checks['statusCentered_'+key]=visible(status)&&Math.abs(center(st)-center(b))<=2&&getComputedStyle(foot).position==='static'&&contains(b,st);
-         checks['statusNoOverlap_'+key]=st.y>=Math.max(l.bottom,rt.bottom,t.bottom)-1&&contains(b,l)&&contains(b,rt)&&contains(b,t);
-         checks['threeColumns_'+key]=l.right<=t.x+1&&t.right<=rt.x+1&&Math.abs(center(t)-center(b))<=2;
+         const ll=r(sq('.hh-smm-bus-label-v2')),rl=r(sq('.hh-smm-departure-label-v1'));
+         checks['statusNoOverlap_'+key]=st.y>=t.bottom-1&&Math.max(l.right,ll.right)<=st.x+1&&st.right<=Math.min(rt.x,rl.x)+1&&contains(b,l)&&contains(b,rt)&&contains(b,t)&&contains(b,ll)&&contains(b,rl);
+         checks['threeColumns_'+key]=Math.abs(center(t)-center(b))<=2&&Math.abs(l.y-rt.y)<=2&&Math.abs(ll.y-rl.y)<=2;
+         checks['compactMatch_'+key]=b.h<=(detail==='on'?118:108)&&b.h>=100&&(!note.textContent||contains(b,r(note)));
         }
        }finally{sample.replaceWith(match)}
       }

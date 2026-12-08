@@ -19,3 +19,6 @@ Upper reference v6: 52px header with metallic ribbon and real settings shortcut 
 
 
 V7 approved reference: removed V6 absolute footer layout entirely; use native three-column grid for times and tram and normal-flow centered RAG status beneath it for all detail states. Preserve existing labels, urgency, timetable and map logic. Added synthetic DOM geometry checks for green/amber/red × details on/off. Test and physical visual acceptance pending. No static mockup is substituted for live data.
+
+
+V8 user-requested compact reference: for promoted journeys with tram and real RAG status, replace V7 middle row with centered tram directly under route, then shared bottom row of left time, status, right time. Target 108px simple / 118px detail card track versus 124px before; preserve 56px status tiles and native map fit. Other journeys keep V7. Updated offline synthetic geometry tests for centered non-overlapping status, labels and compact height. No fabricated time or status. Device acceptance pending.
