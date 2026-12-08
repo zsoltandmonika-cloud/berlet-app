@@ -263,3 +263,24 @@ html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>nav.nav[d
 html[data-sho-main-v9="on"] body[data-lp-module="launcher"]{--sho-fit-hero:clamp(140px,30dvh,190px);--sho-fit-info:49px;--sho-fit-nav:57px}
 html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>section.module-board>#moduleGrid.module-grid{min-height:232px!important}
 }
+
+
+/* V13: common tile-edge alignment and corner radius, identical control bars.
+   Information text keeps a full third line, without changing its live data. */
+@media(max-width:600px) and (orientation:portrait){
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell{--sho-edge-inset:7px;--sho-common-radius:19px;--sho-bar-height:62px;--sho-fit-nav:var(--sho-bar-height);--sho-fit-info:65px;--sho-fit-hero:clamp(170px,calc((100vw - 16px)*.414 + var(--sho-bar-height) + 6px),251px)}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>.head.hero>.sho-unified-dock{box-sizing:border-box!important;left:6px!important;right:6px!important;height:var(--sho-bar-height)!important;bottom:4px!important;border-radius:var(--sho-common-radius)!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>.head.hero>img.sho-photo-hero-v9{height:calc(100% - var(--sho-bar-height) - 5px)!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>nav.nav[data-sh9-golden-bottom-nav="on"],html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>.info{box-sizing:border-box!important;width:calc(100% - 2 * var(--sho-edge-inset))!important;max-width:calc(100% - 2 * var(--sho-edge-inset))!important;margin-inline:var(--sho-edge-inset)!important;border-radius:var(--sho-common-radius)!important;justify-self:start!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>nav.nav[data-sh9-golden-bottom-nav="on"]{height:var(--sho-bar-height)!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>section.module-board>#moduleGrid.module-grid>button.tile{border-radius:var(--sho-common-radius)!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>.info{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.15fr)!important;grid-template-rows:minmax(0,1fr)!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>.info>button,html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>.info>#sh9CalendarCell.sh9-calendar-click-target{display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:stretch!important;box-sizing:border-box!important;padding:4px 5px!important;gap:2px!important;min-height:0!important;height:100%!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>.info b{flex:0 0 auto!important;font-size:9px!important;line-height:1.15!important;margin:0!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>.info :is(#date,#wxValue,#sh9CalendarValue){flex:0 0 auto!important;font-size:10.5px!important;line-height:1.16!important;margin:0!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>.info :is(#nameDay,#wxSub,#sh9CalendarSub){flex:0 0 auto!important;font-size:9px!important;line-height:1.18!important;margin:0!important;white-space:normal!important;overflow-wrap:anywhere!important;-webkit-line-clamp:2!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>.info #sh9CalendarCell #sh9CalendarSummary{display:flex!important;flex-direction:column!important;flex:0 0 auto!important;gap:2px!important;margin:0!important;min-height:0!important;overflow:visible!important}
+}
+@media(max-width:600px) and (max-height:700px) and (orientation:portrait){
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell{--sho-bar-height:55px;--sho-fit-info:63px;--sho-fit-hero:clamp(140px,calc(30dvh + 4px),194px)}
+}
