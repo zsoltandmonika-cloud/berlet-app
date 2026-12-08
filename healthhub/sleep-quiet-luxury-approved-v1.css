@@ -85,3 +85,8 @@ html[data-sho-quiet-luxury="on"] body #hhSleepPage.hhSleepPage.on[data-ql-sleep-
 html[data-sho-quiet-luxury="on"] body #hhSleepPage.hhSleepPage.on[data-ql-sleep-owner] .hhSleepScoreStrip381.good>strong{color:#70d99a!important}
 html[data-sho-quiet-luxury="on"] body #hhSleepPage.hhSleepPage.on[data-ql-sleep-owner] .hhSleepScoreStrip381.bad>strong{color:#f16c78!important}
 html[data-sho-quiet-luxury="on"] body #hhSleepPage.hhSleepPage.on[data-ql-sleep-owner] .hhSleepScoreStrip381.muted>strong{color:var(--ql-muted)!important}
+
+/* v3: remove the redundant overview subtitle and floating Back only in Sleep.
+   The native Back action remains available while the sleep helper is active. */
+html[data-sho-quiet-luxury="on"] #hhSleepPage.on .hh428Panel>.hh428Head>p{display:none!important}
+html[data-sho-quiet-luxury="on"]:has(#hhSleepPage.on):not(:has(#hhSleepHelperOverlay.on)) body :is(#sleepGoldenBottom,#sh9GlobalNavV24)[data-ql-canonical-dock="on"]>[data-ql-dock-role="back"]{display:none!important}
