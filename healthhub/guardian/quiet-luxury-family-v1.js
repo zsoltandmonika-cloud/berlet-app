@@ -43,6 +43,20 @@ function paint(){
  wx.title=data?.detail||'Nincs friss SHO időjárásadat';wx.setAttribute('aria-label',(data?.value||'—')+' · '+wx.title);
  wx.querySelector('small').textContent=data?.condition||'Weather';
 }
-function start(){paint();w.setInterval(()=>{if(!d.hidden)paint()},2000);new MutationObserver(paint).observe(root,{attributes:true,attributeFilter:['data-sho-quiet-luxury','data-guardian-profile','data-sh9-transit']});d.addEventListener('visibilitychange',paint);w.addEventListener('storage',paint)}
+function start(){
+ let scheduled=false;
+ const pending=()=>root.dataset.shoQuietLuxury==='on'&&root.dataset.sh9Transit!=='on'&&root.dataset.qlFamilyReady!=='on';
+ const bootObserver=new MutationObserver(()=>{if(pending())schedule()});
+ function schedule(){if(scheduled)return;scheduled=true;w.requestAnimationFrame(()=>{scheduled=false;if(pending())paint()})}
+ function sync(){paint();if(pending())schedule()}
+ // The native controls may mount just after DOMContentLoaded. React to their actual
+ // insertion/landscape readiness rather than waiting for the two-second data poll.
+ bootObserver.observe(d.body,{childList:true,subtree:true});
+ bootObserver.observe(root,{attributes:true,attributeFilter:['data-hh-guardian-landscape-v1070']});
+ sync();
+ w.setInterval(()=>{if(!d.hidden)paint()},2000);
+ new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:['data-sho-quiet-luxury','data-guardian-profile','data-sh9-transit']});
+ d.addEventListener('visibilitychange',sync);w.addEventListener('storage',sync);
+}
  if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })(window,document);
