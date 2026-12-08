@@ -211,3 +211,19 @@ html[data-sho-quiet-luxury="on"] #healthSection.page.on[data-hh-med-hero-v1024="
 /* V1025 · Clean medication hero. The existing dock retains its native Back and Admin actions. */
 html[data-sho-quiet-luxury="on"] #healthSection.page.on[data-hh-med-hero-v1024="on"]:has(#sh9GlobalNavV24>[data-ql-dock-role="back"]) .healthSubHero .backBtn{display:none!important;visibility:hidden!important;pointer-events:none!important}
 html[data-sho-quiet-luxury="on"] #healthSection.page.on[data-hh-med-hero-v1024="on"]:has(#sh9GlobalNavV24>[data-ql-dock-role="admin"]) .healthSubHero .healthSubAction{display:none!important;visibility:hidden!important;pointer-events:none!important}
+
+/* V1026 · Uniform medication search glass, no dark spot. Native and active search share the same material. */
+html[data-sho-quiet-luxury="on"] #healthSection.page.on[data-hh-med-hero-v1024="on"]{--hh-med-search-fill:rgba(180,195,211,.23)}
+html[data-sho-quiet-luxury="on"][data-hh-system-profile="m"] #healthSection.page.on[data-hh-med-hero-v1024="on"]{--hh-med-search-fill:rgba(228,166,151,.24)}
+html[data-sho-quiet-luxury="on"] #healthSection.page.on[data-hh-med-hero-v1024="on"] #healthSubContent .hhMedSearchAddRowV1>.healthSearchWrap,
+html[data-sho-quiet-luxury="on"] #healthSection.page.on[data-hh-med-hero-v1024="on"] #healthSubContent .hhMedSearchAddRowV1 .shoMedInlineV1 .smInlineBar,
+html[data-sho-quiet-luxury="on"] #healthSection.page.on[data-hh-med-hero-v1024="on"][data-hh-records-search-v1016="on"] .healthSubHero>.healthSearchWrap[data-hh-records-search-pill="on"]{
+ background:var(--hh-med-search-fill)!important;background-image:none!important;
+ border-color:var(--hh-med-edge)!important;box-shadow:none!important;-webkit-box-shadow:none!important;
+}
+html[data-sho-quiet-luxury="on"] #healthSection.page.on[data-hh-med-hero-v1024="on"] #healthSubContent .hhMedSearchAddRowV1>.healthSearchWrap #healthSearch,
+html[data-sho-quiet-luxury="on"] #healthSection.page.on[data-hh-med-hero-v1024="on"] #healthSubContent .hhMedSearchAddRowV1 .shoMedInlineV1 .smInlineBar #shoMedInlineInputV1,
+html[data-sho-quiet-luxury="on"] #healthSection.page.on[data-hh-med-hero-v1024="on"][data-hh-records-search-v1016="on"] .healthSubHero>.healthSearchWrap #healthSearch{
+ background:transparent!important;background-image:none!important;box-shadow:none!important;-webkit-box-shadow:none!important;
+ color:var(--hh-med-ink)!important;
+}
