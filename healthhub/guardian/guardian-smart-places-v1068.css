@@ -68,3 +68,10 @@
 #guardianMap .guardian-selected-profile-position-v837 .hh-smart-place-location-v1068:focus-visible{
  outline:2px solid white!important;outline-offset:2px!important;
 }
+
+/* v1071: no floating action; only the verified selected portrait can open the editor. */
+#guardianMap .guardian-selected-profile-position-v837 .hh-smart-place-save-v1068{display:none!important}
+#guardianMap .guardian-selected-profile-position-v837 .guardian-position-photo[role="button"]{pointer-events:auto!important;cursor:pointer!important;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#guardianMap .guardian-selected-profile-position-v837 .guardian-position-photo[role="button"] img{-webkit-user-drag:none}
+#guardianMap .guardian-selected-profile-position-v837.guardian-selected-stale-v1181 .guardian-position-photo[role="button"]{pointer-events:none!important}
+#guardianMap .guardian-selected-profile-position-v837 .guardian-position-photo[role="button"]:focus-visible{outline:2px solid #fff!important;outline-offset:2px!important}

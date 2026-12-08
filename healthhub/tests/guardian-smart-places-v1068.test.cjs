@@ -22,7 +22,8 @@ function setup({authorized=true,fresh=true}={}){
   'guardianSmartPlaceDeleteV1068','guardianSmartPlaceCloseV1068','guardianSmartPlaceStatusV1068',
   'guardianSmartPlaceSoundV1068','guardianSmartPlaceToastV1068'].forEach(element);
  const label=element('portraitLabel');label.className='guardian-position-label';
- const marker=element('portraitMarker');marker.appendChild(label);
+ const marker=element('portraitMarker'),photo=element('portraitPhoto');photo.className='guardian-position-photo';marker.appendChild(photo);marker.appendChild(label);
+ let timerId=0;const timers=new Map();
 
  const d={hidden:false,getElementById:id=>byId[id]||null,createElement:tag=>element('auto-'+Object.keys(byId).length),addEventListener:(e,fn)=>events[e]=fn};
  const store=new Map();
@@ -30,13 +31,17 @@ function setup({authorized=true,fresh=true}={}){
   slots.splice(0,40,...JSON.parse(JSON.stringify(newSlots)));calls.push('setSlots');return true;
  },async sync(){calls.push('sync');return true}};
  const w={localStorage:{getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,v)},addEventListener:(e,fn)=>events[e]=fn,
-  setTimeout:()=>1,clearTimeout(){},HH_TRAVEL_FAVORITES_V972:pool,
+  setTimeout(fn,ms){timers.set(++timerId,{fn,ms});return timerId},clearTimeout(id){timers.delete(id)},HH_TRAVEL_FAVORITES_V972:pool,
   HH_GUARDIAN_LIVE_V785:{authenticated:authorized,familyAuthorized:authorized,getClient:()=>authorized?{}:null},
   CustomEvent:class{constructor(name){this.type=name}}};
  vm.runInNewContext(js,{window:w,document:d,Number,Date,Math,Array,String,JSON,Set,Map,Error,Intl});
  const api=w.HH_GUARDIAN_SMART_PLACES_V1068;
  const fix={profile:'monika',lat:47.50,lng:19.05,accuracy:12,ts:Date.now()-(fresh?3000:120000),source:'HH One Native GPS'};
- return {byId,handlers,events,slots,calls,marker,api,fix,w,d,async settle(){
+ const event={pointerId:1,button:0,isPrimary:true,clientX:10,clientY:10,stopPropagation(){},preventDefault(){}};
+ const down=()=>handlers['portraitPhoto:pointerdown'](event);
+ const release=()=>handlers['portraitPhoto:pointerup'](event);
+ const advance=()=>{for(const [id,t] of [...timers])if(t.ms===600){timers.delete(id);t.fn()}};
+ return {byId,handlers,events,slots,calls,marker,photo,api,fix,w,d,event,down,release,advance,async settle(){
   for(let i=0;i<6;i++)await new Promise(resolve=>setImmediate(resolve));
  }};
 }
@@ -46,26 +51,30 @@ test('location and selected profile come ONLY from existing verified portrait, n
  assert.match(js,/MAX_MS=75000,MAX_ACCURACY=100/);
  assert.doesNotMatch(js,/watchPosition|getCurrentPosition|navigator\.geolocation|fetch\(|setInterval\(|supabase\.from|files\/upload/);
 });
-test('one explicit tap adds one family slot, saves precise verified coordinates and prompts edit',async()=>{
+test('long press opens editor without save; short tap and drag do not open it',()=>{
  const x=setup();x.api.onFix(x.fix,x.marker);
- const btn=x.marker.querySelector('.hh-smart-place-save-v1068');
- assert.equal(btn.textContent,'📍 Rögzítés');
- x.handlers[btn.id+':click']({stopPropagation(){},preventDefault(){}});
- await x.settle();
+ assert.equal(x.marker.querySelector('.hh-smart-place-save-v1068'),null);
+ x.down();x.release();x.advance();assert.notEqual(x.byId.guardianSmartPlaceDialogV1068.open,true);
+ x.down();x.handlers['portraitPhoto:pointermove']({...x.event,clientX:30});x.advance();assert.notEqual(x.byId.guardianSmartPlaceDialogV1068.open,true);
+ x.down();x.advance();assert.equal(x.byId.guardianSmartPlaceDialogV1068.open,true);
+ assert.equal(x.slots.filter(s=>s.place).length,0);
+});
+test('explicit save after long press preserves verified coordinates and sync',async()=>{
+ const x=setup();x.api.onFix(x.fix,x.marker);x.down();x.advance();x.release();
+ await x.handlers['guardianSmartPlaceSaveV1068:click']();await x.settle();
  const used=x.slots.filter(s=>s.place);
- assert.equal(used.length,1);
- assert.equal(used[0].place.lat,47.50);
- assert.equal(used[0].place.lng,19.05);
+ assert.equal(used.length,1);assert.equal(used[0].place.lat,47.50);assert.equal(used[0].place.lng,19.05);
  assert.match(used[0].place.subtitle,/Smart Places • monika • 150 m • chime • bell/);
- assert.equal(x.byId.guardianSmartPlaceDialogV1068.open,true);
- assert.match(x.byId.guardianSmartPlaceStatusV1068.textContent,/SYNC/);
  assert.equal(x.calls.filter(n=>n==='setSlots').length,1);
+});
+test('profile invalidation cancels a pending long press',()=>{
+ const x=setup();x.api.onFix(x.fix,x.marker);x.down();x.api.onFix(null,null);x.advance();
+ assert.notEqual(x.byId.guardianSmartPlaceDialogV1068.open,true);
 });
 test('rename edit uses same synced favorite slot; no duplicate on same spot',async()=>{
  const x=setup();x.api.onFix(x.fix,x.marker);
- const btn=x.marker.querySelector('.hh-smart-place-save-v1068');
- x.handlers[btn.id+':click']({stopPropagation(){},preventDefault(){}});
- await x.settle();
+ x.down();x.advance();x.release();
+ await x.handlers['guardianSmartPlaceSaveV1068:click']();await x.settle();
  x.byId.guardianSmartPlaceNameV1068.value='Anyunál';
  x.byId.guardianSmartPlaceRadiusV1068.value='200';
  x.byId.guardianSmartPlaceArrivalV1068.value='digital';
@@ -78,8 +87,7 @@ test('rename edit uses same synced favorite slot; no duplicate on same spot',asy
  assert.match(x.marker.querySelector('.guardian-position-label').children[0].textContent,/Anyunál/);
  const chip=x.marker.querySelector('.hh-smart-place-location-v1068');
  assert.equal(chip.hidden,false);
- assert.equal(x.marker.querySelector('.hh-smart-place-save-v1068').hidden,true,
-  'the pre-save action disappears after saving');
+ assert.equal(x.marker.querySelector('.hh-smart-place-save-v1068'),null);
  x.byId.guardianSmartPlaceDialogV1068.close();
  x.handlers[chip.id+':click']({stopPropagation(){},preventDefault(){}});
  assert.equal(x.byId.guardianSmartPlaceDialogV1068.open,true,

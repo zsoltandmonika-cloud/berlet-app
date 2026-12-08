@@ -1,4 +1,4 @@
-/* Family Guard Smart Places v1068 · one-tap verified profile fix → family travel sync.
+/* Family Guard Smart Places v1071 · long-press opens explicit place editor.
  * Uses existing HH_TRAVEL_FAVORITES_V972 RLS-backed 40-slot collection.
  * No new GPS reads, DB schema, native APK, background trackers or remote push.
  */
@@ -19,6 +19,30 @@
  const own=p=>p==='monika'?'Mónika':'Zsolt';
  const validOwner=p=>p==='monika'||p==='zsolt';
  let last=null,marker=null,previous=new Map(),audio=null,enabled=false,flashTimer=0;
+ const boundPhotos=new WeakSet();
+ let holdTimer=0,hold=null;
+ function cancelHold(){w.clearTimeout?.(holdTimer);holdTimer=0;hold=null}
+ function canEdit(node){return node===marker&&last&&fresh(last)&&authorized(last.profile)&&!d.hidden&&!node.classList?.contains('guardian-selected-stale-v1181')&&!root.open}
+ function bindPortrait(node){
+  const photo=node.querySelector?.('.guardian-position-photo');if(!photo||boundPhotos.has(photo))return;
+  boundPhotos.add(photo);
+  photo.setAttribute('role','button');photo.setAttribute('tabindex','0');
+  photo.setAttribute('aria-label','Hosszú nyomás: hely rögzítése vagy szerkesztése');
+  photo.setAttribute('title','Hely rögzítése hosszú nyomással');
+  photo.addEventListener('pointerdown',e=>{
+   if(hold){cancelHold();return}
+   if(e.isPrimary===false||e.button!==0||!canEdit(node))return;
+   hold={id:e.pointerId,x:e.clientX,y:e.clientY,profile:last.profile};
+   holdTimer=w.setTimeout?.(()=>{
+    const active=hold;cancelHold();
+    if(active&&canEdit(node)&&last.profile===active.profile)openEditor();
+   },600);
+  });
+  photo.addEventListener('pointermove',e=>{if(hold&&e.pointerId===hold.id&&Math.hypot(e.clientX-hold.x,e.clientY-hold.y)>10)cancelHold()});
+  for(const type of ['pointerup','pointercancel','pointerleave','lostpointercapture'])photo.addEventListener(type,cancelHold);
+  photo.addEventListener('contextmenu',e=>{e.preventDefault();e.stopPropagation()});
+  photo.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();if(canEdit(node))openEditor()}});
+ }
  try{enabled=w.localStorage?.getItem(KEY)==='on'}catch(_){}
  enable.checked=enabled;
  function authorized(profile){
@@ -87,8 +111,7 @@
   tag.textContent=place?place.name:'';
   tag.hidden=!place;
   if(place)tag.setAttribute('aria-label',place.name+' · mentett hely szerkesztése');
-  const button=marker.querySelector?.('.hh-smart-place-save-v1068');
-  if(button){button.hidden=!!place;button.textContent='📍 Rögzítés';}
+  const obsolete=marker.querySelector?.('.hh-smart-place-save-v1068');if(obsolete)obsolete.remove?.();
  }
  function tone(which){
   if(!enabled||which==='silent'||d.hidden)return;
@@ -144,29 +167,21 @@
   }
  }
  function putFix(fix,node){
-  if(!fresh(fix)||!authorized(fix.profile)){last=null;marker=node||null;previous.clear();
+  if(!fresh(fix)||!authorized(fix.profile)){cancelHold();last=null;marker=node||null;previous.clear();
    if(marker){
     const tag=marker.querySelector?.('.hh-smart-place-location-v1068');if(tag)tag.hidden=true;
-    const action=marker.querySelector?.('.hh-smart-place-save-v1068');if(action)action.hidden=true;
+    const action=marker.querySelector?.('.hh-smart-place-save-v1068');if(action)action.remove?.();
    }
    return;
   }
+  if((node&&node!==marker)||(last&&last.profile!==fix.profile))cancelHold();
   last={...fix};marker=node||marker;
   if(!marker)return;
-  if(!marker.querySelector?.('.hh-smart-place-save-v1068')){
-   const button=d.createElement('button');button.type='button';button.className='hh-smart-place-save-v1068';
-   button.textContent='📍 Rögzítés';button.title='Ezt a friss helyet mentsd Smart Places-ként';
-   button.setAttribute('aria-label','Jelenlegi hely rögzítése a családi Smart Places-be');
-   button.addEventListener('click',e=>{
-    e.stopPropagation();e.preventDefault();
-    void quickSave();
-   });
-   marker.appendChild(button);
-  }
+  bindPortrait(marker);
   bubble(fix);evaluate(fix);
  }
  function openEditor(){
-  if(!last)return;
+  if(!last||!fresh(last)||!authorized(last.profile)||root.open)return;
   const p=nearest(last);
   name.value=p?.name||own(last.profile)+' helye';
   radius.value=String(p?.radius||150);
@@ -174,10 +189,6 @@
   remove.hidden=!p;remove.disabled=!p;
   message(p?'Mentett hely szerkesztése.':'Az első mentéshez adj nevet a helynek.');
   if(root.showModal)root.showModal();else root.setAttribute('open','');
- }
- function defaultName(){
-  const fmt=new Intl.DateTimeFormat('hu-HU',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Budapest'});
-  return own(last.profile)+' · '+fmt.format(new Date(last.ts)).replace(/\s+/g,' ');
  }
  async function storePlace(existing,rawName,r,a,b){
   const p=pool();
@@ -203,18 +214,6 @@
   // Remove redundant locator pins on this device, without changing routing state.
   try{w.dispatchEvent?.(new w.CustomEvent('hh-smart-place-saved-v1069',{detail:savedFix}))}catch(_){}
   return {name:clean,synced};
- }
- async function quickSave(){
-  if(!last||!fresh(last)||!authorized(last.profile))return;
-  // Exactly one tap records a fresh, authorized position with a default label.
-  const p=nearest(last);
-  if(p){openEditor();return}
-  try{
-   const result=await storePlace(null,defaultName(),150,'chime','bell');
-   openEditor();
-   message(result.synced?'✓ Hely rögzítve és családi SYNC kész. Nevezd át, ha szeretnéd.':
-    '✓ Hely rögzítve. ☁ Családi szinkronra vár. Nevezd át, ha szeretnéd.');
-  }catch(e){openEditor();message('Nem menthető: '+(e?.message||'hiba'))}
  }
  save.addEventListener('click',async()=>{
   if(!last||!fresh(last))return message('A korábbi GPS-pozíció elavult. Kérj friss helyadatot.');
@@ -266,7 +265,8 @@
  w.addEventListener?.('pageshow',foregroundSync);
  w.addEventListener?.('focus',foregroundSync);
  d.addEventListener?.('visibilitychange',()=>{if(!d.hidden)foregroundSync()});
- w.addEventListener?.('pagehide',()=>{previous.clear()});
+ w.addEventListener?.('pagehide',()=>{cancelHold();previous.clear()});
+ d.addEventListener?.('visibilitychange',()=>{if(d.hidden)cancelHold()});
  // A selected-portrait paint drives this module. No extra sensor or polling.
  w.HH_GUARDIAN_SMART_PLACES_V1068=Object.freeze({onFix:putFix,encode,decode,distance,places,
   get latest(){return last},openEditor});
