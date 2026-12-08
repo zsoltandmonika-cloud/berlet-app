@@ -207,8 +207,6 @@ html[data-sho-main-v9="on"][data-lpv-owner="m"] body[data-lp-module="launcher"]>
 html[data-sho-main-v9="on"]:not([data-lpv-owner="m"]) body[data-lp-module="launcher"]>.shell>.head.hero>img[data-main-hero="z"]{display:block!important}
 html[data-sho-main-v9="on"] body[data-lp-module="launcher"] .module-grid>.tile:is(:nth-child(2),:nth-child(10),:nth-child(12)) .ql-launcher-v2-icon{display:none!important}
 html[data-sho-main-v9="on"] body[data-lp-module="launcher"] .module-grid>.tile:is(:nth-child(2),:nth-child(10),:nth-child(12))>.sym>:not(.ql-launcher-v2-icon){visibility:visible!important}
-html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>nav.nav[data-sh9-golden-bottom-nav="on"]>button:has(>svg.sho-main-v9-icon)>svg:not(.sho-main-v9-icon){display:none!important}
-html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>nav.nav[data-sh9-golden-bottom-nav="on"]>button>svg.sho-main-v9-icon{display:block!important}
 html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>nav.nav[data-sh9-golden-bottom-nav="on"]>button[data-sho-notify-attention="on"]>svg{stroke:#ff4e68!important;color:#ff4e68!important}
 
 
@@ -306,7 +304,6 @@ html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell{padding-b
 html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>nav.nav[data-sh9-golden-bottom-nav="on"]{display:grid!important;grid-template-rows:minmax(0,1fr)!important;grid-auto-rows:0!important;align-content:stretch!important;align-items:stretch!important;overflow:visible!important;padding:4px 3px 5px!important;min-height:0!important;max-height:var(--sho-bar-height)!important;position:relative!important;bottom:auto!important}
 html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>nav.nav[data-sh9-golden-bottom-nav="on"]>button{display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:center!important;min-height:0!important;height:100%!important;max-height:100%!important;min-width:0!important;box-sizing:border-box!important;gap:3px!important;padding:0 1px!important;margin:0!important;align-self:stretch!important}
 html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>nav.nav[data-sh9-golden-bottom-nav="on"]>button>svg{flex:0 0 24px!important;width:24px!important;height:24px!important;min-width:24px!important;max-width:24px!important;min-height:24px!important;max-height:24px!important}
-html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>nav.nav[data-sh9-golden-bottom-nav="on"]>button:has(>svg.sho-main-v9-icon)>svg:not(.sho-main-v9-icon){display:none!important}
 html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>nav.nav[data-sh9-golden-bottom-nav="on"]>button[data-sho-smart-connect="1"]>.sho-sc-taskbar-icon{width:26px!important;height:26px!important;min-width:26px!important;max-width:26px!important;min-height:26px!important;max-height:26px!important;flex:0 0 26px!important}
 html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>nav.nav[data-sh9-golden-bottom-nav="on"]>button>span{display:block!important;flex:0 0 auto!important;max-width:100%!important;min-height:0!important;margin:0!important;padding:0!important;font-size:clamp(9px,2.4vw,10px)!important;line-height:1.08!important;white-space:normal!important;text-align:center!important;overflow-wrap:normal!important}
 }
@@ -318,3 +315,9 @@ html[data-sho-main-pull-refresh="on"]{overscroll-behavior-y:none}
 html[data-sho-main-pull-refresh="on"] body[data-lp-module="launcher"]{overscroll-behavior-y:none}
 html[data-sho-main-pull-refresh="on"] .sho-main-refresh-hint{position:fixed;z-index:95;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);padding:8px 14px;border:1px solid var(--ql-edge);border-radius:16px;background:var(--ql-bg);color:var(--ql-highlight);box-shadow:0 3px 12px #0006;font:600 12px/1.2 system-ui,sans-serif;pointer-events:none;white-space:nowrap;grid-row:auto}
 html[data-sho-main-pull-refresh="on"] .sho-main-refresh-hint[hidden]{display:none!important}
+
+/* One SVG per native action, no duplicate visual layers. */
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>nav.nav[data-sh9-golden-bottom-nav="on"]>button>svg>.sho-native-glyph{display:none!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>nav.nav[data-sh9-golden-bottom-nav="on"]>button>svg>.sho-skin-glyph{display:inline!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"] .head.hero>img,html[data-sho-main-v9="on"] body[data-lp-module="launcher"] .head.hero>.brand,html[data-sho-main-v9="on"] body[data-lp-module="launcher"] .module-grid>.tile::after{pointer-events:none!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"] :is(#overlay,#viewer,#sh9AgendaDialog,#sh9OtaManualV1044)[hidden]{display:none!important;pointer-events:none!important}

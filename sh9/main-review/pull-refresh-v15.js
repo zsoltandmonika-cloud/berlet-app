@@ -6,15 +6,15 @@
  const root=d.documentElement,shell=d.querySelector('main.shell');
  if(!shell||root.dataset.shoMainV9!=='on'||!w.matchMedia('(max-width:600px) and (orientation:portrait)').matches||!('ontouchstart' in w||navigator.maxTouchPoints>0))return;
  root.dataset.shoMainPullRefresh='on';
- let gesture=null,committed=false,blockedUntil=0,indicator=null;
+ let gesture=null,committed=false,indicator=null;
  const threshold=76;
- function modalOpen(){return !!d.querySelector('[aria-modal="true"]:not([hidden])')}
+ function modalOpen(){return Array.from(d.querySelectorAll('[aria-modal="true"]')).some(el=>!el.closest('[hidden]')&&el.getClientRects().length>0&&getComputedStyle(el).visibility!=='hidden')}
  function topOfScroll(el){
   if(w.scrollY>1)return false;
   for(let n=el;n&&n!==shell;n=n.parentElement){if(n.scrollTop>1)return false}
   return true;
  }
- function hint(text){if(!indicator){indicator=d.createElement('div');indicator.className='sho-main-refresh-hint';indicator.setAttribute('role','status');indicator.setAttribute('aria-live','polite');shell.appendChild(indicator)}indicator.textContent=text;indicator.hidden=false}
+ function hint(text){if(!indicator){indicator=d.createElement('div');indicator.className='sho-main-refresh-hint';indicator.setAttribute('role','status');indicator.setAttribute('aria-live','polite');d.body.appendChild(indicator)}indicator.textContent=text;indicator.hidden=false}
  function reset(){gesture=null;if(indicator)indicator.hidden=true}
  shell.addEventListener('touchstart',e=>{
   reset();
@@ -37,12 +37,11 @@
  shell.addEventListener('touchend',e=>{
   if(!gesture)return;
   const g=gesture;reset();
-  if(g.pulled){blockedUntil=Date.now()+450;if(e.cancelable)e.preventDefault()}
+  if(g.pulled&&g.dy>=threshold){if(e.cancelable)e.preventDefault()}
   if(g.pulled&&g.dy>=threshold&&!committed&&!modalOpen()){
    committed=true;hint('Frissítés…');w.location.reload();
   }
  },{passive:false});
  shell.addEventListener('touchcancel',reset,{passive:true});
- shell.addEventListener('click',e=>{if(Date.now()<blockedUntil){e.preventDefault();e.stopImmediatePropagation()}},true);
- w.addEventListener('pageshow',()=>{committed=false;blockedUntil=0;reset()});
+ w.addEventListener('pageshow',()=>{committed=false;reset()});
 })(window,document);
