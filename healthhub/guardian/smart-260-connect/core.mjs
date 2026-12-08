@@ -13,6 +13,8 @@ const DEFAULT=Object.freeze({
  originWalkMin:10,originSafetyMin:1,transferWalkMin:2,transferSafetyMin:1,
  maxWaitMin:5,maxTransferMeters:350,destinationTransitStop:"Citronella utca",destinationWalkMin:10
 });
+// Only the two established commute templates prefer 17/19 among safe matches; 41 remains eligible.
+const preferredTram=(cfg,line)=>["monika-260","monika-home-to-office"].includes(cfg?.id)&&line==="41"?1:0;
 const clean=s=>String(s??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"")
  .toLocaleLowerCase("hu-HU").replace(/[^\p{L}\p{N}]+/gu," ").trim();
 const normalizeLine=s=>String(s||"").trim();
@@ -120,7 +122,7 @@ function options(data,date,cfg=DEFAULT,clock=Date.now()){
      transferWalkMin,transferMeters:meters,waitMin:Math.round(waitMin*10)/10});
    }
   }
-  matches.sort((a,b)=>Math.abs(a.waitMin-2)-Math.abs(b.waitMin-2)||
+  matches.sort((a,b)=>preferredTram(cfg,a.feederLine)-preferredTram(cfg,b.feederLine)||Math.abs(a.waitMin-2)-Math.abs(b.waitMin-2)||
     a.transferMeters-b.transferMeters||b.leaveOfficeMs-a.leaveOfficeMs);
   // Without a match, use the last same-named platform on this real GTFS trip.
   const selected=matches[0]||bus.boardingOptions[bus.boardingOptions.length-1];
@@ -135,7 +137,11 @@ function options(data,date,cfg=DEFAULT,clock=Date.now()){
  }
  rows.sort((a,b)=>a.departMs-b.departMs);
  return {date,rows,matchingCount:rows.filter(r=>r.best).length,
-  totalCount:rows.length,source:"BKK Zrt., CC BY 4.0",live:false,config:cfg};
+  totalCount:rows.length,source:"BKK Zrt., CC BY 4.0",live:false,config:cfg,
+  ...(cfg.elasticInputs===true?{elasticFeeders:feeders.flatMap(f=>[...boarding].flatMap(boardingId=>{
+   const meters=dist(data.stops[f.endId],data.stops[boardingId]);
+   return meters<=cfg.maxTransferMeters?[{...f,boardingId,transferMeters:meters,transferWalkMin:Math.max(cfg.transferWalkMin,Math.ceil(meters*1.4/65))}]:[];
+  })),elasticOnward:cfg.targetRoute==="17"?{feeders,targets:targets.flatMap(t=>t.boardingOptions.map(b=>({...b,line:t.line}))),stops:data.stops}:null}: {})};
 }
 /* A bus-first, full-service-day timetable for the exact 260 stop and direction.
  * This is INDEPENDENT of which tram connections pass the user's constraints.
@@ -237,7 +243,7 @@ function pair260Connections(timetable,connections,cfg){
   });
   candidates.sort((a,b)=>{
    const aw=Math.abs((a.best?.waitMin||0)-2),bw=Math.abs((b.best?.waitMin||0)-2);
-   return aw-bw||a.departMs-b.departMs;
+   return preferredTram(cfg,dir==="work"?a.line:a.best?.feederLine)-preferredTram(cfg,dir==="work"?b.line:b.best?.feederLine)||aw-bw||a.departMs-b.departMs;
   });
   const match=candidates[0]||null;
   // For a successfully matched connection, the displayed 260 departure must
