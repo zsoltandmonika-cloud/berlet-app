@@ -111,18 +111,10 @@
  function syncApprovedHero(){
   var hero=document.querySelector('#home #heroHome');
   if(!hero||document.documentElement.dataset.hhPremiumPreview!=='on')return;
+  var quiet=document.documentElement.dataset.shoQuietLuxury==='on';
+  var asset=quiet?(profile()==='m'?'quiet-luxury/health-hero-rose-gold.webp':'quiet-luxury/health-hero-platinum-silver.webp'):(profile()==='m'?'monika-hh-hero-approved-v5261.png':'zsolt-hh-hero-approved-v527.png');
   var current=hero.style.getPropertyValue('background-image')||'';
-  if(profile()==='m'){
-   if(current.indexOf('monika-hh-hero-approved-v5261.png')<0){
-    hero.style.setProperty('background-image','url("./assets/monika-hh-hero-approved-v5261.png")','important');
-   }
-  }else{
-   // v527: exact user-approved Zsolt image, same priority as Mónika.
-   // Reapply after any delayed legacy repaint, including returning from Mónika.
-   if(current.indexOf('zsolt-hh-hero-approved-v527.png')<0){
-    hero.style.setProperty('background-image','url("./assets/zsolt-hh-hero-approved-v527.png")','important');
-   }
-  }
+  if(current.indexOf(asset)<0)hero.style.setProperty('background-image','url("./assets/'+asset+'")','important');
   // v542: Original full composition, no crop. Canonical legacy Hero
   // scripts and old CSS previously won the background-size cascade.
   // Inline !important is idempotent to avoid a MutationObserver feedback loop.
@@ -146,7 +138,7 @@
   var hit=document.querySelector('#home #heroHome .profileHit');
   if(!hit)return;
   var other=profile()==='m'?'Zsolt':'Mónika';
-  hit.setAttribute('aria-label','Egy érintés: váltás '+other+' profiljára a monitoron');
+  hit.setAttribute('aria-label','Egy érintés: váltás '+other+' profiljára');
   hit.title='Váltás '+other+' profiljára';
   if(hit.dataset.hhHomeMonitorSwitch==='1')return;
   hit.dataset.hhHomeMonitorSwitch='1';
@@ -211,6 +203,7 @@
   if(hero&&typeof root.MutationObserver==='function'){
    var observer=new root.MutationObserver(function(){syncApprovedHero()});
    observer.observe(hero,{attributes:true,attributeFilter:['style']});
+   new root.MutationObserver(syncApprovedHero).observe(document.documentElement,{attributes:true,attributeFilter:['data-sho-quiet-luxury']});
   }
   root.addEventListener('storage',function(e){if(e.key==='hh-profile')updateProfile()});
  // v536: Native Home .profileHit can miss the portrait on tall screen sizes.
