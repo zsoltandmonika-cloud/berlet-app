@@ -503,9 +503,9 @@ if(hhPackDefault||hhPackPreview.get("devicePack")==="v1053"||
 <style id="guardian-quiet-luxury-route-contrast-v1">
 /* Localized contrast wash: retain hero artwork, layout and native Smart Match state. */
 html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"][data-ql-family-ready="on"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"] .guardian-hero>#guardianTrioV845>#guardianDevicePackLogoV1054>#guardianSmartMatchMicroV1 .hh-smm-route-v1{
- --fg-route-wash:color-mix(in srgb,var(--ql-bg) 82%,var(--ql-primary) 18%);
- background:radial-gradient(ellipse at 50% 50%,color-mix(in srgb,var(--fg-route-wash) 34%,transparent) 0%,color-mix(in srgb,var(--fg-route-wash) 22%,transparent) 35%,transparent 73%)!important;
- text-shadow:0 1px 2px color-mix(in srgb,var(--ql-bg) 38%,transparent),0 0 7px color-mix(in srgb,var(--ql-highlight) 30%,transparent)!important;
+ --fg-route-wash:color-mix(in srgb,var(--ql-surface) 70%,var(--ql-bg) 30%);
+ background:radial-gradient(ellipse at 50% 50%,color-mix(in srgb,var(--fg-route-wash) 42%,transparent) 0%,color-mix(in srgb,var(--fg-route-wash) 28%,transparent) 36%,transparent 76%)!important;
+ text-shadow:0 1px 2px color-mix(in srgb,var(--ql-bg) 38%,transparent),0 0 8px color-mix(in srgb,var(--ql-glow) 42%,transparent)!important;
  box-shadow:none!important;
 }
 /* Match the native route variants with sufficient specificity; preserve grid geometry. */
@@ -523,7 +523,7 @@ html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"][data-ql-fam
 }
 /* Rose Gold hero tint: gentle art-only color wash, no geometry change. */
 html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"][data-ql-family-ready="on"]:not([data-sh9-transit="on"])[data-guardian-profile="m"] body .shell[data-hh-skin="lena-premium"] .guardian-hero>#guardianTrioV845>#guardianDevicePackLogoV1054{
- background:linear-gradient(180deg,transparent 0%,transparent 15%,rgba(0,0,0,.32) 28%,rgba(0,0,0,.48) 100%),linear-gradient(115deg,rgba(218,139,145,.16),rgba(244,190,168,.10) 48%,rgba(183,91,111,.15)),var(--fg-hero-art) center top/cover no-repeat,var(--ql-bg)!important;
+ background:linear-gradient(180deg,transparent 0%,transparent 15%,rgba(0,0,0,.32) 28%,rgba(0,0,0,.48) 100%),linear-gradient(115deg,color-mix(in srgb,var(--ql-primary) 16%,transparent),color-mix(in srgb,var(--ql-highlight) 10%,transparent) 48%,color-mix(in srgb,var(--ql-surface) 15%,transparent)),var(--fg-hero-art) center top/cover no-repeat,var(--ql-bg)!important;
 }
 </style>
 <style id="guardian-quiet-luxury-first-paint-v1">
