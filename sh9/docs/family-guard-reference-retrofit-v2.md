@@ -76,3 +76,6 @@ V25: user-requested resting search height 29→31px and bottom edge 2px lower (5
 
 
 V26: normal portrait map maximize button top/left inset set to 2px; preserve existing button hitbox, glass material, glyph and full-screen exit positioning. Existing bus (31×34px) and origin (33×36px) icon boxes remain as approved optical balance. QA expectations updated; publication/device verification pending.
+
+
+V27: owner designated middle Quick Launch bar as canonical per-profile glass reference. Alias card material to existing bar gradient, apply same gradient and exact shadow token to Smart Match hero, ten status tiles, search tray/input/buttons and global dock. Preserve reference bar itself, Rose Gold/Platinum Silver profile distinction, all sizes, native map, RAG and listening state. Resting search edge uses inset outline rather than an extra shadow so geometry stays fixed. Added computed material/shadow equality tests; publication and device appearance pending.

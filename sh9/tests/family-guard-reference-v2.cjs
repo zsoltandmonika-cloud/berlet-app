@@ -102,6 +102,10 @@ async function run(browser,id,file,width,height,profile,theme){
        checks.searchRaised5px=Math.abs(r(nav).y-r(search).bottom-5)<=2;
        const energy=q('#guardianHealthCardV845');if(energy?.dataset.rag==='good')checks.energyNeutralBorder=getComputedStyle(energy).borderTopColor===getComputedStyle(cells.find(n=>n!==energy)).borderTopColor;
        checks.mapQuickGap=getComputedStyle(q('.map-card')).marginTop==='0px';
+       const referenceGlass=getComputedStyle(q('#sh9UnifiedGlassDockV34'));
+       const matchedSurfaces=[q('#guardianDevicePackLogoV1054'),nav,search,q('#guardianMapSearchInputV819'),...cells,...search.querySelectorAll('.hh-map-search-row-v819>button:not(.listening)')];
+       checks.quickLaunchMaterialMatch=referenceGlass.backgroundImage!=='none'&&matchedSurfaces.every(n=>n&&getComputedStyle(n).backgroundImage===referenceGlass.backgroundImage);
+       checks.quickLaunchShadowMatch=matchedSurfaces.every(n=>n&&getComputedStyle(n).boxShadow===referenceGlass.boxShadow);
        const rail=q('#guardianMap .maplibregl-ctrl-bottom-right'),group=rail?.querySelector('.maplibregl-ctrl-group');
        if(visible(group)){checks.slimZoomRail=Math.abs(r(group).w-28)<=1&&getComputedStyle(rail).bottom==='52px'&&[...group.querySelectorAll('button')].every(n=>!visible(n)||Math.abs(r(n).h-27)<=1);checks.zoomAboveSearch=r(group).bottom<=r(search).y+1;}
        checks.noHeaderDeadSpace=visible(quick)&&r(quick).y-r(pack).bottom<=12;
