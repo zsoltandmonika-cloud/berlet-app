@@ -10,7 +10,7 @@ const Z_STORAGE="sh9-smart-match-templates-v1-z";
 const Z_ACTIVE="sh9-smart-match-active-pin-v1-z";
 const CITRONELLA_DEFAULT_APPLIED="hh-smart-match-citronella-default-v2-m";
 const FULL="/berlet-app/healthhub/guardian/smart-260-connect/";
-import {HOME as MONIKA_DEFAULT,DEFAULT as OFFICE_TO_HOME,REVERSE as HOME_TO_OFFICE,compute,bus260DirectionForTemplate,full260Timetable,pair260Connections} from "./smart-260-connect/core.mjs?v=45-multi-tram-5min";
+import {HOME as MONIKA_DEFAULT,DEFAULT as OFFICE_TO_HOME,REVERSE as HOME_TO_OFFICE,compute,bus260DirectionForTemplate,full260Timetable,pair260Connections} from "./smart-260-connect/core.mjs?v=20261208-both-directions-5min";
 import {chooseLocation,routePair} from "./guardian-smart-location-family-v2.mjs?v=1";
 import {readDepartureFocus,focusKey} from "./smart-match-departure-focus-v1.mjs?v=1";
 const HOST_ID="hhSmartMatchPinV1";
@@ -90,6 +90,7 @@ function readPin(){
     if(item.maxWaitMin===3){item.maxWaitMin=5;travelTimeUpdated=true;}
    }
    if(item.id==="monika-260"){
+    if(item.maxWaitMin===3){item.maxWaitMin=5;travelTimeUpdated=true;}
     if(item.destinationWalkMin==null){item.destinationWalkMin=10;travelTimeUpdated=true;}
     if(item.targetStop==="Bécsi út / Vörösvári út"){
      item.targetStop="Váradi utca";travelTimeUpdated=true;
