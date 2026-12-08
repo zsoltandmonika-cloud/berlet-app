@@ -92,6 +92,7 @@ async function run(browser,id,file,width,height,profile,theme){
        checks.compactStatusTiles=cells.every(t=>visible(t)&&Math.abs(r(t).h-48)<=1);
        const expand=q('#guardianMapSizeToggleV864'),follow=q('#guardianFollow');
        checks.oneExpandSurface=visible(expand)&&getComputedStyle(expand).backgroundImage==='none'&&getComputedStyle(expand,'::before').backgroundImage===getComputedStyle(q('#sh9GlobalNavV24')).backgroundImage;
+       checks.expandCornerInset=visible(expand)&&getComputedStyle(expand).top==='2px'&&getComputedStyle(expand).left==='2px';
        checks.compactMapControls=visible(follow)&&r(follow).w<=69&&r(follow).h>=31&&r(follow).h<=33;
        const mapControls=[follow,q('#guardian3D'),q('#guardianSatelliteV1033')].filter(visible);checks.alignedMapControls=mapControls.every((n,i)=>Math.abs(r(n).right-r(follow).right)<=1&&(!i||r(n).y>=r(mapControls[i-1]).bottom+1));
        const tram=q('.hh-smm-tram-icon-v3 svg');checks.compactTramGlyph=!visible(tram)||(r(tram).w<=23&&r(tram).h<=23);

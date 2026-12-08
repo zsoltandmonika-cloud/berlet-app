@@ -290,3 +290,8 @@ html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"][data-ql-fam
  html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"][data-ql-family-ready="on"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"] .map-card:not(.hh-map-full-v819):not(:fullscreen) #guardianMap .maplibregl-ctrl-bottom-right .maplibregl-ctrl-group{box-sizing:border-box!important;width:28px!important;min-width:28px!important;max-width:28px!important;border-radius:8px!important;margin:0 1px 0 0!important}
  html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"][data-ql-family-ready="on"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"] .map-card:not(.hh-map-full-v819):not(:fullscreen) #guardianMap .maplibregl-ctrl-bottom-right .maplibregl-ctrl-group button{box-sizing:border-box!important;width:26px!important;min-width:26px!important;max-width:26px!important;height:27px!important;min-height:27px!important;max-height:27px!important}
 }
+
+/* V26: align maximize control with upper-left map corner; preserve full-screen safe-area positioning. */
+@media(max-width:600px) and (orientation:portrait){
+ html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"][data-ql-family-ready="on"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"] .map-card:not(.hh-map-full-v819):not(:fullscreen) #guardianMapSizeToggleV864.hh-map-size-toggle-v864{top:2px!important;left:2px!important}
+}

@@ -73,3 +73,6 @@ V24: approved portrait Quiet Luxury status tiles 52→48px in both rows; vertica
 
 
 V25: user-requested resting search height 29→31px and bottom edge 2px lower (53→51px inset). Upper edge, focused search, 48px status tiles and all other controls unchanged. QA expectations updated; publication/device verification pending.
+
+
+V26: normal portrait map maximize button top/left inset set to 2px; preserve existing button hitbox, glass material, glyph and full-screen exit positioning. Existing bus (31×34px) and origin (33×36px) icon boxes remain as approved optical balance. QA expectations updated; publication/device verification pending.
