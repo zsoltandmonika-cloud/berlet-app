@@ -421,7 +421,9 @@ function ensureLaunch(){
  // Featured Symptom Diary: force visible styles on the actual icon tile.
  // Inline styles intentionally override legacy dynamically injected CSS.
  var iconTile=b.querySelector('.qbox');
- if(iconTile){
+ if(iconTile&&document.documentElement.dataset.shoQuietLuxury==='on'){
+  ['border','border-radius','background','box-shadow','color'].forEach(function(prop){iconTile.style.removeProperty(prop)});
+ }else if(iconTile){
   iconTile.style.setProperty('border','2px solid #dfa1e7','important');
   iconTile.style.setProperty('border-radius','14px','important');
   iconTile.style.setProperty('background','linear-gradient(145deg, rgba(176,105,194,.58), rgba(231,137,190,.37))','important');

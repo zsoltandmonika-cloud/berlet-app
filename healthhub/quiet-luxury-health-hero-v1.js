@@ -22,8 +22,8 @@ function sync(){
  if(next!==hero){clear();hero=next}
  if(root.dataset.shoQuietLuxury!=='on'||!hero||new URLSearchParams(location.search).get('hhpremium')==='0'||new URLSearchParams(location.search).get('hhhealthglass')==='0'){if(key||overlay||pending)clear();return}
  const p=profile();
- if(key===p)return;
- clear();key=p;root.dataset.qlHealthOwner=p;
+ if(key===p){profileVisuals();return;}
+ clear();key=p;root.dataset.qlHealthOwner=p;profileVisuals();
  const token=generation,img=new w.Image();
  pending=img;
  img.className='ql-health-hero-art';img.alt='';img.setAttribute('aria-hidden','true');img.width=1672;img.height=941;
@@ -36,11 +36,26 @@ function sync(){
  img.onerror=()=>{if(token===generation&&pending===img){pending=null;root.dataset.qlHealthHero='fallback'}};
  root.dataset.qlHealthHero='loading';img.src=assets[p];
 }
+
+/* Visual-only bindings for existing quick actions. Do not change their handlers. */
+function profileVisuals(){
+ const page=d.querySelector('#health.page.on'),enabled=root.dataset.shoQuietLuxury==='on'&&!!page&&!!root.dataset.qlHealthOwner;
+ const oldBack=d.getElementById('hhQlProfileBackV5');
+ if(!enabled){if(oldBack)oldBack.hidden=true;return}
+ const grid=page.querySelector('.quick');if(!grid)return;
+ for(const tile of grid.querySelectorAll(':scope > .q')){
+  const label=(tile.textContent||'').toLocaleLowerCase('hu-HU').replace(/\\s+/g,'');
+  const key=tile.classList.contains('hhSJLaunch307')?'symptom':/leletek|medicalrecords|^records$/.test(label)?'records':/gyógyszer|medication/.test(label)?'meds':/áttekintés|overview/.test(label)?'overview':/mérések|measurements/.test(label)?'measurements':/eszközök|devices/.test(label)?'devices':/idővonal|timeline/.test(label)?'timeline':'';
+  if(key&&tile.dataset.qlHealthTile!==key)tile.dataset.qlHealthTile=key;
+ }
+ const native=d.querySelector('#sh9GlobalNavV24 > [data-ql-dock-role="back"]');
+ if(native){let back=oldBack;if(!back){back=d.createElement('button');back.id='hhQlProfileBackV5';back.type='button';back.textContent='← Vissza';back.addEventListener('click',()=>d.querySelector('#sh9GlobalNavV24 > [data-ql-dock-role="back"]')?.click());grid.before(back)}back.hidden=false}else if(oldBack)oldBack.hidden=true;
+}
 function schedule(){if(!frame)frame=w.requestAnimationFrame(sync)}
 function start(){
  schedule();
  new MutationObserver(schedule).observe(root,{attributes:true,attributeFilter:['data-sho-quiet-luxury','data-hh-health-profile','data-hh-profile','data-sh9-golden-profile']});
- new MutationObserver(()=>{if(d.querySelector('#health #heroH')!==hero)schedule()}).observe(d.body,{childList:true,subtree:true});
+ new MutationObserver(records=>{if(d.querySelector('#health #heroH')!==hero||records.some(r=>r.target===d.getElementById('health')||r.target.closest?.('#health .quick')||r.target.closest?.('#sh9GlobalNavV24')||Array.from(r.addedNodes||[]).some(n=>n.nodeType===1&&(n.id==='sh9GlobalNavV24'||n.matches?.('.quick')))))schedule()}).observe(d.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','data-ql-dock-role']});
  d.addEventListener('healthhub:profile-changed',schedule);
  d.addEventListener('hh:profile-changed',schedule);
  w.addEventListener('sh9:profilechange',schedule);
