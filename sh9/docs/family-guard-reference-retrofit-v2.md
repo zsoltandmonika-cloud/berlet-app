@@ -13,3 +13,6 @@ First-paint hotfix: legacy Hero background and photo pseudo-elements previously 
 
 
 Mobile screenshot 2026-12-08: corrected fullscreen double surface (legacy purple ::before over themed outer button), tightened right controls to 74×36 without removing labels, preserved 44px fullscreen hit area, aligned dashboard edges and capped tram glyph 22px. RAG and live map retained. User annotations interpreted as width/controls corrections; visual acceptance pending. Earlier first-paint QA and legacy suites not fully green at authoring.
+
+
+Upper reference v6: 52px header with metallic ribbon and real settings shortcut to existing accordion. Smart Match departure-first simple state places genuine urgency capsule between the two times, tram centered with correct glyph. Green capsule indicates actual departure readiness, not a fabricated delay of zero. Other states keep native secondary text. Map geometry unchanged. Owner screenshot reference used; no pixel-parity claim.

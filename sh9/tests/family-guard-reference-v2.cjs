@@ -79,6 +79,7 @@ async function run(browser,id,file,width,height,profile,theme){
       if(checks.tenTiles){const rows=new Map();for(const t of cells){const y=Math.round(r(t).y);rows.set(y,(rows.get(y)||0)+1)}checks.twoByFive=rows.size===2&&[...rows.values()].every(x=>x===5)}
       checks.matchVisible=visible(match)&&visible(host);
       checks.matchFullWidth=!!host&&Math.abs(r(host).w-r(pack).w)<=20;
+      checks.referenceSettings=!!q('#qlGuardianSettings')&&!!q('#guardianAdminControlsV963');
       // Simulate the synchronous first-paint state without waiting for or mutating live services.
       const wasReady=root.getAttribute('data-ql-family-ready');root.removeAttribute('data-ql-family-ready');
       try{checks.noLegacyHeroBeforeReady=getComputedStyle(hero).backgroundImage==='none'&&getComputedStyle(hero,'::before').display==='none'&&getComputedStyle(hero,'::after').display==='none'&&getComputedStyle(q('.guardian-hero-monitor')).display==='none'&&getComputedStyle(q('.guardian-hero-overlay')).display==='none';}
