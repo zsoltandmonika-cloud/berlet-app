@@ -35,6 +35,7 @@
   var parts=locate(),page=parts.page,hero=parts.hero,input=parts.input,search=parts.search;
   if(!page||!hero||!search||!input)return;
   var records=w.healthSectionKind==='records',medications=w.healthSectionKind==='medications';
+  if(records)page.dataset.hhRecordsHeroV2='on';else delete page.dataset.hhRecordsHeroV2;
   if(records||medications){
    if(!original||!original.isConnected){
     // Anchor is retained at the exact original search location in the
@@ -74,12 +75,14 @@
    if(section){
     var heading=section.querySelector('.hhRsmHeading');
     var sort=section.querySelector('button[onclick*="hhToggleDocSort"]');
-    if(heading&&sort&&sort.parentElement!==heading){
-     heading.appendChild(sort);
+    var chips=section.querySelector('.hhRsmChips');
+    var count=section.querySelector('.hhRsmCount');
+    if(heading&&chips&&sort&&count){
+     if(count.parentElement!==chips)chips.insertBefore(count,chips.firstChild);
+     if(sort.parentElement!==chips)chips.insertBefore(sort,count.nextSibling);
      sort.classList.add('hhDocs1016Sort');
      section.dataset.hhDocsCompactV1016='on';
-     // The result count remains visible in the filters heading; only its
-     // redundant legacy summary row is hidden by scoped CSS.
+     section.dataset.hhRecordsSingleRow='on';
     }
    }
   }else{

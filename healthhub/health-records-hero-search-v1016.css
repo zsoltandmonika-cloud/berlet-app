@@ -151,3 +151,14 @@ html[data-hh-records-v1015="on"] #healthSection[data-hh-records-search-v1016="on
  font:650 12px/1.3 system-ui,sans-serif!important;
 }
 html[data-hh-records-v1015="on"] #healthSection[data-hh-records-search-v1016="on"] #healthSubContent .healthSearchWrap[data-hh-records-body-search="on"]:focus-within{outline:2px solid currentColor!important;outline-offset:-2px!important}
+
+/* V1020: Records-only single-row filters; no changes to search or sort handlers. */
+html[data-sho-quiet-luxury="on"][data-hh-records-v1015="on"] #healthSection.page.on[data-hh-records-hero-v2="on"] .hhDocs1015[data-hh-records-single-row="on"] .hhRsmHeading{display:none!important}
+html[data-sho-quiet-luxury="on"][data-hh-records-v1015="on"] #healthSection.page.on[data-hh-records-hero-v2="on"] .hhDocs1015[data-hh-records-single-row="on"] .hhRsmChips{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;overflow-x:auto!important;gap:6px!important;scrollbar-width:none!important}
+html[data-sho-quiet-luxury="on"][data-hh-records-v1015="on"] #healthSection.page.on[data-hh-records-hero-v2="on"] .hhDocs1015[data-hh-records-single-row="on"] .hhRsmChips>:is(.hhRsmCount,.hhDocs1016Sort,.hhRsmChip){flex:0 0 auto!important;white-space:nowrap!important;min-height:36px!important;box-sizing:border-box!important}
+html[data-sho-quiet-luxury="on"][data-hh-records-v1015="on"] #healthSection.page.on[data-hh-records-hero-v2="on"] .hhDocs1015[data-hh-records-single-row="on"] .hhRsmChips>.hhRsmCount{display:inline-flex!important;align-items:center;justify-content:center;padding:0 6px!important;color:var(--ql-text)!important}
+html[data-sho-quiet-luxury="on"][data-hh-records-v1015="on"] #healthSection.page.on[data-hh-records-hero-v2="on"] .hhDocs1015[data-hh-records-single-row="on"] .hhRsmChips>.hhDocs1016Sort{max-width:none!important;padding:5px 9px!important;border-radius:999px!important}
+/* The global profile switch and Admin actions remain available in the shared docks. */
+html[data-sho-quiet-luxury="on"][data-hh-records-v1015="on"] #healthSection.page.on[data-hh-records-hero-v2="on"] .healthSubHero :is(.healthSubAction,.hhHealthSubPortraitHit,#hhProfileStandard652){display:none!important;visibility:hidden!important;pointer-events:none!important}
+/* Preserve a native back route until an alternative back action is present. */
+html[data-sho-quiet-luxury="on"][data-hh-records-v1015="on"]:has(#sh9GlobalNavV24>[data-ql-dock-role="back"]) #healthSection.page.on[data-hh-records-hero-v2="on"] .healthSubHero .backBtn{display:none!important}
