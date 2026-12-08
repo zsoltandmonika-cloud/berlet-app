@@ -507,6 +507,15 @@ html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"][data-ql-fam
  background:linear-gradient(90deg,transparent 0%,color-mix(in srgb,var(--fg-route-wash) 18%,transparent) 20%,color-mix(in srgb,var(--fg-route-wash) 32%,transparent) 38%,color-mix(in srgb,var(--fg-route-wash) 32%,transparent) 62%,color-mix(in srgb,var(--fg-route-wash) 18%,transparent) 80%,transparent 100%)!important;
  text-shadow:0 1px 1px color-mix(in srgb,var(--ql-bg) 35%,transparent)!important;
 }
+/* Match the native route variants with sufficient specificity; preserve grid geometry. */
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"][data-ql-family-ready="on"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"] .guardian-hero>#guardianTrioV845>#guardianDevicePackLogoV1054>#guardianSmartMatchMicroV1 .hh-smm-route-v1,
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"][data-ql-family-ready="on"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"] .guardian-hero>#guardianTrioV845>#guardianDevicePackLogoV1054>#guardianSmartMatchMicroV1[data-departure-first="on"] .hh-smm-route-v1,
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"][data-ql-family-ready="on"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"] .guardian-hero>#guardianTrioV845>#guardianDevicePackLogoV1054>#guardianSmartMatchMicroV1[data-departure-first="on"][data-tram-connection="on"]:has(.ql-smm-status:not([hidden])) .hh-smm-route-v1{
+ font-size:clamp(16px,4.7vw,21px)!important;
+ font-weight:800!important;
+ line-height:1.05!important;
+ color:color-mix(in srgb,var(--ql-text) 72%,var(--ql-highlight) 28%)!important;
+}
 </style>
 <style id="guardian-quiet-luxury-first-paint-v1">
 /* Quiet Luxury never presents the intermediate Original layout. Keep geometry measurable during native initialization. */
