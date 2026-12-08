@@ -12,6 +12,7 @@ const GROUPS=[
  {id:'data',label:'📥 Import, export és adatkezelés',subtitle:'A meglévő Admin Data Hub eszközei közvetlenül ezen az oldalon',order:30},
  {id:'recovery',label:'🛡️ Biztonság és helyreállítás',subtitle:'Mentések · visszaállítás · privát karton és előzmények',order:40},
  {id:'sound',label:'🎛️ Hangok és visszajelzések',subtitle:'SHO Sound Studio · Hangerő · Próbahangok',order:45},
+ {id:'theme',label:'🎨 Megjelenés és témák',subtitle:'SHO Theme Studio · Preview only',order:50},
  {id:'other',label:'⚙️ További rendszereszközök',subtitle:'Megőrzött beállítások és kiegészítők',order:90}
 ];
 let pending=false,lastRoot=null,watcher=null,overlayRef=null,portalActive=false,settleTimer=null;
@@ -91,6 +92,7 @@ function category(el){
  if(['hhUnifiedCloudVaultCard','hhAnalytics732','hhTargetAuth739','hhSyncV742','hhAskLenaProjectAdminV756','sh9VersionCenterV1'].includes(el.id))return 'cloud';
  if(el.id===ID)return 'data';
  if(el.id==='hhSoundStudioV1')return 'sound';
+ if(el.id==='hhThemeStudioPreviewV1')return 'theme';
  if(el.id==='hhDocsRecoveryCard'||el.classList.contains('hrSectionCard'))return 'recovery';
  return 'other';
 }
@@ -199,6 +201,14 @@ function soundStudio(root){
  panel.addEventListener('toggle',()=>{if(panel.open)refresh()});
  refresh();
 }
+function themeStudio(root){
+ if(root.querySelector('#hhThemeStudioPreviewV1'))return;
+ const panel=d.createElement('section');panel.id='hhThemeStudioPreviewV1';
+ const h=d.createElement('h3');h.textContent='🎨 SHO Theme Studio';
+ const p=d.createElement('p');p.textContent='Original import · Save · Restore · Theme Pack Preview. Nincs production publish.';
+ const a=d.createElement('a');a.textContent='SHO Theme Studio megnyitása';a.href='https://zsoltandmonika-cloud.github.io/SHO-Theme-Studio/';a.target='_blank';a.rel='noopener noreferrer';a.style.cssText='display:inline-flex;min-height:44px;align-items:center;padding:8px 14px;border:1px solid currentColor;border-radius:10px';
+ panel.append(h,p,a);root.append(panel);
+}
 function hideObsoleteInfo(){
  const body=d.getElementById('haBody');
  if(!body||typeof body.querySelectorAll!=='function')return;
@@ -218,7 +228,7 @@ function layout(){
  const enabled=w.healthSectionKind==='more'&&!!root&&root.isConnected;
  d.documentElement.dataset.hhInlineAdmin=enabled?'yes':'no';
  if(!enabled){detach();return;}
- stylesheet();inlineTools(root);soundStudio(root);hideObsoleteInfo();
+ stylesheet();inlineTools(root);soundStudio(root);themeStudio(root);hideObsoleteInfo();
  for(const group of GROUPS)label(root,group);
  const ids=new Set(GROUPS.map(g=>'hhAdminGroup'+g.id+'V745'));
  let unknownCount=0;
