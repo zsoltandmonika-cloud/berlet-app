@@ -79,6 +79,11 @@ async function run(browser,id,file,width,height,profile,theme){
       if(checks.tenTiles){const rows=new Map();for(const t of cells){const y=Math.round(r(t).y);rows.set(y,(rows.get(y)||0)+1)}checks.twoByFive=rows.size===2&&[...rows.values()].every(x=>x===5)}
       checks.matchVisible=visible(match)&&visible(host);
       checks.matchFullWidth=!!host&&Math.abs(r(host).w-r(pack).w)<=20;
+      // Simulate the synchronous first-paint state without waiting for or mutating live services.
+      const wasReady=root.getAttribute('data-ql-family-ready');root.removeAttribute('data-ql-family-ready');
+      try{checks.noLegacyHeroBeforeReady=getComputedStyle(hero).backgroundImage==='none'&&getComputedStyle(hero,'::before').display==='none'&&getComputedStyle(hero,'::after').display==='none'&&getComputedStyle(q('.guardian-hero-monitor')).display==='none'&&getComputedStyle(q('.guardian-hero-overlay')).display==='none';}
+      finally{if(wasReady!==null)root.setAttribute('data-ql-family-ready',wasReady)}
+      checks.noLegacyHeroAfterReady=getComputedStyle(hero).backgroundImage==='none'&&getComputedStyle(hero,'::before').display==='none'&&getComputedStyle(hero,'::after').display==='none';
       if(innerWidth<=600){const quick=q('#sh9UnifiedGlassDockV34'),search=q('#guardianMapSearchV819'),nav=q('#sh9GlobalNavV24');
        checks.compactStatusTiles=cells.every(t=>visible(t)&&r(t).h>=52&&r(t).h<=58);
        checks.compactQuickLaunch=visible(quick)&&r(quick).h<=50;

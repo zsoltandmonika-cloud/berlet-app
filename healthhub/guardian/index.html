@@ -499,7 +499,17 @@ if(hhPackDefault||hhPackPreview.get("devicePack")==="v1053"||
 <link rel="stylesheet" href="/berlet-app/sh9/shared/quiet-luxury-universal-dock-v2.css?v=2">
 <link rel="stylesheet" href="./quiet-luxury-family-v1.css?v=6">
 <script defer src="/berlet-app/sh9/shared/quiet-luxury-universal-dock-v2.js?v=1"></script>
-<link rel="stylesheet" href="./quiet-luxury-family-reference-v2.css?v=3">
+<link rel="stylesheet" href="./quiet-luxury-family-reference-v2.css?v=4">
+<style id="guardian-quiet-luxury-first-paint-v1">
+/* The selected skin owns decorative paint before the dynamic device pack mounts. */
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"]:not([data-sh9-transit="on"]) body{background-color:var(--ql-bg,#15181c)!important;background-image:none!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"]{background:var(--ql-bg,#15181c) var(--ql-wave,none) center/cover no-repeat!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"] .guardian-hero{background:transparent!important;background-image:none!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"] .guardian-hero::before,html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"] .guardian-hero::after{content:none!important;display:none!important;background-image:none!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"] .guardian-hero :is(.guardian-hero-monitor,.guardian-hero-overlay){display:none!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"] .guardian-hero #guardianDevicePackLogoV1054:has(>#guardianSmartMatchMicroV1)>.fg-brand-image-v1056{display:none!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"]:not([data-sh9-transit="on"])[data-guardian-profile="m"] body .shell[data-hh-skin="lena-premium"]{background-color:var(--ql-bg,#40282A)!important}
+</style>
 </head>
 <body>
 <header id="sh9TransitHeaderV927" hidden aria-label="SH9 Smart Travel saját közlekedési térkép">

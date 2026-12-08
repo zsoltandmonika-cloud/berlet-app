@@ -1,5 +1,5 @@
 /* Reference retrofit: presentation only. Original, transit mode, native events and status colors untouched. */
-html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"][data-ql-family-ready="on"]:not([data-sh9-transit="on"])[data-guardian-profile="m"]{
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"]:not([data-sh9-transit="on"])[data-guardian-profile="m"]{
  --ql-bg:#40282A;--ql-surface:#80504F;--ql-primary:#F1B3A2;--ql-highlight:#FFF0E8;--ql-edge:#FFC6B2;--ql-glow:#FFAD97;--ql-text:#FFF5EF;--ql-muted:#F5D0C6;
  --sho-card-glass:radial-gradient(ellipse at 12% 0%,#FFD6CA80,transparent 46%),radial-gradient(ellipse at 78% 100%,#FFC0AB70,transparent 48%),linear-gradient(150deg,#97615F,#4B302F 50%,#694442 82%,#BB7F72);
  --sho-bar-surface:radial-gradient(ellipse at 17% 0%,#FFD6CA95,transparent 42%),radial-gradient(ellipse at 78% 100%,#FFC0AB85,transparent 48%),linear-gradient(180deg,#A56A64,#503230 48%,#694440 82%,#B8796D);

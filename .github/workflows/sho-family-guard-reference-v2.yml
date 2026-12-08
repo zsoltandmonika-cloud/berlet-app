@@ -1,17 +1,18 @@
 name: Family Guard reference map-first QA
 on:
   push:
-    branches: ['sho/family-guard-reference-v2']
+    branches: ['sho/family-guard-reference-v2', 'main']
     paths:
       - '.github/workflows/sho-family-guard-reference-v2.yml'
       - 'sh9/tests/family-guard-reference-v2.cjs'
       - 'healthhub/guardian/quiet-luxury-family-reference-v2.css'
+      - 'healthhub/guardian/index.html'
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   isolated-browser:
-    if: github.ref == 'refs/heads/sho/family-guard-reference-v2'
+    if: github.ref == 'refs/heads/sho/family-guard-reference-v2' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
