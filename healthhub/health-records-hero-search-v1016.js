@@ -45,7 +45,7 @@
     recordsArt.dataset.hhRecordsArtFallback='on';
     recordsArt.setAttribute('src',fallbackArt());
    };
-   recordsArt.src='./assets/quiet-luxury/records-hero-rose-gold-v2.webp?v=1022';
+   recordsArt.src='./assets/quiet-luxury/records-hero-rose-gold-v2.webp?v=1023-d68fb23';
   }
   if(recordsArt.dataset.hhRecordsArtFallback==='on'&&recordsArt.getAttribute('src')!==fallbackArt()){
    if(recordsArt.isConnected)recordsArt.remove();
