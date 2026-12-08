@@ -1,29 +1,26 @@
-/* Opt-in Health landing only; clinical status colors, live cards and event handlers unchanged. */
-html[data-sho-quiet-luxury="on"][data-ql-health-owner="m"]{
- --ql-bg:#191417;--ql-surface:#39282B;--ql-primary:#D4A195;--ql-highlight:#F4D6CB;--ql-edge:#C99B89;--ql-glow:#E8B4A0;--ql-text:#FFF5F0;--ql-muted:#D8B8AD;
- --ql-wave:url("../sh9/shared/quiet-luxury-wave-m-v1.svg");
-}
-html[data-sho-quiet-luxury="on"][data-ql-health-owner="z"]{
- --ql-bg:#111720;--ql-surface:#303A47;--ql-primary:#C4CDD8;--ql-highlight:#EEF2F6;--ql-edge:#AEBAC8;--ql-glow:#D7E4F2;--ql-text:#F4F7FA;--ql-muted:#B9C4D0;
- --ql-wave:url("../sh9/shared/quiet-luxury-wave-z-v1.svg");
-}
-html[data-sho-quiet-luxury="on"] #health #heroH>.ql-health-hero-art{
- position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
- object-fit:contain!important;object-position:center!important;z-index:51!important;
- pointer-events:none!important;display:block!important;visibility:visible!important;
-}
-html[data-sho-quiet-luxury="on"] #health{
- background:var(--ql-bg) var(--ql-wave) center/cover no-repeat!important;
-}
-html[data-sho-quiet-luxury="on"] #health>.surface{
- background:var(--ql-bg) var(--ql-wave) center/cover no-repeat!important;
-}
-html[data-sho-quiet-luxury="on"] #health .quick>.q{
- background:var(--ql-glass)!important;border-color:var(--ql-edge)!important;box-shadow:var(--ql-shadow)!important;
-}
-html[data-sho-quiet-luxury="on"] #health .quick>.q .qbox{
- background:var(--ql-glass)!important;border-color:var(--ql-edge)!important;box-shadow:var(--ql-shadow)!important;
-}
-html[data-sho-quiet-luxury="on"] #health #heroH>.hhHealthHeroNativeTap553:focus-visible{
- outline-color:var(--ql-highlight)!important;
-}
+/* Health landing only. Shared Golden Standard V23 tokens; preserve the native hero tap,
+   original card dimensions, clinical status indicators, profile and data handlers. */
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="health"][data-ql-health-owner][data-ql-health-owner="m"]{--hh-health-art:url("./assets/quiet-luxury/health-hero-rose-gold.webp")}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="health"][data-ql-health-owner][data-ql-health-owner="z"]{--hh-health-art:url("./assets/quiet-luxury/health-hero-platinum-silver.webp")}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="health"][data-ql-health-owner] #health.page.on{--hg:var(--ql-primary);--hg-line:var(--sho-card-edge);--hg-muted:var(--ql-muted);background:var(--ql-bg) var(--ql-wave) center/cover no-repeat!important;color:var(--ql-text)!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="health"][data-ql-health-owner] #health.page.on>.surface{background:var(--ql-bg) var(--ql-wave) center/cover no-repeat!important;color:var(--ql-text)!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="health"][data-ql-health-owner] #health.page.on #heroH,#health.page.on #heroH:has(>.ql-health-hero-art){background:var(--hh-health-art) center/contain no-repeat,var(--ql-bg)!important;box-shadow:none!important;border-color:var(--sho-card-edge)!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="health"][data-ql-health-owner] #health.page.on #heroH>.hh-health-approved-image{visibility:hidden!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="health"][data-ql-health-owner] #health.page.on #heroH>.ql-health-hero-art{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;object-fit:contain!important;object-position:center!important;z-index:51!important;pointer-events:none!important;display:block!important;visibility:visible!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="health"][data-ql-health-owner] #health.page.on #heroH>.hhHealthHeroNativeTap553:focus-visible{outline-color:var(--ql-highlight)!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="health"][data-ql-health-owner] #health.page.on :is(.quick>.q,.card.kpiCard,.two>.card.listCard,.bottomCards>.mini,.ask){background:var(--sho-card-glass)!important;border-color:var(--sho-card-edge)!important;border-radius:var(--sho-common-radius)!important;box-shadow:var(--ql-shadow)!important;color:var(--ql-text)!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="health"][data-ql-health-owner] #health.page.on :is(.quick>.q .qbox,.listCard .ric){background:var(--sho-bar-material)!important;border-color:var(--sho-bar-edge)!important;box-shadow:inset 0 1px 2px #ffffff55,0 2px 6px #0005!important;color:var(--ql-highlight)!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="health"][data-ql-health-owner] #health.page.on .quick>.q .qbox svg{color:inherit!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="health"][data-ql-health-owner] #health.page.on :is(.quick>.q span,.cardHead h3,.listHead h3,.bottomCards>.mini h4){color:var(--ql-text)!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="health"][data-ql-health-owner] #health.page.on :is(.cardHead small,.listHead span,.kpi .lab,.kpi .unit,.row small,.mini p){color:var(--ql-muted)!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="health"][data-ql-health-owner] #health.page.on .kpi:not([data-rag],.green,.amber,.red,.warning,.danger){background:var(--sho-card-glass)!important;border-color:var(--sho-card-edge)!important;box-shadow:var(--ql-shadow)!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="health"][data-ql-health-owner] #health.page.on .kpiCard .hhLiveGrid .hhLiveKpi:not([data-rag],.green,.amber,.red,.warning,.danger){background:var(--sho-card-glass)!important;border-color:var(--sho-card-edge)!important;box-shadow:var(--ql-shadow)!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="health"][data-ql-health-owner] #health.page.on .kpiCard :is(.hhLiveLabel,.hhLiveUnit){color:var(--ql-muted)!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="health"][data-ql-health-owner] #health.page.on .listCard .row{border-color:var(--sho-quick-unit-divider)!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="health"][data-ql-health-owner] #health.page.on #heroH :is(.sho-unified-dock,#sh9HeaderControlsV2){background:var(--sho-bar-material)!important;border-color:var(--sho-bar-edge)!important;box-shadow:var(--sho-bar-shadow)!important;color:var(--ql-text)!important;z-index:92!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="health"][data-ql-health-owner]:has(#health.page.on) body :is(#sh9GlobalNavV24,nav[data-sh9-golden-bottom-nav="on"]){background:var(--sho-bar-material)!important;border:1px solid var(--sho-bar-edge)!important;box-shadow:var(--sho-bar-shadow)!important;--ql-dock-fill:var(--sho-bar-material);--ql-dock-edge:var(--sho-bar-edge);--ql-dock-ink:var(--ql-text);--sh9-global-bottom-accent:var(--sho-live-accent)}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="health"][data-ql-health-owner]:has(#health.page.on) body :is(#sh9GlobalNavV24,nav[data-sh9-golden-bottom-nav="on"])>:not([data-sho-smart-connect="1"],[data-ql-dock-role="sc"],[data-sho-notify-attention="on"],.active){color:var(--ql-text)!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="health"][data-ql-health-owner]:has(#health.page.on) body :is(#sh9GlobalNavV24,nav[data-sh9-golden-bottom-nav="on"])>:not(:last-child){border-right:1px solid var(--sho-taskbar-divider)!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="health"][data-ql-health-owner]:has(#health.page.on) body :is(#sh9GlobalNavV24,nav[data-sh9-golden-bottom-nav="on"])>:is([data-sho-smart-connect="1"],[data-ql-dock-role="sc"]){color:#66e9a4!important}
+/* Keep the legacy image available if the approved asset fails validation. */
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="health"][data-ql-health-owner][data-ql-health-hero="fallback"] #health.page.on #heroH>.hh-health-approved-image{visibility:visible!important}
