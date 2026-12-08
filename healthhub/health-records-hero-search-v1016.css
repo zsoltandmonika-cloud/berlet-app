@@ -129,3 +129,25 @@ html[data-hh-records-v1015="on"] #healthSection[data-hh-records-search-v1016="on
  border-color:rgba(246,246,255,.43)!important;
  box-shadow:inset 0 1px 0 rgba(255,255,255,.11),0 4px 12px rgba(0,7,24,.13)!important;
 }
+
+/* Records search sits in the filter toolbar, not over the approved hero.
+   The original input is parked outside the results only during a render. */
+html[data-hh-records-v1015="on"] #healthSection[data-hh-records-search-v1016="on"] .healthSubHero>.healthSearchWrap[data-hh-records-body-search="on"]{display:none!important}
+html[data-hh-records-v1015="on"] #healthSection[data-hh-records-search-v1016="on"] #healthSubContent .healthSearchWrap[data-hh-records-body-search="on"]{
+ position:static!important;inset:auto!important;transform:none!important;
+ display:flex!important;align-items:center!important;box-sizing:border-box!important;
+ width:100%!important;max-width:none!important;min-width:0!important;
+ height:38px!important;min-height:38px!important;margin:0 0 7px!important;padding:0 11px!important;
+ border-radius:999px!important;gap:7px!important;overflow:hidden!important;
+ background:var(--sho-card-glass,var(--hhg-glass,#1d2943))!important;
+ border:1px solid var(--sho-card-edge,var(--hhg-line,#c6a9c5))!important;
+ box-shadow:inset 0 1px 2px #ffffff22!important;color:var(--hhg-soft,#f1c6e5)!important;
+}
+html[data-hh-records-v1015="on"] #healthSection[data-hh-records-search-v1016="on"] #healthSubContent .healthSearchWrap[data-hh-records-body-search="on"] input{
+ flex:1;min-width:0!important;width:100%!important;max-width:100%!important;
+ height:100%!important;min-height:0!important;padding:0!important;margin:0!important;
+ border:0!important;outline:0!important;box-shadow:none!important;border-radius:0!important;
+ background:transparent!important;color:var(--hhg-text,#f4f7fa)!important;
+ font:650 12px/1.3 system-ui,sans-serif!important;
+}
+html[data-hh-records-v1015="on"] #healthSection[data-hh-records-search-v1016="on"] #healthSubContent .healthSearchWrap[data-hh-records-body-search="on"]:focus-within{outline:2px solid currentColor!important;outline-offset:-2px!important}
