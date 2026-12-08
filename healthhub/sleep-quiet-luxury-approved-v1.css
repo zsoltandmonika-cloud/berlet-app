@@ -90,3 +90,11 @@ html[data-sho-quiet-luxury="on"] body #hhSleepPage.hhSleepPage.on[data-ql-sleep-
    The native Back action remains available while the sleep helper is active. */
 html[data-sho-quiet-luxury="on"] #hhSleepPage.on .hh428Panel>.hh428Head>p{display:none!important}
 html[data-sho-quiet-luxury="on"]:has(#hhSleepPage.on):not(:has(#hhSleepHelperOverlay.on)) body :is(#sleepGoldenBottom,#sh9GlobalNavV24)[data-ql-canonical-dock="on"]>[data-ql-dock-role="back"]{display:none!important}
+
+/* v4: compact first view; both profiles, no changes to measurements. */
+html[data-sho-quiet-luxury="on"] #hhSleepPage.on .hh428Panel .hh428SameDataNote{display:none!important}
+@media(max-width:600px) and (orientation:portrait){
+ html[data-sho-quiet-luxury="on"] body #hhSleepPage.hhSleepPage.on[data-ql-sleep-owner] .hhSleepDoctorHero[data-ql-sleep-hero="ready"]{margin-bottom:0!important}
+ html[data-sho-quiet-luxury="on"] body #hhSleepPage.hhSleepPage.on[data-ql-sleep-owner]:has(.hhSleepDoctorHero[data-ql-sleep-hero="ready"]) .hhSleepSurface{padding-top:2px!important}
+ html[data-sho-quiet-luxury="on"] body #hhSleepPage.hhSleepPage.on[data-ql-sleep-owner]:has(.ql-sleep-approved-art>#hhSleepRagBuddyV1146) .hhSleepTop{padding-top:0!important}
+}
