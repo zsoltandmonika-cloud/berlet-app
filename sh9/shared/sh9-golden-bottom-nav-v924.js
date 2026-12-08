@@ -219,7 +219,16 @@
     fallback();
   }finally{running=false}
  }
+ function ensureFamilyTaskbarReference(){
+  // Central stylesheet: the approved Family Guard itself remains untouched.
+  if(/\/healthhub\/guardian(?:\/index\.html)?\/?$/.test(w.location.pathname))return;
+  if(d.querySelector('link[href*="golden-taskbar-family-reference-v1.css"]'))return;
+  const link=d.createElement('link');link.rel='stylesheet';
+  link.href=ROOT+'sh9/shared/golden-taskbar-family-reference-v1.css?v=20261208-fg-reference';
+  d.head?.appendChild(link);
+ }
  function mount(){
+  ensureFamilyTaskbarReference();
   apply();
   if(typeof MutationObserver!=='undefined'){
    const mo=new MutationObserver(changes=>{
