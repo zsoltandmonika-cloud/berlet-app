@@ -34,50 +34,11 @@ html[data-sho-main-v9="on"] body[data-lp-module="launcher"] .brand em{
 @media(min-width:601px){
  html[data-sho-main-v9="on"] body[data-lp-module="launcher"] .brand .infinity{width:180px}
 }
-@media(max-width:600px){
- html[data-sho-main-v9="on"] body[data-lp-module="launcher"]{
-  --ql-home-row:clamp(54px,8.6dvh,78px);
- }
- html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.head.hero>.brand{
-  bottom:calc(var(--ql-home-row) + 5px)!important;
- }
- html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.head.hero>.sho-unified-dock{
-  height:var(--ql-home-row)!important;
- }
- html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.info{
-  flex:0 0 var(--ql-home-row)!important;min-height:var(--ql-home-row)!important;
- }
- html[data-sho-main-v9="on"] body[data-lp-module="launcher"] .module-grid>.tile{
-  height:var(--ql-home-row)!important;
- }
- html[data-sho-main-v9="on"] body[data-lp-module="launcher"] .hero-demo{
-  bottom:calc(var(--ql-home-row) + 5px)!important;
- }
-}
-@media(max-width:600px) and (max-height:680px){
- html[data-sho-main-v9="on"] body[data-lp-module="launcher"]{--ql-home-row:clamp(52px,8.1dvh,58px)}
-}
 
-/* Mobile Snug Fit: allocate the remaining viewport to five equal-height rows
-   (information + four module rows), leaving the existing dock safe area intact. */
-@media(max-width:600px) and (orientation:portrait){
- html[data-sho-main-v9="on"] body[data-lp-module="launcher"]{
-  --ql-hero-h:clamp(170px,26dvh,250px);
-  --ql-home-row:clamp(52px,calc((100dvh - var(--ql-hero-h) - 131px - env(safe-area-inset-bottom,0px))/5),110px);
- }
- html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell{
-  width:100%!important;gap:7px!important;padding:5px 7px calc(69px + env(safe-area-inset-bottom,0px))!important;
- }
- html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.head.hero{height:var(--ql-hero-h)!important}
- html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.module-board{padding:8px!important;min-height:0!important;overflow-y:auto!important}
- html[data-sho-main-v9="on"] body[data-lp-module="launcher"] .module-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:7px!important}
- html[data-sho-main-v9="on"] body[data-lp-module="launcher"] .module-grid>.tile{grid-column:auto!important;min-height:0!important;box-sizing:border-box!important;flex-direction:column!important;gap:3px!important;padding:2px!important}
- html[data-sho-main-v9="on"] body[data-lp-module="launcher"] .module-grid>.tile .sym{width:clamp(28px,calc(var(--ql-home-row) - 26px),48px)!important;height:clamp(28px,calc(var(--ql-home-row) - 26px),48px)!important;flex:none!important}
- html[data-sho-main-v9="on"] body[data-lp-module="launcher"] .module-grid>.tile b{font-size:clamp(10px,2.9vw,13px)!important;line-height:1.12!important;max-width:100%;overflow-wrap:anywhere}
- html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.head.hero>.brand{bottom:calc(var(--ql-home-row) + 5px)!important;gap:1px!important}
- html[data-sho-main-v9="on"] body[data-lp-module="launcher"] .brand strong{font-size:clamp(21px,3.8dvh,36px)!important}
- html[data-sho-main-v9="on"] body[data-lp-module="launcher"] .brand .infinity{height:40%!important;flex-basis:40%!important}
-}
+
+
+
+
 
 /* Main Page recovery v2: shared geometry, static visual review only. */
 html[data-sho-main-v9="on"]{--ql-bg:#15181c;--ql-surface:#343d47;--ql-primary:#C4CDD8;--ql-highlight:#EEF2F6;--ql-edge:#AEBAC8;--ql-glow:#D7E4F2;--ql-text:#F4F7FA;--ql-muted:#B9C4D0;--accent:var(--ql-primary);--border:var(--ql-edge);--ink:var(--ql-text);--muted:var(--ql-muted);--ql-wave:url("../shared/quiet-luxury-wave-z-v1.svg");--ql-sho-logo:url("../shared/quiet-luxury-sho-logo-z-v1.svg")}
@@ -99,13 +60,7 @@ html[data-sho-main-v9="on"] .nav button:not([data-sho-smart-connect]){color:var(
 html[data-sho-main-v9="on"] .nav [data-sho-smart-connect="1"],html[data-sho-main-v9="on"] .nav [data-sho-smart-connect="1"]>span{color:#66e9a4!important}
 html[data-sho-main-v9="on"] .nav .sho-sc-taskbar-icon{stroke:#66e9a4!important}
 html[data-sho-main-v9="on"] .nav button.active{background:color-mix(in srgb,var(--ql-glow) 15%,transparent)!important;border-radius:14px!important}
-@media(max-width:600px) and (orientation:portrait){
-html[data-sho-main-v9="on"] body[data-lp-module="launcher"]{--ql-hero-h:clamp(170px,26dvh,250px);--ql-home-row:clamp(48px,calc((100dvh - var(--ql-hero-h) - 147px - env(safe-area-inset-bottom,0px))/5),110px)}
-html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell{padding:5px 7px calc(72px + env(safe-area-inset-bottom,0px))!important}
-html[data-sho-main-v9="on"] body[data-lp-module="launcher"] .module-grid>.tile .sym{width:clamp(33px,calc(var(--ql-home-row) - 24px),57px)!important;height:clamp(33px,calc(var(--ql-home-row) - 24px),57px)!important}
-html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.module-board{padding:6px!important}
-html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.head.hero>.brand .infinity{height:50%!important;flex-basis:50%!important;width:110px!important}
-}
+
 html[data-sho-main-v9="on"][data-lpv-owner="m"] .module-grid>.tile:nth-child(1)>.sym{background:transparent url("../shared/quiet-luxury-v2/tiles/health-m.svg") center/contain no-repeat!important;border:0!important;box-shadow:none!important}html[data-sho-main-v9="on"][data-lpv-owner="m"] .module-grid>.tile:nth-child(1)>.sym>*{visibility:hidden!important}
 html[data-sho-main-v9="on"][data-lpv-owner="m"] .module-grid>.tile:nth-child(3)>.sym{background:transparent url("../shared/quiet-luxury-v2/tiles/travel-m.svg") center/contain no-repeat!important;border:0!important;box-shadow:none!important}html[data-sho-main-v9="on"][data-lpv-owner="m"] .module-grid>.tile:nth-child(3)>.sym>*{visibility:hidden!important}
 html[data-sho-main-v9="on"][data-lpv-owner="m"] .module-grid>.tile:nth-child(4)>.sym{background:transparent url("../shared/quiet-luxury-v2/tiles/entertainment-m.svg") center/contain no-repeat!important;border:0!important;box-shadow:none!important}html[data-sho-main-v9="on"][data-lpv-owner="m"] .module-grid>.tile:nth-child(4)>.sym>*{visibility:hidden!important}
@@ -145,12 +100,7 @@ html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>nav.nav>butto
 html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>nav.nav>button.active>svg{stroke:var(--ql-highlight)!important;filter:drop-shadow(0 0 5px var(--ql-glow))!important}
 html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>nav.nav>button[data-sho-smart-connect="1"]>.sho-sc-taskbar-icon{stroke:#66e9a4!important;width:30px!important;height:30px!important;filter:drop-shadow(0 0 4px #66e9a488)!important}
 html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>nav.nav>button[data-sho-smart-connect="1"]>span{color:#66e9a4!important}
-@media(max-width:600px) and (orientation:portrait){
-html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell{padding-bottom:calc(78px + env(safe-area-inset-bottom,0px))!important}
-html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.head.hero>.sho-unified-dock{height:56px!important}
-html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.head.hero>.brand{bottom:66px!important}
-html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>nav.nav[data-sh9-golden-bottom-nav="on"]{height:calc(62px + env(safe-area-inset-bottom,0px))!important}
-}
+
 @media(max-width:350px){html[data-sho-main-v9="on"] body[data-lp-module="launcher"] .head .sho-dock-flags button{min-width:23px!important;width:23px!important;font-size:17px!important}}
 
 
@@ -163,11 +113,7 @@ html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.info b{font-
 html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.info strong,html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.info #sh9CalendarValue{font-size:11px!important;line-height:1.15!important}
 html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.info small,html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.info #sh9CalendarSub{font-size:9px!important;line-height:1.15!important}
 html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>nav.nav[data-sh9-golden-bottom-nav="on"]>button:not([data-sho-smart-connect])>svg{width:28px!important;height:28px!important;min-width:28px!important;min-height:28px!important;max-width:28px!important;max-height:28px!important;flex:0 0 28px!important}
-@media(max-width:600px) and (orientation:portrait){
-html[data-sho-main-v9="on"] body[data-lp-module="launcher"]{--ql-hero-h:clamp(170px,30dvh,275px);--sho-info-h:clamp(52px,6.1dvh,58px);--ql-home-row:clamp(45px,calc((100dvh - var(--ql-hero-h) - var(--sho-info-h) - 142px - env(safe-area-inset-bottom,0px))/4),110px)}
-html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.info{height:var(--sho-info-h)!important;flex:0 0 var(--sho-info-h)!important;min-height:var(--sho-info-h)!important;max-height:var(--sho-info-h)!important}
-html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.head.hero>.sho-unified-dock{height:56px!important}
-}
+
 
 
 /* V5 Rose Gold Champagne refinement. Silver, dimensions and control IDs unchanged. */
@@ -196,10 +142,7 @@ html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.head.hero::b
 html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.head.hero>.brand{opacity:1!important;z-index:0!important;pointer-events:none!important}
 html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.head.hero>.sho-photo-hero-v9{display:block!important;position:absolute!important;inset:0 0 auto!important;width:100%!important;height:calc(100% - 61px)!important;object-fit:contain!important;object-position:center top!important;z-index:3!important;pointer-events:none!important}
 html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.head.hero>#sh9OtaIndicatorV1043.sh9-ota-indicator-v1043{top:6px!important;right:1px!important;min-width:44px!important;min-height:44px!important;background:var(--ql-bg)!important;border-color:var(--ql-edge)!important;z-index:12!important}
-@media(max-width:600px) and (orientation:portrait){
-html[data-sho-main-v9="on"] body[data-lp-module="launcher"]{--ql-hero-h:clamp(170px,calc(41.4vw + 59px),290px);--ql-home-row:clamp(45px,calc((100dvh - var(--ql-hero-h) - var(--sho-info-h) - 142px - env(safe-area-inset-bottom,0px))/4),120px)}
-html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.head.hero{height:var(--ql-hero-h)!important}
-}
+
 
 /* Production main only. Existing shared theme state is not changed. */
 html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.head.hero>img.sho-photo-hero-v9{display:none!important}
@@ -210,26 +153,9 @@ html[data-sho-main-v9="on"] body[data-lp-module="launcher"] .module-grid>.tile:i
 html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>nav.nav[data-sh9-golden-bottom-nav="on"]>button[data-sho-notify-attention="on"]>svg{stroke:#ff4e68!important;color:#ff4e68!important}
 
 
-/* V10 mobile Snug Fit: size the four rows from the actual board, not an
-   estimated viewport remainder. Never overlap the fixed five-slot dock. */
-@media(max-width:600px) and (orientation:portrait){
-html[data-sho-main-v9="on"] body[data-lp-module="launcher"]{--sho-fit-nav:62px;--sho-fit-gap:6px;--sho-fit-hero:clamp(170px,calc((100vw - 16px)*.414 + 57px),240px);--sho-fit-info:54px}
-html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell{box-sizing:border-box!important;width:100%!important;height:100dvh!important;max-height:100dvh!important;min-height:0!important;display:flex!important;flex-direction:column!important;gap:var(--sho-fit-gap)!important;overflow:hidden!important;padding:5px 7px calc(var(--sho-fit-nav) + 12px + env(safe-area-inset-bottom,0px))!important}
-html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.head.hero{flex:0 0 var(--sho-fit-hero)!important;height:var(--sho-fit-hero)!important;min-height:0!important;max-height:var(--sho-fit-hero)!important}
-html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.head.hero>.sho-unified-dock{height:50px!important;bottom:4px!important}
-html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.head.hero>img.sho-photo-hero-v9{height:calc(100% - 55px)!important}
-html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.info{flex:0 0 var(--sho-fit-info)!important;height:var(--sho-fit-info)!important;min-height:var(--sho-fit-info)!important;max-height:var(--sho-fit-info)!important}
-html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.module-board{flex:1 1 0%!important;min-height:0!important;max-height:none!important;height:auto!important;padding:6px!important;overflow-y:auto!important;container-type:size}
-html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.module-board>.module-grid{box-sizing:border-box!important;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-template-rows:repeat(4,minmax(0,1fr))!important;grid-auto-rows:minmax(0,1fr)!important;gap:6px!important;height:100%!important;min-height:0!important}
-html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.module-board>.module-grid>.tile{grid-column:auto!important;min-height:0!important;height:100%!important;max-height:100%!important;min-width:0!important;padding:3px 2px!important;gap:3px!important;overflow:hidden!important}
-html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.module-board>.module-grid>.tile>.sym{width:clamp(26px,calc((100cqh - 18px)/4 - 23px),48px)!important;height:clamp(26px,calc((100cqh - 18px)/4 - 23px),48px)!important;flex:0 0 auto!important}
-html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.module-board>.module-grid>.tile>b{font-size:clamp(10px,2.85vw,12px)!important;line-height:1.12!important}
-html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>nav.nav[data-sh9-golden-bottom-nav="on"]{height:calc(var(--sho-fit-nav) + env(safe-area-inset-bottom,0px))!important;min-height:0!important;max-height:none!important;bottom:5px!important;position:fixed!important}
-}
-@media(max-width:600px) and (max-height:700px) and (orientation:portrait){
-html[data-sho-main-v9="on"] body[data-lp-module="launcher"]{--sho-fit-hero:clamp(140px,30dvh,190px);--sho-fit-info:49px;--sho-fit-nav:57px}
-html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>.module-board>.module-grid{min-height:232px!important}
-}
+
+
+
 /* Dynamic primary values only; static titles and location/source text unchanged. */
 html[data-sho-main-v9="on"][data-lpv-owner="m"] body[data-lp-module="launcher"]>.shell>.info :is(#date,#wxValue,#sh9CalendarValue){color:#FFC0CB!important;font-weight:750!important;text-shadow:0 0 5px #FFC0CB25!important}
 
@@ -243,45 +169,14 @@ html[data-sho-main-v9="on"][data-lpv-owner="m"] body[data-lp-module="launcher"]>
 html[data-sho-main-v9="on"][data-lpv-owner="m"] body[data-lp-module="launcher"]>.shell>nav.nav[data-sh9-golden-bottom-nav="on"]>button.active>svg{stroke:#FFF0EC!important;filter:drop-shadow(0 0 3px #FFB3C4) drop-shadow(0 0 5px #FF94AF)!important}
 
 
-/* V12: mobile shell is one viewport-bound grid. The dock has its own reserved
-   row rather than overlaying tiles; only the board can scroll on tiny screens.
-   Text autosizing must not change the layout when the browser reloads. */
-@media(max-width:600px) and (orientation:portrait){
-html[data-sho-main-v9="on"] body[data-lp-module="launcher"]{--sho-fit-hero:clamp(170px,calc((100vw - 16px)*.414 + 57px),240px);--sho-fit-info:54px;--sho-fit-nav:62px;-webkit-text-size-adjust:100%;text-size-adjust:100%;margin:0!important;overflow:hidden!important}
-html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell{box-sizing:border-box!important;display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:var(--sho-fit-hero) var(--sho-fit-info) minmax(0,1fr) var(--sho-fit-nav)!important;grid-auto-rows:0!important;align-content:stretch!important;align-items:stretch!important;gap:6px!important;width:100%!important;max-width:420px!important;height:100dvh!important;max-height:100dvh!important;min-height:0!important;margin:0 auto!important;padding:5px 7px calc(5px + env(safe-area-inset-bottom,0px))!important;overflow:hidden!important}
-html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>.head.hero{grid-row:1!important;box-sizing:border-box!important;height:100%!important;min-height:0!important;max-height:100%!important}
-html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>.info{grid-row:2!important;box-sizing:border-box!important;height:100%!important;min-height:0!important;max-height:100%!important}
-html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>.module-board{grid-row:3!important;box-sizing:border-box!important;width:100%!important;height:100%!important;min-height:0!important;max-height:100%!important;padding:6px!important;overflow-y:auto!important;container-type:size!important}
-html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>section.module-board>#moduleGrid.module-grid{height:100%!important;min-height:0!important;max-height:418px!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-template-rows:repeat(4,minmax(0,1fr))!important;gap:6px!important;align-content:stretch!important;align-items:stretch!important}
-html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>section.module-board>#moduleGrid.module-grid>button.tile{height:100%!important;min-height:0!important;max-height:100%!important;min-width:0!important;grid-column:auto!important;overflow:hidden!important;box-sizing:border-box!important}
-html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>section.module-board>#moduleGrid.module-grid>button.tile>.sym{width:clamp(26px,calc((100cqh - 18px)/4 - 23px),48px)!important;height:clamp(26px,calc((100cqh - 18px)/4 - 23px),48px)!important;flex:0 0 auto!important}
-html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>nav.nav[data-sh9-golden-bottom-nav="on"]{grid-row:4!important;position:relative!important;inset:auto!important;transform:none!important;box-sizing:border-box!important;width:100%!important;max-width:100%!important;height:100%!important;min-height:0!important;max-height:100%!important;margin:0!important;padding:4px 3px!important;z-index:20!important}
-}
-@media(max-width:600px) and (max-height:700px) and (orientation:portrait){
-html[data-sho-main-v9="on"] body[data-lp-module="launcher"]{--sho-fit-hero:clamp(140px,30dvh,190px);--sho-fit-info:49px;--sho-fit-nav:57px}
-html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>section.module-board>#moduleGrid.module-grid{min-height:232px!important}
-}
 
 
-/* V13: common tile-edge alignment and corner radius, identical control bars.
-   Information text keeps a full third line, without changing its live data. */
-@media(max-width:600px) and (orientation:portrait){
-html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell{--sho-edge-inset:7px;--sho-common-radius:19px;--sho-bar-height:62px;--sho-fit-nav:var(--sho-bar-height);--sho-fit-info:65px;--sho-fit-hero:clamp(170px,calc((100vw - 16px)*.414 + var(--sho-bar-height) + 6px),251px)}
-html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>.head.hero>.sho-unified-dock{box-sizing:border-box!important;left:6px!important;right:6px!important;height:var(--sho-bar-height)!important;bottom:4px!important;border-radius:var(--sho-common-radius)!important}
-html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>.head.hero>img.sho-photo-hero-v9{height:calc(100% - var(--sho-bar-height) - 5px)!important}
-html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>nav.nav[data-sh9-golden-bottom-nav="on"],html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>.info{box-sizing:border-box!important;width:calc(100% - 2 * var(--sho-edge-inset))!important;max-width:calc(100% - 2 * var(--sho-edge-inset))!important;margin-inline:var(--sho-edge-inset)!important;border-radius:var(--sho-common-radius)!important;justify-self:start!important}
-html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>nav.nav[data-sh9-golden-bottom-nav="on"]{height:var(--sho-bar-height)!important}
-html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>section.module-board>#moduleGrid.module-grid>button.tile{border-radius:var(--sho-common-radius)!important}
-html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>.info{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.15fr)!important;grid-template-rows:minmax(0,1fr)!important}
-html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>.info>button,html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>.info>#sh9CalendarCell.sh9-calendar-click-target{display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:stretch!important;box-sizing:border-box!important;padding:4px 5px!important;gap:2px!important;min-height:0!important;height:100%!important}
-html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>.info b{flex:0 0 auto!important;font-size:9px!important;line-height:1.15!important;margin:0!important}
-html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>.info :is(#date,#wxValue,#sh9CalendarValue){flex:0 0 auto!important;font-size:10.5px!important;line-height:1.16!important;margin:0!important}
-html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>.info :is(#nameDay,#wxSub,#sh9CalendarSub){flex:0 0 auto!important;font-size:9px!important;line-height:1.18!important;margin:0!important;white-space:normal!important;overflow-wrap:anywhere!important;-webkit-line-clamp:2!important}
-html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>.info #sh9CalendarCell #sh9CalendarSummary{display:flex!important;flex-direction:column!important;flex:0 0 auto!important;gap:2px!important;margin:0!important;min-height:0!important;overflow:visible!important}
-}
-@media(max-width:600px) and (max-height:700px) and (orientation:portrait){
-html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell{--sho-bar-height:55px;--sho-fit-info:63px;--sho-fit-hero:clamp(140px,calc(30dvh + 4px),194px)}
-}
+
+
+
+
+
+
 
 
 /* V14: calibrated from the approved 901x373 Hero (5x5 median RGB):
@@ -297,16 +192,8 @@ html[data-sho-main-v9="on"][data-lpv-owner="m"] body[data-lp-module="launcher"]>
 html[data-sho-main-v9="on"][data-lpv-owner="m"] body[data-lp-module="launcher"]>main.shell>.info #sh9CalendarCell[data-status="ready"] #sh9CalendarSub{color:var(--sho-live-accent)!important}
 html[data-sho-main-v9="on"][data-lpv-owner="m"] body[data-lp-module="launcher"]>main.shell>nav.nav[data-sh9-golden-bottom-nav="on"]>:is(#home,#ask)>span{font-weight:750!important}
 html[data-sho-main-v9="on"][data-lpv-owner="m"] body[data-lp-module="launcher"]>main.shell>nav.nav[data-sh9-golden-bottom-nav="on"]>button[data-sho-smart-connect="1"]>span{color:#66e9a4!important}
-/* Keep a single nav row inside the viewport. Override legacy button sizing,
-   duplicate hidden SVGs, auto row min-content and bottom safe-area clipping. */
-@media(max-width:600px) and (orientation:portrait){
-html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell{padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))!important}
-html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>nav.nav[data-sh9-golden-bottom-nav="on"]{display:grid!important;grid-template-rows:minmax(0,1fr)!important;grid-auto-rows:0!important;align-content:stretch!important;align-items:stretch!important;overflow:visible!important;padding:4px 3px 5px!important;min-height:0!important;max-height:var(--sho-bar-height)!important;position:relative!important;bottom:auto!important}
-html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>nav.nav[data-sh9-golden-bottom-nav="on"]>button{display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:center!important;min-height:0!important;height:100%!important;max-height:100%!important;min-width:0!important;box-sizing:border-box!important;gap:3px!important;padding:0 1px!important;margin:0!important;align-self:stretch!important}
-html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>nav.nav[data-sh9-golden-bottom-nav="on"]>button>svg{flex:0 0 24px!important;width:24px!important;height:24px!important;min-width:24px!important;max-width:24px!important;min-height:24px!important;max-height:24px!important}
-html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>nav.nav[data-sh9-golden-bottom-nav="on"]>button[data-sho-smart-connect="1"]>.sho-sc-taskbar-icon{width:26px!important;height:26px!important;min-width:26px!important;max-width:26px!important;min-height:26px!important;max-height:26px!important;flex:0 0 26px!important}
-html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>nav.nav[data-sh9-golden-bottom-nav="on"]>button>span{display:block!important;flex:0 0 auto!important;max-width:100%!important;min-height:0!important;margin:0!important;padding:0!important;font-size:clamp(9px,2.4vw,10px)!important;line-height:1.08!important;white-space:normal!important;text-align:center!important;overflow-wrap:normal!important}
-}
+
+
 
 
 /* V15: custom Main Page pull-to-refresh; no layout changes.
@@ -317,7 +204,38 @@ html[data-sho-main-pull-refresh="on"] .sho-main-refresh-hint{position:fixed;z-in
 html[data-sho-main-pull-refresh="on"] .sho-main-refresh-hint[hidden]{display:none!important}
 
 /* One SVG per native action, no duplicate visual layers. */
-html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>nav.nav[data-sh9-golden-bottom-nav="on"]>button>svg>.sho-native-glyph{display:none!important}
-html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>nav.nav[data-sh9-golden-bottom-nav="on"]>button>svg>.sho-skin-glyph{display:inline!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>nav.nav>button>svg>.sho-native-glyph{display:none!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>nav.nav>button>svg>.sho-skin-glyph{display:inline!important}
 html[data-sho-main-v9="on"] body[data-lp-module="launcher"] .head.hero>img,html[data-sho-main-v9="on"] body[data-lp-module="launcher"] .head.hero>.brand,html[data-sho-main-v9="on"] body[data-lp-module="launcher"] .module-grid>.tile::after{pointer-events:none!important}
 html[data-sho-main-v9="on"] body[data-lp-module="launcher"] :is(#overlay,#viewer,#sh9AgendaDialog,#sh9OtaManualV1044)[hidden]{display:none!important;pointer-events:none!important}
+
+/* Canonical mobile geometry. Stable small viewport, independent of browser
+   chrome transitions; four grid rows and one dock row, no fixed overlay.
+   The approved V14 palette and artwork are intentionally unchanged. */
+@media(max-width:600px) and (orientation:portrait){
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]{-webkit-text-size-adjust:100%;text-size-adjust:100%;margin:0!important;overflow:hidden!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell{--sho-edge-inset:7px;--sho-common-radius:19px;--sho-bar-height:62px;--sho-fit-info:65px;--sho-fit-hero:clamp(170px,calc((100vw - 16px)*.414 + var(--sho-bar-height) + 6px),251px);box-sizing:border-box!important;display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:var(--sho-fit-hero) var(--sho-fit-info) minmax(0,1fr) var(--sho-bar-height)!important;grid-auto-rows:0!important;align-content:stretch!important;align-items:stretch!important;gap:6px!important;width:100%!important;max-width:420px!important;height:100vh!important;height:100svh!important;max-height:100svh!important;min-height:0!important;margin:0 auto!important;padding:5px 7px calc(10px + env(safe-area-inset-bottom,0px))!important;overflow:hidden!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>.head.hero{grid-row:1!important;box-sizing:border-box!important;height:100%!important;min-height:0!important;max-height:100%!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>.head.hero>.brand{bottom:calc(var(--sho-bar-height) + 5px)!important;gap:1px!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>.head.hero>.sho-unified-dock{box-sizing:border-box!important;left:6px!important;right:6px!important;height:var(--sho-bar-height)!important;bottom:4px!important;border-radius:var(--sho-common-radius)!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>.head.hero>img.sho-photo-hero-v9{height:calc(100% - var(--sho-bar-height) - 5px)!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>.info{grid-row:2!important;height:100%!important;min-height:0!important;max-height:100%!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.15fr)!important;grid-template-rows:minmax(0,1fr)!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>nav.nav,html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>.info{box-sizing:border-box!important;width:calc(100% - 2 * var(--sho-edge-inset))!important;max-width:calc(100% - 2 * var(--sho-edge-inset))!important;margin-inline:var(--sho-edge-inset)!important;border-radius:var(--sho-common-radius)!important;justify-self:start!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>.info>button,html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>.info>#sh9CalendarCell.sh9-calendar-click-target{display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:stretch!important;box-sizing:border-box!important;padding:4px 5px!important;gap:2px!important;min-height:0!important;height:100%!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>.info b{flex:0 0 auto!important;font-size:9px!important;line-height:1.15!important;margin:0!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>.info :is(#date,#wxValue,#sh9CalendarValue){flex:0 0 auto!important;font-size:10.5px!important;line-height:1.16!important;margin:0!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>.info :is(#nameDay,#wxSub,#sh9CalendarSub){flex:0 0 auto!important;font-size:9px!important;line-height:1.18!important;margin:0!important;white-space:normal!important;overflow-wrap:anywhere!important;-webkit-line-clamp:2!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>.info #sh9CalendarCell #sh9CalendarSummary{display:flex!important;flex-direction:column!important;flex:0 0 auto!important;gap:2px!important;margin:0!important;min-height:0!important;overflow:visible!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>.module-board{grid-row:3!important;box-sizing:border-box!important;width:100%!important;height:100%!important;min-height:0!important;max-height:100%!important;padding:6px!important;overflow-y:auto!important;container-type:size!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>section.module-board>#moduleGrid.module-grid{box-sizing:border-box!important;display:grid!important;height:100%!important;min-height:0!important;max-height:418px!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-template-rows:repeat(4,minmax(0,1fr))!important;grid-auto-rows:0!important;gap:6px!important;align-content:stretch!important;align-items:stretch!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>section.module-board>#moduleGrid.module-grid>button.tile{display:flex!important;flex-direction:column!important;height:100%!important;min-height:0!important;max-height:100%!important;min-width:0!important;grid-column:auto!important;overflow:hidden!important;box-sizing:border-box!important;padding:3px 2px!important;gap:3px!important;border-radius:var(--sho-common-radius)!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>section.module-board>#moduleGrid.module-grid>button.tile>.sym{width:clamp(26px,calc((100cqh - 18px)/4 - 23px),48px)!important;height:clamp(26px,calc((100cqh - 18px)/4 - 23px),48px)!important;flex:0 0 auto!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>section.module-board>#moduleGrid.module-grid>button.tile>b{font-size:clamp(10px,2.85vw,12px)!important;line-height:1.12!important;max-width:100%;overflow-wrap:anywhere}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>nav.nav{grid-row:4!important;position:relative!important;inset:auto!important;transform:none!important;height:var(--sho-bar-height)!important;min-height:0!important;max-height:var(--sho-bar-height)!important;margin:0 var(--sho-edge-inset)!important;padding:4px 3px 5px!important;z-index:20!important;display:grid!important;grid-template-rows:minmax(0,1fr)!important;grid-auto-rows:0!important;align-content:stretch!important;align-items:stretch!important;overflow:visible!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>nav.nav>button{display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:center!important;min-height:0!important;height:100%!important;max-height:100%!important;min-width:0!important;box-sizing:border-box!important;gap:3px!important;padding:0 1px!important;margin:0!important;align-self:stretch!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>nav.nav>button>svg{flex:0 0 24px!important;width:24px!important;height:24px!important;min-width:24px!important;max-width:24px!important;min-height:24px!important;max-height:24px!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>nav.nav>button[data-sho-smart-connect="1"]>.sho-sc-taskbar-icon{width:26px!important;height:26px!important;min-width:26px!important;max-width:26px!important;min-height:26px!important;max-height:26px!important;flex:0 0 26px!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>nav.nav>button>span{display:block!important;flex:0 0 auto!important;max-width:100%!important;min-height:0!important;margin:0!important;padding:0!important;font-size:clamp(9px,2.4vw,10px)!important;line-height:1.08!important;white-space:normal!important;text-align:center!important;overflow-wrap:normal!important}
+}
+/* Compact geometry is based on stable viewport units, not a changing
+   max-height media query. The same row algorithm applies throughout. */
