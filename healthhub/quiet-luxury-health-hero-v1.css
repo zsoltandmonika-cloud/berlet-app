@@ -4,7 +4,7 @@ html[data-sho-quiet-luxury="on"][data-sho-theme-scope="health"][data-ql-health-o
 html[data-sho-quiet-luxury="on"][data-sho-theme-scope="health"][data-ql-health-owner][data-ql-health-owner="z"]{--hh-health-art:url("./assets/quiet-luxury/health-hero-platinum-silver.webp")}
 html[data-sho-quiet-luxury="on"][data-sho-theme-scope="health"][data-ql-health-owner] #health.page.on{--hg:var(--ql-primary);--hg-line:var(--sho-card-edge);--hg-muted:var(--ql-muted);background:var(--ql-bg) var(--ql-wave) center/cover no-repeat!important;color:var(--ql-text)!important}
 html[data-sho-quiet-luxury="on"][data-sho-theme-scope="health"][data-ql-health-owner] #health.page.on>.surface{background:var(--ql-bg) var(--ql-wave) center/cover no-repeat!important;color:var(--ql-text)!important}
-html[data-sho-quiet-luxury="on"][data-sho-theme-scope="health"][data-ql-health-owner] #health.page.on #heroH,#health.page.on #heroH:has(>.ql-health-hero-art){background:var(--hh-health-art) center/contain no-repeat,var(--ql-bg)!important;box-shadow:none!important;border-color:var(--sho-card-edge)!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="health"][data-ql-health-owner] #health.page.on #heroH{background:var(--hh-health-art) center/contain no-repeat,var(--ql-bg)!important;box-shadow:none!important;border-color:var(--sho-card-edge)!important}
 html[data-sho-quiet-luxury="on"][data-sho-theme-scope="health"][data-ql-health-owner] #health.page.on #heroH>.hh-health-approved-image{visibility:hidden!important}
 html[data-sho-quiet-luxury="on"][data-sho-theme-scope="health"][data-ql-health-owner] #health.page.on #heroH>.ql-health-hero-art{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;object-fit:contain!important;object-position:center!important;z-index:51!important;pointer-events:none!important;display:block!important;visibility:visible!important}
 html[data-sho-quiet-luxury="on"][data-sho-theme-scope="health"][data-ql-health-owner] #health.page.on #heroH>.hhHealthHeroNativeTap553:focus-visible{outline-color:var(--ql-highlight)!important}
@@ -24,3 +24,5 @@ html[data-sho-quiet-luxury="on"][data-sho-theme-scope="health"][data-ql-health-o
 html[data-sho-quiet-luxury="on"][data-sho-theme-scope="health"][data-ql-health-owner]:has(#health.page.on) body :is(#sh9GlobalNavV24,nav[data-sh9-golden-bottom-nav="on"])>:is([data-sho-smart-connect="1"],[data-ql-dock-role="sc"]){color:#66e9a4!important}
 /* Keep the legacy image available if the approved asset fails validation. */
 html[data-sho-quiet-luxury="on"][data-sho-theme-scope="health"][data-ql-health-owner][data-ql-health-hero="fallback"] #health.page.on #heroH>.hh-health-approved-image{visibility:visible!important}
+
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="health"][data-ql-health-owner][data-ql-health-hero="fallback"] #health.page.on #heroH{background-image:url("./assets/health-medical-lena-approved-v548.webp?v=549")!important}
