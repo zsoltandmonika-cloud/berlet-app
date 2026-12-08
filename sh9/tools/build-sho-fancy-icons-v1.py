@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""SHO Fancy PWA icons v1: build raster icons from the APPROVED favicon SVG.
+"""SHO Rose Gold PWA icons: rasterize the approved Quiet Luxury SVG.
 
 Generates real PNGs for Android Chrome/Edge/Samsung install shortcuts.
-No generic SH9 substitute, no source design regeneration.
+Original colorful assets remain available for other consumers.
 """
 from pathlib import Path
 from io import BytesIO
@@ -10,9 +10,9 @@ from PIL import Image
 import cairosvg
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / "sho-preview" / "favicon.svg"
+SOURCE = ROOT / "shared" / "quiet-luxury-sho-logo-m-v1.svg"
 DEST = ROOT / "assets"
-NAVY = (7, 15, 35, 255)
+NAVY = (32, 24, 28, 255)
 
 
 def draw(size: int, scale: float = 1.0) -> Image.Image:
@@ -38,11 +38,11 @@ def save(filename: str, size: int, scale: float = 1.0) -> None:
 
 def main() -> None:
     DEST.mkdir(parents=True, exist_ok=True)
-    save("sho-fancy-install-192-v1.png", 192)
-    save("sho-fancy-install-512-v1.png", 512)
+    save("sho-fancy-rose-gold-install-192-v1.png", 192)
+    save("sho-fancy-rose-gold-install-512-v1.png", 512)
     # Android adaptive icons clip outside the central safe circle.
-    save("sho-fancy-maskable-512-v1.png", 512, 0.79)
-    save("sho-fancy-touch-180-v1.png", 180)
+    save("sho-fancy-rose-gold-maskable-512-v1.png", 512, 0.79)
+    save("sho-fancy-rose-gold-touch-180-v1.png", 180)
 
 
 if __name__ == "__main__":
