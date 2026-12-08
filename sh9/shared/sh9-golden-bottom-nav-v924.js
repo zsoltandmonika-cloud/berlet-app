@@ -224,7 +224,7 @@
   if(/\/healthhub\/guardian(?:\/index\.html)?\/?$/.test(w.location.pathname))return;
   if(d.querySelector('link[href*="golden-taskbar-family-reference-v1.css"]'))return;
   const link=d.createElement('link');link.rel='stylesheet';
-  link.href=ROOT+'sh9/shared/golden-taskbar-family-reference-v1.css?v=20261208-fg-reference';
+  link.href=ROOT+'sh9/shared/golden-taskbar-family-reference-v1.css?v=20261208-fg-reference-2';
   d.head?.appendChild(link);
  }
  function mount(){
