@@ -101,3 +101,6 @@ V33: exact Main Page material restoration. Verified shared golden-standard-v23.c
 
 
 V34: remove both inset and external box-shadow from Family Guard hero/Smart Match host only, in existing base and reference declarations. Other surfaces retain Main Page materials and shadows. Hero artwork is not yet replaced in this commit. Browser QA pending.
+
+
+V35: approved compact Family Guard banner, profile-specific local WebP assets, same existing host and layout. Artwork is a CSS background sized contain, no new DOM/image row or hero shadow. Existing settings, Smart Match, status tiles, search and map unchanged. Existing title remains accessible, visually replaced by title in artwork; lower background gradient preserves live text contrast. No grid sizing changes. Mobile visual QA pending. Rollback 660003092e099d09dafb608e01d1bd8688120162.
