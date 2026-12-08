@@ -31,3 +31,6 @@ V10 approved lower-row reference: metallic bus, actual origin-specific home/offi
 
 
 V11 user-approved front-facing bus glyph with solid metallic body, cutout windscreen and headlights; distinct office-building glyph for Irodából, existing house for Otthonról. All lower-row icons use 27×30px boxes across both text lines without increasing panel height. Existing route and RAG semantics unchanged. New geometry checks; device validation pending.
+
+
+V12: user-supplied close-up reference rounded solid front-facing bus, single wide windscreen, destination slit, two round headlights and feet; redrawn as metallic SVG mask. Bus only enlarged 30% (27×30 to 35.1×39 CSS px), origin icon and tile height unchanged. Redistribute column widths to accommodate bus; overflow checks retained. Publication and device acceptance pending.
