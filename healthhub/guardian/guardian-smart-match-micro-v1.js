@@ -67,7 +67,7 @@
   core.append(tram);
   const foot=d.createElement("div");
   foot.className="hh-smm-foot-v2";
-  foot.append(note,transfer);
+  const statusPill=d.createElement("span");statusPill.className="ql-smm-status";statusPill.hidden=true;foot.append(note,transfer,statusPill);
   display.append(top,core,foot);
   // The original logo remains in the DOM, for instant CSS rollback.
   host.appendChild(display);
@@ -158,6 +158,8 @@
    display.dataset.status=valid?"ready":"inactive";
    const urgency=valid&&["green","amber","red"].includes(source.dataset.urgency)?source.dataset.urgency:"unknown";
    display.dataset.urgency=urgency;
+   statusPill.hidden=!(ql&&valid&&urgency!=="unknown");
+   statusPill.textContent={green:"Indulás rendben",amber:"Indulj most",red:"Várhatóan késő",unknown:""}[urgency];
    const urgencyText={green:"Kényelmes indulás",amber:"Indulj most",red:"Várhatóan lekésted",unknown:"Indulási tartalék nem ismert"}[urgency];
    display.querySelector(".hh-smm-source-v2").textContent=urgency==="amber"?"INDULJ MOST":urgency==="red"?"VÁRHATÓAN KÉSŐ":"BKK MENETREND";
    if(valid)display.title+=" · "+urgencyText;

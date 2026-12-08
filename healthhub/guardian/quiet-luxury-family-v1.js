@@ -29,12 +29,12 @@ function paint(){
  }
  if(!pack||!host||host.parentElement!==pack||root.dataset.hhGuardianLandscapeV1070!=='on'||!d.getElementById('guardianSmartMatchMicroV1')||!ids.every(id=>d.getElementById(id)?.parentElement===pack)){reset();return;}
  if(!d.getElementById('qlGuardianBrand')){
- const brand=d.createElement('div');brand.id='qlGuardianBrand';
+ const brand=d.createElement('div');brand.id='qlGuardianBrand';brand.setAttribute('data-sh9-no-translate','');
  const icon=d.createElementNS(ns,'svg'),use=d.createElementNS(ns,'use');
  icon.setAttribute('viewBox','0 0 64 64');icon.setAttribute('aria-hidden','true');
  use.setAttribute('href','../../sh9/shared/quiet-luxury-icons-v1.svg#family');icon.append(use);
  const name=d.createElement('strong');name.textContent='Family Guard';
- brand.append(icon,name);pack.before(brand);
+ const copy=d.createElement('span');copy.className='ql-brand-copy';const subtitle=d.createElement('small');subtitle.textContent='SHO · Family Safety & Connection';copy.append(name,subtitle);brand.append(icon,copy);pack.before(brand);
  }
  if(!d.getElementById('qlSpeed'))pack.append(tile('qlSpeed','Speed','speed'));
  if(!d.getElementById('qlWeather'))pack.append(tile('qlWeather','Weather','weather'));
