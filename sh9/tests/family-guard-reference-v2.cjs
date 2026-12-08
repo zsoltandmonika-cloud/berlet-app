@@ -84,13 +84,14 @@ async function run(browser,id,file,width,height,profile,theme){
        checks.compactQuickLaunch=visible(quick)&&r(quick).h<=50;
        checks.compactGlobalDock=visible(nav)&&r(nav).h<=58;
        checks.noHeaderDeadSpace=visible(quick)&&r(quick).y-r(pack).bottom<=12;
+       checks.nativeProfileDelegation=!!q('#guardianProfileSwitch')&&!visible(q('#guardianProfileSwitch'))&&!!quick?.querySelector('#sh9LauncherProfileV1');
        checks.visibleMapBudget=visible(map)&&visible(search)&&visible(nav)&&Math.min(r(search).y,r(nav).y,r(map).bottom)-Math.max(0,r(map).y)>=(innerHeight>=850?270:200);
        checks.mapStartsAboveDock=visible(map)&&r(map).y<r(nav).y;
       }
       checks.matchNoCrossProfile=match.dataset.status!=='ready'||new URL(match.href,location.href).searchParams.get('profile')===root.dataset.guardianProfile;
      }
     }else checks.originalNoExtraTiles=!q('#qlSpeed')&&!q('#qlWeather');
-    geometry={...geometry,hero:r(hero),pack:r(pack),smartMatch:r(match),map:r(map)};
+    geometry={...geometry,hero:r(hero),pack:r(pack),smartMatch:r(match),map:r(map),quick:r(q('#sh9UnifiedGlassDockV34')),search:r(q('#guardianMapSearchV819')),nativeProfile:r(q('#guardianProfileSwitch'))};
    }
    return {checks,blocked,geometry};
   },{id,profile,theme});
