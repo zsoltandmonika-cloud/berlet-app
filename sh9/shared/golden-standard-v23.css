@@ -3,7 +3,7 @@
 html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"]:not([data-sh9-transit="on"]),
 html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"],
 html[data-sho-quiet-luxury="on"][data-sho-theme-scope="household"],
-html[data-sho-quiet-luxury="on"][data-sho-theme-scope="health"]:has(#health.page.on){
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="health"]{
  --ql-bg:#15181c;
  --ql-surface:#343d47;
  --ql-primary:#C4CDD8;
@@ -35,7 +35,7 @@ html[data-sho-quiet-luxury="on"][data-sho-theme-scope="health"]:has(#health.page
 html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"]:not([data-sh9-transit="on"]):is([data-guardian-profile="m"],:not([data-guardian-profile])[data-sh9-golden-profile="m"]),
 html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"]:is([data-profile="monika"],[data-profile="m"],:not([data-profile])[data-ql-complex-owner="m"],:not([data-profile])[data-sh9-golden-profile="m"]),
 html[data-sho-quiet-luxury="on"][data-sho-theme-scope="household"][data-ql-household-owner="m"],
-html[data-sho-quiet-luxury="on"][data-sho-theme-scope="health"][data-ql-health-owner="m"]:has(#health.page.on){
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="health"]:is([data-hh-system-profile="m"],:not([data-hh-system-profile])[data-ql-health-owner="m"]){
  --ql-bg:#40232D;
  --ql-surface:#80505D;
  --ql-primary:#EEAEB8;
