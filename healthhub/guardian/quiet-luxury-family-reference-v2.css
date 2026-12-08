@@ -304,3 +304,7 @@ html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"][data-ql-fam
 @media(max-width:600px) and (orientation:portrait){
  html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"][data-ql-family-ready="on"]:not([data-sh9-transit="on"]):not([data-hh-search-typing-v1195="on"]) body > #guardianMapSearchV819.hh-map-search-v819[data-hh-screen-dock-v1195="on"]:not(:focus-within){box-shadow:var(--sho-bar-shadow)!important;outline:1px solid var(--sho-bar-edge)!important;outline-offset:-1px!important}
 }
+
+/* V28: refine the canonical dock rim, keeping the approved gradient and shadow directions. */
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"][data-ql-family-ready="on"]:not([data-sh9-transit="on"]){--sho-bar-shadow:inset 0 1px 1px color-mix(in srgb,var(--ql-highlight) 70%,transparent),inset 0 -2px 3px color-mix(in srgb,var(--ql-glow) 28%,transparent),0 0 5px color-mix(in srgb,var(--ql-glow) 16%,transparent),0 4px 10px #0006}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"][data-ql-family-ready="on"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"] .guardian-hero #sh9UnifiedGlassDockV34,html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"][data-ql-family-ready="on"]:not([data-sh9-transit="on"]) body #sh9GlobalNavV24.sh9GlobalNavV24[data-ql-canonical-dock="on"]{border-width:1px!important}

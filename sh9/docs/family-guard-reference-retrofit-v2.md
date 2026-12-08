@@ -79,3 +79,6 @@ V26: normal portrait map maximize button top/left inset set to 2px; preserve exi
 
 
 V27: owner designated middle Quick Launch bar as canonical per-profile glass reference. Alias card material to existing bar gradient, apply same gradient and exact shadow token to Smart Match hero, ten status tiles, search tray/input/buttons and global dock. Preserve reference bar itself, Rose Gold/Platinum Silver profile distinction, all sizes, native map, RAG and listening state. Resting search edge uses inset outline rather than an extra shadow so geometry stays fixed. Added computed material/shadow equality tests; publication and device appearance pending.
+
+
+V28: thinner canonical Quick Launch and global dock rim (1.5→1px); soften shared inset rim and glow without changing gradient, direction, dimensions, or profile hues. All V27 matched surfaces use the same refined shadow. Publication and mobile verification pending.
