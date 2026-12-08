@@ -104,7 +104,8 @@ async function run(browser,id,file,width,height,profile,theme){
        const energy=q('#guardianHealthCardV845');if(energy?.dataset.rag==='good')checks.energyNeutralBorder=getComputedStyle(energy).borderTopColor===getComputedStyle(cells.find(n=>n!==energy)).borderTopColor;
        checks.mapQuickGap=getComputedStyle(q('.map-card')).marginTop==='0px';
        const referenceGlass=getComputedStyle(q('#sh9UnifiedGlassDockV34'));
-       const matchedSurfaces=[q('#guardianDevicePackLogoV1054'),nav,search];
+       const matchedSurfaces=[nav,search];
+       checks.heroNoShadow=getComputedStyle(q('#guardianDevicePackLogoV1054')).boxShadow==='none'&&getComputedStyle(hero).boxShadow==='none';
        const canonicalProbe=document.createElement('div');canonicalProbe.style.cssText='position:absolute;width:0;height:0;pointer-events:none;background:var(--sho-bar-material);box-shadow:var(--sho-bar-shadow)';document.body.append(canonicalProbe);
        const bar=getComputedStyle(canonicalProbe);checks.mainPageBarMaterial=referenceGlass.backgroundImage===bar.backgroundImage&&referenceGlass.boxShadow===bar.boxShadow;
        canonicalProbe.style.background='var(--sho-card-glass)';canonicalProbe.style.boxShadow='var(--ql-shadow)';const card=getComputedStyle(canonicalProbe);checks.mainPageTileMaterial=cells.every(n=>getComputedStyle(n).backgroundImage===card.backgroundImage&&getComputedStyle(n).boxShadow===card.boxShadow);canonicalProbe.remove();

@@ -98,3 +98,6 @@ V32: mobile portrait status tiles 48→42px, use existing Quick Launch height to
 
 
 V33: exact Main Page material restoration. Verified shared golden-standard-v23.css against final Main Page declarations (13 token values per profile, plus category gradient). Remove Family Guard V29 local brown palette and V28 shadow replacement; remove V27 card→bar alias. Status tiles now inherit Main Page category glass (70/73% base opacity, 29/20% radial glows, 145°) and category shadow. Hero/Smart Match, Quick Launch, Search and Taskbar use Main Page bar material, including original Rose Gold rim highlights as additional background gradient rather than a DOM overlay. Main Page 42% quick divider and 31% taskbar divider. 42px geometry, semantic RAG colors and handlers unchanged. Main Page itself unchanged. Startup mask is separate unresolved issue. Browser QA pending. Rollback 9cae33e8beb7b83156782711c27f3c8f477fd096.
+
+
+V34: remove both inset and external box-shadow from Family Guard hero/Smart Match host only, in existing base and reference declarations. Other surfaces retain Main Page materials and shadows. Hero artwork is not yet replaced in this commit. Browser QA pending.
