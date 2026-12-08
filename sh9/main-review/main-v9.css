@@ -157,6 +157,10 @@ html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>.shell>nav.nav[data-
 
 
 /* Dynamic primary values only; static titles and location/source text unchanged. */
+html[data-sho-main-v9="on"][data-lpv-owner="z"]{--sho-live-accent:#79BFFF;--sh9-global-bottom-accent:var(--sho-live-accent)}
+html[data-sho-main-v9="on"][data-lpv-owner="z"] body[data-lp-module="launcher"]>main.shell>.info :is(#date,#wxValue,#sh9CalendarValue),html[data-sho-main-v9="on"][data-lpv-owner="z"] body[data-lp-module="launcher"]>main.shell>nav.nav>:is(#home,#ask)>span,html[data-sho-main-v9="on"][data-lpv-owner="z"] body[data-lp-module="launcher"]>main.shell>nav.nav>[data-sh9-bottom-role="home"]>span,html[data-sho-main-v9="on"][data-lpv-owner="z"] body[data-lp-module="launcher"]>main.shell>nav.nav>[data-sh9-bottom-role="ask"]>span{color:var(--sho-live-accent)!important}
+html[data-sho-main-v9="on"][data-lpv-owner="z"] body[data-lp-module="launcher"]>main.shell>.info #sh9CalendarCell[data-status="ready"] #sh9CalendarSub{color:var(--sho-live-accent)!important}
+
 html[data-sho-main-v9="on"][data-lpv-owner="m"] body[data-lp-module="launcher"]>.shell>.info :is(#date,#wxValue,#sh9CalendarValue){color:#FFC0CB!important;font-weight:750!important;text-shadow:0 0 5px #FFC0CB25!important}
 
 
