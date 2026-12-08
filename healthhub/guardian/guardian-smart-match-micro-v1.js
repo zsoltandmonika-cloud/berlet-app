@@ -71,6 +71,15 @@
   display.append(top,core,foot);
   // Original-only logo is managed independently; modern presentation does not create it.
   host.appendChild(display);
+  // Independent sibling, never nest a button inside the Smart Match link.
+  const reverse=d.createElement("button");
+  reverse.id="qlSmartMatchQuickReverse";
+  reverse.type="button";reverse.hidden=true;
+  reverse.setAttribute("aria-label","Gyors irányváltás");
+  reverse.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h13a3 3 0 0 1 3 3M14 4l4 4-4 4M20 16H7a3 3 0 0 1-3-3m6-1-4 4 4 4"/></svg>';
+  reverse.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();if(!reverse.hidden&&!reverse.disabled)w.dispatchEvent(new Event("hh-smart-match-quick-reverse-v1"))});
+  host.appendChild(reverse);
+
   host.classList.add("hh-smart-match-micro-active-v1");
   host.setAttribute("role","group");
   host.setAttribute("aria-label","Smart Match indulási információ és megnyitás");
@@ -95,7 +104,7 @@
   }
   function update(){
    const source=d.getElementById(SOURCE);
-   if(!source){display.dataset.sourceMissing="on";return;}
+   if(!source){display.dataset.sourceMissing="on";reverse.hidden=true;return;}
    delete display.dataset.sourceMissing;
    const ql=d.documentElement.dataset.shoQuietLuxury==="on";
    const expected=d.documentElement.dataset.guardianProfile;
@@ -103,6 +112,11 @@
    try{const u=new URL(source.getAttribute("href")||source.href,w.location.href);sameProfile=(expected==="m"||expected==="z")&&u.origin===w.location.origin&&u.pathname===ROUTE_HOME&&u.searchParams.get("profile")===expected}catch(_){}
    const state=ql&&!sameProfile?"loading":source.dataset.state||"idle";
    display.href=routeHref(source);
+   reverse.hidden=!(ql&&sameProfile&&source.dataset.quickReverseId);
+   reverse.disabled=state==="loading";
+   reverse.title="Irányváltás: "+(source.dataset.quickReverseTitle||"ellenkező irány");
+   reverse.setAttribute("aria-label",reverse.title);
+
    const candidate=source.querySelector("#hhSmartMatchPinTimeV1")?.textContent?.trim()||"";
    const line=source.querySelector(".hh-smart-match-pin-label")?.textContent?.trim()||"";
    const detail=source.querySelector("#hhSmartMatchPinNoteV1")?.textContent?.trim()||"";
@@ -183,7 +197,7 @@
    if(mirror)mirror.disconnect();
    observed=source;
    mirror=new MutationObserver(update);
-   mirror.observe(source,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["data-state","href","data-temporary-pin","data-urgency","data-elastic","data-elastic-source","data-elastic-delay"]});
+   mirror.observe(source,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["data-state","href","data-temporary-pin","data-urgency","data-elastic","data-elastic-source","data-elastic-delay","data-quick-reverse-id","data-quick-reverse-title"]});
    update();
    return true;
   }
