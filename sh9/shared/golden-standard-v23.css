@@ -1,0 +1,46 @@
+/* SHO Golden Standard V23. Shared source values captured from the accepted Main Page.
+   Only explicitly enabled module scopes consume this stylesheet. */
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"]:not([data-sh9-transit="on"]){
+ --ql-bg:#15181c;
+ --ql-surface:#343d47;
+ --ql-primary:#C4CDD8;
+ --ql-highlight:#EEF2F6;
+ --ql-edge:#AEBAC8;
+ --ql-glow:#D7E4F2;
+ --ql-text:#F4F7FA;
+ --ql-muted:#B9C4D0;
+ --sho-live-accent:#79BFFF;
+ --sh9-global-bottom-accent:var(--sho-live-accent);
+ --sho-bar-edge:color-mix(in srgb,var(--ql-highlight) 72%,var(--ql-edge));
+ --sho-bar-surface:radial-gradient(ellipse at 18% 0%,color-mix(in srgb,var(--ql-glow) 43%,transparent),transparent 40%),radial-gradient(ellipse at 79% 100%,color-mix(in srgb,var(--ql-glow) 38%,transparent),transparent 46%),linear-gradient(180deg,color-mix(in srgb,var(--ql-surface) 85%,var(--ql-primary)),var(--ql-bg) 47%,var(--ql-surface));
+ --sho-bar-shadow:inset 0 1px 2px var(--ql-highlight),inset 0 -1px 3px var(--ql-primary),0 0 8px color-mix(in srgb,var(--ql-glow) 27%,transparent),0 4px 12px #0007;
+ --sho-bar-metal:linear-gradient(180deg,var(--ql-highlight),var(--ql-primary) 53%,var(--ql-highlight));
+ --ql-glass:radial-gradient(ellipse at 9% 0%,color-mix(in srgb,var(--ql-glow) 37%,transparent),transparent 52%),radial-gradient(ellipse at 85% 100%,color-mix(in srgb,var(--ql-glow) 25%,transparent),transparent 49%),linear-gradient(145deg,color-mix(in srgb,var(--ql-surface) 86%,transparent),color-mix(in srgb,var(--ql-bg) 89%,transparent) 58%,color-mix(in srgb,var(--ql-surface) 86%,transparent));
+ --ql-shadow:inset 0 1px 2px #ffffff90,inset 0 -2px 6px color-mix(in srgb,var(--ql-glow) 31%,transparent),0 4px 11px #0007,0 0 9px color-mix(in srgb,var(--ql-glow) 19%,transparent);
+ --ql-wave:url("./quiet-luxury-wave-z-v1.svg");
+ --sho-card-glass:radial-gradient(ellipse at 9% 0%,color-mix(in srgb,var(--ql-glow) 29%,transparent),transparent 52%),radial-gradient(ellipse at 85% 100%,color-mix(in srgb,var(--ql-glow) 20%,transparent),transparent 49%),linear-gradient(145deg,color-mix(in srgb,var(--ql-surface) 70%,transparent),color-mix(in srgb,var(--ql-bg) 73%,transparent) 58%,color-mix(in srgb,var(--ql-surface) 70%,transparent));
+ --sho-common-radius:19px;
+ --sho-bar-height:62px;
+ --sho-edge-inset:7px;
+ --sho-glass-blur:16px;
+ --ql-success:#70D99A;--ql-warning:#F4C76A;--ql-danger:#F16C78;
+}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"]:not([data-sh9-transit="on"]):is([data-guardian-profile="m"],:not([data-guardian-profile])[data-sh9-golden-profile="m"]){
+ --ql-bg:#40232D;
+ --ql-surface:#80505D;
+ --ql-primary:#EEAEB8;
+ --ql-highlight:#FFE4E5;
+ --ql-edge:#DF9FA0;
+ --ql-glow:#EEAEB8;
+ --ql-text:#FFF3F5;
+ --ql-muted:#E7C3C9;
+ --sho-live-accent:#FFC0CB;
+ --sh9-global-bottom-accent:var(--sho-live-accent);
+ --sho-bar-edge:#EEAEB8;
+ --sho-bar-surface:radial-gradient(ellipse at 18% 0%,#FFE4E590,transparent 37%),radial-gradient(ellipse at 81% 100%,#EEAEB878,transparent 43%),linear-gradient(180deg,#A66B77 0%,#70424F 26%,#40232D 54%,#70424F 86%,#C1807E 100%);
+ --sho-bar-shadow:inset 0 1px 2px #FFE4E5,inset 0 -1px 3px #EEAEB8,0 0 9px #EEAEB850,0 4px 12px #0007;
+ --sho-bar-metal:linear-gradient(180deg,var(--ql-highlight),var(--ql-primary) 53%,var(--ql-highlight));
+ --ql-glass:radial-gradient(ellipse at 9% 0%,color-mix(in srgb,var(--ql-glow) 37%,transparent),transparent 52%),radial-gradient(ellipse at 85% 100%,color-mix(in srgb,var(--ql-glow) 25%,transparent),transparent 49%),linear-gradient(145deg,color-mix(in srgb,var(--ql-surface) 86%,transparent),color-mix(in srgb,var(--ql-bg) 89%,transparent) 58%,color-mix(in srgb,var(--ql-surface) 86%,transparent));
+ --ql-shadow:inset 0 1px 2px #ffffff90,inset 0 -2px 6px color-mix(in srgb,var(--ql-glow) 31%,transparent),0 4px 11px #0007,0 0 9px color-mix(in srgb,var(--ql-glow) 19%,transparent);
+ --ql-wave:url("./quiet-luxury-wave-m-v1.svg");
+}
