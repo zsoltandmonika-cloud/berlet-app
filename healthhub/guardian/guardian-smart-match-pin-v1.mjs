@@ -310,9 +310,15 @@ function departureUrgency(now,leaveMs,safetyMin,departMs){
  if(now>latest)return "red";
  return leaveMs-now>3*60000?"green":"amber";
 }
-function setView({time,note,title,status,link,urgency="unknown",busStopId=null,busDeparture=null,elastic=null}){
+function nextVehicle(now,...legs){
+ return legs.filter(l=>l&&["bus","tram","hev","subway","rail","trolleybus"].includes(l.mode)&&/^[0-9]{1,3}[A-Z]?$/.test(String(l.line))&&Number.isSafeInteger(l.ms)&&l.ms>=now).sort((a,b)=>a.ms-b.ms)[0]||null;
+}
+function setView({time,note,title,status,link,urgency="unknown",busStopId=null,busDeparture=null,elastic=null,next=null}){
  const card=document.getElementById(HOST_ID);if(!card)return;
  card.dataset.state=status||"idle";
+ card.dataset.nextVehicleMode=status==="ready"&&next?next.mode:"";
+ card.dataset.nextVehicleLine=status==="ready"&&next?String(next.line):"";
+ card.dataset.nextVehicleTime=status==="ready"&&next?clock(next.ms):"";
  const opposite=quickReverseTarget(state.item);
  card.dataset.quickReverseId=opposite?.id||"";
  card.dataset.quickReverseTitle=opposite?stageText(opposite):"";
@@ -371,7 +377,7 @@ function renderTemporaryDeparture(now=Date.now()){
   title:"Smart Match · IDEIGLENESEN KITŰZVE · "+line+" · "+stop+
    " · menetrend szerinti indulás "+clock(focus.departMs)+
    " · lejárat "+clock(focus.expiresAt)+" · nem élő járműadat",
-  status:"ready",link,urgency:departureUrgency(now,focus.leaveMs,
+  status:"ready",link,next:nextVehicle(now,{line,mode:focus.kind==="260"||line==="260"?"bus":["17","19","41","4","6","1"].includes(line)?"tram":"",ms:focus.departMs},{line:focus.tramLine,mode:"tram",ms:focus.tramDepartMs}),urgency:departureUrgency(now,focus.leaveMs,
    state.item?.originSafetyMin,focus.departMs)});
  return true;
 }
@@ -494,7 +500,9 @@ function renderClock(){
  const label=document.getElementById(HOST_ID)?.querySelector(".hh-smart-match-pin-label");
  if(label)label.textContent=future.dir==="work"?"🚌 260 · CITRONELLA":
   future.dir==="home"?"🚌 260 · BÉCSI ÚT":"📌 SMART MATCH";
- setView({time,note,status:"ready",title,link,urgency,busStopId:future.stopId,busDeparture:future.dir==="home"||future.dir==="work"?future.displayMs:null,elastic});
+ // Next scheduled boarding only; elapsed time does not prove boarding.
+ const next=nextVehicle(now,...(future.dir==="other"?(future.vehicleLegs||[]):[{line:"260",mode:"bus",ms:elastic?.targetMs??future.displayMs},{line:tramLine,mode:"tram",ms:tramDepartMs}]));
+ setView({time,note,status:"ready",title,link,urgency,busStopId:future.stopId,busDeparture:future.dir==="home"||future.dir==="work"?future.displayMs:null,elastic,next});
 }
 async function updateSchedule({force=false}={}){
  if(!state.item||state.loading||!state.visible)return;
@@ -574,7 +582,7 @@ async function updateSchedule({force=false}={}){
     for(const row of result.rows){
      if(!row.best||!Number.isFinite(row.best.leaveOfficeMs))continue;
      out.push({date,displayMs:row.best.leaveOfficeMs,leaveMs:row.best.leaveOfficeMs,
-      stop:item.targetStop,dir:"other",match:true});
+      stop:item.targetStop,dir:"other",match:true,vehicleLegs:[{line:row.best.feederLine,mode:row.best.feederMode,ms:row.best.feederDepartMs},{line:row.line,mode:row.mode,ms:row.departMs}]});
     }
    }
   }

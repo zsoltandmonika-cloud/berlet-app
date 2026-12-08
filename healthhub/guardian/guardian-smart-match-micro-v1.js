@@ -58,6 +58,8 @@
   const tramIcon=d.createElement("span");
   tramIcon.className="hh-smm-tram-icon-v3";
   tramIcon.innerHTML="<svg viewBox=\"0 0 48 48\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M17 11 12 4h24l-5 7M24 4v7\" fill=\"none\" stroke=\"#ffe05a\" stroke-width=\"2.5\" stroke-linejoin=\"round\"/><rect x=\"7\" y=\"12\" width=\"34\" height=\"30\" rx=\"8\" fill=\"#ffc400\" stroke=\"#fff09a\" stroke-width=\"1.5\"/><path d=\"M12 19q0-3 3-3h18q3 0 3 3v11H12z\" fill=\"#124b50\"/><path d=\"M24 16v14\" stroke=\"#78b8b6\" stroke-width=\"1.5\"/><path d=\"M11 35h26\" stroke=\"#d88b00\" stroke-width=\"2\"/><circle cx=\"14\" cy=\"37\" r=\"2.5\" fill=\"#fff9c4\"/><circle cx=\"34\" cy=\"37\" r=\"2.5\" fill=\"#fff9c4\"/><path d=\"m15 43-4 4m22-4 4 4\" stroke=\"#ffe05a\" stroke-width=\"2\" stroke-linecap=\"round\"/></svg>";
+  const originalTramIcon=tramIcon.innerHTML;
+  const vehicleIcons={tram:originalTramIcon,bus:'<svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="#e5f8ff" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="3" width="22" height="24" rx="5" fill="#087db9"/><path d="M8 7h16v10H8zM5 19h22M9 23h2m10 0h2M9 27v2m14-2v2"/></svg>',rail:'<svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="white" stroke-width="2"><rect x="7" y="3" width="18" height="23" rx="5"/><path d="M7 15h18M11 21h2m6 0h2M12 26l-4 4m12-4 4 4"/></svg>'};
   const tramCopy=d.createElement("span");
   tramCopy.className="hh-smm-tram-copy-v3";
   const tramLine=d.createElement("strong");
@@ -104,7 +106,7 @@
   }
   function update(){
    const source=d.getElementById(SOURCE);
-   if(!source){display.dataset.sourceMissing="on";reverse.hidden=true;return;}
+   if(!source){display.dataset.sourceMissing="on";reverse.hidden=true;tram.hidden=true;delete tram.dataset.vehicleMode;return;}
    delete display.dataset.sourceMissing;
    const ql=d.documentElement.dataset.shoQuietLuxury==="on";
    const expected=d.documentElement.dataset.guardianProfile;
@@ -158,14 +160,26 @@
    const connection=matched.match(/^🚋\s+([0-9]{1,3}[A-Z]?)\s+((?:[01]?[0-9]|2[0-3]):[0-5][0-9])$/u);
    const showTram=!!(promote&&connection);
    const reserve=ql&&promote;
-   tram.hidden=!(showTram||reserve);
+   const mode=source.dataset.nextVehicleMode||"",nextLine=source.dataset.nextVehicleLine||"",nextTime=source.dataset.nextVehicleTime||"";
+   const nextReady=ql&&valid&&sameProfile&&["bus","tram","hev","subway","rail","trolleybus"].includes(mode)&&/^[0-9]{1,3}[A-Z]?$/.test(nextLine)&&/^(?:[01]?[0-9]|2[0-3]):[0-5][0-9]$/.test(nextTime);
+   const names={bus:"busz",tram:"villamos",hev:"HÉV",subway:"metró",rail:"vonat",trolleybus:"trolibusz"};
+   tram.hidden=ql?!nextReady:!(showTram||reserve);
    display.dataset.stableCommute=reserve?"on":"off";
-   tram.dataset.available=showTram?"on":"off";
-   display.dataset.tramConnection=showTram?"on":"off";
-   tramLine.textContent=showTram?connection[1]:reserve?"–":"";
-   if(showTram)tram.dataset.line=connection[1];else delete tram.dataset.line;
-   tramTime.textContent=showTram?connection[2]:reserve?"–:–":"";
-   tram.setAttribute("aria-label",showTram?connection[1]+"-es villamos, indulás "+connection[2]:"");
+   tram.dataset.available=(ql?nextReady:showTram)?"on":"off";
+   display.dataset.tramConnection=(ql?nextReady:showTram)?"on":"off";
+   if(nextReady){
+    if(tram.dataset.vehicleMode!==mode)tramIcon.innerHTML=vehicleIcons[mode]||(mode==="trolleybus"?vehicleIcons.bus:vehicleIcons.rail);
+    tram.dataset.vehicleMode=mode;tram.dataset.line=nextLine;tramLine.textContent=nextLine;tramTime.textContent=nextTime;
+    tram.setAttribute("aria-label",names[mode]+" "+nextLine+", következő indulás "+nextTime);
+    tram.title=names[mode]+" "+nextLine+" · "+nextTime+" · Smart Match szerinti következő indulás";
+   }else{
+    if(tram.dataset.vehicleMode)tramIcon.innerHTML=originalTramIcon;
+    delete tram.dataset.vehicleMode;
+    tramLine.textContent=!ql&&showTram?connection[1]:!ql&&reserve?"–":"";
+    if(!ql&&showTram)tram.dataset.line=connection[1];else delete tram.dataset.line;
+    tramTime.textContent=!ql&&showTram?connection[2]:!ql&&reserve?"–:–":"";
+    tram.setAttribute("aria-label",!ql&&showTram?connection[1]+"-es villamos, indulás "+connection[2]:"");tram.title="";
+   }
    display.dataset.departureDetail=promote&&(secondary||(!showTram&&matched))?"on":"off";
    transfer.textContent=showTram?"":matched;
    transfer.hidden=showTram||!matched;
@@ -197,7 +211,7 @@
    if(mirror)mirror.disconnect();
    observed=source;
    mirror=new MutationObserver(update);
-   mirror.observe(source,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["data-state","href","data-temporary-pin","data-urgency","data-elastic","data-elastic-source","data-elastic-delay","data-quick-reverse-id","data-quick-reverse-title"]});
+   mirror.observe(source,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["data-state","href","data-temporary-pin","data-urgency","data-elastic","data-elastic-source","data-elastic-delay","data-quick-reverse-id","data-quick-reverse-title","data-next-vehicle-mode","data-next-vehicle-line","data-next-vehicle-time"]});
    update();
    return true;
   }
