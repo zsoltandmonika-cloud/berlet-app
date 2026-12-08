@@ -98,18 +98,23 @@ async function run(browser,id,file,width,height,profile,theme){
        const tram=q('.hh-smm-tram-icon-v3 svg');checks.compactTramGlyph=!visible(tram)||(r(tram).w<=23&&r(tram).h<=23);
        checks.compactQuickLaunch=visible(quick)&&r(quick).h<=43;
        checks.compactGlobalDock=visible(nav)&&r(nav).h<=47;
-       checks.compactSearch=visible(search)&&Math.abs(r(search).h-31)<=1;
+       checks.compactSearch=visible(search)&&Math.abs(r(search).h-r(quick).h)<=1&&Math.abs(r(search).w-r(quick).w)<=1&&Math.abs(r(search).x-r(quick).x)<=1;
        checks.searchRaised5px=Math.abs(r(nav).y-r(search).bottom-5)<=2;
        const energy=q('#guardianHealthCardV845');if(energy?.dataset.rag==='good')checks.energyNeutralBorder=getComputedStyle(energy).borderTopColor===getComputedStyle(cells.find(n=>n!==energy)).borderTopColor;
        checks.mapQuickGap=getComputedStyle(q('.map-card')).marginTop==='0px';
        const referenceGlass=getComputedStyle(q('#sh9UnifiedGlassDockV34'));
-       const matchedSurfaces=[q('#guardianDevicePackLogoV1054'),nav,search,q('#guardianMapSearchInputV819'),...cells,...search.querySelectorAll('.hh-map-search-row-v819>button:not(.listening)')];
+       const matchedSurfaces=[q('#guardianDevicePackLogoV1054'),nav,search,...cells];
+       const searchParts=[q('#guardianMapSearchInputV819'),...search.querySelectorAll('.hh-map-search-row-v819>button:not(.listening)')];
+       checks.searchSingleGlass=searchParts.every(n=>{const s=getComputedStyle(n);return s.backgroundImage==='none'&&s.backgroundColor==='rgba(0, 0, 0, 0)'&&s.boxShadow==='none'&&parseFloat(s.borderTopWidth)===0;});
+       checks.searchDividers=searchParts.slice(1).every(n=>{const s=getComputedStyle(n,'::before');return s.content!=='none'&&s.width==='1px'&&s.pointerEvents==='none';});
+       checks.searchDockRim=getComputedStyle(search).borderTopWidth===referenceGlass.borderTopWidth&&getComputedStyle(search).borderTopLeftRadius===referenceGlass.borderTopLeftRadius;
+       checks.searchDockMaterial=getComputedStyle(search).backgroundImage===referenceGlass.backgroundImage&&getComputedStyle(search).boxShadow===referenceGlass.boxShadow;
        checks.quickLaunchMaterialMatch=referenceGlass.backgroundImage!=='none'&&matchedSurfaces.every(n=>n&&getComputedStyle(n).backgroundImage===referenceGlass.backgroundImage);
        if(document.documentElement.dataset.guardianProfile==='m')checks.centeredRoseGoldLight=/ellipse at 50% 0%/.test(referenceGlass.backgroundImage)&&/ellipse at 50% 100%/.test(referenceGlass.backgroundImage);
        checks.quickLaunchShadowMatch=matchedSurfaces.every(n=>n&&getComputedStyle(n).boxShadow===referenceGlass.boxShadow);
        checks.thinDockRim=[quick,nav].every(n=>parseFloat(getComputedStyle(n).borderTopWidth)<=1);
        const rail=q('#guardianMap .maplibregl-ctrl-bottom-right'),group=rail?.querySelector('.maplibregl-ctrl-group');
-       if(visible(group)){checks.slimZoomRail=Math.abs(r(group).w-28)<=1&&getComputedStyle(rail).bottom==='52px'&&[...group.querySelectorAll('button')].every(n=>!visible(n)||Math.abs(r(n).h-27)<=1);checks.zoomAboveSearch=r(group).bottom<=r(search).y+1;}
+       if(visible(group)){checks.slimZoomRail=Math.abs(r(group).w-28)<=1&&getComputedStyle(rail).bottom==='63px'&&[...group.querySelectorAll('button')].every(n=>!visible(n)||Math.abs(r(n).h-27)<=1);checks.zoomAboveSearch=r(group).bottom<=r(search).y+1;}
        checks.noHeaderDeadSpace=visible(quick)&&r(quick).y-r(pack).bottom<=12;
        checks.nativeProfileDelegation=!!q('#guardianProfileSwitch')&&!visible(q('#guardianProfileSwitch'))&&!!quick?.querySelector('#sh9LauncherProfileV1');
        checks.visibleMapBudget=visible(map)&&visible(search)&&visible(nav)&&Math.min(r(search).y,r(nav).y,r(map).bottom)-Math.max(0,r(map).y)>=(innerHeight>=850?270:200);

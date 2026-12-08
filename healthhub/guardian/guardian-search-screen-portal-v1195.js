@@ -47,7 +47,11 @@
       d.body.classList.contains('hh-map-full-v819')){
    restore();return;
   }
-  const nav=currentNav(),rect=card.getBoundingClientRect();
+  const root=d.documentElement,nav=currentNav(),mapRect=card.getBoundingClientRect();
+  const quick=d.getElementById('sh9UnifiedGlassDockV34');
+  const qr=quick?.getBoundingClientRect();
+  const matched=root.dataset.shoQuietLuxury==='on'&&root.dataset.qlFamilyReady==='on'&&w.innerWidth<=600&&qr&&qr.width>=180&&qr.height>0;
+  const rect=matched?qr:mapRect;
   if(!nav||!Number.isFinite(rect.left)||!Number.isFinite(rect.width)||rect.width<180){
    restore();return;
   }
@@ -97,7 +101,9 @@
  if(w.MutationObserver){
   const observer=new w.MutationObserver(schedule);
   observer.observe(card,{attributes:true,attributeFilter:['class']});
+  observer.observe(d.documentElement,{attributes:true,attributeFilter:['data-ql-family-ready','data-sho-quiet-luxury','data-guardian-profile']});
  }
+ if(typeof w.ResizeObserver==='function'){const ro=new w.ResizeObserver(schedule);ro.observe(card);const hero=d.querySelector('.guardian-hero');if(hero)ro.observe(hero);}
  if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',schedule,{once:true});
  else schedule();
  w.setTimeout(schedule,250);
