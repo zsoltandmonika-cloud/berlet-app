@@ -55,3 +55,6 @@ V18: owner-requested narrower/smaller right-hand MapLibre zoom/compass stack, gr
 
 
 V19: user-requested resting search height 24→25px and bottom edge 1px lower (58→57px inset). Upper edge unchanged; focused search and all other controls unchanged. QA expectations updated; publication/device verification pending.
+
+
+V20: user-requested resting search height 25→26px and bottom edge 1px lower (57→56px inset). Upper edge, focused search and all other controls unchanged. QA expectations updated; publication/device verification pending.
