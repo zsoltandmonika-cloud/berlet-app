@@ -28,3 +28,37 @@ html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"][data-ql-nutri
 html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"][data-ql-nutri-hero="ready"] #qlNutriBuddyV1[data-face="sad"]{background-position:center 100%;--hh-face-tone:#ff8292}
 html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"][data-ql-nutri-hero="ready"] #balanceCard #hhBuddyMood.hh-buddy-mood{clip-path:inset(50%)!important;width:1px!important;height:1px!important;overflow:hidden!important;pointer-events:none!important}
 @media(prefers-reduced-transparency:reduce){html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"] body[data-lp-module="nutrition"]>main.shell{background:var(--ql-bg)!important}}
+
+/* V23 diary parity: retain water values, artwork, layout and existing event handlers. */
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"] body[data-lp-v2="on"][data-lp-module="nutrition"] #log details.hh-day-water-log-v1209,
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"] body[data-lp-v2="on"][data-lp-module="nutrition"] #log details.hh-meal-diary-group{background:var(--sho-card-glass)!important;border-color:var(--sho-card-edge)!important;box-shadow:var(--ql-shadow)!important;color:var(--ql-text)!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"] body[data-lp-v2="on"][data-lp-module="nutrition"] #log details.hh-day-water-log-v1209[open],
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"] body[data-lp-v2="on"][data-lp-module="nutrition"] #log details.hh-meal-diary-group[open]{border-color:var(--sho-card-edge)!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"] body[data-lp-v2="on"][data-lp-module="nutrition"] #log details.hh-day-water-log-v1209 > summary.hh-day-water-summary,
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"] body[data-lp-v2="on"][data-lp-module="nutrition"] #log details.hh-meal-diary-group > summary{color:var(--ql-text)!important;background:transparent!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"] body[data-lp-v2="on"][data-lp-module="nutrition"] #log .hh-water-log-items-v1209,
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"] body[data-lp-v2="on"][data-lp-module="nutrition"] #log .hh-meal-diary-content{background:transparent!important;border-top-color:var(--sho-quick-unit-divider)!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"] body[data-lp-v2="on"][data-lp-module="nutrition"] #log .hh-water-log-row-v1209,
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"] body[data-lp-v2="on"][data-lp-module="nutrition"] #log.glass.log .entry{color:var(--ql-text)!important;border-bottom-color:color-mix(in srgb,var(--ql-edge) 30%,transparent)!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"] body[data-lp-v2="on"][data-lp-module="nutrition"] #log .hh-meal-diary-group summary small,
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"] body[data-lp-v2="on"][data-lp-module="nutrition"] #log .hh-water-log-row-v1209 small,
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"] body[data-lp-v2="on"][data-lp-module="nutrition"] #log .hh-water-log-items-v1209 > .empty,
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"] body[data-lp-v2="on"][data-lp-module="nutrition"] #log.glass.log .entry small{color:var(--ql-muted)!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"] body[data-lp-v2="on"][data-lp-module="nutrition"] #log .hh-water-log-chevron-v1209{border-color:var(--ql-primary)!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"] body[data-lp-v2="on"][data-lp-module="nutrition"] #log .entry .controls button.mini,
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"] body[data-lp-v2="on"][data-lp-module="nutrition"] #log .hh-water-log-delete-v1209{background:var(--sho-bar-material)!important;border-color:var(--sho-bar-edge)!important;box-shadow:var(--sho-bar-shadow)!important;color:var(--ql-text)!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"] body[data-lp-v2="on"][data-lp-module="nutrition"] #log .hh-diary-fav-frame-v1150{background:var(--sho-card-glass)!important;border-color:var(--sho-card-edge)!important;box-shadow:var(--ql-shadow)!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"] body[data-lp-v2="on"][data-lp-module="nutrition"] .hh-diary-edit-dialog-v1161{background:var(--ql-glass)!important;border-color:var(--sho-card-edge)!important;color:var(--ql-text)!important;box-shadow:var(--ql-shadow)!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"] body[data-lp-v2="on"][data-lp-module="nutrition"] .hh-diary-edit-grid-v1161 label,
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"] body[data-lp-v2="on"][data-lp-module="nutrition"] .hh-diary-edit-nutrients-v1161 label,
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"] body[data-lp-v2="on"][data-lp-module="nutrition"] .hh-diary-edit-hint-v1161{color:var(--ql-muted)!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"] body[data-lp-v2="on"][data-lp-module="nutrition"] .hh-diary-edit-grid-v1161 input,
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"] body[data-lp-v2="on"][data-lp-module="nutrition"] .hh-diary-edit-grid-v1161 select,
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"] body[data-lp-v2="on"][data-lp-module="nutrition"] .hh-diary-edit-nutrients-v1161 input,
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"] body[data-lp-v2="on"][data-lp-module="nutrition"] .hh-diary-edit-actions-v1161 button,
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"] body[data-lp-v2="on"][data-lp-module="nutrition"] .hh-diary-edit-dismiss-v1161,
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"] body[data-lp-v2="on"][data-lp-module="nutrition"] #hhDiaryEditSaveV1161{background:var(--sho-bar-material)!important;border-color:var(--sho-bar-edge)!important;color:var(--ql-text)!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"] body[data-lp-v2="on"][data-lp-module="nutrition"] .hh-diary-edit-grid-v1161 select option{background:var(--ql-bg)!important;color:var(--ql-text)!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"] body[data-lp-v2="on"][data-lp-module="nutrition"] .hh-diary-edit-scale-v1161{background:var(--sho-card-glass)!important;border-color:var(--sho-card-edge)!important;color:var(--ql-text)!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"] body[data-lp-v2="on"][data-lp-module="nutrition"] .hh-diary-edit-head-v1161 small,
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="nutrition"] body[data-lp-v2="on"][data-lp-module="nutrition"] .hh-diary-edit-unit-v1161{color:var(--ql-primary)!important}
