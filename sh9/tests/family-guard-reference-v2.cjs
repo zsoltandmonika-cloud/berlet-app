@@ -101,6 +101,8 @@ async function run(browser,id,file,width,height,profile,theme){
        checks.searchRaised12px=Math.abs(r(nav).y-r(search).bottom-12)<=2;
        const energy=q('#guardianHealthCardV845');if(energy?.dataset.rag==='good')checks.energyNeutralBorder=getComputedStyle(energy).borderTopColor===getComputedStyle(cells.find(n=>n!==energy)).borderTopColor;
        checks.mapQuickGap=getComputedStyle(q('.map-card')).marginTop==='0px';
+       const rail=q('#guardianMap .maplibregl-ctrl-bottom-right'),group=rail?.querySelector('.maplibregl-ctrl-group');
+       if(visible(group)){checks.slimZoomRail=Math.abs(r(group).w-28)<=1&&getComputedStyle(rail).bottom==='52px'&&[...group.querySelectorAll('button')].every(n=>!visible(n)||Math.abs(r(n).h-27)<=1);checks.zoomAboveSearch=r(group).bottom<=r(search).y+1;}
        checks.noHeaderDeadSpace=visible(quick)&&r(quick).y-r(pack).bottom<=12;
        checks.nativeProfileDelegation=!!q('#guardianProfileSwitch')&&!visible(q('#guardianProfileSwitch'))&&!!quick?.querySelector('#sh9LauncherProfileV1');
        checks.visibleMapBudget=visible(map)&&visible(search)&&visible(nav)&&Math.min(r(search).y,r(nav).y,r(map).bottom)-Math.max(0,r(map).y)>=(innerHeight>=850?270:200);

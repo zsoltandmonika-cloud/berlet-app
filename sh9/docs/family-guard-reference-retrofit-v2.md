@@ -49,3 +49,6 @@ V16 user-requested optical balance: bus 35.1×39 → 31×34px, origin glyph 27×
 
 
 V17: user-requested larger lower captions 8→11px, map top margin 2→0px; resting search tray 36→24px and bottom edge raised 12px relative to dock. Focused search retains previous 32px controls and keyboard positioning; minimum resting control height 24px, no removed actions. Taskbar and approved icon/route design unchanged. Reducing the tray and raising its bottom by equal amounts leaves its upper edge approximately unchanged (12px separation below); map top gains 2px. V16 focused QA 48009526418: 602 pass, 18 existing compactMatch simple-state failures, zero blocked. V17 publication and geometry verification pending.
+
+
+V18: owner-requested narrower/smaller right-hand MapLibre zoom/compass stack, group width 32→28px, button height 30→27px, bottom inset 44→52px (8px up). Existing MapLibre behavior, colors and full-screen/original views retained. Offline geometry assertion conditional on actual controls being present; real map/device validation pending. V17 caption and search adjustments retained.
