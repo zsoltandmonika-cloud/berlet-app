@@ -29,12 +29,7 @@ function paint(){
  }
  if(!pack||!host||host.parentElement!==pack||root.dataset.hhGuardianLandscapeV1070!=='on'||!d.getElementById('guardianSmartMatchMicroV1')||!ids.every(id=>d.getElementById(id)?.parentElement===pack)){reset();return;}
  if(!d.getElementById('qlGuardianBrand')){
- const brand=d.createElement('div');brand.id='qlGuardianBrand';brand.setAttribute('data-sh9-no-translate','');
- const icon=d.createElementNS(ns,'svg'),use=d.createElementNS(ns,'use');
- icon.setAttribute('viewBox','0 0 64 64');icon.setAttribute('aria-hidden','true');
- use.setAttribute('href','../../sh9/shared/quiet-luxury-icons-v1.svg#family');icon.append(use);
- const name=d.createElement('strong');name.textContent='Family Guard';
- const copy=d.createElement('span');copy.className='ql-brand-copy';const subtitle=d.createElement('small');subtitle.textContent='SHO · Family Safety & Connection';copy.append(name,subtitle);brand.append(icon,copy);
+ const brand=d.createElement('div');brand.id='qlGuardianBrand';brand.setAttribute('data-sh9-no-translate','');brand.setAttribute('role','group');brand.setAttribute('aria-label','Family Guard');
  const settings=d.createElement('button');settings.id='qlGuardianSettings';settings.type='button';settings.setAttribute('aria-label','Family Guard beállítások');settings.title='Family Guard beállítások';
  settings.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path stroke-linejoin="round" d="M10 3h4l.5 2.5 2 .9 2.3-1.1 2 3.5-1.8 1.8v2.8l1.8 1.8-2 3.5-2.3-1.1-2 .9L14 21h-4l-.5-2.5-2-.9-2.3 1.1-2-3.5L5 13.4v-2.8L3.2 8.8l2-3.5 2.3 1.1 2-.9L10 3Z"/><circle cx="12" cy="12" r="3.3"/></svg>';
  settings.addEventListener('click',()=>{const panel=d.getElementById('guardianAdminControlsV963');if(panel){panel.open=true;panel.scrollIntoView({block:'start',behavior:'auto'});}});brand.append(settings);host.prepend(brand);

@@ -83,6 +83,7 @@ async function run(browser,id,file,width,height,profile,theme){
       checks.integratedHeader=q('#qlGuardianBrand')?.parentElement===host&&q('#qlGuardianSettings')?.closest('a')===null;
       checks.heroProfileArtwork=getComputedStyle(host).backgroundImage.includes('family-guard-compact-'+(document.documentElement.dataset.guardianProfile==='m'?'m':'z')+'.webp')&&getComputedStyle(host).backgroundSize.split(',').some(v=>v.trim()==='cover');
       checks.heroArtworkNoExtraNode=!host.querySelector('img');
+      checks.heroNoLegacyBrand=q('#qlGuardianBrand')?.children.length===1&&q('#qlGuardianBrand')?.firstElementChild?.id==='qlGuardianSettings'&&q('#qlGuardianBrand')?.getAttribute('aria-label')==='Family Guard';
       checks.noTopBack=!visible(q('#qlGuardianBack'));
       checks.headerDoesNotOverlapRoute=r(q('#qlGuardianBrand')).bottom<=r(match).y+1;
       // Simulate the synchronous first-paint state without waiting for or mutating live services.

@@ -107,3 +107,6 @@ V35: approved compact Family Guard banner, profile-specific local WebP assets, s
 
 
 V36: snug-fit hero artwork; replace contain with center top/cover in existing declarations for both profiles. Preserves artwork aspect ratio and host geometry; excess image edges may crop, top title is prioritized. No new layers, assets or sizing changes. Mobile visual QA pending. Rollback 69e7a58d888dfdb247be907f07eedce6e939f0e6.
+
+
+V37: remove redundant Family Guard logo SVG, title and subtitle creation from Quiet Luxury header, not CSS concealment. The artwork owns branding; accessible header group label and existing settings button remain. Delete unused logo-only CSS declarations. Preserve the existing header slot, panel geometry, Smart Match, original theme and all functions. Browser QA pending. Rollback bd86150a4958a1bc19442f03453dfaa39613ffa9.
