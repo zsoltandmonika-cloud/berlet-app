@@ -1,7 +1,10 @@
 /* Quiet Luxury HealthHub landing only. Never change approved legacy image or profile handlers. */
 (function(w,d){
 'use strict';
-const root=d.documentElement,assets={m:'./assets/quiet-luxury/health-hero-rose-gold.webp',z:'./assets/quiet-luxury/health-hero-platinum-silver.webp'};
+const root=d.documentElement;
+root.dataset.shoThemeScope="health";
+try{const q=new URLSearchParams(location.search);if(q.get("hhpremium")!=="0"&&q.get("hhhealthglass")!=="0"&&!q.has("shoTheme")&&!localStorage.getItem("sho-quiet-luxury-theme-v1"))root.dataset.shoQuietLuxury="on"}catch(_){}
+const assets={m:'./assets/quiet-luxury/health-hero-rose-gold.webp',z:'./assets/quiet-luxury/health-hero-platinum-silver.webp'};
 let hero=null,overlay=null,pending=null,key='',generation=0,frame=0;
 function profile(){
  try{const saved=w.localStorage.getItem('hh-profile');if(saved==='m'||saved==='z')return saved}catch(_){}
@@ -17,7 +20,7 @@ function sync(){
  frame=0;
  const next=d.querySelector('#health #heroH');
  if(next!==hero){clear();hero=next}
- if(root.dataset.shoQuietLuxury!=='on'||!hero){if(key||overlay||pending)clear();return}
+ if(root.dataset.shoQuietLuxury!=='on'||!hero||new URLSearchParams(location.search).get('hhpremium')==='0'||new URLSearchParams(location.search).get('hhhealthglass')==='0'){if(key||overlay||pending)clear();return}
  const p=profile();
  if(key===p)return;
  clear();key=p;root.dataset.qlHealthOwner=p;
@@ -39,6 +42,8 @@ function start(){
  new MutationObserver(schedule).observe(root,{attributes:true,attributeFilter:['data-sho-quiet-luxury','data-hh-health-profile','data-hh-profile','data-sh9-golden-profile']});
  new MutationObserver(()=>{if(d.querySelector('#health #heroH')!==hero)schedule()}).observe(d.body,{childList:true,subtree:true});
  d.addEventListener('healthhub:profile-changed',schedule);
+ d.addEventListener('hh:profile-changed',schedule);
+ w.addEventListener('sh9:profilechange',schedule);
  w.addEventListener('healthhub:profile-changed',schedule);
  w.addEventListener('storage',e=>{if(e.key==='hh-profile')schedule()});
  w.addEventListener('pageshow',schedule);
