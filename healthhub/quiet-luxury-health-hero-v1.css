@@ -66,3 +66,8 @@ html[data-sho-quiet-luxury="on"][data-sho-theme-scope="health"][data-ql-health-o
 html[data-sho-quiet-luxury="on"][data-sho-theme-scope="health"][data-ql-health-owner][data-ql-health-owner="z"] #health.page.on .quick>.q[data-ql-health-tile="symptom"]{--hh-profile-tile-art:url("./assets/quiet-luxury/health-tiles/symptom-z.svg")}
 html[data-sho-quiet-luxury="on"][data-sho-theme-scope="health"][data-ql-health-owner][data-ql-health-owner="z"] #health.page.on .quick>.q[data-ql-health-tile="records"]{--hh-profile-tile-art:url("./assets/quiet-luxury/health-tiles/records-z.svg")}
 html[data-sho-quiet-luxury="on"][data-sho-theme-scope="health"][data-ql-health-owner][data-ql-health-owner="z"] #health.page.on .quick>.q[data-ql-health-tile="meds"]{--hh-profile-tile-art:url("./assets/quiet-luxury/health-tiles/meds-z.svg")}
+
+/* V6: move the existing Back action into the hero; no extra layout row. */
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="health"][data-ql-health-owner] #health.page.on #heroH>#hhQlProfileBackV5{position:absolute!important;inset:8px auto auto 8px!important;z-index:240!important;min-height:32px!important;margin:0!important;padding:4px 11px!important;pointer-events:auto!important;transform:none!important}
+/* V25 Home tint reproduced on the actual Health Profile hero image layer. */
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="health"][data-ql-health-owner][data-ql-health-owner="m"][data-ql-health-hero="m"] #health.page.on #heroH::after{content:""!important;display:block!important;position:absolute!important;inset:0!important;z-index:52!important;background:linear-gradient(0deg,rgba(164,86,121,.23),rgba(226,157,179,.20))!important;mix-blend-mode:color;pointer-events:none!important;border-radius:inherit}

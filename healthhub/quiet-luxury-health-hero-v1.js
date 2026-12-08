@@ -20,7 +20,7 @@ function sync(){
  frame=0;
  const next=d.querySelector('#health #heroH');
  if(next!==hero){clear();hero=next}
- if(root.dataset.shoQuietLuxury!=='on'||!hero||new URLSearchParams(location.search).get('hhpremium')==='0'||new URLSearchParams(location.search).get('hhhealthglass')==='0'){if(key||overlay||pending)clear();return}
+ if(root.dataset.shoQuietLuxury!=='on'||!hero||new URLSearchParams(location.search).get('hhpremium')==='0'||new URLSearchParams(location.search).get('hhhealthglass')==='0'){if(key||overlay||pending)clear();profileVisuals();return}
  const p=profile();
  if(key===p){profileVisuals();return;}
  clear();key=p;root.dataset.qlHealthOwner=p;profileVisuals();
@@ -49,7 +49,7 @@ function profileVisuals(){
   if(key&&tile.dataset.qlHealthTile!==key)tile.dataset.qlHealthTile=key;
  }
  const native=d.querySelector('#sh9GlobalNavV24 > [data-ql-dock-role="back"]');
- if(native){let back=oldBack;if(!back){back=d.createElement('button');back.id='hhQlProfileBackV5';back.type='button';back.textContent='← Vissza';back.addEventListener('click',()=>d.querySelector('#sh9GlobalNavV24 > [data-ql-dock-role="back"]')?.click());grid.before(back)}back.hidden=false}else if(oldBack)oldBack.hidden=true;
+ if(native){let back=oldBack;if(!back){back=d.createElement('button');back.id='hhQlProfileBackV5';back.type='button';back.textContent='← Vissza';back.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();d.querySelector('#sh9GlobalNavV24 > [data-ql-dock-role="back"]')?.click()});}if(back.parentNode!==hero)hero.appendChild(back);back.hidden=false}else if(oldBack)oldBack.hidden=true;
 }
 function schedule(){if(!frame)frame=w.requestAnimationFrame(sync)}
 function start(){
