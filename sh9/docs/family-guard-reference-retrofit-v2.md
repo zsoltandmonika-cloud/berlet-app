@@ -28,3 +28,6 @@ V9 explicit user request: remove duplicate upper Back and integrate Family Guard
 
 
 V10 approved lower-row reference: metallic bus, actual origin-specific home/office pictograms, thin separators, centered RAG and unchanged tile heights. CSS-only decorative glyphs; one derived origin attribute from already validated native direction. V9 QA 48000442054: 362 pass, 18 compact-height assertions fail, no blocked cases; the revised test checks actual containment rather than arbitrary minimum blank height, with new icon and time overflow assertions. V10 tests and device verification pending.
+
+
+V11 user-approved front-facing bus glyph with solid metallic body, cutout windscreen and headlights; distinct office-building glyph for Irodából, existing house for Otthonról. All lower-row icons use 27×30px boxes across both text lines without increasing panel height. Existing route and RAG semantics unchanged. New geometry checks; device validation pending.

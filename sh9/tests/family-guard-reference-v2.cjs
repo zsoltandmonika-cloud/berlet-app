@@ -123,6 +123,7 @@ async function run(browser,id,file,width,height,profile,theme){
          sample.dataset.qlOrigin='office';const officeGlyph=glyph(right);
          checks['directionalIcons_'+key]=glyph(left)!=='none'&&homeGlyph!=='none'&&officeGlyph!=='none'&&homeGlyph!==officeGlyph;
          checks['timeTextFits_'+key]=left.scrollWidth<=left.clientWidth+1&&right.scrollWidth<=right.clientWidth+1;
+         checks['fullHeightIcons_'+key]=[left,right].every(n=>{const g=getComputedStyle(n,'::before');return parseFloat(g.height)===30&&parseFloat(g.width)===27&&parseFloat(getComputedStyle(n).paddingLeft)>=31;});
         }
        }finally{sample.replaceWith(match)}
       }
