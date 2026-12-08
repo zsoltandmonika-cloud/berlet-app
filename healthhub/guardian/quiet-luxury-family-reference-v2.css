@@ -306,3 +306,7 @@ html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"][data-ql-fam
   html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"][data-ql-family-ready="on"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"] .guardian-hero>#guardianTrioV845 >.ql-extra-tile{gap:1px!important;padding:1px!important}
   html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"][data-ql-family-ready="on"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"] .guardian-hero>#guardianTrioV845 >.ql-extra-tile :is(strong,small){flex:0 0 auto!important;line-height:1!important;max-width:100%!important}
 }
+
+/* Accent only the two compact extra indicator glyphs. No size, data or layout changes. */
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"][data-ql-family-ready="on"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"] .guardian-hero>#guardianTrioV845>#qlSpeed>svg{color:#65e8f4!important;filter:drop-shadow(0 0 2px #65e8f477)!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"][data-ql-family-ready="on"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"] .guardian-hero>#guardianTrioV845>#qlWeather>svg{color:#ffd47d!important;filter:drop-shadow(0 0 2px #ffd47d77)!important}
