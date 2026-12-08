@@ -95,7 +95,8 @@
   }
   function update(){
    const source=d.getElementById(SOURCE);
-   if(!source)return;
+   if(!source){display.dataset.sourceMissing="on";return;}
+   delete display.dataset.sourceMissing;
    const ql=d.documentElement.dataset.shoQuietLuxury==="on";
    const expected=d.documentElement.dataset.guardianProfile;
    let sameProfile=false;
@@ -128,7 +129,7 @@
     x.startsWith(expectedOrigin+" "));
    const elastic=valid&&source.dataset.elastic==="on";
    const live=elastic&&source.dataset.elasticSource==="live";
-   const promote=!!(valid&&expectedOrigin&&routeLabel.startsWith("260 · ")&&(originPart||elastic));
+   const promote=!!(valid&&expectedOrigin&&routeLabel.startsWith("260 · ")&&(originPart||elastic||ql));
    const tomorrow=pieces.includes("Holnap");
    display.dataset.departureFirst=promote?"on":"off";
    if(promote)display.dataset.qlOrigin=expectedOrigin==="Irodából"?"office":"home";else delete display.dataset.qlOrigin;
@@ -142,11 +143,14 @@
    const secondary=pieces.filter(x=>x!==matched&&(!promote||(x!==originPart&&x!=="Holnap"))&&!(ql&&valid&&["green","amber","red"].includes(source.dataset.urgency)&&/^(?:indulj(?: most)?|késik|késő|várhatóan késő|pontos|indulás rendben)$/iu.test(x.trim()))).join(" · ");
    const connection=matched.match(/^🚋\s+([0-9]{1,3}[A-Z]?)\s+((?:[01]?[0-9]|2[0-3]):[0-5][0-9])$/u);
    const showTram=!!(promote&&connection);
-   tram.hidden=!showTram;
+   const reserve=ql&&promote;
+   tram.hidden=!(showTram||reserve);
+   display.dataset.stableCommute=reserve?"on":"off";
+   tram.dataset.available=showTram?"on":"off";
    display.dataset.tramConnection=showTram?"on":"off";
-   tramLine.textContent=showTram?connection[1]:"";
+   tramLine.textContent=showTram?connection[1]:reserve?"–":"";
    if(showTram)tram.dataset.line=connection[1];else delete tram.dataset.line;
-   tramTime.textContent=showTram?connection[2]:"";
+   tramTime.textContent=showTram?connection[2]:reserve?"–:–":"";
    tram.setAttribute("aria-label",showTram?connection[1]+"-es villamos, indulás "+connection[2]:"");
    display.dataset.departureDetail=promote&&(secondary||(!showTram&&matched))?"on":"off";
    transfer.textContent=showTram?"":matched;
@@ -162,8 +166,8 @@
    display.dataset.status=valid?"ready":"inactive";
    const urgency=valid&&["green","amber","red"].includes(source.dataset.urgency)?source.dataset.urgency:"unknown";
    display.dataset.urgency=urgency;
-   statusPill.hidden=!(ql&&valid&&urgency!=="unknown");
-   statusPill.textContent=live?source.dataset.elasticDelay>0?"Késik":source.dataset.elasticDelay<0?"Korábban":"Pontos":{green:"Időben vagy",amber:"Indulj most",red:"Késésben vagy",unknown:""}[urgency];
+   statusPill.hidden=!(ql&&valid&&(urgency!=="unknown"||reserve));
+   statusPill.textContent=live?source.dataset.elasticDelay>0?"Késik":source.dataset.elasticDelay<0?"Korábban":"Pontos":{green:"Időben vagy",amber:"Indulj most",red:"Késésben vagy",unknown:elastic?"Utolsó adat":"Nincs csatl."}[urgency];
    const urgencyText={green:"Kényelmes indulás",amber:"Indulj most",red:"Várhatóan lekésted",unknown:"Indulási tartalék nem ismert"}[urgency];
    display.querySelector(".hh-smm-source-v2").textContent=live?"BKK ÉLŐ":elastic?"UTOLSÓ ADAT":urgency==="amber"?"INDULJ MOST":urgency==="red"?"VÁRHATÓAN KÉSŐ":"BKK MENETREND";
    if(valid)display.title+=" · "+urgencyText;
