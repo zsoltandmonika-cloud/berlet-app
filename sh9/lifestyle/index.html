@@ -99,6 +99,43 @@
 <link rel="stylesheet" href="/berlet-app/sh9/shared/quiet-luxury-universal-dock-v2.css?v=2">
 <link rel="stylesheet" href="/berlet-app/sh9/shared/quiet-luxury-special-dock-v1.css?v=1">
 <script defer src="/berlet-app/sh9/shared/quiet-luxury-special-dock-v1.js?v=1"></script>
+
+<script id="household-golden-profile-v1">(function(w,d){const root=d.documentElement;root.dataset.shoThemeScope="household";function sync(){let owner="z";try{owner=localStorage.getItem("hh-profile")==="m"?"m":"z"}catch(_){}root.dataset.qlHouseholdOwner=owner}try{if(!new URLSearchParams(location.search).has("shoTheme")&&!localStorage.getItem("sho-quiet-luxury-theme-v1"))root.dataset.shoQuietLuxury="on"}catch(_){}sync();w.addEventListener("storage",e=>{if(e.key==="hh-profile")sync()});for(const type of ["pageshow","focus","healthhub:profile-changed"])w.addEventListener(type,sync);d.addEventListener("healthhub:profile-changed",sync)})(window,document);</script>
+<link rel="stylesheet" href="../shared/golden-standard-v23.css?v=4-household">
+<style id="household-golden-standard-v23">
+/* Shared profile materials; native dimensions, translations and routes retained. */
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="household"]{--household-art:url("../shared/quiet-luxury-v2/heroes/household-native-z.svg")}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="household"][data-ql-household-owner="m"]{--household-art:url("../shared/quiet-luxury-v2/heroes/household-native-m.svg")}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="household"] body.sho-responsive-household{background:var(--ql-bg)!important;color:var(--ql-text)!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="household"] body.sho-responsive-household .shell{background:radial-gradient(ellipse at 50% 62%,color-mix(in srgb,var(--ql-glow) 12%,transparent),transparent 63%),var(--ql-bg)!important;border-color:var(--sho-card-edge)!important;color:var(--ql-text)!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="household"] body.sho-responsive-household .shell::after{background:var(--ql-wave) center bottom/100% 58px no-repeat!important;opacity:.72!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="household"] body.sho-responsive-household .top{background:var(--sho-bar-material)!important;border-color:var(--sho-bar-edge)!important;box-shadow:var(--sho-bar-shadow)!important;color:var(--ql-text)!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="household"] body.sho-responsive-household .top :is(.brand,.title,.back,.top-action,.lifestyle-refresh){color:var(--ql-text)!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="household"] body.sho-responsive-household .top :is(.brand,.back,.top-action,.lifestyle-refresh) svg{stroke:var(--ql-highlight)!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="household"] body.sho-responsive-household .top-separator{background:var(--sho-quick-unit-divider)!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="household"] body.sho-responsive-household .hero{background:var(--household-art) right center/contain no-repeat,var(--ql-bg)!important;box-shadow:none!important;border-color:var(--sho-card-edge)!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="household"] body.sho-responsive-household .hero::before{background:none!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="household"] body.sho-responsive-household .hero>.wave{visibility:hidden!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="household"] body.sho-responsive-household .hero .ql-module-art{background:var(--ql-bg)!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="household"] body.sho-responsive-household .hero-text{position:relative;z-index:2;max-width:70%;color:var(--ql-text)!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="household"] body.sho-responsive-household .hero :is(h1,p){color:var(--ql-text)!important;text-shadow:0 2px 6px var(--ql-bg)!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="household"] body.sho-responsive-household .tiles>.tile{background:var(--sho-card-glass)!important;border:1px solid var(--sho-card-edge)!important;border-radius:var(--sho-common-radius)!important;box-shadow:var(--ql-shadow)!important;backdrop-filter:blur(var(--sho-glass-blur));color:var(--ql-text)!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="household"] body.sho-responsive-household .tiles>.tile::before{opacity:.5!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="household"] body.sho-responsive-household .tiles>.tile::after{background:linear-gradient(90deg,color-mix(in srgb,var(--ql-bg) 85%,transparent) 0%,color-mix(in srgb,var(--ql-bg) 66%,transparent) 43%,color-mix(in srgb,var(--ql-surface) 26%,transparent) 100%)!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="household"] body.sho-responsive-household .tiles>.tile :is(strong,.description){color:var(--ql-text)!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="household"] body.sho-responsive-household .tile .icon{background:var(--sho-bar-material)!important;border-color:var(--sho-bar-edge)!important;box-shadow:inset 0 1px 2px #ffffff55,0 2px 6px #0005!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="household"] body.sho-responsive-household .tile.finance .icon svg{stroke:#8ce4bd!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="household"] body.sho-responsive-household .tile.shop .icon svg{stroke:#c6a9ff!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="household"] body.sho-responsive-household .tile.recipes .icon svg{stroke:#ffd09a!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="household"] body.sho-responsive-household .tile.home .icon svg{stroke:#88d9ff!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="household"] body.sho-responsive-household .tile .go{background:var(--sho-bar-material)!important;border-color:var(--sho-bar-edge)!important;color:var(--ql-highlight)!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="household"] body.sho-responsive-household .lifestyle-pull-status{background:var(--sho-bar-material)!important;border-color:var(--sho-bar-edge)!important;color:var(--ql-text)!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="household"][data-ql-special-dock="household"] body.sho-responsive-household nav.dock[data-ql-special-native="on"]{display:none!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="household"][data-ql-special-dock="household"] body.sho-responsive-household .shell{padding-bottom:calc(var(--sho-bar-height) + 10px + env(safe-area-inset-bottom,0px))!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="household"] body.sho-responsive-household>nav.ql-special-canonical[data-ql-canonical-dock="on"]{background:var(--sho-bar-material)!important;border:1px solid var(--sho-bar-edge)!important;box-shadow:var(--sho-bar-shadow)!important;color:var(--ql-text)!important;--ql-dock-ink:var(--ql-text);--ql-dock-edge:var(--sho-bar-edge);height:calc(var(--sho-bar-height) + env(safe-area-inset-bottom,0px))!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="household"] body.sho-responsive-household>nav.ql-special-canonical[data-ql-canonical-dock="on"]>[data-ql-dock-role]:not(:last-child){border-right:1px solid var(--sho-taskbar-divider)!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="household"] body.sho-responsive-household>nav.ql-special-canonical[data-ql-canonical-dock="on"]>[data-ql-dock-role="sc"]{color:#66e9a4!important}
+</style>
 </head><body class="sho-responsive-household"><main class="shell" data-batch-role="shell">
 <header class="top">
  <a class="back" href="/berlet-app/sh9/" aria-label="Vissza"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 3.5-8 8.5 8 8.5"/></svg></a>
