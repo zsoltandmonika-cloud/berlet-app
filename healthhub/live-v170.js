@@ -304,7 +304,7 @@ function hhSleepIndex382(m){
  else if(m.actual<420)score=Math.min(score,79);
  if(m.efficiency<.75)score=Math.min(score,79);
  return {score:score,tone:score<60?'bad':score<80?'warn':'good',
-  label:score<60?'Figyelmet igényel':score<80?'Fejleszthető':'Kedvező',
+  label:score<60?'Gyenge alvásminőség':score<80?'Közepes alvásminőség':'Jó alvásminőség',
   durationPart:Math.round(durationPart),efficiencyPart:Math.round(efficiencyPart),efficiency:m.efficiency};
 }
 function sleepFactorHeading383(){
