@@ -104,3 +104,6 @@ V34: remove both inset and external box-shadow from Family Guard hero/Smart Matc
 
 
 V35: approved compact Family Guard banner, profile-specific local WebP assets, same existing host and layout. Artwork is a CSS background sized contain, no new DOM/image row or hero shadow. Existing settings, Smart Match, status tiles, search and map unchanged. Existing title remains accessible, visually replaced by title in artwork; lower background gradient preserves live text contrast. No grid sizing changes. Mobile visual QA pending. Rollback 660003092e099d09dafb608e01d1bd8688120162.
+
+
+V36: snug-fit hero artwork; replace contain with center top/cover in existing declarations for both profiles. Preserves artwork aspect ratio and host geometry; excess image edges may crop, top title is prioritized. No new layers, assets or sizing changes. Mobile visual QA pending. Rollback 69e7a58d888dfdb247be907f07eedce6e939f0e6.
