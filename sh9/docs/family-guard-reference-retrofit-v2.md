@@ -70,3 +70,6 @@ V23: approved portrait Quiet Luxury status tiles 56→52px in both rows; vertica
 
 
 V24: approved portrait Quiet Luxury status tiles 52→48px in both rows; vertical padding 2→1px, preserving width, icon sizes, text styling, tile actions, Smart Match header and search/dock geometry. Target map gain another 8px (16px versus V22); mobile visual and geometry verification pending.
+
+
+V25: user-requested resting search height 29→31px and bottom edge 2px lower (53→51px inset). Upper edge, focused search, 48px status tiles and all other controls unchanged. QA expectations updated; publication/device verification pending.
