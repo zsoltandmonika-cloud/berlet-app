@@ -2,7 +2,7 @@
  * Browser-local saves, read-only BKK GTFS, no GPS/Dropbox/Supabase mutation.
  */
 import {readOfficialSnapshot} from "../../../sh9/smart-travel/lena-native/bkk/bkk-feed-client-v1106.mjs?v=20261127-retry";
-import {DEFAULT,HOME,REVERSE,FAMILY_OUTBOUND,FAMILY_RETURN,SAMPLES,compute,bus260DirectionForTemplate,full260Timetable,pair260Connections} from "./core.mjs?v=943-family-verified-stops";
+import {DEFAULT,HOME,REVERSE,FAMILY_OUTBOUND,FAMILY_RETURN,SAMPLES,compute,bus260DirectionForTemplate,full260Timetable,pair260Connections} from "./core.mjs?v=20261208-both-directions-5min";
 import {wallEpoch} from "../../../sh9/smart-travel/lena-native/bkk/bkk-gtfs-core-v1105.mjs";
 import {ringDirection} from "./ring-direction-v941.mjs?v=950-morgan-compact";
 import {saveDepartureFocus,readDepartureFocus,clearDepartureFocus,canonicalFocusRoute,focusDate} from "../smart-match-departure-focus-v1.mjs?v=1";
@@ -158,6 +158,7 @@ function safeLoad(){
    if(item.maxWaitMin===3){item.maxWaitMin=5;updated=true;}
   }
   if(item.id==="monika-260"){
+   if(item.maxWaitMin===3){item.maxWaitMin=5;updated=true;}
    if(item.destinationWalkMin==null){item.destinationWalkMin=10;updated=true;}
    // Prior default mistakenly boarded at Bécsi út / Vörösvári út;
    // migrate only that value, preserving intentionally edited templates.
