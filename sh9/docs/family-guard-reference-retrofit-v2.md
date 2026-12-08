@@ -43,3 +43,6 @@ V14: common three-state glossy RAG material, remove exact duplicated urgency wor
 
 
 V15 user annotation: tram number placed before tram icon, departure time larger (16–20px), all on one row inside same 27px capsule. Lower dock contents bottom-aligned without resizing the dock. Existing status, route data, map, and approved bus/home icons unchanged. V14 focused QA failed (details not yet reviewed); V15 publication and geometry verification pending.
+
+
+V16 user-requested optical balance: bus 35.1×39 → 31×34px, origin glyph 27×30 → 33×36px (outline needs slightly more area than solid bus); route title raised 3px without changing layout tracks. Preserve approved icon silhouettes, tram layout, RAG, map and taskbars. Updated geometry assertions; publication and visual acceptance pending.

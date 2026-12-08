@@ -130,7 +130,8 @@ async function run(browser,id,file,width,height,profile,theme){
          sample.dataset.qlOrigin='office';const officeGlyph=glyph(right);
          checks['directionalIcons_'+key]=glyph(left)!=='none'&&homeGlyph!=='none'&&officeGlyph!=='none'&&homeGlyph!==officeGlyph;
          checks['timeTextFits_'+key]=left.scrollWidth<=left.clientWidth+1&&right.scrollWidth<=right.clientWidth+1;
-         const bg=getComputedStyle(left,'::before'),og=getComputedStyle(right,'::before');checks['fullHeightIcons_'+key]=Math.abs(parseFloat(bg.width)-35.1)<.1&&parseFloat(bg.height)===39&&parseFloat(og.width)===27&&parseFloat(og.height)===30&&parseFloat(getComputedStyle(left).paddingLeft)>=39;
+         const bg=getComputedStyle(left,'::before'),og=getComputedStyle(right,'::before');checks['fullHeightIcons_'+key]=parseFloat(bg.width)===31&&parseFloat(bg.height)===34&&parseFloat(og.width)===33&&parseFloat(og.height)===36&&parseFloat(getComputedStyle(left).paddingLeft)>=35&&parseFloat(getComputedStyle(right).paddingLeft)>=37;
+         checks['routeRaised3px_'+key]=getComputedStyle(sq('.hh-smm-route-v1')).top==='-3px';
         }
        }finally{sample.replaceWith(match)}
       }
