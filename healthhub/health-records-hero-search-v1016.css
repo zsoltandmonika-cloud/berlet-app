@@ -165,4 +165,17 @@ html[data-sho-quiet-luxury="on"][data-hh-records-v1015="on"]:has(#sh9GlobalNavV2
 
 /* Approved Rose Gold records artwork, loaded separately; failed/missing files keep legacy image. */
 html[data-sho-quiet-luxury="on"][data-hh-records-v1015="on"] #healthSection.page.on[data-hh-records-hero-v2="on"] .healthSubHero>.hhRecordsHeroArtV1021{display:block!important;position:absolute!important;inset:0!important;width:100%!important;height:100%!important;object-fit:cover!important;object-position:center!important;border-radius:inherit!important;z-index:1!important;pointer-events:none!important}
-html[data-sho-quiet-luxury="on"][data-hh-system-profile="z"] #healthSection.page.on[data-hh-records-hero-v2="on"] .healthSubHero>.hhRecordsHeroArtV1021{filter:grayscale(.85) saturate(.55)!important}
+html[data-sho-quiet-luxury="on"][data-hh-system-profile="z"] #healthSection.page.on[data-hh-records-hero-v2="on"] .healthSubHero>.hhRecordsHeroArtV1021:not([data-hh-records-art-fallback="on"]){filter:grayscale(.85) saturate(.55)!important}
+
+/* V1022 · Records-only compact spacing. No change to native actions, cards or hero ratio. */
+html[data-sho-quiet-luxury="on"][data-hh-records-v1015="on"] #healthSection.page.on[data-hh-records-hero-v2="on"] #hhRecordsMedsGoldenDockSlotV1043{height:52px!important;min-height:52px!important;margin-block:4px 0!important;padding-block:0!important}
+html[data-sho-quiet-luxury="on"][data-hh-records-v1015="on"] #healthSection.page.on[data-hh-records-hero-v2="on"] .healthSubBody{padding-top:3px!important}
+html[data-sho-quiet-luxury="on"][data-hh-records-v1015="on"] #healthSection.page.on[data-hh-records-hero-v2="on"] #healthSubContent{margin-top:0!important;padding-top:0!important}
+html[data-sho-quiet-luxury="on"][data-hh-records-v1015="on"] #healthSection.page.on[data-hh-records-hero-v2="on"] #healthSubContent>.hhDocs1015{margin-top:0!important;padding-top:7px!important}
+html[data-sho-quiet-luxury="on"][data-hh-records-v1015="on"] #healthSection.page.on[data-hh-records-hero-v2="on"] #healthSubContent .hhDocs1015>.vaultTools{margin-bottom:4px!important}
+html[data-sho-quiet-luxury="on"][data-hh-records-v1015="on"] #healthSection.page.on[data-hh-records-hero-v2="on"] #healthSubContent .hhDocs1015 .hhRsmToolbar{margin:0 0 3px!important;padding:0!important}
+html[data-sho-quiet-luxury="on"][data-hh-records-v1015="on"] #healthSection.page.on[data-hh-records-hero-v2="on"] #healthSubContent .healthSearchWrap[data-hh-records-body-search="on"]{margin-bottom:4px!important}
+html[data-sho-quiet-luxury="on"][data-hh-records-v1015="on"] #healthSection.page.on[data-hh-records-hero-v2="on"] #healthSubContent .hhDocs1015[data-hh-records-single-row="on"] .hhRsmHeading{display:none!important;margin:0!important;padding:0!important;min-height:0!important}
+html[data-sho-quiet-luxury="on"][data-hh-records-v1015="on"] #healthSection.page.on[data-hh-records-hero-v2="on"] #healthSubContent .hhDocs1015 .hhRsmChips{margin:0!important;padding:0 1px 2px!important}
+html[data-sho-quiet-luxury="on"][data-hh-records-v1015="on"] #healthSection.page.on[data-hh-records-hero-v2="on"] #healthSubContent .hhDocs1015 .hhRsmChips>.hhRsmCount{max-width:none!important;white-space:nowrap!important}
+html[data-sho-quiet-luxury="on"][data-hh-records-v1015="on"] #healthSection.page.on[data-hh-records-hero-v2="on"] #healthSubContent .hhDocs1015 .hhRsmTrack{margin-top:0!important}

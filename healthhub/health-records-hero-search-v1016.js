@@ -32,11 +32,24 @@
  }
  // Use the approved records artwork only after the actual asset loads.
  var recordsArt=null;
+ function fallbackArt(){
+  return './assets/quiet-luxury/health-hero-'+(d.documentElement.dataset.hhSystemProfile==='m'?'rose-gold':'platinum-silver')+'.webp';
+ }
  function syncRecordsArt(hero,records){
   if(!records||d.documentElement.dataset.shoQuietLuxury!=='on'){if(recordsArt?.isConnected)recordsArt.remove();return}
   if(!recordsArt){
    recordsArt=new Image();recordsArt.className='hhRecordsHeroArtV1021';recordsArt.alt='';recordsArt.setAttribute('aria-hidden','true');
-   recordsArt.onload=schedule;recordsArt.src='./assets/quiet-luxury/records-hero-rose-gold-v2.webp';
+   recordsArt.onload=schedule;
+   recordsArt.onerror=function(){
+    if(recordsArt.dataset.hhRecordsArtFallback==='on'){if(recordsArt.isConnected)recordsArt.remove();return}
+    recordsArt.dataset.hhRecordsArtFallback='on';
+    recordsArt.setAttribute('src',fallbackArt());
+   };
+   recordsArt.src='./assets/quiet-luxury/records-hero-rose-gold-v2.webp?v=1022';
+  }
+  if(recordsArt.dataset.hhRecordsArtFallback==='on'&&recordsArt.getAttribute('src')!==fallbackArt()){
+   if(recordsArt.isConnected)recordsArt.remove();
+   recordsArt.setAttribute('src',fallbackArt());
   }
   if(recordsArt.complete&&recordsArt.naturalWidth>0&&recordsArt.parentNode!==hero)hero.appendChild(recordsArt);
  }
@@ -88,12 +101,15 @@
     var sort=section.querySelector('button[onclick*="hhToggleDocSort"]');
     var chips=section.querySelector('.hhRsmChips');
     var count=section.querySelector('.hhRsmCount');
-    if(heading&&chips&&sort&&count){
+    if(heading&&chips&&count&&d.documentElement.dataset.shoQuietLuxury==='on'){
      if(count.parentElement!==chips)chips.insertBefore(count,chips.firstChild);
-     if(sort.parentElement!==chips)chips.insertBefore(sort,count.nextSibling);
-     sort.classList.add('hhDocs1016Sort');
+     if(sort){if(sort.parentElement!==chips)chips.insertBefore(sort,count.nextSibling);sort.classList.add('hhDocs1016Sort')}
      section.dataset.hhDocsCompactV1016='on';
      section.dataset.hhRecordsSingleRow='on';
+    }else if(heading&&chips&&count&&section.dataset.hhRecordsSingleRow==='on'){
+     if(count.parentElement!==heading)heading.appendChild(count);
+     if(sort&&sort.parentElement!==heading)heading.appendChild(sort);
+     delete section.dataset.hhRecordsSingleRow;
     }
    }
   }else{
@@ -128,6 +144,7 @@
    if(changes.some(function(c){return c.type==='childList'}))schedule();
   });
   observer.observe(page,{childList:true,subtree:true});
+  new MutationObserver(schedule).observe(d.documentElement,{attributes:true,attributeFilter:['data-sho-quiet-luxury','data-hh-system-profile']});
   w.addEventListener('healthhub:profile-changed',schedule);
   w.addEventListener('sh9:languagechange',schedule);
   w.addEventListener('storage',function(e){if(e.key==='sh9-language-v1')schedule()});
