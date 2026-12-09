@@ -32,6 +32,12 @@
  function mobilePortrait(){
   return !!(w.matchMedia&&w.matchMedia('(max-width:600px) and (orientation:portrait)').matches);
  }
+ function tabletFamilyGuard(){
+  const root=d.documentElement;
+  return !!(w.matchMedia&&w.matchMedia('(min-width:601px) and (min-height:500px)').matches&&
+   root.dataset.shoQuietLuxury==='on'&&root.dataset.shoThemeScope==='familyGuard'&&
+   root.dataset.qlFamilyReady==='on'&&root.dataset.sh9Transit!=='on');
+ }
  function resetMapHeight(){
   card.style.removeProperty('--hh-guardian-map-dock-height-v828');
   if(mapNode.style&&typeof mapNode.style.removeProperty==='function')
@@ -40,9 +46,10 @@
  }
  function fit(){
   scheduled=false;
-  if(!mobilePortrait()){resetMapHeight();return}
+  const tablet=tabletFamilyGuard();
+  if(!mobilePortrait()&&!tablet){resetMapHeight();return}
   // The CSS immersive mode must own height:100%, so inline height may not persist.
-  if(card.classList.contains('hh-map-full-v819')||d.body.classList.contains('hh-map-full-v819')){
+  if(card.classList.contains('hh-map-full-v819')||d.body.classList.contains('hh-map-full-v819')||(tablet&&d.fullscreenElement)){ 
    resetMapHeight();return;
   }
   // Browser keyboards may shrink the visual viewport; do not collapse the map
@@ -56,7 +63,8 @@
   const desired=Math.round(dock.top-mapRect.top-2);
   // Quiet Luxury uses additional dashboard rows. Preserve the original limit outside the pilot.
   const ql=d.documentElement.dataset.shoQuietLuxury==='on'&&d.documentElement.dataset.qlFamilyReady==='on';
-  if(desired<(ql?180:350)||desired>920){if(ql)resetMapHeight();return;}
+  const limit=tablet?Math.max(920,w.innerHeight||920):920;
+  if(desired<(ql?180:350)||desired>limit){if(ql)resetMapHeight();return;}
   if(Math.abs(desired-lastHeight)<2)return;
   lastHeight=desired;
   card.style.setProperty('--hh-guardian-map-dock-height-v828',desired+'px');
@@ -74,6 +82,7 @@
  }
  w.addEventListener('resize',schedule,{passive:true});
  w.addEventListener('orientationchange',schedule,{passive:true});
+ if(typeof d.addEventListener==='function')d.addEventListener('fullscreenchange',schedule);
  // On a deliberate browser refresh return to the intended Family Guard landing
  // position. Never override history Back/Forward, a deep-link, or keyboard input.
  function resetReloadPosition(){
@@ -106,5 +115,5 @@
  if(hero){hero.addEventListener('load',schedule,true);
   if(typeof w.ResizeObserver==='function')new w.ResizeObserver(schedule).observe(hero);
  }
- if(typeof w.MutationObserver==='function')new w.MutationObserver(schedule).observe(d.documentElement,{attributes:true,attributeFilter:['data-ql-family-ready','data-sho-quiet-luxury']});
+ if(typeof w.MutationObserver==='function')new w.MutationObserver(schedule).observe(d.documentElement,{attributes:true,attributeFilter:['data-ql-family-ready','data-sho-quiet-luxury','data-sho-theme-scope','data-sh9-transit']});
 })(window,document);

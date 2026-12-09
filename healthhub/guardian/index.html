@@ -772,6 +772,32 @@ html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"][data-ql-fam
  html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"][data-ql-family-ready="on"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"] .guardian-hero>#guardianTrioV845>#guardianPackBluetoothV1053 svg{width:24px!important;height:24px!important;max-height:24px!important}
 }
 </style>
+
+<style id="guardian-tablet-map-fit-v1077">
+/* V1077: reclaim the vacant dashboard space for the map on wide tablets.
+   Retain all live controls, the 68px tiles and approved hero artwork. */
+@media (min-width:601px) and (min-height:500px){
+ html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"][data-ql-family-ready="on"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"]>main>.guardian-hero{
+  flex:0 0 auto!important;justify-content:flex-start!important;
+  height:auto!important;min-height:0!important;max-height:none!important;
+  gap:6px!important;padding-bottom:0!important;margin-bottom:0!important;
+ }
+ html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"][data-ql-family-ready="on"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"]>main>.guardian-hero>#guardianTrioV845{
+  flex:0 0 auto!important;align-content:start!important;
+  height:auto!important;min-height:0!important;margin-bottom:0!important;
+ }
+ html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"][data-ql-family-ready="on"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"]>main>.guardian-hero #sh9UnifiedGlassDockV34{
+  margin-block:0!important;align-self:stretch!important;
+ }
+ html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"][data-ql-family-ready="on"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"]>main>.map-card:not(.hh-map-full-v819):not(:fullscreen){
+  margin-top:6px!important;
+ }
+ html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"][data-ql-family-ready="on"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"]>main>.map-card:not(.hh-map-full-v819):not(:fullscreen) #guardianMap{
+  height:var(--hh-guardian-map-dock-height-v828,clamp(350px,58vh,690px))!important;
+  min-height:min(350px,var(--hh-guardian-map-dock-height-v828,350px))!important;
+ }
+}
+</style>
 </head>
 <body>
 <div id="qlGuardianBootRecovery" role="status" hidden>Az új Family Guard felület nem indult el.<a id="qlGuardianBootOriginal">Original nézet megnyitása</a></div>
@@ -1385,7 +1411,7 @@ html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"][data-ql-fam
 <script defer src="./guardian-smart-hub-fields-v806.js?v=1168-quiet-gps-errors&pin=829&ui=1069-label-edit"></script>
 <script defer src="./guardian-bkk-keyboard-dock-v964.js?v=1182-gps-click-guard"></script>
 <script defer src="./guardian-map-search-v819.js?v=864-one-tap-full-minimize&ui=1069-label-edit"></script>
-<script defer src="./guardian-map-dock-fill-v828.js?v=1050-sh9-visible-dock-viewport-ql1"></script>
+<script defer src="./guardian-map-dock-fill-v828.js?v=1050-sh9-visible-dock-viewport-ql1&tabletFit=1077"></script>
 <script defer src="./guardian-keyboard-guard-v832.js?v=832-keyboard-safe"></script>
 <script defer src="./guardian-origin-search-v836.js?v=1182-one-tap-route"></script>
 <script defer src="./guardian-smart-hub-network-v806.js?v=1180-complete-patterns&no960=840"></script>
