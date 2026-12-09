@@ -217,6 +217,9 @@ async function checkCompact(browser,base){
     await page.locator('.fg-sm-vehicle-images img[src$="'+file+'"]').waitFor({state:"visible"});
     assert.equal(await page.locator(".fg-sm-route").textContent(),"Work - Home");
     assert.equal(await page.locator(".fg-sm-vehicle-caption").textContent(),label);
+    assert.equal(await page.locator(".fg-sm-note").isVisible(),false,"Work - Home long note hidden");
+    const ragCenter=await page.locator(".fg-sm-rag").evaluate(e=>{if(e.hidden)return null;const a=e.getBoundingClientRect(),b=document.querySelector(".fg-sm-symmetric-v1").getBoundingClientRect();return Math.abs(a.x+a.width/2-b.x-b.width/2)});
+    assert.ok(ragCenter===null||ragCenter<=1,"Work - Home RAG centered");
     assert.equal(await page.locator(".fg-sm-vehicle-images img").count(),1);
     const tramArt=await artGeometry();
     for(const k of ["frameW","frameH","centerX","centerY","visibleH","captionY"])assert.ok(Math.abs(busArt[k]-tramArt[k])<=1,"bus and tram same "+k+": "+JSON.stringify({busArt,tramArt}));
