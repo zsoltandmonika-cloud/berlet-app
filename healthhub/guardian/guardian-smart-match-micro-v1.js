@@ -90,12 +90,17 @@
   const boardingNames={bus:"busz",tram:"villamos",hev:"HÉV"};
   const boardingStatus={bus:"Buszon vagy",tram:"Villamoson vagy",hev:"HÉV-en vagy"};
   const boardingGlyph='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="12" height="16" rx="3"/><path d="M5.5 6h7v6h-7zM3 14h12M6 19v2m6-2v2M22 11h-5m2-3-3 3 3 3"/></svg>';
-  const engagedGlyph='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg>';
+  const engagedGlyph='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="12" height="16" rx="3"/><path d="M5.5 6h7v6h-7zM3 14h12M6 19v2m6-2v2M12 11h10m-3-3 3 3-3 3"/></svg>';
   const boardingKey="hh-smart-match-boarding-pilot-v1:";
   const localBoarding=new Map();
   let boardingCandidate=null;
   function validLine(mode,line){
    return typeof line==="string"&&(/^[0-9]{1,3}[A-Z]?$/.test(line)||(mode==="hev"&&/^H[0-9]{1,2}$/.test(line)));
+  }
+  function plannedConnection(l,departMs,now){
+   return l&&["bus","tram","hev","subway","rail","trolleybus"].includes(l.mode)&&validLine(l.mode,l.line)&&
+    Number.isSafeInteger(l.ms)&&Number.isSafeInteger(departMs)&&l.ms>departMs&&l.ms-departMs<14400000&&l.ms>now?
+    {mode:l.mode,line:l.line,ms:l.ms}:null;
   }
   function validBoarding(x,profile,now){
    return !!(x&&["m","z"].includes(profile)&&x.profile===profile&&
@@ -130,7 +135,7 @@
    boarding.dataset.engaged=engaged?"on":"off";
    const glyph=engaged?engagedGlyph:boardingGlyph;
    if(boarding.innerHTML!==glyph)boarding.innerHTML=glyph;
-   boarding.title=engaged?boardingStatus[x.mode]+" · "+x.line+" · Visszavonás":
+   boarding.title=engaged?"Leszállás · "+x.line+" · "+boardingStatus[x.mode]:
     "Felszálltam · "+x.line+" · "+boardingNames[x.mode];
    boarding.setAttribute("aria-label",boarding.title);
   }
@@ -151,10 +156,14 @@
    busTime.textContent="–:–";time.textContent="–:–";
    if(!busLabel.hidden)busLabel.textContent=x.mode==="bus"?x.line:"";
    if(!departureLabel.hidden)departureLabel.textContent="Felszállás";
-   display.dataset.departureDetail="off";note.textContent="";transfer.hidden=true;
+   const following=plannedConnection(x.following,x.departMs,Date.now());
+   display.dataset.departureDetail=following?"on":"off";
+   note.textContent=following?"Köv. "+following.line+" · "+new Intl.DateTimeFormat("hu-HU",{timeZone:"Europe/Budapest",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date(following.ms))+" (terv)":"";
+   transfer.hidden=true;
    statusPill.hidden=false;statusPill.textContent=boardingStatus[x.mode];
    display.querySelector(".hh-smm-source-v2").textContent="KÉZI FELSZÁLLÁS";
    display.title=boardingStatus[x.mode]+" · "+x.line+" · helyi pilot; rögzített indulás, nem élő helyzetkövetés";
+   if(following)display.title+=" · "+note.textContent;
    display.setAttribute("aria-label",display.title);
    reverse.disabled=true;
   }
@@ -167,8 +176,9 @@
     const profile=d.documentElement.dataset.guardianProfile;
     const active=readBoarding(profile);
     if(active){
-     if(!w.confirm("Visszavonod a felszállás megerősítését?"))return;
+     if(!w.confirm("Leszálltál a "+active.line+" jelzésű járműről?"))return;
      saveBoarding(profile,null);
+     try{w.navigator.vibrate?.([20,25,40])}catch(_){}
     }else{
      const x=boardingCandidate;
      if(!x||x.profile!==profile||boarding.hidden||boarding.disabled)return;
@@ -270,6 +280,7 @@
     const departMs=Number(source.dataset.nextVehicleEpoch);
     if(source.dataset.nextVehicleEpoch&&Number.isSafeInteger(departMs)&&Math.abs(departMs-Date.now())<4*3600000)
      boardingCandidate={profile:expected,mode,line:nextLine,time:nextTime,departMs,routeId,routeTitle:route.textContent,
+      following:plannedConnection({mode:source.dataset.followingVehicleMode,line:source.dataset.followingVehicleLine,ms:Number(source.dataset.followingVehicleEpoch)},departMs,Date.now()),
       ...(mode==="bus"&&nextLine==="260"&&source.dataset.busDeparture&&source.dataset.busStopId?{
        busStopId:source.dataset.busStopId,busScheduledMs:Number(source.dataset.busDeparture),
        tripId:source.dataset.busTripId||null,vehicleId:source.dataset.busVehicleId||null}: {})};
@@ -325,7 +336,7 @@
    if(mirror)mirror.disconnect();
    observed=source;
    mirror=new MutationObserver(update);
-   mirror.observe(source,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["data-state","href","data-temporary-pin","data-urgency","data-elastic","data-elastic-source","data-elastic-delay","data-quick-reverse-id","data-quick-reverse-title","data-next-vehicle-mode","data-next-vehicle-line","data-next-vehicle-time","data-next-vehicle-epoch"]});
+   mirror.observe(source,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["data-state","href","data-temporary-pin","data-urgency","data-elastic","data-elastic-source","data-elastic-delay","data-quick-reverse-id","data-quick-reverse-title","data-next-vehicle-mode","data-next-vehicle-line","data-next-vehicle-time","data-next-vehicle-epoch","data-following-vehicle-mode","data-following-vehicle-line","data-following-vehicle-epoch","data-boarding-lock"]});
    update();
    return true;
   }
