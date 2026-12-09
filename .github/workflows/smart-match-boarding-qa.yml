@@ -10,6 +10,7 @@ on:
       - 'healthhub/guardian/smart-match-elastic-timing-v1.mjs'
       - 'healthhub/tests/guardian-smart-match-boarding-lock.test.mjs'
       - 'healthhub/tests/guardian-smart-match-pilot-*.test.mjs'
+      - 'healthhub/guardian/smart-260-connect/boarding-pilot-browser.cjs'
       - '.github/workflows/smart-match-boarding-qa.yml'
   workflow_dispatch:
 permissions:
@@ -30,3 +31,26 @@ jobs:
           node --check healthhub/guardian/smart-match-boarding-lock-v1.mjs
       - name: Retention, elastic timing and manual boarding regression
         run: node --test healthhub/tests/guardian-smart-match-pilot-retention.test.mjs healthhub/tests/guardian-smart-match-pilot-elastic.test.mjs healthhub/tests/guardian-smart-match-boarding-lock.test.mjs
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Chrome
+        id: chrome
+        uses: browser-actions/setup-chrome@v2
+        with:
+          chrome-version: stable
+      - name: Install isolated Playwright driver
+        run: npm --prefix healthhub/guardian/smart-260-connect install --no-audit --no-fund --no-save --no-package-lock playwright-core@1.56.1
+      - name: Exercise actual boarding UI and native lock in isolated browser
+        env:
+          CHROME_PATH: "${{ steps.chrome.outputs.chrome-path }}"
+        run: node healthhub/guardian/smart-260-connect/boarding-pilot-browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: boarding-pilot-browser-evidence
+          path: artifacts/boarding-pilot/*.png
+          if-no-files-found: ignore

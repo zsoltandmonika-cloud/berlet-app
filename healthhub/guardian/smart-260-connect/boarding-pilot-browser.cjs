@@ -1,0 +1,102 @@
+/* Real browser, actual production JS + actual boarding CSS, isolated synthetic
+ * journey data. No external API, GPS, authentication or account data. */
+"use strict";
+const fs=require("node:fs"),path=require("node:path"),http=require("node:http"),assert=require("node:assert/strict");
+const {chromium}=require("playwright-core");
+const ROOT=path.resolve(__dirname,"../../..");
+const folder=path.join(ROOT,"artifacts","boarding-pilot");
+fs.mkdirSync(folder,{recursive:true});
+const main=fs.readFileSync(path.join(ROOT,"healthhub/guardian/index.html"),"utf8");
+const boardingCss=main.match(/<style id="guardian-smart-match-boarding-preview-v1">[\s\S]*?<\/style>/)?.[0];
+assert.ok(boardingCss,"actual boarding CSS exists");
+const shell='<html lang="hu" data-guardian-profile="m" data-sho-quiet-luxury="on" data-sho-theme-scope="familyGuard" data-ql-family-ready="on" data-hh-device-pack-live-v1056="on"><head><meta name="viewport" content="width=device-width,initial-scale=1">'+boardingCss+'<style>body{margin:0;background:#34232b;color:#fff;font:14px system-ui}.shell{max-width:560px;margin:auto}.guardian-hero{padding:10px}#guardianDevicePackLogoV1054{position:relative;min-height:145px;border:1px solid #bc8496;border-radius:12px;padding:8px 48px;text-align:center}#guardianSmartMatchMicroV1{color:inherit;text-decoration:none;display:block}.hh-smm-core-v2,.hh-smm-foot-v2{display:grid;gap:4px}.hh-smm-tram-v3{display:flex;justify-content:center;align-items:center;gap:4px}.hh-smm-tram-icon-v3 svg{width:24px;height:24px}.hh-smm-tram-copy-v3{display:flex;gap:8px}[hidden]{display:none!important}</style></head><body><main class="shell" data-hh-skin="lena-premium"><div class="guardian-hero"><div id="guardianTrioV845"><div id="guardianDevicePackLogoV1054" data-live-logo-v1056="ready"></div></div></div></main>';
+const basePath="/berlet-app/healthhub/guardian/";
+const fixture=mode=>shell+(mode==="native"?'<section id="hhTransitPanel"></section><script type="module" src="'+basePath+'guardian-smart-match-pin-v1.mjs"></script>':'<section id="hhTransitPanel"><a id="hhSmartMatchPinV1"><small class="hh-smart-match-pin-label"></small><strong id="hhSmartMatchPinTimeV1"></strong><span id="hhSmartMatchPinNoteV1"></span></a></section>')+'<script defer src="'+basePath+'guardian-smart-match-micro-v1.js"></script></body></html>';
+const server=http.createServer((req,res)=>{
+ const u=new URL(req.url,"http://localhost");
+ if(u.pathname===basePath+"tests/boarding-fixture"){res.writeHead(200,{"Content-Type":"text/html; charset=utf-8"});res.end(fixture(u.searchParams.get("fixture")));return}
+ if(!u.pathname.startsWith("/berlet-app/")){res.writeHead(404);res.end();return}
+ const file=path.resolve(ROOT,decodeURIComponent(u.pathname.slice(12)));
+ if(!file.startsWith(ROOT+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404);res.end();return}
+ res.writeHead(200,{"Content-Type":file.endsWith(".json")?"application/json":"text/javascript","Cache-Control":"no-store"});fs.createReadStream(file).pipe(res);
+});
+const KEY="hh-smart-match-boarding-pilot-v1:m";
+const records=[["bus","260","Buszon vagy","rgb(105, 200, 255)"],["tram","17","Villamoson vagy","rgb(255, 224, 90)"],["hev","H5","HÉV-en vagy","rgb(112, 217, 154)"]];
+const epoch=Date.parse("2026-12-09T06:47:00Z");
+async function setup(context,base){
+ await context.route("**/*",route=>route.request().url().startsWith(base)?route.continue():route.abort());
+ await context.addInitScript(t=>{window.__clock=t;Date.now=()=>window.__clock},epoch);
+}
+async function publish(page,mode,line){
+ await page.evaluate(({mode,line})=>{
+  const c=document.getElementById("hhSmartMatchPinV1");
+  c.href="/berlet-app/healthhub/guardian/smart-260-connect/?profile=m&pinned=1&id=monika-home-to-office";
+  Object.assign(c.dataset,{state:"ready",nextVehicleMode:mode,nextVehicleLine:line,nextVehicleTime:"07:52",nextVehicleEpoch:String(Date.now()+300000),urgency:"amber",busStopId:"007881",busDeparture:String(Date.now()),busTripId:"fixture-trip",busVehicleId:"fixture-bus",quickReverseId:"monika-260"});
+  c.querySelector(".hh-smart-match-pin-label").textContent="🚌 260 · CITRONELLA";
+  c.querySelector("#hhSmartMatchPinTimeV1").textContent="07:52";
+  c.querySelector("#hhSmartMatchPinNoteV1").textContent="Otthonról 07:40";
+  window.dispatchEvent(new Event("hh-smart-match-pin-rendered-v1"));
+ },{mode,line});
+}
+async function check(browser,base,device){
+ const context=await browser.newContext({viewport:device==="mobile"?{width:412,height:915}:{width:1280,height:800},hasTouch:device==="mobile",isMobile:device==="mobile",serviceWorkers:"block"});
+ await setup(context,base);
+ const page=await context.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));
+ page.on("dialog",d=>d.accept());
+ const url=base+"healthhub/guardian/tests/boarding-fixture";
+ const button=page.locator("#qlSmartMatchBoardingPreviewV1");
+ try{
+  await page.goto(url);await page.locator("#guardianSmartMatchMicroV1").waitFor();
+  assert.equal(await button.count(),0,"normal mode has no boarding control");
+  await page.goto(url+"?boardingPreview=1");
+  for(const [mode,line,status,color] of records){
+   await publish(page,mode,line);
+   await button.waitFor({state:"visible"});
+   assert.equal(await button.evaluate(e=>getComputedStyle(e).color),color,mode+" waiting color");
+   assert.equal(await button.getAttribute("aria-pressed"),"false");
+   await button.click();
+   assert.equal(await button.getAttribute("aria-pressed"),"true");
+   assert.equal(await page.locator(".ql-smm-status").textContent(),status);
+   assert.equal(await page.locator(".hh-smm-tram-v3").getAttribute("data-vehicle-mode"),mode);
+   assert.equal(await page.evaluate(k=>JSON.parse(sessionStorage.getItem(k)).line,KEY),line);
+   await publish(page,"bus","999");
+   assert.equal(await page.locator(".hh-smm-tram-v3").getAttribute("data-line"),line,"new schedule must not overwrite engaged leg");
+   await page.screenshot({path:path.join(folder,device+"-"+mode+"-engaged.png")});
+   await button.click();
+   assert.equal(await button.getAttribute("aria-pressed"),"false");
+   assert.equal(await page.evaluate(k=>sessionStorage.getItem(k),KEY),null);
+  }
+  // Exercise native controller separately with a manually confirmed record.
+  await publish(page,"bus","260");await button.click();
+  const saved=await page.evaluate(k=>JSON.parse(sessionStorage.getItem(k)),KEY);
+  assert.equal(saved.vehicleId,"fixture-bus");
+  await page.goto(url+"?boardingPreview=1&fixture=native");
+  const pin=page.locator("#hhSmartMatchPinV1");
+  await page.waitForFunction(()=>document.getElementById("hhSmartMatchPinV1")?.dataset.boardingLock==="exact-departure");
+  assert.equal(await pin.getAttribute("data-next-vehicle-line"),"260");
+  assert.equal(await pin.getAttribute("data-bus-vehicle-id"),"fixture-bus");
+  await page.evaluate(()=>{window.__clock+=20*60000;window.dispatchEvent(new Event("hh-smart-match-predictions-updated-v1"));window.dispatchEvent(new Event("hh-smart-location-check-v1"));window.dispatchEvent(new Event("hh-smart-match-quick-reverse-v1"))});
+  assert.equal(await pin.getAttribute("data-next-vehicle-line"),"260");
+  await page.reload();
+  await page.waitForFunction(()=>document.getElementById("hhSmartMatchPinV1")?.dataset.boardingLock==="exact-departure");
+  assert.equal(await button.getAttribute("aria-pressed"),"true");
+  await page.evaluate(()=>document.documentElement.dataset.guardianProfile="z");
+  await page.waitForFunction(()=>document.getElementById("hhSmartMatchPinV1")?.dataset.boardingLock==="");
+  assert.notEqual(await button.getAttribute("aria-pressed"),"true","other profile cannot inherit engagement");
+  await page.evaluate(()=>document.documentElement.dataset.guardianProfile="m");
+  await page.waitForFunction(()=>document.getElementById("hhSmartMatchPinV1")?.dataset.boardingLock==="exact-departure");
+  await button.click();
+  await page.waitForFunction(()=>document.getElementById("hhSmartMatchPinV1")?.dataset.boardingLock==="");
+  assert.equal(await page.evaluate(k=>sessionStorage.getItem(k),KEY),null);
+  assert.deepEqual(errors,[]);
+  console.log("BOARDING-PILOT-BROWSER-PASS",device,"colors, confirm, undo, reload, profile isolation, native lock");
+ }finally{await context.close()}
+}
+(async()=>{
+ await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
+ const base="http://127.0.0.1:"+server.address().port+"/berlet-app/";
+ let browser;try{
+  browser=await chromium.launch({executablePath:process.env.CHROME_PATH||undefined,headless:true,args:["--no-sandbox"]});
+  for(const device of ["desktop","mobile"])await check(browser,base,device);
+ }finally{if(browser)await browser.close();server.close()}
+})().catch(e=>{console.error(e.stack||e);process.exitCode=1});

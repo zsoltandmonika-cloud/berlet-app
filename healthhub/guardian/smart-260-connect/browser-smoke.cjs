@@ -382,8 +382,9 @@ async function smoke(browser,base,device){
   assert.ok(await page.locator("#heroTime").isVisible(),"Pinned hero is visible");
   assert.ok(await page.locator("#timeline").isVisible(),"Pinned timeline is visible");
   assert.ok(await page.locator("#pinnedActions").isVisible(),"Bottom dock is visible in fullscreen pinned mode");
-  assert.equal(await page.locator("#pinTemplateSelect option").count(),3,
-   "Pinned selector preserves the two existing favorites plus genuine reverse commute");
+  assert.deepEqual((await page.locator("#pinTemplateSelect option").evaluateAll(els=>els.map(e=>e.value))).sort(),
+   ["monika-260","home-citronella-260","monika-home-to-office","family-home-to-david-anna","family-david-anna-to-home"].sort(),
+   "Pinned selector preserves all five approved templates, including both family directions");
   assert.equal(await page.locator("#reverseBtn").isVisible(),false,
    "Citronella walk-only favorite is not incorrectly mapped to a reverse work commute");
   await page.screenshot({path:path.join(output,device+"-home-pinned.png"),fullPage:true});
