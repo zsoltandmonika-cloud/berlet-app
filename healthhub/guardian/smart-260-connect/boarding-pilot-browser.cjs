@@ -52,7 +52,7 @@ async function check(browser,base,device){
  const context=await browser.newContext({viewport:device==="mobile"?{width:412,height:915}:{width:1280,height:800},hasTouch:device==="mobile",isMobile:device==="mobile",serviceWorkers:"block"});
  await setup(context,base);
  const page=await context.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));
- page.on("dialog",d=>d.accept());
+ page.on("dialog",d=>{errors.push("Unexpected confirmation dialog: "+d.message());d.dismiss()});
  const url=base+"healthhub/guardian/tests/boarding-fixture";
  const button=page.locator("#qlSmartMatchBoardingPreviewV1");
  try{
@@ -156,7 +156,7 @@ async function checkCompact(browser,base){
  for(const [width,height] of [[412,915],[360,800]]){
   const context=await browser.newContext({viewport:{width,height},hasTouch:true,isMobile:true,deviceScaleFactor:2.625,serviceWorkers:"block"});
   await setup(context,base);
-  const page=await context.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));page.on("dialog",d=>d.accept());
+  const page=await context.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));page.on("dialog",d=>{errors.push("Unexpected confirmation dialog: "+d.message());d.dismiss()});
   try{
    await page.goto(base+"healthhub/guardian/tests/boarding-fixture?fixture=compact");
    await page.locator("#guardianSmartMatchMicroV1").waitFor();

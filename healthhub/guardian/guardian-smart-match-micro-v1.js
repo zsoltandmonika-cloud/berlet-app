@@ -317,7 +317,6 @@
     const profile=d.documentElement.dataset.guardianProfile;
     const active=readBoarding(profile);
     if(active){
-     if(!w.confirm("Visszavonod a felszállás megerősítését?"))return;
      saveBoarding(profile,null);
     }else{
      const x=boardingCandidate;
