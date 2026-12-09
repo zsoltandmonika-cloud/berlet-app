@@ -128,5 +128,5 @@ html[data-guardian-profile="z"] .fg-comfort-v1 .fg-destination .fg-image{filter:
   if(!label){label=d.createElement("span");label.className="fg-board-label";boarding.append(label)}
   label.textContent=engaged?"Leszállás":"Felszállás";
  }
- w.HH_GUARDIAN_COMFORT_PREVIEW_V1=Object.freeze({render,vehicleAsset});
+ w.HH_GUARDIAN_COMFORT_PREVIEW_V1=Object.freeze({render:args=>{try{render(args)}catch(_){if(args?.panel)inactive(args.panel,args.boarding)}},vehicleAsset});
 })(window,document);
