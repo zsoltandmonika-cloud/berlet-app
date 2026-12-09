@@ -108,6 +108,20 @@ html[data-sho-quiet-luxury="on"][data-fh-profile="m"] body .fh-shell{
 html[data-sho-quiet-luxury="on"] body[data-lp-module="family"]{
  background-color:var(--fh-bg)!important;
 }
+
+/* V1073 · Golden task title and semantic direction icon. No flashing. */
+html[data-sho-quiet-luxury="on"] body .fh-shell .fh-card .fh-cardtop h2{
+ font-size:20px!important;font-weight:800!important;line-height:1.28!important;
+ color:var(--fh-highlight)!important;text-shadow:0 0 7px color-mix(in srgb,var(--fh-glow) 28%,transparent);
+ min-width:0;white-space:normal!important;overflow-wrap:anywhere!important;
+}
+html[data-sho-quiet-luxury="on"][data-fh-task-direction="incoming"]{--fh-task-direction-color:#70D99A}
+html[data-sho-quiet-luxury="on"][data-fh-task-direction="outgoing"]{--fh-task-direction-color:#F4C76A}
+html[data-sho-quiet-luxury="on"][data-fh-task-direction="both"]{--fh-task-direction-color:#F16C78}
+html[data-sho-quiet-luxury="on"] body[data-sh9-golden-unified="on"] .fh-shell #sh9UnifiedGlassDockV34 #sh9TasksGolden .sh9-global-dock-icon{
+ stroke:var(--fh-task-direction-color,var(--fh-primary))!important;
+ filter:drop-shadow(0 0 3px color-mix(in srgb,var(--fh-task-direction-color,var(--fh-primary)) 55%,transparent))!important;
+}
 </style>
 </head><body data-lp-v2="on" data-lp-module="family">
 <main class="fh-shell" data-batch-role="shell">
@@ -231,7 +245,7 @@ html[data-sho-quiet-luxury="on"] body[data-lp-module="family"]{
 <script src="../../healthhub/central-vault/config.js?v=785-family-live-publishable"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.2/dist/umd/supabase.min.js"></script>
 <script defer src="../../healthhub/guardian/guardian-native-auth-v1063.js?v=1063-pkce-external-browser"></script>
-<script defer src="./family-tasks-v880.js?v=1069-hero-layer&smartList=2-direct-click&priorityOrder=1"></script>
+<script defer src="./family-tasks-v880.js?v=1069-hero-layer&smartList=2-direct-click&priorityOrder=1&taskDirection=1073"></script>
 
 <script defer src="./family-notifier-v880.js?v=920-sticky-status-note"></script>
 <script defer src="/berlet-app/sh9/shared/sh9-golden-controls-v1.js?v=934-unified-glass-dock&notv=20261122"></script>
@@ -259,13 +273,16 @@ html[data-sho-quiet-luxury="on"] body[data-lp-module="family"]{
   if(back.hidden===ready)back.hidden=!ready;
   if(ready){if(d.body.dataset.fhHeroBack!=='on')d.body.dataset.fhHeroBack='on'}else delete d.body.dataset.fhHeroBack;
   const en=d.getElementById('sh9LanguageSwitchV1')?.querySelector('[data-sh9-lang="en"]')?.getAttribute('aria-pressed')==='true';
+  const task=d.getElementById('sh9TasksGolden'),direction=root.dataset.fhTaskDirection;
+  const labels=en?{incoming:'Incoming active tasks',outgoing:'Outgoing active tasks',both:'Incoming and outgoing active tasks',none:'No active task transfers'}:{incoming:'Bejövő aktív feladat',outgoing:'Kimenő aktív feladat',both:'Bejövő és kimenő aktív feladat',none:'Nincs aktív átadott feladat'};
+  if(task){const description=enabled?labels[direction]:null;if(description){if(task.getAttribute('aria-description')!==description)task.setAttribute('aria-description',description)}else task.removeAttribute('aria-description')}
   const label=en?'Back':'Vissza';
   if(back.lastElementChild.textContent!==label)back.lastElementChild.textContent=label;
   if(back.getAttribute('aria-label')!==label)back.setAttribute('aria-label',label);
  }
  function schedule(){if(!pending){pending=true;requestAnimationFrame(sync)}}
  back.addEventListener('click',()=>d.getElementById('fhNavBack')?.click());
- new MutationObserver(schedule).observe(root,{attributes:true,attributeFilter:['data-sho-quiet-luxury','data-fh-profile']});
+ new MutationObserver(schedule).observe(root,{attributes:true,attributeFilter:['data-sho-quiet-luxury','data-fh-profile','data-fh-task-direction']});
  new MutationObserver(schedule).observe(d.body,{childList:true,subtree:true,attributes:true,attributeFilter:['data-ql-dock-role','data-ql-canonical-dock','aria-pressed']});
  window.addEventListener('pageshow',schedule);window.addEventListener('sh9:languagechange',schedule);schedule();
 })();

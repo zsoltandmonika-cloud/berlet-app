@@ -84,3 +84,23 @@ test('V1069: dedicated hero art, original fallback and Buddy layer remain distin
  assert.match(html,/!p\.has\('shoTheme'\)&&!localStorage\.getItem\('sho-quiet-luxury-theme-v1'\)/);
  assert.ok(require('node:fs').existsSync(require('node:path').resolve(__dirname,'../../sh9/family-hub/assets/family-tasks-hero-rose-gold-v1068.webp')));
 });
+
+test('V1073 task direction respects current profile, active status, hidden tasks and self assignments',()=>{
+ const begin=ui.indexOf('function taskDirectionV1073('),end=ui.indexOf('function setStats(){',begin);
+ assert.ok(begin>=0&&end>begin);
+ const direction=vm.runInNewContext(ui.slice(begin,end)+';taskDirectionV1073');
+ const incoming={id:1,creator_profile:'monika',assigned_profile:'zsolt',status:'todo'};
+ const outgoing={id:2,creator_profile:'zsolt',assigned_profile:'monika',status:'progress'};
+ const own={id:3,creator_profile:'zsolt',assigned_profile:'zsolt',status:'todo'};
+ const agent={id:4,creator_profile:'zsolt',assigned_profile:'zsolt',assigned_agent:'lena',status:'todo'};
+ assert.equal(direction([incoming],new Set(),'zsolt'),'incoming');
+ assert.equal(direction([outgoing],new Set(),'zsolt'),'outgoing');
+ assert.equal(direction([incoming,outgoing],new Set(),'zsolt'),'both');
+ assert.equal(direction([incoming,outgoing],new Set(['1']),'zsolt'),'outgoing');
+ assert.equal(direction([{...incoming,status:'done'},{...outgoing,status:'failed'},own],new Set(),'zsolt'),'none');
+ assert.equal(direction([incoming],new Set(),'monika'),'outgoing');
+ assert.equal(direction([agent],new Set(),'zsolt'),'outgoing');
+ assert.match(html,/taskDirection=1073/);
+ assert.match(html,/font-size:20px!important;font-weight:800!important/);
+ assert.match(html,/data-fh-task-direction="both"\]\{--fh-task-direction-color:#F16C78/);
+});

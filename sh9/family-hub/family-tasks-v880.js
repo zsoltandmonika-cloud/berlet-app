@@ -33,8 +33,10 @@ function announce(t){
  // Errors and actionable warnings remain visible to the user.
  status.classList.toggle('is-alert',/adathiba|hiba:|nem sikerült|offline|hiányzó kapcsolat|jelentkezz be|nincs hozzáférés|nem engedélyezett|próbáld újra/i.test(String(t)));
 }
+let fhDirectionLoadedFor='';
 function profileUi(){
  const me=self();
+ if(fhDirectionLoadedFor!==me||!user||!authorized.includes(me))delete d.documentElement.dataset.fhTaskDirection;
  d.documentElement.dataset.fhProfile=me==='monika'?'m':'z';
  $('fhProfileAvatar').src=imgFor(me);$('fhProfileName').textContent=label(me);
  if(selected!=='lena'&&!['zsolt','monika'].includes(selected))selected=me;
@@ -53,7 +55,17 @@ function isSmartListAssignment(t){
  const name=String(t.title).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
  return /\b(?:bevasarlo|bevasarlasi)\s*lista\b/.test(name)||/\bsmart\s*list(?:a)?\b/.test(name);
 }
+/* V1073: reuse already authorized task data; own personal tasks are not transfers. */
+function taskDirectionV1073(records,hidden,me){
+ const active=records.filter(t=>!hidden.has(String(t.id))&&(t.status==='todo'||t.status==='progress'));
+ const incoming=active.some(t=>t.assigned_profile===me&&!t.assigned_agent&&t.creator_profile!==me);
+ const outgoing=active.some(t=>t.creator_profile===me&&(t.assigned_profile!==me||!!t.assigned_agent));
+ return incoming&&outgoing?'both':incoming?'incoming':outgoing?'outgoing':'none';
+}
 function setStats(){
+ const me=self();
+ if(user&&authorized.includes(me)&&fhDirectionLoadedFor===me)d.documentElement.dataset.fhTaskDirection=taskDirectionV1073(tasks,hiddenTasks,me);
+ else delete d.documentElement.dataset.fhTaskDirection;
  const mine=tasks.filter(t=>t.assigned_profile===self()&&!t.assigned_agent&&!hiddenTasks.has(String(t.id)));
  // Hero Buddy represents the same active-profile tasks as the KPI counters.
  const buddy=$('fhHeroBuddyV1067');
@@ -501,16 +513,19 @@ async function fetchData(){
  if(!api||!user)return;
  if(loading){fetchAgain=true;return}
  loading=true;
+ const requestedProfile=self();
  const thirty=new Date(Date.now()-30*864e5).toISOString();
  const result=await Promise.all([
   api.from(TABLE).select('id,title,details,category,creator_profile,assigned_profile,assigned_agent,status,due_at,completed_at,closed_at,reaction,stars,revision,created_at,updated_at,status_note').order('updated_at',{ascending:false}).limit(150),
   api.from(LOG).select('id,task_id,event_type,actor_profile,recipient_profile,title_snapshot,previous_value,current_value,created_at').gte('created_at',thirty).order('id',{ascending:false}).limit(120),
-  api.from(HIDDEN_LOG).select('log_id').eq('profile_key',self()).limit(1500),
-  api.from(HIDDEN_TASK).select('task_id').eq('profile_key',self()).limit(1500)
+  api.from(HIDDEN_LOG).select('log_id').eq('profile_key',requestedProfile).limit(1500),
+  api.from(HIDDEN_TASK).select('task_id').eq('profile_key',requestedProfile).limit(1500)
  ]);
  loading=false;lastFresh=Date.now();
  if(fetchAgain){fetchAgain=false;w.setTimeout(fetchData,300)}
  if(result.some(r=>r.error)){announce('Adathiba: '+result.find(r=>r.error).error.message);return}
+ if(requestedProfile!==self()||!user||!authorized.includes(requestedProfile)){delete d.documentElement.dataset.fhTaskDirection;return}
+ fhDirectionLoadedFor=requestedProfile;
  tasks=result[0].data||[];logs=result[1].data||[];
  hiddenLogs=new Set((result[2].data||[]).map(e=>String(e.log_id)));
  hiddenTasks=new Set((result[3].data||[]).map(e=>String(e.task_id)));
@@ -701,7 +716,7 @@ async function authSync(force=false){
    }
   }else{
    authenticatedFor='';subscribedFor='';
-   tasks=[];logs=[];hiddenTasks.clear();hiddenLogs.clear();setStats();render();
+   fhDirectionLoadedFor='';tasks=[];logs=[];hiddenTasks.clear();hiddenLogs.clear();setStats();render();
    if(liveChannel){api.removeChannel(liveChannel);liveChannel=null}
   }
  })();
@@ -798,7 +813,7 @@ function wire(){
   w.localStorage.setItem('hh-profile',next==='monika'?'m':'z');
   // v916: manual profile switching must bypass the v915 auth/ACL fast path.
   // Update the visible identity now, then fetch profile-scoped hidden tasks/history.
-  selected=next;showHidden=false;profileUi();
+  fhDirectionLoadedFor='';selected=next;showHidden=false;profileUi();
   w.dispatchEvent(new CustomEvent('hh-family-profile-changed'));
   authSync(true);
  });
@@ -835,7 +850,7 @@ function wire(){
    if(error)throw error;
   }catch(e){announce('Belépési hiba: '+String(e?.message||'kapcsolat').slice(0,130))}
  });
- w.addEventListener('storage',e=>{if(e.key==='hh-profile'){showHidden=false;authSync(true)}});
+ w.addEventListener('storage',e=>{if(e.key==='hh-profile'){fhDirectionLoadedFor='';delete d.documentElement.dataset.fhTaskDirection;showHidden=false;authSync(true)}});
  d.addEventListener('visibilitychange',refreshWhenForeground);
  w.addEventListener('focus',refreshWhenForeground);
  w.addEventListener('pageshow',e=>{if(e.persisted)refreshWhenForeground()});
