@@ -84,6 +84,29 @@
   const tramTime=d.createElement("span");
   tramCopy.append(tramLine,tramTime);
   tram.append(tramIcon,tramCopy);
+  // Keep the existing dimensions; STEP 4 will place this image in its approved 50/50 cell.
+  const destinationArt=d.createElement("span");
+  destinationArt.className="hh-smm-destination-art-v1";
+  destinationArt.hidden=true;
+  destinationArt.style.cssText="flex:0 1 36px;width:36px;max-width:36px;height:30px;min-width:0;align-items:center;justify-content:center;overflow:hidden";
+  const destinationImage=d.createElement("img");
+  destinationImage.alt="";destinationImage.decoding="async";
+  destinationImage.style.cssText="display:block;width:100%;height:100%;object-fit:contain";
+  destinationArt.append(destinationImage);
+  tram.append(destinationArt);
+  function paintDestinationArt(profile,routeId){
+   const model=w.HH_SMART_MATCH_DESTINATION_ART_V1?.selectDestinationArt(profile,routeId);
+   if(!model){destinationArt.hidden=true;delete destinationArt.dataset.kind;delete destinationArt.dataset.key;destinationImage.removeAttribute("src");destinationImage.alt="";return;}
+   const key=profile+"|"+model.asset;
+   if(destinationArt.dataset.key===key)return;
+   destinationArt.hidden=true;
+   destinationArt.dataset.key=key;destinationArt.dataset.kind=model.kind;
+   destinationArt.title=model.label;destinationImage.alt=model.label;
+   destinationImage.style.filter=model.palette==="silver"?"grayscale(1)":"none";
+   destinationImage.onload=()=>{if(destinationArt.dataset.key===key&&destinationImage.naturalWidth)destinationArt.hidden=false};
+   destinationImage.onerror=()=>{if(destinationArt.dataset.key===key)destinationArt.hidden=true};
+   destinationImage.src="/berlet-app/healthhub/guardian/assets/smart-match-destinations/"+model.asset;
+  }
   core.append(tram);
   const foot=d.createElement("div");
   foot.className="hh-smm-foot-v2";
@@ -163,6 +186,7 @@
    display.href=ROUTE_HOME+"?profile="+x.profile+"&pinned=1&id="+encodeURIComponent(x.routeId);
    tram.hidden=false;tram.dataset.available="on";
    paintVehicleArt(x.mode);
+   paintDestinationArt(x.profile,x.routeId);
    tram.dataset.vehicleMode=x.mode;tram.dataset.line=x.line;
    tramLine.textContent=x.line;tramTime.textContent=x.time;
    tram.title=x.line+" · kézzel megerősített felszállás · eredeti célidő";
@@ -230,7 +254,7 @@
    const qlOn=d.documentElement.dataset.shoQuietLuxury==="on";
    const engaged=qlOn?readBoarding(profile):null;
    boardingCandidate=null;delete display.dataset.boardingEngaged;
-   if(!source){display.dataset.sourceMissing="on";reverse.hidden=true;tram.hidden=true;delete tram.dataset.vehicleMode;paintBoarding(null,engaged);showEngagedPreview(engaged);return;}
+   if(!source){paintDestinationArt(null,null);display.dataset.sourceMissing="on";reverse.hidden=true;tram.hidden=true;delete tram.dataset.vehicleMode;paintBoarding(null,engaged);showEngagedPreview(engaged);return;}
    delete display.dataset.sourceMissing;
    const ql=d.documentElement.dataset.shoQuietLuxury==="on";
    const expected=d.documentElement.dataset.guardianProfile;
@@ -302,10 +326,12 @@
    display.dataset.tramConnection=(ql?nextReady:showTram)?"on":"off";
    if(nextReady){
     paintVehicleArt(mode);
+    paintDestinationArt(expected,routeId);
     tram.dataset.vehicleMode=mode;tram.dataset.line=nextLine;tramLine.textContent=nextLine;tramTime.textContent=nextTime;
     tram.setAttribute("aria-label",names[mode]+" "+nextLine+", következő indulás "+nextTime);
     tram.title=names[mode]+" "+nextLine+" · "+nextTime+" · Smart Match szerinti következő indulás";
    }else{
+    paintDestinationArt(null,null);
     if(tram.dataset.vehicleMode){delete tramIcon.dataset.artKey;delete tramIcon.dataset.artKind;tramIcon.title="";tramIcon.innerHTML=originalTramIcon;}
     delete tram.dataset.vehicleMode;
     tramLine.textContent=!ql&&showTram?connection[1]:!ql&&reserve?"–":"";

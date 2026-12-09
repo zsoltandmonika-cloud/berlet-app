@@ -1,0 +1,6 @@
+"use strict";
+const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
+const {selectDestinationArt:select}=require("../guardian/guardian-smart-match-destination-art-v1.js");
+const cases=[["m","monika-260","home"],["m","monika-home-to-office","office"],["m","home-citronella-260","office"],["z","zsolt-home-to-morgan-stanley","office"],["z","zsolt-morgan-stanley-to-home","home"],["m","zsolt-morgan-stanley-to-home",null],["z","monika-260",null],["z","zsolt-home-to-david-anna",null],["m","family-david-anna-to-home","home"],["z","zsolt-david-anna-to-home","home"],["m","unknown",null],["__proto__","__proto__",null]];
+for(const [profile,id,expected] of cases)test(profile+" "+id,()=>assert.equal(select(profile,id)?.kind||null,expected));
+test("Original Rosegold asset and Silver palette use the exact same illustration",()=>{const m=select("m","monika-260"),z=select("z","zsolt-morgan-stanley-to-home");assert.equal(m.asset,z.asset);assert.equal(m.palette,"rosegold");assert.equal(z.palette,"silver");for(const name of ["home-rosegold.webp","office-rosegold.webp"]){const bytes=fs.readFileSync(path.resolve(__dirname,"../guardian/assets/smart-match-destinations",name));assert.equal(bytes.subarray(0,4).toString(),"RIFF");assert.equal(bytes.subarray(8,12).toString(),"WEBP")}});

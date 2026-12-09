@@ -13,7 +13,7 @@ const releaseFlag=main.match(/<html\b[^>]*\bdata-smart-match-boarding="on"/)?.[0
 assert.ok(releaseFlag,"release candidate enables the normal Family Guard page");
 const shell='<html lang="hu" data-smart-match-boarding="on" data-guardian-profile="m" data-sho-quiet-luxury="on" data-sho-theme-scope="familyGuard" data-ql-family-ready="on" data-hh-device-pack-live-v1056="on"><head><meta name="viewport" content="width=device-width,initial-scale=1">'+boardingCss+'<style>body{margin:0;background:#34232b;color:#fff;font:14px system-ui}.shell{max-width:560px;margin:auto}.guardian-hero{padding:10px}#guardianDevicePackLogoV1054{position:relative;min-height:145px;border:1px solid #bc8496;border-radius:12px;padding:8px 48px;text-align:center}#guardianSmartMatchMicroV1{color:inherit;text-decoration:none;display:block}.hh-smm-core-v2,.hh-smm-foot-v2{display:grid;gap:4px}.hh-smm-tram-v3{display:flex;justify-content:center;align-items:center;gap:4px}.hh-smm-tram-icon-v3 svg{width:24px;height:24px}.hh-smm-tram-copy-v3{display:flex;gap:8px}[hidden]{display:none!important}</style></head><body><main class="shell" data-hh-skin="lena-premium"><div class="guardian-hero"><div id="guardianTrioV845"><div id="guardianDevicePackLogoV1054" data-live-logo-v1056="ready"></div></div></div></main>';
 const basePath="/berlet-app/healthhub/guardian/";
-const fixture=mode=>shell+(mode==="native"?'<section id="hhTransitPanel"></section><script type="module" src="'+basePath+'guardian-smart-match-pin-v1.mjs"></script>':'<section id="hhTransitPanel"><a id="hhSmartMatchPinV1"><small class="hh-smart-match-pin-label"></small><strong id="hhSmartMatchPinTimeV1"></strong><span id="hhSmartMatchPinNoteV1"></span></a></section>')+'<script defer src="'+basePath+'guardian-smart-match-vehicle-art-v1.js"></script><script defer src="'+basePath+'guardian-smart-match-micro-v1.js"></script></body></html>';
+const fixture=mode=>shell+(mode==="native"?'<section id="hhTransitPanel"></section><script type="module" src="'+basePath+'guardian-smart-match-pin-v1.mjs"></script>':'<section id="hhTransitPanel"><a id="hhSmartMatchPinV1"><small class="hh-smart-match-pin-label"></small><strong id="hhSmartMatchPinTimeV1"></strong><span id="hhSmartMatchPinNoteV1"></span></a></section>')+'<script defer src="'+basePath+'guardian-smart-match-vehicle-art-v1.js"></script><script defer src="'+basePath+'guardian-smart-match-destination-art-v1.js"></script><script defer src="'+basePath+'guardian-smart-match-micro-v1.js"></script></body></html>';
 const server=http.createServer((req,res)=>{
  const u=new URL(req.url,"http://localhost");
  if(u.pathname===basePath+"tests/boarding-fixture"){res.writeHead(200,{"Content-Type":"text/html; charset=utf-8"});res.end(fixture(u.searchParams.get("fixture")));return}
@@ -55,6 +55,8 @@ async function check(browser,base,device){
   assert.equal(await button.count(),0,"dedicated transit page has no boarding control");
   await page.goto(url);
   await publish(page,"bus","260");await button.waitFor({state:"visible"});
+  await page.locator(".hh-smm-destination-art-v1").waitFor({state:"visible"});
+  assert.equal(await page.locator(".hh-smm-destination-art-v1").getAttribute("data-kind"),"office");
   for(const [mode,line,status,color] of records){
    await publish(page,mode,line);
    await button.waitFor({state:"visible"});
