@@ -82,6 +82,27 @@
   reverse.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();if(!reverse.hidden&&!reverse.disabled)w.dispatchEvent(new Event("hh-smart-match-quick-reverse-v1"))});
   host.appendChild(reverse);
 
+  // Step 2: opt-in, presentation-only boarding control. Disabled until
+  // explicit Journey Engagement is implemented; never dispatch boarding.
+  const boardingPreview=new URL(w.location.href).searchParams.get("boardingPreview")==="1";
+  const boarding=boardingPreview?d.createElement("button"):null;
+  if(boarding){
+   boarding.id="qlSmartMatchBoardingPreviewV1";
+   boarding.type="button";boarding.disabled=true;boarding.hidden=true;
+   boarding.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="12" height="16" rx="3"/><path d="M5.5 6h7v6h-7zM3 14h12M6 19v2m6-2v2M22 11h-5m2-3-3 3 3 3"/></svg>';
+   host.appendChild(boarding);
+  }
+  function updateBoardingPreview(ready,mode,line){
+   if(!boarding)return;
+   const modes={bus:"busz",tram:"villamos",hev:"HÉV"};
+   const show=ready&&Object.prototype.hasOwnProperty.call(modes,mode);
+   boarding.hidden=!show;
+   if(!show){delete boarding.dataset.vehicleMode;return}
+   boarding.dataset.vehicleMode=mode;
+   boarding.title="Felszálltam · "+line+" · "+modes[mode]+" (vizuális előnézet, még nem aktív)";
+   boarding.setAttribute("aria-label",boarding.title);
+  }
+
   host.classList.add("hh-smart-match-micro-active-v1");
   host.setAttribute("role","group");
   host.setAttribute("aria-label","Smart Match indulási információ és megnyitás");
@@ -106,7 +127,7 @@
   }
   function update(){
    const source=d.getElementById(SOURCE);
-   if(!source){display.dataset.sourceMissing="on";reverse.hidden=true;tram.hidden=true;delete tram.dataset.vehicleMode;return;}
+   if(!source){display.dataset.sourceMissing="on";reverse.hidden=true;tram.hidden=true;delete tram.dataset.vehicleMode;updateBoardingPreview(false,"","");return;}
    delete display.dataset.sourceMissing;
    const ql=d.documentElement.dataset.shoQuietLuxury==="on";
    const expected=d.documentElement.dataset.guardianProfile;
@@ -162,6 +183,7 @@
    const reserve=ql&&promote;
    const mode=source.dataset.nextVehicleMode||"",nextLine=source.dataset.nextVehicleLine||"",nextTime=source.dataset.nextVehicleTime||"";
    const nextReady=ql&&valid&&sameProfile&&["bus","tram","hev","subway","rail","trolleybus"].includes(mode)&&/^[0-9]{1,3}[A-Z]?$/.test(nextLine)&&/^(?:[01]?[0-9]|2[0-3]):[0-5][0-9]$/.test(nextTime);
+   updateBoardingPreview(nextReady,mode,nextLine);
    const names={bus:"busz",tram:"villamos",hev:"HÉV",subway:"metró",rail:"vonat",trolleybus:"trolibusz"};
    tram.hidden=ql?!nextReady:!(showTram||reserve);
    display.dataset.stableCommute=reserve?"on":"off";

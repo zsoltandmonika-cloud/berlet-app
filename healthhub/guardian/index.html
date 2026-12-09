@@ -798,6 +798,16 @@ html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"][data-ql-fam
  }
 }
 </style>
+<style id="guardian-smart-match-boarding-preview-v1">
+/* Opt-in visual QA only. Mirror quick reverse on the opposite edge.
+   No layout track, vehicle logic, storage, state or network changes. */
+#qlSmartMatchBoardingPreviewV1{display:none!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"][data-ql-family-ready="on"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"] .guardian-hero>#guardianTrioV845>#guardianDevicePackLogoV1054>#qlSmartMatchBoardingPreviewV1:not([hidden]){position:absolute!important;left:3px!important;top:51px!important;z-index:25!important;width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;display:grid!important;place-items:center!important;padding:0!important;margin:0!important;border:0!important;background:transparent!important;box-shadow:none!important;border-radius:8px;opacity:.95!important;cursor:default!important;pointer-events:none!important;color:var(--boarding-preview-color)!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"][data-ql-family-ready="on"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"] .guardian-hero>#guardianTrioV845>#guardianDevicePackLogoV1054>#qlSmartMatchBoardingPreviewV1[data-vehicle-mode="bus"]{--boarding-preview-color:#69c8ff}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"][data-ql-family-ready="on"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"] .guardian-hero>#guardianTrioV845>#guardianDevicePackLogoV1054>#qlSmartMatchBoardingPreviewV1[data-vehicle-mode="tram"]{--boarding-preview-color:#ffe05a}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"][data-ql-family-ready="on"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"] .guardian-hero>#guardianTrioV845>#guardianDevicePackLogoV1054>#qlSmartMatchBoardingPreviewV1[data-vehicle-mode="hev"]{--boarding-preview-color:#70d99a}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"][data-ql-family-ready="on"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"] .guardian-hero>#guardianTrioV845>#guardianDevicePackLogoV1054>#qlSmartMatchBoardingPreviewV1>svg{width:20px!important;height:20px!important;pointer-events:none;filter:drop-shadow(0 0 2px var(--boarding-preview-color))}
+</style>
 </head>
 <body>
 <div id="qlGuardianBootRecovery" role="status" hidden>Az új Family Guard felület nem indult el.<a id="qlGuardianBootOriginal">Original nézet megnyitása</a></div>
@@ -1511,7 +1521,7 @@ html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"][data-ql-fam
 <script defer src="./guardian-search-fixed-bottom-v1193.js?v=1194-sticky-screen-nav"></script>
 <script defer src="./guardian-search-screen-portal-v1195.js?v=1196-quick-unit"></script>
 <script defer src="/berlet-app/sh9/shared/sh9-language-bridge-v1.js?v=3-health-en-audit"></script>
-<script defer src="./guardian-smart-match-micro-v1.js?v=11-no-legacy-dependency&homeLabel=1&workLabel=1&departureFirst=1&busDelay=1&threeCol=1&statusPill=1&signed=1&vehicleMatch=1&twoLinePill=1&noStatusPill=1&tramBadge=3&ragLabels=2&tramResync=1&elasticCommute=1&quickReverse=1&nextVehicle=1"></script>
+<script defer src="./guardian-smart-match-micro-v1.js?v=11-no-legacy-dependency&homeLabel=1&workLabel=1&departureFirst=1&busDelay=1&threeCol=1&statusPill=1&signed=1&vehicleMatch=1&twoLinePill=1&noStatusPill=1&tramBadge=3&ragLabels=2&tramResync=1&elasticCommute=1&quickReverse=1&nextVehicle=1&boardingPreview=1"></script>
 <script type="module" src="./guardian-smart-match-pin-v1.mjs?v=20261207-ql-race-guard&smartLocation=4-family-pair&manualSync=2-foreground&autoRefresh=1&rag=1&locationTile=1&busDelay=1&inboundTram=1&tramResync=1&bothDirections5min=1&elasticCommute=1&stableRefresh=3-rollback&quickReverse=1&nextVehicle=1&elasticGuard=6"></script>
 <script async src="/berlet-app/sh9/shared/sho-refresh-sound-v1.js?v=1"></script>
 </body>
