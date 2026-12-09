@@ -112,11 +112,18 @@
     typeof x.routeTitle==="string"&&x.routeTitle.length<=120&&
     typeof x.time==="string"&&/^(?:[01]?[0-9]|2[0-3]):[0-5][0-9]$/.test(x.time));
   }
+  function transferCandidate(x,now){
+   if(x?.phase!=="transfer"||!Number.isSafeInteger(x.alightedAt)||x.alightedAt<x.confirmedAt||x.alightedAt>now)return null;
+   const next=plannedConnection(x.following,x.departMs,x.confirmedAt);
+   if(!next||!Object.prototype.hasOwnProperty.call(boardingNames,next.mode))return null;
+   return {profile:x.profile,routeId:x.routeId,routeTitle:x.routeTitle,mode:next.mode,line:next.line,departMs:next.ms,
+    time:new Intl.DateTimeFormat("hu-HU",{timeZone:"Europe/Budapest",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date(next.ms))};
+  }
   function readBoarding(profile){
    if(!boarding||!["m","z"].includes(profile))return null;
    let x=localBoarding.get(profile);
    if(x===undefined)try{x=JSON.parse(w.sessionStorage.getItem(boardingKey+profile)||"null")}catch(_){}
-   if(validBoarding(x,profile,Date.now()))return x;
+   if(validBoarding(x,profile,Date.now())&&(x.phase===undefined||x.phase==="engaged"||transferCandidate(x,Date.now())))return x;
    localBoarding.delete(profile);
    try{w.sessionStorage.removeItem(boardingKey+profile)}catch(_){}
    return null;
@@ -167,6 +174,33 @@
    display.setAttribute("aria-label",display.title);
    reverse.disabled=true;
   }
+  function showTransferPreview(x){
+   const next=transferCandidate(x,Date.now());
+   if(!next)return;
+   boardingCandidate=next;
+   display.dataset.boardingTransfer="on";
+   display.dataset.tramConnection="on";
+   display.dataset.status="ready";
+   display.dataset.urgency="unknown";
+   display.dataset.elastic="off";
+   route.textContent=next.routeTitle;
+   display.href=ROUTE_HOME+"?profile="+next.profile+"&pinned=1&id="+encodeURIComponent(next.routeId);
+   tram.hidden=false;tram.dataset.available="on";
+   if(tram.dataset.vehicleMode!==next.mode)tramIcon.innerHTML=vehicleIcons[next.mode]||vehicleIcons.rail;
+   tram.dataset.vehicleMode=next.mode;tram.dataset.line=next.line;
+   tramLine.textContent=next.line;tramTime.textContent=next.time;
+   tram.title=next.line+" · "+next.time+" · eredeti tervezett csatlakozás, nem élő adat";
+   tram.setAttribute("aria-label",tram.title);
+   busTime.textContent="–:–";time.textContent="–:–";busLabel.textContent="";departureLabel.textContent="";
+   transfer.hidden=true;display.dataset.departureDetail="on";
+   note.textContent=next.departMs<=Date.now()?"Lejárt tervidő · ellenőrizd":"Tervezett csatlakozás";
+   statusPill.hidden=false;statusPill.textContent="Átszállás";
+   display.querySelector(".hh-smm-source-v2").textContent="KÉZI LESZÁLLÁS";
+   display.title="Átszállás · "+tram.title+" · "+note.textContent;
+   display.setAttribute("aria-label",display.title);
+   reverse.disabled=true;
+   paintBoarding(next,null);
+  }
   if(boarding){
    boarding.id="qlSmartMatchBoardingPreviewV1";
    boarding.type="button";boarding.disabled=true;boarding.hidden=true;
@@ -175,14 +209,15 @@
     e.preventDefault();e.stopPropagation();
     const profile=d.documentElement.dataset.guardianProfile;
     const active=readBoarding(profile);
-    if(active){
+    if(active&&active.phase!=="transfer"){
      if(!w.confirm("Leszálltál a "+active.line+" jelzésű járműről?"))return;
-     saveBoarding(profile,null);
+     const transferRecord={...active,phase:"transfer",alightedAt:Date.now()};
+     saveBoarding(profile,transferCandidate(transferRecord,Date.now())?transferRecord:null);
      try{w.navigator.vibrate?.([20,25,40])}catch(_){}
     }else{
-     const x=boardingCandidate;
+     const x=active?.phase==="transfer"?transferCandidate(active,Date.now()):boardingCandidate;
      if(!x||x.profile!==profile||boarding.hidden||boarding.disabled)return;
-     const record={...x,confirmedAt:Date.now()};
+     const record={...x,phase:"engaged",confirmedAt:Date.now()};
      if(!validBoarding(record,profile,Date.now()))return;
      saveBoarding(profile,record);
      try{w.navigator.vibrate?.([20,25,40])}catch(_){}
@@ -218,8 +253,10 @@
    const source=d.getElementById(SOURCE);
    const profile=d.documentElement.dataset.guardianProfile;
    const qlOn=d.documentElement.dataset.shoQuietLuxury==="on";
-   const engaged=qlOn?readBoarding(profile):null;
-   boardingCandidate=null;delete display.dataset.boardingEngaged;
+   const record=qlOn?readBoarding(profile):null;
+   const engaged=record?.phase==="transfer"?null:record;
+   boardingCandidate=null;delete display.dataset.boardingEngaged;delete display.dataset.boardingTransfer;
+   if(record?.phase==="transfer"){showTransferPreview(record);return;}
    if(!source){display.dataset.sourceMissing="on";reverse.hidden=true;tram.hidden=true;delete tram.dataset.vehicleMode;paintBoarding(null,engaged);showEngagedPreview(engaged);return;}
    delete display.dataset.sourceMissing;
    const ql=d.documentElement.dataset.shoQuietLuxury==="on";
