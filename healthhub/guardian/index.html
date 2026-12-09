@@ -872,6 +872,23 @@ html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"][data-ql-fam
 #guardianSmartMatchMicroV1 .fg-sm-rag[data-urgency="amber"]{--fg-rag-top:#dab143;--fg-rag-mid:#9c680c;--fg-rag-dark:#644007;--fg-rag-rim:#ffe08a}
 #guardianSmartMatchMicroV1 .fg-sm-rag[data-urgency="red"]{--fg-rag-top:#df6268;--fg-rag-mid:#a72534;--fg-rag-dark:#66141d;--fg-rag-rim:#ff9a9e}
 #guardianSmartMatchMicroV1 .fg-sm-rag[hidden]{display:none!important}
+
+/* Premium dashboard card v3: actual art areas, no duplicated times, existing dashboard grid. */
+#guardianSmartMatchMicroV1>.fg-sm-symmetric-v1:not([hidden]){padding:2px 20px;grid-template-rows:16px 27px minmax(0,1fr) 18px;gap:2px}
+#guardianSmartMatchMicroV1 .fg-sm-route{font:800 15px/16px system-ui,sans-serif}
+#guardianSmartMatchMicroV1 .fg-sm-action-row,#guardianSmartMatchMicroV1 .fg-sm-action-row .fg-sm-pill,#guardianSmartMatchMicroV1 .fg-sm-action-slot{min-height:27px}
+#guardianSmartMatchMicroV1 .fg-sm-half.fg-sm-vehicle{grid-template-columns:minmax(0,1fr);padding:0 6px}
+#guardianSmartMatchMicroV1 .fg-sm-vehicle .fg-sm-data{display:none!important}
+#guardianSmartMatchMicroV1 .fg-sm-vehicle .fg-sm-art{grid-template-rows:minmax(0,1fr) 16px;justify-items:center;gap:1px}
+#guardianSmartMatchMicroV1 .fg-sm-destination{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);padding:0 4px;gap:2px}
+#guardianSmartMatchMicroV1 .fg-sm-data>strong{font-size:clamp(15px,4.4vw,20px)}
+#guardianSmartMatchMicroV1 .fg-sm-data>span{font-size:10px;white-space:normal;line-height:1.1}
+#guardianSmartMatchMicroV1 .fg-sm-vehicle-caption{border:1px solid var(--fg-sm-rim);border-radius:999px;background:linear-gradient(180deg,var(--fg-sm-top),var(--fg-sm-mid) 42%,var(--fg-sm-dark));box-shadow:inset 0 1px 2px #ffffff77,0 1px 3px #0009;color:#fff;font:800 10px/13px system-ui,sans-serif;padding:0 10px;box-sizing:border-box;letter-spacing:0;max-width:100%;white-space:nowrap;overflow:hidden}
+#guardianSmartMatchMicroV1 .fg-sm-summary{font-size:10px;gap:5px}
+#guardianSmartMatchMicroV1 .fg-sm-rag:not([hidden]){font-size:10px;line-height:14px;min-height:16px}
+@media(max-width:600px){
+ html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"][data-ql-family-ready="on"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"] .guardian-hero>#guardianTrioV845:has(#guardianSmartMatchMicroV1[data-symmetric="on"]){grid-template-rows:180px repeat(2,var(--sho-quick-unit-height))!important}
+}
 </style>
 </head>
 <body>
@@ -1586,10 +1603,10 @@ html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"][data-ql-fam
 <script defer src="./guardian-search-fixed-bottom-v1193.js?v=1194-sticky-screen-nav"></script>
 <script defer src="./guardian-search-screen-portal-v1195.js?v=1196-quick-unit"></script>
 <script defer src="/berlet-app/sh9/shared/sh9-language-bridge-v1.js?v=3-health-en-audit"></script>
-<script defer src="./guardian-smart-match-vehicle-art-v1.js?v=1"></script>
+<script defer src="./guardian-smart-match-vehicle-art-v1.js?v=2"></script>
 <script defer src="./guardian-smart-match-destination-art-v1.js?v=1"></script>
-<script defer src="./guardian-smart-match-micro-v1.js?v=11-no-legacy-dependency&homeLabel=1&workLabel=1&departureFirst=1&busDelay=1&threeCol=1&statusPill=1&signed=1&vehicleMatch=1&twoLinePill=1&noStatusPill=1&tramBadge=3&ragLabels=2&tramResync=1&elasticCommute=1&quickReverse=1&nextVehicle=1&boardingPreview=1&engagedPilot=1&boardingLock=1&boardingRelease=1&vehicleArt=1&destinationArt=1&symmetry=1&boardingAction=1&followingLeg=1&commuteTitle=1&artRag=2"></script>
-<script type="module" src="./guardian-smart-match-pin-v1.mjs?v=20261207-ql-race-guard&smartLocation=4-family-pair&manualSync=2-foreground&autoRefresh=1&rag=1&locationTile=1&busDelay=1&inboundTram=1&tramResync=1&bothDirections5min=1&elasticCommute=1&stableRefresh=3-rollback&quickReverse=1&nextVehicle=1&elasticGuard=6&boardingEpoch=1&boardingLock=1&boardingRelease=1&followingLeg=1&kolosyFirst=1"></script>
+<script defer src="./guardian-smart-match-micro-v1.js?v=11-no-legacy-dependency&homeLabel=1&workLabel=1&departureFirst=1&busDelay=1&threeCol=1&statusPill=1&signed=1&vehicleMatch=1&twoLinePill=1&noStatusPill=1&tramBadge=3&ragLabels=2&tramResync=1&elasticCommute=1&quickReverse=1&nextVehicle=1&boardingPreview=1&engagedPilot=1&boardingLock=1&boardingRelease=1&vehicleArt=1&destinationArt=1&symmetry=1&boardingAction=1&followingLeg=1&commuteTitle=1&artRag=2&premiumV3=1"></script>
+<script type="module" src="./guardian-smart-match-pin-v1.mjs?v=20261207-ql-race-guard&smartLocation=4-family-pair&manualSync=2-foreground&autoRefresh=1&rag=1&locationTile=1&busDelay=1&inboundTram=1&tramResync=1&bothDirections5min=1&elasticCommute=1&stableRefresh=3-rollback&quickReverse=1&nextVehicle=1&elasticGuard=6&boardingEpoch=1&boardingLock=1&boardingRelease=1&followingLeg=1&kolosyFirst=1&floor=1"></script>
 <script async src="/berlet-app/sh9/shared/sho-refresh-sound-v1.js?v=1"></script>
 </body>
 </html>

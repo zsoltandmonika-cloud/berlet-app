@@ -10,13 +10,13 @@ const Z_STORAGE="sh9-smart-match-templates-v1-z";
 const Z_ACTIVE="sh9-smart-match-active-pin-v1-z";
 const CITRONELLA_DEFAULT_APPLIED="hh-smart-match-citronella-default-v2-m";
 const FULL="/berlet-app/healthhub/guardian/smart-260-connect/";
-import {HOME as MONIKA_DEFAULT,DEFAULT as OFFICE_TO_HOME,REVERSE as HOME_TO_OFFICE,compute,bus260DirectionForTemplate,full260Timetable,pair260Connections} from "./smart-260-connect/core.mjs?v=20261208-elastic-commute";
+import {HOME as MONIKA_DEFAULT,DEFAULT as OFFICE_TO_HOME,REVERSE as HOME_TO_OFFICE,compute,bus260DirectionForTemplate,full260Timetable,pair260Connections} from "./smart-260-connect/core.mjs?v=20261209-floor";
 import {chooseLocation,routePair} from "./guardian-smart-location-family-v2.mjs?v=1";
 import {readDepartureFocus,focusKey} from "./smart-match-departure-focus-v1.mjs?v=1";
 import {selectSmartMatchDeparture} from "./smart-match-departure-retention-v1.mjs?v=6-elastic-guard";
 import {matchElasticPrediction} from "./smart-match-elastic-timing-v1.mjs?v=1";
-import {dist} from "./smart-260-connect/core.mjs?v=20261208-elastic-commute";
-import {BOARDING_KEY,readConfirmedLeg,boardingGraceCandidate,followingLeg,selectKolosyBoarding} from "./smart-match-boarding-lock-v1.mjs?v=3";
+import {dist} from "./smart-260-connect/core.mjs?v=20261209-floor";
+import {BOARDING_KEY,readConfirmedLeg,boardingGraceCandidate,followingLeg,selectKolosyBoarding} from "./smart-match-boarding-lock-v1.mjs?v=4";
 const HOST_ID="hhSmartMatchPinV1";
 const AUTO_KEY="sh9-smart-location-switch-v1-m";
 const SWITCH_ID="hhSmartLocationSwitchV1";
@@ -336,7 +336,7 @@ function setView({time,note,title,status,link,urgency="unknown",busStopId=null,b
  card.dataset.boardingLock=lock?(lock.exact?"exact-departure":"manual-leg"):"";
  if(lock){
   time=lock.time;status="ready";urgency="unknown";elastic=null;
-  next={mode:lock.mode,line:lock.line,ms:lock.departMs};
+  next={mode:lock.mode,line:lock.line,ms:lock.departMs,floor:lock.floor};
   following=lock.following;
   busStopId=lock.busStopId;busDeparture=lock.busScheduledMs;identity=lock;
   note=({bus:"Buszon vagy",tram:"Villamoson vagy",hev:"HÉV-en vagy"})[lock.mode];
@@ -348,6 +348,7 @@ function setView({time,note,title,status,link,urgency="unknown",busStopId=null,b
  }
  card.dataset.state=status||"idle";
  card.dataset.nextVehicleMode=status==="ready"&&next?next.mode:"";
+ card.dataset.nextVehicleFloor=status==="ready"&&next?.mode==="tram"&&["low","high"].includes(next.floor)?next.floor:"";
  card.dataset.nextVehicleLine=status==="ready"&&next?String(next.line):"";
  card.dataset.nextVehicleTime=status==="ready"&&next?clock(next.ms):"";
  card.dataset.nextVehicleEpoch=status==="ready"&&next&&Number.isSafeInteger(next.ms)?String(next.ms):"";
@@ -546,7 +547,9 @@ function renderClock(){
   following=followingLeg(journeyLegs,next,now);
   if(future.dir==="home"&&state.item.id==="monika-260"){
    const feeders=[...state.elasticInputs.values()].flatMap(x=>x.feeders||[]);
-   const kolosy=selectKolosyBoarding(now,{line:tramLine,mode:"tram",ms:tramDepartMs},feeders);
+   const matching=feeders.filter(f=>f.line===tramLine&&f.departMs===tramDepartMs);
+   const floors=[...new Set(matching.map(f=>f.floor||null))];
+   const kolosy=selectKolosyBoarding(now,{line:tramLine,mode:"tram",ms:tramDepartMs,floor:floors.length===1?floors[0]:null},feeders);
    next=kolosy;
    // Only the original verified matched 260 can be advertised as the onward leg.
    following=kolosy?.matched?followingLeg(journeyLegs,kolosy,now):null;

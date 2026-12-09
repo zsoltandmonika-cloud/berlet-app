@@ -23,7 +23,7 @@ export function readConfirmedLeg(record,profile,now){
   Number.isSafeInteger(record.busScheduledMs)&&Math.abs(record.departMs-record.busScheduledMs)<=7230000;
  const ident=exact&&typeof record.tripId==="string"&&record.tripId.length>0&&record.tripId.length<=160&&
   typeof record.vehicleId==="string"&&record.vehicleId.length>0&&record.vehicleId.length<=160;
- return {profile,mode:record.mode,line:record.line,time:record.time,departMs:record.departMs,confirmedAt:record.confirmedAt,
+ return {profile,mode:record.mode,line:record.line,floor:record.mode==="tram"&&["low","high"].includes(record.floor)?record.floor:null,time:record.time,departMs:record.departMs,confirmedAt:record.confirmedAt,
   routeId:record.routeId,routeTitle:record.routeTitle,exact:!!exact,
   busStopId:exact?record.busStopId:null,busScheduledMs:exact?record.busScheduledMs:null,
   tripId:ident?record.tripId:null,vehicleId:ident?record.vehicleId:null,following:confirmedFollowing(record,now)};
@@ -37,6 +37,6 @@ export function selectKolosyBoarding(now,matched,feeders){
  // All feeders come from compute()'s forward Kolosy -> transfer-stop trip scan.
  const valid=f=>f&&["17","19","41"].includes(f.line)&&f.mode==="tram"&&Number.isSafeInteger(f.ms)&&f.ms>=now;
  if(valid(matched))return {...matched,matched:true};
- const best=(feeders||[]).filter(f=>f&&f.mode==="tram").map(f=>({line:f.line,mode:f.mode,ms:f.departMs})).filter(valid).sort((a,b)=>a.ms-b.ms||Number(a.line==="41")-Number(b.line==="41"))[0];
+ const best=(feeders||[]).filter(f=>f&&f.mode==="tram").map(f=>({line:f.line,mode:f.mode,ms:f.departMs,floor:f.floor})).filter(valid).sort((a,b)=>a.ms-b.ms||Number(a.line==="41")-Number(b.line==="41"))[0];
  return best?{...best,matched:false}:null;
 }
