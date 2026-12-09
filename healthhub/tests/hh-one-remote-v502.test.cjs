@@ -16,27 +16,7 @@ const home=read(path.join(base,'index.html'));
 const digital=read(path.join(base,'digital-health/index.html'));
 assert.match(build,/applicationId = "hu.zsoltmonika.healthhubbridge"/);
 const ota=JSON.parse(read(path.join(base,'data/bridge-ota.json')));
-const expectedPatch=ota.version.split('.').map(Number);
-expectedPatch[2]++;
-const expectedMinor=ota.version.split('.').map(Number);
-expectedMinor[1]++;
-expectedMinor[2]=0;
-const expectedPatch2=ota.version.split('.').map(Number);
-expectedPatch2[2]+=2;
-const allowedCandidates=[expectedPatch.join('.'),expectedPatch2.join('.'),expectedMinor.join('.')];
-const publishedBuild='versionCode = '+ota.versionCode;
-const candidateBuild='versionCode = '+(ota.versionCode+1);
-const nextPilotBuild='versionCode = '+(ota.versionCode+2);
-const isPublished=build.includes(publishedBuild);
-// Two staged candidate patches may exist between separately approved signed OTA releases.
-const isCandidate=build.includes(candidateBuild)||build.includes(nextPilotBuild);
-const isExactPrivatePilot=ota.version==='0.15.2'&&ota.versionCode===29&&
- build.includes('versionName = "0.15.8"')&&build.includes('versionCode = 35');
-assert.ok(isPublished||isCandidate||isExactPrivatePilot,
- 'build must match signed baseline, next patch, or exact private signed 0.15.8 pilot');
-const allowedVersions=isPublished?[ota.version]:isExactPrivatePilot?['0.15.8']:allowedCandidates;
-assert.ok(allowedVersions.some(v=>build.includes('versionName = "'+v+'"')),
- 'app version name must match signed OTA baseline or its next patch/minor candidate');
+require('./ota-signed-baseline-contract.cjs').verifyPublishedBaseline(build,ota);
 const manifest=read(path.join(base,'android-bridge/app/src/main/AndroidManifest.xml'));
 const foreground=read(path.join(base,'android-bridge/app/src/main/res/drawable/ic_hh_one_foreground.xml'));
 const releaseCi=read(path.join(base,'../.github/workflows/healthhub-connect-ota-release.yml'));
