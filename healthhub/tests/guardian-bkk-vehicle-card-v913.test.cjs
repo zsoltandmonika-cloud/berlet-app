@@ -43,14 +43,16 @@ test('v913 uses existing verified/cache-bound authenticated BKK API and refreshe
  assert.match(edge,/if\(label\)entry\.vehicleLabel=label/);
  assert.match(edge,/feedCache/);assert.match(edge,/getUser\(token\)/);
  assert.doesNotMatch(read('bkk-live-map-v793.js'),/fetch\(|setInterval\(/);
- assert.match(read('index.html'),/914-mini-above-marker/);
- assert.match(read('guardian-transit-v791.js'),/914-mini-above-marker/);
+ assert.match(read('index.html'),/bkk-live-glass-v800\.css\?v=934-static-time-compare/);
+ assert.match(read('index.html'),/guardian-transit-v791\.js\?v=937-smart-match-fyi/);
+ assert.match(read('guardian-transit-v791.js'),/915-smart-delay-v1/);
+ assert.match(read('guardian-transit-v791.js'),/bkk-live-map-v793\.js/);
  assert.match(read('bkk-live-glass-v800.css'),/hh-bkk-vehicle-card-v913/);
 });
 
 test('v913.1 gives bus tram trolley metro HEV distinct SVG icons with original live-marker geometry',()=>{
  const cases=[['260','bus'],['17','tram'],['75','trolley'],['M2','metro'],['H5','hev']];
- const doc={createElement(tag){return {tag,style:{},attributes:{},children:[],setAttribute(k,v){this.attributes[k]=v},append(...kids){this.children.push(...kids)},appendChild(k){this.children.push(k)}}}};
+ const doc={createElement(tag){return {tag,style:{},dataset:{},attributes:{},children:[],setAttribute(k,v){this.attributes[k]=v},append(...kids){this.children.push(...kids)},appendChild(k){this.children.push(k)}}}};
  for(const [routeId,mode] of cases){
   const marker=live.makeMarkerElement(doc,{routeId,mode});
   assert.match(marker.className,new RegExp('hh-bkk-glass--'+mode));
@@ -60,6 +62,8 @@ test('v913.1 gives bus tram trolley metro HEV distinct SVG icons with original l
   assert.match(icon.innerHTML,/<svg/);
   assert.notEqual(icon.innerHTML,'');
   assert.equal(originalCapsule.children[2].textContent,routeId);
+  assert.equal(originalCapsule.children[3].dataset.delay,'unknown');
+  assert.equal(originalCapsule.children[3].textContent,'—');
  }
 });
 test('v913.1 no static automatic route popovers and phone-sized pink/blue glass',()=>{
@@ -73,7 +77,7 @@ test('v913.1 no static automatic route popovers and phone-sized pink/blue glass'
  assert.match(css,/data-guardian-profile="m"/);
  assert.match(css,/data-guardian-profile="z"/);
  assert.match(css,/hh-bkk-glass-icon-v800 svg/);
- assert.match(html,/v=914-mini-above-marker/);
+ assert.match(html,/bkk-live-glass-v800\.css\?v=934-static-time-compare/);
  assert.match(html,/v=913-static-no-auto-popup/);
 });
 

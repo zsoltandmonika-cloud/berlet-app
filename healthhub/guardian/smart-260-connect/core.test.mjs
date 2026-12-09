@@ -237,11 +237,11 @@ test("Smart Location reads only fresh, authorized native Monika fix near saved h
   "An unverified browser-origin fix cannot activate auto-switch");
 });
 
-test("home-to-office default uses three genuine tram lines and five minutes, without changing reverse route",()=>{
+test("home-to-office default uses three genuine tram lines and both commute directions use five minutes",()=>{
  assert.deepEqual(REVERSE.targetRoutes,["17","19","41"]);
  assert.equal(REVERSE.targetRoute,"17","Legacy single target remains compatible with editor");
  assert.equal(REVERSE.maxWaitMin,5);
- assert.equal(DEFAULT.maxWaitMin,3,"Office-to-home preference must remain unchanged");
+ assert.equal(DEFAULT.maxWaitMin,5,"Approved five-minute office-to-home transfer window");
  assert.equal(validConfig(REVERSE,data().routes),true);
 });
 test("home-to-office 19 and 41 both recover grey 260 departures using safe verified transfer",()=>{
