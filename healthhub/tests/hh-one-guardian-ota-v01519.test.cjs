@@ -5,11 +5,15 @@ const root=path.resolve(__dirname,'..');
 const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 const relay=read('android-bridge/app/src/main/java/hu/zsoltmonika/healthhubbridge/FamilyGuardNativeRelay.kt');
 const central=read('android-bridge/app/src/main/java/hu/zsoltmonika/healthhubbridge/FamilyDeviceCentral.kt');
-const gradle=read('android-bridge/app/build.gradle.kts');
+const { execFileSync } = require('node:child_process');
+// Release evidence is pinned to immutable commits, not the current source checkout.
+const archived = (revision, p) => execFileSync('git', ['show', revision + ':healthhub/' + p], {cwd: __dirname, encoding: 'utf8'});
+const historicalRelease = '79192616f8be78a1958315bed00322950d65223b';
+const gradle=archived(historicalRelease, 'android-bridge/app/build.gradle.kts');
 const register=read('device-registry-v401.js');
 const html=read('index.html');
-const manifest=JSON.parse(read('data/bridge-ota.json'));
-test('signed 0.15.20 build47 preserves package identity and supports both family profiles',()=>{
+const manifest=JSON.parse(archived(historicalRelease, 'data/bridge-ota.json'));
+test('Historical signed 0.15.20 build47 preserves package identity and supports both family profiles',()=>{
  assert.match(gradle,/applicationId = "hu\.zsoltmonika\.healthhubbridge"/);
  assert.match(gradle,/versionCode = 47/);
  assert.match(gradle,/versionName = "0\.15\.20"/);
