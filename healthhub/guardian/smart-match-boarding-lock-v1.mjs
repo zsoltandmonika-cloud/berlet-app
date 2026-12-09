@@ -19,7 +19,7 @@ export function readPlannedConnection(record,now){
  return {mode:l.mode,line:l.line,ms:l.ms};
 }
 export function readConfirmedLeg(record,profile,now){
- if(!record||!["m","z"].includes(profile)||record.profile!==profile||
+ if(!record||(record.phase!==undefined&&record.phase!=="engaged")||!["m","z"].includes(profile)||record.profile!==profile||
   !["bus","tram","hev"].includes(record.mode)||
   typeof record.line!=="string"||!(/^[0-9]{1,3}[A-Z]?$/.test(record.line)||(record.mode==="hev"&&/^H[0-9]{1,2}$/.test(record.line)))||
   !Number.isSafeInteger(record.confirmedAt)||record.confirmedAt>now||now-record.confirmedAt>=14400000||
@@ -40,4 +40,19 @@ export function readConfirmedLeg(record,profile,now){
 export function boardingGraceCandidate(now,entry,targetMs,next){
  if(entry?.dir!=="work"||!Number.isSafeInteger(targetMs)||now<targetMs||now>=targetMs+300000)return next;
  return {line:"260",mode:"bus",ms:targetMs};
+}
+
+// A transfer is a manually alighted leg, NOT a currently occupied vehicle.
+// Preserve only a connection from the original plan; it is never live evidence.
+export function readTransferLeg(record,profile,now){
+ if(record?.phase!=="transfer"||!Number.isSafeInteger(record.alightedAt)||
+  record.alightedAt<record.confirmedAt||record.alightedAt>now)return null;
+ const previous=readConfirmedLeg({...record,phase:"engaged"},profile,now);
+ if(!previous)return null;
+ const next=readPlannedConnection(record,record.alightedAt);
+ if(!next||!["bus","tram","hev"].includes(next.mode))return null;
+ return {phase:"transfer",profile,routeId:previous.routeId,routeTitle:previous.routeTitle,
+  mode:next.mode,line:next.line,departMs:next.ms,
+  time:new Intl.DateTimeFormat("hu-HU",{timeZone:"Europe/Budapest",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date(next.ms)),
+  alightedAt:record.alightedAt,stale:next.ms<=now};
 }
