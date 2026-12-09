@@ -204,7 +204,7 @@
    sq(".fg-sm-destination .fg-sm-data span").textContent=onboard?(followingLine?"Következő: "+followingLine:"Nincs ismert csatlakozás"):originTime?departureLabel.textContent:destination;
    if(onboard)sq(".fg-sm-destination .fg-sm-data").title=followingLine?"Rögzített menetrendi csatlakozás, nem élő adat":"Nincs ismert következő indulás";else sq(".fg-sm-destination .fg-sm-data").title="";
    const rag=sq(".fg-sm-rag");rag.textContent=statusPill.hidden?"":statusPill.textContent;rag.dataset.urgency=display.dataset.boardingEngaged==="on"?"green":display.dataset.urgency||"unknown";rag.hidden=!rag.textContent;
-   sq(".fg-sm-note").textContent=[note.textContent,!transfer.hidden?transfer.textContent:""].filter(Boolean).join(" · ");
+   sq(".fg-sm-note").textContent="";
    positionBoarding();
   }
   // Original-only logo is managed independently; modern presentation does not create it.

@@ -212,8 +212,19 @@ async function checkCompact(browser,base){
    await page.locator('.fg-sm-vehicle-images img[src$="bus-generic.webp"]').waitFor({state:"visible"});
    const busArt=await artGeometry();
    assert.equal(busArt.fit,"contain");
-   for(const [floor,label,file] of [["low","Új villamos","tram-modern-generic.webp"],["high","Régi villamos","tram-classic-generic.webp"],["","Villamos","tram-modern-generic.webp"]]){
-    await publish(page,"tram","19",{mode:"bus",line:"260",minutes:15},"m","monika-260",floor);
+   const buildingGeometry=()=>page.locator(".hh-smm-destination-art-v1 img").evaluate(e=>{
+    const f=document.querySelector(".fg-sm-vehicle .hh-smm-tram-icon-v3").getBoundingClientRect(),r=e.getBoundingClientRect();
+    const scale=Math.min(r.width/e.naturalWidth,r.height/e.naturalHeight);
+    return {visibleH:e.naturalHeight*scale,centerY:r.y+r.height/2-f.y,top:r.y,height:r.height,fit:getComputedStyle(e).objectFit};
+   });
+   await page.locator('.hh-smm-destination-art-v1 img[src$="home-lakokert-v2.webp"]').waitFor({state:"visible"});
+   const homeArt=await buildingGeometry();
+   assert.ok(Math.abs(busArt.visibleH-71)<=1,"bus height 71px");
+   assert.ok(Math.abs(homeArt.visibleH-71)<=1&&Math.abs(homeArt.centerY-busArt.centerY)<=1,"home artwork aligned at 71px "+JSON.stringify(homeArt));
+   console.log("HOME-ART-71-PASS",width,JSON.stringify(homeArt));
+   for(const [floor,label,file,line] of [["low","Új villamos","tram-modern-generic.webp","17"],["high","Régi villamos","tram-classic-generic.webp","19"],["high","Régi villamos","tram-classic-generic.webp","41"],["","Villamos","tram-modern-generic.webp","41"]]){
+    await publish(page,"tram",line,{mode:"bus",line:"260",minutes:15},"m","monika-260",floor);
+    await page.evaluate(()=>{document.querySelector("#hhSmartMatchPinNoteV1").textContent="Irodából 07:40 · 🚋 41 07:52 · Kolosy tér · hosszú átszállási részletek";window.dispatchEvent(new Event("hh-smart-match-pin-rendered-v1"))});
     await page.locator('.fg-sm-vehicle-images img[src$="'+file+'"]').waitFor({state:"visible"});
     assert.equal(await page.locator(".fg-sm-route").textContent(),"Work - Home");
     assert.equal(await page.locator(".fg-sm-vehicle-caption").textContent(),label);
@@ -222,6 +233,14 @@ async function checkCompact(browser,base){
     assert.ok(ragCenter===null||ragCenter<=1,"Work - Home RAG centered");
     assert.equal(await page.locator(".fg-sm-vehicle-images img").count(),1);
     const tramArt=await artGeometry();
+    await page.locator('.hh-smm-destination-art-v1 img[src$="office-korner-v2.webp"]').waitFor({state:"visible"});
+    const officeArt=await buildingGeometry();
+    assert.ok(Math.abs(tramArt.visibleH-71)<=1,"tram height 71px");
+    assert.ok(Math.abs(officeArt.visibleH-71)<=1&&Math.abs(officeArt.centerY-tramArt.centerY)<=1,"office artwork aligned at 71px "+JSON.stringify(officeArt));
+    assert.equal(await page.locator(".fg-sm-note").textContent(),"","long note not copied into compact footer");
+    assert.equal(await page.locator(".hh-smm-note-v1").isVisible(),false);
+    assert.equal(await page.locator(".hh-smm-transfer-v2").isVisible(),false);
+    console.log("OFFICE-ART-71-PASS",width,line,JSON.stringify(officeArt));
     for(const k of ["frameW","frameH","centerX","centerY","visibleH","captionY"])assert.ok(Math.abs(busArt[k]-tramArt[k])<=1,"bus and tram same "+k+": "+JSON.stringify({busArt,tramArt}));
     assert.equal(tramArt.fit,"contain");
     console.log("VEHICLE-ALIGN-PASS",width,floor||"illustration",JSON.stringify({busArt,tramArt}));

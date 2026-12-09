@@ -4,6 +4,7 @@
 "use strict";
 const origin="https://zsoltandmonika-cloud.github.io/berlet-app";
 const checks=[
+ ["/healthhub/guardian/index.html","&artSize=7"],
  ["/healthhub/guardian/index.html","&vehicleAlign=6"],
  ["/healthhub/guardian/index.html","&ragCenter=1"],
  ["/healthhub/guardian/index.html","&originArt=5"],
