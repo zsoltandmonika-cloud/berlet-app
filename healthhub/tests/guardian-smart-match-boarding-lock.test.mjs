@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {readConfirmedLeg,boardingGraceCandidate,followingPlannedLeg,readPlannedConnection} from "../guardian/smart-match-boarding-lock-v1.mjs";
+import {readConfirmedLeg,boardingGraceCandidate,followingPlannedLeg,readPlannedConnection,readTransferLeg} from "../guardian/smart-match-boarding-lock-v1.mjs";
 const t=Date.parse("2026-12-09T06:52:00Z");
 const r={profile:"m",mode:"bus",line:"260",time:"07:52",departMs:t,confirmedAt:t,routeId:"monika-home-to-office",routeTitle:"260 · HOME - Work",busStopId:"007881",busScheduledMs:t-300000,tripId:"trip-a",vehicleId:"bus-a"};
 test("explicit bus confirmation survives scheduled departure and retains exact trip when known",()=>{
@@ -45,4 +45,31 @@ test("planned connection survives manual boarding without pretending to be live"
  assert.equal(readPlannedConnection({...r,following:{...following,line:"?"}},t),null);
  assert.equal(readPlannedConnection({...r,following:{...following,ms:t-1}},t),null);
  assert.equal(readPlannedConnection(r,t),null);
+});
+
+test("alighting changes to planned transfer, not occupied vehicle",()=>{
+ const following={mode:"tram",line:"19",ms:t+900000};
+ const record={...r,following,phase:"transfer",alightedAt:t+300000};
+ const a=readTransferLeg(record,"m",t+300000);
+ assert.equal(a.mode,"tram");assert.equal(a.line,"19");assert.equal(a.departMs,following.ms);
+ assert.equal(a.phase,"transfer");assert.equal(a.stale,false);
+ assert.equal(readConfirmedLeg(record,"m",t+300000),null);
+ assert.equal(a.vehicleId,undefined);assert.equal(a.tripId,undefined);
+ assert.equal(readTransferLeg(record,"z",t+300000),null);
+ assert.equal(readTransferLeg(record,"m",t+14400000),null);
+});
+test("missed planned connection remains explicitly stale, never live",()=>{
+ const following={mode:"tram",line:"19",ms:t+900000};
+ const record={...r,following,phase:"transfer",alightedAt:t+1000000};
+ const a=readTransferLeg(record,"m",t+1000000);
+ assert.equal(a.stale,true);assert.equal(a.line,"19");
+ assert.equal(readTransferLeg({...record,following:null},"m",t+1000000),null);
+ assert.equal(readTransferLeg({...record,alightedAt:t+1000001},"m",t+1000000),null);
+ assert.equal(readTransferLeg({...record,alightedAt:t-1},"m",t+1000000),null);
+});
+test("manual boarding of next leg does not inherit prior bus identity",()=>{
+ const following={mode:"tram",line:"19",ms:t+900000};
+ const a=readTransferLeg({...r,following,phase:"transfer",alightedAt:t+300000},"m",t+300000);
+ const b=readConfirmedLeg({profile:a.profile,mode:a.mode,line:a.line,time:a.time,departMs:a.departMs,routeId:a.routeId,routeTitle:a.routeTitle,phase:"engaged",confirmedAt:t+900000},"m",t+900000);
+ assert.equal(b.line,"19");assert.equal(b.exact,false);assert.equal(b.vehicleId,null);assert.equal(b.following,null);
 });
