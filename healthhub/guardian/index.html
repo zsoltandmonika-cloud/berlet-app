@@ -811,6 +811,39 @@ html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"][data-ql-fam
 html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"][data-ql-family-ready="on"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"] .guardian-hero>#guardianTrioV845>#guardianDevicePackLogoV1054>#guardianSmartMatchMicroV1[data-boarding-engaged="on"] .ql-smm-status:not([hidden]){background:linear-gradient(180deg,#52b732,#16751d 42%,#0a4616 85%,#247e22)!important;color:#f4ffef!important;border-color:#95ff7c!important;box-shadow:inset 0 1px 3px #a8ff7990,0 0 5px #63e75670!important}
 html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"][data-ql-family-ready="on"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"] .guardian-hero>#guardianTrioV845>#guardianDevicePackLogoV1054>#guardianSmartMatchMicroV1[data-boarding-engaged="on"] .ql-smm-status:not([hidden])::before{content:"✓"!important;font-size:13px;font-weight:900}
 </style>
+<style id="guardian-smart-match-symmetric-v1">
+/* Only the current Smart Match link's inner layout; host, hero, map and dock unchanged. */
+#guardianSmartMatchMicroV1>.fg-sm-symmetric-v1[hidden]{display:none!important}
+#guardianSmartMatchMicroV1>.fg-sm-symmetric-v1:not([hidden]){
+ display:grid!important;grid-template-columns:minmax(0,1fr);
+ grid-template-rows:minmax(12px,auto) minmax(20px,auto) minmax(0,1fr) minmax(11px,auto);
+ flex:1 1 auto;min-width:0;min-height:0;width:100%;height:100%;
+ gap:1px;box-sizing:border-box;overflow:hidden;text-align:center;
+ padding:1px 38px;color:var(--ql-text,#fff);font:650 10px/1.05 system-ui,sans-serif;
+ --fg-sm-top:#76868d;--fg-sm-mid:#43535c;--fg-sm-dark:#24323a;--fg-sm-rim:#d1dce3;
+}
+#guardianSmartMatchMicroV1>.fg-sm-symmetric-v1[data-mode="bus"],#guardianSmartMatchMicroV1>.fg-sm-symmetric-v1[data-mode="trolleybus"]{--fg-sm-top:#50bdf4;--fg-sm-mid:#14669c;--fg-sm-dark:#073553;--fg-sm-rim:#9ee6ff}
+#guardianSmartMatchMicroV1>.fg-sm-symmetric-v1[data-mode="tram"]{--fg-sm-top:#e7c96a;--fg-sm-mid:#9c7415;--fg-sm-dark:#54400d;--fg-sm-rim:#ffe27a}
+#guardianSmartMatchMicroV1>.fg-sm-symmetric-v1[data-mode="hev"]{--fg-sm-top:#53c77c;--fg-sm-mid:#167647;--fg-sm-dark:#083f28;--fg-sm-rim:#b9ffcf}
+#guardianSmartMatchMicroV1 .fg-sm-route{font:800 clamp(10px,3.3vw,16px)/1.1 system-ui,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;align-self:center}
+#guardianSmartMatchMicroV1 .fg-sm-pill{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;justify-self:center;align-self:center;width:min(100%,240px);min-height:20px;box-sizing:border-box;border:1px solid var(--fg-sm-rim);border-radius:16px;background:linear-gradient(180deg,var(--fg-sm-top),var(--fg-sm-mid) 42%,var(--fg-sm-dark));box-shadow:inset 0 1px 2px #ffffff65;color:#fff;font:850 clamp(12px,4vw,19px)/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;padding:2px 0}
+#guardianSmartMatchMicroV1 .fg-sm-pill>strong+strong{border-left:1px solid #ffffff80}
+#guardianSmartMatchMicroV1 .fg-sm-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));min-height:0;min-width:0;align-items:stretch;overflow:hidden}
+#guardianSmartMatchMicroV1 .fg-sm-half{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:center;min-width:0;min-height:0;gap:2px;padding:0 3px;box-sizing:border-box;overflow:hidden}
+#guardianSmartMatchMicroV1 .fg-sm-half+.fg-sm-half{border-left:1px solid color-mix(in srgb,var(--ql-highlight,#d8b8a7) 42%,transparent)}
+#guardianSmartMatchMicroV1 .fg-sm-art{display:grid;place-items:center;min-width:0;min-height:0;width:100%;height:100%;overflow:hidden}
+#guardianSmartMatchMicroV1 .fg-sm-art>span[hidden]{display:none!important}
+#guardianSmartMatchMicroV1 .fg-sm-art img{width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;display:block}
+#guardianSmartMatchMicroV1 .fg-sm-data{display:grid;align-content:center;min-width:0;gap:1px;overflow:hidden}
+#guardianSmartMatchMicroV1 .fg-sm-data>strong{font:850 clamp(12px,3.8vw,20px)/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+#guardianSmartMatchMicroV1 .fg-sm-data>span{font:650 clamp(7px,2.1vw,10px)/1.05 system-ui,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#guardianSmartMatchMicroV1 .fg-sm-summary{display:flex;align-items:center;justify-content:center;gap:4px;min-width:0;overflow:hidden;white-space:nowrap;font-size:9px;line-height:1.05}
+#guardianSmartMatchMicroV1 .fg-sm-summary>span{overflow:hidden;text-overflow:ellipsis}
+#guardianSmartMatchMicroV1 .fg-sm-rag{font-weight:850;flex:0 0 auto;max-width:100%}
+#guardianSmartMatchMicroV1 .fg-sm-rag[data-urgency="green"],#guardianSmartMatchMicroV1[data-boarding-engaged="on"] .fg-sm-rag{color:#a7f4b7}
+#guardianSmartMatchMicroV1 .fg-sm-rag[data-urgency="amber"]{color:#ffd27c}
+#guardianSmartMatchMicroV1 .fg-sm-rag[data-urgency="red"]{color:#ff9797}
+</style>
 </head>
 <body>
 <div id="qlGuardianBootRecovery" role="status" hidden>Az új Family Guard felület nem indult el.<a id="qlGuardianBootOriginal">Original nézet megnyitása</a></div>
@@ -1526,7 +1559,7 @@ html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"][data-ql-fam
 <script defer src="/berlet-app/sh9/shared/sh9-language-bridge-v1.js?v=3-health-en-audit"></script>
 <script defer src="./guardian-smart-match-vehicle-art-v1.js?v=1"></script>
 <script defer src="./guardian-smart-match-destination-art-v1.js?v=1"></script>
-<script defer src="./guardian-smart-match-micro-v1.js?v=11-no-legacy-dependency&homeLabel=1&workLabel=1&departureFirst=1&busDelay=1&threeCol=1&statusPill=1&signed=1&vehicleMatch=1&twoLinePill=1&noStatusPill=1&tramBadge=3&ragLabels=2&tramResync=1&elasticCommute=1&quickReverse=1&nextVehicle=1&boardingPreview=1&engagedPilot=1&boardingLock=1&boardingRelease=1&vehicleArt=1&destinationArt=1"></script>
+<script defer src="./guardian-smart-match-micro-v1.js?v=11-no-legacy-dependency&homeLabel=1&workLabel=1&departureFirst=1&busDelay=1&threeCol=1&statusPill=1&signed=1&vehicleMatch=1&twoLinePill=1&noStatusPill=1&tramBadge=3&ragLabels=2&tramResync=1&elasticCommute=1&quickReverse=1&nextVehicle=1&boardingPreview=1&engagedPilot=1&boardingLock=1&boardingRelease=1&vehicleArt=1&destinationArt=1&symmetry=1"></script>
 <script type="module" src="./guardian-smart-match-pin-v1.mjs?v=20261207-ql-race-guard&smartLocation=4-family-pair&manualSync=2-foreground&autoRefresh=1&rag=1&locationTile=1&busDelay=1&inboundTram=1&tramResync=1&bothDirections5min=1&elasticCommute=1&stableRefresh=3-rollback&quickReverse=1&nextVehicle=1&elasticGuard=6&boardingEpoch=1&boardingLock=1&boardingRelease=1"></script>
 <script async src="/berlet-app/sh9/shared/sho-refresh-sound-v1.js?v=1"></script>
 </body>

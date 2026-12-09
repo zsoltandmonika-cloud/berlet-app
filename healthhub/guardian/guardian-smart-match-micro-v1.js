@@ -112,6 +112,53 @@
   foot.className="hh-smm-foot-v2";
   const statusPill=d.createElement("span");statusPill.className="ql-smm-status";statusPill.hidden=true;foot.append(note,transfer,statusPill);
   display.append(top,core,foot);
+  // Reuse the current card and the same art nodes, not a second user-facing card.
+  // Existing mirror fields remain the source of truth for the new layout.
+  const symmetric=d.createElement("div");
+  symmetric.className="fg-sm-symmetric-v1";symmetric.hidden=true;
+  symmetric.innerHTML='<div class="fg-sm-route"></div><div class="fg-sm-pill"><strong></strong><strong></strong></div><div class="fg-sm-pair"><div class="fg-sm-half fg-sm-vehicle"><div class="fg-sm-art"></div><div class="fg-sm-data"><strong></strong><span></span></div></div><div class="fg-sm-half fg-sm-destination"><div class="fg-sm-art"></div><div class="fg-sm-data"><strong></strong><span></span></div></div></div><div class="fg-sm-summary"><span class="fg-sm-rag"></span><span class="fg-sm-note"></span></div>';
+  display.append(symmetric);
+  const sq=s=>symmetric.querySelector(s);
+  const legacy=[top,core,foot];
+  const layoutStyles=new Map();
+  function saveLayoutStyle(el){if(!layoutStyles.has(el))layoutStyles.set(el,el.style.cssText)}
+  function setLayoutStyle(el,values){saveLayoutStyle(el);for(const [k,v] of Object.entries(values))el.style.setProperty(k,v,"important")}
+  function restoreLayout(){
+   if(symmetric.hidden)return;
+   symmetric.hidden=true;delete display.dataset.symmetric;
+   tram.prepend(tramIcon);tram.append(destinationArt);
+   for(const [el,css] of layoutStyles)el.style.cssText=css;
+   layoutStyles.clear();
+  }
+  function syncLayout(){
+   const root=d.documentElement,mode=tram.dataset.vehicleMode;
+   const active=root.dataset.shoQuietLuxury==="on"&&root.dataset.shoThemeScope==="familyGuard"&&root.dataset.qlFamilyReady==="on"&&root.dataset.sh9Transit!=="on"&&display.dataset.status==="ready"&&!tram.hidden&&!!mode&&validLine(mode,tramLine.textContent)&&/^(?:[01]?[0-9]|2[0-3]):[0-5][0-9]$/.test(tramTime.textContent);
+   if(!active){restoreLayout();return}
+   if(symmetric.hidden){
+    setLayoutStyle(display,{"display":"flex","flex-direction":"column","justify-content":"stretch","align-items":"stretch","gap":"0","padding":"2px 4px"});
+    for(const el of legacy)setLayoutStyle(el,{"display":"none"});
+    const artStyle={"display":"grid","place-items":"center","position":"static","width":"100%","height":"100%","max-width":"100%","max-height":"100%","min-width":"0","min-height":"0","padding":"0","margin":"0","border":"0","flex":"1 1 auto","overflow":"hidden","grid-column":"auto","grid-row":"auto"};
+    setLayoutStyle(tramIcon,artStyle);
+    // Keep destination hidden state authoritative, including image-load failure.
+    setLayoutStyle(destinationArt,Object.fromEntries(Object.entries(artStyle).filter(([k])=>k!=="display")));
+    sq(".fg-sm-vehicle .fg-sm-art").append(tramIcon);
+    sq(".fg-sm-destination .fg-sm-art").append(destinationArt);
+    symmetric.hidden=false;display.dataset.symmetric="on";
+   }
+   symmetric.dataset.mode=mode;
+   sq(".fg-sm-route").textContent=route.textContent;
+   const [lineCell,timeCell]=sq(".fg-sm-pill").children;
+   lineCell.textContent=tramLine.textContent;timeCell.textContent=tramTime.textContent;
+   // Do not show the 260 time beside a different next vehicle or invent an arrival.
+   sq(".fg-sm-vehicle .fg-sm-data strong").textContent=tramTime.textContent;
+   sq(".fg-sm-vehicle .fg-sm-data span").textContent=display.dataset.boardingEngaged==="on"?"Rögzített indulás":display.dataset.elastic==="on"&&mode==="bus"&&tramLine.textContent==="260"?source.textContent==="BKK ÉLŐ"?"BKK élő":"Utolsó adat":"Menetrendi indulás";
+   const destination=destinationArt.dataset.kind==="home"?"Home":destinationArt.dataset.kind==="office"?"Iroda":"Célállomás";
+   const originTime=!departureLabel.hidden&&/^(?:[01]?[0-9]|2[0-3]):[0-5][0-9]$/.test(time.textContent);
+   sq(".fg-sm-destination .fg-sm-data strong").textContent=originTime?time.textContent:"–:–";
+   sq(".fg-sm-destination .fg-sm-data span").textContent=originTime?departureLabel.textContent:destination;
+   const rag=sq(".fg-sm-rag");rag.textContent=statusPill.hidden?"":statusPill.textContent;rag.dataset.urgency=display.dataset.urgency||"unknown";
+   sq(".fg-sm-note").textContent=[note.textContent,!transfer.hidden?transfer.textContent:""].filter(Boolean).join(" · ");
+  }
   // Original-only logo is managed independently; modern presentation does not create it.
   host.appendChild(display);
   // Independent sibling, never nest a button inside the Smart Match link.
@@ -254,7 +301,7 @@
    const qlOn=d.documentElement.dataset.shoQuietLuxury==="on";
    const engaged=qlOn?readBoarding(profile):null;
    boardingCandidate=null;delete display.dataset.boardingEngaged;
-   if(!source){paintDestinationArt(null,null);display.dataset.sourceMissing="on";reverse.hidden=true;tram.hidden=true;delete tram.dataset.vehicleMode;paintBoarding(null,engaged);showEngagedPreview(engaged);return;}
+   if(!source){paintDestinationArt(null,null);display.dataset.sourceMissing="on";reverse.hidden=true;tram.hidden=true;delete tram.dataset.vehicleMode;paintBoarding(null,engaged);showEngagedPreview(engaged);syncLayout();return;}
    delete display.dataset.sourceMissing;
    const ql=d.documentElement.dataset.shoQuietLuxury==="on";
    const expected=d.documentElement.dataset.guardianProfile;
@@ -363,6 +410,7 @@
     "Aktuális Smart Match "+(isRouteLink?"útvonal":"főoldal")+" megnyitása · "+route.textContent+" · "+(promote?departureLabel.textContent+" "+time.textContent+" · 260-as busz indulása "+candidate:"menetrend szerinti indulás "+candidate)+" · "+urgencyText:
     "Aktuális Smart Match "+(isRouteLink?"útvonal":"főoldal")+" megnyitása");
    showEngagedPreview(engaged);
+   syncLayout();
   }
   function attach(){
    const source=d.getElementById(SOURCE);
@@ -378,7 +426,7 @@
    update();
    return true;
   }
-  new MutationObserver(update).observe(d.documentElement,{attributes:true,attributeFilter:["data-guardian-profile","data-sho-quiet-luxury"]});
+  new MutationObserver(update).observe(d.documentElement,{attributes:true,attributeFilter:["data-guardian-profile","data-sho-quiet-luxury","data-sho-theme-scope","data-ql-family-ready","data-sh9-transit"]});
   attach();
   // Rebind after native pin reconstruction, and resync on foreground return.
   // Never synthesize a route number: the current pin is the sole source.
