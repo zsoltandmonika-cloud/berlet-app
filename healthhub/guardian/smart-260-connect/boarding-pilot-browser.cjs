@@ -17,13 +17,16 @@ const themeCss=fs.readFileSync(path.join(ROOT,"sh9/shared/golden-standard-v23.cs
 const shell='<html lang="hu" data-smart-match-boarding="on" data-guardian-profile="m" data-sho-quiet-luxury="on" data-sho-theme-scope="familyGuard" data-ql-family-ready="on" data-hh-device-pack-live-v1056="on"><head><meta name="viewport" content="width=device-width,initial-scale=1">'+boardingCss+symmetryCss+'<style>'+themeCss+'</style><style>body{margin:0;background:var(--ql-bg);color:var(--ql-text);font:14px system-ui}.shell{max-width:560px;margin:auto}.guardian-hero{padding:10px}#guardianDevicePackLogoV1054{position:relative;min-height:145px;border:1px solid var(--ql-edge);background:var(--sho-card-glass);border-radius:12px;padding:8px 48px;text-align:center}#guardianSmartMatchMicroV1{color:inherit;text-decoration:none;display:block;height:138px;box-sizing:border-box}.hh-smm-core-v2,.hh-smm-foot-v2{display:grid;gap:4px}.hh-smm-tram-v3{display:flex;justify-content:center;align-items:center;gap:4px}.hh-smm-tram-icon-v3 svg{width:24px;height:24px}.hh-smm-tram-copy-v3{display:flex;gap:8px}[hidden]{display:none!important}</style></head><body><main class="shell" data-hh-skin="lena-premium"><div class="guardian-hero"><div id="guardianTrioV845"><div id="guardianDevicePackLogoV1054" data-live-logo-v1056="ready"></div></div></div></main>';
 const basePath="/berlet-app/healthhub/guardian/";
 const fixture=mode=>shell+(mode==="native"?'<section id="hhTransitPanel"></section><script type="module" src="'+basePath+'guardian-smart-match-pin-v1.mjs"></script>':'<section id="hhTransitPanel"><a id="hhSmartMatchPinV1"><small class="hh-smart-match-pin-label"></small><strong id="hhSmartMatchPinTimeV1"></strong><span id="hhSmartMatchPinNoteV1"></span></a></section>')+'<script defer src="'+basePath+'guardian-smart-match-vehicle-art-v1.js"></script><script defer src="'+basePath+'guardian-smart-match-destination-art-v1.js"></script><script defer src="'+basePath+'guardian-smart-match-micro-v1.js"></script></body></html>';
+// Production CSS cascade, original compact hero track, isolated journey data.
+const productionHead=main.slice(0,main.indexOf("</head>")).match(/<link\b[^>]*rel="stylesheet"[^>]*>|<style\b[^>]*>[\s\S]*?<\/style>/g).filter(x=>!/<link[^>]*href="https?:/.test(x)).join("\n");
+const compactFixture=()=>'<html lang="hu" data-smart-match-boarding="on" data-guardian-profile="m" data-sho-quiet-luxury="on" data-sho-theme-scope="familyGuard" data-ql-family-ready="on" data-hh-device-pack-live-v1056="on"><head><meta name="viewport" content="width=device-width,initial-scale=1"><base href="'+basePath+'">'+productionHead+'</head><body><div class="shell" data-hh-skin="lena-premium" data-space-role="shell"><main><section class="intro guardian-hero" data-space-role="support"><div id="guardianTrioV845" class="hh-guardian-trio-v845"><div id="guardianDevicePackLogoV1054" data-live-logo-v1056="ready"><div id="qlGuardianBrand">Family Guard</div></div></div></section><section id="hhTransitPanel"><a id="hhSmartMatchPinV1"><small class="hh-smart-match-pin-label"></small><strong id="hhSmartMatchPinTimeV1"></strong><span id="hhSmartMatchPinNoteV1"></span></a></section></main></div><script defer src="guardian-smart-match-vehicle-art-v1.js"></script><script defer src="guardian-smart-match-destination-art-v1.js"></script><script defer src="guardian-smart-match-micro-v1.js"></script></body></html>';
 const server=http.createServer((req,res)=>{
  const u=new URL(req.url,"http://localhost");
- if(u.pathname===basePath+"tests/boarding-fixture"){res.writeHead(200,{"Content-Type":"text/html; charset=utf-8"});res.end(fixture(u.searchParams.get("fixture")));return}
+ if(u.pathname===basePath+"tests/boarding-fixture"){res.writeHead(200,{"Content-Type":"text/html; charset=utf-8"});res.end(u.searchParams.get("fixture")==="compact"?compactFixture():fixture(u.searchParams.get("fixture")));return}
  if(!u.pathname.startsWith("/berlet-app/")){res.writeHead(404);res.end();return}
  const file=path.resolve(ROOT,decodeURIComponent(u.pathname.slice(12)));
  if(!file.startsWith(ROOT+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404);res.end();return}
- res.writeHead(200,{"Content-Type":file.endsWith(".json")?"application/json":file.endsWith(".webp")?"image/webp":"text/javascript","Cache-Control":"no-store"});fs.createReadStream(file).pipe(res);
+ res.writeHead(200,{"Content-Type":file.endsWith(".json")?"application/json":file.endsWith(".webp")?"image/webp":file.endsWith(".css")?"text/css":file.endsWith(".svg")?"image/svg+xml":file.endsWith(".png")?"image/png":"text/javascript","Cache-Control":"no-store"});fs.createReadStream(file).pipe(res);
 });
 const KEY="hh-smart-match-boarding-pilot-v1:m";
 const records=[["bus","260","Buszon vagy","rgb(105, 200, 255)"],["tram","17","Villamoson vagy","rgb(255, 224, 90)"],["hev","H5","HÉV-en vagy","rgb(112, 217, 154)"]];
@@ -145,11 +148,48 @@ async function check(browser,base,device){
   console.log("BOARDING-PILOT-BROWSER-PASS",device,"colors, confirm, undo, reload, profile isolation, native lock");
  }finally{await context.close()}
 }
+async function checkCompact(browser,base){
+ for(const [width,height] of [[412,915],[360,800]]){
+  const context=await browser.newContext({viewport:{width,height},hasTouch:true,isMobile:true,deviceScaleFactor:2.625,serviceWorkers:"block"});
+  await setup(context,base);
+  const page=await context.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));page.on("dialog",d=>d.accept());
+  try{
+   await page.goto(base+"healthhub/guardian/tests/boarding-fixture?fixture=compact");
+   await page.locator("#guardianSmartMatchMicroV1").waitFor();
+   for(const [profile,id] of [["m","monika-home-to-office"],["z","zsolt-morgan-stanley-to-home"]]){
+    await publish(page,"bus","260",{mode:"tram",line:"17",minutes:15},profile,id);
+    const button=page.locator("#qlSmartMatchBoardingPreviewV1");
+    await button.locator(".fg-sm-action-label").waitFor();
+    await page.locator(".hh-smm-destination-art-v1").waitFor({state:"visible"});
+    for(const phase of ["waiting","onboard"]){
+     if(phase==="onboard")await button.click();
+     const g=await page.evaluate(()=>{
+      const q=s=>document.querySelector(s),box=e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,right:r.right,bottom:r.bottom}};
+      const host=box(q("#guardianDevicePackLogoV1054")),card=box(q("#guardianSmartMatchMicroV1")),panel=box(q(".fg-sm-symmetric-v1")),pair=q(".fg-sm-pair"),[a,b]=[...pair.children].map(box),slot=box(q(".fg-sm-action-slot")),action=box(q("#qlSmartMatchBoardingPreviewV1")),summary=box(q(".fg-sm-summary"));
+      return {viewport:innerWidth,host,card,panel,a,b,slot,action,summary,art:[...q(".fg-sm-pair").querySelectorAll(".fg-sm-art")].map(box),horizontalOverflow:document.documentElement.scrollWidth>innerWidth+1};
+     });
+     console.log("COMPACT-GEOMETRY",width,height,profile,phase,JSON.stringify(g));
+     assert.ok(!g.horizontalOverflow,"page horizontal overflow");
+     assert.ok(g.a.w>0&&Math.abs(g.a.w-g.b.w)<=1,"50/50");
+     assert.ok(g.a.h>8&&g.art.every(x=>x.w>8&&x.h>8),"visible illustration area");
+     assert.ok(g.card.x>=g.host.x-1&&g.card.right<=g.host.right+1&&g.card.bottom<=g.host.bottom+1,"card remains inside original host");
+     assert.ok(g.summary.bottom<=g.card.bottom+1,"summary stays inside card");
+     assert.ok(Math.abs(g.action.x-g.slot.x)<=1&&Math.abs(g.action.y-g.slot.y)<=1&&Math.abs(g.action.w-g.slot.w)<=1&&Math.abs(g.action.h-g.slot.h)<=1,"button aligns to slot");
+     await page.locator("#guardianDevicePackLogoV1054").screenshot({path:path.join(folder,"compact-"+width+"-"+profile+"-"+phase+".png")});
+    }
+    await button.click();
+   }
+   assert.deepEqual(errors,[]);
+   console.log("COMPACT-PRODUCTION-CSS-PASS",width,height);
+  }finally{await context.close()}
+ }
+}
 (async()=>{
  await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
  const base="http://127.0.0.1:"+server.address().port+"/berlet-app/";
  let browser;try{
   browser=await chromium.launch({executablePath:process.env.CHROME_PATH||undefined,headless:true,args:["--no-sandbox"]});
   for(const device of ["desktop","mobile"])await check(browser,base,device);
+  await checkCompact(browser,base);
  }finally{if(browser)await browser.close();server.close()}
 })().catch(e=>{console.error(e.stack||e);process.exitCode=1});
