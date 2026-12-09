@@ -67,6 +67,9 @@ async function check(browser,base,device){
   assert.equal(await page.locator(".hh-smm-destination-art-v1").getAttribute("data-kind"),"office");
   const pair=page.locator(".fg-sm-symmetric-v1 .fg-sm-pair");
   await pair.waitFor({state:"visible"});
+  await page.locator(".fg-sm-vehicle-images img").waitFor();
+  assert.equal(await page.locator(".fg-sm-vehicle-caption").textContent(),"Busz");
+  assert.ok((await page.locator(".fg-sm-rag").evaluate(e=>getComputedStyle(e).backgroundImage)).includes("linear-gradient"));
   const geometry=await pair.evaluate(e=>{const [a,b]=e.children;return {a:a.getBoundingClientRect().width,b:b.getBoundingClientRect().width,width:e.getBoundingClientRect().width,overflow:e.scrollWidth>e.clientWidth+1}});
   assert.ok(geometry.a>0&&Math.abs(geometry.a-geometry.b)<=1&&Math.abs(geometry.a+geometry.b-geometry.width)<=1&&!geometry.overflow,"equal 50/50 cells, no horizontal overflow");
   assert.equal(await page.locator(".fg-sm-symmetric-v1 .fg-sm-pill").innerText().then(s=>s.replace(/\s+/g," ").trim()),"260 07:52");
@@ -181,6 +184,12 @@ async function checkCompact(browser,base){
     }
     await button.click();
    }
+   await publish(page,"tram","19",{mode:"bus",line:"260",minutes:15},"m","monika-260");
+   await page.locator('.fg-sm-vehicle-images[data-count="2"]').waitFor({state:"visible"});
+   assert.equal(await page.locator(".fg-sm-route").textContent(),"Work - Home");
+   assert.equal(await page.locator(".fg-sm-vehicle-caption").textContent(),"Típus nem ismert");
+   assert.equal(await page.locator(".fg-sm-vehicle-images img").count(),2);
+   await page.locator("#guardianDevicePackLogoV1054").screenshot({path:path.join(folder,"compact-"+width+"-kolosy-tram.png")});
    assert.deepEqual(errors,[]);
    console.log("COMPACT-PRODUCTION-CSS-PASS",width,height);
   }finally{await context.close()}
