@@ -13,9 +13,14 @@ function estimate(entry,snapshot,now){
  return p?{predictedMs:p.predictedMs,stamp:Date.parse(snapshot.generatedAt)}:null;
 }
 
-// A unique, recent observation of the same vehicle/trip at a downstream stop
-// releases immediately. Prediction/timeout is only the fallback when progress
-// is unavailable, never evidence of actual passage.
+// A downstream observation can release the exact trip unless it contradicts
+// a verified positive-delay target. An observation dated before that target
+// must not discard the bus at the original scheduled minute.
+function contradictsLateTarget(entry,observation,prediction){
+ return observation?.progress==="passed"&&Number.isSafeInteger(prediction?.predictedMs)&&
+  prediction.predictedMs>entry.displayMs&&observation.observedMs<prediction.predictedMs;
+}
+// No prediction or timeout alone proves physical passage.
 function progress(entry,snapshot,now){
  if(!bus(entry)||snapshot?.schemaVersion!==1||snapshot.source!=="BKK Zrt., CC BY 4.0"||
   !Array.isArray(snapshot.vehicleProgress)||snapshot.vehicleProgress.length>400)return null;
@@ -26,7 +31,8 @@ function progress(entry,snapshot,now){
   typeof p.vehicleId==="string"&&p.vehicleId.length>0&&p.vehicleId.length<=160&&
   Number.isSafeInteger(p.observedMs)&&p.observedMs<=now+10_000&&now-p.observedMs<GRACE&&
   ["approaching","passed"].includes(p.progress));
- return matches.length===1?matches[0]:null;
+ const observation=matches.length===1?matches[0]:null;
+ return contradictsLateTarget(entry,observation,estimate(entry,snapshot,now))?null:observation;
 }
 const sameVehicle=(a,b)=>a&&b&&a.vehicleId===b.vehicleId&&a.tripId===b.tripId;
 // Standby is a single exact next departure, never an alternative active bus.
@@ -60,7 +66,7 @@ export function selectSmartMatchDeparture(entries,now,scope,previous,snapshot){
   const observed=progress(prior,snapshot,now);
   const oldIdentity=memory.identity;
   const trusted=observed&&(!oldIdentity||sameVehicle(observed,oldIdentity)&&
-   observed.observedMs>=oldIdentity.observedMs)?observed:null;
+   observed.observedMs>=oldIdentity.observedMs)&&!contradictsLateTarget(prior,observed,retained)?observed:null;
   const identity=trusted||oldIdentity||null;
   const deadline=Math.min(prior.displayMs+MAX_DELAY+HOLD_GRACE,
    Math.max(prior.displayMs+HOLD_GRACE,retained?retained.predictedMs+HOLD_GRACE:0));

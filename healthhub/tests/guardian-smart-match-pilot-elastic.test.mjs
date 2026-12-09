@@ -65,6 +65,7 @@ test("live delay and movement preserve same bus then switch on verified passage"
  assert.equal(x.entry,bus);
  const y=elasticTiming(x.entry,cfg,a,now,{feeders});
  assert.equal(y.targetMs,t+7*M);
- const done=snapshot(now+M,420);done.vehicleProgress=[{...p,observedMs:now+M,progress:"passed"}];
- assert.equal(selectSmartMatchDeparture([bus,next],now+M,"m:home",x.memory,done).entry,next);
+ const passedAt=t+7*M;
+ const done=snapshot(passedAt,420);done.vehicleProgress=[{...p,observedMs:passedAt,progress:"passed"}];
+ assert.equal(selectSmartMatchDeparture([bus,next],passedAt,"m:home",x.memory,done).entry,next);
 });

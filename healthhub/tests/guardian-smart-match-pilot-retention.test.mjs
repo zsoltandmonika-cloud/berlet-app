@@ -20,8 +20,10 @@ test("no live data cannot immediately discard the previously displayed bus",()=>
  const a=select(rows,t-10_000,scope,null,null);
  const b=select(rows,t+30_000,scope,a.memory,null);
  assert.equal(b.entry,bus);assert.equal(b.status,"unconfirmed-hold");
- const c=select(rows,t+90_000,scope,b.memory,null);
- assert.equal(c.entry,next);
+ const c=select(rows,t+299_999,scope,b.memory,null);
+ assert.equal(c.entry,bus);
+ const d=select(rows,t+300_000,scope,c.memory,null);
+ assert.equal(d.entry,next);
 });
 test("signal loss retains the known late departure until its bounded predicted deadline",()=>{
  const a=select(rows,t-10_000,scope,null,snapshot(t-10_000));
@@ -29,9 +31,9 @@ test("signal loss retains the known late departure until its bounded predicted d
  assert.equal(b.entry,bus);assert.equal(b.status,"unconfirmed-hold");
  const c=select(rows,t+90_000,scope,b.memory,null);
  assert.equal(c.entry,bus);assert.equal(c.status,"unconfirmed-hold");
- const d=select(rows,t+329_000,scope,c.memory,null);
+ const d=select(rows,t+539_999,scope,c.memory,null);
  assert.equal(d.entry,bus);
- const e=select(rows,t+330_000,scope,d.memory,null);
+ const e=select(rows,t+540_000,scope,d.memory,null);
  assert.equal(e.entry,next);
 });
 test("fresh uniquely matched future prediction can recover late departure after reload",()=>{
@@ -52,7 +54,7 @@ test("profile/route change discards previous retention and generic routes are un
 });
 test("expiry does not claim that a vehicle actually passed",()=>{
  const a=select(rows,t-10_000,scope,null,snapshot(t-10_000,0));
- const b=select(rows,t+90_000,scope,a.memory,null);
+ const b=select(rows,t+300_000,scope,a.memory,null);
  assert.equal(b.entry,next);assert.equal(b.status,"scheduled");
 });
 
@@ -62,12 +64,12 @@ test("Smart Delay Follow adjusts the deadline to a newly verified delay",()=>{
  assert.equal(b.entry,bus);assert.equal(b.memory.estimate.predictedMs,t+480_000);
  const c=select(rows,t+330_000,scope,b.memory,null);
  assert.equal(c.entry,bus);
- const d=select(rows,t+570_000,scope,c.memory,null);
+ const d=select(rows,t+780_000,scope,c.memory,null);
  assert.equal(d.entry,next);
 });
 
 function movement(now,phase="approaching",extra={}){
- const doc=snapshot(now);
+ const doc=snapshot(now,phase==="passed"?0:240);
  doc.vehicleProgress=[{routeKey:"bus:260",stopId:"007881",scheduledMs:t,
   tripId:"trip-a",vehicleId:"bus-a",observedMs:now,progress:phase,...extra}];
  return doc;
@@ -169,4 +171,34 @@ test("five consecutive handovers are automatic and isolated",()=>{
   assert.equal(state.memory.identity.tripId,String(i+1));
   assert.equal(state.memory.estimate.predictedMs,timetable[i+1].displayMs+60000);
  }
+});
+
+test("07:47 scheduled / 07:52 delayed: conflicting passage does not release at 07:47",()=>{
+ const departure=Date.parse("2026-12-09T06:47:00Z");
+ const e={dir:"work",stopId:"007881",displayMs:departure},n={...e,displayMs:departure+30*60_000};
+ const list=[e,n],s="m:work";
+ const live=(now,phase)=>batch(now,[observation(e,"a",phase,300)]);
+ const a=select(list,departure-10_000,s,null,live(departure-10_000,"approaching"));
+ const b=select(list,departure,s,a.memory,live(departure,"passed"));
+ assert.equal(b.entry,e);assert.equal(b.memory.estimate.predictedMs,departure+300_000);
+ assert.equal(b.memory.identity.tripId,"a");
+ const c=select(list,departure+299_999,s,b.memory,null);
+ assert.equal(c.entry,e);
+ const d=select(list,departure+300_000,s,c.memory,live(departure+300_000,"passed"));
+ assert.equal(d.entry,n);
+});
+test("conflicting passage with missing prediction retains previous delayed target for full grace",()=>{
+ const a=select(rows,t-10_000,scope,null,batch(t-10_000,[observation(bus,"a","approaching",300)]));
+ const at=t+1_000;
+ const conflict=batch(at,[{entry:bus,id:"a",phase:"passed"}]);
+ const b=select(rows,at,scope,a.memory,conflict);
+ assert.equal(b.entry,bus);assert.equal(b.memory.estimate.predictedMs,t+300_000);
+ const c=select(rows,t+599_999,scope,b.memory,null);
+ assert.equal(c.entry,bus);
+ assert.equal(select(rows,t+600_000,scope,c.memory,null).entry,next);
+});
+test("fresh delayed target recovers even if the same batch contains an early passed flag",()=>{
+ const at=t+1000,doc=batch(at,[observation(bus,"a","passed",300)]);
+ const a=select(rows,at,scope,null,doc);
+ assert.equal(a.entry,bus);assert.equal(a.memory.estimate.predictedMs,t+300_000);
 });
