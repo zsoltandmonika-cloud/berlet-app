@@ -154,7 +154,7 @@ async function smoke(browser,base,device){
 
   await page.screenshot({path:path.join(output,device+"-work.png"),fullPage:true});
   await page.locator("#pinBtn").click();
-  await page.waitForFunction(()=>document.body.classList.contains("pinned"));
+  await page.waitForFunction(()=>document.body?.classList.contains("pinned"));
   assert.equal(await page.locator("#routeFlow .v2-step").count(),6,
    "Pinned work route visual story must retain all stages");
   const workFlow=await page.locator("#routeFlow .v2-step").evaluateAll(els=>els.map(el=>({
@@ -363,7 +363,7 @@ async function smoke(browser,base,device){
   assert.equal(await page.locator("#transferStop").inputValue(),"Váradi utca");
   assert.equal(await page.locator("#boardStop").inputValue(),"Váradi utca");
   await page.locator("#pinEdit").click();
-  await page.waitForFunction(()=>!document.body.classList.contains("pinned"));
+  await page.waitForFunction(()=>!!document.body&&!document.body?.classList.contains("pinned"));
 
   await page.locator("#templates .template-chip").filter({hasText:"Citronella"}).click();
   await page.waitForFunction(()=>{
@@ -377,7 +377,7 @@ async function smoke(browser,base,device){
   assert.ok(await page.locator(".v34-260-row.v34-matched").count()>0,
    "Citronella full 260 bus list has real timetable results");
   await page.locator("#pinBtn").click();
-  await page.waitForFunction(()=>document.body.classList.contains("pinned"));
+  await page.waitForFunction(()=>document.body?.classList.contains("pinned"));
   assert.equal(await page.locator("#editor").isVisible(),false,"Pinned screen hides form");
   assert.ok(await page.locator("#heroTime").isVisible(),"Pinned hero is visible");
   assert.ok(await page.locator("#timeline").isVisible(),"Pinned timeline is visible");
@@ -395,7 +395,7 @@ async function smoke(browser,base,device){
   await page.locator("#pinTemplateSelect").selectOption("home-citronella-260");
   await page.waitForFunction(()=>document.getElementById("kind")?.value==="walk");
   await page.locator("#pinEdit").click();
-  await page.waitForFunction(()=>!document.body.classList.contains("pinned"));
+  await page.waitForFunction(()=>!!document.body&&!document.body?.classList.contains("pinned"));
   await page.locator("#saveBtn").click();
   const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("sh9-smart-match-templates-v1-m")));
   assert.ok(Array.isArray(saved)&&saved.some(x=>x.id==="home-citronella-260"&&x.pinned),
@@ -482,7 +482,7 @@ async function guardianPinSmoke(browser,base,device){
   // home-to-office hero MUST show leave-home time, never the bus time.
   await page.locator("#hhSmartMatchPinV1").click();
   await page.waitForFunction(()=>
-   document.body.classList.contains("pinned")&&
+   document.body?.classList.contains("pinned")&&
    document.getElementById("headingShort")?.textContent==="Otthon → Munkahely"&&
    document.getElementById("status")?.textContent?.includes("✓ BKK GTFS"),{timeout:30000});
   assert.equal(await page.locator("#countdownLabel").textContent(),"otthoni indulásig");
@@ -534,7 +534,7 @@ async function guardianPinSmoke(browser,base,device){
   assert.ok(rect.width>=105&&rect.width<=230&&rect.height>=85,"Enlarged combined Smart Match tile expected");
   await page.screenshot({path:path.join(output,device+"-guardian-smart-match-pin.png"),fullPage:true});
   await page.locator("#hhSmartMatchPinV1").click();
-  await page.waitForFunction(()=>document.body.classList.contains("pinned")&&
+  await page.waitForFunction(()=>document.body?.classList.contains("pinned")&&
    document.getElementById("headingShort")?.textContent==="Munkahely → Otthon",{timeout:30000});
   // Switching the pinned route must update the Guardian shortcut as well.
   await page.locator("#reverseBtn").click();
@@ -893,7 +893,7 @@ async function dualProfileSmoke(browser,base,device){
   const names=await page.locator("#templates button").allTextContents();
   assert.ok(names.some(x=>x.includes("Otthon → Dávidék"))&&names.some(x=>x.includes("Dávidék → Otthon")));
   await page.locator("#pinBtn").click();
-  await page.waitForFunction(()=>document.body.classList.contains("pinned")).catch(async e=>{throw Error("Zsolt pin failed: "+await page.locator("#toast").textContent()+"; "+e.message)});
+  await page.waitForFunction(()=>document.body?.classList.contains("pinned")).catch(async e=>{throw Error("Zsolt pin failed: "+await page.locator("#toast").textContent()+"; "+e.message)});
   const stored=await page.evaluate(()=>({z:JSON.parse(localStorage.getItem("sh9-smart-match-templates-v1-z")),
    zPin:localStorage.getItem("sh9-smart-match-active-pin-v1-z"),
    m:localStorage.getItem("sh9-smart-match-templates-v1-m"),
@@ -916,7 +916,7 @@ async function dualProfileSmoke(browser,base,device){
   // journey, open its pinned view and keep the full 13:40 travel goal intact.
   await page.goto(base+"healthhub/guardian/smart-260-connect/?profile=z&id=zsolt-home-to-morgan-stanley&pin=1",
    {waitUntil:"domcontentloaded"});
-  await page.waitForFunction(()=>document.body.classList.contains("pinned")&&
+  await page.waitForFunction(()=>document.body?.classList.contains("pinned")&&
    localStorage.getItem("sh9-smart-match-active-pin-v1-z")==="zsolt-home-to-morgan-stanley");
   const interview=await page.evaluate(()=>{
    const all=JSON.parse(localStorage.getItem("sh9-smart-match-templates-v1-z"));
