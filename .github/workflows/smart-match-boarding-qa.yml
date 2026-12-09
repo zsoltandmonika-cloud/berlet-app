@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'healthhub/guardian/guardian-smart-match-micro-v1.js'
+      - 'healthhub/guardian/guardian-smart-match-vehicle-art-v1.js'
+      - 'healthhub/tests/guardian-smart-match-vehicle-art.test.cjs'
       - 'healthhub/guardian/guardian-smart-match-pin-v1.mjs'
       - 'healthhub/guardian/index.html'
       - 'healthhub/guardian/smart-match-boarding-lock-v1.mjs'
@@ -12,6 +14,8 @@ on:
     branches: [main]
     paths:
       - 'healthhub/guardian/guardian-smart-match-micro-v1.js'
+      - 'healthhub/guardian/guardian-smart-match-vehicle-art-v1.js'
+      - 'healthhub/tests/guardian-smart-match-vehicle-art.test.cjs'
       - 'healthhub/guardian/guardian-smart-match-pin-v1.mjs'
       - 'healthhub/guardian/smart-match-boarding-lock-v1.mjs'
       - 'healthhub/guardian/smart-match-departure-retention-v1.mjs'
@@ -35,8 +39,11 @@ jobs:
       - name: Syntax check actual JS modules
         run: |
           node --check healthhub/guardian/guardian-smart-match-micro-v1.js
+          node --check healthhub/guardian/guardian-smart-match-vehicle-art-v1.js
           node --check healthhub/guardian/guardian-smart-match-pin-v1.mjs
           node --check healthhub/guardian/smart-match-boarding-lock-v1.mjs
+      - name: Exact identity vehicle art regression
+        run: node --test healthhub/tests/guardian-smart-match-vehicle-art.test.cjs
       - name: Retention, elastic timing and manual boarding regression
         run: node --test healthhub/tests/guardian-smart-match-pilot-retention.test.mjs healthhub/tests/guardian-smart-match-pilot-elastic.test.mjs healthhub/tests/guardian-smart-match-boarding-lock.test.mjs
 

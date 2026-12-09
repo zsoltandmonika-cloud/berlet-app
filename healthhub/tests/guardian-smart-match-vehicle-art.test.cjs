@@ -1,0 +1,10 @@
+"use strict";
+const test=require("node:test"),assert=require("node:assert/strict");
+const {selectVehicleArt:select}=require("../guardian/guardian-smart-match-vehicle-art-v1.js");
+const now=1780000000000,s={tripId:"t1",vehicleId:"v1",routeId:"r1",serviceDate:"20260528",scheduledMs:now+60000};
+const o={...s,mode:"tram",observedMs:now,model:"CAF Urbos"};
+test("No model inference from 17 or 19, route number or wheelchair accessibility",()=>{for(const line of ["17","19","41"])assert.equal(select("tram",{...s,line},null,now).kind,"unknown");assert.equal(select("tram",s,{...o,model:undefined,wheelchairAccessible:true},now).kind,"unknown")});
+test("Exact fresh model selects modern or classic tram art regardless of line",()=>{assert.equal(select("tram",{...s,line:"19"},o,now).kind,"modern");assert.equal(select("tram",{...s,line:"17"},{...o,model:"ČKD Tatra T5C5K2"},now).kind,"classic")});
+test("Wrong identity, route, date, epoch, mode or expired evidence falls back",()=>{for(const x of [{vehicleId:"v2"},{tripId:"t2"},{routeId:"r2"},{serviceDate:"20260529"},{scheduledMs:now},{mode:"bus"},{observedMs:now-90000},{observedMs:now+10001},{model:"unknown"}])assert.equal(select("tram",s,{...o,...x},now).kind,"unknown")});
+test("Bus fallback is illustrative and exact Volvo uses its own art",()=>{assert.equal(select("bus",null,null,now).asset,"bus-generic.webp");assert.equal(select("bus",s,{...o,mode:"bus",model:"Volvo 7900"},now).asset,"bus-03.webp")});
+test("Other modes do not invent artwork",()=>{assert.equal(select("hev",null,null,now).asset,null)});
