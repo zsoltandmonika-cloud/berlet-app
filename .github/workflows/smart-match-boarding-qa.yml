@@ -1,5 +1,13 @@
 name: Smart Match boarding pilot focused QA
 on:
+  pull_request:
+    paths:
+      - 'healthhub/guardian/guardian-smart-match-micro-v1.js'
+      - 'healthhub/guardian/guardian-smart-match-pin-v1.mjs'
+      - 'healthhub/guardian/index.html'
+      - 'healthhub/guardian/smart-match-boarding-lock-v1.mjs'
+      - 'healthhub/guardian/smart-260-connect/boarding-pilot-browser.cjs'
+      - '.github/workflows/smart-match-boarding-qa.yml'
   push:
     branches: [main]
     paths:

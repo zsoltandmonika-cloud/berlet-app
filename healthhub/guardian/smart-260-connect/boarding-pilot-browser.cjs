@@ -100,3 +100,5 @@ async function check(browser,base,device){
   for(const device of ["desktop","mobile"])await check(browser,base,device);
  }finally{if(browser)await browser.close();server.close()}
 })().catch(e=>{console.error(e.stack||e);process.exitCode=1});
+
+// QA baseline control: no runtime or assertion changes.
