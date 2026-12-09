@@ -105,6 +105,7 @@ async function check(browser,base,device){
    const art=page.locator(".hh-smm-destination-art-v1");
    await art.waitFor({state:"visible"});
    assert.equal(await art.getAttribute("data-kind"),kind);
+   assert.equal(await page.locator(".fg-sm-route").textContent(),kind==="office"?"Home - Work":"Work - Home");
    assert.equal(await art.locator("img").evaluate(e=>getComputedStyle(e).filter),filter);
    assert.equal(await art.locator("img").evaluate(e=>e.complete&&e.naturalWidth>0),true);
    assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue("--ql-bg").trim().toLowerCase()),background.toLowerCase());
@@ -163,6 +164,7 @@ async function checkCompact(browser,base){
     await page.locator(".hh-smm-destination-art-v1").waitFor({state:"visible"});
     for(const phase of ["waiting","onboard"]){
      if(phase==="onboard")await button.click();
+     assert.equal(await page.locator(".fg-sm-route").textContent(),profile==="m"?"Home - Work":"Work - Home");
      const g=await page.evaluate(()=>{
       const q=s=>document.querySelector(s),box=e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,right:r.right,bottom:r.bottom}};
       const host=box(q("#guardianDevicePackLogoV1054")),card=box(q("#guardianSmartMatchMicroV1")),panel=box(q(".fg-sm-symmetric-v1")),pair=q(".fg-sm-pair"),[a,b]=[...pair.children].map(box),slot=box(q(".fg-sm-action-slot")),action=box(q("#qlSmartMatchBoardingPreviewV1")),summary=box(q(".fg-sm-summary"));

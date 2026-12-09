@@ -7,6 +7,17 @@
  "use strict";
  const PANEL="guardianSmartMatchMicroV1";
  const SOURCE="hhSmartMatchPinV1";
+ function commuteTitle(profile,routeId,fallback){
+ if(profile==="m"){
+  if(routeId==="monika-260")return "Work - Home";
+  if(routeId==="monika-home-to-office"||routeId==="home-citronella-260")return "Home - Work";
+ }
+ if(profile==="z"){
+  if(routeId==="zsolt-morgan-stanley-to-home")return "Work - Home";
+  if(routeId==="zsolt-home-to-morgan-stanley")return "Home - Work";
+ }
+ return fallback;
+}
  function mount(){
   if(d.documentElement.dataset.hhDevicePackLiveV1056!=="on")return false;
   const host=d.getElementById("guardianDevicePackLogoV1054");
@@ -271,7 +282,7 @@
    display.dataset.followingTime=following?new Intl.DateTimeFormat("hu-HU",{timeZone:"Europe/Budapest",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date(following.ms)):"";
    display.dataset.tramConnection="on";
    display.dataset.status="ready";
-   route.textContent=x.routeTitle;
+   route.textContent=commuteTitle(x.profile,x.routeId,x.routeTitle);
    display.href=ROUTE_HOME+"?profile="+x.profile+"&pinned=1&id="+encodeURIComponent(x.routeId);
    tram.hidden=false;tram.dataset.available="on";
    paintVehicleArt(x.mode);
@@ -366,10 +377,7 @@
    heading.textContent=manual?"📌 SMART MATCH":"SMART MATCH";
    const routeLabel=valid?(line.replace("🚌 ","")||"MENETREND"):"260 · MENETREND";
    const routeId=new URL(display.href,w.location.href).searchParams.get("id");
-   route.textContent=routeLabel==="260 · BÉCSI ÚT"&&routeId==="monika-260"?
-    routeLabel+" - HOME":
-    routeLabel==="260 · CITRONELLA"&&routeId==="monika-home-to-office"?
-    "260 · HOME (Citronella) - Work":routeLabel;
+   route.textContent=valid?commuteTitle(expected,routeId,routeLabel):routeLabel;
    // Only an explicitly matched tram segment from the CURRENT Smart Match
    // note may appear here. Do not invent or infer 17/19 connections.
    const pieces=valid?cleanDetail.split(/\s*·\s*/).map(x=>x.trim()).filter(Boolean):[];
