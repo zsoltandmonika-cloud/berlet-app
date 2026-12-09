@@ -116,14 +116,41 @@
   // Existing mirror fields remain the source of truth for the new layout.
   const symmetric=d.createElement("div");
   symmetric.className="fg-sm-symmetric-v1";symmetric.hidden=true;
-  symmetric.innerHTML='<div class="fg-sm-route"></div><div class="fg-sm-pill"><strong></strong><strong></strong></div><div class="fg-sm-pair"><div class="fg-sm-half fg-sm-vehicle"><div class="fg-sm-art"></div><div class="fg-sm-data"><strong></strong><span></span></div></div><div class="fg-sm-half fg-sm-destination"><div class="fg-sm-art"></div><div class="fg-sm-data"><strong></strong><span></span></div></div></div><div class="fg-sm-summary"><span class="fg-sm-rag"></span><span class="fg-sm-note"></span></div>';
+  symmetric.innerHTML='<div class="fg-sm-route"></div><div class="fg-sm-action-row"><div class="fg-sm-pill"><strong></strong><strong></strong></div><span class="fg-sm-action-slot" aria-hidden="true"></span></div><div class="fg-sm-pair"><div class="fg-sm-half fg-sm-vehicle"><div class="fg-sm-art"></div><div class="fg-sm-data"><strong></strong><span></span></div></div><div class="fg-sm-half fg-sm-destination"><div class="fg-sm-art"></div><div class="fg-sm-data"><strong></strong><span></span></div></div></div><div class="fg-sm-summary"><span class="fg-sm-rag"></span><span class="fg-sm-note"></span></div>';
   display.append(symmetric);
   const sq=s=>symmetric.querySelector(s);
   const legacy=[top,core,foot];
   const layoutStyles=new Map();
   function saveLayoutStyle(el){if(!layoutStyles.has(el))layoutStyles.set(el,el.style.cssText)}
   function setLayoutStyle(el,values){saveLayoutStyle(el);for(const [k,v] of Object.entries(values))el.style.setProperty(k,v,"important")}
+  // Keep the original button and its only click listener. Its visual slot
+  // is inside the card; the real button stays a sibling of the native link.
+  let originalBoardingStyle=null;
+  function resetBoardingLayout(){
+   if(!boarding||originalBoardingStyle===null)return;
+   boarding.style.cssText=originalBoardingStyle;originalBoardingStyle=null;
+   delete boarding.dataset.symmetricAction;
+   boarding.querySelector(".fg-sm-action-label")?.remove();
+  }
+  function positionBoarding(){
+   if(!boarding||symmetric.hidden||boarding.hidden||boarding.disabled){
+    symmetric.dataset.action="off";resetBoardingLayout();return;
+   }
+   symmetric.dataset.action="on";
+   const slot=sq(".fg-sm-action-slot"),parent=boarding.offsetParent;
+   if(!parent){resetBoardingLayout();symmetric.dataset.action="off";return}
+   const r=slot.getBoundingClientRect(),p=parent.getBoundingClientRect();
+   if(r.width<60||r.height<20){resetBoardingLayout();symmetric.dataset.action="off";return}
+   if(originalBoardingStyle===null)originalBoardingStyle=boarding.style.cssText;
+   boarding.dataset.symmetricAction="on";
+   const styles={left:(r.left-p.left-parent.clientLeft+parent.scrollLeft)+"px",top:(r.top-p.top-parent.clientTop+parent.scrollTop)+"px",width:r.width+"px",height:r.height+"px","min-width":r.width+"px","min-height":r.height+"px","max-width":r.width+"px","max-height":r.height+"px"};
+   for(const [k,v] of Object.entries(styles))boarding.style.setProperty(k,v,"important");
+   let label=boarding.querySelector(".fg-sm-action-label");
+   if(!label){label=d.createElement("span");label.className="fg-sm-action-label";boarding.append(label)}
+   label.textContent=boarding.dataset.engaged==="on"?"Leszállás":"Felszállás";
+  }
   function restoreLayout(){
+   resetBoardingLayout();
    if(symmetric.hidden)return;
    symmetric.hidden=true;delete display.dataset.symmetric;
    tram.prepend(tramIcon);tram.append(destinationArt);
@@ -158,6 +185,7 @@
    sq(".fg-sm-destination .fg-sm-data span").textContent=originTime?departureLabel.textContent:destination;
    const rag=sq(".fg-sm-rag");rag.textContent=statusPill.hidden?"":statusPill.textContent;rag.dataset.urgency=display.dataset.urgency||"unknown";
    sq(".fg-sm-note").textContent=[note.textContent,!transfer.hidden?transfer.textContent:""].filter(Boolean).join(" · ");
+   positionBoarding();
   }
   // Original-only logo is managed independently; modern presentation does not create it.
   host.appendChild(display);
@@ -219,7 +247,10 @@
    boarding.dataset.vehicleMode=x.mode;
    boarding.dataset.engaged=engaged?"on":"off";
    const glyph=engaged?engagedGlyph:boardingGlyph;
-   if(boarding.innerHTML!==glyph)boarding.innerHTML=glyph;
+   const label=boarding.querySelector(".fg-sm-action-label");
+   if(boarding.dataset.glyphState!==(engaged?"engaged":"waiting")||!boarding.querySelector("svg")){
+    boarding.innerHTML=glyph;boarding.dataset.glyphState=engaged?"engaged":"waiting";if(label)boarding.append(label);
+   }
    boarding.title=engaged?boardingStatus[x.mode]+" · "+x.line+" · Visszavonás":
     "Felszálltam · "+x.line+" · "+boardingNames[x.mode];
    boarding.setAttribute("aria-label",boarding.title);
@@ -448,10 +479,12 @@
   function fit(){
    const r=host.getBoundingClientRect();
    display.dataset.fit=r.height<34?"short":r.width<165?"narrow":"full";
+   if(!symmetric.hidden)positionBoarding();
   }
   if(typeof ResizeObserver==="function"){
    const sizeObserver=new ResizeObserver(fit);
    sizeObserver.observe(host);
+   sizeObserver.observe(display);
   }
   fit();
   w.dispatchEvent(new Event("hh-smart-match-hero-mounted-v1"));

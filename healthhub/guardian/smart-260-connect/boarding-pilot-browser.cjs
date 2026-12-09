@@ -64,6 +64,11 @@ async function check(browser,base,device){
   const geometry=await pair.evaluate(e=>{const [a,b]=e.children;return {a:a.getBoundingClientRect().width,b:b.getBoundingClientRect().width,width:e.getBoundingClientRect().width,overflow:e.scrollWidth>e.clientWidth+1}});
   assert.ok(geometry.a>0&&Math.abs(geometry.a-geometry.b)<=1&&Math.abs(geometry.a+geometry.b-geometry.width)<=1&&!geometry.overflow,"equal 50/50 cells, no horizontal overflow");
   assert.equal(await page.locator(".fg-sm-symmetric-v1 .fg-sm-pill").innerText().then(s=>s.replace(/\s+/g," ").trim()),"260 07:52");
+  await button.locator(".fg-sm-action-label").waitFor();
+  assert.equal(await button.locator(".fg-sm-action-label").textContent(),"Felszállás");
+  assert.equal(await button.evaluate(e=>e.closest("a")===null),true,"native button must stay outside the anchor");
+  const rect=await button.evaluate(e=>{const a=e.getBoundingClientRect(),b=document.querySelector(".fg-sm-action-slot").getBoundingClientRect();return {dx:Math.abs(a.x-b.x),dy:Math.abs(a.y-b.y),dw:Math.abs(a.width-b.width),dh:Math.abs(a.height-b.height)}});
+  assert.ok(Object.values(rect).every(n=>n<=1),"button matches its action slot");
   await page.screenshot({path:path.join(folder,device+"-symmetric.png")});
   for(const [mode,line,status,color] of records){
    await publish(page,mode,line);
@@ -72,6 +77,7 @@ async function check(browser,base,device){
    assert.equal(await button.getAttribute("aria-pressed"),"false");
    await button.click();
    assert.equal(await button.getAttribute("aria-pressed"),"true");
+   assert.equal(await button.locator(".fg-sm-action-label").textContent(),"Leszállás");
    assert.equal(await page.locator(".ql-smm-status").textContent(),status);
    assert.equal(await page.locator(".hh-smm-tram-v3").getAttribute("data-vehicle-mode"),mode);
    assert.equal(await page.evaluate(k=>JSON.parse(sessionStorage.getItem(k)).line,KEY),line);

@@ -843,6 +843,21 @@ html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"][data-ql-fam
 #guardianSmartMatchMicroV1 .fg-sm-rag[data-urgency="green"],#guardianSmartMatchMicroV1[data-boarding-engaged="on"] .fg-sm-rag{color:#a7f4b7}
 #guardianSmartMatchMicroV1 .fg-sm-rag[data-urgency="amber"]{color:#ffd27c}
 #guardianSmartMatchMicroV1 .fg-sm-rag[data-urgency="red"]{color:#ff9797}
+
+/* Equal action cells; the actual accessible sibling button is aligned to the slot. */
+#guardianSmartMatchMicroV1 .fg-sm-action-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;min-width:0;gap:3px;min-height:26px}
+#guardianSmartMatchMicroV1>.fg-sm-symmetric-v1:not([data-action="on"]) .fg-sm-action-row{grid-template-columns:minmax(0,1fr)}
+#guardianSmartMatchMicroV1>.fg-sm-symmetric-v1:not([data-action="on"]) .fg-sm-action-slot{display:none}
+#guardianSmartMatchMicroV1 .fg-sm-action-row .fg-sm-pill{width:100%;height:100%;min-height:26px;border-radius:16px}
+#guardianSmartMatchMicroV1>.fg-sm-symmetric-v1[data-action="on"] .fg-sm-pill{border-radius:16px 5px 5px 16px}
+#guardianSmartMatchMicroV1 .fg-sm-action-slot{display:block;min-width:0;min-height:26px}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"][data-ql-family-ready="on"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"] .guardian-hero>#guardianTrioV845>#guardianDevicePackLogoV1054>#qlSmartMatchBoardingPreviewV1[data-symmetric-action="on"]:not([hidden]){display:flex!important;align-items:center!important;justify-content:center!important;gap:3px!important;padding:1px 3px!important;box-sizing:border-box!important;border:1px solid var(--boarding-preview-color)!important;border-radius:5px 16px 16px 5px!important;background:linear-gradient(180deg,var(--fg-board-top),var(--fg-board-mid) 42%,var(--fg-board-dark))!important;box-shadow:inset 0 1px 3px #ffffff55,0 0 5px color-mix(in srgb,var(--boarding-preview-color) 45%,transparent)!important;color:var(--boarding-preview-color)!important;font:800 clamp(10px,2.7vw,15px)/1 system-ui,sans-serif!important;white-space:nowrap;overflow:hidden}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"][data-ql-family-ready="on"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"] .guardian-hero>#guardianTrioV845>#guardianDevicePackLogoV1054>#qlSmartMatchBoardingPreviewV1[data-symmetric-action="on"][data-vehicle-mode="bus"]{--fg-board-top:#296b90;--fg-board-mid:#104a6c;--fg-board-dark:#073553}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"][data-ql-family-ready="on"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"] .guardian-hero>#guardianTrioV845>#guardianDevicePackLogoV1054>#qlSmartMatchBoardingPreviewV1[data-symmetric-action="on"][data-vehicle-mode="tram"]{--fg-board-top:#816322;--fg-board-mid:#62480d;--fg-board-dark:#44330b}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"][data-ql-family-ready="on"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"] .guardian-hero>#guardianTrioV845>#guardianDevicePackLogoV1054>#qlSmartMatchBoardingPreviewV1[data-symmetric-action="on"][data-vehicle-mode="hev"]{--fg-board-top:#237449;--fg-board-mid:#125939;--fg-board-dark:#083f28}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"][data-ql-family-ready="on"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"] .guardian-hero>#guardianTrioV845>#guardianDevicePackLogoV1054>#qlSmartMatchBoardingPreviewV1[data-symmetric-action="on"][data-engaged="on"]:not([hidden]){background:linear-gradient(180deg,#52b732,#16751d 42%,#0a4616 85%,#247e22)!important;color:#f4ffef!important;border-color:#95ff7c!important}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"][data-ql-family-ready="on"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"] .guardian-hero>#guardianTrioV845>#guardianDevicePackLogoV1054>#qlSmartMatchBoardingPreviewV1[data-symmetric-action="on"]>svg{width:16px!important;height:16px!important;flex:0 0 16px}
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"][data-ql-family-ready="on"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"] .guardian-hero>#guardianTrioV845>#guardianDevicePackLogoV1054>#qlSmartMatchBoardingPreviewV1[data-symmetric-action="on"]>.fg-sm-action-label{pointer-events:none;overflow:hidden;text-overflow:ellipsis}
 </style>
 </head>
 <body>
@@ -1559,7 +1574,7 @@ html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"][data-ql-fam
 <script defer src="/berlet-app/sh9/shared/sh9-language-bridge-v1.js?v=3-health-en-audit"></script>
 <script defer src="./guardian-smart-match-vehicle-art-v1.js?v=1"></script>
 <script defer src="./guardian-smart-match-destination-art-v1.js?v=1"></script>
-<script defer src="./guardian-smart-match-micro-v1.js?v=11-no-legacy-dependency&homeLabel=1&workLabel=1&departureFirst=1&busDelay=1&threeCol=1&statusPill=1&signed=1&vehicleMatch=1&twoLinePill=1&noStatusPill=1&tramBadge=3&ragLabels=2&tramResync=1&elasticCommute=1&quickReverse=1&nextVehicle=1&boardingPreview=1&engagedPilot=1&boardingLock=1&boardingRelease=1&vehicleArt=1&destinationArt=1&symmetry=1"></script>
+<script defer src="./guardian-smart-match-micro-v1.js?v=11-no-legacy-dependency&homeLabel=1&workLabel=1&departureFirst=1&busDelay=1&threeCol=1&statusPill=1&signed=1&vehicleMatch=1&twoLinePill=1&noStatusPill=1&tramBadge=3&ragLabels=2&tramResync=1&elasticCommute=1&quickReverse=1&nextVehicle=1&boardingPreview=1&engagedPilot=1&boardingLock=1&boardingRelease=1&vehicleArt=1&destinationArt=1&symmetry=1&boardingAction=1"></script>
 <script type="module" src="./guardian-smart-match-pin-v1.mjs?v=20261207-ql-race-guard&smartLocation=4-family-pair&manualSync=2-foreground&autoRefresh=1&rag=1&locationTile=1&busDelay=1&inboundTram=1&tramResync=1&bothDirections5min=1&elasticCommute=1&stableRefresh=3-rollback&quickReverse=1&nextVehicle=1&elasticGuard=6&boardingEpoch=1&boardingLock=1&boardingRelease=1"></script>
 <script async src="/berlet-app/sh9/shared/sho-refresh-sound-v1.js?v=1"></script>
 </body>
