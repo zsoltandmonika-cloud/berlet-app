@@ -33,7 +33,7 @@ function setup(favorites,sessionToken='test-session-token'){
   setInterval(){return 1},clearInterval(){},
   fetch:async(url)=>{urls.push(url);return{ok:true,json:async()=>snapshot}}
  };
- vm.runInNewContext(source,{window:win,document:doc,URLSearchParams,Date,Set});
+ vm.runInNewContext(source,{window:win,document:doc,URLSearchParams,Date,Set,Event:class{constructor(type){this.type=type}}});
  return {events,rendered,urls,elements,setFavorites(next){current=[...next]}};
 }
 const flush=async()=>{await new Promise(r=>setImmediate(r));await new Promise(r=>setImmediate(r))};

@@ -31,7 +31,7 @@ function harness(){
   fetch:async(url)=>{calls.push(url);return{ok:true,json:async()=>snapshot}}
  };
  vm.runInNewContext(filterSource,{window:root,document:doc,URLSearchParams,Date,Set});
- vm.runInNewContext(pilotSource,{window:root,document:doc,URLSearchParams,Date,Set});
+ vm.runInNewContext(pilotSource,{window:root,document:doc,URLSearchParams,Date,Set,Event:class{constructor(type){this.type=type}}});
  return {root,rendered,calls,storage,panel,setProfile(p){profile=p},setFavorites(f){favorites=f},
   globalButton(){return panel.children[0].children[1]}};
 }
@@ -58,9 +58,10 @@ test('v909: global LIVE master remains authoritative and unified Watchlist can c
  assert.deepEqual(x.rendered.at(-1),[],'per-line change cannot override global OFF');
  assert.equal(x.calls.length,1);
  b.click();assert.deepEqual(x.rendered.at(-1),['17'],'global ON respects route choice');
- assert.match(watchSource,/transit\.setLineVisible\(id,false\)/);
+ assert.match(watchSource,/if\(supported&&transit\?\.setLineVisible\)transit\.setLineVisible\(id,false\)/);
  assert.match(watchSource,/liveFilter\.setEnabled\(key,false,profile\)/);
- assert.match(watchSource,/liveFilter\.setEnabled\(key,true,profile\)/);
+ assert.match(watchSource,/if\(visible&&liveFilter\)liveFilter\.setEnabled\(key,true,profile\)/);
+ assert.equal(b.hidden,true,'Legacy master is retained internally but not duplicated in the UI');
 });
 test('v909: cached profile-specific preferences do not mutate favorites',async()=>{
  const x=harness(),f=x.root.HH_BKK_LIVE_PER_LINE_V909;await flush();

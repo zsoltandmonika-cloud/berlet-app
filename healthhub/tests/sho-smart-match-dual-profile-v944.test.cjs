@@ -108,10 +108,10 @@ test('Family Guard uses profile-specific pinned route and does not fake a depart
  assert.match(guardian,/x\.profile==="zsolt"/);
  assert.match(guardian,/FULL\+"\?profile=z&pinned=1&id="/);
  assert.match(guardian,/FULL\+"\?pinned=1&id="\+encodeURIComponent\(target\)\+"&profile=m"/);
- assert.match(guardian,/if\(state\.item\.multiLegDraft===true\)/);
+ assert.match(guardian,/if\(state\.item\.multiLegDraft===true&&!monikaFamily\)/);
  assert.match(guardian,/3 járatos útvonal · menetrendi párosítás még nincs/);
  assert.match(guardian,/b\.hidden=activeProfile\(\)!=="monika"/);
- assert.match(guardianHtml,/guardian-smart-match-pin-v1\.mjs\?v=949-temporary-departure&smartLocation=3-accuracy-safe&manualSync=1/);
+ assert.match(guardianHtml,/guardian-smart-match-pin-v1\.mjs\?v=20261207-ql-race-guard&smartLocation=4-family-pair&manualSync=2-foreground/);
 });
 
 test('Interview day uses actual 260 and tram 1, 13:40 goal is NOT claimed as computed ETA',()=>{
@@ -190,7 +190,7 @@ test('Interview countdown is from suggested home departure, not unverified tram 
 
 test('Zsolt is blue, Mónika styling remains untouched, and app is cache-busted',()=>{
  assert.match(html,/id="smProfileBadgeV944"/);
- assert.match(html,/app\.mjs\?v=1142-inline-pin&manualDirection=1/);
+ assert.match(html,/app\.mjs\?v=20261128-family-safe&manualDirection=1/);
  assert.match(html,/style\.css\?v=950-zsolt-interview-timeline/);
  assert.match(css,/body\[data-smart-match-profile="z"\]\{--pink:#79bfff/);
  assert.doesNotMatch(css,/body\[data-smart-match-profile="m"\]/);

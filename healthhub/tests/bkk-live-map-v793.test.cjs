@@ -46,7 +46,7 @@ test('v796 focuses only on genuine visible vehicles when explicitly requested',(
 test('v797 puts verified vehicles in DOM above WebGL extrusions, then removes stale markers',()=>{
  const seen=[];
  function node(tag){
-  return {tag,style:{},children:[],attributes:{},append(...children){this.children.push(...children)},
+  return {tag,style:{},dataset:{},children:[],attributes:{},append(...children){this.children.push(...children)},
    appendChild(child){this.children.push(child)},setAttribute(k,v){this.attributes[k]=v}};
  }
  const document={createElement:node};
@@ -70,6 +70,7 @@ test('v797 puts verified vehicles in DOM above WebGL extrusions, then removes st
  assert.equal(capsule.className,'hh-bkk-glass-capsule-v800');
  assert.equal(capsule.children[1].className,'hh-bkk-glass-live-v800');
  assert.equal(capsule.children[2].textContent,'260');
+ assert.equal(capsule.children[3].dataset.delay,'unknown');
  assert.equal(overlay.render(map,{ok:true,vehicles:[{...vehicle,lng:19.05}]},deps),true);
  assert.equal(seen.length,1,'reuse existing marker on refresh');
  assert.deepEqual(seen[0].point,[19.05,47.56]);
@@ -85,7 +86,7 @@ test('v797 puts verified vehicles in DOM above WebGL extrusions, then removes st
 test('v800 approved glass markers are compact, vector-based and mode-specific',()=>{
  const nodes=[];
  function node(tag){
-  const el={tag,style:{},children:[],attributes:{},append(...items){this.children.push(...items)},
+  const el={tag,style:{},dataset:{},children:[],attributes:{},append(...items){this.children.push(...items)},
    appendChild(item){this.children.push(item)},setAttribute(k,v){this.attributes[k]=v}};
   nodes.push(el);return el;
  }
@@ -99,7 +100,9 @@ test('v800 approved glass markers are compact, vector-based and mode-specific',(
   const [capsule,pin]=marker.children[0].children;
   assert.equal(capsule.className,'hh-bkk-glass-capsule-v800');
   assert.equal(pin.className,'hh-bkk-glass-pin-v800');
-  const [icon,live,number]=capsule.children;
+  const [icon,live,number,delay]=capsule.children;
+  assert.equal(delay.dataset.delay,'unknown');
+  assert.equal(delay.textContent,'—','Missing delay is never represented as punctual');
   assert.match(icon.innerHTML,/<svg /);
   assert.equal(live.className,'hh-bkk-glass-live-v800');
   assert.equal(number.textContent,routeId);
@@ -116,7 +119,7 @@ test('v800 approved glass markers are compact, vector-based and mode-specific',(
 
 test('v800 updates real DOM markers in place while preserving exact BKK coordinates',()=>{
  const created=[];
- function node(tag){return {tag,style:{},children:[],attributes:{},append(...items){this.children.push(...items)},appendChild(item){this.children.push(item)},setAttribute(k,v){this.attributes[k]=v}}}
+ function node(tag){return {tag,style:{},dataset:{},children:[],attributes:{},append(...items){this.children.push(...items)},appendChild(item){this.children.push(item)},setAttribute(k,v){this.attributes[k]=v}}}
  class Marker{
   constructor(opts){this.opts=opts;created.push(this)}
   setLngLat(point){this.point=point;return this}
@@ -136,8 +139,11 @@ test('v800 updates real DOM markers in place while preserving exact BKK coordina
  assert.deepEqual(created[0].point,[19.04,47.57]);
  assert.equal(overlay.render(map,{ok:true,vehicles:[]},deps),true);
  assert.equal(created[0].removed,true);
- // HÉV styling is ready, but no live HÉV may enter the feed until route verification is implemented.
+ // An unqualified HÉV route is rejected. Explicit mode-qualified verified snapshots are supported.
  assert.equal(overlay.render(map,{ok:true,vehicles:[{id:'h5',routeId:'H5',lat:47.58,lng:19.04}]},deps),true);
  assert.equal(created.length,1);
+ assert.equal(overlay.render(map,{ok:true,vehicles:[{id:'h5',routeId:'H5',routeKey:'hev:H5',mode:'hev',lat:47.58,lng:19.04}]},deps),true);
+ assert.equal(created.length,2);
+ assert.match(created[1].opts.element.className,/hh-bkk-glass--hev/);
  overlay.clear(map);
 });
