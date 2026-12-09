@@ -55,6 +55,13 @@ function isSmartListAssignment(t){
 }
 function setStats(){
  const mine=tasks.filter(t=>t.assigned_profile===self()&&!t.assigned_agent&&!hiddenTasks.has(String(t.id)));
+ // Hero Buddy represents the same active-profile tasks as the KPI counters.
+ const buddy=$('fhHeroBuddyV1067');
+ if(buddy){
+  const progress=mine.some(t=>t.status==='progress'),todo=mine.some(t=>t.status==='todo'),failed=mine.some(t=>t.status==='failed'),done=mine.some(t=>t.status==='done');
+  buddy.dataset.rag=progress||todo?'amber':failed?'red':done?'green':'amber';
+  buddy.setAttribute('aria-label',progress?'Buddy: van folyamatban lévő feladat':todo?'Buddy: van elintézendő feladat':failed?'Buddy: van nem teljesült feladat':done?'Buddy: a feladatok elkészültek':'Buddy: nincs aktív feladat');
+ }
  for(const [id,key] of [['fhTodoCount','todo'],['fhProgressCount','progress'],['fhDoneCount','done'],['fhFailedCount','failed']]){
   $(id).textContent=mine.filter(t=>t.status===key).length;
  }
@@ -127,7 +134,7 @@ function render(){
    categoryButton.title='Kategória szerinti szűrés: '+t.category;
    categoryButton.setAttribute('aria-label','Szűrés erre a kategóriára: '+t.category);
    categoryButton.setAttribute('aria-pressed',String($('fhSearch').value.trim()===t.category));
-   head.append(element('h2',null,t.title),categoryButton);
+   head.append(element('h2',null,t.title));
    card.append(head);
    const meta=element('div','fh-meta');
    meta.append(avatar(t.assigned_agent?'lena':t.assigned_profile),
@@ -142,6 +149,7 @@ function render(){
     badge.setAttribute('aria-label','Fontosság: '+info.label);
     meta.append(badge);
    }
+   meta.append(categoryButton);
    card.append(meta);
    if(isSmartListAssignment(t)){
      // Use the same explicit same-origin module navigation as the existing
@@ -165,13 +173,7 @@ function render(){
      const completion=element('strong',t.status==='failed'?'fh-failed-label':'fh-done-label',outcome+(endAt?' · '+formatTime(endAt):''));
      provenance.append(completion);
    }
-   if(t.status!=='todo'){
-     const pose=element('span','fh-task-rag-buddy');
-     pose.dataset.rag=t.status==='done'?'green':t.status==='progress'?'amber':'red';
-     pose.setAttribute('role','img');
-     pose.setAttribute('aria-label',t.status==='done'?'Vidám zöld RAG Buddy':t.status==='progress'?'Figyelő sárga RAG Buddy':'Szomorú piros RAG Buddy');
-     head.append(pose);
-   }
+   // Individual RAG is retained in the status buttons; Buddy lives in the hero.
    card.append(provenance);
    const notesLink=button('▤ Csatolt jegyzetek','fh-smart-list-task-link',()=>{
      w.location.assign('/berlet-app/sh9/smart-notes/?task='+encodeURIComponent(t.id));
