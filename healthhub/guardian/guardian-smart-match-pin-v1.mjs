@@ -311,7 +311,7 @@ function departureUrgency(now,leaveMs,safetyMin,departMs){
  return leaveMs-now>3*60000?"green":"amber";
 }
 function nextVehicle(now,...legs){
- return legs.filter(l=>l&&["bus","tram","hev","subway","rail","trolleybus"].includes(l.mode)&&/^[0-9]{1,3}[A-Z]?$/.test(String(l.line))&&Number.isSafeInteger(l.ms)&&l.ms>=now).sort((a,b)=>a.ms-b.ms)[0]||null;
+ return legs.filter(l=>l&&["bus","tram","hev","subway","rail","trolleybus"].includes(l.mode)&&(/^[0-9]{1,3}[A-Z]?$/.test(String(l.line))||(l.mode==="hev"&&/^H[0-9]{1,2}$/.test(String(l.line))))&&Number.isSafeInteger(l.ms)&&l.ms>=now).sort((a,b)=>a.ms-b.ms)[0]||null;
 }
 function setView({time,note,title,status,link,urgency="unknown",busStopId=null,busDeparture=null,elastic=null,next=null}){
  const card=document.getElementById(HOST_ID);if(!card)return;
@@ -319,6 +319,7 @@ function setView({time,note,title,status,link,urgency="unknown",busStopId=null,b
  card.dataset.nextVehicleMode=status==="ready"&&next?next.mode:"";
  card.dataset.nextVehicleLine=status==="ready"&&next?String(next.line):"";
  card.dataset.nextVehicleTime=status==="ready"&&next?clock(next.ms):"";
+ card.dataset.nextVehicleEpoch=status==="ready"&&next&&Number.isSafeInteger(next.ms)?String(next.ms):"";
  const opposite=quickReverseTarget(state.item);
  card.dataset.quickReverseId=opposite?.id||"";
  card.dataset.quickReverseTitle=opposite?stageText(opposite):"";
