@@ -249,7 +249,13 @@
     return link.pathname+link.search+link.hash;
    }catch(_){return fallback}
   }
+  function renderComfort(){
+   try{w.HH_GUARDIAN_COMFORT_PREVIEW_V1?.render({panel:display,boarding,vehicleIcons})}catch(_){}
+  }
   function update(){
+   try{updateNative()}finally{renderComfort()}
+  }
+  function updateNative(){
    const source=d.getElementById(SOURCE);
    const profile=d.documentElement.dataset.guardianProfile;
    const qlOn=d.documentElement.dataset.shoQuietLuxury==="on";
@@ -399,6 +405,7 @@
   function fit(){
    const r=host.getBoundingClientRect();
    display.dataset.fit=r.height<34?"short":r.width<165?"narrow":"full";
+   renderComfort();
   }
   if(typeof ResizeObserver==="function"){
    const sizeObserver=new ResizeObserver(fit);
