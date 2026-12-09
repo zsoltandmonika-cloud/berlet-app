@@ -8,7 +8,7 @@ const vm=require('node:vm');
 const script=fs.readFileSync(path.join(__dirname,'../guardian/guardian-map-dock-fill-v828.js'),'utf8');
 const page=fs.readFileSync(path.join(__dirname,'../guardian/index.html'),'utf8');
 
-function harness({mode='sh9',navTop=735,mapTop=270,kind='navigate',hash='',keyboard=false}={}){
+function harness({mode='sh9',navTop=735,mapTop=270,kind='navigate',hash='',keyboard=false,tablet=false}={}){
  const handlers={},writes=[],cleared=[],scrolls=[],timers=[],resizeCalls=[];
  let fullscreen=false,currentNav=mode==='pending'?null:{hidden:mode==='hidden',display:mode==='hidden'?'none':'grid',top:navTop};
  const input={addEventListener(){}};
@@ -25,7 +25,7 @@ function harness({mode='sh9',navTop=735,mapTop=270,kind='navigate',hash='',keybo
  const mapNode={style:nodeStyle};
  const document={
   activeElement:keyboard?input:null,
-  scrollingElement:{scrollTop:234},documentElement:{scrollTop:234},
+  scrollingElement:{scrollTop:234},documentElement:{scrollTop:234,dataset:tablet?{shoQuietLuxury:'on',shoThemeScope:'familyGuard',qlFamilyReady:'on'}:{}},
   body:{classList:{contains(){return fullscreen}}},
   querySelector(q){return q==='.map-card'?card:null},
   getElementById(id){return ({guardianHHNav:mode==='legacy'?{hidden:false,display:'grid',getBoundingClientRect(){return {top:navTop}}}:legacy,
@@ -35,7 +35,7 @@ function harness({mode='sh9',navTop=735,mapTop=270,kind='navigate',hash='',keybo
  const window={
   location:{hash},
   performance:{getEntriesByType(){return [{type:kind}]}},
-  matchMedia(){return {matches:true}},
+  matchMedia(q){return {matches:q.includes('min-width:601px')?tablet:!tablet}},
   HH_GUARDIAN_V761:{map:{resize(){resizeCalls.push(true)}}},
   getComputedStyle(n){return {display:n.display||'grid',visibility:'visible'}},
   requestAnimationFrame(fn){fn();return 1},
@@ -99,4 +99,11 @@ test('no GPS, auth, networking or timer polling introduced by viewport-only fix'
  assert.match(script,/sh9GlobalNavV24/);
  assert.match(script,/getBoundingClientRect\(\)/);
  assert.doesNotMatch(script,/navigator\.geolocation|watchPosition|supabase|dropbox|fetch\(|setInterval\(/i);
+});
+
+test('approved Quiet Luxury tablet layout fits the visible dock without mobile fallback',()=>{
+ const h=harness({tablet:true,navTop:900,mapTop:350});
+ assert.ok(h.writes.some(w=>w.k==='height'&&w.v==='548px'));
+ h.document.documentElement.dataset.sh9Transit='on';h.handlers.resize();
+ assert.ok(h.cleared.includes('height'),'tablet-only fit must stop in transit mode');
 });
