@@ -364,3 +364,5 @@
  else if(!mount())d.addEventListener("DOMContentLoaded",mount,{once:true});
  w.HH_GUARDIAN_SMART_MATCH_MICRO_V1=Object.freeze({mount});
 })(window,document);
+
+// QA baseline control: no runtime or assertion changes.

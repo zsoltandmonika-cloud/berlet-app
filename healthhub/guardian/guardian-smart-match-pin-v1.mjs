@@ -723,3 +723,5 @@ function start(){
  window.addEventListener("hh-smart-location-check-v1",considerLocation);
  window.addEventListener("hh-travel-favorites-changed",considerLocation);
 }
+
+// QA baseline control: no runtime or assertion changes.
