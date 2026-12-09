@@ -26,6 +26,8 @@ jobs:
     timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # Historical OTA regression checks require pinned ancestor commits.
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
