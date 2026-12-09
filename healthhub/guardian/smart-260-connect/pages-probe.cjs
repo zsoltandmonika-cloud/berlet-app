@@ -4,6 +4,11 @@
 "use strict";
 const origin="https://zsoltandmonika-cloud.github.io/berlet-app";
 const checks=[
+ ["/healthhub/guardian/index.html","&vehicleAlign=6"],
+ ["/healthhub/guardian/index.html","&ragCenter=1"],
+ ["/healthhub/guardian/index.html","&originArt=5"],
+ ["/healthhub/guardian/guardian-smart-match-destination-art-v1.js","home-lakokert-v2.webp"],
+ ["/healthhub/guardian/guardian-smart-match-destination-art-v1.js","office-korner-v2.webp"],
  ["/healthhub/guardian/index.html","&artFrame=4"],
  ["/healthhub/guardian/index.html","Frame v4: reclaim internal space"],
  ["/healthhub/guardian/smart-260-connect/","SHO Smart Trip AI"],

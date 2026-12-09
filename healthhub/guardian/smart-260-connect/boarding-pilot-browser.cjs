@@ -44,7 +44,7 @@ async function publish(page,mode,line,following=null,profile="m",routeId="monika
   Object.assign(c.dataset,{followingVehicleMode:following?.mode||"",followingVehicleLine:following?.line||"",followingVehicleEpoch:following?String(Date.now()+following.minutes*60000):""});
   c.querySelector(".hh-smart-match-pin-label").textContent="🚌 260 · CITRONELLA";
   c.querySelector("#hhSmartMatchPinTimeV1").textContent="07:52";
-  c.querySelector("#hhSmartMatchPinNoteV1").textContent="Otthonról 07:40";
+  c.querySelector("#hhSmartMatchPinNoteV1").textContent=["monika-260","zsolt-morgan-stanley-to-home"].includes(routeId)?"Irodából 07:40":"Otthonról 07:40";
   window.dispatchEvent(new Event("hh-smart-match-pin-rendered-v1"));
  },{mode,line,following,profile,routeId,floor});
 }
@@ -64,7 +64,7 @@ async function check(browser,base,device){
   await page.goto(url);
   await publish(page,"bus","260");await button.waitFor({state:"visible"});
   await page.locator(".hh-smm-destination-art-v1").waitFor({state:"visible"});
-  assert.equal(await page.locator(".hh-smm-destination-art-v1").getAttribute("data-kind"),"office");
+  assert.equal(await page.locator(".hh-smm-destination-art-v1").getAttribute("data-kind"),"home");
   const pair=page.locator(".fg-sm-symmetric-v1 .fg-sm-pair");
   await pair.waitFor({state:"visible"});
   await page.locator(".fg-sm-vehicle-images img").waitFor();
@@ -99,16 +99,16 @@ async function check(browser,base,device){
   }
   // Actual Golden Standard tokens; both profile/direction pairs are synthetic journey fixtures.
   for(const [profile,id,kind,filter,background] of [
-   ["m","monika-home-to-office","office","none","#40232D"],
-   ["m","monika-260","home","none","#40232D"],
-   ["z","zsolt-home-to-morgan-stanley","office","grayscale(1)","#15181c"],
-   ["z","zsolt-morgan-stanley-to-home","home","grayscale(1)","#15181c"]
+   ["m","monika-home-to-office","home","none","#40232D"],
+   ["m","monika-260","office","none","#40232D"],
+   ["z","zsolt-home-to-morgan-stanley","home","grayscale(1)","#15181c"],
+   ["z","zsolt-morgan-stanley-to-home","office","grayscale(1)","#15181c"]
   ]){
    await publish(page,"bus","260",null,profile,id);
    const art=page.locator(".hh-smm-destination-art-v1");
    await art.waitFor({state:"visible"});
    assert.equal(await art.getAttribute("data-kind"),kind);
-   assert.equal(await page.locator(".fg-sm-route").textContent(),kind==="office"?"Home - Work":"Work - Home");
+   assert.equal(await page.locator(".fg-sm-route").textContent(),kind==="home"?"Home - Work":"Work - Home");
    assert.equal(await art.locator("img").evaluate(e=>getComputedStyle(e).filter),filter);
    assert.equal(await art.locator("img").evaluate(e=>e.complete&&e.naturalWidth>0),true);
    assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue("--ql-bg").trim().toLowerCase()),background.toLowerCase());
@@ -165,6 +165,14 @@ async function checkCompact(browser,base){
     const button=page.locator("#qlSmartMatchBoardingPreviewV1");
     await button.locator(".fg-sm-action-label").waitFor();
     await page.locator(".hh-smm-destination-art-v1").waitFor({state:"visible"});
+    const reverse=page.locator("#qlSmartMatchQuickReverse");
+    await reverse.waitFor({state:"visible"});
+    await page.evaluate(()=>{window.__reverseClickCount=0;if(!window.__reverseTestListener){window.__reverseTestListener=()=>window.__reverseClickCount++;window.addEventListener("hh-smart-match-quick-reverse-v1",window.__reverseTestListener)}});
+    const position=await reverse.evaluate(e=>{const r=e.getBoundingClientRect(),h=e.parentElement.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return {right:h.right-r.right,bottom:h.bottom-r.bottom,clickable:hit===e||e.contains(hit)}});
+    assert.ok(position.right>=0&&position.right<=7&&position.bottom>=0&&position.bottom<=7&&position.clickable,"quick switch accessible at bottom right");
+    await reverse.click();
+    assert.equal(await page.evaluate(()=>window.__reverseClickCount),1);
+    assert.ok((await page.locator(".hh-smm-destination-art-v1 img").getAttribute("src")).endsWith(profile==="m"?"home-lakokert-v2.webp":"office-rosegold.webp"));
     for(const phase of ["waiting","onboard"]){
      if(phase==="onboard")await button.click();
      assert.equal(await page.locator(".fg-sm-route").textContent(),profile==="m"?"Home - Work":"Work - Home");
@@ -185,17 +193,38 @@ async function checkCompact(browser,base){
      assert.ok(g.a.h>8&&g.art.every(x=>x.w>8&&x.h>8),"visible illustration area");
      assert.ok(g.card.x>=g.host.x-1&&g.card.right<=g.host.right+1&&g.card.bottom<=g.host.bottom+1,"card remains inside original host");
      assert.ok(g.summary.bottom<=g.card.bottom+1,"summary stays inside card");
+     assert.equal(await page.locator(".fg-sm-note").isVisible(),false,"long note hidden");
+     const center=await page.locator(".fg-sm-rag").evaluate(e=>{if(e.hidden)return null;const a=e.getBoundingClientRect(),b=document.querySelector(".fg-sm-symmetric-v1").getBoundingClientRect();return Math.abs(a.x+a.width/2-b.x-b.width/2)});
+     assert.ok(center===null||center<=1,"RAG pill horizontally centered");
      assert.ok(Math.abs(g.action.x-g.slot.x)<=1&&Math.abs(g.action.y-g.slot.y)<=1&&Math.abs(g.action.w-g.slot.w)<=1&&Math.abs(g.action.h-g.slot.h)<=1,"button aligns to slot");
      await page.locator("#guardianDevicePackLogoV1054").screenshot({path:path.join(folder,"compact-"+width+"-"+profile+"-"+phase+".png")});
     }
     await button.click();
    }
+   // Compare the actual contained artwork, not just its grid cell.
+   const artGeometry=()=>page.locator(".fg-sm-vehicle-images img").evaluate(e=>{
+    const f=e.closest(".hh-smm-tram-icon-v3").getBoundingClientRect(),r=e.getBoundingClientRect();
+    const scale=Math.min(r.width/e.naturalWidth,r.height/e.naturalHeight);
+    const caption=document.querySelector(".fg-sm-vehicle-caption").getBoundingClientRect();
+    return {frameW:f.width,frameH:f.height,centerX:r.x+r.width/2-f.x,centerY:r.y+r.height/2-f.y,visibleH:e.naturalHeight*scale,captionY:caption.y-f.y,fit:getComputedStyle(e).objectFit};
+   });
+   await publish(page,"bus","260",null,"m","monika-home-to-office");
+   await page.locator('.fg-sm-vehicle-images img[src$="bus-generic.webp"]').waitFor({state:"visible"});
+   const busArt=await artGeometry();
+   assert.equal(busArt.fit,"contain");
    for(const [floor,label,file] of [["low","Új villamos","tram-modern-generic.webp"],["high","Régi villamos","tram-classic-generic.webp"],["","Villamos","tram-modern-generic.webp"]]){
     await publish(page,"tram","19",{mode:"bus",line:"260",minutes:15},"m","monika-260",floor);
     await page.locator('.fg-sm-vehicle-images img[src$="'+file+'"]').waitFor({state:"visible"});
     assert.equal(await page.locator(".fg-sm-route").textContent(),"Work - Home");
     assert.equal(await page.locator(".fg-sm-vehicle-caption").textContent(),label);
+    assert.equal(await page.locator(".fg-sm-note").isVisible(),false,"Work - Home long note hidden");
+    const ragCenter=await page.locator(".fg-sm-rag").evaluate(e=>{if(e.hidden)return null;const a=e.getBoundingClientRect(),b=document.querySelector(".fg-sm-symmetric-v1").getBoundingClientRect();return Math.abs(a.x+a.width/2-b.x-b.width/2)});
+    assert.ok(ragCenter===null||ragCenter<=1,"Work - Home RAG centered");
     assert.equal(await page.locator(".fg-sm-vehicle-images img").count(),1);
+    const tramArt=await artGeometry();
+    for(const k of ["frameW","frameH","centerX","centerY","visibleH","captionY"])assert.ok(Math.abs(busArt[k]-tramArt[k])<=1,"bus and tram same "+k+": "+JSON.stringify({busArt,tramArt}));
+    assert.equal(tramArt.fit,"contain");
+    console.log("VEHICLE-ALIGN-PASS",width,floor||"illustration",JSON.stringify({busArt,tramArt}));
     assert.equal(await page.locator(".fg-sm-vehicle .fg-sm-data").isVisible(),false);
     await page.locator("#guardianDevicePackLogoV1054").screenshot({path:path.join(folder,"compact-"+width+"-kolosy-"+(floor||"illustration")+".png")});
    }
