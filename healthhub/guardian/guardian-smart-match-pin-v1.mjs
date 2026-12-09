@@ -16,7 +16,7 @@ import {readDepartureFocus,focusKey} from "./smart-match-departure-focus-v1.mjs?
 import {selectSmartMatchDeparture} from "./smart-match-departure-retention-v1.mjs?v=6-elastic-guard";
 import {matchElasticPrediction} from "./smart-match-elastic-timing-v1.mjs?v=1";
 import {dist} from "./smart-260-connect/core.mjs?v=20261208-elastic-commute";
-import {BOARDING_KEY,readConfirmedLeg,boardingGraceCandidate} from "./smart-match-boarding-lock-v1.mjs?v=1";
+import {BOARDING_KEY,readConfirmedLeg,boardingGraceCandidate,followingLeg} from "./smart-match-boarding-lock-v1.mjs?v=2";
 const HOST_ID="hhSmartMatchPinV1";
 const AUTO_KEY="sh9-smart-location-switch-v1-m";
 const SWITCH_ID="hhSmartLocationSwitchV1";
@@ -329,7 +329,7 @@ function departureUrgency(now,leaveMs,safetyMin,departMs){
 function nextVehicle(now,...legs){
  return legs.filter(l=>l&&["bus","tram","hev","subway","rail","trolleybus"].includes(l.mode)&&(/^[0-9]{1,3}[A-Z]?$/.test(String(l.line))||(l.mode==="hev"&&/^H[0-9]{1,2}$/.test(String(l.line))))&&Number.isSafeInteger(l.ms)&&l.ms>=now).sort((a,b)=>a.ms-b.ms)[0]||null;
 }
-function setView({time,note,title,status,link,urgency="unknown",busStopId=null,busDeparture=null,elastic=null,next=null,identity=null}){
+function setView({time,note,title,status,link,urgency="unknown",busStopId=null,busDeparture=null,elastic=null,next=null,identity=null,following=null}){
  const card=document.getElementById(HOST_ID);if(!card)return;
  // Every asynchronous writer passes through this gate while engaged.
  const lock=activeBoardingLock();
@@ -337,6 +337,7 @@ function setView({time,note,title,status,link,urgency="unknown",busStopId=null,b
  if(lock){
   time=lock.time;status="ready";urgency="unknown";elastic=null;
   next={mode:lock.mode,line:lock.line,ms:lock.departMs};
+  following=lock.following;
   busStopId=lock.busStopId;busDeparture=lock.busScheduledMs;identity=lock;
   note=({bus:"Buszon vagy",tram:"Villamoson vagy",hev:"HÉV-en vagy"})[lock.mode];
   title="Smart Match · "+note+" · "+lock.line+" · manuális megerősítés";
@@ -350,6 +351,9 @@ function setView({time,note,title,status,link,urgency="unknown",busStopId=null,b
  card.dataset.nextVehicleLine=status==="ready"&&next?String(next.line):"";
  card.dataset.nextVehicleTime=status==="ready"&&next?clock(next.ms):"";
  card.dataset.nextVehicleEpoch=status==="ready"&&next&&Number.isSafeInteger(next.ms)?String(next.ms):"";
+ card.dataset.followingVehicleMode=status==="ready"&&following?following.mode:"";
+ card.dataset.followingVehicleLine=status==="ready"&&following?String(following.line):"";
+ card.dataset.followingVehicleEpoch=status==="ready"&&following?String(following.ms):"";
  const opposite=quickReverseTarget(state.item);
  card.dataset.quickReverseId=opposite?.id||"";
  card.dataset.quickReverseTitle=opposite?stageText(opposite):"";
@@ -535,9 +539,10 @@ function renderClock(){
  if(label)label.textContent=future.dir==="work"?"🚌 260 · CITRONELLA":
   future.dir==="home"?"🚌 260 · BÉCSI ÚT":"📌 SMART MATCH";
  // Next scheduled boarding only; elapsed time does not prove boarding.
- let next=nextVehicle(now,...(future.dir==="other"?(future.vehicleLegs||[]):[{line:"260",mode:"bus",ms:elastic?.targetMs??future.displayMs},{line:tramLine,mode:"tram",ms:tramDepartMs}]));
+ const journeyLegs=future.dir==="other"?(future.vehicleLegs||[]):[{line:"260",mode:"bus",ms:elastic?.targetMs??future.displayMs},{line:tramLine,mode:"tram",ms:tramDepartMs}];
+ let next=nextVehicle(now,...journeyLegs);
  if(boardingPilot&&document.documentElement.dataset.shoQuietLuxury==="on")next=boardingGraceCandidate(now,future,elastic?.targetMs??future.displayMs,next);
- setView({time,note,status:"ready",title,link,urgency,busStopId:future.stopId,busDeparture:future.dir==="home"||future.dir==="work"?future.displayMs:null,elastic,next,identity:selection.memory?.identity});
+ setView({time,note,status:"ready",title,link,urgency,busStopId:future.stopId,busDeparture:future.dir==="home"||future.dir==="work"?future.displayMs:null,elastic,next,identity:selection.memory?.identity,following:followingLeg(journeyLegs,next,now)});
 }
 async function updateSchedule({force=false}={}){
  if(renderBoardingLock())return;

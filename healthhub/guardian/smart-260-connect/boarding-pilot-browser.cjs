@@ -31,16 +31,17 @@ async function setup(context,base){
  await context.route("**/*",route=>route.request().url().startsWith(base)?route.continue():route.abort());
  await context.addInitScript(t=>{window.__clock=t;Date.now=()=>window.__clock},epoch);
 }
-async function publish(page,mode,line){
- await page.evaluate(({mode,line})=>{
+async function publish(page,mode,line,following=null){
+ await page.evaluate(({mode,line,following})=>{
   const c=document.getElementById("hhSmartMatchPinV1");
   c.href="/berlet-app/healthhub/guardian/smart-260-connect/?profile=m&pinned=1&id=monika-home-to-office";
   Object.assign(c.dataset,{state:"ready",nextVehicleMode:mode,nextVehicleLine:line,nextVehicleTime:"07:52",nextVehicleEpoch:String(Date.now()+300000),urgency:"amber",busStopId:"007881",busDeparture:String(Date.now()),busTripId:"fixture-trip",busVehicleId:"fixture-bus",quickReverseId:"monika-260"});
+  Object.assign(c.dataset,{followingVehicleMode:following?.mode||"",followingVehicleLine:following?.line||"",followingVehicleEpoch:following?String(Date.now()+following.minutes*60000):""});
   c.querySelector(".hh-smart-match-pin-label").textContent="🚌 260 · CITRONELLA";
   c.querySelector("#hhSmartMatchPinTimeV1").textContent="07:52";
   c.querySelector("#hhSmartMatchPinNoteV1").textContent="Otthonról 07:40";
   window.dispatchEvent(new Event("hh-smart-match-pin-rendered-v1"));
- },{mode,line});
+ },{mode,line,following});
 }
 async function check(browser,base,device){
  const context=await browser.newContext({viewport:device==="mobile"?{width:412,height:915}:{width:1280,height:800},hasTouch:device==="mobile",isMobile:device==="mobile",serviceWorkers:"block"});
@@ -88,8 +89,13 @@ async function check(browser,base,device){
    assert.equal(await button.getAttribute("aria-pressed"),"false");
    assert.equal(await page.evaluate(k=>sessionStorage.getItem(k),KEY),null);
   }
-  // Exercise native controller separately with a manually confirmed record.
-  await publish(page,"bus","260");await button.click();
+  // Retain a same-journey onward departure, even if a different plan arrives.
+  await publish(page,"bus","260",{mode:"tram",line:"17",minutes:15});await button.click();
+  assert.equal(await page.locator(".fg-sm-destination .fg-sm-data span").textContent(),"Következő: 17");
+  assert.equal(await page.locator(".fg-sm-destination .fg-sm-data strong").textContent(),"08:02");
+  await publish(page,"bus","999",{mode:"tram",line:"41",minutes:30});
+  assert.equal(await page.locator(".fg-sm-destination .fg-sm-data span").textContent(),"Következő: 17");
+  // Exercise native controller separately with the manually confirmed record.
   const saved=await page.evaluate(k=>JSON.parse(sessionStorage.getItem(k)),KEY);
   assert.equal(saved.vehicleId,"fixture-bus");
   await page.goto(url+"?fixture=native");
