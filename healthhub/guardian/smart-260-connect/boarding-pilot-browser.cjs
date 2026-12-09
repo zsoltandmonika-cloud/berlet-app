@@ -13,7 +13,8 @@ const symmetryCss=main.match(/<style id="guardian-smart-match-symmetric-v1">[\s\
 assert.ok(symmetryCss,"actual symmetric layout CSS exists");
 const releaseFlag=main.match(/<html\b[^>]*\bdata-smart-match-boarding="on"/)?.[0];
 assert.ok(releaseFlag,"release candidate enables the normal Family Guard page");
-const shell='<html lang="hu" data-smart-match-boarding="on" data-guardian-profile="m" data-sho-quiet-luxury="on" data-sho-theme-scope="familyGuard" data-ql-family-ready="on" data-hh-device-pack-live-v1056="on"><head><meta name="viewport" content="width=device-width,initial-scale=1">'+boardingCss+symmetryCss+'<style>body{margin:0;background:#34232b;color:#fff;font:14px system-ui}.shell{max-width:560px;margin:auto}.guardian-hero{padding:10px}#guardianDevicePackLogoV1054{position:relative;min-height:145px;border:1px solid #bc8496;border-radius:12px;padding:8px 48px;text-align:center}#guardianSmartMatchMicroV1{color:inherit;text-decoration:none;display:block;height:138px;box-sizing:border-box}.hh-smm-core-v2,.hh-smm-foot-v2{display:grid;gap:4px}.hh-smm-tram-v3{display:flex;justify-content:center;align-items:center;gap:4px}.hh-smm-tram-icon-v3 svg{width:24px;height:24px}.hh-smm-tram-copy-v3{display:flex;gap:8px}[hidden]{display:none!important}</style></head><body><main class="shell" data-hh-skin="lena-premium"><div class="guardian-hero"><div id="guardianTrioV845"><div id="guardianDevicePackLogoV1054" data-live-logo-v1056="ready"></div></div></div></main>';
+const themeCss=fs.readFileSync(path.join(ROOT,"sh9/shared/golden-standard-v23.css"),"utf8").replace(/^@import[^;]+;/m,"");
+const shell='<html lang="hu" data-smart-match-boarding="on" data-guardian-profile="m" data-sho-quiet-luxury="on" data-sho-theme-scope="familyGuard" data-ql-family-ready="on" data-hh-device-pack-live-v1056="on"><head><meta name="viewport" content="width=device-width,initial-scale=1">'+boardingCss+symmetryCss+'<style>'+themeCss+'</style><style>body{margin:0;background:var(--ql-bg);color:var(--ql-text);font:14px system-ui}.shell{max-width:560px;margin:auto}.guardian-hero{padding:10px}#guardianDevicePackLogoV1054{position:relative;min-height:145px;border:1px solid var(--ql-edge);background:var(--sho-card-glass);border-radius:12px;padding:8px 48px;text-align:center}#guardianSmartMatchMicroV1{color:inherit;text-decoration:none;display:block;height:138px;box-sizing:border-box}.hh-smm-core-v2,.hh-smm-foot-v2{display:grid;gap:4px}.hh-smm-tram-v3{display:flex;justify-content:center;align-items:center;gap:4px}.hh-smm-tram-icon-v3 svg{width:24px;height:24px}.hh-smm-tram-copy-v3{display:flex;gap:8px}[hidden]{display:none!important}</style></head><body><main class="shell" data-hh-skin="lena-premium"><div class="guardian-hero"><div id="guardianTrioV845"><div id="guardianDevicePackLogoV1054" data-live-logo-v1056="ready"></div></div></div></main>';
 const basePath="/berlet-app/healthhub/guardian/";
 const fixture=mode=>shell+(mode==="native"?'<section id="hhTransitPanel"></section><script type="module" src="'+basePath+'guardian-smart-match-pin-v1.mjs"></script>':'<section id="hhTransitPanel"><a id="hhSmartMatchPinV1"><small class="hh-smart-match-pin-label"></small><strong id="hhSmartMatchPinTimeV1"></strong><span id="hhSmartMatchPinNoteV1"></span></a></section>')+'<script defer src="'+basePath+'guardian-smart-match-vehicle-art-v1.js"></script><script defer src="'+basePath+'guardian-smart-match-destination-art-v1.js"></script><script defer src="'+basePath+'guardian-smart-match-micro-v1.js"></script></body></html>';
 const server=http.createServer((req,res)=>{
@@ -31,17 +32,18 @@ async function setup(context,base){
  await context.route("**/*",route=>route.request().url().startsWith(base)?route.continue():route.abort());
  await context.addInitScript(t=>{window.__clock=t;Date.now=()=>window.__clock},epoch);
 }
-async function publish(page,mode,line,following=null){
- await page.evaluate(({mode,line,following})=>{
+async function publish(page,mode,line,following=null,profile="m",routeId="monika-home-to-office"){
+ await page.evaluate(({mode,line,following,profile,routeId})=>{
   const c=document.getElementById("hhSmartMatchPinV1");
-  c.href="/berlet-app/healthhub/guardian/smart-260-connect/?profile=m&pinned=1&id=monika-home-to-office";
+  document.documentElement.dataset.guardianProfile=profile;
+  c.href="/berlet-app/healthhub/guardian/smart-260-connect/?profile="+profile+"&pinned=1&id="+encodeURIComponent(routeId);
   Object.assign(c.dataset,{state:"ready",nextVehicleMode:mode,nextVehicleLine:line,nextVehicleTime:"07:52",nextVehicleEpoch:String(Date.now()+300000),urgency:"amber",busStopId:"007881",busDeparture:String(Date.now()),busTripId:"fixture-trip",busVehicleId:"fixture-bus",quickReverseId:"monika-260"});
   Object.assign(c.dataset,{followingVehicleMode:following?.mode||"",followingVehicleLine:following?.line||"",followingVehicleEpoch:following?String(Date.now()+following.minutes*60000):""});
   c.querySelector(".hh-smart-match-pin-label").textContent="🚌 260 · CITRONELLA";
   c.querySelector("#hhSmartMatchPinTimeV1").textContent="07:52";
   c.querySelector("#hhSmartMatchPinNoteV1").textContent="Otthonról 07:40";
   window.dispatchEvent(new Event("hh-smart-match-pin-rendered-v1"));
- },{mode,line,following});
+ },{mode,line,following,profile,routeId});
 }
 async function check(browser,base,device){
  const context=await browser.newContext({viewport:device==="mobile"?{width:412,height:915}:{width:1280,height:800},hasTouch:device==="mobile",isMobile:device==="mobile",serviceWorkers:"block"});
@@ -89,6 +91,25 @@ async function check(browser,base,device){
    assert.equal(await button.getAttribute("aria-pressed"),"false");
    assert.equal(await page.evaluate(k=>sessionStorage.getItem(k),KEY),null);
   }
+  // Actual Golden Standard tokens; both profile/direction pairs are synthetic journey fixtures.
+  for(const [profile,id,kind,filter,background] of [
+   ["m","monika-home-to-office","office","none","#40232D"],
+   ["m","monika-260","home","none","#40232D"],
+   ["z","zsolt-home-to-morgan-stanley","office","grayscale(1)","#15181c"],
+   ["z","zsolt-morgan-stanley-to-home","home","grayscale(1)","#15181c"]
+  ]){
+   await publish(page,"bus","260",null,profile,id);
+   const art=page.locator(".hh-smm-destination-art-v1");
+   await art.waitFor({state:"visible"});
+   assert.equal(await art.getAttribute("data-kind"),kind);
+   assert.equal(await art.locator("img").evaluate(e=>getComputedStyle(e).filter),filter);
+   assert.equal(await art.locator("img").evaluate(e=>e.complete&&e.naturalWidth>0),true);
+   assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue("--ql-bg").trim().toLowerCase()),background.toLowerCase());
+   assert.equal(await page.locator(".fg-sm-symmetric-v1 .fg-sm-destination img").count(),1);
+   await page.locator("#guardianDevicePackLogoV1054").screenshot({path:path.join(folder,device+"-"+profile+"-"+kind+".png")});
+   console.log("PROFILE-ART-PASS",device,profile,kind,filter);
+  }
+  await publish(page,"bus","260");
   // Retain a same-journey onward departure, even if a different plan arrives.
   await publish(page,"bus","260",{mode:"tram",line:"17",minutes:15});await button.click();
   assert.equal(await page.locator(".fg-sm-destination .fg-sm-data span").textContent(),"Következő: 17");
