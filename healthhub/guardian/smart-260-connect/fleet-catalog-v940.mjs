@@ -4,6 +4,9 @@
  */
 const SOURCE="BKK Zrt., CC BY 4.0";
 const PILOT=new Set(["bus:260","tram:17","tram:19","tram:41"]);
+// Legacy family templates use bare 4/6 for TRAM, not replacement buses.
+// This is an editor alias only: no expansion of verified timetable coverage.
+const FAMILY_TRAM_ALIASES=new Set(["tram:4","tram:6"]);
 const MODE_ICONS=Object.freeze({bus:"🚌",tram:"🚋",trolley:"🚎",metro:"🚇",hev:"🚈",other:"🚍"});
 const MODES=["bus","tram","trolley","metro","hev","other"];
 const FALLBACK=Object.freeze([
@@ -18,11 +21,11 @@ const FALLBACK=Object.freeze([
 function norm(value){return String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("hu-HU")}
 function keyOf(value){
  const s=String(value||"").trim();
- if(["260","17","19","41"].includes(s))return s==="260"?"bus:260":"tram:"+s;
+ if(["260","17","19","41","4","6"].includes(s))return s==="260"?"bus:260":"tram:"+s;
  if(/^(bus|tram|trolley|metro|hev|other):[A-Za-z0-9-]{1,12}$/.test(s))return s;
  return "";
 }
-function valueOf(key){const valid=keyOf(key);return PILOT.has(valid)?valid.split(":")[1]:valid}
+function valueOf(key){const valid=keyOf(key);return PILOT.has(valid)||FAMILY_TRAM_ALIASES.has(valid)?valid.split(":")[1]:valid}
 function idOf(key){return keyOf(key).split(":")[1]||""}
 function modeOf(key){return keyOf(key).split(":")[0]||""}
 function timetableSupported(key){return PILOT.has(keyOf(key))}

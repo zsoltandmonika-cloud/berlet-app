@@ -18,8 +18,11 @@ test('Full official BKK catalog: all transportation modes, unambiguous same-numb
  assert.ok(official.routes.length>=374);
  assert.equal(routes.length,official.routes.length-1); // 960 Telebusz is explicitly excluded
  assert.equal(routes.filter(x=>x.key==='tram:19').length,1);
- assert.equal(routes.filter(x=>x.key==='bus:19').length,1);
- assert.notEqual(m.valueOf('tram:19'),m.valueOf('bus:19'));
+ // Compare actual source-backed variants; the current catalog has bus/tram 6, not bus 19.
+ assert.equal(routes.filter(x=>x.key==='bus:6').length,1);
+ assert.equal(routes.filter(x=>x.key==='tram:6').length,1);
+ assert.notEqual(m.valueOf('tram:6'),m.valueOf('bus:6'));
+ assert.equal(routes.filter(x=>x.key==='bus:19').length,official.routes.filter(x=>x.mode==='bus'&&x.id==='19').length);
  assert.ok(['bus','tram','metro','hev','trolley'].every(mode=>routes.some(x=>x.mode===mode)));
  assert.ok(['17','19','41','260'].every(id=>routes.some(x=>x.id===id)));
  assert.ok(!routes.some(x=>x.id==='960'));
@@ -35,7 +38,7 @@ test('Fleet editor supports changing target 260 and searching complete feeder fl
  assert.ok(html.includes('id="targetRoute"'));
  assert.ok(html.includes('id="deleteBtn"'));
  assert.ok(html.includes('fleet-editor-v940.css?v=940'));
- assert.ok(html.includes('app.mjs?v=943-verified-family-trip'));
+ assert.ok(html.includes('app.mjs?v=20261128-family-safe&manualDirection=1'));
  assert.ok(app.includes('state.catalog=await loadCatalog()'));
  assert.ok(app.includes('selectedFeeders=new Set'));
  assert.ok(app.includes('const shown=[...chosen,...other.slice(0,needle?60:24)]'));
@@ -48,13 +51,13 @@ test('Fleet editor supports changing target 260 and searching complete feeder fl
  assert.doesNotThrow(()=>new vm.Script(app.replace(/^import .*\n/gm,'').replaceAll('import.meta.url','"dummy"')));
 });
 test('Saved-scheme delete confirms and tombstones built-in samples without affecting others',()=>{
- assert.match(app,/DELETED_SAMPLES_KEY="sh9-smart-match-deleted-samples-v940"/);
+ assert.match(app,/DELETED_SAMPLES_KEY=PROFILE==="monika"\?"sh9-smart-match-deleted-samples-v940":"sh9-smart-match-deleted-samples-v940-z"/);
  assert.match(app,/if\(!ids.has\(sample.id\)&&!hidden.has\(sample.id\)\)saved.push/);
  assert.match(app,/window\.confirm\?\.\(/);
  assert.match(app,/state\.items=state\.items\.filter\(x=>x\.id!==id\)/);
  assert.match(app,/if\(localStorage\.getItem\(ACTIVE_PIN_KEY\)===id\)localStorage\.removeItem/);
  assert.match(app,/if\(!persist\(\)\)\{state\.items=backup;state\.current=id;return\}/);
- assert.match(app,/state\.items\.find\(x=>x\.id===DEFAULT.id\)\?\.id\|\|state\.items\[0\]\?\.id/);
+ assert.match(app,/state\.current=state\.items\.some\(x=>x\.id===\(PROFILE==="monika"\?DEFAULT.id:ZS_SAMPLES\[0\].id\)\)\?\(PROFILE==="monika"\?DEFAULT.id:ZS_SAMPLES\[0\].id\):state\.items\[0\].id/);
  assert.ok(app.includes('const hidden=new Set(dismissed)'));
 });
 test('Two verified-favorite-index family templates can be edited, reversed, or removed',async()=>{
@@ -73,4 +76,17 @@ test('Two verified-favorite-index family templates can be edited, reversed, or r
  assert.equal(m.bus260DirectionForTemplate({...m.DEFAULT,targetRoute:'19',targetRoutes:['19']}),null);
  assert.equal(m.bus260DirectionForTemplate(m.DEFAULT),'home');
  assert.equal(m.bus260DirectionForTemplate(m.REVERSE),'work');
+});
+
+test('Saved family tram aliases resolve only to their verified transport modes',async()=>{
+ const m=await catalog();
+ const routes=m.validateCatalog(official);
+ for(const line of ['4','6']){
+  assert.equal(m.keyOf(line),'tram:'+line);
+  assert.equal(m.valueOf('tram:'+line),line);
+  assert.ok(routes.some(r=>r.key===m.keyOf(line)));
+  assert.equal(m.timetableSupported(line),false);
+ }
+ assert.equal(m.valueOf('bus:6'),'bus:6');
+ assert.equal(m.coverage({targetKey:'tram:4',feederKeys:['bus:260']}),false);
 });

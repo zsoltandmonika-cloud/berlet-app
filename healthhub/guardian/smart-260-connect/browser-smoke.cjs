@@ -883,7 +883,7 @@ async function dualProfileSmoke(browser,base,device){
   const names=await page.locator("#templates button").allTextContents();
   assert.ok(names.some(x=>x.includes("Otthon → Dávidék"))&&names.some(x=>x.includes("Dávidék → Otthon")));
   await page.locator("#pinBtn").click();
-  await page.waitForFunction(()=>document.body.classList.contains("pinned"));
+  await page.waitForFunction(()=>document.body.classList.contains("pinned")).catch(async e=>{throw Error("Zsolt pin failed: "+await page.locator("#toast").textContent()+"; "+e.message)});
   const stored=await page.evaluate(()=>({z:JSON.parse(localStorage.getItem("sh9-smart-match-templates-v1-z")),
    zPin:localStorage.getItem("sh9-smart-match-active-pin-v1-z"),
    m:localStorage.getItem("sh9-smart-match-templates-v1-m"),
