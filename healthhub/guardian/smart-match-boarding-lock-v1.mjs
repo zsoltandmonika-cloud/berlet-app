@@ -1,0 +1,25 @@
+/* Manual boarding: isolated pilot, no I/O, GPS, or inferred physical boarding. */
+export const BOARDING_KEY="hh-smart-match-boarding-pilot-v1:";
+export function readConfirmedLeg(record,profile,now){
+ if(!record||!["m","z"].includes(profile)||record.profile!==profile||
+  !["bus","tram","hev"].includes(record.mode)||
+  typeof record.line!=="string"||!(/^[0-9]{1,3}[A-Z]?$/.test(record.line)||(record.mode==="hev"&&/^H[0-9]{1,2}$/.test(record.line)))||
+  !Number.isSafeInteger(record.confirmedAt)||record.confirmedAt>now||now-record.confirmedAt>=14400000||
+  !Number.isSafeInteger(record.departMs)||Math.abs(record.departMs-record.confirmedAt)>=14400000||
+  typeof record.routeId!=="string"||!/^[\w-]{1,90}$/.test(record.routeId)||
+  typeof record.routeTitle!=="string"||record.routeTitle.length>120||
+  typeof record.time!=="string"||!/^(?:[01]?[0-9]|2[0-3]):[0-5][0-9]$/.test(record.time))return null;
+ const exact=record.mode==="bus"&&record.line==="260"&&
+  typeof record.busStopId==="string"&&/^[\w:-]{1,80}$/.test(record.busStopId)&&
+  Number.isSafeInteger(record.busScheduledMs)&&Math.abs(record.departMs-record.busScheduledMs)<=7230000;
+ const ident=exact&&typeof record.tripId==="string"&&record.tripId.length>0&&record.tripId.length<=160&&
+  typeof record.vehicleId==="string"&&record.vehicleId.length>0&&record.vehicleId.length<=160;
+ return {profile,mode:record.mode,line:record.line,time:record.time,departMs:record.departMs,confirmedAt:record.confirmedAt,
+  routeId:record.routeId,routeTitle:record.routeTitle,exact:!!exact,
+  busStopId:exact?record.busStopId:null,busScheduledMs:exact?record.busScheduledMs:null,
+  tripId:ident?record.tripId:null,vehicleId:ident?record.vehicleId:null};
+}
+export function boardingGraceCandidate(now,entry,targetMs,next){
+ if(entry?.dir!=="work"||!Number.isSafeInteger(targetMs)||now<targetMs||now>=targetMs+300000)return next;
+ return {line:"260",mode:"bus",ms:targetMs};
+}

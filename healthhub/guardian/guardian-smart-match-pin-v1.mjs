@@ -16,10 +16,12 @@ import {readDepartureFocus,focusKey} from "./smart-match-departure-focus-v1.mjs?
 import {selectSmartMatchDeparture} from "./smart-match-departure-retention-v1.mjs?v=6-elastic-guard";
 import {matchElasticPrediction} from "./smart-match-elastic-timing-v1.mjs?v=1";
 import {dist} from "./smart-260-connect/core.mjs?v=20261208-elastic-commute";
+import {BOARDING_KEY,readConfirmedLeg,boardingGraceCandidate} from "./smart-match-boarding-lock-v1.mjs?v=1";
 const HOST_ID="hhSmartMatchPinV1";
 const AUTO_KEY="sh9-smart-location-switch-v1-m";
 const SWITCH_ID="hhSmartLocationSwitchV1";
 const holder=document.getElementById("hhTransitPanel");
+const boardingPilot=new URL(window.location.href).searchParams.get("boardingPreview")==="1";
 const state={item:null,id:null,entries:[],day:null,loaded:null,loading:false,visible:false,lastLoadAt:0,
  autoId:null,autoPair:null,autoSince:0,pendingZone:null,pendingAt:0,pendingFixTs:0,confirmedZone:null,
  autoEnabled:true,savedActive:undefined,retainedDeparture:null,elasticInputs:new Map()};
@@ -56,6 +58,16 @@ function nextDay(day){
 }
 function activeProfile(){
  return document.documentElement.dataset.guardianProfile==="m"?"monika":"zsolt";
+}
+function activeBoardingLock(){
+ if(!boardingPilot||document.documentElement.dataset.shoQuietLuxury!=="on")return null;
+ const profile=document.documentElement.dataset.guardianProfile;
+ try{return readConfirmedLeg(JSON.parse(sessionStorage.getItem(BOARDING_KEY+profile)||"null"),profile,Date.now())}catch(_){return null}
+}
+function renderBoardingLock(){
+ if(!activeBoardingLock())return false;
+ setView({status:"ready"});
+ return true;
 }
 function readPin(){
  if(activeProfile()==="zsolt"){
@@ -154,6 +166,7 @@ function quickReverseTarget(item){
  return null;
 }
 function quickReverse(){
+ if(activeBoardingLock())return;
  const target=quickReverseTarget(state.item);
  if(!target)return;
  try{
@@ -244,6 +257,7 @@ function paintSwitch(label=""){
  if(label)b.title=label;
 }
 function considerLocation(){
+ if(activeBoardingLock())return;
  if(activeProfile()!=="monika"||document.hidden)return;
  const selectionChanged=syncSavedSelection();
  if(selectionChanged&&state.visible)refresh({force:true});
@@ -313,8 +327,22 @@ function departureUrgency(now,leaveMs,safetyMin,departMs){
 function nextVehicle(now,...legs){
  return legs.filter(l=>l&&["bus","tram","hev","subway","rail","trolleybus"].includes(l.mode)&&(/^[0-9]{1,3}[A-Z]?$/.test(String(l.line))||(l.mode==="hev"&&/^H[0-9]{1,2}$/.test(String(l.line))))&&Number.isSafeInteger(l.ms)&&l.ms>=now).sort((a,b)=>a.ms-b.ms)[0]||null;
 }
-function setView({time,note,title,status,link,urgency="unknown",busStopId=null,busDeparture=null,elastic=null,next=null}){
+function setView({time,note,title,status,link,urgency="unknown",busStopId=null,busDeparture=null,elastic=null,next=null,identity=null}){
  const card=document.getElementById(HOST_ID);if(!card)return;
+ // Every asynchronous writer passes through this gate while engaged.
+ const lock=activeBoardingLock();
+ card.dataset.boardingLock=lock?(lock.exact?"exact-departure":"manual-leg"):"";
+ if(lock){
+  time=lock.time;status="ready";urgency="unknown";elastic=null;
+  next={mode:lock.mode,line:lock.line,ms:lock.departMs};
+  busStopId=lock.busStopId;busDeparture=lock.busScheduledMs;identity=lock;
+  note=({bus:"Buszon vagy",tram:"Villamoson vagy",hev:"HÉV-en vagy"})[lock.mode];
+  title="Smart Match · "+note+" · "+lock.line+" · manuális megerősítés";
+  link=FULL+"?profile="+lock.profile+"&pinned=1&id="+encodeURIComponent(lock.routeId);
+  card.dataset.temporaryPin="off";
+  const label=card.querySelector(".hh-smart-match-pin-label");
+  if(label)label.textContent=lock.routeTitle;
+ }
  card.dataset.state=status||"idle";
  card.dataset.nextVehicleMode=status==="ready"&&next?next.mode:"";
  card.dataset.nextVehicleLine=status==="ready"&&next?String(next.line):"";
@@ -330,6 +358,8 @@ function setView({time,note,title,status,link,urgency="unknown",busStopId=null,b
  // Exact stop and epoch for the read-only live-delay badge; never infer from a label.
  card.dataset.busStopId=status==="ready"&&busStopId?busStopId:"";
  card.dataset.busDeparture=status==="ready"&&Number.isSafeInteger(busDeparture)?String(busDeparture):"";
+ card.dataset.busTripId=status==="ready"&&busDeparture!==null&&identity?.tripId?String(identity.tripId):"";
+ card.dataset.busVehicleId=status==="ready"&&busDeparture!==null&&identity?.vehicleId?String(identity.vehicleId):"";
  const t=document.getElementById("hhSmartMatchPinTimeV1"),
   n=document.getElementById("hhSmartMatchPinNoteV1");
  t.textContent=time;n.textContent=note;
@@ -427,6 +457,7 @@ function commuteTiming(entry,selection,snapshot,now){
  return result;
 }
 function renderClock(){
+ if(renderBoardingLock())return;
  if(document.documentElement.dataset.shoQuietLuxury==='on'&&state.item&&state.item.profile!==activeProfile()){
   const p=activeProfile()==='monika'?'m':'z';setView({time:'…',note:'Profilváltás · menetrend ellenőrzése',status:'loading',title:'Smart Match · profilváltás',link:FULL+'?profile='+p});return;
  }
@@ -502,10 +533,12 @@ function renderClock(){
  if(label)label.textContent=future.dir==="work"?"🚌 260 · CITRONELLA":
   future.dir==="home"?"🚌 260 · BÉCSI ÚT":"📌 SMART MATCH";
  // Next scheduled boarding only; elapsed time does not prove boarding.
- const next=nextVehicle(now,...(future.dir==="other"?(future.vehicleLegs||[]):[{line:"260",mode:"bus",ms:elastic?.targetMs??future.displayMs},{line:tramLine,mode:"tram",ms:tramDepartMs}]));
- setView({time,note,status:"ready",title,link,urgency,busStopId:future.stopId,busDeparture:future.dir==="home"||future.dir==="work"?future.displayMs:null,elastic,next});
+ let next=nextVehicle(now,...(future.dir==="other"?(future.vehicleLegs||[]):[{line:"260",mode:"bus",ms:elastic?.targetMs??future.displayMs},{line:tramLine,mode:"tram",ms:tramDepartMs}]));
+ if(boardingPilot)next=boardingGraceCandidate(now,future,elastic?.targetMs??future.displayMs,next);
+ setView({time,note,status:"ready",title,link,urgency,busStopId:future.stopId,busDeparture:future.dir==="home"||future.dir==="work"?future.displayMs:null,elastic,next,identity:selection.memory?.identity});
 }
 async function updateSchedule({force=false}={}){
+ if(renderBoardingLock())return;
  if(!state.item||state.loading||!state.visible)return;
  // Avoid redundant BKK fetches while a verified timetable departure is
  // temporarily held on every Smart Match display.
@@ -604,6 +637,7 @@ async function updateSchedule({force=false}={}){
  }
 }
 function refresh({force=false}={}){
+ if(renderBoardingLock())return;
  const item=readPin();
  if(!item){
   state.item=null;state.id=null;state.entries=[];state.loaded=null;state.retainedDeparture=null;state.elasticInputs=new Map();
@@ -629,6 +663,7 @@ function refresh({force=false}={}){
 }
 function start(){
  window.addEventListener("hh-smart-match-quick-reverse-v1",quickReverse);
+ window.addEventListener("hh-smart-match-boarding-pilot-changed-v1",()=>{if(boardingPilot){if(!renderBoardingLock())refresh({force:true})}});
  const card=createCard();
  const toggle=switchButton();
  dock(card);

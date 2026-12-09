@@ -154,7 +154,7 @@
    display.dataset.departureDetail="off";note.textContent="";transfer.hidden=true;
    statusPill.hidden=false;statusPill.textContent=boardingStatus[x.mode];
    display.querySelector(".hh-smm-source-v2").textContent="KÉZI FELSZÁLLÁS";
-   display.title=boardingStatus[x.mode]+" · "+x.line+" · helyi pilot; nem élő járműazonosítás";
+   display.title=boardingStatus[x.mode]+" · "+x.line+" · helyi pilot; rögzített indulás, nem élő helyzetkövetés";
    display.setAttribute("aria-label",display.title);
    reverse.disabled=true;
   }
@@ -177,6 +177,7 @@
      saveBoarding(profile,record);
      try{w.navigator.vibrate?.([20,25,40])}catch(_){}
     }
+    w.dispatchEvent(new Event("hh-smart-match-boarding-pilot-changed-v1"));
     update();
    });
   }
@@ -265,10 +266,13 @@
    const reserve=ql&&promote;
    const mode=source.dataset.nextVehicleMode||"",nextLine=source.dataset.nextVehicleLine||"",nextTime=source.dataset.nextVehicleTime||"";
    const nextReady=ql&&valid&&sameProfile&&["bus","tram","hev","subway","rail","trolleybus"].includes(mode)&&validLine(mode,nextLine)&&/^(?:[01]?[0-9]|2[0-3]):[0-5][0-9]$/.test(nextTime);
-   if(boarding&&nextReady&&Object.prototype.hasOwnProperty.call(boardingNames,mode)&&routeId&&/^[\w-]{1,90}$/.test(routeId)){
+   if(boarding&&!source.dataset.boardingLock&&nextReady&&Object.prototype.hasOwnProperty.call(boardingNames,mode)&&routeId&&/^[\w-]{1,90}$/.test(routeId)){
     const departMs=Number(source.dataset.nextVehicleEpoch);
     if(source.dataset.nextVehicleEpoch&&Number.isSafeInteger(departMs)&&Math.abs(departMs-Date.now())<4*3600000)
-     boardingCandidate={profile:expected,mode,line:nextLine,time:nextTime,departMs,routeId,routeTitle:route.textContent};
+     boardingCandidate={profile:expected,mode,line:nextLine,time:nextTime,departMs,routeId,routeTitle:route.textContent,
+      ...(mode==="bus"&&nextLine==="260"&&source.dataset.busDeparture&&source.dataset.busStopId?{
+       busStopId:source.dataset.busStopId,busScheduledMs:Number(source.dataset.busDeparture),
+       tripId:source.dataset.busTripId||null,vehicleId:source.dataset.busVehicleId||null}: {})};
    }
    paintBoarding(boardingCandidate,engaged);
    const names={bus:"busz",tram:"villamos",hev:"HÉV",subway:"metró",rail:"vonat",trolleybus:"trolibusz"};
