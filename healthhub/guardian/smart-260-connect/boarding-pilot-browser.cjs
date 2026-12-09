@@ -168,14 +168,20 @@ async function checkCompact(browser,base){
     for(const phase of ["waiting","onboard"]){
      if(phase==="onboard")await button.click();
      assert.equal(await page.locator(".fg-sm-route").textContent(),profile==="m"?"Home - Work":"Work - Home");
+     await page.locator(".fg-sm-vehicle-images img").waitFor({state:"visible"});
      const g=await page.evaluate(()=>{
       const q=s=>document.querySelector(s),box=e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,right:r.right,bottom:r.bottom}};
       const host=box(q("#guardianDevicePackLogoV1054")),card=box(q("#guardianSmartMatchMicroV1")),panel=box(q(".fg-sm-symmetric-v1")),pair=q(".fg-sm-pair"),[a,b]=[...pair.children].map(box),slot=box(q(".fg-sm-action-slot")),action=box(q("#qlSmartMatchBoardingPreviewV1")),summary=box(q(".fg-sm-summary"));
-      return {viewport:innerWidth,host,card,panel,a,b,slot,action,summary,art:[...q(".fg-sm-pair").querySelectorAll(".fg-sm-art")].map(box),horizontalOverflow:document.documentElement.scrollWidth>innerWidth+1};
+      return {viewport:innerWidth,host,card,panel,a,b,slot,action,summary,art:[...q(".fg-sm-pair").querySelectorAll(".fg-sm-art")].map(box),vehicleFrame:box(q(".fg-sm-vehicle .hh-smm-tram-icon-v3")),vehicleImage:box(q(".fg-sm-vehicle-images img")),horizontalOverflow:document.documentElement.scrollWidth>innerWidth+1};
      });
      console.log("COMPACT-GEOMETRY",width,height,profile,phase,JSON.stringify(g));
      assert.ok(!g.horizontalOverflow,"page horizontal overflow");
      assert.ok(g.a.w>0&&Math.abs(g.a.w-g.b.w)<=1,"50/50");
+     assert.ok(g.host.h===180,"outer hero unchanged");
+     assert.ok(g.card.y-g.host.y<=31,"card moves up");
+     assert.ok(g.art[0].h>=82&&g.vehicleFrame.h>=67,"taller actual vehicle frame");
+     assert.ok(g.vehicleFrame.w>=width-235,"wider actual vehicle frame");
+     assert.ok(g.vehicleImage.h>=67,"image uses tall frame");
      assert.ok(g.a.h>8&&g.art.every(x=>x.w>8&&x.h>8),"visible illustration area");
      assert.ok(g.card.x>=g.host.x-1&&g.card.right<=g.host.right+1&&g.card.bottom<=g.host.bottom+1,"card remains inside original host");
      assert.ok(g.summary.bottom<=g.card.bottom+1,"summary stays inside card");

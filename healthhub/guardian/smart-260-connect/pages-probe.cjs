@@ -4,6 +4,8 @@
 "use strict";
 const origin="https://zsoltandmonika-cloud.github.io/berlet-app";
 const checks=[
+ ["/healthhub/guardian/index.html","&artFrame=4"],
+ ["/healthhub/guardian/index.html","Frame v4: reclaim internal space"],
  ["/healthhub/guardian/smart-260-connect/","SHO Smart Trip AI"],
  ["/healthhub/guardian/smart-260-connect/index.html","Smart Match Timeline"],
  ["/healthhub/guardian/index.html","guardian-smart-match-pin-v1.mjs"],
