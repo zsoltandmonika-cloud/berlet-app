@@ -66,10 +66,14 @@
       "gitBlob": "1e993fbf913c14af5794ead2d5914a2e06ad625a",
       "kind": "illustration",
       "verifiedVehicleModel": false
+    },
+    "tram-06": {
+      "file": "tram-06.webp",
+      "gitBlob": "13d23486e371f82b681f9a55e3b14bdeac5fc5c2",
+      "kind": "illustration",
+      "verifiedVehicleModel": false
     }
   },
-  "pending": [
-    "tram-06.webp"
-  ],
+  "pending": [],
   "note": "Illustrations only. Printed route labels are not evidence of actual vehicle identity. Exact model mapping and UI integration are separate steps."
 }
