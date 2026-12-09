@@ -73,16 +73,16 @@
   const vehicleIcons={tram:originalTramIcon,bus:'<svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="#e5f8ff" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="3" width="22" height="24" rx="5" fill="#087db9"/><path d="M8 7h16v10H8zM5 19h22M9 23h2m10 0h2M9 27v2m14-2v2"/></svg>',rail:'<svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="white" stroke-width="2"><rect x="7" y="3" width="18" height="23" rx="5"/><path d="M7 15h18M11 21h2m6 0h2M12 26l-4 4m12-4 4 4"/></svg>'};
   // Keep the existing layout until the approved 50/50 GUI step.
   // The current pin exposes mode, not a verified exact model. No fabricated model.
-  function paintVehicleArt(mode,selection=null,observation=null){
-   const art=w.HH_SMART_MATCH_VEHICLE_ART_V1?.selectVehicleArt(mode,selection,observation,Date.now());
-   // Unknown tram: show the approved alternatives, not a false identification.
-   const files=art?.asset?[art.asset]:mode==="tram"?["tram-modern-generic.webp","tram-classic-generic.webp"]:[];
-   const label=mode==="tram"?(art?.kind==="modern"?"Új villamos":art?.kind==="classic"?"Régi villamos":"Típus nem ismert"):mode==="bus"?"Busz":art?.label||"";
+  function paintVehicleArt(mode,selection=null,observation=null,floor=null){
+   const api=w.HH_SMART_MATCH_VEHICLE_ART_V1;
+   const art=mode==="tram"?api?.plannedTramArt(floor):api?.selectVehicleArt(mode,selection,observation,Date.now());
+   const files=art?.asset?[art.asset]:[];
+   const label=mode==="tram"?(art?.kind==="modern"?"Új villamos":art?.kind==="classic"?"Régi villamos":"Villamos"):mode==="bus"?"Busz":art?.label||"";
    const key=mode+"|"+files.join("|")+"|"+(art?.kind||"");
    if(tramIcon.dataset.artKey===key)return;
    tramIcon.dataset.artKey=key;tramIcon.dataset.artKind=art?.kind||"unknown";tramIcon.dataset.artLabel=label;
    tramIcon.innerHTML=vehicleIcons[mode]||(mode==="trolleybus"?vehicleIcons.bus:vehicleIcons.rail);
-   tramIcon.title=art?.label||label;
+   tramIcon.title=art?.kind==="illustration"?"Illusztráció; a menetrendi padlóbesorolás nincs igazolva":art?.label||label;
    if(!files.length)return;
    const wrap=d.createElement("span");wrap.className="fg-sm-vehicle-images";wrap.dataset.count=String(files.length);
    const imgs=files.map(file=>{const img=d.createElement("img");img.alt="";img.setAttribute("aria-hidden","true");img.decoding="async";return {img,file}});
@@ -188,13 +188,14 @@
     symmetric.hidden=false;display.dataset.symmetric="on";
    }
    symmetric.dataset.mode=mode;
+   symmetric.dataset.vehicleKind=tramIcon.dataset.artKind||"illustration";
    sq(".fg-sm-vehicle-caption").textContent=tramIcon.dataset.artLabel||"";
    sq(".fg-sm-route").textContent=route.textContent;
    const [lineCell,timeCell]=sq(".fg-sm-pill").children;
    lineCell.textContent=tramLine.textContent;timeCell.textContent=tramTime.textContent;
    // Do not show the 260 time beside a different next vehicle or invent an arrival.
-   sq(".fg-sm-vehicle .fg-sm-data strong").textContent=tramTime.textContent;
-   sq(".fg-sm-vehicle .fg-sm-data span").textContent=display.dataset.boardingEngaged==="on"?"Rögzített indulás":display.dataset.elastic==="on"&&mode==="bus"&&tramLine.textContent==="260"?source.textContent==="BKK ÉLŐ"?"BKK élő":"Utolsó adat":"Menetrendi indulás";
+   sq(".fg-sm-vehicle .fg-sm-data strong").textContent="";
+   sq(".fg-sm-vehicle .fg-sm-data span").textContent="";
    const destination=destinationArt.dataset.kind==="home"?"Home":destinationArt.dataset.kind==="office"?"Iroda":"Célállomás";
    const originTime=!departureLabel.hidden&&/^(?:[01]?[0-9]|2[0-3]):[0-5][0-9]$/.test(time.textContent);
    const onboard=display.dataset.boardingEngaged==="on";
@@ -290,7 +291,7 @@
    route.textContent=commuteTitle(x.profile,x.routeId,x.routeTitle);
    display.href=ROUTE_HOME+"?profile="+x.profile+"&pinned=1&id="+encodeURIComponent(x.routeId);
    tram.hidden=false;tram.dataset.available="on";
-   paintVehicleArt(x.mode);
+   paintVehicleArt(x.mode,null,null,x.floor);
    paintDestinationArt(x.profile,x.routeId);
    tram.dataset.vehicleMode=x.mode;tram.dataset.line=x.line;
    tramLine.textContent=x.line;tramTime.textContent=x.time;
@@ -316,7 +317,6 @@
     const profile=d.documentElement.dataset.guardianProfile;
     const active=readBoarding(profile);
     if(active){
-     if(!w.confirm("Visszavonod a felszállás megerősítését?"))return;
      saveBoarding(profile,null);
     }else{
      const x=boardingCandidate;
@@ -415,7 +415,7 @@
    if(boarding&&!source.dataset.boardingLock&&nextReady&&Object.prototype.hasOwnProperty.call(boardingNames,mode)&&routeId&&/^[\w-]{1,90}$/.test(routeId)){
     const departMs=Number(source.dataset.nextVehicleEpoch);
     if(source.dataset.nextVehicleEpoch&&Number.isSafeInteger(departMs)&&Math.abs(departMs-Date.now())<4*3600000)
-     boardingCandidate={profile:expected,mode,line:nextLine,time:nextTime,departMs,routeId,routeTitle:route.textContent,
+     boardingCandidate={profile:expected,mode,line:nextLine,time:nextTime,departMs,routeId,routeTitle:route.textContent,floor:mode==="tram"&&["low","high"].includes(source.dataset.nextVehicleFloor)?source.dataset.nextVehicleFloor:null,
       following:confirmedFollowing({departMs,following:{mode:source.dataset.followingVehicleMode,line:source.dataset.followingVehicleLine,ms:Number(source.dataset.followingVehicleEpoch)}},Date.now()),
       ...(mode==="bus"&&nextLine==="260"&&source.dataset.busDeparture&&source.dataset.busStopId?{
        busStopId:source.dataset.busStopId,busScheduledMs:Number(source.dataset.busDeparture),
@@ -428,7 +428,7 @@
    tram.dataset.available=(ql?nextReady:showTram)?"on":"off";
    display.dataset.tramConnection=(ql?nextReady:showTram)?"on":"off";
    if(nextReady){
-    paintVehicleArt(mode);
+    paintVehicleArt(mode,null,null,source.dataset.nextVehicleFloor);
     paintDestinationArt(expected,routeId);
     tram.dataset.vehicleMode=mode;tram.dataset.line=nextLine;tramLine.textContent=nextLine;tramTime.textContent=nextTime;
     tram.setAttribute("aria-label",names[mode]+" "+nextLine+", következő indulás "+nextTime);

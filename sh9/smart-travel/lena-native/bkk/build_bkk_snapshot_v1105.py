@@ -107,6 +107,7 @@ def build(zip_path: pathlib.Path, route_names: set[str], generated_at: str) -> d
                     "service": row.get("service_id", ""),
                     "headsign": (row.get("trip_headsign") or "")[:100],
                     "events": [],
+                    "accessibility": int(row.get("wheelchair_accessible") or "0") if (row.get("wheelchair_accessible") or "0") in ("1", "2") else 0,
                 }
         if not trips:
             raise ValueError("Selected lines contain no trips")
@@ -212,6 +213,7 @@ def build(zip_path: pathlib.Path, route_names: set[str], generated_at: str) -> d
             "routes": sorted(set(value[0] for value in route_ids.values())),
             "stops": stops, "searchStops": search_stops,
             "services": services, "trips": trip_list,
+            "tripAccessibility": [trip["accessibility"] for trip in trips.values()],
             "capacity": {"selectedStopTimeRows": n, "allocatedRows": capacity,
                          "hardCapRows": MAX_STOP_TIMES},
         }

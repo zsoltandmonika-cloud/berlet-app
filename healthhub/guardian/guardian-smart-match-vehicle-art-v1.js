@@ -17,7 +17,13 @@ function selectVehicleArt(mode, selection, observation, now) {
  if(mode==="tram"&&own(classic,m))return {asset:classic[m],kind:"classic",label:"Régi típusú villamos"};
  return fallback;
 }
-const api=Object.freeze({selectVehicleArt});
+// User-approved BKK UI categories, based on the planned trip accessibility flag.
+function plannedTramArt(floor){
+ if(floor==="low")return {asset:"tram-modern-generic.webp",kind:"modern",label:"Új villamos"};
+ if(floor==="high")return {asset:"tram-classic-generic.webp",kind:"classic",label:"Régi villamos"};
+ return {asset:"tram-modern-generic.webp",kind:"illustration",label:"Villamos"};
+}
+const api=Object.freeze({selectVehicleArt,plannedTramArt});
 if(typeof module==='object'&&module.exports)module.exports=api;
 else root.HH_SMART_MATCH_VEHICLE_ART_V1=api;
 })(typeof window==='undefined'?globalThis:window);

@@ -67,8 +67,10 @@ function options(data,date,cfg=DEFAULT,clock=Date.now()){
  const min=wallEpoch(date,cfg.startHour*60),max=wallEpoch(date,cfg.endHour*60);
  const feeders=[],targets=[],feedLines=new Set(cfg.feederRoutes.map(normalizeLine)),
   targetLines=new Set((cfg.targetRoutes??[cfg.targetRoute]).map(normalizeLine));
- for(const trip of data.trips){
+ for(const [tripIndex,trip] of data.trips.entries()){
   const [line,service,headsign,events,mode]=trip;
+  const accessibility=Array.isArray(data.tripAccessibility)&&data.tripAccessibility.length===data.trips.length?data.tripAccessibility[tripIndex]:0;
+  const floor=mode==="tram"?(accessibility===1?"low":accessibility===2?"high":null):null;
   if(!active(data.services[service],date))continue;
   if(targetLines.has(line)&&(!cfg.targetHeadsign||clean(headsign).includes(clean(cfg.targetHeadsign)))){
    // One GTFS trip can serve multiple platforms with the SAME public stop name.
@@ -97,7 +99,7 @@ function options(data,date,cfg=DEFAULT,clock=Date.now()){
      if(!transfers.has(events[j][0]))continue;
      const dep=wallEpoch(date,events[i][2]/60),arr=wallEpoch(date,events[j][1]/60);
      if(arr<=dep||arr<min-90*60000||arr>=max)break;
-     feeders.push({line,mode,headsign,departMs:dep,arriveMs:arr,
+     feeders.push({line,mode,headsign,floor,departMs:dep,arriveMs:arr,
       startId:events[i][0],endId:events[j][0]});
      break;
     }

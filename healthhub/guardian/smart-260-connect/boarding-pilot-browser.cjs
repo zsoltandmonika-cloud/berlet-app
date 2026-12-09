@@ -35,24 +35,24 @@ async function setup(context,base){
  await context.route("**/*",route=>route.request().url().startsWith(base)?route.continue():route.abort());
  await context.addInitScript(t=>{window.__clock=t;Date.now=()=>window.__clock},epoch);
 }
-async function publish(page,mode,line,following=null,profile="m",routeId="monika-home-to-office"){
- await page.evaluate(({mode,line,following,profile,routeId})=>{
+async function publish(page,mode,line,following=null,profile="m",routeId="monika-home-to-office",floor=""){
+ await page.evaluate(({mode,line,following,profile,routeId,floor})=>{
   const c=document.getElementById("hhSmartMatchPinV1");
   document.documentElement.dataset.guardianProfile=profile;
   c.href="/berlet-app/healthhub/guardian/smart-260-connect/?profile="+profile+"&pinned=1&id="+encodeURIComponent(routeId);
-  Object.assign(c.dataset,{state:"ready",nextVehicleMode:mode,nextVehicleLine:line,nextVehicleTime:"07:52",nextVehicleEpoch:String(Date.now()+300000),urgency:"amber",busStopId:"007881",busDeparture:String(Date.now()),busTripId:"fixture-trip",busVehicleId:"fixture-bus",quickReverseId:"monika-260"});
+  Object.assign(c.dataset,{state:"ready",nextVehicleMode:mode,nextVehicleFloor:floor,nextVehicleLine:line,nextVehicleTime:"07:52",nextVehicleEpoch:String(Date.now()+300000),urgency:"amber",busStopId:"007881",busDeparture:String(Date.now()),busTripId:"fixture-trip",busVehicleId:"fixture-bus",quickReverseId:"monika-260"});
   Object.assign(c.dataset,{followingVehicleMode:following?.mode||"",followingVehicleLine:following?.line||"",followingVehicleEpoch:following?String(Date.now()+following.minutes*60000):""});
   c.querySelector(".hh-smart-match-pin-label").textContent="🚌 260 · CITRONELLA";
   c.querySelector("#hhSmartMatchPinTimeV1").textContent="07:52";
   c.querySelector("#hhSmartMatchPinNoteV1").textContent="Otthonról 07:40";
   window.dispatchEvent(new Event("hh-smart-match-pin-rendered-v1"));
- },{mode,line,following,profile,routeId});
+ },{mode,line,following,profile,routeId,floor});
 }
 async function check(browser,base,device){
  const context=await browser.newContext({viewport:device==="mobile"?{width:412,height:915}:{width:1280,height:800},hasTouch:device==="mobile",isMobile:device==="mobile",serviceWorkers:"block"});
  await setup(context,base);
  const page=await context.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));
- page.on("dialog",d=>d.accept());
+ page.on("dialog",d=>{errors.push("Unexpected confirmation dialog: "+d.message());d.dismiss()});
  const url=base+"healthhub/guardian/tests/boarding-fixture";
  const button=page.locator("#qlSmartMatchBoardingPreviewV1");
  try{
@@ -156,7 +156,7 @@ async function checkCompact(browser,base){
  for(const [width,height] of [[412,915],[360,800]]){
   const context=await browser.newContext({viewport:{width,height},hasTouch:true,isMobile:true,deviceScaleFactor:2.625,serviceWorkers:"block"});
   await setup(context,base);
-  const page=await context.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));page.on("dialog",d=>d.accept());
+  const page=await context.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));page.on("dialog",d=>{errors.push("Unexpected confirmation dialog: "+d.message());d.dismiss()});
   try{
    await page.goto(base+"healthhub/guardian/tests/boarding-fixture?fixture=compact");
    await page.locator("#guardianSmartMatchMicroV1").waitFor();
@@ -184,12 +184,15 @@ async function checkCompact(browser,base){
     }
     await button.click();
    }
-   await publish(page,"tram","19",{mode:"bus",line:"260",minutes:15},"m","monika-260");
-   await page.locator('.fg-sm-vehicle-images[data-count="2"]').waitFor({state:"visible"});
-   assert.equal(await page.locator(".fg-sm-route").textContent(),"Work - Home");
-   assert.equal(await page.locator(".fg-sm-vehicle-caption").textContent(),"Típus nem ismert");
-   assert.equal(await page.locator(".fg-sm-vehicle-images img").count(),2);
-   await page.locator("#guardianDevicePackLogoV1054").screenshot({path:path.join(folder,"compact-"+width+"-kolosy-tram.png")});
+   for(const [floor,label,file] of [["low","Új villamos","tram-modern-generic.webp"],["high","Régi villamos","tram-classic-generic.webp"],["","Villamos","tram-modern-generic.webp"]]){
+    await publish(page,"tram","19",{mode:"bus",line:"260",minutes:15},"m","monika-260",floor);
+    await page.locator('.fg-sm-vehicle-images img[src$="'+file+'"]').waitFor({state:"visible"});
+    assert.equal(await page.locator(".fg-sm-route").textContent(),"Work - Home");
+    assert.equal(await page.locator(".fg-sm-vehicle-caption").textContent(),label);
+    assert.equal(await page.locator(".fg-sm-vehicle-images img").count(),1);
+    assert.equal(await page.locator(".fg-sm-vehicle .fg-sm-data").isVisible(),false);
+    await page.locator("#guardianDevicePackLogoV1054").screenshot({path:path.join(folder,"compact-"+width+"-kolosy-"+(floor||"illustration")+".png")});
+   }
    assert.deepEqual(errors,[]);
    console.log("COMPACT-PRODUCTION-CSS-PASS",width,height);
   }finally{await context.close()}
