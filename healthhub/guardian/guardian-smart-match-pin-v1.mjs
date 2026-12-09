@@ -16,7 +16,7 @@ import {readDepartureFocus,focusKey} from "./smart-match-departure-focus-v1.mjs?
 import {selectSmartMatchDeparture} from "./smart-match-departure-retention-v1.mjs?v=6-elastic-guard";
 import {matchElasticPrediction} from "./smart-match-elastic-timing-v1.mjs?v=1";
 import {dist} from "./smart-260-connect/core.mjs?v=20261208-elastic-commute";
-import {BOARDING_KEY,readConfirmedLeg,boardingGraceCandidate,followingPlannedLeg} from "./smart-match-boarding-lock-v1.mjs?v=2";
+import {BOARDING_KEY,readConfirmedLeg,boardingGraceCandidate,followingPlannedLeg,readTransferLeg} from "./smart-match-boarding-lock-v1.mjs?v=3";
 const HOST_ID="hhSmartMatchPinV1";
 const AUTO_KEY="sh9-smart-location-switch-v1-m";
 const SWITCH_ID="hhSmartLocationSwitchV1";
@@ -62,7 +62,7 @@ function activeProfile(){
 function activeBoardingLock(){
  if(!boardingPilot||document.documentElement.dataset.shoQuietLuxury!=="on")return null;
  const profile=document.documentElement.dataset.guardianProfile;
- try{return readConfirmedLeg(JSON.parse(sessionStorage.getItem(BOARDING_KEY+profile)||"null"),profile,Date.now())}catch(_){return null}
+ try{const record=JSON.parse(sessionStorage.getItem(BOARDING_KEY+profile)||"null"),now=Date.now();return readConfirmedLeg(record,profile,now)||readTransferLeg(record,profile,now)}catch(_){return null}
 }
 function renderBoardingLock(){
  if(!activeBoardingLock())return false;
@@ -331,14 +331,14 @@ function setView({time,note,title,status,link,urgency="unknown",busStopId=null,b
  const card=document.getElementById(HOST_ID);if(!card)return;
  // Every asynchronous writer passes through this gate while engaged.
  const lock=activeBoardingLock();
- card.dataset.boardingLock=lock?(lock.exact?"exact-departure":"manual-leg"):"";
+ card.dataset.boardingLock=lock?(lock.phase==="transfer"?"transfer":lock.exact?"exact-departure":"manual-leg"):"";
  if(lock){
   time=lock.time;status="ready";urgency="unknown";elastic=null;
   next={mode:lock.mode,line:lock.line,ms:lock.departMs};
    following=lock.following;
-  busStopId=lock.busStopId;busDeparture=lock.busScheduledMs;identity=lock;
-  note=({bus:"Buszon vagy",tram:"Villamoson vagy",hev:"HÉV-en vagy"})[lock.mode];
-  title="Smart Match · "+note+" · "+lock.line+" · manuális megerősítés";
+  busStopId=lock.busStopId??null;busDeparture=lock.busScheduledMs??null;identity=lock.phase==="transfer"?null:lock;
+  note=lock.phase==="transfer"?(lock.stale?"Átszállás · lejárt tervidő":"Átszállás · tervezett indulás"):({bus:"Buszon vagy",tram:"Villamoson vagy",hev:"HÉV-en vagy"})[lock.mode];
+  title="Smart Match · "+note+" · "+lock.line+" · "+(lock.phase==="transfer"?"nem élő adat":"manuális megerősítés");
   link=FULL+"?profile="+lock.profile+"&pinned=1&id="+encodeURIComponent(lock.routeId);
   card.dataset.temporaryPin="off";
   const label=card.querySelector(".hh-smart-match-pin-label");
