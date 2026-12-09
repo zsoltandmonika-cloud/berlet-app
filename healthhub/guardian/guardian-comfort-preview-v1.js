@@ -20,17 +20,17 @@
  css.id="fgComfortPreviewV1Style";
  css.textContent=`
 #guardianSmartMatchMicroV1[data-comfort-active="on"]{position:relative!important;overflow:hidden!important}
-html[data-sho-quiet-luxury="on"] #guardianSmartMatchMicroV1[data-comfort-active="on"]>.fg-comfort-v1{position:absolute!important;inset:0!important;display:grid!important;grid-template-rows:18px 34px minmax(0,1fr) 15px;gap:2px!important;padding:2px 6px!important;box-sizing:border-box!important;min-height:0!important;overflow:hidden!important;color:var(--ql-text,#fff);font:600 10px/1.1 system-ui,sans-serif}
+html[data-sho-quiet-luxury="on"] #guardianSmartMatchMicroV1[data-comfort-active="on"]>.fg-comfort-v1{position:absolute!important;inset:0!important;display:grid!important;grid-template-rows:18px 36px minmax(0,1fr) 15px;gap:2px!important;padding:2px 6px!important;box-sizing:border-box!important;min-height:0!important;overflow:hidden!important;color:var(--ql-text,#fff);font:600 10px/1.1 system-ui,sans-serif}
 html[data-sho-quiet-luxury="on"] #guardianSmartMatchMicroV1[data-comfort-active="on"]>:is(.hh-smm-top-v2,.hh-smm-core-v2,.hh-smm-foot-v2){visibility:hidden!important;pointer-events:none!important}
 .fg-comfort-v1[hidden]{display:none!important}
 .fg-comfort-v1 .fg-route{font-size:clamp(11px,3vw,16px);font-weight:800;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-inline:24px}
 .fg-comfort-v1 .fg-action-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(94px,38%);gap:3px;align-items:center}
 .fg-comfort-v1 .fg-action-row[data-action="off"]{grid-template-columns:minmax(0,1fr)}
 .fg-comfort-v1 .fg-action-row[data-action="off"] .fg-action-slot{display:none}
-.fg-comfort-v1 .fg-pill{display:grid;grid-template-columns:1fr 1fr;height:34px;align-items:center;text-align:center;border-radius:20px 6px 6px 20px;box-sizing:border-box;border:1px solid var(--fg-rim);background:linear-gradient(180deg,var(--fg-top),var(--fg-dark));box-shadow:inset 0 1px 3px #ffffff66;color:#fff;font-size:17px;font-weight:850;font-variant-numeric:tabular-nums}
+.fg-comfort-v1 .fg-pill{display:grid;grid-template-columns:1fr 1fr;height:36px;align-items:center;text-align:center;border-radius:20px 6px 6px 20px;box-sizing:border-box;border:1px solid var(--fg-rim);background:linear-gradient(180deg,var(--fg-top),var(--fg-dark));box-shadow:inset 0 1px 3px #ffffff66;color:#fff;font-size:17px;font-weight:850;font-variant-numeric:tabular-nums}
 .fg-comfort-v1 .fg-action-row[data-action="off"] .fg-pill{border-radius:20px}
 .fg-comfort-v1 .fg-pill strong+strong{border-left:1px solid #ffffff70}
-.fg-comfort-v1 .fg-action-slot{height:34px}
+.fg-comfort-v1 .fg-action-slot{height:36px}
 .fg-comfort-v1[data-mode="bus"]{--fg-rim:#9ee6ff;--fg-top:#358ebd;--fg-dark:#073553}
 .fg-comfort-v1[data-mode="tram"]{--fg-rim:#ffe27a;--fg-top:#b78f29;--fg-dark:#54400d}
 .fg-comfort-v1[data-mode="hev"]{--fg-rim:#b9ffcf;--fg-top:#39a96a;--fg-dark:#083f28}
@@ -49,6 +49,9 @@ html[data-sho-quiet-luxury="on"] #guardianSmartMatchMicroV1[data-comfort-active=
 .fg-comfort-v1 .fg-data span{font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fg-comfort-v1 .fg-summary{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;overflow:hidden;white-space:nowrap;font-size:10px}
 .fg-comfort-v1 .fg-summary span{overflow:hidden;text-overflow:ellipsis}
+.fg-comfort-v1 .fg-status[data-urgency="green"]{color:#a7f4b7}
+.fg-comfort-v1 .fg-status[data-urgency="amber"]{color:#ffd27c}
+.fg-comfort-v1 .fg-status[data-urgency="red"]{color:#ff9797}
 .fg-comfort-v1 .fg-status[data-engaged="on"]{color:#a7f4b7}
 html[data-guardian-profile="z"] .fg-comfort-v1 .fg-destination .fg-image{filter:grayscale(1)}
 `;
@@ -92,7 +95,7 @@ html[data-guardian-profile="z"] .fg-comfort-v1 .fg-destination .fg-image{filter:
   const mode=native?.dataset.vehicleMode,line=native?.dataset.line,time=native?.querySelector(".hh-smm-tram-copy-v3 span")?.textContent?.trim();
   let routeId;try{routeId=new URL(panel.href,w.location.href).searchParams.get("id")}catch(_){}
   const destination=destinations[routeId];
-  if(html.dataset.shoQuietLuxury!=="on"||html.dataset.shoThemeScope!=="familyGuard"||html.dataset.qlFamilyReady!=="on"||html.dataset.sh9Transit==="on"||!destination||!modes[mode]||!line||!validTime(time)||native.hidden||panel.dataset.status!=="ready"||rect.width<280||rect.height<108){
+  if(html.dataset.shoQuietLuxury!=="on"||html.dataset.shoThemeScope!=="familyGuard"||html.dataset.qlFamilyReady!=="on"||html.dataset.sh9Transit==="on"||!destination||!modes[mode]||!line||!validTime(time)||native.hidden||panel.dataset.status!=="ready"||rect.width<280||rect.height<118){
    inactive(panel,boarding);return;
   }
   const x=mount(panel),q=x.q;
@@ -103,12 +106,13 @@ html[data-guardian-profile="z"] .fg-comfort-v1 .fg-destination .fg-image{filter:
   art(q(".fg-destination"),destination,destination.label==="Home"?homeGlyph:officeGlyph);
   const oldBusTime=panel.querySelector(".hh-smm-bus-time-v1"),oldOriginTime=panel.querySelector(".hh-smm-time-v1"),oldOriginLabel=panel.querySelector(".hh-smm-departure-label-v1");
   q(".fg-vehicle .fg-data strong").textContent=!oldBusTime?.hidden&&validTime(oldBusTime?.textContent)?oldBusTime.textContent:time;
-  q(".fg-vehicle .fg-data span").textContent=panel.dataset.boardingEngaged==="on"?"Rögzített":panel.dataset.boardingTransfer==="on"?"Tervidő":panel.dataset.elastic==="on"?"260 célidő":"Menetrendi";
+  q(".fg-vehicle .fg-data span").textContent=panel.dataset.boardingEngaged==="on"?"Rögzített":panel.dataset.boardingTransfer==="on"?"Tervidő":panel.dataset.elastic==="on"?(panel.querySelector(".hh-smm-source-v2")?.textContent==="BKK ÉLŐ"?"260 · élő":"260 · utolsó adat"):!oldBusTime?.hidden&&validTime(oldBusTime?.textContent)?"260 · menetrend":"Menetrendi";
   q(".fg-destination .fg-data strong").textContent=validTime(oldOriginTime?.textContent)&&!oldOriginLabel?.hidden?oldOriginTime.textContent:"–:–";
   q(".fg-destination .fg-data span").textContent=!oldOriginLabel?.hidden&&oldOriginLabel?.textContent?oldOriginLabel.textContent:"Célállomás";
   const status=panel.querySelector(".ql-smm-status"),note=panel.querySelector(".hh-smm-note-v1");
   q(".fg-status").textContent=status&&!status.hidden?status.textContent:"";
   q(".fg-status").dataset.engaged=panel.dataset.boardingEngaged||"off";
+  q(".fg-status").dataset.urgency=panel.dataset.urgency||"unknown";
   q(".fg-note").textContent=note?.textContent||"";
   const show=!!(boarding&&!boarding.hidden&&!boarding.disabled);
   q(".fg-action-row").dataset.action=show?"on":"off";
