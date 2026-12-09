@@ -193,6 +193,9 @@ async function checkCompact(browser,base){
      assert.ok(g.a.h>8&&g.art.every(x=>x.w>8&&x.h>8),"visible illustration area");
      assert.ok(g.card.x>=g.host.x-1&&g.card.right<=g.host.right+1&&g.card.bottom<=g.host.bottom+1,"card remains inside original host");
      assert.ok(g.summary.bottom<=g.card.bottom+1,"summary stays inside card");
+     assert.equal(await page.locator(".fg-sm-note").isVisible(),false,"long note hidden");
+     const center=await page.locator(".fg-sm-rag").evaluate(e=>{if(e.hidden)return null;const a=e.getBoundingClientRect(),b=document.querySelector(".fg-sm-symmetric-v1").getBoundingClientRect();return Math.abs(a.x+a.width/2-b.x-b.width/2)});
+     assert.ok(center===null||center<=1,"RAG pill horizontally centered");
      assert.ok(Math.abs(g.action.x-g.slot.x)<=1&&Math.abs(g.action.y-g.slot.y)<=1&&Math.abs(g.action.w-g.slot.w)<=1&&Math.abs(g.action.h-g.slot.h)<=1,"button aligns to slot");
      await page.locator("#guardianDevicePackLogoV1054").screenshot({path:path.join(folder,"compact-"+width+"-"+profile+"-"+phase+".png")});
     }
