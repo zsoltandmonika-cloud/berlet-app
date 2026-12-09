@@ -39,9 +39,31 @@ test('v1173: both Family Guard viewers fail closed for unverified Monika browser
  const f=read('guardian-profile-follow-v837.js');
  const html=read('index.html');
  assert.match(live,/const relay=w\.HH_GUARDIAN_GPS_ROUTER_V1177/);
- assert.match(live,/const selected=nativeFix&&peerSnapshot\(nativeFix\)\?\.live\?nativeFix:null/);
+ assert.match(live,/const selected=nativeFix&&peerSnapshot\(nativeFix\)\?nativeFix:null/);
  assert.match(f,/const dbRead=Promise\.resolve\(\{data:null,error:null\}\)/);
- assert.match(html,/guardian-live-v785\.js\?v=[^"\n]*owner=v1174/);
+ assert.match(html,/guardian-live-v785\.js\?v=1181-stable-peers&native=156&router=1177/);
  assert.match(html,/guardian-profile-follow-v837\.js\?v=[^"\n]*owner=v1174/);
  assert.doesNotMatch(f,/navigator\.geolocation|watchPosition|\.upsert\(|files\/upload/);
+});
+
+test('Current peer viewer accepts only authenticated router data, distinguishes stale fixes, and clears revoked or invalid sharing',async()=>{
+ const vm=require('node:vm'),src=read('guardian-live-v785.js');
+ const part=(a,b)=>{const i=src.indexOf(a),j=src.indexOf(b,i+a.length);assert.ok(i>=0&&j>i);return src.slice(i,j)};
+ const now=Date.now();
+ for(const profile of ['monika','zsolt']){
+  for(const [status,age,want] of [['ok',1000,'live'],['ok',90000,'stale'],['ok',13*3600000,'clear'],['revoked',1000,'clear'],['invalid',1000,'clear'],['not-connected',1000,'clear']]){
+   const seen=[],reads=[];
+   const fix=rec(profile,'HH One Native GPS',age);
+   const env={w:{HH_GUARDIAN_GPS_ROUTER_V1177:{connected:()=>status!=='not-connected',read:async k=>{reads.push(k);return{status,data:status==='ok'?fix:null}}}},d:{hidden:false},
+    user:{id:'fixture'},access:[profile],api:{},polling:false,lastPeerSpeedKmh:null,lastPeerReadAt:0,generation:1,
+    peerUpdatedAt:null,other:()=>profile,AGE_MS:20000,LAST_KNOWN_MS:12*3600000,ACCURACY_LIMIT:100,Date,Number,Math,
+    removePeer:()=>seen.push('clear'),setPeerState:()=>{},retainVerifiedPeer:()=>seen.push('retain'),
+    readSharedLocation:()=>{throw Error('Remote viewer must not read browser GPS')},
+    displayPeer:data=>seen.push(env.classify(data).live?'live':'stale')};
+   vm.runInNewContext(part('function peerSnapshot(data,','function peerStatus(data,')+part('async function poll(){','function resetPolling(){')+';this.classify=peerSnapshot;this.run=poll;',env);
+   await env.run();
+   assert.deepEqual(seen,[want],profile+' '+status+' '+age);
+   assert.deepEqual(reads,status==='not-connected'?[]:[profile]);
+  }
+ }
 });

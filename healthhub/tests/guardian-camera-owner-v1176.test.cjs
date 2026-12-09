@@ -66,8 +66,9 @@ test('v1176: remote Monika native office fix overrides even fresh local home GPS
 test('v1176: scripts are cache-busted without changing phone app or Dropbox credentials',()=>{
  const html=read('index.html');
  assert.match(html,/guardian\.js\?v=[^"\n]*camera=1176/);
- assert.match(html,/guardian-profile-follow-v837\.js\?v=[^"\n]*camera=v1176/);
+ assert.match(html,/guardian-profile-follow-v837\.js\?v=1181-stable-selected&native=156&router=1177&owner=v1174&last-known=1196/);
  assert.match(own,/if\(remoteOnlyMonikaView\(\)\)/);
- assert.match(follow,/const localFixAt=\(\)=>0/);
+ assert.match(follow,/const localFixAt=\(\)=>ownBrowserCurrent\(\)\?/);
+ assert.match(follow,/return bound\(\)===selected\(\)&&!!fix/);
  assert.doesNotMatch(follow,/navigator\.geolocation|watchPosition|getCurrentPosition|\.upsert\(/);
 });
