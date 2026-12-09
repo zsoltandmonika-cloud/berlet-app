@@ -201,12 +201,27 @@ async function checkCompact(browser,base){
     }
     await button.click();
    }
+   // Compare the actual contained artwork, not just its grid cell.
+   const artGeometry=()=>page.locator(".fg-sm-vehicle-images img").evaluate(e=>{
+    const f=e.closest(".hh-smm-tram-icon-v3").getBoundingClientRect(),r=e.getBoundingClientRect();
+    const scale=Math.min(r.width/e.naturalWidth,r.height/e.naturalHeight);
+    const caption=document.querySelector(".fg-sm-vehicle-caption").getBoundingClientRect();
+    return {frameW:f.width,frameH:f.height,centerX:r.x+r.width/2-f.x,centerY:r.y+r.height/2-f.y,visibleH:e.naturalHeight*scale,captionY:caption.y-f.y,fit:getComputedStyle(e).objectFit};
+   });
+   await publish(page,"bus","260",null,"m","monika-home-to-office");
+   await page.locator('.fg-sm-vehicle-images img[src$="bus-generic.webp"]').waitFor({state:"visible"});
+   const busArt=await artGeometry();
+   assert.equal(busArt.fit,"contain");
    for(const [floor,label,file] of [["low","Új villamos","tram-modern-generic.webp"],["high","Régi villamos","tram-classic-generic.webp"],["","Villamos","tram-modern-generic.webp"]]){
     await publish(page,"tram","19",{mode:"bus",line:"260",minutes:15},"m","monika-260",floor);
     await page.locator('.fg-sm-vehicle-images img[src$="'+file+'"]').waitFor({state:"visible"});
     assert.equal(await page.locator(".fg-sm-route").textContent(),"Work - Home");
     assert.equal(await page.locator(".fg-sm-vehicle-caption").textContent(),label);
     assert.equal(await page.locator(".fg-sm-vehicle-images img").count(),1);
+    const tramArt=await artGeometry();
+    for(const k of ["frameW","frameH","centerX","centerY","visibleH","captionY"])assert.ok(Math.abs(busArt[k]-tramArt[k])<=1,"bus and tram same "+k+": "+JSON.stringify({busArt,tramArt}));
+    assert.equal(tramArt.fit,"contain");
+    console.log("VEHICLE-ALIGN-PASS",width,floor||"illustration",JSON.stringify({busArt,tramArt}));
     assert.equal(await page.locator(".fg-sm-vehicle .fg-sm-data").isVisible(),false);
     await page.locator("#guardianDevicePackLogoV1054").screenshot({path:path.join(folder,"compact-"+width+"-kolosy-"+(floor||"illustration")+".png")});
    }
