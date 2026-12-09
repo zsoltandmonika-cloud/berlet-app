@@ -58,6 +58,46 @@ html[data-sho-quiet-luxury="on"] body .fh-shell .fh-hero.has-photo>#fhHeroBuddyV
  left:3%!important;top:calc(3% + 30px)!important;width:33.35%!important;max-width:156.6px!important;z-index:4!important;
 }
 html[data-sho-quiet-luxury="on"] body .fh-shell .fh-hero.has-photo>.ql-submodule-art{display:none!important}
+
+/* V1071 · approved Family Tasks hero navigation and in-flow Quick Launch Bar.
+   The original shared controls and native Back action remain the authority. */
+#fhQuickLaunchSlotV1071:empty,#fhHeroBackV1071[hidden]{display:none!important}
+html[data-sho-quiet-luxury="on"] body .fh-shell{
+ --fh-bar-edge:color-mix(in srgb,var(--fh-highlight) 72%,var(--fh-edge));
+ --fh-bar-material:radial-gradient(ellipse at 18% 0%,color-mix(in srgb,var(--fh-glow) 43%,transparent),transparent 40%),radial-gradient(ellipse at 79% 100%,color-mix(in srgb,var(--fh-glow) 38%,transparent),transparent 46%),linear-gradient(180deg,color-mix(in srgb,var(--fh-panel) 85%,var(--fh-primary)),var(--fh-bg) 47%,var(--fh-panel));
+ --fh-bar-shadow:inset 0 1px 2px var(--fh-highlight),inset 0 -1px 3px var(--fh-primary),0 0 8px color-mix(in srgb,var(--fh-glow) 27%,transparent),0 4px 12px #0007;
+}
+html[data-sho-quiet-luxury="on"][data-fh-profile="m"] body .fh-shell{
+ --fh-bar-edge:#EEAEB8;
+ --fh-bar-material:radial-gradient(ellipse 52px 7px at 26% 0%,#FFF0E8D9,transparent),radial-gradient(ellipse 48px 6px at 73% 100%,#FFE2E5B0,transparent),radial-gradient(ellipse at 18% 0%,#FFE4E590,transparent 37%),radial-gradient(ellipse at 81% 100%,#EEAEB878,transparent 43%),linear-gradient(180deg,#A66B77 0%,#70424F 26%,#40232D 54%,#70424F 86%,#C1807E 100%);
+ --fh-bar-shadow:inset 0 1px 2px #FFE4E5,inset 0 -1px 3px #EEAEB8,0 0 9px #EEAEB850,0 4px 12px #0007;
+}
+html[data-sho-quiet-luxury="on"] body .fh-shell .fh-hero{margin-bottom:0!important}
+html[data-sho-quiet-luxury="on"] body .fh-shell #fhQuickLaunchSlotV1071:not(:empty){
+ position:relative!important;display:block!important;box-sizing:border-box!important;
+ width:100%!important;min-width:0!important;height:auto!important;min-height:50px!important;
+ margin:8px 0 10px!important;padding:0!important;grid-column:1/-1;
+}
+html[data-sho-quiet-luxury="on"] body[data-sh9-golden-unified="on"] .fh-shell #fhQuickLaunchSlotV1071>#sh9UnifiedGlassDockV34{
+ position:relative!important;inset:auto!important;transform:none!important;z-index:5!important;
+ width:100%!important;height:50px!important;min-height:50px!important;max-height:50px!important;
+ margin:0!important;border-radius:14px!important;border:1px solid var(--fh-bar-edge)!important;
+ background:var(--fh-bar-material)!important;box-shadow:var(--fh-bar-shadow)!important;
+ backdrop-filter:blur(16px)!important;-webkit-backdrop-filter:blur(16px)!important;
+ --sh9-dock-accent:var(--fh-primary);--sh9-dock-wash:color-mix(in srgb,var(--fh-primary) 22%,transparent);
+}
+html[data-sho-quiet-luxury="on"] body[data-sh9-golden-unified="on"] .fh-shell #fhQuickLaunchSlotV1071 #sh9UnifiedGlassDockV34>.sh9-global-dock-cell+.sh9-global-dock-cell:before{background:color-mix(in srgb,var(--fh-highlight) 42%,transparent)!important}
+html[data-sho-quiet-luxury="on"] body[data-sh9-golden-unified="on"] .fh-shell #fhQuickLaunchSlotV1071 #sh9UnifiedGlassDockV34 :is(#sh9LauncherProfileNameV1,[data-sh9-dock-label],.sh9-global-dock-label){color:var(--fh-ink)!important}
+html[data-sho-quiet-luxury="on"] body .fh-shell .fh-hero>#fhHeroBackV1071:not([hidden]){
+ display:flex!important;position:absolute!important;left:6px!important;top:6px!important;z-index:8!important;
+ align-items:center!important;justify-content:center!important;gap:6px!important;
+ min-height:32px!important;padding:5px 10px!important;border-radius:12px!important;
+ border:1px solid var(--fh-bar-edge)!important;background:var(--fh-bar-material)!important;
+ color:var(--fh-ink)!important;box-shadow:var(--fh-bar-shadow)!important;
+ font:750 11px/1.1 system-ui,sans-serif!important;cursor:pointer;touch-action:manipulation;
+}
+#fhHeroBackV1071 svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+html[data-sho-quiet-luxury="on"] body[data-fh-hero-back="on"] nav.fh-standard-nav>#fhNavBack{display:none!important;visibility:hidden!important;pointer-events:none!important}
 </style>
 </head><body data-lp-v2="on" data-lp-module="family">
 <main class="fh-shell" data-batch-role="shell">
@@ -69,8 +109,10 @@ html[data-sho-quiet-luxury="on"] body .fh-shell .fh-hero.has-photo>.ql-submodule
         <img id="fhProfileAvatar" class="avatar" alt=""><span id="fhProfileName">Profil</span> ⇄
       </button>
     </header>
+    <button id="fhHeroBackV1071" type="button" aria-label="Vissza" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7"/></svg><span>Vissza</span></button>
     <span id="fhHeroBuddyV1067" class="fh-task-rag-buddy" data-rag="amber" role="img" aria-label="Buddy: feladatok állapotjelzője"></span>
   </section>
+  <div id="fhQuickLaunchSlotV1071"></div>
   <div class="fh-stats" aria-label="Feladatok napi áttekintése">
    <div class="fh-stat glass"><b id="fhTodoCount">–</b><span>🔴 Teendő</span></div>
    <div class="fh-stat glass"><b id="fhProgressCount">–</b><span>🟠 Folyamatban</span></div>
@@ -186,4 +228,36 @@ html[data-sho-quiet-luxury="on"] body .fh-shell .fh-hero.has-photo>.ql-submodule
 <script defer src="/berlet-app/sh9/shared/sh9-golden-bottom-nav-v924.js?v=929-sport-schedule&notv=20261122"></script>
 <script defer src="/berlet-app/sh9/shared/sh9-language-bridge-v1.js?v=2-module-names"></script>
 <script async src="/berlet-app/sh9/shared/sho-refresh-sound-v1.js?v=1"></script>
+<script id="fhGoldenNavigationV1071">
+(function(){
+ const d=document,root=d.documentElement,slot=d.getElementById('fhQuickLaunchSlotV1071'),hero=d.querySelector('.fh-hero'),back=d.getElementById('fhHeroBackV1071');
+ if(!slot||!hero||!back)return;
+ let pending=false;
+ function sync(){
+  pending=false;
+  const enabled=root.dataset.shoQuietLuxury==='on',dock=d.getElementById('sh9UnifiedGlassDockV34'),native=d.getElementById('fhNavBack');
+  if(dock){
+   const host=enabled?slot:hero;
+   if(dock.parentNode!==host&&(enabled||dock.parentNode===slot)){
+    const previous=dock.parentElement;
+    if(previous?.dataset.sh9GoldenHost==='on'){delete previous.dataset.sh9GoldenHost;delete previous.dataset.sh9GoldenProfile}
+    host.dataset.sh9GoldenHost='on';host.dataset.sh9GoldenProfile=root.dataset.fhProfile||'z';
+    host.appendChild(dock);
+   }
+  }
+  const ready=enabled&&!!native&&native.dataset.qlDockRole==='back'&&native.parentElement?.dataset.qlCanonicalDock==='on';
+  if(back.hidden===ready)back.hidden=!ready;
+  if(ready){if(d.body.dataset.fhHeroBack!=='on')d.body.dataset.fhHeroBack='on'}else delete d.body.dataset.fhHeroBack;
+  const en=d.getElementById('sh9LanguageSwitchV1')?.querySelector('[data-sh9-lang="en"]')?.getAttribute('aria-pressed')==='true';
+  const label=en?'Back':'Vissza';
+  if(back.lastElementChild.textContent!==label)back.lastElementChild.textContent=label;
+  if(back.getAttribute('aria-label')!==label)back.setAttribute('aria-label',label);
+ }
+ function schedule(){if(!pending){pending=true;requestAnimationFrame(sync)}}
+ back.addEventListener('click',()=>d.getElementById('fhNavBack')?.click());
+ new MutationObserver(schedule).observe(root,{attributes:true,attributeFilter:['data-sho-quiet-luxury','data-fh-profile']});
+ new MutationObserver(schedule).observe(d.body,{childList:true,subtree:true,attributes:true,attributeFilter:['data-ql-dock-role','data-ql-canonical-dock','aria-pressed']});
+ window.addEventListener('pageshow',schedule);window.addEventListener('sh9:languagechange',schedule);schedule();
+})();
+</script>
 </body></html>
