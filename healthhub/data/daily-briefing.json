@@ -1,226 +1,226 @@
 {
   "schemaVersion": 1,
-  "date": "2026-12-08",
-  "generatedAt": "2026-12-08T16:36:18+01:00",
-  "headline": "A reggel fő témái: Far right takes power in German state for first time since World War Two; Two years after Assad, optimism gives way to realism in Syria",
+  "date": "2026-12-09",
+  "generatedAt": "2026-12-09T18:58:54+01:00",
+  "headline": "A reggel fő témái: Israel's Eisenkot expands coalition ahead of vote as deal agreed with ultra-Orthodox party; Iran in public shutdown over flu outbreak and gas shortages",
   "sections": [
     {
       "id": "executive",
       "title": "Vezetői összefoglaló",
       "items": [
-        "BBC World: Far right takes power in German state for first time since World War Two",
-        "BBC World: Two years after Assad, optimism gives way to realism in Syria",
-        "BBC World: Pentagon prepares to pull troops from Europe and halt Ukraine aid if US government shuts down",
-        "BBC World: French right-winger Lisnard shakes up presidential race and challenges front-runners"
+        "BBC World: Israel's Eisenkot expands coalition ahead of vote as deal agreed with ultra-Orthodox party",
+        "BBC World: Iran in public shutdown over flu outbreak and gas shortages",
+        "BBC World: Germany's Merz heavily criticised as far-right AfD takes charge in eastern state",
+        "BBC World: Houthi projectile hits Riyadh skyscraper injuring at least 13, Saudi officials say"
       ]
     },
     {
       "id": "overnight",
       "title": "Éjszakai fejlemények",
       "items": [
-        "BBC World: Far right takes power in German state for first time since World War Two",
-        "BBC World: Two years after Assad, optimism gives way to realism in Syria",
-        "BBC World: Pentagon prepares to pull troops from Europe and halt Ukraine aid if US government shuts down"
+        "BBC World: Israel's Eisenkot expands coalition ahead of vote as deal agreed with ultra-Orthodox party",
+        "BBC World: Iran in public shutdown over flu outbreak and gas shortages",
+        "BBC World: Germany's Merz heavily criticised as far-right AfD takes charge in eastern state"
       ]
     },
     {
       "id": "geopolitics",
       "title": "Külpolitika / Geopolitika",
       "items": [
-        "BBC World: Far right takes power in German state for first time since World War Two",
-        "BBC World: Two years after Assad, optimism gives way to realism in Syria",
-        "BBC World: Pentagon prepares to pull troops from Europe and halt Ukraine aid if US government shuts down"
+        "BBC World: Israel's Eisenkot expands coalition ahead of vote as deal agreed with ultra-Orthodox party",
+        "BBC World: Iran in public shutdown over flu outbreak and gas shortages",
+        "BBC World: Germany's Merz heavily criticised as far-right AfD takes charge in eastern state"
       ]
     },
     {
       "id": "hungary",
       "title": "Magyarország",
       "items": [
-        "Agroinform: A csehek hat cukorgyárat tartanának meg, Magyarország egyetlen üzemének is kevés a répa - Agroinform",
-        "Autopro.hu: Ennyivel olcsóbb Magyarország Németországnál - Autopro.hu",
-        "MédiaKlikk: Női kézilabda Európa-bajnokság Izland - Magyarország mérkőzés - MédiaKlikk"
+        "| hvg.hu: Unger Anna: Magyarország most először csinál valami olyat, ami nem követi a trendeket, hanem diktálja - | hvg.hu",
+        "Economx.hu: 9. lett Magyarország a világ üzleti rangsorában, az útlevéllistán viszont más a kép - Economx.hu",
+        "Magyar Mezőgazdaság: Vilmoskörte lett Magyarország legjobb pálinkája - Magyar Mezőgazdaság"
       ]
     },
     {
       "id": "economy",
       "title": "Gazdaság / Piacok",
       "items": [
-        "BBC Business: 'Knock louder!' - Parcel delivery firms may face stricter rules",
-        "BBC Business: Call to speed up botched insulation repairs over fears it could take 10 years",
-        "BBC Business: Nvidia made 'non-public' agreement with China, top lawyer tells Congress"
+        "BBC Business: Businesses told to patch systems over vulnerability in Microsoft software",
+        "BBC Business: NI numbers and account information stolen in Hargreaves Lansdown cyber attack",
+        "BBC Business: UK government drops JCB from event after claims it sold diggers to Russia"
       ]
     },
     {
       "id": "technology",
       "title": "Technológia / AI",
       "items": [
-        "BBC Technology: Retail giant Woolworths and Australia Post hit by suspected cyber-attacks",
-        "BBC Technology: Nvidia made 'non-public' agreement with China, top lawyer tells Congress",
-        "BBC Technology: Seven key questions about the UK's social media ban for under-16s"
+        "BBC Technology: Businesses told to patch systems over vulnerability in Microsoft software",
+        "BBC Technology: NI numbers and account information stolen in Hargreaves Lansdown cyber attack",
+        "BBC Technology: AI warning from doctors as families blame ChatGPT for sons' deaths"
       ]
     },
     {
       "id": "risks",
       "title": "Mai kockázatok",
       "items": [
-        "Figyelmi pont: Far right takes power in German state for first time since World War Two (BBC World).",
-        "Figyelmi pont: North Koreans told to use app to donate for warships (BBC World).",
-        "Figyelmi pont: Retail giant Woolworths and Australia Post hit by suspected cyber-attacks (BBC Business)."
+        "Figyelmi pont: Businesses told to patch systems over vulnerability in Microsoft software (BBC Business).",
+        "Figyelmi pont: NI numbers and account information stolen in Hargreaves Lansdown cyber attack (BBC Business).",
+        "Figyelmi pont: Fed expected to raise rates as Trump demands a cut - here's what it means (BBC Business)."
       ]
     },
     {
       "id": "watch",
       "title": "Mi számít igazán / Figyelmi szint",
       "items": [
-        "BBC World: Far right takes power in German state for first time since World War Two",
-        "BBC World: Two years after Assad, optimism gives way to realism in Syria"
+        "BBC World: Israel's Eisenkot expands coalition ahead of vote as deal agreed with ultra-Orthodox party",
+        "BBC World: Iran in public shutdown over flu outbreak and gas shortages"
       ]
     }
   ],
   "sources": [
     {
-      "title": "Far right takes power in German state for first time since World War Two",
+      "title": "Israel's Eisenkot expands coalition ahead of vote as deal agreed with ultra-Orthodox party",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/cj5y177legd0o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-08"
+      "url": "https://www.bbc.co.uk/news/articles/c54gn4yvp32jo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-09"
     },
     {
-      "title": "Two years after Assad, optimism gives way to realism in Syria",
+      "title": "Iran in public shutdown over flu outbreak and gas shortages",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/c6kgremdd4rdo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-08"
+      "url": "https://www.bbc.co.uk/news/articles/cm04w2vdw7d0o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-09"
     },
     {
-      "title": "Pentagon prepares to pull troops from Europe and halt Ukraine aid if US government shuts down",
+      "title": "Germany's Merz heavily criticised as far-right AfD takes charge in eastern state",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/cmn503dlkgezo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-08"
+      "url": "https://www.bbc.co.uk/news/articles/cw5y177rm3rlo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-09"
     },
     {
-      "title": "French right-winger Lisnard shakes up presidential race and challenges front-runners",
+      "title": "Houthi projectile hits Riyadh skyscraper injuring at least 13, Saudi officials say",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/cr930x87qz7go?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-08"
+      "url": "https://www.bbc.co.uk/news/articles/cr782q4gv2glo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-09"
     },
     {
-      "title": "Alexandria Ocasio-Cortez to run for Senate in 2028",
+      "title": "Anthropic tries to block Claude AI from being used to crack security systems",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/c6rmgpnrznwmo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-08"
+      "url": "https://www.bbc.co.uk/news/articles/cmg46px4gee7o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-09"
     },
     {
-      "title": "North Koreans told to use app to donate for warships",
+      "title": "Elephant grave offers rare glimpse into life of early humans",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/c9gkl0ekemjko?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-08"
+      "url": "https://www.bbc.co.uk/news/articles/cr8943k4890lo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-09"
     },
     {
-      "title": "Ethiopian athlete Frehiwot Gesese found killed at home",
+      "title": "TikTok first company to be fined under Australia's social media ban",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/c9ly4rkzg0d8o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-08"
+      "url": "https://www.bbc.co.uk/news/articles/c64gn0jqnp09o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-09"
     },
     {
-      "title": "Nvidia made 'non-public' agreement with China, top lawyer tells Congress",
+      "title": "Executive linked to Megaspeed charged with diverting Nvidia chips worth billions to China",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/cqpv9xw7dg8zo?at_medium=RSS&at_campaign=rss",
+      "url": "https://www.bbc.co.uk/news/articles/cm3wg2131z7yo?at_medium=RSS&at_campaign=rss",
       "publishedAt": "2026-12-08"
     },
     {
-      "title": "A csehek hat cukorgyárat tartanának meg, Magyarország egyetlen üzemének is kevés a répa - Agroinform",
-      "publisher": "Agroinform",
-      "url": "https://news.google.com/rss/articles/CBMizwFBVV95cUxQQ0otNnVKd0hZcFA5aDU0SllaR1RlUkRpb2RUdWROVnhaQjB4Z2VJTHYyR0tsYkcxVi1pVkdJUkpHUHBQWndXMTktenVkWl9XSy12TThjMWw4eUpodlFWd2dMRkR5TFlrWjgwWkNha3ZwZVVzREZ0b1FtemhfVWtmM1I3LVVOS2tua1RHVnhxOHBhdFptaW5YdE51WU83di1rZnM3d19oRExIbUxtelBsdjIwdU9xdVhfT2JlSHprSmNHTmtEa2poeUpIbEp1RjTSAdQBQVVfeXFMTV9kelBuWVRfOHRFdTAycTJQWno2THJxeHFUanRzcTQ2eGQ0RmpSSGtkR1JXamJzY3RUTG5CekxnR1NmdTlKSXZQQzhRT0ZTQWhzNU1ZWWJVQzd3aWFKZTJ4SFQxcGRENzhySW1XRmdMUjRTUUpUOHY5N0lVQUxtTTBMVVlnbldpSlpoZXB5cjNRd3IxRkFfc05VVDNQLW0xa24xWjRMbVdYek1HeFpWaEJWcjQ0cXFSQlY4T0IxdXBMNE1OUFc1VjktVHpKa091TENUclA?oc=5",
-      "publishedAt": "2026-12-08"
+      "title": "Unger Anna: Magyarország most először csinál valami olyat, ami nem követi a trendeket, hanem diktálja - | hvg.hu",
+      "publisher": "| hvg.hu",
+      "url": "https://news.google.com/rss/articles/CBMijgFBVV95cUxOLVJDWEt6ZnpQSEFHTXVzeXlJcVJ1WktoVWR6SGZEWWdDdlFVSms1aEl6bTM1cjFPQkF5NXpBVzNtMGFtcXdkOV93SmhxM0dQdWNzWExoRDNzcDZtV2hhanlRaUc5T3JnbmJVODc1S1F1VnY2Z1BPRVptdl9nZk1rQ3NmcG9DU3BPdUxQZEN3?oc=5",
+      "publishedAt": "2026-12-09"
     },
     {
-      "title": "Ennyivel olcsóbb Magyarország Németországnál - Autopro.hu",
-      "publisher": "Autopro.hu",
-      "url": "https://news.google.com/rss/articles/CBMiiAFBVV95cUxOLUdfOUgzX044aWZ2Um5GS0hrMkFlREdoeGVHMWNNOGNkTFNOZEI1TjhtNnQtNDdMcWxyLTdWc1hvbjBCOGR5TnAyeW1QQnFmUkMxSWYxajh1UVVNWFpBeTQzYUR2TWtTODMzTm5Db0pPLVJqZ0YwTlJJYng5TVd6WW9UMGFvY3BT?oc=5",
-      "publishedAt": "2026-12-08"
+      "title": "9. lett Magyarország a világ üzleti rangsorában, az útlevéllistán viszont más a kép - Economx.hu",
+      "publisher": "Economx.hu",
+      "url": "https://news.google.com/rss/articles/CBMilAFBVV95cUxOSmQxcWtORnNaOEMzYWRxc0w3ZkZxS2NFSERLUXg1Z19XamdZZ05saTFDLVFTTFk0YW1nSWNuN2x6anFZZWt1a1duSDd3WHhBb0FoanU0a3dVRnR6ZzFSRnI0T1otZGk1MWNfQVFUY2lNdDY5MlczUkhyOUl5ekszSmxEdTJwdGU3REJFaWhmN2ZtMzBk?oc=5",
+      "publishedAt": "2026-12-09"
     },
     {
-      "title": "Női kézilabda Európa-bajnokság Izland - Magyarország mérkőzés - MédiaKlikk",
-      "publisher": "MédiaKlikk",
-      "url": "https://news.google.com/rss/articles/CBMinwFBVV95cUxPUHlMMEtKMHFoNmZKb29QTXBUNjA2N09jM1BhZzB3YmpyRzVUZTg4VTlWeFZwSzV2dC1Nd3JGSVZXTzlaWkpxQV9mQ1djc2Z6alpaSHJtMVFJMTQ1Y1VSamtCRUNCaVl1enRRNi1TaW9KQlpfOFNUZmdXSE1FSnR6YVVZSy1wcXB3VllzZE5Jd3NidEp2SlhlbllsYno5ZGM?oc=5",
-      "publishedAt": "2026-12-07"
+      "title": "Vilmoskörte lett Magyarország legjobb pálinkája - Magyar Mezőgazdaság",
+      "publisher": "Magyar Mezőgazdaság",
+      "url": "https://news.google.com/rss/articles/CBMikwFBVV95cUxNZ3I2QVZ3Z3pHbXBBU3c1dHlJVlVEX2Z1S25hU2NYMXctc2RoUWduOE9taW5rLXF6UjF5YlZZZFRVbE1kY3BOUDJZSF9qYWNPdmVUUmU2T2NNWTFmeWctZnB3N3VVUW0tMGVNeVlQY2NTSkRlWmMxVWZsemptYTJuaTJ3ZWNwbUxZVzcxTVFVTmtyUHM?oc=5",
+      "publishedAt": "2026-12-09"
     },
     {
-      "title": "PwC gazdasági konferencia: Debrecen és Kelet-Magyarország gazdasága látványos átalakuláson megy keresztül – videóval - Dehir",
-      "publisher": "Dehir",
-      "url": "https://news.google.com/rss/articles/CBMi5gFBVV95cUxQbEhNdXJ1TTRIUXFXWWh1WERlZklrZzJuR3JjcEJQRjV6T2Jud3ZwZkZSM2VPNEwzZFZoNWZSbG0zTTNienBDczVoYXU5SUtnSVVvZ0M2cWdKRlFQcVFWWTY3ejZsMlZFOGFaWjBGZXUyVU1pVkhEZGZ5QVVpNmpqUDZBc2F2MG1aZm1BSkRHS1VGQXhaZnJ4SVVDaVp5MzJUQXdRcDVLWDVLTTBROUhiUWRXX2JlVW5SMGgyYnRuOHRIRGxLaEJIREJSUjMyN0pnWWIxVmdRSW9mWnlVenkxTUwtVGFhdw?oc=5",
-      "publishedAt": "2026-12-08"
+      "title": "Magyarország legnagyobb útfelújítását valósította meg az MKIF az elmúlt négy évben - Magyar Építők",
+      "publisher": "Magyar Építők",
+      "url": "https://news.google.com/rss/articles/CBMiwAFBVV95cUxQU2NibjFpMndUdFJTVDVCWFIzd011NUNqVzViVjJUTDJSVGl0TWZpWGNHT0FXc0libUpSRGh3eUxkYWphMWFSMWNpN3NFZjNoMTlscVg4cXF0NnJ4TWR2WUI0UDhrMGItZ3hXRFRJX3VuclQwYVc3aGlDR0NTOTBKQzJhVXN1WkprcEctZkhZdDFCWHVqSkJSaTRVWU52UUstVi1Kc291NnpiYzhaTEV0TTQ2cFN6T1FTS3RfSk5UeWw?oc=5",
+      "publishedAt": "2026-12-09"
     },
     {
-      "title": "Debreciner. . Magyarország jobban látszik közelről – Médiaszemle a független helyi sajtóból – 2026 negyvenkilencedik hete - Facebook",
-      "publisher": "Facebook",
-      "url": "https://news.google.com/rss/articles/CBMikgJBVV95cUxOQlVOR2JKeGdlVkozb2dIQXZOc2l4ZzhjZ3ZyMGg4R0I5WkpzMDNOdEhPZVFJMWlRb1dUMTd6dVg3QXJWRzZHWW05MkNXSmJJdXRoMkJKa053UDZDOWVoQnNZRXpUQlQtbENqVXROMG1vQlNXdG8yd3I3WGRnU21uMUxKbnNFcUJjZjZ0ZFAyb0FoSkdIVThITzJKWkRHTlk1a21QOWk5MjA5dElZRFZadHh3R0V6em5tV1F1R0lXZXg2SzRSdDkyX1FQRC1hUTdLSjRrbFYyNUVlYzNBT3R3TTVTSkVHUzJlMnBIaUFrcHlrYnJuM21JaEFhT1hXdWtPVmJvT1hnTW5EZmJFaTgtMjlB?oc=5",
-      "publishedAt": "2026-12-08"
-    },
-    {
-      "title": "A Malév és a Czech Airlines eltűnt, a rekordok mégis megdőltek - HOLD Alapkezelő",
-      "publisher": "HOLD Alapkezelő",
-      "url": "https://news.google.com/rss/articles/CBMikAFBVV95cUxOc1Y5eWVwZWZtN2hTdUpUNnJvZWdTRGZKWXFQbUxjWlUtOFM1MWw1aFZ4UDhyOGhmcjFDT2pUelY2M2tPR1lNQkJKeVpVZ1hhSjVrd1pBRW5pRjBscWpXZUlZTmxqQTZvWHZxR2cyQmR0UWh4V3BNazJkY0FUSnEyRHBaYXBxXzJWQnl0QmRKNG8?oc=5",
-      "publishedAt": "2026-12-08"
-    },
-    {
-      "title": "Illegális szemétbálák és szürkezónás hulladékkezelés vidéken: a Mecsek Műzli szerkesztője és mentoráltja lett a 14. oknyomozói mentorprogramunk győztes párosa! - Transparency International Magyarország",
+      "title": "Rendszerváltás, korrupció elleni küzdelem és vagyonvisszaszerzés - teltházas konferencia a 2026. évi Korrupcióellenes Világnapon - Transparency International Magyarország",
       "publisher": "Transparency International Magyarország",
-      "url": "https://news.google.com/rss/articles/CBMib0FVX3lxTE5DOVEtOTlhd0lBNFpvcGxxWWdYc3JXamFmbmc4X3VJY3FHbTJWejRQaUFHUTl5cHYzV0c0RWdhcnJZeS0weHV4Y3NOa1AzWE5acG5iVDBrZEdzTjd6Q21NbmU1bEtZdnhkNGFiSnN2aw?oc=5",
-      "publishedAt": "2026-12-08"
+      "url": "https://news.google.com/rss/articles/CBMi6wFBVV95cUxNNTZ6VVlCWE9tc1hQYnJXR1pfNWVaYkp6ZmI0WVRmOWlLWVRPX3RnWXp4MHFrMVhLbGk3Mnl4blduQ1BqcGdLaDBQUTZ4SU5qUjlzVUVNOVoxSXU3ODRORzlUUnJrWG5PYlV2VHlMdlRWREhhYlY4UzczZ0VLRDd2SGRWV0dadXQ5eUU3LVFDT0FnanFCTVlRMUhlTDB3RjFCNmsxN0xCQnVBanhSTk8yUmotQk90VzFBd0cwU0RmQmo4cjRYcnZ6MXdUUzc1Q2NuYXVCMHpjeWVzVHVmOUgtdnIwclFRc1YtVUgw?oc=5",
+      "publishedAt": "2026-12-09"
     },
     {
-      "title": "Megvan a továbbjutás – Izlandot magabiztosan, 11 góllal győzte le a női kéziválogatott, így középdöntős az Eb-n - M4 Sport",
-      "publisher": "M4 Sport",
-      "url": "https://news.google.com/rss/articles/CBMi2wFBVV95cUxOTHVrem5ZaG9faDN0Q1JmNmJ3ei03YmlJcHQ1d1R5SWJUSEtFdV9ZQWhJanZMMXNYaDFsQ19MZ1ZVMkVMTVo1c3RkZVN4RjgxekVOTkNjZFBhT25xd2tyUUE4dld4alF0c21CVzVLRkdrc1RMR2FCcVhJcjBkRUE5c0R0UWpTWnlYdHViTmVMMEtkQWtpZmRETVN4R2FHZy1lVU5BLXBTM3k1Q1ZmMVFKWVQ4bXYwMHJCN0FFNVN6NXNfUm55Z25YdFkyejlXazVSdzk1bl9fOHlOOGM?oc=5",
-      "publishedAt": "2026-12-07"
+      "title": "Óriási gazdasági fordulat küszöbén állunk: Magyarország is nagy téteket tett fel erre a dologra, de van egy komoly kockázat - Pénzcentrum",
+      "publisher": "Pénzcentrum",
+      "url": "https://news.google.com/rss/articles/CBMigAJBVV95cUxOUUVWeENsQmxQdi1OOEdRQXYzUldSaGV4NmRPY0pXU0g4Uy1qOEsyUWg2a2NfcXN5b3BGaTZXTzNqeTNRMlh4cnBra0N2ZTBJLS1ZSjNESzZuM25qeGZYT0ZXXzBOSVNPamtRQXJTS0JnWkswLUVpdWcwQ1UzeDI3Yi1SX202eWlsdlVWSHUzS1VmNFBlbDlPb0JnTUhJajg1aUpBSm55dHBZQUIxanAzbTVPczRueEZzdVBpQVJoNmNzaF91LU1aUWc5c2xPYkZxdGxoRDNfMGVZdTctLVJ6aDNSSW1jeVVNUEhtSWo3NXBqMHN3YWtyMmxUblNNajk2?oc=5",
+      "publishedAt": "2026-12-09"
     },
     {
-      "title": "'Knock louder!' - Parcel delivery firms may face stricter rules",
+      "title": "Eurobarométer: a magyarok többsége derűlátó Magyarország jövőjével kapcsolatban - 444",
+      "publisher": "444",
+      "url": "https://news.google.com/rss/articles/CBMipwFBVV95cUxOMUdIZnNEc2l6b0lCUXNvYTNpTk85S0JYZ2E1TW1fVnBsWFdIU3AxTXYyclRyYnpTZ3h3ZDVtdkpQWXgtZ3M0NWFTOU9IVWJuTzNmN3RpUTEyOC1DYldlcGhvYTgtdVEtQVNEQy1NekNfTnZpODk5MkdWc1RTaEplMmxjMDhkWXFQcks5SURxbERiV0tMQ2xTNFhIa1VjYkZ6TlVSQU12NA?oc=5",
+      "publishedAt": "2026-12-09"
+    },
+    {
+      "title": "Akik eddig aggódnak, most egy csapásra elfújták a viharfelhőket Magyarország fölül – Mekkora ajándékot kaptunk? - Portfolio.hu",
+      "publisher": "Portfolio.hu",
+      "url": "https://news.google.com/rss/articles/CBMi8wFBVV95cUxPeDB4ZGdyUmI3aU5HVHFBZlR2cFpfT0FzanFWRFBYWmN4WGRFclAyUWN4dWpIRVJFRFZtRWlwWkNtZ2JyLWpIbkpBTHY5dWxoSnRLaWxuRnFMdEVlSDdxdS1qRGZzMC0xRzdqUzlkd195bnpqRC10SXZDMTdNUmdUR2VOSm5QNVJGRlRHcEhla1o0Z3ZGU3FFLTF5eXpTdjJuanlHbUJXc3NrZ2tsU0JVM1VHQ2FPS3RuR3lMbkNBSzBGaldsQURkSHlPcVViMzZOYktvVy1WRWFNVElqS2xDa0F4VTFyR1ljUGg1UklYMWF2T2vSAfMBQVVfeXFMT3gweGRnclJiN2lOR1RxQWZUdnBaX09Bc2pxVkRQWFpjeFhkRXJQMlFjeHVqSEVSRURWbUVpcFpDbWdici1qSG5KQUx2OXVsaEp0S2lsbkZxTHRFZUg3cXUtakRmczAtMUc3alM5ZHdfeW56akQtdEl2QzE3TVJnVEdlTkpuUDVSRkZUR3BIZWtaNGd2RlNxRS0xeXl6U3Yybmp5R21CV3Nza2drbFNCVTNVR0NhT0t0bkd5TG5DQUswRmpXbEFEZEh5T3FVYjM2TmJLb1ctVkVhTVRJaktsQ2tBeFUxckdZY1BoNVJJWDFhdk9r?oc=5",
+      "publishedAt": "2026-12-09"
+    },
+    {
+      "title": "Businesses told to patch systems over vulnerability in Microsoft software",
       "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/cwrkgp42n6rpo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-08"
+      "url": "https://www.bbc.co.uk/news/articles/c6j9mpxz8e7go?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-09"
     },
     {
-      "title": "Call to speed up botched insulation repairs over fears it could take 10 years",
+      "title": "NI numbers and account information stolen in Hargreaves Lansdown cyber attack",
       "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/c699ekxd7kpzo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-08"
+      "url": "https://www.bbc.co.uk/news/articles/c6vg2zw3z7wqo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-09"
     },
     {
-      "title": "India to release bulk whisky held in trade tariff row",
+      "title": "UK government drops JCB from event after claims it sold diggers to Russia",
       "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/c6rrgp5nd1xpo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-08"
+      "url": "https://www.bbc.co.uk/news/articles/cq1j62w4drdgo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-09"
     },
     {
-      "title": "Tories pledge to scrap stamp duty on shares for most companies",
+      "title": "Fed expected to raise rates as Trump demands a cut - here's what it means",
       "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/cqj6lpk814xdo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-08"
+      "url": "https://www.bbc.co.uk/news/articles/cr15jxzv4w24o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-09"
     },
     {
-      "title": "Social media to be banned for under-16s from May",
+      "title": "A resurgence for the soap that grows on trees",
       "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/c6ly59eq830po?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-07"
+      "url": "https://www.bbc.co.uk/news/articles/cmx29j2918xro?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-09"
     },
     {
-      "title": "Retail giant Woolworths and Australia Post hit by suspected cyber-attacks",
+      "title": "Why the Man City scandal's been met by a wall of silence in Abu Dhabi",
       "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/ckn90q9y3geyo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-08"
+      "url": "https://www.bbc.co.uk/news/articles/c5rmgpnkwr4xo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-09"
     },
     {
-      "title": "More than 10,000 homes built on flood-risk land this year",
+      "title": "Are you one of the millions who will get a £10 Christmas bonus?",
       "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/c6eq41p88n0eo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-08"
+      "url": "https://www.bbc.co.uk/news/articles/cv8e08le9z0eo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-09"
     },
     {
-      "title": "Seven key questions about the UK's social media ban for under-16s",
+      "title": "AI warning from doctors as families blame ChatGPT for sons' deaths",
       "publisher": "BBC Technology",
-      "url": "https://www.bbc.co.uk/news/articles/ckn90qz0e4lyo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-08"
+      "url": "https://www.bbc.co.uk/news/articles/cq33gp6jex61o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-09"
     }
   ]
 }
