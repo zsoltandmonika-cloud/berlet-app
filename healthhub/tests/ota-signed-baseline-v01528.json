@@ -1,0 +1,12 @@
+{
+  "version": "0.15.28",
+  "versionCode": 55,
+  "applicationId": "hu.zsoltmonika.healthhubbridge",
+  "sourceCommit": "11f0c6ee7559b0c5380c4dce2370e59f8fb8510b",
+  "sourceRun": 47661484931,
+  "sourceGradleBlob": "6b41cc35123f67f773a2be910a55b992202bfa71",
+  "sourceFlavor": "hhSamsungIntegratedCandidateEnabled",
+  "releaseId": 471264334,
+  "assetId": 841296826,
+  "sha256": "fb6ddc6a5d7219cae21ae5e1ee0f44fe13378010eb849f651e9b302a599d4451"
+}

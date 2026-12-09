@@ -16,6 +16,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 jobs:
   debug-compile:
     runs-on: ubuntu-latest
@@ -37,7 +38,32 @@ jobs:
           SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -1)"
           yes | "$SDKMANAGER" --licenses > /dev/null || true
           "$SDKMANAGER" "platforms;android-36" "build-tools;35.0.0"
-      - name: Signed release candidate and Android permissions safety checks
+
+      - name: Read-only verification of current signed OTA provenance
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs'),assert=require('node:assert/strict'),cp=require('node:child_process');
+          const p=require('./healthhub/tests/ota-signed-baseline-v01528.json');
+          const m=require('./healthhub/data/bridge-ota.json');
+          if(m.versionCode!==p.versionCode)throw Error('OTA provenance record needs verification for the new signed release');
+          const api=x=>JSON.parse(cp.execFileSync('gh',['api','repos/'+process.env.GITHUB_REPOSITORY+'/'+x],{encoding:'utf8'}));
+          const run=api('actions/runs/'+p.sourceRun);
+          assert.equal(run.head_sha,p.sourceCommit);assert.equal(run.conclusion,'success');assert.equal(run.status,'completed');
+          const source=api('contents/healthhub/android-bridge/app/build.gradle.kts?ref='+p.sourceCommit);
+          assert.equal(source.sha,p.sourceGradleBlob);
+          const gradle=Buffer.from(source.content,'base64').toString('utf8');
+          assert.match(gradle,new RegExp('if \\(hhSamsungIntegratedCandidateEnabled\\) \\{\\s*versionCode = '+p.versionCode+'\\s*versionName = "'+p.version.replaceAll('.','\\.')+'"'));
+          const release=api('releases/'+p.releaseId),asset=release.assets.find(a=>a.id===p.assetId);
+          assert.equal(release.tag_name,'healthhub-connect-ota-v'+m.version);
+          assert.ok(release.body.includes(p.sourceCommit)&&release.body.includes(String(p.sourceRun)));
+          assert.equal(asset.digest,'sha256:'+m.sha256);assert.equal(m.sha256,p.sha256);
+          assert.equal(asset.browser_download_url,m.downloadUrl);
+          console.log('Published asset digest, source build variant and successful signed CI run verified; no publish or install.');
+          NODE
+      - name: Published signed release and Android permissions safety checks
         run: |
           node --test tests/hh-one-dropbox-account-match-v01515.test.cjs tests/hh-one-device-registry-check-v01514.test.cjs tests/sh9-release-gates.test.cjs tests/hh-one-android-location-permission-v0155.test.cjs tests/family-guard-continuity-v0156.test.cjs tests/hh-one-smart-location-v0157.test.cjs
           node --check ../guardian/guardian-native-auth-v1063.js

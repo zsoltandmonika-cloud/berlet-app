@@ -16,13 +16,9 @@ const gps = read('healthhub/android-bridge/app/src/main/java/hu/zsoltmonika/heal
 const code = Number(gradle.match(/versionCode\s*=\s*(\d+)/)?.[1]);
 const version = gradle.match(/versionName\s*=\s*"([^"]+)"/)?.[1];
 
-test('single signed HH One package identity and monotonic staged OTA version', () => {
+test('single signed HH One package identity and published OTA provenance; older debug source is not releasable', () => {
   assert.match(gradle, /applicationId = "hu\.zsoltmonika\.healthhubbridge"/);
-  assert.ok(Number.isInteger(code) && code >= ota.versionCode);
-  assert.match(version,/^0\.15\.\d+$/);
-  assert.equal(ota.applicationId, 'hu.zsoltmonika.healthhubbridge');
-  assert.ok(Number.isInteger(code) && code >= ota.versionCode);
-  if (code === ota.versionCode) assert.equal(version, ota.version);
+  require('../../tests/ota-signed-baseline-contract.cjs').verifyPublishedBaseline(gradle,ota);
   assert.ok(ota.downloadUrl.startsWith('https://github.com/zsoltandmonika-cloud/berlet-app/releases/download/'));
 });
 
