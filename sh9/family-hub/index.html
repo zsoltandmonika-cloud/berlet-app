@@ -13,6 +13,33 @@
 <script defer src="/berlet-app/sh9/shared/quiet-luxury-submodule-art-v1.js?v=2"></script>
 <link rel="stylesheet" href="/berlet-app/sh9/shared/quiet-luxury-universal-dock-v2.css?v=3">
 <script defer src="/berlet-app/sh9/shared/quiet-luxury-universal-dock-v2.js?v=3"></script>
+<style id="fhGoldenRedesignV1067">
+/* Task-specific presentation only. Existing photo, dimensions, controls and status logic are retained. */
+.fh-hero.has-photo>#fhHeroBuddyV1067{display:block!important;position:absolute;z-index:4;left:2%;top:3%;width:18%;max-width:84px;height:auto;aspect-ratio:120/138;margin:0;pointer-events:none}
+.fh-shell .fh-cardtop h2{font-size:16px;line-height:1.35;font-weight:800;flex:1}
+.fh-shell .fh-card:has(>.fh-task-dismiss) .fh-cardtop{padding-right:36px}
+.fh-shell .fh-meta .fh-category{appearance:none;display:inline-flex;align-items:center;justify-content:center;max-width:100%;margin-left:auto;min-height:32px;padding:4px 8px;border:1px solid var(--line);border-radius:999px;background:transparent;color:inherit;font:650 10px/1.2 system-ui;white-space:normal;overflow-wrap:anywhere;cursor:pointer}
+.fh-shell .fh-meta .fh-category[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+html[data-sho-quiet-luxury="on"]{--fh-bg:#15181c;--fh-panel:#343d47;--fh-primary:#C4CDD8;--fh-highlight:#EEF2F6;--fh-edge:#AEBAC8;--fh-ink:#F4F7FA;--fh-muted:#B9C4D0;--fh-glow:#D7E4F2;--fh-wave:url('/berlet-app/sh9/shared/quiet-luxury-wave-z-v1.svg')}
+html[data-sho-quiet-luxury="on"][data-fh-profile="m"]{--fh-bg:#40232D;--fh-panel:#80505D;--fh-primary:#EEAEB8;--fh-highlight:#FFE4E5;--fh-edge:#DF9FA0;--fh-ink:#FFF3F5;--fh-muted:#E7C3C9;--fh-glow:#EEAEB8;--fh-wave:url('/berlet-app/sh9/shared/quiet-luxury-wave-m-v1.svg')}
+html[data-sho-quiet-luxury="on"] body .fh-shell{--accent:var(--fh-primary);--line:var(--fh-edge);--accent-soft:color-mix(in srgb,var(--fh-primary) 20%,transparent);--fh-glass:radial-gradient(ellipse at 9% 0%,color-mix(in srgb,var(--fh-glow) 29%,transparent),transparent 52%),radial-gradient(ellipse at 85% 100%,color-mix(in srgb,var(--fh-glow) 20%,transparent),transparent 49%),linear-gradient(145deg,color-mix(in srgb,var(--fh-panel) 70%,transparent),color-mix(in srgb,var(--fh-bg) 73%,transparent) 58%,color-mix(in srgb,var(--fh-panel) 70%,transparent));--fh-shadow:inset 0 1px 2px #ffffff90,inset 0 -2px 6px color-mix(in srgb,var(--fh-glow) 31%,transparent),0 4px 11px #0007,0 0 9px color-mix(in srgb,var(--fh-glow) 19%,transparent);background:var(--fh-bg) var(--fh-wave) center/cover no-repeat!important;color:var(--fh-ink)}
+html[data-sho-quiet-luxury="on"] body .fh-shell .fh-hero{box-shadow:none!important;border-color:var(--fh-edge)!important;background-size:cover!important;background-position:center!important}
+html[data-sho-quiet-luxury="on"] body .fh-shell :is(.fh-card,.fh-stat,.fh-log,.fh-signin){background:var(--fh-glass)!important;border-color:var(--fh-edge)!important;border-radius:19px!important;box-shadow:var(--fh-shadow)!important;color:var(--fh-ink)!important}
+html[data-sho-quiet-luxury="on"] body .fh-shell .fh-stat{min-height:42px;padding:5px 2px!important;display:flex;flex-direction:column;justify-content:center;align-items:center}
+html[data-sho-quiet-luxury="on"] body .fh-shell .fh-stat b{color:var(--fh-primary);font-size:22px}
+html[data-sho-quiet-luxury="on"] body .fh-shell .fh-stat[data-status="failed"] b{color:#ffc1d0}
+html[data-sho-quiet-luxury="on"] body .fh-shell :is(.fh-stat span,.fh-meta,.fh-provenance,.fh-status,.fh-empty){color:var(--fh-muted)!important}
+html[data-sho-quiet-luxury="on"] body .fh-shell .fh-tabs{background:transparent!important;box-shadow:none!important;border:0!important}
+html[data-sho-quiet-luxury="on"] body .fh-shell :is(.fh-tab,.fh-hidden-toggle,.fh-meta .fh-category){background:color-mix(in srgb,var(--fh-panel) 45%,transparent)!important;border-color:var(--fh-edge)!important;color:var(--fh-ink)!important;box-shadow:none!important}
+html[data-sho-quiet-luxury="on"] body .fh-shell :is(.fh-tab.active,.fh-meta .fh-category[aria-pressed="true"]){background:color-mix(in srgb,var(--fh-primary) 25%,var(--fh-bg))!important;border-color:var(--fh-highlight)!important}
+html[data-sho-quiet-luxury="on"] body .fh-shell #fhSearch{background:color-mix(in srgb,var(--fh-primary) 16%,transparent)!important;border-color:var(--fh-edge)!important;color:var(--fh-ink)!important;box-shadow:none!important}
+html[data-sho-quiet-luxury="on"] body .fh-shell #fhSearch::placeholder{color:var(--fh-muted)!important}
+html[data-sho-quiet-luxury="on"] body .fh-shell .fh-card{padding:12px!important}
+html[data-sho-quiet-luxury="on"] body .fh-shell .fh-card .fh-provenance{background:transparent!important;margin:3px 0 6px;padding:3px 0}
+html[data-sho-quiet-luxury="on"] body .fh-shell .fh-card .fh-smart-list-task-link{background:color-mix(in srgb,var(--fh-panel) 75%,transparent)!important;border-color:var(--fh-edge)!important;box-shadow:inset 0 1px 2px #ffffff55!important;color:var(--fh-ink)!important}
+html[data-sho-quiet-luxury="on"] body .fh-shell .fh-rag button:not(.active){background:color-mix(in srgb,var(--fh-panel) 35%,transparent)!important;border-color:color-mix(in srgb,var(--fh-edge) 45%,transparent)!important;color:var(--fh-muted)!important}
+html[data-sho-quiet-luxury="on"] body .fh-shell #fhAdd{background:linear-gradient(145deg,var(--fh-primary),var(--fh-panel))!important;border-color:var(--fh-edge)!important;box-shadow:var(--fh-shadow)!important;color:var(--fh-ink)!important}
+</style>
 </head><body data-lp-v2="on" data-lp-module="family">
 <main class="fh-shell" data-batch-role="shell">
   <section class="fh-hero glass has-photo" aria-label="Family Tasks · Mónika, Zsolt, Léna, Buddy és Corky a családi képen">
@@ -22,6 +49,7 @@
         <img id="fhProfileAvatar" class="avatar" alt=""><span id="fhProfileName">Profil</span> ⇄
       </button>
     </header>
+    <span id="fhHeroBuddyV1067" class="fh-task-rag-buddy" data-rag="amber" role="img" aria-label="Buddy: feladatok állapotjelzője"></span>
   </section>
   <div class="fh-stats" aria-label="Feladatok napi áttekintése">
    <div class="fh-stat glass"><b id="fhTodoCount">–</b><span>🔴 Teendő</span></div>
@@ -131,7 +159,7 @@
 <script src="../../healthhub/central-vault/config.js?v=785-family-live-publishable"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.2/dist/umd/supabase.min.js"></script>
 <script defer src="../../healthhub/guardian/guardian-native-auth-v1063.js?v=1063-pkce-external-browser"></script>
-<script defer src="./family-tasks-v880.js?v=1066-status-note-voice&smartList=2-direct-click&priorityOrder=1"></script>
+<script defer src="./family-tasks-v880.js?v=1067-hero-buddy&smartList=2-direct-click&priorityOrder=1"></script>
 
 <script defer src="./family-notifier-v880.js?v=920-sticky-status-note"></script>
 <script defer src="/berlet-app/sh9/shared/sh9-golden-controls-v1.js?v=934-unified-glass-dock&notv=20261122"></script>
