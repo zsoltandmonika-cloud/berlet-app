@@ -59,7 +59,7 @@ test('timeline pin writes and verifies before automatic Family Guard return',()=
  assert.match(app,/const pinnedIndex=pinned\?\.kind==="other"/);
  assert.match(app,/syncDeparturePinButtons\(now\)/);
  assert.match(page,/departure-pin-v1\.css\?v=2-inline/);
- assert.match(page,/app\.mjs\?v=1142-inline-pin/);
+ assert.match(page,/app\.mjs\?v=20261128-family-safe&manualDirection=1/);
  assert.match(core,/function full260Timetable\(/);
 });
 
@@ -108,7 +108,7 @@ test('pinned timeline cards snap without resizing or changing normal editor layo
  assert.doesNotMatch(css,/body:not\(\.pinned\)/);
  assert.doesNotMatch(css,/height:.*!important/);
  assert.match(page,/timeline-snap-click-v1\.css\?v=1-card-lock/);
- assert.match(page,/timeline-snap-click-v1\.js\?v=1-soft-tick/);
+ assert.match(page,/timeline-snap-click-v1\.js\?v=2-sound-studio/);
 });
 test('one quiet click only for user-driven settled NEW card, never for auto-scroll or redraw',()=>{
  const {runInNewContext}=require('node:vm');
@@ -166,8 +166,8 @@ test('Family Guard mirrors focus and expires without new network or GPS',()=>{
  assert.match(guardian,/dataset\.temporaryPin="on"/);
  assert.match(guardian,/setInterval\(\(\)=>\{if\(state\.visible\)renderClock\(\)\},10000\)/);
  assert.match(hero,/manual\?"📌 SMART MATCH":"SMART MATCH"/);
- assert.match(index,/guardian-smart-match-pin-v1\.mjs\?v=949-temporary-departure/);
- assert.match(index,/guardian-smart-match-micro-v1\.js\?v=5-temporary-departure/);
+ assert.match(index,/guardian-smart-match-pin-v1\.mjs\?v=20261207-ql-race-guard/);
+ assert.match(index,/guardian-smart-match-micro-v1\.js\?v=11-no-legacy-dependency/);
  assert.doesNotMatch(hero,/\bfetch\(/);
 });
 test('changed modules parse without syntax errors in a source-only VM',()=>{

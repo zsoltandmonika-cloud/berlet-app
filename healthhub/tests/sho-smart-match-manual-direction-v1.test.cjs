@@ -104,7 +104,7 @@ test('returning to office direction updates active pin again without modifying s
  assert.equal(h.storage.get('sh9-smart-match-active-pin-v1-m'),'monika-home-to-office');
  assert.deepEqual(h.routes.map(r=>r.id),['monika-home-to-office','monika-260']);
  assert.match(page,/manual-direction-sync-v1\.css\?v=1/);
- assert.match(page,/app\.mjs\?v=1142-inline-pin&manualDirection=1/);
+ assert.match(page,/app\.mjs\?v=20261128-family-safe&manualDirection=1/);
 });
 test('full view queues and rejects old in-flight timetable; Guardian rejects old-route departure focus',()=>{
  assert.match(app,/function reverseCommute\(\)\{\n const opposite=pairedTemplate\(current\(\)\)/);
@@ -119,7 +119,7 @@ test('full view queues and rejects old in-flight timetable; Guardian rejects old
  assert.match(guardian,/if\(active==="monika-260"\)return OFFICE_TO_HOME/);
  assert.match(guardian,/if\(active==="monika-home-to-office"\)return HOME_TO_OFFICE/);
  assert.doesNotMatch(guardian,/if\(!active\|\|active==="monika-260"\)/);
- assert.match(guardianHtml,/manualSync=1/);
+ assert.match(guardianHtml,/manualSync=2-foreground/);
 });
 test('no new background GPS, network, auth or Supabase writes are introduced by manual route button',()=>{
  const a=app.indexOf('function chooseManualRoute(item){');

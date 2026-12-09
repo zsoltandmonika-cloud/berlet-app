@@ -7,7 +7,7 @@ test('favorite address editor is separate, read-only and never modifies BKK/netw
  assert.doesNotThrow(()=>new vm.Script(editor));
  assert.doesNotMatch(editor,/\.setItem\(|\.upsert\(|\.update\(|geolocation|watchPosition|getCurrentPosition/);
  assert.match(editor,/const KEY="hh-family-favorite-places-v972"/);
- assert.match(editor,/const COUNT=40/);
+ assert.match(editor,/\bCOUNT=40\b/);
  assert.match(editor,/hh-smart-match-address-draft-v939/);
  assert.match(editor,/hh-guardian-family-auth-v785/);
  assert.match(editor,/rest\/v1\//);
@@ -59,7 +59,7 @@ test('saved Otthon and Dávid & Anna are preselected; reversing never changes fa
  assert.equal(calls.requests,0);
 });
 test('favorite draft creates a NEW template only after GTFS form validation, original 260 stays',async()=>{
- const js=app.replace(/^import .*\n/gm,'');
+ const js=app.replace(/^import .*\n/gm,'').replace(/import\.meta\.url/g,'"about:blank"');
  assert.doesNotThrow(()=>new vm.Script(js));
  assert.match(js,/favoriteAddressDraft=\{from:x\.from\.slot,to:x\.to\.slot\}/);
  assert.match(js,/save\(\{newTemplate:!!favoriteAddressDraft\}\)/);

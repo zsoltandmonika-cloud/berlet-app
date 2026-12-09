@@ -10,6 +10,34 @@ const assert=require("node:assert/strict");
 const {execFileSync}=require("node:child_process");
 const {chromium}=require("playwright-core");
 const ROOT=path.resolve(__dirname,"../../../");
+// Pin the QA clock to the checked-out, validated feed; never falsify its
+// timestamps or bypass the production freshness/integrity checks.
+function fixtureClock(manifest){
+ const lower=Math.max(Date.parse(manifest.generatedAt),Date.parse(manifest.validatedAt));
+ assert.ok(Number.isFinite(lower),"GTFS manifest timestamps must be valid");
+ const fmt=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Budapest",year:"numeric",month:"2-digit",day:"2-digit"});
+ const dayOf=ms=>{const p=Object.fromEntries(fmt.formatToParts(ms).map(x=>[x.type,x.value]));return [p.year,p.month,p.day].join("-")};
+ function wall(day,h,m){
+  const guess=Date.parse(day+"T"+String(h).padStart(2,"0")+":"+String(m).padStart(2,"0")+":00Z");
+  const part=new Intl.DateTimeFormat("en-US",{timeZone:"Europe/Budapest",timeZoneName:"shortOffset"}).formatToParts(guess).find(x=>x.type==="timeZoneName")?.value;
+  const offset=part?.match(/^GMT([+-])(\d{1,2})(?::(\d{2}))?$/);
+  assert.ok(offset,"Expected Budapest offset");
+  return guess-(offset[1]==="-"?-1:1)*(Number(offset[2])*60+Number(offset[3]||0))*60000;
+ }
+ for(let i=0;i<3;i++){
+  const day=dayOf(lower+i*86400000);
+  const morning=wall(day,7,53),lateMorning=wall(day,9,15),afternoon=wall(day,15,0);
+  const coverageEnd=new Date(Date.parse(day+"T12:00:00Z")+2*86400000).toISOString().slice(0,10);
+  if(morning>=lower&&afternoon-Date.parse(manifest.validatedAt)<=36*3600000&&
+   afternoon-Date.parse(manifest.generatedAt)<=14*86400000&&day>=manifest.feedStart&&coverageEnd<=manifest.feedEnd)
+   return {day,morning,lateMorning,afternoon};
+ }
+ throw Error("No service day satisfies the checked-out BKK feed freshness and coverage contract");
+}
+const qaClock=fixtureClock(JSON.parse(fs.readFileSync(path.join(ROOT,"sh9/smart-travel/lena-native/bkk/data/bkk-feed-manifest-v1106.json"),"utf8")));
+async function installClock(page,start){
+ await page.addInitScript(({clock,start})=>{window.__smQaClock=clock;Date.now=()=>clock[start]},{clock:qaClock,start});
+}
 const output=path.join(ROOT,"artifacts","smart-match");
 fs.mkdirSync(output,{recursive:true});
 const extType={".html":"text/html;charset=utf-8",".mjs":"text/javascript;charset=utf-8",
@@ -56,8 +84,8 @@ async function smoke(browser,base,device){
   return r.abort();
  });
  const page=await context.newPage(),failures=[];
- // Deterministic afternoon (also validates historical official GTFS data).
- await page.addInitScript(()=>{Date.now=()=>Date.parse("2026-11-12T14:00:00Z")});
+ // Deterministic Budapest afternoon from the current verified fixture.
+ await installClock(page,"afternoon");
  page.on("pageerror",err=>failures.push("pageerror: "+err.message));
  page.on("console",msg=>{if(msg.type()==="error")failures.push("console: "+msg.text())});
  try {
@@ -231,10 +259,8 @@ async function smoke(browser,base,device){
   await page.screenshot({path:path.join(output,device+"-work-pinned.png"),fullPage:true});
   // Morning commute must be evaluated before the 10+2 minute walk window.
   await page.evaluate(()=>{
-   // The refreshed official GTFS was generated on Nov 11 at 11:14 UTC.
-   // Travel simulation must not set Date.now() BEFORE that publication.
-   Date.now=()=>Date.parse("2026-11-12T06:53:00Z");
-   document.getElementById("day").value="2026-11-12";
+   Date.now=()=>window.__smQaClock.morning;
+   document.getElementById("day").value=window.__smQaClock.day;
   });
   await page.locator("#reverseBtn").click();
   await page.waitForFunction(()=>document.getElementById("headingShort")?.textContent?.includes("Otthon → Munkahely")&&
@@ -390,8 +416,8 @@ async function guardianPinSmoke(browser,base,device){
   return request.abort();
  });
  const page=await context.newPage();
- // Fixed 07:53 Budapest on 2026-11-12 to catch the original 08:07 vs 08:17 bug.
- await page.addInitScript(()=>{Date.now=()=>Date.parse("2026-11-12T06:53:00Z")});
+ // Fixed 07:53 Budapest on the current fixture service day.
+ await installClock(page,"morning");
  try{
   const fixture=base+"healthhub/guardian/tests/smart-match-pin-v1-fixture.html";
   await page.goto(fixture,{waitUntil:"domcontentloaded"});
@@ -406,13 +432,13 @@ async function guardianPinSmoke(browser,base,device){
   // At 09:15 the mini card must show the ACTUAL NEXT 260 bus, not the old
   // 15:12 matched recommendation observed in production.
   const scheduleAudit=await page.evaluate(async()=>{
-   Date.now=()=>Date.parse("2026-11-12T08:15:00Z");
+   Date.now=()=>window.__smQaClock.lateMorning;
    const {readOfficialSnapshot}=await import("/berlet-app/sh9/smart-travel/lena-native/bkk/bkk-feed-client-v1106.mjs");
    const {HOME,compute,full260Timetable,pair260Connections}=await import("/berlet-app/healthhub/guardian/smart-260-connect/core.mjs?v=39-trip-flow-timing");
    const {data}=await readOfficialSnapshot();
    const cfg={...HOME,startHour:0,endHour:24};
-   const full=full260Timetable(data,"2026-11-12","work");
-   const paired=pair260Connections(full,compute(data,"2026-11-12",cfg),cfg);
+   const full=full260Timetable(data,window.__smQaClock.day,"work");
+   const paired=pair260Connections(full,compute(data,window.__smQaClock.day,cfg),cfg);
    const bus=paired.rows.find(x=>x.departMs>=Date.now());
    if(!bus)throw Error("Expected a genuine upcoming Citronella 260 departure.");
    const expected=new Intl.DateTimeFormat("hu-HU",{timeZone:"Europe/Budapest",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date(bus.departMs));
@@ -426,7 +452,7 @@ async function guardianPinSmoke(browser,base,device){
   assert.ok(scheduleAudit.expected<"12:00","09:15 next 260 must not be an afternoon-only connection: "+JSON.stringify(scheduleAudit));
   assert.match(await page.locator(".hh-smart-match-pin-label").textContent(),/CITRONELLA/);
   await page.evaluate(()=>{
-   Date.now=()=>Date.parse("2026-11-12T06:53:00Z");
+   Date.now=()=>window.__smQaClock.morning;
    window.dispatchEvent(new Event("focus"));
   });
   await page.waitForFunction(()=>document.getElementById("hhSmartMatchPinTimeV1")?.textContent==="08:07");
@@ -529,9 +555,7 @@ async function guardianSmartLocationSmoke(browser,base,device){
   return request.abort();
  });
  try{
-  await page.addInitScript(()=>{
-   Date.now=()=>Date.parse("2026-11-12T06:53:00Z");
-  });
+  await installClock(page,"morning");
   const fixture=base+"healthhub/guardian/tests/smart-match-pin-v1-fixture.html";
   await page.goto(fixture,{waitUntil:"domcontentloaded"});
   await page.waitForFunction(()=>document.getElementById("hhSmartMatchPinV1")?.dataset.state==="ready",
@@ -634,7 +658,7 @@ async function guardianSmartLocationSmoke(browser,base,device){
   // Synthetic GPS and user favorites: no live phone or account connection.
   // Same cached GPS fix must not count as two independent readings.
   await page.evaluate(()=>{
-   const t=Date.parse("2026-11-12T06:53:00Z");
+   const t=window.__smQaClock.morning;
    window.__testEpoch=t;
    window.__mockPlace="office";
    window.__testFix={
