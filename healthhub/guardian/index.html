@@ -916,6 +916,21 @@ html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"][data-ql-fam
 /* RAG-only footer: no long operational note in the compact dashboard. */
 #guardianSmartMatchMicroV1>.fg-sm-symmetric-v1:not([hidden]) .fg-sm-note{display:none!important}
 #guardianSmartMatchMicroV1>.fg-sm-symmetric-v1:not([hidden]) .fg-sm-summary{justify-content:center;gap:0}
+
+/* Unified artwork v7: 71px visible-height target, same top edge and caption row.
+   The building uses the complete right column; departure text sits below it. */
+@media(max-width:600px){
+ #guardianSmartMatchMicroV1>.fg-sm-symmetric-v1:is([data-mode="bus"],[data-mode="tram"]) .fg-sm-vehicle-images img{transform:none}
+ #guardianSmartMatchMicroV1>.fg-sm-symmetric-v1:not([hidden]) .fg-sm-destination{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) 14px;gap:0;padding:0;align-items:stretch}
+ #guardianSmartMatchMicroV1>.fg-sm-symmetric-v1:not([hidden]) .fg-sm-destination .fg-sm-data{display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;min-width:0}
+ #guardianSmartMatchMicroV1>.fg-sm-symmetric-v1:not([hidden]) .fg-sm-destination .fg-sm-data>strong{font-size:12px;line-height:14px}
+ #guardianSmartMatchMicroV1>.fg-sm-symmetric-v1:not([hidden]) .fg-sm-destination .fg-sm-data>span{font-size:9px;white-space:nowrap;line-height:14px}
+ #guardianSmartMatchMicroV1>.fg-sm-symmetric-v1:not([hidden]) .fg-sm-destination .fg-sm-art img{object-position:center center!important}
+ /* The quick switch occupies the bottom-right edge, never cover origin text. */
+ #guardianSmartMatchMicroV1>.fg-sm-symmetric-v1:not([hidden]) .fg-sm-destination .fg-sm-data{padding-right:30px}
+}
+/* Quiet Luxury card: long operational details stay in the linked Smart Match page. */
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"]:not([data-sh9-transit="on"]) #guardianSmartMatchMicroV1 :is(.hh-smm-note-v1,.hh-smm-transfer-v2,.fg-sm-note){display:none!important}
 </style>
 </head>
 <body>
@@ -1631,7 +1646,7 @@ html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"][data-ql-fam
 <script defer src="./guardian-search-screen-portal-v1195.js?v=1196-quick-unit"></script>
 <script defer src="/berlet-app/sh9/shared/sh9-language-bridge-v1.js?v=3-health-en-audit"></script>
 <script defer src="./guardian-smart-match-vehicle-art-v1.js?v=2"></script>
-<script defer src="./guardian-smart-match-destination-art-v1.js?v=1&originArt=5&ragCenter=1&vehicleAlign=6"></script>
+<script defer src="./guardian-smart-match-destination-art-v1.js?v=1&originArt=5&ragCenter=1&vehicleAlign=6&artSize=7"></script>
 <script defer src="./guardian-smart-match-micro-v1.js?v=11-no-legacy-dependency&homeLabel=1&workLabel=1&departureFirst=1&busDelay=1&threeCol=1&statusPill=1&signed=1&vehicleMatch=1&twoLinePill=1&noStatusPill=1&tramBadge=3&ragLabels=2&tramResync=1&elasticCommute=1&quickReverse=1&nextVehicle=1&boardingPreview=1&engagedPilot=1&boardingLock=1&boardingRelease=1&vehicleArt=1&destinationArt=1&symmetry=1&boardingAction=1&followingLeg=1&commuteTitle=1&artRag=2&premiumV3=1&oneTapAlight=1&artFrame=4&originArt=5"></script>
 <script type="module" src="./guardian-smart-match-pin-v1.mjs?v=20261207-ql-race-guard&smartLocation=4-family-pair&manualSync=2-foreground&autoRefresh=1&rag=1&locationTile=1&busDelay=1&inboundTram=1&tramResync=1&bothDirections5min=1&elasticCommute=1&stableRefresh=3-rollback&quickReverse=1&nextVehicle=1&elasticGuard=6&boardingEpoch=1&boardingLock=1&boardingRelease=1&followingLeg=1&kolosyFirst=1&floor=1"></script>
 <script async src="/berlet-app/sh9/shared/sho-refresh-sound-v1.js?v=1"></script>
