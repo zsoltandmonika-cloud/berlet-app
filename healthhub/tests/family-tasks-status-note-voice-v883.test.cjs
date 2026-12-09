@@ -48,7 +48,7 @@ test('microphone lives beside optional status note and only loads existing scrip
  assert.match(html,/id="fhStatusNoteVoice"[^>]*aria-pressed="false"/);
  assert.match(html,/id="fhStatusNoteVoiceStatus"[^>]*aria-live="polite"/);
  assert.match(html,/id="fhStatusNoteText"[^>]*maxlength="500"/);
- assert.match(html,/family-tasks-v880\.js\?v=1066-status-note-voice/);
+ assert.match(html,/family-tasks-v880\.js\?v=1069-hero-layer/);
  assert.match(html,/family-status-note-v882\.css\?v=883-dictation/);
  assert.match(css,/\.fh-status-note-microphone\.listening/);
  assert.match(css,/width:48px;height:48px/);

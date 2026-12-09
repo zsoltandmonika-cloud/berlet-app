@@ -136,7 +136,7 @@ test('assigned shopping-list preparation task opens the EXISTING shared Smart Li
  assert.match(style,/rgba\(34,111,119,\.88\)/);
  assert.match(style,/rgba\(144,63,133,\.84\)/);
  assert.match(style,/min-height:45px!important/);
- assert.match(html,/family-tasks-v880\.js\?v=1066-status-note-voice&smartList=2-direct-click/);
+ assert.match(html,/family-tasks-v880\.js\?v=1069-hero-layer&smartList=2-direct-click/);
  assert.match(style,/\.fh-card \.fh-smart-list-task-link/);
  assert.match(shop,/hh_shopping_list_v1/);
  assert.match(shop,/storageKey:'hh-guardian-family-auth-v785'/);
@@ -164,7 +164,8 @@ test('V1 RAG priority is separate from status; manual sorting uses cloud-backed 
  assert.match(app,/btn\.setAttribute\('aria-pressed',String\(importanceOf\(p\)===key\)\)/);
  assert.match(app,/if\(!panel\.hidden\)void loadCategories\(\)/);
  assert.match(app,/card\.dataset\.importance=kind/);
- assert.match(app,/if\(t\.status!=='todo'\)/); // existing completion-state RAG still independent
+ assert.match(app,/buddy\.dataset\.rag=progress\|\|todo\?'amber':failed\?'red':done\?'green':'amber'/);
+ assert.match(app,/b\.dataset\.status=k;b\.setAttribute\('aria-pressed',String\(t\.status===k\)\)/); // existing completion-state RAG still independent
  const categories=[{id:'cat',sort_order:10,active:true}];
  const presets=[
   {id:'a',category_id:'cat',title:'A',sort_order:10,display_rank:1000,importance:'normal',active:true},

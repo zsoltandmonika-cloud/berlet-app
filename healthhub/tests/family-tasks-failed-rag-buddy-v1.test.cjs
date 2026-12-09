@@ -35,7 +35,9 @@ test('all three original approved RAG Buddy sprite poses are reused exactly',()=
  assert.match(css,/data-rag="green"\][\s\S]*background-position:center 0%/);
  assert.match(css,/data-rag="amber"\][\s\S]*background-position:center 50%/);
  assert.match(css,/data-rag="red"\][\s\S]*background-position:center 100%/);
- assert.match(ui,/pose\.dataset\.rag=t\.status==='done'\?'green':t\.status==='progress'\?'amber':'red'/);
+ assert.match(ui,/buddy\.dataset\.rag=progress\|\|todo\?'amber':failed\?'red':done\?'green':'amber'/);
+ assert.match(html,/id="fhHeroBuddyV1067"/);
+ assert.doesNotMatch(ui,/head\.append\(pose\)/);
  assert.match(html,/id="fhOutcomeBuddy"/);
  assert.match(notifier,/pose\.dataset\.rag=state==='done'\?'green':state==='progress'\?'amber':'red'/);
 });
@@ -65,10 +67,20 @@ test('dedicated failure closure timestamp never spoofs successful completion; ac
 test('syntax, cache versions and current successes still render normally',()=>{
  new vm.Script(ui);
  new vm.Script(notifier);
- assert.match(html,/family-tasks-v880\.js\?v=1066-status-note-voice/);
+ assert.match(html,/family-tasks-v880\.js\?v=1069-hero-layer/);
  assert.match(html,/family-notifier-v880\.js\?v=920-sticky-status-note/);
  assert.match(html,/family-failed-buddy-v1\.css\?v=1/);
  assert.match(ui,/function showSuccess\(message\)/);
  assert.match(ui,/overlay\.dataset\.result='created'/);
  assert.match(ui,/if\(t\.status==='done'\)\{\s*const stars=/);
+});
+
+test('V1069: dedicated hero art, original fallback and Buddy layer remain distinct',()=>{
+ assert.match(html,/id="fhGoldenHeroArtV1069" src="\.\/assets\/family-tasks-hero-rose-gold-v1068\.webp\?v=1069-15333ce"/);
+ assert.match(html,/\.fh-hero\.has-photo>#fhGoldenHeroArtV1069\{display:none!important\}/);
+ assert.match(html,/\.fh-hero\.has-photo::before\{content:none!important;display:none!important\}/);
+ assert.match(html,/#fhGoldenHeroArtV1069\{[\s\S]*?object-fit:cover!important;[\s\S]*?z-index:2!important/);
+ assert.match(html,/#fhHeroBuddyV1067\{[\s\S]*?z-index:4!important/);
+ assert.match(html,/!p\.has\('shoTheme'\)&&!localStorage\.getItem\('sho-quiet-luxury-theme-v1'\)/);
+ assert.ok(require('node:fs').existsSync(require('node:path').resolve(__dirname,'../../sh9/family-hub/assets/family-tasks-hero-rose-gold-v1068.webp')));
 });
