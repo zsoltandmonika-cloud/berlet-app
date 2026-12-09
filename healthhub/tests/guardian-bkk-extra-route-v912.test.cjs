@@ -8,7 +8,20 @@ test('v912 existing BKK directed GTFS stop patterns cover tram 41, HEV H5 and me
  assert.ok(parsed instanceof Map);for(const key of ['tram:41','hev:H5','metro:M2','trolley:75','bus:6','tram:6','tram:19'])assert.ok(parsed.has(key),key);
  assert.notEqual(parsed.get('bus:6'),parsed.get('tram:6'));
  assert.equal(parsed.has('bus:19'),network.routes.some(r=>r.id==='19'&&r.mode==='bus'));
- assert.match(network.limitations,/One most-frequent stop pattern/);
+ // The current official snapshot includes all distinct directed stop patterns,
+ // not just the previously exported most frequent pattern.
+ assert.match(network.limitations,/All distinct GTFS stop patterns/);
+ for(const limit of ['no exact operating times','live transfers','guaranteed service'])
+  assert.ok(network.limitations.includes(limit),limit);
+ const variants=parsed.get('tram:19');
+ assert.ok(variants.length>1&&variants.length<=6);
+ for(const variant of variants){
+  const original=network.routes.find(r=>r.id==='19'&&r.mode==='tram'&&
+   r.direction===variant.direction&&r.headsign===variant.headsign&&
+   r.stops.length===variant.stops.length&&r.stops.every((stop,i)=>
+    stop[0]===variant.stops[i].id&&stop[2]===variant.stops[i].lat&&stop[3]===variant.stops[i].lng));
+  assert.ok(original,'Every displayed coordinate sequence must originate from the official stop pattern');
+ }
 });
 test('v912 Watchlist offers one Mutasd/Elrejt toggle for source-backed BKK favorites',()=>{
  const s=read('guardian-bkk-watchlist-v814.js');
