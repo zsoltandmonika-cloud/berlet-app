@@ -85,7 +85,9 @@
   // Step 3: local interactive pilot. The live scheduler and Family Guard
   // publication remain independent. Store only an explicitly confirmed leg
   // in this tab, not a GPS-derived or server-published vehicle assertion.
-  const boardingPreview=new URL(w.location.href).searchParams.get("boardingPreview")==="1";
+  const boardingParams=new URL(w.location.href).searchParams;
+  const boardingPreview=boardingParams.get("boardingPreview")!=="0"&&boardingParams.get("sh9Transit")!=="1"&&
+   (boardingParams.get("boardingPreview")==="1"||d.documentElement.dataset.smartMatchBoarding==="on");
   const boarding=boardingPreview?d.createElement("button"):null;
   const boardingNames={bus:"busz",tram:"villamos",hev:"HÉV"};
   const boardingStatus={bus:"Buszon vagy",tram:"Villamoson vagy",hev:"HÉV-en vagy"};
@@ -154,7 +156,7 @@
    display.dataset.departureDetail="off";note.textContent="";transfer.hidden=true;
    statusPill.hidden=false;statusPill.textContent=boardingStatus[x.mode];
    display.querySelector(".hh-smm-source-v2").textContent="KÉZI FELSZÁLLÁS";
-   display.title=boardingStatus[x.mode]+" · "+x.line+" · helyi pilot; rögzített indulás, nem élő helyzetkövetés";
+   display.title=boardingStatus[x.mode]+" · "+x.line+" · helyi felszállás; rögzített indulás, nem élő helyzetkövetés";
    display.setAttribute("aria-label",display.title);
    reverse.disabled=true;
   }
@@ -320,12 +322,15 @@
   }
   function attach(){
    const source=d.getElementById(SOURCE);
-   if(!source)return false;
+   if(!source){
+    if(mirror)mirror.disconnect();
+    observed=null;mirror=null;update();return false;
+   }
    if(observed===source)return true;
    if(mirror)mirror.disconnect();
    observed=source;
    mirror=new MutationObserver(update);
-   mirror.observe(source,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["data-state","href","data-temporary-pin","data-urgency","data-elastic","data-elastic-source","data-elastic-delay","data-quick-reverse-id","data-quick-reverse-title","data-next-vehicle-mode","data-next-vehicle-line","data-next-vehicle-time","data-next-vehicle-epoch"]});
+   mirror.observe(source,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["data-state","href","data-temporary-pin","data-urgency","data-elastic","data-elastic-source","data-elastic-delay","data-quick-reverse-id","data-quick-reverse-title","data-next-vehicle-mode","data-next-vehicle-line","data-next-vehicle-time","data-next-vehicle-epoch","data-boarding-lock","data-bus-stop-id","data-bus-departure","data-bus-trip-id","data-bus-vehicle-id"]});
    update();
    return true;
   }

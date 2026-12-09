@@ -21,7 +21,9 @@ const HOST_ID="hhSmartMatchPinV1";
 const AUTO_KEY="sh9-smart-location-switch-v1-m";
 const SWITCH_ID="hhSmartLocationSwitchV1";
 const holder=document.getElementById("hhTransitPanel");
-const boardingPilot=new URL(window.location.href).searchParams.get("boardingPreview")==="1";
+const boardingParams=new URL(window.location.href).searchParams;
+const boardingPilot=boardingParams.get("boardingPreview")!=="0"&&boardingParams.get("sh9Transit")!=="1"&&
+ (boardingParams.get("boardingPreview")==="1"||document.documentElement.dataset.smartMatchBoarding==="on");
 const state={item:null,id:null,entries:[],day:null,loaded:null,loading:false,visible:false,lastLoadAt:0,
  autoId:null,autoPair:null,autoSince:0,pendingZone:null,pendingAt:0,pendingFixTs:0,confirmedZone:null,
  autoEnabled:true,savedActive:undefined,retainedDeparture:null,elasticInputs:new Map()};
@@ -534,7 +536,7 @@ function renderClock(){
   future.dir==="home"?"🚌 260 · BÉCSI ÚT":"📌 SMART MATCH";
  // Next scheduled boarding only; elapsed time does not prove boarding.
  let next=nextVehicle(now,...(future.dir==="other"?(future.vehicleLegs||[]):[{line:"260",mode:"bus",ms:elastic?.targetMs??future.displayMs},{line:tramLine,mode:"tram",ms:tramDepartMs}]));
- if(boardingPilot)next=boardingGraceCandidate(now,future,elastic?.targetMs??future.displayMs,next);
+ if(boardingPilot&&document.documentElement.dataset.shoQuietLuxury==="on")next=boardingGraceCandidate(now,future,elastic?.targetMs??future.displayMs,next);
  setView({time,note,status:"ready",title,link,urgency,busStopId:future.stopId,busDeparture:future.dir==="home"||future.dir==="work"?future.displayMs:null,elastic,next,identity:selection.memory?.identity});
 }
 async function updateSchedule({force=false}={}){
