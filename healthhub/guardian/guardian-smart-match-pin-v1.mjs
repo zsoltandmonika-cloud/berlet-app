@@ -18,6 +18,7 @@ import {matchElasticPrediction} from "./smart-match-elastic-timing-v1.mjs?v=1";
 import {dist} from "./smart-260-connect/core.mjs?v=20261209-floor";
 import {BOARDING_KEY,readConfirmedLeg,boardingGraceCandidate,followingLeg,selectKolosyBoarding} from "./smart-match-boarding-lock-v1.mjs?v=4";
 const HOST_ID="hhSmartMatchPinV1";
+const TRANSFER_KEY="hh-smart-match-transfer-v1:m";
 const AUTO_KEY="sh9-smart-location-switch-v1-m";
 const SWITCH_ID="hhSmartLocationSwitchV1";
 const holder=document.getElementById("hhTransitPanel");
@@ -66,8 +67,17 @@ function activeBoardingLock(){
  const profile=document.documentElement.dataset.guardianProfile;
  try{return readConfirmedLeg(JSON.parse(sessionStorage.getItem(BOARDING_KEY+profile)||"null"),profile,Date.now())}catch(_){return null}
 }
+// A manually confirmed homebound tram advances the recommendation, not the physical GPS state.
+function isHomeboundTram(lock){return lock?.profile==="m"&&lock.routeId==="monika-260"&&lock.mode==="tram"&&["17","19","41"].includes(lock.line)}
+function busTransferActive(){
+ if(!boardingPilot||activeProfile()!=="monika"||document.documentElement.dataset.shoQuietLuxury!=="on")return false;
+ const lock=activeBoardingLock();
+ if(lock)return isHomeboundTram(lock);
+ try{const x=JSON.parse(sessionStorage.getItem(TRANSFER_KEY)||"null"),now=Date.now();return x?.profile==="m"&&x.routeId==="monika-260"&&Number.isSafeInteger(x.at)&&x.at<=now&&now-x.at<4*3600000}catch(_){return false}
+}
 function renderBoardingLock(){
- if(!activeBoardingLock())return false;
+ const lock=activeBoardingLock();
+ if(!lock||isHomeboundTram(lock))return false;
  setView({status:"ready"});
  return true;
 }
@@ -131,6 +141,7 @@ function readPin(){
    }
    localStorage.setItem(CITRONELLA_DEFAULT_APPLIED,"1");
   }
+  if(busTransferActive())return items.find(x=>x.id==="monika-260")||OFFICE_TO_HOME;
   const pair=routePair(active);
   const desired=state.autoEnabled&&state.autoPair===pair?state.autoId:null;
   if(desired){
@@ -172,6 +183,7 @@ function quickReverse(){
  const target=quickReverseTarget(state.item);
  if(!target)return;
  try{
+  if(target.profile==="monika")sessionStorage.removeItem(TRANSFER_KEY);
   localStorage.setItem(target.profile==="monika"?ACTIVE:Z_ACTIVE,target.id);
   if(target.profile==="monika")localStorage.setItem(AUTO_KEY,"off");
  }catch(_){return;}
@@ -259,7 +271,7 @@ function paintSwitch(label=""){
  if(label)b.title=label;
 }
 function considerLocation(){
- if(activeBoardingLock())return;
+ if(activeBoardingLock()||busTransferActive())return;
  if(activeProfile()!=="monika"||document.hidden)return;
  const selectionChanged=syncSavedSelection();
  if(selectionChanged&&state.visible)refresh({force:true});
@@ -333,8 +345,10 @@ function setView({time,note,title,status,link,urgency="unknown",busStopId=null,b
  const card=document.getElementById(HOST_ID);if(!card)return;
  // Every asynchronous writer passes through this gate while engaged.
  const lock=activeBoardingLock();
- card.dataset.boardingLock=lock?(lock.exact?"exact-departure":"manual-leg"):"";
- if(lock){
+ const followBus=busTransferActive()&&state.item?.id==="monika-260"&&status==="ready"&&next?.mode==="bus"&&next.line==="260"&&Number.isSafeInteger(next.ms)&&!!busStopId&&Number.isSafeInteger(busDeparture);
+ card.dataset.transferStage=followBus?"bus":"";
+ card.dataset.boardingLock=lock?(followBus&&isHomeboundTram(lock)?"manual-tram-follow":lock.exact?"exact-departure":"manual-leg"):"";
+ if(lock&&!followBus){
   time=lock.time;status="ready";urgency="unknown";elastic=null;
   next={mode:lock.mode,line:lock.line,ms:lock.departMs,floor:lock.floor};
   following=lock.following;
@@ -468,7 +482,7 @@ function renderClock(){
  if(document.documentElement.dataset.shoQuietLuxury==='on'&&state.item&&state.item.profile!==activeProfile()){
   const p=activeProfile()==='monika'?'m':'z';setView({time:'…',note:'Profilváltás · menetrend ellenőrzése',status:'loading',title:'Smart Match · profilváltás',link:FULL+'?profile='+p});return;
  }
- if(renderTemporaryDeparture())return;
+ if(!busTransferActive()&&renderTemporaryDeparture())return;
  const card=document.getElementById(HOST_ID);
  const wasManual=card?.dataset.temporaryPin==="on";
  if(card){
@@ -542,7 +556,11 @@ function renderClock(){
  // Next scheduled boarding only; elapsed time does not prove boarding.
  const journeyLegs=future.dir==="other"?(future.vehicleLegs||[]):[{line:"260",mode:"bus",ms:elastic?.targetMs??future.displayMs},{line:tramLine,mode:"tram",ms:tramDepartMs}];
  let next=nextVehicle(now,...journeyLegs),following=followingLeg(journeyLegs,next,now);
- if(boardingPilot&&document.documentElement.dataset.shoQuietLuxury==="on"){
+ if(busTransferActive()&&future.dir==="home"&&state.item.id==="monika-260"){
+  // Preserve the exact-stop retained departure, including delayed vehicles.
+  // This is the next bus to monitor, not a guarantee of reaching it or boarding.
+  next={line:"260",mode:"bus",ms:elastic?.targetMs??future.displayMs};following=null;
+ }else if(boardingPilot&&document.documentElement.dataset.shoQuietLuxury==="on"){
   next=boardingGraceCandidate(now,future,elastic?.targetMs??future.displayMs,next);
   following=followingLeg(journeyLegs,next,now);
   if(future.dir==="home"&&state.item.id==="monika-260"){
@@ -566,7 +584,7 @@ async function updateSchedule({force=false}={}){
  if(!state.item||state.loading||!state.visible)return;
  // Avoid redundant BKK fetches while a verified timetable departure is
  // temporarily held on every Smart Match display.
- if(renderTemporaryDeparture())return;
+ if(!busTransferActive()&&renderTemporaryDeparture())return;
  // Save-only profile card: tram 1 is outside the current verified GTFS pilot.
  // The goal 13:40 is a desired arrival, not an actual bus/tram departure or ETA.
  if(state.item.targetRoute==="tram:1"||
@@ -681,13 +699,13 @@ function refresh({force=false}={}){
   setView({time:"…",note:"⇄ "+stageText(item)+" · menetrend ellenőrzése",
    status:"loading",title:"Smart Match · "+stageText(item),link:currentLink(item)});
  }
- if(renderTemporaryDeparture())return;
+ if(!busTransferActive()&&renderTemporaryDeparture())return;
  if(change||force)updateSchedule({force:true});
  else renderClock();
 }
 function start(){
  window.addEventListener("hh-smart-match-quick-reverse-v1",quickReverse);
- window.addEventListener("hh-smart-match-boarding-pilot-changed-v1",()=>{if(boardingPilot){if(!renderBoardingLock())refresh({force:true})}});
+ window.addEventListener("hh-smart-match-boarding-pilot-changed-v1",()=>{if(boardingPilot){if(busTransferActive()&&state.item?.id==="monika-260"&&state.loaded){renderClock()}else if(!renderBoardingLock())refresh({force:true})}});
  const card=createCard();
  const toggle=switchButton();
  dock(card);

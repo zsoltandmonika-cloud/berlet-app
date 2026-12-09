@@ -97,6 +97,28 @@ async function check(browser,base,device){
    assert.equal(await button.getAttribute("aria-pressed"),"false");
    assert.equal(await page.evaluate(k=>sessionStorage.getItem(k),KEY),null);
   }
+  // Work - Home: the same action button still describes actual manual boarding;
+  // the main recommendation follows the next bus and updates only from the source.
+  await publish(page,"tram","19",null,"m","monika-260","low");
+  await button.click();
+  await publish(page,"bus","260",null,"m","monika-260");
+  await page.evaluate(()=>{const c=document.getElementById("hhSmartMatchPinV1");Object.assign(c.dataset,{transferStage:"bus",boardingLock:"manual-tram-follow",elastic:"on",elasticSource:"live",elasticDelay:"180",urgency:"amber"});window.dispatchEvent(new Event("hh-smart-match-pin-rendered-v1"))});
+  assert.equal(await page.locator(".hh-smm-tram-v3").getAttribute("data-line"),"260");
+  assert.equal(await page.locator(".fg-sm-rag").textContent(),"Késik 3 p");
+  assert.equal(await button.getAttribute("aria-pressed"),"true");
+  assert.equal(await button.locator(".fg-sm-action-label").textContent(),"Leszállás");
+  await page.evaluate(()=>{const c=document.getElementById("hhSmartMatchPinV1");c.dataset.elasticDelay="300";window.dispatchEvent(new Event("hh-smart-match-pin-rendered-v1"))});
+  assert.equal(await page.locator(".fg-sm-rag").textContent(),"Késik 5 p");
+  await page.evaluate(()=>{const c=document.getElementById("hhSmartMatchPinV1");c.dataset.elasticSource="last-known";window.dispatchEvent(new Event("hh-smart-match-pin-rendered-v1"))});
+  assert.equal(await page.locator(".fg-sm-rag").textContent(),"Utolsó adat");
+  await button.click();
+  await page.evaluate(()=>{document.getElementById("hhSmartMatchPinV1").dataset.boardingLock="";window.dispatchEvent(new Event("hh-smart-match-pin-rendered-v1"))});
+  assert.equal(await page.locator(".hh-smm-tram-v3").getAttribute("data-line"),"260");
+  assert.equal(await button.locator(".fg-sm-action-label").textContent(),"Felszállás");
+  await button.click();assert.equal(await page.locator(".ql-smm-status").textContent(),"Buszon vagy");
+  await button.click();
+  await page.evaluate(()=>{const c=document.getElementById("hhSmartMatchPinV1");for(const k of ["transferStage","boardingLock","elastic","elasticSource","elasticDelay"])delete c.dataset[k]});
+  console.log("MANUAL-NEXT-LEG-PASS",device);
   // Actual Golden Standard tokens; both profile/direction pairs are synthetic journey fixtures.
   for(const [profile,id,kind,filter,background] of [
    ["m","monika-home-to-office","home","none","#40232D"],
