@@ -60,17 +60,136 @@
   tramIcon.innerHTML="<svg viewBox=\"0 0 48 48\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M17 11 12 4h24l-5 7M24 4v7\" fill=\"none\" stroke=\"#ffe05a\" stroke-width=\"2.5\" stroke-linejoin=\"round\"/><rect x=\"7\" y=\"12\" width=\"34\" height=\"30\" rx=\"8\" fill=\"#ffc400\" stroke=\"#fff09a\" stroke-width=\"1.5\"/><path d=\"M12 19q0-3 3-3h18q3 0 3 3v11H12z\" fill=\"#124b50\"/><path d=\"M24 16v14\" stroke=\"#78b8b6\" stroke-width=\"1.5\"/><path d=\"M11 35h26\" stroke=\"#d88b00\" stroke-width=\"2\"/><circle cx=\"14\" cy=\"37\" r=\"2.5\" fill=\"#fff9c4\"/><circle cx=\"34\" cy=\"37\" r=\"2.5\" fill=\"#fff9c4\"/><path d=\"m15 43-4 4m22-4 4 4\" stroke=\"#ffe05a\" stroke-width=\"2\" stroke-linecap=\"round\"/></svg>";
   const originalTramIcon=tramIcon.innerHTML;
   const vehicleIcons={tram:originalTramIcon,bus:'<svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="#e5f8ff" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="3" width="22" height="24" rx="5" fill="#087db9"/><path d="M8 7h16v10H8zM5 19h22M9 23h2m10 0h2M9 27v2m14-2v2"/></svg>',rail:'<svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="white" stroke-width="2"><rect x="7" y="3" width="18" height="23" rx="5"/><path d="M7 15h18M11 21h2m6 0h2M12 26l-4 4m12-4 4 4"/></svg>'};
+  // Keep the existing layout until the approved 50/50 GUI step.
+  // The current pin exposes mode, not a verified exact model. No fabricated model.
+  function paintVehicleArt(mode,selection=null,observation=null){
+   const art=w.HH_SMART_MATCH_VEHICLE_ART_V1?.selectVehicleArt(mode,selection,observation,Date.now());
+   const key=mode+"|"+(art?.asset||"")+"|"+(art?.kind||"");
+   if(tramIcon.dataset.artKey===key)return;
+   tramIcon.dataset.artKey=key;
+   tramIcon.dataset.artKind=art?.kind||"unknown";
+   const fallback=vehicleIcons[mode]||(mode==="trolleybus"?vehicleIcons.bus:vehicleIcons.rail);
+   tramIcon.innerHTML=fallback;
+   tramIcon.title=art?.label||"";
+   if(!art?.asset)return;
+   const img=d.createElement("img");
+   img.alt="";img.setAttribute("aria-hidden","true");img.decoding="async";
+   img.style.cssText="width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;display:block";
+   img.onload=()=>{if(tramIcon.dataset.artKey===key&&img.naturalWidth)tramIcon.replaceChildren(img)};
+   img.src="/berlet-app/healthhub/guardian/assets/smart-match-vehicles/"+art.asset;
+  }
   const tramCopy=d.createElement("span");
   tramCopy.className="hh-smm-tram-copy-v3";
   const tramLine=d.createElement("strong");
   const tramTime=d.createElement("span");
   tramCopy.append(tramLine,tramTime);
   tram.append(tramIcon,tramCopy);
+  // Keep the existing dimensions; STEP 4 will place this image in its approved 50/50 cell.
+  const destinationArt=d.createElement("span");
+  destinationArt.className="hh-smm-destination-art-v1";
+  destinationArt.hidden=true;
+  destinationArt.style.cssText="flex:0 1 36px;width:36px;max-width:36px;height:30px;min-width:0;align-items:center;justify-content:center;overflow:hidden";
+  const destinationImage=d.createElement("img");
+  destinationImage.alt="";destinationImage.decoding="async";
+  destinationImage.style.cssText="display:block;width:100%;height:100%;object-fit:contain";
+  destinationArt.append(destinationImage);
+  tram.append(destinationArt);
+  function paintDestinationArt(profile,routeId){
+   const model=w.HH_SMART_MATCH_DESTINATION_ART_V1?.selectDestinationArt(profile,routeId);
+   if(!model){destinationArt.hidden=true;delete destinationArt.dataset.kind;delete destinationArt.dataset.key;destinationImage.removeAttribute("src");destinationImage.alt="";return;}
+   const key=profile+"|"+model.asset;
+   if(destinationArt.dataset.key===key)return;
+   destinationArt.hidden=true;
+   destinationArt.dataset.key=key;destinationArt.dataset.kind=model.kind;
+   destinationArt.title=model.label;destinationImage.alt=model.label;
+   destinationImage.style.filter=model.palette==="silver"?"grayscale(1)":"none";
+   destinationImage.onload=()=>{if(destinationArt.dataset.key===key&&destinationImage.naturalWidth)destinationArt.hidden=false};
+   destinationImage.onerror=()=>{if(destinationArt.dataset.key===key)destinationArt.hidden=true};
+   destinationImage.src="/berlet-app/healthhub/guardian/assets/smart-match-destinations/"+model.asset;
+  }
   core.append(tram);
   const foot=d.createElement("div");
   foot.className="hh-smm-foot-v2";
   const statusPill=d.createElement("span");statusPill.className="ql-smm-status";statusPill.hidden=true;foot.append(note,transfer,statusPill);
   display.append(top,core,foot);
+  // Reuse the current card and the same art nodes, not a second user-facing card.
+  // Existing mirror fields remain the source of truth for the new layout.
+  const symmetric=d.createElement("div");
+  symmetric.className="fg-sm-symmetric-v1";symmetric.hidden=true;
+  symmetric.innerHTML='<div class="fg-sm-route"></div><div class="fg-sm-action-row"><div class="fg-sm-pill"><strong></strong><strong></strong></div><span class="fg-sm-action-slot" aria-hidden="true"></span></div><div class="fg-sm-pair"><div class="fg-sm-half fg-sm-vehicle"><div class="fg-sm-art"></div><div class="fg-sm-data"><strong></strong><span></span></div></div><div class="fg-sm-half fg-sm-destination"><div class="fg-sm-art"></div><div class="fg-sm-data"><strong></strong><span></span></div></div></div><div class="fg-sm-summary"><span class="fg-sm-rag"></span><span class="fg-sm-note"></span></div>';
+  display.append(symmetric);
+  const sq=s=>symmetric.querySelector(s);
+  const legacy=[top,core,foot];
+  const layoutStyles=new Map();
+  function saveLayoutStyle(el){if(!layoutStyles.has(el))layoutStyles.set(el,el.style.cssText)}
+  function setLayoutStyle(el,values){saveLayoutStyle(el);for(const [k,v] of Object.entries(values))el.style.setProperty(k,v,"important")}
+  // Keep the original button and its only click listener. Its visual slot
+  // is inside the card; the real button stays a sibling of the native link.
+  let originalBoardingStyle=null;
+  function resetBoardingLayout(){
+   if(!boarding||originalBoardingStyle===null)return;
+   boarding.style.cssText=originalBoardingStyle;originalBoardingStyle=null;
+   delete boarding.dataset.symmetricAction;
+   boarding.querySelector(".fg-sm-action-label")?.remove();
+  }
+  function positionBoarding(){
+   if(!boarding||symmetric.hidden||boarding.hidden||boarding.disabled){
+    symmetric.dataset.action="off";resetBoardingLayout();return;
+   }
+   symmetric.dataset.action="on";
+   const slot=sq(".fg-sm-action-slot"),parent=boarding.offsetParent;
+   if(!parent){resetBoardingLayout();symmetric.dataset.action="off";return}
+   const r=slot.getBoundingClientRect(),p=parent.getBoundingClientRect();
+   if(r.width<60||r.height<20){resetBoardingLayout();symmetric.dataset.action="off";return}
+   if(originalBoardingStyle===null)originalBoardingStyle=boarding.style.cssText;
+   boarding.dataset.symmetricAction="on";
+   const styles={left:(r.left-p.left-parent.clientLeft+parent.scrollLeft)+"px",top:(r.top-p.top-parent.clientTop+parent.scrollTop)+"px",width:r.width+"px",height:r.height+"px","min-width":r.width+"px","min-height":r.height+"px","max-width":r.width+"px","max-height":r.height+"px"};
+   for(const [k,v] of Object.entries(styles))boarding.style.setProperty(k,v,"important");
+   let label=boarding.querySelector(".fg-sm-action-label");
+   if(!label){label=d.createElement("span");label.className="fg-sm-action-label";boarding.append(label)}
+   label.textContent=boarding.dataset.engaged==="on"?"Leszállás":"Felszállás";
+  }
+  function restoreLayout(){
+   resetBoardingLayout();
+   if(symmetric.hidden)return;
+   symmetric.hidden=true;delete display.dataset.symmetric;
+   tram.prepend(tramIcon);tram.append(destinationArt);
+   for(const [el,css] of layoutStyles)el.style.cssText=css;
+   layoutStyles.clear();
+  }
+  function syncLayout(){
+   const root=d.documentElement,mode=tram.dataset.vehicleMode;
+   const active=root.dataset.shoQuietLuxury==="on"&&root.dataset.shoThemeScope==="familyGuard"&&root.dataset.qlFamilyReady==="on"&&root.dataset.sh9Transit!=="on"&&display.dataset.status==="ready"&&!tram.hidden&&!!mode&&validLine(mode,tramLine.textContent)&&/^(?:[01]?[0-9]|2[0-3]):[0-5][0-9]$/.test(tramTime.textContent);
+   if(!active){restoreLayout();return}
+   if(symmetric.hidden){
+    setLayoutStyle(display,{"display":"flex","flex-direction":"column","justify-content":"stretch","align-items":"stretch","gap":"0","padding":"2px 4px"});
+    for(const el of legacy)setLayoutStyle(el,{"display":"none"});
+    const artStyle={"display":"grid","place-items":"center","position":"static","width":"100%","height":"100%","max-width":"100%","max-height":"100%","min-width":"0","min-height":"0","padding":"0","margin":"0","border":"0","flex":"1 1 auto","overflow":"hidden","grid-column":"auto","grid-row":"auto"};
+    setLayoutStyle(tramIcon,artStyle);
+    // Keep destination hidden state authoritative, including image-load failure.
+    setLayoutStyle(destinationArt,Object.fromEntries(Object.entries(artStyle).filter(([k])=>k!=="display")));
+    sq(".fg-sm-vehicle .fg-sm-art").append(tramIcon);
+    sq(".fg-sm-destination .fg-sm-art").append(destinationArt);
+    symmetric.hidden=false;display.dataset.symmetric="on";
+   }
+   symmetric.dataset.mode=mode;
+   sq(".fg-sm-route").textContent=route.textContent;
+   const [lineCell,timeCell]=sq(".fg-sm-pill").children;
+   lineCell.textContent=tramLine.textContent;timeCell.textContent=tramTime.textContent;
+   // Do not show the 260 time beside a different next vehicle or invent an arrival.
+   sq(".fg-sm-vehicle .fg-sm-data strong").textContent=tramTime.textContent;
+   sq(".fg-sm-vehicle .fg-sm-data span").textContent=display.dataset.boardingEngaged==="on"?"Rögzített indulás":display.dataset.elastic==="on"&&mode==="bus"&&tramLine.textContent==="260"?source.textContent==="BKK ÉLŐ"?"BKK élő":"Utolsó adat":"Menetrendi indulás";
+   const destination=destinationArt.dataset.kind==="home"?"Home":destinationArt.dataset.kind==="office"?"Iroda":"Célállomás";
+   const originTime=!departureLabel.hidden&&/^(?:[01]?[0-9]|2[0-3]):[0-5][0-9]$/.test(time.textContent);
+   const onboard=display.dataset.boardingEngaged==="on";
+   const followingTime=display.dataset.followingTime,followingLine=display.dataset.followingLine;
+   sq(".fg-sm-destination .fg-sm-data strong").textContent=onboard?(followingTime||"–:–"):originTime?time.textContent:"–:–";
+   sq(".fg-sm-destination .fg-sm-data span").textContent=onboard?(followingLine?"Következő: "+followingLine:"Nincs ismert csatlakozás"):originTime?departureLabel.textContent:destination;
+   if(onboard)sq(".fg-sm-destination .fg-sm-data").title=followingLine?"Rögzített menetrendi csatlakozás, nem élő adat":"Nincs ismert következő indulás";else sq(".fg-sm-destination .fg-sm-data").title="";
+   const rag=sq(".fg-sm-rag");rag.textContent=statusPill.hidden?"":statusPill.textContent;rag.dataset.urgency=display.dataset.urgency||"unknown";
+   sq(".fg-sm-note").textContent=[note.textContent,!transfer.hidden?transfer.textContent:""].filter(Boolean).join(" · ");
+   positionBoarding();
+  }
   // Original-only logo is managed independently; modern presentation does not create it.
   host.appendChild(display);
   // Independent sibling, never nest a button inside the Smart Match link.
@@ -85,7 +204,9 @@
   // Step 3: local interactive pilot. The live scheduler and Family Guard
   // publication remain independent. Store only an explicitly confirmed leg
   // in this tab, not a GPS-derived or server-published vehicle assertion.
-  const boardingPreview=new URL(w.location.href).searchParams.get("boardingPreview")==="1";
+  const boardingParams=new URL(w.location.href).searchParams;
+  const boardingPreview=boardingParams.get("boardingPreview")!=="0"&&boardingParams.get("sh9Transit")!=="1"&&
+   (boardingParams.get("boardingPreview")==="1"||d.documentElement.dataset.smartMatchBoarding==="on");
   const boarding=boardingPreview?d.createElement("button"):null;
   const boardingNames={bus:"busz",tram:"villamos",hev:"HÉV"};
   const boardingStatus={bus:"Buszon vagy",tram:"Villamoson vagy",hev:"HÉV-en vagy"};
@@ -94,6 +215,11 @@
   const boardingKey="hh-smart-match-boarding-pilot-v1:";
   const localBoarding=new Map();
   let boardingCandidate=null;
+  function confirmedFollowing(record,now){
+ const x=record?.following;
+ if(!x||!Number.isSafeInteger(record.departMs)||!Number.isSafeInteger(now)||!["bus","tram","hev","subway","rail","trolleybus"].includes(x.mode)||typeof x.line!=="string"||!(/^[0-9]{1,3}[A-Z]?$/.test(x.line)||(x.mode==="hev"&&/^H[0-9]{1,2}$/.test(x.line)))||!Number.isSafeInteger(x.ms)||x.ms<=record.departMs||x.ms<now||x.ms-record.departMs>=14400000)return null;
+ return {mode:x.mode,line:x.line,ms:x.ms};
+}
   function validLine(mode,line){
    return typeof line==="string"&&(/^[0-9]{1,3}[A-Z]?$/.test(line)||(mode==="hev"&&/^H[0-9]{1,2}$/.test(line)));
   }
@@ -129,7 +255,10 @@
    boarding.dataset.vehicleMode=x.mode;
    boarding.dataset.engaged=engaged?"on":"off";
    const glyph=engaged?engagedGlyph:boardingGlyph;
-   if(boarding.innerHTML!==glyph)boarding.innerHTML=glyph;
+   const label=boarding.querySelector(".fg-sm-action-label");
+   if(boarding.dataset.glyphState!==(engaged?"engaged":"waiting")||!boarding.querySelector("svg")){
+    boarding.innerHTML=glyph;boarding.dataset.glyphState=engaged?"engaged":"waiting";if(label)boarding.append(label);
+   }
    boarding.title=engaged?boardingStatus[x.mode]+" · "+x.line+" · Visszavonás":
     "Felszálltam · "+x.line+" · "+boardingNames[x.mode];
    boarding.setAttribute("aria-label",boarding.title);
@@ -137,12 +266,16 @@
   function showEngagedPreview(x){
    if(!x)return;
    display.dataset.boardingEngaged="on";
+   const following=confirmedFollowing(x,Date.now());
+   display.dataset.followingLine=following?.line||"";
+   display.dataset.followingTime=following?new Intl.DateTimeFormat("hu-HU",{timeZone:"Europe/Budapest",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date(following.ms)):"";
    display.dataset.tramConnection="on";
    display.dataset.status="ready";
    route.textContent=x.routeTitle;
    display.href=ROUTE_HOME+"?profile="+x.profile+"&pinned=1&id="+encodeURIComponent(x.routeId);
    tram.hidden=false;tram.dataset.available="on";
-   if(tram.dataset.vehicleMode!==x.mode)tramIcon.innerHTML=vehicleIcons[x.mode]||vehicleIcons.rail;
+   paintVehicleArt(x.mode);
+   paintDestinationArt(x.profile,x.routeId);
    tram.dataset.vehicleMode=x.mode;tram.dataset.line=x.line;
    tramLine.textContent=x.line;tramTime.textContent=x.time;
    tram.title=x.line+" · kézzel megerősített felszállás · eredeti célidő";
@@ -154,7 +287,7 @@
    display.dataset.departureDetail="off";note.textContent="";transfer.hidden=true;
    statusPill.hidden=false;statusPill.textContent=boardingStatus[x.mode];
    display.querySelector(".hh-smm-source-v2").textContent="KÉZI FELSZÁLLÁS";
-   display.title=boardingStatus[x.mode]+" · "+x.line+" · helyi pilot; rögzített indulás, nem élő helyzetkövetés";
+   display.title=boardingStatus[x.mode]+" · "+x.line+" · helyi felszállás; rögzített indulás, nem élő helyzetkövetés";
    display.setAttribute("aria-label",display.title);
    reverse.disabled=true;
   }
@@ -209,8 +342,8 @@
    const profile=d.documentElement.dataset.guardianProfile;
    const qlOn=d.documentElement.dataset.shoQuietLuxury==="on";
    const engaged=qlOn?readBoarding(profile):null;
-   boardingCandidate=null;delete display.dataset.boardingEngaged;
-   if(!source){display.dataset.sourceMissing="on";reverse.hidden=true;tram.hidden=true;delete tram.dataset.vehicleMode;paintBoarding(null,engaged);showEngagedPreview(engaged);return;}
+   boardingCandidate=null;delete display.dataset.boardingEngaged;delete display.dataset.followingLine;delete display.dataset.followingTime;
+   if(!source){paintDestinationArt(null,null);display.dataset.sourceMissing="on";reverse.hidden=true;tram.hidden=true;delete tram.dataset.vehicleMode;paintBoarding(null,engaged);showEngagedPreview(engaged);syncLayout();return;}
    delete display.dataset.sourceMissing;
    const ql=d.documentElement.dataset.shoQuietLuxury==="on";
    const expected=d.documentElement.dataset.guardianProfile;
@@ -270,6 +403,7 @@
     const departMs=Number(source.dataset.nextVehicleEpoch);
     if(source.dataset.nextVehicleEpoch&&Number.isSafeInteger(departMs)&&Math.abs(departMs-Date.now())<4*3600000)
      boardingCandidate={profile:expected,mode,line:nextLine,time:nextTime,departMs,routeId,routeTitle:route.textContent,
+      following:confirmedFollowing({departMs,following:{mode:source.dataset.followingVehicleMode,line:source.dataset.followingVehicleLine,ms:Number(source.dataset.followingVehicleEpoch)}},Date.now()),
       ...(mode==="bus"&&nextLine==="260"&&source.dataset.busDeparture&&source.dataset.busStopId?{
        busStopId:source.dataset.busStopId,busScheduledMs:Number(source.dataset.busDeparture),
        tripId:source.dataset.busTripId||null,vehicleId:source.dataset.busVehicleId||null}: {})};
@@ -281,12 +415,14 @@
    tram.dataset.available=(ql?nextReady:showTram)?"on":"off";
    display.dataset.tramConnection=(ql?nextReady:showTram)?"on":"off";
    if(nextReady){
-    if(tram.dataset.vehicleMode!==mode)tramIcon.innerHTML=vehicleIcons[mode]||(mode==="trolleybus"?vehicleIcons.bus:vehicleIcons.rail);
+    paintVehicleArt(mode);
+    paintDestinationArt(expected,routeId);
     tram.dataset.vehicleMode=mode;tram.dataset.line=nextLine;tramLine.textContent=nextLine;tramTime.textContent=nextTime;
     tram.setAttribute("aria-label",names[mode]+" "+nextLine+", következő indulás "+nextTime);
     tram.title=names[mode]+" "+nextLine+" · "+nextTime+" · Smart Match szerinti következő indulás";
    }else{
-    if(tram.dataset.vehicleMode)tramIcon.innerHTML=originalTramIcon;
+    paintDestinationArt(null,null);
+    if(tram.dataset.vehicleMode){delete tramIcon.dataset.artKey;delete tramIcon.dataset.artKind;tramIcon.title="";tramIcon.innerHTML=originalTramIcon;}
     delete tram.dataset.vehicleMode;
     tramLine.textContent=!ql&&showTram?connection[1]:!ql&&reserve?"–":"";
     if(!ql&&showTram)tram.dataset.line=connection[1];else delete tram.dataset.line;
@@ -317,19 +453,23 @@
     "Aktuális Smart Match "+(isRouteLink?"útvonal":"főoldal")+" megnyitása · "+route.textContent+" · "+(promote?departureLabel.textContent+" "+time.textContent+" · 260-as busz indulása "+candidate:"menetrend szerinti indulás "+candidate)+" · "+urgencyText:
     "Aktuális Smart Match "+(isRouteLink?"útvonal":"főoldal")+" megnyitása");
    showEngagedPreview(engaged);
+   syncLayout();
   }
   function attach(){
    const source=d.getElementById(SOURCE);
-   if(!source)return false;
+   if(!source){
+    if(mirror)mirror.disconnect();
+    observed=null;mirror=null;update();return false;
+   }
    if(observed===source)return true;
    if(mirror)mirror.disconnect();
    observed=source;
    mirror=new MutationObserver(update);
-   mirror.observe(source,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["data-state","href","data-temporary-pin","data-urgency","data-elastic","data-elastic-source","data-elastic-delay","data-quick-reverse-id","data-quick-reverse-title","data-next-vehicle-mode","data-next-vehicle-line","data-next-vehicle-time","data-next-vehicle-epoch"]});
+   mirror.observe(source,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["data-state","href","data-temporary-pin","data-urgency","data-elastic","data-elastic-source","data-elastic-delay","data-quick-reverse-id","data-quick-reverse-title","data-next-vehicle-mode","data-next-vehicle-line","data-next-vehicle-time","data-next-vehicle-epoch","data-following-vehicle-mode","data-following-vehicle-line","data-following-vehicle-epoch","data-boarding-lock","data-bus-stop-id","data-bus-departure","data-bus-trip-id","data-bus-vehicle-id"]});
    update();
    return true;
   }
-  new MutationObserver(update).observe(d.documentElement,{attributes:true,attributeFilter:["data-guardian-profile","data-sho-quiet-luxury"]});
+  new MutationObserver(update).observe(d.documentElement,{attributes:true,attributeFilter:["data-guardian-profile","data-sho-quiet-luxury","data-sho-theme-scope","data-ql-family-ready","data-sh9-transit"]});
   attach();
   // Rebind after native pin reconstruction, and resync on foreground return.
   // Never synthesize a route number: the current pin is the sole source.
@@ -351,10 +491,12 @@
   function fit(){
    const r=host.getBoundingClientRect();
    display.dataset.fit=r.height<34?"short":r.width<165?"narrow":"full";
+   if(!symmetric.hidden)positionBoarding();
   }
   if(typeof ResizeObserver==="function"){
    const sizeObserver=new ResizeObserver(fit);
    sizeObserver.observe(host);
+   sizeObserver.observe(display);
   }
   fit();
   w.dispatchEvent(new Event("hh-smart-match-hero-mounted-v1"));

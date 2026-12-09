@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {readConfirmedLeg,boardingGraceCandidate} from "../guardian/smart-match-boarding-lock-v1.mjs";
+import {readConfirmedLeg,boardingGraceCandidate,followingLeg,confirmedFollowing} from "../guardian/smart-match-boarding-lock-v1.mjs";
 const t=Date.parse("2026-12-09T06:52:00Z");
 const r={profile:"m",mode:"bus",line:"260",time:"07:52",departMs:t,confirmedAt:t,routeId:"monika-home-to-office",routeTitle:"260 · HOME - Work",busStopId:"007881",busScheduledMs:t-300000,tripId:"trip-a",vehicleId:"bus-a"};
 test("explicit bus confirmation survives scheduled departure and retains exact trip when known",()=>{
@@ -27,3 +27,5 @@ test("home-to-work bus stays boardable throughout corrected grace; other routes 
  assert.equal(boardingGraceCandidate(t+300000,e,t,n),n);
  assert.equal(boardingGraceCandidate(t,{dir:"home"},t,n),n);
 });
+
+test("Same journey only: following leg is strictly later and not expired",()=>{const a={mode:"bus",line:"260",ms:t},b={mode:"tram",line:"17",ms:t+600000};assert.equal(followingLeg([a,b],a,t),b);assert.equal(followingLeg([a,b],b,t),null);assert.equal(followingLeg([a,b],a,b.ms+1),null);assert.deepEqual(readConfirmedLeg({...r,following:b},"m",t).following,b);assert.equal(readConfirmedLeg({...r,following:b},"m",b.ms+1).following,null);assert.equal(confirmedFollowing({...r,following:{...b,line:"bad!"}},t),null)});

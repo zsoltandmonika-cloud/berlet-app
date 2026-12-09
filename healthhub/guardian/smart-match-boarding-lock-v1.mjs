@@ -1,4 +1,13 @@
 /* Manual boarding: isolated pilot, no I/O, GPS, or inferred physical boarding. */
+export function followingLeg(legs,current,now){
+ if(!current||!Number.isSafeInteger(current.ms)||!Array.isArray(legs))return null;
+ return legs.filter(l=>l&&["bus","tram","hev","subway","rail","trolleybus"].includes(l.mode)&&typeof l.line==="string"&&(/^[0-9]{1,3}[A-Z]?$/.test(l.line)||(l.mode==="hev"&&/^H[0-9]{1,2}$/.test(l.line)))&&Number.isSafeInteger(l.ms)&&l.ms>current.ms&&l.ms>=now&&l.ms-current.ms<14400000).sort((a,b)=>a.ms-b.ms)[0]||null;
+}
+export function confirmedFollowing(record,now){
+ const x=record?.following;
+ if(!x||!Number.isSafeInteger(record.departMs)||!Number.isSafeInteger(now)||!["bus","tram","hev","subway","rail","trolleybus"].includes(x.mode)||typeof x.line!=="string"||!(/^[0-9]{1,3}[A-Z]?$/.test(x.line)||(x.mode==="hev"&&/^H[0-9]{1,2}$/.test(x.line)))||!Number.isSafeInteger(x.ms)||x.ms<=record.departMs||x.ms<now||x.ms-record.departMs>=14400000)return null;
+ return {mode:x.mode,line:x.line,ms:x.ms};
+}
 export const BOARDING_KEY="hh-smart-match-boarding-pilot-v1:";
 export function readConfirmedLeg(record,profile,now){
  if(!record||!["m","z"].includes(profile)||record.profile!==profile||
@@ -17,7 +26,7 @@ export function readConfirmedLeg(record,profile,now){
  return {profile,mode:record.mode,line:record.line,time:record.time,departMs:record.departMs,confirmedAt:record.confirmedAt,
   routeId:record.routeId,routeTitle:record.routeTitle,exact:!!exact,
   busStopId:exact?record.busStopId:null,busScheduledMs:exact?record.busScheduledMs:null,
-  tripId:ident?record.tripId:null,vehicleId:ident?record.vehicleId:null};
+  tripId:ident?record.tripId:null,vehicleId:ident?record.vehicleId:null,following:confirmedFollowing(record,now)};
 }
 export function boardingGraceCandidate(now,entry,targetMs,next){
  if(entry?.dir!=="work"||!Number.isSafeInteger(targetMs)||now<targetMs||now>=targetMs+300000)return next;

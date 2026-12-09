@@ -1,0 +1,79 @@
+{
+  "schema": "sho.family-guard.vehicle-art/1",
+  "assets": {
+    "bus-generic": {
+      "file": "bus-generic.webp",
+      "gitBlob": "e28cf05c144575fe1100180edab41319ce1b897a",
+      "kind": "illustration",
+      "verifiedVehicleModel": false
+    },
+    "tram-modern-generic": {
+      "file": "tram-modern-generic.webp",
+      "gitBlob": "0467fbfe49092b491efe8a9683df4bb2ac8127e2",
+      "kind": "illustration",
+      "verifiedVehicleModel": false
+    },
+    "tram-classic-generic": {
+      "file": "tram-classic-generic.webp",
+      "gitBlob": "b7f6ab6063979193c3f62220a8acb2b130bd6dfb",
+      "kind": "illustration",
+      "verifiedVehicleModel": false
+    },
+    "bus-01": {
+      "file": "bus-01.webp",
+      "gitBlob": "687c496aa19d675ba0a7d3e812d28c98c4ee4d10",
+      "kind": "illustration",
+      "verifiedVehicleModel": false
+    },
+    "bus-02": {
+      "file": "bus-02.webp",
+      "gitBlob": "527575ec225985c5b500cd897ee5d549802ad1ad",
+      "kind": "illustration",
+      "verifiedVehicleModel": false
+    },
+    "bus-03": {
+      "file": "bus-03.webp",
+      "gitBlob": "53402510796355e14c9d4988af2af3d169abe30c",
+      "kind": "illustration",
+      "verifiedVehicleModel": false
+    },
+    "tram-01": {
+      "file": "tram-01.webp",
+      "gitBlob": "924135a70f126f222162d00109ac2f1146471e4c",
+      "kind": "illustration",
+      "verifiedVehicleModel": false
+    },
+    "tram-02": {
+      "file": "tram-02.webp",
+      "gitBlob": "2967e7a4b5eef79b03ae9afbd004c8a341cf733b",
+      "kind": "illustration",
+      "verifiedVehicleModel": false
+    },
+    "tram-03": {
+      "file": "tram-03.webp",
+      "gitBlob": "374961884ff58c4ebbba85a5c634c2f92e3bdb3e",
+      "kind": "illustration",
+      "verifiedVehicleModel": false
+    },
+    "tram-04": {
+      "file": "tram-04.webp",
+      "gitBlob": "4cca1a793651fc0f6ec90f03ab6044b6e41fd57e",
+      "kind": "illustration",
+      "verifiedVehicleModel": false
+    },
+    "tram-05": {
+      "file": "tram-05.webp",
+      "gitBlob": "1e993fbf913c14af5794ead2d5914a2e06ad625a",
+      "kind": "illustration",
+      "verifiedVehicleModel": false
+    },
+    "tram-06": {
+      "file": "tram-06.webp",
+      "gitBlob": "13d23486e371f82b681f9a55e3b14bdeac5fc5c2",
+      "kind": "illustration",
+      "verifiedVehicleModel": false
+    }
+  },
+  "pending": [],
+  "note": "Illustrations only. Printed route labels are not evidence of actual vehicle identity. Exact model mapping and UI integration are separate steps."
+}
