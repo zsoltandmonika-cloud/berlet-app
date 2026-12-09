@@ -1,5 +1,23 @@
 /* Manual boarding: isolated pilot, no I/O, GPS, or inferred physical boarding. */
 export const BOARDING_KEY="hh-smart-match-boarding-pilot-v1:";
+const LEG_MODES=["bus","tram","hev","subway","rail","trolleybus"];
+function validLeg(l){
+ return !!(l&&LEG_MODES.includes(l.mode)&&typeof l.line==="string"&&(/^[0-9]{1,3}[A-Z]?$/.test(l.line)||(l.mode==="hev"&&/^H[0-9]{1,2}$/.test(l.line)))&&Number.isSafeInteger(l.ms));
+}
+// Only use a later segment of the SAME plan, never the next unrelated departure.
+export function followingPlannedLeg(legs,current){
+ if(!validLeg(current)||!Array.isArray(legs))return null;
+ const matches=legs.filter(l=>validLeg(l)&&l.mode===current.mode&&l.line===current.line&&l.ms===current.ms);
+ if(matches.length!==1)return null;
+ const later=legs.filter(l=>validLeg(l)&&l.ms>current.ms&&l.ms-current.ms<14400000).sort((a,b)=>a.ms-b.ms);
+ if(!later.length||(later.length>1&&later[0].ms===later[1].ms))return null;
+ const {mode,line,ms}=later[0];return {mode,line,ms};
+}
+export function readPlannedConnection(record,now){
+ const l=record?.following;
+ if(!validLeg(l)||!Number.isSafeInteger(record.departMs)||l.ms<=record.departMs||l.ms-record.departMs>=14400000||l.ms<=now)return null;
+ return {mode:l.mode,line:l.line,ms:l.ms};
+}
 export function readConfirmedLeg(record,profile,now){
  if(!record||!["m","z"].includes(profile)||record.profile!==profile||
   !["bus","tram","hev"].includes(record.mode)||
@@ -17,7 +35,7 @@ export function readConfirmedLeg(record,profile,now){
  return {profile,mode:record.mode,line:record.line,time:record.time,departMs:record.departMs,confirmedAt:record.confirmedAt,
   routeId:record.routeId,routeTitle:record.routeTitle,exact:!!exact,
   busStopId:exact?record.busStopId:null,busScheduledMs:exact?record.busScheduledMs:null,
-  tripId:ident?record.tripId:null,vehicleId:ident?record.vehicleId:null};
+  tripId:ident?record.tripId:null,vehicleId:ident?record.vehicleId:null,following:readPlannedConnection(record,now)};
 }
 export function boardingGraceCandidate(now,entry,targetMs,next){
  if(entry?.dir!=="work"||!Number.isSafeInteger(targetMs)||now<targetMs||now>=targetMs+300000)return next;
