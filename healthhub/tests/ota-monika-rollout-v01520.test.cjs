@@ -4,11 +4,15 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const read = p => fs.readFileSync(path.resolve(__dirname, '..', p), 'utf8');
-const manifest = JSON.parse(read('data/bridge-ota.json'));
-const gradle = read('android-bridge/app/build.gradle.kts');
+const { execFileSync } = require('node:child_process');
+// Release evidence is pinned to immutable commits, not the current source checkout.
+const archived = (revision, p) => execFileSync('git', ['show', revision + ':healthhub/' + p], {cwd: __dirname, encoding: 'utf8'});
+const historicalRelease = '79192616f8be78a1958315bed00322950d65223b';
+const manifest = JSON.parse(archived(historicalRelease, 'data/bridge-ota.json'));
+const gradle = archived(historicalRelease, 'android-bridge/app/build.gradle.kts');
 const native = read('android-bridge/app/src/main/java/hu/zsoltmonika/healthhubbridge/OtaUpdateManager.kt');
 
-test('Monika and Zsolt receive exactly the same immutable signed 0.15.20 APK', () => {
+test('Historical 0.15.20 release offered the same immutable signed APK to both owners', () => {
   assert.equal(manifest.schema, 'healthhub.connect.ota/1');
   assert.equal(manifest.channel, 'signed-release');
   assert.equal(manifest.applicationId, 'hu.zsoltmonika.healthhubbridge');
@@ -27,4 +31,22 @@ test('Both owner eligibility and integrity verification remain enforced on Andro
   assert.match(native, /if \(actual != candidate\.sha256\) error/);
   assert.match(native, /android\.permission\.POST_NOTIFICATIONS|Manifest\.permission\.POST_NOTIFICATIONS/);
   assert.doesNotMatch(native, /PackageInstaller\.SessionParams|\.commit\(\)/);
+});
+
+test('Current OTA matches the approved 0.15.28 build55 release evidence, not the older main checkout', () => {
+  const live = JSON.parse(read('data/bridge-ota.json'));
+  const approved = JSON.parse(archived('b304f7a121d37d137141e965bc5961ca1a04652b', 'data/bridge-ota.json'));
+  const releaseGradle = archived('11f0c6ee7559b0c5380c4dce2370e59f8fb8510b', 'android-bridge/app/build.gradle.kts');
+  assert.deepEqual(live, approved);
+  assert.equal(live.schema, 'healthhub.connect.ota/1');
+  assert.equal(live.channel, 'signed-release');
+  assert.equal(live.applicationId, 'hu.zsoltmonika.healthhubbridge');
+  assert.equal(live.version, '0.15.28');
+  assert.equal(live.versionCode, 55);
+  assert.deepEqual(live.rolloutProfiles, ['zsolt', 'monika']);
+  assert.equal(live.downloadUrl, 'https://github.com/zsoltandmonika-cloud/berlet-app/releases/download/healthhub-connect-ota-v0.15.28/HealthHub-Connect-v0.15.28-ota.apk');
+  assert.equal(live.sha256, 'fb6ddc6a5d7219cae21ae5e1ee0f44fe13378010eb849f651e9b302a599d4451');
+  assert.match(releaseGradle, /applicationId = "hu\.zsoltmonika\.healthhubbridge"/);
+  assert.match(releaseGradle, /versionCode = 55\s+versionName = "0\.15\.28"/);
+  // This is a manifest/source provenance check, not a new APK signature verification.
 });
