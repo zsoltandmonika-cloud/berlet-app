@@ -452,22 +452,32 @@ async function guardianPinSmoke(browser,base,device){
    scheduleAudit.expected,{timeout:4000});
   assert.ok(scheduleAudit.expected<"12:00","09:15 next 260 must not be an afternoon-only connection: "+JSON.stringify(scheduleAudit));
   assert.match(await page.locator(".hh-smart-match-pin-label").textContent(),/CITRONELLA/);
-  await page.evaluate(()=>{
-   Date.now=()=>window.__smQaClock.morning;
-   window.dispatchEvent(new Event("focus"));
-  });
-  await page.waitForFunction(()=>document.getElementById("hhSmartMatchPinTimeV1")?.textContent==="08:07");
-  // Previous rollout stored an incorrect 'office' default. Migrates once,
-  // without hijacking a route subsequently pinned by the user.
+  // A backwards jump is a new scenario, not a real departure progression.
+  // Reload clears the in-memory released-through watermark; saved pins survive.
+  await page.reload({waitUntil:"domcontentloaded"});
+  await page.waitForFunction(()=>document.getElementById("hhSmartMatchPinV1")?.dataset.state==="ready");
+  assert.equal(await page.locator("#hhSmartMatchPinTimeV1").textContent(),"08:07");
+  // First-run initialization must preserve explicit user choices, even if
+  // the migration marker is absent. Never overwrite an existing active pin.
   await page.evaluate(()=>{
    localStorage.removeItem("hh-smart-match-citronella-default-v2-m");
    localStorage.setItem("sh9-smart-match-active-pin-v1-m","monika-260");
   });
   await page.reload({waitUntil:"domcontentloaded"});
   await page.waitForFunction(()=>document.getElementById("hhSmartMatchPinV1")?.dataset.state==="ready");
+  assert.equal(await page.evaluate(()=>localStorage.getItem("sh9-smart-match-active-pin-v1-m")),
+   "monika-260","Explicit saved direction survives initialization");
+  assert.match(await page.locator("#hhSmartMatchPinV1").getAttribute("href"),/id=monika-260/);
+  // A genuinely uninitialized profile receives the Citronella default.
+  await page.evaluate(()=>{
+   localStorage.removeItem("hh-smart-match-citronella-default-v2-m");
+   localStorage.removeItem("sh9-smart-match-active-pin-v1-m");
+  });
+  await page.reload({waitUntil:"domcontentloaded"});
+  await page.waitForFunction(()=>document.getElementById("hhSmartMatchPinV1")?.dataset.state==="ready");
   assert.equal(await page.locator("#hhSmartMatchPinTimeV1").textContent(),"08:07");
   assert.equal(await page.evaluate(()=>localStorage.getItem("sh9-smart-match-active-pin-v1-m")),
-   "home-citronella-260","Migrate old default exactly once");
+   "home-citronella-260","Initialize missing default exactly once");
   // Guardian's bus preview remains a 260 timetable, but the expanded
   // home-to-office hero MUST show leave-home time, never the bus time.
   await page.locator("#hhSmartMatchPinV1").click();
