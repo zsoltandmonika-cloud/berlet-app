@@ -49,7 +49,7 @@ export function readTransferLeg(record,profile,now){
   record.alightedAt<record.confirmedAt||record.alightedAt>now)return null;
  const previous=readConfirmedLeg({...record,phase:"engaged"},profile,now);
  if(!previous)return null;
- const next=readPlannedConnection(record,record.alightedAt);
+ const next=readPlannedConnection(record,record.confirmedAt);
  if(!next||!["bus","tram","hev"].includes(next.mode))return null;
  return {phase:"transfer",profile,routeId:previous.routeId,routeTitle:previous.routeTitle,
   mode:next.mode,line:next.line,departMs:next.ms,
