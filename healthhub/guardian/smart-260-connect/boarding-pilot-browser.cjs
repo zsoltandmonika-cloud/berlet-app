@@ -167,7 +167,7 @@ async function checkCompact(browser,base){
     await page.locator(".hh-smm-destination-art-v1").waitFor({state:"visible"});
     const reverse=page.locator("#qlSmartMatchQuickReverse");
     await reverse.waitFor({state:"visible"});
-    await page.evaluate(()=>{window.__reverseClickCount=0;window.addEventListener("hh-smart-match-quick-reverse-v1",()=>window.__reverseClickCount++)});
+    await page.evaluate(()=>{window.__reverseClickCount=0;if(!window.__reverseTestListener){window.__reverseTestListener=()=>window.__reverseClickCount++;window.addEventListener("hh-smart-match-quick-reverse-v1",window.__reverseTestListener)}});
     const position=await reverse.evaluate(e=>{const r=e.getBoundingClientRect(),h=e.parentElement.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return {right:h.right-r.right,bottom:h.bottom-r.bottom,clickable:hit===e||e.contains(hit)}});
     assert.ok(position.right>=0&&position.right<=7&&position.bottom>=0&&position.bottom<=7&&position.clickable,"quick switch accessible at bottom right");
     await reverse.click();
