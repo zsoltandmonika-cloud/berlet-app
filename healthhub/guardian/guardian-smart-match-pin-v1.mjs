@@ -16,7 +16,7 @@ import {readDepartureFocus,focusKey} from "./smart-match-departure-focus-v1.mjs?
 import {selectSmartMatchDeparture} from "./smart-match-departure-retention-v1.mjs?v=6-elastic-guard";
 import {matchElasticPrediction} from "./smart-match-elastic-timing-v1.mjs?v=1";
 import {dist} from "./smart-260-connect/core.mjs?v=20261208-elastic-commute";
-import {BOARDING_KEY,readConfirmedLeg,boardingGraceCandidate,followingLeg} from "./smart-match-boarding-lock-v1.mjs?v=2";
+import {BOARDING_KEY,readConfirmedLeg,boardingGraceCandidate,followingLeg,selectKolosyBoarding} from "./smart-match-boarding-lock-v1.mjs?v=3";
 const HOST_ID="hhSmartMatchPinV1";
 const AUTO_KEY="sh9-smart-location-switch-v1-m";
 const SWITCH_ID="hhSmartLocationSwitchV1";
@@ -520,7 +520,7 @@ function renderClock(){
  const urgency=elastic?.live?(elastic.delaySeconds>300?"red":elastic.delaySeconds>0?"amber":"green"):elastic?"unknown":departureUrgency(now,leaveMs,state.item.originSafetyMin,future.dir==="other"?null:future.displayMs);
  const reachable=!!leave&&(elastic?.live||future.match);
  const lateText=!elastic?(urgency==="red"?" · késő":urgency==="amber"&&leaveMs<now?" · indulj":""):"";
- const note=future.dir==="work"&&leave?
+ let note=future.dir==="work"&&leave?
   (isToday?"":"Holnap · ")+from+" "+leave+
    (tramLine&&Number.isFinite(tramDepartMs)?
     " · 🚋 "+tramLine+" "+clock(tramDepartMs):"")+
@@ -528,7 +528,7 @@ function renderClock(){
   reachable?(isToday?"":"Holnap · ")+from+" "+leave+(tramLine&&Number.isFinite(tramDepartMs)?" · 🚋 "+tramLine+" "+clock(tramDepartMs):"")+lateText:
    (isToday?"":"Holnap · ")+(elastic?.source==="last-known"?"Utolsó ismert célidő · jelre vár":elastic?.source==="unconfirmed"?"Áthaladás nem igazolt":"Csatlakozás nélkül");
  const stop=future.stop||"260-as megálló";
- const title="Smart Match · "+stageText(state.item)+
+ let title="Smart Match · "+stageText(state.item)+
   " · 260-as "+stop+" · menetrend szerinti indulás "+clock(future.displayMs)+(elastic?.live?" · várható indulás "+time:elastic?" · megtartva, áthaladás nem igazolt":"")+
   (reachable?" · ajánlott indulás "+from.toLowerCase()+" "+leave+
    (tramLine&&Number.isFinite(tramDepartMs)?
@@ -540,9 +540,23 @@ function renderClock(){
   future.dir==="home"?"🚌 260 · BÉCSI ÚT":"📌 SMART MATCH";
  // Next scheduled boarding only; elapsed time does not prove boarding.
  const journeyLegs=future.dir==="other"?(future.vehicleLegs||[]):[{line:"260",mode:"bus",ms:elastic?.targetMs??future.displayMs},{line:tramLine,mode:"tram",ms:tramDepartMs}];
- let next=nextVehicle(now,...journeyLegs);
- if(boardingPilot&&document.documentElement.dataset.shoQuietLuxury==="on")next=boardingGraceCandidate(now,future,elastic?.targetMs??future.displayMs,next);
- setView({time,note,status:"ready",title,link,urgency,busStopId:future.stopId,busDeparture:future.dir==="home"||future.dir==="work"?future.displayMs:null,elastic,next,identity:selection.memory?.identity,following:followingLeg(journeyLegs,next,now)});
+ let next=nextVehicle(now,...journeyLegs),following=followingLeg(journeyLegs,next,now);
+ if(boardingPilot&&document.documentElement.dataset.shoQuietLuxury==="on"){
+  next=boardingGraceCandidate(now,future,elastic?.targetMs??future.displayMs,next);
+  following=followingLeg(journeyLegs,next,now);
+  if(future.dir==="home"&&state.item.id==="monika-260"){
+   const feeders=[...state.elasticInputs.values()].flatMap(x=>x.feeders||[]);
+   const kolosy=selectKolosyBoarding(now,{line:tramLine,mode:"tram",ms:tramDepartMs},feeders);
+   next=kolosy;
+   // Only the original verified matched 260 can be advertised as the onward leg.
+   following=kolosy?.matched?followingLeg(journeyLegs,kolosy,now):null;
+   if(!kolosy?.matched){
+    note=kolosy?"Kolosy tér · "+kolosy.line+" "+clock(kolosy.ms)+" · 260-as csatlakozás nem igazolt":"Kolosy tér · Nincs igazolt villamosindulás";
+    title="Smart Match · Work - Home · "+note+" · BKK menetrend, nem élő járműadat";
+   }
+  }
+ }
+ setView({time,note,status:"ready",title,link,urgency,busStopId:future.stopId,busDeparture:future.dir==="home"||future.dir==="work"?future.displayMs:null,elastic,next,identity:selection.memory?.identity,following});
 }
 async function updateSchedule({force=false}={}){
  if(renderBoardingLock())return;

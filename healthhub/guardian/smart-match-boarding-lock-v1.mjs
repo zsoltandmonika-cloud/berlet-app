@@ -32,3 +32,11 @@ export function boardingGraceCandidate(now,entry,targetMs,next){
  if(entry?.dir!=="work"||!Number.isSafeInteger(targetMs)||now<targetMs||now>=targetMs+300000)return next;
  return {line:"260",mode:"bus",ms:targetMs};
 }
+
+export function selectKolosyBoarding(now,matched,feeders){
+ // All feeders come from compute()'s forward Kolosy -> transfer-stop trip scan.
+ const valid=f=>f&&["17","19","41"].includes(f.line)&&f.mode==="tram"&&Number.isSafeInteger(f.ms)&&f.ms>=now;
+ if(valid(matched))return {...matched,matched:true};
+ const best=(feeders||[]).filter(f=>f&&f.mode==="tram").map(f=>({line:f.line,mode:f.mode,ms:f.departMs})).filter(valid).sort((a,b)=>a.ms-b.ms||Number(a.line==="41")-Number(b.line==="41"))[0];
+ return best?{...best,matched:false}:null;
+}

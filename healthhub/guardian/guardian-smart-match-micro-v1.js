@@ -7,6 +7,17 @@
  "use strict";
  const PANEL="guardianSmartMatchMicroV1";
  const SOURCE="hhSmartMatchPinV1";
+ function commuteTitle(profile,routeId,fallback){
+ if(profile==="m"){
+  if(routeId==="monika-260")return "Work - Home";
+  if(routeId==="monika-home-to-office"||routeId==="home-citronella-260")return "Home - Work";
+ }
+ if(profile==="z"){
+  if(routeId==="zsolt-morgan-stanley-to-home")return "Work - Home";
+  if(routeId==="zsolt-home-to-morgan-stanley")return "Home - Work";
+ }
+ return fallback;
+}
  function mount(){
   if(d.documentElement.dataset.hhDevicePackLiveV1056!=="on")return false;
   const host=d.getElementById("guardianDevicePackLogoV1054");
@@ -64,19 +75,23 @@
   // The current pin exposes mode, not a verified exact model. No fabricated model.
   function paintVehicleArt(mode,selection=null,observation=null){
    const art=w.HH_SMART_MATCH_VEHICLE_ART_V1?.selectVehicleArt(mode,selection,observation,Date.now());
-   const key=mode+"|"+(art?.asset||"")+"|"+(art?.kind||"");
+   // Unknown tram: show the approved alternatives, not a false identification.
+   const files=art?.asset?[art.asset]:mode==="tram"?["tram-modern-generic.webp","tram-classic-generic.webp"]:[];
+   const label=mode==="tram"?(art?.kind==="modern"?"Új villamos":art?.kind==="classic"?"Régi villamos":"Típus nem ismert"):mode==="bus"?"Busz":art?.label||"";
+   const key=mode+"|"+files.join("|")+"|"+(art?.kind||"");
    if(tramIcon.dataset.artKey===key)return;
-   tramIcon.dataset.artKey=key;
-   tramIcon.dataset.artKind=art?.kind||"unknown";
-   const fallback=vehicleIcons[mode]||(mode==="trolleybus"?vehicleIcons.bus:vehicleIcons.rail);
-   tramIcon.innerHTML=fallback;
-   tramIcon.title=art?.label||"";
-   if(!art?.asset)return;
-   const img=d.createElement("img");
-   img.alt="";img.setAttribute("aria-hidden","true");img.decoding="async";
-   img.style.cssText="width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;display:block";
-   img.onload=()=>{if(tramIcon.dataset.artKey===key&&img.naturalWidth)tramIcon.replaceChildren(img)};
-   img.src="/berlet-app/healthhub/guardian/assets/smart-match-vehicles/"+art.asset;
+   tramIcon.dataset.artKey=key;tramIcon.dataset.artKind=art?.kind||"unknown";tramIcon.dataset.artLabel=label;
+   tramIcon.innerHTML=vehicleIcons[mode]||(mode==="trolleybus"?vehicleIcons.bus:vehicleIcons.rail);
+   tramIcon.title=art?.label||label;
+   if(!files.length)return;
+   const wrap=d.createElement("span");wrap.className="fg-sm-vehicle-images";wrap.dataset.count=String(files.length);
+   const imgs=files.map(file=>{const img=d.createElement("img");img.alt="";img.setAttribute("aria-hidden","true");img.decoding="async";return {img,file}});
+   let loaded=0;
+   for(const {img,file} of imgs){
+    wrap.append(img);
+    img.onload=()=>{if(++loaded===imgs.length&&tramIcon.dataset.artKey===key&&imgs.every(x=>x.img.naturalWidth))tramIcon.replaceChildren(wrap)};
+    img.src="/berlet-app/healthhub/guardian/assets/smart-match-vehicles/"+file;
+   }
   }
   const tramCopy=d.createElement("span");
   tramCopy.className="hh-smm-tram-copy-v3";
@@ -116,7 +131,7 @@
   // Existing mirror fields remain the source of truth for the new layout.
   const symmetric=d.createElement("div");
   symmetric.className="fg-sm-symmetric-v1";symmetric.hidden=true;
-  symmetric.innerHTML='<div class="fg-sm-route"></div><div class="fg-sm-action-row"><div class="fg-sm-pill"><strong></strong><strong></strong></div><span class="fg-sm-action-slot" aria-hidden="true"></span></div><div class="fg-sm-pair"><div class="fg-sm-half fg-sm-vehicle"><div class="fg-sm-art"></div><div class="fg-sm-data"><strong></strong><span></span></div></div><div class="fg-sm-half fg-sm-destination"><div class="fg-sm-art"></div><div class="fg-sm-data"><strong></strong><span></span></div></div></div><div class="fg-sm-summary"><span class="fg-sm-rag"></span><span class="fg-sm-note"></span></div>';
+  symmetric.innerHTML='<div class="fg-sm-route"></div><div class="fg-sm-action-row"><div class="fg-sm-pill"><strong></strong><strong></strong></div><span class="fg-sm-action-slot" aria-hidden="true"></span></div><div class="fg-sm-pair"><div class="fg-sm-half fg-sm-vehicle"><div class="fg-sm-art"><span class="fg-sm-vehicle-caption"></span></div><div class="fg-sm-data"><strong></strong><span></span></div></div><div class="fg-sm-half fg-sm-destination"><div class="fg-sm-art"></div><div class="fg-sm-data"><strong></strong><span></span></div></div></div><div class="fg-sm-summary"><span class="fg-sm-rag"></span><span class="fg-sm-note"></span></div>';
   display.append(symmetric);
   const sq=s=>symmetric.querySelector(s);
   const legacy=[top,core,foot];
@@ -168,11 +183,12 @@
     setLayoutStyle(tramIcon,artStyle);
     // Keep destination hidden state authoritative, including image-load failure.
     setLayoutStyle(destinationArt,Object.fromEntries(Object.entries(artStyle).filter(([k])=>k!=="display")));
-    sq(".fg-sm-vehicle .fg-sm-art").append(tramIcon);
+    sq(".fg-sm-vehicle .fg-sm-art").prepend(tramIcon);
     sq(".fg-sm-destination .fg-sm-art").append(destinationArt);
     symmetric.hidden=false;display.dataset.symmetric="on";
    }
    symmetric.dataset.mode=mode;
+   sq(".fg-sm-vehicle-caption").textContent=tramIcon.dataset.artLabel||"";
    sq(".fg-sm-route").textContent=route.textContent;
    const [lineCell,timeCell]=sq(".fg-sm-pill").children;
    lineCell.textContent=tramLine.textContent;timeCell.textContent=tramTime.textContent;
@@ -186,7 +202,7 @@
    sq(".fg-sm-destination .fg-sm-data strong").textContent=onboard?(followingTime||"–:–"):originTime?time.textContent:"–:–";
    sq(".fg-sm-destination .fg-sm-data span").textContent=onboard?(followingLine?"Következő: "+followingLine:"Nincs ismert csatlakozás"):originTime?departureLabel.textContent:destination;
    if(onboard)sq(".fg-sm-destination .fg-sm-data").title=followingLine?"Rögzített menetrendi csatlakozás, nem élő adat":"Nincs ismert következő indulás";else sq(".fg-sm-destination .fg-sm-data").title="";
-   const rag=sq(".fg-sm-rag");rag.textContent=statusPill.hidden?"":statusPill.textContent;rag.dataset.urgency=display.dataset.urgency||"unknown";
+   const rag=sq(".fg-sm-rag");rag.textContent=statusPill.hidden?"":statusPill.textContent;rag.dataset.urgency=display.dataset.boardingEngaged==="on"?"green":display.dataset.urgency||"unknown";rag.hidden=!rag.textContent;
    sq(".fg-sm-note").textContent=[note.textContent,!transfer.hidden?transfer.textContent:""].filter(Boolean).join(" · ");
    positionBoarding();
   }
@@ -271,7 +287,7 @@
    display.dataset.followingTime=following?new Intl.DateTimeFormat("hu-HU",{timeZone:"Europe/Budapest",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date(following.ms)):"";
    display.dataset.tramConnection="on";
    display.dataset.status="ready";
-   route.textContent=x.routeTitle;
+   route.textContent=commuteTitle(x.profile,x.routeId,x.routeTitle);
    display.href=ROUTE_HOME+"?profile="+x.profile+"&pinned=1&id="+encodeURIComponent(x.routeId);
    tram.hidden=false;tram.dataset.available="on";
    paintVehicleArt(x.mode);
@@ -366,10 +382,7 @@
    heading.textContent=manual?"📌 SMART MATCH":"SMART MATCH";
    const routeLabel=valid?(line.replace("🚌 ","")||"MENETREND"):"260 · MENETREND";
    const routeId=new URL(display.href,w.location.href).searchParams.get("id");
-   route.textContent=routeLabel==="260 · BÉCSI ÚT"&&routeId==="monika-260"?
-    routeLabel+" - HOME":
-    routeLabel==="260 · CITRONELLA"&&routeId==="monika-home-to-office"?
-    "260 · HOME (Citronella) - Work":routeLabel;
+   route.textContent=valid?commuteTitle(expected,routeId,routeLabel):routeLabel;
    // Only an explicitly matched tram segment from the CURRENT Smart Match
    // note may appear here. Do not invent or infer 17/19 connections.
    const pieces=valid?cleanDetail.split(/\s*·\s*/).map(x=>x.trim()).filter(Boolean):[];
