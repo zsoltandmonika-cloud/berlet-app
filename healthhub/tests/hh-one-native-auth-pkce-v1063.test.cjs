@@ -87,11 +87,8 @@ test('Android callback requires pending 5-minute intent and a code, and accepts 
  const callback=main.slice(main.indexOf('private fun completeNativeOAuth'),main.indexOf('override fun onCreate'));
  assert.doesNotMatch(callback,/refresh_token|access_token/i);
 });
-test('published signed OTA baseline stays v0.15.20/build47',()=>{
- assert.ok(Number(gradle.match(/versionCode = (\d+)/)[1]) >= release.versionCode);
- assert.match(gradle,/versionName = "0\.15\.\d+"/);
- assert.equal(release.versionCode,47);
- assert.equal(release.version,'0.15.20');
+test('Published signed OTA has verified provenance and prevents downgrade',()=>{
+ require('./ota-signed-baseline-contract.cjs').verifyPublishedBaseline(gradle,release);
 });
 
 test('WebView Dropbox PKCE state remains inside app; Chrome and native Dropbox modes are unchanged',()=>{

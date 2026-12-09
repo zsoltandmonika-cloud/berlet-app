@@ -27,6 +27,8 @@ on:
       - '.github/workflows/healthhub-family-guard-v761.yml'
   pull_request:
     paths:
+      - 'healthhub/tests/guardian-gps-source-flap-v1072.test.cjs'
+      - 'healthhub/tests/guardian-stale-owner-gps-v1071.test.cjs'
       - 'healthhub/tests/guardian-profile-theme-final-lock-v868.test.cjs'
       - 'healthhub/guardian/**'
       - 'healthhub/health-timeline-entry-v761.js'

@@ -101,13 +101,24 @@ test('invalid, stale, unauthorized positions cannot become family saved destinat
  }
 });
 test('alias/name is directly discoverable in existing Smart Trip AI source',()=>{
- assert.match(smartTrip,/geo\?\.favoriteSuggestions\?\.\(w\.localStorage,q,12\)/);
+ assert.match(smartTrip,/geo\?\.favoriteSuggestions\?\.\(w\.localStorage,lookup,12\)/);
  assert.match(smartTrip,/displayName\|\|x\.name/);
+ const start=smartTrip.indexOf(' function favoriteItems(q){'),end=smartTrip.indexOf(' function localStations(q){',start);
+ assert.ok(start>=0&&end>start);
+ const requests=[],localStorage={},geo={favoriteSuggestions:(store,q,n)=>{
+  assert.equal(store,localStorage);requests.push([q,n]);
+  return [{name:'Fixture',displayName:'Mentett hely',lat:47.5,lng:19.05},{name:'Bad',lat:NaN,lng:19.0}];
+ }};
+ const ctx={w:{localStorage},geo,isDavidAlias:q=>q==='Dávid és Anna'};
+ vm.runInNewContext(smartTrip.slice(start,end)+';this.find=favoriteItems;',ctx);
+ assert.equal(ctx.find('Dávid és Anna')[0].name,'Mentett hely');
+ assert.equal(ctx.find('Munkahely').length,1);
+ assert.deepEqual(requests,[['Dávid',12],['Munkahely',12]]);
  assert.match(smartTrip,/lastSmartPlaceSync/);
  assert.match(smartTrip,/family\.sync\(true\)/);
- assert.match(tripHtml,/smart-trip-ai-v1022\.js\?v=1116-profile-handoff/);
+ assert.match(tripHtml,/smart-trip-ai-v1022\.js\?v=1150-live-alias-resolution/);
  assert.match(html,/guardian-smart-places-v1068\.js\?v=1068-family-sync-geofence/);
- assert.match(html,/guardian-profile-follow-v837\.js\?v=1068-smart-places-hook/);
+ assert.match(html,/guardian-profile-follow-v837\.js\?v=1181-stable-selected&native=156&router=1177&owner=v1174&last-known=1196/);
  assert.match(html,/guardianSmartPlaceSoundV1068/);
  assert.match(css,/hh-smart-place-save-v1068/);
 });

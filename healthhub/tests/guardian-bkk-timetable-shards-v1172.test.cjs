@@ -111,7 +111,8 @@ test('v1180 rejects an exact GTFS route ID whose public line or mode does not ma
  assert.deepEqual(shards.resolveRouteIds([itinerary('R260','260','tram')],manifest),[]);
 });
 
-test('v1180 shard requests follow the same fallback base that supplied the manifest',async()=>{
+test('v1180 shard requests follow the same fallback base that supplied the manifest',async(t)=>{
+ t.mock.method(Date,'now',()=>now);
  shards.clearCache();
  const {manifest,text,path}=fixture();
  const calls=[];
@@ -265,7 +266,8 @@ test('v1172 backtracks when the earliest transfer cannot connect to the next leg
  assert.equal(matches[0].waitMinutes,14,'3-minute minimum connection buffer is reserved at both transfers');
 });
 
-test('v1180 end-to-end SHO planner path: BKK graph → exact timetable → selectable verified journey',async()=>{
+test('v1180 end-to-end SHO planner path: BKK graph → exact timetable → selectable verified journey',async(t)=>{
+ t.mock.method(Date,'now',()=>now);
  const graphDoc={
   schemaVersion:1,source:'BKK Zrt., CC BY 4.0',
   generatedAt:new Date(now-5*60000).toISOString(),
@@ -274,6 +276,7 @@ test('v1180 end-to-end SHO planner path: BKK graph → exact timetable → selec
  };
  const graph=network.validate(graphDoc,1);
  assert.ok(graph);
+ assert.equal(network.validate({...graphDoc,generatedAt:new Date(now-31*3600000).toISOString()},1),null,'Reject stale graph');
  const plans=network.plan(graph,
   {name:'Induló cím',lat:47.510000,lng:19.041000},
   {name:'Érkező cím',lat:47.520000,lng:19.051000},'transfers');

@@ -14,8 +14,8 @@ test('v807 browser background stops GPS but does not send share deletion, retain
  assert.match(live,/onGpsStopped\(\)\{onGpsSignal\('stopped'\);if\(sharing\)stopSharing\(\)\}/);
  assert.match(live,/LAST_KNOWN_MS=12\*60\*60\*1000/);
  assert.match(html,/UTOLSÓ ISMERT HELY/);
- assert.match(html,/guardian-live-v785\.js\?v=813-default-follow-3d-family/);
- assert.match(html,/guardian\.js\?v=813-default-follow-3d-family/);
+ assert.match(html,/guardian-live-v785\.js\?v=1181-stable-peers/);
+ assert.match(html,/guardian\.js\?v=1171-cross-profile-owner-preservation/);
 });
 
 test('v807 remotely shared stale GPS appears on map as last known, never live, and expires after 12h',async()=>{
@@ -32,7 +32,7 @@ test('v807 remotely shared stale GPS appears on map as last known, never live, a
   createElement(){return make()},addEventListener(k,fn){listeners[k]=fn}};
  const store={'hh-profile':'z'};
  const storage={getItem(k){return store[k]||null},setItem(k,v){store[k]=v},removeItem(k){delete store[k]}};
- let remote={profile_key:'monika',latitude:47.529,longitude:19.031,accuracy_m:13,speed_kmh:null,
+ let remote={source:'HH One Native GPS',profile_key:'monika',latitude:47.529,longitude:19.031,accuracy_m:13,speed_kmh:null,
   updated_at:new Date(Date.now()-91000).toISOString()};
  const calls=[];
  const api={auth:{getUser:async()=>({data:{user:{id:'owner'}},error:null}),onAuthStateChange(){}},
@@ -46,6 +46,7 @@ test('v807 remotely shared stale GPS appears on map as last known, never live, a
   }};
  const win={HH_CENTRAL_VAULT:{enabled:true,supabaseUrl:'https://test.invalid',publishableKey:'public'},
   supabase:{createClient(){return api}},localStorage:storage,
+  HH_GUARDIAN_GPS_ROUTER_V1177:{connected(){return true},async read(k){return {status:'ok',data:k==='monika'?remote:null}}},
   HH_GUARDIAN_V761:{getLocationSettings(){return {follow_map:true,map_3d:true}}},
   HH_GOLDEN_AVATARS_V529:{m:'photo-m',z:'photo-z'},
   maplibregl:{Marker:class{

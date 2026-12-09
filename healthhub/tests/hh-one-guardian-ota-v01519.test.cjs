@@ -9,12 +9,8 @@ const gradle=read('android-bridge/app/build.gradle.kts');
 const register=read('device-registry-v401.js');
 const html=read('index.html');
 const manifest=JSON.parse(read('data/bridge-ota.json'));
-test('signed 0.15.20 build47 preserves package identity and supports both family profiles',()=>{
- assert.match(gradle,/applicationId = "hu\.zsoltmonika\.healthhubbridge"/);
- assert.match(gradle,/versionCode = 47/);
- assert.match(gradle,/versionName = "0\.15\.20"/);
- assert.equal(manifest.version,'0.15.20');
- assert.equal(manifest.versionCode,47);
+test('Current signed OTA preserves package identity and supports both family profiles',()=>{
+ require('./ota-signed-baseline-contract.cjs').verifyPublishedBaseline(gradle,manifest);
  assert.deepEqual(manifest.rolloutProfiles,['zsolt','monika']);
 });
 test('Existing GPS and battery consent and ownership remain mandatory',()=>{

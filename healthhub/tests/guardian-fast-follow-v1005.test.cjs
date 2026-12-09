@@ -97,8 +97,8 @@ test('v1174 Monika native read is independent of Supabase and never waits for ho
 test('v1005 keeps same data permissions, no new sensors, and busts old app cache',()=>{
  assert.match(source,/function fastTransitMotion/);
  assert.match(source,/Promise\.allSettled/);
- assert.match(html,/speed=851&smoothing=1004-bus-latency-1005/);
- assert.match(html,/nativeFirst=1073-viewer-sync/);
+ assert.match(html,/guardian-profile-follow-v837\.js\?v=1181-stable-selected/);
+ assert.match(html,/guardian-profile-follow-v837\.js\?v=[^"\n]*&router=1177&owner=v1174&last-known=1196/);
  assert.match(source,/showFix\(first\)/);
  assert.doesNotMatch(source,/navigator\.geolocation|watchPosition|getCurrentPosition|\.upsert\(|\.upload\(|\.delete\(/);
 });
