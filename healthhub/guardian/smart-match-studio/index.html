@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#18151c"><title>Smart Match Studio</title>
-<link rel="stylesheet" href="./studio-v1.css?v=4-hd-carousel"></head>
+<link rel="stylesheet" href="./studio-v1.css?v=5-picture-select"></head>
 <body><main id="studio" aria-label="Smart Match Studio">
 <header><a id="back" href="../smart-260-connect/" aria-label="Vissza a Smart Matchbe">‹</a><div><small>SHO · GOLDEN STANDARD</small><h1>Smart Match Studio</h1></div><span id="profile" class="pill"></span></header>
 <p class="subtitle">PLAN ONCE – USE ANYTIME</p>
 <figure class="route-hero" id="routeHero" data-route="generic" aria-label="Útvonal illusztráció"><img id="privateHero" class="private-hero" alt="" hidden><div class="hero-scene" aria-hidden="true"><img id="heroFrom" alt="" hidden><span id="heroSymbol">⇄</span><img id="heroTo" alt="" hidden></div><figcaption><small>SHO · SMART MATCH</small><strong id="heroTitle">Útvonaltervezés</strong><span id="heroDetail">Budapest · BKK</span></figcaption></figure>
-<div id="heroTabs" class="hero-tabs" aria-label="Útvonal kiválasztása"></div><nav class="studio-links"><a id="tripImport" href="../../../sh9/smart-travel/public-transport/smart-trip/">Smart Trip importálás</a><a id="legacyEdit" href="../smart-260-connect/">Hagyományos szerkesztő</a></nav>
+<div id="heroTabs" class="hero-tabs" aria-label="Útvonal kiválasztása"></div><p id="routeSelectStatus" role="status" aria-live="polite"></p><nav class="studio-links"><a id="tripImport" href="../../../sh9/smart-travel/public-transport/smart-trip/">Smart Trip importálás</a><a id="legacyEdit" href="../smart-260-connect/">Hagyományos szerkesztő</a></nav>
 <section class="glass party-panel" id="partyPanel" hidden aria-labelledby="partyTitle"><h2 id="partyTitle">🎄 Karácsonyi party · december 11.</h2><p class="muted">Két önálló, egyirányú séma. Mentésük nem váltja át az aktív Smart Match útvonalat.</p><div id="partyPresets" class="preset-grid"></div><button id="saveParty" type="button" class="primary wide">Mindkét party séma mentése</button><p id="partyStatus" class="muted" role="status" aria-live="polite"></p></section>
 <section class="glass editor-panel" aria-labelledby="createTitle"><h2 id="createTitle">Útvonalszerkesztő</h2>
 <p id="importNote" hidden></p>
@@ -26,4 +26,4 @@
 </section>
 <section class="glass" id="librarySection" aria-labelledby="libraryTitle"><h2 id="libraryTitle">Mentett útvonalak · Sématár</h2><p class="muted">A mentés nem váltja át az éles Family Guardot. A meglévő Smart Match sablonok változatlanul elérhetők.</p><a class="legacy-link" id="legacyLibrary" href="../smart-260-connect/">Meglévő Smart Match sémák ↗</a><div id="library"></div><p id="centralHeroStatus" class="muted" role="status" aria-live="polite"></p><details class="hero-settings"><summary>HD hero képcsomag · privát</summary><p class="muted">A központi HD képek a meglévő családi bejelentkezéssel automatikusan megjelennek. A kézi betöltés tartalék lehetőség.</p><label>HD képcsomag betöltése<input id="heroPackFile" type="file" accept=".json,application/json"></label><p id="heroPackStatus" class="muted" role="status" aria-live="polite"></p></details></section>
 <nav class="studio-dock" aria-label="Studio navigáció"><a id="dockBack" href="../smart-260-connect/">‹<span>Smart Match</span></a><a href="#createTitle">✎<span>Studio</span></a><a href="#librarySection">▤<span>Sématár</span></a></nav>
-</main><script type="module" src="./studio-v1.mjs?v=4-hd-carousel"></script></body></html>
+</main><script type="module" src="./studio-v1.mjs?v=5-picture-select"></script></body></html>
