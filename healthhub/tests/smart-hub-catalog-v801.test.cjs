@@ -42,7 +42,9 @@ test('v801 is on canonical Guardian page, keeps visible map baseline and per-pro
  assert.match(js,/hh-guardian-transit-selected-profiles-v801/);
  assert.match(js,/toggleLine\(id,enabled\)/);
  assert.match(ui,/hh-bkk-route-favorites-v801/);
- assert.match(ui,/Kedvenc · térképes bővítés később/);
+ assert.match(ui,/Élő BKK-járműjel, ha elérhető · vonalrajz később/);
+ assert.match(ui,/Élő BKK-járműjel, ha elérhető · menetrendi útvonal is/);
+ assert.match(ui,/setFavoriteTracked/);
  assert.match(css,/min-height:44px/);
  assert.match(html,/id="hhTransitRoute260"/);
  assert.match(html,/guardian-transit-v791\.js\?v=937-smart-match-fyi&vehicleMatch=1&elasticCommute=1/);
