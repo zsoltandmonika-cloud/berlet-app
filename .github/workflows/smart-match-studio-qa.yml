@@ -23,3 +23,18 @@ jobs:
       - run: node --check healthhub/guardian/smart-match-studio/schema-editor-controller-v1.mjs
       - run: node --check healthhub/guardian/smart-match-studio/studio-v1.mjs
       - run: node --test healthhub/tests/smart-match-studio-*.test.mjs
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Chrome
+        id: chrome
+        uses: browser-actions/setup-chrome@v2
+        with:
+          chrome-version: stable
+      - run: npm --prefix healthhub/guardian/smart-260-connect install --no-audit --no-fund --no-save --no-package-lock playwright-core@1.56.1
+      - run: node healthhub/guardian/smart-match-studio/studio-browser.cjs
+        env:
+          CHROME_PATH: "${{ steps.chrome.outputs.chrome-path }}"
