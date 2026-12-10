@@ -79,7 +79,11 @@ async function check(browser,base,device){
   const rect=await button.evaluate(e=>{const a=e.getBoundingClientRect(),b=document.querySelector(".fg-sm-action-slot").getBoundingClientRect();return {dx:Math.abs(a.x-b.x),dy:Math.abs(a.y-b.y),dw:Math.abs(a.width-b.width),dh:Math.abs(a.height-b.height)}});
   assert.ok(Object.values(rect).every(n=>n<=1),"button matches its action slot");
   await page.screenshot({path:path.join(folder,device+"-symmetric.png")});
-  const origin=page.locator(".fg-sm-destination .fg-sm-data strong");
+  await page.evaluate(()=>{const c=document.getElementById("hhSmartMatchPinV1");c.dataset.nextVehicleEpoch=String(Date.now()+5*3600000);window.dispatchEvent(new Event("hh-smart-match-pin-rendered-v1"))});
+  assert.equal(await button.isVisible(),true);assert.equal(await button.isEnabled(),false);assert.equal(await button.locator(".fg-sm-action-label").textContent(),"Felszállás");
+  assert.equal(await page.evaluate(k=>sessionStorage.getItem(k),KEY),null);
+  await publish(page,"bus","260");assert.equal(await button.isEnabled(),true);
+  const origin=page.locator(".fg-sm-origin-info .fg-sm-data strong");
   assert.equal(await origin.textContent(),"07:42","Home reminder is exactly ten minutes before the first bus");
   await publish(page,"tram","17",null,"m","monika-260");
   assert.equal(await origin.textContent(),"07:42","Office reminder is exactly ten minutes before the first tram");
@@ -98,7 +102,7 @@ async function check(browser,base,device){
    window.dispatchEvent(new Event("hh-smart-match-pin-rendered-v1"));
   });
   assert.equal(await origin.textContent(),"23:54","Midnight wraps to previous calendar day");
-  assert.equal(await page.locator(".fg-sm-destination .fg-sm-data span").textContent(),"Bécsi Corner Irodaház");
+  assert.equal(await page.locator(".fg-sm-origin-info .fg-sm-data span").textContent(),"Bécsi Corner Irodaház");
   await page.evaluate(()=>{window.__clock=Date.parse("2026-12-09T06:47:00Z")});
   await publish(page,"bus","260",null,"z","zsolt-home-to-morgan-stanley");
   assert.notEqual(await origin.textContent(),"07:42","Unrelated profile does not inherit commute reminder");
@@ -180,7 +184,7 @@ async function check(browser,base,device){
    await publish(page,"bus","260",{mode:"tram",line:tramLine,minutes:15});await button.click();
    assert.equal(await page.locator(".hh-smm-tram-v3").getAttribute("data-line"),tramLine);
    assert.equal(await page.locator(".fg-sm-pill").innerText().then(x=>x.replace(/\s+/g," ").trim()),tramLine+" 08:02");
-   assert.equal(await page.locator(".fg-sm-destination .fg-sm-data span").textContent(),"Buszon vagy");
+   assert.equal(await page.locator(".fg-sm-origin-info .fg-sm-data span").textContent(),"Buszon vagy");
    assert.equal(await page.locator(".fg-sm-rag").textContent(),"Menetrend");
    assert.equal(await button.getAttribute("data-vehicle-mode"),"bus");
    assert.equal(await button.locator(".fg-sm-action-label").textContent(),"Leszállás");
@@ -490,8 +494,8 @@ async function checkCompact(browser,base){
     const reverse=page.locator("#qlSmartMatchQuickReverse");
     await reverse.waitFor({state:"visible"});
     await page.evaluate(()=>{window.__reverseClickCount=0;if(!window.__reverseTestListener){window.__reverseTestListener=()=>window.__reverseClickCount++;window.addEventListener("hh-smart-match-quick-reverse-v1",window.__reverseTestListener)}});
-    const position=await reverse.evaluate(e=>{const r=e.getBoundingClientRect(),h=e.parentElement.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return {right:h.right-r.right,bottom:h.bottom-r.bottom,clickable:hit===e||e.contains(hit)}});
-    assert.ok(position.right>=0&&position.right<=7&&position.bottom>=0&&position.bottom<=7&&position.clickable,"quick switch accessible at bottom right");
+    const position=await reverse.evaluate(e=>{const r=e.getBoundingClientRect(),h=e.parentElement.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return {left:r.left-h.left,top:r.top-h.top,clickable:hit===e||e.contains(hit)}});
+    assert.ok(position.left>=0&&position.left<=7&&position.top>=0&&position.top<=7&&position.clickable,"quick switch accessible at top left");
     await reverse.click();
     assert.equal(await page.evaluate(()=>window.__reverseClickCount),1);
     assert.ok((await page.locator(".hh-smm-destination-art-v1 img").getAttribute("src")).endsWith(profile==="m"?"home-lakokert-v2.webp":"office-rosegold.webp"));
@@ -501,8 +505,8 @@ async function checkCompact(browser,base){
      await page.locator(".fg-sm-vehicle-images img").waitFor({state:"visible"});
      const g=await page.evaluate(()=>{
       const q=s=>document.querySelector(s),box=e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,right:r.right,bottom:r.bottom}};
-      const host=box(q("#guardianDevicePackLogoV1054")),card=box(q("#guardianSmartMatchMicroV1")),panel=box(q(".fg-sm-symmetric-v1")),pair=q(".fg-sm-pair"),[a,b]=[...pair.children].map(box),slot=box(q(".fg-sm-action-slot")),action=box(q("#qlSmartMatchBoardingPreviewV1")),summary=box(q(".fg-sm-summary"));
-      return {viewport:innerWidth,host,card,panel,a,b,slot,action,summary,art:[...q(".fg-sm-pair").querySelectorAll(".fg-sm-art")].map(box),vehicleFrame:box(q(".fg-sm-vehicle .hh-smm-tram-icon-v3")),vehicleImage:box(q(".fg-sm-vehicle-images img")),horizontalOverflow:document.documentElement.scrollWidth>innerWidth+1};
+      const host=box(q("#guardianDevicePackLogoV1054")),card=box(q("#guardianSmartMatchMicroV1")),panel=box(q(".fg-sm-symmetric-v1")),pair=q(".fg-sm-pair"),[a,b]=[...pair.children].map(box),slot=box(q(".fg-sm-action-slot")),action=box(q("#qlSmartMatchBoardingPreviewV1")),summary=box(q(".fg-sm-summary")),control=box(q(".fg-sm-control")),info=box(q(".fg-sm-info-row")),pill=box(q(".fg-sm-pill"));
+      return {viewport:innerWidth,host,card,panel,a,b,slot,action,summary,control,info,pill,art:[...q(".fg-sm-pair").querySelectorAll(".fg-sm-art")].map(box),vehicleFrame:box(q(".fg-sm-vehicle .hh-smm-tram-icon-v3")),vehicleImage:box(q(".fg-sm-vehicle-images img")),horizontalOverflow:document.documentElement.scrollWidth>innerWidth+1};
      });
      console.log("COMPACT-GEOMETRY",width,height,profile,phase,JSON.stringify(g));
      assert.ok(!g.horizontalOverflow,"page horizontal overflow");
@@ -541,12 +545,12 @@ async function checkCompact(browser,base){
       assert.equal(tablet.rows,`${heroHeight}px 68px 68px`,"tablet status tile heights retained");
      }
      assert.ok(g.card.y-g.host.y<=31,"card moves up");
-     assert.ok(g.art[0].h>=82&&g.vehicleFrame.h>=67,"taller actual vehicle frame");
+     assert.ok(g.art[0].h>=artHeight-5&&g.vehicleFrame.h>=artHeight-5,"full artwork frame inside original hero");
      assert.ok(g.vehicleFrame.w>=(width<=600?width-235:Math.min(200,g.a.w-8)),"wider actual vehicle frame");
-     assert.ok(g.vehicleImage.h>=67,"image uses tall frame");
+     assert.ok(g.vehicleImage.h>=artHeight-5,"image uses tall frame");
      assert.ok(g.a.h>8&&g.art.every(x=>x.w>8&&x.h>8),"visible illustration area");
      assert.ok(g.card.x>=g.host.x-1&&g.card.right<=g.host.right+1&&g.card.bottom<=g.host.bottom+1,"card remains inside original host");
-     assert.ok(g.summary.bottom<=g.card.bottom+1,"summary stays inside card");
+     assert.ok(g.summary.bottom<=g.info.y+1&&g.info.bottom<=g.pill.y+2&&g.pill.bottom<=g.control.bottom+1&&g.control.bottom<=g.card.bottom+1&&g.a.bottom<=g.control.y+1,"unified bottom control: RAG, information, actions, no artwork overlap");
      assert.equal(await page.locator(".fg-sm-note").isVisible(),false,"long note hidden");
      const center=await page.locator(".fg-sm-rag").evaluate(e=>{if(e.hidden)return null;const a=e.getBoundingClientRect(),b=document.querySelector(".fg-sm-symmetric-v1").getBoundingClientRect();return Math.abs(a.x+a.width/2-b.x-b.width/2)});
      assert.ok(center===null||center<=1,"RAG pill horizontally centered");
@@ -573,7 +577,7 @@ async function checkCompact(browser,base){
    });
    await page.locator('.hh-smm-destination-art-v1 img[src$="home-lakokert-v2.webp"]').waitFor({state:"visible"});
    const homeArt=await buildingGeometry();
-   const homeCaptionFont=await page.locator(".fg-sm-destination .fg-sm-data>span").evaluate(e=>{const c=getComputedStyle(e);return {size:c.fontSize,weight:c.fontWeight,family:c.fontFamily}});
+   const homeCaptionFont=await page.locator(".fg-sm-origin-info .fg-sm-data>span").evaluate(e=>{const c=getComputedStyle(e);return {size:c.fontSize,weight:c.fontWeight,family:c.fontFamily}});
 
    assert.ok(Math.abs(busArt.visibleH-artHeight)<=1,"bus height 71px");
    assert.ok(Math.abs(homeArt.visibleH-artHeight)<=1&&Math.abs(homeArt.centerY-busArt.centerY)<=1,"home artwork aligned at 71px "+JSON.stringify(homeArt));
@@ -592,7 +596,7 @@ async function checkCompact(browser,base){
     await page.locator('.hh-smm-destination-art-v1 img[src$="office-becsi-corner-v3.webp"]').waitFor({state:"visible"});
     assert.equal(await page.locator(".hh-smm-destination-art-v1 img").getAttribute("alt"),"Bécsi Corner Irodaház");
     assert.equal(await page.locator(".hh-smm-destination-art-v1").getAttribute("title"),"Bécsi Corner Irodaház");
-    const buildingName=page.locator('.fg-sm-destination .fg-sm-data>span[data-building-name="on"]');
+    const buildingName=page.locator('.fg-sm-origin-info .fg-sm-data>span[data-building-name="on"]');
     assert.equal(await buildingName.textContent(),"Bécsi Corner Irodaház");
     const officeCaptionFont=await buildingName.evaluate(e=>{const c=getComputedStyle(e);return {size:c.fontSize,weight:c.fontWeight,family:c.fontFamily}});
     assert.deepEqual(officeCaptionFont,homeCaptionFont,"Office and home caption typography identical at "+width);
