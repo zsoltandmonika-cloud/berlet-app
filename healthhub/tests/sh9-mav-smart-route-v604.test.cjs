@@ -66,12 +66,20 @@ test('Without licensed source exactly three honest, actionable official provider
 });
 test('Actual route search stays in SH9 with the selected calendar mode; Google Maps is opt-in',()=>{
  const b=build();b.setMode('arrive');
- b.get('when').value='2026-10-30T16:55';
+ // Keep the fixture within the actual published-timetable horizon on every run.
+ const tomorrow=new Date(Date.now()+24*60*60*1000);
+ const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Budapest',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(tomorrow);
+ const part=key=>parts.find(p=>p.type===key).value;
+ b.get('when').value=part('year')+'-'+part('month')+'-'+part('day')+'T16:55';
  b.get('find').onclick();
  assert.deepEqual(b.opened,[],'Search must not navigate to Google Maps automatically');
  const panel=b.get('rail-journey-result');
  assert.ok(panel);
- assert.match(panel.children.find(x=>x.className==='rail-search-meta').textContent,/Érkezés eddig.*2026/);
+ const meta=panel.children.find(x=>x.className==='rail-search-meta');
+ assert.ok(meta,'valid future search must render calendar mode');
+ assert.match(meta.textContent,/Érkezés eddig/);
+ assert.ok(meta.textContent.includes(part('year')));
+ assert.ok(meta.textContent.includes('16:55'));
  assert.equal(panel.children.find(x=>x.className==='rail-search-route').textContent,'Budapest-Keleti → Kazincbarcika');
  assert.equal(b.get('trainlist').children.length,3);
  assert.ok(b.get('trainlist').children.every(n=>n.className.includes('rail-provider-row')),'without a verified feed, the route search must retain official service links only');
