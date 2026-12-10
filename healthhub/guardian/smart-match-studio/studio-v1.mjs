@@ -8,7 +8,12 @@ const requested=new URLSearchParams(location.search).get("profile"),profile=requ
 const initialStored=currentProfile(),isCurrent=()=>currentProfile()===initialStored&&profile!==null;
 document.documentElement.dataset.profile=profile==="zsolt"?"z":"m";
 $("profile").textContent=profile==="zsolt"?"Zsolt":"Mónika";
-$("back").href="../smart-260-connect/?profile="+(profile==="zsolt"?"z":"m");
+const returnId=new URLSearchParams(location.search).get("returnId"),profileCode=profile==="zsolt"?"z":"m";
+const backUrl=new URL("../smart-260-connect/",location.href);
+backUrl.searchParams.set("profile",profileCode);
+if(returnId&&/^[\w-]{1,90}$/.test(returnId)){backUrl.searchParams.set("id",returnId);backUrl.searchParams.set("pinned","1")}
+$("back").href=backUrl.href;
+backUrl.searchParams.delete("pinned");$("legacyEdit").href=backUrl.href;
 const state={sources:null,waypoints:["",""],draft:null,groups:[],backGroups:[],selections:[],backSelections:[],schemas:null,revision:0,busy:false,editing:null};
 function status(message,error=false){$("status").textContent=message;$("status").dataset.error=String(error)}
 function el(tag,text,parent){const n=document.createElement(tag);if(text!=null)n.textContent=text;if(parent)parent.append(n);return n}
