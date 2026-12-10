@@ -139,20 +139,30 @@ async function check(browser,base,device){
    console.log("PROFILE-ART-PASS",device,profile,kind,filter);
   }
   await publish(page,"bus","260");
-  // Retain a same-journey onward departure, even if a different plan arrives.
+  // Workbound: the first manual click advances to the captured tram, not a new unrelated plan.
+  for(const tramLine of ["17","19","41"]){
+   await publish(page,"bus","260",{mode:"tram",line:tramLine,minutes:15});await button.click();
+   assert.equal(await page.locator(".hh-smm-tram-v3").getAttribute("data-line"),tramLine);
+   assert.equal(await page.locator(".fg-sm-pill").innerText().then(x=>x.replace(/\s+/g," ").trim()),tramLine+" 08:02");
+   assert.equal(await page.locator(".fg-sm-destination .fg-sm-data span").textContent(),"Buszon vagy");
+   assert.equal(await page.locator(".fg-sm-rag").textContent(),"Menetrend");
+   assert.equal(await button.getAttribute("data-vehicle-mode"),"bus");
+   assert.equal(await button.locator(".fg-sm-action-label").textContent(),"Leszállás");
+   await publish(page,"bus","999",{mode:"tram",line:"1",minutes:30});
+   assert.equal(await page.locator(".hh-smm-tram-v3").getAttribute("data-line"),tramLine);
+   await button.click();
+  }
   await publish(page,"bus","260",{mode:"tram",line:"17",minutes:15});await button.click();
-  assert.equal(await page.locator(".fg-sm-destination .fg-sm-data span").textContent(),"Következő: 17");
-  assert.equal(await page.locator(".fg-sm-destination .fg-sm-data strong").textContent(),"08:02");
-  await publish(page,"bus","999",{mode:"tram",line:"41",minutes:30});
-  assert.equal(await page.locator(".fg-sm-destination .fg-sm-data span").textContent(),"Következő: 17");
   // Exercise native controller separately with the manually confirmed record.
   const saved=await page.evaluate(k=>JSON.parse(sessionStorage.getItem(k)),KEY);
   assert.equal(saved.vehicleId,"fixture-bus");
   await page.goto(url+"?fixture=native");
   const pin=page.locator("#hhSmartMatchPinV1");
   await page.waitForFunction(()=>document.getElementById("hhSmartMatchPinV1")?.dataset.boardingLock==="exact-departure");
-  assert.equal(await pin.getAttribute("data-next-vehicle-line"),"260");
+  assert.equal(await pin.getAttribute("data-next-vehicle-line"),"17");
+  assert.equal(await pin.getAttribute("data-transfer-stage"),"tram");
   assert.equal(await pin.getAttribute("data-bus-vehicle-id"),"fixture-bus");
+  assert.equal(await pin.getAttribute("data-elastic"),"off");
   await page.evaluate(()=>{window.__clock+=20*60000;window.dispatchEvent(new Event("hh-smart-match-predictions-updated-v1"));window.dispatchEvent(new Event("hh-smart-location-check-v1"));window.dispatchEvent(new Event("hh-smart-match-quick-reverse-v1"))});
   assert.equal(await pin.getAttribute("data-next-vehicle-line"),"260");
   await page.reload();
@@ -166,6 +176,14 @@ async function check(browser,base,device){
   await button.click();
   await page.waitForFunction(()=>document.getElementById("hhSmartMatchPinV1")?.dataset.boardingLock==="");
   assert.equal(await page.evaluate(k=>sessionStorage.getItem(k),KEY),null);
+  assert.equal(await pin.getAttribute("data-next-vehicle-line"),"17");
+  assert.equal(await button.locator(".fg-sm-action-label").textContent(),"Felszállás");
+  await button.click();
+  await page.waitForFunction(()=>document.getElementById("hhSmartMatchPinV1")?.dataset.boardingLock==="manual-leg");
+  assert.equal(await page.locator(".fg-sm-rag").textContent(),"Villamoson vagy");
+  await button.click();
+  assert.equal(await page.evaluate(()=>sessionStorage.getItem("hh-smart-match-work-transfer-v1:m")),null);
+  console.log("WORKBOUND-NEXT-LEG-PASS",device);
   await page.goto(url+"?boardingPreview=0&fixture=native");
   await page.locator("#hhSmartMatchPinV1").waitFor();
   assert.equal(await button.count(),0,"rollback suppresses normal-page UI");
