@@ -79,7 +79,11 @@ test('Actual route search stays in SH9 with the selected calendar mode; Google M
  assert.ok(meta,'valid future search must render calendar mode');
  assert.match(meta.textContent,/Érkezés eddig/);
  assert.ok(meta.textContent.includes(part('year')));
- assert.ok(meta.textContent.includes('16:55'));
+ const query=b.api.currentQuery();
+ assert.equal(query.mode,'arrive');
+ assert.equal(query.when,new Date(b.get('when').value).toISOString());
+ const clock=new Intl.DateTimeFormat('hu-HU',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Budapest'}).format(new Date(query.when));
+ assert.ok(meta.textContent.includes(clock),'displayed time must follow Budapest timezone regardless of CI host timezone');
  assert.equal(panel.children.find(x=>x.className==='rail-search-route').textContent,'Budapest-Keleti → Kazincbarcika');
  assert.equal(b.get('trainlist').children.length,3);
  assert.ok(b.get('trainlist').children.every(n=>n.className.includes('rail-provider-row')),'without a verified feed, the route search must retain official service links only');
