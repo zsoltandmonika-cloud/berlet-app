@@ -5,6 +5,7 @@ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const root=path.resolve(__dirname,'../..');
 const read=file=>fs.readFileSync(path.join(root,file),'utf8');
 const app=read('healthhub/guardian/smart-260-connect/app.mjs');
+const registry=read('healthhub/guardian/smart-match-studio/studio-route-registry-v1.mjs');
 const guardian=read('healthhub/guardian/guardian-smart-match-pin-v1.mjs');
 const html=read('healthhub/guardian/smart-260-connect/index.html');
 const css=read('healthhub/guardian/smart-260-connect/style.css');
@@ -42,13 +43,10 @@ test('Zsolt has independent route, pin and deleted-sample keys; direct Guardian 
 test('Zsolt gets his own reversible Otthon to Dávidék drafts with no invented three-leg times',async()=>{
  const {HOME,FAMILY_OUTBOUND,FAMILY_RETURN}=await import('../guardian/smart-260-connect/core.mjs');
  const {familyIITemplates}=await import('../guardian/smart-match-family-single-vehicle-v1.mjs');
- const start=app.indexOf('const clone=obj=>');
- const end=app.indexOf('const freshDate=');
- assert.ok(start>0&&end>start);
- const out=vm.runInNewContext(app.slice(start,end)+';ZS_SAMPLES',
-  {HOME,FAMILY_OUTBOUND,FAMILY_RETURN,familyIITemplates,PROFILE:'zsolt'});
+ const {ZS_SAMPLES:out,profileSamples}=await import('../guardian/smart-match-studio/studio-route-registry-v1.mjs');
+ assert.match(app,/import \{ZS_SAMPLES\} from "\.\.\/smart-match-studio\/studio-route-registry-v1\.mjs"/);
  assert.equal(out.length,5);
- const all=vm.runInNewContext(app.slice(start,end)+';PROFILE_SAMPLES',{HOME,FAMILY_OUTBOUND,FAMILY_RETURN,familyIITemplates,PROFILE:'zsolt'});
+ const all=profileSamples('zsolt');
  assert.equal(all.length,7);
  assert.ok(all.every(x=>x.profile==='zsolt'));
  assert.equal(all.find(x=>x.id==='zsolt-home-to-david-anna-ii').reverseId,'zsolt-david-anna-to-home-ii');
@@ -122,10 +120,10 @@ test('Family Guard uses profile-specific pinned route and does not fake a depart
 test('Interview day uses actual 260 and tram 1, 13:40 goal is NOT claimed as computed ETA',()=>{
  const BKK=require('../guardian/bkk-catalog-v801.json');
  assert.ok(BKK.routes.some(x=>x.id==='1'&&x.mode==='tram'));
- assert.match(app,/targetRoute:"tram:1",targetRoutes:\["tram:1"\]/);
- assert.match(app,/arrivalTargetDate:"2026-11-13",arrivalTargetTime:"13:40"/);
- assert.match(app,/recommendedBusDeparture:"12:22"/);
- assert.match(app,/recommendedBusStatus:"published_timetable_recheck"/);
+ assert.match(registry,/targetRoute:"tram:1",targetRoutes:\["tram:1"\]/);
+ assert.match(registry,/arrivalTargetDate:"2026-11-13",arrivalTargetTime:"13:40"/);
+ assert.match(registry,/recommendedBusDeparture:"12:22"/);
+ assert.match(registry,/recommendedBusStatus:"published_timetable_recheck"/);
  assert.match(app,/A mai indulások nem élőben ellenőrzöttek/);
  assert.match(app,/érkezési cél 13:40/);
  assert.match(app,/Cél: "\+item\.arrivalTargetTime/);
@@ -142,9 +140,9 @@ test('Saved Morgan starter templates migrate only when old 4-6 route is untouche
 test('Morgan Stanley presets are never labeled as the unrelated Dávidék family route',()=>{
  assert.doesNotMatch(app,/Smart Match · Otthon ⇄ Dávidék · megállók ellenőrizve/);
  assert.match(app,/Smart Match · "\+shortTitle\(item\)\+" · járatsorrend mentve/);
- assert.match(app,/const MORGAN_OUTBOUND=Object\.freeze/);
- assert.match(app,/const MORGAN_RETURN=Object\.freeze/);
- assert.match(app,/Lechner Ödön fasor 8/);
+ assert.match(registry,/const MORGAN_OUTBOUND=Object\.freeze/);
+ assert.match(registry,/const MORGAN_RETURN=Object\.freeze/);
+ assert.match(registry,/Lechner Ödön fasor 8/);
 });
 
 test('Explicit Zsolt interview link pins and persists the Morgan route without touching Monika',()=>{
