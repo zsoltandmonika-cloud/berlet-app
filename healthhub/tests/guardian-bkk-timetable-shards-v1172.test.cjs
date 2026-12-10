@@ -111,7 +111,10 @@ test('v1180 rejects an exact GTFS route ID whose public line or mode does not ma
  assert.deepEqual(shards.resolveRouteIds([itinerary('R260','260','tram')],manifest),[]);
 });
 
-test('v1180 shard requests follow the same fallback base that supplied the manifest',async()=>{
+test('v1180 shard requests follow the same fallback base that supplied the manifest',async t=>{
+ // A deterministic historical fixture must be validated against its own clock.
+ // The production freshness threshold remains unchanged; the mock is test-scoped.
+ t.mock.method(Date,'now',()=>now);
  shards.clearCache();
  const {manifest,text,path}=fixture();
  const calls=[];
@@ -265,7 +268,8 @@ test('v1172 backtracks when the earliest transfer cannot connect to the next leg
  assert.equal(matches[0].waitMinutes,14,'3-minute minimum connection buffer is reserved at both transfers');
 });
 
-test('v1180 end-to-end SHO planner path: BKK graph → exact timetable → selectable verified journey',async()=>{
+test('v1180 end-to-end SHO planner path: BKK graph → exact timetable → selectable verified journey',async t=>{
+ t.mock.method(Date,'now',()=>now);
  const graphDoc={
   schemaVersion:1,source:'BKK Zrt., CC BY 4.0',
   generatedAt:new Date(now-5*60000).toISOString(),

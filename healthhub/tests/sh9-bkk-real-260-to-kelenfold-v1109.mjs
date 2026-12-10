@@ -1,18 +1,30 @@
 /* SH9 v1109 actual official BKK feed acceptance gate.
  * Citronella utca -> Kelenföld vasútállomás M
- * 2026-11-02 17:53 Budapest, known screenshot failure case.
+ * Original regression: Monday 2026-11-02 17:53 Budapest.
+ * Replay the same corridor and local time on the first covered Monday of the current feed.
+ * Do not search other dates for a passing result or relax freshness checks.
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import {findConnections,toConnectionPack}
  from "../../sh9/smart-travel/lena-native/bkk/bkk-one-transfer-v1109.mjs";
 import {normalize} from "../../supabase/functions/hh-lena-handover-preview/trip-pack-core.mjs";
+import {validate,wallEpoch} from "../../sh9/smart-travel/lena-native/bkk/bkk-gtfs-core-v1105.mjs";
 const path="sh9/smart-travel/lena-native/bkk/data/bkk-selected-routes-v1106.json";
 const data=JSON.parse(fs.readFileSync(path,"utf8"));
-const request={date:"2026-11-02",mode:"depart",
- when:"2026-11-02T16:53:00.000Z",
+const at=Date.now();
+assert.ok(validate(data,at),"Current official GTFS snapshot must pass source and freshness validation");
+const parts=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Budapest",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date(at)).map(p=>[p.type,p.value]));
+const today=`${parts.year}-${parts.month}-${parts.day}`;
+const first=today>data.feedStart?today:data.feedStart;
+const monday=new Date(first+"T12:00:00Z");
+monday.setUTCDate(monday.getUTCDate()+(8-monday.getUTCDay())%7);
+const travelDate=monday.toISOString().slice(0,10);
+assert.ok(travelDate<=data.feedEnd,`No covered Monday in current BKK feed (${first}–${data.feedEnd})`);
+const request={date:travelDate,mode:"depart",
+ when:new Date(wallEpoch(travelDate,17*60+53)).toISOString(),
  from:"Citronella utca",to:"Kelenföld vasútállomás M"};
-const at=Date.parse("2026-11-01T18:10:00.000Z");
+console.log("Official BKK acceptance date",travelDate,"feed",data.feedStart,data.feedEnd);
 const matches=findConnections(data,request,at);
 const stops=Object.values(data.stops);
 if(!matches.length){
@@ -40,12 +52,12 @@ if(!matching){
   lines:x.legs.map(y=>y.line),departure:x.departure,arrival:x.arrival,
   transfer:x.transfer
  }))));
- throw Error("Expected 260→19 connection missing on official 2026-11-02 schedule");
+ throw Error("Expected 260→19 connection missing on official "+travelDate+" schedule");
 }
 const pack=normalize(toConnectionPack(request,matching));
 assert.equal(pack.segments.length,2);
 assert.deepEqual(pack.segments.map(x=>x.line),["260","19"]);
-assert.equal(pack.travelDate,"2026-11-02");
+assert.equal(pack.travelDate,travelDate);
 assert.match(pack.summary,/gyalog|séta|légvonal/i);
 assert.equal(pack.sources[0].name,"BKK Zrt., CC BY 4.0");
 console.log("ACTUAL BKK 260→19 SH9 TripPack PASS",JSON.stringify({
