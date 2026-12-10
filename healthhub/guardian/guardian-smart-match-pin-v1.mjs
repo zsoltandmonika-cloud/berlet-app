@@ -17,7 +17,7 @@ import {selectSmartMatchDeparture} from "./smart-match-departure-retention-v1.mj
 import {matchElasticPrediction} from "./smart-match-elastic-timing-v1.mjs?v=1";
 import {dist} from "./smart-260-connect/core.mjs?v=20261210-dynamic-connection";
 import {BOARDING_KEY,readConfirmedLeg,boardingGraceCandidate,followingLeg,selectKolosyBoarding} from "./smart-match-boarding-lock-v1.mjs?v=4";
-import {isWorkboundBus,selectWorkboundOnward,selectHomeboundOnward} from "./smart-match-dynamic-connection-v1.mjs?v=1";
+import {isWorkboundBus,selectWorkboundOnward,selectHomeboundOnward} from "./smart-match-dynamic-connection-v1.mjs?v=2";
 const HOST_ID="hhSmartMatchPinV1";
 const TRANSFER_KEY="hh-smart-match-transfer-v1:m";
 const WORK_TRANSFER_KEY="hh-smart-match-work-transfer-v1:m";
@@ -83,9 +83,8 @@ function workboundFollowing(lock){
  const now=Date.now();
  if(state.item?.id==="monika-home-to-office"&&state.loaded)
   return selectWorkboundOnward(lock,state.elasticInputs.values(),state.item,liveSnapshot(),now,dist);
- // During feed loading/outage only the still-future captured timetable match is available.
- const x=lock.following;
- return x?.mode==="tram"&&["17","19","41"].includes(x.line)&&x.ms>=now?{...x,source:"schedule"}:null;
+ // The old itinerary is not an immediate departure board. Do not replay it on a feed outage.
+ return null;
 }
 function workTransfer(){
  if(!boardingPilot||activeProfile()!=="monika"||document.documentElement.dataset.shoQuietLuxury!=="on")return null;
@@ -388,7 +387,7 @@ function setView({time,note,title,status,link,urgency="unknown",busStopId=null,b
   // Keep the exact boarded bus identity while the recommendation points to the onward tram.
   status="ready";next=followTram;following=null;urgency="unknown";elastic=null;
   time=clock(followTram.ms);note=lock?"Buszon vagy · következő villamos":"Következő villamos";
-  title="Smart Match · Home - Work · "+followTram.line+" · "+time+(followTram.source==="live"?" · BKK élő indulási becslés":" · BKK menetrend, nem élő adat")+" · becsült csatlakozás";
+  title="Smart Match · Home - Work · "+followTram.line+" · "+time+(followTram.source==="live"?" · BKK élő indulási becslés":" · BKK menetrend, nem élő adat")+" · következő indulás, elérhetősége nem igazolt";
   link=FULL+"?profile=m&pinned=1&id=monika-home-to-office";
   card.dataset.temporaryPin="off";
   if(!lock){busStopId=null;busDeparture=null;identity=null;}
