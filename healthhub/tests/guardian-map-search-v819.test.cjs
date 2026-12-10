@@ -178,7 +178,7 @@ test('v824 both real results lists load the SAME final style after older CSS',()
  assert.match(css,/:root\[data-guardian-profile="m"\] #hhSmartHubNativeResultsV803/);
  assert.match(css,/backdrop-filter:blur\(27px\) saturate\(1\.45\)/);
  assert.match(client,/hh-smart-hub-result-tag-v824/);
- assert.match(client,/tag\.textContent='CÍM'/);
+ assert.match(client,/tag\.textContent=item\.source==='favorite'\?'KEDVENC':item\.source==='shared'\?'KÖZÖS':'CÍM'/);
  assert.match(css,/hh-map-search-hit-tag-v823/);
  assert.match(css,/hh-smart-hub-result-tag-v824/);
  assert.match(css,/#guardianMapSearchResultsV819\[hidden\]\{display:none!important\}/);
