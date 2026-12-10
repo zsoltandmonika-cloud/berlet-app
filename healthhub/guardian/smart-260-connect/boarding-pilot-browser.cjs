@@ -579,8 +579,8 @@ async function checkCompact(browser,base){
    const homeArt=await buildingGeometry();
    const homeCaptionFont=await page.locator(".fg-sm-origin-info .fg-sm-data>span").evaluate(e=>{const c=getComputedStyle(e);return {size:c.fontSize,weight:c.fontWeight,family:c.fontFamily}});
 
-   assert.ok(Math.abs(busArt.visibleH-artHeight)<=5,"bus height 71px");
-   assert.ok(Math.abs(homeArt.visibleH-artHeight)<=5&&Math.abs(homeArt.centerY-busArt.centerY)<=1,"home artwork aligned at 71px "+JSON.stringify(homeArt));
+   assert.ok(Math.abs(busArt.visibleH-artHeight)<=1,"bus height 71px");
+   assert.ok(Math.abs(homeArt.visibleH-artHeight)<=1&&Math.abs(homeArt.centerY-busArt.centerY)<=1,"home artwork aligned at 71px "+JSON.stringify(homeArt));
    console.log("HOME-ART-71-PASS",width,JSON.stringify(homeArt));
    for(const [floor,label,file,line] of [["low","Új villamos","tram-modern-generic.webp","17"],["high","Régi villamos","tram-classic-generic.webp","19"],["high","Régi villamos","tram-classic-generic.webp","41"],["","Villamos","tram-modern-generic.webp","41"]]){
     await publish(page,"tram",line,{mode:"bus",line:"260",minutes:15},"m","monika-260",floor);
@@ -607,8 +607,8 @@ async function checkCompact(browser,base){
     const order=await page.evaluate(()=>{const q=s=>document.querySelector(s).getBoundingClientRect();return {origin:q(".fg-sm-destination").x,vehicle:q(".fg-sm-vehicle").x,pill:q(".fg-sm-pill").x,slot:q(".fg-sm-action-slot").x}});
     assert.ok(order.origin<order.vehicle&&order.slot<order.pill,"office left, tram right, original buttons swapped as shown");
 
-    assert.ok(Math.abs(tramArt.visibleH-artHeight)<=5,"tram height 71px");
-    assert.ok(Math.abs(officeArt.visibleH-artHeight)<=5&&Math.abs(officeArt.centerY-tramArt.centerY)<=1,"office artwork aligned at 71px "+JSON.stringify(officeArt));
+    assert.ok(Math.abs(tramArt.visibleH-artHeight)<=1,"tram height 71px");
+    assert.ok(Math.abs(officeArt.visibleH-artHeight)<=1&&Math.abs(officeArt.centerY-tramArt.centerY)<=1,"office artwork aligned at 71px "+JSON.stringify(officeArt));
     assert.equal(await page.locator(".fg-sm-note").textContent(),"","long note not copied into compact footer");
     assert.equal(await page.locator(".hh-smm-note-v1").isVisible(),false);
     assert.equal(await page.locator(".hh-smm-transfer-v2").isVisible(),false);
