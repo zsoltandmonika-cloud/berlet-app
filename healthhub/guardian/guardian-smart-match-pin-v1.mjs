@@ -332,7 +332,7 @@ function considerLocation(){
   if(state.autoId&&Date.now()-state.autoSince>5*60*1000){
    state.autoId=null;state.confirmedZone=null;refresh({force:true});
   }
-  paintSwitch("BE · "+(pair==="family"?"Otthon ↔ Dávidék":"Otthon ↔ Munkahely")+" · nincs egyértelmű friss GPS; kézi séma marad.");
+  paintSwitch("BE · "+(pair==="familyII"?"Otthon ↔ Dávidék II.":pair==="family"?"Otthon ↔ Dávidék":"Otthon ↔ Munkahely")+" · nincs egyértelmű friss GPS; kézi séma marad.");
   return;
  }
  if(state.confirmedZone===choice.zone){
@@ -346,7 +346,7 @@ function considerLocation(){
  if(Date.now()-state.pendingAt<8000||fix.ts<=state.pendingFixTs)return;
  state.pendingZone=null;state.pendingFixTs=0;state.autoId=choice.routeId;
  state.confirmedZone=choice.zone;state.autoSince=Date.now();
- paintSwitch("BE · "+(pair==="family"?"Otthon ↔ Dávidék":"Otthon ↔ Munkahely")+" · automatikus irányváltás");
+ paintSwitch("BE · "+(pair==="familyII"?"Otthon ↔ Dávidék II.":pair==="family"?"Otthon ↔ Dávidék":"Otthon ↔ Munkahely")+" · automatikus irányváltás");
  refresh({force:true});
 }
 
