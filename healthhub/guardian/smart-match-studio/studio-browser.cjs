@@ -20,15 +20,21 @@ async function run(browser,base,device,profile){
  const context=await browser.newContext({viewport:device==="mobile"?{width:412,height:915}:{width:1280,height:800},serviceWorkers:"block"});
  const code=profile==="monika"?"m":"z";
  await context.addInitScript(({now,code})=>{Date.now=()=>now;if(!localStorage.getItem("hh-profile"))localStorage.setItem("hh-profile",code)},{now,code});
+ await context.addInitScript(()=>{localStorage.setItem("hh-guardian-family-auth-v785","mock-session");const c=document.createElement("canvas");c.width=3;c.height=1;const image=c.toDataURL("image/webp");const keys=["home-office","office-home","home-family","family-home","office-party","party-home"];window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:{access_token:"test"}}}),getUser:async()=>({data:{user:{id:"family-test"}}}),stopAutoRefresh(){}},from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:{payload:{version:1,images:Object.fromEntries(keys.map(k=>[k,image]))}}})})})})})}});
  const page=await context.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));
  const url=base+"healthhub/guardian/smart-match-studio/";
  try{
   await page.goto(url+"?profile="+code+"&returnId="+(code==="m"?"monika-260":"zsolt-home-to-david-anna"));
   await page.waitForFunction(()=>document.querySelector("#status").textContent.includes("BKK-forrás ellenőrizve"));
   assert.equal(await page.locator("html").getAttribute("data-profile"),code);
+  await page.waitForFunction(()=>document.querySelector("#centralHeroStatus").textContent.includes("Központi HD képcsomag aktív"));
   assert.equal(await page.locator("#partyPanel").isVisible(),code==="m");
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1));
-  if(code==="m"){assert.equal(await page.locator("#routeHero").getAttribute("data-route"),"office-home");await page.locator("#partyPresets button").first().click();assert.equal(await page.locator("#routeHero").getAttribute("data-route"),"office-party");assert.equal(await page.evaluate(()=>localStorage.getItem("sho-smart-match-studio-library-v1")),null);}
+  assert.equal(await page.locator("#heroTabs button").count(),code==="m"?6:4);
+  assert.ok(await page.locator("#heroTabs").evaluate(el=>el.scrollWidth>el.clientWidth));
+  await page.locator("#heroTabs button").nth(2).click();assert.equal(await page.locator("#routeHero").getAttribute("data-route"),"home-family");
+  await page.locator("#heroTabs button").nth(code==="m"?1:2).click();
+  if(code==="m"){assert.equal(await page.locator("#routeHero").getAttribute("data-route"),"office-home");await page.locator("#partyPresets button").first().click();assert.equal(await page.locator("#routeHero").getAttribute("data-route"),"office-party");await page.locator("#cancel").click();assert.equal(await page.evaluate(()=>localStorage.getItem("sho-smart-match-studio-library-v1")),null);}
   assert.match(await page.locator("#back").getAttribute("href"),/pinned=1/);
   assert.doesNotMatch(await page.locator("#legacyEdit").getAttribute("href"),/pinned=1/);
   await page.locator("#name").fill("Studio teszt");await page.locator("#origin").fill("Otthon");await page.locator("#destination").fill("Bécsi út");
