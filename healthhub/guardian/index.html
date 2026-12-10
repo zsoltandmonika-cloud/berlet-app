@@ -890,9 +890,15 @@ html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"][data-ql-fam
  html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"][data-ql-family-ready="on"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"] .guardian-hero>#guardianTrioV845:has(#guardianSmartMatchMicroV1[data-symmetric="on"]){grid-template-rows:180px repeat(2,var(--sho-quick-unit-height))!important}
 }
 
+/* Landscape touch tablets: use the same symmetric artwork track as the phone.
+   Keep the existing 68px tablet status tiles and leave desktop/mode logic alone. */
+@media (min-width:601px) and (min-height:500px) and (orientation:landscape) and (pointer:coarse){
+ html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"][data-ql-family-ready="on"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"] .guardian-hero>#guardianTrioV845:has(#guardianSmartMatchMicroV1[data-symmetric="on"]){grid-template-rows:180px repeat(2,68px)!important}
+}
+
 /* Frame v4: reclaim internal space, preserve the existing 180px outer hero.
    Bus gets full image frame; tram uses slightly smaller artwork in the same frame. */
-@media(max-width:600px){
+@media(max-width:600px), (min-width:601px) and (min-height:500px) and (orientation:landscape) and (pointer:coarse){
  html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"][data-ql-family-ready="on"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"] .guardian-hero>#guardianTrioV845>#guardianDevicePackLogoV1054:has(>#guardianSmartMatchMicroV1[data-symmetric="on"])>#qlGuardianBrand{flex:0 0 30px!important;min-height:30px!important;height:30px!important;padding-top:0!important;padding-bottom:0!important}
  html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"][data-ql-family-ready="on"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"] .guardian-hero>#guardianTrioV845>#guardianDevicePackLogoV1054:has(>#guardianSmartMatchMicroV1[data-symmetric="on"])>#qlGuardianBrand>#qlGuardianSettings{top:1px!important}
  #guardianSmartMatchMicroV1>.fg-sm-symmetric-v1:not([hidden]){padding:0 8px;grid-template-rows:14px 25px minmax(0,1fr) 17px;gap:1px}
@@ -919,7 +925,7 @@ html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"][data-ql-fam
 
 /* Unified artwork v7: 71px visible-height target, same top edge and caption row.
    The building uses the complete right column; departure text sits below it. */
-@media(max-width:600px){
+@media(max-width:600px), (min-width:601px) and (min-height:500px) and (orientation:landscape) and (pointer:coarse){
  #guardianSmartMatchMicroV1>.fg-sm-symmetric-v1:is([data-mode="bus"],[data-mode="tram"]) .fg-sm-vehicle-images img{transform:none}
  #guardianSmartMatchMicroV1>.fg-sm-symmetric-v1:not([hidden]) .fg-sm-destination{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) 14px;gap:0;padding:0;align-items:stretch}
  #guardianSmartMatchMicroV1>.fg-sm-symmetric-v1:not([hidden]) .fg-sm-destination .fg-sm-data{display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;min-width:0}
