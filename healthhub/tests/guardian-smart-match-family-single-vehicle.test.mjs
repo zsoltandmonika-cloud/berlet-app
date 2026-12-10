@@ -67,3 +67,21 @@ test("Missing stop or unverified feed never creates a departure",()=>{
  assert.throws(()=>familyDepartureRows(feed,{...leg,from:"nonexistent"},now));
  assert.equal(nextFamilyVehicle([],null,now),null);
 });
+
+test("Committed official BKK snapshots support every single stage in both directions",async()=>{
+ const fs=await import("node:fs");
+ const base=new URL("../../sh9/smart-travel/lena-native/bkk/data/",import.meta.url);
+ const main=JSON.parse(fs.readFileSync(new URL("bkk-selected-routes-v1106.json",base),"utf8"));
+ const ring=JSON.parse(fs.readFileSync(new URL("bkk-family-46-v1.json",base),"utf8"));
+ const at=Math.max(Date.parse(main.generatedAt),Date.parse(ring.generatedAt));
+ for(const item of items.slice(0,2))for(let stage=0;stage<3;stage++){
+  const leg=familyLeg(item,{stage});
+  const rows=familyDepartureRows(leg.feed==="ring"?ring:main,leg,at);
+  const next=nextFamilyVehicle(rows,null,at);
+  assert.ok(next,item.id+" stage "+stage+" requires an official departure");
+  assert.ok(leg.lines.includes(next.line));
+  assert.equal(next.mode,leg.mode);
+  assert.equal(next.source,"schedule");
+  console.log("FAMILY-OFFICIAL-FEED-PASS",item.id,stage,next.line,leg.from,leg.to);
+ }
+});
