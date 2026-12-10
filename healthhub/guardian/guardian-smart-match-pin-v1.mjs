@@ -568,7 +568,7 @@ function renderFamilyPin({force=false}={}){
  const now=Date.now(),p=readFamilyProgress(item),leg=familyLeg(item,p);
  if(!leg){paintFamily(item,p,null);return true}
  const scope=familyScope(item,p,now);
- if(familyCache?.scope===scope&&(!force||now-familyCache.at<(familyCache.error?30000:4*3600000))){
+ if(familyCache?.scope===scope&&now-familyCache.at<(familyCache.error?30000:4*3600000)){
   paintFamily(item,p,nextFamilyVehicle(familyCache.rows,liveSnapshot(),now),false,familyCache.error);return true;
  }
  paintFamily(item,p,null,true);
@@ -829,11 +829,12 @@ function refresh({force=false}={}){
    link:z?FULL+"?profile=z":FULL});
   return;
  }
+ const previous=state.item;
  const change=state.id!==item.id||JSON.stringify(state.item)!==JSON.stringify(item);
  state.item=item;state.id=item.id;
  if(change){
   familyCache=null;familyRequest=null;
-  if(!familyRoute(item))try{sessionStorage.removeItem(FAMILY_KEY+familyProfile(item))}catch(_){}
+  if(!familyRoute(item)||(previous?.profile===item.profile&&previous.id!==item.id))try{sessionStorage.removeItem(FAMILY_KEY+familyProfile(item))}catch(_){}
   state.entries=[];state.loaded=null;state.retainedDeparture=null;state.elasticInputs=new Map();
   // The pinned direction and link must be correct immediately, before the
   // old/new BKK feed returns, including while another route is loading.
