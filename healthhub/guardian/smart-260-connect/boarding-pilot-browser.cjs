@@ -372,6 +372,53 @@ async function checkFamily(browser,base,device,profile){
   console.log("FAMILY-SINGLE-VEHICLE-PASS",device,profile,"both directions, immediate next, dynamic replacement, explicit reset");
  }finally{await context.close()}
 }
+async function checkFamilyII(browser,base,device,profile){
+ const context=await browser.newContext({viewport:device==="mobile"?{width:412,height:915}:{width:1280,height:800},serviceWorkers:"block"});
+ await setup(context,base);
+ // Only replace the transport adapter. Production pin, profile, route registry,
+ // sequence, current clock, prediction selector and real UI remain in use.
+ await context.route("**/smart-match-family-ii-shards-v1.mjs*",r=>r.fulfill({contentType:"text/javascript",body:
+  "export async function readFamilyIIRows(leg){const line=leg.lines[0],mode=leg.mode,stopId=leg.from;return [Date.parse('2026-12-09T06:48:00Z'),Date.parse('2026-12-09T06:55:00Z'),Date.parse('2026-12-09T07:05:00Z')].map(scheduledMs=>({line,mode,stopId,scheduledMs}))}"}));
+ const page=await context.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));
+ const prefix=profile==="m"?"family":"zsolt",out=prefix+"-home-to-david-anna-ii",back=prefix+"-david-anna-to-home-ii",key="hh-smart-match-family-stage-v1:"+profile;
+ await context.addInitScript(({profile,out,back})=>{
+  const owner=profile==="m"?"monika":"zsolt";
+  const items=[{id:out,reverseId:back,profile:owner,title:"Home → Dávid & Anna II.",targetRoute:"tram:2B",multiLegDraft:true},{id:back,reverseId:out,profile:owner,title:"Dávid & Anna → Home II.",targetRoute:"260",multiLegDraft:true}];
+  if(!localStorage.getItem("sh9-smart-match-templates-v1-"+profile)){
+   localStorage.setItem("sh9-smart-match-templates-v1-"+profile,JSON.stringify(items));
+   localStorage.setItem("sh9-smart-match-active-pin-v1-"+profile,out);
+  }
+  localStorage.setItem("sh9-smart-location-switch-v1-m","off");
+ },{profile,out,back});
+ const url=base+"healthhub/guardian/tests/boarding-fixture?fixture=native&profile="+profile;
+ const pin=page.locator("#hhSmartMatchPinV1"),button=page.locator("#qlSmartMatchBoardingPreviewV1");
+ const wait=async(line,stage,onboard)=>{await page.waitForFunction(({line,stage,onboard})=>{const e=document.getElementById("hhSmartMatchPinV1"),b=document.getElementById("qlSmartMatchBoardingPreviewV1");return e?.dataset.nextVehicleLine===line&&e.dataset.familyStage===String(stage)&&e.dataset.familyOnboard===(onboard?"on":"")&&b?.getAttribute("aria-pressed")===String(onboard)},{line,stage,onboard});};
+ async function run(lines){
+  await wait(lines[0],0,false);
+  for(let i=0;i<3;i++){
+   await button.click();await wait(lines[Math.min(i+1,2)],i+1,true);
+   if(i===0){
+    await page.evaluate(()=>{window.__clock+=2*60000;window.dispatchEvent(new Event("hh-smart-match-predictions-updated-v1"))});
+    await page.waitForFunction(()=>document.getElementById("hhSmartMatchPinV1")?.dataset.nextVehicleTime==="07:55");
+   }
+   await button.click();
+   if(i<2)await wait(lines[i+1],i+1,false);
+  }
+  await page.waitForFunction(()=>{const e=document.getElementById("hhSmartMatchPinV1");return e?.dataset.familyStage==="3"&&e.dataset.familyOnboard===""&&e.dataset.nextVehicleLine===""});
+ }
+ try{
+  await page.goto(url);await run(["260","1","2B"]);
+  await page.evaluate(()=>{window.__clock=Date.parse("2026-12-09T06:47:00Z");window.dispatchEvent(new Event("hh-smart-match-quick-reverse-v1"))});
+  await run(["2B","1","260"]);
+  assert.equal(await pin.getAttribute("data-family-route"),back);
+  await page.reload();await wait("2B",0,false);
+  assert.equal(await page.evaluate(k=>sessionStorage.getItem(k),key),null);
+  await button.click();await wait("1",1,true);
+  await page.reload();await wait("2B",0,false);
+  assert.deepEqual(errors,[]);
+  console.log("FAMILY-II-SINGLE-VEHICLE-PASS",device,profile,"260 / 1 / 2B, reverse, dynamic time, reset");
+ }finally{await context.close()}
+}
 async function checkCompact(browser,base){
  for(const [width,height,touch=true] of [[412,915],[360,800],[1024,600],[1280,800],[960,450],[900,460,false],[1200,480],[800,1280],[768,1024]]){
   const portraitTablet=width>600&&height>width,heroHeight=portraitTablet?200:180,artHeight=portraitTablet?91:71;
@@ -538,6 +585,7 @@ async function checkCompact(browser,base){
   browser=await chromium.launch({executablePath:process.env.CHROME_PATH||undefined,headless:true,args:["--no-sandbox"]});
   for(const device of ["desktop","mobile"])await check(browser,base,device);
   for(const device of ["desktop","mobile"])for(const profile of ["m","z"])await checkFamily(browser,base,device,profile);
+  for(const device of ["desktop","mobile"])for(const profile of ["m","z"])await checkFamilyII(browser,base,device,profile);
   await checkCompact(browser,base);
  }finally{if(browser)await browser.close();server.close()}
 })().catch(e=>{console.error(e.stack||e);process.exitCode=1});
