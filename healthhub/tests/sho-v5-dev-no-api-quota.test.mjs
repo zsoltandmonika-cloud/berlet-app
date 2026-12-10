@@ -32,9 +32,10 @@ test("DEV: preserve accounting while disabling ALL application daily/monthly cap
 });
 test("DEV: visible test UI clearly states cost, user confirmation and no quotas",()=>{
  assert.match(html,/Nincs SHO-s napi kvóta/);
- assert.match(html,/V5 Google Routes API/);
+ assert.match(html,/value="google_api_v5"/);
+ assert.match(html,/id="st22V5CostNote"[^>]*>[^<]*közvetlen Google Routes API-hívást indít[^<]*díjköteles lehet[^<]*Nincs SHO-s napi kvóta[^<]*API-kéréseket naplózzuk/);
  assert.doesNotMatch(html,/max\. 1 kérés|legfeljebb 1 Google Routes-hívás naponta|2026\. november 12-én/);
- assert.match(html,/v=2-brands-ticket-timeline/);
+ assert.match(html,/v=1150-real-maps-fallback/);
  assert.match(browser,/development_usage_accounting_unavailable/);
  assert.doesNotMatch(browser,/daily_one_run_or_quota_exceeded/);
  assert.doesNotMatch(html,/st22V5ApiConsent|st22V5ApiDiagnose|st22V5ApiSearch/);
