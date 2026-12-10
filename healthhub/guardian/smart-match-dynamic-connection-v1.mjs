@@ -60,11 +60,16 @@ export function selectHomeboundOnward(entries,inputs,cfg,lock,snapshot,now){
   if(e.dir!=="home"||!Number.isSafeInteger(e.displayMs))continue;
   const p=matchElasticPrediction(e,snapshot,now),ms=p?.predictedMs??e.displayMs;
   if(ms<now)continue;
-  const passed=Array.isArray(snapshot?.vehicleProgress)&&snapshot.vehicleProgress.some(v=>v?.routeKey==="bus:260"&&norm(v.stopId)===norm(e.stopId)&&
-   Math.abs(v.scheduledMs-e.displayMs)<=30000&&v.progress==="passed"&&Number.isSafeInteger(v.observedMs)&&v.observedMs<=now+10000&&now-v.observedMs<90000&&(!p||v.observedMs>=p.predictedMs));
-  if(passed)continue;
+  const observations=snapshot?.schemaVersion===1&&snapshot.source==="BKK Zrt., CC BY 4.0"&&Array.isArray(snapshot.vehicleProgress)&&snapshot.vehicleProgress.length<=400?
+   snapshot.vehicleProgress.filter(v=>v?.routeKey==="bus:260"&&norm(v.stopId)===norm(e.stopId)&&
+    Number.isSafeInteger(v.scheduledMs)&&Math.abs(v.scheduledMs-e.displayMs)<=30000&&
+    typeof v.tripId==="string"&&v.tripId.length>0&&typeof v.vehicleId==="string"&&v.vehicleId.length>0&&
+    ["approaching","passed"].includes(v.progress)&&Number.isSafeInteger(v.observedMs)&&v.observedMs<=now+10000&&now-v.observedMs<90000):[];
+  if(observations.length===1&&observations[0].progress==="passed"&&(!p||observations[0].observedMs>=p.predictedMs))continue;
   if(current){
-   const f=feeders.filter(x=>x.line===current.line&&x.departMs===current.departMs&&norm(x.boardingId)===norm(e.stopId));
+   const actual=feeders.filter(x=>x.line===current.line&&x.departMs===current.departMs);
+   const f=actual.filter(x=>norm(x.boardingId)===norm(e.stopId));
+   if(actual.length&&!f.length)continue;
    if(f.length){
     const earliest=Math.max(...f.map(x=>{
      const live=onwardPrediction("tram:"+x.line,x.startId,x.departMs,snapshot,now);
