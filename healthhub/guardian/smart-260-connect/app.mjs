@@ -199,8 +199,8 @@ function safeLoad(){
 }
 // v1140: user-triggered real-search handoff, not an invented GTFS timetable.
 function searchFamilyJourney(item){
- const forward=/^(family-home-to-david-anna|zsolt-home-to-david-anna)$/.test(item?.id||"");
- const reverse=/^(family-david-anna-to-home|zsolt-david-anna-to-home)$/.test(item?.id||"");
+ const forward=/^(family-home-to-david-anna|zsolt-home-to-david-anna)(?:-ii)?$/.test(item?.id||"");
+ const reverse=/^(family-david-anna-to-home|zsolt-david-anna-to-home)(?:-ii)?$/.test(item?.id||"");
  if(!forward&&!reverse){toast("Ez nem a Dávidék családi útvonalpár.");return}
  const packet={schema:"sh9.smart-trip.family-handoff/1",profile:PROFILE==="monika"?"m":"z",
   from:forward?"Otthon":"Dávid & Anna Otthona",
@@ -242,7 +242,7 @@ function shortTitle(item){
   if(/morgan stanley/i.test(name))return "Morgan Stanley";
   return name||fallback;
  };
- return summarize(item.originLabel,"Indulás")+" → "+summarize(item.destinationLabel,"Cél");
+ return summarize(item.originLabel,"Indulás")+" → "+summarize(item.destinationLabel,"Cél")+(familyRoute(item)&&item.id.endsWith("-ii")?" II.":"");
 }
 function updateTitle(item){
  $("headingFull").textContent=displayName(item);
