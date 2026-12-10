@@ -62,7 +62,7 @@ jobs:
                     await page.evaluate(()=>{
                       const sheet=[...document.styleSheets].find(s=>s.href?.includes('main-v9.css?v=17-mobile-info-offset'));
                       if(!sheet)throw Error('Production versioned stylesheet not loaded');
-                      const i=[...sheet.cssRules].findIndex(r=>r.cssText.includes('minmax(23.2px, max-content)')&&r.cssText.includes('translateY(4px)'));
+                      const i=[...sheet.cssRules].findIndex(r=>r.cssText.includes('#dateHeading')&&r.cssText.includes('translateY(4px)'));
                       if(i<0)throw Error('Offset rule missing from loaded stylesheet');
                       sheet.deleteRule(i);
                     });
