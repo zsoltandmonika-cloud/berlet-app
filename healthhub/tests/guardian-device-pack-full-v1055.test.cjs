@@ -14,7 +14,7 @@ test('v1055 is a separate opt-in preview; v1052, v1053 and v1054 survive',()=>{
  assert.match(html,/dataset\.hhDevicePackFullV1055="on"/);
  assert.match(js,/hhDevicePackFullV1055!=='on'/);
  assert.match(html,/guardian-device-pack-full-v1055\.css\?v=1055-full-height-preview/);
- assert.match(html,/guardian-device-pack-full-v1055\.js\?v=1055-logo-and-icons/);
+ assert.match(html,/guardian-device-pack-full-v1055\.js\?v=1055-original-only/);
  assert.match(html,/guardian-device-pack-tall-v1054\.js\?v=1054-brand-header/);
  assert.match(html,/guardian-device-pack-preview-v1053\.js\?v=(?:1053-optin-preview|1058-bluetooth-blue|1060-verified-network-detail)/);
 });
@@ -51,11 +51,11 @@ test('old hero logo gets visual concealment in preview only while asset remains 
 });
 
 test('preview header enhancement is idempotent and inert for default and older previews',()=>{
- function scene(active){
+ function scene(active,quiet=false,transit=false){
   const header={dataset:{},attrs:{},
    setAttribute(k,v){this.attrs[k]=v},
    removeAttribute(k){delete this.attrs[k]}};
-  const d={documentElement:{dataset:active?{hhDevicePackFullV1055:'on'}:{}},
+  const d={documentElement:{dataset:{...(active?{hhDevicePackFullV1055:'on'}:{}),...(quiet?{shoQuietLuxury:'on'}:{}),...(transit?{sh9Transit:'on'}:{})}},
    readyState:'complete',getElementById(id){return id==='guardianDevicePackLogoV1054'?header:null}};
   const w={};
   vm.runInNewContext(js,{window:w,document:d});
@@ -71,6 +71,8 @@ test('preview header enhancement is idempotent and inert for default and older p
  assert.equal(on.header.attrs.role,'img');
  assert.equal(on.header.attrs['aria-label'],'HealthHub Family Guard');
  assert.equal(on.header.dataset.brandV1055,'ready');
+ assert.equal(scene(true,true).first,'','Quiet Luxury must not recreate the retired logo layer');
+ assert.match(scene(true,true,true).first,/fg-shield-v1055/,'Transit retains its original branding');
 });
 
 test('no new network calls, GPS, Android permissions, OTA installs or source data changes',()=>{
