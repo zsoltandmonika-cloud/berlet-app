@@ -102,7 +102,7 @@ export function familyIITemplates(profile){
    originLabel,destinationLabel,originFavoriteSlot:i?7:0,destinationFavoriteSlot:i?0:7,
    originStop:first.from,transferStop:first.to,targetStop:last.from,targetRoute:key(last),targetRoutes:[key(last)],
    targetAfterStop:last.to,destinationTransitStop:last.to,targetHeadsign:last.headsign,feederRoutes:legs.slice(0,2).map(key),
-   startHour:0,endHour:24,originWalkMin:i?7:5,originSafetyMin:2,transferWalkMin:5,transferSafetyMin:2,maxWaitMin:6,maxTransferMeters:350,
+   startHour:6,endHour:22,originWalkMin:i?7:5,originSafetyMin:2,transferWalkMin:5,transferSafetyMin:2,maxWaitMin:6,maxTransferMeters:350,
    destinationWalkMin:i?5:7,routeSource:"BKK official full route/day shards",
    flowSteps:[{role:"origin",label:originLabel,detail:first.from},...legs.map(l=>({role:l.mode,label:l.lines[0],detail:l.from+" → "+l.to})),{role:"destination",label:destinationLabel,detail:last.to}]};
  });
