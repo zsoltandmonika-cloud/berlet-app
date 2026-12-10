@@ -35,7 +35,7 @@ test('v837 verified Monika native fix recenters Monika view without starting GPS
  const n=sample('monika','HH One Native GPS',3000);
  const w={
   localStorage:{getItem(k){return store[k]||null}},
-  document:null,
+  document:null,navigator:{userAgent:'Android 16'},
   HH_GOLDEN_AVATARS_V529:{m:'m.jpg',z:'z.jpg'},
   HH_GUARDIAN_V761:{
    map:{getZoom(){return 15},easeTo(v){mapMoves.push(v)}},
@@ -45,9 +45,9 @@ test('v837 verified Monika native fix recenters Monika view without starting GPS
   },
   HH_GUARDIAN_LIVE_V785:{
    authenticated:true,familyAuthorized:true,boundProfile:'monika',
-   getClient(){return {from(){return {select(){return this},eq(k,v){lookups.push(v);return this},maybeSingle:async()=>({data:null,error:null})}}}}
+   getClient(){return {from(){return {select(){return this},eq(){assert.fail('Supabase GPS read forbidden')},maybeSingle:async()=>({data:null,error:null})}}}}
   },
-  HH_GUARDIAN_NATIVE_V156:{connected(){return true},read:async(k)=>({status:'ok',data:k==='monika'?n:null})},
+  HH_GUARDIAN_GPS_ROUTER_V1177:{connected(){return true},read:async(k)=>{lookups.push(k);return {status:'ok',data:k==='monika'?n:null}}},
   maplibregl:{Marker:class{
    constructor({element}){this.el=element}
    setLngLat(p){this.p=p;markerPositions.push(p);return this}
@@ -60,7 +60,7 @@ test('v837 verified Monika native fix recenters Monika view without starting GPS
  };
  const d={readyState:'complete',hidden:false,
   getElementById(k){return dom[k]||(dom[k]={textContent:'',addEventListener(){}})},
-  createElement(){return {className:'',setAttribute(){},append(){},appendChild(){}} },
+  createElement(){return {className:'',dataset:{},setAttribute(){},append(){},appendChild(){},addEventListener(){}} },
   addEventListener(k,fn){events['doc:'+k]=fn}};
  w.document=d;
  vm.runInNewContext(read('guardian-profile-follow-v837.js'),{window:w,Date,Number,Math,Promise,Object});
@@ -91,16 +91,17 @@ test('v837 verified Monika native fix recenters Monika view without starting GPS
 test('v837 adds only read-only follow and keeps the approved Family Guard design',()=>{
  const html=read('index.html'),js=read('guardian.js'),
   src=read('guardian-profile-follow-v837.js'),css=read('guardian-profile-follow-v837.css');
- assert.match(html,/guardian-profile-follow-v837\.js\?v=837-selected-own-live/);
- assert.match(html,/guardian-profile-follow-v837\.css\?v=837-selected-profile-pin/);
+ assert.match(html,/guardian-profile-follow-v837\.js\?v=1181-stable-selected&native=156&router=1177&owner=v1174&last-known=1196/);
+ assert.match(html,/guardian-profile-follow-v837\.css\?v=1181-stale-portrait-label/);
  assert.ok(html.indexOf('guardian-profile-follow-v837.js')>html.indexOf('guardian-live-v785.js'));
  assert.match(html,/guardian-attribution-dot-v834\.css/);
  assert.match(html,/guardian-zoom-center-v835\.css/);
  assert.match(html,/guardian-origin-search-v836\.js/);
- assert.match(js,/remote\?\.requestFollow\(\)/);
- assert.match(js,/remote\?\.preventWrongDeviceGps\(\)/);
+ assert.match(js,/remote\?\.requestFollow(?:\?\.)?\(\)/);
+ assert.match(js,/remote\?\.preventWrongDeviceGps(?:\?\.)?\(\)/);
  assert.match(js,/setRemoteMarkerPreferred/);
- assert.match(src,/getClient\?\.\(\)/);
+ assert.match(src,/const dbRead=Promise\.resolve\(\{data:null,error:null\}\)/);
+ assert.doesNotMatch(src,/readSharedLocation\(|\.from\('hh_guardian_live_locations'\)/);
  assert.match(src,/relay\.read\(k\)/);
  assert.match(src,/follow_map===true/);
  assert.match(css,/\.hh-guardian-local-superseded-v837/);
@@ -124,7 +125,7 @@ test('v838 GPS family portraits sit above map pins without altering Follow or UX
  assert.match(css,/z-index:82!important/);
  assert.match(css,/\.guardian-position\.hh-guardian-local-superseded-v837/);
  assert.match(accepted,/display:none!important/,'previous superseded-browser-marker remains hidden');
- assert.match(guardian,/className='guardian-position'/);
+ assert.match(guardian,/className='guardian-position guardian-own-position-v862'/);
  assert.match(live,/className='guardian-position guardian-peer-position'/);
  assert.match(own,/className='guardian-position guardian-selected-profile-position-v837'/);
  assert.doesNotMatch(css,/\.map-follow|\.map-3d|\.map-family|maplibregl-ctrl|#guardianMapSearch|#guardianMapOrigin|#guardianHHNav|guardian-hero/);
@@ -145,6 +146,7 @@ test('v839 local/native handoff is atomic: never render two Zsolt portraits',asy
   HH_GUARDIAN_V761:{
    map:{getZoom(){return 15},easeTo(x){moves.push(x)}},
    get lastGpsFixAt(){return localTime},
+   get latestOwnBrowserFix(){return localTime?{timestamp:localTime,coords:{accuracy:16}}:null},
    getLocationSettings(){return {follow_map:true}},
    setRemoteMarkerPreferred(on){flags.push(on)}
   },
@@ -153,7 +155,7 @@ test('v839 local/native handoff is atomic: never render two Zsolt portraits',asy
    getClient(){return {from(){return {select(){return this},eq(){return this},
     async maybeSingle(){return {data:null,error:null}}}}}}
   },
-  HH_GUARDIAN_NATIVE_V156:{connected(){return true},async read(){return {status:'ok',data:native}}},
+  HH_GUARDIAN_GPS_ROUTER_V1177:{connected(){return true},async read(){return {status:'ok',data:native}}},
   maplibregl:{Marker:class{
    constructor({element}){this.element=element;made.push(this)}
    setLngLat(x){this.pos=x;return this}
@@ -165,13 +167,13 @@ test('v839 local/native handoff is atomic: never render two Zsolt portraits',asy
  };
  const d={hidden:false,readyState:'complete',
   getElementById(k){return holder[k]||(holder[k]={textContent:'',addEventListener(){}})},
-  createElement(){return {className:'',setAttribute(){},append(){},appendChild(){}} },
+  createElement(){return {className:'',dataset:{},setAttribute(){},append(){},appendChild(){},addEventListener(){}} },
   addEventListener(){}};
  w.document=d;
  vm.runInNewContext(read('guardian-profile-follow-v837.js'),{window:w,Date,Number,Math,Promise,Object});
  const mod=w.HH_GUARDIAN_PROFILE_FOLLOW_V837;
  for(let n=0;n<3;n++)await new Promise(setImmediate);
- assert.equal(mod.revision,'839');
+ assert.equal(mod.revision,'863');
  assert.equal(made.length,1,'one remote portrait after first read');
  assert.equal(removed.length,0);
  assert.equal(flags.at(-1),true);
@@ -212,14 +214,13 @@ test('v839 profile switch during pending GPS read refetches the new owner and fo
   HH_GUARDIAN_LIVE_V785:{
    authenticated:true,familyAuthorized:true,boundProfile:'monika',
    getClient(){return {from(){return {select(){return this},
-    eq(field,k){lookup.push(k);return this},
-    maybeSingle(){if(first){first=false;return new Promise(resolve=>{pending=resolve})}
-     return Promise.resolve({data:null,error:null})}
+    eq(){assert.fail('Supabase GPS read forbidden')},
+    maybeSingle(){assert.fail('Supabase GPS read forbidden')}
    }}}}
   },
-  HH_GUARDIAN_NATIVE_V156:{
+  HH_GUARDIAN_GPS_ROUTER_V1177:{
    connected(){return true},
-   async read(k){return {status:'ok',data:k==='monika'?posM:posZ}}
+   async read(k){lookup.push(k);if(first){first=false;return new Promise(resolve=>{pending=resolve})}return {status:'ok',data:k==='monika'?posM:posZ}}
   },
   maplibregl:{Marker:class{
    constructor({element}){this.el=element;created.push(this)}
@@ -231,16 +232,17 @@ test('v839 profile switch during pending GPS read refetches the new owner and fo
  };
  const d={readyState:'complete',hidden:false,
   getElementById(){return {addEventListener(){},textContent:''}},
-  createElement(){return {className:'',setAttribute(){},append(){},appendChild(){}}},
+  createElement(){return {className:'',dataset:{},setAttribute(){},append(){},appendChild(){},addEventListener(){}}},
   addEventListener(){}};
  w.document=d;
  vm.runInNewContext(read('guardian-profile-follow-v837.js'),{window:w,Date,Number,Math,Promise,Object});
  const api=w.HH_GUARDIAN_PROFILE_FOLLOW_V837;
+ await Promise.resolve();
  assert.deepEqual(lookup,['monika']);
  store['hh-profile']='z';
  events.storage({key:'hh-profile'});
  assert.equal(api.ready,false);
- pending({data:null,error:null});
+ pending({status:'ok',data:posM});
  for(let n=0;n<8;n++)await new Promise(setImmediate);
  assert.deepEqual(lookup,['monika','zsolt'],'queued refresh must use new active profile');
  assert.equal(created.length,1,'only the NEW profile gets a portrait');
@@ -253,16 +255,16 @@ test('v839 profile switch during pending GPS read refetches the new owner and fo
 test('v839 keeps automatic follow and single-marker handoff limited to GPS JS without visual regressions',()=>{
  const html=read('index.html'),guardian=read('guardian.js'),
    controller=read('guardian-profile-follow-v837.js');
- assert.match(html,/guardian\.js\?v=813-default-follow-3d-family[^"]*&handoff=839/);
- assert.match(html,/guardian-profile-follow-v837\.js\?v=837-selected-own-live&handoff=839/);
+ assert.match(html,/guardian\.js\?v=1171-cross-profile-owner-preservation[^"]*&handoff=839/);
+ assert.match(html,/guardian-profile-follow-v837\.js\?v=1181-stable-selected&native=156&router=1177&owner=v1174&last-known=1196/);
  assert.match(guardian,/remote\?\.onLocalGpsFix\?\.\(\)/);
  assert.match(guardian,/setRemoteMarkerPreferred\(remotePreferred\)/);
  assert.match(guardian,/hh-guardian-map-ready-v839/);
  assert.match(controller,/rerun=true/);
  assert.match(controller,/if\(rerun\)\{rerun=false;w\.setTimeout\?\.\(refresh,0\)\}/);
- assert.match(controller,/if\(!current\(\)\)\{if\(marker\)clearMarker\(\);return false\}/);
+ assert.match(controller,/if\(!current\(\)\)\{[\s\S]*?if\(marker&&\(!lastKnownVisible\|\|!retainLastKnown\(selected\(\),[^)]*\)\)\)clearMarker\(\);[\s\S]*?return false;/);
  assert.match(controller,/hh-guardian-map-ready-v839/);
- assert.match(controller,/revision:'839'/);
+ assert.match(controller,/revision:'863'/);
  assert.match(html,/guardian-profile-foreground-v838\.css/);
  assert.match(html,/guardian-attribution-dot-v834\.css/);
  assert.match(html,/guardian-zoom-center-v835\.css/);
@@ -296,13 +298,13 @@ test('v850 measured GPS speed is shown only for fresh, valid, accurate owner fix
  assert.equal(follow.speedState(true,Infinity).visible,false);
  assert.equal(follow.speedState(true,'20').visible,false);
  assert.equal(follow.speedState(true,12.6).rounded,13);
- assert.equal(follow.speedVersion,'850');
+ assert.equal(follow.speedVersion,'862');
 });
 test('v850 premium speed bubble exists only by followed photo; no cloned figure or location permissions',()=>{
  const html=read('index.html'),css=read('guardian-speed-glass-v850.css'),
   code=read('guardian-profile-follow-v837.js');
  assert.match(html,/guardian-speed-glass-v850\.css\?v=851-attached-name-dropdown/);
- assert.match(html,/guardian-profile-follow-v837\.js\?v=837-selected-own-live&handoff=839&speed=851/);
+ assert.match(html,/guardian-profile-follow-v837\.js\?v=1181-stable-selected&native=156&router=1177&owner=v1174&last-known=1196/);
  assert.match(css,/#guardianMap \.guardian-selected-profile-position-v837/);
  assert.match(css,/\[data-guardian-person="m"\]/);
  assert.match(css,/--hh-speed-glass-a:rgba\(226,105,201/);
@@ -314,18 +316,19 @@ test('v850 premium speed bubble exists only by followed photo; no cloned figure 
  assert.match(css,/pointer-events:none!important/);
  assert.doesNotMatch(css,/#guardianHHNav|guardian-hero|\.map-follow|\.map-3d|\.map-family/);
  assert.match(code,/className='hh-guardian-speed-glass-v850'/);
- assert.match(code,/label\.append\(name,speed\)/);
+ assert.match(code,/label\.append\(name,transit,speed,details\)/);
  assert.match(code,/el\.append\(photo,label\)/);
  assert.match(css,/top:calc\(100% - 24px\)/,'speed grows BELOW existing name');
  assert.match(css,/height:19px!important/);
  assert.match(code,/relay\.read\(k\)/);
- assert.match(code,/\.select\('profile_key,latitude,longitude,accuracy_m,updated_at,speed_kmh'\)/);
+ assert.match(code,/const dbRead=Promise\.resolve\(\{data:null,error:null\}\)/);
+ assert.doesNotMatch(code,/readSharedLocation\(|\.from\('hh_guardian_live_locations'\)/);
  assert.doesNotMatch(code,/geolocation\.getCurrentPosition|navigator\.geolocation|\.upsert\(|\.upload\(|\.delete\(|setItem\(/);
 });
 test('v850 follows Monika with a real dropdown speed chip and hides it below 4 km/h',async()=>{
  const events={},markers=[],removed=[],nodes=[],store={'hh-profile':'m'};
  let real={...sample('monika','HH One Native GPS',1000),speed_kmh:12.2};
- const mk=(tag)=>{const el={tag,className:'',textContent:'',attrs:{},children:[],
+ const mk=(tag)=>{const el={tag,className:'',textContent:'',attrs:{},dataset:{},children:[],
   setAttribute(k,v){this.attrs[k]=v},append(...x){this.children.push(...x)},
   appendChild(x){this.children.push(x)},addEventListener(){}};nodes.push(el);return el};
  const doc={readyState:'complete',hidden:false,
@@ -340,7 +343,7 @@ test('v850 follows Monika with a real dropdown speed chip and hides it below 4 k
   HH_GUARDIAN_LIVE_V785:{authenticated:true,familyAuthorized:true,boundProfile:'monika',
    getClient(){return {from(){return {select(){return this},eq(){return this},
     async maybeSingle(){return {data:null,error:null}}}}}}},
-  HH_GUARDIAN_NATIVE_V156:{connected(){return true},async read(k){
+  HH_GUARDIAN_GPS_ROUTER_V1177:{connected(){return true},async read(k){
     return {status:'ok',data:k==='monika'?real:null}}},
   maplibregl:{Marker:class{
    constructor({element}){this.element=element;markers.push(this)}
