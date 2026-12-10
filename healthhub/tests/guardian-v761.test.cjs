@@ -940,7 +940,7 @@ test('v790 BKK Transit preserves approved Guardian design and offers 260/17/19 s
   else assert.match(page,/guardian-transit-v790\.js\?v=790-bkk-static-gtfs/);
   assert.match(page,/guardian-transit-v790\.css\?v=790-bkk-route-choices/);
   assert.match(page,/BKK Zrt., CC BY 4\.0/);
-  if(page===other)assert.match(page,/ÉLŐ járműjelölők/);
+  if(page===other)assert.match(page,/ellenőrzött élő járműjelzések, ha elérhetők/);
   else assert.match(page,/nem élő busz-/);
   assert.match(page,/<section class="intro guardian-hero"/,'do not remove existing Family Guard Hero');
  }
@@ -1061,7 +1061,7 @@ test('v795 live pilot has visible status before route selectors and detects load
  assert.match(pilot,/holder\.prepend\(bar\)/);
  assert.match(pilot,/BKK élő helyzet/);
  assert.doesNotMatch(pilot,/ÉLŐ BKK TESZT/);
- assert.match(pilot,/Family Live részben/);
+ assert.match(pilot,/Family Live bejelentkezés szükséges az élő BKK-járművekhez/);
  assert.doesNotMatch(html,/hh-transit-sheet-grip|hh-transit-sheet-actions|hhTransitDetails/);
 });
 
@@ -1097,7 +1097,7 @@ test('v799 canonical Family Guard enables live BKK automatically and keeps trans
  for(const [kind,color] of [['bus','#279ff0'],['tram','#ffcb2c'],['hev','#36bf80']]){
   assert.ok(css.includes('.hh-transit-dir--'+kind+' input[type=checkbox]{accent-color:'+color+'}'),kind);
  }
- assert.match(html,/ÉLŐ járműjelölők/);
+ assert.match(html,/ellenőrzött élő járműjelzések, ha elérhetők/);
  assert.doesNotMatch(html,/hh-transit-sheet-grip|hhTransitDetails/);
 });
 
