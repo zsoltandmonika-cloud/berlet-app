@@ -349,6 +349,11 @@ async function checkCompact(browser,base){
      assert.ok(g.slot.right<=g.a.x+2&&g.action.x<g.a.x,"unchanged CTA moves with origin-side slot");
      const hit=await button.evaluate(e=>{const r=e.getBoundingClientRect(),t=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return t===e||e.contains(t)});
      assert.ok(hit,"moved boarding/alighting button remains clickable");
+     const radii=await page.evaluate(()=>{const corners=s=>{const c=getComputedStyle(document.querySelector(s));return [c.borderTopLeftRadius,c.borderTopRightRadius,c.borderBottomRightRadius,c.borderBottomLeftRadius]};return {boarding:corners("#qlSmartMatchBoardingPreviewV1"),vehicle:corners(".fg-sm-pill")}});
+     assert.deepEqual(radii.boarding,["16px","5px","5px","16px"],"left CTA rounded outside");
+     assert.deepEqual(radii.vehicle,["5px","16px","16px","5px"],"right departure pill rounded outside");
+     console.log("PILL-ORIENTATION-PASS",width,profile,phase,JSON.stringify(radii));
+
      const baseline=await page.evaluate(()=>{
       const q=s=>document.querySelector(s),snapshot=()=>Object.fromEntries([".fg-sm-pair",".fg-sm-destination",".fg-sm-vehicle",".fg-sm-destination .fg-sm-art",".fg-sm-vehicle .fg-sm-art",".fg-sm-pill",".fg-sm-action-slot",".fg-sm-summary"].map(s=>{const e=q(s),r=e.getBoundingClientRect(),c=getComputedStyle(e);return [s,{x:r.x,y:r.y,w:r.width,h:r.height,font:c.fontSize,bg:c.backgroundImage}]}));
       const sheet=q("#guardian-smart-match-symmetric-v1").sheet,indices=[...sheet.cssRules].map((r,i)=>[r,i]).filter(([r])=>{if(!r.selectorText||!r.style)return false;const sel=r.selectorText.replace(/\s*>\s*/g,">");return (sel==="#guardianSmartMatchMicroV1 .fg-sm-pair>.fg-sm-destination"&&(r.style.order==="-1"||r.style.getPropertyValue("border-right")!==""))||(sel==='#guardianSmartMatchMicroV1 .fg-sm-symmetric-v1[data-action="on"] .fg-sm-action-slot'&&r.style.order==="-1")}).map(([r,i])=>({i,css:r.cssText}));
