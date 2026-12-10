@@ -62,7 +62,9 @@ test('approved Rose Gold SHO monogram is the actual Chrome/Edge install, maskabl
 
 test('SHO updates only its isolated PWA shell cache; no logged-in health or OAuth data are cached',()=>{
  assert.match(head,/<script defer src="\.\/pwa-install-v1\.js\?v=3-calendar-handoff"><\/script>/);
- assert.match(launcher,/navigator\.serviceWorker\.register\('\.\/sw\.js',\{scope:'\.\/'\}\)/);
+ assert.match(launcher,/navigator\.serviceWorker\.register\('\.\/sw\.js\?v=3-calendar-handoff',\{scope:'\.\/'\}\)/);
+ assert.match(worker,/url\.searchParams\.has\('state'\)/);
+ assert.match(worker,/url\.searchParams\.has\('access_token'\)/);
  assert.match(worker,/const CACHE='sh9-install-shell-v4-rose-gold-splash'/);
  for(const file of ['shared/quiet-luxury-sho-logo-m-v1.svg','assets/sho-fancy-rose-gold-install-192-v1.png',
   'assets/sho-fancy-rose-gold-install-512-v1.png','assets/sho-fancy-rose-gold-maskable-512-v1.png',
