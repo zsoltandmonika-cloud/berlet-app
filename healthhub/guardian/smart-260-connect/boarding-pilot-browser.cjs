@@ -175,8 +175,8 @@ async function check(browser,base,device){
  }finally{await context.close()}
 }
 async function checkCompact(browser,base){
- for(const [width,height] of [[412,915],[360,800],[1024,600],[1280,800]]){
-  const context=await browser.newContext({viewport:{width,height},hasTouch:true,isMobile:true,deviceScaleFactor:2.625,serviceWorkers:"block"});
+ for(const [width,height,touch=true] of [[412,915],[360,800],[1024,600],[1280,800],[960,450],[900,460,false],[1200,480]]){
+  const context=await browser.newContext({viewport:{width,height},hasTouch:touch,isMobile:touch,deviceScaleFactor:2.625,serviceWorkers:"block"});
   await setup(context,base);
   const page=await context.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));page.on("dialog",d=>{errors.push("Unexpected confirmation dialog: "+d.message());d.dismiss()});
   try{
@@ -209,8 +209,8 @@ async function checkCompact(browser,base){
      assert.ok(g.a.w>0&&Math.abs(g.a.w-g.b.w)<=1,"50/50");
      assert.ok(g.host.h===180,"symmetric hero track is 180px");
      if(width>600){
-      const tablet=await page.evaluate(()=>({matches:matchMedia("(min-width:601px) and (min-height:500px) and (orientation:landscape) and (pointer:coarse)").matches,rows:getComputedStyle(document.getElementById("guardianTrioV845")).gridTemplateRows}));
-      assert.ok(tablet.matches,"landscape touch breakpoint active");
+      const tablet=await page.evaluate(()=>({matches:matchMedia("(min-width:601px) and (max-width:1049px) and (orientation:landscape), (min-width:1050px) and (orientation:landscape) and (any-pointer:coarse)").matches,rows:getComputedStyle(document.getElementById("guardianTrioV845")).gridTemplateRows}));
+      assert.ok(tablet.matches,"landscape tablet breakpoint active");
       assert.equal(tablet.rows,"180px 68px 68px","tablet status tile heights retained");
      }
      assert.ok(g.card.y-g.host.y<=31,"card moves up");
