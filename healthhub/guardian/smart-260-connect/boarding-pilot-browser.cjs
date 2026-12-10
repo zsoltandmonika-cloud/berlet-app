@@ -79,6 +79,32 @@ async function check(browser,base,device){
   const rect=await button.evaluate(e=>{const a=e.getBoundingClientRect(),b=document.querySelector(".fg-sm-action-slot").getBoundingClientRect();return {dx:Math.abs(a.x-b.x),dy:Math.abs(a.y-b.y),dw:Math.abs(a.width-b.width),dh:Math.abs(a.height-b.height)}});
   assert.ok(Object.values(rect).every(n=>n<=1),"button matches its action slot");
   await page.screenshot({path:path.join(folder,device+"-symmetric.png")});
+  const origin=page.locator(".fg-sm-destination .fg-sm-data strong");
+  assert.equal(await origin.textContent(),"07:42","Home reminder is exactly ten minutes before the first bus");
+  await publish(page,"tram","17",null,"m","monika-260");
+  assert.equal(await origin.textContent(),"07:42","Office reminder is exactly ten minutes before the first tram");
+  await page.evaluate(()=>{
+   const c=document.getElementById("hhSmartMatchPinV1");
+   c.dataset.nextVehicleTime="11:22";c.dataset.nextVehicleEpoch=String(Date.parse("2026-12-09T10:22:00Z"));
+   c.querySelector("#hhSmartMatchPinNoteV1").textContent="Kolosy tér · 17 11:22 · 260-as csatlakozás nem igazolt";
+   window.dispatchEvent(new Event("hh-smart-match-pin-rendered-v1"));
+  });
+  assert.equal(await origin.textContent(),"11:12","No old origin or transfer time can override the first vehicle reminder");
+  await page.evaluate(()=>{
+   const c=document.getElementById("hhSmartMatchPinV1");
+   window.__clock=Date.parse("2026-12-09T22:50:00Z");
+   c.dataset.nextVehicleTime="00:04";c.dataset.nextVehicleEpoch=String(Date.parse("2026-12-09T23:04:00Z"));
+   c.querySelector("#hhSmartMatchPinNoteV1").textContent="Holnap · Irodából 00:01";
+   window.dispatchEvent(new Event("hh-smart-match-pin-rendered-v1"));
+  });
+  assert.equal(await origin.textContent(),"23:54","Midnight wraps to previous calendar day");
+  assert.equal(await page.locator(".fg-sm-destination .fg-sm-data span").textContent(),"Bécsi Corner Irodaház");
+  await page.evaluate(()=>{window.__clock=Date.parse("2026-12-09T06:47:00Z")});
+  await publish(page,"bus","260",null,"z","zsolt-home-to-morgan-stanley");
+  assert.notEqual(await origin.textContent(),"07:42","Unrelated profile does not inherit commute reminder");
+  await publish(page,"bus","260");
+  console.log("ORIGIN-MINUS10-PASS",device,"both directions, updated time, midnight, profile isolation");
+
   for(const [mode,line,status,color] of records){
    await publish(page,mode,line);
    await button.waitFor({state:"visible"});
