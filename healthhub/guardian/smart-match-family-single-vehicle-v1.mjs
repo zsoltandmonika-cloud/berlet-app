@@ -6,11 +6,28 @@ const HOME="Citronella utca",BECSI="Bécsi út / Vörösvári út",MARGIT="Margi
 const make=(mode,lines,from,to,feed)=>Object.freeze({mode,lines:Object.freeze(lines),from,to,feed});
 const outbound=Object.freeze([make("bus",["260"],HOME,BECSI,"main"),make("tram",["17","19"],BECSI,MARGIT,"main"),make("tram",["4","6","4-6"],MARGIT,BORAROS,"ring")]);
 const inbound=Object.freeze([...outbound].reverse().map(l=>make(l.mode,[...l.lines],l.to,l.from,l.feed)));
+// Alternative II: preserve the approved exact stops and direction.
+const KOCSIS="Kocsis Sándor út",MESTER="Mester utca / Könyves Kálmán körút",HALLER="Haller utca / Mester utca";
+const shard=(mode,line,from,to,headsign)=>Object.freeze({...make(mode,[line],from,to,"shards"),headsign});
+const iiOut=Object.freeze([
+ shard("bus","260",KOCSIS,BECSI,"Óbudai rendelőintézet"),
+ shard("tram","1",BECSI,MESTER,"Kelenföld vasútállomás M"),
+ shard("tram","2B",MESTER,HALLER,"Jászai Mari tér")
+]);
+const iiBack=Object.freeze([
+ shard("tram","2B",HALLER,MESTER,"P.erzsébet, Pacsirtatelep"),
+ shard("tram","1",MESTER,BECSI,"Bécsi út / Vörösvári út"),
+ shard("bus","260",BECSI,KOCSIS,"Harsánylejtő")
+]);
 const routes=Object.freeze({
  "family-home-to-david-anna":{profile:"monika",legs:outbound},
  "family-david-anna-to-home":{profile:"monika",legs:inbound},
  "zsolt-home-to-david-anna":{profile:"zsolt",legs:outbound},
- "zsolt-david-anna-to-home":{profile:"zsolt",legs:inbound}
+ "zsolt-david-anna-to-home":{profile:"zsolt",legs:inbound},
+ "family-home-to-david-anna-ii":{profile:"monika",legs:iiOut},
+ "family-david-anna-to-home-ii":{profile:"monika",legs:iiBack},
+ "zsolt-home-to-david-anna-ii":{profile:"zsolt",legs:iiOut},
+ "zsolt-david-anna-to-home-ii":{profile:"zsolt",legs:iiBack}
 });
 export function familyRoute(item){return Object.prototype.hasOwnProperty.call(routes,item?.id)&&routes[item.id].profile===item.profile?routes[item.id]:null}
 export const FAMILY_KEY="hh-smart-match-family-stage-v1:";
@@ -71,4 +88,22 @@ export function nextFamilyVehicle(rows,snapshot,now=Date.now()){
   candidates.push({...r,ms,source:p?"live":"schedule"});
  }
  return candidates.sort((a,b)=>a.ms-b.ms||a.scheduledMs-b.scheduledMs||a.line.localeCompare(b.line))[0]||null;
+}
+
+export function familyIITemplates(profile){
+ if(!["monika","zsolt"].includes(profile))return [];
+ const prefix=profile==="monika"?"family":"zsolt",out=prefix+"-home-to-david-anna-ii",back=prefix+"-david-anna-to-home-ii";
+ return [out,back].map((id,i)=>{
+  const legs=routes[id].legs,first=legs[0],last=legs[2];
+  const originLabel=i?"Dávid & Anna Otthona":"Otthon",destinationLabel=i?"Otthon":"Dávid & Anna Otthona";
+  const key=l=>l.mode==="bus"?l.lines[0]:"tram:"+l.lines[0];
+  return {schema:"sh9.smart-match.template/1",id,profile,reverseId:i?out:back,type:"transfer",favoriteRoute:true,multiLegDraft:true,
+   title:i?"Dávid & Anna → Home II.":"Home → Dávid & Anna II.",
+   originLabel,destinationLabel,originFavoriteSlot:i?7:0,destinationFavoriteSlot:i?0:7,
+   originStop:first.from,transferStop:first.to,targetStop:last.from,targetRoute:key(last),targetRoutes:[key(last)],
+   targetAfterStop:last.to,destinationTransitStop:last.to,targetHeadsign:last.headsign,feederRoutes:legs.slice(0,2).map(key),
+   startHour:0,endHour:24,originWalkMin:i?7:5,originSafetyMin:2,transferWalkMin:5,transferSafetyMin:2,maxWaitMin:6,maxTransferMeters:350,
+   destinationWalkMin:i?5:7,routeSource:"BKK official full route/day shards",
+   flowSteps:[{role:"origin",label:originLabel,detail:first.from},...legs.map(l=>({role:l.mode,label:l.lines[0],detail:l.from+" → "+l.to})),{role:"destination",label:destinationLabel,detail:last.to}]};
+ });
 }
