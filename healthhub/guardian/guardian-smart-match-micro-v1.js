@@ -157,7 +157,7 @@
   // Existing mirror fields remain the source of truth for the new layout.
   const symmetric=d.createElement("div");
   symmetric.className="fg-sm-symmetric-v1";symmetric.hidden=true;
-  symmetric.innerHTML='<div class="fg-sm-route"></div><div class="fg-sm-action-row"><div class="fg-sm-pill"><strong></strong><strong></strong></div><span class="fg-sm-action-slot" aria-hidden="true"></span></div><div class="fg-sm-pair"><div class="fg-sm-half fg-sm-vehicle"><div class="fg-sm-art"><span class="fg-sm-vehicle-caption"></span></div><div class="fg-sm-data"><strong></strong><span></span></div></div><div class="fg-sm-half fg-sm-destination"><div class="fg-sm-art"></div><div class="fg-sm-data"><strong></strong><span></span></div></div></div><div class="fg-sm-summary"><span class="fg-sm-rag"></span><span class="fg-sm-note"></span></div>';
+  symmetric.innerHTML='<div class="fg-sm-route"></div><div class="fg-sm-pair"><div class="fg-sm-half fg-sm-vehicle"><div class="fg-sm-art"></div><div class="fg-sm-data"><strong></strong><span></span></div></div><div class="fg-sm-half fg-sm-destination"><div class="fg-sm-art"></div></div></div><div class="fg-sm-control"><div class="fg-sm-summary"><span class="fg-sm-rag"></span><span class="fg-sm-note"></span></div><div class="fg-sm-info-row"><div class="fg-sm-origin-info"><div class="fg-sm-data"><strong></strong><span></span></div></div><div class="fg-sm-type-info"><span class="fg-sm-vehicle-caption"></span></div></div><div class="fg-sm-action-row"><div class="fg-sm-pill"><strong></strong><strong></strong></div><span class="fg-sm-action-slot" aria-hidden="true"></span></div></div>';
   display.append(symmetric);
   const sq=s=>symmetric.querySelector(s);
   const legacy=[top,core,foot];
@@ -174,7 +174,7 @@
    boarding.querySelector(".fg-sm-action-label")?.remove();
   }
   function positionBoarding(){
-   if(!boarding||symmetric.hidden||boarding.hidden||boarding.disabled){
+   if(!boarding||symmetric.hidden||boarding.hidden){
     symmetric.dataset.action="off";resetBoardingLayout();return;
    }
    symmetric.dataset.action="on";
@@ -248,11 +248,11 @@
    }
    const originTime=fixedOrigin||(!departureLabel.hidden&&/^(?:[01]?[0-9]|2[0-3]):[0-5][0-9]$/.test(originClock));
    const followingTime=display.dataset.followingTime,followingLine=display.dataset.followingLine;
-   sq(".fg-sm-destination .fg-sm-data strong").textContent=nextBus||nextTram?"":onboard?(followingTime||"–:–"):originTime?originClock:"–:–";
-   sq(".fg-sm-destination .fg-sm-data span").textContent=nextTram?(onboard?"Buszon vagy":"Következő járat"):nextBus?(onboard?"Villamoson vagy":"Következő járat"):onboard?(followingLine?"Következő: "+followingLine:"Nincs ismert csatlakozás"):originTime?originLabel:destination;
-   const originCaption=sq(".fg-sm-destination .fg-sm-data span");
+   sq(".fg-sm-origin-info .fg-sm-data strong").textContent=nextBus||nextTram?"":onboard?(followingTime||"–:–"):originTime?originClock:"–:–";
+   sq(".fg-sm-origin-info .fg-sm-data span").textContent=nextTram?(onboard?"Buszon vagy":"Következő járat"):nextBus?(onboard?"Villamoson vagy":"Következő járat"):onboard?(followingLine?"Következő: "+followingLine:"Nincs ismert csatlakozás"):originTime?originLabel:destination;
+   const originCaption=sq(".fg-sm-origin-info .fg-sm-data span");
    if(display.dataset.familyRoute&&display.dataset.familyStage!=="0"){
-    sq(".fg-sm-destination .fg-sm-data strong").textContent="";
+    sq(".fg-sm-origin-info .fg-sm-data strong").textContent="";
     originCaption.textContent=onboard?(boardingStatus[display.dataset.familyOnboardMode]||"Járművön vagy"):"Következő járat";
    }
    const namedOffice=destinationArt.dataset.kind==="office"&&destinationArt.title==="Bécsi Corner Irodaház"&&!onboard&&!nextBus&&!nextTram;
@@ -261,8 +261,8 @@
     originCaption.textContent=originTime&&originLabel.startsWith("Holnap")?"Holnap · "+destinationArt.title:destinationArt.title;
     originCaption.title=originTime?originLabel+" · "+destinationArt.title:destinationArt.title;
    }else{delete originCaption.dataset.buildingName;originCaption.removeAttribute("title");}
-   if(nextTram)sq(".fg-sm-destination .fg-sm-data").title=display.dataset.onwardSource==="live"?"BKK élő indulási becslés; a csatlakozás elérése nem igazolt":"Következő menetrendi villamos; a csatlakozás elérése nem igazolt";else if(nextBus)sq(".fg-sm-destination .fg-sm-data").title="Következő 260-as indulás; a csatlakozás elérése nem igazolt";else if(onboard)sq(".fg-sm-destination .fg-sm-data").title=followingLine?"Rögzített menetrendi csatlakozás, nem élő adat":"Nincs ismert következő indulás";else sq(".fg-sm-destination .fg-sm-data").title="";
-   if(fixedOrigin)sq(".fg-sm-destination .fg-sm-data").title="Javasolt indulás "+originClock+" · a kijelzett járatindulás előtt 10 perccel";
+   if(nextTram)sq(".fg-sm-origin-info .fg-sm-data").title=display.dataset.onwardSource==="live"?"BKK élő indulási becslés; a csatlakozás elérése nem igazolt":"Következő menetrendi villamos; a csatlakozás elérése nem igazolt";else if(nextBus)sq(".fg-sm-origin-info .fg-sm-data").title="Következő 260-as indulás; a csatlakozás elérése nem igazolt";else if(onboard)sq(".fg-sm-origin-info .fg-sm-data").title=followingLine?"Rögzített menetrendi csatlakozás, nem élő adat":"Nincs ismert következő indulás";else sq(".fg-sm-origin-info .fg-sm-data").title="";
+   if(fixedOrigin)sq(".fg-sm-origin-info .fg-sm-data").title="Javasolt indulás "+originClock+" · a kijelzett járatindulás előtt 10 perccel";
    const rag=sq(".fg-sm-rag");rag.textContent=statusPill.hidden?"":statusPill.textContent;rag.dataset.urgency=onboard&&!nextBus&&!nextTram?"green":display.dataset.urgency||"unknown";rag.hidden=!rag.textContent;
    sq(".fg-sm-note").textContent="";
    positionBoarding();
@@ -340,10 +340,10 @@
    localBoarding.set(profile,x);
    try{if(x)w.sessionStorage.setItem(boardingKey+profile,JSON.stringify(x));else w.sessionStorage.removeItem(boardingKey+profile)}catch(_){}
   }
-  function paintBoarding(candidate,engaged){
+  function paintBoarding(candidate,engaged,preview=null){
    if(!boarding)return;
-   const x=engaged||candidate;
-   boarding.hidden=!x;boarding.disabled=!x;
+   const x=engaged||candidate||preview;
+   boarding.hidden=!x;boarding.disabled=!(engaged||candidate);
    boarding.setAttribute("aria-pressed",engaged?"true":"false");
    if(!x){delete boarding.dataset.vehicleMode;delete boarding.dataset.engaged;return}
    boarding.dataset.vehicleMode=x.mode;
@@ -354,7 +354,7 @@
     boarding.innerHTML=glyph;boarding.dataset.glyphState=engaged?"engaged":"waiting";if(label)boarding.append(label);
    }
    boarding.title=engaged?boardingStatus[x.mode]+" · "+x.line+" · Visszavonás":
-    "Felszálltam · "+x.line+" · "+boardingNames[x.mode];
+    candidate?"Felszálltam · "+x.line+" · "+boardingNames[x.mode]:"Felszállás később · "+x.line+" · "+boardingNames[x.mode];
    boarding.setAttribute("aria-label",boarding.title);
   }
   function showEngagedPreview(x,source=null){
@@ -533,7 +533,8 @@
        busStopId:source.dataset.busStopId,busScheduledMs:Number(source.dataset.busDeparture),
        tripId:source.dataset.busTripId||null,vehicleId:source.dataset.busVehicleId||null}: {})};
    }
-   paintBoarding(boardingCandidate,engaged);
+   const futurePreview=nextReady&&!boardingCandidate&&!engaged&&!source.dataset.boardingLock&&(!family||source.dataset.familyNext==="on")&&Object.prototype.hasOwnProperty.call(boardingNames,mode)&&Number.isSafeInteger(Number(source.dataset.nextVehicleEpoch))&&Number(source.dataset.nextVehicleEpoch)-Date.now()>=4*3600000?{mode,line:nextLine}:null;
+   paintBoarding(boardingCandidate,engaged,futurePreview);
    const names={bus:"busz",tram:"villamos",hev:"HÉV",subway:"metró",metro:"metró",rail:"vonat",trolleybus:"trolibusz",trolley:"trolibusz",other:"jármű"};
    tram.hidden=ql?!nextReady:!(showTram||reserve);
    display.dataset.stableCommute=reserve?"on":"off";
