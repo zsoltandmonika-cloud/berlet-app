@@ -223,6 +223,13 @@
    const followingTime=display.dataset.followingTime,followingLine=display.dataset.followingLine;
    sq(".fg-sm-destination .fg-sm-data strong").textContent=nextBus||nextTram?"":onboard?(followingTime||"–:–"):originTime?time.textContent:"–:–";
    sq(".fg-sm-destination .fg-sm-data span").textContent=nextTram?(onboard?"Buszon vagy":"Következő járat"):nextBus?(onboard?"Villamoson vagy":"Következő járat"):onboard?(followingLine?"Következő: "+followingLine:"Nincs ismert csatlakozás"):originTime?departureLabel.textContent:destination;
+   const originCaption=sq(".fg-sm-destination .fg-sm-data span");
+   const namedOffice=destinationArt.dataset.kind==="office"&&destinationArt.title==="Bécsi Corner Irodaház"&&!onboard&&!nextBus&&!nextTram;
+   if(namedOffice){
+    originCaption.dataset.buildingName="on";
+    originCaption.textContent=originTime&&departureLabel.textContent.startsWith("Holnap")?"Holnap · "+destinationArt.title:destinationArt.title;
+    originCaption.title=originTime?departureLabel.textContent+" · "+destinationArt.title:destinationArt.title;
+   }else{delete originCaption.dataset.buildingName;originCaption.removeAttribute("title");}
    if(nextTram)sq(".fg-sm-destination .fg-sm-data").title=display.dataset.onwardSource==="live"?"BKK élő indulási becslés; a csatlakozás elérése nem igazolt":"Következő menetrendi villamos; a csatlakozás elérése nem igazolt";else if(nextBus)sq(".fg-sm-destination .fg-sm-data").title="Következő 260-as indulás; a csatlakozás elérése nem igazolt";else if(onboard)sq(".fg-sm-destination .fg-sm-data").title=followingLine?"Rögzített menetrendi csatlakozás, nem élő adat":"Nincs ismert következő indulás";else sq(".fg-sm-destination .fg-sm-data").title="";
    const rag=sq(".fg-sm-rag");rag.textContent=statusPill.hidden?"":statusPill.textContent;rag.dataset.urgency=onboard&&!nextBus&&!nextTram?"green":display.dataset.urgency||"unknown";rag.hidden=!rag.textContent;
    sq(".fg-sm-note").textContent="";
