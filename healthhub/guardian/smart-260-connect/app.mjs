@@ -9,6 +9,7 @@ import {saveDepartureFocus,readDepartureFocus,clearDepartureFocus,canonicalFocus
 import {FALLBACK,loadCatalog,keyOf,valueOf,label as fleetLabel,norm,coverage} from "./fleet-catalog-v940.mjs?v=947-family-tram-alias";
 import {FAMILY_KEY,STUDIO_SESSION_KEY,isStudioId,journeyKey,loadStudioCurrentLeg,verifyStudioSelection,familyIITemplates,familyRoute,familyProgress,familyLeg,familyDay,familyDepartureRows,nextFamilyVehicle} from "../smart-match-studio/schema-runtime-v1.mjs?v=1";
 import {studioTemplates} from "../smart-match-studio/schema-tracker-bridge-v1.mjs?v=1";
+import {consumeRouteSelection} from "../smart-match-studio/studio-route-select-v1.mjs?v=1";
 const $=id=>document.getElementById(id);
 const storedProfile=()=>{try{const p=localStorage.getItem("hh-profile");return p==="z"?"zsolt":p==="m"?"monika":null}catch(_){return null}};
 // The explicit profile in a pinned Family Guard link is intentional.
@@ -1637,9 +1638,10 @@ async function start(){
  state.items=safeLoad();
  const params=new URLSearchParams(location.search);
  const chosen=params.get("id");
+ const studioIntent=consumeRouteSelection(sessionStorage,PROFILE,chosen,params.get("studioSelect"));
  let savedActive=null;
  try{savedActive=localStorage.getItem(ACTIVE_PIN_KEY)}catch(_){}
- state.current=state.items.some(x=>x.id===chosen)?chosen:
+ state.current=!studioIntent&&state.items.some(x=>x.id===chosen)?chosen:
   params.get("pinned")==="1"&&state.items.some(x=>x.id===savedActive)?savedActive:
   (state.items.find(x=>x.id===(PROFILE==="monika"?DEFAULT.id:ZS_SAMPLES[0].id))?.id||state.items[0]?.id);
  if(familyRoute(current())&&(performance.getEntriesByType?.("navigation")?.[0]?.type==="reload"||performance.navigation?.type===1))try{sessionStorage.removeItem(journeyKey(current(),PROFILE==="monika"?"m":"z"))}catch(_){}
@@ -1649,6 +1651,12 @@ async function start(){
  try{state.catalog=await loadCatalog()}catch(_){state.catalog=FALLBACK}
  populateIndex();
  hydrate();
+ if(studioIntent){
+  const item=state.items.find(x=>x.id===chosen),owner=storedProfile();
+  if(!item||owner&&owner!==PROFILE)toast("Az útvonal nem érhető el ebben a profilban.");
+  else if(item.id!==current()?.id&&familyRoute(current())&&readSingleFamilyProgress(current())?.boarded)toast("Előbb szállj le az aktuális járműről.");
+  else chooseManualRoute(item);
+ }
  // Only this explicit, profile-bound link pins automatically.
  // Normal ?pinned=1&id=... navigation remains a read-only view.
  if(params.get("pin")==="1"&&params.get("profile")==="z"&&

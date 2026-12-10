@@ -20,15 +20,20 @@ async function run(browser,base,device,profile){
  const context=await browser.newContext({viewport:device==="mobile"?{width:412,height:915}:{width:1280,height:800},serviceWorkers:"block"});
  const code=profile==="monika"?"m":"z";
  await context.addInitScript(({now,code})=>{Date.now=()=>now;if(!localStorage.getItem("hh-profile"))localStorage.setItem("hh-profile",code)},{now,code});
+ await context.addInitScript(()=>{localStorage.setItem("hh-guardian-family-auth-v785","mock-session");const c=document.createElement("canvas");c.width=3;c.height=1;const image=c.toDataURL("image/webp");const keys=["home-office","office-home","home-family","family-home","office-party","party-home"];window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:{access_token:"test"}}}),getUser:async()=>({data:{user:{id:"family-test"}}}),stopAutoRefresh(){}},from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:{payload:{version:1,images:Object.fromEntries(keys.map(k=>[k,image]))}}})})})})})}});
  const page=await context.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));
  const url=base+"healthhub/guardian/smart-match-studio/";
  try{
   await page.goto(url+"?profile="+code+"&returnId="+(code==="m"?"monika-260":"zsolt-home-to-david-anna"));
   await page.waitForFunction(()=>document.querySelector("#status").textContent.includes("BKK-forrás ellenőrizve"));
   assert.equal(await page.locator("html").getAttribute("data-profile"),code);
-  assert.equal(await page.locator("#partyPanel").isVisible(),code==="m");
+  await page.waitForFunction(()=>document.querySelector("#centralHeroStatus").textContent.includes("Központi HD képcsomag aktív"));
+  assert.equal(await page.locator("#partyPanel").isVisible(),false);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1));
-  if(code==="m"){assert.equal(await page.locator("#routeHero").getAttribute("data-route"),"office-home");await page.locator("#partyPresets button").first().click();assert.equal(await page.locator("#routeHero").getAttribute("data-route"),"office-party");assert.equal(await page.evaluate(()=>localStorage.getItem("sho-smart-match-studio-library-v1")),null);}
+  assert.equal(await page.locator("#heroTabs button").count(),code==="m"?6:4);
+  assert.ok(await page.locator("#heroTabs").evaluate(el=>el.scrollWidth>el.clientWidth));
+  assert.ok(await page.locator("#heroTabs img").first().getAttribute("src"));
+  assert.equal(await page.locator("#heroTabs button").nth(2).getAttribute("data-id"),code==="m"?"family-home-to-david-anna":"zsolt-home-to-david-anna");
   assert.match(await page.locator("#back").getAttribute("href"),/pinned=1/);
   assert.doesNotMatch(await page.locator("#legacyEdit").getAttribute("href"),/pinned=1/);
   await page.locator("#name").fill("Studio teszt");await page.locator("#origin").fill("Otthon");await page.locator("#destination").fill("Bécsi út");
@@ -65,11 +70,17 @@ async function run(browser,base,device,profile){
    assert.equal(await page.evaluate(()=>localStorage.getItem("sho-smart-match-studio-library-v1")),before);
    await page.reload();await page.waitForFunction(()=>document.querySelector("#routeHero").dataset.private==="true");
    await page.waitForFunction(()=>document.querySelector("#status").textContent.includes("BKK-forrás ellenőrizve"));
-   await page.locator("#saveParty").click();await page.waitForFunction(()=>document.querySelector("#partyStatus").textContent.includes("Party-sémák mentve"),null,{timeout:90000});
+   await page.evaluate(()=>document.querySelector("#saveParty").click());await page.waitForFunction(()=>document.querySelector("#partyStatus").textContent.includes("Party-sémák mentve"),null,{timeout:90000});
    const after=await page.evaluate(()=>JSON.parse(localStorage.getItem("sho-smart-match-studio-library-v1")));
    assert.equal(after.schemas.length,4);assert.deepEqual(after.schemas.slice(0,2),JSON.parse(before).schemas);assert.deepEqual(after.active,JSON.parse(before).active);
-   await page.locator("#saveParty").click();await page.waitForFunction(()=>document.querySelector("#partyStatus").textContent.includes("Nem történt felülírás"));
+   await page.evaluate(()=>document.querySelector("#saveParty").click());await page.waitForFunction(()=>document.querySelector("#partyStatus").textContent.includes("Nem történt felülírás"));
   }
+  await page.evaluate(code=>{localStorage.setItem("hh-profile",code);localStorage.setItem("sho-family-guard-theme-v1","original")},code);
+  await page.goto(url+"?profile="+code);await page.waitForFunction(()=>document.querySelector("#status").textContent.includes("BKK-forrás ellenőrizve"));assert.equal(await page.locator("html").getAttribute("data-studio-theme"),"original");
+  await page.route("**/smart-260-connect/?*",route=>route.fulfill({contentType:"text/html",body:"<html><body>Tracker test handoff</body></html>"}));
+  await page.locator("#heroTabs button").nth(2).click();await page.waitForURL("**/smart-260-connect/?*");
+  const handoff=new URL(page.url()),intent=await page.evaluate(()=>JSON.parse(sessionStorage.getItem("sho-studio-route-select-v1")));
+  assert.equal(handoff.searchParams.get("pinned"),"1");assert.equal(handoff.searchParams.get("id"),code==="m"?"family-home-to-david-anna":"zsolt-home-to-david-anna");assert.equal(intent.nonce,handoff.searchParams.get("studioSelect"));assert.equal(intent.id,handoff.searchParams.get("id"));assert.equal(intent.profile,profile);
   assert.deepEqual(errors,[]);
   console.log("STUDIO-BROWSER-PASS",device,profile,"real BKK save, reverse, sharing, legacy untouched");
  }finally{await context.close()}

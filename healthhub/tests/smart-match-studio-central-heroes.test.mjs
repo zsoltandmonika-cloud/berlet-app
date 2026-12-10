@@ -1,0 +1,3 @@
+import test from "node:test";import assert from "node:assert/strict";import {centralHeroPack} from "../guardian/smart-match-studio/studio-central-heroes-v1.mjs";
+test("no central read before verified session",async()=>{let calls=0;assert.equal(await centralHeroPack({auth:{getSession:async()=>({data:{session:null}})},from(){calls++}}),null);assert.equal(calls,0)});
+test("invalid user cannot trigger read",async()=>{let calls=0;assert.equal(await centralHeroPack({auth:{getSession:async()=>({data:{session:{access_token:"test"}}}),getUser:async()=>({error:true})},from(){calls++}}),null);assert.equal(calls,0)});

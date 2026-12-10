@@ -1,6 +1,8 @@
 import {loadStudioSources,verifyStudioSchema,studioDay} from "./schema-service-v1.mjs";
 import {PARTY_DAY,PARTY_PRESETS,partySchema,heroFor} from "./studio-premium-v2.mjs";
 import {readHeroPack,saveHeroPack} from "./studio-private-heroes-v1.mjs";
+import {loadCentralHeroes} from "./studio-central-heroes-v1.mjs";
+import {makeRouteSelection} from "./studio-route-select-v1.mjs";
 import {readImportDraft,clearImportDraft} from "./schema-import-v1.mjs";
 import {readLibrary,visibleSchemas,removeSchema} from "./schema-library-v1.mjs";
 import {stopSuggestions,legKey,makeEditorChoices,chooseLegs,prepareStudioPair,makeReverseChoices,verifyAndSave} from "./schema-editor-controller-v1.mjs";
@@ -9,6 +11,8 @@ function currentProfile(){try{return localStorage.getItem("hh-profile")==="z"?"z
 const requested=new URLSearchParams(location.search).get("profile"),profile=requested==="z"?"zsolt":requested==="m"?"monika":currentProfile();
 const initialStored=currentProfile(),isCurrent=()=>currentProfile()===initialStored&&profile!==null;
 document.documentElement.dataset.profile=profile==="zsolt"?"z":"m";
+function studioTheme(){try{const p=new URLSearchParams(location.search),value=p.get("shoFamilyTheme")||p.get("shoTheme")||localStorage.getItem("sho-family-guard-theme-v1")||localStorage.getItem("sho-quiet-luxury-theme-v1");document.documentElement.dataset.studioTheme=value==="original"?"original":"premium"}catch(_){document.documentElement.dataset.studioTheme="premium"}}
+studioTheme();window.addEventListener("storage",e=>{if(["sho-family-guard-theme-v1","sho-quiet-luxury-theme-v1"].includes(e.key))studioTheme()});window.addEventListener("pageshow",studioTheme);
 $("profile").textContent=profile==="zsolt"?"Zsolt":"Mónika";
 const returnId=new URLSearchParams(location.search).get("returnId"),profileCode=profile==="zsolt"?"z":"m";
 const backUrl=new URL("../smart-260-connect/",location.href);
@@ -17,12 +21,37 @@ if(returnId&&/^[\w-]{1,90}$/.test(returnId)){backUrl.searchParams.set("id",retur
 $("back").href=backUrl.href;
 backUrl.searchParams.delete("pinned");$("legacyEdit").href=backUrl.href;
 $("legacyLibrary").href=backUrl.href;$("dockBack").href=$("back").href;
-let privatePack=null;
-function syncPrivateHero(){const image=$("privateHero"),hero=$("routeHero"),src=privatePack?.images?.[hero.dataset.route];hero.dataset.private=String(!!src);image.hidden=!src;if(src){image.alt=$("heroTitle").textContent;image.src=src}else image.removeAttribute("src")}
-function showHero(id,title=""){const h=heroFor(id,title);$("routeHero").dataset.route=h.key;$("heroTitle").textContent=h.title;$("heroDetail").textContent=h.detail;$("heroSymbol").textContent=h.symbol;for(const [el,src] of [[$("heroFrom"),h.from],[$("heroTo"),h.to]]){el.hidden=!src;if(src)el.src=src;else el.removeAttribute("src")}syncPrivateHero()}
-showHero(returnId);
-readHeroPack().then(p=>{privatePack=p;syncPrivateHero();if(p)$("heroPackStatus").textContent="✓ HD csomag betöltve ezen az eszközön."}).catch(()=>{});
-$("heroPackFile").addEventListener("change",async e=>{const file=e.target.files?.[0];if(!file)return;try{if(file.size>4000000)throw Error("Túl nagy csomag.");privatePack=await saveHeroPack(JSON.parse(await file.text()));syncPrivateHero();$("heroPackStatus").textContent="✓ Mind a hat privát HD hero kép betöltve."}catch(err){$("heroPackStatus").textContent="A képcsomag nem változott: "+err.message}finally{e.target.value=""}});
+let privatePack=null,centralPack=null,selectedRouteId=returnId;
+function chosenPack(){return centralPack||privatePack}
+function syncPrivateHero(){const image=$("privateHero"),hero=$("routeHero"),src=chosenPack()?.images?.[hero.dataset.route];hero.dataset.private=String(!!src);image.hidden=!src;if(src){image.alt=$("heroTitle").textContent;image.src=src}else image.removeAttribute("src")}
+function showHero(id,title=""){selectedRouteId=id;const h=heroFor(id,title);$("routeHero").dataset.route=h.key;$("heroTitle").textContent=h.title;$("heroDetail").textContent=h.detail;$("heroSymbol").textContent=h.symbol;for(const [el,src] of [[$("heroFrom"),h.from],[$("heroTo"),h.to]]){el.hidden=!src;if(src)el.src=src;else el.removeAttribute("src")}syncPrivateHero();refreshCarousel()}
+const routeCards=profile==="monika"?[["monika-home-to-office","Otthon → Iroda"],["monika-260","Iroda → Otthon"],["family-home-to-david-anna","Otthon → Dávidék"],["family-david-anna-to-home","Dávidék → Otthon"],...PARTY_PRESETS.map(p=>[p.id,p.title.split(" · ")[0]])]:[["zsolt-home-to-morgan-stanley","Otthon → Iroda"],["zsolt-morgan-stanley-to-home","Iroda → Otthon"],["zsolt-home-to-david-anna","Otthon → Dávidék"],["zsolt-david-anna-to-home","Dávidék → Otthon"]];
+function refreshCarousel(){for(const b of $("heroTabs").children){const h=heroFor(b.dataset.id,b.dataset.title),src=chosenPack()?.images?.[h.key]||h.from||h.to,img=b.querySelector("img");img.hidden=!src;if(src)img.src=src;else img.removeAttribute("src");b.setAttribute("aria-pressed",String(b.dataset.id===selectedRouteId))}}
+async function selectRoute(id,title){
+ if(state.busy||!isCurrent())return;
+ state.busy=true;const report=$("routeSelectStatus");report.textContent="Útvonal betöltése…";showHero(id,title);
+ for(const b of $("heroTabs").children)b.disabled=true;
+ try{
+  const preset=PARTY_PRESETS.find(p=>p.id===id),before=readLibrary(localStorage);
+  if(preset){
+   if(profile!=="monika")throw Error("Ez Mónika útvonala.");
+   if(!before.schemas.some(s=>s.id===id)){
+    const sources=state.sources||await loadStudioSources(),schema=partySchema(sources.index,preset,profile);
+    if(studioDay()<=PARTY_DAY){const proof=await verifyStudioSchema(schema,sources,{day:PARTY_DAY});if(!proof.available)throw Error("A december 11-i járat nem igazolt.");}
+    await verifyAndSave({storage:localStorage,sources,profile,schemas:[schema],stillCurrent:()=>isCurrent()&&readLibrary(localStorage).revision===before.revision});
+   }
+  }
+  if(!isCurrent())throw Error("A profil megváltozott.");
+  const u=new URL("../smart-260-connect/",location.href);u.searchParams.set("profile",profileCode);u.searchParams.set("id",id);u.searchParams.set("pinned","1");
+  u.searchParams.set("studioSelect",makeRouteSelection(sessionStorage,profile,id));
+  location.assign(u.href);
+ }catch(e){report.textContent="Nem sikerült betölteni: "+e.message;state.busy=false;for(const b of $("heroTabs").children)b.disabled=false}
+}
+for(const [id,title] of routeCards){const b=document.createElement("button");b.type="button";b.dataset.id=id;b.dataset.title=title;b.setAttribute("aria-label",title);const img=document.createElement("img");img.alt="";img.hidden=true;const label=document.createElement("span");label.textContent=title;b.append(img,label);b.addEventListener("click",()=>selectRoute(id,title));$("heroTabs").append(b)}
+showHero(returnId||routeCards[0][0]);
+loadCentralHeroes().then(p=>{if(p){centralPack=p;syncPrivateHero();refreshCarousel();$("centralHeroStatus").textContent="✓ Központi HD képcsomag aktív."}else $("centralHeroStatus").textContent="Központi HD képek: családi bejelentkezés szükséges."}).catch(()=>{$("centralHeroStatus").textContent="Központi HD képek átmenetileg nem elérhetők."});
+readHeroPack().then(p=>{privatePack=p;syncPrivateHero();refreshCarousel();if(p)$("heroPackStatus").textContent="✓ HD csomag betöltve ezen az eszközön."}).catch(()=>{});
+$("heroPackFile").addEventListener("change",async e=>{const file=e.target.files?.[0];if(!file)return;try{if(file.size>4000000)throw Error("Túl nagy csomag.");privatePack=await saveHeroPack(JSON.parse(await file.text()));syncPrivateHero();refreshCarousel();$("heroPackStatus").textContent="✓ Mind a hat privát HD hero kép betöltve."}catch(err){$("heroPackStatus").textContent="A képcsomag nem változott: "+err.message}finally{e.target.value=""}});
 const state={sources:null,waypoints:["",""],draft:null,groups:[],backGroups:[],selections:[],backSelections:[],schemas:null,revision:0,busy:false,editing:null};
 function status(message,error=false){$("status").textContent=message;$("status").dataset.error=String(error)}
 function el(tag,text,parent){const n=document.createElement(tag);if(text!=null)n.textContent=text;if(parent)parent.append(n);return n}
@@ -120,7 +149,7 @@ function library(){
   const entries=visibleSchemas(readLibrary(localStorage),profile);
   if(!entries.length){el("p","Még nincs Studio-séma.",host);return}
   for(const s of entries){
-   const item=el("article",null,host);item.className="entry";const heading=el("strong",s.title,item);const artwork=button("Hero előnézet",item,()=>{showHero(s.id,s.title);$("routeHero").scrollIntoView({block:"start"})});artwork.className="secondary";
+   const item=el("article",null,host);item.className="entry";const heading=el("strong",s.title,item);const artwork=button("Megnyitás",item,()=>selectRoute(s.id,s.title));artwork.className="secondary";
    el("small"," · "+(s.shared?"Megosztott":"Saját")+" · "+s.legs.length+" járműszakasz",item);
    const lines=el("div",null,item);for(const l of s.legs){const b=el("span",l.line,lines);b.className="mode";b.dataset.mode=l.mode}
    if(s.owner===profile){const actions=el("div",null,item);actions.className="entry-actions";
@@ -147,8 +176,8 @@ $("editor").addEventListener("submit",async e=>{
 drawWaypoints();library();
 function showPartyPresets(){
  if(profile!=="monika")return;
- $("partyPanel").hidden=false;
- for(const p of PARTY_PRESETS)button(p.title+" · "+p.segments.map(s=>s.line).join(" + "),$("partyPresets"),()=>showHero(p.id));
+ $("partyPanel").hidden=true;
+ for(const p of PARTY_PRESETS)button(p.title+" · "+p.segments.map(s=>s.line).join(" + "),$("partyPresets"),()=>selectRoute(p.id,p.title));
  $("saveParty").onclick=async()=>{
   if(!state.sources||state.busy||!isCurrent())return;
   const report=$("partyStatus");state.busy=true;$("saveParty").disabled=true;
