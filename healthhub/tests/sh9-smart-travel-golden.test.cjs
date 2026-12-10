@@ -663,12 +663,17 @@ test('BKK planner v939 departure, arrive-by and verified next three departures',
  const transferSchedule={generatedAt:new Date(now).toISOString(),_index:new Map(),
   trips:[
    {line:'260',tripId:'A1',stops:[['A',min+10,min+10],['X',min+15,min+15]]},
-   {line:'17',tripId:'B1',stops:[['X',min+18,min+18],['B',min+26,min+26]]}
+   {line:'17',tripId:'B1',stops:[['X',min+18,min+18],['B',min+26,min+26]]},
+   {line:'17',tripId:'B2',stops:[['X',min+19,min+19],['B',min+27,min+27]]}
   ]};
  assert.equal(matcher.findTimings(transferSchedule,transfer,{mode:'arrive',at:now+25*60000},3,now).length,0);
- const matchedTransfer=matcher.findTimings(transferSchedule,transfer,{mode:'arrive',at:now+26*60000},3,now);
+ // Three minutes at the transfer stop is insufficient: three-minute
+ // interchange allowance plus one minute to board the next vehicle.
+ assert.deepEqual(matcher.findTimings(transferSchedule,transfer,{mode:'arrive',at:now+26*60000},3,now),[]);
+ const matchedTransfer=matcher.findTimings(transferSchedule,transfer,{mode:'arrive',at:now+27*60000},3,now);
  assert.equal(matchedTransfer.length,1);
  assert.deepEqual(matchedTransfer[0].matchedLegs.map(x=>x.lineId),['260','17']);
+ assert.deepEqual(matchedTransfer[0].matchedLegs.map(x=>x.tripId),['A1','B2']);
  const pt=fs.readFileSync(path.join(root,'sh9/smart-travel/public-transport/index.html'),'utf8');
  assert.match(pt,/class="transport-visual"/);
 });
