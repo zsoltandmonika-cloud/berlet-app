@@ -62,13 +62,13 @@ jobs:
                     await page.evaluate(()=>{
                       const sheet=[...document.styleSheets].find(s=>s.href?.includes('main-v9.css?v=17-mobile-info-offset'));
                       if(!sheet)throw Error('Production versioned stylesheet not loaded');
-                      const i=[...sheet.cssRules].findIndex(r=>r.cssText.includes('minmax(19.2px, max-content)')&&r.cssText.includes('padding-top: 7px'));
+                      const i=[...sheet.cssRules].findIndex(r=>r.cssText.includes('minmax(23.2px, max-content)')&&r.cssText.includes('margin-block-start: 4px'));
                       if(i<0)throw Error('Offset rule missing from loaded stylesheet');
                       sheet.deleteRule(i);
                     });
                     const before=await measure(),target=width<=600?4:0;
                     for(let i=0;i<6;i++)assert.ok(Math.abs(after.top[i].y-before.top[i].y-target)<0.6,'primary offset '+width+' '+owner+' '+i);
-                    for(let i=0;i<3;i++){assert.ok(Math.abs(after.low[i].y-before.low[i].y)<0.6,'secondary position');assert.ok(after.top[i+3].bottom<=after.low[i].y+0.6,'no overlap')}
+                    for(let i=0;i<3;i++){assert.ok(Math.abs(after.low[i].y-before.low[i].y)<0.6,'secondary position '+width+' '+owner+' '+i+' '+JSON.stringify({before:before.low[i],after:after.low[i]}));assert.ok(after.top[i+3].bottom<=after.low[i].y+0.6,'no overlap')}
                     assert.deepEqual(after.outer,before.outer,'outer bar, hero, board and taskbar unchanged');
                     console.log('INFO-OFFSET-PASS',width,height,owner,target);
                   }finally{await page.close()}
