@@ -419,6 +419,55 @@ async function checkFamilyII(browser,base,device,profile){
   console.log("FAMILY-II-SINGLE-VEHICLE-PASS",device,profile,"260 / 1 / 2B, reverse, dynamic time, reset");
  }finally{await context.close()}
 }
+async function checkStudio(browser,base,device,profile){
+ const context=await browser.newContext({viewport:device==="mobile"?{width:412,height:915}:{width:1280,height:800},serviceWorkers:"block"});
+ await setup(context,base);
+ const {networkIndex,resolveWaypoints,buildSchema}=await import("../smart-match-studio/schema-core-v1.mjs");
+ const network=JSON.parse(fs.readFileSync(path.join(ROOT,"healthhub/guardian/bkk-network-v806.json"),"utf8"));
+ const manifest=JSON.parse(fs.readFileSync(path.join(ROOT,"healthhub/guardian/bkk-timetable-v1172/manifest.json"),"utf8"));
+ const now=Math.max(Date.parse(network.generatedAt),Date.parse(manifest.generatedAt))+60000;
+ const index=networkIndex(network,now),places=["Kocsis Sándor út","Bécsi út / Vörösvári út","Mester utca / Könyves Kálmán körút","Haller utca / Mester utca"],lines=["260","1","2B"];
+ const legs=(reverse=false)=>resolveWaypoints(index,reverse?[...places].reverse():places,(reverse?[...lines].reverse():lines).map(line=>({line,mode:line==="260"?"bus":"tram"}))).map(g=>g.choices[0]);
+ const a=buildSchema(index,{id:"studio-qa-out",reverseId:"studio-qa-back",title:"Studio QA oda",origin:"Otthon",destination:"Dávidék",owner:"monika",shared:true,legs:legs()});
+ const b=buildSchema(index,{...a,id:"studio-qa-back",reverseId:a.id,title:"Studio QA vissza",origin:"Dávidék",destination:"Otthon",legs:legs(true)});
+ const one=buildSchema(index,{...a,id:"studio-qa-single",reverseId:null,title:"Studio QA egy",destination:"Bécsi út",legs:legs().slice(0,1)});
+ await context.addInitScript(({schemas,profile,now})=>{
+  window.__clock=now;
+  localStorage.setItem("hh-profile",profile);
+  if(!localStorage.getItem("sho-smart-match-studio-library-v1")){
+   localStorage.setItem("sho-smart-match-studio-library-v1",JSON.stringify({version:1,revision:0,schemas,active:{monika:null,zsolt:null}}));
+   localStorage.setItem("sh9-smart-match-active-pin-v1-"+profile,schemas[0].id);
+  }
+  localStorage.setItem("sh9-smart-location-switch-v1-m","off");
+ },{schemas:[a,b,one],profile,now});
+ // Actual full BKK shards; no invented timetable. The service adapter is
+ // production code and the selected current leg is validated against GTFS.
+ const page=await context.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));
+ const url=base+"healthhub/guardian/tests/boarding-fixture?fixture=native&profile="+profile;
+ const button=page.locator("#qlSmartMatchBoardingPreviewV1");
+ const wait=async(line,stage,onboard)=>{await page.waitForFunction(({line,stage,onboard})=>{const e=document.getElementById("hhSmartMatchPinV1"),b=document.getElementById("qlSmartMatchBoardingPreviewV1");return e?.dataset.nextVehicleLine===line&&e.dataset.familyStage===String(stage)&&e.dataset.familyOnboard===(onboard?"on":"")&&b?.getAttribute("aria-pressed")===String(onboard)&&e.dataset.studioProfile===document.documentElement.dataset.guardianProfile},{line,stage,onboard},{timeout:90000});};
+ async function run(lines){
+  await wait(lines[0],0,false);
+  for(let i=0;i<lines.length;i++){
+   await button.click();await wait(lines[Math.min(i+1,lines.length-1)],i+1,true);
+   await button.click();if(i<lines.length-1)await wait(lines[i+1],i+1,false);
+  }
+  await page.waitForFunction(()=>{const e=document.getElementById("hhSmartMatchPinV1");return e?.dataset.familyStage===e?.dataset.familyTotal&&e?.dataset.familyOnboard===""&&e?.dataset.nextVehicleLine===""});
+ }
+ try{
+  await page.goto(url);await run(["260","1","2B"]);
+  await page.evaluate(()=>window.dispatchEvent(new Event("hh-smart-match-quick-reverse-v1")));
+  await run(["2B","1","260"]);
+  await page.reload();await wait("2B",0,false);
+  await button.click();await wait("1",1,true);
+  await page.reload();await wait("2B",0,false);
+  assert.equal(await page.evaluate(p=>sessionStorage.getItem("hh-smart-match-family-stage-v1:"+p),profile),null);
+  await page.evaluate(p=>localStorage.setItem("sh9-smart-match-active-pin-v1-"+p,"studio-qa-single"),profile);
+  await page.reload();await run(["260"]);
+  assert.deepEqual(errors,[]);
+  console.log("STUDIO-NATIVE-TRACKER-PASS",device,profile,"official BKK, both directions, variable length, reload, legacy session untouched");
+ }finally{await context.close()}
+}
 async function checkCompact(browser,base){
  for(const [width,height,touch=true] of [[412,915],[360,800],[1024,600],[1280,800],[960,450],[900,460,false],[1200,480],[800,1280],[768,1024]]){
   const portraitTablet=width>600&&height>width,heroHeight=portraitTablet?200:180,artHeight=portraitTablet?91:71;
@@ -586,6 +635,7 @@ async function checkCompact(browser,base){
   for(const device of ["desktop","mobile"])await check(browser,base,device);
   for(const device of ["desktop","mobile"])for(const profile of ["m","z"])await checkFamily(browser,base,device,profile);
   for(const device of ["desktop","mobile"])for(const profile of ["m","z"])await checkFamilyII(browser,base,device,profile);
+  for(const [device,profile] of [["desktop","z"],["mobile","m"]])await checkStudio(browser,base,device,profile);
   await checkCompact(browser,base);
  }finally{if(browser)await browser.close();server.close()}
 })().catch(e=>{console.error(e.stack||e);process.exitCode=1});
