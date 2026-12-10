@@ -7,7 +7,8 @@ import {wallEpoch} from "../../../sh9/smart-travel/lena-native/bkk/bkk-gtfs-core
 import {ringDirection} from "./ring-direction-v941.mjs?v=950-morgan-compact";
 import {saveDepartureFocus,readDepartureFocus,clearDepartureFocus,canonicalFocusRoute,focusDate} from "../smart-match-departure-focus-v1.mjs?v=1";
 import {FALLBACK,loadCatalog,keyOf,valueOf,label as fleetLabel,norm,coverage} from "./fleet-catalog-v940.mjs?v=947-family-tram-alias";
-import {FAMILY_KEY,familyIITemplates,familyRoute,familyProgress,familyLeg,familyDay,familyDepartureRows,nextFamilyVehicle} from "../smart-match-family-single-vehicle-v1.mjs?v=2";
+import {FAMILY_KEY,STUDIO_SESSION_KEY,isStudioId,journeyKey,loadStudioCurrentLeg,verifyStudioSelection,familyIITemplates,familyRoute,familyProgress,familyLeg,familyDay,familyDepartureRows,nextFamilyVehicle} from "../smart-match-studio/schema-runtime-v1.mjs?v=1";
+import {studioTemplates} from "../smart-match-studio/schema-tracker-bridge-v1.mjs?v=1";
 const $=id=>document.getElementById(id);
 const storedProfile=()=>{try{const p=localStorage.getItem("hh-profile");return p==="z"?"zsolt":p==="m"?"monika":null}catch(_){return null}};
 // The explicit profile in a pinned Family Guard link is intentional.
@@ -119,7 +120,7 @@ const freshDate=()=>{
 function safeLoad(){
  let saved=[];
  try{const s=JSON.parse(localStorage.getItem(STORAGE));if(Array.isArray(s))saved=s.filter(x=>x&&typeof x==="object"&&
-  typeof x.id==="string"&&x.id.length<90&&x.profile===PROFILE).slice(0,24);}
+  typeof x.id==="string"&&x.id.length<90&&x.profile===PROFILE&&!isStudioId(x.id)).slice(0,24);}
  catch(_){}
  const ids=new Set(saved.map(i=>i.id));
  let dismissed=[];
@@ -195,7 +196,7 @@ function safeLoad(){
   updated=true;
  }
  if(updated)try{localStorage.setItem(STORAGE,JSON.stringify(saved))}catch(_){}
- return saved;
+ return [...saved,...studioTemplates(localStorage,PROFILE)];
 }
 // v1140: user-triggered real-search handoff, not an invented GTFS timetable.
 function searchFamilyJourney(item){
@@ -214,7 +215,7 @@ function toast(msg){
  clearTimeout(toast.timer);toast.timer=setTimeout(()=>{t.hidden=true},5500);
 }
 function persist(){
- try{localStorage.setItem(STORAGE,JSON.stringify(state.items));return true}
+ try{localStorage.setItem(STORAGE,JSON.stringify(state.items.filter(x=>!isStudioId(x.id))));return true}
  catch(_){toast("A böngésző nem engedi a sablon tárolását.");return false}
 }
 function publishActivePin({force=false}={}){
@@ -258,12 +259,31 @@ function updateTitle(item){
   b.title=label;
  }
 }
+let studioSelectionSerial=0;
 function chooseManualRoute(item){
+ const serial=++studioSelectionSerial;
+ if(isStudioId(item?.id)){
+  const from=state.current,owner=PROFILE,selector=$("pinTemplateSelect");
+  if(familyRoute(current())&&readSingleFamilyProgress(current())?.boarded){toast("Előbb szállj le az aktuális járműről.");if(selector)selector.value=from;return false}
+  if(selector)selector.value=from;
+  toast("Studio-séma menetrendi ellenőrzése…");
+  void verifyStudioSelection(localStorage,owner,item.id).then(verified=>{
+   if(serial!==studioSelectionSerial||state.current!==from)return;
+   const stored=storedProfile();if(stored&&stored!==owner)return;
+   const ix=state.items.findIndex(x=>x.id===verified.id);if(ix<0)return;
+   state.items[ix]=verified;
+   commitManualRoute(verified);
+  }).catch(()=>{if(serial===studioSelectionSerial)toast("A Studio-séma menetrendje nem igazolt. Az aktív útvonal változatlan.")});
+  return true;
+ }
+ return commitManualRoute(item);
+}
+function commitManualRoute(item){
  // A real user route selection is authoritative until Smart Location is
  // deliberately turned back ON. No background GPS access or cloud mutation.
  if(!item||!state.items.some(x=>x.id===item.id))return false;
  const changed=state.current!==item.id;
- if(changed&&(familyRoute(current())||familyRoute(item)))try{sessionStorage.removeItem(FAMILY_KEY+(PROFILE==="monika"?"m":"z"))}catch(_){}
+ if(changed&&(familyRoute(current())||familyRoute(item)))try{sessionStorage.removeItem(FAMILY_KEY+(PROFILE==="monika"?"m":"z"));sessionStorage.removeItem(STUDIO_SESSION_KEY+(PROFILE==="monika"?"m":"z"))}catch(_){}
  if(PROFILE==="monika"){
   try{localStorage.setItem(SMART_LOCATION_M_KEY,"off")}catch(_){
    toast("⚠️ A kézi mód nem menthető, a Smart Location újra válthat.");
@@ -499,6 +519,7 @@ function useFormWithoutSave(){
  return input;
 }
 function save({pin=false,newTemplate=false}={}){
+ if(isStudioId(current()?.id)){toast("A Studio-sémát a Studio Editorban szerkesztheted.");return false}
  let item=readForm();
  if(newTemplate){item.id="custom-"+(globalThis.crypto?.randomUUID?.()||Date.now().toString(36));
   item.title=item.title==="Mónika · Munkahely → Otthon"?"Új Smart Match sablon":item.title;
@@ -512,6 +533,7 @@ function save({pin=false,newTemplate=false}={}){
 }
 function removeTemplate(){
  const item=current();if(!item)return;
+ if(isStudioId(item.id)){toast("A Studio-sémát a Studio Editorban törölheted.");return}
  if(state.items.length<2){toast("Legalább egy szerkeszthető sablont tarts meg.");return}
  if(!window.confirm?.("Biztosan törlöd ezt a mentett Smart Match-sémát?\n\n"+displayName(item)))return;
  const id=item.id,backup=[...state.items];
@@ -1211,7 +1233,7 @@ function showMorganInterview(item,date){
 // Full Smart Match displays the same single current vehicle as the Guardian.
 // The existing pin and date controls stay in place. No three-vehicle plan.
 function readSingleFamilyProgress(item){
- let r=null;try{r=JSON.parse(sessionStorage.getItem(FAMILY_KEY+(PROFILE==="monika"?"m":"z"))||"null")}catch(_){}
+ let r=null;try{r=JSON.parse(sessionStorage.getItem(journeyKey(item,PROFILE==="monika"?"m":"z"))||"null")}catch(_){}
  return familyProgress(item,r,Date.now());
 }
 function updateSingleFamilyClock(now=Date.now()){
@@ -1255,10 +1277,11 @@ async function computeSingleFamily(item,date){
  let rows=[];
  if(leg){
   let data;
-  if(leg.feed==="shards"){const {readFamilyIIRows}=await import("../smart-match-family-ii-shards-v1.mjs?v=1");rows=await readFamilyIIRows(leg,date)}
+  if(leg.feed==="studio")rows=await loadStudioCurrentLeg(item,leg,date);
+  else if(leg.feed==="shards"){const {readFamilyIIRows}=await import("../smart-match-family-ii-shards-v1.mjs?v=1");rows=await readFamilyIIRows(leg,date)}
   else if(leg.feed==="ring"){const {readFamily46}=await import("./family-corridor-v2.mjs?v=1");({data}=await readFamily46())}
   else {await loadFeed();data=state.data}
-  if(leg.feed!=="shards")rows=familyDepartureRows(data,leg,Date.now(),date);
+  if(leg.feed!=="shards"&&leg.feed!=="studio")rows=familyDepartureRows(data,leg,Date.now(),date);
  }
  if(current()?.id!==item.id||$("day").value!==date){state.recomputePending=true;return}
  state.singleFamily={item,date,stage:progress.stage,rows,key:null};
@@ -1499,7 +1522,7 @@ function enterPinned(){
   toast('⚠️ Előbb válaszd ki a BKK-járatot és a megállókat, majd mentsd az új sablont.');
   return;
  }
- if(!save({pin:true}))return;
+ if(!isStudioId(current()?.id)&&!save({pin:true}))return;
  document.body.classList.add("pinned");
  history.replaceState(null,"",pinnedRouteUrl(true));
  computeRoute();
@@ -1553,7 +1576,7 @@ function initEvents(){
  $("deleteBtn")?.addEventListener("click",removeTemplate);
  $("calcBtn").addEventListener("click",()=>{
   if(favoriteAddressDraft){try{readForm()}catch(e){toast("⚠️ "+e.message);return}}
-  computeRoute({useForm:true});
+  computeRoute({useForm:!isStudioId(current()?.id)});
  });
  $("saveBtn").addEventListener("click",()=>{
   try{if(save({newTemplate:!!favoriteAddressDraft}))computeRoute();}catch(e){toast("⚠️ "+e.message)}
@@ -1565,7 +1588,12 @@ function initEvents(){
   try{enterPinned()}catch(e){toast("⚠️ "+e.message)}
  });
  $("exitPin").addEventListener("click",leavePinned);
- $("pinEdit")?.addEventListener("click",leavePinned);
+ $("pinEdit")?.addEventListener("click",()=>{
+  const url=new URL("../smart-match-studio/",location.href);
+  url.searchParams.set("profile",PROFILE==="monika"?"m":"z");
+  const item=current();if(item?.id)url.searchParams.set("returnId",item.id);
+  location.assign(url.href);
+ });
  $("reverseBtn")?.addEventListener("click",reverseCommute);
  // Return to the actual calling page when available; direct/bookmarked links
  // always have a safe route back to the Family Guard.
@@ -1614,7 +1642,7 @@ async function start(){
  state.current=state.items.some(x=>x.id===chosen)?chosen:
   params.get("pinned")==="1"&&state.items.some(x=>x.id===savedActive)?savedActive:
   (state.items.find(x=>x.id===(PROFILE==="monika"?DEFAULT.id:ZS_SAMPLES[0].id))?.id||state.items[0]?.id);
- if(familyRoute(current())&&(performance.getEntriesByType?.("navigation")?.[0]?.type==="reload"||performance.navigation?.type===1))try{sessionStorage.removeItem(FAMILY_KEY+(PROFILE==="monika"?"m":"z"))}catch(_){}
+ if(familyRoute(current())&&(performance.getEntriesByType?.("navigation")?.[0]?.type==="reload"||performance.navigation?.type===1))try{sessionStorage.removeItem(journeyKey(current(),PROFILE==="monika"?"m":"z"))}catch(_){}
  $("day").value=freshDate();
  initEvents();
  if(params.get("pinned")==="1")document.body.classList.add("pinned");
