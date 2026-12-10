@@ -20,13 +20,29 @@ function writePhonePreview(){
  // The desktop/tablet-only batch stylesheet cannot apply to the phone UAT.
  // Remove its exact link from this isolated 412px artifact, not from the source.
  html=html.replace('<link rel="stylesheet" media="(min-width:601px) and (min-height:500px), (min-width:1050px)" href="/berlet-app/sh9/shared/sho-smart-layout-preview-v1.css?v=3">','');
- let styles=0;
+ const styles=[];
+ const expected=[
+  'sh9/lifestyle/assets/embedded-golden.css',
+  'sh9/lifestyle/assets/s24-reference-fit-v1.css',
+  'sh9/shared/sho-responsive-layout-v1.css',
+  'sh9/shared/quiet-luxury-module-hero-v2.css',
+  'sh9/shared/quiet-luxury-universal-dock-v2.css',
+  'sh9/shared/quiet-luxury-special-dock-v1.css',
+  'sh9/shared/golden-standard-v23.css'
+ ];
  html=html.replace(/<link rel="stylesheet" href="([^"]+)">/g,(_,href)=>{
-  const css=fs.readFileSync(path.resolve(path.dirname(entry),href.split('?')[0]),'utf8');
-  styles++;
+  const pathname=new URL(href,'https://preview.invalid/berlet-app/sh9/lifestyle/index.html');
+  assert.equal(pathname.origin,'https://preview.invalid','preview assets must be local');
+  assert.ok(pathname.pathname.startsWith('/berlet-app/'),'preview asset must be inside repository');
+  const relative=decodeURIComponent(pathname.pathname.slice('/berlet-app/'.length));
+  const filename=path.resolve(repo,relative);
+  assert.ok(filename.startsWith(repo+path.sep),'preview asset cannot escape repository');
+  assert.ok(expected.includes(relative),'unexpected preview stylesheet '+relative);
+  const css=fs.readFileSync(filename,'utf8');
+  styles.push(relative);
   return '<style>'+css+'</style>';
  });
- assert.equal(styles,3,'preview must embed all three actual stylesheets');
+ assert.deepEqual(styles,expected,'preview embeds all approved stylesheets in cascade order');
  html=html.replace(/<script\b[^>]*\bsrc="[^"]+"[^>]*><\/script>/g,'');
  html=html.replace(/<a\b([^>]*?)\bhref="([^"]+)"([^>]*?)>/g,(_,a,href,b)=>{
   return '<a'+a+'href="#uat" data-uat-target="'+href.replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'"'+b+'>';
