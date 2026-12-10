@@ -18,7 +18,9 @@ import {matchElasticPrediction} from "./smart-match-elastic-timing-v1.mjs?v=1";
 import {dist} from "./smart-260-connect/core.mjs?v=20261210-dynamic-connection";
 import {BOARDING_KEY,readConfirmedLeg,boardingGraceCandidate,followingLeg,selectKolosyBoarding} from "./smart-match-boarding-lock-v1.mjs?v=4";
 import {isWorkboundBus,selectWorkboundOnward,selectHomeboundOnward} from "./smart-match-dynamic-connection-v1.mjs?v=2";
-import {FAMILY_KEY,familyRoute,familyProgress,familyLeg,advanceFamily,familyDay,familyDepartureRows,nextFamilyVehicle} from "./smart-match-family-single-vehicle-v1.mjs?v=2";
+import {FAMILY_KEY,STUDIO_SESSION_KEY,isStudioId,journeyKey,loadStudioCurrentLeg,verifyStudioSelection,familyRoute,familyProgress,familyLeg,advanceFamily,familyDay,familyDepartureRows,nextFamilyVehicle} from "./smart-match-studio/schema-runtime-v1.mjs?v=1";
+import {readStudioTemplate} from "./smart-match-studio/schema-tracker-bridge-v1.mjs?v=1";
+import {LIBRARY_KEY as STUDIO_LIBRARY_KEY} from "./smart-match-studio/schema-library-v1.mjs?v=1";
 const HOST_ID="hhSmartMatchPinV1";
 const TRANSFER_KEY="hh-smart-match-transfer-v1:m";
 const WORK_TRANSFER_KEY="hh-smart-match-work-transfer-v1:m";
@@ -52,7 +54,7 @@ function resetJourneyOnReload(){
  if(!boardingPilot||navigationType!=="reload"||!["m","z"].includes(profile)||window.__hhSmartMatchReloadResetV1)return;
  window.__hhSmartMatchReloadResetV1=true;
  try{
-  const keys=[BOARDING_KEY+profile,FAMILY_KEY+profile,...(profile==="m"?[TRANSFER_KEY,WORK_TRANSFER_KEY]:[])];
+  const keys=[BOARDING_KEY+profile,FAMILY_KEY+profile,STUDIO_SESSION_KEY+profile,...(profile==="m"?[TRANSFER_KEY,WORK_TRANSFER_KEY]:[])];
   const hadJourney=keys.some(key=>sessionStorage.getItem(key)!==null);
   for(const key of keys)sessionStorage.removeItem(key);
   if(hadJourney)localStorage.removeItem(focusKey(profile));
@@ -119,6 +121,12 @@ function renderBoardingLock(){
  return true;
 }
 function readPin(){
+ // Studio is selected explicitly via the existing profile-bound active pointer.
+ // Missing/deleted Studio routes fail closed, never display a different journey.
+ try{
+  const owner=activeProfile(),id=localStorage.getItem(owner==="zsolt"?Z_ACTIVE:ACTIVE);
+  if(isStudioId(id))return readStudioTemplate(localStorage,owner,id);
+ }catch(_){}
  if(activeProfile()==="zsolt"){
   try{
    const raw=localStorage.getItem(Z_STORAGE),all=JSON.parse(raw||"null");
@@ -205,6 +213,7 @@ function quickReverseTarget(item){
  const id=item.reverseId||(item.id==="monika-260"?"monika-home-to-office":
   ["monika-home-to-office","home-citronella-260"].includes(item.id)?"monika-260":null);
  if(!id||id===item.id||!/^[\w-]{1,90}$/.test(id))return null;
+ if(isStudioId(item.id))return readStudioTemplate(localStorage,item.profile,id);
  try{
   const list=JSON.parse(localStorage.getItem(item.profile==="monika"?STORAGE:Z_STORAGE)||"[]");
   const target=Array.isArray(list)&&list.find(x=>x&&x.id===id&&x.profile===item.profile);
@@ -220,6 +229,17 @@ function quickReverse(){
  if(activeBoardingLock()||(familyEnabled(state.item)&&readFamilyProgress(state.item).boarded))return;
  const target=quickReverseTarget(state.item);
  if(!target)return;
+ if(isStudioId(target.id)){
+  const old=state.item.id,profile=target.profile,key=profile==="monika"?ACTIVE:Z_ACTIVE;
+  void verifyStudioSelection(localStorage,profile,target.id).then(verified=>{
+   if(activeProfile()!==profile||localStorage.getItem(key)!==old||state.item?.id!==old||activeBoardingLock()||readFamilyProgress(state.item)?.boarded)return;
+   localStorage.setItem(key,verified.id);
+   sessionStorage.removeItem(STUDIO_SESSION_KEY+(profile==="monika"?"m":"z"));
+   if(profile==="monika")localStorage.setItem(AUTO_KEY,"off");
+   refresh({force:true});
+  }).catch(()=>{const card=document.getElementById(HOST_ID);if(card)card.title="Az ellenirány menetrendje nem igazolt. Az aktív séma változatlan."});
+  return;
+ }
  try{
   if(target.profile==="monika"){sessionStorage.removeItem(TRANSFER_KEY);sessionStorage.removeItem(WORK_TRANSFER_KEY);}
   if(familyRoute(state.item)||familyRoute(target))sessionStorage.removeItem(FAMILY_KEY+(target.profile==="monika"?"m":"z"));
@@ -313,6 +333,7 @@ function considerLocation(){
  if(activeBoardingLock()||busTransferActive()||workTransfer())return;
  if(familyEnabled(state.item)){const p=readFamilyProgress(state.item);if(p.boarded||(p.stage>0&&p.stage<3))return;}
  if(activeProfile()!=="monika"||document.hidden)return;
+ try{if(isStudioId(localStorage.getItem(ACTIVE)))return}catch(_){}
  const selectionChanged=syncSavedSelection();
  if(selectionChanged&&state.visible)refresh({force:true});
  if(!state.autoEnabled||!state.visible)return;
@@ -418,6 +439,9 @@ function setView({time,note,title,status,link,urgency="unknown",busStopId=null,b
  }
  card.dataset.familyRoute=family?.routeId||"";
  card.dataset.familyStage=family?String(family.stage):"";
+ card.dataset.studioProfile=family&&isStudioId(family.routeId)?familyProfile(state.item):"";
+ card.dataset.familyTotal=family?String(familyRoute(state.item)?.legs.length||0):"";
+ card.dataset.studioOrigin=card.dataset.studioProfile?String(state.item.originLabel||""):"";
  card.dataset.familyOnboard=family?.boarded?"on":"";
  card.dataset.familyOnboardMode=family?.boarded?.mode||"";
  card.dataset.familyOnboardLine=family?.boarded?.line||"";
@@ -547,13 +571,13 @@ function familyEnabled(item){
 function familyProfile(item){return item.profile==="monika"?"m":"z"}
 function readFamilyProgress(item){
  let record=null;
- try{record=JSON.parse(sessionStorage.getItem(FAMILY_KEY+familyProfile(item))||"null")}catch(_){}
+ try{record=JSON.parse(sessionStorage.getItem(journeyKey(item,familyProfile(item)))||"null")}catch(_){}
  return familyProgress(item,record,Date.now());
 }
-function familyScope(item,p,now){return item.id+":"+p.stage+":"+familyDay(now)}
+function familyScope(item,p,now){return item.id+":"+p.stage+":"+familyDay(now)+(p.revision?":"+p.revision:"")}
 function paintFamily(item,p,next,loading=false,error=false){
  const now=Date.now(),leg=familyLeg(item,p),boarded=p.boarded,shown=next||boarded;
- const modeLabel=boarded?.mode==="bus"?"Buszon vagy":"Villamoson vagy";
+ const modeLabel=({bus:"Buszon vagy",tram:"Villamoson vagy",hev:"HÉV-en vagy",metro:"Metrón vagy",trolley:"Trolin vagy",rail:"Vonaton vagy"})[boarded?.mode]||"Járművön vagy";
  const note=boarded?modeLabel+(next?" · következő járat":leg?" · "+(loading?"menetrend betöltése":error?"menetrend nem elérhető":"nincs igazolt következő indulás"):" · utolsó jármű"):
   !leg?"Járműszakaszok teljesítve":loading?"Menetrend betöltése":error?"Menetrend nem elérhető":next?"Következő járat":"Nincs igazolt következő indulás";
  const card=document.getElementById(HOST_ID);
@@ -577,7 +601,9 @@ function renderFamilyPin({force=false}={}){
  void (async()=>{
   try{
    let data,rows;
-   if(leg.feed==="shards"){
+   if(leg.feed==="studio"){
+    rows=await loadStudioCurrentLeg(item,leg);
+   }else if(leg.feed==="shards"){
     const {readFamilyIIRows}=await import("./smart-match-family-ii-shards-v1.mjs?v=1");
     rows=await readFamilyIIRows(leg);
    }else if(leg.feed==="ring"){
@@ -606,7 +632,7 @@ function familyAction(event){
  const vehicle=p.boarded?null:{mode:card.dataset.nextVehicleMode,line:card.dataset.nextVehicleLine,ms:Number(card.dataset.nextVehicleEpoch)};
  if(!p.boarded&&(card.dataset.familyNext!=="on"||detail.epoch!==vehicle.ms))return;
  const next=advanceFamily(item,p,vehicle,Date.now());if(!next)return;
- try{sessionStorage.setItem(FAMILY_KEY+familyProfile(item),JSON.stringify(next))}catch(_){return}
+ try{sessionStorage.setItem(journeyKey(item,familyProfile(item)),JSON.stringify(next))}catch(_){return}
  renderFamilyPin();
 }
 function renderClock(){
@@ -837,7 +863,7 @@ function refresh({force=false}={}){
  state.item=item;state.id=item.id;
  if(change){
   familyCache=null;familyRequest=null;
-  if(!familyRoute(item)||(previous?.profile===item.profile&&previous.id!==item.id))try{sessionStorage.removeItem(FAMILY_KEY+familyProfile(item))}catch(_){}
+  if(!familyRoute(item)||(previous?.profile===item.profile&&previous.id!==item.id))try{sessionStorage.removeItem(FAMILY_KEY+familyProfile(item));sessionStorage.removeItem(STUDIO_SESSION_KEY+familyProfile(item))}catch(_){}
   state.entries=[];state.loaded=null;state.retainedDeparture=null;state.elasticInputs=new Map();
   // The pinned direction and link must be correct immediately, before the
   // old/new BKK feed returns, including while another route is loading.
@@ -895,6 +921,7 @@ function start(){
    if(changed&&state.visible)refresh({force:true});
    considerLocation();
   }
+  if(e.key===STUDIO_LIBRARY_KEY){refresh({force:true})}
   if(e.key===STORAGE||e.key===ACTIVE||e.key===Z_STORAGE||e.key===Z_ACTIVE){refresh({force:true});if(e.key===ACTIVE||e.key===STORAGE)considerLocation()}
   if(e.key===focusKey(activeProfile()))renderClock();
  });
