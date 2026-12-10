@@ -1565,7 +1565,12 @@ function initEvents(){
   try{enterPinned()}catch(e){toast("⚠️ "+e.message)}
  });
  $("exitPin").addEventListener("click",leavePinned);
- $("pinEdit")?.addEventListener("click",leavePinned);
+ $("pinEdit")?.addEventListener("click",()=>{
+  const url=new URL("../smart-match-studio/",location.href);
+  url.searchParams.set("profile",PROFILE==="monika"?"m":"z");
+  const item=current();if(item?.id)url.searchParams.set("returnId",item.id);
+  location.assign(url.href);
+ });
  $("reverseBtn")?.addEventListener("click",reverseCommute);
  // Return to the actual calling page when available; direct/bookmarked links
  // always have a safe route back to the Family Guard.
