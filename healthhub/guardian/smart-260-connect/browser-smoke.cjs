@@ -36,7 +36,10 @@ function fixtureClock(manifest){
 }
 const qaClock=fixtureClock(JSON.parse(fs.readFileSync(path.join(ROOT,"sh9/smart-travel/lena-native/bkk/data/bkk-feed-manifest-v1106.json"),"utf8")));
 async function installClock(page,start){
- await page.addInitScript(({clock,start})=>{window.__smQaClock=clock;Date.now=()=>clock[start]},{clock:qaClock,start});
+ // Studio reads a separately generated full BKK feed. Keep each page's
+ // test clock within its own committed, unmodified feed's validity window.
+ const studioAt=Math.max(...["bkk-network-v806.json","bkk-timetable-v1172/manifest.json"].map(file=>Date.parse(JSON.parse(fs.readFileSync(path.join(ROOT,"healthhub/guardian",file),"utf8")).generatedAt)))+60000;
+ await page.addInitScript(({clock,start,studioAt})=>{window.__smQaClock=clock;Date.now=()=>location.pathname.includes("/smart-match-studio/")?studioAt:clock[start]},{clock:qaClock,start,studioAt});
 }
 const output=path.join(ROOT,"artifacts","smart-match");
 fs.mkdirSync(output,{recursive:true});
@@ -364,6 +367,7 @@ async function smoke(browser,base,device){
   assert.equal(await page.locator("#boardStop").inputValue(),"Váradi utca");
   await page.locator("#pinEdit").click();
   await page.waitForURL("**/smart-match-studio/**");
+  await page.waitForFunction(()=>document.querySelector("#status")?.textContent.includes("BKK-forrás ellenőrizve"));
   assert.equal(new URL(page.url()).searchParams.get("profile"),"m");
   await page.locator("#legacyEdit").click();
   await page.waitForURL("**/smart-260-connect/**");
@@ -400,6 +404,7 @@ async function smoke(browser,base,device){
   await page.waitForFunction(()=>document.getElementById("kind")?.value==="walk");
   await page.locator("#pinEdit").click();
   await page.waitForURL("**/smart-match-studio/**");
+  await page.waitForFunction(()=>document.querySelector("#status")?.textContent.includes("BKK-forrás ellenőrizve"));
   assert.equal(new URL(page.url()).searchParams.get("profile"),"m");
   await page.locator("#legacyEdit").click();
   await page.waitForURL("**/smart-260-connect/**");
@@ -958,6 +963,7 @@ async function dualProfileSmoke(browser,base,device){
   assert.equal(interview.monikaPin,null);
   await page.locator("#pinEdit").click();
   await page.waitForURL("**/smart-match-studio/**");
+  await page.waitForFunction(()=>document.querySelector("#status")?.textContent.includes("BKK-forrás ellenőrizve"));
   assert.equal(new URL(page.url()).searchParams.get("profile"),"z",
    "Studio edit link must retain Zsolt profile");
   assert.match(await page.locator("#legacyEdit").getAttribute("href"),/profile=z/);
