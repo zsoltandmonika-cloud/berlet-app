@@ -22,7 +22,7 @@ const productionHead=main.slice(0,main.indexOf("</head>")).match(/<link\b[^>]*re
 const compactFixture=()=>'<html lang="hu" data-smart-match-boarding="on" data-guardian-profile="m" data-sho-quiet-luxury="on" data-sho-theme-scope="familyGuard" data-ql-family-ready="on" data-hh-device-pack-live-v1056="on"><head><meta name="viewport" content="width=device-width,initial-scale=1"><base href="'+basePath+'">'+productionHead+'</head><body><div class="shell" data-hh-skin="lena-premium" data-space-role="shell"><main><section class="intro guardian-hero" data-space-role="support"><div id="guardianTrioV845" class="hh-guardian-trio-v845"><div id="guardianDevicePackLogoV1054" data-live-logo-v1056="ready"><div id="qlGuardianBrand">Family Guard</div></div></div></section><section id="hhTransitPanel"><a id="hhSmartMatchPinV1"><small class="hh-smart-match-pin-label"></small><strong id="hhSmartMatchPinTimeV1"></strong><span id="hhSmartMatchPinNoteV1"></span></a></section></main></div><script defer src="guardian-smart-match-vehicle-art-v1.js"></script><script defer src="guardian-smart-match-destination-art-v1.js"></script><script defer src="guardian-smart-match-micro-v1.js"></script></body></html>';
 const server=http.createServer((req,res)=>{
  const u=new URL(req.url,"http://localhost");
- if(u.pathname===basePath+"tests/boarding-fixture"){res.writeHead(200,{"Content-Type":"text/html; charset=utf-8"});res.end(u.searchParams.get("fixture")==="compact"?compactFixture():fixture(u.searchParams.get("fixture")));return}
+ if(u.pathname===basePath+"tests/boarding-fixture"){res.writeHead(200,{"Content-Type":"text/html; charset=utf-8"});res.end((u.searchParams.get("fixture")==="compact"?compactFixture():fixture(u.searchParams.get("fixture"))).replace('data-guardian-profile="m"',u.searchParams.get("profile")==="z"?'data-guardian-profile="z"':'data-guardian-profile="m"'));return}
  if(!u.pathname.startsWith("/berlet-app/")){res.writeHead(404);res.end();return}
  const file=path.resolve(ROOT,decodeURIComponent(u.pathname.slice(12)));
  if(!file.startsWith(ROOT+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404);res.end();return}
@@ -331,7 +331,6 @@ async function checkFamily(browser,base,device,profile){
  const page=await context.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));
  const prefix=profile==="m"?"family":"zsolt",out=prefix+"-home-to-david-anna",back=prefix+"-david-anna-to-home",key="hh-smart-match-family-stage-v1:"+profile;
  await context.addInitScript(({profile,out,back})=>{
-  document.documentElement.dataset.guardianProfile=profile;
   const type=profile==="m"?"monika":"zsolt";
   const items=[{id:out,reverseId:back,profile:type,title:"Home → Dávid & Anna",targetRoute:"4",multiLegDraft:true},{id:back,reverseId:out,profile:type,title:"Dávid & Anna → Home",targetRoute:"260",multiLegDraft:true}];
   if(!localStorage.getItem("sh9-smart-match-templates-v1-"+profile)){
@@ -339,9 +338,8 @@ async function checkFamily(browser,base,device,profile){
    localStorage.setItem("sh9-smart-match-active-pin-v1-"+profile,out);
   }
   localStorage.setItem("sh9-smart-location-switch-v1-m","off");
-  new MutationObserver(()=>{if(document.documentElement.dataset.guardianProfile!==profile)document.documentElement.dataset.guardianProfile=profile}).observe(document.documentElement,{attributes:true,attributeFilter:["data-guardian-profile"]});
  },{profile,out,back});
- const url=base+"healthhub/guardian/tests/boarding-fixture?fixture=native";
+ const url=base+"healthhub/guardian/tests/boarding-fixture?fixture=native&profile="+profile;
  const pin=page.locator("#hhSmartMatchPinV1"),button=page.locator("#qlSmartMatchBoardingPreviewV1");
  const wait=async(line,stage,onboard)=>{await page.waitForFunction(({line,stage,onboard})=>{const e=document.getElementById("hhSmartMatchPinV1"),b=document.getElementById("qlSmartMatchBoardingPreviewV1");return e?.dataset.nextVehicleLine===line&&e.dataset.familyStage===String(stage)&&e.dataset.familyOnboard===(onboard?"on":"")&&b?.getAttribute("aria-pressed")===String(onboard)},{line,stage,onboard});};
  try{
