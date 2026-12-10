@@ -57,7 +57,11 @@ test('both map and peer viewer and GPS status tile bypass Supabase GPS coordinat
  assert.doesNotMatch(follow,/l\.readSharedLocation\(|client\.from\('hh_guardian_live_locations'\)/);
  assert.doesNotMatch(trio,/live\.readSharedLocation\(|client\.from\('hh_guardian_live_locations'\)/);
  assert.doesNotMatch(peer,/await readSharedLocation\(k\)/);
- assert.match(peer,/const selected=nativeFix&&peerSnapshot\(nativeFix\)\?\.live\?nativeFix:null/);
+ // A verified native fix may be retained as last-known, but must never become live when stale.
+ assert.match(peer,/const nativeFix=native&&native\.status==='ok'\?native\.data:null/);
+ assert.match(peer,/const selected=nativeFix&&peerSnapshot\(nativeFix\)\?nativeFix:null/);
+ assert.match(peer,/card\.classList\.toggle\('live',state\.live\)/);
+ assert.match(peer,/card\.classList\.toggle\('guardian-last-known-v807',!state\.live\)/);
  assert.match(own,/!w\.HH_GUARDIAN_GPS_ROUTER_V1177/);
  assert.match(html,/guardian-gps-routes-v1177\.js/);
  assert.match(html,/guardian-gps-router-v1177\.js/);
@@ -94,4 +98,57 @@ test('runtime ignores live wrong-home Supabase record when native Monika fix is 
  assert.equal(supabaseReads,0,'No Supabase location call even if home record is fresh');
  assert.ok(moves.length>0,'Office native GPS drives map camera');
  assert.deepEqual(Array.from(moves.at(-1)),[19.03802,47.52693]);
+});
+
+test('native peer viewer distinguishes fresh, stale, expired and revoked GPS without Supabase coordinate fallback',async()=>{
+ const controls={},pins=[],reads=[],writes=[];
+ const element=()=>{
+  const classes=new Set();
+  return {textContent:'',hidden:false,disabled:false,value:'',children:[],
+   classList:{add(x){classes.add(x)},remove(x){classes.delete(x)},toggle(x,on){if(on)classes.add(x);else classes.delete(x)},contains(x){return classes.has(x)}},
+   setAttribute(){},appendChild(x){this.children.push(x);return x},addEventListener(){}};
+ };
+ const doc={hidden:false,getElementById(id){return controls[id]||(controls[id]=element())},
+  createElement:element,addEventListener(){}};
+ let remote={status:'ok',data:{...fix('monika'),updated_at:new Date(Date.now()-90000).toISOString()}};
+ const w=boot(()=>remote),store={'hh-profile':'z'};
+ const api={auth:{getUser:async()=>({data:{user:{id:'owner'}},error:null}),onAuthStateChange(){}},
+  from(table){
+   reads.push(table);
+   return {select(){return this},in(){return Promise.resolve({data:[{profile_key:'zsolt'},{profile_key:'monika'}],error:null})},
+    eq(){return this},maybeSingle(){return Promise.resolve({data:null,error:null})},
+    upsert(){writes.push(table);return Promise.resolve({error:null})},
+    delete(){writes.push(table);return this}};
+  }};
+ Object.assign(w,{HH_CENTRAL_VAULT:{enabled:true,supabaseUrl:'https://test.invalid',publishableKey:'public'},
+  supabase:{createClient(){return api}},localStorage:{getItem:k=>store[k]||null,setItem(k,v){store[k]=v},removeItem(k){delete store[k]}},
+  HH_GUARDIAN_V761:{getLocationSettings(){return{follow_map:true,map_3d:true}}},
+  HH_GOLDEN_AVATARS_V529:{m:'m',z:'z'},
+  maplibregl:{Marker:class{constructor({element}){this.el=element;pins.push(this)}setLngLat(value){this.point=value;return this}addTo(){return this}remove(){this.removed=true}getElement(){return this.el}}},
+  setInterval(){return 1},clearInterval(){},setTimeout(){return 1},addEventListener(){},
+  location:{origin:'https://test.invalid',pathname:'/healthhub/guardian/index.html'}});
+ vm.runInNewContext(read('guardian-live-v785.js'),{window:w,document:doc,Date,Math,Number,String,Promise});
+ const map={getZoom(){return 15},easeTo(){}};
+ const flush=async()=>{for(let i=0;i<5;i++)await new Promise(resolve=>setImmediate(resolve))};
+ const refresh=async()=>{w.HH_GUARDIAN_LIVE_V785.mountMap(map);await flush()};
+ await flush();await refresh();
+ assert.ok(pins.length>=1);
+ assert.match(controls.guardianOtherState.textContent,/UTOLSÓ ISMERT HELY/);
+ assert.match(controls.guardianOtherState.textContent,/NEM ÉLŐ/);
+ assert.equal(controls.guardianOtherCard.classList.contains('live'),false);
+ assert.ok(pins.at(-1).getElement().classList.contains('guardian-peer-stale-v807'));
+ remote={status:'ok',data:fix('monika')};await refresh();
+ assert.match(controls.guardianOtherState.textContent,/🟢 ÉLŐ/);
+ assert.ok(controls.guardianOtherCard.classList.contains('live'));
+ assert.equal(pins.at(-1).getElement().classList.contains('guardian-peer-stale-v807'),false);
+ remote={status:'ok',data:{...fix('monika'),updated_at:new Date(Date.now()-13*3600000).toISOString()}};await refresh();
+ assert.ok(pins.at(-1).removed,'expired native marker must disappear');
+ assert.equal(controls.guardianOtherCard.classList.contains('live'),false);
+ remote={status:'ok',data:fix('monika')};await refresh();
+ assert.ok(controls.guardianOtherCard.classList.contains('live'));
+ remote={status:'revoked'};await refresh();
+ assert.ok(pins.at(-1).removed,'revocation must immediately remove marker');
+ assert.equal(controls.guardianOtherCard.classList.contains('live'),false);
+ assert.ok(!reads.includes('hh_guardian_live_locations'),'peer viewing must never read Supabase coordinates');
+ assert.deepEqual(writes,[],'peer viewing must not write or delete GPS');
 });
