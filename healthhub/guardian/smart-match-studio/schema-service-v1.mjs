@@ -35,7 +35,7 @@ export async function verifyStudioSchema(schema,sources,{day=studioDay(),now=Dat
  // Shards use absolute epoch minutes. Include only boardings on the selected
  // Budapest calendar day, including overnight services from previous shards.
  const trips=result.trips.map(t=>({...t,stops:t.stops.map(s=>studioDay(s[2]*60000)===day?s:[...s.slice(0,3),1,s[4]??0])}));
- const legs=validateService(schema,manifest,trips,day);
+ const legs=validateService(schema,manifest,trips,day).map((proof,i)=>({...proof,fromStopId:schema.legs[i].from.id,toStopId:schema.legs[i].to.id}));
  return {source:SOURCE,day,generatedAt:manifest.generatedAt,available:legs.every(l=>l.available),legs};
 }
 export function studioDepartureRows(trips,leg,day){
