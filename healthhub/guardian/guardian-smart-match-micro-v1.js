@@ -202,7 +202,7 @@
    const followingTime=display.dataset.followingTime,followingLine=display.dataset.followingLine;
    sq(".fg-sm-destination .fg-sm-data strong").textContent=nextBus||nextTram?"":onboard?(followingTime||"–:–"):originTime?time.textContent:"–:–";
    sq(".fg-sm-destination .fg-sm-data span").textContent=nextTram?(onboard?"Buszon vagy":"Következő járat"):nextBus?(onboard?"Villamoson vagy":"Következő járat"):onboard?(followingLine?"Következő: "+followingLine:"Nincs ismert csatlakozás"):originTime?departureLabel.textContent:destination;
-   if(nextTram)sq(".fg-sm-destination .fg-sm-data").title="Rögzített menetrendi villamoscsatlakozás, nem élő adat";else if(nextBus)sq(".fg-sm-destination .fg-sm-data").title="Következő 260-as indulás; a csatlakozás elérése nem igazolt";else if(onboard)sq(".fg-sm-destination .fg-sm-data").title=followingLine?"Rögzített menetrendi csatlakozás, nem élő adat":"Nincs ismert következő indulás";else sq(".fg-sm-destination .fg-sm-data").title="";
+   if(nextTram)sq(".fg-sm-destination .fg-sm-data").title=display.dataset.onwardSource==="live"?"BKK élő indulási becslés; a csatlakozás elérése nem igazolt":"Következő menetrendi villamos; a csatlakozás elérése nem igazolt";else if(nextBus)sq(".fg-sm-destination .fg-sm-data").title="Következő 260-as indulás; a csatlakozás elérése nem igazolt";else if(onboard)sq(".fg-sm-destination .fg-sm-data").title=followingLine?"Rögzített menetrendi csatlakozás, nem élő adat":"Nincs ismert következő indulás";else sq(".fg-sm-destination .fg-sm-data").title="";
    const rag=sq(".fg-sm-rag");rag.textContent=statusPill.hidden?"":statusPill.textContent;rag.dataset.urgency=onboard&&!nextBus&&!nextTram?"green":display.dataset.urgency||"unknown";rag.hidden=!rag.textContent;
    sq(".fg-sm-note").textContent="";
    positionBoarding();
@@ -232,7 +232,8 @@
   const boardingKey="hh-smart-match-boarding-pilot-v1:";
   const transferKey="hh-smart-match-transfer-v1:m";
   const workTransferKey="hh-smart-match-work-transfer-v1:m";
-  function workboundFollowing(x){const next=confirmedFollowing(x,Date.now());return x?.profile==="m"&&x.routeId==="monika-home-to-office"&&x.mode==="bus"&&x.line==="260"&&next?.mode==="tram"&&["17","19","41"].includes(next.line)?next:null;}
+  function workboundBus(x){return x?.profile==="m"&&x.routeId==="monika-home-to-office"&&x.mode==="bus"&&x.line==="260";}
+  function workboundFollowing(x){const next=confirmedFollowing(x,Date.now());return workboundBus(x)&&next?.mode==="tram"&&["17","19","41"].includes(next.line)?next:null;}
   function homeboundTram(x){return x?.profile==="m"&&x.routeId==="monika-260"&&x.mode==="tram"&&["17","19","41"].includes(x.line)}
   function rememberTransfer(x){
    if(homeboundTram(x))try{w.sessionStorage.setItem(transferKey,JSON.stringify({profile:"m",routeId:"monika-260",at:Date.now()}))}catch(_){}
@@ -295,10 +296,11 @@
     "Felszálltam · "+x.line+" · "+boardingNames[x.mode];
    boarding.setAttribute("aria-label",boarding.title);
   }
-  function showEngagedPreview(x){
+  function showEngagedPreview(x,source=null){
    if(!x)return;
    display.dataset.boardingEngaged="on";
-   const following=confirmedFollowing(x,Date.now()),onward=workboundFollowing(x);
+   const managed=workboundBus(x)&&source?.dataset.transferStage==="tram-wait";
+   const following=managed?null:confirmedFollowing(x,Date.now()),onward=managed?null:workboundFollowing(x);
    display.dataset.followingLine=following?.line||"";
    display.dataset.followingTime=following?new Intl.DateTimeFormat("hu-HU",{timeZone:"Europe/Budapest",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date(following.ms)):"";
    display.dataset.tramConnection="on";
@@ -345,7 +347,7 @@
     const active=readBoarding(profile);
     if(active){
      rememberTransfer(active);
-     if(workboundFollowing(active))try{w.sessionStorage.setItem(workTransferKey,JSON.stringify(active))}catch(_){}
+     if(workboundBus(active))try{w.sessionStorage.setItem(workTransferKey,JSON.stringify(active))}catch(_){}
      saveBoarding(profile,null);
     }else{
      const x=boardingCandidate;
@@ -392,7 +394,7 @@
    const profile=d.documentElement.dataset.guardianProfile;
    const qlOn=d.documentElement.dataset.shoQuietLuxury==="on";
    const engaged=qlOn?readBoarding(profile):null;
-   boardingCandidate=null;delete display.dataset.transferStage;delete display.dataset.boardingEngaged;delete display.dataset.followingLine;delete display.dataset.followingTime;
+   boardingCandidate=null;delete display.dataset.transferStage;delete display.dataset.boardingEngaged;delete display.dataset.followingLine;delete display.dataset.followingTime;delete display.dataset.onwardSource;
    if(!source){paintDestinationArt(null,null);display.dataset.sourceMissing="on";reverse.hidden=true;tram.hidden=true;delete tram.dataset.vehicleMode;paintBoarding(null,engaged);showEngagedPreview(engaged);syncLayout();return;}
    delete display.dataset.sourceMissing;
    const ql=d.documentElement.dataset.shoQuietLuxury==="on";
@@ -507,11 +509,15 @@
     if(engaged){display.dataset.boardingEngaged="on";reverse.disabled=true;}
     display.title="Következő járat · 260 · "+nextTime+" · "+statusPill.textContent+(live?" · BKK élő becslés":" · Nem élő adat")+" · A csatlakozás elérése nem igazolt";
     display.setAttribute("aria-label",display.title);
-   }else if(!engaged&&sameProfile&&expected==="m"&&routeId==="monika-home-to-office"&&nextReady&&mode==="tram"&&["17","19","41"].includes(nextLine)&&source.dataset.transferStage==="tram"){
-    display.dataset.transferStage="tram";display.dataset.urgency="unknown";statusPill.hidden=false;statusPill.textContent="Menetrend";
-    display.title="Következő villamos · "+nextLine+" · "+nextTime+" · menetrendi csatlakozás, nem élő adat";
+   }else if((!engaged||workboundBus(engaged))&&sameProfile&&expected==="m"&&routeId==="monika-home-to-office"&&nextReady&&mode==="tram"&&["17","19","41"].includes(nextLine)&&source.dataset.transferStage==="tram"){
+    const onwardLive=source.dataset.onwardSource==="live";
+    display.dataset.transferStage="tram";display.dataset.onwardSource=onwardLive?"live":"schedule";display.dataset.urgency="unknown";
+    if(engaged){display.dataset.boardingEngaged="on";reverse.disabled=true;}
+    statusPill.hidden=false;statusPill.textContent=onwardLive?"Élő":"Menetrend";
+    display.querySelector(".hh-smm-source-v2").textContent=onwardLive?"BKK ÉLŐ":"BKK MENETREND";
+    display.title=(engaged?"Buszon vagy · ":"")+"Következő villamos · "+nextLine+" · "+nextTime+(onwardLive?" · BKK élő indulási becslés":" · BKK menetrend, nem élő adat")+" · A csatlakozás elérése nem igazolt";
     display.setAttribute("aria-label",display.title);
-   }else showEngagedPreview(engaged);
+   }else showEngagedPreview(engaged,source);
    syncLayout();
   }
   function attach(){
@@ -524,7 +530,7 @@
    if(mirror)mirror.disconnect();
    observed=source;
    mirror=new MutationObserver(update);
-   mirror.observe(source,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["data-state","href","data-temporary-pin","data-urgency","data-elastic","data-elastic-source","data-elastic-delay","data-quick-reverse-id","data-quick-reverse-title","data-next-vehicle-mode","data-next-vehicle-line","data-next-vehicle-time","data-next-vehicle-epoch","data-following-vehicle-mode","data-following-vehicle-line","data-following-vehicle-epoch","data-boarding-lock","data-transfer-stage","data-bus-stop-id","data-bus-departure","data-bus-trip-id","data-bus-vehicle-id"]});
+   mirror.observe(source,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["data-state","href","data-temporary-pin","data-urgency","data-elastic","data-elastic-source","data-elastic-delay","data-quick-reverse-id","data-quick-reverse-title","data-next-vehicle-mode","data-next-vehicle-floor","data-onward-source","data-next-vehicle-line","data-next-vehicle-time","data-next-vehicle-epoch","data-following-vehicle-mode","data-following-vehicle-line","data-following-vehicle-epoch","data-boarding-lock","data-transfer-stage","data-bus-stop-id","data-bus-departure","data-bus-trip-id","data-bus-vehicle-id"]});
    update();
    return true;
   }
