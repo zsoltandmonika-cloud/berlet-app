@@ -10,12 +10,12 @@ const Z_STORAGE="sh9-smart-match-templates-v1-z";
 const Z_ACTIVE="sh9-smart-match-active-pin-v1-z";
 const CITRONELLA_DEFAULT_APPLIED="hh-smart-match-citronella-default-v2-m";
 const FULL="/berlet-app/healthhub/guardian/smart-260-connect/";
-import {HOME as MONIKA_DEFAULT,DEFAULT as OFFICE_TO_HOME,REVERSE as HOME_TO_OFFICE,compute,bus260DirectionForTemplate,full260Timetable,pair260Connections} from "./smart-260-connect/core.mjs?v=20261209-floor";
+import {HOME as MONIKA_DEFAULT,DEFAULT as OFFICE_TO_HOME,REVERSE as HOME_TO_OFFICE,compute,bus260DirectionForTemplate,full260Timetable,pair260Connections} from "./smart-260-connect/core.mjs?v=20261210-dynamic-connection";
 import {chooseLocation,routePair} from "./guardian-smart-location-family-v2.mjs?v=1";
 import {readDepartureFocus,focusKey} from "./smart-match-departure-focus-v1.mjs?v=1";
 import {selectSmartMatchDeparture} from "./smart-match-departure-retention-v1.mjs?v=6-elastic-guard";
 import {matchElasticPrediction} from "./smart-match-elastic-timing-v1.mjs?v=1";
-import {dist} from "./smart-260-connect/core.mjs?v=20261209-floor";
+import {dist} from "./smart-260-connect/core.mjs?v=20261210-dynamic-connection";
 import {BOARDING_KEY,readConfirmedLeg,boardingGraceCandidate,followingLeg,selectKolosyBoarding} from "./smart-match-boarding-lock-v1.mjs?v=4";
 import {isWorkboundBus,selectWorkboundOnward,selectHomeboundOnward} from "./smart-match-dynamic-connection-v1.mjs?v=1";
 const HOST_ID="hhSmartMatchPinV1";
@@ -375,7 +375,7 @@ function setView({time,note,title,status,link,urgency="unknown",busStopId=null,b
  if(lock&&!followBus){
   time=lock.time;status="ready";urgency="unknown";elastic=null;
   next={mode:lock.mode,line:lock.line,ms:lock.departMs,floor:lock.floor};
-  following=lock.following;
+  following=work?null:lock.following;
   busStopId=lock.busStopId;busDeparture=lock.busScheduledMs;identity=lock;
   note=({bus:"Buszon vagy",tram:"Villamoson vagy",hev:"HÉV-en vagy"})[lock.mode];
   title="Smart Match · "+note+" · "+lock.line+" · manuális megerősítés";
