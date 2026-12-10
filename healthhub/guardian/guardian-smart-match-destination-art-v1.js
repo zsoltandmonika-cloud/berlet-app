@@ -2,6 +2,9 @@
 (function(root){
 'use strict';
 function selectDestinationArt(profile,routeId){
+ const familyOut=(profile==="m"&&routeId==="family-home-to-david-anna")||(profile==="z"&&routeId==="zsolt-home-to-david-anna");
+ const familyBack=(profile==="m"&&routeId==="family-david-anna-to-home")||(profile==="z"&&routeId==="zsolt-david-anna-to-home");
+ if(familyOut||familyBack)return {kind:"home",asset:familyOut?"home-lakokert-v2.webp":"home-rosegold.webp",label:familyOut?"Home":"Dávid & Anna · illusztráció",palette:profile==="z"?"silver":"rosegold"};
  const byProfile={m:{"monika-260":"office","monika-home-to-office":"home","home-citronella-260":"home","family-david-anna-to-home":"home"},z:{"zsolt-home-to-morgan-stanley":"home","zsolt-morgan-stanley-to-home":"office","zsolt-david-anna-to-home":"home"}};
  if(!Object.prototype.hasOwnProperty.call(byProfile,profile)||!Object.prototype.hasOwnProperty.call(byProfile[profile],routeId))return null;
  const kind=byProfile[profile][routeId];
