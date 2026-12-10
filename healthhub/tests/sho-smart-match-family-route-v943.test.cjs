@@ -60,7 +60,7 @@ test('Three-vehicle routes are honest drafts, never fed to two-leg ETA calculato
  assert.match(app,/state\.result=null;state\.full260=null;state\.lastNext=null/);
  assert.match(app,/\$\("heroTime"\)\.textContent="--:--"/);
  assert.match(app,/\$\("countdown"\)\.textContent="--:--"/);
- assert.match(app,/const PROFILE_SAMPLES=PROFILE==="monika"\?SAMPLES:ZS_SAMPLES/);
+ assert.match(app,/const PROFILE_SAMPLES=Object\.freeze\(\[\.\.\.\(PROFILE==="monika"\?SAMPLES:ZS_SAMPLES\),\.\.\.familyIITemplates\(PROFILE\)\]\)/);
  assert.match(app,/const verified=PROFILE_SAMPLES\.find\(x=>x\.id===item\.id&&x\.multiLegDraft===true\)/);
  assert.match(app,/!String\(item\.targetRoute\|\|""\)\.trim\(\)/);
  assert.match(app,/!String\(item\.originStop\|\|""\)\.trim\(\)/);
