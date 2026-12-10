@@ -101,13 +101,16 @@ test('invalid, stale, unauthorized positions cannot become family saved destinat
  }
 });
 test('alias/name is directly discoverable in existing Smart Trip AI source',()=>{
- assert.match(smartTrip,/geo\?\.favoriteSuggestions\?\.\(w\.localStorage,q,12\)/);
+ assert.match(smartTrip,/const lookup=isDavidAlias\(q\)\?'Dávid':q/);
+ assert.match(smartTrip,/geo\?\.favoriteSuggestions\?\.\(w\.localStorage,lookup,12\)/);
  assert.match(smartTrip,/displayName\|\|x\.name/);
  assert.match(smartTrip,/lastSmartPlaceSync/);
  assert.match(smartTrip,/family\.sync\(true\)/);
- assert.match(tripHtml,/smart-trip-ai-v1022\.js\?v=1116-profile-handoff/);
+ assert.match(tripHtml,/smart-trip-ai-v1022\.js\?v=1150-live-alias-resolution&studio=1/);
  assert.match(html,/guardian-smart-places-v1068\.js\?v=1068-family-sync-geofence/);
- assert.match(html,/guardian-profile-follow-v837\.js\?v=1068-smart-places-hook/);
+ assert.match(html,/guardian-profile-follow-v837\.js\?v=1181-stable-selected&native=156&router=1177&owner=v1174&last-known=1196/);
+ assert.match(follow,/HH_GUARDIAN_SMART_PLACES_V1068\?\.onFix\?\.\(fix,markerNode\)/);
+ assert.match(follow,/HH_GUARDIAN_SMART_PLACES_V1068\?\.onFix\?\.\(null,null\)/);
  assert.match(html,/guardianSmartPlaceSoundV1068/);
  assert.match(css,/hh-smart-place-save-v1068/);
 });
