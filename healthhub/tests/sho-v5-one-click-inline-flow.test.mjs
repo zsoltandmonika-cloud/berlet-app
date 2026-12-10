@@ -15,7 +15,7 @@ test("entire V5 confirmation/diagnostic screen is gone; results stay inside exis
  assert.match(html,/id="st22JourneyList"/);
  assert.match(html,/id="st22Status"/);
  assert.match(html,/id="st22V5CostNote"/);
- assert.match(html,/smart-trip-v5-inline-v1\.mjs\?v=2-brands-ticket-timeline/);
+ assert.match(html,/smart-trip-v5-inline-v1\.mjs\?v=1150-real-maps-fallback/);
  assert.doesNotMatch(html,/smart-trip-v5-api-ui\.mjs/);
  assert.match(ctrl,/response\?\.status==='started'/);
  assert.match(ctrl,/if\(results\)results\.hidden=false/);

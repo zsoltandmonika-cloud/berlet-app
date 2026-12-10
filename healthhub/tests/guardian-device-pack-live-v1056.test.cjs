@@ -21,7 +21,7 @@ test('default production Family Guard uses v1056; v1052, v1053, v1054, v1055 sta
  assert.match(html,/dataset\.hhDevicePackLiveV1056="on"/);
  assert.match(html,/devicePack=v1052/);
  assert.match(html,/guardian-device-pack-live-v1056\.css\?v=1066-soft-glass-15/);
- assert.match(html,/guardian-device-pack-live-v1056\.js\?v=1057-original-logo-full-res/);
+ assert.match(html,/guardian-device-pack-live-v1056\.js\?v=1058-original-only/);
  assert.match(js,/hhDevicePackLiveV1056!=='on'/);
  assert.match(html,/guardian-satellite-v1033\.js\?v=1052-compact-attribution-mobile/);
  assert.match(html,/guardian-map-dock-fill-v828\.js\?v=1050-sh9-visible-dock-viewport/);
@@ -70,18 +70,20 @@ test('there are exactly eight source-backed indicators; no new network reads, GP
 });
 
 test('real user logo replaces old generated icon only when v1056 is enabled',()=>{
- function scene(enabled){
+ function scene(enabled,quiet=false,transit=false){
   const header={dataset:{},attributes:{},
    removeAttribute(k){delete this.attributes[k]},
    setAttribute(k,v){this.attributes[k]=v},
-   appendChild(c){this.child=c}};
+   querySelector(q){return q==='.fg-brand-image-v1056'?this.child||null:null},
+   prepend(c){this.child=c;c.remove=()=>{if(this.child===c)delete this.child}}};
   const d={readyState:'complete',
-   documentElement:{dataset:enabled?{hhDevicePackLiveV1056:'on'}:{}},
+   documentElement:{dataset:{...(enabled?{hhDevicePackLiveV1056:'on'}:{}),...(quiet?{shoQuietLuxury:'on'}:{}),...(transit?{sh9Transit:'on'}:{})}},
    getElementById(id){return id==='guardianDevicePackLogoV1054'?header:null},
    createElement(){return {setAttribute(k,v){this[k]=v}}}};
-  const w={};
-  vm.runInNewContext(js,{window:w,document:d});
-  return {header,w};
+  const w={};let changed;
+  class MutationObserver{constructor(fn){changed=fn}observe(){}}
+  vm.runInNewContext(js,{window:w,document:d,MutationObserver});
+  return {header,w,theme(on){d.documentElement.dataset.shoQuietLuxury=on?'on':'off';changed()}};
  }
  const off=scene(false);
  assert.equal(off.header.child,undefined);
@@ -92,4 +94,12 @@ test('real user logo replaces old generated icon only when v1056 is enabled',()=
  assert.equal(on.header.attributes.role,'img');
  assert.equal(on.w.HH_GUARDIAN_DEVICE_PACK_LIVE_V1056.mount(),true);
  assert.equal(on.header.child.src,'../assets/sh9-family-guard-logo-v1057.webp');
+ const original=on.header.child;
+ assert.equal(on.header.child,original,'repeated mount preserves original element');
+ on.theme(true);
+ assert.equal(on.header.child,undefined,'Quiet Luxury removes only retired brand layer');
+ on.theme(false);
+ assert.equal(on.header.child.src,'../assets/sh9-family-guard-logo-v1057.webp','restoring original theme restores logo');
+ assert.equal(scene(true,true).header.child,undefined);
+ assert.ok(scene(true,true,true).header.child,'Transit keeps its own brand');
 });

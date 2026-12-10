@@ -58,19 +58,22 @@ test('v805 GO and Details are visible and wired to map and planned itinerary onl
   'hhSmartHubGuideV805','hhSmartHubGuideProgressV805','hhSmartHubGuideStepV805',
   'hhSmartHubGuideBackV805','hhSmartHubGuideNextV805','hhSmartHubGuideCloseV805'])
   assert.ok(html.includes(id),'Missing '+id);
- assert.ok(html.includes('guardian-smart-hub-router-v804.js?v=806-network-a'));
+ assert.ok(html.includes('guardian-smart-hub-router-v804.js?v=1201-gps-tadaa-haptic&no960=840'));
  assert.ok(html.includes('guardian-smart-hub-go-v805.css?v=805-fewest-go-a'));
- assert.match(js,/GO · Út indítása/);
- assert.match(js,/Részletek ▾/);
+ assert.match(js,/chooseTrip\.textContent=rating\.timing\?'✓ Kiválasztom ezt az útvonalat'/);
+ assert.match(js,/chooseTrip\.disabled=!rating\.timing/);
+ assert.match(js,/chooseTrip\.addEventListener\('click',\(\)=>\{[\s\S]*?active\?\.planned\(currentPlan\)/);
+ assert.match(js,/map\.addEventListener\('click',\(\)=>focus\(currentPlan\)\)/);
  assert.match(js,/rankCandidates/);
  assert.match(js,/setPreference\('transfers'\)/);
  assert.match(js,/setPreference\('walking'\)/);
- assert.match(js,/startGuide\(p\)/);
+ assert.match(js,/if\(startGuide\(currentPlan\)\)confirmFeedback\(\)/);
  assert.match(js,/guideNext/);
  assert.match(js,/guideBack/);
  assert.match(js,/closeGuide/);
  assert.match(js,/légvonalban/);
- assert.match(html,/nem élő GPS-navigáció/);
+ assert.match(html,/A menetrendi időpont csak pontos járat\/megálló-egyezéskor jelenik meg/);
+ assert.match(html,/a gyaloglási idő becsült és nincs élő késési korrekció/);
  assert.doesNotMatch(js,/geolocation\.getCurrentPosition/);
  assert.doesNotMatch(js,/localStorage\.setItem/);
  assert.ok(html.includes('bkk-live-glass-v800.css'));

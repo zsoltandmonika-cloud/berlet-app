@@ -31,10 +31,11 @@ test('v803 replaces external destination handoff with native HealthHub search',(
  const html=read('index.html'),js=read('guardian-smart-hub-native-v803.js'),css=read('guardian-smart-hub-native-v803.css');
  assert.ok(html.includes('hhSmartHubDestinationV802'));
  assert.ok(html.includes('hhSmartHubFromV806') && html.includes('hhSmartHubToV806'));
- assert.ok(html.includes('guardian-smart-hub-fields-v806.js?v=825-script-parser-repair'));
+ assert.ok(html.includes('guardian-smart-hub-fields-v806.js?v=1168-quiet-gps-errors&pin=829&ui=1069-label-edit'));
  assert.ok(html.includes('guardian-smart-hub-native-v803.css?v=803-native-b'));
  assert.ok(html.includes('hhSmartHubNativeResultsV803'));
- assert.ok(html.includes('OpenStreetMap-alapú Photon'));
+ assert.ok(html.includes('https://www.openstreetmap.org/copyright'));
+ assert.ok(html.includes('Photon (komoot)'));
  assert.ok(!html.includes('id="hhSmartHubDirectionsV802"'));
  assert.ok(!html.includes('id="hhSmartHubStreetV802"'));
  assert.ok(!html.includes('<script defer src="./guardian-smart-hub-v802.js'));

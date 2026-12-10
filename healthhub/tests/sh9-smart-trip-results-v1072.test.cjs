@@ -146,7 +146,8 @@ test('approved SH9 hero/map, shared place integration and safe source check rema
  assert.match(css,/#st22ResultDialog\[open\]/);
  assert.match(css,/@keyframes st22-result-rise/);
  assert.match(css,/#st22ResultNext:disabled/);
- assert.match(smart,/geo\?\.favoriteSuggestions\?\.\(w\.localStorage,q,12\)/);
+ assert.match(smart,/const lookup=isDavidAlias\(q\)\?'Dávid':q/);
+ assert.match(smart,/geo\?\.favoriteSuggestions\?\.\(w\.localStorage,lookup,12\)/);
  assert.match(smart,/rail\?\.validate\?\.\(verifiedFeed,\{allowPrivate:true\}\)/);
  assert.match(smart,/Date\.now\(\)-generation>90\*86400000/);
  assert.match(smart,/renderJourneys\(rank\(result\.journeys,query,instant\),query,instant,available\)/);

@@ -72,7 +72,8 @@ test('Volán uses the same actual MÁV Golden layout blocks',()=>{
   assert.ok(html.includes('class="'+cls+'"'));
  assert.match(html,/class="hero-img"/);
  assert.match(html,/\.hero-img\{width:100%;height:100%;display:block/);
- assert.equal((html.match(/class="volan-bus-card"/g)||[]).length,3);
+ assert.equal((html.match(/class="volan-bus-card(?: [^"]*)?"/g)||[]).length,3);
+ assert.match(html,/<button class="volan-bus-card volan-bus-info-trigger"[^>]*aria-haspopup="dialog"[^>]*aria-controls="volan-bus-info-dialog"/);
  assert.match(html,/id="rail-date-trigger"/);
  assert.match(html,/id="rail-time-trigger"/);
  assert.match(html,/data-icon="bus"/);

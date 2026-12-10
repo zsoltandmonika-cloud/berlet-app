@@ -53,24 +53,40 @@ test('Without licensed source exactly three honest, actionable official provider
  const b=build(),rows=b.get('trainlist').children;
  assert.equal(rows.length,3);
  assert.equal(b.get('h2').lastChild.textContent,' Vasúti szolgáltatások');
- assert.equal(rows[0].children[0].className,'trainthumb trainthumb-0');
- assert.equal(rows[1].children[0].className,'trainthumb trainthumb-1');
- assert.equal(rows[2].children[0].className,'trainthumb trainthumb-2');
- assert.equal(rows[0].children[1].children[0].textContent,'–:–');
- assert.equal(rows[0].children[1].children[1].textContent,'Nincs élő adat');
+ const titles=['Állomási indulások','MÁVPlusz menetrend','Vonatinfó'];
+ for(const [i,row] of rows.entries()){
+  assert.equal(row.className,'trainrow rail-provider-row rail-service-v978');
+  assert.equal(row.children[0].className,'rail-service-art-v978 rail-service-art-'+i);
+  assert.equal(row.children[1].children[0].textContent,titles[i]);
+  assert.match(row.getAttribute('aria-label'),/hivatalos szolgáltatás megnyitása/);
+  assert.ok(!row.children.some(n=>n.className==='clocking'),'provider link must never masquerade as a verified train');
+ }
  rows[0].click();rows[1].click();rows[2].click();
  assert.deepEqual(b.opened,['https://mikorindul.hu/keleti','https://mavplusz.hu/','https://vonatinfo.mav.hu/']);
 });
 test('Actual route search stays in SH9 with the selected calendar mode; Google Maps is opt-in',()=>{
  const b=build();b.setMode('arrive');
- b.get('when').value='2026-10-30T16:55';
+ // Keep the fixture within the actual published-timetable horizon on every run.
+ const tomorrow=new Date(Date.now()+24*60*60*1000);
+ const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Budapest',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(tomorrow);
+ const part=key=>parts.find(p=>p.type===key).value;
+ b.get('when').value=part('year')+'-'+part('month')+'-'+part('day')+'T16:55';
  b.get('find').onclick();
  assert.deepEqual(b.opened,[],'Search must not navigate to Google Maps automatically');
  const panel=b.get('rail-journey-result');
  assert.ok(panel);
- assert.match(panel.children.find(x=>x.className==='rail-search-meta').textContent,/Érkezés eddig.*2026/);
- assert.match(panel.children.find(x=>x.className==='rail-warning').textContent,/Google Térkép-hivatkozás/);
- assert.match(panel.children.find(x=>x.className==='rail-search-source-info').textContent,/engedélyezett GTFS vagy Google Routes/);
+ const meta=panel.children.find(x=>x.className==='rail-search-meta');
+ assert.ok(meta,'valid future search must render calendar mode');
+ assert.match(meta.textContent,/Érkezés eddig/);
+ assert.ok(meta.textContent.includes(part('year')));
+ const query=b.api.currentQuery();
+ assert.equal(query.mode,'arrive');
+ assert.equal(query.when,new Date(b.get('when').value).toISOString());
+ const clock=new Intl.DateTimeFormat('hu-HU',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Budapest'}).format(new Date(query.when));
+ assert.ok(meta.textContent.includes(clock),'displayed time must follow Budapest timezone regardless of CI host timezone');
+ assert.equal(panel.children.find(x=>x.className==='rail-search-route').textContent,'Budapest-Keleti → Kazincbarcika');
+ assert.equal(b.get('trainlist').children.length,3);
+ assert.ok(b.get('trainlist').children.every(n=>n.className.includes('rail-provider-row')),'without a verified feed, the route search must retain official service links only');
  const actions=panel.children.find(x=>x.className==='rail-empty-actions');
  assert.ok(actions);
  const [maps,mav]=actions.children;

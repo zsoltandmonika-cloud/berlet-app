@@ -36,7 +36,10 @@ function fixtureClock(manifest){
 }
 const qaClock=fixtureClock(JSON.parse(fs.readFileSync(path.join(ROOT,"sh9/smart-travel/lena-native/bkk/data/bkk-feed-manifest-v1106.json"),"utf8")));
 async function installClock(page,start){
- await page.addInitScript(({clock,start})=>{window.__smQaClock=clock;Date.now=()=>clock[start]},{clock:qaClock,start});
+ // Studio reads a separately generated full BKK feed. Keep each page's
+ // test clock within its own committed, unmodified feed's validity window.
+ const studioAt=Math.max(...["bkk-network-v806.json","bkk-timetable-v1172/manifest.json"].map(file=>Date.parse(JSON.parse(fs.readFileSync(path.join(ROOT,"healthhub/guardian",file),"utf8")).generatedAt)))+60000;
+ await page.addInitScript(({clock,start,studioAt})=>{window.__smQaClock=clock;Date.now=()=>location.pathname.includes("/smart-match-studio/")?studioAt:clock[start]},{clock:qaClock,start,studioAt});
 }
 const output=path.join(ROOT,"artifacts","smart-match");
 fs.mkdirSync(output,{recursive:true});
@@ -363,7 +366,12 @@ async function smoke(browser,base,device){
   assert.equal(await page.locator("#transferStop").inputValue(),"Váradi utca");
   assert.equal(await page.locator("#boardStop").inputValue(),"Váradi utca");
   await page.locator("#pinEdit").click();
-  await page.waitForFunction(()=>!!document.body&&!document.body?.classList.contains("pinned"));
+  await page.waitForURL("**/smart-match-studio/**");
+  await page.waitForFunction(()=>document.querySelector("#status")?.textContent.includes("BKK-forrás ellenőrizve"));
+  assert.equal(new URL(page.url()).searchParams.get("profile"),"m");
+  await page.locator("#legacyEdit").click();
+  await page.waitForURL("**/smart-260-connect/**");
+  await page.waitForFunction(()=>!!document.getElementById("templates")&&!document.body?.classList.contains("pinned"));
 
   await page.locator("#templates .template-chip").filter({hasText:"Citronella"}).click();
   await page.waitForFunction(()=>{
@@ -395,7 +403,12 @@ async function smoke(browser,base,device){
   await page.locator("#pinTemplateSelect").selectOption("home-citronella-260");
   await page.waitForFunction(()=>document.getElementById("kind")?.value==="walk");
   await page.locator("#pinEdit").click();
-  await page.waitForFunction(()=>!!document.body&&!document.body?.classList.contains("pinned"));
+  await page.waitForURL("**/smart-match-studio/**");
+  await page.waitForFunction(()=>document.querySelector("#status")?.textContent.includes("BKK-forrás ellenőrizve"));
+  assert.equal(new URL(page.url()).searchParams.get("profile"),"m");
+  await page.locator("#legacyEdit").click();
+  await page.waitForURL("**/smart-260-connect/**");
+  await page.waitForFunction(()=>!!document.getElementById("templates")&&!document.body?.classList.contains("pinned"));
   await page.locator("#saveBtn").click();
   const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("sh9-smart-match-templates-v1-m")));
   assert.ok(Array.isArray(saved)&&saved.some(x=>x.id==="home-citronella-260"&&x.pinned),
@@ -911,8 +924,15 @@ async function dualProfileSmoke(browser,base,device){
   if(familyRows){assert.match(await page.locator("#timeline .row-label").textContent(),/^(?:4|6|4-6) · Boráros tér/);assert.match(await page.locator("#heroTime").textContent(),/^\d\d:\d\d$/)}
   else assert.equal(await page.locator("#heroTime").textContent(),"--:--","No invented departure on source failure");
   await page.goto(base+"healthhub/guardian/smart-260-connect/?profile=m",{waitUntil:"domcontentloaded"});
-  await page.waitForFunction(()=>document.getElementById("smProfileBadgeV944")?.textContent==="SHO · MÓNIKA");
-  assert.ok((await page.locator("#templates button").allTextContents()).some(x=>x.includes("Mónika")));
+  // The static HTML already contains the Mónika badge; it is not a readiness signal.
+  // Wait for the selected profile and hydrated template list, then verify both commute directions.
+  await page.waitForFunction(()=>document.body?.dataset.smartMatchProfile==="m"&&
+   document.getElementById("smProfileBadgeV944")?.textContent==="SHO · MÓNIKA"&&
+   document.querySelectorAll("#templates button.template-chip").length>=3);
+  const monikaNames=await page.locator("#templates button").allTextContents();
+  assert.ok(monikaNames.some(x=>x.includes("Mónika · Munkahely → Otthon")),"Mónika outbound commute must remain available");
+  assert.ok(monikaNames.some(x=>x.includes("Mónika · Otthon → Munkahely")),"Mónika reverse commute must remain available");
+  assert.ok(!monikaNames.some(x=>x.includes("Zsolt ·")),"Mónika must not display Zsolt private route templates");
   assert.equal(await page.evaluate(()=>localStorage.getItem("sh9-smart-match-active-pin-v1-z")),
    "zsolt-david-anna-to-home","Monika profile must not reset Zsolt pinned direction");
   // One click on the explicit invitation URL must persist the selected interview
@@ -949,8 +969,11 @@ async function dualProfileSmoke(browser,base,device){
   assert.doesNotMatch(interview.search,/pin=1/);
   assert.equal(interview.monikaPin,null);
   await page.locator("#pinEdit").click();
-  assert.equal(new URL(await page.url()).searchParams.get("profile"),"z",
-   "Edit link must retain Zsolt profile");
+  await page.waitForURL("**/smart-match-studio/**");
+  await page.waitForFunction(()=>document.querySelector("#status")?.textContent.includes("BKK-forrás ellenőrizve"));
+  assert.equal(new URL(page.url()).searchParams.get("profile"),"z",
+   "Studio edit link must retain Zsolt profile");
+  assert.match(await page.locator("#legacyEdit").getAttribute("href"),/profile=z/);
   return {device,zsoltOwnTemplates:true,independentPins:true,reverse:true,
    monikaUnaffected:true,interviewOneClickPin:true,arrivalGoal:"13:40"};
  }finally{await context.close()}

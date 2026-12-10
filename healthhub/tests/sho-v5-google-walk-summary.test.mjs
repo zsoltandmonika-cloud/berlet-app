@@ -99,7 +99,7 @@ test("V5 premium renderer keeps Google steps intact and clearly marks map-free f
  const html=readFileSync(root+"index.html","utf8");
  const js=readFileSync(root+"v5/universal/smart-trip-v5-inline-v1.mjs","utf8");
  const visual=readFileSync(root+"v5/universal/smart-trip-v5-premium-render-v1.mjs","utf8");
- assert.match(html,/v=2-brands-ticket-timeline/);
+ assert.match(html,/v=1150-real-maps-fallback/);
  assert.match(js,/renderPremiumRoutes/);
  assert.match(visual,/summarizeGoogleWalks\(route\)/);
  assert.match(visual,/summary\.totalWalkMeters/);

@@ -18,12 +18,12 @@ test('v962 exactly one shared Family Live + GPS glass shell contains BOTH intact
   'guardianLiveStatus','guardianLiveAuth','guardianLiveInterval','guardianLiveOwnSpeed']){
   assert.equal((html.match(new RegExp('id="'+id+'"','g'))||[]).length,1,id);
  }
- assert.match(html,/<section class="family-live-control-v962" id="guardianFamilyLiveControlV962"/);
+ assert.match(html,/<details class="family-live-control-v962" id="guardianFamilyLiveControlV962"/);
  const wrapper=html.indexOf('id="guardianFamilyLiveControlV962"');
  const family=html.indexOf('id="guardianFamilyPanel"',wrapper);
  const familyEnd=html.indexOf(' </section>\n <section class="gps-panel"',family);
  const gps=html.indexOf('<section class="gps-panel"',familyEnd);
- const gpsEnd=html.indexOf(' </section>\n </section>\n <p class="privacy">',gps);
+ const gpsEnd=html.indexOf(' </section>\n </details>',gps);
  assert.ok(wrapper<family && family<familyEnd && familyEnd<gps && gps<gpsEnd,'Family and GPS are sibling children inside the one outer wrapper');
  assert.match(html,/guardian-family-live-control-v962\.css\?v=962-one-card/);
  assert.ok(html.indexOf('guardian-family-live-control-v962.css')>html.indexOf('guardian-final-panels-glass-v861.css'));
@@ -61,7 +61,9 @@ test('v962 one card is theme-aware, preserves permissions, alerts and member sta
  assert.match(html,/guardianLiveResetDevice/);
  assert.match(html,/id="guardianLiveLogin"/);
  assert.match(html,/class="guardian-live-help"/);
- assert.match(html,/class="privacy">🔒/);
+ assert.match(html,/class="guardian-live-note">🔒 Az automatikus előtéri induláshoz egyszeri, visszavonható engedély kell/);
+ assert.match(html,/Másik profilra váltás nem indít idegen helymegosztást/);
+ assert.match(html,/Leállításkor az automatikus újraindítás is kikapcsol/);
  assert.match(live,/guardianLiveStop/);
  assert.doesNotMatch(css,/fetch\(|XMLHttpRequest|setInterval\(|watchPosition\(|getCurrentPosition\(|sendBeacon|supabase\.co|maplibregl/);
 });

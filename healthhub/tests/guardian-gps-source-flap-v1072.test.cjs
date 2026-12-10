@@ -41,7 +41,7 @@ test('v1072 map never flaps back to disputed coordinates and shows source confli
    setRemoteMarkerPreferred(){}},
   HH_GUARDIAN_LIVE_V785:{authenticated:true,familyAuthorized:true,boundProfile:'zsolt',
    getClient(){return{}},readSharedLocation(){return Promise.resolve({data:browser,error:null})}},
-  HH_GUARDIAN_GPS_ROUTER_V1177:{connected(){return true},forProfile(){return {name:'Mónika GPS',activeReadAccount:'gmail'}},read(){
+  HH_GUARDIAN_GPS_ROUTER_V1177:{connected(){return true},forProfile(){return {name:'Mónika GPS',activeReadAccount:'outlook'}},read(){
    return Promise.resolve(nativeAvailable?{status:'ok',data:native}:{status:'invalid',data:null})}},
   maplibregl:{Marker:class{
    setLngLat(v){marked.push(v);return this}
@@ -69,6 +69,8 @@ test('v1072 map never flaps back to disputed coordinates and shows source confli
 test('v1072 warning is visible without changing GPS consent or map settings',()=>{
  const html=fs.readFileSync(path.join(__dirname,'../guardian/index.html'),'utf8');
  assert.match(html,/id="guardianGpsSourceConflictV1072"/);
- assert.match(html,/gpsSource=1072-conflict-lock/);
+ assert.match(html,/guardian-profile-follow-v837\.js\?v=1181-stable-selected&native=156&router=1177&owner=v1174&last-known=1196/);
+ assert.match(src,/function showConflict\(state\)/);
+ assert.match(src,/getElementById\('guardianGpsSourceConflictV1072'\)/);
  assert.doesNotMatch(src,/navigator\.geolocation|watchPosition|getCurrentPosition|\.upsert\(|\.delete\(|\bsetItem\(/);
 });

@@ -21,7 +21,7 @@ test('approved 12-tile Home replaces only Timeline entry with Guardian',()=>{
  assert.match(js,/if\(key==='timeline'\)return showPage\('timeline'\)/);
  assert.match(css,/\.hhpg-tile\[data-key="guardian"\]/);
  assert.match(css,/data-hhpg-profile="m"\] #home \.hhpg-tile\[data-key="guardian"\]/);
- assert.match(html,/premium-glass-home-v520\.js\?v=785-family-live/);
+ assert.match(html,/premium-glass-home-v520\.js\?v=20261208-rose-hero-v25/);
 });
 
 test('the original Timeline opens unchanged via Health submenu',()=>{
@@ -372,7 +372,8 @@ test('v783 live person GPS marker uses circular authentic photo and profile-spec
  const elements={},events={};
  function node(tag){
   return {
-   tagName:tag,children:[],className:'',attrs:{},classList:{toggle(){}},textContent:'',hidden:false,
+   tagName:tag,children:[],className:'',attrs:{},dataset:{},classList:{toggle(){}},textContent:'',hidden:false,
+   append(...children){this.children.push(...children)},
    setAttribute(k,v){this.attrs[k]=v},
    appendChild(child){this.children.push(child);return child},
    querySelector(sel){
@@ -424,11 +425,11 @@ test('v783 live person GPS marker uses circular authentic photo and profile-spec
  onFix({coords:{latitude:47.5,longitude:19.04,accuracy:5},timestamp:Date.now()});
  assert.equal(created.length,1);
  const z=created[0].element;
- assert.equal(z.className,'guardian-position');
+ assert.equal(z.className,'guardian-position guardian-own-position-v862');
  assert.equal(z.attrs['data-guardian-person'],'z');
  assert.equal(z.children[0].className,'guardian-position-photo');
  assert.equal(z.children[0].children[0].src,'existing-zsolt-photo');
- assert.equal(z.children[1].textContent,'Zsolt');
+ assert.equal(z.children[1].children.find(x=>x.className==='hh-own-transit-name-v862').textContent,'Zsolt');
  assert.equal(created[0].coord[0],19.04);
  elements.guardianProfileSwitch.click();
  assert.equal(profile,'m');
@@ -436,11 +437,18 @@ test('v783 live person GPS marker uses circular authentic photo and profile-spec
  assert.equal(created.length,1,'switch does not request a new fix');
  elements.guardianFollow.click();
  onFix({coords:{latitude:47.51,longitude:19.05,accuracy:4},timestamp:Date.now()});
+ assert.equal(created.length,1,'desktop must never create a Monika GPS portrait');
+ // Model a separate, owner-bound Android phone, not a local profile switch.
+ win.navigator.userAgent='Android 16';
+ win.HH_GUARDIAN_LIVE_V785={boundProfile:'monika',onGpsFix(){},onGpsSignal(){},onGpsPaused(){},onGpsStopped(){},onProfileChanged(){}};
+ vm.runInNewContext(js,{window:win,document:doc,Date,Math,Number,String,Set});
+ elements.guardianStart.click();
+ onFix({coords:{latitude:47.51,longitude:19.05,accuracy:4},timestamp:Date.now()});
  assert.equal(created.length,2);
  const m=created[1].element;
  assert.equal(m.attrs['data-guardian-person'],'m');
  assert.equal(m.children[0].children[0].src,'existing-monika-photo');
- assert.equal(m.children[1].textContent,'Mónika');
+ assert.equal(m.children[1].children.find(x=>x.className==='hh-own-transit-name-v862').textContent,'Mónika');
  assert.equal(m.attrs.role,'img');
  assert.match(m.attrs['aria-label'],/saját készülék GPS-pozíciója/,'marker shows only this device, never another person remotely');
  assert.equal(created[1].coord[0],19.05);
@@ -928,11 +936,11 @@ test('v790 BKK Transit preserves approved Guardian design and offers 260/17/19 s
   assert.match(page,/id="hhTransitShow260"/);
   assert.match(page,/id="hhTransitShow17"/);
   assert.match(page,/id="hhTransitShow19"/);
-  if(page===other)assert.match(page,/guardian-transit-v791\.js\?v=817-1-41-static/);
+  if(page===other)assert.match(page,/guardian-transit-v791\.js\?v=937-smart-match-fyi&vehicleMatch=1&elasticCommute=1/);
   else assert.match(page,/guardian-transit-v790\.js\?v=790-bkk-static-gtfs/);
   assert.match(page,/guardian-transit-v790\.css\?v=790-bkk-route-choices/);
   assert.match(page,/BKK Zrt., CC BY 4\.0/);
-  if(page===other)assert.match(page,/ÉLŐ járműjelölők/);
+  if(page===other)assert.match(page,/ellenőrzött élő járműjelzések, ha elérhetők/);
   else assert.match(page,/nem élő busz-/);
   assert.match(page,/<section class="intro guardian-hero"/,'do not remove existing Family Guard Hero');
  }
@@ -1043,16 +1051,17 @@ test('v795 live pilot has visible status before route selectors and detects load
  const loader=read('guardian/guardian-transit-v791.js');
  const pilot=read('guardian/guardian-live-pilot-v793.js');
  new Function(loader);new Function(pilot);
- assert.match(html,/guardian-transit-v791\.js\?v=817-1-41-static/);
+ assert.match(html,/guardian-transit-v791\.js\?v=937-smart-match-fyi&vehicleMatch=1&elasticCommute=1/);
  assert.match(loader,/hhLivePilot/);
  assert.match(loader,/script\.onerror/);
- assert.match(loader,/817-1-41-static/);
+ assert.match(loader,/937-smart-match-fyi/);
+ assert.match(loader,/914-mini-above-marker/);
  assert.match(loader,/get\('hhLivePilot'\)!=='off'/);
  assert.match(pilot,/get\('hhLivePilot'\)==='off'/);
  assert.match(pilot,/holder\.prepend\(bar\)/);
  assert.match(pilot,/BKK élő helyzet/);
  assert.doesNotMatch(pilot,/ÉLŐ BKK TESZT/);
- assert.match(pilot,/Family Live részben/);
+ assert.match(pilot,/Family Live bejelentkezés szükséges az élő BKK-járművekhez/);
  assert.doesNotMatch(html,/hh-transit-sheet-grip|hh-transit-sheet-actions|hhTransitDetails/);
 });
 
@@ -1078,7 +1087,7 @@ test('v799 canonical Family Guard enables live BKK automatically and keeps trans
  const live=read('guardian/guardian-live-pilot-v793.js');
  const css=read('guardian/guardian-transit-v791.css');
  new Function(js);new Function(live);
- assert.match(html,/guardian-transit-v791\.js\?v=817-1-41-static/);
+ assert.match(html,/guardian-transit-v791\.js\?v=937-smart-match-fyi&vehicleMatch=1&elasticCommute=1/);
  assert.match(html,/guardian-transit-v791\.css\?v=799-transport-color/);
  assert.match(js,/get\('hhLivePilot'\)!=='off'/);
  assert.match(live,/get\('hhLivePilot'\)==='off'/);
@@ -1088,7 +1097,7 @@ test('v799 canonical Family Guard enables live BKK automatically and keeps trans
  for(const [kind,color] of [['bus','#279ff0'],['tram','#ffcb2c'],['hev','#36bf80']]){
   assert.ok(css.includes('.hh-transit-dir--'+kind+' input[type=checkbox]{accent-color:'+color+'}'),kind);
  }
- assert.match(html,/ÉLŐ járműjelölők/);
+ assert.match(html,/ellenőrzött élő járműjelzések, ha elérhetők/);
  assert.doesNotMatch(html,/hh-transit-sheet-grip|hhTransitDetails/);
 });
 
@@ -1098,9 +1107,10 @@ test('v800 original Family Guard loads the approved compact live glass set',()=>
  const live=read('guardian/bkk-live-map-v793.js');
  const glass=read('guardian/bkk-live-glass-v800.css');
  new Function(transit);new Function(live);
- assert.match(html,/bkk-live-glass-v800\.css\?v=800-approved-set/);
- assert.match(html,/guardian-transit-v791\.js\?v=817-1-41-static/);
- assert.match(transit,/url\.searchParams\.set\('v','817-1-41-static'\)/);
+ assert.match(html,/bkk-live-glass-v800\.css\?v=934-static-time-compare/);
+ assert.match(html,/guardian-transit-v791\.js\?v=937-smart-match-fyi&vehicleMatch=1&elasticCommute=1/);
+ assert.match(transit,/url\.searchParams\.set\('rt','937-smart-match-fyi'\)/);
+ assert.match(transit,/url\.searchParams\.set\('v',new URLSearchParams\(w\.location\.search\)\.get\('sh9Transit'\)==='1'\?'930-city-live-visibility':'914-mini-above-marker'\)/);
  assert.match(live,/hh-bkk-glass-marker-v800/);
  assert.match(live,/ICONS=Object\.freeze/);
  assert.match(glass,/hh-bkk-glass--tram/);
@@ -1165,7 +1175,7 @@ test('v811 same-device profile mismatch is visible and never assumes Monika owns
 test('v812 foreground GPS timeout triggers one bounded network fix and offers safe retry',()=>{
  const code=read('guardian/guardian.js'),html=read('guardian/index.html');
  assert.match(html,/id="guardianRetryGps812"/);
- assert.match(html,/guardian\.js\?v=813-default-follow-3d-family/);
+ assert.match(html,/guardian\.js\?v=1171-cross-profile-owner-preservation/);
  const controls={},events={};
  function make(){
   return {textContent:'',disabled:false,hidden:false,
@@ -1185,9 +1195,9 @@ test('v812 foreground GPS timeout triggers one bounded network fix and offers sa
   getCurrentPosition(success,error,options){oneshots.push({success,error,options})}
  };
  const local={'hh-profile':'m'};
- const win={navigator:{geolocation:geo},isSecureContext:true,
+ const win={navigator:{geolocation:geo,userAgent:'Android 16'},isSecureContext:true,
   localStorage:{getItem(k){return local[k]||null},setItem(k,v){local[k]=v}},
-  HH_GUARDIAN_LIVE_V785:{onGpsSignal(){},onGpsFix(pos){fixes.push(pos)},onGpsStopped(){},onGpsPaused(){},onProfileChanged(){}},
+  HH_GUARDIAN_LIVE_V785:{boundProfile:'monika',onGpsSignal(){},onGpsFix(pos){fixes.push(pos)},onGpsStopped(){},onGpsPaused(){},onProfileChanged(){}},
   addEventListener(){},console:{warn(){}}
  };
  vm.runInNewContext(code,{window:win,document:doc,Date,Math,Number,String,Set});
@@ -1243,8 +1253,8 @@ test('v813 canonical Family Guard loads Follow, 3D and Family expanded without a
  assert.doesNotMatch(live,/applyLocationSettings\(data\)/,'stale cloud setting must not override launch view');
  assert.match(live,/function maybeAutoStart\(\)/,'existing opt-in own-phone foreground sharing remains');
  assert.match(live,/if\(sharing\|\|d\.hidden\|\|!user\|\|!access\.includes\(self\(\)\)\|\|!autoEnabled\(\)\)return/);
- assert.match(html,/guardian\.js\?v=813-default-follow-3d-family/);
- assert.match(html,/guardian-live-v785\.js\?v=813-default-follow-3d-family/);
+ assert.match(html,/guardian\.js\?v=1171-cross-profile-owner-preservation/);
+ assert.match(html,/guardian-live-v785\.js\?v=1181-stable-peers&native=156&router=1177/);
 });
 
 test('v818 Family Live is above profile member cards without moving GPS consent controls',()=>{

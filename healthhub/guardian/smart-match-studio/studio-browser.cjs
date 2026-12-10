@@ -1,0 +1,66 @@
+/* Real browser smoke against the official committed BKK data, isolated Studio. */
+const assert=require("node:assert/strict"),http=require("node:http"),fs=require("node:fs"),path=require("node:path");
+const {chromium}=require("../smart-260-connect/node_modules/playwright-core");
+const root=path.resolve(__dirname,"../../.."),prefix="/berlet-app/";
+const mime={".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",".js":"text/javascript; charset=utf-8",".mjs":"text/javascript; charset=utf-8",".json":"application/json"};
+const manifest=JSON.parse(fs.readFileSync(path.join(root,"healthhub/guardian/bkk-timetable-v1172/manifest.json")));
+const network=JSON.parse(fs.readFileSync(path.join(root,"healthhub/guardian/bkk-network-v806.json")));
+const now=Math.max(Date.parse(manifest.generatedAt),Date.parse(network.generatedAt))+60000;
+const server=http.createServer((req,res)=>{
+ try{
+  const u=new URL(req.url,"http://127.0.0.1");
+  if(!u.pathname.startsWith(prefix)){res.writeHead(404);res.end();return}
+  let file=path.resolve(root,decodeURIComponent(u.pathname.slice(prefix.length)));
+  if(!file.startsWith(root+path.sep))throw Error("path");
+  if(fs.statSync(file).isDirectory())file=path.join(file,"index.html");
+  res.writeHead(200,{"Content-Type":mime[path.extname(file)]||"application/octet-stream"});fs.createReadStream(file).pipe(res);
+ }catch(_){res.writeHead(404);res.end()}
+});
+async function run(browser,base,device,profile){
+ const context=await browser.newContext({viewport:device==="mobile"?{width:412,height:915}:{width:1280,height:800},serviceWorkers:"block"});
+ const code=profile==="monika"?"m":"z";
+ await context.addInitScript(({now,code})=>{Date.now=()=>now;if(!localStorage.getItem("hh-profile"))localStorage.setItem("hh-profile",code)},{now,code});
+ const page=await context.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));
+ const url=base+"healthhub/guardian/smart-match-studio/";
+ try{
+  await page.goto(url+"?profile="+code+"&returnId="+(code==="m"?"monika-260":"zsolt-home-to-david-anna"));
+  await page.waitForFunction(()=>document.querySelector("#status").textContent.includes("BKK-forrás ellenőrizve"));
+  assert.equal(await page.locator("html").getAttribute("data-profile"),code);
+  assert.match(await page.locator("#back").getAttribute("href"),/pinned=1/);
+  assert.doesNotMatch(await page.locator("#legacyEdit").getAttribute("href"),/pinned=1/);
+  await page.locator("#name").fill("Studio teszt");await page.locator("#origin").fill("Otthon");await page.locator("#destination").fill("Bécsi út");
+  await page.getByLabel("1. BKK-megálló",{exact:true}).fill("Kocsis Sándor út");await page.getByLabel("2. BKK-megálló",{exact:true}).fill("Bécsi út / Vörösvári út");
+  await page.locator("#resolve").click();
+  async function pick(host){
+   const selects=page.locator(host+" select");
+   for(let i=0;i<await selects.count();i++){
+    const select=selects.nth(i),options=await select.locator("option").evaluateAll(els=>els.map(e=>({label:e.textContent,value:e.value})));
+    const o=options.find(x=>x.label.startsWith("260 · bus"));assert.ok(o);await select.selectOption(o.value);
+   }
+  }
+  await pick("#choices");
+  await page.locator("#share").check();await page.locator("#review").click();await pick("#reverseChoices");await page.locator("#review").click();
+  await page.locator("#save").waitFor();assert.equal(await page.locator("#save").isEnabled(),true);
+  await page.locator("#save").click();
+  await page.waitForFunction(()=>document.querySelector("#status").textContent.includes("Mentve a Studio sématárba"),null,{timeout:90000});
+  const data=await page.evaluate(()=>JSON.parse(localStorage.getItem("sho-smart-match-studio-library-v1")));
+  assert.equal(data.schemas.length,2);assert.ok(data.schemas.every(s=>s.owner===profile&&s.shared&&s.legs[0].line==="260"));
+  assert.deepEqual(data.active,{monika:null,zsolt:null});
+  const legacy=await page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith("sh9-smart-match-active-pin")||k.startsWith("sh9-smart-match-templates")));
+  assert.deepEqual(legacy,[]);
+  await page.evaluate(other=>localStorage.setItem("hh-profile",other),code==="m"?"z":"m");
+  await page.goto(url+"?profile="+(code==="m"?"z":"m"));
+  await page.waitForFunction(()=>document.querySelectorAll("#library .entry").length===2);
+  assert.equal(await page.locator("#library .entry-actions").count(),0);
+  assert.deepEqual(errors,[]);
+  console.log("STUDIO-BROWSER-PASS",device,profile,"real BKK save, reverse, sharing, legacy untouched");
+ }finally{await context.close()}
+}
+(async()=>{
+ await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));let browser;
+ try{
+  browser=await chromium.launch({executablePath:process.env.CHROME_PATH||undefined,headless:true,args:["--no-sandbox"]});
+  const base="http://127.0.0.1:"+server.address().port+prefix;
+  await run(browser,base,"mobile","monika");await run(browser,base,"desktop","zsolt");
+ }finally{if(browser)await browser.close();server.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

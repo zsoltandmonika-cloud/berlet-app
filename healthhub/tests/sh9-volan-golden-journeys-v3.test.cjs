@@ -16,10 +16,34 @@ function store(){
  return {data,getItem:k=>data.has(k)?data.get(k):null,
   setItem:(k,v)=>data.set(k,String(v)),removeItem:k=>data.delete(k)};
 }
-test('v3: standard native invisible Android pickers match exact MÁV Golden CSS, no duplicate YYYY-MM-DD labels',()=>{
+test('v3: native full-tile Android pickers preserve MÁV geometry and avoid duplicate activation',()=>{
  const dateRule='.datetime .rail-picker-overlay{position:absolute;inset:0;z-index:4;display:block;width:100%;height:100%;margin:0;padding:0;opacity:0;pointer-events:none';
  assert.ok(mavHtml.includes(dateRule),'Source MÁV native calendar overlay missing');
- assert.ok(html.includes(dateRule),'Volán native picker is not 1:1 with MÁV');
+ assert.ok(html.includes(dateRule.replace('pointer-events:none','pointer-events:auto')),'Volán native input is directly tappable at full tile size');
+ assert.match(html,/if\(e\.target\.id!==picker\)openPicker\(picker\)/);
+ assert.match(html,/e\.key==='Enter'\|\|e\.key===' '/);
+ const vm=require('node:vm');
+ const start=html.indexOf('function openPicker(id)'),end=html.indexOf('showDateTime();window.addEventListener',start);
+ assert.ok(start>=0&&end>start);
+ const nodes={};
+ for(const id of ['rail-date','rail-time','rail-date-trigger','rail-time-trigger']){
+  nodes[id]={id,events:{},calls:[],addEventListener(k,fn){this.events[k]=fn},showPicker(){this.calls.push('showPicker')},focus(){this.calls.push('focus')},click(){this.calls.push('click')}};
+ }
+ vm.runInNewContext(html.slice(start,end),{$:id=>nodes[id]});
+ for(const type of ['date','time']){
+  const input=nodes['rail-'+type],trigger=nodes['rail-'+type+'-trigger'];
+  trigger.events.click({target:input});
+  assert.deepEqual(input.calls,[],'direct native input must not trigger twice');
+  trigger.events.click({target:trigger});
+  assert.deepEqual(input.calls,['showPicker']);
+  let prevented=false;
+  trigger.events.keydown({key:'Enter',preventDefault(){prevented=true}});
+  assert.equal(prevented,true);
+  assert.deepEqual(input.calls,['showPicker','showPicker']);
+  input.showPicker=()=>{throw Error('unsupported')};
+  trigger.events.click({target:trigger});
+  assert.deepEqual(input.calls,['showPicker','showPicker','focus','click']);
+ }
  for(const x of ['rail-date-trigger','rail-time-trigger','rail-date','rail-time','dateTxt','timeTxt','when']){
   assert.match(html,new RegExp('id="'+x+'"'));
  }
@@ -110,7 +134,9 @@ test('v3: sharing and calendars omit ticket and notes, bus not train branding',(
 test('v3: MÁV untouched; Volán buttons not falsely connected to live bus APIs',()=>{
  assert.match(mavHtml,/rail-journey-manager-v608\.js/);
  assert.match(html,/Élő adatkapcsolat: még nincs/);
- assert.match(html,/hivatkozása külön bekötésre vár/);
+ assert.match(html,/Hiteles buszindulások · bekötésre vár/);
+ assert.match(html,/Helyközi útvonaltervezés · bekötésre vár/);
+ assert.match(html,/Élő Volán-menetrend még nincs bekötve/);
  assert.match(html,/16:55 nem hitelesített buszindulás/);
  assert.match(html,/class="rail-journey-quick"/);
  const nav=html.match(/<nav class="bottom"[^>]*>([\s\S]*?)<\/nav>/)?.[1];

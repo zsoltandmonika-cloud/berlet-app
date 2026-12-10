@@ -99,7 +99,10 @@ test('Adapter keeps 4+3 KPI layout, charts, forms, data provenance and exact rou
  assert.match(index,/activity-premium-glass-v533\.js\?v=534-lena-premium-skin-v1/);
  assert.doesNotMatch(index,/\.\/skins\/lena-premium-v1\.css\?v=1/,'CSS is loaded only after Activity opens');
  const scripts=[...one.matchAll(/<script\b[^>]*src="([^"]+)"/g)].map(m=>m[1].split('?')[0]);
- assert.equal(scripts.length,9,'zero new JS dependency for the lightweight Activity launch');
+ const themeScripts=['/berlet-app/sh9/shared/quiet-luxury-engine-v1.js','/berlet-app/sh9/shared/quiet-luxury-complex-modules-v1.js','/berlet-app/sh9/shared/quiet-luxury-universal-dock-v2.js','/berlet-app/sh9/shared/sho-refresh-sound-v1.js'];
+ assert.equal(scripts.length,13,'nine existing Activity dependencies plus four approved shared presentation modules');
+ for(const name of themeScripts)assert.equal(scripts.filter(x=>x===name).length,1,name);
+ assert.equal(scripts.filter(x=>!themeScripts.includes(x)).length,9,'no extra Activity engine dependency');
  assert.doesNotMatch(adapter,/(fetch\s*\(|XMLHttpRequest|supabase\.from|uploadJson|downloadJson|localStorage\.setItem|indexedDB\.open|requestPermissions\s*\()/);
  assert.match(adapter,/page\.classList\.contains\('on'\)/);
  assert.match(adapter,/hhactivityglass/);

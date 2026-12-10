@@ -100,7 +100,7 @@ test('Saved template operations and reminder name follow selected profile, with 
  assert.match(app,/x\.profile===PROFILE/);
  assert.match(app,/const PROFILE_SAMPLES=Object\.freeze\(\[\.\.\.\(PROFILE==="monika"\?SAMPLES:ZS_SAMPLES\),\.\.\.familyIITemplates\(PROFILE\)\]\)/);
  assert.match(app,/profile:PROFILE/);
- assert.match(app,/localStorage\.setItem\(STORAGE,JSON\.stringify\(state\.items\)\)/);
+ assert.match(app,/localStorage\.setItem\(STORAGE,JSON\.stringify\(state\.items\.filter\(x=>!isStudioId\(x\.id\)\)\)\)/);
  assert.match(app,/localStorage\.setItem\(ACTIVE_PIN_KEY,item\.id\)/);
  assert.match(app,/DELETED_SAMPLES_KEY=PROFILE==="monika"\?/);
  assert.match(app,/window\.addEventListener\("storage",e=>\{/);

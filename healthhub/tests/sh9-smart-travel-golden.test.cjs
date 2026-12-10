@@ -5,17 +5,17 @@ const path=require('node:path');
 const root=path.resolve(__dirname,'../..');
 const page=fs.readFileSync(path.join(root,'sh9/smart-travel/index.html'),'utf8');
 const launcher=fs.readFileSync(path.join(root,'sh9/index.html'),'utf8');
-test('SH9 Smart Travel Golden page has nine tiles with Ask Léna in the center',()=>{
+test('SH9 Smart Travel Golden page has nine tiles with Smart Trip AI in the center',()=>{
  const names=[...page.matchAll(/class="st-tile(?: st-tile-lena)?" data-name="([^"]+)"/g)].map(m=>m[1]);
- assert.deepEqual(names,['Trip Planner','Public Transport','Road Travel','Air Travel','Ask Léna','Taxi','Shared Mobility','My Trips','My Places']);
+ assert.deepEqual(names,['Trip Planner','Public Transport','Road Travel','Air Travel','Smart Trip AI','Taxi','Shared Mobility','My Trips','My Places']);
 });
 test('SH9 Smart Travel uses existing Family Guard modules and canonical ChatGPT shortcut',()=>{
  assert.match(page,/\#hhSmartHubDestinationV802/);
  assert.match(page,/data-name="Public Transport" data-href="\.\/public-transport\/"/);
  assert.match(page,/\#hhSmartHubFavoritesV806/);
  assert.match(page,/chatgpt-project-shortcut-v712\.js/);
- assert.match(page,/data-name="Ask Léna"/);
- assert.match(launcher,/data-name="Smart Travel" data-href="\.\/smart-travel\/"/);
+ assert.match(page,/data-name="Smart Trip AI" data-href="\.\/public-transport\/smart-trip\/"/);
+ assert.match(launcher,/data-module="Utazás"[^>]*(?:onclick="location\.assign\('\/berlet-app\/sh9\/smart-travel\/'\)"|href="\/berlet-app\/sh9\/smart-travel\/")/);
 });
 test('SH9 Smart Travel keeps standard navigation and hides the profile switch',()=>{
  assert.equal([...page.matchAll(/data-nav="/g)].length,5);
@@ -147,9 +147,12 @@ test('Public Transport V2 has native tappable choices independent of old image h
  assert.match(html,/src="\.\/public-transport-approved-hero-v5\.avif\?v=5"/);
  assert.match(html,/public-transport-grand-v2\.css/);
  assert.match(html,/public-transport-smart-trip-golden-v2\.css/);
- assert.match(html,/public-transport-smart-trip-v1\.js/);
+ assert.match(html,/smart-trip-open-v1022\.js\?v=1022-own-golden-page/);
+ assert.doesNotMatch(html,/<script[^>]+src="[^"]*public-transport-smart-trip-v1\.js/);
+ const opener=fs.readFileSync(path.join(root,'sh9/smart-travel/public-transport/smart-trip-open-v1022.js'),'utf8');
+ assert.match(opener,/trigger\.addEventListener\('click',\(\)=>\{w\.location\.assign\('\.\/smart-trip\/'\)\}\)/);
  assert.doesNotMatch(html,/<a class="poster-hit /);
- assert.match(html,/<nav class="nav" aria-label="SH9 Golden Standard navigáció">/);
+ assert.match(html,/<nav class="nav" aria-label="SH9 Golden Standard navigáció" data-batch-role="dock">/);
 });
 
 test('BKK Smart Control v923 uses exact user-approved hero and preserves launcher golden standard',()=>{
@@ -242,7 +245,7 @@ test('BKK v925 premium glass is profile aware, keeps approved image and relabels
  assert.match(html,/Saját térkép · ellenőrzött BKK-adatok/);
  assert.doesNotMatch(html,/BudapestGO/);
  assert.match(html,/A saját SH9 Smart Travel térképünkön/i);
- assert.equal([...html.matchAll(/guardian\/\?sh9Transit=1/g)].length,2);
+ assert.equal([...html.matchAll(/guardian\/\?sh9Transit=1/g)].length,3);
  assert.doesNotMatch(html,/href="https:\/\/go\.bkk\.hu\//);
  assert.doesNotMatch(html,/<strong>Indulási tábla<\/strong>/);
  assert.match(html,/src="\.\/bkk-hero-approved\.webp"/);
@@ -260,12 +263,12 @@ test('BKK v927 launches a true SH9 branded Family Guard MapLibre view without ex
  const skin=fs.readFileSync(path.join(root,'healthhub/guardian/guardian-sh9-transit-v927.css'),'utf8');
  const boot=fs.readFileSync(path.join(root,'healthhub/guardian/guardian-sh9-transit-v927.js'),'utf8');
  const pt=fs.readFileSync(path.join(root,'sh9/smart-travel/public-transport/index.html'),'utf8');
- assert.equal([...bkk.matchAll(/guardian\/\?sh9Transit=1/g)].length,2);
+ assert.equal([...bkk.matchAll(/guardian\/\?sh9Transit=1/g)].length,3);
  assert.doesNotMatch(bkk,/https:\/\/go\.bkk\.hu\//);
  assert.match(bkk,/<strong>Következő járat<\/strong>/);
  assert.match(bkk,/src="\.\/bkk-hero-approved\.webp"/);
  assert.match(guardian,/get\('sh9Transit'\)==='1'/);
- assert.match(guardian,/guardian-sh9-transit-v927\.css\?v=931-centered-map-plus35/);
+ assert.match(guardian,/guardian-sh9-transit-v927\.css\?v=953-compact-title-up/);
  assert.match(guardian,/guardian-sh9-transit-v927\.js\?v=932-reload-scroll-top/);
  assert.match(guardian,/id="sh9TransitHeaderV927" hidden/);
  assert.match(guardian,/id="sh9TransitNavV927" hidden/);
@@ -360,7 +363,7 @@ test('v930 Golden Glass header visually hides only the three user-marked paragra
  const css=fs.readFileSync(path.join(root,'healthhub/guardian/guardian-sh9-transit-v927.css'),'utf8');
  const guardian=fs.readFileSync(path.join(root,'healthhub/guardian/index.html'),'utf8');
  const original=fs.readFileSync(path.join(root,'sh9/smart-travel/public-transport/index.html'),'utf8');
- assert.match(guardian,/guardian-sh9-transit-v927\.css\?v=931-centered-map-plus35/);
+ assert.match(guardian,/guardian-sh9-transit-v927\.css\?v=953-compact-title-up/);
  assert.match(css,/v930 · Clean SH9 Transit header/);
  assert.match(css,/:root\[data-sh9-transit="on"\] #sh9TransitHeaderV927 \.sh9-transit-subtitle-v927\{\s*display:none!important/);
  assert.match(css,/:root\[data-sh9-transit="on"\] #sh9AllVehiclesStatusV928,\s*:root\[data-sh9-transit="on"\] #sh9TransitStatusV927\{/);
@@ -380,7 +383,7 @@ test('v931 centers SH9 brand, removes duplicate header Back and adds exactly 35p
  const guardian=fs.readFileSync(path.join(root,'healthhub/guardian/index.html'),'utf8');
  const css=fs.readFileSync(path.join(root,'healthhub/guardian/guardian-sh9-transit-v927.css'),'utf8');
  const main=fs.readFileSync(path.join(root,'sh9/smart-travel/public-transport/index.html'),'utf8');
- assert.match(guardian,/guardian-sh9-transit-v927\.css\?v=931-centered-map-plus35/);
+ assert.match(guardian,/guardian-sh9-transit-v927\.css\?v=953-compact-title-up/);
  assert.doesNotMatch(guardian,/class="sh9-transit-back-v927"/);
  assert.match(guardian,/id="sh9TransitNavV927" hidden/);
  assert.match(guardian,/<span>Vissza<\/span>/);
@@ -404,7 +407,7 @@ test('v932 SH9 restores top on new page/reload only, preserving history, anchors
  const vm=require('node:vm');
  const src=fs.readFileSync(path.join(root,'healthhub/guardian/guardian-sh9-transit-v927.js'),'utf8');
  const html=fs.readFileSync(path.join(root,'healthhub/guardian/index.html'),'utf8');
- assert.match(html,/get\('sh9Transit'\)==='1'\)\{document\.documentElement\.dataset\.sh9Transit='on';if\(!location\.hash\)\{try\{history\.scrollRestoration='manual'/);
+ assert.match(html,/get\('sh9Transit'\)==='1'\)\{\s*document\.documentElement\.dataset\.sh9Transit='on';\s*if\(!location\.hash\)\{try\{history\.scrollRestoration='manual'/);
  assert.match(html,/guardian-sh9-transit-v927\.js\?v=932-reload-scroll-top/);
  function run(search,{type='reload',hash='',initialY=420}={}){
   const events={},elements=new Map(),scrolls=[],scrollingElement={scrollTop:initialY};
@@ -605,15 +608,16 @@ test('BKK planner v939 departure, arrive-by and verified next three departures',
  for(const id of ['hhPlannerNowV939','hhPlannerDepartV939','hhPlannerArriveV939',
   'hhPlannerDateV939','hhPlannerTimeStatusV939'])assert.match(html,new RegExp('id="'+id+'"'));
  assert.match(html,/guardian-planner-time-v939\.css\?v=939-arrival-departure/);
- assert.match(html,/guardian-bkk-timetable-v859\.js\?v=939-time-modes-next-service/);
+ assert.match(html,/guardian-bkk-timetable-v859\.js\?v=1180-route-id-backtracking/);
  // v954 updated the router cache key while keeping the v939 time-mode API intact.
-  assert.match(html,/guardian-smart-hub-router-v804\.js\?v=954-clean-space/);
+  assert.match(html,/guardian-smart-hub-router-v804\.js\?v=1201-gps-tadaa-haptic&no960=840/);
  assert.match(css,/\.hh-planner-time-buttons-v939/);
  assert.match(css,/\.hh-next-departures-v939\[hidden\]/);
  assert.match(router,/function setTimeChoice\(mode,at=null,now=Date\.now\(\)\)/);
  assert.match(router,/schedules\.findTimings\?\.\(timetable,option,query,1\)/);
  assert.match(router,/◷ Következő járat/);
- assert.match(router,/sched\.findTimings\(timetable,p,\{mode:'now'\},3,now\)/);
+ assert.match(router,/sched\.nextTiming\(timetable,currentPlan,lastDeparture,now\)/);
+ assert.match(router,/currentPlan=\{\.\.\.currentPlan,timing:following\}/);
  assert.doesNotMatch(router,/setInterval\(|geolocation\.getCurrentPosition\(/);
  const now=Date.parse('2026-10-28T10:00:00Z'),min=Math.ceil(now/60000);
  const stops=(a)=>[['A',a,a],['B',a+5,a+5]];
@@ -629,6 +633,12 @@ test('BKK planner v939 departure, arrive-by and verified next three departures',
  assert.equal(Date.parse(upcoming[2].firstBoard),now+30*60000);
  assert.equal(upcoming[0].source,'BKK_GTFS');
  assert.equal(upcoming[0].matchedLegs[0].boardStopId,'A');
+ const next=matcher.nextTiming(schedule,itinerary,Date.parse(upcoming[0].departure),now);
+ assert.ok(next,'next verified departure exists');
+ assert.equal(Date.parse(next.firstBoard),now+20*60000);
+ const following=matcher.nextTiming(schedule,itinerary,Date.parse(next.departure),now);
+ assert.equal(Date.parse(following.firstBoard),now+30*60000);
+ assert.equal(matcher.nextTiming(schedule,itinerary,now+50*60000,now),null);
  const later=match('depart',now+25*60000);
  assert.equal(later.length,3);
  assert.equal(Date.parse(later[0].firstBoard),now+30*60000);
@@ -653,39 +663,59 @@ test('BKK planner v939 departure, arrive-by and verified next three departures',
  const transferSchedule={generatedAt:new Date(now).toISOString(),_index:new Map(),
   trips:[
    {line:'260',tripId:'A1',stops:[['A',min+10,min+10],['X',min+15,min+15]]},
-   {line:'17',tripId:'B1',stops:[['X',min+18,min+18],['B',min+26,min+26]]}
+   {line:'17',tripId:'B1',stops:[['X',min+18,min+18],['B',min+26,min+26]]},
+   {line:'17',tripId:'B2',stops:[['X',min+19,min+19],['B',min+27,min+27]]}
   ]};
  assert.equal(matcher.findTimings(transferSchedule,transfer,{mode:'arrive',at:now+25*60000},3,now).length,0);
- const matchedTransfer=matcher.findTimings(transferSchedule,transfer,{mode:'arrive',at:now+26*60000},3,now);
+ // Three minutes at the transfer stop is insufficient: three-minute
+ // interchange allowance plus one minute to board the next vehicle.
+ assert.deepEqual(matcher.findTimings(transferSchedule,transfer,{mode:'arrive',at:now+26*60000},3,now),[]);
+ const matchedTransfer=matcher.findTimings(transferSchedule,transfer,{mode:'arrive',at:now+27*60000},3,now);
  assert.equal(matchedTransfer.length,1);
  assert.deepEqual(matchedTransfer[0].matchedLegs.map(x=>x.lineId),['260','17']);
+ assert.deepEqual(matchedTransfer[0].matchedLegs.map(x=>x.tripId),['A1','B2']);
  const pt=fs.readFileSync(path.join(root,'sh9/smart-travel/public-transport/index.html'),'utf8');
  assert.match(pt,/class="transport-visual"/);
 });
 
 test('Smart Trip native S24 calendar and time pickers open from full-height Golden touch targets',()=>{
- const dir=path.join(root,'sh9/smart-travel/public-transport');
+ const dir=path.join(root,'sh9/smart-travel/public-transport/smart-trip');
  const html=fs.readFileSync(path.join(dir,'index.html'),'utf8');
- const css=fs.readFileSync(path.join(dir,'public-transport-smart-trip-mobile-v3.css'),'utf8');
- const js=fs.readFileSync(path.join(dir,'public-transport-smart-trip-v1.js'),'utf8');
- for(const kind of ['Date','Time']){
-  assert.match(html,new RegExp('id="smartTrip'+kind+'Trigger" role="button" tabindex="0"'));
-  assert.match(html,new RegExp('id="smartTrip'+kind+'" class="picker-native" type="'+(kind==='Date'?'date':'time')+'"'));
-  assert.match(html,new RegExp('id="smartTrip'+kind+'Display"'));
-  assert.match(js,new RegExp('wirePicker\\('+kind.toLowerCase()+'Trigger,'+kind.toLowerCase()+'\\)'));
+ const css=fs.readFileSync(path.join(dir,'smart-trip-fixes-v1028.css'),'utf8');
+ const js=fs.readFileSync(path.join(dir,'smart-trip-ai-v1022.js'),'utf8');
+ for(const [kind,type] of [['Date','date'],['Time','time']]){
+  assert.match(html,new RegExp('id="st22'+kind+'" type="'+type+'"'));
+  assert.match(html,new RegExp('<button type="button" class="st22-picker-hit" data-st22-picker="st22'+kind+'"'));
  }
- assert.match(html,/smart-trip-mobile-v3\.css\?v=3/);
- assert.match(html,/public-transport-smart-trip-v1\.js\?v=3/);
- assert.match(css,/\.datetime \.picker-target\{/);
- assert.match(css,/\.datetime \.picker-native\{/);
- assert.match(css,/pointer-events:none/);
- assert.match(js,/input\.showPicker\(\)/);
- assert.match(js,/input\.focus\(\);input\.click\(\)/);
- assert.match(js,/event\.key==='Enter'\|\|event\.key===' '/);
- assert.match(js,/syncPickerDisplays\(\)/);
- assert.match(js,/if\(selected==='now'\)[\s\S]*?setMode\('depart'\)/);
- assert.doesNotMatch(js,/fetch\(|XMLHttpRequest|navigator\.geolocation|setInterval\(/);
- assert.doesNotThrow(()=>new (require('node:vm').Script)(js));
+ assert.match(html,/smart-trip-fixes-v1028\.css\?v=1029-full-tile-picker/);
+ assert.match(html,/smart-trip-ai-v1022\.js\?v=1150-live-alias-resolution&studio=1/);
+ assert.match(css,/\.st22-picker-hit\{[\s\S]*?inset:0;[\s\S]*?width:100%;[\s\S]*?height:100%/);
+ assert.match(css,/\.st22-picker-hit:focus-visible/);
+ assert.match(css,/\.st22-setting input\{[^}]*pointer-events:none/);
+ const vm=require('node:vm');
+ const start=js.indexOf(' [date,time].forEach(input=>{');
+ const end=js.indexOf(' fields.forEach(wire);',start);
+ assert.ok(start>=0&&end>start,'test the actual current picker wiring');
+ const picker=js.slice(start,end);
+ assert.doesNotMatch(picker,/fetch\(|XMLHttpRequest|navigator\.geolocation|setInterval\(/);
+ function fixture(type,hasPicker){
+  const events={},calls=[],labels={};
+  const hit={addEventListener(k,fn){events['hit:'+k]=fn},setAttribute(k,v){labels[k]=v}};
+  const input={type,value:'',closest(s){assert.equal(s,'.st22-setting');return {querySelector(s){assert.equal(s,'.st22-picker-hit');return hit}}},
+   addEventListener(k,fn){events[k]=fn},focus(){calls.push('focus')},click(){calls.push('click')}};
+  if(hasPicker)input.showPicker=()=>calls.push('showPicker');
+  return {input,events,calls,labels};
+ }
+ const date=fixture('date',true),time=fixture('time',false);
+ vm.runInNewContext(picker,{date:date.input,time:time.input});
+ date.events['hit:click']();time.events['hit:click']();
+ assert.deepEqual(date.calls,['showPicker']);
+ assert.deepEqual(time.calls,['focus','click']);
+ date.input.value='2026-12-10';date.events.change();
+ time.input.value='17:30';time.events.input();
+ assert.equal(date.labels['aria-label'],'Dátum kiválasztása · 2026-12-10');
+ assert.equal(time.labels['aria-label'],'Időpont kiválasztása · 17:30');
+ assert.doesNotThrow(()=>new vm.Script(js));
 });
 
 test('Expanded Smart Trip Glass card dynamically reaches the actual bottom taskbar',()=>{

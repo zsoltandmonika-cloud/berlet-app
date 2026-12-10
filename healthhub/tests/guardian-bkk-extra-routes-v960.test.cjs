@@ -31,7 +31,7 @@ test('v960 Watchlist Edit still opens the moved catalog and scrolls/focuses the 
  assert.match(watch,/editor\.scrollIntoView\?\.\(\{behavior:'smooth',block:'nearest'\}\)/);
  assert.match(watch,/\$\('hhBkkCatalogSearchV801'\)\?\.focus\(\{preventScroll:true\}\)/);
  assert.match(html,/aria-controls="hhBkkCatalogV801"/);
- assert.match(html,/guardian-bkk-watchlist-v814\.js\?v=960-editor-anchors-before-favorites/);
+ assert.match(html,/guardian-bkk-watchlist-v814\.js\?v=962-unified-live-route&auto=20261127/);
  for(const id of ['hhBkkCatalogSearchV801','hhBkkCatalogResultsV801','hhBkkCatalogMetaV801',
    'hhBkkCatalogMoreV801','hhBkkWatchToggleV858','hhBkkWatchEditV814'])
   assert.ok(html.includes('id="'+id+'"'),id);
