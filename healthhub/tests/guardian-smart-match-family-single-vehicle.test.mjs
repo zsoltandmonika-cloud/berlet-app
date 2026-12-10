@@ -57,7 +57,7 @@ test("Earlier direction-correct onward tram is independent of arrival time; fres
 });
 test("Night 4-6 service keeps the real line identifier and prior service day",()=>{
  const n=Date.parse("2026-12-10T00:00:00Z"),p={stage:2};
- const rows=familyDepartureRows(feed,familyLeg(items[0],p),n);
+ const rows=familyDepartureRows({...feed,generatedAt:new Date(n).toISOString()},familyLeg(items[0],p),n);
  const next=nextFamilyVehicle(rows,null,n);
  assert.equal(next.line,"4-6");assert.equal(next.ms,Date.parse("2026-12-10T00:05:00Z"));
 });
