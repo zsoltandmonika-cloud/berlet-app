@@ -6,8 +6,8 @@ function selectDestinationArt(profile,routeId){
  if(!Object.prototype.hasOwnProperty.call(byProfile,profile)||!Object.prototype.hasOwnProperty.call(byProfile[profile],routeId))return null;
  const kind=byProfile[profile][routeId];
  const commute=["monika-260","monika-home-to-office","home-citronella-260","zsolt-home-to-morgan-stanley","zsolt-morgan-stanley-to-home"].includes(routeId);
- const asset=commute&&kind==="home"?"home-lakokert-v2.webp":profile==="m"&&routeId==="monika-260"?"office-korner-v2.webp":kind+"-rosegold.webp";
- return {kind,asset,label:kind==="home"?"Home":"Iroda",palette:profile==="z"?"silver":"rosegold"};
+ const asset=commute&&kind==="home"?"home-lakokert-v2.webp":profile==="m"&&routeId==="monika-260"?"office-becsi-corner-v3.webp":kind+"-rosegold.webp";
+ return {kind,asset,label:profile==="m"&&routeId==="monika-260"?"Bécsi Corner Irodaház":kind==="home"?"Home":"Iroda",palette:profile==="z"?"silver":"rosegold"};
 }
 const api=Object.freeze({selectDestinationArt});
 if(typeof module==='object'&&module.exports)module.exports=api;else root.HH_SMART_MATCH_DESTINATION_ART_V1=api;
