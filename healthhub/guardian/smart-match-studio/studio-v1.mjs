@@ -1,5 +1,6 @@
 import {loadStudioSources,verifyStudioSchema,studioDay} from "./schema-service-v1.mjs";
 import {PARTY_DAY,PARTY_PRESETS,partySchema,heroFor} from "./studio-premium-v2.mjs";
+import {readHeroPack,saveHeroPack} from "./studio-private-heroes-v1.mjs";
 import {readImportDraft,clearImportDraft} from "./schema-import-v1.mjs";
 import {readLibrary,visibleSchemas,removeSchema} from "./schema-library-v1.mjs";
 import {stopSuggestions,legKey,makeEditorChoices,chooseLegs,prepareStudioPair,makeReverseChoices,verifyAndSave} from "./schema-editor-controller-v1.mjs";
@@ -16,8 +17,12 @@ if(returnId&&/^[\w-]{1,90}$/.test(returnId)){backUrl.searchParams.set("id",retur
 $("back").href=backUrl.href;
 backUrl.searchParams.delete("pinned");$("legacyEdit").href=backUrl.href;
 $("legacyLibrary").href=backUrl.href;$("dockBack").href=$("back").href;
-function showHero(id,title=""){const h=heroFor(id,title);$("routeHero").dataset.route=h.key;$("heroTitle").textContent=h.title;$("heroDetail").textContent=h.detail;$("heroSymbol").textContent=h.symbol;for(const [el,src] of [[$("heroFrom"),h.from],[$("heroTo"),h.to]]){el.hidden=!src;if(src)el.src=src;else el.removeAttribute("src")}}
+let privatePack=null;
+function syncPrivateHero(){const image=$("privateHero"),hero=$("routeHero"),src=privatePack?.images?.[hero.dataset.route];hero.dataset.private=String(!!src);image.hidden=!src;if(src){image.alt=$("heroTitle").textContent;image.src=src}else image.removeAttribute("src")}
+function showHero(id,title=""){const h=heroFor(id,title);$("routeHero").dataset.route=h.key;$("heroTitle").textContent=h.title;$("heroDetail").textContent=h.detail;$("heroSymbol").textContent=h.symbol;for(const [el,src] of [[$("heroFrom"),h.from],[$("heroTo"),h.to]]){el.hidden=!src;if(src)el.src=src;else el.removeAttribute("src")}syncPrivateHero()}
 showHero(returnId);
+readHeroPack().then(p=>{privatePack=p;syncPrivateHero();if(p)$("heroPackStatus").textContent="✓ HD csomag betöltve ezen az eszközön."}).catch(()=>{});
+$("heroPackFile").addEventListener("change",async e=>{const file=e.target.files?.[0];if(!file)return;try{if(file.size>4000000)throw Error("Túl nagy csomag.");privatePack=await saveHeroPack(JSON.parse(await file.text()));syncPrivateHero();$("heroPackStatus").textContent="✓ Mind a hat privát HD hero kép betöltve."}catch(err){$("heroPackStatus").textContent="A képcsomag nem változott: "+err.message}finally{e.target.value=""}});
 const state={sources:null,waypoints:["",""],draft:null,groups:[],backGroups:[],selections:[],backSelections:[],schemas:null,revision:0,busy:false,editing:null};
 function status(message,error=false){$("status").textContent=message;$("status").dataset.error=String(error)}
 function el(tag,text,parent){const n=document.createElement(tag);if(text!=null)n.textContent=text;if(parent)parent.append(n);return n}

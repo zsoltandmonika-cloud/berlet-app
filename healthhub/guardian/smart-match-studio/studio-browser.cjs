@@ -55,6 +55,21 @@ async function run(browser,base,device,profile){
   await page.goto(url+"?profile="+(code==="m"?"z":"m"));
   await page.waitForFunction(()=>document.querySelectorAll("#library .entry").length===2);
   assert.equal(await page.locator("#library .entry-actions").count(),0);
+  if(code==="m"){
+   await page.evaluate(()=>localStorage.setItem("hh-profile","m"));await page.goto(url+"?profile=m&returnId=monika-260");await page.waitForFunction(()=>document.querySelector("#status").textContent.includes("BKK-forrás ellenőrizve"));
+   const before=await page.evaluate(()=>localStorage.getItem("sho-smart-match-studio-library-v1"));
+   const sample=await page.evaluate(()=>{const c=document.createElement("canvas");c.width=3;c.height=1;return c.toDataURL("image/webp")});
+   const keys=["home-office","office-home","home-family","family-home","office-party","party-home"];
+   await page.locator(".hero-settings summary").click();await page.locator("#heroPackFile").setInputFiles({name:"test.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify({version:1,images:Object.fromEntries(keys.map(k=>[k,sample]))}))});
+   await page.waitForFunction(()=>document.querySelector("#routeHero").dataset.private==="true");
+   assert.equal(await page.evaluate(()=>localStorage.getItem("sho-smart-match-studio-library-v1")),before);
+   await page.reload();await page.waitForFunction(()=>document.querySelector("#routeHero").dataset.private==="true");
+   await page.waitForFunction(()=>document.querySelector("#status").textContent.includes("BKK-forrás ellenőrizve"));
+   await page.locator("#saveParty").click();await page.waitForFunction(()=>document.querySelector("#partyStatus").textContent.includes("Party-sémák mentve"),null,{timeout:90000});
+   const after=await page.evaluate(()=>JSON.parse(localStorage.getItem("sho-smart-match-studio-library-v1")));
+   assert.equal(after.schemas.length,4);assert.deepEqual(after.schemas.slice(0,2),JSON.parse(before).schemas);assert.deepEqual(after.active,JSON.parse(before).active);
+   await page.locator("#saveParty").click();await page.waitForFunction(()=>document.querySelector("#partyStatus").textContent.includes("Nem történt felülírás"));
+  }
   assert.deepEqual(errors,[]);
   console.log("STUDIO-BROWSER-PASS",device,profile,"real BKK save, reverse, sharing, legacy untouched");
  }finally{await context.close()}
