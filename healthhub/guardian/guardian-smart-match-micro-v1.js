@@ -218,19 +218,41 @@
    sq(".fg-sm-vehicle .fg-sm-data strong").textContent="";
    sq(".fg-sm-vehicle .fg-sm-data span").textContent="";
    const destination=destinationArt.dataset.kind==="home"?"Home":destinationArt.dataset.kind==="office"?"Iroda":"Célállomás";
-   const originTime=!departureLabel.hidden&&/^(?:[01]?[0-9]|2[0-3]):[0-5][0-9]$/.test(time.textContent);
    const onboard=display.dataset.boardingEngaged==="on",nextBus=display.dataset.transferStage==="bus",nextTram=display.dataset.transferStage==="tram";
+   // Personal departure reminder, not a transfer calculation. Use exactly
+   // the departure shown in the left pill, before boarding, in both M commute directions.
+   const routeId=new URL(display.href,w.location.href).searchParams.get("id");
+   const homeStart=["monika-home-to-office","home-citronella-260"].includes(routeId)&&mode==="bus"&&tramLine.textContent==="260";
+   const officeStart=routeId==="monika-260"&&mode==="tram"&&["17","19","41"].includes(tramLine.textContent);
+   const fixedOrigin=root.dataset.guardianProfile==="m"&&!onboard&&!display.dataset.transferStage&&(homeStart||officeStart);
+   let originClock=time.textContent,originLabel=departureLabel.textContent;
+   if(fixedOrigin){
+    const [h,m]=tramTime.textContent.split(":").map(Number),minutes=h*60+m-10;
+    const wrapped=(minutes+1440)%1440;
+    originClock=String(Math.floor(wrapped/60)).padStart(2,"0")+":"+String(wrapped%60).padStart(2,"0");
+    const fmt=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Budapest",year:"numeric",month:"2-digit",day:"2-digit"});
+    const clockFmt=new Intl.DateTimeFormat("hu-HU",{timeZone:"Europe/Budapest",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
+    const rawEpoch=d.getElementById(SOURCE)?.dataset.nextVehicleEpoch,ms=Number(rawEpoch);
+    let tomorrow=originLabel.startsWith("Holnap")&&minutes>=0;
+    if(rawEpoch&&Number.isSafeInteger(ms)&&Math.abs(ms-Date.now())<3*86400000&&clockFmt.format(new Date(ms))===tramTime.textContent.padStart(5,"0")){
+     originClock=clockFmt.format(new Date(ms-600000));
+     tomorrow=fmt.format(new Date(ms-600000))!==fmt.format(new Date())&&ms-600000>Date.now();
+    }
+    originLabel=(tomorrow?"Holnap · ":"")+(homeStart?"Otthonról":"Irodából");
+   }
+   const originTime=fixedOrigin||(!departureLabel.hidden&&/^(?:[01]?[0-9]|2[0-3]):[0-5][0-9]$/.test(originClock));
    const followingTime=display.dataset.followingTime,followingLine=display.dataset.followingLine;
-   sq(".fg-sm-destination .fg-sm-data strong").textContent=nextBus||nextTram?"":onboard?(followingTime||"–:–"):originTime?time.textContent:"–:–";
-   sq(".fg-sm-destination .fg-sm-data span").textContent=nextTram?(onboard?"Buszon vagy":"Következő járat"):nextBus?(onboard?"Villamoson vagy":"Következő járat"):onboard?(followingLine?"Következő: "+followingLine:"Nincs ismert csatlakozás"):originTime?departureLabel.textContent:destination;
+   sq(".fg-sm-destination .fg-sm-data strong").textContent=nextBus||nextTram?"":onboard?(followingTime||"–:–"):originTime?originClock:"–:–";
+   sq(".fg-sm-destination .fg-sm-data span").textContent=nextTram?(onboard?"Buszon vagy":"Következő járat"):nextBus?(onboard?"Villamoson vagy":"Következő járat"):onboard?(followingLine?"Következő: "+followingLine:"Nincs ismert csatlakozás"):originTime?originLabel:destination;
    const originCaption=sq(".fg-sm-destination .fg-sm-data span");
    const namedOffice=destinationArt.dataset.kind==="office"&&destinationArt.title==="Bécsi Corner Irodaház"&&!onboard&&!nextBus&&!nextTram;
    if(namedOffice){
     originCaption.dataset.buildingName="on";
-    originCaption.textContent=originTime&&departureLabel.textContent.startsWith("Holnap")?"Holnap · "+destinationArt.title:destinationArt.title;
-    originCaption.title=originTime?departureLabel.textContent+" · "+destinationArt.title:destinationArt.title;
+    originCaption.textContent=originTime&&originLabel.startsWith("Holnap")?"Holnap · "+destinationArt.title:destinationArt.title;
+    originCaption.title=originTime?originLabel+" · "+destinationArt.title:destinationArt.title;
    }else{delete originCaption.dataset.buildingName;originCaption.removeAttribute("title");}
    if(nextTram)sq(".fg-sm-destination .fg-sm-data").title=display.dataset.onwardSource==="live"?"BKK élő indulási becslés; a csatlakozás elérése nem igazolt":"Következő menetrendi villamos; a csatlakozás elérése nem igazolt";else if(nextBus)sq(".fg-sm-destination .fg-sm-data").title="Következő 260-as indulás; a csatlakozás elérése nem igazolt";else if(onboard)sq(".fg-sm-destination .fg-sm-data").title=followingLine?"Rögzített menetrendi csatlakozás, nem élő adat":"Nincs ismert következő indulás";else sq(".fg-sm-destination .fg-sm-data").title="";
+   if(fixedOrigin)sq(".fg-sm-destination .fg-sm-data").title="Javasolt indulás "+originClock+" · a kijelzett járatindulás előtt 10 perccel";
    const rag=sq(".fg-sm-rag");rag.textContent=statusPill.hidden?"":statusPill.textContent;rag.dataset.urgency=onboard&&!nextBus&&!nextTram?"green":display.dataset.urgency||"unknown";rag.hidden=!rag.textContent;
    sq(".fg-sm-note").textContent="";
    positionBoarding();
