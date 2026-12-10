@@ -23,7 +23,7 @@ function drawWaypoints(){
  state.waypoints.forEach((v,i)=>{
   const row=el("div",null,host);row.className="waypoint";el("span",String(i+1),row);
   const input=el("input",null,row);input.type="text";input.required=true;input.maxLength=120;input.value=v;input.setAttribute("list","stops");input.setAttribute("aria-label",(i+1)+". BKK-megálló");
-  input.addEventListener("input",()=>{state.waypoints[i]=input.value;state.draft=null;state.editing=null;invalidate(true);suggest(input.value)});
+  input.addEventListener("input",()=>{state.waypoints[i]=input.value;state.draft=null;invalidate(true);suggest(input.value)});
   input.addEventListener("focus",()=>suggest(input.value));
   if(i>0)button("↑",row,()=>{[state.waypoints[i-1],state.waypoints[i]]=[state.waypoints[i],state.waypoints[i-1]];state.draft=null;invalidate(true);drawWaypoints()}).setAttribute("aria-label","Megálló feljebb");
   if(state.waypoints.length>2)button("×",row,()=>{state.waypoints.splice(i,1);state.draft=null;invalidate(true);drawWaypoints()}).setAttribute("aria-label","Megálló eltávolítása");
@@ -62,6 +62,7 @@ function review(){
   const meta={id:state.editing?.id||id(),reverseId:state.editing?.reverseId||id(),title:$("name").value,origin:$("origin").value,destination:$("destination").value,owner:profile,shared:$("share").checked,legs};
   // Keep the draft IDs stable between reverse-direction reviews.
   if(!state.editing)state.editing={id:meta.id,reverseId:meta.reverseId};
+  if(state.editing?.existingPair&&!$("reverse").checked)throw Error("A mentett útvonalpár mindkét irányát tartsd meg; külön törölheted a párt.");
   if($("reverse").checked){
    if(!state.backGroups.length){
     const [forward]=prepareStudioPair(index,meta);
@@ -85,7 +86,7 @@ function reset(){
  state.waypoints=["",""];state.draft=null;state.editing=null;$("editor").reset();$("importNote").hidden=true;$("cancel").hidden=true;invalidate(true);drawWaypoints();
 }
 function edit(schema){
- state.editing={id:schema.id,reverseId:schema.reverseId};
+ state.editing={id:schema.id,reverseId:schema.reverseId,existingPair:!!schema.reverseId};
  state.draft={legs:schema.legs.map(l=>({mode:l.mode,line:l.line,from:l.from.name,to:l.to.name,headsign:l.headsign}))};
  state.waypoints=[schema.legs[0].from.name,...schema.legs.map(l=>l.to.name)];
  $("name").value=schema.title;$("origin").value=schema.origin;$("destination").value=schema.destination;
@@ -115,7 +116,8 @@ function library(){
 }
 $("add").onclick=()=>{state.waypoints.push("");state.draft=null;invalidate(true);drawWaypoints()};
 $("resolve").onclick=resolve;$("review").onclick=review;$("cancel").onclick=reset;
-for(const name of ["name","origin","destination","reverse","share"])$(name).addEventListener("change",()=>invalidate(false));
+for(const name of ["name","origin","destination"])$(name).addEventListener("input",()=>invalidate(false));
+for(const name of ["reverse","share"])$(name).addEventListener("change",()=>invalidate(false));
 $("editor").addEventListener("submit",async e=>{
  e.preventDefault();if(!state.schemas||state.busy||!isCurrent())return;
  const revision=state.revision,schemas=state.schemas;state.busy=true;$("save").disabled=true;status("Hivatalos BKK-menetrend ellenőrzése…");
