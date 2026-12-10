@@ -345,6 +345,28 @@ async function checkCompact(browser,base){
      console.log("COMPACT-GEOMETRY",width,height,profile,phase,JSON.stringify(g));
      assert.ok(!g.horizontalOverflow,"page horizontal overflow");
      assert.ok(g.a.w>0&&Math.abs(g.a.w-g.b.w)<=1,"50/50");
+     assert.ok(g.b.right<=g.a.x+1,"origin left, vehicle right");
+     assert.ok(g.slot.right<=g.a.x+2&&g.action.x<g.a.x,"unchanged CTA moves with origin-side slot");
+     const hit=await button.evaluate(e=>{const r=e.getBoundingClientRect(),t=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return t===e||e.contains(t)});
+     assert.ok(hit,"moved boarding/alighting button remains clickable");
+     const baseline=await page.evaluate(()=>{
+      const q=s=>document.querySelector(s),snapshot=()=>Object.fromEntries([".fg-sm-pair",".fg-sm-destination",".fg-sm-vehicle",".fg-sm-destination .fg-sm-art",".fg-sm-vehicle .fg-sm-art",".fg-sm-pill",".fg-sm-action-slot",".fg-sm-summary"].map(s=>{const e=q(s),r=e.getBoundingClientRect(),c=getComputedStyle(e);return [s,{x:r.x,y:r.y,w:r.width,h:r.height,font:c.fontSize,bg:c.backgroundImage}]}));
+      const sheet=q("#guardian-smart-match-symmetric-v1").sheet,indices=[...sheet.cssRules].map((r,i)=>[r,i]).filter(([r])=>r.selectorText&&((r.selectorText.includes(".fg-sm-pair > .fg-sm-destination")&&(r.style.order==="-1"||r.style.borderRightWidth==="1px"))||(r.selectorText.includes('.fg-sm-symmetric-v1[data-action="on"] .fg-sm-action-slot')&&r.style.order==="-1"))).map(([r,i])=>({i,css:r.cssText}));
+      const actual=snapshot();
+      for(const {i} of [...indices].reverse())sheet.deleteRule(i);
+      const old=snapshot();
+      for(const {i,css} of indices)sheet.insertRule(css,i);
+      return {actual,old,rules:indices.length};
+     });
+     assert.equal(baseline.rules,3,"exactly the position-only rules toggled");
+     for(const [selector,actual] of Object.entries(baseline.actual)){
+      const old=baseline.old[selector];
+      assert.ok(Math.abs(actual.w-old.w)<=1&&Math.abs(actual.h-old.h)<=1&&Math.abs(actual.y-old.y)<=1,"unchanged size and vertical position "+selector);
+      assert.equal(actual.font,old.font);assert.equal(actual.bg,old.bg);
+      if(selector===".fg-sm-pair"||selector===".fg-sm-summary")assert.ok(Math.abs(actual.x-old.x)<=1,"unchanged shared layout "+selector);
+     }
+     console.log("TILE-SWAP-PASS",width,profile,phase,"origin left / vehicle right / CTA left / unchanged dimensions");
+
      assert.equal(g.host.h,heroHeight,"symmetric hero track");
      if(width>600){
       const tablet=await page.evaluate(()=>({matches:matchMedia("(min-width:601px) and (max-width:1049px) and (orientation:landscape), (min-width:1050px) and (orientation:landscape) and (any-pointer:coarse)").matches,rows:getComputedStyle(document.getElementById("guardianTrioV845")).gridTemplateRows}));
@@ -411,6 +433,9 @@ async function checkCompact(browser,base){
     assert.ok(await buildingName.evaluate(e=>e.scrollWidth<=e.clientWidth+1&&e.scrollHeight<=e.clientHeight+1),"Complete office caption fits "+width);
 
     const officeArt=await buildingGeometry();
+    const order=await page.evaluate(()=>{const q=s=>document.querySelector(s).getBoundingClientRect();return {origin:q(".fg-sm-destination").x,vehicle:q(".fg-sm-vehicle").x,pill:q(".fg-sm-pill").x,slot:q(".fg-sm-action-slot").x}});
+    assert.ok(order.origin<order.vehicle&&order.slot<order.pill,"office left, tram right, original buttons swapped as shown");
+
     assert.ok(Math.abs(tramArt.visibleH-artHeight)<=1,"tram height 71px");
     assert.ok(Math.abs(officeArt.visibleH-artHeight)<=1&&Math.abs(officeArt.centerY-tramArt.centerY)<=1,"office artwork aligned at 71px "+JSON.stringify(officeArt));
     assert.equal(await page.locator(".fg-sm-note").textContent(),"","long note not copied into compact footer");
