@@ -62,7 +62,12 @@ test('both map and peer viewer and GPS status tile bypass Supabase GPS coordinat
  assert.match(peer,/const selected=nativeFix&&peerSnapshot\(nativeFix\)\?nativeFix:null/);
  assert.match(peer,/card\.classList\.toggle\('live',state\.live\)/);
  assert.match(peer,/card\.classList\.toggle\('guardian-last-known-v807',!state\.live\)/);
- assert.match(own,/!w\.HH_GUARDIAN_GPS_ROUTER_V1177/);
+ // A verified local owner can still start a foreground watch; remote profiles use only native relay.
+ assert.match(own,/if\(w\.HH_GUARDIAN_GPS_ROUTER_V1177\)\{[\s\S]*?if\(!ownGpsBlockReason\(\)\)\{[\s\S]*?if\(!active\)\{start\(\);return\}[\s\S]*?\}else if\(!remote\?\.requestFollow\?\.\(\)\)/);
+ assert.match(own,/function start\(\)\{[\s\S]*?const blocked=ownGpsBlockReason\(\);[\s\S]*?if\(blocked\)\{gpsDiagnostic\('owner-mismatch'\);report\(blocked\);return\}[\s\S]*?startWatch\(\)/);
+ assert.match(own,/if\(owner&&owner!==selected\)/);
+ assert.match(own,/if\(physicalOwner&&physicalOwner!==selectedOwner\)\{[\s\S]*?onGpsFix\?\.\(pos\);[\s\S]*?return;/);
+ assert.doesNotMatch(own,/readSharedLocation\(|\.from\(['"]hh_guardian_live_locations['"]\)/);
  assert.match(html,/guardian-gps-routes-v1177\.js/);
  assert.match(html,/guardian-gps-router-v1177\.js/);
  const idx=html.indexOf('guardian-gps-routes-v1177.js'),
