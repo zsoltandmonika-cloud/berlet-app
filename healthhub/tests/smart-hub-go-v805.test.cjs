@@ -72,7 +72,8 @@ test('v805 GO and Details are visible and wired to map and planned itinerary onl
  assert.match(js,/guideBack/);
  assert.match(js,/closeGuide/);
  assert.match(js,/légvonalban/);
- assert.match(html,/nem élő GPS-navigáció/);
+ assert.match(html,/A menetrendi időpont csak pontos járat\/megálló-egyezéskor jelenik meg/);
+ assert.match(html,/a gyaloglási idő becsült és nincs élő késési korrekció/);
  assert.doesNotMatch(js,/geolocation\.getCurrentPosition/);
  assert.doesNotMatch(js,/localStorage\.setItem/);
  assert.ok(html.includes('bkk-live-glass-v800.css'));
