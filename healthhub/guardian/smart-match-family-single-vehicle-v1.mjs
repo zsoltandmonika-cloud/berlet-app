@@ -37,13 +37,13 @@ const clean=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toL
 const shift=(day,n)=>{const d=new Date(day+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
 const fmt=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Budapest",year:"numeric",month:"2-digit",day:"2-digit"});
 export function familyDay(ms){const p=Object.fromEntries(fmt.formatToParts(new Date(ms)).map(x=>[x.type,x.value]));return [p.year,p.month,p.day].join("-")}
-export function familyDepartureRows(data,leg,now=Date.now()){
+export function familyDepartureRows(data,leg,now=Date.now(),day=familyDay(now)){
  if(!leg||!validate(data,now)||!leg.lines.some(l=>data.routes.includes(l)))throw Error("family_feed_invalid");
- const day=familyDay(now);
  if(day<data.feedStart||day>data.feedEnd)throw Error("family_feed_outside_calendar");
  const from=new Set(Object.entries(data.stops).filter(([,s])=>clean(s[0])===clean(leg.from)).map(([id])=>id));
  const to=new Set(Object.entries(data.stops).filter(([,s])=>clean(s[0])===clean(leg.to)).map(([id])=>id));
  if(!from.size||!to.size)throw Error("family_stop_missing");
+ const pivot=day===familyDay(now)?now:wallEpoch(day,0);
  const dates=[shift(day,-1),day,shift(day,1)].filter(d=>d>=data.feedStart&&d<=data.feedEnd);
  const epochCache=new Map(),epoch=(d,s)=>{const k=d+"|"+s;if(!epochCache.has(k))epochCache.set(k,wallEpoch(d,Math.floor(s/60))+(s%60)*1000);return epochCache.get(k)};
  const rows=[],seen=new Set();
@@ -54,7 +54,7 @@ export function familyDepartureRows(data,leg,now=Date.now()){
   for(const d of dates){
    if(!active(data.services[service],d))continue;
    const scheduledMs=epoch(d,events[i][2]),stopId=events[i][0];
-   if(!Number.isSafeInteger(scheduledMs)||scheduledMs<now-7200000||scheduledMs>now+48*3600000)continue;
+   if(!Number.isSafeInteger(scheduledMs)||scheduledMs<pivot-7200000||scheduledMs>pivot+48*3600000)continue;
    const key=line+"|"+stopId+"|"+scheduledMs;
    if(seen.has(key))continue;seen.add(key);
    rows.push({mode,line,stopId,scheduledMs});
