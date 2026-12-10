@@ -43,6 +43,21 @@ function restoreAutoEnabled(storage,navigationType,profile){
 }
 const navigationType=globalThis.performance?.getEntriesByType?.("navigation")?.[0]?.type||
  (globalThis.performance?.navigation?.type===1?"reload":"navigate");
+// A document reload is an explicit new journey. Normal clock ticks,
+// prediction updates, visibility changes and history restoration are not resets.
+function resetJourneyOnReload(){
+ const profile=document.documentElement.dataset.guardianProfile;
+ if(!boardingPilot||navigationType!=="reload"||!["m","z"].includes(profile)||window.__hhSmartMatchReloadResetV1)return;
+ window.__hhSmartMatchReloadResetV1=true;
+ try{
+  const keys=[BOARDING_KEY+profile,...(profile==="m"?[TRANSFER_KEY,WORK_TRANSFER_KEY]:[])];
+  const hadJourney=keys.some(key=>sessionStorage.getItem(key)!==null);
+  for(const key of keys)sessionStorage.removeItem(key);
+  if(hadJourney)localStorage.removeItem(focusKey(profile));
+ }catch(_){}
+ state.retainedDeparture=null;
+}
+resetJourneyOnReload();
 state.autoEnabled=restoreAutoEnabled(localStorage,navigationType,activeProfile());
 
 if(holder)start();
@@ -723,6 +738,7 @@ async function updateSchedule({force=false}={}){
  }
 }
 function refresh({force=false}={}){
+ resetJourneyOnReload();
  if(renderBoardingLock())return;
  const item=readPin();
  if(!item){

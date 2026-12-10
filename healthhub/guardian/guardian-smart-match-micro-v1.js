@@ -7,6 +7,26 @@
  "use strict";
  const PANEL="guardianSmartMatchMicroV1";
  const SOURCE="hhSmartMatchPinV1";
+ // Clear the same journey keys before the first UI paint if this script
+ // runs before the native controller. The document-scoped marker prevents
+ // a second reset later in this load or on a profile switch.
+ function resetJourneyOnReload(){
+  const profile=d.documentElement.dataset.guardianProfile;
+  const params=new URL(w.location.href).searchParams;
+  const enabled=params.get("boardingPreview")!=="0"&&params.get("sh9Transit")!=="1"&&
+   (params.get("boardingPreview")==="1"||d.documentElement.dataset.smartMatchBoarding==="on");
+  const type=w.performance?.getEntriesByType?.("navigation")?.[0]?.type||
+   (w.performance?.navigation?.type===1?"reload":"navigate");
+  if(!enabled||type!=="reload"||!["m","z"].includes(profile)||w.__hhSmartMatchReloadResetV1)return;
+  w.__hhSmartMatchReloadResetV1=true;
+  try{
+   const keys=["hh-smart-match-boarding-pilot-v1:"+profile,...(profile==="m"?["hh-smart-match-transfer-v1:m","hh-smart-match-work-transfer-v1:m"]:[])];
+   const hadJourney=keys.some(key=>w.sessionStorage.getItem(key)!==null);
+   for(const key of keys)w.sessionStorage.removeItem(key);
+   if(hadJourney)w.localStorage.removeItem("sh9-smart-match-departure-focus-v1-"+profile);
+  }catch(_){}
+ }
+ resetJourneyOnReload();
  function commuteTitle(profile,routeId,fallback){
  if(profile==="m"){
   if(routeId==="monika-260")return "Work - Home";
@@ -19,6 +39,7 @@
  return fallback;
 }
  function mount(){
+  resetJourneyOnReload();
   if(d.documentElement.dataset.hhDevicePackLiveV1056!=="on")return false;
   const host=d.getElementById("guardianDevicePackLogoV1054");
   if(!host||host.dataset.liveLogoV1056!=="ready")return false;
