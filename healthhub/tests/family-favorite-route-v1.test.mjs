@@ -34,10 +34,14 @@ test("first-vehicle tracking does not require downstream service; full planning 
  const full=chooseJourney([a,b,cc],c.legs,ms("16:00"),5,2,7);
  assert.equal(full.legs[1].depart,ms("16:43"));assert.equal(full.arrival,ms("17:37"));
 });
-test("same isolated module mounted in both existing favorite categories",()=>{
- for(const [p,mode] of [["../guardian/smart-260-connect/index.html","match"],["../../sh9/smart-travel/public-transport/smart-trip/index.html","planner"]]){
-  const html=readFileSync(new URL(p,import.meta.url),"utf8");
-  assert.ok(html.includes('id="shoFamilyFavoriteII" data-mode="'+mode+'"'));
-  assert.ok(html.includes("family-favorite-route-v1.mjs?v=1"));
- }
+test("Legacy family shortcuts remain only in Smart Trip; Smart Match uses its existing schema selector",()=>{
+ const match=readFileSync(new URL("../guardian/smart-260-connect/index.html",import.meta.url),"utf8");
+ const trip=readFileSync(new URL("../../sh9/smart-travel/public-transport/smart-trip/index.html",import.meta.url),"utf8");
+ assert.ok(!match.includes('id="shoFamilyFavoriteII"'));
+ assert.ok(!match.includes("family-favorite-route-v1.mjs"));
+ assert.ok(!match.includes("family-favorite-route-v1.css"));
+ assert.ok(match.includes('id="pinTemplateSelect"'));
+ assert.ok(match.includes('id="reverseBtn"'));
+ assert.ok(trip.includes('id="shoFamilyFavoriteII" data-mode="planner"'));
+ assert.ok(trip.includes("family-favorite-route-v1.mjs?v=1"));
 });
