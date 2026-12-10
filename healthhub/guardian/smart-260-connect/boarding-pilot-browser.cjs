@@ -358,6 +358,8 @@ async function checkCompact(browser,base){
    });
    await page.locator('.hh-smm-destination-art-v1 img[src$="home-lakokert-v2.webp"]').waitFor({state:"visible"});
    const homeArt=await buildingGeometry();
+   const homeCaptionFont=await page.locator(".fg-sm-destination .fg-sm-data>span").evaluate(e=>{const c=getComputedStyle(e);return {size:c.fontSize,weight:c.fontWeight,family:c.fontFamily}});
+
    assert.ok(Math.abs(busArt.visibleH-artHeight)<=1,"bus height 71px");
    assert.ok(Math.abs(homeArt.visibleH-artHeight)<=1&&Math.abs(homeArt.centerY-busArt.centerY)<=1,"home artwork aligned at 71px "+JSON.stringify(homeArt));
    console.log("HOME-ART-71-PASS",width,JSON.stringify(homeArt));
@@ -377,6 +379,9 @@ async function checkCompact(browser,base){
     assert.equal(await page.locator(".hh-smm-destination-art-v1").getAttribute("title"),"Bécsi Corner Irodaház");
     const buildingName=page.locator('.fg-sm-destination .fg-sm-data>span[data-building-name="on"]');
     assert.equal(await buildingName.textContent(),"Bécsi Corner Irodaház");
+    const officeCaptionFont=await buildingName.evaluate(e=>{const c=getComputedStyle(e);return {size:c.fontSize,weight:c.fontWeight,family:c.fontFamily}});
+    assert.deepEqual(officeCaptionFont,homeCaptionFont,"Office and home caption typography identical at "+width);
+    console.log("ORIGIN-CAPTION-FONT-PASS",width,JSON.stringify(officeCaptionFont));
     assert.ok(await buildingName.evaluate(e=>e.scrollWidth<=e.clientWidth+1&&e.scrollHeight<=e.clientHeight+1),"Complete office caption fits "+width);
 
     const officeArt=await buildingGeometry();
