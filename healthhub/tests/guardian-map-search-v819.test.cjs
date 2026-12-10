@@ -22,7 +22,7 @@ test('v819 search is over the SAME MapLibre map and expands it on a verified res
   'guardianMapSearchNavigateV819'])
   assert.equal((block.match(new RegExp('id="'+id+'"','g'))||[]).length,1,'missing '+id);
  assert.match(html,/guardian-map-search-v819\.css\?v=824-unified-results/);
- assert.match(html,/guardian-map-search-v819\.js\?v=826-css-only-fullmap/);
+ assert.match(html,/guardian-map-search-v819\.js\?v=864-one-tap-full-minimize&ui=1069-label-edit/);
  assert.match(code,/getMap|const map=\(\)=>w\.HH_GUARDIAN_V761&&w\.HH_GUARDIAN_V761\.map/);
  assert.match(code,/if\(!g\|\|!g\.validPlace\(place\)\)return false/);
  assert.match(code,/openFullscreen\(\)/);
@@ -139,7 +139,7 @@ test('v823 search offers favorites instantly while official address search remai
  const code=read('guardian-map-search-v819.js'),fields=read('guardian-smart-hub-fields-v806.js');
  const places=read('guardian-landmarks-v776.js'),html=read('index.html'),css=read('guardian-map-search-v819.css');
  assert.match(fields,/function listFavoritePlaces\(storage\)/);
- assert.match(fields,/listFavoritePlaces,init,version:'806'/);
+ assert.match(fields,/listFavoritePlaces,favoriteSuggestions,displayPlace,enrichSharedWithFavorite,currentPositionPlace,verifiedOwnFixPlace,init,version:'1167'/);
  assert.match(code,/g\.listFavoritePlaces\(w\.localStorage\)/);
  assert.match(code,/showResults\(saved\);/);
  assert.match(code,/localMatches\(input\.value\)/);
@@ -152,7 +152,7 @@ test('v823 search offers favorites instantly while official address search remai
  assert.match(code,/function invalidateProfile\(\)/);
  assert.match(html,/placeholder="Cím, Otthon, Munkahely…"/);
  assert.match(html,/guardian-map-search-v819\.css\?v=824-unified-results/);
- assert.match(html,/guardian-map-search-v819\.js\?v=826-css-only-fullmap/);
+ assert.match(html,/guardian-map-search-v819\.js\?v=864-one-tap-full-minimize&ui=1069-label-edit/);
  assert.match(css,/\.hh-map-search-hit-icon-v823/);
  assert.match(css,/\.hh-map-search-hit-tag-v823/);
  assert.match(css,/:root\[data-guardian-profile="m"\] \.hh-map-search-hits-v819/);
@@ -164,7 +164,7 @@ test('v824 both real results lists load the SAME final style after older CSS',()
  const html=read('index.html'),css=read('guardian-search-results-v824.css');
  const client=read('guardian-smart-hub-fields-v806.js');
  assert.match(html,/guardian-search-results-v824\.css\?v=824-unified-dual-glass/);
- assert.match(html,/guardian-smart-hub-fields-v806\.js\?v=825-script-parser-repair/);
+ assert.match(html,/guardian-smart-hub-fields-v806\.js\?v=1168-quiet-gps-errors&pin=829&ui=1069-label-edit/);
  const nativeCss=html.indexOf('guardian-smart-hub-native-v803.css');
  const mapCss=html.indexOf('guardian-map-search-v819.css');
  const finalCss=html.indexOf('guardian-search-results-v824.css');
@@ -197,14 +197,14 @@ test('v825 all external JavaScript tags close immediately, especially map search
   'guardian-smart-hub-network-v806.js','guardian-smart-hub-router-v804.js']){
   assert.ok(tags.some(tag=>tag[1].includes(path)),'missing required active script '+path);
  }
- assert.match(html,/<script defer src="\.\/guardian-smart-hub-fields-v806\.js\?v=825-script-parser-repair(?:&pin=829)?"><\/script>/);
+ assert.match(html,/<script defer src="\.\/guardian-smart-hub-fields-v806\.js\?v=1168-quiet-gps-errors&pin=829&ui=1069-label-edit"><\/script>/);
 });
 
 test('v826 address selection expands the SAME map via app CSS only, without Chrome native fullscreen prompt',()=>{
  const html=read('index.html'),search=read('guardian-map-search-v819.js');
  const pin=read('guardian-map-glass-pin-v826.css');
  const base=read('guardian-map-search-v819.css');
- assert.match(html,/guardian-map-search-v819\.js\?v=826-css-only-fullmap/);
+ assert.match(html,/guardian-map-search-v819\.js\?v=864-one-tap-full-minimize&ui=1069-label-edit/);
  assert.match(html,/guardian-map-glass-pin-v826\.css\?v=826-pin-soft-glass/);
  assert.ok(html.indexOf('guardian-map-glass-pin-v826.css')>html.indexOf('guardian-search-results-v824.css'),
   'new destination styles load after earlier styles');
@@ -237,8 +237,8 @@ test('v829 replaces oversized credits strip with linked native MapLibre compact 
  assert.match(css,/display:block!important/,'old CSS must no longer hide native attribution');
  assert.match(css,/#guardianMap \.maplibregl-ctrl-attrib\.maplibregl-compact/);
  assert.match(html,/guardian-map-final-v829\.css\?v=829-compact-dock-attribution/);
- assert.match(html,/guardian-map-dock-fill-v828\.js\?v=829-dock-robust/);
- assert.match(html,/guardian\.js\?v=813-default-follow-3d-family&service=806&attrib=831/);
+ assert.match(html,/guardian-map-dock-fill-v828\.js\?v=1050-sh9-visible-dock-viewport-ql1&tabletFit=1077/);
+ assert.match(html,/guardian\.js\?v=1171-cross-profile-owner-preservation&service=806&attrib=831/);
 });
 test('v829 one-row selected destination and half-sized content-width chip',()=>{
  const html=read('index.html'),css=read('guardian-map-final-v829.css');
@@ -254,7 +254,7 @@ test('v829 one-row selected destination and half-sized content-width chip',()=>{
  assert.match(css,/text-overflow:ellipsis/,'long labels truncated');
  assert.match(css,/hh-guardian-pin-label-v829/);
  assert.match(client,/title\.className='hh-guardian-pin-label-v829'/);
- assert.match(html,/guardian-smart-hub-fields-v806\.js\?v=825-script-parser-repair&pin=829/);
+ assert.match(html,/guardian-smart-hub-fields-v806\.js\?v=1168-quiet-gps-errors&pin=829&ui=1069-label-edit/);
  assert.match(css,/#guardianMapSearchV819 \.hh-map-search-row-v819 > #guardianMapSearchNavigateV819/);
  assert.match(css,/min-height:39px!important;max-height:39px!important/);
  assert.match(css,/\[hidden\]\{\s*display:none!important/);
@@ -269,11 +269,11 @@ test('v828 fits existing map to real navigation top, without GPS or keyboard jum
   getBoundingClientRect(){return {top}}};
  const nav={getBoundingClientRect(){return {top:navTop}}};
  const mapNode={},input={};
- const document={body:{classList:{contains(){return false}}},activeElement,
+ const document={documentElement:{dataset:{}},body:{classList:{contains(){return false}}},activeElement,
   querySelector(s){return s==='.map-card'?card:null},
   getElementById(id){return ({guardianHHNav:nav,guardianMap:mapNode,guardianMapSearchInputV819:input})[id]||null}};
  const win={HH_GUARDIAN_V761:{map:{resize(){resizeCount++}}},
-  matchMedia(){return {matches:true}},
+  matchMedia(query){return {matches:query.includes('max-width:600px')}},
   setTimeout(fn){fn();return 1},requestAnimationFrame(fn){fn();return 1},
   addEventListener(k,fn){handlers[k]=fn},visualViewport:{addEventListener(){}}
  };
@@ -301,13 +301,13 @@ test('v829 map-dock fit sets actual MapLibre element height and resets in full v
   getBoundingClientRect(){return {top:mapTop}}};
  const dock={getBoundingClientRect(){return {top:dockTop}}};
  const mapNode={style:domStyle},input={addEventListener(){}};
- const doc={activeElement:null,body:{classList:{contains(){return false}}},
+ const doc={documentElement:{dataset:{}},activeElement:null,body:{classList:{contains(){return false}}},
   querySelector(s){return s==='.map-card'?card:null},
   getElementById(id){return ({guardianHHNav:dock,guardianMap:mapNode,
    guardianMapSearchInputV819:input})[id]||null}};
  let observer;
  const win={HH_GUARDIAN_V761:{map:{resize(){resize++}}},
-  matchMedia(){return {matches:true}},
+  matchMedia(query){return {matches:query.includes('max-width:600px')}},
   setTimeout(fn){fn()},requestAnimationFrame(fn){fn()},
   addEventListener(k,fn){handlers[k]=fn},
   MutationObserver:class{constructor(fn){observer=fn}observe(){}},
@@ -342,7 +342,7 @@ test('v830 starts MapLibre in icon-only attribution mode (never a large credit b
  assert.match(icon,/\.maplibregl-compact\.maplibregl-compact-show \.maplibregl-ctrl-attrib-inner\{\s*display:block!important/);
  assert.match(html,/guardian-attribution-v830\.css\?v=830-no-visible-banner/);
  assert.ok(html.indexOf('guardian-attribution-v830.css')>html.indexOf('guardian-map-final-v829.css'));
- assert.match(html,/guardian\.js\?v=813-default-follow-3d-family&service=806&attrib=831/);
+ assert.match(html,/guardian\.js\?v=1171-cross-profile-owner-preservation&service=806&attrib=831/);
  assert.doesNotMatch(html,/class="guardian-map-credits"/);
  assert.match(map,/https:\/\/www\.openstreetmap\.org\/copyright/);
  assert.match(map,/https:\/\/openmaptiles\.org\//);
@@ -388,7 +388,7 @@ test('v834 full rollback keeps v832 functionality and only tiny transparent uppe
  assert.match(map,/new w\.maplibregl\.AttributionControl/,'only native map credits are retained');
  assert.doesNotMatch(html,/guardian-credits-v833\.css|guardian-map-sources-v833/,'no large footer ribbon');
  assert.match(html,/guardian-keyboard-guard-v832\.js/,'approved keyboard fix preserved');
- assert.match(html,/guardian\.js\?v=813-default-follow-3d-family&service=806&attrib=831/);
+ assert.match(html,/guardian\.js\?v=1171-cross-profile-owner-preservation&service=806&attrib=831/);
 });
 
 test('v835 only centers the native mobile zoom/compass without changing approved v834 corner dot',()=>{
