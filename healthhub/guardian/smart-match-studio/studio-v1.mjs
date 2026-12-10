@@ -1,4 +1,6 @@
-import {loadStudioSources} from "./schema-service-v1.mjs";
+import {loadStudioSources,verifyStudioSchema,studioDay} from "./schema-service-v1.mjs";
+import {PARTY_DAY,PARTY_PRESETS,partySchema,heroFor} from "./studio-premium-v2.mjs";
+import {readHeroPack,saveHeroPack} from "./studio-private-heroes-v1.mjs";
 import {readImportDraft,clearImportDraft} from "./schema-import-v1.mjs";
 import {readLibrary,visibleSchemas,removeSchema} from "./schema-library-v1.mjs";
 import {stopSuggestions,legKey,makeEditorChoices,chooseLegs,prepareStudioPair,makeReverseChoices,verifyAndSave} from "./schema-editor-controller-v1.mjs";
@@ -14,6 +16,13 @@ backUrl.searchParams.set("profile",profileCode);
 if(returnId&&/^[\w-]{1,90}$/.test(returnId)){backUrl.searchParams.set("id",returnId);backUrl.searchParams.set("pinned","1")}
 $("back").href=backUrl.href;
 backUrl.searchParams.delete("pinned");$("legacyEdit").href=backUrl.href;
+$("legacyLibrary").href=backUrl.href;$("dockBack").href=$("back").href;
+let privatePack=null;
+function syncPrivateHero(){const image=$("privateHero"),hero=$("routeHero"),src=privatePack?.images?.[hero.dataset.route];hero.dataset.private=String(!!src);image.hidden=!src;if(src){image.alt=$("heroTitle").textContent;image.src=src}else image.removeAttribute("src")}
+function showHero(id,title=""){const h=heroFor(id,title);$("routeHero").dataset.route=h.key;$("heroTitle").textContent=h.title;$("heroDetail").textContent=h.detail;$("heroSymbol").textContent=h.symbol;for(const [el,src] of [[$("heroFrom"),h.from],[$("heroTo"),h.to]]){el.hidden=!src;if(src)el.src=src;else el.removeAttribute("src")}syncPrivateHero()}
+showHero(returnId);
+readHeroPack().then(p=>{privatePack=p;syncPrivateHero();if(p)$("heroPackStatus").textContent="✓ HD csomag betöltve ezen az eszközön."}).catch(()=>{});
+$("heroPackFile").addEventListener("change",async e=>{const file=e.target.files?.[0];if(!file)return;try{if(file.size>4000000)throw Error("Túl nagy csomag.");privatePack=await saveHeroPack(JSON.parse(await file.text()));syncPrivateHero();$("heroPackStatus").textContent="✓ Mind a hat privát HD hero kép betöltve."}catch(err){$("heroPackStatus").textContent="A képcsomag nem változott: "+err.message}finally{e.target.value=""}});
 const state={sources:null,waypoints:["",""],draft:null,groups:[],backGroups:[],selections:[],backSelections:[],schemas:null,revision:0,busy:false,editing:null};
 function status(message,error=false){$("status").textContent=message;$("status").dataset.error=String(error)}
 function el(tag,text,parent){const n=document.createElement(tag);if(text!=null)n.textContent=text;if(parent)parent.append(n);return n}
@@ -88,9 +97,11 @@ function review(){
  }catch(e){status(e.message==="studio_selection_required"?"Válaszd ki minden szakasz pontos járatát és irányát, majd ellenőrizd újra.":e.message,true)}
 }
 function reset(){
+ showHero(returnId);
  state.waypoints=["",""];state.draft=null;state.editing=null;$("editor").reset();$("importNote").hidden=true;$("cancel").hidden=true;invalidate(true);drawWaypoints();
 }
 function edit(schema){
+ showHero(schema.id,schema.title);
  state.editing={id:schema.id,reverseId:schema.reverseId,existingPair:!!schema.reverseId};
  state.draft={legs:schema.legs.map(l=>({mode:l.mode,line:l.line,from:l.from.name,to:l.to.name,headsign:l.headsign}))};
  state.waypoints=[schema.legs[0].from.name,...schema.legs.map(l=>l.to.name)];
@@ -109,7 +120,7 @@ function library(){
   const entries=visibleSchemas(readLibrary(localStorage),profile);
   if(!entries.length){el("p","Még nincs Studio-séma.",host);return}
   for(const s of entries){
-   const item=el("article",null,host);item.className="entry";el("strong",s.title,item);
+   const item=el("article",null,host);item.className="entry";const heading=el("strong",s.title,item);const artwork=button("Hero előnézet",item,()=>{showHero(s.id,s.title);$("routeHero").scrollIntoView({block:"start"})});artwork.className="secondary";
    el("small"," · "+(s.shared?"Megosztott":"Saját")+" · "+s.legs.length+" járműszakasz",item);
    const lines=el("div",null,item);for(const l of s.legs){const b=el("span",l.line,lines);b.className="mode";b.dataset.mode=l.mode}
    if(s.owner===profile){const actions=el("div",null,item);actions.className="entry-actions";
@@ -134,12 +145,33 @@ $("editor").addEventListener("submit",async e=>{
  finally{state.busy=false;$("save").disabled=!state.schemas}
 });
 drawWaypoints();library();
+function showPartyPresets(){
+ if(profile!=="monika")return;
+ $("partyPanel").hidden=false;
+ for(const p of PARTY_PRESETS)button(p.title+" · "+p.segments.map(s=>s.line).join(" + "),$("partyPresets"),()=>showHero(p.id));
+ $("saveParty").onclick=async()=>{
+  if(!state.sources||state.busy||!isCurrent())return;
+  const report=$("partyStatus");state.busy=true;$("saveParty").disabled=true;
+  try{
+   const before=readLibrary(localStorage),missing=PARTY_PRESETS.filter(p=>!before.schemas.some(s=>s.id===p.id));
+   if(!missing.length){report.textContent="Mindkét party séma már elérhető. Nem történt felülírás.";return}
+   const schemas=missing.map(p=>partySchema(state.sources.index,p,profile));
+   report.textContent="BKK-menetrend ellenőrzése…";
+   const revision=state.revision;
+   if(studioDay()<=PARTY_DAY)for(const schema of schemas){const proof=await verifyStudioSchema(schema,state.sources,{day:PARTY_DAY});if(!proof.available)throw Error("A december 11-i járat nem igazolt.");}
+   await verifyAndSave({storage:localStorage,sources:state.sources,profile,schemas,stillCurrent:()=>isCurrent()&&revision===state.revision&&readLibrary(localStorage).revision===before.revision});
+   library();report.textContent="✓ Party-sémák mentve. A meglévő útvonalak és aktív kitűzések változatlanok.";
+  }catch(e){report.textContent="Nem történt mentés: "+e.message}
+  finally{state.busy=false;$("saveParty").disabled=false}
+ };
+}
+showPartyPresets();
 try{
  state.sources=await loadStudioSources();status("✓ BKK-forrás ellenőrizve. Add meg a megállókat.");
  if(new URLSearchParams(location.search).get("import")==="1"){
   const draft=readImportDraft(sessionStorage,profile);
   if(!draft)throw Error("Nincs érvényes Smart Trip import.");
-  state.draft=draft;state.waypoints=[draft.legs[0].from,...draft.legs.map(l=>l.to)];
+  state.draft=draft;showHero(null,draft.title);state.waypoints=[draft.legs[0].from,...draft.legs.map(l=>l.to)];
   $("name").value=draft.title;$("origin").value=draft.origin;$("destination").value=draft.destination;
   $("importNote").hidden=false;$("importNote").textContent="Smart Trip import · korábbi időpontok nélkül. Ellenőrizd a megállókat és irányokat.";
   $("cancel").hidden=false;drawWaypoints();resolve();
