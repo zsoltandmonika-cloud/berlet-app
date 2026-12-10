@@ -23,6 +23,9 @@ jobs:
       - run: node --check healthhub/guardian/smart-match-studio/schema-editor-controller-v1.mjs
       - run: node --check healthhub/guardian/smart-match-studio/studio-v1.mjs
       - run: node --check healthhub/guardian/smart-match-studio/schema-tracker-bridge-v1.mjs
+      - run: node --check healthhub/guardian/smart-match-studio/schema-runtime-v1.mjs
+      - run: node --check healthhub/guardian/guardian-smart-match-pin-v1.mjs
+      - run: node --check healthhub/guardian/guardian-smart-match-micro-v1.js
       - run: node --test healthhub/tests/smart-match-studio-*.test.mjs
 
   browser:
