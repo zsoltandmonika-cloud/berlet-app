@@ -175,7 +175,7 @@ async function check(browser,base,device){
  }finally{await context.close()}
 }
 async function checkCompact(browser,base){
- for(const [width,height] of [[412,915],[360,800]]){
+ for(const [width,height] of [[412,915],[360,800],[1024,600],[1280,800]]){
   const context=await browser.newContext({viewport:{width,height},hasTouch:true,isMobile:true,deviceScaleFactor:2.625,serviceWorkers:"block"});
   await setup(context,base);
   const page=await context.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));page.on("dialog",d=>{errors.push("Unexpected confirmation dialog: "+d.message());d.dismiss()});
@@ -207,10 +207,15 @@ async function checkCompact(browser,base){
      console.log("COMPACT-GEOMETRY",width,height,profile,phase,JSON.stringify(g));
      assert.ok(!g.horizontalOverflow,"page horizontal overflow");
      assert.ok(g.a.w>0&&Math.abs(g.a.w-g.b.w)<=1,"50/50");
-     assert.ok(g.host.h===180,"outer hero unchanged");
+     assert.ok(g.host.h===180,"symmetric hero track is 180px");
+     if(width>600){
+      const tablet=await page.evaluate(()=>({matches:matchMedia("(min-width:601px) and (min-height:500px) and (orientation:landscape) and (pointer:coarse)").matches,rows:getComputedStyle(document.getElementById("guardianTrioV845")).gridTemplateRows}));
+      assert.ok(tablet.matches,"landscape touch breakpoint active");
+      assert.equal(tablet.rows,"180px 68px 68px","tablet status tile heights retained");
+     }
      assert.ok(g.card.y-g.host.y<=31,"card moves up");
      assert.ok(g.art[0].h>=82&&g.vehicleFrame.h>=67,"taller actual vehicle frame");
-     assert.ok(g.vehicleFrame.w>=width-235,"wider actual vehicle frame");
+     assert.ok(g.vehicleFrame.w>=(width<=600?width-235:Math.min(200,g.a.w-8)),"wider actual vehicle frame");
      assert.ok(g.vehicleImage.h>=67,"image uses tall frame");
      assert.ok(g.a.h>8&&g.art.every(x=>x.w>8&&x.h>8),"visible illustration area");
      assert.ok(g.card.x>=g.host.x-1&&g.card.right<=g.host.right+1&&g.card.bottom<=g.host.bottom+1,"card remains inside original host");
