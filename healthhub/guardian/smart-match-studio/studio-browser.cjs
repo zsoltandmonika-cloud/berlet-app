@@ -81,6 +81,13 @@ async function run(browser,base,device,profile){
   await page.locator("#heroTabs button").nth(2).click();await page.waitForURL("**/smart-260-connect/?*");
   const handoff=new URL(page.url()),intent=await page.evaluate(()=>JSON.parse(sessionStorage.getItem("sho-studio-route-select-v1")));
   assert.equal(handoff.searchParams.get("pinned"),"1");assert.equal(handoff.searchParams.get("id"),code==="m"?"family-home-to-david-anna":"zsolt-home-to-david-anna");assert.equal(intent.nonce,handoff.searchParams.get("studioSelect"));assert.equal(intent.id,handoff.searchParams.get("id"));assert.equal(intent.profile,profile);
+  await page.unroute("**/smart-260-connect/?*");
+  await page.route("**/healthhub/guardian/?*",route=>route.fulfill({contentType:"text/html",body:"<html><body>Family Guard return</body></html>"}));
+  await page.goto(url+"?profile="+code+"&from=guardian");await page.waitForFunction(()=>document.querySelector("#status").textContent.includes("BKK-forrás ellenőrizve"));
+  assert.equal(await page.locator(".editor-panel").isVisible(),false);
+  const target=code==="m"?"family-home-to-david-anna":"zsolt-home-to-david-anna";
+  await page.locator('#heroTabs button[data-id="'+target+'"]').click();await page.waitForURL("**/healthhub/guardian/?*");
+  assert.equal(await page.evaluate(p=>localStorage.getItem("sh9-smart-match-active-pin-v1-"+p),code),target);
   assert.deepEqual(errors,[]);
   console.log("STUDIO-BROWSER-PASS",device,profile,"real BKK save, reverse, sharing, legacy untouched");
  }finally{await context.close()}

@@ -53,7 +53,8 @@
   display.className="hh-smart-match-micro-v1";
   const ROUTE_HOME="/berlet-app/healthhub/guardian/smart-260-connect/";
   display.href=ROUTE_HOME;
-  display.setAttribute("aria-label","Smart Match főoldal megnyitása");
+  display.setAttribute("aria-label","Smart Match Studio · útvonal kiválasztása");
+  display.addEventListener("click",e=>{if(e.defaultPrevented||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();const p=d.documentElement.dataset.guardianProfile==="m"?"m":"z",target=new URL("/berlet-app/healthhub/guardian/smart-match-studio/",w.location.href),old=new URL(display.href,w.location.href),id=old.searchParams.get("id");target.searchParams.set("profile",p);target.searchParams.set("from","guardian");if(old.searchParams.get("profile")===p&&id&&/^[\w-]{1,90}$/.test(id))target.searchParams.set("returnId",id);target.searchParams.set("shoFamilyTheme",d.documentElement.dataset.shoQuietLuxury==="on"?"quietLuxury":"original");w.location.assign(target.href)});
   const heading=d.createElement("span");
   heading.className="hh-smm-heading-v1";
   heading.textContent="SMART MATCH";
