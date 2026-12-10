@@ -372,7 +372,9 @@ async function checkCompact(browser,base){
     assert.ok(ragCenter===null||ragCenter<=1,"Work - Home RAG centered");
     assert.equal(await page.locator(".fg-sm-vehicle-images img").count(),1);
     const tramArt=await artGeometry();
-    await page.locator('.hh-smm-destination-art-v1 img[src$="office-korner-v2.webp"]').waitFor({state:"visible"});
+    await page.locator('.hh-smm-destination-art-v1 img[src$="office-becsi-corner-v3.webp"]').waitFor({state:"visible"});
+    assert.equal(await page.locator(".hh-smm-destination-art-v1 img").getAttribute("alt"),"Bécsi Corner Irodaház");
+    assert.equal(await page.locator(".hh-smm-destination-art-v1").getAttribute("title"),"Bécsi Corner Irodaház");
     const officeArt=await buildingGeometry();
     assert.ok(Math.abs(tramArt.visibleH-artHeight)<=1,"tram height 71px");
     assert.ok(Math.abs(officeArt.visibleH-artHeight)<=1&&Math.abs(officeArt.centerY-tramArt.centerY)<=1,"office artwork aligned at 71px "+JSON.stringify(officeArt));
