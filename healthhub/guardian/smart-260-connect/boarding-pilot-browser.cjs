@@ -166,13 +166,13 @@ async function check(browser,base,device){
   // Exercise native controller separately with the manually confirmed record.
   const saved=await page.evaluate(k=>JSON.parse(sessionStorage.getItem(k)),KEY);
   assert.equal(saved.vehicleId,"fixture-bus");
-  // Verify captured fallback with the public feed explicitly unavailable.
+  // An old planned transfer must not masquerade as the next departure during feed outage.
   await context.route("**/bkk-feed-client-v1106.mjs",r=>r.abort());
   await page.goto(url+"?fixture=native");
   const pin=page.locator("#hhSmartMatchPinV1");
   await page.waitForFunction(()=>document.getElementById("hhSmartMatchPinV1")?.dataset.boardingLock==="exact-departure");
-  assert.equal(await pin.getAttribute("data-next-vehicle-line"),"17");
-  assert.equal(await pin.getAttribute("data-transfer-stage"),"tram");
+  assert.equal(await pin.getAttribute("data-next-vehicle-line"),"260");
+  assert.equal(await pin.getAttribute("data-transfer-stage"),"tram-wait");
   assert.equal(await pin.getAttribute("data-bus-vehicle-id"),"fixture-bus");
   assert.equal(await pin.getAttribute("data-elastic"),"off");
   await page.evaluate(()=>{window.__clock+=20*60000;window.dispatchEvent(new Event("hh-smart-match-predictions-updated-v1"));window.dispatchEvent(new Event("hh-smart-location-check-v1"));window.dispatchEvent(new Event("hh-smart-match-quick-reverse-v1"))});
@@ -188,13 +188,8 @@ async function check(browser,base,device){
   await button.click();
   await page.waitForFunction(()=>document.getElementById("hhSmartMatchPinV1")?.dataset.boardingLock==="");
   assert.equal(await page.evaluate(k=>sessionStorage.getItem(k),KEY),null);
-  assert.equal(await pin.getAttribute("data-next-vehicle-line"),"17");
-  assert.equal(await button.locator(".fg-sm-action-label").textContent(),"Felszállás");
-  await button.click();
-  await page.waitForFunction(()=>document.getElementById("hhSmartMatchPinV1")?.dataset.boardingLock==="manual-leg");
-  assert.equal(await page.locator(".fg-sm-rag").textContent(),"Villamoson vagy");
-  await button.click();
-  assert.equal(await page.evaluate(()=>sessionStorage.getItem("hh-smart-match-work-transfer-v1:m")),null);
+  assert.equal(await pin.getAttribute("data-next-vehicle-line"),"");
+  assert.equal(await button.isVisible(),false,"No invented onward boarding during feed outage");
   console.log("WORKBOUND-NEXT-LEG-PASS",device);
   // Deterministic production controller, real GTFS matcher, synthetic public data.
   await context.unroute("**/bkk-feed-client-v1106.mjs");
@@ -203,14 +198,18 @@ async function check(browser,base,device){
    "007881":["Citronella utca",47.5611,19.025],b:["Bécsi út / Vörösvári út",47.541,19.035],p:["Bécsi út / Vörösvári út",47.54105,19.035],d:["Óbudai rendelőintézet",47.535,19.030],k:["Kolosy tér",47.52693,19.03802]
   },services:{s:{start:"2026-12-01",end:"2026-12-31",days:[1,1,1,1,1,1,1],exceptions:{}}},trips:[
    ["260","s","Óbudai rendelőintézet",[ev("007881",7,47),ev("b",8,0),ev("d",8,5)],"bus"],
+   ["17","s","Savoya Park",[ev("p",7,49),ev("k",7,57)],"tram"],
    ["17","s","Savoya Park",[ev("p",8,10),ev("k",8,18)],"tram"],
    ["19","s","Kelenföld vasútállomás",[ev("p",8,15),ev("k",8,23)],"tram"],
    ["41","s","Kamaraerdei Ifjúsági Park",[ev("p",8,22),ev("k",8,30)],"tram"],
    ["17","s","Bécsi út / Vörösvári út",[ev("k",8,0),ev("p",8,10)],"tram"]
-  ],tripAccessibility:[0,1,2,2,1]};
+  ],tripAccessibility:[0,1,1,2,2,1]};
   await context.route("**/bkk-feed-client-v1106.mjs",r=>r.fulfill({contentType:"text/javascript",body:"export async function readOfficialSnapshot(){return "+JSON.stringify({data:feed,manifest:{fixture:true}})+"}"}));
   await page.evaluate(({key,record})=>sessionStorage.setItem(key,JSON.stringify(record)),{key:KEY,record:saved});
   await page.goto(url+"?fixture=native");
+  await page.waitForFunction(()=>document.getElementById("hhSmartMatchPinV1")?.dataset.nextVehicleTime==="07:49");
+  assert.equal(await pin.getAttribute("data-next-vehicle-time"),"07:49","Show departure now even though boarded bus arrives at 08:00");
+  await page.evaluate(()=>{window.__clock=Date.parse("2026-12-09T06:50:00Z");window.dispatchEvent(new Event("hh-smart-match-predictions-updated-v1"))});
   await page.waitForFunction(()=>document.getElementById("hhSmartMatchPinV1")?.dataset.nextVehicleTime==="08:10");
   assert.equal(await pin.getAttribute("data-next-vehicle-line"),"17");
   assert.equal(await page.locator(".hh-smm-tram-v3").getAttribute("data-line"),"17");
@@ -232,7 +231,9 @@ async function check(browser,base,device){
   assert.equal(await button.locator(".fg-sm-action-label").textContent(),"Leszállás");
   assert.deepEqual(await page.evaluate(k=>JSON.parse(sessionStorage.getItem(k)),KEY),saved);
   await page.evaluate(()=>{window.__clock+=120000;window.dispatchEvent(new Event("hh-smart-match-predictions-updated-v1"))});
-  await page.waitForFunction(()=>document.getElementById("hhSmartMatchPinV1")?.dataset.nextVehicleLine==="41"&&document.getElementById("hhSmartMatchPinV1")?.dataset.onwardSource==="schedule");
+  await page.waitForFunction(()=>document.getElementById("hhSmartMatchPinV1")?.dataset.nextVehicleLine==="19"&&document.getElementById("hhSmartMatchPinV1")?.dataset.onwardSource==="schedule");
+  await page.evaluate(()=>{window.__clock=Date.parse("2026-12-09T07:16:00Z");window.dispatchEvent(new Event("hh-smart-match-predictions-updated-v1"))});
+  await page.waitForFunction(()=>document.getElementById("hhSmartMatchPinV1")?.dataset.nextVehicleLine==="41");
   await button.click();
   await page.waitForFunction(()=>document.getElementById("hhSmartMatchPinV1")?.dataset.boardingLock==="");
   assert.equal(await pin.getAttribute("data-next-vehicle-line"),"41");
