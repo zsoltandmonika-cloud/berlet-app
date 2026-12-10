@@ -7,7 +7,7 @@ import {wallEpoch} from "../../../sh9/smart-travel/lena-native/bkk/bkk-gtfs-core
 import {ringDirection} from "./ring-direction-v941.mjs?v=950-morgan-compact";
 import {saveDepartureFocus,readDepartureFocus,clearDepartureFocus,canonicalFocusRoute,focusDate} from "../smart-match-departure-focus-v1.mjs?v=1";
 import {FALLBACK,loadCatalog,keyOf,valueOf,label as fleetLabel,norm,coverage} from "./fleet-catalog-v940.mjs?v=947-family-tram-alias";
-import {FAMILY_KEY,familyRoute,familyProgress,familyLeg,familyDay,familyDepartureRows,nextFamilyVehicle} from "../smart-match-family-single-vehicle-v1.mjs?v=1";
+import {FAMILY_KEY,familyIITemplates,familyRoute,familyProgress,familyLeg,familyDay,familyDepartureRows,nextFamilyVehicle} from "../smart-match-family-single-vehicle-v1.mjs?v=2";
 const $=id=>document.getElementById(id);
 const storedProfile=()=>{try{const p=localStorage.getItem("hh-profile");return p==="z"?"zsolt":p==="m"?"monika":null}catch(_){return null}};
 // The explicit profile in a pinned Family Guard link is intentional.
@@ -110,7 +110,7 @@ const ZS_SAMPLES=Object.freeze([
   title:"Zsolt · Otthon → Citronella utca"},
  clone(MORGAN_OUTBOUND),clone(MORGAN_RETURN)
 ]);
-const PROFILE_SAMPLES=PROFILE==="monika"?SAMPLES:ZS_SAMPLES;
+const PROFILE_SAMPLES=Object.freeze([...(PROFILE==="monika"?SAMPLES:ZS_SAMPLES),...familyIITemplates(PROFILE)]);
 const freshDate=()=>{
  const day=budapestDay(Date.now()),minutes=Number(timeFmt.format(new Date()).split(":")[0])*60+
   Number(timeFmt.format(new Date()).split(":")[1]);
@@ -1255,9 +1255,10 @@ async function computeSingleFamily(item,date){
  let rows=[];
  if(leg){
   let data;
-  if(leg.feed==="ring"){const {readFamily46}=await import("./family-corridor-v2.mjs?v=1");({data}=await readFamily46())}
+  if(leg.feed==="shards"){const {readFamilyIIRows}=await import("../smart-match-family-ii-shards-v1.mjs?v=1");rows=await readFamilyIIRows(leg,date)}
+  else if(leg.feed==="ring"){const {readFamily46}=await import("./family-corridor-v2.mjs?v=1");({data}=await readFamily46())}
   else {await loadFeed();data=state.data}
-  rows=familyDepartureRows(data,leg,Date.now(),date);
+  if(leg.feed!=="shards")rows=familyDepartureRows(data,leg,Date.now(),date);
  }
  if(current()?.id!==item.id||$("day").value!==date){state.recomputePending=true;return}
  state.singleFamily={item,date,stage:progress.stage,rows,key:null};
