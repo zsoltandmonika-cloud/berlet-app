@@ -177,7 +177,8 @@ async function check(browser,base,device){
   assert.equal(await pin.getAttribute("data-elastic"),"off");
   await page.evaluate(()=>{window.__clock+=20*60000;window.dispatchEvent(new Event("hh-smart-match-predictions-updated-v1"));window.dispatchEvent(new Event("hh-smart-location-check-v1"));window.dispatchEvent(new Event("hh-smart-match-quick-reverse-v1"))});
   assert.equal(await pin.getAttribute("data-next-vehicle-line"),"260");
-  await page.reload();
+  // Ordinary navigation (not explicit reload) must still preserve the journey.
+  await page.goto(url+"?fixture=native&navigation=1");
   await page.waitForFunction(()=>document.getElementById("hhSmartMatchPinV1")?.dataset.boardingLock==="exact-departure");
   assert.equal(await button.getAttribute("aria-pressed"),"true");
   await page.evaluate(()=>document.documentElement.dataset.guardianProfile="z");
@@ -242,6 +243,40 @@ async function check(browser,base,device){
   assert.equal(await page.evaluate(k=>JSON.parse(sessionStorage.getItem(k)).line,KEY),"41");
   await button.click();
   console.log("DYNAMIC-NEXT-LEG-PASS",device,"17 → 19 → 41, fresh prediction, stale fallback, exact boarded bus, manual alight/reboard");
+  // Explicit refresh starts a new session, not a resumption of the last leg.
+  await page.evaluate(({key,record})=>{
+   localStorage.setItem("sh9-smart-match-active-pin-v1-m","monika-home-to-office");
+   sessionStorage.setItem(key,JSON.stringify(record));
+   sessionStorage.setItem("hh-smart-match-boarding-pilot-v1:z","other-profile-sentinel");
+   sessionStorage.setItem("hh-smart-match-work-transfer-v1:m",JSON.stringify(record));
+   sessionStorage.setItem("hh-smart-match-transfer-v1:m",JSON.stringify({profile:"m",routeId:"monika-260",at:Date.now()}));
+   localStorage.setItem("sh9-smart-match-departure-focus-v1-m","stale-focus");
+   localStorage.setItem("sh9-smart-match-departure-focus-v1-z","other-profile-focus");
+  },{key:KEY,record:saved});
+  await page.goto(url+"?fixture=native&resetCase=1");
+  await page.waitForFunction(()=>document.getElementById("hhSmartMatchPinV1")?.dataset.transferStage==="tram");
+  await page.reload();
+  await page.waitForFunction(()=>document.getElementById("hhSmartMatchPinV1")?.dataset.nextVehicleLine==="260"&&document.getElementById("hhSmartMatchPinV1")?.dataset.boardingLock==="");
+  assert.equal(await button.locator(".fg-sm-action-label").textContent(),"Felszállás");
+  assert.equal(await pin.getAttribute("data-transfer-stage"),"");
+  const reset=await page.evaluate(key=>({
+   boarding:sessionStorage.getItem(key),work:sessionStorage.getItem("hh-smart-match-work-transfer-v1:m"),home:sessionStorage.getItem("hh-smart-match-transfer-v1:m"),
+   focus:localStorage.getItem("sh9-smart-match-departure-focus-v1-m"),other:sessionStorage.getItem("hh-smart-match-boarding-pilot-v1:z"),otherFocus:localStorage.getItem("sh9-smart-match-departure-focus-v1-z"),
+   route:localStorage.getItem("sh9-smart-match-active-pin-v1-m")
+  }),KEY);
+  assert.deepEqual(reset,{boarding:null,work:null,home:null,focus:null,other:"other-profile-sentinel",otherFocus:"other-profile-focus",route:"monika-home-to-office"});
+  await button.click();
+  await page.waitForFunction(()=>document.getElementById("hhSmartMatchPinV1")?.dataset.transferStage==="tram");
+  await page.evaluate(()=>{window.dispatchEvent(new Event("hh-smart-match-predictions-updated-v1"));window.dispatchEvent(new Event("focus"));});
+  assert.equal(await button.getAttribute("aria-pressed"),"true","live refresh must not reset");
+  await button.click();
+  await page.waitForFunction(()=>document.getElementById("hhSmartMatchPinV1")?.dataset.boardingLock==="");
+  assert.ok(await page.evaluate(()=>sessionStorage.getItem("hh-smart-match-work-transfer-v1:m")));
+  await page.reload();
+  await page.waitForFunction(()=>document.getElementById("hhSmartMatchPinV1")?.dataset.nextVehicleLine==="260"&&document.getElementById("hhSmartMatchPinV1")?.dataset.transferStage==="");
+  assert.equal(await page.evaluate(()=>sessionStorage.getItem("hh-smart-match-work-transfer-v1:m")),null);
+  assert.equal(await button.locator(".fg-sm-action-label").textContent(),"Felszállás");
+  console.log("EXPLICIT-SESSION-RESET-PASS",device,"boarded and alighted stages, first vehicle, other profile and normal refresh preserved");
   await page.goto(url+"?boardingPreview=0&fixture=native");
   await page.locator("#hhSmartMatchPinV1").waitFor();
   assert.equal(await button.count(),0,"rollback suppresses normal-page UI");
