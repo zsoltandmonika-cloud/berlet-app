@@ -62,7 +62,7 @@ test("Google Maps attribution and premium timeline remain map-free and non-live"
  assert.match(view,/My Trips mentés nincs/);
  assert.match(ui,/if\(map\)map\.hidden=isV5/);
  assert.match(html,/smart-trip-v5-premium-flow-v1\.css/);
- assert.match(html,/v=2-brands-ticket-timeline/);
+ assert.match(html,/v=1150-real-maps-fallback/);
  assert.match(style,/st22-v5-provider-art/);
  assert.doesNotMatch(view,/api\.openai\.com|googleapis\.com|mavplusz\.hu\/.*trip|localStorage|setInterval|\.upsert\(/);
 });
