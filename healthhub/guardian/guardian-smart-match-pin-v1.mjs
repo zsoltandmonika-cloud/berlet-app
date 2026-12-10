@@ -20,6 +20,7 @@ import {BOARDING_KEY,readConfirmedLeg,boardingGraceCandidate,followingLeg,select
 import {isWorkboundBus,selectWorkboundOnward,selectHomeboundOnward} from "./smart-match-dynamic-connection-v1.mjs?v=2";
 import {FAMILY_KEY,STUDIO_SESSION_KEY,isStudioId,journeyKey,loadStudioCurrentLeg,verifyStudioSelection,familyRoute,familyProgress,familyLeg,advanceFamily,familyDay,familyDepartureRows,nextFamilyVehicle} from "./smart-match-studio/schema-runtime-v1.mjs?v=1";
 import {readStudioTemplate} from "./smart-match-studio/schema-tracker-bridge-v1.mjs?v=1";
+import {quickPairTarget} from "./smart-match-studio/studio-quick-pair-v1.mjs?v=1";
 import {LIBRARY_KEY as STUDIO_LIBRARY_KEY} from "./smart-match-studio/schema-library-v1.mjs?v=1";
 const HOST_ID="hhSmartMatchPinV1";
 const TRANSFER_KEY="hh-smart-match-transfer-v1:m";
@@ -209,46 +210,39 @@ function readPin(){
 }
 // Quick reverse uses the same saved profile-bound route pair as the full page.
 function quickReverseTarget(item){
- if(!item||item.profile!==activeProfile())return null;
- const id=item.reverseId||(item.id==="monika-260"?"monika-home-to-office":
-  ["monika-home-to-office","home-citronella-260"].includes(item.id)?"monika-260":null);
- if(!id||id===item.id||!/^[\w-]{1,90}$/.test(id))return null;
- if(isStudioId(item.id))return readStudioTemplate(localStorage,item.profile,id);
- try{
-  const list=JSON.parse(localStorage.getItem(item.profile==="monika"?STORAGE:Z_STORAGE)||"[]");
-  const target=Array.isArray(list)&&list.find(x=>x&&x.id===id&&x.profile===item.profile);
-  if(target)return target;
-  if(item.profile==="monika"){
-   if(id===OFFICE_TO_HOME.id)return OFFICE_TO_HOME;
-   if(id===HOME_TO_OFFICE.id)return HOME_TO_OFFICE;
-  }
- }catch(_){}
- return null;
+ return quickPairTarget(item,activeProfile(),{
+  readStudio:(profile,id)=>readStudioTemplate(localStorage,profile,id),
+  readLegacy:(profile,id)=>{try{const list=JSON.parse(localStorage.getItem(profile==="monika"?STORAGE:Z_STORAGE)||"[]");return Array.isArray(list)?list.find(x=>x?.id===id&&x.profile===profile):null}catch(_){return null}},
+  commuteFallback:(profile,id)=>profile==="monika"?(id===OFFICE_TO_HOME.id?OFFICE_TO_HOME:id===HOME_TO_OFFICE.id?HOME_TO_OFFICE:null):null
+ });
 }
+let quickReversePending=false;
+function quickReverseBlocked(item){return !!(activeBoardingLock()||(familyRoute(item)&&readFamilyProgress(item)?.boarded))}
 function quickReverse(){
- if(activeBoardingLock()||(familyEnabled(state.item)&&readFamilyProgress(state.item).boarded))return;
+ if(quickReversePending||quickReverseBlocked(state.item))return;
  const target=quickReverseTarget(state.item);
  if(!target)return;
- if(isStudioId(target.id)){
-  const old=state.item.id,profile=target.profile,key=profile==="monika"?ACTIVE:Z_ACTIVE;
-  void verifyStudioSelection(localStorage,profile,target.id).then(verified=>{
-   if(activeProfile()!==profile||localStorage.getItem(key)!==old||state.item?.id!==old||activeBoardingLock()||readFamilyProgress(state.item)?.boarded)return;
+ const from=state.item.id,profile=target.profile,key=profile==="monika"?ACTIVE:Z_ACTIVE,code=profile==="monika"?"m":"z";
+ function apply(verified){
+  if(activeProfile()!==profile||state.item?.id!==from||quickReverseBlocked(state.item)||quickReverseTarget(state.item)?.id!==verified.id)return;
+  try{
+   if(profile==="monika"){sessionStorage.removeItem(TRANSFER_KEY);sessionStorage.removeItem(WORK_TRANSFER_KEY);}
+   if(familyRoute(state.item)||familyRoute(verified)){sessionStorage.removeItem(FAMILY_KEY+code);sessionStorage.removeItem(STUDIO_SESSION_KEY+code);}
    localStorage.setItem(key,verified.id);
-   sessionStorage.removeItem(STUDIO_SESSION_KEY+(profile==="monika"?"m":"z"));
    if(profile==="monika")localStorage.setItem(AUTO_KEY,"off");
-   refresh({force:true});
-  }).catch(()=>{const card=document.getElementById(HOST_ID);if(card)card.title="Az ellenirány menetrendje nem igazolt. Az aktív séma változatlan."});
+  }catch(_){return}
+  if(profile==="monika"){syncSavedSelection();state.autoEnabled=false;state.autoId=null;state.confirmedZone=null;state.pendingZone=null;state.pendingFixTs=0;paintSwitch("KI · kézi irányváltás");}
+  refresh({force:true});
+ }
+ if(isStudioId(target.id)){
+  const pointer=localStorage.getItem(key);quickReversePending=true;
+  void verifyStudioSelection(localStorage,profile,target.id).then(verified=>{
+   if(localStorage.getItem(key)!==pointer)return;
+   apply(verified);
+  }).catch(()=>{const card=document.getElementById(HOST_ID);if(card)card.title="Az ellenirány menetrendje nem igazolt. Az aktív séma változatlan."}).finally(()=>{quickReversePending=false});
   return;
  }
- try{
-  if(target.profile==="monika"){sessionStorage.removeItem(TRANSFER_KEY);sessionStorage.removeItem(WORK_TRANSFER_KEY);}
-  if(familyRoute(state.item)||familyRoute(target))sessionStorage.removeItem(FAMILY_KEY+(target.profile==="monika"?"m":"z"));
-  localStorage.setItem(target.profile==="monika"?ACTIVE:Z_ACTIVE,target.id);
-  if(target.profile==="monika")localStorage.setItem(AUTO_KEY,"off");
- }catch(_){return;}
- // The existing manual route policy prevents GPS from immediately undoing the tap.
- if(target.profile==="monika"){syncSavedSelection();state.autoEnabled=false;state.autoId=null;state.confirmedZone=null;state.pendingZone=null;state.pendingFixTs=0;paintSwitch("KI · kézi irányváltás");}
- refresh({force:true});
+ apply(target);
 }
 function stageText(item){
  if(!item)return"Kitűzhető útvonal";
