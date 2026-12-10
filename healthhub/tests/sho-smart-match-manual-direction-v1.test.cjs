@@ -41,7 +41,6 @@ function manualHarness({pinned=true,loading=false,initial='monika-home-to-office
   // This extracted-handler harness contains only the two commute templates.
   familyRoute:()=>null,
   isStudioId:id=>typeof id==='string'&&id.startsWith('studio-'),
-  studioSelectionSerial:0,
   DEFAULT:{id:'monika-260'},REVERSE:{id:'monika-home-to-office'},
   localStorage,history,location,
   toast:x=>notes.push(x),
