@@ -905,8 +905,11 @@ async function dualProfileSmoke(browser,base,device){
   await page.locator("#reverseBtn").click();
   await page.waitForFunction(()=>localStorage.getItem("sh9-smart-match-active-pin-v1-z")==="zsolt-david-anna-to-home");
   assert.match(await page.locator("#headingShort").textContent(),/Dávidék → Otthon/);
-  assert.equal(await page.locator("#heroTime").textContent(),"--:--",
-   "Three-leg family draft must not invent a departure");
+  await page.waitForFunction(()=>document.getElementById("timelineSubtitle")?.textContent.includes("egy aktív járat")||document.getElementById("status")?.textContent.startsWith("⚠️"));
+  const familyRows=await page.locator("#timeline .timeline-row").count();
+  assert.ok(familyRows<=1,"Only one source-backed family departure, never a three-leg itinerary");
+  if(familyRows){assert.match(await page.locator("#timeline .row-label").textContent(),/^(?:4|6|4-6) · Boráros tér/);assert.match(await page.locator("#heroTime").textContent(),/^\d\d:\d\d$/)}
+  else assert.equal(await page.locator("#heroTime").textContent(),"--:--","No invented departure on source failure");
   await page.goto(base+"healthhub/guardian/smart-260-connect/?profile=m",{waitUntil:"domcontentloaded"});
   await page.waitForFunction(()=>document.getElementById("smProfileBadgeV944")?.textContent==="SHO · MÓNIKA");
   assert.ok((await page.locator("#templates button").allTextContents()).some(x=>x.includes("Mónika")));
