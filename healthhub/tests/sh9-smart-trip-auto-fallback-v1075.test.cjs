@@ -49,11 +49,28 @@ test('no embarrassing Google button or separate next-click CTA survives in Smart
 });
 test('default search method is per profile, editable, restored after profile switch',()=>{
  assert.match(js,/METHOD_KEY='sh9-smart-trip-search-method-v1076-'/);
- assert.match(js,/const allowedMethods=new Set\(\['chatgpt','google','native'\]\)/);
+ assert.match(js,/const allowedMethods=new Set\(\['chatgpt','google','native','lena_native','bkk_gtfs','google_api_v5'\]\)/);
+ for(const method of ['chatgpt','google','native','lena_native','bkk_gtfs','google_api_v5'])assert.ok(html.includes('value="'+method+'"'),method);
  assert.match(js,/w\.localStorage\.setItem\(METHOD_KEY\+profile\(\),choice\)/);
  assert.match(js,/const saved=w\.localStorage\.getItem\(METHOD_KEY\+p\)/);
  assert.match(js,/restoreMethod\(\);\s*if\(clearFields\)/);
  assert.match(js,/methodSelect\?\.addEventListener\('change'/);
+});
+test('provider migration is one-time and later choices stay profile-specific',()=>{
+ const vm=require('node:vm');
+ const start=js.indexOf(" const METHOD_KEY="),end=js.indexOf(" function googleHandoff(",start);
+ assert.ok(start>=0&&end>start);
+ let selected='z';
+ const store=new Map([['sh9-smart-trip-search-method-v1076-z','native'],['sh9-smart-trip-search-method-v1076-m','google']]);
+ const context={methodSelect:{value:''},profile:()=>selected,w:{localStorage:{getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,v)}}};
+ vm.createContext(context);vm.runInContext(js.slice(start,end),context);
+ const restore=()=>vm.runInContext('restoreMethod();searchMethod()',context);
+ assert.equal(restore(),'google_api_v5');
+ store.set('sh9-smart-trip-search-method-v1076-z','bkk_gtfs');
+ assert.equal(restore(),'bkk_gtfs','explicit choice survives one-time migration');
+ selected='m';assert.equal(restore(),'google');
+ selected='z';assert.equal(restore(),'bkk_gtfs','other profile never overwrites selection');
+ context.methodSelect.value='unknown';assert.equal(vm.runInContext('searchMethod()',context),'google_api_v5');
 });
 test('no extra API budget, polling or background redirect is added to auto-fallback',()=>{
  const src=read('sh9/smart-travel/public-transport/smart-trip/smart-trip-auto-fallback-v1075.js');
