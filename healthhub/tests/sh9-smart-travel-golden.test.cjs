@@ -5,17 +5,17 @@ const path=require('node:path');
 const root=path.resolve(__dirname,'../..');
 const page=fs.readFileSync(path.join(root,'sh9/smart-travel/index.html'),'utf8');
 const launcher=fs.readFileSync(path.join(root,'sh9/index.html'),'utf8');
-test('SH9 Smart Travel Golden page has nine tiles with Ask Léna in the center',()=>{
+test('SH9 Smart Travel Golden page has nine tiles with Smart Trip AI in the center',()=>{
  const names=[...page.matchAll(/class="st-tile(?: st-tile-lena)?" data-name="([^"]+)"/g)].map(m=>m[1]);
- assert.deepEqual(names,['Trip Planner','Public Transport','Road Travel','Air Travel','Ask Léna','Taxi','Shared Mobility','My Trips','My Places']);
+ assert.deepEqual(names,['Trip Planner','Public Transport','Road Travel','Air Travel','Smart Trip AI','Taxi','Shared Mobility','My Trips','My Places']);
 });
 test('SH9 Smart Travel uses existing Family Guard modules and canonical ChatGPT shortcut',()=>{
  assert.match(page,/\#hhSmartHubDestinationV802/);
  assert.match(page,/data-name="Public Transport" data-href="\.\/public-transport\/"/);
  assert.match(page,/\#hhSmartHubFavoritesV806/);
  assert.match(page,/chatgpt-project-shortcut-v712\.js/);
- assert.match(page,/data-name="Ask Léna"/);
- assert.match(launcher,/data-name="Smart Travel" data-href="\.\/smart-travel\/"/);
+ assert.match(page,/data-name="Smart Trip AI" data-href="\.\/public-transport\/smart-trip\/"/);
+ assert.match(launcher,/data-module="Utazás"[^>]*(?:onclick="location\.assign\('\/berlet-app\/sh9\/smart-travel\/'\)"|href="\/berlet-app\/sh9\/smart-travel\/")/);
 });
 test('SH9 Smart Travel keeps standard navigation and hides the profile switch',()=>{
  assert.equal([...page.matchAll(/data-nav="/g)].length,5);
@@ -147,7 +147,10 @@ test('Public Transport V2 has native tappable choices independent of old image h
  assert.match(html,/src="\.\/public-transport-approved-hero-v5\.avif\?v=5"/);
  assert.match(html,/public-transport-grand-v2\.css/);
  assert.match(html,/public-transport-smart-trip-golden-v2\.css/);
- assert.match(html,/public-transport-smart-trip-v1\.js/);
+ assert.match(html,/smart-trip-open-v1022\.js\?v=1022-own-golden-page/);
+ assert.doesNotMatch(html,/<script[^>]+src="[^"]*public-transport-smart-trip-v1\.js/);
+ const opener=fs.readFileSync(path.join(root,'sh9/smart-travel/public-transport/smart-trip-open-v1022.js'),'utf8');
+ assert.match(opener,/trigger\.addEventListener\('click',\(\)=>\{w\.location\.assign\('\.\/smart-trip\/'\)\}\)/);
  assert.doesNotMatch(html,/<a class="poster-hit /);
  assert.match(html,/<nav class="nav" aria-label="SH9 Golden Standard navigáció">/);
 });
@@ -242,7 +245,7 @@ test('BKK v925 premium glass is profile aware, keeps approved image and relabels
  assert.match(html,/Saját térkép · ellenőrzött BKK-adatok/);
  assert.doesNotMatch(html,/BudapestGO/);
  assert.match(html,/A saját SH9 Smart Travel térképünkön/i);
- assert.equal([...html.matchAll(/guardian\/\?sh9Transit=1/g)].length,2);
+ assert.equal([...html.matchAll(/guardian\/\?sh9Transit=1/g)].length,3);
  assert.doesNotMatch(html,/href="https:\/\/go\.bkk\.hu\//);
  assert.doesNotMatch(html,/<strong>Indulási tábla<\/strong>/);
  assert.match(html,/src="\.\/bkk-hero-approved\.webp"/);
@@ -260,12 +263,12 @@ test('BKK v927 launches a true SH9 branded Family Guard MapLibre view without ex
  const skin=fs.readFileSync(path.join(root,'healthhub/guardian/guardian-sh9-transit-v927.css'),'utf8');
  const boot=fs.readFileSync(path.join(root,'healthhub/guardian/guardian-sh9-transit-v927.js'),'utf8');
  const pt=fs.readFileSync(path.join(root,'sh9/smart-travel/public-transport/index.html'),'utf8');
- assert.equal([...bkk.matchAll(/guardian\/\?sh9Transit=1/g)].length,2);
+ assert.equal([...bkk.matchAll(/guardian\/\?sh9Transit=1/g)].length,3);
  assert.doesNotMatch(bkk,/https:\/\/go\.bkk\.hu\//);
  assert.match(bkk,/<strong>Következő járat<\/strong>/);
  assert.match(bkk,/src="\.\/bkk-hero-approved\.webp"/);
  assert.match(guardian,/get\('sh9Transit'\)==='1'/);
- assert.match(guardian,/guardian-sh9-transit-v927\.css\?v=931-centered-map-plus35/);
+ assert.match(guardian,/guardian-sh9-transit-v927\.css\?v=953-compact-title-up/);
  assert.match(guardian,/guardian-sh9-transit-v927\.js\?v=932-reload-scroll-top/);
  assert.match(guardian,/id="sh9TransitHeaderV927" hidden/);
  assert.match(guardian,/id="sh9TransitNavV927" hidden/);
@@ -360,7 +363,7 @@ test('v930 Golden Glass header visually hides only the three user-marked paragra
  const css=fs.readFileSync(path.join(root,'healthhub/guardian/guardian-sh9-transit-v927.css'),'utf8');
  const guardian=fs.readFileSync(path.join(root,'healthhub/guardian/index.html'),'utf8');
  const original=fs.readFileSync(path.join(root,'sh9/smart-travel/public-transport/index.html'),'utf8');
- assert.match(guardian,/guardian-sh9-transit-v927\.css\?v=931-centered-map-plus35/);
+ assert.match(guardian,/guardian-sh9-transit-v927\.css\?v=953-compact-title-up/);
  assert.match(css,/v930 · Clean SH9 Transit header/);
  assert.match(css,/:root\[data-sh9-transit="on"\] #sh9TransitHeaderV927 \.sh9-transit-subtitle-v927\{\s*display:none!important/);
  assert.match(css,/:root\[data-sh9-transit="on"\] #sh9AllVehiclesStatusV928,\s*:root\[data-sh9-transit="on"\] #sh9TransitStatusV927\{/);
@@ -380,7 +383,7 @@ test('v931 centers SH9 brand, removes duplicate header Back and adds exactly 35p
  const guardian=fs.readFileSync(path.join(root,'healthhub/guardian/index.html'),'utf8');
  const css=fs.readFileSync(path.join(root,'healthhub/guardian/guardian-sh9-transit-v927.css'),'utf8');
  const main=fs.readFileSync(path.join(root,'sh9/smart-travel/public-transport/index.html'),'utf8');
- assert.match(guardian,/guardian-sh9-transit-v927\.css\?v=931-centered-map-plus35/);
+ assert.match(guardian,/guardian-sh9-transit-v927\.css\?v=953-compact-title-up/);
  assert.doesNotMatch(guardian,/class="sh9-transit-back-v927"/);
  assert.match(guardian,/id="sh9TransitNavV927" hidden/);
  assert.match(guardian,/<span>Vissza<\/span>/);
@@ -404,7 +407,7 @@ test('v932 SH9 restores top on new page/reload only, preserving history, anchors
  const vm=require('node:vm');
  const src=fs.readFileSync(path.join(root,'healthhub/guardian/guardian-sh9-transit-v927.js'),'utf8');
  const html=fs.readFileSync(path.join(root,'healthhub/guardian/index.html'),'utf8');
- assert.match(html,/get\('sh9Transit'\)==='1'\)\{document\.documentElement\.dataset\.sh9Transit='on';if\(!location\.hash\)\{try\{history\.scrollRestoration='manual'/);
+ assert.match(html,/get\('sh9Transit'\)==='1'\)\{\s*document\.documentElement\.dataset\.sh9Transit='on';\s*if\(!location\.hash\)\{try\{history\.scrollRestoration='manual'/);
  assert.match(html,/guardian-sh9-transit-v927\.js\?v=932-reload-scroll-top/);
  function run(search,{type='reload',hash='',initialY=420}={}){
   const events={},elements=new Map(),scrolls=[],scrollingElement={scrollTop:initialY};
@@ -605,9 +608,9 @@ test('BKK planner v939 departure, arrive-by and verified next three departures',
  for(const id of ['hhPlannerNowV939','hhPlannerDepartV939','hhPlannerArriveV939',
   'hhPlannerDateV939','hhPlannerTimeStatusV939'])assert.match(html,new RegExp('id="'+id+'"'));
  assert.match(html,/guardian-planner-time-v939\.css\?v=939-arrival-departure/);
- assert.match(html,/guardian-bkk-timetable-v859\.js\?v=939-time-modes-next-service/);
+ assert.match(html,/guardian-bkk-timetable-v859\.js\?v=1180-route-id-backtracking/);
  // v954 updated the router cache key while keeping the v939 time-mode API intact.
-  assert.match(html,/guardian-smart-hub-router-v804\.js\?v=954-clean-space/);
+  assert.match(html,/guardian-smart-hub-router-v804\.js\?v=1201-gps-tadaa-haptic&no960=840/);
  assert.match(css,/\.hh-planner-time-buttons-v939/);
  assert.match(css,/\.hh-next-departures-v939\[hidden\]/);
  assert.match(router,/function setTimeChoice\(mode,at=null,now=Date\.now\(\)\)/);
