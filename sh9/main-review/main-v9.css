@@ -256,9 +256,9 @@ html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>.info #na
 html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>.info #nameDay .sho-nameday-live-value,html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>.info #sh9CalendarCell[data-status="ready"] #sh9CalendarSub{font-size:11px!important;font-weight:750!important;line-height:11.5px!important}
 }
 
-/* V17: lower the top information content by 4px without changing the bar,
-   module board or normal secondary-row position. Long values may use a
-   larger middle track rather than overlap the secondary text. */
+/* V17: shift only upper headings/values; preserve the lower row for single-line values.
+   Wrapped values may grow the middle track to prevent overlapping secondary text. */
 @media(max-width:600px) and (orientation:portrait){
-html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>.info>button,html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>.info>#sh9CalendarCell.sh9-calendar-click-target{padding-top:7px!important;grid-template-rows:10.35px minmax(19.2px,max-content) minmax(0,1fr)!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>.info>button,html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>.info>#sh9CalendarCell.sh9-calendar-click-target{grid-template-rows:10.35px minmax(23.2px,max-content) minmax(0,1fr)!important}
+html[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>.info :is(#dateHeading,#weatherHeading,#calendarHeading,#date,#wxValue,#sh9CalendarValue){margin-block-start:4px!important}
 }
