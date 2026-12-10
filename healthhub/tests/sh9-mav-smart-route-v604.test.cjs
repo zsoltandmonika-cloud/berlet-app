@@ -53,11 +53,14 @@ test('Without licensed source exactly three honest, actionable official provider
  const b=build(),rows=b.get('trainlist').children;
  assert.equal(rows.length,3);
  assert.equal(b.get('h2').lastChild.textContent,' Vasúti szolgáltatások');
- assert.equal(rows[0].children[0].className,'trainthumb trainthumb-0');
- assert.equal(rows[1].children[0].className,'trainthumb trainthumb-1');
- assert.equal(rows[2].children[0].className,'trainthumb trainthumb-2');
- assert.equal(rows[0].children[1].children[0].textContent,'–:–');
- assert.equal(rows[0].children[1].children[1].textContent,'Nincs élő adat');
+ const titles=['Állomási indulások','MÁVPlusz menetrend','Vonatinfó'];
+ for(const [i,row] of rows.entries()){
+  assert.equal(row.className,'trainrow rail-provider-row rail-service-v978');
+  assert.equal(row.children[0].className,'rail-service-art-v978 rail-service-art-'+i);
+  assert.equal(row.children[1].children[0].textContent,titles[i]);
+  assert.match(row.getAttribute('aria-label'),/hivatalos szolgáltatás megnyitása/);
+  assert.ok(!row.children.some(n=>n.className==='clocking'),'provider link must never masquerade as a verified train');
+ }
  rows[0].click();rows[1].click();rows[2].click();
  assert.deepEqual(b.opened,['https://mikorindul.hu/keleti','https://mavplusz.hu/','https://vonatinfo.mav.hu/']);
 });
@@ -69,8 +72,9 @@ test('Actual route search stays in SH9 with the selected calendar mode; Google M
  const panel=b.get('rail-journey-result');
  assert.ok(panel);
  assert.match(panel.children.find(x=>x.className==='rail-search-meta').textContent,/Érkezés eddig.*2026/);
- assert.match(panel.children.find(x=>x.className==='rail-warning').textContent,/Google Térkép-hivatkozás/);
- assert.match(panel.children.find(x=>x.className==='rail-search-source-info').textContent,/engedélyezett GTFS vagy Google Routes/);
+ assert.equal(panel.children.find(x=>x.className==='rail-search-route').textContent,'Budapest-Keleti → Kazincbarcika');
+ assert.equal(b.get('trainlist').children.length,3);
+ assert.ok(b.get('trainlist').children.every(n=>n.className.includes('rail-provider-row')),'without a verified feed, the route search must retain official service links only');
  const actions=panel.children.find(x=>x.className==='rail-empty-actions');
  assert.ok(actions);
  const [maps,mav]=actions.children;
