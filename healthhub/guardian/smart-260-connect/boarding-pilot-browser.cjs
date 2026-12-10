@@ -82,11 +82,18 @@ async function check(browser,base,device){
   for(const [mode,line,status,color] of records){
    await publish(page,mode,line);
    await button.waitFor({state:"visible"});
-   assert.equal(await button.evaluate(e=>getComputedStyle(e).color),color,mode+" waiting color");
+   const appearance=await button.evaluate(e=>{const c=getComputedStyle(e);return {color:c.color,opacity:c.opacity,background:c.backgroundImage,rim:c.borderTopColor,icon:getComputedStyle(e.querySelector("svg")).color,pill:getComputedStyle(document.querySelector(".fg-sm-pill")).backgroundImage};});
+   assert.equal(appearance.color,"rgb(255, 255, 255)",mode+" CTA white label");
+   assert.equal(appearance.icon,appearance.color,"CTA white icon");
+   assert.equal(appearance.opacity,"1","active CTA full opacity");
+   assert.match(appearance.background,/linear-gradient/);
+   assert.notEqual(appearance.background,appearance.pill,"action visually distinct from BKK departure pill");
+   assert.equal(await button.evaluate(e=>getComputedStyle(e).getPropertyValue("--boarding-preview-color").trim()),({bus:"#69c8ff",tram:"#ffe05a",hev:"#70d99a"})[mode],"original mode token retained");
    assert.equal(await button.getAttribute("aria-pressed"),"false");
    await button.click();
    assert.equal(await button.getAttribute("aria-pressed"),"true");
    assert.equal(await button.locator(".fg-sm-action-label").textContent(),"Leszállás");
+   assert.equal(await button.evaluate(e=>getComputedStyle(e).color),"rgb(244, 255, 239)","confirmed alight retains green state");
    assert.equal(await page.locator(".ql-smm-status").textContent(),status);
    assert.equal(await page.locator(".hh-smm-tram-v3").getAttribute("data-vehicle-mode"),mode);
    assert.equal(await page.evaluate(k=>JSON.parse(sessionStorage.getItem(k)).line,KEY),line);
@@ -133,6 +140,9 @@ async function check(browser,base,device){
    assert.equal(await page.locator(".fg-sm-route").textContent(),kind==="home"?"Home - Work":"Work - Home");
    assert.equal(await art.locator("img").evaluate(e=>getComputedStyle(e).filter),filter);
    assert.equal(await art.locator("img").evaluate(e=>e.complete&&e.naturalWidth>0),true);
+   const theme=await button.evaluate(e=>({rim:getComputedStyle(e).borderTopColor,highlight:getComputedStyle(document.documentElement).getPropertyValue("--ql-highlight").trim(),color:getComputedStyle(e).color}));
+   assert.equal(theme.rim,profile==="m"?"rgb(255, 228, 229)":"rgb(238, 242, 246)","CTA rim follows profile theme");
+   assert.equal(theme.color,"rgb(255, 255, 255)");
    assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue("--ql-bg").trim().toLowerCase()),background.toLowerCase());
    assert.equal(await page.locator(".fg-sm-symmetric-v1 .fg-sm-destination img").count(),1);
    await page.locator("#guardianDevicePackLogoV1054").screenshot({path:path.join(folder,device+"-"+profile+"-"+kind+".png")});
