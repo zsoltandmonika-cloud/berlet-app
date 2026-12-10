@@ -311,6 +311,7 @@ function paintSwitch(label=""){
 }
 function considerLocation(){
  if(activeBoardingLock()||busTransferActive()||workTransfer())return;
+ if(familyEnabled(state.item)){const p=readFamilyProgress(state.item);if(p.boarded||(p.stage>0&&p.stage<3))return;}
  if(activeProfile()!=="monika"||document.hidden)return;
  const selectionChanged=syncSavedSelection();
  if(selectionChanged&&state.visible)refresh({force:true});
