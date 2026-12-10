@@ -3,6 +3,7 @@ import {PARTY_DAY,PARTY_PRESETS,partySchema,heroFor} from "./studio-premium-v2.m
 import {readHeroPack,saveHeroPack} from "./studio-private-heroes-v1.mjs";
 import {loadCentralHeroes} from "./studio-central-heroes-v1.mjs";
 import {makeRouteSelection} from "./studio-route-select-v1.mjs";
+import {activateGuardianRoute,selectableLegacy} from "./studio-guardian-select-v1.mjs";
 import {readImportDraft,clearImportDraft} from "./schema-import-v1.mjs";
 import {readLibrary,visibleSchemas,removeSchema} from "./schema-library-v1.mjs";
 import {stopSuggestions,legKey,makeEditorChoices,chooseLegs,prepareStudioPair,makeReverseChoices,verifyAndSave} from "./schema-editor-controller-v1.mjs";
@@ -15,12 +16,17 @@ function studioTheme(){try{const p=new URLSearchParams(location.search),value=p.
 studioTheme();window.addEventListener("storage",e=>{if(["sho-family-guard-theme-v1","sho-quiet-luxury-theme-v1"].includes(e.key))studioTheme()});window.addEventListener("pageshow",studioTheme);
 $("profile").textContent=profile==="zsolt"?"Zsolt":"Mónika";
 const returnId=new URLSearchParams(location.search).get("returnId"),profileCode=profile==="zsolt"?"z":"m";
+const direct=new URLSearchParams(location.search).get("from")==="guardian";
+const guardianUrl=new URL("../",location.href);guardianUrl.searchParams.set("shoFamilyTheme",document.documentElement.dataset.studioTheme==="original"?"original":"quietLuxury");
+if(direct)document.documentElement.dataset.directSelection="true";
+function returnToGuardian(){try{const from=new URL(document.referrer);if(from.origin===guardianUrl.origin&&(from.pathname===guardianUrl.pathname||from.pathname===guardianUrl.pathname+"index.html")&&history.length>1){history.back();return}}catch(_){}location.replace(guardianUrl.href)}
 const backUrl=new URL("../smart-260-connect/",location.href);
 backUrl.searchParams.set("profile",profileCode);
 if(returnId&&/^[\w-]{1,90}$/.test(returnId)){backUrl.searchParams.set("id",returnId);backUrl.searchParams.set("pinned","1")}
 $("back").href=backUrl.href;
 backUrl.searchParams.delete("pinned");$("legacyEdit").href=backUrl.href;
 $("legacyLibrary").href=backUrl.href;$("dockBack").href=$("back").href;
+if(direct){for(const a of [$("back"),$("dockBack")]){a.href=guardianUrl.href;a.addEventListener("click",e=>{e.preventDefault();returnToGuardian()})}}
 let privatePack=null,centralPack=null,selectedRouteId=returnId;
 function chosenPack(){return centralPack||privatePack}
 function syncPrivateHero(){const image=$("privateHero"),hero=$("routeHero"),src=chosenPack()?.images?.[hero.dataset.route];hero.dataset.private=String(!!src);image.hidden=!src;if(src){image.alt=$("heroTitle").textContent;image.src=src}else image.removeAttribute("src")}
@@ -42,11 +48,13 @@ async function selectRoute(id,title){
    }
   }
   if(!isCurrent())throw Error("A profil megváltozott.");
+  if(direct){await activateGuardianRoute(localStorage,sessionStorage,profile,id,{stillCurrent:isCurrent});returnToGuardian();return}
   const u=new URL("../smart-260-connect/",location.href);u.searchParams.set("profile",profileCode);u.searchParams.set("id",id);u.searchParams.set("pinned","1");
   u.searchParams.set("studioSelect",makeRouteSelection(sessionStorage,profile,id));
   location.assign(u.href);
  }catch(e){report.textContent="Nem sikerült betölteni: "+e.message;state.busy=false;for(const b of $("heroTabs").children)b.disabled=false}
 }
+if(direct){try{const legacy=selectableLegacy(localStorage,profile),entries=visibleSchemas(readLibrary(localStorage),profile),valid=new Set([...legacy,...entries].map(s=>s.id));if(profile==="monika")for(const p of PARTY_PRESETS)valid.add(p.id);for(let i=routeCards.length-1;i>=0;i--)if(!valid.has(routeCards[i][0]))routeCards.splice(i,1);const seen=new Set(routeCards.map(x=>x[0]));for(const s of [...legacy,...entries])if(!seen.has(s.id)){routeCards.push([s.id,s.title.replace(/^(Mónika|Zsolt)\s*·\s*/,"")]);seen.add(s.id)}}catch(e){$("routeSelectStatus").textContent=e.message}}
 for(const [id,title] of routeCards){const b=document.createElement("button");b.type="button";b.dataset.id=id;b.dataset.title=title;b.setAttribute("aria-label",title);const img=document.createElement("img");img.alt="";img.hidden=true;const label=document.createElement("span");label.textContent=title;b.append(img,label);b.addEventListener("click",()=>selectRoute(id,title));$("heroTabs").append(b)}
 showHero(returnId||routeCards[0][0]);
 loadCentralHeroes().then(p=>{if(p){centralPack=p;syncPrivateHero();refreshCarousel();$("centralHeroStatus").textContent="✓ Központi HD képcsomag aktív."}else $("centralHeroStatus").textContent="Központi HD képek: családi bejelentkezés szükséges."}).catch(()=>{$("centralHeroStatus").textContent="Központi HD képek átmenetileg nem elérhetők."});
