@@ -38,6 +38,8 @@ function manualHarness({pinned=true,loading=false,initial='monika-home-to-office
  const notes=[],called=[];
  const dependencies={
   state,PROFILE:'monika',
+  // This extracted-handler harness contains only the two commute templates.
+  familyRoute:()=>null,
   DEFAULT:{id:'monika-260'},REVERSE:{id:'monika-home-to-office'},
   localStorage,history,location,
   toast:x=>notes.push(x),
