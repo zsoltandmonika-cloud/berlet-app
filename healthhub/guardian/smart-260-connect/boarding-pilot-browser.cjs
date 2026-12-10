@@ -456,14 +456,19 @@ async function checkStudio(browser,base,device,profile){
  }
  try{
   await page.goto(url);await run(["260","1","2B"]);
-  await page.evaluate(()=>window.dispatchEvent(new Event("hh-smart-match-quick-reverse-v1")));
-  await run(["2B","1","260"]);
+  const reverse=page.locator("#qlSmartMatchQuickReverse");await reverse.waitFor({state:"visible"});
+  await reverse.click();await run(["2B","1","260"]);
+  assert.equal(await page.evaluate(p=>localStorage.getItem("sh9-smart-match-active-pin-v1-"+p),profile),"studio-qa-back");
+  await reverse.click();await wait("260",0,false);
+  assert.equal(await page.evaluate(p=>localStorage.getItem("sh9-smart-match-active-pin-v1-"+p),profile),"studio-qa-out");
+  await reverse.click();await wait("2B",0,false);
   await page.reload();await wait("2B",0,false);
   await button.click();await wait("1",1,true);
   await page.reload();await wait("2B",0,false);
   assert.equal(await page.evaluate(p=>sessionStorage.getItem("hh-smart-match-family-stage-v1:"+p),profile),null);
   await page.evaluate(p=>localStorage.setItem("sh9-smart-match-active-pin-v1-"+p,"studio-qa-single"),profile);
   await page.reload();await run(["260"]);
+  assert.equal(await page.locator("#qlSmartMatchQuickReverse").isVisible(),false);
   assert.deepEqual(errors,[]);
   console.log("STUDIO-NATIVE-TRACKER-PASS",device,profile,"official BKK, both directions, variable length, reload, legacy session untouched");
  }finally{await context.close()}
