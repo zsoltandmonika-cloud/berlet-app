@@ -35,7 +35,8 @@ test('Volán v5 preserves HD hero image, Golden Glass, MÁV-size cards and exist
  assert.match(volan,/id="rail-journey-save-toggle"/);
  assert.match(volan,/id="rail-journey-plans"/);
  assert.match(mav,/id="rail-journey-save-toggle"/);
- assert.equal((volan.match(/class="volan-bus-card"/g)||[]).length,3);
+ assert.equal((volan.match(/class="volan-bus-card(?: [^"]*)?"/g)||[]).length,3);
+ assert.match(volan,/<button class="volan-bus-card volan-bus-info-trigger"[^>]*aria-haspopup="dialog"[^>]*aria-controls="volan-bus-info-dialog"/);
 });
 test('Volán v5: local embedded imagery requires no new data providers or live departure claims',()=>{
  const imgs=[...volan.matchAll(/<img class="volan-bus-thumb"[^>]+>/g)];
