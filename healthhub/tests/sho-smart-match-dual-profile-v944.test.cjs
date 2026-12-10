@@ -100,7 +100,7 @@ test('Saved template operations and reminder name follow selected profile, with 
  assert.match(app,/x\.profile===PROFILE/);
  assert.match(app,/const PROFILE_SAMPLES=Object\.freeze\(\[\.\.\.\(PROFILE==="monika"\?SAMPLES:ZS_SAMPLES\),\.\.\.familyIITemplates\(PROFILE\)\]\)/);
  assert.match(app,/profile:PROFILE/);
- assert.match(app,/localStorage\.setItem\(STORAGE,JSON\.stringify\(state\.items\)\)/);
+ assert.match(app,/localStorage\.setItem\(STORAGE,JSON\.stringify\(state\.items\.filter\(x=>!isStudioId\(x\.id\)\)\)\)/);
  assert.match(app,/localStorage\.setItem\(ACTIVE_PIN_KEY,item\.id\)/);
  assert.match(app,/DELETED_SAMPLES_KEY=PROFILE==="monika"\?/);
  assert.match(app,/window\.addEventListener\("storage",e=>\{/);
@@ -200,4 +200,17 @@ test('Zsolt is blue, Mónika styling remains untouched, and app is cache-busted'
  assert.match(css,/body\[data-smart-match-profile="z"\]\{--pink:#79bfff/);
  assert.doesNotMatch(css,/body\[data-smart-match-profile="m"\]/);
  assert.match(app,/document\.body\.dataset\.smartMatchProfile=PROFILE==="monika"\?"m":"z"/);
+});
+
+test('Legacy persistence excludes Studio schemas while retaining existing profile templates',()=>{
+ const start=app.indexOf('function persist(){'),end=app.indexOf('function publishActivePin(',start);
+ assert.ok(start>=0&&end>start);
+ for(const profile of ['m','z']){
+  const legacy={id:profile==='m'?'monika-260':'zsolt-home-to-david-anna',profile:profile==='m'?'monika':'zsolt'};
+  const studio={id:'studio-qa-out',profile:legacy.profile};
+  const writes=[];
+  const persist=vm.runInNewContext(app.slice(start,end)+';persist',{state:{items:[legacy,studio]},STORAGE:'sh9-smart-match-templates-v1-'+profile,isStudioId:id=>id.startsWith('studio-'),localStorage:{setItem:(k,v)=>writes.push([k,v])},toast:()=>assert.fail('unexpected persistence failure')});
+  assert.equal(persist(),true);
+  assert.deepEqual(writes,[['sh9-smart-match-templates-v1-'+profile,JSON.stringify([legacy])]]);
+ }
 });
