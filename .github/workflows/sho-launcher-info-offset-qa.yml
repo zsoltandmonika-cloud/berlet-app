@@ -1,0 +1,79 @@
+name: SHO launcher mobile info offset QA
+on:
+  pull_request:
+    paths:
+      - 'sh9/index.html'
+      - 'sh9/main-review/main-v9.css'
+      - '.github/workflows/sho-launcher-info-offset-qa.yml'
+permissions:
+  contents: read
+jobs:
+  geometry:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install isolated browser driver
+        run: |
+          npm install --prefix "$RUNNER_TEMP/sho-offset" --no-save --no-audit --no-fund playwright@1.51.1
+          "$RUNNER_TEMP/sho-offset/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Compare production CSS geometry with and without offset
+        run: |
+          set -Eeuo pipefail
+          export NODE_PATH="$RUNNER_TEMP/sho-offset/node_modules"
+          node <<'NODE'
+          const assert=require('node:assert/strict');
+          const {chromium}=require('playwright');
+          const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
+          const root=process.cwd();
+          const server=http.createServer((req,res)=>{
+            const p=path.resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://localhost').pathname.replace(/^\/berlet-app\//,'/')));
+            if(!p.startsWith(root+path.sep)||!fs.existsSync(p)||!fs.statSync(p).isFile()){res.writeHead(404);res.end();return}
+            res.setHeader('Content-Type',p.endsWith('.html')?'text/html':p.endsWith('.css')?'text/css':p.endsWith('.js')?'text/javascript':'application/octet-stream');fs.createReadStream(p).pipe(res);
+          });
+          (async()=>{
+            await new Promise(r=>server.listen(0,'127.0.0.1',r));
+            const origin='http://127.0.0.1:'+server.address().port;
+            let browser;
+            try{
+              browser=await chromium.launch({headless:true});
+              for(const [width,height] of [[360,760],[412,915],[800,1280]]){
+                for(const owner of ['m','z']){
+                  const page=await browser.newPage({viewport:{width,height},isMobile:width<=600,hasTouch:true,deviceScaleFactor:1});
+                  try{
+                    // Production HTML and CSS only: no external calls or live account data.
+                    await page.route('**/*',r=>!r.request().url().startsWith(origin)||r.request().resourceType()==='script'?r.abort():r.continue());
+                    await page.goto(origin+'/berlet-app/sh9/index.html',{waitUntil:'load'});
+                    await page.evaluate(owner=>{
+                      Object.assign(document.documentElement.dataset,{shoMainV9:'on',shoQuietLuxury:'on',lpvOwner:owner});
+                      for(const [id,value] of Object.entries({date:'december 10., Cs',wxValue:'3°C · Köd',sh9CalendarValue:'Outlook Agenda',nameDay:'NÉVNAP · Judit',wxSub:'Budapest III.',sh9CalendarSub:'Megnyitás a böngészőben'}))document.getElementById(id).textContent=value;
+                    },owner);
+                    const measure=()=>page.evaluate(()=>{
+                      const pos=id=>{const r=document.getElementById(id).getBoundingClientRect();return {y:r.y,bottom:r.bottom}};
+                      const rect=s=>{const r=document.querySelector(s).getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}};
+                      return {top:['dateHeading','weatherHeading','calendarHeading','date','wxValue','sh9CalendarValue'].map(pos),low:['nameDay','wxSub','sh9CalendarSub'].map(pos),outer:['.info','.head','.module-board','nav.nav'].map(rect)};
+                    });
+                    const after=await measure();
+                    await page.evaluate(()=>{
+                      const sheet=[...document.styleSheets].find(s=>s.href?.includes('main-v9.css?v=17-mobile-info-offset'));
+                      if(!sheet)throw Error('Production versioned stylesheet not loaded');
+                      const i=[...sheet.cssRules].findIndex(r=>r.cssText.includes('#dateHeading')&&r.cssText.includes('translateY(4px)'));
+                      if(i<0)throw Error('Offset rule missing from loaded stylesheet');
+                      sheet.deleteRule(i);
+                    });
+                    const before=await measure(),target=width<=600?4:0;
+                    for(let i=0;i<6;i++)assert.ok(Math.abs(after.top[i].y-before.top[i].y-target)<0.6,'primary offset '+width+' '+owner+' '+i);
+                    for(let i=0;i<3;i++){assert.ok(Math.abs(after.low[i].y-before.low[i].y)<0.6,'secondary position '+width+' '+owner+' '+i+' '+JSON.stringify({before:before.low[i],after:after.low[i]}));assert.ok(after.top[i+3].bottom<=after.low[i].y+0.6,'no overlap')}
+                    assert.deepEqual(after.outer,before.outer,'outer bar, hero, board and taskbar unchanged');
+                    console.log('INFO-OFFSET-PASS',width,height,owner,target);
+                  }finally{await page.close()}
+                }
+              }
+            }finally{if(browser)await browser.close();server.close()}
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          NODE
