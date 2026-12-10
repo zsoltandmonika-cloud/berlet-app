@@ -102,7 +102,7 @@ test('v806 UI provides paired inputs, one-tap swap, favorites and guarded waitin
   assert.ok(html.includes(id),'Missing '+id);
  assert.ok(html.includes('guardian-smart-hub-fields-v806.js?v=1168-quiet-gps-errors'));
  assert.ok(html.includes('guardian-smart-hub-network-v806.js?v=1180-complete-patterns&no960=840'));
- assert.ok(html.includes('guardian-smart-hub-router-v804.js?v=1180-full-bkk-trip-planner&no960=840'));
+ assert.ok(html.includes('guardian-smart-hub-router-v804.js?v=1201-gps-tadaa-haptic&no960=840'));
  assert.match(js,/router\.setJourney\(state\.origin,state\.destination\)/);
  assert.match(js,/hh-smart-arrival-favorite-places-v806-/);
  assert.match(html,/id="hhSmartHubPriorityWaitingV806"[^>]*disabled[^>]*>Kevesebb várakozás<\/button>/);
@@ -146,7 +146,7 @@ test('v840 skips Telebusz 960 in ALL route recommendations, even if stale GTFS J
  const html=read('index.html');
  assert.match(routerSrc,/\['960','917','917A'\]\.includes\(String\(leg\.line\.id\)\.trim\(\)\)/);
  assert.match(html,/guardian-smart-hub-network-v806\.js\?v=1180-complete-patterns&no960=840/);
- assert.match(html,/guardian-smart-hub-router-v804\.js\?v=1180-full-bkk-trip-planner&no960=840/);
+ assert.match(html,/guardian-smart-hub-router-v804\.js\?v=1201-gps-tadaa-haptic&no960=840/);
 });
 
 test('v840 Kolosy tér → Bécsi út / Vörösvári út recognizes 17, 19 and 41 tram alternatives to bus 260',()=>{
@@ -234,7 +234,7 @@ test('v1180 loads the complete BKK planner modules in dependency order',()=>{
  const network=html.indexOf('guardian-smart-hub-network-v806.js?v=1180-complete-patterns');
  const matcher=html.indexOf('guardian-bkk-timetable-v859.js?v=1180-route-id-backtracking');
  const shards=html.indexOf('guardian-bkk-timetable-shards-v1172.js?v=1180-lazy-full-gtfs');
- const router=html.indexOf('guardian-smart-hub-router-v804.js?v=1180-full-bkk-trip-planner');
+ const router=html.indexOf('guardian-smart-hub-router-v804.js?v=1201-gps-tadaa-haptic');
  assert.ok(network>=0&&matcher>=0&&shards>=0&&router>=0);
  assert.ok(network<matcher&&matcher<shards&&shards<router,
   'network → matcher → lazy timetable shards → SHO Trip Planner router');

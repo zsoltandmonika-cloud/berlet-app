@@ -20,7 +20,7 @@
   if(!enabled||type!=="reload"||!["m","z"].includes(profile)||w.__hhSmartMatchReloadResetV1)return;
   w.__hhSmartMatchReloadResetV1=true;
   try{
-   const keys=["hh-smart-match-boarding-pilot-v1:"+profile,"hh-smart-match-family-stage-v1:"+profile,...(profile==="m"?["hh-smart-match-transfer-v1:m","hh-smart-match-work-transfer-v1:m"]:[])];
+   const keys=["hh-smart-match-boarding-pilot-v1:"+profile,"hh-smart-match-family-stage-v1:"+profile,"sho-smart-match-studio-session-v1:"+profile,...(profile==="m"?["hh-smart-match-transfer-v1:m","hh-smart-match-work-transfer-v1:m"]:[])];
    const hadJourney=keys.some(key=>w.sessionStorage.getItem(key)!==null);
    for(const key of keys)w.sessionStorage.removeItem(key);
    if(hadJourney)w.localStorage.removeItem("sh9-smart-match-departure-focus-v1-"+profile);
@@ -199,7 +199,7 @@
   }
   function syncLayout(){
    const root=d.documentElement,mode=tram.dataset.vehicleMode;
-   const active=root.dataset.shoQuietLuxury==="on"&&root.dataset.shoThemeScope==="familyGuard"&&root.dataset.qlFamilyReady==="on"&&root.dataset.sh9Transit!=="on"&&display.dataset.status==="ready"&&!tram.hidden&&!!mode&&validLine(mode,tramLine.textContent)&&/^(?:[01]?[0-9]|2[0-3]):[0-5][0-9]$/.test(tramTime.textContent);
+   const active=root.dataset.shoQuietLuxury==="on"&&root.dataset.shoThemeScope==="familyGuard"&&root.dataset.qlFamilyReady==="on"&&root.dataset.sh9Transit!=="on"&&display.dataset.status==="ready"&&!tram.hidden&&!!mode&&validLine(mode,tramLine.textContent,!!display.dataset.studioProfile)&&/^(?:[01]?[0-9]|2[0-3]):[0-5][0-9]$/.test(tramTime.textContent);
    if(!active){restoreLayout();return}
    if(symmetric.hidden){
     setLayoutStyle(display,{"display":"flex","flex-direction":"column","justify-content":"stretch","align-items":"stretch","gap":"0","padding":"2px 4px"});
@@ -243,7 +243,7 @@
      originClock=clockFmt.format(new Date(ms-600000));
      tomorrow=fmt.format(new Date(ms-600000))!==fmt.format(new Date(Date.now()))&&ms-600000>Date.now();
     }
-    originLabel=(tomorrow?"Holnap · ":"")+(familyFirst?(routeId.includes("home-to-david-anna")?"Otthonról":"Dávidéktól"):homeStart?"Otthonról":"Irodából");
+    originLabel=(tomorrow?"Holnap · ":"")+(familyFirst?(display.dataset.studioProfile?"Indulás":routeId.includes("home-to-david-anna")?"Otthonról":"Dávidéktól"):homeStart?"Otthonról":"Irodából");
    }
    const originTime=fixedOrigin||(!departureLabel.hidden&&/^(?:[01]?[0-9]|2[0-3]):[0-5][0-9]$/.test(originClock));
    const followingTime=display.dataset.followingTime,followingLine=display.dataset.followingLine;
@@ -252,7 +252,7 @@
    const originCaption=sq(".fg-sm-destination .fg-sm-data span");
    if(display.dataset.familyRoute&&display.dataset.familyStage!=="0"){
     sq(".fg-sm-destination .fg-sm-data strong").textContent="";
-    originCaption.textContent=onboard?(display.dataset.familyOnboardMode==="bus"?"Buszon vagy":"Villamoson vagy"):"Következő járat";
+    originCaption.textContent=onboard?(boardingStatus[display.dataset.familyOnboardMode]||"Járművön vagy"):"Következő járat";
    }
    const namedOffice=destinationArt.dataset.kind==="office"&&destinationArt.title==="Bécsi Corner Irodaház"&&!onboard&&!nextBus&&!nextTram;
    if(namedOffice){
@@ -284,8 +284,8 @@
   const boardingPreview=boardingParams.get("boardingPreview")!=="0"&&boardingParams.get("sh9Transit")!=="1"&&
    (boardingParams.get("boardingPreview")==="1"||d.documentElement.dataset.smartMatchBoarding==="on");
   const boarding=boardingPreview?d.createElement("button"):null;
-  const boardingNames={bus:"busz",tram:"villamos",hev:"HÉV"};
-  const boardingStatus={bus:"Buszon vagy",tram:"Villamoson vagy",hev:"HÉV-en vagy"};
+  const boardingNames={bus:"busz",tram:"villamos",hev:"HÉV",metro:"metró",trolley:"trolibusz",rail:"vonat",other:"jármű"};
+  const boardingStatus={bus:"Buszon vagy",tram:"Villamoson vagy",hev:"HÉV-en vagy",metro:"Metrón vagy",trolley:"Trolin vagy",rail:"Vonaton vagy",other:"Járművön vagy"};
   const boardingGlyph='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="12" height="16" rx="3"/><path d="M5.5 6h7v6h-7zM3 14h12M6 19v2m6-2v2M22 11h-5m2-3-3 3 3 3"/></svg>';
   const engagedGlyph='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg>';
   const boardingKey="hh-smart-match-boarding-pilot-v1:";
@@ -312,7 +312,8 @@
  if(!x||!Number.isSafeInteger(record.departMs)||!Number.isSafeInteger(now)||!["bus","tram","hev","subway","rail","trolleybus"].includes(x.mode)||typeof x.line!=="string"||!(/^[0-9]{1,3}[A-Z]?$/.test(x.line)||(x.mode==="hev"&&/^H[0-9]{1,2}$/.test(x.line)))||!Number.isSafeInteger(x.ms)||x.ms<=record.departMs||x.ms<now||x.ms-record.departMs>=14400000)return null;
  return {mode:x.mode,line:x.line,ms:x.ms};
 }
-  function validLine(mode,line){
+  function validLine(mode,line,studio=false){
+   if(studio)return typeof line==="string"&&/^[\p{L}\p{N}-]{1,16}$/u.test(line);
    return typeof line==="string"&&(/^[0-9]{1,3}[A-Z]?$/.test(line)||(mode==="tram"&&line==="4-6")||(mode==="hev"&&/^H[0-9]{1,2}$/.test(line)));
   }
   function validBoarding(x,profile,now){
@@ -462,7 +463,9 @@
    const profile=d.documentElement.dataset.guardianProfile;
    const qlOn=d.documentElement.dataset.shoQuietLuxury==="on";
    const familyId=source?.dataset.familyRoute||"";
-   const family=qlOn&&((profile==="m"&&["family-home-to-david-anna","family-david-anna-to-home","family-home-to-david-anna-ii","family-david-anna-to-home-ii"].includes(familyId))||(profile==="z"&&["zsolt-home-to-david-anna","zsolt-david-anna-to-home","zsolt-home-to-david-anna-ii","zsolt-david-anna-to-home-ii"].includes(familyId)));
+   const studio=qlOn&&source?.dataset.studioProfile===profile&&/^studio-[a-zA-Z0-9-]{1,83}$/.test(familyId);
+   const family=qlOn&&(studio||((profile==="m"&&["family-home-to-david-anna","family-david-anna-to-home","family-home-to-david-anna-ii","family-david-anna-to-home-ii"].includes(familyId))||(profile==="z"&&["zsolt-home-to-david-anna","zsolt-david-anna-to-home","zsolt-home-to-david-anna-ii","zsolt-david-anna-to-home-ii"].includes(familyId))));
+   if(studio)display.dataset.studioProfile=profile;else delete display.dataset.studioProfile;
    const engaged=family?(source.dataset.familyOnboard==="on"?{mode:source.dataset.familyOnboardMode,line:source.dataset.familyOnboardLine}:null):qlOn?readBoarding(profile):null;
    if(family){display.dataset.familyRoute=source.dataset.familyRoute;display.dataset.familyStage=source.dataset.familyStage;display.dataset.familyOnboardMode=source.dataset.familyOnboardMode;}
    else{delete display.dataset.familyRoute;delete display.dataset.familyStage;delete display.dataset.familyOnboardMode;}
@@ -488,7 +491,7 @@
    const valid=state==="ready"&&(ql?/^(?:[01]?[0-9]|2[0-3]):[0-5][0-9]$/:/^[0-2]?[0-9]:[0-5][0-9]$/).test(candidate);
    time.textContent=valid?candidate:"–:–";
    heading.textContent=manual?"📌 SMART MATCH":"SMART MATCH";
-   const routeLabel=valid?(line.replace("🚌 ","")||"MENETREND"):"260 · MENETREND";
+   const routeLabel=valid?(line.replace("🚌 ","")||"MENETREND"):studio?(line||"Smart Match"):"260 · MENETREND";
    const routeId=new URL(display.href,w.location.href).searchParams.get("id");
    route.textContent=valid?commuteTitle(expected,routeId,routeLabel):routeLabel;
    // Only an explicitly matched tram segment from the CURRENT Smart Match
@@ -519,7 +522,7 @@
    const showTram=!!(promote&&connection);
    const reserve=ql&&promote;
    const mode=source.dataset.nextVehicleMode||"",nextLine=source.dataset.nextVehicleLine||"",nextTime=source.dataset.nextVehicleTime||"";
-   const nextReady=ql&&valid&&sameProfile&&["bus","tram","hev","subway","rail","trolleybus"].includes(mode)&&validLine(mode,nextLine)&&/^(?:[01]?[0-9]|2[0-3]):[0-5][0-9]$/.test(nextTime);
+   const nextReady=ql&&valid&&sameProfile&&(studio?Object.prototype.hasOwnProperty.call(boardingNames,mode):["bus","tram","hev","subway","rail","trolleybus"].includes(mode))&&validLine(mode,nextLine,studio)&&/^(?:[01]?[0-9]|2[0-3]):[0-5][0-9]$/.test(nextTime);
    if(boarding&&!source.dataset.boardingLock&&(!family||source.dataset.familyNext==="on")&&nextReady&&Object.prototype.hasOwnProperty.call(boardingNames,mode)&&routeId&&/^[\w-]{1,90}$/.test(routeId)){
     const departMs=Number(source.dataset.nextVehicleEpoch);
     if(source.dataset.nextVehicleEpoch&&Number.isSafeInteger(departMs)&&Math.abs(departMs-Date.now())<4*3600000)
@@ -530,7 +533,7 @@
        tripId:source.dataset.busTripId||null,vehicleId:source.dataset.busVehicleId||null}: {})};
    }
    paintBoarding(boardingCandidate,engaged);
-   const names={bus:"busz",tram:"villamos",hev:"HÉV",subway:"metró",rail:"vonat",trolleybus:"trolibusz"};
+   const names={bus:"busz",tram:"villamos",hev:"HÉV",subway:"metró",metro:"metró",rail:"vonat",trolleybus:"trolibusz",trolley:"trolibusz",other:"jármű"};
    tram.hidden=ql?!nextReady:!(showTram||reserve);
    display.dataset.stableCommute=reserve?"on":"off";
    tram.dataset.available=(ql?nextReady:showTram)?"on":"off";
@@ -584,7 +587,7 @@
     }
     display.querySelector(".hh-smm-source-v2").textContent=source.dataset.onwardSource==="live"?"BKK ÉLŐ":"BKK MENETREND";
     display.title=source.title;display.setAttribute("aria-label",display.title);
-    if(!nextReady&&source.dataset.familyStage==="3"&&!engaged){note.textContent="Járműszakaszok teljesítve";route.textContent=commuteTitle(expected,routeId,routeLabel);}
+    if(!nextReady&&(studio?source.dataset.familyStage===source.dataset.familyTotal:source.dataset.familyStage==="3")&&!engaged){note.textContent="Járműszakaszok teljesítve";route.textContent=commuteTitle(expected,routeId,routeLabel);}
    }else if(followingBus){
     display.dataset.transferStage="bus";
     statusPill.hidden=false;statusPill.textContent=busStatus(source);
@@ -613,7 +616,7 @@
    if(mirror)mirror.disconnect();
    observed=source;
    mirror=new MutationObserver(update);
-   mirror.observe(source,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["data-state","href","data-family-route","data-family-stage","data-family-onboard","data-family-onboard-mode","data-family-onboard-line","data-family-next","data-temporary-pin","data-urgency","data-elastic","data-elastic-source","data-elastic-delay","data-quick-reverse-id","data-quick-reverse-title","data-next-vehicle-mode","data-next-vehicle-floor","data-onward-source","data-next-vehicle-line","data-next-vehicle-time","data-next-vehicle-epoch","data-following-vehicle-mode","data-following-vehicle-line","data-following-vehicle-epoch","data-boarding-lock","data-transfer-stage","data-bus-stop-id","data-bus-departure","data-bus-trip-id","data-bus-vehicle-id"]});
+   mirror.observe(source,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["data-state","href","data-family-route","data-family-stage","data-family-total","data-studio-profile","data-studio-origin","data-family-onboard","data-family-onboard-mode","data-family-onboard-line","data-family-next","data-temporary-pin","data-urgency","data-elastic","data-elastic-source","data-elastic-delay","data-quick-reverse-id","data-quick-reverse-title","data-next-vehicle-mode","data-next-vehicle-floor","data-onward-source","data-next-vehicle-line","data-next-vehicle-time","data-next-vehicle-epoch","data-following-vehicle-mode","data-following-vehicle-line","data-following-vehicle-epoch","data-boarding-lock","data-transfer-stage","data-bus-stop-id","data-bus-departure","data-bus-trip-id","data-bus-vehicle-id"]});
    update();
    return true;
   }

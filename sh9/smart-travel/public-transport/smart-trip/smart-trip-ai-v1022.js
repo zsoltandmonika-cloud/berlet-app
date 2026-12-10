@@ -393,6 +393,20 @@
      bkkTag('small','',lena.provenance,block);
     }
    }
+   const studio=bkkTag('button','st22-bkk-save','📥 Mentés Smart Match sémaként',card);
+   studio.type='button';
+   studio.addEventListener('click',async()=>{
+    if(searchId!==searchCounter||currentProfile!==profile()){say('A keresés vagy profil megváltozott. Indíts új keresést.');return}
+    studio.disabled=true;
+    try{
+     const {writeImportDraft}=await import('/berlet-app/healthhub/guardian/smart-match-studio/schema-import-v1.mjs?v=1');
+     if(searchId!==searchCounter||currentProfile!==profile())throw Error('Profil vagy keresés megváltozott.');
+     writeImportDraft(w.sessionStorage,item,currentProfile);
+     const url=new URL('/berlet-app/healthhub/guardian/smart-match-studio/',w.location.href);
+     url.searchParams.set('profile',currentProfile);url.searchParams.set('import','1');
+     w.location.assign(url.href);
+    }catch(e){say('A sémaimport nem sikerült: '+String(e.message||e));studio.disabled=false}
+   });
    const save=bkkTag('button','st22-bkk-save','💾 Mentés My Tripsbe',card);
    save.type='button';
    save.addEventListener('click',async()=>{

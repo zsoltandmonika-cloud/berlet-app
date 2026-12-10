@@ -1,0 +1,42 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {networkIndex} from "../guardian/smart-match-studio/schema-core-v1.mjs";
+import {HANDOFF_KEY,nativeImportDraft,writeImportDraft,readImportDraft,clearImportDraft,resolveImport} from "../guardian/smart-match-studio/schema-import-v1.mjs";
+import {findConnections} from "../../sh9/smart-travel/lena-native/bkk/bkk-one-transfer-v1109.mjs";
+const network=JSON.parse(readFileSync(new URL("../guardian/bkk-network-v806.json",import.meta.url),"utf8"));
+const data=JSON.parse(readFileSync(new URL("../../sh9/smart-travel/lena-native/bkk/data/bkk-selected-routes-v1106.json",import.meta.url),"utf8"));
+const now=Math.max(Date.parse(network.generatedAt),Date.parse(data.generatedAt)),index=networkIndex(network,now);
+const day=new Date(now).toISOString().slice(0,10),when=day+"T06:00:00Z";
+const mem=()=>{const m=new Map();return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)}};
+test("Actual native planner result imports without clocks, tripPack or private coordinates",()=>{
+ const query={mode:"depart",date:day,when,from:"Citronella utca",to:"Bécsi út / Vörösvári út"};
+ const route=findConnections(data,query,now)[0];assert.ok(route,"real BKK plan must exist");
+ const draft=nativeImportDraft({...route,tripPack:{private:"not copied"},location:{lat:1,lng:2}},"m",now);
+ assert.deepEqual(Object.keys(draft.legs[0]).sort(),["from","headsign","line","mode","to"]);
+ assert.ok(!JSON.stringify(draft).includes(route.departure));
+ assert.ok(!("tripPack" in draft));assert.ok(!("location" in draft));
+ assert.equal(draft.owner,"monika");
+ const resolved=resolveImport(index,draft);
+ assert.ok(resolved.every(x=>x.choices.length>0));
+ assert.ok(resolved.every(x=>x.choices.every(c=>c.line===x.line&&c.mode===x.mode)));
+ console.log("STUDIO-NATIVE-IMPORT-PASS",draft.legs.map(l=>l.line).join(" → "));
+});
+test("Explicit handoff is one tab, profile-bound, expires, rejects non-BKK",()=>{
+ const journey={source:"BKK Zrt., CC BY 4.0",coverage:"stop-to-stop",from:"Kocsis Sándor út",to:"Bécsi út / Vörösvári út",legs:[{source:"BKK Zrt., CC BY 4.0",coverage:"stop-to-stop",mode:"bus",line:"260",from:"Kocsis Sándor út",to:"Bécsi út / Vörösvári út",headsign:"Óbudai rendelőintézet",departure:when,vehicleId:"private"}]};
+ const storage=mem(),draft=writeImportDraft(storage,journey,"z",now);
+ assert.deepEqual(readImportDraft(storage,"zsolt",now),draft);
+ assert.throws(()=>readImportDraft(storage,"m",now),/profile/);
+ assert.throws(()=>readImportDraft(storage,"z",now+3600001),/expired/);
+ assert.throws(()=>writeImportDraft(storage,{...journey,source:"Google Maps"},"z",now),/native_only/);
+ assert.throws(()=>writeImportDraft(storage,{...journey,legs:[{...journey.legs[0],source:"Google Maps"}]},"z",now),/leg_invalid/);
+ clearImportDraft(storage,"z",now);assert.equal(storage.getItem(HANDOFF_KEY),null);
+});
+test("Ambiguous stop/route alternatives are explicit, not automatically selected",()=>{
+ const draft={legs:[{from:"Bécsi út / Vörösvári út",to:"Kocsis Sándor út",mode:"bus",line:"260",headsign:"Harsánylejtő"}]};
+ const choices=resolveImport(index,draft)[0].choices;
+ assert.ok(choices.length>0);
+ assert.ok(choices.every(c=>c.from.name===draft.legs[0].from&&c.to.name===draft.legs[0].to));
+ const missing=resolveImport(index,{legs:[{...draft.legs[0],to:"Nonexistent stop"}]});
+ assert.equal(missing[0].choices.length,0);
+});
