@@ -125,7 +125,8 @@ test('Interview day uses actual 260 and tram 1, 13:40 goal is NOT claimed as com
  assert.match(registry,/recommendedBusDeparture:"12:22"/);
  assert.match(registry,/recommendedBusStatus:"published_timetable_recheck"/);
  assert.match(app,/A mai indulások nem élőben ellenőrzöttek/);
- assert.match(app,/érkezési cél 13:40/);
+ assert.match(registry,/érkezési cél 13:40/);
+ assert.match(app,/érkezési cél "\+item\.arrivalTargetTime/);
  assert.match(app,/Cél: "\+item\.arrivalTargetTime/);
  assert.match(app,/if\(multiLeg\|\|!coverage\(/);
 });
