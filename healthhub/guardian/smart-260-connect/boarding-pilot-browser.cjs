@@ -175,8 +175,9 @@ async function check(browser,base,device){
  }finally{await context.close()}
 }
 async function checkCompact(browser,base){
- for(const [width,height] of [[412,915],[360,800],[1024,600],[1280,800]]){
-  const context=await browser.newContext({viewport:{width,height},hasTouch:true,isMobile:true,deviceScaleFactor:2.625,serviceWorkers:"block"});
+ for(const [width,height,touch=true] of [[412,915],[360,800],[1024,600],[1280,800],[960,450],[900,460,false],[1200,480],[800,1280],[768,1024]]){
+  const portraitTablet=width>600&&height>width,heroHeight=portraitTablet?200:180,artHeight=portraitTablet?91:71;
+  const context=await browser.newContext({viewport:{width,height},hasTouch:touch,isMobile:touch,deviceScaleFactor:2.625,serviceWorkers:"block"});
   await setup(context,base);
   const page=await context.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));page.on("dialog",d=>{errors.push("Unexpected confirmation dialog: "+d.message());d.dismiss()});
   try{
@@ -207,11 +208,11 @@ async function checkCompact(browser,base){
      console.log("COMPACT-GEOMETRY",width,height,profile,phase,JSON.stringify(g));
      assert.ok(!g.horizontalOverflow,"page horizontal overflow");
      assert.ok(g.a.w>0&&Math.abs(g.a.w-g.b.w)<=1,"50/50");
-     assert.ok(g.host.h===180,"symmetric hero track is 180px");
+     assert.equal(g.host.h,heroHeight,"symmetric hero track");
      if(width>600){
-      const tablet=await page.evaluate(()=>({matches:matchMedia("(min-width:601px) and (min-height:500px) and (orientation:landscape) and (pointer:coarse)").matches,rows:getComputedStyle(document.getElementById("guardianTrioV845")).gridTemplateRows}));
-      assert.ok(tablet.matches,"landscape touch breakpoint active");
-      assert.equal(tablet.rows,"180px 68px 68px","tablet status tile heights retained");
+      const tablet=await page.evaluate(()=>({matches:matchMedia("(min-width:601px) and (max-width:1049px) and (orientation:landscape), (min-width:1050px) and (orientation:landscape) and (any-pointer:coarse)").matches,rows:getComputedStyle(document.getElementById("guardianTrioV845")).gridTemplateRows}));
+      assert.ok(tablet.matches||portraitTablet,"tablet breakpoint active");
+      assert.equal(tablet.rows,`${heroHeight}px 68px 68px`,"tablet status tile heights retained");
      }
      assert.ok(g.card.y-g.host.y<=31,"card moves up");
      assert.ok(g.art[0].h>=82&&g.vehicleFrame.h>=67,"taller actual vehicle frame");
@@ -246,8 +247,8 @@ async function checkCompact(browser,base){
    });
    await page.locator('.hh-smm-destination-art-v1 img[src$="home-lakokert-v2.webp"]').waitFor({state:"visible"});
    const homeArt=await buildingGeometry();
-   assert.ok(Math.abs(busArt.visibleH-71)<=1,"bus height 71px");
-   assert.ok(Math.abs(homeArt.visibleH-71)<=1&&Math.abs(homeArt.centerY-busArt.centerY)<=1,"home artwork aligned at 71px "+JSON.stringify(homeArt));
+   assert.ok(Math.abs(busArt.visibleH-artHeight)<=1,"bus height 71px");
+   assert.ok(Math.abs(homeArt.visibleH-artHeight)<=1&&Math.abs(homeArt.centerY-busArt.centerY)<=1,"home artwork aligned at 71px "+JSON.stringify(homeArt));
    console.log("HOME-ART-71-PASS",width,JSON.stringify(homeArt));
    for(const [floor,label,file,line] of [["low","Új villamos","tram-modern-generic.webp","17"],["high","Régi villamos","tram-classic-generic.webp","19"],["high","Régi villamos","tram-classic-generic.webp","41"],["","Villamos","tram-modern-generic.webp","41"]]){
     await publish(page,"tram",line,{mode:"bus",line:"260",minutes:15},"m","monika-260",floor);
@@ -262,8 +263,8 @@ async function checkCompact(browser,base){
     const tramArt=await artGeometry();
     await page.locator('.hh-smm-destination-art-v1 img[src$="office-korner-v2.webp"]').waitFor({state:"visible"});
     const officeArt=await buildingGeometry();
-    assert.ok(Math.abs(tramArt.visibleH-71)<=1,"tram height 71px");
-    assert.ok(Math.abs(officeArt.visibleH-71)<=1&&Math.abs(officeArt.centerY-tramArt.centerY)<=1,"office artwork aligned at 71px "+JSON.stringify(officeArt));
+    assert.ok(Math.abs(tramArt.visibleH-artHeight)<=1,"tram height 71px");
+    assert.ok(Math.abs(officeArt.visibleH-artHeight)<=1&&Math.abs(officeArt.centerY-tramArt.centerY)<=1,"office artwork aligned at 71px "+JSON.stringify(officeArt));
     assert.equal(await page.locator(".fg-sm-note").textContent(),"","long note not copied into compact footer");
     assert.equal(await page.locator(".hh-smm-note-v1").isVisible(),false);
     assert.equal(await page.locator(".hh-smm-transfer-v2").isVisible(),false);
@@ -273,6 +274,18 @@ async function checkCompact(browser,base){
     console.log("VEHICLE-ALIGN-PASS",width,floor||"illustration",JSON.stringify({busArt,tramArt}));
     assert.equal(await page.locator(".fg-sm-vehicle .fg-sm-data").isVisible(),false);
     await page.locator("#guardianDevicePackLogoV1054").screenshot({path:path.join(folder,"compact-"+width+"-kolosy-"+(floor||"illustration")+".png")});
+   }
+   if(portraitTablet){
+    const gap=await page.evaluate(()=>{
+     const hero=document.querySelector(".guardian-hero"),grid=document.getElementById("guardianTrioV845");
+     const native=document.createElement("button");native.id="guardianProfileSwitch";native.className="guardian-standard-profile";native.style.visibility="hidden";native.textContent="Profile";hero.append(native);
+     const dock=document.createElement("div");dock.id="sh9UnifiedGlassDockV34";hero.append(dock);
+     const out={nativeDisplay:getComputedStyle(native).display,gap:dock.getBoundingClientRect().top-grid.getBoundingClientRect().bottom};
+     dock.remove();out.restored=getComputedStyle(native).display!=="none";native.remove();return out;
+    });
+    assert.equal(gap.nativeDisplay,"none","redundant profile box removed with Quick Launch present");
+    assert.ok(gap.gap>=0&&gap.gap<=7,"portrait tablet gap <= 7px: "+JSON.stringify(gap));
+    assert.ok(gap.restored,"native profile control remains available without dock");
    }
    assert.deepEqual(errors,[]);
    console.log("COMPACT-PRODUCTION-CSS-PASS",width,height);
