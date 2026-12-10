@@ -7,6 +7,7 @@ import {wallEpoch} from "../../../sh9/smart-travel/lena-native/bkk/bkk-gtfs-core
 import {ringDirection} from "./ring-direction-v941.mjs?v=950-morgan-compact";
 import {saveDepartureFocus,readDepartureFocus,clearDepartureFocus,canonicalFocusRoute,focusDate} from "../smart-match-departure-focus-v1.mjs?v=1";
 import {FALLBACK,loadCatalog,keyOf,valueOf,label as fleetLabel,norm,coverage} from "./fleet-catalog-v940.mjs?v=947-family-tram-alias";
+import {FAMILY_KEY,familyRoute,familyProgress,familyLeg,familyDay,familyDepartureRows,nextFamilyVehicle} from "../smart-match-family-single-vehicle-v1.mjs?v=1";
 const $=id=>document.getElementById(id);
 const storedProfile=()=>{try{const p=localStorage.getItem("hh-profile");return p==="z"?"zsolt":p==="m"?"monika":null}catch(_){return null}};
 // The explicit profile in a pinned Family Guard link is intentional.
@@ -20,7 +21,7 @@ const DELETED_SAMPLES_KEY=PROFILE==="monika"?"sh9-smart-match-deleted-samples-v9
 let selectedFeeders=new Set();
 // v939: isolated favorite-address draft. Existing saved itineraries are immutable until explicit save.
 let favoriteAddressDraft=null;
-const state={items:[],current:null,data:null,manifest:null,catalog:FALLBACK,stopNames:null,result:null,full260:null,morganPlan:null,familyPlan:null,
+const state={items:[],current:null,data:null,manifest:null,catalog:FALLBACK,stopNames:null,result:null,full260:null,morganPlan:null,familyPlan:null,singleFamily:null,
  reminderEnabled:false,notificationFired:new Set(),lastNext:null,loading:false,recomputePending:false};
 const timeFmt=new Intl.DateTimeFormat("hu-HU",{timeZone:"Europe/Budapest",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
 const dateFmt=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Budapest",year:"numeric",month:"2-digit",day:"2-digit"});
@@ -262,6 +263,7 @@ function chooseManualRoute(item){
  // deliberately turned back ON. No background GPS access or cloud mutation.
  if(!item||!state.items.some(x=>x.id===item.id))return false;
  const changed=state.current!==item.id;
+ if(changed&&(familyRoute(current())||familyRoute(item)))try{sessionStorage.removeItem(FAMILY_KEY+(PROFILE==="monika"?"m":"z"))}catch(_){}
  if(PROFILE==="monika"){
   try{localStorage.setItem(SMART_LOCATION_M_KEY,"off")}catch(_){
    toast("⚠️ A kézi mód nem menthető, a Smart Location újra válthat.");
@@ -274,9 +276,9 @@ function chooseManualRoute(item){
  persist();
  publishActivePin({force:true});
  try{history.replaceState(null,"",pinnedRouteUrl(isPinned()))}catch(_){}
- if(!changed){hydrate();return true}
+ if(!changed){hydrate();if(familyRoute(item)){if(state.loading)state.recomputePending=true;else void computeRoute()}return true}
  // Never show the previous route's ring or timetable under a new direction.
- state.result=null;state.full260=null;state.lastNext=null;state.morganPlan=null;state.familyPlan=null;
+ state.result=null;state.full260=null;state.lastNext=null;state.morganPlan=null;state.familyPlan=null;state.singleFamily=null;
  hydrate();
  $("heroTime").textContent="--:--";$("countdown").textContent="--:--";
  $("heroDetail").textContent="Az új irány menetrendjének ellenőrzése…";
@@ -1009,6 +1011,7 @@ function updateFull260Timeline(now=Date.now(),redraw=false){
 }
 
 function updateTimeline(now=Date.now(),redraw=false){
+ if(state.singleFamily){updateSingleFamilyClock(now);return}
  if(state.familyPlan){updateFamilyClock(now,redraw);return}
  if(state.morganPlan){updateMorganClock(now);return}
  if(!state.result)return;
@@ -1205,6 +1208,61 @@ function showMorganInterview(item,date){
   });
  }
 }
+// Full Smart Match displays the same single current vehicle as the Guardian.
+// The existing pin and date controls stay in place. No three-vehicle plan.
+function readSingleFamilyProgress(item){
+ let r=null;try{r=JSON.parse(sessionStorage.getItem(FAMILY_KEY+(PROFILE==="monika"?"m":"z"))||"null")}catch(_){}
+ return familyProgress(item,r,Date.now());
+}
+function updateSingleFamilyClock(now=Date.now()){
+ const p=state.singleFamily;if(!p||p.item.id!==state.current)return;
+ const progress=readSingleFamilyProgress(p.item);
+ if(progress.stage!==p.stage){if(!state.loading)void computeRoute();return}
+ const leg=familyLeg(p.item,progress),today=budapestDay(now),pivot=p.date===today?now:wallEpoch(p.date,0);
+ let snapshot=null;try{snapshot=JSON.parse(localStorage.getItem("hh-bkk-smart-match-fyi-v937")||"null")}catch(_){}
+ const row=leg&&p.date>=today?nextFamilyVehicle(p.date===today?p.rows:p.rows.filter(r=>familyDay(r.scheduledMs)===p.date),p.date===today?snapshot:null,pivot):null;
+ const key=[progress.stage,progress.boarded?.line||"",row?.line||"",row?.ms||"",row?.source||""].join("|");
+ if(p.key!==key){
+  p.key=key;
+  const steps=leg?[{role:"origin",label:leg.from,detail:leg.from},{role:leg.mode,label:row?.line||"—",detail:"Következő járat"},{role:"destination",label:leg.to,detail:leg.to}]:
+   [{role:"origin",label:p.item.originLabel,detail:"Indulás"},{role:"destination",label:p.item.destinationLabel,detail:"Járműszakaszok teljesítve"}];
+  renderFlow({...p.item,flowSteps:steps,destinationWalkMin:0});
+  const stamp=$("routeFlow").querySelector('[data-role="'+leg?.mode+'"] .v2-step-time');
+  if(row&&stamp){stamp.textContent=clockFmt(row.ms);stamp.classList.remove("is-empty");stamp.dateTime=new Date(row.ms).toISOString();stamp.setAttribute("aria-label","Indulás "+clockFmt(row.ms))}
+  $("heroLabel").textContent="Következő járat";
+  $("heroTime").textContent=row?clockFmt(row.ms):"--:--";
+  const detail=progress.boarded?(progress.boarded.mode==="bus"?"Buszon vagy":"Villamoson vagy")+" · ":"";
+  $("heroDetail").textContent=detail+(row?row.line+" · "+leg.from:leg?"Nincs igazolt következő indulás":"Járműszakaszok teljesítve");
+  $("timelineSubtitle").textContent=p.date+" · egy aktív járat";
+  $("windowMetric").textContent="Aktuális járat";
+  $("status").textContent=row?(row.source==="live"?"✓ BKK élő indulási becslés":"✓ BKK hivatalos menetrend, nem élő adat"):"Nincs következő igazolt járat";
+  const rail=$("timeline");rail.replaceChildren();
+  const card=document.createElement("article");card.className=row?"timeline-row next":"empty";
+  if(row){const time=document.createElement("div"),label=document.createElement("div");time.className="row-time";time.textContent=clockFmt(row.ms);label.className="row-label";label.textContent=row.line+" · "+leg.from+" → "+leg.to;card.append(time,label)}
+  else card.textContent=leg?"Nincs igazolt következő indulás.":"Járműszakaszok teljesítve.";
+  rail.append(card);
+ }
+ const depart=row?(progress.stage===0?row.ms-600000:row.ms):null;
+ const remain=depart===null?null:Math.max(0,Math.floor((depart-now)/1000));
+ $("countdown").textContent=remain===null?"--:--":(Math.floor(remain/3600)?String(Math.floor(remain/3600)).padStart(2,"0")+":":"")+String(Math.floor(remain%3600/60)).padStart(2,"0")+":"+String(remain%60).padStart(2,"0");
+ $("ring").style.setProperty("--progress",remain===null?"0%":Math.min(100,Math.max(0,(3600-remain)/36))+"%");
+}
+async function computeSingleFamily(item,date){
+ const progress=readSingleFamilyProgress(item),leg=familyLeg(item,progress);
+ state.result=null;state.full260=null;state.lastNext=null;
+ $("heroTime").textContent="--:--";$("countdown").textContent="--:--";
+ $("heroDetail").textContent="A következő járat menetrendjének ellenőrzése…";
+ let rows=[];
+ if(leg){
+  let data;
+  if(leg.feed==="ring"){const {readFamily46}=await import("./family-corridor-v2.mjs?v=1");({data}=await readFamily46())}
+  else {await loadFeed();data=state.data}
+  rows=familyDepartureRows(data,leg,Date.now(),date);
+ }
+ if(current()?.id!==item.id||$("day").value!==date){state.recomputePending=true;return}
+ state.singleFamily={item,date,stage:progress.stage,rows,key:null};
+ updateSingleFamilyClock();
+}
 // Family corridor: separate result model. Existing 260/office calculations stay unchanged.
 function isMonikaFamilyCorridor(item){
  return item?.profile==="monika"&&item.multiLegDraft===true&&
@@ -1279,7 +1337,8 @@ async function computeRoute({useForm=false}={}){
   // Give Zsolt a usable planning clock and source-check the 260 separately.
   if(PROFILE==="zsolt"&&item.id==="zsolt-home-to-morgan-stanley"&&
      date===item.arrivalTargetDate){showMorganInterview(item,date);return}
-  state.morganPlan=null;state.familyPlan=null;
+  state.morganPlan=null;state.familyPlan=null;state.singleFamily=null;
+  if(familyRoute(item)){await computeSingleFamily(item,date);return}
   if(false&&isMonikaFamilyCorridor(item)){
    state.result=null;state.full260=null;state.lastNext=null;
    $("heroTime").textContent="--:--";$("countdown").textContent="--:--";
@@ -1554,6 +1613,7 @@ async function start(){
  state.current=state.items.some(x=>x.id===chosen)?chosen:
   params.get("pinned")==="1"&&state.items.some(x=>x.id===savedActive)?savedActive:
   (state.items.find(x=>x.id===(PROFILE==="monika"?DEFAULT.id:ZS_SAMPLES[0].id))?.id||state.items[0]?.id);
+ if(familyRoute(current())&&(performance.getEntriesByType?.("navigation")?.[0]?.type==="reload"||performance.navigation?.type===1))try{sessionStorage.removeItem(FAMILY_KEY+(PROFILE==="monika"?"m":"z"))}catch(_){}
  $("day").value=freshDate();
  initEvents();
  if(params.get("pinned")==="1")document.body.classList.add("pinned");
