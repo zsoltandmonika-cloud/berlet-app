@@ -18,6 +18,7 @@ import {matchElasticPrediction} from "./smart-match-elastic-timing-v1.mjs?v=1";
 import {dist} from "./smart-260-connect/core.mjs?v=20261210-dynamic-connection";
 import {BOARDING_KEY,readConfirmedLeg,boardingGraceCandidate,followingLeg,selectKolosyBoarding} from "./smart-match-boarding-lock-v1.mjs?v=4";
 import {isWorkboundBus,selectWorkboundOnward,selectHomeboundOnward} from "./smart-match-dynamic-connection-v1.mjs?v=2";
+import {FAMILY_KEY,familyRoute,familyProgress,familyLeg,advanceFamily,familyDay,familyDepartureRows,nextFamilyVehicle} from "./smart-match-family-single-vehicle-v1.mjs?v=1";
 const HOST_ID="hhSmartMatchPinV1";
 const TRANSFER_KEY="hh-smart-match-transfer-v1:m";
 const WORK_TRANSFER_KEY="hh-smart-match-work-transfer-v1:m";
@@ -50,7 +51,7 @@ function resetJourneyOnReload(){
  if(!boardingPilot||navigationType!=="reload"||!["m","z"].includes(profile)||window.__hhSmartMatchReloadResetV1)return;
  window.__hhSmartMatchReloadResetV1=true;
  try{
-  const keys=[BOARDING_KEY+profile,...(profile==="m"?[TRANSFER_KEY,WORK_TRANSFER_KEY]:[])];
+  const keys=[BOARDING_KEY+profile,FAMILY_KEY+profile,...(profile==="m"?[TRANSFER_KEY,WORK_TRANSFER_KEY]:[])];
   const hadJourney=keys.some(key=>sessionStorage.getItem(key)!==null);
   for(const key of keys)sessionStorage.removeItem(key);
   if(hadJourney)localStorage.removeItem(focusKey(profile));
@@ -215,11 +216,12 @@ function quickReverseTarget(item){
  return null;
 }
 function quickReverse(){
- if(activeBoardingLock())return;
+ if(activeBoardingLock()||(familyEnabled(state.item)&&readFamilyProgress(state.item).boarded))return;
  const target=quickReverseTarget(state.item);
  if(!target)return;
  try{
   if(target.profile==="monika"){sessionStorage.removeItem(TRANSFER_KEY);sessionStorage.removeItem(WORK_TRANSFER_KEY);}
+  if(familyRoute(state.item)||familyRoute(target))sessionStorage.removeItem(FAMILY_KEY+(target.profile==="monika"?"m":"z"));
   localStorage.setItem(target.profile==="monika"?ACTIVE:Z_ACTIVE,target.id);
   if(target.profile==="monika")localStorage.setItem(AUTO_KEY,"off");
  }catch(_){return;}
@@ -377,12 +379,12 @@ function departureUrgency(now,leaveMs,safetyMin,departMs){
 function nextVehicle(now,...legs){
  return legs.filter(l=>l&&["bus","tram","hev","subway","rail","trolleybus"].includes(l.mode)&&(/^[0-9]{1,3}[A-Z]?$/.test(String(l.line))||(l.mode==="hev"&&/^H[0-9]{1,2}$/.test(String(l.line))))&&Number.isSafeInteger(l.ms)&&l.ms>=now).sort((a,b)=>a.ms-b.ms)[0]||null;
 }
-function setView({time,note,title,status,link,urgency="unknown",busStopId=null,busDeparture=null,elastic=null,next=null,identity=null,following=null}){
+function setView({time,note,title,status,link,urgency="unknown",busStopId=null,busDeparture=null,elastic=null,next=null,identity=null,following=null,family=null}){
  const card=document.getElementById(HOST_ID);if(!card)return;
  // Every asynchronous writer passes through this gate while engaged.
- const lock=activeBoardingLock();
- const work=workTransfer(),followTram=workboundFollowing(work);
- const followBus=busTransferActive()&&state.item?.id==="monika-260"&&status==="ready"&&next?.mode==="bus"&&next.line==="260"&&Number.isSafeInteger(next.ms)&&!!busStopId&&Number.isSafeInteger(busDeparture);
+ const lock=family?null:activeBoardingLock();
+ const work=family?null:workTransfer(),followTram=workboundFollowing(work);
+ const followBus=!family&&busTransferActive()&&state.item?.id==="monika-260"&&status==="ready"&&next?.mode==="bus"&&next.line==="260"&&Number.isSafeInteger(next.ms)&&!!busStopId&&Number.isSafeInteger(busDeparture);
  card.dataset.transferStage=followBus?"bus":followTram?"tram":work?"tram-wait":"";
  card.dataset.onwardSource=followTram?.source||"";
  card.dataset.boardingLock=lock?(followBus&&isHomeboundTram(lock)?"manual-tram-follow":lock.exact?"exact-departure":"manual-leg"):"";
@@ -412,6 +414,12 @@ function setView({time,note,title,status,link,urgency="unknown",busStopId=null,b
   status="empty";next=null;following=null;elastic=null;time="–:–";note="Nincs igazolt következő villamos";
   title="Smart Match · Home - Work · "+note;link=FULL+"?profile=m&pinned=1&id=monika-home-to-office";
  }
+ card.dataset.familyRoute=family?.routeId||"";
+ card.dataset.familyStage=family?String(family.stage):"";
+ card.dataset.familyOnboard=family?.boarded?"on":"";
+ card.dataset.familyOnboardMode=family?.boarded?.mode||"";
+ card.dataset.familyOnboardLine=family?.boarded?.line||"";
+ card.dataset.familyNext=family?.next?"on":"";
  card.dataset.state=status||"idle";
  card.dataset.nextVehicleMode=status==="ready"&&next?next.mode:"";
  card.dataset.nextVehicleFloor=status==="ready"&&next?.mode==="tram"&&["low","high"].includes(next.floor)?next.floor:"";
@@ -529,8 +537,78 @@ function commuteTiming(entry,selection,snapshot,now){
  }
  return result;
 }
+// Family departures reuse the existing source card and display, but never
+// run the commute connection matcher or pre-compute another vehicle stage.
+let familyCache=null,familyRequest=null;
+function familyEnabled(item){
+ return boardingPilot&&document.documentElement.dataset.shoQuietLuxury==="on"&&item?.profile===activeProfile()&&!!familyRoute(item);
+}
+function familyProfile(item){return item.profile==="monika"?"m":"z"}
+function readFamilyProgress(item){
+ let record=null;
+ try{record=JSON.parse(sessionStorage.getItem(FAMILY_KEY+familyProfile(item))||"null")}catch(_){}
+ return familyProgress(item,record,Date.now());
+}
+function familyScope(item,p,now){return item.id+":"+p.stage+":"+familyDay(now)}
+function paintFamily(item,p,next,loading=false,error=false){
+ const now=Date.now(),leg=familyLeg(item,p),boarded=p.boarded,shown=next||boarded;
+ const modeLabel=boarded?.mode==="bus"?"Buszon vagy":"Villamoson vagy";
+ const note=boarded?modeLabel+(next?" · következő járat":leg?" · "+(loading?"menetrend betöltése":error?"menetrend nem elérhető":"nincs igazolt következő indulás"):" · utolsó jármű"):
+  !leg?"Járműszakaszok teljesítve":loading?"Menetrend betöltése":error?"Menetrend nem elérhető":next?"Következő járat":"Nincs igazolt következő indulás";
+ const card=document.getElementById(HOST_ID);
+ if(card){card.dataset.temporaryPin="off";const label=card.querySelector(".hh-smart-match-pin-label");if(label)label.textContent=stageText(item)}
+ const urgency=next&&p.stage===0?departureUrgency(now,next.ms-600000,0,next.ms):"unknown";
+ setView({time:shown?clock(shown.ms):"–:–",note,status:shown?"ready":!leg?"inactive":loading?"loading":error?"error":"empty",
+  title:"Smart Match · "+stageText(item)+" · "+note+(next?" · "+(next.source==="live"?"BKK élő becslés":"BKK menetrend, nem élő adat"):""),
+  link:currentLink(item),next:shown,urgency,family:{...p,next:!!next}});
+ if(card)card.dataset.onwardSource=next?.source||"";
+}
+function renderFamilyPin({force=false}={}){
+ const item=state.item;if(!familyEnabled(item))return false;
+ const now=Date.now(),p=readFamilyProgress(item),leg=familyLeg(item,p);
+ if(!leg){paintFamily(item,p,null);return true}
+ const scope=familyScope(item,p,now);
+ if(familyCache?.scope===scope&&(!force||now-familyCache.at<4*3600000)){
+  paintFamily(item,p,nextFamilyVehicle(familyCache.rows,liveSnapshot(),now),false,familyCache.error);return true;
+ }
+ paintFamily(item,p,null,true);
+ if(familyRequest?.scope===scope)return true;
+ const request={scope};familyRequest=request;
+ void (async()=>{
+  try{
+   let data;
+   if(leg.feed==="ring"){
+    const {readFamily46}=await import("./smart-260-connect/family-corridor-v2.mjs?v=1");
+    ({data}=await readFamily46());
+   }else{
+    const {readOfficialSnapshot}=await import("../../sh9/smart-travel/lena-native/bkk/bkk-feed-client-v1106.mjs");
+    ({data}=await readOfficialSnapshot());
+   }
+   const at=Date.now(),rows=familyDepartureRows(data,leg,at);
+   if(familyRequest!==request||!familyEnabled(state.item)||familyScope(state.item,readFamilyProgress(state.item),at)!==scope)return;
+   familyCache={scope,at,rows,error:false};
+  }catch(_){
+   if(familyRequest!==request||!familyEnabled(state.item)||familyScope(state.item,readFamilyProgress(state.item),Date.now())!==scope)return;
+   familyCache={scope,at:Date.now(),rows:[],error:true};
+  }finally{
+   if(familyRequest===request){familyRequest=null;if(familyEnabled(state.item))renderFamilyPin();}
+  }
+ })();
+ return true;
+}
+function familyAction(event){
+ const item=state.item;if(!familyEnabled(item))return;
+ const p=readFamilyProgress(item),card=document.getElementById(HOST_ID),detail=event.detail;
+ if(!card||detail?.routeId!==item.id||detail.stage!==p.stage||detail.onboard!==!!p.boarded)return;
+ const vehicle=p.boarded?null:{mode:card.dataset.nextVehicleMode,line:card.dataset.nextVehicleLine,ms:Number(card.dataset.nextVehicleEpoch)};
+ if(!p.boarded&&(card.dataset.familyNext!=="on"||detail.epoch!==vehicle.ms))return;
+ const next=advanceFamily(item,p,vehicle,Date.now());if(!next)return;
+ try{sessionStorage.setItem(FAMILY_KEY+familyProfile(item),JSON.stringify(next))}catch(_){return}
+ renderFamilyPin();
+}
 function renderClock(){
  if(renderBoardingLock())return;
+ if(renderFamilyPin())return;
  if(workTransfer()){
   setView({status:"ready"});
   if(state.loaded&&budapestDay(Date.now())!==state.day)refresh({force:true});
@@ -641,6 +719,7 @@ function renderClock(){
 async function updateSchedule({force=false}={}){
  if(renderBoardingLock())return;
  if(!state.item||state.loading||!state.visible)return;
+ if(renderFamilyPin({force}))return;
  // Avoid redundant BKK fetches while a verified timetable departure is
  // temporarily held on every Smart Match display.
  if(!busTransferActive()&&!workTransfer()&&renderTemporaryDeparture())return;
@@ -753,18 +832,22 @@ function refresh({force=false}={}){
  const change=state.id!==item.id||JSON.stringify(state.item)!==JSON.stringify(item);
  state.item=item;state.id=item.id;
  if(change){
+  familyCache=null;familyRequest=null;
+  if(!familyRoute(item))try{sessionStorage.removeItem(FAMILY_KEY+familyProfile(item))}catch(_){}
   state.entries=[];state.loaded=null;state.retainedDeparture=null;state.elasticInputs=new Map();
   // The pinned direction and link must be correct immediately, before the
   // old/new BKK feed returns, including while another route is loading.
   setView({time:"…",note:"⇄ "+stageText(item)+" · menetrend ellenőrzése",
    status:"loading",title:"Smart Match · "+stageText(item),link:currentLink(item)});
  }
+ if(renderFamilyPin({force:change||force}))return;
  if(!busTransferActive()&&!workTransfer()&&renderTemporaryDeparture())return;
  if(change||force)updateSchedule({force:true});
  else renderClock();
 }
 function start(){
  window.addEventListener("hh-smart-match-quick-reverse-v1",quickReverse);
+ window.addEventListener("hh-smart-match-family-action-v1",familyAction);
  window.addEventListener("hh-smart-match-boarding-pilot-changed-v1",()=>{if(boardingPilot){if(busTransferActive()&&state.item?.id==="monika-260"&&state.loaded){renderClock()}else if(!renderBoardingLock())refresh({force:true})}});
  const card=createCard();
  const toggle=switchButton();
