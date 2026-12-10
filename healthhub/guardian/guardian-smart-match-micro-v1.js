@@ -459,7 +459,8 @@
    const source=d.getElementById(SOURCE);
    const profile=d.documentElement.dataset.guardianProfile;
    const qlOn=d.documentElement.dataset.shoQuietLuxury==="on";
-   const family=qlOn&&!!source?.dataset.familyRoute;
+   const familyId=source?.dataset.familyRoute||"";
+   const family=qlOn&&((profile==="m"&&["family-home-to-david-anna","family-david-anna-to-home"].includes(familyId))||(profile==="z"&&["zsolt-home-to-david-anna","zsolt-david-anna-to-home"].includes(familyId)));
    const engaged=family?(source.dataset.familyOnboard==="on"?{mode:source.dataset.familyOnboardMode,line:source.dataset.familyOnboardLine}:null):qlOn?readBoarding(profile):null;
    if(family){display.dataset.familyRoute=source.dataset.familyRoute;display.dataset.familyStage=source.dataset.familyStage;display.dataset.familyOnboardMode=source.dataset.familyOnboardMode;}
    else{delete display.dataset.familyRoute;delete display.dataset.familyStage;delete display.dataset.familyOnboardMode;}
