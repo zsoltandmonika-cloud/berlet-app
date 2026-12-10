@@ -28,6 +28,8 @@
  }
  resetJourneyOnReload();
  function commuteTitle(profile,routeId,fallback){
+ if((profile==="m"&&routeId==="family-home-to-david-anna-ii")||(profile==="z"&&routeId==="zsolt-home-to-david-anna-ii"))return "Home - Dávid & Anna II.";
+ if((profile==="m"&&routeId==="family-david-anna-to-home-ii")||(profile==="z"&&routeId==="zsolt-david-anna-to-home-ii"))return "Dávid & Anna - Home II.";
  if((profile==="m"&&routeId==="family-home-to-david-anna")||(profile==="z"&&routeId==="zsolt-home-to-david-anna"))return "Home - Dávid & Anna";
  if((profile==="m"&&routeId==="family-david-anna-to-home")||(profile==="z"&&routeId==="zsolt-david-anna-to-home"))return "Dávid & Anna - Home";
  if(profile==="m"){
@@ -460,7 +462,7 @@
    const profile=d.documentElement.dataset.guardianProfile;
    const qlOn=d.documentElement.dataset.shoQuietLuxury==="on";
    const familyId=source?.dataset.familyRoute||"";
-   const family=qlOn&&((profile==="m"&&["family-home-to-david-anna","family-david-anna-to-home"].includes(familyId))||(profile==="z"&&["zsolt-home-to-david-anna","zsolt-david-anna-to-home"].includes(familyId)));
+   const family=qlOn&&((profile==="m"&&["family-home-to-david-anna","family-david-anna-to-home","family-home-to-david-anna-ii","family-david-anna-to-home-ii"].includes(familyId))||(profile==="z"&&["zsolt-home-to-david-anna","zsolt-david-anna-to-home","zsolt-home-to-david-anna-ii","zsolt-david-anna-to-home-ii"].includes(familyId)));
    const engaged=family?(source.dataset.familyOnboard==="on"?{mode:source.dataset.familyOnboardMode,line:source.dataset.familyOnboardLine}:null):qlOn?readBoarding(profile):null;
    if(family){display.dataset.familyRoute=source.dataset.familyRoute;display.dataset.familyStage=source.dataset.familyStage;display.dataset.familyOnboardMode=source.dataset.familyOnboardMode;}
    else{delete display.dataset.familyRoute;delete display.dataset.familyStage;delete display.dataset.familyOnboardMode;}

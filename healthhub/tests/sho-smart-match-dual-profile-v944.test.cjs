@@ -41,12 +41,17 @@ test('Zsolt has independent route, pin and deleted-sample keys; direct Guardian 
 
 test('Zsolt gets his own reversible Otthon to Dávidék drafts with no invented three-leg times',async()=>{
  const {HOME,FAMILY_OUTBOUND,FAMILY_RETURN}=await import('../guardian/smart-260-connect/core.mjs');
+ const {familyIITemplates}=await import('../guardian/smart-match-family-single-vehicle-v1.mjs');
  const start=app.indexOf('const clone=obj=>');
  const end=app.indexOf('const freshDate=');
  assert.ok(start>0&&end>start);
  const out=vm.runInNewContext(app.slice(start,end)+';ZS_SAMPLES',
-  {HOME,FAMILY_OUTBOUND,FAMILY_RETURN,PROFILE:'zsolt'});
+  {HOME,FAMILY_OUTBOUND,FAMILY_RETURN,familyIITemplates,PROFILE:'zsolt'});
  assert.equal(out.length,5);
+ const all=vm.runInNewContext(app.slice(start,end)+';PROFILE_SAMPLES',{HOME,FAMILY_OUTBOUND,FAMILY_RETURN,familyIITemplates,PROFILE:'zsolt'});
+ assert.equal(all.length,7);
+ assert.ok(all.every(x=>x.profile==='zsolt'));
+ assert.equal(all.find(x=>x.id==='zsolt-home-to-david-anna-ii').reverseId,'zsolt-david-anna-to-home-ii');
  assert.ok(out.every(x=>x.profile==='zsolt'));
  const outbound=out.find(x=>x.id==='zsolt-home-to-david-anna');
  const back=out.find(x=>x.id==='zsolt-david-anna-to-home');
@@ -93,7 +98,7 @@ test('Zsolt gets his own reversible Otthon to Dávidék drafts with no invented 
 
 test('Saved template operations and reminder name follow selected profile, with no cross-profile copying',()=>{
  assert.match(app,/x\.profile===PROFILE/);
- assert.match(app,/const PROFILE_SAMPLES=PROFILE==="monika"\?SAMPLES:ZS_SAMPLES/);
+ assert.match(app,/const PROFILE_SAMPLES=Object\.freeze\(\[\.\.\.\(PROFILE==="monika"\?SAMPLES:ZS_SAMPLES\),\.\.\.familyIITemplates\(PROFILE\)\]\)/);
  assert.match(app,/profile:PROFILE/);
  assert.match(app,/localStorage\.setItem\(STORAGE,JSON\.stringify\(state\.items\)\)/);
  assert.match(app,/localStorage\.setItem\(ACTIVE_PIN_KEY,item\.id\)/);

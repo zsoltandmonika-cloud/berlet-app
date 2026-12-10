@@ -5,7 +5,8 @@
  */
 export const ROUTES=Object.freeze({home:"monika-home-to-office",work:"monika-260"});
 export const FAMILY_ROUTES=Object.freeze({home:"family-home-to-david-anna",family:"family-david-anna-to-home"});
-export function routePair(id){return Object.values(FAMILY_ROUTES).includes(id)?"family":"work"}
+const FAMILY_II_ROUTES=Object.freeze({home:"family-home-to-david-anna-ii",family:"family-david-anna-to-home-ii"});
+export function routePair(id){return Object.values(FAMILY_II_ROUTES).includes(id)?"familyII":Object.values(FAMILY_ROUTES).includes(id)?"family":"work"}
 export const MAX_AGE_MS=75000,MAX_ACCURACY_M=150,RADIUS_M=250;
 // Duplicated household favorites can refer to the SAME physical home/office.
 // A narrow cluster tolerance allows these aliases without accepting two
@@ -33,7 +34,7 @@ export function namedPlaces(slots,pair="work"){
  // actual place. They are safe ONLY when all matching coordinates agree.
  const isFamily=x=>/\bdavid\b/.test(x.name)&&/\banna\b/.test(x.name);
  const h=active.filter(x=>!isFamily(x)&&/\botthon\b|\btestverhegy\b/.test(x.name));
- const w=active.filter(x=>pair==="family"?isFamily(x):/\bmunkahely\b|\bbecsi corner\b/.test(x.name));
+ const w=active.filter(x=>(pair==="family"||pair==="familyII")?isFamily(x):/\bmunkahely\b|\bbecsi corner\b/.test(x.name));
  function onePhysicalPlace(candidates){
   if(!candidates.length)return null;
   const points=candidates.map(x=>x.point);
@@ -56,13 +57,13 @@ export function chooseLocation(fix,slots,now=Date.now(),pair="work"){
   !Number.isFinite(fix?.ts)||fix.ts>now+5000||now-fix.ts>MAX_AGE_MS||
   !Number.isFinite(fix?.accuracy)||fix.accuracy<0||fix.accuracy>MAX_ACCURACY_M)return null;
  const places=namedPlaces(slots,pair);if(!places)return null;
- const routes=pair==="family"?FAMILY_ROUTES:ROUTES;
+ const routes=pair==="familyII"?FAMILY_II_ROUTES:pair==="family"?FAMILY_ROUTES:ROUTES;
  const dh=meters(p,places.home),dw=meters(p,places.work);
  // Preserve the established policy for precise fixes. For lower precision,
  // require the reported uncertainty circle to fit inside the target zone
  // and stay clear of the other zone. No expansion of the geofence.
  const uncertainty=fix.accuracy>70?fix.accuracy:0;
  if(dh+uncertainty<=RADIUS_M&&dw-uncertainty>RADIUS_M+100)return {zone:"home",routeId:routes.home};
- if(dw+uncertainty<=RADIUS_M&&dh-uncertainty>RADIUS_M+100)return pair==="family"?{zone:"family",routeId:routes.family}:{zone:"work",routeId:routes.work};
+ if(dw+uncertainty<=RADIUS_M&&dh-uncertainty>RADIUS_M+100)return (pair==="family"||pair==="familyII")?{zone:"family",routeId:routes.family}:{zone:"work",routeId:routes.work};
  return null;
 }

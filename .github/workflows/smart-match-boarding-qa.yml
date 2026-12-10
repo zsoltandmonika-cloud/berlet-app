@@ -13,6 +13,7 @@ on:
       - 'healthhub/guardian/smart-match-boarding-lock-v1.mjs'
       - 'healthhub/guardian/smart-match-dynamic-connection-v1.mjs'
       - 'healthhub/guardian/smart-match-family-single-vehicle-v1.mjs'
+      - 'healthhub/guardian/smart-match-family-ii-shards-v1.mjs'
       - 'healthhub/tests/guardian-smart-match-family-single-vehicle.test.mjs'
       - 'healthhub/tests/guardian-smart-match-dynamic-connection.test.mjs'
       - 'healthhub/guardian/smart-260-connect/boarding-pilot-browser.cjs'
@@ -30,6 +31,7 @@ on:
       - 'healthhub/guardian/smart-match-boarding-lock-v1.mjs'
       - 'healthhub/guardian/smart-match-dynamic-connection-v1.mjs'
       - 'healthhub/guardian/smart-match-family-single-vehicle-v1.mjs'
+      - 'healthhub/guardian/smart-match-family-ii-shards-v1.mjs'
       - 'healthhub/tests/guardian-smart-match-family-single-vehicle.test.mjs'
       - 'healthhub/tests/guardian-smart-match-dynamic-connection.test.mjs'
       - 'healthhub/guardian/smart-match-departure-retention-v1.mjs'
@@ -59,6 +61,7 @@ jobs:
           node --check healthhub/guardian/smart-match-boarding-lock-v1.mjs
           node --check healthhub/guardian/smart-match-dynamic-connection-v1.mjs
           node --check healthhub/guardian/smart-match-family-single-vehicle-v1.mjs
+          node --check healthhub/guardian/smart-match-family-ii-shards-v1.mjs
       - name: Exact identity vehicle art regression
         run: node --test healthhub/tests/guardian-smart-match-vehicle-art.test.cjs
       - name: Profile-bound destination artwork regression

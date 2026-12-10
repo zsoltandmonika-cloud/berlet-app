@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {familyRoute,familyProgress,familyLeg,advanceFamily,familyDepartureRows,nextFamilyVehicle} from "../guardian/smart-match-family-single-vehicle-v1.mjs";
+import {familyIITemplates,familyRoute,familyProgress,familyLeg,advanceFamily,familyDepartureRows,nextFamilyVehicle} from "../guardian/smart-match-family-single-vehicle-v1.mjs";
 const now=Date.parse("2026-12-10T06:00:00Z");
 const items=[{id:"family-home-to-david-anna",profile:"monika"},{id:"family-david-anna-to-home",profile:"monika"},{id:"zsolt-home-to-david-anna",profile:"zsolt"},{id:"zsolt-david-anna-to-home",profile:"zsolt"}];
 const ev=(id,h,m)=>[id,(h*60+m)*60,(h*60+m)*60];
@@ -84,4 +84,68 @@ test("Committed official BKK snapshots support every single stage in both direct
   assert.equal(next.source,"schedule");
   console.log("FAMILY-OFFICIAL-FEED-PASS",item.id,stage,next.line,leg.from,leg.to);
  }
+});
+
+test("Alternative II is independent, reciprocal and preserves the exact approved three legs for each profile",()=>{
+ for(const profile of ["monika","zsolt"]){
+  const [out,back]=familyIITemplates(profile);
+  assert.equal(out.reverseId,back.id);assert.equal(back.reverseId,out.id);
+  for(const item of [out,back]){
+   const forward=item===out,expected=forward?["260","1","2B"]:["2B","1","260"];
+   assert.equal(item.profile,profile);
+   assert.ok(item.title.endsWith("II."));
+   assert.deepEqual(familyRoute(item).legs.map(x=>x.lines[0]),expected);
+   assert.equal(familyRoute(item).legs[0].from,forward?"Kocsis Sándor út":"Haller utca / Mester utca");
+   assert.equal(familyRoute(item).legs[2].to,forward?"Haller utca / Mester utca":"Kocsis Sándor út");
+   let p=familyProgress(item,null,now);
+   for(const line of expected){
+    const l=familyLeg(item,p);
+    p=advanceFamily(item,p,{mode:l.mode,line,ms:now},now);assert.equal(p.boarded.line,line);
+    p=advanceFamily(item,p,null,now);assert.equal(p.boarded,null);
+   }
+   assert.equal(p.stage,3);
+   assert.equal(familyLeg(item,p),null);
+   assert.equal(familyProgress(item,{...p,routeId:item.id.slice(0,-3)},now).stage,0);
+  }
+  assert.equal(familyRoute({...out,profile:profile==="monika"?"zsolt":"monika"}),null);
+ }
+});
+test("Actual full BKK shards verify all six alternative II stop pairs and departures",async()=>{
+ const fs=await import("node:fs"),{createHash}=await import("node:crypto"),{createRequire}=await import("node:module");
+ const require=createRequire(import.meta.url),api=require("../guardian/guardian-bkk-timetable-shards-v1172.js");
+ const {familyIIStopPairs,familyIIRows}=await import("../guardian/smart-match-family-ii-shards-v1.mjs");
+ const {familyDay}=await import("../guardian/smart-match-family-single-vehicle-v1.mjs");
+ const root=new URL("../guardian/",import.meta.url),dir=new URL("bkk-timetable-v1172/",root);
+ const raw=JSON.parse(fs.readFileSync(new URL("manifest.json",dir),"utf8"));
+ const network=JSON.parse(fs.readFileSync(new URL("bkk-network-v806.json",root),"utf8"));
+ const at=Math.max(Date.parse(raw.generatedAt),Date.parse(network.generatedAt));
+ const manifest=api.validateManifest(raw,at);assert.ok(manifest);
+ const date=manifest.days.find(d=>d>familyDay(at))||familyDay(at);
+ const pivot=Date.parse(date+"T06:00:00Z");
+ for(const item of familyIITemplates("monika"))for(let stage=0;stage<3;stage++){
+  const leg=familyLeg(item,{stage}),pairs=familyIIStopPairs(network,leg,at);
+  const ids=api.resolveRouteIds([{legs:[{line:{id:leg.lines[0],mode:leg.mode}}]}],manifest);
+  assert.equal(ids.length,1);
+  const meta=manifest.routes[ids[0]],shard=meta.shards[date];
+  assert.ok(shard,leg.lines[0]+" "+date);
+  const bytes=fs.readFileSync(new URL(shard.path,dir));
+  assert.equal(bytes.length,shard.bytes);
+  assert.equal(createHash("sha256").update(bytes).digest("hex"),shard.sha256);
+  const trips=api.validateShard(JSON.parse(bytes),ids[0],date,meta);
+  assert.ok(trips);
+  const rows=familyIIRows(trips,leg,pairs,date),next=nextFamilyVehicle(rows,null,pivot);
+  assert.ok(next,item.id+" "+stage+" requires a real departure");
+  assert.equal(next.line,leg.lines[0]);assert.equal(next.mode,leg.mode);
+  console.log("FAMILY-II-OFFICIAL-PASS",item.id,stage,next.line,leg.from,leg.to);
+ }
+ assert.throws(()=>familyIIStopPairs({...network,source:"unverified"},familyLeg(familyIITemplates("monika")[0],{stage:0}),at));
+});
+test("Smart Location chooses directions inside variant II, never variant I or work",async()=>{
+ const {routePair,chooseLocation}=await import("../guardian/guardian-smart-location-family-v2.mjs");
+ const slots=[{label:"Otthon",place:{lat:47.56,lng:19.02}},{label:"Dávid és Anna",place:{lat:47.47,lng:19.08}}];
+ const fix=(lat,lng)=>({lat,lng,profile:"monika",source:"HH One Native GPS",ts:now,accuracy:10});
+ assert.equal(routePair("family-home-to-david-anna-ii"),"familyII");
+ assert.equal(chooseLocation(fix(47.56,19.02),slots,now,"familyII").routeId,"family-home-to-david-anna-ii");
+ assert.equal(chooseLocation(fix(47.47,19.08),slots,now,"familyII").routeId,"family-david-anna-to-home-ii");
+ assert.equal(chooseLocation(fix(47.56,19.02),slots,now,"family").routeId,"family-home-to-david-anna");
 });

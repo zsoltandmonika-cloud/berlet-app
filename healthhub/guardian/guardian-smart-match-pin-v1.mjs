@@ -11,14 +11,14 @@ const Z_ACTIVE="sh9-smart-match-active-pin-v1-z";
 const CITRONELLA_DEFAULT_APPLIED="hh-smart-match-citronella-default-v2-m";
 const FULL="/berlet-app/healthhub/guardian/smart-260-connect/";
 import {HOME as MONIKA_DEFAULT,DEFAULT as OFFICE_TO_HOME,REVERSE as HOME_TO_OFFICE,compute,bus260DirectionForTemplate,full260Timetable,pair260Connections} from "./smart-260-connect/core.mjs?v=20261210-dynamic-connection";
-import {chooseLocation,routePair} from "./guardian-smart-location-family-v2.mjs?v=1";
+import {chooseLocation,routePair} from "./guardian-smart-location-family-v2.mjs?v=2";
 import {readDepartureFocus,focusKey} from "./smart-match-departure-focus-v1.mjs?v=1";
 import {selectSmartMatchDeparture} from "./smart-match-departure-retention-v1.mjs?v=6-elastic-guard";
 import {matchElasticPrediction} from "./smart-match-elastic-timing-v1.mjs?v=1";
 import {dist} from "./smart-260-connect/core.mjs?v=20261210-dynamic-connection";
 import {BOARDING_KEY,readConfirmedLeg,boardingGraceCandidate,followingLeg,selectKolosyBoarding} from "./smart-match-boarding-lock-v1.mjs?v=4";
 import {isWorkboundBus,selectWorkboundOnward,selectHomeboundOnward} from "./smart-match-dynamic-connection-v1.mjs?v=2";
-import {FAMILY_KEY,familyRoute,familyProgress,familyLeg,advanceFamily,familyDay,familyDepartureRows,nextFamilyVehicle} from "./smart-match-family-single-vehicle-v1.mjs?v=1";
+import {FAMILY_KEY,familyRoute,familyProgress,familyLeg,advanceFamily,familyDay,familyDepartureRows,nextFamilyVehicle} from "./smart-match-family-single-vehicle-v1.mjs?v=2";
 const HOST_ID="hhSmartMatchPinV1";
 const TRANSFER_KEY="hh-smart-match-transfer-v1:m";
 const WORK_TRANSFER_KEY="hh-smart-match-work-transfer-v1:m";
@@ -332,7 +332,7 @@ function considerLocation(){
   if(state.autoId&&Date.now()-state.autoSince>5*60*1000){
    state.autoId=null;state.confirmedZone=null;refresh({force:true});
   }
-  paintSwitch("BE · "+(pair==="family"?"Otthon ↔ Dávidék":"Otthon ↔ Munkahely")+" · nincs egyértelmű friss GPS; kézi séma marad.");
+  paintSwitch("BE · "+(pair==="familyII"?"Otthon ↔ Dávidék II.":pair==="family"?"Otthon ↔ Dávidék":"Otthon ↔ Munkahely")+" · nincs egyértelmű friss GPS; kézi séma marad.");
   return;
  }
  if(state.confirmedZone===choice.zone){
@@ -346,7 +346,7 @@ function considerLocation(){
  if(Date.now()-state.pendingAt<8000||fix.ts<=state.pendingFixTs)return;
  state.pendingZone=null;state.pendingFixTs=0;state.autoId=choice.routeId;
  state.confirmedZone=choice.zone;state.autoSince=Date.now();
- paintSwitch("BE · "+(pair==="family"?"Otthon ↔ Dávidék":"Otthon ↔ Munkahely")+" · automatikus irányváltás");
+ paintSwitch("BE · "+(pair==="familyII"?"Otthon ↔ Dávidék II.":pair==="family"?"Otthon ↔ Dávidék":"Otthon ↔ Munkahely")+" · automatikus irányváltás");
  refresh({force:true});
 }
 
@@ -576,15 +576,18 @@ function renderFamilyPin({force=false}={}){
  const request={scope};familyRequest=request;
  void (async()=>{
   try{
-   let data;
-   if(leg.feed==="ring"){
+   let data,rows;
+   if(leg.feed==="shards"){
+    const {readFamilyIIRows}=await import("./smart-match-family-ii-shards-v1.mjs?v=1");
+    rows=await readFamilyIIRows(leg);
+   }else if(leg.feed==="ring"){
     const {readFamily46}=await import("./smart-260-connect/family-corridor-v2.mjs?v=1");
     ({data}=await readFamily46());
    }else{
     const {readOfficialSnapshot}=await import("../../sh9/smart-travel/lena-native/bkk/bkk-feed-client-v1106.mjs");
     ({data}=await readOfficialSnapshot());
    }
-   const at=Date.now(),rows=familyDepartureRows(data,leg,at);
+   const at=Date.now();if(!rows)rows=familyDepartureRows(data,leg,at);
    if(familyRequest!==request||!familyEnabled(state.item)||familyScope(state.item,readFamilyProgress(state.item),at)!==scope)return;
    familyCache={scope,at,rows,error:false};
   }catch(_){
