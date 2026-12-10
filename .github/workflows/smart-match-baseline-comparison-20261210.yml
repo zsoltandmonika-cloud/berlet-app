@@ -1,0 +1,66 @@
+name: Smart Match baseline comparison (diagnostic only)
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/smart-match-baseline-comparison-20261210.yml'
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 'b9a1b4a1ff72c532a5579c63de85cf99d845c2a6'
+          path: baseline
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: '486d3de48d07b19e1975c6658c96eb2d41e8dc95'
+          path: candidate
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Replay legacy Node regression files on both fixed commits
+        run: |
+          python3 - <<'PY'
+          import collections, json, pathlib, re, subprocess, sys
+          root = pathlib.Path.cwd()
+          out = root / "baseline-evidence"
+          out.mkdir(exist_ok=True)
+          paths = ["healthhub/tests/guardian-bkk-directions-cleanup-v961.test.cjs","healthhub/tests/guardian-bkk-extra-routes-v960.test.cjs","healthhub/tests/guardian-bkk-timetable-shards-v1172.test.cjs","healthhub/tests/guardian-camera-owner-v1176.test.cjs","healthhub/tests/guardian-cross-profile-no-ota-v1171.test.cjs","healthhub/tests/guardian-device-pack-full-v1055.test.cjs","healthhub/tests/guardian-device-pack-live-v1056.test.cjs","healthhub/tests/guardian-family-last-known-v807.test.cjs","healthhub/tests/guardian-family-live-control-one-glass-v962.test.cjs","healthhub/tests/guardian-fast-follow-v1005.test.cjs","healthhub/tests/guardian-gps-owner-v1173.test.cjs","healthhub/tests/guardian-gps-source-flap-v1072.test.cjs","healthhub/tests/guardian-map-search-v819.test.cjs","healthhub/tests/guardian-native-relay-v156.test.cjs","healthhub/tests/guardian-origin-search-v836.test.cjs","healthhub/tests/guardian-profile-follow-v837.test.cjs","healthhub/tests/guardian-smart-places-v1068.test.cjs","healthhub/tests/guardian-two-native-routes-v1177.test.cjs","healthhub/tests/guardian-v761.test.cjs","healthhub/tests/guardian-viewport-dock-v1050.test.cjs","healthhub/tests/sh9-mav-smart-route-v604.test.cjs","healthhub/tests/sh9-remote-admin-v1041.test.cjs","healthhub/tests/sh9-smart-travel-golden.test.cjs","healthhub/tests/sh9-smart-trip-auto-fallback-v1075.test.cjs","healthhub/tests/sh9-smart-trip-results-v1072.test.cjs","healthhub/tests/sh9-smart-trip-chatgpt-default-v1076.test.cjs","healthhub/tests/sh9-smart-trip-multimodal-v1073.test.cjs","healthhub/tests/sh9-smart-trip-pack-v1078.test.cjs","healthhub/tests/sho-v5-dev-no-api-quota.test.mjs","healthhub/tests/sho-v5-google-walk-summary.test.mjs","healthhub/tests/sho-v5-lena-independent-bkk.test.mjs","healthhub/tests/sho-v5-one-click-inline-flow.test.mjs","healthhub/tests/sho-v5-premium-flow-tickets.test.mjs","healthhub/tests/smart-hub-catalog-v801.test.cjs","healthhub/tests/smart-hub-destination-v802.test.cjs","healthhub/tests/smart-hub-go-v805.test.cjs","healthhub/tests/smart-hub-native-v803.test.cjs","healthhub/tests/smart-hub-router-v804.test.cjs","healthhub/tests/smart-hub-v806.test.cjs","healthhub/skins/tests/activity-lena-premium.test.cjs","sh9/tests/edge-install.test.cjs"]
+          results = []
+          for path in paths:
+              row = {"file": path}
+              for side in ("baseline", "candidate"):
+                  repo = root / side
+                  try:
+                      if not (repo / path).is_file():
+                          raise FileNotFoundError(path)
+                      run = subprocess.run(["node", "--test", "--test-reporter=tap", path], cwd=repo, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=90)
+                      log = run.stdout
+                      failures = re.findall(r"^\s*not ok \d+\s*-\s*(.+)$", log, re.M)
+                      failures = [re.sub(r"\s+#.*$", "", s).strip() for s in failures]
+                      row[side] = {"exit": run.returncode, "failures": failures, "unknown": run.returncode != 0 and not failures}
+                  except (FileNotFoundError, subprocess.TimeoutExpired) as e:
+                      log = str(e)
+                      row[side] = {"exit": None, "failures": [], "unknown": True}
+                  (out / (side + "-" + path.replace("/", "_") + ".log")).write_text(log)
+              b, c = row["baseline"], row["candidate"]
+              row["candidate_only_failure_names"] = list((collections.Counter(c["failures"]) - collections.Counter(b["failures"])).elements())
+              row["classification"] = ("UNVERIFIED" if b["unknown"] or c["unknown"] else "CANDIDATE_ONLY_FAILURE" if row["candidate_only_failure_names"] else "MATCHING_FAILURE_NAMES_REVIEW_LOGS" if c["failures"] else "CANDIDATE_PASS")
+              results.append(row)
+              print(row["classification"], path, json.dumps(row["candidate_only_failure_names"], ensure_ascii=False), flush=True)
+          (out / "comparison.json").write_text(json.dumps(results, indent=2, ensure_ascii=False))
+          print(json.dumps(collections.Counter(r["classification"] for r in results)))
+          # This is a diagnostic only: matching failure names are not a release waiver.
+          sys.exit(1 if any(r["classification"] in ("UNVERIFIED", "CANDIDATE_ONLY_FAILURE") for r in results) else 0)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smart-match-baseline-evidence
+          path: baseline-evidence/
+          retention-days: 7
