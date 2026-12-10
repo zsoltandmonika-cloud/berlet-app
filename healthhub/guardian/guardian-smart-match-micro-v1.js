@@ -236,7 +236,7 @@
     let tomorrow=originLabel.startsWith("Holnap")&&minutes>=0;
     if(rawEpoch&&Number.isSafeInteger(ms)&&Math.abs(ms-Date.now())<3*86400000&&clockFmt.format(new Date(ms))===tramTime.textContent.padStart(5,"0")){
      originClock=clockFmt.format(new Date(ms-600000));
-     tomorrow=fmt.format(new Date(ms-600000))!==fmt.format(new Date())&&ms-600000>Date.now();
+     tomorrow=fmt.format(new Date(ms-600000))!==fmt.format(new Date(Date.now()))&&ms-600000>Date.now();
     }
     originLabel=(tomorrow?"Holnap · ":"")+(homeStart?"Otthonról":"Irodából");
    }
