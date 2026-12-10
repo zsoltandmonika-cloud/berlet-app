@@ -924,8 +924,15 @@ async function dualProfileSmoke(browser,base,device){
   if(familyRows){assert.match(await page.locator("#timeline .row-label").textContent(),/^(?:4|6|4-6) · Boráros tér/);assert.match(await page.locator("#heroTime").textContent(),/^\d\d:\d\d$/)}
   else assert.equal(await page.locator("#heroTime").textContent(),"--:--","No invented departure on source failure");
   await page.goto(base+"healthhub/guardian/smart-260-connect/?profile=m",{waitUntil:"domcontentloaded"});
-  await page.waitForFunction(()=>document.getElementById("smProfileBadgeV944")?.textContent==="SHO · MÓNIKA");
-  assert.ok((await page.locator("#templates button").allTextContents()).some(x=>x.includes("Mónika")));
+  // The static HTML already contains the Mónika badge; it is not a readiness signal.
+  // Wait for the selected profile and hydrated template list, then verify both commute directions.
+  await page.waitForFunction(()=>document.body?.dataset.smartMatchProfile==="m"&&
+   document.getElementById("smProfileBadgeV944")?.textContent==="SHO · MÓNIKA"&&
+   document.querySelectorAll("#templates button.template-chip").length>=3);
+  const monikaNames=await page.locator("#templates button").allTextContents();
+  assert.ok(monikaNames.some(x=>x.includes("Mónika · Munkahely → Otthon")),"Mónika outbound commute must remain available");
+  assert.ok(monikaNames.some(x=>x.includes("Mónika · Otthon → Munkahely")),"Mónika reverse commute must remain available");
+  assert.ok(!monikaNames.some(x=>x.includes("Zsolt ·")),"Mónika must not display Zsolt private route templates");
   assert.equal(await page.evaluate(()=>localStorage.getItem("sh9-smart-match-active-pin-v1-z")),
    "zsolt-david-anna-to-home","Monika profile must not reset Zsolt pinned direction");
   // One click on the explicit invitation URL must persist the selected interview
