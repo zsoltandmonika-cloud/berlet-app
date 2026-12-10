@@ -961,6 +961,12 @@ html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"][data-ql-fam
 @media(max-width:600px){
  #guardianSmartMatchMicroV1>.fg-sm-symmetric-v1:not([hidden]) .fg-sm-destination .fg-sm-data>span[data-building-name="on"]{line-height:7px;max-height:14px;white-space:normal}
 }
+/* Golden Standard: origin tile on the left, vehicle tile on the right.
+   CSS grid placement only. Preserve existing DOM, actions, dimensions and artwork. */
+#guardianSmartMatchMicroV1 .fg-sm-pair>.fg-sm-destination{order:-1}
+#guardianSmartMatchMicroV1 .fg-sm-symmetric-v1[data-action="on"] .fg-sm-action-slot{order:-1}
+/* Keep the existing one-pixel divider at the shared boundary. */
+#guardianSmartMatchMicroV1 .fg-sm-pair>.fg-sm-destination{border-left:0;border-right:1px solid color-mix(in srgb,var(--ql-highlight,#d8b8a7) 42%,transparent)}
 /* Quiet Luxury card: long operational details stay in the linked Smart Match page. */
 html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"]:not([data-sh9-transit="on"]) #guardianSmartMatchMicroV1 :is(.hh-smm-note-v1,.hh-smm-transfer-v2,.fg-sm-note){display:none!important}
 </style>
