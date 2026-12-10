@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#18151c"><title>Smart Match Studio</title>
+<link rel="stylesheet" href="./studio-v1.css?v=1"></head>
+<body><main id="studio" aria-label="Smart Match Studio">
+<header><a id="back" href="../smart-260-connect/" aria-label="Vissza a Smart Matchbe">‹</a><div><small>SHO · GOLDEN STANDARD</small><h1>Smart Match Studio</h1></div><span id="profile" class="pill"></span></header>
+<p class="subtitle">PLAN ONCE – USE ANYTIME</p>
+<section class="glass" aria-labelledby="createTitle"><h2 id="createTitle">Útvonalséma</h2>
+<p id="importNote" hidden></p>
+<form id="editor"><label>Séma neve<input id="name" maxlength="85" required placeholder="Pl. Home → Dávid & Anna"></label>
+<div class="two"><label>Indulási hely neve<input id="origin" maxlength="85" required placeholder="Otthon"></label><label>Úti cél neve<input id="destination" maxlength="85" required placeholder="Dávidék"></label></div>
+<div class="subhead"><h3>BKK-megállók sorrendje</h3><button type="button" class="secondary" id="add">＋ Megálló</button></div>
+<div id="waypoints"></div><datalist id="stops"></datalist>
+<p class="muted">A megállók között a Studio járatot keres. Azonos nevű peronoknál a pontos irányt ellenőrizd. Az átszállási gyalogút becslés.</p>
+<button class="secondary wide" type="button" id="resolve">Járatok azonosítása</button>
+<div id="choices"></div>
+<label class="check"><input type="checkbox" id="reverse" checked> Fordított útvonal ellenőrzése és mentése</label>
+<label class="check"><input type="checkbox" id="share"> Megosztás mindkét profillal ezen a készüléken</label>
+<button type="button" id="review" class="secondary wide" disabled>Útvonal ellenőrzése</button>
+<div id="reverseChoices"></div><div id="preview"></div>
+<button type="submit" id="save" class="primary wide" disabled>Mentés a Studio sématárba</button>
+<button type="button" id="cancel" class="secondary wide" hidden>Új séma / szerkesztés megszakítása</button></form>
+<p id="status" role="status" aria-live="polite">BKK-forrás ellenőrzése…</p>
+</section>
+<section class="glass" aria-labelledby="libraryTitle"><h2 id="libraryTitle">Sématár</h2><p class="muted">Izolált Studio előnézet. A mentés nem váltja át az éles Family Guardot.</p><div id="library"></div></section>
+</main><script type="module" src="./studio-v1.mjs?v=1"></script></body></html>
