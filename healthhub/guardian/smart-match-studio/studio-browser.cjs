@@ -2,7 +2,7 @@
 const assert=require("node:assert/strict"),http=require("node:http"),fs=require("node:fs"),path=require("node:path");
 const {chromium}=require("../smart-260-connect/node_modules/playwright-core");
 const root=path.resolve(__dirname,"../../.."),prefix="/berlet-app/";
-const mime={".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",".js":"text/javascript; charset=utf-8",".mjs":"text/javascript; charset=utf-8",".json":"application/json"};
+const mime={".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",".js":"text/javascript; charset=utf-8",".mjs":"text/javascript; charset=utf-8",".json":"application/json",".webp":"image/webp",".svg":"image/svg+xml"};
 const manifest=JSON.parse(fs.readFileSync(path.join(root,"healthhub/guardian/bkk-timetable-v1172/manifest.json")));
 const network=JSON.parse(fs.readFileSync(path.join(root,"healthhub/guardian/bkk-network-v806.json")));
 const now=Math.max(Date.parse(manifest.generatedAt),Date.parse(network.generatedAt))+60000;
@@ -26,6 +26,9 @@ async function run(browser,base,device,profile){
   await page.goto(url+"?profile="+code+"&returnId="+(code==="m"?"monika-260":"zsolt-home-to-david-anna"));
   await page.waitForFunction(()=>document.querySelector("#status").textContent.includes("BKK-forrás ellenőrizve"));
   assert.equal(await page.locator("html").getAttribute("data-profile"),code);
+  assert.equal(await page.locator("#partyPanel").isVisible(),code==="m");
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1));
+  if(code==="m"){assert.equal(await page.locator("#routeHero").getAttribute("data-route"),"office-home");await page.locator("#partyPresets button").first().click();assert.equal(await page.locator("#routeHero").getAttribute("data-route"),"office-party");assert.equal(await page.evaluate(()=>localStorage.getItem("sho-smart-match-studio-library-v1")),null);}
   assert.match(await page.locator("#back").getAttribute("href"),/pinned=1/);
   assert.doesNotMatch(await page.locator("#legacyEdit").getAttribute("href"),/pinned=1/);
   await page.locator("#name").fill("Studio teszt");await page.locator("#origin").fill("Otthon");await page.locator("#destination").fill("Bécsi út");
