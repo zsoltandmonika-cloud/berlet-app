@@ -351,7 +351,7 @@ async function checkCompact(browser,base){
      assert.ok(hit,"moved boarding/alighting button remains clickable");
      const baseline=await page.evaluate(()=>{
       const q=s=>document.querySelector(s),snapshot=()=>Object.fromEntries([".fg-sm-pair",".fg-sm-destination",".fg-sm-vehicle",".fg-sm-destination .fg-sm-art",".fg-sm-vehicle .fg-sm-art",".fg-sm-pill",".fg-sm-action-slot",".fg-sm-summary"].map(s=>{const e=q(s),r=e.getBoundingClientRect(),c=getComputedStyle(e);return [s,{x:r.x,y:r.y,w:r.width,h:r.height,font:c.fontSize,bg:c.backgroundImage}]}));
-      const sheet=q("#guardian-smart-match-symmetric-v1").sheet,indices=[...sheet.cssRules].map((r,i)=>[r,i]).filter(([r])=>r.selectorText&&((r.selectorText.includes(".fg-sm-pair > .fg-sm-destination")&&(r.style.order==="-1"||r.style.borderRightWidth==="1px"))||(r.selectorText.includes('.fg-sm-symmetric-v1[data-action="on"] .fg-sm-action-slot')&&r.style.order==="-1"))).map(([r,i])=>({i,css:r.cssText}));
+      const sheet=q("#guardian-smart-match-symmetric-v1").sheet,indices=[...sheet.cssRules].map((r,i)=>[r,i]).filter(([r])=>{if(!r.selectorText||!r.style)return false;const sel=r.selectorText.replace(/\s*>\s*/g,">");return (sel==="#guardianSmartMatchMicroV1 .fg-sm-pair>.fg-sm-destination"&&(r.style.order==="-1"||r.style.getPropertyValue("border-right")!==""))||(sel==='#guardianSmartMatchMicroV1 .fg-sm-symmetric-v1[data-action="on"] .fg-sm-action-slot'&&r.style.order==="-1")}).map(([r,i])=>({i,css:r.cssText}));
       const actual=snapshot();
       for(const {i} of [...indices].reverse())sheet.deleteRule(i);
       const old=snapshot();
