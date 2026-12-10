@@ -17,4 +17,6 @@ jobs:
         with:
           node-version: '22'
       - run: node --check healthhub/guardian/smart-match-studio/schema-core-v1.mjs
-      - run: node --test healthhub/tests/smart-match-studio-schema-core.test.mjs
+      - run: node --check healthhub/guardian/smart-match-studio/schema-service-v1.mjs
+      - run: node --check healthhub/guardian/smart-match-studio/schema-library-v1.mjs
+      - run: node --test healthhub/tests/smart-match-studio-*.test.mjs
