@@ -90,7 +90,7 @@ function options(data,date,cfg=DEFAULT,clock=Date.now()){
      nextStop:data.stops[events[i+1][0]]?.[0]||"",
      arriveAtDestinationMs:destinationEvent?wallEpoch(date,destinationEvent[1]/60):null});
    }
-   if(boardingOptions.length)targets.push({line,mode,headsign,boardingOptions});
+   if(boardingOptions.length)targets.push({line,mode,headsign,floor,boardingOptions});
   }
   if(feedLines.has(line)&&(!cfg.feederHeadsign||clean(headsign).includes(clean(cfg.feederHeadsign)))){
    for(let i=0;i<events.length-1;i++){
@@ -143,7 +143,7 @@ function options(data,date,cfg=DEFAULT,clock=Date.now()){
   ...(cfg.elasticInputs===true?{elasticFeeders:feeders.flatMap(f=>[...boarding].flatMap(boardingId=>{
    const meters=dist(data.stops[f.endId],data.stops[boardingId]);
    return meters<=cfg.maxTransferMeters?[{...f,boardingId,transferMeters:meters,transferWalkMin:Math.max(cfg.transferWalkMin,Math.ceil(meters*1.4/65))}]:[];
-  })),elasticOnward:cfg.targetRoute==="17"?{feeders,targets:targets.flatMap(t=>t.boardingOptions.map(b=>({...b,line:t.line}))),stops:data.stops}:null}: {})};
+  })),elasticOnward:cfg.targetRoute==="17"?{feeders,targets:targets.flatMap(t=>t.boardingOptions.map(b=>({...b,line:t.line,floor:t.floor}))),stops:data.stops}:null}: {})};
 }
 /* A bus-first, full-service-day timetable for the exact 260 stop and direction.
  * This is INDEPENDENT of which tram connections pass the user's constraints.

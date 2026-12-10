@@ -166,6 +166,8 @@ async function check(browser,base,device){
   // Exercise native controller separately with the manually confirmed record.
   const saved=await page.evaluate(k=>JSON.parse(sessionStorage.getItem(k)),KEY);
   assert.equal(saved.vehicleId,"fixture-bus");
+  // Verify captured fallback with the public feed explicitly unavailable.
+  await context.route("**/bkk-feed-client-v1106.mjs",r=>r.abort());
   await page.goto(url+"?fixture=native");
   const pin=page.locator("#hhSmartMatchPinV1");
   await page.waitForFunction(()=>document.getElementById("hhSmartMatchPinV1")?.dataset.boardingLock==="exact-departure");
@@ -194,6 +196,51 @@ async function check(browser,base,device){
   await button.click();
   assert.equal(await page.evaluate(()=>sessionStorage.getItem("hh-smart-match-work-transfer-v1:m")),null);
   console.log("WORKBOUND-NEXT-LEG-PASS",device);
+  // Deterministic production controller, real GTFS matcher, synthetic public data.
+  await context.unroute("**/bkk-feed-client-v1106.mjs");
+  const ev=(id,h,m)=>[id,(h*60+m)*60,(h*60+m)*60];
+  const feed={schema:"sh9.bkk.gtfs/1",source:"BKK Zrt., CC BY 4.0",sourceUrl:"https://bkk.hu/gtfs/budapest_gtfs.zip",license:"CC-BY-4.0",coverage:"stop-to-stop",live:false,feedStart:"2026-12-01",feedEnd:"2026-12-31",generatedAt:new Date(epoch).toISOString(),routes:["17","19","41","260"],stops:{
+   "007881":["Citronella utca",47.5611,19.025],b:["Bécsi út / Vörösvári út",47.541,19.035],p:["Bécsi út / Vörösvári út",47.54105,19.035],d:["Óbudai rendelőintézet",47.535,19.030],k:["Kolosy tér",47.52693,19.03802]
+  },services:{s:{start:"2026-12-01",end:"2026-12-31",days:[1,1,1,1,1,1,1],exceptions:{}}},trips:[
+   ["260","s","Óbudai rendelőintézet",[ev("007881",7,47),ev("b",8,0),ev("d",8,5)],"bus"],
+   ["17","s","Savoya Park",[ev("p",8,10),ev("k",8,18)],"tram"],
+   ["19","s","Kelenföld vasútállomás",[ev("p",8,15),ev("k",8,23)],"tram"],
+   ["41","s","Kamaraerdei Ifjúsági Park",[ev("p",8,22),ev("k",8,30)],"tram"],
+   ["17","s","Bécsi út / Vörösvári út",[ev("k",8,0),ev("p",8,10)],"tram"]
+  ],tripAccessibility:[0,1,2,2,1]};
+  await context.route("**/bkk-feed-client-v1106.mjs",r=>r.fulfill({contentType:"text/javascript",body:"export async function readOfficialSnapshot(){return "+JSON.stringify({data:feed,manifest:{fixture:true}})+"}"}));
+  await page.evaluate(({key,record})=>sessionStorage.setItem(key,JSON.stringify(record)),{key:KEY,record:saved});
+  await page.goto(url+"?fixture=native");
+  await page.waitForFunction(()=>document.getElementById("hhSmartMatchPinV1")?.dataset.nextVehicleTime==="08:10");
+  assert.equal(await pin.getAttribute("data-next-vehicle-line"),"17");
+  assert.equal(await page.locator(".hh-smm-tram-v3").getAttribute("data-line"),"17");
+  await page.evaluate(()=>{window.__clock=Date.parse("2026-12-09T07:12:00Z");window.dispatchEvent(new Event("hh-smart-match-predictions-updated-v1"))});
+  await page.waitForFunction(()=>document.getElementById("hhSmartMatchPinV1")?.dataset.nextVehicleLine==="19");
+  await page.evaluate(()=>{
+   const generatedAt=new Date(Date.now()).toISOString();
+   window.HH_BKK_SMART_MATCH_SNAPSHOT_V1={schemaVersion:1,source:"BKK Zrt., CC BY 4.0",generatedAt,rows:[
+    {routeKey:"tram:19",stopId:"p",scheduledMs:Date.parse("2026-12-09T07:15:00Z"),predictedMs:Date.parse("2026-12-09T07:25:00Z"),delaySeconds:600,asOf:generatedAt},
+    {routeKey:"tram:41",stopId:"p",scheduledMs:Date.parse("2026-12-09T07:22:00Z"),predictedMs:Date.parse("2026-12-09T07:21:00Z"),delaySeconds:-60,asOf:generatedAt}
+   ]};window.dispatchEvent(new Event("hh-smart-match-predictions-updated-v1"));
+  });
+  await page.waitForFunction(()=>document.getElementById("hhSmartMatchPinV1")?.dataset.nextVehicleLine==="41");
+  assert.equal(await pin.getAttribute("data-next-vehicle-time"),"08:21");
+  assert.equal(await pin.getAttribute("data-onward-source"),"live");
+  assert.equal(await page.locator(".hh-smm-tram-v3").getAttribute("data-line"),"41");
+  assert.equal(await page.locator(".fg-sm-rag").textContent(),"Élő");
+  assert.equal(await button.getAttribute("data-vehicle-mode"),"bus");
+  assert.equal(await button.locator(".fg-sm-action-label").textContent(),"Leszállás");
+  assert.deepEqual(await page.evaluate(k=>JSON.parse(sessionStorage.getItem(k)),KEY),saved);
+  await page.evaluate(()=>{window.__clock+=120000;window.dispatchEvent(new Event("hh-smart-match-predictions-updated-v1"))});
+  await page.waitForFunction(()=>document.getElementById("hhSmartMatchPinV1")?.dataset.nextVehicleLine==="41"&&document.getElementById("hhSmartMatchPinV1")?.dataset.onwardSource==="schedule");
+  await button.click();
+  await page.waitForFunction(()=>document.getElementById("hhSmartMatchPinV1")?.dataset.boardingLock==="");
+  assert.equal(await pin.getAttribute("data-next-vehicle-line"),"41");
+  assert.equal(await button.locator(".fg-sm-action-label").textContent(),"Felszállás");
+  await button.click();
+  assert.equal(await page.evaluate(k=>JSON.parse(sessionStorage.getItem(k)).line,KEY),"41");
+  await button.click();
+  console.log("DYNAMIC-NEXT-LEG-PASS",device,"17 → 19 → 41, fresh prediction, stale fallback, exact boarded bus, manual alight/reboard");
   await page.goto(url+"?boardingPreview=0&fixture=native");
   await page.locator("#hhSmartMatchPinV1").waitFor();
   assert.equal(await button.count(),0,"rollback suppresses normal-page UI");

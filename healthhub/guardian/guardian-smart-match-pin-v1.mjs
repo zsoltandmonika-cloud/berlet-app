@@ -10,13 +10,14 @@ const Z_STORAGE="sh9-smart-match-templates-v1-z";
 const Z_ACTIVE="sh9-smart-match-active-pin-v1-z";
 const CITRONELLA_DEFAULT_APPLIED="hh-smart-match-citronella-default-v2-m";
 const FULL="/berlet-app/healthhub/guardian/smart-260-connect/";
-import {HOME as MONIKA_DEFAULT,DEFAULT as OFFICE_TO_HOME,REVERSE as HOME_TO_OFFICE,compute,bus260DirectionForTemplate,full260Timetable,pair260Connections} from "./smart-260-connect/core.mjs?v=20261209-floor";
+import {HOME as MONIKA_DEFAULT,DEFAULT as OFFICE_TO_HOME,REVERSE as HOME_TO_OFFICE,compute,bus260DirectionForTemplate,full260Timetable,pair260Connections} from "./smart-260-connect/core.mjs?v=20261210-dynamic-connection";
 import {chooseLocation,routePair} from "./guardian-smart-location-family-v2.mjs?v=1";
 import {readDepartureFocus,focusKey} from "./smart-match-departure-focus-v1.mjs?v=1";
 import {selectSmartMatchDeparture} from "./smart-match-departure-retention-v1.mjs?v=6-elastic-guard";
 import {matchElasticPrediction} from "./smart-match-elastic-timing-v1.mjs?v=1";
-import {dist} from "./smart-260-connect/core.mjs?v=20261209-floor";
+import {dist} from "./smart-260-connect/core.mjs?v=20261210-dynamic-connection";
 import {BOARDING_KEY,readConfirmedLeg,boardingGraceCandidate,followingLeg,selectKolosyBoarding} from "./smart-match-boarding-lock-v1.mjs?v=4";
+import {isWorkboundBus,selectWorkboundOnward,selectHomeboundOnward} from "./smart-match-dynamic-connection-v1.mjs?v=1";
 const HOST_ID="hhSmartMatchPinV1";
 const TRANSFER_KEY="hh-smart-match-transfer-v1:m";
 const WORK_TRANSFER_KEY="hh-smart-match-work-transfer-v1:m";
@@ -76,22 +77,28 @@ function busTransferActive(){
  if(lock)return isHomeboundTram(lock);
  try{const x=JSON.parse(sessionStorage.getItem(TRANSFER_KEY)||"null"),now=Date.now();return x?.profile==="m"&&x.routeId==="monika-260"&&Number.isSafeInteger(x.at)&&x.at<=now&&now-x.at<4*3600000}catch(_){return false}
 }
-// Workbound onward leg is the captured, still-future timetable match, not a live tram prediction.
+// A confirmed bus remains locked; its following tram is recomputed from the same route.
 function workboundFollowing(lock){
- return lock?.profile==="m"&&lock.routeId==="monika-home-to-office"&&lock.mode==="bus"&&lock.line==="260"&&lock.following?.mode==="tram"&&["17","19","41"].includes(lock.following.line)?lock.following:null;
+ if(!isWorkboundBus(lock))return null;
+ const now=Date.now();
+ if(state.item?.id==="monika-home-to-office"&&state.loaded)
+  return selectWorkboundOnward(lock,state.elasticInputs.values(),state.item,liveSnapshot(),now,dist);
+ // During feed loading/outage only the still-future captured timetable match is available.
+ const x=lock.following;
+ return x?.mode==="tram"&&["17","19","41"].includes(x.line)&&x.ms>=now?{...x,source:"schedule"}:null;
 }
 function workTransfer(){
  if(!boardingPilot||activeProfile()!=="monika"||document.documentElement.dataset.shoQuietLuxury!=="on")return null;
  const lock=activeBoardingLock();
- if(lock)return workboundFollowing(lock)?lock:null;
+ if(lock)return isWorkboundBus(lock)?lock:null;
  try{
   const x=readConfirmedLeg(JSON.parse(sessionStorage.getItem(WORK_TRANSFER_KEY)||"null"),"m",Date.now());
-  return workboundFollowing(x)?x:null;
+  return isWorkboundBus(x)?x:null;
  }catch(_){return null}
 }
 function renderBoardingLock(){
  const lock=activeBoardingLock();
- if((!lock&&!workTransfer())||isHomeboundTram(lock))return false;
+ if(!lock||isHomeboundTram(lock)||isWorkboundBus(lock))return false;
  setView({status:"ready"});
  return true;
 }
@@ -156,6 +163,7 @@ function readPin(){
    localStorage.setItem(CITRONELLA_DEFAULT_APPLIED,"1");
   }
   if(busTransferActive())return items.find(x=>x.id==="monika-260")||OFFICE_TO_HOME;
+  if(workTransfer())return items.find(x=>x.id==="monika-home-to-office")||HOME_TO_OFFICE;
   const pair=routePair(active);
   const desired=state.autoEnabled&&state.autoPair===pair?state.autoId:null;
   if(desired){
@@ -361,12 +369,13 @@ function setView({time,note,title,status,link,urgency="unknown",busStopId=null,b
  const lock=activeBoardingLock();
  const work=workTransfer(),followTram=workboundFollowing(work);
  const followBus=busTransferActive()&&state.item?.id==="monika-260"&&status==="ready"&&next?.mode==="bus"&&next.line==="260"&&Number.isSafeInteger(next.ms)&&!!busStopId&&Number.isSafeInteger(busDeparture);
- card.dataset.transferStage=followBus?"bus":followTram?"tram":"";
+ card.dataset.transferStage=followBus?"bus":followTram?"tram":work?"tram-wait":"";
+ card.dataset.onwardSource=followTram?.source||"";
  card.dataset.boardingLock=lock?(followBus&&isHomeboundTram(lock)?"manual-tram-follow":lock.exact?"exact-departure":"manual-leg"):"";
  if(lock&&!followBus){
   time=lock.time;status="ready";urgency="unknown";elastic=null;
   next={mode:lock.mode,line:lock.line,ms:lock.departMs,floor:lock.floor};
-  following=lock.following;
+  following=work?null:lock.following;
   busStopId=lock.busStopId;busDeparture=lock.busScheduledMs;identity=lock;
   note=({bus:"Buszon vagy",tram:"Villamoson vagy",hev:"HÉV-en vagy"})[lock.mode];
   title="Smart Match · "+note+" · "+lock.line+" · manuális megerősítés";
@@ -379,11 +388,15 @@ function setView({time,note,title,status,link,urgency="unknown",busStopId=null,b
   // Keep the exact boarded bus identity while the recommendation points to the onward tram.
   status="ready";next=followTram;following=null;urgency="unknown";elastic=null;
   time=clock(followTram.ms);note=lock?"Buszon vagy · következő villamos":"Következő villamos";
-  title="Smart Match · Home - Work · "+followTram.line+" · "+time+" · rögzített menetrendi csatlakozás, nem élő adat";
+  title="Smart Match · Home - Work · "+followTram.line+" · "+time+(followTram.source==="live"?" · BKK élő indulási becslés":" · BKK menetrend, nem élő adat")+" · becsült csatlakozás";
   link=FULL+"?profile=m&pinned=1&id=monika-home-to-office";
   card.dataset.temporaryPin="off";
   if(!lock){busStopId=null;busDeparture=null;identity=null;}
   const label=card.querySelector(".hh-smart-match-pin-label");if(label)label.textContent="🚌 260 · CITRONELLA";
+ }
+ if(work&&!followTram&&!lock){
+  status="empty";next=null;following=null;elastic=null;time="–:–";note="Nincs igazolt következő villamos";
+  title="Smart Match · Home - Work · "+note;link=FULL+"?profile=m&pinned=1&id=monika-home-to-office";
  }
  card.dataset.state=status||"idle";
  card.dataset.nextVehicleMode=status==="ready"&&next?next.mode:"";
@@ -504,10 +517,15 @@ function commuteTiming(entry,selection,snapshot,now){
 }
 function renderClock(){
  if(renderBoardingLock())return;
+ if(workTransfer()){
+  setView({status:"ready"});
+  if(state.loaded&&budapestDay(Date.now())!==state.day)refresh({force:true});
+  return;
+ }
  if(document.documentElement.dataset.shoQuietLuxury==='on'&&state.item&&state.item.profile!==activeProfile()){
   const p=activeProfile()==='monika'?'m':'z';setView({time:'…',note:'Profilváltás · menetrend ellenőrzése',status:'loading',title:'Smart Match · profilváltás',link:FULL+'?profile='+p});return;
  }
- if(!busTransferActive()&&renderTemporaryDeparture())return;
+ if(!busTransferActive()&&!workTransfer()&&renderTemporaryDeparture())return;
  const card=document.getElementById(HOST_ID);
  const wasManual=card?.dataset.temporaryPin==="on";
  if(card){
@@ -532,7 +550,9 @@ function renderClock(){
  // at the selected stop, even if no short tram connection is possible.
  const snapshot=liveSnapshot();
  const scope=activeProfile()+":"+state.id;
- const selection=selectSmartMatchDeparture(state.entries,now,scope,state.retainedDeparture,snapshot);
+ const transferBus=busTransferActive()&&state.item.id==="monika-260";
+ const onwardBus=transferBus?selectHomeboundOnward(state.entries,state.elasticInputs.values(),state.item,activeBoardingLock(),snapshot,now):null;
+ const selection=transferBus?(onwardBus?{...selectSmartMatchDeparture([onwardBus],now,scope,null,snapshot),entry:onwardBus}:{entry:null,memory:null}):selectSmartMatchDeparture(state.entries,now,scope,state.retainedDeparture,snapshot);
  state.retainedDeparture=selection.memory;
  const future=selection.entry;
  const link=currentLink(state.item);
@@ -609,7 +629,7 @@ async function updateSchedule({force=false}={}){
  if(!state.item||state.loading||!state.visible)return;
  // Avoid redundant BKK fetches while a verified timetable departure is
  // temporarily held on every Smart Match display.
- if(!busTransferActive()&&renderTemporaryDeparture())return;
+ if(!busTransferActive()&&!workTransfer()&&renderTemporaryDeparture())return;
  // Save-only profile card: tram 1 is outside the current verified GTFS pilot.
  // The goal 13:40 is a desired arrival, not an actual bus/tram departure or ETA.
  if(state.item.targetRoute==="tram:1"||
@@ -724,7 +744,7 @@ function refresh({force=false}={}){
   setView({time:"…",note:"⇄ "+stageText(item)+" · menetrend ellenőrzése",
    status:"loading",title:"Smart Match · "+stageText(item),link:currentLink(item)});
  }
- if(!busTransferActive()&&renderTemporaryDeparture())return;
+ if(!busTransferActive()&&!workTransfer()&&renderTemporaryDeparture())return;
  if(change||force)updateSchedule({force:true});
  else renderClock();
 }
