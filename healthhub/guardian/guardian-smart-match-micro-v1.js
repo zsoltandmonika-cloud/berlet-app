@@ -20,7 +20,7 @@
   if(!enabled||type!=="reload"||!["m","z"].includes(profile)||w.__hhSmartMatchReloadResetV1)return;
   w.__hhSmartMatchReloadResetV1=true;
   try{
-   const keys=["hh-smart-match-boarding-pilot-v1:"+profile,...(profile==="m"?["hh-smart-match-transfer-v1:m","hh-smart-match-work-transfer-v1:m"]:[])];
+   const keys=["hh-smart-match-boarding-pilot-v1:"+profile,"hh-smart-match-family-stage-v1:"+profile,...(profile==="m"?["hh-smart-match-transfer-v1:m","hh-smart-match-work-transfer-v1:m"]:[])];
    const hadJourney=keys.some(key=>w.sessionStorage.getItem(key)!==null);
    for(const key of keys)w.sessionStorage.removeItem(key);
    if(hadJourney)w.localStorage.removeItem("sh9-smart-match-departure-focus-v1-"+profile);
@@ -28,6 +28,8 @@
  }
  resetJourneyOnReload();
  function commuteTitle(profile,routeId,fallback){
+ if((profile==="m"&&routeId==="family-home-to-david-anna")||(profile==="z"&&routeId==="zsolt-home-to-david-anna"))return "Home - Dávid & Anna";
+ if((profile==="m"&&routeId==="family-david-anna-to-home")||(profile==="z"&&routeId==="zsolt-david-anna-to-home"))return "Dávid & Anna - Home";
  if(profile==="m"){
   if(routeId==="monika-260")return "Work - Home";
   if(routeId==="monika-home-to-office"||routeId==="home-citronella-260")return "Home - Work";
@@ -224,7 +226,8 @@
    const routeId=new URL(display.href,w.location.href).searchParams.get("id");
    const homeStart=["monika-home-to-office","home-citronella-260"].includes(routeId)&&mode==="bus"&&tramLine.textContent==="260";
    const officeStart=routeId==="monika-260"&&mode==="tram"&&["17","19","41"].includes(tramLine.textContent);
-   const fixedOrigin=root.dataset.guardianProfile==="m"&&!onboard&&!display.dataset.transferStage&&(homeStart||officeStart);
+   const familyFirst=!!display.dataset.familyRoute&&display.dataset.familyStage==="0";
+   const fixedOrigin=!onboard&&!display.dataset.transferStage&&(familyFirst||(root.dataset.guardianProfile==="m"&&(homeStart||officeStart)));
    let originClock=time.textContent,originLabel=departureLabel.textContent;
    if(fixedOrigin){
     const [h,m]=tramTime.textContent.split(":").map(Number),minutes=h*60+m-10;
@@ -238,13 +241,17 @@
      originClock=clockFmt.format(new Date(ms-600000));
      tomorrow=fmt.format(new Date(ms-600000))!==fmt.format(new Date(Date.now()))&&ms-600000>Date.now();
     }
-    originLabel=(tomorrow?"Holnap · ":"")+(homeStart?"Otthonról":"Irodából");
+    originLabel=(tomorrow?"Holnap · ":"")+(familyFirst?(routeId.includes("home-to-david-anna")?"Otthonról":"Dávidéktól"):homeStart?"Otthonról":"Irodából");
    }
    const originTime=fixedOrigin||(!departureLabel.hidden&&/^(?:[01]?[0-9]|2[0-3]):[0-5][0-9]$/.test(originClock));
    const followingTime=display.dataset.followingTime,followingLine=display.dataset.followingLine;
    sq(".fg-sm-destination .fg-sm-data strong").textContent=nextBus||nextTram?"":onboard?(followingTime||"–:–"):originTime?originClock:"–:–";
    sq(".fg-sm-destination .fg-sm-data span").textContent=nextTram?(onboard?"Buszon vagy":"Következő járat"):nextBus?(onboard?"Villamoson vagy":"Következő járat"):onboard?(followingLine?"Következő: "+followingLine:"Nincs ismert csatlakozás"):originTime?originLabel:destination;
    const originCaption=sq(".fg-sm-destination .fg-sm-data span");
+   if(display.dataset.familyRoute&&display.dataset.familyStage!=="0"){
+    sq(".fg-sm-destination .fg-sm-data strong").textContent="";
+    originCaption.textContent=onboard?(display.dataset.familyOnboardMode==="bus"?"Buszon vagy":"Villamoson vagy"):"Következő járat";
+   }
    const namedOffice=destinationArt.dataset.kind==="office"&&destinationArt.title==="Bécsi Corner Irodaház"&&!onboard&&!nextBus&&!nextTram;
    if(namedOffice){
     originCaption.dataset.buildingName="on";
@@ -304,7 +311,7 @@
  return {mode:x.mode,line:x.line,ms:x.ms};
 }
   function validLine(mode,line){
-   return typeof line==="string"&&(/^[0-9]{1,3}[A-Z]?$/.test(line)||(mode==="hev"&&/^H[0-9]{1,2}$/.test(line)));
+   return typeof line==="string"&&(/^[0-9]{1,3}[A-Z]?$/.test(line)||(mode==="tram"&&line==="4-6")||(mode==="hev"&&/^H[0-9]{1,2}$/.test(line)));
   }
   function validBoarding(x,profile,now){
    return !!(x&&["m","z"].includes(profile)&&x.profile===profile&&
@@ -394,6 +401,15 @@
    boarding.addEventListener("click",e=>{
     e.preventDefault();e.stopPropagation();
     const profile=d.documentElement.dataset.guardianProfile;
+    const source=d.getElementById(SOURCE);
+    if(source?.dataset.familyRoute){
+     if(boarding.hidden||boarding.disabled)return;
+     w.dispatchEvent(new CustomEvent("hh-smart-match-family-action-v1",{detail:{
+      routeId:source.dataset.familyRoute,stage:Number(source.dataset.familyStage),onboard:source.dataset.familyOnboard==="on",epoch:Number(source.dataset.nextVehicleEpoch)
+     }}));
+     try{w.navigator.vibrate?.([20,25,40])}catch(_){}
+     return;
+    }
     const active=readBoarding(profile);
     if(active){
      rememberTransfer(active);
@@ -443,7 +459,11 @@
    const source=d.getElementById(SOURCE);
    const profile=d.documentElement.dataset.guardianProfile;
    const qlOn=d.documentElement.dataset.shoQuietLuxury==="on";
-   const engaged=qlOn?readBoarding(profile):null;
+   const familyId=source?.dataset.familyRoute||"";
+   const family=qlOn&&((profile==="m"&&["family-home-to-david-anna","family-david-anna-to-home"].includes(familyId))||(profile==="z"&&["zsolt-home-to-david-anna","zsolt-david-anna-to-home"].includes(familyId)));
+   const engaged=family?(source.dataset.familyOnboard==="on"?{mode:source.dataset.familyOnboardMode,line:source.dataset.familyOnboardLine}:null):qlOn?readBoarding(profile):null;
+   if(family){display.dataset.familyRoute=source.dataset.familyRoute;display.dataset.familyStage=source.dataset.familyStage;display.dataset.familyOnboardMode=source.dataset.familyOnboardMode;}
+   else{delete display.dataset.familyRoute;delete display.dataset.familyStage;delete display.dataset.familyOnboardMode;}
    boardingCandidate=null;delete display.dataset.transferStage;delete display.dataset.boardingEngaged;delete display.dataset.followingLine;delete display.dataset.followingTime;delete display.dataset.onwardSource;
    if(!source){paintDestinationArt(null,null);display.dataset.sourceMissing="on";reverse.hidden=true;tram.hidden=true;delete tram.dataset.vehicleMode;paintBoarding(null,engaged);showEngagedPreview(engaged);syncLayout();return;}
    delete display.dataset.sourceMissing;
@@ -498,7 +518,7 @@
    const reserve=ql&&promote;
    const mode=source.dataset.nextVehicleMode||"",nextLine=source.dataset.nextVehicleLine||"",nextTime=source.dataset.nextVehicleTime||"";
    const nextReady=ql&&valid&&sameProfile&&["bus","tram","hev","subway","rail","trolleybus"].includes(mode)&&validLine(mode,nextLine)&&/^(?:[01]?[0-9]|2[0-3]):[0-5][0-9]$/.test(nextTime);
-   if(boarding&&!source.dataset.boardingLock&&nextReady&&Object.prototype.hasOwnProperty.call(boardingNames,mode)&&routeId&&/^[\w-]{1,90}$/.test(routeId)){
+   if(boarding&&!source.dataset.boardingLock&&(!family||source.dataset.familyNext==="on")&&nextReady&&Object.prototype.hasOwnProperty.call(boardingNames,mode)&&routeId&&/^[\w-]{1,90}$/.test(routeId)){
     const departMs=Number(source.dataset.nextVehicleEpoch);
     if(source.dataset.nextVehicleEpoch&&Number.isSafeInteger(departMs)&&Math.abs(departMs-Date.now())<4*3600000)
      boardingCandidate={profile:expected,mode,line:nextLine,time:nextTime,departMs,routeId,routeTitle:route.textContent,floor:mode==="tram"&&["low","high"].includes(source.dataset.nextVehicleFloor)?source.dataset.nextVehicleFloor:null,
@@ -552,7 +572,18 @@
     "Aktuális Smart Match "+(isRouteLink?"útvonal":"főoldal")+" megnyitása · "+route.textContent+" · "+(promote?departureLabel.textContent+" "+time.textContent+" · 260-as busz indulása "+candidate:"menetrend szerinti indulás "+candidate)+" · "+urgencyText:
     "Aktuális Smart Match "+(isRouteLink?"útvonal":"főoldal")+" megnyitása");
    const followingBus=sameProfile&&expected==="m"&&routeId==="monika-260"&&nextReady&&mode==="bus"&&nextLine==="260"&&source.dataset.transferStage==="bus"&&(!engaged||homeboundTram(engaged));
-   if(followingBus){
+   if(family&&sameProfile&&routeId===source.dataset.familyRoute){
+    if(engaged){display.dataset.boardingEngaged="on";reverse.disabled=true;}
+    if(source.dataset.familyStage!=="0"&&source.dataset.familyNext==="on")display.dataset.transferStage=mode==="bus"?"bus":"tram";
+    display.dataset.onwardSource=source.dataset.onwardSource||"";
+    if(nextReady&&source.dataset.familyStage!=="0"){
+     statusPill.hidden=false;statusPill.textContent=engaged&&source.dataset.familyNext!=="on"?boardingStatus[engaged.mode]:source.dataset.onwardSource==="live"?"Élő":"Menetrend";
+     display.dataset.urgency="unknown";
+    }
+    display.querySelector(".hh-smm-source-v2").textContent=source.dataset.onwardSource==="live"?"BKK ÉLŐ":"BKK MENETREND";
+    display.title=source.title;display.setAttribute("aria-label",display.title);
+    if(!nextReady&&source.dataset.familyStage==="3"&&!engaged){note.textContent="Járműszakaszok teljesítve";route.textContent=commuteTitle(expected,routeId,routeLabel);}
+   }else if(followingBus){
     display.dataset.transferStage="bus";
     statusPill.hidden=false;statusPill.textContent=busStatus(source);
     if(!live)display.dataset.urgency="unknown";
@@ -580,7 +611,7 @@
    if(mirror)mirror.disconnect();
    observed=source;
    mirror=new MutationObserver(update);
-   mirror.observe(source,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["data-state","href","data-temporary-pin","data-urgency","data-elastic","data-elastic-source","data-elastic-delay","data-quick-reverse-id","data-quick-reverse-title","data-next-vehicle-mode","data-next-vehicle-floor","data-onward-source","data-next-vehicle-line","data-next-vehicle-time","data-next-vehicle-epoch","data-following-vehicle-mode","data-following-vehicle-line","data-following-vehicle-epoch","data-boarding-lock","data-transfer-stage","data-bus-stop-id","data-bus-departure","data-bus-trip-id","data-bus-vehicle-id"]});
+   mirror.observe(source,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["data-state","href","data-family-route","data-family-stage","data-family-onboard","data-family-onboard-mode","data-family-onboard-line","data-family-next","data-temporary-pin","data-urgency","data-elastic","data-elastic-source","data-elastic-delay","data-quick-reverse-id","data-quick-reverse-title","data-next-vehicle-mode","data-next-vehicle-floor","data-onward-source","data-next-vehicle-line","data-next-vehicle-time","data-next-vehicle-epoch","data-following-vehicle-mode","data-following-vehicle-line","data-following-vehicle-epoch","data-boarding-lock","data-transfer-stage","data-bus-stop-id","data-bus-departure","data-bus-trip-id","data-bus-vehicle-id"]});
    update();
    return true;
   }

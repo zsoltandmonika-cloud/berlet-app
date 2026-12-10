@@ -22,7 +22,7 @@ const productionHead=main.slice(0,main.indexOf("</head>")).match(/<link\b[^>]*re
 const compactFixture=()=>'<html lang="hu" data-smart-match-boarding="on" data-guardian-profile="m" data-sho-quiet-luxury="on" data-sho-theme-scope="familyGuard" data-ql-family-ready="on" data-hh-device-pack-live-v1056="on"><head><meta name="viewport" content="width=device-width,initial-scale=1"><base href="'+basePath+'">'+productionHead+'</head><body><div class="shell" data-hh-skin="lena-premium" data-space-role="shell"><main><section class="intro guardian-hero" data-space-role="support"><div id="guardianTrioV845" class="hh-guardian-trio-v845"><div id="guardianDevicePackLogoV1054" data-live-logo-v1056="ready"><div id="qlGuardianBrand">Family Guard</div></div></div></section><section id="hhTransitPanel"><a id="hhSmartMatchPinV1"><small class="hh-smart-match-pin-label"></small><strong id="hhSmartMatchPinTimeV1"></strong><span id="hhSmartMatchPinNoteV1"></span></a></section></main></div><script defer src="guardian-smart-match-vehicle-art-v1.js"></script><script defer src="guardian-smart-match-destination-art-v1.js"></script><script defer src="guardian-smart-match-micro-v1.js"></script></body></html>';
 const server=http.createServer((req,res)=>{
  const u=new URL(req.url,"http://localhost");
- if(u.pathname===basePath+"tests/boarding-fixture"){res.writeHead(200,{"Content-Type":"text/html; charset=utf-8"});res.end(u.searchParams.get("fixture")==="compact"?compactFixture():fixture(u.searchParams.get("fixture")));return}
+ if(u.pathname===basePath+"tests/boarding-fixture"){res.writeHead(200,{"Content-Type":"text/html; charset=utf-8"});res.end((u.searchParams.get("fixture")==="compact"?compactFixture():fixture(u.searchParams.get("fixture"))).replace('data-guardian-profile="m"',u.searchParams.get("profile")==="z"?'data-guardian-profile="z"':'data-guardian-profile="m"'));return}
  if(!u.pathname.startsWith("/berlet-app/")){res.writeHead(404);res.end();return}
  const file=path.resolve(ROOT,decodeURIComponent(u.pathname.slice(12)));
  if(!file.startsWith(ROOT+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404);res.end();return}
@@ -311,6 +311,67 @@ async function check(browser,base,device){
   console.log("BOARDING-PILOT-BROWSER-PASS",device,"colors, confirm, undo, reload, profile isolation, native lock");
  }finally{await context.close()}
 }
+async function checkFamily(browser,base,device,profile){
+ const context=await browser.newContext({viewport:device==="mobile"?{width:412,height:915}:{width:1280,height:800},serviceWorkers:"block"});
+ await setup(context,base);
+ const ev=(id,h,m)=>[id,(h*60+m)*60,(h*60+m)*60];
+ const stops={h:["Citronella utca",47.56,19.02],b:["Bécsi út / Vörösvári út",47.54,19.03],m:["Margit híd, budai hídfő H",47.51,19.04],r:["Boráros tér H",47.48,19.06]};
+ const data={schema:"sh9.bkk.gtfs/1",source:"BKK Zrt., CC BY 4.0",sourceUrl:"https://bkk.hu/gtfs/budapest_gtfs.zip",license:"CC-BY-4.0",coverage:"stop-to-stop",live:false,feedStart:"2026-12-01",feedEnd:"2026-12-31",generatedAt:new Date(epoch).toISOString(),routes:["260","17","19","4","6"],stops,services:{s:{start:"2026-12-01",end:"2026-12-31",days:[1,1,1,1,1,1,1],exceptions:{}}},trips:[
+ ["260","s","city",[ev("h",7,48),ev("b",8,5)],"bus"],
+ ["260","s","home",[ev("b",7,55),ev("h",8,20)],"bus"],
+ ["17","s","quay",[ev("b",7,49),ev("m",8,5)],"tram"],
+ ["19","s","quay",[ev("b",7,52),ev("m",8,10)],"tram"],
+ ["19","s","north",[ev("m",7,51),ev("b",8,10)],"tram"],
+ ["4","s","south",[ev("m",7,50),ev("r",8,10)],"tram"],
+ ["6","s","north",[ev("r",7,48),ev("m",8,12)],"tram"]
+ ]};
+ const fulfill=r=>r.fulfill({contentType:"text/javascript",body:"export async function "+(r.request().url().includes("family-corridor")?"readFamily46":"readOfficialSnapshot")+"(){return "+JSON.stringify({data,manifest:{fixture:true}})+"}"});
+ await context.route("**/bkk-feed-client-v1106.mjs",fulfill);
+ await context.route("**/family-corridor-v2.mjs*",fulfill);
+ const page=await context.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));
+ const prefix=profile==="m"?"family":"zsolt",out=prefix+"-home-to-david-anna",back=prefix+"-david-anna-to-home",key="hh-smart-match-family-stage-v1:"+profile;
+ await context.addInitScript(({profile,out,back})=>{
+  const type=profile==="m"?"monika":"zsolt";
+  const items=[{id:out,reverseId:back,profile:type,title:"Home → Dávid & Anna",targetRoute:"4",multiLegDraft:true},{id:back,reverseId:out,profile:type,title:"Dávid & Anna → Home",targetRoute:"260",multiLegDraft:true}];
+  if(!localStorage.getItem("sh9-smart-match-templates-v1-"+profile)){
+   localStorage.setItem("sh9-smart-match-templates-v1-"+profile,JSON.stringify(items));
+   localStorage.setItem("sh9-smart-match-active-pin-v1-"+profile,out);
+  }
+  localStorage.setItem("sh9-smart-location-switch-v1-m","off");
+ },{profile,out,back});
+ const url=base+"healthhub/guardian/tests/boarding-fixture?fixture=native&profile="+profile;
+ const pin=page.locator("#hhSmartMatchPinV1"),button=page.locator("#qlSmartMatchBoardingPreviewV1");
+ const wait=async(line,stage,onboard)=>{await page.waitForFunction(({line,stage,onboard})=>{const e=document.getElementById("hhSmartMatchPinV1"),b=document.getElementById("qlSmartMatchBoardingPreviewV1");return e?.dataset.nextVehicleLine===line&&e.dataset.familyStage===String(stage)&&e.dataset.familyOnboard===(onboard?"on":"")&&b?.getAttribute("aria-pressed")===String(onboard)},{line,stage,onboard});};
+ try{
+  await page.goto(url);
+  await wait("260",0,false);
+  await button.click();await wait("17",1,true);
+  await page.evaluate(()=>{window.__clock+=3*60000;window.dispatchEvent(new Event("hh-smart-match-predictions-updated-v1"))});
+  await wait("19",1,true);
+  await button.click();await wait("19",1,false);
+  await button.click();await wait("4",2,true);
+  await button.click();await wait("4",2,false);
+  await button.click();await wait("4",3,true);
+  await button.click();
+  await page.waitForFunction(()=>{const e=document.getElementById("hhSmartMatchPinV1");return e?.dataset.familyStage==="3"&&e.dataset.familyOnboard===""&&e.dataset.nextVehicleLine===""});
+  assert.equal(await button.isVisible(),false);
+  await page.evaluate(()=>{window.__clock=Date.parse("2026-12-09T06:47:00Z");window.dispatchEvent(new Event("hh-smart-match-quick-reverse-v1"))});
+  await wait("6",0,false);
+  await button.click();await wait("19",1,true);
+  await button.click();await wait("19",1,false);
+  await button.click();await wait("260",2,true);
+  await button.click();await wait("260",2,false);
+  await button.click();await wait("260",3,true);
+  await button.click();
+  await page.waitForFunction(()=>document.getElementById("hhSmartMatchPinV1")?.dataset.familyNext==="");
+  await page.reload();await wait("6",0,false);
+  assert.equal(await page.evaluate(k=>sessionStorage.getItem(k),key),null);
+  await button.click();await wait("19",1,true);
+  await page.reload();await wait("6",0,false);
+  assert.deepEqual(errors,[]);
+  console.log("FAMILY-SINGLE-VEHICLE-PASS",device,profile,"both directions, immediate next, dynamic replacement, explicit reset");
+ }finally{await context.close()}
+}
 async function checkCompact(browser,base){
  for(const [width,height,touch=true] of [[412,915],[360,800],[1024,600],[1280,800],[960,450],[900,460,false],[1200,480],[800,1280],[768,1024]]){
   const portraitTablet=width>600&&height>width,heroHeight=portraitTablet?200:180,artHeight=portraitTablet?91:71;
@@ -476,6 +537,7 @@ async function checkCompact(browser,base){
  let browser;try{
   browser=await chromium.launch({executablePath:process.env.CHROME_PATH||undefined,headless:true,args:["--no-sandbox"]});
   for(const device of ["desktop","mobile"])await check(browser,base,device);
+  for(const device of ["desktop","mobile"])for(const profile of ["m","z"])await checkFamily(browser,base,device,profile);
   await checkCompact(browser,base);
  }finally{if(browser)await browser.close();server.close()}
 })().catch(e=>{console.error(e.stack||e);process.exitCode=1});
