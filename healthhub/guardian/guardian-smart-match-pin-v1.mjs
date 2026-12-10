@@ -28,6 +28,7 @@ const holder=document.getElementById("hhTransitPanel");
 const boardingParams=new URL(window.location.href).searchParams;
 const boardingPilot=boardingParams.get("boardingPreview")!=="0"&&boardingParams.get("sh9Transit")!=="1"&&
  (boardingParams.get("boardingPreview")==="1"||document.documentElement.dataset.smartMatchBoarding==="on");
+let familyCache=null,familyRequest=null;
 const state={item:null,id:null,entries:[],day:null,loaded:null,loading:false,visible:false,lastLoadAt:0,
  autoId:null,autoPair:null,autoSince:0,pendingZone:null,pendingAt:0,pendingFixTs:0,confirmedZone:null,
  autoEnabled:true,savedActive:undefined,retainedDeparture:null,elasticInputs:new Map()};
@@ -386,7 +387,7 @@ function setView({time,note,title,status,link,urgency="unknown",busStopId=null,b
  const work=family?null:workTransfer(),followTram=workboundFollowing(work);
  const followBus=!family&&busTransferActive()&&state.item?.id==="monika-260"&&status==="ready"&&next?.mode==="bus"&&next.line==="260"&&Number.isSafeInteger(next.ms)&&!!busStopId&&Number.isSafeInteger(busDeparture);
  card.dataset.transferStage=followBus?"bus":followTram?"tram":work?"tram-wait":"";
- card.dataset.onwardSource=followTram?.source||"";
+ card.dataset.onwardSource=family?.source||followTram?.source||"";
  card.dataset.boardingLock=lock?(followBus&&isHomeboundTram(lock)?"manual-tram-follow":lock.exact?"exact-departure":"manual-leg"):"";
  if(lock&&!followBus){
   time=lock.time;status="ready";urgency="unknown";elastic=null;
@@ -539,7 +540,6 @@ function commuteTiming(entry,selection,snapshot,now){
 }
 // Family departures reuse the existing source card and display, but never
 // run the commute connection matcher or pre-compute another vehicle stage.
-let familyCache=null,familyRequest=null;
 function familyEnabled(item){
  return boardingPilot&&document.documentElement.dataset.shoQuietLuxury==="on"&&item?.profile===activeProfile()&&!!familyRoute(item);
 }
@@ -560,15 +560,14 @@ function paintFamily(item,p,next,loading=false,error=false){
  const urgency=next&&p.stage===0?departureUrgency(now,next.ms-600000,0,next.ms):"unknown";
  setView({time:shown?clock(shown.ms):"–:–",note,status:shown?"ready":!leg?"inactive":loading?"loading":error?"error":"empty",
   title:"Smart Match · "+stageText(item)+" · "+note+(next?" · "+(next.source==="live"?"BKK élő becslés":"BKK menetrend, nem élő adat"):""),
-  link:currentLink(item),next:shown,urgency,family:{...p,next:!!next}});
- if(card)card.dataset.onwardSource=next?.source||"";
+  link:currentLink(item),next:shown,urgency,family:{...p,next:!!next,source:next?.source}});
 }
 function renderFamilyPin({force=false}={}){
  const item=state.item;if(!familyEnabled(item))return false;
  const now=Date.now(),p=readFamilyProgress(item),leg=familyLeg(item,p);
  if(!leg){paintFamily(item,p,null);return true}
  const scope=familyScope(item,p,now);
- if(familyCache?.scope===scope&&(!force||now-familyCache.at<4*3600000)){
+ if(familyCache?.scope===scope&&(!force||now-familyCache.at<(familyCache.error?30000:4*3600000))){
   paintFamily(item,p,nextFamilyVehicle(familyCache.rows,liveSnapshot(),now),false,familyCache.error);return true;
  }
  paintFamily(item,p,null,true);
