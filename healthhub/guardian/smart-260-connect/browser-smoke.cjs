@@ -363,7 +363,11 @@ async function smoke(browser,base,device){
   assert.equal(await page.locator("#transferStop").inputValue(),"Váradi utca");
   assert.equal(await page.locator("#boardStop").inputValue(),"Váradi utca");
   await page.locator("#pinEdit").click();
-  await page.waitForFunction(()=>!!document.body&&!document.body?.classList.contains("pinned"));
+  await page.waitForURL("**/smart-match-studio/**");
+  assert.equal(new URL(page.url()).searchParams.get("profile"),"m");
+  await page.locator("#legacyEdit").click();
+  await page.waitForURL("**/smart-260-connect/**");
+  await page.waitForFunction(()=>!!document.getElementById("templates")&&!document.body?.classList.contains("pinned"));
 
   await page.locator("#templates .template-chip").filter({hasText:"Citronella"}).click();
   await page.waitForFunction(()=>{
@@ -395,7 +399,11 @@ async function smoke(browser,base,device){
   await page.locator("#pinTemplateSelect").selectOption("home-citronella-260");
   await page.waitForFunction(()=>document.getElementById("kind")?.value==="walk");
   await page.locator("#pinEdit").click();
-  await page.waitForFunction(()=>!!document.body&&!document.body?.classList.contains("pinned"));
+  await page.waitForURL("**/smart-match-studio/**");
+  assert.equal(new URL(page.url()).searchParams.get("profile"),"m");
+  await page.locator("#legacyEdit").click();
+  await page.waitForURL("**/smart-260-connect/**");
+  await page.waitForFunction(()=>!!document.getElementById("templates")&&!document.body?.classList.contains("pinned"));
   await page.locator("#saveBtn").click();
   const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("sh9-smart-match-templates-v1-m")));
   assert.ok(Array.isArray(saved)&&saved.some(x=>x.id==="home-citronella-260"&&x.pinned),
@@ -949,8 +957,10 @@ async function dualProfileSmoke(browser,base,device){
   assert.doesNotMatch(interview.search,/pin=1/);
   assert.equal(interview.monikaPin,null);
   await page.locator("#pinEdit").click();
-  assert.equal(new URL(await page.url()).searchParams.get("profile"),"z",
-   "Edit link must retain Zsolt profile");
+  await page.waitForURL("**/smart-match-studio/**");
+  assert.equal(new URL(page.url()).searchParams.get("profile"),"z",
+   "Studio edit link must retain Zsolt profile");
+  assert.match(await page.locator("#legacyEdit").getAttribute("href"),/profile=z/);
   return {device,zsoltOwnTemplates:true,independentPins:true,reverse:true,
    monikaUnaffected:true,interviewOneClickPin:true,arrivalGoal:"13:40"};
  }finally{await context.close()}
