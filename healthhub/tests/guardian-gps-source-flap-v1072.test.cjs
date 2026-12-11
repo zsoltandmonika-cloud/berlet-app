@@ -69,6 +69,8 @@ test('v1072 map never flaps back to disputed coordinates and shows source confli
 test('v1072 warning is visible without changing GPS consent or map settings',()=>{
  const html=fs.readFileSync(path.join(__dirname,'../guardian/index.html'),'utf8');
  assert.match(html,/id="guardianGpsSourceConflictV1072"/);
- assert.match(html,/gpsSource=1072-conflict-lock/);
+ // Check the actual versioned controller binding, not a retired cache-bust token.
+ assert.match(html,/<script\b[^>]*\bdefer\b[^>]*\bsrc="\.\/guardian-profile-follow-v837\.js\?v=\d+[^"]*"[^>]*><\/script>/);
+ assert.match(html,/<p\b[^>]*\bid="guardianGpsSourceConflictV1072"[^>]*\brole="alert"[^>]*>/);
  assert.doesNotMatch(src,/navigator\.geolocation|watchPosition|getCurrentPosition|\.upsert\(|\.delete\(|\bsetItem\(/);
 });
