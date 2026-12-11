@@ -31,10 +31,14 @@ let privatePack=null,centralPack=null,selectedRouteId=returnId;
 function chosenPack(){return centralPack||privatePack}
 function syncPrivateHero(){const image=$("privateHero"),hero=$("routeHero"),src=chosenPack()?.images?.[hero.dataset.route];hero.dataset.private=String(!!src);image.hidden=!src;if(src){image.alt=$("heroTitle").textContent;image.src=src}else image.removeAttribute("src")}
 function showHero(id,title=""){selectedRouteId=id;const h=heroFor(id,title);$("routeHero").dataset.route=h.key;$("heroTitle").textContent=h.title;$("heroDetail").textContent=h.detail;$("heroSymbol").textContent=h.symbol;for(const [el,src] of [[$("heroFrom"),h.from],[$("heroTo"),h.to]]){el.hidden=!src;if(src)el.src=src;else el.removeAttribute("src")}syncPrivateHero();refreshCarousel()}
-const routeCards=profile==="monika"?[["monika-home-to-office","Otthon → Iroda"],["monika-260","Iroda → Otthon"],["family-home-to-david-anna","Dávidékhoz #2 · 260 → 17/19 → 4/6"],["family-david-anna-to-home","Dávidéktól #2 · 4/6 → 17/19 → 260"],...PARTY_PRESETS.map(p=>[p.id,p.title.split(" · ")[0]])]:[["zsolt-home-to-morgan-stanley","Otthon → Iroda"],["zsolt-morgan-stanley-to-home","Iroda → Otthon"],["zsolt-home-to-david-anna","Dávidékhoz #2 · 260 → 17/19 → 4/6"],["zsolt-david-anna-to-home","Dávidéktól #2 · 4/6 → 17/19 → 260"]];
+const routeCards=profile==="monika"?[["monika-home-to-office","Otthon → Iroda"],["monika-260","Iroda → Otthon"],...PARTY_PRESETS.map(p=>[p.id,p.title.split(" · ")[0]])]:[["zsolt-home-to-morgan-stanley","Otthon → Iroda"],["zsolt-morgan-stanley-to-home","Iroda → Otthon"]];
 // The existing verified-direction family II pair uses the approved family artwork.
 const familyPrefix=profile==="monika"?"family":"zsolt";
-routeCards.push([familyPrefix+"-home-to-david-anna-ii","Dávidékhoz #1 · 260 → 1 → 2B"],[familyPrefix+"-david-anna-to-home-ii","Dávidéktól #1 · 2B → 1 → 260"]);
+routeCards.splice(2,0,
+ [familyPrefix+"-home-to-david-anna-ii","Dávidékhoz #1 · 260 → 1 → 2B"],
+ [familyPrefix+"-home-to-david-anna","Dávidékhoz #2 · 260 → 17/19 → 4/6"],
+ [familyPrefix+"-david-anna-to-home-ii","Dávidéktól #1 · 2B → 1 → 260"],
+ [familyPrefix+"-david-anna-to-home","Dávidéktól #2 · 4/6 → 17/19 → 260"]);
 function refreshCarousel(){for(const b of $("heroTabs").children){const h=heroFor(b.dataset.id,b.dataset.title),src=chosenPack()?.images?.[h.key]||h.from||h.to,img=b.querySelector("img");img.hidden=!src;if(src)img.src=src;else img.removeAttribute("src");b.setAttribute("aria-pressed",String(b.dataset.id===selectedRouteId))}}
 async function selectRoute(id,title){
  if(state.busy||!isCurrent())return;
