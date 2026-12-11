@@ -35,6 +35,15 @@ async function main(){
   assert.ok(g.documentWidth<=g.viewport+1,'No horizontal document overflow');
   assert.ok(Math.abs(g.stageWidth/g.stageHeight-1672/941)<0.025,'Original hero ratio');
   assert.equal(g.actions,7,'All original menu actions');
+  if(await page.locator('#sport-phase1b-header-geometry').count()){
+   const geometry=await page.evaluate(()=>{const header=document.querySelector('.sport-brand-v2'),r=header.getBoundingClientRect(),hero=document.querySelector('.sport-hero'),menu=document.querySelector('.sport-menu'),a=[...menu.children].map(e=>{const b=e.getBoundingClientRect();return {left:b.left,right:b.right,height:b.height,scroll:e.scrollWidth,width:e.clientWidth}});const gold=getComputedStyle(menu.firstElementChild);return {headerTop:r.top,headerBottom:r.bottom,headerHeight:r.height,headerIntegrated:hero.contains(header),actions:a,edge:gold.borderTopColor,material:gold.backgroundImage};});
+   assert.ok(geometry.headerTop>=0&&geometry.headerBottom<=g.viewport*2,'Header not clipped at top');
+   assert.ok(geometry.headerIntegrated,'Header integrated into hero');
+   assert.ok(g.menuScroll<=g.menuWidth+1,'All seven controls fit without horizontal scrolling');
+   assert.ok(geometry.actions.every(a=>a.left>=0&&a.right<=g.viewport+1&&a.height>=43&&a.scroll<=a.width+2),'All controls visible and usable');
+   if(profile==='m')assert.ok(geometry.material.includes('166, 107, 119')||geometry.material.toLowerCase().includes('#a66b77'),'Approved rose gradient');
+   console.log('Phase 1B geometry',JSON.stringify(geometry));
+  }
   const iframe=page.frames().find(f=>f.url().startsWith(origin));assert.ok(iframe);
   await iframe.waitForFunction(p=>window.received?.some(x=>x.type==='sh9:sport:visual-theme'&&x.palette===p),profile==='m'?'rose':'silver');
   await page.screenshot({path:path.join(output,profile+'-shell.png')});
