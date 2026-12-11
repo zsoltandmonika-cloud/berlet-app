@@ -36,7 +36,15 @@ async function run(browser,base,device,profile){
   async function checkCarouselHeight(oldMin){
    const size=await page.locator("#heroTabs button").first().evaluate(el=>({width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height,fit:getComputedStyle(el.querySelector("img")).objectFit}));
    assert.ok(Math.abs(size.height-2*Math.max(oldMin,size.width/3))<=2,"Double-height carousel: "+JSON.stringify(size));
-   assert.equal(size.fit,"contain");
+   assert.equal(size.fit,code==="m"?"cover":"contain");
+   if(code==="m"){
+    const images=await page.locator("#heroTabs button").evaluateAll(els=>els.slice(0,4).map(el=>{
+     const im=el.querySelector("img"),r=im.getBoundingClientRect(),b=el.getBoundingClientRect(),style=getComputedStyle(im);
+     return {id:el.dataset.id,fit:style.objectFit,w:r.width,h:r.height,cardHeight:b.height};
+    }));
+    for(const im of images.slice(0,2)){assert.equal(im.fit,"cover");assert.ok(Math.abs(im.h-Math.min(im.w/2,im.cardHeight))<=2,"Proportional commute fit: "+JSON.stringify(im));}
+    for(const im of images.slice(2)){assert.equal(im.fit,"contain");}
+   }
   }
   await checkCarouselHeight(100);
   assert.equal(await page.locator("#heroTabs button").nth(2).getAttribute("data-id"),code==="m"?"family-home-to-david-anna":"zsolt-home-to-david-anna");
