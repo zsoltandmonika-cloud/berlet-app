@@ -46,6 +46,10 @@ async function main(){
   }
   const iframe=page.frames().find(f=>f.url().startsWith(origin));assert.ok(iframe);
   await iframe.waitForFunction(p=>window.received?.some(x=>x.type==='sh9:sport:visual-theme'&&x.palette===p),profile==='m'?'rose':'silver');
+  // The tiny fixture may emit ready before the parent has installed its listener.
+  // Repeat the fixture handshake once after both documents have initialized.
+  await iframe.evaluate(parentOrigin=>parent.postMessage({type:'sh9:sport',action:'ready'},parentOrigin),host);
+  await iframe.waitForFunction(()=>window.received.some(x=>x.type==='sh9:sport'&&x.action==='request-notifications'));
   await page.screenshot({path:path.join(output,profile+'-shell.png')});
   await page.locator('[data-sport-nav="favorites"]').click();
   await iframe.waitForFunction(()=>window.received.some(x=>x.action==='navigate'&&x.view==='favorites'));
