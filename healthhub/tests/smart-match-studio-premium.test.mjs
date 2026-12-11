@@ -18,3 +18,5 @@ test("Artwork selection is distinct, read-only and preserves existing identifier
  assert.equal(heroFor("family-home-to-david-anna-ii").key,"home-family");
  assert.equal(heroFor("unrecognized","Custom").title,"Custom");
 });
+
+test("Strike display metadata names the official venue without changing the verified legs",()=>{const [out,back]=PARTY_PRESETS;assert.equal(out.destination,back.origin);assert.match(out.destination,/Strike Bowling Club & Étterem · Budafoki út 111–113/);assert.equal(heroFor(out.id).title,"Iroda → Strike Bowling");assert.equal(heroFor(back.id).title,"Strike Bowling → Otthon");assert.match(heroFor(back.id).from,/strike-bowling-v1\.webp$/)});

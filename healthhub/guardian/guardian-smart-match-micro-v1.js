@@ -28,6 +28,8 @@
  }
  resetJourneyOnReload();
  function commuteTitle(profile,routeId,fallback){
+ if(profile==="m"&&routeId==="studio-monika-party-office-restaurant")return "Iroda - Strike Bowling";
+ if(profile==="m"&&routeId==="studio-monika-party-restaurant-home")return "Strike Bowling - Home";
  if((profile==="m"&&routeId==="family-home-to-david-anna-ii")||(profile==="z"&&routeId==="zsolt-home-to-david-anna-ii"))return "Home - Dávid & Anna II.";
  if((profile==="m"&&routeId==="family-david-anna-to-home-ii")||(profile==="z"&&routeId==="zsolt-david-anna-to-home-ii"))return "Dávid & Anna - Home II.";
  if((profile==="m"&&routeId==="family-home-to-david-anna")||(profile==="z"&&routeId==="zsolt-home-to-david-anna"))return "Home - Dávid & Anna";
@@ -247,7 +249,7 @@
    // Do not show the 260 time beside a different next vehicle or invent an arrival.
    sq(".fg-sm-vehicle .fg-sm-data strong").textContent="";
    sq(".fg-sm-vehicle .fg-sm-data span").textContent="";
-   const destination=destinationArt.dataset.kind==="home"?"Home":destinationArt.dataset.kind==="office"?"Iroda":"Célállomás";
+   const destination=destinationArt.dataset.kind==="home"?"Home":destinationArt.dataset.kind==="office"?"Iroda":destinationArt.dataset.kind==="restaurant"?"Strike Bowling":"Célállomás";
    const onboard=display.dataset.boardingEngaged==="on",nextBus=display.dataset.transferStage==="bus",nextTram=display.dataset.transferStage==="tram";
    // Personal departure reminder, not a transfer calculation. Use exactly
    // the departure shown in the left pill, before boarding, in both M commute directions.
@@ -269,7 +271,7 @@
      originClock=clockFmt.format(new Date(ms-600000));
      tomorrow=fmt.format(new Date(ms-600000))!==fmt.format(new Date(Date.now()))&&ms-600000>Date.now();
     }
-    originLabel=(tomorrow?"Holnap · ":"")+(familyFirst?(display.dataset.studioProfile?"Indulás":routeId.includes("home-to-david-anna")?"Otthonról":"Dávidéktól"):homeStart?"Otthonról":"Irodából");
+    originLabel=(tomorrow?"Holnap · ":"")+(familyFirst?(display.dataset.studioProfile?(routeId==="studio-monika-party-restaurant-home"?"Strike Bowling":routeId==="studio-monika-party-office-restaurant"?"Irodából":"Indulás"):routeId.includes("home-to-david-anna")?"Otthonról":"Dávidéktól"):homeStart?"Otthonról":"Irodából");
    }
    const originTime=fixedOrigin||(!departureLabel.hidden&&/^(?:[01]?[0-9]|2[0-3]):[0-5][0-9]$/.test(originClock));
    const followingTime=display.dataset.followingTime,followingLine=display.dataset.followingLine;
