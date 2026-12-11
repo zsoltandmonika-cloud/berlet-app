@@ -1,0 +1,36 @@
+name: Sport Central Phase 1 browser QA
+on:
+  push:
+    branches: [sport-central-v2-phase1-visual]
+    paths:
+      - 'sh9/sport/**'
+      - 'sh9/tests/sport-phase1-browser-qa.cjs'
+      - '.github/workflows/sho-sport-phase1-browser-qa.yml'
+permissions:
+  contents: read
+jobs:
+  browser-qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: browser-actions/setup-chrome@v2
+        id: chrome
+        with:
+          chrome-version: stable
+      - name: Install isolated browser driver
+        run: npm --prefix sh9/tests install --no-audit --no-fund --no-save --no-package-lock playwright-core@1.56.1
+      - name: Verify actual SHO source with isolated iframe protocol
+        env:
+          CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
+        run: node sh9/tests/sport-phase1-browser-qa.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sport-phase1-shell-screenshots
+          path: artifacts/sport-phase1/*.png
+          retention-days: 7
+          if-no-files-found: ignore
