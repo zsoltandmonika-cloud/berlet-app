@@ -175,12 +175,38 @@ html[data-sport-visual] body[data-lp-module="sport"] .sport-hero{margin:0;border
  html[data-sport-visual] body[data-lp-module="sport"] .sport-menu{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px!important}
 }
 </style>
+<style id="sport-phase1b-final-premium">
+/* Dark premium material, using the existing canonical Golden Standard accent. */
+html[data-sport-visual]{--sport-dark-base:#101217;--sport-dark-glass:radial-gradient(ellipse at 18% 0%,color-mix(in srgb,var(--ql-primary) 16%,transparent),transparent 40%),linear-gradient(155deg,color-mix(in srgb,var(--ql-surface) 31%,#111217),#111217 48%,color-mix(in srgb,var(--ql-bg) 32%,#111217));--sport-dark-shadow:inset 0 1px 1px color-mix(in srgb,var(--ql-highlight) 46%,transparent),inset 0 -1px 2px color-mix(in srgb,var(--ql-primary) 22%,transparent),0 3px 8px #0008;--sport-dark-edge:color-mix(in srgb,var(--sho-bar-edge) 74%,#332c34);--sport-golden-glass:var(--sport-dark-glass);--sport-golden-card-shadow:var(--sport-dark-shadow)}
+html[data-sport-visual="rose"]{--sport-dark-base:#110f13}
+
+html[data-sport-visual] body[data-lp-module="sport"] .sport-shell{background:radial-gradient(ellipse at 45% 0%,color-mix(in srgb,var(--ql-glow) 12%,transparent),transparent 32%),var(--sport-dark-base)!important}
+html[data-sport-visual] body[data-lp-module="sport"] .sport-hero{background:var(--sport-dark-base)!important;border-color:transparent!important;box-shadow:none!important}
+html[data-sport-visual] body[data-lp-module="sport"] .sport-brand-v2{background:radial-gradient(ellipse at 45% 0%,color-mix(in srgb,var(--ql-glow) 20%,transparent),transparent 60%),var(--sport-dark-base)!important;border:0!important;box-shadow:none!important;border-radius:0!important}
+html[data-sport-visual] body[data-lp-module="sport"] .sport-brand-v2 strong{position:relative;padding-bottom:5px}
+html[data-sport-visual] body[data-lp-module="sport"] .sport-brand-v2 strong::after{content:"";position:absolute;left:0;right:9px;bottom:1px;height:5px;border-bottom:1px solid var(--ql-primary);border-radius:0 0 70% 30%;transform:rotate(-5deg);filter:drop-shadow(0 0 3px var(--ql-glow))}
+html[data-sport-visual] body[data-lp-module="sport"] .sport-brand-v2 small{letter-spacing:.19em}
+html[data-sport-visual] body[data-lp-module="sport"] .sport-menu{background:var(--sport-dark-base)!important;border:0!important;box-shadow:none!important}
+html[data-sport-visual] body[data-lp-module="sport"] .sport-menu>:is(button,a):not(.is-active){background:var(--sport-dark-glass)!important;border-color:var(--sport-dark-edge)!important;box-shadow:var(--sport-dark-shadow)!important}
+html[data-sport-visual] body[data-lp-module="sport"] .sport-frame{background:var(--sport-dark-base)!important;border-color:transparent!important;box-shadow:none!important}
+.sport-spotlight{display:none}
+html[data-sport-visual] .sport-spotlight:not([hidden]){position:absolute;z-index:3;inset:auto 7px 21px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:end;gap:7px;pointer-events:none;color:var(--ql-text);text-shadow:0 1px 4px #000}
+html[data-sport-visual] .sport-spotlight-copy{position:relative;min-width:0;background:linear-gradient(90deg,#090b10ce,transparent);border-radius:5px;padding:4px 4px 4px 3px}
+html[data-sport-visual] .sport-spotlight-copy small{display:block;font-size:8px;font-weight:700;letter-spacing:.11em;color:var(--ql-highlight)}
+html[data-sport-visual] .sport-spotlight-copy strong{display:block;font:italic 900 clamp(14px,4.7vw,23px)/1.02 system-ui,sans-serif;color:var(--ql-highlight);overflow-wrap:anywhere}
+html[data-sport-visual] .sport-spotlight-copy b{display:block;font-size:10px;line-height:1.15;overflow-wrap:anywhere}
+html[data-sport-visual] .sport-spotlight-copy span{display:block;font-size:9px;line-height:1.12;overflow-wrap:anywhere}
+html[data-sport-visual] .sport-spotlight-date{min-width:0;padding:5px 5px;border:1px solid var(--sport-dark-edge);border-radius:10px;background:var(--sport-dark-glass);box-shadow:var(--sport-dark-shadow);font-size:10px;font-weight:750;text-align:center;line-height:1.2;color:var(--ql-text)}
+html[data-sport-visual] .sport-spotlight-date[href]{pointer-events:auto;text-decoration:none}
+html[data-sport-visual] .sport-spotlight-date:not([href]){pointer-events:none}
+html[data-sport-visual] .sport-spotlight-date[href]::after{content:" ›";color:var(--ql-highlight)}
+</style>
 </head>
 <body data-lp-v2="on" data-lp-module="sport">
 <main class="sport-shell" aria-label="SHO Sport Central">
  <header class="sport-hero" aria-label="Sport Hero teljes kép">
  <div class="sport-brand-v2" aria-label="SHO Sport Central 2.0"><strong>SHO</strong><div><b>SPORT CENTRAL 2.0</b><small>PREMIUM SPORTS EXPERIENCE</small></div></div>
-  <div class="sport-visual-stage"><img class="sport-hero-art" src="./SHO_Sport_hero_1672x941.webp?v=6" width="1672" height="941" alt="Sportmontázs: röplabda, kézilabda, labdarúgás, úszás, futás és küzdősport"><img class="sport-next-art" alt="" aria-hidden="true"><div class="sport-slide-indicators" aria-hidden="true"></div></div>
+  <div class="sport-visual-stage"><img class="sport-hero-art" src="./SHO_Sport_hero_1672x941.webp?v=6" width="1672" height="941" alt="Sportmontázs: röplabda, kézilabda, labdarúgás, úszás, futás és küzdősport"><img class="sport-next-art" alt="" aria-hidden="true"><div class="sport-spotlight" id="sportSpotlight" hidden><div class="sport-spotlight-copy"><small>SPORT SPOTLIGHT</small><strong id="sportSpotlightSport"></strong><b id="sportSpotlightTeam"></b><span id="sportSpotlightOpponent"></span></div><a class="sport-spotlight-date" id="sportSpotlightDate" target="_blank" rel="noopener noreferrer"></a></div><div class="sport-slide-indicators" aria-hidden="true"></div></div>
   <nav class="sport-menu" aria-label="Sport gyorsmenü">
    <button type="button" data-sport-nav="program" data-visual-icon="◫" class="is-active" aria-pressed="true">Műsor</button>
    <button type="button" data-sport-nav="favorites" data-visual-icon="★" aria-pressed="false">Kedvencek</button>
@@ -269,6 +295,23 @@ document.addEventListener('visibilitychange',schedule);stage.addEventListener('p
 </script>
 <script id="sport-visual-iframe-sync">
 (function(){'use strict';const root=document.documentElement,frame=document.getElementById('mecsradarFull'),origin='https://mecsradar.pages.dev';function sync(){const palette=root.dataset.sportVisual;if(palette==='rose'||palette==='silver')frame.contentWindow?.postMessage({type:'sh9:sport:visual-theme',palette},origin)}frame.addEventListener('load',sync);window.addEventListener('message',e=>{if(e.source===frame.contentWindow&&e.origin===origin&&e.data?.type==='sh9:sport'&&e.data.action==='ready')sync()});new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:['data-sport-visual']});sync();})();
+</script>
+<script id="sport-phase1b-spotlight-overlay">
+(function(){'use strict';
+ const origin='https://mecsradar.pages.dev',frame=document.getElementById('mecsradarFull'),art=document.querySelector('.sport-hero-art'),overlay=document.getElementById('sportSpotlight'),date=document.getElementById('sportSpotlightDate');
+ const catalog=[{key:'SHO_Sport_hero_',id:'marci-mav',sport:'RÖPLABDA',team:'MÁV Előre Foxconn'},{key:'vasas.webp',id:'vasas-obuda',sport:'RÖPLABDA',team:'Vasas Óbuda'},{key:'ftc.webp',id:'ftc-noi-kezi',sport:'KÉZILABDA',team:'FTC női kézilabda'},{key:'veszprem.webp',id:'telekom-veszprem',sport:'KÉZILABDA',team:'One Veszprém'},{key:'szeged.webp',id:'pick-szeged',sport:'KÉZILABDA',team:'PICK Szeged'}];let items=null;
+ const fmt=new Intl.DateTimeFormat('hu-HU',{timeZone:'Europe/Budapest',weekday:'short',month:'short',day:'numeric'}),time=new Intl.DateTimeFormat('hu-HU',{timeZone:'Europe/Budapest',hour:'2-digit',minute:'2-digit'});
+ function render(){const c=catalog.find(x=>art.getAttribute('src')?.includes(x.key));if(!c){overlay.hidden=true;return}
+  overlay.hidden=false;document.getElementById('sportSpotlightSport').textContent=c.sport;document.getElementById('sportSpotlightTeam').textContent=c.team;date.removeAttribute('href');
+  const m=items?.[c.id],valid=m&&typeof m.start==='string'&&Number.isFinite(Date.parse(m.start))&&Date.parse(m.start)>=Date.now();
+  document.getElementById('sportSpotlightOpponent').textContent=valid?String(m.opponent||m.competition||'').slice(0,120):items?'Nincs ismert következő meccs':'Mérkőzésadatok betöltése…';
+  date.textContent=valid?(m.timeTbd?'Időpont egyeztetés alatt':fmt.format(new Date(m.start))+' · '+time.format(new Date(m.start))):items?'Nincs rögzített időpont':'Naptár betöltése…';
+  if(valid&&typeof m.sourceUrl==='string'){try{const u=new URL(m.sourceUrl);if(u.protocol==='https:')date.href=u.href}catch{}}
+ }
+ const request=()=>frame.contentWindow?.postMessage({type:'sh9:sport:spotlight-request'},origin);
+ window.addEventListener('message',e=>{if(e.origin!==origin||e.source!==frame.contentWindow)return;if(e.data?.type==='sh9:sport:spotlight-data'&&e.data.items&&typeof e.data.items==='object'){items=e.data.items;render()}if(e.data?.type==='sh9:sport'&&e.data.action==='ready')request()});
+ new MutationObserver(render).observe(art,{attributes:true,attributeFilter:['src']});frame.addEventListener('load',request);render();request();
+})();
 </script>
 </body>
 </html>
