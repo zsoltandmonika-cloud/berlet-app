@@ -479,7 +479,7 @@ async function checkStudio(browser,base,device,profile){
 }
 async function checkCompact(browser,base){
  for(const [width,height,touch=true] of [[412,915],[360,800],[1024,600],[1280,800],[960,450],[900,460,false],[1200,480],[800,1280],[768,1024]]){
-  const portraitTablet=width>600&&height>width,heroHeight=portraitTablet?200:180,artHeight=portraitTablet?91:71;
+  const portraitTablet=width>600&&height>width,heroHeight=portraitTablet?200:180,artHeight=portraitTablet?101:81;
   const context=await browser.newContext({viewport:{width,height},hasTouch:touch,isMobile:touch,deviceScaleFactor:2.625,serviceWorkers:"block"});
   await setup(context,base);
   const page=await context.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));page.on("dialog",d=>{errors.push("Unexpected confirmation dialog: "+d.message());d.dismiss()});
@@ -550,7 +550,7 @@ async function checkCompact(browser,base){
       assert.equal(tablet.rows,`${heroHeight}px 68px 68px`,"tablet status tile heights retained");
      }
      assert.ok(g.card.y-g.host.y<=31,"card moves up");
-     assert.ok(g.art[0].h>=artHeight-5&&g.vehicleFrame.h>=artHeight-5,"full artwork frame inside original hero");
+     assert.ok(Math.abs(g.art[0].h-artHeight)<=1&&Math.abs(g.vehicleFrame.h-artHeight)<=1,"actual artwork frames 10px taller inside original hero");
      assert.ok(g.vehicleFrame.w>=(width<=600?width-235:Math.min(200,g.a.w-8)),"wider actual vehicle frame");
      assert.ok(g.vehicleImage.h>=artHeight-5,"image uses tall frame");
      const artFit=await page.evaluate(()=>[...document.querySelectorAll(".fg-sm-art img")].map(e=>{const r=e.getBoundingClientRect(),f=e.closest(".fg-sm-art").getBoundingClientRect();return {left:r.left-f.left,top:r.top-f.top,right:f.right-r.right,bottom:f.bottom-r.bottom}}));assert.ok(artFit.every(e=>Object.values(e).every(v=>v>=-1)),"complete image bounds inside art frame: "+JSON.stringify(artFit));
@@ -585,9 +585,9 @@ async function checkCompact(browser,base){
    const homeArt=await buildingGeometry();
    const homeCaptionFont=await page.locator(".fg-sm-origin-info .fg-sm-data>span").evaluate(e=>{const c=getComputedStyle(e);return {size:c.fontSize,weight:c.fontWeight,family:c.fontFamily}});
 
-   assert.ok(Math.abs(busArt.visibleH-artHeight*.95)<=1.5&&Math.abs(busArt.centerY-(busArt.frameH/2))<=1.5,"bus fits at 95%");
-   assert.ok(Math.abs(homeArt.visibleH-artHeight*.95)<=1.5&&Math.abs(homeArt.centerY-busArt.centerY)<=1,"home artwork aligned at 95% "+JSON.stringify(homeArt));
-   console.log("HOME-ART-FIT-95-PASS",width,JSON.stringify(homeArt));
+   assert.ok(Math.abs(busArt.visibleH-artHeight*.98)<=1.5&&Math.abs(busArt.centerY-(busArt.frameH/2))<=1.5,"bus fits in enlarged frame");
+   assert.ok(Math.abs(homeArt.visibleH-artHeight*.98)<=1.5&&Math.abs(homeArt.centerY-busArt.centerY)<=1,"home artwork aligned in enlarged frame "+JSON.stringify(homeArt));
+   console.log("HOME-ART-FRAME-PLUS10-PASS",width,JSON.stringify(homeArt));
    for(const [floor,label,file,line] of [["low","Új villamos","tram-modern-generic.webp","17"],["high","Régi villamos","tram-classic-generic.webp","19"],["high","Régi villamos","tram-classic-generic.webp","41"],["","Villamos","tram-modern-generic.webp","41"]]){
     await publish(page,"tram",line,{mode:"bus",line:"260",minutes:15},"m","monika-260",floor);
     await page.evaluate(()=>{document.querySelector("#hhSmartMatchPinNoteV1").textContent="Irodából 07:40 · 🚋 41 07:52 · Kolosy tér · hosszú átszállási részletek";window.dispatchEvent(new Event("hh-smart-match-pin-rendered-v1"))});
@@ -613,12 +613,12 @@ async function checkCompact(browser,base){
     const order=await page.evaluate(()=>{const q=s=>document.querySelector(s).getBoundingClientRect();return {origin:q(".fg-sm-destination").x,vehicle:q(".fg-sm-vehicle").x,pill:q(".fg-sm-pill").x,slot:q(".fg-sm-action-slot").x}});
     assert.ok(order.origin<order.vehicle&&order.slot<order.pill,"office left, tram right, original buttons swapped as shown");
 
-    assert.ok(Math.abs(tramArt.visibleH-artHeight*.95)<=1.5&&Math.abs(tramArt.centerY-(tramArt.frameH/2))<=1.5,"tram fits at 95%");
-    assert.ok(Math.abs(officeArt.visibleH-artHeight*.95)<=1.5&&Math.abs(officeArt.centerY-tramArt.centerY)<=1,"office artwork aligned at 95% "+JSON.stringify(officeArt));
+    assert.ok(Math.abs(tramArt.visibleH-artHeight*.98)<=1.5&&Math.abs(tramArt.centerY-(tramArt.frameH/2))<=1.5,"tram fits in enlarged frame");
+    assert.ok(Math.abs(officeArt.visibleH-artHeight*.98)<=1.5&&Math.abs(officeArt.centerY-tramArt.centerY)<=1,"office artwork aligned in enlarged frame "+JSON.stringify(officeArt));
     assert.equal(await page.locator(".fg-sm-note").textContent(),"","long note not copied into compact footer");
     assert.equal(await page.locator(".hh-smm-note-v1").isVisible(),false);
     assert.equal(await page.locator(".hh-smm-transfer-v2").isVisible(),false);
-    console.log("OFFICE-ART-FIT-95-PASS",width,line,JSON.stringify(officeArt));
+    console.log("OFFICE-ART-FRAME-PLUS10-PASS",width,line,JSON.stringify(officeArt));
     for(const k of ["frameW","frameH","centerX","centerY","visibleH","captionY"])assert.ok(Math.abs(busArt[k]-tramArt[k])<=1,"bus and tram same "+k+": "+JSON.stringify({busArt,tramArt}));
     assert.equal(tramArt.fit,"contain");
     console.log("VEHICLE-ALIGN-PASS",width,floor||"illustration",JSON.stringify({busArt,tramArt}));

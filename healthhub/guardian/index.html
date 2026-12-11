@@ -1181,6 +1181,15 @@ html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"]:not([data-s
 #guardianSmartMatchMicroV1>.fg-sm-symmetric-v1:not([hidden]) .fg-sm-pair>.fg-sm-destination .fg-sm-art img,
 #guardianSmartMatchMicroV1>.fg-sm-symmetric-v1:not([hidden]) .fg-sm-pair>.fg-sm-vehicle .fg-sm-art img{transform:scale(.95)!important;transform-origin:center center!important}
 
+
+/* User correction: enlarge the actual artwork frame by 10px upward, rather
+   than shrinking the illustration. The center route title stays above the
+   artwork, and the bottom control and external hero track do not move. */
+#guardianSmartMatchMicroV1>.fg-sm-symmetric-v1:not([hidden]) .fg-sm-pair{margin-top:-10px;align-self:stretch}
+#guardianSmartMatchMicroV1>.fg-sm-symmetric-v1:not([hidden]) .fg-sm-pair>.fg-sm-destination .fg-sm-art img,
+#guardianSmartMatchMicroV1>.fg-sm-symmetric-v1:not([hidden]) .fg-sm-pair>.fg-sm-vehicle .fg-sm-art img{transform:scale(.98)!important;transform-origin:center center!important}
+#guardianSmartMatchMicroV1>.fg-sm-symmetric-v1:not([hidden]) .fg-sm-route{position:relative;z-index:2;pointer-events:none}
+
 /* Quiet Luxury card: long operational details stay in the linked Smart Match page. */
 html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"]:not([data-sh9-transit="on"]) #guardianSmartMatchMicroV1 :is(.hh-smm-note-v1,.hh-smm-transfer-v2,.fg-sm-note){display:none!important}
 </style>
