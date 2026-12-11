@@ -209,7 +209,7 @@
    if(symmetric.hidden){
     setLayoutStyle(display,{"display":"flex","flex-direction":"column","justify-content":"stretch","align-items":"stretch","gap":"0","padding":"2px 4px"});
     for(const el of legacy)setLayoutStyle(el,{"display":"none"});
-    const artStyle={"display":"grid","place-items":"center","position":"static","width":"100%","height":"100%","max-width":"100%","max-height":"100%","min-width":"0","min-height":"0","padding":"0","margin":"0","border":"0","flex":"1 1 auto","overflow":"visible","grid-column":"auto","grid-row":"auto"};
+    const artStyle={"display":"grid","place-items":"center","position":"static","width":"100%","height":"100%","max-width":"100%","max-height":"100%","min-width":"0","min-height":"0","padding":"0","margin":"0","border":"0","flex":"1 1 auto","overflow":"hidden","grid-column":"auto","grid-row":"auto"};
     setLayoutStyle(tramIcon,artStyle);
     // Keep destination hidden state authoritative, including image-load failure.
     setLayoutStyle(destinationArt,Object.fromEntries(Object.entries(artStyle).filter(([k])=>k!=="display")));
