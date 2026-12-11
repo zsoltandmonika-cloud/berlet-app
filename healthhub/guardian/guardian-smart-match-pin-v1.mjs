@@ -470,6 +470,29 @@ function setView({time,note,title,status,link,urgency="unknown",busStopId=null,b
  card.setAttribute("aria-label",description);
  card.href=link||FULL;
  // Notify the passive hero only after all fields of the current native state are committed.
+ // Publish an isolated presentation snapshot; never mutate journey state.
+ try{
+  const item=state.item,profile=activeProfile()==="monika"?"m":"z";
+  if(!item||item.profile!==activeProfile())window.HH_SMART_JOURNEY_SNAPSHOT_V1=null;
+  else{
+   const definition=familyRoute(item);
+   let legs=definition?.legs.map(l=>({mode:l.mode,lines:[...l.lines],from:l.from,to:l.to,headsign:l.headsign||l.exactLeg?.headsign||"",fromId:l.exactLeg?.from?.id||"",toId:l.exactLeg?.to?.id||""}))||[];
+   if(!legs.length){
+    const parse=x=>String(x||"").split(":").at(-1);
+    const mode=x=>String(x).includes(":")?String(x).split(":")[0]:["260","133E"].includes(String(x))?"bus":"tram";
+    const stepLegs=(item.flowSteps||[]).filter(s=>["bus","tram","metro","hev","rail","trolley"].includes(s.role));
+    if(stepLegs.length)legs=stepLegs.map(s=>{const parts=String(s.detail||"").split("→");return {mode:s.role,lines:String(s.label).split(/\s*\/\s*/),from:parts[0]?.trim(),to:parts[1]?.split(" · ")[0]?.trim(),detail:s.detail}});
+    else if(item.id==="monika-home-to-office"||item.id==="home-citronella-260")legs=[{mode:"bus",lines:["260"],from:"Citronella utca",to:"Bécsi út / Vörösvári út"},{mode:"tram",lines:["17","19","41"],from:"Bécsi út / Vörösvári út",to:"Kolosy tér"}];
+    else if(item.id==="monika-260")legs=[{mode:"tram",lines:["17","19","41"],from:item.originStop,to:item.transferStop},{mode:"bus",lines:["260"],from:item.targetStop,to:item.targetAfterStop}];
+    else if(item.targetRoute)legs=[...(item.feederRoutes?.length?[{mode:mode(item.feederRoutes[0]),lines:item.feederRoutes.map(parse),from:item.originStop,to:item.transferStop}]:[]),{mode:mode(item.targetRoute),lines:(item.targetRoutes||[item.targetRoute]).map(parse),from:item.targetStop,to:item.destinationTransitStop||item.targetAfterStop,headsign:item.targetHeadsign}];
+   }
+   const boarded=family?.boarded||lock||null;
+   const activeIndex=family?boarded?family.stage-1:-1:boarded?legs.findIndex(l=>l.mode===boarded.mode&&l.lines.includes(boarded.line)):-1;
+   const completed=family?Math.max(0,family.stage-(boarded?1:0)):activeIndex>=0?activeIndex:work||followBus?1:0;
+   const nextIndex=family?family.stage:activeIndex>=0?activeIndex+1:completed;
+   window.HH_SMART_JOURNEY_SNAPSHOT_V1={id:item.id,profile,title:stageText(item),destination:item.destinationLabel||"",legs,activeIndex,completed,nextIndex,boarded:boarded?{mode:boarded.mode,line:boarded.line}:null,next:next&&(!family||family.next)?{line:next.line,mode:next.mode,time:clock(next.ms),source:family?.source||followTram?.source||"schedule"}:null,arrivalMs:null};
+  }
+ }catch(_){window.HH_SMART_JOURNEY_SNAPSHOT_V1=null}
  window.dispatchEvent(new Event("hh-smart-match-pin-rendered-v1"));
 }
 function currentLink(item){
