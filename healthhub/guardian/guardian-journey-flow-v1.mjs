@@ -14,11 +14,30 @@ function read(){const x=w.HH_SMART_JOURNEY_SNAPSHOT_V1;return x&&x.profile===pro
 function init(){
  if(dialog)return;
  dialog=el("dialog");dialog.id="hhJourneyFlowV1";dialog.setAttribute("aria-label","Live Trip Flow");
- const head=el("header","jf-header"),titles=el("div");titles.append(el("h1","","LIVE TRIP FLOW"),el("small","","SMART MATCH · FAMILY GUARD"));const close=el("button","jf-close","×");close.type="button";close.setAttribute("aria-label","Utazási nézet bezárása");close.onclick=()=>dialog.close();head.append(titles,close);
+ const head=el("header","jf-header"),titles=el("div");titles.append(el("h1","","LIVE TRIP FLOW"),el("small","","SMART MATCH · FAMILY GUARD"));const close=el("button","jf-close","×");close.type="button";close.setAttribute("aria-label","Utazási nézet bezárása");close.onclick=()=>{feedback(false);dialog.close()};head.append(titles,close);
  body=el("div","jf-scroll");footer=el("footer","jf-footer");dialog.append(head,body,footer);d.body.append(dialog);
  dialog.addEventListener("close",()=>{body.replaceChildren();paintKey="";lastCurrent="";view=null;opener?.focus({preventScroll:true})});
 }
-function open(){init();if(dialog.open)return;opener=launcher;paintKey="";dialog.showModal();privatePack();render()}
+function feedback(opening){
+ try{w.navigator.vibrate?.(opening?40:20)}catch(_){}
+ if(!opening)return;
+ try{
+  const Audio=w.AudioContext||w.webkitAudioContext;if(!Audio)return;
+  const ctx=new Audio();
+  const play=()=>{const t=ctx.currentTime;const gain=ctx.createGain();gain.connect(ctx.destination);gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(.035,t+.012);gain.gain.exponentialRampToValueAtTime(.0001,t+.19);
+   for(const [freq,offset] of [[660,0],[880,.045]]){const osc=ctx.createOscillator();osc.type="sine";osc.frequency.value=freq;osc.connect(gain);osc.start(t+offset);osc.stop(t+.20)}
+   w.setTimeout(()=>ctx.close().catch(()=>{}),300)};
+  if(ctx.state==="suspended")ctx.resume().then(play).catch(()=>ctx.close().catch(()=>{}));else play();
+ }catch(_){}
+}
+let opening=false;
+function open(event){
+ event?.preventDefault();event?.stopPropagation();
+ init();if(dialog.open||opening)return;opening=true;opener=launcher;feedback(true);
+ const graphic=launcher?.parentElement;
+ try{if(!w.matchMedia("(prefers-reduced-motion: reduce)").matches)graphic?.animate([{filter:"brightness(1)"},{filter:"brightness(1.35) drop-shadow(0 0 8px #e9b69f)"},{filter:"brightness(1)"}],{duration:150,easing:"ease-out"})}catch(_){}
+ w.setTimeout(()=>{opening=false;if(dialog.open)return;paintKey="";dialog.showModal();privatePack();render()},150)
+}
 function position(){
  const host=d.getElementById("guardianSmartMatchMicroV1"),target=host?.querySelector(".fg-sm-vehicle .fg-sm-art");
  const r=target?.getBoundingClientRect();const visible=!!r&&r.width>8&&r.height>8&&host.dataset.symmetric==="on";
