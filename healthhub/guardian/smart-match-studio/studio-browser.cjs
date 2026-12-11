@@ -52,7 +52,8 @@ async function run(browser,base,device,profile){
    for(const [suffix,base,sequence] of [["home-to-david-anna-ii","home-to-david-anna","260 → 1 → 2B"],["david-anna-to-home-ii","david-anna-to-home","2B → 1 → 260"]]){
     const card=page.locator('#heroTabs button[data-id="'+familyPrefix+"-"+suffix+'"]');
     assert.equal(await card.count(),1);
-    assert.ok((await card.getAttribute("aria-label")).includes(sequence));
+    assert.ok((await card.getAttribute("aria-label")).includes("#1 · "+sequence));
+    assert.ok((await page.locator('#heroTabs button[data-id="'+familyPrefix+"-"+base+'"]').getAttribute("aria-label")).includes("#2 · "));
     assert.equal(await card.locator("img").getAttribute("src"),await page.locator('#heroTabs button[data-id="'+familyPrefix+"-"+base+'"] img').getAttribute("src"));
    }
   }

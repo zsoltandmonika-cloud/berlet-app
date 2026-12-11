@@ -30,10 +30,10 @@
  function commuteTitle(profile,routeId,fallback){
  if(profile==="m"&&routeId==="studio-monika-party-office-restaurant")return "Iroda - Strike Bowling";
  if(profile==="m"&&routeId==="studio-monika-party-restaurant-home")return "Strike Bowling - Home";
- if((profile==="m"&&routeId==="family-home-to-david-anna-ii")||(profile==="z"&&routeId==="zsolt-home-to-david-anna-ii"))return "Home - Dávid & Anna II.";
- if((profile==="m"&&routeId==="family-david-anna-to-home-ii")||(profile==="z"&&routeId==="zsolt-david-anna-to-home-ii"))return "Dávid & Anna - Home II.";
- if((profile==="m"&&routeId==="family-home-to-david-anna")||(profile==="z"&&routeId==="zsolt-home-to-david-anna"))return "Home - Dávid & Anna";
- if((profile==="m"&&routeId==="family-david-anna-to-home")||(profile==="z"&&routeId==="zsolt-david-anna-to-home"))return "Dávid & Anna - Home";
+ if((profile==="m"&&routeId==="family-home-to-david-anna-ii")||(profile==="z"&&routeId==="zsolt-home-to-david-anna-ii"))return "Dávidékhoz #1";
+ if((profile==="m"&&routeId==="family-david-anna-to-home-ii")||(profile==="z"&&routeId==="zsolt-david-anna-to-home-ii"))return "Dávidéktól #1";
+ if((profile==="m"&&routeId==="family-home-to-david-anna")||(profile==="z"&&routeId==="zsolt-home-to-david-anna"))return "Dávidékhoz #2";
+ if((profile==="m"&&routeId==="family-david-anna-to-home")||(profile==="z"&&routeId==="zsolt-david-anna-to-home"))return "Dávidéktól #2";
  if(profile==="m"){
   if(routeId==="monika-260")return "Work - Home";
   if(routeId==="monika-home-to-office"||routeId==="home-citronella-260")return "Home - Work";
