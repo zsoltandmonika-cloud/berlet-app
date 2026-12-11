@@ -33,34 +33,14 @@ function feedback(opening){
 let opening=false;
 function open(event){
  event?.preventDefault();event?.stopPropagation();
- init();if(dialog.open||opening)return;opening=true;opener=launcher;feedback(true);
+ init();if(dialog.open||opening)return;opening=true;opener=d.activeElement;feedback(true);
  const graphic=graphicTarget();
  try{if(!w.matchMedia("(prefers-reduced-motion: reduce)").matches)graphic?.animate([{filter:"brightness(1)"},{filter:"brightness(1.35) drop-shadow(0 0 8px #e9b69f)"},{filter:"brightness(1)"}],{duration:150,easing:"ease-out"})}catch(_){}
  w.setTimeout(()=>{opening=false;if(dialog.open)return;paintKey="";dialog.showModal();privatePack();render()},150)
 }
-function graphicTarget(){return d.querySelector("#guardianSmartMatchMicroV1[data-symmetric='on'] .fg-sm-vehicle .fg-sm-art")}
-function position(){
- const target=graphicTarget(),r=target?.getBoundingClientRect();
- const visible=!!r&&r.width>8&&r.height>8&&r.bottom>0&&r.right>0&&r.top<w.innerHeight&&r.left<w.innerWidth;
- if(!launcher&&visible){
-  launcher=el("button");launcher.id="hhJourneyLauncherV1";launcher.type="button";launcher.setAttribute("aria-label","Live Trip Flow megnyitása");launcher.title="Live Trip Flow";
-  launcher.style.cssText="position:fixed!important;z-index:2147483646!important;pointer-events:auto!important;display:block;background:transparent!important;border:0!important;padding:0!important;margin:0!important;box-shadow:none!important;border-radius:8px;cursor:pointer;touch-action:manipulation;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;";
-  launcher.addEventListener("click",open);d.body.append(launcher)
- }
- if(!launcher)return;
- launcher.hidden=!visible;
- launcher.style.setProperty("display",visible?"block":"none","important");
- if(visible){for(const [k,v] of Object.entries({left:r.left,top:r.top,width:r.width,height:r.height}))launcher.style.setProperty(k,v+"px","important")}
-}
-d.addEventListener("click",e=>{
- const target=graphicTarget(),host=d.getElementById("guardianSmartMatchMicroV1");
- if(!target||!host?.contains(e.target)||e.target.closest?.("button"))return;
- const r=target.getBoundingClientRect();
- if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom){e.preventDefault();e.stopImmediatePropagation();open(e)}
-},true);
-w.addEventListener("scroll",position,{capture:true,passive:true});
-w.visualViewport?.addEventListener("resize",position);
-w.visualViewport?.addEventListener("scroll",position);
+function graphicTarget(){return d.querySelector("#guardianSmartMatchMicroV1 .fg-sm-vehicle .fg-sm-art")}
+function position(){}
+w.HH_SMART_JOURNEY_OPEN_V1=open;
 function stopsFor(leg,line){
  const core=w.HH_GUARDIAN_LIVE_FLOW_CORE_V863,network=w.HH_SMART_HUB_ROUTER_V804?.networkLines;
  if(!core||!Array.isArray(network)||!leg.from||!leg.to||!line)return null;
