@@ -50,23 +50,54 @@ a:focus-visible,button:focus-visible{outline:2px solid #8cc4ff;outline-offset:2p
 }
 </style>
 <script src="../shared/quiet-luxury-engine-v1.js?v=1"></script>
-<link rel="stylesheet" href="./quiet-luxury-sport-hero-v1.css?v=1">
-<script defer src="./quiet-luxury-sport-hero-v1.js?v=1"></script>
+
 <link rel="stylesheet" href="/berlet-app/sh9/shared/quiet-luxury-universal-dock-v2.css?v=2">
 <script defer src="/berlet-app/sh9/shared/quiet-luxury-universal-dock-v2.js?v=1"></script>
+<script id="sport-visual-profile-v2">
+(function(){const root=document.documentElement;function sync(){let p='z';try{p=localStorage.getItem('hh-profile')||root.dataset.sh9GoldenProfile||root.dataset.lpvOwner||'z'}catch(_){}root.dataset.sportVisual=p==='m'?'rose':'silver'}sync();window.addEventListener('healthhub:profile-changed',sync);document.addEventListener('healthhub:profile-changed',sync);window.addEventListener('storage',sync);new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:['data-sh9-golden-profile','data-lpv-owner','data-hh-profile']});})();
+</script>
+<style id="sport-central-phase1-visual">
+/* Module-local visual migration. Existing navigation, iframe and bridge remain intact. */
+html[data-sport-visual="rose"]{--sp-base:#130f13;--sp-deep:#21191d;--sp-mid:#3d292d;--sp-edge:#c99581;--sp-ink:#f3d9cd;--sp-hot:#ffbb98;--sp-glow:#d8957455}
+html[data-sport-visual="silver"]{--sp-base:#101318;--sp-deep:#1c222b;--sp-mid:#343f4d;--sp-edge:#b5c3d2;--sp-ink:#e7edf4;--sp-hot:#f4f8ff;--sp-glow:#afc8e14d}
+html[data-sport-visual] body[data-lp-module="sport"]{background:var(--sp-base)!important;color:var(--sp-ink)!important}
+html[data-sport-visual] body[data-lp-module="sport"] .sport-shell{width:min(100%,420px);padding:4px 5px 0;gap:7px;background:radial-gradient(ellipse at 85% 4%,var(--sp-glow),transparent 30%),linear-gradient(170deg,var(--sp-deep),var(--sp-base) 70%)!important}
+.sport-brand-v2{display:flex;align-items:center;gap:10px;padding:9px 10px 6px;min-width:0;color:var(--sp-ink);text-shadow:0 1px 5px #0009}
+.sport-brand-v2 strong{font:italic 900 clamp(21px,6vw,32px)/1 system-ui,sans-serif;letter-spacing:-.07em;border-right:1px solid var(--sp-edge);padding-right:10px}
+.sport-brand-v2 div{min-width:0}
+.sport-brand-v2 b{display:block;font:italic 800 clamp(14px,4.4vw,23px)/1.1 system-ui,sans-serif;letter-spacing:.025em;white-space:nowrap}
+.sport-brand-v2 small{display:block;font-size:clamp(7px,2vw,10px);letter-spacing:.18em;margin-top:3px}
+html[data-sport-visual] body[data-lp-module="sport"] .sport-hero{border:1px solid var(--sp-edge)!important;border-radius:17px!important;background:var(--sp-base)!important;box-shadow:0 3px 14px #0009,0 0 11px var(--sp-glow)!important;overflow:hidden}
+.sport-visual-stage{position:relative;aspect-ratio:1672/941;isolation:isolate;overflow:hidden;background:var(--sp-base)}
+.sport-visual-stage .sport-hero-art,.sport-visual-stage .sport-next-art{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+.sport-visual-stage .sport-next-art{opacity:0;transition:opacity 1.05s ease-in-out;pointer-events:none}
+.sport-visual-stage .sport-next-art.is-visible{opacity:1}
+.sport-visual-stage::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(0deg,#120e14a6,transparent 23%);box-shadow:inset 0 0 12px var(--sp-glow)}
+html[data-sport-visual] body[data-lp-module="sport"] .sport-menu{position:relative;inset:auto;display:flex;gap:5px;padding:6px;min-height:62px;border:0!important;background:linear-gradient(150deg,var(--sp-deep),var(--sp-base))!important;box-shadow:none!important;overflow-x:auto;scrollbar-width:none;backdrop-filter:none!important}
+html[data-sport-visual] body[data-lp-module="sport"] .sport-menu>:is(button,a){flex:0 0 auto;min-width:64px;min-height:48px;display:flex;flex-direction:column;gap:3px;white-space:nowrap;border:1px solid var(--sp-edge)!important;border-radius:10px!important;padding:5px 7px!important;font-size:10px;line-height:1.15;color:var(--sp-ink)!important;background:linear-gradient(145deg,var(--sp-mid),var(--sp-deep) 75%)!important;box-shadow:inset 0 1px 2px #fff3,0 3px 6px #0008!important;text-shadow:none!important}
+html[data-sport-visual] body[data-lp-module="sport"] .sport-menu>:is(button,a)::before{content:attr(data-visual-icon);font-size:19px;line-height:1.15}
+html[data-sport-visual] body[data-lp-module="sport"] .sport-menu>:is(button,a).is-active{border-color:var(--sp-hot)!important;box-shadow:inset 0 0 8px var(--sp-glow),0 0 9px var(--sp-glow)!important}
+html[data-sport-visual] body[data-lp-module="sport"] .sport-frame{border-color:var(--sp-edge)!important;background:var(--sp-base)!important;box-shadow:0 0 10px var(--sp-glow)!important}
+html[data-sport-visual] body[data-lp-module="sport"] .sport-frame iframe{background:var(--sp-base)!important}
+html[data-sport-visual] body[data-lp-module="sport"] .sport-error{background:var(--sp-deep)!important;color:var(--sp-ink)!important}
+html[data-sport-visual] body[data-lp-module="sport"] :is(button,a):focus-visible{outline:2px solid var(--sp-hot);outline-offset:2px}
+@media(min-width:700px){html[data-sport-visual] body[data-lp-module="sport"] .sport-shell{width:min(100%,1020px)}}
+@media(prefers-reduced-motion:reduce){.sport-visual-stage .sport-next-art{transition:none}}
+</style>
 </head>
 <body data-lp-v2="on" data-lp-module="sport">
 <main class="sport-shell" aria-label="SHO Sport Central">
+ <div class="sport-brand-v2" aria-label="SHO Sport Central 2.0"><strong>SHO</strong><div><b>SPORT CENTRAL 2.0</b><small>PREMIUM SPORTS EXPERIENCE</small></div></div>
  <header class="sport-hero" aria-label="Sport Hero teljes kép">
-  <img class="sport-hero-art" src="./SHO_Sport_hero_1672x941.webp?v=6" width="1672" height="941" alt="Sportmontázs: röplabda, kézilabda, labdarúgás, úszás, futás és küzdősport">
+  <div class="sport-visual-stage"><img class="sport-hero-art" src="./SHO_Sport_hero_1672x941.webp?v=6" width="1672" height="941" alt="Sportmontázs: röplabda, kézilabda, labdarúgás, úszás, futás és küzdősport"><img class="sport-next-art" alt="" aria-hidden="true"></div>
   <nav class="sport-menu" aria-label="Sport gyorsmenü">
-   <button type="button" data-sport-nav="program" class="is-active" aria-pressed="true">Műsor</button>
-   <button type="button" data-sport-nav="favorites" aria-pressed="false">Kedvencek</button>
-   <button type="button" data-sport-nav="channels" aria-pressed="false">Csatornák</button>
-   <button type="button" data-sport-nav="tvguide" aria-pressed="false">TV-naptár</button>
-   <button type="button" data-sport-nav="cup" aria-pressed="false">Magyar Kupa</button>
-   <a href="https://mecsradar.pages.dev/" class="sport-full-view sport-accent" rel="noreferrer external" aria-label="MecsRadar teljes nézet megnyitása">Teljes nézet</a>
-   <button type="button" data-sport-action="refresh" title="MecsRadar frissítése" aria-label="MecsRadar frissítése">↻</button>
+   <button type="button" data-sport-nav="program" data-visual-icon="◫" class="is-active" aria-pressed="true">Műsor</button>
+   <button type="button" data-sport-nav="favorites" data-visual-icon="★" aria-pressed="false">Kedvencek</button>
+   <button type="button" data-sport-nav="channels" data-visual-icon="▷" aria-pressed="false">Csatornák</button>
+   <button type="button" data-sport-nav="tvguide" data-visual-icon="▣" aria-pressed="false">TV-naptár</button>
+   <button type="button" data-sport-nav="cup" data-visual-icon="🏆" aria-pressed="false">Magyar Kupa</button>
+   <a href="https://mecsradar.pages.dev/" class="sport-full-view sport-accent" data-visual-icon="↗" rel="noreferrer external" aria-label="MecsRadar teljes nézet megnyitása">Teljes nézet</a>
+   <button type="button" data-sport-action="refresh" data-visual-icon="↻" title="MecsRadar frissítése" aria-label="MecsRadar frissítése">↻</button>
   </nav>
  </header>
  <section class="sport-frame" aria-label="MecsRadar teljes alkalmazás minden eredeti funkcióval">
@@ -130,5 +161,9 @@ a:focus-visible,button:focus-visible{outline:2px solid #8cc4ff;outline-offset:2p
 <script defer src="../../healthhub/chatgpt-project-shortcut-v712.js?v=756-central-open"></script>
 <script defer src="../shared/sh9-golden-bottom-nav-v924.js?v=929-sport-schedule&notv=20261122"></script>
 <script async src="/berlet-app/sh9/shared/sho-refresh-sound-v1.js?v=1"></script>
+<script id="sport-visual-slideshow-v2">
+(function(){'use strict';const stage=document.querySelector('.sport-visual-stage'),base=stage.querySelector('.sport-hero-art'),next=stage.querySelector('.sport-next-art');const reduced=matchMedia('(prefers-reduced-motion: reduce)');const candidates=['./phase1-assets/marci.webp','./phase1-assets/vasas.webp','./phase1-assets/ftc.webp','./phase1-assets/gyor.webp','./phase1-assets/veszprem.webp','./phase1-assets/szeged.webp'];const loaded=[];let index=0,timeout=0,transition=0,paused=false;function stop(){clearTimeout(timeout)}function schedule(){stop();if(!paused&&!document.hidden&&!reduced.matches&&loaded.length>1)timeout=setTimeout(advance,7000)}function advance(){if(transition||document.hidden||reduced.matches||paused)return schedule();const src=loaded[(index+1)%loaded.length];if(!src||src===base.getAttribute('src'))return schedule();next.onload=()=>{next.onload=null;next.classList.add('is-visible');transition=setTimeout(()=>{base.src=src;next.classList.remove('is-visible');index=(index+1)%loaded.length;transition=0;schedule()},1100)};next.onerror=()=>{next.onerror=null;schedule()};next.src=src}
+Promise.all(candidates.map(src=>new Promise(resolve=>{const im=new Image();im.onload=()=>resolve(src);im.onerror=()=>resolve(null);im.src=src}))).then(list=>{if(list[0])base.src=list[0];loaded.push(...[list[0]||base.getAttribute('src'),...list.slice(1).filter(Boolean)]);schedule()});document.addEventListener('visibilitychange',schedule);stage.addEventListener('pointerenter',()=>{paused=true;stop()});stage.addEventListener('pointerleave',()=>{paused=false;schedule()});if(reduced.addEventListener)reduced.addEventListener('change',schedule);})();
+</script>
 </body>
 </html>
