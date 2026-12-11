@@ -553,6 +553,7 @@ async function checkCompact(browser,base){
      assert.ok(g.art[0].h>=artHeight-5&&g.vehicleFrame.h>=artHeight-5,"full artwork frame inside original hero");
      assert.ok(g.vehicleFrame.w>=(width<=600?width-235:Math.min(200,g.a.w-8)),"wider actual vehicle frame");
      assert.ok(g.vehicleImage.h>=artHeight-5,"image uses tall frame");
+     const artOverflow=await page.evaluate(()=>[...document.querySelectorAll(".fg-sm-art,.fg-sm-pair,.fg-sm-half,.fg-sm-art .hh-smm-tram-icon-v3,.fg-sm-art .hh-smm-destination-art-v1")].map(e=>({class:e.className,x:getComputedStyle(e).overflowX,y:getComputedStyle(e).overflowY})));assert.ok(artOverflow.every(e=>e.y==="visible"),"no inline clipping of lifted HD artwork: "+JSON.stringify(artOverflow));
      assert.ok(g.a.h>8&&g.art.every(x=>x.w>8&&x.h>8),"visible illustration area");
      assert.ok(g.card.x>=g.host.x-1&&g.card.right<=g.host.right+1&&g.card.bottom<=g.host.bottom+1,"card remains inside original host");
      assert.ok(g.summary.y>=g.a.y-15&&g.summary.bottom<=g.control.y&&g.info.bottom<=g.pill.y+2&&g.pill.bottom<=g.control.bottom+1&&g.control.bottom<=g.card.bottom+1&&g.a.bottom<=g.control.y+1,"floating RAG above control, information, actions, no layout overlap");
