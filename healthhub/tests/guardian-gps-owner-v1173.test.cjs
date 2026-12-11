@@ -39,9 +39,14 @@ test('v1173: both Family Guard viewers fail closed for unverified Monika browser
  const f=read('guardian-profile-follow-v837.js');
  const html=read('index.html');
  assert.match(live,/const relay=w\.HH_GUARDIAN_GPS_ROUTER_V1177/);
- assert.match(live,/const selected=nativeFix&&peerSnapshot\(nativeFix\)\?\.live\?nativeFix:null/);
+ assert.match(live,/const nativeFix=native&&native\.status==='ok'\?native\.data:null/);
+ assert.match(live,/const selected=nativeFix&&peerSnapshot\(nativeFix\)\?nativeFix:null/);
+ assert.match(live,/native\.status==='revoked'[\s\S]{0,180}removePeer\(\)/);
+ assert.match(live,/classList\.toggle\('live',state\.live\)/);
+ assert.match(live,/classList\.toggle\('guardian-last-known-v807',!state\.live\)/);
+ assert.match(live,/lastPeerSpeedKmh=peerSnapshot\(selected\)\?\.live&&/);
  assert.match(f,/const dbRead=Promise\.resolve\(\{data:null,error:null\}\)/);
- assert.match(html,/guardian-live-v785\.js\?v=[^"\n]*owner=v1174/);
+ assert.match(html,/<script\b[^>]*\bsrc="\.\/guardian-live-v785\.js\?v=\d+[^"]*"[^>]*><\/script>/);
  assert.match(html,/guardian-profile-follow-v837\.js\?v=[^"\n]*owner=v1174/);
  assert.doesNotMatch(f,/navigator\.geolocation|watchPosition|\.upsert\(|files\/upload/);
 });
