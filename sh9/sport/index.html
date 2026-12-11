@@ -201,12 +201,23 @@ html[data-sport-visual] .sport-spotlight-date[href]{pointer-events:auto;text-dec
 html[data-sport-visual] .sport-spotlight-date:not([href]){pointer-events:none}
 html[data-sport-visual] .sport-spotlight-date[href]::after{content:" ›";color:var(--ql-highlight)}
 </style>
+<style id="sport-phase1b-golden-detail-lock">
+/* Canonical taskbar material, not a separately designed palette. */
+html[data-sport-visual] .sport-spotlight-copy small{display:flex;align-items:center;gap:4px;font-size:8px;letter-spacing:.095em;font-weight:800}
+html[data-sport-visual] .sport-spotlight-copy small::before{content:"";width:11px;height:11px;flex:0 0 11px;background:var(--ql-highlight);mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='3'/%3E%3Cpath d='M7 2v5m10-5v5M3 10h18m-9 2 1 2 2 .3-1.5 1.5.4 2.2-1.9-1-1.9 1 .4-2.2L9 14.3l2-.3z'/%3E%3C/svg%3E") center/contain no-repeat}
+html[data-sport-visual] .sport-spotlight-copy strong{font-size:clamp(16px,5.1vw,24px);letter-spacing:.015em;text-shadow:0 1px 3px #000,0 0 6px var(--sport-golden-glow)}
+html[data-sport-visual] .sport-spotlight-copy b{font-size:11px;font-weight:750}
+html[data-sport-visual] .sport-spotlight-copy span{font-size:9px;font-weight:500}
+html[data-sport-visual] .sport-spotlight-date{display:flex;justify-content:center;align-items:center;gap:4px;padding:4px 5px;min-height:32px;box-sizing:border-box;background:var(--sho-bar-material)!important;border-color:var(--sho-bar-edge)!important;box-shadow:var(--sho-bar-shadow)!important;color:var(--ql-text)!important;font-size:10px;font-weight:750}
+html[data-sport-visual] .sport-spotlight-date::before{content:"";display:block;width:13px;height:13px;flex:0 0 13px;background:var(--ql-highlight);mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Crect x='3' y='5' width='18' height='16' rx='3'/%3E%3Cpath d='M7 2v5m10-5v5M3 10h18'/%3E%3C/svg%3E") center/contain no-repeat}
+html[data-sport-visual] .sport-spotlight-date[href]::after{content:"›";display:grid;place-items:center;flex:0 0 17px;width:17px;height:17px;border-radius:50%;background:var(--ql-highlight);color:var(--ql-bg);font-size:19px;line-height:1;text-shadow:none;box-shadow:0 0 5px var(--sport-golden-glow)}
+</style>
 </head>
 <body data-lp-v2="on" data-lp-module="sport">
 <main class="sport-shell" aria-label="SHO Sport Central">
  <header class="sport-hero" aria-label="Sport Hero teljes kép">
  <div class="sport-brand-v2" aria-label="SHO Sport Central 2.0"><strong>SHO</strong><div><b>SPORT CENTRAL 2.0</b><small>PREMIUM SPORTS EXPERIENCE</small></div></div>
-  <div class="sport-visual-stage"><img class="sport-hero-art" src="./SHO_Sport_hero_1672x941.webp?v=6" width="1672" height="941" alt="Sportmontázs: röplabda, kézilabda, labdarúgás, úszás, futás és küzdősport"><img class="sport-next-art" alt="" aria-hidden="true"><div class="sport-spotlight" id="sportSpotlight" hidden><div class="sport-spotlight-copy"><small>SPORT SPOTLIGHT</small><strong id="sportSpotlightSport"></strong><b id="sportSpotlightTeam"></b><span id="sportSpotlightOpponent"></span></div><a class="sport-spotlight-date" id="sportSpotlightDate" target="_blank" rel="noopener noreferrer"></a></div><div class="sport-slide-indicators" aria-hidden="true"></div></div>
+  <div class="sport-visual-stage"><img class="sport-hero-art" src="./SHO_Sport_hero_1672x941.webp?v=6" width="1672" height="941" alt="Sportmontázs: röplabda, kézilabda, labdarúgás, úszás, futás és küzdősport"><img class="sport-next-art" alt="" aria-hidden="true"><div class="sport-spotlight" id="sportSpotlight" hidden><div class="sport-spotlight-copy"><small>A HÉT KIEMELTJE</small><strong id="sportSpotlightSport"></strong><b id="sportSpotlightTeam"></b><span id="sportSpotlightOpponent"></span></div><a class="sport-spotlight-date" id="sportSpotlightDate" target="_blank" rel="noopener noreferrer"></a></div><div class="sport-slide-indicators" aria-hidden="true"></div></div>
   <nav class="sport-menu" aria-label="Sport gyorsmenü">
    <button type="button" data-sport-nav="program" data-visual-icon="◫" class="is-active" aria-pressed="true">Műsor</button>
    <button type="button" data-sport-nav="favorites" data-visual-icon="★" aria-pressed="false">Kedvencek</button>
