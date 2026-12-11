@@ -116,7 +116,7 @@ async function check(browser,base,device){
    assert.equal(appearance.color,"rgb(255, 255, 255)",mode+" CTA white label");
    assert.equal(appearance.icon,appearance.color,"CTA white icon");
    assert.equal(appearance.opacity,"1","active CTA full opacity");
-   assert.match(appearance.background,/linear-gradient/);
+   assert.match(appearance.background,/\/berlet-app\/healthhub\/guardian\/assets\/fg-metal-rosegold-button-v1\.svg/,"actual metal graphic instead of the former gradient");
    assert.notEqual(appearance.background,appearance.pill,"action visually distinct from BKK departure pill");
    assert.equal(await button.evaluate(e=>getComputedStyle(e).getPropertyValue("--boarding-preview-color").trim()),({bus:"#69c8ff",tram:"#ffe05a",hev:"#70d99a"})[mode],"original mode token retained");
    assert.equal(await button.getAttribute("aria-pressed"),"false");
@@ -516,8 +516,12 @@ async function checkCompact(browser,base){
      const hit=await button.evaluate(e=>{const r=e.getBoundingClientRect(),t=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return t===e||e.contains(t)});
      assert.ok(hit,"moved boarding/alighting button remains clickable");
      const radii=await page.evaluate(()=>{const corners=s=>{const c=getComputedStyle(document.querySelector(s));return [c.borderTopLeftRadius,c.borderTopRightRadius,c.borderBottomRightRadius,c.borderBottomLeftRadius]};return {boarding:corners("#qlSmartMatchBoardingPreviewV1"),vehicle:corners(".fg-sm-pill")}});
-     assert.deepEqual(radii.boarding,["16px","5px","5px","16px"],"left CTA rounded outside");
-     assert.deepEqual(radii.vehicle,["5px","16px","16px","5px"],"right departure pill rounded outside");
+     assert.deepEqual(radii.boarding,["16px","16px","16px","16px"],"independent fully rounded CTA");
+     assert.deepEqual(radii.vehicle,["16px","16px","16px","16px"],"independent fully rounded departure pill");
+     const skin=await page.evaluate(()=>{const q=s=>document.querySelector(s),host=getComputedStyle(q("#guardianDevicePackLogoV1054")),control=getComputedStyle(q(".fg-sm-control"));return {hero:host.backgroundImage,housing:control.backgroundImage,button:host.getPropertyValue("--fg-skin-button")}});
+     const skinName=profile==="m"?"rosegold":"silver";
+     assert.ok(skin.hero.includes("fg-metal-"+skinName+"-hero-v1.svg")&&skin.housing.includes("fg-metal-"+skinName+"-housing-v1.svg")&&skin.button.includes("fg-metal-"+skinName+"-button-v1.svg"),"profile-specific independent vector skin active");
+     for(const part of ["hero","housing","button"]){const response=await page.request.get(base+"healthhub/guardian/assets/fg-metal-"+skinName+"-"+part+"-v1.svg");assert.ok(response.ok(),"skin graphic available: "+part);assert.ok((await response.text()).includes("<svg"),"valid vector source: "+part);const decoded=await page.evaluate(async url=>{const img=new Image();img.src=url;await img.decode();return img.naturalWidth>0&&img.naturalHeight>0},response.url());assert.ok(decoded,"browser decodes actual graphic: "+part)}
      console.log("PILL-ORIENTATION-PASS",width,profile,phase,JSON.stringify(radii));
 
      const baseline=await page.evaluate(()=>{
