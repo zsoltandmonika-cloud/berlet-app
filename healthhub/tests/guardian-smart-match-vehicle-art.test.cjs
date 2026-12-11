@@ -10,3 +10,5 @@ test("Bus fallback is illustrative and exact Volvo uses its own art",()=>{assert
 test("Other modes do not invent artwork",()=>{assert.equal(select("hev",null,null,now).asset,null)});
 
 test("User-approved planned floor categories never render two tram images",()=>{const {plannedTramArt}=require("../guardian/guardian-smart-match-vehicle-art-v1.js");assert.deepEqual(plannedTramArt("low"),{asset:"tram-modern-generic.webp",kind:"modern",label:"Új villamos"});assert.deepEqual(plannedTramArt("high"),{asset:"tram-classic-generic.webp",kind:"classic",label:"Régi villamos"});assert.equal(plannedTramArt(null).kind,"illustration")});
+
+test("2B uses the approved classic illustration without inferring an exact vehicle",()=>{const {plannedTramArt}=require("../guardian/guardian-smart-match-vehicle-art-v1.js");for(const floor of [null,"low","high"])assert.equal(plannedTramArt(floor,"2B").asset,"tram-classic-generic.webp");assert.equal(plannedTramArt("low","19").kind,"modern");assert.equal(select("tram",{...s,line:"2B"},null,now).kind,"unknown")});

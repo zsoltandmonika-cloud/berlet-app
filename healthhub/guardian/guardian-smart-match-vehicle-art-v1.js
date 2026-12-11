@@ -18,7 +18,11 @@ function selectVehicleArt(mode, selection, observation, now) {
  return fallback;
 }
 // User-approved BKK UI categories, based on the planned trip accessibility flag.
-function plannedTramArt(floor){
+function plannedTramArt(floor,line){
+ // Explicit, user-approved 2B artwork preference; this is illustration only,
+ // not evidence of the actual vehicle or its accessibility.
+ if(String(line||"").trim().toUpperCase()==="2B")return {asset:"tram-classic-generic.webp",kind:"classic",label:"Régi villamos · 2B illusztráció"};
+
  if(floor==="low")return {asset:"tram-modern-generic.webp",kind:"modern",label:"Új villamos"};
  if(floor==="high")return {asset:"tram-classic-generic.webp",kind:"classic",label:"Régi villamos"};
  return {asset:"tram-modern-generic.webp",kind:"illustration",label:"Villamos"};
