@@ -2,6 +2,8 @@
 (function(root){
 'use strict';
 function selectDestinationArt(profile,routeId){
+ if(profile==="m"&&routeId==="studio-monika-party-office-restaurant")return {kind:"office",asset:"office-becsi-corner-v3.webp",label:"Bécsi Corner Irodaház",palette:"rosegold"};
+ if(profile==="m"&&routeId==="studio-monika-party-restaurant-home")return {kind:"restaurant",asset:"strike-bowling-v1.webp",label:"Strike Bowling Club & Étterem",palette:"rosegold"};
  if((profile==="m"&&["family-home-to-david-anna-ii","family-david-anna-to-home-ii"].includes(routeId))||(profile==="z"&&["zsolt-home-to-david-anna-ii","zsolt-david-anna-to-home-ii"].includes(routeId)))return selectDestinationArt(profile,routeId.slice(0,-3));
  const familyOut=(profile==="m"&&routeId==="family-home-to-david-anna")||(profile==="z"&&routeId==="zsolt-home-to-david-anna");
  const familyBack=(profile==="m"&&routeId==="family-david-anna-to-home")||(profile==="z"&&routeId==="zsolt-david-anna-to-home");
