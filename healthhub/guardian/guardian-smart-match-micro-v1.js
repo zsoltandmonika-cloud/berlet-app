@@ -262,7 +262,7 @@
    const namedOffice=destinationArt.dataset.kind==="office"&&destinationArt.title==="Bécsi Corner Irodaház"&&!onboard&&!nextBus&&!nextTram;
    if(namedOffice){
     originCaption.dataset.buildingName="on";
-    originCaption.textContent=originTime&&originLabel.startsWith("Holnap")?"Holnap · "+destinationArt.title:destinationArt.title;
+    originCaption.textContent=originTime&&originLabel.startsWith("Holnap")?"Holnap · Bécsi Corner":"Bécsi Corner";
     originCaption.title=originTime?originLabel+" · "+destinationArt.title:destinationArt.title;
    }else{delete originCaption.dataset.buildingName;originCaption.removeAttribute("title");}
    if(nextTram)sq(".fg-sm-origin-info .fg-sm-data").title=display.dataset.onwardSource==="live"?"BKK élő indulási becslés; a csatlakozás elérése nem igazolt":"Következő menetrendi villamos; a csatlakozás elérése nem igazolt";else if(nextBus)sq(".fg-sm-origin-info .fg-sm-data").title="Következő 260-as indulás; a csatlakozás elérése nem igazolt";else if(onboard)sq(".fg-sm-origin-info .fg-sm-data").title=followingLine?"Rögzített menetrendi csatlakozás, nem élő adat":"Nincs ismert következő indulás";else sq(".fg-sm-origin-info .fg-sm-data").title="";
