@@ -28,3 +28,7 @@ h2{font-size:20px;line-height:1.2;color:var(--highlight);margin:0 0 8px}h3{font-
 
 /* Family Guard launch is a chooser, not an editor. The existing editor remains available from the normal Studio entry. */
 html[data-direct-selection=true] .editor-panel,html[data-direct-selection=true] .studio-links,html[data-direct-selection=true] #librarySection,html[data-direct-selection=true] .studio-dock{display:none!important}html[data-direct-selection=true] main{padding-bottom:18px}html[data-direct-selection=true] .hero-tabs{margin-top:16px}html[data-direct-selection=true] .hero-tabs button{flex-basis:88%;min-height:220px}html[data-direct-selection=true] #routeSelectStatus{min-height:1.5em}
+
+/* Match the visible 2:1 family artwork height for the existing 3:1 commute banners.
+   Scale proportionally, center-crop horizontal edges only; keep card geometry and other routes intact. */
+.hero-tabs button:is([data-id="monika-home-to-office"],[data-id="monika-260"],[data-id="home-citronella-260"]) img[src^="data:image/webp;base64,"]{position:absolute;left:0;top:50%;width:100%;height:auto;aspect-ratio:2/1;max-height:100%;object-fit:cover;object-position:center;transform:translateY(-50%)}
