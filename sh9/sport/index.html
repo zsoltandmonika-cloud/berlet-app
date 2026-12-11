@@ -152,11 +152,34 @@ html[data-sport-visual] body[data-lp-module="sport"] .sport-menu>:is(button,a),h
 html[data-sport-visual] body[data-lp-module="sport"] .sport-menu>:is(button,a).is-active{border-color:var(--ql-highlight)!important}
 html[data-sport-visual] body[data-lp-module="sport"] :is(.sport-hero,.sport-frame){border-color:var(--sho-bar-edge)!important}
 </style>
+<style id="sport-phase1b-header-geometry">
+/* Reference header is one continuous surface. Keep original uncropped artwork and all seven controls. */
+html[data-sport-visual] body[data-lp-module="sport"] .sport-brand-v2{position:relative;min-width:0;width:100%;margin:0;gap:8px;min-height:40px;padding:7px 10px 6px;box-shadow:none;border:0;background:transparent}
+html[data-sport-visual] body[data-lp-module="sport"] .sport-brand-v2 strong{flex:0 0 auto;align-self:center;line-height:1.15;padding-right:9px}
+html[data-sport-visual] body[data-lp-module="sport"] .sport-brand-v2 div{flex:1;min-width:0}
+html[data-sport-visual] body[data-lp-module="sport"] .sport-brand-v2 b{white-space:normal;line-height:1.12;letter-spacing:.025em}
+html[data-sport-visual] body[data-lp-module="sport"] .sport-brand-v2 small{white-space:normal;line-height:1.15;letter-spacing:.15em}
+html[data-sport-visual] body[data-lp-module="sport"] .sport-hero{margin:0;border-radius:15px!important}
+@media(max-width:600px){
+ html[data-sport-visual] body[data-lp-module="sport"] .sport-shell{padding-top:max(8px,env(safe-area-inset-top,0px))!important;padding-inline:4px!important;gap:5px!important;overflow:visible!important}
+ html[data-sport-visual] body[data-lp-module="sport"] .sport-brand-v2 strong{font-size:clamp(23px,6.6vw,29px)}
+ html[data-sport-visual] body[data-lp-module="sport"] .sport-brand-v2 b{font-size:clamp(15px,4.7vw,21px)}
+ html[data-sport-visual] body[data-lp-module="sport"] .sport-brand-v2 small{font-size:clamp(7px,2.1vw,9px);margin-top:2px}
+ html[data-sport-visual] body[data-lp-module="sport"] .sport-menu{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr)) minmax(44px,.82fr);align-items:stretch;min-height:0!important;gap:3px!important;padding:4px 3px 5px!important;overflow:visible!important}
+ html[data-sport-visual] body[data-lp-module="sport"] .sport-menu>:is(button,a){box-sizing:border-box;min-width:0!important;width:100%!important;min-height:44px!important;height:auto;white-space:normal!important;overflow-wrap:normal;word-break:normal;text-align:center;padding:3px 1px!important;font-size:clamp(8px,2.15vw,9.5px)!important;line-height:1.05;gap:3px;border-radius:8px!important}
+ html[data-sport-visual] body[data-lp-module="sport"] .sport-menu>:is(button,a)::before{width:18px;height:18px;flex:0 0 18px}
+ html[data-sport-visual] body[data-lp-module="sport"] .sport-menu>[data-sport-action="refresh"]{min-width:0!important;font-size:0!important}
+ html[data-sport-visual] body[data-lp-module="sport"] .sport-menu>.sport-full-view{color:var(--ql-text)!important}
+}
+@media(max-width:350px){
+ html[data-sport-visual] body[data-lp-module="sport"] .sport-menu{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px!important}
+}
+</style>
 </head>
 <body data-lp-v2="on" data-lp-module="sport">
 <main class="sport-shell" aria-label="SHO Sport Central">
- <div class="sport-brand-v2" aria-label="SHO Sport Central 2.0"><strong>SHO</strong><div><b>SPORT CENTRAL 2.0</b><small>PREMIUM SPORTS EXPERIENCE</small></div></div>
  <header class="sport-hero" aria-label="Sport Hero teljes kép">
+ <div class="sport-brand-v2" aria-label="SHO Sport Central 2.0"><strong>SHO</strong><div><b>SPORT CENTRAL 2.0</b><small>PREMIUM SPORTS EXPERIENCE</small></div></div>
   <div class="sport-visual-stage"><img class="sport-hero-art" src="./SHO_Sport_hero_1672x941.webp?v=6" width="1672" height="941" alt="Sportmontázs: röplabda, kézilabda, labdarúgás, úszás, futás és küzdősport"><img class="sport-next-art" alt="" aria-hidden="true"><div class="sport-slide-indicators" aria-hidden="true"></div></div>
   <nav class="sport-menu" aria-label="Sport gyorsmenü">
    <button type="button" data-sport-nav="program" data-visual-icon="◫" class="is-active" aria-pressed="true">Műsor</button>
