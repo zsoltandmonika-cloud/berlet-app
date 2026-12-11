@@ -102,7 +102,7 @@ async function check(browser,base,device){
    window.dispatchEvent(new Event("hh-smart-match-pin-rendered-v1"));
   });
   assert.equal(await origin.textContent(),"23:54","Midnight wraps to previous calendar day");
-  assert.equal(await page.locator(".fg-sm-origin-info .fg-sm-data span").textContent(),"Bécsi Corner Irodaház");
+  assert.equal(await page.locator(".fg-sm-origin-info .fg-sm-data span").textContent(),"Bécsi Corner");
   await page.evaluate(()=>{window.__clock=Date.parse("2026-12-09T06:47:00Z")});
   await publish(page,"bus","260",null,"z","zsolt-home-to-morgan-stanley");
   assert.notEqual(await origin.textContent(),"07:42","Unrelated profile does not inherit commute reminder");
@@ -603,7 +603,11 @@ async function checkCompact(browser,base){
     assert.equal(await page.locator(".hh-smm-destination-art-v1 img").getAttribute("alt"),"Bécsi Corner Irodaház");
     assert.equal(await page.locator(".hh-smm-destination-art-v1").getAttribute("title"),"Bécsi Corner Irodaház");
     const buildingName=page.locator('.fg-sm-origin-info .fg-sm-data>span[data-building-name="on"]');
-    assert.equal(await buildingName.textContent(),"Bécsi Corner Irodaház");
+    assert.equal(await buildingName.textContent(),"Bécsi Corner");
+    assert.ok((await buildingName.getAttribute("title")).includes("Bécsi Corner Irodaház"),"full office name preserved in tooltip");
+    const centerArt=await page.locator(".fg-sm-control").evaluate(e=>({overlay:getComputedStyle(e,"::after").display,texture:getComputedStyle(e,"::before").backgroundImage}));
+    assert.equal(centerArt.overlay,"none","return route must not paint the legacy tram icon over the approved metallic center");
+    assert.match(centerArt.texture,/fg-approved-reference-texture-v1\.webp/,"approved raster center remains visible");
     const officeCaptionFont=await buildingName.evaluate(e=>{const c=getComputedStyle(e);return {size:c.fontSize,weight:c.fontWeight,family:c.fontFamily}});
     assert.deepEqual(officeCaptionFont,homeCaptionFont,"Office and home caption typography identical at "+width);
     console.log("ORIGIN-CAPTION-FONT-PASS",width,JSON.stringify(officeCaptionFont));
