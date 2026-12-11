@@ -84,12 +84,24 @@ html[data-sport-visual] body[data-lp-module="sport"] :is(button,a):focus-visible
 @media(min-width:700px){html[data-sport-visual] body[data-lp-module="sport"] .sport-shell{width:min(100%,1020px)}}
 @media(prefers-reduced-motion:reduce){.sport-visual-stage .sport-next-art{transition:none}}
 </style>
+<style id="sport-phase1-reference-refinement">
+.sport-brand-v2{background:linear-gradient(120deg,var(--sp-base),var(--sp-deep));border-bottom:1px solid #ffffff0f}
+.sport-brand-v2 strong,.sport-brand-v2 b{background:linear-gradient(165deg,#fff5ef,var(--sp-hot) 52%,var(--sp-edge));background-clip:text;-webkit-background-clip:text;color:transparent;text-shadow:none}
+.sport-slide-indicators{position:absolute;bottom:9px;left:0;right:0;z-index:2;display:flex;align-items:center;justify-content:center;gap:6px;pointer-events:none}
+.sport-slide-indicators span{width:5px;height:5px;border-radius:20px;background:var(--sp-edge);opacity:.65}
+.sport-slide-indicators span.is-current{width:19px;background:var(--sp-hot);box-shadow:0 0 7px var(--sp-hot);opacity:1}
+html[data-sport-visual] body[data-lp-module="sport"] .sport-hero{box-shadow:inset 0 1px 2px #fff3,0 0 10px var(--sp-glow),0 3px 12px #0009!important}
+html[data-sport-visual] body[data-lp-module="sport"] .sport-menu>:is(button,a){border-radius:11px!important;min-width:60px;background:linear-gradient(150deg,var(--sp-mid),var(--sp-deep) 60%,var(--sp-base))!important}
+html[data-sport-visual] body[data-lp-module="sport"] .sport-menu>[data-sport-action="refresh"]{min-width:44px;font-size:0!important}
+html[data-sport-visual] body[data-lp-module="sport"] .sport-menu>[data-sport-action="refresh"]::before{font-size:24px}
+@media(max-width:600px){html[data-sport-visual] body[data-lp-module="sport"] .sport-shell{padding-inline:4px;gap:6px}.sport-brand-v2{padding:9px 5px 5px}}
+</style>
 </head>
 <body data-lp-v2="on" data-lp-module="sport">
 <main class="sport-shell" aria-label="SHO Sport Central">
  <div class="sport-brand-v2" aria-label="SHO Sport Central 2.0"><strong>SHO</strong><div><b>SPORT CENTRAL 2.0</b><small>PREMIUM SPORTS EXPERIENCE</small></div></div>
  <header class="sport-hero" aria-label="Sport Hero teljes kép">
-  <div class="sport-visual-stage"><img class="sport-hero-art" src="./SHO_Sport_hero_1672x941.webp?v=6" width="1672" height="941" alt="Sportmontázs: röplabda, kézilabda, labdarúgás, úszás, futás és küzdősport"><img class="sport-next-art" alt="" aria-hidden="true"></div>
+  <div class="sport-visual-stage"><img class="sport-hero-art" src="./SHO_Sport_hero_1672x941.webp?v=6" width="1672" height="941" alt="Sportmontázs: röplabda, kézilabda, labdarúgás, úszás, futás és küzdősport"><img class="sport-next-art" alt="" aria-hidden="true"><div class="sport-slide-indicators" aria-hidden="true"></div></div>
   <nav class="sport-menu" aria-label="Sport gyorsmenü">
    <button type="button" data-sport-nav="program" data-visual-icon="◫" class="is-active" aria-pressed="true">Műsor</button>
    <button type="button" data-sport-nav="favorites" data-visual-icon="★" aria-pressed="false">Kedvencek</button>
@@ -162,8 +174,22 @@ html[data-sport-visual] body[data-lp-module="sport"] :is(button,a):focus-visible
 <script defer src="../shared/sh9-golden-bottom-nav-v924.js?v=929-sport-schedule&notv=20261122"></script>
 <script async src="/berlet-app/sh9/shared/sho-refresh-sound-v1.js?v=1"></script>
 <script id="sport-visual-slideshow-v2">
-(function(){'use strict';const stage=document.querySelector('.sport-visual-stage'),base=stage.querySelector('.sport-hero-art'),next=stage.querySelector('.sport-next-art');const reduced=matchMedia('(prefers-reduced-motion: reduce)');const candidates=['./phase1-assets/marci.webp','./phase1-assets/vasas.webp','./phase1-assets/ftc.webp','./phase1-assets/gyor.webp','./phase1-assets/veszprem.webp','./phase1-assets/szeged.webp'];const loaded=[];let index=0,timeout=0,transition=0,paused=false;function stop(){clearTimeout(timeout)}function schedule(){stop();if(!paused&&!document.hidden&&!reduced.matches&&loaded.length>1)timeout=setTimeout(advance,7000)}function advance(){if(transition||document.hidden||reduced.matches||paused)return schedule();const src=loaded[(index+1)%loaded.length];if(!src||src===base.getAttribute('src'))return schedule();next.onload=()=>{next.onload=null;next.classList.add('is-visible');transition=setTimeout(()=>{base.src=src;next.classList.remove('is-visible');index=(index+1)%loaded.length;transition=0;schedule()},1100)};next.onerror=()=>{next.onerror=null;schedule()};next.src=src}
-Promise.all(candidates.map(src=>new Promise(resolve=>{const im=new Image();im.onload=()=>resolve(src);im.onerror=()=>resolve(null);im.src=src}))).then(list=>{if(list[0])base.src=list[0];loaded.push(...[list[0]||base.getAttribute('src'),...list.slice(1).filter(Boolean)]);schedule()});document.addEventListener('visibilitychange',schedule);stage.addEventListener('pointerenter',()=>{paused=true;stop()});stage.addEventListener('pointerleave',()=>{paused=false;schedule()});if(reduced.addEventListener)reduced.addEventListener('change',schedule);})();
+(function(){'use strict';
+const stage=document.querySelector('.sport-visual-stage'),base=stage.querySelector('.sport-hero-art'),next=stage.querySelector('.sport-next-art'),dots=stage.querySelector('.sport-slide-indicators');
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');const initial=base.getAttribute('src');
+const candidates=[initial,'./phase1-assets/vasas.webp','./phase1-assets/ftc.webp','./phase1-assets/gyor.webp','./phase1-assets/veszprem.webp','./phase1-assets/szeged.webp'];
+let slides=[{src:initial,alt:base.alt}],index=0,timeout=0,busy=false,paused=false;
+function stop(){clearTimeout(timeout)}
+function schedule(){stop();if(!paused&&!busy&&!document.hidden&&!reduced.matches&&slides.length>1)timeout=setTimeout(()=>show((index+1)%slides.length),7000)}
+function render(){dots.replaceChildren();if(slides.length<2)return;slides.forEach((s,i)=>{const dot=document.createElement('span');dot.className=i===index?'is-current':'';dots.append(dot)})}
+function show(i){if(busy||i===index||!slides[i])return schedule();busy=true;stop();const target=slides[i];next.onload=()=>{next.onload=null;next.classList.add('is-visible');setTimeout(()=>{base.src=target.src;base.alt=target.alt;next.classList.remove('is-visible');index=i;render();busy=false;schedule()},reduced.matches?0:1100)};next.onerror=()=>{next.onerror=null;busy=false;slides.splice(i,1);if(i<index)index--;render();schedule()};next.src=target.src}
+const descriptions=['','Női röplabda – sportillusztráció','Női kézilabda – sportillusztráció','Női kézilabda – sportillusztráció','Férfi kézilabda – sportillusztráció','Férfi kézilabda – sportillusztráció'];
+Promise.all(candidates.slice(1).map((src,i)=>new Promise(resolve=>{const im=new Image();im.onload=()=>resolve({src,alt:descriptions[i+1]});im.onerror=()=>resolve(null);im.src=src}))).then(list=>{slides.push(...list.filter(Boolean));render();schedule()});
+document.addEventListener('visibilitychange',schedule);stage.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'){paused=true;stop()}});stage.addEventListener('pointerleave',()=>{paused=false;schedule()});if(reduced.addEventListener)reduced.addEventListener('change',schedule);
+})();
+</script>
+<script id="sport-visual-iframe-sync">
+(function(){'use strict';const root=document.documentElement,frame=document.getElementById('mecsradarFull'),origin='https://mecsradar.pages.dev';function sync(){const palette=root.dataset.sportVisual;if(palette==='rose'||palette==='silver')frame.contentWindow?.postMessage({type:'sh9:sport:visual-theme',palette},origin)}frame.addEventListener('load',sync);window.addEventListener('message',e=>{if(e.source===frame.contentWindow&&e.origin===origin&&e.data?.type==='sh9:sport'&&e.data.action==='ready')sync()});new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:['data-sport-visual']});sync();})();
 </script>
 </body>
 </html>
