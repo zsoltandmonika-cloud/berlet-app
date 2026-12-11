@@ -293,13 +293,13 @@ html[data-sport-visual] .sport-spotlight-date[href]::after{content:"›";display
 (function(){'use strict';
 const stage=document.querySelector('.sport-visual-stage'),base=stage.querySelector('.sport-hero-art'),next=stage.querySelector('.sport-next-art'),dots=stage.querySelector('.sport-slide-indicators');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');const initial=base.getAttribute('src');
-const candidates=[initial,'./phase1-assets/vasas.webp','./phase1-assets/ftc.webp','./phase1-assets/veszprem.webp','./phase1-assets/szeged.webp'];
+const candidates=[initial,'./phase1-assets/hungary-women-euro.svg','./phase1-assets/vasas.webp','./phase1-assets/ftc.webp','./phase1-assets/veszprem.webp','./phase1-assets/szeged.webp'];
 let slides=[{src:initial,alt:base.alt}],index=0,timeout=0,busy=false,paused=false;
 function stop(){clearTimeout(timeout)}
 function schedule(){stop();if(!paused&&!busy&&!document.hidden&&!reduced.matches&&slides.length>1)timeout=setTimeout(()=>show((index+1)%slides.length),7000)}
 function render(){dots.replaceChildren();if(slides.length<2)return;slides.forEach((s,i)=>{const dot=document.createElement('span');dot.className=i===index?'is-current':'';dots.append(dot)})}
 function show(i){if(busy||i===index||!slides[i])return schedule();busy=true;stop();const target=slides[i];next.onload=()=>{next.onload=null;next.classList.add('is-visible');setTimeout(()=>{base.src=target.src;base.alt=target.alt;next.classList.remove('is-visible');index=i;render();busy=false;schedule()},reduced.matches?0:1100)};next.onerror=()=>{next.onerror=null;busy=false;slides.splice(i,1);if(i<index)index--;render();schedule()};next.src=target.src}
-const descriptions=['','Női röplabda – sportillusztráció','Női kézilabda – sportillusztráció','Férfi kézilabda – sportillusztráció','Férfi kézilabda – sportillusztráció'];
+const descriptions=['','Magyar női kézilabda-válogatott – nemzeti színű sportillusztráció','Női röplabda – sportillusztráció','Női kézilabda – sportillusztráció','Férfi kézilabda – sportillusztráció','Férfi kézilabda – sportillusztráció'];
 Promise.all(candidates.slice(1).map((src,i)=>new Promise(resolve=>{const im=new Image();im.onload=()=>resolve({src,alt:descriptions[i+1]});im.onerror=()=>resolve(null);im.src=src}))).then(list=>{slides.push(...list.filter(Boolean));render();schedule()});
 document.addEventListener('visibilitychange',schedule);stage.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'){paused=true;stop()}});stage.addEventListener('pointerleave',()=>{paused=false;schedule()});if(reduced.addEventListener)reduced.addEventListener('change',schedule);
 })();
@@ -310,12 +310,12 @@ document.addEventListener('visibilitychange',schedule);stage.addEventListener('p
 <script id="sport-phase1b-spotlight-overlay">
 (function(){'use strict';
  const origin='https://mecsradar.pages.dev',frame=document.getElementById('mecsradarFull'),art=document.querySelector('.sport-hero-art'),overlay=document.getElementById('sportSpotlight'),date=document.getElementById('sportSpotlightDate');
- const catalog=[{key:'SHO_Sport_hero_',id:'marci-mav',sport:'RÖPLABDA',team:'MÁV Előre Foxconn'},{key:'vasas.webp',id:'vasas-obuda',sport:'RÖPLABDA',team:'Vasas Óbuda'},{key:'ftc.webp',id:'ftc-noi-kezi',sport:'KÉZILABDA',team:'FTC női kézilabda'},{key:'veszprem.webp',id:'telekom-veszprem',sport:'KÉZILABDA',team:'One Veszprém'},{key:'szeged.webp',id:'pick-szeged',sport:'KÉZILABDA',team:'PICK Szeged'}];let items=null;
+ const catalog=[{key:'SHO_Sport_hero_',id:'marci-mav',sport:'RÖPLABDA',team:'MÁV Előre Foxconn'},{key:'hungary-women-euro.svg',id:'hun-w-handball',sport:'NŐI KÉZILABDA EB',team:'Magyar válogatott'},{key:'vasas.webp',id:'vasas-obuda',sport:'RÖPLABDA',team:'Vasas Óbuda'},{key:'ftc.webp',id:'ftc-noi-kezi',sport:'KÉZILABDA',team:'FTC női kézilabda'},{key:'veszprem.webp',id:'telekom-veszprem',sport:'KÉZILABDA',team:'One Veszprém'},{key:'szeged.webp',id:'pick-szeged',sport:'KÉZILABDA',team:'PICK Szeged'}];let items=null;
  const fmt=new Intl.DateTimeFormat('hu-HU',{timeZone:'Europe/Budapest',weekday:'short',month:'short',day:'numeric'}),time=new Intl.DateTimeFormat('hu-HU',{timeZone:'Europe/Budapest',hour:'2-digit',minute:'2-digit'});
  function render(){const c=catalog.find(x=>art.getAttribute('src')?.includes(x.key));if(!c){overlay.hidden=true;return}
   overlay.hidden=false;document.getElementById('sportSpotlightSport').textContent=c.sport;document.getElementById('sportSpotlightTeam').textContent=c.team;date.removeAttribute('href');
   const m=items?.[c.id],valid=m&&typeof m.start==='string'&&Number.isFinite(Date.parse(m.start))&&Date.parse(m.start)>=Date.now();
-  document.getElementById('sportSpotlightOpponent').textContent=valid?String(m.opponent||m.competition||'').slice(0,120):items?'Nincs ismert következő meccs':'Mérkőzésadatok betöltése…';
+  document.getElementById('sportSpotlightOpponent').textContent=valid?String(c.id==='hun-w-handball'?({'Romania':'Románia','Denmark':'Dánia','Norway':'Norvégia','Spain':'Spanyolország'}[m.opponent]||m.opponent||m.competition||''):(m.opponent||m.competition||'')).slice(0,120):items?'Nincs ismert következő meccs':'Mérkőzésadatok betöltése…';
   date.textContent=valid?(m.timeTbd?'Időpont egyeztetés alatt':fmt.format(new Date(m.start))+' · '+time.format(new Date(m.start))):items?'Nincs rögzített időpont':'Naptár betöltése…';
   if(valid&&typeof m.sourceUrl==='string'){try{const u=new URL(m.sourceUrl);if(u.protocol==='https:')date.href=u.href}catch{}}
  }

@@ -28,7 +28,7 @@ async function main(){
   const page=await context.newPage(),errors=[];
   page.on('pageerror',e=>errors.push(String(e)));
   await page.goto(host+'/berlet-app/sh9/sport/',{waitUntil:'domcontentloaded'});
-  await page.waitForFunction(()=>document.querySelectorAll('.sport-slide-indicators span').length===5);
+  await page.waitForFunction(()=>document.querySelectorAll('.sport-slide-indicators span').length===6);
   await page.waitForFunction(()=>document.querySelector('.sport-hero-art').naturalWidth===1672);
   assert.equal(await page.locator('html').getAttribute('data-sport-visual'),profile==='m'?'rose':'silver');
   const g=await page.evaluate(()=>{const s=document.querySelector('.sport-visual-stage').getBoundingClientRect(),m=document.querySelector('.sport-menu');return{viewport:innerWidth,documentWidth:document.documentElement.scrollWidth,stageWidth:s.width,stageHeight:s.height,menuWidth:m.clientWidth,menuScroll:m.scrollWidth,actions:m.children.length}});
@@ -57,10 +57,10 @@ async function main(){
   await iframe.waitForFunction(()=>window.received.some(x=>x.action==='refresh'));
   const other=profile==='m'?'z':'m';await page.evaluate(p=>{localStorage.setItem('hh-profile',p);window.dispatchEvent(new Event('healthhub:profile-changed'))},other);
   await iframe.waitForFunction(p=>window.received.some(x=>x.type==='sh9:sport:visual-theme'&&x.palette===p),other==='m'?'rose':'silver');
-  await page.waitForFunction(()=>document.querySelector('.sport-hero-art').getAttribute('src').includes('vasas.webp'),null,{timeout:15000});
+  await page.waitForFunction(()=>document.querySelector('.sport-hero-art').getAttribute('src').includes('hungary-women-euro.svg'),null,{timeout:15000});
   const after=await page.locator('.sport-visual-stage').boundingBox();assert.ok(Math.abs(after.height-g.stageHeight)<1,'No slideshow layout jump');
   assert.ok(errors.length===0,'Page errors: '+errors.join('; '));
-  console.log(profile,JSON.stringify(g),'PASS: actual shell, five images, palette, nav, refresh, crossfade; iframe protocol fixture only');
+  console.log(profile,JSON.stringify(g),'PASS: actual shell, six images, palette, nav, refresh, crossfade; iframe protocol fixture only');
   await context.close();
  }
  }finally{await browser.close()}

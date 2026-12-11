@@ -1,7 +1,7 @@
 name: Sport Central Phase 1 browser QA
 on:
   push:
-    branches: [sport-central-v2-phase1-visual, sport-central-v2-phase1b-pixel-correction]
+    branches: [sport-central-v2-phase1-visual, sport-central-v2-phase1b-pixel-correction, sport-central-live-fix-euro-20261211]
     paths:
       - 'sh9/sport/**'
       - 'sh9/tests/sport-phase1-browser-qa.cjs'
