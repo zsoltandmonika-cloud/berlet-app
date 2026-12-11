@@ -115,6 +115,43 @@ html[data-sport-visual] .sport-menu > .sport-full-view{--sp-menu-icon:url("data:
 html[data-sport-visual] .sport-menu > [data-sport-action="refresh"]{--sp-menu-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M20%207v5h-5M4%2017v-5h5m-4-1a7%207%200%200%201%2012-5l3%204M4%2014l3%204a7%207%200%200%200%2012-5%22%2F%3E%3C%2Fsvg%3E")}
 @media(max-width:600px){html[data-sport-visual] body[data-lp-module="sport"] .sport-menu>:is(button,a){min-width:56px;font-size:10px}html[data-sport-visual] body[data-lp-module="sport"] .sport-menu>[data-sport-action="refresh"]{min-width:44px;font-size:0!important}}
 </style>
+<style id="sport-phase1b-golden-material">
+/* Exact Golden Standard taskbar materials, source blob c46cb2df16337be6255f5766dbdd60b0860a8896. No shared CSS modified. */
+html[data-sport-visual="silver"]{--ql-bg:#15181c;
+ --ql-surface:#343d47;
+ --ql-primary:#C4CDD8;
+ --ql-highlight:#EEF2F6;
+ --ql-edge:#AEBAC8;
+ --ql-glow:#D7E4F2;
+ --ql-text:#F4F7FA;
+ --ql-muted:#B9C4D0;
+ --sho-bar-edge:color-mix(in srgb,var(--ql-highlight) 72%,var(--ql-edge));
+ --sho-bar-surface:radial-gradient(ellipse at 18% 0%,color-mix(in srgb,var(--ql-glow) 43%,transparent),transparent 40%),radial-gradient(ellipse at 79% 100%,color-mix(in srgb,var(--ql-glow) 38%,transparent),transparent 46%),linear-gradient(180deg,color-mix(in srgb,var(--ql-surface) 85%,var(--ql-primary)),var(--ql-bg) 47%,var(--ql-surface));
+ --sho-bar-shadow:inset 0 1px 2px var(--ql-highlight),inset 0 -1px 3px var(--ql-primary),0 0 8px color-mix(in srgb,var(--ql-glow) 27%,transparent),0 4px 12px #0007;
+ --sho-bar-material:var(--sho-bar-surface);}
+html[data-sport-visual="rose"]{--ql-bg:#40232D;
+ --ql-surface:#80505D;
+ --ql-primary:#EEAEB8;
+ --ql-highlight:#FFE4E5;
+ --ql-edge:#DF9FA0;
+ --ql-glow:#EEAEB8;
+ --ql-text:#FFF3F5;
+ --ql-muted:#E7C3C9;
+ --sho-bar-edge:#EEAEB8;
+ --sho-bar-material:radial-gradient(ellipse 52px 7px at 26% 0%,#FFF0E8D9,transparent),radial-gradient(ellipse 48px 6px at 73% 100%,#FFE2E5B0,transparent),var(--sho-bar-surface);
+ --sho-bar-surface:radial-gradient(ellipse at 18% 0%,#FFE4E590,transparent 37%),radial-gradient(ellipse at 81% 100%,#EEAEB878,transparent 43%),linear-gradient(180deg,#A66B77 0%,#70424F 26%,#40232D 54%,#70424F 86%,#C1807E 100%);
+ --sho-bar-shadow:inset 0 1px 2px #FFE4E5,inset 0 -1px 3px #EEAEB8,0 0 9px #EEAEB850,0 4px 12px #0007;}
+html[data-sport-visual]{--sport-golden-glow:color-mix(in srgb,var(--ql-glow) 27%,transparent);--sport-golden-wave:url("https://zsoltandmonika-cloud.github.io/berlet-app/sh9/shared/quiet-luxury-wave-z-v1.svg");--sport-golden-glass:linear-gradient(145deg,color-mix(in srgb,var(--ql-highlight) 23%,transparent),color-mix(in srgb,var(--ql-surface) 85%,transparent) 35%,color-mix(in srgb,var(--ql-bg) 92%,transparent) 83%,color-mix(in srgb,var(--ql-primary) 24%,transparent));--sport-golden-card-shadow:inset 0 1px 2px #ffffff65,inset 0 -2px 6px #0008,0 5px 14px #0006,0 0 9px color-mix(in srgb,var(--ql-glow) 18%,transparent)}
+html[data-sport-visual="rose"]{--sport-golden-wave:url("https://zsoltandmonika-cloud.github.io/berlet-app/sh9/shared/quiet-luxury-wave-m-v1.svg")}
+html[data-sport-visual]{--sp-base:var(--ql-bg);--sp-deep:var(--ql-bg);--sp-mid:var(--ql-surface);--sp-edge:var(--sho-bar-edge);--sp-ink:var(--ql-text);--sp-hot:var(--ql-highlight);--sp-glow:var(--sport-golden-glow)}
+html[data-sport-visual] body[data-lp-module="sport"] .sport-shell{background:var(--ql-bg) var(--sport-golden-wave) center/cover no-repeat!important}
+html[data-sport-visual] .sport-brand-v2{background:var(--sport-golden-glass);border-color:var(--sho-bar-edge);box-shadow:var(--sport-golden-card-shadow)}
+html[data-sport-visual] .sport-brand-v2 :is(strong,b){background:linear-gradient(165deg,var(--ql-highlight),var(--ql-primary) 52%,var(--ql-edge));background-clip:text;-webkit-background-clip:text;color:transparent}
+html[data-sport-visual] body[data-lp-module="sport"] .sport-menu{background:var(--sport-golden-glass)!important}
+html[data-sport-visual] body[data-lp-module="sport"] .sport-menu>:is(button,a),html[data-sport-visual] body[data-lp-module="sport"] .sport-menu>:is(button,a).is-active{background:var(--sho-bar-material)!important;border-color:var(--sho-bar-edge)!important;color:var(--ql-text)!important;box-shadow:var(--sho-bar-shadow)!important;backdrop-filter:blur(16px)!important}
+html[data-sport-visual] body[data-lp-module="sport"] .sport-menu>:is(button,a).is-active{border-color:var(--ql-highlight)!important}
+html[data-sport-visual] body[data-lp-module="sport"] :is(.sport-hero,.sport-frame){border-color:var(--sho-bar-edge)!important}
+</style>
 </head>
 <body data-lp-v2="on" data-lp-module="sport">
 <main class="sport-shell" aria-label="SHO Sport Central">
