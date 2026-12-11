@@ -177,13 +177,13 @@ html[data-sport-visual] body[data-lp-module="sport"] .sport-menu>[data-sport-act
 (function(){'use strict';
 const stage=document.querySelector('.sport-visual-stage'),base=stage.querySelector('.sport-hero-art'),next=stage.querySelector('.sport-next-art'),dots=stage.querySelector('.sport-slide-indicators');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');const initial=base.getAttribute('src');
-const candidates=[initial,'./phase1-assets/vasas.webp','./phase1-assets/ftc.webp','./phase1-assets/gyor.webp','./phase1-assets/veszprem.webp','./phase1-assets/szeged.webp'];
+const candidates=[initial,'./phase1-assets/vasas.webp','./phase1-assets/ftc.webp','./phase1-assets/veszprem.webp','./phase1-assets/szeged.webp'];
 let slides=[{src:initial,alt:base.alt}],index=0,timeout=0,busy=false,paused=false;
 function stop(){clearTimeout(timeout)}
 function schedule(){stop();if(!paused&&!busy&&!document.hidden&&!reduced.matches&&slides.length>1)timeout=setTimeout(()=>show((index+1)%slides.length),7000)}
 function render(){dots.replaceChildren();if(slides.length<2)return;slides.forEach((s,i)=>{const dot=document.createElement('span');dot.className=i===index?'is-current':'';dots.append(dot)})}
 function show(i){if(busy||i===index||!slides[i])return schedule();busy=true;stop();const target=slides[i];next.onload=()=>{next.onload=null;next.classList.add('is-visible');setTimeout(()=>{base.src=target.src;base.alt=target.alt;next.classList.remove('is-visible');index=i;render();busy=false;schedule()},reduced.matches?0:1100)};next.onerror=()=>{next.onerror=null;busy=false;slides.splice(i,1);if(i<index)index--;render();schedule()};next.src=target.src}
-const descriptions=['','Női röplabda – sportillusztráció','Női kézilabda – sportillusztráció','Női kézilabda – sportillusztráció','Férfi kézilabda – sportillusztráció','Férfi kézilabda – sportillusztráció'];
+const descriptions=['','Női röplabda – sportillusztráció','Női kézilabda – sportillusztráció','Férfi kézilabda – sportillusztráció','Férfi kézilabda – sportillusztráció'];
 Promise.all(candidates.slice(1).map((src,i)=>new Promise(resolve=>{const im=new Image();im.onload=()=>resolve({src,alt:descriptions[i+1]});im.onerror=()=>resolve(null);im.src=src}))).then(list=>{slides.push(...list.filter(Boolean));render();schedule()});
 document.addEventListener('visibilitychange',schedule);stage.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'){paused=true;stop()}});stage.addEventListener('pointerleave',()=>{paused=false;schedule()});if(reduced.addEventListener)reduced.addEventListener('change',schedule);
 })();
