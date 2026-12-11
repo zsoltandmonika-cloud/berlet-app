@@ -26,5 +26,10 @@ h2{font-size:20px;line-height:1.2;color:var(--highlight);margin:0 0 8px}h3{font-
 .hero-tabs button{flex-basis:86%;min-height:100px}.hero-tabs button img{object-fit:contain}.hero-tabs button[disabled]{opacity:.65}.hero-tabs button span{font-size:13px}.hero-tabs{scroll-padding-inline:1px}#routeSelectStatus:empty{display:none}#routeSelectStatus{margin:4px 0;color:var(--highlight);font-size:12px}.route-hero{display:none}#partyPanel{display:none!important}
 :root[data-studio-theme=original],:root[data-studio-theme=original][data-profile=z]{--bg:#0b1428;--fg:#f0f7ff;--muted:#b9c9e6;--accent:#79bfff;--highlight:#e6f4ff;--edge:#6287c2;--surface:#233965;--field:#14213a;--wave:none;--bar:linear-gradient(145deg,#34598c,#24375e 50%,#263d6e);--bar-shadow:inset 0 1px 2px #c5dfff70,0 3px 8px #0006}html[data-studio-theme=original] .hero-tabs img,html[data-studio-theme=original] .private-hero{filter:none}html[data-studio-theme=original] .hero-tabs button[aria-pressed=true]{border-color:#79dcd5;box-shadow:0 0 8px #79dcd580}
 
-/* Family Guard launch is a chooser, not an editor. The existing editor remains available from the normal Studio entry. */
-html[data-direct-selection=true] .editor-panel,html[data-direct-selection=true] .studio-links,html[data-direct-selection=true] #librarySection,html[data-direct-selection=true] .studio-dock{display:none!important}html[data-direct-selection=true] main{padding-bottom:18px}html[data-direct-selection=true] .hero-tabs{margin-top:16px}html[data-direct-selection=true] .hero-tabs button{flex-basis:88%;min-height:110px}html[data-direct-selection=true] #routeSelectStatus{min-height:1.5em}
+/* Both Studio entries expose the editor; Guardian route taps retain their direct handoff. */
+html[data-direct-selection=true] .hero-tabs{margin-top:16px}html[data-direct-selection=true] .hero-tabs button{flex-basis:88%}html[data-direct-selection=true] #routeSelectStatus{min-height:1.5em}
+/* Tall, aspect-preserving route cards. Existing width, scroll and selection unchanged. */
+.hero-tabs button,html[data-direct-selection=true] .hero-tabs button{aspect-ratio:1.4/1;min-height:220px}
+.hero-tabs button img{object-fit:contain;object-position:center}
+.hero-tabs button span{padding:7px 5px}
+
