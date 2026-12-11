@@ -57,7 +57,12 @@ test('both map and peer viewer and GPS status tile bypass Supabase GPS coordinat
  assert.doesNotMatch(follow,/l\.readSharedLocation\(|client\.from\('hh_guardian_live_locations'\)/);
  assert.doesNotMatch(trio,/live\.readSharedLocation\(|client\.from\('hh_guardian_live_locations'\)/);
  assert.doesNotMatch(peer,/await readSharedLocation\(k\)/);
- assert.match(peer,/const selected=nativeFix&&peerSnapshot\(nativeFix\)\?\.live\?nativeFix:null/);
+ assert.match(peer,/const nativeFix=native&&native\.status==='ok'\?native\.data:null/);
+ assert.match(peer,/const selected=nativeFix&&peerSnapshot\(nativeFix\)\?nativeFix:null/);
+ assert.match(peer,/native\.status==='revoked'[\s\S]{0,180}removePeer\(\)/);
+ assert.match(peer,/classList\.toggle\('live',state\.live\)/);
+ assert.match(peer,/classList\.toggle\('guardian-last-known-v807',!state\.live\)/);
+ assert.match(peer,/lastPeerSpeedKmh=peerSnapshot\(selected\)\?\.live&&/);
  assert.match(own,/!w\.HH_GUARDIAN_GPS_ROUTER_V1177/);
  assert.match(html,/guardian-gps-routes-v1177\.js/);
  assert.match(html,/guardian-gps-router-v1177\.js/);
@@ -94,4 +99,20 @@ test('runtime ignores live wrong-home Supabase record when native Monika fix is 
  assert.equal(supabaseReads,0,'No Supabase location call even if home record is fresh');
  assert.ok(moves.length>0,'Office native GPS drives map camera');
  assert.deepEqual(Array.from(moves.at(-1)),[19.03802,47.52693]);
+});
+
+test('native peer freshness: last known is never live and expires after 12h',()=>{
+ const source=read('guardian-live-v785.js');
+ const constants=source.match(/AGE_MS=\d+,LAST_KNOWN_MS=12\*60\*60\*1000,ACCURACY_LIMIT=\d+/);
+ assert.ok(constants);
+ const start=source.indexOf('function peerAgeLabel('),end=source.indexOf('function displayPeer(',start);
+ assert.ok(start>=0&&end>start);
+ const {peerSnapshot,peerStatus}=vm.runInNewContext('const '+constants[0]+';'+source.slice(start,end)+';({peerSnapshot,peerStatus})',{Date,Number,Math,time:()=> 'timestamp'});
+ const t=Date.now(),record=age=>({...fix('monika'),updated_at:new Date(t-age).toISOString()});
+ assert.equal(peerSnapshot(record(74000),t).live,true);
+ const stale=peerSnapshot(record(76000),t);
+ assert.equal(stale.live,false);
+ assert.match(peerStatus(record(76000),stale.age),/NEM ÉLŐ/);
+ assert.equal(peerSnapshot(record(12*60*60*1000+1),t),null);
+ assert.equal(peerSnapshot({...record(1000),accuracy_m:101},t),null);
 });
