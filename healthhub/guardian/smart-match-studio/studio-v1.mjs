@@ -189,6 +189,23 @@ $("editor").addEventListener("submit",async e=>{
  finally{state.busy=false;$("save").disabled=!state.schemas}
 });
 drawWaypoints();library();
+// Management is separate from route activation; scrolling the strip never pins a route.
+const panel=document.querySelector(".editor-panel"),lib=$("librarySection"),tabs=$("heroTabs");
+const dlg=document.createElement("dialog");dlg.id="studioManagementDialog";dlg.setAttribute("aria-label","Schema Management");
+const top=el("div",null,dlg);top.className="management-head";el("strong","SCHEMA MANAGEMENT",top);const exit=button("×",top,()=>dlg.close());exit.setAttribute("aria-label","Bezárás");
+document.body.append(dlg);dlg.append(panel,lib);
+function openManagement(){if(!dlg.open)dlg.showModal()}
+function visibleCard(){const left=tabs.getBoundingClientRect().left;return [...tabs.children].sort((a,b)=>Math.abs(a.getBoundingClientRect().left-left)-Math.abs(b.getBoundingClientRect().left-left))[0]}
+$("newSchema").onclick=()=>{if(state.busy)return;reset();openManagement();panel.scrollIntoView({block:"start"})};
+$("editSchema").onclick=()=>{if(state.busy||!isCurrent())return;const card=visibleCard(),id=card?.dataset.id;try{
+ const schema=visibleSchemas(readLibrary(localStorage),profile).find(s=>s.id===id);
+ if(schema&&schema.owner===profile){openManagement();edit(schema);return}
+ // Legacy templates retain their native editor and storage contract.
+ if(selectableLegacy(localStorage,profile).some(s=>s.id===id)){const u=new URL("../smart-260-connect/",location.href);u.searchParams.set("profile",profileCode);u.searchParams.set("id",id);location.assign(u.href);return}
+ openManagement();lib.scrollIntoView({block:"start"});status("A kiválasztott séma nem saját Studio-séma. A sématárban a szerkeszthető útvonalak érhetők el.");
+ }catch(e){openManagement();status(e.message,true)}};
+if(new URLSearchParams(location.search).get("import")==="1")openManagement();
+
 function showPartyPresets(){
  if(profile!=="monika")return;
  $("partyPanel").hidden=true;
