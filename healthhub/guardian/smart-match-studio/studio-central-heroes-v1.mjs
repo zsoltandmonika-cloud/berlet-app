@@ -6,7 +6,11 @@ export async function centralHeroPack(api){
  const {data:u,error:ue}=await api.auth.getUser();if(ue||!u?.user?.id)return null;
  const {data,error}=await api.from("hh_studio_hero_pack_v1").select("payload").eq("pack_id","golden-v1").maybeSingle();
  if(error)throw Error("Központi HD képforrás nem elérhető.");
- return data?.payload?validateHeroPack(data.payload):null;
+ if(!data?.payload)return null;
+ const pack=validateHeroPack(data.payload),upgrade=data.payload.upgrade01;
+ if(!upgrade)return pack;
+ // All original images remain available. Only the two approved family cards change.
+ try{return validateHeroPack({version:1,images:{...pack.images,"home-family":upgrade["home-family"],"family-home":upgrade["family-home"]}})}catch(_){return pack}
 }
 function script(src){return new Promise((resolve,reject)=>{const s=document.createElement("script");s.src=src;s.onload=resolve;s.onerror=()=>reject(Error("HD képforrás betöltési hiba."));document.head.append(s)})}
 export async function loadCentralHeroes(){

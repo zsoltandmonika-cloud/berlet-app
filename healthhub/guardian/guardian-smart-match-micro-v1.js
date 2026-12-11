@@ -99,9 +99,9 @@
   const vehicleIcons={tram:originalTramIcon,bus:'<svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="#e5f8ff" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="3" width="22" height="24" rx="5" fill="#087db9"/><path d="M8 7h16v10H8zM5 19h22M9 23h2m10 0h2M9 27v2m14-2v2"/></svg>',rail:'<svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="white" stroke-width="2"><rect x="7" y="3" width="18" height="23" rx="5"/><path d="M7 15h18M11 21h2m6 0h2M12 26l-4 4m12-4 4 4"/></svg>'};
   // Keep the existing layout until the approved 50/50 GUI step.
   // The current pin exposes mode, not a verified exact model. No fabricated model.
-  function paintVehicleArt(mode,selection=null,observation=null,floor=null){
+  function paintVehicleArt(mode,selection=null,observation=null,floor=null,line=null){
    const api=w.HH_SMART_MATCH_VEHICLE_ART_V1;
-   const art=mode==="tram"?api?.plannedTramArt(floor):api?.selectVehicleArt(mode,selection,observation,Date.now());
+   const art=mode==="tram"?api?.plannedTramArt(floor,line):api?.selectVehicleArt(mode,selection,observation,Date.now());
    const files=art?.asset?[art.asset]:[];
    const label=mode==="tram"?(art?.kind==="modern"?"Új villamos":art?.kind==="classic"?"Régi villamos":"Villamos"):mode==="bus"?"Busz":art?.label||"";
    const key=mode+"|"+files.join("|")+"|"+(art?.kind||"");
@@ -139,18 +139,39 @@
   destinationImage.style.cssText="display:block;width:100%;height:100%;object-fit:contain";
   destinationArt.append(destinationImage);
   tram.append(destinationArt);
+  // Private family illustration uses the existing Guardian auth client and RLS.
+  // Never publish the family image as a GitHub Pages asset or persist it in local storage.
+  let familyOriginSrc=null,familyOriginAttempted=false,familyOriginEpoch=0,lastOriginProfile=null,lastOriginRoute=null;
+  function refreshPrivateOrigin(){
+   const live=w.HH_GUARDIAN_LIVE_V785;
+   if(!live?.familyAuthorized||familyOriginAttempted)return;
+   const client=live.getClient?.(),read=w.HH_SMART_MATCH_DESTINATION_ART_V1?.readFamilyOriginArt;
+   if(!client||!read)return;
+   familyOriginAttempted=true;const epoch=familyOriginEpoch;
+   read(client).then(src=>{
+    if(epoch!==familyOriginEpoch||!w.HH_GUARDIAN_LIVE_V785?.familyAuthorized||!src)return;
+    familyOriginSrc=src;paintDestinationArt(lastOriginProfile,lastOriginRoute);
+   }).catch(()=>{});
+  }
+  w.addEventListener("hh-guardian-auth-changed",()=>{
+   if(!w.HH_GUARDIAN_LIVE_V785?.familyAuthorized){familyOriginEpoch++;familyOriginSrc=null;familyOriginAttempted=false;}
+   paintDestinationArt(lastOriginProfile,lastOriginRoute);
+  });
   function paintDestinationArt(profile,routeId){
+   lastOriginProfile=profile;lastOriginRoute=routeId;
    const model=w.HH_SMART_MATCH_DESTINATION_ART_V1?.selectDestinationArt(profile,routeId);
    if(!model){destinationArt.hidden=true;delete destinationArt.dataset.kind;delete destinationArt.dataset.key;destinationImage.removeAttribute("src");destinationImage.alt="";return;}
-   const key=profile+"|"+model.asset;
+   if(model.familyOrigin)refreshPrivateOrigin();
+   const privateSrc=model.familyOrigin&&w.HH_GUARDIAN_LIVE_V785?.familyAuthorized?familyOriginSrc:null;
+   const key=profile+"|"+model.asset+(privateSrc?"|private-family-upgrade01":"");
    if(destinationArt.dataset.key===key)return;
    destinationArt.hidden=true;
    destinationArt.dataset.key=key;destinationArt.dataset.kind=model.kind;
    destinationArt.title=model.label;destinationImage.alt=model.label;
    destinationImage.style.filter=model.palette==="silver"?"grayscale(1)":"none";
    destinationImage.onload=()=>{if(destinationArt.dataset.key===key&&destinationImage.naturalWidth)destinationArt.hidden=false};
-   destinationImage.onerror=()=>{if(destinationArt.dataset.key===key)destinationArt.hidden=true};
-   destinationImage.src="/berlet-app/healthhub/guardian/assets/smart-match-destinations/"+model.asset;
+   destinationImage.onerror=()=>{if(destinationArt.dataset.key!==key)return;if(privateSrc){familyOriginSrc=null;paintDestinationArt(lastOriginProfile,lastOriginRoute)}else destinationArt.hidden=true};
+   destinationImage.src=privateSrc||"/berlet-app/healthhub/guardian/assets/smart-match-destinations/"+model.asset;
   }
   core.append(tram);
   const foot=d.createElement("div");
@@ -373,7 +394,7 @@
    route.textContent=commuteTitle(x.profile,x.routeId,x.routeTitle);
    display.href=ROUTE_HOME+"?profile="+x.profile+"&pinned=1&id="+encodeURIComponent(x.routeId);
    tram.hidden=false;tram.dataset.available="on";
-   paintVehicleArt(x.mode,null,null,x.floor);
+   paintVehicleArt(x.mode,null,null,x.floor,x.line);
    paintDestinationArt(x.profile,x.routeId);
    tram.dataset.vehicleMode=x.mode;tram.dataset.line=x.line;
    tramLine.textContent=x.line;tramTime.textContent=x.time;
@@ -391,7 +412,7 @@
    reverse.disabled=true;
    if(onward){
     display.dataset.transferStage="tram";display.dataset.urgency="unknown";
-    paintVehicleArt("tram",null,null,null);
+    paintVehicleArt("tram",null,null,null,onward.line);
     tram.dataset.vehicleMode="tram";tram.dataset.line=onward.line;
     tramLine.textContent=onward.line;tramTime.textContent=display.dataset.followingTime;
     tram.title=onward.line+" · "+tramTime.textContent+" · menetrendi csatlakozás, nem élő adat";
@@ -545,7 +566,7 @@
    tram.dataset.available=(ql?nextReady:showTram)?"on":"off";
    display.dataset.tramConnection=(ql?nextReady:showTram)?"on":"off";
    if(nextReady){
-    paintVehicleArt(mode,null,null,source.dataset.nextVehicleFloor);
+    paintVehicleArt(mode,null,null,source.dataset.nextVehicleFloor,nextLine);
     paintDestinationArt(expected,routeId);
     tram.dataset.vehicleMode=mode;tram.dataset.line=nextLine;tramLine.textContent=nextLine;tramTime.textContent=nextTime;
     tram.setAttribute("aria-label",names[mode]+" "+nextLine+", következő indulás "+nextTime);
