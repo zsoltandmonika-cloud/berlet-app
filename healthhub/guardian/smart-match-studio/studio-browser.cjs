@@ -33,6 +33,12 @@ async function run(browser,base,device,profile){
   assert.equal(await page.locator("#heroTabs button").count(),code==="m"?6:4);
   assert.ok(await page.locator("#heroTabs").evaluate(el=>el.scrollWidth>el.clientWidth));
   assert.ok(await page.locator("#heroTabs img").first().getAttribute("src"));
+  async function checkCarouselHeight(oldMin){
+   const size=await page.locator("#heroTabs button").first().evaluate(el=>({width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height,fit:getComputedStyle(el.querySelector("img")).objectFit}));
+   assert.ok(Math.abs(size.height-2*Math.max(oldMin,size.width/3))<=2,"Double-height carousel: "+JSON.stringify(size));
+   assert.equal(size.fit,"contain");
+  }
+  await checkCarouselHeight(100);
   assert.equal(await page.locator("#heroTabs button").nth(2).getAttribute("data-id"),code==="m"?"family-home-to-david-anna":"zsolt-home-to-david-anna");
   assert.match(await page.locator("#back").getAttribute("href"),/pinned=1/);
   assert.doesNotMatch(await page.locator("#legacyEdit").getAttribute("href"),/pinned=1/);
@@ -85,6 +91,7 @@ async function run(browser,base,device,profile){
   await page.route("**/healthhub/guardian/?*",route=>route.fulfill({contentType:"text/html",body:"<html><body>Family Guard return</body></html>"}));
   await page.goto(url+"?profile="+code+"&from=guardian");await page.waitForFunction(()=>document.querySelector("#status").textContent.includes("BKK-forrás ellenőrizve"));
   assert.equal(await page.locator(".editor-panel").isVisible(),false);
+  await checkCarouselHeight(110);
   const target=code==="m"?"family-home-to-david-anna":"zsolt-home-to-david-anna";
   await page.locator('#heroTabs button[data-id="'+target+'"]').click();await page.waitForURL("**/healthhub/guardian/?*");
   assert.equal(await page.evaluate(p=>localStorage.getItem("sh9-smart-match-active-pin-v1-"+p),code),target);
