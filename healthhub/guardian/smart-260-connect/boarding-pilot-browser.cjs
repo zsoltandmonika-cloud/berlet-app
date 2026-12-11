@@ -513,6 +513,7 @@ async function checkCompact(browser,base){
      assert.ok(g.a.w>0&&Math.abs(g.a.w-g.b.w)<=1,"50/50");
      assert.ok(g.b.right<=g.a.x+1,"origin left, vehicle right");
      assert.ok(g.slot.right<=g.a.x+2&&g.action.x<g.a.x,"unchanged CTA moves with origin-side slot");
+     assert.ok(g.slot.right<g.pill.x-15&&g.pill.x-g.slot.right>=28,"distinct middle decorative section with two functional side sections");
      const hit=await button.evaluate(e=>{const r=e.getBoundingClientRect(),t=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return t===e||e.contains(t)});
      assert.ok(hit,"moved boarding/alighting button remains clickable");
      const radii=await page.evaluate(()=>{const corners=s=>{const c=getComputedStyle(document.querySelector(s));return [c.borderTopLeftRadius,c.borderTopRightRadius,c.borderBottomRightRadius,c.borderBottomLeftRadius]};return {boarding:corners("#qlSmartMatchBoardingPreviewV1"),vehicle:corners(".fg-sm-pill")}});
@@ -554,7 +555,7 @@ async function checkCompact(browser,base){
      assert.ok(g.vehicleImage.h>=artHeight-5,"image uses tall frame");
      assert.ok(g.a.h>8&&g.art.every(x=>x.w>8&&x.h>8),"visible illustration area");
      assert.ok(g.card.x>=g.host.x-1&&g.card.right<=g.host.right+1&&g.card.bottom<=g.host.bottom+1,"card remains inside original host");
-     assert.ok(g.summary.bottom<=g.info.y+1&&g.info.bottom<=g.pill.y+2&&g.pill.bottom<=g.control.bottom+1&&g.control.bottom<=g.card.bottom+1&&g.a.bottom<=g.control.y+1,"unified bottom control: RAG, information, actions, no artwork overlap");
+     assert.ok(g.summary.y>=g.a.y-15&&g.summary.bottom<=g.control.y&&g.info.bottom<=g.pill.y+2&&g.pill.bottom<=g.control.bottom+1&&g.control.bottom<=g.card.bottom+1&&g.a.bottom<=g.control.y+1,"floating RAG above control, information, actions, no layout overlap");
      assert.equal(await page.locator(".fg-sm-note").isVisible(),false,"long note hidden");
      const center=await page.locator(".fg-sm-rag").evaluate(e=>{if(e.hidden)return null;const a=e.getBoundingClientRect(),b=document.querySelector(".fg-sm-symmetric-v1").getBoundingClientRect();return Math.abs(a.x+a.width/2-b.x-b.width/2)});
      assert.ok(center===null||center<=1,"RAG pill horizontally centered");
@@ -583,9 +584,9 @@ async function checkCompact(browser,base){
    const homeArt=await buildingGeometry();
    const homeCaptionFont=await page.locator(".fg-sm-origin-info .fg-sm-data>span").evaluate(e=>{const c=getComputedStyle(e);return {size:c.fontSize,weight:c.fontWeight,family:c.fontFamily}});
 
-   assert.ok(Math.abs(busArt.visibleH-artHeight)<=1,"bus height 71px");
-   assert.ok(Math.abs(homeArt.visibleH-artHeight)<=1&&Math.abs(homeArt.centerY-busArt.centerY)<=1,"home artwork aligned at 71px "+JSON.stringify(homeArt));
-   console.log("HOME-ART-71-PASS",width,JSON.stringify(homeArt));
+   assert.ok(Math.abs(busArt.visibleH-artHeight*1.1)<=1.5&&Math.abs(busArt.centerY-(busArt.frameH/2-6))<=1.5,"bus +10% and 6px upward");
+   assert.ok(Math.abs(homeArt.visibleH-artHeight*1.1)<=1.5&&Math.abs(homeArt.centerY-busArt.centerY)<=1,"home artwork aligned at 110% "+JSON.stringify(homeArt));
+   console.log("HOME-ART-110-LIFT-PASS",width,JSON.stringify(homeArt));
    for(const [floor,label,file,line] of [["low","Új villamos","tram-modern-generic.webp","17"],["high","Régi villamos","tram-classic-generic.webp","19"],["high","Régi villamos","tram-classic-generic.webp","41"],["","Villamos","tram-modern-generic.webp","41"]]){
     await publish(page,"tram",line,{mode:"bus",line:"260",minutes:15},"m","monika-260",floor);
     await page.evaluate(()=>{document.querySelector("#hhSmartMatchPinNoteV1").textContent="Irodából 07:40 · 🚋 41 07:52 · Kolosy tér · hosszú átszállási részletek";window.dispatchEvent(new Event("hh-smart-match-pin-rendered-v1"))});
@@ -611,12 +612,12 @@ async function checkCompact(browser,base){
     const order=await page.evaluate(()=>{const q=s=>document.querySelector(s).getBoundingClientRect();return {origin:q(".fg-sm-destination").x,vehicle:q(".fg-sm-vehicle").x,pill:q(".fg-sm-pill").x,slot:q(".fg-sm-action-slot").x}});
     assert.ok(order.origin<order.vehicle&&order.slot<order.pill,"office left, tram right, original buttons swapped as shown");
 
-    assert.ok(Math.abs(tramArt.visibleH-artHeight)<=1,"tram height 71px");
-    assert.ok(Math.abs(officeArt.visibleH-artHeight)<=1&&Math.abs(officeArt.centerY-tramArt.centerY)<=1,"office artwork aligned at 71px "+JSON.stringify(officeArt));
+    assert.ok(Math.abs(tramArt.visibleH-artHeight*1.1)<=1.5&&Math.abs(tramArt.centerY-(tramArt.frameH/2-6))<=1.5,"tram +10% and 6px upward");
+    assert.ok(Math.abs(officeArt.visibleH-artHeight*1.1)<=1.5&&Math.abs(officeArt.centerY-tramArt.centerY)<=1,"office artwork aligned at 110% "+JSON.stringify(officeArt));
     assert.equal(await page.locator(".fg-sm-note").textContent(),"","long note not copied into compact footer");
     assert.equal(await page.locator(".hh-smm-note-v1").isVisible(),false);
     assert.equal(await page.locator(".hh-smm-transfer-v2").isVisible(),false);
-    console.log("OFFICE-ART-71-PASS",width,line,JSON.stringify(officeArt));
+    console.log("OFFICE-ART-110-LIFT-PASS",width,line,JSON.stringify(officeArt));
     for(const k of ["frameW","frameH","centerX","centerY","visibleH","captionY"])assert.ok(Math.abs(busArt[k]-tramArt[k])<=1,"bus and tram same "+k+": "+JSON.stringify({busArt,tramArt}));
     assert.equal(tramArt.fit,"contain");
     console.log("VEHICLE-ALIGN-PASS",width,floor||"illustration",JSON.stringify({busArt,tramArt}));
