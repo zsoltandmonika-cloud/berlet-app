@@ -293,7 +293,7 @@ html[data-sport-visual] .sport-spotlight-date[href]::after{content:"›";display
 (function(){'use strict';
 const stage=document.querySelector('.sport-visual-stage'),base=stage.querySelector('.sport-hero-art'),next=stage.querySelector('.sport-next-art'),dots=stage.querySelector('.sport-slide-indicators');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');const initial=base.getAttribute('src');
-const candidates=[initial,'./phase1-assets/hungary-women-euro.svg','./phase1-assets/vasas.webp','./phase1-assets/ftc.webp','./phase1-assets/veszprem.webp','./phase1-assets/szeged.webp'];
+const candidates=[initial,'./phase1-assets/hungary-women-euro.svg?v=20261211-women-hero-v2','./phase1-assets/vasas.webp','./phase1-assets/ftc.webp','./phase1-assets/veszprem.webp','./phase1-assets/szeged.webp'];
 let slides=[{src:initial,alt:base.alt}],index=0,timeout=0,busy=false,paused=false;
 function stop(){clearTimeout(timeout)}
 function schedule(){stop();if(!paused&&!busy&&!document.hidden&&!reduced.matches&&slides.length>1)timeout=setTimeout(()=>show((index+1)%slides.length),7000)}
