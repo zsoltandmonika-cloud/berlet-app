@@ -106,8 +106,12 @@
    const label=mode==="tram"?(art?.kind==="modern"?"Új villamos":art?.kind==="classic"?"Régi villamos":"Villamos"):mode==="bus"?"Busz":art?.label||"";
    const key=mode+"|"+files.join("|")+"|"+(art?.kind||"");
    if(tramIcon.dataset.artKey===key)return;
+   const previousKey=tramIcon.dataset.artKey||"",previousKind=tramIcon.dataset.artKind||"";
+   const root=d.documentElement,quiet=root.dataset.shoQuietLuxury==="on"&&root.dataset.shoThemeScope==="familyGuard"&&root.dataset.sh9Transit!=="on";
    tramIcon.dataset.artKey=key;tramIcon.dataset.artKind=art?.kind||"unknown";tramIcon.dataset.artLabel=label;
-   tramIcon.innerHTML=vehicleIcons[mode]||(mode==="trolleybus"?vehicleIcons.bus:vehicleIcons.rail);
+   if(quiet){
+    if(!files.length||!previousKey.startsWith(mode+"|")||previousKind!==tramIcon.dataset.artKind||!tramIcon.querySelector(".fg-sm-vehicle-images img"))tramIcon.replaceChildren();
+   }else tramIcon.innerHTML=vehicleIcons[mode]||(mode==="trolleybus"?vehicleIcons.bus:vehicleIcons.rail);
    tramIcon.title=art?.kind==="illustration"?"Illusztráció; a menetrendi padlóbesorolás nincs igazolva":art?.label||label;
    if(!files.length)return;
    const wrap=d.createElement("span");wrap.className="fg-sm-vehicle-images";wrap.dataset.count=String(files.length);
@@ -115,7 +119,7 @@
    let loaded=0;
    for(const {img,file} of imgs){
     wrap.append(img);
-    img.onload=()=>{if(++loaded===imgs.length&&tramIcon.dataset.artKey===key&&imgs.every(x=>x.img.naturalWidth))tramIcon.replaceChildren(wrap)};
+    img.onload=async()=>{try{if(img.decode)await img.decode()}catch(_){}if(++loaded===imgs.length&&tramIcon.dataset.artKey===key&&imgs.every(x=>x.img.naturalWidth))tramIcon.replaceChildren(wrap)};
     img.src="/berlet-app/healthhub/guardian/assets/smart-match-vehicles/"+file;
    }
   }
