@@ -32,3 +32,17 @@ html[data-direct-selection=true] .editor-panel,html[data-direct-selection=true] 
 /* Match the visible 2:1 family artwork height for the existing 3:1 commute banners.
    Scale proportionally, center-crop horizontal edges only; keep card geometry and other routes intact. */
 .hero-tabs button:is([data-id="monika-home-to-office"],[data-id="monika-260"],[data-id="home-citronella-260"]) img[src^="data:image/webp;base64,"]{position:absolute;left:0;top:50%;width:100%;height:auto;aspect-ratio:2/1;max-height:100%;object-fit:cover;object-position:center;transform:translateY(-50%)}
+
+/* Golden Standard management, isolated from the route strip. */
+.schema-management{margin:12px 1px 0;padding-top:12px;border-top:1px solid color-mix(in srgb,var(--edge) 45%,transparent)}
+.schema-management h2{text-align:center;font-size:10px;letter-spacing:.18em;color:var(--accent);margin:0 0 10px}
+.management-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.management-grid button,.management-grid a{background:var(--bar);box-shadow:var(--bar-shadow);border:1px solid var(--edge);border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:84px;gap:3px;color:var(--fg);text-decoration:none;font-size:14px;padding:8px}
+.management-grid span{font-size:25px;line-height:1;color:var(--highlight)}.management-grid small{font-size:11px;color:var(--muted)}
+.management-grid a{grid-column:1/-1;min-height:50px;flex-direction:row;gap:9px}
+.studio-links,.studio-dock{display:none!important}
+#studioManagementDialog{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:max(12px,env(safe-area-inset-top)) 12px max(18px,env(safe-area-inset-bottom));border:0;color:var(--fg);background:var(--wave) center top/100% auto no-repeat,var(--bg);overflow:auto;overscroll-behavior:contain}
+#studioManagementDialog::backdrop{background:#0009}
+#studioManagementDialog .editor-panel,#studioManagementDialog #librarySection{display:block!important;max-width:680px;margin:12px auto}
+.management-head{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;max-width:680px;margin:auto;padding:8px 12px;background:var(--bar);box-shadow:var(--bar-shadow);border:1px solid var(--edge);border-radius:16px;color:var(--highlight);font-size:12px;letter-spacing:.09em}
+.management-head button{font-size:26px;line-height:1;width:42px;padding:4px}
