@@ -30,7 +30,7 @@ async function run(browser,base,device,profile){
   await page.waitForFunction(()=>document.querySelector("#centralHeroStatus").textContent.includes("Központi HD képcsomag aktív"));
   assert.equal(await page.locator("#partyPanel").isVisible(),false);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1));
-  assert.equal(await page.locator("#heroTabs button").count(),code==="m"?6:4);
+  assert.equal(await page.locator("#heroTabs button").count(),code==="m"?8:6);
   assert.ok(await page.locator("#heroTabs").evaluate(el=>el.scrollWidth>el.clientWidth));
   assert.ok(await page.locator("#heroTabs img").first().getAttribute("src"));
   async function checkCarouselHeight(oldMin){
@@ -47,6 +47,16 @@ async function run(browser,base,device,profile){
    }
   }
   await checkCarouselHeight(100);
+  const familyPrefix=code==="m"?"family":"zsolt";
+  async function checkFamilyII(){
+   for(const [suffix,base,sequence] of [["home-to-david-anna-ii","home-to-david-anna","260 → 1 → 2B"],["david-anna-to-home-ii","david-anna-to-home","2B → 1 → 260"]]){
+    const card=page.locator('#heroTabs button[data-id="'+familyPrefix+"-"+suffix+'"]');
+    assert.equal(await card.count(),1);
+    assert.ok((await card.getAttribute("aria-label")).includes(sequence));
+    assert.equal(await card.locator("img").getAttribute("src"),await page.locator('#heroTabs button[data-id="'+familyPrefix+"-"+base+'"] img').getAttribute("src"));
+   }
+  }
+  await checkFamilyII();
   assert.equal(await page.locator("#heroTabs button").nth(2).getAttribute("data-id"),code==="m"?"family-home-to-david-anna":"zsolt-home-to-david-anna");
   assert.match(await page.locator("#back").getAttribute("href"),/pinned=1/);
   assert.doesNotMatch(await page.locator("#legacyEdit").getAttribute("href"),/pinned=1/);
@@ -100,6 +110,7 @@ async function run(browser,base,device,profile){
   await page.goto(url+"?profile="+code+"&from=guardian");await page.waitForFunction(()=>document.querySelector("#status").textContent.includes("BKK-forrás ellenőrizve"));
   assert.equal(await page.locator(".editor-panel").isVisible(),false);
   await checkCarouselHeight(110);
+  await checkFamilyII();
   const target=code==="m"?"family-home-to-david-anna":"zsolt-home-to-david-anna";
   await page.locator('#heroTabs button[data-id="'+target+'"]').click();await page.waitForURL("**/healthhub/guardian/?*");
   assert.equal(await page.evaluate(p=>localStorage.getItem("sh9-smart-match-active-pin-v1-"+p),code),target);
