@@ -112,12 +112,12 @@ async function check(browser,base,device){
   for(const [mode,line,status,color] of records){
    await publish(page,mode,line);
    await button.waitFor({state:"visible"});
-   const appearance=await button.evaluate(e=>{const c=getComputedStyle(e);return {color:c.color,opacity:c.opacity,background:c.backgroundImage,rim:c.borderTopColor,icon:getComputedStyle(e.querySelector("svg")).color,pill:getComputedStyle(document.querySelector(".fg-sm-pill")).backgroundImage};});
+   const appearance=await button.evaluate(e=>{const c=getComputedStyle(e);return {color:c.color,opacity:c.opacity,background:getComputedStyle(e,"::before").backgroundImage,backgroundPosition:getComputedStyle(e,"::before").backgroundPosition,rim:c.borderTopColor,icon:getComputedStyle(e.querySelector("svg")).color,pill:getComputedStyle(document.querySelector(".fg-sm-pill")).backgroundImage,pillPosition:getComputedStyle(document.querySelector(".fg-sm-pill")).backgroundPosition};});
    assert.equal(appearance.color,"rgb(255, 255, 255)",mode+" CTA white label");
    assert.equal(appearance.icon,appearance.color,"CTA white icon");
    assert.equal(appearance.opacity,"1","active CTA full opacity");
-   assert.match(appearance.background,/\/berlet-app\/healthhub\/guardian\/assets\/fg-metal-rosegold-button-v1\.svg/,"actual metal graphic instead of the former gradient");
-   assert.notEqual(appearance.background,appearance.pill,"action visually distinct from BKK departure pill");
+   assert.match(appearance.background,/fg-approved-reference-texture-v1\.webp/,"actual raster texture from approved reference");
+   assert.ok(appearance.background!==appearance.pill||appearance.backgroundPosition!==appearance.pillPosition,"action visually distinct from BKK departure pill");
    assert.equal(await button.evaluate(e=>getComputedStyle(e).getPropertyValue("--boarding-preview-color").trim()),({bus:"#69c8ff",tram:"#ffe05a",hev:"#70d99a"})[mode],"original mode token retained");
    assert.equal(await button.getAttribute("aria-pressed"),"false");
    await button.click();
@@ -519,10 +519,10 @@ async function checkCompact(browser,base){
      const radii=await page.evaluate(()=>{const corners=s=>{const c=getComputedStyle(document.querySelector(s));return [c.borderTopLeftRadius,c.borderTopRightRadius,c.borderBottomRightRadius,c.borderBottomLeftRadius]};return {boarding:corners("#qlSmartMatchBoardingPreviewV1"),vehicle:corners(".fg-sm-pill")}});
      assert.deepEqual(radii.boarding,["16px","16px","16px","16px"],"independent fully rounded CTA");
      assert.deepEqual(radii.vehicle,["16px","16px","16px","16px"],"independent fully rounded departure pill");
-     const skin=await page.evaluate(()=>{const q=s=>document.querySelector(s),host=getComputedStyle(q("#guardianDevicePackLogoV1054")),control=getComputedStyle(q(".fg-sm-control"));return {hero:host.backgroundImage,housing:control.backgroundImage,button:host.getPropertyValue("--fg-skin-button")}});
+     const skin=await page.evaluate(()=>{const q=s=>document.querySelector(s),host=getComputedStyle(q("#guardianDevicePackLogoV1054")),control=getComputedStyle(q(".fg-sm-control"),"::before");return {hero:host.backgroundImage,housing:control.backgroundImage,filter:control.filter,button:host.getPropertyValue("--fg-reference-sprite")}});
      const skinName=profile==="m"?"rosegold":"silver";
-     assert.ok(skin.hero.includes("fg-metal-"+skinName+"-hero-v1.svg")&&skin.housing.includes("fg-metal-"+skinName+"-housing-v1.svg")&&skin.button.includes("fg-metal-"+skinName+"-button-v1.svg"),"profile-specific independent vector skin active");
-     for(const part of ["hero","housing","button"]){const response=await page.request.get(base+"healthhub/guardian/assets/fg-metal-"+skinName+"-"+part+"-v1.svg");assert.ok(response.ok(),"skin graphic available: "+part);assert.ok((await response.text()).includes("<svg"),"valid vector source: "+part);const decoded=await page.evaluate(async url=>{const img=new Image();img.src=url;await img.decode();return img.naturalWidth>0&&img.naturalHeight>0},response.url());assert.ok(decoded,"browser decodes actual graphic: "+part)}
+     assert.ok(skin.hero.includes(profile==="m"?"fg-approved-reference-texture-v1.webp":"fg-metal-silver-hero-v1.svg")&&skin.housing.includes("fg-approved-reference-texture-v1.webp")&&skin.button.includes("fg-approved-reference-texture-v1.webp"),"real reference raster layers active");assert.equal(skin.filter,profile==="m"?"none":"grayscale(1)","profile-specific material tint");
+     const raster=await page.request.get(base+"healthhub/guardian/assets/fg-approved-reference-texture-v1.webp");assert.ok(raster.ok(),"approved source graphic exists");const decoded=await page.evaluate(async url=>{const img=new Image();img.src=url;await img.decode();return [img.naturalWidth,img.naturalHeight]},raster.url());assert.deepEqual(decoded,[360,172],"browser decodes actual reference texture");
      console.log("PILL-ORIENTATION-PASS",width,profile,phase,JSON.stringify(radii));
 
      const baseline=await page.evaluate(()=>{
