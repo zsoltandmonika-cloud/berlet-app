@@ -1088,6 +1088,19 @@ html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"][data-ql-fam
 html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"][data-ql-family-ready="on"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"] .guardian-hero>#guardianTrioV845>#guardianDevicePackLogoV1054:has(>#guardianSmartMatchMicroV1[data-symmetric="on"])>#qlSmartMatchBoardingPreviewV1[data-symmetric-action="on"][data-engaged="off"]:not([hidden]):not(:disabled){background:var(--fg-skin-button) center/100% 100% no-repeat border-box,var(--fg-skin-dark)!important;box-shadow:0 1px 3px #000a!important}
 html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"][data-ql-family-ready="on"]:not([data-sh9-transit="on"]) body .shell[data-hh-skin="lena-premium"] .guardian-hero>#guardianTrioV845>#guardianDevicePackLogoV1054:has(>#guardianSmartMatchMicroV1[data-symmetric="on"])>#qlSmartMatchBoardingPreviewV1[data-symmetric-action="on"][data-engaged="off"]:disabled:not([hidden]){background:var(--fg-skin-button) center/100% 100% no-repeat border-box,var(--fg-skin-dark)!important;box-shadow:0 1px 3px #000a!important;opacity:.62!important}
 
+
+/* HD artwork lift: 110% paint size, 6px upward. Grid tracks and action slot stay fixed.
+   Permit 12px upward paint within each half, never horizontal spill into the other half. */
+#guardianSmartMatchMicroV1>.fg-sm-symmetric-v1:not([hidden]) .fg-sm-pair,
+#guardianSmartMatchMicroV1>.fg-sm-symmetric-v1:not([hidden]) .fg-sm-pair>.fg-sm-half,
+#guardianSmartMatchMicroV1>.fg-sm-symmetric-v1:not([hidden]) .fg-sm-pair .fg-sm-art,
+#guardianSmartMatchMicroV1>.fg-sm-symmetric-v1:not([hidden]) .fg-sm-pair .hh-smm-tram-icon-v3,
+#guardianSmartMatchMicroV1>.fg-sm-symmetric-v1:not([hidden]) .fg-sm-pair .hh-smm-destination-art-v1,
+#guardianSmartMatchMicroV1>.fg-sm-symmetric-v1:not([hidden]) .fg-sm-pair .fg-sm-vehicle-images{overflow:visible!important}
+#guardianSmartMatchMicroV1>.fg-sm-symmetric-v1:not([hidden]) .fg-sm-pair>.fg-sm-half{clip-path:inset(-12px 0 0);position:relative}
+#guardianSmartMatchMicroV1>.fg-sm-symmetric-v1:not([hidden]) .fg-sm-pair .fg-sm-art img{transform:translateY(-6px) scale(1.1)!important;transform-origin:center center!important}
+#guardianSmartMatchMicroV1>.fg-sm-symmetric-v1:not([hidden]) .fg-sm-route{position:relative;z-index:2;text-shadow:0 1px 3px #000,0 0 5px #000a}
+
 /* Quiet Luxury card: long operational details stay in the linked Smart Match page. */
 html[data-sho-quiet-luxury="on"][data-sho-theme-scope="familyGuard"]:not([data-sh9-transit="on"]) #guardianSmartMatchMicroV1 :is(.hh-smm-note-v1,.hh-smm-transfer-v2,.fg-sm-note){display:none!important}
 </style>
