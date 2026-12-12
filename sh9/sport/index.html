@@ -324,5 +324,40 @@ document.addEventListener('visibilitychange',schedule);stage.addEventListener('p
  new MutationObserver(render).observe(art,{attributes:true,attributeFilter:['src']});frame.addEventListener('load',request);render();request();
 })();
 </script>
+<style id="sport-dock-snug-fit">
+/* Preserve the actual dock and its safe area, not the legacy 76px spacer. */
+@media(max-width:600px), (max-width:900px) and (pointer:coarse){
+ html[data-sport-visual] body[data-lp-module="sport"][data-sport-dock-measured]:has([data-sport-nav="program"].is-active){padding-bottom:var(--sport-dock-reserve)!important}
+}
+</style>
+<script id="sport-dock-snug-fit-measure">
+(function(){
+ const body=document.body,root=document.documentElement;
+ const selector='nav.sh9-golden-fallback-v924,nav#sh9GlobalNavV24';
+ let dock=null,observer=null;
+ function measure(){
+  if(!dock||!dock.isConnected)return;
+  const rect=dock.getBoundingClientRect();
+  if(rect.height<=0||getComputedStyle(dock).position!=='fixed'){delete body.dataset.sportDockMeasured;return}
+  const reserve=Math.max(0,Math.ceil(window.innerHeight-rect.top))+3;
+  const value=reserve+'px';
+  if(root.style.getPropertyValue('--sport-dock-reserve')!==value)root.style.setProperty('--sport-dock-reserve',value);
+  body.dataset.sportDockMeasured='1';
+ }
+ function bind(){
+  const next=body.querySelector(selector);
+  if(next===dock)return;
+  if(observer)observer.disconnect();
+  dock=next;
+  if(!dock){delete body.dataset.sportDockMeasured;return}
+  if('ResizeObserver' in window){observer=new ResizeObserver(measure);observer.observe(dock)}
+  measure();
+ }
+ new MutationObserver(bind).observe(body,{childList:true,subtree:true});
+ window.addEventListener('resize',measure);
+ window.addEventListener('load',()=>{bind();measure()});
+ bind();
+})();
+</script>
 </body>
 </html>
