@@ -1,184 +1,196 @@
 {
   "schemaVersion": 1,
-  "date": "2026-12-11",
-  "generatedAt": "2026-12-11T21:59:16+01:00",
-  "headline": "A reggel fő témái: Zelensky condemns 'insane' Russian strike on bus as Trump and Putin discuss 'Christmas ceasefire'; Trump congratulates new Israeli PM Eisenkot, as Netanyahu vows to fight on",
+  "date": "2026-12-12",
+  "generatedAt": "2026-12-12T20:45:15+01:00",
+  "headline": "A reggel fő témái: Blast at Serbia explosives factory kills 11 and injures more than 1,700; 'It's a catastrophe': Moment blast rips through Serbia explosives factory",
   "sections": [
     {
       "id": "executive",
       "title": "Vezetői összefoglaló",
       "items": [
-        "BBC World: Zelensky condemns 'insane' Russian strike on bus as Trump and Putin discuss 'Christmas ceasefire'",
-        "BBC World: Trump congratulates new Israeli PM Eisenkot, as Netanyahu vows to fight on",
-        "BBC World: Eritreans flee to the mountains as military call-up intensifies",
-        "BBC World: Cyclone lashes Maldives after triggering floods in Sri Lanka"
+        "BBC World: Blast at Serbia explosives factory kills 11 and injures more than 1,700",
+        "BBC World: 'It's a catastrophe': Moment blast rips through Serbia explosives factory",
+        "BBC World: Serbia explosion survivors describe waking to screams and blasts rocking homes",
+        "BBC World: Belgium's prime minister resigns after failed budget negotiations"
       ]
     },
     {
       "id": "overnight",
       "title": "Éjszakai fejlemények",
       "items": [
-        "BBC World: Zelensky condemns 'insane' Russian strike on bus as Trump and Putin discuss 'Christmas ceasefire'",
-        "BBC World: Trump congratulates new Israeli PM Eisenkot, as Netanyahu vows to fight on",
-        "BBC World: Eritreans flee to the mountains as military call-up intensifies"
+        "BBC World: Blast at Serbia explosives factory kills 11 and injures more than 1,700",
+        "BBC World: 'It's a catastrophe': Moment blast rips through Serbia explosives factory",
+        "BBC World: Serbia explosion survivors describe waking to screams and blasts rocking homes"
       ]
     },
     {
       "id": "geopolitics",
       "title": "Külpolitika / Geopolitika",
       "items": [
-        "BBC World: Zelensky condemns 'insane' Russian strike on bus as Trump and Putin discuss 'Christmas ceasefire'",
-        "BBC World: Trump congratulates new Israeli PM Eisenkot, as Netanyahu vows to fight on",
-        "BBC World: Eritreans flee to the mountains as military call-up intensifies"
+        "BBC World: Blast at Serbia explosives factory kills 11 and injures more than 1,700",
+        "BBC World: 'It's a catastrophe': Moment blast rips through Serbia explosives factory",
+        "BBC World: Serbia explosion survivors describe waking to screams and blasts rocking homes"
       ]
     },
     {
       "id": "hungary",
       "title": "Magyarország",
       "items": [
-        "Portfolio.hu: Leállt Magyarország egyik legnagyobb biztosítója, támadás érhette a cég rendszerét - Portfolio.hu",
-        "Az én pénzem: Kutatások is bizonyítják: megváltozott Magyarország a választások után - Az én pénzem",
-        "Infostart: Könnyebb volt elindítani, mint leállítani a Magyarország elleni eljárást? - Infostart"
+        "MédiaKlikk: Női kézilabda Európa-bajnokság, Magyarország - Románia középdöntő mérkőzés - MédiaKlikk",
+        "Eurosport: Magyarország - Románia Statisztika: Kézilabda gólok & Eredmények - Eurosport",
+        "Portfolio.hu: Újabb kőolaj- és gázmegállapodás készülhet: fontos keleti partnerrel tárgyalt Magyarország - Portfolio.hu"
       ]
     },
     {
       "id": "economy",
       "title": "Gazdaság / Piacok",
       "items": [
-        "BBC Business: UK economy stalls in October but overall growth robust",
-        "BBC Business: Drivers charged up to 12p more per litre for petrol in 'blackspots'",
-        "BBC Business: Oil price falls to lowest since August on US-Iran war peace hopes"
+        "BBC Business: Ryanair and Jet2 hit by data breach on 575,000 passengers",
+        "BBC Business: Jensen Huang was unsure if he had security clearance. How is that possible?",
+        "BBC Business: Lego owner set to take over UK theme park giant"
       ]
     },
     {
       "id": "technology",
       "title": "Technológia / AI",
       "items": [
-        "BBC Technology: Harry, Meghan and ex-PMs' passports appear to have been exposed in breach",
-        "BBC Technology: Flaws exposed by an 'ethical hacker' highlight increasingly fragile-looking cyber systems",
-        "BBC Technology: Acorn Computers co-founder Chris Curry dies aged 80"
+        "BBC Technology: Ryanair and Jet2 hit by data breach on 575,000 passengers",
+        "BBC Technology: Jensen Huang was unsure if he had security clearance. How is that possible?",
+        "BBC Technology: Harry, Meghan and ex-PMs' passports appear to have been exposed in breach"
       ]
     },
     {
       "id": "risks",
       "title": "Mai kockázatok",
       "items": [
-        "Figyelmi pont: Zelensky condemns 'insane' Russian strike on bus as Trump and Putin discuss 'Christmas ceasefire' (BBC World).",
-        "Figyelmi pont: Leállt Magyarország egyik legnagyobb biztosítója, támadás érhette a cég rendszerét - Portfolio.hu (Portfolio.hu).",
-        "Figyelmi pont: Oil price falls to lowest since August on US-Iran war peace hopes (BBC Business)."
+        "Figyelmi pont: Gaza doctors save baby delivered from mother killed in Israeli air strike (BBC World).",
+        "Figyelmi pont: One person killed in 'targeted attack on Muslim community' at Milwaukee mosque (BBC World).",
+        "Figyelmi pont: Újabb kőolaj- és gázmegállapodás készülhet: fontos keleti partnerrel tárgyalt Magyarország - Portfolio.hu (Portfolio.hu)."
       ]
     },
     {
       "id": "watch",
       "title": "Mi számít igazán / Figyelmi szint",
       "items": [
-        "BBC World: Zelensky condemns 'insane' Russian strike on bus as Trump and Putin discuss 'Christmas ceasefire'",
-        "BBC World: Trump congratulates new Israeli PM Eisenkot, as Netanyahu vows to fight on"
+        "BBC World: Blast at Serbia explosives factory kills 11 and injures more than 1,700",
+        "BBC World: 'It's a catastrophe': Moment blast rips through Serbia explosives factory"
       ]
     }
   ],
   "sources": [
     {
-      "title": "Zelensky condemns 'insane' Russian strike on bus as Trump and Putin discuss 'Christmas ceasefire'",
+      "title": "Blast at Serbia explosives factory kills 11 and injures more than 1,700",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/cm782y0v445do?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-11"
+      "url": "https://www.bbc.co.uk/news/articles/c6vg2xje8mz2o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-12"
     },
     {
-      "title": "Trump congratulates new Israeli PM Eisenkot, as Netanyahu vows to fight on",
+      "title": "'It's a catastrophe': Moment blast rips through Serbia explosives factory",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/cvj6lg1nk2p2o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-11"
+      "url": "https://www.bbc.co.uk/news/videos/c9772gv4elk3o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-12"
     },
     {
-      "title": "Eritreans flee to the mountains as military call-up intensifies",
+      "title": "Serbia explosion survivors describe waking to screams and blasts rocking homes",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/cm894225d17zo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-11"
+      "url": "https://www.bbc.co.uk/news/articles/crjeqjz25z27o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-12"
     },
     {
-      "title": "Cyclone lashes Maldives after triggering floods in Sri Lanka",
+      "title": "Belgium's prime minister resigns after failed budget negotiations",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/cw8082m5ydx7o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-11"
+      "url": "https://www.bbc.co.uk/news/articles/c9772g3v4ng6o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-12"
     },
     {
-      "title": "Children allowed to keep gold jewellery worth €28,000 found in German woods",
+      "title": "Gaza doctors save baby delivered from mother killed in Israeli air strike",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/c6z745dg4q7go?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-11"
+      "url": "https://www.bbc.co.uk/news/articles/c6y4jkvm2lkvo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-12"
     },
     {
-      "title": "Punch, the internet-famous monkey, dies aged one at Japanese zoo",
+      "title": "Ex-Catalan president renews independence call after returning to Spain from exile",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/c3y0x4zqzrplo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-11"
+      "url": "https://www.bbc.co.uk/news/articles/cjr4g9q5k1eko?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-12"
     },
     {
-      "title": "India-Bangladesh water treaty set to expire with no deal in sight",
+      "title": "Gotye sues Doechii over sample from Somebody That I Used To Know",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/cm62p1xjx365o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-11"
+      "url": "https://www.bbc.co.uk/news/articles/cm4gnkrgk4p0o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-12"
     },
     {
-      "title": "Canada has been quietly building its first ever foreign spy service, Carney says",
+      "title": "One person killed in 'targeted attack on Muslim community' at Milwaukee mosque",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/cmqj51yddq10o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-10"
+      "url": "https://www.bbc.co.uk/news/articles/cq4gnd3v81dro?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-12"
     },
     {
-      "title": "Leállt Magyarország egyik legnagyobb biztosítója, támadás érhette a cég rendszerét - Portfolio.hu",
+      "title": "Női kézilabda Európa-bajnokság, Magyarország - Románia középdöntő mérkőzés - MédiaKlikk",
+      "publisher": "MédiaKlikk",
+      "url": "https://news.google.com/rss/articles/CBMirwFBVV95cUxQUC14YnBsM3RlRGdkb2pxc1RNaFg3NE1xLUh1dWxQSUhoMU9kMlAtTEZqWDNVdGpTMG93NXhPSnNDQ2ljR2ZnMnpGdmdCZHMyQlpvQlE1UWMwZ25Td2FTcUJTSTZkQXR4SVFDZldSeWhtNmp6SHM2Tk5uaUZFdTJsM2lOTDNKVzdvcE5Ca3Bza2hHN1diNWF3OXpkcnphRmRkSW81OENlZmg0bEpNSXA0?oc=5",
+      "publishedAt": "2026-12-12"
+    },
+    {
+      "title": "Magyarország - Románia Statisztika: Kézilabda gólok & Eredmények - Eurosport",
+      "publisher": "Eurosport",
+      "url": "https://news.google.com/rss/articles/CBMinwFBVV95cUxPMFc4VWh0NEFGaDRXVm1YSFpVbGMzWnVnU0VlelBxM2IxMnpaSlBuUV9iSEJJcC1EWlZ0aG9kN044SXlweWc2cVVLUzdqaWhON0dLMERmbnZrdVh5SDFKSkVuMDIwcl85Q1kwcjlfZ3ZEdnFTdXJUX0tzSzFwckh5Z1pvNzc0MmtDeWl1cFJOUC12clYwT21nMm5CVGVBWkk?oc=5",
+      "publishedAt": "2026-12-12"
+    },
+    {
+      "title": "Újabb kőolaj- és gázmegállapodás készülhet: fontos keleti partnerrel tárgyalt Magyarország - Portfolio.hu",
       "publisher": "Portfolio.hu",
-      "url": "https://news.google.com/rss/articles/CBMiywFBVV95cUxPRHR3TUZOa29ZMG9TUWdaME4zNUpIV1Nrbnl3V3JJaUNCaDl5Z0czdGhOSHM4WDlyREJCd2tsUzduclVaWkY5RnpLSFFYWG05b3I1VGgzX0pGUF90bHBmNDYzemZHanBIajZrQnBDblZYbFFHZ2hrWWpGY0E2NXZrcEt2YWFsMWphT3psREg1VjVJaHhVYWFnS0ozeW1RWmQxVFZOVEY5QjN6MngzRGhyNXg3aE1BQUQyOWxDWkhZdC1ORDZvMlJ1bGNMb9IB0AFBVV95cUxQcXhLUkRKdDMwUDFWaEdOU1dlbjh1Qk1uQkpjbDNkSkFCRGs4azBRUTFWMkc1bVUyZ01VMjNValRudThtZ0hJOWktQzdUWlItQ1dIQnBLM1A1RXc1NHBRTFhlUXVZMWVlcXBmVjZaTTh4R18wbHN1UnBMTy1nNXotSmJPMHVUWWtQeno4UHhCS3YtekZ6X2tJOHBTR28xTjlrVUtRNVE3VU42TWg0dlpvNDVjZnpYOFZhaUpMVXhfbkJNZGdjbE1ZNl8tVTZMellD?oc=5",
-      "publishedAt": "2026-12-11"
+      "url": "https://news.google.com/rss/articles/CBMi1AFBVV95cUxNQVBYelUyNGJLLVFKZklnb1pMTFR3V1JNQzRjeTVjTTRyUlBoUUhHYk44MktRN25abjJUWjUtU3dkaUpsbzdCYTA0aDBHaERvVWhDQjdNazBLeWswM1hrZUQ1SmxTYV9XeHZrLXh4blBKRFZfSTctVzRkeHRVelhkLTJyMEpfSFRiSUZzRWhmZXZHdUR6UGw5NGY2Tk5xVVlLX0J3ODVzYkVjQ2dpUGptUzJnUk1vbENwWjVSRjJZdVhjcDhzdU5weFVGVFhQVnFBc3VfTtIB2gFBVV95cUxQWEJWRWsycXVEeUpTS0lYUUtKcS15NGRLeFpxTHBuMk1ONzV1MEw4Qk43ZG1Gc0twRkY4NnZHTjduXzlqekZwQUVEcFFzXzg2Nko2YnBHNUxsM1B1Vmp1M1ZuQlBEWXFkOUx2Rjd2ZjJkajJjVlR4Sm52dldGc19IdUFhZktPTHgtVDBRM3pLOVlsYk5MOF9fbnEwN05MTjJ2WWtHdDEydlloU0M0SWlMX1JwOVY2ZjNyU0R4cXpzc3I1OWUwRjdWc1haSkVtbjJKSjJpSFp0elFoZw?oc=5",
+      "publishedAt": "2026-12-12"
     },
     {
-      "title": "Kutatások is bizonyítják: megváltozott Magyarország a választások után - Az én pénzem",
-      "publisher": "Az én pénzem",
-      "url": "https://news.google.com/rss/articles/CBMiqAFBVV95cUxQNUFudkktTFZ1QmNkNnNYUi1DbThSM0JvbHlsUFoxMUZtSV81dWRhMDE4WExNUFB2cF8xWGpYdmdWbGhWNHItdjVtbERDem1MZTVTazQ1eVZRTFhEcGxNNGFNc19oYjFjLWxqSEF6NXhlUVgtUTBadVZXb19ySHl5OTB6bmZxMkF3Yl9tUTcxOXFmY214RVhxOTZLcXlxMENxRmtlWW44Wkk?oc=5",
-      "publishedAt": "2026-12-11"
-    },
-    {
-      "title": "Könnyebb volt elindítani, mint leállítani a Magyarország elleni eljárást? - Infostart",
-      "publisher": "Infostart",
-      "url": "https://news.google.com/rss/articles/CBMisAFBVV95cUxOMW9sUGY4eDdIek80V2k1di0wdy05U2FCY0cwcHFnTDhwT1pZT25TSmEtN3BzTnoycmdjekZVWlNTS3ROTE5oMnoxMXR1UGdTMXd5bGI0NF92RERyNDJ1RlVpRVRrM2FnQ2thR3oxX3dBYTJMeGJNRmFfNFRMR05GQ2Ixam5aTmZVRDFhMnVOQ0ZBZThKZkhWdUF4MzJXRDdLY1R3U00tS01CaW5MOWlQQw?oc=5",
-      "publishedAt": "2026-12-11"
-    },
-    {
-      "title": "Intőt kapott a kormány Brüsszelből: Magyarország nem tett hatékony lépéseket a túlzott költségvetési hiány csökkentésére - | hvg.hu",
-      "publisher": "| hvg.hu",
-      "url": "https://news.google.com/rss/articles/CBMid0FVX3lxTE9xa04wR0Q2OUxkZXNwSUVIY0FfaUlCNk1CVXltZWlwYXRtWHFPX3Q3REZidmFRQmFuNTZMUlRELWJXY3VBNkRtUHc3SXBoSEJJd2JiTWYyY1p5NkdpX1Jsd056QW9MQ2F2d1lqemRLVVRMMUhNY2Rn?oc=5",
-      "publishedAt": "2026-12-11"
-    },
-    {
-      "title": "Új centrumkórház épül, bővül a légimentés, jön a gyógyszer házhozszállítás - Magyarország Kormánya",
-      "publisher": "Magyarország Kormánya",
-      "url": "https://news.google.com/rss/articles/CBMingFBVV95cUxNdElDcTVvRlFOaDdGaFJxLWpoOVctM1ZZWDRGUW5lOHdJMkk0RlE0NFhVb0VON1E2TGw3MG9TTDdMb0pqOTRYNk5iWndqdUxSVnpQTnpPbWxVZmp0a3NHd3FuZjZ5N3RwcjhzZlVNN3ZOa1F4YmVpQ2JDSWlWMnJlT1JwSmRfN2EwTnplZDZ3TWM5enVvUXc2bEhmd3laUQ?oc=5",
-      "publishedAt": "2026-12-11"
-    },
-    {
-      "title": "Bizonytalan időkben az élelmiszer a legnagyobb hatalom: Magyarország is beleszólhat a világ ellátásába - Agroinform",
-      "publisher": "Agroinform",
-      "url": "https://news.google.com/rss/articles/CBMi4AFBVV95cUxNTXplRmliSE5sMWFsLVJQUWdPb3pTTEx3WW55YVZoQTltS3ZfU0llY3BVN2NOQVY5OW5QTU1yeEJFUjdheVdvVDJXUlVJckxycmRUUmdyenpXVFVNOWE0SmZpYW9Na3l5WWlXZWR5c1lOVTFUVURSNTBjX210YTBYbkEzanVjLWpHbzlkbnEzR2xqYzJLYmo3UjZhMmFxUjk4cUEwUHIwR21xTTNNRTZNQ05td3k4bDRCbTdUUHVGcllYZmJGTGk1RzR0ZUN4am0yeHRhWERRcVNFWlNBbHoxZNIB5gFBVV95cUxOSExmSHZpQmRFOUZiYzJYb3dHVS02RkFmcDNPdUxBQ045enhNaXhRZzdsYUZBRThlekY3TmhaT1VuVmdyT0ItdFU5Y01YclJISG5oUERvMFJQWDc1NjB4OFJvSFFLTU9VZjhUVm55ZEs1d0EySVk4UzFfdjFYbHBJaHpneGFnNVluU0dQRFk2c3pXU2piM20wYlNKWjBzMVZoTlRDWnQ3ZWlqM2xwb0lVTlVJVTZRR2daOS1BTzFKdzNYb0hnUnRlSjdhMHgzUV9ULUhBVV9JZ2lvSGlWZWM0S2dDdlF6Zw?oc=5",
-      "publishedAt": "2026-12-11"
-    },
-    {
-      "title": "Belföld - Öt ország közös fellépését sürgeti Magyarország, rendkívüli kihívásokra készülnek - Index.hu",
-      "publisher": "Index.hu",
-      "url": "https://news.google.com/rss/articles/CBMirAFBVV95cUxPSHNBMUFOOGtheXF6RlNvSTFhM0ZXQlFaTFFpUzBBVWRhMzUtU09KTUlLck1RTHd5aVdKdS1ObHhtbmJfNG5MZGg4TlhFZWpBOGhacmZuTU93eEVTZWVXMVJEWGZuU0lOZnF3cXNHT0NRZnBLQUFKV1NvV1RVRUJnbU9WYmZfUnI1WnZyM2dQMmM3QWRzRmxhaVVCblVfT05zMVdUMURGUmNtZVVS?oc=5",
-      "publishedAt": "2026-12-11"
-    },
-    {
-      "title": "Brüsszel szerint Magyarország nem tett hatékony lépéseket a költségvetési hiány csökkentésére - 444",
+      "title": "Magyarország simán megverte Romániát a női kézilabda Eb-n - 444",
       "publisher": "444",
-      "url": "https://news.google.com/rss/articles/CBMiuwFBVV95cUxQaWoyX1lmeGZZWjBaYzBLTHRHVE5ZalNMQWJ2cndVYVZoZW9SRkhmV3BXN2pteUxpenBFcWw0aUVEVGZxM2N5bXI3U05GTm1mZHVmMnE5Q3dsMjRKYldqSE9xVlI2bW9pZ2RNZ3Q1VzlyWmJaeG5PdHlrcjhabUJzYnhneHZOX0JpRWM5bU9RMkFxZ1A2Q0hrT3B6N29TM2RyYUY0NHhrRWFIX25zaGI1YWJkN29BbFp6dGpB?oc=5",
+      "url": "https://news.google.com/rss/articles/CBMiiwFBVV95cUxPV0o2SGw1MUJ1Nlp5S1JfbUJNdkVLN1lSVENnTnpYMFNSUEhia0N4UzFYWndCSWVKcEg4OGNudGhrT3Jhd1VPRzdoTERIMTk4QllmOWxmYVhBMGdMV2lqSTRwWnpjekJqQTlVY0I2T0wzR3VGR0xVNVdtb2JYVWxhSGxVOEdTX19BMHV3?oc=5",
+      "publishedAt": "2026-12-12"
+    },
+    {
+      "title": "Háromnapos gyászt hirdettek Szerbiában a Belgrád közelében történt robbanások miatt, Magyarország segítségét ajánlotta fel – a nap hírei - Infostart",
+      "publisher": "Infostart",
+      "url": "https://news.google.com/rss/articles/CBMigwJBVV95cUxQbDNmN2pyYTZnVWJua0I4OTlyVVI3QzByVXllV0ZVOUFXWWRTRkpNYmVxLV9tRHlJbV9LRGlDTmNPdFZNd0JiYkFESmNhNm94Y2ZyV0pxeGRxTDZtazcyU1lrNERPQnhGTkJvWHE4ZlppR1Uxd1MxdHY3ZEFjT1l1dUdiM19OeHVjVi0tSXhoR0d4cmxnWjJPUjB0RUpxQVFtNGJCOGowRmxBbjlfVnUwTElzTUpaV18yWm1aanp3LU9rcnhucnowaTJuMHVHdm5YNlVJUVlyZF8zRkNDSzAyNkJjNVp1ZFhYVnJ5dlJlbTAwVG5Lck1xdHNoVjZkd0NlSXUw?oc=5",
+      "publishedAt": "2026-12-12"
+    },
+    {
+      "title": "Itthon: Magyarország segítséget ajánl Szerbiának a hadiipari üzemben történt robbanások után - | hvg.hu",
+      "publisher": "| hvg.hu",
+      "url": "https://news.google.com/rss/articles/CBMimAFBVV95cUxQcDFYRW4yajhITVF1cE55Z3FLNDd2Vkl4b2I0aW96R1JkT29UOFd4dlAzN1BaZVdPQ3RmU1BrN2dIMnQ5UW9PUFZIaUZmT1N2dlcwcnJ0RUpyMVY1Q2JFTVI1bnlqQ0tfV0lvOU03dTVNUUEydU11M1c3YVhMOWZDb3JzVWpfbkdRSUkxaVFKS0hpcnlJa1Jtag?oc=5",
+      "publishedAt": "2026-12-12"
+    },
+    {
+      "title": "Magyarország - Románia Összefoglaló: Kézilabda gólok & Összefoglalók - Eurosport",
+      "publisher": "Eurosport",
+      "url": "https://news.google.com/rss/articles/CBMilwFBVV95cUxPSVZYbUtvVWFmdnd3TFRjU0hTaTJGZkt3QU9KQUJiRGxXV0ZFT3pISndvNFNhTnJJbFYzdC1HNnJxQmVrNnRaek40WndKdkhSX1FXOGYwM19yMVd0aXhKczIyYzcyV1gyNV9NcU5CdENDMXV4THlYTDZ3R0l5T3lxdWtUY0VBd2ZIb3F4SDNrYnJjckllUm5F?oc=5",
+      "publishedAt": "2026-12-12"
+    },
+    {
+      "title": "Ellenállhatatlan játék Kolozsváron: átgázolt a románokon a női kéziválogatott az Eb-középdöntőben - M4 Sport",
+      "publisher": "M4 Sport",
+      "url": "https://news.google.com/rss/articles/CBMi2AFBVV95cUxQeVVBQXRvUF9oaGhXcGJhUEJtOUNpNTRyR0dMUUhZdnlOYkRRRkNRN2lqazNRMW5oYTBkUU9ReDBZVWY2eTRfUy1qLTNQUDhsWndtS3YtTnk0Y0tPZTdnMFhzUzF5RnhRV3VJUFlOVng1NFZLTVlxUTR1WDZQdnZfbzRtUUNkS2pISXlMbHpoaG5pbXlpZWtteG9YS043cUhDNjRKclVNZnhlRVZuRnlTY01kTHRhZ1plWlN2THJKeGhVblBxNjFxNGxZVzNTWDg0c2JHdXVTSnQ?oc=5",
+      "publishedAt": "2026-12-12"
+    },
+    {
+      "title": "Ryanair and Jet2 hit by data breach on 575,000 passengers",
+      "publisher": "BBC Business",
+      "url": "https://www.bbc.co.uk/news/articles/cwgkl47djn35o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-12"
+    },
+    {
+      "title": "Jensen Huang was unsure if he had security clearance. How is that possible?",
+      "publisher": "BBC Business",
+      "url": "https://www.bbc.co.uk/news/articles/c3qj51gwwv2eo?at_medium=RSS&at_campaign=rss",
       "publishedAt": "2026-12-11"
     },
     {
-      "title": "UK economy stalls in October but overall growth robust",
+      "title": "Lego owner set to take over UK theme park giant",
       "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/c34gnyrvexzpo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-11"
+      "url": "https://www.bbc.co.uk/news/articles/cmn50nrwykewo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-12"
     },
     {
       "title": "Drivers charged up to 12p more per litre for petrol in 'blackspots'",
@@ -193,33 +205,21 @@
       "publishedAt": "2026-12-11"
     },
     {
-      "title": "Huang testimony angers US lawmakers despite vow to overhaul Nvidia's chip sales",
-      "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/cmglr31p7w87o?at_medium=RSS&at_campaign=rss",
+      "title": "Harry, Meghan and ex-PMs' passports appear to have been exposed in breach",
+      "publisher": "BBC Technology",
+      "url": "https://www.bbc.co.uk/news/articles/c3n0lvylpgevo?at_medium=RSS&at_campaign=rss",
       "publishedAt": "2026-12-11"
     },
     {
-      "title": "From Christmas parties to leaving dos: Should you always go to work socials?",
-      "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/cm62y945g52wo?at_medium=RSS&at_campaign=rss",
+      "title": "Flaws exposed by an 'ethical hacker' highlight increasingly fragile-looking cyber systems",
+      "publisher": "BBC Technology",
+      "url": "https://www.bbc.co.uk/news/articles/c6gm3dmwye4yo?at_medium=RSS&at_campaign=rss",
       "publishedAt": "2026-12-11"
     },
     {
-      "title": "Why packaging is becoming collectable",
-      "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/cv4g171z0e99o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-11"
-    },
-    {
-      "title": "NHS contract with Palantir to cost three times original estimate",
-      "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/c8vg2eyxppw9o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-11"
-    },
-    {
-      "title": "More than £9bn lost to Covid fraud still to be recovered, MPs warn",
-      "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/cw8dv2r19ev3o?at_medium=RSS&at_campaign=rss",
+      "title": "Acorn Computers co-founder Chris Curry dies aged 80",
+      "publisher": "BBC Technology",
+      "url": "https://www.bbc.co.uk/news/articles/cw62p1pevy79o?at_medium=RSS&at_campaign=rss",
       "publishedAt": "2026-12-11"
     }
   ]
