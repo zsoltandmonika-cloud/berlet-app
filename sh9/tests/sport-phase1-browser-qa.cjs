@@ -57,7 +57,7 @@ async function main(){
   await iframe.waitForFunction(()=>window.received.some(x=>x.action==='refresh'));
   const other=profile==='m'?'z':'m';await page.evaluate(p=>{localStorage.setItem('hh-profile',p);window.dispatchEvent(new Event('healthhub:profile-changed'))},other);
   await iframe.waitForFunction(p=>window.received.some(x=>x.type==='sh9:sport:visual-theme'&&x.palette===p),other==='m'?'rose':'silver');
-  await page.waitForFunction(()=>document.querySelector('.sport-hero-art').getAttribute('src').includes('hungary-women-euro.svg'),null,{timeout:15000});
+  await page.waitForFunction(()=>{const img=document.querySelector('.sport-hero-art');return img.getAttribute('src').includes('hungary-women-euro-approved.webp')&&img.complete&&img.naturalWidth===1672&&img.naturalHeight===941},null,{timeout:15000});
   const after=await page.locator('.sport-visual-stage').boundingBox();assert.ok(Math.abs(after.height-g.stageHeight)<1,'No slideshow layout jump');
   assert.ok(errors.length===0,'Page errors: '+errors.join('; '));
   console.log(profile,JSON.stringify(g),'PASS: actual shell, six images, palette, nav, refresh, crossfade; iframe protocol fixture only');
