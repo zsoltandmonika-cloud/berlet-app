@@ -1,0 +1,41 @@
+name: Family Smart Match 2B 1 260 read-only acceptance
+on:
+  pull_request:
+    paths:
+      - 'sh9/smart-travel/lena-native/bkk/*12b*'
+      - 'healthhub/guardian/smart-260-connect/family-corridor-12b-v1.mjs'
+      - '.github/workflows/family-corridor-12b-acceptance.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Fetch official BKK GTFS without publishing
+        shell: bash
+        run: |
+          set -euo pipefail
+          zip="$RUNNER_TEMP/budapest_gtfs.zip"
+          curl -fsSL --retry 2 --connect-timeout 15 --max-time 150 --max-filesize 90000000 'https://go.bkk.hu/api/static/v1/public-gtfs/budapest_gtfs.zip' -o "$zip" || curl -fsSL --retry 2 --connect-timeout 15 --max-time 150 --max-filesize 90000000 'https://bkk.hu/gtfs/budapest_gtfs.zip' -o "$zip"
+          python - "$zip" <<'PY'
+          import sys,zipfile
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              if len(z.infolist())>100 or sum(f.file_size for f in z.infolist())>800*1024*1024 or z.testzip() is not None:
+                  raise SystemExit("Unsafe or invalid archive")
+          PY
+          sha="$(sha256sum "$zip" | cut -d ' ' -f 1)"
+          root=sh9/smart-travel/lena-native/bkk
+          python "$root/build_bkk_snapshot_v1105.py" --zip "$zip" --routes 17 19 41 260 --output "$RUNNER_TEMP/main.json"
+          python "$root/build_family_corridor_12b_v1.py" --zip "$zip" --source-sha256 "$sha" --output "$RUNNER_TEMP/family"
+          node "$root/family-corridor-smoke-12b-v1.mjs" "$RUNNER_TEMP/main.json" "$RUNNER_TEMP/family/bkk-family-12b-v1.json"
