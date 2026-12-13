@@ -18,7 +18,14 @@ const ota=get('guardian/guardian-ota-assistant-v1042.js');
 const baseline=JSON.parse(get('data/bridge-ota.json'));
 test('candidate newer than signed OTA and original package ID remains stable',()=>{
  assert.match(build,/applicationId = "hu.zsoltmonika.healthhubbridge"/);
- assert.ok(Number(build.match(/versionCode = (\d+)/)[1])>=baseline.versionCode,'installed version cannot be older than signed OTA baseline');
+ const standard=Number(build.match(/versionCode = (\d+)/)[1]);
+ const integrated=build.match(/if \(hhSamsungIntegratedCandidateEnabled\) \{\s*versionCode = (\d+)\s*versionName = "([^"]+)"/);
+ assert.ok(integrated,'explicit Samsung integrated variant missing');
+ assert.equal(Number(integrated[1]),baseline.versionCode);
+ assert.equal(integrated[2],baseline.version);
+ assert.ok(standard<baseline.versionCode,'do not advertise the SDK-less standard build as the signed integrated release');
+ const releaseWorkflow=get('../.github/workflows/healthhub-connect-ota-release.yml');
+ assert.match(releaseWorkflow,/Generic OTA release workflow is not approved to advance Samsung v0\.15\.21 or newer/);
  assert.equal(baseline.channel,'signed-release');
  assert.match(build,/versionName = "0\.15\.\d+"/);
  assert.match(manifest,/ACCESS_NETWORK_STATE/);
@@ -92,7 +99,7 @@ test('SH9 startpage shows honest auto-check green/amber OTA lamp, not GPS health
  const css=get('../sh9/sh9-ota-indicator-v1043.css');
  assert.match(page,/id="sh9OtaIndicatorV1043"/);
  assert.match(page,/sh9-ota-indicator-v1043\.js\?v=(?:1044|1061-status-install|1062-legacy-release|1067-native-only)/);
- assert.match(page,/sh9-ota-indicator-v1043\.css\?v=(?:1044|1062-legacy-release|1067-native-and-browser)/);
+ assert.match(page,/sh9-ota-indicator-v1043\.css\?v=(?:1044|1062-legacy-release|1067-native-and-browser|1068-modal-top-layer)/);
  assert.match(js,/hhBuildCode/);
  assert.match(js,/hhOwner/);
  assert.match(js,/m\.versionCode>build&&m\.rolloutProfiles\.includes\(owner\)/);

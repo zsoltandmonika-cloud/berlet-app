@@ -12,10 +12,19 @@ const workflow=read('../.github/workflows/healthhub-connect-ota-release.yml');
 const published=JSON.parse(read('data/bridge-ota.json'));
 
 test('published signed release and Android build are consistent and never auto-install',()=>{
- assert.ok(Number(gradle.match(/versionCode = (\d+)/)[1]) >= published.versionCode);
- assert.match(gradle,/versionName = "0\.15\.\d+"/);
- assert.equal(published.versionCode,47);
- assert.equal(published.version,'0.15.20');
+ const standard=Number(gradle.match(/versionCode = (\d+)/)[1]);
+ const integrated=gradle.match(/if \(hhSamsungIntegratedCandidateEnabled\) \{\s*versionCode = (\d+)\s*versionName = "([^"]+)"/);
+ assert.ok(Number.isSafeInteger(published.versionCode));
+ assert.equal(published.applicationId,'hu.zsoltmonika.healthhubbridge');
+ assert.equal(published.channel,'signed-release');
+ assert.match(published.sha256,/^[a-f0-9]{64}$/);
+ assert.ok(integrated,'explicit Samsung integrated build variant must exist');
+ assert.equal(Number(integrated[1]),published.versionCode);
+ assert.equal(integrated[2],published.version);
+ assert.ok(standard<Number(integrated[1]),'SDK-less build is not the signed integrated release');
+ assert.match(workflow,/Generic OTA release workflow is not approved to advance Samsung v0\.15\.21 or newer/);
+ assert.match(workflow,/"\$NEW_CODE" -le "\$OLD_CODE"/);
+ assert.match(gradle,/Samsung integrated candidate requires the existing HH One OTA signing credentials/);
  assert.match(workflow,/workflow_dispatch:/);
  assert.match(workflow,/Hard stop unless new APK and current OTA baseline have same signing certificate/);
 });

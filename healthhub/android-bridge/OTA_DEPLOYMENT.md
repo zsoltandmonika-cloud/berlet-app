@@ -1,9 +1,20 @@
-# HealthHub Connect OTA (Google Play nélkül) · v0.14
+# HealthHub Connect OTA (Google Play nélkül)
+
+## Aktuális release baseline és konszolidáció (2026-11-29)
+
+- A közzétett manifest: **0.15.27 / build 54**, aláírt Samsung-integrált, Zsolt-only pilot. Ez nem igazolja a telefonra telepítést vagy a kétprofilos éles elfogadást.
+- Eredeti build-forrás: `485add278d6adc5532eed628fd6cf220e2c64c68`; [sikeres forrás CI](https://github.com/zsoltandmonika-cloud/berlet-app/actions/runs/45798404159), artifact ID `15105842885`.
+- [Publikáló commit](https://github.com/zsoltandmonika-cloud/berlet-app/commit/52d364ca26e40aab56c6abcaa7d246870051a083). Az eredeti promotion workflow ellenőrizte a CI-forrást, az artifact digestet, az APK azonosítóját, a Samsung SDK/GPS/SC kód jelenlétét, az eredeti aláírót és a kiadott APK hashét. A jelen audit a workflow és a Git-forrás alapján készült, nem új APK-bináris ellenőrzés.
+- A normál, SDK nélküli build **0.15.24 / 51**; a külön, explicit `-PhhSamsungIntegratedCandidate=true` kiadási jelölt **0.15.27 / 54**. A két verziót nem szabad összemosni. A normál build nem frissítheti a build 54-et; a generikus OTA workflow Samsung-baseline esetén leáll.
+- A forráskonszolidáció elkülönített draft PR-ban történik. Sem új APK, sem manifestmódosítás, sem Mónika rollout, sem telepítés nem része ennek a változtatásnak.
+- Következő valódi kiadáshoz: aktuális main + natív forrás összehangolása, normál és integrált build elkülönített QA, friss mentés, eredeti signer és SHA-256 ellenőrzés, új buildkód > publikált build, explicit profil-jóváhagyás, készülékes UAT. Az azonos buildkódú újrafordítás nem publikálható frissítésként.
+
+## Korábbi üzembe helyezési dokumentáció (v0.14, történeti)
 
 ## Mi épült meg?
 
 - `HealthHub Connect`: új, a telefonon jóváhagyott OTA-frissítési képernyő.
-- Android WorkManager: a release-manifeszt óránként ellenőrizhető, és értesítés küldhető (ha az értesítési engedélyt megadták). Az Android időzíthet késve.
+- Android WorkManager: a release-manifeszt ütemezetten ellenőrizhető (az aktuális natív automatikus előkészítés hatórás WorkManager ciklussal működik), és értesítés küldhető (ha az értesítési engedélyt megadták). Az Android időzíthet késve.
 - `Admin Center → Central Sync Orchestrator → APP UPDATE CHECK`: távoli **frissítésellenőrzési kérés** Android-eszközöknek Dropboxon keresztül. Ez nem távoli, jóváhagyás nélküli telepítés.
 - Leíró: `healthhub/data/bridge-ota.json` (csak valódi, aláírt kiadáskor jön létre).
 - A kliens elutasítja a nem egyező alkalmazásazonosítót, a nem újabb `versionCode`-ot, a nem megengedett profilra szóló kiadást, a nem egyező letöltési címet és az SHA-256 hibát.
