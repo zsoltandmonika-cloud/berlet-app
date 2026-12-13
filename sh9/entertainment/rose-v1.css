@@ -52,3 +52,58 @@ html[data-sho-quiet-luxury=on][data-ql-complex-owner=m] body[data-lp-module=ente
  #roseHub .offer-copy small{display:block;font:italic 500 3.45cqw/1.3 system-ui;letter-spacing:0;margin-bottom:1.2cqw}
  #roseHub .art:last-child:after{content:"";width:8cqw;height:8cqw;margin-right:3cqw;border-radius:50%;border:1px solid #ffd1ce;box-shadow:inset 0 0 6px #ffc2bd;background:linear-gradient(45deg,transparent 41%,white 42% 59%,transparent 60%) 55% 36%/25% 25% no-repeat,linear-gradient(135deg,transparent 41%,white 42% 59%,transparent 60%) 55% 66%/25% 25% no-repeat,linear-gradient(#a46670,#49242f)}
 }
+
+
+/* Mónika – Entertainment, below the approved home grid only. */
+html[data-sho-quiet-luxury=on][data-ql-complex-owner=m] body[data-lp-module=entertainment] main.wrap {
+ --rg-light:#ffe2d9;
+ --rg-glass:linear-gradient(155deg,#b77e81ed,#693f4def 42%,#39212df5 85%,#75424e);
+ --rg-frame:inset 0 1px 2px #fff3e7ab,0 0 0 1px #ffbbb74d,0 6px 20px #15091280,0 0 15px #fd9da21f;
+ --rg-photo:sepia(.53) hue-rotate(308deg) saturate(.83);
+ & :is(.section,.mc-feature,.bs-entertainment-feature,.row,.section-top,.foot){
+  background:transparent!important;box-shadow:none!important;border-color:transparent!important;
+ }
+ & :is(.mc-feature,.bs-entertainment-feature,.sh9-program-feature){width:calc(100% - 12px)!important;margin-inline:auto!important}
+ & .section-top h2{color:var(--rg-light)!important;letter-spacing:-.02em}
+ & .icon-title{filter:grayscale(1) sepia(1) hue-rotate(305deg) brightness(1.35);text-shadow:none!important}
+ & :is(.section-top p,.card-body small,.foot,.source,.sho-feature-itemnote){color:#f4d8d6!important}
+ & :is(.mc-feature-card,.books-promo,.sho-feature-carousel,.card,.upcoming){
+  border:1px solid #ffc8bf!important;border-radius:22px!important;
+  box-shadow:var(--rg-frame)!important;background-color:#412632!important;
+  outline-offset:3px;
+ }
+ & :is(.mc-feature-card.mc-v4-approved,.books-promo){filter:sepia(.72) hue-rotate(305deg) saturate(.9) brightness(1.06)!important}
+ & :is(.card,.sho-feature-slide){
+  background:radial-gradient(ellipse at 90% 0%,#b5767c,transparent 58%),linear-gradient(150deg,#623947,#2d1925)!important;
+ }
+ & .card:before,& .sho-feature-photo{filter:var(--rg-photo)!important}
+ & .card:after,& .sho-feature-shade{
+  background:linear-gradient(180deg,#7a364019,transparent 33%,#35162288 59%,#250f1cf5 99%)!important;
+  box-shadow:inset 0 0 14px #ffdbcc45!important;
+ }
+ & :is(.card-body b,.sho-feature-itemname,.upcoming h2){color:#fff7f2!important;text-shadow:0 2px 6px #180811!important}
+ & :is(.sho-feature-minicopy,.sho-feature-meta,.badge-date,.row-nav,.fav,.pin-event,.tag,.upcoming-action){
+  background:var(--rg-glass)!important;border:1px solid #ffcfc5a6!important;
+  box-shadow:inset 0 1px 3px #ffe2dc55,0 2px 7px #18091266!important;
+  color:#fff1ea!important;backdrop-filter:blur(8px);
+ }
+ & :is(.badge-premiere,.fav[aria-pressed=true],.pin-event[aria-pressed=true]){
+  background:linear-gradient(155deg,#fff1d9,#efafa7 70%,#db9395)!important;
+  border-color:#ffded3!important;color:#411e2b!important;text-shadow:none!important;
+ }
+ & :is(.cta,.upcoming-edit){
+  background:linear-gradient(#ac6d76,#75414f 46%,#603443 78%,#925861)!important;
+  border:1px solid #ffd1c4!important;color:#fff9f5!important;
+  box-shadow:inset 0 1px 3px #fff2df77,0 3px 8px #17081070!important;
+ }
+ & :is(.foot a,.section-top a){color:var(--rg-light)!important;text-shadow:none!important}
+ & :is(.row-nav,.fav,.pin-event,.cta):active{filter:brightness(1.25)}
+ & .mc-feature .mc-feature-card.mc-v4-approved{aspect-ratio:16/9!important;height:auto!important;min-height:0!important}
+ & .mc-feature{height:auto!important;min-height:0!important}
+ & .books-promo.books-promo--immersive{filter:sepia(.52) hue-rotate(323deg) saturate(.86) brightness(1.09)!important}
+ & .sho-feature-minicopy{border-radius:14px!important}
+ & :is(.section,.mc-feature,.bs-entertainment-feature){max-width:100%!important}
+ @media(max-width:600px){
+  & :is(.mc-feature,.bs-entertainment-feature,.sh9-program-feature){width:calc(100% - 24px)!important}
+ }
+}
