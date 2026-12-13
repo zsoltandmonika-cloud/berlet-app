@@ -1,0 +1,30 @@
+#roseHub{display:none}
+html[data-sho-quiet-luxury=on][data-ql-complex-owner=m] {
+ & body[data-lp-module=entertainment]{background:radial-gradient(ellipse at top,#714950,transparent 65%),#291a22!important;background-attachment:fixed!important}
+ & body[data-lp-module=entertainment] :is(.topbar,.hero,.extra-categories,.ql-complex-hero-band){display:none!important}
+ & body[data-lp-module=entertainment] main.wrap{padding-top:0!important;margin-top:0!important}
+ & #roseHub{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:351fr 131fr repeat(3,278fr) 207fr;gap:1% 1.4%;width:min(100%,52svh);height:min(89svh,calc(100svh - 96px));margin:6px auto 16px;order:-100;position:relative;z-index:2;isolation:isolate}
+}
+#roseHub :is(a,button){border:0;padding:0;cursor:pointer;display:block;position:relative;min-width:0;min-height:0;background:transparent;color:#fff4f1;font:600 clamp(12px,3.55vw,16px) system-ui;text-align:center;text-decoration:none;touch-action:manipulation}
+#roseHub .wide{grid-column:1/-1}
+#roseHub .art{border-radius:8%/12%;background-image:url(rose-v1.webp);background-size:204% 575%;background-position:var(--x) var(--y);background-repeat:no-repeat;transition:transform .15s}
+#roseHub .art.wide{background-size:101% 453%;border-radius:5%/12%}
+#roseHub .art:last-child{background-size:101% 767%;border-radius:5%/19%}
+#roseHub .tools{display:grid;grid-template-columns:repeat(4,1fr);background:linear-gradient(#e9baba,#83525e 29%,#643e49 65%,#c48692);box-shadow:inset 0 0 8px #fff3ef;border:1px solid #ffcacc;border-radius:6%/38%}
+#roseHub .tools button+button:before{content:'';position:absolute;left:0;top:15%;bottom:15%;width:1px;background:#ffe4df70}
+#roseHub svg{display:block;width:clamp(20px,3vh,30px);height:auto;margin:0 auto 2px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#roseHub :is(a,button):active{transform:scale(.97);filter:brightness(1.2)}
+#roseHub :focus-visible{outline:2px solid white}
+#roseSearch{width:min(92vw,460px);max-height:80dvh;background:#35232c;color:white;border:1px solid #ffc9ca;border-radius:22px;padding:16px;margin:auto}
+#roseSearch::backdrop{background:#160811bd}
+#roseSearch :is(button,input,a){display:block;background:#ffffff0b;border:1px solid #ffd4d449;border-radius:12px;color:white;font:16px system-ui;padding:12px;width:100%;margin:6px 0;text-align:left}
+#roseSearch input::placeholder{color:#eed9df}
+@media(max-aspect-ratio: 2/5){#roseHub{max-height:213vw}}
+@media(min-aspect-ratio: 3/5){#roseHub{min-width:min(100%,380px);min-height:690px}}
+#roseAudio{display:none}
+html[data-sho-quiet-luxury=on][data-ql-complex-owner=m] #roseAudio{display:block;color:white;background:#583942;border:1px solid #e8bec0;border-radius:20px;padding:12px 24px;margin:12px auto 110px;order:999}
+html[data-sho-quiet-luxury=on][data-ql-complex-owner=m] body[data-lp-module=entertainment] {
+ & .pixel-extension, & nav[data-ql-canonical-dock=on] [data-ql-dock-role=back]{display:none!important}
+ & #roseHub{width:min(calc(100% - 12px),52svh);margin-bottom:72px}
+ & .section-top h2,& .section-top a{color:#ffe2db!important;text-shadow:none!important}
+}

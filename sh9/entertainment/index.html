@@ -236,13 +236,14 @@ a{color:inherit;text-decoration:none}button{font:inherit;cursor:pointer}button:f
 <script defer src="/berlet-app/sh9/shared/quiet-luxury-complex-modules-v1.js?v=2"></script>
 <link rel="stylesheet" href="/berlet-app/sh9/shared/quiet-luxury-universal-dock-v2.css?v=2">
 <script defer src="/berlet-app/sh9/shared/quiet-luxury-universal-dock-v2.js?v=1"></script>
-</head>
+<link rel="stylesheet" href="./rose-v1.css"><script defer src="./rose-v1.js"></script></head>
 <body data-lp-v2="on" data-lp-module="entertainment">
 <header class="topbar">
  <a class="brand" href="../" aria-label="Vissza a SHO kezdőlapra"><span class="brand-dot">▶</span><strong>SHO</strong><span class="brand-divider"></span><span class="brand-sub">Smart Entertainment</span></a>
  <div class="top-actions"><span class="city">Budapest</span><button type="button" id="favoritesToggle" class="text-link" aria-pressed="false" title="Kedvencek mutatása">♡ Kedvencek</button><button type="button" id="soundToggle" class="sound-toggle" aria-pressed="false" aria-label="Hangeffektek bekapcsolása" title="Hangeffektek, alapból kikapcsolva">♪ <span>Hang: ki</span></button><a class="top-bell" href="../notification-center/" aria-label="SHO értesítések megnyitása" title="Értesítések"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17h12l-2-3V9a4 4 0 0 0-8 0v5zM10 20a2 2 0 0 0 4 0"/></svg></a><button type="button" id="favHub" class="fav-hub" aria-label="Kedvenc listák megnyitása"><span class="fav-sparkle" aria-hidden="true">✦</span><span>Kedvenc<br>listák</span></button><button type="button" id="askLena" class="btn">🎙 Kérdezd Lénát</button></div>
 </header>
 <main class="wrap" data-batch-role="shell">
+<nav id="roseHub" aria-label="Szórakozás"><a href="../" aria-label="Smart Entertainment – SHO kezdőlap" class="wide art" style="--x:50%;--y:0.25%"></a><div class="wide tools"><button id="roseFind" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 21l-5-5 M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0"/></svg>Keresés</button><button id="rosePrograms" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18v16H3z M7 2v5m10-5v5M3 10h18M9 15l2 2 4-4"/></svg>Programok</button><button id="roseTickets" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 14L14 2l2 2q-1 5 4 4l2 2-12 12-2-2q1-5-4-4z M11 7l6 6"/></svg>Jegyeim</button><button id="roseFav" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 21L3 12C-2 4 7 0 12 6 17 0 26 4 21 12Z"/></svg>Kedvencek</button></div><a class="art" style="--x:0.7%;--y:39.1%" href="#mozi" aria-label="Mozi"></a><a class="art" style="--x:99.3%;--y:39.1%" href="#szinhaz" aria-label="Színház"></a><a class="art" style="--x:0.7%;--y:61.1%" href="#koncert" aria-label="Koncertek"></a><a class="art" style="--x:99.3%;--y:61.1%" href="./media-center/" aria-label="Home Media"></a><a class="art" style="--x:0.7%;--y:82.6%" href="./kultura/" aria-label="Kultúra"></a><a class="art" style="--x:99.3%;--y:82.6%" href="./rendezvenyek/" aria-label="Rendezvények"></a><a class="art wide" style="--x:50%;--y:99.7%" href="#roseHighlights" aria-label="Kiemelt ajánlatunk – Premierek és különleges események"></a></nav>
 <section class="hero" aria-label="Smart Entertainment ajánló">
  <a class="pixel-mobile-home" href="../" aria-label="SHO kezdőlap"></a>
  <button type="button" class="pixel-mobile-heart" id="pixelHeart" aria-label="Kedvencek mutatása"></button>
@@ -289,7 +290,7 @@ a{color:inherit;text-decoration:none}button{font:inherit;cursor:pointer}button:f
   <span class="bs-text"><span class="bs-kicker">✦ SHO · GOLDEN STANDARD · DIGITÁLIS KÖNYVTÁR</span><strong>Book <em>Studio</em></strong><small>Olvasás, ahol abbahagytad · OneDrive · Saját polcod</small><span class="bs-hero-cta">📖 Könyvtár megnyitása <span aria-hidden="true">↗</span></span></span>
  </a>
 </section>
-<section class="section sh9-program-feature" aria-label="Programajánló · friss filmek, színház, koncertek és események">
+<section id="roseHighlights" class="section sh9-program-feature" aria-label="Programajánló · friss filmek, színház, koncertek és események">
  <div class="section-top sh9-feature-heading"><div><h2><span class="icon-title">🎟️</span> Programajánló</h2></div></div>
 </section>
 <section class="upcoming empty-pin" id="upcoming" aria-label="Kitűzött következő program">
@@ -332,7 +333,7 @@ a{color:inherit;text-decoration:none}button{font:inherit;cursor:pointer}button:f
  </div><button class="row-nav next" data-row="concerts" data-dir="1" aria-label="Koncert következő">›</button><p class="empty">Itt még nincs kedvenc koncerthelyszín. Jelölj egyet a ♡ ikonnal.</p></div>
 </section>
 <footer class="foot"><span class="tag">Működő program- és jegyoldalak</span><span>Az árak, időpontok és szabad helyek mindig a hivatalos oldalon ellenőrizhetők. Egyes kártyák eredeti műsorplakátokat, mások hangulatképeket használnak. Az első körben az ajánlók szerkesztett listából származnak.</span><a href="../smart-travel/">🧭 Smart Trip ↗</a><a href="../">← Vissza a SHO-hoz</a></footer>
-</main>
+<button id="roseAudio" type="button">Hang</button></main>
 <div id="upcomingEditor" class="upcoming-editor" hidden role="presentation">
  <form id="upcomingForm" class="upcoming-dialog" role="dialog" aria-modal="true" aria-labelledby="upcomingEditorTitle">
   <h2 id="upcomingEditorTitle">📌 Következő program kitűzése</h2>
@@ -448,5 +449,5 @@ a{color:inherit;text-decoration:none}button{font:inherit;cursor:pointer}button:f
 <script defer src="./book-studio/onedrive-session-v3.js"></script>
 <script defer src="./media-center-approved-v4.js?v=6-static-art"></script>
 <script async src="/berlet-app/sh9/shared/sho-refresh-sound-v1.js?v=1"></script>
-</body>
+<dialog id="roseSearch" aria-label="Keresés"><button type="button">Bezárás ×</button><input type="search" aria-label="Keresés" placeholder="Keresés a programok között"><div></div></dialog></body>
 </html>
