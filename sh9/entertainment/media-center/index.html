@@ -82,6 +82,8 @@ footer{margin-top:27px;padding:16px 3px;border-top:1px solid #bb87d433;color:#98
  function sync(){
   let owner='';
   try{owner=localStorage.getItem('hh-profile')}catch(_){}
+  const cinema=document.querySelector('a.tile.cinema');
+  if(cinema)cinema.href='https://mediaradar.pages.dev/?profile='+(owner==='m'?'m':'z');
   if(owner==='m' && requested!=='original'){
    root.dataset.entRose='media-center';
    root.dataset.shoQuietLuxury='on';
@@ -91,6 +93,7 @@ footer{margin-top:27px;padding:16px 3px;border-top:1px solid #bb87d433;color:#98
   }
  }
  sync();
+ document.addEventListener('DOMContentLoaded',sync,{once:true});
  for(const event of ['pageshow','healthhub:profile-changed','hh-family-profile-changed','sh9:profilechange'])window.addEventListener(event,sync);
  window.addEventListener('storage',e=>{if(e.key==='hh-profile')sync()});
 })();
