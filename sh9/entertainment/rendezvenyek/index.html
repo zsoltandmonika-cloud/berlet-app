@@ -6,8 +6,27 @@
 <script defer src="/berlet-app/sh9/shared/quiet-luxury-submodule-art-v1.js?v=2"></script>
 <link rel="stylesheet" href="/berlet-app/sh9/shared/quiet-luxury-universal-dock-v2.css?v=3">
 <script defer src="/berlet-app/sh9/shared/quiet-luxury-universal-dock-v2.js?v=4"></script>
-</head><body data-kind="rendezvenyek">
-<header class="top"><a href="../" class="back"><span class="back-ico">▶</span><strong>SHO</strong> / Smart Entertainment</a><span>GOLDEN STANDARD · RENDEZVÉNYEK</span></header>
+<script>
+(function(){
+ const root=document.documentElement;
+ const requested=new URLSearchParams(location.search).get('shoTheme');
+ function sync(){
+  let owner='';
+  try{owner=localStorage.getItem('hh-profile')}catch(_){}
+  if(owner==='m' && requested!=='original'){
+   root.dataset.entRose='rendezvenyek';
+   root.dataset.shoQuietLuxury='on';
+  } else if(root.dataset.entRose){
+   delete root.dataset.entRose;
+   if(localStorage.getItem('sho-quiet-luxury-theme-v1')!=='quietLuxury')delete root.dataset.shoQuietLuxury;
+  }
+ }
+ sync();
+ for(const event of ['pageshow','healthhub:profile-changed','hh-family-profile-changed','sh9:profilechange'])window.addEventListener(event,sync);
+ window.addEventListener('storage',e=>{if(e.key==='hh-profile')sync()});
+})();
+</script><link rel="stylesheet" href="../rose-submenus-v1.css?v=1"></head><body data-kind="rendezvenyek">
+<header class="top"><a href="../?entTheme=rose-v2" class="back"><span class="back-ico">▶</span><strong>SHO</strong> / Smart Entertainment</a><span>GOLDEN STANDARD · RENDEZVÉNYEK</span></header>
 <main class="page" data-batch-role="shell"><section class="hero" aria-label="Rendezvények"><span class="eyebrow">SHO · ÉLMÉNYKÖZPONT</span><h1>🎡 <em>Rendezvények</em></h1><p>Fesztiválok · vásárok · kiemelt programok<br>Fesztiválok, városi élmények és különleges események az eredeti programforrásokhoz kapcsolva.</p></section>
 <div class="note"><strong>📍 Budapest-központú válogatás.</strong> Ellenőrzött programoldalak; a jegyárak, szabad helyek és kezdési időpontok mindig az adott szervező oldalán érvényesek. Az ajánlók nem élő foglalási adatok.</div>
 <section aria-label="Programajánlók"><div class="title-row"><h2>✨ Ajánlott rendezvények</h2><button type="button" id="faveOnly" class="fave-only" aria-pressed="false">♡ Csak kedvencek</button></div>
@@ -36,7 +55,7 @@
   <div class="card-bd"><div class="badge">HIVATALOS ESEMÉNYPROGRAM</div><h3>Budapest Park – események</h3><p>Koncertek, tematikus estek és későbbi rendezvények programkeresője.</p>
   <div class="ctas"><a class="open" href="https://www.budapestpark.hu/hu" target="_blank" rel="noopener noreferrer" aria-label="Budapest Park – események hivatalos programoldal">Program / jegyek ↗</a><button type="button" class="save" aria-pressed="false" aria-label="Kedvencekhez adás">♡</button></div>
   </div></article></div><p class="empty" id="empty">Itt még nincs megjelölt kedvenc.</p></section>
-<div class="links"><a href="../">🎬 Smart Entertainment</a><a href="../../smart-travel/">🧭 Smart Trip</a><a href="../kultura/">🏛️ Kultúra ↗</a></div>
+<div class="links"><a href="../?entTheme=rose-v2">🎬 Smart Entertainment</a><a href="../../smart-travel/">🧭 Smart Trip</a><a href="../kultura/?entTheme=rose-v2">🏛️ Kultúra ↗</a></div>
 <footer class="footer">SHO Smart Entertainment · források: hivatalos múzeumi, rendezvény- és jegyoldalak · szerkesztett lista, 2026. november 12-i forrásellenőrzéssel.</footer></main>
 <script src="../catalog-v1.js?v=1188" defer></script><script src="../../shared/sh9-golden-bottom-nav-v924.js?v=1188&notv=20261122" defer></script>
 <script async src="/berlet-app/sh9/shared/sho-refresh-sound-v1.js?v=1"></script>
