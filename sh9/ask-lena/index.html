@@ -111,9 +111,10 @@ const turns=[],brief=$('brief'),draft=$('draft'),btn=$('ask');
 let edited=false;
 function refresh(){
  if(edited)return;
- const recent=turns.slice(-2);
+ const recent=turns.filter(t=>!t.plan).slice(-2);
+ if(turns.at(-1)?.plan||familyPlan(draft.value,turns.at(-1)?.plan)){brief.value='';return}
  brief.value=[turns.length?'Folytassuk magyarul. ':'',
- turns.length>2?'Kezdő kérdés: '+turns[0].question:'',
+ turns.length>2&&!turns[0].plan?'Kezdő kérdés: '+turns[0].question:'',
  ...recent.map(t=>'Kérdés: '+t.question+'\nLéna: '+t.answer),
  draft.value.trim()?'Most erre válaszolj: '+draft.value.trim():''].filter(Boolean).join('\n\n')
 }
@@ -224,11 +225,16 @@ form.onsubmit=async e=>{
  busy=true;btn.disabled=draft.disabled=true;$('clear').disabled=true;msg('Léna válaszol…');
  window.speechSynthesis?.cancel();
  try{
- const r=await request('/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q,history:turns.slice(-2).map(t=>[t.question,t.answer])})});
- const d=await r.json();status(d);if(!d.answer)throw Error(d.error||'Nem érkezett válasz.');
+ const plan=familyPlan(q,turns.at(-1)?.plan);
+ let d;
+ if(plan)d=await familyAnswer(plan);
+ else{
+ const r=await request('/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q,history:turns.filter(t=>!t.plan).slice(-2).map(t=>[t.question,t.answer])})});
+ d=await r.json();status(d);if(!d.answer)throw Error(d.error||'Nem érkezett válasz.');
+ }
  if(turns.length){const p=document.createElement('p');p.textContent='Léna · '+turns.at(-1).answer;log.append(p)}
  const p=document.createElement('p');p.className='question';p.textContent=q;log.append(p);log.scrollTop=log.scrollHeight;
- turns.push({question:q,answer:d.answer,topic:d.topic});show(d.topic);
+ turns.push({plan,question:q,answer:d.answer,topic:d.topic});show(d.topic);
  $('currentQuestion').textContent=q;$('latest').hidden=$('clear').hidden=false;$('latest').querySelector('span').textContent=d.answer;$('latest').scrollTop=0;
  $('speak').hidden=!window.speechSynthesis;draft.value='';refresh();showReply();answerCue();msg(edited?'Az átadást korábban szerkesztetted. A friss választ kézzel adhatod hozzá.':'');
  }catch(err){msg(err.message+' A kérdésed megmaradt.')}
@@ -355,5 +361,147 @@ function startGallery(){
   timer=setTimeout(()=>slide(i+1),5000);
  }
  slide(0);
+}
+const familyName={monika:'Mónika',zsolt:'Zsolt'};
+const familyFold=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const familyCalendar=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Budapest'});
+const familyDay=t=>familyCalendar.format(t);
+const familyTime=t=>new Date(t).toLocaleTimeString('hu-HU',{timeZone:'Europe/Budapest',hour:'2-digit',minute:'2-digit'});
+const familyStamp=t=>familyDay(t)+' '+familyTime(t);
+function familyPlan(question,last){
+ const s=familyFold(question),m=/\bmoni(ka|kanak|val|nak|\b)/.test(s),z=/\bzsolt/.test(s);
+ const both=m&&z||/mindkett|mindketten|\bketten\b|mindket |mi ketten|vagyunk|aludtunk|leptunk/.test(s);
+ const people=both?['monika','zsolt']:m?['monika']:z?['zsolt']:null;
+ const personal=people||/aludtam|leptem|alvasom|pihentem|pulzusom|veroxigenem|aktivitasom|family guard|egeszsegem|jelentes|osszefoglalo|mutasd|faradt vagyok/.test(s)||/\b(en|nekem|ma|mai|tegnap|ejjel|most|utolso|aktualis|sajat|mennyi|hany|milyen|hol|mutasd|kerem|mi a|adat|hogy|hogyan)\b|om\b|em\b|am\b|unk\b|unket|family guard/.test(s);
+ if(/mit tegyek|surgos|rosszul|fajdal|mellkas|fullad|veszelyes|normalis|miert|hogyan (lehet|tud)|recept|lepesrol lepesre/.test(s))return null;
+ let kinds=[];
+ if(/hol (is |most |eppen )?(vagyok|van|jar|lehet|tart|talalhato|vagyunk)|merre (jar|van|vagy)|helyzetem|tartozkodasi hely|pozicio|geoloca|helyadat|tartozkodi|hazaert|otthon (van|vagy)|beert|megerkezett/.test(s)&&(people||/vagyok|vagyunk|helyzetem|tartozkodasi hely|pozicio|geoloca|helyadat|family guard/.test(s)))kinds.push('geo');
+ if(/felszallt|jaraton|buszon|villamoson|uton van|aktiv utazas/.test(s)&&personal)kinds.push('trip');
+ if(/helyertesit|helyriaszt|place alert/.test(s))kinds.push('alert');
+ if(/alud|alvas|alvo|alvasi|sleep|ebredtem|fekudtem/.test(s)&&personal)kinds.push('sleep');
+ if(/lepes(?!rol|enkent|re\b)|lept(em|el|unk|etek)|lepett|gyalogolt|setalt|aktivitas|mozogt|\bmentem|egettem|activity|megtett tav/.test(s)&&personal)kinds.push('activity');
+ if(/pulzus|veroxigen|szaturacio|spo2|szivveres/.test(s)&&personal)kinds.push('pulse');
+ if(/egeszseg(ugyi|em|e\b|i|unk)|egeszsegjelentes|egeszsegem|hogy vagyok|hogy van (moni|zsolt)|napi jelentes|napi osszefoglalo|napi riport|health report/.test(s)&&personal)kinds.push('health');
+ if(!kinds.length&&/family guard|csaladi attekintes/.test(s))kinds=['geo','trip','alert','sleep','activity','pulse','health'];
+ const follow=last&&/^(es |hat |tegnap|ma\b|most\b|moni|zsolt|en\b)/.test(s)&&s.length<42;
+ if(!kinds.length&&follow&&/^(es |hat )?(moni(ka)?(nal|nak|e)?|zsolt(nal|nak|e)?|en|nekem|ma|most|tegnap)[ ?!.]*$/.test(s))kinds=last.kinds;
+ if(!kinds.length)return null;
+ if(people&&/hol van (a |az )/.test(s)&&!/hol van (a |az )?(moni|zsolt)/.test(s))return null;
+ return {people:people||(follow&&!/\ben\b|nekem|vagyok|tam\b|tem\b/.test(s)?last.people:[profile==='m'?'monika':'zsolt']),kinds,
+ yesterday:/tegnap/.test(s),unsupported:/mult het|heten|heti|honap|tegnapelott|tavaly|\d+ nap|\d{4}[-.]/.test(s)};
+}
+async function familyRows(table,fields,who,day){
+ let q=sessionClient.from('hh_'+table).select(fields);
+ if(who)q=q.eq('profile_key',who);
+ if(day)q=q.eq('report_date',day).eq('status','ready');
+ const r=await q.abortSignal(AbortSignal.timeout(8000));
+ if(r.error)throw Error('read');
+ return r.data||[];
+}
+function familyDistance(a,b){
+ const rad=Math.PI/180;
+ const h=Math.sin((a.latitude-b.latitude)*rad/2)**2+Math.cos(a.latitude*rad)*Math.cos(b.latitude*rad)*Math.sin((a.longitude-b.longitude)*rad/2)**2;
+ return Math.round(12742000*Math.asin(Math.sqrt(h)));
+}
+async function familyLocation(p){
+ const [a]=await familyRows('guardian_live_locations','latitude,longitude,accuracy_m,updated_at,speed_kmh',p);
+ const t=Date.parse(a?.updated_at),age=Date.now()-t;
+ if(!Number.isFinite(t)||age>=120000||age< -30000)return 'Nincs friss, megosztott helyadat.';
+ const places=(await Promise.all([
+ familyRows('guardian_shared_landmarks','name,latitude,longitude,deleted_at',p),
+ familyRows('travel_family_places','label,place_name,latitude,longitude')
+ ].map(r=>r.catch(()=>[])))).flat().filter(b=>!b.deleted_at&&b.latitude!=null&&b.longitude!=null&&(b.name||b.label||b.place_name))
+ .map(b=>({d:familyDistance(a,b),name:String(b.name||b.label||b.place_name).slice(0,65)})).sort((x,y)=>x.d-y.d);
+ if(Date.now()-t>=120000)return 'A helyadat időközben elavult.';
+ const b=places[0],distance=b?(b.d<1000?b.d+' m':(b.d/1000).toFixed(1)+' km'):'';
+ return (b?'Legközelebbi mentett hely: '+b.name+' (kb. '+distance+' légvonalban).':'Van friss helyadat, a pontos hely a Family Guard térképén látható.')+
+ ' GPS '+familyTime(t)+(a.accuracy_m!=null?', ±'+Math.round(a.accuracy_m)+' m':'')+(a.speed_kmh>0?', '+Math.round(a.speed_kmh)+' km/h':'')+'.';
+}
+function familyWatch(p){
+ return new Promise(resolve=>{
+  let req;const empty={imports:[],activity:[]};
+  const timer=setTimeout(()=>resolve(empty),6000);
+  try{req=indexedDB.open('healthhub-connect-v1')}catch{return resolve(empty)}
+  req.onupgradeneeded=()=>req.transaction.abort();
+  req.onerror=()=>resolve(empty);
+  req.onsuccess=async()=>{
+   const db=req.result;
+   try{
+    const read=name=>new Promise((ok,fail)=>{
+     if(!db.objectStoreNames.contains(name))return ok([]);
+     const st=db.transaction(name,'readonly').objectStore(name);
+     const r=st.indexNames.contains('profile')?st.index('profile').getAll(p):st.getAll();
+     r.onerror=fail;r.onsuccess=()=>ok(r.result.filter(x=>x.profile===p&&(!x.bundle?.profile||x.bundle.profile===p)));
+    });
+    const [imports,activity]=await Promise.all([read('imports'),read('activity')]);
+    resolve({imports,activity});
+   }catch{resolve(empty)}finally{clearTimeout(timer);db.close()}
+  };
+ });
+}
+function familyMetrics(data,day,kinds){
+ const lines=[],now=Date.now(),daily=[...data.activity],nights=[],last={};
+ const same=t=>Number.isFinite(t)&&t<=now&&familyDay(t)===day;
+ function add(k,s,key,min,max){
+  const t=Date.parse(s?.time),v=s?.[key];
+  if(typeof v==='number'&&v>=min&&v<=max&&t>(last[k]?.t||0)&&same(t))last[k]={v,t};
+ }
+ for(const x of data.imports){
+  const r=x.bundle?.records||{};
+  for(const a of r.dailyActivity||[])daily.push({...a,updatedAt:x.bundle.exportedAt||x.importedAt});
+  for(const a of r.sleepSessions||[]){
+   const start=Date.parse(a.startTime),end=Date.parse(a.endTime);
+   if(same(end)&&end>start&&end-start<=86400000)nights.push({start,end,len:end-start});
+  }
+  if(kinds.includes('pulse')){
+   for(const a of r.heartRate||[])for(const sample of a.samples||[])add('Pulzus',sample,'bpm',25,240);
+   for(const a of r.restingHeartRate||[])add('Nyugalmi pulzus',a,'bpm',25,240);
+   for(const a of r.oxygenSaturation||[])add('Véroxigén',a,'percent',50,100);
+  }
+ }
+ if(kinds.includes('sleep')){
+  const a=nights.sort((a,b)=>b.len-a.len)[0],n=Math.round(a?.len/60000);
+  lines.push(a?'Leghosszabb rögzített alvási időszak: '+familyTime(a.start)+'–'+familyTime(a.end)+' ('+Math.floor(n/60)+' óra '+n%60+' perc, ébredésekkel együtt).':'Nincs szinkronizált alvási időszak.');
+ }
+ if(kinds.includes('activity')){
+  const time=a=>Date.parse(a.updatedAt||a.measuredAt||a.createdAt)||0;
+  const rows=daily.filter(a=>a.date===day).sort((a,b)=>time(b)-time(a)),parts=[];
+  for(const [key,unit] of [['steps','lépés'],['activeMinutes','aktív perc'],['distanceMeters','m'],['activeCaloriesKcal','aktív kcal']]){
+   const row=rows.find(a=>Number.isFinite(a[key])&&a[key]>=0);
+   if(row)parts.push(Math.round(row[key])+' '+unit);
+  }
+  lines.push(parts.length?parts.join(', ')+(time(rows[0])?' (frissítés '+familyStamp(time(rows[0]))+')':'')+'.':'Nincs szinkronizált aktivitás.');
+ }
+ if(kinds.includes('pulse'))lines.push(Object.entries(last).map(([k,a])=>k+': '+a.v+(k==='Véroxigén'?'%':' /perc')+' ('+familyTime(a.t)+').').join(' ')||'Nincs aznapi pulzus- vagy véroxigénmérés.');
+ return lines;
+}
+async function familyAnswer(plan){
+ const {people,kinds,yesterday}=plan;
+ const today=familyDay(Date.now()),day=yesterday?new Date(Date.parse(today)-86400000).toISOString().slice(0,10):today;
+ const topic=kinds.includes('geo')||kinds.includes('trip')||kinds.includes('alert')?'guard':kinds.includes('health')||kinds.includes('pulse')?'medical':'fitness';
+ const local=answer=>({answer,topic,plan});
+ if(plan.unsupported)return local('A személyes lekérdezéshez egyelőre a mai vagy a tegnapi napot tudom megnézni.');
+ try{
+ const grants=(await familyRows('profile_access','profile_key')).map(x=>x.profile_key);
+ const out=await Promise.all(people.map(async p=>{
+  const name=familyName[p];
+  if(!grants.includes(p))return name+' adataihoz nincs megosztott hozzáférés.';
+  const tasks=[];
+  if(kinds.includes('geo'))tasks.push(yesterday?'Korábbi helyadatot nem látok.':familyLocation(p));
+  if(kinds.includes('trip'))tasks.push(yesterday?'Korábbi utazást nem látok.':familyRows('guardian_active_transit','route_id,mode,onboard,expires_at,updated_at',p).then(rows=>{
+   const a=rows.find(x=>Date.parse(x.expires_at)>Date.now());
+   return a?'Aktív járat: '+a.route_id+' ('+(a.onboard?'felszállás jelezve':'felszállás nincs jelezve')+', '+familyStamp(a.updated_at)+').':'Nincs megosztott aktív járat.';
+  }));
+  if(kinds.includes('alert'))tasks.push(yesterday?'Korábbi helyértesítést nem látok.':familyRows('guardian_place_alert_rules_v2','arrival_enabled,departure_enabled',p).then(rows=>'Bekapcsolt helyértesítések: '+rows.filter(a=>a.arrival_enabled).length+' érkezés, '+rows.filter(a=>a.departure_enabled).length+' távozás.'));
+  if(kinds.some(k=>['sleep','activity','pulse'].includes(k)))tasks.push(familyWatch(p).then(d=>'Health Connect · '+day+' · '+familyMetrics(d,day,kinds).join(' ')));
+  if(kinds.includes('health'))tasks.push(familyRows('daily_health_ai_reports','report,generated_at',p,day).then(([a])=>{
+   const report=a?.report;
+   return 'Napi összefoglaló · '+day+' · '+(report?.overview||report?.headline||'Nincs kész jelentés.');
+  }));
+  const results=await Promise.allSettled(tasks);
+  return name+' — '+results.map(x=>x.status==='fulfilled'?x.value:'Az adatforrás most nem elérhető.').join(' ');
+ }));
+ return local(out.join('\n\n'));
+ }catch{return local('A Family Guard hozzáférést nem tudtam ellenőrizni. Ellenőrizd a bejelentkezést és a kapcsolatot.')}
 }
 </script></html>
