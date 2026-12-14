@@ -8,7 +8,7 @@
  if(w.SH9_GOLDEN_BOTTOM_NAV_V924)return;
  const ROOT='/berlet-app/',HH=ROOT+'healthhub/index.html',HOME=ROOT+'sh9/',NOTIFICATIONS=HOME+'notification-center/';
  const ASK_FALLBACK='/berlet-app/sh9/ask-lena/?v=2';
- const NAVS='nav#sh9GlobalNavV24,nav.nav,nav.bottom,nav[aria-label="SH9 Golden Standard navigáció"],nav.hhBottomNav,nav.fh-standard-nav,nav.st-nav,nav.mt-nav,nav.st22-nav,nav.bottom-nav,nav.sh9-golden-fallback-v924';
+ const NAVS='nav#sh9GlobalNavV24,nav.nav,nav.bottom,nav[aria-label="SH9 Golden Standard navigáció"],nav.hhBottomNav,nav.fh-standard-nav,nav.st-nav,nav.mt-nav,nav.st22-nav,nav.bottom-nav,nav.sh9-golden-fallback-v924,nav[data-sh9-golden-bottom-nav="on"]';
  const paths={
   home:'<path d="m3 11 9-8 9 8v10h-7v-7h-4v7H3z"/>',
   ask:'<path d="M20.5 11.3c0 4.5-3.7 8.2-8.2 8.2-1.5 0-3-.4-4.2-1.1L3 20l1.5-4.6A8.25 8.25 0 1 1 20.5 11.3Z"/><path d="M9 11h6"/>',
@@ -22,14 +22,26 @@
  function paint(){
   d.documentElement.setAttribute('data-sh9-golden-profile',readProfile());
  }
- function ask(e){
-  if(e){e.preventDefault();e.stopImmediatePropagation();e.stopPropagation()}
-  w.location.assign(ASK_FALLBACK+'#'+readProfile());
+ function askUrl(node){
+  const owner=node?.closest?.('nav')?.dataset?.profile;
+  return ASK_FALLBACK+'#'+(['m','z'].includes(owner)?owner:readProfile());
  }
- // The launcher already has a native Ask handler. Route only the shared SHO taskbar.
+ function ask(e){
+  const node=e?.target?.closest?.('a,button');
+  if(e){e.preventDefault();e.stopImmediatePropagation();e.stopPropagation()}
+  w.location.assign(askUrl(node));
+ }
+ function paintAsk(node){
+  const caption=node.querySelector('span[data-i18n],span:last-child,small:last-child');
+  if(caption&&caption.textContent!==askLabel())caption.textContent=askLabel();
+  const label=askLabel()+' megnyitása';
+  if(node.getAttribute('aria-label')!==label)node.setAttribute('aria-label',label);
+  if(node.tagName==='A'&&node.getAttribute('href')!==askUrl(node))node.setAttribute('href',askUrl(node));
+ }
+ // Only shared bottom-navigation Ask controls; never intercept in-content assistants.
  w.addEventListener('click',function(e){
   const button=e.target?.closest?.('nav[data-sh9-golden-bottom-nav="on"] [data-sh9-bottom-role="ask"]');
-  if(button && button.id!=='navAsk' && w.location.pathname.startsWith(ROOT+'sh9/'))ask(e);
+  if(button)ask(e);
  },true);
  function hasText(node,text){
   return String(node?.getAttribute?.('aria-label')||'').toLowerCase().includes(text)||
@@ -38,7 +50,7 @@
  function children(nav){return Array.from(nav.children).filter(e=>e.matches?.('a,button'))}
  function candidate(nav){
   const entries=children(nav);
-  let home=entries.find(e=>e.id==='navHome'||e.dataset.nav==='Kezdőlap'||hasText(e,'kezdőlap')||
+  let home=entries.find(e=>e.dataset.sh9BottomRole==='home'||e.id==='navHome'||e.dataset.nav==='Kezdőlap'||hasText(e,'kezdőlap')||
     e.getAttribute('aria-label')==='HealthHub kezdőlap');
   if(!home&&nav.classList.contains('bottom-nav'))home=entries.find(e=>e.id==='navHome');
   if(!home)return null;
@@ -63,7 +75,7 @@
   if(!nav||nav.closest('dialog')||nav.hasAttribute('hidden')&&nav.classList.contains('sh9-golden-fallback-v924'))return;
   const item=candidate(nav);if(!item)return;
   const {home,askNode}=item;
-  if(nav.dataset.sh9GoldenBottomNav==='on'&&home.dataset.sh9BottomRole==='home'&&askNode.dataset.sh9BottomRole==='ask'){const caption=askNode.querySelector('span,small');if(caption)caption.textContent=askLabel();askNode.setAttribute('aria-label',askLabel()+' megnyitása');return;}
+  if(nav.dataset.sh9GoldenBottomNav==='on'&&home.dataset.sh9BottomRole==='home'&&askNode.dataset.sh9BottomRole==='ask'){paintAsk(askNode);return;}
   const nativeAsk=askNode.id==='navAsk'||askNode.dataset.nav==='Ask Léna';
   const wasNativeAsk=!!nativeAsk;
   if(home.dataset.sh9BottomRole!=='home'){
@@ -79,11 +91,11 @@
    }
    renderIcon(askNode,'ask','ask');
   }
-  // Recipe Studio's existing Ask handler must remain authoritative; only
-  // move its button beside Home without changing favorites/admin behavior.
+  // Preserve Recipe Studio's native button ID and remaining navigation order.
   if(askNode.id==='navAsk'&&home.nextElementSibling!==askNode)
    nav.insertBefore(askNode,home.nextElementSibling);
   nav.dataset.sh9GoldenBottomNav='on';
+  paintAsk(askNode);
  }
  function fallback(){
   if(d.querySelector('nav[data-sh9-golden-bottom-nav="on"]'))return;
