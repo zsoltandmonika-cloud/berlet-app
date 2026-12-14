@@ -262,7 +262,7 @@ async function weather(force=false){
  try{return await weatherInFlight}finally{weatherInFlight=null}
 }
 function openAsk(){
- goto('https://ask-lena-2-test.zsolt-monika.chatgpt.site/#'+profile);
+ goto('/berlet-app/sh9/ask-lena/?v=2#'+profile);
 }
 function top(){
  $('viewer').hidden=true;close();
