@@ -1,21 +1,277 @@
-<!doctype html><html lang="hu"><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
-<meta name="theme-color" content="#141015">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-src https://ask-lena-2-test.zsolt-monika.chatgpt.site; manifest-src 'self'; base-uri 'none'; form-action 'none'">
-<link rel="manifest" href="../manifest.webmanifest"><title>Ask Léna 2 · SHO</title>
-<style>*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#35232a,#100e12 65%);color:#fff3ec;font:16px/1.5 system-ui;min-height:100dvh;display:grid;place-items:center}main{padding:24px;text-align:center;max-width:420px}h1{font:normal 30px Georgia;color:#efbeac}iframe{position:fixed;inset:0;width:100%;height:100dvh;border:0;background:#100e12;visibility:hidden}iframe.loaded{visibility:visible}a,button{display:block;color:#ffdece;cursor:pointer;margin:12px auto;border:1px solid #e8b6a281;background:#261d22;text-decoration:none;padding:10px 20px;font:inherit;border-radius:26px}</style>
-<main><h1>Ask Léna 2</h1><p role="status" id="status">Kapcsolódás…</p><div id="fallback" hidden><a id="open" target="_blank" rel="noopener noreferrer">Megnyitás külön</a><button type="button" onclick="location.reload()">Újrapróbálás</button></div><a href="../">Kezdőlap</a></main>
-<iframe title="Ask Léna 2" allow="microphone; autoplay; clipboard-write"></iframe>
-<script>
-const host="https://ask-lena-2-test.zsolt-monika.chatgpt.site",frame=document.querySelector("iframe");
-let profile=location.hash==="#m"?"m":"z";
-try{if(!/^#[mz]$/.test(location.hash)&&localStorage.getItem("hh-profile")==="m")profile="m"}catch{}
-document.getElementById("open").href=host+"/#"+profile;
-let timer=setTimeout(()=>{document.getElementById("status").textContent="A privát oldal nem töltődött be. Ha szükséges, jelentkezz be külön, majd térj vissza.";document.getElementById("fallback").hidden=false},10000);
-window.addEventListener("message",e=>{
- if(e.origin!==host||e.source!==frame.contentWindow)return;
- if(e.data==="lena-sho-ready"){clearTimeout(timer);frame.className="loaded";document.querySelector("main").hidden=true}
- if(e.data==="lena-sho-home")location.replace("../");
-});
-frame.src=host+"/sho#"+profile;
+<!doctype html><html lang=hu><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,interactive-widget=resizes-content"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self' https://vhsrupphzcjkdrusonzh.supabase.co; manifest-src 'self'; base-uri 'none'; img-src data:; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.2/dist/umd/supabase.min.js; style-src 'unsafe-inline'; form-action 'none'"><link rel="manifest" href="../manifest.webmanifest"><meta name="theme-color" content="#141015"><meta name="referrer" content="no-referrer"><title>Ask Léna 2</title><style>*{box-sizing:border-box}body{--accent:#e7b5a5;margin:0;background:#111114;color:#f5eeea;font:16px system-ui}body.silver{--accent:#d0d6df}header,main{max-width:1150px;margin:auto;padding:16px 4vw}header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #474047;color:var(--accent)}button,select,input{font:inherit;border-radius:.65rem;padding:10px;background:#26252a;color:inherit;border:1px solid #645a60}main{display:grid;grid-template-columns:1fr 1fr;gap:28px}img{display:block;width:100%;height:61vh;object-fit:contain}h1{font:normal clamp(24px,4vw,46px) Georgia;color:var(--accent);margin:.4em 0}section{min-width:0}article{height:49vh;overflow:auto;overflow-wrap:anywhere}article p{padding:12px;background:#232128;border-radius:10px}form{display:flex;gap:6px}input{min-width:0;flex:1}button{background:var(--accent);color:#171419}small{color:#cbbfbe}@media(max-width:700px){main{display:block}img{height:32dvh}article{height:23dvh}header{gap:8px}select{max-width:55vw}}article{height:auto;max-height:30dvh}article:empty{display:none}#latest{margin:10px 0;padding:10px 14px;border-left:3px solid var(--accent);background:#282328;line-height:1.35}#latest strong{display:block;color:var(--accent)}#composer{scroll-margin:8px}@media(max-height:540px){header,main{padding-top:6px;padding-bottom:6px}h2{margin:5px 0}article{max-height:17dvh}}#portraits{position:relative}#portraits img+img{position:absolute;inset:0}#portraits img{transition:opacity 2s ease-in-out}@media(prefers-reduced-motion:reduce){#portraits img{transition:none}}body{background:radial-gradient(ellipse at top left,#32262b,transparent 58%),#101015;min-height:100dvh}body.silver{background:linear-gradient(145deg,#222832,#101015)}button,a{cursor:pointer;min-height:46px}button:hover,a:hover{filter:brightness(1.14)}#composer{display:grid;gap:12px}textarea{font:inherit;width:100%;padding:12px;border:1px solid #625960;color:inherit;background:#17171c;border-radius:14px;resize:vertical}a{display:block;text-align:center;padding:13px;border-radius:24px;color:var(--accent);border:1px solid var(--accent);background:linear-gradient(#ffffff16,#ffffff04);text-decoration:none;font-weight:600}small{line-height:1.55}h2{margin:8px 0}form button{width:100%}#latest{overflow-wrap:anywhere}summary{cursor:pointer;color:var(--accent);padding:8px 0}#note{color:var(--accent)}@media(max-width:700px){h1{text-align:center;font-size:21px}header{font-size:14px}main{padding-top:6px}img{height:29dvh}}form{display:grid;gap:10px}.row{display:flex;gap:10px}.row button{width:auto;flex:1;font-size:15px;border-radius:22px}#mic,#clear,#speak{background:#ffffff08;color:var(--accent)}button:disabled{opacity:.55}#latest span,article p{white-space:pre-wrap}article{max-height:19dvh}#state{color:var(--accent)}textarea:focus{outline:1px solid var(--accent)}#latest{max-height:32dvh;overflow:auto}#msg:empty,.row:empty{display:none}
+main{padding-bottom:calc(30px + env(safe-area-inset-bottom,0px))}
+#usage{pointer-events:none;position:fixed;z-index:10;bottom:calc(7px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);width:min(92vw,1058px);height:3px;border-radius:4px;background:#77696955;color:#e5ad9b;box-shadow:0 0 0 1px #0c0a0a40}
+body.silver #usage{color:#7ed4ad}
+#usage i{border-radius:inherit;display:block;height:100%;background:currentColor;box-shadow:0 0 6px currentColor;transition:width .6s ease}
+body #usage.low,body.silver #usage.low{color:#ffc16d;background:#c87b284a;animation:notify 1.3s ease-in-out 2}
+#usage.low i{min-width:4px}
+@keyframes notify{50%{box-shadow:0 0 9px #ffb85b96;background:#ffbc688c}}
+@media(prefers-reduced-motion:reduce){#usage.low{animation:none!important}#usage i{transition:none}}
+#mobileTitle,#currentQuestion{display:none}
+@media(max-width:700px) and (orientation:portrait){
+ header strong,#titleText{display:none}
+ #mobileTitle{display:block;min-width:0;font:normal clamp(17px,5vw,23px)/1.12 Georgia,serif;color:#ffe0d3;text-shadow:0 1px 5px #000,0 1px 14px #000;overflow-wrap:anywhere;text-wrap:balance}
+ .silver #mobileTitle{color:#f3f5ff}
+ header select{display:none}
+
+ body{isolation:isolate;--pad:max(20px,calc(env(safe-area-inset-bottom,0px) + 13px))}
+ #portraits{position:fixed;inset:0;pointer-events:none;z-index:-1;background:#151115}
+ #portraits img{position:absolute;inset:0;height:100%;width:100%;object-fit:cover;object-position:50% 12%}
+ #portraits:after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,#09070a8a,transparent 16%,transparent 42%,#0a080c55 62%,#08070bd6)}
+ header{position:absolute;top:0;width:100%;padding:max(9px,env(safe-area-inset-top)) 4vw 0;border:none;text-shadow:0 1px 5px #090607}
+ header strong{color:#fff3ee}header select{font-size:13px;border-radius:20px;min-height:38px;padding:7px 10px;background:#14121999;backdrop-filter:blur(14px);border-color:#ffffff32}
+ main{padding: max(66px,calc(100dvh - 158px - var(--pad))) 3.6vw calc(25px + env(safe-area-inset-bottom,0px))}
+ h1{font:normal 25px/32px Georgia,serif;text-shadow:0 1px 6px black,0 1px 18px #000;margin:0 0 9px;color:#ffe0d3}
+ .silver h1{color:#f3f5ff}
+ main section+section{padding:12px 13px;background:linear-gradient(145deg,#241a20bb,#121015d9);backdrop-filter:blur(9px);border:1px solid #e7b5a54a;border-radius:23px;box-shadow:inset 0 1px #ffffff12,0 6px 25px #0003;display:flex;flex-direction:column}
+ .silver main section+section{background:linear-gradient(145deg,#242732b8,#101218d6);border-color:#d0d6df55}
+ h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
+ #composer,form{gap:8px}#composer>.row:not(:has(button:not([hidden]))){display:none}
+ #settings:not([open]){order:3}#settings[open]{margin-bottom:10px}
+ #draft{height:40px;padding:9px 12px;line-height:20px;background:#0d0a105e;border-color:#fff3;resize:none}
+ #draft::placeholder{color:#dfd3cf}#composer form .row button,#go{position:relative;padding:8px 6px;min-height:38px;line-height:20px;font-size:15px}
+ #composer form .row button::after,#go::after{content:"";position:absolute;inset:-3px 0}
+ #msg{font-size:12px;line-height:16px}#note,summary{font-size:13px}
+ #note{margin-top:calc(40px + env(safe-area-inset-bottom,0px))}article p{margin:0 0 5px;padding:9px 12px;font-size:14px}
+ #latest{margin:0;max-height:24dvh;background:#100e1299;font-size:15px}
+ main:has(#latest:not([hidden])){
+  padding-top:max(64px,calc(100dvh - var(--replyHeight,240px) - 13px - var(--pad) - 4px));
+  overflow-anchor:none
+ }
+ #currentQuestion{display:block;color:#f1baa6;line-height:1.35;font-weight:550;margin:0 0 10px;padding:0 0 10px;border-bottom:1px solid #e7b5a533;white-space:pre-wrap;overflow-wrap:anywhere}
+ #latest{max-height:46dvh;margin-bottom:calc(var(--pad) + 10px);border-left-color:#e7b5a5}
+ #latest strong{color:#f1baa6}
+ main:has(#latest:not([hidden])) article{order:2;margin-top:12px}
+ article p:last-child,article:not(:has(p:nth-child(2))){display:none}
+ article p.question{color:#f1baa6}
+ article:has(p:nth-child(2))::before{content:"Korábbi üzenetek";display:block;font-size:13px;color:var(--accent);margin-bottom:6px}
+
+ main:has(#settings[open]){padding-top:max(66px,36dvh)}
+ #usage{z-index:20}
+}
+@media(max-width:700px) and (max-height:550px){
+ main:focus-within{padding-top:65px}#draft{scroll-margin:80px 0}
+}
+header select{field-sizing:content} body:not(.silver) header select{width:7.5em}.voiceField{display:grid;position:relative;min-width:0}
+.voiceField:has(#mic:not([hidden])) #draft{padding-right:52px}
+.voiceField #mic{position:absolute;top:50%;right:2px;transform:translateY(-50%);width:44px;height:44px;min-height:44px;padding:0;border:0;background:transparent;color:#efb6a5}
+#mic svg{display:block;margin:auto;filter:drop-shadow(0 1px 5px #ef9e7955)}
+#mic[aria-pressed=true] svg{filter:drop-shadow(0 0 6px #ffc39c)}
+#mic[aria-pressed=true]::before{content:"";position:absolute;inset:5px;border-radius:50%;box-shadow:0 0 8px #f4a18377;border:1px solid #ffcbb5;background:#eb9a7a26}
+#mic:focus-visible{outline:2px solid #ffcbb5;border-radius:50%}
+header{z-index:2}header select{display:none}#homeLink{flex:none;order:5;display:grid;place-items:center;width:39px;height:39px;min-height:39px;padding:0;background:#100c10a6;border:1px solid #fff4;color:var(--accent)}
+[hidden]{display:none!important}
+#recovery a{margin:8px 0}
+body:has(#recovery:not([hidden])) main{padding-top:18dvh}
+body:has(#recovery:not([hidden])) #composer{display:none}
+</style><header><a id="homeLink" href="../" aria-label="SHO kezdőlap"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 10 12 3 21 10V21H15V14H9V21H3Z"/></svg></a><strong>Ask Léna 2</strong><span id="mobileTitle" role="heading" aria-level="1"></span><select aria-label="Megjelenés"><option>Mónika</option><option>Zsolt Platinum Silver</option></select></header><main><section><div id="portraits"><img id="portrait"></div><h1 id=titleText></h1></section><section><h2>Beszélgetés</h2><small id="state" role="status">Kapcsolódás…</small><div id="recovery" hidden><a href="../../healthhub/guardian/" id="login" hidden>Family Guard · Bejelentkezés</a><a href="./">Újrapróbálás</a><a href="https://ask-lena-2-test.zsolt-monika.chatgpt.site/" target="_blank" rel="noopener noreferrer">Megnyitás külön</a></div><details id="settings" hidden><summary>API-kulcs beállítása</summary><small>A saját projektkulcsodat a privát szerver titkosítva tárolja. A kérdés és az előzmény az OpenAI-hoz kerül. A válasz API-egyenleget használ. A mentés nem indít fizetős kérést. A csík az itt mért, becsült felhasználás alapján rövidül. A borostyánszín alacsony keretet jelez.</small><input type="password" id="token" autocomplete="off" placeholder="Projektkulcs" aria-label="Projektkulcs" style="display:block;width:100%;margin:12px 0"><div class="row"><button id="save">Mentés</button><button id="remove">Kulcs törlése</button></div><small id="result" role="status"></small></details><article aria-label="Beszélgetési előzmények"></article><div id="composer"><div id="latest" role="status" hidden><div id="currentQuestion"></div><strong>Léna</strong><span></span></div><div class="row"><button id="speak" hidden>Felolvasás</button><button id="clear" hidden>Új beszélgetés</button></div><form>
+<div class="voiceField"><textarea id="draft" rows="2" placeholder="Szia! Miben segíthetek?" aria-label="Saját kérdés"></textarea>
+<button id="mic" type="button" aria-label="Diktálás magyarul" aria-pressed="false" title="Diktálás magyarul" hidden>
+<svg viewBox="0 0 24 24" width="23" height="23" aria-hidden="true">
+<defs><linearGradient id="roseMic" x1="0" x2="1" y1="0" y2="0.85"><stop stop-color="#ffefe0"/><stop offset=".38" stop-color="#e7a58e"/><stop offset=".68" stop-color="#ffdac8"/><stop offset="1" stop-color="#c78072"/></linearGradient></defs>
+<rect x="8" y="1.5" width="8" height="13" rx="4" fill="url(#roseMic)"/>
+<path d="M5 10.5a7 7 0 0 0 14 0M12 18v4M8.8 22h6.4" stroke="url(#roseMic)" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+<path d="M8.3 6h2.3m-2.3 3h2.3M16 6h-2.4M16 9h-2.4" stroke="#743f3c" opacity=".65" stroke-width=".9"/></svg></button></div><div class="row"><button id="ask" disabled>Kérdezd Lénát</button></div></form><small id="msg" role="status"></small><a id="go" target="_blank" rel="noopener noreferrer">Folytatás Lénával ↗</a>
+<small id="note" role="status">Az összefoglalót a vágólapra másolom. A megnyíló ChatGPT-projektben illeszd be, majd indítsd el a hangmódot.</small>
+<details id="panel"><summary>Átadás ellenőrzése és szerkesztése</summary><textarea id="brief" rows="6" aria-label="Átadás"></textarea><button type="button" id="copy">Másolás</button></details></div></section></main><div id="usage" hidden role="meter" aria-label="Becsült fennmaradó keret" aria-valuemin="0" aria-valuemax="100"><i></i></div><script src="../../healthhub/central-vault/config.js?v=972-family-publishable"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.2/dist/umd/supabase.min.js"></script><script>const pics={};const rules={fitness:/kaloria|edzes|feherje|fitnes|tapanyag/,medical:/orvos|beteg|tunet|laz|gyogyszer/,explorer:/utaz|kirandul|nyaral|uti cel|latnival|repulo/,justice:/jog|szerzodes|ugyved/,guard:/vedelem|biztonsag|orzes/,capital:/penzugy|befektet|reszveny|tozsde/,intelligence:/felderit|hirszerez|hirszerz|informacioelemz/,icon:/stilus|divat|oltoz/,chef:/fozz|fozes|recept|kolbasz|csili|vacsora/,luxury:/luxus|premium|exkluziv/};let current='luxury';const label=k=>k==='fitness'?'Health-Fitness':k==='justice'?'Justice, Legal Adviser':k[0].toUpperCase()+k.slice(1);let sequence=0;
+function show(k){if(!pics[k]){current=k;return}
+ const titleText=document.getElementById('titleText'),host=document.querySelector('#portraits'),first=host.firstElementChild;
+ if(first.hasAttribute('src')&&current===k)return;
+ const ticket=++sequence;current=k;titleText.textContent='Léna – Rebel '+label(k);document.getElementById('mobileTitle').textContent=titleText.textContent;
+ const url='data:image/webp;base64,'+pics[k];
+ if(!first.hasAttribute('src')||matchMedia('(prefers-reduced-motion: reduce)').matches){
+ first.src=url;first.alt=titleText.textContent;first.style.opacity='1';host.replaceChildren(first);return}
+ const next=new Image();next.alt=titleText.textContent;next.src=url;next.style.opacity='0';
+ next.decode().then(()=>{
+ if(ticket!==sequence)return;
+ const old=[...host.children];host.append(next);next.getBoundingClientRect();
+ for(const img of old){img.alt='';img.style.opacity='0'}
+ next.style.opacity='1';
+ const finish=()=>{if(ticket===sequence)host.replaceChildren(next)};
+ next.addEventListener('transitionend',finish,{once:true});setTimeout(finish,2100)
+ });
+}const form=document.querySelector('form'),input=form.querySelector('input'),log=document.querySelector('article');if(location.hash==='#z'||(!location.hash&&localStorage.getItem('hh-profile')!=='m')){document.querySelector('select').selectedIndex=1;document.body.classList.add('silver')}document.querySelector('select').onchange=e=>document.body.classList.toggle('silver',e.target.selectedIndex===1);let busy=false;
+const $=id=>document.getElementById(id);
+let target='https://chatgpt.com/g/g-p-6a8dff2ff4ec8191a7dd8dcf70f2c9c8/project';
+try{
+ const saved=localStorage.getItem('hh-chatgpt-project-shortcut-v712');
+ if(/^https:\/\/chatgpt\.com\/g\/g-p-[a-zA-Z0-9_-]+\/project$/.test(saved))target=saved
+}catch{}
+$('go').href=target;
+const turns=[],brief=$('brief'),draft=$('draft'),btn=$('ask');
+let edited=false;
+function refresh(){
+ if(edited)return;
+ const recent=turns.slice(-2);
+ brief.value=[turns.length?'Folytassuk magyarul. ':'',
+ turns.length>2?'Kezdő kérdés: '+turns[0].question:'',
+ ...recent.map(t=>'Kérdés: '+t.question+'\nLéna: '+t.answer),
+ draft.value.trim()?'Most erre válaszolj: '+draft.value.trim():''].filter(Boolean).join('\n\n')
+}
+brief.oninput=()=>{edited=true;$('note').textContent='A szerkesztett szöveget másolom. Új kérdés esetén kézzel frissítsd az átadást.'};
+draft.oninput=()=>{
+ const q=draft.value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ show(Object.keys(rules).find(k=>rules[k].test(q))||turns.at(-1)?.topic||'luxury');refresh()
+};
+const msg=t=>$('msg').textContent=t;
+let ready=false;
+function usage(d){
+ const meter=$('usage');
+ meter.hidden=!d.ready||!Number.isFinite(d.spent);
+ if(meter.hidden)return;
+ const total=5000000000;
+ const remaining=Math.max(0,Math.min(100,(total-d.spent)*100/total));
+ meter.querySelector('i').style.width=remaining+'%';
+ meter.setAttribute('aria-valuenow',remaining.toFixed(2));
+ meter.classList.toggle('low',remaining<=5);
+}
+function status(d){
+ usage(d);
+ $('state').hidden=false;
+ if(d.ready===undefined){ready=false;$('recovery').hidden=false;$('login').hidden=!d.login;$('state').textContent=d.error||'A szerver nem elérhető.';btn.disabled=true;return}
+ $('settings').hidden=false;$('settings').open=!d.ready;$('remove').hidden=!d.ready;
+ ready=!!d.ready;
+ $('state').hidden=ready;$('state').textContent=ready?'':'Első használat · add meg a projektkulcsot';
+ btn.disabled=!ready||busy
+}
+async function setup(remove){
+ if(remove&&!confirm('Törlöd a kulcsot erről a szerverről?'))return;
+ const token=$('token').value.trim();$('token').value='';$('save').disabled=$('remove').disabled=true;
+ try{
+ const r=await request(remove?'/forget':'/setup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(remove?{}:{token})});
+ const d=await r.json();if(d.login){status(d);return}if(d.error){$('result').textContent=d.error;return}
+ status(d);$('result').textContent='';msg(remove?'Kulcs törölve.':'Kulcs mentve. Az első kérdésnél ellenőrizzük a kapcsolatot.');
+ }catch{$('result').textContent='Nem sikerült a mentés.'}
+ finally{$('save').disabled=$('remove').disabled=false}
+}
+$('save').onclick=()=>setup(false);$('remove').onclick=()=>setup(true);
+$('token').onkeydown=e=>{if(e.key==='Enter')$('save').click()};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!busy)request('/status').then(r=>r.json()).then(usage).catch(()=>{})});
+const profile=/^#[mz]$/.test(location.hash)?location.hash.slice(1):localStorage.getItem('hh-profile')==='m'?'m':'z';
+const server='https://vhsrupphzcjkdrusonzh.supabase.co';
+let sessionClient=null;
+const cfg=window.HH_CENTRAL_VAULT;
+if(window.supabase&&cfg?.publishableKey&&new URL(cfg.supabaseUrl).origin===server){
+ sessionClient=window.supabase.createClient(server,cfg.publishableKey,{auth:{storageKey:'hh-guardian-family-auth-v785',persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,flowType:'implicit'}});
+}
+async function request(path,options={}){
+ const action=path.slice(1);
+ const token=(await sessionClient?.auth.getSession())?.data?.session?.access_token;
+ if(!token)return Response.json({error:'A használathoz jelentkezz be a Family Guardban.',login:true});
+ const res=await fetch(server+'/functions/v1/sho-lena2',{method:'POST',headers:{apikey:cfg.publishableKey,Authorization:'Bearer '+token,'Content-Type':'application/json'},redirect:'error',cache:'no-store',body:JSON.stringify({...JSON.parse(options.body||'{}'),action,profile})});
+ if(res.status===401||res.status===403)return Response.json({error:'Ellenőrizd a családi bejelentkezést és a profil hozzáférését.',login:true});
+ return res;
+}
+async function initLena(){
+ try{
+ const res=await request('/init'),d=await res.json();
+ if(d.pics){Object.assign(pics,d.pics);show(current)}
+ status(d);
+ $('login').hidden=!d.login;
+ $('recovery').hidden=typeof d.ready==='boolean';
+ }catch{status({});$('recovery').hidden=false}
+}
+initLena();
+window.addEventListener('pageshow',e=>{if(e.persisted&&!ready)initLena()});
+
+let audioCtx,recognizer;
+function unlockSound(){
+ try{const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return;
+ audioCtx??=new Audio();if(audioCtx.state==='suspended')audioCtx.resume().catch(()=>{});
+ }catch{}
+}
+function answerCue(){
+ try{navigator.vibrate?.(26)}catch{}
+ try{
+ const c=audioCtx;if(!c||c.state!=='running')return;
+ const t=c.currentTime+.01;
+ for(const [freq,delay,peak] of [[659.255,0,.065],[987.767,.135,.049]]){
+  for(const [multiple,level] of [[1,1],[2.003,.1]]){
+   const osc=c.createOscillator(),gain=c.createGain(),start=t+delay;
+   osc.type='sine';osc.frequency.value=freq*multiple;
+   gain.gain.setValueAtTime(0,start);
+   gain.gain.linearRampToValueAtTime(peak*level,start+.014);
+   gain.gain.exponentialRampToValueAtTime(.00001,start+.56/multiple);
+   osc.connect(gain);gain.connect(c.destination);
+   osc.start(start);osc.stop(start+.6);
+  }
+ }
+ }catch{}
+}
+const mobileReply=matchMedia('(max-width:700px) and (orientation:portrait)');
+function measureReply(){
+ if(!$('latest').hidden)document.documentElement.style.setProperty('--replyHeight',$('latest').getBoundingClientRect().height+'px')
+}
+if(window.ResizeObserver)new ResizeObserver(measureReply).observe($('latest'));
+function showReply(){
+ measureReply();
+ if(mobileReply.matches)requestAnimationFrame(()=>{
+   measureReply();window.scrollTo({top:0,behavior:'instant'})
+ })
+}
+form.onsubmit=async e=>{
+ e.preventDefault();const q=draft.value.trim();if(!q||busy||!ready||recognizer)return;
+ unlockSound();if(mobileReply.matches)draft.blur();$('mic').disabled=true;
+ busy=true;btn.disabled=draft.disabled=true;$('clear').disabled=true;msg('Léna válaszol…');
+ window.speechSynthesis?.cancel();
+ try{
+ const r=await request('/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q,history:turns.slice(-2).map(t=>[t.question,t.answer])})});
+ const d=await r.json();status(d);if(!d.answer)throw Error(d.error||'Nem érkezett válasz.');
+ if(turns.length){const p=document.createElement('p');p.textContent='Léna · '+turns.at(-1).answer;log.append(p)}
+ const p=document.createElement('p');p.className='question';p.textContent=q;log.append(p);log.scrollTop=log.scrollHeight;
+ turns.push({question:q,answer:d.answer,topic:d.topic});show(d.topic);
+ $('currentQuestion').textContent=q;$('latest').hidden=$('clear').hidden=false;$('latest').querySelector('span').textContent=d.answer;$('latest').scrollTop=0;
+ $('speak').hidden=!window.speechSynthesis;draft.value='';refresh();showReply();answerCue();msg(edited?'Az átadást korábban szerkesztetted. A friss választ kézzel adhatod hozzá.':'');
+ }catch(err){msg(err.message+' A kérdésed megmaradt.')}
+ finally{busy=false;$('mic').disabled=false;btn.disabled=!ready;draft.disabled=$('clear').disabled=false}
+};
+draft.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();form.requestSubmit()}};
+$('clear').onclick=()=>{window.speechSynthesis?.cancel();turns.length=0;log.replaceChildren();edited=false;draft.value='';refresh();show('luxury');$('latest').hidden=$('speak').hidden=$('clear').hidden=true;$('currentQuestion').textContent='';msg('');if(mobileReply.matches)window.scrollTo(0,0)};
+$('speak').onclick=()=>{
+ if(speechSynthesis.speaking){speechSynthesis.cancel();return}
+ const u=new SpeechSynthesisUtterance(turns.at(-1).answer);u.lang='hu-HU';u.rate=1.5;
+ u.onend=u.onerror=()=>{$('speak').textContent='Felolvasás'};speechSynthesis.speak(u);$('speak').textContent='Leállítás'
+};
+const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
+$('mic').hidden=!Speech;
+const mic=$('mic');
+mic.onclick=()=>{
+ if(busy||!Speech)return;
+ if(recognizer){try{recognizer.stop()}catch{}return}
+ unlockSound();window.speechSynthesis?.cancel();
+ const initial=draft.value.trim();
+ const finish=()=>{recognizer=null;draft.readOnly=false;mic.setAttribute('aria-pressed','false');mic.setAttribute('aria-label','Diktálás magyarul');btn.disabled=!ready||busy;$('clear').disabled=false};
+ try{
+ const m=new Speech();recognizer=m;m.lang='hu-HU';m.continuous=false;m.interimResults=false;
+ let spoken='',failed=false;
+ m.onresult=e=>{
+  if(recognizer!==m||failed)return;
+  const finalText=Array.from(e.results).filter(r=>r.isFinal).map(r=>r[0]?.transcript?.trim()).filter(Boolean).join(' ');
+  if(!finalText)return;
+  spoken=finalText;
+  draft.value=[initial,spoken].filter(Boolean).join(' ');
+  draft.oninput();draft.scrollTop=draft.scrollHeight;
+ };
+ m.onerror=e=>{
+  if(recognizer!==m)return;
+  failed=true;msg(e.error==='not-allowed'?'A diktáláshoz engedélyezd a mikrofont.':'Nem sikerült a diktálás. Próbáld újra.');
+  finish();
+ };
+ m.onend=()=>{
+  if(recognizer!==m)return;
+  finish();
+  if(failed||!spoken){if(!failed)msg('Nem hallottam kérdést.');return}
+  if(!ready){msg('Küldéshez állítsd be a projektkulcsot.');return}
+  form.requestSubmit(btn);
+ };
+ draft.readOnly=true;
+ m.start();mic.setAttribute('aria-pressed','true');mic.setAttribute('aria-label','Diktálás leállítása');btn.disabled=$('clear').disabled=true;msg('Hallgatlak…');
+ }catch{finish();msg('A diktálás nem elérhető.')}
+};
+async function transfer(e){
+ if(!brief.value.trim())return;
+ try{await navigator.clipboard.writeText(brief.value);$('note').textContent='Átadás a vágólapon. Illeszd be a ChatGPT-ben.'}
+ catch{$('panel').open=true;brief.focus();brief.select();$('note').textContent='Másold ki a kijelölt átadást kézzel.'}
+}
+$('go').onclick=$('copy').onclick=transfer;
 </script></html>
