@@ -16,7 +16,7 @@
   notifications:'<path d="M6 17h12l-2-3V9a4 4 0 0 0-8 0v5zM10 20a2 2 0 0 0 4 0"/>',
   admin:'<circle cx="12" cy="12" r="3"/><path d="m9 2 1 3h4l1-3 3 2-1 3 3 2v4l-3 1 1 3-3-2-2-3h-3l-2 3-3-2 1-3-3-2V9l3-2-1-3z"/>'
  };
- const askLabel=()=>{try{return w.localStorage?.getItem('sh9-language-v1')==='en'?'Ask Léna':'Kérdezd Lénát'}catch(_){return 'Kérdezd Lénát'}};
+ const askLabel=()=> 'Léna';
  const svg=type=>'<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">'+paths[type]+'</svg>';
  const readProfile=()=>{try{return w.localStorage?.getItem('hh-profile')==='m'?'m':'z'}catch(_){return 'z'}};
  function paint(){
@@ -42,7 +42,7 @@
     e.getAttribute('aria-label')==='HealthHub kezdőlap');
   if(!home&&nav.classList.contains('bottom-nav'))home=entries.find(e=>e.id==='navHome');
   if(!home)return null;
-  let askNode=entries.find(e=>e.id==='navAsk'||e.dataset.nav==='Ask Léna'||hasText(e,'ask léna')||hasText(e,'kérdezd lénát'));
+  let askNode=entries.find(e=>e.dataset.sh9BottomRole==='ask'||e.id==='navAsk'||e.dataset.nav==='Ask Léna'||hasText(e,'ask léna')||hasText(e,'kérdezd lénát')||String(e.textContent||'').trim()===askLabel());
   // Only the former timeline slot is an approved Ask replacement.
   // Never overwrite HealthRadar, Nutrition, Favorites or other module actions.
   if(!askNode&&entries.length>=2&&
