@@ -1,0 +1,21 @@
+<!doctype html><html lang="hu"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
+<meta name="theme-color" content="#141015">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-src https://ask-lena-2-test.zsolt-monika.chatgpt.site; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<link rel="manifest" href="../manifest.webmanifest"><title>Ask Léna 2 · SHO</title>
+<style>*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#35232a,#100e12 65%);color:#fff3ec;font:16px/1.5 system-ui;min-height:100dvh;display:grid;place-items:center}main{padding:24px;text-align:center;max-width:420px}h1{font:normal 30px Georgia;color:#efbeac}iframe{position:fixed;inset:0;width:100%;height:100dvh;border:0;background:#100e12;visibility:hidden}iframe.loaded{visibility:visible}a,button{display:block;color:#ffdece;cursor:pointer;margin:12px auto;border:1px solid #e8b6a281;background:#261d22;text-decoration:none;padding:10px 20px;font:inherit;border-radius:26px}</style>
+<main><h1>Ask Léna 2</h1><p role="status" id="status">Kapcsolódás…</p><div id="fallback" hidden><a id="open" target="_blank" rel="noopener noreferrer">Megnyitás külön</a><button type="button" onclick="location.reload()">Újrapróbálás</button></div><a href="../">Kezdőlap</a></main>
+<iframe title="Ask Léna 2" allow="microphone; autoplay; clipboard-write"></iframe>
+<script>
+const host="https://ask-lena-2-test.zsolt-monika.chatgpt.site",frame=document.querySelector("iframe");
+let profile=location.hash==="#m"?"m":"z";
+try{if(!/^#[mz]$/.test(location.hash)&&localStorage.getItem("hh-profile")==="m")profile="m"}catch{}
+document.getElementById("open").href=host+"/#"+profile;
+let timer=setTimeout(()=>{document.getElementById("status").textContent="A privát oldal nem töltődött be. Ha szükséges, jelentkezz be külön, majd térj vissza.";document.getElementById("fallback").hidden=false},10000);
+window.addEventListener("message",e=>{
+ if(e.origin!==host||e.source!==frame.contentWindow)return;
+ if(e.data==="lena-sho-ready"){clearTimeout(timer);frame.className="loaded";document.querySelector("main").hidden=true}
+ if(e.data==="lena-sho-home")location.replace("../");
+});
+frame.src=host+"/sho#"+profile;
+</script></html>
