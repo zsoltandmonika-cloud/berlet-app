@@ -138,7 +138,7 @@ function paintLang(){
  $('calendarHeading').textContent=english?'CALENDAR':'NAPTÁR';
  $('calStrong').textContent=english?'Outlook Calendar':'Outlook-naptár';
  $('calSmall').textContent=english?'Open agenda':'Agenda megnyitása';
- $('ask').querySelector('span').textContent=english?'Ask Léna':'Kérdezd Lénát';
+ $('ask').querySelector('span').textContent='Léna';
  refreshDate();
 }
 function changeLang(value){
