@@ -262,9 +262,7 @@ async function weather(force=false){
  try{return await weatherInFlight}finally{weatherInFlight=null}
 }
 function openAsk(){
- const api=w.HH_CHATGPT_PROJECT_SHORTCUT_V712;
- if(api&&typeof api.openProject==='function')api.openProject();
- else goto(HH+'index.html?sh9nav=admin&sh9cfg=asklena');
+ goto('https://ask-lena-2-test.zsolt-monika.chatgpt.site/#'+profile);
 }
 function top(){
  $('viewer').hidden=true;close();
