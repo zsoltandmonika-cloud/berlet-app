@@ -7,7 +7,7 @@
  'use strict';
  if(w.SH9_GOLDEN_BOTTOM_NAV_V924)return;
  const ROOT='/berlet-app/',HH=ROOT+'healthhub/index.html',HOME=ROOT+'sh9/',NOTIFICATIONS=HOME+'notification-center/';
- const ASK_FALLBACK=HH+'?sh9nav=admin&sh9cfg=asklena';
+ const ASK_FALLBACK='https://ask-lena-2-test.zsolt-monika.chatgpt.site/';
  const NAVS='nav#sh9GlobalNavV24,nav.nav,nav.bottom,nav[aria-label="SH9 Golden Standard navigáció"],nav.hhBottomNav,nav.fh-standard-nav,nav.st-nav,nav.mt-nav,nav.st22-nav,nav.bottom-nav,nav.sh9-golden-fallback-v924';
  const paths={
   home:'<path d="m3 11 9-8 9 8v10h-7v-7h-4v7H3z"/>',
@@ -24,11 +24,13 @@
  }
  function ask(e){
   if(e){e.preventDefault();e.stopImmediatePropagation();e.stopPropagation()}
-  const api=w.HH_CHATGPT_PROJECT_SHORTCUT_V712;
-  if(api&&typeof api.openProject==='function'){api.openProject();return}
-  // Same safe, centrally administered fallback used by the SH9 launcher.
-  w.location.assign(ASK_FALLBACK);
+  w.location.assign(ASK_FALLBACK+'#'+readProfile());
  }
+ // The launcher already has a native Ask handler. Route only the shared SHO taskbar.
+ w.addEventListener('click',function(e){
+  const button=e.target?.closest?.('nav[data-sh9-golden-bottom-nav="on"] [data-sh9-bottom-role="ask"]');
+  if(button && button.id!=='navAsk' && w.location.pathname.startsWith(ROOT+'sh9/'))ask(e);
+ },true);
  function hasText(node,text){
   return String(node?.getAttribute?.('aria-label')||'').toLowerCase().includes(text)||
    String(node?.textContent||'').toLowerCase().includes(text);
