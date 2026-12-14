@@ -174,7 +174,7 @@ async function request(path,options={}){
  const action=path.slice(1);
  const token=(await sessionClient?.auth.getSession())?.data?.session?.access_token;
  if(!token)return Response.json({error:'A használathoz jelentkezz be a Family Guardban.',login:true});
- const res=await fetch(server+'/functions/v1/sho-lena2'+(action==='movie'?'-movie':''),{signal:options.signal,method:'POST',headers:{apikey:cfg.publishableKey,Authorization:'Bearer '+token,'Content-Type':'application/json'},redirect:'error',cache:'no-store',body:JSON.stringify({...JSON.parse(options.body||'{}'),action,profile})});
+ const res=await fetch(server+'/functions/v1/sho-lena2'+(action==='movie'?'-movie':action==='music'?'-music':''),{signal:options.signal,method:'POST',headers:{apikey:cfg.publishableKey,Authorization:'Bearer '+token,'Content-Type':'application/json'},redirect:'error',cache:'no-store',body:JSON.stringify({...JSON.parse(options.body||'{}'),action,profile})});
  if(res.status===401||res.status===403)return Response.json({error:'Ellenőrizd a családi bejelentkezést és a profil hozzáférését.',login:true});
  return res;
 }
@@ -309,16 +309,17 @@ function startGallery(){
  const ctrl=new AbortController(),{signal}=ctrl;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const overflow=document.documentElement.style.overflow;
- let timer,url,sound,previous;
+ let timer,url,sound,previous,musicSource,musicGain,epoch,slides;
+ const clock=()=>musicSource?audioCtx.currentTime:performance.now()/1000;
  unlockSound();
  window.speechSynthesis?.cancel();
  layer.id='gallery';layer.setAttribute('aria-label','Léna – galéria. Koppints a kilépéshez.');
- layer.append(caption);document.body.append(layer);
+ caption.textContent='Léna – betöltés…';layer.append(caption);document.body.append(layer);
  document.documentElement.style.overflow='hidden';
  layer.showModal();
  function finish(){
   if(signal.aborted)return;
-  ctrl.abort();clearTimeout(timer);film.pause();sound?.stop();
+  ctrl.abort();clearTimeout(timer);film.pause();try{sound?.stop()}catch{}try{musicSource?.stop()}catch{}musicGain?.disconnect();
   document.documentElement.style.overflow=overflow;
   const remove=()=>{layer.close();layer.remove();film.removeAttribute('src');film.load();if(url)URL.revokeObjectURL(url)};
   if(document.hidden||reduced)remove();
@@ -335,6 +336,24 @@ function startGallery(){
   film.src=url=URL.createObjectURL(blob);
   return blob;
  }).catch(()=>null);
+ const track=request('/music',{signal}).then(async res=>{
+  if(!res.ok||!res.headers.get('content-type')?.startsWith('audio/mpeg')||!audioCtx)return null;
+  return audioCtx.decodeAudioData(await res.arrayBuffer());
+ }).catch(()=>null);
+ function preload(key){
+  const img=new Image();
+  img.alt=key==='christmas'?'Léna – Rebel Christmas Edition 2026':'Léna – Rebel '+label(key);
+  img.src=key==='christmas'?christmasPortrait:'data:image/webp;base64,'+pics[key];
+  return img.decode().then(()=>img);
+ }
+ function videoReady(){
+  if(film.readyState>=2)return Promise.resolve();
+  return new Promise(resolve=>{
+   let t;
+   const done=()=>{clearTimeout(t);film.removeEventListener('loadeddata',done);film.removeEventListener('error',done);signal.removeEventListener('abort',done);resolve()};
+   film.addEventListener('loadeddata',done,{once:true});film.addEventListener('error',done,{once:true});signal.addEventListener('abort',done,{once:true});t=setTimeout(done,5000);
+  });
+ }
  function reveal(node,ms){
   const old=previous;previous=node;layer.append(node);
   if(reduced){old?.remove();return}
@@ -355,19 +374,46 @@ function startGallery(){
    }
    if(signal.aborted)return;
    clearTimeout(timer);caption.hidden=true;reveal(film,900);
+   // The supplied edit already ducks around the video entrance. Only guarantee silence at the actual ending.
+   if(musicGain&&Number.isFinite(film.duration)){
+    const now=audioCtx.currentTime,remaining=Math.max(0,film.duration-film.currentTime);
+    musicGain.gain.cancelScheduledValues(now);
+    musicGain.gain.setValueAtTime(1,now+Math.max(0,remaining-2));
+    musicGain.gain.linearRampToValueAtTime(0,now+remaining);
+   }
   }catch{finish()}
  }
- async function slide(i){
-  if(i===order.length)return finale();
-  const key=order[i],img=new Image();
-  img.alt=key==='christmas'?'Léna – Rebel Christmas Edition 2026':'Léna – Rebel '+label(key);
-  img.src=key==='christmas'?christmasPortrait:'data:image/webp;base64,'+pics[key];
-  try{await img.decode()}catch{return finish()}
+ function slide(i){
   if(signal.aborted)return;
+  if(i===order.length)return finale();
+  const img=slides[i];
   caption.textContent=img.alt;reveal(img,i?2000:450);
-  timer=setTimeout(()=>slide(i+1),5000);
+  timer=setTimeout(()=>slide(i+1),Math.max(0,(epoch+(i+1)*5-clock())*1000));
  }
- slide(0);
+ async function begin(){
+  try{
+   const [images,buffer,blob]=await Promise.all([Promise.all(order.map(preload)),track,movie]);
+   if(signal.aborted)return;
+   if(blob)await videoReady();
+   if(signal.aborted)return;
+   slides=images;
+   if(buffer&&audioCtx){
+    try{
+     if(audioCtx.state!=='running')await Promise.race([audioCtx.resume(),new Promise(resolve=>setTimeout(resolve,1000))]);
+     if(signal.aborted)return;
+     if(audioCtx.state==='running'){
+      const source=audioCtx.createBufferSource(),gain=audioCtx.createGain();
+      source.buffer=buffer;gain.gain.value=1;source.connect(gain);gain.connect(audioCtx.destination);
+      epoch=audioCtx.currentTime;source.start(epoch,0);musicSource=source;musicGain=gain;
+     }
+    }catch{musicSource=null;musicGain=null}
+   }
+   if(!musicSource)epoch=performance.now()/1000;
+   clearTimeout(timer);slide(0);
+  }catch{finish()}
+ }
+ timer=setTimeout(finish,30000);
+ begin().then(()=>{}).catch(finish);
 }
 const familyName={monika:'Mónika',zsolt:'Zsolt'};
 const familyFold=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
