@@ -10,7 +10,7 @@ if(!book&&!media&&!housing&&!match&&!['/berlet-app/sh9/lifestyle/financial-cente
 const base='/berlet-app/',hh=base+'healthhub/index.html',home=base+'sh9/';
 const links=[
  ['home','Kezdőlap',home,'<path d="m3 11 9-8 9 8v10h-7v-7h-4v7H3z"/>'],
- ['ask','Kérdezd Lénát',hh+'?sh9nav=admin&sh9cfg=asklena','<path d="M20.5 11.3c0 4.5-3.7 8.2-8.2 8.2-1.5 0-3-.4-4.2-1.1L3 20l1.5-4.6A8.25 8.25 0 1 1 20.5 11.3Z"/><path d="M9 11h6"/>'],
+ ['ask','Léna',hh+'?sh9nav=admin&sh9cfg=asklena','<path d="M20.5 11.3c0 4.5-3.7 8.2-8.2 8.2-1.5 0-3-.4-4.2-1.1L3 20l1.5-4.6A8.25 8.25 0 1 1 20.5 11.3Z"/><path d="M9 11h6"/>'],
  ['sc','SC',base+'staging/smart-connect/?view=connect','<path d="M22 16.92v3a2 2 0 0 1-2.18 2A19.79 19.79 0 0 1 11.19 18.85a19.5 19.5 0 0 1 6 6l1.27-1.24a2 2 0 0 1 2.81.7 12.84 12.84 0 0 0 6 6z"/>' ],
  ['notifications','Értesítések',home+'notification-center/','<path d="M6 17h12l-2-3V9a4 4 0 0 0-8 0v5zM10 20a2 2 0 0 0 4 0"/>'],
  ['admin','Admin',hh+'?sh9nav=admin','<circle cx="12" cy="12" r="3"/><path d="m9 2 1 3h4l1-3 3 2-1 3 3 2v3l-3 2 1 3-3 2-2-3h-3l-2 3-3-2 1-3-3-2V9l3-2-1-3z"/>']
@@ -25,7 +25,7 @@ function paint(){
  if(!dock)return;
  dock.dataset.qlDockOwner=profile();
  const ask=dock.querySelector('[data-ql-dock-role="ask"]');
- const label=english()?'Ask Léna':'Kérdezd Lénát';
+ const label='Léna';
  if(ask.lastElementChild.textContent!==label)ask.lastElementChild.textContent=label;
  ask.setAttribute('aria-label',label);
  const bell=dock.querySelector('[data-ql-dock-role="notifications"]');
