@@ -1,0 +1,20 @@
+
+/* Daily Health only, no global theme changes. */
+html[data-hh-daily-glass="on"] #hhDailyHealth312[data-dh360-profile="monika"]{--dh4-accent:#e8b5a2;--dh4-muted:#d9bab2;--dh4-line:#b77e6966;--dh4-bg:#21191b;--dh4-card:linear-gradient(145deg,#493033,#2d2024);--dh4-panel:#302126;--hh582-m-color:#e8b5a2;--hh582-m-line:#b77e6988;--hh582-m-bg:linear-gradient(145deg,#503436,#302126)}
+html[data-hh-daily-glass="on"] #hhDailyHealth312[data-dh360-profile="zsolt"]{--dh4-accent:#d1d8dd;--dh4-muted:#b8c2c9;--dh4-line:#a8b7c266;--dh4-bg:#191d21;--dh4-card:linear-gradient(145deg,#343d45,#252b31);--dh4-panel:#252a30;--hh582-z-color:#d1d8dd;--hh582-z-line:#a8b7c288;--hh582-z-bg:linear-gradient(145deg,#3b454d,#252a30)}
+html[data-hh-daily-glass="on"] #hhDailyHealth312[data-dh360-profile]{background:radial-gradient(ellipse at 50% 0%,var(--dh4-line,transparent),transparent 460px),var(--dh4-bg,#21191b)!important}
+html[data-hh-daily-glass="on"] #hhDailyHealth312[data-dh360-profile] .dh312Body{background:var(--dh4-bg,#21191b)!important}
+html[data-hh-daily-glass="on"] #hhDailyHealth312[data-dh360-profile] .dh312Card{background:var(--dh4-card)!important;border-color:var(--dh4-line)!important;box-shadow:inset 0 1px 0 #ffffff0c,0 8px 24px #0003!important}
+html[data-hh-daily-glass="on"] #hhDailyHealth312[data-dh360-profile] :is(.dh312Subline,.dh312Top,.dh312Back){border-color:var(--dh4-line)!important}
+html[data-hh-daily-glass="on"] #hhDailyHealth312[data-dh360-profile="monika"] .dh312Top{background-image:linear-gradient(0deg,#24181be8,#5a36352e 70%),url("./assets/daily-health-overlay-v580.svg"),url("./assets/health-medical-lena-approved-v548.webp")!important}
+html[data-hh-daily-glass="on"] #hhDailyHealth312[data-dh360-profile="zsolt"] .dh312Top{background-image:linear-gradient(0deg,#191d21e8,#3b42462e 70%),url("./assets/daily-health-overlay-v580.svg"),url("./assets/health-medical-lena-approved-v548.webp")!important}
+html[data-hh-daily-glass="on"] #hhDailyHealth312[data-dh360-profile] :is(.dh312Subline,.dh312Back,.dh3Narrative,.dh312List>div,.hhpai-report,.hhpai-history-label select){background:var(--dh4-panel)!important;border-color:var(--dh4-line)!important;color:var(--dh4-accent)!important}
+html[data-hh-daily-glass="on"] #hhDailyHealth312[data-dh360-profile] :is(.dh312Card h2,.dh312Card h3,.dh3Narrative>b,summary){color:var(--dh4-accent)!important}
+html[data-hh-daily-glass="on"] #hhDailyHealth312[data-dh360-profile] .dh312Card :is(p,li,small){color:#f3eae7!important}
+html[data-hh-daily-glass="on"] #hhDailyHealth312[data-dh360-profile="zsolt"] .dh312Card :is(p,li,small){color:#edf1f3!important}
+html[data-hh-daily-glass="on"] #hhDailyHealth312[data-dh360-profile] .dh312Card .dh312Meta{color:var(--dh4-muted)!important}
+html[data-hh-daily-glass="on"] #hhDailyHealth312[data-dh360-profile] :is(.dh312Btn,.hhpai-controls button){background:linear-gradient(145deg,var(--dh4-accent),var(--dh4-muted))!important;color:#271c1d!important;border:1px solid var(--dh4-line)!important;box-shadow:inset 0 1px 0 #fff6,0 4px 12px #0003!important}
+html[data-hh-daily-glass="on"] #hhDailyHealth312[data-dh360-profile] .dh312Btn.secondary{background:var(--dh4-panel)!important;color:var(--dh4-accent)!important}
+#hhDailyHealth312 .dh3Narrative{padding:16px!important;line-height:1.75!important}
+#hhDailyHealth312 #dh2Personal details summary{cursor:pointer;padding:12px 0;font-weight:750}
+#hhDailyHealth312 #dh2Personal .dh312List>div{overflow-wrap:anywhere;min-width:0}

@@ -312,6 +312,7 @@ function schedule(profile,reason,delay){
   timers[p]=setTimeout(function(){build(p,reason).catch(function(){})},delay==null?700:delay);
 }
 window.hhRefreshLenaHealthContext289=function(p,r){return build(p||pkey(),r||'manual')};
+window.hhReadDailyHealthImport360=async function(p){if(!['monika','zsolt'].includes(p))return null;var x=await latestImport(p);return x&&x.profile===p&&x.bundle&&(!x.bundle.profile||x.bundle.profile===p)?{profile:p,raw:x.bundle}:null};
 window.hhGetLenaHealthContext289=function(p){try{return JSON.parse(localStorage.getItem(KEY+pkey(p))||'null')}catch(e){return null}};
 window.hhGetLenaHealthContextText289=function(p){var x=window.hhGetLenaHealthContext289(p);return x&&x.summary||''};
 
