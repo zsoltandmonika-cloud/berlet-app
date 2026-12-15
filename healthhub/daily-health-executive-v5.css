@@ -517,3 +517,18 @@ html body #hhDailyHealth312.page.on[data-dh360-profile] :is(.dh312Top,.dh312Body
  background-color:transparent!important;
  background-image:none!important;
 }
+
+/* V20.2: approved backsplash INSIDE the opaque MD Lena report card.
+   Preserve card geometry, portrait masks, contrast, controls and dashboard. */
+html body #hhDailyHealth312.page.on[data-dh360-profile] #dh5Report.dh5Report{
+ background:
+  var(--dh20-wave) center top / 100% 580px repeat-y,
+  radial-gradient(ellipse at 9% 8%,var(--dh20-light),transparent 58%) center top / 100% 540px no-repeat,
+  radial-gradient(ellipse at 92% 70%,var(--dh20-sheen),transparent 50%),
+  linear-gradient(137deg,var(--dh20-deep),var(--dh20-mid) 42%,var(--dh20-base) 100%)!important;
+}
+@media(min-width:650px){
+ html body #hhDailyHealth312.page.on[data-dh360-profile] #dh5Report.dh5Report{
+  background-size:100% 700px,100% 620px,100% 100%,100% 100%!important;
+ }
+}
