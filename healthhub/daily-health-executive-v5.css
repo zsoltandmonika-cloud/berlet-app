@@ -166,3 +166,56 @@ html #hhDailyHealth312[data-dh360-profile] .dh312Body{max-width:1180px!important
  #hhDailyHealth312[data-dh360-profile] .dh5ReportText{font-size:12px!important;line-height:1.42!important}
 }
 @media(min-width:650px){#hhDailyHealth312[data-dh360-profile] .dh5Disclosure>summary{font-size:13px!important}}
+
+/* v10: reference depth, luminous colored evidence graphics.
+   Canonical Rose Gold / Platinum Silver tokens above are unchanged.
+   No overrides to any shared navigation or other page. */
+#hhDailyHealth312[data-dh360-profile] .dh5Tile{
+ --dh5-chart-hi:#ffc985;--dh5-chart-lo:#cf7939;--dh5-chart-glow:#ffa952;
+ background:
+ radial-gradient(ellipse at 50% 108%,color-mix(in srgb,var(--dh5-standard-highlight) 35%,transparent),transparent 62%),
+ radial-gradient(ellipse at 8% -10%,color-mix(in srgb,var(--dh5-standard-primary) 44%,transparent),transparent 55%),
+ linear-gradient(153deg,color-mix(in srgb,var(--dh5-standard-surface) 85%,var(--dh5-standard-primary)),var(--dh5-standard-bg) 35%,color-mix(in srgb,var(--dh5-standard-bg) 78%,#000) 62%,var(--dh5-standard-surface))!important;
+ border:1px solid var(--dh5-standard-edge)!important;
+ box-shadow:inset 0 1px 2px var(--dh5-standard-highlight),inset 0 -2px 6px color-mix(in srgb,var(--dh5-standard-primary) 65%,transparent),inset 0 -11px 17px color-mix(in srgb,var(--dh5-standard-primary) 20%,transparent),inset 0 9px 16px #0004,0 0 8px color-mix(in srgb,var(--dh5-standard-glow) 27%,transparent),0 4px 10px #0008!important;
+}
+#hhDailyHealth312[data-dh360-profile] .dh5Tile:after{height:2px!important;opacity:.85!important}
+#hhDailyHealth312[data-dh360-profile] .dh5Tile[data-dh5-kind="sleep"],#hhDailyHealth312[data-dh360-profile] .dh5Tile[data-dh5-kind="digital"]{--dh5-chart-hi:#f0bbff;--dh5-chart-lo:#a74dc1;--dh5-chart-glow:#d188eb}
+#hhDailyHealth312[data-dh360-profile] .dh5Tile[data-dh5-kind="water"]{--dh5-chart-hi:#8df2ff;--dh5-chart-lo:#199fc1;--dh5-chart-glow:#40dbff}
+#hhDailyHealth312[data-dh360-profile] .dh5Tile[data-dh5-kind="sensor"]{--dh5-chart-hi:#ffb5ad;--dh5-chart-lo:#cf706b;--dh5-chart-glow:#ff8f87}
+#hhDailyHealth312[data-dh360-profile] .dh5Tile[data-dh5-kind="weight"]{--dh5-chart-hi:#ffdda0;--dh5-chart-lo:#d69b50;--dh5-chart-glow:#ffc87a}
+#hhDailyHealth312[data-dh360-profile] .dh5Tile .dh5Icon{color:var(--dh5-chart-hi)!important}
+#hhDailyHealth312[data-dh360-profile] .dh5Tile .dh5Icon svg{filter:drop-shadow(0 1px 3px color-mix(in srgb,var(--dh5-chart-glow) 60%,transparent))!important}
+#hhDailyHealth312[data-dh360-profile] .dh5Tile :is(.dh5Mini,.dh5Bars){right:8px!important;bottom:9px!important;height:27px!important;gap:2px!important;align-items:end;opacity:1!important;max-width:45%;overflow:hidden}
+#hhDailyHealth312[data-dh360-profile] .dh5Tile :is(.dh5Mini,.dh5Bars) i{width:4px!important;min-width:2px;max-width:6px;flex:1 1 4px;border-radius:2px 2px 0 0!important;background:linear-gradient(180deg,var(--dh5-chart-hi),var(--dh5-chart-lo))!important;box-shadow:inset 1px 0 1px #fff5,0 0 4px color-mix(in srgb,var(--dh5-chart-glow) 58%,transparent)!important}
+#hhDailyHealth312[data-dh360-profile] .dh5Spark{position:absolute;right:7px;bottom:7px;width:62px;height:29px;max-width:38%;color:var(--dh5-chart-hi);filter:drop-shadow(0 0 3px color-mix(in srgb,var(--dh5-chart-glow) 65%,transparent));pointer-events:none}
+#hhDailyHealth312[data-dh360-profile] .dh5Spark svg{display:block;width:100%;height:100%}
+#hhDailyHealth312[data-dh360-profile] .dh5Tile:has(:is(.dh5Mini,.dh5Bars,.dh5Spark,.dh5Macro)) .dh5TileSub{padding-right:clamp(35px,15vw,66px)!important}
+#hhDailyHealth312[data-dh360-profile] .dh5Tile:has(.dh5Spark) .dh5TileSub{min-height:26px}
+#hhDailyHealth312[data-dh360-profile] .dh5Macro{width:32px!important;height:32px!important;background:conic-gradient(#f7c275 0 var(--macro-a),#a9dd77 var(--macro-a) var(--macro-b),#f38f96 var(--macro-b) 100%)!important;filter:drop-shadow(0 0 3px #ffd19d80);bottom:9px!important}
+#hhDailyHealth312[data-dh360-profile] .dh5Tile:has(.dh5Ring){padding-right:53px!important}
+#hhDailyHealth312[data-dh360-profile] .dh5Tile:has(.dh5Ring) .dh5Value{padding-right:0!important;font-size:clamp(14px,4vw,23px)!important}
+#hhDailyHealth312[data-dh360-profile] .dh5Tile:has(.dh5Ring) .dh5TileSub{padding-right:0!important}
+#hhDailyHealth312[data-dh360-profile] .dh5Ring{width:43px!important;height:43px!important;right:8px!important;bottom:8px!important;mask:none!important;-webkit-mask:none!important;display:grid;align-content:center;justify-items:center;isolation:isolate;color:var(--dh5-ink);background:conic-gradient(#ffdf8c,#f6a269 min(40%,var(--score)),#ee858f var(--score),#ffffff24 0)!important;box-shadow:0 0 7px #ffc18b60,inset 0 1px 2px #fff7}
+#hhDailyHealth312[data-dh360-profile] .dh5Ring:before{content:'';position:absolute;inset:5px;border-radius:50%;background:var(--dh5-standard-bg);z-index:-1;box-shadow:inset 0 2px 5px #0006}
+#hhDailyHealth312[data-dh360-profile] .dh5Ring b{font:800 14px/1 system-ui}
+#hhDailyHealth312[data-dh360-profile] .dh5Ring small{font:500 8px/1 system-ui;color:var(--dh5-muted)}
+#hhDailyHealth312[data-dh360-profile] .dh5Report{background:radial-gradient(ellipse at 16% 2%,color-mix(in srgb,var(--dh5-standard-primary) 30%,transparent),transparent 58%),linear-gradient(150deg,var(--dh5-standard-surface),var(--dh5-standard-bg) 45%,color-mix(in srgb,var(--dh5-standard-bg) 85%,#000))!important;box-shadow:inset 0 1px 2px var(--dh5-standard-highlight),inset 0 -6px 12px color-mix(in srgb,var(--dh5-standard-primary) 24%,transparent),0 0 10px color-mix(in srgb,var(--dh5-standard-glow) 24%,transparent),0 4px 12px #0007!important}
+#hhDailyHealth312[data-dh360-profile] .dh5Report .dh5PortraitFrame{width:36%!important;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent)!important;mask-image:linear-gradient(90deg,#000 88%,transparent)!important}
+#hhDailyHealth312[data-dh360-profile] .dh5Report .dh5PortraitFrame .dh5Portrait{object-position:49% 12%!important}
+#hhDailyHealth312[data-dh360-profile] .dh5Report{padding-left:37%!important}
+@media(min-width:650px){
+ #hhDailyHealth312[data-dh360-profile] .dh5Tile :is(.dh5Mini,.dh5Bars){height:34px!important}
+ #hhDailyHealth312[data-dh360-profile] .dh5Spark{width:75px;height:33px}
+ #hhDailyHealth312[data-dh360-profile] .dh5Tile:has(.dh5Ring){padding-right:68px!important}
+ #hhDailyHealth312[data-dh360-profile] .dh5Ring{width:54px!important;height:54px!important}
+ #hhDailyHealth312[data-dh360-profile] .dh5Ring b{font-size:19px}
+ #hhDailyHealth312[data-dh360-profile] .dh5Report{padding-left:35%!important}
+ #hhDailyHealth312[data-dh360-profile] .dh5Report .dh5PortraitFrame{width:34%!important}
+}
+@media(max-width:365px){
+ #hhDailyHealth312[data-dh360-profile] .dh5Tile:has(:is(.dh5Mini,.dh5Bars,.dh5Spark,.dh5Macro)) .dh5TileSub{padding-right:34px!important}
+ #hhDailyHealth312[data-dh360-profile] .dh5Spark{width:34px}
+ #hhDailyHealth312[data-dh360-profile] .dh5Ring{width:36px!important;height:36px!important}
+ #hhDailyHealth312[data-dh360-profile] .dh5Tile:has(.dh5Ring){padding-right:43px!important}
+}

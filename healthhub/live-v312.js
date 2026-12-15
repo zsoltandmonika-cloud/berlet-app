@@ -322,9 +322,9 @@ function dh4Expand(r,c,f,env,s,now,sym){
  var bmap=new Map();dh2Array(f&&f.body).forEach(function(e){if(!e||!e.id)return;var a=bmap.get(e.id);if(!a||String(e.updatedAt||'')>=String(a.updatedAt||''))bmap.set(e.id,e)});
  var br=Array.from(bmap.values()).filter(function(e){return !e.deleted&&[today,y].includes(e.date)}),st=br.filter(function(e){return e.kind==='stool'}),ur=br.filter(function(e){return e.kind==='urine'});
  add('🚻 Testi megfigyelések',br.length?st.length+' széklet-, '+ur.length+' vizeletbejegyzés':'','Helyi napló; a Bristol- és színértékek nem diagnózisok. Érzékeny részletek nem kerülnek az AI-ba.',false);
- var evening=0,covered=0,total=0,dparts=[];
+ var evening=0,covered=0,total=0,dparts=[],digitalHours=new Map();
  if(dw&&Number.isFinite(dw.collectedAtMs)&&dw.collectedAtMs<=now+300000&&now-dw.collectedAtMs<=48*3600000){
-  dh2Array(dw.hours).filter(function(h){return h&&Number.isSafeInteger(h.hourStartMs)&&h.hourStartMs+3600000<=now&&dh2Day(h.hourStartMs)===y&&dh2Valid(h.observedForegroundMs,1,3600000)}).forEach(function(h){total+=h.observedForegroundMs;covered++;var hour=Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Budapest',hour:'2-digit',hourCycle:'h23'}).format(new Date(h.hourStartMs)));if(hour>=20)evening+=h.observedForegroundMs});
+  dh2Array(dw.hours).filter(function(h){return h&&Number.isSafeInteger(h.hourStartMs)&&h.hourStartMs+3600000<=now&&dh2Day(h.hourStartMs)===y&&dh2Valid(h.observedForegroundMs,1,3600000)}).forEach(function(h){if(digitalHours.has(h.hourStartMs))return;digitalHours.set(h.hourStartMs,h.observedForegroundMs);total+=h.observedForegroundMs;covered++;var hour=Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Budapest',hour:'2-digit',hourCycle:'h23'}).format(new Date(h.hourStartMs)));if(hour>=20)evening+=h.observedForegroundMs});
   if(covered){dparts.push(Math.round(total/60000)+'p előtéridő ('+covered+' órasáv)');if(evening)dparts.push(Math.round(evening/60000)+'p este 20–24h')}
  }
  add('📱 Digital Health',dparts.join(' · '),'Tegnapi megfigyelt alkalmazás-előtéridő, nem teljes képernyőidő; hiányzó órák ismeretlenek.');
@@ -343,6 +343,13 @@ function dh4Expand(r,c,f,env,s,now,sym){
  var wt=c&&c.metrics&&c.metrics.weight,wtparts=[];
  if(wt)[['delta7d','7 nap','qualityWarning7d'],['delta30d','30 nap','qualityWarning30d']].forEach(function(k){if(!wt[k[2]]&&dh2Valid(wt[k[0]],-30,30))wtparts.push(k[1]+' '+fmt(wt[k[0]],'kg'))});
  add('📊 Testsúlytrend',wtparts.join(' · '),'Csak a meglévő minőségellenőrzött trendek.');
+ /* UI chart series only, excluded from the AI prompt. Actual observations, no synthetic trend. */
+ var weights=new Map(),pulseBins=new Map();
+ dh2Array(rec.weight).forEach(function(x){var t=dh2Time(x&&x.time,now);if(t===null||now-t>30*86400000||!dh2Valid(x.kg,20,400))return;var day=dh2Day(t),old=weights.get(day);if(!old||t>old.t)weights.set(day,{t:t,v:x.kg})});
+ dh2Array(rec.heartRate).forEach(function(g){dh2Array(g&&g.samples).forEach(function(x){var t=dh2Time(x.time||g.startTime||g.endTime,now);if(t===null||now-t>24*3600000||!dh2Valid(x.bpm,20,260))return;var h=Math.floor(t/3600000),v=pulseBins.get(h)||{sum:0,n:0};v.sum+=x.bpm;v.n++;pulseBins.set(h,v)})});
+ var waterDays=new Map();
+ Array.from(emap.values()).forEach(function(e){if(!e||e.deleted||typeof e.date!=='string'||e.date<dh2Shift(today,-7)||e.date>=today||!dh2Valid(e.volumeMl,1,10000))return;waterDays.set(e.date,(waterDays.get(e.date)||0)+e.volumeMl)});
+ r.visual={weight:Array.from(weights.values()).sort(function(a,b){return a.t-b.t}).slice(-7).map(function(a){return a.v}),pulse:Array.from(pulseBins.entries()).sort(function(a,b){return a[0]-b[0]}).slice(-12).map(function(a){return a[1].sum/a[1].n}),water:Array.from(waterDays.entries()).sort(function(a,b){return a[0].localeCompare(b[0])}).map(function(a){return a[1]}),digital:Array.from(digitalHours.entries()).sort(function(a,b){return a[0]-b[0]}).map(function(a){return a[1]/60000})};
  r.digitalObserved=covered>0;r.eveningObserved=evening>0;r.energyObserved=!!(energy&&dh2Valid(energy.energyScore,0,100));return r;
 }
 function dh4Context(p,c,s,now){
