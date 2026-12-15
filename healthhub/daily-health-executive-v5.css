@@ -272,3 +272,19 @@ html #hhDailyHealth312[data-dh360-profile] .dh312Body{padding-top:6px!important}
  #hhDailyHealth312[data-dh360-profile] .dh5EnvItem small{font-size:10px!important}
 }
 @media(max-width:365px){html #hhDailyHealth312[data-dh360-profile] .dh312Top{grid-template-columns:48px minmax(0,1fr) 66px!important}#hhDailyHealth312[data-dh360-profile] .dh5EnvItem>.dh5Icon{width:12px!important}#hhDailyHealth312[data-dh360-profile] .dh5EnvLabel{font-size:7px!important}}
+
+/* v12: header sizing and working canonical profile switch, Daily Health only. */
+html #hhDailyHealth312[data-dh360-profile] .dh312Top{grid-template-columns:72px minmax(0,1fr) 78px!important;gap:4px!important}
+html #hhDailyHealth312[data-dh360-profile] .dh312Top .dh312Back{
+ width:100%!important;min-width:0!important;min-height:47px!important;height:auto!important;padding:5px 5px 4px!important;
+ border:1px solid var(--dh5-edge)!important;border-radius:9px!important;box-sizing:border-box!important;
+ background:var(--dh5-card)!important;box-shadow:var(--dh5-shadow)!important;overflow:visible!important;
+}
+html #hhDailyHealth312[data-dh360-profile] .dh312Top .dh312Back span{display:block!important;white-space:nowrap!important;width:auto!important;max-width:none!important;font:600 10px/1.2 Georgia,serif!important;letter-spacing:0!important}
+html #hhDailyHealth312[data-dh360-profile] .dh312Top .dh5ProfileChip{position:relative!important;z-index:5!important;display:flex!important;gap:4px!important;align-items:center!important;justify-content:flex-end!important;width:100%!important;min-width:0!important;min-height:44px!important;margin:0!important;padding:4px 1px!important;background:transparent!important;border:0!important;border-radius:8px!important;box-shadow:none!important;cursor:pointer!important;pointer-events:auto!important;touch-action:manipulation!important}
+html #hhDailyHealth312[data-dh360-profile] .dh5ProfileChip:focus-visible{outline:2px solid var(--dh5-light)!important;outline-offset:1px!important}
+/* The visible header uses the same standard switch handler; remove only its duplicate visual control on this page. */
+html:has(#hhDailyHealth312.page.on #dh5ProfileSwitch) #hhDailyHealth312 #hhProfileStandard652{display:none!important}
+#hhDailyHealth312[data-dh360-profile] .dh5ReportHead h2{white-space:nowrap!important}
+@media(min-width:650px){html #hhDailyHealth312[data-dh360-profile] .dh312Top{grid-template-columns:116px minmax(0,1fr) 120px!important}html #hhDailyHealth312[data-dh360-profile] .dh312Top .dh312Back{max-width:96px!important}html #hhDailyHealth312[data-dh360-profile] .dh312Top .dh312Back span{font-size:13px!important}}
+@media(max-width:365px){html #hhDailyHealth312[data-dh360-profile] .dh312Top{grid-template-columns:65px minmax(0,1fr) 72px!important}html #hhDailyHealth312[data-dh360-profile] .dh312Top h1{font-size:clamp(15px,4.7vw,18px)!important}}
