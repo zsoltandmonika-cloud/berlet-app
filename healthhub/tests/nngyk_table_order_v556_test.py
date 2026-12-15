@@ -66,5 +66,36 @@ class NNGYKTableOrderTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"cross-check failed"):
                 mod.extract_pdf(b"%PDF representative table source",(2026,40))
 
+class IndependentFeedsTests(unittest.TestCase):
+    def test_week_and_current_wording(self):
+        self.assertEqual(mod.report_key("2026. 49. heti szennyvízvizsgálati eredmények"),(2026,49))
+        rows=mod.wastewater_items("SARS-CoV-2 koncentrációja országos szinten emelkedik. Emelkedés Budapest Északi és Központi Szennyvíztisztító mintájában. Influenza A örökítőanyag koncentrációja országos átlagban enyhén emelkedik. Influenza B örökítőanyag koncentrációja országos szinten stagnál. Az RSV szennyvízben mért örökítőanyag koncentrációja országos szinten stagnál.")
+        self.assertEqual({x["key"]:x["level"] for x in rows},{"covid":"watch","influenza":"watch","influenzaB":"unknown","rsv":"unknown"})
+        self.assertIn("Budapest",rows[0]["summary"])
+    def test_negated_and_missing(self):
+        with self.assertRaises(ValueError):
+            mod.wastewater_items("SARS-CoV-2 koncentrációja országos szinten nem emelkedik.")
+    def test_partial_sources_and_stale(self):
+        def feed(k):
+            return mod.make_feed(k,mod.LIST,[mod.item("test","Test","watch","Test","Test","Test")])
+        r=mod.combine({"weekly":feed((2026,49)),"wastewater":feed((2026,43))},{"wastewater","respiratory"},mod.date(2026,12,15))
+        self.assertEqual(r["sourceWeek"],"2026. 49. hét")
+        self.assertEqual(r["sourceStatus"]["wastewater"]["state"],"stale")
+        self.assertTrue(r["items"][1]["stale"])
+        self.assertEqual(r["sourceStatus"]["respiratory"]["state"],"unavailable")
+        self.assertIn("1 aktuális",r["overall"]["description"])
+    def test_independent_refresh_preserves_other_sources(self):
+        import tempfile,json
+        with tempfile.TemporaryDirectory() as d:
+            output=pathlib.Path(d)/"data.json"; history=pathlib.Path(d)/"history.json"
+            old=mod.make_feed((2026,43),mod.LIST,[mod.item("old","Old","watch","Old","Old","Old")])
+            new=mod.make_feed((2026,49),mod.LIST,[mod.item("new","New","watch","New","New","New")])
+            output.write_text(json.dumps({"feeds":{"weekly":old}}))
+            with patch.object(mod,"OUTPUT",output),patch.object(mod,"HISTORY",history),patch.object(mod,"weekly_feed",side_effect=ValueError("test")),patch.object(mod,"respiratory_feed",side_effect=ValueError("test")),patch.object(mod,"wastewater_feed",return_value=new):
+                self.assertEqual(mod.main(),0)
+            result=json.loads(output.read_text())
+            self.assertEqual(result["feeds"]["weekly"]["sourceWeek"],"2026. 43. hét")
+            self.assertEqual(result["feeds"]["wastewater"]["sourceWeek"],"2026. 49. hét")
+
 if __name__=="__main__":
     unittest.main()

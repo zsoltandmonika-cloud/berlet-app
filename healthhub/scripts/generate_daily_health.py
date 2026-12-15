@@ -67,8 +67,12 @@ def infection(today):
     if d.get("schema")!="healthhub.infection-watch/1" or not isinstance(d.get("items"),list):
         raise ValueError("unexpected NNGYK schema")
     stale=(date.fromisoformat(today)-date.fromisoformat(d["periodEnd"])).days>21
+    def current(v):
+        age=(date.fromisoformat(today)-date.fromisoformat(v.get("periodEnd",d["periodEnd"]))).days
+        return 0<=age<=21 and not v.get("stale",False)
     return {"available":True,"stale":stale,"sourceWeek":d["sourceWeek"],"periodEnd":d["periodEnd"],
-        "signals":[] if stale else [{"name":v["name"],"level":v["level"]} for v in d["items"] if v.get("level") in ("watch","elevated","high")]}
+        "sourceStatus":d.get("sourceStatus",{}),
+        "signals":[] if stale else [{"name":v["name"],"level":v["level"]} for v in d["items"] if current(v) and v.get("level") in ("watch","elevated","high")]}
 def signal(key,level,title,explanation):
     return {"key":key,"level":level,"title":title,"explanation":explanation}
 def alerts(w,a,infect):

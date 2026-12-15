@@ -55,7 +55,7 @@ function liveSnap(){
  if(inf&&inf.periodEnd){
   var age=Date.now()-Date.parse(inf.periodEnd+'T12:00:00');
   infection={available:true,stale:!isFinite(age)||age>21*86400000,sourceWeek:inf.sourceWeek,
-   periodEnd:inf.periodEnd,signals:(inf.items||[]).filter(function(i){return WARN[i.level]})};
+   periodEnd:inf.periodEnd,sourceStatus:inf.sourceStatus||{},signals:(inf.items||[]).filter(function(i){var a=Date.now()-Date.parse((i.periodEnd||inf.periodEnd)+'T12:00:00');return isFinite(a)&&a>=0&&a<=21*86400000&&!i.stale&&WARN[i.level]})};
  }
  return {weather:w,air:a,infection:infection};
 }
@@ -80,7 +80,7 @@ function context(){
   result.source='Reggeli előrejelzés + friss környezeti mérés + NNGYK';
  }
  if(live.air.available)result.air=live.air;
- if(live.infection.available)result.infection=live.infection;
+ if(live.infection.available&&(!result.infection.available||live.infection.periodEnd>=result.infection.periodEnd))result.infection=live.infection;
  return result;
 }
 function alert(key,level,title,body){return {key:key,level:level,title:title,body:body}}
@@ -618,6 +618,7 @@ async function loadAi(){
  render();
 }
 function init(){
+ window.addEventListener('healthhub:infection-updated',function(){var p=el(PAGE);if(p&&p.classList.contains('on'))render();});
  styles();ensurePage();ensureStrip();
  // Delegation survives a Home DOM replacement; a direct per-element listener does not.
  document.addEventListener('click',function(e){

@@ -41,9 +41,9 @@ function style(){
  document.head.appendChild(s);
 }
 function row(x){
- var l=levels[x.level]||levels.unknown;
+ var stale=x.stale===true||(x.periodEnd&&old(x))||(!x.periodEnd&&old(current));var l=stale?levels.unknown:(levels[x.level]||levels.unknown);
  return '<div class="iw310Row"><div class="iw310RowTop"><span class="iw310Mark" aria-label="'+esc(l[1])+'">'+l[0]+'</span>'+
- '<div class="iw310RowText"><b>'+esc(x.name)+'</b><em>'+esc(x.label)+'</em></div>'+
+ '<div class="iw310RowText"><b>'+esc(x.name)+'</b><em>'+esc(stale?'Elavult · '+(x.sourceWeek||current.sourceWeek):x.label+(x.sourceWeek?' · '+x.sourceWeek:''))+'</em></div>'+
  '<span class="iw310Scope">'+esc(x.scope)+'</span></div>'+
  '<p>'+esc(x.summary)+'</p><details><summary>Részletek</summary>'+esc(x.detail)+'</details></div>';
 }
@@ -54,12 +54,12 @@ function html(){
  '<div class="iw310Sub">'+esc(d.geography)+' · Forrásadat: NNGYK · '+esc(d.sourceWeek)+' ('+date(d.periodStart)+'–'+date(d.periodEnd)+')</div></div>'+
  '<button class="iw310Update" type="button" title="A HealthHubban eltárolt hivatalos forrásadat újraellenőrzése">Frissítés ↻</button></div>'+
  (old(d)?'<div class="iw310Stale">⏳ A forrásadat több mint 3 hetes. Nem tekinthető aktuális helyzetértékelésnek; új NNGYK-jelentés szükséges.</div>':'')+
- '<div class="iw310Notice">🟡 '+esc(d.overall.label)+'<small>'+esc(d.overall.description)+'</small></div>'+
+ '<div class="iw310Notice">🟡 '+esc(old(d)?'ELAVULT JELENTÉS':d.overall.label)+'<small>'+esc(d.overall.description)+'</small></div>'+
  '<div class="iw310Rows">'+d.items.map(row).join('')+'</div>'+
  '<div class="iw310Foot">'+esc(d.methodology)+'<br>'+
  '<a target="_blank" rel="noopener noreferrer" href="'+esc(s.respiratory)+'">Légúti jelentés ↗</a>'+
  '<a target="_blank" rel="noopener noreferrer" href="'+esc(s.weekly)+'">Fertőző betegségek ↗</a>'+
- '<a target="_blank" rel="noopener noreferrer" href="'+esc(s.weeklyPdf)+'">Heti PDF ↗</a>'+
+ '<a target="_blank" rel="noopener noreferrer" href="'+esc(s.weeklyPdf||s.weekly)+'">Heti PDF ↗</a>'+ (s.wastewater?'<a target="_blank" rel="noopener noreferrer" href="'+esc(s.wastewater)+'">Szennyvíz ↗</a>':'')+
  '<br>Adatok ellenőrizve: '+esc(d.reviewedOn)+' · A frissítés a HealthHub publikált adatkészletét olvassa újra; új NNGYK-adat csak adatfrissítés után jelenik meg.</div>';
 }
 function repaint(){
@@ -93,7 +93,7 @@ function refresh(force){
   if(!valid(x))throw Error('Hibás forrásadat');
   current=x;lastFetch=Date.now();
   try{localStorage.setItem(CACHE,JSON.stringify(x))}catch(e){}
-  repaint();return x;
+  repaint();window.dispatchEvent(new CustomEvent('healthhub:infection-updated'));return x;
  }).catch(function(e){
   if(!current){
    var c=document.getElementById(ID);
