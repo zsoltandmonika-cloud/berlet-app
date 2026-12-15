@@ -288,3 +288,13 @@ html:has(#hhDailyHealth312.page.on #dh5ProfileSwitch) #hhDailyHealth312 #hhProfi
 #hhDailyHealth312[data-dh360-profile] .dh5ReportHead h2{white-space:nowrap!important}
 @media(min-width:650px){html #hhDailyHealth312[data-dh360-profile] .dh312Top{grid-template-columns:116px minmax(0,1fr) 120px!important}html #hhDailyHealth312[data-dh360-profile] .dh312Top .dh312Back{max-width:96px!important}html #hhDailyHealth312[data-dh360-profile] .dh312Top .dh312Back span{font-size:13px!important}}
 @media(max-width:365px){html #hhDailyHealth312[data-dh360-profile] .dh312Top{grid-template-columns:65px minmax(0,1fr) 72px!important}html #hhDailyHealth312[data-dh360-profile] .dh312Top h1{font-size:clamp(15px,4.7vw,18px)!important}}
+
+/* v13: date under title, remove separate source ribbon; keep the canonical palette and taskbar. */
+html #hhDailyHealth312[data-dh360-profile] .dh312Top h1 .dh5HeaderDate{
+ display:block!important;color:#9bd5b6!important;font:600 clamp(9px,2.7vw,12px)/1.2 system-ui,sans-serif!important;
+ letter-spacing:0!important;text-transform:none!important;white-space:nowrap!important;margin:4px 0 0!important;text-shadow:0 0 5px #9bd5b633!important;
+}
+html #hhDailyHealth312[data-dh360-profile] .dh312Top{padding-bottom:4px!important}
+html #hhDailyHealth312[data-dh360-profile] .dh312Body{padding-top:2px!important}
+@media(min-width:650px){html #hhDailyHealth312[data-dh360-profile] .dh312Top h1 .dh5HeaderDate{font-size:14px!important}}
+@media(max-width:365px){html #hhDailyHealth312[data-dh360-profile] .dh312Top h1 .dh5HeaderDate{font-size:9px!important}}

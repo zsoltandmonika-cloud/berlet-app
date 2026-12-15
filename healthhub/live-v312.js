@@ -158,15 +158,20 @@ function styles(){
  '@media(max-width:380px){#'+PAGE+' .dh312Top h1{font-size:17px;left:55%}}';
  document.head.appendChild(n);
 }
+function dh13DateLabel(date){
+ var parts=new Intl.DateTimeFormat('hu-HU',{timeZone:'Europe/Budapest',year:'numeric',month:'numeric',day:'numeric',weekday:'long'}).formatToParts(date);
+ var get=function(k){return (parts.find(function(a){return a.type===k})||{}).value||''};
+ var months=['jan.','febr.','márc.','ápr.','máj.','jún.','júl.','aug.','szept.','okt.','nov.','dec.'],weekday=get('weekday');
+ return get('year')+'. '+months[Number(get('month'))-1]+' '+Number(get('day'))+'. '+weekday.charAt(0).toLocaleUpperCase('hu-HU')+weekday.slice(1);
+}
 function ensurePage(){
  var page=el(PAGE);if(page)return page;
  var app=document.querySelector('.app')||document.body;
  page=document.createElement('section');page.id=PAGE;page.className='page';
- page.innerHTML='<div class="dh312Top"><button class="dh312Back" type="button" aria-label="HealthHub – vissza a főoldalra"><svg viewBox="0 0 40 30" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 24C10 22 5 17 3 9c8 0 14 4 17 15Zm0 0C30 22 35 17 37 9c-8 0-14 4-17 15ZM20 24C11 15 15 6 20 2c5 4 9 13 0 22ZM11 26c5 2 13 2 18 0"/></svg><span>HealthHub</span></button><h1>Daily Health 360°<span>EXECUTIVE HEALTH DASHBOARD</span></h1><button type="button" class="dh5ProfileChip" id="dh5ProfileSwitch" aria-label="Profilváltás"><span class="dh5ProfileMonogram" aria-hidden="true" id="dh5ProfileInitial">–</span><span><b id="dh5ProfileName">Profil</b><small>Profilváltás ⇄</small></span></button></div><div class="dh312Subline"><span class="dh5Date"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 2v6m10-6v6M3 10h18m-14 4h3m4 0h3m-10 4h3"/></svg><span id="dh5DateText">–</span></span><button id="dh5TopRefresh" type="button" aria-label="Környezeti adatok frissítése"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 8A8 8 0 0 0 5 7L3 10m0-6v6h6m-5 6a8 8 0 0 0 15 1l2-3m0 6v-6h-6"/></svg><span id="dh5SourceTime">Helyi források</span></button></div><div class="dh312Body"><div id="dh312Content" class="dh312Card"><p>Adatok betöltése…</p></div></div>';
+ page.innerHTML='<div class="dh312Top"><button class="dh312Back" type="button" aria-label="HealthHub – vissza a főoldalra"><svg viewBox="0 0 40 30" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 24C10 22 5 17 3 9c8 0 14 4 17 15Zm0 0C30 22 35 17 37 9c-8 0-14 4-17 15ZM20 24C11 15 15 6 20 2c5 4 9 13 0 22ZM11 26c5 2 13 2 18 0"/></svg><span>HealthHub</span></button><h1>Daily Health 360°<span id="dh5DateText" class="dh5HeaderDate">–</span></h1><button type="button" class="dh5ProfileChip" id="dh5ProfileSwitch" aria-label="Profilváltás"><span class="dh5ProfileMonogram" aria-hidden="true" id="dh5ProfileInitial">–</span><span><b id="dh5ProfileName">Profil</b><small>Profilváltás ⇄</small></span></button></div><div class="dh312Body"><div id="dh312Content" class="dh312Card"><p>Adatok betöltése…</p></div></div>';
  app.appendChild(page);
  page.querySelector('.dh312Back').addEventListener('click',function(){if(typeof window.show==='function')window.show('home')});
  page.querySelector('#dh5ProfileSwitch').addEventListener('click',dh12SwitchProfile);
- page.querySelector('#dh5TopRefresh').addEventListener('click',function(){var b=el('dh312Refresh');if(b&&!b.disabled)b.click()});
  return page;
 }
 /* Use the established HealthHub profile controller; never change storage directly.
@@ -516,7 +521,7 @@ async function dh2Refresh(){
 function render(){
  ensureStrip();var page=ensurePage(),box=el('dh312Content');if(!box)return;
  var x=context(),warn=interpret(x),p=prefs();
- var owner=dh2Profile(),previousOwner=page.dataset.dh360Profile,opened=previousOwner===owner?Array.from(box.querySelectorAll('details.dh5Disclosure[open]')).map(function(n){return n.id}):[];page.dataset.dh360Profile=owner||'none';var pname=owner==='monika'?'Mónika':owner==='zsolt'?'Zsolt':'Profil';var dn=el('dh5ProfileName'),di=el('dh5ProfileInitial'),dd=el('dh5DateText'),dt=el('dh5SourceTime');if(dn)dn.textContent=pname;if(di)di.textContent=owner?pname[0]:'–';var sw=el('dh5ProfileSwitch');if(sw){var target=owner==='monika'?'Zsolt':'Mónika';sw.setAttribute('aria-label','Profilváltás '+target+' profiljára');sw.title='Váltás: '+target;}if(dd)dd.textContent=new Intl.DateTimeFormat('hu-HU',{timeZone:'Europe/Budapest',year:'numeric',month:'short',day:'numeric',weekday:'short'}).format(new Date());var sourceMs=Date.parse(x.generatedAt||'');if(dt){dt.textContent=Number.isFinite(sourceMs)?'Riport: '+new Intl.DateTimeFormat('hu-HU',{timeZone:'Europe/Budapest',hour:'2-digit',minute:'2-digit'}).format(new Date(sourceMs)):'Helyi források';dt.title=Number.isFinite(sourceMs)?'Környezeti pillanatkép készítési ideje, nem az összes szenzor utolsó szinkronja.':'A riport készítési ideje nem ismert.'}
+ var owner=dh2Profile(),previousOwner=page.dataset.dh360Profile,opened=previousOwner===owner?Array.from(box.querySelectorAll('details.dh5Disclosure[open]')).map(function(n){return n.id}):[];page.dataset.dh360Profile=owner||'none';var pname=owner==='monika'?'Mónika':owner==='zsolt'?'Zsolt':'Profil';var dn=el('dh5ProfileName'),di=el('dh5ProfileInitial'),dd=el('dh5DateText');if(dn)dn.textContent=pname;if(di)di.textContent=owner?pname[0]:'–';var sw=el('dh5ProfileSwitch');if(sw){var target=owner==='monika'?'Zsolt':'Mónika';sw.setAttribute('aria-label','Profilváltás '+target+' profiljára');sw.title='Váltás: '+target;}if(dd)dd.textContent=dh13DateLabel(new Date());
  var available=!!(x.weather.available||x.air.available||(x.infection.available&&!x.infection.stale));
  archive(x,warn);
  var pRows=personalHtml(warn,x);
