@@ -81,19 +81,24 @@ body:has(#recovery:not([hidden])) #composer{display:none}
 <path d="M5 10.5a7 7 0 0 0 14 0M12 18v4M8.8 22h6.4" stroke="url(#roseMic)" stroke-width="1.8" fill="none" stroke-linecap="round"/>
 <path d="M8.3 6h2.3m-2.3 3h2.3M16 6h-2.4M16 9h-2.4" stroke="#743f3c" opacity=".65" stroke-width=".9"/></svg></button></div><div class="row"><button id="ask" disabled>Kérdezd Lénát</button></div></form><small id="msg" role="status"></small><a id="go" target="_blank" rel="noopener noreferrer">Folytatás Lénával ↗</a>
 <small id="note" role="status">Az összefoglalót a vágólapra másolom. A megnyíló ChatGPT-projektben illeszd be, majd indítsd el a hangmódot.</small>
-<details id="panel"><summary>Átadás ellenőrzése és szerkesztése</summary><textarea id="brief" rows="6" aria-label="Átadás"></textarea><button type="button" id="copy">Másolás</button></details></div></section></main><div id="usage" hidden role="meter" aria-label="Becsült fennmaradó keret" aria-valuemin="0" aria-valuemax="100"><i></i></div><script src="../../healthhub/central-vault/config.js?v=972-family-publishable"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.2/dist/umd/supabase.min.js"></script><script>const pics={};const rules={fitness:/kaloria|edzes|feherje|fitnes|tapanyag/,medical:/orvos|beteg|tunet|laz|gyogyszer/,explorer:/utaz|kirandul|nyaral|uti cel|latnival|repulo/,justice:/jog|szerzodes|ugyved/,guard:/vedelem|biztonsag|orzes/,capital:/penzugy|befektet|reszveny|tozsde/,intelligence:/felderit|hirszerez|hirszerz|informacioelemz/,icon:/stilus|divat|oltoz/,chef:/fozz|fozes|recept|kolbasz|csili|vacsora/,luxury:/luxus|premium|exkluziv/};let current='luxury';const label=k=>k==='fitness'?'Health-Fitness':k==='justice'?'Justice, Legal Adviser':k[0].toUpperCase()+k.slice(1);let sequence=0;
+<details id="panel"><summary>Átadás ellenőrzése és szerkesztése</summary><textarea id="brief" rows="6" aria-label="Átadás"></textarea><button type="button" id="copy">Másolás</button></details></div></section></main><div id="usage" hidden role="meter" aria-label="Becsült fennmaradó keret" aria-valuemin="0" aria-valuemax="100"><i></i></div><script src="../../healthhub/central-vault/config.js?v=972-family-publishable"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.2/dist/umd/supabase.min.js"></script><script>const pics={};const rules={accounting:/\bafa\b|konyvel|szamvitel|kontir|adozas|adobevallas|adokotelez|adoalap|fokonyv|merleg|eredmenykimutatas|idoszaki zaras|evvegi zaras|beszamolo|ertekcsokken|elhatárol|elhatarol|devizas szaml|arfolyamkulonb|forditott ado|ingatlan.*szamvit|\btao\b|\bhipa\b|\bifrs\b|\bnav\b|szamlatukor/,fitness:/kaloria|edzes|feherje|fitnes|tapanyag/,medical:/orvos|beteg|tunet|laz|gyogyszer/,explorer:/utaz|kirandul|nyaral|uti cel|latnival|repulo/,justice:/jog|szerzodes|ugyved/,guard:/vedelem|biztonsag|orzes/,capital:/penzugy|befektet|reszveny|tozsde/,intelligence:/felderit|hirszerez|hirszerz|informacioelemz/,icon:/stilus|divat|oltoz/,chef:/fozz|fozes|recept|kolbasz|csili|vacsora/,luxury:/luxus|premium|exkluziv/};let current='luxury';const label=k=>k==='accounting'?'Accounting Expert':k==='fitness'?'Health-Fitness':k==='justice'?'Justice, Legal Adviser':k[0].toUpperCase()+k.slice(1);let sequence=0;
 // Seasonal visual only; keep original Luxury portrait and topic state intact.
 const christmasPortrait='rebel-lena-christmas-2026.webp';
+const accountingPortrait='rebel-lena-accounting-expert.webp';
+const normalizeTopic=q=>q.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const detectTopic=q=>Object.keys(rules).find(k=>rules[k].test(normalizeTopic(q)));
+const accountingInstruction='Számviteli és adózási szakmai kontrollpartnerként válaszolj magyarul, senior szinten, különösen a magyar számvitel, áfa és ingatlanszámvitel területén. Add meg a konkrét T/K tételeket, ha alkalmazható. Különítsd el a tényeket, feltételezéseket és kockázatokat. Hatályos NAV/NJT forrást és pontos jogszabályhelyet csak ellenőrzés esetén állíts biztosként; ellenkező esetben jelezd, hogy ellenőrizendő. Ne találj ki hivatkozást. Vedd figyelembe az ügylet dátumát és a vállalati számviteli politikát; ne állítsd, hogy regisztrált szakember vagy.';
+
 function isChristmasSeason(now=new Date()){
  const d=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Budapest',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
  return d>='2026-12-14'&&d<='2027-01-06';
 }
-function show(k){if(!pics[k]){current=k;return}
+function show(k){if(!pics[k]&&k!=='accounting'){current=k;return}
  const titleText=document.getElementById('titleText'),host=document.querySelector('#portraits'),first=host.firstElementChild;
  if(first.hasAttribute('src')&&current===k)return;
  const ticket=++sequence;current=k;titleText.textContent='Léna – Rebel '+label(k);document.getElementById('mobileTitle').textContent=titleText.textContent;
  for(const el of [titleText,$('mobileTitle')])galleryTitle(el,k==='luxury');
- const url=k==='luxury'&&isChristmasSeason()?christmasPortrait:'data:image/webp;base64,'+pics[k];
+ const url=k==='accounting'?accountingPortrait:k==='luxury'&&isChristmasSeason()?christmasPortrait:'data:image/webp;base64,'+pics[k];
  if(!first.hasAttribute('src')||matchMedia('(prefers-reduced-motion: reduce)').matches){
  first.src=url;first.alt=titleText.textContent;first.style.opacity='1';host.replaceChildren(first);return}
  const next=new Image();next.alt=titleText.textContent;next.src=url;next.style.opacity='0';
@@ -127,7 +132,7 @@ function refresh(){
 brief.oninput=()=>{edited=true;$('note').textContent='A szerkesztett szöveget másolom. Új kérdés esetén kézzel frissítsd az átadást.'};
 draft.oninput=()=>{
  const q=draft.value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
- show(Object.keys(rules).find(k=>rules[k].test(q))||turns.at(-1)?.topic||'luxury');refresh()
+ show(detectTopic(q)||turns.at(-1)?.topic||'luxury');refresh()
 };
 const msg=t=>$('msg').textContent=t;
 let ready=false;
@@ -232,15 +237,18 @@ form.onsubmit=async e=>{
  window.speechSynthesis?.cancel();
  try{
  const plan=familyPlan(q,turns.at(-1)?.plan);
+ const selectedTopic=detectTopic(q)||turns.at(-1)?.topic;
+ const accountingMode=!plan&&selectedTopic==='accounting';
  let d;
  if(plan)d=await familyAnswer(plan);
  else{
- const r=await request('/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q,history:turns.filter(t=>!t.plan).slice(-2).map(t=>[t.question,t.answer])})});
+ const r=await request('/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:accountingMode?q+'\n\n'+accountingInstruction:q,history:turns.filter(t=>!t.plan).slice(-2).map(t=>[t.question,t.answer])})});
  d=await r.json();status(d);if(!d.answer)throw Error(d.error||'Nem érkezett válasz.');
  }
  if(turns.length){const p=document.createElement('p');p.textContent='Léna · '+turns.at(-1).answer;log.append(p)}
  const p=document.createElement('p');p.className='question';p.textContent=q;log.append(p);log.scrollTop=log.scrollHeight;
- turns.push({plan,question:q,answer:d.answer,topic:d.topic});show(d.topic);
+ const responseTopic=accountingMode?'accounting':d.topic;
+ turns.push({plan,question:q,answer:d.answer,topic:responseTopic});show(responseTopic);
  $('currentQuestion').textContent=q;$('latest').hidden=$('clear').hidden=false;$('latest').querySelector('span').textContent=d.answer;$('latest').scrollTop=0;
  $('speak').hidden=!window.speechSynthesis;draft.value='';refresh();showReply();answerCue();msg(edited?'Az átadást korábban szerkesztetted. A friss választ kézzel adhatod hozzá.':'');
  }catch(err){msg(err.message+' A kérdésed megmaradt.')}
@@ -304,7 +312,24 @@ function galleryTitle(el,active){
 }
 function startGallery(){
  if(current!=='luxury'||busy||recognizer||$('gallery'))return;
- const order='christmas luxury chef explorer icon fitness medical justice guard capital intelligence'.split(' ');
+ const order='christmas luxury chef explorer icon fitness medical justice guard capital intelligence accounting'.split(' ');
+ const slideSeconds=4;
+ // The existing edited music ducks at 55 s. Remove only the 7 s surplus from its middle,
+ // with a short crossfade; preserve its original introduction, tempo and video ending.
+ const musicCut=Math.max(0,55-order.length*slideSeconds);
+ function fitMusic(buffer){
+  if(!musicCut||buffer.duration<55||!audioCtx)return buffer;
+  const rate=buffer.sampleRate,cut=Math.round(musicCut*rate),at=Math.round(32*rate),blend=Math.round(.18*rate);
+  if(at+cut+blend>=buffer.length)return buffer;
+  const out=audioCtx.createBuffer(buffer.numberOfChannels,buffer.length-cut,rate);
+  for(let ch=0;ch<buffer.numberOfChannels;ch++){
+   const src=buffer.getChannelData(ch),dst=out.getChannelData(ch);
+   dst.set(src.subarray(0,at));
+   for(let j=0;j<blend;j++){const t=j/Math.max(1,blend-1);dst[at+j]=src[at+j]*(1-t)+src[at+cut+j]*t;}
+   dst.set(src.subarray(at+cut+blend),at+blend);
+  }
+  return out;
+ }
  const layer=document.createElement('dialog'),caption=document.createElement('span'),film=document.createElement('video');
  const ctrl=new AbortController(),{signal}=ctrl;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -343,7 +368,7 @@ function startGallery(){
  function preload(key){
   const img=new Image();
   img.alt=key==='christmas'?'Léna – Rebel Christmas Edition 2026':'Léna – Rebel '+label(key);
-  img.src=key==='christmas'?christmasPortrait:'data:image/webp;base64,'+pics[key];
+  img.src=key==='christmas'?christmasPortrait:key==='accounting'?accountingPortrait:'data:image/webp;base64,'+pics[key];
   return img.decode().then(()=>img);
  }
  function videoReady(){
@@ -388,7 +413,7 @@ function startGallery(){
   if(i===order.length)return finale();
   const img=slides[i];
   caption.textContent=img.alt;reveal(img,i?2000:450);
-  timer=setTimeout(()=>slide(i+1),Math.max(0,(epoch+(i+1)*5-clock())*1000));
+  timer=setTimeout(()=>slide(i+1),Math.max(0,(epoch+(i+1)*slideSeconds-clock())*1000));
  }
  async function begin(){
   try{
@@ -403,7 +428,7 @@ function startGallery(){
      if(signal.aborted)return;
      if(audioCtx.state==='running'){
       const source=audioCtx.createBufferSource(),gain=audioCtx.createGain();
-      source.buffer=buffer;gain.gain.value=1;source.connect(gain);gain.connect(audioCtx.destination);
+      source.buffer=fitMusic(buffer);gain.gain.value=1;source.connect(gain);gain.connect(audioCtx.destination);
       epoch=audioCtx.currentTime;source.start(epoch,0);musicSource=source;musicGain=gain;
      }
     }catch{musicSource=null;musicGain=null}
