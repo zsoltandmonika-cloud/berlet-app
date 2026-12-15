@@ -429,3 +429,16 @@ html[data-sh9-unified-nav="on"] #hhDailyHealth312[data-dh360-profile] .dh312Body
 #hhDailyHealth312[data-dh360-profile] .dh5Main:not(:has(>:is(#dh5Evidence,#dh5Environment)[open]))>:is(#dh5Evidence,#dh5Environment)>summary{
  height:100%;min-height:44px!important;
 }
+
+/* V19.3: frameless HealthHub brand button; retain existing hit area and navigation. */
+html #hhDailyHealth312[data-dh360-profile] .dh312Top .dh312Back{
+ background:transparent!important;background-image:none!important;
+ border:0!important;box-shadow:none!important;
+}
+html #hhDailyHealth312[data-dh360-profile] .dh312Top .dh312Back svg{
+ width:38px!important;height:28px!important;
+ filter:drop-shadow(0 0 2px var(--dh5-standard-glow))!important;
+}
+html #hhDailyHealth312[data-dh360-profile] .dh312Top .dh312Back:focus-visible{
+ outline:2px solid var(--dh5-light)!important;outline-offset:1px!important;
+}
