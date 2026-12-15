@@ -55,23 +55,27 @@ function getEnabled(profile){
  .map(function(a){return {id:a.id,title:a.title,triggers:a.triggers||[],note:String(r.items[a.id].note||'').slice(0,280)}});
 }
 function safeWarnList(warnings){return Array.isArray(warnings)?warnings.filter(function(x){return x&&Object.prototype.hasOwnProperty.call(TRIGGERS,x.key)}):[]}
-function personal(warnings){
+function personal(warnings,context,active){
+ if(arguments.length>=3&&!['monika','zsolt'].includes(active))return '<p>Válassz személyes profilt.</p>';
  var w=safeWarnList(warnings),res=[],old=legacy(),names=[['m','Mónika'],['z','Zsolt']];
  names.forEach(function(n){
+  if(active&&n[0]!== (active==='monika'?'m':'z'))return;
   var items=getEnabled(n[0]),hits=items.filter(function(a){return a.triggers.some(function(k){return w.some(function(b){return b.key===k})})});
   if(hits.length){
    res.push('<p class="hhDailyAdvice582 hhDailyAdvice582--'+(n[0]==='m'?'monika':'zsolt')+'"><b>💚 '+n[1]+' · bekapcsolt környezeti figyelő:</b> '+esc(hits.slice(0,5).map(function(x){return x.title}).join('; '))+'. A mai jelzések mellett érdemes az ismert tüneteket, az előírt tervet és a méréseket figyelni. Ez nem egyéni kockázatbecslés.</p>');
   }
  });
- if(old.allergy&&w.some(function(x){return x.key==='pollen'}))res.push('<p class="hhDailyAdvice582 hhDailyAdvice582--monika">🌿 <b>Mónika:</b> magas pollennél ellenőrizd a korábban előírt allergiás rutinodat'+(old.allergyName?', illetve a '+esc(String(old.allergyName).slice(0,60))+' elérhetőségét':'')+'.</p>');
- if(old.headache&&w.some(function(x){return x.key==='pressure'}))res.push('<p class="hhDailyAdvice582 hhDailyAdvice582--zsolt">🌀 <b>Zsolt:</b> légnyomásváltozáskor szükség esetén rögzítsd a fejfájást a Tünetnaplóban; az időjárás nem bizonyított kizárólagos ok.</p>');
+ if((!active||active==='monika')&&old.allergy&&w.some(function(x){return x.key==='pollen'}))res.push('<p class="hhDailyAdvice582 hhDailyAdvice582--monika">🌿 <b>Mónika:</b> magas pollennél ellenőrizd a korábban előírt allergiás rutinodat'+(old.allergyName?', illetve a '+esc(String(old.allergyName).slice(0,60))+' elérhetőségét':'')+'.</p>');
+ if((!active||active==='zsolt')&&old.headache&&w.some(function(x){return x.key==='pressure'}))res.push('<p class="hhDailyAdvice582 hhDailyAdvice582--zsolt">🌀 <b>Zsolt:</b> légnyomásváltozáskor szükség esetén rögzítsd a fejfájást a Tünetnaplóban; az időjárás nem bizonyított kizárólagos ok.</p>');
  if(w.some(function(x){return x.key==='heat'}))res.push('<p>🌡️ Hőségben az előírt gyógyszer- és folyadékrendet ne módosítsátok önállóan. Szívbetegséggel egyéni tanács szükséges.</p>');
  if(!res.length)return '<p>Jelenleg nincs a választott tényezőkhöz kapcsolódó személyes jelzés. Ez nem zár ki egészségügyi kockázatot. A ⚙️ gombbal külön választhatjátok ki a figyelendő problémákat.</p>';
  return res.join('');
 }
-function promptContext(){
+function promptContext(active){
+ if(arguments.length&&!['monika','zsolt'].includes(active))return '';
  var settings=decode(),out=[];
  [['m','Mónika'],['z','Zsolt']].forEach(function(pair){
+  if(active&&pair[0]!== (active==='monika'?'m':'z'))return;
   var p=record(settings,pair[0]);if(!p.aiOptIn)return;
   var a=getEnabled(pair[0]);if(!a.length)return;
   out.push(pair[1]+': '+a.map(function(i){return i.title+(i.note?' (egyéni megjegyzés: '+i.note+')':'')}).join('; '));

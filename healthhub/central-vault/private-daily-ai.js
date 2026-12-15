@@ -5,7 +5,8 @@ var API=window.HH_DAILY_HEALTH_SYNC_V319;
 
 var host=null,rows=[],loadedDay='',lastLoad=0,busy=false,error='',notice='',hasMore=false;
 var archiveSelection={monika:null,zsolt:null},autoRunning=false,autoAttempted={};
-var PAGE=50;
+var PAGE=50,loadedProfile='',loadEpoch=0;
+function activeProfile(){var p=localStorage.getItem('hh-profile');return p==='m'?'monika':p==='z'?'zsolt':null}
 function api(){return window.HH_DAILY_HEALTH_SYNC_V319}
 function day(){return new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Budapest',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())}
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -61,24 +62,27 @@ function paint(){
  host.innerHTML='<div class="hhpai-panel"><p class="hhpai-muted">🔒 Automatikusan készülő privát jelentések. Mónika és Zsolt előzményei külön, jogosultságvédett tárhelyen maradnak. A figyelési témák önmagukban nem diagnózisok.</p>'+
  (error?'<p class="hhpai-error" role="alert">⚠️ '+esc(error)+'</p>':'')+
  (notice?'<p class="hhpai-muted" role="status">'+esc(notice)+'</p>':'')+
- panel('monika')+panel('zsolt')+
+ (activeProfile()?panel(activeProfile()):'<p>Válassz személyes profilt.</p>')+
  '<div class="hhpai-controls"><button type="button" data-hhpai-refresh="1" '+(busy?'disabled':'')+'>🔄 Jelentések frissítése</button>'+
  (hasMore?'<button type="button" data-hhpai-more="1" '+(busy?'disabled':'')+'>📚 Régebbi jelentések betöltése</button>':'')+'</div>'+
  (busy||autoRunning?'<p class="hhpai-muted">⏳ Privát jelentések ellenőrzése folyamatban…</p>':'')+
  '</div>';
 }
-function reportsUrl(offset){
+function reportsUrl(offset,profile){
  return '/rest/v1/hh_daily_health_ai_reports?select=profile_key,report_date,generated_at,report'+
- '&status=eq.ready&order=report_date.desc,profile_key.asc&limit='+(PAGE+1)+'&offset='+offset;
+ '&profile_key=eq.'+encodeURIComponent(profile)+'&status=eq.ready&order=report_date.desc,profile_key.asc&limit='+(PAGE+1)+'&offset='+offset;
 }
 async function load(force,older){
- if(!signed()){rows=[];loadedDay='';paint();return}
+ var profile=activeProfile();
+ if(!signed()||!profile){rows=[];loadedDay='';loadedProfile='';paint();return}
  if(busy)return;
- var today=day();
+ if(loadedProfile!==profile){rows=[];loadedDay='';lastLoad=0;loadedProfile=profile;older=false;hasMore=false}
+ var today=day(),epoch=loadEpoch;
  if(!force&&!older&&loadedDay===today&&Date.now()-lastLoad<120000){paint();return}
  busy=true;error='';paint();
  try{
-  var offset=older?rows.length:0,data=await api().request(reportsUrl(offset));
+  var offset=older?rows.length:0,data=await api().request(reportsUrl(offset,profile));
+  if(epoch!==loadEpoch||profile!==activeProfile())return;
   if(!Array.isArray(data))throw new Error('A privát archívum nem válaszolt');
   hasMore=data.length>PAGE;
   if(older)rows=rows.concat(data.slice(0,PAGE));
@@ -86,7 +90,7 @@ async function load(force,older){
   lastLoad=Date.now();loadedDay=today;
   if(!older&&!autoRunning)void autoGenerate(today);
  }catch(e){error=e.message||'A privát előzmények átmenetileg nem érhetők el.'}
- finally{busy=false;paint()}
+ finally{busy=false;paint();if(signed()&&activeProfile()&&loadedProfile!==activeProfile())void load(true,false)}
 }
 async function readyPublic(today){
  try{
@@ -110,7 +114,8 @@ function noteAttempt(key,on){
 }
 async function autoGenerate(today){
  if(autoRunning||!signed()||today!==day())return;
- var eligible=['monika','zsolt'].filter(function(k){
+ var eligible=[activeProfile()].filter(function(k){
+  if(!k)return false;
   return consent(k)&&!reportRows(k).some(function(r){return r.report_date===today})&&!attemptedRecently(today+':'+k);
  });
  if(!eligible.length)return;
@@ -179,7 +184,8 @@ function mount(target){
  paint();void load(false,false);
 }
 window.HH_PRIVATE_DAILY_AI_V321={mount:mount,refresh:function(){return load(true,false)}};
-window.addEventListener('healthhub:central-auth-changed',function(){loadedDay='';lastLoad=0;rows=[];archiveSelection={monika:null,zsolt:null};void load(true,false)});
+window.addEventListener('healthhub:central-auth-changed',function(){loadEpoch++;loadedDay='';loadedProfile='';lastLoad=0;rows=[];archiveSelection={monika:null,zsolt:null};void load(true,false)});
+window.addEventListener('healthhub:profile-changed',function(){loadEpoch++;loadedDay='';loadedProfile='';lastLoad=0;rows=[];paint();void load(true,false)});
 setTimeout(function(){if(window.HH_DAILY_HEALTH_V312&&window.HH_DAILY_HEALTH_V312.render)window.HH_DAILY_HEALTH_V312.render()},0);
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&host&&host.isConnected&&signed()&&Date.now()-lastLoad>300000)void load(true,false)});
 setInterval(function(){if(document.visibilityState==='visible'&&host&&host.isConnected&&signed()&&Date.now()-lastLoad>300000)void load(true,false)},60000);
