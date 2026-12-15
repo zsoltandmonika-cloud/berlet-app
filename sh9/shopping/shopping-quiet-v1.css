@@ -1,0 +1,52 @@
+/* Shopping only. Reuse Golden Standard V23 profile colours and the existing hero and dock. */
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="household"][data-ql-household-page] {
+ --shop-edge:color-mix(in srgb,var(--ql-primary) 54%,transparent);
+ --shop-deep:color-mix(in srgb,var(--ql-bg) 56%,#09090e);
+ --shop-well:linear-gradient(165deg,color-mix(in srgb,var(--ql-surface) 38%,var(--shop-deep)),var(--shop-deep));
+ --shop-rim:inset 0 1px 1px #fff3,inset 0 -2px 6px #0004,0 3px 8px #0003;
+ --shop-active:linear-gradient(170deg,var(--ql-highlight),var(--ql-primary) 55%,var(--ql-edge));
+ accent-color:var(--ql-primary);
+ & body :is(.app,.shell,main[data-batch-role="shell"]) {
+  background:radial-gradient(ellipse 96% 450px at 12% 0%,color-mix(in srgb,var(--ql-surface) 63%,transparent),transparent),linear-gradient(160deg,var(--ql-bg),var(--shop-deep) 780px) fixed!important;
+  min-height:100dvh;
+ }
+ & body :is(.panel,.shopping-board,.favorites-board,.search-card,.qty-panel,.dialog,.shop-connect,.workspace,.quick-panel,.login),
+ &[data-ql-household-page="store-manager"] .hero {
+  background:var(--ql-glass)!important;border-color:var(--shop-edge)!important;box-shadow:var(--ql-shadow)!important;color:var(--ql-text)!important;
+ }
+ & body :is(.store-row,.cat-list label,.product,.favorite-row,.suggestion,.category-progress,.shop,.basket-price-status,.basket-empty,.basket-candidate-zone,.empty,.count,.sho-store,.sho-product,.item,.summary,.qty-stepper input,.form input:not([type=checkbox]),.field input,.field select,select#shoCatalogSort,.search-inner,.status:not(.error):not(.ok)) {
+  background:var(--shop-well)!important;border-color:var(--shop-edge)!important;box-shadow:var(--shop-rim)!important;color:var(--ql-text)!important;
+ }
+ & body :is(.header a,.basket-modes button,.smart-switch-tabs a,.round,.qty-modes button,.qty-stepper button,.qty-close,.quantity-pill,.favorite-readd,.store-row button,.sho-store-actions a,.sho-store-settings,.sho-product-actions a,.basket-candidate-show,.small-btn:not(.danger),.tabs button),
+ &[data-ql-household-page="basket-match"] main>nav a {
+  background:var(--ql-glass)!important;border-color:var(--shop-edge)!important;box-shadow:var(--shop-rim)!important;color:var(--ql-text)!important;
+ }
+ & body :is(.smart-switch-tabs a[aria-current="page"],.basket-modes button[aria-pressed="true"],.qty-modes button.active,.round.active,.cat-list label:has(input:checked),.tabs button.active,.category-progress[aria-pressed="true"],.submit,.primary,.main-add,.sho-product-add,.sho-basket-matrix,.add-inline) {
+  background:var(--shop-active)!important;border-color:var(--ql-highlight)!important;box-shadow:var(--ql-shadow)!important;color:var(--shop-deep)!important;text-shadow:none!important;
+ }
+ & body :is(.smart-switch-tabs a[aria-current="page"] span,.basket-mode-active span,.category-progress[aria-pressed="true"] :is(.category-label,.category-number)){color:inherit!important;text-shadow:none!important}
+ & body :is(.shop-kicker,.eyebrow,.kicker,.heading-title,.count strong,.search-label,.gs-ref-store-heading a,.shop-title,.product-name,.store-row strong,.sho-store-top strong,.shop-cta:not(.count-known)) {color:var(--ql-highlight)!important}
+ & body :is(.hint,.footer-note,.store-row small,.count small,.basket-mode-caption,.sho-store-count,.sho-store-top span,.sho-result-help,.sho-catalog-note,.product-details,.product-meta,.subtle,.basket-price-status p) {color:var(--ql-muted)!important}
+ & body :is(.search-inner input,#searchForm #searchInput){background:transparent!important;color:var(--ql-text)!important;box-shadow:none!important}
+ & body input::placeholder{color:var(--ql-muted)!important;opacity:1}
+ & body :is(.magnifier,.search-inner #voice:not(.voice-on)){color:var(--ql-highlight)!important;background:transparent!important}
+ & body :is(.smart-switch-tabs,.header,.bottom){background:var(--sho-bar-material)!important;border-color:var(--sho-bar-edge)!important}
+ & body .bottom :is(a,button){color:var(--ql-text)!important}
+ & body .bottom .active{color:var(--ql-highlight)!important;text-shadow:0 0 8px var(--ql-primary)!important}
+ & body :is(button,a,input,select):focus-visible{outline:2px solid var(--ql-highlight)!important;outline-offset:2px}
+ & body :is(.search-inner,#searchForm):focus-within{border-color:var(--ql-highlight)!important;box-shadow:0 0 9px var(--shop-edge)!important}
+ & body[data-lp-module="shopping"][data-lp-v2="on"] {
+  & #shoppingUnifiedGlassSheetV54::before{background:var(--ql-glass)!important;box-shadow:var(--shop-rim)!important;border-color:var(--shop-edge)!important}
+  & #shoppingGoldenDockSlotV3 #sh9UnifiedGlassDockV34,
+  & #searchForm.search-bar{background:var(--sho-bar-material)!important;box-shadow:var(--ql-shadow)!important;border-color:var(--sho-bar-edge)!important}
+  & #searchForm.search-bar::before,& #shoppingGoldenDockSlotV3 #sh9UnifiedGlassDockV34::before{background:transparent!important;box-shadow:none!important}
+  & #shoppingGoldenDockSlotV3 #sh9UnifiedGlassDockV34 [data-sh9-dock-cell],
+  & #searchForm.search-bar button{color:var(--ql-highlight)!important;background:transparent!important;border-color:var(--shop-edge)!important}
+  & #searchForm.search-bar button svg{stroke:currentColor!important}
+  & #categoryGrid.categories>.cat{background:var(--shop-well)!important;box-shadow:0 0 0 1px var(--shop-edge),var(--shop-rim)!important;border-color:var(--shop-edge)!important}
+  & #categoryGrid.categories>.cat img{filter:saturate(.89)!important}
+  & #categoryGrid.categories>.cat::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:linear-gradient(155deg,color-mix(in srgb,var(--ql-highlight) 14%,transparent),transparent 42%,color-mix(in srgb,var(--ql-primary) 10%,transparent))!important;box-shadow:inset 0 1px 2px #fff5,inset 0 -1px 3px #0006}
+  & #shoppingUnifiedGlassSheetV54 .gs-ref-shortcut{background:var(--ql-glass)!important;box-shadow:var(--ql-shadow)!important;border-color:var(--sho-card-edge)!important}
+  & #shoppingUnifiedGlassSheetV54 .gs-ref-logo[data-shop]{box-shadow:0 0 0 1px var(--shop-edge),0 3px 6px #0004!important}
+ }
+}
