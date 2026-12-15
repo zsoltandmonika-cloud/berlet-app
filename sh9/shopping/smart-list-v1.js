@@ -631,6 +631,12 @@ $('openFavorites').onclick=()=>switchSmartView('favorites');
 $('openShoppingList').onclick=()=>switchSmartView('shopping');
 $('productSearch').addEventListener('input',()=>{remote=[];queryToken++;suggestions();searchDebounce()});
 $('productSearch').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();void add({name:e.target.value,category:inferCategory(parseEntry(e.target.value).name)})}});
+if(new URLSearchParams(location.search).get('draft')==='offer'){
+ try{
+  const draft=sessionStorage.getItem('sho-list-offer-draft');
+  if(draft){$('productSearch').value=draft.slice(0,100);sessionStorage.removeItem('sho-list-offer-draft')}
+ }catch{}
+}
 $('addTyped').onclick=()=>add({name:$('productSearch').value,category:inferCategory(parseEntry($('productSearch').value).name)});
 $('voice').onclick=startVoice;
 $('qtyClose').onclick=closeQtyEditor;

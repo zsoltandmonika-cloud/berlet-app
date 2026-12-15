@@ -114,5 +114,16 @@ function fromInput(name,urlText,cats){
  if(!normalized(row))throw Error('Hibás boltnév, URL vagy kategória.');
  return row;
 }
-w.SHOP_STORE_REGISTRY_V1=Object.freeze({CATS:[...CATS],BASE,current,readSnapshot,sync,save,fromInput,normalized,merged});
+async function offers(q){
+ const cfg=w.HH_CENTRAL_VAULT;
+ if(!cfg?.enabled)return {status:'unavailable'};
+ const ready=await fetch(cfg.supabaseUrl+'/functions/v1/sho-hu-offers-v1',{cache:'no-store',signal:AbortSignal.timeout(6000)});
+ if(!ready.ok)return {status:'unavailable'};
+ if(!(await ready.json()).configured)return {status:'unconfigured'};
+ let account;
+ try{account=await identity()}catch{return {status:'login'}}
+ const {data,error}=await account.db.functions.invoke('sho-hu-offers-v1',{body:{q}});
+ return error?{status:'unavailable'}:data;
+}
+w.SHOP_STORE_REGISTRY_V1=Object.freeze({offers,CATS:[...CATS],BASE,current,readSnapshot,sync,save,fromInput,normalized,merged});
 })(window);

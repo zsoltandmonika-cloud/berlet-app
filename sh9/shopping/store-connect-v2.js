@@ -185,7 +185,7 @@ function applyResult(data,term){
 }
 async function search(term){
  const q=String(term||"").trim().slice(0,72);
- state.query=q;paintStores();showPanel();
+ state.query=q;paintStores();if(window.shoOffers)void window.shoOffers(q,state.category);if(!window.shoOffers||q.length<3)showPanel();
  const status=$("shoCatalogStatus");
  if(!q){if(status)status.textContent="Írj be egy terméket a felső keresőbe.";state.products=[];paintProducts();return}
  if(state.category&&state.category!=="Élelmiszer"&&!/^[0-9]{8,14}$/.test(q)){
