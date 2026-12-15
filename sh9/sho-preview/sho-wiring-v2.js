@@ -12,7 +12,7 @@ const REAL_ROUTES=Object.freeze({
  'Biztonság':HH+'guardian/',
  'Utazás':SH9+'smart-travel/',
  'Szórakozás':SH9+'entertainment/?entTheme=rose-v2',
- 'Bevásárlás':SH9+'shopping/',
+ 'Bevásárlás':SH9+'shopping/?cart=24c22b7b',
  'Sport':SH9+'sport/',
  // Navigate to the working Golden Standard web pilot; no change to cloud write safeguards.
  'Életmód':SH9+'lifestyle/',
