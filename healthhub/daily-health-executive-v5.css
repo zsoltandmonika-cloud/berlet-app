@@ -310,3 +310,14 @@ html #hhDailyHealth312[data-dh360-profile] .dh312Body{padding-top:2px!important}
 #hhDailyHealth312 .dh17KeyBox{width:100%;display:grid;gap:7px;padding:10px;border:1px solid var(--dh5-edge);border-radius:10px;font-size:12px;line-height:1.45}
 #hhDailyHealth312 .dh17KeyBox p{margin:0}
 #hhDailyHealth312 .dh17KeyBox input{min-width:0;width:100%;box-sizing:border-box;padding:9px;border-radius:8px;color:var(--dh5-ink);background:var(--dh5-bg);border:1px solid var(--dh5-edge)}
+
+/* V18: one continuous editorial report, existing Quiet Luxury palette. */
+#hhDailyHealth312[data-dh360-profile] .dh18Narrative{margin:0!important;white-space:normal!important;line-height:1.6!important;color:var(--dh5-standard-ink)!important}
+#hhDailyHealth312 .dh18Narrative p{margin:0 0 .9em;white-space:pre-line;overflow-wrap:anywhere}
+#hhDailyHealth312 .dh18Narrative p:last-child{margin-bottom:0}
+#hhDailyHealth312 .dh18Narrative .dh18Greeting{font-size:1.15em;font-weight:650;color:var(--dh5-standard-highlight);margin-bottom:.65em}
+#hhDailyHealth312 .dh18Narrative strong{color:var(--dh5-standard-highlight);font-weight:750}
+#hhDailyHealth312 .dh18TextBtn{background:transparent!important;color:var(--dh5-standard-primary)!important;box-shadow:none!important;border:0!important;min-height:26px;padding:3px 4px!important;font-size:11px!important;text-align:left!important;width:auto!important}
+#hhDailyHealth312 .dh18Preferences{margin-top:5px;font-size:11px;color:var(--dh5-standard-muted);border-top:1px solid color-mix(in srgb,var(--dh5-standard-edge) 40%,transparent);padding-top:6px}
+#hhDailyHealth312 .dh18Preferences p{margin:4px 0}
+#hhDailyHealth312 .dh18LiveLink{display:block!important;line-height:1.35!important;margin:6px 0 0!important}

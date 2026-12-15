@@ -402,7 +402,17 @@ function dh4Context(p,c,s,now){
  if(recent&&(wt==null||Date.parse(recent.time)>wt))met.weight=Object.assign({},met.weight,{latest:{weightKg:recent.kg,measuredAt:recent.time,source:'Health Connect'}});
  out.metrics=met;return out;
 }
-function dh4Report(p,c,f,env,now){var s=dh4Sources[p];c=dh4Context(p,c,s,now);var r=dh4Expand(dh2Summarize(p,c,f,env,now),c,f,env,s,now,read('hh-symptom-journal-v1',null));r.trend=dh3Trend(p,c,now);return r}
+function dh18Nutrition(p,local,remote){
+ function valid(x){return x&&x.schemaVersion==='healthhub.nutrition/1'&&x.profileKey===p&&Array.isArray(x.entries)}
+ var a=valid(local)?local:null,b=valid(remote)?remote:null;
+ if(!a&&!b)return null;if(!a||!b)return a||b;
+ function combine(k){
+  var m=new Map();[b,a].forEach(function(doc){dh2Array(doc[k]).forEach(function(e){if(!e||typeof e.id!=='string')return;var old=m.get(e.id),t=String(e.updatedAt||e.createdAt||''),ot=old&&String(old.updatedAt||old.createdAt||'');if(!old||t>ot||t===ot&&(e.deleted||!old.deleted))m.set(e.id,e)})});return Array.from(m.values());
+ }
+ return Object.assign({},b,a,{entries:combine('entries'),body:combine('body')});
+}
+function dh18Food(p){var s=dh4Sources[p];return dh18Nutrition(p,read('hh-nutrition-PREVIEW-v592-'+p,null),s&&s.nutrition)}
+function dh4Report(p,c,f,env,now){var s=dh4Sources[p];f=dh18Nutrition(p,f,s&&s.nutrition);c=dh4Context(p,c,s,now);var r=dh4Expand(dh2Summarize(p,c,f,env,now),c,f,env,s,now,read('hh-symptom-journal-v1',null));r.trend=dh3Trend(p,c,now);return r}
 async function dh4Read(p){
  if(dh4Loading[p])return dh4Loading[p];var generation=dh4Epoch;
  var api=window.HH_DAILY_HEALTH_SYNC_V319,auth=api&&api.getStatus&&api.getStatus(),cloud=auth&&auth.authenticated&&Array.isArray(auth.authorizedProfiles)&&auth.authorizedProfiles.includes(p);
@@ -412,10 +422,11 @@ async function dh4Read(p){
    safe(function(){return window.hhReadDailyHealthImport360&&window.hhReadDailyHealthImport360(p)}),
    safe(function(){return cloud&&window.HH_SAMSUNG_SOURCE_V371&&window.HH_SAMSUNG_SOURCE_V371.load(p,window.HH_DROPBOX_VAULT)}),
    safe(function(){return cloud&&window.HH_DW_VAULT_V507&&window.HH_DW_VAULT_V507.read(p)}),
-   safe(async function(){if(!cloud||!window.HH_HEALTH_CONNECT_SOURCE_V1015)return null;var got=await window.HH_HEALTH_CONNECT_SOURCE_V1015.read(p);var raw=got&&got.raw;return raw&&raw.profile===p&&raw.records?{profile:p,raw:raw}:null})
+   safe(async function(){if(!cloud||!window.HH_HEALTH_CONNECT_SOURCE_V1015)return null;var got=await window.HH_HEALTH_CONNECT_SOURCE_V1015.read(p);var raw=got&&got.raw;return raw&&raw.profile===p&&raw.records?{profile:p,raw:raw}:null}),
+   safe(async function(){var api=window.HH_NUTRITION_CLOUD_V626;if(!cloud||!api||!api.connected())return null;var got=await api.download(p);var doc=got&&got.data;return doc&&doc.profileKey===p&&doc.schemaVersion==='healthhub.nutrition/1'?doc:null})
   ]);
   if(generation!==dh4Epoch)return;
-  var a=values[1],local=values[0],remote=values[3];var hc=remote&&(!local||Date.parse(remote.raw.exportedAt)>=Date.parse(local.raw.exportedAt)||!Number.isFinite(Date.parse(local.raw.exportedAt)))?remote:local;dh4Sources[p]={hc:hc,sam:a&&a.status==='ready'?a.data:null,digital:values[2],at:Date.now()};
+  var a=values[1],local=values[0],remote=values[3];var hc=remote&&(!local||Date.parse(remote.raw.exportedAt)>=Date.parse(local.raw.exportedAt)||!Number.isFinite(Date.parse(local.raw.exportedAt)))?remote:local;dh4Sources[p]={hc:hc,sam:a&&a.status==='ready'?a.data:null,digital:values[2],nutrition:values[4],at:Date.now()};
  })().finally(function(){if(generation===dh4Epoch)delete dh4Loading[p]});
  return dh4Loading[p];
 }
@@ -454,9 +465,9 @@ function dh16Auth(p){
  var api=window.HH_DAILY_HEALTH_SYNC_V319,st=api&&api.getStatus&&api.getStatus();
  return st&&st.authenticated&&Array.isArray(st.authorizedProfiles)&&st.authorizedProfiles.includes(p)?api:null;
 }
-function dh16Snapshot(p){
+function dh16Snapshot(p,state){
  var c=null;try{c=window.hhGetLenaHealthContext289&&window.hhGetLenaHealthContext289(p)}catch(_){}
- var env=context(),r=dh4Report(p,c,read('hh-nutrition-PREVIEW-v592-'+p,null),env,Date.now());
+ var env=context(),food=dh18Food(p),r=dh4Report(p,c,food,env,Date.now());
  var allowed=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,18,23,24];
  var rows=r.rows.map(function(a,id){
   if(!a.has||a.ai===false||!allowed.includes(id))return null;
@@ -469,7 +480,12 @@ function dh16Snapshot(p){
   return {id:id,value:String(a.value).slice(0,400),detail:detail.slice(0,300)};
  }).filter(Boolean);
  var inf=env.infection||{},epidemic=inf.available&&!inf.stale?(inf.signals||[]).filter(function(a){return a&&a.name&&a.label&&!a.stale}).slice(0,7).map(function(a){return {name:a.name,label:a.label}}):[];
- return {date:r.date,rows:rows,trend:r.trend||'',epidemic:epidemic,epidemicWeek:inf.available&&!inf.stale?inf.sourceWeek||'':''};
+ var snapshot={date:r.date,rows:rows,trend:r.trend||'',epidemic:epidemic,epidemicWeek:inf.available&&!inf.stale?inf.sourceWeek||'':''};
+ if(state&&state.foodNames===true&&food){
+  var y=dh2Shift(r.date,-1);
+  snapshot.foodDetails=dh2Array(food.entries).filter(function(e){return e&&!e.deleted&&[r.date,y].includes(e.date)&&typeof e.name==='string'&&['food','drink'].includes(e.kind)}).sort(function(a,b){return (b.date+' '+(b.time||'')).localeCompare(a.date+' '+(a.time||''))}).slice(0,24).map(function(e){var q=typeof e.quantityText==='string'?e.quantityText:dh2Valid(e.volumeMl,1,10000)?e.volumeMl+' ml':typeof e.quantity==='number'&&typeof e.unit==='string'?e.quantity+' '+e.unit:'';return {period:e.date===r.date?'today':'yesterday',kind:e.kind,name:e.name.slice(0,80),quantity:q.slice(0,48),time:typeof e.time==='string'?e.time.slice(0,5):''}});
+ }
+ return snapshot;
 }
 function dh16Apply(p,key,result,epoch){
  if(epoch!==dh3Epoch||key!==dh3Key(p,day()))return;
@@ -486,14 +502,14 @@ async function dh16Run(action,p){
  if(dh16Loading[key])return dh16Loading[key];
  dh3Busy[key]=true;
  dh16Loading[key]=(async function(){
-  var request=function(a,snap){return api.request('/functions/v1/healthhub-daily-intelligence',{method:'POST',data:{action:a,profile:p,consentVersion:1,snapshot:snap}})};
+  var request=function(a,snap){return api.request('/functions/v1/healthhub-daily-intelligence',{method:'POST',data:{action:a,profile:p,consentVersion:1,foodConsentVersion:1,snapshot:snap}})};
   try{
-   var result=await request(action==='enable'||action==='disable'?action:'status');
+   var result=await request(['enable','disable','food_opt_in','food_opt_out'].includes(action)?action:'status');
    dh16Apply(p,key,result,epoch);
    if(epoch!==dh3Epoch||p!==dh2Profile()||key!==dh3Key(p,day()))return;
-   if(action==='disable'||!result.enabled||result.keyReady===false)return;
+   if(['disable','food_opt_in','food_opt_out'].includes(action)||!result.enabled||result.keyReady===false)return;
    if(action==='retry'||!result.report){
-    var snap=dh16Snapshot(p);
+    var snap=dh16Snapshot(p,result);
     if(!snap.rows.some(function(x){return ![6,23].includes(x.id)})){dh3Errors[key]='Még nincs elég ellenőrzött saját adat az AI-riporthoz.';return}
     if(!dh16Auth(p))return;
     result=await request(action==='retry'?'retry':'generate',snap);
@@ -538,6 +554,15 @@ function dh16Controls(p,key){
  var canRetry=a&&a.attempts<2&&(a.status!=='generating'||Date.now()-Date.parse(a.updated_at)>=120000);
  return '<div class="dh16Controls"><span>● Automatikus napi riport aktív</span>'+(canRetry?'<button id="dh16Retry" type="button">↻ '+(a.answer?'Újraértékelés':'Újrapróbálás')+'</button>':'')+'<button id="dh16Disable" type="button">Kikapcsolás</button></div>';
 }
+function dh18Narrative(text,name){
+ var parts=String(text||'').trim().split(/\n\s*\n/).filter(Boolean);
+ function style(t){return esc(t).replace(/\*\*([^*\n]{1,140})\*\*/g,'<strong>$1</strong>')}
+ return '<div class="dh5ReportText dh18Narrative"><p class="dh18Greeting">Szia, '+esc(name)+'! <span aria-hidden="true">😊</span></p>'+parts.map(function(t){return '<p>'+style(t)+'</p>'}).join('')+'</div>';
+}
+function dh18PersonalControls(p,key){
+ var a=dh16States[key];if(!a||!a.enabled||!dh16Auth(p))return '';
+ return '<details class="dh18Preferences"><summary>✧ Személyre szabás</summary><p>Étel- és italnevek: '+(a.foodNames?'engedélyezve':'csak összesített értékek')+'. <button id="dh18Food" type="button" class="dh18TextBtn">'+(a.foodNames?'Kikapcsolás':'Ételnevek engedélyezése')+'</button></p><p>Egyéni szív-, allergia- és egyéb figyelők: '+(a.monitoringEnabled?a.monitoringCount+' központilag engedélyezett téma':'nincs napi hozzájárulás vagy központi szinkron')+'. <button id="dh18Factors" type="button" class="dh18TextBtn">Beállítások</button></p><small>Csak a kiválasztott figyelési témák, nem teljes lelet, gyógyszerlista vagy személyes megjegyzés.</small></details>';
+}
 function dh16Archive(p){
  var state=dh16States[dh3Key(p,day())];
  if(!dh16Auth(p)||!state||!state.enabled)return '<p class="dh312Meta">A privát AI-riportok csak engedélyezett, bejelentkezett profilban olvashatók.</p>';
@@ -571,10 +596,11 @@ function dh2PersonalHtml(env,warn,warningHtml){
  var actions=r.actions.filter(function(a){return !a.startsWith('A saját, korábban meghatározott')&&!(r.rows[7]&&r.rows[7].has&&a.startsWith('Ellenőrizd az éjszakai'))});
  var report='<section class="dh5Report" id="dh5Report" aria-label="Személyes napi összefoglaló">'+
  '<div class="dh5PortraitFrame"><img class="dh5Portrait" src="./assets/rebel-lena-doctor.webp" alt="MD Léna – virtuális egészségügyi asszisztens"></div><header class="dh5ReportHead"><div><h2>MD Léna</h2><small>'+esc(name)+' · Napi összefoglaló és kiértékelés</small></div></header>'+
- '<p class="dh5ReportText">'+esc(note?('Szia, '+name+'!\n\n'+note):('Szia, '+name+'! '+dh3Narrative(r)))+'</p>'+
- (warn&&warn.length?'<div class="dh5Actions"><h3>⚠ Figyelmet érdemel</h3>'+warningHtml+'</div>':'')+
- (actions.length?'<div class="dh5Actions"><h3>✧ Mai prioritások</h3>'+actions.map(function(a){return '<div class="dh5Action">'+esc(a)+'</div>'}).join('')+'</div>':'')+
- '<div class="dh5DataTools">'+dh16Controls(p,key)+'</div>'+
+ (note?dh18Narrative(note,name):'<p class="dh5ReportText">'+esc('Szia, '+name+'! '+dh3Narrative(r))+'</p>')+
+ (!note&&warn&&warn.length?'<div class="dh5Actions"><h3>⚠ Figyelmet érdemel</h3>'+warningHtml+'</div>':'')+
+ (!note&&actions.length?'<div class="dh5Actions"><h3>✧ Mai prioritások</h3>'+actions.map(function(a){return '<div class="dh5Action">'+esc(a)+'</div>'}).join('')+'</div>':'')+
+ (note&&warn&&warn.length?'<button type="button" class="dh18TextBtn dh18LiveLink" data-dh5-panel="dh5Environment">🌿 Aktuális környezeti jelzések és források</button>':'')+
+ '<div class="dh5DataTools">'+dh16Controls(p,key)+'</div>'+dh18PersonalControls(p,key)+
  '<p id="dh3Status" role="status" class="dh312Meta">'+esc(dh3Errors[key]||'')+'</p>'+
  '<p class="dh312Meta">'+(note?'Mentett AI-értékelés · a napi adatpillanatkép alapján.':'Helyi adatösszefoglaló (nem AI-riport). Az automatikus AI-értékelés külön engedélyezhető.')+' Nem orvosi értékelés.</p></section>';
  var evidence='<p class="dh312Meta">'+r.coverage+' / '+r.rows.length+' adatcsoportban van használható adat. Ez adatlefedettség, nem egészségpontszám. A hiányzó érték nem nulla.</p>'+
@@ -628,7 +654,9 @@ function render(){
  var dh16Login=el('dh16Login');if(dh16Login)dh16Login.onclick=function(){var api=window.HH_DAILY_HEALTH_SYNC_V319;if(api&&api.openLogin)api.openLogin()};
  var dh16Check=el('dh16Check');if(dh16Check)dh16Check.onclick=function(){void dh16Run('status')};
  var dh17Save=el('dh17Save');if(dh17Save)dh17Save.onclick=dh17SaveKey;
- var dh16Retry=el('dh16Retry');if(dh16Retry)dh16Retry.onclick=function(){if(window.confirm('Új AI-értékelést kérsz? Ez új API-hívás, a napi mentett riportot siker esetén felülírja.'))void dh16Run('retry')};
+ var dh18Food=el('dh18Food');if(dh18Food)dh18Food.onclick=function(){var p=dh2Profile(),s=dh16States[dh3Key(p,day())];if(!s)return;if(s.foodNames){void dh16Run('food_opt_out',p);return}if(window.confirm('A napi AI-riportban engedélyezed a saját profilod naplózott étel- és italneveinek, mennyiségeinek és időpontjainak OpenAI API-n keresztüli feldolgozását? A hozzájárulás bármikor visszavonható. Nem továbbítunk ételfotót vagy szabad szöveges megjegyzést. Csak a saját profilodra engedélyezd.'))void dh16Run('food_opt_in',p)};
+ var dh18Factors=el('dh18Factors');if(dh18Factors)dh18Factors.onclick=function(){if(typeof window.hhOpenDailyHealthSettings317==='function')window.hhOpenDailyHealthSettings317()};
+ var dh16Retry=el('dh16Retry');if(dh16Retry)dh16Retry.onclick=function(){if(window.confirm('Új AI-értékelést kérsz? Ez egy új API-hívás, a napi mentett riportot siker esetén felülírja.')){var p=dh2Profile();void (async function(){await dh4Read(p);if(p===dh2Profile())await dh16Run('retry',p)})()}};
  var dh16Disable=el('dh16Disable');if(dh16Disable)dh16Disable.onclick=function(){if(window.confirm('Kikapcsolod az automatikus AI-adatküldést ezen a profilon?'))void dh16Run('disable')};
  el('dh312OpenSettings').onclick=function(){
   if(typeof window.hhOpenDailyHealthSettings317==='function')window.hhOpenDailyHealthSettings317();
