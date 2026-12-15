@@ -67,3 +67,35 @@ html #hhDailyHealth312[data-dh360-profile] .dh312Body{max-width:1180px!important
 #hhDailyHealth312 .dh5DetailBody select{background:var(--dh5-bg)!important;border-color:var(--dh5-edge)!important;color-scheme:dark!important}
 @media(min-width:650px){#hhDailyHealth312 .dh5Grid{grid-template-areas:'sleep sensor energy' 'activity balance weight' 'food water digital'}#hhDailyHealth312 .dh5Tile[data-dh5-kind="sleep"]{grid-area:sleep}#hhDailyHealth312 .dh5Tile[data-dh5-kind="sensor"]{grid-area:sensor}#hhDailyHealth312 .dh5Tile[data-dh5-kind="energy"]{grid-area:energy}#hhDailyHealth312 .dh5Tile[data-dh5-kind="activity"]{grid-area:activity}#hhDailyHealth312 .dh5Tile[data-dh5-kind="balance"]{grid-area:balance}#hhDailyHealth312 .dh5Tile[data-dh5-kind="weight"]{grid-area:weight}#hhDailyHealth312 .dh5Tile[data-dh5-kind="food"]{grid-area:food}#hhDailyHealth312 .dh5Tile[data-dh5-kind="water"]{grid-area:water}#hhDailyHealth312 .dh5Tile[data-dh5-kind="digital"]{grid-area:digital}#hhDailyHealth312 .dh5Tile:has(.dh5Ring){padding-right:65px}#hhDailyHealth312 .dh5Ring{width:50px;height:50px;right:10px;bottom:15px}#hhDailyHealth312 .dh5Tile:has(.dh5Ring) .dh5TileSub{padding-right:0}}
 @media(max-width:649px){#hhDailyHealth312 .dh5Tile[data-dh5-kind="balance"]{min-height:72px;grid-template-columns:minmax(0,1fr) auto;align-content:center;align-items:center}#hhDailyHealth312 .dh5Tile[data-dh5-kind="balance"] .dh5TileHead{grid-column:1}#hhDailyHealth312 .dh5Tile[data-dh5-kind="balance"] .dh5Value{grid-column:2;grid-row:1/3;font-size:20px}#hhDailyHealth312 .dh5Tile[data-dh5-kind="balance"] .dh5TileSub{grid-column:1}}
+
+/* v6: closer to approved phone layout, isolate against global button styles. */
+#hhDailyHealth312[data-dh360-profile="monika"]{--dh5-card:radial-gradient(ellipse at 50% 104%,#b9734438,transparent 58%),linear-gradient(155deg,#69423a 0%,#3b2421 34%,#2c1b19 72%,#533429 100%);--dh5-edge:#d29c7c;--dh5-light:#ffcf9c}
+#hhDailyHealth312[data-dh360-profile] .dh5Grid{gap:6px!important}
+#hhDailyHealth312[data-dh360-profile] .dh5Tile{display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto 1fr!important;align-content:start!important;align-items:start!important;gap:3px!important;min-height:77px!important;padding:7px 9px!important;border-radius:11px!important;max-width:100%!important;width:100%!important;box-sizing:border-box!important;white-space:normal!important;text-align:left!important}
+#hhDailyHealth312[data-dh360-profile] .dh5TileHead{grid-column:1!important;grid-row:1!important;font-size:12px!important;font-weight:650!important;line-height:1.15!important}
+#hhDailyHealth312[data-dh360-profile] .dh5Value{grid-column:1!important;grid-row:2!important;font-size:clamp(17px,4.6vw,23px)!important;font-weight:720!important;line-height:1.13!important;letter-spacing:-.03em!important;max-width:100%!important;overflow-wrap:anywhere!important;white-space:normal!important}
+#hhDailyHealth312[data-dh360-profile] .dh5TileSub{grid-column:1!important;grid-row:3!important;font-size:10px!important;line-height:1.2!important}
+#hhDailyHealth312[data-dh360-profile] .dh5Tile[data-dh5-kind="balance"]{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto auto!important;min-height:65px!important}
+#hhDailyHealth312[data-dh360-profile] .dh5Tile[data-dh5-kind="balance"] .dh5Value{grid-column:1!important;grid-row:2!important}
+#hhDailyHealth312[data-dh360-profile] .dh5Tile[data-dh5-kind="balance"] .dh5TileSub{grid-column:1!important;grid-row:3!important}
+#hhDailyHealth312[data-dh360-profile] .dh5Ring{width:30px!important;height:30px!important;right:9px!important;bottom:8px!important}
+#hhDailyHealth312[data-dh360-profile] .dh5Tile:has(.dh5Ring) .dh5Value{padding-right:34px!important}
+#hhDailyHealth312[data-dh360-profile] .dh5Bars{position:absolute!important;right:9px!important;bottom:8px!important;height:18px!important;opacity:.8}
+#hhDailyHealth312[data-dh360-profile] .dh5Tile:has(.dh5Bars) .dh5TileSub{padding-right:35px!important}
+#hhDailyHealth312[data-dh360-profile] .dh5Env{gap:2px!important;padding:4px!important}
+#hhDailyHealth312[data-dh360-profile] .dh5EnvItem{min-height:44px!important;padding:4px!important;gap:2px!important}
+#hhDailyHealth312[data-dh360-profile] .dh5EnvItem>span{font-size:10px!important;gap:3px!important}
+#hhDailyHealth312[data-dh360-profile] .dh5EnvItem strong{font-size:13px!important}
+#hhDailyHealth312[data-dh360-profile] .dh5EnvItem small{font-size:9px!important}
+#hhDailyHealth312[data-dh360-profile] .dh5Report{padding:10px 11px 11px 31%!important;min-height:230px!important;gap:7px!important}
+#hhDailyHealth312[data-dh360-profile] .dh5ReportHead{display:block!important}
+#hhDailyHealth312[data-dh360-profile] .dh5Portrait{position:absolute!important;left:0!important;bottom:0!important;width:31%!important;height:100%!important;object-fit:cover!important;object-position:48% 16%!important;border:0!important;border-radius:0!important;mask-image:linear-gradient(90deg,#000 70%,transparent)!important;box-shadow:none!important;z-index:-1!important}
+#hhDailyHealth312[data-dh360-profile] .dh5ReportHead h2{font-size:clamp(17px,4.8vw,28px)!important;margin:0 0 3px!important}
+#hhDailyHealth312[data-dh360-profile] .dh5ReportHead small{font-size:10px!important;line-height:1.2!important}
+#hhDailyHealth312[data-dh360-profile] .dh5ReportText{font-size:12px!important;line-height:1.45!important;margin:0!important}
+#hhDailyHealth312[data-dh360-profile] .dh5Actions{padding-top:6px!important;gap:4px!important}
+#hhDailyHealth312[data-dh360-profile] .dh5Action{font-size:10px!important;padding:6px!important}
+#hhDailyHealth312[data-dh360-profile] .dh5Report .dh312Meta{font-size:9px!important;line-height:1.35!important}
+#hhDailyHealth312[data-dh360-profile] .dh5Disclosure>summary{font-size:12px!important;padding:9px!important}
+#hhDailyHealth312[data-dh360-profile] .dh312Body{padding-bottom:calc(140px + env(safe-area-inset-bottom))!important}
+@media(min-width:650px){#hhDailyHealth312[data-dh360-profile] .dh5Tile{min-height:99px!important;padding:11px!important}#hhDailyHealth312[data-dh360-profile] .dh5TileHead{font-size:14px!important}#hhDailyHealth312[data-dh360-profile] .dh5Value{font-size:24px!important}#hhDailyHealth312[data-dh360-profile] .dh5TileSub{font-size:12px!important}#hhDailyHealth312[data-dh360-profile] .dh5Report{padding:17px 18px 17px 32%!important;min-height:320px!important}#hhDailyHealth312[data-dh360-profile] .dh5ReportText{font-size:15px!important}#hhDailyHealth312[data-dh360-profile] .dh5ReportHead small{font-size:12px!important}#hhDailyHealth312[data-dh360-profile] .dh5Action{font-size:12px!important}#hhDailyHealth312[data-dh360-profile] .dh5Report .dh312Meta{font-size:11px!important}}
