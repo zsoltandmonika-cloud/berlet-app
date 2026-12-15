@@ -7,7 +7,7 @@ const root=path.join(__dirname,'..');
 const source=fs.readFileSync(path.join(root,'premium-glass-home-v520.js'),'utf8');
 const css=fs.readFileSync(path.join(root,'premium-glass-home-v520.css'),'utf8');
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
-assert.match(html,/premium-glass-home-v520\.js\?v=785-family-live-ask-direct-756/);
+assert.match(html,/premium-glass-home-v520\.js\?v=20261215-rose-hero-v26-tile-swap/);
 assert.ok(source.includes("params.get('hhpremium')==='0'"),'approved Home is default; classic is opt-out');
 assert.match(css,/data-hh-premium-preview="on"/,'all preview visuals scoped');
 assert.match(css,/grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
@@ -157,12 +157,13 @@ assert.ok(on.hero.style.getPropertyValue('background-image').includes('zsolt-hh-
 assert.ok(grid,'the preview Home inserts a distinct 12-tile grid');
 assert.equal(grid.children.length,12);
 assert.equal(grid.children.map(n=>n.dataset.key).join('|'),
- 'health|records|meds|sleep|activity|digital|nutrition|ask|guardian|spark|headline|dailyhealth');
+ 'health|records|meds|dailyhealth|activity|digital|nutrition|ask|guardian|spark|headline|sleep');
 assert.equal(on.document.documentElement.dataset.hhPremiumPreview,'on');
 assert.equal(on.document.documentElement.dataset.hhPremiumTiles,'12');
 assert.equal(grid.children[7].children[1].textContent,'Ask Léna','Ask Léna Home label is standardized');
 assert.equal(grid.children[9].dataset.group,'daily');
-assert.equal(grid.children[11].dataset.group,'daily');
+assert.equal(grid.children[3].dataset.group,'daily');
+assert.equal(grid.children[11].dataset.group,'main');
 assert.equal(on.document.documentElement.dataset.hhpgProfile,'z');
 assert.equal(on.profile.dataset.hhHomeMonitorSwitch,'1','Home uses single approved monitor portrait switch');
 assert.ok(on.profile.listeners.click,'Home portrait retains a one-click profile switch');
@@ -182,11 +183,11 @@ on.window.HH_PREMIUM_HOME_V520.go('activity');
 grid.children[7].click(); // Test actual Premium Home button, no second intermediary click.
 assert.equal(on.pageCalls.join('|'),'health|health|timeline|spark|briefing|activity|chatgpt-project',
  'Home Ask Léna must launch the original ChatGPT Project directly');
-on.window.HH_PREMIUM_HOME_V520.go('sleep');
+grid.children[11].click();
 assert.equal(on.legacy[0].clicked,1,'existing Sleep route is reused');
 on.window.HH_PREMIUM_HOME_V520.go('nutrition');
 assert.ok(on.opened.includes('https://example.test/healthhub/nutrition/'),'Nutrition opens the current dedicated app');
-on.window.HH_PREMIUM_HOME_V520.go('dailyhealth');
+grid.children[3].click();
 assert.equal(on.healthStrip.clicked,1,'Daily Health opens the existing consented report');
 on.window.HH_PREMIUM_HOME_V520.go('digital');
 assert.ok(on.opened.includes('https://example.test/healthhub/digital-health/'),'Digital Health route remains live');
