@@ -1,52 +1,28 @@
 {
   "schema": "healthhub.infection-watch/1",
-  "edition": "2026-W43-auto",
-  "sourceWeek": "2026. 43. hét",
-  "periodStart": "2026-10-19",
-  "periodEnd": "2026-10-25",
-  "reviewedOn": "2026-11-02",
+  "edition": "2026-W49-independent",
+  "sourceWeek": "2026. 49. hét",
+  "periodStart": "2026-11-30",
+  "periodEnd": "2026-12-06",
   "geography": "Budapest · országos kitekintés",
   "overall": {
     "level": "watch",
     "label": "FIGYELMET ÉRDEMEL",
-    "description": "2 kiemelt jelzés. Ez nem egyéni fertőzéskockázat és nem hatósági riasztás."
+    "description": "3 aktuális jelzés. Nem egyéni fertőzési kockázat."
   },
   "items": [
-    {
-      "key": "influenza",
-      "name": "Influenza A",
-      "level": "unknown",
-      "label": "Nem besorolható",
-      "scope": "Országos megfigyelés · Budapest ahol közölt",
-      "summary": "Influenza A: nincs automatikusan besorolható hivatalos jelzés.",
-      "detail": "A szennyvízjelzés nem fertőzésszám. Városi mintaterületi részletek a hivatkozott NNGYK jelentésben."
-    },
-    {
-      "key": "covid",
-      "name": "COVID-19 / SARS-CoV-2",
-      "level": "watch",
-      "label": "Emelkedő szennyvízjelzés",
-      "scope": "Országos megfigyelés · Budapest ahol közölt",
-      "summary": "Az NNGYK szennyvíz-megfigyelése a víruskoncentráció növekedésére utal.",
-      "detail": "A szennyvízjelzés nem fertőzésszám. Városi mintaterületi részletek a hivatkozott NNGYK jelentésben."
-    },
-    {
-      "key": "rsv",
-      "name": "RSV",
-      "level": "low",
-      "label": "Alacsony szennyvízjelzés",
-      "scope": "Országos megfigyelés · Budapest ahol közölt",
-      "summary": "A szennyvízjelentés alacsony RSV-aktivitásra utal.",
-      "detail": "A szennyvízjelzés nem fertőzésszám. Városi mintaterületi részletek a hivatkozott NNGYK jelentésben."
-    },
     {
       "key": "gastro",
       "name": "Gyomor-bélrendszeri fertőzések",
       "level": "unknown",
       "label": "Budapesti bejelentések, trend nélkül",
       "scope": "Budapest",
-      "summary": "Campylobacteriosis: 16; salmonellosis: 13; rotavírus-gastroenteritis: 6 heti jelentés.",
-      "detail": "A három külön kórkép előzetes bejelentései. Nem adhatók össze egyetlen általános fertőzési indexként."
+      "summary": "Campylobacteriosis: 15; salmonellosis: 6; rotavírus-gastroenteritis: 17 heti jelentés.",
+      "detail": "A három külön kórkép előzetes bejelentései. Nem adhatók össze egyetlen általános fertőzési indexként.",
+      "feed": "weekly",
+      "sourceWeek": "2026. 49. hét",
+      "periodEnd": "2026-12-06",
+      "stale": false
     },
     {
       "key": "hepatitis",
@@ -54,31 +30,237 @@
       "level": "high",
       "label": "Legalább ötszörös országos heti medián",
       "scope": "Országos összesítés · Budapest külön",
-      "summary": "Országosan 27 heti eset; ötéves heti medián 5. Budapest: 3 bejelentés.",
-      "detail": "Országos heti összehasonlítás az NNGYK jelentésében közölt ötéves mediánnal. Előzetes, részben tisztított adatok."
+      "summary": "Országosan 35 heti eset; ötéves heti medián 3. Budapest: 0 bejelentés.",
+      "detail": "Országos heti összehasonlítás az NNGYK jelentésében közölt ötéves mediánnal. Előzetes, részben tisztított adatok.",
+      "feed": "weekly",
+      "sourceWeek": "2026. 49. hét",
+      "periodEnd": "2026-12-06",
+      "stale": false
+    },
+    {
+      "key": "respiratory",
+      "name": "Légúti figyelőszolgálat",
+      "level": "unknown",
+      "label": "Laboratóriumi minták",
+      "summary": "284 értékelhető minta: SARS-CoV-2 67, influenza 18, RSV 1.",
+      "detail": "A beküldött minták vizsgálati eredményei, nem országos fertőzésszám vagy egyéni kockázat.",
+      "scope": "Országos megfigyelés",
+      "feed": "respiratory",
+      "sourceWeek": "2026. 49. hét",
+      "periodEnd": "2026-12-06",
+      "stale": false
+    },
+    {
+      "key": "covid",
+      "name": "COVID-19 / SARS-CoV-2",
+      "level": "watch",
+      "label": "Emelkedő szennyvízjelzés",
+      "summary": "Az országos szennyvízkoncentráció emelkedik. Budapest északi és központi mintaterületén is növekedést jeleztek.",
+      "detail": "Szennyvíz-monitoring, nem fertőzésszám vagy személyes kockázat. A stagnálás/csökkenés nem jelenti azt, hogy nincs fertőzés.",
+      "scope": "Országos · Budapest ahol közölt",
+      "feed": "wastewater",
+      "sourceWeek": "2026. 49. hét",
+      "periodEnd": "2026-12-06",
+      "stale": false
+    },
+    {
+      "key": "influenza",
+      "name": "Influenza A",
+      "level": "watch",
+      "label": "Emelkedő szennyvízjelzés",
+      "summary": "Az országos szennyvízkoncentráció emelkedik. Az észak-pesti mintában kimutatási határ feletti eredményt közöltek.",
+      "detail": "Szennyvíz-monitoring, nem fertőzésszám vagy személyes kockázat. A stagnálás/csökkenés nem jelenti azt, hogy nincs fertőzés.",
+      "scope": "Országos · Budapest ahol közölt",
+      "feed": "wastewater",
+      "sourceWeek": "2026. 49. hét",
+      "periodEnd": "2026-12-06",
+      "stale": false
+    },
+    {
+      "key": "influenzaB",
+      "name": "Influenza B",
+      "level": "unknown",
+      "label": "Stagnáló szennyvízjelzés",
+      "summary": "Az országos szennyvízkoncentráció stagnál.",
+      "detail": "Szennyvíz-monitoring, nem fertőzésszám vagy személyes kockázat. A stagnálás/csökkenés nem jelenti azt, hogy nincs fertőzés.",
+      "scope": "Országos · Budapest ahol közölt",
+      "feed": "wastewater",
+      "sourceWeek": "2026. 49. hét",
+      "periodEnd": "2026-12-06",
+      "stale": false
+    },
+    {
+      "key": "rsv",
+      "name": "RSV",
+      "level": "unknown",
+      "label": "Stagnáló szennyvízjelzés",
+      "summary": "Az országos szennyvízkoncentráció stagnál.",
+      "detail": "Szennyvíz-monitoring, nem fertőzésszám vagy személyes kockázat. A stagnálás/csökkenés nem jelenti azt, hogy nincs fertőzés.",
+      "scope": "Országos · Budapest ahol közölt",
+      "feed": "wastewater",
+      "sourceWeek": "2026. 49. hét",
+      "periodEnd": "2026-12-06",
+      "stale": false
     }
   ],
-  "sources": {
-    "respiratory": "https://nngyk.gov.hu/hu/integralt-felugyeleti-rendszer-eredmenyei/integralt-felugyeleti-rendszer-eredmenyei-2026-43-het.html",
-    "weekly": "https://jarvpub.nngyk.gov.hu/hu/fertozo-betegsegek-heti-adatai",
-    "weeklyPdf": "https://jarvpub.nngyk.gov.hu/uploads/Heti_tajekoztato_a_hazai_jarvanyugyi_helyzetrol_2026_43_het_945dbaeee3.pdf"
+  "feeds": {
+    "weekly": {
+      "sourceWeek": "2026. 49. hét",
+      "periodEnd": "2026-12-06",
+      "url": "https://jarvpub.nngyk.gov.hu/hu/fertozo-betegsegek-heti-adatai",
+      "pdf": "https://jarvpub.nngyk.gov.hu/uploads/Heti_tajekoztato_a_hazai_jarvanyugyi_helyzetrol_2026_49_het_d0f53f8dd6.pdf",
+      "items": [
+        {
+          "key": "gastro",
+          "name": "Gyomor-bélrendszeri fertőzések",
+          "level": "unknown",
+          "label": "Budapesti bejelentések, trend nélkül",
+          "scope": "Budapest",
+          "summary": "Campylobacteriosis: 15; salmonellosis: 6; rotavírus-gastroenteritis: 17 heti jelentés.",
+          "detail": "A három külön kórkép előzetes bejelentései. Nem adhatók össze egyetlen általános fertőzési indexként."
+        },
+        {
+          "key": "hepatitis",
+          "name": "Hepatitis A",
+          "level": "high",
+          "label": "Legalább ötszörös országos heti medián",
+          "scope": "Országos összesítés · Budapest külön",
+          "summary": "Országosan 35 heti eset; ötéves heti medián 3. Budapest: 0 bejelentés.",
+          "detail": "Országos heti összehasonlítás az NNGYK jelentésében közölt ötéves mediánnal. Előzetes, részben tisztított adatok."
+        }
+      ],
+      "raw": {
+        "budapest": {
+          "campylobacteriosis": 15,
+          "salmonellosis": 6,
+          "rotavirus": 17,
+          "hepatitisA": 0
+        },
+        "national": {
+          "hepatitisA": 35,
+          "hepatitisMedian": 3
+        },
+        "week": [
+          2026,
+          49
+        ]
+      }
+    },
+    "wastewater": {
+      "sourceWeek": "2026. 49. hét",
+      "periodEnd": "2026-12-06",
+      "url": "https://nngyk.gov.hu/hu/heti-szennyvizvizsgalati-eredmenyek/2026-49-heti-szennyvizvizsgalati-eredmenyek.html",
+      "pdf": null,
+      "items": [
+        {
+          "key": "covid",
+          "name": "COVID-19 / SARS-CoV-2",
+          "level": "watch",
+          "label": "Emelkedő szennyvízjelzés",
+          "summary": "Az országos szennyvízkoncentráció emelkedik. Budapest északi és központi mintaterületén is növekedést jeleztek.",
+          "detail": "Szennyvíz-monitoring, nem fertőzésszám vagy személyes kockázat. A stagnálás/csökkenés nem jelenti azt, hogy nincs fertőzés.",
+          "scope": "Országos · Budapest ahol közölt"
+        },
+        {
+          "key": "influenza",
+          "name": "Influenza A",
+          "level": "watch",
+          "label": "Emelkedő szennyvízjelzés",
+          "summary": "Az országos szennyvízkoncentráció emelkedik. Az észak-pesti mintában kimutatási határ feletti eredményt közöltek.",
+          "detail": "Szennyvíz-monitoring, nem fertőzésszám vagy személyes kockázat. A stagnálás/csökkenés nem jelenti azt, hogy nincs fertőzés.",
+          "scope": "Országos · Budapest ahol közölt"
+        },
+        {
+          "key": "influenzaB",
+          "name": "Influenza B",
+          "level": "unknown",
+          "label": "Stagnáló szennyvízjelzés",
+          "summary": "Az országos szennyvízkoncentráció stagnál.",
+          "detail": "Szennyvíz-monitoring, nem fertőzésszám vagy személyes kockázat. A stagnálás/csökkenés nem jelenti azt, hogy nincs fertőzés.",
+          "scope": "Országos · Budapest ahol közölt"
+        },
+        {
+          "key": "rsv",
+          "name": "RSV",
+          "level": "unknown",
+          "label": "Stagnáló szennyvízjelzés",
+          "summary": "Az országos szennyvízkoncentráció stagnál.",
+          "detail": "Szennyvíz-monitoring, nem fertőzésszám vagy személyes kockázat. A stagnálás/csökkenés nem jelenti azt, hogy nincs fertőzés.",
+          "scope": "Országos · Budapest ahol közölt"
+        }
+      ],
+      "raw": null
+    },
+    "respiratory": {
+      "sourceWeek": "2026. 49. hét",
+      "periodEnd": "2026-12-06",
+      "url": "https://nngyk.gov.hu/hu/integralt-felugyeleti-rendszer-eredmenyei/integralt-felugyeleti-rendszer-eredmenyei-2026-49-het.html",
+      "pdf": null,
+      "items": [
+        {
+          "key": "respiratory",
+          "name": "Légúti figyelőszolgálat",
+          "level": "unknown",
+          "label": "Laboratóriumi minták",
+          "summary": "284 értékelhető minta: SARS-CoV-2 67, influenza 18, RSV 1.",
+          "detail": "A beküldött minták vizsgálati eredményei, nem országos fertőzésszám vagy egyéni kockázat.",
+          "scope": "Országos megfigyelés"
+        }
+      ],
+      "raw": {
+        "sars-cov-2": 67,
+        "rsv": 1,
+        "influenzavírus": 18,
+        "összes értékelhető minta": 284
+      }
+    }
   },
-  "methodology": "A HealthHub saját színei NEM NNGYK riasztási fokozatok. Hepatitis A esetek / ötéves heti medián: sárga ≥1,5×, narancs ≥3×, piros ≥5× (utóbbinál legalább 20 eset). A surveillance mutatókat nem adjuk össze. Hiányzó adat nem bizonyít alacsony kockázatot.",
+  "sourceStatus": {
+    "weekly": {
+      "available": true,
+      "state": "verified",
+      "sourceWeek": "2026. 49. hét",
+      "periodEnd": "2026-12-06",
+      "url": "https://jarvpub.nngyk.gov.hu/hu/fertozo-betegsegek-heti-adatai"
+    },
+    "respiratory": {
+      "available": true,
+      "state": "verified",
+      "sourceWeek": "2026. 49. hét",
+      "periodEnd": "2026-12-06",
+      "url": "https://nngyk.gov.hu/hu/integralt-felugyeleti-rendszer-eredmenyei/integralt-felugyeleti-rendszer-eredmenyei-2026-49-het.html"
+    },
+    "wastewater": {
+      "available": true,
+      "state": "verified",
+      "sourceWeek": "2026. 49. hét",
+      "periodEnd": "2026-12-06",
+      "url": "https://nngyk.gov.hu/hu/heti-szennyvizvizsgalati-eredmenyek/2026-49-heti-szennyvizvizsgalati-eredmenyek.html"
+    }
+  },
+  "sources": {
+    "weekly": "https://jarvpub.nngyk.gov.hu/hu/fertozo-betegsegek-heti-adatai",
+    "weeklyPdf": "https://jarvpub.nngyk.gov.hu/uploads/Heti_tajekoztato_a_hazai_jarvanyugyi_helyzetrol_2026_49_het_d0f53f8dd6.pdf",
+    "respiratory": "https://nngyk.gov.hu/hu/integralt-felugyeleti-rendszer-eredmenyei/integralt-felugyeleti-rendszer-eredmenyei-2026-49-het.html",
+    "wastewater": "https://nngyk.gov.hu/hu/heti-szennyvizvizsgalati-eredmenyek/2026-49-heti-szennyvizvizsgalati-eredmenyek.html"
+  },
   "raw": {
     "budapest": {
-      "campylobacteriosis": 16,
-      "salmonellosis": 13,
-      "rotavirus": 6,
-      "hepatitisA": 3
+      "campylobacteriosis": 15,
+      "salmonellosis": 6,
+      "rotavirus": 17,
+      "hepatitisA": 0
     },
     "national": {
-      "hepatitisA": 27,
-      "hepatitisMedian": 5
+      "hepatitisA": 35,
+      "hepatitisMedian": 3
     },
     "week": [
       2026,
-      43
+      49
     ]
   },
-  "respiratoryWeek": "2026. 43. hét"
+  "respiratoryWeek": "2026. 49. hét",
+  "methodology": "A források külön frissülnek. A jelzések nem hatósági riasztási fokozatok. A Hepatitis A heti eseteit az ötéves mediánhoz hasonlítjuk. A hiányzó adat nem alacsony kockázat.",
+  "reviewedOn": "2026-12-15"
 }
