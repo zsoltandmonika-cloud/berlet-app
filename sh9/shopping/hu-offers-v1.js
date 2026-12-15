@@ -31,6 +31,21 @@ function card(a,low){
  add.onclick=()=>{try{sessionStorage.setItem('sho-list-offer-draft',a.title.slice(0,100));location.assign('./smart-list.html?draft=offer')}catch{add.textContent='A lista nem érhető el'}};
  row.append(external('Ajánlat ↗',a.url),add);body.append(row);box.append(body);return box;
 }
+// Title matching is a relevance check, not a compatibility guarantee.
+function words(value){
+ return String(value).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+  .replace(/(\d)[,.](\d)/g,'$1dec$2').replace(/([a-z])(\d)/g,'$1 $2').replace(/(\d)([a-z])/g,'$1 $2')
+  .split(/[^a-z0-9]+/).filter(Boolean).map(t=>/^(filters?|szuro|szenszuro|hepaszuro|szurobetet|cserefilter|csereszuro)$/.test(t)?'szuro':t);
+}
+function matching(query,rows){
+ if(/^\d{8,14}$/.test(query))return rows;
+ const terms=words(query);
+ return rows.filter(row=>{
+  const tokens=new Set(words(row.title));
+  if(!terms.every(t=>tokens.has(t)))return false;
+  return !['tok','folia','vedofolia','uvegfolia','tavkapcsolo','tarto','kabel','szuro','adapter','case','cover'].some(t=>tokens.has(t)&&!terms.includes(t));
+ });
+}
 window.shoOffers=async function(q,cat){
  const id=++seq;panel.replaceChildren();panel.hidden=q.length<3;
  if(panel.hidden)return;
@@ -49,14 +64,23 @@ window.shoOffers=async function(q,cat){
  const rows=result.rows;
  if(!rows.length){note.textContent='Nincs forintban árazott találat. Próbálj pontosabb terméknevet.';return}
  note.textContent='Google Shopping · '+q+' · Ellenőrizd a modellt és a kiszerelést.';
- const known=rows.filter(x=>x.total!==null),unknown=rows.filter(x=>x.total===null);
+ const matched=matching(q,rows),others=rows.filter(x=>!matched.includes(x));
+ if(!matched.length)note.textContent='Nincs teljes névegyezés. A kapcsolódó találatok eltérő modellek is lehetnek.';
+ function group(parent,subset,primary){
+ const known=subset.filter(x=>x.total!==null),unknown=subset.filter(x=>x.total===null);
  for(const [items,label] of [[known,'Szállítással együtt'],[unknown,'Termékár szerint · szállítás nélkül']]){
   if(!items.length)continue;
-  const section=el('section');section.append(el('h3',label+' ↑'));list.append(section);
+  const section=el('section');section.append(el('h3',label+' ↑'));parent.append(section);
   let i=0;
-  function more(){const end=Math.min(i+5,items.length);for(;i<end;i++)section.append(card(items[i],items===known&&known.length>1&&items[i].total===known[0].total));
+  function more(){const end=Math.min(i+5,items.length);for(;i<end;i++)section.append(card(items[i],primary&&items===known&&known.length>1&&items[i].total===known[0].total));
    if(i<items.length){const b=el('button','További ajánlatok');b.type='button';b.onclick=()=>{b.remove();more()};section.append(b)}}
   more();
+ }
+ }
+ group(list,matched,true);
+ if(others.length){
+  const extra=el('details');extra.append(el('summary','Kapcsolódó találatok ('+others.length+')'));
+  extra.open=!matched.length;list.append(extra);group(extra,others,false);
  }
 };
 })();
