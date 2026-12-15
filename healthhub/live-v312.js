@@ -195,6 +195,93 @@ function personalHtml(keys,x){
  if(!out.length)out.push('<p>Ma nincs olyan ellenőrzött környezeti jelzés, amelyhez külön személyes emlékeztetőt társítottunk. Az adathiány nem jelent automatikusan alacsony kockázatot.</p>');
  return out.join('');
 }
+
+/* Daily Health Intelligence 2.0 phase 1: profile-bound, local-only observations.
+   No new data upload, AI call, medical score, diagnosis, or persistent copy. */
+function dh2Profile(){var p=localStorage.getItem('hh-profile');return p==='m'?'monika':p==='z'?'zsolt':null}
+function dh2Day(t){return new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Budapest',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(t))}
+function dh2Shift(d,n){return new Date(Date.parse(d+'T12:00:00Z')+n*86400000).toISOString().slice(0,10)}
+function dh2Fmt(n,d){return Number(n).toLocaleString('hu-HU',{maximumFractionDigits:d==null?0:d})}
+function dh2Valid(n,lo,hi){return typeof n==='number'&&Number.isFinite(n)&&n>=lo&&n<=hi}
+function dh2Array(a){return Array.isArray(a)?a:[]}
+function dh2Time(t,now){var v=Date.parse(t||'');return Number.isFinite(v)&&v<=now?v:null}
+function dh2Summarize(p,c,food,env,now){
+ var today=dh2Day(now),yesterday=dh2Shift(today,-1),rows=[],actions=[],coverage=0;
+ function add(title,value,detail,has){rows.push({title:title,value:value,detail:detail,has:!!has});if(has)coverage++}
+ if(!c||c.profile!==p||c.schema!=='healthhub.lena.context/1.1-local')c=null;
+ if(!food||food.profileKey!==p||food.schemaVersion!=='healthhub.nutrition/1')food=null;
+ var sl=dh2Array(c&&c.sleep&&c.sleep.recent).filter(function(a){var start=dh2Time(a&&a.startTime,now),end=dh2Time(a&&a.endTime,now);return start!==null&&end!==null&&end>start&&end-start<=16*3600000&&dh2Day(end)===today}).sort(function(a,b){return Date.parse(b.endTime)-Date.parse(a.endTime)});
+ if(sl.length){var minutes=Math.round((Date.parse(sl[0].endTime)-Date.parse(sl[0].startTime))/60000);add('🌙 Éjszakai pihenés',Math.floor(minutes/60)+' óra '+minutes%60+' perc','Ma véget ért legutóbbi rögzített alvásszakasz; nem az igazolt teljes alvásidő.',true)}
+ else add('🌙 Éjszakai pihenés','Nincs mai adat','Nem következtetünk az alvásminőségre.',false);
+ var days=new Map();
+ dh2Array(c&&c.activity&&c.activity.recent).forEach(function(a){if(a&&/^\d{4}-\d{2}-\d{2}$/.test(a.date)&&a.date<=today&&!days.has(a.date))days.set(a.date,a)});
+ function activity(d){var a=days.get(d),parts=[];if(a){if(dh2Valid(a.steps,1,150000))parts.push(dh2Fmt(a.steps)+' lépés');if(dh2Valid(a.activeMinutes,1,1440))parts.push(dh2Fmt(a.activeMinutes)+' aktív perc');if(dh2Valid(a.distanceKm,0.01,250))parts.push(dh2Fmt(a.distanceKm,1)+' km')}return parts.join(' · ')}
+ var a0=activity(today),a1=activity(yesterday);
+ add('🏃 Aktivitás',a1?'Tegnap: '+a1:'Tegnap: nincs igazolt adat',a0?'Ma eddig: '+a0+' · helyi aktivitási összesítő':'Mai aktivitási összesítő még nincs.',!!(a0||a1));
+ var m=c&&c.metrics||{},vitals=[];
+ function vital(label,obj,keys,lo,hi,unit,at){
+  var t=obj&&dh2Time(obj[at||'measuredAt'],now);
+  if(t==null||now-t>24*3600000)return;
+  var vals=keys.map(function(k){return obj[k]});if(!vals.every(function(v,i){return dh2Valid(v,lo[i],hi[i])}))return;
+  vitals.push(label+' '+vals.map(function(v){return dh2Fmt(v,1)}).join('/')+' '+unit+' ('+new Date(t).toLocaleTimeString('hu-HU',{timeZone:'Europe/Budapest',hour:'2-digit',minute:'2-digit'})+')');
+ }
+ vital('Vérnyomás',m.bloodPressure&&m.bloodPressure.latest,['systolic','diastolic'],[45,25],[300,200],'Hgmm');
+ var before=vitals.length;
+ vital('Pulzus',c&&c.heartRate&&c.heartRate.latest,['bpm'],[20],[260],'/perc','time');
+ if(vitals.length===before)vital('Pulzus',m.pulse&&m.pulse.latest,['value'],[20],[260],'/perc');
+ vital('SpO₂',m.oxygen&&m.oxygen.latest,['oxygenSaturation'],[30],[100],'%');
+ add('❤️ Szenzorok és mérések',vitals.length?vitals.join(' · '):'Nincs igazolt 24 órás mérés','A legutóbbi elérhető mérések; nem klinikai minősítés.',!!vitals.length);
+ var entries=new Map();
+ dh2Array(food&&food.entries).forEach(function(e){if(!e||typeof e.id!=='string')return;var old=entries.get(e.id);if(!old||String(e.updatedAt||e.createdAt||'')>=String(old.updatedAt||old.createdAt||''))entries.set(e.id,e)});
+ function intake(d){
+  var list=Array.from(entries.values()).filter(function(e){return !e.deleted&&e.date===d}),tot={},known={},names=[];
+  list.forEach(function(e){['kcal','protein','carbs','fat','fiber'].forEach(function(k){var n=e.nutrients&&e.nutrients[k];if(dh2Valid(n,0,k==='kcal'?20000:3000)){tot[k]=(tot[k]||0)+n;known[k]=(known[k]||0)+1}});
+   if(dh2Valid(e.volumeMl,0,10000)){tot.ml=(tot.ml||0)+e.volumeMl;known.ml=(known.ml||0)+1}
+   if(e.kind==='food'&&typeof e.name==='string'&&!names.includes(e.name))names.push(e.name.slice(0,70));
+  });return {count:list.length,tot:tot,known:known,names:names.slice(0,5)};
+ }
+ function macros(x){return [['kcal','kcal'],['protein','g fehérje'],['carbs','g szénhidrát'],['fat','g zsír'],['fiber','g rost']].filter(function(k){return x.known[k[0]]}).map(function(k){return dh2Fmt(x.tot[k[0]],k[0]==='kcal'?0:1)+' '+k[1]}).join(' · ')}
+ var f1=intake(yesterday),f0=intake(today),mac1=macros(f1),mac0=macros(f0);
+ add('🍽️ Táplálkozás',mac1?'Tegnap naplózva: '+mac1:'Tegnap: nincs összesíthető tápérték',(f1.names.length?'Ételek: '+f1.names.join(', ')+'. ':'')+(mac0?'Ma eddig: '+mac0+'. ':'')+'Naplózott bevitel, nem feltétlenül teljes napi fogyasztás.',!!(mac1||mac0));
+ add('💧 Folyadékbevitel',f1.known.ml?'Tegnap naplózva: '+dh2Fmt(f1.tot.ml)+' ml':'Tegnap: nincs naplózott mennyiség',f0.known.ml?'Ma eddig: '+dh2Fmt(f0.tot.ml)+' ml. Nem hidratáltsági diagnózis.':'A mai mennyiség nem ismert. Egyéni orvosi folyadékcél esetén az az irányadó.',!!(f0.known.ml||f1.known.ml));
+ var w=m.weight&&m.weight.latest,wt=w&&dh2Time(w.measuredAt,now),wtOk=wt!=null&&now-wt<=30*86400000&&dh2Valid(w.weightKg,20,400);
+ var trends=[];
+ [7,30].forEach(function(n){var start=dh2Shift(today,-n),valid=Array.from(days.values()).filter(function(a){return a.date>=start&&a.date<today&&dh2Valid(a.steps,1,150000)});if(valid.length>=3)trends.push(n+' nap: átlag '+dh2Fmt(valid.reduce(function(t,a){return t+a.steps},0)/valid.length)+' lépés ('+valid.length+'/'+n+' nap)')});
+ add('📈 Saját trendek',trends.length?trends.join(' · '):'Még nincs elég igazolt napi lépésszám',wtOk?'Legutóbbi testsúly: '+dh2Fmt(w.weightKg,1)+' kg · '+dh2Day(wt)+'.':'Friss testsúlymérés nem elérhető.',!!(trends.length||wtOk));
+ var weather=env&&env.date===today&&env.weather&&env.weather.available?env.weather:null,air=env&&env.date===today&&env.air&&env.air.available?env.air:null,inf=env&&env.date===today&&env.infection&&env.infection.available?env.infection:null;
+ var envParts=[];
+ if(weather&&dh2Valid(weather.apparentTemperature,-80,80))envParts.push('hőérzet '+dh2Fmt(weather.apparentTemperature,1)+' °C');
+ if(weather&&dh2Valid(weather.pressureChange6h,-60,60))envParts.push('légnyomásváltozás 6 óra alatt '+dh2Fmt(weather.pressureChange6h,1)+' hPa');
+ if(air&&dh2Valid(air.aqi,0,1000))envParts.push('AQI '+dh2Fmt(air.aqi));
+ if(air&&air.pollen&&air.pollen.available&&dh2Valid(air.pollen.level,0,3))envParts.push('pollenjelzés '+dh2Fmt(air.pollen.level)+'/3');
+ add('🌦️ Környezet és járványfigyelő',envParts.length?envParts.join(' · '):'Nincs friss környezeti összesítő',inf?(inf.stale?'A járványügyi jelentés elavult: nem mai kockázatbecslés.':'Legutóbbi heti járványjelentés: '+String(inf.sourceWeek||inf.periodEnd||'dátum ismeretlen').slice(0,60)+'.'):'Járványügyi adat nem érhető el.',!!(envParts.length||inf&&!inf.stale));
+ if(!sl.length)actions.push('Ellenőrizd az éjszakai alvásadat beérkezését az Alvás modulban.');
+ if(!mac1&&!f1.known.ml)actions.push('A tegnapi étel- és italnapló hiányos lehet; érdemes ellenőrizni.');
+ if(!vitals.length)actions.push('A személyes mérési rutinod szerint ellenőrizd az eszközök adatait.');
+ if(inf&&inf.stale)actions.push('A járványügyi helyzethez ne az elavult heti adatból indulj ki.');
+ if(!actions.length)actions.push('A saját, korábban meghatározott egészségügyi céljaid és mérési rutinod szerint tervezd a napot.');
+ return {profile:p,rows:rows,coverage:coverage,actions:actions.slice(0,3),date:today};
+}
+function dh2PersonalHtml(env){
+ var p=dh2Profile();if(!p)return '<div class="dh312Card"><h2>🧠 Daily Health Intelligence 2.0</h2><p>Válassz személyes profilt a napi áttekintéshez.</p></div>';
+ var c=null;try{c=window.hhGetLenaHealthContext289&&window.hhGetLenaHealthContext289(p)}catch(_){}
+ var f=read('hh-nutrition-PREVIEW-v592-'+p,null),r=dh2Summarize(p,c,f,env,Date.now()),name=p==='monika'?'Mónika':'Zsolt';
+ var theme=p==='monika'?'#dca494':'#bccce0';
+ return '<div class="dh312Card" id="dh2Personal" style="border-top:2px solid '+theme+'"><h2>🧠 '+esc(name)+' · Daily Health Intelligence 2.0</h2>'+
+ '<p><b>'+esc(name)+',</b> a mai személyes áttekintésben '+r.coverage+' / '+r.rows.length+' területen van használható adat.</p>'+
+ '<p class="dh312Meta">Helyi, profilspecifikus adatösszesítő · tegnapi nap és mai adatok. Ez az adatlefedettség, nem egészségpontszám.</p>'+
+ '<div class="dh312List">'+r.rows.map(function(a){return '<div><b style="color:inherit">'+esc(a.title)+'</b><p style="margin:5px 0">'+esc(a.value)+'</p><small>'+esc(a.detail)+'</small></div>'}).join('')+'</div>'+
+ '<h3>🎯 Mai teendők</h3><div class="dh312List">'+r.actions.map(function(a){return '<div>'+esc(a)+'</div>'}).join('')+'</div>'+
+ '<button id="dh2Refresh" class="dh312Btn secondary" type="button">↻ Személyes adatok újraolvasása</button>'+
+ '<p class="dh312Meta">Az adatok ezen az eszközön elérhető gyorsítótárból származnak. Nem kerülnek új AI-szolgáltatáshoz, és nem helyettesítik az orvosi értékelést.</p></div>';
+}
+async function dh2Refresh(){
+ var p=dh2Profile();if(!p)return;
+ var b=el('dh2Refresh');if(b){b.disabled=true;b.textContent='Újraolvasás…'}
+ try{if(typeof window.hhRefreshLenaHealthContext289==='function')await window.hhRefreshLenaHealthContext289(p,'daily-health-intelligence')}catch(_){}
+ if(dh2Profile()===p)render();
+}
+
 function render(){
  ensureStrip();var page=ensurePage(),box=el('dh312Content');if(!box)return;
  var x=context(),warn=interpret(x),p=prefs();
@@ -214,6 +301,7 @@ function render(){
  var disclaimer='A környezeti figyelmeztetések automatikusan készülnek, a külön jelzett AI-szöveg valós modellhívás eredménye lehet. Nem diagnózis. Gyógyszert ne kezdjetek, ne emeljetek és ne módosítsatok ilyen jelzés alapján.';
  box.outerHTML='<div id="dh312Content">'+
  '<div class="dh312Card"><h2>☀️ Mai helyzet · '+esc(d)+'</h2><p>'+(!available?'⚪ Most nincs megbízhatóan friss forrásadat.':warn.length?'🟡 '+warn.length+' figyelmet érdemlő jelzés.':'🟢 Nincs kiemelt környezeti figyelmeztetés.')+'</p><div class="dh312Meta">'+esc(x.source)+(x.generatedAt?' · automatikus reggeli frissítés: '+esc(String(x.generatedAt).slice(11,16)):' · frissül az alkalmazás megnyitásakor')+'</div></div>'+
+ dh2PersonalHtml(x)+
  '<div class="dh312Card"><h2>🔐 Személyes Daily Health AI · privát jelentések</h2><div id="hhPrivateDailyAi321"><p>Bejelentkezés után megjelennek az engedélyezett személyes jelentések.</p></div></div>'+
  '<div class="dh312Card"><h2>🧠 Léna AI · Mai egészségügyi összefoglaló</h2>'+aiBlock+'</div>'+
  '<div class="dh312Card"><h2>🌦️ Környezeti tényezők</h2><div class="dh312List">'+sourceInfo(x).map(function(s){return '<div>'+s+'</div>'}).join('')+'</div></div>'+
@@ -223,6 +311,7 @@ function render(){
  '<div class="dh312Card"><h2>🤖 Kérdezd Lénát</h2><p>Külön indítható AI-kutatás a meglévő Ask Léna felületen. A tényleges AI-elemzéshez saját jóváhagyásod szükséges.</p><button id="dh312Ask" class="dh312Btn" type="button">🧠 Elemzés indítása Lénával</button><button id="dh312Refresh" class="dh312Btn secondary" type="button">🔄 Környezeti adatok frissítése</button></div>'+
  '<div class="dh312Card"><h2>📅 Korábbi reggelek</h2><p class="dh312Meta">'+(read(ARCHIVE,[]).slice(1,8).map(function(v){return esc(v.date)+' · '+v.warningCount+' figyelmeztetés'}).join('<br>')||'Az archívum most indul. A korábbi napok rövid összesítése ezen az eszközön marad.')+'</p><p class="dh312Foot">'+disclaimer+'</p></div></div>';
  if(window.HH_PRIVATE_DAILY_AI_V321)window.HH_PRIVATE_DAILY_AI_V321.mount(el('hhPrivateDailyAi321'));
+ var dh2Button=el('dh2Refresh');if(dh2Button)dh2Button.onclick=dh2Refresh;
  el('dh312OpenSettings').onclick=function(){
   if(typeof window.hhOpenDailyHealthSettings317==='function')window.hhOpenDailyHealthSettings317();
   else window.alert('Az egészségügyi beállítások még betöltés alatt vannak.');
@@ -260,6 +349,7 @@ function openPage(){
  var healthNav=el('navHealthBar');if(healthNav)healthNav.style.display='grid';
  window.scrollTo(0,0);
  render();
+ if(dh2Profile())void dh2Refresh();
 }
 async function load(force){
  if(loading)return loading;
@@ -305,6 +395,7 @@ function init(){
  var lastDay=day();
  setInterval(function(){ensureStrip();if(day()!==lastDay){lastDay=day();load(false)}},60000);
  window.addEventListener('healthhub:environment-updated',function(){render()});
+ window.addEventListener('healthhub:profile-changed',function(){render();var page=el(PAGE);if(page&&page.classList.contains('on'))void dh2Refresh()});
  window.addEventListener('focus',function(){load(false);loadAi()});
  document.addEventListener('visibilitychange',function(){if(!document.hidden){load(false);loadAi()}});
 }
