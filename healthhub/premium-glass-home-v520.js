@@ -22,8 +22,8 @@
   dailyhealth:'<path d="M20 7a5 5 0 0 0-8 0 5 5 0 0 0-8 0c-3 3 0 7 8 13 8-6 11-10 8-13Z"/><path d="M5 13h4l2-3 2 6 2-3h5"/>'
  };
  var TILES=[
-  ['health','Egészségprofil'],['records','Leletek'],['meds','Gyógyszerek'],
-  ['dailyhealth','Daily Health'],['activity','Aktivitás – Cloud'],['digital','Digital Health'],
+  ['dailyhealth','Daily Health'],['records','Leletek'],['meds','Gyógyszerek'],
+  ['health','Egészségprofil'],['activity','Aktivitás – Cloud'],['digital','Digital Health'],
   ['nutrition','Nutrition'],['ask','Ask Léna'],['guardian','Family Guard'],
   ['spark','Daily Spark'],['headline','Daily Headline'],['sleep','Alvás']
  ];
