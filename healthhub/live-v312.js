@@ -291,7 +291,7 @@ function dh4Expand(r,c,f,env,s,now,sym){
   });
  }
  add('🌙 Részletes alvás',sp.join(' · '),'Samsung alvásidő/pontszám és a leghosszabb mai HC szakasz fázisai külön forrásból; nem összeadandók.');
- add('🔋 Energy Score',energy&&dh2Valid(energy.energyScore,0,100)?energy.energyScore+'/100':'','Samsung saját pontszáma, nem klinikai regenerációmérés.');
+ add('🔋 Energy Score',energy&&dh2Valid(energy.energyScore,0,100)?Math.round(energy.energyScore)+'/100':'','Samsung saját pontszáma, nem klinikai regenerációmérés.');
  var ns=[];
  [['nightOxygen','minPercent','maxPercent','percent','SpO₂','%',50,100],['nightSkinTemperature','minCelsius','maxCelsius','celsius','bőrhő','°C',10,45]].forEach(function(k){
   var a=dayEnd(sam&&sam[k[0]],today).filter(function(x){return !night||x.sleepUid===night.uid})[0];if(!a)return;
@@ -468,7 +468,7 @@ function dh2PersonalHtml(env,warn,warningHtml){
  r.trend=r.trend||dh3Trend(p,c,Date.now());var key=dh3Key(p,r.date),note=dh3Notes[key],busy=dh3Busy[key];
  var actions=r.actions.filter(function(a){return !a.startsWith('A saját, korábban meghatározott')&&!(r.rows[7]&&r.rows[7].has&&a.startsWith('Ellenőrizd az éjszakai'))});
  var report='<section class="dh5Report" id="dh5Report" aria-label="Személyes napi összefoglaló">'+
- '<header class="dh5ReportHead"><img class="dh5Portrait" src="./assets/rebel-lena-doctor.webp" alt="Rebel Léna Doctor"><div><h2>Rebel Léna Doctor</h2><small>'+esc(name)+' · Napi összefoglaló és kiértékelés</small></div></header>'+
+ '<div class="dh5PortraitFrame"><img class="dh5Portrait" src="./assets/rebel-lena-doctor.webp" alt="Rebel Léna Doctor"></div><header class="dh5ReportHead"><div><h2>Rebel Léna Doctor</h2><small>'+esc(name)+' · Napi összefoglaló és kiértékelés</small></div></header>'+
  '<p class="dh5ReportText">'+esc(note||('Szia, '+name+'! '+dh3Narrative(r)))+'</p>'+
  (warn&&warn.length?'<div class="dh5Actions"><h3>⚠ Figyelmet érdemel</h3>'+warningHtml+'</div>':'')+
  (actions.length?'<div class="dh5Actions"><h3>✧ Mai prioritások</h3>'+actions.map(function(a){return '<div class="dh5Action">'+esc(a)+'</div>'}).join('')+'</div>':'')+

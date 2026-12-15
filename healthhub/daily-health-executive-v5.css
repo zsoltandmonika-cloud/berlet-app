@@ -99,3 +99,55 @@ html #hhDailyHealth312[data-dh360-profile] .dh312Body{max-width:1180px!important
 #hhDailyHealth312[data-dh360-profile] .dh5Disclosure>summary{font-size:12px!important;padding:9px!important}
 #hhDailyHealth312[data-dh360-profile] .dh312Body{padding-bottom:calc(140px + env(safe-area-inset-bottom))!important}
 @media(min-width:650px){#hhDailyHealth312[data-dh360-profile] .dh5Tile{min-height:99px!important;padding:11px!important}#hhDailyHealth312[data-dh360-profile] .dh5TileHead{font-size:14px!important}#hhDailyHealth312[data-dh360-profile] .dh5Value{font-size:24px!important}#hhDailyHealth312[data-dh360-profile] .dh5TileSub{font-size:12px!important}#hhDailyHealth312[data-dh360-profile] .dh5Report{padding:17px 18px 17px 32%!important;min-height:320px!important}#hhDailyHealth312[data-dh360-profile] .dh5ReportText{font-size:15px!important}#hhDailyHealth312[data-dh360-profile] .dh5ReportHead small{font-size:12px!important}#hhDailyHealth312[data-dh360-profile] .dh5Action{font-size:12px!important}#hhDailyHealth312[data-dh360-profile] .dh5Report .dh312Meta{font-size:11px!important}}
+
+/* v7 | Approved mockup fidelity. A real, full-height portrait, not an avatar.
+   Daily Health navigation is the existing SHO dock, not a new navigation. */
+#hhDailyHealth312[data-dh360-profile="monika"]{
+ --dh5-bg:#1a100f;--dh5-accent:#f0bea7;--dh5-edge:#d69b7a;--dh5-light:#ffd3a2;
+ --dh5-card:radial-gradient(ellipse at 50% 108%,#e0a06a34,transparent 58%),linear-gradient(155deg,#694238 0%,#4a2923 24%,#2d1917 69%,#694035 100%);
+}
+#hhDailyHealth312[data-dh360-profile] .dh5Report{
+ isolation:isolate!important;position:relative!important;min-height:260px!important;
+ padding:12px 10px 12px 36%!important;gap:7px!important;align-content:start!important;
+}
+#hhDailyHealth312[data-dh360-profile] .dh5PortraitFrame{
+ position:absolute!important;inset:0 auto 0 0!important;width:35%!important;height:100%!important;
+ z-index:0!important;overflow:hidden!important;pointer-events:none!important;
+ border-radius:14px 0 0 14px!important;
+ -webkit-mask-image:linear-gradient(90deg,#000 73%,transparent 100%)!important;
+ mask-image:linear-gradient(90deg,#000 73%,transparent 100%)!important;
+}
+#hhDailyHealth312[data-dh360-profile] .dh5PortraitFrame .dh5Portrait{
+ display:block!important;position:absolute!important;left:0!important;top:0!important;bottom:auto!important;
+ width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;
+ max-width:none!important;aspect-ratio:555/923!important;object-fit:contain!important;object-position:top center!important;
+ border:0!important;border-radius:0!important;box-shadow:none!important;z-index:auto!important;
+ -webkit-mask-image:linear-gradient(#000 86%,transparent)!important;
+ mask-image:linear-gradient(#000 86%,transparent)!important;
+}
+#hhDailyHealth312[data-dh360-profile] .dh5Report>:not(.dh5PortraitFrame){position:relative!important;z-index:1!important;min-width:0!important}
+#hhDailyHealth312[data-dh360-profile] .dh5ReportHead h2{font-size:clamp(17px,4.7vw,30px)!important;letter-spacing:-.02em!important}
+#hhDailyHealth312[data-dh360-profile] .dh5ReportText{font-size:12px!important;line-height:1.43!important}
+@media(min-width:650px){
+ #hhDailyHealth312[data-dh360-profile] .dh5Report{padding:18px 18px 18px 35%!important;min-height:345px!important}
+ #hhDailyHealth312[data-dh360-profile] .dh5PortraitFrame{width:34%!important}
+ #hhDailyHealth312[data-dh360-profile] .dh5PortraitFrame .dh5Portrait{height:100%!important;aspect-ratio:auto!important;object-fit:cover!important;object-position:50% 15%!important}
+ #hhDailyHealth312[data-dh360-profile] .dh5ReportText{font-size:15px!important;line-height:1.55!important}
+}
+/* Match the approved warm bronze-gold toolbar, only while this page is active.
+   Do not replace handlers, icons, alerts or the shared geometry. */
+html:has(#hhDailyHealth312#hhDailyHealth312#hhDailyHealth312.page.on[data-dh360-profile="monika"]) body :is(#navHealthBar,#sh9GlobalNavV24,nav[data-sh9-golden-bottom-nav="on"],nav.sh9-golden-fallback-v924){
+ --ql-bg:#301915;--ql-surface:#704135;--ql-primary:#dfa381;--ql-highlight:#ffe0bd;--ql-edge:#d69b7a;--ql-glow:#ffc58e;--ql-text:#fff1e5;--ql-muted:#ebc2ab;--sho-live-accent:#ffcba2;--sh9-global-bottom-accent:#ffcba2;
+ --sho-bar-edge:#d69b7a;--sho-taskbar-divider:#ffe0bd38;
+ --sho-bar-surface:radial-gradient(ellipse at 18% 0%,#ffcc9b69,transparent 42%),radial-gradient(ellipse at 78% 100%,#f0ab6960,transparent 49%),linear-gradient(180deg,#80503e,#48291f 31%,#301915 56%,#4d2922 84%,#82503e);
+ --sho-bar-material:var(--sho-bar-surface);--sho-bar-shadow:inset 0 1px 2px #ffe0bd,inset 0 -1px 3px #dfa381,0 0 9px #dfa38144,0 4px 12px #0007;
+ background:var(--sho-bar-material)!important;border-color:var(--sho-bar-edge)!important;box-shadow:var(--sho-bar-shadow)!important;
+}
+html:has(#hhDailyHealth312#hhDailyHealth312#hhDailyHealth312.page.on[data-dh360-profile="zsolt"]) body :is(#navHealthBar,#sh9GlobalNavV24,nav[data-sh9-golden-bottom-nav="on"],nav.sh9-golden-fallback-v924){
+ --ql-bg:#1b2025;--ql-surface:#505960;--ql-primary:#c9d2d9;--ql-highlight:#f1f5f8;--ql-edge:#a9b5bf;--ql-glow:#d7e4f2;--ql-text:#f6f7f8;--ql-muted:#c4cbd0;--sho-live-accent:#d9dfe4;--sh9-global-bottom-accent:#d9dfe4;
+ --sho-bar-edge:#a9b5bf;--sho-taskbar-divider:#eef4f83b;
+ --sho-bar-surface:radial-gradient(ellipse at 18% 0%,#dce7ee64,transparent 42%),linear-gradient(180deg,#65727b,#333c43 32%,#1b2025 56%,#384148 84%,#58656f);
+ --sho-bar-material:var(--sho-bar-surface);--sho-bar-shadow:inset 0 1px 2px #e8f0f7,inset 0 -1px 3px #a9b5bf,0 0 8px #dce7ee40,0 4px 12px #0007;
+ background:var(--sho-bar-material)!important;border-color:var(--sho-bar-edge)!important;box-shadow:var(--sho-bar-shadow)!important;
+}
+html:has(#hhDailyHealth312#hhDailyHealth312#hhDailyHealth312.page.on) body :is(#navHealthBar,#sh9GlobalNavV24,nav[data-sh9-golden-bottom-nav="on"])>:is(button,a):is([data-sh9-bottom-role="home"],[data-sh9-bottom-role="ask"],[data-ql-dock-role="home"],[data-ql-dock-role="ask"]) :is(svg,span,small){color:var(--sho-live-accent)!important}
