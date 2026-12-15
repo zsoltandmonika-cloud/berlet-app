@@ -50,3 +50,7 @@ html[data-sho-quiet-luxury="on"][data-sho-theme-scope="household"][data-ql-house
   & #shoppingUnifiedGlassSheetV54 .gs-ref-logo[data-shop]{box-shadow:0 0 0 1px var(--shop-edge),0 3px 6px #0004!important}
  }
 }
+
+html[data-sho-quiet-luxury="on"][data-sho-theme-scope="household"][data-ql-household-page="shopping"][data-ql-household-owner="m"] body[data-lp-module="shopping"] .hero {
+ --household-shop-art:url("../shared/quiet-luxury-v2/heroes/shopping-native-m.svg?v=24c22b7b");
+}

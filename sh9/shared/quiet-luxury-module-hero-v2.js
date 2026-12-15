@@ -27,7 +27,7 @@ function sync(){
  if(typeof w.ResizeObserver==='function'){resize=new w.ResizeObserver(position);resize.observe(hero);if(target!==hero)resize.observe(target)}
  };
  img.onerror=()=>{if(token===generation&&pending===img){pending=null;root.dataset.qlModuleArt='fallback'}};
- root.dataset.qlModuleArt='loading';img.src='../shared/quiet-luxury-v2/heroes/'+id+'-native-'+p+'.svg';
+ root.dataset.qlModuleArt='loading';img.src='../shared/quiet-luxury-v2/heroes/'+id+'-native-'+p+'.svg'+(id==='shopping'&&p==='m'?'?v=24c22b7b':'');
 }
 function schedule(){if(!frame)frame=w.requestAnimationFrame(sync)}
 function start(){schedule();new MutationObserver(schedule).observe(root,{attributes:true,attributeFilter:['data-sho-quiet-luxury','data-sh9-golden-profile','data-lpv-owner','data-hh-profile']});w.addEventListener('healthhub:profile-changed',schedule);d.addEventListener('healthhub:profile-changed',schedule);w.addEventListener('storage',e=>{if(e.key==='hh-profile')schedule()});w.addEventListener('pageshow',schedule);w.addEventListener('resize',schedule)}
