@@ -12,7 +12,7 @@
 #huOffers article{display:grid;grid-template-columns:minmax(0,1fr) 40px;align-items:center;padding:0 2px 0 7px;border:1px solid color-mix(in srgb,var(--shop-edge) 65%,transparent);border-radius:13px;box-shadow:var(--shop-rim);background:var(--shop-well)}
 #huOffers article.huBest{border-color:#70d99a}
 #huOffers .huBest em{color:#96f4bc}
-#huOffers .huOffer{display:grid;align-items:center;grid-template-columns:clamp(42px,12vw,56px) minmax(0,1fr) auto;gap:8px;padding:7px 0;min-height:70px;color:inherit;text-decoration:none}
+#huOffers .huOffer{display:grid;align-items:center;grid-template-columns:clamp(52.5px,15vw,70px) minmax(0,1fr) auto;gap:8px;padding:7px 0;min-height:70px;color:inherit;text-decoration:none}
 #huOffers .huPhoto{display:grid;place-items:center;aspect-ratio:1;border-radius:9px;overflow:hidden;background:#ffffff0d;font-size:20px}
 #huOffers .huPic{display:block;width:100%;height:100%;object-fit:contain;background:white}
 #huOffers .huIcon{width:13px;height:13px;margin-right:4px;vertical-align:middle;border-radius:3px}
@@ -28,3 +28,15 @@
 #huOffers article button{position:relative;background:transparent;border:0;box-shadow:none;width:40px;height:46px;color:var(--ql-highlight);font:500 19px system-ui;padding:0}
 #huOffers article button::before{position:absolute;content:'';width:29px;height:29px;border:1px solid var(--shop-edge);border-radius:50%;background:#ffdfdf12}
 @media(max-width:375px){#huOffers .huOffer{gap:5px}#huOffers b{font-size:12.5px}#huOffers .huPrice small{max-width:78px}}
+#huOffers article{
+ background:linear-gradient(145deg,#fff 40%,#fff7f6);
+ color:#211c21;border-color:#e4b7ac;
+ box-shadow:inset 0 0 0 2px #fff,0 2px 5px #210c1940;
+}
+#huOffers article small{color:#50434a}
+#huOffers article em,#huOffers article button{color:#941c36}
+#huOffers article button::before{border-color:#b86b70;background:transparent}
+#huOffers article .huRelated{color:#984305}
+#huOffers article.huBest{border-color:#288353}
+#huOffers article.huBest em{color:#10663f}
+#huOffers .huPhoto{width:100%;min-width:0;background:white}
