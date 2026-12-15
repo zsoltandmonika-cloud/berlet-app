@@ -486,3 +486,35 @@ html #hhDailyHealth312[data-dh360-profile] .dh312Top .dh312Back:focus-visible{
  #hhDailyHealth312[data-dh360-profile] #dh5Report>.dh5PortraitFrame{width:calc(60% + 12px)!important;height:225px!important}
  #hhDailyHealth312[data-dh360-profile] #dh5Report>.dh5ReportHead{min-height:225px!important}
 }
+
+/* V20: Quiet Luxury silk backsplash. Page surface only; no layout or card changes. */
+html #hhDailyHealth312[data-dh360-profile]{
+ --dh20-deep:#28151e;
+ --dh20-mid:#68404b;
+ --dh20-base:#2d1820;
+ --dh20-light:rgba(237,184,178,.23);
+ --dh20-sheen:rgba(233,181,178,.14);
+ --dh20-line:rgba(233,181,178,.075);
+ --dh20-shade:rgba(31,13,22,.20);
+ background-color:var(--dh20-base)!important;
+ background-image:
+  radial-gradient(ellipse at 9% 12%,var(--dh20-light),transparent 58%),
+  radial-gradient(ellipse at 94% 74%,var(--dh20-sheen),transparent 49%),
+  repeating-radial-gradient(ellipse 165% 86% at 108% -36%,transparent 0 17px,var(--dh20-line) 18px,transparent 19px 29px),
+  radial-gradient(ellipse 120% 75% at 116% 8%,transparent 49%,var(--dh20-sheen) 50%,transparent 51.5%,transparent 58%,var(--dh20-shade) 62%,transparent 73%),
+  linear-gradient(137deg,var(--dh20-deep) 0%,var(--dh20-mid) 48%,var(--dh20-base) 100%)!important;
+ background-size:100% max(100svh,740px)!important;
+ background-repeat:repeat-y!important;
+}
+html #hhDailyHealth312[data-dh360-profile="zsolt"]{
+ --dh20-deep:#101318;
+ --dh20-mid:#414a55;
+ --dh20-base:#171c23;
+ --dh20-light:rgba(203,217,234,.20);
+ --dh20-sheen:rgba(199,212,228,.13);
+ --dh20-line:rgba(199,212,228,.07);
+ --dh20-shade:rgba(7,12,19,.22);
+}
+html #hhDailyHealth312[data-dh360-profile] .dh312Top{
+ background:transparent!important;
+}
