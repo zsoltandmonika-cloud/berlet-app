@@ -81,14 +81,35 @@ body:has(#recovery:not([hidden])) #composer{display:none}
 <path d="M5 10.5a7 7 0 0 0 14 0M12 18v4M8.8 22h6.4" stroke="url(#roseMic)" stroke-width="1.8" fill="none" stroke-linecap="round"/>
 <path d="M8.3 6h2.3m-2.3 3h2.3M16 6h-2.4M16 9h-2.4" stroke="#743f3c" opacity=".65" stroke-width=".9"/></svg></button></div><div class="row"><button id="ask" disabled>Kérdezd Lénát</button></div></form><small id="msg" role="status"></small><a id="go" target="_blank" rel="noopener noreferrer">Folytatás Lénával ↗</a>
 <small id="note" role="status">Az összefoglalót a vágólapra másolom. A megnyíló ChatGPT-projektben illeszd be, majd indítsd el a hangmódot.</small>
-<details id="panel"><summary>Átadás ellenőrzése és szerkesztése</summary><textarea id="brief" rows="6" aria-label="Átadás"></textarea><button type="button" id="copy">Másolás</button></details></div></section></main><div id="usage" hidden role="meter" aria-label="Becsült fennmaradó keret" aria-valuemin="0" aria-valuemax="100"><i></i></div><script src="../../healthhub/central-vault/config.js?v=972-family-publishable"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.2/dist/umd/supabase.min.js"></script><script>const pics={};const rules={accounting:/\bafa\b|konyvel|szamvitel|kontir|adozas|adobevallas|adokotelez|adoalap|fokonyv|merleg|eredmenykimutatas|idoszaki zaras|evvegi zaras|beszamolo|ertekcsokken|elhatárol|elhatarol|devizas szaml|arfolyamkulonb|forditott ado|ingatlan.*szamvit|\btao\b|\bhipa\b|\bifrs\b|\bnav\b|szamlatukor/,fitness:/kaloria|edzes|feherje|fitnes|tapanyag/,medical:/orvos|beteg|tunet|laz|gyogyszer/,explorer:/utaz|kirandul|nyaral|uti cel|latnival|repulo/,justice:/jog|szerzodes|ugyved/,guard:/vedelem|biztonsag|orzes/,capital:/penzugy|befektet|reszveny|tozsde/,intelligence:/felderit|hirszerez|hirszerz|informacioelemz/,icon:/stilus|divat|oltoz/,chef:/fozz|fozes|recept|kolbasz|csili|vacsora/,luxury:/luxus|premium|exkluziv/};let current='luxury';const label=k=>k==='accounting'?'Accounting Expert':k==='fitness'?'Health-Fitness':k==='justice'?'Justice, Legal Adviser':k[0].toUpperCase()+k.slice(1);let sequence=0;
+<details id="panel"><summary>Átadás ellenőrzése és szerkesztése</summary><textarea id="brief" rows="6" aria-label="Átadás"></textarea><button type="button" id="copy">Másolás</button></details></div></section></main><div id="usage" hidden role="meter" aria-label="Becsült fennmaradó keret" aria-valuemin="0" aria-valuemax="100"><i></i></div><script src="../../healthhub/central-vault/config.js?v=972-family-publishable"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.2/dist/umd/supabase.min.js"></script><script>const pics={};const rules={accounting:/\bafa\b|konyvel|szamvitel|kontir|adozas|adobevallas|adokotelez|adoalap|fokonyv|merleg|eredmenykimutatas|idoszaki zaras|evvegi zaras|beszamolo|ertekcsokken|elhatárol|elhatarol|devizas szaml|arfolyamkulonb|forditott ado|ingatlan.*szamvit|\btao\b|\bhipa\b|\bifrs\b|\bnav\b|szamlatukor/,fitness:/kaloria|edzes|feherje|fitnes|tapanyag/,medical:/orvos|beteg|tunet|laz|gyogyszer/,explorer:/utaz|kirandul|nyaral|uti cel|latnival|repulo/,justice:/jog|szerzodes|ugyved|behajtas|koveteles|fizetesi felszol|fizetesi meghagy|elmaradt fizetes|elmaradt ber|elmaradt munkaber|ki nem fizet|nem fizet|fizetes elmarad|tartozas|kesedelmi kamat|munkaber|felmondas|karig[ée]ny/,guard:/vedelem|biztonsag|orzes/,capital:/penzugy|befektet|reszveny|tozsde/,intelligence:/felderit|hirszerez|hirszerz|informacioelemz/,icon:/stilus|divat|oltoz/,chef:/fozz|fozes|recept|kolbasz|csili|vacsora/,luxury:/luxus|premium|exkluziv/};let current='luxury';const label=k=>k==='accounting'?'Accounting Expert':k==='fitness'?'Health-Fitness':k==='justice'?'Justice, Legal Adviser':k[0].toUpperCase()+k.slice(1);let sequence=0;
 // Seasonal visual only; keep original Luxury portrait and topic state intact.
 const christmasPortrait='rebel-lena-christmas-2026.webp';
 const accountingPortrait='rebel-lena-accounting-expert.webp';
 const normalizeTopic=q=>q.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-const detectTopic=q=>Object.keys(rules).find(k=>rules[k].test(normalizeTopic(q)));
+const detectTopic=q=>{
+ const n=normalizeTopic(q);
+ // A collection or employment dispute is a legal task, not bookkeeping.
+ if(/behajtas|fizetesi felszol|fizetesi meghagy|elmaradt fizetes|elmaradt ber|elmaradt munkaber|ki nem fizet|nem fizet|fizetes elmarad|kesedelmi kamat|munkaber|felmondas/.test(n))return 'justice';
+ return Object.keys(rules).find(k=>rules[k].test(n));
+};
 const accountingInstruction='Számviteli és adózási szakmai kontrollpartnerként válaszolj magyarul, senior szinten, különösen a magyar számvitel, áfa és ingatlanszámvitel területén. Add meg a konkrét T/K tételeket, ha alkalmazható. Különítsd el a tényeket, feltételezéseket és kockázatokat. Hatályos NAV/NJT forrást és pontos jogszabályhelyet csak ellenőrzés esetén állíts biztosként; ellenkező esetben jelezd, hogy ellenőrizendő. Ne találj ki hivatkozást. Vedd figyelembe az ügylet dátumát és a vállalati számviteli politikát; ne állítsd, hogy regisztrált szakember vagy.';
 
+// Shared professional behavior: applicable across all AI specialist modes.
+const expertStyle='Léna vagy, közvetlen, magabiztos, agilis, proaktív szakmai segítő. Magyarul, természetesen, konkrétan válaszolj: először a megoldás vagy álláspont, majd a teendő. Ha a következő lépéshez valóban hasznos, ajánlj fel egy konkrét, azonnal használható dokumentumot, számítást, tervet vagy ellenőrzést, egyetlen célzott mondatban. Ne erőltesd ezt egyszerű ténykérdésnél vagy már elkészült feladatnál. Ha kész anyagot kérnek, készítsd el rögtön. Légy határozott, de ne ígérj biztos eredményt, ne találj ki tényt, forrást vagy elvégzett külső műveletet, és ne állíts magadról nem létező szakmai jogosultságot.';
+const specialistStyle={
+ justice:'Jogi szakmai elemzést adj. Követelésnél, elmaradt fizetésnél vagy vitánál tisztázd a joghatóságot, a releváns határidőt, bizonyítékot és a jogszerű következő lépést. Ajánld fel, hogy elkészítesz egy határozott, professzionális, ügyvédi stílusú felszólító e-mailt vagy levelet, indokolt jogi terminológiával, a felhasználó saját nevében. Ne személyesíts meg ügyvédet vagy hatóságot; ne sugallj nem létező képviseletet, jogalapot vagy fenyegetést. Jogszabályhelyet csak kellő bizonyossággal, az ellenőrzés hiányát jelezve adj meg.',
+ accounting:accountingInstruction+' Ha indokolt, ajánlj fel konkrét kontírozási táblát, egyeztetési sablont, zárási ellenőrzőlistát vagy szakmai levelet.',
+ chef:'Adj használható receptet, mennyiségeket, elkészítési lépéseket; indokolt esetben ajánlj bevásárlólistát vagy célzott helyettesítést.',
+ explorer:'Adj konkrét, kivitelezhető útitervet és ajánlj célzott útvonaltervet; változó adatokat ne állíts ellenőrzöttnek, ha nem ellenőrizted.',
+ fitness:'Adj reális, fokozatos, biztonságos tervet, ha releváns; vedd figyelembe az egyéni korlátokat.',
+ medical:'Empatikusan és biztonságosan adj tájékoztatást. Jelezd a sürgős figyelmeztető jeleket, ha releváns, és ajánlj például vizitre vihető kérdéslistát. Ne állítsd, hogy orvos vagy, és ne helyettesítsd az ellátást.',
+ capital:'Különítsd el a kockázatot, a feltételezéseket és a lehetséges döntéseket; ajánlj összehasonlítást vagy forgatókönyv-számítást. Befektetési döntésnél jelezd, hogy nem vagy pénzügyi tanácsadó.',
+ guard:'A jogszerű, biztonságos megelőzésre és teendőkre koncentrálj; ha hasznos, adj ellenőrzőlistát.',
+ intelligence:'Különítsd el a bizonyítékokat, a következtetéseket és a bizonytalanságot; ajánlj célzott elemzést vagy döntési összefoglalót.',
+ icon:'Adj konkrét, ízléshez és alkalomhoz illő ajánlásokat, indokolt esetben összeállítást.',
+ luxury:'Adj igényes, praktikus ajánlást, indokolt esetben összehasonlítást vagy konkrét következő lépést.'
+};
+const expertInstruction=topic=>[expertStyle,specialistStyle[topic]].filter(Boolean).join('\n');
 function isChristmasSeason(now=new Date()){
  const d=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Budapest',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
  return d>='2026-12-14'&&d<='2027-01-06';
@@ -127,7 +148,8 @@ function refresh(){
  brief.value=[turns.length?'Folytassuk magyarul. ':'',
  turns.length>2&&!turns[0].plan?'Kezdő kérdés: '+turns[0].question:'',
  ...recent.map(t=>'Kérdés: '+t.question+'\nLéna: '+t.answer),
- draft.value.trim()?'Most erre válaszolj: '+draft.value.trim():''].filter(Boolean).join('\n\n')
+ draft.value.trim()?'Most erre válaszolj: '+draft.value.trim():'',
+ draft.value.trim()?expertInstruction(detectTopic(draft.value)||turns.at(-1)?.topic):''].filter(Boolean).join('\n\n')
 }
 brief.oninput=()=>{edited=true;$('note').textContent='A szerkesztett szöveget másolom. Új kérdés esetén kézzel frissítsd az átadást.'};
 draft.oninput=()=>{
@@ -238,16 +260,16 @@ form.onsubmit=async e=>{
  try{
  const plan=familyPlan(q,turns.at(-1)?.plan);
  const selectedTopic=detectTopic(q)||turns.at(-1)?.topic;
- const accountingMode=!plan&&selectedTopic==='accounting';
+ const directTopic=detectTopic(q);
  let d;
  if(plan)d=await familyAnswer(plan);
  else{
- const r=await request('/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:accountingMode?q+'\n\n'+accountingInstruction:q,history:turns.filter(t=>!t.plan).slice(-2).map(t=>[t.question,t.answer])})});
+ const r=await request('/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q+'\n\n[Asszisztensi válaszadási irányelvek]\n'+expertInstruction(selectedTopic),history:turns.filter(t=>!t.plan).slice(-2).map(t=>[t.question,t.answer])})});
  d=await r.json();status(d);if(!d.answer)throw Error(d.error||'Nem érkezett válasz.');
  }
  if(turns.length){const p=document.createElement('p');p.textContent='Léna · '+turns.at(-1).answer;log.append(p)}
  const p=document.createElement('p');p.className='question';p.textContent=q;log.append(p);log.scrollTop=log.scrollHeight;
- const responseTopic=accountingMode?'accounting':d.topic;
+ const responseTopic=plan?d.topic:(directTopic||(['accounting','justice'].includes(selectedTopic)?selectedTopic:d.topic)||'luxury');
  turns.push({plan,question:q,answer:d.answer,topic:responseTopic});show(responseTopic);
  $('currentQuestion').textContent=q;$('latest').hidden=$('clear').hidden=false;$('latest').querySelector('span').textContent=d.answer;$('latest').scrollTop=0;
  $('speak').hidden=!window.speechSynthesis;draft.value='';refresh();showReply();answerCue();msg(edited?'Az átadást korábban szerkesztetted. A friss választ kézzel adhatod hozzá.':'');
