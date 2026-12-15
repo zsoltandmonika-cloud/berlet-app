@@ -23,9 +23,9 @@
  };
  var TILES=[
   ['health','Egészségprofil'],['records','Leletek'],['meds','Gyógyszerek'],
-  ['sleep','Alvás'],['activity','Aktivitás – Cloud'],['digital','Digital Health'],
+  ['dailyhealth','Daily Health'],['activity','Aktivitás – Cloud'],['digital','Digital Health'],
   ['nutrition','Nutrition'],['ask','Ask Léna'],['guardian','Family Guard'],
-  ['spark','Daily Spark'],['headline','Daily Headline'],['dailyhealth','Daily Health']
+  ['spark','Daily Spark'],['headline','Daily Headline'],['sleep','Alvás']
  ];
  var style=document.createElement('link');
  style.rel='stylesheet';style.href='./premium-glass-home-v520.css?v=5261-exact-monika-hero';
@@ -115,7 +115,7 @@
   var asset=quiet?(profile()==='m'?'quiet-luxury/health-hero-rose-gold.webp':'quiet-luxury/health-hero-platinum-silver.webp'):(profile()==='m'?'monika-hh-hero-approved-v5261.png':'zsolt-hh-hero-approved-v527.png');
   // V25: subtle Rose Gold color-grade at display time; original artwork remains intact.
   var rose=quiet&&profile()==='m';
-  var tint='linear-gradient(0deg,rgba(164,86,121,.23),rgba(226,157,179,.20)),';
+  var tint='linear-gradient(0deg,rgba(177,94,113,.29),rgba(236,170,155,.25)),';
   var image=(rose?tint:'')+'url("./assets/'+asset+'")';
   var current=hero.style.getPropertyValue('background-image')||'';
   var graded=current.indexOf('linear-gradient(')>=0;
