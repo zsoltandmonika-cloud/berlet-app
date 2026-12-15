@@ -487,34 +487,33 @@ html #hhDailyHealth312[data-dh360-profile] .dh312Top .dh312Back:focus-visible{
  #hhDailyHealth312[data-dh360-profile] #dh5Report>.dh5ReportHead{min-height:225px!important}
 }
 
-/* V20: Quiet Luxury silk backsplash. Page surface only; no layout or card changes. */
-html #hhDailyHealth312[data-dh360-profile]{
+
+/* V20.1: final active Daily Health surface; explicit approved silk curves,
+   embedded in CSS (no external image request). Other pages and cards untouched. */
+html #hhDailyHealth312.page[data-dh360-profile]{
  --dh20-deep:#28151e;
  --dh20-mid:#68404b;
  --dh20-base:#2d1820;
- --dh20-light:rgba(237,184,178,.23);
+ --dh20-light:rgba(237,184,178,.32);
  --dh20-sheen:rgba(233,181,178,.14);
- --dh20-line:rgba(233,181,178,.075);
- --dh20-shade:rgba(31,13,22,.20);
- background-color:var(--dh20-base)!important;
- background-image:
-  radial-gradient(ellipse at 9% 12%,var(--dh20-light),transparent 58%),
-  radial-gradient(ellipse at 94% 74%,var(--dh20-sheen),transparent 49%),
-  repeating-radial-gradient(ellipse 165% 86% at 108% -36%,transparent 0 17px,var(--dh20-line) 18px,transparent 19px 29px),
-  radial-gradient(ellipse 120% 75% at 116% 8%,transparent 49%,var(--dh20-sheen) 50%,transparent 51.5%,transparent 58%,var(--dh20-shade) 62%,transparent 73%),
-  linear-gradient(137deg,var(--dh20-deep) 0%,var(--dh20-mid) 48%,var(--dh20-base) 100%)!important;
- background-size:100% max(100svh,740px)!important;
- background-repeat:repeat-y!important;
+ --dh20-wave:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20400%20880%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23e9b5b2%22%3E%3Cpath%20d%3D%22M-75%20238%20Q163%20-50%20475%20225%22%20opacity%3D%220.130%22%20stroke-width%3D%221.5%22%2F%3E%3Cpath%20d%3D%22M-75%20268%20Q163%20-20%20475%20255%22%20opacity%3D%220.142%22%20stroke-width%3D%221.5%22%2F%3E%3Cpath%20d%3D%22M-75%20298%20Q163%2010%20475%20285%22%20opacity%3D%220.154%22%20stroke-width%3D%221.5%22%2F%3E%3Cpath%20d%3D%22M-75%20328%20Q163%2040%20475%20315%22%20opacity%3D%220.166%22%20stroke-width%3D%221.5%22%2F%3E%3Cpath%20d%3D%22M-75%20358%20Q163%2070%20475%20345%22%20opacity%3D%220.178%22%20stroke-width%3D%221.5%22%2F%3E%3Cpath%20d%3D%22M-75%20388%20Q163%20100%20475%20375%22%20opacity%3D%220.190%22%20stroke-width%3D%221.5%22%2F%3E%3Cpath%20d%3D%22M-75%20418%20Q163%20130%20475%20405%22%20opacity%3D%220.202%22%20stroke-width%3D%221.5%22%2F%3E%3Cpath%20d%3D%22M-75%20448%20Q163%20160%20475%20435%22%20opacity%3D%220.214%22%20stroke-width%3D%221.5%22%2F%3E%3Cpath%20d%3D%22M-50%20435%20Q200%20195%20438%20328%22%20opacity%3D%22.34%22%20stroke-width%3D%222%22%2F%3E%3Cpath%20d%3D%22M-50%20785%20Q195%20545%20450%20665%22%20opacity%3D%22.22%22%20stroke-width%3D%221.6%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");
 }
-html #hhDailyHealth312[data-dh360-profile="zsolt"]{
+html #hhDailyHealth312.page[data-dh360-profile="zsolt"]{
  --dh20-deep:#101318;
  --dh20-mid:#414a55;
  --dh20-base:#171c23;
- --dh20-light:rgba(203,217,234,.20);
+ --dh20-light:rgba(203,217,234,.30);
  --dh20-sheen:rgba(199,212,228,.13);
- --dh20-line:rgba(199,212,228,.07);
- --dh20-shade:rgba(7,12,19,.22);
+ --dh20-wave:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20400%20880%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23c7d4e4%22%3E%3Cpath%20d%3D%22M-75%20238%20Q163%20-50%20475%20225%22%20opacity%3D%220.130%22%20stroke-width%3D%221.5%22%2F%3E%3Cpath%20d%3D%22M-75%20268%20Q163%20-20%20475%20255%22%20opacity%3D%220.142%22%20stroke-width%3D%221.5%22%2F%3E%3Cpath%20d%3D%22M-75%20298%20Q163%2010%20475%20285%22%20opacity%3D%220.154%22%20stroke-width%3D%221.5%22%2F%3E%3Cpath%20d%3D%22M-75%20328%20Q163%2040%20475%20315%22%20opacity%3D%220.166%22%20stroke-width%3D%221.5%22%2F%3E%3Cpath%20d%3D%22M-75%20358%20Q163%2070%20475%20345%22%20opacity%3D%220.178%22%20stroke-width%3D%221.5%22%2F%3E%3Cpath%20d%3D%22M-75%20388%20Q163%20100%20475%20375%22%20opacity%3D%220.190%22%20stroke-width%3D%221.5%22%2F%3E%3Cpath%20d%3D%22M-75%20418%20Q163%20130%20475%20405%22%20opacity%3D%220.202%22%20stroke-width%3D%221.5%22%2F%3E%3Cpath%20d%3D%22M-75%20448%20Q163%20160%20475%20435%22%20opacity%3D%220.214%22%20stroke-width%3D%221.5%22%2F%3E%3Cpath%20d%3D%22M-50%20435%20Q200%20195%20438%20328%22%20opacity%3D%22.34%22%20stroke-width%3D%222%22%2F%3E%3Cpath%20d%3D%22M-50%20785%20Q195%20545%20450%20665%22%20opacity%3D%22.22%22%20stroke-width%3D%221.6%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");
 }
-html #hhDailyHealth312[data-dh360-profile] .dh312Top{
- background:transparent!important;
+html body #hhDailyHealth312.page.on[data-dh360-profile]{
+ background:var(--dh20-wave) center top / 100% auto repeat-y,
+  radial-gradient(ellipse at 9% 12%,var(--dh20-light),transparent 58%) center top / 100% 880px repeat-y,
+  radial-gradient(ellipse at 94% 74%,var(--dh20-sheen),transparent 49%) center top / 100% 880px repeat-y,
+  linear-gradient(137deg,var(--dh20-deep) 0%,var(--dh20-mid) 48%,var(--dh20-base) 100%) center top / 100% 880px repeat-y,
+  var(--dh20-base)!important;
+}
+html body #hhDailyHealth312.page.on[data-dh360-profile] :is(.dh312Top,.dh312Body,#dh312Content,.dh5Shell,.dh5Main){
+ background-color:transparent!important;
+ background-image:none!important;
 }
