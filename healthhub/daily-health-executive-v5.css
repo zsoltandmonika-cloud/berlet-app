@@ -298,3 +298,10 @@ html #hhDailyHealth312[data-dh360-profile] .dh312Top{padding-bottom:4px!importan
 html #hhDailyHealth312[data-dh360-profile] .dh312Body{padding-top:2px!important}
 @media(min-width:650px){html #hhDailyHealth312[data-dh360-profile] .dh312Top h1 .dh5HeaderDate{font-size:14px!important}}
 @media(max-width:365px){html #hhDailyHealth312[data-dh360-profile] .dh312Top h1 .dh5HeaderDate{font-size:9px!important}}
+
+/* v16: readable, substantial AI report; no change to palette or taskbar. */
+#hhDailyHealth312 .dh5ReportText{white-space:pre-wrap!important;overflow-wrap:anywhere!important}
+#hhDailyHealth312 .dh16Controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:10px;color:var(--dh5-muted)}
+#hhDailyHealth312 .dh16Controls>span{color:#9bd5b6}
+#hhDailyHealth312 .dh16Controls button{width:auto!important;min-height:28px!important;padding:3px 6px!important;background:transparent!important;box-shadow:none!important;border:1px solid var(--dh5-edge)!important;color:var(--dh5-ink)!important;font-size:10px!important;border-radius:6px!important}
+#hhDailyHealth312 .dh16ArchiveEntry{margin:8px 0;padding:8px;border:1px solid var(--dh5-edge);border-radius:8px}
