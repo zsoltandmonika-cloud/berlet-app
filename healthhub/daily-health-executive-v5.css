@@ -141,3 +141,28 @@ html #hhDailyHealth312[data-dh360-profile] .dh312Body{max-width:1180px!important
  #hhDailyHealth312[data-dh360-profile] .dh5PortraitFrame .dh5Portrait{height:100%!important;aspect-ratio:auto!important;object-fit:cover!important;object-position:50% 15%!important}
  #hhDailyHealth312[data-dh360-profile] .dh5ReportText{font-size:15px!important;line-height:1.55!important}
 }
+
+/* v9: compact reference composition, only Daily Health content.
+   The palette above and the shared Golden Standard taskbar are unchanged. */
+#hhDailyHealth312[data-dh360-profile] .dh5Mini{position:absolute;display:flex;align-items:end;gap:3px;right:9px;bottom:9px;height:20px;pointer-events:none}
+#hhDailyHealth312[data-dh360-profile] .dh5Mini i{height:var(--bar);min-height:1px;width:7px;border-radius:2px 2px 0 0;background:linear-gradient(var(--dh5-standard-highlight),var(--dh5-standard-primary));box-shadow:0 0 5px color-mix(in srgb,var(--dh5-standard-glow) 34%,transparent)}
+#hhDailyHealth312[data-dh360-profile] .dh5Tile:has(.dh5Mini) .dh5TileSub{padding-right:34px!important}
+#hhDailyHealth312[data-dh360-profile] .dh5Macro{position:absolute;right:9px;bottom:9px;width:27px;height:27px;border-radius:50%;background:conic-gradient(var(--dh5-standard-highlight) 0 var(--macro-a),var(--dh5-standard-primary) var(--macro-a) var(--macro-b),var(--dh5-standard-edge) var(--macro-b) 100%);-webkit-mask-image:radial-gradient(circle,transparent 51%,#000 55%);mask-image:radial-gradient(circle,transparent 51%,#000 55%);pointer-events:none}
+#hhDailyHealth312[data-dh360-profile] .dh5Tile:has(.dh5Macro) .dh5TileSub{padding-right:34px!important}
+#hhDailyHealth312[data-dh360-profile] .dh5Report .dh5PortraitFrame .dh5Portrait{height:100%!important;width:100%!important;aspect-ratio:auto!important;object-fit:cover!important;object-position:49% 16%!important;-webkit-mask-image:linear-gradient(#000 94%,transparent)!important;mask-image:linear-gradient(#000 94%,transparent)!important}
+#hhDailyHealth312[data-dh360-profile] .dh5ReportHead h2{color:var(--dh5-standard-highlight)!important}
+#hhDailyHealth312[data-dh360-profile] .dh5Main{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#hhDailyHealth312[data-dh360-profile] .dh5Main>:not(.dh5Disclosure){grid-column:1/-1}
+#hhDailyHealth312[data-dh360-profile] .dh5Main:has(>.dh5Disclosure[open]){grid-template-columns:minmax(0,1fr)}
+#hhDailyHealth312[data-dh360-profile] .dh5Disclosure>summary{min-height:48px;box-sizing:border-box;font-size:11px!important;align-items:center;overflow-wrap:anywhere;line-height:1.2}
+#hhDailyHealth312[data-dh360-profile] #dh3Status:empty{display:none!important}
+@media(max-width:649px){
+ #hhDailyHealth312[data-dh360-profile] .dh5Tile[data-dh5-kind="balance"]{display:none!important}
+ #hhDailyHealth312[data-dh360-profile] .dh5Tile[data-dh5-kind="digital"]{grid-column:auto!important}
+ #hhDailyHealth312[data-dh360-profile] .dh5Tile{min-height:74px!important;padding:7px 8px!important}
+ #hhDailyHealth312[data-dh360-profile] .dh5TileHead{font-size:12px!important}
+ #hhDailyHealth312[data-dh360-profile] .dh5Report{padding-left:35%!important;min-height:265px!important}
+ #hhDailyHealth312[data-dh360-profile] .dh5PortraitFrame{width:34%!important}
+ #hhDailyHealth312[data-dh360-profile] .dh5ReportText{font-size:12px!important;line-height:1.42!important}
+}
+@media(min-width:650px){#hhDailyHealth312[data-dh360-profile] .dh5Disclosure>summary{font-size:13px!important}}
