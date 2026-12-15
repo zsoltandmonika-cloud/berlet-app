@@ -6,35 +6,77 @@
   "weather": {
     "available": true,
     "observedAt": "2026-12-15T15:45",
-    "temperature": 3.0,
+    "temperature": 3,
     "apparentTemperature": 0.1,
     "daytimeMaxFeelsLike": 0.3,
     "uvMax": 0.1,
     "pressureHpa": 1030.6,
     "pressureChange6h": 1.2,
-    "windGust": 13.0
+    "windGust": 13
   },
   "air": {
     "available": true,
     "observedAt": "2026-12-15T15:00",
-    "aqi": 52.0,
-    "pm25": 29.0,
+    "aqi": 52,
+    "pm25": 29,
     "pollen": {
       "available": true,
       "name": "Éger",
-      "value": 0.0,
+      "value": 0,
       "level": 0
     }
   },
   "infection": {
     "available": true,
-    "stale": true,
-    "sourceWeek": "2026. 43. hét",
-    "periodEnd": "2026-10-25",
-    "sourceStatus": {},
-    "signals": []
+    "stale": false,
+    "sourceWeek": "2026. 49. hét",
+    "periodEnd": "2026-12-06",
+    "sourceStatus": {
+      "weekly": {
+        "available": true,
+        "state": "verified",
+        "sourceWeek": "2026. 49. hét",
+        "periodEnd": "2026-12-06",
+        "url": "https://jarvpub.nngyk.gov.hu/hu/fertozo-betegsegek-heti-adatai"
+      },
+      "respiratory": {
+        "available": true,
+        "state": "verified",
+        "sourceWeek": "2026. 49. hét",
+        "periodEnd": "2026-12-06",
+        "url": "https://nngyk.gov.hu/hu/integralt-felugyeleti-rendszer-eredmenyei/integralt-felugyeleti-rendszer-eredmenyei-2026-49-het.html"
+      },
+      "wastewater": {
+        "available": true,
+        "state": "verified",
+        "sourceWeek": "2026. 49. hét",
+        "periodEnd": "2026-12-06",
+        "url": "https://nngyk.gov.hu/hu/heti-szennyvizvizsgalati-eredmenyek/2026-49-heti-szennyvizvizsgalati-eredmenyek.html"
+      }
+    },
+    "signals": [
+      {
+        "name": "Hepatitis A",
+        "level": "high"
+      },
+      {
+        "name": "COVID-19 / SARS-CoV-2",
+        "level": "watch"
+      },
+      {
+        "name": "Influenza A",
+        "level": "watch"
+      }
+    ]
   },
-  "alerts": [],
+  "alerts": [
+    {
+      "key": "infection",
+      "level": "watch",
+      "title": "NNGYK heti figyelő",
+      "explanation": "A hivatalos jelentés kiemelt jelzéseket tartalmaz; nem napi személyes fertőzési kockázat."
+    }
+  ],
   "methodology": "Szabályalapú, tájékoztató összefoglaló, nem orvosi diagnózis, AI-modell vagy gyógyszerrendelés.",
   "sources": [
     {
