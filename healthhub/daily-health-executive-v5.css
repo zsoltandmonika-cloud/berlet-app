@@ -384,3 +384,28 @@ html #hhDailyHealth312[data-dh360-profile] .dh312Body{padding-top:2px!important}
   #hhDailyHealth312[data-dh360-profile] #dh5Report>.dh5PortraitFrame{margin-right:-12px!important;width:calc(48% + 12px)!important;height:185px!important}
   #hhDailyHealth312[data-dh360-profile] #dh5Report>.dh5ReportHead{min-height:185px!important}
 }
+
+/* V19.1: compact footer, single dock clearance; no changes above the report. */
+html #hhDailyHealth312[data-dh360-profile]{
+ padding-bottom:0!important;
+}
+html #hhDailyHealth312[data-dh360-profile] .dh312Body{
+ padding-bottom:calc(118px + env(safe-area-inset-bottom,0px))!important;
+}
+/* The unified shell already reserves 66px on the body. */
+html[data-sh9-unified-nav="on"] #hhDailyHealth312[data-dh360-profile] .dh312Body{
+ padding-bottom:calc(56px + env(safe-area-inset-bottom,0px))!important;
+}
+#hhDailyHealth312[data-dh360-profile] .dh5Main>.dh5Disclosure>summary{
+ position:relative;display:block!important;box-sizing:border-box;
+ min-height:44px!important;padding:7px 17px 7px 7px!important;
+ align-content:center;font-size:11px!important;line-height:1.2!important;
+ overflow-wrap:normal!important;word-break:normal!important;hyphens:auto;
+}
+#hhDailyHealth312[data-dh360-profile] .dh5Main>.dh5Disclosure>summary:after{
+ position:absolute;right:5px;top:50%;transform:translateY(-50%);
+ margin:0!important;font-size:14px!important;
+}
+@media(min-width:650px){
+ #hhDailyHealth312[data-dh360-profile] .dh5Main>.dh5Disclosure>summary{font-size:13px!important;padding:9px 23px 9px 10px!important}
+}
