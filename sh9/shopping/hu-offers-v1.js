@@ -1,7 +1,7 @@
 (function(){
 'use strict';
 let seq=0;
-const panel=document.getElementById('huOffers'), money=n=>n.toLocaleString('hu-HU')+' Ft';
+const panel=document.getElementById('huOffers'), money=n=>n.toLocaleString('hu-HU',{useGrouping:'always'})+' Ft';
 const el=(tag,txt,cls)=>{const a=document.createElement(tag);if(txt)a.textContent=txt;if(cls)a.className=cls;return a};
 const external=(label,url)=>{const a=el('a',label);a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a};
 const pic=(url,cls)=>{const a=el('img','',cls);a.loading='lazy';a.referrerPolicy='no-referrer';a.alt='';a.onerror=()=>a.remove();a.src=url;return a};
@@ -19,17 +19,27 @@ function sources(q,cat){
  for(const d of domains)nav.append(external(d,'https://www.google.hu/search?hl=hu&gl=hu&q='+encodeURIComponent('site:'+d+' '+q)));
  return area;
 }
-function card(a,low){
- const box=el('article','',low?'huBest':''),body=el('div'),shop=el('small');
- if(a.image)box.append(pic(a.image,'huPic'));
+function card(a,low,related){
+ const box=el('article','',low?'huBest':''),body=el('div','','huInfo'),shop=el('small');
+ const link=external('',a.url),price=el('div','','huPrice'),photo=el('div','','huPhoto');
+ link.className='huOffer';
+ if(a.image)photo.append(pic(a.image,'huPic'));
+ else photo.textContent='◇';
  if(a.icon)shop.append(pic(a.icon,'huIcon'));
  shop.append(document.createTextNode(a.shop+(a.multiple?' · több üzlet':'')));
- body.append(shop,el('b',a.title));
- if(low)body.append(el('strong','Legalacsonyabb ismert végösszeg'));
- body.append(el('em',money(a.total??a.price)),el('small',a.total===null?'A szállítás díja nem ismert':money(a.price)+' + '+money(a.delivery)+' szállítás'));
- const row=el('div','','huLinks'),add=el('button','＋ Smart List');add.type='button';
- add.onclick=()=>{try{sessionStorage.setItem('sho-list-offer-draft',a.title.slice(0,100));location.assign('./smart-list.html?draft=offer')}catch{add.textContent='A lista nem érhető el'}};
- row.append(external('Ajánlat ↗',a.url),add);body.append(row);box.append(body);return box;
+ const title=el('b',a.title);link.title=a.title+' · '+a.shop;
+ body.append(title,shop);
+ if(related)body.append(el('span','Kapcsolódó','huRelated'));
+ price.append(el('em',money(a.price)));
+ if(a.delivery===null)price.append(el('small','Szállítás ismeretlen'));
+ else if(a.delivery===0)price.append(el('small','Ingyenes szállítás'));
+ else price.append(el('small','+'+money(a.delivery)),el('small','Össz. '+money(a.total)));
+ if(low)price.querySelector('em').setAttribute('aria-label','Legkisebb egyező termékár '+money(a.price));
+ link.append(photo,body,price);
+ const add=el('button','＋');add.type='button';add.title='Smart List';add.setAttribute('aria-label','Smart Listhez adás · '+a.title);
+ add.onclick=()=>{try{sessionStorage.setItem('sho-list-offer-draft',a.title.slice(0,100));location.assign('./smart-list.html?draft=offer')}catch{noteError()}};
+ function noteError(){panel.querySelector('p').textContent='A lista nem érhető el.'}
+ box.append(link,add);return box;
 }
 // Title matching is a relevance check, not a compatibility guarantee.
 function words(value){
@@ -63,24 +73,32 @@ window.shoOffers=async function(q,cat){
  }
  const rows=result.rows;
  if(!rows.length){note.textContent='Nincs forintban árazott találat. Próbálj pontosabb terméknevet.';return}
- note.textContent='Google Shopping · '+q+' · Ellenőrizd a modellt és a kiszerelést.';
- const matched=matching(q,rows),others=rows.filter(x=>!matched.includes(x));
- if(!matched.length)note.textContent='Nincs teljes névegyezés. A kapcsolódó találatok eltérő modellek is lehetnek.';
- function group(parent,subset,primary){
- const known=subset.filter(x=>x.total!==null),unknown=subset.filter(x=>x.total===null);
- for(const [items,label] of [[known,'Szállítással együtt'],[unknown,'Termékár szerint · szállítás nélkül']]){
-  if(!items.length)continue;
-  const section=el('section');section.append(el('h3',label+' ↑'));parent.append(section);
-  let i=0;
-  function more(){const end=Math.min(i+5,items.length);for(;i<end;i++)section.append(card(items[i],primary&&items===known&&known.length>1&&items[i].total===known[0].total));
-   if(i<items.length){const b=el('button','További ajánlatok');b.type='button';b.onclick=()=>{b.remove();more()};section.append(b)}}
-  more();
+ const matched=new Set(matching(q,rows));
+ const sorted=rows.slice().sort((a,b)=>a.price-b.price||(a.total??Infinity)-(b.total??Infinity));
+ const best=sorted.find(x=>matched.has(x))?.price;
+ title.textContent=rows.length+' ajánlat · Ár ↑';
+ note.textContent='Google Shopping · '+q;
+ list.className='huRows';
+ const filters=el('div','','huFilters');
+ const only=el('button','Csak névegyezés ('+matched.size+')');
+ only.type='button';only.setAttribute('aria-pressed','false');
+ if(matched.size&&matched.size<rows.length){
+  filters.append(only);
+  only.onclick=()=>{
+   const on=only.getAttribute('aria-pressed')!=='true';
+   only.setAttribute('aria-pressed',String(on));
+   for(const box of list.children)box.hidden=on&&box.hasAttribute('data-related');
+   title.textContent=(on?matched.size:rows.length)+' ajánlat · Ár ↑';
+  };
  }
- }
- group(list,matched,true);
- if(others.length){
-  const extra=el('details');extra.append(el('summary','Kapcsolódó találatok ('+others.length+')'));
-  extra.open=!matched.length;list.append(extra);group(extra,others,false);
+ if(!matched.size)filters.append(el('small','Csak kapcsolódó találatok'));
+ if(matched.size>1)filters.append(el('small','Legjobb egyező ár','huLegend'));
+ panel.insertBefore(filters,list);
+ for(const a of sorted){
+  const related=!matched.has(a);
+  const box=card(a,!related&&matched.size>1&&a.price===best,related);
+  if(related)box.setAttribute('data-related','');
+  list.append(box);
  }
 };
 })();

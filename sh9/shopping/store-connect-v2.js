@@ -22,7 +22,7 @@ const DEFAULT_MERCHANTS=[
 ];
 let MERCHANTS=DEFAULT_MERCHANTS;
 const SMART_STORE_KEYS={"Auchan":"auchan","Kifli":"kifli","dm":"dm","Rossmann":"rossmann","eMAG":"emag","Alza":"alza","Allegro":"allegro","Temu":"temu","SHEIN":"shein","Shoperia":"shoperia","ALDI":"aldi"};
-const state={category:"",query:"",products:[],busy:false,callToken:0,sort:"relevance",visible:6};
+const state={category:"",query:"",products:[],busy:false,callToken:0,sort:"relevance"};
 const SEARCH_CACHE_PREFIX="sho-shopping-off-catalog-v2:";
 const MAX_CACHE_AGE=15*60*1000;
 function feedback(msg){const out=$("shoConnectMessage");if(out)out.textContent=msg}
@@ -108,7 +108,7 @@ function paintProducts(){
  const counter=$("shoCatalogCount");
  if(counter)counter.textContent=sorted.length?sorted.length+" termék":"Nincs találat";
  if(!sorted.length)return;
- for(const p of sorted.slice(0,state.visible)){
+ for(const p of sorted){
   const card=make("article","sho-product");
   const visual=make("a","sho-product-visual");
   visual.href=p.url;visual.target="_blank";visual.rel="noopener noreferrer external";
@@ -149,10 +149,7 @@ function paintProducts(){
   stores.append(storeLinks);body.append(stores);
   card.append(visual,body);box.append(card);
  }
- if(sorted.length>state.visible){
-  const more=make("button","sho-catalog-more","＋ További "+Math.min(6,sorted.length-state.visible)+" termék mutatása");
-  more.type="button";more.dataset.showmore="1";box.append(more);
- }
+
 }
 function showPanel(){
  const panel=$("shoStoreConnect");if(panel)panel.scrollIntoView({behavior:"smooth",block:"start"});
@@ -175,7 +172,7 @@ function cacheWrite(cacheKey,result){
 function applyResult(data,term){
  if(!data||data.ok!==true||!Array.isArray(data.products))throw Error(data?.error||"Nem sikerült lekérni a katalógust");
  state.products=data.products.filter(x=>x&&/^[0-9]{8,14}$/.test(String(x.code))&&x.name).slice(0,12);
- state.visible=6;
+ 
  paintProducts();
  const status=$("shoCatalogStatus");
  if(status)status.textContent=state.products.length?
@@ -230,10 +227,9 @@ $("shoCatalogSort")?.addEventListener("change",e=>{
  if(desired==="popular"&&!state.products.some(p=>Number(p.popularity)>0||Number(p.scanCount)>0)){
    feedback("Ehhez a kereséshez még nincs Open Food Facts szkennelési népszerűségi adat. A találatok eredeti sorrendben maradnak.");
  }
- state.visible=6;paintProducts();
+ paintProducts();
 });
 $("shoProducts")?.addEventListener("click",e=>{
- const more=e.target.closest("[data-showmore]");if(more){state.visible+=6;paintProducts();return}
  const button=e.target.closest("[data-addcatalog]");if(!button)return;
  const p=state.products.find(x=>x.code===button.dataset.addcatalog);
  if(!p)return;

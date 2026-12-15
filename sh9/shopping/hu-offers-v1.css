@@ -1,17 +1,30 @@
-#huOffers[hidden]{display:none!important}
-#huOffers{margin:12px 10px;padding:14px;border:1px solid var(--shop-edge);border-radius:20px;box-shadow:var(--ql-shadow);background:var(--ql-glass);color:var(--ql-text);scroll-margin-top:12px;overflow-wrap:anywhere}
-#huOffers h2{font-size:18px;margin:0}
-#huOffers h3,#huOffers summary{font-size:13px;font-weight:650;color:var(--ql-highlight);margin:14px 0 7px;cursor:pointer}
-#huOffers p,#huOffers small{display:block;color:var(--ql-muted);font-size:12px;line-height:1.45;margin:4px 0}
-#huOffers article{display:flex;align-items:flex-start;gap:12px;margin:9px 0;padding:12px;border:1px solid var(--shop-edge);border-radius:15px;box-shadow:var(--shop-rim);background:var(--shop-well)}
-#huOffers article>div{min-width:0;flex:1}
-#huOffers .huBest{border-color:var(--ql-success,#70d99a)}
-#huOffers strong{color:var(--ql-success,#70d99a);font-size:11px;display:block;margin-top:8px}
-#huOffers em{font-size:21px;font-weight:750;font-style:normal;display:block;color:var(--ql-highlight)}
-#huOffers b{font-size:14px;line-height:1.35}
-#huOffers .huPic{width:clamp(54px,17vw,95px);aspect-ratio:1;object-fit:contain;background:white;border-radius:12px}
-#huOffers .huIcon{width:16px;height:16px;margin-right:5px;vertical-align:middle;border-radius:4px}
-#huOffers :is(.huLinks,.huSources){display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
-#huOffers :is(a,button){display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:5px 10px;background:var(--ql-glass);border:1px solid var(--shop-edge);border-radius:12px;font:600 12px system-ui;color:var(--ql-text);text-decoration:none}
-#huOffers .huLinks a{background:var(--shop-active);color:var(--shop-deep)}
-#huOffers{scroll-snap-align:start}
+#huOffers[hidden],#huOffers article[hidden]{display:none!important}
+#huOffers{margin:12px 6px;padding:12px 6px;border:1px solid var(--shop-edge);border-radius:18px;box-shadow:var(--ql-shadow);background:var(--ql-glass);color:var(--ql-text);scroll-margin-top:8px;scroll-snap-align:start;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#huOffers h2{font-size:17px;margin:0 6px}
+#huOffers summary{font-size:13px;font-weight:650;color:var(--ql-highlight);padding:13px 6px 4px;cursor:pointer}
+#huOffers p,#huOffers small{display:block;color:var(--ql-muted);font-size:11.5px;line-height:1.35;margin:0}
+#huOffers p{margin:4px 6px 7px;font-size:12px}
+#huOffers .huFilters,#huOffers .huSources{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 5px}
+#huOffers .huFilters:empty{display:none}
+#huOffers .huFilters .huLegend{color:#a1f5c5;display:flex;gap:5px;align-items:center}
+#huOffers .huLegend::before{content:'';background:currentColor;width:6px;height:6px;border-radius:50%}
+#huOffers .huRows{display:grid;gap:5px;margin-top:8px;grid-template-columns:minmax(0,1fr)}
+#huOffers article{display:grid;grid-template-columns:minmax(0,1fr) 40px;align-items:center;padding:0 2px 0 7px;border:1px solid color-mix(in srgb,var(--shop-edge) 65%,transparent);border-radius:13px;box-shadow:var(--shop-rim);background:var(--shop-well)}
+#huOffers article.huBest{border-color:#70d99a}
+#huOffers .huBest em{color:#96f4bc}
+#huOffers .huOffer{display:grid;align-items:center;grid-template-columns:clamp(42px,12vw,56px) minmax(0,1fr) auto;gap:8px;padding:7px 0;min-height:70px;color:inherit;text-decoration:none}
+#huOffers .huPhoto{display:grid;place-items:center;aspect-ratio:1;border-radius:9px;overflow:hidden;background:#ffffff0d;font-size:20px}
+#huOffers .huPic{display:block;width:100%;height:100%;object-fit:contain;background:white}
+#huOffers .huIcon{width:13px;height:13px;margin-right:4px;vertical-align:middle;border-radius:3px}
+#huOffers .huInfo{min-width:0}
+#huOffers b{font-size:13px;line-height:1.24;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+#huOffers .huInfo small{margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#huOffers .huRelated{color:#f2c487;font-size:10.5px;line-height:1.3;display:block}
+#huOffers .huPrice{text-align:right;max-width:105px}
+#huOffers em{font-size:clamp(14px,4vw,17px);font-weight:750;font-style:normal;white-space:nowrap;color:var(--ql-highlight);letter-spacing:-.3px}
+#huOffers .huPrice small{font-size:10.5px;margin-top:2px;max-width:89px;margin-left:auto}
+#huOffers button,#huOffers .huSources a{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:4px 10px;background:var(--ql-glass);border:1px solid var(--shop-edge);border-radius:12px;font:600 12px system-ui;color:var(--ql-text);text-decoration:none}
+#huOffers button[aria-pressed=true]{background:var(--shop-active);color:var(--shop-deep)}
+#huOffers article button{position:relative;background:transparent;border:0;box-shadow:none;width:40px;height:46px;color:var(--ql-highlight);font:500 19px system-ui;padding:0}
+#huOffers article button::before{position:absolute;content:'';width:29px;height:29px;border:1px solid var(--shop-edge);border-radius:50%;background:#ffdfdf12}
+@media(max-width:375px){#huOffers .huOffer{gap:5px}#huOffers b{font-size:12.5px}#huOffers .huPrice small{max-width:78px}}
