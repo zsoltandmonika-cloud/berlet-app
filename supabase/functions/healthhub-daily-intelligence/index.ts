@@ -51,8 +51,10 @@ async function handle(req){
  const rpc=async(op,value=null)=>rest("rpc/sho_lena2_server","POST",{p_uid:uid,p_profile:p,p_op:op,p_value:value});
  const state=async(error="")=>{
   const enabled=await readConsent(),report=await readReport();
+  const account=await rpc("status");
+  const keyReady=account?.ready===true&&!account?.denied;
   const archive=enabled?await rest(REPORT+"?"+filter+"&report_date=lt."+day+"&status=eq.ready&select=report_date,answer,generated_at&order=report_date.desc&limit=30"):[];
-  return json({ok:true,day,enabled,report:enabled?report:null,archive:archive||[],error});
+  return json({ok:true,day,enabled,keyReady,report:enabled?report:null,archive:archive||[],error:error||(!keyReady&&enabled&&!report?.answer?"Ehhez a Health Vault-fiókhoz nincs beállított API-kulcs.": "")});
  };
  if(input.action==="enable"||input.action==="disable"){
   if(input.action==="enable"&&input.consentVersion!==1)return json({error:"Külön adatküldési hozzájárulás szükséges."},400);

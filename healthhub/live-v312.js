@@ -491,7 +491,7 @@ async function dh16Run(action,p){
    var result=await request(action==='enable'||action==='disable'?action:'status');
    dh16Apply(p,key,result,epoch);
    if(epoch!==dh3Epoch||p!==dh2Profile()||key!==dh3Key(p,day()))return;
-   if(action==='disable'||!result.enabled)return;
+   if(action==='disable'||!result.enabled||result.keyReady===false)return;
    if(action==='retry'||!result.report){
     var snap=dh16Snapshot(p);
     if(!snap.rows.some(function(x){return ![6,23].includes(x.id)})){dh3Errors[key]='Még nincs elég ellenőrzött saját adat az AI-riporthoz.';return}
@@ -510,13 +510,32 @@ function dh3Generate(){
  if(!window.confirm(name+' profilján engedélyezed a napi automatikus AI-riportot? Az ellenőrzött összesített szenzor-, alvás-, aktivitási, táplálkozási, folyadék-, digitális és környezeti adatokat az OpenAI API értelmezi. Név, teljes lelet, gyógyszerlista, szabad szöveges tünetnapló és ételnevek nem kerülnek továbbításra. A riport privát tárhelyen marad, naponta egy automatikus hívás, a meglévő API-egyenlegből. Bármikor kikapcsolható. Csak saját profilodhoz adj hozzájárulást.'))return;
  void dh16Run('enable',p);
 }
+async function dh17SaveKey(){
+ var p=dh2Profile(),api=dh16Auth(p),field=el('dh17Key'),button=el('dh17Save');
+ if(!api||!field||!button)return;
+ var token=field.value.trim();
+ if(!/^sk-[A-Za-z0-9_-]{20,512}$/.test(token)){var hint=el('dh17KeyHint');if(hint)hint.textContent='Ellenőrizd a projektkulcs formátumát.';return}
+ field.value='';button.disabled=true;
+ var epoch=dh3Epoch,key=dh3Key(p,day());
+ try{
+  var result=await api.request('/functions/v1/sho-lena2',{method:'POST',data:{action:'setup',profile:p==='monika'?'m':'z',token:token}});
+  token='';
+  if(epoch!==dh3Epoch||p!==dh2Profile())return;
+  if(!result||result.ready!==true||result.error)throw Error(result&&result.error||'A kulcs mentése nem sikerült.');
+  delete dh3Errors[key];
+  await dh16Run('status',p);
+ }catch(e){if(epoch===dh3Epoch&&p===dh2Profile()){dh3Errors[key]='A projektkulcs mentése nem sikerült. Ellenőrizd, majd próbáld újra.';render()}}
+ finally{token='';if(button.isConnected)button.disabled=false}
+}
 function dh16Controls(p,key){
  var state=dh16States[key],busy=dh3Busy[key],api=dh16Auth(p);
  if(!api)return '<button id="dh16Login" class="dh312Btn secondary" type="button">Privát riport · Vault belépés</button>';
  if(busy)return '<p class="dh312Meta" role="status">✧ MD Léna napi értékelése készül…</p>';
  if(!state)return '<button id="dh16Check" class="dh312Btn secondary" type="button">AI-riport állapotának ellenőrzése</button>';
  if(!state.enabled)return '<button id="dh3Generate" class="dh312Btn secondary" type="button">✧ Automatikus napi AI-riport engedélyezése</button>';
- var a=state.report,canRetry=a&&a.attempts<2&&a.status!=='generating';
+ var a=state.report;
+ if(state.keyReady===false&&!a?.answer)return '<div class="dh17KeyBox"><b>API-kulcs szükséges</b><p>A napi riport engedélyezve van, de ehhez a Health Vault-belépéshez még nincs elmentett OpenAI projektkulcs. A meglévő projektkulcsodat itt egyszer megadhatod. Nincs új előfizetés.</p><input id="dh17Key" type="password" autocomplete="off" spellcheck="false" placeholder="OpenAI projektkulcs" aria-label="OpenAI projektkulcs"><button id="dh17Save" type="button" class="dh312Btn secondary">Biztonságos mentés és riport</button><small id="dh17KeyHint" role="status"></small><button id="dh16Disable" type="button" class="dh312Btn secondary">Automatikus riport kikapcsolása</button></div>';
+ var canRetry=a&&a.attempts<2&&(a.status!=='generating'||Date.now()-Date.parse(a.updated_at)>=120000);
  return '<div class="dh16Controls"><span>● Automatikus napi riport aktív</span>'+(canRetry?'<button id="dh16Retry" type="button">↻ '+(a.answer?'Újraértékelés':'Újrapróbálás')+'</button>':'')+'<button id="dh16Disable" type="button">Kikapcsolás</button></div>';
 }
 function dh16Archive(p){
@@ -608,6 +627,7 @@ function render(){
  var dh3Button=el('dh3Generate');if(dh3Button)dh3Button.onclick=dh3Generate;
  var dh16Login=el('dh16Login');if(dh16Login)dh16Login.onclick=function(){var api=window.HH_DAILY_HEALTH_SYNC_V319;if(api&&api.openLogin)api.openLogin()};
  var dh16Check=el('dh16Check');if(dh16Check)dh16Check.onclick=function(){void dh16Run('status')};
+ var dh17Save=el('dh17Save');if(dh17Save)dh17Save.onclick=dh17SaveKey;
  var dh16Retry=el('dh16Retry');if(dh16Retry)dh16Retry.onclick=function(){if(window.confirm('Új AI-értékelést kérsz? Ez új API-hívás, a napi mentett riportot siker esetén felülírja.'))void dh16Run('retry')};
  var dh16Disable=el('dh16Disable');if(dh16Disable)dh16Disable.onclick=function(){if(window.confirm('Kikapcsolod az automatikus AI-adatküldést ezen a profilon?'))void dh16Run('disable')};
  el('dh312OpenSettings').onclick=function(){
