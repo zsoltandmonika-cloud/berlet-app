@@ -409,3 +409,23 @@ html[data-sh9-unified-nav="on"] #hhDailyHealth312[data-dh360-profile] .dh312Body
 @media(min-width:650px){
  #hhDailyHealth312[data-dh360-profile] .dh5Main>.dh5Disclosure>summary{font-size:13px!important;padding:9px 23px 9px 10px!important}
 }
+
+/* V19.2: two equal footer cards; archive storage and logic untouched. */
+#hhDailyHealth312[data-dh360-profile] .dh5Main{
+ grid-template-columns:repeat(2,minmax(0,1fr));
+}
+#hhDailyHealth312[data-dh360-profile] .dh5Main>#dh5Archive{
+ display:none!important;
+}
+#hhDailyHealth312[data-dh360-profile] .dh5Main:has(>:is(#dh5Evidence,#dh5Environment)[open]){
+ grid-template-columns:minmax(0,1fr);
+}
+#hhDailyHealth312[data-dh360-profile] .dh5Main:has(>#dh5Archive[open]):not(:has(>:is(#dh5Evidence,#dh5Environment)[open])){
+ grid-template-columns:repeat(2,minmax(0,1fr));
+}
+#hhDailyHealth312[data-dh360-profile] .dh5Main:not(:has(>:is(#dh5Evidence,#dh5Environment)[open]))>:is(#dh5Evidence,#dh5Environment){
+ align-self:stretch;
+}
+#hhDailyHealth312[data-dh360-profile] .dh5Main:not(:has(>:is(#dh5Evidence,#dh5Environment)[open]))>:is(#dh5Evidence,#dh5Environment)>summary{
+ height:100%;min-height:44px!important;
+}
