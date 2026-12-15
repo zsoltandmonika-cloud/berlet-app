@@ -464,3 +464,25 @@ html #hhDailyHealth312[data-dh360-profile] .dh312Top .dh312Back:focus-visible{
  #hhDailyHealth312[data-dh360-profile] #dh5Report>.dh5PortraitFrame{width:calc(54% + 12px)!important;height:205px!important}
  #hhDailyHealth312[data-dh360-profile] #dh5Report>.dh5ReportHead{min-height:205px!important}
 }
+
+/* V19.5: expanded portrait with longer feathered edge transitions. */
+#hhDailyHealth312[data-dh360-profile] #dh5Report>.dh5PortraitFrame{
+ width:calc(60% + 16px)!important;height:256px!important;
+ -webkit-mask-image:linear-gradient(to right,transparent 0%,rgba(0,0,0,.06) 10%,rgba(0,0,0,.22) 20%,rgba(0,0,0,.55) 30%,rgba(0,0,0,.87) 40%,#000 50%)!important;
+ mask-image:linear-gradient(to right,transparent 0%,rgba(0,0,0,.06) 10%,rgba(0,0,0,.22) 20%,rgba(0,0,0,.55) 30%,rgba(0,0,0,.87) 40%,#000 50%)!important;
+}
+#hhDailyHealth312[data-dh360-profile] #dh5Report>.dh5PortraitFrame .dh5Portrait{
+ -webkit-mask-image:linear-gradient(to bottom,#000 45%,rgba(0,0,0,.97) 53%,rgba(0,0,0,.84) 64%,rgba(0,0,0,.54) 76%,rgba(0,0,0,.20) 88%,rgba(0,0,0,.04) 97%,transparent 100%)!important;
+ mask-image:linear-gradient(to bottom,#000 45%,rgba(0,0,0,.97) 53%,rgba(0,0,0,.84) 64%,rgba(0,0,0,.54) 76%,rgba(0,0,0,.20) 88%,rgba(0,0,0,.04) 97%,transparent 100%)!important;
+}
+#hhDailyHealth312[data-dh360-profile] #dh5Report>.dh5ReportHead{
+ width:50%!important;min-height:256px!important;
+}
+@media(min-width:650px){
+ #hhDailyHealth312[data-dh360-profile] #dh5Report>.dh5PortraitFrame{width:min(60%,475px)!important;height:304px!important}
+ #hhDailyHealth312[data-dh360-profile] #dh5Report>.dh5ReportHead{min-height:304px!important}
+}
+@media(max-width:365px){
+ #hhDailyHealth312[data-dh360-profile] #dh5Report>.dh5PortraitFrame{width:calc(60% + 12px)!important;height:225px!important}
+ #hhDailyHealth312[data-dh360-profile] #dh5Report>.dh5ReportHead{min-height:225px!important}
+}
