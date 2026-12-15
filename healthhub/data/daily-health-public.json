@@ -57,15 +57,18 @@
     "signals": [
       {
         "name": "Hepatitis A",
-        "level": "high"
+        "level": "high",
+        "label": "Legalább ötszörös országos heti medián"
       },
       {
         "name": "COVID-19 / SARS-CoV-2",
-        "level": "watch"
+        "level": "watch",
+        "label": "Emelkedő szennyvízjelzés"
       },
       {
         "name": "Influenza A",
-        "level": "watch"
+        "level": "watch",
+        "label": "Emelkedő szennyvízjelzés"
       }
     ]
   },

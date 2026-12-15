@@ -84,6 +84,19 @@ function context(){
  return result;
 }
 function alert(key,level,title,body){return {key:key,level:level,title:title,body:body}}
+function infectionNotice(i){
+ if(!i||!i.available||i.stale||!Array.isArray(i.signals))return null;
+ var active=i.signals.filter(function(s){return s&&typeof s.name==='string'&&['watch','elevated','high'].includes(s.level)&&!s.stale});
+ if(!active.length)return null;
+ active.sort(function(a,b){return (WARN[b.level]||0)-(WARN[a.level]||0)});
+ var week=/^20\d{2}\. \d{1,2}\. hét$/.test(i.sourceWeek||'')?i.sourceWeek:'Legutóbbi heti jelentés';
+ var lines=active.slice(0,4).map(function(s){
+  var label=typeof s.label==='string'&&s.label.trim()?s.label.trim(): 'Kiemelt heti jelzés';
+  return s.name+': '+label.charAt(0).toLocaleLowerCase('hu-HU')+label.slice(1);
+ });
+ var partial=i.sourceStatus&&Object.values(i.sourceStatus).some(function(s){return s.state!=='verified'});
+ return alert('infection','watch','🦠 NNGYK · '+week,lines.join('; ')+'.'+(partial?' Részleges forráslefedettség.':'')+' A szennyvízjelzés nem fertőzésszám; ez nem egyéni kockázatbecslés.');
+}
 function interpret(x){
  var out=[],w=x.weather||{},a=x.air||{},p=a.pollen||{},i=x.infection||{};
  if(w.available){
@@ -99,8 +112,7 @@ function interpret(x){
   if(p.available&&num(p.level)>=2)out.push(alert('pollen','watch','🌿 Magas pollenterhelés','A legfrissebb pollenjelzés érzékenység esetén panaszokat okozhat.'));
   var aq=num(a.aqi);if(aq!=null&&aq>=60)out.push(alert('air',aq>=80?'high':'watch','🌫️ Levegőminőség','A mai levegőminőség mellett mérsékeljétek az intenzív kültéri terhelést, ha érzékenyek vagytok.'));
  }
- if(i.available&&!i.stale&&Array.isArray(i.signals)&&i.signals.length)
-  out.push(alert('infection','watch','🦠 Heti fertőzési helyzet','A legutóbbi NNGYK-összesítés figyelmet igényel. Ez nem azonos az egyéni, mai fertőzéskockázattal.'));
+ var epidemic=infectionNotice(i);if(epidemic)out.push(epidemic);
  out.sort(function(a,b){return (WARN[b.level]||0)-(WARN[a.level]||0)});
  return out;
 }

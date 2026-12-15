@@ -72,7 +72,7 @@ def infection(today):
         return 0<=age<=21 and not v.get("stale",False)
     return {"available":True,"stale":stale,"sourceWeek":d["sourceWeek"],"periodEnd":d["periodEnd"],
         "sourceStatus":d.get("sourceStatus",{}),
-        "signals":[] if stale else [{"name":v["name"],"level":v["level"]} for v in d["items"] if current(v) and v.get("level") in ("watch","elevated","high")]}
+        "signals":[] if stale else [{"name":v["name"],"level":v["level"],"label":v.get("label","Kiemelt heti jelzés")} for v in d["items"] if current(v) and v.get("level") in ("watch","elevated","high")]}
 def signal(key,level,title,explanation):
     return {"key":key,"level":level,"title":title,"explanation":explanation}
 def alerts(w,a,infect):
