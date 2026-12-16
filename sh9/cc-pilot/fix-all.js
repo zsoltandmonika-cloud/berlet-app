@@ -1,7 +1,7 @@
 /* Native grants are mandatory. Automatic repair never requests or renews consent. */
 (function(w){
  'use strict';
- const owners=['zsolt','monika'],name=p=>p==='monika'?'Mónika':'Zsolt';
+ const owners=['zsolt','monika'];
  const path='/HealthHub/orchestrator/';
  function plan(rows,cloud,mode='manual'){
   if(!['manual','auto',...owners].includes(mode))return [];
@@ -71,9 +71,7 @@
   if(!jobs.length||signal.aborted)return [];
   const token=credentials();
   if(!token)return jobs.map(j=>({...j,status:'blocked'}));
-  const labels=jobs.map(j=>name(j.p)+' · '+j.scopes.map(s=>s==='health'?'egészségadatok szinkronja':'engedélyezett GPS helyreállítása').join(' + '));
-  const healthOnly=jobs.every(j=>j.scopes.length===1&&j.scopes[0]==='health');
-  if(mode==='manual'&&!healthOnly&&!w.confirm('Elküldöd a következő kéréseket?\n\n'+labels.join('\n')+'\n\nA telefonok később válaszolhatnak.'))return jobs.map(j=>({...j,status:'declined'}));
+  // Manual FIX ALL uses existing device grants. Recheck them immediately before dispatch.
   const check=await readAgain();
   const fresh=plan(check.rows,check.b,mode);
   return Promise.all(jobs.map(async j=>{
