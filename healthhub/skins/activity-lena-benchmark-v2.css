@@ -313,33 +313,38 @@ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"
 
 
 
-/* Mobile proportional hero. The old landscape bitmap crops the crown at source.
-   Use the uncropped approved Rebel portrait, separate typography and the
-   existing wave. Keep the 50px quick-launch offset; no anisotropic scaling. */
+
+/* Mobile approved demo artwork. Preserve the bitmap's natural 854:373 ratio
+   and entire crown. No independent portrait, text, simulated waves or stretch.
+   Native hitboxes are aligned with the three icons in the approved artwork. */
 @media(max-width:600px) and (orientation:portrait){
- html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Hero:has(>#activityGoldenTop) .rgHeroArt[hidden]{
-  box-sizing:content-box!important;padding-bottom:50px!important;
-  background:radial-gradient(ellipse at 82% 24%,#80505D55,transparent 58%),linear-gradient(110deg,#21131a,#40232D 80%)!important;
+ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Hero:has(.rgHeroArt){height:auto!important;min-height:0!important;max-height:none!important;aspect-ratio:auto!important;overflow:hidden!important}
+ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Hero .rgHeroArt[hidden]{
+  display:block!important;position:relative!important;inset:auto!important;
+  width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;
+  box-sizing:border-box!important;aspect-ratio:auto!important;padding:8px 0 0!important;
+  background:linear-gradient(100deg,#301a15,#42281f 52%,#291a16)!important;
   overflow:hidden!important;
  }
  html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Hero .rgHeroArt::before{
-  content:"";position:absolute;inset:0;pointer-events:none;
-  background:linear-gradient(90deg,#21131a88,#21131a22),url('../assets/rebel-lena-fitness.webp?v=1') center 26%/cover no-repeat;
-  filter:blur(16px);opacity:.28;
+  content:"";display:block;position:relative;inset:auto!important;width:100%;
+  aspect-ratio:854/373;height:auto;padding:0!important;filter:none!important;opacity:1!important;
+  background:url('../assets/activity-hero-approved-v2.webp?v=1') center/contain no-repeat!important;
+  pointer-events:none;
  }
  html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Hero .rgHeroArt::after{content:none!important}
- html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Hero .rgHeroPortrait{
-  display:block!important;position:absolute!important;inset:9px 0 0 auto!important;
-  width:67%!important;height:auto!important;aspect-ratio:auto!important;
-  background-image:url('../assets/rebel-lena-fitness.webp?v=1')!important;
-  background-size:100% auto!important;background-position:center top!important;background-repeat:no-repeat!important;
-  -webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 19%)!important;
-  mask-image:linear-gradient(90deg,transparent 0%,#000 19%)!important;
+ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Hero .rgHeroArt :is(.rgHeroPortrait,.rgHeroCopy,.rgHeroSignature,.rgHeroWave){display:none!important}
+ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Hero:has(>#activityGoldenTop) .a191HeroHits{bottom:54px!important}
+ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Hero:has(.rgHeroArt) .a191HeroHits :is(.cal,.weather,.gear){
+  position:absolute!important;top:calc(8px + 4%)!important;width:8.5%!important;
+  height:auto!important;aspect-ratio:1;right:auto!important;padding:0!important;
+  background:transparent!important;border:0!important;box-shadow:none!important;
+  border-radius:50%!important;pointer-events:auto!important;
  }
- html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Hero .rgHeroCopy{
-  display:block!important;position:absolute;z-index:2;left:5%;top:9%;width:45%;
- }
- html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Hero .rgHeroCopy small{margin-bottom:28px}
- html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Hero .rgHeroSignature{display:block!important;z-index:3;right:4%;bottom:9%}
- html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Hero .rgHeroWave{display:block!important;z-index:2;height:25%}
+ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Hero:has(.rgHeroArt) .a191HeroHits .cal{left:71.8%!important}
+ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Hero:has(.rgHeroArt) .a191HeroHits .weather{left:81.2%!important}
+ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Hero:has(.rgHeroArt) .a191HeroHits .gear{left:90.7%!important}
+ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Hero:has(.rgHeroArt) .a191HeroHits :is(.cal,.weather,.gear)::after{content:none!important}
+ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Hero:has(.rgHeroArt) .a191HeroHits .runnerProfile{left:38%!important;width:37%!important;top:25%!important;height:70%!important}
+ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Hero:has(.rgHeroArt) .a191HeroHits button:focus-visible{outline:2px solid #FFE4E5!important;outline-offset:1px!important}
 }
