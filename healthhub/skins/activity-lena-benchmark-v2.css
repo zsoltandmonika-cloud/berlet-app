@@ -149,3 +149,7 @@ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"
 html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Body::before{height:85px;background:radial-gradient(ellipse at 50% 0%,#d89b7060,transparent 72%)!important}
 html[data-hh-activity-lena-premium="on"]:has(#hhActivityPage191.on) #activityGoldenTop{background:linear-gradient(135deg,#483033,#221619)!important;border-color:#c99581!important;box-shadow:inset 0 1px 2px #ffd3b977,0 5px 15px #0008!important}
 @media(max-width:350px){html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Top{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+
+/* RoseGold Fitness slice 3: taller hero, retain artwork and existing interactive hitbox geometry. */
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Hero{aspect-ratio:auto!important;height:clamp(210px,60vw,258px)!important;width:100%!important;border-radius:0 0 17px 17px!important}
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Hero>img{width:100%!important;height:100%!important;object-fit:contain!important;object-position:center center!important;background:#211516!important}
