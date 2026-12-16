@@ -194,9 +194,41 @@ function renderCentralPanel(area){
  b.addEventListener('click',function(){refresh(true)});
  if(!state.connected)txt('small','A régi Dropbox-kapcsolat külön kezelendő. A központilag igazolt telefonazonosító ettől nem válik hibássá.',area);
 }
+// A deep link may only focus the selected device. A URL never sends a command.
+function selectedGps(){
+ var p=new URL(root.location.href).searchParams.get('ccgps');
+ return ['zsolt','monika'].includes(p)?p:null;
+}
+function gpsEligible(p,id){
+ var dev=(state.devices||[]).find(function(a){return a.deviceId===id&&a.activeProfile===p&&a.deviceType==='android'});
+ var row=(state.centralRows||[]).find(function(a){return a.profile_key===p&&a.device_id===id&&a.verified_at});
+ return !!(state.source==='central'&&row&&row.state==='online'&&isoAge(row.last_seen_at)<=ttl&&
+  state.connected&&state.registry?.activePhones?.[p]===id&&Array.isArray(state.registry.archived)&&
+  !state.registry.archived.includes(id)&&dev&&isoAge(dev.lastSeenAt)<=ttl&&dev.remoteAdminAllowed===true&&
+  dev.familyGuardGpsAutoRestarts===true&&dev.familyGuardBackgroundPermission===true&&
+  Number(dev.buildCode)>=38&&Array.isArray(dev.capabilities)&&dev.capabilities.includes('gps_repair'));
+}
+function focusedGps(area){
+ var p=selectedGps();if(!p)return;
+ var id=state.registry?.activePhones?.[p];
+ var dev=(state.devices||[]).find(function(a){return a.deviceId===id&&a.activeProfile===p});
+ txt('strong',(p==='monika'?'Mónika':'Zsolt')+' · GPS helyreállítás',area);
+ if(state.feedback)txt('p',state.feedback,area);
+ if(reading||sending){txt('small','Ellenőrzés folyamatban…',area);return}
+ if(!gpsEligible(p,id)){
+  txt('p','A javítás nem indítható. Ellenőrizd a friss telefonjelentést, a párosítást, a Dropboxot és a telefonon adott engedélyeket.',area,'hhWarning');
+ }else{
+  txt('small','Legutóbbi helymérés · '+dt(dev.smartLocationLastFixAt)+' / Feltöltés · '+dt(dev.familyGuardLastUploadedAt),area);
+  var btn=elt('button','',area);btn.type='button';btn.textContent='GPS javítása · '+(p==='monika'?'Mónika':'Zsolt');
+  btn.addEventListener('click',function(){if(!reading&&!sending)sendRemote(p,id,'gps_repair')});
+ }
+ var check=elt('button','',area);check.type='button';check.textContent='Állapot újraellenőrzése';
+ check.addEventListener('click',function(){refresh(true)});
+}
 function renderPanel(){
  var area=$id('hhOneBody500');if(!area)return;
  area.replaceChildren();
+ focusedGps(area);
  txt('p','HH One · Központi eszközkapcsolat és Léna Service Center. A RAG kizárólag a friss kapcsolati jeleket mutatja, NEM igazolja az egészségügyi adatok szinkronját.',area);
   if(state.source==='central'){
    renderCentralPanel(area);
@@ -529,6 +561,8 @@ async function sendRemote(owner,id,kind,options){
      remote_config:'GPS-intervallum beállítását ('+(options?.gpsIntervalSeconds||'?')+' mp)',
      agent_reconcile:'SH9 natív háttérfeladatok újraütemezését'
   };
+  if(kind==='gps_repair'&&selectedGps()&&
+    (owner!==selectedGps()||!gpsEligible(owner,id)))throw Error('A kiválasztott telefon vagy az engedélyek megváltoztak.');
   var label=labels[kind];
   if(!root.confirm('Elindítsuk '+(owner==='monika'?'Mónika':'Zsolt')+
      ' kijelölt telefonján a '+label+'? A telefon késve válaszolhat.'))return;

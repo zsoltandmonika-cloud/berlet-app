@@ -5,7 +5,7 @@ const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 const browser=read('sh9/sh9-ota-browser-v1067.js'),native=read('sh9/sh9-ota-indicator-v1043.js'),html=read('sh9/index.html');
 const release=JSON.parse(read('healthhub/data/bridge-ota.json'));
 const expectedId='android-01234567-1234-1234-1234-123456789abc';
-function scene({profile='z',build=40,age=10000,registryValid=true,deviceValid=true,dropbox=true,releaseOverride=null,offline=false,nativeLaunch=false}={}){
+function scene({profile='z',build=release.versionCode,age=10000,registryValid=true,deviceValid=true,dropbox=true,releaseOverride=null,offline=false,nativeLaunch=false}={}){
  const now=Date.now(),calls=[],timers=[],handlers={},store=new Map();
  if(profile)store.set('hh-profile',profile);
  if(dropbox)store.set('hh-dropbox-token-v2',JSON.stringify({refresh_token:'a'.repeat(25),access_token:'private-access-token',expires_at:now+3600000}));
@@ -52,7 +52,7 @@ test('Chrome/Edge exactly one registered phone is selected without claiming loca
  const s=scene();await s.settle();
  assert.equal(s.elements.sh9OtaIndicatorV1043.dataset.state,'ok');
  assert.match(s.elements.sh9OtaStateV1043.textContent,/Zsolt telefonja NAPRAKÉSZ/);
- assert.match(s.elements.sh9OtaStateV1043.textContent,/build 40/);
+ assert.match(s.elements.sh9OtaStateV1043.textContent,new RegExp("build "+release.versionCode));
  assert.equal(s.calls.filter(x=>x.url.includes('/2/files/download')).length,2);
  assert.equal(s.elements.sh9OtaIndicatorV1043.href,'healthhubconnect://settings?ota=check');
  assert.equal(s.timers.filter(x=>x.ms===1800).length,0);
@@ -60,10 +60,10 @@ test('Chrome/Edge exactly one registered phone is selected without claiming loca
  assert.match(browser,/nem bizonyítja, hogy a böngésző azon a készüléken fut/);
 });
 test('amber only with verified fresh old installed version, matching owner and approved signed release',async()=>{
- const s=scene({build:39});await s.settle();
+ const s=scene({build:release.versionCode-1});await s.settle();
  assert.equal(s.elements.sh9OtaIndicatorV1043.dataset.state,'update');
  assert.equal(s.elements.sh9OtaIndicatorV1043.href,'healthhubconnect://settings?ota=install');
- assert.match(s.elements.sh9OtaStateV1043.textContent,/39 → 40/);
+ assert.match(s.elements.sh9OtaStateV1043.textContent,new RegExp((release.versionCode-1)+" → "+release.versionCode));
  s.handlers['sh9OtaIndicatorV1043:click']({preventDefault(){throw Error('must use native link')}});
  s.timers.find(t=>t.ms===1800).fn();
  assert.equal(s.elements.sh9OtaManualV1044.hidden,false);

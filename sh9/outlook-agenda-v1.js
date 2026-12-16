@@ -381,6 +381,9 @@
      // Never automatically navigate away from the launcher or Admin preview.
      // Microsoft sign-in must be an explicit tap on the visible Connect button;
      // otherwise a stale SPA session can unexpectedly replace the preview.
+     if(ADMIN_PREVIEW&&new URLSearchParams(w.location.search).get('ccpilot')==='1'&&priorApproved()){
+      try{if(await silentlyResumeMicrosoft())return}catch(_){setStatus('A Microsoft-belépéshez megerősítés kell.')}
+     }
      if(!ADMIN_PREVIEW){
       setCard('Outlook Agenda','Megnyitás a böngészőben ›','pending');
      }else{

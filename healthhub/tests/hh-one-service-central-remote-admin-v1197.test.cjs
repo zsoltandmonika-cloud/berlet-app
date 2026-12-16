@@ -83,3 +83,15 @@ test('no browser Dropbox connection never exposes remote commands',async()=>{
  const h=harness({connected:false});await h.ready();
  assert.equal(h.buttons().length,0);
 });
+test('pilot GPS link requires consent, a click and confirmation before dispatch',async()=>{
+ const h=harness();h.w.location.href+='&ccgps=monika';
+ const reports=await h.w.hhOrchestratorDevices305();
+ Object.assign(reports[1],{remoteAdminAllowed:true,familyGuardGpsAutoRestarts:true,familyGuardBackgroundPermission:true});
+ await h.ready();
+ const repair=()=>descendants(h.d.body).find(e=>e.textContent==='GPS javítása · Mónika');
+ assert.equal(h.dispatch.length,0);assert.ok(repair());
+ h.w.confirm=()=>false;repair().events.click();await new Promise(r=>setImmediate(r));assert.equal(h.dispatch.length,0);
+ h.w.confirm=()=>true;repair().events.click();await new Promise(r=>setImmediate(r));
+ assert.equal(h.dispatch.length,1);assert.deepEqual(Array.from(h.dispatch[0]),['monika',deviceIds.monika,'gps_repair']);
+ reports[1].familyGuardGpsAutoRestarts=false;await h.ready();assert.equal(repair(),undefined)
+});

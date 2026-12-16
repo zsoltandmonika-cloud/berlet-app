@@ -33,6 +33,9 @@
   return 'unknown';
  }
  if(typeof module!=='undefined'&&module.exports){module.exports={summarize,color};return}
+ // The pilot URL selects presentation only. All data access still requires the user's own grants.
+ const q=new URLSearchParams(w.location.search);
+ if(q.get('ccpilot')!=='1'||(q.get('sh9native')==='1'&&q.get('hhOwner')!=='zsolt'))return;
  const lamp=d.getElementById('sh9OtaIndicatorV1043');
  if(!lamp||lamp.dataset.central||!w.HTMLDialogElement)return;
  const css=d.createElement('style');
@@ -75,7 +78,12 @@
   const nav=get('nav');nav.replaceChildren();
   function link(label,url){const a=d.createElement('a');a.textContent=label;a.href=url;nav.append(a)}
   if(rows.google&&rows.google!=='ok')link('Google-belépés','../healthhub/guardian/');
-  if(rows.calendar&&rows.calendar!=='ok')link('Outlook',rows.calendar==='external'?'https://outlook.live.com/calendar/0/view/month':'./index.html?sh9calendar=1');
+  if(rows.calendar&&rows.calendar!=='ok'){
+   link('Microsoft · kapcsolat megújítása',rows.calendar==='external'?'./?sh9external=calendar&sh9calendar=1':'./?sh9calendar=1&ccpilot=1');
+   link('Outlook naptár','https://outlook.live.com/calendar/0/view/month');
+  }
+  for(const p of owners)if(rows['gps'+p]&&rows['gps'+p]!=='ok')
+   link((p==='zsolt'?'Zsolt':'Mónika')+' · GPS ellenőrzése','../healthhub/index.html?hhone=service&ccgps='+p);
   if(['vault','dropbox','registry'].some(k=>rows[k]&&rows[k]!=='ok'))link('Fiókok és párosítás','../healthhub/index.html?sh9nav=admin');
   if(Object.keys(rows).some(k=>/^(gps|health|remote)/.test(k)&&rows[k]!=='ok'))link('HH One · telefonok','../healthhub/index.html?hhone=service');
   get('.hint').textContent=rows.calendar==='external'?'A külső Outlook belépése itt nem ellenőrizhető.':'A zöld jelzés a felsorolt ellenőrzésekre vonatkozik. A távoli jogosultság nem igazolja a parancs végrehajtását.';
@@ -128,6 +136,8 @@
  new MutationObserver(changes=>{if(changes.some(x=>x.attributeName==='data-state'))display();title()})
    .observe(lamp,{attributes:true,attributeFilter:['data-state','title','aria-label']});
  function restart(){reset();attempt=0;retry=setTimeout(()=>run(),350)}
+ // An explicit pilot visit makes the test panel discoverable.
+ if(q.get('panel')==='1')open();
  w.addEventListener('storage',e=>{if(!e.key||['hh-profile','hh-guardian-family-auth-v785','hh-dropbox-token-v2','hh-supabase-health-session-v1'].includes(e.key))restart()});
  for(const name of ['online','pageshow','hh-family-profile-changed'])w.addEventListener(name,restart);
  for(const name of ['offline','pagehide'])w.addEventListener(name,reset);
