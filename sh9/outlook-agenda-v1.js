@@ -120,6 +120,29 @@
   await beginAuth(true);
   return true;
  }
+ // Only a successful Graph read establishes Agenda access. External Outlook has separate cookies.
+ w.shoAgendaCheck=async function(signal){
+  if(NATIVE)return 'external';
+  if(!cfg)return 'login';
+  if(loading||new URLSearchParams(w.location.search).has('code'))return 'unknown';
+  const account=cfg.account,client=cfg.clientId;
+  for(let n=0;n<2;n++){
+   if(signal.aborted||account!==cfg?.account||client!==cfg?.clientId)return 'unknown';
+   if(!await getAccessToken())return refreshToken&&Date.now()-refreshIssuedAt<23*3600000?'unknown':'login';
+   const current=token;
+   try{
+    await verifyAccount();
+    if(signal.aborted||current!==token||account!==cfg?.account)return 'unknown';
+    const result=await jsonRequest(GRAPH+'me/calendar?$select=id',{headers:{Authorization:'Bearer '+current},signal});
+    return result?.id&&current===token&&cfg?.account===account?'ok':'unknown';
+   }catch(e){
+    if(current!==token||signal.aborted)return 'unknown';
+    if(!/HTTP 401/.test(escapeMessage(e)))return /HTTP 403|Másik Microsoft/.test(escapeMessage(e))?'approval':'unknown';
+    token=null;expiresAt=0;dropSession(TOKEN_KEY);
+   }
+  }
+  return 'login';
+ };
  function resumeSession(){
   if(!cfg)return;
   try{

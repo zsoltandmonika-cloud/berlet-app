@@ -7,7 +7,7 @@
 (function(w,d){
  'use strict';
  const q=new URLSearchParams(w.location.search);
- if(q.get('sh9native')==='1')return;
+ const native=q.get('sh9native')==='1';
  const id=x=>d.getElementById(x);
  const lamp=id('sh9OtaIndicatorV1043'),label=id('sh9OtaStateV1043');
  const panel=id('sh9OtaManualV1044'),close=id('sh9OtaManualCloseV1044');
@@ -23,6 +23,63 @@
  const validProfile=p=>p==='zsolt'||p==='monika';
  const validId=x=>typeof x==='string'&&/^android-[a-zA-Z0-9-]{1,83}$/.test(x);
  const name=p=>p==='monika'?'Mónika':'Zsolt';
+ let refreshing;
+ async function sharedAccess(){
+  if(!refreshing)refreshing=accessToken().finally(()=>{refreshing=null});
+  return refreshing;
+ }
+ // Native pages reuse only the read-only Dropbox checks, never the browser OTA handler.
+ w.shoDropboxCheck=async function(signal){
+  const before=JSON.parse(w.localStorage.getItem(TOKEN_KEY)||'null');
+  if(!before?.refresh_token)return {dropbox:'login'};
+  let t=await sharedAccess();
+  const post=async(path,body)=>w.fetch('https://api.dropboxapi.com/2/files/'+path,{
+    method:'POST',cache:'no-store',signal,headers:{Authorization:'Bearer '+t,'Content-Type':'application/json'},
+    body:JSON.stringify(body)
+  });
+  let check=await post('list_folder',{path:'',limit:1});
+  if(check.status===401){
+    const stale=JSON.parse(w.localStorage.getItem(TOKEN_KEY)||'null');
+    if(stale?.refresh_token!==before.refresh_token||signal.aborted)return {dropbox:'unknown'};
+    if(stale.access_token===t){stale.expires_at=0;w.localStorage.setItem(TOKEN_KEY,JSON.stringify(stale))}
+    t=await sharedAccess();
+    check=await post('list_folder',{path:'',limit:1});
+  }
+  if(!check.ok)return {dropbox:check.status===401?'login':check.status===403?'approval':'unknown'};
+  if(!Array.isArray((await check.json()).entries))return {dropbox:'unknown'};
+  const result={dropbox:'ok',vault:'unknown',registry:'unknown',reports:{}};
+  const owners=['zsolt','monika'];
+  await Promise.allSettled([ (async()=>{
+    const ok=await Promise.all(owners.map(async owner=>{
+     const path='/HealthHub/profiles/'+owner+'-vault.json';
+     const response=await post('get_metadata',{path});
+     if(!response.ok)return response.status===409?'missing':'unknown';
+     const file=await response.json();
+     return file['.tag']==='file'&&file.path_lower===path.toLowerCase()&&file.size>0?'ok':'missing'
+    }));
+    result.vault=ok.every(x=>x==='ok')?'ok':ok.includes('missing')?'missing':'unknown';
+  })(),(async()=>{
+    const r=await read(ROOT+'device-registry-v401.json',t,signal);
+    const ids=r?.activePhones;
+    if(r?.schema!=='healthhub.device_registry/1'||!Array.isArray(r.archived)||!ids||
+       !owners.every(p=>validId(ids[p])&&!r.archived.includes(ids[p]))||ids.zsolt===ids.monika){
+      result.registry='mismatch';return
+    }
+    result.ids=ids;
+    await Promise.allSettled(owners.map(async p=>{
+     const a=await read(ROOT+'devices/'+ids[p]+'.json',t,signal);
+     if(a?.schema!=='healthhub.orchestrator.device/1'||a.deviceId!==ids[p]||a.deviceType!=='android'||a.activeProfile!==p){
+       result.registry='mismatch';return
+     }
+     result.reports[p]=Object.fromEntries(['lastSeenAt','lastHealthSyncAt','lastHealthError','familyGuardNativeGpsActive',
+      'smartLocationLastFixAt','familyGuardLastUploadedAt','remoteAdminAllowed','capabilities','familyGuardUploadStatus']
+      .map(k=>[k,k==='lastHealthError'?!!a[k]:a[k]]));
+    }));
+  })()]);
+  if(signal.aborted||JSON.parse(w.localStorage.getItem(TOKEN_KEY)||'null')?.refresh_token!==before.refresh_token)return {dropbox:'unknown'};
+  return result;
+ };
+ if(native)return;
  let chosen='';
  try{
   const saved=w.localStorage?.getItem(PROFILE_KEY);
@@ -77,17 +134,18 @@
   if(!r.ok)throw Error('Dropbox-hitelesítés megújítása sikertelen.');
   const body=await r.json();
   if(typeof body.access_token!=='string')throw Error('Dropbox-token nem ellenőrizhető.');
+  if(JSON.parse(w.localStorage.getItem(TOKEN_KEY)||'null')?.refresh_token!==t.refresh_token)throw Error('Fiókváltás');
   t.access_token=body.access_token;
   t.expires_at=Date.now()+((Number(body.expires_in)||14400)-60)*1000;
   w.localStorage?.setItem(TOKEN_KEY,JSON.stringify(t));
   return t.access_token;
  }
- async function read(path,token){
+ async function read(path,token,signal){
   const vault=w.HH_DROPBOX_VAULT;
   if(vault?.connected?.()&&typeof vault.downloadJson==='function')return vault.downloadJson(path);
   const r=await w.fetch('https://content.dropboxapi.com/2/files/download',{
    method:'POST',headers:{Authorization:'Bearer '+token,'Dropbox-API-Arg':JSON.stringify({path})},
-   cache:'no-store'
+   cache:'no-store',signal
   });
   if(!r.ok)throw Error('Privát telefonjelentés nem olvasható (HTTP '+r.status+').');
   return r.json();
@@ -95,7 +153,7 @@
  async function device(owner){
   // Never query any device without both a local Dropbox session and a valid
   // owner-scoped, unarchived Android primary-phone registry entry.
-  const token=await accessToken();
+  const token=await sharedAccess();
   const registry=await read(ROOT+'device-registry-v401.json',token);
   const deviceId=registry?.activePhones?.[owner];
   if(registry?.schema!=='healthhub.device_registry/1'||

@@ -388,6 +388,28 @@ function initialize(){
  d.addEventListener('click',()=>{if(profile()!==currentProfile)w.setTimeout(join,0)});
  join();
 }
-w.HH_FAMILY_NOTIFIER_V880={openTask,markSeen,version:'909-status-note'};
+// Share the existing Guardian client, never its credentials, with the home indicator.
+async function familyEvidence(){
+ for(let n=0;!api&&apiRequested&&n<40;n++)await new Promise(r=>w.setTimeout(r,100));
+ if(!await ensureApi())return {google:getSessionHint()?'unknown':'login'};
+ const before=await api.auth.getSession();
+ const uid=before.data?.session?.user?.id;
+ if(!uid)return {google:before.error?'unknown':'login'};
+ let who=await api.auth.getUser();
+ if(who.error?.status===401){
+  if((await api.auth.getSession()).data?.session?.user?.id!==uid)return {google:'unknown'};
+  const renewed=await api.auth.refreshSession();
+  if(renewed.error)return {google:renewed.error.status===400?'login':'unknown'};
+  who=await api.auth.getUser();
+ }
+ if(who.error||who.data?.user?.id!==uid)return {google:who.error?.status===401?'login':'unknown'};
+ const rights=await api.from('hh_profile_access').select('profile_key').in('profile_key',['zsolt','monika']);
+ if(rights.error)return {google:'unknown'};
+ if(!['zsolt','monika'].every(p=>rights.data?.some(r=>r.profile_key===p)))return {google:'approval'};
+ const devices=await api.from('hh_family_devices_v1').select('profile_key,device_id,last_seen_at,state,verified_at');
+ if((await api.auth.getSession()).data?.session?.user?.id!==uid)return {google:'unknown'};
+ return {google:'ok',devices:devices.error?null:devices.data};
+}
+w.HH_FAMILY_NOTIFIER_V880={familyEvidence,openTask,markSeen,version:'909-status-note'};
 if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',initialize,{once:true});else initialize();
 })(window,document);
