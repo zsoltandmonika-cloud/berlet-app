@@ -311,18 +311,17 @@ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"
  html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Hero:has(>#activityGoldenTop) .a191HeroHits{bottom:54px!important}
 }
 
-/* Mobile Snug Fit: move the upper quick-launch and all following content
-   down by one native 50px quick-launch height; keep the artwork undistorted. */
+
+/* Mobile: fill the extended hero right down to the quick-launch.
+   Keep the approved composition and the existing 50px downward offset. */
 @media(max-width:600px) and (orientation:portrait){
  html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Hero:has(>#activityGoldenTop):has(.rgHeroArt){--rg-hero-extension:50px}
  html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Hero:has(>#activityGoldenTop) .rgHeroArt[hidden]{
   box-sizing:content-box!important;
   padding-bottom:var(--rg-hero-extension,0px)!important;
-  background-size:100% auto!important;
+  background-size:100% 100%!important;
+  background-origin:padding-box!important;
+  background-position:center!important;
  }
- html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Hero:has(>#activityGoldenTop) .rgHeroArt::after{
-  content:"";position:absolute;pointer-events:none;left:0;right:0;bottom:0;
-  height:var(--rg-hero-extension,0px);
-  background:radial-gradient(ellipse at 60% 0%,#80505D55,transparent 70%),linear-gradient(180deg,#21131a,#40232D);
- }
+ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Hero:has(>#activityGoldenTop) .rgHeroArt::after{content:none!important}
 }
