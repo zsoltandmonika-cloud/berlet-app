@@ -1,4 +1,4 @@
-/* Central Connect pilot. Evidence is volatile. Only manual repairs can enqueue phone requests. */
+/* Central Connect pilot. Evidence is volatile. Only previously authorized GPS recovery can run automatically. */
 (function(w,d){
  'use strict';
  const owners=['zsolt','monika'];
@@ -54,14 +54,15 @@
  #shoCC .tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;clear:both;padding-top:8px}
  #shoCC .tools button{margin:0;justify-content:center;min-height:48px;font-weight:750;letter-spacing:.4px}
  #shoCC .retry{background:linear-gradient(140deg,#ffe4d9,#dba58c);color:#2e1821;box-shadow:inset 0 1px 1px #fff8,0 4px 10px #0004}
- #shoCC .auto[aria-checked=true]{background:#18423c;color:#a6f9d1;border-color:#65978c}
+ #shoCC .gpsAuto{width:100%;justify-content:center;font-weight:650}
+ #shoCC .gpsAuto[aria-checked=true],#shoCC .auto[aria-checked=true]{background:#18423c;color:#a6f9d1;border-color:#65978c}
  #shoCC button:disabled{opacity:.62;cursor:wait}
  #shoCC .note{font-size:13px;white-space:pre-line}
  #shoCC .close{float:right;margin:0;min-width:44px;justify-content:center}
  `;
  d.head.append(css);
  const panel=d.createElement('dialog');panel.id='shoCC';panel.setAttribute('aria-label','Central Connect');
- panel.innerHTML='<button class="close" type="button" aria-label="Bezárás">×</button><h2>Central Connect</h2><div class="tools"><button class="retry" type="button">FIX ALL</button><button type="button" class="auto" role="switch" aria-label="AUTO FIX"></button></div><p role="status"></p><p class="note" aria-live="polite"></p><div class="rows"></div><p class="hint"></p><button type="button" class="ota">OTA frissítő</button><nav></nav>';
+ panel.innerHTML='<button class="close" type="button" aria-label="Bezárás">×</button><h2>Central Connect</h2><div class="tools"><button class="retry" type="button">FIX ALL</button><button type="button" class="auto" role="switch" aria-label="AUTO FIX"></button></div><button class="gpsAuto" type="button" role="switch" aria-label="GPS Self Healing"></button><p role="status"></p><p class="note" aria-live="polite"></p><div class="rows"></div><p class="hint"></p><button type="button" class="ota">OTA frissítő</button><nav></nav>';
  d.body.append(panel);
  const get=s=>panel.querySelector(s);
  const names={google:'Google · Family Guard',calendar:'Microsoft · Agenda API',dropbox:'Dropbox',vault:'Vault · két profilfájl',registry:'Telefonok párosítása',ota:'OTA',gpszsolt:'GPS · Zsolt',gpsmonika:'GPS · Mónika',healthzsolt:'Szinkron · Zsolt',healthmonika:'Szinkron · Mónika',remotezsolt:'Távoli jogosultság · Zsolt',remotemonika:'Távoli jogosultság · Mónika'};
@@ -70,12 +71,22 @@
  const indicators={green:'#53e7a4',red:'#ff696d',checking:'#ffc568',unknown:'#b7bcc7'};
  let current='unknown',evidence,active,generation=0,expiry,retry,hold,bypass=false,held=false,attempt=0;
  const autoKey='sho-cc-auto-fix-v1';
+ const gpsKey='sho-gps-healing-v1';
+ let healing=false;
+ function gpsLoad(){try{healing=!nativeLimited&&w.localStorage.getItem(gpsKey)==='on'}catch(_){healing=false}}
+ gpsLoad();
  let auto=true,previous={},jobs=[],manualResult=false,notice='',follow=0;
  function loadAuto(){try{auto=w.localStorage.getItem(autoKey)!=='off'}catch(_){}}
  function renderAuto(){
+  const gps=get('.gpsAuto');
+  gps.hidden=nativeLimited;
+  gps.style.display=nativeLimited?'none':'flex';
+  gps.setAttribute('aria-checked',String(healing));
+  gps.textContent='GPS Self Healing · '+(healing?'BE':'KI');
+  gps.title='AUTO FIX mellett, megnyitott oldalon. Csak előzetesen engedélyezett újraindítás.';
   const toggle=get('.auto');
   toggle.setAttribute('aria-checked',String(auto));toggle.textContent='AUTO FIX · '+(auto?'BE':'KI');
-  toggle.title='Induláskor, visszatéréskor és ötpercenként. Távoli kérést csak kézi javítás indít.';
+  toggle.title='Induláskor, visszatéréskor és ötpercenként. Automatikus GPS-javítás külön kapcsolható.';
  }
  loadAuto();renderAuto();
  function notes(rows){
@@ -86,11 +97,13 @@
    if(fixed.length)messages.push('Újra rendben · '+fixed.map(k=>names[k]).join(', '));
   }
   for(const j of jobs){
-   const values={queued:'Kérés elküldve, visszaigazolásra vár.',busy:'Korábbi kérés folyamatban.',declined:'Kérés kihagyva.',blocked:'Írás letiltva vagy a kapcsolat megváltozott.',changed:'Az állapot megváltozott, nincs küldés.',uncertain:'A küldés eredménye nem ellenőrizhető.'};
+   const values={cooldown:'Újabb kérés legkorábban 30 perc múlva.',queued:j.scopes.includes('gps_resume_request')?'Jóváhagyási kérés sorban. A telefonon kell elfogadni.':'Kérés elküldve, visszaigazolásra vár.',busy:'Korábbi kérés folyamatban.',declined:'Kérés kihagyva.',blocked:'Írás letiltva vagy a kapcsolat megváltozott.',changed:'Az állapot megváltozott, nincs küldés.',uncertain:'A küldés eredménye nem ellenőrizhető.'};
    const ok=j.scopes.every(s=>rows[(s==='health'?'health':'gps')+j.p]==='ok');
    messages.push((j.p==='monika'?'Mónika':'Zsolt')+' · '+(j.status==='queued'&&ok?'Friss adatok érkeztek.':values[j.status]));
   }
   if(Object.values(rows).some(v=>['login','approval','external'].includes(v)))messages.push('A belépéshez vagy az engedélyezéshez használd a lenti gombokat.');
+  if(healing&&!auto)messages.push('A GPS Self Healing szünetel. Kapcsold be az AUTO FIX-et.');
+  if(healing&&auto)messages.push('GPS-javítás csak engedélyezett újraindításnál, amíg az oldal látható.');
   get('.note').textContent=messages.join('\n');
  }
  function title(){
@@ -101,6 +114,7 @@
  function paint(state,rows={}){
   current=state;lamp.dataset.central=state;lamp.style.setProperty('--cc',indicators[state]);title();
   get('[role=status]').textContent=titles[state];get('.retry').disabled=state==='checking';
+  get('.gpsAuto').disabled=state==='checking';
   get('.auto').disabled=state==='checking';
   get('.retry').textContent=state==='checking'?'Folyamatban…':'FIX ALL';
   notes(rows);
@@ -109,6 +123,16 @@
    const row=d.createElement('div'),b=d.createElement('b');row.className='ccrow';
    row.textContent=names[k];b.textContent=labels[v]||labels.unknown;b.style.color=v==='ok'?indicators.green:'#f7c4ae';
    row.append(b);list.append(row);
+   if(k.startsWith('gps')&&v==='stopped'){
+    const p=k.slice(3),cloud=evidence?.[1],a=cloud?.reports?.[p];
+    if(!nativeLimited&&w.shoGpsRequestAvailable?.(rows,cloud,p)){
+     const ask=d.createElement('button');ask.type='button';
+     ask.textContent=(p==='monika'?'Mónika':'Zsolt')+' · GPS-jóváhagyás kérése';
+     ask.onclick=()=>run(false,false,p);list.append(ask);
+    }else if(a?.familyGuardGpsAutoRestarts===false||a?.familyGuardUploadStatus==='revoked'){
+     b.textContent='Leállt · helyi jóváhagyás kell';
+    }else if(a?.familyGuardBackgroundPermission===false)b.textContent='Háttérengedély kell';
+   }
   }
   const nav=get('nav');nav.replaceChildren();
   function link(label,url){const a=d.createElement('a');a.textContent=label;a.href=url;nav.append(a)}
@@ -121,7 +145,7 @@
    link((p==='zsolt'?'Zsolt':'Mónika')+' · GPS ellenőrzése','../healthhub/central-connect-pilot.html?hhone=service&ccgps='+p);
   if(['vault','dropbox','registry'].some(k=>rows[k]&&rows[k]!=='ok'))link('Fiókok és párosítás','../healthhub/index.html?sh9nav=admin');
   if(Object.keys(rows).some(k=>/^(gps|health|remote)/.test(k)&&rows[k]!=='ok'))link('HH One · telefonok','../healthhub/index.html?hhone=service');
-  get('.hint').textContent=rows.calendar==='external'?'A külső Outlook belépése itt nem ellenőrizhető.':'A zöld jelzés a felsorolt ellenőrzésekre vonatkozik. A FIX ALL az engedélyezett egészségügyi szinkront külön kérdés nélkül kéri. GPS-javításhoz megerősítés kell.';
+  get('.hint').textContent=rows.calendar==='external'?'A külső Outlook belépése itt nem ellenőrizhető.':'A zöld jelzés a felsorolt ellenőrzésekre vonatkozik. A FIX ALL az engedélyezett egészségügyi szinkront külön kérdés nélkül kéri. A GPS Self Healing csak érvényes telefonos engedéllyel működik.';
  }
  function display(){
   if(!evidence)return;
@@ -131,9 +155,9 @@
  function reset(){
   generation++;clearTimeout(expiry);clearTimeout(retry);active?.abort();active=null;evidence=null;paint('unknown')
  }
- async function run(manual=false,verify=false){
-  if(active||d.hidden||(!manual&&!verify&&!auto))return;
-  if(manual){
+ async function run(manual=false,verify=false,request=null){
+  if(active||d.hidden||(!manual&&!request&&!verify&&!auto))return;
+  if(manual||request){
    previous=evidence?summarize(...evidence,lamp.dataset.state):{};
    manualResult=true;jobs=[];follow=0;
   }
@@ -154,7 +178,8 @@
   }
   let values=await check();
   if(id!==generation)return;
-  if(manual&&!nativeLimited&&w.shoFixAll&&!c.signal.aborted){
+  const mode=request||(manual?'manual':auto&&healing&&!verify?'auto':null);
+  if(mode&&!nativeLimited&&w.shoFixAll&&!c.signal.aborted){
    clearTimeout(timer);
    timer=setTimeout(()=>c.abort(),90000);
    try{
@@ -162,11 +187,11 @@
     const sent=await w.shoFixAll(rows,values[1],async()=>{
      values=await check();
      return {rows:summarize(...values,lamp.dataset.state),b:values[1]};
-    },c.signal);
+    },c.signal,mode);
     if(id!==generation)return;
     jobs=sent;
     if(jobs.some(j=>j.status==='queued'))follow=2;
-    if(!c.signal.aborted&&Object.values(rows).some(v=>v==='unknown'||v==='stale'||v==='stopped')){
+    if((manual||jobs.length)&&!c.signal.aborted&&Object.values(rows).some(v=>v==='unknown'||v==='stale'||v==='stopped')){
      values=await check();
     }
    }catch(_){if(id===generation)notice='A távoli javítás nem igazolható.'}
@@ -205,6 +230,13 @@
   if(auto)retry=setTimeout(()=>run(),350);
   else{notice='AUTO FIX kikapcsolva. Kézi ellenőrzéshez nyomd meg a FIX ALL gombot.';paint('unknown')}
  }
+ get('.gpsAuto').onclick=()=>{
+  if(active||nativeLimited)return;
+  if(!healing&&!w.confirm('Bekapcsolod az automatikus GPS-javítást mindkét párosított telefonhoz? Csak már engedélyezett újraindításnál, aktív AUTO FIX mellett működik.'))return;
+  healing=!healing;
+  try{w.localStorage.setItem(gpsKey,healing?'on':'off')}catch(_){healing=false}
+  renderAuto();restart();
+ };
  get('.auto').onclick=()=>{
   if(active)return;
   auto=!auto;notice='';manualResult=false;jobs=[];
@@ -215,7 +247,7 @@
  };
  // An explicit pilot visit makes the test panel discoverable.
  if(!home&&q.get('panel')==='1'&&!q.has('sh9calendar'))open();
- w.addEventListener('storage',e=>{if(e.key===autoKey){loadAuto();renderAuto();restart();return}if(!e.key||['hh-profile','hh-guardian-family-auth-v785','hh-dropbox-token-v2','hh-supabase-health-session-v1'].includes(e.key))restart()});
+ w.addEventListener('storage',e=>{if(e.key===autoKey||e.key===gpsKey||!e.key){gpsLoad();loadAuto();renderAuto();restart();return}if(!e.key||['hh-profile','hh-guardian-family-auth-v785','hh-dropbox-token-v2','hh-supabase-health-session-v1'].includes(e.key))restart()});
  for(const name of ['online','pageshow','hh-family-profile-changed'])w.addEventListener(name,restart);
  for(const name of ['offline','pagehide'])w.addEventListener(name,reset);
  d.addEventListener('visibilitychange',()=>d.hidden?reset():restart());
