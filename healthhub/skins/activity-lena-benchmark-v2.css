@@ -153,3 +153,21 @@ html[data-hh-activity-lena-premium="on"]:has(#hhActivityPage191.on) #activityGol
 /* RoseGold Fitness slice 3: taller hero, retain artwork and existing interactive hitbox geometry. */
 html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Hero{aspect-ratio:auto!important;height:clamp(210px,60vw,258px)!important;width:100%!important;border-radius:0 0 17px 17px!important}
 html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Hero>img{width:100%!important;height:100%!important;object-fit:contain!important;object-position:center center!important;background:#211516!important}
+
+/* RoseGold Fitness slice 4: compact metric panels and authentic chart styling. */
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Top .a191Kpi{display:flex;flex-direction:column;align-items:center;text-align:center;justify-content:space-between;min-height:120px!important}
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Top .a191KpiIcon{width:24px;height:24px;flex-shrink:0}
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Top .a191Value{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:2px}
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Top .a191Value em{margin:0;font-size:9px!important}
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Top .a191Progress{width:100%;height:6px;box-shadow:inset 0 1px 3px #0008}
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Top .a191Goal{width:100%;gap:2px;flex-wrap:wrap;justify-content:center;font-size:8px}
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Top .a191Goal b{color:#f5c2a8!important}
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Small{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Small .a191Kpi{min-height:66px!important;padding:7px!important}
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Small .a191KpiIcon{width:23px;height:23px;margin-right:4px}
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] :is(.a191Card,#hhCal363,.a191Type){background:radial-gradient(ellipse at 50% 0%,#d89b8233,transparent 58%),linear-gradient(145deg,#39292b,#1a1215)!important;box-shadow:inset 0 1px 2px #ffd5ba77,inset 0 -2px 6px #cc8a6144,0 6px 12px #0009!important}
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Chart svg rect[fill="#22a5f2"]{fill:#e9a98e}
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Chart svg rect[fill="#ff9418"]{fill:#ffb36b}
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Chart svg line[stroke="#dfe8ef"]{stroke:#765449}
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Card .legend .b{background:#e9a98e!important}
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191ManualBtns button{background:linear-gradient(145deg,#483033,#221619)!important;box-shadow:inset 0 1px #ffd3b955,0 3px 8px #0008!important}
