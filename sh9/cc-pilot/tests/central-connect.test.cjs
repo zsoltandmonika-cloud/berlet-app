@@ -88,7 +88,7 @@ test('existing lamp opens one check for two taps, OTA requires its own control, 
  const {w,doc,load}=harness(),[f,b]=fixture();
  w.location.search='?ccpilot=1';
  const lamp=doc.getElementById('sh9OtaIndicatorV1043'),sink={},events={},attrs={},parts={};
- let probes=0,ota=0;
+ let probes=0,ota=0,repairs=0;w.shoFixAll=async()=>{repairs++;return []};
  Object.assign(lamp,{style:{setProperty(){}},dataset:{state:'ok'},getAttribute:k=>attrs[k],setAttribute:(k,v)=>attrs[k]=v,
  addEventListener:(k,fn)=>sink[k]=fn,click(){let stopped=false;sink.click({preventDefault(){},stopImmediatePropagation(){stopped=true}});if(!stopped)ota++}});
  const element=()=>({setAttribute(){},append(){},replaceChildren(){},style:{},querySelector:k=>parts[k]??=element(),showModal(){this.open=true},close(){this.open=false}});
@@ -98,6 +98,12 @@ test('existing lamp opens one check for two taps, OTA requires its own control, 
  vm.runInNewContext(src('central-connect.js'),{window:w,document:doc,URLSearchParams,AbortController,MutationObserver:class{observe(){}},setTimeout,clearTimeout});
  lamp.click();lamp.click();await new Promise(r=>setImmediate(r));
  assert.equal(probes,1);assert.equal(ota,0);assert.equal(lamp.dataset.central,'green');
+ assert.equal(repairs,1);
+ parts['.auto'].onclick();assert.equal(w.localStorage.getItem('sho-cc-auto-fix-v1'),'off');
+ events.online();await new Promise(r=>setTimeout(r,410));assert.equal(probes,1);
+ await parts['.retry'].onclick();assert.equal(probes,2);assert.equal(repairs,2);
+ parts['.auto'].onclick();await new Promise(r=>setTimeout(r,410));assert.equal(probes,3);assert.equal(repairs,2);
+ assert.equal(w.localStorage.getItem('sho-cc-auto-fix-v1'),'on');
  parts['.ota'].onclick();assert.equal(ota,1);
  events.offline();assert.equal(lamp.dataset.central,'unknown');
 });

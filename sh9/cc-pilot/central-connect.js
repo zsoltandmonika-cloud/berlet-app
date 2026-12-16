@@ -1,4 +1,4 @@
-/* Central Connect pilot. Evidence is volatile. Never issue GPS commands from the launcher. */
+/* Central Connect pilot. Evidence is volatile. Only user-confirmed repairs can enqueue phone requests. */
 (function(w,d){
  'use strict';
  const owners=['zsolt','monika'];
@@ -49,11 +49,17 @@
  #shoCC .ccrow{display:flex;justify-content:space-between;gap:14px;border-bottom:1px solid #ffffff20;padding:8px 0}
  #shoCC .ccrow b{text-align:right;font-size:13px;font-weight:550}
  #shoCC button,#shoCC a{display:inline-flex;align-items:center;min-height:44px;background:#ffffff0b;border:1px solid #ceaa9a73;border-radius:15px;color:inherit;text-decoration:none;padding:6px 12px;margin:6px 5px 0 0;font:inherit;box-sizing:border-box;cursor:pointer}
+ #shoCC .tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;clear:both;padding-top:8px}
+ #shoCC .tools button{margin:0;justify-content:center;min-height:48px;font-weight:750;letter-spacing:.4px}
+ #shoCC .retry{background:linear-gradient(140deg,#ffe4d9,#dba58c);color:#2e1821;box-shadow:inset 0 1px 1px #fff8,0 4px 10px #0004}
+ #shoCC .auto[aria-checked=true]{background:#18423c;color:#a6f9d1;border-color:#65978c}
+ #shoCC button:disabled{opacity:.62;cursor:wait}
+ #shoCC .note{font-size:13px;white-space:pre-line}
  #shoCC .close{float:right;margin:0;min-width:44px;justify-content:center}
  `;
  d.head.append(css);
  const panel=d.createElement('dialog');panel.id='shoCC';panel.setAttribute('aria-label','Central Connect');
- panel.innerHTML='<button class="close" type="button" aria-label="Bezárás">×</button><h2>Central Connect</h2><p role="status"></p><div class="rows"></div><p class="hint"></p><button class="retry" type="button">Újraellenőrzés</button><button type="button" class="ota">OTA frissítő</button><nav></nav>';
+ panel.innerHTML='<button class="close" type="button" aria-label="Bezárás">×</button><h2>Central Connect</h2><div class="tools"><button class="retry" type="button">FIX ALL</button><button type="button" class="auto" role="switch" aria-label="AUTO FIX"></button></div><p role="status"></p><p class="note" aria-live="polite"></p><div class="rows"></div><p class="hint"></p><button type="button" class="ota">OTA frissítő</button><nav></nav>';
  d.body.append(panel);
  const get=s=>panel.querySelector(s);
  const names={google:'Google · Family Guard',calendar:'Microsoft · Agenda API',dropbox:'Dropbox',vault:'Vault · két profilfájl',registry:'Telefonok párosítása',ota:'OTA',gpszsolt:'GPS · Zsolt',gpsmonika:'GPS · Mónika',healthzsolt:'Szinkron · Zsolt',healthmonika:'Szinkron · Mónika',remotezsolt:'Távoli jogosultság · Zsolt',remotemonika:'Távoli jogosultság · Mónika'};
@@ -61,6 +67,30 @@
  const titles={green:'Az ellenőrzött kapcsolatok rendben',unknown:'Hiányzó visszaigazolás',checking:'Ellenőrzés és kapcsolatmegújítás…',red:'Beavatkozás szükséges'};
  const indicators={green:'#53e7a4',red:'#ff696d',checking:'#ffc568',unknown:'#b7bcc7'};
  let current='unknown',evidence,active,generation=0,expiry,retry,hold,bypass=false,held=false,attempt=0;
+ const autoKey='sho-cc-auto-fix-v1';
+ let auto=true,previous={},jobs=[],manualResult=false,notice='',follow=0;
+ function loadAuto(){try{auto=w.localStorage.getItem(autoKey)!=='off'}catch(_){}}
+ function renderAuto(){
+  const toggle=get('.auto');
+  toggle.setAttribute('aria-checked',String(auto));toggle.textContent='AUTO FIX · '+(auto?'BE':'KI');
+  toggle.title='Induláskor, visszatéréskor és ötpercenként. Távoli kérés csak jóváhagyással.';
+ }
+ loadAuto();renderAuto();
+ function notes(rows){
+  const messages=[];
+  if(notice)messages.push(notice);
+  if(manualResult){
+   const fixed=Object.keys(rows).filter(k=>previous[k]&&previous[k]!=='ok'&&rows[k]==='ok');
+   if(fixed.length)messages.push('Újra rendben · '+fixed.map(k=>names[k]).join(', '));
+  }
+  for(const j of jobs){
+   const values={queued:'Kérés elküldve, visszaigazolásra vár.',busy:'Korábbi kérés folyamatban.',declined:'Kérés kihagyva.',blocked:'Írás letiltva vagy a kapcsolat megváltozott.',changed:'Az állapot megváltozott, nincs küldés.',uncertain:'A küldés eredménye nem ellenőrizhető.'};
+   const ok=j.scopes.every(s=>rows[(s==='health'?'health':'gps')+j.p]==='ok');
+   messages.push((j.p==='monika'?'Mónika':'Zsolt')+' · '+(j.status==='queued'&&ok?'Friss adatok érkeztek.':values[j.status]));
+  }
+  if(Object.values(rows).some(v=>['login','approval','external'].includes(v)))messages.push('A belépéshez vagy az engedélyezéshez használd a lenti gombokat.');
+  get('.note').textContent=messages.join('\n');
+ }
  function title(){
   const t='Central Connect · '+titles[current];
   if(lamp.getAttribute('aria-label')!==t)lamp.setAttribute('aria-label',t);
@@ -69,6 +99,9 @@
  function paint(state,rows={}){
   current=state;lamp.dataset.central=state;lamp.style.setProperty('--cc',indicators[state]);title();
   get('[role=status]').textContent=titles[state];get('.retry').disabled=state==='checking';
+  get('.auto').disabled=state==='checking';
+  get('.retry').textContent=state==='checking'?'Folyamatban…':'FIX ALL';
+  notes(rows);
   const list=get('.rows');list.replaceChildren();
   for(const [k,v] of Object.entries(rows)){
    const row=d.createElement('div'),b=d.createElement('b');row.className='ccrow';
@@ -96,31 +129,61 @@
  function reset(){
   generation++;clearTimeout(expiry);clearTimeout(retry);active?.abort();active=null;evidence=null;paint('unknown')
  }
- async function run(manual=false){
-  if(active||d.hidden)return;
+ async function run(manual=false,verify=false){
+  if(active||d.hidden||(!manual&&!verify&&!auto))return;
+  if(manual){
+   previous=evidence?summarize(...evidence,lamp.dataset.state):{};
+   manualResult=true;jobs=[];follow=0;
+  }
+  notice='';
   reset();
-  if(!w.navigator.onLine)return;
+  if(!w.navigator.onLine){notice='Nincs hálózati kapcsolat.';paint('unknown');return}
   if(manual)attempt=0;
   const id=generation,c=new AbortController();active=c;paint('checking');
-  const timer=setTimeout(()=>c.abort(),12000);
+  let timer=setTimeout(()=>c.abort(),15000);
   function safe(task){
    return Promise.race([Promise.resolve().then(task).catch(()=>undefined),
     new Promise(resolve=>c.signal.addEventListener('abort',()=>resolve(undefined),{once:true}))]);
   }
-  const values=await Promise.all([safe(()=>w.HH_FAMILY_NOTIFIER_V880?.familyEvidence()),
+  async function check(){
+   if(c.signal.aborted)return [];
+   return Promise.all([safe(()=>w.HH_FAMILY_NOTIFIER_V880?.familyEvidence()),
     safe(()=>w.shoDropboxCheck(c.signal)),safe(()=>w.shoAgendaCheck(c.signal))]);
+  }
+  let values=await check();
+  if(id!==generation)return;
+  if(manual&&w.shoFixAll&&!c.signal.aborted){
+   clearTimeout(timer);
+   timer=setTimeout(()=>c.abort(),90000);
+   try{
+    const rows=summarize(...values,lamp.dataset.state);
+    const sent=await w.shoFixAll(rows,values[1],async()=>{
+     values=await check();
+     return {rows:summarize(...values,lamp.dataset.state),b:values[1]};
+    },c.signal);
+    if(id!==generation)return;
+    jobs=sent;
+    if(jobs.some(j=>j.status==='queued'))follow=2;
+    if(!c.signal.aborted&&Object.values(rows).some(v=>v==='unknown'||v==='stale'||v==='stopped')){
+     values=await check();
+    }
+   }catch(_){if(id===generation)notice='A távoli javítás nem igazolható.'}
+  }
   clearTimeout(timer);
   if(id!==generation)return;
+  if(c.signal.aborted){notice='Időtúllépés. Ellenőrizd újra az állapotot.';values=[]}
   active=null;evidence=values;display();
   // Re-evaluate the last evidence as its timestamps expire. No background requests.
   const limit=Date.now()+5*60000;
   function tick(){
    if(id!==generation)return;
-   if(Date.now()>=limit){restart();return}
+   if(Date.now()>=limit){if(auto)restart();else reset();return}
    display();expiry=setTimeout(tick,10000);
   }
   expiry=setTimeout(tick,10000);
-  if((!values[0]||!values[1]||!values[2]||values[1].dropbox==='unknown'||values[0].google==='unknown'||values[2]==='unknown')&&attempt++===0)retry=setTimeout(()=>run(),20000);
+  if(follow>0&&jobs.some(j=>j.status==='queued')&&current!=='green'){
+   follow--;retry=setTimeout(()=>run(false,true),20000);
+  }else if(auto&&(!values[0]||!values[1]||!values[2]||values[1].dropbox==='unknown'||values[0].google==='unknown'||values[2]==='unknown')&&attempt++===0)retry=setTimeout(()=>run(),20000);
  }
  function open(){if(!panel.open)panel.showModal()}
  get('.close').onclick=()=>panel.close();get('.retry').onclick=()=>run(true);
@@ -135,10 +198,22 @@
  },true);
  new MutationObserver(changes=>{if(changes.some(x=>x.attributeName==='data-state'))display();title()})
    .observe(lamp,{attributes:true,attributeFilter:['data-state','title','aria-label']});
- function restart(){reset();attempt=0;retry=setTimeout(()=>run(),350)}
+ function restart(){
+  reset();attempt=0;follow=0;
+  if(auto)retry=setTimeout(()=>run(),350);
+  else{notice='AUTO FIX kikapcsolva. Kézi ellenőrzéshez nyomd meg a FIX ALL gombot.';paint('unknown')}
+ }
+ get('.auto').onclick=()=>{
+  if(active)return;
+  auto=!auto;notice='';manualResult=false;jobs=[];
+  let persisted=true;
+  try{w.localStorage.setItem(autoKey,auto?'on':'off')}catch(_){persisted=false}
+  renderAuto();restart();
+  if(!persisted)get('.note').textContent='A beállítás csak ezen az oldalon érvényes.';
+ };
  // An explicit pilot visit makes the test panel discoverable.
  if(q.get('panel')==='1'&&!q.has('sh9calendar'))open();
- w.addEventListener('storage',e=>{if(!e.key||['hh-profile','hh-guardian-family-auth-v785','hh-dropbox-token-v2','hh-supabase-health-session-v1'].includes(e.key))restart()});
+ w.addEventListener('storage',e=>{if(e.key===autoKey){loadAuto();renderAuto();restart();return}if(!e.key||['hh-profile','hh-guardian-family-auth-v785','hh-dropbox-token-v2','hh-supabase-health-session-v1'].includes(e.key))restart()});
  for(const name of ['online','pageshow','hh-family-profile-changed'])w.addEventListener(name,restart);
  for(const name of ['offline','pagehide'])w.addEventListener(name,reset);
  d.addEventListener('visibilitychange',()=>d.hidden?reset():restart());
