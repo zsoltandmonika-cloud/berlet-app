@@ -54,6 +54,7 @@
  #shoCC .tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;clear:both;padding-top:8px}
  #shoCC .tools button{margin:0;justify-content:center;min-height:48px;font-weight:750;letter-spacing:.4px}
  #shoCC .retry{background:linear-gradient(140deg,#ffe4d9,#dba58c);color:#2e1821;box-shadow:inset 0 1px 1px #fff8,0 4px 10px #0004}
+ #shoCC .gpsInfo{font-size:12px;color:#ebcfc3;line-height:1.4;margin-top:5px}
  #shoCC .gpsAuto{width:100%;justify-content:center;font-weight:650}
  #shoCC .gpsAuto[aria-checked=true],#shoCC .auto[aria-checked=true]{background:#18423c;color:#a6f9d1;border-color:#65978c}
  #shoCC button:disabled{opacity:.62;cursor:wait}
@@ -62,7 +63,7 @@
  `;
  d.head.append(css);
  const panel=d.createElement('dialog');panel.id='shoCC';panel.setAttribute('aria-label','Central Connect');
- panel.innerHTML='<button class="close" type="button" aria-label="Bezárás">×</button><h2>Central Connect</h2><div class="tools"><button class="retry" type="button">FIX ALL</button><button type="button" class="auto" role="switch" aria-label="AUTO FIX"></button></div><button class="gpsAuto" type="button" role="switch" aria-label="GPS Self Healing"></button><p role="status"></p><p class="note" aria-live="polite"></p><div class="rows"></div><p class="hint"></p><button type="button" class="ota">OTA frissítő</button><nav></nav>';
+ panel.innerHTML='<button class="close" type="button" aria-label="Bezárás">×</button><h2>Central Connect</h2><div class="tools"><button class="retry" type="button">FIX ALL</button><button type="button" class="auto" role="switch" aria-label="AUTO FIX"></button></div><button class="gpsAuto" type="button" role="switch" aria-label="GPS Self Healing" aria-describedby="ccGpsInfo"></button><div class="gpsInfo" id="ccGpsInfo"></div><p role="status"></p><p class="note" aria-live="polite"></p><div class="rows"></div><p class="hint"></p><button type="button" class="ota">OTA frissítő</button><nav></nav>';
  d.body.append(panel);
  const get=s=>panel.querySelector(s);
  const names={google:'Google · Family Guard',calendar:'Microsoft · Agenda API',dropbox:'Dropbox',vault:'Vault · két profilfájl',registry:'Telefonok párosítása',ota:'OTA',gpszsolt:'GPS · Zsolt',gpsmonika:'GPS · Mónika',healthzsolt:'Szinkron · Zsolt',healthmonika:'Szinkron · Mónika',remotezsolt:'Távoli jogosultság · Zsolt',remotemonika:'Távoli jogosultság · Mónika'};
@@ -83,7 +84,8 @@
   gps.style.display=nativeLimited?'none':'flex';
   gps.setAttribute('aria-checked',String(healing));
   gps.textContent='GPS Self Healing · '+(healing?'BE':'KI');
-  gps.title='AUTO FIX mellett, megnyitott oldalon. Csak előzetesen engedélyezett újraindítás.';
+  gps.title='Mindkét párosított telefon · AUTO FIX mellett, előzetes engedéllyel.';
+  get('.gpsInfo').textContent=nativeLimited?'':'Mindkét telefonon csak az engedélyezett GPS-t indítja újra, ha az AUTO FIX aktív és az oldal látható.';
   const toggle=get('.auto');
   toggle.setAttribute('aria-checked',String(auto));toggle.textContent='AUTO FIX · '+(auto?'BE':'KI');
   toggle.title='Induláskor, visszatéréskor és ötpercenként. Automatikus GPS-javítás külön kapcsolható.';
@@ -103,7 +105,6 @@
   }
   if(Object.values(rows).some(v=>['login','approval','external'].includes(v)))messages.push('A belépéshez vagy az engedélyezéshez használd a lenti gombokat.');
   if(healing&&!auto)messages.push('A GPS Self Healing szünetel. Kapcsold be az AUTO FIX-et.');
-  if(healing&&auto)messages.push('GPS-javítás csak engedélyezett újraindításnál, amíg az oldal látható.');
   get('.note').textContent=messages.join('\n');
  }
  function title(){
@@ -232,7 +233,7 @@
  }
  get('.gpsAuto').onclick=()=>{
   if(active||nativeLimited)return;
-  if(!healing&&!w.confirm('Bekapcsolod az automatikus GPS-javítást mindkét párosított telefonhoz? Csak már engedélyezett újraindításnál, aktív AUTO FIX mellett működik.'))return;
+
   healing=!healing;
   try{w.localStorage.setItem(gpsKey,healing?'on':'off')}catch(_){healing=false}
   renderAuto();restart();

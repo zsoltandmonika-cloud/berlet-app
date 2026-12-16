@@ -21,14 +21,17 @@ test('one conditional request per phone and both eligible scopes',async()=>{
  assert.deepEqual(JSON.parse(h.writes[0].body).scopes,['gps_repair','health']);
  assert.equal(JSON.parse(h.writes[0].headers['Dropbox-API-Arg']).mode,'add')
 });
-test('confirmed scope cannot be expanded after recheck',async()=>{
+test('planned scope cannot be expanded after recheck',async()=>{
  const h=fixture();h.rows.gpsmonika='ok';await h.run(()=>h.rows.gpsmonika='stale');assert.equal(h.writes.length,0)
 });
 test('revoked location stays off',async()=>{
  const h=fixture();h.cloud.reports.monika.familyGuardGpsAutoRestarts=false;await h.run();
  assert.deepEqual(JSON.parse(h.writes[0].body).scopes,['health'])
 });
-test('combined GPS and health request requires confirmation',async()=>{const h=fixture();h.w.confirm=()=>false;await h.run();assert.equal(h.writes.length,0)});
+test('combined health and authorized GPS repair needs no duplicate prompt',async()=>{
+ const h=fixture();h.w.confirm=()=>assert.fail('unexpected prompt');await h.run();
+ assert.deepEqual(JSON.parse(h.writes[0].body).scopes,['gps_repair','health']);
+});
 test('blocked on registry conflict, missing permission or switched account',async()=>{
  for(const mode of ['mismatch','permission','readonly','switch','offline']){
  const h=fixture();
@@ -52,9 +55,10 @@ test('manual health sync skips prompt and rechecks authorization',async()=>{
  const r=fixture();r.rows.gpsmonika='ok';r.w.confirm=()=>assert.fail('unexpected prompt');
  await r.run(()=>r.cloud.reports.monika.remoteAdminAllowed=false);assert.equal(r.writes.length,0);
 });
-test('GPS alone still requires confirmation',async()=>{
+test('authorized GPS alone skips duplicate prompt',async()=>{
  const h=fixture();h.rows.healthmonika='ok';let calls=0;h.w.confirm=()=>{calls++;return false};
- await h.run();assert.equal(calls,1);assert.equal(h.writes.length,0);
+ await h.run();assert.equal(calls,0);assert.equal(h.writes.length,1);
+ assert.deepEqual(JSON.parse(h.writes[0].body).scopes,['gps_repair']);
 });
 
 function gpsFixture(approved=true){
@@ -83,4 +87,10 @@ test('permission revoked during recheck and recent approved job both block dupli
  const g=gpsFixture();g.q.cmd={...g.old,issuedAt:new Date(Date.now()-120000).toISOString(),scopes:['gps_repair']};
  g.q.status={deviceId:g.old.targetDeviceId,commandId:'old',profileScope:'monika',state:'done'};
  assert.equal((await g.send('auto'))[0].status,'cooldown');assert.equal(g.writes.length,0)
+});
+
+test('manual repair rechecks revocation without prompting or dispatching',async()=>{
+ const h=gpsFixture();h.rows.healthmonika='ok';
+ await h.run(()=>h.cloud.reports.monika.familyGuardUploadStatus='revoked');
+ assert.equal(h.writes.length,0);
 });
