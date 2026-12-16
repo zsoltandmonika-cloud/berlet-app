@@ -39,7 +39,7 @@
   var files=[
    './skins/lena-premium-v1.css?v=1',
    './skins/activity-lena-premium-v1.css?v=1',
-   './skins/activity-lena-benchmark-v2.css?v=15-rosegold-clean-hero'
+   './skins/activity-lena-benchmark-v2.css?v=16-snug-bars-gap5'
   ];
   Promise.all(files.map(function(src){
    return new Promise(function(resolve,reject){

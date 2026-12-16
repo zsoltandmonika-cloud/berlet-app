@@ -338,3 +338,26 @@ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"
  html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Hero:has(.rgHeroArt) .a191HeroHits .runnerProfile{left:36%!important;width:39%!important;top:15%!important;height:74%!important}
  html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Hero:has(.rgHeroArt) .a191HeroHits button:focus-visible{outline:2px solid #FFE4E5!important;outline-offset:1px!important}
 }
+
+/* Approved mobile Snug Fit adjustment: equal-height upper bars, 5px closer dashboard.
+   Hero bitmap, framing, artwork, navigation actions and data remain unchanged. */
+@media(max-width:600px) and (orientation:portrait){
+ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"]{--rg-compact-bar-height:38px}
+ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"]>.a191Periods{height:var(--rg-compact-bar-height)!important;box-sizing:border-box!important}
+ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"]>.a191Periods button{min-height:0!important;height:100%!important}
+ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Hero:has(>#activityGoldenTop):has(.rgHeroArt){padding-bottom:calc(var(--rg-compact-bar-height) + 4px)!important}
+ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Hero:has(>#activityGoldenTop) .a191HeroHits{bottom:calc(var(--rg-compact-bar-height) + 4px)!important}
+ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Hero>#activityGoldenTop:not([hidden]){
+  height:var(--rg-compact-bar-height)!important;min-height:var(--rg-compact-bar-height)!important;max-height:var(--rg-compact-bar-height)!important;
+  box-sizing:border-box!important;bottom:4px!important;
+ }
+ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] #activityGoldenTop .sho-action{padding:1px!important;gap:1px!important}
+ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] #activityGoldenTop .sho-action svg{width:16px!important;height:16px!important;min-height:16px!important;max-height:16px!important}
+ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] #activityGoldenTop .sho-action span,html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] #activityGoldenTop .sho-language>span{font-size:9.5px!important;line-height:1.05!important}
+ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] #activityGoldenTop .sho-language{gap:0!important}
+ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] #activityGoldenTop .sho-flags{height:21px!important;gap:2px!important}
+ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] #activityGoldenTop .sho-flags button{width:27px!important;height:21px!important;font-size:19px!important;border-radius:6px!important}
+ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] #activityGoldenTop .sho-cell+.sho-cell::before{top:8px;bottom:8px}
+ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .rgFitnessGroup{row-gap:2px!important}
+ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .rgFitnessGroup>.a191Top{margin-bottom:0!important}
+}
