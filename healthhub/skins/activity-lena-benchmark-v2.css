@@ -358,7 +358,7 @@ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"
  html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] #activityGoldenTop .sho-flags{height:21px!important;gap:2px!important}
  html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] #activityGoldenTop .sho-flags button{width:27px!important;height:21px!important;font-size:19px!important;border-radius:6px!important}
  html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] #activityGoldenTop .sho-cell+.sho-cell::before{top:8px;bottom:8px}
- html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .rgFitnessGroup{row-gap:2px!important}
+ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .rgFitnessGroup{row-gap:5px!important}
  html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .rgFitnessGroup>.a191Top{margin-bottom:0!important}
 }
 
