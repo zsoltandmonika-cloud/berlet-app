@@ -1,226 +1,226 @@
 {
   "schemaVersion": 1,
-  "date": "2026-12-14",
-  "generatedAt": "2026-12-14T22:01:55+01:00",
-  "headline": "A reggel fő témái: Putin tells G20 Ukraine war is not an invasion as Burnham urges him to 'end killing now'; China earthquake kills 61 as rescuers search for survivors in freezing weather",
+  "date": "2026-12-16",
+  "generatedAt": "2026-12-16T16:27:09+01:00",
+  "headline": "A reggel fő témái: Trump closes G20 summit saying Putin wants a deal, but Zelensky does not; G20 exposes rifts between Trump and allies on Russia",
   "sections": [
     {
       "id": "executive",
       "title": "Vezetői összefoglaló",
       "items": [
-        "BBC World: Putin tells G20 Ukraine war is not an invasion as Burnham urges him to 'end killing now'",
-        "BBC World: China earthquake kills 61 as rescuers search for survivors in freezing weather",
-        "BBC World: Israel's new cabinet approves inquiry into 7 October 2023 attack",
-        "BBC World: In the absence of answers, rumours swirl over deadly Serbian explosion"
+        "BBC World: Trump closes G20 summit saying Putin wants a deal, but Zelensky does not",
+        "BBC World: G20 exposes rifts between Trump and allies on Russia",
+        "BBC World: Supreme Court agrees to hear Trump's appeal in E Jean Carroll case",
+        "BBC World: US envoys Kushner and Witkoff attend largest Ukraine-Russia prisoner swap"
       ]
     },
     {
       "id": "overnight",
       "title": "Éjszakai fejlemények",
       "items": [
-        "BBC World: Putin tells G20 Ukraine war is not an invasion as Burnham urges him to 'end killing now'",
-        "BBC World: China earthquake kills 61 as rescuers search for survivors in freezing weather",
-        "BBC World: Israel's new cabinet approves inquiry into 7 October 2023 attack"
+        "BBC World: Trump closes G20 summit saying Putin wants a deal, but Zelensky does not",
+        "BBC World: Supreme Court agrees to hear Trump's appeal in E Jean Carroll case",
+        "BBC World: US envoys Kushner and Witkoff attend largest Ukraine-Russia prisoner swap"
       ]
     },
     {
       "id": "geopolitics",
       "title": "Külpolitika / Geopolitika",
       "items": [
-        "BBC World: Putin tells G20 Ukraine war is not an invasion as Burnham urges him to 'end killing now'",
-        "BBC World: China earthquake kills 61 as rescuers search for survivors in freezing weather",
-        "BBC World: Israel's new cabinet approves inquiry into 7 October 2023 attack"
+        "BBC World: Trump closes G20 summit saying Putin wants a deal, but Zelensky does not",
+        "BBC World: G20 exposes rifts between Trump and allies on Russia",
+        "BBC World: Supreme Court agrees to hear Trump's appeal in E Jean Carroll case"
       ]
     },
     {
       "id": "hungary",
       "title": "Magyarország",
       "items": [
-        "Magyarország Kormánya: Tovább mélyül a magyar–indiai stratégiai partnerség - Magyarország Kormánya",
-        "Portfolio.hu: Bejelentette a kormány: hatalmasat esik 2027-ben Magyarország hitelfelvétele - Portfolio.hu",
-        "MédiaKlikk: Női vízilabda világkupa-selejtező, Magyarország - Egyesült Államok mérkőzés - MédiaKlikk"
+        "Portfolio.hu: Kettészakad Magyarország időjárása: látványos hőmérsékleti fordulat közelít - Portfolio.hu",
+        "Forbes Magyarország: Fordulat a devizahitelesek ügyében: Brüsszel eljárást indított Magyarország ellen - Forbes Magyarország",
+        "444: Kétmillió euróval növelhetik meg az Európai Ügyészség költségvetését Magyarország csatlakozása miatt - 444"
       ]
     },
     {
       "id": "economy",
       "title": "Gazdaság / Piacok",
       "items": [
-        "BBC Business: Investment firm AJ Bell latest to be hit by suspected cyber-attack",
-        "BBC Business: BP agrees $3.6bn deal to exit North Sea after 60 years",
-        "BBC Business: Trade wars, real wars and the economics of the G20"
+        "BBC Business: UK inflation rate holds steady as cheaper fuel offsets higher food costs",
+        "BBC Business: What is happening to UK prices?",
+        "BBC Business: Travelodge criticised for ending bookings for rough sleepers"
       ]
     },
     {
       "id": "technology",
       "title": "Technológia / AI",
       "items": [
-        "BBC Technology: UK must build more data centres to support AI, says ex-PM Blair",
-        "BBC Technology: Meta resolves outage after Instagram, Facebook and WhatsApp go down",
-        "BBC Technology: Anthropic boss says 'we don't know how' AI models work"
+        "BBC Technology: US states sue OpenAI, Anthropic and Google to stop 'ultrahazardous' AI",
+        "BBC Technology: The key questions US Commerce Secretary Lutnick could face over Nvidia scandal",
+        "BBC Technology: Meta launches changes for teens in US following $18bn settlement"
       ]
     },
     {
       "id": "risks",
       "title": "Mai kockázatok",
       "items": [
-        "Figyelmi pont: Putin tells G20 Ukraine war is not an invasion as Burnham urges him to 'end killing now' (BBC World).",
-        "Figyelmi pont: Israel's new cabinet approves inquiry into 7 October 2023 attack (BBC World).",
-        "Figyelmi pont: Nigeria is world's second-deadliest conflict nation after Ukraine - report (BBC World)."
+        "Figyelmi pont: Kagame hits back at EU over sanctions on Rwanda's new mining minister (BBC World).",
+        "Figyelmi pont: UK inflation rate holds steady as cheaper fuel offsets higher food costs (BBC Business).",
+        "Figyelmi pont: The Range, Wilko and Homebase warn customer data accessed in latest cyber breach (BBC Business)."
       ]
     },
     {
       "id": "watch",
       "title": "Mi számít igazán / Figyelmi szint",
       "items": [
-        "BBC World: Putin tells G20 Ukraine war is not an invasion as Burnham urges him to 'end killing now'",
-        "BBC World: China earthquake kills 61 as rescuers search for survivors in freezing weather"
+        "BBC World: Trump closes G20 summit saying Putin wants a deal, but Zelensky does not",
+        "BBC World: G20 exposes rifts between Trump and allies on Russia"
       ]
     }
   ],
   "sources": [
     {
-      "title": "Putin tells G20 Ukraine war is not an invasion as Burnham urges him to 'end killing now'",
+      "title": "Trump closes G20 summit saying Putin wants a deal, but Zelensky does not",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/cwe9kepe14mdo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-14"
+      "url": "https://www.bbc.co.uk/news/articles/cqkgr5yeze9po?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-16"
     },
     {
-      "title": "China earthquake kills 61 as rescuers search for survivors in freezing weather",
+      "title": "G20 exposes rifts between Trump and allies on Russia",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/c6p9d30727jro?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-14"
+      "url": "https://www.bbc.co.uk/news/videos/c6pv9gd1gg8ko?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-16"
     },
     {
-      "title": "Israel's new cabinet approves inquiry into 7 October 2023 attack",
+      "title": "Supreme Court agrees to hear Trump's appeal in E Jean Carroll case",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/cm930evq1nv1o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-14"
+      "url": "https://www.bbc.co.uk/news/articles/c52e8997z3zwo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-16"
     },
     {
-      "title": "In the absence of answers, rumours swirl over deadly Serbian explosion",
+      "title": "US envoys Kushner and Witkoff attend largest Ukraine-Russia prisoner swap",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/cm702ly4n49eo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-14"
+      "url": "https://www.bbc.co.uk/news/articles/cwdr18prkzj2o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-16"
     },
     {
-      "title": "Russia confirms Christmas and New Year ceasefires in Ukraine",
+      "title": "Kagame hits back at EU over sanctions on Rwanda's new mining minister",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/ckq6e3jy6gv5o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-14"
+      "url": "https://www.bbc.co.uk/news/articles/cqvg2jeklk7do?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-16"
     },
     {
-      "title": "Race to find survivors as dozens feared trapped in India coal mine",
+      "title": "Former Ohio missionary jailed for 33 years for child sexual abuse in Haiti",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/c32l5875vrpqo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-14"
+      "url": "https://www.bbc.co.uk/news/articles/cj62pyx0zvlro?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-16"
     },
     {
-      "title": "Nigeria is world's second-deadliest conflict nation after Ukraine - report",
+      "title": "Five dead after eating anthrax-infected hippo meat in Kenya",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/crvg2yvdxqx8o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-14"
+      "url": "https://www.bbc.co.uk/news/articles/c6205rz9np0ro?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-16"
     },
     {
-      "title": "Satellite images reveal scale of Serbia blast damage",
+      "title": "Florida couple charged after pet raccoon kills baby at nursery",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/videos/cw8084m18ry3o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-14"
+      "url": "https://www.bbc.co.uk/news/articles/cxlyl4ey63lqo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-16"
     },
     {
-      "title": "Tovább mélyül a magyar–indiai stratégiai partnerség - Magyarország Kormánya",
-      "publisher": "Magyarország Kormánya",
-      "url": "https://news.google.com/rss/articles/CBMikgFBVV95cUxPa041Y21VQ0VDSFRnZ1JmU3I1Nm5qNDhybFhhUHpmdUctUUlsdnRpM3kySWxqblU4ME0wdnhreVlMbVg4WDhaS2RfTy1ST1AzUE5GZE5GODh4cUNFazNJNmgwZ1BaSzFSSmdseF94WEdGMFNnaGh2ajBTN3o0c2NzVTk5TmVtc0JGeUVnWHhaM0FHUQ?oc=5",
-      "publishedAt": "2026-12-14"
-    },
-    {
-      "title": "Bejelentette a kormány: hatalmasat esik 2027-ben Magyarország hitelfelvétele - Portfolio.hu",
+      "title": "Kettészakad Magyarország időjárása: látványos hőmérsékleti fordulat közelít - Portfolio.hu",
       "publisher": "Portfolio.hu",
-      "url": "https://news.google.com/rss/articles/CBMiwwFBVV95cUxOUnpnYTJwTDg2dEpld0RWV28yVUgxNGVEa1h5OFBCc0Nzd0RFNGZMLXBuUmVUU29pMy05Q1lfWm1LdGpqR3RYdkNDTFZNYzAzOUs2bS1qaTBMNFJnbmZVRllWWVV4LVQ3M3RieW5wNnNWcjM1TG1zWi1valYtY2haLXAyVTBzaTVpRXViLXA3V3ZhZVBrLS1ScG1HTWdHLS11UWNuZkxJSmFsY3h3NE9Hb3ZPa0lGbUszQ3F0eGpfeWF3alnSAcgBQVVfeXFMTmFuQllFZTBXdWdzSVJDal82bkFEUHVTYnZrWFhqZzVhd0d5WFl2M1hkN3JMc09hcTdnWUhzSjczY3lENVhEYW1YLS01Mi1VZE9tdHRDSjJ5cmo1ZkNXbjNuWWNyOGhpRVVLQUxtYlRxUzBvMzJrYWYxbFNVUjhDOWJsY1hNVzQxT2NRTWZ2cDlfYzhBMm10RUFTQTFoLTJxRGhuRlBIVDlJTHBHSW5zaWJHdnd0UkpnTXZmcDFfWUo3Mm1xUWlENmU?oc=5",
-      "publishedAt": "2026-12-14"
+      "url": "https://news.google.com/rss/articles/CBMiwgFBVV95cUxPZE5kcmJiMDExVFFseGdvZXRGY041SUZiaW9iZmVKdEppQVRlYi1BVXF2WFhMUDF0VE56cjhac2Y0WW9OM1ozTzZtNjlqLUR2Unp6bk02ZXBMWklpN2k2T3gyQWN2d1p5RTV3QXF3b3hybkJrQlZJRjgzU1hhRW1ZSWV0XzI0Z1QyX2tyQ2xpakN2Y293MWNxWmtXSGV2dEhCY3BhU0pDeHhkLTVQM00yWlA0T3dNdExGVWo2Y2VBMlU5QQ?oc=5",
+      "publishedAt": "2026-12-16"
     },
     {
-      "title": "Női vízilabda világkupa-selejtező, Magyarország - Egyesült Államok mérkőzés - MédiaKlikk",
-      "publisher": "MédiaKlikk",
-      "url": "https://news.google.com/rss/articles/CBMiswFBVV95cUxNVXlPRDBVRF9nalBXLVlaVDRsb19UaENWYjlrNC1jM0Z0bmxqSktoQ0RXbUNvOG5fcDVndGFxYmxscmZrUWdtbVNsQV9RVkZxOF9jbUZnQ2tYclRGMkFpVzE5dXJYT1NSM2syNFhrSW1IdmwxNHFWSjZjN3M2bEYzcHczZzNSNmJyNXN3NTdGMHJTWlJOdVNVbEdEUjd4WXlIbS1jaEVDMllEZDA3LWhEbW5JTQ?oc=5",
-      "publishedAt": "2026-12-14"
+      "title": "Fordulat a devizahitelesek ügyében: Brüsszel eljárást indított Magyarország ellen - Forbes Magyarország",
+      "publisher": "Forbes Magyarország",
+      "url": "https://news.google.com/rss/articles/CBMirAFBVV95cUxOZXZyMlFMVDJsQ0Rla2J5Vm1NRHJjaEdoZjFrZ3FqWUIyeXFCODdPWGRTMEdNSnAtalZjWUFTQ1NfcWpjS3pKUnpmZ3RXZFJMdEVLT1dqQTlZUExyYjdUMlFxTlZrUWZUZmp0X05jeVFrSWJxOEc1RmVsblBwLUw0WlhCX1RreVpJRmktZktlZDRNQlZFenNNRFN6eE93RnVDVW9rWWc1R0JSaVdY?oc=5",
+      "publishedAt": "2026-12-16"
     },
     {
-      "title": "Elfogták Magyarország egyik legkeresettebb körözöttjét, egy idős férfi elkábításával gyanúsított külföldi nőt – videó - | hvg.hu",
-      "publisher": "| hvg.hu",
-      "url": "https://news.google.com/rss/articles/CBMi3AFBVV95cUxOS0M5Z1BRdXRmMWU3ODJDUDdMSzJ4cVFPSU8xV3JKbVU2cDFKd0R4TFVVVjRKTHhJZ19IeU9Id3hoNER6U0Nra19CMHVzU0d6eGpxaGxfLVBiaDJvYjFhell6NVRQQTN3RlBGT1B6Y1UtcDgweEZiZEo1REVXdVFEQUkwcU5pVDFfeWx6WjBvdW96M2VZNi1hUXgtM21Md0lhdHBRWlhzcDE3bFFsbV9pdXpNbWFuMFdpaFAzeWZLcnNNTEVoZHhHRXJCVXE0ZVktUDBpQVRPb0RzREZC?oc=5",
-      "publishedAt": "2026-12-14"
+      "title": "Kétmillió euróval növelhetik meg az Európai Ügyészség költségvetését Magyarország csatlakozása miatt - 444",
+      "publisher": "444",
+      "url": "https://news.google.com/rss/articles/CBMixAFBVV95cUxNeGd1WlBTNVFBWnhCcWVxcjRxTFJDcnJMMm9femhaalZOVTZ5RU80UkV5d29ob2UxMkNTcFFWdExMYUdscmdaTTUxMXV6eWMxeVQ4UkdKSGRWazEwUUdWV2NPTmNpQlpMTVZaQXVQZFk3cmFNMXFqaXR0ckhDYmpCbzNSek1SR3RUS0wtLTJrTkYzVHcwM1dNTFdyNUdNbWEtSVBzNnZ3a0txZEhQOWktNkdXYUd5Yi1hNzFFVFdhT09vbVN2?oc=5",
+      "publishedAt": "2026-12-16"
     },
     {
-      "title": "Elfogták Magyarország egyik legkeresettebb körözött bűnözőjét – videó - Infostart",
+      "title": "Döbbenetes, mit mutatnak a hőmérők Magyarország egyes részein - Infostart",
       "publisher": "Infostart",
-      "url": "https://news.google.com/rss/articles/CBMiqgFBVV95cUxPTURRQ094bEJzYnoxSGx1THdZSVdMRmFKNjBKUGtDQjB3YlhkVXcxNU1INElMUFZLazk2RHNlLV8xanFGXzZ5VlB1WkxaNVp4WS1MRTRERGRwSHpoVHcwU1djMDdQMEw0ZUdyYjlwbDhEcWNQVzBCRmwtSDRGYktuYWJud3ZhSTd3clJ2NElmbDZleUZBdUdRLWZtN2xPU2lHX1ZxMkJhTWp1dw?oc=5",
-      "publishedAt": "2026-12-14"
+      "url": "https://news.google.com/rss/articles/CBMirwFBVV95cUxNSmp0WEl4c1laQXhiUzYxMjBheHQwRkV6dGhOTlhSTmNXZUpqOGc0R0c5bVp6VmlON29IdktpQjVEMEEtQUp4WEpsWmYtcEFLRDMzTzZFVHlIMVMyd013UDZwa1VDZUs1T3dLcHZRcXJFbmF4OGpEMUtxV1NJS3VEUzZ4c0M0WGZPako3cU9KTC13cDNnTmV1RjBnVHpCbEdKZE9qNUlqVDgwOEN3Zi1r?oc=5",
+      "publishedAt": "2026-12-16"
     },
     {
-      "title": "A hajrá felé közeledve két góllal vezetünk - Nemzeti Sport Online",
-      "publisher": "Nemzeti Sport Online",
-      "url": "https://news.google.com/rss/articles/CBMihAFBVV95cUxNU09veXhjSXZjeEpIOFk3Mm82SklFbnpnNVVBMDhRcnNzV2E2UmtJTlVaTVRDaUJsVS00NzZmTkQtbFppWDIycnNkdVVack5JNGZGa0NRYklWM2lfRzVEX2t3WW1fbDFEUlF4YVp4UlplcEg1dlpfLW9rMVpFMTVaS0w5Z2o?oc=5",
-      "publishedAt": "2026-12-14"
+      "title": "Indul Európa első emberes űrrepülési programja, Magyarország is részt vesz benne - Telex",
+      "publisher": "Telex",
+      "url": "https://news.google.com/rss/articles/CBMijAFBVV95cUxQUUp4R195S0ZCNjdoN19tMVFSVFk3ZDhUaVN4c1hfSUxuZm5UdGVXUDJFaTBxU3lJNEh0Sk1OdEJzUDUtblhncDFwT0hwLVcyQkRVeVV0M0hIS1JDWlRIQi1yTzVtZnVzV0xBbFVncThvR2dGMjA0ZHhoZU04UUVDUjdmcXVSMkU4STEycg?oc=5",
+      "publishedAt": "2026-12-16"
     },
     {
-      "title": "Kelet-Magyarország gazdasága: beruházásoktól a versenyképességig - PwC",
-      "publisher": "PwC",
-      "url": "https://news.google.com/rss/articles/CBMickFVX3lxTE9yNDRHTXl1a2FIb3JJMTBSb0VuYy1OSi1DT1ZtY183YlpyM1Q2WDdzLXpYY0NFaTFEVDZneXF2bUpKRGtYX0NDbXhKc0VYN0sweHBERU96NExaNTNzY0ZjUDZPMldrT0d4aDNOcGdmU1JMZw?oc=5",
-      "publishedAt": "2026-12-14"
+      "title": "Négy országba is magyar cég hozza a Zeekrt, csak Magyarország marad ki - e-cars.hu",
+      "publisher": "e-cars.hu",
+      "url": "https://news.google.com/rss/articles/CBMijAFBVV95cUxPR1pUQUVncDFaNFNteTZCYjh0NmpkOXVQRmwxY1RmUnBoSnV6dmNJRnNIRFRfZnM1b19YN0Q3SnVkYUxNWG8wOGhDU1NrRzF0V3NyamZLNmQ2Yk9RZjB5c0lvajNvUmxqSTBPT3FEWXNqRk9ZNXpRNEFlbHZuT0xKQVVhY2lOYkhUQUVhRw?oc=5",
+      "publishedAt": "2026-12-16"
     },
     {
-      "title": "Kézi-Eb: Magyarország-Dánia (élő) - Hírstart",
-      "publisher": "Hírstart",
-      "url": "https://news.google.com/rss/articles/CBMidEFVX3lxTE1JcVh2WW8xSVVXUTVMTEd4MXFTRS11ZW15UnF0WThvRHgyNjBIRlJucUE2MlBLQzJyZkF1bl90NHo4UnVkRzB4US11OVg5Z2hMOFpRZmV6U0V1bTZRSjN2Vmc3eDlmV0l2Rkh6RHZzaEp5RFpO?oc=5",
-      "publishedAt": "2026-12-14"
+      "title": "Női kézilabda Európa-bajnokság Magyarország - Norvégia középdöntő mérkőzés - MédiaKlikk",
+      "publisher": "MédiaKlikk",
+      "url": "https://news.google.com/rss/articles/CBMisAFBVV95cUxPMmNaR3NhOHRmSF94TVg4MU8xdU1Zdnk1cXJNNmZtYWhyOWZfWUctazUwa0s3Znh5M2NJOWJMRU45R0lwZE54X2xDbExPZWNhY3Q2U2RDNlZfVEd5cUlkQUVzdXY0eElfMjZPUGxrMVcyaHdvYk5KZUxpQm9STXpOWUxEdlZMOHNScjh4X05qcDVPVEZNcE9XRWE3WS1pNEhmNEV4dWJsa0I3MTZkMnhFZw?oc=5",
+      "publishedAt": "2026-12-15"
     },
     {
-      "title": "Investment firm AJ Bell latest to be hit by suspected cyber-attack",
+      "title": "Ketyeg az óra: újabb kötelezettségszegési eljárások indultak Magyarország ellen - Mfor.hu",
+      "publisher": "Mfor.hu",
+      "url": "https://news.google.com/rss/articles/CBMiugFBVV95cUxNYUdUd3ZTNkEwZ29iRHczNE5xeWNIdkxlRnpiYnk0UXA4RHZJR2FCN3pyVGhNWUNiaE1NcmRSd3NGRlZWSXlpMkNxeDEwMXpQTjc5X2xzWXA3OGRQeUpvYldya254VUZobGlhSHM0eWkwbkhUNlRNbGswajF1cDh0TUpOQ1lXTThEMWVIbGFnRk5ubjlLNmtQYnMwNW45QkdLcjBYNUpaaUo0VEVNVF9aQ2ZYdDFuRnVYMnc?oc=5",
+      "publishedAt": "2026-12-16"
+    },
+    {
+      "title": "UK inflation rate holds steady as cheaper fuel offsets higher food costs",
       "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/c63rgez27zp9o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-14"
+      "url": "https://www.bbc.co.uk/news/articles/ck1ewx698w3qo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-16"
     },
     {
-      "title": "BP agrees $3.6bn deal to exit North Sea after 60 years",
+      "title": "What is happening to UK prices?",
       "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/c9zr5zyk16r5o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-14"
+      "url": "https://www.bbc.co.uk/news/articles/c17rgd8e9gjo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-16"
     },
     {
-      "title": "Trade wars, real wars and the economics of the G20",
+      "title": "Travelodge criticised for ending bookings for rough sleepers",
       "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/videos/c6regrpnyv11o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-14"
+      "url": "https://www.bbc.co.uk/news/articles/c91436106dleo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-16"
     },
     {
-      "title": "Meta resolves outage after Instagram, Facebook and WhatsApp go down",
+      "title": "The Range, Wilko and Homebase warn customer data accessed in latest cyber breach",
       "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/ckedq7xpxql7o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-14"
+      "url": "https://www.bbc.co.uk/news/articles/c6gm30dg29rlo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-16"
     },
     {
-      "title": "Should I ask my family to pay towards Christmas dinner?",
+      "title": "Government to propose £150 fee on all households to fund BBC",
       "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/cm62p4rgnndeo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-14"
+      "url": "https://www.bbc.co.uk/news/articles/cqgklvze1lp2o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-16"
     },
     {
-      "title": "Anthropic boss says 'we don't know how' AI models work",
+      "title": "The key questions US Commerce Secretary Lutnick could face over Nvidia scandal",
       "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/cr0qjxl5dkwdo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-14"
+      "url": "https://www.bbc.co.uk/news/articles/cm742kd8j9qyo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-16"
     },
     {
-      "title": "Should India's bank customers be worried about their money?",
+      "title": "Why cyber hacking is helping revive technology many thought obsolete",
       "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/c6lym1534vj5o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-14"
+      "url": "https://www.bbc.co.uk/news/articles/c8vg2xz9lwz0o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-16"
     },
     {
-      "title": "UK must build more data centres to support AI, says ex-PM Blair",
-      "publisher": "BBC Technology",
-      "url": "https://www.bbc.co.uk/news/articles/cjkgk7zqvweqo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-14"
+      "title": "Tesco plans grocery deliveries by drone",
+      "publisher": "BBC Business",
+      "url": "https://www.bbc.co.uk/news/articles/cw143dyg47m4o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-16"
     }
   ]
 }
