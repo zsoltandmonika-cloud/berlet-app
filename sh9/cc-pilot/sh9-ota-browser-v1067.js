@@ -72,7 +72,7 @@
        result.registry='mismatch';return
      }
      result.reports[p]=Object.fromEntries(['lastSeenAt','lastHealthSyncAt','lastHealthError','familyGuardNativeGpsActive',
-      'smartLocationLastFixAt','familyGuardLastUploadedAt','remoteAdminAllowed','capabilities','familyGuardUploadStatus']
+      'buildCode','familyGuardGpsAutoRestarts','familyGuardBackgroundPermission','smartLocationLastFixAt','familyGuardLastUploadedAt','remoteAdminAllowed','capabilities','familyGuardUploadStatus']
       .map(k=>[k,k==='lastHealthError'?!!a[k]:a[k]]));
     }));
   })()]);
