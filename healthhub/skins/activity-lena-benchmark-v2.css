@@ -297,3 +297,16 @@ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"
  html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Hero .rgHeroCopy{width:45%;top:9%}
  html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Hero .rgHeroSignature{right:3%;bottom:9%}
 }
+
+/* Approved landscape demo artwork: original crop, no separate zoomed portrait or duplicate labels. */
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Hero .rgHeroArt[hidden]{background:#21131a url('../assets/activity-hero-demo.webp?v=1') center top/contain no-repeat!important}
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .rgHeroArt :is(.rgHeroPortrait,.rgHeroCopy,.rgHeroSignature,.rgHeroWave){display:none!important}
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Hero:has(.rgHeroArt)::after{background:none!important}
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Hero:has(.rgHeroArt) .a191HeroHits :is(.cal,.weather,.gear){background:#211416!important}
+@media(max-width:600px) and (orientation:portrait){
+ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Hero:has(.rgHeroArt){height:auto!important;min-height:0!important;max-height:none!important;aspect-ratio:auto!important;padding-bottom:0!important}
+ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Hero:has(.rgHeroArt)>img{display:none!important}
+ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Hero .rgHeroArt[hidden]{position:relative!important;inset:auto!important;width:100%;height:auto;aspect-ratio:863/453}
+ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Hero:has(>#activityGoldenTop):has(.rgHeroArt){padding-bottom:54px!important}
+ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Hero:has(>#activityGoldenTop) .a191HeroHits{bottom:54px!important}
+}
