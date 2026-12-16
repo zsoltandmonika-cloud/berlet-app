@@ -113,7 +113,7 @@ test('lamp opens one check and OTA has its own control '+(search||'home'),async(
  assert.equal(parts['.gpsAuto'].textContent,'GPS Self Healing · KI');
  if(search.includes('monika'))assert.equal(parts['.gpsAuto'].hidden,true);
  else{
-  w.confirm=()=>true;
+  w.confirm=()=>assert.fail('GPS toggle must not prompt');
   parts['.gpsAuto'].onclick();
   assert.equal(w.localStorage.getItem('sho-gps-healing-v1'),'on');
   let action;
