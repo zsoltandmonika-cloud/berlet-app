@@ -375,8 +375,29 @@ function metrics(c,profile,heightCm){
   calibrated:!!(derived&&derived.calibrated),active:active,hasHcActiveTime:hasHcActiveTime,hasOnlySessionActiveTime:hasOnlySessionActiveTime,hasManualActiveTime:hasManualActiveTime,avgHr:ah,maxHr:mh,
   pace:pace(movingMin,movingKm),terrain:terrain,hasSamsungExerciseElevation:daily.some(function(x){return !!x._hhExerciseElevationOnly}),floors:floors,goals:goals};
 }
-function kpi(kind,label,val,unit,p,goal,accent){
- return '<div class="a191Kpi '+accent+'"><div class="a191KpiIcon">'+kpiIcon(kind)+'</div><small>'+esc(label)+'</small><div class="a191Value"><b>'+val+'</b><em>'+esc(unit||'')+'</em></div>'+(goal?'<div class="a191Progress"><i style="width:'+p+'%"></i></div><div class="a191Goal"><b>'+p+'%</b><span>Cél: '+esc(goal)+'</span></div>':'')+'</div>';
+function kpi(kind,label,val,unit,p,goal,accent,series){
+ return '<div class="a191Kpi '+accent+' rgMetric-'+kind+'" style="--rg-progress:'+((val==='—')?0:p)+'%"><div class="a191KpiIcon">'+kpiIcon(kind)+'</div><small>'+esc(label)+'</small><div class="a191Value"><b>'+val+'</b><em>'+esc(unit||'')+'</em></div>'+(series?'<div class="rgMini" hidden title="Utolsó 7 nap rögzített napi értékei">'+series+'</div>':'')+(goal?'<div class="a191Progress"><i style="width:'+p+'%"></i></div><div class="a191Goal"><b>'+p+'%</b><span>Cél: '+esc(goal)+'</span></div>':'')+'</div>';
+}
+function rgWeek(c,selected){
+ var end=new Date((selected||localToday())+'T12:00:00'),by={};
+ (c.daily||[]).forEach(function(r){by[r.date]=r});
+ var rows=[];for(var j=6;j>=0;j--){var d=new Date(end);d.setDate(d.getDate()-j);var key=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');rows.push({date:key,row:by[key]||null})}
+ return rows;
+}
+function rgValue(r,key){
+ if(!r)return null;
+ var v=key==='cal'?(r.activeCaloriesKcal!=null?r.activeCaloriesKcal:r.caloriesKcal):r[key];
+ return v==null||v===''||!Number.isFinite(Number(v))||Number(v)<0?null:Number(v);
+}
+function rgBars(rows,key,weekly){
+ var values=rows.map(function(x){return rgValue(x.row,key)}),max=Math.max.apply(null,values.filter(function(v){return v!=null}).concat([1]));
+ if(!values.some(function(v){return v!=null}))return '<span class="rgNoData">Nincs adat</span>';
+ return '<div class="rgBars '+(weekly?'rgWeeklyBars':'')+'">'+rows.map(function(x,i){var v=values[i],label=x.date.slice(5).replace('-','.');return '<div class="rgBarCol" title="'+esc(label+': '+(v==null?'nincs adat':n(v,0)))+'"><span class="rgBarTrack">'+(v==null?'<i class="rgMissing"></i>':'<i style="height:'+Math.max(v===0?0:3,v/max*100).toFixed(2)+'%"></i>')+'</span>'+(weekly?'<small>'+esc(label)+'</small>':'')+'</div>'}).join('')+'</div>';
+}
+function rgDashboard(rows,m,period){
+ var g=m.goals;
+ var items=[['Lépések',m.daily.some(function(r){return rgValue(r,'steps')!=null})?m.steps:null,g.steps,'steps'],['Kalória',m.confirmedCalories?m.cal:null,g.cal,'cal'],['Aktív idő',m.active,g.active,'time']];
+ return '<div class="rgDashboard" hidden><section class="rgPanel rgGoals"><h3>◎ '+(period==='1d'?'Napi célok':'Időszaki célok')+'</h3>'+items.map(function(x){var valid=x[1]!=null&&Number.isFinite(Number(x[1])),p=valid?pct(x[1],x[2]):0;return '<div class="rgGoal '+x[3]+'"><div><span>'+x[0]+'</span><b>'+(valid?n(x[1],0):'—')+' / '+n(x[2],0)+'</b></div><div class="rgGoalTrack"><i style="width:'+p+'%"></i></div><small>'+(valid?p+'%':'Nincs adat')+'</small></div>'}).join('')+'</section><section class="rgPanel rgWeek"><h3>▥ Heti aktivitás</h3><small>Lépésszám · utolsó 7 nap</small>'+rgBars(rows,'steps',true)+'</section><div class="rgTotals">'+[['Lépések','steps','lépés'],['Rögzített kalória','cal','kcal'],['Rögzített távolság','distanceMeters','km']].map(function(x){var vals=rows.map(function(d){return rgValue(d.row,x[1])}).filter(function(v){return v!=null}),sum=vals.reduce(function(a,b){return a+b},0);return '<div><small>'+x[0]+'</small><b>'+(vals.length?n(x[1]==='distanceMeters'?sum/1000:sum,x[1]==='distanceMeters'?1:0):'—')+'</b><span>'+x[2]+' · '+vals.length+'/7 nap</span></div>'}).join('')+'</div></div>';
 }
 function chart(c,m){
  if(state.period==='1d'&&window.HH_ACTIVITY_TIMELINE_V375)
@@ -488,7 +509,7 @@ function paintActivity(requestedProfile,raw,profileHeight,samsungState,renderId,
  window.hhActivity191Cache=c;window.hhActivity191View=view;window.hhActivity191DistanceMetrics=m;window.hhActivity191Height=profileHeight;
  window.hhActivity191CurrentProfile=requestedProfile;
  window.hhActivity191Source={profile:requestedProfile,cloud:raw.latestCloud||null,rows:c.daily,samsung:samsungState,preview:!!preview};
- var f=periodDays(),g=m.goals;
+ var f=periodDays(),g=m.goals,rgRows=rgWeek(c,state.period==='1d'?state.selectedDay:null);
  var latestLocal=raw.imports.find(function(x){return x&&x.profile===requestedProfile&&x.bundle&&x.bundle.exportedAt;});
  var sourceLine=preview?
   '⏳ Korábbi, helyben mentett aktivitás · export: '+esc(fmtDate(latestLocal?.bundle?.exportedAt||latestLocal?.importedAt))+' · frissítés folyamatban':
@@ -506,12 +527,12 @@ function paintActivity(requestedProfile,raw,profileHeight,samsungState,renderId,
  (state.period==='1d'&&state.selectedDay?'<div class="a191CalendarBar"><div class="a191CalendarOpen" style="background:var(--soft)"><span>📅 '+esc(state.selectedDay)+' · kiválasztott nap</span><button type="button" onclick="hh191Today()" style="border:0;border-radius:9px;padding:6px 9px;background:var(--a);color:#fff;font-weight:800">Ma ↩</button></div></div>':'')+
  (state.period==='1d'&&state.selectedDay&&!view.daily.length?'<div class="a191MetricsHint">Nincs erre a napra aktivitási rekord. A hiányzó adat nem mért nulla.</div>':'')+
  ''+
- '<div class="a191Top">'+
+ '<div class="rgFitnessGroup"><div class="a191Top">'+
  kpi('steps','Lépések',(state.selectedDay&&state.period==='1d'&&!view.daily.length?'—':n(m.steps,0)),'lépés',pct(m.steps,g.steps),n(g.steps,0),'blue')+
- kpi('cal',m.hasSamsungCalories?'Kalória · Samsung':'Elégetett kalória',m.confirmedCalories?n(m.cal,0):(m.steps>0?'—':'0'),'kcal',pct(m.cal,g.cal),n(g.cal,0),'orange')+
- kpi('time',m.hasSamsungActiveTime?'Aktív idő · Samsung':m.hasHcActiveTime?'Aktív idő · HC':m.hasOnlySessionActiveTime?(m.hasManualActiveTime?'Edzésidő · naplózott':'Edzésidő · HC'):'Aktív idő · nincs forrás',m.active==null?'—':Math.round(m.active),'perc',m.active==null?0:pct(m.active,g.active),m.active==null?null:n(g.active,0),'green')+
- kpi('dist','Távolság'+(m.estimated?' ≈':''),m.dist==null?'—':n(m.dist,1),'km',pct(m.dist,g.dist),n(g.dist,1),'violet')+
- '</div>'+
+ kpi('cal',m.hasSamsungCalories?'Kalória · Samsung':'Elégetett kalória',m.confirmedCalories?n(m.cal,0):(m.steps>0?'—':'0'),'kcal',pct(m.cal,g.cal),n(g.cal,0),'orange',rgBars(rgRows,'cal',false))+
+ kpi('time',m.hasSamsungActiveTime?'Aktív idő · Samsung':m.hasHcActiveTime?'Aktív idő · HC':m.hasOnlySessionActiveTime?(m.hasManualActiveTime?'Edzésidő · naplózott':'Edzésidő · HC'):'Aktív idő · nincs forrás',m.active==null?'—':Math.round(m.active),'perc',m.active==null?0:pct(m.active,g.active),m.active==null?null:n(g.active,0),'green',rgBars(rgRows,'activeMinutes',false))+
+ kpi('dist','Távolság'+(m.estimated?' ≈':''),m.dist==null?'—':n(m.dist,1),'km',pct(m.dist,g.dist),n(g.dist,1),'violet',rgBars(rgRows,'distanceMeters',false))+
+ '</div>'+rgDashboard(rgRows,m,state.period)+'</div>'+
  '<div class="a191Small">'+
  kpi('heart','Átlag pulzus',m.avgHr?n(m.avgHr,0):'—','bpm',0,null,'pink')+
  kpi('max','Max. pulzus',m.maxHr?n(m.maxHr,0):'—','bpm',0,null,'pink')+
