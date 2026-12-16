@@ -284,3 +284,17 @@ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"
 html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .rgAdmin h3{margin:0 4px 7px;font-size:12px;color:#E7C3C9;font-weight:650}
 html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .rgFreshness{font-size:10px;line-height:1.35;color:#FFE4E5;margin:0 2px 6px}
 html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Body{padding-top:7px!important}
+
+/* Mobile portrait hero: allow head-to-hip framing before the existing taskbar. */
+@media(max-width:600px) and (orientation:portrait){
+ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Hero:has(.rgHeroArt){height:clamp(280px,77vw,330px)!important;min-height:clamp(280px,77vw,330px)!important;max-height:none!important}
+ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Hero .rgHeroArt{bottom:56px!important;overflow:hidden}
+ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .rgHeroArt::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#21131ae6 0%,#21131a66 52%,#21131a22),url('../assets/rebel-lena-fitness.webp?v=1') center 26%/cover no-repeat;opacity:.72}
+ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Hero .rgHeroPortrait{inset:0 0 0 20%;background-size:auto 139%;background-position:66% 0%;background-repeat:no-repeat;-webkit-mask-image:linear-gradient(90deg,transparent 5%,#000 29%,#000 88%,transparent 100%);mask-image:linear-gradient(90deg,transparent 5%,#000 29%,#000 88%,transparent 100%)}
+ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Hero .rgHeroCopy{top:8%;width:48%}
+ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Hero .rgHeroCopy small{margin-bottom:28px}
+ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Hero .rgHeroSignature{bottom:10%}
+ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Hero .rgHeroWave{height:28%}
+ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191HeroHits{bottom:56px}
+ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191HeroHits .runnerProfile{left:34%;top:8%;width:40%;height:84%}
+}
