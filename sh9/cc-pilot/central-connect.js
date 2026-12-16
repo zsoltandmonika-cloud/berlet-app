@@ -1,4 +1,4 @@
-/* Central Connect pilot. Evidence is volatile. Only user-confirmed repairs can enqueue phone requests. */
+/* Central Connect pilot. Evidence is volatile. Only manual repairs can enqueue phone requests. */
 (function(w,d){
  'use strict';
  const owners=['zsolt','monika'];
@@ -75,7 +75,7 @@
  function renderAuto(){
   const toggle=get('.auto');
   toggle.setAttribute('aria-checked',String(auto));toggle.textContent='AUTO FIX · '+(auto?'BE':'KI');
-  toggle.title='Induláskor, visszatéréskor és ötpercenként. Távoli kérés csak jóváhagyással.';
+  toggle.title='Induláskor, visszatéréskor és ötpercenként. Távoli kérést csak kézi javítás indít.';
  }
  loadAuto();renderAuto();
  function notes(rows){
@@ -121,7 +121,7 @@
    link((p==='zsolt'?'Zsolt':'Mónika')+' · GPS ellenőrzése','../healthhub/central-connect-pilot.html?hhone=service&ccgps='+p);
   if(['vault','dropbox','registry'].some(k=>rows[k]&&rows[k]!=='ok'))link('Fiókok és párosítás','../healthhub/index.html?sh9nav=admin');
   if(Object.keys(rows).some(k=>/^(gps|health|remote)/.test(k)&&rows[k]!=='ok'))link('HH One · telefonok','../healthhub/index.html?hhone=service');
-  get('.hint').textContent=rows.calendar==='external'?'A külső Outlook belépése itt nem ellenőrizhető.':'A zöld jelzés a felsorolt ellenőrzésekre vonatkozik. A távoli jogosultság nem igazolja a parancs végrehajtását.';
+  get('.hint').textContent=rows.calendar==='external'?'A külső Outlook belépése itt nem ellenőrizhető.':'A zöld jelzés a felsorolt ellenőrzésekre vonatkozik. A FIX ALL az engedélyezett egészségügyi szinkront külön kérdés nélkül kéri. GPS-javításhoz megerősítés kell.';
  }
  function display(){
   if(!evidence)return;

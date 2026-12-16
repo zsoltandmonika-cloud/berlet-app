@@ -28,7 +28,7 @@ test('revoked location stays off',async()=>{
  const h=fixture();h.cloud.reports.monika.familyGuardGpsAutoRestarts=false;await h.run();
  assert.deepEqual(JSON.parse(h.writes[0].body).scopes,['health'])
 });
-test('no change without explicit confirmation',async()=>{const h=fixture();h.w.confirm=()=>false;await h.run();assert.equal(h.writes.length,0)});
+test('combined GPS and health request requires confirmation',async()=>{const h=fixture();h.w.confirm=()=>false;await h.run();assert.equal(h.writes.length,0)});
 test('blocked on registry conflict, missing permission or switched account',async()=>{
  for(const mode of ['mismatch','permission','readonly','switch','offline']){
  const h=fixture();
@@ -43,4 +43,16 @@ test('never replaces pending request',async()=>{const h=fixture();h.q.cmd=h.old;
 test('expired request is replaced only against exact revision',async()=>{
  const h=fixture();h.q.cmd={...h.old,expiresAt:new Date(100).toISOString()};await h.run();
  assert.deepEqual(JSON.parse(h.writes[0].headers['Dropbox-API-Arg']).mode,{'.tag':'update',update:'abc'})
+});
+
+test('manual health sync skips prompt and rechecks authorization',async()=>{
+ const h=fixture();h.rows.gpsmonika='ok';h.w.confirm=()=>assert.fail('unexpected prompt');
+ assert.equal((await h.run())[0].status,'queued');
+ assert.deepEqual(JSON.parse(h.writes[0].body).scopes,['health']);
+ const r=fixture();r.rows.gpsmonika='ok';r.w.confirm=()=>assert.fail('unexpected prompt');
+ await r.run(()=>r.cloud.reports.monika.remoteAdminAllowed=false);assert.equal(r.writes.length,0);
+});
+test('GPS alone still requires confirmation',async()=>{
+ const h=fixture();h.rows.healthmonika='ok';let calls=0;h.w.confirm=()=>{calls++;return false};
+ await h.run();assert.equal(calls,1);assert.equal(h.writes.length,0);
 });
