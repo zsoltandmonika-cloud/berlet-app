@@ -314,37 +314,27 @@ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"
 
 
 
-/* Mobile approved demo artwork. Preserve the bitmap's natural 854:373 ratio
-   and entire crown. No independent portrait, text, simulated waves or stretch.
-   Native hitboxes are aligned with the three icons in the approved artwork. */
+
+/* Approved RoseGold clean hero — native image proportions, no redundant controls.
+   The static artwork is separate from all live navigation and activity data. */
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Hero .rgHeroArt[hidden]{background:#40232D url('../assets/activity-hero-rosegold-clean.webp?v=1') center top/contain no-repeat!important}
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Hero:has(.rgHeroArt) .a191HeroHits :is(.cal,.weather,.gear){display:none!important;pointer-events:none!important}
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Hero .rgHeroArt :is(.rgHeroPortrait,.rgHeroCopy,.rgHeroSignature,.rgHeroWave){display:none!important}
 @media(max-width:600px) and (orientation:portrait){
  html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Hero:has(.rgHeroArt){height:auto!important;min-height:0!important;max-height:none!important;aspect-ratio:auto!important;overflow:hidden!important}
  html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Hero .rgHeroArt[hidden]{
   display:block!important;position:relative!important;inset:auto!important;
   width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;
   box-sizing:border-box!important;aspect-ratio:auto!important;padding:8px 0 0!important;
-  background:linear-gradient(100deg,#301a15,#42281f 52%,#291a16)!important;
-  overflow:hidden!important;
+  background:linear-gradient(100deg,#40232D,#55303D 52%,#40232D)!important;overflow:hidden!important;
  }
  html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Hero .rgHeroArt::before{
   content:"";display:block;position:relative;inset:auto!important;width:100%;
-  aspect-ratio:854/373;height:auto;padding:0!important;filter:none!important;opacity:1!important;
-  background:url('../assets/activity-hero-approved-v2.webp?v=1') center/contain no-repeat!important;
-  pointer-events:none;
+  aspect-ratio:852/529;height:auto;padding:0!important;filter:none!important;opacity:1!important;
+  background:url('../assets/activity-hero-rosegold-clean.webp?v=1') center/contain no-repeat!important;pointer-events:none;
  }
  html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Hero .rgHeroArt::after{content:none!important}
- html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Hero .rgHeroArt :is(.rgHeroPortrait,.rgHeroCopy,.rgHeroSignature,.rgHeroWave){display:none!important}
  html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Hero:has(>#activityGoldenTop) .a191HeroHits{bottom:54px!important}
- html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Hero:has(.rgHeroArt) .a191HeroHits :is(.cal,.weather,.gear){
-  position:absolute!important;top:calc(8px + 4%)!important;width:8.5%!important;
-  height:auto!important;aspect-ratio:1;right:auto!important;padding:0!important;
-  background:transparent!important;border:0!important;box-shadow:none!important;
-  border-radius:50%!important;pointer-events:auto!important;
- }
- html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Hero:has(.rgHeroArt) .a191HeroHits .cal{left:71.8%!important}
- html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Hero:has(.rgHeroArt) .a191HeroHits .weather{left:81.2%!important}
- html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Hero:has(.rgHeroArt) .a191HeroHits .gear{left:90.7%!important}
- html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Hero:has(.rgHeroArt) .a191HeroHits :is(.cal,.weather,.gear)::after{content:none!important}
- html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Hero:has(.rgHeroArt) .a191HeroHits .runnerProfile{left:38%!important;width:37%!important;top:25%!important;height:70%!important}
+ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Hero:has(.rgHeroArt) .a191HeroHits .runnerProfile{left:36%!important;width:39%!important;top:15%!important;height:74%!important}
  html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Hero:has(.rgHeroArt) .a191HeroHits button:focus-visible{outline:2px solid #FFE4E5!important;outline-offset:1px!important}
 }
