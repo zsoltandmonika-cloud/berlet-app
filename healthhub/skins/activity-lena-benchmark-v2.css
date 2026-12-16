@@ -275,3 +275,12 @@ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"
 html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Hero .rgHeroCopy small{margin-bottom:20px}
 html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Hero .rgHeroPortrait{background-position:62% 13%}
 html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] #activityGoldenTop{background:var(--rg-glass)!important;border-color:var(--rg-primary)!important;box-shadow:var(--rg-shadow)!important;--sho-a:#FFE4E5!important}
+
+/* Snug Fit: five controls in one period bar, administrative tools below content. */
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"]>.a191Periods{grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,1.08fr)!important}
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"]>.a191Periods .rgDateTab{display:flex!important;align-items:center;justify-content:center;gap:3px;white-space:nowrap;font-size:clamp(10px,2.7vw,12px)!important;border-left:1px solid #EEAEB84D!important}
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"]>.a191Periods .rgDateTab span:first-child{font-size:15px;line-height:1}
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .rgAdmin{margin-top:12px;padding:8px 0 0;border-top:1px solid #DF9FA044}
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .rgAdmin h3{margin:0 4px 7px;font-size:12px;color:#E7C3C9;font-weight:650}
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .rgFreshness{font-size:10px;line-height:1.35;color:#FFE4E5;margin:0 2px 6px}
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Body{padding-top:7px!important}
