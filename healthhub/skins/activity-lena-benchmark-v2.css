@@ -225,3 +225,24 @@ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"
 html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191SourceSummary .a191ProfileDiag{margin:0!important}
 html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191SourceSummary .a191SourceActions{display:flex;gap:4px}
 html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191SourceSummary .a191SourceStatus{font-size:10px;line-height:1.35}
+
+/* Original Rebel Fitness portrait from the approved Ask Lena character pack. */
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Hero{height:clamp(235px,64vw,280px)!important;background:#211416!important;overflow:hidden}
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Hero>img{visibility:hidden}
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .rgHeroArt[hidden]{display:block!important;position:absolute;inset:0;isolation:isolate;background:radial-gradient(ellipse at 75% 30%,#715043,#201416 66%,#130e10)}
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .rgHeroPortrait{position:absolute;inset:0 0 0 25%;background:url('../assets/rebel-lena-fitness.webp?v=1') 62% 15%/cover no-repeat;-webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 29%);mask-image:linear-gradient(90deg,transparent 0%,#000 29%)}
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .rgHeroCopy{position:absolute;z-index:2;left:5%;top:12%;width:48%;color:#fff3e9;text-shadow:0 2px 6px #000b}
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .rgHeroCopy small{display:block;font-size:15px;font-weight:750;color:#f0c2ae;margin-bottom:32px}
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .rgHeroCopy strong{display:block;font-size:clamp(23px,6.8vw,30px);letter-spacing:-.03em}
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .rgHeroCopy span{display:block;font-size:10px;line-height:1.4;margin-top:3px}
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .rgHeroSignature{position:absolute;right:4%;bottom:16%;font-size:15px;font-style:italic;color:#ffe1ce;text-shadow:0 2px 5px #000}
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .rgHeroWave{position:absolute;z-index:2;bottom:0;left:0;width:100%;height:28%;filter:drop-shadow(0 0 4px #ffba91) drop-shadow(0 0 9px #dc805b);pointer-events:none}
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191Hero::after{z-index:1!important;pointer-events:none}
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191HeroHits .runnerProfile{left:34%;width:40%;top:12%;height:74%}
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191HeroHits :is(.cal,.weather,.gear){top:3%;height:32px;width:32px;border:1px solid #e8ad9355;background:#211416b8;color:#ffe1cf;display:grid;place-items:center}
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191HeroHits .cal{right:80px}
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191HeroHits .weather{right:44px}
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191HeroHits .gear{right:8px}
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191HeroHits .cal::after{content:"▦";font-size:17px}
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191HeroHits .weather::after{content:"☀";font-size:17px}
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191HeroHits .gear::after{content:"⚙";font-size:17px}
