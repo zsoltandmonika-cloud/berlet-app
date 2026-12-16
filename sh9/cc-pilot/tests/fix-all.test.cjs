@@ -56,3 +56,31 @@ test('GPS alone still requires confirmation',async()=>{
  const h=fixture();h.rows.healthmonika='ok';let calls=0;h.w.confirm=()=>{calls++;return false};
  await h.run();assert.equal(calls,1);assert.equal(h.writes.length,0);
 });
+
+function gpsFixture(approved=true){
+ const h=fixture(),a=h.cloud.reports.monika;
+ a.familyGuardNativeGpsActive=false;a.familyGuardGpsAutoRestarts=approved;
+ a.familyGuardUploadStatus=approved?'uploaded':'revoked';a.capabilities.push('gps_resume_request');
+ h.w.confirm=()=>assert.fail('unexpected manual dialog');
+ h.send=(mode,cb)=>h.w.shoFixAll(h.rows,h.cloud,async()=>{cb?.();return {rows:h.rows,b:h.cloud}},h.ctrl.signal,mode);
+ return h
+}
+test('automatic GPS repair is scoped to an unexpected stop only',async()=>{
+ const h=gpsFixture();await h.send('auto');
+ assert.deepEqual(JSON.parse(h.writes[0].body).scopes,['gps_repair']);
+ for(const patch of [{familyGuardNativeGpsActive:true},{familyGuardGpsAutoRestarts:false},{familyGuardBackgroundPermission:false},{familyGuardUploadStatus:'revoked'},{remoteAdminAllowed:false}]){
+  const g=gpsFixture();Object.assign(g.cloud.reports.monika,patch);await g.send('auto');assert.equal(g.writes.length,0)
+ }
+});
+test('revocation permits only a targeted, explicitly requested notification with phone support',async()=>{
+ const h=gpsFixture(false);await h.send('auto');await h.send('zsolt');assert.equal(h.writes.length,0);
+ assert.equal(h.w.shoGpsRequestAvailable(h.rows,h.cloud,'monika'),true);
+ await h.send('monika');assert.deepEqual(JSON.parse(h.writes[0].body).scopes,['gps_resume_request']);
+ const g=gpsFixture(false);g.cloud.reports.monika.capabilities.pop();await g.send('monika');assert.equal(g.writes.length,0)
+});
+test('permission revoked during recheck and recent approved job both block duplicate writes',async()=>{
+ const h=gpsFixture();await h.send('auto',()=>h.cloud.reports.monika.familyGuardGpsAutoRestarts=false);assert.equal(h.writes.length,0);
+ const g=gpsFixture();g.q.cmd={...g.old,issuedAt:new Date(Date.now()-120000).toISOString(),scopes:['gps_repair']};
+ g.q.status={deviceId:g.old.targetDeviceId,commandId:'old',profileScope:'monika',state:'done'};
+ assert.equal((await g.send('auto'))[0].status,'cooldown');assert.equal(g.writes.length,0)
+});

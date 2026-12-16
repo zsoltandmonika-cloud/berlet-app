@@ -110,6 +110,17 @@ test('lamp opens one check and OTA has its own control '+(search||'home'),async(
  await parts['.retry'].onclick();assert.equal(probes,2);assert.equal(repairs,2*expected);
  parts['.auto'].onclick();await new Promise(r=>setTimeout(r,410));assert.equal(probes,3);assert.equal(repairs,2*expected);
  assert.equal(w.localStorage.getItem('sho-cc-auto-fix-v1'),'on');
+ assert.equal(parts['.gpsAuto'].textContent,'GPS Self Healing · KI');
+ if(search.includes('monika'))assert.equal(parts['.gpsAuto'].hidden,true);
+ else{
+  w.confirm=()=>true;
+  parts['.gpsAuto'].onclick();
+  assert.equal(w.localStorage.getItem('sho-gps-healing-v1'),'on');
+  let action;
+  w.shoFixAll=async(...args)=>{action=args[4];return []};
+  await new Promise(r=>setTimeout(r,420));assert.equal(action,'auto');
+  parts['.gpsAuto'].onclick();assert.equal(w.localStorage.getItem('sho-gps-healing-v1'),'off');
+ }
  parts['.ota'].onclick();assert.equal(ota,1);
  events.offline();assert.equal(lamp.dataset.central,'unknown');
 });
