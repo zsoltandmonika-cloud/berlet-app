@@ -35,7 +35,9 @@
  if(typeof module!=='undefined'&&module.exports){module.exports={summarize,color};return}
  // The pilot URL selects presentation only. All data access still requires the user's own grants.
  const q=new URLSearchParams(w.location.search);
- if(q.get('ccpilot')!=='1'||(q.get('sh9native')==='1'&&q.get('hhOwner')!=='zsolt'))return;
+ const home=d.currentScript?.dataset?.centralHome==='1';
+ const nativeLimited=q.get('sh9native')==='1'&&q.get('hhOwner')!=='zsolt';
+ if(!home&&(q.get('ccpilot')!=='1'||nativeLimited))return;
  const lamp=d.getElementById('sh9OtaIndicatorV1043');
  if(!lamp||lamp.dataset.central||!w.HTMLDialogElement)return;
  const css=d.createElement('style');
@@ -152,7 +154,7 @@
   }
   let values=await check();
   if(id!==generation)return;
-  if(manual&&w.shoFixAll&&!c.signal.aborted){
+  if(manual&&!nativeLimited&&w.shoFixAll&&!c.signal.aborted){
    clearTimeout(timer);
    timer=setTimeout(()=>c.abort(),90000);
    try{
@@ -212,7 +214,7 @@
   if(!persisted)get('.note').textContent='A beállítás csak ezen az oldalon érvényes.';
  };
  // An explicit pilot visit makes the test panel discoverable.
- if(q.get('panel')==='1'&&!q.has('sh9calendar'))open();
+ if(!home&&q.get('panel')==='1'&&!q.has('sh9calendar'))open();
  w.addEventListener('storage',e=>{if(e.key===autoKey){loadAuto();renderAuto();restart();return}if(!e.key||['hh-profile','hh-guardian-family-auth-v785','hh-dropbox-token-v2','hh-supabase-health-session-v1'].includes(e.key))restart()});
  for(const name of ['online','pageshow','hh-family-profile-changed'])w.addEventListener(name,restart);
  for(const name of ['offline','pagehide'])w.addEventListener(name,reset);
