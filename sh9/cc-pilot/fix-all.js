@@ -1,5 +1,4 @@
-/* Pilot. This module has no startup actions. Only a confirmed manual repair can
-   queue a bounded request for an already authorised native service. */
+/* Manual FIX ALL only. Prior device authorization is required. Only pure health sync skips the extra prompt. */
 (function(w){
  'use strict';
  const owners=['zsolt','monika'],name=p=>p==='monika'?'Mónika':'Zsolt';
@@ -64,7 +63,8 @@
   const token=credentials();
   if(!token)return jobs.map(j=>({...j,status:'blocked'}));
   const labels=jobs.map(j=>name(j.p)+' · '+j.scopes.map(s=>s==='health'?'egészségadatok szinkronja':'engedélyezett GPS helyreállítása').join(' + '));
-  if(!w.confirm('Elküldöd a következő kéréseket?\n\n'+labels.join('\n')+'\n\nA telefonok később válaszolhatnak.'))return jobs.map(j=>({...j,status:'declined'}));
+  const healthOnly=jobs.every(j=>j.scopes.length===1&&j.scopes[0]==='health');
+  if(!healthOnly&&!w.confirm('Elküldöd a következő kéréseket?\n\n'+labels.join('\n')+'\n\nA telefonok később válaszolhatnak.'))return jobs.map(j=>({...j,status:'declined'}));
   const check=await readAgain();
   const fresh=plan(check.rows,check.b);
   return Promise.all(jobs.map(async j=>{
