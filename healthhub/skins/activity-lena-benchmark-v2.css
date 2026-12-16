@@ -381,3 +381,37 @@ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"
  html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .rgTotals small,html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .rgTotals span{font-size:9px!important;line-height:1.12!important}
  html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .rgTotals b{margin:2px 0!important;line-height:1.05!important}
 }
+
+/* Silver Platinum — Zsolt only. Golden Standard material from the existing
+   Family Guard reference. No dimensions, layout, data or handlers changed. */
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"][data-hh-profile="zsolt"]{
+ --rg-bg:#15181c;--rg-surface:#343d47;--rg-primary:#C4CDD8;--rg-highlight:#EEF2F6;--rg-edge:#AEBAC8;
+ --rg-glass:radial-gradient(ellipse at 18% 0%,#D7E4F26e,transparent 40%),radial-gradient(ellipse at 79% 100%,#D7E4F261,transparent 46%),linear-gradient(180deg,#4a535d,#15181c 47%,#343d47);
+ --rg-shadow:inset 0 1px 2px #EEF2F6,inset 0 -1px 3px #C4CDD8,0 0 8px #D7E4F245,0 4px 12px #0007;
+ --hhl-lip:#AEBAC8;--hhl-glow:#D7E4F250;--lp-accent:#C4CDD8;--lp-copy:#B9C4D0;--lp-ink:#F4F7FA;--hha-accent:#C4CDD8;--hha-muted:#B9C4D0;
+ background:linear-gradient(180deg,#343d47,#1e252d 55%,#15181c)!important;
+}
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"][data-hh-profile="zsolt"] .a191Body{background:linear-gradient(180deg,#343d47,#1e252d 48%,#15181c)!important;border-color:#343d47!important}
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"][data-hh-profile="zsolt"] .a191Hero{background:#15181c!important;border-color:var(--rg-edge)!important}
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"][data-hh-profile="zsolt"] .a191Hero .rgHeroArt[hidden]{background:#15181c url('../assets/activity-hero-silver-platinum.webp?v=1') center top/contain no-repeat!important}
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"][data-hh-profile="zsolt"] :is(.a191Kpi,.a191Card,.rgPanel,.rgTotals>div,.a191MetricsHint,.a191Type,.a191CalendarOpen,.a191SourceButton,.a191ManualBtns button,.a191TimelineSummary>div,#hhCal363,#hhCal363 .hhCal363Grid>div){color:#F4F7FA!important}
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"][data-hh-profile="zsolt"] :is(.a191Kpi small,.a191Kpi .a191Value em,.a191Goal span,.rgPanel small,.rgTotals small,.rgTotals span,.rgTotals b,.rgGoal>div:first-child,.rgGoal b,.rgNoData,.rgFreshness,.rgAdmin h3){color:#F4F7FA!important}
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"][data-hh-profile="zsolt"]>.a191Periods{background:linear-gradient(180deg,#343d47,#15181c)!important;border-color:#AEBAC8!important}
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"][data-hh-profile="zsolt"]>.a191Periods button.on{background:linear-gradient(150deg,#EEF2F6,#C4CDD8 45%,#8392A3)!important;color:#15181c!important}
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"][data-hh-profile="zsolt"]>.a191Periods .rgDateTab{border-left-color:#C4CDD84D!important}
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"][data-hh-profile="zsolt"] #activityGoldenTop{--sho-a:#EEF2F6!important;--sho-soft:#C4CDD840!important}
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"][data-hh-profile="zsolt"] .a191Chart{background:#1e252d!important;border-color:#343d47!important}
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"][data-hh-profile="zsolt"] .a191Chart svg text{fill:#F4F7FA!important}
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"][data-hh-profile="zsolt"] .a191Top .a191Kpi:after{background:radial-gradient(ellipse at 50% 100%,#EEF2F6,transparent 70%)!important}
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"][data-hh-profile="zsolt"] .a191Body::before{background:radial-gradient(ellipse at 50% 0%,#D7E4F260,transparent 72%)!important}
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"][data-hh-profile="zsolt"] .a191Top .rgMetric-steps:before{background:conic-gradient(#EEF2F6 0%,#79BFFF var(--rg-progress),#343d47 var(--rg-progress),#343d47 100%)!important;filter:drop-shadow(0 0 4px #D7E4F2)}
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"][data-hh-profile="zsolt"] .a191Progress,html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"][data-hh-profile="zsolt"] .rgGoalTrack{background:#AEBAC833!important}
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"][data-hh-profile="zsolt"] .rgBarTrack i{background:linear-gradient(0deg,#343d47,currentColor)}
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"][data-hh-profile="zsolt"] .rgWeeklyBars{color:#D7E4F2}
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"][data-hh-profile="zsolt"] .rgWeeklyBars .rgBarTrack i:not(.rgMissing){background:linear-gradient(0deg,#667483,#EEF2F6)}
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"][data-hh-profile="zsolt"] .rgBarTrack .rgMissing{background:#68737f}
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"][data-hh-profile="zsolt"] .rgAdmin{border-top-color:#AEBAC844}
+@media(max-width:600px) and (orientation:portrait){
+ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"][data-hh-profile="zsolt"] .a191Hero .rgHeroArt[hidden]{background:linear-gradient(100deg,#15181c,#343d47 52%,#15181c)!important}
+ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"][data-hh-profile="zsolt"] .a191Hero .rgHeroArt::before{background:url('../assets/activity-hero-silver-platinum.webp?v=1') center/contain no-repeat!important}
+}
