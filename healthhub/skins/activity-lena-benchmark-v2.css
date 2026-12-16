@@ -365,7 +365,7 @@ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"
 /* Approved S24 Ultra: compact the two chart panels so the three weekly totals
    fit above the fixed dock. Preserve values, labels, source coverage and hero. */
 @media(max-width:600px) and (orientation:portrait){
- html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .rgDashboard{gap:5px!important;align-items:stretch}
+ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .rgDashboard{gap:8px 5px!important;align-items:stretch}
  html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .rgDashboard>.rgPanel{box-sizing:border-box!important;min-height:0!important;height:auto!important;padding:6px 7px!important;line-height:1.15!important}
  html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .rgPanel h3{margin:0 0 4px!important;line-height:1.15!important}
  html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .rgGoal{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;align-items:center;column-gap:4px;row-gap:2px;margin-top:4px!important;line-height:1.1!important}
