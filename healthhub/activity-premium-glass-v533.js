@@ -18,6 +18,44 @@
  }
  // Léna Premium Skin Pack v1: lazy, visual-only enhancement. The existing
  // Activity Glass remains the fallback and hhactivityglass=0 still disables all.
+ // Lazy, user-initiated Easter egg. No video download during Activity startup.
+ var egg=null;
+ function openFitnessEgg(trigger){
+  if(egg)return;
+  var modal=document.createElement('div'),video=document.createElement('video');
+  var note=document.createElement('span'),closing=false,wasFullscreen=false;
+  modal.className='rgFitnessEgg';
+  modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');
+  modal.setAttribute('aria-label','Rebel Fitness meglepetésvideó');
+  modal.tabIndex=-1;
+  video.preload='none';video.playsInline=true;video.setAttribute('playsinline','');
+  video.src=new URL('./assets/rebel-fitness-easter-egg.mp4?v=1',document.baseURI).href;
+  note.className='rgEggNote';note.setAttribute('role','status');note.textContent='Videó betöltése…';
+  modal.append(video,note);document.body.appendChild(modal);egg=modal;
+  function close(){
+   if(closing)return;closing=true;
+   document.removeEventListener('keydown',key);
+   document.removeEventListener('fullscreenchange',fullChanged);
+   video.pause();video.removeAttribute('src');video.load();
+   if(document.fullscreenElement===modal&&document.exitFullscreen){try{Promise.resolve(document.exitFullscreen()).catch(function(){})}catch(e){}}
+   modal.remove();egg=null;
+   if(trigger.isConnected)trigger.focus({preventScroll:true});
+  }
+  function key(e){if(e.key==='Escape'){e.preventDefault();close()}else if(e.key==='Tab'){e.preventDefault();modal.focus()}}
+  function fullChanged(){if(document.fullscreenElement===modal)wasFullscreen=true;else if(wasFullscreen)close()}
+  function failed(){if(closing)return;note.hidden=false;note.textContent='A videó nem indítható. Koppints a visszatéréshez.'}
+  modal.addEventListener('click',close);
+  video.addEventListener('playing',function(){note.hidden=true});
+  video.addEventListener('ended',close,{once:true});video.addEventListener('error',failed,{once:true});
+  document.addEventListener('keydown',key);document.addEventListener('fullscreenchange',fullChanged);
+  modal.focus({preventScroll:true});
+  try{var playback=video.play();if(playback&&playback.catch)playback.catch(failed)}catch(e){failed()}
+  if(modal.requestFullscreen){try{Promise.resolve(modal.requestFullscreen()).catch(function(){})}catch(e){}}
+ }
+ document.addEventListener('click',function(e){
+  var hit=e.target.closest&&e.target.closest('#hhActivityPage191.on[data-hh-skin="lena-premium"] .rgEasterTrigger');
+  if(!hit)return;e.preventDefault();e.stopPropagation();openFitnessEgg(hit);
+ });
  var lenaDisabled=!!(p&&p.get('hhlenaactivity')==='0');
  var lenaLoading=false,lenaReady=false;
  function enableLena(){
@@ -39,7 +77,7 @@
   var files=[
    './skins/lena-premium-v1.css?v=1',
    './skins/activity-lena-premium-v1.css?v=1',
-   './skins/activity-lena-benchmark-v2.css?v=20-silver-platinum'
+   './skins/activity-lena-benchmark-v2.css?v=21-fitness-easter-egg'
   ];
   Promise.all(files.map(function(src){
    return new Promise(function(resolve,reject){

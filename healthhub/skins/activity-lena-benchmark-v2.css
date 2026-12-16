@@ -415,3 +415,16 @@ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"
  html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"][data-hh-profile="zsolt"] .a191Hero .rgHeroArt[hidden]{background:linear-gradient(100deg,#15181c,#343d47 52%,#15181c)!important}
  html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"][data-hh-profile="zsolt"] .a191Hero .rgHeroArt::before{background:url('../assets/activity-hero-silver-platinum.webp?v=1') center/contain no-repeat!important}
 }
+
+/* Hidden HealthHub logo hotspot; keep the approved hero and all geometry. */
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191HeroHits .rgEasterTrigger[hidden]{
+ display:block!important;position:absolute;left:2%;top:3%;width:32%;height:20%;
+ min-width:0;min-height:0;padding:0;border:0;background:transparent;
+ box-shadow:none;pointer-events:auto;cursor:pointer;z-index:2;
+}
+html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .a191HeroHits .rgEasterTrigger:focus-visible{outline:2px solid var(--rg-highlight);outline-offset:-2px}
+.rgFitnessEgg{position:fixed;inset:0;z-index:2147483647;width:100%;height:100dvh;display:grid;place-items:center;overflow:hidden;background:#08090b;cursor:pointer;outline:none}
+.rgFitnessEgg:fullscreen{width:100%;height:100%;background:#08090b}
+.rgFitnessEgg video{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.rgFitnessEgg .rgEggNote{position:absolute;left:8%;right:8%;bottom:8%;text-align:center;color:#fff;background:#15181ccc;padding:10px;border-radius:10px;font:14px/1.3 system-ui}
+.rgFitnessEgg .rgEggNote[hidden]{display:none}
