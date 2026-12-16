@@ -84,9 +84,15 @@ test('web Outlook checks actual Graph calendar after silent refresh',async()=>{
  assert.equal(await w.shoAgendaCheck(new AbortController().signal),'ok');
  assert.equal(renew,1);assert.equal(probes,1)
 });
-test('existing lamp opens one check for two taps, OTA requires its own control, offline clears green',async()=>{
+for(const search of ['?ccpilot=1','','?sh9native=1&hhOwner=zsolt','?sh9native=1&hhOwner=monika']){
+test('lamp opens one check and OTA has its own control '+(search||'home'),async()=>{
  const {w,doc,load}=harness(),[f,b]=fixture();
- w.location.search='?ccpilot=1';
+ w.location.search=search;
+ if(!search.includes('ccpilot')){
+  assert.match(src('../index.html'),/data-central-home="1" src="\.\/cc-pilot\/central-connect\.js/);
+  doc.currentScript={dataset:{centralHome:'1'}};
+ }
+ const expected=search.includes('monika')?0:1;
  const lamp=doc.getElementById('sh9OtaIndicatorV1043'),sink={},events={},attrs={},parts={};
  let probes=0,ota=0,repairs=0;w.shoFixAll=async()=>{repairs++;return []};
  Object.assign(lamp,{style:{setProperty(){}},dataset:{state:'ok'},getAttribute:k=>attrs[k],setAttribute:(k,v)=>attrs[k]=v,
@@ -98,16 +104,17 @@ test('existing lamp opens one check for two taps, OTA requires its own control, 
  vm.runInNewContext(src('central-connect.js'),{window:w,document:doc,URLSearchParams,AbortController,MutationObserver:class{observe(){}},setTimeout,clearTimeout});
  lamp.click();lamp.click();await new Promise(r=>setImmediate(r));
  assert.equal(probes,1);assert.equal(ota,0);assert.equal(lamp.dataset.central,'green');
- assert.equal(repairs,1);
+ assert.equal(repairs,expected);
  parts['.auto'].onclick();assert.equal(w.localStorage.getItem('sho-cc-auto-fix-v1'),'off');
  events.online();await new Promise(r=>setTimeout(r,410));assert.equal(probes,1);
- await parts['.retry'].onclick();assert.equal(probes,2);assert.equal(repairs,2);
- parts['.auto'].onclick();await new Promise(r=>setTimeout(r,410));assert.equal(probes,3);assert.equal(repairs,2);
+ await parts['.retry'].onclick();assert.equal(probes,2);assert.equal(repairs,2*expected);
+ parts['.auto'].onclick();await new Promise(r=>setTimeout(r,410));assert.equal(probes,3);assert.equal(repairs,2*expected);
  assert.equal(w.localStorage.getItem('sho-cc-auto-fix-v1'),'on');
  parts['.ota'].onclick();assert.equal(ota,1);
  events.offline();assert.equal(lamp.dataset.central,'unknown');
 });
-test('ordinary launcher and non-pilot native owner keep original indicator',()=>{
+}
+test('unmarked launcher and non-pilot native owner keep original indicator',()=>{
  for(const search of ['','?sh9native=1&hhOwner=monika&ccpilot=1']){
   const {w,doc,load}=harness();w.location.search=search;w.HTMLDialogElement=class{};
   load('central-connect.js');assert.equal(doc.getElementById('sh9OtaIndicatorV1043').dataset.central,undefined)
