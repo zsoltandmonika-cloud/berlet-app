@@ -361,3 +361,23 @@ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"
  html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .rgFitnessGroup{row-gap:2px!important}
  html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .rgFitnessGroup>.a191Top{margin-bottom:0!important}
 }
+
+/* Approved S24 Ultra: compact the two chart panels so the three weekly totals
+   fit above the fixed dock. Preserve values, labels, source coverage and hero. */
+@media(max-width:600px) and (orientation:portrait){
+ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .rgDashboard{gap:5px!important;align-items:stretch}
+ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .rgDashboard>.rgPanel{box-sizing:border-box!important;min-height:0!important;height:auto!important;padding:6px 7px!important;line-height:1.15!important}
+ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .rgPanel h3{margin:0 0 4px!important;line-height:1.15!important}
+ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .rgGoal{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;align-items:center;column-gap:4px;row-gap:2px;margin-top:4px!important;line-height:1.1!important}
+ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .rgGoal>div:first-child{grid-column:1/-1;line-height:1.15!important}
+ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .rgGoalTrack{grid-column:1;grid-row:2;margin:0!important;height:5px!important}
+ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .rgGoal small{grid-column:2;grid-row:2;line-height:1.1!important;margin:0!important;white-space:nowrap}
+ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .rgWeek>small{display:block;line-height:1.15!important}
+ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .rgWeeklyBars{height:69px!important;margin-top:4px!important}
+ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .rgWeeklyBars .rgBarTrack{height:56px!important}
+ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .rgWeeklyBars small{line-height:11px!important}
+ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .rgTotals{gap:5px!important;align-items:stretch}
+ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .rgTotals>div{box-sizing:border-box!important;padding:4px 5px!important;line-height:1.12!important}
+ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .rgTotals small,html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .rgTotals span{font-size:9px!important;line-height:1.12!important}
+ html[data-hh-activity-glass="on"] #hhActivityPage191[data-hh-skin="lena-premium"] .rgTotals b{margin:2px 0!important;line-height:1.05!important}
+}
