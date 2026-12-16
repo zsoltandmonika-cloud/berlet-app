@@ -14,10 +14,19 @@ function fixture(){
  return [{google:'ok',devices},{dropbox:'ok',vault:'ok',ids,reports},'ok','ok',now]
 }
 test('both phones must pass',()=>assert.equal(color(summarize(...fixture())),'green'));
+for(const owner of ['zsolt','monika'])for(const field of ['smartLocationLastFixAt','familyGuardLastUploadedAt']){
+ test(owner+' '+field+' 15 minute threshold',()=>{
+  const f=fixture();
+  f[1].reports[owner][field]=new Date(now-899999).toISOString();
+  assert.equal(color(summarize(...f)),'green');
+  f[1].reports[owner][field]=new Date(now-900000).toISOString();
+  assert.equal(color(summarize(...f)),'red')
+ })
+}
 for(const [name,change,want] of [
  ['GPS off',(a,b)=>b.reports.monika.familyGuardNativeGpsActive=false,'red'],
  ['queued recovery',(a,b)=>b.reports.zsolt.familyGuardUploadStatus='queued','red'],
- ['stale fix',(a,b)=>b.reports.monika.smartLocationLastFixAt=new Date(now-130000).toISOString(),'red'],
+ ['stale fix',(a,b)=>b.reports.monika.smartLocationLastFixAt=new Date(now-901000).toISOString(),'red'],
  ['offline phone',a=>a.devices[0].state='offline','unknown'],
  ['identity conflict',a=>a.devices[1].device_id='android-C','red'],
  ['missing admin consent',(a,b)=>b.reports.monika.remoteAdminAllowed=false,'red'],

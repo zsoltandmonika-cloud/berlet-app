@@ -19,7 +19,7 @@
    if(!a||row.state!=='online'||!fresh(row.last_seen_at,20)||!fresh(a.lastSeenAt,20))return;
    out['gps'+p]=a.familyGuardNativeGpsActive===false?'stopped':
     a.familyGuardNativeGpsActive===true&&a.familyGuardUploadStatus==='uploaded'&&
-    fresh(a.smartLocationLastFixAt,2)&&fresh(a.familyGuardLastUploadedAt,2)?'ok':'stale';
+    fresh(a.smartLocationLastFixAt,15)&&fresh(a.familyGuardLastUploadedAt,15)?'ok':'stale';
    out['health'+p]=!a.lastHealthError&&fresh(a.lastHealthSyncAt,90)?'ok':'stale';
    out['remote'+p]=a.remoteAdminAllowed===true&&
     ['gps_repair','remote_config','agent_reconcile'].every(key=>Array.isArray(a.capabilities)&&a.capabilities.includes(key))?'ok':'approval';
