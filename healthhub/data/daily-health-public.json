@@ -29,8 +29,8 @@
   "infection": {
     "available": true,
     "stale": false,
-    "sourceWeek": "2026. 49. hét",
-    "periodEnd": "2026-12-06",
+    "sourceWeek": "2026. 50. hét",
+    "periodEnd": "2026-12-13",
     "sourceStatus": {
       "weekly": {
         "available": true,
@@ -42,16 +42,16 @@
       "respiratory": {
         "available": true,
         "state": "verified",
-        "sourceWeek": "2026. 49. hét",
-        "periodEnd": "2026-12-06",
-        "url": "https://nngyk.gov.hu/hu/integralt-felugyeleti-rendszer-eredmenyei/integralt-felugyeleti-rendszer-eredmenyei-2026-49-het.html"
+        "sourceWeek": "2026. 50. hét",
+        "periodEnd": "2026-12-13",
+        "url": "https://nngyk.gov.hu/hu/integralt-felugyeleti-rendszer-eredmenyei/integralt-felugyeleti-rendszer-eredmenyei-2026-50-het.html"
       },
       "wastewater": {
         "available": true,
         "state": "verified",
-        "sourceWeek": "2026. 49. hét",
-        "periodEnd": "2026-12-06",
-        "url": "https://nngyk.gov.hu/hu/heti-szennyvizvizsgalati-eredmenyek/2026-49-heti-szennyvizvizsgalati-eredmenyek.html"
+        "sourceWeek": "2026. 50. hét",
+        "periodEnd": "2026-12-13",
+        "url": "https://nngyk.gov.hu/hu/heti-szennyvizvizsgalati-eredmenyek/2026-50-heti-szennyvizvizsgalati-eredmenyek.html"
       }
     },
     "signals": [
