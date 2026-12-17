@@ -464,7 +464,7 @@ function startLongDemo(){
  const ctrl=new AbortController(),{signal}=ctrl;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const overflow=document.documentElement.style.overflow;
- let timer,closed=false;
+ let timer,closed=false,needsTap=false;
  function finish(){
   if(closed)return;
   closed=true;ctrl.abort();clearTimeout(timer);film.pause();
@@ -478,14 +478,14 @@ function startLongDemo(){
  caption.textContent='REBEL LÉNA & LILLI · LONG VERSION · betöltés…';
  layer.append(caption,film);document.body.append(layer);
  document.documentElement.style.overflow='hidden';layer.showModal();
- layer.onclick=finish;
+ layer.onclick=()=>{if(needsTap){needsTap=false;caption.hidden=true;film.play().catch(()=>{needsTap=true;caption.hidden=false;caption.textContent='Koppints a videóra a lejátszáshoz.'});return}finish()};
  layer.oncancel=e=>{e.preventDefault();finish()};
  window.addEventListener('pagehide',finish,{signal});
  document.addEventListener('visibilitychange',()=>{if(document.hidden)finish()},{signal});
- film.playsInline=true;film.preload='auto';film.autoplay=true;film.muted=true;
+ film.playsInline=true;film.preload='auto';film.autoplay=false;film.muted=false;
  film.setAttribute('playsinline','');film.setAttribute('aria-label','Rebel Léna & Lilli – The Next Level');
  film.onended=finish;
- film.addEventListener('playing',()=>{caption.hidden=true;film.muted=false},{once:true});
+ film.addEventListener('playing',()=>{caption.hidden=true;needsTap=false},{once:true});
  film.onerror=()=>{
   if(signal.aborted)return;
   caption.hidden=false;caption.textContent='A hosszú demó most nem tölthető be.';
@@ -499,6 +499,9 @@ function startLongDemo(){
   await film.play();
  }).catch(err=>{
   if(signal.aborted)return;
+  if(err?.name==='NotAllowedError'){
+   needsTap=true;caption.hidden=false;caption.textContent='Koppints a videóra a lejátszáshoz.';return;
+  }
   caption.hidden=false;
   caption.textContent=err?.message||'A hosszú demó most nem érhető el.';
   timer=setTimeout(finish,4200);
