@@ -1050,7 +1050,7 @@ body:has(#homeView[hidden]) #bookSearchShortcutV1{display:none!important}
 <div id="toast" class="toast"></div>
 
 <script src="../healthhub/central-vault/config.js"></script>
-<script src="hh-recipe-own-cloud-cf-preview.js?v=1168-cookbook-ai"></script>
+<script src="hh-recipe-own-cloud-cf-preview.js?v=1168-rebelchef1"></script>
 <script src="hh-cookbook-ai-cf-preview.js?v=2"></script>
 
 
@@ -1061,7 +1061,8 @@ body:has(#homeView[hidden]) #bookSearchShortcutV1{display:none!important}
 <script src="csabai-burgonyaleves-2026.js?v=1"></script>
 <script src="../healthhub/nutrition/hh-cookbook-portion-math-v1154.js?v=1154"></script>
 <script src="recipe-asset-cache-v1.js?v=1-local-first"></script>
-<script src="app-cf-book-home-v5.js?v=20261201-saved-art-1"></script>
+<script src="app-cf-book-home-v5.js?v=20261217-chef1"></script>
+<script src="rebel-chef-v1.js"></script>
 <script src="golden-master-pilot-v1.js?v=20261201-saved-art-1"></script>
 <script src="golden-master-import-v1.js?v=1"></script>
 <script src="hh-nutrition-export-v1154.js?v=1160-nutri-read-fallback-1"></script>
@@ -1175,7 +1176,7 @@ body:has(#homeView[hidden]) #bookSearchShortcutV1{display:none!important}
   cancel();root.classList.add(lock);
   const token={query:field.value};job=token;
   field.blur();
-  if(!token.query.trim()||!first()){cancel();return}
+  if(!token.query.trim()||!first()){cancel();if(token.query.trim())window.rebelChef?.submit();return}
   // Android IME changes the viewport after blur. Align once, then settle once.
   timer=setTimeout(()=>{if(valid(token))align(token)},250);
   settle=setTimeout(()=>{if(job!==token)return;if(valid(token))align(token);cancel()},550);
@@ -1292,7 +1293,7 @@ body:has(#homeView[hidden]) #bookSearchShortcutV1{display:none!important}
       if(done||!valid()){finish(false);return}
       if(document.hidden){timer=setTimeout(jump,100);return}
       const card=target();
-      if(!card){tell(p,"Nincs találat erre a keresésre.",4500);finish(false);return}
+      if(!card){finish(false);window.rebelChef?.submit();return}
       previousSnap=root.style.getPropertyValue("scroll-snap-type");previousPriority=root.style.getPropertyPriority("scroll-snap-type");
       root.style.setProperty("scroll-snap-type","none","important");released=true;
       const active=document.activeElement;if(active===p.field||active===p.button)active.blur();

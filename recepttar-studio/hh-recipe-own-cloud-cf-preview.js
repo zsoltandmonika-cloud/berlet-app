@@ -217,7 +217,17 @@
    }
    return value;
  }
+ async function rebelChef(question,previous,signal){
+   const token=await access();
+   const profile=w.localStorage.getItem('hh-profile')==='m'?'m':'z';
+   const res=await fetch(BASE+'/functions/v1/sho-lena2-chef',{method:'POST',
+     headers:{apikey:KEY,Authorization:'Bearer '+token,'Content-Type':'application/json'},
+     body:JSON.stringify({action:'ask',profile,question,previous}),cache:'no-store',redirect:'error',signal});
+   const data=await res.json();
+   if(!res.ok||!data.recipe)throw Error(data.error||'Ellenőrizd a HealthHub-belépést és a Léna profilt.');
+   return data;
+ }
  w.HH_RECIPE_OWN_CLOUD_V1=Object.freeze({
-   account,available,user,signIn,download,putRecipe,listRecipes,getValue,putValue,listValues,deleteValue,deleteRecipe,cookbookAi
+   account,available,user,signIn,download,putRecipe,listRecipes,getValue,putValue,listValues,deleteValue,deleteRecipe,cookbookAi,rebelChef
  });
 })(window);

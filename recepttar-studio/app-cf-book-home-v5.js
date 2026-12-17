@@ -675,7 +675,7 @@ function categoryChipPalette(cat,index){
  let h=0;for(let i=0;i<cat.length;i++)h=(h*31+cat.charCodeAt(i))>>>0;return p[(h+index)%p.length]
 }
 function renderChips(){
- const c=$("#chips");c.innerHTML="";["Mind"].concat(allCategories()).forEach((cat,i)=>{
+ const c=$("#chips");c.innerHTML="";window.rebelChef?.offer(c);["Mind"].concat(allCategories()).forEach((cat,i)=>{
   const b=document.createElement("button"),p=categoryChipPalette(cat,i);
   b.className="chip"+(activeCategory===cat?" active":"");b.textContent=cat;
   b.style.setProperty("--chip-bg",p[0]);b.style.setProperty("--chip-border",p[1]);b.style.setProperty("--chip-ink",p[2]);b.style.setProperty("--chip-active",p[3]);
@@ -1509,6 +1509,7 @@ async function studioCardBlob(d){
  return await new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(new Error("Kártyagenerálási hiba")),"image/jpeg",.92));
 }
 async function studioFinalize(){
+ let savedId=null;
  if(!studioDraft)return;const d=studioPullEditor();if(!d.title||!d.category||!d.ingredients.length||!d.steps.length){alert("A véglegesítéshez kell cím, kategória, hozzávaló és elkészítés.");return}
  // Generate and preserve the Golden card locally before attempting cloud sync.
  busy(true,"Golden kártya készítése és helyi mentés…");
@@ -1517,6 +1518,7 @@ async function studioFinalize(){
    const blob=editing&&!studioCardDirty?await recipeCardSourceBlob(getRecipe(id)):await studioCardBlob(d);
    const wasCentral=!!(editing&&getRecipe(id)?.central);
    await dbPut({id,title:d.title,category:d.category,originalName:editing&&!studioCardDirty?(getRecipe(id)?.originalName||d.title+".png"):d.title+".jpg",blob,mime:blob.type||"image/jpeg",heroBlob:studioPhotoBlob||null,processBlob:studioProcessBlob||null,pending:true,localOverride:false,createdAt:previous?.createdAt||getRecipe(id)?.createdAt||Date.now(),readable,studio:true,studioData:{title:d.title,category:d.category,servings:d.servings,time:d.time,difficulty:d.difficulty,ingredients:d.ingredients,steps:d.steps,notes:d.notes||[]},youtubeId:existingYoutubeId});
+   savedId=id;
    const earlierReadable=editing?getReadable(id):null;
    const ingredientsChanged=!!editing&&(
     JSON.stringify((earlierReadable?.ingredients||[]).map(x=>String(x).trim()))!==JSON.stringify(d.ingredients.map(x=>String(x).trim()))||
@@ -1545,8 +1547,8 @@ async function studioFinalize(){
     if(label)label.textContent='⚠️ A Golden kártya mentve, de a Nutri Info még hiányzik: '+nutriResult.reason;
     console.warn('Golden nutrition pending for recipe '+id+': '+nutriResult.reason);
    }
-   studioEditingId=null
- }catch(e){console.error(e);alert("A recept mentése nem sikerült: "+e.message)}finally{busy(false)}
+   studioEditingId=null;return id
+ }catch(e){console.error(e);alert(savedId?"A recept helyben mentve. Ellenőrizd a szinkronizálást.":"A recept mentése nem sikerült: "+e.message);return savedId}finally{busy(false)}
 }
 
 async function updateCloudStatus(){
