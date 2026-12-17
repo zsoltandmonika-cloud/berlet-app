@@ -21,7 +21,8 @@ window.rebelChef=(()=>{
  #chefSheet [hidden]{display:none!important}
  #chefNotice{margin:12px 0;overflow-wrap:anywhere}
  #chefSheet small{display:block;color:#d4cbb7}
- #homeView #chefOffer{background:#352f20!important;color:#ffe1a0!important;border:1px solid #b59860!important;white-space:nowrap;flex-shrink:0}
+ #homeView #chefSearch{flex:0 0 42px;height:44px;margin-inline:-11px;padding:0;cursor:pointer;font-size:17px;border-radius:14px;touch-action:manipulation}
+ #chefSearch:focus-visible{outline:2px solid #ebcc91}
  </style>
  <header><img alt="" hidden><div style="flex:1"><strong id="chefName">Rebel Chef Léna</strong><small>Ask Léna 2 · Receptjavaslat</small></div><button id="chefClose" aria-label="Bezárás">✕</button></header>
  <article></article>
@@ -90,11 +91,11 @@ window.rebelChef=(()=>{
   }
   open();
  }
- function offer(strip){
-  if(!$('#search').value.trim())return;
-  const b=document.createElement('button');b.id='chefOffer';b.className='chip';
-  b.type='button';b.textContent='👩‍🍳 Rebel Chef · Új recept';b.onclick=open;strip.prepend(b);strip.scrollLeft=0;
- }
+ $('#chefSearch').onclick=()=>{
+  const field=$('#search');
+  if(!field.value.trim()){field.focus();return}
+  field.blur();open();
+ };
  save.onclick=async()=>{
   if(!draft||request||saving)return;
   saving=true;update();status.textContent='Készülnek a képek és a receptkártya…';
@@ -112,6 +113,5 @@ window.rebelChef=(()=>{
   }catch(e){status.textContent=e.message}
   finally{saving=false;update()}
  };
- if($('#search').value.trim())renderChips();
- return {offer,submit};
+ return {submit};
 })();

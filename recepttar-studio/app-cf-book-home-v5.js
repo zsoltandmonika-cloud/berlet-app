@@ -675,7 +675,7 @@ function categoryChipPalette(cat,index){
  let h=0;for(let i=0;i<cat.length;i++)h=(h*31+cat.charCodeAt(i))>>>0;return p[(h+index)%p.length]
 }
 function renderChips(){
- const c=$("#chips");c.innerHTML="";window.rebelChef?.offer(c);["Mind"].concat(allCategories()).forEach((cat,i)=>{
+ const c=$("#chips");c.innerHTML="";["Mind"].concat(allCategories()).forEach((cat,i)=>{
   const b=document.createElement("button"),p=categoryChipPalette(cat,i);
   b.className="chip"+(activeCategory===cat?" active":"");b.textContent=cat;
   b.style.setProperty("--chip-bg",p[0]);b.style.setProperty("--chip-border",p[1]);b.style.setProperty("--chip-ink",p[2]);b.style.setProperty("--chip-active",p[3]);
