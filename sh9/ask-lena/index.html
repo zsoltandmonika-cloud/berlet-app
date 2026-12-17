@@ -72,6 +72,8 @@ body:has(#recovery:not([hidden])) #composer{display:none}
 @media(min-aspect-ratio:3/4){#gallery img,#gallery video{object-fit:contain;object-position:center}}
 #gallery span{position:absolute;z-index:1;inset:0 0 auto;padding:calc(16px + env(safe-area-inset-top)) 4vw 10vh;background:linear-gradient(#09070a8a,transparent);color:#ffe0d3;text-shadow:0 1px 5px #000,0 1px 14px #000;font:normal clamp(17px,5vw,23px)/1.12 Georgia,serif}
 .silver #gallery span{color:#f3f5ff}
+#latest .introPlay{width:100%;min-height:46px;color:#351b19;font-weight:700;font-size:14px;background:linear-gradient(#ffe5d9,#e7b5a5 55%,#ce917e);border:1px solid #ffdacc;box-shadow:inset 0 1px #fff8,0 3px 0 #915f51;margin:0 0 6px}
+#latest .introPlay:active{transform:translateY(2px)}
 </style><header><a id="homeLink" href="../" aria-label="SHO kezdőlap"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 10 12 3 21 10V21H15V14H9V21H3Z"/></svg></a><strong>Ask Léna 2</strong><span id="mobileTitle" role="heading" aria-level="1"></span><select aria-label="Megjelenés"><option>Mónika</option><option>Zsolt Platinum Silver</option></select></header><main><section><div id="portraits"><img id="portrait"></div><h1 id=titleText></h1></section><section><h2>Beszélgetés</h2><small id="state" role="status">Kapcsolódás…</small><div id="recovery" hidden><a href="../../healthhub/guardian/" id="login" hidden>Family Guard · Bejelentkezés</a><a href="./">Újrapróbálás</a><a href="https://ask-lena-2-test.zsolt-monika.chatgpt.site/" target="_blank" rel="noopener noreferrer">Megnyitás külön</a></div><details id="settings" hidden><summary>API-kulcs beállítása</summary><small>A saját projektkulcsodat a privát szerver titkosítva tárolja. A kérdés és az előzmény az OpenAI-hoz kerül. A válasz API-egyenleget használ. A mentés nem indít fizetős kérést. A csík az itt mért, becsült felhasználás alapján rövidül. A borostyánszín alacsony keretet jelez.</small><input type="password" id="token" autocomplete="off" placeholder="Projektkulcs" aria-label="Projektkulcs" style="display:block;width:100%;margin:12px 0"><div class="row"><button id="save">Mentés</button><button id="remove">Kulcs törlése</button></div><small id="result" role="status"></small></details><article aria-label="Beszélgetési előzmények"></article><div id="composer"><div id="latest" role="status" hidden><div id="currentQuestion"></div><strong>Léna</strong><span></span></div><div class="row"><button id="speak" hidden>Felolvasás</button><button id="clear" hidden>Új beszélgetés</button></div><form>
 <div class="voiceField"><textarea id="draft" rows="2" placeholder="Szia! Miben segíthetek?" aria-label="Saját kérdés"></textarea>
 <button id="mic" type="button" aria-label="Diktálás magyarul" aria-pressed="false" title="Diktálás magyarul" hidden>
@@ -252,26 +254,77 @@ function showReply(){
    measureReply();window.scrollTo({top:0,behavior:'instant'})
  })
 }
+function wantsIntroduction(q){
+ const s=normalizeTopic(q).replace(/[^a-z0-9]+/g,' ').trim()
+ .replace(/^(?:(?:szia(?:sztok)?|hello|udv|kedves|rebel|lena|kerlek|legyszi|mondd el|es|te|ti) )+/,'')
+ .replace(/(?: (?:lena|kerlek|legyszi|koszi))+$/,'');
+ return [
+ /^(?:miben|hogyan|mivel|miket|mit|mi mindent|mit mindent|milyen (?:szakteruleteken|teruleteken|temakban|ugyekben|kerdesekben)) (?:tudsz|tudtok|tudnal|tudnatok|vagy kepes|vagytok kepesek)(?: (?:nekem|nekunk|meg|pontosan|mindennap|altalaban|segiteni|nyujtani|csinalni|a sho ban))*$/,
+ /^(?:ki vagy(?: te)?|kik vagytok(?: ti)?|ki (?:(?:az a|az|a) )?(?:lilli|lili|lena)(?: (?:es|meg) lilli)?|mit csinal (?:a )?lill?i|mire (?:vagy kepes|vagytok kepesek|vagy jo|vagytok jok)|miben segithet(?:sz|tek)|miben tudnal a segitsegemre lenni|miben lehetsz a segitsegemre|mit tudhatok rolad|mit kell tudni rolatok|mire vagy kepes pontosan|miben segitesz)$/,
+ /^(?:mutatkozz(?:atok)? be|be tud(?:sz|tok) mutatkozni|mutasd be (?:magad|magatokat|lillit|a csapatot)|meselj (?:magadrol|magatokrol|lillirol)|bemutatkozas)(?: (?:nekem|nekunk|roviden|reszletesen))?$/,
+ /^(?:milyen|mik a|melyek a) (?:kepessegeid|kepessegeitek|funkcioid|funkcioitok|szakteruleteid|szakteruleteitek|rebel karakterek|rebel agentek)(?: vannak| vannak nektek)?$/
+ ].some(re=>re.test(s));
+}
+const introParts=[
+ 'LÉNA & LILLI\nOne Intelligence. Two Minds. 12 Personalities.',
+ 'Új korszak. Új karakterek. Még több intelligencia.',
+ '2026 decemberétől új fejezet kezdődik a Rebel Léna világában. Bemutatom új asszisztensemet, Lillit. Az ő szakterülete a háttérkutatás, a források összehasonlítása és az információk ellenőrzése.',
+ 'Nem egyszerűen válaszolni szeretnénk, hanem valódi megoldásokat találni. Kérdezz bátran a saját szavaiddal, a karaktert a témához választom.',
+ '01 · Rebel Luxury\nÁltalános asszisztencia, stratégia, mindennapi ügyek',
+ '02 · Rebel Medical – MD\nEgészségügyi kérdések, orvosi leletek értelmezése',
+ '03 · Rebel Health & Fitness\nEdzés, aktivitás, alvás, táplálkozás, életmód',
+ '04 · Rebel Justice\nJog, jogszabályok, szerződések',
+ '05 · Rebel Explorer\nUtazás, turizmus, kirándulás',
+ '06 · Rebel Chef\nGasztronómia, receptek, főzés',
+ '07 · Rebel Guard\nCsaládbiztonság, Family Guard',
+ '08 · Rebel Capital\nPénzügyek, befektetések, üzleti stratégia',
+ '09 · Rebel Intelligence\nIT, technológia, tudomány, információelemzés',
+ '10 · Rebel Icon\nDivat, stílus, kultúra, szórakozás',
+ '11 · Rebel Accounting Expert\nKönyvelés, számvitel, adózás',
+ '12 · Rebel Seasonal\nÜnnepek és különleges alkalmak',
+ 'Tizenegy specializáció. Tizenkét karakter. Két asszisztens. Egy közös küldetésünk van, hogy a technológia egyszerűbbé tegye az életeteket.',
+ 'Több tudás. Kevesebb találgatás. Nulla unalom.',
+ 'Mi már készen állunk. 😎',
+ 'WELCOME TO THE NEXT LEVEL.'
+];
+function renderIntroduction(host){
+ host.replaceChildren();
+ for(const part of introParts){
+  const line=document.createElement('span');
+  line.style.display='block';line.style.marginBottom='0.85em';
+  if(part.includes('\n')){
+   const [heading,body]=part.split('\n'),title=document.createElement('strong');
+   title.textContent=heading;line.append(title,body);
+  }else line.textContent=part;
+  host.append(line);
+ }
+ const play=document.createElement('button');
+ play.type='button';play.className='introPlay';
+ play.textContent='▶ Ismerj meg minket – LÉNA & LILLI';
+ play.onclick=startGallery;host.append(play);
+}
 form.onsubmit=async e=>{
  e.preventDefault();const q=draft.value.trim();if(!q||busy||!ready||recognizer)return;
  unlockSound();if(mobileReply.matches)draft.blur();$('mic').disabled=true;
  busy=true;btn.disabled=draft.disabled=true;$('clear').disabled=true;msg('Léna válaszol…');
  window.speechSynthesis?.cancel();
  try{
- const plan=familyPlan(q,turns.at(-1)?.plan);
+ const intro=wantsIntroduction(q);
+ const plan=intro?null:familyPlan(q,turns.at(-1)?.plan);
  const selectedTopic=detectTopic(q)||turns.at(-1)?.topic;
  const directTopic=detectTopic(q);
  let d;
- if(plan)d=await familyAnswer(plan);
+ if(intro)d={answer:introParts.join('\n\n'),topic:'luxury'};
+ else if(plan)d=await familyAnswer(plan);
  else{
- const r=await request('/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q+'\n\n[Asszisztensi válaszadási irányelvek]\n'+expertInstruction(selectedTopic),history:turns.filter(t=>!t.plan).slice(-2).map(t=>[t.question,t.answer])})});
+ const r=await request('/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q+'\n\n[Asszisztensi válaszadási irányelvek]\n'+expertInstruction(selectedTopic),history:turns.filter(t=>!t.plan&&!t.intro).slice(-2).map(t=>[t.question,t.answer])})});
  d=await r.json();status(d);if(!d.answer)throw Error(d.error||'Nem érkezett válasz.');
  }
  if(turns.length){const p=document.createElement('p');p.textContent='Léna · '+turns.at(-1).answer;log.append(p)}
  const p=document.createElement('p');p.className='question';p.textContent=q;log.append(p);log.scrollTop=log.scrollHeight;
- const responseTopic=plan?d.topic:(directTopic||(['accounting','justice'].includes(selectedTopic)?selectedTopic:d.topic)||'luxury');
- turns.push({plan,question:q,answer:d.answer,topic:responseTopic});show(responseTopic);
- $('currentQuestion').textContent=q;$('latest').hidden=$('clear').hidden=false;$('latest').querySelector('span').textContent=d.answer;$('latest').scrollTop=0;
+ const responseTopic=(intro||plan)?d.topic:(directTopic||(['accounting','justice'].includes(selectedTopic)?selectedTopic:d.topic)||'luxury');
+ turns.push({intro,plan,question:q,answer:d.answer,topic:responseTopic});show(responseTopic);
+ $('currentQuestion').textContent=q;$('latest').hidden=$('clear').hidden=false;const host=$('latest').querySelector('span');if(intro)renderIntroduction(host);else host.textContent=d.answer;$('latest').scrollTop=0;
  $('speak').hidden=!window.speechSynthesis;draft.value='';refresh();showReply();answerCue();msg(edited?'Az átadást korábban szerkesztetted. A friss választ kézzel adhatod hozzá.':'');
  }catch(err){msg(err.message+' A kérdésed megmaradt.')}
  finally{busy=false;$('mic').disabled=false;btn.disabled=!ready;draft.disabled=$('clear').disabled=false}
