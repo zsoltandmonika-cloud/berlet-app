@@ -464,12 +464,12 @@ function startLongDemo(){
  const ctrl=new AbortController(),{signal}=ctrl;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const overflow=document.documentElement.style.overflow;
- let timer,closed=false,needsTap=false;
+ let timer,closed=false,needsTap=false,url;
  function finish(){
   if(closed)return;
   closed=true;ctrl.abort();clearTimeout(timer);film.pause();
   document.documentElement.style.overflow=overflow;
-  const remove=()=>{layer.close();layer.remove();film.removeAttribute('src');film.load()};
+  const remove=()=>{layer.close();layer.remove();film.removeAttribute('src');film.load();if(url)URL.revokeObjectURL(url)};
   if(document.hidden||reduced)remove();
   else layer.animate([{opacity:1},{opacity:0}],{duration:320,fill:'forwards'}).finished.then(remove,remove);
  }
@@ -488,14 +488,20 @@ function startLongDemo(){
  film.addEventListener('playing',()=>{caption.hidden=true;needsTap=false},{once:true});
  film.onerror=()=>{
   if(signal.aborted)return;
-  caption.hidden=false;caption.textContent='A hosszú demó most nem tölthető be.';
+  caption.hidden=false;caption.textContent='A hosszú demó videóformátuma nem olvasható ezen az eszközön.';
   timer=setTimeout(finish,4200);
  };
  request('/movie-long',{signal}).then(async res=>{
   const data=await res.json();
   if(!res.ok||!data.url)throw new Error(data.error||'A hosszú demó most nem érhető el.');
   if(signal.aborted)return;
-  film.src=data.url;
+  // Match the proven Short Version playback path: fetch the MP4, then play it from a local Blob URL.
+  const media=await fetch(data.url,{signal,cache:'no-store'});
+  if(!media.ok||!media.headers.get('content-type')?.toLowerCase().startsWith('video/mp4'))
+   throw new Error('A hosszú demó videófájlja nem tölthető le.');
+  const blob=await media.blob();
+  if(signal.aborted)return;
+  url=URL.createObjectURL(blob);film.src=url;film.load();
   await film.play();
  }).catch(err=>{
   if(signal.aborted)return;
