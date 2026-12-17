@@ -1,9 +1,9 @@
 {
   "schema": "healthhub.infection-watch/1",
-  "edition": "2026-W49-independent",
-  "sourceWeek": "2026. 49. hét",
-  "periodStart": "2026-11-30",
-  "periodEnd": "2026-12-06",
+  "edition": "2026-W50-independent",
+  "sourceWeek": "2026. 50. hét",
+  "periodStart": "2026-12-07",
+  "periodEnd": "2026-12-13",
   "geography": "Budapest · országos kitekintés",
   "overall": {
     "level": "watch",
@@ -42,12 +42,12 @@
       "name": "Légúti figyelőszolgálat",
       "level": "unknown",
       "label": "Laboratóriumi minták",
-      "summary": "284 értékelhető minta: SARS-CoV-2 67, influenza 18, RSV 1.",
+      "summary": "327 értékelhető minta: SARS-CoV-2 75, influenza 53, RSV 0.",
       "detail": "A beküldött minták vizsgálati eredményei, nem országos fertőzésszám vagy egyéni kockázat.",
       "scope": "Országos megfigyelés",
       "feed": "respiratory",
-      "sourceWeek": "2026. 49. hét",
-      "periodEnd": "2026-12-06",
+      "sourceWeek": "2026. 50. hét",
+      "periodEnd": "2026-12-13",
       "stale": false
     },
     {
@@ -55,12 +55,12 @@
       "name": "COVID-19 / SARS-CoV-2",
       "level": "watch",
       "label": "Emelkedő szennyvízjelzés",
-      "summary": "Az országos szennyvízkoncentráció emelkedik. Budapest északi és központi mintaterületén is növekedést jeleztek.",
+      "summary": "Az országos szennyvízkoncentráció emelkedik.",
       "detail": "Szennyvíz-monitoring, nem fertőzésszám vagy személyes kockázat. A stagnálás/csökkenés nem jelenti azt, hogy nincs fertőzés.",
       "scope": "Országos · Budapest ahol közölt",
       "feed": "wastewater",
-      "sourceWeek": "2026. 49. hét",
-      "periodEnd": "2026-12-06",
+      "sourceWeek": "2026. 50. hét",
+      "periodEnd": "2026-12-13",
       "stale": false
     },
     {
@@ -68,12 +68,12 @@
       "name": "Influenza A",
       "level": "watch",
       "label": "Emelkedő szennyvízjelzés",
-      "summary": "Az országos szennyvízkoncentráció emelkedik. Az észak-pesti mintában kimutatási határ feletti eredményt közöltek.",
+      "summary": "Az országos szennyvízkoncentráció emelkedik.",
       "detail": "Szennyvíz-monitoring, nem fertőzésszám vagy személyes kockázat. A stagnálás/csökkenés nem jelenti azt, hogy nincs fertőzés.",
       "scope": "Országos · Budapest ahol közölt",
       "feed": "wastewater",
-      "sourceWeek": "2026. 49. hét",
-      "periodEnd": "2026-12-06",
+      "sourceWeek": "2026. 50. hét",
+      "periodEnd": "2026-12-13",
       "stale": false
     },
     {
@@ -85,8 +85,8 @@
       "detail": "Szennyvíz-monitoring, nem fertőzésszám vagy személyes kockázat. A stagnálás/csökkenés nem jelenti azt, hogy nincs fertőzés.",
       "scope": "Országos · Budapest ahol közölt",
       "feed": "wastewater",
-      "sourceWeek": "2026. 49. hét",
-      "periodEnd": "2026-12-06",
+      "sourceWeek": "2026. 50. hét",
+      "periodEnd": "2026-12-13",
       "stale": false
     },
     {
@@ -98,8 +98,8 @@
       "detail": "Szennyvíz-monitoring, nem fertőzésszám vagy személyes kockázat. A stagnálás/csökkenés nem jelenti azt, hogy nincs fertőzés.",
       "scope": "Országos · Budapest ahol közölt",
       "feed": "wastewater",
-      "sourceWeek": "2026. 49. hét",
-      "periodEnd": "2026-12-06",
+      "sourceWeek": "2026. 50. hét",
+      "periodEnd": "2026-12-13",
       "stale": false
     }
   ],
@@ -147,9 +147,9 @@
       }
     },
     "wastewater": {
-      "sourceWeek": "2026. 49. hét",
-      "periodEnd": "2026-12-06",
-      "url": "https://nngyk.gov.hu/hu/heti-szennyvizvizsgalati-eredmenyek/2026-49-heti-szennyvizvizsgalati-eredmenyek.html",
+      "sourceWeek": "2026. 50. hét",
+      "periodEnd": "2026-12-13",
+      "url": "https://nngyk.gov.hu/hu/heti-szennyvizvizsgalati-eredmenyek/2026-50-heti-szennyvizvizsgalati-eredmenyek.html",
       "pdf": null,
       "items": [
         {
@@ -157,7 +157,7 @@
           "name": "COVID-19 / SARS-CoV-2",
           "level": "watch",
           "label": "Emelkedő szennyvízjelzés",
-          "summary": "Az országos szennyvízkoncentráció emelkedik. Budapest északi és központi mintaterületén is növekedést jeleztek.",
+          "summary": "Az országos szennyvízkoncentráció emelkedik.",
           "detail": "Szennyvíz-monitoring, nem fertőzésszám vagy személyes kockázat. A stagnálás/csökkenés nem jelenti azt, hogy nincs fertőzés.",
           "scope": "Országos · Budapest ahol közölt"
         },
@@ -166,7 +166,7 @@
           "name": "Influenza A",
           "level": "watch",
           "label": "Emelkedő szennyvízjelzés",
-          "summary": "Az országos szennyvízkoncentráció emelkedik. Az észak-pesti mintában kimutatási határ feletti eredményt közöltek.",
+          "summary": "Az országos szennyvízkoncentráció emelkedik.",
           "detail": "Szennyvíz-monitoring, nem fertőzésszám vagy személyes kockázat. A stagnálás/csökkenés nem jelenti azt, hogy nincs fertőzés.",
           "scope": "Országos · Budapest ahol közölt"
         },
@@ -192,9 +192,9 @@
       "raw": null
     },
     "respiratory": {
-      "sourceWeek": "2026. 49. hét",
-      "periodEnd": "2026-12-06",
-      "url": "https://nngyk.gov.hu/hu/integralt-felugyeleti-rendszer-eredmenyei/integralt-felugyeleti-rendszer-eredmenyei-2026-49-het.html",
+      "sourceWeek": "2026. 50. hét",
+      "periodEnd": "2026-12-13",
+      "url": "https://nngyk.gov.hu/hu/integralt-felugyeleti-rendszer-eredmenyei/integralt-felugyeleti-rendszer-eredmenyei-2026-50-het.html",
       "pdf": null,
       "items": [
         {
@@ -202,16 +202,16 @@
           "name": "Légúti figyelőszolgálat",
           "level": "unknown",
           "label": "Laboratóriumi minták",
-          "summary": "284 értékelhető minta: SARS-CoV-2 67, influenza 18, RSV 1.",
+          "summary": "327 értékelhető minta: SARS-CoV-2 75, influenza 53, RSV 0.",
           "detail": "A beküldött minták vizsgálati eredményei, nem országos fertőzésszám vagy egyéni kockázat.",
           "scope": "Országos megfigyelés"
         }
       ],
       "raw": {
-        "sars-cov-2": 67,
-        "rsv": 1,
-        "influenzavírus": 18,
-        "összes értékelhető minta": 284
+        "sars-cov-2": 75,
+        "rsv": 0,
+        "influenzavírus": 53,
+        "összes értékelhető minta": 327
       }
     }
   },
@@ -226,23 +226,23 @@
     "respiratory": {
       "available": true,
       "state": "verified",
-      "sourceWeek": "2026. 49. hét",
-      "periodEnd": "2026-12-06",
-      "url": "https://nngyk.gov.hu/hu/integralt-felugyeleti-rendszer-eredmenyei/integralt-felugyeleti-rendszer-eredmenyei-2026-49-het.html"
+      "sourceWeek": "2026. 50. hét",
+      "periodEnd": "2026-12-13",
+      "url": "https://nngyk.gov.hu/hu/integralt-felugyeleti-rendszer-eredmenyei/integralt-felugyeleti-rendszer-eredmenyei-2026-50-het.html"
     },
     "wastewater": {
       "available": true,
       "state": "verified",
-      "sourceWeek": "2026. 49. hét",
-      "periodEnd": "2026-12-06",
-      "url": "https://nngyk.gov.hu/hu/heti-szennyvizvizsgalati-eredmenyek/2026-49-heti-szennyvizvizsgalati-eredmenyek.html"
+      "sourceWeek": "2026. 50. hét",
+      "periodEnd": "2026-12-13",
+      "url": "https://nngyk.gov.hu/hu/heti-szennyvizvizsgalati-eredmenyek/2026-50-heti-szennyvizvizsgalati-eredmenyek.html"
     }
   },
   "sources": {
     "weekly": "https://jarvpub.nngyk.gov.hu/hu/fertozo-betegsegek-heti-adatai",
     "weeklyPdf": "https://jarvpub.nngyk.gov.hu/uploads/Heti_tajekoztato_a_hazai_jarvanyugyi_helyzetrol_2026_49_het_d0f53f8dd6.pdf",
-    "respiratory": "https://nngyk.gov.hu/hu/integralt-felugyeleti-rendszer-eredmenyei/integralt-felugyeleti-rendszer-eredmenyei-2026-49-het.html",
-    "wastewater": "https://nngyk.gov.hu/hu/heti-szennyvizvizsgalati-eredmenyek/2026-49-heti-szennyvizvizsgalati-eredmenyek.html"
+    "respiratory": "https://nngyk.gov.hu/hu/integralt-felugyeleti-rendszer-eredmenyei/integralt-felugyeleti-rendszer-eredmenyei-2026-50-het.html",
+    "wastewater": "https://nngyk.gov.hu/hu/heti-szennyvizvizsgalati-eredmenyek/2026-50-heti-szennyvizvizsgalati-eredmenyek.html"
   },
   "raw": {
     "budapest": {
@@ -260,7 +260,7 @@
       49
     ]
   },
-  "respiratoryWeek": "2026. 49. hét",
+  "respiratoryWeek": "2026. 50. hét",
   "methodology": "A források külön frissülnek. A jelzések nem hatósági riasztási fokozatok. A Hepatitis A heti eseteit az ötéves mediánhoz hasonlítjuk. A hiányzó adat nem alacsony kockázat.",
-  "reviewedOn": "2026-12-15"
+  "reviewedOn": "2026-12-17"
 }

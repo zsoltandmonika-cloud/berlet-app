@@ -130,12 +130,7 @@
       },
       "signals": {
         "gastro": "unknown",
-        "hepatitis": "high",
-        "respiratory": "unknown",
-        "covid": "watch",
-        "influenza": "watch",
-        "influenzaB": "unknown",
-        "rsv": "unknown"
+        "hepatitis": "high"
       }
     }
   ]
