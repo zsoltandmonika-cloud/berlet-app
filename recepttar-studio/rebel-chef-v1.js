@@ -19,7 +19,7 @@ window.rebelChef=(()=>{
  #chefSheet form{display:flex;gap:8px}
  #chefSheet input{min-width:0;flex:1;background:#111611;color:white;border:1px solid #78694c;border-radius:13px;padding:10px;font-size:16px}
  #chefSheet [hidden]{display:none!important}
- #chefNotice{margin:12px 0;overflow-wrap:anywhere}
+ #chefNotice{margin:12px 0;white-space:pre-line;overflow-wrap:anywhere}
  #chefSheet small{display:block;color:#d4cbb7}
  #homeView #chefSearch{flex:0 0 42px;height:44px;margin-inline:-11px;padding:0;cursor:pointer;font-size:17px;border-radius:14px;touch-action:manipulation}
  #chefSearch:focus-visible{outline:2px solid #ebcc91}
@@ -63,7 +63,7 @@ window.rebelChef=(()=>{
   if(request||saving||!q)return;
   const run=request=new AbortController();
   const timer=setTimeout(()=>run.abort(),50000);
-  status.textContent=draft?'Finomítom a receptet…':'Receptet készítek ehhez: '+q;
+  status.textContent=draft?'Finomítom a receptet…':'Készítem a receptedet :-)\n('+q+')';
   update();
   try{
    const result=await window.HH_RECIPE_OWN_CLOUD_V1.rebelChef(q,draft,run.signal);
