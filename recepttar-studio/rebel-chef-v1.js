@@ -8,7 +8,7 @@ window.rebelChef=(()=>{
  #chefSheet{background:#191e19;color:#fff4df;width:min(94vw,520px);border:1px solid #967e50;border-radius:22px;padding:0;max-height:90dvh;overflow:auto;overscroll-behavior:contain}
  #chefSheet::backdrop{background:#060905c9}
  #chefSheet header{display:flex;align-items:center;gap:12px;background:#232923;position:sticky;top:0;padding:12px 16px}
- #chefSheet img{width:56px;height:65px;border-radius:15px;object-fit:cover;object-position:center 22%}
+ #chefSheet img{width:61px;height:65px;object-fit:contain}
  #chefSheet button{min-height:44px;background:#333c32;color:#fff4df;border:1px solid #78694c;border-radius:14px;padding:9px 14px;font-weight:650}
  #chefSheet button:disabled{opacity:.55}
  #chefSheet #chefSave{background:#e5c484;color:#1b2018;width:100%;margin-top:12px}
@@ -24,7 +24,7 @@ window.rebelChef=(()=>{
  #homeView #chefSearch{flex:0 0 42px;height:44px;margin-inline:-11px;padding:0;cursor:pointer;font-size:17px;border-radius:14px;touch-action:manipulation}
  #chefSearch:focus-visible{outline:2px solid #ebcc91}
  </style>
- <header><img alt="" hidden><div style="flex:1"><strong id="chefName">Rebel Chef Léna</strong><small>Ask Léna 2 · Receptjavaslat</small></div><button id="chefClose" aria-label="Bezárás">✕</button></header>
+ <header><img alt="" src="assets/lena-loading-portrait.webp?v=1"><div style="flex:1"><strong id="chefName">Léna</strong><small>receptajánlata</small></div><button id="chefClose" aria-label="Bezárás">✕</button></header>
  <article></article>
  <footer><p id="chefNotice" role="status"></p>
  <form><input aria-label="Kérés Lénának" maxlength="1200" required><button>Finomítás</button></form>
@@ -68,7 +68,6 @@ window.rebelChef=(()=>{
   try{
    const result=await window.HH_RECIPE_OWN_CLOUD_V1.rebelChef(q,draft,run.signal);
    if(run!==request)return;
-   if(result.portrait){find('img').src='data:image/webp;base64,'+result.portrait;find('img').hidden=false}
    draft=normalizeStudioDraft(result.recipe);artwork=null;input.value='';
    display();box.scrollTop=0;status.textContent='Szeretnél valamit módosítani?';
   }catch(e){
