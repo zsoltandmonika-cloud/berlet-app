@@ -464,12 +464,12 @@ function startLongDemo(){
  const ctrl=new AbortController(),{signal}=ctrl;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const overflow=document.documentElement.style.overflow;
- let timer,closed=false,needsTap=false,url;
+ let timer,closed=false,needsTap=false;
  function finish(){
   if(closed)return;
   closed=true;ctrl.abort();clearTimeout(timer);film.pause();
   document.documentElement.style.overflow=overflow;
-  const remove=()=>{layer.close();layer.remove();film.removeAttribute('src');film.load();if(url)URL.revokeObjectURL(url)};
+  const remove=()=>{layer.close();layer.remove();film.removeAttribute('src');film.load()};
   if(document.hidden||reduced)remove();
   else layer.animate([{opacity:1},{opacity:0}],{duration:320,fill:'forwards'}).finished.then(remove,remove);
  }
@@ -495,13 +495,9 @@ function startLongDemo(){
   const data=await res.json();
   if(!res.ok||!data.url)throw new Error(data.error||'A hosszú demó most nem érhető el.');
   if(signal.aborted)return;
-  // Match the proven Short Version playback path: fetch the MP4, then play it from a local Blob URL.
-  const media=await fetch(data.url,{signal,cache:'no-store'});
-  if(!media.ok||!media.headers.get('content-type')?.toLowerCase().startsWith('video/mp4'))
-   throw new Error('A hosszú demó videófájlja nem tölthető le.');
-  const blob=await media.blob();
-  if(signal.aborted)return;
-  url=URL.createObjectURL(blob);film.src=url;film.load();
+  // Stream the signed MP4 directly. Native playback can use byte ranges instead of buffering the whole file into a Blob.
+  film.src=data.url;
+  film.load();
   await film.play();
  }).catch(err=>{
   if(signal.aborted)return;
