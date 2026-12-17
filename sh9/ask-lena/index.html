@@ -74,6 +74,12 @@ body:has(#recovery:not([hidden])) #composer{display:none}
 .silver #gallery span{color:#f3f5ff}
 #latest .introPlay{width:100%;min-height:46px;color:#351b19;font-weight:700;font-size:14px;background:linear-gradient(#ffe5d9,#e7b5a5 55%,#ce917e);border:1px solid #ffdacc;box-shadow:inset 0 1px #fff8,0 3px 0 #915f51;margin:0 0 6px}
 #latest .introPlay:active{transform:translateY(2px)}
+#lilliPortrait{position:fixed;inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;padding:0;border:0;background:#100d10;color:white;overflow:hidden;touch-action:manipulation;cursor:pointer}
+#lilliPortrait[open]{display:grid;place-items:center}
+#lilliPortrait::backdrop{background:transparent}
+#lilliPortrait img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#lilliPortrait button{position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;width:44px;height:44px;padding:0;border-radius:50%;font-size:26px;color:#ffe0d2;background:#160e10bc;border:1px solid #e7b5a5}
+#latest .introPlay[aria-haspopup]{margin-bottom:10px;letter-spacing:.1em}
 </style><header><a id="homeLink" href="../" aria-label="SHO kezdőlap"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 10 12 3 21 10V21H15V14H9V21H3Z"/></svg></a><strong>Ask Léna 2</strong><span id="mobileTitle" role="heading" aria-level="1"></span><select aria-label="Megjelenés"><option>Mónika</option><option>Zsolt Platinum Silver</option></select></header><main><section><div id="portraits"><img id="portrait"></div><h1 id=titleText></h1></section><section><h2>Beszélgetés</h2><small id="state" role="status">Kapcsolódás…</small><div id="recovery" hidden><a href="../../healthhub/guardian/" id="login" hidden>Family Guard · Bejelentkezés</a><a href="./">Újrapróbálás</a><a href="https://ask-lena-2-test.zsolt-monika.chatgpt.site/" target="_blank" rel="noopener noreferrer">Megnyitás külön</a></div><details id="settings" hidden><summary>API-kulcs beállítása</summary><small>A saját projektkulcsodat a privát szerver titkosítva tárolja. A kérdés és az előzmény az OpenAI-hoz kerül. A válasz API-egyenleget használ. A mentés nem indít fizetős kérést. A csík az itt mért, becsült felhasználás alapján rövidül. A borostyánszín alacsony keretet jelez.</small><input type="password" id="token" autocomplete="off" placeholder="Projektkulcs" aria-label="Projektkulcs" style="display:block;width:100%;margin:12px 0"><div class="row"><button id="save">Mentés</button><button id="remove">Kulcs törlése</button></div><small id="result" role="status"></small></details><article aria-label="Beszélgetési előzmények"></article><div id="composer"><div id="latest" role="status" hidden><div id="currentQuestion"></div><strong>Léna</strong><span></span></div><div class="row"><button id="speak" hidden>Felolvasás</button><button id="clear" hidden>Új beszélgetés</button></div><form>
 <div class="voiceField"><textarea id="draft" rows="2" placeholder="Szia! Miben segíthetek?" aria-label="Saját kérdés"></textarea>
 <button id="mic" type="button" aria-label="Diktálás magyarul" aria-pressed="false" title="Diktálás magyarul" hidden>
@@ -259,6 +265,7 @@ function wantsIntroduction(q){
  .replace(/^(?:(?:szia(?:sztok)?|hello|udv|kedves|rebel|lena|kerlek|legyszi|mondd el|es|te|ti) )+/,'')
  .replace(/(?: (?:lena|kerlek|legyszi|koszi))+$/,'');
  return [
+ /^(?:meet lill?i|meet the rebels|lill?i|ki az a lill?i|(?:kik|kicsodak) (?:a )?rebelek)$/,
  /^(?:miben|hogyan|mivel|miket|mit|mi mindent|mit mindent|milyen (?:szakteruleteken|teruleteken|temakban|ugyekben|kerdesekben)) (?:tudsz|tudtok|tudnal|tudnatok|vagy kepes|vagytok kepesek)(?: (?:nekem|nekunk|meg|pontosan|mindennap|altalaban|segiteni|nyujtani|csinalni|a sho ban))*$/,
  /^(?:ki vagy(?: te)?|kik vagytok(?: ti)?|ki (?:(?:az a|az|a) )?(?:lilli|lili|lena)(?: (?:es|meg) lilli)?|mit csinal (?:a )?lill?i|mire (?:vagy kepes|vagytok kepesek|vagy jo|vagytok jok)|miben segithet(?:sz|tek)|miben tudnal a segitsegemre lenni|miben lehetsz a segitsegemre|mit tudhatok rolad|mit kell tudni rolatok|mire vagy kepes pontosan|miben segitesz)$/,
  /^(?:mutatkozz(?:atok)? be|be tud(?:sz|tok) mutatkozni|mutasd be (?:magad|magatokat|lillit|a csapatot)|meselj (?:magadrol|magatokrol|lillirol)|bemutatkozas)(?: (?:nekem|nekunk|roviden|reszletesen))?$/,
@@ -266,41 +273,78 @@ function wantsIntroduction(q){
  ].some(re=>re.test(s));
 }
 const introParts=[
+ 'MEET LILLI.\nEvery Rebel needs a partner in crime.',
+ 'Azt hitted, egyedül is elég voltam?\nNa, akkor most kapaszkodj…',
+ '2026 decemberében új fejezet kezdődik a Rebel Léna világában. Szeretnék bemutatni valakit.',
+ 'Ő Lilli.',
+ 'Kíváncsi. Analitikus. Precíz. És legalább annyira maximalista, mint én.',
+ 'Ő az, aki szeret a dolgok mélyére ásni, megkérdőjelezni a nyilvánvalót, összehasonlítani az információkat és utánajárni annak, ami mások figyelmét elkerüli.',
+ 'Én hozom a személyiséget. Ő hozza a második nézőpontot. A maximalizmus közös. 😉',
  'LÉNA & LILLI\nOne Intelligence. Two Minds. 12 Personalities.',
  'Új korszak. Új karakterek. Még több intelligencia.',
- '2026 decemberétől új fejezet kezdődik a Rebel Léna világában. Bemutatom új asszisztensemet, Lillit. Az ő szakterülete a háttérkutatás, a források összehasonlítása és az információk ellenőrzése.',
- 'Nem egyszerűen válaszolni szeretnénk, hanem valódi megoldásokat találni. Kérdezz bátran a saját szavaiddal, a karaktert a témához választom.',
+ 'Ismerjétek meg a megújult Rebel csapatot!',
  '01 · Rebel Luxury\nÁltalános asszisztencia, stratégia, mindennapi ügyek',
- '02 · Rebel Medical – MD\nEgészségügyi kérdések, orvosi leletek értelmezése',
- '03 · Rebel Health & Fitness\nEdzés, aktivitás, alvás, táplálkozás, életmód',
+ '02 · Rebel Medical – MD\nEgészségügy, orvostudomány, leletelemzés',
+ '03 · Rebel Health & Fitness\nEdzés, aktivitás, táplálkozás, életmód',
  '04 · Rebel Justice\nJog, jogszabályok, szerződések',
  '05 · Rebel Explorer\nUtazás, turizmus, kirándulás',
  '06 · Rebel Chef\nGasztronómia, receptek, főzés',
  '07 · Rebel Guard\nCsaládbiztonság, Family Guard',
- '08 · Rebel Capital\nPénzügyek, befektetések, üzleti stratégia',
+ '08 · Rebel Capital\nPénzügy, befektetések, üzleti stratégia',
  '09 · Rebel Intelligence\nIT, technológia, tudomány, információelemzés',
  '10 · Rebel Icon\nDivat, stílus, kultúra, szórakozás',
  '11 · Rebel Accounting Expert\nKönyvelés, számvitel, adózás',
- '12 · Rebel Seasonal\nÜnnepek és különleges alkalmak',
- 'Tizenegy specializáció. Tizenkét karakter. Két asszisztens. Egy közös küldetésünk van, hogy a technológia egyszerűbbé tegye az életeteket.',
+ '12 · Rebel Seasonal\nSzezonális karakter, ünnepek és különleges alkalmak',
+ 'Tizenegy specializáció.\nTizenkét karakter.\nKét intelligens asszisztens.\nEgy közös küldetés.',
+ 'Hogy egyszerűbbé, okosabbá és egy kicsit izgalmasabbá tegyük az életeteket.',
  'Több tudás. Kevesebb találgatás. Nulla unalom.',
- 'Mi már készen állunk. 😎',
+ 'Mi már készen állunk. És Ti? 😎',
  'WELCOME TO THE NEXT LEVEL.'
 ];
+function openLilliPortrait(){
+ if(document.getElementById('lilliPortrait'))return;
+ const view=document.createElement('dialog'),image=new Image(),close=document.createElement('button');
+ view.id='lilliPortrait';view.setAttribute('aria-label','Rebel Léna Capital és Lilli');
+ close.type='button';close.textContent='×';close.setAttribute('aria-label','Vissza a bemutatkozáshoz');
+ image.alt='Rebel Léna Capital és Lilli';
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ let closing=false;
+ function finish(){
+  if(closing)return;
+  closing=true;
+  const done=()=>{view.close();view.remove()};
+  if(reduced||!view.animate)done();
+  else view.animate([{opacity:1},{opacity:0}],{duration:260,fill:'forwards'}).finished.then(done,done);
+ }
+ view.onclick=finish;
+ view.oncancel=e=>{e.preventDefault();finish()};
+ image.onerror=()=>{image.replaceWith('A kép most nem tölthető be. Koppints a visszatéréshez.')};
+ image.onload=()=>{if(!reduced&&image.animate)image.animate([{opacity:0},{opacity:1}],{duration:380})};
+ view.append(image,close);document.body.append(view);view.showModal();
+ image.src='rebel-capital-lilli.webp';
+}
 function renderIntroduction(host){
  host.replaceChildren();
  for(const part of introParts){
   const line=document.createElement('span');
   line.style.display='block';line.style.marginBottom='0.85em';
-  if(part.includes('\n')){
+  if(part===introParts[0]){
+   const meet=document.createElement('button');
+   meet.type='button';meet.className='introPlay';meet.textContent='MEET LILLI.';
+   meet.setAttribute('aria-haspopup','dialog');meet.onclick=openLilliPortrait;
+   line.append(meet,part.split('\n')[1]);line.style.textAlign='center';
+  }else if(/^\d\d · Rebel |^LÉNA & LILLI/.test(part)){
    const [heading,body]=part.split('\n'),title=document.createElement('strong');
    title.textContent=heading;line.append(title,body);
-  }else line.textContent=part;
+  }else{
+   line.textContent=part;
+   if(/^(Ő Lilli\.|WELCOME|Több tudás|Új korszak|Azt hitted)/.test(part))line.style.fontWeight='700';
+  }
   host.append(line);
  }
  const play=document.createElement('button');
  play.type='button';play.className='introPlay';
- play.textContent='▶ Ismerj meg minket – LÉNA & LILLI';
+ play.textContent='▶ MEET THE REBELS';
  play.onclick=startGallery;host.append(play);
 }
 form.onsubmit=async e=>{
