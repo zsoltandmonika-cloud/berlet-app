@@ -1,11 +1,11 @@
 {
   "schema": "sh9.bkk.feed-manifest/1",
   "filename": "bkk-selected-routes-v1106.json",
-  "sha256": "3ffb65e21eddaec77119acfea799c831316c02855ea80a2dd3044e5f99a68581",
-  "sourceSha256": "806297a3a4a4d8c31b1e8f09f7d0d7d120a042db42dab602482c5f5754a636f4",
+  "sha256": "63f42a5d9a47a77c811d628550ab11c0d1c913d613c2ee62e03e3bdd445434f9",
+  "sourceSha256": "2671c7cab62ac59476a7f462b5a6eee557cd33efc5122fb70a5019635db4b9cc",
   "bytes": 5946171,
   "maxBytes": 9437184,
-  "validatedAt": "2026-12-17T19:45:10.058081Z",
+  "validatedAt": "2026-12-18T00:35:38.035624Z",
   "capacity": {
     "selectedStopTimeRows": 232988,
     "allocatedRows": 400000,
@@ -31,7 +31,7 @@
   "tripCount": 7916,
   "feedStart": "2026-12-16",
   "feedEnd": "2027-02-01",
-  "generatedAt": "2026-12-17T09:49:55Z",
+  "generatedAt": "2026-12-18T00:35:21Z",
   "coverage": "stop-to-stop",
   "live": false
 }
