@@ -19,6 +19,11 @@ jobs:
           grep -Fq "Ask Léna LAB" /tmp/lab.html
           grep -Fq "/functions/v1/sho-lena2-lab" /tmp/lab.html
           echo "PASS: public LAB serves distinct backend route"
+          curl --fail --silent --show-error --location --max-time 25 "$BASE/sh9/ask-lena-lab/photo-test.html" -o /tmp/photo-test.html
+          grep -Fq 'LAB KÉPTESZT' /tmp/photo-test.html
+          grep -Fq 'connect-src https://commons.wikimedia.org;' /tmp/photo-test.html
+          grep -Fq 'canonicalRailPhotoSubject' /tmp/lab.html
+          echo "PASS: public real-photo preview and repaired LAB photo code"
           for file in sh9/shared/golden-taskbar-family-reference-v1.css healthhub/central-vault/config.js; do
             curl --fail --silent --show-error --location --max-time 15 "$BASE/$file" -o /dev/null
             echo "PASS asset: $file"
