@@ -290,6 +290,40 @@ body #latest #replyBody details.reply-section>summary{list-style:none;display:fl
  body.lena-full-answer>#persistentSearchDock #answerActions #answerSources[hidden]{display:none}
  body.lena-full-answer>#persistentSearchDock #draft{height:46px;min-height:46px}
 }
+
+/* Premium answer dock: same light material as the reading surface. */
+@media(max-width:700px) and (orientation:portrait){
+ body.lena-full-answer>#persistentSearchDock{
+  --dock-bg:#f2dce3;--dock-surface:#fff9fa;--dock-line:#cda8b4;--dock-ink:#38262e;--dock-accent:#67394d;--dock-placeholder:#785461;--dock-send:#e8cbd6;
+  background:var(--dock-bg);border-top:1px solid var(--dock-line);color:var(--dock-ink)
+ }
+ body.silver.lena-full-answer>#persistentSearchDock{
+  --dock-bg:#e1e6ee;--dock-surface:#fcfdff;--dock-line:#bac4d3;--dock-ink:#252d3b;--dock-accent:#3e4c63;--dock-placeholder:#526176;--dock-send:#d7e0eb;
+ }
+ body.lena-full-answer>#persistentSearchDock #answerActions button{
+  background:var(--dock-surface);border:1px solid var(--dock-line);color:var(--dock-accent);box-shadow:none;text-shadow:none
+ }
+ body.lena-full-answer>#persistentSearchDock #draft{
+  background:var(--dock-surface);border:1px solid var(--dock-line);color:var(--dock-ink);caret-color:var(--dock-accent);box-shadow:none;text-shadow:none
+ }
+ body.lena-full-answer>#persistentSearchDock #draft::placeholder{color:var(--dock-placeholder);opacity:1}
+ body.lena-full-answer>#persistentSearchDock #draft:focus{outline:1px solid var(--dock-accent)}
+ body.lena-full-answer>#persistentSearchDock #mic{color:var(--dock-accent);background:transparent}
+ body.lena-full-answer>#persistentSearchDock #mic svg{filter:none}
+ body.lena-full-answer>#persistentSearchDock #mic svg rect{fill:currentColor}
+ body.lena-full-answer>#persistentSearchDock #mic svg path{stroke:currentColor}
+ body.lena-full-answer>#persistentSearchDock #mic svg path:last-child{stroke:var(--dock-surface);opacity:.85}
+ body.lena-full-answer>#persistentSearchDock #mic[aria-pressed=true]::before{border-color:var(--dock-accent);background:var(--dock-send);box-shadow:none}
+ body.lena-full-answer>#persistentSearchDock #mic[aria-pressed=true] svg{position:relative;filter:none}
+ body.lena-full-answer>#persistentSearchDock #ask{
+  background:var(--dock-send);border:1px solid var(--dock-line);color:var(--dock-accent);box-shadow:none
+ }
+ body.lena-full-answer>#persistentSearchDock #ask.has-text{box-shadow:0 0 0 1px var(--dock-accent)}
+ body.lena-full-answer>#persistentSearchDock #ask:disabled{opacity:.82;filter:none}
+ body.lena-full-answer>#persistentSearchDock #ask .sendGlyph{transform:translate(3px,3px) scale(.75);stroke-width:1.9}
+ body.lena-full-answer>#persistentSearchDock #msg{color:var(--dock-ink);text-shadow:none}
+ body.lena-full-answer>#persistentSearchDock #answerProgress{background:var(--dock-line)}
+}
 </style><header><a id="homeLink" href="../" aria-label="SHO kezdőlap"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 10 12 3 21 10V21H15V14H9V21H3Z"/></svg></a><strong>Ask Léna 2</strong><span id="mobileTitle" role="heading" aria-level="1"></span><select aria-label="Megjelenés"><option>Mónika</option><option>Zsolt Platinum Silver</option></select></header><main><section><div id="portraits"><img id="portrait"></div><h1 id=titleText></h1></section><section><h2>Beszélgetés</h2><small id="state" role="status">Kapcsolódás…</small><div id="recovery" hidden><a href="../../healthhub/guardian/" id="login" hidden>Family Guard · Bejelentkezés</a><a href="./">Újrapróbálás</a><a href="https://ask-lena-2-test.zsolt-monika.chatgpt.site/" target="_blank" rel="noopener noreferrer">Megnyitás külön</a></div><details id="settings" hidden><summary>API-kulcs beállítása</summary><small>A saját projektkulcsodat a privát szerver titkosítva tárolja. A kérdés és az előzmény az OpenAI-hoz kerül. A válasz API-egyenleget használ. A mentés nem indít fizetős kérést. A csík az itt mért, becsült felhasználás alapján rövidül. A borostyánszín alacsony keretet jelez.</small><input type="password" id="token" autocomplete="off" placeholder="Projektkulcs" aria-label="Projektkulcs" style="display:block;width:100%;margin:12px 0"><div class="row"><button id="save">Mentés</button><button id="remove">Kulcs törlése</button></div><small id="result" role="status"></small></details><article aria-label="Beszélgetési előzmények"></article><div id="composer"><div id="latest" role="region" aria-label="Léna válasza" tabindex="0" hidden><div id="currentQuestion"></div><div class="reply-heading"><strong class="reply-signature">✦ Léna</strong><span id="lilliStamp" hidden></span></div><div id="replyBody"></div></div><div class="row" id="answerActions"><button id="speak" hidden>Felolvasás</button><button id="answerSources" type="button" hidden>Források</button><button id="clear" hidden>Új beszélgetés</button></div><form id="lenaAskForm">
 <div id="persistentSearchDock"><div id="answerProgress" hidden role="status" aria-label="Feldolgozás folyamatban"><i></i></div><div class="voiceField"><textarea form="lenaAskForm" id="draft" rows="2" placeholder="Szia! Miben segíthetek?" aria-label="Saját kérdés"></textarea>
 <button id="mic" form="lenaAskForm" type="button" aria-label="Diktálás magyarul" aria-pressed="false" title="Diktálás magyarul" hidden>
