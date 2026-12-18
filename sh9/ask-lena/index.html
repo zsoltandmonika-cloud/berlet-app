@@ -324,6 +324,53 @@ body #latest #replyBody details.reply-section>summary{list-style:none;display:fl
  body.lena-full-answer>#persistentSearchDock #msg{color:var(--dock-ink);text-shadow:none}
  body.lena-full-answer>#persistentSearchDock #answerProgress{background:var(--dock-line)}
 }
+
+/* Editorial sections: continuous reading, no accordion or verdict tile. */
+#replyBody .reply-verdict{background:none;border:0;border-radius:0;padding:0 0 15px;margin:0;color:var(--reply-ink)}
+#replyBody .reply-verdict .verdict-label{font-size:14px;font-weight:700;letter-spacing:0;margin:0 0 9px}
+#replyBody .reply-verdict p{font-size:1.04em}
+#replyBody section.reply-section{margin:0;padding:15px 3px;border:0;border-top:1px solid var(--reply-line);border-radius:0;background:transparent;overflow:visible}
+#replyBody section.reply-section:nth-child(even){background:var(--reply-surface)}
+#replyBody section.reply-section>.section-title{font-size:1.08em;font-weight:700;margin:0 0 10px;padding:0;color:var(--reply-accent)}
+#replyBody section.reply-section>.section-content{padding:0;min-width:0}
+#replyBody section.reply-section:last-child{padding-bottom:0}
+#replyBody .reply-support:empty{display:none}
+/* Progressive input: keep the original action hit targets. */
+#persistentSearchDock .voiceField #draft{height:46px;min-height:46px;max-height:none;resize:none;overflow-y:hidden;line-height:22px;padding-top:11px;padding-bottom:11px}
+#persistentSearchDock .voiceField #mic,#persistentSearchDock .voiceField #ask{top:auto;bottom:2px;transform:none}
+#persistentSearchDock .voiceField #mic{bottom:2px}
+#persistentSearchDock .voiceField #ask{bottom:3px}
+#idleDrawer,#idleDrawerHandle{display:none}
+@media(max-width:700px) and (orientation:portrait){
+ body>#persistentSearchDock #draft,body.lena-full-answer>#persistentSearchDock #draft{height:46px;min-height:46px;max-height:none}
+ body.lena-mobile-docked:not(.lena-full-answer)>#persistentSearchDock #mic{color:var(--accent)}
+ body.lena-mobile-docked:not(.lena-full-answer)>#persistentSearchDock #mic svg rect{fill:currentColor}
+ body.lena-mobile-docked:not(.lena-full-answer)>#persistentSearchDock #mic svg path{stroke:currentColor}
+ body.lena-mobile-docked:not(.lena-full-answer)>#persistentSearchDock #mic svg path:last-child{stroke:#39202b}
+ body.lena-mobile-docked>#persistentSearchDock #ask .sendGlyph{transform:translate(3px,3px) scale(.75);stroke-width:1.9}
+ body.lena-idle-clean main>section+section{background:none;border:0;box-shadow:none;backdrop-filter:none;padding:0;visibility:hidden;pointer-events:none}
+ body.lena-idle-clean>#persistentSearchDock #idleDrawerHandle:not([hidden]){
+  display:flex;align-items:center;justify-content:center;position:relative;width:100%;height:19px;min-height:19px;margin:0;padding:0;border:0;border-radius:0;background:transparent;color:var(--accent);touch-action:none
+ }
+ #idleDrawerHandle span,#idleDrawerClose span{width:44px;height:4px;border-radius:4px;background:currentColor;opacity:.85}
+ body>#idleDrawer:not([hidden]){
+  display:block;position:fixed;z-index:39;left:6px;right:6px;bottom:calc(var(--lenaKeyboardInset,0px) + var(--lenaDockHeight,68px) + 2px);max-height:min(65dvh,calc(var(--lenaViewportHeight,100dvh) - var(--lenaDockHeight,68px) - 16px));overflow:auto;
+  padding:0 13px 15px;border:1px solid #d5aebc;border-radius:20px;background:linear-gradient(145deg,#fff1f4,#f2dce3);color:#38262e;box-shadow:0 12px 30px #20091460;overscroll-behavior:contain
+ }
+ body.silver>#idleDrawer:not([hidden]){background:linear-gradient(145deg,#f9fafc,#e1e6ee);color:#252d3b;border-color:#bac4d3}
+ #idleDrawerClose{display:flex;align-items:center;justify-content:center;width:100%;height:32px;min-height:32px;border:0;padding:0;background:none;color:inherit;touch-action:none}
+ #idleDrawerContent{display:grid;gap:8px}
+ #idleDrawerContent .row{margin:0}
+ #idleDrawerContent :is(button,a,summary){background:#fff9fa;border:1px solid #cda8b4;color:#67394d;text-shadow:none;box-shadow:none;font-size:13px;border-radius:14px}
+ body.silver #idleDrawerContent :is(button,a,summary){background:#fcfdff;border-color:#bac4d3;color:#3e4c63}
+ #idleDrawerContent summary{padding:10px 12px;cursor:pointer}
+ #idleDrawerContent #go{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:5px 12px}
+ #idleDrawerContent #go img{width:28px;height:28px;object-fit:contain}
+ #idleDrawerContent #note{margin:0;color:inherit;font-size:12px}
+ #idleDrawerContent small{color:inherit;text-shadow:none}
+ #idleDrawerContent textarea,#idleDrawerContent input{background:#fff;color:#38262e}
+ body.lena-full-answer>#idleDrawer,body.lena-full-answer>#persistentSearchDock #idleDrawerHandle{display:none}
+}
 </style><header><a id="homeLink" href="../" aria-label="SHO kezdőlap"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 10 12 3 21 10V21H15V14H9V21H3Z"/></svg></a><strong>Ask Léna 2</strong><span id="mobileTitle" role="heading" aria-level="1"></span><select aria-label="Megjelenés"><option>Mónika</option><option>Zsolt Platinum Silver</option></select></header><main><section><div id="portraits"><img id="portrait"></div><h1 id=titleText></h1></section><section><h2>Beszélgetés</h2><small id="state" role="status">Kapcsolódás…</small><div id="recovery" hidden><a href="../../healthhub/guardian/" id="login" hidden>Family Guard · Bejelentkezés</a><a href="./">Újrapróbálás</a><a href="https://ask-lena-2-test.zsolt-monika.chatgpt.site/" target="_blank" rel="noopener noreferrer">Megnyitás külön</a></div><details id="settings" hidden><summary>API-kulcs beállítása</summary><small>A saját projektkulcsodat a privát szerver titkosítva tárolja. A kérdés és az előzmény az OpenAI-hoz kerül. A válasz API-egyenleget használ. A mentés nem indít fizetős kérést. A csík az itt mért, becsült felhasználás alapján rövidül. A borostyánszín alacsony keretet jelez.</small><input type="password" id="token" autocomplete="off" placeholder="Projektkulcs" aria-label="Projektkulcs" style="display:block;width:100%;margin:12px 0"><div class="row"><button id="save">Mentés</button><button id="remove">Kulcs törlése</button></div><small id="result" role="status"></small></details><article aria-label="Beszélgetési előzmények"></article><div id="composer"><div id="latest" role="region" aria-label="Léna válasza" tabindex="0" hidden><div id="currentQuestion"></div><div class="reply-heading"><strong class="reply-signature">✦ Léna</strong><span id="lilliStamp" hidden></span></div><div id="replyBody"></div></div><div class="row" id="answerActions"><button id="speak" hidden>Felolvasás</button><button id="answerSources" type="button" hidden>Források</button><button id="clear" hidden>Új beszélgetés</button></div><form id="lenaAskForm">
 <div id="persistentSearchDock"><div id="answerProgress" hidden role="status" aria-label="Feldolgozás folyamatban"><i></i></div><div class="voiceField"><textarea form="lenaAskForm" id="draft" rows="2" placeholder="Szia! Miben segíthetek?" aria-label="Saját kérdés"></textarea>
 <button id="mic" form="lenaAskForm" type="button" aria-label="Diktálás magyarul" aria-pressed="false" title="Diktálás magyarul" hidden>
@@ -332,9 +379,9 @@ body #latest #replyBody details.reply-section>summary{list-style:none;display:fl
 <rect x="8" y="1.5" width="8" height="13" rx="4" fill="url(#roseMic)"/>
 <path d="M5 10.5a7 7 0 0 0 14 0M12 18v4M8.8 22h6.4" stroke="url(#roseMic)" stroke-width="1.8" fill="none" stroke-linecap="round"/>
 <path d="M8.3 6h2.3m-2.3 3h2.3M16 6h-2.4M16 9h-2.4" stroke="#743f3c" opacity=".65" stroke-width=".9"/></svg></button><button id="ask" form="lenaAskForm" type="submit" disabled aria-label="Kérdezd Lénát" title="Kérdezd Lénát">
-<svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path class="sendGlyph" d="M12 19V5M6.5 10.5 12 5l5.5 5.5"/><rect class="stopGlyph" x="7" y="7" width="10" height="10" rx="1.5" fill="currentColor" stroke="none"/></svg></button></div></div><div class="row"><button id="lenaDemoIntro" class="intro-all-in-one" type="button" aria-haspopup="dialog">Léna 2 Intro</button></div></form><small id="msg" role="status"></small><a id="go" target="_blank" rel="noopener noreferrer" aria-label="Chat GPT Classic megnyitása"><img class="chatgpt-classic-logo" src="./chatgpt-classic-rosegold.svg?v=1" alt="" aria-hidden="true"><span>Chat GPT Classic</span></a>
+<svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path class="sendGlyph" d="M12 19V5M6.5 10.5 12 5l5.5 5.5"/><rect class="stopGlyph" x="7" y="7" width="10" height="10" rx="1.5" fill="currentColor" stroke="none"/></svg></button></div><button id="idleDrawerHandle" type="button" aria-label="További lehetőségek" aria-controls="idleDrawer" aria-expanded="false" hidden><span aria-hidden="true"></span></button></div><div class="row"><button id="lenaDemoIntro" class="intro-all-in-one" type="button" aria-haspopup="dialog">Léna 2 Intro</button></div></form><small id="msg" role="status"></small><a id="go" target="_blank" rel="noopener noreferrer" aria-label="Chat GPT Classic megnyitása"><img class="chatgpt-classic-logo" src="./chatgpt-classic-rosegold.svg?v=1" alt="" aria-hidden="true"><span>Chat GPT Classic</span></a>
 <small id="note" role="status">Az összefoglalót a vágólapra másolom. A megnyíló ChatGPT-projektben illeszd be, majd indítsd el a hangmódot.</small>
-<details id="panel"><summary>Átadás ellenőrzése és szerkesztése</summary><textarea id="brief" rows="6" aria-label="Átadás"></textarea><button type="button" id="copy">Másolás</button></details><div class="row demoRow"><button id="lenaDemo" type="button" aria-haspopup="dialog">Léna 2 Demo – Short Version</button><button id="lenaDemoLong" type="button" aria-haspopup="dialog">Léna 2 Demo – Long Version</button></div></div></section></main><div id="usage" hidden role="meter" aria-label="Becsült fennmaradó keret" aria-valuemin="0" aria-valuemax="100"><i></i></div><script src="../../healthhub/central-vault/config.js?v=972-family-publishable"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.2/dist/umd/supabase.min.js"></script><script>const pics={};const rules={accounting:/\bafa\b|konyvel|szamvitel|kontir|adozas|adobevallas|adokotelez|adoalap|fokonyv|merleg|eredmenykimutatas|idoszaki zaras|evvegi zaras|beszamolo|ertekcsokken|elhatárol|elhatarol|devizas szaml|arfolyamkulonb|forditott ado|ingatlan.*szamvit|\btao\b|\bhipa\b|\bifrs\b|\bnav\b|szamlatukor/,fitness:/kaloria|edzes|feherje|fitnes|tapanyag/,medical:/orvos|beteg|tunet|laz|gyogyszer/,explorer:/utaz|kirandul|nyaral|uti cel|latnival|repulo/,justice:/jog|szerzodes|ugyved|behajtas|koveteles|fizetesi felszol|fizetesi meghagy|elmaradt fizetes|elmaradt ber|elmaradt munkaber|ki nem fizet|nem fizet|fizetes elmarad|tartozas|kesedelmi kamat|munkaber|felmondas|karig[ée]ny/,guard:/vedelem|biztonsag|orzes/,capital:/penzugy|befektet|reszveny|tozsde/,intelligence:/felderit|hirszerez|hirszerz|informacioelemz/,icon:/stilus|divat|oltoz/,chef:/fozz|fozes|recept|kolbasz|csili|vacsora/,luxury:/luxus|premium|exkluziv/};let current='luxury';const label=k=>k==='accounting'?'Accounting Expert':k==='fitness'?'Health-Fitness':k==='justice'?'Justice, Legal Adviser':k[0].toUpperCase()+k.slice(1);let sequence=0;
+<details id="panel"><summary>Átadás ellenőrzése és szerkesztése</summary><textarea id="brief" rows="6" aria-label="Átadás"></textarea><button type="button" id="copy">Másolás</button></details><div class="row demoRow"><button id="lenaDemo" type="button" aria-haspopup="dialog">Léna 2 Demo – Short Version</button><button id="lenaDemoLong" type="button" aria-haspopup="dialog">Léna 2 Demo – Long Version</button></div></div></section></main><div id="idleDrawer" hidden role="region" aria-label="További lehetőségek"><button id="idleDrawerClose" type="button" aria-label="Panel bezárása"><span aria-hidden="true"></span></button><div id="idleDrawerContent"></div></div><div id="usage" hidden role="meter" aria-label="Becsült fennmaradó keret" aria-valuemin="0" aria-valuemax="100"><i></i></div><script src="../../healthhub/central-vault/config.js?v=972-family-publishable"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.2/dist/umd/supabase.min.js"></script><script>const pics={};const rules={accounting:/\bafa\b|konyvel|szamvitel|kontir|adozas|adobevallas|adokotelez|adoalap|fokonyv|merleg|eredmenykimutatas|idoszaki zaras|evvegi zaras|beszamolo|ertekcsokken|elhatárol|elhatarol|devizas szaml|arfolyamkulonb|forditott ado|ingatlan.*szamvit|\btao\b|\bhipa\b|\bifrs\b|\bnav\b|szamlatukor/,fitness:/kaloria|edzes|feherje|fitnes|tapanyag/,medical:/orvos|beteg|tunet|laz|gyogyszer/,explorer:/utaz|kirandul|nyaral|uti cel|latnival|repulo/,justice:/jog|szerzodes|ugyved|behajtas|koveteles|fizetesi felszol|fizetesi meghagy|elmaradt fizetes|elmaradt ber|elmaradt munkaber|ki nem fizet|nem fizet|fizetes elmarad|tartozas|kesedelmi kamat|munkaber|felmondas|karig[ée]ny/,guard:/vedelem|biztonsag|orzes/,capital:/penzugy|befektet|reszveny|tozsde/,intelligence:/felderit|hirszerez|hirszerz|informacioelemz/,icon:/stilus|divat|oltoz/,chef:/fozz|fozes|recept|kolbasz|csili|vacsora/,luxury:/luxus|premium|exkluziv/};let current='luxury';const label=k=>k==='accounting'?'Accounting Expert':k==='fitness'?'Health-Fitness':k==='justice'?'Justice, Legal Adviser':k[0].toUpperCase()+k.slice(1);let sequence=0;
 // Seasonal visual only; keep original Luxury portrait and topic state intact.
 const christmasPortrait='rebel-lena-christmas-2026.webp';
 const accountingPortrait='rebel-lena-accounting-expert.webp';
@@ -421,6 +468,7 @@ function syncSendButton(){
  btn.title=busy?'Keresés megszakítása':'Kérdezd Lénát';
  form.setAttribute('aria-busy',String(busy));
  $('answerProgress').hidden=!busy;
+ syncIdleDrawer();resizeDraft();
 }
 function usage(d){
  const meter=$('usage');
@@ -476,7 +524,7 @@ async function initLena(){
  if(d.pics){Object.assign(pics,d.pics);show(current)}
  status(d);
  $('login').hidden=!d.login;
- $('recovery').hidden=typeof d.ready==='boolean';
+ $('recovery').hidden=typeof d.ready==='boolean';syncIdleDrawer();
  }catch{status({});$('recovery').hidden=false}
 }
 initLena();
@@ -509,6 +557,49 @@ function answerCue(){
 
 const mobileReply=matchMedia('(max-width:700px) and (orientation:portrait)');
 const searchDock=$('persistentSearchDock');
+const idleDrawer=$('idleDrawer'),idleHandle=$('idleDrawerHandle'),idleContent=$('idleDrawerContent');
+const extras=[$('lenaDemoIntro').parentNode,$('go'),$('note'),$('panel'),$('lenaDemo').parentNode,$('settings')];
+const extraHomes=extras.map(node=>{const mark=document.createComment('idle-panel-home');node.before(mark);return {node,mark}});
+let drawerOpen=false;
+function setIdleDrawer(open){
+ drawerOpen=!!open&&mobileReply.matches&&ready&&$('latest').hidden&&$('recovery').hidden&&!busy;
+ idleDrawer.hidden=!drawerOpen;idleHandle.setAttribute('aria-expanded',String(drawerOpen));
+}
+function syncIdleDrawer(){
+ const idle=mobileReply.matches&&ready&&$('latest').hidden&&$('recovery').hidden;
+ for(const {node,mark} of extraHomes){
+  const move=mobileReply.matches&&(node!==$('settings')||ready);
+  if(move&&node.parentNode!==idleContent)idleContent.append(node);
+  else if(!move&&node.parentNode===idleContent)mark.after(node);
+ }
+ document.body.classList.toggle('lena-idle-clean',idle);
+ idleHandle.hidden=!idle||busy;
+ if(!idle||busy)setIdleDrawer(false);
+}
+function inputHeight(scrollHeight,lineHeight,viewport){
+ const cap=Math.max(46,Math.min(156,Math.floor(viewport*.36),Math.ceil(lineHeight*6+24)));
+ return {height:Math.min(cap,Math.max(46,scrollHeight+2)),overflow:scrollHeight+2>cap};
+}
+function resizeDraft(){
+ if(!draft.getClientRects().length)return;
+ const line=parseFloat(getComputedStyle(draft).lineHeight)||22;
+ draft.style.height='auto';
+ const size=inputHeight(draft.value?draft.scrollHeight:44,line,window.visualViewport?.height||window.innerHeight);
+ draft.style.height=size.height+'px';draft.style.overflowY=size.overflow?'auto':'hidden';
+}
+let lastDrawerSwipe=0;
+function bindDrawerGesture(el,upOpens){
+ let start=null;
+ el.addEventListener('pointerdown',e=>{if(!e.isPrimary||e.button!==0)return;start=e.clientY;el.setPointerCapture?.(e.pointerId)});
+ el.addEventListener('pointercancel',()=>{start=null});
+ el.addEventListener('pointerup',e=>{if(start===null)return;const delta=e.clientY-start;start=null;if(Math.abs(delta)>16){lastDrawerSwipe=Date.now();setIdleDrawer(upOpens&&delta<0)}});
+}
+idleHandle.addEventListener('click',()=>{if(Date.now()-lastDrawerSwipe>350)setIdleDrawer(!drawerOpen)});
+$('idleDrawerClose').addEventListener('click',()=>{if(Date.now()-lastDrawerSwipe>350)setIdleDrawer(false)});
+bindDrawerGesture(idleHandle,true);bindDrawerGesture($('idleDrawerClose'),false);
+draft.addEventListener('focus',()=>setIdleDrawer(false));
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&drawerOpen)setIdleDrawer(false)});
+
 function dockSearch(){
  const mobile=mobileReply.matches,askForm=$('lenaAskForm'),statusLine=$('msg');
  if(mobile){
@@ -519,6 +610,7 @@ function dockSearch(){
   if(statusLine.parentNode===searchDock)askForm.after(statusLine);
  }
  document.body.classList.toggle('lena-mobile-docked',mobile);
+ syncIdleDrawer();resizeDraft();
 }
 
 function syncAnswerView(){
@@ -532,7 +624,7 @@ function syncAnswerView(){
   if(latest.parentNode!==composer)composer.prepend(latest);
  }
  document.body.classList.toggle('lena-full-answer',full);
- measureReply();
+ syncIdleDrawer();resizeDraft();measureReply();
 }
 
 function measureReply(){
@@ -553,8 +645,8 @@ function measureReply(){
 dockSearch();
 if(window.ResizeObserver){const observer=new ResizeObserver(measureReply);observer.observe(searchDock);observer.observe($('latest'));observer.observe(document.querySelector('header'))}
 mobileReply.addEventListener('change',()=>{dockSearch();syncAnswerView()});
-window.addEventListener('resize',measureReply,{passive:true});
-window.visualViewport?.addEventListener('resize',measureReply,{passive:true});
+window.addEventListener('resize',()=>{resizeDraft();measureReply()},{passive:true});
+window.visualViewport?.addEventListener('resize',()=>{resizeDraft();measureReply()},{passive:true});
 window.visualViewport?.addEventListener('scroll',measureReply,{passive:true});
 measureReply();
 function showReply(){
@@ -871,7 +963,7 @@ function sectionedReply(host,offers,subject){
  if(group.nodes.length||group.title)groups.push(group);
  const label=t=>normalizeTopic(t||'').replace(/^[\d.\s]+/,'');
  const isSource=t=>/^(?:🔎\s*)?(?:felhasznalt )?forrasok\b|^hivatkozasok\b|^supporting evidence\b/.test(label(t));
- const isPrice=t=>/ar(?:ak|ertek|ajanlat)|ajanlatok|kereskedok/.test(label(t));
+ const isPrice=t=>/\bar\b|arak|ar[- ]?ertek|arajanlat|ajanlatok|kereskedok/.test(label(t));
  const isVerdict=t=>/^(?:lena velemenye|velemeny|osszefoglalo|rovid valasz|lenyeg|ertekeles|verdict)\b/.test(label(t));
  const substantive=n=>n.nodeType===1&&!['HR'].includes(n.tagName)&&(n.textContent.trim()||n.querySelector('img,table,.reply-chart,.reply-kpis,.reply-photo-pending'));
  // Preserve the actual answer, including a leading title when the model emits one.
@@ -886,9 +978,9 @@ function sectionedReply(host,offers,subject){
  const sectionRoot=replyNode('div');sectionRoot.className='reply-support';
  function section(title,content,isSources=false){
   if(!content.length||!content.some(substantive))return null;
-  const details=replyNode('details');details.className='reply-section';
+  const details=replyNode('section');details.className='reply-section';
   if(isSources){details.id='replySourceSection'}
-  const summary=replyNode('summary',title||'További információk'),inside=replyNode('div');inside.className='section-content';
+  const summary=replyNode('h3',title||'További információk'),inside=replyNode('div');summary.className='section-title';inside.className='section-content';
   inside.append(...content);details.append(summary,inside);sectionRoot.append(details);return details;
  }
  const shopping=replyNode('div');
@@ -915,7 +1007,7 @@ function sectionedReply(host,offers,subject){
  if(sectionRoot.children.length)host.append(sectionRoot);
  // Failed image searches must not leave an empty or misleading accordion.
  function prune(){
-  for(const d of sectionRoot.querySelectorAll('details.reply-section')){
+  for(const d of sectionRoot.querySelectorAll('section.reply-section')){
    const content=d.querySelector('.section-content');
    const children=[...content.children];
    const pendingOnly=children.length>0&&children.every(n=>n.matches('.reply-photo-pending'));
@@ -1001,7 +1093,7 @@ form.onsubmit=async e=>{
  finally{finishSearch(search)}
 };
 draft.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();form.requestSubmit()}};
-$('answerSources').onclick=()=>{const section=$('replySourceSection');if(section){section.open=true;section.scrollIntoView({block:'start',behavior:'smooth'})}};
+$('answerSources').onclick=()=>{const section=$('replySourceSection');if(section){section.scrollIntoView({block:'start',behavior:'smooth'})}};
 $('clear').onclick=()=>{cancelReplyPhoto();$('replyBody').replaceChildren();window.speechSynthesis?.cancel();turns.length=0;log.replaceChildren();edited=false;draft.value='';refresh();show('luxury');$('latest').hidden=$('speak').hidden=$('clear').hidden=true;$('currentQuestion').textContent='';msg('');$('lilliStamp').hidden=true;$('answerSources').hidden=true;syncAnswerView();if(mobileReply.matches)window.scrollTo(0,0)};
 $('speak').onclick=()=>{
  if(speechSynthesis.speaking){speechSynthesis.cancel();return}
