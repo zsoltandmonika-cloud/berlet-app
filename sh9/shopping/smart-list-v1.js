@@ -651,7 +651,7 @@ d.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('qtyOverlay').hidden)cl
 
 $('navList').onclick=()=>{switchSmartView('shopping');w.scrollTo({top:0,behavior:'smooth'})};
 function syncLenaLink(){
- $('navAsk').href='../ask-lena/?v=9#'+(who()==='monika'?'m':'z');
+ $('navAsk').href='../ask-lena/?v=10#'+(who()==='monika'?'m':'z');
 }
 syncLenaLink();
 $('navAsk').addEventListener('click',syncLenaLink);
