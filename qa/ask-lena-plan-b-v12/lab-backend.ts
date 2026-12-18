@@ -260,7 +260,7 @@ async function handler(req:Request){
  const secret=row.credential;
  if(!Number.isSafeInteger(Number(spent))||Number(spent)<0||Number(spent)>=4500000000)return state('LAB: a nyilvántartott API-keret nem elegendő vagy nem ellenőrizhető.');
  // Persistent atomic one-shot slot, shared across every worker/profile.
- const claim=await fetch(base+'/rest/v1/sho_lena2_lab_runs',{method:'POST',headers:{apikey:service,Authorization:'Bearer '+service,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({slot:'rail-pilot-1'}),signal:AbortSignal.timeout(6000)});
+ const claim=await fetch(base+'/rest/v1/sho_lena2_lab_runs',{method:'POST',headers:{apikey:service,Authorization:'Bearer '+service,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({slot:'rail-pilot-2'}),signal:AbortSignal.timeout(6000)});
  if(claim.status===409)return state('LAB: az egyszeri élő tesztkeret már felhasználásra került.');
  if(!claim.ok)return state('LAB: a tesztkeret nem ellenőrizhető. Nem indult API-hívás.');
 
