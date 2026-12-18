@@ -585,11 +585,13 @@ function startLenaIntro(){
  async function waitForPlayable(film){
   if(film.readyState>=2)return;
   await new Promise((resolve,reject)=>{
-   const ok=()=>{clearTimeout(timer);resolve()};
-   const bad=()=>{clearTimeout(timer);reject(new Error('A Short Pro videó nem tölthető be.'))};
+   let waitTimer;
+   const cleanup=()=>clearTimeout(waitTimer);
+   const ok=()=>{cleanup();resolve()};
+   const bad=()=>{cleanup();reject(new Error('A Short Pro videó nem tölthető be.'))};
    film.addEventListener('canplay',ok,{once:true,signal});
    film.addEventListener('error',bad,{once:true,signal});
-   timer=setTimeout(()=>reject(new Error('A Short Pro videó betöltése túl sokáig tart.')),18000);
+   waitTimer=setTimeout(()=>reject(new Error('A Short Pro videó betöltése túl sokáig tart.')),18000);
   });
  }
  async function beginCrossfade(){
