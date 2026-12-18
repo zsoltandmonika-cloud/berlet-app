@@ -521,45 +521,63 @@ function startLenaIntro(){
  if(busy||recognizer||$('gallery'))return;
  window.speechSynthesis?.cancel();
  unlockSound();
+ const order='christmas luxury chef explorer icon fitness medical justice guard capital intelligence accounting'.split(' ');
+ const slideSeconds=4;
+ const musicCut=Math.max(0,55-order.length*slideSeconds);
+ function fitMusic(buffer){
+  if(!musicCut||buffer.duration<55||!audioCtx)return buffer;
+  const rate=buffer.sampleRate,cut=Math.round(musicCut*rate),at=Math.round(32*rate),blend=Math.round(.18*rate);
+  if(at+cut+blend>=buffer.length)return buffer;
+  const out=audioCtx.createBuffer(buffer.numberOfChannels,buffer.length-cut,rate);
+  for(let ch=0;ch<buffer.numberOfChannels;ch++){
+   const src=buffer.getChannelData(ch),dst=out.getChannelData(ch);
+   dst.set(src.subarray(0,at));
+   for(let j=0;j<blend;j++){const t=j/Math.max(1,blend-1);dst[at+j]=src[at+j]*(1-t)+src[at+cut+j]*t;}
+   dst.set(src.subarray(at+cut+blend),at+blend);
+  }
+  return out;
+ }
  const layer=document.createElement('dialog'),caption=document.createElement('span');
- const longFilm=document.createElement('video'),shortScene=document.createElement('div');
- const shortBg=document.createElement('video'),shortFg=document.createElement('video');
+ const longFilm=document.createElement('video'),shortScene=document.createElement('div'),shortFilm=document.createElement('video');
  const ctrl=new AbortController(),{signal}=ctrl;
  const overflow=document.documentElement.style.overflow;
- let timer,closed=false,needsTap=false,transitionStarted=false,transitionWaiting=false;
- let longGain=null,shortGain=null,longSource=null,shortSource=null,audioReady=false;
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const crossfadeSeconds=5;
+ let timer,closed=false,needsTap=false,transitionWaiting=false,transitionStarted=false;
+ let slides=[],previous=null,movieUrl=null,musicSource=null,musicGain=null,longSource=null,longGain=null,shortSource=null,shortGain=null,epoch=0;
+ const clock=()=>musicSource&&audioCtx?.state==='running'?audioCtx.currentTime:performance.now()/1000;
  longFilm.className='intro-long-film';
  shortScene.className='intro-short-scene';
- shortBg.className='intro-short-bg';
- shortFg.className='intro-short-fg';
  caption.className='intro-caption';
- for(const film of [longFilm,shortBg,shortFg]){
-  film.playsInline=true;film.preload='auto';film.autoplay=false;
-  film.crossOrigin='anonymous';film.setAttribute('playsinline','');
-  film.setAttribute('webkit-playsinline','');
- }
- longFilm.muted=false;shortBg.muted=true;shortFg.muted=false;
- shortScene.append(shortBg,shortFg);
+ longFilm.playsInline=true;longFilm.preload='auto';longFilm.autoplay=false;longFilm.muted=false;
+ longFilm.crossOrigin='anonymous';
+ longFilm.setAttribute('playsinline','');longFilm.setAttribute('webkit-playsinline','');
+ shortFilm.playsInline=true;shortFilm.preload='auto';shortFilm.autoplay=false;shortFilm.muted=false;
+ shortFilm.setAttribute('playsinline','');shortFilm.setAttribute('webkit-playsinline','');
+ shortScene.append(shortFilm);
  layer.id='gallery';
  layer.setAttribute('aria-label','Rebel Léna & Lilli – Léna 2 Intro');
  caption.textContent='REBEL LÉNA & LILLI · LÉNA 2 INTRO · betöltés…';
  layer.append(caption,longFilm,shortScene);document.body.append(layer);
  document.documentElement.style.overflow='hidden';layer.showModal();
+
  function finish(){
-  if(closed)return;closed=true;ctrl.abort();clearTimeout(timer);
-  for(const film of [longFilm,shortBg,shortFg]){film.pause();film.removeAttribute('src');film.load()}
-  try{longSource?.disconnect();shortSource?.disconnect();longGain?.disconnect();shortGain?.disconnect()}catch{}
+  if(closed)return;
+  closed=true;ctrl.abort();clearTimeout(timer);
+  for(const film of [longFilm,shortFilm]){film.pause();film.removeAttribute('src');film.load()}
+  try{musicSource?.stop()}catch{}
+  for(const node of [longSource,shortSource,musicGain,longGain,shortGain]){try{node?.disconnect()}catch{}}
+  if(movieUrl)URL.revokeObjectURL(movieUrl);
   document.documentElement.style.overflow=overflow;
   const remove=()=>{layer.close();layer.remove()};
-  if(document.hidden)remove();
-  else layer.animate([{opacity:1},{opacity:0}],{duration:280,fill:'forwards'}).finished.then(remove,remove);
+  if(document.hidden||reduced)remove();
+  else layer.animate([{opacity:1},{opacity:0}],{duration:320,fill:'forwards'}).finished.then(remove,remove);
  }
  async function resumePlayback(){
   needsTap=false;caption.hidden=true;
   try{
    if(transitionWaiting){await beginCrossfade();return}
-   if(transitionStarted){await Promise.all([longFilm.play(),shortBg.play(),shortFg.play()]);return}
+   if(transitionStarted){await shortFilm.play();return}
    await longFilm.play();
   }catch{needsTap=true;caption.hidden=false;caption.textContent='Koppints a videóra a lejátszáshoz.'}
  }
@@ -567,94 +585,156 @@ function startLenaIntro(){
  layer.oncancel=e=>{e.preventDefault();finish()};
  window.addEventListener('pagehide',finish,{signal});
  document.addEventListener('visibilitychange',()=>{if(document.hidden)finish()},{signal});
- function setupAudio(){
-  try{
-   const Audio=window.AudioContext||window.webkitAudioContext;
-   if(!Audio)return false;
-   audioCtx??=new Audio();
-   longSource=audioCtx.createMediaElementSource(longFilm);
-   shortSource=audioCtx.createMediaElementSource(shortFg);
-   longGain=audioCtx.createGain();shortGain=audioCtx.createGain();
-   longGain.gain.value=1;shortGain.gain.value=0;
-   longSource.connect(longGain);longGain.connect(audioCtx.destination);
-   shortSource.connect(shortGain);shortGain.connect(audioCtx.destination);
-   audioCtx.resume().catch(()=>{});
-   audioReady=true;return true;
-  }catch{return false}
+
+ function preload(key){
+  const img=new Image();
+  img.alt=key==='christmas'?'Léna – Rebel Christmas Edition 2026':'Léna – Rebel '+label(key);
+  img.src=key==='christmas'?christmasPortrait:key==='accounting'?accountingPortrait:'data:image/webp;base64,'+pics[key];
+  return img.decode().then(()=>img);
  }
+ function setupLongAudio(){
+  try{
+   if(!audioCtx)return;
+   longSource=audioCtx.createMediaElementSource(longFilm);
+   longGain=audioCtx.createGain();longGain.gain.value=1;
+   longSource.connect(longGain);longGain.connect(audioCtx.destination);
+  }catch{longSource=null;longGain=null}
+ }
+ function setupShortAudio(){
+  try{
+   if(!audioCtx)return;
+   shortSource=audioCtx.createMediaElementSource(shortFilm);
+   shortGain=audioCtx.createGain();shortGain.gain.value=1;
+   shortSource.connect(shortGain);shortGain.connect(audioCtx.destination);
+  }catch{shortSource=null;shortGain=null}
+ }
+ const shortAssets=(async()=>{
+  const moviePromise=request('/movie',{signal}).then(async res=>{
+   if(!res.ok||!res.headers.get('content-type')?.startsWith('video/mp4'))throw new Error('A Short Version videója nem érhető el.');
+   return res.blob();
+  });
+  const musicPromise=request('/music',{signal}).then(async res=>{
+   if(!res.ok||!res.headers.get('content-type')?.startsWith('audio/mpeg')||!audioCtx)return null;
+   return audioCtx.decodeAudioData(await res.arrayBuffer());
+  }).catch(()=>null);
+  const [images,buffer,blob]=await Promise.all([Promise.all(order.map(preload)),musicPromise,moviePromise]);
+  return {images,buffer,blob};
+ })();
+
  async function waitForPlayable(film){
   if(film.readyState>=2)return;
   await new Promise((resolve,reject)=>{
-   let waitTimer;
-   const cleanup=()=>clearTimeout(waitTimer);
-   const ok=()=>{cleanup();resolve()};
-   const bad=()=>{cleanup();reject(new Error('A Short Pro videó nem tölthető be.'))};
-   film.addEventListener('canplay',ok,{once:true,signal});
+   const done=()=>{cleanup();resolve()};
+   const bad=()=>{cleanup();reject(new Error('A videó nem tölthető be ezen az eszközön.'))};
+   const cleanup=()=>{film.removeEventListener('canplay',done);film.removeEventListener('error',bad);signal.removeEventListener('abort',done)};
+   film.addEventListener('canplay',done,{once:true,signal});
    film.addEventListener('error',bad,{once:true,signal});
-   waitTimer=setTimeout(()=>reject(new Error('A Short Pro videó betöltése túl sokáig tart.')),18000);
+   signal.addEventListener('abort',done,{once:true});
+   setTimeout(()=>{if(film.readyState<2){cleanup();reject(new Error('A videó betöltése túl sokáig tart.'))}},20000);
   });
  }
- async function beginCrossfade(){
-  if(transitionStarted||closed)return;
-  if(transitionWaiting)return;
-  transitionWaiting=true;longFilm.pause();
-  caption.hidden=false;caption.textContent='A Short Pro előkészítése…';
+ function reveal(node,ms){
+  const old=previous;previous=node;shortScene.insertBefore(node,shortFilm);
+  if(reduced){old?.remove();return}
+  if(old){
+   node.animate([{opacity:0},{opacity:1}],{duration:ms,easing:'ease-in-out'});
+   old.animate([{opacity:1},{opacity:0}],{duration:ms,easing:'ease-in-out'}).finished.then(()=>old.remove(),()=>old.remove());
+  }else node.animate([{opacity:0},{opacity:1}],{duration:ms,easing:'ease-in-out'});
+ }
+ function slide(i){
+  if(closed||signal.aborted)return;
+  if(i===order.length){finale();return}
+  const img=slides[i];
+  caption.textContent=img.alt;reveal(img,i?2000:450);
+  timer=setTimeout(()=>slide(i+1),Math.max(0,(epoch+(i+1)*slideSeconds-clock())*1000));
+ }
+ async function finale(){
   try{
-   await Promise.all([waitForPlayable(shortBg),waitForPlayable(shortFg)]);
    if(closed)return;
-   shortBg.currentTime=0;shortFg.currentTime=0;
-   await Promise.all([shortBg.play(),shortFg.play()]);
+   caption.textContent='REBEL LÉNA & LILLI · SHORT VERSION';
+   shortFilm.src=movieUrl;shortFilm.load();await waitForPlayable(shortFilm);
    if(closed)return;
-   transitionStarted=true;transitionWaiting=false;
+   setupShortAudio();
+   reveal(shortFilm,900);
+   await shortFilm.play();
    caption.hidden=true;
+   if(musicGain&&audioCtx&&Number.isFinite(shortFilm.duration)){
+    const now=audioCtx.currentTime,remaining=Math.max(0,shortFilm.duration-shortFilm.currentTime);
+    musicGain.gain.cancelScheduledValues(now);
+    musicGain.gain.setValueAtTime(musicGain.gain.value,now+Math.max(0,remaining-2));
+    musicGain.gain.linearRampToValueAtTime(0,now+remaining);
+   }
+  }catch(err){
+   if(closed)return;
+   if(err?.name==='NotAllowedError'){needsTap=true;caption.hidden=false;caption.textContent='Koppints a videóra a lejátszáshoz.';return}
+   caption.hidden=false;caption.textContent=err?.message||'A Short Version most nem érhető el.';
+   timer=setTimeout(finish,4500);
+  }
+ }
+ async function beginCrossfade(){
+  if(transitionStarted||transitionWaiting||closed)return;
+  transitionWaiting=true;
+  longFilm.pause();
+  caption.hidden=false;caption.textContent='A Short Version előkészítése…';
+  try{
+   const assets=await shortAssets;
+   if(closed)return;
+   slides=assets.images;movieUrl=URL.createObjectURL(assets.blob);
+   shortFilm.src=movieUrl;shortFilm.load();shortFilm.pause();shortFilm.removeAttribute('src');shortFilm.load();
+   if(audioCtx&&audioCtx.state!=='running')await Promise.race([audioCtx.resume(),new Promise(resolve=>setTimeout(resolve,1000))]);
+   if(closed)return;
    shortScene.style.opacity='1';longFilm.style.opacity='0';
-   if(audioReady&&audioCtx){
+   if(assets.buffer&&audioCtx&&audioCtx.state==='running'){
+    musicSource=audioCtx.createBufferSource();musicGain=audioCtx.createGain();
+    musicSource.buffer=fitMusic(assets.buffer);musicGain.gain.value=0;
+    musicSource.connect(musicGain);musicGain.connect(audioCtx.destination);
+    epoch=audioCtx.currentTime;musicSource.start(epoch,0);
     const t=audioCtx.currentTime;
-    longGain.gain.cancelScheduledValues(t);shortGain.gain.cancelScheduledValues(t);
-    longGain.gain.setValueAtTime(1,t);shortGain.gain.setValueAtTime(0,t);
-    longGain.gain.linearRampToValueAtTime(0,t+crossfadeSeconds);
-    shortGain.gain.linearRampToValueAtTime(1,t+crossfadeSeconds);
+    musicGain.gain.setValueAtTime(0,t);musicGain.gain.linearRampToValueAtTime(1,t+crossfadeSeconds);
+    if(longGain){longGain.gain.cancelScheduledValues(t);longGain.gain.setValueAtTime(longGain.gain.value,t);longGain.gain.linearRampToValueAtTime(0,t+crossfadeSeconds)}
    }else{
+    epoch=performance.now()/1000;
     const started=performance.now();
     const fade=()=>{
      if(closed||!transitionStarted)return;
      const p=Math.min(1,(performance.now()-started)/(crossfadeSeconds*1000));
-     try{longFilm.volume=1-p;shortFg.volume=p}catch{}
+     try{longFilm.volume=1-p}catch{}
      if(p<1)requestAnimationFrame(fade);
     };
     requestAnimationFrame(fade);
    }
+   transitionStarted=true;transitionWaiting=false;
+   caption.hidden=true;slide(0);
    await longFilm.play().catch(()=>{});
   }catch(err){
    if(closed)return;
-   caption.hidden=false;caption.textContent=err?.message||'A rövid videó most nem érhető el.';
+   caption.hidden=false;caption.textContent=err?.message||'A Short Version most nem érhető el.';
    timer=setTimeout(finish,4500);
   }
  }
+
  longFilm.addEventListener('timeupdate',()=>{
-  if(!transitionStarted&&!transitionWaiting&&Number.isFinite(longFilm.duration)&&longFilm.currentTime>=longFilm.duration-crossfadeSeconds)beginCrossfade();
+  if(!transitionStarted&&!transitionWaiting&&Number.isFinite(longFilm.duration)&&longFilm.duration>crossfadeSeconds&&longFilm.currentTime>=longFilm.duration-crossfadeSeconds)beginCrossfade();
  });
- longFilm.onended=()=>{if(!transitionStarted)beginCrossfade()};
- shortFg.onended=finish;
- for(const film of [longFilm,shortBg,shortFg])film.onerror=()=>{
+ longFilm.onended=()=>{if(!transitionStarted&&!transitionWaiting)beginCrossfade()};
+ longFilm.onerror=()=>{
   if(closed)return;
-  caption.hidden=false;caption.textContent='A videó nem tölthető be ezen az eszközön.';
+  caption.hidden=false;caption.textContent='A hosszú videó nem tölthető be ezen az eszközön.';
   timer=setTimeout(finish,4500);
  };
- longFilm.addEventListener('playing',()=>{if(!transitionStarted)caption.hidden=true},{once:true});
- setupAudio();
- request('/movie-intro',{signal}).then(async res=>{
+ shortFilm.onended=finish;
+ setupLongAudio();
+ request('/movie-long',{signal}).then(async res=>{
   const data=await res.json();
-  if(!res.ok||!data.longUrl||!data.shortUrl)throw new Error(data.error||'A Léna 2 Intro most nem érhető el.');
+  if(!res.ok||!data.url)throw new Error(data.error||'A hosszú demó most nem érhető el.');
   if(closed)return;
-  longFilm.src=data.longUrl;shortBg.src=data.shortUrl;shortFg.src=data.shortUrl;
-  longFilm.load();shortBg.load();shortFg.load();
+  longFilm.src=data.url;longFilm.load();await waitForPlayable(longFilm);
+  if(closed)return;
   await longFilm.play();
+  caption.hidden=true;
  }).catch(err=>{
   if(closed)return;
-  if(err?.name==='NotAllowedError'){
-   needsTap=true;caption.hidden=false;caption.textContent='Koppints a videóra a lejátszáshoz.';return;
-  }
+  if(err?.name==='NotAllowedError'){needsTap=true;caption.hidden=false;caption.textContent='Koppints a videóra a lejátszáshoz.';return}
   caption.hidden=false;caption.textContent=err?.message||'A Léna 2 Intro most nem érhető el.';
   timer=setTimeout(finish,4500);
  });
