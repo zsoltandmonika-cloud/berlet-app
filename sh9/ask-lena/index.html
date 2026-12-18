@@ -390,8 +390,24 @@ body:has(#latest.lena-streaming) #answerActions{display:none!important}
 #streamPreview .stream-heading{font-size:13px;font-weight:650;color:var(--reply-accent);margin-bottom:5px}
 #streamPreview .stream-caption{font-size:11px;color:var(--reply-accent);opacity:.85;margin-bottom:12px}
 #streamPreview .stream-text{white-space:pre-wrap;line-height:1.55;font-size:14px;color:inherit}
+
+/* Search recall follows the Rosegold/Silver surface, without another permanent tile. */
+#searchRecall[hidden]{display:none!important}
+#searchRecall{
+ --recall-bg:#fff4f7;--recall-ink:#38262e;--recall-accent:#67394d;--recall-line:#d8b8c2;
+ background:var(--recall-bg);color:var(--recall-ink);border:1px solid var(--recall-line);border-radius:14px;padding:5px 8px;min-width:0;
+ max-height:min(230px,35dvh);overflow-y:auto;overscroll-behavior:contain
+}
+body.silver #searchRecall{--recall-bg:#f3f6fa;--recall-ink:#252d3b;--recall-accent:#3e4c63;--recall-line:#bac4d3}
+#searchRecall .recall-header{display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--recall-accent);padding:0 3px}
+#searchRecall .recall-row{display:flex;align-items:center;border-top:1px solid var(--recall-line);gap:4px;min-width:0}
+#searchRecall button{background:transparent;color:var(--recall-ink);border:0;box-shadow:none;text-shadow:none;margin:0;font-size:13px;font-weight:400;min-width:0;padding:5px 4px;min-height:32px;height:auto;border-radius:6px}
+#searchRecall #searchRecallClear{color:var(--recall-accent);font-size:11px;width:auto;min-height:28px}
+#searchRecall .recall-choice{flex:1;text-align:left;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;width:0}
+#searchRecall .recall-remove{flex:0 0 34px;width:34px;font-size:18px;color:var(--recall-accent)}
+#searchRecall .recall-selected,#searchRecall button:focus-visible{background:var(--recall-line);outline:1px solid var(--recall-accent)}
 </style><header><a id="homeLink" href="../" aria-label="SHO kezdőlap"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 10 12 3 21 10V21H15V14H9V21H3Z"/></svg></a><strong>Ask Léna 2</strong><span id="mobileTitle" role="heading" aria-level="1"></span><select aria-label="Megjelenés"><option>Mónika</option><option>Zsolt Platinum Silver</option></select></header><main><section><div id="portraits"><img id="portrait"></div><h1 id=titleText></h1></section><section><h2>Beszélgetés</h2><small id="state" role="status">Kapcsolódás…</small><div id="recovery" hidden><a href="../../healthhub/guardian/" id="login" hidden>Family Guard · Bejelentkezés</a><a href="./">Újrapróbálás</a><a href="https://ask-lena-2-test.zsolt-monika.chatgpt.site/" target="_blank" rel="noopener noreferrer">Megnyitás külön</a></div><details id="settings" hidden><summary>API-kulcs beállítása</summary><small>A saját projektkulcsodat a privát szerver titkosítva tárolja. A kérdés és az előzmény az OpenAI-hoz kerül. A válasz API-egyenleget használ. A mentés nem indít fizetős kérést. A csík az itt mért, becsült felhasználás alapján rövidül. A borostyánszín alacsony keretet jelez.</small><input type="password" id="token" autocomplete="off" placeholder="Projektkulcs" aria-label="Projektkulcs" style="display:block;width:100%;margin:12px 0"><div class="row"><button id="save">Mentés</button><button id="remove">Kulcs törlése</button></div><small id="result" role="status"></small></details><article aria-label="Beszélgetési előzmények"></article><div id="composer"><div id="latest" role="region" aria-label="Léna válasza" tabindex="0" hidden><div id="currentQuestion"></div><div class="reply-heading"><strong class="reply-signature">✦ Léna</strong><span id="lilliStamp" hidden></span></div><div id="replyBody"></div></div><div class="row" id="answerActions"><button id="speak" hidden>Felolvasás</button><button id="answerSources" type="button" hidden>Források</button><button id="clear" hidden>Új beszélgetés</button></div><form id="lenaAskForm">
-<div id="persistentSearchDock"><div id="answerProgress" hidden role="status" aria-label="Feldolgozás folyamatban"><i></i></div><div class="voiceField"><textarea form="lenaAskForm" id="draft" rows="2" placeholder="Szia! Miben segíthetek?" aria-label="Saját kérdés"></textarea>
+<div id="persistentSearchDock"><div id="answerProgress" hidden role="status" aria-label="Feldolgozás folyamatban"><i></i></div><div id="searchRecall" hidden role="region" aria-label="Helyi keresési előzmények"><div class="recall-header"><span id="searchRecallTitle">Legutóbbi keresések</span><button type="button" id="searchRecallClear">Törlés</button></div><div id="searchRecallList"></div></div><div class="voiceField"><textarea form="lenaAskForm" id="draft" rows="2" placeholder="Szia! Miben segíthetek?" aria-label="Saját kérdés" aria-controls="searchRecall" autocomplete="off" autocorrect="on" spellcheck="true" autocapitalize="sentences"></textarea>
 <button id="mic" form="lenaAskForm" type="button" aria-label="Diktálás magyarul" aria-pressed="false" title="Diktálás magyarul" hidden>
 <svg viewBox="0 0 24 24" width="23" height="23" aria-hidden="true">
 <defs><linearGradient id="roseMic" x1="0" x2="1" y1="0" y2="0.85"><stop stop-color="#ffefe0"/><stop offset=".38" stop-color="#e7a58e"/><stop offset=".68" stop-color="#ffdac8"/><stop offset="1" stop-color="#c78072"/></linearGradient></defs>
@@ -576,6 +592,101 @@ function answerCue(){
 
 const mobileReply=matchMedia('(max-width:700px) and (orientation:portrait)');
 const searchDock=$('persistentSearchDock');
+
+/* Local search recall, scoped to authenticated owner and actual SHO profile. */
+const historyPanel=$('searchRecall'),historyList=$('searchRecallList'),historyTitle=$('searchRecallTitle');
+let recallOwner='',recallIndex=-1,recallMatches=[],recallDismissed=false;
+const recallLimit=30,recallVisible=5;
+const recallFold=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/\s+/g,' ');
+function recallKey(owner,profileKey){return owner&&['m','z'].includes(profileKey)?'sho-lena-search-history-v1:'+owner+':'+profileKey:''}
+function recallAllowed(q,personal=false){
+ return !personal&&typeof q==='string'&&q.trim().length>=2&&q.length<=600&&!/\b(monika|zsolt|corky|hanna|david|anna|sho|healthhub|family guard|taj|lakcim|jelszo|token|api key|bankszamla|adoszam|szemelyes|sajat|leletem|lelet|betegsegem|gyogyszereim|pulzusom|vernyomasom|aludtam|alvasom|telefonom|otthonom|munkahelyem|felesegem|ferjem|gyerekem|nevem|e-mail|email|szamlaszam|fizetesem|mit ettem|mit evett)\b|@|https?:\/\/|\b\d{6,}\b/i.test(recallFold(q));
+}
+function recallRead(key){
+ if(!key)return [];
+ try{const rows=JSON.parse(localStorage.getItem(key)||'[]');
+ return Array.isArray(rows)?rows.filter(x=>recallAllowed(x)).slice(0,recallLimit):[]}
+ catch{return []}
+}
+function recallWrite(key,rows){
+ if(!key)return false;
+ try{if(rows.length)localStorage.setItem(key,JSON.stringify(rows.slice(0,recallLimit)));else localStorage.removeItem(key);return true}catch{return false}
+}
+function recallInsert(rows,q){return [q.trim(),...rows.filter(x=>recallFold(x)!==recallFold(q))].slice(0,recallLimit)}
+function recallFilter(rows,q){
+ const needle=recallFold(q);if(!needle)return rows.slice(0,recallVisible);
+ const terms=needle.split(' ');
+ return rows.filter(x=>terms.every(t=>recallFold(x).includes(t))&&recallFold(x)!==needle)
+  .sort((a,b)=>Number(recallFold(b).startsWith(needle))-Number(recallFold(a).startsWith(needle))).slice(0,recallVisible);
+}
+function activeRecallKey(){
+ // The existing appearance selector does not change the authorized data profile.
+ const appearance=document.querySelector('header select');
+ if(appearance&&appearance.selectedIndex!==(profile==='m'?0:1))return '';
+ return ready?recallKey(recallOwner,profile):'';
+}
+function closeRecall(){
+ historyPanel.hidden=true;recallIndex=-1;recallMatches=[];draft.removeAttribute('aria-activedescendant');
+}
+function setRecallIndex(index){
+ recallIndex=index;
+ const buttons=historyList.querySelectorAll('.recall-choice');
+ buttons.forEach((b,i)=>b.classList.toggle('recall-selected',i===index));
+ if(index>=0&&buttons[index]){draft.setAttribute('aria-activedescendant',buttons[index].id);buttons[index].scrollIntoView({block:'nearest'})}
+ else draft.removeAttribute('aria-activedescendant');
+}
+function chooseRecall(q){
+ if(busy||!activeRecallKey())return;
+ draft.value=q;recallDismissed=true;closeRecall();draft.oninput();draft.focus();
+ try{draft.setSelectionRange(q.length,q.length)}catch{}
+}
+function renderRecall(){
+ const key=activeRecallKey();
+ if(!key||busy||draft.disabled||draft.readOnly||recallDismissed||document.activeElement!==draft&&!historyPanel.contains(document.activeElement)){closeRecall();return}
+ const rows=recallRead(key);recallMatches=recallFilter(rows,draft.value);
+ if(!recallMatches.length){closeRecall();return}
+ historyTitle.textContent=draft.value.trim()?'Javaslatok':'Legutóbbi keresések';
+ historyList.replaceChildren();recallIndex=-1;draft.removeAttribute('aria-activedescendant');
+ for(const [i,q] of recallMatches.entries()){
+  const row=document.createElement('div');row.className='recall-row';
+  const pick=document.createElement('button');pick.type='button';pick.id='recall-choice-'+i;pick.className='recall-choice';pick.textContent=q;pick.title=q;
+  pick.onclick=()=>chooseRecall(q);
+  const remove=document.createElement('button');remove.type='button';remove.className='recall-remove';remove.textContent='×';remove.setAttribute('aria-label','Keresés törlése: '+q);
+  remove.onclick=()=>{if(activeRecallKey()!==key)return;recallWrite(key,recallRead(key).filter(x=>recallFold(x)!==recallFold(q)));draft.focus();renderRecall()};
+  row.append(pick,remove);historyList.append(row);
+ }
+ historyPanel.hidden=false;
+}
+function rememberRecall(q,personal=false){
+ const key=activeRecallKey();
+ if(key&&recallAllowed(q,personal))recallWrite(key,recallInsert(recallRead(key),q));
+}
+function setRecallOwner(session){
+ const next=typeof session?.user?.id==='string'?session.user.id:'';
+ if(next!==recallOwner){closeRecall();recallOwner=next;recallDismissed=true}
+}
+if(sessionClient){
+ sessionClient.auth.getSession().then(({data})=>setRecallOwner(data?.session)).catch(()=>{});
+ sessionClient.auth.onAuthStateChange((_event,session)=>setRecallOwner(session));
+}
+draft.addEventListener('focus',()=>{recallDismissed=false;renderRecall()});
+draft.addEventListener('input',()=>{recallDismissed=false;renderRecall()});
+draft.addEventListener('blur',()=>{setTimeout(()=>{if(document.activeElement!==draft&&!historyPanel.contains(document.activeElement))closeRecall()},120)});
+historyPanel.addEventListener('pointerdown',e=>{if(e.target.closest('button'))e.preventDefault()});
+historyPanel.addEventListener('focusout',()=>{setTimeout(()=>{if(document.activeElement!==draft&&!historyPanel.contains(document.activeElement))closeRecall()},0)});
+$('searchRecallClear').onclick=()=>{const key=activeRecallKey();if(key)recallWrite(key,[]);recallDismissed=true;closeRecall();draft.focus()};
+document.addEventListener('pointerdown',e=>{if(!historyPanel.contains(e.target)&&!e.target.closest('.voiceField')){recallDismissed=true;closeRecall()}});
+document.querySelector('header select')?.addEventListener('change',()=>{recallDismissed=true;closeRecall()});
+window.addEventListener('storage',e=>{if(e.key===activeRecallKey())renderRecall()});
+function recallKeydown(e){
+ if(historyPanel.hidden||e.isComposing)return false;
+ if(e.key==='Escape'){recallDismissed=true;closeRecall();return true}
+ if(e.key==='ArrowDown'&&!e.shiftKey&&recallMatches.length){setRecallIndex(Math.min(recallIndex+1,recallMatches.length-1));return true}
+ if(e.key==='ArrowUp'&&!e.shiftKey&&recallIndex>=0){setRecallIndex(recallIndex-1);return true}
+ if((e.key==='Enter'||e.key==='Tab')&&!e.shiftKey&&recallIndex>=0&&recallMatches[recallIndex]){chooseRecall(recallMatches[recallIndex]);return true}
+ return false;
+}
+
 const idleDrawer=$('idleDrawer'),idleHandle=$('idleDrawerHandle'),idleContent=$('idleDrawerContent');
 const extras=[$('lenaDemoIntro').parentNode,$('go'),$('note'),$('panel'),$('lenaDemo').parentNode,$('settings')];
 const extraHomes=extras.map(node=>{const mark=document.createComment('idle-panel-home');node.before(mark);return {node,mark}});
@@ -1146,7 +1257,7 @@ form.onsubmit=async e=>{
  if(busy){if(e.submitter===btn)cancelSearch();return}
  const q=draft.value.trim();if(!q||!ready||recognizer)return;
  const search={controller:new AbortController(),notice:null,timeout:null};
- activeSearch=search;busy=true;syncSendButton();
+ activeSearch=search;busy=true;closeRecall();syncSendButton();
  unlockSound();if(mobileReply.matches)draft.blur();$('mic').disabled=true;
  draft.disabled=true;$('clear').disabled=true;msg('Kérdés fogadva…');
  search.notice=setTimeout(()=>{if(activeSearch===search)msg('A válasz még készül, összetett kérdésnél Lilli háttérelemzése is futhat…')},8000);
@@ -1173,13 +1284,14 @@ form.onsubmit=async e=>{
  if(turns.length){const p=document.createElement('p');p.textContent='Léna · '+replySpeechText(turns.at(-1).answer);log.append(p)}
  const p=document.createElement('p');p.className='question';p.textContent=q;log.append(p);log.scrollTop=log.scrollHeight;
  const responseTopic=(intro||plan)?d.topic:(directTopic||(['accounting','justice'].includes(selectedTopic)?selectedTopic:d.topic)||'luxury');
+ if(!intro&&typeof d.answer==='string'&&d.answer.trim())rememberRecall(q,!!plan);
  turns.push({intro,plan,question:q,answer:d.answer,topic:responseTopic});show(responseTopic);
  $('currentQuestion').textContent=q;$('latest').hidden=$('clear').hidden=false;const host=$('replyBody');host.classList.toggle('intro-response',!!intro);if(intro){cancelReplyPhoto();renderIntroduction(host)}else {renderRichReply(host,cleanReplyText(d.answer),plan?'':q,responseTopic);sectionedReply(host,d.productOffers,d.productSubject)}renderLilliStamp(d);if(intro)$('answerSources').hidden=true;$('latest').scrollTop=0;
  $('speak').hidden=!window.speechSynthesis;draft.value='';refresh();showReply();answerCue();msg(edited?'Az átadást korábban szerkesztetted. A friss választ kézzel adhatod hozzá.':'');
  }catch(err){if(activeSearch===search)msg((err.message||'Nem sikerült a keresés.')+' A kérdésed megmaradt.')}
  finally{finishSearch(search)}
 };
-draft.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();form.requestSubmit()}};
+draft.onkeydown=e=>{if(recallKeydown(e)){e.preventDefault();return}if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();form.requestSubmit()}};
 $('answerSources').onclick=()=>{const section=$('replySourceSection');if(section){section.scrollIntoView({block:'start',behavior:'smooth'})}};
 $('clear').onclick=()=>{cancelReplyPhoto();$('replyBody').replaceChildren();window.speechSynthesis?.cancel();turns.length=0;log.replaceChildren();edited=false;draft.value='';refresh();show('luxury');$('latest').hidden=$('speak').hidden=$('clear').hidden=true;$('currentQuestion').textContent='';msg('');$('lilliStamp').hidden=true;$('answerSources').hidden=true;syncAnswerView();if(mobileReply.matches)window.scrollTo(0,0)};
 $('speak').onclick=()=>{
