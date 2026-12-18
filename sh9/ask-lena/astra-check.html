@@ -2,7 +2,8 @@
 <html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><title>SHO · Astra hozzáférés</title><style>
 :root{color-scheme:dark;font:16px/1.5 system-ui,sans-serif;background:#141719;color:#e8e9eb}
 main{max-width:500px;margin:12vh auto 0;padding:24px}h1{font-size:25px;line-height:1.2;font-weight:650}p{color:#c6cbd0}output{display:block;border:1px solid #52575e;border-radius:12px;padding:18px;white-space:pre-wrap;overflow-wrap:anywhere;min-height:64px;color:#e8e9eb}button{margin-top:16px;background:#d9dce0;color:#17191c;border:0;border-radius:10px;font:inherit;font-weight:650;padding:12px 20px;cursor:pointer}button:disabled{opacity:.6;cursor:default}small{color:#aab1b9}a{color:inherit}
-</style></head><body><main><small>SHO · Cognitive Search</small><h1>Astra API-hozzáférés</h1><p>A meglévő SHO-bejelentkezésed és projektkulcsod használatával csak a modell elérhetőségét vizsgáljuk. Nem indítunk AI-generálást vagy keresést.</p><output id="result" aria-live="polite">Ellenőrzés indítása…</output><button type="button" id="retry">Újraellenőrzés</button><p><small><a href="./index.html#z" id="back">Vissza az Ask Lénához</a></small></p></main>
+section{margin-top:22px;border-top:1px solid #52575e;padding-top:18px}h2{font-size:20px}#answer{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55}#sources a,#photos a{display:block;overflow-wrap:anywhere;margin:8px 0}#photos figure{margin:12px 0;border:1px solid #52575e;border-radius:12px;padding:12px}#photos img{display:block;width:100%;height:auto;max-height:280px;object-fit:contain;border-radius:8px}#trialStatus{white-space:pre-wrap;overflow-wrap:anywhere}button#trial{background:#a7d7b8}
+</style></head><body><main><small>SHO · Cognitive Search</small><h1>Astra API-hozzáférés</h1><p>A meglévő SHO-bejelentkezésed és projektkulcsod használatával csak a modell elérhetőségét vizsgáljuk. Nem indítunk AI-generálást vagy keresést.</p><output id="result" aria-live="polite">Ellenőrzés indítása…</output><button type="button" id="retry">Újraellenőrzés</button><p><small><a href="./index.html#z" id="back">Vissza az Ask Lénához</a></small></p><section id="trialArea" hidden><h2>Natív Astra keresési próba</h2><p><strong>Melyik Európa öt legszebb panorámavasútja?</strong></p><p>Egyetlen éles, díjköteles API-kérés a meglévő kreditekből, web- és képkereséssel. Nincs Lilli, SerpApi vagy automatikus ismétlés. A próba a meglévő vasúti LAB egyszeri keretét használja el. Legfeljebb 8 eszközhívás és 3600 kimeneti token; a keresési bemeneti tokenek díja változó, ezért a pontos költség előre nem ismert. Új kreditvásárlás nincs.</p><button id="trial" type="button" disabled>Astra próba indítása</button><p id="trialStatus" role="status" aria-live="polite"></p><div id="answer"></div><div id="sources"></div><div id="photos"></div></section></main>
 <script src="../../healthhub/central-vault/config.js?v=972-family-publishable"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.2/dist/umd/supabase.min.js"></script>
 <script>
@@ -10,7 +11,8 @@ const profile=/^#[mz]$/.test(location.hash)?location.hash.slice(1):localStorage.
 const server='https://vhsrupphzcjkdrusonzh.supabase.co',cfg=window.HH_CENTRAL_VAULT;
 const result=document.getElementById('result'),retry=document.getElementById('retry');
 document.getElementById('back').href='./index.html#'+profile;
-let client=null,busy=false;
+const trialArea=document.getElementById('trialArea'),trial=document.getElementById('trial'),trialStatus=document.getElementById('trialStatus');
+let client=null,busy=false,available=false,trialStarted=false;
 async function check(){
  if(busy)return;busy=true;retry.disabled=true;result.textContent='Ellenőrzés a '+(profile==='z'?'Zsolt':'Mónika')+' profillal…';
  try{
@@ -21,11 +23,35 @@ async function check(){
  const r=await fetch(server+'/functions/v1/sho-lena-model-check-v1',{method:'POST',headers:{apikey:cfg.publishableKey,Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({profile}),cache:'no-store',redirect:'error',signal:AbortSignal.timeout(25000)});
  const d=await r.json();
  if(!r.ok||d.error)throw Error(d.error||'A SHO ellenőrző végpont nem elérhető.');
+ available=d.available===true;trialArea.hidden=!(available&&profile==='z');trial.disabled=!available||trialStarted;
  const status=Number(d.httpStatus);
  const label=d.available===true?'✓ ELÉRHETŐ':status===403||status===404?'✗ NEM IGAZOLT – hozzáférés vagy jogosultság hiányzik':status===401?'✗ A projektkulcs nem érvényes':status===429?'! Hívási korlát, nem eldönthető':'! NEM IGAZOLT – szolgáltatói hiba';
  result.textContent=label+'\nModell: gpt-6.3-astra\nOpenAI HTTP: '+status+'\nAI-generálások: 0\n'+new Date(d.checkedAt).toLocaleString('hu-HU',{timeZone:'Europe/Budapest'});
  }catch(e){result.textContent='Nem sikerült ellenőrizni: '+String(e.message||'Ismeretlen hiba')}
  finally{busy=false;retry.disabled=false}
 }
+function safeLink(raw){try{const u=new URL(raw);return u.protocol==='https:'&&!u.username&&!u.password?u.href:null}catch{return null}}
+function link(parent,url,label){const safe=safeLink(url);if(!safe)return;const a=document.createElement('a');a.href=safe;a.target='_blank';a.rel='noopener noreferrer';a.textContent=label||safe;parent.append(a);}
+function title(parent,label){const h=document.createElement('h2');h.textContent=label;parent.append(h)}
+trial.onclick=async()=>{
+ if(!available||trialStarted||busy||profile!=='z')return;
+ trialStarted=true;trial.disabled=true;retry.disabled=true;
+ trialStatus.textContent='Natív Astra kutatás folyamatban…';
+ try{
+ const token=(await client.auth.getSession())?.data?.session?.access_token;
+ if(!token)throw Error('A bejelentkezés lejárt.');
+ const r=await fetch(server+'/functions/v1/sho-lena-model-check-v1',{method:'POST',headers:{apikey:cfg.publishableKey,Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({profile,trial:true}),cache:'no-store',redirect:'error',signal:AbortSignal.timeout(115000)});
+ const d=await r.json();if(!r.ok||d.error)throw Error(d.error||'A próba nem sikerült.');
+ const cost=typeof d.estimatedCostUsd==='number'?' · becsült díj: '+d.estimatedCostUsd.toFixed(3)+' USD':' · díj nem számítható';
+ trialStatus.textContent=d.model+' · '+d.status+' · '+(d.elapsedMs/1000).toFixed(2)+' mp\nWebhívások: '+d.webCalls+' · hivatkozások: '+(d.sources||[]).length+' · képtalálatok: '+(d.images||[]).length+cost+(d.accounted?'':' · helyi költségnapló nem igazolt');
+ document.getElementById('answer').textContent=d.answer||'Nem érkezett szöveges válasz.';
+ const sources=document.getElementById('sources'),photos=document.getElementById('photos');
+ if(d.sources?.length){title(sources,'Tényleges API-hivatkozások');for(const a of d.sources)link(sources,a.url,a.title)}
+ if(d.images?.length){title(photos,'Natív képtalálatok');const notice=document.createElement('p');notice.textContent='Keresési előnézetek, a képek felhasználási joga nincs ellenőrizve. Külső képbetöltés csak a gomb megnyomására.';photos.append(notice);
+ for(const a of d.images){const fig=document.createElement('figure'),cap=document.createElement('figcaption');cap.textContent=a.caption||'Képtalálat';fig.append(cap);link(fig,a.source,'Kép forrásoldala');link(fig,a.url,'Eredeti kép');const thumb=safeLink(a.thumbnail);if(thumb){const b=document.createElement('button');b.type='button';b.textContent='Előnézet';b.onclick=()=>{const img=document.createElement('img');img.referrerPolicy='no-referrer';img.alt=a.caption||'Képtalálat';img.src=thumb;img.onerror=()=>{img.replaceWith(document.createTextNode('Az előnézet nem tölthető be.'))};b.replaceWith(img)};fig.append(b)}photos.append(fig)}
+ }
+ }catch(e){trialStatus.textContent='A próba nem fejeződött be: '+String(e.message||'Ismeretlen hiba')+'. Automatikus újrapróbálkozás nincs.'}
+ finally{retry.disabled=false}
+};
 retry.onclick=check;check();
 </script></body></html>
