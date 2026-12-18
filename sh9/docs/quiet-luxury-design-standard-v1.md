@@ -18,6 +18,25 @@ Original remains default until explicit activation; preserve all original assets
 
 Semantic colors independent of theme: success #70D99A, warning #F4C76A, danger #F16C78, unknown #9299A3, Bluetooth #79BFFF. Existing RAG meanings and live evidence rules take precedence.
 
+## Approved compact control typography · 2026-12-18
+
+**Status:** user-approved Golden Standard, visually accepted on Samsung Galaxy S24 Ultra portrait in Ask Léna 2.
+
+| Property | Approved value |
+|---|---|
+| Font size | `clamp(11px, 3vw, 13px)` |
+| Font weight | `400` · Regular |
+| Compact tile-label line height | `1.15` |
+| Search/input line height | `22px` |
+
+- The two lower **Short Version / Long Version** tiles in Ask Léna 2 are the visual reference.
+- All other compact action tiles, secondary controls and compact search/input text should match this discreet, readable size.
+- **Do not enlarge the two reference tiles** to match larger controls; bring the other compact controls down to the approved reference.
+- Preserve existing control heights, hit areas, spacing, shape and theme unless a separate change is explicitly approved. Font size must not be used to reduce touch-target accessibility.
+- This compact scale is for concise control labels and compact inputs only. Do not apply it indiscriminately to page headings, hero titles, body paragraphs, long-form reading text or safety/status messages where larger text is needed for legibility.
+- Machine-readable source of truth: `sh9/shared/golden-standard-v23.json` → `compactControlTypography`.
+- Visual implementation reference: `sh9/ask-lena/index.html`.
+
 ## Shared visual library
 - Premium 3D smoked glass, translucent gradient surfaces, metallic edges, diffuse glow, layered wave background; restrained lighting.
 - Icon source: existing canonical SHO inline SVG assets and handlers. New decorative icons use a shared SVG symbol registry (planned), consistent stroke, optical size and material. Do not invent a replacement navigation icon set. HD artwork uses vector or 2x/3x raster density, WebP/AVIF where appropriate, SVG for scalable symbols.
