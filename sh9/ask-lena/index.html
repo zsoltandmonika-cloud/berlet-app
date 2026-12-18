@@ -126,7 +126,47 @@ body:not(.silver) #roseMic stop:nth-child(even) {stop-color:var(--ql-primary)}
 #panel > #copy{font-size:clamp(11px,3vw,13px);font-weight:400}
 #composer #go .chatgpt-classic-logo{display:block;width:30px;height:30px;flex:0 0 30px;object-fit:contain;filter:drop-shadow(0 1px 5px #e6a18b55)}
 #composer #go span{font-size:inherit;font-weight:inherit;line-height:1.2}
-</style><header><a id="homeLink" href="../" aria-label="SHO kezdőlap"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 10 12 3 21 10V21H15V14H9V21H3Z"/></svg></a><strong>Ask Léna 2</strong><span id="mobileTitle" role="heading" aria-level="1"></span><select aria-label="Megjelenés"><option>Mónika</option><option>Zsolt Platinum Silver</option></select></header><main><section><div id="portraits"><img id="portrait"></div><h1 id=titleText></h1></section><section><h2>Beszélgetés</h2><small id="state" role="status">Kapcsolódás…</small><div id="recovery" hidden><a href="../../healthhub/guardian/" id="login" hidden>Family Guard · Bejelentkezés</a><a href="./">Újrapróbálás</a><a href="https://ask-lena-2-test.zsolt-monika.chatgpt.site/" target="_blank" rel="noopener noreferrer">Megnyitás külön</a></div><details id="settings" hidden><summary>API-kulcs beállítása</summary><small>A saját projektkulcsodat a privát szerver titkosítva tárolja. A kérdés és az előzmény az OpenAI-hoz kerül. A válasz API-egyenleget használ. A mentés nem indít fizetős kérést. A csík az itt mért, becsült felhasználás alapján rövidül. A borostyánszín alacsony keretet jelez.</small><input type="password" id="token" autocomplete="off" placeholder="Projektkulcs" aria-label="Projektkulcs" style="display:block;width:100%;margin:12px 0"><div class="row"><button id="save">Mentés</button><button id="remove">Kulcs törlése</button></div><small id="result" role="status"></small></details><article aria-label="Beszélgetési előzmények"></article><div id="composer"><div id="latest" role="status" hidden><div id="currentQuestion"></div><strong>Léna</strong><span></span></div><div class="row"><button id="speak" hidden>Felolvasás</button><button id="clear" hidden>Új beszélgetés</button></div><form>
+
+/* Rich Visual Response */
+#latest{--reply-ink:#fff5f0;--reply-line:#f8d3c34d;--reply-surface:#fff5f00d;--reply-accent:#ffded1;box-sizing:border-box;width:100%;min-width:0;max-height:max(120px,calc(100dvh - var(--replyTop,84px) - 24px - env(safe-area-inset-bottom,0px)));overflow:auto;overscroll-behavior-y:contain;scrollbar-width:thin;scrollbar-color:var(--reply-accent) transparent;border:1px solid var(--reply-line);border-radius:20px;padding:clamp(16px,4vw,25px);color:var(--reply-ink);font-size:clamp(14px,3.8vw,16px);line-height:1.55;box-shadow:0 12px 30px #0004,inset 0 1px #fff2}
+body:not(.silver) #latest{--reply-accent:var(--ql-highlight,#ffe4e5);background:linear-gradient(145deg,#240916bb,#240916dd),var(--sho-bar-material,#70424f);border-color:var(--sho-bar-edge,#eeaeb8);box-shadow:0 10px 24px #20091466,inset 0 1px #fff3}
+body.silver #latest{--reply-ink:#f4f6fb;--reply-line:#cbd5e04d;--reply-surface:#dbe7ff0d;--reply-accent:#e2e8f4;background:linear-gradient(145deg,#282e3a,#161922);border-color:var(--reply-line)}
+#latest > .reply-signature{display:flex;align-items:center;gap:7px;letter-spacing:.08em;font-size:12px;font-weight:650;color:var(--reply-accent);margin:0 0 13px}
+#latest > .reply-signature::before{content:"✦";font-size:15px}
+#latest #currentQuestion{display:block;color:var(--reply-accent);font-size:13px;font-weight:550;white-space:pre-wrap;overflow-wrap:anywhere;border-bottom:1px solid var(--reply-line);margin:0 0 12px;padding:0 0 10px}
+#replyBody{min-width:0;overflow-wrap:anywhere}
+#replyBody:not(.intro-response) :is(p,ul,ol,blockquote,pre,.reply-table,.reply-chart){margin:0 0 13px}
+#replyBody:not(.intro-response) > :last-child{margin-bottom:0}
+#replyBody:not(.intro-response) strong{display:inline;color:var(--reply-accent);font-weight:700}
+#replyBody:not(.intro-response) span{white-space:normal}
+#replyBody :is(h3,h4,h5){color:var(--reply-accent);font-weight:680;line-height:1.3;margin:18px 0 9px;overflow-wrap:anywhere}
+#replyBody h3{font-size:1.28em}#replyBody h4{font-size:1.13em}#replyBody h5{font-size:1em}
+#replyBody > :first-child{margin-top:0}
+#replyBody :is(ul,ol){padding-inline-start:1.45em}#replyBody li{padding-inline-start:3px;margin:5px 0}#replyBody li::marker{color:var(--reply-accent)}
+#replyBody blockquote{border-inline-start:3px solid var(--reply-accent);background:var(--reply-surface);border-radius:0 10px 10px 0;padding:10px 12px}
+#replyBody hr{border:0;border-top:1px solid var(--reply-line);margin:15px 0}
+#replyBody code{font:0.91em ui-monospace,monospace;background:#0003;border-radius:4px;padding:2px 4px;white-space:pre-wrap}
+#replyBody pre{background:#0004;border:1px solid var(--reply-line);padding:12px;border-radius:10px;overflow:auto;white-space:pre}
+#replyBody pre code{padding:0;background:none;white-space:pre;overflow-wrap:normal}
+#replyBody a{display:inline;min-height:0;padding:0;border:0;background:none;border-radius:0;font:inherit;color:var(--reply-accent);text-decoration:underline;text-underline-offset:3px}
+#replyBody .reply-table{max-width:100%;overflow-x:auto;border:1px solid var(--reply-line);border-radius:12px}
+#replyBody table{border-collapse:collapse;width:100%;font-size:.92em;line-height:1.45}
+#replyBody th,#replyBody td{padding:10px 11px;text-align:left;vertical-align:top;border-bottom:1px solid var(--reply-line);overflow-wrap:anywhere;min-width:76px}
+#replyBody th{color:var(--reply-accent);background:var(--reply-surface);font-weight:650}
+#replyBody tr:last-child td{border-bottom:0}
+#replyBody .reply-chart{border:1px solid var(--reply-line);border-radius:14px;padding:14px;background:var(--reply-surface)}
+#replyBody .chart-title{display:block!important;margin:0 0 12px}
+#replyBody .chart-label{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:.88em;margin:8px 0 4px}
+#replyBody .chart-value{flex:none;color:var(--reply-accent);font-variant-numeric:tabular-nums}
+#replyBody .chart-track{height:9px;border-radius:8px;background:#ffffff20;overflow:hidden}
+#replyBody .chart-fill{height:100%;border-radius:8px;background:linear-gradient(90deg,var(--reply-line),var(--reply-accent))}
+#replyBody .chart-note{display:block;font-size:.78em;margin-top:12px;color:var(--reply-accent);opacity:.85}
+@media(max-width:700px) and (orientation:portrait){
+ main:has(#latest:not([hidden])){padding-top:max(var(--replyTop,66px),calc(100dvh - var(--replyHeight,240px) - var(--pad) - 28px))}
+ #latest{margin:0 0 10px;max-height:max(120px,calc(100dvh - var(--replyTop,66px) - 30px - env(safe-area-inset-bottom,0px)))}
+ main:has(#latest:not([hidden])) section+section{padding:10px}
+}
+</style><header><a id="homeLink" href="../" aria-label="SHO kezdőlap"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 10 12 3 21 10V21H15V14H9V21H3Z"/></svg></a><strong>Ask Léna 2</strong><span id="mobileTitle" role="heading" aria-level="1"></span><select aria-label="Megjelenés"><option>Mónika</option><option>Zsolt Platinum Silver</option></select></header><main><section><div id="portraits"><img id="portrait"></div><h1 id=titleText></h1></section><section><h2>Beszélgetés</h2><small id="state" role="status">Kapcsolódás…</small><div id="recovery" hidden><a href="../../healthhub/guardian/" id="login" hidden>Family Guard · Bejelentkezés</a><a href="./">Újrapróbálás</a><a href="https://ask-lena-2-test.zsolt-monika.chatgpt.site/" target="_blank" rel="noopener noreferrer">Megnyitás külön</a></div><details id="settings" hidden><summary>API-kulcs beállítása</summary><small>A saját projektkulcsodat a privát szerver titkosítva tárolja. A kérdés és az előzmény az OpenAI-hoz kerül. A válasz API-egyenleget használ. A mentés nem indít fizetős kérést. A csík az itt mért, becsült felhasználás alapján rövidül. A borostyánszín alacsony keretet jelez.</small><input type="password" id="token" autocomplete="off" placeholder="Projektkulcs" aria-label="Projektkulcs" style="display:block;width:100%;margin:12px 0"><div class="row"><button id="save">Mentés</button><button id="remove">Kulcs törlése</button></div><small id="result" role="status"></small></details><article aria-label="Beszélgetési előzmények"></article><div id="composer"><div id="latest" role="region" aria-label="Léna válasza" tabindex="0" hidden><div id="currentQuestion"></div><strong class="reply-signature">Léna</strong><div id="replyBody"></div></div><div class="row"><button id="speak" hidden>Felolvasás</button><button id="clear" hidden>Új beszélgetés</button></div><form>
 <div class="voiceField"><textarea id="draft" rows="2" placeholder="Szia! Miben segíthetek?" aria-label="Saját kérdés"></textarea>
 <button id="mic" type="button" aria-label="Diktálás magyarul" aria-pressed="false" title="Diktálás magyarul" hidden>
 <svg viewBox="0 0 24 24" width="23" height="23" aria-hidden="true">
@@ -164,7 +204,8 @@ const specialistStyle={
  icon:'Adj konkrét, ízléshez és alkalomhoz illő ajánlásokat, indokolt esetben összeállítást.',
  luxury:'Adj igényes, praktikus ajánlást, indokolt esetben összehasonlítást vagy konkrét következő lépést.'
 };
-const expertInstruction=topic=>[expertStyle,specialistStyle[topic]].filter(Boolean).join('\n');
+const richResponseStyle='Adj tartalmas, jól olvasható, a kérdéshez arányos választ. Összetett kérdésnél magyarázz részletesebben, tagold rövid bekezdésekre, Markdown címsorokra (##, ###), listákra, félkövér kiemelésekre. Használj ízléses, releváns emojikat; egyszerű kérdésnél maradj tömör. Összehasonlításhoz használhatsz Markdown táblázatot. Ha hiteles, azonos egységű nemnegatív számadatok szemléltetése valóban hasznos, használhatsz chart nevű kódblokkot, benne JSON objektummal: {"title":"Cím","unit":"egység","items":[{"label":"A","value":12},{"label":"B","value":8}],"note":"Adatforrás vagy feltételezés"}. Legfeljebb 8 elem; ne találj ki adatokat. Példa esetén jelezd, hogy szemléltető. Ne használj HTML-t, külső képet vagy kitalált forrást.';
+const expertInstruction=topic=>[expertStyle,specialistStyle[topic],richResponseStyle].filter(Boolean).join('\n');
 function isChristmasSeason(now=new Date()){
  const d=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Budapest',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
  return d>='2026-12-14'&&d<='2027-01-06';
@@ -308,9 +349,15 @@ function answerCue(){
 }
 const mobileReply=matchMedia('(max-width:700px) and (orientation:portrait)');
 function measureReply(){
- if(!$('latest').hidden)document.documentElement.style.setProperty('--replyHeight',$('latest').getBoundingClientRect().height+'px')
+ const root=document.documentElement;
+ const header=document.querySelector('header');
+ const top=Math.max(mobileReply.matches?64:72,Math.ceil(header.getBoundingClientRect().height+(mobileReply.matches?10:48)));
+ root.style.setProperty('--replyTop',top+'px');
+ if(!$('latest').hidden)root.style.setProperty('--replyHeight',Math.ceil($('latest').getBoundingClientRect().height)+'px');
 }
-if(window.ResizeObserver)new ResizeObserver(measureReply).observe($('latest'));
+if(window.ResizeObserver){const observer=new ResizeObserver(measureReply);observer.observe($('latest'));observer.observe(document.querySelector('header'))}
+window.addEventListener('resize',measureReply,{passive:true});
+measureReply();
 function showReply(){
  measureReply();
  if(mobileReply.matches)requestAnimationFrame(()=>{
@@ -380,6 +427,76 @@ function openLilliPortrait(){
  view.append(image,close);document.body.append(view);view.showModal();
  image.src='rebel-capital-lilli.webp';
 }
+
+/* Safe Markdown subset. Never interpret AI-supplied HTML or execute it. */
+function replyNode(tag,text){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e}
+function replyInline(host,text){
+ const re=/(\x60[^\x60\n]+\x60|\*\*[^*\n]+\*\*|__[^_\n]+__|\*[^*\n]+\*|\[[^\]\n]+\]\(https?:\/\/[^\s)]+\))/g;
+ let pos=0;
+ for(const m of text.matchAll(re)){
+  if(m.index>pos)host.append(document.createTextNode(text.slice(pos,m.index)));
+  const t=m[0];let e;
+  if(t.startsWith('\x60'))e=replyNode('code',t.slice(1,-1));
+  else if(t.startsWith('**')||t.startsWith('__'))e=replyNode('strong',t.slice(2,-2));
+  else if(t.startsWith('*'))e=replyNode('em',t.slice(1,-1));
+  else{
+   const link=t.match(/^\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)$/);
+   if(link){try{const u=new URL(link[2]);if(!['http:','https:'].includes(u.protocol)||u.username||u.password)throw Error('link');e=replyNode('a',link[1]);e.href=u.href;e.target='_blank';e.rel='noopener noreferrer';e.referrerPolicy='no-referrer'}catch{}}
+  }
+  host.append(e||document.createTextNode(t));pos=m.index+t.length;
+ }
+ if(pos<text.length)host.append(document.createTextNode(text.slice(pos)));
+}
+function replyChart(host,source){
+ let d;try{d=JSON.parse(source)}catch{return false}
+ if(!d||typeof d.title!=='string'||!d.title.trim()||typeof d.unit!=='string'||typeof d.note!=='string'||!d.note.trim()||!Array.isArray(d.items)||d.items.length<2||d.items.length>8||!d.items.every(x=>x&&typeof x.label==='string'&&x.label.trim()&&typeof x.value==='number'&&Number.isFinite(x.value)&&x.value>=0))return false;
+ const max=Math.max(0,...d.items.map(x=>x.value));
+ const card=replyNode('div');card.className='reply-chart';card.setAttribute('role','group');card.setAttribute('aria-label',d.title.slice(0,200));
+ const title=replyNode('strong',d.title.slice(0,200));title.className='chart-title';card.append(title);
+ for(const x of d.items){
+  const row=replyNode('div'),label=replyNode('span',x.label.slice(0,100)),value=replyNode('span',x.value.toLocaleString('hu-HU',{maximumSignificantDigits:15})+' '+d.unit.slice(0,30));
+  row.className='chart-label';value.className='chart-value';row.append(label,value);
+  const track=replyNode('div'),fill=replyNode('div');track.className='chart-track';track.setAttribute('aria-hidden','true');fill.className='chart-fill';fill.style.width=(max?100*(x.value/max):0)+'%';track.append(fill);card.append(row,track);
+ }
+ const note=replyNode('small','0-tól skálázva · '+d.note.slice(0,350));note.className='chart-note';card.append(note);host.append(card);return true;
+}
+function renderRichReply(host,answer){
+ host.replaceChildren();
+ const lines=String(answer??'').replace(/\r\n?/g,'\n').split('\n');
+ const cells=line=>line.trim().replace(/^\|/,'').replace(/\|$/,'').split('|').map(x=>x.trim());
+ const tableStart=i=>i+1<lines.length&&lines[i].includes('|')&&cells(lines[i]).length>1&&cells(lines[i+1]).length===cells(lines[i]).length&&cells(lines[i+1]).every(x=>/^:?-{3,}:?$/.test(x));
+ const listMatch=line=>line.match(/^\s*([-+*]|\d+[.)])\s+(.+)$/);
+ const isBlock=i=>/^\s*(?:\x60{3}|#{1,6}\s|>\s?|(?:-{3,}|\*{3,})\s*$)/.test(lines[i])||listMatch(lines[i])||tableStart(i);
+ let i=0;
+ while(i<lines.length){
+  const line=lines[i];if(!line.trim()){i++;continue}
+  const fence=line.match(/^\s*\x60{3}\s*([\w-]*)\s*$/);
+  if(fence){
+   i++;const body=[];while(i<lines.length&&!/^\s*\x60{3}\s*$/.test(lines[i]))body.push(lines[i++]);if(i<lines.length)i++;
+   const raw=body.join('\n');if(fence[1]==='chart'&&replyChart(host,raw))continue;
+   const pre=replyNode('pre');pre.append(replyNode('code',raw));host.append(pre);continue;
+  }
+  const heading=line.match(/^\s*(#{1,6})\s+(.+)$/);
+  if(heading){const h=replyNode(heading[1].length<=2?'h3':heading[1].length===3?'h4':'h5');replyInline(h,heading[2]);host.append(h);i++;continue}
+  if(/^\s*(?:-{3,}|\*{3,})\s*$/.test(line)){host.append(replyNode('hr'));i++;continue}
+  if(tableStart(i)){
+   const wrap=replyNode('div'),table=replyNode('table'),head=replyNode('thead'),body=replyNode('tbody');
+   wrap.className='reply-table';wrap.tabIndex=0;wrap.setAttribute('aria-label','Táblázat, vízszintesen görgethető');
+   const headers=cells(lines[i]);const tr=replyNode('tr');
+   for(const h of headers){const th=replyNode('th');th.scope='col';replyInline(th,h);tr.append(th)}head.append(tr);i+=2;
+   while(i<lines.length&&lines[i].trim()&&lines[i].includes('|')&&cells(lines[i]).length===headers.length){const row=replyNode('tr');for(const c of cells(lines[i++])){const td=replyNode('td');replyInline(td,c);row.append(td)}body.append(row)}
+   table.append(head,body);wrap.append(table);host.append(wrap);continue;
+  }
+  const first=listMatch(line);
+  if(first){const ordered=/^\d/.test(first[1]),list=replyNode(ordered?'ol':'ul');if(ordered)list.start=parseInt(first[1],10)||1;
+   while(i<lines.length){const item=listMatch(lines[i]);if(!item||/^\d/.test(item[1])!==ordered)break;const li=replyNode('li');replyInline(li,item[2]);list.append(li);i++}host.append(list);continue}
+  if(/^\s*>/.test(line)){const quote=replyNode('blockquote');const parts=[];while(i<lines.length&&/^\s*>/.test(lines[i]))parts.push(lines[i++].replace(/^\s*>\s?/,''));replyInline(quote,parts.join(' '));host.append(quote);continue}
+  const p=replyNode('p'),parts=[line];i++;
+  while(i<lines.length&&lines[i].trim()&&!isBlock(i))parts.push(lines[i++]);
+  parts.forEach((part,j)=>{if(j)p.append(replyNode('br'));replyInline(p,part)});host.append(p);
+ }
+}
+
 function renderIntroduction(host){
  host.replaceChildren();
  for(const part of introParts){
@@ -446,7 +563,7 @@ form.onsubmit=async e=>{
  const p=document.createElement('p');p.className='question';p.textContent=q;log.append(p);log.scrollTop=log.scrollHeight;
  const responseTopic=(intro||plan)?d.topic:(directTopic||(['accounting','justice'].includes(selectedTopic)?selectedTopic:d.topic)||'luxury');
  turns.push({intro,plan,question:q,answer:d.answer,topic:responseTopic});show(responseTopic);
- $('currentQuestion').textContent=q;$('latest').hidden=$('clear').hidden=false;const host=$('latest').querySelector('span');if(intro)renderIntroduction(host);else host.textContent=d.answer;$('latest').scrollTop=0;
+ $('currentQuestion').textContent=q;$('latest').hidden=$('clear').hidden=false;const host=$('replyBody');host.classList.toggle('intro-response',!!intro);if(intro)renderIntroduction(host);else renderRichReply(host,d.answer);$('latest').scrollTop=0;
  $('speak').hidden=!window.speechSynthesis;draft.value='';refresh();showReply();answerCue();msg(edited?'Az átadást korábban szerkesztetted. A friss választ kézzel adhatod hozzá.':'');
  }catch(err){if(activeSearch===search)msg((err.message||'Nem sikerült a keresés.')+' A kérdésed megmaradt.')}
  finally{finishSearch(search)}
