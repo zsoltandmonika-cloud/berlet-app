@@ -1,0 +1,27 @@
+name: Ask Lena real photo QA (Commons only)
+on:
+  push:
+    branches: [qa/ask-lena-plan-b-v12]
+    paths:
+      - 'qa/ask-lena-plan-b-v12/lab-photos.html'
+      - 'qa/ask-lena-plan-b-v12/lab-photo-live-test.cjs'
+      - '.github/workflows/ask-lena-photo-live.yml'
+permissions:
+  contents: read
+jobs:
+  photos:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Fetch exact public test revision
+        run: |
+          mkdir -p qa/ask-lena-plan-b-v12
+          for name in lab-photos.html lab-photo-live-test.cjs; do
+            curl --fail --silent --show-error --location "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${GITHUB_SHA}/qa/ask-lena-plan-b-v12/$name" -o "qa/ask-lena-plan-b-v12/$name"
+          done
+      - name: Install pinned browser dependency
+        run: |
+          npm install --no-save --ignore-scripts playwright@1.51.1
+          npx playwright install chromium
+      - name: Verify real Commons photos and attribution
+        run: node qa/ask-lena-plan-b-v12/lab-photo-live-test.cjs
