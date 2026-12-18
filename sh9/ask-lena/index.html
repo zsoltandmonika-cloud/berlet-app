@@ -961,7 +961,14 @@ function renderRichReply(host,answer,question='',topic=''){
 
 
 function cleanReplyText(answer){
- return String(answer??'').replace(/^\s*\*?Lilli háttérelemzése most nem volt elérhető\.\*?\s*$/gm,'').trim();
+ const text=String(answer??'').replace(/^\s*\*?Lilli háttérelemzése most nem volt elérhető\.\*?\s*$/gm,'').trim();
+ // Presentation only: keep the original cited answer in history and the complete source appendix.
+ const boundary=/^[ \t]*#{1,6}[ \t]+(?:🔎[ \t]*)?(?:Felhasznált[ \t]+)?Források\b[^\r\n]*$/imu.exec(text);
+ if(!boundary)return text;
+ const body=text.slice(0,boundary.index),appendix=text.slice(boundary.index);
+ const clean=body.replace(/[ \t]*\[Forrás[ \t]+\d+\]\(https?:\/\/[^\s)]+\)/giu,'')
+  .replace(/[ \t]*\[F\d+\]/g,'');
+ return clean+appendix;
 }
 function renderLilliStamp(d){
  const stamp=$('lilliStamp');
