@@ -406,6 +406,43 @@ body.silver #searchRecall{--recall-bg:#f3f6fa;--recall-ink:#252d3b;--recall-acce
 #searchRecall .recall-choice{flex:1;text-align:left;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;width:0}
 #searchRecall .recall-remove{flex:0 0 34px;width:34px;font-size:18px;color:var(--recall-accent)}
 #searchRecall .recall-selected,#searchRecall button:focus-visible{background:var(--recall-line);outline:1px solid var(--recall-accent)}
+
+/* Golden Standard: Visual Intelligence Layer. Color conveys category, not quality scores. */
+#replyBody :is(.reply-kpi,.offer-summary-item){--metric-ink:#543c54;--metric-bg:#f5eaf4;--metric-line:#d8bcd5}
+#replyBody .visual-tone-amber{--metric-ink:#795019;--metric-bg:#fff2d9;--metric-line:#e4c590}
+#replyBody .visual-tone-teal{--metric-ink:#165d51;--metric-bg:#e1f4ed;--metric-line:#a9d6c6}
+#replyBody .visual-tone-violet{--metric-ink:#5c408d;--metric-bg:#f0eafa;--metric-line:#cdbde7}
+#replyBody .visual-tone-blue{--metric-ink:#28598b;--metric-bg:#e5f0ff;--metric-line:#aecbe9}
+#replyBody .visual-tone-rose{--metric-ink:#8a405e;--metric-bg:#fae8ef;--metric-line:#e1b5c5}
+#replyBody .visual-tone-cyan{--metric-ink:#23616f;--metric-bg:#e4f3f5;--metric-line:#b2d8de}
+#replyBody .reply-kpis{gap:8px;margin:12px 0 16px}
+#replyBody .reply-kpi{background:var(--metric-bg);border:1px solid var(--metric-line);border-left:3px solid var(--metric-ink);border-radius:11px;padding:12px 10px;box-shadow:none}
+#replyBody .reply-kpi :is(.kpi-value,.kpi-label){color:var(--metric-ink)}
+#replyBody .reply-kpi .kpi-value{font-size:clamp(17px,5vw,25px);font-variant-numeric:tabular-nums;margin:6px 0}
+#replyBody .reply-kpi .kpi-note{color:#3f3943}
+#replyBody .chart-fill.visual-series-0{background:#397c91}
+#replyBody .chart-fill.visual-series-1{background:#8861ac}
+#replyBody .chart-fill.visual-series-2{background:#3d8e78}
+#replyBody .chart-fill.visual-series-3{background:#bc8542}
+#replyBody .chart-fill.visual-series-4{background:#bc6c8c}
+#replyBody .chart-fill.visual-series-5{background:#6687bd}
+#replyBody .reply-chart{border:0;border-radius:0;background:transparent;padding:7px 0;box-shadow:none}
+#replyBody .reply-product-gallery{display:grid;grid-auto-flow:column;grid-auto-columns:80%;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;margin:8px 0 14px;padding-bottom:5px}
+#replyBody .reply-product-gallery:has(img:only-child){grid-auto-columns:100%;overflow-x:hidden}
+#replyBody .reply-product-gallery img{display:block;width:100%;height:clamp(160px,30dvh,310px);max-height:none;object-fit:contain;background:#fff;border:1px solid var(--reply-line);border-radius:10px;padding:8px;box-sizing:border-box;scroll-snap-align:start}
+#replyBody .offer-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0 15px}
+#replyBody .offer-summary:has(.offer-summary-item:only-child){grid-template-columns:1fr}
+#replyBody .offer-summary-item{background:var(--metric-bg);border:1px solid var(--metric-line);border-radius:10px;padding:10px;color:var(--metric-ink)}
+#replyBody .offer-summary-item small{display:block;font-size:11px;color:inherit;margin:0 0 6px}
+#replyBody .offer-summary-item strong{display:block;font-size:clamp(15px,4.6vw,23px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#replyBody .offer-visual-row{padding:9px 0;border-top:1px solid var(--reply-line)}
+#replyBody .offer-visual-row .offer-row{padding:0;border:0;margin:0}
+#replyBody .offer-model{display:block;font-size:11px;line-height:1.35;color:var(--reply-ink);margin:3px 0 6px;overflow-wrap:anywhere}
+#replyBody .offer-price-track{height:5px;background:#a49aa433;border-radius:5px;overflow:hidden}
+#replyBody .offer-price-fill{height:100%;border-radius:5px;background:#aa829c}
+body.silver #replyBody .offer-price-fill{background:#7c94b6}
+#replyBody .offer-price-fill.offer-price-min,body.silver #replyBody .offer-price-fill.offer-price-min{background:#358c74}
+#replyBody .offer-note{font-size:11px;line-height:1.45}
 </style><header><a id="homeLink" href="../" aria-label="SHO kezdőlap"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 10 12 3 21 10V21H15V14H9V21H3Z"/></svg></a><strong>Ask Léna 2</strong><span id="mobileTitle" role="heading" aria-level="1"></span><select aria-label="Megjelenés"><option>Mónika</option><option>Zsolt Platinum Silver</option></select></header><main><section><div id="portraits"><img id="portrait"></div><h1 id=titleText></h1></section><section><h2>Beszélgetés</h2><small id="state" role="status">Kapcsolódás…</small><div id="recovery" hidden><a href="../../healthhub/guardian/" id="login" hidden>Family Guard · Bejelentkezés</a><a href="./">Újrapróbálás</a><a href="https://ask-lena-2-test.zsolt-monika.chatgpt.site/" target="_blank" rel="noopener noreferrer">Megnyitás külön</a></div><details id="settings" hidden><summary>API-kulcs beállítása</summary><small>A saját projektkulcsodat a privát szerver titkosítva tárolja. A kérdés és az előzmény az OpenAI-hoz kerül. A válasz API-egyenleget használ. A mentés nem indít fizetős kérést. A csík az itt mért, becsült felhasználás alapján rövidül. A borostyánszín alacsony keretet jelez.</small><input type="password" id="token" autocomplete="off" placeholder="Projektkulcs" aria-label="Projektkulcs" style="display:block;width:100%;margin:12px 0"><div class="row"><button id="save">Mentés</button><button id="remove">Kulcs törlése</button></div><small id="result" role="status"></small></details><article aria-label="Beszélgetési előzmények"></article><div id="composer"><div id="latest" role="region" aria-label="Léna válasza" tabindex="0" hidden><div id="currentQuestion"></div><div class="reply-heading"><strong class="reply-signature">✦ Léna</strong><span id="lilliStamp" hidden></span></div><div id="replyBody"></div></div><div class="row" id="answerActions"><button id="speak" hidden>Felolvasás</button><button id="answerSources" type="button" hidden>Források</button><button id="clear" hidden>Új beszélgetés</button></div><form id="lenaAskForm">
 <div id="persistentSearchDock"><div id="answerProgress" hidden role="status" aria-label="Feldolgozás folyamatban"><i></i></div><div id="searchRecall" hidden role="region" aria-label="Helyi keresési előzmények"><div class="recall-header"><span id="searchRecallTitle">Legutóbbi keresések</span><button type="button" id="searchRecallClear">Törlés</button></div><div id="searchRecallList"></div></div><div class="voiceField"><textarea form="lenaAskForm" id="draft" rows="2" placeholder="Szia! Miben segíthetek?" aria-label="Saját kérdés" aria-controls="searchRecall" autocomplete="off" autocorrect="on" spellcheck="true" autocapitalize="sentences"></textarea>
 <button id="mic" form="lenaAskForm" type="button" aria-label="Diktálás magyarul" aria-pressed="false" title="Diktálás magyarul" hidden>
@@ -868,16 +905,35 @@ function replyInline(host,text){
  }
  if(pos<text.length)host.append(document.createTextNode(text.slice(pos)));
 }
+
+/* Visual Intelligence: categorical colors, never invented scores. */
+function visualMetricTone(label){
+ const q=String(label||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ if(/ar\b|arak|ertek|ft\b|koltseg|price|cost/.test(q))return 'amber';
+ if(/akku|uzemido|battery|tolt|energia|power/.test(q))return 'teal';
+ if(/hang|zaj|anc|audio|mikrofon|speaker/.test(q))return 'violet';
+ if(/kijelzo|felbontas|display|fenyero|kepernyo/.test(q))return 'blue';
+ if(/suly|tomeg|meret|kenyelem|weight|size|anyag/.test(q))return 'rose';
+ if(/gps|szenzor|sensor|pulzus|vizallosag|ip\d|vedelem|kapcsolat|bluetooth/.test(q))return 'cyan';
+ return 'neutral';
+}
+function offerVisualStats(rows){
+ const valid=rows.filter(x=>Number.isSafeInteger(x.price)&&x.price>0).slice().sort((a,b)=>a.price-b.price);
+ if(!valid.length)return null;
+ const min=valid[0].price,max=valid[valid.length-1].price;
+ return {rows:valid,min,max,spread:max-min};
+}
+
 function replyChart(host,source){
  let d;try{d=JSON.parse(source)}catch{return false}
  if(!d||typeof d.title!=='string'||!d.title.trim()||typeof d.unit!=='string'||typeof d.note!=='string'||!d.note.trim()||!Array.isArray(d.items)||d.items.length<2||d.items.length>8||!d.items.every(x=>x&&typeof x.label==='string'&&x.label.trim()&&typeof x.value==='number'&&Number.isFinite(x.value)&&x.value>=0))return false;
  const max=Math.max(0,...d.items.map(x=>x.value));
  const card=replyNode('div');card.className='reply-chart';card.setAttribute('role','group');card.setAttribute('aria-label',d.title.slice(0,200));
  const title=replyNode('strong',d.title.slice(0,200));title.className='chart-title';card.append(title);
- for(const x of d.items){
+ for(const [i,x] of d.items.entries()){
   const row=replyNode('div'),label=replyNode('span',x.label.slice(0,100)),value=replyNode('span',x.value.toLocaleString('hu-HU',{maximumSignificantDigits:15})+' '+d.unit.slice(0,30));
   row.className='chart-label';value.className='chart-value';row.append(label,value);
-  const track=replyNode('div'),fill=replyNode('div');track.className='chart-track';track.setAttribute('aria-hidden','true');fill.className='chart-fill';fill.style.width=(max?100*(x.value/max):0)+'%';track.append(fill);card.append(row,track);
+  const track=replyNode('div'),fill=replyNode('div');track.className='chart-track';track.setAttribute('aria-hidden','true');fill.className='chart-fill visual-series-'+(i%6);fill.style.width=(max?100*(x.value/max):0)+'%';track.append(fill);card.append(row,track);
  }
  const note=replyNode('small','0-tól skálázva · '+d.note.slice(0,350));note.className='chart-note';card.append(note);host.append(card);return true;
 }
@@ -1003,7 +1059,7 @@ function replyKpis(host,raw){
   const grid=replyNode('div');grid.className='reply-kpis';
   for(const item of d.items){
    if(!item||typeof item.label!=='string'||typeof item.value!=='string'||!item.label.trim()||!item.value.trim()||item.label.length>90||item.value.length>45)return false;
-   const card=replyNode('div');card.className='reply-kpi';
+   const card=replyNode('div');card.className='reply-kpi visual-tone-'+visualMetricTone(item.label);
    const label=replyNode('span',item.label),value=replyNode('span',item.value),note=replyNode('span');
    label.className='kpi-label';value.className='kpi-value';note.className='kpi-note';
    if(typeof item.note==='string')replyInline(note,item.note.slice(0,200));
@@ -1021,14 +1077,39 @@ function safeOfferLink(value,image=false){
 }
 function renderProductOffers(host,offers,subject){
  if(!Array.isArray(offers)||!offers.length)return false;
- const rows=offers.slice(0,4).filter(x=>x&&Number.isSafeInteger(x.price)&&x.price>0&&typeof x.shop==='string'&&safeOfferLink(x.url));
- if(!rows.length)return false;
+ const candidates=offers.slice(0,4).filter(x=>x&&Number.isSafeInteger(x.price)&&x.price>0&&typeof x.shop==='string'&&safeOfferLink(x.url));
+ const stats=offerVisualStats(candidates);if(!stats)return false;
+ const {rows,min,max,spread}=stats;
  const card=replyNode('div');card.className='reply-offers';
  card.append(replyNode('h3',String(subject||'Termékajánlatok').slice(0,100)));
- const photo=rows.find(x=>safeOfferLink(x.image,true));
- if(photo){const img=replyNode('img');img.src=safeOfferLink(photo.image,true);img.alt=String(photo.title||subject).slice(0,160);img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';img.onerror=()=>img.remove();card.append(img)}
- for(const x of rows){const row=replyNode('div');row.className='offer-row';const a=replyNode('a',x.shop.slice(0,80));a.href=safeOfferLink(x.url);a.target='_blank';a.rel='noopener noreferrer';row.append(a,replyNode('strong',x.price.toLocaleString('hu-HU')+' Ft'));card.append(row)}
- const note=replyNode('p','Google Shopping · tájékoztató ajánlatok, szállítás nélkül; a készletet és a végső árat ellenőrizd a forrásnál.');note.className='offer-note';card.append(note);host.prepend(card);return true;
+ const seen=new Set(),gallery=replyNode('div');gallery.className='reply-product-gallery';gallery.setAttribute('role','group');gallery.setAttribute('aria-label','A termék kereskedői képei');
+ for(const x of rows){
+  const src=safeOfferLink(x.image,true);if(!src||seen.has(src))continue;
+  seen.add(src);const img=replyNode('img');img.src=src;img.alt=String(x.title||subject).slice(0,160);img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';
+  img.onerror=()=>{img.remove();if(!gallery.children.length)gallery.remove()};gallery.append(img);
+  if(seen.size===3)break;
+ }
+ if(gallery.children.length)card.append(gallery);
+ const summary=replyNode('div');summary.className='offer-summary';
+ const low=replyNode('div');low.className='offer-summary-item visual-tone-teal';low.append(replyNode('small','Legalacsonyabb talált ár'),replyNode('strong',min.toLocaleString('hu-HU')+' Ft'));summary.append(low);
+ if(rows.length>1){
+  const difference=replyNode('div');difference.className='offer-summary-item visual-tone-amber';
+  difference.append(replyNode('small','Árkülönbség'),replyNode('strong',spread.toLocaleString('hu-HU')+' Ft'));summary.append(difference);
+ }
+ card.append(summary);
+ for(const x of rows){
+  const row=replyNode('div');row.className='offer-visual-row';
+  const line=replyNode('div');line.className='offer-row';
+  const a=replyNode('a',x.shop.slice(0,80));a.href=safeOfferLink(x.url);a.target='_blank';a.rel='noopener noreferrer';
+  const price=replyNode('strong',x.price.toLocaleString('hu-HU')+' Ft');line.append(a,price);row.append(line);
+  if(x.title){const model=replyNode('small',String(x.title).slice(0,180));model.className='offer-model';row.append(model)}
+  if(rows.length>1){
+   const track=replyNode('div'),fill=replyNode('div');track.className='offer-price-track';fill.className='offer-price-fill'+(x.price===min?' offer-price-min':'');
+   fill.style.width=(100*x.price/max)+'%';track.setAttribute('aria-hidden','true');track.append(fill);row.append(track)
+  }
+  card.append(row)
+ }
+ const note=replyNode('p','Google Shopping · tájékoztató ajánlatok, szállítás nélkül; a készletet, a változatot és a végső árat ellenőrizd a forrásnál.'+(rows.length>1?' Az ársávok nullától a legmagasabb talált árig skálázottak.':''));note.className='offer-note';card.append(note);host.prepend(card);return true;
 }
 
 function renderRichReply(host,answer,question='',topic=''){
@@ -1124,8 +1205,8 @@ function sectionedReply(host,offers,subject){
  const hasOffers=renderProductOffers(shopping,offers,subject);
  const productNodes=[];
  if(hasOffers){
-  const card=shopping.firstElementChild,photo=card.querySelector('img');
-  if(photo){photo.className='reply-product-image';productNodes.push(photo)}
+  const card=shopping.firstElementChild,gallery=card.querySelector('.reply-product-gallery');
+  if(gallery)productNodes.push(gallery);
   if(subject)productNodes.unshift(replyNode('p',String(subject).slice(0,100)));
  }
  // Move all old nodes only after the new grouping exists, so async photo callbacks retain their host.
