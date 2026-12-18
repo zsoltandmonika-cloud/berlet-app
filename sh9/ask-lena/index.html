@@ -1172,8 +1172,35 @@ function cleanReplyText(answer){
   .replace(/[ \t]*\[F\d+\]/g,'');
  return clean+appendix;
 }
+
+function classicQuestionKey(q){
+ return String(q||'').normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase('hu').trim().replace(/[?!.]+$/,'').trim().replace(/\s+/g,' ');
+}
+function classicResearchMatch(pack,q,now=Date.now()){
+ if(pack?.schema!=='sho-classic-research-v1'||!Array.isArray(pack.entries))return null;
+ const matches=pack.entries.filter(e=>e&&e.scope==='public'&&classicQuestionKey(e.question)===classicQuestionKey(q));
+ if(matches.length!==1||!classicQuestionKey(q))return null;
+ const e=matches[0],start=Date.parse(e.researchedAt),end=Date.parse(e.expiresAt);
+ if(!/^CRB-\d+-R\d+$/.test(e.id)||!/^LILLI-\d+-DONE$/.test(e.approval)||!Number.isFinite(start)||!Number.isFinite(end)||start>now||end<=now||end<=start||!['explorer','chef','luxury','icon','intelligence','medical','capital','justice','accounting'].includes(e.topic)||typeof e.answer!=='string'||!e.answer.trim()||!Array.isArray(e.sources)||!e.sources.length)return null;
+ const seen=new Set(),ids=new Set(),links=[];
+ for(const a of e.sources){
+  if(!a||!/^F\d+$/.test(a.id)||ids.has(a.id)||typeof a.title!=='string'||!a.title.trim()||/[\[\]\r\n]/.test(a.title)||typeof a.url!=='string'||!/^https:\/\/(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}(?:[/?#][^\s()<>\\\x00-\x1f\x7f]*)?$/i.test(a.url)||seen.has(a.url))return null;
+  seen.add(a.url);ids.add(a.id);links.push('- ['+a.title+']('+a.url+')');
+ }
+ return {answer:e.answer+'\n\n### Források\n'+links.join('\n'),topic:e.topic,classicResearch:true,researchId:e.id,researchedAt:e.researchedAt};
+}
+async function loadClassicResearch(q,signal){
+ // Fixed same-origin public package; question and history never transmitted to this fetch.
+ try{
+  const res=await fetch('./classic-research-v1.json',{signal,cache:'no-store',credentials:'same-origin',redirect:'error'});
+  if(!res.ok)return null;
+  return classicResearchMatch(await res.json(),q);
+ }catch(e){if(signal?.aborted)throw e;return null}
+}
+
 function renderLilliStamp(d){
  const stamp=$('lilliStamp');
+ if(d?.classicResearch===true){stamp.hidden=false;stamp.textContent='✓ Classic Research · Lilli · mentett kutatás';return}
  const validated=d?.validation==='validated'&&d?.finalValidation===true;
  const researched=d?.validation==='researched';
  stamp.hidden=!(validated||researched);
@@ -1387,6 +1414,10 @@ form.onsubmit=async e=>{
  if(intro)d={answer:introParts.join('\n\n'),topic:'luxury'};
  else if(plan){msg('Személyes adatok lekérése…');d=await familyAnswer(plan)}
  else{
+ msg('Mentett Classic kutatás ellenőrzése…');
+ d=await loadClassicResearch(q,search.controller.signal);
+ if(activeSearch!==search)return;
+ if(!d){
  msg('Léna elemzi a kérdésedet…');
  const r=await request('/ask',{signal:search.controller.signal,method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({stream:true,question:q+'\n\n[Asszisztensi válaszadási irányelvek]\n'+expertInstruction(selectedTopic),history:turns.filter(t=>!t.plan&&!t.intro).slice(-6).map(t=>[t.question.slice(0,2500),t.answer.slice(0,5000)])})});
  d=await receiveAsk(r,search,q);
@@ -1394,11 +1425,12 @@ form.onsubmit=async e=>{
  if(typeof d.ready==='boolean'||d.login)status(d);else if(d.answer)usage(d);
  if(!d.answer)throw Error(d.error||'Nem érkezett válasz.');
  }
+ }
  if(activeSearch!==search)return;
  endStreamPreview(search,true);
  if(turns.length){const p=document.createElement('p');p.textContent='Léna · '+replySpeechText(turns.at(-1).answer);log.append(p)}
  const p=document.createElement('p');p.className='question';p.textContent=q;log.append(p);log.scrollTop=log.scrollHeight;
- const responseTopic=(intro||plan)?d.topic:(directTopic||(['accounting','justice'].includes(selectedTopic)?selectedTopic:d.topic)||'luxury');
+ const responseTopic=(intro||plan||d.classicResearch)?d.topic:(directTopic||(['accounting','justice'].includes(selectedTopic)?selectedTopic:d.topic)||'luxury');
  if(!intro&&typeof d.answer==='string'&&d.answer.trim())rememberRecall(q,!!plan);
  turns.push({intro,plan,question:q,answer:d.answer,topic:responseTopic});show(responseTopic);
  $('currentQuestion').textContent=q;$('latest').hidden=$('clear').hidden=false;const host=$('replyBody');host.classList.toggle('intro-response',!!intro);if(intro){cancelReplyPhoto();renderIntroduction(host)}else {renderRichReply(host,cleanReplyText(d.answer),plan?'':q,responseTopic);sectionedReply(host,d.productOffers,d.productSubject)}renderLilliStamp(d);if(intro)$('answerSources').hidden=true;$('latest').scrollTop=0;
