@@ -58,7 +58,9 @@ header select{field-sizing:content} body:not(.silver) header select{width:7.5em}
 .voiceField #ask{position:absolute;top:50%;right:3px;transform:translateY(-50%);display:grid;place-items:center;width:40px;height:40px;min-height:40px;padding:0;border:1px solid #f1c4b5;border-radius:50%;background:linear-gradient(145deg,#f8d8ca,#d58e83);color:#4b2529;box-shadow:0 2px 9px #e6a18b44;transition:opacity .18s ease,filter .18s ease,box-shadow .18s ease}
 .voiceField #ask.has-text{box-shadow:0 0 0 1px #ffe0d3,0 0 13px #e7a58e88}
 .voiceField #ask:disabled{opacity:.38;filter:saturate(.55);box-shadow:none}
-.voiceField #ask[aria-busy=true] svg{animation:askSendPulse 1s ease-in-out infinite}
+.voiceField #ask[data-stop] svg{animation:none}
+.voiceField #ask:not([data-stop]) .stopGlyph,.voiceField #ask[data-stop] .sendGlyph{display:none}
+.voiceField #ask:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 @keyframes askSendPulse{50%{opacity:.35;transform:translateY(-2px)}}
 @media(prefers-reduced-motion:reduce){.voiceField #ask{transition:none}.voiceField #ask[aria-busy=true] svg{animation:none}}
 #mic svg{display:block;margin:auto;filter:drop-shadow(0 1px 5px #ef9e7955)}
@@ -132,7 +134,7 @@ body:not(.silver) #roseMic stop:nth-child(even) {stop-color:var(--ql-primary)}
 <rect x="8" y="1.5" width="8" height="13" rx="4" fill="url(#roseMic)"/>
 <path d="M5 10.5a7 7 0 0 0 14 0M12 18v4M8.8 22h6.4" stroke="url(#roseMic)" stroke-width="1.8" fill="none" stroke-linecap="round"/>
 <path d="M8.3 6h2.3m-2.3 3h2.3M16 6h-2.4M16 9h-2.4" stroke="#743f3c" opacity=".65" stroke-width=".9"/></svg></button><button id="ask" type="submit" disabled aria-label="Kérdezd Lénát" title="Kérdezd Lénát">
-<svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6.5 10.5 12 5l5.5 5.5"/></svg></button></div><div class="row"><button id="lenaDemoIntro" class="intro-all-in-one" type="button" aria-haspopup="dialog">Léna 2 Intro</button></div></form><small id="msg" role="status"></small><a id="go" target="_blank" rel="noopener noreferrer" aria-label="Chat GPT Classic megnyitása"><img class="chatgpt-classic-logo" src="./chatgpt-classic-rosegold.svg?v=1" alt="" aria-hidden="true"><span>Chat GPT Classic</span></a>
+<svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path class="sendGlyph" d="M12 19V5M6.5 10.5 12 5l5.5 5.5"/><rect class="stopGlyph" x="7" y="7" width="10" height="10" rx="1.5" fill="currentColor" stroke="none"/></svg></button></div><div class="row"><button id="lenaDemoIntro" class="intro-all-in-one" type="button" aria-haspopup="dialog">Léna 2 Intro</button></div></form><small id="msg" role="status"></small><a id="go" target="_blank" rel="noopener noreferrer" aria-label="Chat GPT Classic megnyitása"><img class="chatgpt-classic-logo" src="./chatgpt-classic-rosegold.svg?v=1" alt="" aria-hidden="true"><span>Chat GPT Classic</span></a>
 <small id="note" role="status">Az összefoglalót a vágólapra másolom. A megnyíló ChatGPT-projektben illeszd be, majd indítsd el a hangmódot.</small>
 <details id="panel"><summary>Átadás ellenőrzése és szerkesztése</summary><textarea id="brief" rows="6" aria-label="Átadás"></textarea><button type="button" id="copy">Másolás</button></details><div class="row demoRow"><button id="lenaDemo" type="button" aria-haspopup="dialog">Léna 2 Demo – Short Version</button><button id="lenaDemoLong" type="button" aria-haspopup="dialog">Léna 2 Demo – Long Version</button></div></div></section></main><div id="usage" hidden role="meter" aria-label="Becsült fennmaradó keret" aria-valuemin="0" aria-valuemax="100"><i></i></div><script src="../../healthhub/central-vault/config.js?v=972-family-publishable"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.2/dist/umd/supabase.min.js"></script><script>const pics={};const rules={accounting:/\bafa\b|konyvel|szamvitel|kontir|adozas|adobevallas|adokotelez|adoalap|fokonyv|merleg|eredmenykimutatas|idoszaki zaras|evvegi zaras|beszamolo|ertekcsokken|elhatárol|elhatarol|devizas szaml|arfolyamkulonb|forditott ado|ingatlan.*szamvit|\btao\b|\bhipa\b|\bifrs\b|\bnav\b|szamlatukor/,fitness:/kaloria|edzes|feherje|fitnes|tapanyag/,medical:/orvos|beteg|tunet|laz|gyogyszer/,explorer:/utaz|kirandul|nyaral|uti cel|latnival|repulo/,justice:/jog|szerzodes|ugyved|behajtas|koveteles|fizetesi felszol|fizetesi meghagy|elmaradt fizetes|elmaradt ber|elmaradt munkaber|ki nem fizet|nem fizet|fizetes elmarad|tartozas|kesedelmi kamat|munkaber|felmondas|karig[ée]ny/,guard:/vedelem|biztonsag|orzes/,capital:/penzugy|befektet|reszveny|tozsde/,intelligence:/felderit|hirszerez|hirszerz|informacioelemz/,icon:/stilus|divat|oltoz/,chef:/fozz|fozes|recept|kolbasz|csili|vacsora/,luxury:/luxus|premium|exkluziv/};let current='luxury';const label=k=>k==='accounting'?'Accounting Expert':k==='fitness'?'Health-Fitness':k==='justice'?'Justice, Legal Adviser':k[0].toUpperCase()+k.slice(1);let sequence=0;
 // Seasonal visual only; keep original Luxury portrait and topic state intact.
@@ -184,7 +186,7 @@ function show(k){if(!pics[k]&&k!=='accounting'){current=k;return}
  const finish=()=>{if(ticket===sequence)host.replaceChildren(next)};
  next.addEventListener('transitionend',finish,{once:true});setTimeout(finish,2100)
  });
-}const form=document.querySelector('form'),input=form.querySelector('input'),log=document.querySelector('article');if(location.hash==='#z'||(!location.hash&&localStorage.getItem('hh-profile')!=='m')){document.querySelector('select').selectedIndex=1;document.body.classList.add('silver')}document.querySelector('select').onchange=e=>document.body.classList.toggle('silver',e.target.selectedIndex===1);let busy=false;
+}const form=document.querySelector('form'),input=form.querySelector('input'),log=document.querySelector('article');if(location.hash==='#z'||(!location.hash&&localStorage.getItem('hh-profile')!=='m')){document.querySelector('select').selectedIndex=1;document.body.classList.add('silver')}document.querySelector('select').onchange=e=>document.body.classList.toggle('silver',e.target.selectedIndex===1);let busy=false,activeSearch=null;
 const $=id=>document.getElementById(id);
 let target='https://chatgpt.com/g/g-p-6a8dff2ff4ec8191a7dd8dcf70f2c9c8/project';
 try{
@@ -213,9 +215,12 @@ const msg=t=>$('msg').textContent=t;
 let ready=false;
 function syncSendButton(){
  const canSend=ready&&!busy&&!recognizer&&!!draft.value.trim();
- btn.disabled=!canSend;
+ btn.disabled=!busy&&!canSend;
  btn.classList.toggle('has-text',canSend);
- btn.setAttribute('aria-busy',String(busy));
+ btn.toggleAttribute('data-stop',busy);
+ btn.setAttribute('aria-label',busy?'Keresés megszakítása':'Kérdezd Lénát');
+ btn.title=busy?'Keresés megszakítása':'Kérdezd Lénát';
+ form.setAttribute('aria-busy',String(busy));
 }
 function usage(d){
  const meter=$('usage');
@@ -259,6 +264,7 @@ if(window.supabase&&cfg?.publishableKey&&new URL(cfg.supabaseUrl).origin===serve
 async function request(path,options={}){
  const action=path.slice(1);
  const token=(await sessionClient?.auth.getSession())?.data?.session?.access_token;
+ if(options.signal?.aborted)throw new DOMException('Megszakítva','AbortError');
  if(!token)return Response.json({error:'A használathoz jelentkezz be a Family Guardban.',login:true});
  const res=await fetch(server+'/functions/v1/sho-lena2'+(action==='movie'?'-movie':action==='music'?'-music':action==='movie-long'?'-movie-long':action==='movie-intro'?'-movie-intro':''),{signal:options.signal,method:'POST',headers:{apikey:cfg.publishableKey,Authorization:'Bearer '+token,'Content-Type':'application/json'},redirect:'error',cache:'no-store',body:JSON.stringify({...JSON.parse(options.body||'{}'),action,profile})});
  if(res.status===401||res.status===403)return Response.json({error:'Ellenőrizd a családi bejelentkezést és a profil hozzáférését.',login:true});
@@ -398,10 +404,26 @@ function renderIntroduction(host){
  play.textContent='▶ MEET THE REBELS';
  play.onclick=startGallery;host.append(play);
 }
+function finishSearch(search){
+ if(activeSearch!==search)return;
+ clearTimeout(search.notice);clearTimeout(search.timeout);
+ activeSearch=null;busy=false;$('mic').disabled=false;
+ draft.disabled=$('clear').disabled=false;syncSendButton();
+}
+function cancelSearch(reason='Keresés megszakítva. A kérdésed megmaradt.'){
+ const search=activeSearch;if(!search)return;
+ search.controller.abort();finishSearch(search);msg(reason);
+}
 form.onsubmit=async e=>{
- e.preventDefault();const q=draft.value.trim();if(!q||busy||!ready||recognizer)return;
+ e.preventDefault();
+ if(busy){if(e.submitter===btn)cancelSearch();return}
+ const q=draft.value.trim();if(!q||!ready||recognizer)return;
+ const search={controller:new AbortController(),notice:null,timeout:null};
+ activeSearch=search;busy=true;syncSendButton();
  unlockSound();if(mobileReply.matches)draft.blur();$('mic').disabled=true;
- busy=true;syncSendButton();draft.disabled=true;$('clear').disabled=true;msg('Léna válaszol…');
+ draft.disabled=true;$('clear').disabled=true;msg('Kérdés fogadva…');
+ search.notice=setTimeout(()=>{if(activeSearch===search)msg('A válasz még készül…')},8000);
+ search.timeout=setTimeout(()=>{if(activeSearch===search)cancelSearch('A válasz túl sokáig várat magára. A kérdésed megmaradt, újrapróbálhatod.')},60000);
  window.speechSynthesis?.cancel();
  try{
  const intro=wantsIntroduction(q);
@@ -410,19 +432,24 @@ form.onsubmit=async e=>{
  const directTopic=detectTopic(q);
  let d;
  if(intro)d={answer:introParts.join('\n\n'),topic:'luxury'};
- else if(plan)d=await familyAnswer(plan);
+ else if(plan){msg('Személyes adatok lekérése…');d=await familyAnswer(plan)}
  else{
- const r=await request('/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q+'\n\n[Asszisztensi válaszadási irányelvek]\n'+expertInstruction(selectedTopic),history:turns.filter(t=>!t.plan&&!t.intro).slice(-2).map(t=>[t.question,t.answer])})});
- d=await r.json();status(d);if(!d.answer)throw Error(d.error||'Nem érkezett válasz.');
+ msg('Léna válaszára várunk…');
+ const r=await request('/ask',{signal:search.controller.signal,method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q+'\n\n[Asszisztensi válaszadási irányelvek]\n'+expertInstruction(selectedTopic),history:turns.filter(t=>!t.plan&&!t.intro).slice(-2).map(t=>[t.question,t.answer])})});
+ d=await r.json();
+ if(activeSearch!==search)return;
+ if(typeof d.ready==='boolean'||d.login)status(d);else if(d.answer)usage(d);
+ if(!d.answer)throw Error(d.error||'Nem érkezett válasz.');
  }
+ if(activeSearch!==search)return;
  if(turns.length){const p=document.createElement('p');p.textContent='Léna · '+turns.at(-1).answer;log.append(p)}
  const p=document.createElement('p');p.className='question';p.textContent=q;log.append(p);log.scrollTop=log.scrollHeight;
  const responseTopic=(intro||plan)?d.topic:(directTopic||(['accounting','justice'].includes(selectedTopic)?selectedTopic:d.topic)||'luxury');
  turns.push({intro,plan,question:q,answer:d.answer,topic:responseTopic});show(responseTopic);
  $('currentQuestion').textContent=q;$('latest').hidden=$('clear').hidden=false;const host=$('latest').querySelector('span');if(intro)renderIntroduction(host);else host.textContent=d.answer;$('latest').scrollTop=0;
  $('speak').hidden=!window.speechSynthesis;draft.value='';refresh();showReply();answerCue();msg(edited?'Az átadást korábban szerkesztetted. A friss választ kézzel adhatod hozzá.':'');
- }catch(err){msg(err.message+' A kérdésed megmaradt.')}
- finally{busy=false;$('mic').disabled=false;draft.disabled=$('clear').disabled=false;syncSendButton()}
+ }catch(err){if(activeSearch===search)msg((err.message||'Nem sikerült a keresés.')+' A kérdésed megmaradt.')}
+ finally{finishSearch(search)}
 };
 draft.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();form.requestSubmit()}};
 $('clear').onclick=()=>{window.speechSynthesis?.cancel();turns.length=0;log.replaceChildren();edited=false;draft.value='';refresh();show('luxury');$('latest').hidden=$('speak').hidden=$('clear').hidden=true;$('currentQuestion').textContent='';msg('');if(mobileReply.matches)window.scrollTo(0,0)};
