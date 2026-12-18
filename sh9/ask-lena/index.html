@@ -1158,9 +1158,36 @@ function renderProductOffers(host,offers,subject){
  const note=replyNode('p','Google Shopping · tájékoztató ajánlatok, szállítás nélkül; a készletet, a változatot és a végső árat ellenőrizd a forrásnál.'+(rows.length>1?' Az ársávok nullától a legmagasabb talált árig skálázottak.':''));note.className='offer-note';card.append(note);host.prepend(card);return true;
 }
 
+/* A public reference question must not depend on the model emitting image directives. */
+function railImagesForReply(answer,question,topic){
+ const q=normalizeTopic(question||'').trim().replace(/[.!?]+$/,'').replace(/\s+/g,' ');
+ if(topic!=='explorer'||privatePhotoQuestion(question)||!['melyik europa ot legszebb panoramavasutja','europa ot legszebb panoramavasutja'].includes(q))return String(answer??'');
+ const aliases=[/\bbernina(?: express| vasut| railway)?\b/,/\bglacier express\b/,/\bflam(?: railway| vasut|sbana)?\b/,/\bbergen(?: railway| vasut|i vasut|banen)\b/,/\bwest highland(?: line| railway)?\b/];
+ const lines=String(answer??'').replace(/\r\n?/g,'\n').split('\n');
+ const explicit=new Set(lines.map(l=>l.match(/^\s*\[\[photo-search:([^\]\r\n]+)\]\]\s*$/)).filter(Boolean).map(m=>normalizeTopic(m[1])));
+ const added=new Set(),out=[];
+ let fenced=false,sources=false;
+ for(const line of lines){
+  out.push(line);
+  if(/^\s*\x60{3}/.test(line)){fenced=!fenced;continue}
+  if(fenced)continue;
+  const heading=line.match(/^\s*#{1,6}\s+(.+)$/);
+  if(heading&&/forrasok|hivatkozasok/.test(normalizeTopic(heading[1])))sources=true;
+  if(sources)continue;
+  const item=heading?.[1]||line.match(/^\s*\d+[.)]\s+(.+)$/)?.[1];
+  if(!item)continue;
+  const name=normalizeTopic(item),matches=aliases.map((re,i)=>re.test(name)?i:-1).filter(i=>i>=0);
+  if(matches.length!==1)continue;
+  const i=matches[0],subject=railPhotoSubjects[i];
+  if(added.has(i)||explicit.has(normalizeTopic(subject)))continue;
+  added.add(i);out.push('','[[photo-search:'+subject+']]','');
+ }
+ return out.join('\n');
+}
+
 function renderRichReply(host,answer,question='',topic=''){
  cancelReplyPhoto();host.replaceChildren();
- const lines=String(answer??'').replace(/\r\n?/g,'\n').split('\n');
+ const lines=railImagesForReply(answer,question,topic).replace(/\r\n?/g,'\n').split('\n');
  const cells=line=>line.trim().replace(/^\|/,'').replace(/\|$/,'').split('|').map(x=>x.trim());
  const tableStart=i=>i+1<lines.length&&lines[i].includes('|')&&cells(lines[i]).length>1&&cells(lines[i+1]).length===cells(lines[i]).length&&cells(lines[i+1]).every(x=>/^:?-{3,}:?$/.test(x));
  const listMatch=line=>line.match(/^\s*([-+*]|\d+[.)])\s+(.+)$/);
