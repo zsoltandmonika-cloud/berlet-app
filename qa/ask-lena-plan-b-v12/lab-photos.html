@@ -1,0 +1,2118 @@
+<!doctype html><html lang=hu data-ask-lena><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,interactive-widget=resizes-content"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://commons.wikimedia.org; img-src data: https://upload.wikimedia.org https://thumb.wikimedia.org; media-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><meta name="theme-color" content="#141015"><meta name="referrer" content="no-referrer"><title>Ask Léna LAB · offline</title><style>/* SHO GOLDEN STANDARD TASKBAR · Family Guard reference approved 2026-12-08.
+   Reference: healthhub/guardian/quiet-luxury-family-v1.css + reference-v2.css,
+   ref CSS blob 3a7d1d7559f186e48c8c68c40e5ba42e1c9012c0.
+   Exact native bar materials/glyph masks, no navigation handler changes.
+   Family Guard itself is explicitly excluded. Domain-specific action bars are not targeted.
+   Mobile portrait: 46px + safe area (in-flow launcher 46px), 12px radius,
+   1px rim, 6px viewport inset, 18px icons (SC 19px), 9px labels, 1px gap,
+   19px icon row, 1px/3px/2px padding, blur 16px, five equal canonical slots.
+   Desktop: native geometry, 19px radius, 24px icons (SC 26px).
+   Profile-specific material variables are defined locally on the taskbar. */
+html:not([data-sho-theme-scope="familyGuard"]):not([data-sh9-transit="on"]):is([data-sho-main-v9="on"],:not(:has(body[data-lp-module="launcher"]))) body :is(#sh9GlobalNavV24,#activityGoldenBottom,#sleepGoldenBottom,nav[data-sh9-golden-bottom-nav="on"],nav[data-ql-canonical-dock="on"])[data-sh9-golden-bottom-nav="on"]:not([hidden]):not([data-ql-special-native="on"]):not(html[data-sh9-unified-nav="on"] .hhBottomNav){
+ --ql-bg:#15181c;
+ --ql-surface:#343d47;
+ --ql-primary:#C4CDD8;
+ --ql-highlight:#EEF2F6;
+ --ql-edge:#AEBAC8;
+ --ql-glow:#D7E4F2;
+ --ql-text:#F4F7FA;
+ --ql-muted:#B9C4D0;
+ --sho-live-accent:#79BFFF;
+ --sho-bar-edge:color-mix(in srgb,var(--ql-highlight) 72%,var(--ql-edge));
+ --sho-bar-surface:radial-gradient(ellipse at 18% 0%,color-mix(in srgb,var(--ql-glow) 43%,transparent),transparent 40%),radial-gradient(ellipse at 79% 100%,color-mix(in srgb,var(--ql-glow) 38%,transparent),transparent 46%),linear-gradient(180deg,color-mix(in srgb,var(--ql-surface) 85%,var(--ql-primary)),var(--ql-bg) 47%,var(--ql-surface));
+ --sho-bar-shadow:inset 0 1px 2px var(--ql-highlight),inset 0 -1px 3px var(--ql-primary),0 0 8px color-mix(in srgb,var(--ql-glow) 27%,transparent),0 4px 12px #0007;
+ --sho-bar-material:var(--sho-bar-surface);
+ --sho-taskbar-divider:color-mix(in srgb,var(--ql-highlight) 31%,transparent);
+ --sho-common-radius:19px;
+ --sho-glass-blur:16px;
+ --sho-common-radius:19px;
+ --sho-bar-height:62px;
+ --sho-glass-blur:16px;
+}
+html[data-ask-lena] body:not(.silver) main section+section,
+html:not([data-sho-theme-scope="familyGuard"]):not([data-sh9-transit="on"]):is([data-sho-main-v9="on"],:not(:has(body[data-lp-module="launcher"]))) body :is(#sh9GlobalNavV24,#activityGoldenBottom,#sleepGoldenBottom,nav[data-sh9-golden-bottom-nav="on"],nav[data-ql-canonical-dock="on"])[data-sh9-golden-bottom-nav="on"]:not([hidden]):not([data-ql-special-native="on"]):not(html[data-sh9-unified-nav="on"] .hhBottomNav)[data-ql-dock-owner="m"],
+html:not([data-sho-theme-scope="familyGuard"]):not([data-sh9-transit="on"]):is([data-sho-main-v9="on"],:not(:has(body[data-lp-module="launcher"])))[data-sh9-golden-profile="m"] body :is(#sh9GlobalNavV24,#activityGoldenBottom,#sleepGoldenBottom,nav[data-sh9-golden-bottom-nav="on"],nav[data-ql-canonical-dock="on"])[data-sh9-golden-bottom-nav="on"]:not([hidden]):not([data-ql-special-native="on"]):not(html[data-sh9-unified-nav="on"] .hhBottomNav):not([data-ql-dock-owner="z"]),
+html:not([data-sho-theme-scope="familyGuard"]):not([data-sh9-transit="on"]):is([data-sho-main-v9="on"],:not(:has(body[data-lp-module="launcher"])))[data-ql-household-owner="m"] body :is(#sh9GlobalNavV24,#activityGoldenBottom,#sleepGoldenBottom,nav[data-sh9-golden-bottom-nav="on"],nav[data-ql-canonical-dock="on"])[data-sh9-golden-bottom-nav="on"]:not([hidden]):not([data-ql-special-native="on"]):not(html[data-sh9-unified-nav="on"] .hhBottomNav):not([data-ql-dock-owner="z"]),
+html:not([data-sho-theme-scope="familyGuard"]):not([data-sh9-transit="on"]):is([data-sho-main-v9="on"],:not(:has(body[data-lp-module="launcher"])))[data-hh-system-profile="m"] body :is(#sh9GlobalNavV24,#activityGoldenBottom,#sleepGoldenBottom,nav[data-sh9-golden-bottom-nav="on"],nav[data-ql-canonical-dock="on"])[data-sh9-golden-bottom-nav="on"]:not([hidden]):not([data-ql-special-native="on"]):not(html[data-sh9-unified-nav="on"] .hhBottomNav):not([data-ql-dock-owner="z"]),
+html:not([data-sho-theme-scope="familyGuard"]):not([data-sh9-transit="on"]):is([data-sho-main-v9="on"],:not(:has(body[data-lp-module="launcher"])))[data-ql-health-owner="m"] body :is(#sh9GlobalNavV24,#activityGoldenBottom,#sleepGoldenBottom,nav[data-sh9-golden-bottom-nav="on"],nav[data-ql-canonical-dock="on"])[data-sh9-golden-bottom-nav="on"]:not([hidden]):not([data-ql-special-native="on"]):not(html[data-sh9-unified-nav="on"] .hhBottomNav):not([data-ql-dock-owner="z"]),
+html:not([data-sho-theme-scope="familyGuard"]):not([data-sh9-transit="on"]):is([data-sho-main-v9="on"],:not(:has(body[data-lp-module="launcher"])))[data-profile="monika"] body :is(#sh9GlobalNavV24,#activityGoldenBottom,#sleepGoldenBottom,nav[data-sh9-golden-bottom-nav="on"],nav[data-ql-canonical-dock="on"])[data-sh9-golden-bottom-nav="on"]:not([hidden]):not([data-ql-special-native="on"]):not(html[data-sh9-unified-nav="on"] .hhBottomNav):not([data-ql-dock-owner="z"]),
+html:not([data-sho-theme-scope="familyGuard"]):not([data-sh9-transit="on"]):is([data-sho-main-v9="on"],:not(:has(body[data-lp-module="launcher"])))[data-profile="m"] body :is(#sh9GlobalNavV24,#activityGoldenBottom,#sleepGoldenBottom,nav[data-sh9-golden-bottom-nav="on"],nav[data-ql-canonical-dock="on"])[data-sh9-golden-bottom-nav="on"]:not([hidden]):not([data-ql-special-native="on"]):not(html[data-sh9-unified-nav="on"] .hhBottomNav):not([data-ql-dock-owner="z"]),
+html:not([data-sho-theme-scope="familyGuard"]):not([data-sh9-transit="on"]):is([data-sho-main-v9="on"],:not(:has(body[data-lp-module="launcher"]))) body :is(#sh9GlobalNavV24,#activityGoldenBottom,#sleepGoldenBottom,nav[data-sh9-golden-bottom-nav="on"],nav[data-ql-canonical-dock="on"])[data-sh9-golden-bottom-nav="on"]:not([hidden]):not([data-ql-special-native="on"]):not(html[data-sh9-unified-nav="on"] .hhBottomNav)[data-profile="m"]:not([data-ql-dock-owner="z"]),
+html:not([data-sho-theme-scope="familyGuard"]):not([data-sh9-transit="on"]):is([data-sho-main-v9="on"],:not(:has(body[data-lp-module="launcher"])))[data-lpv-owner="m"][data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>nav.nav[data-sh9-golden-bottom-nav="on"]{
+ --ql-bg:#40232D;
+ --ql-surface:#80505D;
+ --ql-primary:#EEAEB8;
+ --ql-highlight:#FFE4E5;
+ --ql-edge:#DF9FA0;
+ --ql-glow:#EEAEB8;
+ --ql-text:#FFF3F5;
+ --ql-muted:#E7C3C9;
+ --sho-live-accent:#FFC0CB;
+ --sho-bar-edge:#EEAEB8;
+ --sho-bar-material:radial-gradient(ellipse 52px 7px at 26% 0%,#FFF0E8D9,transparent),radial-gradient(ellipse 48px 6px at 73% 100%,#FFE2E5B0,transparent),var(--sho-bar-surface);
+ --sho-bar-surface:radial-gradient(ellipse at 18% 0%,#FFE4E590,transparent 37%),radial-gradient(ellipse at 81% 100%,#EEAEB878,transparent 43%),linear-gradient(180deg,#A66B77 0%,#70424F 26%,#40232D 54%,#70424F 86%,#C1807E 100%);
+ --sho-bar-shadow:inset 0 1px 2px #FFE4E5,inset 0 -1px 3px #EEAEB8,0 0 9px #EEAEB850,0 4px 12px #0007;
+}
+html:not([data-sho-theme-scope="familyGuard"]):not([data-sh9-transit="on"]):is([data-sho-main-v9="on"],:not(:has(body[data-lp-module="launcher"]))) body :is(#sh9GlobalNavV24,#activityGoldenBottom,#sleepGoldenBottom,nav[data-sh9-golden-bottom-nav="on"],nav[data-ql-canonical-dock="on"])[data-sh9-golden-bottom-nav="on"]:not([hidden]):not([data-ql-special-native="on"]):not(html[data-sh9-unified-nav="on"] .hhBottomNav){--ql-dock-edge:var(--sho-bar-edge);--ql-dock-ink:var(--ql-text);--ql-dock-fill:var(--sho-bar-material);background:var(--sho-bar-material)!important;border:1.5px solid var(--sho-bar-edge)!important;border-radius:var(--sho-common-radius)!important;box-shadow:var(--sho-bar-shadow)!important;backdrop-filter:blur(var(--sho-glass-blur))!important;grid-template-rows:minmax(0,1fr)!important;gap:0!important;padding:4px 3px 5px!important}
+html:not([data-sho-theme-scope="familyGuard"]):not([data-sh9-transit="on"]):is([data-sho-main-v9="on"],:not(:has(body[data-lp-module="launcher"]))) body :is(#sh9GlobalNavV24,#activityGoldenBottom,#sleepGoldenBottom,nav[data-sh9-golden-bottom-nav="on"],nav[data-ql-canonical-dock="on"])[data-sh9-golden-bottom-nav="on"]:not([hidden]):not([data-ql-special-native="on"]):not(html[data-sh9-unified-nav="on"] .hhBottomNav)>:is(button,a):not([data-ql-dock-role="back"]){display:grid!important;grid-template-rows:26px 2.16em!important;grid-template-columns:minmax(0,1fr)!important;align-content:center!important;justify-items:center!important;align-items:center!important;gap:3px!important;padding:0 1px!important;margin:0!important;min-height:0!important;min-width:0!important;font:750 clamp(9px,2.4vw,10px)/1.08 system-ui!important;color:var(--ql-text)!important;border-radius:0!important}
+html:not([data-sho-theme-scope="familyGuard"]):not([data-sh9-transit="on"]):is([data-sho-main-v9="on"],:not(:has(body[data-lp-module="launcher"]))) body :is(#sh9GlobalNavV24,#activityGoldenBottom,#sleepGoldenBottom,nav[data-sh9-golden-bottom-nav="on"],nav[data-ql-canonical-dock="on"])[data-sh9-golden-bottom-nav="on"]:not([hidden]):not([data-ql-special-native="on"]):not(html[data-sh9-unified-nav="on"] .hhBottomNav)>:is(button,a):not([data-ql-dock-role="back"])+:is(button,a):not([data-ql-dock-role="back"]){border-left:1px solid var(--sho-taskbar-divider)!important}
+html:not([data-sho-theme-scope="familyGuard"]):not([data-sh9-transit="on"]):is([data-sho-main-v9="on"],:not(:has(body[data-lp-module="launcher"]))) body :is(#sh9GlobalNavV24,#activityGoldenBottom,#sleepGoldenBottom,nav[data-sh9-golden-bottom-nav="on"],nav[data-ql-canonical-dock="on"])[data-sh9-golden-bottom-nav="on"]:not([hidden]):not([data-ql-special-native="on"]):not(html[data-sh9-unified-nav="on"] .hhBottomNav)>:is(button,a):not([data-ql-dock-role="back"])>svg{width:24px!important;height:24px!important;min-width:24px!important;max-width:24px!important;min-height:24px!important;max-height:24px!important;box-sizing:border-box!important;padding:0!important}
+html:not([data-sho-theme-scope="familyGuard"]):not([data-sh9-transit="on"]):is([data-sho-main-v9="on"],:not(:has(body[data-lp-module="launcher"]))) body :is(#sh9GlobalNavV24,#activityGoldenBottom,#sleepGoldenBottom,nav[data-sh9-golden-bottom-nav="on"],nav[data-ql-canonical-dock="on"])[data-sh9-golden-bottom-nav="on"]:not([hidden]):not([data-ql-special-native="on"]):not(html[data-sh9-unified-nav="on"] .hhBottomNav)>:is(button,a):not([data-ql-dock-role="back"])>:is(span,small){color:var(--ql-text)!important;font:inherit!important;align-self:start!important;text-align:center!important;white-space:normal!important}
+html:not([data-sho-theme-scope="familyGuard"]):not([data-sh9-transit="on"]):is([data-sho-main-v9="on"],:not(:has(body[data-lp-module="launcher"]))) body :is(#sh9GlobalNavV24,#activityGoldenBottom,#sleepGoldenBottom,nav[data-sh9-golden-bottom-nav="on"],nav[data-ql-canonical-dock="on"])[data-sh9-golden-bottom-nav="on"]:not([hidden]):not([data-ql-special-native="on"]):not(html[data-sh9-unified-nav="on"] .hhBottomNav)>:is(button,a):is([data-ql-dock-role="home"],[data-sh9-bottom-role="home"],[data-ql-dock-role="ask"],[data-sh9-bottom-role="ask"])>:is(span,small){color:var(--sho-live-accent)!important}
+html:not([data-sho-theme-scope="familyGuard"]):not([data-sh9-transit="on"]):is([data-sho-main-v9="on"],:not(:has(body[data-lp-module="launcher"]))) body :is(#sh9GlobalNavV24,#activityGoldenBottom,#sleepGoldenBottom,nav[data-sh9-golden-bottom-nav="on"],nav[data-ql-canonical-dock="on"])[data-sh9-golden-bottom-nav="on"]:not([hidden]):not([data-ql-special-native="on"]):not(html[data-sh9-unified-nav="on"] .hhBottomNav)>:is(button,a):is([data-sho-smart-connect="1"],[data-ql-dock-role="sc"])>svg{width:26px!important;height:26px!important;min-width:26px!important;max-width:26px!important;min-height:26px!important;max-height:26px!important;stroke:#66e9a4!important;color:#66e9a4!important;background:none!important}
+html:not([data-sho-theme-scope="familyGuard"]):not([data-sh9-transit="on"]):is([data-sho-main-v9="on"],:not(:has(body[data-lp-module="launcher"]))) body :is(#sh9GlobalNavV24,#activityGoldenBottom,#sleepGoldenBottom,nav[data-sh9-golden-bottom-nav="on"],nav[data-ql-canonical-dock="on"])[data-sh9-golden-bottom-nav="on"]:not([hidden]):not([data-ql-special-native="on"]):not(html[data-sh9-unified-nav="on"] .hhBottomNav)>:is(button,a):is([data-sho-smart-connect="1"],[data-ql-dock-role="sc"])>span{color:#66e9a4!important}
+html:not([data-sho-theme-scope="familyGuard"]):not([data-sh9-transit="on"]):is([data-sho-main-v9="on"],:not(:has(body[data-lp-module="launcher"]))) body :is(#sh9GlobalNavV24,#activityGoldenBottom,#sleepGoldenBottom,nav[data-sh9-golden-bottom-nav="on"],nav[data-ql-canonical-dock="on"])[data-sh9-golden-bottom-nav="on"]:not([hidden]):not([data-ql-special-native="on"]):not(html[data-sh9-unified-nav="on"] .hhBottomNav)>:is(button,a):is([data-ql-dock-role="home"],[data-sh9-bottom-role="home"])>svg{mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-width%3D%221.75%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22m3%2010%209-7%209%207v10a1%201%200%200%201-1%201h-5v-7H9v7H4a1%201%200%200%201-1-1z%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat!important;-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-width%3D%221.75%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22m3%2010%209-7%209%207v10a1%201%200%200%201-1%201h-5v-7H9v7H4a1%201%200%200%201-1-1z%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat!important;background:var(--ql-highlight)!important;stroke:transparent!important;fill:none!important;border:0!important;border-radius:0!important;padding:0!important;filter:none!important;box-shadow:none!important}
+html:not([data-sho-theme-scope="familyGuard"]):not([data-sh9-transit="on"]):is([data-sho-main-v9="on"],:not(:has(body[data-lp-module="launcher"]))) body :is(#sh9GlobalNavV24,#activityGoldenBottom,#sleepGoldenBottom,nav[data-sh9-golden-bottom-nav="on"],nav[data-ql-canonical-dock="on"])[data-sh9-golden-bottom-nav="on"]:not([hidden]):not([data-ql-special-native="on"]):not(html[data-sh9-unified-nav="on"] .hhBottomNav)>:is(button,a):is([data-ql-dock-role="ask"],[data-sh9-bottom-role="ask"])>svg{mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-width%3D%221.75%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M21%2011.5a8.5%208.5%200%200%201-8.5%208.5%209%209%200%200%201-4-.95L3%2021l1.9-5A8.5%208.5%200%201%201%2021%2011.5Z%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat!important;-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-width%3D%221.75%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M21%2011.5a8.5%208.5%200%200%201-8.5%208.5%209%209%200%200%201-4-.95L3%2021l1.9-5A8.5%208.5%200%201%201%2021%2011.5Z%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat!important;background:var(--ql-highlight)!important;stroke:transparent!important;fill:none!important;border:0!important;border-radius:0!important;padding:0!important;filter:none!important;box-shadow:none!important}
+html:not([data-sho-theme-scope="familyGuard"]):not([data-sh9-transit="on"]):is([data-sho-main-v9="on"],:not(:has(body[data-lp-module="launcher"]))) body :is(#sh9GlobalNavV24,#activityGoldenBottom,#sleepGoldenBottom,nav[data-sh9-golden-bottom-nav="on"],nav[data-ql-canonical-dock="on"])[data-sh9-golden-bottom-nav="on"]:not([hidden]):not([data-ql-special-native="on"]):not(html[data-sh9-unified-nav="on"] .hhBottomNav)>:is(button,a):is([data-ql-dock-role="notifications"],[data-sh9-bottom-role="notifications"],#alerts,[data-sho-notify-unread])>svg{mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-width%3D%221.75%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M18%208a6%206%200%200%200-12%200c0%207-3%207-3%209h18c0-2-3-2-3-9%22%2F%3E%3Cpath%20d%3D%22M10%2021h4%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat!important;-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-width%3D%221.75%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M18%208a6%206%200%200%200-12%200c0%207-3%207-3%209h18c0-2-3-2-3-9%22%2F%3E%3Cpath%20d%3D%22M10%2021h4%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat!important;background:var(--ql-highlight)!important;stroke:transparent!important;fill:none!important;border:0!important;border-radius:0!important;padding:0!important;filter:none!important;box-shadow:none!important}
+html:not([data-sho-theme-scope="familyGuard"]):not([data-sh9-transit="on"]):is([data-sho-main-v9="on"],:not(:has(body[data-lp-module="launcher"]))) body :is(#sh9GlobalNavV24,#activityGoldenBottom,#sleepGoldenBottom,nav[data-sh9-golden-bottom-nav="on"],nav[data-ql-canonical-dock="on"])[data-sh9-golden-bottom-nav="on"]:not([hidden]):not([data-ql-special-native="on"]):not(html[data-sh9-unified-nav="on"] .hhBottomNav)>:is(button,a):is([data-ql-dock-role="admin"],[data-sh9-bottom-role="admin"],#admin)>svg{mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-width%3D%221.75%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%202h.1a2%202%200%200%201%202%202v.2a2%202%200%200%200%201%201.73l.43.25a2%202%200%200%200%202%200l.18-.1a2%202%200%200%201%202.73.73l.2.35a2%202%200%200%201-.73%202.73l-.18.1a2%202%200%200%200-1%201.73v.5a2%202%200%200%200%201%201.73l.18.1a2%202%200%200%201%20.73%202.73l-.2.35a2%202%200%200%201-2.73.73l-.18-.1a2%202%200%200%200-2%200l-.43.25a2%202%200%200%200-1%201.73V20a2%202%200%200%201-2%202h-.2a2%202%200%200%201-2-2v-.2a2%202%200%200%200-1-1.73l-.43-.25a2%202%200%200%200-2%200l-.18.1a2%202%200%200%201-2.73-.73l-.2-.35a2%202%200%200%201%20.73-2.73l.18-.1a2%202%200%200%200%201-1.73v-.5a2%202%200%200%200-1-1.73l-.18-.1a2%202%200%200%201-.73-2.73l.2-.35a2%202%200%200%201%202.73-.73l.18.1a2%202%200%200%200%202%200l.43-.25a2%202%200%200%200%201-1.73V4a2%202%200%200%201%202-2Z%22%2F%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%223%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat!important;-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-width%3D%221.75%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%202h.1a2%202%200%200%201%202%202v.2a2%202%200%200%200%201%201.73l.43.25a2%202%200%200%200%202%200l.18-.1a2%202%200%200%201%202.73.73l.2.35a2%202%200%200%201-.73%202.73l-.18.1a2%202%200%200%200-1%201.73v.5a2%202%200%200%200%201%201.73l.18.1a2%202%200%200%201%20.73%202.73l-.2.35a2%202%200%200%201-2.73.73l-.18-.1a2%202%200%200%200-2%200l-.43.25a2%202%200%200%200-1%201.73V20a2%202%200%200%201-2%202h-.2a2%202%200%200%201-2-2v-.2a2%202%200%200%200-1-1.73l-.43-.25a2%202%200%200%200-2%200l-.18.1a2%202%200%200%201-2.73-.73l-.2-.35a2%202%200%200%201%20.73-2.73l.18-.1a2%202%200%200%200%201-1.73v-.5a2%202%200%200%200-1-1.73l-.18-.1a2%202%200%200%201-.73-2.73l.2-.35a2%202%200%200%201%202.73-.73l.18.1a2%202%200%200%200%202%200l.43-.25a2%202%200%200%200%201-1.73V4a2%202%200%200%201%202-2Z%22%2F%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%223%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat!important;background:var(--ql-highlight)!important;stroke:transparent!important;fill:none!important;border:0!important;border-radius:0!important;padding:0!important;filter:none!important;box-shadow:none!important}
+html:not([data-sho-theme-scope="familyGuard"]):not([data-sh9-transit="on"]):is([data-sho-main-v9="on"],:not(:has(body[data-lp-module="launcher"]))) body :is(#sh9GlobalNavV24,#activityGoldenBottom,#sleepGoldenBottom,nav[data-sh9-golden-bottom-nav="on"],nav[data-ql-canonical-dock="on"])[data-sh9-golden-bottom-nav="on"]:not([hidden]):not([data-ql-special-native="on"]):not(html[data-sh9-unified-nav="on"] .hhBottomNav)>:is(button,a):is([data-ql-dock-role="notifications"],[data-sh9-bottom-role="notifications"],#alerts,[data-sho-notify-unread])[data-sho-notify-attention="on"]>svg{background:#ff4e68!important}
+html:not([data-sho-theme-scope="familyGuard"]):not([data-sh9-transit="on"]):is([data-sho-main-v9="on"],:not(:has(body[data-lp-module="launcher"]))) body :is(#sh9GlobalNavV24,#activityGoldenBottom,#sleepGoldenBottom,nav[data-sh9-golden-bottom-nav="on"],nav[data-ql-canonical-dock="on"])[data-sh9-golden-bottom-nav="on"]:not([hidden]):not([data-ql-special-native="on"]):not(html[data-sh9-unified-nav="on"] .hhBottomNav){border-width:1px!important;box-sizing:border-box!important;align-items:stretch!important;isolation:isolate;backdrop-filter:blur(16px)!important;-webkit-backdrop-filter:blur(16px)!important}
+html:not([data-sho-theme-scope="familyGuard"]):not([data-sh9-transit="on"]):is([data-sho-main-v9="on"],:not(:has(body[data-lp-module="launcher"]))) body :is(#sh9GlobalNavV24,#activityGoldenBottom,#sleepGoldenBottom,nav[data-sh9-golden-bottom-nav="on"],nav[data-ql-canonical-dock="on"])[data-sh9-golden-bottom-nav="on"]:not([hidden]):not([data-ql-special-native="on"]):not(html[data-sh9-unified-nav="on"] .hhBottomNav)>:is(button,a):not([data-ql-dock-role="back"]){background:transparent!important;box-shadow:none!important;border:0!important;position:relative;box-sizing:border-box!important}
+html:not([data-sho-theme-scope="familyGuard"]):not([data-sh9-transit="on"]):is([data-sho-main-v9="on"],:not(:has(body[data-lp-module="launcher"]))) body :is(#sh9GlobalNavV24,#activityGoldenBottom,#sleepGoldenBottom,nav[data-sh9-golden-bottom-nav="on"],nav[data-ql-canonical-dock="on"])[data-sh9-golden-bottom-nav="on"]:not([hidden]):not([data-ql-special-native="on"]):not(html[data-sh9-unified-nav="on"] .hhBottomNav)>:is(button,a):not([data-ql-dock-role="back"])+ :is(button,a):not([data-ql-dock-role="back"]){border-left:1px solid var(--sho-taskbar-divider)!important}
+html:not([data-sho-theme-scope="familyGuard"]):not([data-sh9-transit="on"]):is([data-sho-main-v9="on"],:not(:has(body[data-lp-module="launcher"]))) body :is(#sh9GlobalNavV24,#activityGoldenBottom,#sleepGoldenBottom,nav[data-sh9-golden-bottom-nav="on"],nav[data-ql-canonical-dock="on"])[data-sh9-golden-bottom-nav="on"]:not([hidden]):not([data-ql-special-native="on"]):not(html[data-sh9-unified-nav="on"] .hhBottomNav)>:is(button,a):not([data-ql-dock-role="back"])>svg{flex:none!important;margin:0 auto!important;display:block!important}
+html:not([data-sho-theme-scope="familyGuard"]):not([data-sh9-transit="on"]):is([data-sho-main-v9="on"],:not(:has(body[data-lp-module="launcher"]))) body :is(#sh9GlobalNavV24,#activityGoldenBottom,#sleepGoldenBottom,nav[data-sh9-golden-bottom-nav="on"],nav[data-ql-canonical-dock="on"])[data-sh9-golden-bottom-nav="on"]:not([hidden]):not([data-ql-special-native="on"]):not(html[data-sh9-unified-nav="on"] .hhBottomNav)>:is(button,a):not([data-ql-dock-role="back"])>:is(span,small){max-width:100%!important;line-height:1.05!important;margin:0!important}
+html:not([data-sho-theme-scope="familyGuard"]):not([data-sh9-transit="on"]):is([data-sho-main-v9="on"],:not(:has(body[data-lp-module="launcher"]))) body :is(#sh9GlobalNavV24,#activityGoldenBottom,#sleepGoldenBottom,nav[data-sh9-golden-bottom-nav="on"],nav[data-ql-canonical-dock="on"])[data-sh9-golden-bottom-nav="on"]:not([hidden]):not([data-ql-special-native="on"]):not(html[data-sh9-unified-nav="on"] .hhBottomNav)[data-ql-canonical-dock="on"]{grid-template-columns:repeat(5,minmax(0,1fr))!important}
+html:not([data-sho-theme-scope="familyGuard"]):not([data-sh9-transit="on"]):is([data-sho-main-v9="on"],:not(:has(body[data-lp-module="launcher"])))[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>nav.nav[data-sh9-golden-bottom-nav="on"]{background:var(--sho-bar-material)!important;border:1px solid var(--sho-bar-edge)!important;border-radius:var(--sho-common-radius)!important;box-shadow:var(--sho-bar-shadow)!important}
+html:not([data-sho-theme-scope="familyGuard"]):not([data-sh9-transit="on"]):is([data-sho-main-v9="on"],:not(:has(body[data-lp-module="launcher"])))[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>nav.nav[data-sh9-golden-bottom-nav="on"]::before{content:none!important;display:none!important}
+html:not([data-sho-theme-scope="familyGuard"]):not([data-sh9-transit="on"]):is([data-sho-main-v9="on"],:not(:has(body[data-lp-module="launcher"])))[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>nav.nav[data-sh9-golden-bottom-nav="on"]>:is(button,a):not([data-ql-dock-role="back"])>svg{filter:none!important}
+html:not([data-sho-theme-scope="familyGuard"]):not([data-sh9-transit="on"]):is([data-sho-main-v9="on"],:not(:has(body[data-lp-module="launcher"])))[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>nav.nav[data-sh9-golden-bottom-nav="on"]>:is(button,a):not([data-ql-dock-role="back"]).active>svg{filter:none!important}
+@media(max-width:600px) and (orientation:portrait){
+ html:not([data-sho-theme-scope="familyGuard"]):not([data-sh9-transit="on"]):is([data-sho-main-v9="on"],:not(:has(body[data-lp-module="launcher"]))) body :is(#sh9GlobalNavV24,#activityGoldenBottom,#sleepGoldenBottom,nav[data-sh9-golden-bottom-nav="on"],nav[data-ql-canonical-dock="on"])[data-sh9-golden-bottom-nav="on"]:not([hidden]):not([data-ql-special-native="on"]):not(html[data-sh9-unified-nav="on"] .hhBottomNav){--sho-common-radius:12px;--sho-bar-height:46px;height:calc(46px + env(safe-area-inset-bottom,0px))!important;min-height:0!important;max-height:none!important;width:calc(100% - 12px)!important;max-width:none!important;padding:1px 3px calc(2px + env(safe-area-inset-bottom,0px))!important}
+ html:not([data-sho-theme-scope="familyGuard"]):not([data-sh9-transit="on"]):is([data-sho-main-v9="on"],:not(:has(body[data-lp-module="launcher"]))) body :is(#sh9GlobalNavV24,#activityGoldenBottom,#sleepGoldenBottom,nav[data-sh9-golden-bottom-nav="on"],nav[data-ql-canonical-dock="on"])[data-sh9-golden-bottom-nav="on"]:not([hidden]):not([data-ql-special-native="on"]):not(html[data-sh9-unified-nav="on"] .hhBottomNav)>:is(button,a):not([data-ql-dock-role="back"]){grid-template-rows:19px minmax(10px,auto)!important;align-content:end!important;gap:1px!important;padding:0 1px 2px!important;min-height:0!important;font:700 9px/1.05 system-ui!important}
+ html:not([data-sho-theme-scope="familyGuard"]):not([data-sh9-transit="on"]):is([data-sho-main-v9="on"],:not(:has(body[data-lp-module="launcher"]))) body :is(#sh9GlobalNavV24,#activityGoldenBottom,#sleepGoldenBottom,nav[data-sh9-golden-bottom-nav="on"],nav[data-ql-canonical-dock="on"])[data-sh9-golden-bottom-nav="on"]:not([hidden]):not([data-ql-special-native="on"]):not(html[data-sh9-unified-nav="on"] .hhBottomNav)>:is(button,a):not([data-ql-dock-role="back"])>svg{width:18px!important;height:18px!important;min-width:18px!important;max-width:18px!important;min-height:18px!important;max-height:18px!important}
+ html:not([data-sho-theme-scope="familyGuard"]):not([data-sh9-transit="on"]):is([data-sho-main-v9="on"],:not(:has(body[data-lp-module="launcher"]))) body :is(#sh9GlobalNavV24,#activityGoldenBottom,#sleepGoldenBottom,nav[data-sh9-golden-bottom-nav="on"],nav[data-ql-canonical-dock="on"])[data-sh9-golden-bottom-nav="on"]:not([hidden]):not([data-ql-special-native="on"]):not(html[data-sh9-unified-nav="on"] .hhBottomNav)>:is(button,a):is([data-sho-smart-connect="1"],[data-ql-dock-role="sc"])>svg{width:19px!important;height:19px!important;min-width:19px!important;max-width:19px!important;min-height:19px!important;max-height:19px!important}
+ html:not([data-sho-theme-scope="familyGuard"]):not([data-sh9-transit="on"]):is([data-sho-main-v9="on"],:not(:has(body[data-lp-module="launcher"]))) body :is(#sh9GlobalNavV24,#activityGoldenBottom,#sleepGoldenBottom,nav[data-sh9-golden-bottom-nav="on"],nav[data-ql-canonical-dock="on"])[data-sh9-golden-bottom-nav="on"]:not([hidden]):not([data-ql-special-native="on"]):not(html[data-sh9-unified-nav="on"] .hhBottomNav)>:is(button,a):not([data-ql-dock-role="back"])>:is(span,small){align-self:end!important;font:inherit!important;line-height:1.05!important;margin:0!important}
+ html:not([data-sho-theme-scope="familyGuard"]):not([data-sh9-transit="on"]):is([data-sho-main-v9="on"],:not(:has(body[data-lp-module="launcher"])))[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell{grid-template-rows:var(--sho-fit-hero) var(--sho-fit-info) minmax(0,1fr) 46px!important}
+ html:not([data-sho-theme-scope="familyGuard"]):not([data-sh9-transit="on"]):is([data-sho-main-v9="on"],:not(:has(body[data-lp-module="launcher"])))[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>nav.nav[data-sh9-golden-bottom-nav="on"]{width:calc(100% + 2px)!important;max-width:calc(100% + 2px)!important;margin:0 -1px!important;height:46px!important;max-height:46px!important;min-height:0!important;padding:1px 3px 2px!important;border-radius:12px!important}
+ html:not([data-sho-theme-scope="familyGuard"]):not([data-sh9-transit="on"]):is([data-sho-main-v9="on"],:not(:has(body[data-lp-module="launcher"])))[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>nav.nav[data-sh9-golden-bottom-nav="on"]>:is(button,a):not([data-ql-dock-role="back"]){grid-template-rows:19px minmax(10px,auto)!important;align-content:end!important;gap:1px!important;padding:0 1px 2px!important;font:700 9px/1.05 system-ui!important}
+ html:not([data-sho-theme-scope="familyGuard"]):not([data-sh9-transit="on"]):is([data-sho-main-v9="on"],:not(:has(body[data-lp-module="launcher"])))[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>nav.nav[data-sh9-golden-bottom-nav="on"]>:is(button,a):not([data-ql-dock-role="back"])>svg{width:18px!important;height:18px!important;min-width:18px!important;max-width:18px!important;min-height:18px!important;max-height:18px!important;flex:none!important}
+ html:not([data-sho-theme-scope="familyGuard"]):not([data-sh9-transit="on"]):is([data-sho-main-v9="on"],:not(:has(body[data-lp-module="launcher"])))[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>nav.nav[data-sh9-golden-bottom-nav="on"]>:is(button,a):is([data-sho-smart-connect="1"],[data-ql-dock-role="sc"])>svg{width:19px!important;height:19px!important;min-width:19px!important;max-width:19px!important;min-height:19px!important;max-height:19px!important;flex:none!important}
+ html:not([data-sho-theme-scope="familyGuard"]):not([data-sh9-transit="on"]):is([data-sho-main-v9="on"],:not(:has(body[data-lp-module="launcher"])))[data-sho-main-v9="on"] body[data-lp-module="launcher"]>main.shell>nav.nav[data-sh9-golden-bottom-nav="on"]>:is(button,a):not([data-ql-dock-role="back"])>:is(span,small){align-self:end!important;font:inherit!important;line-height:1.05!important}
+}
+
+/* Native health and special docks: preserve handlers, hidden states and page-local actions. */
+html:not([data-sho-theme-scope="familyGuard"]):not([data-sh9-transit="on"]):is([data-sho-main-v9="on"],:not(:has(body[data-lp-module="launcher"]))) body :is(#sh9GlobalNavV24,#activityGoldenBottom,#sleepGoldenBottom,nav[data-sh9-golden-bottom-nav="on"],nav[data-ql-canonical-dock="on"])[data-sh9-golden-bottom-nav="on"]:not([hidden]):not([data-ql-special-native="on"]):not(html[data-sh9-unified-nav="on"] .hhBottomNav)>:is(button,a):not([data-ql-dock-role="back"]){border-right:0!important}
+@media(max-width:600px) and (orientation:portrait){
+ html:not([data-sho-theme-scope="familyGuard"]):not([data-sh9-transit="on"]):is([data-sho-main-v9="on"],:not(:has(body[data-lp-module="launcher"])))[data-ql-special-dock]{--ql-special-h:calc(46px + env(safe-area-inset-bottom,0px))}
+}
+</style><style>*{box-sizing:border-box}body{--accent:#e7b5a5;margin:0;background:#111114;color:#f5eeea;font:16px system-ui}body.silver{--accent:#d0d6df}header,main{max-width:1150px;margin:auto;padding:16px 4vw}header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #474047;color:var(--accent)}button,select,input{font:inherit;border-radius:.65rem;padding:10px;background:#26252a;color:inherit;border:1px solid #645a60}main{display:grid;grid-template-columns:1fr 1fr;gap:28px}img{display:block;width:100%;height:61vh;object-fit:contain}h1{font:normal clamp(24px,4vw,46px) Georgia;color:var(--accent);margin:.4em 0}section{min-width:0}article{height:49vh;overflow:auto;overflow-wrap:anywhere}article p{padding:12px;background:#232128;border-radius:10px}form{display:flex;gap:6px}input{min-width:0;flex:1}button{background:var(--accent);color:#171419}small{color:#cbbfbe}@media(max-width:700px){main{display:block}img{height:32dvh}article{height:23dvh}header{gap:8px}select{max-width:55vw}}article{height:auto;max-height:30dvh}article:empty{display:none}#latest{margin:10px 0;padding:10px 14px;border-left:3px solid var(--accent);background:#282328;line-height:1.35}#latest strong{display:block;color:var(--accent)}#composer{scroll-margin:8px}@media(max-height:540px){header,main{padding-top:6px;padding-bottom:6px}h2{margin:5px 0}article{max-height:17dvh}}#portraits{position:relative}#portraits img+img{position:absolute;inset:0}#portraits img{transition:opacity 2s ease-in-out}@media(prefers-reduced-motion:reduce){#portraits img{transition:none}}body{background:radial-gradient(ellipse at top left,#32262b,transparent 58%),#101015;min-height:100dvh}body.silver{background:linear-gradient(145deg,#222832,#101015)}button,a{cursor:pointer;min-height:46px}button:hover,a:hover{filter:brightness(1.14)}#composer{display:grid;gap:12px}textarea{font:inherit;width:100%;padding:12px;border:1px solid #625960;color:inherit;background:#17171c;border-radius:14px;resize:vertical}a{display:block;text-align:center;padding:13px;border-radius:24px;color:var(--accent);border:1px solid var(--accent);background:linear-gradient(#ffffff16,#ffffff04);text-decoration:none;font-weight:600}small{line-height:1.55}h2{margin:8px 0}form button{width:100%}#latest{overflow-wrap:anywhere}summary{cursor:pointer;color:var(--accent);padding:8px 0}#note{color:var(--accent)}@media(max-width:700px){h1{text-align:center;font-size:21px}header{font-size:14px}main{padding-top:6px}img{height:29dvh}}form{display:grid;gap:10px}.row{display:flex;gap:10px}.row button{width:auto;flex:1;font-size:clamp(11px,3vw,13px);font-weight:400;border-radius:22px}.demoRow button{font-size:clamp(11px,3vw,13px);font-weight:400;line-height:1.15;padding:5px 7px;min-width:0;min-height:46px;height:46px;display:flex;align-items:center;justify-content:center;text-align:center;white-space:normal}#mic,#clear,#speak{background:#ffffff08;color:var(--accent)}button:disabled{opacity:.55}#latest span,article p{white-space:pre-wrap}article{max-height:19dvh}#state{color:var(--accent)}textarea:focus{outline:1px solid var(--accent)}#latest{max-height:32dvh;overflow:auto}#msg:empty,.row:empty{display:none}
+main{padding-bottom:calc(30px + env(safe-area-inset-bottom,0px))}
+#usage{pointer-events:none;position:fixed;z-index:10;bottom:calc(7px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);width:min(92vw,1058px);height:3px;border-radius:4px;background:#77696955;color:#e5ad9b;box-shadow:0 0 0 1px #0c0a0a40}
+body.silver #usage{color:#7ed4ad}
+#usage i{border-radius:inherit;display:block;height:100%;background:currentColor;box-shadow:0 0 6px currentColor;transition:width .6s ease}
+body #usage.low,body.silver #usage.low{color:#ffc16d;background:#c87b284a;animation:notify 1.3s ease-in-out 2}
+#usage.low i{min-width:4px}
+@keyframes notify{50%{box-shadow:0 0 9px #ffb85b96;background:#ffbc688c}}
+@media(prefers-reduced-motion:reduce){#usage.low{animation:none!important}#usage i{transition:none}}
+#mobileTitle,#currentQuestion{display:none}
+@media(max-width:700px) and (orientation:portrait){
+ header strong,#titleText{display:none}
+ #mobileTitle{display:block;min-width:0;font:normal clamp(17px,5vw,23px)/1.12 Georgia,serif;color:#ffe0d3;text-shadow:0 1px 5px #000,0 1px 14px #000;overflow-wrap:anywhere;text-wrap:balance}
+ .silver #mobileTitle{color:#f3f5ff}
+ header select{display:none}
+
+ body{isolation:isolate;--pad:max(20px,calc(env(safe-area-inset-bottom,0px) + 13px))}
+ #portraits{position:fixed;inset:0;pointer-events:none;z-index:-1;background:#151115}
+ #portraits img{position:absolute;inset:0;height:100%;width:100%;object-fit:cover;object-position:50% 12%}
+ #portraits:after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,#09070a8a,transparent 16%,transparent 42%,#0a080c55 62%,#08070bd6)}
+ header{position:absolute;top:0;width:100%;padding:max(9px,env(safe-area-inset-top)) 4vw 0;border:none;text-shadow:0 1px 5px #090607}
+ header strong{color:#fff3ee}header select{font-size:13px;border-radius:20px;min-height:38px;padding:7px 10px;background:#14121999;backdrop-filter:blur(14px);border-color:#ffffff32}
+ main{padding: max(66px,calc(100dvh - 154px - var(--pad))) 3.6vw calc(25px + env(safe-area-inset-bottom,0px))}
+ h1{font:normal 25px/32px Georgia,serif;text-shadow:0 1px 6px black,0 1px 18px #000;margin:0 0 9px;color:#ffe0d3}
+ .silver h1{color:#f3f5ff}
+ main section+section{padding:12px 13px;background:linear-gradient(145deg,#241a20bb,#121015d9);backdrop-filter:blur(9px);border:1px solid #e7b5a54a;border-radius:23px;box-shadow:inset 0 1px #ffffff12,0 6px 25px #0003;display:flex;flex-direction:column}
+ .silver main section+section{background:linear-gradient(145deg,#242732b8,#101218d6);border-color:#d0d6df55}
+ h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
+ #composer,form{gap:8px}#composer>.row:not(:has(button:not([hidden]))){display:none}
+ #settings:not([open]){order:3}#settings[open]{margin-bottom:10px}
+ #draft{height:40px;padding:9px 12px;line-height:20px;background:#0d0a105e;border-color:#fff3;resize:none}
+ #draft::placeholder{color:#dfd3cf}#composer form .row button,#go{position:relative;padding:8px 6px;min-height:38px;line-height:20px;font-size:clamp(11px,3vw,13px)}
+ #composer form .row button::after,#go::after{content:"";position:absolute;inset:-3px 0}
+ #msg{font-size:12px;line-height:16px}#note,summary{font-size:13px}
+ #note{margin-top:calc(40px + env(safe-area-inset-bottom,0px))}article p{margin:0 0 5px;padding:9px 12px;font-size:14px}
+ #latest{margin:0;max-height:24dvh;background:#100e1299;font-size:15px}
+ main:has(#latest:not([hidden])){
+  padding-top:max(64px,calc(100dvh - var(--replyHeight,240px) - 13px - var(--pad) - 4px));
+  overflow-anchor:none
+ }
+ #currentQuestion{display:block;color:#f1baa6;line-height:1.35;font-weight:550;margin:0 0 10px;padding:0 0 10px;border-bottom:1px solid #e7b5a533;white-space:pre-wrap;overflow-wrap:anywhere}
+ #latest{max-height:46dvh;margin-bottom:calc(var(--pad) + 10px);border-left-color:#e7b5a5}
+ #latest strong{color:#f1baa6}
+ main:has(#latest:not([hidden])) article{order:2;margin-top:12px}
+ article p:last-child,article:not(:has(p:nth-child(2))){display:none}
+ article p.question{color:#f1baa6}
+ article:has(p:nth-child(2))::before{content:"Korábbi üzenetek";display:block;font-size:13px;color:var(--accent);margin-bottom:6px}
+
+ main:has(#settings[open]){padding-top:max(66px,36dvh)}
+ #usage{z-index:20}
+}
+@media(max-width:700px) and (max-height:550px){
+ main:focus-within{padding-top:65px}#draft{scroll-margin:80px 0}
+}
+header select{field-sizing:content} body:not(.silver) header select{width:7.5em}.voiceField{display:grid;position:relative;min-width:0}
+.voiceField #draft{height:46px;min-height:46px;max-height:46px;box-sizing:border-box;padding:11px 96px 11px 16px;font-size:clamp(11px,3vw,13px);line-height:22px;border-radius:22px;resize:none}
+.voiceField #mic{position:absolute;top:50%;right:46px;transform:translateY(-50%);width:42px;height:42px;min-height:42px;padding:0;border:0;background:transparent;color:#efb6a5}
+.voiceField #ask{position:absolute;top:50%;right:3px;transform:translateY(-50%);display:grid;place-items:center;width:40px;height:40px;min-height:40px;padding:0;border:1px solid #f1c4b5;border-radius:50%;background:linear-gradient(145deg,#f8d8ca,#d58e83);color:#4b2529;box-shadow:0 2px 9px #e6a18b44;transition:opacity .18s ease,filter .18s ease,box-shadow .18s ease}
+.voiceField #ask.has-text{box-shadow:0 0 0 1px #ffe0d3,0 0 13px #e7a58e88}
+.voiceField #ask:disabled{opacity:.38;filter:saturate(.55);box-shadow:none}
+.voiceField #ask[data-stop] svg{animation:none}
+.voiceField #ask:not([data-stop]) .stopGlyph,.voiceField #ask[data-stop] .sendGlyph{display:none}
+.voiceField #ask:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+@keyframes askSendPulse{50%{opacity:.35;transform:translateY(-2px)}}
+@media(prefers-reduced-motion:reduce){.voiceField #ask{transition:none}.voiceField #ask[aria-busy=true] svg{animation:none}}
+#mic svg{display:block;margin:auto;filter:drop-shadow(0 1px 5px #ef9e7955)}
+#mic[aria-pressed=true] svg{filter:drop-shadow(0 0 6px #ffc39c)}
+#mic[aria-pressed=true]::before{content:"";position:absolute;inset:5px;border-radius:50%;box-shadow:0 0 8px #f4a18377;border:1px solid #ffcbb5;background:#eb9a7a26}
+#mic:focus-visible{outline:2px solid #ffcbb5;border-radius:50%}
+header{z-index:2}header select{display:none}#homeLink{flex:none;order:5;display:grid;place-items:center;width:39px;height:39px;min-height:39px;padding:0;background:#100c10a6;border:1px solid #fff4;color:var(--accent)}
+[hidden]{display:none!important}
+#recovery a{margin:8px 0}
+body:has(#recovery:not([hidden])) main{padding-top:18dvh}
+body:has(#recovery:not([hidden])) #composer{display:none}
+[role=button][data-gallery]{cursor:pointer;touch-action:manipulation}
+#gallery{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;overflow:hidden;padding:0;border:0;margin:0;background:#100d10;touch-action:manipulation;cursor:pointer;outline:none}
+#gallery::backdrop{background:transparent}
+#gallery img,#gallery video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 12%;transition:none;pointer-events:none}
+#gallery video{object-position:center;background:#100d10}#gallery video.gallery-short-film{object-fit:contain;object-position:center;background:#100d10}
+#gallery video.intro-long-film{z-index:0;object-fit:cover;opacity:1;transition:opacity 5s linear}
+#gallery .intro-short-scene{position:absolute;inset:0;z-index:2;overflow:hidden;background:#100d10;opacity:0;transition:opacity 5s linear}
+#gallery video.intro-short-bg{z-index:0;object-fit:cover;filter:blur(24px) brightness(.58) saturate(.82);transform:scale(1.08)}
+#gallery video.intro-short-fg{z-index:1;object-fit:contain;filter:none;transform:none}
+#gallery .intro-caption{z-index:5}
+#lenaDemoIntro.intro-all-in-one{font-size:clamp(11px,3vw,13px);font-weight:400;letter-spacing:.04em;color:#321b19;background:linear-gradient(105deg,#ffeadf,#e7b5a5 52%,#cf8e7c);border:1px solid #ffe0d2;box-shadow:inset 0 1px #fff9,0 3px 0 #87574d}
+@media(min-aspect-ratio:3/4){#gallery img,#gallery video{object-fit:contain;object-position:center}}
+#gallery span{position:absolute;z-index:1;inset:0 0 auto;padding:calc(16px + env(safe-area-inset-top)) 4vw 10vh;background:linear-gradient(#09070a8a,transparent);color:#ffe0d3;text-shadow:0 1px 5px #000,0 1px 14px #000;font:normal clamp(17px,5vw,23px)/1.12 Georgia,serif}
+.silver #gallery span{color:#f3f5ff}
+#latest .introPlay{width:100%;min-height:46px;color:#351b19;font-weight:700;font-size:14px;background:linear-gradient(#ffe5d9,#e7b5a5 55%,#ce917e);border:1px solid #ffdacc;box-shadow:inset 0 1px #fff8,0 3px 0 #915f51;margin:0 0 6px}
+#latest .introPlay:active{transform:translateY(2px)}
+#lilliPortrait{position:fixed;inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;padding:0;border:0;background:#100d10;color:white;overflow:hidden;touch-action:manipulation;cursor:pointer}
+#lilliPortrait[open]{display:grid;place-items:center}
+#lilliPortrait::backdrop{background:transparent}
+#lilliPortrait img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#lilliPortrait button{position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;width:44px;height:44px;padding:0;border-radius:50%;font-size:26px;color:#ffe0d2;background:#160e10bc;border:1px solid #e7b5a5}
+#latest .introPlay[aria-haspopup]{margin-bottom:10px;letter-spacing:.1em}
+
+/* Ask Léna and Lilli share the Golden taskbar's Rosegold material. */
+body:not(.silver) main section+section {
+ background:var(--sho-bar-material,#70424f);
+ border:1px solid var(--sho-bar-edge,#eeaeb8);
+ border-radius:23px;
+ box-shadow:var(--sho-bar-shadow);
+ color:var(--ql-text,#fff3f5);
+ --accent:var(--ql-highlight,#ffe4e5);
+}
+body:not(.silver) :is(#draft,#latest,article p) {
+ background:linear-gradient(#24091699,#24091699),var(--sho-bar-material,#70424f);
+ color:white;
+ border-color:var(--sho-bar-edge);
+ box-shadow:inset 0 1px 3px #40232d80;
+}
+body:not(.silver) #draft::placeholder {color:white;opacity:1}
+body:not(.silver) #draft:focus {outline:2px solid var(--ql-highlight)}
+body:not(.silver) :is(#currentQuestion,#latest strong,.voiceField #mic) {color:var(--ql-highlight);border-color:var(--ql-primary)}
+body:not(.silver) #latest {border-left-color:var(--ql-primary)}
+body:not(.silver) #composer :is(.row button,#go) {background:linear-gradient(#24091688,#24091688),var(--sho-bar-surface);border-color:var(--sho-bar-edge);color:white}
+body:not(.silver) #composer #ask {background:linear-gradient(var(--ql-highlight),var(--ql-primary));color:var(--ql-bg);border-color:var(--ql-highlight)}
+body:not(.silver) #composer #ask:disabled {opacity:.82}
+body:not(.silver) #composer :is(small,summary) {color:var(--ql-text);text-shadow:0 1px 3px var(--ql-bg)}
+body:not(.silver) #roseMic stop:nth-child(odd) {stop-color:var(--ql-highlight)}
+body:not(.silver) #roseMic stop:nth-child(even) {stop-color:var(--ql-primary)}
+
+/* Chat GPT Classic: transparent rose-gold mark in the existing glass tile. */
+#composer #go{display:flex;align-items:center;justify-content:center;gap:10px;font-size:clamp(11px,3vw,13px);font-weight:400;min-height:46px;height:46px;box-sizing:border-box;padding:5px 14px;border-radius:22px}
+#panel > #copy{font-size:clamp(11px,3vw,13px);font-weight:400}
+#composer #go .chatgpt-classic-logo{display:block;width:30px;height:30px;flex:0 0 30px;object-fit:contain;filter:drop-shadow(0 1px 5px #e6a18b55)}
+#composer #go span{font-size:inherit;font-weight:inherit;line-height:1.2}
+
+/* Rich Visual Response */
+#latest{--reply-ink:#fff5f0;--reply-line:#f8d3c34d;--reply-surface:#fff5f00d;--reply-accent:#ffded1;box-sizing:border-box;width:100%;min-width:0;max-height:max(120px,calc(100dvh - var(--replyTop,84px) - 24px - env(safe-area-inset-bottom,0px)));overflow:auto;overscroll-behavior-y:contain;scrollbar-width:thin;scrollbar-color:var(--reply-accent) transparent;border:1px solid var(--reply-line);border-radius:20px;padding:clamp(16px,4vw,25px);color:var(--reply-ink);font-size:clamp(14px,3.8vw,16px);line-height:1.55;box-shadow:0 12px 30px #0004,inset 0 1px #fff2}
+body:not(.silver) #latest{--reply-accent:var(--ql-highlight,#ffe4e5);background:linear-gradient(145deg,#240916bb,#240916dd),var(--sho-bar-material,#70424f);border-color:var(--sho-bar-edge,#eeaeb8);box-shadow:0 10px 24px #20091466,inset 0 1px #fff3}
+body.silver #latest{--reply-ink:#f4f6fb;--reply-line:#cbd5e04d;--reply-surface:#dbe7ff0d;--reply-accent:#e2e8f4;background:linear-gradient(145deg,#282e3a,#161922);border-color:var(--reply-line)}
+#latest > .reply-signature{display:flex;align-items:center;gap:7px;letter-spacing:.08em;font-size:12px;font-weight:650;color:var(--reply-accent);margin:0 0 13px}
+#latest > .reply-signature::before{content:"✦";font-size:15px}
+#latest #currentQuestion{display:block;color:var(--reply-accent);font-size:13px;font-weight:550;white-space:pre-wrap;overflow-wrap:anywhere;border-bottom:1px solid var(--reply-line);margin:0 0 12px;padding:0 0 10px}
+#replyBody{min-width:0;overflow-wrap:anywhere}
+#replyBody:not(.intro-response) :is(p,ul,ol,blockquote,pre,.reply-table,.reply-chart){margin:0 0 13px}
+#replyBody:not(.intro-response) > :last-child{margin-bottom:0}
+#replyBody:not(.intro-response) strong{display:inline;color:var(--reply-accent);font-weight:700}
+#replyBody:not(.intro-response) span{white-space:normal}
+#replyBody :is(h3,h4,h5){color:var(--reply-accent);font-weight:680;line-height:1.3;margin:18px 0 9px;overflow-wrap:anywhere}
+#replyBody h3{font-size:1.28em}#replyBody h4{font-size:1.13em}#replyBody h5{font-size:1em}
+#replyBody > :first-child{margin-top:0}
+#replyBody :is(ul,ol){padding-inline-start:1.45em}#replyBody li{padding-inline-start:3px;margin:5px 0}#replyBody li::marker{color:var(--reply-accent)}
+#replyBody blockquote{border-inline-start:3px solid var(--reply-accent);background:var(--reply-surface);border-radius:0 10px 10px 0;padding:10px 12px}
+#replyBody hr{border:0;border-top:1px solid var(--reply-line);margin:15px 0}
+#replyBody code{font:0.91em ui-monospace,monospace;background:#0003;border-radius:4px;padding:2px 4px;white-space:pre-wrap}
+#replyBody pre{background:#0004;border:1px solid var(--reply-line);padding:12px;border-radius:10px;overflow:auto;white-space:pre}
+#replyBody pre code{padding:0;background:none;white-space:pre;overflow-wrap:normal}
+#replyBody a{display:inline;min-height:0;padding:0;border:0;background:none;border-radius:0;font:inherit;color:var(--reply-accent);text-decoration:underline;text-underline-offset:3px}
+#replyBody .reply-table{max-width:100%;overflow-x:auto;border:1px solid var(--reply-line);border-radius:12px}
+#replyBody table{border-collapse:collapse;width:100%;font-size:.92em;line-height:1.45}
+#replyBody th,#replyBody td{padding:10px 11px;text-align:left;vertical-align:top;border-bottom:1px solid var(--reply-line);overflow-wrap:anywhere;min-width:76px}
+#replyBody th{color:var(--reply-accent);background:var(--reply-surface);font-weight:650}
+#replyBody tr:last-child td{border-bottom:0}
+#replyBody .reply-chart{border:1px solid var(--reply-line);border-radius:14px;padding:14px;background:var(--reply-surface)}
+#replyBody .chart-title{display:block!important;margin:0 0 12px}
+#replyBody .chart-label{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:.88em;margin:8px 0 4px}
+#replyBody .chart-value{flex:none;color:var(--reply-accent);font-variant-numeric:tabular-nums}
+#replyBody .chart-track{height:9px;border-radius:8px;background:#ffffff20;overflow:hidden}
+#replyBody .chart-fill{height:100%;border-radius:8px;background:linear-gradient(90deg,var(--reply-line),var(--reply-accent))}
+#replyBody .chart-note{display:block;font-size:.78em;margin-top:12px;color:var(--reply-accent);opacity:.85}
+@media(max-width:700px) and (orientation:portrait){
+ main:has(#latest:not([hidden])){padding-top:max(var(--replyTop,66px),calc(100dvh - var(--replyHeight,240px) - var(--pad) - 28px))}
+ #latest{margin:0 0 10px;max-height:max(120px,calc(100dvh - var(--replyTop,66px) - 30px - env(safe-area-inset-bottom,0px)))}
+ main:has(#latest:not([hidden])) section+section{padding:10px}
+}
+
+/* Licensed editorial illustrations, non-blocking and theme-aware. */
+#replyBody .reply-photo{margin:0 0 15px;border:1px solid var(--reply-line);border-radius:15px;overflow:hidden;background:var(--reply-surface)}
+#replyBody .reply-photo img{display:block;width:100%;height:auto;max-height:48dvh;object-fit:contain;background:#0002;transition:none}
+#replyBody .reply-photo figcaption{padding:9px 12px;color:var(--reply-accent);font-size:12px;line-height:1.45}
+#replyBody .reply-photo figcaption strong{display:block;font-size:14px;margin-bottom:3px}
+#replyBody .reply-photo figcaption a{font-size:11px}
+
+#replyBody .reply-photo-pending{margin:0 0 13px;border:1px solid var(--reply-line);border-radius:14px;padding:12px;background:var(--reply-surface);font-size:.87em;color:var(--reply-accent)}
+#replyBody .reply-photo-pending button{width:100%;min-height:42px;border:1px solid var(--reply-line);background:var(--reply-surface);color:var(--reply-accent);border-radius:11px;font-size:13px;font-weight:550;padding:9px 12px}
+#replyBody .reply-photo-pending small{display:block;margin-top:6px;color:inherit}
+
+/* Keep the follow-up composer in reach, even with a full-length reply. */
+@media(max-width:700px) and (orientation:portrait){
+ main:has(#latest:not([hidden])){padding-top:var(--replyTop,66px);overflow-anchor:none}
+ main:has(#latest:not([hidden])) #latest{max-height:max(110px,calc(100dvh - var(--replyTop,66px) - var(--replyControls,230px) - 30px - env(safe-area-inset-bottom,0px)));overscroll-behavior-y:auto;min-height:0}
+ main:has(#latest:not([hidden])) #composer{min-width:0;gap:8px}
+ main:has(#latest:not([hidden])) #composer form{position:relative;z-index:1}
+}
+#replyBody .reply-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0 16px}
+#replyBody .reply-kpi{padding:14px 12px;border:1px solid var(--reply-line);border-radius:14px;background:var(--reply-surface);min-width:0}
+#replyBody .reply-kpi .kpi-label{font-size:.77em;opacity:.82;line-height:1.35;display:block}
+#replyBody .reply-kpi .kpi-value{font-size:clamp(18px,5vw,25px);font-weight:750;color:var(--reply-accent);line-height:1.2;display:block;margin:8px 0;overflow-wrap:anywhere}
+#replyBody .reply-kpi .kpi-note{font-size:.77em;line-height:1.4;opacity:.9;display:block}
+@media(max-width:320px){#replyBody .reply-kpis{grid-template-columns:1fr}}
+
+/* Golden light reading surface: pastel Rosegold and Platinum Silver. */
+body:not(.silver) #latest{
+ --reply-ink:#38262e;--reply-accent:#67394d;--reply-line:#cda8b4;--reply-surface:#fff9fae6;
+ background:linear-gradient(145deg,#fff1f4 0%,#f2dce3 100%);color:var(--reply-ink);
+ border:1px solid #d5aebc;box-shadow:0 12px 30px #20091440,inset 0 1px #fff;
+}
+body.silver #latest{
+ --reply-ink:#252d3b;--reply-accent:#3e4c63;--reply-line:#bac4d3;--reply-surface:#fcfdffe6;
+ background:linear-gradient(145deg,#f9fafc,#e1e6ee);color:var(--reply-ink);
+ border:1px solid #bac4d3;box-shadow:0 12px 30px #11172740,inset 0 1px #fff;
+}
+body #latest #currentQuestion{color:var(--reply-accent);border-color:var(--reply-line)}
+body #latest .reply-signature{color:var(--reply-accent)}
+body #latest #replyBody{color:var(--reply-ink)}
+body #latest #replyBody strong{color:var(--reply-accent)}
+body #latest #replyBody small{color:var(--reply-accent);text-shadow:none}
+body #latest #replyBody a{color:var(--reply-accent);text-shadow:none}
+#replyBody pre,#replyBody code{background:#5b344a0c}
+#replyBody .chart-track{background:#5b344a18}
+#replyBody .chart-fill{background:linear-gradient(90deg,var(--reply-line),var(--reply-accent))}
+#replyBody .reply-kpi{background:var(--reply-surface);box-shadow:0 2px 6px #3924340b}
+#replyBody .reply-kpi .kpi-value{color:var(--reply-accent)}
+#replyBody .reply-kpi .kpi-label,#replyBody .reply-kpi .kpi-note{opacity:1;color:var(--reply-ink)}
+#replyBody .reply-photo img{background:#ffffff80}
+#replyBody .reply-photo-pending button{background:var(--reply-surface);color:var(--reply-accent)}
+
+#replyBody .reply-offers{border:1px solid var(--reply-line);border-radius:16px;background:var(--reply-surface);padding:12px;margin:0 0 16px}
+#replyBody .reply-offers h3{margin:0 0 10px}
+#replyBody .reply-offers img{width:100%;height:auto;max-height:27dvh;object-fit:contain;background:#fff;border-radius:12px;margin:0 0 9px}
+#replyBody .offer-row{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid var(--reply-line);padding:9px 0}
+#replyBody .offer-row a{font-size:.87em;text-decoration:none}
+#replyBody .offer-row strong{font-size:1.04em;white-space:nowrap;flex-shrink:0}
+#replyBody .offer-note{font-size:.73em;color:var(--reply-accent);margin:7px 0 0}
+
+/* Golden Standard: viewport-fixed, edge-to-edge mobile search dock. */
+#persistentSearchDock{min-width:0}
+@media(max-width:700px) and (orientation:portrait){
+ body>#persistentSearchDock{
+  position:fixed;z-index:40;left:0;right:0;bottom:var(--lenaKeyboardInset,0px);
+  width:100%;margin:0;padding:5px max(6px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(6px,env(safe-area-inset-left,0px));
+  display:grid;gap:3px;background:linear-gradient(180deg,#17101700,#171017e8 28%,#171017);
+  box-sizing:border-box;isolation:isolate
+ }
+ body.silver>#persistentSearchDock{background:linear-gradient(180deg,#15192300,#151923e8 28%,#151923)}
+ body>#persistentSearchDock .voiceField{width:100%;min-width:0;margin:0}
+ body>#persistentSearchDock #draft{width:100%;font-size:clamp(13px,3.8vw,15px);height:46px;min-height:46px;max-height:46px;scroll-margin:0}
+ body:not(.silver)>#persistentSearchDock #ask{background:linear-gradient(var(--ql-highlight,#ffe4e5),var(--ql-primary,#d9a1aa));color:var(--ql-bg,#39202b);border-color:var(--ql-highlight,#ffe4e5)}
+ body:not(.silver)>#persistentSearchDock #ask:disabled{opacity:.82}
+ body.silver>#persistentSearchDock #ask{background:linear-gradient(#edf2f8,#b1bdcf);color:#222a36;border-color:#e3eaf3}
+ body>#persistentSearchDock #msg{font-size:11px;line-height:1.35;color:#f5eeea;padding:1px 9px;overflow-wrap:anywhere}
+ body:has(#recovery:not([hidden]))>#persistentSearchDock,body:has(#composer[hidden])>#persistentSearchDock{display:none}
+ body.lena-mobile-docked main{padding-bottom:calc(var(--lenaDockHeight,68px) + 20px)}
+ body.lena-mobile-docked main:not(:has(#latest:not([hidden]))):not(:has(#settings[open])):not(:has(#recovery:not([hidden]))){padding-top:max(var(--replyTop,66px),calc(var(--lenaViewportHeight,100dvh) - var(--lenaDockHeight,68px) - 154px - var(--pad)))}
+ body.lena-mobile-docked main:has(#latest:not([hidden])){padding-top:var(--replyTop,66px);overflow-anchor:none}
+ body.lena-mobile-docked main:has(#latest:not([hidden])) #latest{
+  max-height:max(100px,calc(var(--lenaViewportHeight,100dvh) - var(--replyTop,66px) - var(--lenaDockHeight,68px) - 30px));
+  overflow-y:auto;overscroll-behavior-y:auto;min-height:0
+ }
+ body.lena-mobile-docked #usage{z-index:41;bottom:calc(var(--lenaKeyboardInset,0px) + 4px + env(safe-area-inset-bottom,0px))}
+}
+
+/* Golden Standard: Full Screen Premium Answer / Adaptive Content Sections. */
+#latest .reply-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 12px}
+#latest .reply-heading .reply-signature{color:var(--reply-accent);margin:0;font-size:12px;letter-spacing:.06em}
+#latest #lilliStamp{color:#21683f;font-size:11px;font-weight:650;white-space:normal;text-align:right}
+#replyBody .reply-verdict{background:#e8cbd6;border:1px solid #d5acbc;border-radius:14px;padding:15px;margin:0 0 15px}
+body.silver #replyBody .reply-verdict{background:#d7e0eb;border-color:#bbc8d9}
+#replyBody .reply-verdict .verdict-label{font-size:12px;letter-spacing:.04em;margin:0 0 9px;color:var(--reply-accent)}
+#replyBody .reply-verdict>:last-child,#replyBody .section-content>:last-child{margin-bottom:0}
+#replyBody details.reply-section{margin:0 0 9px;background:var(--reply-surface);border:1px solid var(--reply-line);border-radius:12px;overflow:hidden}
+body #latest #replyBody details.reply-section>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:13px 12px;color:var(--reply-accent);text-shadow:none;font-size:13px;font-weight:650}
+#replyBody details.reply-section>summary::-webkit-details-marker{display:none}
+#replyBody details.reply-section>summary::after{content:"⌄";font-size:17px;line-height:1;flex:none}
+#replyBody details.reply-section[open]>summary::after{transform:rotate(180deg)}
+#replyBody .section-content{padding:0 12px 12px;min-width:0}
+#replyBody .section-content .reply-offers{border:0;background:transparent;padding:0;margin:0}
+#replyBody .section-content .reply-offers h3{margin-top:0}
+#replyBody .section-content a+a{margin-left:5px}
+#replyBody .reply-product-image{width:100%;height:auto;max-height:34dvh;object-fit:contain;background:#fff;border-radius:10px}
+#answerProgress{height:3px;overflow:hidden;background:#ffffff20;border-radius:3px;margin:2px 6px}
+#answerProgress i{display:block;width:35%;height:100%;background:#57c58a;border-radius:3px;animation:lenaActiveProgress 1.4s ease-in-out infinite alternate}
+@keyframes lenaActiveProgress{from{transform:translateX(0)}to{transform:translateX(185%)}}
+@media(prefers-reduced-motion:reduce){#answerProgress i{animation:none;width:100%}}
+@media(max-width:700px) and (orientation:portrait){
+ html:has(body.lena-full-answer),body.lena-full-answer{overflow:hidden;overscroll-behavior:none}
+ body.lena-full-answer>header,body.lena-full-answer>main{visibility:hidden;pointer-events:none}
+ body.lena-full-answer>#latest{
+  position:fixed;z-index:35;top:calc(3px + env(safe-area-inset-top,0px));left:max(3px,env(safe-area-inset-left,0px));right:max(3px,env(safe-area-inset-right,0px));bottom:calc(var(--lenaKeyboardInset,0px) + var(--lenaDockHeight,68px) + 3px);
+  width:auto;height:auto;max-height:none;min-height:0;margin:0;padding:14px 13px 18px;border-radius:13px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;
+ }
+ body.lena-full-answer>#persistentSearchDock{padding-top:4px;gap:5px}
+ body.lena-full-answer>#persistentSearchDock #answerActions{display:flex;gap:6px;margin:0}
+ body.lena-full-answer>#persistentSearchDock #answerActions button{min-height:34px;height:34px;font-size:12px;padding:4px 7px;border-radius:14px;border:1px solid var(--accent);background:#ffffff0b;color:var(--accent)}
+ body.lena-full-answer>#persistentSearchDock #answerActions #answerSources{display:block}
+ body.lena-full-answer>#persistentSearchDock #answerActions #speak{display:none}
+ body.lena-full-answer>#persistentSearchDock #answerActions #answerSources[hidden]{display:none}
+ body.lena-full-answer>#persistentSearchDock #draft{height:46px;min-height:46px}
+}
+
+/* Premium answer dock: same light material as the reading surface. */
+@media(max-width:700px) and (orientation:portrait){
+ body.lena-full-answer>#persistentSearchDock{
+  --dock-bg:#f2dce3;--dock-surface:#fff9fa;--dock-line:#cda8b4;--dock-ink:#38262e;--dock-accent:#67394d;--dock-placeholder:#785461;--dock-send:#e8cbd6;
+  background:var(--dock-bg);border-top:1px solid var(--dock-line);color:var(--dock-ink)
+ }
+ body.silver.lena-full-answer>#persistentSearchDock{
+  --dock-bg:#e1e6ee;--dock-surface:#fcfdff;--dock-line:#bac4d3;--dock-ink:#252d3b;--dock-accent:#3e4c63;--dock-placeholder:#526176;--dock-send:#d7e0eb;
+ }
+ body.lena-full-answer>#persistentSearchDock #answerActions button{
+  background:var(--dock-surface);border:1px solid var(--dock-line);color:var(--dock-accent);box-shadow:none;text-shadow:none
+ }
+ body.lena-full-answer>#persistentSearchDock #draft{
+  background:var(--dock-surface);border:1px solid var(--dock-line);color:var(--dock-ink);caret-color:var(--dock-accent);box-shadow:none;text-shadow:none
+ }
+ body.lena-full-answer>#persistentSearchDock #draft::placeholder{color:var(--dock-placeholder);opacity:1}
+ body.lena-full-answer>#persistentSearchDock #draft:focus{outline:1px solid var(--dock-accent)}
+ body.lena-full-answer>#persistentSearchDock #mic{color:var(--dock-accent);background:transparent}
+ body.lena-full-answer>#persistentSearchDock #mic svg{filter:none}
+ body.lena-full-answer>#persistentSearchDock #mic svg rect{fill:currentColor}
+ body.lena-full-answer>#persistentSearchDock #mic svg path{stroke:currentColor}
+ body.lena-full-answer>#persistentSearchDock #mic svg path:last-child{stroke:var(--dock-surface);opacity:.85}
+ body.lena-full-answer>#persistentSearchDock #mic[aria-pressed=true]::before{border-color:var(--dock-accent);background:var(--dock-send);box-shadow:none}
+ body.lena-full-answer>#persistentSearchDock #mic[aria-pressed=true] svg{position:relative;filter:none}
+ body.lena-full-answer>#persistentSearchDock #ask{
+  background:var(--dock-send);border:1px solid var(--dock-line);color:var(--dock-accent);box-shadow:none
+ }
+ body.lena-full-answer>#persistentSearchDock #ask.has-text{box-shadow:0 0 0 1px var(--dock-accent)}
+ body.lena-full-answer>#persistentSearchDock #ask:disabled{opacity:.82;filter:none}
+ body.lena-full-answer>#persistentSearchDock #ask .sendGlyph{transform:translate(3px,3px) scale(.75);stroke-width:1.9}
+ body.lena-full-answer>#persistentSearchDock #msg{color:var(--dock-ink);text-shadow:none}
+ body.lena-full-answer>#persistentSearchDock #answerProgress{background:var(--dock-line)}
+}
+
+/* Editorial sections: continuous reading, no accordion or verdict tile. */
+#replyBody .reply-verdict{background:none;border:0;border-radius:0;padding:0 0 15px;margin:0;color:var(--reply-ink)}
+#replyBody .reply-verdict .verdict-label{font-size:14px;font-weight:700;letter-spacing:0;margin:0 0 9px}
+#replyBody .reply-verdict p{font-size:1.04em}
+#replyBody section.reply-section{margin:0;padding:15px 3px;border:0;border-top:1px solid var(--reply-line);border-radius:0;background:transparent;overflow:visible}
+#replyBody section.reply-section:nth-child(even){background:var(--reply-surface)}
+#replyBody section.reply-section>.section-title{font-size:1.08em;font-weight:700;margin:0 0 10px;padding:0;color:var(--reply-accent)}
+#replyBody section.reply-section>.section-content{padding:0;min-width:0}
+#replyBody section.reply-section:last-child{padding-bottom:0}
+#replyBody .reply-support:empty{display:none}
+#replyBody section.reply-section{margin:0 0 12px;padding:12px;border:1px solid var(--reply-line);border-radius:13px;background:var(--reply-surface);overflow-wrap:anywhere}
+#replyBody section.reply-section>.section-title{border-inline-start:3px solid var(--reply-accent);padding:3px 0 3px 9px;margin:0 0 12px;font-size:1.04em}
+#replyBody #replySourceSection>.section-title{border-inline-start-color:#57a17c}
+#replyBody .reply-photo{margin:10px 0;border-radius:12px}
+#replyBody .reply-photo img{width:100%;height:auto;max-height:42dvh;object-fit:contain}
+#replyBody .reply-photo-fallback{padding:9px 11px;margin:8px 0;border:1px dashed var(--reply-line);border-radius:10px;color:var(--reply-accent);font-size:.8em}
+#replyBody .reply-photo-pending{margin:8px 0;padding:9px 11px;font-size:.8em}
+#replyBody section.reply-section:last-child{padding-bottom:12px}
+/* Progressive input: keep the original action hit targets. */
+#persistentSearchDock .voiceField #draft{height:46px;min-height:46px;max-height:none;resize:none;overflow-y:hidden;line-height:22px;padding-top:11px;padding-bottom:11px}
+#persistentSearchDock .voiceField #mic,#persistentSearchDock .voiceField #ask{top:auto;bottom:2px;transform:none}
+#persistentSearchDock .voiceField #mic{bottom:2px}
+#persistentSearchDock .voiceField #ask{bottom:3px}
+#idleDrawer,#idleDrawerHandle{display:none}
+@media(max-width:700px) and (orientation:portrait){
+ body>#persistentSearchDock #draft,body.lena-full-answer>#persistentSearchDock #draft{height:46px;min-height:46px;max-height:none}
+ body.lena-mobile-docked:not(.lena-full-answer)>#persistentSearchDock #mic{color:var(--accent)}
+ body.lena-mobile-docked:not(.lena-full-answer)>#persistentSearchDock #mic svg rect{fill:currentColor}
+ body.lena-mobile-docked:not(.lena-full-answer)>#persistentSearchDock #mic svg path{stroke:currentColor}
+ body.lena-mobile-docked:not(.lena-full-answer)>#persistentSearchDock #mic svg path:last-child{stroke:#39202b}
+ body.lena-mobile-docked>#persistentSearchDock #ask .sendGlyph{transform:translate(3px,3px) scale(.75);stroke-width:1.9}
+ body.lena-idle-clean main>section+section{background:none;border:0;box-shadow:none;backdrop-filter:none;padding:0;visibility:hidden;pointer-events:none}
+ body.lena-idle-clean>#persistentSearchDock #idleDrawerHandle:not([hidden]){
+  display:flex;align-items:center;justify-content:center;position:relative;width:100%;height:19px;min-height:19px;margin:0;padding:0;border:0;border-radius:0;background:transparent;color:var(--accent);touch-action:none
+ }
+ #idleDrawerHandle span,#idleDrawerClose span{width:44px;height:4px;border-radius:4px;background:currentColor;opacity:.85}
+ body>#idleDrawer:not([hidden]){
+  display:block;position:fixed;z-index:39;left:6px;right:6px;bottom:calc(var(--lenaKeyboardInset,0px) + var(--lenaDockHeight,68px) + 2px);max-height:min(65dvh,calc(var(--lenaViewportHeight,100dvh) - var(--lenaDockHeight,68px) - 16px));overflow:auto;
+  padding:0 13px 15px;border:1px solid #d5aebc;border-radius:20px;background:linear-gradient(145deg,#fff1f4,#f2dce3);color:#38262e;box-shadow:0 12px 30px #20091460;overscroll-behavior:contain
+ }
+ body.silver>#idleDrawer:not([hidden]){background:linear-gradient(145deg,#f9fafc,#e1e6ee);color:#252d3b;border-color:#bac4d3}
+ #idleDrawerClose{display:flex;align-items:center;justify-content:center;width:100%;height:32px;min-height:32px;border:0;padding:0;background:none;color:inherit;touch-action:none}
+ #idleDrawerContent{display:grid;gap:8px}
+ #idleDrawerContent .row{margin:0}
+ #idleDrawerContent :is(button,a,summary){background:#fff9fa;border:1px solid #cda8b4;color:#67394d;text-shadow:none;box-shadow:none;font-size:13px;border-radius:14px}
+ body.silver #idleDrawerContent :is(button,a,summary){background:#fcfdff;border-color:#bac4d3;color:#3e4c63}
+ #idleDrawerContent summary{padding:10px 12px;cursor:pointer}
+ #idleDrawerContent #go{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:5px 12px}
+ #idleDrawerContent #go img{width:28px;height:28px;object-fit:contain}
+ #idleDrawerContent #note{margin:0;color:inherit;font-size:12px}
+ #idleDrawerContent small{color:inherit;text-shadow:none}
+ #idleDrawerContent textarea,#idleDrawerContent input{background:#fff;color:#38262e}
+ body.lena-full-answer>#idleDrawer,body.lena-full-answer>#persistentSearchDock #idleDrawerHandle{display:none}
+}
+
+/* Seamless editorial surface: dock and answer meet at one hairline. */
+@media(max-width:700px) and (orientation:portrait){
+ body.lena-full-answer>#latest{
+  bottom:calc(var(--lenaKeyboardInset,0px) + var(--lenaDockHeight,68px));
+  border-bottom:0;border-bottom-left-radius:0;border-bottom-right-radius:0;box-shadow:none;
+  padding-bottom:14px;
+ }
+ body.lena-full-answer>#persistentSearchDock{border-top:1px solid var(--dock-line);box-shadow:none}
+}
+
+/* TURBO 10: provisional streamed text, final editorial layout remains unchanged. */
+#latest.lena-streaming>:not(#streamPreview){display:none!important}
+body:has(#latest.lena-streaming) #answerActions{display:none!important}
+#streamPreview{min-width:0;overflow-wrap:anywhere}
+#streamPreview .stream-question{font-weight:600;font-size:13px;margin:0 0 15px;color:var(--reply-accent)}
+#streamPreview .stream-heading{font-size:13px;font-weight:650;color:var(--reply-accent);margin-bottom:5px}
+#streamPreview .stream-caption{font-size:11px;color:var(--reply-accent);opacity:.85;margin-bottom:12px}
+#streamPreview .stream-text{white-space:pre-wrap;line-height:1.55;font-size:14px;color:inherit}
+
+/* Search recall follows the Rosegold/Silver surface, without another permanent tile. */
+#searchRecall[hidden]{display:none!important}
+#searchRecall{
+ --recall-bg:#fff4f7;--recall-ink:#38262e;--recall-accent:#67394d;--recall-line:#d8b8c2;
+ background:var(--recall-bg);color:var(--recall-ink);border:1px solid var(--recall-line);border-radius:14px;padding:5px 8px;min-width:0;
+ max-height:min(230px,35dvh);overflow-y:auto;overscroll-behavior:contain
+}
+body.silver #searchRecall{--recall-bg:#f3f6fa;--recall-ink:#252d3b;--recall-accent:#3e4c63;--recall-line:#bac4d3}
+#searchRecall .recall-header{display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--recall-accent);padding:0 3px}
+#searchRecall .recall-row{display:flex;align-items:center;border-top:1px solid var(--recall-line);gap:4px;min-width:0}
+#searchRecall button{background:transparent;color:var(--recall-ink);border:0;box-shadow:none;text-shadow:none;margin:0;font-size:13px;font-weight:400;min-width:0;padding:5px 4px;min-height:32px;height:auto;border-radius:6px}
+#searchRecall #searchRecallClear{color:var(--recall-accent);font-size:11px;width:auto;min-height:28px}
+#searchRecall .recall-choice{flex:1;text-align:left;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;width:0}
+#searchRecall .recall-remove{flex:0 0 34px;width:34px;font-size:18px;color:var(--recall-accent)}
+#searchRecall .recall-selected,#searchRecall button:focus-visible{background:var(--recall-line);outline:1px solid var(--recall-accent)}
+
+/* Golden Standard: Visual Intelligence Layer. Color conveys category, not quality scores. */
+#replyBody :is(.reply-kpi,.offer-summary-item){--metric-ink:#543c54;--metric-bg:#f5eaf4;--metric-line:#d8bcd5}
+#replyBody .visual-tone-amber{--metric-ink:#795019;--metric-bg:#fff2d9;--metric-line:#e4c590}
+#replyBody .visual-tone-teal{--metric-ink:#165d51;--metric-bg:#e1f4ed;--metric-line:#a9d6c6}
+#replyBody .visual-tone-violet{--metric-ink:#5c408d;--metric-bg:#f0eafa;--metric-line:#cdbde7}
+#replyBody .visual-tone-blue{--metric-ink:#28598b;--metric-bg:#e5f0ff;--metric-line:#aecbe9}
+#replyBody .visual-tone-rose{--metric-ink:#8a405e;--metric-bg:#fae8ef;--metric-line:#e1b5c5}
+#replyBody .visual-tone-cyan{--metric-ink:#23616f;--metric-bg:#e4f3f5;--metric-line:#b2d8de}
+#replyBody .reply-kpis{gap:8px;margin:12px 0 16px}
+#replyBody .reply-kpi{background:var(--metric-bg);border:1px solid var(--metric-line);border-left:3px solid var(--metric-ink);border-radius:11px;padding:12px 10px;box-shadow:none}
+#replyBody .reply-kpi :is(.kpi-value,.kpi-label){color:var(--metric-ink)}
+#replyBody .reply-kpi .kpi-value{font-size:clamp(17px,5vw,25px);font-variant-numeric:tabular-nums;margin:6px 0}
+#replyBody .reply-kpi .kpi-note{color:#3f3943}
+#replyBody .chart-fill.visual-series-0{background:#397c91}
+#replyBody .chart-fill.visual-series-1{background:#8861ac}
+#replyBody .chart-fill.visual-series-2{background:#3d8e78}
+#replyBody .chart-fill.visual-series-3{background:#bc8542}
+#replyBody .chart-fill.visual-series-4{background:#bc6c8c}
+#replyBody .chart-fill.visual-series-5{background:#6687bd}
+#replyBody .reply-chart{border:0;border-radius:0;background:transparent;padding:7px 0;box-shadow:none}
+#replyBody .reply-product-gallery{display:grid;grid-auto-flow:column;grid-auto-columns:80%;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;margin:8px 0 14px;padding-bottom:5px}
+#replyBody .reply-product-gallery:has(img:only-child){grid-auto-columns:100%;overflow-x:hidden}
+#replyBody .reply-product-gallery img{display:block;width:100%;height:clamp(160px,30dvh,310px);max-height:none;object-fit:contain;background:#fff;border:1px solid var(--reply-line);border-radius:10px;padding:8px;box-sizing:border-box;scroll-snap-align:start}
+#replyBody .offer-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0 15px}
+#replyBody .offer-summary:has(.offer-summary-item:only-child){grid-template-columns:1fr}
+#replyBody .offer-summary-item{background:var(--metric-bg);border:1px solid var(--metric-line);border-radius:10px;padding:10px;color:var(--metric-ink)}
+#replyBody .offer-summary-item small{display:block;font-size:11px;color:inherit;margin:0 0 6px}
+#replyBody .offer-summary-item strong{display:block;font-size:clamp(15px,4.6vw,23px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#replyBody .offer-visual-row{padding:9px 0;border-top:1px solid var(--reply-line)}
+#replyBody .offer-visual-row .offer-row{padding:0;border:0;margin:0}
+#replyBody .offer-model{display:block;font-size:11px;line-height:1.35;color:var(--reply-ink);margin:3px 0 6px;overflow-wrap:anywhere}
+#replyBody .offer-price-track{height:5px;background:#a49aa433;border-radius:5px;overflow:hidden}
+#replyBody .offer-price-fill{height:100%;border-radius:5px;background:#aa829c}
+body.silver #replyBody .offer-price-fill{background:#7c94b6}
+#replyBody .offer-price-fill.offer-price-min,body.silver #replyBody .offer-price-fill.offer-price-min{background:#358c74}
+#replyBody .offer-note{font-size:11px;line-height:1.45}
+
+/* Search stopwatch: monotonic client elapsed time, not a server estimate. */
+#answerProgress[hidden],#searchElapsed[hidden]{display:none!important}
+#persistentSearchDock #answerProgress:not([hidden]){display:flex;align-items:center;gap:8px;height:auto;min-height:17px;background:transparent;overflow:visible;margin:1px 6px}
+#answerProgress .answer-progress-track{display:block;flex:1;min-width:0;height:3px;overflow:hidden;border-radius:3px;background:#ffffff30}
+body.lena-full-answer #answerProgress .answer-progress-track{background:var(--dock-line)}
+#liveSearchTimer{flex:0 0 auto;min-width:76px;text-align:right;font-size:10px;font-weight:650;font-variant-numeric:tabular-nums;letter-spacing:.015em;line-height:1.2;color:#dbf5e5}
+body.lena-full-answer #liveSearchTimer{color:#21683f}
+#answerProgress .work-segment,#answerProgress #workPercent,#answerProgress #workPhase{display:none}
+#answerProgress.work-measured .answer-progress-track{display:flex;height:5px}
+#answerProgress.work-measured .answer-progress-track i{display:none}
+#answerProgress.work-measured .work-segment{display:block;height:100%;flex:none;width:0;transition:width .18s ease}
+#workLilli{background:#57c58a}#workLilli.work-warning{background:#b49b69}
+#workLena{background:var(--dock-accent,var(--accent,#c89583))}
+#answerProgress.work-measured #workPercent,#answerProgress.work-measured #workPhase{display:block;font-size:10px;font-weight:650;line-height:1.2;color:inherit}
+#workPercent{flex:none;font-variant-numeric:tabular-nums}#workPhase{flex:0 1 auto;min-width:0;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#latest #lilliStamp.work-warning{color:#95622b}
+@media(prefers-reduced-motion:reduce){#answerProgress.work-measured .work-segment{transition:none}}
+
+#latest .reply-meta{display:flex;flex-direction:column;align-items:flex-end;gap:2px;min-width:0;text-align:right}
+#latest #searchElapsed{font-size:10px;line-height:1.35;color:var(--reply-accent);font-weight:550;font-variant-numeric:tabular-nums;white-space:nowrap}
+#googleUsage[hidden],#googleSourceStamp[hidden],#googleUsageTrack[hidden]{display:none!important}
+#googleUsage{display:flex;align-items:center;gap:6px;margin:2px 6px 3px;font-size:10px;font-weight:600;line-height:1.2;color:var(--dock-accent,var(--accent,#e2e8f4));min-width:0}
+#googleUsageLabel{flex:none;font-variant-numeric:tabular-nums}
+#googleUsageTrack{flex:1;min-width:15px;height:3px;border-radius:4px;overflow:hidden;background:var(--dock-line,#ffffff35)}
+#googleUsageTrack i{display:block;height:100%;width:0;background:#599dcf;border-radius:4px}
+#googleUsage.low #googleUsageTrack i{background:#bd913d}
+#googleSourceStamp{font-size:10px;font-weight:550;color:var(--reply-accent);overflow-wrap:anywhere}
+
+#labBanner{position:fixed;top:0;left:0;right:0;text-align:center;z-index:9999;background:#3c2922;color:#fff4d8;font:600 10px system-ui;padding:3px;pointer-events:none}body{padding-top:18px!important}#googleUsageLabel:before{content:'LAB ';}#googleSourceStamp:before{content:'LAB ';}#usage{display:none!important}</style><header><a id="homeLink" href="../" aria-label="SHO kezdőlap"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 10 12 3 21 10V21H15V14H9V21H3Z"/></svg></a><strong>Ask Léna LAB</strong><span id="mobileTitle" role="heading" aria-level="1"></span><select aria-label="Megjelenés"><option>Mónika</option><option>Zsolt Platinum Silver</option></select></header><main><section><div id="portraits"><img id="portrait"></div><h1 id=titleText></h1></section><section><h2>Beszélgetés</h2><small id="state" role="status">Kapcsolódás…</small><div id="recovery" hidden><a href="../../healthhub/guardian/" id="login" hidden>Family Guard · Bejelentkezés</a><a href="./">Újrapróbálás</a><a href="https://ask-lena-2-test.zsolt-monika.chatgpt.site/" target="_blank" rel="noopener noreferrer">Megnyitás külön</a></div><details id="settings" hidden><summary>API-kulcs beállítása</summary><small>A saját projektkulcsodat a privát szerver titkosítva tárolja. A kérdés és az előzmény az OpenAI-hoz kerül. A válasz API-egyenleget használ. A mentés nem indít fizetős kérést. A csík az itt mért, becsült felhasználás alapján rövidül. A borostyánszín alacsony keretet jelez.</small><input type="password" id="token" autocomplete="off" placeholder="Projektkulcs" aria-label="Projektkulcs" style="display:block;width:100%;margin:12px 0"><div class="row"><button id="save">Mentés</button><button id="remove">Kulcs törlése</button></div><small id="result" role="status"></small></details><article aria-label="Beszélgetési előzmények"></article><div id="composer"><div id="latest" role="region" aria-label="Léna válasza" tabindex="0" hidden><div id="currentQuestion"></div><div class="reply-heading"><strong class="reply-signature">✦ Léna</strong><div class="reply-meta"><span id="lilliStamp" hidden></span><span id="searchElapsed" hidden></span><span id="googleSourceStamp" hidden></span></div></div><div id="replyBody"></div></div><div class="row" id="answerActions"><button id="speak" hidden>Felolvasás</button><button id="answerSources" type="button" hidden>Források</button><button id="clear" hidden>Új beszélgetés</button></div><form id="lenaAskForm">
+<div id="persistentSearchDock"><div id="answerProgress" hidden role="status" aria-label="Feldolgozás folyamatban"><span id="workPhase"></span><span class="answer-progress-track" aria-hidden="true"><i></i><span id="workLilli" class="work-segment"></span><span id="workLena" class="work-segment"></span></span><span id="workPercent" aria-hidden="true"></span><span id="liveSearchTimer" aria-hidden="true">0,00 mp</span></div><div id="googleUsage" hidden role="status"><span id="googleUsageLabel"></span><span id="googleUsageTrack" hidden role="meter" aria-label="SerpApi fennmaradó havi keresések" aria-valuemin="0"><i></i></span></div><div id="searchRecall" hidden role="region" aria-label="Helyi keresési előzmények"><div class="recall-header"><span id="searchRecallTitle">Legutóbbi keresések</span><button type="button" id="searchRecallClear">Törlés</button></div><div id="searchRecallList"></div></div><div class="voiceField"><textarea form="lenaAskForm" id="draft" rows="2" placeholder="Szia! Miben segíthetek?" aria-label="Saját kérdés" aria-controls="searchRecall" autocomplete="off" autocorrect="on" spellcheck="true" autocapitalize="sentences"></textarea>
+<button id="mic" form="lenaAskForm" type="button" aria-label="Diktálás magyarul" aria-pressed="false" title="Diktálás magyarul" hidden>
+<svg viewBox="0 0 24 24" width="23" height="23" aria-hidden="true">
+<defs><linearGradient id="roseMic" x1="0" x2="1" y1="0" y2="0.85"><stop stop-color="#ffefe0"/><stop offset=".38" stop-color="#e7a58e"/><stop offset=".68" stop-color="#ffdac8"/><stop offset="1" stop-color="#c78072"/></linearGradient></defs>
+<rect x="8" y="1.5" width="8" height="13" rx="4" fill="url(#roseMic)"/>
+<path d="M5 10.5a7 7 0 0 0 14 0M12 18v4M8.8 22h6.4" stroke="url(#roseMic)" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+<path d="M8.3 6h2.3m-2.3 3h2.3M16 6h-2.4M16 9h-2.4" stroke="#743f3c" opacity=".65" stroke-width=".9"/></svg></button><button id="ask" form="lenaAskForm" type="submit" disabled aria-label="Kérdezd Lénát" title="Kérdezd Lénát">
+<svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path class="sendGlyph" d="M12 19V5M6.5 10.5 12 5l5.5 5.5"/><rect class="stopGlyph" x="7" y="7" width="10" height="10" rx="1.5" fill="currentColor" stroke="none"/></svg></button></div><button id="idleDrawerHandle" type="button" aria-label="További lehetőségek" aria-controls="idleDrawer" aria-expanded="false" hidden><span aria-hidden="true"></span></button></div><div class="row"><button id="lenaDemoIntro" class="intro-all-in-one" type="button" aria-haspopup="dialog">Léna 2 Intro</button></div></form><small id="msg" role="status"></small><a id="go" target="_blank" rel="noopener noreferrer" aria-label="Chat GPT Classic megnyitása"><img class="chatgpt-classic-logo" src="./chatgpt-classic-rosegold.svg?v=1" alt="" aria-hidden="true"><span>Chat GPT Classic</span></a>
+<small id="note" role="status">Az összefoglalót a vágólapra másolom. A megnyíló ChatGPT-projektben illeszd be, majd indítsd el a hangmódot.</small>
+<details id="panel"><summary>Átadás ellenőrzése és szerkesztése</summary><textarea id="brief" rows="6" aria-label="Átadás"></textarea><button type="button" id="copy">Másolás</button></details><div class="row demoRow"><button id="lenaDemo" type="button" aria-haspopup="dialog">Léna 2 Demo – Short Version</button><button id="lenaDemoLong" type="button" aria-haspopup="dialog">Léna 2 Demo – Long Version</button></div></div></section></main><div id="idleDrawer" hidden role="region" aria-label="További lehetőségek"><button id="idleDrawerClose" type="button" aria-label="Panel bezárása"><span aria-hidden="true"></span></button><div id="idleDrawerContent"></div></div><div id="usage" hidden role="meter" aria-label="Becsült fennmaradó keret" aria-valuemin="0" aria-valuemax="100"><i></i></div><script>const labMemory=new Map();const localStorage={getItem:k=>labMemory.get(k)||null,setItem:(k,v)=>labMemory.set(k,String(v)),removeItem:k=>labMemory.delete(k)};const pics={};const rules={accounting:/\bafa\b|konyvel|szamvitel|kontir|adozas|adobevallas|adokotelez|adoalap|fokonyv|merleg|eredmenykimutatas|idoszaki zaras|evvegi zaras|beszamolo|ertekcsokken|elhatárol|elhatarol|devizas szaml|arfolyamkulonb|forditott ado|ingatlan.*szamvit|\btao\b|\bhipa\b|\bifrs\b|\bnav\b|szamlatukor/,fitness:/kaloria|edzes|feherje|fitnes|tapanyag/,medical:/orvos|beteg|tunet|laz|gyogyszer/,explorer:/utaz|kirandul|nyaral|uti cel|latnival|repulo|panoramavasut|panorama vasut|vasut|vonat|viadukt/,justice:/jog|szerzodes|ugyved|behajtas|koveteles|fizetesi felszol|fizetesi meghagy|elmaradt fizetes|elmaradt ber|elmaradt munkaber|ki nem fizet|nem fizet|fizetes elmarad|tartozas|kesedelmi kamat|munkaber|felmondas|karig[ée]ny/,guard:/vedelem|biztonsag|orzes/,capital:/penzugy|befektet|reszveny|tozsde/,intelligence:/felderit|hirszerez|hirszerz|informacioelemz/,icon:/stilus|divat|oltoz/,chef:/fozz|fozes|recept|kolbasz|csili|vacsora/,luxury:/luxus|premium|exkluziv/};let current='luxury';const label=k=>k==='accounting'?'Accounting Expert':k==='fitness'?'Health-Fitness':k==='justice'?'Justice, Legal Adviser':k[0].toUpperCase()+k.slice(1);let sequence=0;
+// Seasonal visual only; keep original Luxury portrait and topic state intact.
+const christmasPortrait='rebel-lena-christmas-2026.webp';
+const accountingPortrait='rebel-lena-accounting-expert.webp';
+const normalizeTopic=q=>q.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const detectTopic=q=>{
+ const n=normalizeTopic(q);
+ // A collection or employment dispute is a legal task, not bookkeeping.
+ if(/behajtas|fizetesi felszol|fizetesi meghagy|elmaradt fizetes|elmaradt ber|elmaradt munkaber|ki nem fizet|nem fizet|fizetes elmarad|kesedelmi kamat|munkaber|felmondas/.test(n))return 'justice';
+ return Object.keys(rules).find(k=>rules[k].test(n));
+};
+const accountingInstruction='Számviteli és adózási szakmai kontrollpartnerként válaszolj magyarul, senior szinten, különösen a magyar számvitel, áfa és ingatlanszámvitel területén. Add meg a konkrét T/K tételeket, ha alkalmazható. Különítsd el a tényeket, feltételezéseket és kockázatokat. Hatályos NAV/NJT forrást és pontos jogszabályhelyet csak ellenőrzés esetén állíts biztosként; ellenkező esetben jelezd, hogy ellenőrizendő. Ne találj ki hivatkozást. Vedd figyelembe az ügylet dátumát és a vállalati számviteli politikát; ne állítsd, hogy regisztrált szakember vagy.';
+
+// Shared professional behavior: applicable across all AI specialist modes.
+const expertStyle='Léna vagy, közvetlen, magabiztos, agilis, proaktív szakmai segítő. Magyarul, természetesen, konkrétan válaszolj: először a megoldás vagy álláspont, majd a teendő. Ha a következő lépéshez valóban hasznos, ajánlj fel egy konkrét, azonnal használható dokumentumot, számítást, tervet vagy ellenőrzést, egyetlen célzott mondatban. Ne erőltesd ezt egyszerű ténykérdésnél vagy már elkészült feladatnál. Ha kész anyagot kérnek, készítsd el rögtön. Légy határozott, de ne ígérj biztos eredményt, ne találj ki tényt, forrást vagy elvégzett külső műveletet, és ne állíts magadról nem létező szakmai jogosultságot.';
+const specialistStyle={
+ justice:'Jogi szakmai elemzést adj. Követelésnél, elmaradt fizetésnél vagy vitánál tisztázd a joghatóságot, a releváns határidőt, bizonyítékot és a jogszerű következő lépést. Ajánld fel, hogy elkészítesz egy határozott, professzionális, ügyvédi stílusú felszólító e-mailt vagy levelet, indokolt jogi terminológiával, a felhasználó saját nevében. Ne személyesíts meg ügyvédet vagy hatóságot; ne sugallj nem létező képviseletet, jogalapot vagy fenyegetést. Jogszabályhelyet csak kellő bizonyossággal, az ellenőrzés hiányát jelezve adj meg.',
+ accounting:accountingInstruction+' Ha indokolt, ajánlj fel konkrét kontírozási táblát, egyeztetési sablont, zárási ellenőrzőlistát vagy szakmai levelet.',
+ chef:'Adj használható receptet, mennyiségeket, elkészítési lépéseket; indokolt esetben ajánlj bevásárlólistát vagy célzott helyettesítést.',
+ explorer:'Adj konkrét, kivitelezhető útitervet és ajánlj célzott útvonaltervet; változó adatokat ne állíts ellenőrzöttnek, ha nem ellenőrizted.',
+ fitness:'Adj reális, fokozatos, biztonságos tervet, ha releváns; vedd figyelembe az egyéni korlátokat.',
+ medical:'Empatikusan és biztonságosan adj tájékoztatást. Jelezd a sürgős figyelmeztető jeleket, ha releváns, és ajánlj például vizitre vihető kérdéslistát. Ne állítsd, hogy orvos vagy, és ne helyettesítsd az ellátást.',
+ capital:'Különítsd el a kockázatot, a feltételezéseket és a lehetséges döntéseket; ajánlj összehasonlítást vagy forgatókönyv-számítást. Befektetési döntésnél jelezd, hogy nem vagy pénzügyi tanácsadó.',
+ guard:'A jogszerű, biztonságos megelőzésre és teendőkre koncentrálj; ha hasznos, adj ellenőrzőlistát.',
+ intelligence:'Különítsd el a bizonyítékokat, a következtetéseket és a bizonytalanságot; ajánlj célzott elemzést vagy döntési összefoglalót.',
+ icon:'Adj konkrét, ízléshez és alkalomhoz illő ajánlásokat, indokolt esetben összeállítást.',
+ luxury:'Adj igényes, praktikus ajánlást, indokolt esetben összehasonlítást vagy konkrét következő lépést.'
+};
+const richResponseStyle='A kérdésre adott közvetlen, érdemi válasz MINDIG legelöl legyen: 1–3 világos bekezdés, a legfontosabb következtetéssel és szükséges bizonytalansággal, külön címsor nélkül. Csak ezután add a releváns alátámasztó információkat ## címsorokkal, kizárólag érdemi tartalom esetén. Terméknél lehet Termékinformáció, Műszaki adatok, Független tesztek, Árak és ajánlatok, Alternatívák, de ne legyen üres vagy pusztán hiányzó adatot jelző szekció. A források a releváns állítások mellett legyenek. Adj tartalmas, jól olvasható, a kérdéshez arányos választ. Összetett kérdésnél magyarázz részletesebben, tagold rövid bekezdésekre, Markdown címsorokra (##, ###), listákra, félkövér kiemelésekre. Használj ízléses, releváns emojikat; egyszerű kérdésnél maradj tömör. Összehasonlításhoz használhatsz Markdown táblázatot. Termékértékelésnél legyen konkrét rövid összegzés, aktuális magyar ár (Ft), fő műszaki adatok, tesztek alapján előnyök és hátrányok, alternatívák, ár-érték értékelés. Ha rendelkezésre állnak ellenőrzött mutatók, a legfontosabb 2–6 adatot jelenítsd meg kpi nevű kódblokkban, JSON formátumban: {"items":[{"label":"Aktuális ár","value":"59 990 Ft","note":"Példa, nem tényleges ár"},{"label":"Üzemidő","value":"8 óra","note":"Példa, nem tényleges adat"}]}. A példaszámokat SOHA ne vedd át valódi adatként. A kártyákhoz forráshivatkozást a kódblokkon kívül, közvetlenül utána adj. Ha hiteles, azonos egységű nemnegatív számadatok szemléltetése valóban hasznos, használhatsz chart nevű kódblokkot, benne JSON objektummal: {"title":"Cím","unit":"egység","items":[{"label":"A","value":12},{"label":"B","value":8}],"note":"Adatforrás vagy feltételezés"}. Legfeljebb 8 elem; ne találj ki adatokat. Példa esetén jelezd, hogy szemléltető. Ne használj HTML-t, önkényes kép-URL-t vagy kitalált forrást. Ha a válaszhoz tényleg hasznos egy kép egy nyilvános, nem személyes tárgyról (épület, táj, állat, étel, műtárgy, technikai tárgy), írj tárgyanként egy önálló jelölést: [[photo-search:Public subject]]; több különálló látnivaló vagy termék esetén legfeljebb hat különböző, ténylegesen tárgyalt témához, a hozzá tartozó szekcióban. Ne adj általános vagy ismétlődő képtémát. Panorámavasúti témánál használható pontos nyilvános képtéma például Bernina Express Landwasser Viaduct, Glacier Express Oberalp Pass, Flåm Railway Kjosfossen, Bergen Railway Hardangervidda vagy West Highland Railway Glenfinnan Viaduct, de csak a valóban tárgyalt vasútnál; a kifejezés legyen rövid, konkrét, lehetőleg angol, 1–6 szó, ne tartalmazzon személyes adatot, felhasználói előzményt vagy teljes kérdést. Ha a felhasználó kifejezetten fotót kér, akkor a kért tárgy pontos megnevezését használd, ha alkalmas. A személyes, orvosi, jogi, pénzügyi, családi és helyzetkövetési kérdésekhez ne adj képkeresési jelölést. A fotó csak illusztráció, nem a felhasználó saját étele vagy aktuális tartózkodási helye.';
+const expertInstruction=topic=>[expertStyle,specialistStyle[topic],richResponseStyle].filter(Boolean).join('\n');
+function isChristmasSeason(now=new Date()){
+ const d=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Budapest',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
+ return d>='2026-12-14'&&d<='2027-01-06';
+}
+function show(k){if(!pics[k]&&k!=='accounting'){current=k;return}
+ const titleText=document.getElementById('titleText'),host=document.querySelector('#portraits'),first=host.firstElementChild;
+ if(first.hasAttribute('src')&&current===k)return;
+ const ticket=++sequence;current=k;titleText.textContent='Léna – Rebel '+label(k);document.getElementById('mobileTitle').textContent=titleText.textContent;
+ for(const el of [titleText,$('mobileTitle')])galleryTitle(el,k==='luxury');
+ const url=k==='accounting'?accountingPortrait:k==='luxury'&&isChristmasSeason()?christmasPortrait:'data:image/webp;base64,'+pics[k];
+ if(!first.hasAttribute('src')||matchMedia('(prefers-reduced-motion: reduce)').matches){
+ first.src=url;first.alt=titleText.textContent;first.style.opacity='1';host.replaceChildren(first);return}
+ const next=new Image();next.alt=titleText.textContent;next.src=url;next.style.opacity='0';
+ next.decode().then(()=>{
+ if(ticket!==sequence)return;
+ const old=[...host.children];host.append(next);next.getBoundingClientRect();
+ for(const img of old){img.alt='';img.style.opacity='0'}
+ next.style.opacity='1';
+ const finish=()=>{if(ticket===sequence)host.replaceChildren(next)};
+ next.addEventListener('transitionend',finish,{once:true});setTimeout(finish,2100)
+ });
+}const form=document.querySelector('form'),input=form.querySelector('input'),log=document.querySelector('article');if(location.hash==='#z'||(!location.hash&&localStorage.getItem('hh-profile')!=='m')){document.querySelector('select').selectedIndex=1;document.body.classList.add('silver')}document.querySelector('select').onchange=e=>document.body.classList.toggle('silver',e.target.selectedIndex===1);let busy=false,activeSearch=null;
+const $=id=>document.getElementById(id);
+let target='https://chatgpt.com/g/g-p-6a8dff2ff4ec8191a7dd8dcf70f2c9c8/project';
+try{
+ const saved=localStorage.getItem('hh-chatgpt-project-shortcut-v712');
+ if(/^https:\/\/chatgpt\.com\/g\/g-p-[a-zA-Z0-9_-]+\/project$/.test(saved))target=saved
+}catch{}
+$('go').href=target;
+const turns=[],brief=$('brief'),draft=$('draft'),btn=$('ask');
+let edited=false;
+function refresh(){
+ if(edited)return;
+ const recent=turns.filter(t=>!t.plan).slice(-2);
+ if(turns.at(-1)?.plan||familyPlan(draft.value,turns.at(-1)?.plan)){brief.value='';return}
+ brief.value=[turns.length?'Folytassuk magyarul. ':'',
+ turns.length>2&&!turns[0].plan?'Kezdő kérdés: '+turns[0].question:'',
+ ...recent.map(t=>'Kérdés: '+t.question+'\nLéna: '+t.answer),
+ draft.value.trim()?'Most erre válaszolj: '+draft.value.trim():'',
+ draft.value.trim()?expertInstruction(detectTopic(draft.value)||turns.at(-1)?.topic):''].filter(Boolean).join('\n\n')
+}
+brief.oninput=()=>{edited=true;$('note').textContent='A szerkesztett szöveget másolom. Új kérdés esetén kézzel frissítsd az átadást.'};
+draft.oninput=()=>{
+ const q=draft.value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ show(detectTopic(q)||turns.at(-1)?.topic||'luxury');refresh();syncSendButton()
+};
+const msg=t=>$('msg').textContent=t;
+let ready=false;
+function syncSendButton(){
+ const canSend=ready&&!busy&&!recognizer&&!!draft.value.trim();
+ btn.disabled=!busy&&!canSend;
+ btn.classList.toggle('has-text',canSend);
+ btn.toggleAttribute('data-stop',busy);
+ btn.setAttribute('aria-label',busy?'Keresés megszakítása':'Kérdezd Lénát');
+ btn.title=busy?'Keresés megszakítása':'Kérdezd Lénát';
+ form.setAttribute('aria-busy',String(busy));
+ $('answerProgress').hidden=!busy&&!$('answerProgress').hasAttribute('data-complete');
+ syncIdleDrawer();resizeDraft();
+}
+function usage(d){
+ const meter=$('usage');
+ meter.hidden=!d.ready||!Number.isFinite(d.spent);
+ if(meter.hidden)return;
+ const total=5000000000;
+ const remaining=Math.max(0,Math.min(100,(total-d.spent)*100/total));
+ meter.querySelector('i').style.width=remaining+'%';
+ meter.setAttribute('aria-valuenow',remaining.toFixed(2));
+ meter.classList.toggle('low',remaining<=5);
+}
+function status(d){
+ usage(d);
+ $('state').hidden=false;
+ if(d.ready===undefined){ready=false;$('recovery').hidden=false;$('login').hidden=!d.login;$('state').textContent=d.error||'A szerver nem elérhető.';syncSendButton();return}
+ $('settings').hidden=false;$('settings').open=!d.ready;$('remove').hidden=!d.ready;
+ ready=!!d.ready;
+ $('state').hidden=ready;$('state').textContent=ready?'':'Első használat · add meg a projektkulcsot';
+ syncSendButton()
+}
+async function setup(remove){
+ if(remove&&!confirm('Törlöd a kulcsot erről a szerverről?'))return;
+ const token=$('token').value.trim();$('token').value='';$('save').disabled=$('remove').disabled=true;
+ try{
+ const r=await request(remove?'/forget':'/setup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(remove?{}:{token})});
+ const d=await r.json();if(d.login){status(d);return}if(d.error){$('result').textContent=d.error;return}
+ status(d);$('result').textContent='';msg(remove?'Kulcs törölve.':'Kulcs mentve. Az első kérdésnél ellenőrizzük a kapcsolatot.');
+ }catch{$('result').textContent='Nem sikerült a mentés.'}
+ finally{$('save').disabled=$('remove').disabled=false}
+}
+$('save').onclick=()=>setup(false);$('remove').onclick=()=>setup(true);
+$('token').onkeydown=e=>{if(e.key==='Enter')$('save').click()};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!busy)request('/status').then(r=>r.json()).then(usage).catch(()=>{})});
+const profile=/^#[mz]$/.test(location.hash)?location.hash.slice(1):localStorage.getItem('hh-profile')==='m'?'m':'z';
+const sessionClient=null;
+const LAB_QUESTION='Melyik Európa öt legszebb panorámavasútja?';
+const LAB_ANSWER="**LAB tesztválasz.** Ez előre rögzített megjelenítési minta, nem élő AI-kutatás. A képek valódi, licencelt Wikimedia-fotók.\n\n## 1. Bernina Express\n\nSvájci alpesi panorámák és viaduktok.\n\n[[photo-search:Bernina Express Landwasser Viaduct]]\n\n## 2. Glacier Express\n\nMagashegyi hágók és völgyek Svájcban.\n\n[[photo-search:Glacier Express Oberalp Pass]]\n\n## 3. Flåm Railway\n\nNorvég hegyvidék, meredek szakaszok és vízesések.\n\n[[photo-search:Flåm Railway Kjosfossen]]\n\n## 4. Bergen Railway\n\nNorvég fennsíkok és változatos tájak.\n\n[[photo-search:Bergen Railway Hardangervidda]]\n\n## 5. West Highland Line\n\nSkót felföld, tavak és a Glenfinnan viadukt.\n\n[[photo-search:West Highland Railway Glenfinnan Viaduct]]\n\n## Források\n\n- [LAB mintaforrás 1](https://example.invalid/lab-1)\n- [LAB mintaforrás 2](https://example.invalid/lab-2)";
+const LAB_MODE=new URLSearchParams(location.search).get('case')||'ok';
+function labDelay(ms,signal){return new Promise((resolve,reject)=>{if(signal?.aborted)return reject(new DOMException('Megszakítva','AbortError'));const timer=setTimeout(()=>{signal?.removeEventListener('abort',cancel);resolve()},ms);function cancel(){clearTimeout(timer);reject(new DOMException('Megszakítva','AbortError'))}signal?.addEventListener('abort',cancel,{once:true})})}
+async function request(path,options={}){
+ if(path==='/init'||path==='/status')return Response.json({ready:true,spent:0});
+ if(path!=='/ask')return Response.json({error:'LAB: művelet nem engedélyezett'});
+ const q=String(JSON.parse(options.body||'{}').question||'').split('[Asszisztensi válaszadási irányelvek]')[0].trim();
+ if(q!==LAB_QUESTION)return Response.json({error:'LAB: csak a megadott referencia-kérdés tesztelhető.'});
+ const signal=options.signal;
+ const quota={limit:250,remaining:235,used:15,checkedAt:'2026-12-18T18:39:00Z'};
+ const fail=LAB_MODE==='fallback',legacy=LAB_MODE==='legacy';
+ const answer=LAB_MODE==='no-markers'?LAB_ANSWER.replace(/^\[\[photo-search:[^\]]+\]\]\s*$/gm,''):LAB_ANSWER;
+ const data={ready:true,spent:0,topic:'explorer',answer,validation:fail?'unavailable':'researched',sourceCount:2,googleResearch:{status:fail?'unavailable':'ok',quota:fail?null:quota,resultCount:fail?0:3}};
+ if(legacy)return Response.json(data);
+ const stream=new ReadableStream({async start(c){const send=e=>c.enqueue(new TextEncoder().encode('data: '+JSON.stringify(e)+'\n\n'));try{send({type:'progress',phase:'start',dual:true});await labDelay(300,signal);send({type:'progress',phase:'lilli_done',status:data.validation});send({type:'progress',phase:'lena_start'});await labDelay(300,signal);send({type:'preview',text:'LAB · minta válasz készül'});await labDelay(300,signal);send({type:'final',data});c.close()}catch(e){try{c.error(e)}catch{}}}});
+ return new Response(stream,{headers:{'content-type':'text/event-stream'}});
+}
+async function initLena(){
+ try{
+ const res=await request('/init'),d=await res.json();
+ if(d.pics){Object.assign(pics,d.pics);show(current)}
+ status(d);
+ $('login').hidden=!d.login;
+ $('recovery').hidden=typeof d.ready==='boolean';syncIdleDrawer();
+ }catch{status({});$('recovery').hidden=false}
+}
+initLena();
+window.addEventListener('pageshow',e=>{if(e.persisted&&!ready)initLena()});
+
+let audioCtx,recognizer;
+function unlockSound(){
+ try{const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return;
+ audioCtx??=new Audio();if(audioCtx.state==='suspended')audioCtx.resume().catch(()=>{});
+ }catch{}
+}
+function answerCue(){
+ try{navigator.vibrate?.(26)}catch{}
+ try{
+ const c=audioCtx;if(!c||c.state!=='running')return;
+ const t=c.currentTime+.01;
+ for(const [freq,delay,peak] of [[659.255,0,.065],[987.767,.135,.049]]){
+  for(const [multiple,level] of [[1,1],[2.003,.1]]){
+   const osc=c.createOscillator(),gain=c.createGain(),start=t+delay;
+   osc.type='sine';osc.frequency.value=freq*multiple;
+   gain.gain.setValueAtTime(0,start);
+   gain.gain.linearRampToValueAtTime(peak*level,start+.014);
+   gain.gain.exponentialRampToValueAtTime(.00001,start+.56/multiple);
+   osc.connect(gain);gain.connect(c.destination);
+   osc.start(start);osc.stop(start+.6);
+  }
+ }
+ }catch{}
+}
+
+const mobileReply=matchMedia('(max-width:700px) and (orientation:portrait)');
+const searchDock=$('persistentSearchDock');
+
+/* Local search recall, scoped to authenticated owner and actual SHO profile. */
+const historyPanel=$('searchRecall'),historyList=$('searchRecallList'),historyTitle=$('searchRecallTitle');
+let recallOwner='',recallIndex=-1,recallMatches=[],recallDismissed=false;
+const recallLimit=30,recallVisible=5;
+const recallFold=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/\s+/g,' ');
+function recallKey(owner,profileKey){return owner&&['m','z'].includes(profileKey)?'sho-lena-search-history-v1:'+owner+':'+profileKey:''}
+function recallAllowed(q,personal=false){
+ return !personal&&typeof q==='string'&&q.trim().length>=2&&q.length<=600&&!/\b(monika|zsolt|corky|hanna|david|anna|sho|healthhub|family guard|taj|lakcim|jelszo|token|api key|bankszamla|adoszam|szemelyes|sajat|leletem|lelet|betegsegem|gyogyszereim|pulzusom|vernyomasom|aludtam|alvasom|telefonom|otthonom|munkahelyem|felesegem|ferjem|gyerekem|nevem|e-mail|email|szamlaszam|fizetesem|mit ettem|mit evett)\b|@|https?:\/\/|\b\d{6,}\b/i.test(recallFold(q));
+}
+function recallRead(key){
+ if(!key)return [];
+ try{const rows=JSON.parse(localStorage.getItem(key)||'[]');
+ return Array.isArray(rows)?rows.filter(x=>recallAllowed(x)).slice(0,recallLimit):[]}
+ catch{return []}
+}
+function recallWrite(key,rows){
+ if(!key)return false;
+ try{if(rows.length)localStorage.setItem(key,JSON.stringify(rows.slice(0,recallLimit)));else localStorage.removeItem(key);return true}catch{return false}
+}
+function recallInsert(rows,q){return [q.trim(),...rows.filter(x=>recallFold(x)!==recallFold(q))].slice(0,recallLimit)}
+function recallFilter(rows,q){
+ const needle=recallFold(q);if(!needle)return rows.slice(0,recallVisible);
+ const terms=needle.split(' ');
+ return rows.filter(x=>terms.every(t=>recallFold(x).includes(t))&&recallFold(x)!==needle)
+  .sort((a,b)=>Number(recallFold(b).startsWith(needle))-Number(recallFold(a).startsWith(needle))).slice(0,recallVisible);
+}
+function activeRecallKey(){
+ // The existing appearance selector does not change the authorized data profile.
+ const appearance=document.querySelector('header select');
+ if(appearance&&appearance.selectedIndex!==(profile==='m'?0:1))return '';
+ return ready?recallKey(recallOwner,profile):'';
+}
+function closeRecall(){
+ historyPanel.hidden=true;recallIndex=-1;recallMatches=[];draft.removeAttribute('aria-activedescendant');
+}
+function setRecallIndex(index){
+ recallIndex=index;
+ const buttons=historyList.querySelectorAll('.recall-choice');
+ buttons.forEach((b,i)=>b.classList.toggle('recall-selected',i===index));
+ if(index>=0&&buttons[index]){draft.setAttribute('aria-activedescendant',buttons[index].id);buttons[index].scrollIntoView({block:'nearest'})}
+ else draft.removeAttribute('aria-activedescendant');
+}
+function chooseRecall(q){
+ if(busy||!activeRecallKey())return;
+ draft.value=q;recallDismissed=true;closeRecall();draft.oninput();draft.focus();
+ try{draft.setSelectionRange(q.length,q.length)}catch{}
+}
+function renderRecall(){
+ const key=activeRecallKey();
+ if(!key||busy||draft.disabled||draft.readOnly||recallDismissed||document.activeElement!==draft&&!historyPanel.contains(document.activeElement)){closeRecall();return}
+ const rows=recallRead(key);recallMatches=recallFilter(rows,draft.value);
+ if(!recallMatches.length){closeRecall();return}
+ historyTitle.textContent=draft.value.trim()?'Javaslatok':'Legutóbbi keresések';
+ historyList.replaceChildren();recallIndex=-1;draft.removeAttribute('aria-activedescendant');
+ for(const [i,q] of recallMatches.entries()){
+  const row=document.createElement('div');row.className='recall-row';
+  const pick=document.createElement('button');pick.type='button';pick.id='recall-choice-'+i;pick.className='recall-choice';pick.textContent=q;pick.title=q;
+  pick.onclick=()=>chooseRecall(q);
+  const remove=document.createElement('button');remove.type='button';remove.className='recall-remove';remove.textContent='×';remove.setAttribute('aria-label','Keresés törlése: '+q);
+  remove.onclick=()=>{if(activeRecallKey()!==key)return;recallWrite(key,recallRead(key).filter(x=>recallFold(x)!==recallFold(q)));draft.focus();renderRecall()};
+  row.append(pick,remove);historyList.append(row);
+ }
+ historyPanel.hidden=false;
+}
+function rememberRecall(q,personal=false){
+ const key=activeRecallKey();
+ if(key&&recallAllowed(q,personal))recallWrite(key,recallInsert(recallRead(key),q));
+}
+function setRecallOwner(session){
+ const next=typeof session?.user?.id==='string'?session.user.id:'';
+ if(next!==recallOwner){closeRecall();recallOwner=next;recallDismissed=true}
+}
+if(sessionClient){
+ sessionClient.auth.getSession().then(({data})=>setRecallOwner(data?.session)).catch(()=>{});
+ sessionClient.auth.onAuthStateChange((_event,session)=>setRecallOwner(session));
+}
+draft.addEventListener('focus',()=>{recallDismissed=false;renderRecall()});
+draft.addEventListener('input',()=>{recallDismissed=false;renderRecall()});
+draft.addEventListener('blur',()=>{setTimeout(()=>{if(document.activeElement!==draft&&!historyPanel.contains(document.activeElement))closeRecall()},120)});
+historyPanel.addEventListener('pointerdown',e=>{if(e.target.closest('button'))e.preventDefault()});
+historyPanel.addEventListener('focusout',()=>{setTimeout(()=>{if(document.activeElement!==draft&&!historyPanel.contains(document.activeElement))closeRecall()},0)});
+$('searchRecallClear').onclick=()=>{const key=activeRecallKey();if(key)recallWrite(key,[]);recallDismissed=true;closeRecall();draft.focus()};
+document.addEventListener('pointerdown',e=>{if(!historyPanel.contains(e.target)&&!e.target.closest('.voiceField')){recallDismissed=true;closeRecall()}});
+document.querySelector('header select')?.addEventListener('change',()=>{recallDismissed=true;closeRecall()});
+window.addEventListener('storage',e=>{if(e.key===activeRecallKey())renderRecall()});
+function recallKeydown(e){
+ if(historyPanel.hidden||e.isComposing)return false;
+ if(e.key==='Escape'){recallDismissed=true;closeRecall();return true}
+ if(e.key==='ArrowDown'&&!e.shiftKey&&recallMatches.length){setRecallIndex(Math.min(recallIndex+1,recallMatches.length-1));return true}
+ if(e.key==='ArrowUp'&&!e.shiftKey&&recallIndex>=0){setRecallIndex(recallIndex-1);return true}
+ if((e.key==='Enter'||e.key==='Tab')&&!e.shiftKey&&recallIndex>=0&&recallMatches[recallIndex]){chooseRecall(recallMatches[recallIndex]);return true}
+ return false;
+}
+
+const idleDrawer=$('idleDrawer'),idleHandle=$('idleDrawerHandle'),idleContent=$('idleDrawerContent');
+const extras=[$('lenaDemoIntro').parentNode,$('go'),$('note'),$('panel'),$('lenaDemo').parentNode,$('settings')];
+const extraHomes=extras.map(node=>{const mark=document.createComment('idle-panel-home');node.before(mark);return {node,mark}});
+let drawerOpen=false;
+function setIdleDrawer(open){
+ drawerOpen=!!open&&mobileReply.matches&&ready&&$('latest').hidden&&$('recovery').hidden&&!busy;
+ idleDrawer.hidden=!drawerOpen;idleHandle.setAttribute('aria-expanded',String(drawerOpen));
+}
+function syncIdleDrawer(){
+ const idle=mobileReply.matches&&ready&&$('latest').hidden&&$('recovery').hidden;
+ for(const {node,mark} of extraHomes){
+  const move=mobileReply.matches&&(node!==$('settings')||ready);
+  if(move&&node.parentNode!==idleContent)idleContent.append(node);
+  else if(!move&&node.parentNode===idleContent)mark.after(node);
+ }
+ document.body.classList.toggle('lena-idle-clean',idle);
+ idleHandle.hidden=!idle||busy;
+ if(!idle||busy)setIdleDrawer(false);
+}
+function inputHeight(scrollHeight,lineHeight,viewport){
+ const cap=Math.max(46,Math.min(156,Math.floor(viewport*.36),Math.ceil(lineHeight*6+24)));
+ return {height:Math.min(cap,Math.max(46,scrollHeight+2)),overflow:scrollHeight+2>cap};
+}
+function resizeDraft(){
+ if(!draft.getClientRects().length)return;
+ const line=parseFloat(getComputedStyle(draft).lineHeight)||22;
+ draft.style.height='auto';
+ const size=inputHeight(draft.value?draft.scrollHeight:44,line,window.visualViewport?.height||window.innerHeight);
+ draft.style.height=size.height+'px';draft.style.overflowY=size.overflow?'auto':'hidden';
+}
+let lastDrawerSwipe=0;
+function bindDrawerGesture(el,upOpens){
+ let start=null;
+ el.addEventListener('pointerdown',e=>{if(!e.isPrimary||e.button!==0)return;start=e.clientY;el.setPointerCapture?.(e.pointerId)});
+ el.addEventListener('pointercancel',()=>{start=null});
+ el.addEventListener('pointerup',e=>{if(start===null)return;const delta=e.clientY-start;start=null;if(Math.abs(delta)>16){lastDrawerSwipe=Date.now();setIdleDrawer(upOpens&&delta<0)}});
+}
+idleHandle.addEventListener('click',()=>{if(Date.now()-lastDrawerSwipe>350)setIdleDrawer(!drawerOpen)});
+$('idleDrawerClose').addEventListener('click',()=>{if(Date.now()-lastDrawerSwipe>350)setIdleDrawer(false)});
+bindDrawerGesture(idleHandle,true);bindDrawerGesture($('idleDrawerClose'),false);
+draft.addEventListener('focus',()=>setIdleDrawer(false));
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&drawerOpen)setIdleDrawer(false)});
+
+function dockSearch(){
+ const mobile=mobileReply.matches,askForm=$('lenaAskForm'),statusLine=$('msg');
+ if(mobile){
+  if(searchDock.parentNode!==document.body)document.body.append(searchDock);
+  if(statusLine.parentNode!==searchDock)searchDock.prepend(statusLine);
+ }else{
+  if(searchDock.parentNode!==askForm)askForm.prepend(searchDock);
+  if(statusLine.parentNode===searchDock)askForm.after(statusLine);
+ }
+ document.body.classList.toggle('lena-mobile-docked',mobile);
+ syncIdleDrawer();resizeDraft();
+}
+
+function syncAnswerView(){
+ const latest=$('latest'),actions=$('answerActions'),composer=$('composer');
+ const full=mobileReply.matches&&!latest.hidden&&$('recovery').hidden;
+ if(full){
+  if(latest.parentNode!==document.body)document.body.append(latest);
+  if(actions.parentNode!==searchDock)searchDock.prepend(actions);
+ }else{
+  if(actions.parentNode!==composer)composer.prepend(actions);
+  if(latest.parentNode!==composer)composer.prepend(latest);
+ }
+ document.body.classList.toggle('lena-full-answer',full);
+ syncIdleDrawer();resizeDraft();measureReply();
+}
+
+function measureReply(){
+ const root=document.documentElement;
+ const header=document.querySelector('header');
+ const top=Math.max(mobileReply.matches?64:72,Math.ceil(header.getBoundingClientRect().height+(mobileReply.matches?10:48)));
+ root.style.setProperty('--replyTop',top+'px');
+ const vv=window.visualViewport;
+ const layoutHeight=root.clientHeight||window.innerHeight;
+ const visibleHeight=Math.max(0,Math.min(layoutHeight,vv?.height||layoutHeight));
+ const inset=Math.max(0,Math.round(layoutHeight-(vv?.height||layoutHeight)-(vv?.offsetTop||0)));
+ root.style.setProperty('--lenaViewportHeight',Math.round(visibleHeight)+'px');
+ root.style.setProperty('--lenaKeyboardInset',inset+'px');
+ const dockHeight=Math.ceil(searchDock.getBoundingClientRect().height);
+ if(dockHeight>0)root.style.setProperty('--lenaDockHeight',dockHeight+'px');
+ if(!$('latest').hidden)root.style.setProperty('--replyHeight',Math.ceil($('latest').getBoundingClientRect().height)+'px');
+}
+dockSearch();
+if(window.ResizeObserver){const observer=new ResizeObserver(measureReply);observer.observe(searchDock);observer.observe($('latest'));observer.observe(document.querySelector('header'))}
+mobileReply.addEventListener('change',()=>{dockSearch();syncAnswerView()});
+window.addEventListener('resize',()=>{resizeDraft();measureReply()},{passive:true});
+window.visualViewport?.addEventListener('resize',()=>{resizeDraft();measureReply()},{passive:true});
+window.visualViewport?.addEventListener('scroll',measureReply,{passive:true});
+measureReply();
+function showReply(){
+ syncAnswerView();
+ if(mobileReply.matches)requestAnimationFrame(()=>{
+   measureReply();window.scrollTo({top:0,behavior:'instant'})
+ })
+}
+function wantsIntroduction(q){
+ const s=normalizeTopic(q).replace(/[^a-z0-9]+/g,' ').trim()
+ .replace(/^(?:(?:szia(?:sztok)?|hello|udv|kedves|rebel|lena|kerlek|legyszi|mondd el|es|te|ti) )+/,'')
+ .replace(/(?: (?:lena|kerlek|legyszi|koszi))+$/,'');
+ return [
+ /^(?:meet lill?i|meet the rebels|lill?i|ki az a lill?i|(?:kik|kicsodak) (?:a )?rebelek)$/,
+ /^(?:miben|hogyan|mivel|miket|mit|mi mindent|mit mindent|milyen (?:szakteruleteken|teruleteken|temakban|ugyekben|kerdesekben)) (?:tudsz|tudtok|tudnal|tudnatok|vagy kepes|vagytok kepesek)(?: (?:nekem|nekunk|meg|pontosan|mindennap|altalaban|segiteni|nyujtani|csinalni|a sho ban))*$/,
+ /^(?:ki vagy(?: te)?|kik vagytok(?: ti)?|ki (?:(?:az a|az|a) )?(?:lilli|lili|lena)(?: (?:es|meg) lilli)?|mit csinal (?:a )?lill?i|mire (?:vagy kepes|vagytok kepesek|vagy jo|vagytok jok)|miben segithet(?:sz|tek)|miben tudnal a segitsegemre lenni|miben lehetsz a segitsegemre|mit tudhatok rolad|mit kell tudni rolatok|mire vagy kepes pontosan|miben segitesz)$/,
+ /^(?:mutatkozz(?:atok)? be|be tud(?:sz|tok) mutatkozni|mutasd be (?:magad|magatokat|lillit|a csapatot)|meselj (?:magadrol|magatokrol|lillirol)|bemutatkozas)(?: (?:nekem|nekunk|roviden|reszletesen))?$/,
+ /^(?:milyen|mik a|melyek a) (?:kepessegeid|kepessegeitek|funkcioid|funkcioitok|szakteruleteid|szakteruleteitek|rebel karakterek|rebel agentek)(?: vannak| vannak nektek)?$/
+ ].some(re=>re.test(s));
+}
+const introParts=[
+ 'MEET LILLI.\nEvery Rebel needs a partner in crime.',
+ 'Azt hitted, egyedül is elég voltam?\nNa, akkor most kapaszkodj…',
+ '2026 decemberében új fejezet kezdődik a Rebel Léna világában. Szeretnék bemutatni valakit.',
+ 'Ő Lilli.',
+ 'Kíváncsi. Analitikus. Precíz. És legalább annyira maximalista, mint én.',
+ 'Ő az, aki szeret a dolgok mélyére ásni, megkérdőjelezni a nyilvánvalót, összehasonlítani az információkat és utánajárni annak, ami mások figyelmét elkerüli.',
+ 'Én hozom a személyiséget. Ő hozza a második nézőpontot. A maximalizmus közös. 😉',
+ 'LÉNA & LILLI\nOne Intelligence. Two Minds. 12 Personalities.',
+ 'Új korszak. Új karakterek. Még több intelligencia.',
+ 'Ismerjétek meg a megújult Rebel csapatot!',
+ '01 · Rebel Luxury\nÁltalános asszisztencia, stratégia, mindennapi ügyek',
+ '02 · Rebel Medical – MD\nEgészségügy, orvostudomány, leletelemzés',
+ '03 · Rebel Health & Fitness\nEdzés, aktivitás, táplálkozás, életmód',
+ '04 · Rebel Justice\nJog, jogszabályok, szerződések',
+ '05 · Rebel Explorer\nUtazás, turizmus, kirándulás',
+ '06 · Rebel Chef\nGasztronómia, receptek, főzés',
+ '07 · Rebel Guard\nCsaládbiztonság, Family Guard',
+ '08 · Rebel Capital\nPénzügy, befektetések, üzleti stratégia',
+ '09 · Rebel Intelligence\nIT, technológia, tudomány, információelemzés',
+ '10 · Rebel Icon\nDivat, stílus, kultúra, szórakozás',
+ '11 · Rebel Accounting Expert\nKönyvelés, számvitel, adózás',
+ '12 · Rebel Seasonal\nSzezonális karakter, ünnepek és különleges alkalmak',
+ 'Tizenegy specializáció.\nTizenkét karakter.\nKét intelligens asszisztens.\nEgy közös küldetés.',
+ 'Hogy egyszerűbbé, okosabbá és egy kicsit izgalmasabbá tegyük az életeteket.',
+ 'Több tudás. Kevesebb találgatás. Nulla unalom.',
+ 'Mi már készen állunk. És Ti? 😎',
+ 'WELCOME TO THE NEXT LEVEL.'
+];
+function openLilliPortrait(){
+ if(document.getElementById('lilliPortrait'))return;
+ const view=document.createElement('dialog'),image=new Image(),close=document.createElement('button');
+ view.id='lilliPortrait';view.setAttribute('aria-label','Rebel Léna Capital és Lilli');
+ close.type='button';close.textContent='×';close.setAttribute('aria-label','Vissza a bemutatkozáshoz');
+ image.alt='Rebel Léna Capital és Lilli';
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ let closing=false;
+ function finish(){
+  if(closing)return;
+  closing=true;
+  const done=()=>{view.close();view.remove()};
+  if(reduced||!view.animate)done();
+  else view.animate([{opacity:1},{opacity:0}],{duration:260,fill:'forwards'}).finished.then(done,done);
+ }
+ view.onclick=finish;
+ view.oncancel=e=>{e.preventDefault();finish()};
+ image.onerror=()=>{image.replaceWith('A kép most nem tölthető be. Koppints a visszatéréshez.')};
+ image.onload=()=>{if(!reduced&&image.animate)image.animate([{opacity:0},{opacity:1}],{duration:380})};
+ view.append(image,close);document.body.append(view);view.showModal();
+ image.src='rebel-capital-lilli.webp';
+}
+
+/* Safe Markdown subset. Never interpret AI-supplied HTML or execute it. */
+function replyNode(tag,text){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e}
+function replyInline(host,text){
+ const re=/(\x60[^\x60\n]+\x60|\*\*[^*\n]+\*\*|__[^_\n]+__|\*[^*\n]+\*|\[[^\]\n]+\]\(https?:\/\/[^\s)]+\))/g;
+ let pos=0;
+ for(const m of text.matchAll(re)){
+  if(m.index>pos)host.append(document.createTextNode(text.slice(pos,m.index)));
+  const t=m[0];let e;
+  if(t.startsWith('\x60'))e=replyNode('code',t.slice(1,-1));
+  else if(t.startsWith('**')||t.startsWith('__'))e=replyNode('strong',t.slice(2,-2));
+  else if(t.startsWith('*'))e=replyNode('em',t.slice(1,-1));
+  else{
+   const link=t.match(/^\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)$/);
+   if(link){try{const u=new URL(link[2]);if(!['http:','https:'].includes(u.protocol)||u.username||u.password)throw Error('link');e=replyNode('a',link[1]);e.href=u.href;e.target='_blank';e.rel='noopener noreferrer';e.referrerPolicy='no-referrer'}catch{}}
+  }
+  host.append(e||document.createTextNode(t));pos=m.index+t.length;
+ }
+ if(pos<text.length)host.append(document.createTextNode(text.slice(pos)));
+}
+
+/* Visual Intelligence: categorical colors, never invented scores. */
+function visualMetricTone(label){
+ const q=String(label||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ if(/ar\b|arak|ertek|ft\b|koltseg|price|cost/.test(q))return 'amber';
+ if(/akku|uzemido|battery|tolt|energia|power/.test(q))return 'teal';
+ if(/hang|zaj|anc|audio|mikrofon|speaker/.test(q))return 'violet';
+ if(/kijelzo|felbontas|display|fenyero|kepernyo/.test(q))return 'blue';
+ if(/suly|tomeg|meret|kenyelem|weight|size|anyag/.test(q))return 'rose';
+ if(/gps|szenzor|sensor|pulzus|vizallosag|ip\d|vedelem|kapcsolat|bluetooth/.test(q))return 'cyan';
+ return 'neutral';
+}
+function offerVisualStats(rows){
+ const valid=rows.filter(x=>Number.isSafeInteger(x.price)&&x.price>0).slice().sort((a,b)=>a.price-b.price);
+ if(!valid.length)return null;
+ const min=valid[0].price,max=valid[valid.length-1].price;
+ return {rows:valid,min,max,spread:max-min};
+}
+
+function replyChart(host,source){
+ let d;try{d=JSON.parse(source)}catch{return false}
+ if(!d||typeof d.title!=='string'||!d.title.trim()||typeof d.unit!=='string'||typeof d.note!=='string'||!d.note.trim()||!Array.isArray(d.items)||d.items.length<2||d.items.length>8||!d.items.every(x=>x&&typeof x.label==='string'&&x.label.trim()&&typeof x.value==='number'&&Number.isFinite(x.value)&&x.value>=0))return false;
+ const max=Math.max(0,...d.items.map(x=>x.value));
+ const card=replyNode('div');card.className='reply-chart';card.setAttribute('role','group');card.setAttribute('aria-label',d.title.slice(0,200));
+ const title=replyNode('strong',d.title.slice(0,200));title.className='chart-title';card.append(title);
+ for(const [i,x] of d.items.entries()){
+  const row=replyNode('div'),label=replyNode('span',x.label.slice(0,100)),value=replyNode('span',x.value.toLocaleString('hu-HU',{maximumSignificantDigits:15})+' '+d.unit.slice(0,30));
+  row.className='chart-label';value.className='chart-value';row.append(label,value);
+  const track=replyNode('div'),fill=replyNode('div');track.className='chart-track';track.setAttribute('aria-hidden','true');fill.className='chart-fill visual-series-'+(i%6);fill.style.width=(max?100*(x.value/max):0)+'%';track.append(fill);card.append(row,track);
+ }
+ const note=replyNode('small','0-tól skálázva · '+d.note.slice(0,350));note.className='chart-note';card.append(note);host.append(card);return true;
+}
+
+
+/* Dynamic Commons illustrations. Only a public subject is sent; never conversation history or tokens. */
+const publicPhotoSeeds=Object.freeze({
+ 'budapest-parliament':{query:'Hungarian Parliament Building',match:/orszaghaz|parlament/},
+ 'schonbrunn':{query:'Schönbrunn Palace',match:/schonbrunn|schoenbrunn/},
+ 'eiffel':{query:'Eiffel Tower',match:/eiffel/},
+ 'spaghetti-pomodoro':{query:'Spaghetti al pomodoro',match:/pomodoro|paradicsomos spagetti|paradicsomos teszta|spagetti.*paradicsom/},
+ 'goulash':{query:'Hungarian goulash soup',match:/gulyasleves|bogracsgulyas|gulyas recept/}
+});
+const photoCache=new Map();
+let photoController=null;
+let photoSubjects=new Set();
+function cancelReplyPhoto(){photoController?.abort();photoController=null;photoSubjects=new Set()}
+const railPhotoSubjects=Object.freeze(["Bernina Express","Glacier Express","Flåm Railway","Bergen Railway","West Highland Line","Semmering Railway"]);
+const railPhotoFiles=Object.freeze({"Bernina Express":["File:Bernina Brusio.jpg","File:Bernina express Viaduc de Brusio.jpg","File:Bernina Express 2021.jpg"],"Glacier Express":["File:Glacier Express, Oberalppass, 2012.jpg","File:Glacier Express am Oberalppass.JPG"],"Flåm Railway":["File:Flåmsbana railway.jpg","File:Flåm Railway Flåmsbana.jpg","File:Tog Flåmsbana.jpg"],"Bergen Railway":["File:Klevagjeldsbrua på Bergensbanen, med et passerende tog.jpg","File:Bergen Railway (18009515146).jpg","File:BergensbanenTrain.JPG"],"West Highland Line":["File:Jacobite on Glenfinnan Viaduct 4 20211024.jpg","File:Glenfinnan Viaduct and Jacobite.JPG","File:Glenfinnan viaduct 2016.jpg"],"Semmering Railway":["File:1116 Intercity Semmering.jpg","File:Semmeringbahn 01.jpg","File:Semmering Railway 2013.jpg"]});
+const railLegacySubjects=Object.freeze({"bernina express landwasser viaduct":"Bernina Express","glacier express oberalp pass":"Glacier Express","flam railway kjosfossen":"Flåm Railway","bergen railway hardangervidda":"Bergen Railway","west highland railway glenfinnan viaduct":"West Highland Line","semmering railway kalte rinne viaduct":"Semmering Railway"});
+function canonicalRailPhotoSubject(value){const n=normalizeTopic(String(value||'')).trim();return railPhotoSubjects.find(x=>normalizeTopic(x)===n)||railLegacySubjects[n]||null}
+function photoPlain(value){return typeof value==='string'?value.replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim():''}
+function safePhotoSubject(value){
+ const t=String(value??'').trim();
+ if(t.length<3||t.length>60||t.split(/\s+/).length>6||!/^[\p{L}\p{M}][\p{L}\p{M}\p{N} \-’']*$/u.test(t))return '';
+ return t;
+}
+function privatePhotoQuestion(q){
+ return /monika|zsolt|tartozkod|hol van|hol vagy|hol jar|merre jar|lokacio|helyzet|beteg|gyogyszer|lelet|vernyomas|cukorbeteg|allergia|intolerancia|laktoz|csalad|sajat|mit ettem|mit evett|ebedem|vacsoram|lakcim|telefonszam|szemelyes|jelszo|titkos|bankszamla|fizetesem|munkahelyem|otthonom|baratom|felesegem|ferjem|gyerekem|unokam|nevem|e-mail|email|[\d]{3,}|@/.test(normalizeTopic(q||''));
+}
+function photoPolicy(kind,subject,question,topic){
+ if(!question||!['chef','explorer','luxury','icon','intelligence'].includes(topic)||privatePhotoQuestion(question))return null;
+ const q=normalizeTopic(question);
+ if(kind==='photo'){
+  if(!Object.prototype.hasOwnProperty.call(publicPhotoSeeds,subject))return null;
+  const seed=publicPhotoSeeds[subject];return seed.match.test(q)?{subject:seed.query,auto:true}:null;
+ }
+ const safe=safePhotoSubject(subject);
+ if(!safe||privatePhotoQuestion(safe))return null;
+ const normalized=normalizeTopic(safe);
+ const rail=topic==='explorer'&&/panoramavasut|panorama vasut|vasut|vonat/.test(q)&&canonicalRailPhotoSubject(safe);
+ if(rail)return {subject:rail,auto:true};
+ const seed=Object.values(publicPhotoSeeds).find(x=>x.match.test(q)&&normalizeTopic(x.query)===normalized);
+ const explicit=/(?:mutass|keress|szeretnek|adj|kepet|fotot|illusztraciot|keppel|fotov[ae]l)/.test(q)&&/(?:kep|foto|illusztracio)/.test(q);
+ const product=/\b(?:galaxy|iphone|xiaomi|redmi|sony|bose|sennheiser|jabra|jbl|anker|samsung|apple|lenovo|dell|asus|garmin|huawei)\b/.test(q)&&/\b(?:galaxy|iphone|xiaomi|redmi|sony|bose|sennheiser|jabra|jbl|anker|samsung|apple|lenovo|dell|asus|garmin|huawei)\b/.test(normalized)&&/(?:headset|fulhallgato|buds|earbuds|fejhallgato|telefon|okosora|tablet|laptop|watch|pro|ultra)/.test(q);
+ const tokens=normalized.split(/\s+/).filter(w=>w.length>=3&&!['samsung','apple','headset','earbuds','pro','ultra'].includes(w));
+ const matched=tokens.some(w=>q.includes(w));
+ return {subject:safe,auto:!!seed||(explicit&&q.includes(normalized))||(product&&matched)||(topic==='explorer'&&q.includes(normalized)&&normalized.length>=5)};
+}
+function allowedPhotoURL(value,hosts){
+ try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password&&hosts.includes(u.hostname)?u:null}catch{return null}
+}
+function selectPhoto(data,subject,exactTitles=null){
+ const pages=Array.isArray(data?.query?.pages)?data.query.pages:[];
+ const words=normalizeTopic(subject).split(/\s+/).filter(w=>w.length>=3&&!['the','and','with','photo','image','picture'].includes(w));
+ if(!words.length)return null;
+ const scored=[];
+ for(const page of pages){
+  if(typeof page.title!=='string'||!page.title.startsWith('File:'))continue;
+  if(exactTitles&&!exactTitles.includes(page.title.replace(/_/g,' ')))continue;
+  const info=page.imageinfo?.[0],meta=info?.extmetadata;
+  if(!meta||!['image/jpeg','image/png','image/webp'].includes(info.mime))continue;
+  if(!Number.isFinite(info.thumbwidth)||!Number.isFinite(info.thumbheight)||info.thumbwidth<240||info.thumbheight<150)continue;
+  const image=allowedPhotoURL(info.thumburl,['upload.wikimedia.org','thumb.wikimedia.org']);
+  const source=allowedPhotoURL(info.descriptionurl,['commons.wikimedia.org']);
+  const lic=allowedPhotoURL(String(meta.LicenseUrl?.value||'').replace(/^http:\/\/(?=(?:www\.)?creativecommons\.org\/)/i,'https://'),['creativecommons.org','www.creativecommons.org']);
+  const author=photoPlain(meta.Artist?.value),license=photoPlain(meta.LicenseShortName?.value);
+  if(!image||!source||!lic||!author||!license||!/^\/(?:licenses\/by(?:-sa)?\/(?:2\.0|2\.5|3\.0|4\.0)|publicdomain\/(?:zero|mark)\/1\.0)\/?$/.test(lic.pathname))continue;
+  const restrictions=photoPlain(meta.Restrictions?.value);if(restrictions)continue;
+  const title=page.title.slice(5).replace(/\.[^.]+$/,'').replace(/_/g,' ');
+  const name=normalizeTopic(title);
+  const hits=words.filter(w=>name.includes(w)).length;
+  if(!exactTitles&&hits<Math.max(1,Math.ceil(words.length*.6)))continue;
+  scored.push({score:exactTitles?1:hits/words.length,rank:exactTitles?exactTitles.indexOf(page.title.replace(/_/g,' ')):Number(page.index)||999,image:image.href,source:source.href,lic:lic.href,author:author.slice(0,240),license:license.slice(0,100),label:title.slice(0,160),w:info.thumbwidth,h:info.thumbheight});
+ }
+ return scored.sort((a,b)=>b.score-a.score||a.rank-b.rank)[0]||null;
+}
+async function findReplyPhoto(subject,signal){
+ const rail=canonicalRailPhotoSubject(subject),key=normalizeTopic(rail||subject);
+ if(photoCache.has(key))return photoCache.get(key);
+ const base={action:'query',format:'json',formatversion:'2',origin:'*',prop:'imageinfo',iiprop:'url|size|mime|extmetadata',iiurlwidth:'640',iiextmetadatafilter:'Artist|LicenseShortName|LicenseUrl|Restrictions'};
+ async function lookup(extra,exact=null){
+  const params=new URLSearchParams({...base,...extra});
+  const response=await fetch('https://commons.wikimedia.org/w/api.php?'+params.toString(),{signal,credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'});
+  if(!response.ok)throw Error('photo search');
+  return selectPhoto(await response.json(),rail||subject,exact);
+ }
+ let result=null;
+ if(rail){const titles=railPhotoFiles[rail];try{result=await lookup({titles:titles.join('|')},titles)}catch(e){if(signal.aborted)throw e}}
+ if(!result&&!signal.aborted)result=await lookup({generator:'search',gsrnamespace:'6',gsrlimit:'10',gsrsearch:rail||subject});
+ if(result&&!signal.aborted){if(photoCache.size>=24)photoCache.delete(photoCache.keys().next().value);photoCache.set(key,result)}
+ return result;
+}
+function replyPhoto(host,kind,subject,question,topic){
+ const policy=photoPolicy(kind,subject,question,topic);
+ if(!policy)return false;
+ const key=normalizeTopic(policy.subject);
+ if(photoSubjects.has(key)||photoSubjects.size>=6)return false;
+ photoSubjects.add(key);
+ const slot=replyNode('div');slot.className='reply-photo-pending';
+ host.append(slot);
+ const current=()=>slot.isConnected&&host.contains(slot)&&!$('latest').hidden;
+ async function load(){
+  if(!current())return;
+  if(!photoController||photoController.signal.aborted)photoController=new AbortController();
+  const batch=photoController,controller=new AbortController();
+  const abort=()=>controller.abort();batch.signal.addEventListener('abort',abort,{once:true});
+  const fallback=()=>{if(current()&&!batch.signal.aborted){slot.className='reply-photo-fallback';slot.textContent='Nem található megfelelő, ellenőrizhető licencű kép: '+policy.subject}};
+  slot.textContent='🖼️ Képkeresés · '+policy.subject;
+  const timer=setTimeout(()=>controller.abort(),6000);
+  try{
+   const d=await findReplyPhoto(policy.subject,controller.signal);
+   if(batch.signal.aborted||!current())return;
+   if(controller.signal.aborted||!d){fallback();return}
+   const figure=replyNode('figure'),image=replyNode('img'),caption=replyNode('figcaption');
+   figure.className='reply-photo';image.alt=d.label;image.width=d.w;image.height=d.h;image.loading='lazy';image.decoding='async';image.referrerPolicy='no-referrer';
+   const title=replyNode('strong',d.label),source=replyNode('a','Wikimedia Commons · '+d.author),license=replyNode('a',d.license);
+   source.href=d.source;license.href=d.lic;
+   for(const a of [source,license]){a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer'}
+   caption.append(title,source,document.createTextNode(' · '),license);figure.append(image,caption);
+   image.onerror=()=>{if(figure.isConnected&&host.contains(figure)&&!batch.signal.aborted){const note=replyNode('div','A kép nem tölthető be: '+policy.subject);note.className='reply-photo-fallback';figure.replaceWith(note)}};slot.replaceWith(figure);image.src=d.image;
+  }catch{fallback()}
+  finally{clearTimeout(timer);batch.signal.removeEventListener('abort',abort)}
+ }
+ if(policy.auto){slot.textContent='🖼️ Képkeresés · '+policy.subject;queueMicrotask(load)}
+ else{
+  const button=replyNode('button','🖼️ Kép keresése: '+policy.subject);button.type='button';
+  const note=replyNode('small','Csak ez a nyilvános témakifejezés kerül a Wikimedia keresőjébe.');
+  button.onclick=load;slot.append(button,note);
+ }
+ return true;
+}
+function replySpeechText(answer){
+ return cleanReplyText(answer).replace(/^\s*\[\[photo(?:-search)?:[^\]\r\n]+\]\]\s*$/gm,'').trim();
+}
+
+
+function replyKpis(host,raw){
+ try{
+  const d=JSON.parse(raw);
+  if(!Array.isArray(d.items)||d.items.length<2||d.items.length>6)return false;
+  const grid=replyNode('div');grid.className='reply-kpis';
+  for(const item of d.items){
+   if(!item||typeof item.label!=='string'||typeof item.value!=='string'||!item.label.trim()||!item.value.trim()||item.label.length>90||item.value.length>45)return false;
+   const card=replyNode('div');card.className='reply-kpi visual-tone-'+visualMetricTone(item.label);
+   const label=replyNode('span',item.label),value=replyNode('span',item.value),note=replyNode('span');
+   label.className='kpi-label';value.className='kpi-value';note.className='kpi-note';
+   if(typeof item.note==='string')replyInline(note,item.note.slice(0,200));
+   card.append(label,value,note);grid.append(card);
+  }
+  host.append(grid);return true;
+ }catch{return false}
+}
+
+
+function safeOfferLink(value,image=false){
+ try{const u=new URL(value);if(u.protocol!=='https:'||u.username||u.password||u.searchParams.has('api_key'))return null;
+ if(image&&!(/^encrypted-tbn\d*\.gstatic\.com$/.test(u.hostname)||u.hostname==='shopping.google.com'||u.hostname==='serpapi.com'&&/^\/searches\/[a-z0-9]+\/images\/[a-z0-9.]+$/i.test(u.pathname)))return null;return u.href;
+ }catch{return null}
+}
+function renderProductOffers(host,offers,subject){
+ if(!Array.isArray(offers)||!offers.length)return false;
+ const candidates=offers.slice(0,4).filter(x=>x&&Number.isSafeInteger(x.price)&&x.price>0&&typeof x.shop==='string'&&safeOfferLink(x.url));
+ const stats=offerVisualStats(candidates);if(!stats)return false;
+ const {rows,min,max,spread}=stats;
+ const card=replyNode('div');card.className='reply-offers';
+ card.append(replyNode('h3',String(subject||'Termékajánlatok').slice(0,100)));
+ const seen=new Set(),gallery=replyNode('div');gallery.className='reply-product-gallery';gallery.setAttribute('role','group');gallery.setAttribute('aria-label','A termék kereskedői képei');
+ for(const x of rows){
+  const src=safeOfferLink(x.image,true);if(!src||seen.has(src))continue;
+  seen.add(src);const img=replyNode('img');img.src=src;img.alt=String(x.title||subject).slice(0,160);img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';
+  img.onerror=()=>{img.remove();if(!gallery.children.length)gallery.remove()};gallery.append(img);
+  if(seen.size===3)break;
+ }
+ if(gallery.children.length)card.append(gallery);
+ const summary=replyNode('div');summary.className='offer-summary';
+ const low=replyNode('div');low.className='offer-summary-item visual-tone-teal';low.append(replyNode('small','Legalacsonyabb talált ár'),replyNode('strong',min.toLocaleString('hu-HU')+' Ft'));summary.append(low);
+ if(rows.length>1){
+  const difference=replyNode('div');difference.className='offer-summary-item visual-tone-amber';
+  difference.append(replyNode('small','Árkülönbség'),replyNode('strong',spread.toLocaleString('hu-HU')+' Ft'));summary.append(difference);
+ }
+ card.append(summary);
+ for(const x of rows){
+  const row=replyNode('div');row.className='offer-visual-row';
+  const line=replyNode('div');line.className='offer-row';
+  const a=replyNode('a',x.shop.slice(0,80));a.href=safeOfferLink(x.url);a.target='_blank';a.rel='noopener noreferrer';
+  const price=replyNode('strong',x.price.toLocaleString('hu-HU')+' Ft');line.append(a,price);row.append(line);
+  if(x.title){const model=replyNode('small',String(x.title).slice(0,180));model.className='offer-model';row.append(model)}
+  if(rows.length>1){
+   const track=replyNode('div'),fill=replyNode('div');track.className='offer-price-track';fill.className='offer-price-fill'+(x.price===min?' offer-price-min':'');
+   fill.style.width=(100*x.price/max)+'%';track.setAttribute('aria-hidden','true');track.append(fill);row.append(track)
+  }
+  card.append(row)
+ }
+ const note=replyNode('p','Google Shopping · tájékoztató ajánlatok, szállítás nélkül; a készletet, a változatot és a végső árat ellenőrizd a forrásnál.'+(rows.length>1?' Az ársávok nullától a legmagasabb talált árig skálázottak.':''));note.className='offer-note';card.append(note);host.prepend(card);return true;
+}
+
+/* A public reference question must not depend on the model emitting image directives. */
+function railImagesForReply(answer,question,topic){
+ const q=normalizeTopic(question||'').trim().replace(/[.!?]+$/,'').replace(/\s+/g,' ');
+ if(topic!=='explorer'||privatePhotoQuestion(question)||!['melyik europa ot legszebb panoramavasutja','europa ot legszebb panoramavasutja'].includes(q))return String(answer??'');
+ const aliases=[/\bbernina(?: express| vasut| railway)?\b/,/\bglacier express\b/,/\bflam(?: railway| vasut|sbana)?\b/,/\bbergen(?: railway| vasut|i vasut|banen)\b/,/\bwest highland(?: line| railway)?\b/,/\bsemmering(?:bahn| railway| vasut)?\b/];
+ const lines=String(answer??'').replace(/\r\n?/g,'\n').split('\n');
+ const explicit=new Set(lines.map(l=>l.match(/^\s*\[\[photo-search:([^\]\r\n]+)\]\]\s*$/)).filter(Boolean).map(m=>normalizeTopic(canonicalRailPhotoSubject(m[1])||m[1])));
+ const added=new Set(),out=[];
+ let fenced=false,sources=false;
+ for(const line of lines){
+  out.push(line);
+  if(/^\s*\x60{3}/.test(line)){fenced=!fenced;continue}
+  if(fenced)continue;
+  const heading=line.match(/^\s*#{1,6}\s+(.+)$/);
+  if(heading&&/forrasok|hivatkozasok/.test(normalizeTopic(heading[1])))sources=true;
+  if(sources)continue;
+  const item=heading?.[1]||line.match(/^\s*\d+[.)]\s+(.+)$/)?.[1];
+  if(!item)continue;
+  const name=normalizeTopic(item),matches=aliases.map((re,i)=>re.test(name)?i:-1).filter(i=>i>=0);
+  if(matches.length!==1)continue;
+  const i=matches[0],subject=railPhotoSubjects[i];
+  if(added.has(i)||explicit.has(normalizeTopic(subject)))continue;
+  added.add(i);out.push('','[[photo-search:'+subject+']]','');
+ }
+ return out.join('\n');
+}
+
+function renderRichReply(host,answer,question='',topic=''){
+ cancelReplyPhoto();host.replaceChildren();
+ const lines=railImagesForReply(answer,question,topic).replace(/\r\n?/g,'\n').split('\n');
+ const cells=line=>line.trim().replace(/^\|/,'').replace(/\|$/,'').split('|').map(x=>x.trim());
+ const tableStart=i=>i+1<lines.length&&lines[i].includes('|')&&cells(lines[i]).length>1&&cells(lines[i+1]).length===cells(lines[i]).length&&cells(lines[i+1]).every(x=>/^:?-{3,}:?$/.test(x));
+ const listMatch=line=>line.match(/^\s*([-+*]|\d+[.)])\s+(.+)$/);
+ const isBlock=i=>/^\s*\[\[photo(?:-search)?:[^\]\r\n]+\]\]\s*$/.test(lines[i])||/^\s*(?:\x60{3}|#{1,6}\s|>\s?|(?:-{3,}|\*{3,})\s*$)/.test(lines[i])||listMatch(lines[i])||tableStart(i);
+ let i=0;
+ while(i<lines.length){
+  const line=lines[i];if(!line.trim()){i++;continue}
+  const photo=line.match(/^\s*\[\[(photo(?:-search)?):([^\]\r\n]+)\]\]\s*$/);
+  if(photo){replyPhoto(host,photo[1],photo[2],question,topic);i++;continue}
+  const fence=line.match(/^\s*\x60{3}\s*([\w-]*)\s*$/);
+  if(fence){
+   i++;const body=[];while(i<lines.length&&!/^\s*\x60{3}\s*$/.test(lines[i]))body.push(lines[i++]);if(i<lines.length)i++;
+   const raw=body.join('\n');if(fence[1]==='chart'&&replyChart(host,raw))continue;if(fence[1]==='kpi'&&replyKpis(host,raw))continue;
+   const pre=replyNode('pre');pre.append(replyNode('code',raw));host.append(pre);continue;
+  }
+  const heading=line.match(/^\s*(#{1,6})\s+(.+)$/);
+  if(heading){const h=replyNode(heading[1].length<=2?'h3':heading[1].length===3?'h4':'h5');replyInline(h,heading[2]);host.append(h);i++;continue}
+  if(/^\s*(?:-{3,}|\*{3,})\s*$/.test(line)){host.append(replyNode('hr'));i++;continue}
+  if(tableStart(i)){
+   const wrap=replyNode('div'),table=replyNode('table'),head=replyNode('thead'),body=replyNode('tbody');
+   wrap.className='reply-table';wrap.tabIndex=0;wrap.setAttribute('aria-label','Táblázat, vízszintesen görgethető');
+   const headers=cells(lines[i]);const tr=replyNode('tr');
+   for(const h of headers){const th=replyNode('th');th.scope='col';replyInline(th,h);tr.append(th)}head.append(tr);i+=2;
+   while(i<lines.length&&lines[i].trim()&&lines[i].includes('|')&&cells(lines[i]).length===headers.length){const row=replyNode('tr');for(const c of cells(lines[i++])){const td=replyNode('td');replyInline(td,c);row.append(td)}body.append(row)}
+   table.append(head,body);wrap.append(table);host.append(wrap);continue;
+  }
+  const first=listMatch(line);
+  if(first){const ordered=/^\d/.test(first[1]),list=replyNode(ordered?'ol':'ul');if(ordered)list.start=parseInt(first[1],10)||1;
+   while(i<lines.length){const item=listMatch(lines[i]);if(!item||/^\d/.test(item[1])!==ordered)break;const li=replyNode('li');replyInline(li,item[2]);list.append(li);i++}host.append(list);continue}
+  if(/^\s*>/.test(line)){const quote=replyNode('blockquote');const parts=[];while(i<lines.length&&/^\s*>/.test(lines[i]))parts.push(lines[i++].replace(/^\s*>\s?/,''));replyInline(quote,parts.join(' '));host.append(quote);continue}
+  const p=replyNode('p'),parts=[line];i++;
+  while(i<lines.length&&lines[i].trim()&&!isBlock(i))parts.push(lines[i++]);
+  parts.forEach((part,j)=>{if(j)p.append(replyNode('br'));replyInline(p,part)});host.append(p);
+ }
+}
+
+
+function cleanReplyText(answer){
+ const text=String(answer??'').replace(/^\s*\*?Lilli háttérelemzése most nem volt elérhető\.\*?\s*$/gm,'').trim();
+ // Presentation only: keep the original cited answer in history and the complete source appendix.
+ const boundary=/^[ \t]*#{1,6}[ \t]+(?:🔎[ \t]*)?(?:Felhasznált[ \t]+)?Források\b[^\r\n]*$/imu.exec(text);
+ if(!boundary)return text;
+ const body=text.slice(0,boundary.index),appendix=text.slice(boundary.index);
+ const clean=body.replace(/[ \t]*\[Forrás[ \t]+\d+\]\(https?:\/\/[^\s)]+\)/giu,'')
+  .replace(/[ \t]*\[F\d+\]/g,'');
+ return clean+appendix;
+}
+function googleUsageModel(data){
+ if(!data||typeof data!=='object'||!['ok','empty','reserve','quota_unknown','unavailable','cached','busy','disabled'].includes(data.status))return null;
+ const q=data.quota;
+ const valid=q&&[q.limit,q.remaining,q.used].every(x=>Number.isSafeInteger(x)&&x>=0)&&q.limit>0&&q.remaining<=q.limit&&q.used<=q.limit&&typeof q.checkedAt==='string'&&Number.isFinite(Date.parse(q.checkedAt));
+ return {status:data.status,quota:valid?{limit:q.limit,remaining:q.remaining,used:q.used,checkedAt:q.checkedAt}:null,count:Number.isSafeInteger(data.resultCount)&&data.resultCount>=0?Math.min(data.resultCount,6):0};
+}
+function renderGoogleUsage(data){
+ const m=googleUsageModel(data),stamp=$('googleSourceStamp'),meter=$('googleUsage'),track=$('googleUsageTrack'),label=$('googleUsageLabel');
+ stamp.hidden=true;stamp.textContent='';
+ if(!m||m.status==='disabled')return;
+ meter.hidden=false;
+ if(m.quota){
+  const q=m.quota,ratio=q.remaining/q.limit*100;
+  label.textContent='Google · '+q.remaining+'/'+q.limit+' · '+new Date(q.checkedAt).toLocaleTimeString('hu-HU',{hour:'2-digit',minute:'2-digit'});
+  meter.title='SerpApi · utolsó ellenőrzés: '+q.checkedAt+' · fennmaradó havi keresések';
+  track.hidden=false;track.setAttribute('aria-valuemax',String(q.limit));track.setAttribute('aria-valuenow',String(q.remaining));
+  track.querySelector('i').style.width=ratio+'%';meter.classList.toggle('low',q.remaining<=25);
+ }else{
+  label.textContent='Google · kvóta nem ellenőrzött';meter.title='A jelenlegi keret nincs igazolva';track.hidden=true;meter.classList.remove('low');
+ }
+ const labels={ok:'Google · '+m.count+' keresési kivonat',cached:'Google · '+m.count+' mentett kivonat',empty:'Google · nincs releváns találat',reserve:'Google · tartalékkeret védelem',quota_unknown:'Google · kvóta nem ellenőrizhető',unavailable:'Google · nem elérhető',busy:'Google · másik lekérdezés folyamatban'};
+ stamp.textContent=labels[m.status]||'';stamp.hidden=!stamp.textContent;
+}
+
+function renderLilliStamp(d){
+ const stamp=$('lilliStamp');
+ const validated=d?.validation==='validated'&&d?.finalValidation===true;
+ const labels={researched:d?.researchCacheHit?'✓ Research by Lilli · mentett':'✓ Research by Lilli',analysis:'✓ Analysis by Lilli',unavailable:'Lilli · nem elérhető',no_sources:'Lilli · nincs igazolt forrás',partial:'Lilli · részleges eredmény'};
+ const label=labels[d?.validation]?'LAB minta · '+labels[d.validation]:'';
+ stamp.hidden=!label;
+ stamp.textContent=label;
+ stamp.classList.toggle('work-warning',['unavailable','no_sources','partial'].includes(d?.validation));
+}
+function workState(previous,event){
+ if(!event||typeof event!=='object')return previous;
+ if(event.phase==='start'&&typeof event.dual==='boolean'&&!previous)return {dual:event.dual,lilli:0,lena:0,status:event.dual?'working':'not_needed',phase:event.dual?'Lilli · kutatás és elemzés':'Léna · elemzés'};
+ if(!previous||previous.lena>0)return previous;
+ if(event.phase==='lilli_done'&&previous.dual&&previous.lilli===0&&['researched','analysis','cache','no_sources','unavailable'].includes(event.status)){
+  const labels={researched:'Lilli · kutatás kész',analysis:'Lilli · elemzés kész',cache:'Lilli · mentett kutatás',no_sources:'Lilli · nincs igazolt forrás',unavailable:'Lilli · sikertelen'};
+  return {...previous,lilli:50,status:event.status,phase:labels[event.status]};
+ }
+ if(event.phase==='lena_start'&&(!previous.dual||previous.lilli===50))return {...previous,phase:'Léna · válasz készítése'};
+ if(event.phase==='complete'&&(!previous.dual||previous.lilli===50))return {...previous,lena:previous.dual?50:100,phase:'Válasz elkészült'};
+ return previous;
+}
+function renderWorkProgress(search,event){
+ if(activeSearch!==search||search.controller.signal.aborted)return;
+ const next=workState(search.work,event);
+ if(!next)return;
+ search.work=next;
+ const track=$('answerProgress');track.classList.add('work-measured');
+ $('workLilli').style.width=next.lilli+'%';
+ $('workLilli').classList.toggle('work-warning',['unavailable','no_sources'].includes(next.status));
+ $('workLena').style.width=next.lena+'%';
+ $('workPercent').textContent=(next.lilli+next.lena)+'%';
+ $('workPhase').textContent=next.phase;
+ track.setAttribute('aria-label',next.phase+' · '+(next.lilli+next.lena)+'% · munkafázisok');
+}
+function resetWorkProgress(){
+ const track=$('answerProgress');track.classList.remove('work-measured');track.removeAttribute('data-complete');
+ track.setAttribute('aria-label','Feldolgozás folyamatban');
+ $('workLilli').style.width=$('workLena').style.width='0%';
+ $('workLilli').classList.remove('work-warning');
+ $('workPercent').textContent=$('workPhase').textContent='';
+}
+function sectionedReply(host,offers,subject){
+ const nodes=[...host.children],groups=[];
+ let group={title:'',nodes:[]};
+ for(const n of nodes){
+  if(/^H[34]$/.test(n.tagName)){
+   if(group.nodes.length||group.title)groups.push(group);
+   group={title:n.textContent.trim(),nodes:[],heading:n};
+  }else group.nodes.push(n);
+ }
+ if(group.nodes.length||group.title)groups.push(group);
+ const label=t=>normalizeTopic(t||'').replace(/^[\d.\s]+/,'');
+ const isSource=t=>/^(?:🔎\s*)?(?:felhasznalt )?forrasok\b|^hivatkozasok\b|^supporting evidence\b/.test(label(t));
+ const isPrice=t=>/\bar\b|arak|ar[- ]?ertek|arajanlat|ajanlatok|kereskedok/.test(label(t));
+ const isVerdict=t=>/^(?:lena velemenye|velemeny|osszefoglalo|rovid valasz|lenyeg|ertekeles|verdict)\b/.test(label(t));
+ const substantive=n=>n.nodeType===1&&!['HR'].includes(n.tagName)&&(n.textContent.trim()||n.querySelector('img,table,.reply-chart,.reply-kpis,.reply-photo-pending'));
+ // Preserve the actual answer, including a leading title when the model emits one.
+ const leading=groups.findIndex(g=>g.nodes.some(n=>substantive(n)&&!n.matches('.reply-photo,.reply-photo-pending')));
+ const first=leading>=0?groups.splice(leading,1)[0]:null;
+ const verdict=replyNode('div');verdict.className='reply-verdict';
+ const vl=replyNode('h4','✦ A lényeg');vl.className='verdict-label';verdict.append(vl);
+ if(first){
+  if(first.title&&!isVerdict(first.title)&&first.heading)verdict.append(first.heading);
+  for(const n of first.nodes){if(n.matches('.reply-photo,.reply-photo-pending'))groups.unshift({title:'Képek',nodes:[n]});else verdict.append(n)}
+ }
+ const sectionRoot=replyNode('div');sectionRoot.className='reply-support';
+ function section(title,content,isSources=false){
+  if(!content.length||!content.some(substantive))return null;
+  const details=replyNode('section');details.className='reply-section';
+  if(isSources){details.id='replySourceSection'}
+  const summary=replyNode('h3',title||'További információk'),inside=replyNode('div');summary.className='section-title';inside.className='section-content';
+  inside.append(...content);details.append(summary,inside);sectionRoot.append(details);return details;
+ }
+ const shopping=replyNode('div');
+ const hasOffers=renderProductOffers(shopping,offers,subject);
+ const productNodes=[];
+ if(hasOffers){
+  const card=shopping.firstElementChild,gallery=card.querySelector('.reply-product-gallery');
+  if(gallery)productNodes.push(gallery);
+  if(subject)productNodes.unshift(replyNode('p',String(subject).slice(0,100)));
+ }
+ // Move all old nodes only after the new grouping exists, so async photo callbacks retain their host.
+ host.replaceChildren();
+ if(first&&first.nodes.some(n=>!n.matches('.reply-photo,.reply-photo-pending')&&substantive(n)))host.append(verdict);
+ if(productNodes.length)section('Termékinformáció és kép',productNodes);
+ let priceAdded=false;
+ const sources=[];
+ for(const g of groups){
+  if(isSource(g.title)){sources.push(...g.nodes);continue}
+  if(isPrice(g.title)&&hasOffers&&!priceAdded){section(g.title||'Árak és ajánlatok',[...g.nodes,shopping.firstElementChild]);priceAdded=true;continue}
+  section(g.title||'További információk',g.nodes);
+ }
+ if(hasOffers&&!priceAdded)section('Árak és ajánlatok',[shopping.firstElementChild]);
+ if(sources.length)section('Források',sources,true);
+ if(sectionRoot.children.length)host.append(sectionRoot);
+ // Failed image searches must not leave an empty or misleading accordion.
+ function prune(){
+  for(const d of sectionRoot.querySelectorAll('section.reply-section')){
+   const content=d.querySelector('.section-content');
+   const children=[...content.children];
+   const pendingOnly=children.length>0&&children.every(n=>n.matches('.reply-photo-pending'));
+   if(pendingOnly){d.hidden=false;continue}
+   d.hidden=false;
+   if(!children.some(substantive))d.remove();
+  }
+  $('answerSources').hidden=!host.querySelector('#replySourceSection a');
+ }
+ prune();
+ if(window.MutationObserver){const observer=new MutationObserver(()=>{if(!sectionRoot.isConnected){observer.disconnect();return}prune()});observer.observe(sectionRoot,{childList:true,subtree:true})}
+}
+
+function renderIntroduction(host){
+ host.replaceChildren();
+ for(const part of introParts){
+  const line=document.createElement('span');
+  line.style.display='block';line.style.marginBottom='0.85em';
+  if(part===introParts[0]){
+   const meet=document.createElement('button');
+   meet.type='button';meet.className='introPlay';meet.textContent='MEET LILLI.';
+   meet.setAttribute('aria-haspopup','dialog');meet.onclick=openLilliPortrait;
+   line.append(meet,part.split('\n')[1]);line.style.textAlign='center';
+  }else if(/^\d\d · Rebel |^LÉNA & LILLI/.test(part)){
+   const [heading,body]=part.split('\n'),title=document.createElement('strong');
+   title.textContent=heading;line.append(title,body);
+  }else{
+   line.textContent=part;
+   if(/^(Ő Lilli\.|WELCOME|Több tudás|Új korszak|Azt hitted)/.test(part))line.style.fontWeight='700';
+  }
+  host.append(line);
+ }
+ const play=document.createElement('button');
+ play.type='button';play.className='introPlay';
+ play.textContent='▶ MEET THE REBELS';
+ play.onclick=startGallery;host.append(play);
+}
+
+/* Streaming preview is disposable. Only the authoritative final object enters history. */
+function streamFrames(buffer,final=false){
+ const parts=buffer.split(/\r?\n\r?\n/),rest=parts.pop()||'';
+ if(final&&rest.trim())parts.push(rest);
+ const events=[];
+ for(const part of parts){
+  const data=part.split(/\r?\n/).filter(l=>l.startsWith('data:')).map(l=>l.slice(5).replace(/^ /,'')).join('\n');
+  if(data&&data!=='[DONE]')events.push(JSON.parse(data));
+ }
+ return {events,rest:final?'':rest};
+}
+function showStreamPreview(search,question,value){
+ if(activeSearch!==search||search.controller.signal.aborted||typeof value!=='string'||!value.trim())return;
+ const latest=$('latest');
+ if(!search.preview){
+  const panel=document.createElement('div');panel.id='streamPreview';
+  const asked=document.createElement('div');asked.className='stream-question';asked.textContent=question;
+  const title=document.createElement('div');title.className='stream-heading';title.textContent='✦ Léna';
+  const label=document.createElement('div');label.className='stream-caption';label.textContent='A válasz készül · előnézet';
+  const content=document.createElement('div');content.className='stream-text';
+  panel.append(asked,title,label,content);
+  search.preview={panel,content,wasHidden:latest.hidden,scroll:latest.scrollTop};
+  latest.append(panel);latest.classList.add('lena-streaming');latest.hidden=false;
+  clearTimeout(search.notice);msg('Léna írja a választ…');syncAnswerView();latest.scrollTop=0;
+ }
+ const stick=latest.scrollHeight-latest.scrollTop-latest.clientHeight<48;
+ search.preview.content.textContent=value;
+ if(stick)latest.scrollTop=latest.scrollHeight;
+}
+function endStreamPreview(search,committing=false){
+ if(!search.preview)return;
+ const latest=$('latest'),p=search.preview;
+ p.panel.remove();latest.classList.remove('lena-streaming');latest.hidden=p.wasHidden;
+ delete search.preview;
+ if(!committing){syncAnswerView();latest.scrollTop=p.scroll}
+}
+async function receiveAsk(r,search,question){
+ if(!r.headers.get('content-type')?.includes('text/event-stream'))return r.json();
+ if(!r.body)throw Error('Nem érkezett válaszfolyam.');
+ const reader=r.body.getReader(),decoder=new TextDecoder();
+ let buffer='',final=null;
+ try{
+  while(final===null){
+   const {value,done}=await reader.read();
+   if(activeSearch!==search||search.controller.signal.aborted)throw new DOMException('Megszakítva','AbortError');
+   buffer+=done?decoder.decode():decoder.decode(value,{stream:true});
+   const parsed=streamFrames(buffer,done);buffer=parsed.rest;
+   if(buffer.length>250000)throw Error('A válaszfolyam túl hosszú.');
+   for(const event of parsed.events){
+    if(event.type==='progress')renderWorkProgress(search,event);
+    if(event.type==='preview'&&typeof event.text==='string')showStreamPreview(search,question,event.text);
+    if(event.type==='final'&&event.data&&typeof event.data==='object'){final=event.data;break}
+   }
+   if(done)break;
+  }
+  if(final===null)throw Error('A válaszfolyam megszakadt.');
+  return final;
+ }finally{try{await reader.cancel()}catch{}reader.releaseLock()}
+}
+
+
+function formatSearchElapsed(ms){
+ const hundredths=Math.floor(Math.max(0,Number.isFinite(ms)?ms:0)/10);
+ return Math.floor(hundredths/100)+','+String(hundredths%100).padStart(2,'0')+' mp';
+}
+function startSearchTimer(search){
+ const label=$('liveSearchTimer');
+ label.textContent=formatSearchElapsed(0);
+ function tick(){
+  if(activeSearch!==search||!busy)return;
+  label.textContent=formatSearchElapsed(performance.now()-search.startedAt);
+  search.timerFrame=requestAnimationFrame(tick);
+ }
+ tick();
+}
+function stopSearchTimer(search){
+ if(search.timerFrame!=null){cancelAnimationFrame(search.timerFrame);search.timerFrame=null}
+}
+function recordSearchElapsed(search,showResult){
+ const label=$('searchElapsed');
+ label.hidden=!showResult;
+ label.textContent=showResult?'Keresés: '+formatSearchElapsed(performance.now()-search.startedAt):'';
+}
+
+function finishSearch(search){
+ if(activeSearch!==search)return;
+ stopSearchTimer(search);clearTimeout(search.notice);clearTimeout(search.timeout);
+ endStreamPreview(search);if(search.work?.lena>0&&!search.controller.signal.aborted){$('answerProgress').setAttribute('data-complete','');$('liveSearchTimer').textContent=formatSearchElapsed(performance.now()-search.startedAt)}else resetWorkProgress();activeSearch=null;busy=false;$('mic').disabled=false;
+ draft.disabled=$('clear').disabled=false;syncSendButton();
+}
+function cancelSearch(reason='Keresés megszakítva. A kérdésed megmaradt.'){
+ const search=activeSearch;if(!search)return;
+ search.controller.abort();finishSearch(search);msg(reason);
+}
+form.onsubmit=async e=>{
+ e.preventDefault();
+ if(busy){if(e.submitter===btn)cancelSearch();return}
+ const q=draft.value.trim();if(!q||!ready||recognizer)return;if(q!==LAB_QUESTION){msg('LAB: csak a megadott referencia-kérdést fogadja el.');return}
+ const search={controller:new AbortController(),notice:null,timeout:null,startedAt:performance.now(),timerFrame:null};
+ activeSearch=search;busy=true;cancelReplyPhoto();for(const slot of $('replyBody').querySelectorAll('.reply-photo-pending')){slot.className='reply-photo-fallback';slot.textContent='Képkeresés megszakítva.'}resetWorkProgress();closeRecall();syncSendButton();startSearchTimer(search);
+ unlockSound();if(mobileReply.matches)draft.blur();$('mic').disabled=true;
+ draft.disabled=true;$('clear').disabled=true;msg('Kérdés fogadva…');
+ search.notice=setTimeout(()=>{if(activeSearch===search)msg('A válasz még készül, összetett kérdésnél Lilli háttérelemzése is futhat…')},8000);
+ search.timeout=setTimeout(()=>{if(activeSearch===search)cancelSearch('A válasz túl sokáig várat magára. A kérdésed megmaradt, újrapróbálhatod.')},110000);
+ window.speechSynthesis?.cancel();
+ try{
+ const intro=wantsIntroduction(q);
+ const plan=intro?null:familyPlan(q,turns.at(-1)?.plan);
+ const selectedTopic='explorer';
+ const directTopic='explorer';
+ let d;
+ if(intro)d={answer:introParts.join('\n\n'),topic:'luxury'};
+ else if(plan){msg('Személyes adatok lekérése…');d=await familyAnswer(plan)}
+ else{
+ msg('Léna elemzi a kérdésedet…');
+ const r=await request('/ask',{signal:search.controller.signal,method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({stream:true,question:q+'\n\n[Asszisztensi válaszadási irányelvek]\n'+expertInstruction(selectedTopic),history:turns.filter(t=>!t.plan&&!t.intro).slice(-6).map(t=>[t.question.slice(0,2500),t.answer.slice(0,5000)])})});
+ d=await receiveAsk(r,search,q);
+ if(activeSearch!==search)return;
+ if(typeof d.ready==='boolean'||d.login)status(d);else if(d.answer)usage(d);
+ if(!d.answer)throw Error(d.error||'Nem érkezett válasz.');
+ }
+ if(activeSearch!==search)return;
+ endStreamPreview(search,true);
+ if(turns.length){const p=document.createElement('p');p.textContent='Léna · '+replySpeechText(turns.at(-1).answer);log.append(p)}
+ const p=document.createElement('p');p.className='question';p.textContent=q;log.append(p);log.scrollTop=log.scrollHeight;
+ const responseTopic=(intro||plan)?d.topic:(directTopic||(['accounting','justice'].includes(selectedTopic)?selectedTopic:d.topic)||'luxury');
+ if(!intro&&typeof d.answer==='string'&&d.answer.trim())rememberRecall(q,!!plan);
+ turns.push({intro,plan,question:q,answer:d.answer,topic:responseTopic});show(responseTopic);
+ $('currentQuestion').textContent=q;$('latest').hidden=$('clear').hidden=false;const host=$('replyBody');host.classList.toggle('intro-response',!!intro);if(intro){cancelReplyPhoto();renderIntroduction(host)}else {renderRichReply(host,cleanReplyText(d.answer),plan?'':q,responseTopic);sectionedReply(host,d.productOffers,d.productSubject)}renderLilliStamp(d);renderGoogleUsage(d.googleResearch);if(intro)$('answerSources').hidden=true;$('latest').scrollTop=0;
+ $('speak').hidden=!window.speechSynthesis;draft.value='';refresh();showReply();recordSearchElapsed(search,!intro);if(d.answer&&d.validation!=='partial')renderWorkProgress(search,{phase:'complete'});answerCue();msg(edited?'Az átadást korábban szerkesztetted. A friss választ kézzel adhatod hozzá.':'');
+ }catch(err){if(activeSearch===search)msg((err.message||'Nem sikerült a keresés.')+' A kérdésed megmaradt.')}
+ finally{finishSearch(search)}
+};
+draft.onkeydown=e=>{if(recallKeydown(e)){e.preventDefault();return}if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();form.requestSubmit()}};
+$('answerSources').onclick=()=>{const section=$('replySourceSection');if(section){section.scrollIntoView({block:'start',behavior:'smooth'})}};
+$('clear').onclick=()=>{resetWorkProgress();$('answerProgress').hidden=true;cancelReplyPhoto();$('replyBody').replaceChildren();window.speechSynthesis?.cancel();turns.length=0;log.replaceChildren();edited=false;draft.value='';refresh();show('luxury');$('latest').hidden=$('speak').hidden=$('clear').hidden=true;$('currentQuestion').textContent='';msg('');$('lilliStamp').hidden=true;$('googleSourceStamp').hidden=true;$('searchElapsed').hidden=true;$('searchElapsed').textContent='';$('answerSources').hidden=true;syncAnswerView();if(mobileReply.matches)window.scrollTo(0,0)};
+$('speak').onclick=()=>{
+ if(speechSynthesis.speaking){speechSynthesis.cancel();return}
+ const u=new SpeechSynthesisUtterance(replySpeechText(turns.at(-1).answer));u.lang='hu-HU';u.rate=1.5;
+ u.onend=u.onerror=()=>{$('speak').textContent='Felolvasás'};speechSynthesis.speak(u);$('speak').textContent='Leállítás'
+};
+const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
+$('mic').hidden=!Speech;
+const mic=$('mic');
+mic.onclick=()=>{
+ if(busy||!Speech)return;
+ if(recognizer){try{recognizer.stop()}catch{}return}
+ unlockSound();window.speechSynthesis?.cancel();
+ const initial=draft.value.trim();
+ const finish=()=>{recognizer=null;draft.readOnly=false;mic.setAttribute('aria-pressed','false');mic.setAttribute('aria-label','Diktálás magyarul');syncSendButton();$('clear').disabled=false};
+ try{
+ const m=new Speech();recognizer=m;m.lang='hu-HU';m.continuous=false;m.interimResults=false;
+ let spoken='',failed=false;
+ m.onresult=e=>{
+  if(recognizer!==m||failed)return;
+  const finalText=Array.from(e.results).filter(r=>r.isFinal).map(r=>r[0]?.transcript?.trim()).filter(Boolean).join(' ');
+  if(!finalText)return;
+  spoken=finalText;
+  draft.value=[initial,spoken].filter(Boolean).join(' ');
+  draft.oninput();draft.scrollTop=draft.scrollHeight;
+ };
+ m.onerror=e=>{
+  if(recognizer!==m)return;
+  failed=true;msg(e.error==='not-allowed'?'A diktáláshoz engedélyezd a mikrofont.':'Nem sikerült a diktálás. Próbáld újra.');
+  finish();
+ };
+ m.onend=()=>{
+  if(recognizer!==m)return;
+  finish();
+  if(failed||!spoken){if(!failed)msg('Nem hallottam kérdést.');return}
+  if(!ready){msg('Küldéshez állítsd be a projektkulcsot.');return}
+  form.requestSubmit(btn);
+ };
+ draft.readOnly=true;
+ m.start();mic.setAttribute('aria-pressed','true');mic.setAttribute('aria-label','Diktálás leállítása');syncSendButton();$('clear').disabled=true;msg('Hallgatlak…');
+ }catch{finish();msg('A diktálás nem elérhető.')}
+};
+async function transfer(e){
+ if(!brief.value.trim())return;
+ try{await navigator.clipboard.writeText(brief.value);$('note').textContent='Átadás a vágólapon. Illeszd be a ChatGPT-ben.'}
+ catch{$('panel').open=true;brief.focus();brief.select();$('note').textContent='Másold ki a kijelölt átadást kézzel.'}
+}
+$('go').onclick=$('copy').onclick=transfer;
+function galleryTitle(el,active){
+ el.toggleAttribute('data-gallery',active);
+ el.setAttribute('role',active?'button':'heading');
+ el.tabIndex=active?0:-1;
+ el.onclick=active?startGallery:null;
+ el.onkeydown=active?e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();if(!e.repeat)startGallery()}}:null;
+}
+$('lenaDemo').onclick=()=>startGallery(true);
+$('lenaDemoLong').onclick=startLongDemo;
+$('lenaDemoIntro').onclick=startLenaIntro;
+function startLongDemo(){
+ if(busy||recognizer||$('gallery'))return;
+ window.speechSynthesis?.cancel();
+ const layer=document.createElement('dialog'),caption=document.createElement('span'),film=document.createElement('video');
+ film.classList.add('gallery-short-film');
+ const ctrl=new AbortController(),{signal}=ctrl;
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const overflow=document.documentElement.style.overflow;
+ let timer,closed=false,needsTap=false;
+ function finish(){
+  if(closed)return;
+  closed=true;ctrl.abort();clearTimeout(timer);film.pause();
+  document.documentElement.style.overflow=overflow;
+  const remove=()=>{layer.close();layer.remove();film.removeAttribute('src');film.load()};
+  if(document.hidden||reduced)remove();
+  else layer.animate([{opacity:1},{opacity:0}],{duration:320,fill:'forwards'}).finished.then(remove,remove);
+ }
+ layer.id='gallery';
+ layer.setAttribute('aria-label','Rebel Léna & Lilli – hosszú bemutató');
+ caption.textContent='REBEL LÉNA & LILLI · LONG VERSION · betöltés…';
+ layer.append(caption,film);document.body.append(layer);
+ document.documentElement.style.overflow='hidden';layer.showModal();
+ layer.onclick=()=>{if(needsTap){needsTap=false;caption.hidden=true;film.play().catch(()=>{needsTap=true;caption.hidden=false;caption.textContent='Koppints a videóra a lejátszáshoz.'});return}finish()};
+ layer.oncancel=e=>{e.preventDefault();finish()};
+ window.addEventListener('pagehide',finish,{signal});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)finish()},{signal});
+ film.playsInline=true;film.preload='auto';film.autoplay=false;film.muted=false;
+ film.setAttribute('playsinline','');film.setAttribute('aria-label','Rebel Léna & Lilli – The Next Level');
+ film.onended=finish;
+ film.addEventListener('playing',()=>{caption.hidden=true;needsTap=false},{once:true});
+ film.onerror=()=>{
+  if(signal.aborted)return;
+  caption.hidden=false;caption.textContent='A hosszú demó videóformátuma nem olvasható ezen az eszközön.';
+  timer=setTimeout(finish,4200);
+ };
+ request('/movie-long',{signal}).then(async res=>{
+  const data=await res.json();
+  if(!res.ok||!data.url)throw new Error(data.error||'A hosszú demó most nem érhető el.');
+  if(signal.aborted)return;
+  // Stream the signed MP4 directly. Native playback can use byte ranges instead of buffering the whole file into a Blob.
+  film.src=data.url;
+  film.load();
+  await film.play();
+ }).catch(err=>{
+  if(signal.aborted)return;
+  if(err?.name==='NotAllowedError'){
+   needsTap=true;caption.hidden=false;caption.textContent='Koppints a videóra a lejátszáshoz.';return;
+  }
+  caption.hidden=false;
+  caption.textContent=err?.message||'A hosszú demó most nem érhető el.';
+  timer=setTimeout(finish,4200);
+ });
+}
+function startLenaIntro(){
+ if(busy||recognizer||$('gallery'))return;
+ window.speechSynthesis?.cancel();
+ unlockSound();
+ const order='christmas luxury chef explorer icon fitness medical justice guard capital intelligence accounting'.split(' ');
+ const slideSeconds=4;
+ const musicCut=Math.max(0,55-order.length*slideSeconds);
+ function fitMusic(buffer){
+  if(!musicCut||buffer.duration<55||!audioCtx)return buffer;
+  const rate=buffer.sampleRate,cut=Math.round(musicCut*rate),at=Math.round(32*rate),blend=Math.round(.18*rate);
+  if(at+cut+blend>=buffer.length)return buffer;
+  const out=audioCtx.createBuffer(buffer.numberOfChannels,buffer.length-cut,rate);
+  for(let ch=0;ch<buffer.numberOfChannels;ch++){
+   const src=buffer.getChannelData(ch),dst=out.getChannelData(ch);
+   dst.set(src.subarray(0,at));
+   for(let j=0;j<blend;j++){const t=j/Math.max(1,blend-1);dst[at+j]=src[at+j]*(1-t)+src[at+cut+j]*t;}
+   dst.set(src.subarray(at+cut+blend),at+blend);
+  }
+  return out;
+ }
+ const layer=document.createElement('dialog'),caption=document.createElement('span');
+ const longFilm=document.createElement('video'),shortScene=document.createElement('div'),shortFilm=document.createElement('video');
+ const ctrl=new AbortController(),{signal}=ctrl;
+ const overflow=document.documentElement.style.overflow;
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const crossfadeSeconds=5;
+ let timer,closed=false,needsTap=false,transitionWaiting=false,transitionStarted=false;
+ let slides=[],previous=null,movieUrl=null,musicSource=null,musicGain=null,longSource=null,longGain=null,shortSource=null,shortGain=null,epoch=0;
+ const clock=()=>musicSource&&audioCtx?.state==='running'?audioCtx.currentTime:performance.now()/1000;
+ longFilm.className='intro-long-film';
+ shortScene.className='intro-short-scene';
+ caption.className='intro-caption';
+ longFilm.playsInline=true;longFilm.preload='auto';longFilm.autoplay=false;longFilm.muted=false;
+ longFilm.crossOrigin='anonymous';
+ longFilm.setAttribute('playsinline','');longFilm.setAttribute('webkit-playsinline','');
+ shortFilm.playsInline=true;shortFilm.preload='auto';shortFilm.autoplay=false;shortFilm.muted=false;
+ shortFilm.setAttribute('playsinline','');shortFilm.setAttribute('webkit-playsinline','');
+ /* The Short Version finale is attached only when its original gallery sequence reaches it. */
+ layer.id='gallery';
+ layer.setAttribute('aria-label','Rebel Léna & Lilli – Léna 2 Intro');
+ caption.textContent='REBEL LÉNA & LILLI · LÉNA 2 INTRO · betöltés…';
+ layer.append(caption,longFilm,shortScene);document.body.append(layer);
+ document.documentElement.style.overflow='hidden';layer.showModal();
+
+ function finish(){
+  if(closed)return;
+  closed=true;ctrl.abort();clearTimeout(timer);
+  for(const film of [longFilm,shortFilm]){film.pause();film.removeAttribute('src');film.load()}
+  try{musicSource?.stop()}catch{}
+  for(const node of [longSource,shortSource,musicGain,longGain,shortGain]){try{node?.disconnect()}catch{}}
+  if(movieUrl)URL.revokeObjectURL(movieUrl);
+  document.documentElement.style.overflow=overflow;
+  const remove=()=>{layer.close();layer.remove()};
+  if(document.hidden||reduced)remove();
+  else layer.animate([{opacity:1},{opacity:0}],{duration:320,fill:'forwards'}).finished.then(remove,remove);
+ }
+ async function resumePlayback(){
+  needsTap=false;caption.hidden=true;
+  try{
+   if(transitionWaiting){await beginCrossfade();return}
+   if(transitionStarted){await shortFilm.play();return}
+   await longFilm.play();
+  }catch{needsTap=true;caption.hidden=false;caption.textContent='Koppints a videóra a lejátszáshoz.'}
+ }
+ layer.onclick=()=>{if(needsTap){resumePlayback();return}finish()};
+ layer.oncancel=e=>{e.preventDefault();finish()};
+ window.addEventListener('pagehide',finish,{signal});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)finish()},{signal});
+
+ function preload(key){
+  const img=new Image();
+  img.alt=key==='christmas'?'Léna – Rebel Christmas Edition 2026':'Léna – Rebel '+label(key);
+  img.src=key==='christmas'?christmasPortrait:key==='accounting'?accountingPortrait:'data:image/webp;base64,'+pics[key];
+  return img.decode().then(()=>img);
+ }
+ function setupLongAudio(){
+  try{
+   if(!audioCtx)return;
+   longSource=audioCtx.createMediaElementSource(longFilm);
+   longGain=audioCtx.createGain();longGain.gain.value=1;
+   longSource.connect(longGain);longGain.connect(audioCtx.destination);
+  }catch{longSource=null;longGain=null}
+ }
+ function setupShortAudio(){
+  try{
+   if(!audioCtx)return;
+   shortSource=audioCtx.createMediaElementSource(shortFilm);
+   shortGain=audioCtx.createGain();shortGain.gain.value=1;
+   shortSource.connect(shortGain);shortGain.connect(audioCtx.destination);
+  }catch{shortSource=null;shortGain=null}
+ }
+ const shortAssets=(async()=>{
+  const moviePromise=request('/movie',{signal}).then(async res=>{
+   if(!res.ok||!res.headers.get('content-type')?.startsWith('video/mp4'))throw new Error('A Short Version videója nem érhető el.');
+   return res.blob();
+  });
+  const musicPromise=request('/music',{signal}).then(async res=>{
+   if(!res.ok||!res.headers.get('content-type')?.startsWith('audio/mpeg')||!audioCtx)return null;
+   return audioCtx.decodeAudioData(await res.arrayBuffer());
+  }).catch(()=>null);
+  const [images,buffer,blob]=await Promise.all([Promise.all(order.map(preload)),musicPromise,moviePromise]);
+  return {images,buffer,blob};
+ })();
+ shortAssets.catch(()=>{});
+
+ async function waitForPlayable(film){
+  if(film.readyState>=2)return;
+  await new Promise((resolve,reject)=>{
+   const done=()=>{cleanup();resolve()};
+   const bad=()=>{cleanup();reject(new Error('A videó nem tölthető be ezen az eszközön.'))};
+   let waitTimer;
+   const cleanup=()=>{clearTimeout(waitTimer);film.removeEventListener('canplay',done);film.removeEventListener('error',bad);signal.removeEventListener('abort',done)};
+   film.addEventListener('canplay',done,{once:true,signal});
+   film.addEventListener('error',bad,{once:true,signal});
+   signal.addEventListener('abort',done,{once:true});
+   waitTimer=setTimeout(()=>{if(film.readyState<2){cleanup();reject(new Error('A videó betöltése túl sokáig tart.'))}},20000);
+  });
+ }
+ function reveal(node,ms){
+  const old=previous;previous=node;shortScene.append(node);
+  if(reduced){old?.remove();return}
+  if(old){
+   node.animate([{opacity:0},{opacity:1}],{duration:ms,easing:'ease-in-out'});
+   old.animate([{opacity:1},{opacity:0}],{duration:ms,easing:'ease-in-out'}).finished.then(()=>old.remove(),()=>old.remove());
+  }else node.animate([{opacity:0},{opacity:1}],{duration:ms,easing:'ease-in-out'});
+ }
+ function slide(i){
+  if(closed||signal.aborted)return;
+  if(i===order.length){finale();return}
+  const img=slides[i];
+  caption.hidden=false;caption.textContent=img.alt;reveal(img,i?2000:450);
+  timer=setTimeout(()=>slide(i+1),Math.max(0,(epoch+(i+1)*slideSeconds-clock())*1000));
+ }
+ async function finale(){
+  try{
+   if(closed)return;
+   caption.textContent='REBEL LÉNA & LILLI · SHORT VERSION';
+   shortFilm.src=movieUrl;shortFilm.load();await waitForPlayable(shortFilm);
+   if(closed)return;
+   setupShortAudio();
+   reveal(shortFilm,900);
+   await shortFilm.play();
+   caption.hidden=true;
+   if(musicGain&&audioCtx&&Number.isFinite(shortFilm.duration)){
+    const now=audioCtx.currentTime,remaining=Math.max(0,shortFilm.duration-shortFilm.currentTime);
+    musicGain.gain.cancelScheduledValues(now);
+    musicGain.gain.setValueAtTime(musicGain.gain.value,now+Math.max(0,remaining-2));
+    musicGain.gain.linearRampToValueAtTime(0,now+remaining);
+   }
+  }catch(err){
+   if(closed)return;
+   if(err?.name==='NotAllowedError'){needsTap=true;caption.hidden=false;caption.textContent='Koppints a videóra a lejátszáshoz.';return}
+   caption.hidden=false;caption.textContent=err?.message||'A Short Version most nem érhető el.';
+   timer=setTimeout(finish,4500);
+  }
+ }
+ async function beginCrossfade(){
+  if(transitionStarted||transitionWaiting||closed)return;
+  transitionWaiting=true;
+  longFilm.pause();
+  caption.hidden=false;caption.textContent='A Short Version előkészítése…';
+  try{
+   const assets=await shortAssets;
+   if(closed)return;
+   slides=assets.images;movieUrl=URL.createObjectURL(assets.blob);
+   /* Keep the original Short Version clip untouched; it is attached at the end of the slide sequence. */
+   if(audioCtx&&audioCtx.state!=='running')await Promise.race([audioCtx.resume(),new Promise(resolve=>setTimeout(resolve,1000))]);
+   if(closed)return;
+   shortScene.style.opacity='1';longFilm.style.opacity='0';
+   if(assets.buffer&&audioCtx&&audioCtx.state==='running'){
+    musicSource=audioCtx.createBufferSource();musicGain=audioCtx.createGain();
+    musicSource.buffer=fitMusic(assets.buffer);musicGain.gain.value=0;
+    musicSource.connect(musicGain);musicGain.connect(audioCtx.destination);
+    epoch=audioCtx.currentTime;musicSource.start(epoch,0);
+    const t=audioCtx.currentTime;
+    musicGain.gain.setValueAtTime(0,t);musicGain.gain.linearRampToValueAtTime(1,t+crossfadeSeconds);
+    if(longGain){longGain.gain.cancelScheduledValues(t);longGain.gain.setValueAtTime(longGain.gain.value,t);longGain.gain.linearRampToValueAtTime(0,t+crossfadeSeconds)}
+   }else{
+    epoch=performance.now()/1000;
+    const started=performance.now();
+    const fade=()=>{
+     if(closed||!transitionStarted)return;
+     const p=Math.min(1,(performance.now()-started)/(crossfadeSeconds*1000));
+     try{longFilm.volume=1-p}catch{}
+     if(p<1)requestAnimationFrame(fade);
+    };
+    requestAnimationFrame(fade);
+   }
+   transitionStarted=true;transitionWaiting=false;
+   caption.hidden=true;slide(0);
+   await longFilm.play().catch(()=>{});
+  }catch(err){
+   if(closed)return;
+   caption.hidden=false;caption.textContent=err?.message||'A Short Version most nem érhető el.';
+   timer=setTimeout(finish,4500);
+  }
+ }
+
+ longFilm.addEventListener('timeupdate',()=>{
+  if(!transitionStarted&&!transitionWaiting&&Number.isFinite(longFilm.duration)&&longFilm.duration>crossfadeSeconds&&longFilm.currentTime>=longFilm.duration-crossfadeSeconds)beginCrossfade();
+ });
+ longFilm.onended=()=>{if(!transitionStarted&&!transitionWaiting)beginCrossfade()};
+ longFilm.onerror=()=>{
+  if(closed)return;
+  caption.hidden=false;caption.textContent='A hosszú videó nem tölthető be ezen az eszközön.';
+  timer=setTimeout(finish,4500);
+ };
+ shortFilm.onended=finish;
+ setupLongAudio();
+ request('/movie-long',{signal}).then(async res=>{
+  const data=await res.json();
+  if(!res.ok||!data.url)throw new Error(data.error||'A hosszú demó most nem érhető el.');
+  if(closed)return;
+  longFilm.src=data.url;longFilm.load();await waitForPlayable(longFilm);
+  if(closed)return;
+  await longFilm.play();
+  caption.hidden=true;
+ }).catch(err=>{
+  if(closed)return;
+  if(err?.name==='NotAllowedError'){needsTap=true;caption.hidden=false;caption.textContent='Koppints a videóra a lejátszáshoz.';return}
+  caption.hidden=false;caption.textContent=err?.message||'A Léna 2 Intro most nem érhető el.';
+  timer=setTimeout(finish,4500);
+ });
+}
+function startGallery(explicitDemo=false){
+ if((current!=='luxury'&&explicitDemo!==true)||busy||recognizer||$('gallery'))return;
+ const order='christmas luxury chef explorer icon fitness medical justice guard capital intelligence accounting'.split(' ');
+ const slideSeconds=4;
+ // The existing edited music ducks at 55 s. Remove only the 7 s surplus from its middle,
+ // with a short crossfade; preserve its original introduction, tempo and video ending.
+ const musicCut=Math.max(0,55-order.length*slideSeconds);
+ function fitMusic(buffer){
+  if(!musicCut||buffer.duration<55||!audioCtx)return buffer;
+  const rate=buffer.sampleRate,cut=Math.round(musicCut*rate),at=Math.round(32*rate),blend=Math.round(.18*rate);
+  if(at+cut+blend>=buffer.length)return buffer;
+  const out=audioCtx.createBuffer(buffer.numberOfChannels,buffer.length-cut,rate);
+  for(let ch=0;ch<buffer.numberOfChannels;ch++){
+   const src=buffer.getChannelData(ch),dst=out.getChannelData(ch);
+   dst.set(src.subarray(0,at));
+   for(let j=0;j<blend;j++){const t=j/Math.max(1,blend-1);dst[at+j]=src[at+j]*(1-t)+src[at+cut+j]*t;}
+   dst.set(src.subarray(at+cut+blend),at+blend);
+  }
+  return out;
+ }
+ const layer=document.createElement('dialog'),caption=document.createElement('span'),film=document.createElement('video');
+ const ctrl=new AbortController(),{signal}=ctrl;
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const overflow=document.documentElement.style.overflow;
+ let timer,url,sound,previous,musicSource,musicGain,epoch,slides;
+ const clock=()=>musicSource?audioCtx.currentTime:performance.now()/1000;
+ unlockSound();
+ window.speechSynthesis?.cancel();
+ layer.id='gallery';layer.setAttribute('aria-label','Léna – galéria. Koppints a kilépéshez.');
+ caption.textContent='Léna – betöltés…';layer.append(caption);document.body.append(layer);
+ document.documentElement.style.overflow='hidden';
+ layer.showModal();
+ function finish(){
+  if(signal.aborted)return;
+  ctrl.abort();clearTimeout(timer);film.pause();try{sound?.stop()}catch{}try{musicSource?.stop()}catch{}musicGain?.disconnect();
+  document.documentElement.style.overflow=overflow;
+  const remove=()=>{layer.close();layer.remove();film.removeAttribute('src');film.load();if(url)URL.revokeObjectURL(url)};
+  if(document.hidden||reduced)remove();
+  else layer.animate([{opacity:1},{opacity:0}],{duration:320,fill:'forwards'}).finished.then(remove,remove);
+ }
+ layer.onclick=finish;
+ layer.oncancel=e=>{e.preventDefault();finish()};
+ window.addEventListener('pagehide',finish,{signal});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)finish()},{signal});
+ film.playsInline=true;film.preload='auto';film.onended=finish;
+ const movie=request('/movie',{signal}).then(async res=>{
+  if(!res.ok||!res.headers.get('content-type')?.startsWith('video/mp4'))return;
+  const blob=await res.blob();if(signal.aborted)return;
+  film.src=url=URL.createObjectURL(blob);
+  return blob;
+ }).catch(()=>null);
+ const track=request('/music',{signal}).then(async res=>{
+  if(!res.ok||!res.headers.get('content-type')?.startsWith('audio/mpeg')||!audioCtx)return null;
+  return audioCtx.decodeAudioData(await res.arrayBuffer());
+ }).catch(()=>null);
+ function preload(key){
+  const img=new Image();
+  img.alt=key==='christmas'?'Léna – Rebel Christmas Edition 2026':'Léna – Rebel '+label(key);
+  img.src=key==='christmas'?christmasPortrait:key==='accounting'?accountingPortrait:'data:image/webp;base64,'+pics[key];
+  return img.decode().then(()=>img);
+ }
+ function videoReady(){
+  if(film.readyState>=2)return Promise.resolve();
+  return new Promise(resolve=>{
+   let t;
+   const done=()=>{clearTimeout(t);film.removeEventListener('loadeddata',done);film.removeEventListener('error',done);signal.removeEventListener('abort',done);resolve()};
+   film.addEventListener('loadeddata',done,{once:true});film.addEventListener('error',done,{once:true});signal.addEventListener('abort',done,{once:true});t=setTimeout(done,5000);
+  });
+ }
+ function reveal(node,ms){
+  const old=previous;previous=node;layer.append(node);
+  if(reduced){old?.remove();return}
+  (old?node:layer).animate([{opacity:0},{opacity:1}],{duration:ms,easing:'ease-in-out'}).finished.then(()=>old?.remove());
+ }
+ async function finale(){
+  timer=setTimeout(finish,12000);
+  const blob=await movie;if(!blob||signal.aborted)return finish();
+  film.onerror=finish;
+  try{
+   try{await film.play()}catch(err){
+    if(signal.aborted||err.name!=='NotAllowedError'||!audioCtx)throw err;
+    const track=await audioCtx.decodeAudioData(await blob.arrayBuffer());
+    if(signal.aborted)return;
+    film.muted=true;await film.play();
+    if(signal.aborted)return;
+    sound=audioCtx.createBufferSource();sound.buffer=track;sound.connect(audioCtx.destination);sound.start(0,film.currentTime);
+   }
+   if(signal.aborted)return;
+   clearTimeout(timer);caption.hidden=true;reveal(film,900);
+   // The supplied edit already ducks around the video entrance. Only guarantee silence at the actual ending.
+   if(musicGain&&Number.isFinite(film.duration)){
+    const now=audioCtx.currentTime,remaining=Math.max(0,film.duration-film.currentTime);
+    musicGain.gain.cancelScheduledValues(now);
+    musicGain.gain.setValueAtTime(1,now+Math.max(0,remaining-2));
+    musicGain.gain.linearRampToValueAtTime(0,now+remaining);
+   }
+  }catch{finish()}
+ }
+ function slide(i){
+  if(signal.aborted)return;
+  if(i===order.length)return finale();
+  const img=slides[i];
+  caption.textContent=img.alt;reveal(img,i?2000:450);
+  timer=setTimeout(()=>slide(i+1),Math.max(0,(epoch+(i+1)*slideSeconds-clock())*1000));
+ }
+ async function begin(){
+  try{
+   const [images,buffer,blob]=await Promise.all([Promise.all(order.map(preload)),track,movie]);
+   if(signal.aborted)return;
+   if(blob)await videoReady();
+   if(signal.aborted)return;
+   slides=images;
+   if(buffer&&audioCtx){
+    try{
+     if(audioCtx.state!=='running')await Promise.race([audioCtx.resume(),new Promise(resolve=>setTimeout(resolve,1000))]);
+     if(signal.aborted)return;
+     if(audioCtx.state==='running'){
+      const source=audioCtx.createBufferSource(),gain=audioCtx.createGain();
+      source.buffer=fitMusic(buffer);gain.gain.value=1;source.connect(gain);gain.connect(audioCtx.destination);
+      epoch=audioCtx.currentTime;source.start(epoch,0);musicSource=source;musicGain=gain;
+     }
+    }catch{musicSource=null;musicGain=null}
+   }
+   if(!musicSource)epoch=performance.now()/1000;
+   clearTimeout(timer);slide(0);
+  }catch{finish()}
+ }
+ timer=setTimeout(finish,30000);
+ begin().then(()=>{}).catch(finish);
+}
+function familyPlan(){return null}
+async function familyAnswer(){throw Error('LAB: személyes adatok nem elérhetők')}
+
+document.addEventListener('DOMContentLoaded',()=>{
+ const banner=document.createElement('div');banner.id='labBanner';banner.textContent='LAB · VALÓDI FOTÓK · 0 AI / Google API hívás';document.body.append(banner);
+ for(const id of ['go','homeLink','login','recovery','settings','lenaDemo','lenaDemoLong','lenaDemoIntro','mic','copy','panel']){const el=$(id);if(el){el.hidden=true;el.style.setProperty('display','none','important');el.removeAttribute('href')}}
+ draft.value=LAB_QUESTION;draft.oninput();
+ document.addEventListener('click',e=>{const a=e.target.closest('a');if(a)e.preventDefault()},true);
+});
+</script></html>
