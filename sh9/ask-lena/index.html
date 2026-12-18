@@ -191,6 +191,32 @@ body.silver #latest{--reply-ink:#f4f6fb;--reply-line:#cbd5e04d;--reply-surface:#
 #replyBody .reply-kpi .kpi-value{font-size:clamp(18px,5vw,25px);font-weight:750;color:var(--reply-accent);line-height:1.2;display:block;margin:8px 0;overflow-wrap:anywhere}
 #replyBody .reply-kpi .kpi-note{font-size:.77em;line-height:1.4;opacity:.9;display:block}
 @media(max-width:320px){#replyBody .reply-kpis{grid-template-columns:1fr}}
+
+/* Golden light reading surface: pastel Rosegold and Platinum Silver. */
+body:not(.silver) #latest{
+ --reply-ink:#38262e;--reply-accent:#67394d;--reply-line:#cda8b4;--reply-surface:#fff9fae6;
+ background:linear-gradient(145deg,#fff1f4 0%,#f2dce3 100%);color:var(--reply-ink);
+ border:1px solid #d5aebc;box-shadow:0 12px 30px #20091440,inset 0 1px #fff;
+}
+body.silver #latest{
+ --reply-ink:#252d3b;--reply-accent:#3e4c63;--reply-line:#bac4d3;--reply-surface:#fcfdffe6;
+ background:linear-gradient(145deg,#f9fafc,#e1e6ee);color:var(--reply-ink);
+ border:1px solid #bac4d3;box-shadow:0 12px 30px #11172740,inset 0 1px #fff;
+}
+body #latest #currentQuestion{color:var(--reply-accent);border-color:var(--reply-line)}
+body #latest .reply-signature{color:var(--reply-accent)}
+body #latest #replyBody{color:var(--reply-ink)}
+body #latest #replyBody strong{color:var(--reply-accent)}
+body #latest #replyBody small{color:var(--reply-accent);text-shadow:none}
+body #latest #replyBody a{color:var(--reply-accent);text-shadow:none}
+#replyBody pre,#replyBody code{background:#5b344a0c}
+#replyBody .chart-track{background:#5b344a18}
+#replyBody .chart-fill{background:linear-gradient(90deg,var(--reply-line),var(--reply-accent))}
+#replyBody .reply-kpi{background:var(--reply-surface);box-shadow:0 2px 6px #3924340b}
+#replyBody .reply-kpi .kpi-value{color:var(--reply-accent)}
+#replyBody .reply-kpi .kpi-label,#replyBody .reply-kpi .kpi-note{opacity:1;color:var(--reply-ink)}
+#replyBody .reply-photo img{background:#ffffff80}
+#replyBody .reply-photo-pending button{background:var(--reply-surface);color:var(--reply-accent)}
 </style><header><a id="homeLink" href="../" aria-label="SHO kezdőlap"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 10 12 3 21 10V21H15V14H9V21H3Z"/></svg></a><strong>Ask Léna 2</strong><span id="mobileTitle" role="heading" aria-level="1"></span><select aria-label="Megjelenés"><option>Mónika</option><option>Zsolt Platinum Silver</option></select></header><main><section><div id="portraits"><img id="portrait"></div><h1 id=titleText></h1></section><section><h2>Beszélgetés</h2><small id="state" role="status">Kapcsolódás…</small><div id="recovery" hidden><a href="../../healthhub/guardian/" id="login" hidden>Family Guard · Bejelentkezés</a><a href="./">Újrapróbálás</a><a href="https://ask-lena-2-test.zsolt-monika.chatgpt.site/" target="_blank" rel="noopener noreferrer">Megnyitás külön</a></div><details id="settings" hidden><summary>API-kulcs beállítása</summary><small>A saját projektkulcsodat a privát szerver titkosítva tárolja. A kérdés és az előzmény az OpenAI-hoz kerül. A válasz API-egyenleget használ. A mentés nem indít fizetős kérést. A csík az itt mért, becsült felhasználás alapján rövidül. A borostyánszín alacsony keretet jelez.</small><input type="password" id="token" autocomplete="off" placeholder="Projektkulcs" aria-label="Projektkulcs" style="display:block;width:100%;margin:12px 0"><div class="row"><button id="save">Mentés</button><button id="remove">Kulcs törlése</button></div><small id="result" role="status"></small></details><article aria-label="Beszélgetési előzmények"></article><div id="composer"><div id="latest" role="region" aria-label="Léna válasza" tabindex="0" hidden><div id="currentQuestion"></div><strong class="reply-signature">Léna</strong><div id="replyBody"></div></div><div class="row"><button id="speak" hidden>Felolvasás</button><button id="clear" hidden>Új beszélgetés</button></div><form>
 <div class="voiceField"><textarea id="draft" rows="2" placeholder="Szia! Miben segíthetek?" aria-label="Saját kérdés"></textarea>
 <button id="mic" type="button" aria-label="Diktálás magyarul" aria-pressed="false" title="Diktálás magyarul" hidden>
