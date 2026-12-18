@@ -990,7 +990,10 @@ const photoCache=new Map();
 let photoController=null;
 let photoSubjects=new Set();
 function cancelReplyPhoto(){photoController?.abort();photoController=null;photoSubjects=new Set()}
-const railPhotoSubjects=Object.freeze(['Bernina Express Landwasser Viaduct','Glacier Express Oberalp Pass','Flåm Railway Kjosfossen','Bergen Railway Hardangervidda','West Highland Railway Glenfinnan Viaduct']);
+const railPhotoSubjects=Object.freeze(["Bernina Express","Glacier Express","Flåm Railway","Bergen Railway","West Highland Line","Semmering Railway"]);
+const railPhotoFiles=Object.freeze({"Bernina Express":["File:Bernina Brusio.jpg","File:Bernina express Viaduc de Brusio.jpg","File:Bernina Express 2021.jpg"],"Glacier Express":["File:Glacier Express, Oberalppass, 2012.jpg","File:Glacier Express am Oberalppass.JPG"],"Flåm Railway":["File:Flåmsbana railway.jpg","File:Flåm Railway Flåmsbana.jpg","File:Tog Flåmsbana.jpg"],"Bergen Railway":["File:Klevagjeldsbrua på Bergensbanen, med et passerende tog.jpg","File:Bergen Railway (18009515146).jpg","File:BergensbanenTrain.JPG"],"West Highland Line":["File:Jacobite on Glenfinnan Viaduct 4 20211024.jpg","File:Glenfinnan Viaduct and Jacobite.JPG","File:Glenfinnan viaduct 2016.jpg"],"Semmering Railway":["File:1116 Intercity Semmering.jpg","File:Semmeringbahn 01.jpg","File:Semmering Railway 2013.jpg"]});
+const railLegacySubjects=Object.freeze({"bernina express landwasser viaduct":"Bernina Express","glacier express oberalp pass":"Glacier Express","flam railway kjosfossen":"Flåm Railway","bergen railway hardangervidda":"Bergen Railway","west highland railway glenfinnan viaduct":"West Highland Line","semmering railway kalte rinne viaduct":"Semmering Railway"});
+function canonicalRailPhotoSubject(value){const n=normalizeTopic(String(value||'')).trim();return railPhotoSubjects.find(x=>normalizeTopic(x)===n)||railLegacySubjects[n]||null}
 function photoPlain(value){return typeof value==='string'?value.replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim():''}
 function safePhotoSubject(value){
  const t=String(value??'').trim();
@@ -1010,7 +1013,7 @@ function photoPolicy(kind,subject,question,topic){
  const safe=safePhotoSubject(subject);
  if(!safe||privatePhotoQuestion(safe))return null;
  const normalized=normalizeTopic(safe);
- const rail=topic==='explorer'&&/panoramavasut|panorama vasut|vasut|vonat/.test(q)&&railPhotoSubjects.find(x=>normalizeTopic(x)===normalized);
+ const rail=topic==='explorer'&&/panoramavasut|panorama vasut|vasut|vonat/.test(q)&&canonicalRailPhotoSubject(safe);
  if(rail)return {subject:rail,auto:true};
  const seed=Object.values(publicPhotoSeeds).find(x=>x.match.test(q)&&normalizeTopic(x.query)===normalized);
  const explicit=/(?:mutass|keress|szeretnek|adj|kepet|fotot|illusztraciot|keppel|fotov[ae]l)/.test(q)&&/(?:kep|foto|illusztracio)/.test(q);
@@ -1022,37 +1025,44 @@ function photoPolicy(kind,subject,question,topic){
 function allowedPhotoURL(value,hosts){
  try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password&&hosts.includes(u.hostname)?u:null}catch{return null}
 }
-function selectPhoto(data,subject){
+function selectPhoto(data,subject,exactTitles=null){
  const pages=Array.isArray(data?.query?.pages)?data.query.pages:[];
  const words=normalizeTopic(subject).split(/\s+/).filter(w=>w.length>=3&&!['the','and','with','photo','image','picture'].includes(w));
  if(!words.length)return null;
  const scored=[];
  for(const page of pages){
   if(typeof page.title!=='string'||!page.title.startsWith('File:'))continue;
+  if(exactTitles&&!exactTitles.includes(page.title.replace(/_/g,' ')))continue;
   const info=page.imageinfo?.[0],meta=info?.extmetadata;
   if(!meta||!['image/jpeg','image/png','image/webp'].includes(info.mime))continue;
   if(!Number.isFinite(info.thumbwidth)||!Number.isFinite(info.thumbheight)||info.thumbwidth<240||info.thumbheight<150)continue;
   const image=allowedPhotoURL(info.thumburl,['upload.wikimedia.org','thumb.wikimedia.org']);
   const source=allowedPhotoURL(info.descriptionurl,['commons.wikimedia.org']);
-  const lic=allowedPhotoURL(meta.LicenseUrl?.value,['creativecommons.org','www.creativecommons.org']);
+  const lic=allowedPhotoURL(String(meta.LicenseUrl?.value||'').replace(/^http:\/\/(?=(?:www\.)?creativecommons\.org\/)/i,'https://'),['creativecommons.org','www.creativecommons.org']);
   const author=photoPlain(meta.Artist?.value),license=photoPlain(meta.LicenseShortName?.value);
-  if(!image||!source||!lic||!author||!license||!/^\/(?:licenses\/by(?:-sa)?\/(?:2\.0|2\.5|3\.0|4\.0)\/|publicdomain\/(?:zero|mark)\/1\.0\/)$/.test(lic.pathname))continue;
+  if(!image||!source||!lic||!author||!license||!/^\/(?:licenses\/by(?:-sa)?\/(?:2\.0|2\.5|3\.0|4\.0)|publicdomain\/(?:zero|mark)\/1\.0)\/?$/.test(lic.pathname))continue;
   const restrictions=photoPlain(meta.Restrictions?.value);if(restrictions)continue;
   const title=page.title.slice(5).replace(/\.[^.]+$/,'').replace(/_/g,' ');
   const name=normalizeTopic(title);
   const hits=words.filter(w=>name.includes(w)).length;
-  if(hits<Math.max(1,Math.ceil(words.length*.6)))continue;
-  scored.push({score:hits/words.length,rank:Number(page.index)||999,image:image.href,source:source.href,lic:lic.href,author:author.slice(0,240),license:license.slice(0,100),label:title.slice(0,160),w:info.thumbwidth,h:info.thumbheight});
+  if(!exactTitles&&hits<Math.max(1,Math.ceil(words.length*.6)))continue;
+  scored.push({score:exactTitles?1:hits/words.length,rank:exactTitles?exactTitles.indexOf(page.title.replace(/_/g,' ')):Number(page.index)||999,image:image.href,source:source.href,lic:lic.href,author:author.slice(0,240),license:license.slice(0,100),label:title.slice(0,160),w:info.thumbwidth,h:info.thumbheight});
  }
  return scored.sort((a,b)=>b.score-a.score||a.rank-b.rank)[0]||null;
 }
 async function findReplyPhoto(subject,signal){
- const key=normalizeTopic(subject);
+ const rail=canonicalRailPhotoSubject(subject),key=normalizeTopic(rail||subject);
  if(photoCache.has(key))return photoCache.get(key);
- const params=new URLSearchParams({action:'query',format:'json',formatversion:'2',origin:'*',generator:'search',gsrnamespace:'6',gsrlimit:'8',gsrsearch:subject,prop:'imageinfo',iiprop:'url|size|mime|extmetadata',iiurlwidth:'960',iiextmetadatafilter:'Artist|LicenseShortName|LicenseUrl|Restrictions'});
- const response=await fetch('https://commons.wikimedia.org/w/api.php?'+params.toString(),{signal,credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'});
- if(!response.ok)throw Error('photo search');
- const result=selectPhoto(await response.json(),subject);
+ const base={action:'query',format:'json',formatversion:'2',origin:'*',prop:'imageinfo',iiprop:'url|size|mime|extmetadata',iiurlwidth:'640',iiextmetadatafilter:'Artist|LicenseShortName|LicenseUrl|Restrictions'};
+ async function lookup(extra,exact=null){
+  const params=new URLSearchParams({...base,...extra});
+  const response=await fetch('https://commons.wikimedia.org/w/api.php?'+params.toString(),{signal,credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'});
+  if(!response.ok)throw Error('photo search');
+  return selectPhoto(await response.json(),rail||subject,exact);
+ }
+ let result=null;
+ if(rail){const titles=railPhotoFiles[rail];try{result=await lookup({titles:titles.join('|')},titles)}catch(e){if(signal.aborted)throw e}}
+ if(!result&&!signal.aborted)result=await lookup({generator:'search',gsrnamespace:'6',gsrlimit:'10',gsrsearch:rail||subject});
  if(result&&!signal.aborted){if(photoCache.size>=24)photoCache.delete(photoCache.keys().next().value);photoCache.set(key,result)}
  return result;
 }
@@ -1164,9 +1174,9 @@ function renderProductOffers(host,offers,subject){
 function railImagesForReply(answer,question,topic){
  const q=normalizeTopic(question||'').trim().replace(/[.!?]+$/,'').replace(/\s+/g,' ');
  if(topic!=='explorer'||privatePhotoQuestion(question)||!['melyik europa ot legszebb panoramavasutja','europa ot legszebb panoramavasutja'].includes(q))return String(answer??'');
- const aliases=[/\bbernina(?: express| vasut| railway)?\b/,/\bglacier express\b/,/\bflam(?: railway| vasut|sbana)?\b/,/\bbergen(?: railway| vasut|i vasut|banen)\b/,/\bwest highland(?: line| railway)?\b/];
+ const aliases=[/\bbernina(?: express| vasut| railway)?\b/,/\bglacier express\b/,/\bflam(?: railway| vasut|sbana)?\b/,/\bbergen(?: railway| vasut|i vasut|banen)\b/,/\bwest highland(?: line| railway)?\b/,/\bsemmering(?:bahn| railway| vasut)?\b/];
  const lines=String(answer??'').replace(/\r\n?/g,'\n').split('\n');
- const explicit=new Set(lines.map(l=>l.match(/^\s*\[\[photo-search:([^\]\r\n]+)\]\]\s*$/)).filter(Boolean).map(m=>normalizeTopic(m[1])));
+ const explicit=new Set(lines.map(l=>l.match(/^\s*\[\[photo-search:([^\]\r\n]+)\]\]\s*$/)).filter(Boolean).map(m=>normalizeTopic(canonicalRailPhotoSubject(m[1])||m[1])));
  const added=new Set(),out=[];
  let fenced=false,sources=false;
  for(const line of lines){
