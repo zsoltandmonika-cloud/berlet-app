@@ -335,6 +335,14 @@ body #latest #replyBody details.reply-section>summary{list-style:none;display:fl
 #replyBody section.reply-section>.section-content{padding:0;min-width:0}
 #replyBody section.reply-section:last-child{padding-bottom:0}
 #replyBody .reply-support:empty{display:none}
+#replyBody section.reply-section{margin:0 0 12px;padding:12px;border:1px solid var(--reply-line);border-radius:13px;background:var(--reply-surface);overflow-wrap:anywhere}
+#replyBody section.reply-section>.section-title{border-inline-start:3px solid var(--reply-accent);padding:3px 0 3px 9px;margin:0 0 12px;font-size:1.04em}
+#replyBody #replySourceSection>.section-title{border-inline-start-color:#57a17c}
+#replyBody .reply-photo{margin:10px 0;border-radius:12px}
+#replyBody .reply-photo img{width:100%;height:auto;max-height:42dvh;object-fit:contain}
+#replyBody .reply-photo-fallback{padding:9px 11px;margin:8px 0;border:1px dashed var(--reply-line);border-radius:10px;color:var(--reply-accent);font-size:.8em}
+#replyBody .reply-photo-pending{margin:8px 0;padding:9px 11px;font-size:.8em}
+#replyBody section.reply-section:last-child{padding-bottom:12px}
 /* Progressive input: keep the original action hit targets. */
 #persistentSearchDock .voiceField #draft{height:46px;min-height:46px;max-height:none;resize:none;overflow-y:hidden;line-height:22px;padding-top:11px;padding-bottom:11px}
 #persistentSearchDock .voiceField #mic,#persistentSearchDock .voiceField #ask{top:auto;bottom:2px;transform:none}
@@ -502,7 +510,7 @@ const specialistStyle={
  icon:'Adj konkrét, ízléshez és alkalomhoz illő ajánlásokat, indokolt esetben összeállítást.',
  luxury:'Adj igényes, praktikus ajánlást, indokolt esetben összehasonlítást vagy konkrét következő lépést.'
 };
-const richResponseStyle='A kérdésre adott közvetlen, érdemi válasz MINDIG legelöl legyen: 1–3 világos bekezdés, a legfontosabb következtetéssel és szükséges bizonytalansággal, külön címsor nélkül. Csak ezután add a releváns alátámasztó információkat ## címsorokkal, kizárólag érdemi tartalom esetén. Terméknél lehet Termékinformáció, Műszaki adatok, Független tesztek, Árak és ajánlatok, Alternatívák, de ne legyen üres vagy pusztán hiányzó adatot jelző szekció. A források a releváns állítások mellett legyenek. Adj tartalmas, jól olvasható, a kérdéshez arányos választ. Összetett kérdésnél magyarázz részletesebben, tagold rövid bekezdésekre, Markdown címsorokra (##, ###), listákra, félkövér kiemelésekre. Használj ízléses, releváns emojikat; egyszerű kérdésnél maradj tömör. Összehasonlításhoz használhatsz Markdown táblázatot. Termékértékelésnél legyen konkrét rövid összegzés, aktuális magyar ár (Ft), fő műszaki adatok, tesztek alapján előnyök és hátrányok, alternatívák, ár-érték értékelés. Ha rendelkezésre állnak ellenőrzött mutatók, a legfontosabb 2–6 adatot jelenítsd meg kpi nevű kódblokkban, JSON formátumban: {"items":[{"label":"Aktuális ár","value":"59 990 Ft","note":"Példa, nem tényleges ár"},{"label":"Üzemidő","value":"8 óra","note":"Példa, nem tényleges adat"}]}. A példaszámokat SOHA ne vedd át valódi adatként. A kártyákhoz forráshivatkozást a kódblokkon kívül, közvetlenül utána adj. Ha hiteles, azonos egységű nemnegatív számadatok szemléltetése valóban hasznos, használhatsz chart nevű kódblokkot, benne JSON objektummal: {"title":"Cím","unit":"egység","items":[{"label":"A","value":12},{"label":"B","value":8}],"note":"Adatforrás vagy feltételezés"}. Legfeljebb 8 elem; ne találj ki adatokat. Példa esetén jelezd, hogy szemléltető. Ne használj HTML-t, önkényes kép-URL-t vagy kitalált forrást. Ha a válaszhoz tényleg hasznos egy kép egy nyilvános, nem személyes tárgyról (épület, táj, állat, étel, műtárgy, technikai tárgy), írj legfeljebb egy önálló jelölést: [[photo-search:Public subject]]; a kifejezés legyen rövid, konkrét, lehetőleg angol, 1–6 szó, ne tartalmazzon személyes adatot, felhasználói előzményt vagy teljes kérdést. Ha a felhasználó kifejezetten fotót kér, akkor a kért tárgy pontos megnevezését használd, ha alkalmas. A személyes, orvosi, jogi, pénzügyi, családi és helyzetkövetési kérdésekhez ne adj képkeresési jelölést. A fotó csak illusztráció, nem a felhasználó saját étele vagy aktuális tartózkodási helye.';
+const richResponseStyle='A kérdésre adott közvetlen, érdemi válasz MINDIG legelöl legyen: 1–3 világos bekezdés, a legfontosabb következtetéssel és szükséges bizonytalansággal, külön címsor nélkül. Csak ezután add a releváns alátámasztó információkat ## címsorokkal, kizárólag érdemi tartalom esetén. Terméknél lehet Termékinformáció, Műszaki adatok, Független tesztek, Árak és ajánlatok, Alternatívák, de ne legyen üres vagy pusztán hiányzó adatot jelző szekció. A források a releváns állítások mellett legyenek. Adj tartalmas, jól olvasható, a kérdéshez arányos választ. Összetett kérdésnél magyarázz részletesebben, tagold rövid bekezdésekre, Markdown címsorokra (##, ###), listákra, félkövér kiemelésekre. Használj ízléses, releváns emojikat; egyszerű kérdésnél maradj tömör. Összehasonlításhoz használhatsz Markdown táblázatot. Termékértékelésnél legyen konkrét rövid összegzés, aktuális magyar ár (Ft), fő műszaki adatok, tesztek alapján előnyök és hátrányok, alternatívák, ár-érték értékelés. Ha rendelkezésre állnak ellenőrzött mutatók, a legfontosabb 2–6 adatot jelenítsd meg kpi nevű kódblokkban, JSON formátumban: {"items":[{"label":"Aktuális ár","value":"59 990 Ft","note":"Példa, nem tényleges ár"},{"label":"Üzemidő","value":"8 óra","note":"Példa, nem tényleges adat"}]}. A példaszámokat SOHA ne vedd át valódi adatként. A kártyákhoz forráshivatkozást a kódblokkon kívül, közvetlenül utána adj. Ha hiteles, azonos egységű nemnegatív számadatok szemléltetése valóban hasznos, használhatsz chart nevű kódblokkot, benne JSON objektummal: {"title":"Cím","unit":"egység","items":[{"label":"A","value":12},{"label":"B","value":8}],"note":"Adatforrás vagy feltételezés"}. Legfeljebb 8 elem; ne találj ki adatokat. Példa esetén jelezd, hogy szemléltető. Ne használj HTML-t, önkényes kép-URL-t vagy kitalált forrást. Ha a válaszhoz tényleg hasznos egy kép egy nyilvános, nem személyes tárgyról (épület, táj, állat, étel, műtárgy, technikai tárgy), írj tárgyanként egy önálló jelölést: [[photo-search:Public subject]]; több különálló látnivaló vagy termék esetén legfeljebb hat különböző, ténylegesen tárgyalt témához, a hozzá tartozó szekcióban. Ne adj általános vagy ismétlődő képtémát. Panorámavasúti témánál használható pontos nyilvános képtéma például Bernina Express Landwasser Viaduct, Glacier Express Oberalp Pass, Flåm Railway Kjosfossen, Bergen Railway Hardangervidda vagy West Highland Railway Glenfinnan Viaduct, de csak a valóban tárgyalt vasútnál; a kifejezés legyen rövid, konkrét, lehetőleg angol, 1–6 szó, ne tartalmazzon személyes adatot, felhasználói előzményt vagy teljes kérdést. Ha a felhasználó kifejezetten fotót kér, akkor a kért tárgy pontos megnevezését használd, ha alkalmas. A személyes, orvosi, jogi, pénzügyi, családi és helyzetkövetési kérdésekhez ne adj képkeresési jelölést. A fotó csak illusztráció, nem a felhasználó saját étele vagy aktuális tartózkodási helye.';
 const expertInstruction=topic=>[expertStyle,specialistStyle[topic],richResponseStyle].filter(Boolean).join('\n');
 function isChristmasSeason(now=new Date()){
  const d=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Budapest',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
@@ -970,7 +978,9 @@ const publicPhotoSeeds=Object.freeze({
 });
 const photoCache=new Map();
 let photoController=null;
-function cancelReplyPhoto(){photoController?.abort();photoController=null}
+let photoSubjects=new Set();
+function cancelReplyPhoto(){photoController?.abort();photoController=null;photoSubjects=new Set()}
+const railPhotoSubjects=Object.freeze(['Bernina Express Landwasser Viaduct','Glacier Express Oberalp Pass','Flåm Railway Kjosfossen','Bergen Railway Hardangervidda','West Highland Railway Glenfinnan Viaduct']);
 function photoPlain(value){return typeof value==='string'?value.replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim():''}
 function safePhotoSubject(value){
  const t=String(value??'').trim();
@@ -990,12 +1000,14 @@ function photoPolicy(kind,subject,question,topic){
  const safe=safePhotoSubject(subject);
  if(!safe||privatePhotoQuestion(safe))return null;
  const normalized=normalizeTopic(safe);
+ const rail=topic==='explorer'&&/panoramavasut|panorama vasut|vasut|vonat/.test(q)&&railPhotoSubjects.find(x=>normalizeTopic(x)===normalized);
+ if(rail)return {subject:rail,auto:true};
  const seed=Object.values(publicPhotoSeeds).find(x=>x.match.test(q)&&normalizeTopic(x.query)===normalized);
  const explicit=/(?:mutass|keress|szeretnek|adj|kepet|fotot|illusztraciot|keppel|fotov[ae]l)/.test(q)&&/(?:kep|foto|illusztracio)/.test(q);
  const product=/\b(?:galaxy|iphone|xiaomi|redmi|sony|bose|sennheiser|jabra|jbl|anker|samsung|apple|lenovo|dell|asus|garmin|huawei)\b/.test(q)&&/\b(?:galaxy|iphone|xiaomi|redmi|sony|bose|sennheiser|jabra|jbl|anker|samsung|apple|lenovo|dell|asus|garmin|huawei)\b/.test(normalized)&&/(?:headset|fulhallgato|buds|earbuds|fejhallgato|telefon|okosora|tablet|laptop|watch|pro|ultra)/.test(q);
  const tokens=normalized.split(/\s+/).filter(w=>w.length>=3&&!['samsung','apple','headset','earbuds','pro','ultra'].includes(w));
  const matched=tokens.some(w=>q.includes(w));
- return {subject:safe,auto:!!seed||(explicit&&q.includes(normalized))||(product&&matched)};
+ return {subject:safe,auto:!!seed||(explicit&&q.includes(normalized))||(product&&matched)||(topic==='explorer'&&q.includes(normalized)&&normalized.length>=5)};
 }
 function allowedPhotoURL(value,hosts){
  try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password&&hosts.includes(u.hostname)?u:null}catch{return null}
@@ -1036,31 +1048,36 @@ async function findReplyPhoto(subject,signal){
 }
 function replyPhoto(host,kind,subject,question,topic){
  const policy=photoPolicy(kind,subject,question,topic);
- if(!policy||host.querySelector('.reply-photo,.reply-photo-pending'))return false;
+ if(!policy)return false;
+ const key=normalizeTopic(policy.subject);
+ if(photoSubjects.has(key)||photoSubjects.size>=6)return false;
+ photoSubjects.add(key);
  const slot=replyNode('div');slot.className='reply-photo-pending';
  host.append(slot);
  const current=()=>slot.isConnected&&host.contains(slot)&&!$('latest').hidden;
  async function load(){
   if(!current())return;
-  cancelReplyPhoto();
-  const controller=new AbortController();photoController=controller;
-  slot.textContent='🖼️ Illusztráció keresése…';
+  if(!photoController||photoController.signal.aborted)photoController=new AbortController();
+  const batch=photoController,controller=new AbortController();
+  const abort=()=>controller.abort();batch.signal.addEventListener('abort',abort,{once:true});
+  const fallback=()=>{if(current()&&!batch.signal.aborted){slot.className='reply-photo-fallback';slot.textContent='Nem található megfelelő, ellenőrizhető licencű kép: '+policy.subject}};
+  slot.textContent='🖼️ Képkeresés · '+policy.subject;
   const timer=setTimeout(()=>controller.abort(),6000);
   try{
    const d=await findReplyPhoto(policy.subject,controller.signal);
-   if(controller.signal.aborted||!current())return;
-   if(!d){slot.remove();return}
+   if(batch.signal.aborted||!current())return;
+   if(controller.signal.aborted||!d){fallback();return}
    const figure=replyNode('figure'),image=replyNode('img'),caption=replyNode('figcaption');
    figure.className='reply-photo';image.alt=d.label;image.width=d.w;image.height=d.h;image.loading='lazy';image.decoding='async';image.referrerPolicy='no-referrer';
    const title=replyNode('strong',d.label),source=replyNode('a','Wikimedia Commons · '+d.author),license=replyNode('a',d.license);
    source.href=d.source;license.href=d.lic;
    for(const a of [source,license]){a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer'}
    caption.append(title,source,document.createTextNode(' · '),license);figure.append(image,caption);
-   image.onerror=()=>figure.remove();slot.replaceWith(figure);image.src=d.image;
-  }catch{if(current())slot.remove()}
-  finally{clearTimeout(timer);if(photoController===controller)photoController=null}
+   image.onerror=()=>{if(figure.isConnected&&host.contains(figure)&&!batch.signal.aborted){const note=replyNode('div','A kép nem tölthető be: '+policy.subject);note.className='reply-photo-fallback';figure.replaceWith(note)}};slot.replaceWith(figure);image.src=d.image;
+  }catch{fallback()}
+  finally{clearTimeout(timer);batch.signal.removeEventListener('abort',abort)}
  }
- if(policy.auto){slot.textContent='🖼️ Illusztráció keresése…';queueMicrotask(load)}
+ if(policy.auto){slot.textContent='🖼️ Képkeresés · '+policy.subject;queueMicrotask(load)}
  else{
   const button=replyNode('button','🖼️ Kép keresése: '+policy.subject);button.type='button';
   const note=replyNode('small','Csak ez a nyilvános témakifejezés kerül a Wikimedia keresőjébe.');
@@ -1284,7 +1301,7 @@ function sectionedReply(host,offers,subject){
    const content=d.querySelector('.section-content');
    const children=[...content.children];
    const pendingOnly=children.length>0&&children.every(n=>n.matches('.reply-photo-pending'));
-   if(pendingOnly){d.hidden=!children.some(n=>n.querySelector('button'));continue}
+   if(pendingOnly){d.hidden=false;continue}
    d.hidden=false;
    if(!children.some(substantive))d.remove();
   }
