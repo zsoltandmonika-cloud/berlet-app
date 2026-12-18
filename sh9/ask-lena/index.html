@@ -225,15 +225,42 @@ body #latest #replyBody a{color:var(--reply-accent);text-shadow:none}
 #replyBody .offer-row a{font-size:.87em;text-decoration:none}
 #replyBody .offer-row strong{font-size:1.04em;white-space:nowrap;flex-shrink:0}
 #replyBody .offer-note{font-size:.73em;color:var(--reply-accent);margin:7px 0 0}
-</style><header><a id="homeLink" href="../" aria-label="SHO kezdőlap"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 10 12 3 21 10V21H15V14H9V21H3Z"/></svg></a><strong>Ask Léna 2</strong><span id="mobileTitle" role="heading" aria-level="1"></span><select aria-label="Megjelenés"><option>Mónika</option><option>Zsolt Platinum Silver</option></select></header><main><section><div id="portraits"><img id="portrait"></div><h1 id=titleText></h1></section><section><h2>Beszélgetés</h2><small id="state" role="status">Kapcsolódás…</small><div id="recovery" hidden><a href="../../healthhub/guardian/" id="login" hidden>Family Guard · Bejelentkezés</a><a href="./">Újrapróbálás</a><a href="https://ask-lena-2-test.zsolt-monika.chatgpt.site/" target="_blank" rel="noopener noreferrer">Megnyitás külön</a></div><details id="settings" hidden><summary>API-kulcs beállítása</summary><small>A saját projektkulcsodat a privát szerver titkosítva tárolja. A kérdés és az előzmény az OpenAI-hoz kerül. A válasz API-egyenleget használ. A mentés nem indít fizetős kérést. A csík az itt mért, becsült felhasználás alapján rövidül. A borostyánszín alacsony keretet jelez.</small><input type="password" id="token" autocomplete="off" placeholder="Projektkulcs" aria-label="Projektkulcs" style="display:block;width:100%;margin:12px 0"><div class="row"><button id="save">Mentés</button><button id="remove">Kulcs törlése</button></div><small id="result" role="status"></small></details><article aria-label="Beszélgetési előzmények"></article><div id="composer"><div id="latest" role="region" aria-label="Léna válasza" tabindex="0" hidden><div id="currentQuestion"></div><strong class="reply-signature">Léna</strong><div id="replyBody"></div></div><div class="row"><button id="speak" hidden>Felolvasás</button><button id="clear" hidden>Új beszélgetés</button></div><form>
-<div class="voiceField"><textarea id="draft" rows="2" placeholder="Szia! Miben segíthetek?" aria-label="Saját kérdés"></textarea>
-<button id="mic" type="button" aria-label="Diktálás magyarul" aria-pressed="false" title="Diktálás magyarul" hidden>
+
+/* Golden Standard: viewport-fixed, edge-to-edge mobile search dock. */
+#persistentSearchDock{min-width:0}
+@media(max-width:700px) and (orientation:portrait){
+ body>#persistentSearchDock{
+  position:fixed;z-index:40;left:0;right:0;bottom:var(--lenaKeyboardInset,0px);
+  width:100%;margin:0;padding:5px max(6px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(6px,env(safe-area-inset-left,0px));
+  display:grid;gap:3px;background:linear-gradient(180deg,#17101700,#171017e8 28%,#171017);
+  box-sizing:border-box;isolation:isolate
+ }
+ body.silver>#persistentSearchDock{background:linear-gradient(180deg,#15192300,#151923e8 28%,#151923)}
+ body>#persistentSearchDock .voiceField{width:100%;min-width:0;margin:0}
+ body>#persistentSearchDock #draft{width:100%;font-size:clamp(13px,3.8vw,15px);height:46px;min-height:46px;max-height:46px;scroll-margin:0}
+ body:not(.silver)>#persistentSearchDock #ask{background:linear-gradient(var(--ql-highlight,#ffe4e5),var(--ql-primary,#d9a1aa));color:var(--ql-bg,#39202b);border-color:var(--ql-highlight,#ffe4e5)}
+ body:not(.silver)>#persistentSearchDock #ask:disabled{opacity:.82}
+ body.silver>#persistentSearchDock #ask{background:linear-gradient(#edf2f8,#b1bdcf);color:#222a36;border-color:#e3eaf3}
+ body>#persistentSearchDock #msg{font-size:11px;line-height:1.35;color:#f5eeea;padding:1px 9px;overflow-wrap:anywhere}
+ body:has(#recovery:not([hidden]))>#persistentSearchDock,body:has(#composer[hidden])>#persistentSearchDock{display:none}
+ body.lena-mobile-docked main{padding-bottom:calc(var(--lenaDockHeight,68px) + 20px)}
+ body.lena-mobile-docked main:not(:has(#latest:not([hidden]))):not(:has(#settings[open])):not(:has(#recovery:not([hidden]))){padding-top:max(var(--replyTop,66px),calc(var(--lenaViewportHeight,100dvh) - var(--lenaDockHeight,68px) - 154px - var(--pad)))}
+ body.lena-mobile-docked main:has(#latest:not([hidden])){padding-top:var(--replyTop,66px);overflow-anchor:none}
+ body.lena-mobile-docked main:has(#latest:not([hidden])) #latest{
+  max-height:max(100px,calc(var(--lenaViewportHeight,100dvh) - var(--replyTop,66px) - var(--lenaDockHeight,68px) - 30px));
+  overflow-y:auto;overscroll-behavior-y:auto;min-height:0
+ }
+ body.lena-mobile-docked #usage{z-index:41;bottom:calc(var(--lenaKeyboardInset,0px) + 4px + env(safe-area-inset-bottom,0px))}
+}
+</style><header><a id="homeLink" href="../" aria-label="SHO kezdőlap"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 10 12 3 21 10V21H15V14H9V21H3Z"/></svg></a><strong>Ask Léna 2</strong><span id="mobileTitle" role="heading" aria-level="1"></span><select aria-label="Megjelenés"><option>Mónika</option><option>Zsolt Platinum Silver</option></select></header><main><section><div id="portraits"><img id="portrait"></div><h1 id=titleText></h1></section><section><h2>Beszélgetés</h2><small id="state" role="status">Kapcsolódás…</small><div id="recovery" hidden><a href="../../healthhub/guardian/" id="login" hidden>Family Guard · Bejelentkezés</a><a href="./">Újrapróbálás</a><a href="https://ask-lena-2-test.zsolt-monika.chatgpt.site/" target="_blank" rel="noopener noreferrer">Megnyitás külön</a></div><details id="settings" hidden><summary>API-kulcs beállítása</summary><small>A saját projektkulcsodat a privát szerver titkosítva tárolja. A kérdés és az előzmény az OpenAI-hoz kerül. A válasz API-egyenleget használ. A mentés nem indít fizetős kérést. A csík az itt mért, becsült felhasználás alapján rövidül. A borostyánszín alacsony keretet jelez.</small><input type="password" id="token" autocomplete="off" placeholder="Projektkulcs" aria-label="Projektkulcs" style="display:block;width:100%;margin:12px 0"><div class="row"><button id="save">Mentés</button><button id="remove">Kulcs törlése</button></div><small id="result" role="status"></small></details><article aria-label="Beszélgetési előzmények"></article><div id="composer"><div id="latest" role="region" aria-label="Léna válasza" tabindex="0" hidden><div id="currentQuestion"></div><strong class="reply-signature">Léna</strong><div id="replyBody"></div></div><div class="row"><button id="speak" hidden>Felolvasás</button><button id="clear" hidden>Új beszélgetés</button></div><form id="lenaAskForm">
+<div id="persistentSearchDock"><div class="voiceField"><textarea form="lenaAskForm" id="draft" rows="2" placeholder="Szia! Miben segíthetek?" aria-label="Saját kérdés"></textarea>
+<button id="mic" form="lenaAskForm" type="button" aria-label="Diktálás magyarul" aria-pressed="false" title="Diktálás magyarul" hidden>
 <svg viewBox="0 0 24 24" width="23" height="23" aria-hidden="true">
 <defs><linearGradient id="roseMic" x1="0" x2="1" y1="0" y2="0.85"><stop stop-color="#ffefe0"/><stop offset=".38" stop-color="#e7a58e"/><stop offset=".68" stop-color="#ffdac8"/><stop offset="1" stop-color="#c78072"/></linearGradient></defs>
 <rect x="8" y="1.5" width="8" height="13" rx="4" fill="url(#roseMic)"/>
 <path d="M5 10.5a7 7 0 0 0 14 0M12 18v4M8.8 22h6.4" stroke="url(#roseMic)" stroke-width="1.8" fill="none" stroke-linecap="round"/>
-<path d="M8.3 6h2.3m-2.3 3h2.3M16 6h-2.4M16 9h-2.4" stroke="#743f3c" opacity=".65" stroke-width=".9"/></svg></button><button id="ask" type="submit" disabled aria-label="Kérdezd Lénát" title="Kérdezd Lénát">
-<svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path class="sendGlyph" d="M12 19V5M6.5 10.5 12 5l5.5 5.5"/><rect class="stopGlyph" x="7" y="7" width="10" height="10" rx="1.5" fill="currentColor" stroke="none"/></svg></button></div><div class="row"><button id="lenaDemoIntro" class="intro-all-in-one" type="button" aria-haspopup="dialog">Léna 2 Intro</button></div></form><small id="msg" role="status"></small><a id="go" target="_blank" rel="noopener noreferrer" aria-label="Chat GPT Classic megnyitása"><img class="chatgpt-classic-logo" src="./chatgpt-classic-rosegold.svg?v=1" alt="" aria-hidden="true"><span>Chat GPT Classic</span></a>
+<path d="M8.3 6h2.3m-2.3 3h2.3M16 6h-2.4M16 9h-2.4" stroke="#743f3c" opacity=".65" stroke-width=".9"/></svg></button><button id="ask" form="lenaAskForm" type="submit" disabled aria-label="Kérdezd Lénát" title="Kérdezd Lénát">
+<svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path class="sendGlyph" d="M12 19V5M6.5 10.5 12 5l5.5 5.5"/><rect class="stopGlyph" x="7" y="7" width="10" height="10" rx="1.5" fill="currentColor" stroke="none"/></svg></button></div></div><div class="row"><button id="lenaDemoIntro" class="intro-all-in-one" type="button" aria-haspopup="dialog">Léna 2 Intro</button></div></form><small id="msg" role="status"></small><a id="go" target="_blank" rel="noopener noreferrer" aria-label="Chat GPT Classic megnyitása"><img class="chatgpt-classic-logo" src="./chatgpt-classic-rosegold.svg?v=1" alt="" aria-hidden="true"><span>Chat GPT Classic</span></a>
 <small id="note" role="status">Az összefoglalót a vágólapra másolom. A megnyíló ChatGPT-projektben illeszd be, majd indítsd el a hangmódot.</small>
 <details id="panel"><summary>Átadás ellenőrzése és szerkesztése</summary><textarea id="brief" rows="6" aria-label="Átadás"></textarea><button type="button" id="copy">Másolás</button></details><div class="row demoRow"><button id="lenaDemo" type="button" aria-haspopup="dialog">Léna 2 Demo – Short Version</button><button id="lenaDemoLong" type="button" aria-haspopup="dialog">Léna 2 Demo – Long Version</button></div></div></section></main><div id="usage" hidden role="meter" aria-label="Becsült fennmaradó keret" aria-valuemin="0" aria-valuemax="100"><i></i></div><script src="../../healthhub/central-vault/config.js?v=972-family-publishable"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.2/dist/umd/supabase.min.js"></script><script>const pics={};const rules={accounting:/\bafa\b|konyvel|szamvitel|kontir|adozas|adobevallas|adokotelez|adoalap|fokonyv|merleg|eredmenykimutatas|idoszaki zaras|evvegi zaras|beszamolo|ertekcsokken|elhatárol|elhatarol|devizas szaml|arfolyamkulonb|forditott ado|ingatlan.*szamvit|\btao\b|\bhipa\b|\bifrs\b|\bnav\b|szamlatukor/,fitness:/kaloria|edzes|feherje|fitnes|tapanyag/,medical:/orvos|beteg|tunet|laz|gyogyszer/,explorer:/utaz|kirandul|nyaral|uti cel|latnival|repulo/,justice:/jog|szerzodes|ugyved|behajtas|koveteles|fizetesi felszol|fizetesi meghagy|elmaradt fizetes|elmaradt ber|elmaradt munkaber|ki nem fizet|nem fizet|fizetes elmarad|tartozas|kesedelmi kamat|munkaber|felmondas|karig[ée]ny/,guard:/vedelem|biztonsag|orzes/,capital:/penzugy|befektet|reszveny|tozsde/,intelligence:/felderit|hirszerez|hirszerz|informacioelemz/,icon:/stilus|divat|oltoz/,chef:/fozz|fozes|recept|kolbasz|csili|vacsora/,luxury:/luxus|premium|exkluziv/};let current='luxury';const label=k=>k==='accounting'?'Accounting Expert':k==='fitness'?'Health-Fitness':k==='justice'?'Justice, Legal Adviser':k[0].toUpperCase()+k.slice(1);let sequence=0;
 // Seasonal visual only; keep original Luxury portrait and topic state intact.
@@ -406,22 +433,41 @@ function answerCue(){
  }
  }catch{}
 }
+
 const mobileReply=matchMedia('(max-width:700px) and (orientation:portrait)');
+const searchDock=$('persistentSearchDock');
+function dockSearch(){
+ const mobile=mobileReply.matches,askForm=$('lenaAskForm'),statusLine=$('msg');
+ if(mobile){
+  if(searchDock.parentNode!==document.body)document.body.append(searchDock);
+  if(statusLine.parentNode!==searchDock)searchDock.prepend(statusLine);
+ }else{
+  if(searchDock.parentNode!==askForm)askForm.prepend(searchDock);
+  if(statusLine.parentNode===searchDock)askForm.after(statusLine);
+ }
+ document.body.classList.toggle('lena-mobile-docked',mobile);
+}
 function measureReply(){
  const root=document.documentElement;
  const header=document.querySelector('header');
  const top=Math.max(mobileReply.matches?64:72,Math.ceil(header.getBoundingClientRect().height+(mobileReply.matches?10:48)));
  root.style.setProperty('--replyTop',top+'px');
- if(!$('latest').hidden){
-  const latest=$('latest'),composer=$('composer');
-  root.style.setProperty('--replyHeight',Math.ceil(latest.getBoundingClientRect().height)+'px');
-  const first=latest.getBoundingClientRect(),search=composer.querySelector('form').getBoundingClientRect();
-  const reserve=Math.max(130,Math.ceil(search.bottom-first.bottom+20));
-  root.style.setProperty('--replyControls',reserve+'px');
- }
+ const vv=window.visualViewport;
+ const layoutHeight=root.clientHeight||window.innerHeight;
+ const visibleHeight=Math.max(0,Math.min(layoutHeight,vv?.height||layoutHeight));
+ const inset=Math.max(0,Math.round(layoutHeight-(vv?.height||layoutHeight)-(vv?.offsetTop||0)));
+ root.style.setProperty('--lenaViewportHeight',Math.round(visibleHeight)+'px');
+ root.style.setProperty('--lenaKeyboardInset',inset+'px');
+ const dockHeight=Math.ceil(searchDock.getBoundingClientRect().height);
+ if(dockHeight>0)root.style.setProperty('--lenaDockHeight',dockHeight+'px');
+ if(!$('latest').hidden)root.style.setProperty('--replyHeight',Math.ceil($('latest').getBoundingClientRect().height)+'px');
 }
-if(window.ResizeObserver){const observer=new ResizeObserver(measureReply);observer.observe($('latest'));observer.observe(document.querySelector('header'));observer.observe($('composer').querySelector('form'))}
+dockSearch();
+if(window.ResizeObserver){const observer=new ResizeObserver(measureReply);observer.observe(searchDock);observer.observe($('latest'));observer.observe(document.querySelector('header'))}
+mobileReply.addEventListener('change',()=>{dockSearch();measureReply()});
 window.addEventListener('resize',measureReply,{passive:true});
+window.visualViewport?.addEventListener('resize',measureReply,{passive:true});
+window.visualViewport?.addEventListener('scroll',measureReply,{passive:true});
 measureReply();
 function showReply(){
  measureReply();
