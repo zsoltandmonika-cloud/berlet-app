@@ -1,0 +1,28 @@
+name: Ask Lena LAB browser QA
+on:
+  push:
+    branches: [qa/ask-lena-plan-b-v12]
+    paths:
+      - 'qa/ask-lena-plan-b-v12/lab.html'
+      - 'qa/ask-lena-plan-b-v12/lab-browser-test.cjs'
+      - '.github/workflows/ask-lena-lab-qa.yml'
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Fetch public test files at exact commit
+        shell: bash
+        run: |
+          mkdir -p qa/ask-lena-plan-b-v12
+          for name in lab.html lab-browser-test.cjs; do
+            curl --fail --silent --show-error --location "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${GITHUB_SHA}/qa/ask-lena-plan-b-v12/$name" -o "qa/ask-lena-plan-b-v12/$name"
+          done
+      - name: Install pinned test dependency
+        run: |
+          npm install --no-save --ignore-scripts playwright@1.51.1
+          npx playwright install chromium
+      - name: Run real browser checks with synthetic API responses
+        run: node qa/ask-lena-plan-b-v12/lab-browser-test.cjs
