@@ -451,10 +451,21 @@ body.silver #replyBody .offer-price-fill{background:#7c94b6}
 body.lena-full-answer #answerProgress .answer-progress-track{background:var(--dock-line)}
 #liveSearchTimer{flex:0 0 auto;min-width:76px;text-align:right;font-size:10px;font-weight:650;font-variant-numeric:tabular-nums;letter-spacing:.015em;line-height:1.2;color:#dbf5e5}
 body.lena-full-answer #liveSearchTimer{color:#21683f}
+#answerProgress .work-segment,#answerProgress #workPercent,#answerProgress #workPhase{display:none}
+#answerProgress.work-measured .answer-progress-track{display:flex;height:5px}
+#answerProgress.work-measured .answer-progress-track i{display:none}
+#answerProgress.work-measured .work-segment{display:block;height:100%;flex:none;width:0;transition:width .18s ease}
+#workLilli{background:#57c58a}#workLilli.work-warning{background:#b49b69}
+#workLena{background:var(--dock-accent,var(--accent,#c89583))}
+#answerProgress.work-measured #workPercent,#answerProgress.work-measured #workPhase{display:block;font-size:10px;font-weight:650;line-height:1.2;color:inherit}
+#workPercent{flex:none;font-variant-numeric:tabular-nums}#workPhase{flex:0 1 auto;min-width:0;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#latest #lilliStamp.work-warning{color:#95622b}
+@media(prefers-reduced-motion:reduce){#answerProgress.work-measured .work-segment{transition:none}}
+
 #latest .reply-meta{display:flex;flex-direction:column;align-items:flex-end;gap:2px;min-width:0;text-align:right}
 #latest #searchElapsed{font-size:10px;line-height:1.35;color:var(--reply-accent);font-weight:550;font-variant-numeric:tabular-nums;white-space:nowrap}
 </style><header><a id="homeLink" href="../" aria-label="SHO kezdőlap"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 10 12 3 21 10V21H15V14H9V21H3Z"/></svg></a><strong>Ask Léna 2</strong><span id="mobileTitle" role="heading" aria-level="1"></span><select aria-label="Megjelenés"><option>Mónika</option><option>Zsolt Platinum Silver</option></select></header><main><section><div id="portraits"><img id="portrait"></div><h1 id=titleText></h1></section><section><h2>Beszélgetés</h2><small id="state" role="status">Kapcsolódás…</small><div id="recovery" hidden><a href="../../healthhub/guardian/" id="login" hidden>Family Guard · Bejelentkezés</a><a href="./">Újrapróbálás</a><a href="https://ask-lena-2-test.zsolt-monika.chatgpt.site/" target="_blank" rel="noopener noreferrer">Megnyitás külön</a></div><details id="settings" hidden><summary>API-kulcs beállítása</summary><small>A saját projektkulcsodat a privát szerver titkosítva tárolja. A kérdés és az előzmény az OpenAI-hoz kerül. A válasz API-egyenleget használ. A mentés nem indít fizetős kérést. A csík az itt mért, becsült felhasználás alapján rövidül. A borostyánszín alacsony keretet jelez.</small><input type="password" id="token" autocomplete="off" placeholder="Projektkulcs" aria-label="Projektkulcs" style="display:block;width:100%;margin:12px 0"><div class="row"><button id="save">Mentés</button><button id="remove">Kulcs törlése</button></div><small id="result" role="status"></small></details><article aria-label="Beszélgetési előzmények"></article><div id="composer"><div id="latest" role="region" aria-label="Léna válasza" tabindex="0" hidden><div id="currentQuestion"></div><div class="reply-heading"><strong class="reply-signature">✦ Léna</strong><div class="reply-meta"><span id="lilliStamp" hidden></span><span id="searchElapsed" hidden></span></div></div><div id="replyBody"></div></div><div class="row" id="answerActions"><button id="speak" hidden>Felolvasás</button><button id="answerSources" type="button" hidden>Források</button><button id="clear" hidden>Új beszélgetés</button></div><form id="lenaAskForm">
-<div id="persistentSearchDock"><div id="answerProgress" hidden role="status" aria-label="Feldolgozás folyamatban"><span class="answer-progress-track" aria-hidden="true"><i></i></span><span id="liveSearchTimer" aria-hidden="true">0,00 mp</span></div><div id="searchRecall" hidden role="region" aria-label="Helyi keresési előzmények"><div class="recall-header"><span id="searchRecallTitle">Legutóbbi keresések</span><button type="button" id="searchRecallClear">Törlés</button></div><div id="searchRecallList"></div></div><div class="voiceField"><textarea form="lenaAskForm" id="draft" rows="2" placeholder="Szia! Miben segíthetek?" aria-label="Saját kérdés" aria-controls="searchRecall" autocomplete="off" autocorrect="on" spellcheck="true" autocapitalize="sentences"></textarea>
+<div id="persistentSearchDock"><div id="answerProgress" hidden role="status" aria-label="Feldolgozás folyamatban"><span id="workPhase"></span><span class="answer-progress-track" aria-hidden="true"><i></i><span id="workLilli" class="work-segment"></span><span id="workLena" class="work-segment"></span></span><span id="workPercent" aria-hidden="true"></span><span id="liveSearchTimer" aria-hidden="true">0,00 mp</span></div><div id="searchRecall" hidden role="region" aria-label="Helyi keresési előzmények"><div class="recall-header"><span id="searchRecallTitle">Legutóbbi keresések</span><button type="button" id="searchRecallClear">Törlés</button></div><div id="searchRecallList"></div></div><div class="voiceField"><textarea form="lenaAskForm" id="draft" rows="2" placeholder="Szia! Miben segíthetek?" aria-label="Saját kérdés" aria-controls="searchRecall" autocomplete="off" autocorrect="on" spellcheck="true" autocapitalize="sentences"></textarea>
 <button id="mic" form="lenaAskForm" type="button" aria-label="Diktálás magyarul" aria-pressed="false" title="Diktálás magyarul" hidden>
 <svg viewBox="0 0 24 24" width="23" height="23" aria-hidden="true">
 <defs><linearGradient id="roseMic" x1="0" x2="1" y1="0" y2="0.85"><stop stop-color="#ffefe0"/><stop offset=".38" stop-color="#e7a58e"/><stop offset=".68" stop-color="#ffdac8"/><stop offset="1" stop-color="#c78072"/></linearGradient></defs>
@@ -1175,9 +1186,43 @@ function cleanReplyText(answer){
 function renderLilliStamp(d){
  const stamp=$('lilliStamp');
  const validated=d?.validation==='validated'&&d?.finalValidation===true;
- const researched=d?.validation==='researched';
- stamp.hidden=!(validated||researched);
- stamp.textContent=validated?'✓ Validated by Lilli':researched?'✓ Research by Lilli':'';
+ const labels={researched:d?.researchCacheHit?'✓ Research by Lilli · mentett':'✓ Research by Lilli',analysis:'✓ Analysis by Lilli',unavailable:'Lilli · nem elérhető',no_sources:'Lilli · nincs igazolt forrás',partial:'Lilli · részleges eredmény'};
+ const label=validated?'✓ Signed off by Lilli':labels[d?.validation]||'';
+ stamp.hidden=!label;
+ stamp.textContent=label;
+ stamp.classList.toggle('work-warning',['unavailable','no_sources','partial'].includes(d?.validation));
+}
+function workState(previous,event){
+ if(!event||typeof event!=='object')return previous;
+ if(event.phase==='start'&&typeof event.dual==='boolean'&&!previous)return {dual:event.dual,lilli:0,lena:0,status:event.dual?'working':'not_needed',phase:event.dual?'Lilli · kutatás és elemzés':'Léna · elemzés'};
+ if(!previous||previous.lena>0)return previous;
+ if(event.phase==='lilli_done'&&previous.dual&&previous.lilli===0&&['researched','analysis','cache','no_sources','unavailable'].includes(event.status)){
+  const labels={researched:'Lilli · kutatás kész',analysis:'Lilli · elemzés kész',cache:'Lilli · mentett kutatás',no_sources:'Lilli · nincs igazolt forrás',unavailable:'Lilli · sikertelen'};
+  return {...previous,lilli:50,status:event.status,phase:labels[event.status]};
+ }
+ if(event.phase==='lena_start'&&(!previous.dual||previous.lilli===50))return {...previous,phase:'Léna · válasz készítése'};
+ if(event.phase==='complete'&&(!previous.dual||previous.lilli===50))return {...previous,lena:previous.dual?50:100,phase:'Válasz elkészült'};
+ return previous;
+}
+function renderWorkProgress(search,event){
+ if(activeSearch!==search||search.controller.signal.aborted)return;
+ const next=workState(search.work,event);
+ if(!next)return;
+ search.work=next;
+ const track=$('answerProgress');track.classList.add('work-measured');
+ $('workLilli').style.width=next.lilli+'%';
+ $('workLilli').classList.toggle('work-warning',['unavailable','no_sources'].includes(next.status));
+ $('workLena').style.width=next.lena+'%';
+ $('workPercent').textContent=(next.lilli+next.lena)+'%';
+ $('workPhase').textContent=next.phase;
+ track.setAttribute('aria-label',next.phase+' · '+(next.lilli+next.lena)+'% · munkafázisok');
+}
+function resetWorkProgress(){
+ const track=$('answerProgress');track.classList.remove('work-measured');
+ track.setAttribute('aria-label','Feldolgozás folyamatban');
+ $('workLilli').style.width=$('workLena').style.width='0%';
+ $('workLilli').classList.remove('work-warning');
+ $('workPercent').textContent=$('workPhase').textContent='';
 }
 function sectionedReply(host,offers,subject){
  const nodes=[...host.children],groups=[];
@@ -1323,6 +1368,7 @@ async function receiveAsk(r,search,question){
    const parsed=streamFrames(buffer,done);buffer=parsed.rest;
    if(buffer.length>250000)throw Error('A válaszfolyam túl hosszú.');
    for(const event of parsed.events){
+    if(event.type==='progress')renderWorkProgress(search,event);
     if(event.type==='preview'&&typeof event.text==='string')showStreamPreview(search,question,event.text);
     if(event.type==='final'&&event.data&&typeof event.data==='object'){final=event.data;break}
    }
@@ -1360,7 +1406,7 @@ function recordSearchElapsed(search,showResult){
 function finishSearch(search){
  if(activeSearch!==search)return;
  stopSearchTimer(search);clearTimeout(search.notice);clearTimeout(search.timeout);
- endStreamPreview(search);activeSearch=null;busy=false;$('mic').disabled=false;
+ endStreamPreview(search);resetWorkProgress();activeSearch=null;busy=false;$('mic').disabled=false;
  draft.disabled=$('clear').disabled=false;syncSendButton();
 }
 function cancelSearch(reason='Keresés megszakítva. A kérdésed megmaradt.'){
@@ -1372,7 +1418,7 @@ form.onsubmit=async e=>{
  if(busy){if(e.submitter===btn)cancelSearch();return}
  const q=draft.value.trim();if(!q||!ready||recognizer)return;
  const search={controller:new AbortController(),notice:null,timeout:null,startedAt:performance.now(),timerFrame:null};
- activeSearch=search;busy=true;closeRecall();syncSendButton();startSearchTimer(search);
+ activeSearch=search;busy=true;resetWorkProgress();closeRecall();syncSendButton();startSearchTimer(search);
  unlockSound();if(mobileReply.matches)draft.blur();$('mic').disabled=true;
  draft.disabled=true;$('clear').disabled=true;msg('Kérdés fogadva…');
  search.notice=setTimeout(()=>{if(activeSearch===search)msg('A válasz még készül, összetett kérdésnél Lilli háttérelemzése is futhat…')},8000);
@@ -1395,6 +1441,7 @@ form.onsubmit=async e=>{
  if(!d.answer)throw Error(d.error||'Nem érkezett válasz.');
  }
  if(activeSearch!==search)return;
+ if(d.answer&&d.validation!=='partial')renderWorkProgress(search,{phase:'complete'});
  endStreamPreview(search,true);
  if(turns.length){const p=document.createElement('p');p.textContent='Léna · '+replySpeechText(turns.at(-1).answer);log.append(p)}
  const p=document.createElement('p');p.className='question';p.textContent=q;log.append(p);log.scrollTop=log.scrollHeight;
