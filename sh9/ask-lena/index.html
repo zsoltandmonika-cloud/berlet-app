@@ -453,6 +453,17 @@ body.lena-full-answer #answerProgress .answer-progress-track{background:var(--do
 body.lena-full-answer #liveSearchTimer{color:#21683f}
 #latest .reply-meta{display:flex;flex-direction:column;align-items:flex-end;gap:2px;min-width:0;text-align:right}
 #latest #searchElapsed{font-size:10px;line-height:1.35;color:var(--reply-accent);font-weight:550;font-variant-numeric:tabular-nums;white-space:nowrap}
+
+#latest .reply-heading .reply-signature{color:var(--reply-accent);opacity:1;text-shadow:none}
+#latest .reply-meta #lilliStamp{color:#21683f;font-weight:700}
+.classic-gallery{margin:12px 0 16px}
+#replyBody .classic-gallery-title{margin:0 0 9px}
+.classic-gallery-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.classic-photo-card{overflow:hidden;min-width:0;border:1px solid var(--reply-line);border-radius:12px;background:var(--reply-surface)}
+.classic-photo-card img{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover}
+#replyBody .classic-photo-card strong{display:block;padding:8px 9px 3px;font-size:12px}
+#replyBody .classic-photo-card small{display:block;padding:0 9px 8px;font-size:10px;overflow-wrap:anywhere}
+@media(max-width:480px){.classic-gallery-grid{grid-template-columns:1fr}}
 </style><header><a id="homeLink" href="../" aria-label="SHO kezdőlap"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 10 12 3 21 10V21H15V14H9V21H3Z"/></svg></a><strong>Ask Léna 2</strong><span id="mobileTitle" role="heading" aria-level="1"></span><select aria-label="Megjelenés"><option>Mónika</option><option>Zsolt Platinum Silver</option></select></header><main><section><div id="portraits"><img id="portrait"></div><h1 id=titleText></h1></section><section><h2>Beszélgetés</h2><small id="state" role="status">Kapcsolódás…</small><div id="recovery" hidden><a href="../../healthhub/guardian/" id="login" hidden>Family Guard · Bejelentkezés</a><a href="./">Újrapróbálás</a><a href="https://ask-lena-2-test.zsolt-monika.chatgpt.site/" target="_blank" rel="noopener noreferrer">Megnyitás külön</a></div><details id="settings" hidden><summary>API-kulcs beállítása</summary><small>A saját projektkulcsodat a privát szerver titkosítva tárolja. A kérdés és az előzmény az OpenAI-hoz kerül. A válasz API-egyenleget használ. A mentés nem indít fizetős kérést. A csík az itt mért, becsült felhasználás alapján rövidül. A borostyánszín alacsony keretet jelez.</small><input type="password" id="token" autocomplete="off" placeholder="Projektkulcs" aria-label="Projektkulcs" style="display:block;width:100%;margin:12px 0"><div class="row"><button id="save">Mentés</button><button id="remove">Kulcs törlése</button></div><small id="result" role="status"></small></details><article aria-label="Beszélgetési előzmények"></article><div id="composer"><div id="latest" role="region" aria-label="Léna válasza" tabindex="0" hidden><div id="currentQuestion"></div><div class="reply-heading"><strong class="reply-signature">✦ Léna</strong><div class="reply-meta"><span id="lilliStamp" hidden></span><span id="searchElapsed" hidden></span></div></div><div id="replyBody"></div></div><div class="row" id="answerActions"><button id="speak" hidden>Felolvasás</button><button id="answerSources" type="button" hidden>Források</button><button id="clear" hidden>Új beszélgetés</button></div><form id="lenaAskForm">
 <div id="persistentSearchDock"><div id="answerProgress" hidden role="status" aria-label="Feldolgozás folyamatban"><span class="answer-progress-track" aria-hidden="true"><i></i></span><span id="liveSearchTimer" aria-hidden="true">0,00 mp</span></div><div id="searchRecall" hidden role="region" aria-label="Helyi keresési előzmények"><div class="recall-header"><span id="searchRecallTitle">Legutóbbi keresések</span><button type="button" id="searchRecallClear">Törlés</button></div><div id="searchRecallList"></div></div><div class="voiceField"><textarea form="lenaAskForm" id="draft" rows="2" placeholder="Szia! Miben segíthetek?" aria-label="Saját kérdés" aria-controls="searchRecall" autocomplete="off" autocorrect="on" spellcheck="true" autocapitalize="sentences"></textarea>
 <button id="mic" form="lenaAskForm" type="button" aria-label="Diktálás magyarul" aria-pressed="false" title="Diktálás magyarul" hidden>
@@ -958,8 +969,8 @@ const publicPhotoSeeds=Object.freeze({
  'goulash':{query:'Hungarian goulash soup',match:/gulyasleves|bogracsgulyas|gulyas recept/}
 });
 const photoCache=new Map();
-let photoController=null;
-function cancelReplyPhoto(){photoController?.abort();photoController=null}
+let photoController=null,classicPhotoController=null;
+function cancelReplyPhoto(){photoController?.abort();photoController=null;classicPhotoController?.abort();classicPhotoController=null}
 function photoPlain(value){return typeof value==='string'?value.replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim():''}
 function safePhotoSubject(value){
  const t=String(value??'').trim();
@@ -1172,11 +1183,72 @@ function cleanReplyText(answer){
   .replace(/[ \t]*\[F\d+\]/g,'');
  return clean+appendix;
 }
+
+
+function classicVisualSubjects(e){
+ const ids=new Set(e.sources.map(x=>x.id)),seen=new Set();
+ return (Array.isArray(e.visualSubjects)?e.visualSubjects:[]).filter(v=>{
+  if(!v||typeof v.subject!=='string'||!safePhotoSubject(v.subject)||privatePhotoQuestion(v.subject)||typeof v.label!=='string'||!v.label.trim()||v.label.length>120||!ids.has(v.sourceId)||seen.has(v.subject))return false;
+  seen.add(v.subject);return true;
+ }).slice(0,12).map(v=>({subject:v.subject,label:v.label,sourceId:v.sourceId}));
+}
+function renderClassicGallery(host,d){
+ if(d.classicResearch!==true||!d.visualSubjects?.length)return;
+ const gallery=replyNode('div');gallery.className='classic-gallery';
+ const title=replyNode('h3','Panoráma képek');title.className='classic-gallery-title';
+ const items=replyNode('div');items.className='classic-gallery-grid';
+ gallery.append(title,items);const support=host.querySelector('.reply-support');
+ if(support)host.insertBefore(gallery,support);else host.append(gallery);
+ const controller=new AbortController();classicPhotoController=controller;
+ const current=()=>!controller.signal.aborted&&host.contains(gallery);
+ const jobs=d.visualSubjects.map(v=>{
+  const slot=replyNode('div');slot.className='classic-photo-card';
+  const label=replyNode('strong',v.label),status=replyNode('small','Illusztráció betöltése…');slot.append(label,status);items.append(slot);
+  const fail=()=>{if(current()){status.textContent='Ellenőrzött fotó nem elérhető.';slot.querySelector('img')?.remove()}};
+  return (async()=>{
+   try{
+    const photo=await findReplyPhoto(v.subject,controller.signal);
+    if(!current())return;if(!photo){fail();return}
+    const image=replyNode('img');image.alt=photo.label;image.width=photo.w;image.height=photo.h;image.loading='lazy';image.decoding='async';image.referrerPolicy='no-referrer';
+    const source=replyNode('a','Wikimedia Commons · '+photo.author),license=replyNode('a',photo.license);
+    source.href=photo.source;license.href=photo.lic;for(const a of [source,license]){a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer'}
+    image.onerror=fail;image.onload=()=>{if(current()){status.replaceChildren(source,document.createTextNode(' · '),license)}};
+    slot.insertBefore(image,label);image.src=photo.image;
+   }catch{fail()}
+  })()
+ });
+ Promise.allSettled(jobs).then(()=>{if(classicPhotoController===controller)classicPhotoController=null});
+}
+
+function classicQuestionKey(q){
+ return String(q||'').normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase('hu').trim().replace(/[?!.]+$/,'').trim().replace(/\s+/g,' ');
+}
+function classicResearchMatch(pack,q,now=Date.now()){
+ if(pack?.schema!=='sho-classic-research-v1'||!Array.isArray(pack.entries))return null;
+ const matches=pack.entries.filter(e=>e&&e.scope==='public'&&classicQuestionKey(e.question)===classicQuestionKey(q));
+ if(matches.length!==1||!classicQuestionKey(q))return null;
+ const e=matches[0],start=Date.parse(e.researchedAt),end=Date.parse(e.expiresAt);
+ if(!/^CRB-\d+-R\d+$/.test(e.id)||!/^LILLI-\d+-DONE$/.test(e.approval)||!Number.isFinite(start)||!Number.isFinite(end)||start>now||end<=now||end<=start||!['explorer','chef','luxury','icon','intelligence','medical','capital','justice','accounting'].includes(e.topic)||typeof e.answer!=='string'||!e.answer.trim()||!Array.isArray(e.sources)||!e.sources.length)return null;
+ const seen=new Set(),ids=new Set(),links=[];
+ for(const a of e.sources){
+  if(!a||!/^F\d+$/.test(a.id)||ids.has(a.id)||typeof a.title!=='string'||!a.title.trim()||/[\[\]\r\n]/.test(a.title)||typeof a.url!=='string'||!/^https:\/\/(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}(?:[/?#][^\s()<>\\\x00-\x1f\x7f]*)?$/i.test(a.url)||seen.has(a.url))return null;
+  seen.add(a.url);ids.add(a.id);links.push('- ['+a.title+']('+a.url+')');
+ }
+ return {answer:e.answer+'\n\n### Források\n'+links.join('\n'),topic:e.topic,classicResearch:true,researchId:e.id,researchedAt:e.researchedAt,visualSubjects:classicVisualSubjects(e)};
+}
+// Build-time public snapshot from the approved Bridge export. No new request on cache hit.
+const classicResearchSnapshot={"schema":"sho-classic-research-v1","entries":[{"id":"CRB-001-R1","scope":"public","approval":"LILLI-003-DONE","researchedAt":"2026-12-18T12:50:33Z","expiresAt":"2026-12-25T12:50:33Z","question":"Melyik Európa öt legszebb panorámavasútja?","topic":"explorer","answer":"### Léna ajánlása\nElső panorámavasutas utazásra a **Bernina Express** a legváltozatosabb választás. A Glacier Express egész napos alpesi élményt, a Flåm rövid, meredek hegyi utat, a Bergen-vonal norvég tájakat, a West Highland Line skót viaduktélményt kínál. A sorrend szubjektív.\n\n### Az öt útvonal összehasonlítása\n| Vasút | Útvonal | Kiemelkedő adat |\n|---|---|---|\n| Bernina Express | Chur–Tirano | 196 híd, 55 alagút |\n| Glacier Express | Zermatt–St. Moritz | kb. 8 óra, 291 híd, 91 alagút |\n| Flåm Railway | Flåm–Myrdal | 20,20 km, 866 m szintkülönbség, 20 alagút |\n| Bergen Railway | Oslo–Bergen | 6,5–7,5 óra |\n| West Highland Line | Fort William–Mallaig szakasz | Glenfinnan-viadukt: kb. 30 m a Finnan fölött |\n\n### Utazási élmény\n- Bernina: Landwasser-viadukt, Bernina-hágó, olasz völgy.\n- Glacier: egész napos alpesi panoráma.\n- Flåm: látványos hegyi szintkülönbség rövid úton.\n- Bergen: távoli norvég tájak két nagyváros között.\n- West Highland: Glenfinnan-viadukt és skót felföld.\n\n### Következő lépés\nA kiválasztott napra érdemes összevetni a Bernina panorámakocsit és a regionális vonatokat. Az aktuális ár és szabad hely nincs ellenőrizve. A fényképek külön, licencellenőrzéssel töltődnek be.\n\n### Kutatás állapota\nClassic kutatás, 2026. december 18. Lilli a Bernina és Flåm két eredeti forrását közvetlenül ellenőrizte; a többi adat a korábbi keresési kivonatokból származik. Ez mentett kutatási eredmény, nem új élő keresés.","sources":[{"id":"F1","title":"Rhaetian Railway – Bernina Express","url":"https://www.rhb.ch/en/panoramic-journeys/bernina-express/"},{"id":"F2","title":"RhB – Bernina Line tippek","url":"https://www.rhb.ch/en/news/tips-bernina-line/"},{"id":"F3","title":"Glacier Express – útvonal","url":"https://www.glacierexpress.ch/en/route"},{"id":"F4","title":"Glacier Express – bemutatkozás","url":"https://www.glacierexpress.ch/en"},{"id":"F5","title":"Norway’s best – Flåm Railway műszaki adatok","url":"https://www.norwaysbest.com/en/flam/flam-railway-technical-information"},{"id":"F6","title":"Norway’s best – Flåm Railway","url":"https://www.norwaysbest.com/en/things-to-do/the-flam-railway"},{"id":"F7","title":"Vy – Bergen Railway","url":"https://www.vy.no/en/train/routes/the-bergen-line"},{"id":"F8","title":"VisitScotland – vasúti utazások","url":"https://www.visitscotland.com/planning/travel-in-scotland/train/tours"},{"id":"F9","title":"National Trust for Scotland – Glenfinnan Viaduct","url":"https://www.nts.org.uk/visit/places/glenfinnan-monument/highlights/viaduct?lang=en_gb"}],"visualSubjects":[{"subject":"Landwasser Viaduct","label":"Bernina Express – Landwasser-viadukt","sourceId":"F1"},{"subject":"Oberalp Pass Glacier Express","label":"Glacier Express – Oberalp-hágó","sourceId":"F3"},{"subject":"Flam Railway Kjosfossen","label":"Flåm Railway – Kjosfossen","sourceId":"F6"},{"subject":"Bergen Railway Hardangervidda","label":"Bergen Railway – Hardangervidda","sourceId":"F7"},{"subject":"Glenfinnan Viaduct","label":"West Highland Line – Glenfinnan","sourceId":"F9"}]}]};
+async function loadClassicResearch(q,signal){
+ if(signal?.aborted)throw new DOMException('Megszakítva','AbortError');
+ return classicResearchMatch(classicResearchSnapshot,q);
+}
+
 function renderLilliStamp(d){
  const stamp=$('lilliStamp');
+ if(d?.classicResearch===true){stamp.hidden=false;stamp.textContent='✓ Classic Research · Lilli';stamp.title='Mentett, LILLI-003 által ellenőrzött kutatás; nem új élő keresés';return}
  const validated=d?.validation==='validated'&&d?.finalValidation===true;
  const researched=d?.validation==='researched';
- stamp.hidden=!(validated||researched);
+ stamp.removeAttribute('title');stamp.hidden=!(validated||researched);
  stamp.textContent=validated?'✓ Validated by Lilli':researched?'✓ Research by Lilli':'';
 }
 function sectionedReply(host,offers,subject){
@@ -1387,6 +1459,10 @@ form.onsubmit=async e=>{
  if(intro)d={answer:introParts.join('\n\n'),topic:'luxury'};
  else if(plan){msg('Személyes adatok lekérése…');d=await familyAnswer(plan)}
  else{
+ msg('Mentett Classic kutatás ellenőrzése…');
+ d=await loadClassicResearch(q,search.controller.signal);
+ if(activeSearch!==search)return;
+ if(!d){
  msg('Léna elemzi a kérdésedet…');
  const r=await request('/ask',{signal:search.controller.signal,method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({stream:true,question:q+'\n\n[Asszisztensi válaszadási irányelvek]\n'+expertInstruction(selectedTopic),history:turns.filter(t=>!t.plan&&!t.intro).slice(-6).map(t=>[t.question.slice(0,2500),t.answer.slice(0,5000)])})});
  d=await receiveAsk(r,search,q);
@@ -1394,14 +1470,15 @@ form.onsubmit=async e=>{
  if(typeof d.ready==='boolean'||d.login)status(d);else if(d.answer)usage(d);
  if(!d.answer)throw Error(d.error||'Nem érkezett válasz.');
  }
+ }
  if(activeSearch!==search)return;
  endStreamPreview(search,true);
  if(turns.length){const p=document.createElement('p');p.textContent='Léna · '+replySpeechText(turns.at(-1).answer);log.append(p)}
  const p=document.createElement('p');p.className='question';p.textContent=q;log.append(p);log.scrollTop=log.scrollHeight;
- const responseTopic=(intro||plan)?d.topic:(directTopic||(['accounting','justice'].includes(selectedTopic)?selectedTopic:d.topic)||'luxury');
+ const responseTopic=(intro||plan||d.classicResearch)?d.topic:(directTopic||(['accounting','justice'].includes(selectedTopic)?selectedTopic:d.topic)||'luxury');
  if(!intro&&typeof d.answer==='string'&&d.answer.trim())rememberRecall(q,!!plan);
  turns.push({intro,plan,question:q,answer:d.answer,topic:responseTopic});show(responseTopic);
- $('currentQuestion').textContent=q;$('latest').hidden=$('clear').hidden=false;const host=$('replyBody');host.classList.toggle('intro-response',!!intro);if(intro){cancelReplyPhoto();renderIntroduction(host)}else {renderRichReply(host,cleanReplyText(d.answer),plan?'':q,responseTopic);sectionedReply(host,d.productOffers,d.productSubject)}renderLilliStamp(d);if(intro)$('answerSources').hidden=true;$('latest').scrollTop=0;
+ $('currentQuestion').textContent=q;$('latest').hidden=$('clear').hidden=false;const host=$('replyBody');host.classList.toggle('intro-response',!!intro);if(intro){cancelReplyPhoto();renderIntroduction(host)}else {renderRichReply(host,cleanReplyText(d.answer),plan?'':q,responseTopic);sectionedReply(host,d.productOffers,d.productSubject);if(d.classicResearch)renderClassicGallery(host,d)}renderLilliStamp(d);if(intro)$('answerSources').hidden=true;$('latest').scrollTop=0;
  $('speak').hidden=!window.speechSynthesis;draft.value='';refresh();showReply();recordSearchElapsed(search,!intro);answerCue();msg(edited?'Az átadást korábban szerkesztetted. A friss választ kézzel adhatod hozzá.':'');
  }catch(err){if(activeSearch===search)msg((err.message||'Nem sikerült a keresés.')+' A kérdésed megmaradt.')}
  finally{finishSearch(search)}

@@ -1,0 +1,89 @@
+{
+  "schema": "sho-classic-research-v1",
+  "entries": [
+    {
+      "id": "CRB-001-R1",
+      "scope": "public",
+      "approval": "LILLI-003-DONE",
+      "researchedAt": "2026-12-18T12:50:33Z",
+      "expiresAt": "2026-12-25T12:50:33Z",
+      "question": "Melyik Európa öt legszebb panorámavasútja?",
+      "topic": "explorer",
+      "answer": "### Léna ajánlása\nElső panorámavasutas utazásra a **Bernina Express** a legváltozatosabb választás. A Glacier Express egész napos alpesi élményt, a Flåm rövid, meredek hegyi utat, a Bergen-vonal norvég tájakat, a West Highland Line skót viaduktélményt kínál. A sorrend szubjektív.\n\n### Az öt útvonal összehasonlítása\n| Vasút | Útvonal | Kiemelkedő adat |\n|---|---|---|\n| Bernina Express | Chur–Tirano | 196 híd, 55 alagút |\n| Glacier Express | Zermatt–St. Moritz | kb. 8 óra, 291 híd, 91 alagút |\n| Flåm Railway | Flåm–Myrdal | 20,20 km, 866 m szintkülönbség, 20 alagút |\n| Bergen Railway | Oslo–Bergen | 6,5–7,5 óra |\n| West Highland Line | Fort William–Mallaig szakasz | Glenfinnan-viadukt: kb. 30 m a Finnan fölött |\n\n### Utazási élmény\n- Bernina: Landwasser-viadukt, Bernina-hágó, olasz völgy.\n- Glacier: egész napos alpesi panoráma.\n- Flåm: látványos hegyi szintkülönbség rövid úton.\n- Bergen: távoli norvég tájak két nagyváros között.\n- West Highland: Glenfinnan-viadukt és skót felföld.\n\n### Következő lépés\nA kiválasztott napra érdemes összevetni a Bernina panorámakocsit és a regionális vonatokat. Az aktuális ár és szabad hely nincs ellenőrizve. A fényképek külön, licencellenőrzéssel töltődnek be.\n\n### Kutatás állapota\nClassic kutatás, 2026. december 18. Lilli a Bernina és Flåm két eredeti forrását közvetlenül ellenőrizte; a többi adat a korábbi keresési kivonatokból származik. Ez mentett kutatási eredmény, nem új élő keresés.",
+      "sources": [
+        {
+          "id": "F1",
+          "title": "Rhaetian Railway – Bernina Express",
+          "url": "https://www.rhb.ch/en/panoramic-journeys/bernina-express/"
+        },
+        {
+          "id": "F2",
+          "title": "RhB – Bernina Line tippek",
+          "url": "https://www.rhb.ch/en/news/tips-bernina-line/"
+        },
+        {
+          "id": "F3",
+          "title": "Glacier Express – útvonal",
+          "url": "https://www.glacierexpress.ch/en/route"
+        },
+        {
+          "id": "F4",
+          "title": "Glacier Express – bemutatkozás",
+          "url": "https://www.glacierexpress.ch/en"
+        },
+        {
+          "id": "F5",
+          "title": "Norway’s best – Flåm Railway műszaki adatok",
+          "url": "https://www.norwaysbest.com/en/flam/flam-railway-technical-information"
+        },
+        {
+          "id": "F6",
+          "title": "Norway’s best – Flåm Railway",
+          "url": "https://www.norwaysbest.com/en/things-to-do/the-flam-railway"
+        },
+        {
+          "id": "F7",
+          "title": "Vy – Bergen Railway",
+          "url": "https://www.vy.no/en/train/routes/the-bergen-line"
+        },
+        {
+          "id": "F8",
+          "title": "VisitScotland – vasúti utazások",
+          "url": "https://www.visitscotland.com/planning/travel-in-scotland/train/tours"
+        },
+        {
+          "id": "F9",
+          "title": "National Trust for Scotland – Glenfinnan Viaduct",
+          "url": "https://www.nts.org.uk/visit/places/glenfinnan-monument/highlights/viaduct?lang=en_gb"
+        }
+      ],
+      "visualSubjects": [
+        {
+          "subject": "Landwasser Viaduct",
+          "label": "Bernina Express – Landwasser-viadukt",
+          "sourceId": "F1"
+        },
+        {
+          "subject": "Oberalp Pass Glacier Express",
+          "label": "Glacier Express – Oberalp-hágó",
+          "sourceId": "F3"
+        },
+        {
+          "subject": "Flam Railway Kjosfossen",
+          "label": "Flåm Railway – Kjosfossen",
+          "sourceId": "F6"
+        },
+        {
+          "subject": "Bergen Railway Hardangervidda",
+          "label": "Bergen Railway – Hardangervidda",
+          "sourceId": "F7"
+        },
+        {
+          "subject": "Glenfinnan Viaduct",
+          "label": "West Highland Line – Glenfinnan",
+          "sourceId": "F9"
+        }
+      ]
+    }
+  ]
+}
