@@ -5,6 +5,8 @@ on:
     paths:
       - 'qa/ask-lena-plan-b-v12/lab.html'
       - 'qa/ask-lena-plan-b-v12/lab-browser-test.cjs'
+      - 'qa/ask-lena-plan-b-v12/live-lab.html'
+      - 'qa/ask-lena-plan-b-v12/live-lab-browser-test.cjs'
       - '.github/workflows/ask-lena-lab-qa.yml'
 permissions:
   contents: read
@@ -17,7 +19,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p qa/ask-lena-plan-b-v12
-          for name in lab.html lab-browser-test.cjs; do
+          for name in lab.html lab-browser-test.cjs live-lab.html live-lab-browser-test.cjs; do
             curl --fail --silent --show-error --location "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${GITHUB_SHA}/qa/ask-lena-plan-b-v12/$name" -o "qa/ask-lena-plan-b-v12/$name"
           done
       - name: Install pinned test dependency
@@ -25,4 +27,6 @@ jobs:
           npm install --no-save --ignore-scripts playwright@1.51.1
           npx playwright install chromium
       - name: Run real browser checks with synthetic API responses
-        run: node qa/ask-lena-plan-b-v12/lab-browser-test.cjs
+        run: |
+          node qa/ask-lena-plan-b-v12/lab-browser-test.cjs
+          node qa/ask-lena-plan-b-v12/live-lab-browser-test.cjs
