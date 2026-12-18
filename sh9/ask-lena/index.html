@@ -1255,7 +1255,7 @@ function sourceLinksForDisplay(text){
  for(const line of appendix.split('\n')){
   if(/^\s*(?:\x60{3}|~{3})/.test(line)){fenced=!fenced;continue}
   if(fenced)continue;
-  for(const m of line.matchAll(/\[(?:F|Forrás[ \t]+)(\d{1,4})\]\((https?:\/\/[^\s)]+)\)/giu)){
+  for(const m of line.matchAll(/\[(?:F|Forrás[ \t]+)(\d{1,4})(?::[^\]\r\n]*)?\]\((https?:\/\/[^\s)]+)\)/giu)){
    const id=m[1],url=m[2];
    if(links.has(id)&&links.get(id)!==url)conflicts.add(id);
    else links.set(id,url);
@@ -1364,13 +1364,13 @@ function sectionedReply(host,offers,subject){
  const isVerdict=t=>/^(?:lena velemenye|velemeny|osszefoglalo|rovid valasz|lenyeg|ertekeles|verdict)\b/.test(label(t));
  const substantive=n=>n.nodeType===1&&!['HR'].includes(n.tagName)&&(n.textContent.trim()||n.querySelector('img,table,.reply-chart,.reply-kpis,.reply-photo-pending'));
  // Preserve the actual answer, including a leading title when the model emits one.
- const leading=groups.findIndex(g=>g.nodes.some(n=>substantive(n)&&!n.matches('.reply-photo,.reply-photo-pending')));
+ const leading=groups.findIndex(g=>!isSource(g.title)&&(!g.title||isVerdict(g.title))&&g.nodes.some(n=>substantive(n)&&!n.matches('.reply-photo,.reply-photo-pending')));
  const first=leading>=0?groups.splice(leading,1)[0]:null;
  const verdict=replyNode('div');verdict.className='reply-verdict';
  const vl=replyNode('h4','✦ A lényeg');vl.className='verdict-label';verdict.append(vl);
  if(first){
   if(first.title&&!isVerdict(first.title)&&first.heading)verdict.append(first.heading);
-  for(const n of first.nodes){if(n.matches('.reply-photo,.reply-photo-pending'))groups.unshift({title:'Képek',nodes:[n]});else verdict.append(n)}
+  for(const n of first.nodes)verdict.append(n);
  }
  const sectionRoot=replyNode('div');sectionRoot.className='reply-support';
  function section(title,content,isSources=false){
