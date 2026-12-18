@@ -53,8 +53,14 @@ body #usage.low,body.silver #usage.low{color:#ffc16d;background:#c87b284a;animat
  main:focus-within{padding-top:65px}#draft{scroll-margin:80px 0}
 }
 header select{field-sizing:content} body:not(.silver) header select{width:7.5em}.voiceField{display:grid;position:relative;min-width:0}
-.voiceField:has(#mic:not([hidden])) #draft{padding-right:52px}
-.voiceField #mic{position:absolute;top:50%;right:2px;transform:translateY(-50%);width:44px;height:44px;min-height:44px;padding:0;border:0;background:transparent;color:#efb6a5}
+.voiceField:has(#mic:not([hidden])) #draft{padding-right:96px}
+.voiceField #mic{position:absolute;top:50%;right:46px;transform:translateY(-50%);width:42px;height:42px;min-height:42px;padding:0;border:0;background:transparent;color:#efb6a5}
+.voiceField #ask{position:absolute;top:50%;right:3px;transform:translateY(-50%);display:grid;place-items:center;width:40px;height:40px;min-height:40px;padding:0;border:1px solid #f1c4b5;border-radius:50%;background:linear-gradient(145deg,#f8d8ca,#d58e83);color:#4b2529;box-shadow:0 2px 9px #e6a18b44;transition:opacity .18s ease,filter .18s ease,box-shadow .18s ease}
+.voiceField #ask.has-text{box-shadow:0 0 0 1px #ffe0d3,0 0 13px #e7a58e88}
+.voiceField #ask:disabled{opacity:.38;filter:saturate(.55);box-shadow:none}
+.voiceField #ask[aria-busy=true] svg{animation:askSendPulse 1s ease-in-out infinite}
+@keyframes askSendPulse{50%{opacity:.35;transform:translateY(-2px)}}
+@media(prefers-reduced-motion:reduce){.voiceField #ask{transition:none}.voiceField #ask[aria-busy=true] svg{animation:none}}
 #mic svg{display:block;margin:auto;filter:drop-shadow(0 1px 5px #ef9e7955)}
 #mic[aria-pressed=true] svg{filter:drop-shadow(0 0 6px #ffc39c)}
 #mic[aria-pressed=true]::before{content:"";position:absolute;inset:5px;border-radius:50%;box-shadow:0 0 8px #f4a18377;border:1px solid #ffcbb5;background:#eb9a7a26}
@@ -119,7 +125,8 @@ body:not(.silver) #roseMic stop:nth-child(even) {stop-color:var(--ql-primary)}
 <defs><linearGradient id="roseMic" x1="0" x2="1" y1="0" y2="0.85"><stop stop-color="#ffefe0"/><stop offset=".38" stop-color="#e7a58e"/><stop offset=".68" stop-color="#ffdac8"/><stop offset="1" stop-color="#c78072"/></linearGradient></defs>
 <rect x="8" y="1.5" width="8" height="13" rx="4" fill="url(#roseMic)"/>
 <path d="M5 10.5a7 7 0 0 0 14 0M12 18v4M8.8 22h6.4" stroke="url(#roseMic)" stroke-width="1.8" fill="none" stroke-linecap="round"/>
-<path d="M8.3 6h2.3m-2.3 3h2.3M16 6h-2.4M16 9h-2.4" stroke="#743f3c" opacity=".65" stroke-width=".9"/></svg></button></div><div class="row"><button id="ask" disabled>Kérdezd Lénát</button></div><div class="row"><button id="lenaDemoIntro" class="intro-all-in-one" type="button" aria-haspopup="dialog">Léna 2 Intro</button></div></form><small id="msg" role="status"></small><a id="go" target="_blank" rel="noopener noreferrer">Folytatás Lénával ↗</a>
+<path d="M8.3 6h2.3m-2.3 3h2.3M16 6h-2.4M16 9h-2.4" stroke="#743f3c" opacity=".65" stroke-width=".9"/></svg></button><button id="ask" type="submit" disabled aria-label="Kérdezd Lénát" title="Kérdezd Lénát">
+<svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6.5 10.5 12 5l5.5 5.5"/></svg></button></div><div class="row"><button id="lenaDemoIntro" class="intro-all-in-one" type="button" aria-haspopup="dialog">Léna 2 Intro</button></div></form><small id="msg" role="status"></small><a id="go" target="_blank" rel="noopener noreferrer">Folytatás Lénával ↗</a>
 <small id="note" role="status">Az összefoglalót a vágólapra másolom. A megnyíló ChatGPT-projektben illeszd be, majd indítsd el a hangmódot.</small>
 <details id="panel"><summary>Átadás ellenőrzése és szerkesztése</summary><textarea id="brief" rows="6" aria-label="Átadás"></textarea><button type="button" id="copy">Másolás</button></details><div class="row demoRow"><button id="lenaDemo" type="button" aria-haspopup="dialog">Léna 2 Demo – Short Version</button><button id="lenaDemoLong" type="button" aria-haspopup="dialog">Léna 2 Demo – Long Version</button></div></div></section></main><div id="usage" hidden role="meter" aria-label="Becsült fennmaradó keret" aria-valuemin="0" aria-valuemax="100"><i></i></div><script src="../../healthhub/central-vault/config.js?v=972-family-publishable"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.2/dist/umd/supabase.min.js"></script><script>const pics={};const rules={accounting:/\bafa\b|konyvel|szamvitel|kontir|adozas|adobevallas|adokotelez|adoalap|fokonyv|merleg|eredmenykimutatas|idoszaki zaras|evvegi zaras|beszamolo|ertekcsokken|elhatárol|elhatarol|devizas szaml|arfolyamkulonb|forditott ado|ingatlan.*szamvit|\btao\b|\bhipa\b|\bifrs\b|\bnav\b|szamlatukor/,fitness:/kaloria|edzes|feherje|fitnes|tapanyag/,medical:/orvos|beteg|tunet|laz|gyogyszer/,explorer:/utaz|kirandul|nyaral|uti cel|latnival|repulo/,justice:/jog|szerzodes|ugyved|behajtas|koveteles|fizetesi felszol|fizetesi meghagy|elmaradt fizetes|elmaradt ber|elmaradt munkaber|ki nem fizet|nem fizet|fizetes elmarad|tartozas|kesedelmi kamat|munkaber|felmondas|karig[ée]ny/,guard:/vedelem|biztonsag|orzes/,capital:/penzugy|befektet|reszveny|tozsde/,intelligence:/felderit|hirszerez|hirszerz|informacioelemz/,icon:/stilus|divat|oltoz/,chef:/fozz|fozes|recept|kolbasz|csili|vacsora/,luxury:/luxus|premium|exkluziv/};let current='luxury';const label=k=>k==='accounting'?'Accounting Expert':k==='fitness'?'Health-Fitness':k==='justice'?'Justice, Legal Adviser':k[0].toUpperCase()+k.slice(1);let sequence=0;
 // Seasonal visual only; keep original Luxury portrait and topic state intact.
@@ -194,10 +201,16 @@ function refresh(){
 brief.oninput=()=>{edited=true;$('note').textContent='A szerkesztett szöveget másolom. Új kérdés esetén kézzel frissítsd az átadást.'};
 draft.oninput=()=>{
  const q=draft.value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
- show(detectTopic(q)||turns.at(-1)?.topic||'luxury');refresh()
+ show(detectTopic(q)||turns.at(-1)?.topic||'luxury');refresh();syncSendButton()
 };
 const msg=t=>$('msg').textContent=t;
 let ready=false;
+function syncSendButton(){
+ const canSend=ready&&!busy&&!recognizer&&!!draft.value.trim();
+ btn.disabled=!canSend;
+ btn.classList.toggle('has-text',canSend);
+ btn.setAttribute('aria-busy',String(busy));
+}
 function usage(d){
  const meter=$('usage');
  meter.hidden=!d.ready||!Number.isFinite(d.spent);
@@ -211,11 +224,11 @@ function usage(d){
 function status(d){
  usage(d);
  $('state').hidden=false;
- if(d.ready===undefined){ready=false;$('recovery').hidden=false;$('login').hidden=!d.login;$('state').textContent=d.error||'A szerver nem elérhető.';btn.disabled=true;return}
+ if(d.ready===undefined){ready=false;$('recovery').hidden=false;$('login').hidden=!d.login;$('state').textContent=d.error||'A szerver nem elérhető.';syncSendButton();return}
  $('settings').hidden=false;$('settings').open=!d.ready;$('remove').hidden=!d.ready;
  ready=!!d.ready;
  $('state').hidden=ready;$('state').textContent=ready?'':'Első használat · add meg a projektkulcsot';
- btn.disabled=!ready||busy
+ syncSendButton()
 }
 async function setup(remove){
  if(remove&&!confirm('Törlöd a kulcsot erről a szerverről?'))return;
@@ -382,7 +395,7 @@ function renderIntroduction(host){
 form.onsubmit=async e=>{
  e.preventDefault();const q=draft.value.trim();if(!q||busy||!ready||recognizer)return;
  unlockSound();if(mobileReply.matches)draft.blur();$('mic').disabled=true;
- busy=true;btn.disabled=draft.disabled=true;$('clear').disabled=true;msg('Léna válaszol…');
+ busy=true;syncSendButton();draft.disabled=true;$('clear').disabled=true;msg('Léna válaszol…');
  window.speechSynthesis?.cancel();
  try{
  const intro=wantsIntroduction(q);
@@ -403,7 +416,7 @@ form.onsubmit=async e=>{
  $('currentQuestion').textContent=q;$('latest').hidden=$('clear').hidden=false;const host=$('latest').querySelector('span');if(intro)renderIntroduction(host);else host.textContent=d.answer;$('latest').scrollTop=0;
  $('speak').hidden=!window.speechSynthesis;draft.value='';refresh();showReply();answerCue();msg(edited?'Az átadást korábban szerkesztetted. A friss választ kézzel adhatod hozzá.':'');
  }catch(err){msg(err.message+' A kérdésed megmaradt.')}
- finally{busy=false;$('mic').disabled=false;btn.disabled=!ready;draft.disabled=$('clear').disabled=false}
+ finally{busy=false;$('mic').disabled=false;draft.disabled=$('clear').disabled=false;syncSendButton()}
 };
 draft.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();form.requestSubmit()}};
 $('clear').onclick=()=>{window.speechSynthesis?.cancel();turns.length=0;log.replaceChildren();edited=false;draft.value='';refresh();show('luxury');$('latest').hidden=$('speak').hidden=$('clear').hidden=true;$('currentQuestion').textContent='';msg('');if(mobileReply.matches)window.scrollTo(0,0)};
@@ -420,7 +433,7 @@ mic.onclick=()=>{
  if(recognizer){try{recognizer.stop()}catch{}return}
  unlockSound();window.speechSynthesis?.cancel();
  const initial=draft.value.trim();
- const finish=()=>{recognizer=null;draft.readOnly=false;mic.setAttribute('aria-pressed','false');mic.setAttribute('aria-label','Diktálás magyarul');btn.disabled=!ready||busy;$('clear').disabled=false};
+ const finish=()=>{recognizer=null;draft.readOnly=false;mic.setAttribute('aria-pressed','false');mic.setAttribute('aria-label','Diktálás magyarul');syncSendButton();$('clear').disabled=false};
  try{
  const m=new Speech();recognizer=m;m.lang='hu-HU';m.continuous=false;m.interimResults=false;
  let spoken='',failed=false;
@@ -445,7 +458,7 @@ mic.onclick=()=>{
   form.requestSubmit(btn);
  };
  draft.readOnly=true;
- m.start();mic.setAttribute('aria-pressed','true');mic.setAttribute('aria-label','Diktálás leállítása');btn.disabled=$('clear').disabled=true;msg('Hallgatlak…');
+ m.start();mic.setAttribute('aria-pressed','true');mic.setAttribute('aria-label','Diktálás leállítása');syncSendButton();$('clear').disabled=true;msg('Hallgatlak…');
  }catch{finish();msg('A diktálás nem elérhető.')}
 };
 async function transfer(e){
