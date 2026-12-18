@@ -1,0 +1,88 @@
+name: Ask Lena frozen candidate QA
+on:
+  push:
+    branches:
+      - qa/ask-lena-plan-b-v12
+    paths:
+      - .github/workflows/ask-lena-frozen-qa.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  full-frontend:
+    if: github.ref == 'refs/heads/qa/ask-lena-plan-b-v12'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify frozen HTML blob
+        run: test "$(git hash-object sh9/ask-lena/index.html)" = d8573da0845303f2f4f7efee635ab932fa9bdb92
+      - name: Install pinned browser driver
+        run: npm install --prefix "$RUNNER_TEMP/sho-qa" --no-audit --no-fund --save-exact playwright-core@1.56.1
+      - name: Test full HTML with isolated synthetic backend and network allowlist
+        shell: bash
+        run: |
+          export NODE_PATH="$RUNNER_TEMP/sho-qa/node_modules"
+          export CHROME_BIN="$(command -v google-chrome || command -v chromium)"
+          node <<'SHO_QA_NODE'
+          const { chromium }=require('playwright-core');
+          const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');
+          const root=process.cwd();
+          const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.svg':'image/svg+xml'};
+          const server=http.createServer((req,res)=>{
+           const file=path.resolve(root,'.'+new URL(req.url,'http://127.0.0.1').pathname.replace(/\/$/,'/index.html'));
+           if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404);res.end();return}
+           res.setHeader('content-type',types[path.extname(file)]||'application/octet-stream');fs.createReadStream(file).pipe(res);
+          });
+          const names=['Bernina Express','Glacier Express','Flåm Railway','Bergen Railway','West Highland Line'];
+          const question='Melyik Európa öt legszebb panorámavasútja?';
+          const fixture='Szintetikus tesztválasz, nem utazási ajánlat.\n\n'+names.map((n,i)=>'## '+n+'\n\n[[photo-search:'+n+']]\n\n**Útvonal:** próba A–B. **Jegyár:** minta, nem valós ár. [Forrás '+(i+1)+'](https://example.org/rail/'+i+')\n\n[Videó](https://www.youtube.com/watch?v=abcdefghijk) · [Térkép](https://www.openstreetmap.org/way/1)').join('\n\n')+'\n\n### 🔎 Felhasznált források\n'+names.map((n,i)=>'- [Forrás '+(i+1)+': '+n+'](https://example.org/rail/'+i+')').join('\n');
+          const payload={ready:true,spent:0,topic:'explorer',answer:fixture,validation:'researched',sourceCount:5};
+          const events=[{type:'start'},{type:'progress',phase:'start',dual:true},{type:'progress',phase:'lilli_done',status:'researched'},{type:'progress',phase:'lena_start'},{type:'final',data:payload}];
+          const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+afo8AAAAASUVORK5CYII=','base64');
+          const config='window.HH_CENTRAL_VAULT={supabaseUrl:"https://vhsrupphzcjkdrusonzh.supabase.co",publishableKey:"fixture-only"};';
+          const auth='window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:{access_token:"fixture-only"}}})}})};';
+          (async()=>{
+           await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+           const origin='http://127.0.0.1:'+server.address().port;
+           const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
+           try{
+           for(const profile of ['z','m']){
+            const context=await browser.newContext({viewport:{width:412,height:915},deviceScaleFactor:1,isMobile:true,hasTouch:true,serviceWorkers:'block'});
+            const page=await context.newPage();const errors=[];const calls=[];page.on('pageerror',e=>errors.push(e.message));
+            await context.route('**/*',async route=>{
+             const u=new URL(route.request().url());
+             if(u.pathname.endsWith('/central-vault/config.js'))return route.fulfill({contentType:'text/javascript',body:config});
+             if(u.hostname==='cdn.jsdelivr.net'&&u.pathname.includes('supabase'))return route.fulfill({contentType:'text/javascript',body:auth});
+             if(u.hostname==='vhsrupphzcjkdrusonzh.supabase.co'&&u.pathname==='/functions/v1/sho-lena2'){
+              const body=route.request().postDataJSON();calls.push(body.action);
+              if(body.action==='ask')return route.fulfill({contentType:'text/event-stream; charset=utf-8',headers:{'access-control-allow-origin':'*'},body:events.map(e=>'data: '+JSON.stringify(e)+'\n\n').join('')});
+              return route.fulfill({json:{ready:true,spent:0,pics:{}}});
+             }
+             if(u.hostname==='commons.wikimedia.org'){
+              const title=u.searchParams.get('titles')?.split('|')[0];
+              const pages=title?[{title,imageinfo:[{mime:'image/png',thumbwidth:640,thumbheight:480,thumburl:'https://upload.wikimedia.org/fixture.png',descriptionurl:'https://commons.wikimedia.org/wiki/'+encodeURIComponent(title),extmetadata:{Artist:{value:'Fixture'},LicenseShortName:{value:'CC BY 4.0'},LicenseUrl:{value:'https://creativecommons.org/licenses/by/4.0/'}}}]}]:[];
+              return route.fulfill({json:{query:{pages}}});
+             }
+             if(u.hostname==='upload.wikimedia.org')return route.fulfill({contentType:'image/png',body:png});
+             if(u.origin===origin)return route.continue();
+             return route.abort();
+            });
+            await page.goto(origin+'/sh9/ask-lena/index.html#'+profile,{waitUntil:'domcontentloaded'});
+            await page.locator('#draft').fill(question);
+            await page.waitForFunction(()=>!document.getElementById('ask').disabled);
+            await page.locator('#ask').click();
+            await page.waitForFunction(()=>document.getElementById('workPercent').textContent==='100%',{},{timeout:20000});
+            await page.waitForFunction(()=>document.querySelectorAll('#replyBody figure.reply-photo').length===5,{},{timeout:20000});
+            const result=await page.evaluate(()=>{
+             const sections=[...document.querySelectorAll('#replyBody section.reply-section')].filter(s=>s.id!=='replySourceSection');
+             return {cards:sections.length,complete:sections.every(s=>s.querySelector('figure.reply-photo')&&s.querySelector('a.reply-source-link')&&s.querySelector('a.reply-video-link')&&s.querySelector('a.reply-map-link')&&s.textContent.includes('Jegyár')),progress:document.getElementById('workPercent').textContent,source:!document.getElementById('answerSources').hidden,overflow:document.documentElement.scrollWidth>innerWidth+2,timer:document.getElementById('searchElapsed').textContent,theme:document.body.classList.contains('silver')};
+            });
+            assert.equal(result.cards,5);assert.equal(result.complete,true);assert.equal(result.progress,'100%');assert.equal(result.source,true);assert.equal(result.overflow,false);assert.equal(result.theme,profile==='z');assert.match(result.timer,/mp/);assert.equal(calls.filter(x=>x==='ask').length,1);assert.deepEqual(errors,[]);
+            console.log(profile+' PASS: '+JSON.stringify(result));await context.close();
+           }
+           }finally{await browser.close();server.close()}
+          })().catch(e=>{console.error(e);server.close();process.exitCode=1;});
+          SHO_QA_NODE
