@@ -18,9 +18,13 @@ const path=require('node:path');
  page.on('requestfailed',r=>failures.push({host:new URL(r.url()).hostname,reason:r.failure()?.errorText}));
  try{
   await page.goto(pathToFileURL(path.resolve('qa/ask-lena-plan-b-v12/lab-photos.html')).href+'?case=no-markers#z');
-  await page.waitForFunction(()=>!document.getElementById('ask').disabled);
+  await page.locator('#ask:not([disabled])').waitFor({state:'visible',timeout:10000});
   await page.locator('#ask').click();
-  await page.waitForFunction(()=>document.querySelectorAll('#replyBody .reply-photo-pending').length===0&&document.querySelectorAll('#replyBody .reply-photo,#replyBody .reply-photo-fallback').length===5,{},{timeout:20000});
+  const deadline=Date.now()+20000;
+  while(Date.now()<deadline){
+   if(await page.locator('#replyBody .reply-photo-pending').count()===0&&await page.locator('#replyBody .reply-photo,#replyBody .reply-photo-fallback').count()===5)break;
+   await new Promise(resolve=>setTimeout(resolve,200));
+  }
   const figures=page.locator('#replyBody figure.reply-photo');
   const n=await figures.count();
   if(n!==5)console.log('FAILED CARDS '+JSON.stringify(await page.locator('#replyBody .reply-photo-fallback').allTextContents()));
