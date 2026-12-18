@@ -1,0 +1,33 @@
+name: Ask Lena LAB live smoke (no paid calls)
+on:
+  push:
+    branches: [qa/ask-lena-plan-b-v12]
+    paths: ['.github/workflows/ask-lena-lab-live-smoke.yml']
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Confirm published LAB and required assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE=https://zsoltandmonika-cloud.github.io/berlet-app
+          curl --fail --silent --show-error --location --max-time 25 "$BASE/sh9/ask-lena-lab/" -o /tmp/lab.html
+          grep -Fq "Ask Léna LAB" /tmp/lab.html
+          grep -Fq "/functions/v1/sho-lena2-lab" /tmp/lab.html
+          echo "PASS: public LAB serves distinct backend route"
+          for file in sh9/shared/golden-taskbar-family-reference-v1.css healthhub/central-vault/config.js; do
+            curl --fail --silent --show-error --location --max-time 15 "$BASE/$file" -o /dev/null
+            echo "PASS asset: $file"
+          done
+      - name: Anonymous request must be refused without consuming pilot
+        shell: bash
+        run: |
+          set -euo pipefail
+          STATUS=$(curl --silent --show-error --max-time 20 -o /dev/null -w '%{http_code}' -X POST 'https://vhsrupphzcjkdrusonzh.supabase.co/functions/v1/sho-lena2-lab' -H 'Origin: https://zsoltandmonika-cloud.github.io' -H 'Content-Type: application/json' --data '{"action":"status","profile":"z"}')
+          echo "Anonymous status HTTP $STATUS"
+          test "$STATUS" = 401 || test "$STATUS" = 403
+          echo "PASS: unauthorized caller denied"
