@@ -83,5 +83,30 @@
     "activation": "route-local",
     "escape": "/berlet-app/healthhub/guardian/?shoFamilyTheme=original",
     "validation": "runtime and device acceptance pending"
+  },
+  "compactControlTypography": {
+    "status": "user-approved",
+    "approvedDate": "2026-12-18",
+    "reference": "sh9/ask-lena/index.html",
+    "visualBaseline": "The two lower Short Version and Long Version tiles in Ask Lena 2",
+    "fontSizeCss": "clamp(11px, 3vw, 13px)",
+    "fontWeight": 400,
+    "weightName": "Regular",
+    "tileLabelLineHeight": 1.15,
+    "inputLineHeightPx": 22,
+    "applyTo": [
+      "compact action-tile labels",
+      "secondary action buttons",
+      "compact search/input text",
+      "compact utility controls"
+    ],
+    "alignmentRule": "All compact controls should match the discreet readable size of the two lower demo tiles; do not enlarge the reference tiles to match larger controls.",
+    "exclusions": [
+      "page titles and headings",
+      "body paragraphs and long-form reading text",
+      "large hero typography",
+      "status or safety text where legibility requires a larger size"
+    ],
+    "deviceValidation": "User-confirmed readable and visually balanced on Samsung Galaxy S24 Ultra portrait."
   }
 }
