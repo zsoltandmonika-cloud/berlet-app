@@ -1509,7 +1509,7 @@ form.onsubmit=async e=>{
  activeSearch=search;busy=true;cancelReplyPhoto();for(const slot of $('replyBody').querySelectorAll('.reply-photo-pending')){slot.className='reply-photo-fallback';slot.textContent='Képkeresés megszakítva.'}resetWorkProgress();closeRecall();syncSendButton();startSearchTimer(search);
  unlockSound();if(mobileReply.matches)draft.blur();$('mic').disabled=true;
  draft.disabled=true;$('clear').disabled=true;msg('Kérdés fogadva…');
- search.notice=setTimeout(()=>{if(activeSearch===search)msg('A válasz még készül, összetett kérdésnél Lilli háttérelemzése is futhat…')},8000);
+ search.notice=setTimeout(()=>{if(activeSearch===search)msg('Léna készíti a választ…')},8000);
  search.timeout=setTimeout(()=>{if(activeSearch===search)cancelSearch('A válasz túl sokáig várat magára. A kérdésed megmaradt, újrapróbálhatod.')},110000);
  window.speechSynthesis?.cancel();
  try{
@@ -2011,9 +2011,9 @@ function familyPlan(){return null}
 async function familyAnswer(){throw Error('LAB: személyes adatok nem elérhetők')}
 
 document.addEventListener('DOMContentLoaded',()=>{
- const banner=document.createElement('div');banner.id='labBanner';banner.textContent='LAB v2 · LÉNA + GOOGLE · KÖZVETLEN MOTOR';document.body.append(banner);
+ const banner=document.createElement('div');banner.id='labBanner';banner.textContent='LAB v3 · LÉNA + GOOGLE · VALÓDI FOTÓK';document.body.append(banner);
  for(const id of ['go','settings','lenaDemo','lenaDemoLong','lenaDemoIntro','mic','copy','panel']){const el=$(id);if(el){el.hidden=true;el.removeAttribute('href')}}
  draft.value=LAB_QUESTION;draft.oninput();
- msg('Az első élő tesztkeret elfogyott. Új keresés csak külön jóváhagyással.');
+ msg('Egy új élő próba engedélyezett · a meglévő API-egyenlegből.');
 });
 </script></html>
