@@ -2000,6 +2000,7 @@ async function familyAnswer(){throw Error('LAB: személyes adatok nem elérhető
 
 document.addEventListener('DOMContentLoaded',()=>{
  const banner=document.createElement('div');banner.id='labBanner';banner.innerHTML='<strong>LAB · ÉLŐ PILOT</strong> · <span id="labTrialStatus">Ellenőrzés...</span>';document.body.append(banner);
+ if(ready)$('labTrialStatus').textContent=labAvailable?'Egyszeri próba elérhető':'Próba nem elérhető / lefoglalva';
  for(const id of ['go','homeLink','settings','lenaDemo','lenaDemoLong','lenaDemoIntro','mic','copy','panel']){const el=$(id);if(el){el.hidden=true;el.style.setProperty('display','none','important');el.removeAttribute('href')}}
  draft.value=LAB_QUESTION;draft.readOnly=true;draft.oninput();
  draft.addEventListener('focus',()=>{if(!draft.value){draft.value=LAB_QUESTION;syncSendButton()}});
