@@ -7,7 +7,7 @@
  'use strict';
  if(w.SH9_GOLDEN_BOTTOM_NAV_V924)return;
  const ROOT='/berlet-app/',HH=ROOT+'healthhub/index.html',HOME=ROOT+'sh9/',NOTIFICATIONS=HOME+'notification-center/';
- const ASK_FALLBACK='/berlet-app/sh9/ask-lena/?v=6';
+ const ASK_FALLBACK='/berlet-app/sh9/ask-lena/?v=7';
  const NAVS='nav#sh9GlobalNavV24,nav.nav,nav.bottom,nav[aria-label="SH9 Golden Standard navigáció"],nav.hhBottomNav,nav.fh-standard-nav,nav.st-nav,nav.mt-nav,nav.st22-nav,nav.bottom-nav,nav.sh9-golden-fallback-v924,nav[data-sh9-golden-bottom-nav="on"]';
  const paths={
   home:'<path d="m3 11 9-8 9 8v10h-7v-7h-4v7H3z"/>',
