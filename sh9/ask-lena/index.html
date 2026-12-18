@@ -136,6 +136,7 @@ body.silver #latest{--reply-ink:#f4f6fb;--reply-line:#cbd5e04d;--reply-surface:#
 #latest #currentQuestion{display:block;color:var(--reply-accent);font-size:13px;font-weight:550;white-space:pre-wrap;overflow-wrap:anywhere;border-bottom:1px solid var(--reply-line);margin:0 0 12px;padding:0 0 10px}
 #replyBody{min-width:0;overflow-wrap:anywhere}
 #replyBody a.reply-video-link{display:inline-flex;align-items:center;gap:6px;max-width:100%;overflow-wrap:anywhere}#replyBody a.reply-video-link::before{content:'▶';font-size:.85em;color:var(--reply-accent)}
+#replyBody a.reply-map-link{display:inline-flex;gap:6px;align-items:center;max-width:100%;overflow-wrap:anywhere}#replyBody a.reply-map-link::before{content:'⌖';color:var(--reply-accent)}#replyBody a.reply-source-link{font-size:.8em;font-weight:600;white-space:normal;color:var(--reply-accent);text-decoration:underline;text-underline-offset:2px}
 #replyBody:not(.intro-response) :is(p,ul,ol,blockquote,pre,.reply-table,.reply-chart){margin:0 0 13px}
 #replyBody:not(.intro-response) > :last-child{margin-bottom:0}
 #replyBody:not(.intro-response) strong{display:inline;color:var(--reply-accent);font-weight:700}
@@ -927,6 +928,14 @@ function openLilliPortrait(){
 
 /* Safe Markdown subset. Never interpret AI-supplied HTML or execute it. */
 function replyNode(tag,text){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e}
+function richLinkKind(u,label){
+ if(/^(?:F\d+|Forrás\s+\d+)$/iu.test(label))return 'source';
+ if(u.protocol!=='https:')return '';
+ const h=u.hostname.toLowerCase(),p=u.pathname;
+ if((/^(?:www\.|m\.)?youtube\.com$/.test(h)&&((p==='/watch'&&/^[\w-]{11}$/.test(u.searchParams.get('v')||''))||/^\/(?:shorts|live)\/[\w-]{11}\/?$/.test(p)))||(h==='youtu.be'&&/^\/[\w-]{11}\/?$/.test(p)))return 'video';
+ if((/^(?:www\.)?google\.(?:com|hu|ch|de|at|fr|it|co\.uk)$/.test(h)&&/^\/maps(?:\/|$)/.test(p))||h==='maps.google.com'||h==='maps.app.goo.gl'||/^(?:www\.)?openstreetmap\.org$/.test(h))return 'map';
+ return '';
+}
 function replyInline(host,text){
  const re=/(\x60[^\x60\n]+\x60|\*\*[^*\n]+\*\*|__[^_\n]+__|\*[^*\n]+\*|\[[^\]\n]+\]\(https?:\/\/[^\s)]+\))/g;
  let pos=0;
@@ -938,7 +947,7 @@ function replyInline(host,text){
   else if(t.startsWith('*'))e=replyNode('em',t.slice(1,-1));
   else{
    const link=t.match(/^\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)$/);
-   if(link){try{const u=new URL(link[2]);if(!['http:','https:'].includes(u.protocol)||u.username||u.password)throw Error('link');e=replyNode('a',link[1]);e.href=u.href;e.target='_blank';e.rel='noopener noreferrer';e.referrerPolicy='no-referrer';if(u.protocol==='https:'&&(/^(?:www\.|m\.)?youtube\.com$/i.test(u.hostname)&&/^\/(?:watch|shorts\/|live\/)/.test(u.pathname)||u.hostname==='youtu.be'&&u.pathname.length>1)){e.classList.add('reply-video-link')}}catch{}}
+   if(link){try{const u=new URL(link[2]);if(!['http:','https:'].includes(u.protocol)||u.username||u.password)throw Error('link');e=replyNode('a',link[1]);e.href=u.href;e.target='_blank';e.rel='noopener noreferrer';e.referrerPolicy='no-referrer';const kind=richLinkKind(u,link[1]);if(kind)e.classList.add('reply-'+kind+'-link')}catch{}}
   }
   host.append(e||document.createTextNode(t));pos=m.index+t.length;
  }
@@ -1237,8 +1246,35 @@ function renderRichReply(host,answer,question='',topic=''){
 }
 
 
-function cleanReplyText(answer){
+function sourceLinksForDisplay(text){
+ const boundary=/^[ \t]*#{1,6}[ \t]+(?:🔎[ \t]*)?(?:Felhasznált[ \t]+)?Források\b[^\r\n]*$/imu.exec(text);
+ if(!boundary)return text;
+ const body=text.slice(0,boundary.index),appendix=text.slice(boundary.index);
+ const links=new Map(),conflicts=new Set();
+ let fenced=false;
+ for(const line of appendix.split('\n')){
+  if(/^\s*(?:\x60{3}|~{3})/.test(line)){fenced=!fenced;continue}
+  if(fenced)continue;
+  for(const m of line.matchAll(/\[(?:F|Forrás[ \t]+)(\d{1,4})\]\((https?:\/\/[^\s)]+)\)/giu)){
+   const id=m[1],url=m[2];
+   if(links.has(id)&&links.get(id)!==url)conflicts.add(id);
+   else links.set(id,url);
+  }
+ }
+ fenced=false;
+ const clean=body.split('\n').map(line=>{
+  if(/^\s*(?:\x60{3}|~{3})/.test(line)){fenced=!fenced;return line}
+  if(fenced)return line;
+  return line.replace(/(\x60[^\x60\n]*\x60|\[[^\]\n]+\]\(https?:\/\/[^\s)]+\))|\[F(\d{1,4})\](?!\s*\()/giu,(whole,protectedText,id)=>{
+   if(protectedText||!links.has(id)||conflicts.has(id))return whole;
+   return '[Forrás '+id+']('+links.get(id)+')';
+  });
+ }).join('\n');
+ return clean+appendix;
+}
+function cleanReplyText(answer,inlineSources=false){
  const text=String(answer??'').replace(/^\s*\*?Lilli háttérelemzése most nem volt elérhető\.\*?\s*$/gm,'').trim();
+ if(inlineSources)return sourceLinksForDisplay(text);
  // Presentation only: keep the original cited answer in history and the complete source appendix.
  const boundary=/^[ \t]*#{1,6}[ \t]+(?:🔎[ \t]*)?(?:Felhasznált[ \t]+)?Források\b[^\r\n]*$/imu.exec(text);
  if(!boundary)return text;
@@ -1535,7 +1571,7 @@ form.onsubmit=async e=>{
  const responseTopic=(intro||plan)?d.topic:(directTopic||(['accounting','justice'].includes(selectedTopic)?selectedTopic:d.topic)||'luxury');
  if(!intro&&typeof d.answer==='string'&&d.answer.trim())rememberRecall(q,!!plan);
  turns.push({intro,plan,question:q,answer:d.answer,topic:responseTopic});show(responseTopic);
- $('currentQuestion').textContent=q;$('latest').hidden=$('clear').hidden=false;const host=$('replyBody');host.classList.toggle('intro-response',!!intro);if(intro){cancelReplyPhoto();renderIntroduction(host)}else {renderRichReply(host,cleanReplyText(d.answer),plan?'':q,responseTopic);sectionedReply(host,d.productOffers,d.productSubject)}renderLilliStamp(d);renderGoogleUsage(d.googleResearch);if(intro)$('answerSources').hidden=true;$('latest').scrollTop=0;
+ $('currentQuestion').textContent=q;$('latest').hidden=$('clear').hidden=false;const host=$('replyBody');host.classList.toggle('intro-response',!!intro);if(intro){cancelReplyPhoto();renderIntroduction(host)}else {renderRichReply(host,cleanReplyText(d.answer,true),plan?'':q,responseTopic);sectionedReply(host,d.productOffers,d.productSubject)}renderLilliStamp(d);renderGoogleUsage(d.googleResearch);if(intro)$('answerSources').hidden=true;$('latest').scrollTop=0;
  $('speak').hidden=!window.speechSynthesis;draft.value='';refresh();showReply();recordSearchElapsed(search,!intro);if(d.answer&&d.validation!=='partial')renderWorkProgress(search,{phase:'complete'});answerCue();msg(edited?'Az átadást korábban szerkesztetted. A friss választ kézzel adhatod hozzá.':'');
  }catch(err){if(activeSearch===search)msg((err.message||'Nem sikerült a keresés.')+' A kérdésed megmaradt.')}
  finally{finishSearch(search)}
