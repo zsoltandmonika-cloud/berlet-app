@@ -627,11 +627,12 @@ function startLenaIntro(){
   await new Promise((resolve,reject)=>{
    const done=()=>{cleanup();resolve()};
    const bad=()=>{cleanup();reject(new Error('A videó nem tölthető be ezen az eszközön.'))};
-   const cleanup=()=>{film.removeEventListener('canplay',done);film.removeEventListener('error',bad);signal.removeEventListener('abort',done)};
+   let waitTimer;
+   const cleanup=()=>{clearTimeout(waitTimer);film.removeEventListener('canplay',done);film.removeEventListener('error',bad);signal.removeEventListener('abort',done)};
    film.addEventListener('canplay',done,{once:true,signal});
    film.addEventListener('error',bad,{once:true,signal});
    signal.addEventListener('abort',done,{once:true});
-   setTimeout(()=>{if(film.readyState<2){cleanup();reject(new Error('A videó betöltése túl sokáig tart.'))}},20000);
+   waitTimer=setTimeout(()=>{if(film.readyState<2){cleanup();reject(new Error('A videó betöltése túl sokáig tart.'))}},20000);
   });
  }
  function reveal(node,ms){
@@ -646,7 +647,7 @@ function startLenaIntro(){
   if(closed||signal.aborted)return;
   if(i===order.length){finale();return}
   const img=slides[i];
-  caption.textContent=img.alt;reveal(img,i?2000:450);
+  caption.hidden=false;caption.textContent=img.alt;reveal(img,i?2000:450);
   timer=setTimeout(()=>slide(i+1),Math.max(0,(epoch+(i+1)*slideSeconds-clock())*1000));
  }
  async function finale(){
