@@ -62,7 +62,18 @@ test('approved Rose Gold SHO monogram is the actual Chrome/Edge install, maskabl
 
 test('SHO updates only its isolated PWA shell cache; no logged-in health or OAuth data are cached',()=>{
  assert.match(head,/<script defer src="\.\/pwa-install-v1\.js\?v=3-calendar-handoff"><\/script>/);
- assert.match(launcher,/navigator\.serviceWorker\.register\('\.\/sw\.js',\{scope:'\.\/'\}\)/);
+ const vm=require('node:vm');
+ const registrations=[];let onLoad;
+ vm.runInNewContext(launcher,{window:{isSecureContext:true,addEventListener:(event,handler,options)=>{assert.equal(event,'load');assert.equal(options.once,true);onLoad=handler}},navigator:{serviceWorker:{register:(url,options)=>{registrations.push([url,options.scope]);return Promise.resolve()}}},console});
+ assert.equal(typeof onLoad,'function');onLoad();
+ assert.equal(registrations.length,1);
+ assert.equal(registrations[0][1],'./');
+ const registered=new URL(registrations[0][0],'https://example.test/berlet-app/sh9/');
+ assert.equal(registered.origin,'https://example.test');
+ assert.equal(registered.pathname,'/berlet-app/sh9/sw.js');
+ assert.equal(registered.searchParams.get('v'),'3-calendar-handoff');
+ assert.deepEqual([...registered.searchParams.keys()],['v']);
+ assert.equal(registered.hash,'');
  assert.match(worker,/const CACHE='sh9-install-shell-v4-rose-gold-splash'/);
  for(const file of ['shared/quiet-luxury-sho-logo-m-v1.svg','assets/sho-fancy-rose-gold-install-192-v1.png',
   'assets/sho-fancy-rose-gold-install-512-v1.png','assets/sho-fancy-rose-gold-maskable-512-v1.png',
