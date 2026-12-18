@@ -68,7 +68,7 @@ body:has(#recovery:not([hidden])) #composer{display:none}
 #gallery{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;overflow:hidden;padding:0;border:0;margin:0;background:#100d10;touch-action:manipulation;cursor:pointer;outline:none}
 #gallery::backdrop{background:transparent}
 #gallery img,#gallery video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 12%;transition:none;pointer-events:none}
-#gallery video{object-position:center;background:#100d10}
+#gallery video{object-position:center;background:#100d10}#gallery video.gallery-short-film{object-fit:contain;object-position:center;background:#100d10}
 @media(min-aspect-ratio:3/4){#gallery img,#gallery video{object-fit:contain;object-position:center}}
 #gallery span{position:absolute;z-index:1;inset:0 0 auto;padding:calc(16px + env(safe-area-inset-top)) 4vw 10vh;background:linear-gradient(#09070a8a,transparent);color:#ffe0d3;text-shadow:0 1px 5px #000,0 1px 14px #000;font:normal clamp(17px,5vw,23px)/1.12 Georgia,serif}
 .silver #gallery span{color:#f3f5ff}
@@ -461,6 +461,7 @@ function startLongDemo(){
  if(busy||recognizer||$('gallery'))return;
  window.speechSynthesis?.cancel();
  const layer=document.createElement('dialog'),caption=document.createElement('span'),film=document.createElement('video');
+ film.classList.add('gallery-short-film');
  const ctrl=new AbortController(),{signal}=ctrl;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const overflow=document.documentElement.style.overflow;
