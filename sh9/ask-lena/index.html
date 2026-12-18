@@ -177,6 +177,20 @@ body.silver #latest{--reply-ink:#f4f6fb;--reply-line:#cbd5e04d;--reply-surface:#
 #replyBody .reply-photo-pending{margin:0 0 13px;border:1px solid var(--reply-line);border-radius:14px;padding:12px;background:var(--reply-surface);font-size:.87em;color:var(--reply-accent)}
 #replyBody .reply-photo-pending button{width:100%;min-height:42px;border:1px solid var(--reply-line);background:var(--reply-surface);color:var(--reply-accent);border-radius:11px;font-size:13px;font-weight:550;padding:9px 12px}
 #replyBody .reply-photo-pending small{display:block;margin-top:6px;color:inherit}
+
+/* Keep the follow-up composer in reach, even with a full-length reply. */
+@media(max-width:700px) and (orientation:portrait){
+ main:has(#latest:not([hidden])){padding-top:var(--replyTop,66px);overflow-anchor:none}
+ main:has(#latest:not([hidden])) #latest{max-height:max(110px,calc(100dvh - var(--replyTop,66px) - var(--replyControls,230px) - 30px - env(safe-area-inset-bottom,0px)));overscroll-behavior-y:auto;min-height:0}
+ main:has(#latest:not([hidden])) #composer{min-width:0;gap:8px}
+ main:has(#latest:not([hidden])) #composer form{position:relative;z-index:1}
+}
+#replyBody .reply-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0 16px}
+#replyBody .reply-kpi{padding:14px 12px;border:1px solid var(--reply-line);border-radius:14px;background:var(--reply-surface);min-width:0}
+#replyBody .reply-kpi .kpi-label{font-size:.77em;opacity:.82;line-height:1.35;display:block}
+#replyBody .reply-kpi .kpi-value{font-size:clamp(18px,5vw,25px);font-weight:750;color:var(--reply-accent);line-height:1.2;display:block;margin:8px 0;overflow-wrap:anywhere}
+#replyBody .reply-kpi .kpi-note{font-size:.77em;line-height:1.4;opacity:.9;display:block}
+@media(max-width:320px){#replyBody .reply-kpis{grid-template-columns:1fr}}
 </style><header><a id="homeLink" href="../" aria-label="SHO kezdőlap"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 10 12 3 21 10V21H15V14H9V21H3Z"/></svg></a><strong>Ask Léna 2</strong><span id="mobileTitle" role="heading" aria-level="1"></span><select aria-label="Megjelenés"><option>Mónika</option><option>Zsolt Platinum Silver</option></select></header><main><section><div id="portraits"><img id="portrait"></div><h1 id=titleText></h1></section><section><h2>Beszélgetés</h2><small id="state" role="status">Kapcsolódás…</small><div id="recovery" hidden><a href="../../healthhub/guardian/" id="login" hidden>Family Guard · Bejelentkezés</a><a href="./">Újrapróbálás</a><a href="https://ask-lena-2-test.zsolt-monika.chatgpt.site/" target="_blank" rel="noopener noreferrer">Megnyitás külön</a></div><details id="settings" hidden><summary>API-kulcs beállítása</summary><small>A saját projektkulcsodat a privát szerver titkosítva tárolja. A kérdés és az előzmény az OpenAI-hoz kerül. A válasz API-egyenleget használ. A mentés nem indít fizetős kérést. A csík az itt mért, becsült felhasználás alapján rövidül. A borostyánszín alacsony keretet jelez.</small><input type="password" id="token" autocomplete="off" placeholder="Projektkulcs" aria-label="Projektkulcs" style="display:block;width:100%;margin:12px 0"><div class="row"><button id="save">Mentés</button><button id="remove">Kulcs törlése</button></div><small id="result" role="status"></small></details><article aria-label="Beszélgetési előzmények"></article><div id="composer"><div id="latest" role="region" aria-label="Léna válasza" tabindex="0" hidden><div id="currentQuestion"></div><strong class="reply-signature">Léna</strong><div id="replyBody"></div></div><div class="row"><button id="speak" hidden>Felolvasás</button><button id="clear" hidden>Új beszélgetés</button></div><form>
 <div class="voiceField"><textarea id="draft" rows="2" placeholder="Szia! Miben segíthetek?" aria-label="Saját kérdés"></textarea>
 <button id="mic" type="button" aria-label="Diktálás magyarul" aria-pressed="false" title="Diktálás magyarul" hidden>
@@ -215,7 +229,7 @@ const specialistStyle={
  icon:'Adj konkrét, ízléshez és alkalomhoz illő ajánlásokat, indokolt esetben összeállítást.',
  luxury:'Adj igényes, praktikus ajánlást, indokolt esetben összehasonlítást vagy konkrét következő lépést.'
 };
-const richResponseStyle='Adj tartalmas, jól olvasható, a kérdéshez arányos választ. Összetett kérdésnél magyarázz részletesebben, tagold rövid bekezdésekre, Markdown címsorokra (##, ###), listákra, félkövér kiemelésekre. Használj ízléses, releváns emojikat; egyszerű kérdésnél maradj tömör. Összehasonlításhoz használhatsz Markdown táblázatot. Ha hiteles, azonos egységű nemnegatív számadatok szemléltetése valóban hasznos, használhatsz chart nevű kódblokkot, benne JSON objektummal: {"title":"Cím","unit":"egység","items":[{"label":"A","value":12},{"label":"B","value":8}],"note":"Adatforrás vagy feltételezés"}. Legfeljebb 8 elem; ne találj ki adatokat. Példa esetén jelezd, hogy szemléltető. Ne használj HTML-t, önkényes kép-URL-t vagy kitalált forrást. Ha a válaszhoz tényleg hasznos egy kép egy nyilvános, nem személyes tárgyról (épület, táj, állat, étel, műtárgy, technikai tárgy), írj legfeljebb egy önálló jelölést: [[photo-search:Public subject]]; a kifejezés legyen rövid, konkrét, lehetőleg angol, 1–6 szó, ne tartalmazzon személyes adatot, felhasználói előzményt vagy teljes kérdést. Ha a felhasználó kifejezetten fotót kér, akkor a kért tárgy pontos megnevezését használd, ha alkalmas. A személyes, orvosi, jogi, pénzügyi, családi és helyzetkövetési kérdésekhez ne adj képkeresési jelölést. A fotó csak illusztráció, nem a felhasználó saját étele vagy aktuális tartózkodási helye.';
+const richResponseStyle='Adj tartalmas, jól olvasható, a kérdéshez arányos választ. Összetett kérdésnél magyarázz részletesebben, tagold rövid bekezdésekre, Markdown címsorokra (##, ###), listákra, félkövér kiemelésekre. Használj ízléses, releváns emojikat; egyszerű kérdésnél maradj tömör. Összehasonlításhoz használhatsz Markdown táblázatot. Termékértékelésnél legyen konkrét rövid összegzés, aktuális magyar ár (Ft), fő műszaki adatok, tesztek alapján előnyök és hátrányok, alternatívák, ár-érték értékelés. Ha rendelkezésre állnak ellenőrzött mutatók, a legfontosabb 2–6 adatot jelenítsd meg kpi nevű kódblokkban, JSON formátumban: {"items":[{"label":"Aktuális ár","value":"59 990 Ft","note":"Példa, nem tényleges ár"},{"label":"Üzemidő","value":"8 óra","note":"Példa, nem tényleges adat"}]}. A példaszámokat SOHA ne vedd át valódi adatként. A kártyákhoz forráshivatkozást a kódblokkon kívül, közvetlenül utána adj. Ha hiteles, azonos egységű nemnegatív számadatok szemléltetése valóban hasznos, használhatsz chart nevű kódblokkot, benne JSON objektummal: {"title":"Cím","unit":"egység","items":[{"label":"A","value":12},{"label":"B","value":8}],"note":"Adatforrás vagy feltételezés"}. Legfeljebb 8 elem; ne találj ki adatokat. Példa esetén jelezd, hogy szemléltető. Ne használj HTML-t, önkényes kép-URL-t vagy kitalált forrást. Ha a válaszhoz tényleg hasznos egy kép egy nyilvános, nem személyes tárgyról (épület, táj, állat, étel, műtárgy, technikai tárgy), írj legfeljebb egy önálló jelölést: [[photo-search:Public subject]]; a kifejezés legyen rövid, konkrét, lehetőleg angol, 1–6 szó, ne tartalmazzon személyes adatot, felhasználói előzményt vagy teljes kérdést. Ha a felhasználó kifejezetten fotót kér, akkor a kért tárgy pontos megnevezését használd, ha alkalmas. A személyes, orvosi, jogi, pénzügyi, családi és helyzetkövetési kérdésekhez ne adj képkeresési jelölést. A fotó csak illusztráció, nem a felhasználó saját étele vagy aktuális tartózkodási helye.';
 const expertInstruction=topic=>[expertStyle,specialistStyle[topic],richResponseStyle].filter(Boolean).join('\n');
 function isChristmasSeason(now=new Date()){
  const d=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Budapest',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
@@ -364,9 +378,15 @@ function measureReply(){
  const header=document.querySelector('header');
  const top=Math.max(mobileReply.matches?64:72,Math.ceil(header.getBoundingClientRect().height+(mobileReply.matches?10:48)));
  root.style.setProperty('--replyTop',top+'px');
- if(!$('latest').hidden)root.style.setProperty('--replyHeight',Math.ceil($('latest').getBoundingClientRect().height)+'px');
+ if(!$('latest').hidden){
+  const latest=$('latest'),composer=$('composer');
+  root.style.setProperty('--replyHeight',Math.ceil(latest.getBoundingClientRect().height)+'px');
+  const first=latest.getBoundingClientRect(),search=composer.querySelector('form').getBoundingClientRect();
+  const reserve=Math.max(130,Math.ceil(search.bottom-first.bottom+20));
+  root.style.setProperty('--replyControls',reserve+'px');
+ }
 }
-if(window.ResizeObserver){const observer=new ResizeObserver(measureReply);observer.observe($('latest'));observer.observe(document.querySelector('header'))}
+if(window.ResizeObserver){const observer=new ResizeObserver(measureReply);observer.observe($('latest'));observer.observe(document.querySelector('header'));observer.observe($('composer').querySelector('form'))}
 window.addEventListener('resize',measureReply,{passive:true});
 measureReply();
 function showReply(){
@@ -487,7 +507,7 @@ function cancelReplyPhoto(){photoController?.abort();photoController=null}
 function photoPlain(value){return typeof value==='string'?value.replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim():''}
 function safePhotoSubject(value){
  const t=String(value??'').trim();
- if(t.length<3||t.length>60||t.split(/\s+/).length>6||!/^[\p{L}\p{M}][\p{L}\p{M} \-’']*$/u.test(t))return '';
+ if(t.length<3||t.length>60||t.split(/\s+/).length>6||!/^[\p{L}\p{M}][\p{L}\p{M}\p{N} \-’']*$/u.test(t))return '';
  return t;
 }
 function privatePhotoQuestion(q){
@@ -505,7 +525,10 @@ function photoPolicy(kind,subject,question,topic){
  const normalized=normalizeTopic(safe);
  const seed=Object.values(publicPhotoSeeds).find(x=>x.match.test(q)&&normalizeTopic(x.query)===normalized);
  const explicit=/(?:mutass|keress|szeretnek|adj|kepet|fotot|illusztraciot|keppel|fotov[ae]l)/.test(q)&&/(?:kep|foto|illusztracio)/.test(q);
- return {subject:safe,auto:!!seed||(explicit&&q.includes(normalized))};
+ const product=/\b(?:galaxy|iphone|xiaomi|redmi|sony|bose|sennheiser|jabra|jbl|anker|samsung|apple|lenovo|dell|asus|garmin|huawei)\b/.test(q)&&/\b(?:galaxy|iphone|xiaomi|redmi|sony|bose|sennheiser|jabra|jbl|anker|samsung|apple|lenovo|dell|asus|garmin|huawei)\b/.test(normalized)&&/(?:headset|fulhallgato|buds|earbuds|fejhallgato|telefon|okosora|tablet|laptop|watch|pro|ultra)/.test(q);
+ const tokens=normalized.split(/\s+/).filter(w=>w.length>=3&&!['samsung','apple','headset','earbuds','pro','ultra'].includes(w));
+ const matched=tokens.some(w=>q.includes(w));
+ return {subject:safe,auto:!!seed||(explicit&&q.includes(normalized))||(product&&matched)};
 }
 function allowedPhotoURL(value,hosts){
  try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password&&hosts.includes(u.hostname)?u:null}catch{return null}
@@ -582,6 +605,24 @@ function replySpeechText(answer){
  return String(answer??'').replace(/^\s*\[\[photo(?:-search)?:[^\]\r\n]+\]\]\s*$/gm,'').trim();
 }
 
+
+function replyKpis(host,raw){
+ try{
+  const d=JSON.parse(raw);
+  if(!Array.isArray(d.items)||d.items.length<2||d.items.length>6)return false;
+  const grid=replyNode('div');grid.className='reply-kpis';
+  for(const item of d.items){
+   if(!item||typeof item.label!=='string'||typeof item.value!=='string'||!item.label.trim()||!item.value.trim()||item.label.length>90||item.value.length>45)return false;
+   const card=replyNode('div');card.className='reply-kpi';
+   const label=replyNode('span',item.label),value=replyNode('span',item.value),note=replyNode('span');
+   label.className='kpi-label';value.className='kpi-value';note.className='kpi-note';
+   if(typeof item.note==='string')replyInline(note,item.note.slice(0,200));
+   card.append(label,value,note);grid.append(card);
+  }
+  host.append(grid);return true;
+ }catch{return false}
+}
+
 function renderRichReply(host,answer,question='',topic=''){
  cancelReplyPhoto();host.replaceChildren();
  const lines=String(answer??'').replace(/\r\n?/g,'\n').split('\n');
@@ -597,7 +638,7 @@ function renderRichReply(host,answer,question='',topic=''){
   const fence=line.match(/^\s*\x60{3}\s*([\w-]*)\s*$/);
   if(fence){
    i++;const body=[];while(i<lines.length&&!/^\s*\x60{3}\s*$/.test(lines[i]))body.push(lines[i++]);if(i<lines.length)i++;
-   const raw=body.join('\n');if(fence[1]==='chart'&&replyChart(host,raw))continue;
+   const raw=body.join('\n');if(fence[1]==='chart'&&replyChart(host,raw))continue;if(fence[1]==='kpi'&&replyKpis(host,raw))continue;
    const pre=replyNode('pre');pre.append(replyNode('code',raw));host.append(pre);continue;
   }
   const heading=line.match(/^\s*(#{1,6})\s+(.+)$/);
