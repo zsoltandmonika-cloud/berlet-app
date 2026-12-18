@@ -554,7 +554,7 @@ function startLenaIntro(){
  longFilm.setAttribute('playsinline','');longFilm.setAttribute('webkit-playsinline','');
  shortFilm.playsInline=true;shortFilm.preload='auto';shortFilm.autoplay=false;shortFilm.muted=false;
  shortFilm.setAttribute('playsinline','');shortFilm.setAttribute('webkit-playsinline','');
- shortScene.append(shortFilm);
+ /* The Short Version finale is attached only when its original gallery sequence reaches it. */
  layer.id='gallery';
  layer.setAttribute('aria-label','Rebel Léna & Lilli – Léna 2 Intro');
  caption.textContent='REBEL LÉNA & LILLI · LÉNA 2 INTRO · betöltés…';
@@ -620,6 +620,7 @@ function startLenaIntro(){
   const [images,buffer,blob]=await Promise.all([Promise.all(order.map(preload)),musicPromise,moviePromise]);
   return {images,buffer,blob};
  })();
+ shortAssets.catch(()=>{});
 
  async function waitForPlayable(film){
   if(film.readyState>=2)return;
@@ -634,7 +635,7 @@ function startLenaIntro(){
   });
  }
  function reveal(node,ms){
-  const old=previous;previous=node;shortScene.insertBefore(node,shortFilm);
+  const old=previous;previous=node;shortScene.append(node);
   if(reduced){old?.remove();return}
   if(old){
    node.animate([{opacity:0},{opacity:1}],{duration:ms,easing:'ease-in-out'});
@@ -680,7 +681,7 @@ function startLenaIntro(){
    const assets=await shortAssets;
    if(closed)return;
    slides=assets.images;movieUrl=URL.createObjectURL(assets.blob);
-   shortFilm.src=movieUrl;shortFilm.load();shortFilm.pause();shortFilm.removeAttribute('src');shortFilm.load();
+   /* Keep the original Short Version clip untouched; it is attached at the end of the slide sequence. */
    if(audioCtx&&audioCtx.state!=='running')await Promise.race([audioCtx.resume(),new Promise(resolve=>setTimeout(resolve,1000))]);
    if(closed)return;
    shortScene.style.opacity='1';longFilm.style.opacity='0';
