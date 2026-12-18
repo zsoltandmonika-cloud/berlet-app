@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><title>SHO · Astra hozzáférés</title><style>
+:root{color-scheme:dark;font:16px/1.5 system-ui,sans-serif;background:#141719;color:#e8e9eb}
+main{max-width:500px;margin:12vh auto 0;padding:24px}h1{font-size:25px;line-height:1.2;font-weight:650}p{color:#c6cbd0}output{display:block;border:1px solid #52575e;border-radius:12px;padding:18px;white-space:pre-wrap;overflow-wrap:anywhere;min-height:64px;color:#e8e9eb}button{margin-top:16px;background:#d9dce0;color:#17191c;border:0;border-radius:10px;font:inherit;font-weight:650;padding:12px 20px;cursor:pointer}button:disabled{opacity:.6;cursor:default}small{color:#aab1b9}a{color:inherit}
+</style></head><body><main><small>SHO · Cognitive Search</small><h1>Astra API-hozzáférés</h1><p>A meglévő SHO-bejelentkezésed és projektkulcsod használatával csak a modell elérhetőségét vizsgáljuk. Nem indítunk AI-generálást vagy keresést.</p><output id="result" aria-live="polite">Ellenőrzés indítása…</output><button type="button" id="retry">Újraellenőrzés</button><p><small><a href="./index.html#z" id="back">Vissza az Ask Lénához</a></small></p></main>
+<script src="../../healthhub/central-vault/config.js?v=972-family-publishable"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.2/dist/umd/supabase.min.js"></script>
+<script>
+const profile=/^#[mz]$/.test(location.hash)?location.hash.slice(1):localStorage.getItem('hh-profile')==='m'?'m':'z';
+const server='https://vhsrupphzcjkdrusonzh.supabase.co',cfg=window.HH_CENTRAL_VAULT;
+const result=document.getElementById('result'),retry=document.getElementById('retry');
+document.getElementById('back').href='./index.html#'+profile;
+let client=null,busy=false;
+async function check(){
+ if(busy)return;busy=true;retry.disabled=true;result.textContent='Ellenőrzés a '+(profile==='z'?'Zsolt':'Mónika')+' profillal…';
+ try{
+ if(!window.supabase||!cfg?.publishableKey||new URL(cfg.supabaseUrl).origin!==server)throw Error('A SHO bejelentkezési konfiguráció nem elérhető.');
+ client??=window.supabase.createClient(server,cfg.publishableKey,{auth:{storageKey:'hh-guardian-family-auth-v785',persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,flowType:'implicit'}});
+ const token=(await client.auth.getSession())?.data?.session?.access_token;
+ if(!token)throw Error('Jelentkezz be a Family Guardban, majd térj vissza ide.');
+ const r=await fetch(server+'/functions/v1/sho-lena-model-check-v1',{method:'POST',headers:{apikey:cfg.publishableKey,Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({profile}),cache:'no-store',redirect:'error',signal:AbortSignal.timeout(25000)});
+ const d=await r.json();
+ if(!r.ok||d.error)throw Error(d.error||'A SHO ellenőrző végpont nem elérhető.');
+ const status=Number(d.httpStatus);
+ const label=d.available===true?'✓ ELÉRHETŐ':status===403||status===404?'✗ NEM IGAZOLT – hozzáférés vagy jogosultság hiányzik':status===401?'✗ A projektkulcs nem érvényes':status===429?'! Hívási korlát, nem eldönthető':'! NEM IGAZOLT – szolgáltatói hiba';
+ result.textContent=label+'\nModell: gpt-6.3-astra\nOpenAI HTTP: '+status+'\nAI-generálások: 0\n'+new Date(d.checkedAt).toLocaleString('hu-HU',{timeZone:'Europe/Budapest'});
+ }catch(e){result.textContent='Nem sikerült ellenőrizni: '+String(e.message||'Ismeretlen hiba')}
+ finally{busy=false;retry.disabled=false}
+}
+retry.onclick=check;check();
+</script></body></html>
