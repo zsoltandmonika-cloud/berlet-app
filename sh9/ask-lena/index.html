@@ -663,8 +663,8 @@ form.onsubmit=async e=>{
  activeSearch=search;busy=true;syncSendButton();
  unlockSound();if(mobileReply.matches)draft.blur();$('mic').disabled=true;
  draft.disabled=true;$('clear').disabled=true;msg('Kérdés fogadva…');
- search.notice=setTimeout(()=>{if(activeSearch===search)msg('A válasz még készül…')},8000);
- search.timeout=setTimeout(()=>{if(activeSearch===search)cancelSearch('A válasz túl sokáig várat magára. A kérdésed megmaradt, újrapróbálhatod.')},60000);
+ search.notice=setTimeout(()=>{if(activeSearch===search)msg('A válasz még készül, összetett kérdésnél Lilli háttérelemzése is futhat…')},8000);
+ search.timeout=setTimeout(()=>{if(activeSearch===search)cancelSearch('A válasz túl sokáig várat magára. A kérdésed megmaradt, újrapróbálhatod.')},110000);
  window.speechSynthesis?.cancel();
  try{
  const intro=wantsIntroduction(q);
@@ -675,8 +675,8 @@ form.onsubmit=async e=>{
  if(intro)d={answer:introParts.join('\n\n'),topic:'luxury'};
  else if(plan){msg('Személyes adatok lekérése…');d=await familyAnswer(plan)}
  else{
- msg('Léna válaszára várunk…');
- const r=await request('/ask',{signal:search.controller.signal,method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q+'\n\n[Asszisztensi válaszadási irányelvek]\n'+expertInstruction(selectedTopic),history:turns.filter(t=>!t.plan&&!t.intro).slice(-2).map(t=>[t.question,t.answer])})});
+ msg('Léna elemzi a kérdésedet…');
+ const r=await request('/ask',{signal:search.controller.signal,method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q+'\n\n[Asszisztensi válaszadási irányelvek]\n'+expertInstruction(selectedTopic),history:turns.filter(t=>!t.plan&&!t.intro).slice(-6).map(t=>[t.question.slice(0,2500),t.answer.slice(0,5000)])})});
  d=await r.json();
  if(activeSearch!==search)return;
  if(typeof d.ready==='boolean'||d.login)status(d);else if(d.answer)usage(d);
