@@ -568,7 +568,7 @@ function syncSendButton(){
  btn.setAttribute('aria-label',busy?'Keresés megszakítása':'Kérdezd Lénát');
  btn.title=busy?'Keresés megszakítása':'Kérdezd Lénát';
  form.setAttribute('aria-busy',String(busy));
- $('answerProgress').hidden=!busy;
+ $('answerProgress').hidden=!busy&&!$('answerProgress').hasAttribute('data-complete');
  syncIdleDrawer();resizeDraft();
 }
 function usage(d){
@@ -1235,7 +1235,7 @@ function renderWorkProgress(search,event){
  track.setAttribute('aria-label',next.phase+' · '+(next.lilli+next.lena)+'% · munkafázisok');
 }
 function resetWorkProgress(){
- const track=$('answerProgress');track.classList.remove('work-measured');
+ const track=$('answerProgress');track.classList.remove('work-measured');track.removeAttribute('data-complete');
  track.setAttribute('aria-label','Feldolgozás folyamatban');
  $('workLilli').style.width=$('workLena').style.width='0%';
  $('workLilli').classList.remove('work-warning');
@@ -1423,7 +1423,7 @@ function recordSearchElapsed(search,showResult){
 function finishSearch(search){
  if(activeSearch!==search)return;
  stopSearchTimer(search);clearTimeout(search.notice);clearTimeout(search.timeout);
- endStreamPreview(search);resetWorkProgress();activeSearch=null;busy=false;$('mic').disabled=false;
+ endStreamPreview(search);if(search.work?.lena>0&&!search.controller.signal.aborted){$('answerProgress').setAttribute('data-complete','');$('liveSearchTimer').textContent=formatSearchElapsed(performance.now()-search.startedAt)}else resetWorkProgress();activeSearch=null;busy=false;$('mic').disabled=false;
  draft.disabled=$('clear').disabled=false;syncSendButton();
 }
 function cancelSearch(reason='Keresés megszakítva. A kérdésed megmaradt.'){
@@ -1435,7 +1435,7 @@ form.onsubmit=async e=>{
  if(busy){if(e.submitter===btn)cancelSearch();return}
  const q=draft.value.trim();if(!q||!ready||recognizer)return;
  const search={controller:new AbortController(),notice:null,timeout:null,startedAt:performance.now(),timerFrame:null};
- activeSearch=search;busy=true;resetWorkProgress();closeRecall();syncSendButton();startSearchTimer(search);
+ activeSearch=search;busy=true;cancelReplyPhoto();for(const slot of $('replyBody').querySelectorAll('.reply-photo-pending')){slot.className='reply-photo-fallback';slot.textContent='Képkeresés megszakítva.'}resetWorkProgress();closeRecall();syncSendButton();startSearchTimer(search);
  unlockSound();if(mobileReply.matches)draft.blur();$('mic').disabled=true;
  draft.disabled=true;$('clear').disabled=true;msg('Kérdés fogadva…');
  search.notice=setTimeout(()=>{if(activeSearch===search)msg('A válasz még készül, összetett kérdésnél Lilli háttérelemzése is futhat…')},8000);
@@ -1458,7 +1458,6 @@ form.onsubmit=async e=>{
  if(!d.answer)throw Error(d.error||'Nem érkezett válasz.');
  }
  if(activeSearch!==search)return;
- if(d.answer&&d.validation!=='partial')renderWorkProgress(search,{phase:'complete'});
  endStreamPreview(search,true);
  if(turns.length){const p=document.createElement('p');p.textContent='Léna · '+replySpeechText(turns.at(-1).answer);log.append(p)}
  const p=document.createElement('p');p.className='question';p.textContent=q;log.append(p);log.scrollTop=log.scrollHeight;
@@ -1466,13 +1465,13 @@ form.onsubmit=async e=>{
  if(!intro&&typeof d.answer==='string'&&d.answer.trim())rememberRecall(q,!!plan);
  turns.push({intro,plan,question:q,answer:d.answer,topic:responseTopic});show(responseTopic);
  $('currentQuestion').textContent=q;$('latest').hidden=$('clear').hidden=false;const host=$('replyBody');host.classList.toggle('intro-response',!!intro);if(intro){cancelReplyPhoto();renderIntroduction(host)}else {renderRichReply(host,cleanReplyText(d.answer),plan?'':q,responseTopic);sectionedReply(host,d.productOffers,d.productSubject)}renderLilliStamp(d);if(intro)$('answerSources').hidden=true;$('latest').scrollTop=0;
- $('speak').hidden=!window.speechSynthesis;draft.value='';refresh();showReply();recordSearchElapsed(search,!intro);answerCue();msg(edited?'Az átadást korábban szerkesztetted. A friss választ kézzel adhatod hozzá.':'');
+ $('speak').hidden=!window.speechSynthesis;draft.value='';refresh();showReply();recordSearchElapsed(search,!intro);if(d.answer&&d.validation!=='partial')renderWorkProgress(search,{phase:'complete'});answerCue();msg(edited?'Az átadást korábban szerkesztetted. A friss választ kézzel adhatod hozzá.':'');
  }catch(err){if(activeSearch===search)msg((err.message||'Nem sikerült a keresés.')+' A kérdésed megmaradt.')}
  finally{finishSearch(search)}
 };
 draft.onkeydown=e=>{if(recallKeydown(e)){e.preventDefault();return}if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();form.requestSubmit()}};
 $('answerSources').onclick=()=>{const section=$('replySourceSection');if(section){section.scrollIntoView({block:'start',behavior:'smooth'})}};
-$('clear').onclick=()=>{cancelReplyPhoto();$('replyBody').replaceChildren();window.speechSynthesis?.cancel();turns.length=0;log.replaceChildren();edited=false;draft.value='';refresh();show('luxury');$('latest').hidden=$('speak').hidden=$('clear').hidden=true;$('currentQuestion').textContent='';msg('');$('lilliStamp').hidden=true;$('searchElapsed').hidden=true;$('searchElapsed').textContent='';$('answerSources').hidden=true;syncAnswerView();if(mobileReply.matches)window.scrollTo(0,0)};
+$('clear').onclick=()=>{resetWorkProgress();$('answerProgress').hidden=true;cancelReplyPhoto();$('replyBody').replaceChildren();window.speechSynthesis?.cancel();turns.length=0;log.replaceChildren();edited=false;draft.value='';refresh();show('luxury');$('latest').hidden=$('speak').hidden=$('clear').hidden=true;$('currentQuestion').textContent='';msg('');$('lilliStamp').hidden=true;$('searchElapsed').hidden=true;$('searchElapsed').textContent='';$('answerSources').hidden=true;syncAnswerView();if(mobileReply.matches)window.scrollTo(0,0)};
 $('speak').onclick=()=>{
  if(speechSynthesis.speaking){speechSynthesis.cancel();return}
  const u=new SpeechSynthesisUtterance(replySpeechText(turns.at(-1).answer));u.lang='hu-HU';u.rate=1.5;
