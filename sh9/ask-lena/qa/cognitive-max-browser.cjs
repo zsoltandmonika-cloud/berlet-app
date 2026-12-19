@@ -17,7 +17,7 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
    const url=route.request().url();
    if(url===base)return route.fulfill({contentType:'text/html; charset=utf-8',body:html});
    if(url.includes('/central-vault/config.js'))return route.fulfill({contentType:'application/javascript',body:"window.HH_CENTRAL_VAULT={supabaseUrl:'https://vhsrupphzcjkdrusonzh.supabase.co',publishableKey:'QA_ONLY'};"});
-   if(url.includes('/supabase.min.js'))return route.fulfill({contentType:'application/javascript',body:"window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:{access_token:'QA_ONLY'}}})}})};"});
+   if(url.includes('/supabase.min.js'))return route.fulfill({contentType:'application/javascript',body:"window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:{access_token:'QA_ONLY',user:{id:'qa-only-user'}}}}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})}})};"});
    if(route.request().resourceType()==='image')return route.fulfill({contentType:'image/png',body:png});
    return route.abort();
   });
@@ -50,6 +50,7 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
    };
   });
   await page.goto(base+'#'+view.profile,{waitUntil:'domcontentloaded'});
+  try{await page.locator('#draft').waitFor({state:'visible',timeout:8000});}catch(e){throw Error(view.name+' initialization: '+JSON.stringify({errors,state:await page.locator('#state').textContent(),recovery:await page.locator('#recovery').isVisible(),url:page.url()})+' '+e.message)}
   await page.locator('#draft').fill('QA tesztkérdés');
   await page.locator('#ask').click({timeout:10000});
   await page.locator('.turbo-evidence article').first().waitFor({state:'visible',timeout:1500});
