@@ -35,7 +35,9 @@ function showEngine(){const mode=form.elements.engine.value;const result=engineE
 function values(){const value=id=>$(id).value.trim();return {missionType:draftKind,project:value('project'),name:value('name'),expectedOutcome:value('objective'),inScope:value('scope'),outOfScope:value('excluded'),acceptanceCriteria:value('criteria'),specialInstructions:value('instructions'),engine:form.elements.engine.value,thinkingEffort:value('effort'),executionProfile:value('profile'),milestones:Array.from(list.children,row=>({name:row.querySelector('input').value.trim(),expectedOutcome:row.querySelector('textarea').value.trim()})),scopeControl:'strict',extraBudgetHuf:0};}
 for(const label of labels)addMilestone(t(label));
 $('language').addEventListener('change',()=>changeLanguage($('language').value));
-$('theme').addEventListener('change',()=>document.body.dataset.theme=$('theme').value);
+function setTheme(value){const theme=value==='rose'?'rose':'silver';document.body.dataset.theme=theme;$('theme').value=theme;try{localStorage.setItem('sho-mission-control-theme',theme)}catch{}}
+try{setTheme(localStorage.getItem('sho-mission-control-theme'))}catch{setTheme('silver')}
+$('theme').addEventListener('change',()=>setTheme($('theme').value));
 $('add').addEventListener('click',()=>{addMilestone();invalidate();});
 form.addEventListener('input',invalidate);
 form.addEventListener('change',showEngine);
