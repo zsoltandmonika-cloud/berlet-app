@@ -629,7 +629,7 @@ async function request(path,options={}){
  const token=(await sessionClient?.auth.getSession())?.data?.session?.access_token;
  if(options.signal?.aborted)throw new DOMException('Megszakítva','AbortError');
  if(!token)return Response.json({error:'A használathoz jelentkezz be a Family Guardban.',login:true});
- const res=await fetch(server+'/functions/v1/'+((action==='ask'&&cognitiveMax)||action==='image'?'sho-lena-cognitive-v1':'sho-lena2')+(action==='movie'?'-movie':action==='music'?'-music':action==='movie-long'?'-movie-long':action==='movie-intro'?'-movie-intro':''),{signal:options.signal,method:'POST',headers:{apikey:cfg.publishableKey,Authorization:'Bearer '+token,'Content-Type':'application/json'},redirect:'error',cache:'no-store',body:JSON.stringify({...JSON.parse(options.body||'{}'),action,profile})});
+ const res=await fetch(server+'/functions/v1/'+((cognitiveMax&&['ask','qa_report'].includes(action))||action==='image'?'sho-lena-cognitive-v1':'sho-lena2')+(action==='movie'?'-movie':action==='music'?'-music':action==='movie-long'?'-movie-long':action==='movie-intro'?'-movie-intro':''),{signal:options.signal,method:'POST',headers:{apikey:cfg.publishableKey,Authorization:'Bearer '+token,'Content-Type':'application/json'},redirect:'error',cache:'no-store',body:JSON.stringify({...JSON.parse(options.body||'{}'),action,profile})});
  if(res.status===401||res.status===403)return Response.json({error:'Ellenőrizd a családi bejelentkezést és a profil hozzáférését.',login:true});
  return res;
 }
@@ -1449,6 +1449,19 @@ let lastTraceRun=null;
 function traceClient(run,phase,extra={}){
  if(!run)return;run.events.push({side:'client',phase,ms:Math.round((performance.now()-run.start)*10)/10,...extra});drawTrace(run);
 }
+function qaReportPayload(run){
+ if(!run||!(/^[a-f0-9]{8}$/).test(run.id))return null;
+ const rows=run.events.filter(e=>e.side==='client');
+ const time=phase=>rows.find(e=>e.phase===phase)?.ms??null;
+ const render=time('render_done'),cancel=time('user_cancel'),error=time('interrupted');
+ return {traceId:run.id,outcome:render!==null?'completed':cancel!==null?'interrupted':'error',total_ms:render??cancel??error??Math.round(performance.now()-run.start),request_ms:time('request_start'),headers_ms:time('response_headers'),first_evidence_ms:time('first_evidence'),first_preview_ms:time('first_preview'),final_ms:time('final_received'),render_ms:render,image_first_ms:time('image_loaded'),image_loaded:rows.filter(e=>e.phase==='image_loaded').length,image_failed:rows.filter(e=>e.phase==='image_error').length};
+}
+function submitQAReport(run){
+ if(!run||run.reported)return;
+ const payload=qaReportPayload(run);if(!payload)return;
+ run.reported=true;
+ void request('/qa_report',{method:'POST',body:JSON.stringify(payload)}).catch(()=>{});
+}
 function traceServer(run,event){
  if(!run||typeof event.phase!=='string'||!Number.isFinite(event.ms))return;
  run.id=event.id||run.id;const {type,id,...safe}=event;
@@ -1523,7 +1536,7 @@ function recordSearchElapsed(search,showResult){
 
 function finishSearch(search){
  if(activeSearch!==search)return;
- stopSearchTimer(search);clearTimeout(search.notice);clearTimeout(search.timeout);
+ stopSearchTimer(search);clearTimeout(search.notice);clearTimeout(search.timeout);submitQAReport(search.traceRun);
  endStreamPreview(search);if(search.work?.lena>0&&!search.controller.signal.aborted){$('answerProgress').setAttribute('data-complete','');$('liveSearchTimer').textContent=formatSearchElapsed(performance.now()-search.startedAt)}else resetWorkProgress();activeSearch=null;busy=false;$('mic').disabled=false;
  draft.disabled=$('clear').disabled=false;syncSendButton();
 }
