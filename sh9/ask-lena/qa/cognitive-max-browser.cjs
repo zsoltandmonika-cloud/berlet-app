@@ -11,8 +11,9 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
  try{
  for(const view of [{name:'desktop',width:1440,height:900,profile:'z'},{name:'mobile',width:412,height:892,profile:'m'}]){
   const context=await browser.newContext({viewport:{width:view.width,height:view.height},isMobile:view.name==='mobile',hasTouch:view.name==='mobile',serviceWorkers:'block'});
-  const page=await context.newPage(),errors=[];
+  const page=await context.newPage(),errors=[],consoleErrors=[];
   page.on('pageerror',e=>errors.push(e.message));
+  page.on('console',m=>{if(m.type()==='error')consoleErrors.push(m.text())});
   await page.route('**/*',async route=>{
    const url=route.request().url();
    if(url===base)return route.fulfill({contentType:'text/html; charset=utf-8',body:html});
@@ -51,6 +52,10 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
   });
   await page.goto(base+'#'+view.profile,{waitUntil:'domcontentloaded'});
   try{await page.locator('#draft').waitFor({state:'visible',timeout:8000});}catch(e){throw Error(view.name+' initialization: '+JSON.stringify({errors,state:await page.locator('#state').textContent(),recovery:await page.locator('#recovery').isVisible(),url:page.url()})+' '+e.message)}
+  try{await page.locator('#draft').waitFor({state:'visible',timeout:5000});}catch(e){
+   const state=await page.evaluate(()=>({body:document.body.className,recovery:document.getElementById('recovery')?.hidden,state:document.getElementById('state')?.textContent,config:!!window.HH_CENTRAL_VAULT,client:!!window.supabase,qa:window.__qa,ancestors:(()=>{const a=[];for(let n=document.getElementById('draft');n;n=n.parentElement)a.push({tag:n.tagName,id:n.id,hidden:n.hidden,display:getComputedStyle(n).display,visibility:getComputedStyle(n).visibility});return a})()}));
+   console.error(JSON.stringify({view:view.name,state,errors,consoleErrors:consoleErrors.slice(0,20)},null,2));throw e;
+  }
   await page.locator('#draft').fill('QA tesztkérdés');
   await page.locator('#ask').click({timeout:10000});
   await page.locator('.turbo-evidence article').first().waitFor({state:'visible',timeout:1500});
