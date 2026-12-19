@@ -25,3 +25,15 @@ The bridge opens the actual application page at its loopback URL. Submit a publi
 - Windows run, plan connection, stream/media rendering, browser timing, cancellation and repeated query behavior are not yet verified end-to-end.
 - Full production rollout is blocked on the remote-hosted plan-usage approval and validation. No main merge, Supabase or Vercel deployment.
 - The prior production Lilli timeout is a separate unresolved issue; this pilot never invokes that serial research flow.
+
+## Continuous local telemetry v1
+
+The bridge persists one allowlisted performance record per completed, failed or cancelled accepted search, in `%LOCALAPPDATA%\SHO\NativePilot\Telemetry\native-YYYY-MM-DD.jsonl`. Log files use UTC dates and retain the current and preceding 29 days (cleanup on record). No query, response, URL, credentials, profile, or device identifier is stored. The revision is the checked-out Git short SHA; the recorded model is the requested model. First-source timing is the first observed HTTPS citation, not first image or first fetched page. First-preview timing is bridge emission, not browser paint. The media tail is time after full text, not total parallel media work. Failed and cancelled requests can have incomplete phase metrics; null means unmeasured.
+
+Run from the pilot checkout in a separate PowerShell window:
+
+```powershell
+node .\sh9\ask-lena\native-local\telemetry.mjs --report
+```
+
+The report contains count, failures/cancellations, target completion count, nearest-rank p50 and p90, min/max, grouped revision statistics and the last ten numeric records. No extra inference, external uploads or production UI changes. Logs persist across restarts. Share the numeric report for subsequent optimization; ChatGPT cannot read the local PC automatically. Windows file persistence and full application integration must be checked on the next local run.
