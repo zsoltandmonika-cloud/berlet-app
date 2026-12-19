@@ -26,6 +26,9 @@ node --check $bridge
 if ($LASTEXITCODE -ne 0) { throw 'Bridge syntax check failed' }
 node --check $worker
 if ($LASTEXITCODE -ne 0) { throw 'Worker syntax check failed' }
+$telemetry = Join-Path $PSScriptRoot 'telemetry.mjs'
+node $telemetry --self-test
+if ($LASTEXITCODE -ne 0) { throw 'Telemetry self-test failed; SDK unchanged' }
 node $bridge --self-test
 if ($LASTEXITCODE -ne 0) { throw 'UI adapter self-test failed; SDK unchanged' }
 node $worker $DevKit --preflight
