@@ -79,6 +79,25 @@ jobs:
           name: cognitive-max-browser
           path: max-browser.json
           retention-days: 7
+  quota-postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: qa-local-only
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Atomic quota reservation and privilege tests (disposable database)
+        env:
+          QA_PG: ${{ job.services.postgres.id }}
+        run: bash sh9/ask-lena/qa/hybrid-quota-test.sh
   published-smoke:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
