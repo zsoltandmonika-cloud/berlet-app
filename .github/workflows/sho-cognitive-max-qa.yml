@@ -32,7 +32,7 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          node --test sh9/ask-lena/qa/cognitive-max.test.cjs | tee max-qa.tap
+          node --test sh9/ask-lena/qa/cognitive-max.test.cjs sh9/ask-lena/qa/hybrid-core.test.mjs | tee max-qa.tap
       - name: Save QA result
         if: always()
         uses: actions/upload-artifact@v4
