@@ -1,0 +1,72 @@
+// Real browser regression, production HTML, entirely synthetic auth/API.
+// The browser route denies all unexpected network calls. No real credentials or paid AI.
+const {chromium}=require('playwright-core');
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const html=fs.readFileSync(path.join(__dirname,'../cognitive-max.html'),'utf8');
+const base='https://zsoltandmonika-cloud.github.io/berlet-app/sh9/ask-lena/cognitive-max.html';
+const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jf2kAAAAASUVORK5CYII=','base64');
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_PATH,headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
+ const results=[];
+ try{
+ for(const view of [{name:'desktop',width:1440,height:900,profile:'z'},{name:'mobile',width:412,height:892,profile:'m'}]){
+  const context=await browser.newContext({viewport:{width:view.width,height:view.height},isMobile:view.name==='mobile',hasTouch:view.name==='mobile',serviceWorkers:'block'});
+  const page=await context.newPage(),errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.route('**/*',async route=>{
+   const url=route.request().url();
+   if(url===base)return route.fulfill({contentType:'text/html; charset=utf-8',body:html});
+   if(url.includes('/central-vault/config.js'))return route.fulfill({contentType:'application/javascript',body:"window.HH_CENTRAL_VAULT={supabaseUrl:'https://vhsrupphzcjkdrusonzh.supabase.co',publishableKey:'QA_ONLY'};"});
+   if(url.includes('/supabase.min.js'))return route.fulfill({contentType:'application/javascript',body:"window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:{access_token:'QA_ONLY'}}})}})};"});
+   if(route.request().resourceType()==='image')return route.fulfill({contentType:'image/png',body:png});
+   return route.abort();
+  });
+  await page.addInitScript(()=>{
+   const realFetch=window.fetch;
+   const fixture={url:'https://example.com/product',title:'QA korai találat',snippet:'QA forrás, nem élő állítás.'};
+   const image={image:'https://example.com/photo.png',source:'https://example.com/product',label:'QA kép'};
+   window.__qa={asks:0,cancelled:0};
+   window.fetch=async (url,options={})=>{
+    if(!String(url).includes('/functions/v1/'))return realFetch(url,options);
+    const data=JSON.parse(options.body||'{}');
+    if(data.action==='init'||data.action==='status')return Response.json({ready:true,spent:0,pics:{}});
+    if(data.action==='image')return Response.json({images:[image]});
+    if(data.action!=='ask')return Response.json({error:'Unexpected fixture request'},{status:400});
+    window.__qa.asks++;
+    const enc=new TextEncoder(),signal=options.signal;
+    let timer,closed=false;
+    const frame=e=>enc.encode('data: '+JSON.stringify(e)+'\n\n');
+    const stream=new ReadableStream({start(c){
+     function send(e){if(!closed)c.enqueue(frame(e));}
+     function cancel(){if(closed)return;closed=true;clearTimeout(timer);window.__qa.cancelled++;try{c.error(new DOMException('Aborted','AbortError'));}catch{}}
+     signal?.addEventListener('abort',cancel,{once:true});
+     send({type:'trace',id:'qa-only',phase:'evidence_ready',ms:10,count:1});
+     send({type:'evidence',rows:[fixture,fixture,{url:'javascript:alert(1)',title:'unsafe'}]});
+     send({type:'media',media:[image]});
+     timer=setTimeout(()=>{if(closed)return;send({type:'preview',text:'QA első szöveg'});send({type:'final',data:{ready:true,spent:0,answer:'## QA végleges válasz\n\nSikeres próba.',engine:'Cognitive MAX',model:'gpt-6.2-sol',topic:'luxury',validation:'not_needed',webCalls:1,sourceCount:1,media:[image]}});closed=true;c.close();},1800);
+    },cancel(){closed=true;clearTimeout(timer)}});
+    return new Response(stream,{headers:{'Content-Type':'text/event-stream'}});
+   };
+  });
+  await page.goto(base+'#'+view.profile,{waitUntil:'domcontentloaded'});
+  await page.locator('#draft').fill('QA tesztkérdés');
+  await page.locator('#ask').click({timeout:10000});
+  await page.locator('.turbo-evidence article').first().waitFor({state:'visible',timeout:1500});
+  assert.equal(await page.locator('.turbo-evidence article').count(),1,'dedup/URL safety');
+  assert.match(await page.locator('#maxTraceLog').textContent(),/first_evidence/);
+  assert.equal(await page.locator('#replyBody').isVisible(),false,'final displayed too early');
+  await page.locator('#replyBody').getByText('QA végleges válasz',{exact:true}).waitFor({state:'visible',timeout:10000});
+  assert.match(await page.locator('#maxTraceLog').textContent(),/render_done/);
+  await page.locator('#draft').fill('QA megszakítás');
+  await page.locator('#ask').click();
+  await page.locator('.turbo-evidence article').first().waitFor({state:'visible',timeout:1500});
+  await page.locator('#ask').click();
+  await page.waitForFunction(()=>window.__qa.cancelled===1);
+  assert.equal(await page.evaluate(()=>window.__qa.asks),2);
+  assert.deepEqual(errors,[],'uncaught page errors');
+  results.push({view:view.name,earlyEvidence:true,final:true,cancel:true,paidCalls:0});
+  await context.close();
+ }
+ console.log(JSON.stringify({ok:true,results},null,2));
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});
