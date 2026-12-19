@@ -5,6 +5,7 @@ on:
       - feature/sho-mission-control
     paths:
       - 'sh9/ask-lena/mission-control/**'
+      - 'sh9/ask-lena/index.html'
       - '.github/workflows/sho-mission-control-qa.yml'
 permissions:
   contents: read
