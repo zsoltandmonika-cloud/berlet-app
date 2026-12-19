@@ -122,12 +122,53 @@ def run(browser, width, height, theme):
     context.close()
     print(f"PASS browser viewport {width}x{height} theme={theme}", flush=True)
 
+def run_connected(browser):
+    context = browser.new_context(viewport={"width": 412, "height": 915}, is_mobile=True, has_touch=True)
+    page = context.new_page()
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    fixture = {"mode": "planning-only", "executionEnabled": False, "mission": {"name": "<b>Synthetic mission</b>", "project": "Synthetic project", "engine": "hybrid", "status": "queued", "approved": True, "observedAt": 2000, "elapsedMs": 1500, "waitingMs": 1500, "activeMs": 0, "progressPercent": 0, "milestones": [{"name": "Review", "status": "pending"}], "events": [{"kind": "approved", "at": 1000}]}}
+    available = True
+    def route(r):
+        if r.request.url == origin + "/index.html":
+            response = r.fetch()
+            r.fulfill(response=response, body=response.text().replace("<head>", '<head><meta name="sho-mc-dashboard" content="enabled">', 1))
+        elif r.request.url == origin + "/api/mission-control/dashboard":
+            r.fulfill(status=200 if available else 401, content_type="application/json", body=json.dumps(fixture if available else {"error": "UNAUTHORIZED"}))
+        elif r.request.url.startswith(origin + "/"):
+            r.continue_()
+        else:
+            raise AssertionError("unexpected external request")
+    page.route("**/*", route)
+    page.goto(origin + "/index.html")
+    expect(page.locator("#mc-mission-name")).to_have_text("<b>Synthetic mission</b>")
+    expect(page.locator("#mc-mission-name b")).to_have_count(0)
+    expect(page.locator("#mc-lap")).to_have_text("00:00:01.500")
+    expect(page.locator("#mc-progress")).to_have_text("0%")
+    page.locator("#language").select_option("en")
+    expect(page.locator("#mc-connection")).to_contain_text("execution disabled")
+    expect(page.locator(".control-grid button:disabled")).to_have_count(4)
+    no_overflow(page)
+    page.locator('#home-view [data-view="active"]').click()
+    expect(page.locator("#mc-active-time")).to_have_text("00:00:00.000")
+    available = False
+    page.locator("#mc-refresh").click()
+    expect(page.locator("#mc-active-note")).to_contain_text("Data unavailable")
+    expect(page.locator("#mc-active-elapsed")).to_have_text("—")
+    page.locator('.global-nav [data-view="home"]').click()
+    expect(page.locator("#mc-lap")).to_have_text("--:--:--.---")
+    expect(page.locator("#mc-mission-name")).not_to_contain_text("Synthetic")
+    assert not errors, errors
+    context.close()
+    print("PASS browser planning dashboard rendering and fail-closed disconnect (synthetic response)", flush=True)
+
 try:
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
         for width, height in [(320, 740), (360, 800), (412, 915), (1280, 900)]:
             for theme in ["silver", "rose"]:
                 run(browser, width, height, theme)
+        run_connected(browser)
         browser.close()
 finally:
     server.shutdown()
