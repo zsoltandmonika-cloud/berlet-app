@@ -1,0 +1,184 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {createHybridResearch,enrichMaxPayload,nativeEvidence} from './hybrid-core.mjs';
+import {createGoogleResearchProviders} from './hybrid-google.mjs';
+import {applyHybridPatch} from './hybrid-edge-patch.mjs';
+const safeURL=x=>{try{const u=new URL(x);return u.protocol==='https:'&&u.hostname==='example.com'&&!u.username&&!u.password?u.href:null}catch{return null}};
+const privacyCheck=q=>/PRIVATE_FIXTURE/i.test(q);
+const context={scope:'fixture:a',question:'public product',history:[],privateMode:false};
+const text={url:'https://example.com/product',title:'Product',snippet:'Public result'};
+const image={image:'https://example.com/photo.png',source:text.url,label:'Photo'};
+const pause=()=>new Promise(r=>setImmediate(r));
+test('two independent retrieval adapters start before either completes; cached evidence avoids retrieval',async()=>{
+ let time=1000;const r=createHybridResearch({safeURL,privacyCheck,now:()=>time});
+ const started=[],release=[];
+ const providers=[()=>{started.push('text');return new Promise(res=>release.push(()=>res({text:[text,text]})))},()=>{started.push('image');return new Promise(res=>release.push(()=>res({images:[image]})))}];
+ const pending=r.collect(context,{providers,publicTopic:'public product'});await pause();
+ assert.deepEqual(started,['text','image']);release.forEach(f=>f());
+ const first=await pending;assert.equal(first.state,'prefetched');assert.equal(first.evidence.text.length,1);assert.equal(first.evidence.images.length,1);
+ time+=40;const hit=await r.collect(context,{providers,publicTopic:'public product'});assert.equal(hit.state,'hit');assert.equal(hit.ageMs,40);assert.equal(started.length,2);
+ time+=1800000;assert.equal((await r.collect(context)).state,'miss');
+});
+test('cache is isolated by authenticated scope, exact question and conversation context',async()=>{
+ const r=createHybridResearch({safeURL,privacyCheck});assert.equal(r.remember(context,{text:[text]}),true);
+ assert.equal((await r.collect({...context,scope:'fixture:b'})).state,'miss');
+ assert.equal((await r.collect({...context,question:'different product'})).state,'miss');
+ assert.equal((await r.collect({...context,history:[['q','a']]})).state,'bypass');
+ assert.equal((await r.collect({...context,privateMode:true})).state,'bypass');
+ let called=0;const providers=[()=>{called++;return {text:[text]}}];
+ assert.equal((await r.collect({...context,question:'PRIVATE_FIXTURE'},{providers,publicTopic:'public'})).state,'bypass');
+ assert.equal((await r.collect({...context,question:'other'},{providers,publicTopic:'PRIVATE_FIXTURE'})).state,'miss');
+ assert.equal(called,0);
+});
+test('no explicit public topic means no external call; failure keeps native MAX available',async()=>{
+ const r=createHybridResearch({safeURL,privacyCheck});let called=0;
+ const providers=[()=>{called++;throw Error('offline')},()=>{called++;return {text:[text,{url:'http://example.com/insecure'}]}}];
+ assert.equal((await r.collect(context,{providers})).state,'miss');assert.equal(called,0);
+ const got=await r.collect(context,{providers,publicTopic:'public product'});assert.equal(got.state,'prefetched');assert.equal(got.evidence.text.length,1);assert.equal(got.fulfilled,1);
+ const other={...context,question:'unavailable'};
+ assert.equal((await r.collect(other,{providers:[providers[0]],publicTopic:'public product'})).state,'miss');
+ assert.equal((await r.collect(other)).state,'miss');
+});
+test('cancellation returns without waiting for a stalled adapter and does not populate cache',async()=>{
+ const r=createHybridResearch({safeURL,privacyCheck}),ctrl=new AbortController();
+ const pending=r.collect(context,{providers:[()=>new Promise(()=>{})],publicTopic:'public product',signal:ctrl.signal});await pause();ctrl.abort();
+ await assert.rejects(pending,e=>e.name==='AbortError');assert.equal((await r.collect(context)).state,'miss');
+});
+test('seeded MAX payload retains model, reasoning, context, tools, output and native research',()=>{
+ const payload={model:'gpt-6.2-sol',reasoning:{effort:'max'},max_output_tokens:128000,tools:[{type:'web_search',search_context_size:'high',return_token_budget:'unlimited'}],parallel_tool_calls:true,tool_choice:'auto',input:JSON.stringify({question:'public product',history:[]}),instructions:'MAX'};
+ const next=enrichMaxPayload(payload,{text:[text],images:[image]},300);
+ for(const key of ['model','reasoning','max_output_tokens','tools','parallel_tool_calls','tool_choice'])assert.deepEqual(next[key],payload[key]);
+ const data=JSON.parse(next.input);assert.equal(data.prefetchedPublicEvidence.ageMs,300);assert.match(data.prefetchedPublicEvidence.status,/unverified/);
+ assert.equal(enrichMaxPayload(payload,{text:[],images:[]}),payload);
+});
+test('native provider evidence is normalized without inventing calls or accepting unsafe URLs',()=>{
+ const out={output:[{type:'web_search_call',results:[{type:'text_result',...text},{type:'text_result',url:'http://example.com/unsafe'},{type:'image_result',thumbnail_url:image.image,source_website_url:image.source,caption:'Photo'}]}]};
+ assert.deepEqual(nativeEvidence(out,safeURL),{text:[text],images:[image]});
+});
+test('Google adapters require shared free-quota authorization and start independent searches concurrently',async()=>{
+ const started=[],resolveSearch=[];let reserves=0,accounts=0;
+ const fetcher=async raw=>{const u=new URL(raw);if(u.pathname==='/account.json'){accounts++;return {ok:true,json:async()=>({account_status:'Active',account_id:'QA_ONLY',plan_renewal_date:'2099-01-01',plan_monthly_price:0,extra_credits:0,plan_searches_left:2,total_searches_left:2})}}started.push(u.searchParams.get('engine'));return new Promise(resolve=>resolveSearch.push(()=>resolve({ok:true,json:async()=>u.searchParams.get('engine')==='google'?{organic_results:[{link:text.url,title:text.title,snippet:text.snippet}]}:{images_results:[{thumbnail:image.image,link:image.source,title:image.label}]}})))};
+ const providers=createGoogleResearchProviders({fetcher,apiKey:'FIXTURE_ONLY',safeURL,reserveFreeSearches:async r=>{reserves++;assert.deepEqual(r,{count:2,remaining:2,accountId:'QA_ONLY',periodEnd:'2099-01-01'});return true}});
+ const h=createHybridResearch({safeURL,privacyCheck});const pending=h.collect(context,{providers,publicTopic:'public product'});await pause();
+ assert.equal(accounts,1);assert.equal(reserves,1);assert.deepEqual(started.sort(),['google','google_images']);resolveSearch.forEach(f=>f());
+ assert.equal((await pending).evidence.images.length,1);
+ await h.collect({...context,question:'second request'},{providers,publicTopic:'public product'});assert.equal(started.length,2,'a batch cannot reuse authorization');
+ assert.equal(reserves,1);
+ const denied=createGoogleResearchProviders({fetcher,apiKey:'FIXTURE_ONLY',safeURL,reserveFreeSearches:async()=>false});
+ await h.collect({...context,question:'other'},{providers:denied,publicTopic:'public product'});assert.equal(started.length,2);
+ assert.deepEqual(createGoogleResearchProviders({fetcher,apiKey:'FIXTURE_ONLY',safeURL}),[]);
+});
+test('patch fails closed on unknown server baseline',()=>assert.throws(()=>applyHybridPatch('unrelated source'),/exact base/));
+
+test('provider account check fails closed on paid plan, invalid period, or non-numeric quota',async()=>{
+ const good={account_status:'Active',account_id:'QA_ONLY',plan_renewal_date:'2099-01-01',plan_monthly_price:0,extra_credits:0,plan_searches_left:2,total_searches_left:2};
+ for(const changes of [{account_status:'Inactive'},{plan_monthly_price:1},{extra_credits:1},{plan_renewal_date:null},{plan_renewal_date:'2000-01-01'},{plan_searches_left:'2'},{total_searches_left:1},{account_id:''}]){
+  let requests=0,reserved=0;
+  const fetcher=async url=>{assert.match(url,/\/account\.json/);requests++;return {ok:true,json:async()=>({...good,...changes})}};
+  const providers=createGoogleResearchProviders({fetcher,apiKey:'FIXTURE_ONLY',safeURL,reserveFreeSearches:async()=>{reserved++;return true}});
+  const r=createHybridResearch({safeURL,privacyCheck});assert.equal((await r.collect(context,{providers,publicTopic:'public product'})).state,'miss');
+  assert.equal(requests,1);assert.equal(reserved,0);
+ }
+});
+test('provider authorization cannot be reused for a different topic or after a failed reservation',async()=>{
+ let searches=0,reservations=0;
+ const fetcher=async url=>{const u=new URL(url);if(u.pathname==='/account.json')return {ok:true,json:async()=>({account_status:'Active',account_id:'QA_ONLY',plan_renewal_date:'2099-01-01',plan_monthly_price:0,extra_credits:0,plan_searches_left:2,total_searches_left:2})};searches++;return {ok:true,json:async()=>({organic_results:[]})}};
+ const [web,images]=createGoogleResearchProviders({fetcher,apiKey:'FIXTURE_ONLY',safeURL,reserveFreeSearches:async()=>{reservations++;return true}});
+ await web('public product');await images('different public product');await web('public product');
+ assert.equal(searches,1);assert.equal(reservations,1);
+ const denied=createGoogleResearchProviders({fetcher,apiKey:'FIXTURE_ONLY',safeURL,reserveFreeSearches:async()=>false});
+ await denied[0]('public product');await denied[1]('public product');assert.equal(searches,1);
+});
+
+ 
+import {createSharedQuotaReservation} from './hybrid-quota-rpc.mjs';
+test('shared quota RPC adapter maps arguments and is disabled by default',async()=>{
+ const calls=[];const rpc=async (...args)=>{calls.push(args);return {data:true,error:null}};
+ const request={accountId:'QA_ONLY',periodEnd:'2099-01-01',count:2,remaining:4};
+ assert.equal(await createSharedQuotaReservation(rpc)(request),false);
+ const reserve=createSharedQuotaReservation(rpc,{enabled:true});
+ assert.equal(await reserve(request),true);
+ assert.deepEqual(calls,[['sho_hybrid_quota_reserve_v1',{p_account_id:'QA_ONLY',p_period_end:'2099-01-01',p_count:2,p_observed_remaining:4}]]);
+ for(const changes of [{count:0},{count:1.5},{remaining:1},{remaining:2147483648},{accountId:''},{periodEnd:'invalid'}])assert.equal(await reserve({...request,...changes}),false);
+ assert.equal(calls.length,1);
+});
+test('shared quota RPC adapter fails closed with no retry on ambiguous or failed result',async()=>{
+ const request={accountId:'QA_ONLY',periodEnd:'2099-01-01',count:1,remaining:4};
+ for(const response of [{data:false,error:null},{data:'true',error:null},{data:true,error:{message:'failure'}},null,undefined]){
+  let calls=0;const reserve=createSharedQuotaReservation(async()=>{calls++;return response},{enabled:true});
+  assert.equal(await reserve(request),false);assert.equal(calls,1);
+ }
+ let calls=0;const reserve=createSharedQuotaReservation(async()=>{calls++;throw Error('timeout')},{enabled:true});
+ assert.equal(await reserve(request),false);assert.equal(calls,1);
+});
+
+test('integrated shared RPC reservation gates both parallel research providers',async()=>{
+ const started=[],rpcCalls=[];let balance=2;
+ const rpc=async(name,args)=>{
+  rpcCalls.push({name,args});
+  if(balance<args.p_count)return {data:false,error:null};
+  balance-=args.p_count;return {data:true,error:null};
+ };
+ const reserve=createSharedQuotaReservation(rpc,{enabled:true});
+ const fetcher=async raw=>{
+  const u=new URL(raw);
+  if(u.pathname==='/account.json')return {ok:true,json:async()=>({account_status:'Active',account_id:'QA_ONLY',plan_renewal_date:'2099-01-01',plan_monthly_price:0,extra_credits:0,plan_searches_left:2,total_searches_left:2})};
+  const engine=u.searchParams.get('engine');started.push(engine);
+  return {ok:true,json:async()=>engine==='google'?{organic_results:[{link:text.url,title:text.title,snippet:text.snippet}]}:{images_results:[{thumbnail:image.image,link:image.source,title:image.label}]}};
+ };
+ const make=()=>createGoogleResearchProviders({fetcher,apiKey:'FIXTURE_ONLY',safeURL,reserveFreeSearches:reserve});
+ const research=createHybridResearch({safeURL,privacyCheck});
+ const result=await research.collect(context,{providers:make(),publicTopic:'public product'});
+ assert.equal(result.evidence.text.length,1);assert.equal(result.evidence.images.length,1);
+ assert.equal(rpcCalls.length,1);assert.equal(rpcCalls[0].args.p_count,2);
+ assert.deepEqual(started.sort(),['google','google_images']);assert.equal(balance,0);
+ const denied=await research.collect({...context,question:'another public topic'},{providers:make(),publicTopic:'another public topic'});
+ assert.equal(denied.state,'miss');assert.equal(rpcCalls.length,2);assert.equal(started.length,2);
+});
+
+import {createHybridServer} from './hybrid-server.mjs';
+function serverFixture(overrides={}){
+ const calls={account:0,search:[],rpc:0,approval:0};
+ const payload={model:'gpt-6.2-sol',reasoning:{effort:'max'},tools:[{type:'web_search',search_context_size:'high'}],input:JSON.stringify({question:'public product'}),instructions:'MAX'};
+ const server=createHybridServer({safeURL,privacyCheck,apiKey:'FIXTURE_ONLY',enabled:true,allConsumersMigrated:true,
+  approvePublicTopic:async()=>{calls.approval++;return true},
+  rpc:async()=>{calls.rpc++;return {data:true,error:null}},
+  fetcher:async raw=>{
+   const u=new URL(raw);
+   if(u.pathname==='/account.json'){calls.account++;return {ok:true,json:async()=>({account_status:'Active',account_id:'QA_ONLY',plan_renewal_date:'2099-01-01',plan_monthly_price:0,extra_credits:0,plan_searches_left:2,total_searches_left:2})}}
+   calls.search.push(u.searchParams.get('q'));
+   return {ok:true,json:async()=>u.searchParams.get('engine')==='google'?{organic_results:[{link:text.url,title:text.title,snippet:text.snippet}]}:{images_results:[{thumbnail:image.image,link:image.source,title:image.label}]}};
+  },...overrides});
+ return {server,calls,payload};
+}
+test('server composition remains inactive without both trusted activation flags',async()=>{
+ for(const config of [{enabled:false},{allConsumersMigrated:false},{approvePublicTopic:undefined}]){
+  const {server,calls,payload}=serverFixture(config);
+  const got=await server.prepare(context,payload,{publicTopic:'public product'});
+  assert.equal(got.result.state,'miss');assert.equal(got.payload,payload);
+  assert.deepEqual(calls,{account:0,search:[],rpc:0,approval:0});
+ }
+});
+test('server composition bypasses private requests and requires positive public-topic approval',async()=>{
+ const {server,calls,payload}=serverFixture();
+ for(const ctx of [{...context,privateMode:true},{...context,history:[['q','a']]},{...context,question:'PRIVATE_FIXTURE'}]){
+  const got=await server.prepare(ctx,payload,{publicTopic:'public product'});
+  assert.equal(got.result.state,'bypass');assert.equal(got.payload,payload);
+ }
+ assert.deepEqual(calls,{account:0,search:[],rpc:0,approval:0});
+ for(const approvePublicTopic of [async()=>false,async()=>{throw Error('denied')}]){
+  const f=serverFixture({approvePublicTopic});
+  const got=await f.server.prepare(context,f.payload,{publicTopic:'public product'});
+  assert.equal(got.result.state,'miss');assert.equal(f.calls.account,0);assert.equal(f.calls.rpc,0);
+ }
+});
+test('server composition enriches MAX without changing native tools and reuses scoped evidence',async()=>{
+ const {server,calls,payload}=serverFixture();
+ const got=await server.prepare(context,payload,{publicTopic:'public product'});
+ assert.equal(got.result.state,'prefetched');assert.equal(calls.rpc,1);assert.equal(calls.account,1);
+ assert.deepEqual(calls.search,['public product','public product']);
+ for(const key of ['model','reasoning','tools'])assert.deepEqual(got.payload[key],payload[key]);
+ const data=JSON.parse(got.payload.input);assert.equal(data.prefetchedPublicEvidence.text.length,1);assert.equal(data.prefetchedPublicEvidence.images.length,1);
+ const hit=await server.prepare(context,payload);assert.equal(hit.result.state,'hit');assert.equal(calls.rpc,1);
+ const other=await server.prepare({...context,scope:'fixture:other'},payload);assert.equal(other.result.state,'miss');
+});
