@@ -80,6 +80,17 @@ def run(browser, width, height):
     expect(page.locator(".global-nav")).to_be_visible()
     expect(page.locator(".timer-display strong")).to_have_text("--:--:--.---")
     expect(page.locator(".control-grid button:disabled")).to_have_count(4)
+    page.locator(".global-nav a").click()
+    expect(page).to_have_title("Ask Léna 2 · Mission Control Preview")
+    expect(page.locator("#composer")).to_be_disabled()
+    expect(page.locator("#language")).to_have_value("en")
+    page.locator("#theme").select_option("rose")
+    no_overflow(page)
+    page.locator("a.action").click()
+    expect(page.locator("#home-view")).to_be_visible()
+    expect(page.locator("#theme")).to_have_value("rose")
+    expect(page.locator("#language")).to_have_value("en")
+    no_overflow(page)
     assert not errors, errors
     assert not external, external
     context.close()
