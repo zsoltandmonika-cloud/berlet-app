@@ -89,3 +89,38 @@ test('provider authorization cannot be reused for a different topic or after a f
  const denied=createGoogleResearchProviders({fetcher,apiKey:'FIXTURE_ONLY',safeURL,reserveFreeSearches:async()=>false});
  await denied[0]('public product');await denied[1]('public product');assert.equal(searches,1);
 });
+
+ 
+// QA-only server RPC adapter. A trusted service-role client must be injected.
+// Ambiguous results are never retried, as quota may already be consumed.
+function createSharedQuotaReservation(rpc,{enabled=false}={}){
+ return async ({accountId,periodEnd,count,remaining}={})=>{
+  if(enabled!==true||typeof rpc!=='function'||typeof accountId!=='string'||!accountId.trim()||
+   typeof periodEnd!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(periodEnd)||
+   !Number.isSafeInteger(count)||count<1||count>2147483647||
+   !Number.isSafeInteger(remaining)||remaining<count||remaining>2147483647)return false;
+  try{
+   const r=await rpc('sho_hybrid_quota_reserve_v1',{p_account_id:accountId,p_period_end:periodEnd,p_count:count,p_observed_remaining:remaining});
+   return r?.error==null&&r?.data===true;
+  }catch{return false;}
+ };
+}
+test('shared quota RPC adapter maps arguments and is disabled by default',async()=>{
+ const calls=[];const rpc=async (...args)=>{calls.push(args);return {data:true,error:null}};
+ const request={accountId:'QA_ONLY',periodEnd:'2099-01-01',count:2,remaining:4};
+ assert.equal(await createSharedQuotaReservation(rpc)(request),false);
+ const reserve=createSharedQuotaReservation(rpc,{enabled:true});
+ assert.equal(await reserve(request),true);
+ assert.deepEqual(calls,[['sho_hybrid_quota_reserve_v1',{p_account_id:'QA_ONLY',p_period_end:'2099-01-01',p_count:2,p_observed_remaining:4}]]);
+ for(const changes of [{count:0},{count:1.5},{remaining:1},{remaining:2147483648},{accountId:''},{periodEnd:'invalid'}])assert.equal(await reserve({...request,...changes}),false);
+ assert.equal(calls.length,1);
+});
+test('shared quota RPC adapter fails closed with no retry on ambiguous or failed result',async()=>{
+ const request={accountId:'QA_ONLY',periodEnd:'2099-01-01',count:1,remaining:4};
+ for(const response of [{data:false,error:null},{data:'true',error:null},{data:true,error:{message:'failure'}},null,undefined]){
+  let calls=0;const reserve=createSharedQuotaReservation(async()=>{calls++;return response},{enabled:true});
+  assert.equal(await reserve(request),false);assert.equal(calls,1);
+ }
+ let calls=0;const reserve=createSharedQuotaReservation(async()=>{calls++;throw Error('timeout')},{enabled:true});
+ assert.equal(await reserve(request),false);assert.equal(calls,1);
+});
