@@ -25,12 +25,13 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
    const realFetch=window.fetch;
    const fixture={url:'https://example.com/product',title:'QA korai találat',snippet:'QA forrás, nem élő állítás.'};
    const image={image:'https://example.com/photo.png',source:'https://example.com/product',label:'QA kép'};
-   window.__qa={asks:0,cancelled:0};
+   window.__qa={asks:0,cancelled:0,reports:[]};
    window.fetch=async (url,options={})=>{
     if(!String(url).includes('/functions/v1/'))return realFetch(url,options);
     const data=JSON.parse(options.body||'{}');
     if(data.action==='init'||data.action==='status')return Response.json({ready:true,spent:0,pics:{}});
     if(data.action==='image')return Response.json({images:[image]});
+    if(data.action==='qa_report'){window.__qa.reports.push(data);return Response.json({ok:true});}
     if(data.action!=='ask')return Response.json({error:'Unexpected fixture request'},{status:400});
     window.__qa.asks++;
     const enc=new TextEncoder(),signal=options.signal;
@@ -40,7 +41,7 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
      function send(e){if(!closed)c.enqueue(frame(e));}
      function cancel(){if(closed)return;closed=true;clearTimeout(timer);window.__qa.cancelled++;try{c.error(new DOMException('Aborted','AbortError'));}catch{}}
      signal?.addEventListener('abort',cancel,{once:true});
-     send({type:'trace',id:'qa-only',phase:'evidence_ready',ms:10,count:1});
+     send({type:'trace',id:'105e1df4',phase:'evidence_ready',ms:10,count:1});
      send({type:'evidence',rows:[fixture,fixture,{url:'javascript:alert(1)',title:'unsafe'}]});
      send({type:'media',media:[image]});
      timer=setTimeout(()=>{if(closed)return;send({type:'preview',text:'QA első szöveg'});send({type:'final',data:{ready:true,spent:0,answer:'## QA végleges válasz\n\nSikeres próba.',engine:'Cognitive MAX',model:'gpt-6.2-sol',topic:'luxury',validation:'not_needed',webCalls:1,sourceCount:1,media:[image]}});closed=true;c.close();},1800);
@@ -57,12 +58,17 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
   assert.equal(await page.locator('#replyBody').isVisible(),false,'final displayed too early');
   await page.locator('#replyBody').getByText('QA végleges válasz',{exact:true}).waitFor({state:'visible',timeout:10000});
   assert.match(await page.locator('#maxTraceLog').textContent(),/render_done/);
+  await page.waitForFunction(()=>window.__qa.reports.length===1);
+  const report=await page.evaluate(()=>window.__qa.reports[0]);
+  assert.equal(report.outcome,'completed');assert.equal(report.traceId,'105e1df4');assert.ok(Number.isFinite(report.first_evidence_ms));assert.ok(report.first_evidence_ms<report.render_ms);assert.ok(!('question' in report)&&!('answer' in report)&&!('history' in report));
   await page.locator('#draft').fill('QA megszakítás');
   await page.locator('#ask').click();
   await page.locator('.turbo-evidence article').first().waitFor({state:'visible',timeout:1500});
   await page.locator('#ask').click();
   await page.waitForFunction(()=>window.__qa.cancelled===1);
   assert.equal(await page.evaluate(()=>window.__qa.asks),2);
+  await page.waitForFunction(()=>window.__qa.reports.length===2);
+  assert.equal(await page.evaluate(()=>window.__qa.reports[1].outcome),'interrupted');
   assert.deepEqual(errors,[],'uncaught page errors');
   results.push({view:view.name,earlyEvidence:true,final:true,cancel:true,paidCalls:0});
   await context.close();
