@@ -50,10 +50,10 @@ if(process.argv.includes('--preflight')){
   const t=performance.now(),citations=new Set(),searches=new Set();
   const searchStart=new Map(),searchTimes=[];
   const elapsed=()=>Math.round((performance.now()-t))/1000;
-  let firstText=null,apiCreated=null,chunks=0,usage=null;
+  let firstText=null,firstSource=null,apiCreated=null,chunks=0,usage=null;
   function collect(o){
    if(!o||typeof o!=='object')return;
-   if(o.type==='url_citation'&&typeof o.url==='string'&&o.url.startsWith('https://'))citations.add(o.url);
+   if(o.type==='url_citation'&&typeof o.url==='string'&&o.url.startsWith('https://')){citations.add(o.url);if(firstSource===null)firstSource=elapsed();}
    for(const v of Object.values(o))if(v&&typeof v==='object')collect(v);
   }
   globalThis.__shoMediaEvent=e=>{
@@ -86,7 +86,7 @@ if(process.argv.includes('--preflight')){
   });
   if(typeof result?.text!=='string'||!result.text.trim())throw Error('Empty response');
   const textSeconds=(performance.now()-t)/1000;
-  send({type:'text_ready',answer:result.text,firstText,textSeconds,sourceCount:citations.size,webCalls:searches.size,telemetry:{authSeconds,modelCheckSeconds,apiCreated,searchTimes,chunks,usage}});
+  send({type:'text_ready',answer:result.text,firstText,textSeconds,sourceCount:citations.size,webCalls:searches.size,telemetry:{authSeconds,modelCheckSeconds,apiCreated,firstSource,searchTimes,chunks,usage}});
   let mediaReady=false;
   try{await media.finish(result.text);mediaReady=true}catch{}
   terminal({type:'done',mediaReady,richSeconds:(performance.now()-t)/1000});
