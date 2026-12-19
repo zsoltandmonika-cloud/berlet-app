@@ -50,7 +50,7 @@ if(root){
  el('nt-file').addEventListener('change',async e=>{
   const id=++ticket;
   const file=e.target.files?.[0];if(!file)return;
-  try{if(file.size>2*1024*1024)throw Error('too large');const parsed=normalizeReport(JSON.parse(await file.text()));if(id!==ticket)return;data=parsed;state='loaded';importedAt=new Date()}
+  try{if(file.size>2*1024*1024)throw Error('too large');const parsed=normalizeReport(JSON.parse((await file.text()).replace(/^\uFEFF/,'')));if(id!==ticket)return;data=parsed;state='loaded';importedAt=new Date()}
   catch{if(id!==ticket)return;data=null;state='bad';importedAt=null}
   finally{if(id===ticket){el('nt-file').value='';render()}}
  });
