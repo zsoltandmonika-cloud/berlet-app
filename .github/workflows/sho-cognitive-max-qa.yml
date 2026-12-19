@@ -79,6 +79,34 @@ jobs:
           name: cognitive-max-browser
           path: max-browser.json
           retention-days: 7
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - id: chrome
+        uses: browser-actions/setup-chrome@v2
+        with:
+          chrome-version: stable
+      - name: Install pinned browser driver
+        run: npm install --prefix "$RUNNER_TEMP/max-qa" --no-audit --no-fund --no-save --no-package-lock playwright-core@1.56.1
+      - name: Real browser desktop and mobile, synthetic auth and API
+        env:
+          NODE_PATH: ${{ runner.temp }}/max-qa/node_modules
+          CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
+        shell: bash
+        run: |
+          set -o pipefail
+          node sh9/ask-lena/qa/cognitive-max-browser.cjs | tee max-browser.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cognitive-max-browser
+          path: max-browser.json
+          retention-days: 7
   published-smoke:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
