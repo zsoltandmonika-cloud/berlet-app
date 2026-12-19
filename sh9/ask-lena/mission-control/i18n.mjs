@@ -1,0 +1,294 @@
+// Stable translation keys; no mutation of user-entered content.
+const entries={
+  "workspace": [
+    "Ask Léna / Fejlesztői munkafelület",
+    "Ask Léna / Engineering Workspace"
+  ],
+  "theme": [
+    "Téma",
+    "Theme"
+  ],
+  "language": [
+    "Nyelv",
+    "Language"
+  ],
+  "newMission": [
+    "Új fejlesztés",
+    "New mission"
+  ],
+  "intro": [
+    "Fejlesztési terv szerkesztése · M1 előnézet",
+    "Edit development plan · M1 preview"
+  ],
+  "disconnected": [
+    "Motor nincs csatlakoztatva",
+    "Engine disconnected"
+  ],
+  "brief": [
+    "Fejlesztési terv",
+    "Mission brief"
+  ],
+  "project": [
+    "Projekt neve",
+    "Project name"
+  ],
+  "projectPh": [
+    "SHO projekt vagy almodul",
+    "SHO project or submodule"
+  ],
+  "name": [
+    "Fejlesztés neve",
+    "Mission name"
+  ],
+  "namePh": [
+    "Fejlesztési etap",
+    "Development phase"
+  ],
+  "objective": [
+    "Várt eredmény",
+    "Expected outcome"
+  ],
+  "objectivePh": [
+    "Mit szeretnél elérni ebben az etapban?",
+    "What would you like to achieve?"
+  ],
+  "scope": [
+    "Hatókör",
+    "In scope"
+  ],
+  "scopePh": [
+    "Mit szabad módosítani?",
+    "What may be changed?"
+  ],
+  "excluded": [
+    "Kizárások",
+    "Out of scope"
+  ],
+  "excludedPh": [
+    "Mit kell változatlanul hagyni?",
+    "What must remain unchanged?"
+  ],
+  "criteria": [
+    "Elfogadási kritériumok",
+    "Acceptance criteria"
+  ],
+  "criteriaPh": [
+    "Mérhető feltételek",
+    "Measurable conditions"
+  ],
+  "instructions": [
+    "Külön utasítások",
+    "Special instructions"
+  ],
+  "instructionsPh": [
+    "Technikai vagy üzleti megkötések",
+    "Technical or business constraints"
+  ],
+  "milestones": [
+    "Mérföldkövek",
+    "Milestones"
+  ],
+  "milestoneHelp": [
+    "Minden mérföldkőnek saját, szerkeszthető várt eredménye van.",
+    "Each milestone has its own editable expected outcome."
+  ],
+  "add": [
+    "＋ Mérföldkő hozzáadása",
+    "＋ Add milestone"
+  ],
+  "engine": [
+    "AI-motor",
+    "AI engine"
+  ],
+  "engineAria": [
+    "Tervezett AI motor",
+    "Intended AI engine"
+  ],
+  "unverified": [
+    "Nem igazolt",
+    "Unverified"
+  ],
+  "engineNotice": [
+    "A kiválasztás tervezési szándék. A tényleges indítás tiltott, amíg a motorintegráció nem igazolt.",
+    "Selection indicates intent. Starting is disabled until engine integration is verified."
+  ],
+  "effort": [
+    "Gondolkodási mélység",
+    "Thinking effort"
+  ],
+  "medium": [
+    "Közepes",
+    "Medium"
+  ],
+  "high": [
+    "Magas",
+    "High"
+  ],
+  "extraHigh": [
+    "Extra magas",
+    "Extra high"
+  ],
+  "profile": [
+    "Végrehajtási profil",
+    "Execution profile"
+  ],
+  "full": [
+    "Teljes autonómia MAX",
+    "Full Autonomous MAX"
+  ],
+  "standard": [
+    "Normál fejlesztés",
+    "Standard development"
+  ],
+  "quick": [
+    "Gyors javítás",
+    "Quick fix"
+  ],
+  "ui": [
+    "Felület finomhangolása",
+    "UI refinement"
+  ],
+  "deep": [
+    "Komplex fejlesztés",
+    "Deep engineering"
+  ],
+  "qa": [
+    "QA és stabilizálás",
+    "QA & stabilization"
+  ],
+  "governance": [
+    "Irányítás",
+    "Governance"
+  ],
+  "scopeLock": [
+    "🔒 Hatókör: szigorú",
+    "🔒 Scope control: strict"
+  ],
+  "budget": [
+    "🔒 Extra költség: 0 Ft",
+    "🔒 Extra cost: HUF 0"
+  ],
+  "golden": [
+    "🔒 Golden Standard védelem",
+    "🔒 Golden Standard protection"
+  ],
+  "govHelp": [
+    "Köztes jóváhagyás csak hatókörváltozás vagy kritikus kockázat esetén. Ezek a tervezési korlátok; szerveroldali kényszerítés M3–M4-ben készül.",
+    "Intermediate approval only for scope changes or critical risk. Server enforcement is pending M3–M4."
+  ],
+  "live": [
+    "Élő végrehajtás / LAP",
+    "Live execution / LAP"
+  ],
+  "noMission": [
+    "Nincs futó fejlesztés",
+    "No running mission"
+  ],
+  "elapsed": [
+    "Eltelt idő:",
+    "Elapsed time:"
+  ],
+  "active": [
+    "Aktív idő:",
+    "Active time:"
+  ],
+  "blocked": [
+    "Elakadás:",
+    "Blocked:"
+  ],
+  "liveHelp": [
+    "Valós szerveres események még nem érhetők el. Nincs szimulált idő vagy teszteredmény.",
+    "Real server events are not available yet. No simulated time or test results."
+  ],
+  "chat": [
+    "Projektkommunikáció",
+    "Project chat"
+  ],
+  "chatHelp": [
+    "A kommunikációs csatorna még nincs bekötve.",
+    "The communication channel is not connected yet."
+  ],
+  "chatAria": [
+    "Projektüzenet",
+    "Project message"
+  ],
+  "chatPh": [
+    "Nem csatlakozik motorhoz",
+    "Engine not connected"
+  ],
+  "send": [
+    "Küldés",
+    "Send"
+  ],
+  "preview": [
+    "Tervezet előnézete",
+    "Mission preview"
+  ],
+  "previewHelp": [
+    "Az előnézet csak ezen az oldalon, a böngésző memóriájában létezik. Semmit nem küldünk külső szolgáltatónak.",
+    "The preview exists only in this page's browser memory. Nothing is sent to external services."
+  ],
+  "noDraft": [
+    "Nincs ellenőrzött tervezet.",
+    "No reviewed draft."
+  ],
+  "review": [
+    "Tervezet ellenőrzése",
+    "Review draft"
+  ],
+  "start": [
+    "🔒 Hatókör lezárása és indítás",
+    "🔒 Lock scope & start"
+  ],
+  "startBlocked": [
+    "Indítás: M0 blokkolt",
+    "Start: M0 blocked"
+  ],
+  "reviewNeeded": [
+    "A tervezet ellenőrzése szükséges.",
+    "The draft needs review."
+  ],
+  "milestoneName": [
+    "Mérföldkő neve",
+    "Milestone name"
+  ],
+  "milestoneOutcomePh": [
+    "Várt eredmény és kilépési feltétel",
+    "Expected outcome and exit criteria"
+  ],
+  "remove": [
+    "Eltávolítás",
+    "Remove"
+  ],
+  "verified": [
+    "Igazolt",
+    "Verified"
+  ],
+  "engineBlocked": [
+    "Nem igazolt; futtatás tiltott. Hitelesítés, jogosultság, költség és élő teszt hiányzik.",
+    "Unverified; execution disabled. Authentication, entitlement, cost and live test evidence are missing."
+  ],
+  "required": [
+    "Kérlek töltsd ki ezt a mezőt.",
+    "Please complete this field."
+  ],
+  "reviewed": [
+    "Tervezet ellenőrizve. Nincs mentés, scope-zárolás vagy szerveroldali indítás.",
+    "Draft reviewed. No saving, scope locking or server-side start."
+  ],
+  "planning": [
+    "Tervezés",
+    "Planning"
+  ],
+  "implementation": [
+    "Megvalósítás",
+    "Implementation"
+  ],
+  "validation": [
+    "Teszt és validáció",
+    "Test and validation"
+  ]
+};
+export const dictionaries=Object.freeze(Object.fromEntries(['hu','en'].map((lang,index)=>[lang,Object.freeze(Object.fromEntries(Object.entries(entries).map(([key,value])=>[key,value[index]])))])));
+export function translate(lang,key){return dictionaries[lang]?.[key]??dictionaries.hu[key]??key;}
+export function applyLanguage(root,lang){for(const node of root.querySelectorAll('[data-i18n]'))node.textContent=translate(lang,node.dataset.i18n);for(const node of root.querySelectorAll('[data-i18n-placeholder]'))node.placeholder=translate(lang,node.dataset.i18nPlaceholder);for(const node of root.querySelectorAll('[data-i18n-aria]'))node.setAttribute('aria-label',translate(lang,node.dataset.i18nAria));}
