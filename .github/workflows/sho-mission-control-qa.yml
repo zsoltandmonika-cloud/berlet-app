@@ -5,6 +5,7 @@ on:
       - feature/sho-mission-control
     paths:
       - 'sh9/ask-lena/mission-control/**'
+      - '!sh9/ask-lena/mission-control/**/*.md'
       - '.github/workflows/sho-mission-control-qa.yml'
 permissions:
   contents: read
@@ -14,7 +15,7 @@ concurrency:
 jobs:
   browser:
     if: github.repository == 'zsoltandmonika-cloud/berlet-app' && github.event.repository.private == false
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 8
     defaults:
       run:
