@@ -40,7 +40,7 @@ function localPage(text,token){
  "function status(d){\n if(nativeLocal){ready=!!d.ready;$('settings').hidden=true;$('login').hidden=true;$('recovery').hidden=ready;$('state').hidden=false;$('state').textContent=ready?'Native Local · helyi Bridge kész · előfizetési ellenőrzés kéréskor':(d.error||'A helyi Bridge nem elérhető.');syncSendButton();return;}");
  text=once(text,'function normalizeMedia(row){',
  "function normalizeMedia(row){\n if(nativeLocal&&/^\\/__native\\/image\\/[a-f0-9]{32}\\/\\d+$/.test(row?.image||'')){const source=publicPreviewURL(row.source);return source?{...row,source,image:row.image,label:String(row.label||new URL(source).hostname)}:null;}");
- text=once(text,'function replyPhoto(host,kind,subject,question,topic){',"function renderNativeSections(host,sections,question,topic,media){\n cancelReplyPhoto();host.replaceChildren();\n const root=replyNode('div');root.className='reply-support';\n let sourceFound=false;\n for(const section of sections){\n  const block=replyNode('section');block.className='reply-section';block.dataset.nativeSectionId=section.id;\n  const content=replyNode('div');content.className='section-content';\n  if(section.isSource){block.id='replySourceSection';sourceFound=true;}\n  if(section.title){const h=replyNode('h3');h.className='section-title';replyInline(h,section.title);block.append(h);}\n  const rows=section.isSource||!question||privatePhotoQuestion(question)?[]:media.filter(m=>m.sectionId===section.id);\n  renderRichReply(content,section.body,question,topic,rows);\n  block.append(content);root.append(block);\n }\n host.append(root);\n $('answerSources').hidden=!sourceFound||!root.querySelector('#replySourceSection a');\n}\nfunction replyPhoto(host,kind,subject,question,topic){\n if(nativeLocal)return false;");
+ text=once(text,'function replyPhoto(host,kind,subject,question,topic){',"function renderNativeSections(host,sections,question,topic,media,live=false){\n let root=live?host.firstElementChild:null;\n if(!root?.classList.contains('native-flow-root')){\n  cancelReplyPhoto();host.replaceChildren();\n  root=replyNode('div');root.className='reply-support native-flow-root';host.append(root);\n }\n let sourceFound=false;\n const existing=new Map([...root.children].map(n=>[n.dataset.nativeSectionId,n]));\n for(const section of sections){\n  let block=existing.get(section.id);existing.delete(section.id);\n  if(!block){\n   block=replyNode('section');block.className='reply-section';block.dataset.nativeSectionId=section.id;\n   const h=replyNode('h3');h.className='section-title';\n   const content=replyNode('div');content.className='section-content';\n   const body=replyNode('div');body.className='native-flow-body';\n   const pictures=replyNode('div');pictures.className='native-flow-pictures';\n   content.append(body,pictures);block.append(h,content);root.append(block);\n  }\n  if(section.isSource){if(!live)block.id='replySourceSection';sourceFound=true;}\n  const h=block.firstElementChild,content=block.lastElementChild,body=content.firstElementChild,pictures=content.lastElementChild;\n  if(h.dataset.title!==section.title){h.replaceChildren();replyInline(h,section.title||'');h.hidden=!section.title;h.dataset.title=section.title;}\n  if(body.dataset.markdown!==section.body){\n   renderRichReply(body,section.body,question,topic,[]);\n   body.dataset.markdown=section.body;\n  }\n  const rows=section.isSource||!question||privatePhotoQuestion(question)?[]:media.filter(m=>m.sectionId===section.id);\n  const old=new Map([...pictures.children].map(n=>[n.dataset.image,n]));\n  for(const row of rows){\n   const d=normalizeMedia(row);if(!d)continue;\n   if(old.has(d.image)){old.delete(d.image);continue}\n   const figure=makeReplyFigure(d,d.label,host);figure.dataset.image=d.image;\n   const image=figure.querySelector('img');if(image){image.loading='eager';if(!pictures.children.length)image.fetchPriority='high';}\n   pictures.append(figure);\n  }\n  for(const n of old.values())n.remove();\n }\n for(const n of existing.values())n.remove();\n if(!live)$('answerSources').hidden=!sourceFound||!root.querySelector('#replySourceSection a');\n}\nfunction replyPhoto(host,kind,subject,question,topic){\n if(nativeLocal)return false;");
  text=once(text,"if(other.length){host.append(replyNode('h3','Képtalálatok'));for(const d of other)host.append(makeReplyFigure(d,d.label,host))}","if(other.length){for(const d of other)host.append(makeReplyFigure(d,d.label,host))}");
  text=once(text,"renderRichReply(host,cleanReplyText(d.answer,true),plan||d.privateMode?'':q,responseTopic,d.media);sectionedReply(host,d.productOffers,d.productSubject)","if(nativeLocal&&Array.isArray(d.sections)&&d.sections.length){renderNativeSections(host,d.sections,plan||d.privateMode?'':q,responseTopic,d.media||[])}else{renderRichReply(host,cleanReplyText(d.answer,true),plan||d.privateMode?'':q,responseTopic,d.media);sectionedReply(host,d.productOffers,d.productSubject)}");
  text=once(text,'function renderLilliStamp(d){',
@@ -48,9 +48,11 @@ function localPage(text,token){
  text=once(text,"function renderGoogleUsage(data){",
  "function renderGoogleUsage(data){\n if(nativeLocal){$('googleSourceStamp').hidden=true;$('googleUsage').hidden=true;return;}");
  // Native-only progressive preview, using the existing safe Markdown renderer.
+ text=once(text,"function showStreamPreview(search,question,value){","function showStreamPreview(search,question,value,sections=[],media=[]){");
+ text=once(text,"    if(event.type==='preview'&&typeof event.text==='string')showStreamPreview(search,question,event.text);","    if(event.type==='preview'&&typeof event.text==='string')showStreamPreview(search,question,event.text,event.sections||[],event.media||[]);");
  text=once(text,' search.preview.content.textContent=value;',`
- const visible=(${parseNativeSections.toString()})(value,true).map(s=>s.markdown).join('\\n\\n');
- try{renderRichReply(search.preview.content,visible);}catch{search.preview.content.textContent=visible}
+ const visible=sections.length?sections:(${parseNativeSections.toString()})(value,true);
+ try{renderNativeSections(search.preview.content,visible,question,'intelligence',media,true);}catch{search.preview.content.textContent=visible.map(s=>s.markdown).join('\\n\\n')}
  `);
  text=once(text,'#streamPreview .stream-text{white-space:pre-wrap;line-height:1.55;font-size:14px;color:inherit}',
  '#streamPreview .stream-text{white-space:normal;line-height:1.55;font-size:14px;color:inherit}#streamPreview .stream-text :is(p,ul,ol,blockquote,pre,.reply-table){margin:0 0 13px}#streamPreview .stream-text :is(h3,h4,h5,strong,a){color:var(--reply-accent)}#streamPreview .stream-text :is(h3,h4,h5){margin:18px 0 9px;line-height:1.3}#streamPreview .stream-text>:first-child{margin-top:0}#streamPreview .stream-text :is(ul,ol){padding-inline-start:1.45em}#streamPreview .stream-text pre{white-space:pre-wrap;overflow:auto}#streamPreview .stream-text .reply-table{overflow-x:auto}');
@@ -80,7 +82,7 @@ if(selfTest){
  const test='<section><h2><a href="https://example.com/lake" rel="noreferrer">Other | Alternative: Real lake</a></h2><div class="grid"><article><img src="data:image/png;base64,YQ=="></article></div></section>';
  const result=parseGallery(test,'a'.repeat(32));
  if(result.length!==1||result[0].label!=='Real lake'||result[0].bytes.toString()!=='a')throw Error('Gallery adapter test failed');
- if(!page.includes("renderRichReply(search.preview.content,visible)")||!page.includes("connect-src 'self';")||!page.includes("question:q,assistant:")||!page.includes("const nativeLocal=true"))throw Error('Local page test failed');
+ if(!page.includes("renderNativeSections(search.preview.content,visible")||!page.includes("connect-src 'self';")||!page.includes("question:q,assistant:")||!page.includes("const nativeLocal=true"))throw Error('Local page test failed');
  const fixture='[[section:s1]]\n## #1 Bernina Express\nTartalom.\n[[photo-search:Bernina Express]]\n[[section-image:s1|https://rail.example/bernina]]\n[[section:s2]]\n## Glacier Express\nTartalom.\n[[section-image:s2|https://rail.example/glacier]]\n[[section:s3]]\n## Források\n- [F1](https://rail.example/other)';
  const sections=parseNativeSections(fixture);
  const media=[{label:'Generic title',source:'https://rail.example/bernina'},{label:'Generic second title',source:'https://rail.example/glacier'},{label:'Another photo',source:'https://rail.example/bernina'},{label:'Unknown',source:'https://rail.example/other'}];
@@ -88,13 +90,13 @@ if(selfTest){
  if(sections.length!==3||sections[0].id!=='s1'||bound.length!==3||bound.filter(x=>x.sectionId==='s1').length!==2||unbound.length!==1)throw Error('Section binding failed');
  if(parseNativeSections('First sentence.\n[[section:s',true).map(x=>x.markdown).join('').includes('[['))throw Error('Partial marker leak');
  if(parseNativeSections('Simple answer.')[0]?.body!=='Simple answer.')throw Error('Simple answer failed');
- if(!page.includes('renderNativeSections(host,d.sections')||!page.includes('parseNativeSections'))throw Error('Section adapter missing');
+ if(!page.includes('renderNativeSections(host,d.sections')||!page.includes('parseNativeSections')||!page.includes('event.sections||[],event.media||[]'))throw Error('Section adapter missing');
  console.log('NATIVE_UI_ADAPTER_SELF_TEST_OK');
  process.exit(0);
 }
 if(process.platform!=='win32'||!devkit||!existsSync(join(devkit,'sho-native-media-v015.mjs'))||!existsSync(join(devkit,'packages','local','dist','index.js')))throw Error('Windows Native DevKit baseline missing');
 const mime={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.webmanifest':'application/manifest+json','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.jpeg':'image/jpeg','.svg':'image/svg+xml','.ico':'image/x-icon','.woff2':'font/woff2','.mp4':'video/mp4','.mp3':'audio/mpeg'};
-let active=null,latest=null,origin='';
+let active=null,latest=null,inflightMedia=null,origin='';
 function json(res,status,data){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(data))}
 function allowedPublic(q){
  if(typeof q!=='string'||!q.trim()||q.length>12000)return false;
@@ -116,6 +118,7 @@ async function ask(req,res){
  const id=randomBytes(16).toString('hex'),cwd=mkdtempSync(join(tmpdir(),'sho-native-ui-'));
  const child=fork(join(here,'worker.mjs'),[devkit],{cwd,stdio:['ignore','ignore','ignore','ipc'],windowsHide:true});
  active=child;
+ const liveRows=[];inflightMedia={id,images:liveRows};
  let completed=false,stopped=false,answer=null,preview='',lastTextAt=0,firstPreview=null,logged=false;
  const elapsed=()=>Math.round(performance.now()-started)/1000;
  function saveTelemetry(status,error=null,metrics={}){
@@ -125,6 +128,16 @@ async function ask(req,res){
  res.writeHead(200,{'Content-Type':'text/event-stream; charset=utf-8','Cache-Control':'no-store, no-transform','X-Content-Type-Options':'nosniff'});
  res.socket?.setNoDelay(true);res.flushHeaders();
  const send=event=>{if(!stopped&&!res.destroyed&&!res.writableEnded)res.write('data: '+JSON.stringify(event)+'\n\n')};
+ const publishPreview=()=>{
+  const sections=parseNativeSections(answer?.answer||preview,true);
+  if(!sections.length)return;
+  const visible=sections.map(x=>x.markdown).join('\n\n');
+  if(!visible.trim())return;
+  const {bound}=bindNativeSectionMedia(sections,liveRows);
+  const media=bound.filter(x=>x.matchMethod==='explicit').map(({image,source,label,sectionId})=>({image,source,label,sectionId}));
+  if(firstPreview===null)firstPreview=elapsed();
+  send({type:'preview',text:visible,sections,media});
+ };
  const errors={PLAN_NOT_CONNECTED:'A helyi ChatGPT-előfizetés nincs csatlakoztatva. Használd a meglévő DevKit bejelentkezést.',SOL_NOT_AVAILABLE:'A GPT-6.2 Sol nem elérhető ezen a helyi fiókon.',MODEL_NOT_AVAILABLE:'A választott Native modell nem érhető el ezen a fiókon.'};
  const fail=code=>{if(completed||stopped)return;if(fastPrep)delete process.env.SHO_NATIVE_MODEL_CHECKED_AT;completed=true;saveTelemetry('failed',code);send({type:'final',data:{error:errors[code]||'A Native helyi kérés sikertelen. Nincs automatikus fizetős visszaváltás.'}});res.end()};
  const timeout=setTimeout(()=>{fail('TIMEOUT');child.kill()},145000);
@@ -134,16 +147,23 @@ async function ask(req,res){
  child.on('message',m=>{
   if(stopped||completed)return;
   if(m?.type==='model_verified'){if(fastPrep)process.env.SHO_NATIVE_MODEL_CHECKED_AT=String(Date.now());}
+  else if(m?.type==='media_observer')console.log('NATIVE_MEDIA_OBSERVER',m.enabled?'ENABLED':'FALLBACK');
+  else if(m?.type==='media_ready'){
+   if(!/^sho-live-\d+\.bin$/.test(m.filename||'')||!/^image\/(jpeg|png|webp|avif|gif)$/.test(m.mime||'')||liveRows.some(x=>x.source===m.source))return;
+   try{const source=new URL(m.source);if(source.protocol!=='https:'||source.username||source.password)return;const bytes=readFileSync(join(cwd,m.filename));if(!bytes.length)return;liveRows.push({bytes,mime:m.mime,source:source.href,label:String(m.label||source.hostname),image:'/__native/image/'+id+'/'+liveRows.length});publishPreview();}catch{}
+  }
   else if(m?.type==='start')send({type:'progress',phase:'lena_start'});
   else if(m?.type==='delta'&&typeof m.text==='string'){
    preview+=m.text;
-   const now=Date.now();if(preview.trim()&&(firstPreview===null||now-lastTextAt>=70)){lastTextAt=now;if(firstPreview===null)firstPreview=elapsed();send({type:'preview',text:preview})}
+   const now=Date.now();if(preview.trim()&&(firstPreview===null||now-lastTextAt>=70)){lastTextAt=now;publishPreview()}
   }else if(m?.type==='text_ready'&&typeof m.answer==='string'){
-   answer=m;if(firstPreview===null&&answer.answer.trim())firstPreview=elapsed();send({type:'preview',text:answer.answer});
+   answer=m;publishPreview();
   }else if(m?.type==='done'&&answer){
    let gallery=[];
    if(m.mediaReady){try{gallery=parseGallery(readFileSync(join(cwd,'sho-rich-v015-preview.html'),'utf8'),id)}catch{}}
-   latest={id,images:gallery};
+   const allRows=[...liveRows];
+   gallery=gallery.map(row=>{const old=allRows.find(x=>x.source===row.source&&x.bytes.equals(row.bytes));if(old)return {...row,image:old.image};const next={...row,image:'/__native/image/'+id+'/'+allRows.length};allRows.push(next);return next;});
+   latest={id,images:allRows};
    const sections=parseNativeSections(answer.answer);
    const {bound,unbound}=bindNativeSectionMedia(sections,gallery);
    const media=bound.map(({image,source,label,sectionId})=>({image,source,label,sectionId}));
@@ -159,7 +179,7 @@ async function ask(req,res){
   }else if(m?.type==='error')fail(m.code);
  });
  child.on('error',()=>fail('CHILD_ERROR'));
- child.on('close',()=>{clearTimeout(timeout);clearInterval(heartbeat);if(!completed&&!stopped)fail('CHILD_EXIT');if(active===child)active=null;try{rmSync(cwd,{recursive:true,force:true})}catch{}});
+ child.on('close',()=>{clearTimeout(timeout);clearInterval(heartbeat);if(!completed&&!stopped)fail('CHILD_EXIT');if(active===child)active=null;if(inflightMedia?.id===id)inflightMedia=null;try{rmSync(cwd,{recursive:true,force:true})}catch{}});
  child.send({question:q.trim()},err=>{if(err){fail('IPC_ERROR');child.kill()}});
 }
 const server=createServer(async(req,res)=>{
@@ -172,7 +192,7 @@ const server=createServer(async(req,res)=>{
   if(p==='/'){res.writeHead(302,{Location:appURL});res.end();return}
   if(p===appURL){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'});res.end(page);return}
   const im=/^\/__native\/image\/([a-f0-9]{32})\/(\d+)$/.exec(p);
-  if(im){const row=latest?.id===im[1]?latest.images[Number(im[2])]:null;if(!row)return json(res,404,{error:'Image unavailable'});res.writeHead(200,{'Content-Type':row.mime,'Content-Length':row.bytes.length,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(row.bytes);return}
+  if(im){const batch=latest?.id===im[1]?latest:inflightMedia?.id===im[1]?inflightMedia:null;const row=batch?.images[Number(im[2])];if(!row)return json(res,404,{error:'Image unavailable'});res.writeHead(200,{'Content-Type':row.mime,'Content-Length':row.bytes.length,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(row.bytes);return}
   const decoded=decodeURIComponent(p);
   if(!/^\/(?:sh9|healthhub)\//.test(decoded)||decoded.split('/').some(v=>v.startsWith('.')||v.includes('\\'))||!mime[extname(decoded).toLowerCase()])return json(res,404,{error:'Not available'});
   const file=realpathSync(join(root,decoded.slice(1)));
