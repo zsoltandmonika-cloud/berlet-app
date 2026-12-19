@@ -15,6 +15,12 @@ declare
 begin
  c:=jsonb_build_object('projectId',p::text,'missionId',m::text,'extraBudgetHuf',0,'acceptanceCriteria','Synthetic')::text;
  insert into sho_mc_private.missions(id,owner_id,project_id,scope,canonical) values(m,o,p,c::jsonb,c);
+ begin
+  insert into sho_mc_private.missions(id,owner_id,project_id,scope,canonical)
+  values('30000000-0000-4000-8000-000000000002',o,p,jsonb_build_object('projectId',null,'missionId','30000000-0000-4000-8000-000000000002','extraBudgetHuf',0),jsonb_build_object('projectId',null,'missionId','30000000-0000-4000-8000-000000000002','extraBudgetHuf',0)::text);
+  raise exception 'null project binding accepted';
+ exception when check_violation then null;
+ end;
  if sho_mc_private.approve(other,m,0,c) then raise exception 'cross-owner approve'; end if;
  if sho_mc_private.approve(o,m,0,'{}') then raise exception 'wrong canonical'; end if;
  if not sho_mc_private.approve(o,m,0,c) then raise exception 'approve failed'; end if;
