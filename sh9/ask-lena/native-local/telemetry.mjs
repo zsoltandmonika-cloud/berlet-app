@@ -1,6 +1,6 @@
 // Private, local-only numeric performance telemetry. No prompt, response, URL, credential or profile logging.
 import {mkdirSync,appendFileSync,readdirSync,readFileSync,unlinkSync,statSync,writeFileSync,renameSync,realpathSync,existsSync} from 'node:fs';
-import {randomBytes} from 'node:crypto';
+import {randomBytes,createHash} from 'node:crypto';
 import {createInterface} from 'node:readline/promises';
 import {join,resolve} from 'node:path';
 import {homedir} from 'node:os';
@@ -45,6 +45,7 @@ export function record(raw,dir=telemetryDir){
  appendFileSync(file,JSON.stringify(row)+'\n',{encoding:'utf8',mode:0o600});
  const cutoff=new Date(Date.now()-29*86400000).toISOString().slice(0,10);
  for(const name of files(dir)){if(name.slice(7,17)<cutoff)unlinkSync(join(dir,name))}
+ if(dir===telemetryDir&&existsSync(cloudConfig))setImmediate(()=>{void publishCloud().then(ok=>{if(ok)console.log('NATIVE_TELEMETRY_CLOUD_OK')}).catch(()=>console.warn('NATIVE_TELEMETRY_CLOUD_PENDING'))});
  if(dir===telemetryDir&&existsSync(syncConfig))setImmediate(()=>{try{if(publishLatest())console.log('NATIVE_TELEMETRY_DROPBOX_LOCAL_WRITTEN')}catch{console.warn('NATIVE_TELEMETRY_DROPBOX_LOCAL_WRITE_FAILED')}});
  return row;
 }
@@ -118,8 +119,60 @@ async function configureDropbox(){
  }finally{rl.close()}
 }
 
+
+const cloudConfig=join(telemetryDir,'supabase-sync.json');
+const cloudEndpoint='https://vhsrupphzcjkdrusonzh.supabase.co/functions/v1/sho-native-telemetry-ingest-v1';
+const keyHash=token=>createHash('sha256').update(token,'utf8').digest('hex');
+function protectToken(input,encrypt){
+ if(process.platform!=='win32')throw Error('Windows DPAPI required');
+ const script=encrypt
+ ? '$ErrorActionPreference="Stop";$s=ConvertTo-SecureString ([Console]::In.ReadToEnd()) -AsPlainText -Force;[Console]::Write((ConvertFrom-SecureString $s))'
+ : '$ErrorActionPreference="Stop";$s=ConvertTo-SecureString ([Console]::In.ReadToEnd());$p=[Runtime.InteropServices.Marshal]::SecureStringToBSTR($s);try{[Console]::Write([Runtime.InteropServices.Marshal]::PtrToStringBSTR($p))}finally{[Runtime.InteropServices.Marshal]::ZeroFreeBSTR($p)}';
+ const ps=join(process.env.SystemRoot||'C:\\Windows','System32','WindowsPowerShell','v1.0','powershell.exe');
+ const r=spawnSync(ps,['-NoLogo','-NoProfile','-NonInteractive','-Command',script],{input,encoding:'utf8',windowsHide:true,timeout:10000});
+ if(r.status!==0||r.error||!r.stdout.trim())throw Error('DPAPI operation failed');
+ return r.stdout.trim();
+}
+function loadCloudToken(){
+ if(!existsSync(cloudConfig))return null;
+ const config=JSON.parse(readFileSync(cloudConfig,'utf8'));
+ if(config?.enabled!==true||typeof config.encryptedKey!=='string')return null;
+ const token=protectToken(config.encryptedKey,false);
+ if(!/^[a-f0-9]{64}$/.test(token)||keyHash(token)!==config.keyHash)throw Error('Telemetry key invalid');
+ return token;
+}
+function configureCloud(){
+ let token=loadCloudToken();
+ if(!token){
+  token=randomBytes(32).toString('hex');
+  const encryptedKey=protectToken(token,true);
+  if(protectToken(encryptedKey,false)!==token)throw Error('DPAPI verification failed');
+  mkdirSync(telemetryDir,{recursive:true});
+  atomicJSON(cloudConfig,{enabled:true,encryptedKey,keyHash:keyHash(token)});
+ }
+ console.log('NATIVE_TELEMETRY_REGISTRATION_HASH='+keyHash(token));
+ console.log('Share only this hash with Lena for one-time server registration. The upload key stays encrypted on this PC.');
+}
+let cloudQueue=Promise.resolve();
+export function publishCloud(){
+ const task=cloudQueue.catch(()=>{}).then(async()=>{
+  const token=loadCloudToken();if(!token)return false;
+  const report=shareableReport(readRows());
+  const body=JSON.stringify(report);
+  if(Buffer.byteLength(body,'utf8')>65536)throw Error('Report too large; local data retained');
+  const response=await fetch(cloudEndpoint,{method:'POST',headers:{'Content-Type':'application/json','x-sho-telemetry-key':token},body,signal:AbortSignal.timeout(12000),redirect:'error'});
+  if(!response.ok)throw Error('Telemetry HTTP '+response.status);
+  if((await response.json())?.ok!==true)throw Error('Telemetry acknowledgement missing');
+  return true;
+ });
+ cloudQueue=task;return task;
+}
+
 if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
  if(process.argv.includes('--report')){const rows=readRows();console.log(JSON.stringify({directory:telemetryDir,...summarize(rows),recent:rows.slice(-10)},null,2))}
+ else if(process.argv.includes('--enable-supabase')){try{configureCloud()}catch(e){console.error('NATIVE_TELEMETRY_SETUP_FAILED:',e.message);process.exitCode=1}}
+ else if(process.argv.includes('--sync-supabase')){try{console.log(await publishCloud()?'NATIVE_TELEMETRY_CLOUD_OK':'NATIVE_TELEMETRY_CLOUD_NOT_CONFIGURED')}catch(e){console.error('NATIVE_TELEMETRY_CLOUD_PENDING:',e.message);process.exitCode=1}}
+ else if(process.argv.includes('--disable-supabase')){if(existsSync(cloudConfig))unlinkSync(cloudConfig);console.log('NATIVE_TELEMETRY_CLOUD_DISABLED_LOCALLY; ask Lena to revoke the server key')}
  else if(process.argv.includes('--enable-dropbox')){try{await configureDropbox()}catch(e){console.error('NATIVE_TELEMETRY_SYNC_FAILED:',e.message);process.exitCode=1}}
  else if(process.argv.includes('--sync-now')){try{console.log(publishLatest()?'NATIVE_TELEMETRY_DROPBOX_LOCAL_WRITTEN':'NATIVE_TELEMETRY_SYNC_NOT_CONFIGURED')}catch(e){console.error('NATIVE_TELEMETRY_SYNC_FAILED:',e.message);process.exitCode=1}}
  else if(process.argv.includes('--disable-dropbox')){if(existsSync(syncConfig))unlinkSync(syncConfig);console.log('NATIVE_TELEMETRY_SYNC_DISABLED; existing cloud report retained')}
@@ -130,6 +183,7 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
   if(s.completed!==2||s.within25s!==1||s.metrics.bridgeTotal.p90!==50||s.cancelled!==1)throw Error('Telemetry aggregation test failed');
   const exported=shareableReport([{...row,question:'SECRET',directory:'SECRET',source:'SECRET'}]);
   if(exported.runs!==1||JSON.stringify(exported).includes('SECRET')||exported.recent[0].at!==row.at)throw Error('Telemetry export privacy test failed');
+  if(keyHash('abc')!=='ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad')throw Error('Telemetry registration hash test failed');
   console.log('NATIVE_TELEMETRY_SELF_TEST_OK');
- }else console.log('Use --report, --self-test, --enable-dropbox, --sync-now or --disable-dropbox');
+ }else console.log('Use --report, --self-test, --enable-supabase, --sync-supabase, --disable-supabase or Dropbox options');
 }
