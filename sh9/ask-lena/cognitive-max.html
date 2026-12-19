@@ -1039,8 +1039,8 @@ function normalizeMedia(row){
  const image=publicPreviewURL(row?.image),source=publicPreviewURL(row?.source);
  return image&&source?{...row,image,source,label:String(row.label||new URL(source).hostname)}:null;
 }
-function makeReplyFigure(d,subject,host){
- const imageStarted=performance.now(),traceRun=activeSearch?.traceRun||lastTraceRun;
+function makeReplyFigure(d,subject,host,traceRun=activeSearch?.traceRun||lastTraceRun){
+ const imageStarted=performance.now();
  const figure=replyNode('figure'),image=replyNode('img'),caption=replyNode('figcaption');
  figure.className='reply-photo';image.alt=d.label||subject;image.loading='eager';image.decoding='async';image.referrerPolicy='no-referrer';
  const title=replyNode('strong',d.label||subject),source=replyNode('a','Kép forrása · '+new URL(d.source).hostname);
@@ -1049,8 +1049,10 @@ function makeReplyFigure(d,subject,host){
  if(d.author)caption.append(document.createTextNode(' · '+d.author));
  if(d.license){const lic=publicPreviewURL(d.lic);if(lic){const a=replyNode('a',d.license);a.href=lic;a.target='_blank';a.rel='noopener noreferrer';caption.append(document.createTextNode(' · '),a)}else caption.append(document.createTextNode(' · '+d.license))}
  figure.append(image,caption);
- image.onload=()=>traceClient(traceRun,'image_loaded',{duration:Math.round(performance.now()-imageStarted)});
- image.onerror=()=>{traceClient(traceRun,'image_error',{duration:Math.round(performance.now()-imageStarted)});if(figure.isConnected){image.remove();caption.append(document.createTextNode(' · Az előnézet nem tölthető be.'))}};
+ const settle=beginQAMedia(traceRun);let observed=false;
+ const observe=phase=>{if(observed)return;observed=true;try{traceClient(traceRun,phase,{duration:Math.round(performance.now()-imageStarted)})}finally{settle()}};
+ image.onload=()=>observe('image_loaded');
+ image.onerror=()=>{observe('image_error');if(figure.isConnected){image.remove();caption.append(document.createTextNode(' · Az előnézet nem tölthető be.'))}};
  image.src=d.image;return figure;
 }
 function bestNative(subject){
@@ -1092,14 +1094,15 @@ function replyPhoto(host,kind,subject,question,topic){
  if(native){host.append(makeReplyFigure(native,policy.subject,host));return true}
  const slot=replyNode('div');slot.className='reply-photo-pending';slot.textContent='🖼️ Képkeresés · '+policy.subject;host.append(slot);
  const current=()=>slot.isConnected&&host.contains(slot)&&!$('latest').hidden;
+ const traceRun=activeSearch?.traceRun||lastTraceRun,settle=beginQAMedia(traceRun);
  queueMicrotask(async()=>{
-  if(!current())return;
+  if(!current()){settle();return;}
   if(!photoController||photoController.signal.aborted)photoController=new AbortController();
   const batch=photoController,controller=new AbortController(),abort=()=>controller.abort();
   batch.signal.addEventListener('abort',abort,{once:true});
   const fallback=()=>{if(current()&&!batch.signal.aborted){slot.className='reply-photo-fallback';slot.textContent='Nem érkezett kép: '+policy.subject;const a=replyNode('a','Képtalálatok megnyitása');a.href='https://www.google.com/search?tbm=isch&q='+encodeURIComponent(policy.subject);a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';slot.append(document.createTextNode(' · '),a)}};
-  try{const d=await findReplyPhoto(policy.subject,controller.signal);if(batch.signal.aborted||!current())return;if(d&&!controller.signal.aborted)slot.replaceWith(makeReplyFigure(d,policy.subject,host));else fallback()}catch{fallback()}
-  finally{batch.signal.removeEventListener('abort',abort)}
+  try{const d=await findReplyPhoto(policy.subject,controller.signal);if(batch.signal.aborted||!current())return;if(d&&!controller.signal.aborted)slot.replaceWith(makeReplyFigure(d,policy.subject,host,traceRun));else fallback()}catch{fallback()}
+  finally{batch.signal.removeEventListener('abort',abort);settle()}
  });
  return true;
 }
@@ -1456,11 +1459,29 @@ function qaReportPayload(run){
  const render=time('render_done'),cancel=time('user_cancel'),error=time('interrupted');
  return {traceId:run.id,outcome:render!==null?'completed':cancel!==null?'interrupted':'error',total_ms:render??cancel??error??Math.round(performance.now()-run.start),request_ms:time('request_start'),headers_ms:time('response_headers'),first_evidence_ms:time('first_evidence'),first_preview_ms:time('first_preview'),final_ms:time('final_received'),render_ms:render,image_first_ms:time('image_loaded'),image_loaded:rows.filter(e=>e.phase==='image_loaded').length,image_failed:rows.filter(e=>e.phase==='image_error').length};
 }
+// First report is immediate. One optional image-settled snapshot follows, in order.
+// No image wait blocks the answer, and no retry or provider call is introduced.
+function sendQAReport(run,payload){
+ run.qaDelivery=Promise.resolve(run.qaDelivery).then(()=>request('/qa_report',{method:'POST',body:JSON.stringify(payload)})).catch(()=>{});
+}
+function beginQAMedia(run){
+ if(!run)return ()=>{};
+ run.pendingQAMedia=(run.pendingQAMedia||0)+1;
+ let done=false;
+ return ()=>{
+  if(done)return;done=true;run.pendingQAMedia--;
+  if(run.pendingQAMedia!==0||!run.lateQAMedia)return;
+  run.lateQAMedia=false;
+  const payload=qaReportPayload(run),initial=run.initialQAReport;
+  if(payload&&initial&&(payload.image_loaded!==initial.image_loaded||payload.image_failed!==initial.image_failed||payload.image_first_ms!==initial.image_first_ms))sendQAReport(run,payload);
+ };
+}
 function submitQAReport(run){
  if(!run||run.reported)return;
  const payload=qaReportPayload(run);if(!payload)return;
- run.reported=true;
- void request('/qa_report',{method:'POST',body:JSON.stringify(payload)}).catch(()=>{});
+ run.reported=true;run.initialQAReport=payload;
+ run.lateQAMedia=payload.outcome==='completed'&&(run.pendingQAMedia||0)>0;
+ sendQAReport(run,payload);
 }
 function traceServer(run,event){
  if(!run||typeof event.phase!=='string'||!Number.isFinite(event.ms))return;
