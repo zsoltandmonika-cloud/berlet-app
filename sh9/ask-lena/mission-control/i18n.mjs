@@ -1,5 +1,16 @@
 // Stable translation keys; no mutation of user-entered content.
 const entries={
+"planningConnected":["Tervezési adatok · végrehajtás tiltva","Planning data · execution disabled"],
+"planningLoading":["Adatok betöltése…","Loading data…"],
+"planningOffline":["Adatkapcsolat nem elérhető · végrehajtás tiltva","Data unavailable · execution disabled"],
+"planningEmpty":["Nincs mentett küldetés.","No saved mission."],
+"planningQueued":["Várakozik","Queued"],
+"planningStopped":["Leállítva","Stopped"],
+"planningApproved":["Scope jóváhagyva","Scope approved"],
+"planningNotApproved":["Jóváhagyásra vár","Awaiting approval"],
+"planningNoEvents":["Nincs rögzített esemény.","No recorded events."],
+"planningRefresh":["Frissítés","Refresh"],
+
 "registryDraft":["Projekt- és hozzáférési tervezet","Project and access draft"],
 "registryNote":["Csak az aktuális oldal memóriájában. Nincs mentés, csatlakozás vagy tényleges jogosultság. Ne írj be titkos kulcsot vagy személyes adatot.","Current page memory only. No saving, connection or actual grants. Do not enter secrets or personal data."],
 "registryName":["Projekt neve","Project name"],
