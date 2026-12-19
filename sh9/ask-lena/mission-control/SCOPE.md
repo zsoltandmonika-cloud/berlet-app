@@ -1,4 +1,4 @@
-# SHO Mission Control — scope baseline v0.7
+# SHO Mission Control — scope baseline v0.8
 Mission start (CET): 2026-12-19 07:50:33
 Status: M0 integration validation; no production deployment authorized until QA gates pass.
 
@@ -87,3 +87,6 @@ Owner feedback, 2026-12-19. Refines CR-003; all original security, budget and QA
 
 ## CR-006 — owner-approved preview launcher on existing Ask Léna 2 page
 Owner request, 2026-12-19. Narrow exception to CR-005 live-navigation restriction: add only a clearly labelled Mission Control Preview launcher to the current Ask Léna 2 page on main, pointing to the existing isolated, browser-tested Alpha deployment. Preserve the existing Ask Léna entry point, existing chat, demo and drawer behavior. Use a simple external link without data, credentials, query parameters, or opener/referrer sharing. No merge of the Mission Control feature branch, no engine enablement, no other production changes. The worker remains restricted to feature/sho-mission-control. Full Mission Control release remains subject to visual acceptance and independent QA.
+
+## CR-007 — inherit active SHO profile appearance automatically
+Owner accepted responsive layout and usability, 2026-12-19. Remove manual theme selectors from Mission Control and its isolated Ask Léna 2 preview. Inherit the active SHO profile theme: Silver/Platinum for Zsolt, Rosegold for Mónika. The existing production launcher may transfer only a validated cosmetic theme enum in the URL fragment (no profile identifiers, credentials, personal or health data, or query parameters). Preserve the selected theme within each isolated preview tab across navigation/reload; a fresh launch from SHO overrides the prior preview theme. Direct entry without a theme defaults to Silver/Platinum. Cross-origin tabs do not share profile state; reopen via the SHO launcher after changing profiles. No changes to the existing Ask Léna appearance or other controls. Retain the language selector. Test both profiles, invalid input, navigation/reload, and mobile/desktop layout before preview deployment.
