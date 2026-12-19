@@ -30,7 +30,7 @@ function localPage(text,token){
  text=once(text,"else if(plan){msg('Személyes adatok lekérése…');d=await familyAnswer(plan)}",
  "else if(plan){throw Error('A Native Local pilot kizárólag nyilvános kérdéseket fogad; személyes adatok nem kerülnek továbbításra.')}");
  text=once(text,'function status(d){',
- "function status(d){\n if(nativeLocal){ready=!!d.ready;$('settings').hidden=true;$('login').hidden=true;$('recovery').hidden=ready;$('state').hidden=false;$('state').textContent=ready?'Native Local · ChatGPT előfizetés · nyilvános keresés':(d.error||'A helyi Bridge nem elérhető.');syncSendButton();return;}");
+ "function status(d){\n if(nativeLocal){ready=!!d.ready;$('settings').hidden=true;$('login').hidden=true;$('recovery').hidden=ready;$('state').hidden=false;$('state').textContent=ready?'Native Local · helyi Bridge kész · előfizetési ellenőrzés kéréskor':(d.error||'A helyi Bridge nem elérhető.');syncSendButton();return;}");
  text=once(text,'function normalizeMedia(row){',
  "function normalizeMedia(row){\n if(nativeLocal&&/^\\/__native\\/image\\/[a-f0-9]{32}\\/\\d+$/.test(row?.image||'')){const source=publicPreviewURL(row.source);return source?{...row,source,image:row.image,label:String(row.label||new URL(source).hostname)}:null;}");
  text=once(text,'function replyPhoto(host,kind,subject,question,topic){',
@@ -121,7 +121,7 @@ async function ask(req,res){
   }else if(m?.type==='error')fail(m.code);
  });
  child.on('error',()=>fail('CHILD_ERROR'));
- child.on('exit',()=>{clearTimeout(timeout);clearInterval(heartbeat);if(!completed&&!stopped)fail('CHILD_EXIT');if(active===child)active=null;try{rmSync(cwd,{recursive:true,force:true})}catch{}});
+ child.on('close',()=>{clearTimeout(timeout);clearInterval(heartbeat);if(!completed&&!stopped)fail('CHILD_EXIT');if(active===child)active=null;try{rmSync(cwd,{recursive:true,force:true})}catch{}});
  child.send({question:q.trim()},err=>{if(err){fail('IPC_ERROR');child.kill()}});
 }
 const server=createServer(async(req,res)=>{
@@ -131,7 +131,8 @@ const server=createServer(async(req,res)=>{
   if(req.method==='POST'&&p==='/__native/ask'){await ask(req,res);return}
   if(req.method!=='GET')return json(res,405,{error:'Method not allowed'});
   if(p==='/__native/status')return json(res,200,{ready:true,native:true});
-  if(p==='/'||p===appURL){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'});res.end(page);return}
+  if(p==='/'){res.writeHead(302,{Location:appURL});res.end();return}
+  if(p===appURL){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'});res.end(page);return}
   const im=/^\/__native\/image\/([a-f0-9]{32})\/(\d+)$/.exec(p);
   if(im){const row=latest?.id===im[1]?latest.images[Number(im[2])]:null;if(!row)return json(res,404,{error:'Image unavailable'});res.writeHead(200,{'Content-Type':row.mime,'Content-Length':row.bytes.length,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(row.bytes);return}
   const decoded=decodeURIComponent(p);
