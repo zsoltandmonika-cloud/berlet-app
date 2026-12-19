@@ -30,8 +30,8 @@ create table sho_mc_private.missions (
  unique(owner_id,id),
  check (jsonb_typeof(scope)='object' and scope=canonical::jsonb),
  check (scope ? 'extraBudgetHuf' and scope->'extraBudgetHuf'='0'::jsonb),
- check (scope ? 'projectId' and scope->>'projectId'=project_id::text),
- check (scope ? 'missionId' and scope->>'missionId'=id::text),
+ check (scope ? 'projectId' and (scope->>'projectId') is not distinct from project_id::text),
+ check (scope ? 'missionId' and (scope->>'missionId') is not distinct from id::text),
  check ((approved_at is null)=(approval_id is null))
 );
 create table sho_mc_private.events (
