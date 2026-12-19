@@ -520,9 +520,8 @@ const specialistStyle={
  icon:'Adj konkrét, ízléshez és alkalomhoz illő ajánlásokat, indokolt esetben összeállítást.',
  luxury:'Adj igényes, praktikus ajánlást, indokolt esetben összehasonlítást vagy konkrét következő lépést.'
 };
-const richResponseStyle='A kérdésre adott közvetlen, érdemi válasz MINDIG legelöl legyen: 1–3 világos bekezdés, a legfontosabb következtetéssel és szükséges bizonytalansággal, külön címsor nélkül. Csak ezután add a releváns alátámasztó információkat ## címsorokkal, kizárólag érdemi tartalom esetén. Terméknél lehet Termékinformáció, Műszaki adatok, Független tesztek, Árak és ajánlatok, Alternatívák, de ne legyen üres vagy pusztán hiányzó adatot jelző szekció. A források a releváns állítások mellett legyenek. Adj tartalmas, jól olvasható, a kérdéshez arányos választ. Összetett kérdésnél magyarázz részletesebben, tagold rövid bekezdésekre, Markdown címsorokra (##, ###), listákra, félkövér kiemelésekre. Használj ízléses, releváns emojikat; egyszerű kérdésnél maradj tömör. Összehasonlításhoz használhatsz Markdown táblázatot. Termékértékelésnél legyen konkrét rövid összegzés, aktuális magyar ár (Ft), fő műszaki adatok, tesztek alapján előnyök és hátrányok, alternatívák, ár-érték értékelés. Ha rendelkezésre állnak ellenőrzött mutatók, a legfontosabb 2–6 adatot jelenítsd meg kpi nevű kódblokkban, JSON formátumban: {"items":[{"label":"Aktuális ár","value":"59 990 Ft","note":"Példa, nem tényleges ár"},{"label":"Üzemidő","value":"8 óra","note":"Példa, nem tényleges adat"}]}. A példaszámokat SOHA ne vedd át valódi adatként. A kártyákhoz forráshivatkozást a kódblokkon kívül, közvetlenül utána adj. Ha hiteles, azonos egységű nemnegatív számadatok szemléltetése valóban hasznos, használhatsz chart nevű kódblokkot, benne JSON objektummal: {"title":"Cím","unit":"egység","items":[{"label":"A","value":12},{"label":"B","value":8}],"note":"Adatforrás vagy feltételezés"}. Legfeljebb 8 elem; ne találj ki adatokat. Példa esetén jelezd, hogy szemléltető. Ne használj HTML-t, önkényes kép-URL-t vagy kitalált forrást. Ha a válaszhoz tényleg hasznos egy kép egy nyilvános, nem személyes tárgyról (épület, táj, állat, étel, műtárgy, technikai tárgy), írj tárgyanként egy önálló jelölést: [[photo-search:Public subject]]; több különálló látnivaló vagy termék esetén legfeljebb hat különböző, ténylegesen tárgyalt témához, a hozzá tartozó szekcióban. Ne adj általános vagy ismétlődő képtémát. Panorámavasúti témánál használható pontos nyilvános képtéma például Bernina Express Landwasser Viaduct, Glacier Express Oberalp Pass, Flåm Railway Kjosfossen, Bergen Railway Hardangervidda vagy West Highland Railway Glenfinnan Viaduct, de csak a valóban tárgyalt vasútnál; a kifejezés legyen rövid, konkrét, lehetőleg angol, 1–6 szó, ne tartalmazzon személyes adatot, felhasználói előzményt vagy teljes kérdést. Ha a felhasználó kifejezetten fotót kér, akkor a kért tárgy pontos megnevezését használd, ha alkalmas. A személyes, orvosi, jogi, pénzügyi, családi és helyzetkövetési kérdésekhez ne adj képkeresési jelölést. A fotó csak illusztráció, nem a felhasználó saját étele vagy aktuális tartózkodási helye.';
-const adaptiveRichContent='Nyilvános, összetett ajánlásnál minden tárgyalt elem külön ## kártyát kapjon: a képjelölés után ugyanabban a szekcióban legyen a konkrét érték, gyakorlati tudnivaló és forráshoz kötött vélemény; a részmezők félkövér címkék, ne külön címsorok. Utazásnál: indulás–érkezés, fontos állomások, menetidő, távolság, aktuális vagy dátumozott jegyár és pénznem, hivatalos menetrend/foglalás, útvonaltérkép, szezon és Léna indokolt ajánlása. Ha a kiindulópont nincs megadva, ne találj ki személyes útvonalat. Releváns, ténylegesen megtalált hivatalos videó vagy YouTube-videó és térkép legyen kattintható Markdown-link, lehetőleg a megfelelő kártyában. Ne generálj URL-t vagy értékelési pontszámot; utazói véleményt csak visszakereshető forrással, saját ajánlást elkülönítve adj. Hiányzó aktuális árnál jelöld, hogy nem ellenőrzött, és adj hiteles foglalási linket, ha van. Dátumot, jegytípust és helyjegyet különíts el. Más témánál csak az odaillő mezőket használd, egyszerű kérdésnél ne erőltesd a kártyákat. Privát témából ne képezz külső keresést vagy linket. A legfontosabb válasz előre kerüljön, utána a részletek, végül a források.';
-const expertInstruction=topic=>[expertStyle,specialistStyle[topic],richResponseStyle,adaptiveRichContent].filter(Boolean).join('\n');
+const richResponseStyle='Válaszolj szabadon, természetes magyar nyelven, a kérdéshez illő mélységben. Ha hasznos, használj Markdown táblázatot, listát, címsort, forrásokat és ténylegesen megtalált vizuális anyagot. Képhez adj tárgyanként egy önálló [[photo-search:nyilvános tárgynév]] sort; ne küldj személyes adatot képkeresésre. Ne találj ki képet, URL-t vagy forrást.';
+const expertInstruction=topic=>[expertStyle,richResponseStyle].join('\n');
 function isChristmasSeason(now=new Date()){
  const d=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Budapest',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
  return d>='2026-12-14'&&d<='2027-01-06';
@@ -616,6 +615,7 @@ $('token').onkeydown=e=>{if(e.key==='Enter')$('save').click()};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!busy)request('/status').then(r=>r.json()).then(usage).catch(()=>{})});
 const profile=/^#[mz]$/.test(location.hash)?location.hash.slice(1):localStorage.getItem('hh-profile')==='m'?'m':'z';
 const server='https://vhsrupphzcjkdrusonzh.supabase.co';
+const cognitiveMax=new URLSearchParams(location.search).get('engine')==='max';
 let sessionClient=null;
 const cfg=window.HH_CENTRAL_VAULT;
 if(window.supabase&&cfg?.publishableKey&&new URL(cfg.supabaseUrl).origin===server){
@@ -626,7 +626,7 @@ async function request(path,options={}){
  const token=(await sessionClient?.auth.getSession())?.data?.session?.access_token;
  if(options.signal?.aborted)throw new DOMException('Megszakítva','AbortError');
  if(!token)return Response.json({error:'A használathoz jelentkezz be a Family Guardban.',login:true});
- const res=await fetch(server+'/functions/v1/sho-lena2'+(action==='movie'?'-movie':action==='music'?'-music':action==='movie-long'?'-movie-long':action==='movie-intro'?'-movie-intro':''),{signal:options.signal,method:'POST',headers:{apikey:cfg.publishableKey,Authorization:'Bearer '+token,'Content-Type':'application/json'},redirect:'error',cache:'no-store',body:JSON.stringify({...JSON.parse(options.body||'{}'),action,profile})});
+ const res=await fetch(server+'/functions/v1/'+((action==='ask'&&cognitiveMax)||action==='image'?'sho-lena-cognitive-v1':'sho-lena2')+(action==='movie'?'-movie':action==='music'?'-music':action==='movie-long'?'-movie-long':action==='movie-intro'?'-movie-intro':''),{signal:options.signal,method:'POST',headers:{apikey:cfg.publishableKey,Authorization:'Bearer '+token,'Content-Type':'application/json'},redirect:'error',cache:'no-store',body:JSON.stringify({...JSON.parse(options.body||'{}'),action,profile})});
  if(res.status===401||res.status===403)return Response.json({error:'Ellenőrizd a családi bejelentkezést és a profil hozzáférését.',login:true});
  return res;
 }
@@ -1006,112 +1006,90 @@ function canonicalRailPhotoSubject(value){const n=normalizeTopic(String(value||'
 function photoPlain(value){return typeof value==='string'?value.replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim():''}
 function safePhotoSubject(value){
  const t=String(value??'').trim();
- if(t.length<3||t.length>60||t.split(/\s+/).length>6||!/^[\p{L}\p{M}][\p{L}\p{M}\p{N} \-’']*$/u.test(t))return '';
- return t;
+ return t&&t.length<=500&&!/[\r\n<>]/.test(t)?t:'';
 }
 function privatePhotoQuestion(q){
- return /monika|zsolt|tartozkod|hol van|hol vagy|hol jar|merre jar|lokacio|helyzet|beteg|gyogyszer|lelet|vernyomas|cukorbeteg|allergia|intolerancia|laktoz|csalad|sajat|mit ettem|mit evett|ebedem|vacsoram|lakcim|telefonszam|szemelyes|jelszo|titkos|bankszamla|fizetesem|munkahelyem|otthonom|baratom|felesegem|ferjem|gyerekem|unokam|nevem|e-mail|email|[\d]{3,}|@/.test(normalizeTopic(q||''));
+ return /\b(monika|zsolt|corky|hanna|family guard|healthhub|lakcim|taj|bankszamla|jelszo|titkos|szemelyes|orvosi leletem|betegsegem|gyogyszereim|vernyomasom|pulzusom|fizetesem|munkahelyem|telefonom|otthonom|felesegem|ferjem|gyerekem|nevem|e-mail|email|aludtam|leptem|mit ettem|mit evett|api key|projektkulcs)\b|@|sk-[a-z0-9_-]{20,}/i.test(normalizeTopic(q||''));
 }
 function photoPolicy(kind,subject,question,topic){
- if(!question||!['chef','explorer','luxury','icon','intelligence'].includes(topic)||privatePhotoQuestion(question))return null;
- const q=normalizeTopic(question);
- if(kind==='photo'){
-  if(!Object.prototype.hasOwnProperty.call(publicPhotoSeeds,subject))return null;
-  const seed=publicPhotoSeeds[subject];return seed.match.test(q)?{subject:seed.query,auto:true}:null;
- }
- const safe=safePhotoSubject(subject);
- if(!safe||privatePhotoQuestion(safe))return null;
- const normalized=normalizeTopic(safe);
- const rail=topic==='explorer'&&/panoramavasut|panorama vasut|vasut|vonat/.test(q)&&canonicalRailPhotoSubject(safe);
- if(rail)return {subject:rail,auto:true};
- const seed=Object.values(publicPhotoSeeds).find(x=>x.match.test(q)&&normalizeTopic(x.query)===normalized);
- const explicit=/(?:mutass|keress|szeretnek|adj|kepet|fotot|illusztraciot|keppel|fotov[ae]l)/.test(q)&&/(?:kep|foto|illusztracio)/.test(q);
- const product=/\b(?:galaxy|iphone|xiaomi|redmi|sony|bose|sennheiser|jabra|jbl|anker|samsung|apple|lenovo|dell|asus|garmin|huawei)\b/.test(q)&&/\b(?:galaxy|iphone|xiaomi|redmi|sony|bose|sennheiser|jabra|jbl|anker|samsung|apple|lenovo|dell|asus|garmin|huawei)\b/.test(normalized)&&/(?:headset|fulhallgato|buds|earbuds|fejhallgato|telefon|okosora|tablet|laptop|watch|pro|ultra)/.test(q);
- const tokens=normalized.split(/\s+/).filter(w=>w.length>=3&&!['samsung','apple','headset','earbuds','pro','ultra'].includes(w));
- const matched=tokens.some(w=>q.includes(w));
- return {subject:safe,auto:!!seed||(explicit&&q.includes(normalized))||(product&&matched)||(topic==='explorer'&&q.includes(normalized)&&normalized.length>=5)};
+ if(!question||privatePhotoQuestion(question))return null;
+ const seed=kind==='photo'&&publicPhotoSeeds[subject];
+ const safe=safePhotoSubject(seed?seed.query:subject);
+ return safe&&!privatePhotoQuestion(safe)?{subject:safe,auto:true}:null;
 }
-function allowedPhotoURL(value,hosts){
- try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password&&hosts.includes(u.hostname)?u:null}catch{return null}
+function publicPreviewURL(raw){
+ try{const u=new URL(raw);return u.protocol==='https:'&&!u.username&&!u.password&&!u.searchParams.has('api_key')&&!u.searchParams.has('access_token')&&u.hostname.includes('.')&&!/^(?:localhost|127\.|10\.|192\.168\.|169\.254\.|172\.(?:1[6-9]|2\d|3[01])\.|\[|0\.)/i.test(u.hostname)?u.href:null}catch{return null}
 }
-function selectPhoto(data,subject,exactTitles=null){
+function selectPhoto(data,subject){
  const pages=Array.isArray(data?.query?.pages)?data.query.pages:[];
- const words=normalizeTopic(subject).split(/\s+/).filter(w=>w.length>=3&&!['the','and','with','photo','image','picture'].includes(w));
- if(!words.length)return null;
- const scored=[];
- for(const page of pages){
-  if(typeof page.title!=='string'||!page.title.startsWith('File:'))continue;
-  if(exactTitles&&!exactTitles.includes(page.title.replace(/_/g,' ')))continue;
-  const info=page.imageinfo?.[0],meta=info?.extmetadata;
-  if(!meta||!['image/jpeg','image/png','image/webp'].includes(info.mime))continue;
-  if(!Number.isFinite(info.thumbwidth)||!Number.isFinite(info.thumbheight)||info.thumbwidth<240||info.thumbheight<150)continue;
-  const image=allowedPhotoURL(info.thumburl,['upload.wikimedia.org','thumb.wikimedia.org']);
-  const source=allowedPhotoURL(info.descriptionurl,['commons.wikimedia.org']);
-  const lic=allowedPhotoURL(String(meta.LicenseUrl?.value||'').replace(/^http:\/\/(?=(?:www\.)?creativecommons\.org\/)/i,'https://'),['creativecommons.org','www.creativecommons.org']);
-  const author=photoPlain(meta.Artist?.value),license=photoPlain(meta.LicenseShortName?.value);
-  if(!image||!source||!lic||!author||!license||!/^\/(?:licenses\/by(?:-sa)?\/(?:2\.0|2\.5|3\.0|4\.0)|publicdomain\/(?:zero|mark)\/1\.0)\/?$/.test(lic.pathname))continue;
-  const restrictions=photoPlain(meta.Restrictions?.value);if(restrictions)continue;
-  const title=page.title.slice(5).replace(/\.[^.]+$/,'').replace(/_/g,' ');
-  const name=normalizeTopic(title);
-  const hits=words.filter(w=>name.includes(w)).length;
-  if(!exactTitles&&hits<Math.max(1,Math.ceil(words.length*.6)))continue;
-  scored.push({score:exactTitles?1:hits/words.length,rank:exactTitles?exactTitles.indexOf(page.title.replace(/_/g,' ')):Number(page.index)||999,image:image.href,source:source.href,lic:lic.href,author:author.slice(0,240),license:license.slice(0,100),label:title.slice(0,160),w:info.thumbwidth,h:info.thumbheight});
- }
- return scored.sort((a,b)=>b.score-a.score||a.rank-b.rank)[0]||null;
+ const words=normalizeTopic(subject).split(/\s+/).filter(w=>w.length>=3);
+ return pages.flatMap(page=>{
+  const info=page.imageinfo?.[0],image=publicPreviewURL(info?.thumburl||info?.url),source=publicPreviewURL(info?.descriptionurl);
+  if(!image||!source||!['image/jpeg','image/png','image/webp','image/gif'].includes(info?.mime))return [];
+  const label=String(page.title||subject).replace(/^File:/,'').replace(/_/g,' ');
+  const meta=info.extmetadata||{};
+  return [{image,source,label,author:photoPlain(meta.Artist?.value),license:photoPlain(meta.LicenseShortName?.value),lic:publicPreviewURL(meta.LicenseUrl?.value),score:words.filter(w=>normalizeTopic(label).includes(w)).length}];
+ }).sort((a,b)=>b.score-a.score)[0]||null;
+}
+let nativeReplyMedia=[],usedNativeMedia=new Set();
+function normalizeMedia(row){
+ const image=publicPreviewURL(row?.image),source=publicPreviewURL(row?.source);
+ return image&&source?{...row,image,source,label:String(row.label||new URL(source).hostname)}:null;
+}
+function makeReplyFigure(d,subject,host){
+ const figure=replyNode('figure'),image=replyNode('img'),caption=replyNode('figcaption');
+ figure.className='reply-photo';image.alt=d.label||subject;image.loading='lazy';image.decoding='async';image.referrerPolicy='no-referrer';
+ const title=replyNode('strong',d.label||subject),source=replyNode('a','Kép forrása · '+new URL(d.source).hostname);
+ source.href=d.source;source.target='_blank';source.rel='noopener noreferrer';source.referrerPolicy='no-referrer';
+ caption.append(title,source);
+ if(d.author)caption.append(document.createTextNode(' · '+d.author));
+ if(d.license){const lic=publicPreviewURL(d.lic);if(lic){const a=replyNode('a',d.license);a.href=lic;a.target='_blank';a.rel='noopener noreferrer';caption.append(document.createTextNode(' · '),a)}else caption.append(document.createTextNode(' · '+d.license))}
+ figure.append(image,caption);
+ image.onerror=()=>{if(figure.isConnected){image.remove();caption.append(document.createTextNode(' · Az előnézet nem tölthető be.'))}};
+ image.src=d.image;return figure;
+}
+function bestNative(subject){
+ const words=normalizeTopic(subject).split(/\s+/).filter(w=>w.length>=3);
+ const ranked=nativeReplyMedia.filter(x=>!usedNativeMedia.has(x.image)).map(x=>({x,n:words.filter(w=>normalizeTopic(x.label+' '+x.source).includes(w)).length})).sort((a,b)=>b.n-a.n);
+ if(ranked[0]?.n>0){const d=ranked[0].x;usedNativeMedia.add(d.image);return d}return null;
 }
 async function findReplyPhoto(subject,signal){
- const rail=canonicalRailPhotoSubject(subject),key=normalizeTopic(rail||subject);
+ const key=normalizeTopic(subject);
  if(photoCache.has(key))return photoCache.get(key);
- const base={action:'query',format:'json',formatversion:'2',origin:'*',prop:'imageinfo',iiprop:'url|size|mime|extmetadata',iiurlwidth:'640',iiextmetadatafilter:'Artist|LicenseShortName|LicenseUrl|Restrictions'};
- async function lookup(extra,exact=null){
-  const params=new URLSearchParams({...base,...extra});
-  const response=await fetch('https://commons.wikimedia.org/w/api.php?'+params.toString(),{signal,credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'});
-  if(!response.ok)throw Error('photo search');
-  return selectPhoto(await response.json(),rail||subject,exact);
- }
  let result=null;
- if(rail){const titles=railPhotoFiles[rail];try{result=await lookup({titles:titles.join('|')},titles)}catch(e){if(signal.aborted)throw e}}
- if(!result&&!signal.aborted)result=await lookup({generator:'search',gsrnamespace:'6',gsrlimit:'10',gsrsearch:rail||subject});
- if(result&&!signal.aborted){if(photoCache.size>=24)photoCache.delete(photoCache.keys().next().value);photoCache.set(key,result)}
+ try{
+  const r=await request('/image',{signal,method:'POST',body:JSON.stringify({subject})}),d=await r.json();
+  result=(Array.isArray(d.images)?d.images:[]).map(normalizeMedia).find(Boolean)||null;
+ }catch(e){if(signal.aborted)throw e}
+ // Commons is only an optional fallback, not an exclusive image provider or a license gate.
+ if(!result&&!signal.aborted){
+  const params=new URLSearchParams({action:'query',format:'json',formatversion:'2',origin:'*',prop:'imageinfo',iiprop:'url|size|mime|extmetadata',iiurlwidth:'640',iiextmetadatafilter:'Artist|LicenseShortName|LicenseUrl',generator:'search',gsrnamespace:'6',gsrlimit:'30',gsrsearch:subject});
+  const response=await fetch('https://commons.wikimedia.org/w/api.php?'+params.toString(),{signal,credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'});
+  if(response.ok)result=selectPhoto(await response.json(),subject);
+ }
+ if(result&&!signal.aborted){if(photoCache.size>=128)photoCache.delete(photoCache.keys().next().value);photoCache.set(key,result)}
  return result;
 }
 function replyPhoto(host,kind,subject,question,topic){
  const policy=photoPolicy(kind,subject,question,topic);
  if(!policy)return false;
  const key=normalizeTopic(policy.subject);
- if(photoSubjects.has(key)||photoSubjects.size>=6)return false;
+ if(photoSubjects.has(key))return false;
  photoSubjects.add(key);
- const slot=replyNode('div');slot.className='reply-photo-pending';
- host.append(slot);
+ const native=bestNative(policy.subject);
+ if(native){host.append(makeReplyFigure(native,policy.subject,host));return true}
+ const slot=replyNode('div');slot.className='reply-photo-pending';slot.textContent='🖼️ Képkeresés · '+policy.subject;host.append(slot);
  const current=()=>slot.isConnected&&host.contains(slot)&&!$('latest').hidden;
- async function load(){
+ queueMicrotask(async()=>{
   if(!current())return;
   if(!photoController||photoController.signal.aborted)photoController=new AbortController();
-  const batch=photoController,controller=new AbortController();
-  const abort=()=>controller.abort();batch.signal.addEventListener('abort',abort,{once:true});
-  const fallback=()=>{if(current()&&!batch.signal.aborted){slot.className='reply-photo-fallback';slot.textContent='Nem található megfelelő, ellenőrizhető licencű kép: '+policy.subject}};
-  slot.textContent='🖼️ Képkeresés · '+policy.subject;
-  const timer=setTimeout(()=>controller.abort(),6000);
-  try{
-   const d=await findReplyPhoto(policy.subject,controller.signal);
-   if(batch.signal.aborted||!current())return;
-   if(controller.signal.aborted||!d){fallback();return}
-   const figure=replyNode('figure'),image=replyNode('img'),caption=replyNode('figcaption');
-   figure.className='reply-photo';image.alt=d.label;image.width=d.w;image.height=d.h;image.loading='lazy';image.decoding='async';image.referrerPolicy='no-referrer';
-   const title=replyNode('strong',d.label),source=replyNode('a','Wikimedia Commons · '+d.author),license=replyNode('a',d.license);
-   source.href=d.source;license.href=d.lic;
-   for(const a of [source,license]){a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer'}
-   caption.append(title,source,document.createTextNode(' · '),license);figure.append(image,caption);
-   image.onerror=()=>{if(figure.isConnected&&host.contains(figure)&&!batch.signal.aborted){const note=replyNode('div','A kép nem tölthető be: '+policy.subject);note.className='reply-photo-fallback';figure.replaceWith(note)}};slot.replaceWith(figure);image.src=d.image;
-  }catch{fallback()}
-  finally{clearTimeout(timer);batch.signal.removeEventListener('abort',abort)}
- }
- if(policy.auto){slot.textContent='🖼️ Képkeresés · '+policy.subject;queueMicrotask(load)}
- else{
-  const button=replyNode('button','🖼️ Kép keresése: '+policy.subject);button.type='button';
-  const note=replyNode('small','Csak ez a nyilvános témakifejezés kerül a Wikimedia keresőjébe.');
-  button.onclick=load;slot.append(button,note);
- }
+  const batch=photoController,controller=new AbortController(),abort=()=>controller.abort();
+  batch.signal.addEventListener('abort',abort,{once:true});
+  const timeout=setTimeout(()=>controller.abort(),45000);
+  const fallback=()=>{if(current()&&!batch.signal.aborted){slot.className='reply-photo-fallback';slot.textContent='Nem érkezett kép: '+policy.subject;const a=replyNode('a','Képtalálatok megnyitása');a.href='https://www.google.com/search?tbm=isch&q='+encodeURIComponent(policy.subject);a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';slot.append(document.createTextNode(' · '),a)}};
+  try{const d=await findReplyPhoto(policy.subject,controller.signal);if(batch.signal.aborted||!current())return;if(d&&!controller.signal.aborted)slot.replaceWith(makeReplyFigure(d,policy.subject,host));else fallback()}catch{fallback()}
+  finally{clearTimeout(timeout);batch.signal.removeEventListener('abort',abort)}
+ });
  return true;
 }
 function replySpeechText(answer){
@@ -1179,36 +1157,9 @@ function renderProductOffers(host,offers,subject){
  const note=replyNode('p','Google Shopping · tájékoztató ajánlatok, szállítás nélkül; a készletet, a változatot és a végső árat ellenőrizd a forrásnál.'+(rows.length>1?' Az ársávok nullától a legmagasabb talált árig skálázottak.':''));note.className='offer-note';card.append(note);host.prepend(card);return true;
 }
 
-/* A public reference question must not depend on the model emitting image directives. */
-function railImagesForReply(answer,question,topic){
- const q=normalizeTopic(question||'').trim().replace(/[.!?]+$/,'').replace(/\s+/g,' ');
- if(topic!=='explorer'||privatePhotoQuestion(question)||!['melyik europa ot legszebb panoramavasutja','europa ot legszebb panoramavasutja'].includes(q))return String(answer??'');
- const aliases=[/\bbernina(?: express| vasut| railway)?\b/,/\bglacier express\b/,/\bflam(?: railway| vasut|sbana)?\b/,/\bbergen(?: railway| vasut|i vasut|banen)\b/,/\bwest highland(?: line| railway)?\b/,/\bsemmering(?:bahn| railway| vasut)?\b/];
+function renderRichReply(host,answer,question='',topic='',media=[]){
+ cancelReplyPhoto();host.replaceChildren();nativeReplyMedia=question?(Array.isArray(media)?media:[]).map(normalizeMedia).filter(Boolean):[];usedNativeMedia=new Set();
  const lines=String(answer??'').replace(/\r\n?/g,'\n').split('\n');
- const explicit=new Set(lines.map(l=>l.match(/^\s*\[\[photo-search:([^\]\r\n]+)\]\]\s*$/)).filter(Boolean).map(m=>normalizeTopic(canonicalRailPhotoSubject(m[1])||m[1])));
- const added=new Set(),out=[];
- let fenced=false,sources=false;
- for(const line of lines){
-  out.push(line);
-  if(/^\s*\x60{3}/.test(line)){fenced=!fenced;continue}
-  if(fenced)continue;
-  const heading=line.match(/^\s*#{1,6}\s+(.+)$/);
-  if(heading&&/forrasok|hivatkozasok/.test(normalizeTopic(heading[1])))sources=true;
-  if(sources)continue;
-  const item=heading?.[1]||line.match(/^\s*\d+[.)]\s+(.+)$/)?.[1];
-  if(!item)continue;
-  const name=normalizeTopic(item),matches=aliases.map((re,i)=>re.test(name)?i:-1).filter(i=>i>=0);
-  if(matches.length!==1)continue;
-  const i=matches[0],subject=railPhotoSubjects[i];
-  if(added.has(i)||explicit.has(normalizeTopic(subject)))continue;
-  added.add(i);out.push('','[[photo-search:'+subject+']]','');
- }
- return out.join('\n');
-}
-
-function renderRichReply(host,answer,question='',topic=''){
- cancelReplyPhoto();host.replaceChildren();
- const lines=railImagesForReply(answer,question,topic).replace(/\r\n?/g,'\n').split('\n');
  const cells=line=>line.trim().replace(/^\|/,'').replace(/\|$/,'').split('|').map(x=>x.trim());
  const tableStart=i=>i+1<lines.length&&lines[i].includes('|')&&cells(lines[i]).length>1&&cells(lines[i+1]).length===cells(lines[i]).length&&cells(lines[i+1]).every(x=>/^:?-{3,}:?$/.test(x));
  const listMatch=line=>line.match(/^\s*([-+*]|\d+[.)])\s+(.+)$/);
@@ -1243,6 +1194,7 @@ function renderRichReply(host,answer,question='',topic=''){
   while(i<lines.length&&lines[i].trim()&&!isBlock(i))parts.push(lines[i++]);
   parts.forEach((part,j)=>{if(j)p.append(replyNode('br'));replyInline(p,part)});host.append(p);
  }
+ const other=nativeReplyMedia.filter(x=>!usedNativeMedia.has(x.image));if(other.length){host.append(replyNode('h3','Képtalálatok'));for(const d of other)host.append(makeReplyFigure(d,d.label,host))}
 }
 
 
@@ -1311,7 +1263,7 @@ function renderLilliStamp(d){
  const stamp=$('lilliStamp');
  const validated=d?.validation==='validated'&&d?.finalValidation===true;
  const labels={researched:d?.researchCacheHit?'✓ Research by Lilli · mentett':'✓ Research by Lilli',analysis:'✓ Analysis by Lilli',unavailable:'Lilli · nem elérhető',no_sources:'Lilli · nincs igazolt forrás',partial:'Lilli · részleges eredmény'};
- const label=validated?'✓ Signed off by Lilli':labels[d?.validation]||'';
+ const label=d?.engine==='Cognitive MAX'?(d.model==='gpt-6.1-terra'?'Lilli':'Léna')+' · MAX · '+(d.webCalls||0)+' webhívás · '+(d.sourceCount||0)+' forrás':validated?'✓ Signed off by Lilli':labels[d?.validation]||'';
  stamp.hidden=!label;
  stamp.textContent=label;
  stamp.classList.toggle('work-warning',['unavailable','no_sources','partial'].includes(d?.validation));
@@ -1490,7 +1442,7 @@ async function receiveAsk(r,search,question){
    if(activeSearch!==search||search.controller.signal.aborted)throw new DOMException('Megszakítva','AbortError');
    buffer+=done?decoder.decode():decoder.decode(value,{stream:true});
    const parsed=streamFrames(buffer,done);buffer=parsed.rest;
-   if(buffer.length>250000)throw Error('A válaszfolyam túl hosszú.');
+   if(buffer.length>8000000)throw Error('A válaszfolyam túllépi a technikai mérethatárt.');
    for(const event of parsed.events){
     if(event.type==='progress')renderWorkProgress(search,event);
     if(event.type==='preview'&&typeof event.text==='string')showStreamPreview(search,question,event.text);
@@ -1545,8 +1497,8 @@ form.onsubmit=async e=>{
  activeSearch=search;busy=true;cancelReplyPhoto();for(const slot of $('replyBody').querySelectorAll('.reply-photo-pending')){slot.className='reply-photo-fallback';slot.textContent='Képkeresés megszakítva.'}resetWorkProgress();closeRecall();syncSendButton();startSearchTimer(search);
  unlockSound();if(mobileReply.matches)draft.blur();$('mic').disabled=true;
  draft.disabled=true;$('clear').disabled=true;msg('Kérdés fogadva…');
- search.notice=setTimeout(()=>{if(activeSearch===search)msg('A válasz még készül, összetett kérdésnél Lilli háttérelemzése is futhat…')},8000);
- search.timeout=setTimeout(()=>{if(activeSearch===search)cancelSearch('A válasz túl sokáig várat magára. A kérdésed megmaradt, újrapróbálhatod.')},110000);
+ search.notice=setTimeout(()=>{if(activeSearch===search)msg('A válasz még készül, a kutatás folyamatban…')},8000);
+ search.timeout=setTimeout(()=>{if(activeSearch===search)cancelSearch('A válasz túl sokáig várat magára. A kérdésed megmaradt, újrapróbálhatod.')},155000);
  window.speechSynthesis?.cancel();
  try{
  const intro=wantsIntroduction(q);
@@ -1558,7 +1510,7 @@ form.onsubmit=async e=>{
  else if(plan){msg('Személyes adatok lekérése…');d=await familyAnswer(plan)}
  else{
  msg('Léna elemzi a kérdésedet…');
- const r=await request('/ask',{signal:search.controller.signal,method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({stream:true,question:q+'\n\n[Asszisztensi válaszadási irányelvek]\n'+expertInstruction(selectedTopic),history:turns.filter(t=>!t.plan&&!t.intro).slice(-6).map(t=>[t.question.slice(0,2500),t.answer.slice(0,5000)])})});
+ const r=await request('/ask',{signal:search.controller.signal,method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({stream:true,question:q+'\n\n[Asszisztensi válaszadási irányelvek]\n'+expertInstruction(selectedTopic),assistant:/^\s*lilli\s*[:,]/i.test(q)?'lilli':'lena',history:turns.filter(t=>!t.plan&&!t.intro).map(t=>[t.question,t.answer])})});
  d=await receiveAsk(r,search,q);
  if(activeSearch!==search)return;
  if(typeof d.ready==='boolean'||d.login)status(d);else if(d.answer)usage(d);
@@ -1568,10 +1520,10 @@ form.onsubmit=async e=>{
  endStreamPreview(search,true);
  if(turns.length){const p=document.createElement('p');p.textContent='Léna · '+replySpeechText(turns.at(-1).answer);log.append(p)}
  const p=document.createElement('p');p.className='question';p.textContent=q;log.append(p);log.scrollTop=log.scrollHeight;
- const responseTopic=(intro||plan)?d.topic:(directTopic||(['accounting','justice'].includes(selectedTopic)?selectedTopic:d.topic)||'luxury');
+ const responseTopic=(intro||plan)?d.topic:(d.engine==='Cognitive MAX'?d.topic:(directTopic||(['accounting','justice'].includes(selectedTopic)?selectedTopic:d.topic)))||'luxury';
  if(!intro&&typeof d.answer==='string'&&d.answer.trim())rememberRecall(q,!!plan);
  turns.push({intro,plan,question:q,answer:d.answer,topic:responseTopic});show(responseTopic);
- $('currentQuestion').textContent=q;$('latest').hidden=$('clear').hidden=false;const host=$('replyBody');host.classList.toggle('intro-response',!!intro);if(intro){cancelReplyPhoto();renderIntroduction(host)}else {renderRichReply(host,cleanReplyText(d.answer,true),plan?'':q,responseTopic);sectionedReply(host,d.productOffers,d.productSubject)}renderLilliStamp(d);renderGoogleUsage(d.googleResearch);if(intro)$('answerSources').hidden=true;$('latest').scrollTop=0;
+ $('currentQuestion').textContent=q;$('latest').hidden=$('clear').hidden=false;const host=$('replyBody');host.classList.toggle('intro-response',!!intro);if(intro){cancelReplyPhoto();renderIntroduction(host)}else {renderRichReply(host,cleanReplyText(d.answer,true),plan||d.privateMode?'':q,responseTopic,d.media);sectionedReply(host,d.productOffers,d.productSubject)}renderLilliStamp(d);renderGoogleUsage(d.googleResearch);if(intro)$('answerSources').hidden=true;$('latest').scrollTop=0;
  $('speak').hidden=!window.speechSynthesis;draft.value='';refresh();showReply();recordSearchElapsed(search,!intro);if(d.answer&&d.validation!=='partial')renderWorkProgress(search,{phase:'complete'});answerCue();msg(edited?'Az átadást korábban szerkesztetted. A friss választ kézzel adhatod hozzá.':'');
  }catch(err){if(activeSearch===search)msg((err.message||'Nem sikerült a keresés.')+' A kérdésed megmaradt.')}
  finally{finishSearch(search)}
