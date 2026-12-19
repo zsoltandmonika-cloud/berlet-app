@@ -1,4 +1,4 @@
-# SHO Mission Control — scope baseline v0.3
+# SHO Mission Control — scope baseline v0.4
 Mission start (CET): 2026-12-19 07:50:33
 Status: M0 integration validation; no production deployment authorized until QA gates pass.
 
@@ -58,3 +58,12 @@ Owner request, 2026-12-19. Adds two subsequent capability milestones, without mo
 - Acceptance: reproducible isolated demonstration from a short natural-language request through classification, clarification, concept/flow review, single approval, implementation and verified handover. Where engine integration or data is unavailable, mark the relevant step blocked instead of simulating execution.
 
 Sequence: finish core M0–M8, then M9–M11. Architecture may account for the extensions now; keep original delivery gates and budget intact.
+
+## CR-003 — Simple interface, powerful engine (cross-cutting UX requirement)
+Owner request, 2026-12-19. Applies to M1, M5–M6 and M9–M11 without changing existing security, QA or budget limits.
+- Default home: three clear entry points, Improve SHO, Build an Application, Active Missions. Show plain-language state, elapsed time, next milestone and exceptions.
+- Default creation flow: describe the desired outcome, clarify only material ambiguities, review an editable concept and workflow, approve once and start. Do not require manual configuration of individual technical tasks.
+- Progressive disclosure: engine routing, provider permissions, workflow tuning, logs, experiments and diagnostics remain available in advanced views; no technical jargon or unnecessary switches in the default journey. Authorized users retain explicit control over project grants, scope, cost, stop and rollback.
+- Mobile-first, equivalent functionality on desktop; large touch targets, accessible typography, responsive cards, fixed safe-area-aware primary navigation, Silver/Platinum and Rosegold themes.
+- Keep orchestration, state, adapters, audit, QA and optimization behind stable service interfaces; never trade real evidence, consent or security for apparent simplicity. Clearly expose unavailable capabilities.
+- UX acceptance: a nontechnical user can prepare a new mission without knowing repositories, databases or API terminology; after the required clarification and one informed approval, no routine intermediate approvals are required. Live status and controls remain accessible throughout. Validate on real mobile and desktop browser tests.
