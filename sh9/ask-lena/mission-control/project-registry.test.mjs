@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createRegistry} from './project-registry.mjs';
+test('project request isolation and default requested access',()=>{const r=createRegistry();const a=r.add('A'),b=r.add('B');r.request(a.id,'github','owner/repo',true,true);assert.equal(r.list()[0].requests.length,1);assert.equal(r.list()[1].requests.length,0);assert.notEqual(a.id,b.id)});
+test('duplicate project rejected',()=>{const r=createRegistry();r.add('A');assert.throws(()=>r.add(' A '))});
+test('unknown project rejected',()=>{assert.throws(()=>createRegistry().request('bad','github','owner/repo',true,true))});
+test('wildcards rejected',()=>{const r=createRegistry();const a=r.add('A');assert.throws(()=>r.request(a.id,'github','*',true,true))});
+test('update exact request without duplication',()=>{const r=createRegistry();const a=r.add('A');r.request(a.id,'github','owner/repo',true,true);r.request(a.id,'github','owner/repo',true,false);assert.equal(r.list()[0].requests.length,1);assert.equal(r.list()[0].requests[0].write,false)});
+test('removal isolated by project',()=>{const r=createRegistry();const a=r.add('A'),b=r.add('B');for(const p of [a,b])r.request(p.id,'github','owner/repo',true,true);r.remove(a.id,'github','owner/repo');assert.equal(r.list()[0].requests.length,0);assert.equal(r.list()[1].requests.length,1)});
+test('snapshot mutation cannot change registry',()=>{const r=createRegistry();const a=r.add('A');r.request(a.id,'github','owner/repo',true,true);const p=r.list()[0];p.requests[0].write=false;p.name='Other';assert.equal(r.list()[0].requests[0].write,true);assert.equal(r.list()[0].name,'A')});
+test('no persisted state or grants',()=>{const r=createRegistry();r.add('A');assert.deepEqual(createRegistry().list(),[])});

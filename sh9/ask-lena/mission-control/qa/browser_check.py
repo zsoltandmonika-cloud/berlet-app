@@ -1,0 +1,175 @@
+"""Browser QA for the isolated Mission Control preview. No external requests or credentials."""
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
+import json
+from playwright.sync_api import sync_playwright, expect
+
+ROOT = Path(__file__).resolve().parents[1]
+server = ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, directory=str(ROOT)))
+origin = f"http://127.0.0.1:{server.server_port}"
+Thread(target=server.serve_forever, daemon=True).start()
+
+def no_overflow(page):
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), "horizontal overflow"
+
+def run(browser, width, height, theme):
+    context = browser.new_context(viewport={"width": width, "height": height}, is_mobile=width<500, has_touch=width<500)
+    page = context.new_page()
+    errors, external = [], []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    def route(request):
+        if request.request.url.startswith(origin + "/"):
+            request.continue_()
+        else:
+            external.append(request.request.url)
+            request.abort()
+    page.route("**/*", route)
+    page.goto(origin + "/index.html#theme=" + theme)
+    expect(page.locator("body")).to_have_attribute("data-theme", theme)
+    expect(page.locator("#theme")).to_have_count(0)
+    assert page.locator("body").evaluate("(el) => getComputedStyle(el).getPropertyValue('--metal-mid').trim()") == ("#e7b5a5" if theme == "rose" else "#c5cfdf")
+    expect(page.locator("#home-view")).to_be_visible()
+    expect(page.locator("#draft-view")).to_be_hidden()
+    expect(page.locator(".entry")).to_have_count(2)
+    expect(page.locator("#create-menu")).to_be_hidden()
+    no_overflow(page)
+    page.locator("#language").select_option("en")
+    expect(page.locator("#home-title")).to_have_text("Mission control")
+    no_overflow(page)
+    page.locator('#open-create').click()
+    expect(page.locator('#create-menu')).to_be_visible()
+    page.locator('[data-view="improve"]').click()
+    expect(page.locator("#project")).to_have_value("SHO")
+    expect(page.locator("#engine-details")).not_to_have_attribute("open", "")
+    page.locator("#name").fill("Synthetic test")
+    page.locator("#objective").fill("Preserve this content")
+    page.locator("#language").select_option("hu")
+    expect(page.locator("#objective")).to_have_value("Preserve this content")
+    expect(page.locator("#draft-kind")).to_have_text("SHO fejlesztése")
+    page.locator("#review").click()
+    assert page.locator("#scope-details").evaluate("(el) => el.open")
+    assert page.locator("#milestone-details").evaluate("(el) => el.open")
+    page.locator("#scope").fill("Isolated test")
+    page.locator("#criteria").fill("Synthetic acceptance criteria")
+    for item in page.locator("#milestones textarea").all():
+        item.fill("Verified expected result")
+    page.locator("#review").click()
+    expect(page.locator("#preview")).to_be_visible()
+    before = page.locator("#preview").inner_text()
+    assert json.loads(before)["missionType"] == "improve"
+    page.locator("#language").select_option("en")
+    assert page.locator("#preview").inner_text() == before
+    expect(page.locator("#draft-view button").filter(has_text="Lock scope & start")).to_be_disabled()
+    no_overflow(page)
+    page.locator('#draft-view [data-view="home"]').click()
+    page.locator('#home-view [data-view="active"]').click()
+    expect(page.locator("#active-view")).to_be_visible()
+    expect(page.locator('[data-i18n="backendUnavailable"]')).to_contain_text("disconnected")
+    no_overflow(page)
+    page.locator("#return-draft").click()
+    expect(page.locator("#objective")).to_have_value("Preserve this content")
+    assert page.locator("#preview").inner_text() == before
+    page.locator('#draft-view [data-view="home"]').click()
+    page.locator('#open-create').click()
+    page.locator('[data-view="create"]').click()
+    expect(page.locator("#draft-kind")).to_have_text("Build an application")
+    expect(page.locator("#preview")).to_be_hidden()
+    expect(page.locator("#objective")).to_have_value("Preserve this content")
+    page.reload()
+    expect(page.locator("#language")).to_have_value("en")
+    expect(page.locator("#home-view")).to_be_visible()
+    expect(page.locator(".global-nav")).to_be_visible()
+    expect(page.locator(".timer-display strong")).to_have_text("--:--:--.---")
+    expect(page.locator(".control-grid button:disabled")).to_have_count(4)
+    page.locator('.global-nav [data-view="projects"]').click()
+    expect(page.locator("#registry-save")).to_be_disabled()
+    page.locator("#registry-name").fill("Synthetic A")
+    page.locator("#registry-add").click()
+    a = page.locator("#registry-project").input_value()
+    page.locator("#registry-resource").fill("example/repo")
+    page.locator("#registry-save").click()
+    expect(page.locator("#registry-requests")).to_contain_text("No verified grant")
+    page.locator("#registry-name").fill("Synthetic B")
+    page.locator("#registry-add").click()
+    expect(page.locator("#registry-requests")).to_contain_text("No access requests")
+    page.locator("#registry-project").select_option(a)
+    expect(page.locator("#registry-requests")).to_contain_text("example/repo")
+    no_overflow(page)
+    page.locator("#registry-requests button").click()
+    expect(page.locator("#registry-requests")).to_contain_text("No access requests")
+    page.locator(".global-nav a").click()
+    expect(page).to_have_title("Ask Léna 2 · Mission Control Preview")
+    expect(page.locator("#composer")).to_be_disabled()
+    expect(page.locator("#language")).to_have_value("en")
+    expect(page.locator("#theme")).to_have_count(0)
+    expect(page.locator("body")).to_have_attribute("data-theme", theme)
+    no_overflow(page)
+    page.locator("a.action").click()
+    expect(page.locator("#home-view")).to_be_visible()
+    expect(page.locator("body")).to_have_attribute("data-theme", theme)
+    expect(page.locator("#theme")).to_have_count(0)
+    expect(page.locator("#language")).to_have_value("en")
+    no_overflow(page)
+    page.goto(origin + "/index.html#theme=invalid")
+    expect(page.locator("body")).to_have_attribute("data-theme", theme)
+    opposite = "silver" if theme == "rose" else "rose"
+    page.goto(origin + "/index.html#theme=" + opposite)
+    expect(page.locator("body")).to_have_attribute("data-theme", opposite)
+    assert not errors, errors
+    assert not external, external
+    context.close()
+    print(f"PASS browser viewport {width}x{height} theme={theme}", flush=True)
+
+def run_connected(browser):
+    context = browser.new_context(viewport={"width": 412, "height": 915}, is_mobile=True, has_touch=True)
+    page = context.new_page()
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    fixture = {"mode": "planning-only", "executionEnabled": False, "mission": {"name": "<b>Synthetic mission</b>", "project": "Synthetic project", "engine": "hybrid", "status": "queued", "approved": True, "observedAt": 2000, "elapsedMs": 1500, "waitingMs": 1500, "activeMs": 0, "progressPercent": 0, "milestones": [{"name": "Review", "status": "pending"}], "events": [{"kind": "approved", "at": 1000}]}}
+    available = True
+    def route(r):
+        if r.request.url == origin + "/index.html":
+            response = r.fetch()
+            r.fulfill(response=response, body=response.text().replace("<head>", '<head><meta name="sho-mc-dashboard" content="enabled">', 1))
+        elif r.request.url == origin + "/api/mission-control/dashboard":
+            r.fulfill(status=200 if available else 401, content_type="application/json", body=json.dumps(fixture if available else {"error": "UNAUTHORIZED"}))
+        elif r.request.url.startswith(origin + "/"):
+            r.continue_()
+        else:
+            raise AssertionError("unexpected external request")
+    page.route("**/*", route)
+    page.goto(origin + "/index.html")
+    expect(page.locator("#mc-mission-name")).to_have_text("<b>Synthetic mission</b>")
+    expect(page.locator("#mc-mission-name b")).to_have_count(0)
+    expect(page.locator("#mc-lap")).to_have_text("00:00:01.500")
+    expect(page.locator("#mc-progress")).to_have_text("0%")
+    page.locator("#language").select_option("en")
+    expect(page.locator("#mc-connection")).to_contain_text("execution disabled")
+    expect(page.locator(".control-grid button:disabled")).to_have_count(4)
+    no_overflow(page)
+    page.locator('#home-view [data-view="active"]').click()
+    expect(page.locator("#mc-active-time")).to_have_text("00:00:00.000")
+    available = False
+    page.locator("#mc-refresh").click()
+    expect(page.locator("#mc-active-note")).to_contain_text("Data unavailable")
+    expect(page.locator("#mc-active-elapsed")).to_have_text("—")
+    page.locator('.global-nav [data-view="home"]').click()
+    expect(page.locator("#mc-lap")).to_have_text("--:--:--.---")
+    expect(page.locator("#mc-mission-name")).not_to_contain_text("Synthetic")
+    assert not errors, errors
+    context.close()
+    print("PASS browser planning dashboard rendering and fail-closed disconnect (synthetic response)", flush=True)
+
+try:
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        for width, height in [(320, 740), (360, 800), (412, 915), (1280, 900)]:
+            for theme in ["silver", "rose"]:
+                run(browser, width, height, theme)
+        run_connected(browser)
+        browser.close()
+finally:
+    server.shutdown()
+    server.server_close()

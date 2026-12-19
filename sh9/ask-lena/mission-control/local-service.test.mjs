@@ -1,0 +1,41 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {randomBytes} from 'node:crypto';
+import {createLocalService,openStore} from './local-service.mjs';
+test('real local HTTP and disk persistence; engine stays disabled',async()=>{
+ const directory=mkdtempSync(join(tmpdir(),'sho-mc-test-')),token=randomBytes(32).toString('base64url');
+ let service;
+ try{
+  service=createLocalService({directory,token});
+  let addr=await service.listen();
+  const api=async(path,{method='GET',data,headers={},auth=true}={})=>{const res=await fetch('http://127.0.0.1:'+addr.port+'/api/'+path,{method,headers:{...(auth?{authorization:'Bearer '+token}:{}),...(data?{'content-type':'application/json'}:{}),...headers},...(data?{body:JSON.stringify(data)}:{})});return {status:res.status,data:await res.json()}};
+  assert.equal((await api('status',{auth:false})).status,401);
+  assert.equal((await api('status',{headers:{origin:'https://example.com'}})).status,403);
+  assert.equal((await api('status')).data.executionEnabled,false);
+  const p=await api('projects',{method:'POST',data:{name:'Synthetic project'}});
+  assert.equal(p.status,201);
+  const d={projectId:p.data.id,name:'Synthetic mission',objective:'Verify sample',inScope:'Local sample only',outOfScope:'Production',acceptanceCriteria:'Tests pass',instructions:'No cost',engine:'hybrid',extraBudgetHuf:0,milestones:[{id:'one',name:'Verify',expectedOutcome:'Verified'}],resources:[]};
+  assert.equal((await api('missions',{method:'POST',data:{...d,extraBudgetHuf:1}})).status,400);
+  const m=await api('missions',{method:'POST',data:d});assert.equal(m.status,201);const path='missions/'+m.data.scope.missionId;
+  assert.equal((await api(path+'/approve',{method:'POST',data:{decision:'approve',canonical:'wrong'}})).status,409);
+  assert.equal((await api(path+'/approve',{method:'POST',data:{decision:'approve',canonical:m.data.canonical}})).data.approved,true);
+  assert.equal((await api(path+'/start',{method:'POST',data:{verified:true,zeroExtraCost:true}})).data.error,'M0_UNVERIFIED');
+  const chat=await api(path+'/chat',{method:'POST',data:{kind:'change_request',to:'both',body:'Synthetic change',expectedVersion:0,from:'lilli',verified:true}});
+  assert.equal(chat.status,201);assert.equal(chat.data.entries[0].from,'owner');assert.equal(chat.data.entries[0].status,'parked');
+  assert.equal((await api(path+'/chat',{method:'POST',data:{kind:'message',to:'both',body:'Duplicate',expectedVersion:0}})).status,409);
+  assert.equal((await api(path+'/chat',{method:'POST',data:{kind:'message',to:'both',body:'File',expectedVersion:1,attachments:[{verified:true}]}})).status,409);
+  assert.equal((await api(path)).data.monitor.status,'queued');
+  assert.throws(()=>openStore(directory));
+  await service.close();service=null;
+  service=createLocalService({directory,token});addr=await service.listen();
+  assert.equal((await api('projects')).data[0].id,p.data.id);
+  assert.equal((await api(path)).data.approved,true);
+  assert.equal((await api(path+'/chat')).data.entries[0].body,'Synthetic change');
+  const stopped=await api(path+'/stop',{method:'POST',data:{expectedVersion:0}});assert.equal(stopped.data.monitor.status,'stopped');
+  assert.equal((await api(path+'/stop',{method:'POST',data:{expectedVersion:0}})).status,409);
+  assert.equal((await api(path+'/start',{method:'POST'})).status,409);
+ }finally{if(service)await service.close();rmSync(directory,{recursive:true,force:true})}
+});
