@@ -29,6 +29,7 @@ def run(browser, width, height, theme):
     page.goto(origin + "/index.html#theme=" + theme)
     expect(page.locator("body")).to_have_attribute("data-theme", theme)
     expect(page.locator("#theme")).to_have_count(0)
+    assert page.locator("body").evaluate("(el) => getComputedStyle(el).getPropertyValue('--metal-mid').trim()") == ("#e7b5a5" if theme == "rose" else "#c5cfdf")
     expect(page.locator("#home-view")).to_be_visible()
     expect(page.locator("#draft-view")).to_be_hidden()
     expect(page.locator(".entry")).to_have_count(2)
