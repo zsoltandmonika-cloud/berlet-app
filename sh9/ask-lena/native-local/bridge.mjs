@@ -56,6 +56,8 @@ function localPage(text,token){
  `);
  text=once(text,'#streamPreview .stream-text{white-space:pre-wrap;line-height:1.55;font-size:14px;color:inherit}',
  '#streamPreview .stream-text{white-space:normal;line-height:1.55;font-size:14px;color:inherit}#streamPreview .stream-text :is(p,ul,ol,blockquote,pre,.reply-table){margin:0 0 13px}#streamPreview .stream-text :is(h3,h4,h5,strong,a){color:var(--reply-accent)}#streamPreview .stream-text :is(h3,h4,h5){margin:18px 0 9px;line-height:1.3}#streamPreview .stream-text>:first-child{margin-top:0}#streamPreview .stream-text :is(ul,ol){padding-inline-start:1.45em}#streamPreview .stream-text pre{white-space:pre-wrap;overflow:auto}#streamPreview .stream-text .reply-table{overflow-x:auto}');
+ // Mirror only existing answer card/image CSS for the live preview, not the production page.
+ text=once(text,'#streamPreview{min-width:0;overflow-wrap:anywhere}',"#streamPreview{min-width:0;overflow-wrap:anywhere}\n#streamPreview .native-flow-root .reply-photo{margin:0 0 15px;border:1px solid var(--reply-line);border-radius:15px;overflow:hidden;background:var(--reply-surface)}\n#streamPreview .native-flow-root .reply-photo img{display:block;width:100%;height:auto;max-height:48dvh;object-fit:contain;background:#0002;transition:none}\n#streamPreview .native-flow-root .reply-photo figcaption{padding:9px 12px;color:var(--reply-accent);font-size:12px;line-height:1.45}\n#streamPreview .native-flow-root .reply-photo figcaption strong{display:block;font-size:14px;margin-bottom:3px}\n#streamPreview .native-flow-root .reply-photo figcaption a{font-size:11px}\n#streamPreview .native-flow-root .reply-photo img{background:#ffffff80}\n#streamPreview .native-flow-root section.reply-section{margin:0;padding:15px 3px;border:0;border-top:1px solid var(--reply-line);border-radius:0;background:transparent;overflow:visible}\n#streamPreview .native-flow-root section.reply-section:nth-child(even){background:var(--reply-surface)}\n#streamPreview .native-flow-root section.reply-section>.section-title{font-size:1.08em;font-weight:700;margin:0 0 10px;padding:0;color:var(--reply-accent)}\n#streamPreview .native-flow-root section.reply-section>.section-content{padding:0;min-width:0}\n#streamPreview .native-flow-root section.reply-section:last-child{padding-bottom:0}\n#streamPreview .native-flow-root section.reply-section{margin:0 0 12px;padding:12px;border:1px solid var(--reply-line);border-radius:13px;background:var(--reply-surface);overflow-wrap:anywhere}\n#streamPreview .native-flow-root section.reply-section>.section-title{border-inline-start:3px solid var(--reply-accent);padding:3px 0 3px 9px;margin:0 0 12px;font-size:1.04em}\n#streamPreview .native-flow-root .reply-photo{margin:10px 0;border-radius:12px}\n#streamPreview .native-flow-root .reply-photo img{width:100%;height:auto;max-height:42dvh;object-fit:contain}\n#streamPreview .native-flow-root section.reply-section:last-child{padding-bottom:12px}\n#streamPreview .native-flow-pictures:empty{display:none}");
  // Browser receives no Family Guard or Dropbox tokens and cannot call cloud APIs.
  text=text.replace(/connect-src [^;]+;/,"connect-src 'self';").replace(/script-src [^;]+;/,"script-src 'self' 'unsafe-inline';").replace(/img-src [^;]+;/,"img-src 'self' data:;").replace(/media-src [^;]+;/,"media-src 'self' blob:;");
  text=text.replace(/<script src="https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js[^"]*"><\/script>/,'');
@@ -119,7 +121,7 @@ async function ask(req,res){
  const child=fork(join(here,'worker.mjs'),[devkit],{cwd,stdio:['ignore','ignore','ignore','ipc'],windowsHide:true});
  active=child;
  const liveRows=[];inflightMedia={id,images:liveRows};
- let completed=false,stopped=false,answer=null,preview='',lastTextAt=0,firstPreview=null,logged=false;
+ let completed=false,stopped=false,answer=null,preview='',lastTextAt=0,firstPreview=null,firstLiveImage=null,logged=false;
  const elapsed=()=>Math.round(performance.now()-started)/1000;
  function saveTelemetry(status,error=null,metrics={}){
   if(logged)return;logged=true;
@@ -136,6 +138,7 @@ async function ask(req,res){
   const {bound}=bindNativeSectionMedia(sections,liveRows);
   const media=bound.filter(x=>x.matchMethod==='explicit').map(({image,source,label,sectionId})=>({image,source,label,sectionId}));
   if(firstPreview===null)firstPreview=elapsed();
+  if(media.length&&firstLiveImage===null){firstLiveImage=elapsed();console.log('NATIVE_FIRST_LIVE_IMAGE_SECONDS',firstLiveImage);}
   send({type:'preview',text:visible,sections,media});
  };
  const errors={PLAN_NOT_CONNECTED:'A helyi ChatGPT-előfizetés nincs csatlakoztatva. Használd a meglévő DevKit bejelentkezést.',SOL_NOT_AVAILABLE:'A GPT-6.2 Sol nem elérhető ezen a helyi fiókon.',MODEL_NOT_AVAILABLE:'A választott Native modell nem érhető el ezen a fiókon.'};
@@ -168,7 +171,7 @@ async function ask(req,res){
    const {bound,unbound}=bindNativeSectionMedia(sections,gallery);
    const media=bound.map(({image,source,label,sectionId})=>({image,source,label,sectionId}));
    const cleanAnswer=sections.map(x=>x.markdown).join('\n\n');
-   console.log('NATIVE_SECTION_FLOW',JSON.stringify({sections:sections.length,assigned:bound.length,unassigned:unbound.length}));
+   console.log('NATIVE_SECTION_FLOW',JSON.stringify({sections:sections.length,assigned:bound.length,unassigned:unbound.length,firstLiveImage}));
    const metrics={...answer.telemetry,firstText:answer.firstText,textSeconds:answer.textSeconds,richSeconds:m.richSeconds,bridgeTotal:Math.round(performance.now()-started)/1000,webCalls:answer.webCalls,sourceCount:answer.sourceCount,images:media.length};
    console.log('NATIVE_TIMING',JSON.stringify(metrics));
    saveTelemetry('completed',null,{...metrics,mediaReady:m.mediaReady,mediaTail:Math.max(0,m.richSeconds-answer.textSeconds)});
