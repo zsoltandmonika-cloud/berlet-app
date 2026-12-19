@@ -25,7 +25,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Run engine, access, registry, workflow, scope, monitoring and communication unit and integration tests
-        run: node --test engine-policy.test.mjs access-policy.test.mjs project-registry.test.mjs workflow-state.test.mjs scope-guardian.test.mjs mission-monitor.test.mjs mission-chat.test.mjs mission-integration.test.mjs local-service.test.mjs
+        run: node --test engine-policy.test.mjs access-policy.test.mjs project-registry.test.mjs workflow-state.test.mjs scope-guardian.test.mjs mission-monitor.test.mjs mission-chat.test.mjs mission-integration.test.mjs local-service.test.mjs cloud-dashboard.test.mjs
       - name: Install browser test dependencies
         run: |
           python3 -m pip install --disable-pip-version-check playwright==1.57.0
@@ -62,3 +62,4 @@ jobs:
           docker exec "$PG_CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d mission_control_test -c "CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN; CREATE ROLE service_role NOLOGIN BYPASSRLS;"
           docker exec -i "$PG_CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d mission_control_test < cloud-store.sql
           docker exec -i "$PG_CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d mission_control_test < cloud-store.test.sql
+          node --test cloud-dashboard.postgres.test.mjs
