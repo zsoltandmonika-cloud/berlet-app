@@ -1,5 +1,7 @@
 // Private, local-only numeric performance telemetry. No prompt, response, URL, credential or profile logging.
-import {mkdirSync,appendFileSync,readdirSync,readFileSync,unlinkSync,statSync} from 'node:fs';
+import {mkdirSync,appendFileSync,readdirSync,readFileSync,unlinkSync,statSync,writeFileSync,renameSync,realpathSync,existsSync} from 'node:fs';
+import {randomBytes} from 'node:crypto';
+import {createInterface} from 'node:readline/promises';
 import {join,resolve} from 'node:path';
 import {homedir} from 'node:os';
 import {spawnSync} from 'node:child_process';
@@ -43,6 +45,7 @@ export function record(raw,dir=telemetryDir){
  appendFileSync(file,JSON.stringify(row)+'\n',{encoding:'utf8',mode:0o600});
  const cutoff=new Date(Date.now()-29*86400000).toISOString().slice(0,10);
  for(const name of files(dir)){if(name.slice(7,17)<cutoff)unlinkSync(join(dir,name))}
+ if(dir===telemetryDir&&existsSync(syncConfig))setImmediate(()=>{try{if(publishLatest())console.log('NATIVE_TELEMETRY_DROPBOX_LOCAL_WRITTEN')}catch{console.warn('NATIVE_TELEMETRY_DROPBOX_LOCAL_WRITE_FAILED')}});
  return row;
 }
 export function readRows(dir=telemetryDir){
@@ -52,13 +55,81 @@ export function readRows(dir=telemetryDir){
  for(const name of names){if(name.slice(7,17)<cutoff)continue;for(const line of readFileSync(join(dir,name),'utf8').split(/\r?\n/)){if(!line.trim())continue;try{const r=JSON.parse(line);if(r.schema===1&&r.engine==='native-local')rows.push(r)}catch{}}}
  return rows;
 }
+
+const syncConfig=join(telemetryDir,'dropbox-sync.json');
+export const dropboxRelativePath='Apps/SHO-Native-Telemetry/latest.json';
+function roots(){
+ const out=new Map();
+ for(const base of [process.env.APPDATA,process.env.LOCALAPPDATA].filter(Boolean)){
+  try{
+   const info=JSON.parse(readFileSync(join(base,'Dropbox','info.json'),'utf8').replace(/^\uFEFF/,''));
+   for(const [kind,account] of Object.entries(info)){
+    if(typeof account?.path!=='string')continue;
+    const root=realpathSync(account.path);
+    if(statSync(root).isDirectory())out.set(root,{root,kind});
+   }
+  }catch{}
+ }
+ return [...out.values()];
+}
+function destination(root){
+ const selected=roots().find(v=>v.root.toLowerCase()===String(root).toLowerCase());
+ if(!selected)throw Error('Configured Dropbox desktop root unavailable');
+ const apps=join(selected.root,'Apps');
+ if(!statSync(apps).isDirectory()||realpathSync(apps).toLowerCase()!==apps.toLowerCase())throw Error('Existing SHO Dropbox Apps folder required');
+ const dir=join(apps,'SHO-Native-Telemetry');
+ mkdirSync(dir,{recursive:true});
+ if(realpathSync(dir).toLowerCase()!==dir.toLowerCase())throw Error('Telemetry destination is redirected');
+ return join(dir,'latest.json');
+}
+function atomicJSON(file,value){
+ const temp=file+'.'+randomBytes(8).toString('hex')+'.tmp';
+ try{writeFileSync(temp,JSON.stringify(value,null,2)+'\n',{encoding:'utf8',mode:0o600,flag:'wx'});renameSync(temp,file)}finally{try{unlinkSync(temp)}catch{}}
+}
+export function shareableReport(rows){
+ const clean=rows.filter(r=>r?.schema===1&&r.engine==='native-local'&&typeof r.at==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(r.at)&&Number.isFinite(Date.parse(r.at))).map(r=>({...cleanMetrics(r),at:new Date(r.at).toISOString()}));
+ return {schema:1,engine:'native-local',generatedAt:new Date().toISOString(),...summarize(clean),recent:clean.slice(-10)};
+}
+export function publishLatest(){
+ if(!existsSync(syncConfig))return false;
+ const config=JSON.parse(readFileSync(syncConfig,'utf8'));
+ if(config?.enabled!==true||typeof config.root!=='string')return false;
+ const file=destination(config.root);
+ atomicJSON(file,shareableReport(readRows()));
+ return true;
+}
+async function configureDropbox(){
+ const list=roots();
+ if(!list.length)throw Error('Dropbox desktop sync not detected. No data uploaded. Sign in to the correct Dropbox desktop account or use another approved private transport.');
+ console.log('Select the Dropbox desktop account connected to SHO Health Files (Outlook). Only numeric telemetry will be synced to /'+dropboxRelativePath);
+ list.forEach((v,i)=>console.log((i+1)+': '+v.kind+' - '+v.root));
+ const rl=createInterface({input:process.stdin,output:process.stdout});
+ try{
+  const n=Number((await rl.question('Correct account number (0 cancels): ')).trim());
+  if(!Number.isInteger(n)||n<1||n>list.length){console.log('NATIVE_TELEMETRY_SYNC_CANCELLED');return}
+  const choice=list[n-1];
+  if((await rl.question('Confirm this is the private SHO Outlook Dropbox account and enable sync (YES): ')).trim().toUpperCase()!=='YES'){console.log('NATIVE_TELEMETRY_SYNC_CANCELLED');return}
+  destination(choice.root);
+  mkdirSync(telemetryDir,{recursive:true});
+  atomicJSON(syncConfig,{enabled:true,root:choice.root});
+  if(!publishLatest())throw Error('Sync configuration not active');
+  console.log('NATIVE_TELEMETRY_DROPBOX_LOCAL_WRITTEN /'+dropboxRelativePath);
+  console.log('Cloud visibility must be verified via the connected Dropbox account.');
+ }finally{rl.close()}
+}
+
 if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
  if(process.argv.includes('--report')){const rows=readRows();console.log(JSON.stringify({directory:telemetryDir,...summarize(rows),recent:rows.slice(-10)},null,2))}
+ else if(process.argv.includes('--enable-dropbox')){try{await configureDropbox()}catch(e){console.error('NATIVE_TELEMETRY_SYNC_FAILED:',e.message);process.exitCode=1}}
+ else if(process.argv.includes('--sync-now')){try{console.log(publishLatest()?'NATIVE_TELEMETRY_DROPBOX_LOCAL_WRITTEN':'NATIVE_TELEMETRY_SYNC_NOT_CONFIGURED')}catch(e){console.error('NATIVE_TELEMETRY_SYNC_FAILED:',e.message);process.exitCode=1}}
+ else if(process.argv.includes('--disable-dropbox')){if(existsSync(syncConfig))unlinkSync(syncConfig);console.log('NATIVE_TELEMETRY_SYNC_DISABLED; existing cloud report retained')}
  else if(process.argv.includes('--self-test')){
   const row=cleanMetrics({status:'completed',bridgeTotal:22.255,question:'SECRET',answer:'SECRET',usage:{output:123,secret:'SECRET'},searchTimes:[{at:3,duration:1,url:'SECRET'}],error:'SECRET',revision:'5c300cb'});
   if(JSON.stringify(row).includes('SECRET')||row.bridgeTotal!==22.255||row.usage.output!==123)throw Error('Telemetry privacy test failed');
   const s=summarize([row,cleanMetrics({status:'completed',bridgeTotal:50}),cleanMetrics({status:'cancelled',bridgeTotal:4})]);
   if(s.completed!==2||s.within25s!==1||s.metrics.bridgeTotal.p90!==50||s.cancelled!==1)throw Error('Telemetry aggregation test failed');
+  const exported=shareableReport([{...row,question:'SECRET',directory:'SECRET',source:'SECRET'}]);
+  if(exported.runs!==1||JSON.stringify(exported).includes('SECRET')||exported.recent[0].at!==row.at)throw Error('Telemetry export privacy test failed');
   console.log('NATIVE_TELEMETRY_SELF_TEST_OK');
- }else console.log('Use --report or --self-test');
+ }else console.log('Use --report, --self-test, --enable-dropbox, --sync-now or --disable-dropbox');
 }
