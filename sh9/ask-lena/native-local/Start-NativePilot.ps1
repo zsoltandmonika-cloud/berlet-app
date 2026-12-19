@@ -1,10 +1,13 @@
 param(
  [string]$DevKit = "$HOME\sign-in-with-chatgpt-devkit",
  [ValidateSet('sol','astra','reverse')][string]$Mode = 'sol',
+ [switch]$FastPrep,
  [switch]$RestoreOnly
 )
 $ErrorActionPreference = 'Stop'
 $env:SHO_NATIVE_MODE = $Mode
+$env:SHO_NATIVE_FAST_PREP = if ($FastPrep) { '1' } else { '0' }
+Remove-Item Env:SHO_NATIVE_MODEL_CHECKED_AT -ErrorAction SilentlyContinue
 $DevKit = (Resolve-Path $DevKit).Path
 $src = Join-Path $DevKit 'packages\local\src\responses.ts'
 $media = Join-Path $DevKit 'sho-native-media-v015.mjs'
@@ -34,7 +37,8 @@ if ($LASTEXITCODE -ne 0) { throw 'Telemetry self-test failed; SDK unchanged' }
 node $bridge --self-test
 if ($LASTEXITCODE -ne 0) { throw 'UI adapter self-test failed; SDK unchanged' }
 node $worker $DevKit --preflight
-if ($LASTEXITCODE -ne 0) { throw 'Existing local plan session not verified; SDK unchanged' }
+if ($LASTEXITCODE -ne 0) { throw 'Existing local plan session or model not verified; SDK unchanged' }
+if ($FastPrep) { $env:SHO_NATIVE_MODEL_CHECKED_AT = [string]([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()); Write-Host 'NATIVE_FAST_PREP_PREFLIGHT_OK' }
 $original = [IO.File]::ReadAllBytes($src)
 $code = [IO.File]::ReadAllText($src)
 if ([regex]::Matches($code,[regex]::Escape('store: false,')).Count -ne 1 -or
