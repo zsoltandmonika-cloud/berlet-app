@@ -1,5 +1,21 @@
 // Stable translation keys; no mutation of user-entered content.
 const entries={
+"homeTitle":["Miben segíthetek?","What would you like to do?"],
+"homeIntro":["Válassz egy célt. A technikai részletek később is elérhetők.","Choose a goal. Technical details remain available when needed."],
+"improve":["SHO fejlesztése","Improve SHO"],
+"improveHelp":["Stabilitás, biztonság, teljesítmény és felhasználói élmény.","Reliability, security, performance and user experience."],
+"create":["Új alkalmazás","Build an application"],
+"createHelp":["Írd le, milyen alkalmazást szeretnél.","Describe the application you want."],
+"activeMissions":["Aktív fejlesztések","Active missions"],
+"activeHelp":["Élő állapot, időmérés és projektkommunikáció.","Live status, timing and project communication."],
+"home":["Kezdőlap","Home"],
+"draftOnly":["Jelenleg tervezet készíthető. Automatikus tervezés és indítás még nem elérhető.","Draft preparation is available. Automatic planning and execution are not yet available."],
+"advanced":["Részletes beállítások","Advanced settings"],
+"backendUnavailable":["Az élő adatforrás nincs csatlakoztatva. A futó fejlesztések állapota nem állapítható meg.","The live data source is disconnected. Active mission status cannot be determined."],
+"returnDraft":["Vissza a tervezethez","Return to draft"],
+"draftKind":["Fejlesztési cél","Mission type"],
+"conceptPending":["Automatikus koncepció és látványterv: még nem elérhető.","Automatic concept and visual proposal: not available yet."],
+
   "workspace": [
     "Ask Léna / Fejlesztői munkafelület",
     "Ask Léna / Engineering Workspace"
