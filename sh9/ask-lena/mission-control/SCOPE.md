@@ -1,4 +1,4 @@
-# SHO Mission Control — scope baseline v0.8
+# SHO Mission Control — scope baseline v0.9
 Mission start (CET): 2026-12-19 07:50:33
 Status: M0 integration validation; no production deployment authorized until QA gates pass.
 
@@ -90,3 +90,6 @@ Owner request, 2026-12-19. Narrow exception to CR-005 live-navigation restrictio
 
 ## CR-007 — inherit active SHO profile appearance automatically
 Owner accepted responsive layout and usability, 2026-12-19. Remove manual theme selectors from Mission Control and its isolated Ask Léna 2 preview. Inherit the active SHO profile theme: Silver/Platinum for Zsolt, Rosegold for Mónika. The existing production launcher may transfer only a validated cosmetic theme enum in the URL fragment (no profile identifiers, credentials, personal or health data, or query parameters). Preserve the selected theme within each isolated preview tab across navigation/reload; a fresh launch from SHO overrides the prior preview theme. Direct entry without a theme defaults to Silver/Platinum. Cross-origin tabs do not share profile state; reopen via the SHO launcher after changing profiles. No changes to the existing Ask Léna appearance or other controls. Retain the language selector. Test both profiles, invalid input, navigation/reload, and mobile/desktop layout before preview deployment.
+
+## CR-008 — premium Rosegold visual refinement
+Owner request, 2026-12-19. Keep the approved responsive layout, controls and interaction unchanged. Refine the inherited Rosegold profile using warm metallic rose/champagne highlights, restrained glassmorphism, translucent layered surfaces, soft backdrop lighting, realistic inset highlights and shadows, coherent gradient buttons and navigation, and readable contrast. Do not recolor the Rosegold interface into brown or generic gold. Preserve Silver/Platinum as a separate coherent theme. No new external assets, requests, services or costs. Verify mobile and desktop no-overflow, usability, profile-specific styles and existing functional QA. Owner visual acceptance remains required.
