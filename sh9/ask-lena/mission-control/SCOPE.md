@@ -25,3 +25,11 @@ Codex app-server provides a documented event/thread interface. ChatGPT plan usag
 
 ## Definition of done
 Real end-to-end mission with verifiable events, locked scope, approved resource access, tested recovery, independent QA and no regression or incremental cost. Unverified adapters are disabled and identified as such.
+
+## Approved extension — bounded self-improvement (2026-12-19)
+User requested Self-improving Software / AI, Recursive Self-improvement, Machine Learning, Genetic Programming / Evolutionary Computing. Integrate as M3/M7 work, not a separate production deployment.
+- Recursive improvement: iterative candidate changes to project-scoped code and workflow heuristics, evaluated against frozen acceptance criteria and independent regression tests; bounded iteration and rollback.
+- ML: learn task routing and retry recommendations from sanitized, project-scoped performance measurements; begin with local lightweight models, holdout evaluation, no paid training or external data transfer.
+- Evolutionary computing: generate and score bounded candidate configurations or code variants in an isolated test environment; deterministic seeds, fixed population and evaluation budgets, no execution of arbitrary generated code outside sandbox.
+- Immutable external governance: improvement cannot modify its own permission checks, budget locks, scope, QA gates, shutdown controls or evaluator; no autonomous permission escalation, credential acquisition, replication, or production promotion. Candidate acceptance requires independent evidence and existing deployment gates.
+- UI: expose enabled methods, baseline versus candidate metrics, experiment budget, history, stop and rollback. Distinguish algorithmic optimization from actual model-weight training; no claim of general recursive intelligence or training without evidence.
