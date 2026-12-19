@@ -31,7 +31,8 @@ assert data["id"] == "/berlet-app/sh9/"
 assert data["scope"] == "/berlet-app/"
 assert data["start_url"].startswith("/berlet-app/sh9/")
 assert data["display"] == "standalone"
-assert 'href="./mission-control/index.html#theme=' in ask_lena
+assert 'href="./mission-control/index.html"' in ask_lena
+assert "$('missionControlPreview').href='./mission-control/index.html#theme='" in ask_lena
 assert 'target="_blank"' not in ask_lena[ask_lena.index('id="missionControlPreview"'):ask_lena.index('id="missionControlPreview"') + 700]
 assert "sho-mission-control-alpha.vercel.app" not in ask_lena
 
