@@ -34,9 +34,9 @@ function localPage(text,token){
  text=once(text,'function normalizeMedia(row){',
  "function normalizeMedia(row){\n if(nativeLocal&&/^\\/__native\\/image\\/[a-f0-9]{32}\\/\\d+$/.test(row?.image||'')){const source=publicPreviewURL(row.source);return source?{...row,source,image:row.image,label:String(row.label||new URL(source).hostname)}:null;}");
  text=once(text,'function replyPhoto(host,kind,subject,question,topic){',
- "function replyPhoto(host,kind,subject,question,topic){\n if(nativeLocal)return false;");
+ "function replyPhoto(host,kind,subject,question,topic){\n if(nativeLocal){if(!question||privatePhotoQuestion(question))return false;const norm=v=>normalizeTopic(v||'').replace(/[^a-z0-9]+/g,' ').trim();const key=norm(subject);if(!key)return false;const match=nativeReplyMedia.find(x=>!usedNativeMedia.has(x.image)&&(' '+norm(x.label)+' ').includes(' '+key+' '));if(!match)return false;usedNativeMedia.add(match.image);host.append(makeReplyFigure(match,subject,host));return true;}");
  text=once(text,'function renderLilliStamp(d){',
- "function renderLilliStamp(d){\n if(d?.engine==='Native Local'){const stamp=$('lilliStamp');stamp.hidden=false;stamp.textContent=d.media?.length?'Lilli · '+d.media.length+' forráskép':'Lilli · nincs megjeleníthető kép';stamp.classList.toggle('work-warning',!d.media?.length);return;}");
+ "function renderLilliStamp(d){\n if(d?.engine==='Native Local'){const stamp=$('lilliStamp');stamp.hidden=false;stamp.textContent=d.media?.length?'Lilli · '+d.media.length+' forráskép':'Lilli · nincs megjeleníthető kép';stamp.classList.toggle('work-warning',!d.media?.length);if(d.nativeMetrics){const m=d.nativeMetrics;const sec=v=>Number.isFinite(v)?v.toFixed(2)+' mp':'nem mért';stamp.title='Első szöveg: '+sec(m.firstText)+' · teljes szöveg: '+sec(m.textSeconds)+' · média: '+sec(m.richSeconds-m.textSeconds)+' · teljes: '+sec(m.bridgeTotal)+' · webhívások: '+m.webCalls;}return;}");
  text=once(text,"function renderGoogleUsage(data){",
  "function renderGoogleUsage(data){\n if(nativeLocal){$('googleSourceStamp').hidden=true;$('googleUsage').hidden=true;return;}");
  // Browser receives no Family Guard or Dropbox tokens and cannot call cloud APIs.
@@ -89,6 +89,7 @@ async function ask(req,res){
  let q;try{q=(await body(req)).question}catch{return json(res,400,{error:'Érvénytelen kérés.'})}
  if(!allowedPublic(q))return json(res,400,{error:'Csak nyilvános, személyes adatot nem tartalmazó kérdés küldhető.'});
  if(active)return json(res,409,{error:'Már folyamatban van egy Native kérés.'});
+ const started=performance.now();
  const id=randomBytes(16).toString('hex'),cwd=mkdtempSync(join(tmpdir(),'sho-native-ui-'));
  const child=fork(join(here,'worker.mjs'),[devkit],{cwd,stdio:['ignore','ignore','ignore','ipc'],windowsHide:true});
  active=child;
@@ -114,9 +115,11 @@ async function ask(req,res){
    if(m.mediaReady){try{gallery=parseGallery(readFileSync(join(cwd,'sho-rich-v015-preview.html'),'utf8'),id)}catch{}}
    latest={id,images:gallery};
    const media=gallery.map(({image,source,label})=>({image,source,label}));
+   const metrics={...answer.telemetry,firstText:answer.firstText,textSeconds:answer.textSeconds,richSeconds:m.richSeconds,bridgeTotal:Math.round(performance.now()-started)/1000,webCalls:answer.webCalls,sourceCount:answer.sourceCount,images:media.length};
+   console.log('NATIVE_TIMING',JSON.stringify(metrics));
    completed=true;
    send({type:'progress',phase:'complete'});
-   send({type:'final',data:{ready:true,answer:answer.answer,topic:'intelligence',engine:'Native Local',model:'gpt-6.2-sol',validation:'direct',sourceCount:answer.sourceCount,webCalls:answer.webCalls,media,googleResearch:{status:'disabled'},nativeMetrics:{firstText:answer.firstText,textSeconds:answer.textSeconds,richSeconds:m.richSeconds}}});
+   send({type:'final',data:{ready:true,answer:answer.answer,topic:'intelligence',engine:'Native Local',model:'gpt-6.2-sol',validation:'direct',sourceCount:answer.sourceCount,webCalls:answer.webCalls,media,googleResearch:{status:'disabled'},nativeMetrics:metrics}});
    res.end();
   }else if(m?.type==='error')fail(m.code);
  });
