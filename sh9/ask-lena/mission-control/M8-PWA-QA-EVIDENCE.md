@@ -39,3 +39,11 @@ The browser test serves the checked-out application files from an ephemeral loca
 Keep the release as a dedicated, isolated change. If a later production merge causes a regression, revert that dedicated merge commit on `main` and allow the existing GitHub Pages deployment to restore the prior version. Do not revert unrelated SHO commits.
 
 **Disposition:** Native same-origin route implementation and CI browser QA pass. Physical installed-PWA UAT and production release remain separate, not-yet-completed steps.
+
+
+## Release-branch reconciliation
+
+- 2026-12-19: merged the current `main` tree into the approved feature branch using a two-parent merge commit; only the 47 inspected Mission Control/PWA paths were overlaid onto the current main tree.
+- Main's seven intervening commits and their unrelated HealthHub/Family Guard data remain preserved; no files outside the approved Mission Control scope were changed by the reconciliation.
+- Reconciled feature head: `959f611e0887aa102d3dce9e9e18366a079c4859`.
+- Re-run the full QA suite against this reconciled head before merge.
