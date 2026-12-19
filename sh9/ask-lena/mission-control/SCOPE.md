@@ -1,4 +1,4 @@
-# SHO Mission Control — scope baseline v0.6
+# SHO Mission Control — scope baseline v0.7
 Mission start (CET): 2026-12-19 07:50:33
 Status: M0 integration validation; no production deployment authorized until QA gates pass.
 
@@ -84,3 +84,6 @@ Owner feedback, 2026-12-19. Refines CR-003; all original security, budget and QA
 - When the visual interface is ready, provide a clearly labelled Mission Control preview accessible from an isolated Ask Léna 2 preview environment, so the owner can review the integrated experience before production release. The preview must not modify the live Ask Léna 2 navigation, use live private data, or invoke unverified engines. No main merge or production rollout before acceptance and independent QA.
 - Unavailable data and controls remain explicitly unavailable. No example progress or fictional live timing masquerading as actual execution.
 - Acceptance: real browser checks at mobile and desktop widths; owner visual review against the supplied approved concept in the Ask Léna 2 preview. Preserve draft contents, language and safe launch gating. No extra cost.
+
+## CR-006 — owner-approved preview launcher on existing Ask Léna 2 page
+Owner request, 2026-12-19. Narrow exception to CR-005 live-navigation restriction: add only a clearly labelled Mission Control Preview launcher to the current Ask Léna 2 page on main, pointing to the existing isolated, browser-tested Alpha deployment. Preserve the existing Ask Léna entry point, existing chat, demo and drawer behavior. Use a simple external link without data, credentials, query parameters, or opener/referrer sharing. No merge of the Mission Control feature branch, no engine enablement, no other production changes. The worker remains restricted to feature/sho-mission-control. Full Mission Control release remains subject to visual acceptance and independent QA.
