@@ -144,6 +144,17 @@ try:
                     "hash": "#theme=" + theme
                 }, handoff
 
+                diag = page.evaluate("""() => {
+                    const el = document.querySelector('#missionControlPreview');
+                    const rows = [];
+                    for (let node = el; node; node = node.parentElement) {
+                        const style = getComputedStyle(node);
+                        const rect = node.getBoundingClientRect();
+                        rows.push({tag:node.tagName,id:node.id,className:node.className,display:style.display,visibility:style.visibility,opacity:style.opacity,width:rect.width,height:rect.height,hidden:node.hidden});
+                    }
+                    return rows;
+                }""")
+                print("MISSION_CONTROL_VISIBILITY", json.dumps(diag), flush=True)
                 link.click()
                 expect(page).to_have_url(origin + MODULE + "index.html#theme=" + theme)
                 expect(page.locator("body")).to_have_attribute("data-theme", theme)
