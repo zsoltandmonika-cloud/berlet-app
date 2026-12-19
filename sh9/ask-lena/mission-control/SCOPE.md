@@ -99,3 +99,10 @@ Owner acceptance, 2026-12-19: responsive GUI, appearance and usability accepted.
 
 ## CR-010 — native SHO PWA integration
 Owner confirmed 2026-12-19: separate-origin Alpha is temporary. M8 release must open Mission Control within the existing SHO PWA's origin and manifest scope, in the same window, without a second installation. Use existing SHO navigation and inherited profile appearance; preserve the accepted visual shell and existing Ask Léna controls. Profile theme is cosmetic only, never authentication. Test in standalone PWA and mobile/desktop browsers, including return navigation, session boundaries and cache isolation. Keep live launcher on the isolated preview until the release gates pass.
+
+
+## CR-011 — Native Pilot performance telemetry (owner requested)
+- Add a Native Performance Telemetry section under Mission Control Settings, using the existing HU/EN language and inherited theme. Keep the approved dashboard, Ask Léna 2 search UI and frozen v0.15 media engine unchanged.
+- First stage: import the actual Native Pilot numeric JSON report, validate counts and timing summaries, show P50/P90, sample sizes, errors/cancellations, 25-second target attainment, and per-revision statistics. Imported reports are not live data; keep data in browser memory only, with explicit clear. No fabricated data or provider calls.
+- Next stage under M10: optional approved private telemetry sync (existing private storage or authenticated endpoint), explicit destination and access policy; no prompt, answer, URLs, credentials, profile identifiers or public repository logs. No new spend or automatic changes to execution. No new external access or production rollout authorized by this amendment alone.
+- Native Pilot metrics are measured server-side unless explicitly named otherwise. Browser-render timing is not inferred. No improvement claim without comparable baseline and quality checks. Browser QA and independent review required before deployment.
