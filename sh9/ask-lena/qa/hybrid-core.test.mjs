@@ -182,3 +182,91 @@ test('server composition enriches MAX without changing native tools and reuses s
  const hit=await server.prepare(context,payload);assert.equal(hit.result.state,'hit');assert.equal(calls.rpc,1);
  const other=await server.prepare({...context,scope:'fixture:other'},payload);assert.equal(other.result.state,'miss');
 });
+
+
+function progressiveFixture({failImage=false}={}){
+ let releaseWeb,releaseImage;
+ const webGate=new Promise(r=>releaseWeb=r),imageGate=new Promise(r=>releaseImage=r);
+ const started=[];
+ const f=serverFixture({fetcher:async raw=>{
+  const u=new URL(raw);
+  if(u.pathname==='/account.json')return {ok:true,json:async()=>({account_status:'Active',account_id:'QA_ONLY',plan_renewal_date:'2099-01-01',plan_monthly_price:0,extra_credits:0,plan_searches_left:2,total_searches_left:2})};
+  const engine=u.searchParams.get('engine');started.push(engine);
+  await (engine==='google'?webGate:imageGate);
+  if(engine==='google_images'&&failImage)throw Error('fixture image failure');
+  return {ok:true,json:async()=>engine==='google'?{organic_results:[{link:text.url,title:text.title,snippet:text.snippet}]}:{images_results:[{thumbnail:image.image,link:image.source,title:image.label}]}};
+ }});
+ return {...f,releaseWeb,releaseImage,started};
+}
+test('progressive server releases text and preserves MAX while image lane remains pending',{timeout:2000},async()=>{
+ const f=progressiveFixture();
+ const lanes=await f.server.startProgressive(context,f.payload,{publicTopic:'public product'});
+ let imageDone=false;lanes.mediaReady.then(()=>{imageDone=true});
+ try{
+  f.releaseWeb();
+  const got=await lanes.textReady;
+  assert.equal(imageDone,false);
+  assert.deepEqual(f.started.sort(),['google','google_images']);
+  assert.equal(got.result.evidence.text.length,1);
+  assert.equal(got.result.evidence.images.length,0);
+  for(const key of ['model','reasoning','tools'])assert.deepEqual(got.payload[key],f.payload[key]);
+  assert.equal(f.calls.rpc,1);
+ }finally{f.releaseWeb();f.releaseImage()}
+ assert.equal((await lanes.mediaReady).length,1);
+ assert.equal((await lanes.complete).evidence.images.length,1);
+ const cached=await f.server.startProgressive(context,f.payload);
+ assert.equal((await cached.textReady).result.state,'hit');
+ assert.equal((await cached.mediaReady).length,1);
+ assert.equal(f.calls.rpc,1);
+});
+test('progressive server releases media before slow text',{timeout:2000},async()=>{
+ const f=progressiveFixture();
+ const lanes=await f.server.startProgressive(context,f.payload,{publicTopic:'public product'});
+ let textDone=false;lanes.textReady.then(()=>{textDone=true});
+ try{
+  f.releaseImage();
+  assert.equal((await lanes.mediaReady).length,1);
+  assert.equal(textDone,false);
+ }finally{f.releaseWeb();f.releaseImage()}
+ assert.equal((await lanes.textReady).result.evidence.text.length,1);
+ await lanes.complete;
+});
+test('progressive image failure does not poison text or full cache',{timeout:2000},async()=>{
+ const f=progressiveFixture({failImage:true});
+ const lanes=await f.server.startProgressive(context,f.payload,{publicTopic:'public product'});
+ f.releaseWeb();f.releaseImage();
+ assert.equal((await lanes.textReady).result.evidence.text.length,1);
+ assert.deepEqual(await lanes.mediaReady,[]);
+ await lanes.complete;
+ const cached=await f.server.startProgressive(context,f.payload);
+ assert.equal((await cached.textReady).result.state,'miss');
+});
+test('progressive cancellation settles stalled image and prevents partial cache',{timeout:2000},async()=>{
+ const f=progressiveFixture(),controller=new AbortController();
+ const lanes=await f.server.startProgressive(context,f.payload,{publicTopic:'public product',signal:controller.signal});
+ try{
+  f.releaseWeb();
+  assert.equal((await lanes.textReady).result.evidence.text.length,1);
+  controller.abort();
+  assert.deepEqual(await lanes.mediaReady,[]);
+  await lanes.complete;
+  const cached=await f.server.startProgressive(context,f.payload);
+  assert.equal((await cached.textReady).result.state,'miss');
+ }finally{f.releaseWeb();f.releaseImage()}
+});
+test('progressive mode retains privacy and disabled activation gates',async()=>{
+ for(const config of [{enabled:false},{allConsumersMigrated:false},{approvePublicTopic:async()=>false}]){
+  const f=serverFixture(config);
+  const lanes=await f.server.startProgressive(context,f.payload,{publicTopic:'public product'});
+  assert.equal((await lanes.textReady).result.state,'miss');
+  assert.deepEqual(await lanes.mediaReady,[]);
+  assert.equal(f.calls.account,0);assert.equal(f.calls.rpc,0);
+ }
+ const f=serverFixture();
+ for(const ctx of [{...context,privateMode:true},{...context,history:[['q','a']]},{...context,question:'PRIVATE_FIXTURE'}]){
+  const lanes=await f.server.startProgressive(ctx,f.payload,{publicTopic:'public product'});
+  assert.equal((await lanes.textReady).result.state,'bypass');
+  assert.deepEqual(await lanes.mediaReady,[]);
+ }
+ assert.equal(f.calls.approval,0);assert.equal(f.calls.account,0);assert.equal(f.calls.rpc,0);
+});
