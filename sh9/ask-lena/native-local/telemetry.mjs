@@ -11,12 +11,14 @@ export function cleanMetrics(raw){
  const integer=v=>Number.isSafeInteger(v)&&v>=0?v:null;
  const r=raw&&typeof raw==='object'?raw:{};
  const status=['completed','failed','cancelled'].includes(r.status)?r.status:'failed';
- const error=['TIMEOUT','PLAN_NOT_CONNECTED','SOL_NOT_AVAILABLE','LOCAL_NATIVE_ERROR','CHILD_ERROR','CHILD_EXIT','IPC_ERROR','CANCELLED'].includes(r.error)?r.error:null;
- const result={schema:1,at:new Date().toISOString(),engine:'native-local',model:'gpt-6.2-sol',mediaVersion:'v0.15',revision:typeof r.revision==='string'&&/^[a-f0-9]{7,40}$/.test(r.revision)?r.revision:null,status,error};
- for(const k of ['authSeconds','modelCheckSeconds','apiCreated','firstText','firstSource','textSeconds','richSeconds','bridgeTotal','firstPreview','browserTotal','mediaTail'])result[k]=number(r[k]);
+ const error=['TIMEOUT','PLAN_NOT_CONNECTED','SOL_NOT_AVAILABLE','MODEL_NOT_AVAILABLE','LOCAL_NATIVE_ERROR','CHILD_ERROR','CHILD_EXIT','IPC_ERROR','CANCELLED'].includes(r.error)?r.error:null;
+ const mode=['sol','astra','reverse'].includes(r.mode)?r.mode:'sol';
+ const result={schema:1,at:new Date().toISOString(),engine:'native-local',mode,model:mode==='sol'?'gpt-6.2-sol':'gpt-6.3-astra',mediaVersion:'v0.15',revision:typeof r.revision==='string'&&/^[a-f0-9]{7,40}$/.test(r.revision)?r.revision:null,status,error};
+ for(const k of ['authSeconds','modelCheckSeconds','apiCreated','firstText','firstSource','textSeconds','richSeconds','bridgeTotal','firstPreview','browserTotal','mediaTail','compilerSeconds'])result[k]=number(r[k]);
  for(const k of ['webCalls','sourceCount','images','chunks'])result[k]=integer(r[k]);
  result.searchTimes=Array.isArray(r.searchTimes)?r.searchTimes.slice(0,200).map(x=>({at:number(x?.at),duration:number(x?.duration)})):[];
  result.usage={};for(const k of ['input','output','reasoning','cached'])result.usage[k]=integer(r.usage?.[k]);
+ result.compilerUsage={};for(const k of ['input','output','reasoning','cached'])result.compilerUsage[k]=integer(r.compilerUsage?.[k]);
  result.mediaReady=typeof r.mediaReady==='boolean'?r.mediaReady:null;
  return result;
 }
@@ -27,10 +29,9 @@ export function summarize(rows){
   const p=q=>a.length?a[Math.max(0,Math.ceil(q*a.length)-1)]:null;
   return {n:a.length,p50:p(.5),p90:p(.9),min:a[0]??null,max:a.at(-1)??null};
  };
- const groups={};
- for(const r of rows){const key=r.revision||'unknown';if(!groups[key])groups[key]={runs:0,completed:0,failed:0,cancelled:0,total:[]};const g=groups[key];g.runs++;if(['completed','failed','cancelled'].includes(r.status))g[r.status]++;if(r.status==='completed')g.total.push(r.bridgeTotal)}
- for(const g of Object.values(groups)){g.bridgeTotal=stats('bridgeTotal',g.total);delete g.total}
- return {runs:rows.length,completed:ok.length,failed:rows.filter(r=>r.status==='failed').length,cancelled:rows.filter(r=>r.status==='cancelled').length,within25s:ok.filter(r=>typeof r.bridgeTotal==='number'&&r.bridgeTotal<=25).length,metrics:Object.fromEntries(['authSeconds','modelCheckSeconds','apiCreated','firstSource','firstText','firstPreview','textSeconds','mediaTail','richSeconds','bridgeTotal','browserTotal','webCalls','sourceCount','images'].map(k=>[k,stats(k)])),byRevision:groups};
+ const groupBy=keyFn=>{const groups={};for(const r of rows){const key=keyFn(r);if(!groups[key])groups[key]={runs:0,completed:0,failed:0,cancelled:0,total:[]};const g=groups[key];g.runs++;if(['completed','failed','cancelled'].includes(r.status))g[r.status]++;if(r.status==='completed')g.total.push(r.bridgeTotal)}for(const g of Object.values(groups)){g.bridgeTotal=stats('bridgeTotal',g.total);delete g.total}return groups};
+ const groups=groupBy(r=>r.revision||'unknown'),byMode=groupBy(r=>['sol','astra','reverse'].includes(r.mode)?r.mode:'sol');
+ return {runs:rows.length,completed:ok.length,failed:rows.filter(r=>r.status==='failed').length,cancelled:rows.filter(r=>r.status==='cancelled').length,within25s:ok.filter(r=>typeof r.bridgeTotal==='number'&&r.bridgeTotal<=25).length,metrics:Object.fromEntries(['authSeconds','modelCheckSeconds','apiCreated','firstSource','firstText','firstPreview','textSeconds','mediaTail','richSeconds','bridgeTotal','browserTotal','webCalls','sourceCount','images','compilerSeconds'].map(k=>[k,stats(k)])),byRevision:groups,byMode};
 }
 export const telemetryDir=join(process.env.LOCALAPPDATA||homedir(),'SHO','NativePilot','Telemetry');
 export function revision(root){
@@ -184,6 +185,8 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
   const exported=shareableReport([{...row,question:'SECRET',directory:'SECRET',source:'SECRET'}]);
   if(exported.runs!==1||JSON.stringify(exported).includes('SECRET')||exported.recent[0].at!==row.at)throw Error('Telemetry export privacy test failed');
   if(keyHash('abc')!=='ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad')throw Error('Telemetry registration hash test failed');
+  const reverse=cleanMetrics({status:'completed',mode:'reverse',compilerSeconds:2.5,bridgeTotal:24,compilerUsage:{input:80,output:40,question:'SECRET'}});
+  if(reverse.model!=='gpt-6.3-astra'||reverse.compilerSeconds!==2.5||summarize([reverse]).byMode.reverse.completed!==1||JSON.stringify(reverse).includes('SECRET'))throw Error('Mode telemetry test failed');
   console.log('NATIVE_TELEMETRY_SELF_TEST_OK');
  }else console.log('Use --report, --self-test, --enable-supabase, --sync-supabase, --disable-supabase or Dropbox options');
 }
