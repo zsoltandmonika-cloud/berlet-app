@@ -1,4 +1,4 @@
-# SHO Mission Control — scope baseline v0.4
+# SHO Mission Control — scope baseline v0.5
 Mission start (CET): 2026-12-19 07:50:33
 Status: M0 integration validation; no production deployment authorized until QA gates pass.
 
@@ -67,3 +67,12 @@ Owner request, 2026-12-19. Applies to M1, M5–M6 and M9–M11 without changing 
 - Mobile-first, equivalent functionality on desktop; large touch targets, accessible typography, responsive cards, fixed safe-area-aware primary navigation, Silver/Platinum and Rosegold themes.
 - Keep orchestration, state, adapters, audit, QA and optimization behind stable service interfaces; never trade real evidence, consent or security for apparent simplicity. Clearly expose unavailable capabilities.
 - UX acceptance: a nontechnical user can prepare a new mission without knowing repositories, databases or API terminology; after the required clarification and one informed approval, no routine intermediate approvals are required. Live status and controls remain accessible throughout. Validate on real mobile and desktop browser tests.
+
+## CR-004 — English / Hungarian language switch (mandatory)
+Owner request, 2026-12-19. Cross-cutting requirement for all Mission Control views, including M1 and M9–M11.
+- Persistent, easily accessible EN / HU language selector in the top navigation on both mobile and desktop. Respect the existing SHO profile language preference when available; otherwise use Hungarian as the initial default.
+- Switch interface language immediately without a reload, loss of draft, chat context, active mission state, or timer reset. Keep selected language across sessions and devices through authorized profile settings where available.
+- Central translation dictionaries with stable keys; cover all menus, buttons, forms, validation messages, settings, status and QA labels, notifications, accessibility labels, and user-facing explanations.
+- Localize generated briefs, workflows and AI replies to the selected language where supported; preserve original user input, source code, raw logs, and technical identifiers. Do not silently translate or change approved mission requirements.
+- Locale-aware dates, numbers and durations; timestamps and underlying canonical data remain unchanged.
+- Acceptance: test both languages and switching during draft and active mission views at mobile and desktop widths; no missing translation keys, clipped labels, or disruption to execution. No new paid service or external data transfer required for UI localization.
