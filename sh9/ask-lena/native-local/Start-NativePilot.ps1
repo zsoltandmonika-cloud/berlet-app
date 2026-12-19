@@ -28,6 +28,8 @@ node --check $worker
 if ($LASTEXITCODE -ne 0) { throw 'Worker syntax check failed' }
 node $bridge --self-test
 if ($LASTEXITCODE -ne 0) { throw 'UI adapter self-test failed; SDK unchanged' }
+node $worker $DevKit --preflight
+if ($LASTEXITCODE -ne 0) { throw 'Existing local plan session not verified; SDK unchanged' }
 $original = [IO.File]::ReadAllBytes($src)
 $code = [IO.File]::ReadAllText($src)
 if ([regex]::Matches($code,[regex]::Escape('store: false,')).Count -ne 1 -or
