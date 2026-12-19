@@ -1,4 +1,4 @@
-# SHO Mission Control — scope baseline v1.0
+# SHO Mission Control — scope baseline v1.1
 Mission start (CET): 2026-12-19 07:50:33
 Status: M0 integration validation; no production deployment authorized until QA gates pass.
 
@@ -96,3 +96,6 @@ Owner request, 2026-12-19. Keep the approved responsive layout, controls and int
 
 ## CR-009 — visual acceptance and functional implementation authorization
 Owner acceptance, 2026-12-19: responsive GUI, appearance and usability accepted. Freeze approved visual shell; implement and release the scoped functionality without routine intermediate approvals. Release only capabilities that have actual integration evidence, passing tests and independent QA; M0 eligibility, project-specific authorization, cost, scope and security gates remain binding. No extra cost, no unrelated production changes, and no fabricated live status. Continue M2–M8 and approved subsequent milestones in sequence, or independent tasks where a prerequisite is blocked. Existing preview remains isolated until functional release gates are met.
+
+## CR-010 — native SHO PWA integration
+Owner confirmed 2026-12-19: separate-origin Alpha is temporary. M8 release must open Mission Control within the existing SHO PWA's origin and manifest scope, in the same window, without a second installation. Use existing SHO navigation and inherited profile appearance; preserve the accepted visual shell and existing Ask Léna controls. Profile theme is cosmetic only, never authentication. Test in standalone PWA and mobile/desktop browsers, including return navigation, session boundaries and cache isolation. Keep live launcher on the isolated preview until the release gates pass.
