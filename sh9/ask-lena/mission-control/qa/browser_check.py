@@ -14,7 +14,7 @@ Thread(target=server.serve_forever, daemon=True).start()
 def no_overflow(page):
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), "horizontal overflow"
 
-def run(browser, width, height):
+def run(browser, width, height, theme):
     context = browser.new_context(viewport={"width": width, "height": height}, is_mobile=width<500, has_touch=width<500)
     page = context.new_page()
     errors, external = [], []
@@ -26,7 +26,9 @@ def run(browser, width, height):
             external.append(request.request.url)
             request.abort()
     page.route("**/*", route)
-    page.goto(origin + "/index.html")
+    page.goto(origin + "/index.html#theme=" + theme)
+    expect(page.locator("body")).to_have_attribute("data-theme", theme)
+    expect(page.locator("#theme")).to_have_count(0)
     expect(page.locator("#home-view")).to_be_visible()
     expect(page.locator("#draft-view")).to_be_hidden()
     expect(page.locator(".entry")).to_have_count(2)
@@ -84,23 +86,31 @@ def run(browser, width, height):
     expect(page).to_have_title("Ask Léna 2 · Mission Control Preview")
     expect(page.locator("#composer")).to_be_disabled()
     expect(page.locator("#language")).to_have_value("en")
-    page.locator("#theme").select_option("rose")
+    expect(page.locator("#theme")).to_have_count(0)
+    expect(page.locator("body")).to_have_attribute("data-theme", theme)
     no_overflow(page)
     page.locator("a.action").click()
     expect(page.locator("#home-view")).to_be_visible()
-    expect(page.locator("#theme")).to_have_value("rose")
+    expect(page.locator("body")).to_have_attribute("data-theme", theme)
+    expect(page.locator("#theme")).to_have_count(0)
     expect(page.locator("#language")).to_have_value("en")
     no_overflow(page)
+    page.goto(origin + "/index.html#theme=invalid")
+    expect(page.locator("body")).to_have_attribute("data-theme", theme)
+    opposite = "silver" if theme == "rose" else "rose"
+    page.goto(origin + "/index.html#theme=" + opposite)
+    expect(page.locator("body")).to_have_attribute("data-theme", opposite)
     assert not errors, errors
     assert not external, external
     context.close()
-    print(f"PASS browser viewport {width}x{height}", flush=True)
+    print(f"PASS browser viewport {width}x{height} theme={theme}", flush=True)
 
 try:
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
         for width, height in [(320, 740), (360, 800), (412, 915), (1280, 900)]:
-            run(browser, width, height)
+            for theme in ["silver", "rose"]:
+                run(browser, width, height, theme)
         browser.close()
 finally:
     server.shutdown()
