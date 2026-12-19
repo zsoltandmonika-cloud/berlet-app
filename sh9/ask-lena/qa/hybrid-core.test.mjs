@@ -270,3 +270,32 @@ test('progressive mode retains privacy and disabled activation gates',async()=>{
  }
  assert.equal(f.calls.approval,0);assert.equal(f.calls.account,0);assert.equal(f.calls.rpc,0);
 });
+
+
+import {createMediaRelay,applyV15ProgressivePatch} from './hybrid-v15-progressive.mjs';
+test('SSE relay delivers late media after text final without duplicates',{timeout:2000},async()=>{
+ let release;const events=[],ctrl=new AbortController();
+ const relay=createMediaRelay(new Promise(r=>release=r),{signal:ctrl.signal,normalize:r=>r?.image&&r?.source&&safeURL(r.image)&&safeURL(r.source)?r:null,emit:(rows,phase)=>events.push({phase,rows})});
+ relay.add([image,image],'native_images');
+ assert.equal(events.length,1);assert.equal(relay.snapshot().length,1);assert.equal(relay.pending(),true);
+ events.push({phase:'final'});
+ const late=relay.afterFinal({allowLate:true,abort:()=>ctrl.abort(),deadlineMs:1000});
+ const next={...image,image:'https://example.com/late.png'};
+ release([image,next,{image:'javascript:alert(1)',source:image.source}]);await late;
+ assert.deepEqual(events.map(x=>x.phase),['native_images','final','hybrid_media_ready']);
+ assert.deepEqual(relay.snapshot(),[image,next]);assert.equal(relay.pending(),false);assert.equal(ctrl.signal.aborted,false);
+ relay.close();
+});
+test('SSE relay cancels stalled optional media after text final without waiting indefinitely',{timeout:2000},async()=>{
+ let release;const events=[],ctrl=new AbortController();
+ const relay=createMediaRelay(new Promise(r=>release=r),{signal:ctrl.signal,normalize:r=>r,emit:rows=>events.push(rows)});
+ const final=relay.afterFinal({allowLate:true,abort:()=>ctrl.abort(),deadlineMs:10});
+ await final;assert.equal(ctrl.signal.aborted,true);release([image]);await Promise.resolve();assert.deepEqual(events,[]);
+});
+test('legacy client does not wait for optional media and failures do not reject final',{timeout:2000},async()=>{
+ let release;const relay=createMediaRelay(new Promise(r=>release=r),{normalize:r=>r,emit:()=>assert.fail('closed relay emitted')});
+ await relay.afterFinal({allowLate:false});relay.close();release([image]);await Promise.resolve();
+ const failed=createMediaRelay(Promise.reject(Error('fixture failure')),{normalize:r=>r,emit:()=>assert.fail('failed relay emitted')});
+ await failed.afterFinal({allowLate:true,deadlineMs:100});assert.deepEqual(failed.snapshot(),[]);
+ assert.throws(()=>applyV15ProgressivePatch('unrelated source'),/baseline required/);
+});
