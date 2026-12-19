@@ -1,0 +1,33 @@
+name: SHO Mission Control QA
+on:
+  push:
+    branches:
+      - feature/sho-mission-control
+    paths:
+      - 'sh9/ask-lena/mission-control/**'
+      - '.github/workflows/sho-mission-control-qa.yml'
+permissions:
+  contents: read
+concurrency:
+  group: sho-mission-control-qa
+  cancel-in-progress: true
+jobs:
+  browser:
+    if: github.repository == 'zsoltandmonika-cloud/berlet-app' && github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    defaults:
+      run:
+        working-directory: sh9/ask-lena/mission-control
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Run existing engine policy unit tests
+        run: node --test engine-policy.test.mjs
+      - name: Install browser test dependencies
+        run: |
+          python3 -m pip install --disable-pip-version-check playwright==1.57.0
+          python3 -m playwright install --with-deps chromium
+      - name: Run responsive bilingual browser tests
+        run: python3 qa/browser_check.py
