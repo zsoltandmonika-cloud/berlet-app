@@ -135,3 +135,50 @@ test('integrated shared RPC reservation gates both parallel research providers',
  const denied=await research.collect({...context,question:'another public topic'},{providers:make(),publicTopic:'another public topic'});
  assert.equal(denied.state,'miss');assert.equal(rpcCalls.length,2);assert.equal(started.length,2);
 });
+
+import {createHybridServer} from './hybrid-server.mjs';
+function serverFixture(overrides={}){
+ const calls={account:0,search:[],rpc:0,approval:0};
+ const payload={model:'gpt-6.2-sol',reasoning:{effort:'max'},tools:[{type:'web_search',search_context_size:'high'}],input:JSON.stringify({question:'public product'}),instructions:'MAX'};
+ const server=createHybridServer({safeURL,privacyCheck,apiKey:'FIXTURE_ONLY',enabled:true,allConsumersMigrated:true,
+  approvePublicTopic:async()=>{calls.approval++;return true},
+  rpc:async()=>{calls.rpc++;return {data:true,error:null}},
+  fetcher:async raw=>{
+   const u=new URL(raw);
+   if(u.pathname==='/account.json'){calls.account++;return {ok:true,json:async()=>({account_status:'Active',account_id:'QA_ONLY',plan_renewal_date:'2099-01-01',plan_monthly_price:0,extra_credits:0,plan_searches_left:2,total_searches_left:2})}}
+   calls.search.push(u.searchParams.get('q'));
+   return {ok:true,json:async()=>u.searchParams.get('engine')==='google'?{organic_results:[{link:text.url,title:text.title,snippet:text.snippet}]}:{images_results:[{thumbnail:image.image,link:image.source,title:image.label}]}};
+  },...overrides});
+ return {server,calls,payload};
+}
+test('server composition remains inactive without both trusted activation flags',async()=>{
+ for(const config of [{enabled:false},{allConsumersMigrated:false},{approvePublicTopic:undefined}]){
+  const {server,calls,payload}=serverFixture(config);
+  const got=await server.prepare(context,payload,{publicTopic:'public product'});
+  assert.equal(got.result.state,'miss');assert.equal(got.payload,payload);
+  assert.deepEqual(calls,{account:0,search:[],rpc:0,approval:0});
+ }
+});
+test('server composition bypasses private requests and requires positive public-topic approval',async()=>{
+ const {server,calls,payload}=serverFixture();
+ for(const ctx of [{...context,privateMode:true},{...context,history:[['q','a']]},{...context,question:'PRIVATE_FIXTURE'}]){
+  const got=await server.prepare(ctx,payload,{publicTopic:'public product'});
+  assert.equal(got.result.state,'bypass');assert.equal(got.payload,payload);
+ }
+ assert.deepEqual(calls,{account:0,search:[],rpc:0,approval:0});
+ for(const approvePublicTopic of [async()=>false,async()=>{throw Error('denied')}]){
+  const f=serverFixture({approvePublicTopic});
+  const got=await f.server.prepare(context,f.payload,{publicTopic:'public product'});
+  assert.equal(got.result.state,'miss');assert.equal(f.calls.account,0);assert.equal(f.calls.rpc,0);
+ }
+});
+test('server composition enriches MAX without changing native tools and reuses scoped evidence',async()=>{
+ const {server,calls,payload}=serverFixture();
+ const got=await server.prepare(context,payload,{publicTopic:'public product'});
+ assert.equal(got.result.state,'prefetched');assert.equal(calls.rpc,1);assert.equal(calls.account,1);
+ assert.deepEqual(calls.search,['public product','public product']);
+ for(const key of ['model','reasoning','tools'])assert.deepEqual(got.payload[key],payload[key]);
+ const data=JSON.parse(got.payload.input);assert.equal(data.prefetchedPublicEvidence.text.length,1);assert.equal(data.prefetchedPublicEvidence.images.length,1);
+ const hit=await server.prepare(context,payload);assert.equal(hit.result.state,'hit');assert.equal(calls.rpc,1);
+ const other=await server.prepare({...context,scope:'fixture:other'},payload);assert.equal(other.result.state,'miss');
+});
