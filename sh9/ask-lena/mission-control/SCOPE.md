@@ -1,4 +1,4 @@
-# SHO Mission Control — scope baseline v0.2
+# SHO Mission Control — scope baseline v0.3
 Mission start (CET): 2026-12-19 07:50:33
 Status: M0 integration validation; no production deployment authorized until QA gates pass.
 
@@ -26,14 +26,6 @@ Codex app-server provides a documented event/thread interface. ChatGPT plan usag
 ## Definition of done
 Real end-to-end mission with verifiable events, locked scope, approved resource access, tested recovery, independent QA and no regression or incremental cost. Unverified adapters are disabled and identified as such.
 
-## Approved extension — bounded self-improvement (2026-12-19)
-User requested Self-improving Software / AI, Recursive Self-improvement, Machine Learning, Genetic Programming / Evolutionary Computing. Integrate as M3/M7 work, not a separate production deployment.
-- Recursive improvement: iterative candidate changes to project-scoped code and workflow heuristics, evaluated against frozen acceptance criteria and independent regression tests; bounded iteration and rollback.
-- ML: learn task routing and retry recommendations from sanitized, project-scoped performance measurements; begin with local lightweight models, holdout evaluation, no paid training or external data transfer.
-- Evolutionary computing: generate and score bounded candidate configurations or code variants in an isolated test environment; deterministic seeds, fixed population and evaluation budgets, no execution of arbitrary generated code outside sandbox.
-- Immutable external governance: improvement cannot modify its own permission checks, budget locks, scope, QA gates, shutdown controls or evaluator; no autonomous permission escalation, credential acquisition, replication, or production promotion. Candidate acceptance requires independent evidence and existing deployment gates.
-- UI: expose enabled methods, baseline versus candidate metrics, experiment budget, history, stop and rollback. Distinguish algorithmic optimization from actual model-weight training; no claim of general recursive intelligence or training without evidence.
-
 ## CR-001 — owner-requested Adaptive Improvement Engine
 Requested and authorized by the project owner on 2026-12-19. This versioned amendment adds M9 after the core M0–M8 delivery; all original scope, cost, security, access and QA restrictions remain binding.
 
@@ -42,8 +34,27 @@ Requested and authorized by the project owner on 2026-12-19. This versioned amen
 - Recursive improvement: bounded, reproducible propose–evaluate–compare cycles with explicit termination, baseline comparison and rollback. No autonomous modification of model weights, agent objectives, governance, privileges, evaluation criteria, approval gates, or the improvement controller itself.
 - Machine learning: offline evaluation of task-duration and failure patterns using permitted, minimized telemetry; predict bottlenecks and recommend task routing. Start with deterministic heuristics; compare learned models against held-out data before claiming benefit.
 - Genetic programming / evolutionary computing: optional offline sandbox experiments over a finite, pre-approved search space of workflow configurations or restricted candidate expressions. No arbitrary executable mutations, external tool access, or autonomous production deployment from experiments.
+- No autonomous replication, credential acquisition, or arbitrary external code execution. Use deterministic seeds where applicable and retain experiment history. Distinguish algorithmic optimization from model-weight training.
 - All candidates are versioned; evaluate on independent, frozen test cases with fixed budgets and iteration limits. Report quality, time, regressions, and cost. No paid resources without new authorization.
 - GUI: an Adaptive Improvement panel showing real experiment state, baseline vs candidate, measured outcomes, iteration count, and rejected candidates; explicit per-project off/on control, disabled until independent QA. Unvalidated recommendations must not change active missions.
 - Changes to production execution logic or promotion of learned policies require a separate reviewed release gate; safety controls and scope cannot be altered by the improvement loop. No fabricated evidence.
 
 Acceptance: reproducible offline demonstration of all four techniques within the restricted scope, measurable comparison with an unchanged baseline, independent QA, and safe rejection of regressions. If data, compute or evaluation evidence is insufficient, keep the affected feature experimental/disabled and document the limitation.
+
+## CR-002 — Continuous SHO Improvement and Application Studio
+Owner request, 2026-12-19. Adds two subsequent capability milestones, without modifying active mission scope or authorizing production changes, new external access, or additional spend.
+
+### M10 — Continuous SHO Improvement
+- Optional standing maintenance mission with separately approved project resources and scope, covering reliability, security, performance, and user experience. Default monitoring only until actual permissions, budgets, and execution gates are verified.
+- Collect authorized, minimized measurements from actual tests, logs, performance and user feedback. Prioritize by severity, measurable impact and risk; deduplicate issues and maintain a backlog.
+- For each eligible improvement, create a bounded mission with explicit acceptance criteria, isolated branch, baseline and candidate comparisons, independent regression/security QA, audit and rollback. Never change approval gates, permissions, budget, or scope. Production changes follow the approved release policy. No changes to unrelated modules or live data under this development branch.
+- Show coverage gaps, real metrics, improvement history and rejected candidates in the responsive GUI. Provide pause/stop and per-category settings. No fake availability or unverified savings.
+
+### M11 — Application Studio (Vibe Coding)
+- Natural-language intake for new independent applications, with editable automatic classification, requirement extraction, and at most one or two initial clarification questions by default; ask only when the missing information affects correctness, scope or risk.
+- Generate an editable concept brief, mobile/desktop visual proposal, functional workflow, milestones, acceptance criteria, project-specific resource permissions, exclusions, budget and deployment plan. Present one mission-level approval before execution.
+- Reuse the same orchestration, live chat, LAP timing, scope guardian, QA, recovery and release gates; separate project context, storage, repository and credentials from SHO and other projects. Do not actually create external repositories or access real accounting records under the current Mission Control development scope.
+- For accounting/financial workflows: use synthetic test data by default; require explicit data and integration scope, auditability, calculation verification, and human validation of jurisdiction-specific accounting/tax requirements before operational use. No automatic financial submissions or payments without separate authorization.
+- Acceptance: reproducible isolated demonstration from a short natural-language request through classification, clarification, concept/flow review, single approval, implementation and verified handover. Where engine integration or data is unavailable, mark the relevant step blocked instead of simulating execution.
+
+Sequence: finish core M0–M8, then M9–M11. Architecture may account for the extensions now; keep original delivery gates and budget intact.
