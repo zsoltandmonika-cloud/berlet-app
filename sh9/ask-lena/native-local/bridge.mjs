@@ -12,6 +12,9 @@ import {record,revision,telemetryDir} from './telemetry.mjs';
 const here=dirname(fileURLToPath(import.meta.url));
 const root=realpathSync(resolve(here,'../../..'));
 const buildRevision=revision(root);
+const mode=process.env.SHO_NATIVE_MODE||'sol';
+if(!['sol','astra','reverse'].includes(mode))throw Error('Invalid Native mode');
+const model=mode==='sol'?'gpt-6.2-sol':'gpt-6.3-astra';
 const appPath=join(root,'sh9','ask-lena','index.html');
 const devkit=process.argv[2];
 const selfTest=process.argv.includes('--self-test');
@@ -99,11 +102,11 @@ async function ask(req,res){
  const elapsed=()=>Math.round(performance.now()-started)/1000;
  function saveTelemetry(status,error=null,metrics={}){
   if(logged)return;logged=true;
-  try{const row=record({...answer?.telemetry,firstText:answer?.firstText,textSeconds:answer?.textSeconds,webCalls:answer?.webCalls,sourceCount:answer?.sourceCount,...metrics,revision:buildRevision,status,error,bridgeTotal:elapsed(),firstPreview});console.log('NATIVE_TELEMETRY',JSON.stringify(row));}catch{console.warn('NATIVE_TELEMETRY_WRITE_FAILED')}
+  try{const row=record({...answer?.telemetry,firstText:answer?.firstText,textSeconds:answer?.textSeconds,webCalls:answer?.webCalls,sourceCount:answer?.sourceCount,...metrics,revision:buildRevision,mode,model,status,error,bridgeTotal:elapsed(),firstPreview});console.log('NATIVE_TELEMETRY',JSON.stringify(row));}catch{console.warn('NATIVE_TELEMETRY_WRITE_FAILED')}
  }
  res.writeHead(200,{'Content-Type':'text/event-stream; charset=utf-8','Cache-Control':'no-store, no-transform','X-Content-Type-Options':'nosniff'});
  const send=event=>{if(!stopped&&!res.destroyed&&!res.writableEnded)res.write('data: '+JSON.stringify(event)+'\n\n')};
- const errors={PLAN_NOT_CONNECTED:'A helyi ChatGPT-előfizetés nincs csatlakoztatva. Használd a meglévő DevKit bejelentkezést.',SOL_NOT_AVAILABLE:'A GPT-6.2 Sol nem elérhető ezen a helyi fiókon.'};
+ const errors={PLAN_NOT_CONNECTED:'A helyi ChatGPT-előfizetés nincs csatlakoztatva. Használd a meglévő DevKit bejelentkezést.',SOL_NOT_AVAILABLE:'A GPT-6.2 Sol nem elérhető ezen a helyi fiókon.',MODEL_NOT_AVAILABLE:'A választott Native modell nem érhető el ezen a fiókon.'};
  const fail=code=>{if(completed||stopped)return;completed=true;saveTelemetry('failed',code);send({type:'final',data:{error:errors[code]||'A Native helyi kérés sikertelen. Nincs automatikus fizetős visszaváltás.'}});res.end()};
  const timeout=setTimeout(()=>{fail('TIMEOUT');child.kill()},145000);
  const heartbeat=setInterval(()=>{if(!res.destroyed&&!res.writableEnded)res.write(': heartbeat\n\n')},10000);
@@ -127,7 +130,7 @@ async function ask(req,res){
    saveTelemetry('completed',null,{...metrics,mediaReady:m.mediaReady,mediaTail:Math.max(0,m.richSeconds-answer.textSeconds)});
    completed=true;
    send({type:'progress',phase:'complete'});
-   send({type:'final',data:{ready:true,answer:answer.answer,topic:'intelligence',engine:'Native Local',model:'gpt-6.2-sol',validation:'direct',sourceCount:answer.sourceCount,webCalls:answer.webCalls,media,googleResearch:{status:'disabled'},nativeMetrics:metrics}});
+   send({type:'final',data:{ready:true,answer:answer.answer,topic:'intelligence',engine:'Native Local',model,validation:'direct',sourceCount:answer.sourceCount,webCalls:answer.webCalls,media,googleResearch:{status:'disabled'},nativeMetrics:metrics}});
    res.end();
   }else if(m?.type==='error')fail(m.code);
  });
@@ -157,6 +160,7 @@ server.listen(0,'127.0.0.1',()=>{
  origin='http://127.0.0.1:'+server.address().port;
  const url=origin+appURL+'#z';
  console.log('ASK LENA 2 NATIVE LOCAL:',url);
+ console.log('NATIVE_MODE:',mode,model);
  console.log('NATIVE_TELEMETRY_DIR:',telemetryDir);
  console.log('Ctrl+C: stop the local pilot and restore the SDK.');
  const child=spawn('cmd.exe',['/d','/c','start','',url],{windowsHide:true,stdio:'ignore'});child.on('error',()=>{});
