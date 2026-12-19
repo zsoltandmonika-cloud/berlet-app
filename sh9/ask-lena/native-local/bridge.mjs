@@ -15,6 +15,7 @@ const buildRevision=revision(root);
 const mode=process.env.SHO_NATIVE_MODE||'sol';
 if(!['sol','astra','reverse'].includes(mode))throw Error('Invalid Native mode');
 const model=mode==='sol'?'gpt-6.2-sol':'gpt-6.3-astra';
+const fastPrep=process.env.SHO_NATIVE_FAST_PREP==='1';
 const appPath=join(root,'sh9','ask-lena','index.html');
 const devkit=process.argv[2];
 const selfTest=process.argv.includes('--self-test');
@@ -107,14 +108,15 @@ async function ask(req,res){
  res.writeHead(200,{'Content-Type':'text/event-stream; charset=utf-8','Cache-Control':'no-store, no-transform','X-Content-Type-Options':'nosniff'});
  const send=event=>{if(!stopped&&!res.destroyed&&!res.writableEnded)res.write('data: '+JSON.stringify(event)+'\n\n')};
  const errors={PLAN_NOT_CONNECTED:'A helyi ChatGPT-előfizetés nincs csatlakoztatva. Használd a meglévő DevKit bejelentkezést.',SOL_NOT_AVAILABLE:'A GPT-6.2 Sol nem elérhető ezen a helyi fiókon.',MODEL_NOT_AVAILABLE:'A választott Native modell nem érhető el ezen a fiókon.'};
- const fail=code=>{if(completed||stopped)return;completed=true;saveTelemetry('failed',code);send({type:'final',data:{error:errors[code]||'A Native helyi kérés sikertelen. Nincs automatikus fizetős visszaváltás.'}});res.end()};
+ const fail=code=>{if(completed||stopped)return;if(fastPrep)delete process.env.SHO_NATIVE_MODEL_CHECKED_AT;completed=true;saveTelemetry('failed',code);send({type:'final',data:{error:errors[code]||'A Native helyi kérés sikertelen. Nincs automatikus fizetős visszaváltás.'}});res.end()};
  const timeout=setTimeout(()=>{fail('TIMEOUT');child.kill()},145000);
  const heartbeat=setInterval(()=>{if(!res.destroyed&&!res.writableEnded)res.write(': heartbeat\n\n')},10000);
  res.on('close',()=>{stopped=true;if(!completed){saveTelemetry('cancelled','CANCELLED');child.kill()}});
  send({type:'progress',phase:'start',dual:false});
  child.on('message',m=>{
   if(stopped||completed)return;
-  if(m?.type==='start')send({type:'progress',phase:'lena_start'});
+  if(m?.type==='model_verified'){if(fastPrep)process.env.SHO_NATIVE_MODEL_CHECKED_AT=String(Date.now());}
+  else if(m?.type==='start')send({type:'progress',phase:'lena_start'});
   else if(m?.type==='delta'&&typeof m.text==='string'){
    preview+=m.text;
    const now=Date.now();if(now-lastTextAt>70){lastTextAt=now;if(firstPreview===null&&preview.trim())firstPreview=elapsed();send({type:'preview',text:preview})}
@@ -160,7 +162,7 @@ server.listen(0,'127.0.0.1',()=>{
  origin='http://127.0.0.1:'+server.address().port;
  const url=origin+appURL+'#z';
  console.log('ASK LENA 2 NATIVE LOCAL:',url);
- console.log('NATIVE_MODE:',mode,model);
+ console.log('NATIVE_MODE:',mode,model,fastPrep?'FAST_PREP':'BASELINE_PREP');
  console.log('NATIVE_TELEMETRY_DIR:',telemetryDir);
  console.log('Ctrl+C: stop the local pilot and restore the SDK.');
  const child=spawn('cmd.exe',['/d','/c','start','',url],{windowsHide:true,stdio:'ignore'});child.on('error',()=>{});
