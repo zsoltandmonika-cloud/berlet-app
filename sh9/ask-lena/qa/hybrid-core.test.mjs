@@ -111,3 +111,27 @@ test('shared quota RPC adapter fails closed with no retry on ambiguous or failed
  let calls=0;const reserve=createSharedQuotaReservation(async()=>{calls++;throw Error('timeout')},{enabled:true});
  assert.equal(await reserve(request),false);assert.equal(calls,1);
 });
+
+test('integrated shared RPC reservation gates both parallel research providers',async()=>{
+ const started=[],rpcCalls=[];let balance=2;
+ const rpc=async(name,args)=>{
+  rpcCalls.push({name,args});
+  if(balance<args.p_count)return {data:false,error:null};
+  balance-=args.p_count;return {data:true,error:null};
+ };
+ const reserve=createSharedQuotaReservation(rpc,{enabled:true});
+ const fetcher=async raw=>{
+  const u=new URL(raw);
+  if(u.pathname==='/account.json')return {ok:true,json:async()=>({account_status:'Active',account_id:'QA_ONLY',plan_renewal_date:'2099-01-01',plan_monthly_price:0,extra_credits:0,plan_searches_left:2,total_searches_left:2})};
+  const engine=u.searchParams.get('engine');started.push(engine);
+  return {ok:true,json:async()=>engine==='google'?{organic_results:[{link:text.url,title:text.title,snippet:text.snippet}]}:{images_results:[{thumbnail:image.image,link:image.source,title:image.label}]}};
+ };
+ const make=()=>createGoogleResearchProviders({fetcher,apiKey:'FIXTURE_ONLY',safeURL,reserveFreeSearches:reserve});
+ const research=createHybridResearch({safeURL,privacyCheck});
+ const result=await research.collect(context,{providers:make(),publicTopic:'public product'});
+ assert.equal(result.evidence.text.length,1);assert.equal(result.evidence.images.length,1);
+ assert.equal(rpcCalls.length,1);assert.equal(rpcCalls[0].args.p_count,2);
+ assert.deepEqual(started.sort(),['google','google_images']);assert.equal(balance,0);
+ const denied=await research.collect({...context,question:'another public topic'},{providers:make(),publicTopic:'another public topic'});
+ assert.equal(denied.state,'miss');assert.equal(rpcCalls.length,2);assert.equal(started.length,2);
+});
