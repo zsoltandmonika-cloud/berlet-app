@@ -1,4 +1,4 @@
-# SHO Mission Control — scope baseline v0.1
+# SHO Mission Control — scope baseline v0.2
 Mission start (CET): 2026-12-19 07:50:33
 Status: M0 integration validation; no production deployment authorized until QA gates pass.
 
@@ -33,3 +33,17 @@ User requested Self-improving Software / AI, Recursive Self-improvement, Machine
 - Evolutionary computing: generate and score bounded candidate configurations or code variants in an isolated test environment; deterministic seeds, fixed population and evaluation budgets, no execution of arbitrary generated code outside sandbox.
 - Immutable external governance: improvement cannot modify its own permission checks, budget locks, scope, QA gates, shutdown controls or evaluator; no autonomous permission escalation, credential acquisition, replication, or production promotion. Candidate acceptance requires independent evidence and existing deployment gates.
 - UI: expose enabled methods, baseline versus candidate metrics, experiment budget, history, stop and rollback. Distinguish algorithmic optimization from actual model-weight training; no claim of general recursive intelligence or training without evidence.
+
+## CR-001 — owner-requested Adaptive Improvement Engine
+Requested and authorized by the project owner on 2026-12-19. This versioned amendment adds M9 after the core M0–M8 delivery; all original scope, cost, security, access and QA restrictions remain binding.
+
+### M9 — controlled self-improvement (separate milestone)
+- Self-improving software / AI: learn from verified task outcomes and propose improvements to approved workflow strategies, templates and non-security performance parameters.
+- Recursive improvement: bounded, reproducible propose–evaluate–compare cycles with explicit termination, baseline comparison and rollback. No autonomous modification of model weights, agent objectives, governance, privileges, evaluation criteria, approval gates, or the improvement controller itself.
+- Machine learning: offline evaluation of task-duration and failure patterns using permitted, minimized telemetry; predict bottlenecks and recommend task routing. Start with deterministic heuristics; compare learned models against held-out data before claiming benefit.
+- Genetic programming / evolutionary computing: optional offline sandbox experiments over a finite, pre-approved search space of workflow configurations or restricted candidate expressions. No arbitrary executable mutations, external tool access, or autonomous production deployment from experiments.
+- All candidates are versioned; evaluate on independent, frozen test cases with fixed budgets and iteration limits. Report quality, time, regressions, and cost. No paid resources without new authorization.
+- GUI: an Adaptive Improvement panel showing real experiment state, baseline vs candidate, measured outcomes, iteration count, and rejected candidates; explicit per-project off/on control, disabled until independent QA. Unvalidated recommendations must not change active missions.
+- Changes to production execution logic or promotion of learned policies require a separate reviewed release gate; safety controls and scope cannot be altered by the improvement loop. No fabricated evidence.
+
+Acceptance: reproducible offline demonstration of all four techniques within the restricted scope, measurable comparison with an unchanged baseline, independent QA, and safe rejection of regressions. If data, compute or evaluation evidence is insufficient, keep the affected feature experimental/disabled and document the limitation.
