@@ -45,6 +45,13 @@ function localPage(text,token){
  "function renderLilliStamp(d){\n if(d?.engine==='Native Local'){const stamp=$('lilliStamp');stamp.hidden=false;stamp.textContent=d.media?.length?'Lilli · '+d.media.length+' forráskép':'Lilli · nincs megjeleníthető kép';stamp.classList.toggle('work-warning',!d.media?.length);if(d.nativeMetrics){const m=d.nativeMetrics;const sec=v=>Number.isFinite(v)?v.toFixed(2)+' mp':'nem mért';stamp.title='Első szöveg: '+sec(m.firstText)+' · teljes szöveg: '+sec(m.textSeconds)+' · média: '+sec(m.richSeconds-m.textSeconds)+' · teljes: '+sec(m.bridgeTotal)+' · webhívások: '+m.webCalls;}return;}");
  text=once(text,"function renderGoogleUsage(data){",
  "function renderGoogleUsage(data){\n if(nativeLocal){$('googleSourceStamp').hidden=true;$('googleUsage').hidden=true;return;}");
+ // Native-only progressive preview, using the existing safe Markdown renderer.
+ text=once(text,' search.preview.content.textContent=value;',`
+ const visible=value.replace(/(^|\\n)[ \\t]*\\[\\[photo(?:-search)?(?::[^\\]\\r\\n]*)?\\]?[ \\t]*$/i,'$1');
+ try{renderRichReply(search.preview.content,visible);}catch{search.preview.content.textContent=visible}
+ `);
+ text=once(text,'#streamPreview .stream-text{white-space:pre-wrap;line-height:1.55;font-size:14px;color:inherit}',
+ '#streamPreview .stream-text{white-space:normal;line-height:1.55;font-size:14px;color:inherit}#streamPreview .stream-text :is(p,ul,ol,blockquote,pre,.reply-table){margin:0 0 13px}#streamPreview .stream-text :is(h3,h4,h5,strong,a){color:var(--reply-accent)}#streamPreview .stream-text :is(h3,h4,h5){margin:18px 0 9px;line-height:1.3}#streamPreview .stream-text>:first-child{margin-top:0}#streamPreview .stream-text :is(ul,ol){padding-inline-start:1.45em}#streamPreview .stream-text pre{white-space:pre-wrap;overflow:auto}#streamPreview .stream-text .reply-table{overflow-x:auto}');
  // Browser receives no Family Guard or Dropbox tokens and cannot call cloud APIs.
  text=text.replace(/connect-src [^;]+;/,"connect-src 'self';").replace(/script-src [^;]+;/,"script-src 'self' 'unsafe-inline';").replace(/img-src [^;]+;/,"img-src 'self' data:;").replace(/media-src [^;]+;/,"media-src 'self' blob:;");
  text=text.replace(/<script src="https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js[^"]*"><\/script>/,'');
@@ -71,7 +78,7 @@ if(selfTest){
  const test='<section><h2><a href="https://example.com/lake" rel="noreferrer">Other | Alternative: Real lake</a></h2><div class="grid"><article><img src="data:image/png;base64,YQ=="></article></div></section>';
  const result=parseGallery(test,'a'.repeat(32));
  if(result.length!==1||result[0].label!=='Real lake'||result[0].bytes.toString()!=='a')throw Error('Gallery adapter test failed');
- if(!page.includes("connect-src 'self';")||!page.includes("question:q,assistant:")||!page.includes("const nativeLocal=true"))throw Error('Local page test failed');
+ if(!page.includes("renderRichReply(search.preview.content,visible)")||!page.includes("connect-src 'self';")||!page.includes("question:q,assistant:")||!page.includes("const nativeLocal=true"))throw Error('Local page test failed');
  console.log('NATIVE_UI_ADAPTER_SELF_TEST_OK');
  process.exit(0);
 }
@@ -106,6 +113,7 @@ async function ask(req,res){
   try{const row=record({...answer?.telemetry,firstText:answer?.firstText,textSeconds:answer?.textSeconds,webCalls:answer?.webCalls,sourceCount:answer?.sourceCount,...metrics,revision:buildRevision,mode,model,status,error,bridgeTotal:elapsed(),firstPreview});console.log('NATIVE_TELEMETRY',JSON.stringify(row));}catch{console.warn('NATIVE_TELEMETRY_WRITE_FAILED')}
  }
  res.writeHead(200,{'Content-Type':'text/event-stream; charset=utf-8','Cache-Control':'no-store, no-transform','X-Content-Type-Options':'nosniff'});
+ res.socket?.setNoDelay(true);res.flushHeaders();
  const send=event=>{if(!stopped&&!res.destroyed&&!res.writableEnded)res.write('data: '+JSON.stringify(event)+'\n\n')};
  const errors={PLAN_NOT_CONNECTED:'A helyi ChatGPT-előfizetés nincs csatlakoztatva. Használd a meglévő DevKit bejelentkezést.',SOL_NOT_AVAILABLE:'A GPT-6.2 Sol nem elérhető ezen a helyi fiókon.',MODEL_NOT_AVAILABLE:'A választott Native modell nem érhető el ezen a fiókon.'};
  const fail=code=>{if(completed||stopped)return;if(fastPrep)delete process.env.SHO_NATIVE_MODEL_CHECKED_AT;completed=true;saveTelemetry('failed',code);send({type:'final',data:{error:errors[code]||'A Native helyi kérés sikertelen. Nincs automatikus fizetős visszaváltás.'}});res.end()};
@@ -119,7 +127,7 @@ async function ask(req,res){
   else if(m?.type==='start')send({type:'progress',phase:'lena_start'});
   else if(m?.type==='delta'&&typeof m.text==='string'){
    preview+=m.text;
-   const now=Date.now();if(now-lastTextAt>70){lastTextAt=now;if(firstPreview===null&&preview.trim())firstPreview=elapsed();send({type:'preview',text:preview})}
+   const now=Date.now();if(preview.trim()&&(firstPreview===null||now-lastTextAt>=70)){lastTextAt=now;if(firstPreview===null)firstPreview=elapsed();send({type:'preview',text:preview})}
   }else if(m?.type==='text_ready'&&typeof m.answer==='string'){
    answer=m;if(firstPreview===null&&answer.answer.trim())firstPreview=elapsed();send({type:'preview',text:answer.answer});
   }else if(m?.type==='done'&&answer){
