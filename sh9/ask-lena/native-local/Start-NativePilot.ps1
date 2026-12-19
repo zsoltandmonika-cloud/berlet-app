@@ -1,8 +1,10 @@
 param(
  [string]$DevKit = "$HOME\sign-in-with-chatgpt-devkit",
+ [ValidateSet('sol','astra','reverse')][string]$Mode = 'sol',
  [switch]$RestoreOnly
 )
 $ErrorActionPreference = 'Stop'
+$env:SHO_NATIVE_MODE = $Mode
 $DevKit = (Resolve-Path $DevKit).Path
 $src = Join-Path $DevKit 'packages\local\src\responses.ts'
 $media = Join-Path $DevKit 'sho-native-media-v015.mjs'
@@ -39,11 +41,9 @@ if ([regex]::Matches($code,[regex]::Escape('store: false,')).Count -ne 1 -or
     [regex]::Matches($code,[regex]::Escape('if (!isObject(event)) continue;')).Count -ne 1 -or
     $code.Contains('__shoMediaEvent')) { throw 'SDK baseline mismatch; no SDK modification' }
 $tools = @'
-tools: [{ type: "web_search" }],
-include: ["web_search_call.action.sources"] as never,
-tool_choice: "auto",
-parallel_tool_calls: true,
-reasoning: { effort: "low" },
+...( (globalThis as typeof globalThis & { __shoCompilerPhase?: boolean }).__shoCompilerPhase
+ ? { reasoning: { effort: "low" as const } }
+ : { tools: [{ type: "web_search" as const }], include: ["web_search_call.action.sources"] as never, tool_choice: "auto" as const, parallel_tool_calls: true, reasoning: { effort: "low" as const } } ),
 store: false,
 '@
 $events = @'
@@ -63,7 +63,7 @@ try {
  [IO.File]::WriteAllText($src,$patched)
  npm.cmd run build --workspace @siwc/local
  if ($LASTEXITCODE -ne 0) { throw 'Pilot SDK build failed' }
- Write-Host 'Native Local: one existing-plan inference per explicit search; no paid fallback.'
+ Write-Host "Native Local mode: $Mode. Reverse uses two existing-plan calls; no paid fallback."
  node $bridge $DevKit
  if ($LASTEXITCODE -ne 0) { throw 'Local bridge stopped with an error' }
 } finally {
