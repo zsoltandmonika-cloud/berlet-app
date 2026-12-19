@@ -24,8 +24,8 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - name: Run engine, access and project registry unit tests
-        run: node --test engine-policy.test.mjs access-policy.test.mjs project-registry.test.mjs
+      - name: Run engine, access, registry and workflow unit tests
+        run: node --test engine-policy.test.mjs access-policy.test.mjs project-registry.test.mjs workflow-state.test.mjs
       - name: Install browser test dependencies
         run: |
           python3 -m pip install --disable-pip-version-check playwright==1.57.0
