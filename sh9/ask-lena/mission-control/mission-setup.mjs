@@ -6,7 +6,9 @@ let lang='hu',draftKind=null;
 function updateKind(){ $('draft-kind').textContent=draftKind?t(draftKind):''; }
 function setView(view){
  if(view==='improve'||view==='create'){if(draftKind!==view){draftKind=view;invalidate();}view='draft';if(draftKind==='improve'&&!$('project').value.trim())$('project').value='SHO';updateKind();}
- for(const name of ['home','active','draft'])$(name+'-view').hidden=name!==view;
+ for(const name of ['home','active','draft','projects','history','lapview','testsview','logview','lenaview','settingsview'])$(name+'-view').hidden=name!==view;
+ $('create-menu').hidden=true;$('open-create').setAttribute('aria-expanded','false');
+ for(const button of document.querySelectorAll('.global-nav button'))button.classList.toggle('selected',button.dataset.view===view||(button.dataset.view==='home'&&['active','lapview','testsview','logview','draft'].includes(view)));
  $('return-draft').hidden=!draftKind;
  const heading=$(view+'-title');heading.focus({preventScroll:true});window.scrollTo(0,0);
 }
@@ -40,5 +42,7 @@ form.addEventListener('change',showEngine);
 form.addEventListener('submit',event=>{event.preventDefault();const fields=Array.from(form.querySelectorAll('input[required],textarea[required]'));for(const field of fields){field.setCustomValidity(field.value.trim()?'':t('required'));}const invalid=fields.filter(field=>!field.validity.valid);for(const field of invalid){for(let node=field.parentElement;node&&node!==form;node=node.parentElement)if(node.tagName==='DETAILS')node.open=true;}if(!form.reportValidity())return;const draft=values();$('preview').textContent=JSON.stringify(draft,null,2);$('preview').hidden=false;status('reviewed'); $('result').scrollIntoView({block:'nearest'});});
 form.addEventListener('input',event=>{if(typeof event.target.setCustomValidity==='function')event.target.setCustomValidity('');});
 for(const button of document.querySelectorAll('[data-view]'))button.addEventListener('click',()=>setView(button.dataset.view));
+$('open-create').addEventListener('click',()=>{const menu=$('create-menu');menu.hidden=!menu.hidden;$('open-create').setAttribute('aria-expanded',String(!menu.hidden));});
+$('close-create').addEventListener('click',()=>{$('create-menu').hidden=true;$('open-create').setAttribute('aria-expanded','false');$('open-create').focus();});
 $('return-draft').addEventListener('click',()=>setView('draft'));
 $('review').disabled=false;changeLanguage(lang);
