@@ -1,0 +1,74 @@
+param(
+ [string]$DevKit = "$HOME\sign-in-with-chatgpt-devkit",
+ [switch]$RestoreOnly
+)
+$ErrorActionPreference = 'Stop'
+$DevKit = (Resolve-Path $DevKit).Path
+$src = Join-Path $DevKit 'packages\local\src\responses.ts'
+$media = Join-Path $DevKit 'sho-native-media-v015.mjs'
+$backup = "$src.sho-native-pilot-original"
+$bridge = Join-Path $PSScriptRoot 'bridge.mjs'
+$worker = Join-Path $PSScriptRoot 'worker.mjs'
+if (!(Test-Path $src)) { throw 'DevKit SDK missing' }
+if ($RestoreOnly) {
+ if (!(Test-Path $backup)) { throw 'No pilot backup found' }
+ [IO.File]::WriteAllBytes($src,[IO.File]::ReadAllBytes($backup))
+ Push-Location $DevKit
+ try { npm.cmd run build --workspace @siwc/local; if($LASTEXITCODE -ne 0){throw 'Restore build failed'} } finally { Pop-Location }
+ Remove-Item -LiteralPath $backup
+ Write-Host 'SDK_RESTORED'
+ return
+}
+if (!(Test-Path $media)) { throw 'Frozen v0.15 media module missing' }
+if (Test-Path $backup) { throw 'Previous pilot backup exists. Stop the old pilot; use -RestoreOnly if required.' }
+$mediaHash = (Get-FileHash $media -Algorithm SHA256).Hash
+node --check $bridge
+if ($LASTEXITCODE -ne 0) { throw 'Bridge syntax check failed' }
+node --check $worker
+if ($LASTEXITCODE -ne 0) { throw 'Worker syntax check failed' }
+node $bridge --self-test
+if ($LASTEXITCODE -ne 0) { throw 'UI adapter self-test failed; SDK unchanged' }
+$original = [IO.File]::ReadAllBytes($src)
+$code = [IO.File]::ReadAllText($src)
+if ([regex]::Matches($code,[regex]::Escape('store: false,')).Count -ne 1 -or
+    [regex]::Matches($code,[regex]::Escape('if (!isObject(event)) continue;')).Count -ne 1 -or
+    $code.Contains('__shoMediaEvent')) { throw 'SDK baseline mismatch; no SDK modification' }
+$tools = @'
+tools: [{ type: "web_search" }],
+include: ["web_search_call.action.sources"] as never,
+tool_choice: "auto",
+parallel_tool_calls: true,
+reasoning: { effort: "low" },
+store: false,
+'@
+$events = @'
+if (!isObject(event)) continue;
+try {
+  (globalThis as typeof globalThis & {
+    __shoMediaEvent?: (event: unknown) => void
+  }).__shoMediaEvent?.(event);
+} catch {}
+'@
+$patched = $code.Replace('store: false,',$tools).Replace('if (!isObject(event)) continue;',$events)
+# Create an exclusive recovery backup before changing the local SDK.
+$lock = [IO.File]::Open($backup,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)
+try { $lock.Write($original,0,$original.Length); $lock.Flush() } finally { $lock.Dispose() }
+Push-Location $DevKit
+try {
+ [IO.File]::WriteAllText($src,$patched)
+ npm.cmd run build --workspace @siwc/local
+ if ($LASTEXITCODE -ne 0) { throw 'Pilot SDK build failed' }
+ Write-Host 'Native Local: one existing-plan inference per explicit search; no paid fallback.'
+ node $bridge $DevKit
+ if ($LASTEXITCODE -ne 0) { throw 'Local bridge stopped with an error' }
+} finally {
+ [IO.File]::WriteAllBytes($src,$original)
+ try {
+  npm.cmd run build --workspace @siwc/local
+  if ($LASTEXITCODE -ne 0) { throw 'Restore build failed; backup retained' }
+  Remove-Item -LiteralPath $backup
+  Write-Host 'SDK_RESTORED'
+ } finally { Pop-Location }
+ if ((Get-FileHash $media -Algorithm SHA256).Hash -ne $mediaHash) { throw 'Media hash changed unexpectedly' }
+ Write-Host 'MEDIA_V015_UNCHANGED'
+}
