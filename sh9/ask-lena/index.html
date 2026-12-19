@@ -614,6 +614,20 @@ $('save').onclick=()=>setup(false);$('remove').onclick=()=>setup(true);
 $('token').onkeydown=e=>{if(e.key==='Enter')$('save').click()};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!busy)request('/status').then(r=>r.json()).then(usage).catch(()=>{})});
 const profile=/^#[mz]$/.test(location.hash)?location.hash.slice(1):localStorage.getItem('hh-profile')==='m'?'m':'z';
+/* Mission Control launcher: pass only the active profile's cosmetic theme, never identity or session data. */
+function syncMissionControlTheme(){
+ let active=profile;
+ if(/^#[mz]$/.test(location.hash))active=location.hash.slice(1);
+ else {try{const current=localStorage.getItem('hh-profile');if(current==='m'||current==='z')active=current;}catch{}}
+ $('missionControlPreview').href='https://sho-mission-control-alpha.vercel.app/#theme='+(active==='m'?'rose':'silver');
+}
+syncMissionControlTheme();
+$('missionControlPreview').addEventListener('click',syncMissionControlTheme);
+$('missionControlPreview').addEventListener('auxclick',syncMissionControlTheme);
+window.addEventListener('hashchange',syncMissionControlTheme);
+window.addEventListener('storage',syncMissionControlTheme);
+window.addEventListener('focus',syncMissionControlTheme);
+
 const server='https://vhsrupphzcjkdrusonzh.supabase.co';
 const cognitiveMax=new URLSearchParams(location.search).get('engine')==='max';
 let sessionClient=null;
