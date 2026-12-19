@@ -1,4 +1,4 @@
-# SHO Mission Control — scope baseline v0.5
+# SHO Mission Control — scope baseline v0.6
 Mission start (CET): 2026-12-19 07:50:33
 Status: M0 integration validation; no production deployment authorized until QA gates pass.
 
@@ -76,3 +76,11 @@ Owner request, 2026-12-19. Cross-cutting requirement for all Mission Control vie
 - Localize generated briefs, workflows and AI replies to the selected language where supported; preserve original user input, source code, raw logs, and technical identifiers. Do not silently translate or change approved mission requirements.
 - Locale-aware dates, numbers and durations; timestamps and underlying canonical data remain unchanged.
 - Acceptance: test both languages and switching during draft and active mission views at mobile and desktop widths; no missing translation keys, clipped labels, or disruption to execution. No new paid service or external data transfer required for UI localization.
+
+## CR-005 — owner visual acceptance and integrated pre-release preview
+Owner feedback, 2026-12-19. Refines CR-003; all original security, budget and QA gates remain.
+- The approved dark premium Mission Control dashboard concept is the default screen, not the three-card technical landing. Match its compact hierarchy, mission header, progress, milestones, live activity, LAP timer, event monitor, timeline, communication and fixed navigation; adapt for desktop and S24 Ultra. Preserve Silver/Platinum and Rosegold profiles and HU/EN.
+- A prominent + button opens exactly two creation choices: Improve SHO and Build an Application. A separate Active Missions status entry opens the active mission view. This replaces the original three-card landing without removing its capabilities.
+- When the visual interface is ready, provide a clearly labelled Mission Control preview accessible from an isolated Ask Léna 2 preview environment, so the owner can review the integrated experience before production release. The preview must not modify the live Ask Léna 2 navigation, use live private data, or invoke unverified engines. No main merge or production rollout before acceptance and independent QA.
+- Unavailable data and controls remain explicitly unavailable. No example progress or fictional live timing masquerading as actual execution.
+- Acceptance: real browser checks at mobile and desktop widths; owner visual review against the supplied approved concept in the Ask Léna 2 preview. Preserve draft contents, language and safe launch gating. No extra cost.
