@@ -9,6 +9,7 @@ from threading import Thread
 from urllib.parse import urlparse
 import json
 import mimetypes
+import re
 from playwright.sync_api import sync_playwright, expect
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -33,7 +34,10 @@ assert data["start_url"].startswith("/berlet-app/sh9/")
 assert data["display"] == "standalone"
 assert 'href="./mission-control/index.html"' in ask_lena
 assert "$('missionControlPreview').href='./mission-control/index.html#theme='" in ask_lena
-assert 'target="_blank"' not in ask_lena[ask_lena.index('id="missionControlPreview"'):ask_lena.index('id="missionControlPreview"') + 700]
+launcher_match = re.search(r'<a id="missionControlPreview"[^>]*>', ask_lena)
+assert launcher_match, "Mission Control launcher anchor missing"
+assert 'target="_blank"' not in launcher_match.group(0)
+assert 'referrerpolicy="no-referrer"' in launcher_match.group(0)
 assert "sho-mission-control-alpha.vercel.app" not in ask_lena
 
 class Handler(BaseHTTPRequestHandler):
