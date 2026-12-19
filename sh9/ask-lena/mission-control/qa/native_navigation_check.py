@@ -126,9 +126,9 @@ try:
                 link = page.locator("#missionControlPreview")
                 expect(link).to_have_count(1)
                 expect(link).to_have_attribute("href", "./mission-control/index.html#theme=" + theme)
-                assert await link.get_attribute("target") is None
-                assert await link.get_attribute("referrerpolicy") == "no-referrer"
-                handoff = await page.evaluate("""() => {
+                assert link.get_attribute("target") is None
+                assert link.get_attribute("referrerpolicy") == "no-referrer"
+                handoff = page.evaluate("""() => {
                     const u = new URL(document.querySelector('#missionControlPreview').href);
                     return {origin:u.origin, pathname:u.pathname, search:u.search, hash:u.hash};
                 }""")
@@ -139,27 +139,27 @@ try:
                     "hash": "#theme=" + theme
                 }, handoff
 
-                await link.click()
+                link.click()
                 expect(page).to_have_url(origin + MODULE + "index.html#theme=" + theme)
                 expect(page.locator("body")).to_have_attribute("data-theme", theme)
                 expect(page.locator('link[rel="manifest"]')).to_have_attribute("href", "../../manifest.webmanifest")
                 expect(page.locator(".global-nav a")).to_have_attribute("href", "../index.html#" + profile)
                 assert len(context.pages) == 1
-                assert await page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
 
-                registration_scope = await page.evaluate("""async () => {
+                registration_scope = page.evaluate("""async () => {
                     const registration = await navigator.serviceWorker.getRegistration();
                     return registration && registration.scope;
                 }""")
                 assert registration_scope and registration_scope.endswith("/berlet-app/sh9/"), registration_scope
 
                 # Private API is unauthorized and the module/API never enters the shell cache.
-                api_status = await page.evaluate("""async () => {
+                api_status = page.evaluate("""async () => {
                     const response = await fetch('/api/mission-control/dashboard', {cache:'no-store'});
                     return response.status;
                 }""")
                 assert api_status == 401, api_status
-                cached = await page.evaluate("""async () => {
+                cached = page.evaluate("""async () => {
                     const out = [];
                     for (const key of await caches.keys()) {
                         const cache = await caches.open(key);
@@ -169,17 +169,17 @@ try:
                 }""")
                 assert not any("mission-control" in item or "/api/" in item for item in cached), cached
 
-                await page.locator(".global-nav a").click()
+                page.locator(".global-nav a").click()
                 expect(page).to_have_url(origin + PREFIX + "ask-lena/index.html#" + profile)
                 assert len(context.pages) == 1
 
             # Direct entry without a theme is Silver/Platinum and does not inherit another tab's session.
-            isolated = await browser.new_page(viewport={"width": width, "height": height})
+            isolated = browser.new_page(viewport={"width": width, "height": height})
             isolated.route("**/*", block_external)
             isolated.goto(origin + MODULE + "index.html")
             expect(isolated.locator("body")).to_have_attribute("data-theme", "silver")
             assert len(context.pages) == 1
-            await isolated.close()
+            isolated.close()
 
             # Only errors originating in the Mission Control module fail this route check.
             mc_errors = [error for error in errors if "mission-control" in error.lower()]
