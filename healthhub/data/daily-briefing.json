@@ -1,48 +1,52 @@
 {
   "schemaVersion": 1,
-  "date": "2026-12-18",
-  "generatedAt": "2026-12-18T11:37:34+01:00",
-  "headline": "A reggel fő témái: Trump says he has 'nothing to hide' after Congress overrides Epstein files veto; Extra counter-terror resources could not have prevented Bondi attack, antisemitism inquiry says",
+  "date": "2026-12-19",
+  "generatedAt": "2026-12-19T11:06:52+01:00",
+  "headline": "A reggel fő témái: Luigi Mangione sentenced to more than 35 years in prison for killing healthcare CEO; Chinese premiere of Dune: Part Three cancelled",
   "sections": [
     {
       "id": "executive",
       "title": "Vezetői összefoglaló",
       "items": [
-        "BBC World: Trump says he has 'nothing to hide' after Congress overrides Epstein files veto",
-        "BBC World: Extra counter-terror resources could not have prevented Bondi attack, antisemitism inquiry says",
-        "BBC World: Ukraine strikes Russian bridge to Crimea, Moscow-installed official says",
-        "BBC World: Luigi Mangione faces up to life in prison at Friday sentencing"
+        "BBC World: Luigi Mangione sentenced to more than 35 years in prison for killing healthcare CEO",
+        "BBC World: Chinese premiere of Dune: Part Three cancelled",
+        "BBC World: US says thousands of Somali refugees could be deported",
+        "BBC World: Ukraine strikes Russian bridge to Crimea, Russia says"
       ]
     },
     {
       "id": "overnight",
       "title": "Éjszakai fejlemények",
       "items": [
-        "BBC World: Trump says he has 'nothing to hide' after Congress overrides Epstein files veto",
-        "BBC World: Extra counter-terror resources could not have prevented Bondi attack, antisemitism inquiry says",
-        "BBC World: Ukraine strikes Russian bridge to Crimea, Moscow-installed official says"
+        "BBC World: Luigi Mangione sentenced to more than 35 years in prison for killing healthcare CEO",
+        "BBC World: Chinese premiere of Dune: Part Three cancelled",
+        "BBC World: US says thousands of Somali refugees could be deported"
       ]
     },
     {
       "id": "geopolitics",
       "title": "Külpolitika / Geopolitika",
       "items": [
-        "BBC World: Trump says he has 'nothing to hide' after Congress overrides Epstein files veto",
-        "BBC World: Extra counter-terror resources could not have prevented Bondi attack, antisemitism inquiry says",
-        "BBC World: Ukraine strikes Russian bridge to Crimea, Moscow-installed official says"
+        "BBC World: Luigi Mangione sentenced to more than 35 years in prison for killing healthcare CEO",
+        "BBC World: Chinese premiere of Dune: Part Three cancelled",
+        "BBC World: US says thousands of Somali refugees could be deported"
       ]
     },
     {
       "id": "hungary",
       "title": "Magyarország",
-      "items": []
+      "items": [
+        "MédiaKlikk: Női kézilabda Európa-bajnokság Magyarország - Németország elődöntő mérkőzés - MédiaKlikk",
+        "Mezőhír: Téli melegrekord küszöbén áll Magyarország - Mezőhír",
+        "Magyarország Kormánya: Elismerést ad a kormány a paksi védekezésben résztvevőknek - Magyarország Kormánya"
+      ]
     },
     {
       "id": "economy",
       "title": "Gazdaság / Piacok",
       "items": [
-        "BBC Business: Flood of console sales for GTA 6 drives up UK retail activity",
-        "BBC Business: Why some cyclists run red lights - and what could stop them",
+        "BBC Business: Cartel of building firms overcharged for schools and hospitals, regulator says",
+        "BBC Business: Huge demand for Grand Theft Auto VI drives up shop sales",
         "BBC Business: We have never seen this many cyber-attacks. This is why they're happening"
       ]
     },
@@ -50,88 +54,142 @@
       "id": "technology",
       "title": "Technológia / AI",
       "items": [
-        "BBC Technology: Anthropic unveils hundreds of potential biological AI discoveries",
-        "BBC Technology: Crypto thefts soar past $9bn to new high, researchers say",
-        "BBC Technology: We have never seen this many cyber-attacks. This is why they're happening"
+        "BBC Technology: 007 will return - James Bond game sequel revealed to be in the works",
+        "BBC Technology: We have never seen this many cyber-attacks. This is why they're happening",
+        "BBC Technology: Meta loses legal challenge against Ofcom's Online Safety Act fines"
       ]
     },
     {
       "id": "risks",
       "title": "Mai kockázatok",
       "items": [
-        "Figyelmi pont: Extra counter-terror resources could not have prevented Bondi attack, antisemitism inquiry says (BBC World).",
-        "Figyelmi pont: Ukraine strikes Russian bridge to Crimea, Moscow-installed official says (BBC World).",
-        "Figyelmi pont: We have never seen this many cyber-attacks. This is why they're happening (BBC World)."
+        "Figyelmi pont: Ukraine strikes Russian bridge to Crimea, Russia says (BBC World).",
+        "Figyelmi pont: Chinese chef Liang Jie Cai, who was killed in subway attack, remembered at NYC memorial (BBC World).",
+        "Figyelmi pont: We have never seen this many cyber-attacks. This is why they're happening (BBC Business)."
       ]
     },
     {
       "id": "watch",
       "title": "Mi számít igazán / Figyelmi szint",
       "items": [
-        "BBC World: Trump says he has 'nothing to hide' after Congress overrides Epstein files veto",
-        "BBC World: Extra counter-terror resources could not have prevented Bondi attack, antisemitism inquiry says"
+        "BBC World: Luigi Mangione sentenced to more than 35 years in prison for killing healthcare CEO",
+        "BBC World: Chinese premiere of Dune: Part Three cancelled"
       ]
     }
   ],
   "sources": [
     {
-      "title": "Trump says he has 'nothing to hide' after Congress overrides Epstein files veto",
+      "title": "Luigi Mangione sentenced to more than 35 years in prison for killing healthcare CEO",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/cqj9mmre7v1mo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-18"
+      "url": "https://www.bbc.co.uk/news/articles/ck1l00re22gyo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-19"
     },
     {
-      "title": "Extra counter-terror resources could not have prevented Bondi attack, antisemitism inquiry says",
+      "title": "Chinese premiere of Dune: Part Three cancelled",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/cqdj11emnmpno?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-18"
+      "url": "https://www.bbc.co.uk/news/articles/c6y80857zv9no?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-19"
     },
     {
-      "title": "Ukraine strikes Russian bridge to Crimea, Moscow-installed official says",
+      "title": "US says thousands of Somali refugees could be deported",
+      "publisher": "BBC World",
+      "url": "https://www.bbc.co.uk/news/articles/c60qjqldx1kxo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-19"
+    },
+    {
+      "title": "Ukraine strikes Russian bridge to Crimea, Russia says",
       "publisher": "BBC World",
       "url": "https://www.bbc.co.uk/news/articles/cvglrr7804rro?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-18"
+      "publishedAt": "2026-12-19"
     },
     {
-      "title": "Luigi Mangione faces up to life in prison at Friday sentencing",
+      "title": "'Spirit just fell out of my body' - Rihanna details crawling on floor as gunfire hit LA home in new testimony",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/cm3eglnlvn8po?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-18"
+      "url": "https://www.bbc.co.uk/news/articles/cm8686wjj5z7o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-19"
     },
     {
-      "title": "We have never seen this many cyber-attacks. This is why they're happening",
+      "title": "US soldier found guilty of wire fraud in $400,000 bet on Maduro's ouster",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/cm879zv1v791o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-18"
+      "url": "https://www.bbc.co.uk/news/articles/cwkgrrjdgek1o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-19"
     },
     {
-      "title": "Elizabeth Holmes seeks to overturn fraud conviction saying evidence was concealed",
+      "title": "Fiji extends state of disaster as El Niño fuels severe drought",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/cqx2ee6evd8eo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-18"
+      "url": "https://www.bbc.co.uk/news/articles/cknv4v5pg1leo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-19"
     },
     {
-      "title": "Anthropic unveils hundreds of potential biological AI discoveries",
+      "title": "Chinese chef Liang Jie Cai, who was killed in subway attack, remembered at NYC memorial",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/cq8e00j065nro?at_medium=RSS&at_campaign=rss",
+      "url": "https://www.bbc.co.uk/news/articles/c6greryl1xlvo?at_medium=RSS&at_campaign=rss",
       "publishedAt": "2026-12-18"
     },
     {
-      "title": "Sara Duterte: Ex-Philippines vice-president says she accepts impeachment conviction",
-      "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/c6e9kkejj9gzo?at_medium=RSS&at_campaign=rss",
+      "title": "Női kézilabda Európa-bajnokság Magyarország - Németország elődöntő mérkőzés - MédiaKlikk",
+      "publisher": "MédiaKlikk",
+      "url": "https://news.google.com/rss/articles/CBMisgFBVV95cUxQNm5BaG1VcW9vcWNmeFdnOUxRVjJmeWc5V3hNOVNPcTl4VzdsTWxZaWxqY2RiRjdveF9BWGl3bm1ka3BHNDBXSkZDYl9FY2FPTDk2ODVnMmxlM1hrZVNsTXo4dFoxU1o3Nzhab0psSVVjZnMxSFB6Wk1GS0QzMGVZbWdKZ0NpdU5NaWtIUTZoWU1aeWpocUZtMkV0bVNMdERtcW44dnpvVlo1WFNPMjdFMkpR?oc=5",
       "publishedAt": "2026-12-18"
     },
     {
-      "title": "Flood of console sales for GTA 6 drives up UK retail activity",
+      "title": "Téli melegrekord küszöbén áll Magyarország - Mezőhír",
+      "publisher": "Mezőhír",
+      "url": "https://news.google.com/rss/articles/CBMihAFBVV95cUxQLWFrN3piREFCMHpQZHZrZnQxUHcycGJIaXJLeVQyV1JpQTg0TE1MY3FabGhPY2dZMmJ5V05jOTR3ci1Kc0tPbGl1amUtbHFEUEE1bHFvUk02MkQ1VmRqTTR3LVU0TGQ3SzZoNHdfZTJPS2xmSTE5ODZ5dGxkSmZ5aFB3SDI?oc=5",
+      "publishedAt": "2026-12-19"
+    },
+    {
+      "title": "Elismerést ad a kormány a paksi védekezésben résztvevőknek - Magyarország Kormánya",
+      "publisher": "Magyarország Kormánya",
+      "url": "https://news.google.com/rss/articles/CBMiiwFBVV95cUxPUk5FVzNuR1Jjc3d0N3V2OWZEWmpfdHFzZTZzaktnYzhxQUlMNExsX3NBSElHY2ZDN3lwUXBhdS1zamdNdkY0cnVOcXVsOWo3ejhYUThoRXdsaWVnV2JLa2p2ZlJLZzNnWnVrZWYzbUMzQU1kbU5YT0dnMU55WlhWRmVwQVhJRTM2d0Y0?oc=5",
+      "publishedAt": "2026-12-18"
+    },
+    {
+      "title": "Sport - Vereség a németektől, ismét bronzéremért játszik Magyarország az Európa-bajnokságon - Index.hu",
+      "publisher": "Index.hu",
+      "url": "https://news.google.com/rss/articles/CBMivgFBVV95cUxNTHd4SUhlTlQ1WG5FQmEtTUFlRWRidU0zX3djeGd1VGxuZFpFX19HeUd6QVA2TnBpNTNvMW16clJvQjdnUWhoMXNLc3VqZmVmMlI5cmJvamp0SmRUTzdOZEpqd01kdlZGc1ROUXdzT1lNckVJUG5mR2ppcFRmUEo2WmFTZ1ltc295RFd3aDNlTmJvV2c2c0tJeVJoMThLSzByVng0U2RUdjYzNjBVc0kzZHplejU2REF5Y1UxYXdB?oc=5",
+      "publishedAt": "2026-12-18"
+    },
+    {
+      "title": "A németek ellen nem sikerült a bravúr – megint a bronzéremért játszhat az Eb-n a női kézilabda-válogatott - M4 Sport",
+      "publisher": "M4 Sport",
+      "url": "https://news.google.com/rss/articles/CBMi4gFBVV95cUxNQmg4TUZseVllZXl4NExjSkZZS3dzZGtLR2ItSEVTWmZnTHZiclBTZjRyRXU0MTAzS1BpMkU0NUo0Q05hR2s5dU1ZcFZQOWpxTXZ1Q2lkOEN4bGtLUmtNTEsyN25WMF8yY095XzZQazJEUXc3STlfM3MzamY2ZjlWbU9Gb1VycXF4LWl1UVB0LVpqNE1TN19uUUVUREllNDl5QWlSQ1QwRzNYdC0wR3RiTFZvU2ZzRDJXVmFmZ21FcmxWazdtaTdCNm0wSnBuUFFTR2d4aXVxbHRpUEZrNGdUeG5B?oc=5",
+      "publishedAt": "2026-12-18"
+    },
+    {
+      "title": "Magyarország az év országa - Szabad Magyar Szó",
+      "publisher": "Szabad Magyar Szó",
+      "url": "https://news.google.com/rss/articles/CBMiakFVX3lxTE5GcFpKMFppWXB1V2pZR0p5YXl1SUNldHk4REJWZDE1VTlscHhja2hUYXl6YmJXR1NHU2I3a0dkOE4ycFYxVVYzdGpZYk9mY1c0RGtkSTkwVkQzQW8xM1RsakMzUEZvSTEtemc?oc=5",
+      "publishedAt": "2026-12-19"
+    },
+    {
+      "title": "Gigantikus energiaberuházás indult Magyarország szomszédjában - Portfolio.hu",
+      "publisher": "Portfolio.hu",
+      "url": "https://news.google.com/rss/articles/CBMisAFBVV95cUxOb3FHV1NmY0kwSnFBcE1QbEtBdE5QRERZbTBqekR4eXBIbU1uNFZQZF8zSlYwUUJ5Y2hBX1QtY09yRllnMFo3bDRHZ095QS1fLUlfMEt3Q3JaR3hiMDFpS0VMY3dSeno2S1ZxVkhJbEVsbXppQWREUW5VRk14TEZQeTJtRF93bGRfck1vd3NlQndMMW5wYzlyNFU0a0I3ZmM1QWFwYndSa21LSFRqOVBBRQ?oc=5",
+      "publishedAt": "2026-12-18"
+    },
+    {
+      "title": "December 23-án mintegy 3700 milliárd forintot utal az Európai Unió Magyarország számára - SunshineFM",
+      "publisher": "SunshineFM",
+      "url": "https://news.google.com/rss/articles/CBMiqwFBVV95cUxNV3FaeUNjWmg1aVg0aGFRUFYwa3hzUUlZck5GNDZiNWZvTHd0TmgxU0htN2xjbjItN19fZlpRZE5QdFFuUkZpbzZ5OHJBbXFNaFZ6YzktN0FNb1NrR2JVSEx5emJIZWItb1BoTzBwU3JCejlzMlB0R1RCRWlERDFiUnlBRENlaUprY3FIX21PUExOV2hMWkpJT29lMVFXbndxQ2FhdGxaR2xlZjQ?oc=5",
+      "publishedAt": "2026-12-19"
+    },
+    {
+      "title": "Cartel of building firms overcharged for schools and hospitals, regulator says",
+      "publisher": "BBC Business",
+      "url": "https://www.bbc.co.uk/news/articles/c9n70004py6ko?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-18"
+    },
+    {
+      "title": "Huge demand for Grand Theft Auto VI drives up shop sales",
       "publisher": "BBC Business",
       "url": "https://www.bbc.co.uk/news/articles/ckvg22dl1nq2o?at_medium=RSS&at_campaign=rss",
       "publishedAt": "2026-12-18"
     },
     {
-      "title": "Why some cyclists run red lights - and what could stop them",
+      "title": "We have never seen this many cyber-attacks. This is why they're happening",
       "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/c6kgrr3kxl47o?at_medium=RSS&at_campaign=rss",
+      "url": "https://www.bbc.co.uk/news/articles/cm879zv1v791o?at_medium=RSS&at_campaign=rss",
       "publishedAt": "2026-12-18"
     },
     {
@@ -141,46 +199,28 @@
       "publishedAt": "2026-12-18"
     },
     {
-      "title": "Crypto thefts soar past $9bn to new high, researchers say",
+      "title": "Elizabeth Holmes seeks to overturn fraud conviction saying evidence was concealed",
       "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/cr15ee24ll50o?at_medium=RSS&at_campaign=rss",
+      "url": "https://www.bbc.co.uk/news/articles/cqx2ee6evd8eo?at_medium=RSS&at_campaign=rss",
       "publishedAt": "2026-12-18"
     },
     {
-      "title": "Amazon versus Walmart – the race for faster delivery",
-      "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/cqd01ryg2jy1o?at_medium=RSS&at_campaign=rss",
+      "title": "007 will return - James Bond game sequel revealed to be in the works",
+      "publisher": "BBC Technology",
+      "url": "https://www.bbc.co.uk/news/articles/cxlyllyzmj93o?at_medium=RSS&at_campaign=rss",
       "publishedAt": "2026-12-18"
     },
     {
-      "title": "Housing, health and welfare: BBC reporters on what PM's plan means for you",
-      "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/cmp866zy9ydjo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-17"
-    },
-    {
-      "title": "Lutnick faces calls to quit as he rejects blame for Nvidia chip smuggling in fiery hearing",
+      "title": "Meta loses legal challenge against Ofcom's Online Safety Act fines",
       "publisher": "BBC Technology",
-      "url": "https://www.bbc.co.uk/news/articles/c5dj11rl8jz9o?at_medium=RSS&at_campaign=rss",
+      "url": "https://www.bbc.co.uk/news/articles/cm4gnnnyq5pzo?at_medium=RSS&at_campaign=rss",
       "publishedAt": "2026-12-18"
     },
     {
-      "title": "TikTok fined €1.9bn and told to stop 'addictive features'",
+      "title": "Anthropic unveils hundreds of potential biological AI discoveries",
       "publisher": "BBC Technology",
-      "url": "https://www.bbc.co.uk/news/articles/cqe8770kw60go?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-17"
-    },
-    {
-      "title": "England's esports team crowned champions of Europe",
-      "publisher": "BBC Technology",
-      "url": "https://www.bbc.co.uk/news/articles/c65y110zw4xwo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-17"
-    },
-    {
-      "title": "A company has been hacked and my data has been stolen - what should I do?",
-      "publisher": "BBC Technology",
-      "url": "https://www.bbc.co.uk/news/articles/cmwy599l73edo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-17"
+      "url": "https://www.bbc.co.uk/news/articles/cq8e00j065nro?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-18"
     }
   ]
 }
