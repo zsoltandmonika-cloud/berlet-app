@@ -7,9 +7,11 @@ import {dirname,join,resolve,extname,sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {tmpdir} from 'node:os';
 import {randomBytes} from 'node:crypto';
+import {record,revision,telemetryDir} from './telemetry.mjs';
 
 const here=dirname(fileURLToPath(import.meta.url));
 const root=realpathSync(resolve(here,'../../..'));
+const buildRevision=revision(root);
 const appPath=join(root,'sh9','ask-lena','index.html');
 const devkit=process.argv[2];
 const selfTest=process.argv.includes('--self-test');
@@ -93,23 +95,28 @@ async function ask(req,res){
  const id=randomBytes(16).toString('hex'),cwd=mkdtempSync(join(tmpdir(),'sho-native-ui-'));
  const child=fork(join(here,'worker.mjs'),[devkit],{cwd,stdio:['ignore','ignore','ignore','ipc'],windowsHide:true});
  active=child;
- let completed=false,stopped=false,answer=null,preview='',lastTextAt=0;
+ let completed=false,stopped=false,answer=null,preview='',lastTextAt=0,firstPreview=null,logged=false;
+ const elapsed=()=>Math.round(performance.now()-started)/1000;
+ function saveTelemetry(status,error=null,metrics={}){
+  if(logged)return;logged=true;
+  try{const row=record({...answer?.telemetry,firstText:answer?.firstText,textSeconds:answer?.textSeconds,webCalls:answer?.webCalls,sourceCount:answer?.sourceCount,...metrics,revision:buildRevision,status,error,bridgeTotal:elapsed(),firstPreview});console.log('NATIVE_TELEMETRY',JSON.stringify(row));}catch{console.warn('NATIVE_TELEMETRY_WRITE_FAILED')}
+ }
  res.writeHead(200,{'Content-Type':'text/event-stream; charset=utf-8','Cache-Control':'no-store, no-transform','X-Content-Type-Options':'nosniff'});
  const send=event=>{if(!stopped&&!res.destroyed&&!res.writableEnded)res.write('data: '+JSON.stringify(event)+'\n\n')};
  const errors={PLAN_NOT_CONNECTED:'A helyi ChatGPT-előfizetés nincs csatlakoztatva. Használd a meglévő DevKit bejelentkezést.',SOL_NOT_AVAILABLE:'A GPT-6.2 Sol nem elérhető ezen a helyi fiókon.'};
- const fail=code=>{if(completed||stopped)return;completed=true;send({type:'final',data:{error:errors[code]||'A Native helyi kérés sikertelen. Nincs automatikus fizetős visszaváltás.'}});res.end()};
+ const fail=code=>{if(completed||stopped)return;completed=true;saveTelemetry('failed',code);send({type:'final',data:{error:errors[code]||'A Native helyi kérés sikertelen. Nincs automatikus fizetős visszaváltás.'}});res.end()};
  const timeout=setTimeout(()=>{fail('TIMEOUT');child.kill()},145000);
  const heartbeat=setInterval(()=>{if(!res.destroyed&&!res.writableEnded)res.write(': heartbeat\n\n')},10000);
- res.on('close',()=>{stopped=true;if(!completed)child.kill()});
+ res.on('close',()=>{stopped=true;if(!completed){saveTelemetry('cancelled','CANCELLED');child.kill()}});
  send({type:'progress',phase:'start',dual:false});
  child.on('message',m=>{
   if(stopped||completed)return;
   if(m?.type==='start')send({type:'progress',phase:'lena_start'});
   else if(m?.type==='delta'&&typeof m.text==='string'){
    preview+=m.text;
-   const now=Date.now();if(now-lastTextAt>70){lastTextAt=now;send({type:'preview',text:preview})}
+   const now=Date.now();if(now-lastTextAt>70){lastTextAt=now;if(firstPreview===null&&preview.trim())firstPreview=elapsed();send({type:'preview',text:preview})}
   }else if(m?.type==='text_ready'&&typeof m.answer==='string'){
-   answer=m;send({type:'preview',text:answer.answer});
+   answer=m;if(firstPreview===null&&answer.answer.trim())firstPreview=elapsed();send({type:'preview',text:answer.answer});
   }else if(m?.type==='done'&&answer){
    let gallery=[];
    if(m.mediaReady){try{gallery=parseGallery(readFileSync(join(cwd,'sho-rich-v015-preview.html'),'utf8'),id)}catch{}}
@@ -117,6 +124,7 @@ async function ask(req,res){
    const media=gallery.map(({image,source,label})=>({image,source,label}));
    const metrics={...answer.telemetry,firstText:answer.firstText,textSeconds:answer.textSeconds,richSeconds:m.richSeconds,bridgeTotal:Math.round(performance.now()-started)/1000,webCalls:answer.webCalls,sourceCount:answer.sourceCount,images:media.length};
    console.log('NATIVE_TIMING',JSON.stringify(metrics));
+   saveTelemetry('completed',null,{...metrics,mediaReady:m.mediaReady,mediaTail:Math.max(0,m.richSeconds-answer.textSeconds)});
    completed=true;
    send({type:'progress',phase:'complete'});
    send({type:'final',data:{ready:true,answer:answer.answer,topic:'intelligence',engine:'Native Local',model:'gpt-6.2-sol',validation:'direct',sourceCount:answer.sourceCount,webCalls:answer.webCalls,media,googleResearch:{status:'disabled'},nativeMetrics:metrics}});
@@ -149,6 +157,7 @@ server.listen(0,'127.0.0.1',()=>{
  origin='http://127.0.0.1:'+server.address().port;
  const url=origin+appURL+'#z';
  console.log('ASK LENA 2 NATIVE LOCAL:',url);
+ console.log('NATIVE_TELEMETRY_DIR:',telemetryDir);
  console.log('Ctrl+C: stop the local pilot and restore the SDK.');
  const child=spawn('cmd.exe',['/d','/c','start','',url],{windowsHide:true,stdio:'ignore'});child.on('error',()=>{});
 });
