@@ -71,3 +71,42 @@ test('parallel fallback and dedup code remain present',()=>{
  assert.match(html,/search\.preview\.rendered/);
  assert.match(html,/first_evidence/);
 });
+
+function qaHarness(){
+ const reports=[],resolvers=[];
+ const ctx=vm.createContext({performance:{now:()=>2000},request:(_path,options)=>{reports.push(JSON.parse(options.body));return new Promise(resolve=>resolvers.push(resolve))}});
+ vm.runInContext(section('function qaReportPayload(','function traceServer('),ctx);
+ return {ctx,reports,resolvers};
+}
+test('QA sends immediate text timing and one ordered late-media snapshot',async()=>{
+ const {ctx,reports,resolvers}=qaHarness(),run={id:'1234abcd',start:0,events:[{side:'client',phase:'render_done',ms:1000}]};
+ const a=ctx.beginQAMedia(run),b=ctx.beginQAMedia(run);
+ ctx.submitQAReport(run);await Promise.resolve();
+ assert.equal(reports.length,1);assert.equal(reports[0].image_loaded,0);
+ run.events.push({side:'client',phase:'image_loaded',ms:1100});a();a();
+ run.events.push({side:'client',phase:'image_error',ms:1200});b();b();
+ assert.equal(reports.length,1,'late report must not overtake initial');
+ resolvers[0]({ok:true});
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(reports.length,2);
+ assert.equal(reports[1].image_loaded,1);assert.equal(reports[1].image_failed,1);
+ assert.equal(reports[1].image_first_ms,1100);assert.equal(reports[1].total_ms,1000);
+ assert.equal(reports[1].traceId,'1234abcd');assert.equal(reports[1].outcome,'completed');
+ assert.ok(!('question' in reports[1])&&!('answer' in reports[1])&&!('history' in reports[1]));
+ resolvers[1]({ok:true});await run.qaDelivery;
+ ctx.submitQAReport(run);assert.equal(reports.length,2);
+});
+test('QA retains immediate report if media never completes; cancelled runs do not supplement',async()=>{
+ const {ctx,reports,resolvers}=qaHarness(),run={id:'1234abcd',start:0,events:[{side:'client',phase:'user_cancel',ms:1000}]};
+ const settle=ctx.beginQAMedia(run);ctx.submitQAReport(run);await Promise.resolve();
+ assert.equal(reports.length,1);assert.equal(reports[0].outcome,'interrupted');
+ resolvers[0]({ok:true});await run.qaDelivery;
+ run.events.push({side:'client',phase:'image_loaded',ms:1200});settle();await Promise.resolve();
+ assert.equal(reports.length,1);
+});
+test('QA does not send redundant image snapshot when no new image events occurred',async()=>{
+ const {ctx,reports,resolvers}=qaHarness(),run={id:'1234abcd',start:0,events:[{side:'client',phase:'render_done',ms:1000}]};
+ const settle=ctx.beginQAMedia(run);ctx.submitQAReport(run);await Promise.resolve();
+ resolvers[0]({ok:true});await run.qaDelivery;
+ settle();await Promise.resolve();assert.equal(reports.length,1);
+});
