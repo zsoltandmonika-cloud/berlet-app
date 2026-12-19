@@ -57,13 +57,35 @@ test('native provider evidence is normalized without inventing calls or acceptin
 });
 test('Google adapters require shared free-quota authorization and start independent searches concurrently',async()=>{
  const started=[],resolveSearch=[];let reserves=0,accounts=0;
- const fetcher=async raw=>{const u=new URL(raw);if(u.pathname==='/account.json'){accounts++;return {ok:true,json:async()=>({plan_monthly_price:0,extra_credits:0,plan_searches_left:2,total_searches_left:2})}}started.push(u.searchParams.get('engine'));return new Promise(resolve=>resolveSearch.push(()=>resolve({ok:true,json:async()=>u.searchParams.get('engine')==='google'?{organic_results:[{link:text.url,title:text.title,snippet:text.snippet}]}:{images_results:[{thumbnail:image.image,link:image.source,title:image.label}]}})))};
- const providers=createGoogleResearchProviders({fetcher,apiKey:'FIXTURE_ONLY',safeURL,reserveFreeSearches:async r=>{reserves++;assert.equal(r.count,2);return true}});
+ const fetcher=async raw=>{const u=new URL(raw);if(u.pathname==='/account.json'){accounts++;return {ok:true,json:async()=>({account_status:'Active',account_id:'QA_ONLY',plan_renewal_date:'2099-01-01',plan_monthly_price:0,extra_credits:0,plan_searches_left:2,total_searches_left:2})}}started.push(u.searchParams.get('engine'));return new Promise(resolve=>resolveSearch.push(()=>resolve({ok:true,json:async()=>u.searchParams.get('engine')==='google'?{organic_results:[{link:text.url,title:text.title,snippet:text.snippet}]}:{images_results:[{thumbnail:image.image,link:image.source,title:image.label}]}})))};
+ const providers=createGoogleResearchProviders({fetcher,apiKey:'FIXTURE_ONLY',safeURL,reserveFreeSearches:async r=>{reserves++;assert.deepEqual(r,{count:2,remaining:2,accountId:'QA_ONLY',periodEnd:'2099-01-01'});return true}});
  const h=createHybridResearch({safeURL,privacyCheck});const pending=h.collect(context,{providers,publicTopic:'public product'});await pause();
  assert.equal(accounts,1);assert.equal(reserves,1);assert.deepEqual(started.sort(),['google','google_images']);resolveSearch.forEach(f=>f());
  assert.equal((await pending).evidence.images.length,1);
+ await h.collect({...context,question:'second request'},{providers,publicTopic:'public product'});assert.equal(started.length,2,'a batch cannot reuse authorization');
+ assert.equal(reserves,1);
  const denied=createGoogleResearchProviders({fetcher,apiKey:'FIXTURE_ONLY',safeURL,reserveFreeSearches:async()=>false});
  await h.collect({...context,question:'other'},{providers:denied,publicTopic:'public product'});assert.equal(started.length,2);
  assert.deepEqual(createGoogleResearchProviders({fetcher,apiKey:'FIXTURE_ONLY',safeURL}),[]);
 });
 test('patch fails closed on unknown server baseline',()=>assert.throws(()=>applyHybridPatch('unrelated source'),/exact base/));
+
+test('provider account check fails closed on paid plan, invalid period, or non-numeric quota',async()=>{
+ const good={account_status:'Active',account_id:'QA_ONLY',plan_renewal_date:'2099-01-01',plan_monthly_price:0,extra_credits:0,plan_searches_left:2,total_searches_left:2};
+ for(const changes of [{account_status:'Inactive'},{plan_monthly_price:1},{extra_credits:1},{plan_renewal_date:null},{plan_renewal_date:'2000-01-01'},{plan_searches_left:'2'},{total_searches_left:1},{account_id:''}]){
+  let requests=0,reserved=0;
+  const fetcher=async url=>{assert.match(url,/\/account\.json/);requests++;return {ok:true,json:async()=>({...good,...changes})}};
+  const providers=createGoogleResearchProviders({fetcher,apiKey:'FIXTURE_ONLY',safeURL,reserveFreeSearches:async()=>{reserved++;return true}});
+  const r=createHybridResearch({safeURL,privacyCheck});assert.equal((await r.collect(context,{providers,publicTopic:'public product'})).state,'miss');
+  assert.equal(requests,1);assert.equal(reserved,0);
+ }
+});
+test('provider authorization cannot be reused for a different topic or after a failed reservation',async()=>{
+ let searches=0,reservations=0;
+ const fetcher=async url=>{const u=new URL(url);if(u.pathname==='/account.json')return {ok:true,json:async()=>({account_status:'Active',account_id:'QA_ONLY',plan_renewal_date:'2099-01-01',plan_monthly_price:0,extra_credits:0,plan_searches_left:2,total_searches_left:2})};searches++;return {ok:true,json:async()=>({organic_results:[]})}};
+ const [web,images]=createGoogleResearchProviders({fetcher,apiKey:'FIXTURE_ONLY',safeURL,reserveFreeSearches:async()=>{reservations++;return true}});
+ await web('public product');await images('different public product');await web('public product');
+ assert.equal(searches,1);assert.equal(reservations,1);
+ const denied=createGoogleResearchProviders({fetcher,apiKey:'FIXTURE_ONLY',safeURL,reserveFreeSearches:async()=>false});
+ await denied[0]('public product');await denied[1]('public product');assert.equal(searches,1);
+});
