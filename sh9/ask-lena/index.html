@@ -779,7 +779,7 @@ function recallKeydown(e){
 }
 
 const idleDrawer=$('idleDrawer'),idleHandle=$('idleDrawerHandle'),idleContent=$('idleDrawerContent');
-const extras=[$('lenaDemoIntro').parentNode,$('missionControlPreview'),$('go'),$('note'),$('panel'),$('lenaDemo').parentNode,$('settings')];
+const extras=[$('lenaDemoIntro').parentNode,$('go'),$('note'),$('panel'),$('lenaDemo').parentNode,$('settings')];
 const extraHomes=extras.map(node=>{const mark=document.createComment('idle-panel-home');node.before(mark);return {node,mark}});
 let drawerOpen=false;
 function setIdleDrawer(open){
