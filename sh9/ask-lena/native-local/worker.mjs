@@ -1,0 +1,71 @@
+// Local, user-initiated Native pilot. No hosted endpoint and no API-key fallback.
+// Uses the existing Windows DPAPI-protected DevKit account and the unchanged v0.15 media module.
+import {spawnSync} from 'node:child_process';
+import {join} from 'node:path';
+import {homedir} from 'node:os';
+import {pathToFileURL} from 'node:url';
+
+const devkit=process.argv[2];
+const send=m=>{if(process.connected)process.send(m)};
+const terminal=m=>{if(process.connected)process.send(m,()=>process.disconnect());else process.exitCode=1};
+const winPS=join(process.env.SystemRoot||'C:\\Windows','System32','WindowsPowerShell','v1.0','powershell.exe');
+function ps(script,input=''){
+ const r=spawnSync(winPS,['-NoLogo','-NoProfile','-NonInteractive','-Command','$ErrorActionPreference="Stop"; '+script],{input,encoding:'utf8',windowsHide:true,maxBuffer:8*1024*1024});
+ if(r.error||r.status!==0)throw Error('DPAPI operation failed');
+ return r.stdout.trim();
+}
+const dpapi={
+ id:'sho-windows-dpapi-current-user-v1',
+ isAvailable(){try{return this.decrypt(this.encrypt('SHO DPAPI test'))==='SHO DPAPI test'}catch{return false}},
+ encrypt(plaintext){return Buffer.from(ps('Add-Type -AssemblyName System.Security; $b=[Convert]::FromBase64String([Console]::In.ReadToEnd()); $c=[System.Security.Cryptography.ProtectedData]::Protect($b,$null,[System.Security.Cryptography.DataProtectionScope]::CurrentUser); [Console]::Write([Convert]::ToBase64String($c))',Buffer.from(plaintext,'utf8').toString('base64')),'base64')},
+ decrypt(ciphertext){return Buffer.from(ps('Add-Type -AssemblyName System.Security; $b=[Convert]::FromBase64String([Console]::In.ReadToEnd()); $c=[System.Security.Cryptography.ProtectedData]::Unprotect($b,$null,[System.Security.Cryptography.DataProtectionScope]::CurrentUser); [Console]::Write([Convert]::ToBase64String($c))',Buffer.from(ciphertext).toString('base64')),'base64').toString('utf8')}
+};
+process.once('message',async m=>{
+ try{
+  if(process.platform!=='win32'||!devkit||typeof m?.question!=='string')throw Error('Local pilot preflight failed');
+  const {createChatGPT}=await import(pathToFileURL(join(devkit,'packages','local','dist','index.js')).href);
+  if(!dpapi.isAvailable())throw Error('Windows credential protection unavailable');
+  const client=createChatGPT({
+   appName:'SHO Native Bridge Local Test',appId:'sho-native-bridge-local-test',
+   redirectPort:0,sendHostId:true,storageDir:join(process.env.LOCALAPPDATA||homedir(),'SHO','NativeBridgeTest'),
+   credentialEncryption:dpapi,openBrowser(){throw Error('Sign in explicitly using the original local DevKit flow')}
+  });
+  const session=await client.getSession();
+  if(session.status!=='connected'||!session.sharing){terminal({type:'error',code:'PLAN_NOT_CONNECTED'});return}
+  const models=await client.listModels();
+  if(!models.some(x=>x.slug==='gpt-6.2-sol')){terminal({type:'error',code:'SOL_NOT_AVAILABLE'});return}
+  const media=await import(pathToFileURL(join(devkit,'sho-native-media-v015.mjs')).href);
+  media.begin();
+  const t=performance.now(),citations=new Set(),searches=new Set();
+  let firstText=null;
+  function collect(o){
+   if(!o||typeof o!=='object')return;
+   if(o.type==='url_citation'&&typeof o.url==='string'&&o.url.startsWith('https://'))citations.add(o.url);
+   for(const v of Object.values(o))if(v&&typeof v==='object')collect(v);
+  }
+  globalThis.__shoMediaEvent=e=>{
+   if(e?.type==='response.web_search_call.completed')searches.add(e.item_id??e.output_index??searches.size);
+   if(['response.output_text.annotation.added','response.output_item.done','response.completed'].includes(e?.type))collect(e);
+   media.onEvent(e);
+  };
+  send({type:'start'});
+  const result=await client.streamResponse({
+   model:'gpt-6.2-sol',
+   input:m.question+' Keress a weben, magyarul valaszolj, forrasokkal.',
+   instructions:'Use web search and provide verified sources.',
+   signal:AbortSignal.timeout(120000),
+   onDelta(delta){
+    if(typeof delta!=='string'||!delta)return;
+    if(firstText===null&&delta.trim())firstText=(performance.now()-t)/1000;
+    send({type:'delta',text:delta});
+   }
+  });
+  if(typeof result?.text!=='string'||!result.text.trim())throw Error('Empty response');
+  const textSeconds=(performance.now()-t)/1000;
+  send({type:'text_ready',answer:result.text,firstText,textSeconds,sourceCount:citations.size,webCalls:searches.size});
+  let mediaReady=false;
+  try{await media.finish(result.text);mediaReady=true}catch{}
+  terminal({type:'done',mediaReady,richSeconds:(performance.now()-t)/1000});
+ }catch(e){terminal({type:'error',code:typeof e?.code==='string'&&/^[a-z0-9_]+$/i.test(e.code)?e.code:'LOCAL_NATIVE_ERROR'})}
+});
+process.on('disconnect',()=>process.exit());
