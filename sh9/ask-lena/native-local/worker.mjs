@@ -4,6 +4,7 @@ import {spawnSync} from 'node:child_process';
 import {join} from 'node:path';
 import {homedir} from 'node:os';
 import {pathToFileURL} from 'node:url';
+import {openObservedMedia} from './media-observer.mjs';
 
 const devkit=process.argv[2];
 const mode=process.env.SHO_NATIVE_MODE||'sol';
@@ -74,7 +75,7 @@ if(preflight){
     compiled=plan.text;
    }finally{globalThis.__shoCompilerPhase=false;globalThis.__shoMediaEvent=undefined;compilerSeconds=(performance.now()-ct)/1000}
   }
-  const media=await import(pathToFileURL(join(devkit,'sho-native-media-v015.mjs')).href);
+  const {media,observer}=await openObservedMedia(devkit,send);
   media.begin();
   const t=performance.now(),citations=new Set(),searches=new Set();
   const searchStart=new Map(),searchTimes=[];
@@ -104,7 +105,7 @@ if(preflight){
     if(u)usage={input:u.input_tokens,output:u.output_tokens,reasoning:u.output_tokens_details?.reasoning_tokens,cached:u.input_tokens_details?.cached_tokens};
    }
    if(['response.output_text.annotation.added','response.output_item.done','response.completed'].includes(e?.type))collect(e);
-   media.onEvent(e);
+   media.onEvent(e);observer.poll();
   };
   send({type:'start'});
   const result=await client.streamResponse({
@@ -117,7 +118,7 @@ if(preflight){
   const textSeconds=(performance.now()-t)/1000;
   send({type:'text_ready',answer:result.text,firstText,textSeconds,sourceCount:citations.size,webCalls:searches.size,telemetry:{mode,model,compilerSeconds,compilerUsage,authSeconds,modelCheckSeconds,apiCreated,firstSource,searchTimes,chunks,usage}});
   let mediaReady=false;
-  try{await media.finish(result.text);mediaReady=true}catch{}
+  try{const finalMedia=media.finish(result.text);observer.poll();await finalMedia;mediaReady=true}catch{}finally{observer.close()}
   terminal({type:'done',mediaReady,richSeconds:(performance.now()-t)/1000});
  }catch(e){terminal({type:'error',code:typeof e?.code==='string'&&/^[a-z0-9_]+$/i.test(e.code)?e.code:'LOCAL_NATIVE_ERROR'})}
 });
