@@ -2,12 +2,20 @@ import {translate,applyLanguage} from './i18n.mjs';
 import {engineEligibility} from './engine-policy.mjs';
 const $=id=>document.getElementById(id);
 const form=$('mission'),list=$('milestones');
-let lang='hu';
+let lang='hu',draftKind=null;
+function updateKind(){ $('draft-kind').textContent=draftKind?t(draftKind):''; }
+function setView(view){
+ if(view==='improve'||view==='create'){if(draftKind!==view){draftKind=view;invalidate();}view='draft';if(draftKind==='improve'&&!$('project').value.trim())$('project').value='SHO';updateKind();}
+ for(const name of ['home','active','draft'])$(name+'-view').hidden=name!==view;
+ $('return-draft').hidden=!draftKind;
+ const heading=$(view+'-title');heading.focus({preventScroll:true});window.scrollTo(0,0);
+}
+
 try{if(localStorage.getItem('sho-mission-control-language')==='en')lang='en';}catch{}
 const t=key=>translate(lang,key);
 const labels=['planning','implementation','validation'];
 function status(key){$('result').dataset.state=key;$('result').textContent=t(key);}
-function changeLanguage(next){lang=next==='en'?'en':'hu';document.documentElement.lang=lang;$('language').value=lang;try{localStorage.setItem('sho-mission-control-language',lang);}catch{}applyLanguage(document,lang);status($('result').dataset.state||'noDraft');showEngine();for(const field of form.querySelectorAll('input[required],textarea[required]'))if(field.validity.customError)field.setCustomValidity(field.value.trim()?'':t('required'));}
+function changeLanguage(next){lang=next==='en'?'en':'hu';document.documentElement.lang=lang;$('language').value=lang;try{localStorage.setItem('sho-mission-control-language',lang);}catch{}applyLanguage(document,lang);updateKind();status($('result').dataset.state||'noDraft');showEngine();for(const field of form.querySelectorAll('input[required],textarea[required]'))if(field.validity.customError)field.setCustomValidity(field.value.trim()?'':t('required'));}
 
 const maxMilestones=24;
 let nextId=0;
@@ -22,13 +30,15 @@ function addMilestone(title=''){
 }
 function refresh(){for(const row of list.children)row.querySelector('button').disabled=list.children.length<=1;$('add').disabled=list.children.length>=maxMilestones;}
 function showEngine(){const mode=form.elements.engine.value;const result=engineEligibility(mode,{});$('engine-status').textContent=mode.toUpperCase()+': '+(result.allowed?t('verified'):t('engineBlocked'));}
-function values(){const value=id=>$(id).value.trim();return {project:value('project'),name:value('name'),expectedOutcome:value('objective'),inScope:value('scope'),outOfScope:value('excluded'),acceptanceCriteria:value('criteria'),specialInstructions:value('instructions'),engine:form.elements.engine.value,thinkingEffort:value('effort'),executionProfile:value('profile'),milestones:Array.from(list.children,row=>({name:row.querySelector('input').value.trim(),expectedOutcome:row.querySelector('textarea').value.trim()})),scopeControl:'strict',extraBudgetHuf:0};}
+function values(){const value=id=>$(id).value.trim();return {missionType:draftKind,project:value('project'),name:value('name'),expectedOutcome:value('objective'),inScope:value('scope'),outOfScope:value('excluded'),acceptanceCriteria:value('criteria'),specialInstructions:value('instructions'),engine:form.elements.engine.value,thinkingEffort:value('effort'),executionProfile:value('profile'),milestones:Array.from(list.children,row=>({name:row.querySelector('input').value.trim(),expectedOutcome:row.querySelector('textarea').value.trim()})),scopeControl:'strict',extraBudgetHuf:0};}
 for(const label of labels)addMilestone(t(label));
 $('language').addEventListener('change',()=>changeLanguage($('language').value));
 $('theme').addEventListener('change',()=>document.body.dataset.theme=$('theme').value);
 $('add').addEventListener('click',()=>{addMilestone();invalidate();});
 form.addEventListener('input',invalidate);
 form.addEventListener('change',showEngine);
-form.addEventListener('submit',event=>{event.preventDefault();const fields=Array.from(form.querySelectorAll('input[required],textarea[required]'));for(const field of fields){field.setCustomValidity(field.value.trim()?'':t('required'));}if(!form.reportValidity())return;const draft=values();$('preview').textContent=JSON.stringify(draft,null,2);$('preview').hidden=false;status('reviewed'); $('result').scrollIntoView({block:'nearest'});});
+form.addEventListener('submit',event=>{event.preventDefault();const fields=Array.from(form.querySelectorAll('input[required],textarea[required]'));for(const field of fields){field.setCustomValidity(field.value.trim()?'':t('required'));}const invalid=fields.filter(field=>!field.validity.valid);for(const field of invalid){for(let node=field.parentElement;node&&node!==form;node=node.parentElement)if(node.tagName==='DETAILS')node.open=true;}if(!form.reportValidity())return;const draft=values();$('preview').textContent=JSON.stringify(draft,null,2);$('preview').hidden=false;status('reviewed'); $('result').scrollIntoView({block:'nearest'});});
 form.addEventListener('input',event=>{if(typeof event.target.setCustomValidity==='function')event.target.setCustomValidity('');});
+for(const button of document.querySelectorAll('[data-view]'))button.addEventListener('click',()=>setView(button.dataset.view));
+$('return-draft').addEventListener('click',()=>setView('draft'));
 $('review').disabled=false;changeLanguage(lang);
