@@ -1,0 +1,89 @@
+"""Browser QA for the isolated Mission Control preview. No external requests or credentials."""
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
+import json
+from playwright.sync_api import sync_playwright, expect
+
+ROOT = Path(__file__).resolve().parents[1]
+server = ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, directory=str(ROOT)))
+origin = f"http://127.0.0.1:{server.server_port}"
+Thread(target=server.serve_forever, daemon=True).start()
+
+def no_overflow(page):
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), "horizontal overflow"
+
+def run(browser, width, height):
+    context = browser.new_context(viewport={"width": width, "height": height}, is_mobile=width<500, has_touch=width<500)
+    page = context.new_page()
+    errors, external = [], []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    def route(request):
+        if request.request.url.startswith(origin + "/"):
+            request.continue_()
+        else:
+            external.append(request.request.url)
+            request.abort()
+    page.route("**/*", route)
+    page.goto(origin + "/index.html")
+    expect(page.locator("#home-view")).to_be_visible()
+    expect(page.locator("#draft-view")).to_be_hidden()
+    expect(page.locator(".entry")).to_have_count(3)
+    no_overflow(page)
+    page.locator("#language").select_option("en")
+    expect(page.locator("#home-title")).to_have_text("What would you like to do?")
+    no_overflow(page)
+    page.locator('[data-view="improve"]').click()
+    expect(page.locator("#project")).to_have_value("SHO")
+    expect(page.locator("#engine-details")).not_to_have_attribute("open", "")
+    page.locator("#name").fill("Synthetic test")
+    page.locator("#objective").fill("Preserve this content")
+    page.locator("#language").select_option("hu")
+    expect(page.locator("#objective")).to_have_value("Preserve this content")
+    expect(page.locator("#draft-kind")).to_have_text("SHO fejlesztése")
+    page.locator("#review").click()
+    assert page.locator("#scope-details").evaluate("(el) => el.open")
+    assert page.locator("#milestone-details").evaluate("(el) => el.open")
+    page.locator("#scope").fill("Isolated test")
+    page.locator("#criteria").fill("Synthetic acceptance criteria")
+    for item in page.locator("#milestones textarea").all():
+        item.fill("Verified expected result")
+    page.locator("#review").click()
+    expect(page.locator("#preview")).to_be_visible()
+    before = page.locator("#preview").inner_text()
+    assert json.loads(before)["missionType"] == "improve"
+    page.locator("#language").select_option("en")
+    assert page.locator("#preview").inner_text() == before
+    expect(page.locator("#draft-view button").filter(has_text="Lock scope & start")).to_be_disabled()
+    no_overflow(page)
+    page.locator('#draft-view [data-view="home"]').click()
+    page.locator('[data-view="active"]').click()
+    expect(page.locator("#active-view")).to_be_visible()
+    expect(page.locator('[data-i18n="backendUnavailable"]')).to_contain_text("disconnected")
+    no_overflow(page)
+    page.locator("#return-draft").click()
+    expect(page.locator("#objective")).to_have_value("Preserve this content")
+    assert page.locator("#preview").inner_text() == before
+    page.locator('#draft-view [data-view="home"]').click()
+    page.locator('[data-view="create"]').click()
+    expect(page.locator("#draft-kind")).to_have_text("Build an application")
+    expect(page.locator("#preview")).to_be_hidden()
+    expect(page.locator("#objective")).to_have_value("Preserve this content")
+    page.reload()
+    expect(page.locator("#language")).to_have_value("en")
+    expect(page.locator("#home-view")).to_be_visible()
+    assert not errors, errors
+    assert not external, external
+    context.close()
+    print(f"PASS browser viewport {width}x{height}", flush=True)
+
+try:
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        for width, height in [(320, 740), (360, 800), (412, 915), (1280, 900)]:
+            run(browser, width, height)
+        browser.close()
+finally:
+    server.shutdown()
+    server.server_close()
