@@ -20,9 +20,8 @@ const dpapi={
  encrypt(plaintext){return Buffer.from(ps('Add-Type -AssemblyName System.Security; $b=[Convert]::FromBase64String([Console]::In.ReadToEnd()); $c=[System.Security.Cryptography.ProtectedData]::Protect($b,$null,[System.Security.Cryptography.DataProtectionScope]::CurrentUser); [Console]::Write([Convert]::ToBase64String($c))',Buffer.from(plaintext,'utf8').toString('base64')),'base64')},
  decrypt(ciphertext){return Buffer.from(ps('Add-Type -AssemblyName System.Security; $b=[Convert]::FromBase64String([Console]::In.ReadToEnd()); $c=[System.Security.Cryptography.ProtectedData]::Unprotect($b,$null,[System.Security.Cryptography.DataProtectionScope]::CurrentUser); [Console]::Write([Convert]::ToBase64String($c))',Buffer.from(ciphertext).toString('base64')),'base64').toString('utf8')}
 };
-process.once('message',async m=>{
- try{
-  if(process.platform!=='win32'||!devkit||typeof m?.question!=='string')throw Error('Local pilot preflight failed');
+async function openClient(){
+  if(process.platform!=='win32'||!devkit)throw Error('Local pilot preflight failed');
   const {createChatGPT}=await import(pathToFileURL(join(devkit,'packages','local','dist','index.js')).href);
   if(!dpapi.isAvailable())throw Error('Windows credential protection unavailable');
   const client=createChatGPT({
@@ -31,7 +30,16 @@ process.once('message',async m=>{
    credentialEncryption:dpapi,openBrowser(){throw Error('Sign in explicitly using the original local DevKit flow')}
   });
   const session=await client.getSession();
-  if(session.status!=='connected'||!session.sharing){terminal({type:'error',code:'PLAN_NOT_CONNECTED'});return}
+  if(session.status!=='connected'||!session.sharing)throw Object.assign(Error('Plan connection unavailable'),{code:'PLAN_NOT_CONNECTED'});
+  return client;
+}
+if(process.argv.includes('--preflight')){
+ try{await openClient();console.log('NATIVE_PLAN_CONNECTION_OK')}
+ catch(e){console.error('NATIVE_PLAN_PREFLIGHT_FAILED:',e?.code==='PLAN_NOT_CONNECTED'?'PLAN_NOT_CONNECTED':'LOCAL_SETUP');process.exitCode=1}
+}else process.once('message',async m=>{
+ try{
+  if(typeof m?.question!=='string')throw Error('Missing question');
+  const client=await openClient();
   const models=await client.listModels();
   if(!models.some(x=>x.slug==='gpt-6.2-sol')){terminal({type:'error',code:'SOL_NOT_AVAILABLE'});return}
   const media=await import(pathToFileURL(join(devkit,'sho-native-media-v015.mjs')).href);
