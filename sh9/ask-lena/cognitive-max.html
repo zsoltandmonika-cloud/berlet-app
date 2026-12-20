@@ -1504,6 +1504,7 @@ async function receiveAsk(r,search,question){
  if(!r.headers.get('content-type')?.includes('text/event-stream'))return r.json();
  if(!r.body)throw Error('Nem érkezett válaszfolyam.');
  const reader=r.body.getReader(),decoder=new TextDecoder();
+ const publicPreviewAllowed=!privatePhotoQuestion(question);
  let buffer='',final=null;
  try{
   while(final===null){
@@ -1516,8 +1517,8 @@ async function receiveAsk(r,search,question){
     if(event.type==='trace')traceServer(search.traceRun,event);
     if(event.type==='progress')renderWorkProgress(search,event);
     if(event.type==='activity'&&event.phase==='web'){$('workPhase').textContent='MAX · '+event.count+' webkeresés';$('workPercent').textContent='';}
-    if(event.type==='evidence'&&Array.isArray(event.rows)){search.earlyEvidence??=new Map();for(const row of event.rows){const url=publicPreviewURL(row?.url);if(url&&!search.earlyEvidence.has(url))search.earlyEvidence.set(url,{url,title:String(row.title||new URL(url).hostname),snippet:String(row.snippet||'')})}if(search.earlyEvidence.size){if(!search.traceRun.firstEvidence){search.traceRun.firstEvidence=true;traceClient(search.traceRun,'first_evidence',{count:search.earlyEvidence.size})}showStreamPreview(search,question,search.preview?.content.textContent||'')}}
-    if(event.type==='media'&&Array.isArray(event.media)){search.earlyMedia??=new Map();for(const x of event.media){const m=normalizeMedia(x);if(m)search.earlyMedia.set(m.image,m)}showStreamPreview(search,question,search.preview?.content.textContent||'');}
+    if(publicPreviewAllowed&&event.type==='evidence'&&Array.isArray(event.rows)){search.earlyEvidence??=new Map();for(const row of event.rows){const url=publicPreviewURL(row?.url);if(url&&!search.earlyEvidence.has(url))search.earlyEvidence.set(url,{url,title:String(row.title||new URL(url).hostname),snippet:String(row.snippet||'')})}if(search.earlyEvidence.size){if(!search.traceRun.firstEvidence){search.traceRun.firstEvidence=true;traceClient(search.traceRun,'first_evidence',{count:search.earlyEvidence.size})}showStreamPreview(search,question,search.preview?.content.textContent||'')}}
+    if(publicPreviewAllowed&&event.type==='media'&&Array.isArray(event.media)){search.earlyMedia??=new Map();for(const x of event.media){const m=normalizeMedia(x);if(m)search.earlyMedia.set(m.image,m)}showStreamPreview(search,question,search.preview?.content.textContent||'');}
     if(event.type==='preview'&&typeof event.text==='string'){if(!search.traceRun.firstText&&event.text.trim()){search.traceRun.firstText=true;traceClient(search.traceRun,'first_preview')}showStreamPreview(search,question,event.text)}
     if(event.type==='final'&&event.data&&typeof event.data==='object'){traceClient(search.traceRun,'final_received');final=event.data;break}
    }
