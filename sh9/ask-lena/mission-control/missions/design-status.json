@@ -5,7 +5,7 @@
       "id": "MC-002",
       "kind": "travel-redesign",
       "state": "stopped",
-      "observedAt": "2026-12-20T12:17:19.164Z",
+      "observedAt": "2026-12-20T23:18:01.570Z",
       "milestones": [
         "pending",
         "pending",
@@ -59,7 +59,7 @@
       "id": "MC-003",
       "kind": "wallet-redesign",
       "state": "stopped",
-      "observedAt": "2026-12-20T06:23:26.432Z",
+      "observedAt": "2026-12-20T23:18:01.570Z",
       "milestones": [
         "pending",
         "pending",
