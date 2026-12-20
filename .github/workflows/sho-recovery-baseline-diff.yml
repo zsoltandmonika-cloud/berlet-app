@@ -4,6 +4,8 @@ on:
     branches: [feature/sho-recovery-pwa-gate]
     paths:
       - '.github/workflows/sho-recovery-baseline-diff.yml'
+      - 'sh9/tests/lena-premium-wave-v2.test.cjs'
+      - 'sh9/tests/sho-notification-center-v1.test.cjs'
 permissions:
   contents: read
 jobs:
