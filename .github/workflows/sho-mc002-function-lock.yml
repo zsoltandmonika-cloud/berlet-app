@@ -22,3 +22,21 @@ jobs:
         with:
           node-version: '22'
       - run: node --test sh9/smart-travel/qa/functional-lock.test.mjs
+
+  root-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - id: chrome
+        uses: browser-actions/setup-chrome@v2
+        with:
+          chrome-version: stable
+      - run: npm install --prefix "$RUNNER_TEMP/mc002-qa" --no-audit --no-fund --no-save --no-package-lock playwright-core@1.56.1
+      - name: Root profile and behavior checks (synthetic network)
+        env:
+          CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
+        run: NODE_PATH="$RUNNER_TEMP/mc002-qa/node_modules" node sh9/smart-travel/qa/root-browser.cjs
