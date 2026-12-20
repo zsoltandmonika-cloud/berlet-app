@@ -35,3 +35,31 @@ test('transport requests owner-filtered INSERT and removes channel on stop',()=>
  assert.deepEqual(filter,{event:'INSERT',schema:'public',table:'sho_mc_realtime_events',filter:'owner_id=eq.'+owner});
  callback({new:row(1)});assert.equal(seen.length,1);unsubscribe();assert.equal(removed,true);
 });
+
+import {combineMissionSnapshots} from './worker-status.mjs';
+import {connectRealtimeDashboard} from './realtime-dashboard.mjs';
+test('dashboard prefers newer realtime, never regresses a public snapshot, and falls back on disconnect',()=>{
+ const old=row(1).snapshot;
+ const newer={...old,observedAt:'2026-01-01T00:00:01Z'};
+ const unknown={...newer,id:'MC-999'};
+ const wrong={...newer,kind:'wallet-redesign'};
+ assert.deepEqual(combineMissionSnapshots([old],[newer],true),[newer]);
+ assert.deepEqual(combineMissionSnapshots([newer],[old],true),[newer]);
+ assert.deepEqual(combineMissionSnapshots([old],[newer],false),[old]);
+ assert.deepEqual(combineMissionSnapshots([],[unknown,wrong,newer],true),[newer]);
+});
+test('dashboard binding fails closed before network subscription without cost authorization or verified owner',async()=>{
+ let touched=false;
+ const client={auth:{async getUser(){touched=true;return {data:{user:{id:other}}}},onAuthStateChange(){throw Error('not reached')}}};
+ await assert.rejects(connectRealtimeDashboard({client,ownerId:owner,costGate:()=>false}),/COST_GATE_CLOSED/);
+ assert.equal(touched,false);
+ await assert.rejects(connectRealtimeDashboard({client,ownerId:owner,costGate:()=>true}),/OWNER_IDENTITY_UNVERIFIED/);
+ assert.equal(touched,true);
+});
+test('dashboard binding removes realtime subscription and private overlay on logout',async()=>{
+ let authCallback,unsubscribed=false,closed=false,removed=false;
+ const client={auth:{async getUser(){return {data:{user:{id:owner}}}},onAuthStateChange(fn){authCallback=fn;return {data:{subscription:{unsubscribe(){unsubscribed=true}}}}}}};
+ const binding=await connectRealtimeDashboard({client,ownerId:owner,costGate:()=>true,makeSink:()=>({onSnapshot(){},onState(){},close(){closed=true}}),createTransport:()=>({loadLatest:async()=>[],subscribe(){return ()=>{removed=true}}})});
+ authCallback('SIGNED_OUT',null);await Promise.resolve();
+ assert.equal(removed,true);assert.equal(closed,true);assert.equal(unsubscribed,true);binding.stop();
+});
