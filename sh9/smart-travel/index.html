@@ -94,6 +94,62 @@ button{font:inherit;-webkit-tap-highlight-color:transparent;touch-action:manipul
 <script defer src="../shared/quiet-luxury-module-hero-v2.js?v=2"></script>
 <link rel="stylesheet" href="/berlet-app/sh9/shared/quiet-luxury-universal-dock-v2.css?v=2">
 <script defer src="/berlet-app/sh9/shared/quiet-luxury-universal-dock-v2.js?v=1"></script>
+<style id="mc002-golden-root-v1">
+/* MC-002 root-only presentation layer. Exact Golden Standard v23 token source: 21b28d955e9a42b1d07d8432069e245bd4e28d93.
+   Existing profile selector, hero asset, controls, navigation, scripts and business logic remain untouched.
+   Default profile is the existing Zsolt visual fallback; no authentication or profile storage writes. */
+:root{
+ --ql-bg:#15181c;
+ --ql-surface:#343d47;
+ --ql-primary:#C4CDD8;
+ --ql-highlight:#EEF2F6;
+ --ql-edge:#AEBAC8;
+ --ql-glow:#D7E4F2;
+ --ql-text:#F4F7FA;
+ --ql-muted:#B9C4D0;
+ --ql-glass:radial-gradient(ellipse at 9% 0%,color-mix(in srgb,var(--ql-glow) 37%,transparent),transparent 52%),radial-gradient(ellipse at 85% 100%,color-mix(in srgb,var(--ql-glow) 25%,transparent),transparent 49%),linear-gradient(145deg,color-mix(in srgb,var(--ql-surface) 86%,transparent),color-mix(in srgb,var(--ql-bg) 89%,transparent) 58%,color-mix(in srgb,var(--ql-surface) 86%,transparent));
+ --ql-shadow:inset 0 1px 2px #ffffff90,inset 0 -2px 6px color-mix(in srgb,var(--ql-glow) 31%,transparent),0 4px 11px #0007,0 0 9px color-mix(in srgb,var(--ql-glow) 19%,transparent);
+}
+html[data-sh9-golden-profile="m"],html:not([data-sh9-golden-profile])[data-lpv-owner="m"]{
+ --ql-bg:#40232D;
+ --ql-surface:#80505D;
+ --ql-primary:#EEAEB8;
+ --ql-highlight:#FFE4E5;
+ --ql-edge:#DF9FA0;
+ --ql-glow:#EEAEB8;
+ --ql-text:#FFF3F5;
+ --ql-muted:#E7C3C9;
+ --ql-glass:radial-gradient(ellipse at 9% 0%,color-mix(in srgb,var(--ql-glow) 37%,transparent),transparent 52%),radial-gradient(ellipse at 85% 100%,color-mix(in srgb,var(--ql-glow) 25%,transparent),transparent 49%),linear-gradient(145deg,color-mix(in srgb,var(--ql-surface) 86%,transparent),color-mix(in srgb,var(--ql-bg) 89%,transparent) 58%,color-mix(in srgb,var(--ql-surface) 86%,transparent));
+ --ql-shadow:inset 0 1px 2px #ffffff90,inset 0 -2px 6px color-mix(in srgb,var(--ql-glow) 31%,transparent),0 4px 11px #0007,0 0 9px color-mix(in srgb,var(--ql-glow) 19%,transparent);
+}
+body[data-lp-module="travel"]{background:var(--ql-bg);color:var(--ql-text)}
+body[data-lp-module="travel"] .st-shell{background:var(--ql-bg)}
+body[data-lp-module="travel"] :is(.st-grid,.st-world,.st-tile,.st-dialog,.st-toast){
+ background:var(--ql-glass);border-color:var(--ql-edge);box-shadow:var(--ql-shadow);color:var(--ql-text)
+}
+body[data-lp-module="travel"] .st-grid{border-radius:19px 19px 0 0}
+body[data-lp-module="travel"] .st-tile{border-radius:19px}
+body[data-lp-module="travel"] .st-tile strong{
+ font-size:clamp(11px, 3vw, 13px);font-weight:400;line-height:1.15;color:var(--ql-text)
+}
+body[data-lp-module="travel"] :is(.st-tile small,.st-city,.st-dialog p){color:var(--ql-muted)}
+body[data-lp-module="travel"] .st-tile-orb{background:var(--ql-glass);border-color:var(--ql-edge);color:var(--ql-highlight);box-shadow:var(--ql-shadow)}
+body[data-lp-module="travel"] .st-tile-orb svg{filter:none}
+body[data-lp-module="travel"] .st-tile[data-name="Taxi"] .st-tile-orb svg{stroke:#ffda32}
+body[data-lp-module="travel"] .st-tile-lena{border-color:var(--ql-primary)}
+body[data-lp-module="travel"] .st-clock.is-active{background:color-mix(in srgb,var(--ql-glow) 19%,transparent);box-shadow:inset 0 0 0 1px var(--ql-edge)}
+body[data-lp-module="travel"] :is(.st-time,.st-clock.is-active .st-city){color:var(--ql-highlight)}
+body[data-lp-module="travel"] .st-clock+.st-clock{border-left-color:color-mix(in srgb,var(--ql-edge) 45%,transparent)}
+body[data-lp-module="travel"] :is(.st-flight-link,.st-dialog button){background:var(--ql-glass);color:var(--ql-highlight);border-color:var(--ql-edge)}
+body[data-lp-module="travel"] .st-hero{border-color:var(--ql-edge);background:var(--ql-bg)}
+body[data-lp-module="travel"] .st-hero-overlay-stack{
+ --st-hero-glass-border:color-mix(in srgb,var(--ql-edge) 45%,transparent);
+ --st-hero-glass-fill:linear-gradient(135deg,color-mix(in srgb,var(--ql-bg) 55%,transparent),color-mix(in srgb,var(--ql-surface) 35%,transparent));
+ --st-hero-glass-shadow:0 4px 12px #0005
+}
+body[data-lp-module="travel"] :is(.st-tile,.st-clock,.st-weather,.st-flight-link,.st-dialog button):focus-visible{outline-color:var(--ql-highlight)}
+/* Canonical bottom navigation is managed by the existing shared component. */
+</style>
 </head><body data-lp-v2="on" data-lp-module="travel">
 <main class="st-shell">
 <section class="st-hero" aria-label="Utazás · Róma, Párizs, Dubai · Léna, Mónika, Zsolt, Corky és Buddy" data-i18n-aria="travel.heroAria">
