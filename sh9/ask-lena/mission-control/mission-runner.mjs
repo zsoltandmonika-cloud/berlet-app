@@ -6,7 +6,7 @@ import {authorizeOperation,canonicalScope} from './scope-guardian.mjs';
 import {transition} from './workflow-state.mjs';
 
 const err=(code,status=409)=>Object.assign(Error(code),{status});
-const ref=x=>typeof x==='string'&&/^[a-f0-9]{64}$|^[a-f0-9]{40}$/.test(x);
+const ref=x=>typeof x==='string'&&/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(x);
 const terminal=new Set(['completed','failed','stopped']);
 const own=(o,k)=>Object.hasOwn(o,k)?o[k]:undefined;
 const mission=(s,id)=>{const m=own(s.missions,id);if(!m)throw err('MISSION_NOT_FOUND',404);return m};
@@ -22,7 +22,8 @@ export function recoverInterrupted(store){
   for(const m of Object.values(s.missions)){
    if(['running','testing'].includes(m.workflow.status)){
     // No claim that an operation continued after the last durable checkpoint.
-    m.workflow=transition(m.workflow,{id:randomUUID(),type:'block',at:m.workflow.updatedAt,expectedVersion:m.workflow.version});
+    const checkpoint=Number.isSafeInteger(m.execution?.at)&&m.execution.at>=m.workflow.updatedAt&&m.execution.at<=Date.now()?m.execution.at:m.workflow.updatedAt;
+    m.workflow=transition(m.workflow,{id:randomUUID(),type:'block',at:checkpoint,expectedVersion:m.workflow.version});
     m.execution={phase:'uncertain',reason:'HOST_RESTART_RECONCILIATION_REQUIRED',at:m.workflow.updatedAt};count++;
    }
   }
@@ -37,6 +38,7 @@ export function createMissionRunner({store,runtime,clock=Date.now}={}){
    const m=mission(s,id),at=Math.max(clock(),m.workflow.updatedAt);
    m.workflow=transition(m.workflow,{id:randomUUID(),type,at,expectedVersion:m.workflow.version});
    m.execution=execution;
+   if(type==='pause'||terminal.has(m.workflow.status))m.control=null;
    if(proof){m.receipts??=[];m.receipts.push({at,type,...proof})}
    return m;
   });
@@ -64,13 +66,17 @@ export function createMissionRunner({store,runtime,clock=Date.now}={}){
     if(fresh.m.control==='pause'){record(id,'pause');return}
     if(fresh.m.workflow.version!==m.workflow.version||!locked(fresh.m,fresh.project)||!engineEligibility(m.scope.engine,prepared?.engineEvidence).allowed||op?.id!==opId||op?.milestoneId!==milestone.id||!authorizeOperation(m.locked,op,prepared?.evidence,clock()).allowed){block(id,'OPERATION_NOT_AUTHORIZED');return}
     // Persist intent BEFORE calling the adapter. An uncertain operation is never replayed.
-    store.transact(s=>{const x=mission(s,id);if(x.workflow.version!==m.workflow.version||x.control)throw err('CONTROL_CHANGED');x.execution={phase:'executing',operationId:opId,at:clock()}});
+    const executionStart=clock();
+    store.transact(s=>{const x=mission(s,id);if(x.workflow.version!==m.workflow.version||x.control)throw err('CONTROL_CHANGED');x.execution={phase:'executing',operationId:opId,at:executionStart}});
     const result=await runtime.execute({scope:m.scope,operation:op,idempotencyKey:opId});
+    const executionEnd=clock();
     if(result?.scopeVerified!==true||result?.operationId!==opId||!ref(result?.candidateRef)){block(id,'EXECUTION_RECEIPT_UNVERIFIED');return}
-    record(id,'begin_test',{operationId:opId,candidateRef:result.candidateRef},{phase:'testing',operationId:opId,at:clock()});
+    record(id,'begin_test',{operationId:opId,candidateRef:result.candidateRef,measuredDevelopmentMs:Math.max(0,executionEnd-executionStart)},{phase:'testing',operationId:opId,at:clock()});
+    const qaStart=clock();
     const checked=await runtime.verify({scope:m.scope,operation:op,candidateRef:result.candidateRef});
+    const qaEnd=clock();
     if(checked?.independent!==true||checked?.scopeVerified!==true||checked?.candidateRef!==result.candidateRef||!ref(checked?.evidenceRef)||!['pass','fail'].includes(checked?.result)){block(id,'INDEPENDENT_QA_UNVERIFIED');return}
-    const next=record(id,checked.result==='pass'?'test_pass':'test_fail',{operationId:opId,candidateRef:result.candidateRef,evidenceRef:checked.evidenceRef,independent:true});
+    const next=record(id,checked.result==='pass'?'test_pass':'test_fail',{operationId:opId,candidateRef:result.candidateRef,evidenceRef:checked.evidenceRef,independent:true,measuredTestingMs:Math.max(0,qaEnd-qaStart)});
     if(terminal.has(next.workflow.status))return;
     // A verified failed candidate is not silently retried by a model.
     if(checked.result==='fail'){block(id,'QA_FAILED_REVIEW_REQUIRED');return}
@@ -117,4 +123,11 @@ export function createMissionRunner({store,runtime,clock=Date.now}={}){
   },
   async close(){closing=true;await active?.promise}
  });
+}
+
+// Sum only completed, server-measured adapter intervals; an interrupted phase is not estimated.
+export function measuredIntervals(receipts=[]){
+ const d=receipts.filter(r=>Number.isSafeInteger(r.measuredDevelopmentMs)&&r.measuredDevelopmentMs>=0);
+ const t=receipts.filter(r=>Number.isSafeInteger(r.measuredTestingMs)&&r.measuredTestingMs>=0);
+ return {developmentMs:d.length?d.reduce((a,r)=>a+r.measuredDevelopmentMs,0):null,testingMs:t.length?t.reduce((a,r)=>a+r.measuredTestingMs,0):null,developmentSamples:d.length,testingSamples:t.length};
 }
