@@ -94,7 +94,7 @@ jobs:
                                   context.add_init_script("localStorage.setItem('hh-profile','"+profile+"')")
                                   page = context.new_page()
                                   origin = origins[label]
-                                  page.route('**/*',lambda route, o=origin:intercept(route,o))
+                                  page.route('**/*',lambda route:intercept(route,origin))
                                   page.goto(origin+'/berlet-app/sh9/',wait_until='load')
                                   page.locator('.module-grid .tile').first.wait_for()
                                   page.evaluate('document.fonts.ready')
