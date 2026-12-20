@@ -63,3 +63,11 @@ test('dashboard binding removes realtime subscription and private overlay on log
  authCallback('SIGNED_OUT',null);await Promise.resolve();
  assert.equal(removed,true);assert.equal(closed,true);assert.equal(unsubscribed,true);binding.stop();
 });
+
+test('reconnect restores an unchanged latest revision after dashboard cleared its private overlay',async()=>{
+ let receive,status;const seen=[];
+ const sync=createRealtimeSync({ownerId:owner,missionIds:['MC-002'],loadLatest:async()=>[row(1)],subscribe:(r,s)=>{receive=r;status=s;return ()=>{}},onSnapshot:r=>seen.push(r.revision),onState:()=>{}});
+ sync.start();await status('SUBSCRIBED');assert.deepEqual(seen,[1]);
+ await status('CLOSED');await status('SUBSCRIBED');assert.deepEqual(seen,[1,1]);
+ receive(row(1));assert.deepEqual(seen,[1,1]);sync.stop();
+});
