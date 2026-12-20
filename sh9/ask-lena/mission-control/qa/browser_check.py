@@ -4,12 +4,18 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
 import json
+from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright, expect
 
 ROOT = Path(__file__).resolve().parents[1]
 server = ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, directory=str(ROOT)))
 origin = f"http://127.0.0.1:{server.server_port}"
 Thread(target=server.serve_forever, daemon=True).start()
+
+def status_feed(url):
+    u = urlparse(url)
+    prefix = "/zsoltandmonika-cloud/berlet-app/refs/heads/feature/sho-mission-control/sh9/ask-lena/mission-control/missions/"
+    return u.scheme == "https" and u.netloc == "raw.githubusercontent.com" and u.path in (prefix+"status.json", prefix+"design-status.json")
 
 def no_overflow(page):
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), "horizontal overflow"
@@ -22,6 +28,9 @@ def run(browser, width, height, theme):
     def route(request):
         if request.request.url.startswith(origin + "/"):
             request.continue_()
+        elif status_feed(request.request.url):
+            # Exercise the actual offline branch without contacting the public feed.
+            request.abort()
         else:
             external.append(request.request.url)
             request.abort()
@@ -66,7 +75,8 @@ def run(browser, width, height, theme):
     page.locator('#draft-view [data-view="home"]').click()
     page.locator('#home-view [data-view="active"]').click()
     expect(page.locator("#active-view")).to_be_visible()
-    expect(page.locator('[data-i18n="backendUnavailable"]')).to_contain_text("disconnected")
+    expect(page.locator("#mc-active-note")).to_have_text("Worker report unavailable")
+    expect(page.locator("#mc-status-list button")).to_have_count(0)
     no_overflow(page)
     page.locator("#return-draft").click()
     expect(page.locator("#objective")).to_have_value("Preserve this content")
@@ -81,7 +91,7 @@ def run(browser, width, height, theme):
     expect(page.locator("#language")).to_have_value("en")
     expect(page.locator("#home-view")).to_be_visible()
     expect(page.locator(".global-nav")).to_be_visible()
-    expect(page.locator(".timer-display strong")).to_have_text("--:--:--.---")
+    expect(page.locator("#mc-lap")).to_have_text("—")
     expect(page.locator(".control-grid button:disabled")).to_have_count(4)
     page.locator('.global-nav [data-view="projects"]').click()
     expect(page.locator("#registry-save")).to_be_disabled()
@@ -162,6 +172,55 @@ def run_connected(browser):
     context.close()
     print("PASS browser planning dashboard rendering and fail-closed disconnect (synthetic response)", flush=True)
 
+def run_empty_registry(browser):
+    context = browser.new_context(viewport={"width": 412, "height": 915}, is_mobile=True, has_touch=True)
+    page = context.new_page()
+    errors, unexpected = [], []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    timestamp = "2026-12-20T12:00:00Z"
+    mission = {"id":"MC-999","kind":"native-readiness","state":"queued","observedAt":timestamp,
+        "milestones":["pass"]+["pending"]*7,
+        "checks":dict.fromkeys(["freeze","renderer","syntax","legacy","pwa","mobile"],"pending"),
+        "events":[{"at":timestamp,"code":"qa-updated"}],"blockers":["hosted-auth"],"pwaFailures":0,
+        "elapsedMs":2000,"activeMs":1000,"testingMs":0,"waitingMs":1000,"developmentMs":1000,
+        "evidence":"a"*40}
+    removed = False
+    def route(r):
+        url = r.request.url
+        if status_feed(url):
+            rows = [] if removed or urlparse(url).path.endswith("/design-status.json") else [mission]
+            r.fulfill(status=200, content_type="application/json", headers={"Access-Control-Allow-Origin":"*"}, body=json.dumps({"schema":1,"missions":rows}))
+        elif url.startswith(origin + "/"):
+            r.continue_()
+        else:
+            unexpected.append(url)
+            r.abort()
+    page.route("**/*",route)
+    page.goto(origin+"/index.html#theme=rose")
+    page.locator("#language").select_option("en")
+    expect(page.locator("#mc-mission-name")).to_contain_text("MC-999")
+    expect(page.locator("#mc-progress")).to_have_text("12% (1/8)")
+    page.locator('.global-nav [data-view="projects"]').click()
+    expect(page.locator("#mc-project-list button[data-mission-id='MC-999']")).to_be_visible()
+    removed = True
+    page.locator('.global-nav [data-view="home"]').click()
+    expect(page.locator("#mc-mission-name")).to_have_text("No missions to display", timeout=15000)
+    expect(page.locator("#mc-progress")).to_have_text("—")
+    expect(page.locator("#mc-lap")).to_have_text("—")
+    expect(page.locator("#mc-status-blockers")).not_to_contain_text("Hosted OpenAI")
+    page.locator('.global-nav [data-view="projects"]').click()
+    expect(page.locator("#mc-project-list button")).to_have_count(0)
+    page.locator('.global-nav [data-view="home"]').click()
+    page.locator('#home-view [data-view="active"]').click()
+    expect(page.locator("#mc-active-note")).to_have_text("No missions to display")
+    expect(page.locator("#mc-status-list button")).to_have_count(0)
+    expect(page.locator(".control-grid button:disabled")).to_have_count(4)
+    no_overflow(page)
+    assert not errors, errors
+    assert not unexpected, unexpected
+    context.close()
+    print("PASS deleted mission disappears from projects, active list and telemetry (synthetic feeds)", flush=True)
+
 try:
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
@@ -169,6 +228,7 @@ try:
             for theme in ["silver", "rose"]:
                 run(browser, width, height, theme)
         run_connected(browser)
+        run_empty_registry(browser)
         browser.close()
 finally:
     server.shutdown()
