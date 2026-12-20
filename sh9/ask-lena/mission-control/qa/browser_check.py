@@ -254,6 +254,65 @@ def run_worker_projects(browser, width, height, theme):
     context.close()
     print(f"PASS shared project/active lists, selection, partial outage retention and HU/EN {width} {theme}", flush=True)
 
+
+def run_realtime_bootstrap(browser, width, height):
+    # Synthetic SDK and API routes, actual production bootstrap and renderer.
+    # No live Supabase credentials, traffic or claimed latency measurement.
+    context = browser.new_context(viewport={"width":width,"height":height},is_mobile=width<500,has_touch=width<500)
+    page = context.new_page()
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.add_init_script("""sessionStorage.setItem('hh-supabase-health-session-v1',JSON.stringify({access_token:'synthetic-qa-only',expires_at:Math.floor(Date.now()/1000)+3600}));""")
+    native = json.loads((ROOT / "missions/status.json").read_text())
+    design = json.loads((ROOT / "missions/design-status.json").read_text())
+    target = next(m for m in design["missions"] if m["id"]=="MC-002")
+    owner = "00000000-0000-4000-8000-000000000001"
+    snapshot = json.loads(json.dumps(target))
+    snapshot["observedAt"] = "2099-01-01T00:00:00Z"
+    snapshot["milestones"] = ["pass"]+["pending"]*7
+    row = {"owner_id":owner,"mission_id":"MC-002","revision":1,"event_key":"00000000-0000-4000-8000-000000000011","kind":"snapshot","recorded_at":"2099-01-01T00:00:00Z","evidence_sha":snapshot["evidence"],"snapshot":snapshot}
+    sdk = """window.supabase={createClient(){
+      return {realtime:{async setAuth(){}},channel(){const c={on(_e,_f,cb){window.__mcPush=cb;return c},subscribe(cb){window.__mcStatus=cb;queueMicrotask(()=>cb('SUBSCRIBED'));return c}};return c},
+      from(){let mission;const q={select(){return q},eq(k,v){if(k==='mission_id')mission=v;return q},order(){return q},async limit(){return {data:mission==='MC-002'?[ROW]:[],error:null}}};return q},
+      removeChannel(){},removeAllChannels(){}};
+    }};""".replace("ROW",json.dumps(row))
+    headers={"access-control-allow-origin":"*","access-control-allow-headers":"apikey, authorization, content-type","access-control-allow-methods":"GET, OPTIONS"}
+    def route(r):
+        url=r.request.url
+        if url==origin+"/healthhub/central-vault/config.js":
+            r.fulfill(content_type="application/javascript",body="window.HH_CENTRAL_VAULT={supabaseUrl:'https://vhsrupphzcjkdrusonzh.supabase.co',publishableKey:'synthetic-publishable-key'};")
+        elif url.startswith(origin+"/"):
+            r.continue_()
+        elif url.startswith("https://raw.githubusercontent.com/zsoltandmonika-cloud/berlet-app/refs/heads/feature/sho-mission-control/sh9/ask-lena/mission-control/missions/"):
+            r.fulfill(content_type="application/json",headers=headers,body=json.dumps(design if "/design-status.json?" in url else native))
+        elif url=="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.2/dist/umd/supabase.min.js":
+            r.fulfill(content_type="application/javascript",headers=headers,body=sdk)
+        elif url.startswith("https://vhsrupphzcjkdrusonzh.supabase.co/"):
+            if r.request.method=="OPTIONS":
+                r.fulfill(status=204,headers=headers)
+            else:
+                r.fulfill(content_type="application/json",headers=headers,body=json.dumps({"id":owner} if "/auth/v1/user" in url else [{"mission_id":"MC-002"}]))
+        else:
+            r.abort()
+    page.route("**/*",route)
+    page.goto(origin+"/index.html")
+    page.locator(".global-nav [data-view='projects']").click()
+    page.locator("#mc-project-list button[data-mission-id='MC-002']").click()
+    expect(page.locator("#mc-live-source")).to_contain_text("Supabase Realtime")
+    expect(page.locator("#mc-progress")).to_contain_text("12%")
+    row["revision"]=2
+    row["event_key"]="00000000-0000-4000-8000-000000000012"
+    row["snapshot"]["observedAt"]="2099-01-01T00:00:01Z"
+    row["snapshot"]["milestones"][1]="pass"
+    page.evaluate("(row)=>window.__mcPush({new:row})",row)
+    expect(page.locator("#mc-progress")).to_contain_text("25%")
+    page.evaluate("()=>{sessionStorage.removeItem('hh-supabase-health-session-v1');window.dispatchEvent(new Event('healthhub:central-auth-changed'))}")
+    expect(page.locator("#mc-live-source")).to_contain_text("lekérdezés")
+    no_overflow(page)
+    assert not errors, errors
+    context.close()
+    print(f"PASS activated browser bootstrap, snapshot, push and logout fallback {width} (synthetic SDK/API)",flush=True)
+
 try:
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
@@ -261,6 +320,8 @@ try:
             for theme in ["silver", "rose"]:
                 run(browser, width, height, theme)
         run_connected(browser)
+        run_realtime_bootstrap(browser, 412, 915)
+        run_realtime_bootstrap(browser, 1280, 900)
         for width, height in [(412, 915), (1280, 900)]:
             for theme in ['silver', 'rose']:
                 run_worker_projects(browser, width, height, theme)
