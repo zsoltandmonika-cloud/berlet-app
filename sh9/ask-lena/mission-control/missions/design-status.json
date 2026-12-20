@@ -5,7 +5,7 @@
       "id": "MC-002",
       "kind": "travel-redesign",
       "state": "queued",
-      "observedAt": "2026-12-20T06:23:26.432Z",
+      "observedAt": "2026-12-20T12:17:19.164Z",
       "milestones": [
         "pending",
         "pending",
@@ -40,6 +40,10 @@
         {
           "at": "2026-12-20T06:23:26.432Z",
           "code": "design-updated"
+        },
+        {
+          "at": "2026-12-20T12:17:19.164Z",
+          "code": "qa-updated"
         }
       ],
       "blockers": [],
@@ -49,7 +53,7 @@
       "testingMs": null,
       "waitingMs": null,
       "developmentMs": null,
-      "evidence": "f07c30807445a6758601441c352f1dbbecf540e8"
+      "evidence": "65335423c3cae4419378e75af2b5460792409884"
     },
     {
       "id": "MC-003",
