@@ -94,7 +94,8 @@ async function readFeed(url,key,signal){
  const raw=await response.text();if(raw.length>64000)throw Error('SIZE');
  const value=validateStatus(JSON.parse(raw));if(!value)throw Error('INVALID');
  const expected=key==='native'?{'MC-001':'native-readiness'}:{'MC-002':'travel-redesign','MC-003':'wallet-redesign'};
- if(value.missions.length!==Object.keys(expected).length||value.missions.some(m=>expected[m.id]!==m.kind))throw Error('INCOMPLETE');
+ if(Object.entries(expected).some(([id,kind])=>!value.missions.some(m=>m.id===id&&m.kind===kind))||value.missions.some(m=>(key==='native')!==(m.kind==='native-readiness')))throw Error('INCOMPLETE');
+ if(feedCache[key]?.missions.some(old=>!value.missions.some(m=>m.id===old.id)))throw Error('MISSING_MISSION');
  if(feedCache[key]&&value.missions.some(m=>feedCache[key].missions.some(old=>old.id===m.id&&Date.parse(old.observedAt)>Date.parse(m.observedAt))))throw Error('REGRESSION');
  return value;
 }
