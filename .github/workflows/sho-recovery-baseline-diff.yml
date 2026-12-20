@@ -1,0 +1,54 @@
+name: SHO Recovery baseline regression differential
+on:
+  push:
+    branches: [feature/sho-recovery-pwa-gate]
+    paths:
+      - '.github/workflows/sho-recovery-baseline-diff.yml'
+      - 'sh9/tests/lena-premium-wave-v2.test.cjs'
+      - 'sh9/tests/sho-notification-center-v1.test.cjs'
+      - 'sh9/index.html'
+      - 'sh9/main-review/main-v9.css'
+      - 'sh9/sho-preview/sho-wiring-v2.js'
+permissions:
+  contents: read
+jobs:
+  compare:
+    if: github.repository == 'zsoltandmonika-cloud/berlet-app' && github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          path: candidate
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: f603c155b82792727fd5e787b5086e856404bc8a
+          path: baseline
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Differential tests (NOT a full green suite)
+        run: |
+          python3 - <<'PY'
+          import json, re, subprocess
+          groups = json.loads("{\"agenda\":[\"healthhub/tests/sh9-outlook-agenda.test.cjs\"],\"wave\":[\"sh9/tests/lena-premium-wave-v2.test.cjs\",\"healthhub/skins/tests/activity-lena-premium.test.cjs\",\"healthhub/tests/guardian-lena-premium-lower-v1183.test.cjs\"],\"ota\":[\"healthhub/tests/ota-pilot-promotion-v1044.test.cjs\",\"healthhub/tests/sh9-ota-indicator-v1043.test.cjs\",\"healthhub/android-bridge/tests/hh-one-ota-direct-v1044.test.cjs\",\"healthhub/tests/sh9-ota-browser-v1067.test.cjs\"],\"sleep\":[\"healthhub/sleep-fast/sleep-local-v3.test.cjs\",\"healthhub/sleep-fast/sleep-verified-render-v3.test.cjs\"],\"remote\":[\"healthhub/tests/sh9-remote-admin-v1041.test.cjs\",\"healthhub/tests/hh-one-ota-auto-stage-v01512.test.cjs\"],\"notification\":[\"sh9/tests/sho-buddy-android-foreground-v2.test.cjs\",\"sh9/tests/sho-buddy-place-alert-rules-v2.test.cjs\",\"sh9/tests/sho-buddy-place-alerts-v1.test.cjs\",\"sh9/tests/sho-notification-center-v1.test.cjs\",\"sh9/tests/sho-arrival-two-profile-v1.test.cjs\",\"sh9/tests/sho-notification-chime-v2.test.cjs\",\"sh9/tests/sho-notification-golden-routing-v4.test.cjs\",\"sh9/tests/sho-global-notification-bell-v5.test.cjs\",\"sh9/tests/sho-sport-radar-notification-bridge-v1.test.cjs\",\"sh9/tests/sho-sport-radar-feed-v1.test.cjs\"],\"wallet\":[\"sh9/tests/sho-smart-valet-v17-bkk-pass.test.cjs\",\"sh9/tests/sho-smart-valet-v16-unified-optical.test.cjs\",\"sh9/tests/sho-smart-valet-v15-health-bank.test.cjs\",\"sh9/tests/sho-smart-valet-v13-universal-pin.test.cjs\",\"sh9/tests/sho-smart-valet-v10-coupons-identity.test.cjs\"],\"activity\":[\"healthhub/activity-fast/activity-local-first-v3.test.cjs\",\"healthhub/activity-fast/active-minutes-source-v4.test.cjs\",\"healthhub/activity-profile-test/profile-isolation.test.cjs\",\"healthhub/activity-profile-test/profile-memo-v2.test.cjs\",\"healthhub/activity-profile-test/activity-one-release.test.cjs\",\"healthhub/tests/sho-priority-entry-v1016.test.cjs\",\"sh9/tests/sho-smart-valet-preview-v1.test.cjs\"]}")
+          new_failures = []
+          for name, files in groups.items():
+              results = {}
+              for checkout in ('baseline','candidate'):
+                  p = subprocess.run(['node','--test','--test-concurrency=1',*files],cwd=checkout,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,timeout=90)
+                  failures = set(re.findall(r'^not ok \d+ - (.+)$',p.stdout,re.M))
+                  if p.returncode and not failures:
+                      failures.add('HARNESS_ERROR: '+str(p.returncode))
+                  results[checkout]=failures
+                  print(name,checkout,'exit',p.returncode,'failures',len(failures),flush=True)
+                  for failure in sorted(failures):
+                      print('  ',failure,flush=True)
+              extra = results['candidate']-results['baseline']
+              new_failures.extend((name,x) for x in sorted(extra))
+          print('New regression labels:',new_failures,flush=True)
+          print('Existing baseline failures remain failures; this comparison does not certify complete SHO QA.',flush=True)
+          assert not new_failures,new_failures
+          PY
