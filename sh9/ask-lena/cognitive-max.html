@@ -1039,6 +1039,22 @@ function normalizeMedia(row){
  const image=publicPreviewURL(row?.image),source=publicPreviewURL(row?.source);
  return image&&source?{...row,image,source,label:String(row.label||new URL(source).hostname)}:null;
 }
+function mergeVisualMedia(finalMedia,earlyMedia,allowed,normalize){
+  if(!allowed)return [];
+  const rows=new Map();
+  for(const raw of [...(earlyMedia??[]),...(Array.isArray(finalMedia)?finalMedia:[])]){
+    const row=normalize(raw);
+    if(row&&!rows.has(row.image)&&rows.size<24)rows.set(row.image,row);
+  }
+  return [...rows.values()];
+}
+function nextImageURL(row,attempted,safeURL){
+  for(const value of [row.image,row.original]){
+    const url=safeURL(value);
+    if(url&&!attempted.has(url)){attempted.add(url);return url;}
+  }
+  return null;
+}
 function makeReplyFigure(d,subject,host){
  const imageStarted=performance.now(),traceRun=activeSearch?.traceRun||lastTraceRun;
  const figure=replyNode('figure'),image=replyNode('img'),caption=replyNode('figcaption');
@@ -1050,8 +1066,9 @@ function makeReplyFigure(d,subject,host){
  if(d.license){const lic=publicPreviewURL(d.lic);if(lic){const a=replyNode('a',d.license);a.href=lic;a.target='_blank';a.rel='noopener noreferrer';caption.append(document.createTextNode(' · '),a)}else caption.append(document.createTextNode(' · '+d.license))}
  figure.append(image,caption);
  image.onload=()=>traceClient(traceRun,'image_loaded',{duration:Math.round(performance.now()-imageStarted)});
- image.onerror=()=>{traceClient(traceRun,'image_error',{duration:Math.round(performance.now()-imageStarted)});if(figure.isConnected){image.remove();caption.append(document.createTextNode(' · Az előnézet nem tölthető be.'))}};
- image.src=d.image;return figure;
+ const attempted=new Set();
+ image.onerror=()=>{traceClient(traceRun,'image_error',{duration:Math.round(performance.now()-imageStarted)});if(!figure.isConnected)return;const next=nextImageURL(d,attempted,publicPreviewURL);if(next){image.src=next;return}image.remove();caption.append(document.createTextNode(' · Az előnézet nem tölthető be.'))};
+ const first=nextImageURL(d,attempted,publicPreviewURL);if(first)image.src=first;return figure;
 }
 function bestNative(subject){
  const words=normalizeTopic(subject).split(/\s+/).filter(w=>w.length>=3);
@@ -1064,6 +1081,7 @@ async function findReplyPhoto(subject,signal){
  if(signal.aborted)return null;
  const ctrl=new AbortController(),abort=()=>ctrl.abort();signal.addEventListener('abort',abort,{once:true});
  if(signal.aborted)ctrl.abort();
+ const deadline=setTimeout(abort,6500);
  const opt={signal:ctrl.signal,credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'};
  const google=async()=>{
   const r=await request('/image',{signal:ctrl.signal,method:'POST',body:JSON.stringify({subject})}),d=await r.json();
@@ -1080,7 +1098,7 @@ async function findReplyPhoto(subject,signal){
   if(signal.aborted)return null;
   if(photoCache.size>=128)photoCache.delete(photoCache.keys().next().value);photoCache.set(key,result);return result;
  }catch{return null}
- finally{ctrl.abort();signal.removeEventListener('abort',abort)}
+ finally{clearTimeout(deadline);ctrl.abort();signal.removeEventListener('abort',abort)}
 }
 function replyPhoto(host,kind,subject,question,topic){
  const policy=photoPolicy(kind,subject,question,topic);
@@ -1486,6 +1504,7 @@ async function receiveAsk(r,search,question){
  if(!r.headers.get('content-type')?.includes('text/event-stream'))return r.json();
  if(!r.body)throw Error('Nem érkezett válaszfolyam.');
  const reader=r.body.getReader(),decoder=new TextDecoder();
+ const publicPreviewAllowed=!privatePhotoQuestion(question);
  let buffer='',final=null;
  try{
   while(final===null){
@@ -1498,8 +1517,8 @@ async function receiveAsk(r,search,question){
     if(event.type==='trace')traceServer(search.traceRun,event);
     if(event.type==='progress')renderWorkProgress(search,event);
     if(event.type==='activity'&&event.phase==='web'){$('workPhase').textContent='MAX · '+event.count+' webkeresés';$('workPercent').textContent='';}
-    if(event.type==='evidence'&&Array.isArray(event.rows)){search.earlyEvidence??=new Map();for(const row of event.rows){const url=publicPreviewURL(row?.url);if(url&&!search.earlyEvidence.has(url))search.earlyEvidence.set(url,{url,title:String(row.title||new URL(url).hostname),snippet:String(row.snippet||'')})}if(search.earlyEvidence.size){if(!search.traceRun.firstEvidence){search.traceRun.firstEvidence=true;traceClient(search.traceRun,'first_evidence',{count:search.earlyEvidence.size})}showStreamPreview(search,question,search.preview?.content.textContent||'')}}
-    if(event.type==='media'&&Array.isArray(event.media)){search.earlyMedia??=new Map();for(const x of event.media){const m=normalizeMedia(x);if(m)search.earlyMedia.set(m.image,m)}showStreamPreview(search,question,search.preview?.content.textContent||'');}
+    if(publicPreviewAllowed&&event.type==='evidence'&&Array.isArray(event.rows)){search.earlyEvidence??=new Map();for(const row of event.rows){const url=publicPreviewURL(row?.url);if(url&&!search.earlyEvidence.has(url))search.earlyEvidence.set(url,{url,title:String(row.title||new URL(url).hostname),snippet:String(row.snippet||'')})}if(search.earlyEvidence.size){if(!search.traceRun.firstEvidence){search.traceRun.firstEvidence=true;traceClient(search.traceRun,'first_evidence',{count:search.earlyEvidence.size})}showStreamPreview(search,question,search.preview?.content.textContent||'')}}
+    if(publicPreviewAllowed&&event.type==='media'&&Array.isArray(event.media)){search.earlyMedia??=new Map();for(const x of event.media){const m=normalizeMedia(x);if(m)search.earlyMedia.set(m.image,m)}showStreamPreview(search,question,search.preview?.content.textContent||'');}
     if(event.type==='preview'&&typeof event.text==='string'){if(!search.traceRun.firstText&&event.text.trim()){search.traceRun.firstText=true;traceClient(search.traceRun,'first_preview')}showStreamPreview(search,question,event.text)}
     if(event.type==='final'&&event.data&&typeof event.data==='object'){traceClient(search.traceRun,'final_received');final=event.data;break}
    }
@@ -1578,7 +1597,7 @@ form.onsubmit=async e=>{
  const responseTopic=(intro||plan)?d.topic:(d.engine==='Cognitive MAX'?d.topic:(directTopic||(['accounting','justice'].includes(selectedTopic)?selectedTopic:d.topic)))||'luxury';
  if(!intro&&typeof d.answer==='string'&&d.answer.trim())rememberRecall(q,!!plan);
  turns.push({intro,plan,question:q,answer:d.answer,topic:responseTopic});show(responseTopic);
- $('currentQuestion').textContent=q;$('latest').hidden=$('clear').hidden=false;const host=$('replyBody');host.classList.toggle('intro-response',!!intro);if(intro){cancelReplyPhoto();renderIntroduction(host)}else {renderRichReply(host,cleanReplyText(d.answer,true),plan||d.privateMode?'':q,responseTopic,d.media);sectionedReply(host,d.productOffers,d.productSubject)}renderLilliStamp(d);renderGoogleUsage(d.googleResearch);if(intro)$('answerSources').hidden=true;$('latest').scrollTop=0;
+ $('currentQuestion').textContent=q;$('latest').hidden=$('clear').hidden=false;const host=$('replyBody');host.classList.toggle('intro-response',!!intro);if(intro){cancelReplyPhoto();renderIntroduction(host)}else {renderRichReply(host,cleanReplyText(d.answer,true),plan||d.privateMode?'':q,responseTopic,mergeVisualMedia(d.media,search.earlyMedia?.values(),!plan&&!d.privateMode&&!privatePhotoQuestion(q),normalizeMedia));sectionedReply(host,d.productOffers,d.productSubject)}renderLilliStamp(d);renderGoogleUsage(d.googleResearch);if(intro)$('answerSources').hidden=true;$('latest').scrollTop=0;
  traceClient(search.traceRun,'render_done');$('speak').hidden=!window.speechSynthesis;draft.value='';refresh();showReply();recordSearchElapsed(search,!intro);if(d.answer&&d.validation!=='partial')renderWorkProgress(search,{phase:'complete'});answerCue();msg(edited?'Az átadást korábban szerkesztetted. A friss választ kézzel adhatod hozzá.':'');
  }catch(err){traceClient(search.traceRun,'interrupted');if(activeSearch===search)msg((err.message||'Nem sikerült a keresés.')+' A kérdésed megmaradt.')}
  finally{finishSearch(search)}
