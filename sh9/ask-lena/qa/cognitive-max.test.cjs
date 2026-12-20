@@ -71,3 +71,55 @@ test('parallel fallback and dedup code remain present',()=>{
  assert.match(html,/search\.preview\.rendered/);
  assert.match(html,/first_evidence/);
 });
+
+
+// Actual isolated V15 client, not the legacy production-page fixture.
+const pilotHtml=fs.readFileSync(path.join(__dirname,'../hybrid-v15-test.html'),'utf8');
+function pilotHarness(){
+ const h=harness();
+ const section=(start,end)=>{
+  const a=pilotHtml.indexOf(start),b=pilotHtml.indexOf(end,a+start.length);
+  assert.ok(a>=0&&b>a,'missing pilot function: '+start);return pilotHtml.slice(a,b);
+ };
+ h.ctx.window={addEventListener(){}};
+ h.ctx.setTimeout=setTimeout;h.ctx.clearTimeout=clearTimeout;
+ vm.runInContext(section('function publicPreviewURL(','function selectPhoto(')+section('function normalizeMedia(','function makeReplyFigure(')+section('function streamFrames(','function showStreamPreview(')+section('let lateMediaOwner=null;','function formatSearchElapsed('),h.ctx);
+ return h;
+}
+function tailFixture(first){
+ const bytes=s=>new TextEncoder().encode(s);let release,reads=0,cancelled=false,released=false;
+ const pending=new Promise(resolve=>{release=resolve});
+ const response={status:200,headers:{get:()=> 'text/event-stream'},body:{getReader:()=>({
+  read:()=>{reads++;return reads===1?Promise.resolve({value:bytes(first),done:false}):reads===2?pending:Promise.resolve({done:true})},
+  cancel:()=>{cancelled=true;release({done:true});return Promise.resolve()},
+  releaseLock:()=>{released=true}
+ })}};
+ return {response,release:s=>release({value:bytes(s),done:false}),state:()=>({reads,cancelled,released})};
+}
+test('isolated progressive client scripts parse',()=>{
+ for(const m of pilotHtml.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi))if(m[1].trim())new vm.Script(m[1]);
+ assert.match(pilotHtml,/mediaStream:'progressive-v1'/);
+});
+test('V15 final returns before tail and preserves same-chunk/delayed safe media',{timeout:2000},async()=>{
+ const h=pilotHarness(),a={...image,image:'https://example.com/a.png'},b={...image,image:'https://example.com/b.png'};
+ const fixture=tailFixture(frame({type:'final',data:{answer:'OK',mediaPending:true,media:[image]}})+frame({type:'media',media:[image,a]}));
+ const result=await h.ctx.receiveAsk(fixture.response,h.search,'Public QA');
+ assert.equal(result.answer,'OK');assert.equal(fixture.state().cancelled,false);
+ fixture.release(frame({type:'media',media:[a,b,{...image,image:'https://127.0.0.1/unsafe'}]}));
+ const rows=await h.search.lateMediaPromise;
+ assert.deepEqual(Array.from(rows,r=>r.image),[a.image,b.image]);assert.equal(fixture.state().released,true);
+});
+test('V15 stale tail is cancelled and cannot return media',{timeout:2000},async()=>{
+ const h=pilotHarness(),fixture=tailFixture(frame({type:'final',data:{answer:'OK',mediaPending:true}})+frame({type:'media',media:[image]}));
+ await h.ctx.receiveAsk(fixture.response,h.search,'Public QA');h.ctx.cancelLateMedia();
+ assert.equal((await h.search.lateMediaPromise).length,0);
+ assert.equal(fixture.state().cancelled,true);assert.equal(fixture.state().released,true);
+});
+test('V15 legacy and private responses close immediately without a media tail',{timeout:2000},async()=>{
+ for(const data of [{answer:'Legacy'},{answer:'Private',mediaPending:true,privateMode:true}]){
+  const h=pilotHarness(),fixture=tailFixture(frame({type:'final',data}));
+  const result=await h.ctx.receiveAsk(fixture.response,h.search,'QA');
+  assert.equal(result.answer,data.answer);assert.equal(h.search.lateMediaPromise,undefined);
+  assert.equal(fixture.state().cancelled,true);assert.equal(fixture.state().released,true);
+ }
+});
