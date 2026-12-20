@@ -36,7 +36,7 @@ test('transport requests owner-filtered INSERT and removes channel on stop',()=>
  callback({new:row(1)});assert.equal(seen.length,1);unsubscribe();assert.equal(removed,true);
 });
 
-import {combineMissionSnapshots} from './worker-status.mjs';
+import {combineMissionSnapshots} from './worker-status.mjs?v=20261220-7';
 import {connectRealtimeDashboard} from './realtime-dashboard.mjs';
 test('dashboard prefers newer realtime, never regresses a public snapshot, and falls back on disconnect',()=>{
  const old=row(1).snapshot;
