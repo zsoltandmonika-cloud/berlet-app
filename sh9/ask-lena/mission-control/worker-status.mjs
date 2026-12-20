@@ -17,6 +17,7 @@ const dict={
  'qa-unavailable':['QA nem elérhető','QA unavailable'],
  'design-updated':['Design bizonyíték frissítve','Design evidence updated'],
  'mission-select':['Küldetés kiválasztása','Select mission'],
+ 'no-active':['Nincs megjeleníthető küldetés','No missions to display'],
  title:['Native Bridge · élesítési felkészítés','Native Bridge · production readiness'],
  queued:['Következő futásra vár','Awaiting next run'],running:['Futás megfigyelve','Run observed'],blocked:['Elakadt','Blocked'],completed:['Befejezve','Completed'],stopped:['Leállítva','Stopped'],
  pass:['Sikeres','Passed'],fail:['Sikertelen','Failed'],pending:['Hátravan','Pending'],
@@ -68,7 +69,27 @@ const symbol={pass:'✓',fail:'✗',pending:'○',blocked:'⚠'};
 let current=null,connection='loading',seq=0,controller=null,selected=null;
 const feedState={native:'loading',design:'loading'}, feedCache={native:null,design:null};
 const missionTitle=m=>m.id+' · '+tr(m.kind==='native-readiness'?'title':m.kind);
+function renderMissionList(id,activeOnly){
+ const list=$(id);if(!list)return;
+ const focused=document.activeElement?.dataset?.missionId;
+ list.replaceChildren();
+ const missions=(current?.missions??[]).filter(x=>!activeOnly||!['completed','stopped'].includes(x.state));
+ for(const x of missions){
+  const b=document.createElement('button');b.type='button';b.className='back';b.dataset.missionId=x.id;
+  b.style.width='100%';b.style.textAlign='left';b.style.marginTop='8px';b.style.whiteSpace='normal';
+  b.setAttribute('aria-pressed',String(x.id===(selected??current?.missions[0]?.id)));
+  b.textContent=missionTitle(x)+' · '+tr(x.state)+' · '+statusModel(x).percent+'% · '+lap(x.elapsedMs)+(feedState[x.kind==='native-readiness'?'native':'design']!=='online'||Date.now()-Date.parse(x.observedAt)>7200000?' · '+tr('stale'):'');
+  b.addEventListener('click',()=>{selected=x.id;render();if(id==='mc-project-list'){document.querySelector('.global-nav [data-view="home"]')?.click();$('mc-mission-name')?.scrollIntoView({block:'nearest'})}else{list.querySelector('[aria-pressed="true"]')?.focus()}});
+  list.append(b);
+  if(focused===x.id) b.focus({preventScroll:true});
+ }
+ if(!missions.length||Object.values(feedState).includes('offline')){
+  const note=document.createElement('p');note.className='empty-note';note.textContent=tr(connection==='loading'?'loading':Object.values(feedState).includes('offline')?'offline':'no-active');list.append(note);
+ }
+}
 function render(){
+ renderMissionList('mc-status-list',true);
+ renderMissionList('mc-project-list',false);
  const m=current?.missions.find(x=>x.id===selected)??current?.missions[0];
  const design=m&&m.kind!=='native-readiness';
  const stale=m&&(feedState[design?'design':'native']!=='online'||Date.now()-Date.parse(m.observedAt)>7200000);
@@ -86,7 +107,7 @@ function render(){
  const events=m.events.map(e=>date(e.at)+' · '+tr(e.code));rows('mc-events',events.slice(-8).reverse());rows('mc-timeline',events);rows('mc-status-log',events);
  rows('mc-status-blockers',m.blockers.map(x=>'⚠ '+tr(x)));
  rows('mc-status-tests',(design?designChecks:checks).map(k=>symbol[m.checks[k]]+' '+tr(k)+' · '+tr(m.checks[k])+(k==='pwa'&&m.pwaFailures?' · '+m.pwaFailures+' '+tr('failures'):'')));
- const list=$('mc-status-list');if(list){list.replaceChildren();for(const x of current.missions){const b=document.createElement('button');b.type='button';b.className='back';b.style.width='100%';b.style.textAlign='left';b.style.marginTop='8px';b.setAttribute('aria-pressed',String(x.id===m.id));b.textContent=missionTitle(x)+' · '+tr(x.state)+' · '+statusModel(x).percent+'% · '+lap(x.elapsedMs)+(feedState[x.kind==='native-readiness'?'native':'design']!=='online'||Date.now()-Date.parse(x.observedAt)>7200000?' · '+tr('stale'):'');b.addEventListener('click',()=>{selected=x.id;render();list.querySelector('[aria-pressed="true"]')?.focus()});list.append(b)}if(feedState.design==='offline'){const note=document.createElement('p');note.className='empty-note';note.textContent=tr('travel-redesign')+' / '+tr('wallet-redesign')+' · '+tr('offline');list.append(note)}}
+
 }
 async function readFeed(url,key,signal){
  const response=await fetch(url+'?t='+Date.now(),{credentials:'omit',cache:'no-store',redirect:'error',signal});
