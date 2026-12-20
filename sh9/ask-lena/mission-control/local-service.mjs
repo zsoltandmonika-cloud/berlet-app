@@ -14,7 +14,7 @@ import {createAccessRequest,revokeRequest} from './access-policy.mjs';
 import {createMissionRunner,recoverInterrupted,measuredIntervals} from './mission-runner.mjs';
 import {createLocalReplyManager,recoverReplies} from './local-chat-reply.mjs';
 const id=x=>typeof x==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(x);
-const copy=x=>JSON.parse(JSON.stringify(x));
+const copy=x=>x===undefined?undefined:JSON.parse(JSON.stringify(x));
 const fail=(status,message)=>Object.assign(Error(message),{status});
 const requireValue=(ok,message='INVALID_REQUEST')=>{if(!ok)throw fail(400,message)};
 const empty=()=>({version:1,projects:{},missions:{}});
