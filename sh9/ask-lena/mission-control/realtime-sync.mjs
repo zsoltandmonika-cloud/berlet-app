@@ -1,7 +1,7 @@
 // R3a candidate: a validated full snapshot at each durable revision.
 // No browser tokens or SDK initialization here. Caller must supply a verified
 // existing authenticated client and separately authorized MC owner identity.
-import {validateStatus} from './worker-status.mjs';
+import {validateStatus} from './worker-status.mjs?v=20261220-7';
 const uuid=x=>typeof x==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x);
 const kinds=new Set(['worker-start','worker-end','commit','qa-queued','qa-running','qa-pass','qa-fail','deploy-queued','deployed','production-verified','blocked','waiting','snapshot']);
 export function validateRealtimeRow(row,ownerId,ids){
