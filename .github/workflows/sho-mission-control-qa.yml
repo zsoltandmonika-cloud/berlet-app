@@ -71,3 +71,6 @@ jobs:
 
           docker exec -i "$PG_CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d mission_control_test < mission-chat-ledger.sql
           docker exec -i "$PG_CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d mission_control_test < mission-chat-ledger.test.sql
+
+          docker exec -i "$PG_CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d mission_control_test < mission-chat-readiness.sql
+          docker exec -i "$PG_CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d mission_control_test < mission-chat-readiness.test.sql
