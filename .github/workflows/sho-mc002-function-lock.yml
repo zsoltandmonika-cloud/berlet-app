@@ -1,0 +1,24 @@
+name: MC-002 Travel function lock
+on:
+  push:
+    branches: [feature/sho-mc002-travel-redesign]
+    paths:
+      - 'sh9/smart-travel/**'
+      - '.github/workflows/sho-mc002-function-lock.yml'
+permissions:
+  contents: read
+concurrency:
+  group: mc002-function-lock
+  cancel-in-progress: true
+jobs:
+  function-lock:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test sh9/smart-travel/qa/functional-lock.test.mjs
