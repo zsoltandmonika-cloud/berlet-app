@@ -65,3 +65,6 @@ jobs:
           docker exec -i "$PG_CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d mission_control_test < cloud-store.sql
           docker exec -i "$PG_CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d mission_control_test < cloud-store.test.sql
           node --test cloud-dashboard.postgres.test.mjs
+          docker exec "$PG_CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d mission_control_test -c "CREATE SCHEMA auth; CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS \$\$ SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid \$\$; GRANT USAGE ON SCHEMA auth TO authenticated; CREATE PUBLICATION supabase_realtime;"
+          docker exec -i "$PG_CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d mission_control_test < realtime-ledger.sql
+          docker exec -i "$PG_CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d mission_control_test < realtime-ledger.test.sql
