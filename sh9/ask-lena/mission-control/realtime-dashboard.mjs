@@ -2,7 +2,7 @@
 // Host must supply an authenticated SDK instance and an independently approved cost gate.
 // RLS remains authoritative for all data access.
 import {createRealtimeSync,createSupabaseRealtimeTransport} from './realtime-sync.mjs';
-import {createRealtimeDashboardSink} from './worker-status.mjs?v=20261221-reset1';
+import {createRealtimeDashboardSink} from './worker-status.mjs?v=20261220-7';
 export async function connectRealtimeDashboard({client,ownerId,costGate,makeSink=createRealtimeDashboardSink,createTransport=createSupabaseRealtimeTransport}={}){
  if(typeof costGate!=='function'||await costGate()!==true)throw Error('COST_GATE_CLOSED');
  if(typeof client?.auth?.getUser!=='function'||typeof client?.auth?.onAuthStateChange!=='function')throw Error('AUTH_CLIENT_REQUIRED');
