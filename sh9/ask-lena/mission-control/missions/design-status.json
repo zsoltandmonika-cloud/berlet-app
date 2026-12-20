@@ -5,7 +5,7 @@
       "id": "MC-002",
       "kind": "travel-redesign",
       "state": "queued",
-      "observedAt": "2026-12-20T05:44:14Z",
+      "observedAt": "2026-12-20T06:19:47Z",
       "milestones": [
         "pending",
         "pending",
@@ -28,6 +28,10 @@
         {
           "at": "2026-12-20T05:44:14Z",
           "code": "registered"
+        },
+        {
+          "at": "2026-12-20T06:19:47Z",
+          "code": "design-updated"
         }
       ],
       "blockers": [],
@@ -37,13 +41,13 @@
       "testingMs": null,
       "waitingMs": null,
       "developmentMs": null,
-      "evidence": "b5289d5ff5c57975ed906f8c1c43960d2b544172"
+      "evidence": "a8737f18ad5b8cf109a5333ed799fb9a723af3d5"
     },
     {
       "id": "MC-003",
       "kind": "wallet-redesign",
       "state": "queued",
-      "observedAt": "2026-12-20T05:44:15Z",
+      "observedAt": "2026-12-20T06:19:49Z",
       "milestones": [
         "pending",
         "pending",
@@ -66,6 +70,10 @@
         {
           "at": "2026-12-20T05:44:15Z",
           "code": "registered"
+        },
+        {
+          "at": "2026-12-20T06:19:49Z",
+          "code": "design-updated"
         }
       ],
       "blockers": [],
@@ -75,7 +83,7 @@
       "testingMs": null,
       "waitingMs": null,
       "developmentMs": null,
-      "evidence": "2498bbdbd08b33df06bc21b61cd0be201040bc4d"
+      "evidence": "f782de35cb70c22683228973d9320183a36e7323"
     }
   ]
 }
