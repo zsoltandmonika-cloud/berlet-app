@@ -7,8 +7,21 @@ import { isIP } from 'node:net';
 import { availableParallelism } from 'node:os';
 
 const jobs = new Map(), queue = [];
-let richVisual=false;
-export function configureAdaptiveMedia(rich){richVisual=!!rich}
+let richVisual=false,visualOff=false,liveImageSink=null;
+export function configureAdaptiveMedia(intent,sink=null){richVisual=intent===true||intent==='rich';visualOff=intent==='off';liveImageSink=typeof sink==='function'?sink:null}
+export function selectAdaptiveImages(images,rich=richVisual){
+ if(!images?.length)return [];
+ const top=images[0].score||0,seen=new Set(),labels=new Set();
+ return images.filter((x,i)=>{
+  const label=String(x.label||'').trim().toLowerCase();
+  const key=x.data||x.url;
+  if(!key||seen.has(key))return false;
+  const generic=!label||/^(?:page metadata|structured image)$/.test(label);
+  const selected=i===0||(rich?x.score>=Math.max(20,top*.55):!generic&&!labels.has(label)&&x.score>=Math.max(45,top*.90));
+  if(!selected)return false;
+  seen.add(key);if(label)labels.add(label);return true;
+ });
+}
 const cpu=Math.max(2,availableParallelism());
 export function sourceConcurrency(pending,cores=cpu){return Math.min(Math.max(4,Math.min(12,cores)),Math.max(4,Math.ceil(Math.sqrt(Math.max(0,pending)))*2))}
 const adaptiveConcurrency=()=>sourceConcurrency(active+queue.length);
@@ -154,15 +167,21 @@ async function scan(source){
  const p=await read(source.url,'page');
  const images=candidates(p.body.toString('utf8'),p.url,source.title);
  console.log('MEDIA_CANDIDATES:',source.title,images.length,((performance.now()-t)/1000).toFixed(3));
- const settled=await Promise.allSettled(images.slice(0,candidateBudget(images)).map(i=>withImageSlot(async()=>{
+ const targets=images.slice(0,candidateBudget(images));
+ const selectedURLs=new Set(selectAdaptiveImages(targets).map(x=>x.url));
+ const settled=await Promise.allSettled(targets.map(i=>withImageSlot(async()=>{
  const r=await read(i.url,'image');
  if(firstImage===null){
  firstImage=elapsed();
  console.log('FIRST_IMAGE_SECONDS:',firstImage);
  }
- return {...i,data:`data:${r.type};base64,${r.body.toString('base64')}`};
+ const result={...i,data:`data:${r.type};base64,${r.body.toString('base64')}`};
+ if(selectedURLs.has(i.url))try{liveImageSink?.({...source,images:[result]})}catch{}
+ return result;
  })));
- return {...source,images:settled.filter(x=>x.status==='fulfilled').map(x=>x.value)};
+ const available=settled.filter(x=>x.status==='fulfilled').map(x=>x.value);
+ const selected=available.filter(x=>selectedURLs.has(x.url));
+ return {...source,images:selected.length?selected:selectAdaptiveImages(available)};
  }catch(e){
  console.log('MEDIA_SKIP:',source.title,e.message);
  return {...source,images:[]};
@@ -236,7 +255,7 @@ function launch(s,priority=false){
 }
 
 export function addSource(raw,title){
- if(!started)return;
+ if(!started||visualOff)return;
  const s=remember(raw,title);
  if(!s)return;
  cited.set(s.url,s);
@@ -273,6 +292,7 @@ function visit(o){
 }
 
 export function onEvent(e){
+ if(visualOff)return;
  if(['response.output_text.annotation.added',
      'response.output_item.done',
      'response.completed'].includes(e?.type))
@@ -296,6 +316,7 @@ export function matchScore(a,b){
  return [...x].filter(t=>y.has(t)).length;
 }
 export async function finish(text){
+ if(visualOff)return false;
  const textAt=elapsed();
 
  for(const line of text.split('\n')){
@@ -329,16 +350,13 @@ export async function finish(text){
    .filter(x=>x.score>=2)
    .sort((a,b)=>b.score-a.score);
 
-  for(const {s} of options.slice(0,alternativeBudget(options))){
-   if(used.has(s.url))continue;
-   used.add(s.url);
-
-   console.log('MEDIA_ALTERNATIVE:',ref.title,'=>',s.title);
-
-   const alt=await launch(s,true);
-
-   if(alt.images.length)
-    return {...alt,title:ref.title+' | Alternative: '+s.title};
+  const alternates=options.filter(x=>!used.has(x.s.url)).slice(0,alternativeBudget(options));
+  for(let n=0;n<alternates.length;n+=2){
+   const wave=alternates.slice(n,n+2).filter(x=>!used.has(x.s.url));
+   for(const {s} of wave)used.add(s.url);
+   const attempts=await Promise.all(wave.map(({s})=>launch(s,true)));
+   const alt=attempts.find(x=>x.images.length);
+   if(alt)return {...alt,title:ref.title+' | Alternative: '+alt.title};
   }
 
   return {...r,title:ref.title};
