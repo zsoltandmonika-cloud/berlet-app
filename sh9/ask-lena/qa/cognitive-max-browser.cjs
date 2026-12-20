@@ -26,8 +26,16 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
    const realFetch=window.fetch;
    const fixture={url:'https://example.com/product',title:'QA korai találat',snippet:'QA forrás, nem élő állítás.'};
    const image={image:'https://example.com/photo.png',source:'https://example.com/product',label:'QA kép'};
-   window.__qa={asks:0,cancelled:0,reports:[],negotiated:0,lateSent:0,imageCalls:0};
+   window.__qa={asks:0,cancelled:0,reports:[],negotiated:0,lateSent:0,imageCalls:0,commonsCalls:0};
    window.fetch=async (url,options={})=>{
+    if(String(url).startsWith('https://commons.wikimedia.org/w/api.php?')){
+     window.__qa.commonsCalls++;
+     const query=new URL(url).searchParams.get('gsrsearch');
+     window.__qa.lastCommonsSubject=query;
+     const pages=Array.from({length:10},(_,i)=>({title:'File:Edmonton landmark '+i+'.jpg',imageinfo:[{thumburl:'https://example.com/edmonton-'+i+'.jpg',descriptionurl:'https://commons.wikimedia.org/wiki/File:Edmonton_'+i+'.jpg',mime:'image/jpeg'}]}));
+     pages.push(pages[0],{title:'File:Edmonton unsafe.jpg',imageinfo:[{thumburl:'https://127.0.0.1/unsafe.jpg',descriptionurl:'https://example.com/source',mime:'image/jpeg'}]});
+     return Response.json({query:{pages}});
+    }
     if(!String(url).includes('/functions/v1/'))return realFetch(url,options);
     const data=JSON.parse(options.body||'{}');
     if(data.action==='init'||data.action==='status')return Response.json({ready:true,spent:0,pics:{}});
@@ -90,7 +98,27 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
   assert.deepEqual(errors,[],'uncaught page errors');
   const extraImageRequests=await page.evaluate(()=>window.__qa.imageCalls);
   if(pilot)assert.equal(extraImageRequests,0,'no duplicate image requests in progressive fixture');
-  results.push({variant,view:view.name,earlyEvidence:true,final:true,cancel:true,lateMedia:pilot,extraImageRequests,paidCalls:0});
+  let galleryCount=0,commonsCalls=0;
+  if(pilot){
+   // The actual renderer, no model marker and no native images.
+   await page.evaluate(()=>renderRichReply(document.getElementById('replyBody'),'## Edmonton\n\nAlberta fővárosa.','Mit tudsz edmontonról ?','',[]));
+   await page.locator('#replyBody .visual-first-gallery img').nth(9).waitFor({state:'visible',timeout:5000});
+   galleryCount=await page.locator('#replyBody .visual-first-gallery img').count();
+   assert.equal(galleryCount,10);
+   assert.equal(await page.evaluate(()=>window.__qa.lastCommonsSubject),'Edmonton Alberta');
+   assert.equal(await page.locator('#replyBody img[src*="127.0.0.1"]').count(),0);
+   assert.equal(await page.evaluate(()=>getComputedStyle(document.querySelector('.visual-first-gallery')).gridTemplateColumns.split(' ').length),view.name==='mobile'?2:3);
+   commonsCalls=await page.evaluate(()=>window.__qa.commonsCalls);
+   assert.equal(commonsCalls,1);
+   await page.evaluate(()=>renderRichReply(document.getElementById('replyBody'),'## Saját lakás\n\n[[photo-search:Edmonton apartment]]','Hol volt a saját edmontoni apartmanom?','',[]));
+   await page.waitForTimeout(100);
+   assert.equal(await page.locator('#replyBody img, #replyBody .visual-first-gallery, #replyBody .reply-photo-pending').count(),0);
+   assert.equal(await page.evaluate(()=>window.__qa.commonsCalls),commonsCalls);
+   assert.equal(await page.evaluate(()=>window.__qa.imageCalls),0);
+   assert.equal(await page.evaluate(()=>visualCitySubject('Mit tudsz Zsolt edmontoni lakásáról?')),null);
+   assert.equal(await page.evaluate(()=>visualCitySubject('Mit tudsz Torontóról?')),'Toronto Ontario');
+  }
+  results.push({variant,view:view.name,earlyEvidence:true,final:true,cancel:true,lateMedia:pilot,extraImageRequests,visualFirstGallery:galleryCount,commonsCalls,paidCalls:0});
   await context.close();
  }
  console.log(JSON.stringify({ok:true,results},null,2));
