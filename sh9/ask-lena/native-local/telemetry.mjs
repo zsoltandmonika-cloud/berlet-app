@@ -13,7 +13,7 @@ export function cleanMetrics(raw){
  const status=['completed','failed','cancelled'].includes(r.status)?r.status:'failed';
  const error=['TIMEOUT','PLAN_NOT_CONNECTED','SOL_NOT_AVAILABLE','MODEL_NOT_AVAILABLE','LOCAL_NATIVE_ERROR','CHILD_ERROR','CHILD_EXIT','IPC_ERROR','CANCELLED'].includes(r.error)?r.error:null;
  const mode=['sol','astra','reverse'].includes(r.mode)?r.mode:'sol';
- const result={schema:1,at:new Date().toISOString(),engine:'native-local',mode,model:mode==='sol'?'gpt-6.2-sol':'gpt-6.3-astra',mediaVersion:'v0.15',revision:typeof r.revision==='string'&&/^[a-f0-9]{7,40}$/.test(r.revision)?r.revision:null,status,error};
+ const result={schema:1,at:new Date().toISOString(),engine:'native-local',mode,model:mode==='sol'?'gpt-6.2-sol':'gpt-6.3-astra',mediaVersion:r.mediaVersion==='v0.16'?'v0.16':'v0.15',revision:typeof r.revision==='string'&&/^[a-f0-9]{7,40}$/.test(r.revision)?r.revision:null,status,error};
  for(const k of ['authSeconds','modelCheckSeconds','apiCreated','firstText','firstSource','textSeconds','richSeconds','bridgeTotal','firstPreview','browserTotal','mediaTail','compilerSeconds'])result[k]=number(r[k]);
  for(const k of ['webCalls','sourceCount','images','chunks'])result[k]=integer(r[k]);
  result.searchTimes=Array.isArray(r.searchTimes)?r.searchTimes.slice(0,200).map(x=>({at:number(x?.at),duration:number(x?.duration)})):[];
