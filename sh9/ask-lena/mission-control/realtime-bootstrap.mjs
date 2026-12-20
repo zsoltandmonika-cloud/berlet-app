@@ -58,11 +58,16 @@ if(typeof document!=='undefined'&&document.querySelector('meta[name="sho-mc-real
    const result=await activateRealtime({gate,readAccess,
     verifyUser:async token=>{
      const r=await fetch(BASE+'/auth/v1/user',{headers:{apikey:config.publishableKey,Authorization:'Bearer '+token},cache:'no-store',redirect:'error'});
-     return r.ok?await r.json():null;
+     if(!r.ok)return null;
+     const user=await r.json();if(!user?.id||user.is_anonymous===true)return null;
+     const allowed=await fetch(BASE+'/rest/v1/sho_mc_realtime_events?select=mission_id&limit=1',{headers:{apikey:config.publishableKey,Authorization:'Bearer '+token},cache:'no-store',redirect:'error'});
+     if(!allowed.ok)return null;const rows=await allowed.json();
+     return Array.isArray(rows)&&rows.length>0?user:null;
     },
     createSDK:async token=>{
      const lib=await loadSDK();
-     return lib.createClient(BASE,config.publishableKey,{accessToken:async()=>{if(readAccess()?.token!==token)throw Error('SESSION_CHANGED');return token},auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+     const sdk=lib.createClient(BASE,config.publishableKey,{accessToken:async()=>{if(readAccess()?.token!==token)throw Error('SESSION_CHANGED');return token},auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+     await sdk.realtime.setAuth(token);return sdk;
     }
    });
    if(result.status==='connected-candidate'){
@@ -78,6 +83,6 @@ if(typeof document!=='undefined'&&document.querySelector('meta[name="sho-mc-real
  window.addEventListener('storage',reconcile);
  window.addEventListener('healthhub:central-auth-changed',reconcile);
  document.addEventListener('visibilitychange',reconcile);
- setInterval(()=>{if(active&&!active.check())stop()},15000);
+ setInterval(()=>{if(active&&!active.check()){stop();void start()}},15000);
  void start();
 }
