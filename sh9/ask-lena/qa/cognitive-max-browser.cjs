@@ -19,22 +19,24 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
    if(url===base)return route.fulfill({contentType:'text/html; charset=utf-8',body:html});
    if(url.includes('/central-vault/config.js'))return route.fulfill({contentType:'application/javascript',body:"window.HH_CENTRAL_VAULT={supabaseUrl:'https://vhsrupphzcjkdrusonzh.supabase.co',publishableKey:'QA_ONLY'};"});
    if(url.includes('/supabase.min.js'))return route.fulfill({contentType:'application/javascript',body:"window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:{access_token:'QA_ONLY',user:{id:'qa-only-user'}}}}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})}})};"});
+   if(url==='https://example.com/broken-thumb.png')return route.fulfill({status:404,body:''});
    if(route.request().resourceType()==='image')return route.fulfill({contentType:'image/png',body:png});
    return route.abort();
   });
   await page.addInitScript(()=>{
    const realFetch=window.fetch;
    const fixture={url:'https://example.com/product',title:'QA korai találat',snippet:'QA forrás, nem élő állítás.'};
-   const image={image:'https://example.com/photo.png',source:'https://example.com/product',label:'QA kép'};
-   window.__qa={asks:0,cancelled:0,reports:[]};
+   const image={image:'https://example.com/broken-thumb.png',original:'https://example.com/photo.png',source:'https://example.com/product',label:'QA kép'};
+   window.__qa={asks:0,cancelled:0,reports:[],imageCalls:0};
    window.fetch=async (url,options={})=>{
     if(!String(url).includes('/functions/v1/'))return realFetch(url,options);
     const data=JSON.parse(options.body||'{}');
     if(data.action==='init'||data.action==='status')return Response.json({ready:true,spent:0,pics:{}});
-    if(data.action==='image')return Response.json({images:[image]});
+    if(data.action==='image'){window.__qa.imageCalls++;return Response.json({images:[image]});}
     if(data.action==='qa_report'){window.__qa.reports.push(data);return Response.json({ok:true});}
     if(data.action!=='ask')return Response.json({error:'Unexpected fixture request'},{status:400});
     window.__qa.asks++;
+    const privateMode=String(data.question).startsWith('QA személyes teszt');
     const enc=new TextEncoder(),signal=options.signal;
     let timer,closed=false;
     const frame=e=>enc.encode('data: '+JSON.stringify(e)+'\n\n');
@@ -44,8 +46,8 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
      signal?.addEventListener('abort',cancel,{once:true});
      send({type:'trace',id:'105e1df4',phase:'evidence_ready',ms:10,count:1});
      send({type:'evidence',rows:[fixture,fixture,{url:'javascript:alert(1)',title:'unsafe'}]});
-     send({type:'media',media:[image]});
-     timer=setTimeout(()=>{if(closed)return;send({type:'preview',text:'QA első szöveg'});send({type:'final',data:{ready:true,spent:0,answer:'## QA végleges válasz\n\nSikeres próba.',engine:'Cognitive MAX',model:'gpt-6.2-sol',topic:'luxury',validation:'not_needed',webCalls:1,sourceCount:1,media:[image]}});closed=true;c.close();},1800);
+     send({type:'media',media:[image,image]});
+     timer=setTimeout(()=>{if(closed)return;send({type:'preview',text:'QA első szöveg'});send({type:'final',data:{ready:true,spent:0,answer:'## QA végleges válasz\n\nSikeres próba.',engine:'Cognitive MAX',model:'gpt-6.2-sol',topic:'luxury',validation:'not_needed',webCalls:privateMode?0:1,sourceCount:privateMode?0:1,privateMode,media:privateMode?[image]:[]}});closed=true;c.close();},1800);
     },cancel(){closed=true;clearTimeout(timer)}});
     return new Response(stream,{headers:{'Content-Type':'text/event-stream'}});
    };
@@ -64,6 +66,11 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
   assert.equal(await page.locator('#replyBody').isVisible(),false,'final displayed too early');
   await page.locator('#replyBody').getByText('QA végleges válasz',{exact:true}).waitFor({state:'visible',timeout:10000});
   assert.match(await page.locator('#maxTraceLog').textContent(),/render_done/);
+  const finalImage=page.locator('#replyBody .reply-photo img');
+  await finalImage.waitFor({state:'visible',timeout:5000});
+  await page.waitForFunction(()=>{const img=document.querySelector('#replyBody .reply-photo img');return img?.complete&&img.naturalWidth>0&&img.src==='https://example.com/photo.png';});
+  assert.equal(await finalImage.count(),1,'stream-only media retained and deduplicated');
+  assert.equal(await page.evaluate(()=>window.__qa.imageCalls),0,'no unnecessary fallback query');
   await page.waitForFunction(()=>window.__qa.reports.length===1);
   const report=await page.evaluate(()=>window.__qa.reports[0]);
   assert.equal(report.outcome,'completed');assert.equal(report.traceId,'105e1df4');assert.ok(Number.isFinite(report.first_evidence_ms));assert.ok(report.first_evidence_ms<report.render_ms);assert.ok(!('question' in report)&&!('answer' in report)&&!('history' in report));
@@ -75,8 +82,17 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
   assert.equal(await page.evaluate(()=>window.__qa.asks),2);
   await page.waitForFunction(()=>window.__qa.reports.length===2);
   assert.equal(await page.evaluate(()=>window.__qa.reports[1].outcome),'interrupted');
+  await page.locator('#draft').fill('QA személyes teszt');
+  await page.locator('#ask').click();
+  await page.waitForFunction(()=>window.__qa.asks===3);
+  await page.waitForTimeout(300);
+  assert.equal(await page.locator('#streamPreview .reply-photo').count(),0,'private early media hidden');
+  assert.equal(await page.locator('#streamPreview .turbo-evidence article').count(),0,'private early web evidence hidden');
+  await page.waitForFunction(()=>window.__qa.reports.length===3);
+  assert.equal(await page.locator('#replyBody .reply-photo').count(),0,'private final media hidden');
+  assert.equal(await page.evaluate(()=>window.__qa.imageCalls),0,'no private fallback');
   assert.deepEqual(errors,[],'uncaught page errors');
-  results.push({view:view.name,earlyEvidence:true,final:true,cancel:true,paidCalls:0});
+  results.push({view:view.name,earlyEvidence:true,final:true,cancel:true,streamOnlyMedia:true,originalImageRetry:true,privateMediaBlocked:true,paidCalls:0});
   await context.close();
  }
  console.log(JSON.stringify({ok:true,results},null,2));
