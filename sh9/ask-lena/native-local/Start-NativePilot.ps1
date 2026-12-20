@@ -2,11 +2,13 @@ param(
  [string]$DevKit = "$HOME\sign-in-with-chatgpt-devkit",
  [ValidateSet('sol','astra','reverse')][string]$Mode = 'sol',
  [switch]$FastPrep,
+ [switch]$LegacyMedia,
  [switch]$RestoreOnly
 )
 $ErrorActionPreference = 'Stop'
 $env:SHO_NATIVE_MODE = $Mode
 $env:SHO_NATIVE_FAST_PREP = if ($FastPrep) { '1' } else { '0' }
+$env:SHO_NATIVE_MEDIA_MODE = if ($LegacyMedia) { 'legacy' } else { 'adaptive' }
 Remove-Item Env:SHO_NATIVE_MODEL_CHECKED_AT -ErrorAction SilentlyContinue
 $DevKit = (Resolve-Path $DevKit).Path
 $src = Join-Path $DevKit 'packages\local\src\responses.ts'
@@ -31,6 +33,10 @@ node --check $bridge
 if ($LASTEXITCODE -ne 0) { throw 'Bridge syntax check failed' }
 node --check $worker
 if ($LASTEXITCODE -ne 0) { throw 'Worker syntax check failed' }
+node --check (Join-Path $PSScriptRoot 'media-adaptive.mjs')
+if ($LASTEXITCODE -ne 0) { throw 'Adaptive media syntax check failed' }
+node (Join-Path $PSScriptRoot 'adaptive-self-test.mjs')
+if ($LASTEXITCODE -ne 0) { throw 'Adaptive policy self-test failed; SDK unchanged' }
 $telemetry = Join-Path $PSScriptRoot 'telemetry.mjs'
 node $telemetry --self-test
 if ($LASTEXITCODE -ne 0) { throw 'Telemetry self-test failed; SDK unchanged' }
@@ -47,7 +53,7 @@ if ([regex]::Matches($code,[regex]::Escape('store: false,')).Count -ne 1 -or
 $tools = @'
 ...( (globalThis as typeof globalThis & { __shoCompilerPhase?: boolean }).__shoCompilerPhase
  ? { reasoning: { effort: "low" as const } }
- : { tools: [{ type: "web_search" as const }], include: ["web_search_call.action.sources"] as never, tool_choice: "auto" as const, parallel_tool_calls: true, reasoning: { effort: "low" as const } } ),
+ : { tools: [{ type: "web_search" as const }], include: ["web_search_call.action.sources"] as never, tool_choice: "auto" as const, parallel_tool_calls: true, ...((globalThis as typeof globalThis & { __shoReasoningEffort?: string }).__shoReasoningEffort === "high" ? { reasoning: { effort: "high" as const } } : (globalThis as typeof globalThis & { __shoReasoningEffort?: string }).__shoReasoningEffort === "low" ? { reasoning: { effort: "low" as const } } : {}) } ),
 store: false,
 '@
 $events = @'
