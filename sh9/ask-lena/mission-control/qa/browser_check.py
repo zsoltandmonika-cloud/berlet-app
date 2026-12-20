@@ -84,7 +84,7 @@ def run(browser, width, height, theme):
     expect(page.locator("#language")).to_have_value("en")
     expect(page.locator("#home-view")).to_be_visible()
     expect(page.locator(".global-nav")).to_be_visible()
-    expect(page.locator(".timer-display strong")).to_have_text("--:--:--.---")
+    expect(page.locator("#mc-lap")).to_have_text("--:--:--.---")
     expect(page.locator(".control-grid button:disabled")).to_have_count(4)
     page.locator('.global-nav [data-view="projects"]').click()
     expect(page.locator("#registry-save")).to_be_disabled()
