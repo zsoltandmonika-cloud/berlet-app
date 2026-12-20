@@ -1,39 +1,33 @@
 # Ask Léna 2 — Native Local Pilot
 
-Purpose: test actual user-submitted questions in the existing Ask Léna 2 UI on Zsolt's Windows PC, without a new benchmark page or a cloud deployment.
+## v0.26 release candidate / v0.16 adaptive media
 
-- The existing `sh9/ask-lena/index.html` is served on a randomly assigned `127.0.0.1` port. The production file is unchanged; a fail-closed in-memory adapter replaces only the local search transport and relevant status/media handling.
-- One GPT-6.2 Sol request per explicit search, with web search and Markdown rendering. Existing DPAPI-protected DevKit account and current plan consent are checked per request. No API key, no paid fallback and no additional AI image search.
-- The existing `sho-native-media-v015.mjs` is imported unchanged into a fresh worker per request. Media research overlaps the text stream; downloaded media are displayed in the existing answer gallery after the module completes. One image per source in the presentation layer, not a resolution or search restriction. Actual source title is shown for alternatives; relevance and image rights are not yet independently verified.
-- Public queries only; no profile credentials, private records, personal context or conversation history are forwarded. The bridge binds loopback, uses exact host and origin checks and a per-launch CSRF secret. Browser cloud connections are disabled in the local copy. No hosted account-token relay.
-- PowerShell preflight validates current UI anchors and the frozen SDK patch. Backup is retained on failed restoration; `-RestoreOnly` can recover. Do not run a separate DevKit benchmark or updater while the pilot is running.
+- Original production Ask Léna 2 page and Golden Standard design remain untouched; the pilot uses an in-memory adapter on loopback.
+- Adaptive inference: explicit deep/audit tasks request high reasoning, explicit quick/brief requests low, and ordinary requests leave the model's native default in control. No output-token cap. Web research is conditional, with image-oriented source research allowed when useful.
+- New media-adaptive.mjs is independent of the installed v0.15 file. Wikimedia/Wikipedia public pages, ordinary URL query parameters, and images with small declared HTML widths are no longer blanket-blocked. HTTPS, public-address validation/DNS pinning, credential checks, allowed MIME types, byte limits and bounded resource use remain.
+- Adaptive source/image concurrency, candidate and alternate-source budgets, observed-latency download deadlines, parallel alternate waves and immediate selected-image delivery. The renderer can retain multiple distinct relevant candidates from a source. Unassigned final source images can appear in a clearly labeled separate section; no arbitrary subject association.
+- The selected mode and measured phases are recorded locally without question text, answer text, URLs, credentials or profile identifiers. Hosted ingestion compatibility for the new version label must be verified with a live local run.
+- One active request per local authenticated account/bridge remains intentional. Concurrent production profiles require independently verified server-side principals; the Rosegold/Silver UI theme is not an authentication boundary.
+- No API key, paid fallback, credential export, external listener, or hosted account-token relay.
 
-## Run on Windows
+## Windows launch
 
-From this branch's local repository checkout, with the already tested DevKit at `$HOME\sign-in-with-chatgpt-devkit`:
+From this branch's existing local checkout, stop the old pilot with Ctrl+C and pull fast-forward only. If the launcher backup still exists, use -RestoreOnly before restarting.
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\sh9\ask-lena\native-local\Start-NativePilot.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\sh9\ask-lena\native-local\Start-NativePilot.ps1 -Mode astra -FastPrep
 ```
 
-The bridge opens the actual application page at its loopback URL. Submit a public question in the ordinary search field. Ctrl+C shuts down the bridge and restores the SDK. No live request is made by the launcher.
+The launcher runs syntax checks and adaptive policy/media, gallery/section, telemetry and Windows SDK preflight checks before patching the SDK. It restores the SDK and checks the original v0.15 file hash on exit. -LegacyMedia selects the old media engine for comparison. Full previous RC: release/ask-lena-native-v0252 (459d112). Do not run another DevKit updater or benchmark while the pilot is active.
 
-## QA / release status
+## Release state
 
-- Current application anchor counts: 9/9 exactly once; production HTML blob unchanged.
-- Offline syntax checks and gallery adapter self-test run before local SDK patching.
-- Windows run, plan connection, stream/media rendering, browser timing, cancellation and repeated query behavior are not yet verified end-to-end.
-- Full production rollout is blocked on the remote-hosted plan-usage approval and validation. No main merge, Supabase or Vercel deployment.
-- The prior production Lilli timeout is a separate unresolved issue; this pilot never invokes that serial research flow.
+Local candidate code prepared; a live Windows run of the new candidate is not yet verified. Production/hosted/mobile authorization and end-to-end checks remain separate. See RELEASE-GATE.md.
 
-## Continuous local telemetry v1
-
-The bridge persists one allowlisted performance record per completed, failed or cancelled accepted search, in `%LOCALAPPDATA%\SHO\NativePilot\Telemetry\native-YYYY-MM-DD.jsonl`. Log files use UTC dates and retain the current and preceding 29 days (cleanup on record). No query, response, URL, credentials, profile, or device identifier is stored. The revision is the checked-out Git short SHA; the recorded model is the requested model. First-source timing is the first observed HTTPS citation, not first image or first fetched page. First-preview timing is bridge emission, not browser paint. The media tail is time after full text, not total parallel media work. Failed and cancelled requests can have incomplete phase metrics; null means unmeasured.
-
-Run from the pilot checkout in a separate PowerShell window:
+## Telemetry
 
 ```powershell
 node .\sh9\ask-lena\native-local\telemetry.mjs --report
 ```
 
-The report contains count, failures/cancellations, target completion count, nearest-rank p50 and p90, min/max, grouped revision statistics and the last ten numeric records. No extra inference, external uploads or production UI changes. Logs persist across restarts. Share the numeric report for subsequent optimization; ChatGPT cannot read the local PC automatically. Windows file persistence and full application integration must be checked on the next local run.
+Records remain in %LOCALAPPDATA%\SHO\NativePilot\Telemetry, UTC date-based, 30 days, numeric metrics only. First-preview time is bridge emission, not browser paint. Media tail is elapsed time after the text, not total parallel media work. Null is unmeasured, not zero.
