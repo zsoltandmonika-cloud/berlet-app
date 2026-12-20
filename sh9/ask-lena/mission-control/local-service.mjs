@@ -10,6 +10,7 @@ import {normalizeScope,canonicalScope,lockScope} from './scope-guardian.mjs';
 import {createWorkflow,transition} from './workflow-state.mjs';
 import {deriveMonitoring} from './mission-monitor.mjs';
 import {createConversation,appendEntry,readConversation} from './mission-chat.mjs';
+import {createAccessRequest,revokeRequest} from './access-policy.mjs';
 const id=x=>typeof x==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(x);
 const copy=x=>JSON.parse(JSON.stringify(x));
 const fail=(status,message)=>Object.assign(Error(message),{status});
@@ -75,8 +76,26 @@ export function createLocalService({directory,token}={}){
    if(method==='GET'&&path==='/api/projects')return send(res,200,store.read(s=>Object.values(s.projects)));
    if(method==='POST'&&path==='/api/projects'){
     const b=await body(req);requireValue(typeof b.name==='string'&&b.name.trim()&&b.name.length<=160);
-    return send(res,201,store.transact(s=>{if(Object.keys(s.projects).length>=30)throw fail(409,'PROJECT_LIMIT');if(Object.values(s.projects).some(p=>p.name===b.name.trim()))throw fail(409,'DUPLICATE_PROJECT');const p={id:'p-'+randomUUID(),name:b.name.trim(),createdAt:Date.now()};s.projects[p.id]=p;return p}));
+    return send(res,201,store.transact(s=>{if(Object.keys(s.projects).length>=30)throw fail(409,'PROJECT_LIMIT');if(Object.values(s.projects).some(p=>p.name===b.name.trim()))throw fail(409,'DUPLICATE_PROJECT');const p={id:'p-'+randomUUID(),name:b.name.trim(),createdAt:Date.now(),requests:[]};s.projects[p.id]=p;return p}));
    }
+   const projectRoute=/^\/api\/projects\/([A-Za-z0-9_-]{1,100})\/access$/.exec(path);
+   if(projectRoute&&method==='GET')return send(res,200,store.read(s=>getProject(s,projectRoute[1]).requests??[]));
+   if(projectRoute&&method==='POST'){
+    const b=await body(req);
+    return send(res,200,store.transact(s=>{
+     const p=getProject(s,projectRoute[1]);p.requests??=[];
+     if(typeof b.read!=='boolean'||typeof b.write!=='boolean')throw fail(400,'INVALID_REQUEST');
+     let item;try{item=createAccessRequest({projectId:p.id,provider:b.provider,resourceId:b.resourceId,read:b.read,write:b.write})}catch{throw fail(400,'INVALID_REQUEST')}
+     const old=p.requests.findIndex(x=>x.provider===item.provider&&x.resourceId===item.resourceId);
+     if(old<0){if(p.requests.length>=40)throw fail(409,'ACCESS_REQUEST_LIMIT');p.requests.push(item)}else p.requests[old]=item;
+     return {requests:p.requests,effectiveGrantsVerified:false};
+    }));
+   }
+   if(projectRoute&&method==='DELETE'){
+    const b=await body(req);requireValue(typeof b.provider==='string'&&typeof b.resourceId==='string');
+    return send(res,200,store.transact(s=>{const p=getProject(s,projectRoute[1]);p.requests=revokeRequest(p.requests??[],p.id,b.provider,b.resourceId);return {requests:p.requests,effectiveGrantsVerified:false}}));
+   }
+   if(method==='GET'&&path==='/api/missions')return send(res,200,store.read(s=>Object.values(s.missions).map(m=>snapshot(m,Date.now()))));
    if(method==='POST'&&path==='/api/missions'){
     const b=await body(req);return send(res,201,store.transact(s=>{
      getProject(s,b.projectId);if(Object.keys(s.missions).length>=100)throw fail(409,'MISSION_LIMIT');
@@ -89,6 +108,14 @@ export function createLocalService({directory,token}={}){
    const match=/^\/api\/missions\/([A-Za-z0-9_-]{1,100})(?:\/(approve|start|stop|chat))?$/.exec(path);
    if(!match)throw fail(404,'NOT_FOUND');
    const [,missionId,action]=match;
+   if(method==='DELETE'&&!action){
+    const b=await body(req);
+    return send(res,200,store.transact(s=>{
+     const m=getMission(s,missionId);if(m.workflow.version!==b.expectedVersion)throw fail(409,'VERSION_CONFLICT');
+     if(!['queued','stopped','completed','failed'].includes(m.workflow.status))throw fail(409,'STOP_BEFORE_DELETE');
+     delete s.missions[missionId];return {deleted:true,missionId};
+    }));
+   }
    if(method==='GET'&&!action)return send(res,200,store.read(s=>{const m=getMission(s,missionId);return {...snapshot(m,Date.now()),canonical:canonicalScope(m.scope)}}));
    if(method==='GET'&&action==='chat')return send(res,200,store.read(s=>{const m=getMission(s,missionId);return {version:m.chat.version,entries:readConversation(m.chat,actor(m))}}));
    if(method==='POST'&&action==='start'){store.read(s=>getMission(s,missionId));throw fail(409,'M0_UNVERIFIED')}
