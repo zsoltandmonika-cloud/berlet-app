@@ -4,8 +4,8 @@
     {
       "id": "MC-002",
       "kind": "travel-redesign",
-      "state": "queued",
-      "observedAt": "2026-12-20T06:19:47Z",
+      "state": "running",
+      "observedAt": "2026-12-20T06:22:52.452Z",
       "milestones": [
         "pending",
         "pending",
@@ -32,6 +32,10 @@
         {
           "at": "2026-12-20T06:19:47Z",
           "code": "design-updated"
+        },
+        {
+          "at": "2026-12-20T06:22:52.452Z",
+          "code": "design-updated"
         }
       ],
       "blockers": [],
@@ -46,8 +50,8 @@
     {
       "id": "MC-003",
       "kind": "wallet-redesign",
-      "state": "queued",
-      "observedAt": "2026-12-20T06:19:49Z",
+      "state": "running",
+      "observedAt": "2026-12-20T06:22:52.452Z",
       "milestones": [
         "pending",
         "pending",
@@ -73,6 +77,10 @@
         },
         {
           "at": "2026-12-20T06:19:49Z",
+          "code": "design-updated"
+        },
+        {
+          "at": "2026-12-20T06:22:52.452Z",
           "code": "design-updated"
         }
       ],
