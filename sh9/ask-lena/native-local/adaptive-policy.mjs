@@ -3,7 +3,7 @@ function normalizedQuestion(question){return String(question||'').normalize('NFD
 export function mediaIntent(question){
  const q=normalizedQuestion(question);
  if(/\b(?:kep(?:ek)? nelkul|foto(?:k)? nelkul|ne (?:keress|mutass|tegyel|hasznalj) kep(?:et|eket)?|no (?:images|photos|pictures)|without (?:images|photos|pictures))\b/.test(q))return 'off';
- if(/\b(?:kep(?:et|ek|ekkel|ekkel is)|foto(?:kat|kkal|k|t)?|illusztral\w*|galeria|images?|photos?|pictures?|gallery|visual|illustrat\w*)\b/.test(q))return 'rich';
+ if(/\b(?:kep(?:et|ek|ekkel|ekkel is)?|foto(?:kat|kkal|k|t)?|illusztral\w*|galeria|images?|photos?|pictures?|gallery|visual|illustrat\w*)\b/.test(q))return 'rich';
  return 'auto';
 }
 export function reasoningFor(question){
