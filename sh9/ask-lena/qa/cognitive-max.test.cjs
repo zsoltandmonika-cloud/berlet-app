@@ -21,17 +21,17 @@ function harness(){
  $('latest').hidden=true;
  const events=[],search={controller:new AbortController(),traceRun:{},notice:null};
  const ctx=vm.createContext({URL,TextEncoder,TextDecoder,DOMException,Map,Set,Array,JSON,Number,String,Promise,clearTimeout,document:{createElement:t=>new Element(t)},$,activeSearch:search,msg(){},syncAnswerView(){},makeReplyFigure:d=>({type:'image',src:d.image}),traceClient:(run,phase,extra)=>events.push({phase,...extra}),traceServer:(run,e)=>events.push(e),renderWorkProgress(){},console});
- vm.runInContext(section('function publicPreviewURL(','function selectPhoto(')+section('function normalizeMedia(','function makeReplyFigure(')+section('function streamFrames(','function showStreamPreview(')+section('function showStreamPreview(','function endStreamPreview(')+section('async function receiveAsk(','function formatSearchElapsed('),ctx);
+ vm.runInContext(section('const normalizeTopic=','const detectTopic=')+section('function privatePhotoQuestion(','function photoPolicy(')+section('function publicPreviewURL(','function selectPhoto(')+section('function normalizeMedia(','function makeReplyFigure(')+section('function streamFrames(','function showStreamPreview(')+section('function showStreamPreview(','function endStreamPreview(')+section('async function receiveAsk(','function formatSearchElapsed('),ctx);
  return {ctx,search,events,nodes};
 }
 const frame=e=>'data: '+JSON.stringify(e)+'\n\n';
 const good={url:'https://example.com/product',title:'Hiteles tesztforrás',snippet:'<script>not executable</script>'};
 const image={image:'https://example.com/photo.png',source:'https://example.com/product',label:'Tesztkép'};
-async function replay(h,frames,{abortAt=-1,split=0}={}){
+async function replay(h,frames,{abortAt=-1,split=0,question='Tesztkérdés'}={}){
  let chunks=frames.map(frame);if(split){const text=chunks.join('');chunks=[];for(let i=0;i<text.length;i+=split)chunks.push(text.slice(i,i+split))}
  let n=0,cancelled=false,released=false;
  const response={status:200,headers:{get:()=> 'text/event-stream'},body:{getReader:()=>({read:async()=>{if(n===abortAt)h.search.controller.abort();return n<chunks.length?{value:new TextEncoder().encode(chunks[n++]),done:false}:{done:true}},cancel:async()=>{cancelled=true},releaseLock:()=>{released=true}})}};
- try{return await h.ctx.receiveAsk(response,h.search,'Tesztkérdés')}finally{assert.ok(cancelled&&released,'stream not released')}
+ try{return await h.ctx.receiveAsk(response,h.search,question)}finally{assert.ok(cancelled&&released,'stream not released')}
 }
 test('all inline production scripts parse',()=>{
  const scripts=[...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)].map(m=>m[1]).filter(x=>x.trim());
@@ -70,4 +70,13 @@ test('parallel fallback and dedup code remain present',()=>{
  assert.match(html,/Promise\.any\(\[google\(\),commons\(\)\]\)/);
  assert.match(html,/search\.preview\.rendered/);
  assert.match(html,/first_evidence/);
+});
+
+test('recognized private question rejects early evidence and media without losing answer',async()=>{
+ const h=harness();
+ const answer=await replay(h,[{type:'evidence',rows:[good]},{type:'media',media:[image]},{type:'preview',text:'Privát válasz'},{type:'final',data:{answer:'OK',privateMode:true}}],{question:'QA személyes teszt'});
+ assert.equal(answer.answer,'OK');
+ assert.equal(h.search.earlyEvidence,undefined);
+ assert.equal(h.search.earlyMedia,undefined);
+ assert.equal(h.search.preview.gallery.children.length,0);
 });
