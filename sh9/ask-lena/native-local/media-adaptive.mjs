@@ -214,8 +214,11 @@ export function normalizeSource(raw){
  return u.href;
 }
 
-function isPage(url){
- return !/\.(pdf|zip|docx?|xlsx?|pptx?|jpe?g|png|gif|webp|svg|mp4)$/i.test(new URL(url).pathname);
+export function isPage(url){
+ const u=new URL(url);
+ // Commons File: description pages are HTML even when the path ends in .jpg.
+ if(/(^|\.)wikimedia\.org$/i.test(u.hostname)&&/^\/wiki\/File:/i.test(u.pathname))return true;
+ return !/\.(pdf|zip|docx?|xlsx?|pptx?|jpe?g|png|gif|webp|avif|svg|mp4)$/i.test(u.pathname);
 }
 
 function remember(raw,title){
