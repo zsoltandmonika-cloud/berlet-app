@@ -196,6 +196,20 @@ def run_worker_projects(browser, width, height, theme):
     page.locator("#mc-project-list button[data-mission-id='MC-003']").click()
     expect(page.locator("#home-view")).to_be_visible()
     expect(page.locator("#mc-mission-name")).to_contain_text("MC-003")
+    expect(page.locator("#mc-milestones p[data-status='pending']")).to_have_count(8)
+    # Synthetic response transition; not a claim of an actual completed design milestone.
+    target = next(m for m in design["missions"] if m["id"] == "MC-003")
+    target["milestones"][0] = "pass"
+    target["observedAt"] = "2099-01-01T00:00:00Z"
+    page.locator("#home-view [data-view='active']").click()
+    page.locator("#mc-refresh").click()
+    expect(page.locator("#mc-progress")).to_contain_text("12%")
+    expect(page.locator("#mc-milestones p[data-status='pass'] strong")).to_have_text("✓")
+    expect(page.locator("#mc-milestones p[data-status='pass'] strong")).to_have_css("color","rgb(121, 186, 146)")
+    page.locator("#active-view [data-view='lapview']").click()
+    expect(page.locator("#mc-detail-mission")).to_contain_text("MC-003")
+    expect(page.locator("#mc-detail-lap")).to_have_text("—")
+    page.locator(".global-nav [data-view='home']").click()
     page.locator("#home-view [data-view='active']").click()
     expect(page.locator("#mc-status-list button[data-mission-id='MC-003']")).to_have_attribute("aria-pressed","true")
     available = False
