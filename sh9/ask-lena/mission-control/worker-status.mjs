@@ -1,6 +1,23 @@
 // Read-only, non-sensitive worker evidence; no account or credential data.
 const SOURCE='https://raw.githubusercontent.com/zsoltandmonika-cloud/berlet-app/refs/heads/feature/sho-mission-control/sh9/ask-lena/mission-control/missions/status.json';
+const DESIGN_SOURCE=SOURCE.replace('status.json','design-status.json');
 const dict={
+ 'travel-redesign':['Smart Travel · Golden Standard','Smart Travel · Golden Standard'],
+ 'wallet-redesign':['Digital Wallet · Golden Standard','Digital Wallet · Golden Standard'],
+ 'registered':['Jóváhagyva és regisztrálva','Approved and registered'],
+ 'inventory':['Modulok feltérképezése','Module inventory'],
+ 'golden':['Golden Standard ellenőrzése','Golden Standard verification'],
+ 'root-theme':['Főoldal témája','Root theme'],
+ 'descendants':['Aloldalak és hero képek','Subpages and hero images'],
+ 'profiles':['Profilok, nyelvek, reszponzivitás','Profiles, languages, responsiveness'],
+ 'functions':['Funkcionális regresszió','Functional regression'],
+ 'visual-qa':['Vizuális és független QA','Visual and independent QA'],
+ 'release':['Kiadási csomag','Release package'],
+ 'assets-unavailable':['Jóváhagyott asset hiányzik','Approved asset unavailable'],
+ 'qa-unavailable':['QA nem elérhető','QA unavailable'],
+ 'design-updated':['Design bizonyíték frissítve','Design evidence updated'],
+ 'mission-select':['Küldetés kiválasztása','Select mission'],
+ 'no-active':['Nincs megjeleníthető küldetés','No missions to display'],
  title:['Native Bridge · élesítési felkészítés','Native Bridge · production readiness'],
  queued:['Következő futásra vár','Awaiting next run'],running:['Futás megfigyelve','Run observed'],blocked:['Elakadt','Blocked'],completed:['Befejezve','Completed'],stopped:['Leállítva','Stopped'],
  pass:['Sikeres','Passed'],fail:['Sikertelen','Failed'],pending:['Hátravan','Pending'],
@@ -16,18 +33,23 @@ const dict={
 const has=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 const states=['queued','running','blocked','completed','stopped'],checks=['freeze','renderer','syntax','legacy','pwa','mobile'],statuses=['pass','fail','pending','blocked'];
 const eventCodes=['pwa-fail','freeze-verified','runtime-checked','mobile-tested','security-reviewed','release-reviewed','qa-updated'],blockerCodes=['hosted-auth','pwa-regression'];
+const designChecks=['golden','profiles','functions','visual-qa','pwa','mobile'];
+const designMilestones=['inventory','golden','root-theme','descendants','profiles','functions','visual-qa','release'];
+const designEvents=['registered','design-updated','mobile-tested','qa-updated'];
+const designBlockers=['assets-unavailable','qa-unavailable','pwa-regression'];
 const validAt=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(x)&&Number.isFinite(Date.parse(x));
 const duration=x=>x===null||(Number.isSafeInteger(x)&&x>=0);
 export function validateStatus(data){
  if(data?.schema!==1||!Array.isArray(data.missions)||data.missions.length<1||data.missions.length>20)return null;
  const ids=new Set();
  for(const m of data.missions){
-  if(!m||typeof m.id!=='string'||!/^MC-\d{3,6}$/.test(m.id)||ids.has(m.id)||m.kind!=='native-readiness'||!states.includes(m.state)||!validAt(m.observedAt))return null;
+  if(!m||typeof m.id!=='string'||!/^MC-\d{3,6}$/.test(m.id)||ids.has(m.id)||!['native-readiness','travel-redesign','wallet-redesign'].includes(m.kind)||!states.includes(m.state)||!validAt(m.observedAt))return null;
   ids.add(m.id);
+  const design=m.kind!=='native-readiness', keys=design?designChecks:checks;
   if(!Array.isArray(m.milestones)||m.milestones.length!==8||!m.milestones.every(x=>statuses.includes(x)))return null;
-  if(!m.checks||Object.keys(m.checks).length!==checks.length||!checks.every(k=>has(m.checks,k)&&statuses.includes(m.checks[k])))return null;
-  if(!Array.isArray(m.events)||m.events.length>50||!m.events.every(x=>validAt(x?.at)&&eventCodes.includes(x.code)&&Date.parse(x.at)<=Date.parse(m.observedAt)))return null;
-  if(!Array.isArray(m.blockers)||m.blockers.length>10||!m.blockers.every(x=>blockerCodes.includes(x)))return null;
+  if(!m.checks||Object.keys(m.checks).length!==keys.length||!keys.every(k=>has(m.checks,k)&&statuses.includes(m.checks[k])))return null;
+  if(!Array.isArray(m.events)||m.events.length>50||!m.events.every(x=>validAt(x?.at)&&(design?designEvents:eventCodes).includes(x.code)&&Date.parse(x.at)<=Date.parse(m.observedAt)))return null;
+  if(!Array.isArray(m.blockers)||m.blockers.length>10||!m.blockers.every(x=>(design?designBlockers:blockerCodes).includes(x)))return null;
   if(!Number.isInteger(m.pwaFailures)||m.pwaFailures<0||m.pwaFailures>1000||!['elapsedMs','activeMs','testingMs','waitingMs','developmentMs'].every(k=>duration(m[k])))return null;
   if(typeof m.evidence!=='string'||!/^[a-f0-9]{40}$/.test(m.evidence))return null;
   if(m.state==='completed'&&(m.milestones.some(x=>x!=='pass')||m.blockers.length))return null;
@@ -44,40 +66,72 @@ function plain(id,value){const el=$(id);if(!el)return;delete el.dataset.i18n;el.
 function rows(id,values){const el=$(id);if(!el)return;el.replaceChildren();for(const value of values){const p=document.createElement('p');p.className='empty-note';p.style.overflowWrap='anywhere';p.textContent=value;el.append(p)}}
 function lap(ms){if(ms===null)return '—';const pad=(n,w=2)=>String(n).padStart(w,'0');return pad(Math.floor(ms/3600000))+':'+pad(Math.floor(ms/60000)%60)+':'+pad(Math.floor(ms/1000)%60)+'.'+pad(ms%1000,3)}
 const symbol={pass:'✓',fail:'✗',pending:'○',blocked:'⚠'};
-let current=null,connection='loading',seq=0,controller=null;
+let current=null,connection='loading',seq=0,controller=null,selected=null;
+const feedState={native:'loading',design:'loading'}, feedCache={native:null,design:null};
+const missionTitle=m=>m.id+' · '+tr(m.kind==='native-readiness'?'title':m.kind);
+function renderMissionList(id,activeOnly){
+ const list=$(id);if(!list)return;
+ const focused=document.activeElement?.dataset?.missionId;
+ list.replaceChildren();
+ const missions=(current?.missions??[]).filter(x=>!activeOnly||!['completed','stopped'].includes(x.state));
+ for(const x of missions){
+  const b=document.createElement('button');b.type='button';b.className='back';b.dataset.missionId=x.id;
+  b.style.width='100%';b.style.textAlign='left';b.style.marginTop='8px';b.style.whiteSpace='normal';
+  b.setAttribute('aria-pressed',String(x.id===(selected??current?.missions[0]?.id)));
+  b.textContent=missionTitle(x)+' · '+tr(x.state)+' · '+statusModel(x).percent+'% · '+lap(x.elapsedMs)+(feedState[x.kind==='native-readiness'?'native':'design']!=='online'||Date.now()-Date.parse(x.observedAt)>7200000?' · '+tr('stale'):'');
+  b.addEventListener('click',()=>{selected=x.id;render();if(id==='mc-project-list'){document.querySelector('.global-nav [data-view="home"]')?.click();$('mc-mission-name')?.scrollIntoView({block:'nearest'})}else{list.querySelector('[aria-pressed="true"]')?.focus()}});
+  list.append(b);
+  if(focused===x.id) b.focus({preventScroll:true});
+ }
+ if(!missions.length||Object.values(feedState).includes('offline')){
+  const note=document.createElement('p');note.className='empty-note';note.textContent=tr(connection==='loading'?'loading':Object.values(feedState).includes('offline')?'offline':'no-active');list.append(note);
+ }
+}
 function render(){
- const m=current?.missions[0];
- const stale=m&&(connection!=='online'||Date.now()-Date.parse(m.observedAt)>7200000);
+ renderMissionList('mc-status-list',true);
+ renderMissionList('mc-project-list',false);
+ const m=current?.missions.find(x=>x.id===selected)??current?.missions[0];
+ const design=m&&m.kind!=='native-readiness';
+ const stale=m&&(feedState[design?'design':'native']!=='online'||Date.now()-Date.parse(m.observedAt)>7200000);
  const state=stale?'stale':connection;
- plain('mc-connection',tr(state));plain('mc-timer-connection',tr('notLive'));
+ plain('mc-connection',tr(state)+(feedState.design==='offline'||feedState.native==='offline'?' · '+tr('offline'):''));plain('mc-timer-connection',tr('notLive'));
  if(!m){plain('mc-active-note',tr(state));return}
- const p=statusModel(m),title=m.id+' · '+tr('title');
+ const p=statusModel(m),title=missionTitle(m);
  plain('mc-mission-name',title);
  plain('mc-mission-note',tr(m.state)+' · '+tr('last')+': '+date(m.observedAt));
  plain('mc-progress',p.percent+'% ('+p.completed+'/'+p.total+')');
  const track=document.querySelector('.progress-track');if(track){track.style.background='linear-gradient(90deg,var(--accent) '+p.percent+'%,transparent '+p.percent+'%)';track.setAttribute('aria-label',p.percent+'%')}
  plain('mc-active-note',title+' · '+tr(m.state)+' · '+tr('last')+': '+date(m.observedAt)+(stale?' · '+tr('stale'):''));
  plain('mc-elapsed',lap(m.elapsedMs));plain('mc-active-elapsed',lap(m.elapsedMs));plain('mc-active-time',lap(m.activeMs));plain('mc-lap',lap(m.elapsedMs));plain('mc-waiting',lap(m.waitingMs));plain('mc-testing',lap(m.testingMs));plain('mc-development',lap(m.developmentMs));plain('mc-active-blocked',String(m.blockers.length));
- rows('mc-milestones',m.milestones.map((x,i)=>symbol[x]+' M'+(i+1)+' · '+tr('m'+(i+1))+' · '+tr(x)));
+ rows('mc-milestones',m.milestones.map((x,i)=>symbol[x]+' M'+(i+1)+' · '+tr(design?designMilestones[i]:'m'+(i+1))+' · '+tr(x)));
  const events=m.events.map(e=>date(e.at)+' · '+tr(e.code));rows('mc-events',events.slice(-8).reverse());rows('mc-timeline',events);rows('mc-status-log',events);
  rows('mc-status-blockers',m.blockers.map(x=>'⚠ '+tr(x)));
- rows('mc-status-tests',checks.map(k=>symbol[m.checks[k]]+' '+tr(k)+' · '+tr(m.checks[k])+(k==='pwa'&&m.pwaFailures?' · '+m.pwaFailures+' '+tr('failures'):'')));
- rows('mc-status-list',current.missions.map(x=>x.id+' · '+tr('title')+' · '+tr(x.state)+' · '+statusModel(x).percent+'%'));
+ rows('mc-status-tests',(design?designChecks:checks).map(k=>symbol[m.checks[k]]+' '+tr(k)+' · '+tr(m.checks[k])+(k==='pwa'&&m.pwaFailures?' · '+m.pwaFailures+' '+tr('failures'):'')));
+
+}
+async function readFeed(url,key,signal){
+ const response=await fetch(url+'?t='+Date.now(),{credentials:'omit',cache:'no-store',redirect:'error',signal});
+ if(!response.ok)throw Error('UNAVAILABLE');
+ const raw=await response.text();if(raw.length>64000)throw Error('SIZE');
+ const value=validateStatus(JSON.parse(raw));if(!value)throw Error('INVALID');
+ const expected=key==='native'?{'MC-001':'native-readiness'}:{'MC-002':'travel-redesign','MC-003':'wallet-redesign'};
+ if(Object.entries(expected).some(([id,kind])=>!value.missions.some(m=>m.id===id&&m.kind===kind))||value.missions.some(m=>(key==='native')!==(m.kind==='native-readiness')))throw Error('INCOMPLETE');
+ if(feedCache[key]?.missions.some(old=>!value.missions.some(m=>m.id===old.id)))throw Error('MISSING_MISSION');
+ if(feedCache[key]&&value.missions.some(m=>feedCache[key].missions.some(old=>old.id===m.id&&Date.parse(old.observedAt)>Date.parse(m.observedAt))))throw Error('REGRESSION');
+ return value;
 }
 async function refresh(){
  if(document.hidden)return;
  const n=++seq;controller?.abort();controller=new AbortController();const local=controller;
  const timer=setTimeout(()=>local.abort(),12000);
  try{
-  const response=await fetch(SOURCE+'?t='+Math.floor(Date.now()/60000),{credentials:'omit',cache:'no-store',redirect:'error',signal:local.signal});
-  if(!response.ok)throw Error('UNAVAILABLE');
-  const raw=await response.text();if(raw.length>64000)throw Error('SIZE');
-  const next=validateStatus(JSON.parse(raw));if(!next)throw Error('INVALID');
+  const result=await Promise.allSettled([readFeed(SOURCE,'native',local.signal),readFeed(DESIGN_SOURCE,'design',local.signal)]);
   if(n!==seq)return;
-  if(current&&next.missions.some(m=>current.missions.some(old=>old.id===m.id&&Date.parse(old.observedAt)>Date.parse(m.observedAt))))throw Error('REGRESSION');
-  current=next;connection='online';
- }catch{if(n!==seq)return;connection='offline'}finally{clearTimeout(timer)}
- if(n===seq)render();
+  ['native','design'].forEach((key,i)=>{const x=result[i];if(x.status==='fulfilled'){feedCache[key]=x.value;feedState[key]='online'}else{feedState[key]='offline'}});
+  const missions=[...(feedCache.native?.missions??[]),...(feedCache.design?.missions??[])];
+  if(missions.length)current=validateStatus({schema:1,missions});
+  connection=result.every(x=>x.status==='fulfilled')?'online':missions.length?'stale':'offline';
+ }finally{clearTimeout(timer);if(n===seq){controller=null;render()}}
 }
 // Preserve the authenticated planning backend if a server explicitly enables it.
 if(typeof document!=='undefined'&&!document.querySelector('meta[name="sho-mc-dashboard"][content="enabled"]')){
@@ -85,7 +139,9 @@ if(typeof document!=='undefined'&&!document.querySelector('meta[name="sho-mc-das
  $('language')?.addEventListener('change',()=>queueMicrotask(render));
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
  window.addEventListener('pageshow',refresh);
- window.addEventListener('pagehide',()=>{seq++;controller?.abort()});
- setInterval(refresh,60000);
+ window.addEventListener('pagehide',()=>{seq++;controller?.abort();controller=null});
+ window.addEventListener('online',refresh);
+ window.addEventListener('focus',()=>{if(!document.hidden)refresh()});
+ setInterval(()=>{if(!controller)refresh()},5000);
  render();refresh();
 }
