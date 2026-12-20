@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>Ask Léna 2 | Native Experience – Offline Preview</title>
+<link rel="stylesheet" href="./native-visual-preview.css">
+</head>
+<body>
+<header><div class="brand"><span class="mark">L</span><div><strong>Ask Léna 2</strong><small>Native Experience</small></div></div><button id="theme" type="button" aria-label="Megjelenési téma váltása">Silver</button></header>
+<main>
+<div class="pilot">OFFLINE UI PILOT · SZINTETIKUS ADATOK</div>
+<h1>Válasz, képek, források.</h1>
+<p class="intro">A natív motor felületének előnézete. Nem küld kérdést, nem használ előfizetést.</p>
+<div class="modes" role="group" aria-label="Tesztmód">
+<button type="button" data-mode="text">Szöveg</button><button type="button" data-mode="web">Web</button><button type="button" data-mode="visual" aria-pressed="true">Visual</button><button type="button" data-mode="missing">Kép nélkül</button>
+</div>
+<section class="reply" aria-label="Tesztválasz">
+<div class="replytop"><strong>Vélemény</strong><span id="status" role="status">Készen áll</span></div>
+<p id="answer" aria-live="polite">Válassz tesztmódot, majd indítsd a demót.</p>
+<section id="pictures" hidden><h2>Képi találatok</h2><div id="media"></div></section>
+<p id="missing" hidden>A képi találat nem érkezett meg. A válasz és a források elérhetők.</p>
+<section id="citations" hidden><h2>Források</h2><div id="sources"></div></section>
+<p id="metrics" class="metrics" hidden></p>
+</section>
+</main>
+<footer><div class="dock"><span>Próba: szöveg + képek + források</span><button id="run" type="button">Indítás</button></div><small>A pilot nincs összekötve az élő motorral.</small></footer>
+<script type="module" src="./native-visual-preview.mjs"></script>
+</body></html>
