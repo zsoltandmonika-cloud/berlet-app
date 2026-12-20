@@ -197,6 +197,13 @@ def run_worker_projects(browser, width, height, theme):
     expect(page.locator("#home-view")).to_be_visible()
     expect(page.locator("#mc-mission-name")).to_contain_text("MC-003")
     expect(page.locator("#mc-milestones p[data-status='pending']")).to_have_count(8)
+    # Recorded activity only, no simulated live execution.
+    expect(page.locator("#mc-live-activity")).to_be_visible()
+    expect(page.locator("#mc-live-source")).to_contain_text("lekérdezés")
+    assert page.locator("#mc-live-activity").evaluate("(el) => !!(el.compareDocumentPosition(document.querySelector('#mc-milestones')) & Node.DOCUMENT_POSITION_FOLLOWING)")
+    assert page.locator("#mc-events p").count() <= 4
+    expect(page.locator("#mc-live-evidence")).to_have_attribute("href", "https://github.com/zsoltandmonika-cloud/berlet-app/commit/"+next(m["evidence"] for m in design["missions"] if m["id"]=="MC-003"))
+    no_overflow(page)
     # Synthetic response transition; not a claim of an actual completed design milestone.
     target = next(m for m in design["missions"] if m["id"] == "MC-003")
     target["milestones"][0] = "pass"
