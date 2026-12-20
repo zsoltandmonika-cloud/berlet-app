@@ -18,6 +18,10 @@ const dict={
  'design-updated':['Design bizonyíték frissítve','Design evidence updated'],
  'mission-select':['Küldetés kiválasztása','Select mission'],
  'no-active':['Nincs megjeleníthető küldetés','No missions to display'],
+ 'activity-snapshot':['Worker-riport · 5 mp-es lekérdezés, nem élő push','Worker report · 5-second polling, not live push'],
+ 'activity-unknown':['Aktuális művelet nem igazolt','Current operation unverified'],
+ 'activity-last':['Utolsó rögzített esemény','Last recorded event'],
+ 'activity-evidence':['GitHub bizonyíték','GitHub evidence'],
  title:['Native Bridge · élesítési felkészítés','Native Bridge · production readiness'],
  queued:['Következő futásra vár','Awaiting next run'],running:['Futás megfigyelve','Run observed'],blocked:['Elakadt','Blocked'],completed:['Befejezve','Completed'],stopped:['Leállítva','Stopped'],
  pass:['Sikeres','Passed'],fail:['Sikertelen','Failed'],pending:['Hátravan','Pending'],
@@ -66,12 +70,23 @@ function plain(id,value){const el=$(id);if(!el)return;delete el.dataset.i18n;el.
 function rows(id,values){const el=$(id);if(!el)return;el.replaceChildren();for(const value of values){const p=document.createElement('p');p.className='empty-note';p.style.overflowWrap='anywhere';p.textContent=value;el.append(p)}}
 function lap(ms){if(ms===null)return '—';const pad=(n,w=2)=>String(n).padStart(w,'0');return pad(Math.floor(ms/3600000))+':'+pad(Math.floor(ms/60000)%60)+':'+pad(Math.floor(ms/1000)%60)+'.'+pad(ms%1000,3)}
 const symbol={pass:'✓',fail:'✗',pending:'○',blocked:'⚠'};
+const statusColor={pass:'#79ba92',fail:'#e58f96',blocked:'#e58f96',pending:'var(--muted)'};
+function statusRows(id,items){
+ const el=$(id);if(!el)return;el.replaceChildren();
+ for(const {status,label} of items){
+  const p=document.createElement('p');p.className='empty-note';p.dataset.status=status;p.style.overflowWrap='anywhere';
+  const mark=document.createElement('strong');mark.textContent=symbol[status];mark.style.color=statusColor[status];mark.style.marginInlineEnd='8px';mark.setAttribute('aria-hidden','true');
+  const body=document.createElement('span');body.textContent=label+' · '+tr(status);if(status==='pass')body.style.color=statusColor.pass;
+  p.append(mark,body);el.append(p);
+ }
+}
+
 let current=null,connection='loading',seq=0,controller=null,selected=null;
 const feedState={native:'loading',design:'loading'}, feedCache={native:null,design:null};
 const missionTitle=m=>m.id+' · '+tr(m.kind==='native-readiness'?'title':m.kind);
 export function missionRag(m,stale=false){
- if(stale)return 'amber';
  if(m.state==='blocked'||m.blockers?.length)return 'red';
+ if(stale)return 'amber';
  if(m.state==='running')return 'green';
  if(m.state==='queued')return 'amber';
  return 'neutral';
@@ -87,10 +102,11 @@ function renderMissionList(id,activeOnly){
   b.setAttribute('aria-pressed',String(x.id===(selected??current?.missions[0]?.id)));
   const rag=missionRag(x,feedState[x.kind==='native-readiness'?'native':'design']!=='online'||Date.now()-Date.parse(x.observedAt)>7200000);
   b.dataset.rag=rag;
-  const ragColor={green:'rgba(76,151,108,.70)',amber:'rgba(184,139,62,.68)',red:'rgba(184,83,91,.70)'}[rag];
+  const ragColor={green:'#79ba92',amber:'#cba260',red:'#d9818c'}[rag];
   if(ragColor)b.style.borderColor=ragColor;
 
   b.textContent=missionTitle(x)+' · '+tr(x.state)+' · '+statusModel(x).percent+'% · '+lap(x.elapsedMs)+(feedState[x.kind==='native-readiness'?'native':'design']!=='online'||Date.now()-Date.parse(x.observedAt)>7200000?' · '+tr('stale'):'');
+  const last=document.createElement('small');last.style.display='block';last.style.marginTop='4px';last.style.opacity='.85';last.textContent=tr('last')+': '+date(x.observedAt)+(x.events.length?' · '+tr(x.events[x.events.length-1].code):'');b.append(last);
   b.addEventListener('click',()=>{selected=x.id;render();if(id==='mc-project-list'){document.querySelector('.global-nav [data-view="home"]')?.click();$('mc-mission-name')?.scrollIntoView({block:'nearest'})}else{list.querySelector('[aria-pressed="true"]')?.focus()}});
   list.append(b);
   if(focused===x.id) b.focus({preventScroll:true});
@@ -98,6 +114,19 @@ function renderMissionList(id,activeOnly){
  if(!missions.length||Object.values(feedState).includes('offline')){
   const note=document.createElement('p');note.className='empty-note';note.textContent=tr(connection==='loading'?'loading':Object.values(feedState).includes('offline')?'offline':'no-active');list.append(note);
  }
+}
+export function activityModel(m,stale){
+ const latest=[...(m?.events??[])].sort((a,b)=>Date.parse(b.at)-Date.parse(a.at)).slice(0,4);
+ return {status:!m||stale||m.state==='running'?'activity-unknown':m.blockers?.length?'blocked':m.state,latest,evidence:m?.evidence??null};
+}
+function renderActivity(m,stale){
+ const model=activityModel(m,stale);
+ plain('mc-live-current',tr(model.status));
+ plain('mc-live-source',tr('activity-snapshot')+(stale?' · '+tr('stale'):''));
+ plain('mc-live-last',m?tr('last')+': '+date(m.observedAt):tr('activity-unknown'));
+ rows('mc-events',model.latest.map(e=>date(e.at)+' · '+tr(e.code)));
+ const evidence=$('mc-live-evidence');
+ if(evidence){evidence.hidden=!model.evidence;if(model.evidence){evidence.href='https://github.com/zsoltandmonika-cloud/berlet-app/commit/'+model.evidence;evidence.textContent=tr('activity-evidence')+' · '+model.evidence.slice(0,7)}else evidence.removeAttribute('href')}
 }
 function render(){
  renderMissionList('mc-status-list',true);
@@ -107,6 +136,7 @@ function render(){
  const stale=m&&(feedState[design?'design':'native']!=='online'||Date.now()-Date.parse(m.observedAt)>7200000);
  const state=stale?'stale':connection;
  plain('mc-connection',tr(state)+(feedState.design==='offline'||feedState.native==='offline'?' · '+tr('offline'):''));plain('mc-timer-connection',tr('notLive'));
+ renderActivity(m,!!stale);
  if(!m){plain('mc-active-note',tr(state));return}
  const p=statusModel(m),title=missionTitle(m);
  plain('mc-mission-name',title);
@@ -114,11 +144,11 @@ function render(){
  plain('mc-progress',p.percent+'% ('+p.completed+'/'+p.total+')');
  const track=document.querySelector('.progress-track');if(track){track.style.background='linear-gradient(90deg,var(--accent) '+p.percent+'%,transparent '+p.percent+'%)';track.setAttribute('aria-label',p.percent+'%')}
  plain('mc-active-note',title+' · '+tr(m.state)+' · '+tr('last')+': '+date(m.observedAt)+(stale?' · '+tr('stale'):''));
- plain('mc-elapsed',lap(m.elapsedMs));plain('mc-active-elapsed',lap(m.elapsedMs));plain('mc-active-time',lap(m.activeMs));plain('mc-lap',lap(m.elapsedMs));plain('mc-waiting',lap(m.waitingMs));plain('mc-testing',lap(m.testingMs));plain('mc-development',lap(m.developmentMs));plain('mc-active-blocked',String(m.blockers.length));
- rows('mc-milestones',m.milestones.map((x,i)=>symbol[x]+' M'+(i+1)+' · '+tr(design?designMilestones[i]:'m'+(i+1))+' · '+tr(x)));
- const events=m.events.map(e=>date(e.at)+' · '+tr(e.code));rows('mc-events',events.slice(-8).reverse());rows('mc-timeline',events);rows('mc-status-log',events);
+ plain('mc-elapsed',lap(m.elapsedMs));plain('mc-active-elapsed',lap(m.elapsedMs));plain('mc-active-time',lap(m.activeMs));plain('mc-lap',lap(m.elapsedMs));plain('mc-waiting',lap(m.waitingMs));plain('mc-testing',lap(m.testingMs));plain('mc-development',lap(m.developmentMs));plain('mc-active-blocked',String(m.blockers.length));plain('mc-detail-lap',lap(m.elapsedMs));plain('mc-detail-active',lap(m.activeMs));plain('mc-detail-development',lap(m.developmentMs));plain('mc-detail-testing',lap(m.testingMs));plain('mc-detail-waiting',lap(m.waitingMs));plain('mc-detail-timer-note',tr('notLive'));plain('mc-detail-mission',title);
+ statusRows('mc-milestones',m.milestones.map((x,i)=>({status:x,label:'M'+(i+1)+' · '+tr(design?designMilestones[i]:'m'+(i+1))})));
+ const events=m.events.map(e=>date(e.at)+' · '+tr(e.code));rows('mc-timeline',events);rows('mc-status-log',events);rows('mc-history-events',events.slice().reverse());
  rows('mc-status-blockers',m.blockers.map(x=>'⚠ '+tr(x)));
- rows('mc-status-tests',(design?designChecks:checks).map(k=>symbol[m.checks[k]]+' '+tr(k)+' · '+tr(m.checks[k])+(k==='pwa'&&m.pwaFailures?' · '+m.pwaFailures+' '+tr('failures'):'')));
+ statusRows('mc-status-tests',(design?designChecks:checks).map(k=>({status:m.checks[k],label:tr(k)+(k==='pwa'&&m.pwaFailures?' · '+m.pwaFailures+' '+tr('failures'):'')})));
 
 }
 async function readFeed(url,key,signal){
