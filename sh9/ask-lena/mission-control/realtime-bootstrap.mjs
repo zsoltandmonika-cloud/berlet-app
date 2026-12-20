@@ -1,5 +1,6 @@
 // Production activation entry point. Default closed; never refresh or copy Vault credentials.
 import {connectRealtimeDashboard} from './realtime-dashboard.mjs';
+import {connectMissionChat} from './mission-chat-ui.mjs';
 const SESSION='hh-supabase-health-session-v1',REM='hh-health-vault-trusted-device-v332';
 const SDK='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.2/dist/umd/supabase.min.js';
 const BASE='https://vhsrupphzcjkdrusonzh.supabase.co';
@@ -19,7 +20,7 @@ function loadSDK(){
   s.onerror=()=>reject(Error('SDK_UNAVAILABLE'));document.head.append(s);
  });
 }
-export async function activateRealtime({gate,readAccess,verifyUser,createSDK,bind=connectRealtimeDashboard}){
+export async function activateRealtime({gate,readAccess,verifyUser,createSDK,bind=connectRealtimeDashboard,chatGate=()=>false,bindChat=connectMissionChat}){
  if(typeof gate!=='function'||await gate()!==true)return {status:'cost-blocked'};
  const access=readAccess();
  if(!access)return {status:'login-required'};
@@ -36,11 +37,14 @@ export async function activateRealtime({gate,readAccess,verifyUser,createSDK,bin
   }
  };
  const binding=await bind({client,ownerId:user.id,costGate:gate});
- let stopped=false;
+ let stopped=false,chat=null;
+ if(await chatGate()===true&&typeof sdk.rpc==='function'){
+  try{chat=bindChat({client:{...client,rpc:sdk.rpc.bind(sdk)},ownerId:user.id,sessionValid:()=>!stopped&&readAccess()?.token===access.token});}catch{/* Chat remains closed; status sync continues. */}
+ }
  function stop(){
   if(stopped)return;stopped=true;
   for(const fn of listeners)fn('SIGNED_OUT',null);
-  binding.stop();listeners.clear();
+  chat?.stop();binding.stop();listeners.clear();
   void sdk.removeAllChannels?.();
  }
  return {status:'connected-candidate',stop,check:()=>{if(readAccess()?.token!==access.token)stop();return !stopped}};
@@ -55,7 +59,7 @@ if(typeof document!=='undefined'&&document.querySelector('meta[name="sho-mc-real
   if(starting||active||document.hidden||config?.supabaseUrl?.replace(/\/$/,'')!==BASE||typeof config.publishableKey!=='string')return;
   starting=true;
   try{
-   const result=await activateRealtime({gate,readAccess,
+   const result=await activateRealtime({gate,readAccess,chatGate:()=>document.querySelector('meta[name="sho-mc-chat"][content="enabled"]')!==null,
     verifyUser:async token=>{
      const r=await fetch(BASE+'/auth/v1/user',{headers:{apikey:config.publishableKey,Authorization:'Bearer '+token},cache:'no-store',redirect:'error'});
      if(!r.ok)return null;
