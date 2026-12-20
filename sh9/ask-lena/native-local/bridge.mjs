@@ -8,7 +8,8 @@ import {fileURLToPath} from 'node:url';
 import {tmpdir} from 'node:os';
 import {randomBytes} from 'node:crypto';
 import {record,revision,telemetryDir} from './telemetry.mjs';
-import {parseNativeSections,bindNativeSectionMedia} from './section-flow.mjs';
+import {parseNativeSections,bindNativeSectionMedia,prepareNativeMedia} from './section-flow.mjs';
+import {mediaIntent} from './adaptive-policy.mjs';
 import {editorialSections,premiumCss} from './premium-presentation.mjs';
 import {nativeRendererSource} from './native-renderer.mjs';
 
@@ -85,18 +86,17 @@ function localPage(text,token){
 }
 const page=localPage(original,csrf);
 function decode(s){return String(s).replace(/&(amp|quot|lt|gt|#39);/g,(_,v)=>({amp:'&',quot:'"',lt:'<',gt:'>','#39':"'"}[v]))}
-function parseGallery(html,id){
- const images=[],seen=new Set();
+function parseGallery(html,id,multiple=process.env.SHO_NATIVE_MEDIA_MODE!=='legacy'){
+ const images=[];
  for(const match of html.matchAll(/<section><h2><a href="([^"]+)" rel="noreferrer">([\s\S]*?)<\/a><\/h2><div class="grid">([\s\S]*?)<\/div><\/section>/g)){
   let source;
-  try{const u=new URL(decode(match[1]));if(u.protocol!=='https:'||u.username||u.password||seen.has(u.href))continue;source=u.href}catch{continue}
-  const hit=/<img src="data:(image\/(?:jpeg|png|webp|avif|gif));base64,([A-Za-z0-9+/=]+)"/.exec(match[3]);
-  if(!hit)continue;
-  const bytes=Buffer.from(hit[2],'base64');if(!bytes.length)continue;
-  seen.add(source);
-  // One representative source image in the presentation layer; original media engine unchanged.
+  try{const u=new URL(decode(match[1]));if(u.protocol!=='https:'||u.username||u.password)continue;source=u.href}catch{continue}
   const label=decode(match[2]).split(' | Alternative: ').pop();
-  images.push({bytes,mime:hit[1],label,source,image:'/__native/image/'+id+'/'+images.length});
+  for(const hit of match[3].matchAll(/<img src="data:(image\/(?:jpeg|png|webp|avif|gif));base64,([A-Za-z0-9+/=]+)"/g)){
+   const bytes=Buffer.from(hit[2],'base64');if(!bytes.length||bytes.length>8388608||images.some(x=>x.source===source&&x.bytes.equals(bytes)))continue;
+   images.push({bytes,mime:hit[1],label,source,image:'/__native/image/'+id+'/'+images.length});
+   if(!multiple)break;
+  }
  }
  return images;
 }
@@ -104,7 +104,7 @@ function nativePartialData(raw,liveRows,citationRows,error,model){
  const sections=parseNativeSections(raw,true);
  if(!sections.some(x=>x.title?.trim()||x.body?.trim()))return null;
  const {bound}=bindNativeSectionMedia(sections,liveRows);
- const media=bound.filter(x=>x.matchMethod==='explicit').map(({image,source,label,sectionId})=>({image,source,label,sectionId}));
+ const media=bound.map(({image,source,label,sectionId})=>({image,source,label,sectionId}));
  const answer=sections.map(x=>x.markdown).join('\n\n');
  if(!answer.trim())return null;
  return {ready:true,answer,sections:editorialSections(sections,citationRows),topic:'intelligence',engine:'Native Local',model,validation:'partial',error,media,googleResearch:{status:'disabled'}};
@@ -115,12 +115,16 @@ if(selfTest){
  const test='<section><h2><a href="https://example.com/lake" rel="noreferrer">Other | Alternative: Real lake</a></h2><div class="grid"><article><img src="data:image/png;base64,YQ=="></article></div></section>';
  const result=parseGallery(test,'a'.repeat(32));
  if(result.length!==1||result[0].label!=='Real lake'||result[0].bytes.toString()!=='a')throw Error('Gallery adapter test failed');
+ const pair=test.replace('</article>','</article><article><img src="data:image/png;base64,Yg=="></article>');
+ if(parseGallery(pair,'a'.repeat(32),true).length!==2||parseGallery(pair,'a'.repeat(32),false).length!==1)throw Error('Adaptive gallery test failed');
  if(!page.includes("renderNativeSections(search.preview.content,visible")||!page.includes("connect-src 'self';")||!page.includes("question:q,assistant:")||!page.includes("const nativeLocal=true"))throw Error('Local page test failed');
  const fixture='[[section:s1]]\n## #1 Bernina Express\nTartalom.\n[[photo-search:Bernina Express]]\n[[section-image:s1|https://rail.example/bernina]]\n[[section:s2]]\n## Glacier Express\nTartalom.\n[[section-image:s2|https://rail.example/glacier]]\n[[section:s3]]\n## Források\n- [F1](https://rail.example/other)';
  const sections=parseNativeSections(fixture);
  const media=[{label:'Generic title',source:'https://rail.example/bernina'},{label:'Generic second title',source:'https://rail.example/glacier'},{label:'Another photo',source:'https://rail.example/bernina'},{label:'Unknown',source:'https://rail.example/other'}];
  const {bound,unbound}=bindNativeSectionMedia(sections,media);
  if(sections.length!==3||sections[0].id!=='s1'||bound.length!==3||bound.filter(x=>x.sectionId==='s1').length!==2||unbound.length!==1)throw Error('Section binding failed');
+ const display=prepareNativeMedia(sections,media,[],true);
+ if(display.sections.length!==4||display.bound.length!==4||!display.bound.some(x=>x.matchMethod==='source-gallery'))throw Error('Adaptive gallery binding failed');
  if(parseNativeSections('First sentence.\n[[section:s',true).map(x=>x.markdown).join('').includes('[['))throw Error('Partial marker leak');
  if(parseNativeSections('Simple answer.')[0]?.body!=='Simple answer.')throw Error('Simple answer failed');
  if(!page.includes('renderNativeSections(host,d.sections')||!page.includes('parseNativeSections')||!page.includes('event.sections||[],event.media||[]'))throw Error('Section adapter missing');
@@ -155,11 +159,14 @@ async function ask(req,res){
  const child=fork(join(here,'worker.mjs'),[devkit],{cwd,stdio:['ignore','ignore','ignore','ipc'],windowsHide:true});
  active=child;
  const liveRows=[];inflightMedia={id,images:liveRows};
+ const adaptive=process.env.SHO_NATIVE_MEDIA_MODE!=='legacy';
+ const mediaVersion=adaptive?'v0.16':'v0.15';
+ const visualIntent=mediaIntent(q);
  let completed=false,stopped=false,answer=null,preview='',lastTextAt=0,firstPreview=null,firstLiveImage=null,logged=false;
  const elapsed=()=>Math.round(performance.now()-started)/1000;
  function saveTelemetry(status,error=null,metrics={}){
   if(logged)return;logged=true;
-  try{const row=record({...answer?.telemetry,firstText:answer?.firstText,textSeconds:answer?.textSeconds,webCalls:answer?.webCalls,sourceCount:answer?.sourceCount,...metrics,revision:buildRevision,mode,model,status,error,bridgeTotal:elapsed(),firstPreview});console.log('NATIVE_TELEMETRY',JSON.stringify(row));}catch{console.warn('NATIVE_TELEMETRY_WRITE_FAILED')}
+  try{const row=record({...answer?.telemetry,firstText:answer?.firstText,textSeconds:answer?.textSeconds,webCalls:answer?.webCalls,sourceCount:answer?.sourceCount,...metrics,revision:buildRevision,mode,model,mediaVersion,status,error,bridgeTotal:elapsed(),firstPreview});console.log('NATIVE_TELEMETRY',JSON.stringify(row));}catch{console.warn('NATIVE_TELEMETRY_WRITE_FAILED')}
  }
  res.writeHead(200,{'Content-Type':'text/event-stream; charset=utf-8','Cache-Control':'no-store, no-transform','X-Content-Type-Options':'nosniff'});
  res.socket?.setNoDelay(true);res.flushHeaders();
@@ -170,7 +177,7 @@ async function ask(req,res){
   const visible=sections.map(x=>x.markdown).join('\n\n');
   if(!visible.trim())return;
   const {bound}=bindNativeSectionMedia(sections,liveRows);
-  const media=bound.filter(x=>x.matchMethod==='explicit').map(({image,source,label,sectionId})=>({image,source,label,sectionId}));
+  const media=bound.map(({image,source,label,sectionId})=>({image,source,label,sectionId}));
   if(firstPreview===null)firstPreview=elapsed();
   if(media.length&&firstLiveImage===null){firstLiveImage=elapsed();console.log('NATIVE_FIRST_LIVE_IMAGE_SECONDS',firstLiveImage);}
   send({type:'preview',text:visible,sections:editorialSections(sections,answer?.citationRows||[]),media});
@@ -195,8 +202,8 @@ async function ask(req,res){
   if(m?.type==='model_verified'){if(fastPrep)process.env.SHO_NATIVE_MODEL_CHECKED_AT=String(Date.now());}
   else if(m?.type==='media_observer')console.log('NATIVE_MEDIA_OBSERVER',m.enabled?'ENABLED':'FALLBACK');
   else if(m?.type==='media_ready'){
-   if(!/^sho-live-\d+\.bin$/.test(m.filename||'')||!/^image\/(jpeg|png|webp|avif|gif)$/.test(m.mime||'')||liveRows.some(x=>x.source===m.source))return;
-   try{const source=new URL(m.source);if(source.protocol!=='https:'||source.username||source.password)return;const bytes=readFileSync(join(cwd,m.filename));if(!bytes.length)return;liveRows.push({bytes,mime:m.mime,source:source.href,label:String(m.label||source.hostname),image:'/__native/image/'+id+'/'+liveRows.length});publishPreview();}catch{}
+   if(!/^sho-live-\d+\.bin$/.test(m.filename||'')||!/^image\/(jpeg|png|webp|avif|gif)$/.test(m.mime||''))return;
+   try{const source=new URL(m.source);if(source.protocol!=='https:'||source.username||source.password)return;const bytes=readFileSync(join(cwd,m.filename));if(!bytes.length||bytes.length>8388608||liveRows.some(x=>x.source===source.href&&x.bytes.equals(bytes)))return;liveRows.push({bytes,mime:m.mime,source:source.href,label:String(m.label||source.hostname),image:'/__native/image/'+id+'/'+liveRows.length});publishPreview();}catch{}
   }
   else if(m?.type==='start')send({type:'progress',phase:'lena_start'});
   else if(m?.type==='delta'&&typeof m.text==='string'){
@@ -206,12 +213,13 @@ async function ask(req,res){
    answer=m;publishPreview();
   }else if(m?.type==='done'&&answer){
    let gallery=[];
-   if(m.mediaReady){try{gallery=parseGallery(readFileSync(join(cwd,'sho-rich-v015-preview.html'),'utf8'),id)}catch{}}
+   if(m.mediaReady){try{gallery=parseGallery(readFileSync(join(cwd,adaptive?'sho-rich-v016-preview.html':'sho-rich-v015-preview.html'),'utf8'),id,adaptive)}catch{}}
    const allRows=[...liveRows];
    gallery=gallery.map(row=>{const old=allRows.find(x=>x.source===row.source&&x.bytes.equals(row.bytes));if(old)return {...row,image:old.image};const next={...row,image:'/__native/image/'+id+'/'+allRows.length};allRows.push(next);return next;});
    latest={id,images:allRows};
    const sections=parseNativeSections(answer.answer);
-   const {bound,unbound}=bindNativeSectionMedia(sections,gallery);
+   const presentation=prepareNativeMedia(sections,gallery,liveRows,adaptive&&(visualIntent==='rich'||sections.some(s=>s.subjects.length||s.imageSources.length)));
+   const {bound,unbound}=presentation;
    const media=bound.map(({image,source,label,sectionId})=>({image,source,label,sectionId}));
    const cleanAnswer=sections.map(x=>x.markdown).join('\n\n');
    console.log('NATIVE_SECTION_FLOW',JSON.stringify({sections:sections.length,assigned:bound.length,unassigned:unbound.length,firstLiveImage}));
@@ -220,7 +228,7 @@ async function ask(req,res){
    saveTelemetry('completed',null,{...metrics,mediaReady:m.mediaReady,mediaTail:Math.max(0,m.richSeconds-answer.textSeconds)});
    completed=true;
    send({type:'progress',phase:'complete'});
-   send({type:'final',data:{ready:true,answer:cleanAnswer||answer.answer,sections:editorialSections(sections,answer.citationRows||[]),topic:'intelligence',engine:'Native Local',model,validation:'direct',sourceCount:answer.sourceCount,webCalls:answer.webCalls,media,googleResearch:{status:'disabled'},nativeMetrics:metrics}});
+   send({type:'final',data:{ready:true,answer:cleanAnswer||answer.answer,sections:editorialSections(presentation.sections,answer.citationRows||[]),topic:'intelligence',engine:'Native Local',model,validation:'direct',sourceCount:answer.sourceCount,webCalls:answer.webCalls,media,googleResearch:{status:'disabled'},nativeMetrics:metrics}});
    res.end();
   }else if(m?.type==='error')fail(m.code,m);
  });
