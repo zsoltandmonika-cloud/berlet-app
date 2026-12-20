@@ -19,6 +19,7 @@ const dict={
  'mission-select':['Küldetés kiválasztása','Select mission'],
  'no-active':['Nincs megjeleníthető küldetés','No missions to display'],
  'activity-snapshot':['Worker-riport · 5 mp-es lekérdezés, nem élő push','Worker report · 5-second polling, not live push'],
+ 'activity-realtime':['Supabase Realtime · hitelesített eseménynapló','Supabase Realtime · authorized event ledger'],
  'activity-unknown':['Aktuális művelet nem igazolt','Current operation unverified'],
  'activity-last':['Utolsó rögzített esemény','Last recorded event'],
  'activity-evidence':['GitHub bizonyíték','GitHub evidence'],
@@ -83,6 +84,42 @@ function statusRows(id,items){
 
 let current=null,connection='loading',seq=0,controller=null,selected=null;
 const feedState={native:'loading',design:'loading'}, feedCache={native:null,design:null};
+const realtimeCache=new Map();let realtimeConnection='offline';
+export function combineMissionSnapshots(publicMissions,realtimeMissions,connected){
+ const result=new Map(publicMissions.map(m=>[m.id,m]));
+ if(connected)for(const m of realtimeMissions){
+  const prior=result.get(m.id);
+  if(!prior||prior.kind!==m.kind)continue;
+  if(Date.parse(m.observedAt)>=Date.parse(prior.observedAt))result.set(m.id,m);
+ }
+ return [...result.values()];
+}
+function rebuildCurrent(){
+ const missions=combineMissionSnapshots([...(feedCache.native?.missions??[]),...(feedCache.design?.missions??[])],[...realtimeCache.values()],realtimeConnection==='subscribed');
+ current=missions.length?validateStatus({schema:1,missions}):null;
+}
+function isRealtime(m){return !!m&&realtimeConnection==='subscribed'&&realtimeCache.get(m.id)===m}
+function isStale(m){return !!m&&((!isRealtime(m)&&feedState[m.kind==='native-readiness'?'native':'design']!=='online')||Date.now()-Date.parse(m.observedAt)>7200000)}
+export function createRealtimeDashboardSink(){
+ if(typeof document==='undefined'||document.querySelector('meta[name="sho-mc-dashboard"][content="enabled"]'))throw Error('DASHBOARD_MODE_UNAVAILABLE');
+ let active=true;
+ return {
+  onSnapshot(value){
+   if(!active)return;
+   const m=value?.snapshot;if(!validateStatus({schema:1,missions:[m]}))return;
+   const prior=realtimeCache.get(m.id);
+   if(prior&&Date.parse(prior.observedAt)>Date.parse(m.observedAt))return;
+   realtimeCache.set(m.id,m);rebuildCurrent();render();
+  },
+  onState(state){
+   if(!active)return;
+   realtimeConnection=state;
+   if(!['connecting','catching-up','subscribed'].includes(state))realtimeCache.clear();
+   rebuildCurrent();render();
+  },
+  close(){if(!active)return;active=false;realtimeConnection='offline';realtimeCache.clear();rebuildCurrent();render()}
+ };
+}
 const missionTitle=m=>m.id+' · '+tr(m.kind==='native-readiness'?'title':m.kind);
 export function missionRag(m,stale=false){
  if(m.state==='blocked'||m.blockers?.length)return 'red';
@@ -100,12 +137,12 @@ function renderMissionList(id,activeOnly){
   const b=document.createElement('button');b.type='button';b.className='back';b.dataset.missionId=x.id;
   b.style.width='100%';b.style.textAlign='left';b.style.marginTop='8px';b.style.whiteSpace='normal';
   b.setAttribute('aria-pressed',String(x.id===(selected??current?.missions[0]?.id)));
-  const rag=missionRag(x,feedState[x.kind==='native-readiness'?'native':'design']!=='online'||Date.now()-Date.parse(x.observedAt)>7200000);
+  const rag=missionRag(x,isStale(x));
   b.dataset.rag=rag;
   const ragColor={green:'#79ba92',amber:'#cba260',red:'#d9818c'}[rag];
   if(ragColor)b.style.borderColor=ragColor;
 
-  b.textContent=missionTitle(x)+' · '+tr(x.state)+' · '+statusModel(x).percent+'% · '+lap(x.elapsedMs)+(feedState[x.kind==='native-readiness'?'native':'design']!=='online'||Date.now()-Date.parse(x.observedAt)>7200000?' · '+tr('stale'):'');
+  b.textContent=missionTitle(x)+' · '+tr(x.state)+' · '+statusModel(x).percent+'% · '+lap(x.elapsedMs)+(isStale(x)?' · '+tr('stale'):'');
   const last=document.createElement('small');last.style.display='block';last.style.marginTop='4px';last.style.opacity='.85';last.textContent=tr('last')+': '+date(x.observedAt)+(x.events.length?' · '+tr(x.events[x.events.length-1].code):'');b.append(last);
   b.addEventListener('click',()=>{selected=x.id;render();if(id==='mc-project-list'){document.querySelector('.global-nav [data-view="home"]')?.click();$('mc-mission-name')?.scrollIntoView({block:'nearest'})}else{list.querySelector('[aria-pressed="true"]')?.focus()}});
   list.append(b);
@@ -122,7 +159,7 @@ export function activityModel(m,stale){
 function renderActivity(m,stale){
  const model=activityModel(m,stale);
  plain('mc-live-current',tr(model.status));
- plain('mc-live-source',tr('activity-snapshot')+(stale?' · '+tr('stale'):''));
+ plain('mc-live-source',tr(isRealtime(m)?'activity-realtime':'activity-snapshot')+(stale?' · '+tr('stale'):''));
  plain('mc-live-last',m?tr('last')+': '+date(m.observedAt):tr('activity-unknown'));
  rows('mc-events',model.latest.map(e=>date(e.at)+' · '+tr(e.code)));
  const evidence=$('mc-live-evidence');
@@ -133,7 +170,7 @@ function render(){
  renderMissionList('mc-project-list',false);
  const m=current?.missions.find(x=>x.id===selected)??current?.missions[0];
  const design=m&&m.kind!=='native-readiness';
- const stale=m&&(feedState[design?'design':'native']!=='online'||Date.now()-Date.parse(m.observedAt)>7200000);
+ const stale=isStale(m);
  const state=stale?'stale':connection;
  plain('mc-connection',tr(state)+(feedState.design==='offline'||feedState.native==='offline'?' · '+tr('offline'):''));plain('mc-timer-connection',tr('notLive'));
  renderActivity(m,!!stale);
@@ -170,9 +207,8 @@ async function refresh(){
   const result=await Promise.allSettled([readFeed(SOURCE,'native',local.signal),readFeed(DESIGN_SOURCE,'design',local.signal)]);
   if(n!==seq)return;
   ['native','design'].forEach((key,i)=>{const x=result[i];if(x.status==='fulfilled'){feedCache[key]=x.value;feedState[key]='online'}else{feedState[key]='offline'}});
-  const missions=[...(feedCache.native?.missions??[]),...(feedCache.design?.missions??[])];
-  if(missions.length)current=validateStatus({schema:1,missions});
-  connection=result.every(x=>x.status==='fulfilled')?'online':missions.length?'stale':'offline';
+  rebuildCurrent();
+  connection=result.every(x=>x.status==='fulfilled')?'online':current?.missions.length?'stale':'offline';
  }finally{clearTimeout(timer);if(n===seq){controller=null;render()}}
 }
 // Preserve the authenticated planning backend if a server explicitly enables it.
