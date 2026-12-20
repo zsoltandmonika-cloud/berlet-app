@@ -22,9 +22,9 @@ create table sho_mc_realtime_private.pilot_jobs (
  check(
   (state='queued' and claim_token is null and claimed_at is null and expires_at is null and finished_at is null and candidate_sha is null and ci_run is null)
   or
-  (state in ('claimed','uncertain') and claim_token is not null and claimed_at is not null and expires_at>claimed_at and finished_at is null and candidate_sha is null and ci_run is null)
+  (state in ('claimed','uncertain') and claim_token is not null and claimed_at is not null and expires_at is not null and expires_at>claimed_at and finished_at is null and candidate_sha is null and ci_run is null)
   or
-  (state in ('pass','fail') and claim_token is not null and claimed_at is not null and expires_at>claimed_at and finished_at>=claimed_at and finished_at<expires_at and candidate_sha is not null and ci_run is not null)
+  (state in ('pass','fail') and claim_token is not null and claimed_at is not null and expires_at is not null and expires_at>claimed_at and finished_at is not null and finished_at>=claimed_at and finished_at<expires_at and candidate_sha is not null and ci_run is not null)
  )
 );
 -- Only one unresolved task per owner. Uncertainty deliberately blocks more work.
