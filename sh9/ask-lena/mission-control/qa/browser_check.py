@@ -323,6 +323,40 @@ def run_realtime_bootstrap(browser, width, height):
     row["snapshot"]["milestones"][1]="pass"
     page.evaluate("(row)=>window.__mcPush({new:row})",row)
     expect(page.locator("#mc-progress")).to_contain_text("25%")
+    # Separate private chat UI test with synthetic owner, readiness and receipt adapter.
+    # No live worker reply or production send is claimed.
+    page.evaluate("""async ({owner})=>{
+      const {connectMissionChat}=await import('./mission-chat-ui.mjs');
+      let ready=false,rows=[],onPush=null,valid=true;
+      const client={
+        async rpc(_name,{p_mission_id}){return {data:[{accepting:ready&&p_mission_id==='MC-002',ready_until:new Date(Date.now()+60000).toISOString(),server_now:new Date().toISOString()}],error:null}},
+        from(){let mission,payload,filters=[];const q={select(){return q},eq(k,v){filters.push([k,v]);if(k==='mission_id')mission=v;return q},order(){return q},async limit(){return {data:rows.filter(r=>filters.every(([k,v])=>r[k]===v)).slice().reverse(),error:null}},async maybeSingle(){return {data:rows.find(r=>filters.every(([k,v])=>r[k]===v))??null,error:null}},insert(x){payload=x;return q},async single(){const r={owner_id:owner,mission_id:payload.mission_id,message_id:payload.message_id,sender:'user',body:payload.body,reply_to:null,created_at:new Date().toISOString()};rows.push(r);return {data:r,error:null}}};return q},
+        channel(){const c={on(_e,_f,cb){onPush=cb;return c},subscribe(fn){window.__chatRefresh=()=>fn('SUBSCRIBED');queueMicrotask(window.__chatRefresh);return c}};return c},
+        removeChannel(){}
+      };
+      window.__chatTest=connectMissionChat({client,ownerId:owner,sessionValid:()=>valid});
+      window.__chatOpen=()=>{ready=true;window.__chatRefresh()};
+      window.__chatReply=()=>{const r={...rows[0],message_id:'00000000-0000-4000-8000-000000000022',sender:'assistant',reply_to:rows[0].message_id,body:'synthetic answer',created_at:new Date(Date.now()+1000).toISOString()};rows.push(r);onPush({new:r})};
+      window.__chatLogout=()=>{valid=false;window.__chatTest.stop()};
+    }""",{"owner":owner})
+    expect(page.locator("#mc-message-state")).to_contain_text("még nem fogad")
+    expect(page.locator("#mc-message-input")).to_be_disabled()
+    page.evaluate("()=>window.__chatOpen()")
+    expect(page.locator("#mc-message-input")).to_be_enabled()
+    page.locator("#mc-message-input").fill("synthetic QA question")
+    page.locator("#mc-message-send").click()
+    expect(page.locator("#mc-message-history")).to_contain_text("Válaszra vár")
+    expect(page.locator("#mc-message-history")).to_contain_text("synthetic QA question")
+    page.evaluate("()=>window.__chatReply()")
+    expect(page.locator("#mc-message-history")).to_contain_text("synthetic answer")
+    expect(page.locator("#mc-message-history")).to_contain_text("Megválaszolva")
+    page.locator(".global-nav [data-view='projects']").click()
+    page.locator("#mc-project-list button[data-mission-id='MC-003']").click()
+    expect(page.locator("#mc-message-state")).to_contain_text("még nem fogad")
+    expect(page.locator("#mc-message-history")).not_to_contain_text("synthetic answer")
+    page.evaluate("()=>window.__chatLogout()")
+    expect(page.locator("#mc-message-input")).to_be_disabled()
+    expect(page.locator("#mc-message-history")).to_be_empty()
     page.evaluate("()=>{sessionStorage.removeItem('hh-supabase-health-session-v1');window.dispatchEvent(new Event('healthhub:central-auth-changed'))}")
     expect(page.locator("#mc-live-source")).to_contain_text("lekérdezés")
     no_overflow(page)
