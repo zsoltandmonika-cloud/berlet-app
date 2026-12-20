@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
+<meta name="sho-mc-realtime" content="disabled">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'self' https://raw.githubusercontent.com; manifest-src 'self'">
 <title>SHO Mission Control</title>
 <style>
@@ -33,7 +34,8 @@ body[data-theme=rose] .notice{border-left-color:var(--metal-mid);background:#e7b
 @media(prefers-reduced-transparency:reduce){.card,header,.global-nav{backdrop-filter:none;background:var(--surface)}}
 </style>
 <script type="module" src="./profile-theme.mjs"></script><script type="module" src="./native-navigation.mjs"></script>
-<script type="module" src="./mission-setup.mjs"></script><script type="module" src="./project-ui.mjs"></script><script type="module" src="./dashboard-client.mjs"></script><script type="module" src="./worker-status.mjs?v=20261220-7"></script><script type="module" src="./native-telemetry.mjs"></script>
+<script type="module" src="./mission-setup.mjs"></script><script type="module" src="./project-ui.mjs"></script><script type="module" src="./dashboard-client.mjs"></script><script type="module" src="./worker-status.mjs?v=20261220-7"></script>
+<script src="../../../healthhub/central-vault/config.js"></script><script type="module" src="./realtime-bootstrap.mjs?v=20261220-7"></script><script type="module" src="./native-telemetry.mjs"></script>
 <script type="module" src="./native-chat-link.mjs?v=20261220-1"></script>
 </head>
 <body>
