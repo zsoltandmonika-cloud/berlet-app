@@ -28,6 +28,7 @@ if(typeof document!=='undefined'){
    const en=document.documentElement.lang==='en';
    document.querySelectorAll('[data-mc-cadence]').forEach(el=>{el.textContent=words[el.dataset.mcCadence][en?1:0]});
    for(const option of select.options)option.textContent=option.value+(en?' min':' perc')+(option.value==='15'?(en?' (default)':' (alapértelmezett)'):'');
+   mode.disabled=false;
    select.disabled=mode.value==='persistent';
    note.hidden=mode.value!=='persistent';
    state.textContent=message?words[message][en?1:0]:'';
@@ -37,6 +38,8 @@ if(typeof document!=='undefined'){
   mode.addEventListener('change',()=>{try{saveMode(window.localStorage,mode.value);message='saved'}catch{message='failed';load()}render()});
   document.getElementById('language')?.addEventListener('change',()=>queueMicrotask(render));
   window.addEventListener('storage',e=>{if([key,modeKey,null].includes(e.key)){load();render()}});
+  window.addEventListener('pageshow',()=>{load();render()});
   render();
+  mode.dataset.mcReady='true';
  }
 }
