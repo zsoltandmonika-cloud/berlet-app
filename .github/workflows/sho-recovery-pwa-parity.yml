@@ -1,0 +1,122 @@
+name: SHO Recovery PWA parity
+on:
+  push:
+    branches: [feature/sho-recovery-pwa-gate]
+    paths:
+      - 'sh9/**'
+      - '.github/workflows/sho-recovery-pwa-parity.yml'
+permissions:
+  contents: read
+concurrency:
+  group: sho-recovery-pwa-parity
+  cancel-in-progress: true
+jobs:
+  compare:
+    if: github.repository == 'zsoltandmonika-cloud/berlet-app' && github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          path: candidate
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: f603c155b82792727fd5e787b5086e856404bc8a
+          path: baseline
+      - name: Compare original test failures with candidate
+        shell: bash
+        run: |
+          set -eu
+          for checkout in baseline candidate; do
+            echo "=== $checkout ==="
+            (cd "$checkout"; node --test sh9/tests/edge-install.test.cjs sh9/tests/native-nav-fallback-v1064.test.cjs sh9/tests/sho-start-v27.test.cjs sh9/tests/sho-weather-metnet-v34.test.cjs) > "$checkout.log" 2>&1 || true
+            grep -E '^not ok|^# (tests|pass|fail) ' "$checkout.log" || true
+          done
+          cd candidate
+          node --test sh9/tests/edge-install.test.cjs sh9/tests/native-nav-fallback-v1064.test.cjs sh9/tests/sho-start-v27.test.cjs sh9/tests/sho-weather-metnet-v34.test.cjs
+      - name: Install browser test dependencies
+        run: |
+          python3 -m pip install --disable-pip-version-check playwright==1.57.0
+          python3 -m playwright install --with-deps chromium
+      - name: Verify native navigation and visual geometry against baseline
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+          from functools import partial
+          from pathlib import Path
+          from threading import Thread
+          from urllib.parse import urlparse
+          from playwright.sync_api import sync_playwright
+          class Handler(SimpleHTTPRequestHandler):
+              def translate_path(self, path):
+                  return super().translate_path(path.removeprefix('/berlet-app'))
+              def log_message(self, *_): pass
+          servers = []
+          origins = {}
+          for label in ('baseline', 'candidate'):
+              server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(Path(label).resolve())))
+              servers.append(server)
+              Thread(target=server.serve_forever, daemon=True).start()
+              origins[label] = 'http://127.0.0.1:' + str(server.server_port)
+          destinations = {
+              'Egészség': '/berlet-app/healthhub/',
+              'Biztonság': '/berlet-app/healthhub/guardian/',
+              'Utazás': '/berlet-app/sh9/smart-travel/'
+          }
+          def intercept(route, origin):
+              url = route.request.url
+              if not url.startswith(origin + '/'):
+                  route.abort()
+              elif route.request.is_navigation_request() and urlparse(url).path in destinations.values():
+                  route.fulfill(status=200, content_type='text/html', body='<!doctype html><title>Local navigation test</title>')
+              else:
+                  route.continue_()
+          def measure(page):
+              return page.locator('.module-grid .tile').evaluate_all("""els => els.map(e => {
+                  const r=e.getBoundingClientRect(), s=getComputedStyle(e);
+                  return {key:e.dataset.module,x:r.x,y:r.y,w:r.width,h:r.height,
+                    font:s.fontSize,color:s.color,background:s.background,border:s.borderRadius,
+                    decoration:s.textDecorationLine};
+              })""")
+          try:
+              with sync_playwright() as pw:
+                  browser = pw.chromium.launch()
+                  for width,height in [(360,800),(412,915),(1280,900)]:
+                      for js in (False, True):
+                          profiles = ('z','m') if js else ('z',)
+                          for profile in profiles:
+                              metrics = {}
+                              for label in ('baseline','candidate'):
+                                  context = browser.new_context(viewport={'width':width,'height':height},java_script_enabled=js,service_workers='block')
+                                  context.add_init_script("localStorage.setItem('hh-profile','"+profile+"')")
+                                  page = context.new_page()
+                                  origin = origins[label]
+                                  page.route('**/*',lambda route, o=origin:intercept(route,o))
+                                  page.goto(origin+'/berlet-app/sh9/',wait_until='load')
+                                  page.locator('.module-grid .tile').first.wait_for()
+                                  page.evaluate('document.fonts.ready')
+                                  metrics[label]=measure(page)
+                                  assert len(metrics[label])==12,(label,width,js,profile)
+                                  if label=='candidate':
+                                      for key,path in destinations.items():
+                                          tile=page.locator('.module-grid a.tile[data-module="'+key+'"]')
+                                          assert tile.get_attribute('href')==path
+                                          with page.expect_navigation():
+                                              tile.click()
+                                          assert urlparse(page.url).path==path,(key,page.url)
+                                          page.goto(origin+'/berlet-app/sh9/',wait_until='load')
+                                  context.close()
+                              for old,new in zip(metrics['baseline'],metrics['candidate']):
+                                  assert old['key']==new['key']
+                                  for dim in ('x','y','w','h'):
+                                      assert abs(old[dim]-new[dim])<=1,(width,js,profile,old['key'],dim,old[dim],new[dim])
+                                  for style in ('font','color','background','border','decoration'):
+                                      assert old[style]==new[style],(width,js,profile,old['key'],style,old[style],new[style])
+                              print('PASS geometry and native links',width,js,profile,flush=True)
+                  browser.close()
+          finally:
+              for server in servers: server.shutdown()
+          PY
