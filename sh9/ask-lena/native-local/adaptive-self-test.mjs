@@ -1,12 +1,15 @@
 import assert from 'node:assert/strict';
 import {mediaIntent,reasoningFor} from './adaptive-policy.mjs';
-import {normalizeSource,candidates,candidateBudget,sourceConcurrency,alternativeBudget,downloadDeadline,selectAdaptiveImages} from './media-adaptive.mjs';
+import {normalizeSource,isPage,candidates,candidateBudget,sourceConcurrency,alternativeBudget,downloadDeadline,selectAdaptiveImages} from './media-adaptive.mjs';
 import {parseNativeSections,prepareNativeMedia} from './section-flow.mjs';
 assert.equal(mediaIntent('Mutasd be képekkel'),'rich');
 assert.equal(mediaIntent('Képek nélkül kérem'),'off');
 assert.equal(reasoningFor('Audit és gyökérok elemzés'),'high');
 assert.equal(reasoningFor('Mi a főváros?'),'auto');
 assert.equal(normalizeSource('https://commons.wikimedia.org/wiki/File:Example.jpg'),'https://commons.wikimedia.org/wiki/File:Example.jpg');
+assert.ok(isPage('https://commons.wikimedia.org/wiki/File:Example.jpg'));
+assert.equal(isPage('https://upload.wikimedia.org/example.jpg'),false);
+assert.equal(mediaIntent('Egy kép is legyen'),'rich');
 assert.equal(normalizeSource('https://example.com/gallery?view=full&utm_source=test'),'https://example.com/gallery?view=full');
 assert.equal(normalizeSource('https://example.com/gallery?access_token=test'),null);
 assert.equal(normalizeSource('http://example.com/gallery'),null);
