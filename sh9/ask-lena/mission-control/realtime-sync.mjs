@@ -13,11 +13,14 @@ export function validateRealtimeRow(row,ownerId,ids){
 export function createRealtimeSync({ownerId,missionIds,loadLatest,subscribe,onSnapshot,onState}){
  if(!uuid(ownerId)||!Array.isArray(missionIds)||!missionIds.length||!missionIds.every(x=>/^MC-\d{3,6}$/.test(x))||new Set(missionIds).size!==missionIds.length||![loadLatest,subscribe,onSnapshot,onState].every(x=>typeof x==='function'))throw Error('INVALID_REALTIME_ADAPTER');
  const revisions=new Map(), latest=new Map();let closed=false,unsubscribe=null,generation=0,connected=false;
- function accept(row){
+ function accept(row,restore=false){
   const value=validateRealtimeRow(row,ownerId,missionIds);
   if(!value)return false;
   const id=value.snapshot.id,prior=latest.get(id);
-  if(value.revision<=(revisions.get(id)??0))return true;
+  if(value.revision<=(revisions.get(id)??0)){
+   if(restore&&prior&&value.revision===prior.revision&&value.eventKey===prior.eventKey)onSnapshot(prior);
+   return true;
+  }
   if(prior&&Date.parse(value.snapshot.observedAt)<Date.parse(prior.snapshot.observedAt))return false;
   revisions.set(id,value.revision);latest.set(id,value);onSnapshot(value);return true;
  }
@@ -34,7 +37,7 @@ export function createRealtimeSync({ownerId,missionIds,loadLatest,subscribe,onSn
   try{
    const rows=await loadLatest(missionIds);
    if(closed||n!==generation)return;
-   if(!Array.isArray(rows)||rows.some(row=>!accept(row)))throw Error('INVALID_SNAPSHOT');
+   if(!Array.isArray(rows)||rows.some(row=>!accept(row,true)))throw Error('INVALID_SNAPSHOT');
    // A concurrent push may already have supplied a newer full snapshot.
    onState('subscribed');
   }catch{if(!closed&&n===generation){connected=false;onState('offline')}}
