@@ -66,13 +66,14 @@ function rows(id,values){const el=$(id);if(!el)return;el.replaceChildren();for(c
 function lap(ms){if(ms===null)return '—';const pad=(n,w=2)=>String(n).padStart(w,'0');return pad(Math.floor(ms/3600000))+':'+pad(Math.floor(ms/60000)%60)+':'+pad(Math.floor(ms/1000)%60)+'.'+pad(ms%1000,3)}
 const symbol={pass:'✓',fail:'✗',pending:'○',blocked:'⚠'};
 let current=null,connection='loading',seq=0,controller=null,selected=null;
+const feedState={native:'loading',design:'loading'}, feedCache={native:null,design:null};
 const missionTitle=m=>m.id+' · '+tr(m.kind==='native-readiness'?'title':m.kind);
 function render(){
  const m=current?.missions.find(x=>x.id===selected)??current?.missions[0];
  const design=m&&m.kind!=='native-readiness';
- const stale=m&&(connection!=='online'||Date.now()-Date.parse(m.observedAt)>7200000);
+ const stale=m&&(feedState[design?'design':'native']!=='online'||Date.now()-Date.parse(m.observedAt)>7200000);
  const state=stale?'stale':connection;
- plain('mc-connection',tr(state));plain('mc-timer-connection',tr('notLive'));
+ plain('mc-connection',tr(state)+(feedState.design==='offline'||feedState.native==='offline'?' · '+tr('offline'):''));plain('mc-timer-connection',tr('notLive'));
  if(!m){plain('mc-active-note',tr(state));return}
  const p=statusModel(m),title=missionTitle(m);
  plain('mc-mission-name',title);
@@ -85,24 +86,30 @@ function render(){
  const events=m.events.map(e=>date(e.at)+' · '+tr(e.code));rows('mc-events',events.slice(-8).reverse());rows('mc-timeline',events);rows('mc-status-log',events);
  rows('mc-status-blockers',m.blockers.map(x=>'⚠ '+tr(x)));
  rows('mc-status-tests',(design?designChecks:checks).map(k=>symbol[m.checks[k]]+' '+tr(k)+' · '+tr(m.checks[k])+(k==='pwa'&&m.pwaFailures?' · '+m.pwaFailures+' '+tr('failures'):'')));
- const list=$('mc-status-list');if(list){list.replaceChildren();for(const x of current.missions){const b=document.createElement('button');b.type='button';b.className='back';b.style.width='100%';b.style.textAlign='left';b.style.marginTop='8px';b.setAttribute('aria-pressed',String(x.id===m.id));b.textContent=missionTitle(x)+' · '+tr(x.state)+' · '+statusModel(x).percent+'% · '+lap(x.elapsedMs);b.addEventListener('click',()=>{selected=x.id;render();list.querySelector('[aria-pressed="true"]')?.focus()});list.append(b)}}
+ const list=$('mc-status-list');if(list){list.replaceChildren();for(const x of current.missions){const b=document.createElement('button');b.type='button';b.className='back';b.style.width='100%';b.style.textAlign='left';b.style.marginTop='8px';b.setAttribute('aria-pressed',String(x.id===m.id));b.textContent=missionTitle(x)+' · '+tr(x.state)+' · '+statusModel(x).percent+'% · '+lap(x.elapsedMs)+(feedState[x.kind==='native-readiness'?'native':'design']!=='online'||Date.now()-Date.parse(x.observedAt)>7200000?' · '+tr('stale'):'');b.addEventListener('click',()=>{selected=x.id;render();list.querySelector('[aria-pressed="true"]')?.focus()});list.append(b)}if(feedState.design==='offline'){const note=document.createElement('p');note.className='empty-note';note.textContent=tr('travel-redesign')+' / '+tr('wallet-redesign')+' · '+tr('offline');list.append(note)}}
+}
+async function readFeed(url,key,signal){
+ const response=await fetch(url+'?t='+Date.now(),{credentials:'omit',cache:'no-store',redirect:'error',signal});
+ if(!response.ok)throw Error('UNAVAILABLE');
+ const raw=await response.text();if(raw.length>64000)throw Error('SIZE');
+ const value=validateStatus(JSON.parse(raw));if(!value)throw Error('INVALID');
+ const expected=key==='native'?{'MC-001':'native-readiness'}:{'MC-002':'travel-redesign','MC-003':'wallet-redesign'};
+ if(value.missions.length!==Object.keys(expected).length||value.missions.some(m=>expected[m.id]!==m.kind))throw Error('INCOMPLETE');
+ if(feedCache[key]&&value.missions.some(m=>feedCache[key].missions.some(old=>old.id===m.id&&Date.parse(old.observedAt)>Date.parse(m.observedAt))))throw Error('REGRESSION');
+ return value;
 }
 async function refresh(){
  if(document.hidden)return;
  const n=++seq;controller?.abort();controller=new AbortController();const local=controller;
  const timer=setTimeout(()=>local.abort(),12000);
  try{
-  const response=await fetch(SOURCE+'?t='+Math.floor(Date.now()/60000),{credentials:'omit',cache:'no-store',redirect:'error',signal:local.signal});
-  if(!response.ok)throw Error('UNAVAILABLE');
-  const raw=await response.text();if(raw.length>64000)throw Error('SIZE');
-  const native=validateStatus(JSON.parse(raw));if(!native||native.missions.some(m=>m.kind!=='native-readiness'))throw Error('INVALID');
-  let extra=[];try{const d=await fetch(DESIGN_SOURCE+'?t='+Math.floor(Date.now()/60000),{credentials:'omit',cache:'no-store',redirect:'error',signal:local.signal});if(d.ok){const t=await d.text();if(t.length<=64000){const v=validateStatus(JSON.parse(t));if(v&&v.missions.every(m=>m.kind!=='native-readiness'))extra=v.missions}}}catch{}
-  const next=validateStatus({schema:1,missions:[...native.missions,...extra]});if(!next)throw Error('INVALID');
+  const result=await Promise.allSettled([readFeed(SOURCE,'native',local.signal),readFeed(DESIGN_SOURCE,'design',local.signal)]);
   if(n!==seq)return;
-  if(current&&next.missions.some(m=>current.missions.some(old=>old.id===m.id&&Date.parse(old.observedAt)>Date.parse(m.observedAt))))throw Error('REGRESSION');
-  current=next;connection='online';
- }catch{if(n!==seq)return;connection='offline'}finally{clearTimeout(timer)}
- if(n===seq)render();
+  ['native','design'].forEach((key,i)=>{const x=result[i];if(x.status==='fulfilled'){feedCache[key]=x.value;feedState[key]='online'}else{feedState[key]='offline'}});
+  const missions=[...(feedCache.native?.missions??[]),...(feedCache.design?.missions??[])];
+  if(missions.length)current=validateStatus({schema:1,missions});
+  connection=result.every(x=>x.status==='fulfilled')?'online':missions.length?'stale':'offline';
+ }finally{clearTimeout(timer);if(n===seq){controller=null;render()}}
 }
 // Preserve the authenticated planning backend if a server explicitly enables it.
 if(typeof document!=='undefined'&&!document.querySelector('meta[name="sho-mc-dashboard"][content="enabled"]')){
@@ -110,7 +117,9 @@ if(typeof document!=='undefined'&&!document.querySelector('meta[name="sho-mc-das
  $('language')?.addEventListener('change',()=>queueMicrotask(render));
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
  window.addEventListener('pageshow',refresh);
- window.addEventListener('pagehide',()=>{seq++;controller?.abort()});
- setInterval(refresh,60000);
+ window.addEventListener('pagehide',()=>{seq++;controller?.abort();controller=null});
+ window.addEventListener('online',refresh);
+ window.addEventListener('focus',()=>{if(!document.hidden)refresh()});
+ setInterval(()=>{if(!controller)refresh()},5000);
  render();refresh();
 }
