@@ -5,7 +5,7 @@
       "id": "MC-001",
       "kind": "native-readiness",
       "state": "queued",
-      "observedAt": "2026-12-20T01:55:16Z",
+      "observedAt": "2026-12-20T03:57:26Z",
       "milestones": [
         "pass",
         "blocked",
@@ -32,6 +32,10 @@
         {
           "at": "2026-12-20T01:55:16Z",
           "code": "freeze-verified"
+        },
+        {
+          "at": "2026-12-20T03:57:26Z",
+          "code": "qa-updated"
         }
       ],
       "blockers": [
@@ -44,7 +48,7 @@
       "testingMs": null,
       "waitingMs": null,
       "developmentMs": null,
-      "evidence": "8047200559cb8421baba1ea6565364186539ade4"
+      "evidence": "5ad8620daf396e6debe5c9adc19f496fd392df57"
     }
   ]
 }
