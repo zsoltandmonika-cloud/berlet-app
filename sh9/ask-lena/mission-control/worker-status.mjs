@@ -45,7 +45,7 @@ const designBlockers=['assets-unavailable','qa-unavailable','pwa-regression'];
 const validAt=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(x)&&Number.isFinite(Date.parse(x));
 const duration=x=>x===null||(Number.isSafeInteger(x)&&x>=0);
 export function validateStatus(data){
- if(data?.schema!==1||!Array.isArray(data.missions)||data.missions.length<1||data.missions.length>20)return null;
+ if(data?.schema!==1||!Array.isArray(data.missions)||data.missions.length>20)return null;
  const ids=new Set();
  for(const m of data.missions){
   if(!m||typeof m.id!=='string'||!/^MC-\d{3,6}$/.test(m.id)||ids.has(m.id)||!['native-readiness','travel-redesign','wallet-redesign'].includes(m.kind)||!states.includes(m.state)||!validAt(m.observedAt))return null;
@@ -85,12 +85,12 @@ function statusRows(id,items){
 let current=null,connection='loading',seq=0,controller=null,selected=null;
 const feedState={native:'loading',design:'loading'}, feedCache={native:null,design:null};
 const realtimeCache=new Map();let realtimeConnection='offline',sinkGeneration=0;
-const knownMissions={'MC-001':'native-readiness','MC-002':'travel-redesign','MC-003':'wallet-redesign'};
 export function combineMissionSnapshots(publicMissions,realtimeMissions,connected){
  const result=new Map(publicMissions.map(m=>[m.id,m]));
  if(connected)for(const m of realtimeMissions){
   const prior=result.get(m.id);
-  if(knownMissions[m.id]!==m.kind||(prior&&prior.kind!==m.kind))continue;
+  // The public mission registry is authoritative; removed missions cannot reappear via stale events.
+  if(!prior||prior.kind!==m.kind)continue;
   if(!prior||Date.parse(m.observedAt)>=Date.parse(prior.observedAt))result.set(m.id,m);
  }
  return [...result.values()];
@@ -176,7 +176,14 @@ function render(){
  const state=stale?'stale':connection;
  plain('mc-connection',tr(state)+(feedState.design==='offline'||feedState.native==='offline'?' · '+tr('offline'):''));plain('mc-timer-connection',tr('notLive'));
  renderActivity(m,!!stale);
- if(!m){plain('mc-active-note',tr(state));return}
+ if(!m){
+  selected=null;plain('mc-mission-name',tr('no-active'));plain('mc-mission-note',tr('no-active'));plain('mc-active-note',tr(state==='online'?'no-active':state));plain('mc-detail-mission',tr('no-active'));
+  for(const id of ['mc-progress','mc-elapsed','mc-active-elapsed','mc-active-time','mc-lap','mc-waiting','mc-testing','mc-development','mc-detail-lap','mc-detail-active','mc-detail-development','mc-detail-testing','mc-detail-waiting'])plain(id,'—');
+  plain('mc-active-blocked','0');
+  const track=document.querySelector('.progress-track');if(track){track.style.removeProperty('background');track.removeAttribute('aria-label')}
+  for(const id of ['mc-milestones','mc-timeline','mc-status-log','mc-history-events','mc-status-blockers','mc-status-tests','mc-events'])rows(id,[]);
+  return;
+ }
  const p=statusModel(m),title=missionTitle(m);
  plain('mc-mission-name',title);
  plain('mc-mission-note',tr(m.state)+' · '+tr('last')+': '+date(m.observedAt));
@@ -195,9 +202,7 @@ async function readFeed(url,key,signal){
  if(!response.ok)throw Error('UNAVAILABLE');
  const raw=await response.text();if(raw.length>64000)throw Error('SIZE');
  const value=validateStatus(JSON.parse(raw));if(!value)throw Error('INVALID');
- const expected=key==='native'?{'MC-001':'native-readiness'}:{'MC-002':'travel-redesign','MC-003':'wallet-redesign'};
- if(Object.entries(expected).some(([id,kind])=>!value.missions.some(m=>m.id===id&&m.kind===kind))||value.missions.some(m=>(key==='native')!==(m.kind==='native-readiness')))throw Error('INCOMPLETE');
- if(feedCache[key]?.missions.some(old=>!value.missions.some(m=>m.id===old.id)))throw Error('MISSING_MISSION');
+ if(value.missions.some(m=>(key==='native')!==(m.kind==='native-readiness')))throw Error('INVALID_FEED_KIND');
  if(feedCache[key]&&value.missions.some(m=>feedCache[key].missions.some(old=>old.id===m.id&&Date.parse(old.observedAt)>Date.parse(m.observedAt))))throw Error('REGRESSION');
  return value;
 }
