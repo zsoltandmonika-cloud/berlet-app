@@ -106,3 +106,9 @@ Owner confirmed 2026-12-19: separate-origin Alpha is temporary. M8 release must 
 - First stage: import the actual Native Pilot numeric JSON report, validate counts and timing summaries, show P50/P90, sample sizes, errors/cancellations, 25-second target attainment, and per-revision statistics. Imported reports are not live data; keep data in browser memory only, with explicit clear. No fabricated data or provider calls.
 - Next stage under M10: optional approved private telemetry sync (existing private storage or authenticated endpoint), explicit destination and access policy; no prompt, answer, URLs, credentials, profile identifiers or public repository logs. No new spend or automatic changes to execution. No new external access or production rollout authorized by this amendment alone.
 - Native Pilot metrics are measured server-side unless explicitly named otherwise. Browser-render timing is not inferred. No improvement claim without comparable baseline and quality checks. Browser QA and independent review required before deployment.
+
+## CR-012 — Mission 001: Native Bridge Production Readiness
+
+Owner authorized 2026-12-20: run [Mission 001](missions/MC-001-native-readiness.md) autonomously without routine intermediate approvals. This is a separate project mission, not a change to the approved Mission Control shell or authorization to relax existing release gates. The active engine freeze for Native Pilot is v0.26 (media v0.16); CR-011's v0.15 reference is superseded for Native Pilot only.
+
+The existing Mission Control worker shall read the mission brief and perform eligible independent work on its next execution, while continuing its existing development scope. Mission findings and QA artifacts belong on feature/sho-mission-control; native release and integration branches remain read-only to this worker. Do not mark the mission running or completed merely because its brief is stored. Report only observed execution and evidence.
