@@ -23,8 +23,11 @@ def run(browser, width, height, theme):
         if request.request.url.startswith(origin + "/"):
             request.continue_()
         else:
-            external.append(request.request.url)
-            request.abort()
+            if request.request.url.startswith("https://raw.githubusercontent.com/zsoltandmonika-cloud/berlet-app/refs/heads/feature/sho-mission-control/sh9/ask-lena/mission-control/missions/"):
+                request.abort()
+            else:
+                external.append(request.request.url)
+                request.abort()
     page.route("**/*", route)
     page.goto(origin + "/index.html#theme=" + theme)
     expect(page.locator("body")).to_have_attribute("data-theme", theme)
@@ -66,7 +69,7 @@ def run(browser, width, height, theme):
     page.locator('#draft-view [data-view="home"]').click()
     page.locator('#home-view [data-view="active"]').click()
     expect(page.locator("#active-view")).to_be_visible()
-    expect(page.locator('[data-i18n="backendUnavailable"]')).to_contain_text("disconnected")
+    expect(page.locator("#mc-active-note")).to_contain_text("Worker report unavailable")
     no_overflow(page)
     page.locator("#return-draft").click()
     expect(page.locator("#objective")).to_have_value("Preserve this content")
@@ -137,6 +140,8 @@ def run_connected(browser):
             r.fulfill(status=200 if available else 401, content_type="application/json", body=json.dumps(fixture if available else {"error": "UNAUTHORIZED"}))
         elif r.request.url.startswith(origin + "/"):
             r.continue_()
+        elif r.request.url.startswith("https://raw.githubusercontent.com/zsoltandmonika-cloud/berlet-app/refs/heads/feature/sho-mission-control/sh9/ask-lena/mission-control/missions/"):
+            r.abort()
         else:
             raise AssertionError("unexpected external request")
     page.route("**/*", route)
@@ -162,6 +167,50 @@ def run_connected(browser):
     context.close()
     print("PASS browser planning dashboard rendering and fail-closed disconnect (synthetic response)", flush=True)
 
+
+def run_worker_projects(browser, width, height, theme):
+    context = browser.new_context(viewport={"width": width, "height": height}, is_mobile=width<500, has_touch=width<500)
+    page = context.new_page()
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    native = json.loads((ROOT / "missions/status.json").read_text())
+    design = json.loads((ROOT / "missions/design-status.json").read_text())
+    expected = [m["id"] for m in native["missions"] + design["missions"]]
+    available = True
+    def route(r):
+        url = r.request.url
+        if url.startswith(origin + "/"):
+            r.continue_()
+        elif url.startswith("https://raw.githubusercontent.com/zsoltandmonika-cloud/berlet-app/refs/heads/feature/sho-mission-control/sh9/ask-lena/mission-control/missions/"):
+            is_design = "/design-status.json?" in url
+            r.fulfill(status=503 if is_design and not available else 200, content_type="application/json", headers={"access-control-allow-origin":"*"}, body=json.dumps(design if is_design else native))
+        else:
+            r.abort()
+    page.route("**/*", route)
+    page.goto(origin + "/index.html#theme=" + theme)
+    page.locator(".global-nav [data-view='projects']").click()
+    expect(page.locator("#mc-project-list button")).to_have_count(len(expected))
+    for mission in expected:
+        expect(page.locator("#mc-project-list button[data-mission-id='"+mission+"']")).to_be_visible()
+    no_overflow(page)
+    page.locator("#mc-project-list button[data-mission-id='MC-003']").click()
+    expect(page.locator("#home-view")).to_be_visible()
+    expect(page.locator("#mc-mission-name")).to_contain_text("MC-003")
+    page.locator("#home-view [data-view='active']").click()
+    expect(page.locator("#mc-status-list button[data-mission-id='MC-003']")).to_have_attribute("aria-pressed","true")
+    available = False
+    page.locator("#mc-refresh").click()
+    expect(page.locator("#mc-connection")).to_contain_text("Worker-riport nem érhető el")
+    expect(page.locator("#mc-status-list button[data-mission-id='MC-002']")).to_be_visible()
+    page.locator(".global-nav [data-view='projects']").click()
+    expect(page.locator("#mc-project-list button[data-mission-id='MC-002']")).to_be_visible()
+    page.locator("#language").select_option("en")
+    expect(page.locator("#mc-project-list button[data-mission-id='MC-002']")).to_contain_text("Previous worker report")
+    no_overflow(page)
+    assert not errors, errors
+    context.close()
+    print(f"PASS shared project/active lists, selection, partial outage retention and HU/EN {width} {theme}", flush=True)
+
 try:
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
@@ -169,6 +218,9 @@ try:
             for theme in ["silver", "rose"]:
                 run(browser, width, height, theme)
         run_connected(browser)
+        for width, height in [(412, 915), (1280, 900)]:
+            for theme in ['silver', 'rose']:
+                run_worker_projects(browser, width, height, theme)
         browser.close()
 finally:
     server.shutdown()
