@@ -84,13 +84,14 @@ function statusRows(id,items){
 
 let current=null,connection='loading',seq=0,controller=null,selected=null;
 const feedState={native:'loading',design:'loading'}, feedCache={native:null,design:null};
-const realtimeCache=new Map();let realtimeConnection='offline';
+const realtimeCache=new Map();let realtimeConnection='offline',sinkGeneration=0;
+const knownMissions={'MC-001':'native-readiness','MC-002':'travel-redesign','MC-003':'wallet-redesign'};
 export function combineMissionSnapshots(publicMissions,realtimeMissions,connected){
  const result=new Map(publicMissions.map(m=>[m.id,m]));
  if(connected)for(const m of realtimeMissions){
   const prior=result.get(m.id);
-  if(!prior||prior.kind!==m.kind)continue;
-  if(Date.parse(m.observedAt)>=Date.parse(prior.observedAt))result.set(m.id,m);
+  if(knownMissions[m.id]!==m.kind||(prior&&prior.kind!==m.kind))continue;
+  if(!prior||Date.parse(m.observedAt)>=Date.parse(prior.observedAt))result.set(m.id,m);
  }
  return [...result.values()];
 }
@@ -102,22 +103,23 @@ function isRealtime(m){return !!m&&realtimeConnection==='subscribed'&&realtimeCa
 function isStale(m){return !!m&&((!isRealtime(m)&&feedState[m.kind==='native-readiness'?'native':'design']!=='online')||Date.now()-Date.parse(m.observedAt)>7200000)}
 export function createRealtimeDashboardSink(){
  if(typeof document==='undefined'||document.querySelector('meta[name="sho-mc-dashboard"][content="enabled"]'))throw Error('DASHBOARD_MODE_UNAVAILABLE');
- let active=true;
+ const generation=++sinkGeneration;let active=true;realtimeCache.clear();realtimeConnection='offline';rebuildCurrent();render();
+ const valid=()=>active&&generation===sinkGeneration;
  return {
   onSnapshot(value){
-   if(!active)return;
+   if(!valid())return;
    const m=value?.snapshot;if(!validateStatus({schema:1,missions:[m]}))return;
    const prior=realtimeCache.get(m.id);
    if(prior&&Date.parse(prior.observedAt)>Date.parse(m.observedAt))return;
    realtimeCache.set(m.id,m);rebuildCurrent();render();
   },
   onState(state){
-   if(!active)return;
+   if(!valid())return;
    realtimeConnection=state;
    if(!['connecting','catching-up','subscribed'].includes(state))realtimeCache.clear();
    rebuildCurrent();render();
   },
-  close(){if(!active)return;active=false;realtimeConnection='offline';realtimeCache.clear();rebuildCurrent();render()}
+  close(){if(!valid())return;active=false;realtimeConnection='offline';realtimeCache.clear();rebuildCurrent();render()}
  };
 }
 const missionTitle=m=>m.id+' · '+tr(m.kind==='native-readiness'?'title':m.kind);
