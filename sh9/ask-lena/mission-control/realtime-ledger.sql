@@ -24,7 +24,7 @@ create table public.sho_mc_realtime_events (
  kind text not null check(kind in ('worker-start','worker-end','commit','qa-queued','qa-running','qa-pass','qa-fail','deploy-queued','deployed','production-verified','blocked','waiting','snapshot')),
  recorded_at timestamptz not null default clock_timestamp(),
  evidence_sha text not null check(evidence_sha ~ '^[0-9a-f]{40}$'),
- snapshot jsonb not null check(jsonb_typeof(snapshot)='object' and octet_length(snapshot::text)<=64000 and snapshot->>'id'=mission_id and snapshot->>'evidence'=evidence_sha),
+ snapshot jsonb not null check(jsonb_typeof(snapshot)='object' and octet_length(snapshot::text)<=64000 and (snapshot->>'id') is not distinct from mission_id and (snapshot->>'evidence') is not distinct from evidence_sha),
  primary key(owner_id,mission_id,revision),
  unique(owner_id,event_key)
 );
