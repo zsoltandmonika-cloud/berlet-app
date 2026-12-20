@@ -2,14 +2,14 @@
 // The browser route denies all unexpected network calls. No real credentials or paid AI.
 const {chromium}=require('playwright-core');
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
-const html=fs.readFileSync(path.join(__dirname,'../cognitive-max.html'),'utf8');
-const base='https://zsoltandmonika-cloud.github.io/berlet-app/sh9/ask-lena/cognitive-max.html';
+const variants=['cognitive-max.html','hybrid-v15-test.html'];
 const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jf2kAAAAASUVORK5CYII=','base64');
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROME_PATH,headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
  const results=[];
  try{
- for(const view of [{name:'desktop',width:1440,height:900,profile:'z'},{name:'mobile',width:412,height:892,profile:'m'}]){
+ for(const variant of variants)for(const view of [{name:'desktop',width:1440,height:900,profile:'z'},{name:'mobile',width:412,height:892,profile:'m'}]){
+  const pilot=variant==='hybrid-v15-test.html',html=fs.readFileSync(path.join(__dirname,'../'+variant),'utf8'),base='https://zsoltandmonika-cloud.github.io/berlet-app/sh9/ask-lena/'+variant;
   const context=await browser.newContext({viewport:{width:view.width,height:view.height},isMobile:view.name==='mobile',hasTouch:view.name==='mobile',serviceWorkers:'block'});
   const page=await context.newPage(),errors=[],consoleErrors=[];
   page.on('pageerror',e=>errors.push(e.message));
@@ -26,15 +26,16 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
    const realFetch=window.fetch;
    const fixture={url:'https://example.com/product',title:'QA korai találat',snippet:'QA forrás, nem élő állítás.'};
    const image={image:'https://example.com/photo.png',source:'https://example.com/product',label:'QA kép'};
-   window.__qa={asks:0,cancelled:0,reports:[]};
+   window.__qa={asks:0,cancelled:0,reports:[],negotiated:0,lateSent:0,imageCalls:0};
    window.fetch=async (url,options={})=>{
     if(!String(url).includes('/functions/v1/'))return realFetch(url,options);
     const data=JSON.parse(options.body||'{}');
     if(data.action==='init'||data.action==='status')return Response.json({ready:true,spent:0,pics:{}});
-    if(data.action==='image')return Response.json({images:[image]});
+    if(data.action==='image'){window.__qa.imageCalls++;return Response.json({images:[image]});}
     if(data.action==='qa_report'){window.__qa.reports.push(data);return Response.json({ok:true});}
     if(data.action!=='ask')return Response.json({error:'Unexpected fixture request'},{status:400});
     window.__qa.asks++;
+    const progressive=data.mediaStream==='progressive-v1';if(progressive)window.__qa.negotiated++;
     const enc=new TextEncoder(),signal=options.signal;
     let timer,closed=false;
     const frame=e=>enc.encode('data: '+JSON.stringify(e)+'\n\n');
@@ -45,7 +46,7 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
      send({type:'trace',id:'105e1df4',phase:'evidence_ready',ms:10,count:1});
      send({type:'evidence',rows:[fixture,fixture,{url:'javascript:alert(1)',title:'unsafe'}]});
      send({type:'media',media:[image]});
-     timer=setTimeout(()=>{if(closed)return;send({type:'preview',text:'QA első szöveg'});send({type:'final',data:{ready:true,spent:0,answer:'## QA végleges válasz\n\nSikeres próba.',engine:'Cognitive MAX',model:'gpt-6.2-sol',topic:'luxury',validation:'not_needed',webCalls:1,sourceCount:1,media:[image]}});closed=true;c.close();},1800);
+     timer=setTimeout(()=>{if(closed)return;send({type:'preview',text:'QA első szöveg'});send({type:'final',data:{ready:true,spent:0,answer:'## QA végleges válasz\n\nSikeres próba.',engine:'Cognitive MAX',model:'gpt-6.2-sol',topic:'luxury',validation:'not_needed',webCalls:1,sourceCount:1,media:[image],mediaPending:progressive}});if(progressive){window.__qa.releaseLate=()=>{if(closed)return;window.__qa.lateSent++;send({type:'media',media:[image,{...image,image:'https://example.com/late.png',label:'QA késői kép'},{...image,image:'https://127.0.0.1/unsafe.png'}]});closed=true;c.close();};}else{closed=true;c.close();}},1800);
     },cancel(){closed=true;clearTimeout(timer)}});
     return new Response(stream,{headers:{'Content-Type':'text/event-stream'}});
    };
@@ -67,6 +68,17 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
   await page.waitForFunction(()=>window.__qa.reports.length===1);
   const report=await page.evaluate(()=>window.__qa.reports[0]);
   assert.equal(report.outcome,'completed');assert.equal(report.traceId,'105e1df4');assert.ok(Number.isFinite(report.first_evidence_ms));assert.ok(report.first_evidence_ms<report.render_ms);assert.ok(!('question' in report)&&!('answer' in report)&&!('history' in report));
+  if(pilot){
+   assert.equal(await page.evaluate(()=>window.__qa.negotiated),1);
+   assert.equal(await page.evaluate(()=>window.__qa.lateSent),0,'final text must render before optional media release');
+   assert.equal(await page.locator('#draft').isEnabled(),true,'late media must not block a new search');
+   await page.evaluate(()=>{window.__qa.originalHeading=Array.from(document.querySelectorAll('#replyBody h3')).find(x=>x.textContent==='QA végleges válasz');window.__qa.releaseLate()});
+   await page.locator('#replyBody img[src="https://example.com/late.png"]').waitFor({state:'visible',timeout:5000});
+   assert.equal(await page.locator('#replyBody img[src="https://example.com/photo.png"]').count(),1);
+   assert.equal(await page.locator('#replyBody img[src*="127.0.0.1"]').count(),0);
+   assert.equal(await page.evaluate(()=>window.__qa.originalHeading?.isConnected),true,'late media must not replace the completed answer');
+   assert.equal(await page.evaluate(()=>window.__qa.imageCalls),0,'tail must not trigger extra image search');
+  }else assert.equal(await page.evaluate(()=>window.__qa.negotiated),0);
   await page.locator('#draft').fill('QA megszakítás');
   await page.locator('#ask').click();
   await page.locator('.turbo-evidence article').first().waitFor({state:'visible',timeout:1500});
@@ -76,7 +88,7 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
   await page.waitForFunction(()=>window.__qa.reports.length===2);
   assert.equal(await page.evaluate(()=>window.__qa.reports[1].outcome),'interrupted');
   assert.deepEqual(errors,[],'uncaught page errors');
-  results.push({view:view.name,earlyEvidence:true,final:true,cancel:true,paidCalls:0});
+  results.push({variant,view:view.name,earlyEvidence:true,final:true,cancel:true,lateMedia:pilot,paidCalls:0});
   await context.close();
  }
  console.log(JSON.stringify({ok:true,results},null,2));
