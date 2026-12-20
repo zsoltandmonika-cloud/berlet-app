@@ -1,0 +1,81 @@
+{
+  "schema": 1,
+  "missions": [
+    {
+      "id": "MC-002",
+      "kind": "travel-redesign",
+      "state": "queued",
+      "observedAt": "2026-12-20T05:44:14Z",
+      "milestones": [
+        "pending",
+        "pending",
+        "pending",
+        "pending",
+        "pending",
+        "pending",
+        "pending",
+        "pending"
+      ],
+      "checks": {
+        "golden": "pending",
+        "profiles": "pending",
+        "functions": "pending",
+        "visual-qa": "pending",
+        "pwa": "pending",
+        "mobile": "pending"
+      },
+      "events": [
+        {
+          "at": "2026-12-20T05:44:14Z",
+          "code": "registered"
+        }
+      ],
+      "blockers": [],
+      "pwaFailures": 0,
+      "elapsedMs": null,
+      "activeMs": null,
+      "testingMs": null,
+      "waitingMs": null,
+      "developmentMs": null,
+      "evidence": "b5289d5ff5c57975ed906f8c1c43960d2b544172"
+    },
+    {
+      "id": "MC-003",
+      "kind": "wallet-redesign",
+      "state": "queued",
+      "observedAt": "2026-12-20T05:44:15Z",
+      "milestones": [
+        "pending",
+        "pending",
+        "pending",
+        "pending",
+        "pending",
+        "pending",
+        "pending",
+        "pending"
+      ],
+      "checks": {
+        "golden": "pending",
+        "profiles": "pending",
+        "functions": "pending",
+        "visual-qa": "pending",
+        "pwa": "pending",
+        "mobile": "pending"
+      },
+      "events": [
+        {
+          "at": "2026-12-20T05:44:15Z",
+          "code": "registered"
+        }
+      ],
+      "blockers": [],
+      "pwaFailures": 0,
+      "elapsedMs": null,
+      "activeMs": null,
+      "testingMs": null,
+      "waitingMs": null,
+      "developmentMs": null,
+      "evidence": "2498bbdbd08b33df06bc21b61cd0be201040bc4d"
+    }
+  ]
+}
