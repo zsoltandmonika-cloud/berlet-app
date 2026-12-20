@@ -5,7 +5,7 @@
       "id": "MC-001",
       "kind": "native-readiness",
       "state": "stopped",
-      "observedAt": "2026-12-20T03:57:26Z",
+      "observedAt": "2026-12-20T23:18:01.570Z",
       "milestones": [
         "pass",
         "blocked",
