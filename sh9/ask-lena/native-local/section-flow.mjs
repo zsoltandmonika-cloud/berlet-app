@@ -34,10 +34,10 @@ export function parseNativeSections(value,partial=false){
 }
 export function bindNativeSectionMedia(sections,media){
  const norm=v=>String(v||'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
- const urlKey=v=>{try{const u=new URL(v);if(u.protocol!=='https:'||u.username||u.password)return '';u.hash='';for(const k of [...u.searchParams.keys()])if(/^utm_/i.test(k)||/^(fbclid|gclid)$/i.test(k))u.searchParams.delete(k);u.pathname=u.pathname.replace(/\/+$/,'')||'/';return u.href}catch{return ''}};
+ const urlKey=v=>{try{const u=new URL(v);if(u.protocol!=='https:'||u.username||u.password)return '';u.hash='';for(const k of [...u.searchParams.keys()])if(/^utm_/i.test(k)||/^(fbclid|gclid)$/i.test(k)||(/^(www\.)?rhb\.ch$/i.test(u.hostname)&&/\/bernina-express\/?$/.test(u.pathname)&&/^tabs-[a-z0-9]+$/i.test(k)))u.searchParams.delete(k);u.pathname=u.pathname.replace(/\/+$/,'')||'/';return u.href}catch{return ''}};
  const pathText=v=>{try{return norm(decodeURIComponent(new URL(v).pathname))}catch{return ''}};
  const phrase=(whole,part)=>part.length>=3&&(' '+whole+' ').includes(' '+part+' ');
- const active=sections.filter(s=>!s.isSource).map(s=>({...s,explicit:new Set(s.imageSources.map(urlKey).filter(Boolean)),cited:new Set(s.links.map(urlKey).filter(Boolean)),names:s.subjects.map(norm).filter(Boolean)}));
+ const active=sections.filter(s=>!s.isSource).map(s=>({...s,explicit:new Set(s.imageSources.map(urlKey).filter(Boolean)),cited:new Set(s.links.map(urlKey).filter(Boolean)),names:[...s.subjects.map(norm),norm(s.title).replace(/^\d+\s+/,'')].filter(n=>n.length>=3)}));
  const bound=[],unbound=[];
  for(const d of media){
   const key=urlKey(d.source),label=norm(d.label),path=pathText(d.source);
@@ -49,4 +49,22 @@ export function bindNativeSectionMedia(sections,media){
   else unbound.push(d);
  }
  return {bound,unbound};
+}
+
+export function prepareNativeMedia(sections,gallery,liveRows=[],includeUnassigned=false){
+ const primary=bindNativeSectionMedia(sections,gallery);
+ const live=bindNativeSectionMedia(sections,liveRows);
+ const seen=new Set(),bound=[];
+ for(const d of [...primary.bound,...live.bound]){
+  const key=d.image||d.source+'|'+d.label;
+  if(seen.has(key))continue;seen.add(key);bound.push(d);
+ }
+ const unbound=primary.unbound.filter(d=>!seen.has(d.image||d.source+'|'+d.label));
+ const displaySections=[...sections];
+ if(includeUnassigned&&unbound.length&&sections.some(s=>!s.isSource)){
+  let id='native-additional-source-images';while(displaySections.some(s=>s.id===id))id+='-x';
+  displaySections.push({id,title:'További forrásképek',body:'A kutatás során letöltött további képek, külön szekcióhoz rendelés nélkül.',markdown:'',subjects:[],imageSources:[],links:[],isSource:false});
+  for(const d of unbound){const key=d.image||d.source+'|'+d.label;if(seen.has(key))continue;seen.add(key);bound.push({...d,sectionId:id,matchMethod:'source-gallery'})}
+ }
+ return {sections:displaySections,bound,unbound};
 }
