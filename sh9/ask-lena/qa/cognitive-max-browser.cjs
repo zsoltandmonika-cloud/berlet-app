@@ -88,7 +88,9 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
   await page.waitForFunction(()=>window.__qa.reports.length===2);
   assert.equal(await page.evaluate(()=>window.__qa.reports[1].outcome),'interrupted');
   assert.deepEqual(errors,[],'uncaught page errors');
-  results.push({variant,view:view.name,earlyEvidence:true,final:true,cancel:true,lateMedia:pilot,paidCalls:0});
+  const extraImageRequests=await page.evaluate(()=>window.__qa.imageCalls);
+  if(pilot)assert.equal(extraImageRequests,0,'no duplicate image requests in progressive fixture');
+  results.push({variant,view:view.name,earlyEvidence:true,final:true,cancel:true,lateMedia:pilot,extraImageRequests,paidCalls:0});
   await context.close();
  }
  console.log(JSON.stringify({ok:true,results},null,2));
