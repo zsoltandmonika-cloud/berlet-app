@@ -4,7 +4,7 @@
     {
       "id": "MC-001",
       "kind": "native-readiness",
-      "state": "queued",
+      "state": "stopped",
       "observedAt": "2026-12-20T03:57:26Z",
       "milestones": [
         "pass",
