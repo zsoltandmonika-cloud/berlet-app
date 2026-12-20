@@ -45,7 +45,7 @@ async function main() {
   if(!dpapi.isAvailable()) throw Error('DPAPI unavailable');
   phase = 'VM_PREFLIGHT';
   const base = 'https://raw.githubusercontent.com/zsoltandmonika-cloud/berlet-app/'+pin+'/'+dir+'/oracle-import.mjs';
-  const setup = 'set -eu; umask 077; p=$(mktemp); trap \'rm -f -- "$p"\' EXIT; curl -fsSL --proto "=https" --max-time 60 "'+base+'" -o "$p"; test "$(git hash-object "$p")" = "'+blob+'"; /home/ubuntu/.local/node/bin/node --check "$p"; t="'+vmDir+'oracle-import.mjs"; if test -e "$t" || test -L "$t"; then test -f "$t" && test ! -L "$t" && cmp -s "$p" "$t"; else install -m 600 "$p" "$t"; fi; rc=0; '+service+vmDir+'oracle-preflight.mjs || rc=$?; test "$rc" = 2';
+  const setup = 'set -eu; umask 077; p=$(mktemp --suffix=.mjs); trap \'rm -f -- "$p"\' EXIT; curl -fsSL --proto "=https" --max-time 60 "'+base+'" -o "$p"; test "$(git hash-object "$p")" = "'+blob+'"; /home/ubuntu/.local/node/bin/node --check "$p"; t="'+vmDir+'oracle-import.mjs"; if test -e "$t" || test -L "$t"; then test -f "$t" && test ! -L "$t" && cmp -s "$p" "$t"; else install -m 600 "$p" "$t"; fi; rc=0; '+service+vmDir+'oracle-preflight.mjs || rc=$?; test "$rc" = 2';
   const pre = ssh(setup);
   if(pre.status !== 0 || !pre.stdout.includes('HOST_ID=READY SDK=READY ENCRYPTION=READY') || !pre.stdout.includes('SESSION=disconnected PLAN_SHARING=DISABLED')) throw Error('Destination not ready or already connected');
   console.log('VM_PREFLIGHT=PASS');
