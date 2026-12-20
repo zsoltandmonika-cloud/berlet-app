@@ -69,6 +69,13 @@ const symbol={pass:'✓',fail:'✗',pending:'○',blocked:'⚠'};
 let current=null,connection='loading',seq=0,controller=null,selected=null;
 const feedState={native:'loading',design:'loading'}, feedCache={native:null,design:null};
 const missionTitle=m=>m.id+' · '+tr(m.kind==='native-readiness'?'title':m.kind);
+export function missionRag(m,stale=false){
+ if(stale)return 'amber';
+ if(m.state==='blocked'||m.blockers?.length)return 'red';
+ if(m.state==='running')return 'green';
+ if(m.state==='queued')return 'amber';
+ return 'neutral';
+}
 function renderMissionList(id,activeOnly){
  const list=$(id);if(!list)return;
  const focused=document.activeElement?.dataset?.missionId;
@@ -78,6 +85,11 @@ function renderMissionList(id,activeOnly){
   const b=document.createElement('button');b.type='button';b.className='back';b.dataset.missionId=x.id;
   b.style.width='100%';b.style.textAlign='left';b.style.marginTop='8px';b.style.whiteSpace='normal';
   b.setAttribute('aria-pressed',String(x.id===(selected??current?.missions[0]?.id)));
+  const rag=missionRag(x,feedState[x.kind==='native-readiness'?'native':'design']!=='online'||Date.now()-Date.parse(x.observedAt)>7200000);
+  b.dataset.rag=rag;
+  const ragColor={green:'rgba(76,151,108,.70)',amber:'rgba(184,139,62,.68)',red:'rgba(184,83,91,.70)'}[rag];
+  if(ragColor)b.style.borderColor=ragColor;
+
   b.textContent=missionTitle(x)+' · '+tr(x.state)+' · '+statusModel(x).percent+'% · '+lap(x.elapsedMs)+(feedState[x.kind==='native-readiness'?'native':'design']!=='online'||Date.now()-Date.parse(x.observedAt)>7200000?' · '+tr('stale'):'');
   b.addEventListener('click',()=>{selected=x.id;render();if(id==='mc-project-list'){document.querySelector('.global-nav [data-view="home"]')?.click();$('mc-mission-name')?.scrollIntoView({block:'nearest'})}else{list.querySelector('[aria-pressed="true"]')?.focus()}});
   list.append(b);
