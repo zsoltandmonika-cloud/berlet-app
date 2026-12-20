@@ -1,0 +1,31 @@
+[Unit]
+Description=SHO private native streaming pilot
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=300
+StartLimitBurst=3
+
+[Service]
+Type=exec
+User=ubuntu
+Environment=HOME=/home/ubuntu
+WorkingDirectory=/home/ubuntu/sho-native-oracle-poc/gateway-v1
+ExecStart=/home/ubuntu/.local/node/bin/node /home/ubuntu/sho-native-oracle-poc/gateway-v1/gateway-service.mjs
+LoadCredentialEncrypted=sho-siwc-key:/etc/credstore.encrypted/sho-siwc-key
+RuntimeDirectory=sho-native-gateway
+RuntimeDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ReadWritePaths=/home/ubuntu/.config/sho-runtime/siwc /run/sho-native-gateway
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+MemoryMax=384M
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=15
+
+[Install]
+WantedBy=multi-user.target
