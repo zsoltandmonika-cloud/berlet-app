@@ -399,7 +399,16 @@ body:has(#latest.lena-streaming) #answerActions{display:none!important}
 #streamPreview .stream-question{font-weight:600;font-size:13px;margin:0 0 15px;color:var(--reply-accent)}
 #streamPreview .stream-heading{font-size:13px;font-weight:650;color:var(--reply-accent);margin-bottom:5px}
 #streamPreview .stream-caption{font-size:11px;color:var(--reply-accent);opacity:.85;margin-bottom:12px}
-#streamPreview .stream-text{white-space:pre-wrap;line-height:1.55;font-size:14px;color:inherit}
+#streamPreview .stream-text{white-space:normal;line-height:1.55;font-size:14px;color:var(--reply-ink,#38262e)}
+#latest #streamPreview{color:var(--reply-ink,#38262e);text-shadow:none}
+#latest #streamPreview :is(p,article,figcaption,td,th,li,blockquote,pre,code,small,strong,a){color:inherit;text-shadow:none}
+#latest #streamPreview .reply-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+#latest #streamPreview .reply-kpi{background:#fff4f7;color:#38262e;border:1px solid #d8b8c2;border-radius:12px;padding:12px;min-width:0}
+body.silver #latest #streamPreview .reply-kpi{background:#f3f6fa;color:#252d3b;border-color:#bac4d3}
+#latest #streamPreview .reply-kpi span{display:block;color:inherit;text-shadow:none}
+#latest #streamPreview .kpi-value{font-size:1.4em;font-weight:750}
+#latest #streamPreview .turbo-evidence :is(article,p,a){background:transparent;color:var(--reply-ink,#38262e);text-shadow:none}
+#latest #replyBody :is(.reply-kpi,.reply-section,.reply-verdict,.reply-offers){color:var(--reply-ink,#38262e);text-shadow:none}
 
 /* Search recall follows the Rosegold/Silver surface, without another permanent tile. */
 #searchRecall[hidden]{display:none!important}
@@ -1079,26 +1088,30 @@ async function findReplyPhoto(subject,signal){
  const key=normalizeTopic(subject);
  if(photoCache.has(key))return photoCache.get(key);
  if(signal.aborted)return null;
- const ctrl=new AbortController(),abort=()=>ctrl.abort();signal.addEventListener('abort',abort,{once:true});
- if(signal.aborted)ctrl.abort();
- const deadline=setTimeout(abort,6500);
- const opt={signal:ctrl.signal,credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'};
- const google=async()=>{
-  const r=await request('/image',{signal:ctrl.signal,method:'POST',body:JSON.stringify({subject})}),d=await r.json();
-  const result=(Array.isArray(d.images)?d.images:[]).map(normalizeMedia).find(Boolean);
-  if(!result)throw Error('no google image');return result;
- };
- const commons=async()=>{
-  const params=new URLSearchParams({action:'query',format:'json',formatversion:'2',origin:'*',prop:'imageinfo',iiprop:'url|size|mime|extmetadata',iiurlwidth:'640',iiextmetadatafilter:'Artist|LicenseShortName|LicenseUrl',generator:'search',gsrnamespace:'6',gsrlimit:'30',gsrsearch:subject});
-  const response=await fetch('https://commons.wikimedia.org/w/api.php?'+params.toString(),opt);
-  if(!response.ok)throw Error('no commons image');const result=selectPhoto(await response.json(),subject);if(!result)throw Error('no commons image');return result;
- };
  try{
-  const result=await Promise.any([google(),commons()]);
-  if(signal.aborted)return null;
+  const r=await request('/image',{signal,method:'POST',body:JSON.stringify({subject})}),d=await r.json();
+  traceClient(activeSearch?.traceRun||lastTraceRun,'dedicated_image_result',{status:r.status,count:Array.isArray(d.images)?d.images.length:0});
+  const result=(Array.isArray(d.images)?d.images:[]).map(normalizeMedia).find(Boolean);
+  if(!result||signal.aborted)return null;
   if(photoCache.size>=128)photoCache.delete(photoCache.keys().next().value);photoCache.set(key,result);return result;
- }catch{return null}
- finally{clearTimeout(deadline);ctrl.abort();signal.removeEventListener('abort',abort)}
+ }catch(e){if(!signal.aborted)traceClient(activeSearch?.traceRun||lastTraceRun,'dedicated_image_error',{name:e.name});return null}
+}
+// Only prefetch explicitly recognized public subjects, never raw personal questions.
+function earlyPublicPhotoSubject(q){
+ if(privatePhotoQuestion(q))return '';
+ const n=normalizeTopic(q).trim().replace(/[?!]+$/,'');
+ const m=n.match(/^mit tudsz (kazincbarcika(?:rol|tol)|edmontonrol|budapestrol|becsrol|parizsrol|londonrol)$/);
+ if(!m)return '';
+ return ({kazincbarcikarol:'Kazincbarcika',kazincbarcikatol:'Kazincbarcika',edmontonrol:'Edmonton',budapestrol:'Budapest',becsrol:'Wien',parizsrol:'Paris',londonrol:'London'})[m[1]]||'';
+}
+function startDedicatedPhoto(search,q){
+ const subject=earlyPublicPhotoSubject(q);if(!subject)return;
+ search.dedicatedPhoto=findReplyPhoto(subject,search.controller.signal).then(row=>{
+  if(!row||search.controller.signal.aborted||lastTraceRun!==search.traceRun)return null;
+  search.earlyMedia??=new Map();search.earlyMedia.set(row.image,row);
+  if(activeSearch===search&&!search.committed)showStreamPreview(search,q,search.preview?.raw||'');
+  return row;
+ });
 }
 function replyPhoto(host,kind,subject,question,topic){
  const policy=photoPolicy(kind,subject,question,topic);
@@ -1577,6 +1590,7 @@ form.onsubmit=async e=>{
  try{
  const intro=wantsIntroduction(q);
  const plan=intro?null:familyPlan(q,turns.at(-1)?.plan);
+ if(!intro&&!plan)startDedicatedPhoto(search,q);
  const selectedTopic=detectTopic(q)||turns.at(-1)?.topic;
  const directTopic=detectTopic(q);
  let d;
@@ -1591,13 +1605,13 @@ form.onsubmit=async e=>{
  if(!d.answer)throw Error(d.error||'Nem érkezett válasz.');
  }
  if(activeSearch!==search)return;
- endStreamPreview(search,true);
+ search.committed=true;endStreamPreview(search,true);
  if(turns.length){const p=document.createElement('p');p.textContent='Léna · '+replySpeechText(turns.at(-1).answer);log.append(p)}
  const p=document.createElement('p');p.className='question';p.textContent=q;log.append(p);log.scrollTop=log.scrollHeight;
  const responseTopic=(intro||plan)?d.topic:(d.engine==='Cognitive MAX'?d.topic:(directTopic||(['accounting','justice'].includes(selectedTopic)?selectedTopic:d.topic)))||'luxury';
  if(!intro&&typeof d.answer==='string'&&d.answer.trim())rememberRecall(q,!!plan);
  turns.push({intro,plan,question:q,answer:d.answer,topic:responseTopic});show(responseTopic);
- $('currentQuestion').textContent=q;$('latest').hidden=$('clear').hidden=false;const host=$('replyBody');host.classList.toggle('intro-response',!!intro);if(intro){cancelReplyPhoto();renderIntroduction(host)}else {renderRichReply(host,cleanReplyText(d.answer,true),plan||d.privateMode?'':q,responseTopic,mergeVisualMedia(d.media,search.earlyMedia?.values(),!plan&&!d.privateMode&&!privatePhotoQuestion(q),normalizeMedia));sectionedReply(host,d.productOffers,d.productSubject)}renderLilliStamp(d);renderGoogleUsage(d.googleResearch);if(intro)$('answerSources').hidden=true;$('latest').scrollTop=0;
+ $('currentQuestion').textContent=q;$('latest').hidden=$('clear').hidden=false;const host=$('replyBody');host.classList.toggle('intro-response',!!intro);if(intro){cancelReplyPhoto();renderIntroduction(host)}else {renderRichReply(host,cleanReplyText(d.answer,true),plan||d.privateMode?'':q,responseTopic,mergeVisualMedia(d.media,search.earlyMedia?.values(),!plan&&!d.privateMode&&!privatePhotoQuestion(q),normalizeMedia));sectionedReply(host,d.productOffers,d.productSubject);if(search.dedicatedPhoto&&!plan&&!d.privateMode){search.dedicatedPhoto.then(row=>{if(row&&lastTraceRun===search.traceRun&&!search.controller.signal.aborted&&!Array.from(host.querySelectorAll('img')).some(img=>img.src===row.image))host.prepend(makeReplyFigure(row,row.label,host))})}}renderLilliStamp(d);renderGoogleUsage(d.googleResearch);if(intro)$('answerSources').hidden=true;$('latest').scrollTop=0;
  traceClient(search.traceRun,'render_done');$('speak').hidden=!window.speechSynthesis;draft.value='';refresh();showReply();recordSearchElapsed(search,!intro);if(d.answer&&d.validation!=='partial')renderWorkProgress(search,{phase:'complete'});answerCue();msg(edited?'Az átadást korábban szerkesztetted. A friss választ kézzel adhatod hozzá.':'');
  }catch(err){traceClient(search.traceRun,'interrupted');if(activeSearch===search)msg((err.message||'Nem sikerült a keresés.')+' A kérdésed megmaradt.')}
  finally{finishSearch(search)}
