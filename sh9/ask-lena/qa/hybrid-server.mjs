@@ -33,7 +33,8 @@ export function createHybridServer({safeURL,privacyCheck,fetcher,apiKey,rpc,enab
   async startProgressive(context,payload,{publicTopic,signal}={}){
    const initial=await research.collect(context,{signal});
    const immediate=result=>({
-    textReady:Promise.resolve({result,payload:enrichMaxPayload(payload,result.evidence,result.ageMs??0)}),
+    // Cached media is already delivered by mediaReady; do not make the text model consume it again.
+    textReady:Promise.resolve({result,payload:enrichMaxPayload(payload,{text:result.evidence.text,images:[]},result.ageMs??0)}),
     mediaReady:Promise.resolve(result.evidence.images),
     complete:Promise.resolve(result)
    });
