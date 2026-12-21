@@ -16,7 +16,7 @@ runtime="https://sho-gateway.example.ts.net/"
 token="A"*43
 mission_id="m-12345678-1234-1234-1234-123456789abc"
 digest="b"*64
-state={"missions":[],"active":None,"available":True}
+state={"missions":[],"active":None,"available":True,"expire":False}
 calls=[]
 def now():return int(time.time()*1000)
 def route(r):
@@ -47,6 +47,10 @@ def route(r):
         return
     assert req.headers.get("authorization")=="Bearer "+token,req.headers
     assert not req.headers.get("cookie")
+    if state["expire"] and path=="/pwa-api/missions" and req.method=="GET":
+        state["expire"]=False
+        send({"error":"OWNER_LOGIN_REQUIRED"},401)
+        return
     if path=="/pwa-api/missions" and req.method=="GET":
         for m in state["missions"]:m["observedAt"]=now()
         send({"missions":state["missions"],"active":state["active"],"mode":"personal-self-hosted","productionWrites":False})
@@ -136,6 +140,30 @@ try:
         expect(page.locator("#open-create")).to_be_disabled()
         expect(page.locator("#mc-progress")).to_have_text("—")
         assert len(context.pages)==1
+        assert not errors,errors
+        # Reconnect without a click or any replay of mutating mission commands.
+        count=lambda:sum(1 for method,path in calls if method=="POST" and path.endswith("/command"))
+        before=count()
+        state["available"]=True
+        expect(page.locator("#mc-connection")).to_contain_text("Oracle",timeout=20000)
+        expect(page.locator("#mc-progress")).to_contain_text("1/1")
+        state["expire"]=True
+        page.wait_for_function("document.querySelector('#mc-connection').textContent.includes('megszakadt')",timeout=12000)
+        expect(page.locator("#mc-connection")).to_contain_text("Oracle",timeout=20000)
+        assert count()==before
+        # A normal navigation/reload restores the opted-in session automatically.
+        page.reload()
+        expect(page.locator("#mc-connection")).to_contain_text("Oracle",timeout=20000)
+        assert page.evaluate("localStorage.getItem('sho-mc-auto-reconnect-v1')")==runtime
+        assert not page.evaluate("JSON.stringify(localStorage).includes('"+token+"')")
+        page.locator('.global-nav [data-view="settingsview"]').click()
+        page.get_by_role("button",name="Kijelentkezés",exact=True).click()
+        expect(page.locator("#private-login")).to_be_visible()
+        page.reload()
+        expect(page.locator("#private-login")).to_be_visible()
+        page.wait_for_timeout(2500)
+        expect(page.locator("#mc-connection")).to_have_text("Nincs kapcsolat")
+        assert count()==before
         assert not errors,errors
         browser.close()
     print("PWA_NATIVE_CONTROL=PASS (synthetic private HTTPS, actual original UI, no second window)")

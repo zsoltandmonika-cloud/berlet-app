@@ -1,11 +1,11 @@
 // Exactly one active controller for the existing Mission Control DOM.
-import {readRuntime,mountRuntimeSetup} from './personal-runtime-link.mjs?v=20261221-2';
+import {readRuntime,mountRuntimeSetup} from './personal-runtime-link.mjs?v=20261221-3';
 const runtime=readRuntime(localStorage);
 if(runtime){
  document.documentElement.dataset.mcMode='personal';
  // The legacy planning, public telemetry and cloud realtime controllers are
  // deliberately not started. No health/Vault session is used by this mode.
- await import('./pwa-runtime-ui.mjs?v=20261221-2');
+ await import('./pwa-runtime-ui.mjs?v=20261221-3');
  mountRuntimeSetup({connectedMode:true});
 }else{
  document.documentElement.dataset.mcMode='planning';

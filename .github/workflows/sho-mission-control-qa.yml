@@ -6,6 +6,7 @@ on:
       - fix/sho-mc-batch1-20261221
       - fix/sho-mc-private-mobile-launch-20261221
       - fix/sho-mc-native-control-20261221
+      - fix/sho-mc-reconnect-20261221
     paths:
       - 'sh9/ask-lena/mission-control/**'
       - 'sh9/ask-lena/index.html'
