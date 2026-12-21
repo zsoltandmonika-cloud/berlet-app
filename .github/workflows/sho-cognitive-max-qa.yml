@@ -32,7 +32,7 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          node --test sh9/ask-lena/qa/cognitive-max.test.cjs | tee max-qa.tap
+          node --test sh9/ask-lena/qa/cognitive-max.test.cjs sh9/ask-lena/qa/b01-pwa.test.cjs | tee max-qa.tap
       - name: Save QA result
         if: always()
         uses: actions/upload-artifact@v4
@@ -72,6 +72,7 @@ jobs:
         run: |
           set -o pipefail
           NODE_PATH="$RUNNER_TEMP/max-qa/node_modules" node sh9/ask-lena/qa/cognitive-max-browser.cjs | tee max-browser.json
+          NODE_PATH="$RUNNER_TEMP/max-qa/node_modules" node sh9/ask-lena/qa/b01-pwa-browser.cjs | tee b01-pwa-browser.json
       - name: Save browser report
         if: always()
         uses: actions/upload-artifact@v4
