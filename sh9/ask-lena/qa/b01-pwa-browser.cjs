@@ -16,7 +16,7 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
   page.on('console',m=>{if(m.type()==='error')consoleErrors.push(m.text())});
   await page.route('**/*',async route=>{
    const url=route.request().url();
-   if(url===base)return route.fulfill({contentType:'text/html; charset=utf-8',body:html});
+   if(url===base||url===base+'?admin=1')return route.fulfill({contentType:'text/html; charset=utf-8',body:html});
    if(url.includes('/central-vault/config.js'))return route.fulfill({contentType:'application/javascript',body:"window.HH_CENTRAL_VAULT={supabaseUrl:'https://vhsrupphzcjkdrusonzh.supabase.co',publishableKey:'QA_ONLY'};"});
    if(url.includes('/supabase.min.js'))return route.fulfill({contentType:'application/javascript',body:"window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:{access_token:'QA_ONLY',user:{id:'qa-only-user'}}}}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})}})};"});
    if(route.request().resourceType()==='image')return route.fulfill({contentType:'image/png',body:png});
@@ -78,6 +78,19 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
    console.error(JSON.stringify({view:view.name,state,errors,consoleErrors:consoleErrors.slice(0,20)},null,2));throw e;
   }
   if(ulc){
+   if(view.name==='mobile'){
+    await page.locator('#idleDrawerHandle').waitFor({state:'visible',timeout:5000});
+    await page.locator('#idleDrawerHandle').click();
+    await page.locator('#idleDrawer').waitFor({state:'visible'});
+    const launcher=await page.locator('#idleDrawerContent').evaluate(n=>({children:[...n.children].map(c=>c.id),buttons:[...n.querySelectorAll('#lenaMediaGroup>button')].map(b=>({label:b.textContent.trim(),width:b.getBoundingClientRect().width,height:b.getBoundingClientRect().height})),blur:getComputedStyle(n.parentElement).backdropFilter,go:n.querySelector('#go').getBoundingClientRect().height,mission:n.querySelector('#missionControlPreview').getBoundingClientRect().height}));
+    assert.deepEqual(launcher.children,['lenaMediaGroup','go','missionControlPreview'],'clean three-row launcher');
+    assert.deepEqual(launcher.buttons.map(b=>b.label),['Intro','Teaser','Léna 2 Intro AIO']);
+    assert.ok(launcher.buttons.every(b=>b.width>=90&&b.height>=60&&Math.abs(b.width-launcher.buttons[0].width)<2),'equal accessible video segments');
+    assert.match(launcher.blur,/blur/);assert.equal(launcher.go,launcher.mission,'matching shortcut heights');
+    await page.locator('#idleDrawerClose').click();await page.locator('#idleDrawer').waitFor({state:'hidden'});
+   }
+   assert.equal(await page.locator('#settings').isVisible(),false,'key setup absent from normal launcher');
+   assert.equal(await page.locator('#panel').isVisible(),false,'transfer editor hidden unless clipboard fails');
    await page.locator('#draft').fill('QA tesztkérdés');await page.locator('#ask').click({timeout:10000});
    const early=page.locator('#streamPreview > .ulc-hero img');
    await early.first().waitFor({state:'visible',timeout:5000});
@@ -142,8 +155,13 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
    await page.locator('#replyBody').getByText(/IMAGE ONLY · HTTP/).waitFor({state:'visible',timeout:5000});
    assert.equal(await page.evaluate(()=>window.__qa.asks),1,'diagnostic must not call AI');
    assert.equal(await page.evaluate(()=>window.__qa.imageCalls),1);
+   await page.goto(base+'?admin=1#'+view.profile,{waitUntil:'domcontentloaded'});
+   await page.locator('#settings').waitFor({state:'visible',timeout:8000});
+   assert.equal(await page.locator('#token').isVisible(),true,'API key accessible in admin view');
+   assert.equal(await page.locator('#draft').isVisible(),false,'admin view is settings-only');
+   assert.equal(await page.locator('#keyAdminBack').isVisible(),true,'return to launcher');
    assert.deepEqual(errors,[],'uncaught ULC page errors');
-   results.push({variant,view:view.name,visualFirst:true,richPreview:true,stableGallery:true,allImagesAvailable:true,finalKpis:true,fullWidthHero:true,liveIntro:true,continuousProgress:true,factsFirst:true,compactDock:view.name==='mobile',semanticIcons:true,quietLuxury:true,concreteNextStep:true,lateMedia:true,lilli:true,imageOnly:true,paidCalls:0});await context.close();continue;
+   results.push({variant,view:view.name,glassLauncher:true,adminSettings:true,visualFirst:true,richPreview:true,stableGallery:true,allImagesAvailable:true,finalKpis:true,fullWidthHero:true,liveIntro:true,continuousProgress:true,factsFirst:true,compactDock:view.name==='mobile',semanticIcons:true,quietLuxury:true,concreteNextStep:true,lateMedia:true,lilli:true,imageOnly:true,paidCalls:0});await context.close();continue;
   }
   await page.locator('#draft').fill('QA tesztkérdés');
   await page.locator('#ask').click({timeout:10000});
