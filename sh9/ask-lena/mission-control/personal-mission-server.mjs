@@ -53,11 +53,16 @@ async function body(req,max=200000){
  let size=0;const chunks=[];for await(const c of req){size+=c.length;if(size>max)throw Error('BODY_LIMIT');chunks.push(c)}
  const value=JSON.parse(Buffer.concat(chunks).toString('utf8'));if(!value||typeof value!=='object'||Array.isArray(value))throw Error('INVALID_BODY');return value
 }
-export function createPersonalServer({worker,tickets,html,ui,i18n,host='127.0.0.1:8792',now=Date.now,tailnetOwner=null}){
+export function createPersonalServer({worker,tickets,html,ui,i18n,host='127.0.0.1:8792',now=Date.now,tailnetOwner=null,pwaOrigin=null}){
  const mobile=tailnetOwner!==null;
  if(mobile&&(!/^[a-z0-9][a-z0-9.-]*\.ts\.net$/.test(host)||!validOwner(tailnetOwner)))throw Error('INVALID_TAILNET_CONFIG');
- const localOrigin=(mobile?'https://':'http://')+host,sessions=new Map(),cookieName=mobile?'__Host-sho_mc_session':'sho_mc_session';
+ const localOrigin=(mobile?'https://':'http://')+host,sessions=new Map(),pwaSessions=new Map(),cookieName=mobile?'__Host-sho_mc_session':'sho_mc_session';
+ if(pwaOrigin!==null&&(!mobile||pwaOrigin!=='https://zsoltandmonika-cloud.github.io'))throw Error('INVALID_PWA_ORIGIN');
  const cookieAttrs='; HttpOnly; SameSite=Strict; Path=/'+(mobile?'; Secure':'');
+ function pwaAuth(req){
+  const match=/^Bearer ([A-Za-z0-9_-]{43})$/.exec(req.headers.authorization??'');if(!match)return null;
+  const key=hash(match[1]),expires=pwaSessions.get(key);if(!expires||expires<=now()){pwaSessions.delete(key);return null}return key
+ }
  function auth(req){
   const cookie=(req.headers.cookie??'').split(';').map(x=>x.trim()).find(x=>x.startsWith(cookieName+'='));
   const token=cookie?.slice(cookieName.length+1);
@@ -65,8 +70,9 @@ export function createPersonalServer({worker,tickets,html,ui,i18n,host='127.0.0.
   const key=hash(token),expires=sessions.get(key);if(!expires||expires<=now()){sessions.delete(key);return null}return key
  }
  return createServer(async(req,res)=>{
+  const isPwa=typeof req.url==='string'&&req.url.startsWith('/pwa-api/');let cors={};
   function send(status,data,type='application/json',headers={}){
-   res.writeHead(status,{'content-type':type+'; charset=utf-8','cache-control':'no-store','content-security-policy':"default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",'referrer-policy':'no-referrer','x-content-type-options':'nosniff','cross-origin-resource-policy':'same-origin',...headers});
+   res.writeHead(status,{'content-type':type+'; charset=utf-8','cache-control':'no-store','content-security-policy':"default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",'referrer-policy':'no-referrer','x-content-type-options':'nosniff','cross-origin-resource-policy':'same-origin',...cors,...headers});
    res.end(type==='application/json'?JSON.stringify(data):data)
   }
   try{
@@ -77,25 +83,47 @@ export function createPersonalServer({worker,tickets,html,ui,i18n,host='127.0.0.
    // X-Forwarded-Host with the original HTTPS authority. Trust this only
    // on our private Unix transport, with the exact enrolled owner and HTTPS.
    const hostOK=mobile?req.headers.host==='localhost'&&req.headers['x-forwarded-host']===host:req.headers.host===host;
-   if(!transportOK||!hostOK||req.headers.origin&&req.headers.origin!==localOrigin){
-    if(mobile)console.warn('MOBILE_GATE_DENIED '+JSON.stringify({unix:req.socket.remoteAddress===undefined,ownerPresent:typeof req.headers['tailscale-user-login']==='string',ownerMatch:req.headers['tailscale-user-login']===tailnetOwner,https:req.headers['x-forwarded-proto']==='https',backendHost:req.headers.host==='localhost',forwardedHost:req.headers['x-forwarded-host']===host,originOK:!req.headers.origin||req.headers.origin===localOrigin}));
+   const originOK=isPwa?!!pwaOrigin&&req.headers.origin===pwaOrigin:!req.headers.origin||req.headers.origin===localOrigin;
+   if(!transportOK||!hostOK||!originOK){
+    if(mobile)console.warn('MOBILE_GATE_DENIED '+JSON.stringify({unix:req.socket.remoteAddress===undefined,ownerPresent:typeof req.headers['tailscale-user-login']==='string',ownerMatch:req.headers['tailscale-user-login']===tailnetOwner,https:req.headers['x-forwarded-proto']==='https',backendHost:req.headers.host==='localhost',forwardedHost:req.headers['x-forwarded-host']===host,originOK}));
     return send(403,{error:'PRIVATE_OWNER_ONLY'})
    }
-   const path=req.url,method=req.method;
+   const path=isPwa?req.url.slice(4):req.url,method=req.method;
+   if(isPwa){
+    // Browser direct to owner-only Unix socket via Serve. No provider token,
+    // cookies, cloud relay, wildcard CORS or public listener.
+    if(!/^\/api\/(?:login|logout|missions(?:\/m-[a-f0-9-]{36}(?:\/command|\/artifact\/[1-6]\/(?:candidate|original|qa))?)?)$/.test(path))return send(404,{error:'NOT_FOUND'});
+    cors={'access-control-allow-origin':pwaOrigin,'vary':'Origin, Access-Control-Request-Method, Access-Control-Request-Headers','cross-origin-resource-policy':'cross-origin'};
+    if(method==='OPTIONS'){
+     const requested=req.headers['access-control-request-method'],headers=String(req.headers['access-control-request-headers']??'').toLowerCase().split(',').map(x=>x.trim()).filter(Boolean);
+     if(!['GET','POST'].includes(requested)||headers.some(x=>!['authorization','content-type'].includes(x)))return send(403,{error:'PREFLIGHT_DENIED'});
+     const extra=req.headers['access-control-request-private-network']==='true'?{'access-control-allow-private-network':'true'}:{};
+     return send(204,null,'application/json',{'access-control-allow-methods':'GET, POST, OPTIONS','access-control-allow-headers':'Authorization, Content-Type','access-control-max-age':'120',...extra})
+    }
+    if(method!=='GET'&&method!=='POST')return send(405,{error:'METHOD_NOT_ALLOWED'});
+   }
    if(method==='GET'&&(path==='/'||path==='/index.html'))return send(200,html,'text/html');
    if(method==='GET'&&path==='/personal-runtime-ui.mjs')return send(200,ui,'application/javascript');
    if(method==='GET'&&path==='/i18n.mjs')return send(200,i18n,'application/javascript');
-   if(method==='POST'&&req.headers.origin!==localOrigin)return send(403,{error:'ORIGIN_REQUIRED'});
+   if(method==='POST'&&req.headers.origin!==(isPwa?pwaOrigin:localOrigin))return send(403,{error:'ORIGIN_REQUIRED'});
    if(method==='POST'&&path==='/api/login'){
-    const b=await body(req,1024);if(mobile?b.tailnet!==true:!tickets.consume(b.ticket))return send(401,{error:mobile?'TAILNET_LOGIN_REQUIRED':'TICKET_EXPIRED_OR_INVALID'});
+    const b=await body(req,1024);
+    if(isPwa){
+     if(b.tailnet!==true||b.personalControl!==true)return send(401,{error:'OWNER_LOGIN_REQUIRED'});
+     for(const [k,v] of pwaSessions)if(v<=now())pwaSessions.delete(k);
+     if(pwaSessions.size>=12)return send(409,{error:'SESSION_LIMIT'});
+     const token=secret(),expiresAt=now()+2*3600000;pwaSessions.set(hash(token),expiresAt);
+     return send(200,{authenticated:true,sessionToken:token,expiresAt,mode:'personal-self-hosted-control'})
+    }
+    if(mobile?b.tailnet!==true:!tickets.consume(b.ticket))return send(401,{error:mobile?'TAILNET_LOGIN_REQUIRED':'TICKET_EXPIRED_OR_INVALID'});
     for(const [k,v] of sessions)if(v<=now())sessions.delete(k);
     if(sessions.size>=12)return send(409,{error:'SESSION_LIMIT'});
     const token=secret();sessions.set(hash(token),now()+8*3600000);
     // Loopback HTTP only, inside SSH. No browser storage and no URL session credential.
     return send(200,{authenticated:true},'application/json',{'set-cookie':cookieName+'='+token+cookieAttrs+'; Max-Age=28800'})
    }
-   const session=auth(req);if(!session)return send(401,{error:'OWNER_LOGIN_REQUIRED'});
-   if(method==='POST'&&path==='/api/logout'){sessions.delete(session);return send(200,{loggedOut:true},'application/json',{'set-cookie':cookieName+'='+cookieAttrs+'; Max-Age=0'})}
+   const session=isPwa?pwaAuth(req):auth(req);if(!session)return send(401,{error:'OWNER_LOGIN_REQUIRED'});
+   if(method==='POST'&&path==='/api/logout'){if(isPwa){pwaSessions.delete(session);return send(200,{loggedOut:true})}sessions.delete(session);return send(200,{loggedOut:true},'application/json',{'set-cookie':cookieName+'='+cookieAttrs+'; Max-Age=0'})}
    if(method==='GET'&&path==='/api/missions')return send(200,{missions:worker.list(),active:worker.active,mode:'personal-self-hosted',productionWrites:false});
    if(method==='POST'&&path==='/api/missions')return send(201,worker.create(await body(req)));
    const m=/^\/api\/missions\/(m-[a-f0-9-]{36})(?:\/(command|artifact)(?:\/([1-6])\/(candidate|original|qa))?)?$/.exec(path??'');
@@ -129,7 +157,7 @@ async function main(){
   if(!host||!validOwner(owner))throw Error('INVALID_TAILNET_CONFIG');
   const socket=join(runtime,'mobile.sock');
   if(existsSync(socket)){const st=lstatSync(socket);if(!st.isSocket()||st.uid!==process.getuid())throw Error('UNSAFE_MOBILE_SOCKET');unlinkSync(socket)}
-  mobileServer=createPersonalServer({...assets,html:assets.html.replace('</head>','<meta name="sho-mc-tailnet" content="owner-only"></head>'),host,tailnetOwner:owner});
+  mobileServer=createPersonalServer({...assets,html:assets.html.replace('</head>','<meta name="sho-mc-tailnet" content="owner-only"></head>'),host,tailnetOwner:owner,pwaOrigin:process.env.SHO_MC_PWA_ORIGIN||null});
   mobileServer.requestTimeout=20000;mobileServer.headersTimeout=10000;
   await new Promise((ok,no)=>{mobileServer.once('error',no);mobileServer.listen(socket,ok)});chmodSync(socket,0o600);
   console.log('PERSONAL_MOBILE_SOCKET=READY OWNER_GATE=ENABLED');

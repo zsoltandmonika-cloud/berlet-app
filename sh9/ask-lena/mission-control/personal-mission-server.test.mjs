@@ -55,3 +55,37 @@ test('mobile private unix transport: exact owner and HTTPS; Secure cookie; CSRF 
   const q=await fetch('http://127.0.0.1:'+tcp.address().port+'/',{headers:{host,...identity}});assert.equal(q.status,403);
  }finally{if(tcp)await new Promise(ok=>tcp.close(ok));if(server)await new Promise(ok=>server.close(ok));rmSync(d,{recursive:true,force:true})}
 });
+
+test('direct PWA controller on private Unix socket: exact owner and origin, CORS preflight, separate short-lived bearer and no cookie',async()=>{
+ const d=mkdtempSync(join(tmpdir(),'mc-pwa-'));let server;
+ try{
+  let now=100;const path=join(d,'mobile.sock'),host='sho-test.example.ts.net',owner='owner@example.com',origin='https://zsoltandmonika-cloud.github.io',w={list:()=>[{id:'m-test'}],active:null};
+  const tickets=ticketStore(join(d,'tickets')),opts={worker:w,tickets,html:'<h1>Mobile</h1>',ui:'',i18n:'',host,tailnetOwner:owner,pwaOrigin:origin,now:()=>now};
+  assert.throws(()=>createPersonalServer({...opts,pwaOrigin:'https://evil.example'}),/INVALID_PWA_ORIGIN/);
+  server=createPersonalServer(opts);await new Promise((ok,no)=>{server.once('error',no);server.listen(path,ok)});
+  const {request}=await import('node:http');
+  const identity={host:'localhost','tailscale-user-login':owner,'x-forwarded-proto':'https','x-forwarded-host':host,origin};
+  const req=(url,method='GET',headers={},body)=>new Promise((ok,no)=>{
+   const q=request({socketPath:path,path:url,method,headers:{...identity,...headers}},r=>{let s='';r.on('data',c=>s+=c);r.on('end',()=>ok({status:r.statusCode,headers:r.headers,body:s?JSON.parse(s):null}))});q.on('error',no);q.end(body)
+  });
+  const pre={'access-control-request-method':'POST','access-control-request-headers':'content-type, authorization','access-control-request-private-network':'true'};
+  const p=await req('/pwa-api/login','OPTIONS',pre);assert.equal(p.status,204);assert.equal(p.headers['access-control-allow-origin'],origin);assert.equal(p.headers['access-control-allow-private-network'],'true');assert.equal(p.headers['access-control-allow-credentials'],undefined);
+  assert.equal((await req('/pwa-api/login','OPTIONS',{...pre,origin:'https://evil.example'})).status,403);
+  assert.equal((await req('/pwa-api/login','OPTIONS',{...pre,'tailscale-user-login':'other@example.com'})).status,403);
+  assert.equal((await req('/pwa-api/login','OPTIONS',{...pre,'access-control-request-headers':'x-any'})).status,403);
+  assert.equal((await req('/pwa-api/missions')).status,401);
+  assert.equal((await req('/api/missions')).status,403);
+  const login=await req('/pwa-api/login','POST',{'content-type':'application/json'},'{"tailnet":true,"personalControl":true}');
+  assert.equal(login.status,200);assert.equal(login.headers['set-cookie'],undefined);assert.equal(login.body.mode,'personal-self-hosted-control');
+  const auth={authorization:'Bearer '+login.body.sessionToken};
+  assert.equal((await req('/pwa-api/missions','GET',auth)).status,200);
+  assert.equal((await req('/pwa-api/missions','GET',{...auth,'tailscale-user-login':'other@example.com'})).status,403);
+  assert.equal((await req('/pwa-api/missions','GET',{...auth,origin:'https://evil.example'})).status,403);
+  assert.equal((await req('/api/missions','GET',{...auth,origin:'https://'+host})).status,401);
+  assert.equal((await req('/pwa-api/logout','POST',{...auth,'content-type':'application/json'},'{}')).status,200);
+  assert.equal((await req('/pwa-api/missions','GET',auth)).status,401);
+  const again=await req('/pwa-api/login','POST',{'content-type':'application/json'},'{"tailnet":true,"personalControl":true}');
+  now+=7200001;
+  assert.equal((await req('/pwa-api/missions','GET',{authorization:'Bearer '+again.body.sessionToken})).status,401);
+ }finally{if(server)await new Promise(ok=>server.close(ok));rmSync(d,{recursive:true,force:true})}
+});
