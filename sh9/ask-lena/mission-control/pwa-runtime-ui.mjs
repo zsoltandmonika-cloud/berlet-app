@@ -1,7 +1,7 @@
 // Integrated SHO PWA owner controller. Same existing DOM and native route.
 import {applyLanguage} from './i18n.mjs';
-import {readRuntime} from './personal-runtime-link.mjs?v=20261221-3';
-import {createPwaTransport} from './pwa-runtime-transport.mjs?v=20261221-3';
+import {readRuntime} from './personal-runtime-link.mjs?v=20261221-4';
+import {createPwaTransport} from './pwa-runtime-transport.mjs?v=20261221-4';
 const runtime=readRuntime(localStorage),transport=createPwaTransport({runtime});
 const reconnectKey='sho-mc-auto-reconnect-v1';
 let auto=false,nextAttempt=0,failures=0,departing=false;

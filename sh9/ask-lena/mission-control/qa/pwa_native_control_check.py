@@ -156,7 +156,10 @@ try:
         expect(page.locator("#mc-connection")).to_contain_text("Oracle",timeout=20000)
         assert page.evaluate("localStorage.getItem('sho-mc-auto-reconnect-v1')")==runtime
         assert not page.evaluate("JSON.stringify(localStorage).includes('"+token+"')")
-        page.locator('.global-nav [data-view="settingsview"]').click()
+        page.evaluate("window.scrollTo(0,0)")
+        nav=page.locator('.global-nav [data-view="settingsview"]')
+        expect(nav).to_be_visible()
+        nav.click()
         page.get_by_role("button",name="Kijelentkezés",exact=True).click()
         expect(page.locator("#private-login")).to_be_visible()
         page.reload()
