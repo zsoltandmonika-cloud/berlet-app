@@ -1,0 +1,115 @@
+// Same Mission Control HTML, privately self-hosted on the owner's VM.
+// No hosted PWA credentials, public listener, cloud proxy or cross-origin API.
+import {createServer} from 'node:http';
+import {randomBytes,createHash,timingSafeEqual} from 'node:crypto';
+import {mkdirSync,lstatSync,readFileSync,writeFileSync,unlinkSync,readdirSync,existsSync} from 'node:fs';
+import {join,resolve} from 'node:path';
+import {homedir} from 'node:os';
+import {fileURLToPath,pathToFileURL} from 'node:url';
+import {createDynamicMissions} from './dynamic-missions.mjs';
+import {generateSource} from './codex-source-adapter.mjs';
+import {preflight} from './code-qa.mjs';
+import {checkDynamic} from './dynamic-qa.mjs';
+const runtime='/run/sho-mc-dynamic-v1';
+const port=8792,origin='http://127.0.0.1:'+port;
+const hash=x=>createHash('sha256').update(x).digest('hex');
+const secret=()=>randomBytes(32).toString('base64url');
+function privateDir(dir){mkdirSync(dir,{recursive:true,mode:0o700});const st=lstatSync(dir);if(!st.isDirectory()||st.isSymbolicLink()||st.uid!==process.getuid()||(st.mode&0o077)!==0)throw Error('PRIVATE_DIRECTORY_REQUIRED')}
+export function ticketStore(dir,now=Date.now){
+ privateDir(dir);
+ return {
+  issue(){
+   for(const name of readdirSync(dir)){if(!/^[a-f0-9]{64}$/.test(name))continue;const p=join(dir,name);try{const st=lstatSync(p);if(!st.isFile()||st.isSymbolicLink()||st.uid!==process.getuid())continue;if(Number(readFileSync(p,'utf8'))<=now())unlinkSync(p)}catch{}}
+   if(readdirSync(dir).length>=20)throw Error('TICKET_LIMIT');
+   const token=secret();writeFileSync(join(dir,hash(token)),String(now()+120000),{flag:'wx',mode:0o600});return token
+  },
+  consume(token){
+   if(typeof token!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(token))return false;
+   const path=join(dir,hash(token));
+   try{const st=lstatSync(path);if(!st.isFile()||st.isSymbolicLink()||st.uid!==process.getuid()||(st.mode&0o077)!==0||st.size>32)return false;const expires=Number(readFileSync(path,'utf8'));unlinkSync(path);return Number.isSafeInteger(expires)&&expires>now()}catch{return false}
+  }
+ }
+}
+const readAsset=name=>readFileSync(fileURLToPath(new URL(name,import.meta.url)),'utf8');
+export function privateHtml(template){
+ // Reuse the production UI's exact CSS and structure. Replace only controllers
+ // in the private copy; never load public realtime or account configuration.
+ const clean=template.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'')
+  .replace(/<meta\b[^>]*http-equiv=["']Content-Security-Policy["'][^>]*>/gi,'')
+  .replace(/<meta\b[^>]*name=["']sho-mc-realtime["'][^>]*>/gi,'')
+  .replace('</head>','<meta name="sho-mc-personal" content="owner-local"><script type="module" src="/personal-runtime-ui.mjs"></script></head>');
+ if(!clean.includes('id="home-view"')||!clean.includes('id="mission"')||!clean.includes('id="mc-lap"'))throw Error('PWA_TEMPLATE_MISMATCH');
+ return clean
+}
+export async function fullPreflight(){
+ await preflight();
+ const task={exportName:'solve',cases:[{input:1,throws:false,expected:2},{input:0,throws:false,expected:1},{input:null,throws:true}]};
+ const e=await checkDynamic('export function solve(x){if(typeof x!=="number")throw Error("bad");return x+1}',task);
+ let rejected=false;try{await checkDynamic('export function solve(x){return 0}',task)}catch(e){if(e.message==='INDEPENDENT_QA_FAILED')rejected=true}
+ if(!rejected||e.cases!==3)throw Error('DYNAMIC_QA_NEGATIVE_CONTROL_FAILED');return e.cases
+}
+async function body(req,max=200000){
+ if(req.headers['content-type']!=='application/json')throw Error('JSON_REQUIRED');
+ let size=0;const chunks=[];for await(const c of req){size+=c.length;if(size>max)throw Error('BODY_LIMIT');chunks.push(c)}
+ const value=JSON.parse(Buffer.concat(chunks).toString('utf8'));if(!value||typeof value!=='object'||Array.isArray(value))throw Error('INVALID_BODY');return value
+}
+export function createPersonalServer({worker,tickets,html,ui,i18n,host='127.0.0.1:8792',now=Date.now}){
+ const localOrigin='http://'+host,sessions=new Map();
+ function auth(req){
+  const cookie=(req.headers.cookie??'').split(';').map(x=>x.trim()).find(x=>x.startsWith('sho_mc_session='));
+  const token=cookie?.slice('sho_mc_session='.length);
+  if(!token||!/^[A-Za-z0-9_-]{43}$/.test(token))return null;
+  const key=hash(token),expires=sessions.get(key);if(!expires||expires<=now()){sessions.delete(key);return null}return key
+ }
+ return createServer(async(req,res)=>{
+  function send(status,data,type='application/json',headers={}){
+   res.writeHead(status,{'content-type':type+'; charset=utf-8','cache-control':'no-store','content-security-policy':"default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",'referrer-policy':'no-referrer','x-content-type-options':'nosniff','cross-origin-resource-policy':'same-origin',...headers});
+   res.end(type==='application/json'?JSON.stringify(data):data)
+  }
+  try{
+   if(req.socket.remoteAddress!=='127.0.0.1'||req.headers.host!==host||req.headers.origin&&req.headers.origin!==localOrigin)return send(403,{error:'PRIVATE_OWNER_ONLY'});
+   const path=req.url,method=req.method;
+   if(method==='GET'&&(path==='/'||path==='/index.html'))return send(200,html,'text/html');
+   if(method==='GET'&&path==='/personal-runtime-ui.mjs')return send(200,ui,'application/javascript');
+   if(method==='GET'&&path==='/i18n.mjs')return send(200,i18n,'application/javascript');
+   if(method==='POST'&&req.headers.origin!==localOrigin)return send(403,{error:'ORIGIN_REQUIRED'});
+   if(method==='POST'&&path==='/api/login'){
+    const b=await body(req,1024);if(!tickets.consume(b.ticket))return send(401,{error:'TICKET_EXPIRED_OR_INVALID'});
+    for(const [k,v] of sessions)if(v<=now())sessions.delete(k);
+    if(sessions.size>=12)return send(409,{error:'SESSION_LIMIT'});
+    const token=secret();sessions.set(hash(token),now()+8*3600000);
+    // Loopback HTTP only, inside SSH. No browser storage and no URL session credential.
+    return send(200,{authenticated:true},'application/json',{'set-cookie':'sho_mc_session='+token+'; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800'})
+   }
+   const session=auth(req);if(!session)return send(401,{error:'OWNER_LOGIN_REQUIRED'});
+   if(method==='POST'&&path==='/api/logout'){sessions.delete(session);return send(200,{loggedOut:true},'application/json',{'set-cookie':'sho_mc_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0'})}
+   if(method==='GET'&&path==='/api/missions')return send(200,{missions:worker.list(),active:worker.active,mode:'personal-self-hosted',productionWrites:false});
+   if(method==='POST'&&path==='/api/missions')return send(201,worker.create(await body(req)));
+   const m=/^\/api\/missions\/(m-[a-f0-9-]{36})(?:\/(command|artifact)(?:\/([1-6])\/(candidate|original|qa))?)?$/.exec(path??'');
+   if(!m)return send(404,{error:'NOT_FOUND'});
+   const [,id,action,step,kind]=m;
+   if(method==='GET'&&!action)return send(200,worker.get(id));
+   if(method==='POST'&&action==='command'&&!step){const b=await body(req,2048);if(!Number.isSafeInteger(b.revision)||!['start','pause','resume','stop'].includes(b.action))throw Error('INVALID_COMMAND');return send(200,worker.command(id,b.action,b.revision,b.approval))}
+   if(method==='GET'&&action==='artifact'&&step&&kind)return send(200,worker.artifact(id,Number(step),kind));
+   return send(405,{error:'METHOD_NOT_ALLOWED'})
+  }catch(e){return send(409,{error:/^[A-Z_]{1,100}$/.test(e?.message??'')?e.message:'REQUEST_REJECTED'})}
+ })
+}
+async function main(){
+ const action=process.argv[2];process.umask(0o077);
+ if(action==='--sandbox-check'){console.log('DYNAMIC_HARDENED_QA=PASS CASES='+await fullPreflight());return}
+ if(action==='--issue-ticket'){
+  if(process.platform!=='linux'||process.getuid()===0||!existsSync(runtime))throw Error('OWNER_RUNTIME_REQUIRED');
+  console.log(ticketStore(join(runtime,'tickets')).issue());return
+ }
+ if(action!=='--serve'||process.platform!=='linux'||process.getuid()===0||!process.env.CREDENTIALS_DIRECTORY)throw Error('OWNER_RUNTIME_REQUIRED');
+ privateDir(runtime);
+ const tickets=ticketStore(join(runtime,'tickets'));
+ const worker=createDynamicMissions({directory:join(homedir(),'.local/state/sho-mc-dynamic-v1'),generate:generateSource,check:checkDynamic,precheck:fullPreflight});
+ const server=createPersonalServer({worker,tickets,html:privateHtml(readAsset('./index.html')),ui:readAsset('./personal-runtime-ui.mjs'),i18n:readAsset('./i18n.mjs')});
+ server.requestTimeout=20000;server.headersTimeout=10000;
+ await new Promise((ok,no)=>{server.once('error',no);server.listen(port,'127.0.0.1',ok)});
+ console.log('PERSONAL_MISSION_RUNTIME=READY LISTENER=LOOPBACK HOSTED_ACCESS=DISABLED AUTO_START=NO');
+ for(const sig of ['SIGINT','SIGTERM'])process.once(sig,async()=>{server.close();await worker.close();process.exit(0)})
+}
+if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url)main().catch(e=>{console.error('PERSONAL_RUNTIME_HOLD='+(/^[A-Z_]{1,100}$/.test(e?.message??'')?e.message:'START_FAILED'));process.exitCode=1});
