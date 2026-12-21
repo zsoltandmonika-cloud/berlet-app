@@ -1186,8 +1186,8 @@ function renderProductOffers(host,offers,subject){
  const note=replyNode('p','Google Shopping · tájékoztató ajánlatok, szállítás nélkül; a készletet, a változatot és a végső árat ellenőrizd a forrásnál.'+(rows.length>1?' Az ársávok nullától a legmagasabb talált árig skálázottak.':''));note.className='offer-note';card.append(note);host.prepend(card);return true;
 }
 
-function renderRichReply(host,answer,question='',topic='',media=[]){
- cancelReplyPhoto();host.replaceChildren();nativeReplyMedia=question?(Array.isArray(media)?media:[]).map(normalizeMedia).filter(Boolean):[];usedNativeMedia=new Set();
+function renderRichReply(host,answer,question='',topic='',media=[],preview=false){
+ if(!preview){cancelReplyPhoto();nativeReplyMedia=question?(Array.isArray(media)?media:[]).map(normalizeMedia).filter(Boolean):[];usedNativeMedia=new Set();}host.replaceChildren();
  const lines=String(answer??'').replace(/\r\n?/g,'\n').split('\n');
  const cells=line=>line.trim().replace(/^\|/,'').replace(/\|$/,'').split('|').map(x=>x.trim());
  const tableStart=i=>i+1<lines.length&&lines[i].includes('|')&&cells(lines[i]).length>1&&cells(lines[i+1]).length===cells(lines[i]).length&&cells(lines[i+1]).every(x=>/^:?-{3,}:?$/.test(x));
@@ -1197,7 +1197,7 @@ function renderRichReply(host,answer,question='',topic='',media=[]){
  while(i<lines.length){
   const line=lines[i];if(!line.trim()){i++;continue}
   const photo=line.match(/^\s*\[\[(photo(?:-search)?):([^\]\r\n]+)\]\]\s*$/);
-  if(photo){replyPhoto(host,photo[1],photo[2],question,topic);i++;continue}
+  if(photo){if(!preview)replyPhoto(host,photo[1],photo[2],question,topic);i++;continue}
   const fence=line.match(/^\s*\x60{3}\s*([\w-]*)\s*$/);
   if(fence){
    i++;const body=[];while(i<lines.length&&!/^\s*\x60{3}\s*$/.test(lines[i]))body.push(lines[i++]);if(i<lines.length)i++;
@@ -1223,7 +1223,7 @@ function renderRichReply(host,answer,question='',topic='',media=[]){
   while(i<lines.length&&lines[i].trim()&&!isBlock(i))parts.push(lines[i++]);
   parts.forEach((part,j)=>{if(j)p.append(replyNode('br'));replyInline(p,part)});host.append(p);
  }
- const other=nativeReplyMedia.filter(x=>!usedNativeMedia.has(x.image));if(other.length){host.append(replyNode('h3','Képtalálatok'));for(const d of other)host.append(makeReplyFigure(d,d.label,host))}
+ const other=preview?[]:nativeReplyMedia.filter(x=>!usedNativeMedia.has(x.image));if(other.length){host.append(replyNode('h3','Képtalálatok'));for(const d of other)host.append(makeReplyFigure(d,d.label,host))}
 }
 
 
@@ -1444,13 +1444,13 @@ function showStreamPreview(search,question,value){
   const title=document.createElement('div');title.className='stream-heading';title.textContent='✦ Léna';
   const label=document.createElement('div');label.className='stream-caption';label.textContent='A válasz készül · előnézet';
   const content=document.createElement('div');content.className='stream-text';
-  const gallery=document.createElement('div');gallery.className='turbo-preview-gallery';const evidence=document.createElement('details');evidence.className='turbo-evidence';evidence.open=true;evidence.hidden=true;const evidenceTitle=document.createElement('summary');evidenceTitle.textContent='Első webes találatok · ellenőrzés folyamatban';const evidenceRows=document.createElement('div');evidence.append(evidenceTitle,evidenceRows);panel.append(asked,title,label,content,evidence,gallery);
+  const gallery=document.createElement('div');gallery.className='turbo-preview-gallery';const evidence=document.createElement('details');evidence.className='turbo-evidence';evidence.open=true;evidence.hidden=true;const evidenceTitle=document.createElement('summary');evidenceTitle.textContent='Első webes találatok · ellenőrzés folyamatban';const evidenceRows=document.createElement('div');evidence.append(evidenceTitle,evidenceRows);panel.append(asked,title,label,gallery,evidence,content);
   search.preview={panel,content,gallery,evidence,evidenceTitle,evidenceRows,wasHidden:latest.hidden,scroll:latest.scrollTop};
   latest.append(panel);latest.classList.add('lena-streaming');latest.hidden=false;
   clearTimeout(search.notice);msg('Léna írja a választ…');syncAnswerView();latest.scrollTop=0;
  }
- const stick=latest.scrollHeight-latest.scrollTop-latest.clientHeight<48;
- if(value.trim()){search.preview.content.textContent=value;search.preview.evidence.open=false;}
+ const stick=latest.scrollTop>0&&latest.scrollHeight-latest.scrollTop-latest.clientHeight<48;
+ if(value.trim()&&search.preview.raw!==value){search.preview.raw=value;const visible=value.split(/^\s*#{1,6}\s+(?:🔎\s*)?(?:Felhasznált\s+)?Források\b/im)[0];renderRichReply(search.preview.content,visible,'','',[],true);}
  const p=search.preview;p.evidenceRendered??=new Set();for(const row of search.earlyEvidence?.values()||[]){if(p.evidenceRendered.has(row.url))continue;p.evidenceRendered.add(row.url);const card=document.createElement('article');const link=document.createElement('a');link.textContent=row.title;link.href=row.url;link.target='_blank';link.rel='noopener noreferrer';link.referrerPolicy='no-referrer';card.append(link);if(row.snippet){const text=document.createElement('p');text.textContent=row.snippet;card.append(text)}p.evidenceRows.append(card)}
  if(p.evidenceRendered.size){p.evidence.hidden=false;p.evidenceTitle.textContent='Első webes találatok · '+p.evidenceRendered.size+' · ellenőrzés folyamatban';}
  search.preview.rendered??=new Set();for(const row of search.earlyMedia?.values()||[]){if(search.preview.rendered.has(row.image))continue;search.preview.rendered.add(row.image);search.preview.gallery.append(makeReplyFigure(row,row.label,search.preview.gallery))}
@@ -1517,8 +1517,8 @@ async function receiveAsk(r,search,question){
     if(event.type==='trace')traceServer(search.traceRun,event);
     if(event.type==='progress')renderWorkProgress(search,event);
     if(event.type==='activity'&&event.phase==='web'){$('workPhase').textContent='MAX · '+event.count+' webkeresés';$('workPercent').textContent='';}
-    if(publicPreviewAllowed&&event.type==='evidence'&&Array.isArray(event.rows)){search.earlyEvidence??=new Map();for(const row of event.rows){const url=publicPreviewURL(row?.url);if(url&&!search.earlyEvidence.has(url))search.earlyEvidence.set(url,{url,title:String(row.title||new URL(url).hostname),snippet:String(row.snippet||'')})}if(search.earlyEvidence.size){if(!search.traceRun.firstEvidence){search.traceRun.firstEvidence=true;traceClient(search.traceRun,'first_evidence',{count:search.earlyEvidence.size})}showStreamPreview(search,question,search.preview?.content.textContent||'')}}
-    if(publicPreviewAllowed&&event.type==='media'&&Array.isArray(event.media)){search.earlyMedia??=new Map();for(const x of event.media){const m=normalizeMedia(x);if(m)search.earlyMedia.set(m.image,m)}showStreamPreview(search,question,search.preview?.content.textContent||'');}
+    if(publicPreviewAllowed&&event.type==='evidence'&&Array.isArray(event.rows)){search.earlyEvidence??=new Map();for(const row of event.rows){const url=publicPreviewURL(row?.url);if(url&&!search.earlyEvidence.has(url))search.earlyEvidence.set(url,{url,title:String(row.title||new URL(url).hostname),snippet:String(row.snippet||'')})}if(search.earlyEvidence.size){if(!search.traceRun.firstEvidence){search.traceRun.firstEvidence=true;traceClient(search.traceRun,'first_evidence',{count:search.earlyEvidence.size})}showStreamPreview(search,question,search.preview?.raw||'')}}
+    if(publicPreviewAllowed&&event.type==='media'&&Array.isArray(event.media)){search.earlyMedia??=new Map();for(const x of event.media){const m=normalizeMedia(x);if(m)search.earlyMedia.set(m.image,m)}showStreamPreview(search,question,search.preview?.raw||'');}
     if(event.type==='preview'&&typeof event.text==='string'){if(!search.traceRun.firstText&&event.text.trim()){search.traceRun.firstText=true;traceClient(search.traceRun,'first_preview')}showStreamPreview(search,question,event.text)}
     if(event.type==='final'&&event.data&&typeof event.data==='object'){traceClient(search.traceRun,'final_received');final=event.data;break}
    }
