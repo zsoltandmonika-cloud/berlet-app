@@ -72,14 +72,16 @@ const cityRegistry=Object.freeze({
  kazincbarcika:'Kazincbarcika',edmonton:'Edmonton Alberta',calgary:'Calgary Alberta',vancouver:'Vancouver British Columbia',toronto:'Toronto Ontario',ottawa:'Ottawa Canada',montreal:'Montreal Quebec',budapest:'Budapest',becs:'Vienna Austria',vienna:'Vienna Austria',parizs:'Paris France',london:'London England',roma:'Rome Italy',berlin:'Berlin Germany',madrid:'Madrid Spain',barcelona:'Barcelona Spain',praga:'Prague Czech Republic',tokio:'Tokyo Japan', 'new york':'New York City',miskolc:'Miskolc',debrecen:'Debrecen',szeged:'Szeged',pecs:'Pécs',gyor:'Győr'
 });
 function approvedCity(question){
- if(stricterPrivate(question))return null;
- const q=fold(question).trim().replace(/[?.!]+$/,'').replace(/\s+/g,' ');
+ if(stricterPrivate(question)||question.length>500)return null;
+ const q=fold(question).replace(/[^\p{L}\p{N}\s-]/gu,' ').replace(/\s+/g,' ').trim();
+ // Match whole public place names and common Hungarian suffixes.
+ // Only canonical names, never user text, are sent to the city research providers.
+ const suffixes=['','t','rol','ban','ben','on','en','n','i','nak','nek','val','vel','ra','re','ba','be','bol','bel','ert','ig','kent','ot','et','at','ott','utt'];
+ const matches=new Set();
  for(const [key,value] of Object.entries(cityRegistry)){
-  for(const name of [key,key+'rol',key+'ban',key+'ben',key+'on',key+'en',key+'n']){
-   if([name,'mit tudsz '+name,'mit lehet tudni '+name,'meselj '+name,'mutasd be '+name,'latnivalok '+name,'mit tudsz '+name+' kepekkel','mutasd be '+name+' kepekkel'].includes(q))return value;
-  }
+  if(suffixes.some(suffix=>(' '+q+' ').includes(' '+key+suffix+' ')))matches.add(value);
  }
- return null;
+ return matches.size===1?[...matches][0]:null;
 }
 const cityMediaCache=new Map();
 async function commonsGallery(subject,signal){
@@ -109,10 +111,10 @@ function publicRoute(question,history){
  const subject=/\b(latnivalo\w*|panoramavasut\w*|utvonal\w*|utazas\w*|varos\w*|orszag\w*|muemlek\w*|tortenelm\w*|foldrajz\w*|allat\w*|noveny\w*|turizmus\w*|galaxy|iphone|toyota|samsung|xiaomi|edmonton\w*|kazincbarcika\w*|kanada\w*|toronto\w*|budapest\w*|vasut\w*|merkozes\w*|sport\w*|jogszabaly\w*|adozas\w*|arfolyam\w*|idojaras\w*|miniszterelnok\w*|valasztas\w*|openai|chatgpt|android|api|technologia\w*)\b/.test(q);
  const explicit=/\b(keress ra|nezz utana|forrasokkal|webkereses|interneten|aktualis|jelenleg|legujabb|friss|hirek|arfolyam|jogszabaly|valasztas|merkozes)\b/.test(q);
  const visualRequested=/\b(kepekkel|kepkereses|fotokkal|mutass kepet|illusztralva)\b/.test(q);
- const overview=/\b(mit tudsz|mutasd be|legszebb|latnivalo\w*|panoramavasut\w*|galaxy|iphone|toyota|samsung|xiaomi)\b/.test(q);
+ const overview=/\b(mit tudsz|mit lehet tudni|meselj|mutasd be|bemutatas\w*|informacio\w*|ismerteto\w*|legszebb|latnivalo\w*|panoramavasut\w*|galaxy|iphone|toyota|samsung|xiaomi)\b/.test(q);
  const visual=subject&&(visualRequested||overview)&&!/\b(fovarosa|hany|mennyi|definicioja)\b/.test(q);
  const fresh=!!city||subject&&(explicit||overview||/\b(ar|arak|mennyibe|mikor|most|ma|tegnap|holnap|202[6-9])\b/.test(q));
- return {visual:!!city||visual,fresh,city};
+ return {visual:!!city||visual,fresh,city,reason:city?'known_public_entity':fresh?'public_research_intent':visual?'public_visual_intent':'direct_answer'};
 }
 function costOf(out,model,web){
  const u=out?.usage,r=RATE[model];
@@ -237,7 +239,7 @@ async function handler(req){
     }catch(e){lilliStatus='unavailable';tick('lilli_hold',{kind:String(e?.code||e?.name||'Error')});return {text:[],images:[],notes:'',sources:[],webCalls:0}}
    };
    try{
-    tick('selected',{mode:sel.mode,model:sel.model,visual:route.visual,fresh:route.fresh,privateMode});
+    tick('selected',{mode:sel.mode,model:sel.model,visual:route.visual,fresh:route.fresh,privateMode,routeReason:route.reason||(privateMode?'private':'not_selected'),knownCity:!!route.city});
     send({type:'progress',phase:'start',dual:route.visual||route.fresh});
     // Reasoning gets first budget reservation on static visual questions.
     // For facts requiring current evidence, Lilli runs first by design.
