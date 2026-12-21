@@ -1,0 +1,17 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync,rmSync,readFileSync,writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {createHash} from 'node:crypto';
+import {setTimeout as delay} from 'node:timers/promises';
+import {createCodeWorker} from './code-task-worker.mjs';
+import {oracle,makeCases,expected} from './code-task-catalog.mjs';
+const source='export function summarizeReceipts(a){return a.length}';
+const qa=async s=>({qa:'PASS',sourceSha256:createHash('sha256').update(s).digest('hex'),cases:48});
+const wait=async(w,status)=>{for(let i=0;i<200;i++){if(w.status().status===status)return;await delay(5)}throw Error('TIMEOUT')};
+test('catalog independent expected outputs',()=>{assert.deepEqual(oracle([{step:2,qa:'PASS',elapsedMs:3},{step:1,qa:'FAIL',elapsedMs:2}]),{total:2,passed:1,failed:1,totalMs:5,completedSteps:[2]});assert.throws(()=>oracle([{step:1,qa:'PASS',elapsedMs:1},{step:1,qa:'FAIL',elapsedMs:1}]));assert.equal(makeCases().length,48);assert.equal(expected([null])[0].ok,false)});
+test('single approval, source and QA receipt, durable completion',async()=>{const d=mkdtempSync(join(tmpdir(),'sho-code-test-'));let w;try{let n=0;w=createCodeWorker({directory:d,generate:async()=>{n++;return source},check:qa,precheck:async()=>{}});assert.equal(n,0);w.command('start-plan-only',w.status().revision);await wait(w,'completed');assert.equal(n,1);assert.equal(w.status().receipts.length,2);await w.close();w=createCodeWorker({directory:d,generate:async()=>{throw Error('unexpected')},check:qa,precheck:async()=>{}});assert.equal(w.status().status,'completed')}finally{await w?.close();rmSync(d,{recursive:true,force:true})}});
+test('sandbox unavailable blocks before inference',async()=>{const d=mkdtempSync(join(tmpdir(),'sho-code-test-'));let w;try{let n=0;w=createCodeWorker({directory:d,generate:async()=>{n++;return source},check:qa,precheck:async()=>{throw Error('SANDBOX_START_FAILED')}});w.command('start-plan-only',w.status().revision);await wait(w,'blocked');assert.equal(n,0)}finally{await w?.close();rmSync(d,{recursive:true,force:true})}});
+test('failed QA never yields completion',async()=>{const d=mkdtempSync(join(tmpdir(),'sho-code-test-'));let w;try{w=createCodeWorker({directory:d,generate:async()=>source,check:async()=>{throw Error('INDEPENDENT_QA_FAILED')},precheck:async()=>{}});w.command('start-plan-only',w.status().revision);await wait(w,'blocked');assert.equal(w.status().completed,1);assert.equal(w.status().reason,'INDEPENDENT_QA_FAILED')}finally{await w?.close();rmSync(d,{recursive:true,force:true})}});
+test('pause during generation, then resume QA without extra model call',async()=>{const d=mkdtempSync(join(tmpdir(),'sho-code-test-'));let w;try{let n=0,release,entered;const started=new Promise(ok=>entered=ok),barrier=new Promise(ok=>release=ok);w=createCodeWorker({directory:d,generate:async()=>{n++;entered();await barrier;return source},check:qa,precheck:async()=>{}});w.command('start-plan-only',w.status().revision);await started;w.command('pause',w.status().revision);release();await wait(w,'paused');assert.equal(w.status().completed,1);w.command('resume',w.status().revision);await wait(w,'completed');assert.equal(n,1)}finally{await w?.close();rmSync(d,{recursive:true,force:true})}});
