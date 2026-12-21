@@ -1457,9 +1457,13 @@ function renderWorkProgress(search,event){
  $('workLilli').classList.toggle('work-warning',['unavailable','no_sources'].includes(next.status));
  $('workLena').style.width=next.lena+'%';
  $('workPercent').textContent=(next.lilli+next.lena)+'%';
- const phase=next.lena>0?'Válasz elkészült':next.dual&&next.lilli===0?'Lilli rendezi a választ…':next.phase==='Léna · válasz készítése'?'Léna formázza a választ…':next.dual?'Lilli rendszerezte a forrásokat…':'Léna elemzi a kérdésedet…';
+ syncWorkPhase(search);
+}
+function syncWorkPhase(search){
+ const next=search.work;
+ const phase=next?.lena>0?'Válasz elkészült':!search.preview?'Léna elemzi a kérdésedet…':next?.dual&&next.lilli===0?'Lilli rendezi a választ…':next?.dual&&next.phase==='Léna · válasz készítése'?'Léna formázza a választ…':next?.dual?'Lilli rendszerezte a forrásokat…':'Léna készíti a választ…';
  $('workPhase').textContent=phase;
- track.setAttribute('aria-label',phase);
+ $('answerProgress').setAttribute('aria-label',phase);
 }
 function resetWorkProgress(){
  const track=$('answerProgress');track.classList.remove('work-measured');track.removeAttribute('data-complete');
@@ -1592,7 +1596,7 @@ function showStreamPreview(search,question,value,kind='answer'){
   panel.append(asked,title,label,content);
   search.preview={panel,content,wasHidden:latest.hidden,scroll:latest.scrollTop};
   latest.append(panel);latest.classList.add('lena-streaming');latest.hidden=false;
-  clearTimeout(search.notice);syncAnswerView();latest.scrollTop=0;
+  clearTimeout(search.notice);syncWorkPhase(search);syncAnswerView();latest.scrollTop=0;
  }
  const stick=latest.scrollTop>0&&latest.scrollHeight-latest.scrollTop-latest.clientHeight<48;
  if(kind==='intro'){
