@@ -22,6 +22,7 @@ begin
   if not found or p_amount is null or p_amount<0 or p_amount>1000000000000 then return jsonb_build_object('ok',false);end if;
   if h.actual is null then
    update sho_lena2_private.ulc_v1_hold set actual=p_amount where id=h.id;
+   h.actual:=p_amount;
    update sho_lena2_private.account set spent=spent+p_amount where uid=p_uid returning spent into account_spent;
   elsif h.actual<>p_amount then return jsonb_build_object('ok',false);end if;
  elsif p_op not in ('status','reserve') then return jsonb_build_object('ok',false);
@@ -30,6 +31,7 @@ begin
  select coalesce(sum(coalesce(actual,reserved)),0),coalesce(sum(reserved) filter (where actual is null),0)
  into committed,pending from sho_lena2_private.ulc_v1_hold;
  remaining:=greatest(0,least(500000000-committed,4500000000-all_spent-pending));
+ if exists(select 1 from sho_lena2_private.ulc_v1_hold where actual>reserved) then remaining:=0;end if;
  if p_op='reserve' then
   if p_amount is null or p_amount<1 or p_amount>remaining then return jsonb_build_object('ok',false,'spent',account_spent,'pilotRemaining',remaining);end if;
   insert into sho_lena2_private.ulc_v1_hold(uid,profile,reserved) values(p_uid,p_profile,p_amount) returning * into h;
