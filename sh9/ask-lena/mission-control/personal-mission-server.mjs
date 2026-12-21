@@ -2,7 +2,7 @@
 // No hosted PWA credentials, public listener, cloud proxy or cross-origin API.
 import {createServer} from 'node:http';
 import {randomBytes,createHash,timingSafeEqual} from 'node:crypto';
-import {mkdirSync,lstatSync,readFileSync,writeFileSync,unlinkSync,readdirSync,existsSync} from 'node:fs';
+import {mkdirSync,lstatSync,readFileSync,writeFileSync,unlinkSync,readdirSync,existsSync,chmodSync} from 'node:fs';
 import {join,resolve} from 'node:path';
 import {homedir} from 'node:os';
 import {fileURLToPath,pathToFileURL} from 'node:url';
@@ -53,11 +53,14 @@ async function body(req,max=200000){
  let size=0;const chunks=[];for await(const c of req){size+=c.length;if(size>max)throw Error('BODY_LIMIT');chunks.push(c)}
  const value=JSON.parse(Buffer.concat(chunks).toString('utf8'));if(!value||typeof value!=='object'||Array.isArray(value))throw Error('INVALID_BODY');return value
 }
-export function createPersonalServer({worker,tickets,html,ui,i18n,host='127.0.0.1:8792',now=Date.now}){
- const localOrigin='http://'+host,sessions=new Map();
+export function createPersonalServer({worker,tickets,html,ui,i18n,host='127.0.0.1:8792',now=Date.now,tailnetOwner=null}){
+ const mobile=tailnetOwner!==null;
+ if(mobile&&(!/^[a-z0-9][a-z0-9.-]*\.ts\.net$/.test(host)||!validOwner(tailnetOwner)))throw Error('INVALID_TAILNET_CONFIG');
+ const localOrigin=(mobile?'https://':'http://')+host,sessions=new Map(),cookieName=mobile?'__Host-sho_mc_session':'sho_mc_session';
+ const cookieAttrs='; HttpOnly; SameSite=Strict; Path=/'+(mobile?'; Secure':'');
  function auth(req){
-  const cookie=(req.headers.cookie??'').split(';').map(x=>x.trim()).find(x=>x.startsWith('sho_mc_session='));
-  const token=cookie?.slice('sho_mc_session='.length);
+  const cookie=(req.headers.cookie??'').split(';').map(x=>x.trim()).find(x=>x.startsWith(cookieName+'='));
+  const token=cookie?.slice(cookieName.length+1);
   if(!token||!/^[A-Za-z0-9_-]{43}$/.test(token))return null;
   const key=hash(token),expires=sessions.get(key);if(!expires||expires<=now()){sessions.delete(key);return null}return key
  }
@@ -67,22 +70,25 @@ export function createPersonalServer({worker,tickets,html,ui,i18n,host='127.0.0.
    res.end(type==='application/json'?JSON.stringify(data):data)
   }
   try{
-   if(req.socket.remoteAddress!=='127.0.0.1'||req.headers.host!==host||req.headers.origin&&req.headers.origin!==localOrigin)return send(403,{error:'PRIVATE_OWNER_ONLY'});
+   // The mobile handler is ONLY bound to a mode-0600 Unix socket in a 0700 directory.
+   // Tailscale Serve strips spoofed identity headers. No identity-header auth on TCP.
+   const transportOK=mobile?req.socket.remoteAddress===undefined&&req.headers['tailscale-user-login']===tailnetOwner&&req.headers['x-forwarded-proto']==='https':req.socket.remoteAddress==='127.0.0.1'&&!req.headers['tailscale-user-login'];
+   if(!transportOK||req.headers.host!==host||req.headers.origin&&req.headers.origin!==localOrigin)return send(403,{error:'PRIVATE_OWNER_ONLY'});
    const path=req.url,method=req.method;
    if(method==='GET'&&(path==='/'||path==='/index.html'))return send(200,html,'text/html');
    if(method==='GET'&&path==='/personal-runtime-ui.mjs')return send(200,ui,'application/javascript');
    if(method==='GET'&&path==='/i18n.mjs')return send(200,i18n,'application/javascript');
    if(method==='POST'&&req.headers.origin!==localOrigin)return send(403,{error:'ORIGIN_REQUIRED'});
    if(method==='POST'&&path==='/api/login'){
-    const b=await body(req,1024);if(!tickets.consume(b.ticket))return send(401,{error:'TICKET_EXPIRED_OR_INVALID'});
+    const b=await body(req,1024);if(mobile?b.tailnet!==true:!tickets.consume(b.ticket))return send(401,{error:mobile?'TAILNET_LOGIN_REQUIRED':'TICKET_EXPIRED_OR_INVALID'});
     for(const [k,v] of sessions)if(v<=now())sessions.delete(k);
     if(sessions.size>=12)return send(409,{error:'SESSION_LIMIT'});
     const token=secret();sessions.set(hash(token),now()+8*3600000);
     // Loopback HTTP only, inside SSH. No browser storage and no URL session credential.
-    return send(200,{authenticated:true},'application/json',{'set-cookie':'sho_mc_session='+token+'; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800'})
+    return send(200,{authenticated:true},'application/json',{'set-cookie':cookieName+'='+token+cookieAttrs+'; Max-Age=28800'})
    }
    const session=auth(req);if(!session)return send(401,{error:'OWNER_LOGIN_REQUIRED'});
-   if(method==='POST'&&path==='/api/logout'){sessions.delete(session);return send(200,{loggedOut:true},'application/json',{'set-cookie':'sho_mc_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0'})}
+   if(method==='POST'&&path==='/api/logout'){sessions.delete(session);return send(200,{loggedOut:true},'application/json',{'set-cookie':cookieName+'='+cookieAttrs+'; Max-Age=0'})}
    if(method==='GET'&&path==='/api/missions')return send(200,{missions:worker.list(),active:worker.active,mode:'personal-self-hosted',productionWrites:false});
    if(method==='POST'&&path==='/api/missions')return send(201,worker.create(await body(req)));
    const m=/^\/api\/missions\/(m-[a-f0-9-]{36})(?:\/(command|artifact)(?:\/([1-6])\/(candidate|original|qa))?)?$/.exec(path??'');
@@ -95,6 +101,7 @@ export function createPersonalServer({worker,tickets,html,ui,i18n,host='127.0.0.
   }catch(e){return send(409,{error:/^[A-Z_]{1,100}$/.test(e?.message??'')?e.message:'REQUEST_REJECTED'})}
  })
 }
+function validOwner(s){return typeof s==='string'&&s.length<=254&&/^[A-Za-z0-9.!#$%&'*+\/=?^_`{|}~-]+@[A-Za-z0-9.-]+$/.test(s)}
 async function main(){
  const action=process.argv[2];process.umask(0o077);
  if(action==='--sandbox-check'){console.log('DYNAMIC_HARDENED_QA=PASS CASES='+await fullPreflight());return}
@@ -106,10 +113,21 @@ async function main(){
  privateDir(runtime);
  const tickets=ticketStore(join(runtime,'tickets'));
  const worker=createDynamicMissions({directory:join(homedir(),'.local/state/sho-mc-dynamic-v1'),generate:generateSource,check:checkDynamic,precheck:fullPreflight});
- const server=createPersonalServer({worker,tickets,html:privateHtml(readAsset('./index.html')),ui:readAsset('./personal-runtime-ui.mjs'),i18n:readAsset('./i18n.mjs')});
+ const assets={worker,tickets,html:privateHtml(readAsset('./index.html')),ui:readAsset('./personal-runtime-ui.mjs'),i18n:readAsset('./i18n.mjs')};
+ const server=createPersonalServer(assets);
  server.requestTimeout=20000;server.headersTimeout=10000;
  await new Promise((ok,no)=>{server.once('error',no);server.listen(port,'127.0.0.1',ok)});
+ let mobileServer=null;const host=process.env.SHO_MC_TAILNET_HOST,owner=process.env.SHO_MC_TAILNET_OWNER;
+ if(host||owner){
+  if(!host||!validOwner(owner))throw Error('INVALID_TAILNET_CONFIG');
+  const socket=join(runtime,'mobile.sock');
+  if(existsSync(socket)){const st=lstatSync(socket);if(!st.isSocket()||st.uid!==process.getuid())throw Error('UNSAFE_MOBILE_SOCKET');unlinkSync(socket)}
+  mobileServer=createPersonalServer({...assets,html:assets.html.replace('</head>','<meta name="sho-mc-tailnet" content="owner-only"></head>'),host,tailnetOwner:owner});
+  mobileServer.requestTimeout=20000;mobileServer.headersTimeout=10000;
+  await new Promise((ok,no)=>{mobileServer.once('error',no);mobileServer.listen(socket,ok)});chmodSync(socket,0o600);
+  console.log('PERSONAL_MOBILE_SOCKET=READY OWNER_GATE=ENABLED');
+ }
  console.log('PERSONAL_MISSION_RUNTIME=READY LISTENER=LOOPBACK HOSTED_ACCESS=DISABLED AUTO_START=NO');
- for(const sig of ['SIGINT','SIGTERM'])process.once(sig,async()=>{server.close();await worker.close();process.exit(0)})
+ for(const sig of ['SIGINT','SIGTERM'])process.once(sig,async()=>{server.close();mobileServer?.close();await worker.close();process.exit(0)})
 }
 if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url)main().catch(e=>{console.error('PERSONAL_RUNTIME_HOLD='+(/^[A-Z_]{1,100}$/.test(e?.message??'')?e.message:'START_FAILED'));process.exitCode=1});

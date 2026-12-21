@@ -23,3 +23,32 @@ test('real loopback HTTP: unauthenticated API denied; same-origin login; one-tim
   assert.equal((await fetch(base+'/api/missions',{headers:{cookie}})).status,401);
  }finally{if(server)await new Promise(ok=>server.close(ok));rmSync(d,{recursive:true,force:true})}
 });
+
+test('mobile private unix transport: exact owner and HTTPS; Secure cookie; CSRF and other accounts denied',async()=>{
+ const d=mkdtempSync(join(tmpdir(),'mc-mobile-'));let server,tcp;
+ try{
+  const path=join(d,'mobile.sock'),host='sho-test.example.ts.net',origin='https://'+host,owner='owner@example.com';
+  const w={list:()=>[],active:null},tickets=ticketStore(join(d,'tickets'));
+  const opts={worker:w,tickets,html:'<h1>Mobile</h1>',ui:'',i18n:'',host,tailnetOwner:owner};
+  server=createPersonalServer(opts);await new Promise((ok,no)=>{server.once('error',no);server.listen(path,ok)});
+  const {request}=await import('node:http');
+  const req=(url,method='GET',headers={},body)=>new Promise((ok,no)=>{
+   const q=request({socketPath:path,path:url,method,headers:{host,...headers}},r=>{let s='';r.on('data',c=>s+=c);r.on('end',()=>ok({status:r.statusCode,headers:r.headers,body:s}))});q.on('error',no);q.end(body)
+  });
+  const identity={'tailscale-user-login':owner,'x-forwarded-proto':'https'};
+  assert.equal((await req('/')).status,403);
+  assert.equal((await req('/','GET',{...identity,'tailscale-user-login':'other@example.com'})).status,403);
+  assert.equal((await req('/','GET',{...identity,'x-forwarded-proto':'http'})).status,403);
+  assert.equal((await req('/','GET',identity)).status,200);
+  assert.equal((await req('/api/missions','GET',identity)).status,401);
+  assert.equal((await req('/api/login','POST',{...identity,origin:'https://other.example','content-type':'application/json'},'{"tailnet":true}')).status,403);
+  const r=await req('/api/login','POST',{...identity,origin,'content-type':'application/json'},'{"tailnet":true}');
+  assert.equal(r.status,200);const cookie=r.headers['set-cookie'][0];assert.match(cookie,/^__Host-sho_mc_session=/);assert.match(cookie,/; Secure/);assert.match(cookie,/; HttpOnly/);
+  const authCookie=cookie.split(';')[0];
+  assert.equal((await req('/api/missions','GET',{...identity,cookie:authCookie})).status,200);
+  assert.equal((await req('/api/missions','GET',{...identity,'tailscale-user-login':'other@example.com',cookie:authCookie})).status,403);
+  // Even a spoofed valid identity cannot authenticate through a TCP listener.
+  tcp=createPersonalServer(opts);await new Promise(ok=>tcp.listen(0,'127.0.0.1',ok));
+  const q=await fetch('http://127.0.0.1:'+tcp.address().port+'/',{headers:{host,...identity}});assert.equal(q.status,403);
+ }finally{if(tcp)await new Promise(ok=>tcp.close(ok));if(server)await new Promise(ok=>server.close(ok));rmSync(d,{recursive:true,force:true})}
+});

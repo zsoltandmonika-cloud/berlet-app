@@ -29,12 +29,14 @@ const message=el('p','','notice');message.id='private-message';message.setAttrib
 const login=el('section',undefined,'card fields');login.id='private-login';
 const loginTitle=el('h2','Személyes Mission Control'),loginNote=el('p','Privát Oracle runtime. Indítsd a tulajdonosi SSH launchert; a belépőjegy egyszer használatos.');
 const loginKey=el('input');loginKey.type='password';loginKey.autocomplete='off';loginKey.placeholder='Egyszer használatos belépőjegy';
-const loginBtn=button('Belépés',()=>signIn(loginKey.value),'primary');
+const tailnetMode=!!document.querySelector('meta[name="sho-mc-tailnet"]');
+const loginBtn=button(tailnetMode?'Belépés · Tailscale':'Belépés',()=>signIn(tailnetMode?null:loginKey.value),'primary');
+if(tailnetMode){loginKey.hidden=true;loginNote.textContent='Privát Oracle runtime · a saját Tailscale-fiókoddal azonosított kapcsolat.';}
 login.append(loginTitle,loginNote,loginKey,loginBtn);document.querySelector('main').prepend(login);
 function showLogin(){login.hidden=false;for(const n of document.querySelectorAll('main > section:not(#private-login)'))n.hidden=true;for(const n of document.querySelectorAll('.global-nav button'))n.disabled=true}
 async function signIn(ticket){
- if(!ticket)return;
- try{await api('/api/login',{ticket});loginKey.value='';authenticated=true;login.hidden=true;for(const n of document.querySelectorAll('.global-nav button'))n.disabled=false;showView('home');await refresh();if(authenticated)msg('')}
+ if(!ticket&&!tailnetMode)return;
+ try{await api('/api/login',tailnetMode?{tailnet:true}:{ticket});loginKey.value='';authenticated=true;login.hidden=true;for(const n of document.querySelectorAll('.global-nav button'))n.disabled=false;showView('home');await refresh();if(authenticated)msg('')}
  catch(e){msg(e.message)}
 }
 const selector=el('select');selector.setAttribute('aria-label','Küldetés');
