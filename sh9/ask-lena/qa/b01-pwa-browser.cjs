@@ -57,7 +57,7 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
       const many=Array.from({length:100},(_,i)=>({...image,image:i===0?image.image:'https://example.com/photo-'+i+'.png',label:'QA kép '+i}));
       send({type:'media',media:[...many,image,{...image,image:'https://127.0.0.1/unsafe.png'}]});
       timer=setTimeout(()=>{if(closed)return;send({type:'preview',text:'## QA címsor\n\n**Fontos adat**\n\nSzövegkontraszt teszt.\n\n'+String.fromCharCode(96).repeat(3)+'kpi\n'+JSON.stringify({items:[{label:'A',value:'10'},{label:'B',value:'20'}]})+'\n'+String.fromCharCode(96).repeat(3)});},350);
-      window.__qa.releaseFinal=()=>{if(closed)return;send({type:'final',data:{ready:true,spent:0,pilotRemaining:100000000,answer:'## QA végleges válasz\n\nSzövegkontraszt teszt.\n\n## Fontos adatok\n\n'+String.fromCharCode(96).repeat(3)+'kpi\n'+JSON.stringify({items:[{label:'A',value:'10'},{label:'B',value:'20'}]})+'\n'+String.fromCharCode(96).repeat(3)+'\n\n## Részletek\n\n**Fontos tény:** QA tartalom.\n\n## Források\n\n- [QA](https://example.com/source)',engine:'Hybrid ULC',topic:'luxury',media:[image],mediaPending:true,privateMode}})};
+      window.__qa.releaseFinal=()=>{if(closed)return;send({type:'final',data:{ready:true,spent:0,pilotRemaining:100000000,answer:'## QA végleges válasz\n\nSzövegkontraszt teszt.\n\n## Fontos adatok\n\n'+String.fromCharCode(96).repeat(3)+'kpi\n'+JSON.stringify({items:[{label:'A',value:'10'},{label:'B',value:'20'}]})+'\n'+String.fromCharCode(96).repeat(3)+'\n\n## Részletek\n\n**Fontos tény:** QA tartalom.\n\n- **Könyvelés:** Bizonylatok rögzítése.\n- **Havi zárás:** Határidők követése.\n- **Egyeztetés:** Eltérések feloldása.\n\n## Következő lépés\n\nElkészíthető egy szakmai ellenőrzőlista.\n\n## Források\n\n- [QA](https://example.com/source)',engine:'Hybrid ULC',topic:'luxury',media:[image],mediaPending:true,privateMode}})};
       window.__qa.releaseLate=()=>{if(closed)return;window.__qa.lateSent++;send({type:'media',media:[image,{...image,image:'https://example.com/late.png',label:'QA késői kép'}]});send({type:'ulc_done',lilliStatus:'researched',reviewStatus:'reviewed',spent:0,pilotRemaining:100000000,media:[image],relatedSources:[]});closed=true;clearTimeout(timer);c.close()};
       return;
      }
@@ -94,6 +94,10 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
    assert.equal(await page.locator('#replyBody .ulc-media-grid img').count(),4);
    assert.equal(await page.locator('#replyBody .reply-kpi').count(),2,'final fact cards survive section layout');
    assert.equal(await page.locator('#replyBody strong').getByText('Fontos tény:',{exact:true}).count(),1,'bold facts');
+   assert.equal(await page.locator('#replyBody li.semantic-item svg.semantic-icon').count(),3,'three relevant semantic activity icons');
+   assert.equal(await page.locator('#replyBody .reply-assist').count(),1,'concrete next step section');
+   const paper=await page.locator('#replyBody section.reply-section:not(#replySourceSection)').first().evaluate(n=>getComputedStyle(n).backgroundColor);
+   assert.equal(paper,view.profile==='m'?'rgb(255, 249, 250)':'rgb(248, 250, 252)','profile-specific quiet luxury surface');
    await page.evaluate(()=>window.__qa.releaseLate());
    await page.waitForFunction(()=>document.querySelector('#replyBody .ulc-more-media summary')?.textContent.includes('97'));
    await page.locator('#replyBody .ulc-more-media summary').click();
@@ -108,7 +112,7 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
    assert.equal(await page.evaluate(()=>window.__qa.asks),1,'diagnostic must not call AI');
    assert.equal(await page.evaluate(()=>window.__qa.imageCalls),1);
    assert.deepEqual(errors,[],'uncaught ULC page errors');
-   results.push({variant,view:view.name,visualFirst:true,richPreview:true,stableGallery:true,allImagesAvailable:true,finalKpis:true,lateMedia:true,lilli:true,imageOnly:true,paidCalls:0});await context.close();continue;
+   results.push({variant,view:view.name,visualFirst:true,richPreview:true,stableGallery:true,allImagesAvailable:true,finalKpis:true,semanticIcons:true,quietLuxury:true,concreteNextStep:true,lateMedia:true,lilli:true,imageOnly:true,paidCalls:0});await context.close();continue;
   }
   await page.locator('#draft').fill('QA tesztkérdés');
   await page.locator('#ask').click({timeout:10000});
