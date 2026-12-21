@@ -640,7 +640,7 @@ async function request(path,options={}){
  const token=(await sessionClient?.auth.getSession())?.data?.session?.access_token;
  if(options.signal?.aborted)throw new DOMException('Megszakítva','AbortError');
  if(!token)return Response.json({error:'A használathoz jelentkezz be a Family Guardban.',login:true});
- const res=await fetch(server+'/functions/v1/'+((action==='ask'&&cognitiveMax)||action==='image'?'sho-lena-cognitive-v1':'sho-lena2')+(action==='movie'?'-movie':action==='music'?'-music':action==='movie-long'?'-movie-long':action==='movie-intro'?'-movie-intro':''),{signal:options.signal,method:'POST',headers:{apikey:cfg.publishableKey,Authorization:'Bearer '+token,'Content-Type':'application/json'},redirect:'error',cache:'no-store',body:JSON.stringify({...JSON.parse(options.body||'{}'),action,profile})});
+ const res=await fetch(server+'/functions/v1/'+(action==='ask'&&cognitiveMax?'sho-lena-hybrid-v15-test':action==='image'?'sho-lena-cognitive-v1':'sho-lena2')+(action==='movie'?'-movie':action==='music'?'-music':action==='movie-long'?'-movie-long':action==='movie-intro'?'-movie-intro':''),{signal:options.signal,method:'POST',headers:{apikey:cfg.publishableKey,Authorization:'Bearer '+token,'Content-Type':'application/json'},redirect:'error',cache:'no-store',body:JSON.stringify({...JSON.parse(options.body||'{}'),action,profile})});
  if(res.status===401||res.status===403)return Response.json({error:'Ellenőrizd a családi bejelentkezést és a profil hozzáférését.',login:true});
  return res;
 }

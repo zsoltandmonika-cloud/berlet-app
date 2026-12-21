@@ -123,3 +123,24 @@ test('V15 legacy and private responses close immediately without a media tail',{
   assert.equal(fixture.state().cancelled,true);assert.equal(fixture.state().released,true);
  }
 });
+
+
+test('production Ask Lena routes only explicit MAX ask to V15 and preserves the normal engine',()=>{
+ const production=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
+ const start=production.indexOf("const res=await fetch(server+'/functions/v1/'+");
+ assert.ok(start>=0);
+ const route=production.slice(start).match(/fetch\(server\+'\/functions\/v1\/'\+(.+?),\{signal:options.signal/);
+ assert.ok(route,'actual production endpoint expression required');
+ const endpoint=(action,cognitiveMax)=>vm.runInNewContext(route[1],{action,cognitiveMax});
+ assert.equal(endpoint('ask',true),'sho-lena-hybrid-v15-test');
+ assert.equal(endpoint('ask',false),'sho-lena2');
+ for(const mode of [true,false]){
+  assert.equal(endpoint('image',mode),'sho-lena-cognitive-v1');
+  for(const action of ['status','save','clear'])assert.equal(endpoint(action,mode),'sho-lena2');
+  for(const action of ['movie','music','movie-long','movie-intro'])assert.equal(endpoint(action,mode),'sho-lena2-'+action);
+ }
+ assert.match(production,/const cognitiveMax=new URLSearchParams\(location.search\).get\('engine'\)==='max';/);
+ assert.match(production,/id="missionControlPreview"/);
+ assert.match(production,/id="lenaDemoIntro"/);
+ for(const m of production.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi))if(m[1].trim())new vm.Script(m[1]);
+});
