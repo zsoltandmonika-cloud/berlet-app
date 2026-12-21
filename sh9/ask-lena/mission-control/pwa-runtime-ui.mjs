@@ -1,8 +1,16 @@
 // Integrated SHO PWA owner controller. Same existing DOM and native route.
 import {applyLanguage} from './i18n.mjs';
-import {readRuntime} from './personal-runtime-link.mjs?v=20261221-2';
-import {createPwaTransport} from './pwa-runtime-transport.mjs?v=20261221-2';
-const transport=createPwaTransport({runtime:readRuntime(localStorage)});
+import {readRuntime} from './personal-runtime-link.mjs?v=20261221-4';
+import {createPwaTransport} from './pwa-runtime-transport.mjs?v=20261221-4';
+const runtime=readRuntime(localStorage),transport=createPwaTransport({runtime});
+const reconnectKey='sho-mc-auto-reconnect-v1';
+let auto=false,nextAttempt=0,failures=0,departing=false;
+try{auto=localStorage.getItem(reconnectKey)===runtime}catch{}
+function remember(value){auto=value;try{if(value)localStorage.setItem(reconnectKey,runtime);else localStorage.removeItem(reconnectKey)}catch{}}
+function defer(){failures=Math.min(5,failures+1);nextAttempt=Date.now()+Math.min(30000,1000*2**failures)}
+function restored(){failures=0;nextAttempt=0}
+function reconnectNotice(){msg(tr('Kapcsolat megszakadt. Automatikus újracsatlakozás…','Connection interrupted. Reconnecting automatically…'))}
+
 const $=id=>document.getElementById(id);
 const el=(tag,txt,cls)=>{const n=document.createElement(tag);if(txt!==undefined)n.textContent=txt;if(cls)n.className=cls;return n};
 const button=(txt,fn,cls)=>{const n=el('button',txt,cls);n.type='button';n.addEventListener('click',fn);return n};
@@ -18,7 +26,10 @@ function set(id,txt){if($(id))$(id).textContent=txt}
 function listInto(id,nodes){if($(id))$(id).replaceChildren(...nodes)}
 const current=()=>missions.find(m=>m.id===selected)??null;
 async function api(path,data){
- try{return await transport.request(path,data)}catch(e){if(e.status===401||e.status===403){authenticated=false;connected=false;showLogin()}throw e}
+ try{return await transport.request(path,data)}catch(e){
+  if(e.status===401||e.status===403){authenticated=false;connected=false;if(e.status===403)remember(false);showLogin()}
+  throw e
+ }
 }
 function showView(name){
  if(!authenticated&&!['home','settingsview'].includes(name))return;
@@ -31,7 +42,7 @@ function showView(name){
 const message=el('p','','notice');message.id='private-message';message.setAttribute('role','status');document.querySelector('main').prepend(message);
 const login=el('section',undefined,'card fields');login.id='private-login';
 const loginTitle=el('h2','Oracle motor'),loginNote=el('p','Csatlakozz a saját Tailscale-hálózatodhoz. A vezérlés itt, a SHO Mission Controlban történik.');
-const loginBtn=button('Csatlakozás · Tailscale',()=>signIn(),'primary');
+const loginBtn=button('Csatlakozás · Tailscale',()=>signIn(true),'primary');
 const configBtn=button('Kapcsolat beállítása',()=>showView('settingsview'));
 login.append(loginTitle,loginNote,loginBtn,configBtn);document.querySelector('main').prepend(login);
 function showLogin(){
@@ -40,15 +51,15 @@ function showLogin(){
  for(const n of document.querySelectorAll('.global-nav button'))n.disabled=!['home','settingsview'].includes(n.dataset.view);
  showView('home');render()
 }
-async function signIn(){
- if(busy||loading||authenticated)return;
+async function signIn(manual=false){
+ if(departing||busy||loading||authenticated||(!manual&&(!auto||document.hidden||Date.now()<nextAttempt)))return;
  busy=true;loginBtn.disabled=true;msg('');
  try{
   await api('/api/login',{tailnet:true,personalControl:true});
-  authenticated=true;login.hidden=true;$('open-create').disabled=false;
+  authenticated=true;remember(true);restored();login.hidden=true;$('open-create').disabled=false;
   for(const n of document.querySelectorAll('.global-nav button'))n.disabled=false;
   showView('home');busy=false;await refresh()
- }catch(e){msg(e.message)}
+ }catch(e){if(e.status===403||e.status===409){remember(false);msg(e.message)}else if(auto){defer();reconnectNotice()}else msg(e.message)}
  finally{busy=false;loginBtn.disabled=false;controls()}
 }
 const selector=el('select');selector.setAttribute('aria-label','Küldetés');
@@ -70,6 +81,7 @@ for(const [k,n] of Object.entries(controlButtons))n?.addEventListener('click',()
 function controls(){
  const m=current(),fresh=authenticated&&connected&&!!m&&!busy&&!loading;
  $('open-create').disabled=!authenticated||!connected||busy;
+ logoutBtn.disabled=busy||loading;
  start.disabled=!(fresh&&m.status==='queued'&&!active&&approve.checked);
  if(controlButtons.pause)controlButtons.pause.disabled=!(fresh&&m.status==='running'&&!m.control);
  if(controlButtons.resume)controlButtons.resume.disabled=!(fresh&&m.status==='paused'&&!active&&m.approvalExpiresAt>Date.now());
@@ -111,7 +123,9 @@ function render(){
  listInto('mc-project-list',[...new Set(missions.map(j=>j.scope.project))].map(p=>el('p',p,'card')));
  controls();
 }
-async function refresh(){if(!authenticated||busy||loading)return;loading=true;controls();try{const d=await api('/api/missions');if(!Array.isArray(d.missions)||d.mode!=='personal-self-hosted'||d.productionWrites!==false)throw Error('CONTROL_PROTOCOL_INVALID');missions=d.missions;active=d.active;connected=true;render()}catch(e){msg(e.message);connected=false;missions=[];active=null;render();set('mc-connection',tr('Kapcsolat megszakadt','Disconnected'));set('mc-timer-connection','—')}finally{loading=false;controls()}}
+async function refresh(){if(departing||!authenticated||busy||loading)return;loading=true;controls();try{const d=await api('/api/missions');if(!Array.isArray(d.missions)||d.mode!=='personal-self-hosted'||d.productionWrites!==false)throw Error('CONTROL_PROTOCOL_INVALID');const wasConnected=connected;missions=d.missions;active=d.active;connected=true;restored();render();if(!wasConnected)msg('')}catch(e){connected=false;missions=[];active=null;approve.checked=false;defer();render();if(auto)reconnectNotice();else msg(e.message);set('mc-connection',tr('Kapcsolat megszakadt','Disconnected'));set('mc-timer-connection','—')}finally{loading=false;controls()}}
+function reconnect(){if(departing||document.hidden||busy||loading||Date.now()<nextAttempt)return;if(authenticated)void refresh();else if(auto)void signIn()}
+
 async function command(action){
  if(busy||loading||!connected||!current())return;const m=current();if(action==='start'&&!approve.checked)return;
  busy=true;controls();try{await api('/api/missions/'+m.id+'/command',{action,revision:m.revision,...(action==='start'?{approval:{planOnly:true,digest:m.digest}}:{})});approve.checked=false;msg('')}catch(e){msg(e.message)}finally{busy=false;await refresh()}
@@ -152,12 +166,19 @@ $('return-draft')?.addEventListener('click',()=>showView('draft'));
 for(const id of ['registry-add','registry-save','mc-chat-save','mc-chat-clear'])if($(id))$(id).disabled=true;
 const settings=$('settingsview-view'),privateSettings=el('section',undefined,'card fields');
 const privateTitle=el('h2','Oracle munkamenet');
-const logoutBtn=button('Kijelentkezés',async()=>{try{if(authenticated)await api('/api/logout',{})}catch(e){msg(e.message)}finally{showLogin()}});
+const logoutBtn=button('Kijelentkezés',async()=>{if(busy||loading)return;remember(false);busy=true;try{if(authenticated)await api('/api/logout',{})}catch(e){msg(e.message)}finally{busy=false;showLogin()}});
 privateSettings.append(privateTitle,logoutBtn);settings.prepend(privateSettings);
 function language(next){lang=next==='en'?'en':'hu';document.documentElement.lang=lang;$('language').value=lang;try{localStorage.setItem('sho-mission-control-language',lang)}catch{}applyLanguage(document,lang);loginTitle.textContent=tr('Oracle motor','Oracle runtime');loginNote.textContent=tr('Csatlakozz a saját Tailscale-hálózatodhoz. A vezérlés itt, a SHO Mission Controlban történik.','Connect to your own Tailscale network. Control stays in SHO Mission Control.');loginBtn.textContent=tr('Csatlakozás · Tailscale','Connect · Tailscale');configBtn.textContent=tr('Kapcsolat beállítása','Connection settings');privateTitle.textContent=tr('Oracle munkamenet','Oracle session');logoutBtn.textContent=tr('Kijelentkezés','Sign out');$('review').textContent=tr('Küldetés mentése ellenőrzésre','Save mission for approval');for(const [key,hu,en] of [['intro','Személyes Oracle runtime · szerveroldali mentés','Personal Oracle runtime · server-side persistence'],['disconnected','Codex · privát motor','Codex · private engine'],['govHelp','Pontos jóváhagyott scope, mérföldkövenként önálló QA. Nincs automatikus élesítés.','Exact approved scope, independent QA per milestone. No automatic deployment.'],['previewHelp','A küldetés mentése után a szerveren rögzített hatókör ellenőrizhető.','After saving, review the scope stored on your server.'],['milestoneHelp','Minden mérföldkő egy külön forrásjelölt és 3–24 független teszt.','Each milestone produces a separate source candidate and 3–24 independent tests.'],['registryNote','A projektnevek a mentett küldetésekből származnak. A szolgáltatói írási jogosultság nem aktív.','Projects come from saved missions. Provider write permissions are not active.']])for(const n of document.querySelectorAll('[data-i18n="'+key+'"]'))n.textContent=tr(hu,en);approveText.textContent=tr('Ellenőriztem a teljes hatókört és a független teszteket; nincs fizetős kreditfelhasználás.','I reviewed the scope and independent tests; no paid credit spending.');start.textContent=tr('Hatókör lezárása és indítás','Approve scope and start');for(const n of document.querySelectorAll('[data-i18n="alpha"]'))n.textContent='SHO MISSION CONTROL · Oracle';set('engine-status','Codex · owner-local');render()}
 $('language').addEventListener('change',()=>language($('language').value));
 language(lang);showLogin();
-setInterval(()=>{if(!document.hidden)void refresh()},2000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refresh()});
-window.addEventListener('pagehide',()=>{transport.clear();authenticated=false;connected=false});
-window.addEventListener('pageshow',event=>{if(event.persisted)showLogin()});
+setInterval(reconnect,2000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)reconnect()});
+window.addEventListener('online',()=>{nextAttempt=0;reconnect()});
+window.addEventListener('pagehide',event=>{
+ departing=true;connected=false;approve.checked=false;controls();
+ // A BFCache return keeps the in-memory token; real navigation revokes it
+ // best-effort. No credential is written to storage.
+ if(!event.persisted){transport.release();authenticated=false}
+});
+window.addEventListener('pageshow',()=>{departing=false;nextAttempt=0;reconnect()});
+reconnect();

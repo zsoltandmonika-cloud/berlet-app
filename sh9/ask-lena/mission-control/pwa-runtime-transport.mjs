@@ -1,6 +1,6 @@
 // Direct browser-to-personal-runtime control. No hosted relay, provider token,
 // persistent bearer, cookie, health session, automatic retries or new windows.
-import {privateRuntimeUrl} from './personal-runtime-link.mjs?v=20261221-2';
+import {privateRuntimeUrl} from './personal-runtime-link.mjs?v=20261221-4';
 const allowed=/^\/api\/(?:login|logout|missions(?:\/m-[a-f0-9-]{36}(?:\/command|\/artifact\/[1-6]\/(?:candidate|original|qa))?)?)$/;
 export function createPwaTransport({runtime,fetcher=globalThis.fetch}){
  const base=privateRuntimeUrl(runtime);if(!base)throw Error('INVALID_PRIVATE_RUNTIME');
@@ -23,5 +23,6 @@ export function createPwaTransport({runtime,fetcher=globalThis.fetch}){
   if(path==='/api/logout')clear();
   return result
  }
- return {request,clear}
+ function release(){const token=bearer;clear();if(!token)return;try{void fetcher(new URL('pwa-api/logout',base).href,{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+token},body:'{}',mode:'cors',credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',targetAddressSpace:'local',keepalive:true}).catch(()=>{})}catch{}}
+ return {request,clear,release}
 }

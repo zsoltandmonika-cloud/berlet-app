@@ -204,6 +204,7 @@ def run_empty_registry(browser):
             r.abort()
     page.route("**/*",route)
     page.goto(origin+"/index.html#theme=rose")
+    expect(page.locator("#mc-personal-open")).to_be_visible()
     page.locator("#language").select_option("en")
     expect(page.locator("#mc-mission-name")).to_contain_text("MC-999")
     expect(page.locator("#mc-progress")).to_have_text("12% (1/8)")

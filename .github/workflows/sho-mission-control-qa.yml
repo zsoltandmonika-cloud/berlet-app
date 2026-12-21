@@ -6,6 +6,7 @@ on:
       - fix/sho-mc-batch1-20261221
       - fix/sho-mc-private-mobile-launch-20261221
       - fix/sho-mc-native-control-20261221
+      - fix/sho-mc-reconnect-20261221
     paths:
       - 'sh9/ask-lena/mission-control/**'
       - 'sh9/ask-lena/index.html'
@@ -28,7 +29,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Run engine, access, registry, workflow, scope, monitoring and communication unit and integration tests
-        run: node --test engine-policy.test.mjs access-policy.test.mjs project-registry.test.mjs workflow-state.test.mjs scope-guardian.test.mjs mission-monitor.test.mjs mission-chat.test.mjs mission-integration.test.mjs local-service.test.mjs cloud-dashboard.test.mjs native-launcher-patch.test.mjs codex-account-probe.test.mjs batch-core.test.mjs personal-runtime-link.test.mjs pwa-runtime-transport.test.mjs
+        run: node --test engine-policy.test.mjs access-policy.test.mjs project-registry.test.mjs workflow-state.test.mjs scope-guardian.test.mjs mission-monitor.test.mjs mission-chat.test.mjs mission-integration.test.mjs local-service.test.mjs cloud-dashboard.test.mjs native-launcher-patch.test.mjs codex-account-probe.test.mjs batch-core.test.mjs personal-runtime-link.test.mjs pwa-runtime-transport.test.mjs project-inbox.test.mjs
       - name: Install browser test dependencies
         run: |
           python3 -m pip install --disable-pip-version-check playwright==1.57.0
