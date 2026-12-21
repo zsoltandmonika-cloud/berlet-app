@@ -18,7 +18,7 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
    const url=route.request().url();
    if(url===base||url===base+'?admin=1')return route.fulfill({contentType:'text/html; charset=utf-8',body:html});
    if(url.includes('/central-vault/config.js'))return route.fulfill({contentType:'application/javascript',body:"window.HH_CENTRAL_VAULT={supabaseUrl:'https://vhsrupphzcjkdrusonzh.supabase.co',publishableKey:'QA_ONLY'};"});
-   if(url.includes('/supabase.min.js'))return route.fulfill({contentType:'application/javascript',body:"window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:{access_token:'QA_ONLY',user:{id:'qa-only-user'}}}}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})}})};"});
+   if(url.includes('/supabase.min.js'))return route.fulfill({contentType:'application/javascript',body:"window.supabase={createClient:()=>({from:()=>({select:()=>({abortSignal:async()=>({data:[{profile_key:'monika'},{profile_key:'zsolt'}]})})}),auth:{getSession:async()=>({data:{session:{access_token:'QA_ONLY',user:{id:'qa-only-user'}}}}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})}})};"});
    if(route.request().resourceType()==='image')return route.fulfill({contentType:'image/png',body:png});
    return route.abort();
   });
@@ -43,6 +43,11 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
     if(data.action==='qa_report'){window.__qa.reports.push(data);return Response.json({ok:true});}
     if(data.action!=='ask')return Response.json({error:'Unexpected fixture request'},{status:400});
     window.__qa.asks++;
+    if(data.medicalMaster){
+     window.__qa.medicalRequests=(window.__qa.medicalRequests||[]).concat([data]);
+     const frames=[{type:'progress',phase:'start',dual:false},{type:'final',data:{ready:true,spent:0,pilotRemaining:100000000,answer:'## QA Medical Master válasz\n\nTesztforrás [D001].',topic:'medical',engine:'Hybrid ULC',medicalMaster:true,privateMode:true,media:[],mediaPending:false}},{type:'ulc_done',spent:0,pilotRemaining:100000000,media:[]}];
+     return new Response(frames.map(e=>'data: '+JSON.stringify(e)+'\n\n').join(''),{headers:{'Content-Type':'text/event-stream'}});
+    }
     const ulc=location.pathname.endsWith('/index.html'),progressive=data.mediaStream==='progressive-v1';if(progressive)window.__qa.negotiated++;
     const enc=new TextEncoder(),signal=options.signal;
     let timer,closed=false;
@@ -176,7 +181,32 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
    await page.locator('#replyBody').getByText(/IMAGE ONLY · HTTP/).waitFor({state:'visible',timeout:5000});
    assert.equal(await page.evaluate(()=>window.__qa.asks),1,'diagnostic must not call AI');
    assert.equal(await page.evaluate(()=>window.__qa.imageCalls),1);
-   await page.goto(base+'?admin=1#'+view.profile,{waitUntil:'domcontentloaded'});
+   // Synthetic, explicitly consented Medical Master; never use real patient data.
+   await page.evaluate(()=>{
+    const make=profile=>({profile,documents:[{id:'doc-'+profile,profile,originalName:'QA-'+profile}],lenaExplanations:[{profile,documentId:'doc-'+profile,manual:{text:'QA-'+profile}}],medicalProfile:[],medications:[],appointments:[]});
+    const raw={schema:'healthhub.medical-master/1',sourceManifestVersion:'2026-01-01T00:00:00Z',patients:{monika:make('monika'),zsolt:make('zsolt')},audit:{unmatchedExplanations:0,unmatchedAppointments:0,monika:{documents:1,lenaExplanations:1},zsolt:{documents:1,lenaExplanations:1}}};
+    localStorage.setItem('hh-dropbox-token-v2',JSON.stringify({refresh_token:'QA_ONLY_NOT_REAL',account_id:'dbid:QA_ONLY_cEjkW3UM'}));
+    window.HH_DROPBOX_VAULT={connected:()=>true,downloadJson:async path=>{if(path!=='/HealthHub/master/medical-master.json')throw Error('wrong source');return raw}};
+    window.confirm=()=>false;
+   });
+   assert.equal(await page.evaluate(()=>medicalTarget('Mi történt Mónikával 2024. június 17-én?',null)),'monika');
+   assert.equal(await page.evaluate(()=>medicalTarget('Milyen monitor ajánlott?',null)),null);
+   await page.locator('#draft').fill('Mónika kórtörténete');await page.locator('#ask').click();
+   await page.waitForFunction(()=>!document.getElementById('draft').disabled);
+   assert.equal(await page.evaluate(()=>window.__qa.asks),1,'refused medical consent makes no AI call');
+   await page.evaluate(()=>window.confirm=()=>true);
+   await page.locator('#ask').click();
+   await page.locator('#replyBody').getByText('QA Medical Master válasz',{exact:true}).waitFor({state:'visible',timeout:8000});
+   const medical=await page.evaluate(()=>window.__qa.medicalRequests[0]);
+   assert.equal(medical.medicalMaster.profile,'monika');
+   assert.equal(medical.medicalMaster.consent,true);
+   assert.equal(medical.medicalMaster.patient.documents.length,1);
+   assert.equal(JSON.stringify(medical.medicalMaster).includes('QA-zsolt'),false,'never send the other patient');
+   assert.equal(await page.locator('#lilliStamp').textContent(),'Medical Master · privát forrás');
+   assert.equal(await page.locator('#replyBody img').count(),0);
+   assert.equal(await page.evaluate(()=>document.getElementById('brief').value),'','no clipboard transfer');
+   assert.equal(await page.evaluate(()=>window.__qa.imageCalls),1,'no extra image search for medical data');
+      await page.goto(base+'?admin=1#'+view.profile,{waitUntil:'domcontentloaded'});
    await page.locator('#settings').waitFor({state:'visible',timeout:8000});
    assert.equal(await page.locator('#token').isVisible(),true,'API key accessible in admin view');
    assert.equal(await page.locator('#draft').isVisible(),false,'admin view is settings-only');
