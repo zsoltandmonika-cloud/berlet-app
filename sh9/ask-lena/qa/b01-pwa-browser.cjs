@@ -102,7 +102,7 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
    await page.evaluate(()=>window.__qa.releaseIntroMore());
    assert.equal(await page.locator('#streamPreview .ulc-live-intro').count(),0,'late intro cannot overwrite main answer');
    assert.equal(await page.locator('#streamPreview .reply-kpi').count(),2,'streaming KPI cards');
-   assert.equal(await page.locator('#workPhase').textContent(),'Léna formázza a választ…','formatting stage');
+   assert.equal(await page.locator('#workPhase').textContent(),'Lilli rendezi a választ…','same branded label throughout answer rendering');
    await checkAnimation();
    const color=await page.locator('#streamPreview .stream-text p').last().evaluate(n=>getComputedStyle(n).color);
    assert.equal(color,view.profile==='m'?'rgb(56, 38, 46)':'rgb(37, 45, 59)','readable text contrast');
