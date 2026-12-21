@@ -14,7 +14,7 @@ export const PILOT_CAP=500_000_000;
 export const LEDGER_CEILING=4_500_000_000;
 export const WEB_MODEL=MODELS.eco;
 export const WEB_RESERVE=450_000_000;
-const LIMITS=Object.freeze({eco:1200,balanced:2000,pro:2600,max:1600});
+const LIMITS=Object.freeze({eco:2400,balanced:4000,pro:6000,max:6000});
 const fold=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 export function selectMode(mode,question,route={}){
  if(!MODES.includes(mode))throw Error('INVALID_MODE');
@@ -26,12 +26,12 @@ export function selectMode(mode,question,route={}){
   else if(route.product||route.deepResearch||/\b(?:hasonlitsd|hasonlitas|osszehasonlitas|elemezd|elemzes|reszletes|kockazat|strategia|tervezd)\b/.test(q)||q.length>400)mode='balanced';
   else mode='eco';
  }
- return Object.freeze({mode,model:MODELS[mode],maxOutput:LIMITS[mode],effort:mode==='eco'?'low':mode==='max'?'medium':'low'});
+ return Object.freeze({mode,model:MODELS[mode],maxOutput:mode==='eco'&&!route.overview&&!route.deepResearch?1200:LIMITS[mode],effort:mode==='eco'?'low':mode==='max'?'medium':'low'});
 }
 export function normalizeMode(mode){return mode===undefined?'auto':MODES.includes(mode)?mode:null}
 export function reservePayload(payload){
  const rates=RATES[payload.model];
- if(!rates||payload.service_tier!=='default'||payload.store!==false||!Number.isSafeInteger(payload.max_output_tokens)||payload.max_output_tokens<1||payload.max_output_tokens>2600)throw Error('UNSAFE_PAYLOAD');
+ if(!rates||payload.service_tier!=='default'||payload.store!==false||!Number.isSafeInteger(payload.max_output_tokens)||payload.max_output_tokens<1||payload.max_output_tokens>6000)throw Error('UNSAFE_PAYLOAD');
  const bytes=new TextEncoder().encode(JSON.stringify(payload)).length;
  if(bytes>65_536)throw Error('INPUT_LIMIT');
  if(payload.tools?.length){
