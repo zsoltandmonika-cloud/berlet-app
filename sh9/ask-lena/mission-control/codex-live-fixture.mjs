@@ -13,12 +13,13 @@ import {deriveMonitoring} from './mission-monitor.mjs';
 
 const types=['start','begin_test','test_pass','pause','resume','begin_test','test_pass'];
 const fields=['elapsedMs','waitingMs','developmentMs','testingMs','pausedMs','activeMs','completedMilestones'];
-function verify(fixture){
+export function verify(fixture,step=0){
  if(!fixture||Object.keys(fixture).sort().join(',')!=='events,expected'||!Array.isArray(fixture.events)||fixture.events.length!==types.length)throw Error('FIXTURE_SHAPE');
  const config={id:'codex-regression-pilot',milestoneIds:['one','two'],createdAt:0};
  let state=createWorkflow(config);
  for(const [i,e] of fixture.events.entries()){
   if(!e||Object.keys(e).sort().join(',')!=='at,type'||e.type!==types[i]||!Number.isSafeInteger(e.at)||e.at<=state.updatedAt||e.at>60000)throw Error('FIXTURE_EVENT_INVALID');
+  if(step===1&&(e.at<1000||e.at>10000)||step===2&&(e.at<20000||e.at>50000))throw Error('FIXTURE_RANGE');
   state=transition(state,{id:'event-'+i,type:e.type,at:e.at,expectedVersion:state.version});
  }
  const report=deriveMonitoring(config,state.events,state.updatedAt);
@@ -38,7 +39,7 @@ const schema={type:'object',additionalProperties:false,required:['events','expec
  expected:{type:'object',additionalProperties:false,required:fields,properties:Object.fromEntries(fields.map(k=>[k,{type:'integer'}]))}
 }};
 const prompt='Create a real regression-test fixture for the SHO Mission Control workflow timing reducer. Return only JSON matching the provided schema. Do not use any tools, files or commands. The mission starts in queued state at time 0, with two milestones. Generate seven strictly increasing integer timestamps, all from 1 to 60000 ms, for events in this exact order: '+types.join(', ')+'. Calculate elapsedMs, waitingMs (queued interval), developmentMs (running intervals), testingMs, pausedMs, activeMs (development plus testing), completedMilestones. The second test_pass completes the mission. Your generated fixture will be checked against the existing independent reducer. Do not copy a canned fixture.';
-function codexTurn({binary,token,model,cwd,home,preflight=false}){
+function codexTurn({binary,token,model,cwd,home,preflight=false,taskPrompt=prompt}){
  return new Promise((ok,no)=>{
   const args=['app-server','--listen','stdio://',
    '-c','model_provider="openai_chatgpt_plan"',
@@ -99,7 +100,7 @@ function codexTurn({binary,token,model,cwd,home,preflight=false}){
      console.log('CODEX_PERMISSION_PROFILE=VERIFIED ISOLATED_TOOLS=YES');
      if(preflight){finish(null,'PREFLIGHT_OK');return}
      stage='TURN';send({id:3,method:'turn/start',params:{threadId,
-      input:[{type:'text',text:prompt}],outputSchema:schema}});
+      input:[{type:'text',text:taskPrompt}],outputSchema:schema}});
     }else if(m.id===3&&stage==='TURN'){
      turnId=m.result?.turn?.id;if(typeof turnId!=='string')throw Error('CODEX_TURN_INVALID');
     }else if(m.method==='item/started'&&m.params?.threadId===threadId){
@@ -116,7 +117,7 @@ function codexTurn({binary,token,model,cwd,home,preflight=false}){
   send({id:1,method:'initialize',params:{clientInfo:{name:'sho-native-bridge-local-test',title:'SHO Native Bridge Local Test',version:'0.1.0'},capabilities:{experimentalApi:true}}});
  });
 }
-async function live(){
+async function live(step=0,outputDirectory=null){
  if(process.platform!=='linux'||process.getuid()===0)throw Error('OWNER_LOCAL_LINUX_REQUIRED');
  process.umask(0o077);
  const home=homedir(),sdk=join(home,'sign-in-with-chatgpt-devkit/packages/local/dist');
@@ -163,19 +164,21 @@ async function live(){
   // No inference is sent by this preflight: thread/start only, with a non-credential placeholder.
   await codexTurn({binary:join(home,'.local/node/bin/codex'),token:'sho-preflight-placeholder-not-a-credential',model,cwd,home:preflightHome,preflight:true});
   console.log('CODEX_LOCAL_PREFLIGHT=PASS');
-  const answer=await codexTurn({binary:join(home,'.local/node/bin/codex'),token,model,cwd,home:privateHome});
-  const fixture=JSON.parse(answer);verify(fixture);
+  const taskPrompt=prompt+(step===1?' All seven timestamps must be between 1000 and 10000 inclusive.':step===2?' All seven timestamps must be between 20000 and 50000 inclusive.':'');
+  const answer=await codexTurn({binary:join(home,'.local/node/bin/codex'),token,model,cwd,home:privateHome,taskPrompt});
+  const fixture=JSON.parse(answer);verify(fixture,step);
   const bytes=JSON.stringify(fixture,null,2)+'\n';
-  const output=await mkdtemp(join(home,'sho-mc-live-evidence.'));
+  const output=outputDirectory??await mkdtemp(join(home,'sho-mc-live-evidence.'));
   await writeFile(join(output,'regression-fixture.json'),bytes,{mode:0o600,flag:'wx'});
   console.log('CODEX_TURN=PASS REAL_REGRESSION_FIXTURE=PASS DURATION_MS='+Math.round(performance.now()-start));
   console.log('ARTIFACT_SHA256='+createHash('sha256').update(bytes).digest('hex')+' EVIDENCE_DIR='+output);
-  console.log('PUBLIC_LISTENER=NO PRODUCTION_WRITES=NO PERSISTENT_WORKER=NOT_ACTIVATED');
+  console.log('PUBLIC_LISTENER=NO PRODUCTION_WRITES=NO');
  }finally{await rm(work,{recursive:true,force:true})}
 }
-try{
+if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url)try{
  if(process.argv[2]==='--selftest')selftest();
  else if(process.argv[2]==='--live'){selftest();await live()}
+ else if(process.argv[2]==='--worker-step'&&['1','2'].includes(process.argv[3])&&process.argv[4]?.startsWith('/')){selftest();await live(Number(process.argv[3]),process.argv[4])}
  else throw Error('EXPLICIT_MODE_REQUIRED');
 }catch(e){
  console.error('CODEX_PILOT=HOLD CODE='+ (typeof e?.message==='string'&&/^[A-Z_]{1,80}$/.test(e.message)?e.message:'CHECK_LOCAL_RUNTIME'));

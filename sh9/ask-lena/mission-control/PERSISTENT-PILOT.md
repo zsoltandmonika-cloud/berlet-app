@@ -1,0 +1,7 @@
+# Persistent local pilot (not hosted PWA integration)
+
+The verified Codex fixture path is retained. The new worker is a separate private, owner-local service. It starts idle, uses a Unix socket (0600 in 0700 directory), persists every intent and receipt before proceeding, and performs two bounded, distinct regression-fixture turns with a deterministic verifier. No arbitrary task execution, GitHub writes, paid API key fallback, automatic start or retry. A crash blocks the mission rather than replaying it. Existing production UI and missions are untouched.
+
+Install from an exact reviewed commit: `bash install-persistent-pilot.sh`. This performs synthetic integration tests and installs a systemd unit; no inference on install. Service runs after logout and reboots. It is not a general-purpose autonomous coder.
+
+Owner controls through authenticated SSH: `~/.local/node/bin/node ~/.local/share/sho-mc-worker-v1/persistent-pilot-worker.mjs --status`, `--start-plan-only`, `--pause`, `--resume`, `--stop`. The start flag is the owner's explicit approval of exactly two turns under the existing ChatGPT plan, only after confirming that extra paid credits/automatic spending are disabled. The program does not query billing, and cannot prove zero marginal cost. Stop/pause apply at the next safe milestone boundary. No automatic replay. No production PWA API or external listener. The existing public PWA is intentionally not connected pending a supported authenticated personal-client route.
