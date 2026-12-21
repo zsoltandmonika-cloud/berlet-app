@@ -555,13 +555,13 @@ body.silver #latest{--gs-paper:#f8fafc;--gs-edge:#dfe6ee;--gs-ink:#52667c}
 body:has(#answerProgress:not([hidden])) #msg:not(:empty){display:none}
 
 /* Quiet Luxury Glass Edition — launcher only. Answer and search rendering remain untouched. */
-#lenaMediaGroup{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;min-width:0;overflow:hidden;padding:0;border:1px solid #f4cfc5b3;border-radius:20px;background:linear-gradient(120deg,#fbd7c5c9,#e2a99cc4 52%,#cf8e82bd);box-shadow:inset 0 1px 0 #fff6,0 3px 12px #10050c22}
+#lenaMediaGroup{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;min-width:0;overflow:hidden;padding:0;border:1px solid #f4cfc5b3;border-radius:15px;background:linear-gradient(120deg,#fbd7c5c9,#e2a99cc4 52%,#cf8e82bd);box-shadow:inset 0 1px 0 #fff6,0 3px 12px #10050c22}
 body.silver #lenaMediaGroup{background:linear-gradient(120deg,#f1f5fbd9,#c4d0e0bd,#9eaec3b8);border-color:#e4e9f2b3}
-body #lenaMediaGroup>button,body #idleDrawerContent #lenaMediaGroup>button,body #composer #lenaMediaGroup>button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-width:0;width:100%;height:auto;min-height:77px;padding:8px 4px;margin:0;border:0;border-radius:0;color:#48252d;background:transparent;box-shadow:none;font-size:clamp(10px,2.9vw,13px);line-height:1.2;font-weight:650;letter-spacing:0;text-align:center;white-space:normal;text-shadow:none}
+body #lenaMediaGroup>button,body #idleDrawerContent #lenaMediaGroup>button,body #composer #lenaMediaGroup>button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;width:100%;height:42px;min-height:42px;padding:2px 3px;margin:0;border:0;border-radius:0;color:#48252d;background:transparent;box-shadow:none;font-size:clamp(10px,2.9vw,13px);line-height:1.2;font-weight:650;letter-spacing:0;text-align:center;white-space:normal;text-shadow:none}
 body.silver #lenaMediaGroup>button,body.silver #idleDrawerContent #lenaMediaGroup>button,body.silver #composer #lenaMediaGroup>button{color:#293649}
 body #lenaMediaGroup>button+button{border-left:1px solid #79475255!important}
 body.silver #lenaMediaGroup>button+button{border-left-color:#52657e55!important}
-#lenaMediaGroup svg{display:block;width:21px;height:21px;flex:none}
+#lenaMediaGroup svg{display:block;width:15px;height:15px;flex:none}
 #lenaMediaGroup span{max-width:100%;overflow-wrap:normal}
 #transferFallback{width:min(92vw,460px);padding:16px;border:1px solid var(--accent);border-radius:18px;background:#28202a;color:#fff}
 #transferFallback::backdrop{background:#100910a0}
@@ -573,8 +573,9 @@ body.lena-key-admin #settings{order:initial;margin:0}
 @media(max-width:700px) and (orientation:portrait){
  body>#idleDrawer:not([hidden]){padding:0 12px 12px;background:linear-gradient(145deg,#8e526060,#47253066);backdrop-filter:blur(19px) saturate(1.15);-webkit-backdrop-filter:blur(19px) saturate(1.15);border:1px solid #f5cfc77d;color:#fff0eb;box-shadow:inset 0 1px 1px #ffffff38,0 6px 24px #10071044}
  body.silver>#idleDrawer:not([hidden]){background:linear-gradient(145deg,#b6c5dc52,#27374a88);border-color:#e5eaf68c;color:#f5f8ff}
- #idleDrawerContent{gap:9px}
- body #idleDrawerContent :is(#go,#missionControlPreview){display:flex;align-items:center;justify-content:center;gap:7px;box-sizing:border-box;width:100%;height:46px;min-height:46px;padding:6px 12px;border-radius:16px;background:rgba(255,222,230,.5);border:1px solid #ffe4e8a6;color:#482833;font-size:13px;font-weight:650;text-shadow:none;box-shadow:inset 0 1px #ffffff40}
+ #idleDrawerContent{gap:7px}
+ #idleDrawerContent #lenaMediaGroup{box-sizing:border-box;height:44px;min-height:44px}
+ body #idleDrawerContent :is(#go,#missionControlPreview){display:flex;align-items:center;justify-content:center;gap:7px;box-sizing:border-box;width:100%;height:44px;min-height:44px;padding:4px 12px;border-radius:15px;background:rgba(255,222,230,.5);border:1px solid #ffe4e8a6;color:#482833;font-size:13px;font-weight:650;text-shadow:none;box-shadow:inset 0 1px #ffffff40}
  body.silver #idleDrawerContent :is(#go,#missionControlPreview){background:rgba(230,237,248,.58);border-color:#eff4f9aa;color:#28364b}
  #idleDrawerContent #go img{width:24px;height:24px;flex:0 0 24px}
  #idleDrawerClose{color:inherit}
