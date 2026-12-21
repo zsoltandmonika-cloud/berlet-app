@@ -20,7 +20,7 @@ function harness(){
  const $=id=>{if(!nodes.has(id))nodes.set(id,new Element(id));return nodes.get(id)};
  $('latest').hidden=true;
  const events=[],search={controller:new AbortController(),traceRun:{},notice:null};
- const ctx=vm.createContext({URL,TextEncoder,TextDecoder,DOMException,Map,Set,Array,JSON,Number,String,Promise,clearTimeout,document:{createElement:t=>new Element(t)},$,activeSearch:search,msg(){},syncAnswerView(){},makeReplyFigure:d=>({type:'image',src:d.image}),traceClient:(run,phase,extra)=>events.push({phase,...extra}),traceServer:(run,e)=>events.push(e),renderWorkProgress(){},console});
+ const ctx=vm.createContext({URL,TextEncoder,TextDecoder,DOMException,Map,Set,Array,JSON,Number,String,Promise,clearTimeout,document:{createElement:t=>new Element(t)},$,activeSearch:search,msg(){},syncAnswerView(){},makeReplyFigure:d=>({type:'image',src:d.image}),renderRichReply:(host,value)=>{host.textContent=value;},traceClient:(run,phase,extra)=>events.push({phase,...extra}),traceServer:(run,e)=>events.push(e),renderWorkProgress(){},console});
  vm.runInContext(section('const normalizeTopic=','const detectTopic=')+section('function privatePhotoQuestion(','function photoPolicy(')+section('function publicPreviewURL(','function selectPhoto(')+section('function normalizeMedia(','function makeReplyFigure(')+section('function streamFrames(','function showStreamPreview(')+section('function showStreamPreview(','function endStreamPreview(')+section('async function receiveAsk(','function formatSearchElapsed('),ctx);
  return {ctx,search,events,nodes};
 }
@@ -49,7 +49,7 @@ test('SSE evidence is rendered before model preview and final, duplicate links a
  assert.deepEqual(h.events.map(e=>e.phase),['response_headers','first_evidence','first_preview','final_received']);
  assert.equal(h.search.earlyEvidence.size,1);assert.equal(h.search.preview.evidenceRows.children.length,1);
  assert.equal(h.search.preview.evidenceRows.children[0].children[1].textContent,good.snippet);
- assert.equal(h.search.preview.gallery.children.length,1);assert.equal(h.search.preview.evidence.open,false);
+ assert.equal(h.search.preview.gallery.children.length,1);assert.equal(h.search.preview.raw,'Első szöveg');assert.equal(h.search.preview.content.textContent,'Első szöveg');
 });
 test('fragmented stream reconstructs evidence and final',async()=>{
  const h=harness();
@@ -66,8 +66,8 @@ test('media URLs reject private or unsafe locations',()=>{
  const h=harness();for(const url of ['javascript:alert(1)','http://example.com/a','https://10.0.0.1/a','https://user:pass@example.com/a','https://example.com/?api_key=abc'])assert.equal(h.ctx.publicPreviewURL(url),null);
  assert.ok(h.ctx.normalizeMedia(image));
 });
-test('parallel fallback and dedup code remain present',()=>{
- assert.match(html,/Promise\.any\(\[google\(\),commons\(\)\]\)/);
+test('dedicated image endpoint and dedup code remain present',()=>{
+ assert.match(html,/request\('\/image'/);assert.match(html,/function startDedicatedPhoto\(/);assert.doesNotMatch(html,/Promise\.any\(\[google\(\),commons\(\)\]\)/);
  assert.match(html,/search\.preview\.rendered/);
  assert.match(html,/first_evidence/);
 });
@@ -125,21 +125,26 @@ test('V15 legacy and private responses close immediately without a media tail',{
 });
 
 
-test('production Ask Lena routes only explicit MAX ask to V15 and preserves the normal engine',()=>{
+test('production Ask Lena uses ULC for ask and status, isolated image endpoint, and preserves other routes',()=>{
  const production=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
  const start=production.indexOf("const res=await fetch(server+'/functions/v1/'+");
  assert.ok(start>=0);
  const route=production.slice(start).match(/fetch\(server\+'\/functions\/v1\/'\+(.+?),\{signal:options.signal/);
  assert.ok(route,'actual production endpoint expression required');
  const endpoint=(action,cognitiveMax)=>vm.runInNewContext(route[1],{action,cognitiveMax});
- assert.equal(endpoint('ask',true),'sho-lena-hybrid-v15-test');
- assert.equal(endpoint('ask',false),'sho-lena2');
+ assert.equal(endpoint('ask',true),'sho-lena-ulc-v1');
+ assert.equal(endpoint('ask',false),'sho-lena-ulc-v1');
  for(const mode of [true,false]){
   assert.equal(endpoint('image',mode),'sho-lena-cognitive-v1');
-  for(const action of ['status','save','clear'])assert.equal(endpoint(action,mode),'sho-lena2');
+  assert.equal(endpoint('status',mode),'sho-lena-ulc-v1');
+  for(const action of ['save','clear'])assert.equal(endpoint(action,mode),'sho-lena2');
   for(const action of ['movie','music','movie-long','movie-intro'])assert.equal(endpoint(action,mode),'sho-lena2-'+action);
  }
- assert.match(production,/const cognitiveMax=new URLSearchParams\(location.search\).get\('engine'\)==='max';/);
+ assert.match(production,/const cognitiveMax=false;/);
+ assert.match(production,/const lenaModes=\['auto','eco','balanced','pro','max'\]/);
+ const submit=production.slice(production.indexOf('form.onsubmit='),production.indexOf('draft.onkeydown='));
+ assert.ok(submit.indexOf("request('/image'")>=0&&submit.indexOf("request('/image'")<submit.indexOf("request('/ask'"));
+ assert.match(submit,/IMAGE ONLY/);assert.match(submit,/finally\{busy=false;draft.disabled=false;syncSendButton\(\)\}\s*return;/);
  assert.match(production,/id="missionControlPreview"/);
  assert.match(production,/id="lenaDemoIntro"/);
  for(const m of production.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi))if(m[1].trim())new vm.Script(m[1]);
