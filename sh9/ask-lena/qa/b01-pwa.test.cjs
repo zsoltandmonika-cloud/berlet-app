@@ -144,3 +144,24 @@ test('production Ask Lena routes only explicit MAX ask to V15 and preserves the 
  assert.match(production,/id="lenaDemoIntro"/);
  for(const m of production.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi))if(m[1].trim())new vm.Script(m[1]);
 });
+
+
+test('production MAX client displays safe evidence before model text and preserves final stream',async()=>{
+ const production=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
+ const h=harness();
+ const section=(a,b)=>{const i=production.indexOf(a),j=production.indexOf(b,i);assert.ok(i>=0&&j>i);return production.slice(i,j)};
+ vm.runInContext(section('function showStreamPreview(','function endStreamPreview(')+section('async function receiveAsk(','function formatSearchElapsed('),h.ctx);
+ let n=0,cancelled=false,released=false;
+ const frames=[{type:'activity',phase:'web',count:1},{type:'evidence',rows:[good,good,{url:'https://127.0.0.1/a',title:'unsafe'}]},{type:'media',media:[image,image]},{type:'preview',text:'Szöveg'},{type:'final',data:{answer:'OK'}}];
+ const r={headers:{get:()=> 'text/event-stream'},body:{getReader:()=>({read:async()=>{
+  if(n===2){assert.equal(h.search.earlyEvidence.size,1);assert.equal(h.search.preview.evidenceRows.children.length,1);assert.equal(h.nodes.get('latest').hidden,false);assert.equal(h.search.preview.content.textContent,'')}
+  if(n===3){assert.equal(h.search.preview.gallery.children.length,1)}
+  return n<frames.length?{value:new TextEncoder().encode(frame(frames[n++])),done:false}:{done:true};
+ },cancel:async()=>{cancelled=true},releaseLock:()=>{released=true}})}};
+ const result=await h.ctx.receiveAsk(r,h.search,'Public QA');assert.equal(result.answer,'OK');assert.ok(cancelled&&released);
+ assert.equal(h.search.preview.content.textContent,'Szöveg');
+ const protectedH=harness();vm.runInContext(section('function showStreamPreview(','function endStreamPreview(')+section('async function receiveAsk(','function formatSearchElapsed('),protectedH.ctx);
+ let k=0;const frames2=[{type:'evidence',rows:[good]},{type:'media',media:[image]},{type:'final',data:{answer:'Private'}}];
+ const response2={headers:{get:()=> 'text/event-stream'},body:{getReader:()=>({read:async()=>k<frames2.length?{value:new TextEncoder().encode(frame(frames2[k++])),done:false}:{done:true},cancel:async()=>{},releaseLock:()=>{}})}};
+ assert.equal((await protectedH.ctx.receiveAsk(response2,protectedH.search,'A lakcímem')).answer,'Private');assert.equal(protectedH.search.preview,undefined);assert.equal(protectedH.search.earlyEvidence,undefined);
+});
