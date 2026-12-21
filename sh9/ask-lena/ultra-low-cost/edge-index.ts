@@ -81,7 +81,30 @@ function approvedCity(question){
  for(const [key,value] of Object.entries(cityRegistry)){
   if(suffixes.some(suffix=>(' '+q+' ').includes(' '+key+suffix+' ')))matches.add(value);
  }
- return matches.size===1?[...matches][0]:null;
+ if(matches.size===1)return [...matches][0];
+ if(matches.size>1)return null;
+ // Typo tolerance ONLY on a short, explicit public overview of one known
+ // place, with no arbitrary words forwarded to external search providers.
+ const m=q.match(/^(?:kerlek )?(?:mit tudsz|mit lehet tudni|meselj|mutasd be) ([a-z ]{5,45}?)(?: kepekkel| forrasokkal)?$/);
+ if(!m)return null;
+ const token=m[1].trim();
+ const oneEdit=(a,b)=>{
+  if(Math.abs(a.length-b.length)>1)return false;
+  let i=0,j=0,edits=0;
+  while(i<a.length&&j<b.length){
+   if(a[i]===b[j]){i++;j++;continue}
+   if(++edits>1)return false;
+   if(a.length>=b.length)i++;
+   if(b.length>=a.length)j++;
+  }
+  return edits+(a.length-i)+(b.length-j)<=1;
+ };
+ const fuzzy=new Set();
+ for(const [key,value] of Object.entries(cityRegistry)){
+  if(key.length<6)continue;
+  if(suffixes.some(suffix=>oneEdit(token,key+suffix)))fuzzy.add(value);
+ }
+ return fuzzy.size===1?[...fuzzy][0]:null;
 }
 const cityMediaCache=new Map();
 async function commonsGallery(subject,signal){
