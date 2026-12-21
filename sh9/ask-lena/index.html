@@ -512,7 +512,7 @@ body.silver #latest :is(:is(#replyBody,#streamPreview .stream-text),#streamPrevi
 <path d="M8.3 6h2.3m-2.3 3h2.3M16 6h-2.4M16 9h-2.4" stroke="#743f3c" opacity=".65" stroke-width=".9"/></svg></button><button id="ask" form="lenaAskForm" type="submit" disabled aria-label="Kérdezd Lénát" title="Kérdezd Lénát">
 <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path class="sendGlyph" d="M12 19V5M6.5 10.5 12 5l5.5 5.5"/><rect class="stopGlyph" x="7" y="7" width="10" height="10" rx="1.5" fill="currentColor" stroke="none"/></svg></button></div><button id="idleDrawerHandle" type="button" aria-label="További lehetőségek" aria-controls="idleDrawer" aria-expanded="false" hidden><span aria-hidden="true"></span></button></div><div class="row"><button id="lenaDemoIntro" class="intro-all-in-one" type="button" aria-haspopup="dialog">Léna 2 Intro</button></div></form><small id="msg" role="status"></small><a id="go" target="_blank" rel="noopener noreferrer" aria-label="Chat GPT Classic megnyitása"><img class="chatgpt-classic-logo" src="./chatgpt-classic-rosegold.svg?v=1" alt="" aria-hidden="true"><span>Chat GPT Classic</span></a>
 <small id="note" role="status">Az összefoglalót a vágólapra másolom. A megnyíló ChatGPT-projektben illeszd be, majd indítsd el a hangmódot.</small>
-<details id="panel"><summary>Átadás ellenőrzése és szerkesztése</summary><textarea id="brief" rows="6" aria-label="Átadás"></textarea><button type="button" id="copy">Másolás</button></details><div class="row demoRow"><button id="lenaDemo" type="button" aria-haspopup="dialog">Léna 2 Demo – Short Version</button><button id="lenaDemoLong" type="button" aria-haspopup="dialog">Léna 2 Demo – Long Version</button></div></div></section></main><div id="idleDrawer" hidden role="region" aria-label="További lehetőségek"><button id="idleDrawerClose" type="button" aria-label="Panel bezárása"><span aria-hidden="true"></span></button><div id="idleDrawerContent"></div></div><div id="usage" hidden role="meter" aria-label="Becsült fennmaradó keret" aria-valuemin="0" aria-valuemax="100"><i></i></div><script src="../../healthhub/central-vault/config.js?v=972-family-publishable"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.2/dist/umd/supabase.min.js"></script><script>const pics={};const rules={accounting:/\bafa\b|konyvel|szamvitel|kontir|adozas|adobevallas|adokotelez|adoalap|fokonyv|merleg|eredmenykimutatas|idoszaki zaras|evvegi zaras|beszamolo|ertekcsokken|elhatárol|elhatarol|devizas szaml|arfolyamkulonb|forditott ado|ingatlan.*szamvit|\btao\b|\bhipa\b|\bifrs\b|\bnav\b|szamlatukor/,fitness:/kaloria|edzes|feherje|fitnes|tapanyag/,medical:/orvos|beteg|tunet|laz|gyogyszer/,explorer:/utaz|kirandul|nyaral|uti cel|latnival|repulo|panoramavasut|panorama vasut|vasut|vonat|viadukt/,justice:/jog|szerzodes|ugyved|behajtas|koveteles|fizetesi felszol|fizetesi meghagy|elmaradt fizetes|elmaradt ber|elmaradt munkaber|ki nem fizet|nem fizet|fizetes elmarad|tartozas|kesedelmi kamat|munkaber|felmondas|karig[ée]ny/,guard:/vedelem|biztonsag|orzes/,capital:/penzugy|befektet|reszveny|tozsde/,intelligence:/felderit|hirszerez|hirszerz|informacioelemz/,icon:/stilus|divat|oltoz/,chef:/fozz|fozes|recept|kolbasz|csili|vacsora/,luxury:/luxus|premium|exkluziv/};let current='luxury';const label=k=>k==='accounting'?'Accounting Expert':k==='fitness'?'Health-Fitness':k==='justice'?'Justice, Legal Adviser':k[0].toUpperCase()+k.slice(1);let sequence=0;
+<details id="panel"><summary>Átadás ellenőrzése és szerkesztése</summary><textarea id="brief" rows="6" aria-label="Átadás"></textarea><button type="button" id="copy">Másolás</button></details><div class="row demoRow"><button id="lenaDemo" type="button" aria-haspopup="dialog">Léna 2 Demo – Short Version</button><button id="lenaDemoLong" type="button" aria-haspopup="dialog">Léna 2 Demo – Long Version</button></div></div></section></main><div id="idleDrawer" hidden role="region" aria-label="További lehetőségek"><button id="idleDrawerClose" type="button" aria-label="Panel bezárása"><span aria-hidden="true"></span></button><div id="idleDrawerContent"></div></div><div id="usage" hidden role="meter" aria-label="Belső szabad AI-költségkeret" aria-valuemin="0" aria-valuemax="100"><i></i></div><script src="../../healthhub/central-vault/config.js?v=972-family-publishable"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.2/dist/umd/supabase.min.js"></script><script>const pics={};const rules={accounting:/\bafa\b|konyvel|szamvitel|kontir|adozas|adobevallas|adokotelez|adoalap|fokonyv|merleg|eredmenykimutatas|idoszaki zaras|evvegi zaras|beszamolo|ertekcsokken|elhatárol|elhatarol|devizas szaml|arfolyamkulonb|forditott ado|ingatlan.*szamvit|\btao\b|\bhipa\b|\bifrs\b|\bnav\b|szamlatukor/,fitness:/kaloria|edzes|feherje|fitnes|tapanyag/,medical:/orvos|beteg|tunet|laz|gyogyszer/,explorer:/utaz|kirandul|nyaral|uti cel|latnival|repulo|panoramavasut|panorama vasut|vasut|vonat|viadukt/,justice:/jog|szerzodes|ugyved|behajtas|koveteles|fizetesi felszol|fizetesi meghagy|elmaradt fizetes|elmaradt ber|elmaradt munkaber|ki nem fizet|nem fizet|fizetes elmarad|tartozas|kesedelmi kamat|munkaber|felmondas|karig[ée]ny/,guard:/vedelem|biztonsag|orzes/,capital:/penzugy|befektet|reszveny|tozsde/,intelligence:/felderit|hirszerez|hirszerz|informacioelemz/,icon:/stilus|divat|oltoz/,chef:/fozz|fozes|recept|kolbasz|csili|vacsora/,luxury:/luxus|premium|exkluziv/};let current='luxury';const label=k=>k==='accounting'?'Accounting Expert':k==='fitness'?'Health-Fitness':k==='justice'?'Justice, Legal Adviser':k[0].toUpperCase()+k.slice(1);let sequence=0;
 // Seasonal visual only; keep original Luxury portrait and topic state intact.
 const christmasPortrait='rebel-lena-christmas-2026.webp';
 const accountingPortrait='rebel-lena-accounting-expert.webp';
@@ -603,20 +603,26 @@ function syncSendButton(){
  $('answerProgress').hidden=!busy&&!$('answerProgress').hasAttribute('data-complete');
  syncIdleDrawer();resizeDraft();
 }
+let verifiedBudget=null;
 function usage(d){
- if(typeof d.pilotRemaining==='number'){
+ if(Number.isFinite(d.pilotRemaining)&&Number.isFinite(d.budgetLimit)&&d.budgetLimit>0){
+  verifiedBudget={remaining:Math.max(0,d.pilotRemaining),limit:d.budgetLimit};
+ }
+ if(Number.isFinite(d.pilotRemaining)){
   $('lenaPilotSpend').textContent='Keret: $'+(Math.max(0,d.pilotRemaining)/1e9).toFixed(3);
   $('lenaIntelligenceSelector').dataset.blocked=String(d.pilotRemaining<=0);
  }
  if(d.model&&typeof d.model==='string')$('lenaSelectedModel').textContent='Használt: '+d.model;
  const meter=$('usage');
- meter.hidden=!d.ready||!Number.isFinite(d.spent);
+ meter.hidden=!d.ready||!verifiedBudget;
  if(meter.hidden)return;
- const total=5000000000;
- const remaining=Math.max(0,Math.min(100,(total-d.spent)*100/total));
- meter.querySelector('i').style.width=remaining+'%';
- meter.setAttribute('aria-valuenow',remaining.toFixed(2));
- meter.classList.toggle('low',remaining<=5);
+ const {remaining,limit}=verifiedBudget;
+ const percent=Math.max(0,Math.min(100,remaining*100/limit));
+ meter.querySelector('i').style.width=percent+'%';
+ meter.setAttribute('aria-valuenow',percent.toFixed(2));
+ meter.setAttribute('aria-valuetext','Belső szabad AI-keret: $'+(remaining/1e9).toFixed(3)+' / $'+(limit/1e9).toFixed(2));
+ meter.title='Belső szabad AI-keret (nem élő OpenAI-egyenleg): $'+(remaining/1e9).toFixed(3)+' / $'+(limit/1e9).toFixed(2);
+ meter.classList.toggle('low',percent<=5);
 }
 function status(d){
  usage(d);
@@ -1537,7 +1543,7 @@ async function receiveAsk(r,search,question){
   }
   if(event.type==='ulc_done'&&ulcLiveSearch===search){
    search.ulcDone=event;ulcAddMedia(search,event.media);ulcRelatedSources(search,event.relatedSources);
-   usage({ready:true,spent:event.spent,pilotRemaining:event.pilotRemaining});
+   usage({ready:true,spent:event.spent,pilotRemaining:event.pilotRemaining,budgetLimit:event.budgetLimit});
    if(search.committed)renderLilliStamp({engine:'Hybrid ULC',lilliStatus:event.lilliStatus,reviewStatus:event.reviewStatus,mediaPending:false});
   }
  };
@@ -1652,7 +1658,7 @@ form.onsubmit=async e=>{
  const responseTopic=(intro||plan)?d.topic:(d.engine==='Cognitive MAX'?d.topic:(directTopic||(['accounting','justice'].includes(selectedTopic)?selectedTopic:d.topic)))||'luxury';
  if(!intro&&typeof d.answer==='string'&&d.answer.trim())rememberRecall(q,!!plan);
  turns.push({intro,plan,question:q,answer:d.answer,topic:responseTopic});show(responseTopic);
- $('currentQuestion').textContent=q;$('latest').hidden=$('clear').hidden=false;const host=$('replyBody');host.classList.toggle('intro-response',!!intro);if(intro){cancelReplyPhoto();renderIntroduction(host)}else {renderRichReply(host,d.engine==='Hybrid ULC'?cleanReplyText(d.answer,true).replace(/^\s*\[\[photo(?:-search)?:[^\]\r\n]+\]\]\s*$/gm,''):cleanReplyText(d.answer,true),plan||d.privateMode?'':q,responseTopic,d.engine==='Hybrid ULC'?[]:d.media);sectionedReply(host,d.productOffers,d.productSubject)}if(d.engine==='Hybrid ULC'){search.privateResult=!!d.privateMode;search.mediaShown=new Set();search.committed=true;if(!search.privateResult&&!privatePhotoQuestion(q)&&search.retainedGrid){host.prepend(search.retainedGrid);search.mediaShown=new Set(search.previewMedia||[])}ulcAddMedia(search,d.media);ulcRelatedSources(search,d.relatedSources);if(search.ulcDone){d.lilliStatus=search.ulcDone.lilliStatus;d.reviewStatus=search.ulcDone.reviewStatus||d.reviewStatus;d.mediaPending=false;usage({ready:true,spent:search.ulcDone.spent,pilotRemaining:search.ulcDone.pilotRemaining})}}renderLilliStamp(d);renderGoogleUsage(d.googleResearch);if(intro)$('answerSources').hidden=true;$('latest').scrollTop=0;
+ $('currentQuestion').textContent=q;$('latest').hidden=$('clear').hidden=false;const host=$('replyBody');host.classList.toggle('intro-response',!!intro);if(intro){cancelReplyPhoto();renderIntroduction(host)}else {renderRichReply(host,d.engine==='Hybrid ULC'?cleanReplyText(d.answer,true).replace(/^\s*\[\[photo(?:-search)?:[^\]\r\n]+\]\]\s*$/gm,''):cleanReplyText(d.answer,true),plan||d.privateMode?'':q,responseTopic,d.engine==='Hybrid ULC'?[]:d.media);sectionedReply(host,d.productOffers,d.productSubject)}if(d.engine==='Hybrid ULC'){search.privateResult=!!d.privateMode;search.mediaShown=new Set();search.committed=true;if(!search.privateResult&&!privatePhotoQuestion(q)&&search.retainedGrid){host.prepend(search.retainedGrid);search.mediaShown=new Set(search.previewMedia||[])}ulcAddMedia(search,d.media);ulcRelatedSources(search,d.relatedSources);if(search.ulcDone){d.lilliStatus=search.ulcDone.lilliStatus;d.reviewStatus=search.ulcDone.reviewStatus||d.reviewStatus;d.mediaPending=false;usage({ready:true,spent:search.ulcDone.spent,pilotRemaining:search.ulcDone.pilotRemaining,budgetLimit:search.ulcDone.budgetLimit})}}renderLilliStamp(d);renderGoogleUsage(d.googleResearch);if(intro)$('answerSources').hidden=true;$('latest').scrollTop=0;
  $('speak').hidden=!window.speechSynthesis;draft.value='';refresh();showReply();recordSearchElapsed(search,!intro);if(d.answer&&d.validation!=='partial')renderWorkProgress(search,{phase:'complete'});answerCue();msg(edited?'Az átadást korábban szerkesztetted. A friss választ kézzel adhatod hozzá.':'');
  }catch(err){if(activeSearch===search)msg((err.message||'Nem sikerült a keresés.')+' A kérdésed megmaradt.')}
  finally{finishSearch(search)}
