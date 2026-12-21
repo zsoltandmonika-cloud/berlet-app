@@ -49,6 +49,11 @@ test('mobile private unix transport: exact owner and HTTPS; Secure cookie; CSRF 
   assert.equal(r.status,200);const cookie=r.headers['set-cookie'][0];assert.match(cookie,/^__Host-sho_mc_session=/);assert.match(cookie,/; Secure/);assert.match(cookie,/; HttpOnly/);
   const authCookie=cookie.split(';')[0];
   assert.equal((await req('/api/missions','GET',{...identity,cookie:authCookie})).status,200);
+  for(let i=0;i<25;i++){
+   const extra=await req('/api/login','POST',{...identity,origin,'content-type':'application/json'},'{"tailnet":true}');
+   assert.equal(extra.status,200)
+  }
+  const renewed=await req('/api/missions','GET',{...identity,cookie:authCookie});assert.equal(renewed.status,200);assert.match(renewed.headers['set-cookie'][0],/Max-Age=28800/);
   assert.equal((await req('/api/missions','GET',{...identity,'tailscale-user-login':'other@example.com',cookie:authCookie})).status,403);
   // Even a spoofed valid identity cannot authenticate through a TCP listener.
   tcp=createPersonalServer(opts);await new Promise(ok=>tcp.listen(0,'127.0.0.1',ok));
@@ -78,6 +83,22 @@ test('direct PWA controller on private Unix socket: exact owner and origin, CORS
   const login=await req('/pwa-api/login','POST',{'content-type':'application/json'},'{"tailnet":true,"personalControl":true}');
   assert.equal(login.status,200);assert.equal(login.headers['set-cookie'],undefined);assert.equal(login.body.mode,'personal-self-hosted-control');
   const auth={authorization:'Bearer '+login.body.sessionToken};
+  assert.equal((await req('/pwa-api/missions','GET',auth)).status,200);
+  // More than the former 12-session limit, with neither logout nor expiry.
+  for(let i=0;i<30;i++){
+   const extra=await req('/pwa-api/login','POST',{'content-type':'application/json'},'{"tailnet":true,"personalControl":true}');
+   assert.equal(extra.status,200);assert.equal(extra.body.authenticated,true)
+  }
+  assert.equal((await req('/pwa-api/missions','GET',auth)).status,200);
+  // Active session survives the original absolute two-hour deadline.
+  now+=3600001;assert.equal((await req('/pwa-api/missions','GET',auth)).status,200);
+  now+=3600001;assert.equal((await req('/pwa-api/missions','GET',auth)).status,200);
+  // Reclaim abandoned tokens at capacity without refusing owner login.
+  for(let i=0;i<140;i++){
+   assert.equal((await req('/pwa-api/missions','GET',auth)).status,200);
+   const extra=await req('/pwa-api/login','POST',{'content-type':'application/json'},'{"tailnet":true,"personalControl":true}');
+   assert.equal(extra.status,200)
+  }
   assert.equal((await req('/pwa-api/missions','GET',auth)).status,200);
   assert.equal((await req('/pwa-api/missions','GET',{...auth,'tailscale-user-login':'other@example.com'})).status,403);
   assert.equal((await req('/pwa-api/missions','GET',{...auth,origin:'https://evil.example'})).status,403);
