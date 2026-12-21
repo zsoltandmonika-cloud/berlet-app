@@ -77,13 +77,13 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
   }
   if(ulc){
    await page.locator('#draft').fill('QA tesztkérdés');await page.locator('#ask').click({timeout:10000});
-   const early=page.locator('#streamPreview .ulc-media-grid img');
+   const early=page.locator('#streamPreview > .ulc-hero img');
    await early.first().waitFor({state:'visible',timeout:5000});
-   assert.equal(await early.count(),4,'only four initial images, all other results available');
-   assert.match(await page.locator('#streamPreview .ulc-more-media summary').textContent(),/96/);
+   assert.equal(await early.count(),1,'one full-width Hero while streaming');
+   const checkHero=async selector=>{const geometry=await page.locator(selector).evaluate(n=>({width:n.getBoundingClientRect().width,height:n.getBoundingClientRect().height,parent:n.parentElement.clientWidth}));assert.ok(geometry.width>=250&&geometry.height>=100,'readable Hero');assert.ok(geometry.width>=geometry.parent-32,'full-width Hero');};
+   await checkHero('#streamPreview > .ulc-hero');
    const checkGallery=async selector=>{const layout=await page.locator(selector).evaluate(g=>({width:g.getBoundingClientRect().width,scrollWidth:g.scrollWidth,height:g.getBoundingClientRect().height,cols:getComputedStyle(g).gridTemplateColumns.split(' ').map(parseFloat),images:[...g.querySelectorAll(':scope > figure img')].map(n=>({width:n.getBoundingClientRect().width,height:n.getBoundingClientRect().height}))}));assert.equal(layout.cols.length,2,'two stable columns');assert.ok(layout.cols.every(w=>w>=100),'no collapsed columns');assert.ok(layout.scrollWidth<=layout.width+2,'no horizontal overflow');assert.ok(layout.height<700,'gallery must not cover answer');assert.ok(layout.images.every(n=>n.width>=100&&n.height>=60&&n.height<=161),'readable image geometry')};
-   await checkGallery('#streamPreview .ulc-media-grid');
-   assert.equal(await page.evaluate(()=>document.querySelector('#streamPreview .ulc-media-grid').compareDocumentPosition(document.querySelector('#streamPreview .stream-text'))&Node.DOCUMENT_POSITION_FOLLOWING),4,'gallery precedes text');
+   assert.equal(await page.evaluate(()=>document.querySelector('#streamPreview > .ulc-hero').compareDocumentPosition(document.querySelector('#streamPreview .stream-text'))&Node.DOCUMENT_POSITION_FOLLOWING),4,'Hero precedes text');
    await page.locator('#streamPreview .stream-text h3').waitFor({state:'visible',timeout:5000});
    assert.equal(await page.locator('#streamPreview .reply-kpi').count(),2,'streaming KPI cards');
    const color=await page.locator('#streamPreview .stream-text p').last().evaluate(n=>getComputedStyle(n).color);
@@ -91,7 +91,19 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
    await page.evaluate(()=>window.__qa.releaseFinal());
    await page.locator('#replyBody').getByText('QA végleges válasz',{exact:true}).waitFor({state:'visible',timeout:5000});
    await checkGallery('#replyBody .ulc-media-grid');
-   assert.equal(await page.locator('#replyBody .ulc-media-grid img').count(),4);
+   assert.equal(await page.locator('#replyBody .ulc-media-grid img').count(),2);
+   await checkHero('#replyBody > .ulc-hero');
+   assert.equal(await page.evaluate(()=>{const root=document.querySelector('#replyBody'),hero=root.querySelector(':scope > .ulc-hero'),facts=root.querySelector('.reply-kpis')?.closest('section'),grid=root.querySelector('.ulc-media-grid');return root.firstElementChild===hero&&hero.nextElementSibling===facts&&facts.nextElementSibling===grid}),true,'Hero then KPI then gallery');
+   assert.match(await page.locator('#replyBody .ulc-more-media summary').textContent(),/97/);
+   if(view.name==='mobile'){
+    await page.waitForFunction(()=>document.body.classList.contains('lena-compact-answer-dock'));
+    assert.equal(await page.locator('#lenaIntelligenceSelector').isVisible(),false,'compact dock after answer');
+    assert.equal(await page.locator('#draft').isVisible(),true,'search input remains available');
+    await page.locator('#answerDockToggle').click();
+    assert.equal(await page.locator('#lenaIntelligenceSelector').isVisible(),true,'expand dock');
+    await page.locator('#answerDockToggle').click();
+    assert.equal(await page.locator('#lenaIntelligenceSelector').isVisible(),false,'collapse dock again');
+   }
    assert.equal(await page.locator('#replyBody .reply-kpi').count(),2,'final fact cards survive section layout');
    assert.equal(await page.locator('#replyBody strong').getByText('Fontos tény:',{exact:true}).count(),1,'bold facts');
    assert.equal(await page.locator('#replyBody li.semantic-item svg.semantic-icon').count(),3,'three relevant semantic activity icons');
@@ -99,11 +111,11 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
    const paper=await page.locator('#replyBody section.reply-section:not(#replySourceSection)').first().evaluate(n=>getComputedStyle(n).backgroundColor);
    assert.equal(paper,view.profile==='m'?'rgb(255, 249, 250)':'rgb(248, 250, 252)','profile-specific quiet luxury surface');
    await page.evaluate(()=>window.__qa.releaseLate());
-   await page.waitForFunction(()=>document.querySelector('#replyBody .ulc-more-media summary')?.textContent.includes('97'));
+   await page.waitForFunction(()=>document.querySelector('#replyBody .ulc-more-media summary')?.textContent.includes('98'));
    await page.locator('#replyBody .ulc-more-media summary').click();
    await page.locator('#replyBody img[src="https://example.com/late.png"]').waitFor({state:'visible',timeout:5000});
    await page.waitForFunction(()=>document.getElementById('lilliStamp').textContent.includes('Astra elemzés'));
-   assert.equal(await page.locator('#replyBody .ulc-media-grid img').count(),101,'all images retained and accessible');
+   assert.equal(await page.locator('#replyBody :is(.ulc-media-grid,.ulc-hero) img').count(),101,'all images retained and accessible');
    await page.locator('#replyBody .ulc-more-media summary').click();
    assert.equal(await page.evaluate(()=>window.__qa.imageCalls),0,'no duplicate image requests');
    assert.equal(await page.evaluate(()=>window.__qa.commonsCalls),0,'no Commons calls');
@@ -112,7 +124,7 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
    assert.equal(await page.evaluate(()=>window.__qa.asks),1,'diagnostic must not call AI');
    assert.equal(await page.evaluate(()=>window.__qa.imageCalls),1);
    assert.deepEqual(errors,[],'uncaught ULC page errors');
-   results.push({variant,view:view.name,visualFirst:true,richPreview:true,stableGallery:true,allImagesAvailable:true,finalKpis:true,semanticIcons:true,quietLuxury:true,concreteNextStep:true,lateMedia:true,lilli:true,imageOnly:true,paidCalls:0});await context.close();continue;
+   results.push({variant,view:view.name,visualFirst:true,richPreview:true,stableGallery:true,allImagesAvailable:true,finalKpis:true,fullWidthHero:true,factsFirst:true,compactDock:view.name==='mobile',semanticIcons:true,quietLuxury:true,concreteNextStep:true,lateMedia:true,lilli:true,imageOnly:true,paidCalls:0});await context.close();continue;
   }
   await page.locator('#draft').fill('QA tesztkérdés');
   await page.locator('#ask').click({timeout:10000});
