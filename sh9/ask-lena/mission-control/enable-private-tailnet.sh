@@ -9,9 +9,9 @@ grep -q PERSONAL_MOBILE_SOCKET "$root/personal-mission-server.mjs"
 systemctl is-active --quiet sho-mc-dynamic-v1
 # Do not overwrite any existing Serve/Funnel endpoint on this node.
 sudo tailscale serve status --json | node -e 'let s="";process.stdin.on("data",c=>s+=c);process.stdin.on("end",()=>{const v=JSON.parse(s||"{}");if(v&&Object.keys(v).length)process.exit(1)})'
-sudo tailscale status --json | node -e 'let s="";process.stdin.on("data",c=>s+=c);process.stdin.on("end",()=>{const v=JSON.parse(s);if(v.BackendState!=="Running"||!v.Self||v.Self.Tags?.length)process.exit(1);const host=v.Self.DNSName?.replace(/\.$/,""),owner=v.User?.[v.Self.UserID]?.LoginName;if(!/^[a-z0-9][a-z0-9.-]*\.ts\.net$/.test(host??"")||! /^[A-Za-z0-9._+%-]+@[A-Za-z0-9.-]+$/.test(owner??""))process.exit(1);console.log(host+"\n"+owner)})' > /tmp/sho-mc-tailnet-owner.$$
-trap 'rm -f /tmp/sho-mc-tailnet-owner.$$' EXIT
-mapfile -t config < /tmp/sho-mc-tailnet-owner.$$
+identity=$(sudo tailscale status --json | node -e 'let s="";process.stdin.on("data",c=>s+=c);process.stdin.on("end",()=>{const v=JSON.parse(s);if(v.BackendState!=="Running"||!v.Self||v.Self.Tags?.length)process.exit(1);const host=v.Self.DNSName?.replace(/\.$/,""),owner=v.User?.[v.Self.UserID]?.LoginName;if(!/^[a-z0-9][a-z0-9.-]*\.ts\.net$/.test(host??"")||! /^[A-Za-z0-9._+-]+@[A-Za-z0-9.-]+$/.test(owner??""))process.exit(1);console.log(host+"\n"+owner)})')
+mapfile -t config <<< "$identity"
+unset identity
 host="${config[0]}"; owner="${config[1]}"
 node -e 'const fs=require("fs"),p=process.env.HOME+"/.local/state/sho-mc-dynamic-v1/missions.json",s=JSON.parse(fs.readFileSync(p));if(s.version!==1||!Array.isArray(s.missions)||s.missions.some(m=>["running","paused"].includes(m.status)))process.exit(1)'
 drop=/etc/systemd/system/sho-mc-dynamic-v1.service.d/90-tailnet.conf
