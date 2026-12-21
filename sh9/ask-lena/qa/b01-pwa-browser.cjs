@@ -54,9 +54,10 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
      if(ulc){
       const privateMode=data.question.includes('QA személyes');
       send({type:'progress',phase:'start',dual:true});
-      send({type:'media',media:[image,image,{...image,image:'https://127.0.0.1/unsafe.png'}]});
+      const many=Array.from({length:100},(_,i)=>({...image,image:i===0?image.image:'https://example.com/photo-'+i+'.png',label:'QA kép '+i}));
+      send({type:'media',media:[...many,image,{...image,image:'https://127.0.0.1/unsafe.png'}]});
       timer=setTimeout(()=>{if(closed)return;send({type:'preview',text:'## QA címsor\n\n**Fontos adat**\n\nSzövegkontraszt teszt.\n\n'+String.fromCharCode(96).repeat(3)+'kpi\n'+JSON.stringify({items:[{label:'A',value:'10'},{label:'B',value:'20'}]})+'\n'+String.fromCharCode(96).repeat(3)});},350);
-      window.__qa.releaseFinal=()=>{if(closed)return;send({type:'final',data:{ready:true,spent:0,pilotRemaining:100000000,answer:'## QA végleges válasz\n\nSzövegkontraszt teszt.',engine:'Hybrid ULC',topic:'luxury',media:[image],mediaPending:true,privateMode}})};
+      window.__qa.releaseFinal=()=>{if(closed)return;send({type:'final',data:{ready:true,spent:0,pilotRemaining:100000000,answer:'## QA végleges válasz\n\nSzövegkontraszt teszt.\n\n## Fontos adatok\n\n'+String.fromCharCode(96).repeat(3)+'kpi\n'+JSON.stringify({items:[{label:'A',value:'10'},{label:'B',value:'20'}]})+'\n'+String.fromCharCode(96).repeat(3)+'\n\n## Részletek\n\n**Fontos tény:** QA tartalom.\n\n## Források\n\n- [QA](https://example.com/source)',engine:'Hybrid ULC',topic:'luxury',media:[image],mediaPending:true,privateMode}})};
       window.__qa.releaseLate=()=>{if(closed)return;window.__qa.lateSent++;send({type:'media',media:[image,{...image,image:'https://example.com/late.png',label:'QA késői kép'}]});send({type:'ulc_done',lilliStatus:'researched',reviewStatus:'reviewed',spent:0,pilotRemaining:100000000,media:[image],relatedSources:[]});closed=true;clearTimeout(timer);c.close()};
       return;
      }
@@ -78,21 +79,28 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
    await page.locator('#draft').fill('QA tesztkérdés');await page.locator('#ask').click({timeout:10000});
    const early=page.locator('#streamPreview .ulc-media-grid img');
    await early.first().waitFor({state:'visible',timeout:5000});
-   assert.equal(await early.count(),1,'early safe deduplicated image');
+   assert.equal(await early.count(),4,'only four initial images, all other results available');
+   assert.match(await page.locator('#streamPreview .ulc-more-media summary').textContent(),/96/);
+   const checkGallery=async selector=>{const layout=await page.locator(selector).evaluate(g=>({width:g.getBoundingClientRect().width,scrollWidth:g.scrollWidth,height:g.getBoundingClientRect().height,cols:getComputedStyle(g).gridTemplateColumns.split(' ').map(parseFloat),images:[...g.querySelectorAll(':scope > figure img')].map(n=>({width:n.getBoundingClientRect().width,height:n.getBoundingClientRect().height}))}));assert.equal(layout.cols.length,2,'two stable columns');assert.ok(layout.cols.every(w=>w>=100),'no collapsed columns');assert.ok(layout.scrollWidth<=layout.width+2,'no horizontal overflow');assert.ok(layout.height<700,'gallery must not cover answer');assert.ok(layout.images.every(n=>n.width>=100&&n.height>=60&&n.height<=161),'readable image geometry')};
+   await checkGallery('#streamPreview .ulc-media-grid');
    assert.equal(await page.evaluate(()=>document.querySelector('#streamPreview .ulc-media-grid').compareDocumentPosition(document.querySelector('#streamPreview .stream-text'))&Node.DOCUMENT_POSITION_FOLLOWING),4,'gallery precedes text');
-   await page.evaluate(()=>window.__qa.earlyImage=document.querySelector('#streamPreview img'));
    await page.locator('#streamPreview .stream-text h3').waitFor({state:'visible',timeout:5000});
    assert.equal(await page.locator('#streamPreview .reply-kpi').count(),2,'streaming KPI cards');
    const color=await page.locator('#streamPreview .stream-text p').last().evaluate(n=>getComputedStyle(n).color);
    assert.equal(color,view.profile==='m'?'rgb(56, 38, 46)':'rgb(37, 45, 59)','readable text contrast');
    await page.evaluate(()=>window.__qa.releaseFinal());
    await page.locator('#replyBody').getByText('QA végleges válasz',{exact:true}).waitFor({state:'visible',timeout:5000});
-   assert.equal(await page.evaluate(()=>window.__qa.earlyImage===document.querySelector('#replyBody .ulc-media-grid img')),true,'preserve image DOM across final commit');
-   assert.equal(await page.locator('#replyBody .ulc-media-grid img').count(),1);
+   await checkGallery('#replyBody .ulc-media-grid');
+   assert.equal(await page.locator('#replyBody .ulc-media-grid img').count(),4);
+   assert.equal(await page.locator('#replyBody .reply-kpi').count(),2,'final fact cards survive section layout');
+   assert.equal(await page.locator('#replyBody strong').getByText('Fontos tény:',{exact:true}).count(),1,'bold facts');
    await page.evaluate(()=>window.__qa.releaseLate());
+   await page.waitForFunction(()=>document.querySelector('#replyBody .ulc-more-media summary')?.textContent.includes('97'));
+   await page.locator('#replyBody .ulc-more-media summary').click();
    await page.locator('#replyBody img[src="https://example.com/late.png"]').waitFor({state:'visible',timeout:5000});
    await page.waitForFunction(()=>document.getElementById('lilliStamp').textContent.includes('Astra elemzés'));
-   assert.equal(await page.locator('#replyBody .ulc-media-grid img').count(),2);
+   assert.equal(await page.locator('#replyBody .ulc-media-grid img').count(),101,'all images retained and accessible');
+   await page.locator('#replyBody .ulc-more-media summary').click();
    assert.equal(await page.evaluate(()=>window.__qa.imageCalls),0,'no duplicate image requests');
    assert.equal(await page.evaluate(()=>window.__qa.commonsCalls),0,'no Commons calls');
    await page.locator('#draft').fill('Képteszt: Kazincbarcika');await page.locator('#ask').click();
@@ -100,7 +108,7 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
    assert.equal(await page.evaluate(()=>window.__qa.asks),1,'diagnostic must not call AI');
    assert.equal(await page.evaluate(()=>window.__qa.imageCalls),1);
    assert.deepEqual(errors,[],'uncaught ULC page errors');
-   results.push({variant,view:view.name,visualFirst:true,richPreview:true,preservedGallery:true,lateMedia:true,lilli:true,imageOnly:true,paidCalls:0});await context.close();continue;
+   results.push({variant,view:view.name,visualFirst:true,richPreview:true,stableGallery:true,allImagesAvailable:true,finalKpis:true,lateMedia:true,lilli:true,imageOnly:true,paidCalls:0});await context.close();continue;
   }
   await page.locator('#draft').fill('QA tesztkérdés');
   await page.locator('#ask').click({timeout:10000});
