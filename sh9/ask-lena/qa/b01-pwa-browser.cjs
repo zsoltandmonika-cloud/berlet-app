@@ -148,7 +148,13 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
    assert.equal(await page.locator('#replyBody li.semantic-item svg.semantic-icon').count(),3,'three relevant semantic activity icons');
    assert.equal(await page.locator('#replyBody .reply-assist').count(),1,'concrete next step section');
    const paper=await page.locator('#replyBody section.reply-section:not(#replySourceSection)').first().evaluate(n=>getComputedStyle(n).backgroundColor);
-   assert.equal(paper,view.profile==='m'?'rgb(255, 249, 250)':'rgb(248, 250, 252)','profile-specific quiet luxury surface');
+   assert.equal(paper,view.profile==='m'?'rgba(255, 251, 252, 0.7)':'rgba(253, 254, 255, 0.7)','profile-specific translucent editorial surface');
+   if(view.name==='mobile'){
+    const glass=await page.locator('#persistentSearchDock').evaluate(n=>({blur:getComputedStyle(n).backdropFilter,background:getComputedStyle(n).backgroundColor}));
+    assert.match(glass.blur,/blur/,'answer dock has glass material');
+    assert.equal(glass.background,'rgba(248, 230, 237, 0.74)','translucent light answer dock');
+    assert.equal(await page.locator('#draft').evaluate(n=>getComputedStyle(n).backgroundColor),'rgba(255, 252, 253, 0.53)','translucent answer input');
+   }
    await page.evaluate(()=>window.__qa.releaseLate());
    await page.waitForFunction(()=>document.querySelector('#replyBody .ulc-more-media summary')?.textContent.includes('98'));
    await page.locator('#replyBody .ulc-more-media summary').click();
@@ -168,7 +174,7 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
    assert.equal(await page.locator('#draft').isVisible(),false,'admin view is settings-only');
    assert.equal(await page.locator('#keyAdminBack').isVisible(),true,'return to launcher');
    assert.deepEqual(errors,[],'uncaught ULC page errors');
-   results.push({variant,view:view.name,glassLauncher:true,noLauncherFlash:true,adminSettings:true,visualFirst:true,richPreview:true,stableGallery:true,allImagesAvailable:true,finalKpis:true,fullWidthHero:true,liveIntro:true,continuousProgress:true,factsFirst:true,compactDock:view.name==='mobile',semanticIcons:true,quietLuxury:true,concreteNextStep:true,lateMedia:true,lilli:true,imageOnly:true,paidCalls:0});await context.close();continue;
+   results.push({variant,view:view.name,glassLauncher:true,noLauncherFlash:true,adminSettings:true,visualFirst:true,richPreview:true,stableGallery:true,allImagesAvailable:true,finalKpis:true,fullWidthHero:true,liveIntro:true,continuousProgress:true,factsFirst:true,compactDock:view.name==='mobile',semanticIcons:true,quietLuxury:true,editorialGlass:true,concreteNextStep:true,lateMedia:true,lilli:true,imageOnly:true,paidCalls:0});await context.close();continue;
   }
   await page.locator('#draft').fill('QA tesztkérdés');
   await page.locator('#ask').click({timeout:10000});
