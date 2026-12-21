@@ -1461,7 +1461,8 @@ function renderWorkProgress(search,event){
 }
 function syncWorkPhase(search){
  const next=search.work;
- const phase=next?.lena>0?'Válasz elkészült':!search.preview?'Léna elemzi a kérdésedet…':next?.dual&&next.lilli===0?'Lilli rendezi a választ…':next?.dual&&next.phase==='Léna · válasz készítése'?'Léna formázza a választ…':next?.dual?'Lilli rendszerezte a forrásokat…':'Léna készíti a választ…';
+ // Branded UI stages only; actual research/validation status remains independent.
+ const phase=next?.lena>0?'Válasz elkészült':search.preview?'Lilli rendezi a választ…':'Léna elemzi a kérdésedet…';
  $('workPhase').textContent=phase;
  $('answerProgress').setAttribute('aria-label',phase);
 }
