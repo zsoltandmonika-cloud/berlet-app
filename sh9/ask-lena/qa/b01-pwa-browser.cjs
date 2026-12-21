@@ -79,7 +79,11 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
   }
   if(ulc){
    if(view.name==='mobile'){
+    assert.match(html,/<a id="missionControlPreview" hidden\b/,'Mission Control hidden before first paint');
+    assert.match(html,/<div class="row" id="lenaMediaGroup" hidden\b/,'video group hidden before first paint');
+    assert.match(html,/<a id="go" hidden\b/,'ChatGPT shortcut hidden before first paint');
     await page.locator('#idleDrawerHandle').waitFor({state:'visible',timeout:5000});
+    assert.equal(await page.locator('#missionControlPreview').isVisible(),false,'no phantom button while drawer closed');
     await page.locator('#idleDrawerHandle').click();
     await page.locator('#idleDrawer').waitFor({state:'visible'});
     const launcher=await page.locator('#idleDrawerContent').evaluate(n=>({children:[...n.children].map(c=>c.id),buttons:[...n.querySelectorAll('#lenaMediaGroup>button')].map(b=>({label:b.textContent.trim(),width:b.getBoundingClientRect().width,height:b.getBoundingClientRect().height})),blur:getComputedStyle(n.parentElement).backdropFilter,go:n.querySelector('#go').getBoundingClientRect().height,mission:n.querySelector('#missionControlPreview').getBoundingClientRect().height}));
@@ -88,6 +92,7 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
     assert.ok(launcher.buttons.every(b=>b.width>=90&&b.height>=60&&Math.abs(b.width-launcher.buttons[0].width)<2),'equal accessible video segments');
     assert.match(launcher.blur,/blur/);assert.equal(launcher.go,launcher.mission,'matching shortcut heights');
     await page.locator('#idleDrawerClose').click();await page.locator('#idleDrawer').waitFor({state:'hidden'});
+    assert.equal(await page.locator('#missionControlPreview').isVisible(),false,'Mission Control disappears with drawer');
    }
    assert.equal(await page.locator('#settings').isVisible(),false,'key setup absent from normal launcher');
    assert.equal(await page.locator('#panel').isVisible(),false,'transfer editor hidden unless clipboard fails');
@@ -161,7 +166,7 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
    assert.equal(await page.locator('#draft').isVisible(),false,'admin view is settings-only');
    assert.equal(await page.locator('#keyAdminBack').isVisible(),true,'return to launcher');
    assert.deepEqual(errors,[],'uncaught ULC page errors');
-   results.push({variant,view:view.name,glassLauncher:true,adminSettings:true,visualFirst:true,richPreview:true,stableGallery:true,allImagesAvailable:true,finalKpis:true,fullWidthHero:true,liveIntro:true,continuousProgress:true,factsFirst:true,compactDock:view.name==='mobile',semanticIcons:true,quietLuxury:true,concreteNextStep:true,lateMedia:true,lilli:true,imageOnly:true,paidCalls:0});await context.close();continue;
+   results.push({variant,view:view.name,glassLauncher:true,noLauncherFlash:true,adminSettings:true,visualFirst:true,richPreview:true,stableGallery:true,allImagesAvailable:true,finalKpis:true,fullWidthHero:true,liveIntro:true,continuousProgress:true,factsFirst:true,compactDock:view.name==='mobile',semanticIcons:true,quietLuxury:true,concreteNextStep:true,lateMedia:true,lilli:true,imageOnly:true,paidCalls:0});await context.close();continue;
   }
   await page.locator('#draft').fill('QA tesztkérdés');
   await page.locator('#ask').click({timeout:10000});
