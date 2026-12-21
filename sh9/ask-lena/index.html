@@ -400,6 +400,7 @@ body:has(#latest.lena-streaming) #answerActions{display:none!important}
 #streamPreview .stream-heading{font-size:13px;font-weight:650;color:var(--reply-accent);margin-bottom:5px}
 #streamPreview .stream-caption{font-size:11px;color:var(--reply-accent);opacity:.85;margin-bottom:12px}
 #streamPreview .stream-text{white-space:pre-wrap;line-height:1.55;font-size:14px;color:inherit}
+#streamPreview .turbo-evidence{margin:12px 0;font-size:13px;overflow-wrap:anywhere}#streamPreview .turbo-evidence article{padding:8px 0;border-bottom:1px solid var(--reply-accent)}#streamPreview .turbo-evidence p{margin:5px 0;white-space:pre-wrap}#streamPreview .turbo-preview-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}#streamPreview .turbo-preview-gallery img{width:100%;height:auto;object-fit:contain}
 
 /* Search recall follows the Rosegold/Silver surface, without another permanent tile. */
 #searchRecall[hidden]{display:none!important}
@@ -1421,7 +1422,7 @@ function streamFrames(buffer,final=false){
  return {events,rest:final?'':rest};
 }
 function showStreamPreview(search,question,value){
- if(activeSearch!==search||search.controller.signal.aborted||typeof value!=='string'||!value.trim())return;
+ if(activeSearch!==search||search.controller.signal.aborted||typeof value!=='string'||(!value.trim()&&!search.earlyMedia?.size&&!search.earlyEvidence?.size))return;
  const latest=$('latest');
  if(!search.preview){
   const panel=document.createElement('div');panel.id='streamPreview';
@@ -1429,13 +1430,16 @@ function showStreamPreview(search,question,value){
   const title=document.createElement('div');title.className='stream-heading';title.textContent='✦ Léna';
   const label=document.createElement('div');label.className='stream-caption';label.textContent='A válasz készül · előnézet';
   const content=document.createElement('div');content.className='stream-text';
-  panel.append(asked,title,label,content);
-  search.preview={panel,content,wasHidden:latest.hidden,scroll:latest.scrollTop};
+  const gallery=document.createElement('div');gallery.className='turbo-preview-gallery';const evidence=document.createElement('details');evidence.className='turbo-evidence';evidence.open=true;evidence.hidden=true;const evidenceTitle=document.createElement('summary');evidenceTitle.textContent='Első webes találatok · ellenőrzés folyamatban';const evidenceRows=document.createElement('div');evidence.append(evidenceTitle,evidenceRows);panel.append(asked,title,label,content,evidence,gallery);
+  search.preview={panel,content,gallery,evidence,evidenceTitle,evidenceRows,wasHidden:latest.hidden,scroll:latest.scrollTop};
   latest.append(panel);latest.classList.add('lena-streaming');latest.hidden=false;
-  clearTimeout(search.notice);msg('Léna írja a választ…');syncAnswerView();latest.scrollTop=0;
+  clearTimeout(search.notice);msg(value.trim()?'Léna írja a választ…':'Források érkeztek, a válasz készül…');syncAnswerView();latest.scrollTop=0;
  }
  const stick=latest.scrollHeight-latest.scrollTop-latest.clientHeight<48;
- search.preview.content.textContent=value;
+ if(value.trim()){search.preview.content.textContent=value;search.preview.evidence.open=false;}
+ const p=search.preview;p.evidenceRendered??=new Set();for(const row of search.earlyEvidence?.values()||[]){if(p.evidenceRendered.has(row.url))continue;p.evidenceRendered.add(row.url);const card=document.createElement('article');const link=document.createElement('a');link.textContent=row.title;link.href=row.url;link.target='_blank';link.rel='noopener noreferrer';link.referrerPolicy='no-referrer';card.append(link);if(row.snippet){const text=document.createElement('p');text.textContent=row.snippet;card.append(text)}p.evidenceRows.append(card)}
+ if(p.evidenceRendered.size){p.evidence.hidden=false;p.evidenceTitle.textContent='Első webes találatok · '+p.evidenceRendered.size+' · ellenőrzés folyamatban';}
+ search.preview.rendered??=new Set();for(const row of search.earlyMedia?.values()||[]){if(search.preview.rendered.has(row.image))continue;search.preview.rendered.add(row.image);search.preview.gallery.append(makeReplyFigure(row,row.label,search.preview.gallery))}
  if(stick)latest.scrollTop=latest.scrollHeight;
 }
 function endStreamPreview(search,committing=false){
@@ -1459,6 +1463,9 @@ async function receiveAsk(r,search,question){
    if(buffer.length>8000000)throw Error('A válaszfolyam túllépi a technikai mérethatárt.');
    for(const event of parsed.events){
     if(event.type==='progress')renderWorkProgress(search,event);
+    if(event.type==='activity'&&event.phase==='web'){$('workPhase').textContent='MAX · '+Number(event.count||0)+' webkeresés';$('workPercent').textContent='';msg('Webes kutatás folyamatban…');}
+    if(!privatePhotoQuestion(question)&&event.type==='evidence'&&Array.isArray(event.rows)){search.earlyEvidence??=new Map();for(const row of event.rows){const url=publicPreviewURL(row?.url);if(url&&!search.earlyEvidence.has(url))search.earlyEvidence.set(url,{url,title:String(row.title||new URL(url).hostname),snippet:String(row.snippet||'')})}if(search.earlyEvidence.size)showStreamPreview(search,question,search.preview?.content.textContent||'')}
+    if(!privatePhotoQuestion(question)&&event.type==='media'&&Array.isArray(event.media)){search.earlyMedia??=new Map();for(const row of event.media){const m=normalizeMedia(row);if(m)search.earlyMedia.set(m.image,m)}if(search.earlyMedia.size)showStreamPreview(search,question,search.preview?.content.textContent||'')}
     if(event.type==='preview'&&typeof event.text==='string')showStreamPreview(search,question,event.text);
     if(event.type==='final'&&event.data&&typeof event.data==='object'){final=event.data;break}
    }
