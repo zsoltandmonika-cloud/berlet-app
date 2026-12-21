@@ -37,6 +37,7 @@ jobs:
         run: |
           python3 qa/browser_check.py
           python3 qa/native_navigation_check.py
+          python3 qa/pwa_native_control_check.py
 
   postgres:
     if: github.repository == 'zsoltandmonika-cloud/berlet-app' && github.event.repository.private == false

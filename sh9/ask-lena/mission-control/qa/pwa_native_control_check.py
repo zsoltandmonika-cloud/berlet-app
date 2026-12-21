@@ -1,0 +1,143 @@
+"""Existing PWA route, synthetic private HTTPS responses, actual controller and DOM.
+No live account, AI call, tailnet or production network traffic in this test."""
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
+import json
+import time
+from urllib.parse import urlparse
+from playwright.sync_api import sync_playwright, expect
+ROOT=Path(__file__).resolve().parents[1]
+server=ThreadingHTTPServer(("127.0.0.1",0),partial(SimpleHTTPRequestHandler,directory=str(ROOT)))
+origin=f"http://127.0.0.1:{server.server_port}"
+Thread(target=server.serve_forever,daemon=True).start()
+runtime="https://sho-gateway.example.ts.net/"
+token="A"*43
+mission_id="m-12345678-1234-1234-1234-123456789abc"
+digest="b"*64
+state={"missions":[],"active":None,"available":True}
+calls=[]
+def now():return int(time.time()*1000)
+def route(r):
+    req=r.request
+    if req.url.startswith(origin+"/"):
+        r.continue_()
+        return
+    if not req.url.startswith(runtime+"pwa-api/"):
+        r.abort()
+        return
+    if not state["available"]:
+        r.abort()
+        return
+    path=urlparse(req.url).path
+    headers={"access-control-allow-origin":origin,"access-control-allow-methods":"GET,POST,OPTIONS","access-control-allow-headers":"authorization,content-type","access-control-allow-private-network":"true","cache-control":"no-store"}
+    def send(data,status=200):
+        r.fulfill(status=status,content_type="application/json",headers=headers,body=json.dumps(data))
+    if req.method=="OPTIONS":
+        r.fulfill(status=204,headers=headers)
+        return
+    calls.append((req.method,path))
+    data=req.post_data_json if req.method=="POST" else None
+    if path=="/pwa-api/login":
+        assert data=={"tailnet":True,"personalControl":True}
+        assert not req.headers.get("authorization")
+        assert not req.headers.get("cookie")
+        send({"authenticated":True,"sessionToken":token,"expiresAt":now()+7200000,"mode":"personal-self-hosted-control"})
+        return
+    assert req.headers.get("authorization")=="Bearer "+token,req.headers
+    assert not req.headers.get("cookie")
+    if path=="/pwa-api/missions" and req.method=="GET":
+        for m in state["missions"]:m["observedAt"]=now()
+        send({"missions":state["missions"],"active":state["active"],"mode":"personal-self-hosted","productionWrites":False})
+    elif path=="/pwa-api/missions" and req.method=="POST":
+        assert data["project"]=="SHO"
+        assert data["tasks"][0]["exportName"]=="solve"
+        assert len(data["tasks"][0]["cases"])==3
+        m={"id":mission_id,"revision":0,"scope":data,"digest":digest,"status":"queued","phase":"draft","completed":0,"total":1,"createdAt":now(),"updatedAt":now(),"observedAt":now(),"startedAt":None,"approvalExpiresAt":None,"control":None,"reason":None,"receipts":[]}
+        state["missions"]=[m]
+        send(m,201)
+    elif path=="/pwa-api/missions/"+mission_id+"/command":
+        m=state["missions"][0]
+        assert data["revision"]==m["revision"]
+        action=data["action"]
+        if action=="start":
+            assert data["approval"]=={"planOnly":True,"digest":digest}
+            m.update(status="running",phase="generation",startedAt=now(),approvalExpiresAt=now()+1800000)
+            state["active"]=mission_id
+        elif action=="pause":
+            assert m["status"]=="running"
+            m.update(status="paused",phase="verified")
+            state["active"]=None
+        elif action=="resume":
+            assert m["status"]=="paused"
+            m.update(status="completed",phase="review",completed=1,receipts=[{"step":1,"target":"sh9/browser-test.mjs","qa":"PASS","cases":3,"generationMs":1200,"qaMs":20,"sourceSha256":"a"*64,"originalSha256":None}])
+            state["active"]=None
+        else:raise AssertionError(action)
+        m["revision"]+=1
+        m["updatedAt"]=now()
+        send(m)
+    elif path=="/pwa-api/logout":
+        send({"loggedOut":True})
+    else:
+        raise AssertionError(path)
+try:
+    with sync_playwright() as pw:
+        browser=pw.chromium.launch()
+        context=browser.new_context(viewport={"width":390,"height":844},is_mobile=True,has_touch=True)
+        page=context.new_page()
+        errors=[]
+        page.on("pageerror",lambda e: errors.append(str(e)))
+        context.route("**/*",route)
+        entry=origin+"/index.html#theme=rose"
+        page.goto(entry)
+        expect(page.locator("#mc-personal-open")).to_be_visible()
+        page.locator("#mc-personal-open").click()
+        page.locator("#mc-personal-url").fill(runtime)
+        page.locator("#mc-personal-save").click()
+        expect(page.locator("html")).to_have_attribute("data-mc-mode","personal")
+        expect(page.locator("body")).to_have_attribute("data-theme","rose")
+        expect(page.locator("#private-login")).to_be_visible()
+        expect(page.locator("#open-create")).to_be_disabled()
+        page.locator("#private-login button.primary").click()
+        expect(page.locator("#mc-connection")).to_contain_text("Oracle")
+        expect(page.locator("#private-login")).to_be_hidden()
+        page.locator("#open-create").click()
+        page.locator("#name").fill("Native PWA QA")
+        page.locator("#objective").fill("Standalone function")
+        page.locator("#scope").fill("Pure functions")
+        page.locator("#excluded").fill("Production")
+        task=page.locator("#milestones .card").first
+        fields=task.locator("input")
+        fields.nth(0).fill("First module")
+        fields.nth(1).fill("sh9/browser-test.mjs")
+        fields.nth(3).fill("solve")
+        task.locator("textarea").nth(0).fill("Return x+1")
+        task.locator("textarea").nth(1).fill(json.dumps([{"input":1,"throws":False,"expected":2},{"input":2,"throws":False,"expected":3},{"input":3,"throws":False,"expected":4}]))
+        page.locator("#review").click()
+        expect(page.locator("#mc-mission-name")).to_have_text("Native PWA QA")
+        expect(page.locator(".mission-card button.primary")).to_be_disabled()
+        page.locator(".mission-card input[type=checkbox]").check()
+        page.locator(".mission-card button.primary").click()
+        expect(page.locator("#mc-mission-note")).to_contain_text("FUT")
+        page.locator(".control-pause").click()
+        expect(page.locator("#mc-mission-note")).to_contain_text("SZÜNETEL")
+        page.locator(".control-resume").click()
+        expect(page.locator("#mc-progress")).to_contain_text("1/1")
+        expect(page.locator("#mc-milestones")).to_contain_text("QA PASS")
+        assert len(context.pages)==1
+        assert page.url==entry,page.url
+        assert page.locator("main").bounding_box()["width"]<=392
+        assert all(not x[1].startswith("/api/") for x in calls)
+        assert not errors,errors
+        # The UI must discard stale data and disable controls when the link is lost.
+        state["available"]=False
+        expect(page.locator("#mc-connection")).to_have_text("Kapcsolat megszakadt",timeout=15000)
+        expect(page.locator("#open-create")).to_be_disabled()
+        expect(page.locator("#mc-progress")).to_have_text("—")
+        assert len(context.pages)==1
+        assert not errors,errors
+        browser.close()
+    print("PWA_NATIVE_CONTROL=PASS (synthetic private HTTPS, actual original UI, no second window)")
+finally:
+    server.shutdown()
