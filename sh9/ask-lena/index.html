@@ -740,11 +740,12 @@ const turns=[],brief=$('brief'),draft=$('draft'),btn=$('ask');
 let edited=false;
 function medicalTarget(q,previous){
  const s=String(q||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
- const m=/\bmoni(?:ka)?\w*/.test(s),z=/\bzsolt\w*/.test(s);
+ const m=/\bmoni(?:ka)?(?:nak|val|kanak|kaval|rol|karol|tol|katol|t|kat|nal|kanal|hoz|kahoz|ert|kaert|e|ja|nak|kent|ra|ba|ban|rol|a)?\b/.test(s),z=/\bzsolt(?:nak|tal|rol|tol|ot|nal|hoz|ert|kent|ra|ban|ja|e)?\b/.test(s);
  const medical=/\b(?:medical master|kortortenet\w*|korlap\w*|betegseg\w*|lelet\w*|diagnozis\w*|korhaz\w*|zarojelentes\w*|ujraeleszt\w*|roham\w*|szivmegallas\w*|intenziv\w*|mutet\w*|kezeles\w*|hormonvizsgalat\w*|crt-d|pacemaker\w*|orvosi dokumentum\w*|laboreredmeny\w*|gyogyszer\w*|egeszsegugyi\s+(?:tortenet\w*|elozmeny\w*|dokumentacio\w*|adat\w*))\b/.test(s);
  const personal=m||z||/\b(?:sajat|nekem|en|felesegem|ferjem|velem|nala|nalam|betegsegem|leleteim|kortortenetem|gyogyszereim)\b/.test(s);
- if(m&&z&&medical)return 'ambiguous';
- if(medical&&(personal||previous||/medical master|kortortenet/.test(s)))return m?'monika':z?'zsolt':previous||(profile==='m'?'monika':'zsolt');
+ const namedHistory=(m||z)&&/mi tortent|mi volt vele|mi tortent vele|esete|tortenete|egeszsege|allapota|\b202[0-9][.\s-]/.test(s);
+ if(m&&z&&(medical||namedHistory))return 'ambiguous';
+ if(namedHistory||medical&&(personal||previous||/medical master|kortortenet|(?:vizsgalata|diagnozisa|lelete|gyogyszere|hormonvizsgalata)\b/.test(s)))return m?'monika':z?'zsolt':previous||(profile==='m'?'monika':'zsolt');
  if(previous&&!m&&!z&&/^(?:es\b|akkor\b|mikor\b|milyen\b|mennyi\b|miert\b|hogyan\b|mi tortent\b|volt\b|reszletesebben\b|bovebben\b|folytasd\b)/.test(s)&&s.length<200)return previous;
  return null;
 }
@@ -759,7 +760,7 @@ async function medicalContext(target,signal){
  if(signal.aborted)throw new DOMException('Megszakítva','AbortError');
  if(data.status!=='ok')throw Error('A privát Medical Master nem olvasható vagy hiányos. Ellenőrizd az Outlook Dropbox Vault kapcsolatát.');
  const v=data.data,a=v.audit;
- const confirmText='Medical Master · '+(target==='monika'?'MÓNIKA':'ZSOLT')+'\n\n'+a.documents+' dokumentumindex és '+a.lenaExplanations+' korábbi Léna-magyarázat, profiladatok, gyógyszerlista és időpontok kerülnek az OpenAI API-hoz ezen egyetlen kérdés feldolgozására. Forrásváltozat: '+v.sourceManifestVersion+'.\n\nAz eredeti PDF és a másik profil nem kerül át. Nincs nyilvános keresés vagy tartós AI-adatmásolat; a meglévő API-költségkeret érvényes.\n\nEngedélyezed?';
+ const confirmText='Medical Master · '+(target==='monika'?'MÓNIKA':'ZSOLT')+'\n\n'+a.documents+' dokumentumindex és '+a.lenaExplanations+' korábbi Léna-magyarázat, profiladatok, gyógyszerlista, időpontok és az adott beszélgetés kapcsolódó előzményei kerülnek az OpenAI API-hoz ezen egyetlen kérdés feldolgozására. Forrásváltozat: '+v.sourceManifestVersion+'.\n\nAz eredeti PDF és a másik profil nem kerül át. Nincs nyilvános keresés vagy tartós AI-adatmásolat; a meglévő API-költségkeret érvényes.\n\nEngedélyezed?';
  if(!window.confirm(confirmText))throw Error('A Medical Master feldolgozását nem engedélyezted.');
  if(signal.aborted||(await sessionClient.auth.getSession())?.data?.session?.user?.id!==session.user.id)throw Error('A munkamenet megváltozott.');
  return {...v,consent:true};
@@ -995,7 +996,7 @@ function rememberRecall(q,personal=false){
 }
 function setRecallOwner(session){
  const next=typeof session?.user?.id==='string'?session.user.id:'';
- if(next!==recallOwner){closeRecall();recallOwner=next;recallDismissed=true}
+ if(next!==recallOwner){if(recallOwner&&(turns.some(t=>t.medicalTarget)||activeSearch?.medicalMaster)){cancelSearch('');$('clear').click();brief.value='';}closeRecall();recallOwner=next;recallDismissed=true}
 }
 if(sessionClient){
  sessionClient.auth.getSession().then(({data})=>setRecallOwner(data?.session)).catch(()=>{});
@@ -1880,7 +1881,7 @@ async function receiveAsk(r,search,question){
   if(event.type==='ulc_done'&&ulcLiveSearch===search){
    search.ulcDone=event;ulcAddMedia(search,event.media);ulcRelatedSources(search,event.relatedSources);
    usage({ready:true,spent:event.spent,pilotRemaining:event.pilotRemaining,budgetLimit:event.budgetLimit});
-   if(search.committed)renderLilliStamp({engine:'Hybrid ULC',lilliStatus:event.lilliStatus,reviewStatus:event.reviewStatus,mediaPending:false});
+   if(search.committed)renderLilliStamp({engine:'Hybrid ULC',medicalMaster:!!search.medicalMaster,lilliStatus:event.lilliStatus,reviewStatus:event.reviewStatus,mediaPending:false});
   }
  };
  const read=async()=>{
@@ -1974,6 +1975,7 @@ form.onsubmit=async e=>{
  try{
  const intro=wantsIntroduction(q);
  const med=intro?null:medicalTarget(q,turns.at(-1)?.medicalTarget);
+ if(med){search.privateResult=true;search.medicalMaster=true;}
  const plan=intro||med?null:familyPlan(q,turns.at(-1)?.plan);
  const selectedTopic=detectTopic(q)||turns.at(-1)?.topic;
  const directTopic=detectTopic(q);
@@ -2573,7 +2575,7 @@ const familyRelay=(function(w){
    let raw;
    // Never borrow a Gmail token for Monika. A verified Outlook OAuth on this
    // browser is a prerequisite for using her new canonical native GPS source.
-   if(profile==='monika'){
+   if(profile==='monika'||health==='medical-master'){
     const t=tokenStored();
     if(!t||typeof t.account_id!=='string'||!t.account_id.startsWith('dbid:')||
        t.account_id.slice(-8)!==MONIKA_OUTLOOK_SUFFIX)
