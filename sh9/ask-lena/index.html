@@ -602,8 +602,8 @@ body.lena-key-admin #settings{order:initial;margin:0}
 
 /* Quiet Luxury Editorial Glass: light reading material, translucent controls.
    No changes to content generation, layout order or streaming. */
-body:not(.silver) #latest{--gs-paper:rgba(255,251,252,.70);--gs-edge:#d6b7c466;--gs-ink:#76465d;--reply-surface:rgba(255,251,252,.58);--reply-line:#cda8b480;background:radial-gradient(ellipse at 10% 0%,#fff8f8 0%,transparent 55%),linear-gradient(150deg,#f7e5eb,#efdae2 75%,#f8e9eb)}
-body.silver #latest{--gs-paper:rgba(253,254,255,.70);--gs-edge:#aebfd366;--gs-ink:#52667c;--reply-surface:rgba(253,254,255,.58);--reply-line:#bac4d380;background:radial-gradient(ellipse at 10% 0%,#fdfdff 0%,transparent 55%),linear-gradient(150deg,#e9edf4,#dce4ef 75%,#f1f4f9)}
+body:not(.silver) #latest{--gs-paper:rgba(255,251,252,.70);--gs-edge:#d6b7c466;--gs-ink:#76465d;--reply-surface:rgba(255,251,252,.58);--reply-line:#cda8b480;background:radial-gradient(ellipse at 10% 0%,#fff8f8c9 0%,transparent 58%),linear-gradient(150deg,#f7e5ebdf,#e9cbd8cc 75%,#f8e9ebdf)}
+body.silver #latest{--gs-paper:rgba(253,254,255,.70);--gs-edge:#aebfd366;--gs-ink:#52667c;--reply-surface:rgba(253,254,255,.58);--reply-line:#bac4d380;background:radial-gradient(ellipse at 10% 0%,#fdfdffc9 0%,transparent 58%),linear-gradient(150deg,#e9edf4df,#d2deedcc 75%,#f1f4f9df)}
 #latest #replyBody :is(section.reply-section,.reply-verdict,.reply-assist),#latest #streamPreview :is(.ulc-live-intro,section.reply-section,.reply-verdict){background:var(--gs-paper);border-color:var(--gs-edge);border-radius:14px;box-shadow:inset 0 1px 0 #ffffff9e,0 3px 12px #36202c06}
 #latest .reply-heading{align-items:flex-start;gap:10px;margin-bottom:12px}
 #latest .reply-heading .reply-signature{font-weight:650;letter-spacing:.025em}
@@ -614,9 +614,9 @@ body.silver #latest{--gs-paper:rgba(253,254,255,.70);--gs-edge:#aebfd366;--gs-in
 #latest :is(#replyBody,#streamPreview .stream-text) .photo-credit{font-size:10px;opacity:.8}
 #latest :is(#replyBody,#streamPreview .stream-text) .reply-kpi{background:color-mix(in srgb,var(--metric-bg) 76%,transparent);border-color:var(--metric-line);box-shadow:inset 0 1px 0 #ffffff9e,0 2px 7px #30243808}
 @media(max-width:700px) and (orientation:portrait){
- body.lena-full-answer{background:linear-gradient(145deg,#f9e9ee,#e8d2dc)}
- body.silver.lena-full-answer{background:linear-gradient(145deg,#f4f6fb,#d6dfeb)}
- body.lena-full-answer>#latest{border-color:var(--gs-edge);border-radius:15px 15px 0 0;box-shadow:inset 0 1px 0 #ffffffb3}
+ body.lena-full-answer{background:radial-gradient(ellipse at 80% 6%,#fff3f4 0%,transparent 55%),linear-gradient(145deg,#f7e3e9,#d4a9ba)}
+ body.silver.lena-full-answer{background:radial-gradient(ellipse at 80% 6%,#fcfdff 0%,transparent 55%),linear-gradient(145deg,#edf2f8,#b4c6de)}
+ body.lena-full-answer>#latest{border-color:var(--gs-edge);border-radius:18px 18px 0 0;backdrop-filter:blur(20px) saturate(1.08);-webkit-backdrop-filter:blur(20px) saturate(1.08);box-shadow:inset 0 1px 1px #ffffffc9,inset 1px 0 0 #ffffff40,0 4px 20px #5932460a}
  body.lena-full-answer>#persistentSearchDock{--dock-bg:rgba(248,230,237,.74);--dock-surface:rgba(255,252,253,.53);--dock-line:#c7a6b380;--dock-send:rgba(220,173,191,.48);--dock-panel:rgba(255,250,252,.32);background:var(--dock-bg);backdrop-filter:blur(16px) saturate(1.08);-webkit-backdrop-filter:blur(16px) saturate(1.08);border-top:1px solid var(--dock-line);box-shadow:inset 0 1px 0 #ffffff80}
  body.silver.lena-full-answer>#persistentSearchDock{--dock-bg:rgba(230,237,247,.74);--dock-surface:rgba(253,254,255,.53);--dock-line:#aabacf80;--dock-send:rgba(183,200,222,.48);--dock-panel:rgba(253,254,255,.32)}
  body.lena-full-answer>#persistentSearchDock :is(#answerActions button,#draft,#ask){box-shadow:inset 0 1px 0 #ffffff9e}
@@ -625,6 +625,22 @@ body.silver #latest{--gs-paper:rgba(253,254,255,.70);--gs-edge:#aebfd366;--gs-in
  body.lena-full-answer>#persistentSearchDock #ask{background:var(--dock-send);border-color:var(--dock-line)}
 }
 
+/* Editorial detail: compact captions, full credit links, restrained highlight. */
+#latest #currentQuestion{font-weight:600;letter-spacing:.01em;border-bottom-color:var(--gs-edge);padding-bottom:10px;margin-bottom:10px}
+#latest .reply-heading{padding:1px 0 2px}
+#latest :is(#replyBody,#streamPreview) .reply-photo:not(.ulc-hero){border:1px solid var(--gs-edge);border-radius:13px;background:var(--gs-paper);box-shadow:inset 0 1px 0 #ffffff9e,0 4px 14px #3924340b}
+#latest :is(#replyBody,#streamPreview) .reply-photo:not(.ulc-hero) figcaption{padding:8px 9px 9px;background:linear-gradient(145deg,#ffffff32,transparent)}
+#latest :is(#replyBody,#streamPreview) .reply-photo:not(.ulc-hero) figcaption strong{font-size:12px;line-height:1.35;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:0 0 4px}
+#latest :is(#replyBody,#streamPreview) .photo-credit{font-size:10px;line-height:1.35;color:var(--reply-accent);opacity:.88}
+#latest :is(#replyBody,#streamPreview) .photo-credit a{font-size:inherit;font-weight:400;text-decoration-thickness:1px;text-underline-offset:2px;overflow-wrap:anywhere}
+#latest :is(#replyBody,#streamPreview) .reply-kpis{gap:9px}
+#latest :is(#replyBody,#streamPreview) .reply-kpi{border-radius:12px}
+#latest #replyBody .reply-verdict{border-radius:15px}
+@media(max-width:700px) and (orientation:portrait){
+ body.lena-full-answer>#persistentSearchDock #answerActions button{height:34px;min-height:34px;font-weight:500;box-shadow:inset 0 1px 0 #ffffffa6,0 2px 6px #39243408}
+ body.lena-full-answer>#persistentSearchDock #lenaIntelligenceSelector{border-color:var(--dock-line);background:var(--dock-panel);box-shadow:inset 0 1px 0 #ffffff70}
+ body.lena-full-answer>#persistentSearchDock #draft{box-shadow:inset 0 1px 0 #ffffffb3,0 2px 8px #39243408}
+}
 /* Do not paint the empty launcher shell before authentication settles.
    Recovery and actual key setup remain visible. */
 @media(max-width:700px) and (orientation:portrait){
@@ -1254,6 +1270,7 @@ function makeReplyFigure(d,subject,host){
  const figure=replyNode('figure'),image=replyNode('img'),caption=replyNode('figcaption');
  figure.className='reply-photo';image.alt=d.label||subject;image.loading='eager';image.decoding='async';image.referrerPolicy='no-referrer';
  const title=replyNode('strong',d.label||subject),source=replyNode('a','Kép forrása · '+new URL(d.source).hostname);
+ title.title=d.label||subject;
  source.href=d.source;source.target='_blank';source.rel='noopener noreferrer';source.referrerPolicy='no-referrer';
  const credits=replyNode('span');credits.className='photo-credit';credits.append(source);caption.append(title,credits);
  if(d.author)credits.append(document.createTextNode(' · '+d.author));
