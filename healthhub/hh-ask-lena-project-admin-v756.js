@@ -4,6 +4,7 @@
 (function(w,d){
 'use strict';
 const ID='hhAskLenaProjectAdminV756',INPUT='hhAskLenaAdminProjectUrl756';
+const lenaAdminBase=new URL('../sh9/ask-lena/?admin=1',d.currentScript?.src||w.location.href);
 const project=()=>w.HH_CHATGPT_PROJECT_SHORTCUT_V712;
 let styled=false;
 function make(tag,cls,text){
@@ -29,6 +30,7 @@ function style(){
  #${ID} .hhLenaAdminButtons756{display:flex;flex-wrap:wrap;gap:8px}
  #${ID} button[data-act="clear"]{background:#172f49!important;border-color:#749cb6}
  #${ID} .hhLenaAdminStatus756{color:#a9e9ff!important;font-weight:650!important}
+ #${ID} .hhLenaAdminKey756{display:block;padding:12px;border:1px solid #84bbee;border-radius:11px;background:#205b89;color:#fff!important;text-decoration:none;text-align:center;font:700 12px Inter,'Segoe UI',sans-serif}
  #${ID} button:focus-visible,#${ID} input:focus-visible{outline:3px solid #b6e8ff;outline-offset:2px}
  `;
  d.head.appendChild(e);
@@ -60,7 +62,10 @@ function ensure(){
   catch(err){status.textContent='A cím törlése nem sikerült.';}
  });
  controls.append(save,clear);
- box.append(h,info,label,inp,controls,status,note);root.appendChild(box);
+ const keySettings=make('a','hhLenaAdminKey756','Ask Léna 2 · API-kulcs kezelése');
+ const syncKeyProfile=()=>{const u=new URL(lenaAdminBase);let p;try{p=w.localStorage.getItem('hh-profile')}catch{};u.hash=p==='m'?'m':'z';keySettings.href=u.href;};
+ syncKeyProfile();keySettings.addEventListener('click',syncKeyProfile);
+ box.append(h,info,label,inp,controls,status,note,keySettings);root.appendChild(box);
  if(new URLSearchParams(w.location.search).get('sh9cfg')==='asklena'){
   try{const u=new URL(w.location.href);u.searchParams.delete('sh9cfg');w.history.replaceState(w.history.state,'',u.toString());}catch(e){}
   w.setTimeout(function(){if(box.isConnected){box.scrollIntoView({behavior:'smooth',block:'center'});inp.focus({preventScroll:true});}},300);
