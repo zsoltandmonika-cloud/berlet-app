@@ -86,11 +86,11 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
     assert.equal(await page.locator('#missionControlPreview').isVisible(),false,'no phantom button while drawer closed');
     await page.locator('#idleDrawerHandle').click();
     await page.locator('#idleDrawer').waitFor({state:'visible'});
-    const launcher=await page.locator('#idleDrawerContent').evaluate(n=>({children:[...n.children].map(c=>c.id),buttons:[...n.querySelectorAll('#lenaMediaGroup>button')].map(b=>({label:b.textContent.trim(),width:b.getBoundingClientRect().width,height:b.getBoundingClientRect().height})),blur:getComputedStyle(n.parentElement).backdropFilter,go:n.querySelector('#go').getBoundingClientRect().height,mission:n.querySelector('#missionControlPreview').getBoundingClientRect().height}));
+    const launcher=await page.locator('#idleDrawerContent').evaluate(n=>({children:[...n.children].map(c=>c.id),buttons:[...n.querySelectorAll('#lenaMediaGroup>button')].map(b=>({label:b.textContent.trim(),width:b.getBoundingClientRect().width,height:b.getBoundingClientRect().height})),blur:getComputedStyle(n.parentElement).backdropFilter,group:n.querySelector('#lenaMediaGroup').getBoundingClientRect().height,go:n.querySelector('#go').getBoundingClientRect().height,mission:n.querySelector('#missionControlPreview').getBoundingClientRect().height}));
     assert.deepEqual(launcher.children,['lenaMediaGroup','go','missionControlPreview'],'clean three-row launcher');
     assert.deepEqual(launcher.buttons.map(b=>b.label),['Intro','Teaser','Léna 2 Intro AIO']);
-    assert.ok(launcher.buttons.every(b=>b.width>=90&&b.height>=60&&Math.abs(b.width-launcher.buttons[0].width)<2),'equal accessible video segments');
-    assert.match(launcher.blur,/blur/);assert.equal(launcher.go,launcher.mission,'matching shortcut heights');
+    assert.ok(launcher.buttons.every(b=>b.width>=90&&b.height>=40&&b.height<=44&&Math.abs(b.width-launcher.buttons[0].width)<2),'equal accessible video segments');
+    assert.match(launcher.blur,/blur/);assert.equal(launcher.go,launcher.mission,'matching shortcut heights');assert.equal(launcher.group,launcher.go,'all three launcher rows have equal heights');assert.equal(launcher.group,44,'compact 44px tiles');
     await page.locator('#idleDrawerClose').click();await page.locator('#idleDrawer').waitFor({state:'hidden'});
     assert.equal(await page.locator('#missionControlPreview').isVisible(),false,'Mission Control disappears with drawer');
    }
