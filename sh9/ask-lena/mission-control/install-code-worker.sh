@@ -8,7 +8,7 @@ test "$(codex --version)" = "codex-cli 0.179.0"
 systemctl is-active --quiet sho-native-gateway-v2
 systemctl is-active --quiet sho-mc-worker-v1
 sudo test -f /etc/credstore.encrypted/sho-siwc-key
-node --test code-task-worker.test.mjs
+node --test code-task-worker.test.mjs owner-console.test.mjs
 if ! test -x /usr/bin/bwrap; then
  echo "CODE_WORKER_INSTALL=HOLD BUBBLEWRAP_MISSING"; exit 2
 fi
