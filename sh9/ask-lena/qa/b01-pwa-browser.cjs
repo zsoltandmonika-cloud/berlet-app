@@ -2,14 +2,14 @@
 // The browser route denies all unexpected network calls. No real credentials or paid AI.
 const {chromium}=require('playwright-core');
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
-const variants=['cognitive-max.html','hybrid-v15-test.html'];
+const variants=['cognitive-max.html','hybrid-v15-test.html','index.html'];
 const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jf2kAAAAASUVORK5CYII=','base64');
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROME_PATH,headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
  const results=[];
  try{
  for(const variant of variants)for(const view of [{name:'desktop',width:1440,height:900,profile:'z'},{name:'mobile',width:412,height:892,profile:'m'}]){
-  const pilot=variant==='hybrid-v15-test.html',html=fs.readFileSync(path.join(__dirname,'../'+variant),'utf8'),base='https://zsoltandmonika-cloud.github.io/berlet-app/sh9/ask-lena/'+variant;
+  const pilot=variant==='hybrid-v15-test.html',ulc=variant==='index.html',html=fs.readFileSync(path.join(__dirname,'../'+variant),'utf8'),base='https://zsoltandmonika-cloud.github.io/berlet-app/sh9/ask-lena/'+variant;
   const context=await browser.newContext({viewport:{width:view.width,height:view.height},isMobile:view.name==='mobile',hasTouch:view.name==='mobile',serviceWorkers:'block'});
   const page=await context.newPage(),errors=[],consoleErrors=[];
   page.on('pageerror',e=>errors.push(e.message));
@@ -43,7 +43,7 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
     if(data.action==='qa_report'){window.__qa.reports.push(data);return Response.json({ok:true});}
     if(data.action!=='ask')return Response.json({error:'Unexpected fixture request'},{status:400});
     window.__qa.asks++;
-    const progressive=data.mediaStream==='progressive-v1';if(progressive)window.__qa.negotiated++;
+    const ulc=location.pathname.endsWith('/index.html'),progressive=data.mediaStream==='progressive-v1';if(progressive)window.__qa.negotiated++;
     const enc=new TextEncoder(),signal=options.signal;
     let timer,closed=false;
     const frame=e=>enc.encode('data: '+JSON.stringify(e)+'\n\n');
@@ -51,6 +51,15 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
      function send(e){if(!closed)c.enqueue(frame(e));}
      function cancel(){if(closed)return;closed=true;clearTimeout(timer);window.__qa.cancelled++;try{c.error(new DOMException('Aborted','AbortError'));}catch{}}
      signal?.addEventListener('abort',cancel,{once:true});
+     if(ulc){
+      const privateMode=data.question.includes('QA személyes');
+      send({type:'progress',phase:'start',dual:true});
+      send({type:'media',media:[image,image,{...image,image:'https://127.0.0.1/unsafe.png'}]});
+      timer=setTimeout(()=>{if(closed)return;send({type:'preview',text:'## QA címsor\n\n**Fontos adat**\n\nSzövegkontraszt teszt.\n\n'+String.fromCharCode(96).repeat(3)+'kpi\n'+JSON.stringify({items:[{label:'A',value:'10'},{label:'B',value:'20'}]})+'\n'+String.fromCharCode(96).repeat(3)});},350);
+      window.__qa.releaseFinal=()=>{if(closed)return;send({type:'final',data:{ready:true,spent:0,pilotRemaining:100000000,answer:'## QA végleges válasz\n\nSzövegkontraszt teszt.',engine:'Hybrid ULC',topic:'luxury',media:[image],mediaPending:true,privateMode}})};
+      window.__qa.releaseLate=()=>{if(closed)return;window.__qa.lateSent++;send({type:'media',media:[image,{...image,image:'https://example.com/late.png',label:'QA késői kép'}]});send({type:'ulc_done',lilliStatus:'researched',reviewStatus:'reviewed',spent:0,pilotRemaining:100000000,media:[image],relatedSources:[]});closed=true;clearTimeout(timer);c.close()};
+      return;
+     }
      send({type:'trace',id:'105e1df4',phase:'evidence_ready',ms:10,count:1});
      send({type:'evidence',rows:[fixture,fixture,{url:'javascript:alert(1)',title:'unsafe'}]});
      send({type:'media',media:[image]});
@@ -64,6 +73,34 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
   try{await page.locator('#draft').waitFor({state:'visible',timeout:5000});}catch(e){
    const state=await page.evaluate(()=>({body:document.body.className,recovery:document.getElementById('recovery')?.hidden,state:document.getElementById('state')?.textContent,config:!!window.HH_CENTRAL_VAULT,client:!!window.supabase,qa:window.__qa,ancestors:(()=>{const a=[];for(let n=document.getElementById('draft');n;n=n.parentElement)a.push({tag:n.tagName,id:n.id,hidden:n.hidden,display:getComputedStyle(n).display,visibility:getComputedStyle(n).visibility});return a})()}));
    console.error(JSON.stringify({view:view.name,state,errors,consoleErrors:consoleErrors.slice(0,20)},null,2));throw e;
+  }
+  if(ulc){
+   await page.locator('#draft').fill('QA tesztkérdés');await page.locator('#ask').click({timeout:10000});
+   const early=page.locator('#streamPreview .ulc-media-grid img');
+   await early.first().waitFor({state:'visible',timeout:5000});
+   assert.equal(await early.count(),1,'early safe deduplicated image');
+   assert.equal(await page.evaluate(()=>document.querySelector('#streamPreview .ulc-media-grid').compareDocumentPosition(document.querySelector('#streamPreview .stream-text'))&Node.DOCUMENT_POSITION_FOLLOWING),4,'gallery precedes text');
+   await page.evaluate(()=>window.__qa.earlyImage=document.querySelector('#streamPreview img'));
+   await page.locator('#streamPreview .stream-text h3').waitFor({state:'visible',timeout:5000});
+   assert.equal(await page.locator('#streamPreview .reply-kpi').count(),2,'streaming KPI cards');
+   const color=await page.locator('#streamPreview .stream-text p').last().evaluate(n=>getComputedStyle(n).color);
+   assert.equal(color,view.profile==='m'?'rgb(56, 38, 46)':'rgb(37, 45, 59)','readable text contrast');
+   await page.evaluate(()=>window.__qa.releaseFinal());
+   await page.locator('#replyBody').getByText('QA végleges válasz',{exact:true}).waitFor({state:'visible',timeout:5000});
+   assert.equal(await page.evaluate(()=>window.__qa.earlyImage===document.querySelector('#replyBody .ulc-media-grid img')),true,'preserve image DOM across final commit');
+   assert.equal(await page.locator('#replyBody .ulc-media-grid img').count(),1);
+   await page.evaluate(()=>window.__qa.releaseLate());
+   await page.locator('#replyBody img[src="https://example.com/late.png"]').waitFor({state:'visible',timeout:5000});
+   await page.waitForFunction(()=>document.getElementById('lilliStamp').textContent.includes('Astra elemzés'));
+   assert.equal(await page.locator('#replyBody .ulc-media-grid img').count(),2);
+   assert.equal(await page.evaluate(()=>window.__qa.imageCalls),0,'no duplicate image requests');
+   assert.equal(await page.evaluate(()=>window.__qa.commonsCalls),0,'no Commons calls');
+   await page.locator('#draft').fill('Képteszt: Kazincbarcika');await page.locator('#ask').click();
+   await page.locator('#replyBody').getByText(/IMAGE ONLY · HTTP/).waitFor({state:'visible',timeout:5000});
+   assert.equal(await page.evaluate(()=>window.__qa.asks),1,'diagnostic must not call AI');
+   assert.equal(await page.evaluate(()=>window.__qa.imageCalls),1);
+   assert.deepEqual(errors,[],'uncaught ULC page errors');
+   results.push({variant,view:view.name,visualFirst:true,richPreview:true,preservedGallery:true,lateMedia:true,lilli:true,imageOnly:true,paidCalls:0});await context.close();continue;
   }
   await page.locator('#draft').fill('QA tesztkérdés');
   await page.locator('#ask').click({timeout:10000});
