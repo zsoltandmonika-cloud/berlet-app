@@ -1,0 +1,19 @@
+name: SHO project transaction candidate QA
+on:
+  push:
+    branches:
+      - poc/sho-mc-project-transaction-20261221
+    paths:
+      - 'sh9/ask-lena/mission-control/project-*.mjs'
+      - '.github/workflows/sho-project-transaction-qa.yml'
+permissions:
+  contents: read
+jobs:
+  project-transaction:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: node --test sh9/ask-lena/mission-control/project-transaction.test.mjs
