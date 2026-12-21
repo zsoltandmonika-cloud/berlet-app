@@ -34,11 +34,11 @@ login.append(loginTitle,loginNote,loginKey,loginBtn);document.querySelector('mai
 function showLogin(){login.hidden=false;for(const n of document.querySelectorAll('main > section:not(#private-login)'))n.hidden=true;for(const n of document.querySelectorAll('.global-nav button'))n.disabled=true}
 async function signIn(ticket){
  if(!ticket)return;
- try{await api('/api/login',{ticket});loginKey.value='';authenticated=true;login.hidden=true;for(const n of document.querySelectorAll('.global-nav button'))n.disabled=false;showView('home');await refresh();msg('')}
+ try{await api('/api/login',{ticket});loginKey.value='';authenticated=true;login.hidden=true;for(const n of document.querySelectorAll('.global-nav button'))n.disabled=false;showView('home');await refresh();if(authenticated)msg('')}
  catch(e){msg(e.message)}
 }
 const selector=el('select');selector.setAttribute('aria-label','Küldetés');
-selector.addEventListener('change',()=>{selected=selector.value;render()});
+selector.addEventListener('change',()=>{selected=selector.value;approve.checked=false;render()});
 const chooser=el('div',undefined,'fields');chooser.append(el('label','Küldetés / Mission'),selector);
 const approve=el('input');approve.type='checkbox';approve.style.cssText='width:18px;min-height:18px';
 const approveText=el('span','Ellenőriztem a küldetés teljes hatókörét és a teszteket; nincs fizetős kreditfelhasználás.');
@@ -90,14 +90,13 @@ function render(){
  const steps=m?m.scope.tasks.map((t,i)=>{const row=el('div',undefined,'receipt');row.append(el('strong','M'+(i+1)+' · '+t.name+' · '+(i<done?'QA PASS':i===done&&m.status==='running'?tr('Folyamatban','Running'):tr('Várakozik','Waiting'))),el('p',t.target));return row}):[];
  listInto('mc-milestones',steps.length?steps:[el('p','—','empty-note')]);
  listInto('mc-status-blockers',[el('p',m?.reason??'—')]);
- const receipts=m?m.receipts.map(r=>receiptNode(m,r)):[];
  for(const target of ['mc-events','mc-timeline','mc-status-tests','mc-status-log'])listInto(target,m?m.receipts.map(r=>receiptNode(m,r)):[el('p','—','empty-note')]);
  listInto('mc-status-list',missions.map(j=>{const b=button(j.scope.name+' · '+status(j)+' · '+j.completed+'/'+j.total,()=>{selected=j.id;approve.checked=false;showView('home');render()},'entry');return b}));
  listInto('mc-history-events',missions.filter(j=>['completed','blocked','stopped'].includes(j.status)).map(j=>button(j.scope.name+' · '+status(j),()=>{selected=j.id;approve.checked=false;showView('home');render()},'entry')));
  listInto('mc-project-list',[...new Set(missions.map(j=>j.scope.project))].map(p=>el('p',p,'card')));
  controls();
 }
-async function refresh(){if(!authenticated||busy||loading)return;loading=true;controls();try{const d=await api('/api/missions');missions=d.missions;active=d.active;render()}catch(e){msg(e.message);set('mc-connection',tr('Kapcsolat megszakadt','Disconnected'));missions=[];active=null;render()}finally{loading=false;controls()}}
+async function refresh(){if(!authenticated||busy||loading)return;loading=true;controls();try{const d=await api('/api/missions');missions=d.missions;active=d.active;render()}catch(e){msg(e.message);missions=[];active=null;render();set('mc-connection',tr('Kapcsolat megszakadt','Disconnected'));set('mc-timer-connection','—')}finally{loading=false;controls()}}
 async function command(action){
  if(busy||loading||!current())return;const m=current();if(action==='start'&&!approve.checked)return;
  busy=true;controls();try{await api('/api/missions/'+m.id+'/command',{action,revision:m.revision,...(action==='start'?{approval:{planOnly:true,digest:m.digest}}:{})});approve.checked=false;msg('')}catch(e){msg(e.message)}finally{busy=false;await refresh()}
@@ -137,7 +136,7 @@ $('return-draft')?.addEventListener('click',()=>showView('draft'));
 const back=document.querySelector('.global-nav a');if(back)back.href='/';
 for(const id of ['registry-add','registry-save','mc-chat-save','mc-chat-clear'])if($(id))$(id).disabled=true;
 const settings=$('settingsview-view');const privateSettings=el('section',undefined,'card fields');const themeSelect=el('select');for(const [v,t] of [['silver','Silver / Platinum'],['rose','Rosegold']]){const o=el('option',t);o.value=v;themeSelect.append(o)}themeSelect.addEventListener('change',()=>{theme=themeSelect.value;document.body.dataset.theme=theme});privateSettings.append(el('h2','Személyes runtime'),themeSelect,button('Kijelentkezés / Sign out',async()=>{try{await api('/api/logout',{});authenticated=false;showLogin();missions=[];active=null}catch(e){msg(e.message)}}));settings.prepend(privateSettings);
-function language(next){lang=next==='en'?'en':'hu';document.documentElement.lang=lang;applyLanguage(document,lang);$('review').textContent=tr('Küldetés mentése ellenőrzésre','Save mission for approval');approveText.textContent=tr('Ellenőriztem a teljes hatókört és a független teszteket; nincs fizetős kreditfelhasználás.','I reviewed the scope and independent tests; no paid credit spending.');start.textContent=tr('Hatókör lezárása és indítás','Approve scope and start');for(const n of document.querySelectorAll('[data-i18n="alpha"]'))n.textContent='PERSONAL RUNTIME · Oracle';set('engine-status','Codex · owner-local');render()}
+function language(next){lang=next==='en'?'en':'hu';document.documentElement.lang=lang;applyLanguage(document,lang);$('review').textContent=tr('Küldetés mentése ellenőrzésre','Save mission for approval');for(const [key,hu,en] of [['intro','Személyes Oracle runtime · szerveroldali mentés','Personal Oracle runtime · server-side persistence'],['disconnected','Codex · privát motor','Codex · private engine'],['govHelp','Pontos jóváhagyott scope, mérföldkövenként önálló QA. Nincs automatikus élesítés.','Exact approved scope, independent QA per milestone. No automatic deployment.'],['previewHelp','A küldetés mentése után a szerveren rögzített hatókör ellenőrizhető.','After saving, review the scope stored on your server.'],['milestoneHelp','Minden mérföldkő egy külön forrásjelölt és 3–24 független teszt.','Each milestone produces a separate source candidate and 3–24 independent tests.'],['registryNote','A projektnevek a mentett küldetésekből származnak. A szolgáltatói írási jogosultság nem aktív.','Projects come from saved missions. Provider write permissions are not active.']])for(const n of document.querySelectorAll('[data-i18n="'+key+'"]'))n.textContent=tr(hu,en);approveText.textContent=tr('Ellenőriztem a teljes hatókört és a független teszteket; nincs fizetős kreditfelhasználás.','I reviewed the scope and independent tests; no paid credit spending.');start.textContent=tr('Hatókör lezárása és indítás','Approve scope and start');for(const n of document.querySelectorAll('[data-i18n="alpha"]'))n.textContent='PERSONAL RUNTIME · Oracle';set('engine-status','Codex · owner-local');render()}
 $('language').addEventListener('change',()=>language($('language').value));document.body.dataset.theme=theme;language('hu');
 showLogin();
 const ticket=location.hash.startsWith('#ticket=')?location.hash.slice(8):null;

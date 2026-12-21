@@ -9,7 +9,7 @@ systemctl is-active --quiet sho-native-gateway-v2
 systemctl is-active --quiet sho-mc-code-v1
 sudo test -f /etc/credstore.encrypted/sho-siwc-key
 node --check personal-runtime-ui.mjs
-node --test dynamic-missions.test.mjs personal-mission-server.test.mjs
+node --test dynamic-missions.test.mjs personal-mission-server.test.mjs personal-runtime-link.test.mjs
 sudo systemd-run --wait --pipe --collect -p User=ubuntu -p Group=ubuntu -p NoNewPrivileges=yes -p PrivateTmp=yes -p ProtectSystem=full -p ProtectKernelTunables=yes -p ProtectKernelModules=yes -p ProtectControlGroups=yes -p RestrictSUIDSGID=yes -p MemoryMax=512M -p TasksMax=128 -p UMask=0077 --setenv=HOME=/home/ubuntu "$HOME/.local/node/bin/node" "$PWD/personal-mission-server.mjs" --sandbox-check
 if sudo test -e /etc/systemd/system/sho-mc-dynamic-v1.service; then echo "DYNAMIC_INSTALL=HOLD EXISTING_SERVICE"; exit 1; fi
 root="$HOME/.local/share/sho-mc-dynamic-v1"
