@@ -23,6 +23,9 @@
   d.documentElement.setAttribute('data-sh9-golden-profile',readProfile());
  }
  function askUrl(node){
+  // Public research launcher only; never transmit profile, question, tokens or history.
+  const pathname=w.location?.pathname||'';
+  if(pathname==='/berlet-app/sh9'||pathname.startsWith('/berlet-app/sh9/'))return 'https://chatgpt.com/plugins/plugins_6b28184e07cc8191acec65e6d0065c62';
   const owner=node?.closest?.('nav')?.dataset?.profile;
   return ASK_FALLBACK+'#'+(['m','z'].includes(owner)?owner:readProfile());
  }
