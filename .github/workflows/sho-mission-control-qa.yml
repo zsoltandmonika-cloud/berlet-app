@@ -7,6 +7,7 @@ on:
       - fix/sho-mc-private-mobile-launch-20261221
       - fix/sho-mc-native-control-20261221
       - fix/sho-mc-reconnect-20261221
+      - fix/sho-mc-project-visibility-20261221
     paths:
       - 'sh9/ask-lena/mission-control/**'
       - 'sh9/ask-lena/index.html'
@@ -39,6 +40,7 @@ jobs:
           python3 qa/browser_check.py
           python3 qa/native_navigation_check.py
           python3 qa/pwa_native_control_check.py
+          python3 qa/project_inbox_check.py
 
   postgres:
     if: github.repository == 'zsoltandmonika-cloud/berlet-app' && github.event.repository.private == false
