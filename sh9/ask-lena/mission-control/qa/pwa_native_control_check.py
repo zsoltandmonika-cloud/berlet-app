@@ -148,7 +148,7 @@ try:
         expect(page.locator("#mc-connection")).to_contain_text("Oracle",timeout=20000)
         expect(page.locator("#mc-progress")).to_contain_text("1/1")
         state["expire"]=True
-        page.wait_for_function("document.querySelector('#mc-connection').textContent.includes('megszakadt')",timeout=12000)
+        expect(page.locator("#mc-connection")).to_have_text("Kapcsolat megszakadt",timeout=12000)
         expect(page.locator("#mc-connection")).to_contain_text("Oracle",timeout=20000)
         assert count()==before
         # A normal navigation/reload restores the opted-in session automatically.
