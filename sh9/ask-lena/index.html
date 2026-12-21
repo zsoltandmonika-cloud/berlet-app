@@ -1478,7 +1478,7 @@ function ulcRelatedSources(search,rows){
 function ulcAddMedia(search,rows){
  if(ulcLiveSearch!==search||search.controller.signal.aborted)return;
  search.ulcMedia??=new Map();
- for(const raw of Array.isArray(rows)?rows:[]){const d=normalizeMedia(raw);if(d&&!search.ulcMedia.has(d.image)&&search.ulcMedia.size<12)search.ulcMedia.set(d.image,d)}
+ for(const raw of Array.isArray(rows)?rows:[]){const d=normalizeMedia(raw);if(d&&!search.ulcMedia.has(d.image))search.ulcMedia.set(d.image,d)}
  if(!search.ulcMedia.size)return;
  if(search.committed){
   const host=$('replyBody');if(search.privateResult)return;
