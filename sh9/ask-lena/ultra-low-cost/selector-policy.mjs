@@ -23,7 +23,7 @@ export function selectMode(mode,question,route={}){
   // Old route.complex is also true for almost all substantive questions.
   // Never use it by itself as a reason to spend on a stronger model.
   if(/\b(?:architektura|architecture|optimalizalas|biztonsagi audit|hibakereses|debug|rendszerterv|strategiai elemzes|komplex it)\b/.test(q))mode='pro';
-  else if(route.product||route.deepResearch||/\b(?:hasonlitsd|hasonlitas|osszehasonlitas|elemezd|elemzes|reszletes|kockazat|strategia|tervezd)\b/.test(q)||q.length>400)mode='balanced';
+  else if(route.overview||route.product||route.deepResearch||/\b(?:hasonlitsd|hasonlitas|osszehasonlitas|elemezd|elemzes|reszletes|kockazat|strategia|tervezd)\b/.test(q)||q.length>400)mode='balanced';
   else mode='eco';
  }
  return Object.freeze({mode,model:MODELS[mode],maxOutput:mode==='eco'&&!route.overview&&!route.deepResearch?1200:LIMITS[mode],effort:mode==='eco'?'low':mode==='max'?'medium':'low'});
