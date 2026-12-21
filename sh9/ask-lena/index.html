@@ -738,7 +738,34 @@ try{
 $('go').href=target;
 const turns=[],brief=$('brief'),draft=$('draft'),btn=$('ask');
 let edited=false;
+function medicalTarget(q,previous){
+ const s=String(q||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ const m=/\bmoni(?:ka)?\w*/.test(s),z=/\bzsolt\w*/.test(s);
+ const medical=/\b(?:medical master|kortortenet\w*|korlap\w*|betegseg\w*|lelet\w*|diagnozis\w*|korhaz\w*|zarojelentes\w*|ujraeleszt\w*|roham\w*|szivmegallas\w*|intenziv\w*|mutet\w*|kezeles\w*|hormonvizsgalat\w*|crt-d|pacemaker\w*|orvosi dokumentum\w*|laboreredmeny\w*|gyogyszer\w*|egeszsegugyi\s+(?:tortenet\w*|elozmeny\w*|dokumentacio\w*|adat\w*))\b/.test(s);
+ const personal=m||z||/\b(?:sajat|nekem|en|felesegem|ferjem|velem|nala|nalam|betegsegem|leleteim|kortortenetem|gyogyszereim)\b/.test(s);
+ if(m&&z&&medical)return 'ambiguous';
+ if(medical&&(personal||previous||/medical master|kortortenet/.test(s)))return m?'monika':z?'zsolt':previous||(profile==='m'?'monika':'zsolt');
+ if(previous&&!m&&!z&&/^(?:es\b|akkor\b|mikor\b|milyen\b|mennyi\b|miert\b|hogyan\b|mi tortent\b|volt\b|reszletesebben\b|bovebben\b|folytasd\b)/.test(s)&&s.length<200)return previous;
+ return null;
+}
+async function medicalContext(target,signal){
+ if(target==='ambiguous')throw Error('Egy Medical Master kérdéshez válaszd ki Mónikát vagy Zsoltot.');
+ if(signal.aborted)throw new DOMException('Megszakítva','AbortError');
+ const session=(await sessionClient?.auth.getSession())?.data?.session;
+ if(!session?.user?.id)throw Error('Jelentkezz be a Family Guardba.');
+ const grants=(await familyRows('profile_access','profile_key')).map(x=>x.profile_key);
+ if(!grants.includes(target))throw Error('Ehhez az egészségügyi profilhoz nincs igazolt hozzáférés.');
+ const data=await familyRelay.read(target,'medical-master');
+ if(signal.aborted)throw new DOMException('Megszakítva','AbortError');
+ if(data.status!=='ok')throw Error('A privát Medical Master nem olvasható vagy hiányos. Ellenőrizd az Outlook Dropbox Vault kapcsolatát.');
+ const v=data.data,a=v.audit;
+ const confirmText='Medical Master · '+(target==='monika'?'MÓNIKA':'ZSOLT')+'\n\n'+a.documents+' dokumentumindex és '+a.lenaExplanations+' korábbi Léna-magyarázat, profiladatok, gyógyszerlista és időpontok kerülnek az OpenAI API-hoz ezen egyetlen kérdés feldolgozására. Forrásváltozat: '+v.sourceManifestVersion+'.\n\nAz eredeti PDF és a másik profil nem kerül át. Nincs nyilvános keresés vagy tartós AI-adatmásolat; a meglévő API-költségkeret érvényes.\n\nEngedélyezed?';
+ if(!window.confirm(confirmText))throw Error('A Medical Master feldolgozását nem engedélyezted.');
+ if(signal.aborted||(await sessionClient.auth.getSession())?.data?.session?.user?.id!==session.user.id)throw Error('A munkamenet megváltozott.');
+ return {...v,consent:true};
+}
 function refresh(){
+ if(turns.some(t=>t.medicalTarget)||medicalTarget(draft.value,null)){brief.value='';return}
  if(edited)return;
  const recent=turns.filter(t=>!t.plan).slice(-2);
  if(turns.at(-1)?.plan||familyPlan(draft.value,turns.at(-1)?.plan)){brief.value='';return}
@@ -1542,6 +1569,7 @@ function renderGoogleUsage(data){
 
 function renderLilliStamp(d){
  const stamp=$('lilliStamp');
+ if(d?.medicalMaster){stamp.textContent='Medical Master · privát forrás';stamp.hidden=false;stamp.classList.remove('work-warning');return;}
  if(d?.engine==='Hybrid ULC'){
   const state=d.mediaPending?'Lilli · képek / kutatás folyamatban':d.reviewStatus==='reviewed'?'✓ Lilli · Astra elemzés':d.reviewStatus==='budget_limited'?'Lilli · Astra költségkeret':d.reviewStatus==='unavailable'||d.reviewStatus==='partial'?'Lilli · Astra ellenőrzés hiányos':d.lilliStatus==='cache'?'Lilli · mentett találatok':d.lilliStatus==='researched'?'✓ Lilli · kutatás és szerkesztési vázlat':d.lilliStatus==='unavailable'?'Lilli · nem elérhető':d.lilliStatus==='no_sources'?'Lilli · nincs igazolt találat':'';
   stamp.textContent=state;stamp.hidden=!state;stamp.classList.toggle('work-warning',['unavailable','no_sources'].includes(d.lilliStatus)||['budget_limited','unavailable','partial'].includes(d.reviewStatus));return;
@@ -1945,15 +1973,18 @@ form.onsubmit=async e=>{
  window.speechSynthesis?.cancel();
  try{
  const intro=wantsIntroduction(q);
- const plan=intro?null:familyPlan(q,turns.at(-1)?.plan);
+ const med=intro?null:medicalTarget(q,turns.at(-1)?.medicalTarget);
+ const plan=intro||med?null:familyPlan(q,turns.at(-1)?.plan);
  const selectedTopic=detectTopic(q)||turns.at(-1)?.topic;
  const directTopic=detectTopic(q);
  let d;
  if(intro)d={answer:introParts.join('\n\n'),topic:'luxury'};
  else if(plan){msg('Személyes adatok lekérése…');d=await familyAnswer(plan)}
  else{
+ const medicalMaster=med?(msg('Privát Medical Master beolvasása…'),await medicalContext(med,search.controller.signal)):null;
+ if(activeSearch!==search||search.controller.signal.aborted)return;
  msg('Léna elemzi a kérdésedet…');
- const r=await request('/ask',{signal:search.controller.signal,method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({stream:true,question:q+'\n\n[Asszisztensi válaszadási irányelvek]\n'+expertInstruction(selectedTopic),assistant:/^\s*lilli\s*[:,]/i.test(q)?'lilli':'lena',history:turns.filter(t=>!t.plan&&!t.intro).map(t=>[t.question,t.answer])})});
+ const r=await request('/ask',{signal:search.controller.signal,method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({stream:true,question:q+'\n\n[Asszisztensi válaszadási irányelvek]\n'+expertInstruction(selectedTopic),assistant:/^\s*lilli\s*[:,]/i.test(q)?'lilli':'lena',history:turns.filter(t=>!t.plan&&!t.intro&&(med?t.medicalTarget===med:!t.medicalTarget&&!t.privateMode)).map(t=>[t.question,t.answer]),...(medicalMaster?{medicalMaster}:{})})});
  d=await receiveAsk(r,search,q);
  if(activeSearch!==search)return;
  if(typeof d.ready==='boolean'||d.login)status(d);else if(d.answer)usage(d);
@@ -1963,10 +1994,10 @@ form.onsubmit=async e=>{
  endStreamPreview(search,true);
  if(turns.length){const p=document.createElement('p');p.textContent='Léna · '+replySpeechText(turns.at(-1).answer);log.append(p)}
  const p=document.createElement('p');p.className='question';p.textContent=q;log.append(p);log.scrollTop=log.scrollHeight;
- const responseTopic=(intro||plan)?d.topic:(d.engine==='Cognitive MAX'?d.topic:(directTopic||(['accounting','justice'].includes(selectedTopic)?selectedTopic:d.topic)))||'luxury';
- if(!intro&&typeof d.answer==='string'&&d.answer.trim())rememberRecall(q,!!plan);
- turns.push({intro,plan,question:q,answer:d.answer,topic:responseTopic});show(responseTopic);
- $('currentQuestion').textContent=q;$('latest').hidden=$('clear').hidden=false;const host=$('replyBody');host.classList.toggle('intro-response',!!intro);if(intro){cancelReplyPhoto();renderIntroduction(host)}else {renderRichReply(host,d.engine==='Hybrid ULC'?cleanReplyText(d.answer,true).replace(/^\s*\[\[photo(?:-search)?:[^\]\r\n]+\]\]\s*$/gm,''):cleanReplyText(d.answer,true),plan||d.privateMode?'':q,responseTopic,d.engine==='Hybrid ULC'?[]:d.media);sectionedReply(host,d.productOffers,d.productSubject)}if(d.engine==='Hybrid ULC'){search.privateResult=!!d.privateMode;search.mediaShown=new Set();search.committed=true;ulcAddMedia(search,d.media);ulcRelatedSources(search,d.relatedSources);if(search.ulcDone){d.lilliStatus=search.ulcDone.lilliStatus;d.reviewStatus=search.ulcDone.reviewStatus||d.reviewStatus;d.mediaPending=false;usage({ready:true,spent:search.ulcDone.spent,pilotRemaining:search.ulcDone.pilotRemaining,budgetLimit:search.ulcDone.budgetLimit})}}renderLilliStamp(d);renderGoogleUsage(d.googleResearch);if(intro)$('answerSources').hidden=true;$('latest').scrollTop=0;
+ const responseTopic=med?'medical':(intro||plan)?d.topic:(d.engine==='Cognitive MAX'?d.topic:(directTopic||(['accounting','justice'].includes(selectedTopic)?selectedTopic:d.topic)))||'luxury';
+ if(!intro&&typeof d.answer==='string'&&d.answer.trim())rememberRecall(q,!!plan||!!med||!!d.privateMode);
+ turns.push({intro,plan,medicalTarget:med,privateMode:!!d.privateMode||!!med,question:q,answer:d.answer,topic:responseTopic});show(responseTopic);
+ $('currentQuestion').textContent=q;$('latest').hidden=$('clear').hidden=false;const host=$('replyBody');host.classList.toggle('intro-response',!!intro);if(intro){cancelReplyPhoto();renderIntroduction(host)}else {renderRichReply(host,d.engine==='Hybrid ULC'?cleanReplyText(d.answer,true).replace(/^\s*\[\[photo(?:-search)?:[^\]\r\n]+\]\]\s*$/gm,''):cleanReplyText(d.answer,true),plan||med||d.privateMode?'':q,responseTopic,d.engine==='Hybrid ULC'?[]:d.media);sectionedReply(host,d.productOffers,d.productSubject)}if(d.engine==='Hybrid ULC'){search.privateResult=!!d.privateMode;search.mediaShown=new Set();search.committed=true;ulcAddMedia(search,d.media);ulcRelatedSources(search,d.relatedSources);if(search.ulcDone){d.lilliStatus=search.ulcDone.lilliStatus;d.reviewStatus=search.ulcDone.reviewStatus||d.reviewStatus;d.mediaPending=false;usage({ready:true,spent:search.ulcDone.spent,pilotRemaining:search.ulcDone.pilotRemaining,budgetLimit:search.ulcDone.budgetLimit})}}renderLilliStamp(d);renderGoogleUsage(d.googleResearch);if(intro)$('answerSources').hidden=true;$('latest').scrollTop=0;
  $('speak').hidden=!window.speechSynthesis;draft.value='';refresh();showReply();recordSearchElapsed(search,!intro);if(d.answer&&d.validation!=='partial')renderWorkProgress(search,{phase:'complete'});answerCue();msg(edited?'Az átadást korábban szerkesztetted. A friss választ kézzel adhatod hozzá.':'');
  }catch(err){if(activeSearch===search)msg((err.message||'Nem sikerült a keresés.')+' A kérdésed megmaradt.')}
  finally{finishSearch(search)}
@@ -2016,7 +2047,7 @@ mic.onclick=()=>{
  }catch{finish();msg('A diktálás nem elérhető.')}
 };
 async function transfer(e){
- if(!brief.value.trim())return;
+ if(turns.some(t=>t.medicalTarget)||medicalTarget(draft.value,null)||!brief.value.trim())return;
  try{await navigator.clipboard.writeText(brief.value);$('note').textContent='Átadás a vágólapon. Illeszd be a ChatGPT-ben.'}
  catch{$('panel').open=true;const fallback=$('transferFallback');if(!fallback.open)fallback.showModal();brief.focus();brief.select();$('note').textContent='Másold ki a kijelölt átadást kézzel.'}
 }
@@ -2534,7 +2565,7 @@ const familyRelay=(function(w){
   return response.access_token;
  }
  async function download(profile,health=false){
-  const path=health==='meds'?'/HealthHub/master/medications.json':health==='samsung'?'/HealthHub/profiles/'+profile+'-samsung-health.json':health==='vault'?'/HealthHub/profiles/'+profile+'-vault.json':health==='nutrition'?'/HealthHub/profiles/'+profile+'-nutrition.json':health?'/HealthHub/profiles/'+profile+'-health-connect.json':PREFIX+profile+'.json';
+  const path=health==='medical-master'?'/HealthHub/master/medical-master.json':health==='meds'?'/HealthHub/master/medications.json':health==='samsung'?'/HealthHub/profiles/'+profile+'-samsung-health.json':health==='vault'?'/HealthHub/profiles/'+profile+'-vault.json':health==='nutrition'?'/HealthHub/profiles/'+profile+'-nutrition.json':health?'/HealthHub/profiles/'+profile+'-health-connect.json':PREFIX+profile+'.json';
   if(!SAFE_PROFILES.includes(profile))throw Error('Érvénytelen Family Guard profil');
   if(!connected())return {status:'not-connected',data:null};
   const vault=w.HH_DROPBOX_VAULT;
@@ -2560,6 +2591,17 @@ const familyRelay=(function(w){
     if(r.status===409)return {status:'missing',data:null};
     if(!r.ok)throw Error('Dropbox privát helyadat HTTP '+r.status);
     raw=await r.json();
+   }
+   if(health==='medical-master'){
+    if(raw?.schema!=='healthhub.medical-master/1'||!Number.isFinite(Date.parse(raw.sourceManifestVersion))||raw.audit?.unmatchedExplanations!==0||raw.audit?.unmatchedAppointments!==0)return {status:'invalid',data:null};
+    const patient=raw.patients?.[profile],a=raw.audit?.[profile];
+    if(patient?.profile!==profile||!a)return {status:'invalid',data:null};
+    const keys=['documents','lenaExplanations','medicalProfile','medications','appointments'];
+    if(keys.some(k=>!Array.isArray(patient[k])||patient[k].some(x=>!x||typeof x!=='object'||Array.isArray(x)||x.profile!==undefined&&x.profile!==profile))||!patient.documents.length||!patient.lenaExplanations.length||patient.documents.length!==a.documents||patient.lenaExplanations.length!==a.lenaExplanations)return {status:'invalid',data:null};
+    const ids=new Set(patient.documents.map(x=>x.id)),seen=new Set();
+    if(ids.size!==patient.documents.length||patient.documents.some(x=>x.profile!==profile||typeof x.id!=='string'||!x.id))return {status:'invalid',data:null};
+    for(const e of patient.lenaExplanations){if(e.profile!==profile||!ids.has(e.documentId)||seen.has(e.documentId)||(!e.manual&&!e.imported))return {status:'invalid',data:null};seen.add(e.documentId)}
+    return {status:'ok',data:{schema:'sho.medical-context/1',profile,sourceManifestVersion:raw.sourceManifestVersion,patient:{profile,...Object.fromEntries(keys.map(k=>[k,patient[k]]))},audit:{documents:a.documents,lenaExplanations:a.lenaExplanations}}};
    }
    if(health==='meds'){
     const rows=raw?.profiles?.[profile]?.medications;
