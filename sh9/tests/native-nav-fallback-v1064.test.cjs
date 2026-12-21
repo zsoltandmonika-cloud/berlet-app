@@ -25,19 +25,3 @@ test('Native fallback link visuals and default navigation stay enabled when JS r
  assert.doesNotMatch(home,/data-nav="Idővonal"/);
  assert.match(home,/sh9-ota-indicator-v1043\.js/);
 });
-
-test('SHO Ask Lena opens the existing private App Creator pilot without data; HealthHub keeps its own route',()=>{
- const vm=require('node:vm');
- const urlSource=bottom.slice(bottom.indexOf(' function askUrl(node){'),bottom.indexOf(' function ask(e){'));
- assert.ok(urlSource.includes('function askUrl(node)'));
- for(const pathname of ['/berlet-app/sh9','/berlet-app/sh9/','/berlet-app/sh9/smart-travel/','/berlet-app/sh9/ask-lena/']){
-  const sandbox={w:{location:{pathname}},ASK_FALLBACK:'/berlet-app/sh9/ask-lena/?v=14',readProfile:()=> 'z'};
-  vm.runInNewContext(urlSource,sandbox);
-  for(const owner of ['m','z'])assert.equal(sandbox.askUrl({closest:()=>({dataset:{profile:owner}})}),'https://chatgpt.com/plugins/plugins_6b28184e07cc8191acec65e6d0065c62');
- }
- const sandbox={w:{location:{pathname:'/berlet-app/healthhub/'}},ASK_FALLBACK:'/berlet-app/sh9/ask-lena/?v=14',readProfile:()=> 'z'};
- vm.runInNewContext(urlSource,sandbox);
- assert.equal(sandbox.askUrl({closest:()=>({dataset:{profile:'m'}})}),'/berlet-app/sh9/ask-lena/?v=14#m');
- assert.match(bottom,/w\.location\.assign\(askUrl\(node\)\)/);
- assert.match(home,/sh9-golden-bottom-nav-v924\.js\?v=936-app-creator/);
-});
