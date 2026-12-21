@@ -56,7 +56,9 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
       send({type:'progress',phase:'start',dual:true});
       const many=Array.from({length:100},(_,i)=>({...image,image:i===0?image.image:'https://example.com/photo-'+i+'.png',label:'QA kép '+i}));
       send({type:'media',media:[...many,image,{...image,image:'https://127.0.0.1/unsafe.png'}]});
-      timer=setTimeout(()=>{if(closed)return;send({type:'preview',text:'## QA címsor\n\n**Fontos adat**\n\nSzövegkontraszt teszt.\n\n'+String.fromCharCode(96).repeat(3)+'kpi\n'+JSON.stringify({items:[{label:'A',value:'10'},{label:'B',value:'20'}]})+'\n'+String.fromCharCode(96).repeat(3)});},350);
+      window.__qa.releaseIntro=()=>{if(closed)return;send({type:'intro',text:'Ez egy rövid, valódi bevezető.'})};
+      window.__qa.releaseIntroMore=()=>{if(closed)return;send({type:'intro',text:'Ez egy rövid, valódi bevezető. Újabb hasznos háttérinformáció érkezett.'})};
+      window.__qa.releasePreview=()=>{if(closed)return;send({type:'preview',text:'## QA címsor\n\n**Fontos adat**\n\nSzövegkontraszt teszt.\n\n'+String.fromCharCode(96).repeat(3)+'kpi\n'+JSON.stringify({items:[{label:'A',value:'10'},{label:'B',value:'20'}]})+'\n'+String.fromCharCode(96).repeat(3)+'\n\nA forrásolt válasz további részletekkel bővül.'})};
       window.__qa.releaseFinal=()=>{if(closed)return;send({type:'final',data:{ready:true,spent:0,pilotRemaining:100000000,answer:'## QA végleges válasz\n\nSzövegkontraszt teszt.\n\n## Fontos adatok\n\n'+String.fromCharCode(96).repeat(3)+'kpi\n'+JSON.stringify({items:[{label:'A',value:'10'},{label:'B',value:'20'}]})+'\n'+String.fromCharCode(96).repeat(3)+'\n\n## Részletek\n\n**Fontos tény:** QA tartalom.\n\n- **Könyvelés:** Bizonylatok rögzítése.\n- **Havi zárás:** Határidők követése.\n- **Egyeztetés:** Eltérések feloldása.\n\n## Következő lépés\n\nElkészíthető egy szakmai ellenőrzőlista.\n\n## Források\n\n- [QA](https://example.com/source)',engine:'Hybrid ULC',topic:'luxury',media:[image],mediaPending:true,privateMode}})};
       window.__qa.releaseLate=()=>{if(closed)return;window.__qa.lateSent++;send({type:'media',media:[image,{...image,image:'https://example.com/late.png',label:'QA késői kép'}]});send({type:'ulc_done',lilliStatus:'researched',reviewStatus:'reviewed',spent:0,pilotRemaining:100000000,media:[image],relatedSources:[]});closed=true;clearTimeout(timer);c.close()};
       return;
@@ -84,7 +86,17 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
    await checkHero('#streamPreview > .ulc-hero');
    const checkGallery=async selector=>{const layout=await page.locator(selector).evaluate(g=>({width:g.getBoundingClientRect().width,scrollWidth:g.scrollWidth,height:g.getBoundingClientRect().height,cols:getComputedStyle(g).gridTemplateColumns.split(' ').map(parseFloat),images:[...g.querySelectorAll(':scope > figure img')].map(n=>({width:n.getBoundingClientRect().width,height:n.getBoundingClientRect().height}))}));assert.equal(layout.cols.length,2,'two stable columns');assert.ok(layout.cols.every(w=>w>=100),'no collapsed columns');assert.ok(layout.scrollWidth<=layout.width+2,'no horizontal overflow');assert.ok(layout.height<700,'gallery must not cover answer');assert.ok(layout.images.every(n=>n.width>=100&&n.height>=60&&n.height<=161),'readable image geometry')};
    assert.equal(await page.evaluate(()=>document.querySelector('#streamPreview > .ulc-hero').compareDocumentPosition(document.querySelector('#streamPreview .stream-text'))&Node.DOCUMENT_POSITION_FOLLOWING),4,'Hero precedes text');
+   await page.evaluate(()=>window.__qa.releaseIntro());
+   await page.locator('#streamPreview .ulc-live-intro p').getByText('Ez egy rövid, valódi bevezető.',{exact:true}).waitFor({state:'visible'});
+   assert.equal(await page.evaluate(()=>document.querySelector('#streamPreview > .ulc-hero').nextElementSibling?.classList.contains('ulc-live-intro')),true,'early text immediately beneath Hero');
+   assert.equal(await page.locator('#streamPreview .reply-kpi').count(),0,'intro arrives before formatted facts');
+   await page.evaluate(()=>window.__qa.releaseIntroMore());
+   await page.locator('#streamPreview .ulc-live-intro p').getByText(/Újabb hasznos háttérinformáció/).waitFor({state:'visible'});
+   await page.evaluate(()=>window.__qa.releasePreview());
    await page.locator('#streamPreview .stream-text h3').waitFor({state:'visible',timeout:5000});
+   assert.equal(await page.locator('#streamPreview .ulc-live-intro').count(),0,'intro is replaced by the verified answer');
+   await page.evaluate(()=>window.__qa.releaseIntroMore());
+   assert.equal(await page.locator('#streamPreview .ulc-live-intro').count(),0,'late intro cannot overwrite main answer');
    assert.equal(await page.locator('#streamPreview .reply-kpi').count(),2,'streaming KPI cards');
    const color=await page.locator('#streamPreview .stream-text p').last().evaluate(n=>getComputedStyle(n).color);
    assert.equal(color,view.profile==='m'?'rgb(56, 38, 46)':'rgb(37, 45, 59)','readable text contrast');
@@ -124,7 +136,7 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
    assert.equal(await page.evaluate(()=>window.__qa.asks),1,'diagnostic must not call AI');
    assert.equal(await page.evaluate(()=>window.__qa.imageCalls),1);
    assert.deepEqual(errors,[],'uncaught ULC page errors');
-   results.push({variant,view:view.name,visualFirst:true,richPreview:true,stableGallery:true,allImagesAvailable:true,finalKpis:true,fullWidthHero:true,factsFirst:true,compactDock:view.name==='mobile',semanticIcons:true,quietLuxury:true,concreteNextStep:true,lateMedia:true,lilli:true,imageOnly:true,paidCalls:0});await context.close();continue;
+   results.push({variant,view:view.name,visualFirst:true,richPreview:true,stableGallery:true,allImagesAvailable:true,finalKpis:true,fullWidthHero:true,liveIntro:true,factsFirst:true,compactDock:view.name==='mobile',semanticIcons:true,quietLuxury:true,concreteNextStep:true,lateMedia:true,lilli:true,imageOnly:true,paidCalls:0});await context.close();continue;
   }
   await page.locator('#draft').fill('QA tesztkérdés');
   await page.locator('#ask').click({timeout:10000});
