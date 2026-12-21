@@ -26,8 +26,8 @@ socket=/run/sho-mc-dynamic-v1/mobile.sock
 for i in $(seq 1 30); do test -S "$socket" && break; sleep 1; done
 if ! test -S "$socket" || ! test "$(stat -c %a "$socket")" = 600 || ! test "$(stat -c %a "$(dirname "$socket")")" = 700; then rollback; exit 1; fi
 # Verify no public access or identity bypass before enabling Serve.
-if ! test "$(curl -s -o /dev/null -w '%{http_code}' --unix-socket "$socket" -H "Host: $host" http://localhost/)" = 403; then rollback; exit 1; fi
-if ! test "$(curl -s -o /dev/null -w '%{http_code}' --unix-socket "$socket" -H "Host: $host" -H "Tailscale-User-Login: $owner" -H 'X-Forwarded-Proto: https' http://localhost/api/missions)" = 401; then rollback; exit 1; fi
+if ! test "$(curl -s -o /dev/null -w '%{http_code}' --unix-socket "$socket" -H "Host: localhost" -H "X-Forwarded-Host: $host" http://localhost/)" = 403; then rollback; exit 1; fi
+if ! test "$(curl -s -o /dev/null -w '%{http_code}' --unix-socket "$socket" -H "Host: localhost" -H "X-Forwarded-Host: $host" -H "Tailscale-User-Login: $owner" -H 'X-Forwarded-Proto: https' http://localhost/api/missions)" = 401; then rollback; exit 1; fi
 echo "MOBILE_OWNER_GATE=PASS"
 # Serve, never Funnel. CLI can require HTTPS consent in owner's browser.
 if ! sudo tailscale serve --bg --https=443 "unix:$socket"; then

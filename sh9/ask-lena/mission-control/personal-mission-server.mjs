@@ -73,7 +73,14 @@ export function createPersonalServer({worker,tickets,html,ui,i18n,host='127.0.0.
    // The mobile handler is ONLY bound to a mode-0600 Unix socket in a 0700 directory.
    // Tailscale Serve strips spoofed identity headers. No identity-header auth on TCP.
    const transportOK=mobile?req.socket.remoteAddress===undefined&&req.headers['tailscale-user-login']===tailnetOwner&&req.headers['x-forwarded-proto']==='https':req.socket.remoteAddress==='127.0.0.1'&&!req.headers['tailscale-user-login'];
-   if(!transportOK||req.headers.host!==host||req.headers.origin&&req.headers.origin!==localOrigin)return send(403,{error:'PRIVATE_OWNER_ONLY'});
+   // Serve's Unix reverse proxy rewrites Host to localhost and overwrites
+   // X-Forwarded-Host with the original HTTPS authority. Trust this only
+   // on our private Unix transport, with the exact enrolled owner and HTTPS.
+   const hostOK=mobile?req.headers.host==='localhost'&&req.headers['x-forwarded-host']===host:req.headers.host===host;
+   if(!transportOK||!hostOK||req.headers.origin&&req.headers.origin!==localOrigin){
+    if(mobile)console.warn('MOBILE_GATE_DENIED '+JSON.stringify({unix:req.socket.remoteAddress===undefined,ownerPresent:typeof req.headers['tailscale-user-login']==='string',ownerMatch:req.headers['tailscale-user-login']===tailnetOwner,https:req.headers['x-forwarded-proto']==='https',backendHost:req.headers.host==='localhost',forwardedHost:req.headers['x-forwarded-host']===host,originOK:!req.headers.origin||req.headers.origin===localOrigin}));
+    return send(403,{error:'PRIVATE_OWNER_ONLY'})
+   }
    const path=req.url,method=req.method;
    if(method==='GET'&&(path==='/'||path==='/index.html'))return send(200,html,'text/html');
    if(method==='GET'&&path==='/personal-runtime-ui.mjs')return send(200,ui,'application/javascript');

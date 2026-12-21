@@ -33,12 +33,15 @@ test('mobile private unix transport: exact owner and HTTPS; Secure cookie; CSRF 
   server=createPersonalServer(opts);await new Promise((ok,no)=>{server.once('error',no);server.listen(path,ok)});
   const {request}=await import('node:http');
   const req=(url,method='GET',headers={},body)=>new Promise((ok,no)=>{
-   const q=request({socketPath:path,path:url,method,headers:{host,...headers}},r=>{let s='';r.on('data',c=>s+=c);r.on('end',()=>ok({status:r.statusCode,headers:r.headers,body:s}))});q.on('error',no);q.end(body)
+   const q=request({socketPath:path,path:url,method,headers:{host:'localhost',...headers}},r=>{let s='';r.on('data',c=>s+=c);r.on('end',()=>ok({status:r.statusCode,headers:r.headers,body:s}))});q.on('error',no);q.end(body)
   });
-  const identity={'tailscale-user-login':owner,'x-forwarded-proto':'https'};
+  const identity={'tailscale-user-login':owner,'x-forwarded-proto':'https','x-forwarded-host':host};
   assert.equal((await req('/')).status,403);
   assert.equal((await req('/','GET',{...identity,'tailscale-user-login':'other@example.com'})).status,403);
   assert.equal((await req('/','GET',{...identity,'x-forwarded-proto':'http'})).status,403);
+  assert.equal((await req('/','GET',{...identity,'x-forwarded-host':'wrong.example.ts.net'})).status,403);
+  assert.equal((await req('/','GET',{'tailscale-user-login':owner,'x-forwarded-proto':'https'})).status,403); 
+  assert.equal((await req('/','GET',{...identity,host})).status,403);
   assert.equal((await req('/','GET',identity)).status,200);
   assert.equal((await req('/api/missions','GET',identity)).status,401);
   assert.equal((await req('/api/login','POST',{...identity,origin:'https://other.example','content-type':'application/json'},'{"tailnet":true}')).status,403);
