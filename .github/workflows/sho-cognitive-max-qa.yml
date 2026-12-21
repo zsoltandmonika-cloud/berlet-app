@@ -4,11 +4,13 @@ on:
     branches: [main]
     paths:
       - 'sh9/ask-lena/cognitive-max.html'
+      - 'sh9/ask-lena/index.html'
       - 'sh9/ask-lena/qa/**'
       - '.github/workflows/sho-cognitive-max-qa.yml'
   pull_request:
     paths:
       - 'sh9/ask-lena/cognitive-max.html'
+      - 'sh9/ask-lena/index.html'
       - 'sh9/ask-lena/qa/**'
       - '.github/workflows/sho-cognitive-max-qa.yml'
   workflow_dispatch:
@@ -81,17 +83,18 @@ jobs:
           path: max-browser.json
           retention-days: 7
   published-smoke:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
       - uses: actions/checkout@v4
-      - name: Verify published MAX page matches current source (no paid API)
+      - name: Verify published production ULC page matches current source (zero paid API)
         shell: bash
         run: |
-          curl --fail --silent --show-error --location --max-time 30 -H 'Cache-Control: no-cache' "https://zsoltandmonika-cloud.github.io/berlet-app/sh9/ask-lena/cognitive-max.html?qa=${GITHUB_SHA}" -o page.html
-          grep -q 'const cognitiveMax=true;' page.html
-          grep -q 'first_evidence' page.html
-          grep -q 'MAX TRACE' page.html
-          sha256sum page.html sh9/ask-lena/cognitive-max.html
-          cmp -s page.html sh9/ask-lena/cognitive-max.html || { echo '::error::Published HTML differs from tested repository source'; exit 1; }
+          set -euo pipefail
+          curl --fail --silent --show-error --location --max-time 30 -H 'Cache-Control: no-cache' "https://zsoltandmonika-cloud.github.io/berlet-app/sh9/ask-lena/index.html?qa=${GITHUB_SHA}" -o page.html
+          grep -q 'function syncRichPreview' page.html
+          grep -q 'IMAGE ONLY' page.html
+          grep -q 'Google Images · képtalálatok' page.html
+          sha256sum page.html sh9/ask-lena/index.html
+          cmp -s page.html sh9/ask-lena/index.html || { echo '::error::Published ULC HTML differs from tested repository source'; exit 1; }
