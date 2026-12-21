@@ -580,7 +580,8 @@ const msg=t=>$('msg').textContent=t;
 let ready=false;
 function syncSendButton(){
  const selector=document.getElementById('lenaModeSlider');if(selector)selector.disabled=busy;
- const canSend=ready&&!busy&&!recognizer&&!!draft.value.trim();
+ const imageDiagnostic=/^k[eé]pteszt\s*:\s*\S/i.test(draft.value.trim());
+ const canSend=(ready||imageDiagnostic)&&!busy&&!recognizer&&!!draft.value.trim();
  btn.disabled=!busy&&!canSend;
  btn.classList.toggle('has-text',canSend);
  btn.toggleAttribute('data-stop',busy);
