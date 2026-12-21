@@ -1293,7 +1293,7 @@ function renderLilliStamp(d){
  const stamp=$('lilliStamp');
  if(d?.engine==='Hybrid ULC'){
   const state=d.mediaPending?'Lilli · képek / kutatás folyamatban':d.reviewStatus==='reviewed'?'✓ Lilli · Astra elemzés':d.reviewStatus==='budget_limited'?'Lilli · Astra költségkeret':d.reviewStatus==='unavailable'||d.reviewStatus==='partial'?'Lilli · Astra ellenőrzés hiányos':d.lilliStatus==='cache'?'Lilli · mentett találatok':d.lilliStatus==='researched'?'✓ Lilli · keresés':d.lilliStatus==='unavailable'?'Lilli · nem elérhető':d.lilliStatus==='no_sources'?'Lilli · nincs igazolt találat':'';
-  stamp.textContent=state;stamp.hidden=!state;stamp.classList.toggle('work-warning',['unavailable','no_sources'].includes(d.lilliStatus));return;
+  stamp.textContent=state;stamp.hidden=!state;stamp.classList.toggle('work-warning',['unavailable','no_sources'].includes(d.lilliStatus)||['budget_limited','unavailable','partial'].includes(d.reviewStatus));return;
  }
  const validated=d?.validation==='validated'&&d?.finalValidation===true;
  const labels={researched:d?.researchCacheHit?'✓ Research by Lilli · mentett':'✓ Research by Lilli',analysis:'✓ Analysis by Lilli',unavailable:'Lilli · nem elérhető',no_sources:'Lilli · nincs igazolt forrás',partial:'Lilli · részleges eredmény'};
