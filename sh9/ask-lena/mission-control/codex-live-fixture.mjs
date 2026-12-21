@@ -89,7 +89,8 @@ function codexTurn({binary,token,model,cwd,home,preflight=false}){
      if(!m.result)throw Error('CODEX_INITIALIZE_FAILED');
      stage='THREAD';send({method:'initialized',params:{}});
      send({id:2,method:'thread/start',params:{model,cwd,approvalPolicy:'never',ephemeral:true,
-      permissions:'fixture-only',runtimeWorkspaceRoots:[cwd],isolatedDynamicTools:true,dynamicTools:[],
+      // Codex 0.179 explicit isolation requires Some([]), not omitted environments.
+      permissions:'fixture-only',environments:[],selectedCapabilityRoots:[],isolatedDynamicTools:true,dynamicTools:[],
       baseInstructions:'Generate regression fixture JSON only. No tools or filesystem operations.',
       developerInstructions:'Return the requested JSON data only. Do not execute anything.'}});
     }else if(m.id===2&&stage==='THREAD'){
@@ -97,7 +98,7 @@ function codexTurn({binary,token,model,cwd,home,preflight=false}){
      if(m.result?.activePermissionProfile?.id!=='fixture-only'||m.result?.isolatedDynamicTools!==true||m.result?.approvalPolicy!=='never'||m.result?.modelProvider!=='openai_chatgpt_plan')throw Error('CODEX_POLICY_NOT_CONFIRMED');
      console.log('CODEX_PERMISSION_PROFILE=VERIFIED ISOLATED_TOOLS=YES');
      if(preflight){finish(null,'PREFLIGHT_OK');return}
-     stage='TURN';send({id:3,method:'turn/start',params:{threadId,cwd,approvalPolicy:'never',
+     stage='TURN';send({id:3,method:'turn/start',params:{threadId,
       input:[{type:'text',text:prompt}],outputSchema:schema}});
     }else if(m.id===3&&stage==='TURN'){
      turnId=m.result?.turn?.id;if(typeof turnId!=='string')throw Error('CODEX_TURN_INVALID');
