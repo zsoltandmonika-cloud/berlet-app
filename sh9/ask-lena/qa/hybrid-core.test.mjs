@@ -299,3 +299,33 @@ test('legacy client does not wait for optional media and failures do not reject 
  await failed.afterFinal({allowLate:true,deadlineMs:100});assert.deepEqual(failed.snapshot(),[]);
  assert.throws(()=>applyV15ProgressivePatch('unrelated source'),/baseline required/);
 });
+
+
+test('warm progressive cache sends text-only seed and retains all media independently',async()=>{
+ const {server,calls,payload}=serverFixture({enabled:false});
+ const images=Array.from({length:10},(_,i)=>({...image,image:'https://example.com/photo-'+i+'.png',label:'Public photo '+i}));
+ assert.equal(server.remember(context,{text:[text],images}),true);
+ const legacy=await server.prepare(context,payload);
+ const progressive=await server.startProgressive(context,payload);
+ const hit=await progressive.textReady;
+ assert.equal(hit.result.state,'hit');
+ const seed=JSON.parse(hit.payload.input).prefetchedPublicEvidence;
+ assert.deepEqual(seed.text,[text]);
+ assert.deepEqual(seed.images,[]);
+ assert.deepEqual(await progressive.mediaReady,images);
+ assert.deepEqual((await progressive.complete).evidence.images,images);
+ assert.ok(hit.payload.input.length<legacy.payload.input.length);
+ for(const key of ['model','reasoning','tools','max_output_tokens','parallel_tool_calls','tool_choice'])assert.deepEqual(hit.payload[key],payload[key]);
+ assert.deepEqual(calls,{account:0,search:[],rpc:0,approval:0});
+});
+test('image-only warm cache leaves native text request untouched and still releases media',async()=>{
+ const {server,calls,payload}=serverFixture({enabled:false});
+ assert.equal(server.remember(context,{images:[image]}),true);
+ const lanes=await server.startProgressive(context,payload);
+ assert.equal((await lanes.textReady).payload,payload);
+ assert.deepEqual(await lanes.mediaReady,[image]);
+ const denied=await server.startProgressive({...context,privateMode:true},payload);
+ assert.equal((await denied.textReady).payload,payload);
+ assert.deepEqual(await denied.mediaReady,[]);
+ assert.deepEqual(calls,{account:0,search:[],rpc:0,approval:0});
+});
