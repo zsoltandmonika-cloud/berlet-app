@@ -154,6 +154,9 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
    if(view.name==='mobile'){
     const glass=await page.locator('#persistentSearchDock').evaluate(n=>({blur:getComputedStyle(n).backdropFilter,background:getComputedStyle(n).backgroundColor}));
     assert.match(glass.blur,/blur/,'answer dock has glass material');
+    const panelGlass=await page.locator('#latest').evaluate(n=>({blur:getComputedStyle(n).backdropFilter,background:getComputedStyle(n).backgroundImage}));
+    assert.match(panelGlass.blur,/blur\(20px\)/,'full answer panel has frosted glass');
+    assert.match(panelGlass.background,/rgba\(/,'full answer panel has translucent gradients');
     assert.equal(glass.background,'rgba(248, 230, 237, 0.74)','translucent light answer dock');
     assert.equal(await page.locator('#draft').evaluate(n=>getComputedStyle(n).backgroundColor),'rgba(255, 252, 253, 0.53)','translucent answer input');
    }
