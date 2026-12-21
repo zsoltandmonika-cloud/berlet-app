@@ -71,9 +71,12 @@ function publicRoute(question,history){
  const q=fold(question);
  if(history.length||stricterPrivate(question)||question.length>500)return {visual:false,fresh:false};
  // Only explicit public-information intent / recognized public subject categories.
- const visual=/\b(kepekkel|kepkereses|fotokkal|latnivalo\w*|panoramavasut\w*|utvonal\w*|utazas\w*|varos\w*|galaxy|iphone|toyota|samsung|xiaomi|edmonton|kazincbarcika|kanada|vasut\w*)\b/.test(q);
+ const subject=/\b(latnivalo\w*|panoramavasut\w*|utvonal\w*|utazas\w*|varos\w*|orszag\w*|muemlek\w*|tortenelm\w*|foldrajz\w*|allat\w*|noveny\w*|turizmus\w*|galaxy|iphone|toyota|samsung|xiaomi|edmonton\w*|kazincbarcika\w*|kanada\w*|toronto\w*|budapest\w*|vasut\w*|merkozes\w*|sport\w*|jogszabaly\w*|adozas\w*|arfolyam\w*|idojaras\w*|miniszterelnok\w*|valasztas\w*|openai|chatgpt|android|api|technologia\w*)\b/.test(q);
  const explicit=/\b(keress ra|nezz utana|forrasokkal|webkereses|interneten|aktualis|jelenleg|legujabb|friss|hirek|arfolyam|jogszabaly|valasztas|merkozes)\b/.test(q);
- const fresh=explicit||/\b(ar|arak|mennyibe|mikor|most|ma|tegnap|holnap|202[6-9])\b/.test(q)&&visual;
+ const visualRequested=/\b(kepekkel|kepkereses|fotokkal|mutass kepet|illusztralva)\b/.test(q);
+ const overview=/\b(mit tudsz|mutasd be|legszebb|latnivalo\w*|panoramavasut\w*|galaxy|iphone|toyota|samsung|xiaomi)\b/.test(q);
+ const visual=subject&&(visualRequested||overview)&&!/\b(fovarosa|hany|mennyi|definicioja)\b/.test(q);
+ const fresh=subject&&(explicit||/\b(ar|arak|mennyibe|mikor|most|ma|tegnap|holnap|202[6-9])\b/.test(q));
  return {visual,fresh};
 }
 function costOf(out,model,web){
@@ -232,9 +235,9 @@ async function handler(req){
     if(!answer.trim()||!result.answer.trim())throw Error('empty answer');
     const u=await spendUpdate();
     tick('final_text');
-    send({type:'final',data:{ready:true,spent:u.spent,pilotRemaining:u.pilotRemaining,traceId:trace,topic:result.topic,answer,model:sel.model,mode:sel.mode,engine:'Hybrid ULC',media:mediaRelay.snapshot(),mediaPending:!!lane&&mediaRelay.pending(),sourceCount:sourceList.length,validation:out.status==='completed'?'not_needed':'partial',lilliStatus,privateMode,webCalls:webResult?.webCalls||0}});
+    send({type:'final',data:{ready:true,spent:u.spent,pilotRemaining:u.pilotRemaining,traceId:trace,topic:result.topic,answer,model:sel.model,mode:sel.mode,engine:'Hybrid ULC',media:mediaRelay.snapshot(),mediaPending:!!lane&&mediaRelay.pending(),relatedSources:!route.fresh?(webResult?.sources||[]):[],sourceCount:sourceList.length,validation:out.status==='completed'?'not_needed':'partial',lilliStatus,privateMode,webCalls:webResult?.webCalls||0}});
     if(lane)await mediaRelay.afterFinal({allowLate:true,deadlineMs:20000,abort:cancel});
-    if(!controller.signal.aborted){const end=await spendUpdate();send({type:'ulc_done',spent:end.spent,pilotRemaining:end.pilotRemaining,lilliStatus,media:mediaRelay.snapshot()});}
+    if(!controller.signal.aborted){const end=await spendUpdate();send({type:'ulc_done',spent:end.spent,pilotRemaining:end.pilotRemaining,lilliStatus,media:mediaRelay.snapshot(),relatedSources:!route.fresh?(webResult?.sources||[]):[]});}
    }catch(e){
     const u=await spendUpdate();
     tick('hold',{kind:String(e?.code||e?.name||'Error')});
