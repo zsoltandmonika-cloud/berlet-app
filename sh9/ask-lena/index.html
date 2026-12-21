@@ -1224,7 +1224,7 @@ function renderRichReply(host,answer,question='',topic='',media=[]){
   while(i<lines.length&&lines[i].trim()&&!isBlock(i))parts.push(lines[i++]);
   parts.forEach((part,j)=>{if(j)p.append(replyNode('br'));replyInline(p,part)});host.append(p);
  }
- const other=nativeReplyMedia.filter(x=>!usedNativeMedia.has(x.image));if(other.length){host.append(replyNode('h3','Képtalálatok'));for(const d of other)host.append(makeReplyFigure(d,d.label,host))}
+ const other=nativeReplyMedia.filter(x=>!usedNativeMedia.has(x.image));if(other.length){const grid=replyNode('div');grid.className='ulc-media-grid';grid.setAttribute('aria-label','Képtalálatok');for(const d of other)grid.append(makeReplyFigure(d,d.label,host));const intro=host.querySelector(':scope > p');if(intro)intro.after(grid);else host.prepend(grid)}
 }
 
 
@@ -1292,8 +1292,8 @@ function renderGoogleUsage(data){
 function renderLilliStamp(d){
  const stamp=$('lilliStamp');
  if(d?.engine==='Hybrid ULC'){
-  const state=d.mediaPending?'Lilli · képek / kutatás folyamatban':d.lilliStatus==='cache'?'Lilli · mentett találatok':d.lilliStatus==='researched'?'✓ Lilli · keresés':d.lilliStatus==='unavailable'?'Lilli · nem elérhető':d.lilliStatus==='no_sources'?'Lilli · nincs igazolt találat':'';
-  stamp.textContent=state;stamp.hidden=!state;stamp.classList.toggle('work-warning',['unavailable','no_sources'].includes(d.lilliStatus));return;
+  const state=d.mediaPending?'Lilli · képek / kutatás folyamatban':d.reviewStatus==='reviewed'?'✓ Lilli · Astra elemzés':d.reviewStatus==='budget_limited'?'Lilli · Astra költségkeret':d.reviewStatus==='unavailable'||d.reviewStatus==='partial'?'Lilli · Astra ellenőrzés hiányos':d.lilliStatus==='cache'?'Lilli · mentett találatok':d.lilliStatus==='researched'?'✓ Lilli · keresés':d.lilliStatus==='unavailable'?'Lilli · nem elérhető':d.lilliStatus==='no_sources'?'Lilli · nincs igazolt találat':'';
+  stamp.textContent=state;stamp.hidden=!state;stamp.classList.toggle('work-warning',['unavailable','no_sources'].includes(d.lilliStatus)||['budget_limited','unavailable','partial'].includes(d.reviewStatus));return;
  }
  const validated=d?.validation==='validated'&&d?.finalValidation===true;
  const labels={researched:d?.researchCacheHit?'✓ Research by Lilli · mentett':'✓ Research by Lilli',analysis:'✓ Analysis by Lilli',unavailable:'Lilli · nem elérhető',no_sources:'Lilli · nincs igazolt forrás',partial:'Lilli · részleges eredmény'};
@@ -1516,7 +1516,7 @@ async function receiveAsk(r,search,question){
   if(event.type==='ulc_done'&&ulcLiveSearch===search){
    search.ulcDone=event;ulcAddMedia(search,event.media);ulcRelatedSources(search,event.relatedSources);
    usage({ready:true,spent:event.spent,pilotRemaining:event.pilotRemaining});
-   if(search.committed)renderLilliStamp({engine:'Hybrid ULC',lilliStatus:event.lilliStatus,mediaPending:false});
+   if(search.committed)renderLilliStamp({engine:'Hybrid ULC',lilliStatus:event.lilliStatus,reviewStatus:event.reviewStatus,mediaPending:false});
   }
  };
  const read=async()=>{
@@ -1607,7 +1607,7 @@ form.onsubmit=async e=>{
  const responseTopic=(intro||plan)?d.topic:(d.engine==='Cognitive MAX'?d.topic:(directTopic||(['accounting','justice'].includes(selectedTopic)?selectedTopic:d.topic)))||'luxury';
  if(!intro&&typeof d.answer==='string'&&d.answer.trim())rememberRecall(q,!!plan);
  turns.push({intro,plan,question:q,answer:d.answer,topic:responseTopic});show(responseTopic);
- $('currentQuestion').textContent=q;$('latest').hidden=$('clear').hidden=false;const host=$('replyBody');host.classList.toggle('intro-response',!!intro);if(intro){cancelReplyPhoto();renderIntroduction(host)}else {renderRichReply(host,d.engine==='Hybrid ULC'?cleanReplyText(d.answer,true).replace(/^\s*\[\[photo(?:-search)?:[^\]\r\n]+\]\]\s*$/gm,''):cleanReplyText(d.answer,true),plan||d.privateMode?'':q,responseTopic,d.media);sectionedReply(host,d.productOffers,d.productSubject)}if(d.engine==='Hybrid ULC'){search.privateResult=!!d.privateMode;search.mediaShown=new Set((d.media||[]).map(x=>x.image));search.committed=true;ulcAddMedia(search,[]);ulcRelatedSources(search,d.relatedSources);if(search.ulcDone){d.lilliStatus=search.ulcDone.lilliStatus;d.mediaPending=false;usage({ready:true,spent:search.ulcDone.spent,pilotRemaining:search.ulcDone.pilotRemaining})}}renderLilliStamp(d);renderGoogleUsage(d.googleResearch);if(intro)$('answerSources').hidden=true;$('latest').scrollTop=0;
+ $('currentQuestion').textContent=q;$('latest').hidden=$('clear').hidden=false;const host=$('replyBody');host.classList.toggle('intro-response',!!intro);if(intro){cancelReplyPhoto();renderIntroduction(host)}else {renderRichReply(host,d.engine==='Hybrid ULC'?cleanReplyText(d.answer,true).replace(/^\s*\[\[photo(?:-search)?:[^\]\r\n]+\]\]\s*$/gm,''):cleanReplyText(d.answer,true),plan||d.privateMode?'':q,responseTopic,d.media);sectionedReply(host,d.productOffers,d.productSubject)}if(d.engine==='Hybrid ULC'){search.privateResult=!!d.privateMode;search.mediaShown=new Set((d.media||[]).map(x=>x.image));search.committed=true;ulcAddMedia(search,[]);ulcRelatedSources(search,d.relatedSources);if(search.ulcDone){d.lilliStatus=search.ulcDone.lilliStatus;d.reviewStatus=search.ulcDone.reviewStatus||d.reviewStatus;d.mediaPending=false;usage({ready:true,spent:search.ulcDone.spent,pilotRemaining:search.ulcDone.pilotRemaining})}}renderLilliStamp(d);renderGoogleUsage(d.googleResearch);if(intro)$('answerSources').hidden=true;$('latest').scrollTop=0;
  $('speak').hidden=!window.speechSynthesis;draft.value='';refresh();showReply();recordSearchElapsed(search,!intro);if(d.answer&&d.validation!=='partial')renderWorkProgress(search,{phase:'complete'});answerCue();msg(edited?'Az átadást korábban szerkesztetted. A friss választ kézzel adhatod hozzá.':'');
  }catch(err){if(activeSearch===search)msg((err.message||'Nem sikerült a keresés.')+' A kérdésed megmaradt.')}
  finally{finishSearch(search)}
