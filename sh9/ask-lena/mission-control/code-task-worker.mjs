@@ -54,6 +54,11 @@ export function createCodeWorker({directory,generate,check,precheck,now=Date.now
   if(cmd==='start-plan-only'){
    if(state.status!=='idle'||active)throw Error('START_NOT_AVAILABLE');
    save({status:'running',phase:'preflight',startedAt:now(),approvalExpiresAt:now()+30*60000});launch();
+  }else if(cmd==='reset-preflight'){
+   // Only the recorded, never-dispatched preflight failure is eligible.
+   if(active||state.status!=='blocked'||state.phase!=='preflight'||state.completed!==0||state.operation!==null||state.receipts.length!==0||state.reason!=='SANDBOX_OR_CANDIDATE_FAILED')throw Error('RESET_NOT_AVAILABLE');
+   const archive=join(directory,'preflight-failure-'+state.revision+'.json'),fd=openSync(archive,'wx',0o600);try{writeFileSync(fd,JSON.stringify(state));fsyncSync(fd)}finally{closeSync(fd)}
+   save({status:'idle',phase:'idle',reason:null,control:null,startedAt:null,approvalExpiresAt:null});
   }else if(cmd==='pause'||cmd==='stop'){
    if(state.status==='running')save({control:cmd});
    else if(cmd==='stop'&&state.status==='paused')save({status:'stopped',control:null});
@@ -90,7 +95,7 @@ async function main(){
  const action=process.argv[2];if(action==='--serve')return serve();
  if(action==='--sandbox-check'){console.log('SANDBOX_QA_PREFLIGHT=PASS CASES='+await preflight());return}
  const s=await call('GET','/status');if(action==='--status'){console.log(JSON.stringify(s));return}
- const cmd={'--start-plan-only':'start-plan-only','--pause':'pause','--resume':'resume','--stop':'stop'}[action];if(!cmd)throw Error('INVALID_ACTION');
+ const cmd={'--start-plan-only':'start-plan-only','--reset-preflight':'reset-preflight','--pause':'pause','--resume':'resume','--stop':'stop'}[action];if(!cmd)throw Error('INVALID_ACTION');
  const rev=process.argv[3]===undefined?s.revision:Number(process.argv[3]);if(!Number.isSafeInteger(rev))throw Error('INVALID_REVISION');
  console.log(JSON.stringify(await call('POST','/command',{command:cmd,expectedVersion:rev})));
 }
