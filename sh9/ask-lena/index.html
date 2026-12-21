@@ -1024,7 +1024,7 @@ function safePhotoSubject(value){
  return t&&t.length<=500&&!/[\r\n<>]/.test(t)?t:'';
 }
 function privatePhotoQuestion(q){
- return /\b(monika|zsolt|corky|hanna|family guard|healthhub|lakcim|taj|bankszamla|jelszo|titkos|szemelyes|orvosi leletem|betegsegem|gyogyszereim|vernyomasom|pulzusom|fizetesem|munkahelyem|telefonom|otthonom|felesegem|ferjem|gyerekem|nevem|e-mail|email|aludtam|leptem|mit ettem|mit evett|api key|projektkulcs)\b|@|sk-[a-z0-9_-]{20,}/i.test(normalizeTopic(q||''));
+ return /\b(monika|zsolt|corky|hanna|family guard|healthhub|sho|lakcim(?:em|ed|e)?|taj|bankszamla|jelszo|titkos|szemelyes|orvosi leletem|betegsegem|gyogyszereim|vernyomasom|pulzusom|fizetesem|munkahelyem|telefonom|otthonom|felesegem|ferjem|gyerekem|nevem|e-mail|email|aludtam|leptem|mit ettem|mit evett|api key|projektkulcs)\b|@|sk-[a-z0-9_-]{20,}/i.test(normalizeTopic(q||''));
 }
 function photoPolicy(kind,subject,question,topic){
  if(!question||privatePhotoQuestion(question))return null;
