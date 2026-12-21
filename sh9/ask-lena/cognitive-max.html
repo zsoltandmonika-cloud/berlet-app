@@ -1580,6 +1580,28 @@ form.onsubmit=async e=>{
  e.preventDefault();
  if(busy){if(e.submitter===btn)cancelSearch();return}
  const q=draft.value.trim();if(!q||!ready||recognizer)return;
+ const imageTest=q.match(/^k[eé]pteszt\s*:\s*(.+)$/i);
+ if(imageTest){
+  const subject=imageTest[1].trim();
+  if(!safePhotoSubject(subject)||privatePhotoQuestion(subject)){msg('Csak nyilvános képtéma tesztelhető.');return}
+  busy=true;draft.disabled=true;syncSendButton();
+  const host=$('replyBody'),panel=$('latest');panel.hidden=false;host.replaceChildren();
+  $('currentQuestion').textContent=q;$('lilliStamp').hidden=true;$('searchElapsed').hidden=true;
+  const note=replyNode('p','IMAGE ONLY · Google Images · szöveges AI kikapcsolva');host.append(note);showReply();
+  const t=performance.now();const ctrl=new AbortController();
+  try{
+   const res=await request('/image',{signal:ctrl.signal,method:'POST',body:JSON.stringify({subject})});
+   const data=await res.json();const rows=Array.isArray(data.images)?data.images:[];
+   note.textContent='IMAGE ONLY · HTTP '+res.status+' · találatok: '+rows.length+' · '+Math.round(performance.now()-t)+' ms';
+   const valid=rows.map(normalizeMedia).filter(Boolean);
+   host.append(replyNode('p','Érvényes kép-URL: '+valid.length));
+   if(!valid.length)host.append(replyNode('p',String(data.error||data.message||'Nem érkezett használható képtalálat.')));
+   for(const row of valid){const img=replyNode('img');img.alt=row.label;img.style.cssText='display:block;width:100%;height:auto;max-height:420px;object-fit:contain';img.referrerPolicy='no-referrer';const status=replyNode('p','Kép betöltése…');img.onload=()=>status.textContent='PASS · '+img.naturalWidth+' × '+img.naturalHeight;img.onerror=()=>status.textContent='FAIL · képbetöltési hiba';host.append(status,img);img.src=row.image}
+  }catch(e){note.textContent='FAIL · '+e.message}
+  finally{busy=false;draft.disabled=false;syncSendButton()}
+  return;
+ }
+
  const search={controller:new AbortController(),notice:null,timeout:null,startedAt:performance.now(),timerFrame:null};
  search.traceRun={start:performance.now(),events:[],id:''};lastTraceRun=search.traceRun;traceClient(lastTraceRun,'submit');
  activeSearch=search;busy=true;cancelReplyPhoto();for(const slot of $('replyBody').querySelectorAll('.reply-photo-pending')){slot.className='reply-photo-fallback';slot.textContent='Képkeresés megszakítva.'}resetWorkProgress();closeRecall();syncSendButton();startSearchTimer(search);
