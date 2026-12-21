@@ -88,7 +88,7 @@ export function createPersonalServer({worker,tickets,html,ui,i18n,host='127.0.0.
     if(mobile)console.warn('MOBILE_GATE_DENIED '+JSON.stringify({unix:req.socket.remoteAddress===undefined,ownerPresent:typeof req.headers['tailscale-user-login']==='string',ownerMatch:req.headers['tailscale-user-login']===tailnetOwner,https:req.headers['x-forwarded-proto']==='https',backendHost:req.headers.host==='localhost',forwardedHost:req.headers['x-forwarded-host']===host,originOK}));
     return send(403,{error:'PRIVATE_OWNER_ONLY'})
    }
-   const path=isPwa?req.url.slice(4):req.url,method=req.method;
+   const path=isPwa?'/api/'+req.url.slice('/pwa-api/'.length):req.url,method=req.method;
    if(isPwa){
     // Browser direct to owner-only Unix socket via Serve. No provider token,
     // cookies, cloud relay, wildcard CORS or public listener.
