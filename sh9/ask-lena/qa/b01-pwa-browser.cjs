@@ -206,6 +206,40 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
    assert.equal(await page.locator('#replyBody img').count(),0);
    assert.equal(await page.evaluate(()=>document.getElementById('brief').value),'','no clipboard transfer');
    assert.equal(await page.evaluate(()=>window.__qa.imageCalls),1,'no extra image search for medical data');
+   // Universal Live Data Engine: all data is synthetic, profile grants enforced.
+   const live=await page.evaluate(async()=>{
+    const day=familyDay(Date.now()),now=new Date(Date.now()-10000).toISOString();
+    const local=familyPlan('Hol van és hogy van Mónika?',null);
+    const own=familyPlan('Hogy vagyok?',null);
+    const onlyLocation=familyPlan('Hol van Mónika?',null);
+    const originalRows=familyRows,originalWatch=familyWatch,originalFood=familyFood,originalLocation=familyLocation;
+    const calls=[];
+    try{
+     familyRows=async(table,fields,p,date)=>{
+      if(table==='profile_access')return [{profile_key:'monika'}];
+      if(table==='daily_health_ai_reports'){calls.push(['report',p,date]);return [{generated_at:now,report:{overview:'QA napi összefoglaló.'}}]}
+      throw Error('unexpected source');
+     };
+     familyWatch=async(p)=>{calls.push(['watch',p]);return {activity:[{date:day,steps:1234}],imports:[],measures:[{measuredAt:now,pulse:72,systolic:120,diastolic:80}],samsung:{samsungEnergyScores:[{date:day,energyScore:77}]},samsungAt:now,cloudAt:now}};
+     familyFood=async(p,d,food)=>{calls.push(['nutrition',p,food.summaryOnly]);return 'Naplózott folyadék: QA.'};
+     familyLocation=async(p)=>{calls.push(['location',p]);return 'QA megosztott helyjel.'};
+     const answer=await familyAnswer(local);
+     const denied=await familyAnswer({...local,people:['zsolt']});
+     return {local,own,onlyLocation,answer,denied,calls};
+    }finally{familyRows=originalRows;familyWatch=originalWatch;familyFood=originalFood;familyLocation=originalLocation}
+   });
+   assert.equal(live.local.overview,true);
+   assert.deepEqual(live.local.people,['monika']);
+   for(const kind of ['geo','sleep','activity','pulse','measure','nutrition','health'])assert.ok(live.local.kinds.includes(kind),kind);
+   assert.equal(live.own.overview,true);
+   assert.equal(live.onlyLocation.overview,false);
+   assert.equal(live.answer.privateMode,true);
+   for(const expected of ['QA megosztott helyjel','1234 lépést','77 a százból','72 /perc','QA napi összefoglaló','Naplózott folyadék','nem igazolják a pillanatnyi'])assert.ok(live.answer.answer.includes(expected),expected);
+   assert.match(live.denied.answer,/nincs megosztott hozzáférés/);
+   assert.equal(live.calls.length,4,'denied profile must not access any source');
+   assert.ok(live.calls.every(c=>c[1]==='monika'));
+   assert.equal(await page.evaluate(()=>window.__qa.asks),2,'live overview does not call AI');
+
       await page.goto(base+'?admin=1#'+view.profile,{waitUntil:'domcontentloaded'});
    await page.locator('#settings').waitFor({state:'visible',timeout:8000});
    assert.equal(await page.locator('#token').isVisible(),true,'API key accessible in admin view');
