@@ -14,7 +14,7 @@ export const PILOT_CAP=500_000_000;
 export const LEDGER_CEILING=4_500_000_000;
 export const WEB_MODEL=MODELS.eco;
 export const WEB_RESERVE=450_000_000;
-const LIMITS=Object.freeze({eco:2400,balanced:4000,pro:6000,max:6000});
+const LIMITS=Object.freeze({eco:6000,balanced:8000,pro:16000,max:32000});
 const fold=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 export function selectMode(mode,question,route={}){
  if(!MODES.includes(mode))throw Error('INVALID_MODE');
@@ -31,11 +31,11 @@ export function selectMode(mode,question,route={}){
 export function normalizeMode(mode){return mode===undefined?'auto':MODES.includes(mode)?mode:null}
 export function reservePayload(payload){
  const rates=RATES[payload.model];
- if(!rates||payload.service_tier!=='default'||payload.store!==false||!Number.isSafeInteger(payload.max_output_tokens)||payload.max_output_tokens<1||payload.max_output_tokens>6000)throw Error('UNSAFE_PAYLOAD');
+ if(!rates||payload.service_tier!=='default'||payload.store!==false||!Number.isSafeInteger(payload.max_output_tokens)||payload.max_output_tokens<1||payload.max_output_tokens>128000)throw Error('UNSAFE_PAYLOAD');
  const bytes=new TextEncoder().encode(JSON.stringify(payload)).length;
  if(bytes>65_536)throw Error('INPUT_LIMIT');
  if(payload.tools?.length){
-  if(payload.model!==WEB_MODEL||payload.tools.length!==1||payload.tools[0].type!=='web_search'||payload.tools[0].search_context_size!=='low'||payload.tools[0].return_token_budget!=='default'||payload.max_tool_calls!==1)throw Error('TOOL_LIMIT');
+  if(payload.max_output_tokens>6000||payload.model!==WEB_MODEL||payload.tools.length!==1||payload.tools[0].type!=='web_search'||!['low','medium','high'].includes(payload.tools[0].search_context_size)||payload.tools[0].return_token_budget!=='default'||payload.max_tool_calls!==1)throw Error('TOOL_LIMIT');
   // Very conservative hold for web search, including potential long-context
   // token rates. Not a provider-side hard billing limit.
   return WEB_RESERVE;
