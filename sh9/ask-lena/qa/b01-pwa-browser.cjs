@@ -166,6 +166,9 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
    await page.locator('#replyBody img[src="https://example.com/late.png"]').waitFor({state:'visible',timeout:5000});
    await page.waitForFunction(()=>document.getElementById('lilliStamp').textContent.includes('Astra elemzés'));
    assert.equal(await page.locator('#replyBody :is(.ulc-media-grid,.ulc-hero) img').count(),101,'all images retained and accessible');
+   assert.equal(await page.locator('#replyBody :is(.ulc-media-grid,.ulc-hero) a.reply-photo-open[target="_blank"] img').count(),101,'all result photos independently openable');
+   assert.equal(await page.locator('#replyBody .ulc-hero a.reply-photo-open').getAttribute('href'),'https://example.com/photo.png','hero opens actual image');
+   assert.equal(await page.locator('#replyBody a.reply-photo-open').first().getAttribute('rel'),'noopener noreferrer','safe new tab');
    await page.locator('#replyBody .ulc-more-media summary').click();
    assert.equal(await page.evaluate(()=>window.__qa.imageCalls),0,'no duplicate image requests');
    assert.equal(await page.evaluate(()=>window.__qa.commonsCalls),0,'no Commons calls');
