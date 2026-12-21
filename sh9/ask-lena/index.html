@@ -526,7 +526,9 @@ body.silver #latest{--gs-paper:#f8fafc;--gs-edge:#dfe6ee;--gs-ink:#52667c}
 /* Golden Standard magazine Hero; no changes to search or media providers. */
 #latest :is(#replyBody,#streamPreview) > .ulc-hero{box-sizing:border-box;display:block;width:100%;max-width:100%;min-width:0;margin:0 0 14px;padding:0;border:0;border-radius:12px;overflow:hidden;background:var(--gs-paper,var(--reply-surface))}
 #latest :is(#replyBody,#streamPreview) > .ulc-hero img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;max-height:360px;min-width:0}
-#latest .ulc-hero figcaption[hidden]{display:none}
+#latest .ulc-hero[hidden],#latest .ulc-hero figcaption[hidden]{display:none}
+#latest #replyBody > section.reply-section{margin:0 0 12px;padding:12px;border:1px solid var(--gs-edge);border-radius:13px;background:var(--gs-paper)}
+#latest #replyBody > section.reply-section > .section-title{margin:0 0 10px}
 #latest .ulc-hero-credit{font-size:11px;opacity:.72;padding:7px 3px 0;overflow-wrap:anywhere}
 #latest .reply-support > .ulc-media-grid{margin:0 0 12px}
 #latest .ulc-media-grid figcaption strong{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12px}
@@ -1616,32 +1618,40 @@ function ensureUlcHero(host,d,search,preview){
  if(hero)return hero;
  hero=makeReplyFigure(d,d.label,host);hero.classList.add('ulc-hero');
  hero.setAttribute('aria-label','Nyitókép');
- const img=hero.querySelector('img');if(img)img.setAttribute('fetchpriority','high');
+ const img=hero.querySelector('img');if(img){img.setAttribute('fetchpriority','high');img.addEventListener('error',()=>{if(!hero.querySelector('img')){hero.hidden=true;}});}
  const caption=hero.querySelector('figcaption');if(caption)caption.hidden=true;
  if(preview)host.insertBefore(hero,search.preview.content);else host.prepend(hero);
  return hero;
 }
-function placeUlcGallery(host,grid,preview){
- if(preview){
-  const kpis=host.querySelector(':scope > .stream-text > .reply-kpis');
-  // During streaming the gallery is placed inside the content only after the
-  // final commit; keep it behind the live text while the facts arrive.
-  host.append(grid);return;
- }
+function placeUlcFacts(host,hero){
  const facts=host.querySelector('.reply-kpis');
- const section=facts?.closest('section.reply-section');
- if(section&&section.parentNode){section.after(grid);return}
- const verdict=host.querySelector(':scope > .reply-verdict');
- if(verdict){verdict.after(grid);return}
- const hero=host.querySelector(':scope > .ulc-hero');
- if(hero)hero.after(grid);else host.prepend(grid);
+ if(!facts)return null;
+ const existing=facts.closest('section.reply-section');
+ const title=existing?.querySelector(':scope > .section-title');
+ // Move the existing dedicated facts section as a single unit, preserving content.
+ if(existing&&title&&/fontos adat|kiemelt adat|kulcsadat/i.test(normalizeTopic(title.textContent))){
+  hero.after(existing);return existing;
+ }
+ // If facts were embedded in another section, lift only the structured facts
+ // rather than moving unrelated prose.
+ const section=replyNode('section');section.className='reply-section';
+ const heading=replyNode('h3','Fontos adatok');heading.className='section-title';decorateSemantic(heading,'Fontos adatok');
+ const content=replyNode('div');content.className='section-content';
+ const former=facts.parentElement;content.append(facts);section.append(heading,content);hero.after(section);
+ if(former?.classList.contains('section-content')&&!former.children.length)former.closest('section.reply-section')?.remove();
+ return section;
 }
-function ulcHeroCredit(host,d){
+function placeUlcGallery(host,grid,anchor){
+ const target=anchor||host.querySelector(':scope > .reply-verdict')||host.querySelector(':scope > .ulc-hero');
+ if(target)target.after(grid);else host.prepend(grid);
+}
+function ulcHeroCredit(host,d,hero){
  if(host.querySelector(':scope > .ulc-hero-credit'))return;
  const box=replyNode('div');box.className='ulc-hero-credit';
- const link=replyNode('a','Nyitókép forrása · '+new URL(d.source).hostname);
- link.href=d.source;link.target='_blank';link.rel='noopener noreferrer';link.referrerPolicy='no-referrer';
- box.append(link);host.append(box);
+ const credit=hero.querySelector('.photo-credit');
+ if(credit){const copy=credit.cloneNode(true);const link=copy.querySelector('a');if(link)link.textContent='Nyitókép forrása · '+new URL(d.source).hostname;box.append(copy)}
+ else{const link=replyNode('a','Nyitókép forrása · '+new URL(d.source).hostname);link.href=d.source;link.target='_blank';link.rel='noopener noreferrer';box.append(link)}
+ host.append(box);
 }
 function ulcAddMedia(search,rows){
  if(ulcLiveSearch!==search||search.controller.signal.aborted||search.privateResult||privatePhotoQuestion(search.question))return;
@@ -1652,12 +1662,13 @@ function ulcAddMedia(search,rows){
   const host=$('replyBody');if(search.privateResult)return;
   search.mediaShown??=new Set();
   const first=search.ulcMedia.values().next().value;
-  ensureUlcHero(host,first,search,false);search.mediaShown.add(first.image);
-  ulcHeroCredit(host,first);
+  const hero=ensureUlcHero(host,first,search,false);search.mediaShown.add(first.image);
+  const facts=search.factsPlaced?null:placeUlcFacts(host,hero);search.factsPlaced=true;
+  ulcHeroCredit(host,first,hero);
   const fresh=[...search.ulcMedia.values()].filter(d=>!search.mediaShown.has(d.image));
   if(!fresh.length)return;
   let grid=host.querySelector('.ulc-media-grid');
-  if(!grid){grid=replyNode('div');grid.className='ulc-media-grid';grid.setAttribute('aria-label','Google Images · további képtalálatok');placeUlcGallery(host,grid,false)}
+  if(!grid){grid=replyNode('div');grid.className='ulc-media-grid';grid.setAttribute('aria-label','Google Images · további képtalálatok');placeUlcGallery(host,grid,facts)}
   for(const d of fresh){search.mediaShown.add(d.image);appendUlcFigure(grid,d,host)}
  }else if(activeSearch===search){
   if(!search.preview)showStreamPreview(search,search.question,'');
