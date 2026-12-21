@@ -22,22 +22,25 @@ export async function fetchProjectInbox({access,config,fetcher=globalThis.fetch,
  if(config?.supabaseUrl?.replace(/\/$/,'')!==projectApi||typeof config.publishableKey!=='string'||!config.publishableKey)return {state:'unavailable',rows:[]};
  const url=projectApi+'/rest/v1/sho_mc_project_requests?select=request_id,scope,scope_sha256,state,status_note,revision,updated_at,runtime_mission_id&order=created_at.desc&limit=20';
  const r=await fetcher(url,{headers:{apikey:config.publishableKey,Authorization:'Bearer '+access.token},cache:'no-store',redirect:'error',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(10000)});
- if(r.status===401||r.status===403)return {state:'login-required',rows:[]};
+ if(r.status===401)return {state:'login-required',rows:[]};
+ if(r.status===403)return {state:'access-denied',rows:[]};
  if(!r.ok)throw Error('PROJECT_INBOX_UNAVAILABLE');
  const rows=await r.json();
  if(!Array.isArray(rows)||rows.length>20||rows.some(x=>!x||!/^MC-[A-Z0-9-]{1,48}$/.test(x.request_id)||!validHash(x.scope_sha256)||!validScope(x.scope)||x.scope.requestId!==x.request_id||!Number.isSafeInteger(x.revision)||!['draft','accepted','approved','running','paused','blocked','completed','stopped'].includes(x.state)))throw Error('PROJECT_INBOX_PROTOCOL_INVALID');
  return {state:'ready',rows}
 }
-export function mountProjectInbox(){
- if(document.getElementById('mc-project-inbox'))return;
+export function mountProjectInbox({configReady=Promise.resolve()}={}){
+ const card=document.getElementById('mc-project-inbox');
+ if(!card||card.dataset.mounted==='1')return;
  const view=document.getElementById('home-view'),projects=document.getElementById('projects-view'),lang=document.getElementById('language');
  if(!view||!projects)return;
  const tr=(hu,en)=>lang?.value==='en'?en:hu;
  const make=(tag,txt,cls)=>{const n=document.createElement(tag);if(txt!==undefined)n.textContent=txt;if(cls)n.className=cls;return n};
- const card=make('section',undefined,'card fields');card.id='mc-project-inbox';
- const title=make('h2'),note=make('p',undefined,'empty-note'),list=make('div',undefined,'stack');note.setAttribute('role','status');
- const refresh=make('button');refresh.type='button';
- card.append(title,note,list,refresh);view.append(card);
+ card.dataset.mounted='1';
+ const title=document.getElementById('mc-project-inbox-title'),note=document.getElementById('mc-project-inbox-note'),list=make('div',undefined,'stack');list.id='mc-project-inbox-items';
+ const refresh=make('button');refresh.type='button';refresh.id='mc-project-inbox-refresh';
+ const loginLink=make('a');loginLink.href='../../../healthhub/index.html?sh9nav=admin';loginLink.className='accent-button';loginLink.hidden=true;
+ card.append(list,loginLink,refresh);
  const pc=make('section',undefined,'card fields');pc.id='mc-project-inbox-link';const pt=make('h2'),pnote=make('p',undefined,'empty-note'),go=make('button');go.type='button';pc.append(pt,pnote,go);projects.prepend(pc);
  go.addEventListener('click',()=>{document.querySelector('.global-nav [data-view="home"]')?.click();card.scrollIntoView({block:'start'})});
  let latest={state:'loading',rows:[]},busy=false,seq=0;
@@ -45,7 +48,10 @@ export function mountProjectInbox(){
  function render(){
   title.textContent=pt.textContent=tr('Beérkezett projektek · privát','Incoming projects · private');refresh.textContent=tr('Frissítés','Refresh');go.textContent=tr('Beérkezett projektek megtekintése','View incoming projects');
   const state=latest.state,rows=latest.rows;
-  note.textContent=state==='ready'?(rows.length?tr('A tényleges privát nyilvántartásból. Az átadás nem jelent automatikus indítást.','From the real private registry. Intake does not start execution.'):tr('Nincs beérkezett projekt.','No incoming projects.')):state==='login-required'?tr('A privát projektlista a SHO tulajdonosi Vault-belépés után érhető el.','Sign into your SHO owner Vault to access private projects.'):state==='loading'?tr('Beolvasás…','Loading…'):tr('A privát projektlista nem elérhető.','Private project inbox unavailable.');
+  card.dataset.state=state;
+  loginLink.textContent=tr('Központi Vault megnyitása','Open central Vault');
+  loginLink.hidden=!['login-required','access-denied'].includes(state);
+  note.textContent=state==='ready'?(rows.length?tr('A tényleges privát nyilvántartásból. Az átadás nem jelent automatikus indítást.','From the real private registry. Intake does not start execution.'):tr('Ehhez a bejelentkezett fiókhoz nincs hozzáférhető projekt.','No projects are available to this signed-in account.')):state==='login-required'?tr('A központi Vault-belépés hiányzik vagy lejárt. Az Oracle-kapcsolat önmagában nem ad hozzáférést a privát projektlistához.','The central Vault session is missing or expired. Oracle connectivity alone does not grant registry access.'):state==='access-denied'?tr('A bejelentkezett fiók nem jogosult a privát projektlistára.','This account is not authorized to access the private project inbox.'):state==='loading'?tr('Beolvasás…','Loading…'):tr('A privát projektlista nem elérhető.','Private project inbox unavailable.');
   pnote.textContent=state==='ready'?rows.length+' '+tr('beérkezett projekt','incoming projects'):note.textContent;
   list.replaceChildren();
   for(const x of rows){
@@ -63,12 +69,13 @@ export function mountProjectInbox(){
   if(document.hidden||busy)return;
   busy=true;const n=++seq,a=read();render();
   try{
+   await configReady;
    const result=await fetchProjectInbox({access:a,config:window.HH_CENTRAL_VAULT});
    if(n===seq&&read()?.token===a?.token)latest=result;
   }catch{if(n===seq)latest={state:'unavailable',rows:[]}}
-  finally{busy=false;render()}
+  finally{busy=false;render();if(n!==seq&&!document.hidden)void load()}
  }
- function invalidate(){seq++;latest={state:'loading',rows:[]};render();if(!busy)void load()}
+ function invalidate(event){if(event?.type==='storage'&&event.key!==null&&![sessionKey,rememberKey].includes(event.key))return;seq++;latest={state:'loading',rows:[]};render();if(!busy)void load()}
  refresh.addEventListener('click',load);lang?.addEventListener('change',()=>queueMicrotask(render));
  for(const name of ['healthhub:central-auth-changed','storage'])window.addEventListener(name,invalidate);
  window.addEventListener('pagehide',()=>{seq++;latest={state:'loading',rows:[]};render()});

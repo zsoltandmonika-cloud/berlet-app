@@ -15,7 +15,7 @@ test('private project inbox never sends owner token to any other origin or with 
 test('no fabricated project rows, auth errors and malformed registry rejected',async()=>{
  const get=async body=>new Response(JSON.stringify(body));
  assert.deepEqual(await fetchProjectInbox({access:a,config,fetcher:()=>get([]),now:0}),{state:'ready',rows:[]});
- assert.deepEqual(await fetchProjectInbox({access:a,config,fetcher:()=>new Response('{}',{status:403}),now:0}),{state:'login-required',rows:[]});
+ assert.deepEqual(await fetchProjectInbox({access:a,config,fetcher:()=>new Response('{}',{status:403}),now:0}),{state:'access-denied',rows:[]});
  await assert.rejects(fetchProjectInbox({access:a,config,fetcher:()=>get([{...row,scope:{...scope,extraBudgetHuf:1}}]),now:0}),/PROTOCOL_INVALID/);
 });
 test('trusted device opt-in only, no refresh or session copy',()=>{
