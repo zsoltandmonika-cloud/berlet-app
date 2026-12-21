@@ -1,187 +1,210 @@
 {
   "schemaVersion": 1,
-  "date": "2026-12-20",
-  "generatedAt": "2026-12-20T11:13:07+01:00",
-  "headline": "A reggel fő témái: Eisenkot says government 'will not surrender' as Israel protests turn violent; Serbia seeks international help to investigate factory explosion",
+  "date": "2026-12-21",
+  "generatedAt": "2026-12-21T12:55:59+01:00",
+  "headline": "A reggel fő témái: China threatens 'measures' against US laws to restrict AI chip exports; Four Seasons singer Frankie Valli dies aged 92",
   "sections": [
     {
       "id": "executive",
       "title": "Vezetői összefoglaló",
       "items": [
-        "BBC World: Eisenkot says government 'will not surrender' as Israel protests turn violent",
-        "BBC World: Serbia seeks international help to investigate factory explosion",
-        "BBC World: Australia's Home Affairs department hit in latest wave of cyber-attacks",
-        "BBC World: Vance calls out hecklers as he's booed at conservative conference"
+        "BBC World: China threatens 'measures' against US laws to restrict AI chip exports",
+        "BBC World: Four Seasons singer Frankie Valli dies aged 92",
+        "BBC World: European investigators to help Serbia establish cause of deadly explosion",
+        "BBC World: Ukraine says strikes on Putin's Crimean Bridge halted rail traffic"
       ]
     },
     {
       "id": "overnight",
       "title": "Éjszakai fejlemények",
       "items": [
-        "BBC World: Eisenkot says government 'will not surrender' as Israel protests turn violent",
-        "BBC World: Serbia seeks international help to investigate factory explosion",
-        "BBC World: Australia's Home Affairs department hit in latest wave of cyber-attacks"
+        "BBC World: China threatens 'measures' against US laws to restrict AI chip exports",
+        "BBC World: Four Seasons singer Frankie Valli dies aged 92",
+        "BBC World: European investigators to help Serbia establish cause of deadly explosion"
       ]
     },
     {
       "id": "geopolitics",
       "title": "Külpolitika / Geopolitika",
       "items": [
-        "BBC World: Eisenkot says government 'will not surrender' as Israel protests turn violent",
-        "BBC World: Serbia seeks international help to investigate factory explosion",
-        "BBC World: Australia's Home Affairs department hit in latest wave of cyber-attacks"
+        "BBC World: China threatens 'measures' against US laws to restrict AI chip exports",
+        "BBC World: Four Seasons singer Frankie Valli dies aged 92",
+        "BBC World: European investigators to help Serbia establish cause of deadly explosion"
       ]
     },
     {
       "id": "hungary",
       "title": "Magyarország",
       "items": [
-        "Portfolio.hu: Amerikai hírszerzési értesülés szerint az oroszok robbanthattak Magyarország szomszédjában – Háborús híreink vasárnap - Portfolio.hu",
-        "M4 Sport: Kézilabda | női Európa-bajnokság, bronzmérkőzés | Norvégia – Magyarország - M4 Sport",
-        "MédiaKlikk: Női vízilabda világkupa-selejtező, Olaszország - Magyarország mérkőzés - MédiaKlikk"
+        "digitrendi.hu: Az AI átírja az adatközpontok világát – Magyarország regionális központtá válhat - digitrendi.hu",
+        "Magyarország Kormánya: Magyar Péter: Magyarország biztonságát szolgálják a koszovói békefenntartók - Magyarország Kormánya",
+        "| hvg.hu: Sport: Norvégia megóvta a Magyarország ellen elveszített bronzmérkőzést - | hvg.hu"
       ]
     },
     {
       "id": "economy",
       "title": "Gazdaság / Piacok",
       "items": [
-        "BBC Business: Iran bans sale of GTA 6 over violence and nudity",
-        "BBC Business: I asked an AI bot to make my phone calls. Here's what happened"
+        "BBC Business: China threatens 'measures' against US laws to restrict AI chip exports",
+        "BBC Business: Keep the labels and sell it straight away - how to make money from unwanted Christmas presents",
+        "BBC Business: OpenAI shuts down AI model after it created virtual world for 'wedding'"
       ]
     },
     {
       "id": "technology",
       "title": "Technológia / AI",
       "items": [
-        "BBC Technology: I asked an AI bot to make my phone calls. Here's what happened",
-        "BBC Technology: His stunning exam results sparked suspicions of AI cheating - then he was found dead"
+        "BBC Technology: China threatens 'measures' against US laws to restrict AI chip exports",
+        "BBC Technology: OpenAI shuts down AI model after it created virtual world for 'wedding'"
       ]
     },
     {
       "id": "risks",
       "title": "Mai kockázatok",
       "items": [
-        "Figyelmi pont: Australia's Home Affairs department hit in latest wave of cyber-attacks (BBC World).",
-        "Figyelmi pont: Romania accuses Russia of attacking three cargo ships in Nato country's waters (BBC World).",
-        "Figyelmi pont: Amerikai hírszerzési értesülés szerint az oroszok robbanthattak Magyarország szomszédjában – Háborús híreink vasárnap - Portfolio.hu (Portfolio.hu)."
+        "Figyelmi pont: Ukraine says strikes on Putin's Crimean Bridge halted rail traffic (BBC World)."
       ]
     },
     {
       "id": "watch",
       "title": "Mi számít igazán / Figyelmi szint",
       "items": [
-        "BBC World: Eisenkot says government 'will not surrender' as Israel protests turn violent",
-        "BBC World: Serbia seeks international help to investigate factory explosion"
+        "BBC World: China threatens 'measures' against US laws to restrict AI chip exports",
+        "BBC World: Four Seasons singer Frankie Valli dies aged 92"
       ]
     }
   ],
   "sources": [
     {
-      "title": "Eisenkot says government 'will not surrender' as Israel protests turn violent",
+      "title": "China threatens 'measures' against US laws to restrict AI chip exports",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/cqp9d9l7lxr5o?at_medium=RSS&at_campaign=rss",
+      "url": "https://www.bbc.co.uk/news/articles/cqp88nw0nxyyo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-21"
+    },
+    {
+      "title": "Four Seasons singer Frankie Valli dies aged 92",
+      "publisher": "BBC World",
+      "url": "https://www.bbc.co.uk/news/articles/c3y00rpvzy8yo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-21"
+    },
+    {
+      "title": "European investigators to help Serbia establish cause of deadly explosion",
+      "publisher": "BBC World",
+      "url": "https://www.bbc.co.uk/news/articles/cvrllr2w18n0o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-21"
+    },
+    {
+      "title": "Ukraine says strikes on Putin's Crimean Bridge halted rail traffic",
+      "publisher": "BBC World",
+      "url": "https://www.bbc.co.uk/news/articles/cxnvvyqjeldzo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-21"
+    },
+    {
+      "title": "Drug-carrying drones leave India's Punjab gripped by fear and addiction",
+      "publisher": "BBC World",
+      "url": "https://www.bbc.co.uk/news/articles/c6pw4grlzepvo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-21"
+    },
+    {
+      "title": "Many at Stanford want to know why a student charged with rape returned to class",
+      "publisher": "BBC World",
+      "url": "https://www.bbc.co.uk/news/articles/cw1mdmrekrjeo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-21"
+    },
+    {
+      "title": "OpenAI shuts down AI model after it created virtual world for 'wedding'",
+      "publisher": "BBC World",
+      "url": "https://www.bbc.co.uk/news/articles/ckqxxjdl92l7o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-21"
+    },
+    {
+      "title": "Tens of thousands of Hezbollah supporters stage mass protest in central Beirut",
+      "publisher": "BBC World",
+      "url": "https://www.bbc.co.uk/news/articles/cq3dd9xlz8x9o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-21"
+    },
+    {
+      "title": "Az AI átírja az adatközpontok világát – Magyarország regionális központtá válhat - digitrendi.hu",
+      "publisher": "digitrendi.hu",
+      "url": "https://news.google.com/rss/articles/CBMiowFBVV95cUxPRWtKU2NIY09yZVoxREszX3BUa05oNE92YjcyNWZoaThlS21OZVluMlo1R2VXUnloOGV4VHBqTW5JcmNMaUdKMmhXZ0pwdmV0MkVhMy1RU0l2Yy1kSDVGR3ZwVFJkT0d1TzBwd2ZYdWhDMEw4VERPWDRpY25sSTc2bE5PdTZqcTZOSEhlczNYLW5PX1U3ZXVHSWF3TWpBUXZ1Q3Br?oc=5",
+      "publishedAt": "2026-12-21"
+    },
+    {
+      "title": "Magyar Péter: Magyarország biztonságát szolgálják a koszovói békefenntartók - Magyarország Kormánya",
+      "publisher": "Magyarország Kormánya",
+      "url": "https://news.google.com/rss/articles/CBMioAFBVV95cUxQc0UtVWFQNW1SeEdUem9aN2FTMXZlSlE0Ujd0eUM0ZHBfYmxGUVdmQndlX21OS2Nkb0R0Rmt5VEVfNk9xYmRGYmJJODNsOWQyMzlmQ1ozckE5VEVSS1VGTjFkMHpjTmlGVVE0cFM4UXlSM2hDRm1MWExkY3NCSzh4NVdrMVVnRnZra0lDQUdJV25lbkNTczktcGZUSmt2QzF5?oc=5",
       "publishedAt": "2026-12-20"
     },
     {
-      "title": "Serbia seeks international help to investigate factory explosion",
-      "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/c8r4g4v691xgo?at_medium=RSS&at_campaign=rss",
+      "title": "Sport: Norvégia megóvta a Magyarország ellen elveszített bronzmérkőzést - | hvg.hu",
+      "publisher": "| hvg.hu",
+      "url": "https://news.google.com/rss/articles/CBMimgFBVV95cUxNT2U2LU1DTXIta2M4OEdRUlBoTzNkekRxREVBd2xzeGVudE1WbnRlaVo2d1dJQ0pvRm40cjBpOG0ycGQ2Q1pnT1JJVV9UTnhSZlpfOGFaMG1vdHdrVkFqOG9lSS1fR2I5N1lJMDdyMzZTVFVDTVN2c2VuS1FkMkhocFpXbTg4enJrMWwxYUMxaE5LVVZlVmpsd1Zn?oc=5",
       "publishedAt": "2026-12-20"
     },
     {
-      "title": "Australia's Home Affairs department hit in latest wave of cyber-attacks",
-      "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/cqp8686d0k52o?at_medium=RSS&at_campaign=rss",
+      "title": "Női kézilabda Európa-bajnokság, Magyarország - Norvégia bronzmérkőzés - MédiaKlikk",
+      "publisher": "MédiaKlikk",
+      "url": "https://news.google.com/rss/articles/CBMiqAFBVV95cUxQdDB0RWhLVVVMOFo5ajVYY24zbFFZY3hvTEUteUhxVi0wRlZFZ09lMndTVHV2eGJkX3ExZVpjMVJHdzJ3b0hxQnBrejI1QVJsZXJMbjJxdnBoeGhEWXNvOGdiSGlJcWxlZk5CYkVCZng3ZDIwWVI2Wk5RVGpoVjlNOHBOd3ZOb0c1eFY1Y3NSUEphc2dVVWwtc1pBWU90bnY1Mm5PMWVCWFY?oc=5",
       "publishedAt": "2026-12-20"
     },
     {
-      "title": "Vance calls out hecklers as he's booed at conservative conference",
-      "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/c933g3k08dd7o?at_medium=RSS&at_campaign=rss",
+      "title": "Elutasították a norvégok óvását, bronzérmes a magyar női kézilabda-válogatott az Európa-bajnokságon - Telex",
+      "publisher": "Telex",
+      "url": "https://news.google.com/rss/articles/CBMijgFBVV95cUxNY0I0WFF5WTIzY015TW82ZEd3bGhvZFh0azlKNExJMWExRmFXM0ZZNW5xNUxBT1NnY3dQUHRQeHpEbVp0eXFKcDVwN3FmUWFiSkNfLW1IamNZZzItZjhoT2lPZnhDVUZNVlE1VGdvUWZjM2RNdnluUFJVZkg4QVhqbmg2VWF2aV9ud0MwMG1R?oc=5",
+      "publishedAt": "2026-12-21"
+    },
+    {
+      "title": "Debrecenben épülhet fel Magyarország legnagyobb vasútiteherkocsi-gyára - IHO",
+      "publisher": "IHO",
+      "url": "https://news.google.com/rss/articles/CBMinwFBVV95cUxNekNNX3UxaHN0cnQzcWZaYmpXS0NKUE9HT2I1d1dIU2hRSk5BN3lwU3pfYTZXSC1TclAzREtGZUx2VE9EVGcyNVpEelRpM2I5TGk2ZnNMLTVuUnFvY1RINjBVYzBZV3pLUnBELTFHWGFDeDUxbnIzNnpPWG1IX2k5NkR3ZGV4enhvTVFUNWtpTTBwTXN2YjdVLW9Ga3JJQlE?oc=5",
+      "publishedAt": "2026-12-21"
+    },
+    {
+      "title": "Norvégia megóvta a Magyarország ellen elbukott bronzmérkőzést – reagált az MKSZ egyik igazgatója - Nemzeti Sport Online",
+      "publisher": "Nemzeti Sport Online",
+      "url": "https://news.google.com/rss/articles/CBMioAFBVV95cUxQcFpkUHkxc1F2MFVzeU5wc0hkNW1TeVp4S2VUdGliemRnVDRiRXNXUHhUYnRVZEE3YndXakpuRW1lT3JSb29NVjdwanFlOXhldWVwLWYwZktJWG5sblNJMUVsaDM3ZUZyV0R4cjQ2OE9vVnJUZTNra3B3SkhXSmJJMWg2OEdQV1dld1JfMHlRY1Q3SDJYVlZWSG8tWkx4SkVQ?oc=5",
       "publishedAt": "2026-12-20"
+    },
+    {
+      "title": "”Ez a gyengeség jele” – megóvta a bronzmeccset Norvégia, a magyarok visszavágtak - Eurosport",
+      "publisher": "Eurosport",
+      "url": "https://news.google.com/rss/articles/CBMirAFBVV95cUxNX1VEMlZSMmtsZ25aTkd2aDZqWTJXcGRDUi1DZVpBTktjeks4XzNKOWhuTGFfcXhiMXM5S0c2NDJkaTlYWVk5QXhhZ3dlaWpaalNWY1dYeWgxbDFXLXk4MjB5LUZIMk9oQmZqMlV0SzFDSEdmLTliWFlIdlNmdDctd0VsWEVScnJCYXItV2h4UkNiTVgwQ0dUTDB5RGhzeXVpRVNMUk5YYTg1RGFy?oc=5",
+      "publishedAt": "2026-12-21"
+    },
+    {
+      "title": "Keep the labels and sell it straight away - how to make money from unwanted Christmas presents",
+      "publisher": "BBC Business",
+      "url": "https://www.bbc.co.uk/news/articles/c35y19vlx8vpo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-21"
+    },
+    {
+      "title": "'Dunesday' helps smash US box office record with $465m weekend",
+      "publisher": "BBC Business",
+      "url": "https://www.bbc.co.uk/news/articles/cr3eejvq1z2jo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-20"
+    },
+    {
+      "title": "South East Water shareholders exploring possible sale",
+      "publisher": "BBC Business",
+      "url": "https://www.bbc.co.uk/news/articles/c5j99l1rz8zmo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-21"
+    },
+    {
+      "title": "We're optimistic about the new Spanish government",
+      "publisher": "BBC Business",
+      "url": "https://www.bbc.co.uk/news/articles/c607441zejvjo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-21"
+    },
+    {
+      "title": "Controversial park homes fee could be scrapped",
+      "publisher": "BBC Business",
+      "url": "https://www.bbc.co.uk/news/articles/c6lymmylrm8mo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-21"
     },
     {
       "title": "Iran bans sale of GTA 6 over violence and nudity",
-      "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/ckddd77d0769o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-20"
-    },
-    {
-      "title": "Top Democrat 'outraged' by US plan to ship $6bn in arms to Israel",
-      "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/cqy7r713k6m4o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-19"
-    },
-    {
-      "title": "First Lady Melania Trump calls Republican's Epstein allegations 'lies'",
-      "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/c6wy4y2m19vdo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-19"
-    },
-    {
-      "title": "Romania accuses Russia of attacking three cargo ships in Nato country's waters",
-      "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/ck1wrwzzd1vxo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-19"
-    },
-    {
-      "title": "Amerikai hírszerzési értesülés szerint az oroszok robbanthattak Magyarország szomszédjában – Háborús híreink vasárnap - Portfolio.hu",
-      "publisher": "Portfolio.hu",
-      "url": "https://news.google.com/rss/articles/CBMi9gFBVV95cUxOaEkwMWtlUUZCMnZWUGJGLTdPMTNlaUlUdFFJcUNMYjFrZ2tXRU1IVncyYXByMS0zbDJLMF9ZT0YxVkZOUGdFM2gybTM0WTdiWkZWU1h1U1lSX2REeUtZNWNscmUzeWxEd0F3TlRFZVdWVTlJaXhhRXVzZ3lGa1NSNVFnU2xySHBNa0ZkZ0ZUSVNJZnA0Ylhpc2dmMlVmZFlwRmpXNjRhNm1nLTZuem5BVmN4bGJfczNVdHJ6WFhuT18wY1otWU84VGM1R1hvSlhaMEdISGJuSlpTMVRpMTlGN2lNWFU0c3ltUTZSU19fcWpCTGpJeFE?oc=5",
-      "publishedAt": "2026-12-20"
-    },
-    {
-      "title": "Kézilabda | női Európa-bajnokság, bronzmérkőzés | Norvégia – Magyarország - M4 Sport",
-      "publisher": "M4 Sport",
-      "url": "https://news.google.com/rss/articles/CBMisAFBVV95cUxNdHF2U2g5cmRJaUVoWndJS2xJN0l4Y29QZndQNXI1aUFEcHMyUHFXaEx6Y255RTRYdC1Qbk84WWY3RmtsYmxudlViOThQazltVzVDX3RWeVZXWHNaUU5Fc1ZHcEQwc2dhaXVnajZpQVhSZnhydVdMR25KSlV3bWFrcnhYNHMtQWo2eDYwSU1tRmprbGVaLU1YTFA5TFM4cElaZVlQQUdpNDJpV3dRVjZubw?oc=5",
-      "publishedAt": "2026-12-19"
-    },
-    {
-      "title": "Női vízilabda világkupa-selejtező, Olaszország - Magyarország mérkőzés - MédiaKlikk",
-      "publisher": "MédiaKlikk",
-      "url": "https://news.google.com/rss/articles/CBMirAFBVV95cUxPck42THJ4RnNPRjl5ZEYyODBoT2wtWHdsbjdxaXgxZ0hMdnBhalI0dW1wZV84c3JQLUFPSkRERzEzV184REdCYWEtZ2lOY3pUWWI1aEhhTzJCNHhMOWFfLWg3V3lkRW5lZ25hUkxwTGxVWG5ta200RHZYdkhjUEFlclI1aHpVdlJhRVdkV092aGFlTTZPbDhyaUZBMjZabi00M1F1ZnFmVEQzVGt1?oc=5",
-      "publishedAt": "2026-12-19"
-    },
-    {
-      "title": "Hivatalossá vált, hogy Magyarország több mint száz településén kell bankaumatákat telepítenie a Revolutnak - Raketa.hu",
-      "publisher": "Raketa.hu",
-      "url": "https://news.google.com/rss/articles/CBMi1wFBVV95cUxNcXRuVEZnbjBidGV1S0ptTDJ2M1Nic2JyUEUxQTFMM18zRWhUQ0haRjUtNjFQSEtreVRHT3pTWlJ0RHRmamJvNFRZaVhaLUQ1SllhTFQ5bHNjTnlGNnNpY2JuZzU5bm1uLXBESFJJYkozbGxiUDdtTmotVklMallLb3d5TWp2YWpQV1YxTFVSODNUaDJzeGtqa29OTU41WFlqRno5Y3BCeXhuUmpPTXVBd0V5NlpxQjllYkRRdmtmS3U5Q3BYeWRENEtaWEg5enYtZUxXVFRiSQ?oc=5",
-      "publishedAt": "2026-12-20"
-    },
-    {
-      "title": "Mintegy félezer ellenőrzést végeztek a közétkeztetési program első három hetében - Magyarország Kormánya",
-      "publisher": "Magyarország Kormánya",
-      "url": "https://news.google.com/rss/articles/CBMiqAFBVV95cUxORmRqMEVhcmFseUhOVGZiSkZmcmN1cDJyS0xzZGFyRG1TcUtTLWR3Y0ZCWV9uTmN4NGNzOTN4bXFCRExSd1FGeUVGeWltanVXMGpwbDhmdm1QY1h0ZS1mYnJ3b1dkcGpzUUpDUmxGMFVsQWV4eEs0blhCbkZrbnlqemludTQ1WVNMU0NLTEN4Z2p6QXNYX3oteEwxY19XNmZia2gyczkyNmI?oc=5",
-      "publishedAt": "2026-12-19"
-    },
-    {
-      "title": "Kinevezték Magyarország új belgrádi nagykövetét - Hét Nap Online",
-      "publisher": "Hét Nap Online",
-      "url": "https://news.google.com/rss/articles/CBMiiAFBVV95cUxNOTAtUlpXTm9zejF2ZzFQcV9ZOHdXSVd3V3QwZDlkQzJZalhIRTQza2dLaTVOY3JSWFNsUy1Ba0w1QnZsQ29vQ25PcjRQM0ZxbVhhVWlCVDVDcEZHUEVqajVTbUV2OGFZbmwtWk85ZWxiWTJTczFjNnU4Q0RMb1lYLVRLMG1CU25X?oc=5",
-      "publishedAt": "2026-12-20"
-    },
-    {
-      "title": "FAZ: Pénzhegyek Orbán mocsarában - | hvg.hu",
-      "publisher": "| hvg.hu",
-      "url": "https://news.google.com/rss/articles/CBMif0FVX3lxTFBkY3dIaDZvZExueC15bWtkSFVoUHJvWDhqZFBUUk4wcGM3NUwza2ZsalBNYUxrdnNaYzloNjNPSDZwNHh4OTdQa296ajZRUU96eDdCZWRlcmJpdlJUYTM5NkZXcldkOWRQYzVUNkNRdXBHOC1qV05Ed2V6MVM2QTA?oc=5",
-      "publishedAt": "2026-12-20"
-    },
-    {
-      "title": "Immár vitathatatlan tény: hazahoztuk a Helyreállítási Alap elveszettnek hitt 10 milliárd eurós forrását! 🇭🇺🇪🇺 Az Európai Bizottság főigazgatója bejelentette, hogy Magyarország minden feltételt teljesített. Kilenc hónapja még én is azt gondoltam, hogy ezt a pénzt már nem lehet megmenteni. Aztán a magyarok a változásra szavaztak, Magyar Péter miniszterelnöktől pedig azt a feladatot kaptam, hogy hozzunk haza minden Magyarországnak járó forrást. Ezt teljesítettük. Három hónapunk volt 127 mérföldkőre. Új intézményeket hoztunk létre, törvények sorát fogadtuk el, egész augusztusban dolgoztunk. És kiderült, mi kellett valójában az uniós pénzekhez: nem háború, nem migráció és nem gender, hanem átlátható vagyonnyilatkozatok, ellenőrizhető közpénzköltés és tiszta közbeszerzések. A teljes beszédem elérhető a YouTube-csatornámon! - Facebook",
-      "publisher": "Facebook",
-      "url": "https://news.google.com/rss/articles/CBMi-gFBVV95cUxPUW9qdnlsRWpneHRmZEtDUDBxbDRMc2Itci1CWERFbVIxX0IzZC1udE14RWNyMUtPQzFPbEpMel8yc3BXUnFRZWZ6SHkweFl1R3lPSXh0LTIxRUw2ZFdQTmhMVi1SNi1nZkF3cWtLMDNEMXFTUlNkdFROenVmdGVCUXRpX0U3WkUwV1pRdkF0MWVYRHFPV3hmelFrdVM4bVJVdF9NZlpjOXRoVFpPZEZxeVpOYW9MT09mQVk5OHRoYW5MSWZHUWVOV2dMSEE5dHB3bmtGS3VxMkw5a0Q0OVBEcnM3SnZ5UVFsaVVWdlJFRlA1bGxyelRKNTBR?oc=5",
-      "publishedAt": "2026-12-20"
-    },
-    {
-      "title": "I asked an AI bot to make my phone calls. Here's what happened",
       "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/cm0eve81dlxro?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-20"
-    },
-    {
-      "title": "His stunning exam results sparked suspicions of AI cheating - then he was found dead",
-      "publisher": "BBC Technology",
-      "url": "https://www.bbc.co.uk/news/articles/cwgklldrp8lko?at_medium=RSS&at_campaign=rss",
+      "url": "https://www.bbc.co.uk/news/articles/ckddd77d0769o?at_medium=RSS&at_campaign=rss",
       "publishedAt": "2026-12-20"
     }
   ]
