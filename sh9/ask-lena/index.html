@@ -2485,7 +2485,7 @@ function familyPlan(question,last){
  const personal=people||/aludtam|leptem|alvasom|pihentem|pulzusom|veroxigenem|aktivitasom|family guard|egeszsegem|jelentes|osszefoglalo|mutasd|faradt vagyok/.test(s)||/\b(en|nekem|ma|mai|tegnap|ejjel|most|utolso|aktualis|sajat|mennyi|hany|milyen|hol|mutasd|kerem|mi a|adat|hogy|hogyan)\b|om\b|em\b|am\b|unk\b|unket|family guard/.test(s);
  if(/mit tegyek|surgos|rosszul|fajdal|mellkas|fullad|veszelyes|normalis|miert|hogyan (lehet|tud)|recept|lepesrol lepesre/.test(s))return null;
  let kinds=[];
- const food=foodIntent(s,last);
+ let food=foodIntent(s,last);
  if(food)kinds.push('nutrition');
  const battery=/akku|toltottseg|telefonja.*szazalek|telefon.*tolt/.test(s);
  if(battery)kinds.push('geo');
@@ -2502,6 +2502,11 @@ function familyPlan(question,last){
  if(/lepes(?!rol|enkent|re\b)|lept(em|el|unk|etek)|lepett|gyalogolt|setalt|aktivitas|mozogt|\bmentem|egettem|activity|megtett tav/.test(s)&&personal)kinds.push('activity');
  if(/pulzus|veroxigen|szaturacio|spo2|szivveres/.test(s)&&personal)kinds.push('pulse');
  if(/egeszseg(ugyi|em|e\b|i|unk)|egeszsegjelentes|egeszsegem|hogy vagyok|hogy van (moni|zsolt)|napi jelentes|napi osszefoglalo|napi riport|health report/.test(s)&&personal)kinds.push('health');
+ const overview=!!(people||/\b(?:hogy vagyok|hogyan vagyok|hogy vagyunk|hogyan vagyunk|egeszsegi allapotom|egeszsegem|allapotom)\b/.test(s))&&/\b(?:hogy|hogyan) (?:van|vagyok|vagyunk|vannak)\b|\b(?:egeszsegi allapot\w*|egeszsegugyi allapot\w*|egeszsegem|health 360|napi allapot\w*|teljes attekintes|minden adat)\b/.test(s);
+ if(overview){
+  kinds.push('health','sleep','activity','pulse','measure','nutrition');
+  food={meals:[],drink:true,nutrients:true,summaryOnly:true};
+ }
  if(!kinds.length&&/minden adat|teljes attekintes|napi attekintes/.test(s))kinds=['geo','trip','alert','sleep','activity','pulse','measure','health','nutrition'];
  if(!kinds.length&&/family guard|csaladi attekintes/.test(s))kinds=['geo','trip','alert','sleep','activity','pulse','health','nutrition'];
  const follow=last&&/^(es |hat |mennyit ivott|mit evett|mit ivott|tegnap|ma\b|most\b|moni|zsolt|en\b)/.test(s)&&s.length<42;
@@ -2511,8 +2516,8 @@ function familyPlan(question,last){
  if(!kinds.length)return null;
  if(people&&/hol van (a |az )/.test(s)&&!/hol van (a |az )?(moni|zsolt)/.test(s))return null;
  const inherited=!!(follow&&last&&!people&&!/\ben\b|nekem|vagyok|tam\b|tem\b|om\b|em\b|am\b|unk\b/.test(s));
- return {ask:s,self:!people&&(!inherited||last.self),battery,location:/hol |merre |helyadat/.test(s),detail:/reszlet|minden adat|mindent|bovebb/.test(s),people:people||(inherited?last.people:[profile==='m'?'monika':'zsolt']),kinds:[...new Set(kinds)],
- food:food||{meals:[]},tomorrow:/holnap/.test(s)||!!(food&&food===last?.food&&last.tomorrow&&!/tegnap|\bma\b/.test(s)),
+ return {ask:s,overview:overview||!!(inherited&&last?.overview&&kinds.includes('health')),self:!people&&(!inherited||last.self),battery,location:/hol |merre |helyadat/.test(s),detail:overview||/reszlet|minden adat|mindent|bovebb/.test(s),people:people||(inherited?last.people:[profile==='m'?'monika':'zsolt']),kinds:[...new Set(kinds)],
+ food:food||(inherited?last?.food:null)||{meals:[]},tomorrow:/holnap/.test(s)||!!(food&&food===last?.food&&last.tomorrow&&!/tegnap|\bma\b/.test(s)),
  yesterday:/tegnap/.test(s)||!!(food&&food===last?.food&&last.yesterday&&!/holnap|\bma\b/.test(s)),unsupported:/mult het|heten|heti|honap|tegnapelott|tavaly|\d+ nap|\d{4}[-.]/.test(s)};
 }
 async function familyRows(table,fields,who,day){
@@ -2610,7 +2615,7 @@ const familyRelay=(function(w){
     const rows=raw?.profiles?.[profile]?.medications;
     return Array.isArray(rows)?{status:'ok',data:rows.filter(x=>x&&!x.deleted&&x.name&&x.active!==false).map(x=>String(x.name))}:{status:'invalid'};
    }
-   if(health==='samsung')return raw?.profile===profile&&/^healthhub\.samsung\.daily\/1(?:\.\d+)?$/.test(raw.schemaVersion)&&Date.parse(raw.exportedAt)<=Date.now()+300000?{status:'ok',data:raw.records}:{status:'invalid'};
+   if(health==='samsung')return raw?.profile===profile&&/^healthhub\.samsung\.daily\/1(?:\.\d+)?$/.test(raw.schemaVersion)&&Date.parse(raw.exportedAt)<=Date.now()+300000?{status:'ok',data:raw.records,exportedAt:raw.exportedAt}:{status:'invalid'};
    if(health==='vault')return raw?.profile===profile&&['healthhub.dropbox.vault/1.0','healthhub.dropbox.vault/1.1'].includes(raw.schemaVersion)?{status:'ok',data:raw}:{status:'invalid'};
    if(health==='nutrition')return validDiary(raw,profile)?{status:'ok',data:raw}:{status:'invalid'};
    if(health){
@@ -2662,7 +2667,7 @@ async function familyLocation(p,plan={}){
  .map(b=>({d:familyDistance(a,b),name:String(b.name||b.place_name||b.label).slice(0,65)})).sort((x,y)=>x.d-y.d);
  const age=Date.now()-t,live=age<=75000;
  if(age>43200000)return 'Nincs friss, megosztott helyadat.';
- return whereHu(p,places[0],live,a.accuracy_m)+(plan.battery?' '+battery:'');
+ return whereHu(p,places[0],live,a.accuracy_m)+' Utolsó megosztott helyjel: '+familyStamp(t)+'.'+(plan.battery?' '+battery:'');
 }
 function familyReason(status){
  if(status==='not-connected')return 'Ellenőrizd a SHO Dropbox-kapcsolatát ennél a profilnál.';
@@ -2672,7 +2677,7 @@ function familyReason(status){
 }
 async function familyWatch(p,kinds=[]){
  const [cloud,data,samsung,vault]=await Promise.all([familyRelay.read(p,true),familyLocal(p),kinds.some(k=>['activity','sleep'].includes(k))?familyRelay.read(p,'samsung'):null,kinds.some(k=>['measure','pulse'].includes(k))?familyRelay.read(p,'vault'):null]);
- data.samsung=samsung?.data;
+ data.samsung=samsung?.data;data.samsungAt=samsung?.exportedAt||null;data.cloudAt=cloud?.data?.importedAt||null;
  data.measures=(vault?.data?.measurements||[]).filter(x=>x.profile===p&&!x.deleted);
 
  if(cloud.status==='ok'){
@@ -2885,7 +2890,7 @@ function familyMetrics(data,day,kinds,plan={}){
    const own=label;
    const ending=['oxygen','sugar','vo2','temp'].includes(k)?say('ed','je'):say('od','a');
    const noun=k==='temp'?say('testhőmérsékleted','testhőmérséklete'):k==='weight'?say('testsúlyod','testsúlya'):own+ending;
-   metrics.push((plan.self?'A ':who)+noun+' '+huNum(a.v)+(k==='bp'?'/'+a.dia:'')+unit+' volt.');
+   metrics.push((plan.self?'A ':who)+noun+' '+huNum(a.v)+(k==='bp'?'/'+a.dia:'')+(k==='bp'?' Hgmm':k==='pulse'||k==='rest'?' /perc':unit)+' volt ('+familyStamp(a.t)+').');
   }
   lines.push(metrics.length?metrics.join(' '):'Erre a napra nem látok ilyen mérést.');
  }
@@ -2925,11 +2930,12 @@ function foodRows(docs,key){
 async function familyFood(p,day,food,future){
  let local;
  try{local=JSON.parse(localStorage.getItem('hh-nutrition-PREVIEW-v592-'+p)||'null')}catch{}
- const lunch=!food.body&&!food.onlyDrink&&(!food.meals.length||food.meals.includes('Ebéd'));
+ const lunch=!food.summaryOnly&&!food.body&&!food.onlyDrink&&(!food.meals.length||food.meals.includes('Ebéd'));
  const [remote,server]=await Promise.all([familyRelay.read(p,'nutrition').catch(()=>null),
   p==='monika'&&lunch?confirmedLunch().catch(()=>null):[]]);
  const docs=[local,remote?.data].filter(x=>validDiary(x,p));
  const all=foodRows(docs,'entries').filter(x=>!x.deleted&&x.date===day);
+ if(food.summaryOnly){const stamp=docs.map(d=>Date.parse(d.updatedAt)).filter(Number.isFinite).sort((a,b)=>b-a)[0];const liquids=all.filter(x=>Number.isFinite(x.volumeMl)&&x.volumeMl>=0);const eaten=all.filter(x=>x.kind!=='drink'&&!Number.isFinite(x.volumeMl));const n=all.length&&all.every(x=>Number.isFinite(x.nutrients?.kcal)&&x.nutrients.kcal>=0)?all.reduce((a,x)=>a+x.nutrients.kcal,0):null;return (eaten.length?'Naplózott ételtételek: '+eaten.length+'. ':'Nincs igazolt ételnapló-bejegyzés. ')+(liquids.length?'Naplózott folyadék: '+huNum(liquids.reduce((a,x)=>a+x.volumeMl,0)/1000)+' liter. ':'Nincs igazolt folyadékbejegyzés. ')+(n!==null?'Naplózott energia: '+huNum(n)+' kcal. ':'')+(stamp?'Napló utolsó módosítása: '+familyStamp(stamp)+'. ':'')+'A hiányzó naplóbejegyzés nem jelent nulla fogyasztást.';}
  const diary=all.filter(x=>!food.meals.length||food.meals.includes(x.meal));
  const orders=foodRows(docs,'interfoodOrders').filter(x=>x.menuDate===day);
  const key=x=>String(x.code||'').trim().toUpperCase()+'|'+familyFold(String(x.name||'')).trim().replace(/\s+/g,' ');
@@ -2999,7 +3005,7 @@ async function familyAnswer(plan){
  const {people,kinds,yesterday,tomorrow}=plan;
  const today=familyDay(Date.now()),day=tomorrow?new Date(Date.parse(today)+86400000).toISOString().slice(0,10):yesterday?new Date(Date.parse(today)-86400000).toISOString().slice(0,10):today;
  const topic=kinds.length===1&&kinds.includes('nutrition')?'chef':kinds.includes('geo')||kinds.includes('trip')||kinds.includes('alert')?'guard':kinds.some(k=>['health','pulse','measure','docs','meds'].includes(k))?'medical':'fitness';
- const local=answer=>({answer,topic,plan});
+ const local=answer=>({answer,topic,plan,privateMode:true});
  if(tomorrow&&kinds.some(k=>k!=='nutrition'))return local('Holnapra csak a rögzített menüt tudom lekérni.');
  if(plan.unsupported)return local('A személyes lekérdezéshez egyelőre a mai vagy a tegnapi napot tudom megnézni.');
  try{
@@ -3007,6 +3013,27 @@ async function familyAnswer(plan){
  const out=await Promise.all(people.map(async p=>{
   const name=familyName[p];
   if(!grants.includes(p))return name+' adataihoz nincs megosztott hozzáférés.';
+  if(plan.overview){
+   const parts=[];
+   const add=(label,fn)=>parts.push({label,run:Promise.resolve().then(fn)});
+   if(kinds.includes('geo'))add('📍 Helyzet',()=>yesterday?'Korábbi helyadatot nem látok.':familyLocation(p,plan));
+   add('⌚ Alvás, aktivitás és mérések',async()=>{
+    const d=await familyWatch(p,['sleep','activity','pulse','measure']);
+    const lines=familyMetrics(d,day,['sleep','activity','pulse','measure'],{...plan,detail:true,person:p});
+    const stamps=[d.samsungAt&&'Samsung Health export: '+familyStamp(Date.parse(d.samsungAt)),d.cloudAt&&'Health Connect export: '+familyStamp(Date.parse(d.cloudAt))].filter(Boolean);
+    if(stamps.length)lines.push(stamps.join(' · ')+'. Az export ideje nem azonos a mérési idővel.');
+    return lines.join(' ');
+   });
+   add('🍽️ Táplálkozás és folyadék',()=>familyFood(p,day,{meals:[],summaryOnly:true,self:plan.self,yesterday},false));
+   add('❤️ Health 360',async()=>{
+    const rows=await familyRows('daily_health_ai_reports','report,generated_at',p,day);
+    const a=rows.filter(x=>Number.isFinite(Date.parse(x.generated_at))&&Date.parse(x.generated_at)<=Date.now()).sort((a,b)=>Date.parse(b.generated_at)-Date.parse(a.generated_at))[0],report=a?.report;
+    const content=typeof report?.overview==='string'?report.overview:typeof report?.headline==='string'?report.headline:'';
+    return content?content+' (Korábban generált napi összefoglaló: '+familyStamp(Date.parse(a.generated_at))+'.)':'Erre a napra nem látok időbélyeggel ellenőrizhető Health 360 összefoglalót.';
+   });
+   const results=await Promise.allSettled(parts.map(x=>x.run));
+   return '## '+name+' · napi áttekintés\n\n'+day+' · Lekérdezés: '+familyStamp(Date.now())+'\n\n'+results.map((x,i)=>'### '+parts[i].label+'\n'+(x.status==='fulfilled'?x.value:'Az adatforrás most nem elérhető.')).join('\n\n')+'\n\n**Fontos:** ezek naplózott vagy mért adatok, nem igazolják a pillanatnyi egészségi állapotot. Ha közérzete vagy biztonsága miatt aggódsz, beszélj vele.';
+  }
   const tasks=[];
   if(kinds.includes('nutrition'))tasks.push(familyFood(p,day,{...plan.food,self:plan.self,detail:plan.detail,yesterday},tomorrow));
   if(kinds.includes('geo'))tasks.push(yesterday?'Korábbi helyadatot nem látok.':familyLocation(p,plan));
