@@ -80,6 +80,8 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
   if(ulc){
    if(view.name==='mobile'){
     assert.match(html,/<a id="missionControlPreview" hidden\b/,'Mission Control hidden before first paint');
+    assert.match(html,/<small id="state" role="status" hidden><\/small>/,'connection status hidden before first paint');
+    assert.equal(await page.locator('#state').isVisible(),false,'no phantom connection tile after successful initialization');
     assert.match(html,/<div class="row" id="lenaMediaGroup" hidden\b/,'video group hidden before first paint');
     assert.match(html,/<a id="go" hidden\b/,'ChatGPT shortcut hidden before first paint');
     await page.locator('#idleDrawerHandle').waitFor({state:'visible',timeout:5000});
