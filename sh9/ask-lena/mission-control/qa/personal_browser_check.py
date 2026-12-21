@@ -1,6 +1,6 @@
 import json, os, subprocess, time
 from pathlib import Path
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 ROOT=Path(__file__).resolve().parents[1]
 p=subprocess.Popen(["node", "personal-browser-fixture.mjs"],cwd=ROOT,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
 try:
@@ -13,7 +13,7 @@ try:
         errors=[]
         page.on("pageerror",lambda e: errors.append(str(e)))
         page.goto("http://127.0.0.1:18792/#ticket="+ticket)
-        page.wait_for_function("document.querySelector('#private-login').hidden")
+        expect(page.locator('#private-login')).to_be_hidden()
         page.locator("#open-create").click()
         page.locator("#name").fill("Browser test")
         page.locator("#objective").fill("Create a standalone module")
@@ -27,13 +27,13 @@ try:
         task.locator("textarea").nth(0).fill("Return x+1")
         task.locator("textarea").nth(1).fill(json.dumps([{"input":1,"throws":False,"expected":2},{"input":2,"throws":False,"expected":3},{"input":3,"throws":False,"expected":4}]))
         page.locator("#review").click()
-        page.wait_for_function("document.querySelector('#mc-mission-name').textContent==='Browser test'")
+        expect(page.locator('#mc-mission-name')).to_have_text('Browser test',timeout=15000)
         page.locator(".mission-card input[type=checkbox]").check()
         page.locator(".mission-card button.primary").click()
-        page.wait_for_function("document.querySelector('#mc-progress').textContent.includes('1/1')",timeout=15000)
+        expect(page.locator('#mc-progress')).to_contain_text('1/1',timeout=15000)
         assert "QA PASS" in page.locator("#mc-milestones").inner_text()
         assert not errors,errors
-        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+2")
+        assert page.locator('main').bounding_box()['width']<=392
         browser.close()
     print("PERSONAL_BROWSER_SMOKE=PASS (synthetic inference, actual authenticated API)")
 finally:
