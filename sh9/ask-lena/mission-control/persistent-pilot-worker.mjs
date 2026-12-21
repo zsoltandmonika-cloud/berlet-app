@@ -8,7 +8,7 @@ import {homedir} from 'node:os';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {verify} from './codex-live-fixture.mjs';
 const task='MC-LIVE-PILOT-001';
-const initial=()=>({version:1,mission:task,status:'idle',completed:0,attempted:0,control:null,approvalExpiresAt:null,startedAt:null,updatedAt:Date.now(),receipts:[],reason:null,operation:null});
+const initial=()=>({version:1,revision:0,mission:task,status:'idle',completed:0,attempted:0,control:null,approvalExpiresAt:null,startedAt:null,updatedAt:Date.now(),receipts:[],reason:null,operation:null});
 const goodHash=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
 const digest=x=>createHash('sha256').update(x).digest('hex');
 const copy=x=>JSON.parse(JSON.stringify(x));
@@ -18,10 +18,10 @@ export function createWorker({directory,execute,now=Date.now}){
  const file=join(directory,'worker.json');
  let state;
  if(existsSync(file)){const st=lstatSync(file);if(!st.isFile()||st.isSymbolicLink()||st.uid!==process.getuid()||(st.mode&0o077)!==0||st.size>65536)throw Error('UNSAFE_STATE');state=JSON.parse(readFileSync(file,'utf8'))}else state=initial();
- if(state.version!==1||state.mission!==task||!['idle','running','paused','completed','stopped','blocked'].includes(state.status)||!Number.isInteger(state.completed)||!Number.isInteger(state.attempted)||state.completed<0||state.attempted<state.completed||state.attempted>2||!Array.isArray(state.receipts)||state.receipts.length!==state.completed||state.receipts.some((r,i)=>r.step!==i+1||!goodHash(r.artifactSha256)||r.qa!=='PASS'))throw Error('INVALID_STATE');
+ if(state.version!==1||!Number.isSafeInteger(state.revision)||state.revision<0||state.mission!==task||!['idle','running','paused','completed','stopped','blocked'].includes(state.status)||!Number.isInteger(state.completed)||!Number.isInteger(state.attempted)||state.completed<0||state.attempted<state.completed||state.attempted>2||!Array.isArray(state.receipts)||state.receipts.length!==state.completed||state.receipts.some((r,i)=>r.step!==i+1||!goodHash(r.artifactSha256)||r.qa!=='PASS'))throw Error('INVALID_STATE');
  let active=null,closing=false;
  function save(patch){
-  const next={...state,...patch,updatedAt:now()},tmp=join(directory,'state-'+randomUUID()+'.tmp');
+  const next={...state,...patch,revision:state.revision+1,updatedAt:now()},tmp=join(directory,'state-'+randomUUID()+'.tmp');
   const fd=openSync(tmp,'wx',0o600);try{writeFileSync(fd,JSON.stringify(next));fsyncSync(fd)}finally{closeSync(fd)}
   renameSync(tmp,file);const d=openSync(directory,'r');try{fsyncSync(d)}finally{closeSync(d)}
   state=next;
@@ -32,9 +32,9 @@ export function createWorker({directory,execute,now=Date.now}){
  async function run(){
   try{
    while(!closing&&state.status==='running'){
+    if(state.completed===2){save({status:'completed',control:null,operation:null});return}
     if(state.control==='stop'){save({status:'stopped',control:null});return}
     if(state.control==='pause'){save({status:'paused',control:null});return}
-    if(state.completed===2){save({status:'completed',control:null,operation:null});return}
     if(state.approvalExpiresAt<=now()){save({status:'blocked',reason:'PLAN_APPROVAL_EXPIRED',control:null});return}
     if(state.attempted!==state.completed)throw Error('RECONCILIATION_REQUIRED');
     const step=state.completed+1,operationId=randomUUID(),start=now();
@@ -60,7 +60,7 @@ export function createWorker({directory,execute,now=Date.now}){
   command(cmd,expectedVersion){
    if(closing)throw Error('SHUTTING_DOWN');
    if(cmd==='status')return copy(state);
-   if(expectedVersion!==state.updatedAt)throw Error('VERSION_CONFLICT');
+   if(expectedVersion!==state.revision)throw Error('VERSION_CONFLICT');
    if(cmd==='start-plan-only'){
     if(state.status!=='idle'||active)throw Error('START_NOT_AVAILABLE');
     save({status:'running',startedAt:now(),approvalExpiresAt:now()+30*60000,control:null});launch();
@@ -129,6 +129,6 @@ async function main(){
  if(action==='--status'){console.log(JSON.stringify(s,null,2));return}
  const cmd={'--start-plan-only':'start-plan-only','--pause':'pause','--resume':'resume','--stop':'stop'}[action];
  if(!cmd)throw Error('INVALID_ACTION');
- console.log(JSON.stringify(await call('POST','/command',{command:cmd,expectedVersion:s.updatedAt}),null,2));
+ console.log(JSON.stringify(await call('POST','/command',{command:cmd,expectedVersion:s.revision}),null,2));
 }
 if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url)main().catch(e=>{console.error('WORKER_HOLD='+(/^[A-Z_]{1,100}$/.test(e?.message??'')?e.message:'CONTROL_UNAVAILABLE'));process.exitCode=1});
