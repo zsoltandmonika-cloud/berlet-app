@@ -48,7 +48,16 @@ function codexTurn({binary,token,model,cwd,home}){
    '-c','model_providers.openai_chatgpt_plan.wire_api="responses"',
    '-c','model_providers.openai_chatgpt_plan.requires_openai_auth=false',
    '-c','model_providers.openai_chatgpt_plan.supports_websockets=false',
-   '-c','shell_environment_policy.inherit="none"'];
+   '-c','shell_environment_policy.inherit="none"',
+   '-c','features.shell_tool=false',
+   '-c','features.unified_exec=false',
+   '-c','features.shell_snapshot=false',
+   '-c','features.apps=false',
+   '-c','features.plugins=false',
+   '-c','features.multi_agent=false',
+   '-c','features.goals=false',
+   '-c','features.hooks=false',
+   '-c','web_search="disabled"'];
   const proc=spawn(binary,args,{cwd,shell:false,stdio:['pipe','pipe','ignore'],env:{PATH:process.env.PATH,HOME:home,CODEX_HOME:join(home,'.codex'),XDG_CONFIG_HOME:join(home,'.config'),LANG:'C.UTF-8',ACCESS_TOKEN:token}});
   const reader=createInterface({input:proc.stdout,crlfDelay:Infinity});
   let done=false,threadId=null,turnId=null,answer='',count=0,stage='INITIALIZE';
@@ -66,15 +75,19 @@ function codexTurn({binary,token,model,cwd,home}){
     if(++count>20000||line.length>1024*1024)throw Error('CODEX_PROTOCOL_LIMIT');
     const m=JSON.parse(line);
     if(m.method&&m.id!==undefined)throw Error('UNEXPECTED_SERVER_REQUEST');
-    if(m.id!==undefined&&m.error)throw Error('CODEX_RPC_FAILED_'+stage);
+    if(m.id!==undefined&&m.error){
+     const message=typeof m.error.message==='string'?m.error.message:'';
+     const category=/sandbox|permission|readOnly\.access/i.test(message)?'PERMISSION_POLICY':/schema|deserialize|invalid params|unknown field/i.test(message)?'SCHEMA':/model/i.test(message)?'MODEL':/auth|unauthorized|401|403/i.test(message)?'AUTH':/credit|billing|quota|rate limit/i.test(message)?'USAGE_LIMIT':'OTHER';
+     console.error('RPC_STAGE='+stage+' RPC_CODE='+(Number.isInteger(m.error.code)?m.error.code:'UNKNOWN')+' RPC_CATEGORY='+category);
+     throw Error('CODEX_RPC_FAILED_'+stage);
+    }
     if(m.id===1&&stage==='INITIALIZE'){
      if(!m.result)throw Error('CODEX_INITIALIZE_FAILED');
      stage='THREAD';send({method:'initialized',params:{}});
-     send({id:2,method:'thread/start',params:{model,cwd,approvalPolicy:'never',sandbox:'read-only',ephemeral:true}});
+     send({id:2,method:'thread/start',params:{model,cwd,approvalPolicy:'never',ephemeral:true}});
     }else if(m.id===2&&stage==='THREAD'){
      threadId=m.result?.thread?.id;if(typeof threadId!=='string')throw Error('CODEX_THREAD_INVALID');
      stage='TURN';send({id:3,method:'turn/start',params:{threadId,cwd,approvalPolicy:'never',
-      sandboxPolicy:{type:'readOnly',access:{type:'restricted',includePlatformDefaults:true,readableRoots:[cwd]}},
       input:[{type:'text',text:prompt}],outputSchema:schema}});
     }else if(m.id===3&&stage==='TURN'){
      turnId=m.result?.turn?.id;if(typeof turnId!=='string')throw Error('CODEX_TURN_INVALID');
@@ -120,6 +133,19 @@ async function live(){
  const cwd=join(work,'workspace'),privateHome=join(work,'home');
  await mkdir(cwd,{mode:0o700});await mkdir(privateHome,{mode:0o700});
  await mkdir(join(privateHome,'.codex'),{mode:0o700});
+ // Version 0.179.0 uses named permission profiles for restricted filesystem reads.
+ // Do not fall back to broad read-only or unrestricted execution.
+ await writeFile(join(privateHome,'.codex','config.toml'),[
+  'default_permissions = "fixture-only"',
+  'approval_policy = "never"',
+  '[permissions.fixture-only.filesystem]',
+  '":root" = "deny"',
+  '":minimal" = "read"',
+  JSON.stringify(cwd)+' = "read"',
+  '[permissions.fixture-only.network]',
+  'enabled = false',
+  ''
+ ].join('\n'),{mode:0o600,flag:'wx'});
  const start=performance.now();console.log('PLAN_SHARING=ENABLED CODEX_TURN=START');
  try{
   const answer=await codexTurn({binary:join(home,'.local/node/bin/codex'),token,model,cwd,home:privateHome});
