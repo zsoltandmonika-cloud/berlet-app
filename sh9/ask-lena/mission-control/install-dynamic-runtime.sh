@@ -53,7 +53,7 @@ sudo install -m 644 "$tmp" /etc/systemd/system/sho-mc-dynamic-v1.service
 sudo systemctl daemon-reload
 sudo systemctl enable --now sho-mc-dynamic-v1.service
 for i in $(seq 1 30); do
- if curl --fail --silent http://127.0.0.1:8792/ | grep -q sho-mc-personal; then
+ if page=$(curl --fail --silent http://127.0.0.1:8792/) && grep -q sho-mc-personal <<< "$page"; then
   test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8792/api/missions)" = 401
   systemctl is-active sho-mc-dynamic-v1
   systemctl is-enabled sho-mc-dynamic-v1

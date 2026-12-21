@@ -1,0 +1,33 @@
+name: SHO Personal Mission Control candidate QA
+on:
+  push:
+    branches:
+      - poc/sho-mc-dynamic-personal-20261221
+    paths:
+      - 'sh9/ask-lena/mission-control/**'
+      - '.github/workflows/sho-personal-mc-candidate-qa.yml'
+permissions:
+  contents: read
+jobs:
+  candidate:
+    if: github.repository == 'zsoltandmonika-cloud/berlet-app' && github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    defaults:
+      run:
+        working-directory: sh9/ask-lena/mission-control
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Syntax and actual HTTP integration with synthetic model
+        run: |
+          node --check personal-runtime-ui.mjs
+          node --check dynamic-qa-harness.mjs
+          node --test dynamic-missions.test.mjs personal-mission-server.test.mjs personal-runtime-link.test.mjs
+      - name: Browser prerequisites
+        run: |
+          python3 -m pip install --disable-pip-version-check playwright==1.57.0
+          python3 -m playwright install --with-deps chromium
+      - name: Real authenticated private UI browser smoke (no inference)
+        run: python3 qa/personal_browser_check.py
