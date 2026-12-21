@@ -38,7 +38,7 @@ const schema={type:'object',additionalProperties:false,required:['events','expec
  expected:{type:'object',additionalProperties:false,required:fields,properties:Object.fromEntries(fields.map(k=>[k,{type:'integer'}]))}
 }};
 const prompt='Create a real regression-test fixture for the SHO Mission Control workflow timing reducer. Return only JSON matching the provided schema. Do not use any tools, files or commands. The mission starts in queued state at time 0, with two milestones. Generate seven strictly increasing integer timestamps, all from 1 to 60000 ms, for events in this exact order: '+types.join(', ')+'. Calculate elapsedMs, waitingMs (queued interval), developmentMs (running intervals), testingMs, pausedMs, activeMs (development plus testing), completedMilestones. The second test_pass completes the mission. Your generated fixture will be checked against the existing independent reducer. Do not copy a canned fixture.';
-function codexTurn({binary,token,model,cwd,home}){
+function codexTurn({binary,token,model,cwd,home,preflight=false}){
  return new Promise((ok,no)=>{
   const args=['app-server','--listen','stdio://',
    '-c','model_provider="openai_chatgpt_plan"',
@@ -57,6 +57,8 @@ function codexTurn({binary,token,model,cwd,home}){
    '-c','features.multi_agent=false',
    '-c','features.goals=false',
    '-c','features.hooks=false',
+   '-c','features.tool_search=false',
+   '-c','features.request_permissions=false',
    '-c','web_search="disabled"'];
   const proc=spawn(binary,args,{cwd,shell:false,stdio:['pipe','pipe','ignore'],env:{PATH:process.env.PATH,HOME:home,CODEX_HOME:join(home,'.codex'),XDG_CONFIG_HOME:join(home,'.config'),LANG:'C.UTF-8',ACCESS_TOKEN:token}});
   const reader=createInterface({input:proc.stdout,crlfDelay:Infinity});
@@ -79,14 +81,22 @@ function codexTurn({binary,token,model,cwd,home}){
      const message=typeof m.error.message==='string'?m.error.message:'';
      const category=/sandbox|permission|readOnly\.access/i.test(message)?'PERMISSION_POLICY':/schema|deserialize|invalid params|unknown field/i.test(message)?'SCHEMA':/model/i.test(message)?'MODEL':/auth|unauthorized|401|403/i.test(message)?'AUTH':/credit|billing|quota|rate limit/i.test(message)?'USAGE_LIMIT':'OTHER';
      console.error('RPC_STAGE='+stage+' RPC_CODE='+(Number.isInteger(m.error.code)?m.error.code:'UNKNOWN')+' RPC_CATEGORY='+category);
+     // Only show the bounded diagnostic message when no actual OAuth token was supplied.
+     if(preflight){const safe=message.replaceAll(home,'[ISOLATED_HOME]').replaceAll(cwd,'[ISOLATED_WORKSPACE]').replace(/[^\x20-\x7e]/g,' ').slice(0,600);console.error('PREFLIGHT_DETAIL='+safe)}
      throw Error('CODEX_RPC_FAILED_'+stage);
     }
     if(m.id===1&&stage==='INITIALIZE'){
      if(!m.result)throw Error('CODEX_INITIALIZE_FAILED');
      stage='THREAD';send({method:'initialized',params:{}});
-     send({id:2,method:'thread/start',params:{model,cwd,approvalPolicy:'never',ephemeral:true}});
+     send({id:2,method:'thread/start',params:{model,cwd,approvalPolicy:'never',ephemeral:true,
+      permissions:'fixture-only',runtimeWorkspaceRoots:[cwd],isolatedDynamicTools:true,dynamicTools:[],
+      baseInstructions:'Generate regression fixture JSON only. No tools or filesystem operations.',
+      developerInstructions:'Return the requested JSON data only. Do not execute anything.'}});
     }else if(m.id===2&&stage==='THREAD'){
      threadId=m.result?.thread?.id;if(typeof threadId!=='string')throw Error('CODEX_THREAD_INVALID');
+     if(m.result?.activePermissionProfile?.id!=='fixture-only'||m.result?.isolatedDynamicTools!==true||m.result?.approvalPolicy!=='never'||m.result?.modelProvider!=='openai_chatgpt_plan')throw Error('CODEX_POLICY_NOT_CONFIRMED');
+     console.log('CODEX_PERMISSION_PROFILE=VERIFIED ISOLATED_TOOLS=YES');
+     if(preflight){finish(null,'PREFLIGHT_OK');return}
      stage='TURN';send({id:3,method:'turn/start',params:{threadId,cwd,approvalPolicy:'never',
       input:[{type:'text',text:prompt}],outputSchema:schema}});
     }else if(m.id===3&&stage==='TURN'){
@@ -102,7 +112,7 @@ function codexTurn({binary,token,model,cwd,home}){
     }else if(m.method==='error'){throw Error('CODEX_TURN_ERROR')}
    }catch(e){finish(Error(typeof e?.message==='string'&&/^[A-Z_]{1,80}$/.test(e.message)?e.message:'CODEX_PROTOCOL_HOLD'))}
   });
-  send({id:1,method:'initialize',params:{clientInfo:{name:'sho-native-bridge-local-test',title:'SHO Native Bridge Local Test',version:'0.1.0'}}});
+  send({id:1,method:'initialize',params:{clientInfo:{name:'sho-native-bridge-local-test',title:'SHO Native Bridge Local Test',version:'0.1.0'},capabilities:{experimentalApi:true}}});
  });
 }
 async function live(){
@@ -130,24 +140,28 @@ async function live(){
   return p.credentials.accessToken;
  },AbortSignal.timeout(10000));
  const work=await mkdtemp(join(tmpdir(),'sho-mc-codex-'));
- const cwd=join(work,'workspace'),privateHome=join(work,'home');
+ const cwd=join(work,'workspace'),privateHome=join(work,'home'),preflightHome=join(work,'preflight-home');
  await mkdir(cwd,{mode:0o700});await mkdir(privateHome,{mode:0o700});
  await mkdir(join(privateHome,'.codex'),{mode:0o700});
+ await mkdir(preflightHome,{mode:0o700});await mkdir(join(preflightHome,'.codex'),{mode:0o700});
  // Version 0.179.0 uses named permission profiles for restricted filesystem reads.
  // Do not fall back to broad read-only or unrestricted execution.
- await writeFile(join(privateHome,'.codex','config.toml'),[
+ const config=[
   'default_permissions = "fixture-only"',
   'approval_policy = "never"',
   '[permissions.fixture-only.filesystem]',
-  '":root" = "deny"',
   '":minimal" = "read"',
   JSON.stringify(cwd)+' = "read"',
   '[permissions.fixture-only.network]',
   'enabled = false',
   ''
- ].join('\n'),{mode:0o600,flag:'wx'});
+ ].join('\n');
+ for(const h of [privateHome,preflightHome])await writeFile(join(h,'.codex','config.toml'),config,{mode:0o600,flag:'wx'});
  const start=performance.now();console.log('PLAN_SHARING=ENABLED CODEX_TURN=START');
  try{
+  // No inference is sent by this preflight: thread/start only, with a non-credential placeholder.
+  await codexTurn({binary:join(home,'.local/node/bin/codex'),token:'sho-preflight-placeholder-not-a-credential',model,cwd,home:preflightHome,preflight:true});
+  console.log('CODEX_LOCAL_PREFLIGHT=PASS');
   const answer=await codexTurn({binary:join(home,'.local/node/bin/codex'),token,model,cwd,home:privateHome});
   const fixture=JSON.parse(answer);verify(fixture);
   const bytes=JSON.stringify(fixture,null,2)+'\n';
