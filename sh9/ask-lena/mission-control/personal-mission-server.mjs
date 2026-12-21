@@ -59,20 +59,32 @@ export function createPersonalServer({worker,tickets,html,ui,i18n,host='127.0.0.
  const localOrigin=(mobile?'https://':'http://')+host,sessions=new Map(),pwaSessions=new Map(),cookieName=mobile?'__Host-sho_mc_session':'sho_mc_session';
  if(pwaOrigin!==null&&(!mobile||pwaOrigin!=='https://zsoltandmonika-cloud.github.io'))throw Error('INVALID_PWA_ORIGIN');
  const cookieAttrs='; HttpOnly; SameSite=Strict; Path=/'+(mobile?'; Secure':'');
+ // Never reject an authorized owner login due to abandoned browser sessions.
+ // Bound memory by reclaiming least recently used tokens, not blocking login.
+ const PWA_IDLE_MS=2*3600000, COOKIE_IDLE_MS=8*3600000, SESSION_CACHE_CAPACITY=128;
+ function issueSession(store,ttl){
+  const t=now();for(const [k,v] of store)if(v<=t)store.delete(k);
+  while(store.size>=SESSION_CACHE_CAPACITY)store.delete(store.keys().next().value);
+  const token=secret(),expiresAt=t+ttl;store.set(hash(token),expiresAt);return {token,expiresAt}
+ }
+ function touchSession(store,key,ttl){
+  const t=now(),expires=store.get(key);if(!expires||expires<=t){store.delete(key);return null}
+  store.delete(key);store.set(key,t+ttl);return key
+ }
  function pwaAuth(req){
   const match=/^Bearer ([A-Za-z0-9_-]{43})$/.exec(req.headers.authorization??'');if(!match)return null;
-  const key=hash(match[1]),expires=pwaSessions.get(key);if(!expires||expires<=now()){pwaSessions.delete(key);return null}return key
+  return touchSession(pwaSessions,hash(match[1]),PWA_IDLE_MS)
  }
  function auth(req){
   const cookie=(req.headers.cookie??'').split(';').map(x=>x.trim()).find(x=>x.startsWith(cookieName+'='));
   const token=cookie?.slice(cookieName.length+1);
   if(!token||!/^[A-Za-z0-9_-]{43}$/.test(token))return null;
-  const key=hash(token),expires=sessions.get(key);if(!expires||expires<=now()){sessions.delete(key);return null}return key
+  const key=hash(token);return mobile?touchSession(sessions,key,COOKIE_IDLE_MS):((sessions.get(key)??0)>now()?key:(sessions.delete(key),null))
  }
  return createServer(async(req,res)=>{
-  const isPwa=typeof req.url==='string'&&req.url.startsWith('/pwa-api/');let cors={};
+  const isPwa=typeof req.url==='string'&&req.url.startsWith('/pwa-api/');let cors={},renewedCookie={};
   function send(status,data,type='application/json',headers={}){
-   res.writeHead(status,{'content-type':type+'; charset=utf-8','cache-control':'no-store','content-security-policy':"default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",'referrer-policy':'no-referrer','x-content-type-options':'nosniff','cross-origin-resource-policy':'same-origin',...cors,...headers});
+   res.writeHead(status,{'content-type':type+'; charset=utf-8','cache-control':'no-store','content-security-policy':"default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",'referrer-policy':'no-referrer','x-content-type-options':'nosniff','cross-origin-resource-policy':'same-origin',...cors,...renewedCookie,...headers});
    res.end(type==='application/json'?JSON.stringify(data):data)
   }
   try{
@@ -110,19 +122,16 @@ export function createPersonalServer({worker,tickets,html,ui,i18n,host='127.0.0.
     const b=await body(req,1024);
     if(isPwa){
      if(b.tailnet!==true||b.personalControl!==true)return send(401,{error:'OWNER_LOGIN_REQUIRED'});
-     for(const [k,v] of pwaSessions)if(v<=now())pwaSessions.delete(k);
-     if(pwaSessions.size>=12)return send(409,{error:'SESSION_LIMIT'});
-     const token=secret(),expiresAt=now()+2*3600000;pwaSessions.set(hash(token),expiresAt);
+     const {token,expiresAt}=issueSession(pwaSessions,PWA_IDLE_MS);
      return send(200,{authenticated:true,sessionToken:token,expiresAt,mode:'personal-self-hosted-control'})
     }
     if(mobile?b.tailnet!==true:!tickets.consume(b.ticket))return send(401,{error:mobile?'TAILNET_LOGIN_REQUIRED':'TICKET_EXPIRED_OR_INVALID'});
-    for(const [k,v] of sessions)if(v<=now())sessions.delete(k);
-    if(sessions.size>=12)return send(409,{error:'SESSION_LIMIT'});
-    const token=secret();sessions.set(hash(token),now()+8*3600000);
+    const {token}=issueSession(sessions,COOKIE_IDLE_MS);
     // Loopback HTTP only, inside SSH. No browser storage and no URL session credential.
     return send(200,{authenticated:true},'application/json',{'set-cookie':cookieName+'='+token+cookieAttrs+'; Max-Age=28800'})
    }
    const session=isPwa?pwaAuth(req):auth(req);if(!session)return send(401,{error:'OWNER_LOGIN_REQUIRED'});
+   if(mobile&&!isPwa){const token=(req.headers.cookie??'').split(';').map(x=>x.trim()).find(x=>x.startsWith(cookieName+'='));renewedCookie={'set-cookie':token+cookieAttrs+'; Max-Age=28800'}}
    if(method==='POST'&&path==='/api/logout'){if(isPwa){pwaSessions.delete(session);return send(200,{loggedOut:true})}sessions.delete(session);return send(200,{loggedOut:true},'application/json',{'set-cookie':cookieName+'='+cookieAttrs+'; Max-Age=0'})}
    if(method==='GET'&&path==='/api/missions')return send(200,{missions:worker.list(),active:worker.active,mode:'personal-self-hosted',productionWrites:false});
    if(method==='POST'&&path==='/api/missions')return send(201,worker.create(await body(req)));
