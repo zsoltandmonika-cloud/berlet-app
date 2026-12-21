@@ -34,6 +34,11 @@ if ! sudo tailscale serve --bg --https=443 "unix:$socket"; then
  echo "TAILNET_SERVE=HOLD HTTPS_CONSENT_OR_VERSION_REQUIRED"
  rollback; exit 1
 fi
+if ! sudo tailscale serve status --json | node -e 'let s="";process.stdin.on("data",c=>s+=c);process.stdin.on("end",()=>{const v=JSON.parse(s);if(!v||Object.values(v.AllowFunnel??{}).some(Boolean))process.exit(1);const handlers=Object.values(v.Web??{}).flatMap(w=>Object.values(w.Handlers??{}));if(handlers.length!==1||handlers[0].Proxy!=="unix:/run/sho-mc-dynamic-v1/mobile.sock")process.exit(1)})'; then
+ sudo tailscale serve --https=443 off || true
+ rollback
+ echo "TAILNET_SERVE=HOLD CONFIG_NOT_VERIFIED"; exit 1
+fi
 sudo tailscale serve status
 echo "PRIVATE_MISSION_CONTROL_URL=https://$host/"
 echo "TAILNET_SERVE=CONFIGURED PHONE_UAT=NOT_RUN AI_CALLS=NOT_STARTED"
