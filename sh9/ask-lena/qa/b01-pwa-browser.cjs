@@ -58,7 +58,7 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
       send({type:'media',media:[...many,image,{...image,image:'https://127.0.0.1/unsafe.png'}]});
       window.__qa.releaseIntro=()=>{if(closed)return;send({type:'intro',text:'Ez egy rövid, valódi bevezető.'})};
       window.__qa.releaseIntroMore=()=>{if(closed)return;send({type:'intro',text:'Ez egy rövid, valódi bevezető. Újabb hasznos háttérinformáció érkezett.'})};
-      window.__qa.releasePreview=()=>{if(closed)return;send({type:'preview',text:'## QA címsor\n\n**Fontos adat**\n\nSzövegkontraszt teszt.\n\n'+String.fromCharCode(96).repeat(3)+'kpi\n'+JSON.stringify({items:[{label:'A',value:'10'},{label:'B',value:'20'}]})+'\n'+String.fromCharCode(96).repeat(3)+'\n\nA forrásolt válasz további részletekkel bővül.'})};
+      window.__qa.releasePreview=()=>{if(closed)return;send({type:'progress',phase:'lilli_done',status:'researched'});send({type:'progress',phase:'lena_start'});send({type:'preview',text:'## QA címsor\n\n**Fontos adat**\n\nSzövegkontraszt teszt.\n\n'+String.fromCharCode(96).repeat(3)+'kpi\n'+JSON.stringify({items:[{label:'A',value:'10'},{label:'B',value:'20'}]})+'\n'+String.fromCharCode(96).repeat(3)+'\n\nA forrásolt válasz további részletekkel bővül.'})};
       window.__qa.releaseFinal=()=>{if(closed)return;send({type:'final',data:{ready:true,spent:0,pilotRemaining:100000000,answer:'## QA végleges válasz\n\nSzövegkontraszt teszt.\n\n## Fontos adatok\n\n'+String.fromCharCode(96).repeat(3)+'kpi\n'+JSON.stringify({items:[{label:'A',value:'10'},{label:'B',value:'20'}]})+'\n'+String.fromCharCode(96).repeat(3)+'\n\n## Részletek\n\n**Fontos tény:** QA tartalom.\n\n- **Könyvelés:** Bizonylatok rögzítése.\n- **Havi zárás:** Határidők követése.\n- **Egyeztetés:** Eltérések feloldása.\n\n## Következő lépés\n\nElkészíthető egy szakmai ellenőrzőlista.\n\n## Források\n\n- [QA](https://example.com/source)',engine:'Hybrid ULC',topic:'luxury',media:[image],mediaPending:true,privateMode}})};
       window.__qa.releaseLate=()=>{if(closed)return;window.__qa.lateSent++;send({type:'media',media:[image,{...image,image:'https://example.com/late.png',label:'QA késői kép'}]});send({type:'ulc_done',lilliStatus:'researched',reviewStatus:'reviewed',spent:0,pilotRemaining:100000000,media:[image],relatedSources:[]});closed=true;clearTimeout(timer);c.close()};
       return;
@@ -82,6 +82,10 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
    const early=page.locator('#streamPreview > .ulc-hero img');
    await early.first().waitFor({state:'visible',timeout:5000});
    assert.equal(await early.count(),1,'one full-width Hero while streaming');
+   assert.equal(await page.locator('#answerProgress').isVisible(),true,'progress remains visible in answer view');
+   assert.equal(await page.locator('#workPhase').textContent(),'Lilli rendezi a választ…','Lilli stage');
+   const checkAnimation=async()=>{const a=await page.locator('#answerProgress .answer-progress-track > i').evaluate(n=>({display:getComputedStyle(n).display,animation:getComputedStyle(n).animationName}));assert.equal(a.display,'block');assert.equal(a.animation,'lenaActiveProgress','original green activity animation');};
+   await checkAnimation();
    const checkHero=async selector=>{const geometry=await page.locator(selector).evaluate(n=>({width:n.getBoundingClientRect().width,height:n.getBoundingClientRect().height,parent:n.parentElement.clientWidth}));assert.ok(geometry.width>=250&&geometry.height>=100,'readable Hero');assert.ok(geometry.width>=geometry.parent-32,'full-width Hero');};
    await checkHero('#streamPreview > .ulc-hero');
    const checkGallery=async selector=>{const layout=await page.locator(selector).evaluate(g=>({width:g.getBoundingClientRect().width,scrollWidth:g.scrollWidth,height:g.getBoundingClientRect().height,cols:getComputedStyle(g).gridTemplateColumns.split(' ').map(parseFloat),images:[...g.querySelectorAll(':scope > figure img')].map(n=>({width:n.getBoundingClientRect().width,height:n.getBoundingClientRect().height}))}));assert.equal(layout.cols.length,2,'two stable columns');assert.ok(layout.cols.every(w=>w>=100),'no collapsed columns');assert.ok(layout.scrollWidth<=layout.width+2,'no horizontal overflow');assert.ok(layout.height<700,'gallery must not cover answer');assert.ok(layout.images.every(n=>n.width>=100&&n.height>=60&&n.height<=161),'readable image geometry')};
@@ -98,10 +102,13 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
    await page.evaluate(()=>window.__qa.releaseIntroMore());
    assert.equal(await page.locator('#streamPreview .ulc-live-intro').count(),0,'late intro cannot overwrite main answer');
    assert.equal(await page.locator('#streamPreview .reply-kpi').count(),2,'streaming KPI cards');
+   assert.equal(await page.locator('#workPhase').textContent(),'Léna formázza a választ…','formatting stage');
+   await checkAnimation();
    const color=await page.locator('#streamPreview .stream-text p').last().evaluate(n=>getComputedStyle(n).color);
    assert.equal(color,view.profile==='m'?'rgb(56, 38, 46)':'rgb(37, 45, 59)','readable text contrast');
    await page.evaluate(()=>window.__qa.releaseFinal());
    await page.locator('#replyBody').getByText('QA végleges válasz',{exact:true}).waitFor({state:'visible',timeout:5000});
+   await page.locator('#answerProgress').waitFor({state:'hidden',timeout:5000});
    await checkGallery('#replyBody .ulc-media-grid');
    assert.equal(await page.locator('#replyBody .ulc-media-grid img').count(),2);
    await checkHero('#replyBody > .ulc-hero');
@@ -136,7 +143,7 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
    assert.equal(await page.evaluate(()=>window.__qa.asks),1,'diagnostic must not call AI');
    assert.equal(await page.evaluate(()=>window.__qa.imageCalls),1);
    assert.deepEqual(errors,[],'uncaught ULC page errors');
-   results.push({variant,view:view.name,visualFirst:true,richPreview:true,stableGallery:true,allImagesAvailable:true,finalKpis:true,fullWidthHero:true,liveIntro:true,factsFirst:true,compactDock:view.name==='mobile',semanticIcons:true,quietLuxury:true,concreteNextStep:true,lateMedia:true,lilli:true,imageOnly:true,paidCalls:0});await context.close();continue;
+   results.push({variant,view:view.name,visualFirst:true,richPreview:true,stableGallery:true,allImagesAvailable:true,finalKpis:true,fullWidthHero:true,liveIntro:true,continuousProgress:true,factsFirst:true,compactDock:view.name==='mobile',semanticIcons:true,quietLuxury:true,concreteNextStep:true,lateMedia:true,lilli:true,imageOnly:true,paidCalls:0});await context.close();continue;
   }
   await page.locator('#draft').fill('QA tesztkérdés');
   await page.locator('#ask').click({timeout:10000});
