@@ -95,6 +95,8 @@ jobs:
           curl --fail --silent --show-error --location --max-time 30 -H 'Cache-Control: no-cache' "https://zsoltandmonika-cloud.github.io/berlet-app/sh9/ask-lena/index.html?qa=${GITHUB_SHA}" -o page.html
           grep -q 'function syncRichPreview' page.html
           grep -q 'IMAGE ONLY' page.html
-          grep -q 'Google Images · képtalálatok' page.html
+          grep -q 'function ensureUlcHero' page.html
+          grep -q 'Google Images · további képtalálatok' page.html
+          grep -q 'function syncCompactAnswerDock' page.html
           sha256sum page.html sh9/ask-lena/index.html
           cmp -s page.html sh9/ask-lena/index.html || { echo '::error::Published ULC HTML differs from tested repository source'; exit 1; }
