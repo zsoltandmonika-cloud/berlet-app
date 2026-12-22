@@ -34,15 +34,15 @@ export function verifyProjectRegistryRow(row){
  if(s.extraBudgetHuf!==0||s.priority!=='P0'||s.priorityRank!==100||s.reasoningEffort!=='max'||s.executionProfile!=='MAX'||s.executionMode!=='fully-autonomous-within-locked-scope'||s.releasePolicy!=='autonomous-after-independent-qa-with-rollback')throw Error('PROJECT_POLICY_INVALID');
  if(s.approval?.ownerExplicitlyApprovedThisExactScope!==true||s.approval?.additionalRoutineApprovalRequired!==false)throw Error('OWNER_APPROVAL_NOT_VERIFIED');
  const a=s.autonomy,stops=a?.stopOn;
- if(a?.runFromStartToFinish!==true||a?.autoContinueAcrossMilestones!==true||a?.noRoutineIntermediateApprovals!==true||a?.autoMergeAndDeployOnlyAfterIndependentQa!==true||!Array.isArray(stops)||!stops.includes('incremental spend above 0 HUF')||!stops.includes('failed independent QA or failed rollback check')||!stops.includes('security or privacy regression'))throw Error('AUTONOMY_GUARD_INVALID');
+ if(a?.runFromStartToFinish!==true||a?.autoContinueAcrossMilestones!==true||a?.noRoutineIntermediateApprovals!==true||a?.autoMergeAndDeployOnlyAfterIndependentQa!==true||!Array.isArray(stops)||!['any unapproved color token','scope expansion or unrelated module change','incremental spend above 0 HUF','security or privacy regression','missing or unverified authorization','failed independent QA or failed rollback check'].every(x=>stops.includes(x)))throw Error('AUTONOMY_GUARD_INVALID');
  if(!Array.isArray(s.milestones)||s.milestones.length!==6||s.milestones.some((m,i)=>m?.id!=='M'+(i+1)||!safe(m.name,160)||!safe(m.acceptance,5000)))throw Error('MILESTONE_SCOPE_INVALID');
  const h=s.heroImage;
  if(h?.targetPath!==p.hero||h.generateNew!==true||h.targetDimensions!==p.dimensions||h.noTextOrLogos!==true||h.noImageDistortionOrForcedCrop!==true||h.preserveExistingHeroAspectRatio!==true||h.useOnlyApprovedGoldenStandardPalette!==true||h.profileNeutralBaseWithApprovedThemeOverlays!==true)throw Error('HERO_ASSET_SCOPE_INVALID');
- if(row.request_id==='MC-003'&&h.noQROrBarcodes!==true)throw Error('WALLET_HERO_SAFETY_INVALID');
+ if(row.request_id==='MC-003'&&(h.noQROrBarcodes!==true||h.noRealCardNumbersOrPersonalData!==true))throw Error('WALLET_HERO_SAFETY_INVALID');
  const routes=row.request_id==='MC-002'?s.references?.activeRouteInventory:[s.references?.walletHome];
  if(stableJson(routes)!==stableJson(p.routes))throw Error('APPROVED_ROUTE_INVENTORY_MISMATCH');
  if(row.request_id==='MC-003'&&s.references?.walletTheme!=='sh9/wallet/smart-valet-sho-theme-v2.css')throw Error('WALLET_THEME_REFERENCE_INVALID');
- if(s.references?.goldenStandard!=='sh9/shared/golden-standard-v23.json'||!safe(s.references?.unifiedDock,180))throw Error('GOLDEN_STANDARD_REFERENCE_INVALID');
+ if(s.references?.goldenStandard!=='sh9/shared/golden-standard-v23.json'||s.references?.screenGroup!=='sh9/SHO_SCREEN_GROUP_GOLDEN_STANDARD_V13.md'||!sha40.test(s.references?.goldenStandardReferenceCommit??'')||!safe(s.references?.unifiedDock,180)||!safe(s.project,160)||!safe(s.name,160)||!safe(s.objective,5000))throw Error('GOLDEN_STANDARD_REFERENCE_INVALID');
  return {requestId:row.request_id,registryDigest:row.scope_sha256,sourceBaseCommit:s.baseCommit,project:s.project,name:s.name,objective:s.objective,scope:s,routes:[...routes],moduleRoot:p.root,heroTarget:p.hero,heroDimensions:p.dimensions};
 }
 
@@ -138,7 +138,7 @@ export function createBatchScope(plan,batch,milestoneId){
   'Verified owner registry SHA-256: '+plan.registryDigest,
   'Execution recipe SHA-256: '+plan.executionDigest,
   'Project: '+plan.project,
-  'Objective: '+plan.name+' — '+milestone.name,
+  'Objective: '+plan.objective+'; '+plan.name+' — '+milestone.name,
   'Acceptance: '+milestone.acceptance,
   'Only these HTML/CSS files may change: '+batch.paths.join(', '),
   'No JavaScript, shared files, tests, auth, APIs, storage, dependencies, worker code or workflows.',
