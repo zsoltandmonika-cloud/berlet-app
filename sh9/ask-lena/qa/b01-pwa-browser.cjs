@@ -94,6 +94,7 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
     assert.match(html,/<div class="row" id="lenaMediaGroup" hidden\b/,'video group hidden before first paint');
     assert.match(html,/<a id="go" hidden\b/,'ChatGPT shortcut hidden before first paint');
     await page.locator('#idleDrawerHandle').waitFor({state:'visible',timeout:5000});
+    const sendButton=await page.locator('.voiceField #ask').boundingBox();assert.ok(sendButton&&Math.abs(sendButton.width-35)<1&&Math.abs(sendButton.height-35)<1,'send visual diameter reduced to 35px');
     const grip=await page.locator('#idleDrawerHandle').boundingBox();const selector=await page.locator('#lenaIntelligenceSelector').boundingBox();
     assert.ok(grip&&selector&&grip.y+grip.height<=selector.y+1,'idle drawer grip sits above Intelligence tile');
     assert.equal(await page.locator('#missionControlPreview').isVisible(),false,'no phantom button while drawer closed');
@@ -134,7 +135,8 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
     assert.equal(await page.locator('#lenaModeSlider').isVisible(),false,'redundant slider hidden only during mobile live search');
     const h=await page.locator('#lenaIntelligenceSelector').evaluate(n=>n.getBoundingClientRect().height);
     assert.ok(h<=140,'compact dual monitor height <= 140 CSS px: '+h);
-    const stop=await page.locator('#liveStopSlot #ask').boundingBox();assert.ok(stop&&stop.width>=40&&stop.height>=40,'accessible stop target');
+    const stop=await page.locator('#liveStopSlot #ask').boundingBox();assert.ok(stop&&Math.abs(stop.width-35)<1&&Math.abs(stop.height-35)<1,'stop visual diameter reduced to 35px');
+    assert.equal(await page.locator('#liveStopSlot #ask').evaluate(n=>{const r=n.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;return [[x-19,y],[x+19,y],[x,y-19],[x,y+19]].every(([px,py])=>document.elementFromPoint(px,py)?.closest('#ask')===n)}),true,'original stop touch area retained');
    }
    assert.equal(await page.locator('#answerProgress').isVisible(),true,'progress remains visible in answer view');
    assert.equal(await page.locator('#workPhase').textContent(),'Lilli rendezi a választ…','Lilli stage');
