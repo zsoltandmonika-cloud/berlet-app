@@ -64,6 +64,7 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
       send({type:'intelligence',callId:'2',lane:'lilli',stage:'research',model:'gpt-6-luna',effort:'medium',state:'running',confirmed:true});
       const many=Array.from({length:100},(_,i)=>({...image,image:i===0?image.image:'https://example.com/photo-'+i+'.png',label:'QA kép '+i}));
       send({type:'media',media:[...many,image,{...image,image:'https://127.0.0.1/unsafe.png'}]});
+      window.__qa.liveStatus=state=>send({type:'intelligence',callId:'2',lane:'lilli',stage:'research',model:'gpt-6-luna',effort:'medium',state,confirmed:true});
       window.__qa.releaseIntro=()=>{if(closed)return;send({type:'intro',text:'Ez egy rövid, valódi bevezető.'})};
       window.__qa.releaseIntroMore=()=>{if(closed)return;send({type:'intro',text:'Ez egy rövid, valódi bevezető. Újabb hasznos háttérinformáció érkezett.'})};
       window.__qa.releasePreview=()=>{if(closed)return;send({type:'progress',phase:'lilli_done',status:'researched'});send({type:'progress',phase:'lena_start'});send({type:'preview',text:'## QA címsor\n\n**Fontos adat**\n\nSzövegkontraszt teszt.\n\n'+String.fromCharCode(96).repeat(3)+'kpi\n'+JSON.stringify({items:[{label:'A',value:'10'},{label:'B',value:'20'}]})+'\n'+String.fromCharCode(96).repeat(3)+'\n\nA forrásolt válasz további részletekkel bővül.'})};
@@ -120,6 +121,13 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
    assert.match(await page.locator('#liveLilli').textContent(),/gpt-6-luna.*Aktív.*MEDIUM/);
    assert.equal(await page.locator('#liveLena .live-effort-track i.on').count(),2);
    assert.equal(await page.locator('#liveLilli .live-effort-track i.on').count(),3);
+   assert.equal(await page.locator('#liveLilli .status-tip').evaluate(n=>getComputedStyle(n).backgroundColor),'rgb(167, 242, 200)','active status tip is green independent of medium effort');
+   assert.equal(await page.locator('#liveLilli .live-effort-track i.on:not(.status-tip)').first().evaluate(n=>getComputedStyle(n).backgroundColor),'rgb(228, 189, 118)','medium effort base remains amber');
+   await page.evaluate(()=>window.__qa.liveStatus('partial'));
+   await page.waitForFunction(()=>document.querySelector('#liveLilli .live-call')?.dataset.state==='partial');
+   assert.equal(await page.locator('#liveLilli .status-tip').evaluate(n=>getComputedStyle(n).backgroundColor),'rgb(228, 189, 118)','partial status tip is amber');
+   assert.equal(await page.locator('#liveLilli .live-effort-track i.on').count(),3,'status does not change effort');
+   assert.equal(await page.locator('#liveLilli .live-state').textContent(),'Részleges','no misleading success checkmark');
    if(view.name==='mobile'){
     assert.equal(await page.locator('#lenaModeSlider').isVisible(),false,'redundant slider hidden only during mobile live search');
     const h=await page.locator('#lenaIntelligenceSelector').evaluate(n=>n.getBoundingClientRect().height);
