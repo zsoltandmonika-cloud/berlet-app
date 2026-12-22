@@ -75,7 +75,7 @@ jobs:
           TAG=healthhub-connect-ota-v0.15.37
           APK=HealthHub-Connect-v0.15.37-ota.apk
           if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release create "$TAG" "$APK" --repo "$GITHUB_REPOSITORY" --target "$SOURCE_HEAD" --prerelease --title "HH One 0.15.37 · Voice Layout Sync pilot" --notes "Exact signed Samsung-integrated Build 64 from successful run 51172752050. Initial Zsolt-only pilot with local consent and no automatic install. Two-device synchronization still requires real-device acceptance. No permission changes. Existing Build 63 is not a rollback from Build 64."
+            gh release create "$TAG" "$APK" --repo "$GITHUB_REPOSITORY" --target main --prerelease --title "HH One 0.15.37 · Voice Layout Sync pilot" --notes "Exact signed Samsung-integrated Build 64 from successful run 51172752050, source commit 360b90fdad95eaf0035aab98453cfaa1252b2454. Release tag identifies the promotion branch; source provenance is the exact verified CI artifact. Initial Zsolt-only pilot with local consent and no automatic install. Two-device synchronization still requires real-device acceptance. No permission changes. Existing Build 63 is not a rollback from Build 64."
           fi
           mkdir published
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "$APK" --dir published
