@@ -175,10 +175,10 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
     await page.waitForFunction(()=>document.body.classList.contains('lena-compact-answer-dock'));
     assert.equal(await page.locator('#lenaIntelligenceSelector').isVisible(),false,'compact dock after answer');
     assert.equal(await page.locator('#draft').isVisible(),true,'search input remains available');
-    await page.locator('#answerDockToggle').click();
-    assert.equal(await page.locator('#lenaIntelligenceSelector').isVisible(),true,'expand dock');
-    await page.locator('#answerDockToggle').click();
-    assert.equal(await page.locator('#lenaIntelligenceSelector').isVisible(),false,'collapse dock again');
+    assert.equal(await page.locator('#answerDockToggle').isVisible(),false,'no grip in completed result');
+    assert.equal(await page.locator('#idleDrawerHandle').isVisible(),false,'no launcher grip in completed result');
+    assert.equal(await page.locator('#clear').isVisible(),false,'no new-conversation button in completed result');
+    assert.equal(await page.locator('#portraits').evaluate(n=>getComputedStyle(n).visibility),'hidden','final background uses answer glass, not portrait crop');
    }
    assert.equal(await page.locator('#replyBody .reply-kpi').count(),2,'final fact cards survive section layout');
    assert.equal(await page.locator('#replyBody strong').getByText('Fontos tény:',{exact:true}).count(),1,'bold facts');
