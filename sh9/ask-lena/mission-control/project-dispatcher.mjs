@@ -48,7 +48,7 @@ export function verifyProjectRegistryRow(row){
 
 function attr(tag,name){const m=tag.match(new RegExp(name+'\\s*=\\s*["\\']([^"\\']+)["\\']','i'));return m?.[1]??''}
 function repoPath(from,raw){
- if(typeof raw!=='string'||!raw.trim()||/^(?:[a-z]+:|\\/\\/|#|data:|javascript:)/i.test(raw.trim()))return null;
+ if(typeof raw!=='string'||!raw.trim()||/^(?:[a-z]+:|\/\/|#|data:|javascript:)/i.test(raw.trim()))return null;
  let value=raw.trim().split('#')[0].split('?')[0],parts;
  if(value.startsWith('/berlet-app/')){value=value.slice(11);parts=[]}
  else if(value.startsWith('/')){value=value.slice(1);parts=[]}
@@ -64,8 +64,8 @@ function repoPath(from,raw){
 }
 function stylesheets(html,route,root,readonly){
  const out=[];
- for(const m of html.matchAll(/<link\\b[^>]*>/gi)){
-  const tag=m[0];if(!/\\bstylesheet\\b/i.test(attr(tag,'rel')))continue;
+ for(const m of html.matchAll(/<link\b[^>]*>/gi)){
+  const tag=m[0];if(!/\bstylesheet\b/i.test(attr(tag,'rel')))continue;
   const path=repoPath(route,attr(tag,'href'));if(!path)continue;
   if(path.startsWith(root))out.push(path);
   else if(path.startsWith('sh9/shared/')||path.startsWith('healthhub/'))readonly.add(path);
@@ -74,7 +74,7 @@ function stylesheets(html,route,root,readonly){
  return [...new Set(out)];
 }
 function imports(css,path,root,readonly){
- const out=[],re=/@import\\s+(?:url\\(\\s*)?["\\']?([^"\\')\\s;]+)["\\']?\\s*\\)?[^;]*;/gi;
+ const out=[],re=/@import\s+(?:url\(\s*)?["']?([^"')\s;]+)["']?\s*\)?[^;]*;/gi;
  for(const m of css.matchAll(re)){
   const p=repoPath(path,m[1]);if(!p)continue;
   if(p.startsWith(root))out.push(p);
