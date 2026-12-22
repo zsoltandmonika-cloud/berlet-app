@@ -17,11 +17,11 @@
       "level": "unknown",
       "label": "Budapesti bejelentések, trend nélkül",
       "scope": "Budapest",
-      "summary": "Campylobacteriosis: 15; salmonellosis: 6; rotavírus-gastroenteritis: 17 heti jelentés.",
+      "summary": "Campylobacteriosis: 11; salmonellosis: 7; rotavírus-gastroenteritis: 10 heti jelentés.",
       "detail": "A három külön kórkép előzetes bejelentései. Nem adhatók össze egyetlen általános fertőzési indexként.",
       "feed": "weekly",
-      "sourceWeek": "2026. 49. hét",
-      "periodEnd": "2026-12-06",
+      "sourceWeek": "2026. 50. hét",
+      "periodEnd": "2026-12-13",
       "stale": false
     },
     {
@@ -30,11 +30,11 @@
       "level": "high",
       "label": "Legalább ötszörös országos heti medián",
       "scope": "Országos összesítés · Budapest külön",
-      "summary": "Országosan 35 heti eset; ötéves heti medián 3. Budapest: 0 bejelentés.",
+      "summary": "Országosan 28 heti eset; ötéves heti medián 3. Budapest: 1 bejelentés.",
       "detail": "Országos heti összehasonlítás az NNGYK jelentésében közölt ötéves mediánnal. Előzetes, részben tisztított adatok.",
       "feed": "weekly",
-      "sourceWeek": "2026. 49. hét",
-      "periodEnd": "2026-12-06",
+      "sourceWeek": "2026. 50. hét",
+      "periodEnd": "2026-12-13",
       "stale": false
     },
     {
@@ -105,10 +105,10 @@
   ],
   "feeds": {
     "weekly": {
-      "sourceWeek": "2026. 49. hét",
-      "periodEnd": "2026-12-06",
+      "sourceWeek": "2026. 50. hét",
+      "periodEnd": "2026-12-13",
       "url": "https://jarvpub.nngyk.gov.hu/hu/fertozo-betegsegek-heti-adatai",
-      "pdf": "https://jarvpub.nngyk.gov.hu/uploads/Heti_tajekoztato_a_hazai_jarvanyugyi_helyzetrol_2026_49_het_d0f53f8dd6.pdf",
+      "pdf": "https://jarvpub.nngyk.gov.hu/uploads/Heti_tajekoztato_a_hazai_jarvanyugyi_helyzetrol_2026_50_het_2807965984.pdf",
       "items": [
         {
           "key": "gastro",
@@ -116,7 +116,7 @@
           "level": "unknown",
           "label": "Budapesti bejelentések, trend nélkül",
           "scope": "Budapest",
-          "summary": "Campylobacteriosis: 15; salmonellosis: 6; rotavírus-gastroenteritis: 17 heti jelentés.",
+          "summary": "Campylobacteriosis: 11; salmonellosis: 7; rotavírus-gastroenteritis: 10 heti jelentés.",
           "detail": "A három külön kórkép előzetes bejelentései. Nem adhatók össze egyetlen általános fertőzési indexként."
         },
         {
@@ -125,24 +125,24 @@
           "level": "high",
           "label": "Legalább ötszörös országos heti medián",
           "scope": "Országos összesítés · Budapest külön",
-          "summary": "Országosan 35 heti eset; ötéves heti medián 3. Budapest: 0 bejelentés.",
+          "summary": "Országosan 28 heti eset; ötéves heti medián 3. Budapest: 1 bejelentés.",
           "detail": "Országos heti összehasonlítás az NNGYK jelentésében közölt ötéves mediánnal. Előzetes, részben tisztított adatok."
         }
       ],
       "raw": {
         "budapest": {
-          "campylobacteriosis": 15,
-          "salmonellosis": 6,
-          "rotavirus": 17,
-          "hepatitisA": 0
+          "campylobacteriosis": 11,
+          "salmonellosis": 7,
+          "rotavirus": 10,
+          "hepatitisA": 1
         },
         "national": {
-          "hepatitisA": 35,
+          "hepatitisA": 28,
           "hepatitisMedian": 3
         },
         "week": [
           2026,
-          49
+          50
         ]
       }
     },
@@ -219,8 +219,8 @@
     "weekly": {
       "available": true,
       "state": "verified",
-      "sourceWeek": "2026. 49. hét",
-      "periodEnd": "2026-12-06",
+      "sourceWeek": "2026. 50. hét",
+      "periodEnd": "2026-12-13",
       "url": "https://jarvpub.nngyk.gov.hu/hu/fertozo-betegsegek-heti-adatai"
     },
     "respiratory": {
@@ -240,27 +240,27 @@
   },
   "sources": {
     "weekly": "https://jarvpub.nngyk.gov.hu/hu/fertozo-betegsegek-heti-adatai",
-    "weeklyPdf": "https://jarvpub.nngyk.gov.hu/uploads/Heti_tajekoztato_a_hazai_jarvanyugyi_helyzetrol_2026_49_het_d0f53f8dd6.pdf",
+    "weeklyPdf": "https://jarvpub.nngyk.gov.hu/uploads/Heti_tajekoztato_a_hazai_jarvanyugyi_helyzetrol_2026_50_het_2807965984.pdf",
     "respiratory": "https://nngyk.gov.hu/hu/integralt-felugyeleti-rendszer-eredmenyei/integralt-felugyeleti-rendszer-eredmenyei-2026-50-het.html",
     "wastewater": "https://nngyk.gov.hu/hu/heti-szennyvizvizsgalati-eredmenyek/2026-50-heti-szennyvizvizsgalati-eredmenyek.html"
   },
   "raw": {
     "budapest": {
-      "campylobacteriosis": 15,
-      "salmonellosis": 6,
-      "rotavirus": 17,
-      "hepatitisA": 0
+      "campylobacteriosis": 11,
+      "salmonellosis": 7,
+      "rotavirus": 10,
+      "hepatitisA": 1
     },
     "national": {
-      "hepatitisA": 35,
+      "hepatitisA": 28,
       "hepatitisMedian": 3
     },
     "week": [
       2026,
-      49
+      50
     ]
   },
   "respiratoryWeek": "2026. 50. hét",
   "methodology": "A források külön frissülnek. A jelzések nem hatósági riasztási fokozatok. A Hepatitis A heti eseteit az ötéves mediánhoz hasonlítjuk. A hiányzó adat nem alacsony kockázat.",
-  "reviewedOn": "2026-12-17"
+  "reviewedOn": "2026-12-22"
 }

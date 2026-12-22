@@ -132,6 +132,35 @@
         "gastro": "unknown",
         "hepatitis": "high"
       }
+    },
+    {
+      "sourceWeek": "2026. 50. hét",
+      "periodEnd": "2026-12-13",
+      "raw": {
+        "budapest": {
+          "campylobacteriosis": 11,
+          "salmonellosis": 7,
+          "rotavirus": 10,
+          "hepatitisA": 1
+        },
+        "national": {
+          "hepatitisA": 28,
+          "hepatitisMedian": 3
+        },
+        "week": [
+          2026,
+          50
+        ]
+      },
+      "signals": {
+        "gastro": "unknown",
+        "hepatitis": "high",
+        "respiratory": "unknown",
+        "covid": "watch",
+        "influenza": "watch",
+        "influenzaB": "unknown",
+        "rsv": "unknown"
+      }
     }
   ]
 }
