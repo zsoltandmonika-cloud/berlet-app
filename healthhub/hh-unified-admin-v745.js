@@ -9,6 +9,7 @@ const ROOT='healthSubContent',ID='hhAdminInlineToolsV745';
 const GROUPS=[
  {id:'architecture',label:'📐 Rendszerterv és projektirányítás',subtitle:'Grand Design · Project Control · helyreállítási dokumentáció',order:10},
  {id:'cloud',label:'☁️ Cloud Vault és ChatGPT Analytics',subtitle:'Dropbox · szinkron · forrásellenőrzés · AI-adatkapcsolat',order:20},
+ {id:'lena',label:'✦ Ask Léna & Lilli',subtitle:'Classic · API-kulcs · Voice Bridge · effort',order:25},
  {id:'data',label:'📥 Import, export és adatkezelés',subtitle:'A meglévő Admin Data Hub eszközei közvetlenül ezen az oldalon',order:30},
  {id:'recovery',label:'🛡️ Biztonság és helyreállítás',subtitle:'Mentések · visszaállítás · privát karton és előzmények',order:40},
  {id:'sound',label:'🎛️ Hangok és visszajelzések',subtitle:'SHO Sound Studio · Hangerő · Próbahangok',order:45},
@@ -89,7 +90,8 @@ function label(root,g){
 }
 function category(el){
  if(el.id==='hhArchitectureGrandDesign744')return 'architecture';
- if(['hhUnifiedCloudVaultCard','hhAnalytics732','hhTargetAuth739','hhSyncV742','hhAskLenaProjectAdminV756','sh9VersionCenterV1'].includes(el.id))return 'cloud';
+ if(el.id==='hhAskLenaProjectAdminV756')return 'lena';
+ if(['hhUnifiedCloudVaultCard','hhAnalytics732','hhTargetAuth739','hhSyncV742','sh9VersionCenterV1'].includes(el.id))return 'cloud';
  if(el.id===ID)return 'data';
  if(el.id==='hhSoundStudioV1')return 'sound';
  if(el.id==='hhThemeStudioPreviewV1')return 'theme';
