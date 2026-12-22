@@ -39,6 +39,10 @@ public final class LenaWidgetQuickActivity extends Activity {
         setup.setText("Widget beállítása");
         setup.setOnClickListener(v->startActivity(new Intent(this,LenaWidgetSettingsActivity.class)));
         root.addView(setup);
+        Button mini=new Button(this);
+        mini.setText("Mini Voice · pixel pilot");
+        mini.setOnClickListener(v->{LenaWidgetInlineActivity.setEnabled(this,true);startActivity(new Intent(this,LenaWidgetInlineActivity.class));finish();});
+        root.addView(mini);
         Button close=new Button(this);
         close.setText("Vissza");
         close.setOnClickListener(v->finish());
