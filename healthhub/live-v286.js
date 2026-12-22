@@ -29,6 +29,9 @@ document.addEventListener('click',function(e){
   var el=e.target&&e.target.closest&&e.target.closest('button,a,[role="button"]');
   // The Premium Home Ask Léna button owns its direct ChatGPT Project route.
   if(el&&el.closest&&el.closest('#home .hhpg-tile[data-key="ask"]'))return;
+  // Central Admin owns category selection and settings links, including
+  // Ask Léna & Lilli, API key and Voice Bridge. Never intercept them.
+  if(el&&el.closest&&el.closest('#hhAdminQuickV748, #hhAskLenaProjectAdminV756, #healthSubContent[data-hh-admin-group], html[data-hh-inline-admin="yes"] #healthSubContent'))return;
   if(!isAskLena(el))return;
   e.preventDefault();
   e.stopPropagation();
