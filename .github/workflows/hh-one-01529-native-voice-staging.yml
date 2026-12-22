@@ -88,7 +88,25 @@ jobs:
           chmod 600 "$HH_OTA_KEYSTORE_PATH"
           mkdir -p "$RUNNER_TEMP/hh-lena-output"
           python3 healthhub/android-bridge/scripts/load-samsung-sdk-secrets.py
-          (cd healthhub/android-bridge && gradle :app:assembleRelease -PhhSamsungIntegratedCandidate=true --no-daemon)
+          build_release() {
+            local attempt log
+            log="$(mktemp "$RUNNER_TEMP/hh-gradle.XXXXXX")"
+            for attempt in 1 2 3; do
+              if (cd healthhub/android-bridge && gradle :app:assembleRelease -PhhSamsungIntegratedCandidate=true --no-daemon --max-workers=2) > "$log" 2>&1; then
+                cat "$log"
+                rm -f "$log"
+                return 0
+              fi
+              cat "$log"
+              if ! grep -Eq 'status code 429|HTTP (Error )?429|Too Many Requests' "$log" || [[ "$attempt" == 3 ]]; then
+                rm -f "$log"
+                return 1
+              fi
+              echo "::warning::Maven rate limited dependency download; retry $attempt after $((attempt * 60)) seconds"
+              sleep "$((attempt * 60))"
+            done
+          }
+          build_release
           cp healthhub/android-bridge/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/hh-lena-output/HH-One-0.15.29-build56-VOICE-STAGING.apk"
           git worktree add --detach "$RUNNER_TEMP/hh-rollback" 11f0c6ee7559b0c5380c4dce2370e59f8fb8510b
           cd "$RUNNER_TEMP/hh-rollback"
@@ -102,7 +120,7 @@ jobs:
           p.write_text(s.replace(old,'versionCode = 57\n            versionName = "0.15.30"'))
           PY
           python3 healthhub/android-bridge/scripts/load-samsung-sdk-secrets.py
-          (cd healthhub/android-bridge && gradle :app:assembleRelease -PhhSamsungIntegratedCandidate=true --no-daemon)
+          build_release
           cp healthhub/android-bridge/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/hh-lena-output/HH-One-0.15.30-build57-ROLLBACK-STAGING.apk"
       - name: Verify exact original APK, signer, upgrade identity and regressions
         env:
