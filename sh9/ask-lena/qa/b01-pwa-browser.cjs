@@ -120,6 +120,12 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
    assert.match(await page.locator('#liveLilli').textContent(),/gpt-6-luna.*Aktív.*MEDIUM/);
    assert.equal(await page.locator('#liveLena .live-effort-track i.on').count(),2);
    assert.equal(await page.locator('#liveLilli .live-effort-track i.on').count(),3);
+   if(view.name==='mobile'){
+    assert.equal(await page.locator('#lenaModeSlider').isVisible(),false,'redundant slider hidden only during mobile live search');
+    const h=await page.locator('#lenaIntelligenceSelector').evaluate(n=>n.getBoundingClientRect().height);
+    assert.ok(h<=140,'compact dual monitor height <= 140 CSS px: '+h);
+    const stop=await page.locator('#liveStopSlot #ask').boundingBox();assert.ok(stop&&stop.width>=40&&stop.height>=40,'accessible stop target');
+   }
    assert.equal(await page.locator('#answerProgress').isVisible(),true,'progress remains visible in answer view');
    assert.equal(await page.locator('#workPhase').textContent(),'Lilli rendezi a választ…','Lilli stage');
    const checkAnimation=async()=>{const a=await page.locator('#answerProgress .answer-progress-track > i').evaluate(n=>({display:getComputedStyle(n).display,animation:getComputedStyle(n).animationName}));assert.equal(a.display,'block');assert.equal(a.animation,'lenaActiveProgress','original green activity animation');};
