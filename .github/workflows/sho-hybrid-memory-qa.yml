@@ -5,10 +5,12 @@ on:
       - feature/sho-hybrid-memory-v1
     paths:
       - 'sh9/ask-lena/hybrid-memory/**'
+      - 'sh9/ask-lena/index.html'
       - '.github/workflows/sho-hybrid-memory-qa.yml'
   pull_request:
     paths:
       - 'sh9/ask-lena/hybrid-memory/**'
+      - 'sh9/ask-lena/index.html'
       - '.github/workflows/sho-hybrid-memory-qa.yml'
 permissions:
   contents: read
@@ -20,3 +22,22 @@ jobs:
       - uses: actions/checkout@v4
       - run: node --version
       - run: node --test sh9/ask-lena/hybrid-memory/*.test.mjs
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - id: chrome
+        uses: browser-actions/setup-chrome@v2
+        with:
+          chrome-version: stable
+      - name: Install pinned browser driver
+        run: npm install --prefix "$RUNNER_TEMP/lilli-qa" --no-audit --no-fund --no-save --no-package-lock playwright-core@1.56.1
+      - name: Real browser, synthetic identities and API
+        env:
+          CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
+        run: NODE_PATH="$RUNNER_TEMP/lilli-qa/node_modules" node sh9/ask-lena/hybrid-memory/lilli-browser.cjs
