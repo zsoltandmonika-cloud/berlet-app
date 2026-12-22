@@ -14,7 +14,7 @@ const pwa=read('../../sh9/ask-lena/pwa-voice-pilot-v1.js');
 test('existing settings route: exact URI, real VIEW intent, local owner, no automatic voice',()=>{
  assert.ok(main.includes('i == null || i.action != Intent.ACTION_VIEW'));
  assert.ok(main.includes('i.data?.toString() != "healthhubconnect://settings?voice=widget"'));
- assert.ok(main.includes('deviceOwnerProfile() != "zsolt"'));
+ assert.ok(main.includes('deviceOwnerProfile() !in setOf("zsolt", "monika")'));
  assert.ok(main.includes('startActivity(Intent(this, LenaWidgetQuickActivity::class.java))'));
  assert.ok(main.indexOf('if (openLenaWidgetPilot(intent)) { finish(); return }')<main.indexOf('setContentView(buildUi())'));
  assert.ok(main.includes('super.onNewIntent(intent)\n        if (openLenaWidgetPilot(intent)) return'));
@@ -34,9 +34,11 @@ function launch({search='?lenaVoicePilot=1',hash='#z',owner='z',ua='Android Chro
  return {inserts,styles,field};
 }
 test('PWA opt-in launcher does not affect dictation/send or default users',()=>{
- for(const opts of [{search:''},{search:'?lenaVoicePilot=1&admin=1'},{hash:'#m'},{owner:'m'},{ua:'Desktop Chrome'},{exists:true}])assert.equal(launch(opts).inserts.length,0);
+ for(const opts of [{search:''},{search:'?lenaVoicePilot=1&admin=1'},{hash:'#x',owner:'x'},{ua:'Desktop Chrome'},{exists:true}])assert.equal(launch(opts).inserts.length,0);
+ assert.equal(launch({hash:'#m'}).inserts.length,1);
+ assert.equal(launch({hash:'',owner:'m'}).inserts.length,1);
  const a=launch();assert.equal(a.inserts.length,1);assert.equal(a.styles.length,1);
  assert.equal(a.inserts[0].tag,'a');assert.equal(a.inserts[0].href,'intent://settings?voice=widget#Intent;scheme=healthhubconnect;package=hu.zsoltmonika.healthhubbridge;end');
- assert.match(a.styles[0].textContent,/right:88px;bottom:2px;width:42px;height:42px/);
+ assert.match(a.styles[0].textContent,/right:88px;top:50%;transform:translateY\(-50%\);width:42px;height:42px/);
  assert.equal(a.field.cls,'hh-lena-live-pilot');
 });
