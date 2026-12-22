@@ -499,7 +499,12 @@ class Sh9WebActivity : ComponentActivity() {
                 if (u.scheme == "healthhubconnect" && u.host == "lena-voice-pilot") {
                     val source = Uri.parse(view.url ?: "")
                     val isPilotPage = trustedPage(source) &&
-                        source.path in setOf("/berlet-app/sh9/ask-lena/voice-bridge/",
+                        (source.port == -1 || source.port == 443) &&
+                        source.userInfo == null &&
+                        source.getQueryParameter("voicepilot") == "1" &&
+                        source.path in setOf("/berlet-app/sh9/ask-lena/",
+                            "/berlet-app/sh9/ask-lena/index.html",
+                            "/berlet-app/sh9/ask-lena/voice-bridge/",
                             "/berlet-app/sh9/ask-lena/voice-bridge/index.html")
                     if (request.isForMainFrame && request.hasGesture() && isPilotPage &&
                         u.encodedAuthority == "lena-voice-pilot" && u.path.isNullOrEmpty() &&
