@@ -61,6 +61,8 @@ public final class LenaWidgetSettingsActivity extends Activity {
   layout.addView(slot,new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.WRAP_CONTENT));
   remove=new Button(this);remove.setText("Widget eltávolítása");remove.setOnClickListener(v->removeWidget());layout.addView(remove);
   toggle=new Button(this);toggle.setOnClickListener(v->{prefs.edit().putBoolean("enabled",!prefs.getBoolean("enabled",false)).apply();showWidget();});layout.addView(toggle);
+  Button layoutConfig=new Button(this);layoutConfig.setText("Pixel Tossing · megjelenés");
+  layoutConfig.setOnClickListener(v->LenaWidgetInlineActivity.showCalibration(this,()->{},()->{}));layout.addView(layoutConfig);
   Button back=new Button(this);back.setText("Vissza az Admin Centerbe");back.setOnClickListener(v->finish());layout.addView(back);
   layout.addView(text("A hivatalos widget saját felületét használjuk. A Voice indítása a ChatGPT feladata. Nincs külön API-hívás vagy automatikus projektátadás. A kikapcsolás a többi HH One funkciót nem érinti.",13));
   setContentView(scroll);
