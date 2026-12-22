@@ -86,8 +86,16 @@ origin = f"http://127.0.0.1:{server.server_port}"
 Thread(target=server.serve_forever, daemon=True).start()
 
 def block_external(route):
-    if urlparse(route.request.url).netloc == urlparse(origin).netloc:
+    parsed = urlparse(route.request.url)
+    if parsed.netloc == urlparse(origin).netloc:
         route.continue_()
+    elif parsed.netloc == "vhsrupphzcjkdrusonzh.supabase.co" and parsed.path.startswith("/functions/v1/sho-lena"):
+        # Synthetic authenticated initialization only; never call a live owner service.
+        route.fulfill(
+            status=200,
+            content_type="application/json",
+            body=json.dumps({"ready": True, "pics": {}, "spent": 0})
+        )
     else:
         route.abort()
 
@@ -101,6 +109,32 @@ try:
                 has_touch=width < 500
             )
             context.route("**/*", block_external)
+            context.add_init_script("""() => {
+                const session = {access_token: "synthetic-token-only", user: {id: "synthetic-owner"}};
+                const query = () => {
+                    const q = {
+                        select() { return q; }, eq() { return q; }, order() { return q; },
+                        limit() { return q; }, is() { return q; }, in() { return q; },
+                        abortSignal() { return q; }, maybeSingle() { return q; }, single() { return q; },
+                        then(resolve, reject) { return Promise.resolve({data: [], error: null}).then(resolve, reject); }
+                    };
+                    return q;
+                };
+                window.supabase = {
+                    createClient() {
+                        return {
+                            auth: {
+                                getSession: async () => ({data: {session}}),
+                                getUser: async () => ({data: {user: session.user}, error: null}),
+                                onAuthStateChange: () => ({data: {subscription: {unsubscribe() {}}}}),
+                                signOut: async () => ({error: null})
+                            },
+                            from: query,
+                            functions: {invoke: async () => ({data: {}, error: null})}
+                        };
+                    }
+                };
+            }""")
             page = context.new_page()
             errors = []
             page.on("pageerror", lambda error: errors.append(str(error)))
