@@ -59,6 +59,7 @@ object VoiceLayoutSync {
     private const val LAST = "voice_sync_last_layout_v1"
     private const val STATUS = "voice_sync_status_v1"
     private const val BACKUP = "voice_sync_original_layout_v1"
+    private const val BACKUP_OWNER = "voice_sync_original_owner_v1"
     private val lock = Mutex()
     private data class Geometry(val key: String, val w: Int, val h: Int)
     private data class Remote(val revision: String, val text: String)
@@ -91,6 +92,7 @@ object VoiceLayoutSync {
         val auth = activity.getSharedPreferences(SyncScheduler.PREFS, Context.MODE_PRIVATE)
         val who = identity(auth)
         val active = who != null && p.getString(CONSENT, null) == who
+        val canRestore = who != null && p.getString(BACKUP_OWNER, null) == who && p.contains(BACKUP)
         val role = who?.substringBefore(':')
         val info = if (role == "zsolt") "Zsolt: a mentett Pixel Tossing értékek megosztása közös alapként."
             else "Mónika: a közös elrendezés átvétele. A saját témád és widgetengedélyed nem változik."
@@ -107,7 +109,7 @@ object VoiceLayoutSync {
                 if (e.commit()) enqueue(activity)
             }
         }
-        if (active || (role == "monika" && p.contains(BACKUP))) dialog.setNeutralButton("Helyi mód") { _, _ ->
+        if (active || (role == "monika" && canRestore)) dialog.setNeutralButton("Helyi mód") { _, _ ->
             p.edit().remove(CONSENT).putString(STATUS, "Helyi mód").commit()
             if (role == "monika" && p.contains(BACKUP)) AlertDialog.Builder(activity)
                 .setMessage("Visszaállítod a közös elrendezés előtti beállításokat?")
@@ -115,7 +117,7 @@ object VoiceLayoutSync {
                 .setPositiveButton("Visszaállítás") { _, _ ->
                     if (identity(auth) == who) try {
                         val backup = JSONObject(p.getString(BACKUP, null)!!)
-                        val e = p.edit().remove(LAST).remove(REV).remove(BACKUP)
+                        val e = p.edit().remove(LAST).remove(REV).remove(BACKUP).remove(BACKUP_OWNER)
                         VoiceLayoutCodec.ranges.keys.forEach { key ->
                             if (backup.isNull(key)) e.remove(key) else e.putInt(key, backup.getInt(key))
                         }
@@ -133,7 +135,7 @@ object VoiceLayoutSync {
         WorkManager.getInstance(c).enqueueUniqueWork("sho-voice-layout-sync-v1", ExistingWorkPolicy.KEEP, request)
     }
 
-    suspend fun sync(context: Context) = lock.withLock {
+    suspend fun sync(context: Context): Unit = lock.withLock {
         val c = context.applicationContext
         val p = prefs(c)
         val auth = c.getSharedPreferences(SyncScheduler.PREFS, Context.MODE_PRIVATE)
@@ -194,12 +196,12 @@ object VoiceLayoutSync {
                 withContext(Dispatchers.Main.immediate) {
                 if (!stillCurrent()) return@withContext
                 val edit = p.edit()
-                if (!p.contains(BACKUP)) {
+                if (p.getString(BACKUP_OWNER, null) != who || !p.contains(BACKUP)) {
                     // Store the exact pre-import values (including absent keys).
                     val old = JSONObject()
                     val all = p.all
                     VoiceLayoutCodec.ranges.keys.forEach { key -> old.put(key, all[key] as? Int ?: JSONObject.NULL) }
-                    edit.putString(BACKUP, old.toString())
+                    edit.putString(BACKUP, old.toString()).putString(BACKUP_OWNER, who)
                 }
                 incoming.forEach { (key, value) -> edit.putInt(key, value) }
                 edit.putString(REV, remote.revision).putString(LAST, VoiceLayoutCodec.fingerprint(incoming))
