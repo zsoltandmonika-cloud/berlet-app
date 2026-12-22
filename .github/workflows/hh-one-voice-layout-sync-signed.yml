@@ -1,0 +1,134 @@
+name: HH One Build 64 Voice Layout Sync – signed candidate
+on:
+  push:
+    branches: [feature/hh-one-voice-layout-sync-v1]
+    paths:
+      - '.github/workflows/hh-one-voice-layout-sync-signed.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: hh-one-voice-layout-sync-signed
+  cancel-in-progress: false
+jobs:
+  signed:
+    if: github.ref == 'refs/heads/feature/hh-one-voice-layout-sync-v1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Scope and original regression gates
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import subprocess
+          base='ab5ee656a13890b123e6cd9ed22a05d21e3b03b6'
+          allowed={
+            '.github/workflows/hh-one-voice-layout-sync-qa.yml',
+            '.github/workflows/hh-one-voice-layout-sync-signed.yml',
+            'healthhub/android-bridge/app/build.gradle.kts',
+            'healthhub/android-bridge/app/src/main/java/hu/zsoltmonika/healthhubbridge/VoiceLayoutSync.kt',
+            'healthhub/android-bridge/app/src/main/java/hu/zsoltmonika/healthhubbridge/LenaWidgetSettingsActivity.java',
+            'healthhub/android-bridge/app/src/main/java/hu/zsoltmonika/healthhubbridge/OrchestratorWorker.kt',
+            'healthhub/android-bridge/app/src/test/java/hu/zsoltmonika/healthhubbridge/VoiceLayoutCodecTest.kt'
+          }
+          changed=set(subprocess.check_output(['git','diff','--name-only',base,'HEAD'],text=True).splitlines())
+          assert changed==allowed,(changed-allowed,allowed-changed)
+          PY
+          node --test healthhub/android-bridge/tests/dropbox-uploader-recovery-20261122.test.cjs healthhub/android-bridge/tests/lena-native-widget-01529.test.cjs healthhub/android-bridge/tests/lena-pwa-voice-01531.test.cjs healthhub/android-bridge/tests/lena-inline-voice-01533.test.cjs
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Verify installed Android SDK
+        run: |
+          set -euo pipefail
+          test -d "$ANDROID_HOME/platforms/android-36" || sdkmanager 'platforms;android-36'
+          test -x "$ANDROID_HOME/build-tools/35.0.0/apksigner" || sdkmanager 'build-tools;35.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+      - name: Debug compile and configuration tests on exact candidate source
+        working-directory: healthhub/android-bridge
+        run: gradle :app:assembleDebug :app:testDebugUnitTest --tests 'hu.zsoltmonika.healthhubbridge.VoiceLayoutCodecTest' --stacktrace
+      - name: Build signed Samsung-integrated candidate using existing CI signing
+        env:
+          HH_OTA_KEYSTORE_B64: ${{ secrets.HH_OTA_KEYSTORE_B64 }}
+          HH_OTA_KEYSTORE_PASSWORD: ${{ secrets.HH_OTA_KEYSTORE_PASSWORD }}
+          HH_OTA_KEY_ALIAS: ${{ secrets.HH_OTA_KEY_ALIAS }}
+          HH_OTA_KEY_PASSWORD: ${{ secrets.HH_OTA_KEY_PASSWORD }}
+          HH_SAMSUNG_SDK_AAR_B64_00: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_00 }}
+          HH_SAMSUNG_SDK_AAR_B64_01: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_01 }}
+          HH_SAMSUNG_SDK_AAR_B64_02: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_02 }}
+          HH_SAMSUNG_SDK_AAR_B64_03: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_03 }}
+          HH_SAMSUNG_SDK_AAR_B64_04: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_04 }}
+          HH_SAMSUNG_SDK_AAR_B64_05: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_05 }}
+          HH_SAMSUNG_SDK_AAR_B64_06: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_06 }}
+          HH_SAMSUNG_SDK_AAR_B64_07: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_07 }}
+          HH_SAMSUNG_SDK_AAR_B64_08: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_08 }}
+          HH_SAMSUNG_SDK_AAR_B64_09: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_09 }}
+          HH_SAMSUNG_SDK_AAR_B64_10: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_10 }}
+          HH_SAMSUNG_SDK_AAR_B64_11: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_11 }}
+          HH_SAMSUNG_SDK_AAR_B64_12: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_12 }}
+          HH_SAMSUNG_SDK_AAR_B64_13: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_13 }}
+          HH_SAMSUNG_SDK_AAR_B64_14: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_14 }}
+          HH_SAMSUNG_SDK_AAR_B64_15: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_15 }}
+          HH_SAMSUNG_SDK_AAR_B64_16: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_16 }}
+        run: |
+          set -euo pipefail
+          export HH_OTA_KEYSTORE_PATH="$RUNNER_TEMP/hh-voice-sync-signing.jks"
+          trap 'rm -f "$HH_OTA_KEYSTORE_PATH"' EXIT
+          test -n "$HH_OTA_KEYSTORE_B64"
+          printf '%s' "$HH_OTA_KEYSTORE_B64" | base64 --decode > "$HH_OTA_KEYSTORE_PATH"
+          chmod 600 "$HH_OTA_KEYSTORE_PATH"
+          python3 healthhub/android-bridge/scripts/load-samsung-sdk-secrets.py
+          cd healthhub/android-bridge
+          gradle :app:assembleRelease -PhhSamsungIntegratedCandidate=true --no-daemon --max-workers=2
+      - name: Verify Build 62 baseline, signer, package, permissions and native contents
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/hh-voice-sync-verified"
+          mkdir -p "$OUT" "$RUNNER_TEMP/hh-base62"
+          gh release download healthhub-connect-ota-v0.15.35 --repo "$GITHUB_REPOSITORY" --pattern HealthHub-Connect-v0.15.35-ota.apk --dir "$RUNNER_TEMP/hh-base62"
+          BASE="$RUNNER_TEMP/hh-base62/HealthHub-Connect-v0.15.35-ota.apk"
+          test "$(sha256sum "$BASE" | cut -d' ' -f1)" = ad3a1daa71f3b77af06abaa7cebaa64b982a7c60188d22f17e685094da5acb98
+          APK=healthhub/android-bridge/app/build/outputs/apk/release/app-release.apk
+          SIGN="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
+          cert(){ "$SIGN" verify --print-certs "$1" | awk -F': ' '/Signer #1 certificate SHA-256 digest/{print $2;exit}' | tr 'A-F' 'a-f' | tr -d '\r\n'; }
+          "$SIGN" verify --verbose "$BASE"
+          "$SIGN" verify --verbose "$APK"
+          test "$(cert "$BASE")" = 1045e5cc520eded12ebdec76eaf946cda0888f8cbccc7a2cdfc62a6aec92eb1e
+          test "$(cert "$APK")" = "$(cert "$BASE")"
+          BADGE="$("$AAPT" dump badging "$APK" | head -1)"
+          [[ "$BADGE" == *"name='hu.zsoltmonika.healthhubbridge'"* && "$BADGE" == *"versionCode='64'"* && "$BADGE" == *"versionName='0.15.37'"* ]]
+          "$AAPT" dump permissions "$BASE" | grep '^uses-permission:' | sort > "$RUNNER_TEMP/base-perms"
+          "$AAPT" dump permissions "$APK" | grep '^uses-permission:' | sort > "$RUNNER_TEMP/new-perms"
+          cmp "$RUNNER_TEMP/base-perms" "$RUNNER_TEMP/new-perms"
+          python3 - "$BASE" "$APK" <<'PY'
+          import os,sys,zipfile
+          base,apk=sys.argv[1:]
+          assert os.path.getsize(apk)>os.path.getsize(base)*0.70
+          with zipfile.ZipFile(apk) as z:
+              dex=b''.join(z.read(n) for n in z.namelist() if n.startswith('classes') and n.endswith('.dex'))
+              for marker in (b'SamsungHealthDirectPilot',b'SamsungDirectBackgroundSync',b'com/samsung/android/sdk/health/data',b'FamilyGuardNativeRelay',b'ScNativeContacts',b'SamsungWellnessCollector',b'samsungSleepSessions',b'samsungEnergyScores',b'samsungNightOxygen',b'samsungNightSkinTemperature',b'LenaWidgetSettingsActivity',b'LenaWidgetQuickActivity',b'LenaWidgetInlineActivity',b'VoiceLayoutSync'):
+                  assert marker in dex, marker
+          PY
+          cp "$APK" "$OUT/HealthHub-Connect-v0.15.37-ota.apk"
+          (cd "$OUT" && sha256sum *.apk > SHA256SUMS)
+          echo 'Signed candidate verified. No production manifest or OTA rollout changed.' >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HH-One-Voice-Layout-Sync-Build64-SIGNED-NOT-LIVE
+          path: ${{ runner.temp }}/hh-voice-sync-verified/
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
