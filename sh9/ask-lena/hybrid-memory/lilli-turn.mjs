@@ -10,7 +10,7 @@ const RULES=[
 ];
 const DECISION=/^(?:dontes\s*:|(?:a\s+)?(?:sho|lena|lilli|memoria|tudastar|backend|felulet)\b.{0,220}\b(?:legyen|maradjon|marad|hasznaljuk|ne hasznaljuk|ne valtozzon|kizarolag|nem kell|nem lesz)\b|(?:innentol|ezentul)\b)/i;
 const AMBIGUOUS=/[?]|(?:^|\s)(?:talan|lehetne|szerinted|mi lenne|ha|peldaul|idezet|tesztadat|tesztpelda|nem tudom)(?:\s|$)/;
-export function proposeTurnMemory({question='',profile='',enabled=false,authorized=false,existingRecords=[],completed=false,privateMode=false,medical=false}={}){
+export async function proposeTurnMemory({question='',profile='',enabled=false,authorized=false,existingRecords=[],completed=false,privateMode=false,medical=false}={}){
  if(!enabled||!authorized||!completed||!privateMode||medical||!profile||typeof question!=='string')return {status:'not_eligible',candidates:[]};
  if(question.length>1000||/[\r\n]/.test(question))return {status:'no_candidate',candidates:[]};
  const q=question.trim(),n=fold(q);
@@ -20,18 +20,19 @@ export function proposeTurnMemory({question='',profile='',enabled=false,authoriz
  // Exact duplicate suppression across existing project notes; no inferred overwrite.
  const same=existingRecords.some(r=>r?.profile===profile&&r.category==='project'&&fold(r.summary).trim()===n);
  if(same)return {status:'unchanged',candidates:[]};
- // Stable fingerprint for idempotent suggestion, not cryptographic or a source identifier.
- let h=2166136261;for(const c of n)h=Math.imul(h^c.codePointAt(0),16777619)>>>0;
- const id='lilli-'+topic+'-'+h.toString(16).padStart(8,'0');
+ // Exact normalized user text fingerprint; 128 bits of SHA-256 for stable idempotency.
+ const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(q.normalize('NFC')));
+ const hash=Array.from(new Uint8Array(bytes).slice(0,16),b=>b.toString(16).padStart(2,'0')).join('');
+ const id='lilli-'+topic+'-'+hash;
  const command='Közös SHO projektmemória: '+id+' | '+q;
  const candidate=prepareMemoryCandidate({question:command,profile,authorized,existingRecords});
  if(candidate.status!=='review_required'||candidate.candidate.operation!=='create')return {status:candidate.status==='review_required'?'conflict':candidate.status,candidates:[]};
  return {status:'review_required',candidates:[{id,topic,note:q,command,approvalRequired:true,source:'current_user_turn',profile}]};
 }
 // Classic may carry only one explicitly approved project decision, not a chat archive.
-export function makeClassicHandoff({candidate,profile,authorized=false,approved=false}={}){
+export async function makeClassicHandoff({candidate,profile,authorized=false,approved=false}={}){
  if(!authorized||!approved||!candidate||candidate.profile!==profile||candidate.approvalRequired!==true||candidate.source!=='current_user_turn')return null;
- const rebuilt=proposeTurnMemory({question:candidate.note,profile,enabled:true,authorized:true,completed:true,privateMode:true});
+ const rebuilt=await proposeTurnMemory({question:candidate.note,profile,enabled:true,authorized:true,completed:true,privateMode:true});
  const c=rebuilt.candidates[0];
  if(!c||c.id!==candidate.id||c.command!==candidate.command)return null;
  return {schema:'sho.classic-memory-handoff/1',profile,id:c.id,command:c.command,
