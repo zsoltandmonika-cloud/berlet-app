@@ -7,11 +7,13 @@ import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProviderInfo;
 import android.content.SharedPreferences;
 import android.os.Bundle;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 
-/** Original provider RemoteViews only. No simulated clicks, hidden intents or microphone access. */
+/** Original provider RemoteViews only. Compact mode clips the real host view at its centre.
+ *  No simulated clicks, hidden intents or microphone access. */
 public final class LenaWidgetSurface {
     private static final String PKG = "com.openai.chatgpt";
     private final Activity activity;
@@ -19,21 +21,28 @@ public final class LenaWidgetSurface {
     private final AppWidgetHost host;
     private final AppWidgetManager manager;
     private final SharedPreferences prefs;
-    private final int compactWidthDp, compactHeightDp;
+    private final int compactWidthDp, compactHeightDp, cropOffsetXDp, cropOffsetYDp;
     private boolean listening;
     private boolean foreground;
     private boolean page;
     public LenaWidgetSurface(Activity activity, FrameLayout slot) {
-        this(activity,slot,0,0);
+        this(activity,slot,0,0,0,0);
     }
     public LenaWidgetSurface(Activity activity, FrameLayout slot, int compactWidthDp, int compactHeightDp) {
+        this(activity,slot,compactWidthDp,compactHeightDp,0,0);
+    }
+    public LenaWidgetSurface(Activity activity, FrameLayout slot, int compactWidthDp, int compactHeightDp, int cropOffsetXDp, int cropOffsetYDp) {
         this.compactWidthDp=compactWidthDp;
         this.compactHeightDp=compactHeightDp;
+        this.cropOffsetXDp=cropOffsetXDp;
+        this.cropOffsetYDp=cropOffsetYDp;
         this.activity = activity;
         this.slot = slot;
         manager = AppWidgetManager.getInstance(activity);
         host = new AppWidgetHost(activity, 2202);
         prefs = activity.getSharedPreferences("lena_native_widget_v1", Activity.MODE_PRIVATE);
+        slot.setClipChildren(true);
+        slot.setClipToPadding(true);
         hide();
     }
     public void setPage(boolean eligible) {
@@ -67,25 +76,37 @@ public final class LenaWidgetSurface {
             AppWidgetProviderInfo info = manager.getAppWidgetInfo(id);
             if (info == null || info.provider == null || !PKG.equals(info.provider.getPackageName())) return;
             float density = activity.getResources().getDisplayMetrics().density;
-            int width = Math.round(activity.getResources().getDisplayMetrics().widthPixels / density);
-            int height = Math.max(68, info.minHeight + 24);
+            int availableWidth = Math.round(activity.getResources().getDisplayMetrics().widthPixels / density);
             int availableHeight = Math.round(activity.getResources().getDisplayMetrics().heightPixels / density);
-            // Compact window uses actual provider sizing, never a cropped larger widget.
-            // Legacy widget dimensions and behaviour remain unchanged.
-            if(compactWidthDp>0&&compactHeightDp>0){
-                if(info.minWidth>compactWidthDp||info.minHeight>compactHeightDp)return;
-                width=compactWidthDp;height=compactHeightDp;
+            int hostWidthDp, hostHeightDp;
+            FrameLayout.LayoutParams params;
+            boolean compact = compactWidthDp > 0 && compactHeightDp > 0;
+            if (compact) {
+                // Keep the provider at its real minimum size, then crop the centre
+                // through the transparent 46dp parent. Original widget touch handling remains.
+                hostWidthDp = Math.max(compactWidthDp, info.minWidth);
+                hostHeightDp = Math.max(compactHeightDp, info.minHeight);
+                if (compactWidthDp > availableWidth || compactHeightDp > availableHeight / 3 ||
+                    hostWidthDp > availableWidth || hostHeightDp > availableHeight / 3) return;
+                params = new FrameLayout.LayoutParams(
+                    Math.round(hostWidthDp * density), Math.round(hostHeightDp * density), Gravity.CENTER);
+            } else {
+                hostWidthDp = availableWidth;
+                hostHeightDp = Math.max(68, info.minHeight + 24);
+                if (hostWidthDp < info.minWidth || hostHeightDp > availableHeight / 3) return;
+                params = new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, Math.round(hostHeightDp * density));
             }
-            // Never crop or obscure provider controls, or take over the search layout.
-            if (width < info.minWidth || height > availableHeight / 3) return;
             AppWidgetHostView widget = host.createView(activity, id, info);
-            slot.addView(widget, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.round(height * density)));
+            slot.addView(widget, params);
+            if (compact) {
+                widget.setTranslationX(cropOffsetXDp * density);
+                widget.setTranslationY(cropOffsetYDp * density);
+            }
             slot.setVisibility(View.VISIBLE);
             widget.post(() -> {
                 if (widget.getParent() != slot) return;
-                int w = Math.max(1, Math.round(widget.getWidth() / density));
-                int h = Math.max(1, Math.round(widget.getHeight() / density));
-                try { widget.updateAppWidgetSize(new Bundle(), w, h, w, h); }
+                try { widget.updateAppWidgetSize(new Bundle(), hostWidthDp, hostHeightDp, hostWidthDp, hostHeightDp); }
                 catch (RuntimeException ignored) {}
             });
         } catch (RuntimeException ignored) { hide(); }
