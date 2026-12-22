@@ -1,17 +1,22 @@
-/* Isolated opt-in SHO PWA voice launch pilot. No API, microphone or context transfer. */
+/* Both-profile Android SHO PWA voice launch pilot. No API, microphone or context transfer. */
 (function(w,d){
  'use strict';
  function mount(){
-  if(new URLSearchParams(w.location.search).get('lenaVoicePilot')!=='1')return;
+  const q=new URLSearchParams(w.location.search);
+  if(q.get('lenaVoicePilot')==='0'||q.get('admin')==='1')return;
   if(!/Android/i.test(w.navigator.userAgent||''))return;
-  if(new URLSearchParams(w.location.search).get('admin')==='1')return;
-  if(w.location.hash==='#m')return;
-  try{if(w.localStorage.getItem('hh-profile')==='m')return;}catch(_){}
+  // Match the actual Ask Lena page's active profile. An explicit #z/#m wins
+  // over a stale locally stored selection, as on the existing page.
+  let profile=/^#[mz]$/.test(w.location.hash)?w.location.hash.slice(1):null;
+  if(!profile)try{profile=w.localStorage.getItem('hh-profile');}catch(_){}
+  if(!['z','m'].includes(profile))return;
+  // The separate native shell owns its own widget host.
+  if(q.get('sh9native')==='1')return;
   const mic=d.getElementById('mic');
   const field=mic?.closest('.voiceField');
   if(!field||!field.querySelector('#draft')||d.getElementById('hhLenaLivePilot'))return;
   const css=d.createElement('style');css.id='hhLenaLivePilotStyle';
-  css.textContent='.voiceField.hh-lena-live-pilot #draft{padding-right:139px!important}.voiceField.hh-lena-live-pilot #hhLenaLivePilot{position:absolute;right:88px;bottom:2px;width:42px;height:42px;display:grid;place-items:center;box-sizing:border-box;border:0;border-radius:50%;background:transparent;color:var(--ql-highlight,#efb6a5);text-decoration:none}.silver .voiceField.hh-lena-live-pilot #hhLenaLivePilot{color:#e1e4ed}.voiceField.hh-lena-live-pilot #hhLenaLivePilot:focus-visible{outline:2px solid currentColor;outline-offset:-3px}';
+  css.textContent='.voiceField.hh-lena-live-pilot #draft{padding-right:139px!important}.voiceField.hh-lena-live-pilot #hhLenaLivePilot{position:absolute;z-index:4;right:88px;top:50%;transform:translateY(-50%);width:42px;height:42px;min-height:42px!important;padding:0!important;margin:0!important;display:grid;place-items:center;box-sizing:border-box;border:0!important;border-radius:50%;background:transparent!important;color:var(--ql-highlight,#efb6a5);text-decoration:none;box-shadow:none!important}.silver .voiceField.hh-lena-live-pilot #hhLenaLivePilot{color:#e1e4ed}.voiceField.hh-lena-live-pilot #hhLenaLivePilot:focus-visible{outline:2px solid currentColor;outline-offset:-3px}';
   d.head.appendChild(css);
   const a=d.createElement('a');a.id='hhLenaLivePilot';
   a.href='intent://settings?voice=widget#Intent;scheme=healthhubconnect;package=hu.zsoltmonika.healthhubbridge;end';
