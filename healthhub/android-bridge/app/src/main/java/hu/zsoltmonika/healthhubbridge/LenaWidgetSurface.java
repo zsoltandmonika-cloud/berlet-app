@@ -20,6 +20,7 @@ public final class LenaWidgetSurface {
     private final AppWidgetManager manager;
     private final SharedPreferences prefs;
     private boolean listening;
+    private boolean foreground;
     private boolean page;
     public LenaWidgetSurface(Activity activity, FrameLayout slot) {
         this.activity = activity;
@@ -34,12 +35,15 @@ public final class LenaWidgetSurface {
         refresh();
     }
     public void resume() {
-        if (!listening) try { host.startListening(); listening = true; }
-        catch (RuntimeException ignored) { hide(); return; }
+        foreground = true;
         refresh();
     }
     public void pause() {
+        foreground = false;
         hide();
+        stop();
+    }
+    private void stop() {
         if (listening) try { host.stopListening(); } catch (RuntimeException ignored) {}
         listening = false;
     }
@@ -49,7 +53,9 @@ public final class LenaWidgetSurface {
     }
     private void refresh() {
         hide();
-        if (!page || !listening || !prefs.getBoolean("enabled", false)) return;
+        if (!page || !foreground || !prefs.getBoolean("enabled", false)) { stop(); return; }
+        if (!listening) try { host.startListening(); listening = true; }
+        catch (RuntimeException ignored) { return; }
         try {
             int id = prefs.getInt("widget", AppWidgetManager.INVALID_APPWIDGET_ID);
             AppWidgetProviderInfo info = manager.getAppWidgetInfo(id);
