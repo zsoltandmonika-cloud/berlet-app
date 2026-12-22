@@ -185,3 +185,19 @@ test('Voice Bridge transport remains opt-in; validated audio-only signaling and 
  assert.match(page,/Nincs API-hívás/);
  assert.doesNotMatch(page,/getUserMedia|RTCPeerConnection|connectProvider\(/);
 });
+
+test('Voice Bridge settings are centralized and Classic uses local project configuration',()=>{
+ const admin=fs.readFileSync(path.join(__dirname,'../../../healthhub/hh-ask-lena-project-admin-v756.js'),'utf8');
+ const front=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
+ const voice=fs.readFileSync(path.join(__dirname,'../voice-bridge/index.html'),'utf8');
+ assert.match(admin,/voiceSettings\.id='hhLenaVoiceBridgeAdmin'/);
+ assert.match(admin,/new URL\('\.\/voice-bridge\/',lenaAdminBase\)/);
+ assert.match(admin,/box\.append\(h,info,label,inp,controls,status,note,keySettings,voiceSettings,voiceNote\)/);
+ assert.doesNotMatch(front,/id="voiceBridgeAdmin"/);
+ assert.match(front,/keyAdminLink'\)\.href='\.\.\/\.\.\/healthhub\/index\.html\?sh9nav=admin&sh9cfg=asklena'/);
+ assert.match(voice,/hh-chatgpt-project-shortcut-v712/);
+ assert.doesNotMatch(voice,/href="https:\/\/chatgpt\.com\/g\/g-p-/);
+ const base=new URL('../sh9/ask-lena/?admin=1','https://example.com/berlet-app/healthhub/hh-ask-lena-project-admin-v756.js');
+ assert.equal(new URL('./voice-bridge/',base).pathname,'/berlet-app/sh9/ask-lena/voice-bridge/');
+ assert.equal(new URL('../../../healthhub/index.html?sh9nav=admin&sh9cfg=asklena',new URL('./voice-bridge/',base)).pathname,'/berlet-app/healthhub/index.html');
+});
