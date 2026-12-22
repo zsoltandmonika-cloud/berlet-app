@@ -76,15 +76,15 @@ jobs:
             APK="HealthHub-Connect-v$version-ota.apk"
             if [[ "$version" == 0.15.30 ]]; then
               TITLE="HH One 0.15.30 - forward-version emergency recovery"
-              NOTES="Signed build57 from verified baseline source 11f0c6ee7559b0c5380c4dce2370e59f8fb8510b, original health/GPS/Dropbox code, no Lena widget. Recovery asset only; not offered in live manifest. Device rollback runtime test pending."
+              NOTES="Signed build57 from verified baseline source 11f0c6ee7559b0c5380c4dce2370e59f8fb8510b, original health/GPS/Dropbox code, no Lena widget. Recovery asset only; not offered in live manifest. Device rollback runtime test pending. Release tag identifies the promotion branch; source provenance is the exact CI artifact."
               TARGET="11f0c6ee7559b0c5380c4dce2370e59f8fb8510b"
             else
               TITLE="HH One 0.15.29 - Zsolt native Voice pilot"
-              NOTES="Exact signed CI build56 from run 51103790713. Zsolt-only pilot, no automatic installation. Widget opt-in via central Voice Bridge. Runtime Voice, layout and health regression checks remain on-device. Recovery build57 published first."
+              NOTES="Exact signed CI build56 from run 51103790713. Zsolt-only pilot, no automatic installation. Widget opt-in via central Voice Bridge. Runtime Voice, layout and health regression checks remain on-device. Recovery build57 published first. Release tag identifies the promotion branch; source provenance is the exact CI artifact."
               TARGET="$SOURCE_HEAD"
             fi
             if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-              gh release create "$TAG" "$APK" --repo "$GITHUB_REPOSITORY" --target "$TARGET" --prerelease --title "$TITLE" --notes "$NOTES"
+              gh release create "$TAG" "$APK" --repo "$GITHUB_REPOSITORY" --target main --prerelease --title "$TITLE" --notes "$NOTES"
             fi
             mkdir -p "published-$version"
             gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "$APK" --dir "published-$version"
