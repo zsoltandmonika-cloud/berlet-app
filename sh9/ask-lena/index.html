@@ -941,6 +941,7 @@ try{
 }catch{}
 $('go').href=target;
 const turns=[],brief=$('brief'),draft=$('draft'),btn=$('ask');
+const isProjectMemoryCommand=q=>/^közös sho projektmemória(?:\s|:|$)/iu.test(String(q||'').trim());
 let publicHistoryThread=null;
 let edited=false;
 function medicalTarget(q,previous){
@@ -972,7 +973,7 @@ async function medicalContext(target,signal){
  return {...v,consent:true};
 }
 function refresh(){
- if(turns.some(t=>t.medicalTarget)||medicalTarget(draft.value,null)){brief.value='';return}
+ if(turns.some(t=>t.medicalTarget)||medicalTarget(draft.value,null)||isProjectMemoryCommand(draft.value)||turns.some(t=>isProjectMemoryCommand(t.question))){brief.value='';return}
  if(edited)return;
  const recent=turns.filter(t=>!t.plan).slice(-2);
  if(turns.at(-1)?.plan||familyPlan(draft.value,turns.at(-1)?.plan)){brief.value='';return}
@@ -2320,10 +2321,11 @@ form.onsubmit=async e=>{
  search.timeout=setTimeout(()=>{if(activeSearch===search)cancelSearch('A válasz túl sokáig várat magára. A kérdésed megmaradt, újrapróbálhatod.')},155000);
  window.speechSynthesis?.cancel();
  try{
- const intro=wantsIntroduction(q);
- const med=intro?null:medicalTarget(q,turns.at(-1)?.medicalTarget);
+ const memoryCommand=isProjectMemoryCommand(q);
+ const intro=!memoryCommand&&wantsIntroduction(q);
+ const med=intro||memoryCommand?null:medicalTarget(q,turns.at(-1)?.medicalTarget);
  if(med){search.privateResult=true;search.medicalMaster=true;}
- const plan=intro||med?null:familyPlan(q,turns.at(-1)?.plan);
+ const plan=intro||med||memoryCommand?null:familyPlan(q,turns.at(-1)?.plan);
  const selectedTopic=detectTopic(q)||turns.at(-1)?.topic;
  const directTopic=detectTopic(q);
  let d;
@@ -2336,7 +2338,7 @@ form.onsubmit=async e=>{
  const r=await request('/ask',{signal:search.controller.signal,method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({stream:true,question:q+'\n\n[Asszisztensi válaszadási irányelvek]\n'+expertInstruction(selectedTopic),assistant:/^\s*lilli\s*[:,]/i.test(q)?'lilli':'lena',history:turns.filter(t=>!t.plan&&!t.intro&&(med?t.medicalTarget===med:!t.medicalTarget&&!t.privateMode)).map(t=>[t.question,t.answer]),...(medicalMaster?{medicalMaster}:{}),...(publicHistoryThread?{historyThread:publicHistoryThread}:{})})});
  d=await receiveAsk(r,search,q);
  if(activeSearch!==search)return;
- if(typeof d.ready==='boolean'||d.login)status(d);else if(d.answer)usage(d);
+ if(d.engine!=='Shared Project Memory'){if(typeof d.ready==='boolean'||d.login)status(d);else if(d.answer)usage(d);}
  if(!d.answer)throw Error(d.error||'Nem érkezett válasz.');
  }
  if(activeSearch!==search)return;
@@ -2397,7 +2399,7 @@ mic.onclick=()=>{
  }catch{finish();msg('A diktálás nem elérhető.')}
 };
 async function transfer(e){
- if(turns.some(t=>t.medicalTarget)||medicalTarget(draft.value,null)||!brief.value.trim())return;
+ if(turns.some(t=>t.medicalTarget)||medicalTarget(draft.value,null)||isProjectMemoryCommand(draft.value)||turns.some(t=>isProjectMemoryCommand(t.question))||!brief.value.trim())return;
  try{await navigator.clipboard.writeText(brief.value);$('note').textContent='Átadás a vágólapon. Illeszd be a ChatGPT-ben.'}
  catch{$('panel').open=true;const fallback=$('transferFallback');if(!fallback.open)fallback.showModal();brief.focus();brief.select();$('note').textContent='Másold ki a kijelölt átadást kézzel.'}
 }
