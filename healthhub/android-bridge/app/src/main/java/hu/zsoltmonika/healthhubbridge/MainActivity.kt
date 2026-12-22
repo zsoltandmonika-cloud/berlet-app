@@ -279,8 +279,9 @@ class MainActivity : ComponentActivity() {
     // Existing exported settings route, exact display-only pilot action.
     // The local phone owner controls eligibility; callers cannot start Voice.
     private fun openLenaWidgetPilot(i: Intent?): Boolean {
-        if (i == null || i.action != Intent.ACTION_VIEW ||
-            i.data?.toString() != "healthhubconnect://settings?voice=widget") return false
+        if (i == null || i.action != Intent.ACTION_VIEW) return false
+        val layoutSettings = i.data?.toString() == "healthhubconnect://settings?voice=layout"
+        if (!layoutSettings && i.data?.toString() != "healthhubconnect://settings?voice=widget") return false
         if (deviceOwnerProfile() != "zsolt") {
             android.widget.Toast.makeText(this, "A Léna Live pilot ezen a telefonon nem aktív.", android.widget.Toast.LENGTH_LONG).show()
             return true
