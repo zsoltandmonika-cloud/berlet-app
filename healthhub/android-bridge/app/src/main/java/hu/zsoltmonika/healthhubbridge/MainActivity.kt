@@ -276,8 +276,22 @@ class MainActivity : ComponentActivity() {
             return true
     }
 
+    // Existing exported settings route, exact display-only pilot action.
+    // The local phone owner controls eligibility; callers cannot start Voice.
+    private fun openLenaWidgetPilot(i: Intent?): Boolean {
+        if (i?.action != Intent.ACTION_VIEW ||
+            i.data?.toString() != "healthhubconnect://settings?voice=widget") return false
+        if (deviceOwnerProfile() != "zsolt") {
+            android.widget.Toast.makeText(this, "A Léna Live pilot ezen a telefonon nem aktív.", android.widget.Toast.LENGTH_LONG).show()
+            return true
+        }
+        startActivity(Intent(this, LenaWidgetQuickActivity::class.java))
+        return true
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (openLenaWidgetPilot(intent)) { finish(); return }
         if (completeNativeOAuth(intent)) return
         setContentView(buildUi())
         // Upgrade the owner's existing Samsung 3-hour canary schedule to the
@@ -353,6 +367,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (openLenaWidgetPilot(intent)) return
         setIntent(intent)
         if (completeNativeOAuth(intent)) return
         // settings deep-links are display-only. In particular, they must not
