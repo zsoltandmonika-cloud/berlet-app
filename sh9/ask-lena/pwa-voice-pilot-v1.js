@@ -11,12 +11,12 @@
   if(!profile)try{profile=w.localStorage.getItem('hh-profile');}catch(_){}
   if(profile!=='z')return;
   // Native HH One already hosts the widget. This launcher is for the PWA.
-  if(q.get('sh9native')==='1'||/;\s*wv\b|\bVersion\/4\.0\b/i.test(w.navigator.userAgent||''))return;
+  if(q.get('sh9native')==='1')return;
   const mic=d.getElementById('mic');
   const field=mic?.closest('.voiceField');
   if(!field||!field.querySelector('#draft')||d.getElementById('hhLenaLivePilot'))return;
   const css=d.createElement('style');css.id='hhLenaLivePilotStyle';
-  css.textContent='.voiceField.hh-lena-live-pilot #draft{padding-right:139px!important}.voiceField.hh-lena-live-pilot #hhLenaLivePilot{position:absolute;right:88px;bottom:2px;width:42px;height:42px;display:grid;place-items:center;box-sizing:border-box;border:0;border-radius:50%;background:transparent;color:var(--ql-highlight,#efb6a5);text-decoration:none}.silver .voiceField.hh-lena-live-pilot #hhLenaLivePilot{color:#e1e4ed}.voiceField.hh-lena-live-pilot #hhLenaLivePilot:focus-visible{outline:2px solid currentColor;outline-offset:-3px}';
+  css.textContent='.voiceField.hh-lena-live-pilot #draft{padding-right:139px!important}.voiceField.hh-lena-live-pilot #hhLenaLivePilot{position:absolute;z-index:4;right:88px;top:50%;transform:translateY(-50%);width:42px;height:42px;min-height:42px!important;padding:0!important;margin:0!important;display:grid;place-items:center;box-sizing:border-box;border:0!important;border-radius:50%;background:transparent!important;color:var(--ql-highlight,#efb6a5);text-decoration:none;box-shadow:none!important}.silver .voiceField.hh-lena-live-pilot #hhLenaLivePilot{color:#e1e4ed}.voiceField.hh-lena-live-pilot #hhLenaLivePilot:focus-visible{outline:2px solid currentColor;outline-offset:-3px}';
   d.head.appendChild(css);
   const a=d.createElement('a');a.id='hhLenaLivePilot';
   a.href='intent://settings?voice=widget#Intent;scheme=healthhubconnect;package=hu.zsoltmonika.healthhubbridge;end';
