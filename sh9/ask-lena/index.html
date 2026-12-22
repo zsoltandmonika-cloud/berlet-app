@@ -1165,7 +1165,8 @@ if(window.supabase&&cfg?.publishableKey&&new URL(cfg.supabaseUrl).origin===serve
 }
 async function request(path,options={}){
  const action=path.slice(1);
- const token=(await sessionClient?.auth.getSession())?.data?.session?.access_token;
+ const session=(await sessionClient?.auth.getSession())?.data?.session,token=session?.access_token;
+ if(options.expectedOwner&&session?.user?.id!==options.expectedOwner)throw new DOMException('A fiók megváltozott.','AbortError');
  if(options.signal?.aborted)throw new DOMException('Megszakítva','AbortError');
  if(!token)return Response.json({error:'A használathoz jelentkezz be a Family Guardban.',login:true});
  const res=await fetch(server+'/functions/v1/'+(['ask','status','balance_anchor','history_list','history_delete'].includes(action)?'sho-lena-ulc-v1':action==='image'?'sho-lena-cognitive-v1':'sho-lena2')+(action==='movie'?'-movie':action==='music'?'-music':action==='movie-long'?'-movie-long':action==='movie-intro'?'-movie-intro':''),{signal:options.signal,method:'POST',headers:{apikey:cfg.publishableKey,Authorization:'Bearer '+token,'Content-Type':'application/json'},redirect:'error',cache:'no-store',body:JSON.stringify({...JSON.parse(options.body||'{}'),action,profile,...(action==='ask'?{mode:lenaModes[Number(lenaSlider.value)]}: {})})});
@@ -1224,7 +1225,7 @@ const historyUuid=x=>typeof x==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-
 function combinedRecall(key){
  const local=recallRead(key),cloud=sharedRecallRows.map(x=>x.question);
  const seen=new Set();
- return [...local,...cloud].filter(q=>recallAllowed(q)&&!seen.has(recallFold(q))&&seen.add(recallFold(q))).slice(0,recallLimit);
+ return [...cloud,...local].filter(q=>recallAllowed(q)&&!seen.has(recallFold(q))&&seen.add(recallFold(q)));
 }
 async function refreshSharedRecall(force=false){
  const owner=recallOwner,key=recallKey(owner,profile);
@@ -1234,7 +1235,7 @@ async function refreshSharedRecall(force=false){
  const generation=++sharedRecallGeneration;
  const task=(async()=>{
   try{
-   const res=await request('/history_list'),d=await res.json();
+   const res=await request('/history_list',{expectedOwner:owner}),d=await res.json();
    if(owner!==recallOwner||generation!==sharedRecallGeneration)return;
    if(!res.ok||!d.ok||!Array.isArray(d.rows))return;
    sharedRecallRows=d.rows.filter(x=>historyUuid(x?.id)&&recallAllowed(x.question)).slice(0,recallLimit);sharedRecallAt=Date.now();
@@ -1252,13 +1253,13 @@ async function deleteSharedRecall(key,q=null){
   // Resolve cloud ids from a fresh read, including searches saved by another device.
   let ids=[];
   if(q!==null){
-   const list=await request('/history_list'),d=await list.json();
+   const list=await request('/history_list',{expectedOwner:owner}),d=await list.json();
    if(!list.ok||!d.ok||!Array.isArray(d.rows))throw Error('history unavailable');
    if(owner!==recallOwner||key!==activeRecallKey())return false;
    ids=d.rows.filter(x=>historyUuid(x.id)&&recallFold(x.question)===recallFold(q)).map(x=>x.id);
   }
   if(q===null||ids.length){
-   const res=await request('/history_delete',{body:JSON.stringify(q===null?{all:true}:{ids})}),d=await res.json();
+   const res=await request('/history_delete',{expectedOwner:owner,body:JSON.stringify(q===null?{all:true}:{ids})}),d=await res.json();
    if(!res.ok||!d.ok)throw Error('history unavailable');
   }
   if(owner!==recallOwner||key!==activeRecallKey())return false;
