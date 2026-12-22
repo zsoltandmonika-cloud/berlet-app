@@ -23,7 +23,10 @@ test('real ChatGPT RemoteViews, explicit Android binding and local off switch',(
  assert.match(settings,/Léna Live kikapcsolása/);
  assert.match(surface,/getBoolean\("enabled", false\)/);
  assert.match(surface,/if \(!page \|\| !foreground/);
- assert.match(surface,/width < info\.minWidth \|\| height > availableHeight \/ 3/);
+ assert.match(surface,/hostWidthDp = Math.max\(compactWidthDp, info\.minWidth\)/);
+  assert.match(surface,/slot\.setClipChildren\(true\)/);
+  assert.match(surface,/Gravity\.CENTER/);
+  assert.match(surface,/widget\.setTranslationX\(cropOffsetXDp \* density\)/);
 });
 test('settings only from trusted first-party voice settings, real main-frame gesture',()=>{
  assert.match(web,/request\.isForMainFrame && request\.hasGesture\(\) && lenaVoiceSettingsPage\(source\)/);
