@@ -247,6 +247,9 @@ class OrchestratorWorker(
                 return Result.success()
             }
 
+            // Opt-in settings sync reuses this existing wakeup; registration-only checks never mutate layouts.
+            VoiceLayoutSync.sync(applicationContext)
+
             val text = DropboxVaultClient.downloadTextOrNull(prefs, COMMANDS + "/" + id + ".json")
                 ?: return Result.success()
             val cmd = JSONObject(text)
