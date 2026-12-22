@@ -6,7 +6,8 @@ const BASE=new Set(['architecture','registry','medical','history','modules','des
 const fold=x=>String(x??'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
 const STOP=new Set('a az egy es vagy hogy is ezt azt en te o mi ti van volt lesz milyen mit miert hogyan nekem neked rolam rolunk kerlek mondd tudsz meg most mar akkor please what how the and for with about tell me my our your'.split(' '));
 const words=x=>[...new Set((fold(x).match(/[\p{L}\p{N}]+/gu)||[]).filter(w=>w.length>=3&&!STOP.has(w)))].slice(0,100);
-const matches=(a,b)=>a===b||(a.length>=5&&b.length>=5&&(a.startsWith(b)||b.startsWith(a)));
+const HUSUFFIX=new Set(['rol','rol','bol','tol','nal','nel','nak','nek','hoz','hez','hoz','ban','ben','ra','re','val','vel','ert','kent','ot','et','at','t']);
+const matches=(a,b)=>a===b||(a.length>=5&&b.length>=5&&(a.startsWith(b)||b.startsWith(a)))||(a.length>=3&&b.startsWith(a)&&HUSUFFIX.has(b.slice(a.length)))||(b.length>=3&&a.startsWith(b)&&HUSUFFIX.has(a.slice(b.length)));
 const text=x=>typeof x==='string'?x:'';
 const size=x=>new TextEncoder().encode(JSON.stringify(x)).length;
 const stamp=x=>Number.isFinite(Date.parse(x))?Date.parse(x):null;
