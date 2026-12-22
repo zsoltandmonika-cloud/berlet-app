@@ -941,6 +941,7 @@ try{
 }catch{}
 $('go').href=target;
 const turns=[],brief=$('brief'),draft=$('draft'),btn=$('ask');
+let publicHistoryThread=null;
 let edited=false;
 function medicalTarget(q,previous){
  const s=String(q||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
@@ -1167,7 +1168,7 @@ async function request(path,options={}){
  const token=(await sessionClient?.auth.getSession())?.data?.session?.access_token;
  if(options.signal?.aborted)throw new DOMException('Megszakítva','AbortError');
  if(!token)return Response.json({error:'A használathoz jelentkezz be a Family Guardban.',login:true});
- const res=await fetch(server+'/functions/v1/'+(['ask','status','balance_anchor'].includes(action)?'sho-lena-ulc-v1':action==='image'?'sho-lena-cognitive-v1':'sho-lena2')+(action==='movie'?'-movie':action==='music'?'-music':action==='movie-long'?'-movie-long':action==='movie-intro'?'-movie-intro':''),{signal:options.signal,method:'POST',headers:{apikey:cfg.publishableKey,Authorization:'Bearer '+token,'Content-Type':'application/json'},redirect:'error',cache:'no-store',body:JSON.stringify({...JSON.parse(options.body||'{}'),action,profile,...(action==='ask'?{mode:lenaModes[Number(lenaSlider.value)]}: {})})});
+ const res=await fetch(server+'/functions/v1/'+(['ask','status','balance_anchor','history_list','history_delete'].includes(action)?'sho-lena-ulc-v1':action==='image'?'sho-lena-cognitive-v1':'sho-lena2')+(action==='movie'?'-movie':action==='music'?'-music':action==='movie-long'?'-movie-long':action==='movie-intro'?'-movie-intro':''),{signal:options.signal,method:'POST',headers:{apikey:cfg.publishableKey,Authorization:'Bearer '+token,'Content-Type':'application/json'},redirect:'error',cache:'no-store',body:JSON.stringify({...JSON.parse(options.body||'{}'),action,profile,...(action==='ask'?{mode:lenaModes[Number(lenaSlider.value)]}: {})})});
  if(res.status===401||res.status===403)return Response.json({error:'Ellenőrizd a családi bejelentkezést és a profil hozzáférését.',login:true});
  return res;
 }
@@ -1217,6 +1218,63 @@ const searchDock=$('persistentSearchDock');
 const historyPanel=$('searchRecall'),historyList=$('searchRecallList'),historyTitle=$('searchRecallTitle');
 let recallOwner='',recallIndex=-1,recallMatches=[],recallDismissed=false;
 const recallLimit=30,recallVisible=5;
+// Cloud recall shares public search history with the authenticated account/profile only.
+let sharedRecallRows=[],sharedRecallGeneration=0,sharedRecallAt=0,sharedRecallPending=null;
+const historyUuid=x=>typeof x==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x);
+function combinedRecall(key){
+ const local=recallRead(key),cloud=sharedRecallRows.map(x=>x.question);
+ const seen=new Set();
+ return [...local,...cloud].filter(q=>recallAllowed(q)&&!seen.has(recallFold(q))&&seen.add(recallFold(q))).slice(0,recallLimit);
+}
+async function refreshSharedRecall(force=false){
+ const owner=recallOwner,key=recallKey(owner,profile);
+ if(!key)return;
+ if(sharedRecallPending&&!force)return sharedRecallPending;
+ if(!force&&Date.now()-sharedRecallAt<5000)return;
+ const generation=++sharedRecallGeneration;
+ const task=(async()=>{
+  try{
+   const res=await request('/history_list'),d=await res.json();
+   if(owner!==recallOwner||generation!==sharedRecallGeneration)return;
+   if(!res.ok||!d.ok||!Array.isArray(d.rows))return;
+   sharedRecallRows=d.rows.filter(x=>historyUuid(x?.id)&&recallAllowed(x.question)).slice(0,recallLimit);sharedRecallAt=Date.now();
+   if(document.activeElement===draft&&!recallDismissed)renderRecall();
+  }catch{}
+ })();
+ sharedRecallPending=task;
+ try{await task}finally{if(sharedRecallPending===task)sharedRecallPending=null}
+}
+async function deleteSharedRecall(key,q=null){
+ const owner=recallOwner;if(!key||key!==activeRecallKey())return false;
+ // Invalidate in-flight reads so a deleted result cannot be restored by an earlier response.
+ ++sharedRecallGeneration;sharedRecallAt=0;
+ try{
+  // Resolve cloud ids from a fresh read, including searches saved by another device.
+  let ids=[];
+  if(q!==null){
+   const list=await request('/history_list'),d=await list.json();
+   if(!list.ok||!d.ok||!Array.isArray(d.rows))throw Error('history unavailable');
+   if(owner!==recallOwner||key!==activeRecallKey())return false;
+   ids=d.rows.filter(x=>historyUuid(x.id)&&recallFold(x.question)===recallFold(q)).map(x=>x.id);
+  }
+  if(q===null||ids.length){
+   const res=await request('/history_delete',{body:JSON.stringify(q===null?{all:true}:{ids})}),d=await res.json();
+   if(!res.ok||!d.ok)throw Error('history unavailable');
+  }
+  if(owner!==recallOwner||key!==activeRecallKey())return false;
+  ++sharedRecallGeneration;sharedRecallRows=q===null?[]:sharedRecallRows.filter(x=>recallFold(x.question)!==recallFold(q));
+  recallWrite(key,q===null?[]:recallRead(key).filter(x=>recallFold(x)!==recallFold(q)));
+  return true;
+ }catch{
+  if(owner===recallOwner&&key===activeRecallKey()){
+   recallWrite(key,q===null?[]:recallRead(key).filter(x=>recallFold(x)!==recallFold(q)));
+   sharedRecallRows=q===null?[]:sharedRecallRows.filter(x=>recallFold(x.question)!==recallFold(q));
+   msg('A helyi előzmény törölve, a közös előzménytár törlése nem igazolt.');
+  }
+  return false;
+ }
+}
+
 const recallFold=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/\s+/g,' ');
 function recallKey(owner,profileKey){return owner&&['m','z'].includes(profileKey)?'sho-lena-search-history-v1:'+owner+':'+profileKey:''}
 function recallAllowed(q,personal=false){
@@ -1263,7 +1321,7 @@ function chooseRecall(q){
 function renderRecall(){
  const key=activeRecallKey();
  if(!key||busy||draft.disabled||draft.readOnly||recallDismissed||document.activeElement!==draft&&!historyPanel.contains(document.activeElement)){closeRecall();return}
- const rows=recallRead(key);recallMatches=recallFilter(rows,draft.value);
+ const rows=combinedRecall(key);recallMatches=recallFilter(rows,draft.value);
  if(!recallMatches.length){closeRecall();return}
  historyTitle.textContent=draft.value.trim()?'Javaslatok':'Legutóbbi keresések';
  historyList.replaceChildren();recallIndex=-1;draft.removeAttribute('aria-activedescendant');
@@ -1272,7 +1330,7 @@ function renderRecall(){
   const pick=document.createElement('button');pick.type='button';pick.id='recall-choice-'+i;pick.className='recall-choice';pick.textContent=q;pick.title=q;
   pick.onclick=()=>chooseRecall(q);
   const remove=document.createElement('button');remove.type='button';remove.className='recall-remove';remove.textContent='×';remove.setAttribute('aria-label','Keresés törlése: '+q);
-  remove.onclick=()=>{if(activeRecallKey()!==key)return;recallWrite(key,recallRead(key).filter(x=>recallFold(x)!==recallFold(q)));draft.focus();renderRecall()};
+  remove.onclick=async()=>{if(activeRecallKey()!==key)return;remove.disabled=true;await deleteSharedRecall(key,q);if(activeRecallKey()===key){draft.focus();renderRecall()}};
   row.append(pick,remove);historyList.append(row);
  }
  historyPanel.hidden=false;
@@ -1283,18 +1341,18 @@ function rememberRecall(q,personal=false){
 }
 function setRecallOwner(session){
  const next=typeof session?.user?.id==='string'?session.user.id:'';
- if(next!==recallOwner){if(recallOwner&&(turns.some(t=>t.medicalTarget)||activeSearch?.medicalMaster)){cancelSearch('');$('clear').click();brief.value='';}closeRecall();recallOwner=next;recallDismissed=true;balanceGuide=null;balanceSpent=null;$('usage').hidden=true;$('balanceAdmin').hidden=true;if(next)setTimeout(()=>refreshBalanceGuide().catch(()=>{}),0)}
+ if(next!==recallOwner){if(recallOwner){cancelSearch('');$('clear').click();brief.value='';}publicHistoryThread=null;++sharedRecallGeneration;sharedRecallRows=[];sharedRecallAt=0;sharedRecallPending=null;closeRecall();recallOwner=next;recallDismissed=true;balanceGuide=null;balanceSpent=null;$('usage').hidden=true;$('balanceAdmin').hidden=true;if(next)setTimeout(()=>{refreshBalanceGuide().catch(()=>{});refreshSharedRecall().catch(()=>{})},0)}
 }
 if(sessionClient){
  sessionClient.auth.getSession().then(({data})=>setRecallOwner(data?.session)).catch(()=>{});
  sessionClient.auth.onAuthStateChange((_event,session)=>setRecallOwner(session));
 }
-draft.addEventListener('focus',()=>{recallDismissed=false;renderRecall()});
+draft.addEventListener('focus',()=>{recallDismissed=false;renderRecall();refreshSharedRecall().catch(()=>{})});
 draft.addEventListener('input',()=>{recallDismissed=false;renderRecall()});
 draft.addEventListener('blur',()=>{setTimeout(()=>{if(document.activeElement!==draft&&!historyPanel.contains(document.activeElement))closeRecall()},120)});
 historyPanel.addEventListener('pointerdown',e=>{if(e.target.closest('button'))e.preventDefault()});
 historyPanel.addEventListener('focusout',()=>{setTimeout(()=>{if(document.activeElement!==draft&&!historyPanel.contains(document.activeElement))closeRecall()},0)});
-$('searchRecallClear').onclick=()=>{const key=activeRecallKey();if(key)recallWrite(key,[]);recallDismissed=true;closeRecall();draft.focus()};
+$('searchRecallClear').onclick=async()=>{const key=activeRecallKey();if(!key)return;recallDismissed=true;closeRecall();await deleteSharedRecall(key);if(activeRecallKey()===key){recallDismissed=true;closeRecall();draft.focus()}};
 document.addEventListener('pointerdown',e=>{if(!historyPanel.contains(e.target)&&!e.target.closest('.voiceField')){recallDismissed=true;closeRecall()}});
 document.querySelector('header select')?.addEventListener('change',()=>{recallDismissed=true;closeRecall()});
 window.addEventListener('storage',e=>{if(e.key===activeRecallKey())renderRecall()});
@@ -2274,7 +2332,7 @@ form.onsubmit=async e=>{
  const medicalMaster=med?(msg('Privát Medical Master beolvasása…'),await medicalContext(med,search.controller.signal)):null;
  if(activeSearch!==search||search.controller.signal.aborted)return;
  msg('Léna elemzi a kérdésedet…');
- const r=await request('/ask',{signal:search.controller.signal,method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({stream:true,question:q+'\n\n[Asszisztensi válaszadási irányelvek]\n'+expertInstruction(selectedTopic),assistant:/^\s*lilli\s*[:,]/i.test(q)?'lilli':'lena',history:turns.filter(t=>!t.plan&&!t.intro&&(med?t.medicalTarget===med:!t.medicalTarget&&!t.privateMode)).map(t=>[t.question,t.answer]),...(medicalMaster?{medicalMaster}:{})})});
+ const r=await request('/ask',{signal:search.controller.signal,method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({stream:true,question:q+'\n\n[Asszisztensi válaszadási irányelvek]\n'+expertInstruction(selectedTopic),assistant:/^\s*lilli\s*[:,]/i.test(q)?'lilli':'lena',history:turns.filter(t=>!t.plan&&!t.intro&&(med?t.medicalTarget===med:!t.medicalTarget&&!t.privateMode)).map(t=>[t.question,t.answer]),...(medicalMaster?{medicalMaster}:{}),...(publicHistoryThread?{historyThread:publicHistoryThread}:{})})});
  d=await receiveAsk(r,search,q);
  if(activeSearch!==search)return;
  if(typeof d.ready==='boolean'||d.login)status(d);else if(d.answer)usage(d);
@@ -2286,6 +2344,7 @@ form.onsubmit=async e=>{
  const p=document.createElement('p');p.className='question';p.textContent=q;log.append(p);log.scrollTop=log.scrollHeight;
  const responseTopic=med?'medical':(intro||plan)?d.topic:(d.engine==='Cognitive MAX'?d.topic:(directTopic||(['accounting','justice'].includes(selectedTopic)?selectedTopic:d.topic)))||'luxury';
  if(!intro&&typeof d.answer==='string'&&d.answer.trim())rememberRecall(q,!!plan||!!med||!!d.privateMode);
+ if(d.historySaved===true&&historyUuid(d.historyThread)){publicHistoryThread=d.historyThread;refreshSharedRecall(true).catch(()=>{})}
  turns.push({intro,plan,medicalTarget:med,privateMode:!!d.privateMode||!!med,question:q,answer:d.answer,topic:responseTopic});show(responseTopic);
  $('currentQuestion').textContent=q;$('latest').hidden=$('clear').hidden=false;const host=$('replyBody');host.classList.toggle('intro-response',!!intro);if(intro){cancelReplyPhoto();renderIntroduction(host)}else {renderRichReply(host,d.engine==='Hybrid ULC'?cleanReplyText(d.answer,true).replace(/^\s*\[\[photo(?:-search)?:[^\]\r\n]+\]\]\s*$/gm,''):cleanReplyText(d.answer,true),plan||med||d.privateMode?'':q,responseTopic,d.engine==='Hybrid ULC'?[]:d.media);sectionedReply(host,d.productOffers,d.productSubject)}if(d.engine==='Hybrid ULC'){search.privateResult=!!d.privateMode;search.mediaShown=new Set();search.committed=true;ulcAddMedia(search,d.media);ulcRelatedSources(search,d.relatedSources);if(search.ulcDone){d.lilliStatus=search.ulcDone.lilliStatus;d.reviewStatus=search.ulcDone.reviewStatus||d.reviewStatus;d.mediaPending=false;usage({ready:true,spent:search.ulcDone.spent,pilotRemaining:search.ulcDone.pilotRemaining,budgetLimit:search.ulcDone.budgetLimit})}}renderLilliStamp(d);renderGoogleUsage(d.googleResearch);if(intro)$('answerSources').hidden=true;$('latest').scrollTop=0;
  $('speak').hidden=!window.speechSynthesis;draft.value='';refresh();showReply();recordSearchElapsed(search,!intro);if(d.answer&&d.validation!=='partial')renderWorkProgress(search,{phase:'complete'});answerCue();msg(edited?'Az átadást korábban szerkesztetted. A friss választ kézzel adhatod hozzá.':'');
@@ -2294,7 +2353,7 @@ form.onsubmit=async e=>{
 };
 draft.onkeydown=e=>{if(recallKeydown(e)){e.preventDefault();return}if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();form.requestSubmit()}};
 $('answerSources').onclick=()=>{const section=$('replySourceSection');if(section){section.scrollIntoView({block:'start',behavior:'smooth'})}};
-$('clear').onclick=()=>{answerDockExpanded=false;stopUlcTail();resetWorkProgress();$('answerProgress').hidden=true;cancelReplyPhoto();$('replyBody').replaceChildren();window.speechSynthesis?.cancel();turns.length=0;log.replaceChildren();edited=false;draft.value='';refresh();show('luxury');$('latest').hidden=$('speak').hidden=$('clear').hidden=true;$('currentQuestion').textContent='';msg('');$('lilliStamp').hidden=true;$('googleSourceStamp').hidden=true;$('searchElapsed').hidden=true;$('searchElapsed').textContent='';$('answerSources').hidden=true;syncAnswerView();if(mobileReply.matches)window.scrollTo(0,0)};
+$('clear').onclick=()=>{publicHistoryThread=null;answerDockExpanded=false;stopUlcTail();resetWorkProgress();$('answerProgress').hidden=true;cancelReplyPhoto();$('replyBody').replaceChildren();window.speechSynthesis?.cancel();turns.length=0;log.replaceChildren();edited=false;draft.value='';refresh();show('luxury');$('latest').hidden=$('speak').hidden=$('clear').hidden=true;$('currentQuestion').textContent='';msg('');$('lilliStamp').hidden=true;$('googleSourceStamp').hidden=true;$('searchElapsed').hidden=true;$('searchElapsed').textContent='';$('answerSources').hidden=true;syncAnswerView();if(mobileReply.matches)window.scrollTo(0,0)};
 $('speak').onclick=()=>{
  if(speechSynthesis.speaking){speechSynthesis.cancel();return}
  const u=new SpeechSynthesisUtterance(replySpeechText(turns.at(-1).answer));u.lang='hu-HU';u.rate=1.5;
