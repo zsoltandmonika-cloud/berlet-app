@@ -46,7 +46,7 @@ export function verifyProjectRegistryRow(row){
  return {requestId:row.request_id,registryDigest:row.scope_sha256,sourceBaseCommit:s.baseCommit,project:s.project,name:s.name,objective:s.objective,scope:s,routes:[...routes],moduleRoot:p.root,heroTarget:p.hero,heroDimensions:p.dimensions};
 }
 
-function attr(tag,name){const m=tag.match(new RegExp(name+'\\s*=\\s*["\\']([^"\\']+)["\\']','i'));return m?.[1]??''}
+function attr(tag,name){const m=tag.match(new RegExp(name+"\\s*=\\s*['\"]([^'\"]+)['\"]","i"));return m?.[1]??""}
 function repoPath(from,raw){
  if(typeof raw!=='string'||!raw.trim()||/^(?:[a-z]+:|\/\/|#|data:|javascript:)/i.test(raw.trim()))return null;
  let value=raw.trim().split('#')[0].split('?')[0],parts;
