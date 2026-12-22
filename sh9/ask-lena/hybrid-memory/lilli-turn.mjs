@@ -1,6 +1,6 @@
 // Conservative local Lilli proposal engine. No AI, storage, network, or raw transcript export.
 // Input must be an explicitly enabled, authorized current-session user turn.
-import {prepareMemoryCandidate} from './context.mjs';
+import {prepareMemoryCandidate,canonicalAssistantPreference} from './context.mjs';
 const fold=s=>String(s??'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
 const SENSITIVE=/@|https?:\/\/|\b\d{3,}\b|\b(?:jelsz\w*|password|token|secret|credential|taj\w*|iban|bankszaml\w*|lakcim\w*|cimem|gyogyszer\w*|orvos\w*|egeszseg\w*|diagnos\w*|beteg\w*|pulzus\w*|vernyomas\w*|fizetes\w*|penzugy\w*|csalad\w*|feleseg\w*|ferjem|gyerek\w*|monika|zsolt)\b/i;
 const RULES=[
@@ -12,16 +12,10 @@ const DECISION=/^(?:dontes\s*:|(?:a\s+)?(?:sho|lena|lilli|memoria|tudastar|backe
 const AMBIGUOUS=/[?]|(?:^|\s)(?:talan|lehetne|szerinted|mi lenne|ha|peldaul|idezet|tesztadat|tesztpelda|nem tudom)(?:\s|$)/;
 // Deliberately narrow preference vocabulary: canonical text only, not a personal transcript.
 // Stored as a user-approved SHO assistant configuration decision through the existing RPC.
-const PREFERENCE_RULES=[
- {id:'lilli-pref-length',re:/^(?:a )?(?:sho|lena(?: 2)?) valaszai (?:ezentul )?legyenek (rovid(?:ek)?|reszletes(?:ek)?)[.!]?$/,note:m=>m[1].startsWith('rovid')?'A Léna válaszai legyenek rövidek.':'A Léna válaszai legyenek részletesek.'},
- {id:'lilli-pref-language',re:/^(?:a )?(?:sho|lena(?: 2)?) (?:ezentul )?valaszoljon (magyarul|angolul)[.!]?$/,note:m=>m[1]==='magyarul'?'A Léna válaszoljon magyarul.':'A Léna válaszoljon angolul.'},
- {id:'lilli-pref-humor',re:/^(?:a )?(?:sho|lena(?: 2)?) valaszai (?:ezentul )?legyenek (humorosak|humormentesek)[.!]?$/,note:m=>m[1]==='humorosak'?'A Léna válaszai legyenek humorosak.':'A Léna válaszai legyenek humormentesek.'},
- {id:'lilli-pref-format',re:/^(?:a )?(?:sho|lena(?: 2)?) valaszai (?:ezentul )?legyenek (tagoltak|folyamatos szoveguek)[.!]?$/,note:m=>m[1]==='tagoltak'?'A Léna válaszai legyenek tagoltak.':'A Léna válaszai legyenek folyamatos szövegűek.'}
-];
 function preferenceCandidate(q,profile,authorized,existingRecords){
- for(const rule of PREFERENCE_RULES){
-  const m=fold(q).match(rule.re);if(!m)continue;
-  const note=rule.note(m),id=rule.id,command='Közös SHO projektmemória: '+id+' | '+note;
+ const pref=canonicalAssistantPreference(q);
+ if(pref){
+  const {note,id}=pref,command='Közös SHO projektmemória: '+id+' | '+note;
   const result=prepareMemoryCandidate({question:command,profile,authorized,existingRecords});
   if(result.status!=='review_required')return {status:result.status,candidates:[]};
   const previous=existingRecords.find(r=>r?.profile===profile&&r?.key==='pm-sync-'+id);
