@@ -1,0 +1,97 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {sha256,verifyProjectRegistryRow,resolveProjectRecipe,createBatchScope} from './project-dispatcher.mjs';
+
+const repository='zsoltandmonika-cloud/berlet-app',base='a'.repeat(40),target='b'.repeat(40);
+const travelRoutes=[
+'sh9/smart-travel/index.html','sh9/smart-travel/public-transport/index.html',
+'sh9/smart-travel/public-transport/bkk/index.html','sh9/smart-travel/public-transport/bkk/grand-concept/index.html',
+'sh9/smart-travel/public-transport/mav/index.html','sh9/smart-travel/public-transport/volan/index.html',
+'sh9/smart-travel/public-transport/smart-trip/index.html','sh9/smart-travel/my-trips/index.html','sh9/smart-travel/taxi/index.html'];
+
+function scopeFor(id){
+ const travel=id==='MC-002',routes=travel?travelRoutes:['sh9/wallet/index.html'];
+ const hero=travel?'sh9/assets/SH9_Smart_Travel_Hero_GS_v1.png':'sh9/wallet/smart-valet-hero-gs-v1.png';
+ return {
+  requestId:id,repository,baseCommit:base,project:travel?'SHO · Smart Travel':'SHO · Digital Wallet',
+  name:travel?'Smart Travel · Golden Standard UI Refresh':'Digital Wallet · Golden Standard UI Refresh',
+  objective:'Golden Standard visual refresh only.',
+  approval:{ownerExplicitlyApprovedThisExactScope:true,additionalRoutineApprovalRequired:false},
+  autonomy:{runFromStartToFinish:true,autoContinueAcrossMilestones:true,noRoutineIntermediateApprovals:true,autoMergeAndDeployOnlyAfterIndependentQa:true,stopOn:['incremental spend above 0 HUF','failed independent QA or failed rollback check','security or privacy regression']},
+  priority:'P0',priorityRank:100,reasoningEffort:'max',executionProfile:'MAX',
+  heroImage:{targetPath:hero,generateNew:true,targetDimensions:travel?'1402x1122':'1920x1080',noTextOrLogos:true,noImageDistortionOrForcedCrop:true,preserveExistingHeroAspectRatio:true,useOnlyApprovedGoldenStandardPalette:true,profileNeutralBaseWithApprovedThemeOverlays:true,...(travel?{}:{noQROrBarcodes:true})},
+  milestones:Array.from({length:6},(_,i)=>({id:'M'+(i+1),name:'Milestone '+(i+1),acceptance:'Acceptance '+(i+1)})),
+  references:{...(travel?{activeRouteInventory:routes,travelReadme:'sh9/smart-travel/README.md'}:{walletHome:routes[0],walletTheme:'sh9/wallet/smart-valet-sho-theme-v2.css',walletRegressionTests:['sh9/tests/wallet.test.cjs']}),goldenStandard:'sh9/shared/golden-standard-v23.json',unifiedDock:'sh9/GOLDEN_STANDARD_UNIFIED_DOCK_V934.md'},
+  extraBudgetHuf:0,executionMode:'fully-autonomous-within-locked-scope',releasePolicy:'autonomous-after-independent-qa-with-rollback'
+ };
+}
+function rowFor(id,scope=scopeFor(id)){
+ const canonical=JSON.stringify(scope,null,2);
+ return {request_id:id,scope,canonical,scope_sha256:sha256(canonical),state:'draft',executor:'oracle-project-v1',runtime_mission_id:null};
+}
+function reader(row,{driftPath=null,assetExists=false,badImport=false}={}){
+ const files=new Map(),routes=row.scope.references.activeRouteInventory??[row.scope.references.walletHome];
+ for(const route of routes){
+  const dir=route.slice(0,route.lastIndexOf('/'));
+  const css=row.request_id==='MC-003'?row.scope.references.walletTheme:dir+'/module.css';
+  files.set(route,'<link rel="stylesheet" href="./'+css.split('/').pop()+'"><link rel="stylesheet" href="/berlet-app/sh9/shared/shared.css"><script src="./logic.js"></script>');
+  files.set(css,badImport?'@import "../../unapproved/other.css";':'@import "./base.css"; .module{display:block}');
+  files.set(dir+'/base.css','.base{display:block}');
+ }
+ if(assetExists)files.set(row.scope.heroImage.targetPath,'existing');
+ return async(ref,path)=>{
+  if(ref===target&&path===driftPath)return 'changed on current main';
+  return files.has(path)?files.get(path):null;
+ };
+}
+
+test('registry row requires exact owner approval, canonical hash and zero-budget release policy',()=>{
+ const row=rowFor('MC-002'),verified=verifyProjectRegistryRow(row);
+ assert.equal(verified.registryDigest,row.scope_sha256);
+ assert.equal(verified.sourceBaseCommit,base);
+ assert.throws(()=>verifyProjectRegistryRow({...row,canonical:row.canonical+' '}),/REGISTRY_CANONICAL_HASH_INVALID/);
+ assert.throws(()=>verifyProjectRegistryRow({...row,state:'running'}),/PROJECT_NOT_DISPATCHABLE/);
+ const changed=scopeFor('MC-002');changed.approval.ownerExplicitlyApprovedThisExactScope=false;
+ assert.throws(()=>verifyProjectRegistryRow(rowFor('MC-002',changed)),/OWNER_APPROVAL_NOT_VERIFIED/);
+});
+
+test('Smart Travel recipe resolves all approved routes and module CSS, excluding shared CSS and scripts',async()=>{
+ const row=rowFor('MC-002');
+ const plan=await resolveProjectRecipe({row,targetCommit:target,readSource:reader(row)});
+ assert.equal(plan.routes.length,9);
+ assert.ok(plan.editablePaths.includes('sh9/smart-travel/index.html'));
+ assert.ok(plan.editablePaths.some(p=>p.endsWith('/module.css')));
+ assert.ok(plan.editablePaths.some(p=>p.endsWith('/base.css')));
+ assert.ok(!plan.editablePaths.some(p=>p.endsWith('.js')||p.includes('/shared/')));
+ assert.ok(plan.readOnlyPaths.includes('sh9/shared/shared.css'));
+ assert.equal(plan.assetTargets[0].path,row.scope.heroImage.targetPath);
+ assert.ok(plan.batches.every(b=>b.paths.length>=2&&b.paths.length<=12));
+ assert.equal(new Set(plan.batches.flatMap(b=>b.paths)).size,plan.editablePaths.length);
+ const batch=createBatchScope(plan,plan.batches[0],'M2');
+ assert.equal(batch.scope.baseCommit,target);
+ assert.equal(batch.scope.extraBudgetHuf,0);
+ assert.equal(batch.approvedDigest.length,64);
+});
+
+test('Digital Wallet recipe is restricted to wallet HTML and wallet-local theme files',async()=>{
+ const row=rowFor('MC-003'),plan=await resolveProjectRecipe({row,targetCommit:target,readSource:reader(row)});
+ assert.deepEqual(plan.routes,['sh9/wallet/index.html']);
+ assert.ok(plan.editablePaths.includes('sh9/wallet/smart-valet-sho-theme-v2.css'));
+ assert.ok(!plan.editablePaths.some(p=>p.includes('/shared/')||p.startsWith('sh9/tests/')));
+ assert.equal(plan.assetTargets[0].dimensions,'1920x1080');
+});
+
+test('baseline drift, existing hero asset and cross-module CSS imports block dispatch',async()=>{
+ const row=rowFor('MC-002'),first=row.scope.references.activeRouteInventory[0];
+ await assert.rejects(resolveProjectRecipe({row,targetCommit:target,readSource:reader(row,{driftPath:first})}),/BASELINE_DRIFT_REQUIRES_REVIEW/);
+ await assert.rejects(resolveProjectRecipe({row,targetCommit:target,readSource:reader(row,{assetExists:true})}),/HERO_ASSET_TARGET_ALREADY_EXISTS/);
+ await assert.rejects(resolveProjectRecipe({row,targetCommit:target,readSource:reader(row,{badImport:true})}),/CROSS_MODULE_CSS_IMPORT_REQUIRES_REVIEW/);
+});
+
+test('only MC-002 and MC-003 can be dispatched; nonzero budget and missing safety stops are rejected',()=>{
+ assert.throws(()=>verifyProjectRegistryRow(rowFor('MC-999')),/UNAPPROVED_PROJECT_REQUEST/);
+ const budget=scopeFor('MC-003');budget.extraBudgetHuf=1;
+ assert.throws(()=>verifyProjectRegistryRow(rowFor('MC-003',budget)),/PROJECT_POLICY_INVALID/);
+ const unsafe=scopeFor('MC-003');unsafe.autonomy.stopOn=['security or privacy regression'];
+ assert.throws(()=>verifyProjectRegistryRow(rowFor('MC-003',unsafe)),/AUTONOMY_GUARD_INVALID/);
+});
