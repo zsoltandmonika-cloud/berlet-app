@@ -65,7 +65,11 @@ function ensure(){
  const keySettings=make('a','hhLenaAdminKey756','Ask Léna 2 · API-kulcs kezelése');
  const syncKeyProfile=()=>{const u=new URL(lenaAdminBase);let p;try{p=w.localStorage.getItem('hh-profile')}catch{};u.hash=p==='m'?'m':'z';keySettings.href=u.href;};
  syncKeyProfile();keySettings.addEventListener('click',syncKeyProfile);
- box.append(h,info,label,inp,controls,status,note,keySettings);root.appendChild(box);
+ const voiceSettings=make('a','hhLenaAdminKey756','Voice Bridge · hang és effort beállítások');voiceSettings.id='hhLenaVoiceBridgeAdmin';
+ const syncVoiceProfile=()=>{const u=new URL('./voice-bridge/',lenaAdminBase);let p;try{p=w.localStorage.getItem('hh-profile')}catch{};u.hash=p==='m'?'m':'z';voiceSettings.href=u.href;};
+ syncVoiceProfile();voiceSettings.addEventListener('click',syncVoiceProfile);
+ const voiceNote=make('p',null,'Classic Voice a meglévő ChatGPT-ben; fizetős Realtime API pilot alapértelmezetten OFF.');
+ box.append(h,info,label,inp,controls,status,note,keySettings,voiceSettings,voiceNote);root.appendChild(box);
  if(new URLSearchParams(w.location.search).get('sh9cfg')==='asklena'){
   try{const u=new URL(w.location.href);u.searchParams.delete('sh9cfg');w.history.replaceState(w.history.state,'',u.toString());}catch(e){}
   w.setTimeout(function(){if(box.isConnected){box.scrollIntoView({behavior:'smooth',block:'center'});inp.focus({preventScroll:true});}},300);
