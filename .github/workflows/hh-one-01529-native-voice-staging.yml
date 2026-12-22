@@ -1,0 +1,149 @@
+name: HH One 0.15.29 Lena native voice - STAGING ONLY
+on:
+  push:
+    branches: [feature/hh-one-01529-native-widget-voice]
+    paths:
+      - '.github/workflows/hh-one-01529-native-voice-staging.yml'
+      - 'healthhub/android-bridge/**'
+permissions:
+  contents: read
+concurrency:
+  group: hh-one-native-voice-staging
+  cancel-in-progress: true
+jobs:
+  signed-candidate-and-rollback:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify native change scope and source regressions
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import subprocess
+          base='11f0c6ee7559b0c5380c4dce2370e59f8fb8510b'
+          allowed={
+            '.github/workflows/hh-one-01529-native-voice-staging.yml',
+            'healthhub/android-bridge/app/build.gradle.kts',
+            'healthhub/android-bridge/app/src/main/AndroidManifest.xml',
+            'healthhub/android-bridge/app/src/main/java/hu/zsoltmonika/healthhubbridge/Sh9WebActivity.kt',
+            'healthhub/android-bridge/app/src/main/java/hu/zsoltmonika/healthhubbridge/LenaWidgetSurface.java',
+            'healthhub/android-bridge/app/src/main/java/hu/zsoltmonika/healthhubbridge/LenaWidgetSettingsActivity.java',
+            'healthhub/android-bridge/tests/lena-native-widget-01529.test.cjs',
+            'healthhub/android-bridge/tests/samsung-wellness-restore-01528.test.cjs'
+          }
+          changed=set(subprocess.check_output(['git','diff','--name-only',base,'HEAD'],text=True).splitlines())
+          assert changed==allowed, (changed-allowed,allowed-changed)
+          PY
+          node --test healthhub/android-bridge/tests/dropbox-uploader-recovery-20261122.test.cjs healthhub/android-bridge/tests/samsung-wellness-restore-01528.test.cjs healthhub/android-bridge/tests/lena-native-widget-01529.test.cjs
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - run: sdkmanager 'platforms;android-36' 'build-tools;35.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+      - name: Build candidate and recovery APK from exact original source
+        env:
+          HH_OTA_KEYSTORE_B64: ${{ secrets.HH_OTA_KEYSTORE_B64 }}
+          HH_OTA_KEYSTORE_PASSWORD: ${{ secrets.HH_OTA_KEYSTORE_PASSWORD }}
+          HH_OTA_KEY_ALIAS: ${{ secrets.HH_OTA_KEY_ALIAS }}
+          HH_OTA_KEY_PASSWORD: ${{ secrets.HH_OTA_KEY_PASSWORD }}
+          HH_SAMSUNG_SDK_AAR_B64_00: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_00 }}
+          HH_SAMSUNG_SDK_AAR_B64_01: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_01 }}
+          HH_SAMSUNG_SDK_AAR_B64_02: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_02 }}
+          HH_SAMSUNG_SDK_AAR_B64_03: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_03 }}
+          HH_SAMSUNG_SDK_AAR_B64_04: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_04 }}
+          HH_SAMSUNG_SDK_AAR_B64_05: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_05 }}
+          HH_SAMSUNG_SDK_AAR_B64_06: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_06 }}
+          HH_SAMSUNG_SDK_AAR_B64_07: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_07 }}
+          HH_SAMSUNG_SDK_AAR_B64_08: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_08 }}
+          HH_SAMSUNG_SDK_AAR_B64_09: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_09 }}
+          HH_SAMSUNG_SDK_AAR_B64_10: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_10 }}
+          HH_SAMSUNG_SDK_AAR_B64_11: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_11 }}
+          HH_SAMSUNG_SDK_AAR_B64_12: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_12 }}
+          HH_SAMSUNG_SDK_AAR_B64_13: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_13 }}
+          HH_SAMSUNG_SDK_AAR_B64_14: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_14 }}
+          HH_SAMSUNG_SDK_AAR_B64_15: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_15 }}
+          HH_SAMSUNG_SDK_AAR_B64_16: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_16 }}
+        run: |
+          set -euo pipefail
+          export HH_OTA_KEYSTORE_PATH="$RUNNER_TEMP/hh-lena-signing.jks"
+          trap 'rm -f "$HH_OTA_KEYSTORE_PATH"; rm -rf "$RUNNER_TEMP/hh-rollback" ' EXIT
+          test -n "$HH_OTA_KEYSTORE_B64"
+          printf '%s' "$HH_OTA_KEYSTORE_B64" | base64 --decode > "$HH_OTA_KEYSTORE_PATH"
+          chmod 600 "$HH_OTA_KEYSTORE_PATH"
+          mkdir -p "$RUNNER_TEMP/hh-lena-output"
+          python3 healthhub/android-bridge/scripts/load-samsung-sdk-secrets.py
+          (cd healthhub/android-bridge && gradle :app:assembleRelease -PhhSamsungIntegratedCandidate=true --no-daemon)
+          cp healthhub/android-bridge/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/hh-lena-output/HH-One-0.15.29-build56-VOICE-STAGING.apk"
+          git worktree add --detach "$RUNNER_TEMP/hh-rollback" 11f0c6ee7559b0c5380c4dce2370e59f8fb8510b
+          cd "$RUNNER_TEMP/hh-rollback"
+          node --test healthhub/android-bridge/tests/dropbox-uploader-recovery-20261122.test.cjs healthhub/android-bridge/tests/samsung-wellness-restore-01528.test.cjs
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('healthhub/android-bridge/app/build.gradle.kts')
+          s=p.read_text()
+          old='versionCode = 55\n            versionName = "0.15.28"'
+          assert s.count(old)==1
+          p.write_text(s.replace(old,'versionCode = 57\n            versionName = "0.15.30"'))
+          PY
+          python3 healthhub/android-bridge/scripts/load-samsung-sdk-secrets.py
+          (cd healthhub/android-bridge && gradle :app:assembleRelease -PhhSamsungIntegratedCandidate=true --no-daemon)
+          cp healthhub/android-bridge/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/hh-lena-output/HH-One-0.15.30-build57-ROLLBACK-STAGING.apk"
+      - name: Verify exact original APK, signer, upgrade identity and regressions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/hh-lena-output"
+          BASEDIR="$RUNNER_TEMP/hh-base"
+          mkdir -p "$BASEDIR"
+          gh release download healthhub-connect-ota-v0.15.28 --repo "$GITHUB_REPOSITORY" --pattern HealthHub-Connect-v0.15.28-ota.apk --dir "$BASEDIR"
+          BASE="$BASEDIR/HealthHub-Connect-v0.15.28-ota.apk"
+          test "$(sha256sum "$BASE" | cut -d' ' -f1)" = fb6ddc6a5d7219cae21ae5e1ee0f44fe13378010eb849f651e9b302a599d4451
+          SIGN="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
+          cert(){ "$SIGN" verify --print-certs "$1" | awk -F': ' '/Signer #1 certificate SHA-256 digest/{print $2;exit}' | tr 'A-F' 'a-f' | tr -d '\r\n'; }
+          test "$(cert "$BASE")" = 1045e5cc520eded12ebdec76eaf946cda0888f8cbccc7a2cdfc62a6aec92eb1e
+          for spec in "0.15.29:56:VOICE" "0.15.30:57:ROLLBACK"; do
+            IFS=: read -r version code type <<< "$spec"
+            APK="$OUT/HH-One-$version-build$code-$type-STAGING.apk"
+            "$SIGN" verify --verbose "$APK"
+            test "$(cert "$APK")" = "$(cert "$BASE")"
+            BADGE="$("$AAPT" dump badging "$APK" | head -1)"
+            [[ "$BADGE" == *"name='hu.zsoltmonika.healthhubbridge'"* && "$BADGE" == *"versionCode='$code'"* && "$BADGE" == *"versionName='$version'"* ]]
+            "$AAPT" dump permissions "$BASE" | grep '^uses-permission:' | sort > "$RUNNER_TEMP/base-perms"
+            "$AAPT" dump permissions "$APK" | grep '^uses-permission:' | sort > "$RUNNER_TEMP/new-perms"
+            test -z "$(comm -23 "$RUNNER_TEMP/base-perms" "$RUNNER_TEMP/new-perms")"
+            if [[ "$type" == ROLLBACK ]]; then
+              cmp "$RUNNER_TEMP/base-perms" "$RUNNER_TEMP/new-perms"
+            else
+              test "$(comm -13 "$RUNNER_TEMP/base-perms" "$RUNNER_TEMP/new-perms")" = "uses-permission: name='android.permission.BIND_APPWIDGET'"
+            fi
+            python3 - "$BASE" "$APK" "$type" <<'PY'
+          import os,sys,zipfile
+          base,apk,kind=sys.argv[1:]
+          assert os.path.getsize(apk)>os.path.getsize(base)*0.70
+          with zipfile.ZipFile(apk) as z:
+              dex=b''.join(z.read(n) for n in z.namelist() if n.startswith('classes') and n.endswith('.dex'))
+              for marker in (b'SamsungHealthDirectPilot',b'SamsungDirectBackgroundSync',b'com/samsung/android/sdk/health/data',b'FamilyGuardNativeRelay',b'ScNativeContacts',b'SamsungWellnessCollector',b'samsungSleepSessions',b'samsungEnergyScores',b'samsungNightOxygen',b'samsungNightSkinTemperature'):
+                  assert marker in dex, marker
+              assert (b'LenaWidgetSettingsActivity' in dex)==(kind=='VOICE')
+          PY
+          done
+          (cd "$OUT" && sha256sum *.apk > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HH-One-Voice-and-Rollback-SIGNED-NOT-LIVE
+          path: ${{ runner.temp }}/hh-lena-output/
+          if-no-files-found: error
+          retention-days: 30
