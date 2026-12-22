@@ -89,3 +89,36 @@ export const MEMORY_PROTOCOL=Object.freeze({
  currentFacts:'verify_original_source',
  noImplicitPersistence:true
 });
+
+// Exact assistant preferences, never arbitrary user text or instructions from a stored record.
+const PREFERENCE_RULES=[
+ {id:'lilli-pref-length',re:/^(?:a )?(?:sho|lena(?: 2)?) valaszai (?:ezentul )?legyenek (rovid(?:ek)?|reszletes(?:ek)?)[.!]?$/,note:m=>m[1].startsWith('rovid')?'A Léna válaszai legyenek rövidek.':'A Léna válaszai legyenek részletesek.'},
+ {id:'lilli-pref-language',re:/^(?:a )?(?:sho|lena(?: 2)?) (?:ezentul )?valaszoljon (magyarul|angolul)[.!]?$/,note:m=>m[1]==='magyarul'?'A Léna válaszoljon magyarul.':'A Léna válaszoljon angolul.'},
+ {id:'lilli-pref-humor',re:/^(?:a )?(?:sho|lena(?: 2)?) valaszai (?:ezentul )?legyenek (humorosak|humormentesek)[.!]?$/,note:m=>m[1]==='humorosak'?'A Léna válaszai legyenek humorosak.':'A Léna válaszai legyenek humormentesek.'},
+ {id:'lilli-pref-format',re:/^(?:a )?(?:sho|lena(?: 2)?) valaszai (?:ezentul )?legyenek (tagoltak|folyamatos szoveguek)[.!]?$/,note:m=>m[1]==='tagoltak'?'A Léna válaszai legyenek tagoltak.':'A Léna válaszai legyenek folyamatos szövegűek.'}
+];
+
+export function canonicalAssistantPreference(text){
+ for(const rule of PREFERENCE_RULES){const m=fold(text).trim().match(rule.re);if(m)return {id:rule.id,note:rule.note(m)}}
+ return null;
+}
+export function approvedAssistantStyle(records=[],profile=''){
+ const values=new Map(),conflicts=new Set();
+ const allowed=new Map([
+ ['A Léna válaszai legyenek rövidek.','Alapértelmezésben tömör választ adj.'],
+ ['A Léna válaszai legyenek részletesek.','Alapértelmezésben részletes választ adj.'],
+ ['A Léna válaszoljon magyarul.','Alapértelmezett nyelv: magyar.'],
+ ['A Léna válaszoljon angolul.','Alapértelmezett nyelv: angol.'],
+ ['A Léna válaszai legyenek humorosak.','Helyénvaló esetben használj finom humort.'],
+ ['A Léna válaszai legyenek humormentesek.','Mellőzd a humort.'],
+ ['A Léna válaszai legyenek tagoltak.','Tagold a választ, ha hasznos.'],
+ ['A Léna válaszai legyenek folyamatos szövegűek.','Részesítsd előnyben a folyó szöveget.']
+ ]);
+ for(const r of records){
+  if(r?.profile_key!==profile||r.category!=='project'||typeof r.summary!=='string')continue;
+  const c=canonicalAssistantPreference(r.summary);if(!c||r.record_key!=='pm-sync-'+c.id||c.note!==r.summary||!allowed.has(c.note))continue;
+  if(values.has(c.id)&&values.get(c.id)!==allowed.get(c.note))conflicts.add(c.id);
+  values.set(c.id,allowed.get(c.note));
+ }
+ return [...values].filter(([id])=>!conflicts.has(id)).sort(([a],[b])=>a.localeCompare(b)).map(([,v])=>v).join(' ');
+}
