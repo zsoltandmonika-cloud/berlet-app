@@ -38,6 +38,11 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
     }
     if(!String(url).includes('/functions/v1/'))return realFetch(url,options);
     const data=JSON.parse(options.body||'{}');
+    if(data.action==='init'&&location.pathname.endsWith('/index.html')&&matchMedia('(max-width:700px) and (orientation:portrait)').matches){
+     await new Promise(resolve=>setTimeout(resolve,300));
+     window.__qa.bootVisibility=['persistentSearchDock','lenaIntelligenceSelector','draft'].map(id=>getComputedStyle(document.getElementById(id)).visibility);
+     window.__qa.bootReady=document.documentElement.hasAttribute('data-lena-dock-ready');
+    }
     if(data.action==='init'||data.action==='status')return Response.json({ready:true,spent:0,pics:{}});
     if(data.action==='image'){window.__qa.imageCalls++;return Response.json({images:[image]});}
     if(data.action==='qa_report'){window.__qa.reports.push(data);return Response.json({ok:true});}
@@ -88,6 +93,9 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
   }
   if(ulc){
    if(view.name==='mobile'){
+    assert.deepEqual(await page.evaluate(()=>window.__qa.bootVisibility),['hidden','hidden','hidden'],'temporary dock and both controls hidden during delayed initialization');
+    assert.equal(await page.evaluate(()=>window.__qa.bootReady),false,'dock not released before initialization');
+    assert.equal(await page.locator('html').getAttribute('data-lena-dock-ready'),'','dock released after initialization');
     assert.match(html,/<a id="missionControlPreview" hidden\b/,'Mission Control hidden before first paint');
     assert.match(html,/<small id="state" role="status" hidden><\/small>/,'connection status hidden before first paint');
     assert.equal(await page.locator('#state').isVisible(),false,'no phantom connection tile after successful initialization');
