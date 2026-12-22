@@ -59,6 +59,9 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
      if(ulc){
       const privateMode=data.question.includes('QA személyes');
       send({type:'progress',phase:'start',dual:true});
+      send({type:'trace',phase:'selected',mode:'balanced',model:'gpt-6.1-terra',effort:'low'});
+      send({type:'intelligence',callId:'1',lane:'lena',stage:'lena_intro',model:'gpt-6-luna',effort:'low',state:'running',confirmed:true});
+      send({type:'intelligence',callId:'2',lane:'lilli',stage:'research',model:'gpt-6-luna',effort:'medium',state:'running',confirmed:true});
       const many=Array.from({length:100},(_,i)=>({...image,image:i===0?image.image:'https://example.com/photo-'+i+'.png',label:'QA kép '+i}));
       send({type:'media',media:[...many,image,{...image,image:'https://127.0.0.1/unsafe.png'}]});
       window.__qa.releaseIntro=()=>{if(closed)return;send({type:'intro',text:'Ez egy rövid, valódi bevezető.'})};
@@ -109,6 +112,14 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
    const early=page.locator('#streamPreview > .ulc-hero img');
    await early.first().waitFor({state:'visible',timeout:5000});
    assert.equal(await early.count(),1,'one full-width Hero while streaming');
+   assert.equal(await page.locator('#liveIntelligence').isVisible(),true,'live monitor expanded');
+   assert.equal(await page.locator('#draft').isVisible(),false,'draft hidden during search');
+   assert.equal(await page.locator('#liveStopSlot #ask').isVisible(),true,'original stop control remains visible');
+   assert.match(await page.locator('#liveChoice').textContent(),/Balanced.*gpt-6\.1-terra/);
+   assert.match(await page.locator('#liveLena').textContent(),/gpt-6-luna.*Aktív.*LOW/);
+   assert.match(await page.locator('#liveLilli').textContent(),/gpt-6-luna.*Aktív.*MEDIUM/);
+   assert.equal(await page.locator('#liveLena .live-effort-track i.on').count(),2);
+   assert.equal(await page.locator('#liveLilli .live-effort-track i.on').count(),3);
    assert.equal(await page.locator('#answerProgress').isVisible(),true,'progress remains visible in answer view');
    assert.equal(await page.locator('#workPhase').textContent(),'Lilli rendezi a választ…','Lilli stage');
    const checkAnimation=async()=>{const a=await page.locator('#answerProgress .answer-progress-track > i').evaluate(n=>({display:getComputedStyle(n).display,animation:getComputedStyle(n).animationName}));assert.equal(a.display,'block');assert.equal(a.animation,'lenaActiveProgress','original green activity animation');};
@@ -136,6 +147,9 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
    await page.evaluate(()=>window.__qa.releaseFinal());
    await page.locator('#replyBody').getByText('QA végleges válasz',{exact:true}).waitFor({state:'visible',timeout:5000});
    await page.locator('#answerProgress').waitFor({state:'hidden',timeout:5000});
+   assert.equal(await page.locator('#liveIntelligence').isVisible(),false,'monitor collapsed after answer');
+   assert.equal(await page.locator('.voiceField #ask').isVisible(),true,'stop button returned to search field');
+   assert.equal(await page.locator('#draft').isVisible(),true,'draft restored');
    await checkGallery('#replyBody .ulc-media-grid');
    assert.equal(await page.locator('#replyBody .ulc-media-grid img').count(),2);
    await checkHero('#replyBody > .ulc-hero');
