@@ -2405,7 +2405,7 @@ form.onsubmit=async e=>{
  const medicalMaster=med?(msg('Privát Medical Master beolvasása…'),await medicalContext(med,search.controller.signal)):null;
  if(activeSearch!==search||search.controller.signal.aborted)return;
  msg('Léna elemzi a kérdésedet…');
- const r=await request('/ask',{...(search.lilliMemoryConsent?{expectedOwner:search.lilliMemoryConsent.owner}:{}),signal:search.controller.signal,method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({stream:true,question:q+'\n\n[Asszisztensi válaszadási irányelvek]\n'+expertInstruction(selectedTopic),assistant:/^\s*lilli\s*[:,]/i.test(q)?'lilli':'lena',history:turns.filter(t=>!t.plan&&!t.intro&&(med?t.medicalTarget===med:!t.medicalTarget&&!t.privateMode)).map(t=>[t.question,t.answer]),...(medicalMaster?{medicalMaster}:{}),...(publicHistoryThread?{historyThread:publicHistoryThread}:{})})});
+ const r=await request('/ask',{...(search.lilliMemoryConsent?{expectedOwner:search.lilliMemoryConsent.owner}:{}),signal:search.controller.signal,method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({stream:true,...(search.lilliMemoryConsent?{hybridMemoryPilot:true}:{}),question:q+'\n\n[Asszisztensi válaszadási irányelvek]\n'+expertInstruction(selectedTopic),assistant:/^\s*lilli\s*[:,]/i.test(q)?'lilli':'lena',history:turns.filter(t=>!t.plan&&!t.intro&&(med?t.medicalTarget===med:!t.medicalTarget&&!t.privateMode)).map(t=>[t.question,t.answer]),...(medicalMaster?{medicalMaster}:{}),...(publicHistoryThread?{historyThread:publicHistoryThread}:{})})});
  d=await receiveAsk(r,search,q);
  if(activeSearch!==search)return;
  if(d.engine!=='Shared Project Memory'){if(typeof d.ready==='boolean'||d.login)status(d);else if(d.answer)usage(d);}
