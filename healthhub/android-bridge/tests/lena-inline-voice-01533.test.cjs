@@ -15,14 +15,22 @@ test('owner opt-in, exact native admin route and fallback',()=>{
  assert.ok(quick.includes('LenaWidgetInlineActivity.setEnabled(this,true)'));
  assert.ok(quick.includes('LenaWidgetInlineActivity.showCalibration'));
  assert.ok(settings.includes('LenaWidgetInlineActivity.showCalibration'));
- for(const marker of ['deviceOwnerProfile() != "zsolt"','if (LenaWidgetInlineActivity.enabled(this))','startActivity(Intent(this, LenaWidgetQuickActivity::class.java))','healthhubconnect://settings?voice=layout','healthhubconnect://settings?voice=widget'])assert.ok(main.includes(marker),marker);
+ for(const marker of ['deviceOwnerProfile() !in setOf("zsolt", "monika")','if (LenaWidgetInlineActivity.enabled(this))','startActivity(Intent(this, LenaWidgetQuickActivity::class.java))','healthhubconnect://settings?voice=layout','healthhubconnect://settings?voice=widget'])assert.ok(main.includes(marker),marker);
 });
 test('bounded local appearance, transparent default, real widget, no global overlay',()=>{
- for(const marker of ['SIZE=46, MIN_SIZE=32, MAX_SIZE=96','new LenaWidgetSurface(this,slot,width,height)','i.minWidth<=width&&i.minHeight<=height','Gravity.BOTTOM|Gravity.RIGHT','a.width=dp(width);a.height=dp(height)','FLAG_DIM_BEHIND','slot.setBackgroundColor(Color.TRANSPARENT)','setFinishOnTouchOutside(true)','surface.pause()','slot.getVisibility()!=View.VISIBLE)fallback()','bg.setCornerRadius(dp(radius))','showCalibration(this,this::recreate,this::fallback)','if(!fits(a,w,h))','e.apply();dialog.dismiss();applied.run()'])assert.ok(inline.includes(marker),marker);
- for(const key of ['x','y','width','height','opacity','radius','theme'])assert.ok(inline.includes('"'+key+'"'),key);
- assert.ok(surface.includes('this(activity,slot,0,0)'));
- assert.ok(surface.includes('if(info.minWidth>compactWidthDp||info.minHeight>compactHeightDp)return;'));
- assert.ok(surface.includes('width=compactWidthDp;height=compactHeightDp;'));
+ for(const marker of ['SIZE=46, MIN_SIZE=32, MAX_SIZE=96','new LenaWidgetSurface(this,slot,width,height,','i.minWidth)<=a.getResources().getDisplayMetrics().widthPixels','Gravity.BOTTOM|Gravity.RIGHT','a.width=dp(width);a.height=dp(height)','FLAG_DIM_BEHIND','slot.setBackgroundColor(Color.TRANSPARENT)','setFinishOnTouchOutside(true)','surface.pause()','slot.getVisibility()!=View.VISIBLE)fallback()','bg.setCornerRadius(dp(radius))','showCalibration(this,this::recreate,this::fallback)','if(!fits(a,w,h))','e.apply();dialog.dismiss();applied.run()'])assert.ok(inline.includes(marker),marker);
+ for(const key of ['x','y','cropX','cropY','width','height','opacity','radius','theme'])assert.ok(inline.includes('"'+key+'"'),key);
+ assert.ok(surface.includes('this(activity,slot,0,0,0,0)'));
+ assert.ok(surface.includes('slot.setClipChildren(true)'));
+ assert.ok(surface.includes('slot.setClipToPadding(true)'));
+ assert.ok(surface.includes('new FrameLayout.LayoutParams(\n                    Math.round(hostWidthDp * density), Math.round(hostHeightDp * density), Gravity.CENTER)'));
+ assert.ok(surface.includes('widget.setTranslationX(cropOffsetXDp * density)'));
+ assert.ok(surface.includes('widget.setTranslationY(cropOffsetYDp * density)'));
+ assert.ok(inline.includes('value(prefs,"cropX",0,-120,120)'));
+ assert.ok(inline.includes('value(prefs,"cropY",0,-120,120)'));
+ assert.ok(inline.includes('deviceOwnerProfile'))===false;
+ assert.ok(surface.includes('hostWidthDp = Math.max(compactWidthDp, info.minWidth)'));
+ assert.ok(surface.includes('hostHeightDp = Math.max(compactHeightDp, info.minHeight)'));
  for(const marker of ['TYPE_APPLICATION_OVERLAY','performClick','PendingIntent','RECORD_AUDIO','getUserMedia','AccessibilityService','setClipBounds'])assert.ok(!inline.includes(marker),marker);
  assert.ok(read('app/src/main/AndroidManifest.xml').includes('android:name=".LenaWidgetInlineActivity" android:exported="false" android:enableOnBackInvokedCallback="false"'));
 });
