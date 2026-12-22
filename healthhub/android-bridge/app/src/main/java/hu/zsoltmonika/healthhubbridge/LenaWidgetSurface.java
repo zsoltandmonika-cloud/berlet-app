@@ -19,15 +19,16 @@ public final class LenaWidgetSurface {
     private final AppWidgetHost host;
     private final AppWidgetManager manager;
     private final SharedPreferences prefs;
-    private final int compactSizeDp;
+    private final int compactWidthDp, compactHeightDp;
     private boolean listening;
     private boolean foreground;
     private boolean page;
     public LenaWidgetSurface(Activity activity, FrameLayout slot) {
-        this(activity,slot,0);
+        this(activity,slot,0,0);
     }
-    public LenaWidgetSurface(Activity activity, FrameLayout slot, int compactSizeDp) {
-        this.compactSizeDp=compactSizeDp;
+    public LenaWidgetSurface(Activity activity, FrameLayout slot, int compactWidthDp, int compactHeightDp) {
+        this.compactWidthDp=compactWidthDp;
+        this.compactHeightDp=compactHeightDp;
         this.activity = activity;
         this.slot = slot;
         manager = AppWidgetManager.getInstance(activity);
@@ -71,9 +72,9 @@ public final class LenaWidgetSurface {
             int availableHeight = Math.round(activity.getResources().getDisplayMetrics().heightPixels / density);
             // Compact window uses actual provider sizing, never a cropped larger widget.
             // Legacy widget dimensions and behaviour remain unchanged.
-            if(compactSizeDp>0){
-                if(info.minWidth>compactSizeDp||info.minHeight>compactSizeDp)return;
-                width=compactSizeDp;height=compactSizeDp;
+            if(compactWidthDp>0&&compactHeightDp>0){
+                if(info.minWidth>compactWidthDp||info.minHeight>compactHeightDp)return;
+                width=compactWidthDp;height=compactHeightDp;
             }
             // Never crop or obscure provider controls, or take over the search layout.
             if (width < info.minWidth || height > availableHeight / 3) return;
