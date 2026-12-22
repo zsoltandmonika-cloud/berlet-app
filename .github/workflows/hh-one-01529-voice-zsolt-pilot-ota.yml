@@ -1,0 +1,118 @@
+name: HH One 0.15.29 - verified Zsolt Voice OTA pilot
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/hh-one-01529-voice-zsolt-pilot-ota.yml'
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: hh-one-signed-ota-promotion
+  cancel-in-progress: false
+jobs:
+  publish-exact-tested-artifacts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SOURCE_RUN: "51103790713"
+      SOURCE_HEAD: "1a05e712eeed567f54ad08d433e1fb432fb7dcaf"
+      ARTIFACT_ID: "17567470210"
+      ARTIFACT_SHA: "784b442ab6d812eaff1cd982743d0236988cebdce663889f1d1d79b5d07d0895"
+      BASE_BLOB: "16ae4000220a83a7b457f559503694ae515987a8"
+      BASE_SHA: "fb6ddc6a5d7219cae21ae5e1ee0f44fe13378010eb849f651e9b302a599d4451"
+      CERT_SHA: "1045e5cc520eded12ebdec76eaf946cda0888f8cbccc7a2cdfc62a6aec92eb1e"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Require unchanged signed live baseline and exact successful staging artifact
+        run: |
+          set -euo pipefail
+          test "$(git hash-object healthhub/data/bridge-ota.json)" = "$BASE_BLOB"
+          gh run view "$SOURCE_RUN" --repo "$GITHUB_REPOSITORY" --json headSha,status,conclusion | python3 -c 'import json,os,sys;x=json.load(sys.stdin);assert x["headSha"]==os.environ["SOURCE_HEAD"] and x["status"]=="completed" and x["conclusion"]=="success"'
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID" | python3 -c 'import json,os,sys;x=json.load(sys.stdin);assert not x["expired"] and x["name"]=="HH-One-Voice-and-Rollback-SIGNED-NOT-LIVE" and x["digest"]=="sha256:"+os.environ["ARTIFACT_SHA"];assert str(x["workflow_run"]["id"])==os.environ["SOURCE_RUN"] and x["workflow_run"]["head_sha"]==os.environ["SOURCE_HEAD"]'
+          mkdir -p "$RUNNER_TEMP/voice-release"
+          curl --fail --silent --show-error --location --header "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID/zip" --output "$RUNNER_TEMP/voice-release/artifact.zip"
+          test "$(sha256sum "$RUNNER_TEMP/voice-release/artifact.zip" | cut -d' ' -f1)" = "$ARTIFACT_SHA"
+          cd "$RUNNER_TEMP/voice-release"
+          python3 - <<'PY'
+          import zipfile,pathlib
+          names={'HH-One-0.15.29-build56-VOICE-STAGING.apk','HH-One-0.15.30-build57-ROLLBACK-STAGING.apk','SHA256SUMS'}
+          with zipfile.ZipFile('artifact.zip') as z:
+              assert set(z.namelist())==names and len(z.namelist())==3
+              for n in names:
+                  assert z.getinfo(n).file_size<100*1024*1024
+                  pathlib.Path(n).write_bytes(z.read(n))
+          PY
+          sha256sum --check SHA256SUMS
+      - name: Independently reverify both APKs against live signer and installed baseline
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/voice-release"
+          gh release download healthhub-connect-ota-v0.15.28 --repo "$GITHUB_REPOSITORY" --pattern HealthHub-Connect-v0.15.28-ota.apk
+          test "$(sha256sum HealthHub-Connect-v0.15.28-ota.apk | cut -d' ' -f1)" = "$BASE_SHA"
+          SIGN="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
+          test -x "$SIGN" && test -x "$AAPT"
+          cert(){ "$SIGN" verify --print-certs "$1" | awk -F': ' '/Signer #1 certificate SHA-256 digest/{print $2;exit}' | tr 'A-F' 'a-f' | tr -d '\r\n'; }
+          test "$(cert HealthHub-Connect-v0.15.28-ota.apk)" = "$CERT_SHA"
+          for spec in "0.15.29:56:VOICE" "0.15.30:57:ROLLBACK"; do
+            IFS=: read -r version code type <<< "$spec"
+            APK="HH-One-$version-build$code-$type-STAGING.apk"
+            "$SIGN" verify "$APK"
+            test "$(cert "$APK")" = "$CERT_SHA"
+            BADGE="$("$AAPT" dump badging "$APK" | head -1)"
+            [[ "$BADGE" == *"name='hu.zsoltmonika.healthhubbridge'"* && "$BADGE" == *"versionCode='$code'"* && "$BADGE" == *"versionName='$version'"* ]]
+            cp "$APK" "HealthHub-Connect-v$version-ota.apk"
+          done
+      - name: Publish and download-verify recovery FIRST, then Zsolt pilot asset
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/voice-release"
+          for version in 0.15.30 0.15.29; do
+            TAG="healthhub-connect-ota-v$version"
+            APK="HealthHub-Connect-v$version-ota.apk"
+            if [[ "$version" == 0.15.30 ]]; then
+              TITLE="HH One 0.15.30 - forward-version emergency recovery"
+              NOTES="Signed build57 from verified baseline source 11f0c6ee7559b0c5380c4dce2370e59f8fb8510b, original health/GPS/Dropbox code, no Lena widget. Recovery asset only; not offered in live manifest. Device rollback runtime test pending."
+              TARGET="11f0c6ee7559b0c5380c4dce2370e59f8fb8510b"
+            else
+              TITLE="HH One 0.15.29 - Zsolt native Voice pilot"
+              NOTES="Exact signed CI build56 from run 51103790713. Zsolt-only pilot, no automatic installation. Widget opt-in via central Voice Bridge. Runtime Voice, layout and health regression checks remain on-device. Recovery build57 published first."
+              TARGET="$SOURCE_HEAD"
+            fi
+            if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+              gh release create "$TAG" "$APK" --repo "$GITHUB_REPOSITORY" --target "$TARGET" --prerelease --title "$TITLE" --notes "$NOTES"
+            fi
+            mkdir -p "published-$version"
+            gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "$APK" --dir "published-$version"
+            cmp "$APK" "published-$version/$APK"
+          done
+          echo "CANDIDATE_SHA=$(sha256sum HealthHub-Connect-v0.15.29-ota.apk | cut -d' ' -f1)" >> "$GITHUB_ENV"
+          echo "RECOVERY_SHA=$(sha256sum HealthHub-Connect-v0.15.30-ota.apk | cut -d' ' -f1)" >> "$GITHUB_ENV"
+      - name: Offer pilot to Zsolt only after both published assets are verified
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          git checkout --detach origin/main
+          test "$(git hash-object healthhub/data/bridge-ota.json)" = "$BASE_BLOB"
+          python3 - <<'PY'
+          import os,json,pathlib,re
+          p=pathlib.Path('healthhub/data/bridge-ota.json')
+          m=json.loads(p.read_text())
+          assert m['schema']=='healthhub.connect.ota/1' and m['channel']=='signed-release'
+          assert m['applicationId']=='hu.zsoltmonika.healthhubbridge'
+          assert m['versionCode']==55 and m['version']=='0.15.28' and m['sha256']==os.environ['BASE_SHA']
+          assert set(m['rolloutProfiles'])=={'zsolt','monika'}
+          assert re.fullmatch('[a-f0-9]{64}',os.environ['CANDIDATE_SHA'])
+          m.update(version='0.15.29',versionCode=56,rolloutProfiles=['zsolt'],downloadUrl='https://github.com/zsoltandmonika-cloud/berlet-app/releases/download/healthhub-connect-ota-v0.15.29/HealthHub-Connect-v0.15.29-ota.apk',sha256=os.environ['CANDIDATE_SHA'])
+          p.write_text(json.dumps(m,indent=2)+'\n')
+          PY
+          git config user.name healthhub-ota-bot
+          git config user.email healthhub-ota-bot@users.noreply.github.com
+          git add healthhub/data/bridge-ota.json
+          git commit -m "release: offer verified Lena Voice build56 to Zsolt only, build57 recovery available"
+          git push origin HEAD:main
+          echo "Zsolt-only OTA offered. No automatic installation. Verified recovery SHA: $RECOVERY_SHA" >> "$GITHUB_STEP_SUMMARY"
