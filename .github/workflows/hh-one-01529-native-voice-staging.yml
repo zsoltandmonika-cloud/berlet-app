@@ -1,4 +1,4 @@
-name: HH One 0.15.33 inline voice calibration - STAGING ONLY
+name: HH One 0.15.35 inline voice crop - STAGING ONLY
 on:
   push:
     branches: [feature/hh-one-01533-inline-voice-calibration]
@@ -110,7 +110,7 @@ jobs:
             done
           }
           build_release
-          cp healthhub/android-bridge/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/hh-lena-output/HH-One-0.15.33-build60-INLINE-STAGING.apk"
+          cp healthhub/android-bridge/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/hh-lena-output/HH-One-0.15.35-build62-INLINE-STAGING.apk"
           git worktree add --detach "$RUNNER_TEMP/hh-rollback" 82e0cf6da9a4f461321ba47920a0b18f963f83f3
           cd "$RUNNER_TEMP/hh-rollback"
           node --test healthhub/android-bridge/tests/dropbox-uploader-recovery-20261122.test.cjs healthhub/android-bridge/tests/samsung-wellness-restore-01528.test.cjs
@@ -120,11 +120,11 @@ jobs:
           s=p.read_text()
           old='versionCode = 58\n            versionName = "0.15.31"'
           assert s.count(old)==1
-          p.write_text(s.replace(old,'versionCode = 61\n            versionName = "0.15.34"'))
+          p.write_text(s.replace(old,'versionCode = 63\n            versionName = "0.15.36"'))
           PY
           python3 healthhub/android-bridge/scripts/load-samsung-sdk-secrets.py
           build_release
-          cp healthhub/android-bridge/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/hh-lena-output/HH-One-0.15.34-build61-ROLLBACK-STAGING.apk"
+          cp healthhub/android-bridge/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/hh-lena-output/HH-One-0.15.36-build63-ROLLBACK-STAGING.apk"
       - name: Verify exact original APK, signer, upgrade identity and regressions
         env:
           GH_TOKEN: ${{ github.token }}
@@ -140,7 +140,7 @@ jobs:
           AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
           cert(){ "$SIGN" verify --print-certs "$1" | awk -F': ' '/Signer #1 certificate SHA-256 digest/{print $2;exit}' | tr 'A-F' 'a-f' | tr -d '\r\n'; }
           test "$(cert "$BASE")" = 1045e5cc520eded12ebdec76eaf946cda0888f8cbccc7a2cdfc62a6aec92eb1e
-          for spec in "0.15.33:60:INLINE" "0.15.34:61:ROLLBACK"; do
+          for spec in "0.15.35:62:INLINE" "0.15.36:63:ROLLBACK"; do
             IFS=: read -r version code type <<< "$spec"
             APK="$OUT/HH-One-$version-build$code-$type-STAGING.apk"
             "$SIGN" verify --verbose "$APK"
@@ -167,7 +167,7 @@ jobs:
           (cd "$OUT" && sha256sum *.apk > SHA256SUMS)
       - uses: actions/upload-artifact@v4
         with:
-          name: HH-One-Inline-Voice-60-and-Voice58-Recovery-61-SIGNED-NOT-LIVE
+          name: HH-One-Inline-Voice-62-and-Voice58-Recovery-63-CROPPED-SIGNED-NOT-LIVE
           path: ${{ runner.temp }}/hh-lena-output/
           if-no-files-found: error
           retention-days: 30
