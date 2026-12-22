@@ -37,5 +37,5 @@ test('both writers merge wellness into owner-bound direct exports and verify clo
  assert.match(background,/wellnessNow - lastWellness >= 60L \* 60L \* 1000L/);
  assert.match(main,/getMethod\("reconcileHourlyDefault"/);
  assert.match(main,/"setIntervalHours"/);
- assert.match(read('app/build.gradle.kts'),/versionCode = 58\s+versionName = "0\.15\.31"/);
+ assert.match(read('app/build.gradle.kts'),/versionCode = 60\s+versionName = "0\.15\.31"/);
 });
