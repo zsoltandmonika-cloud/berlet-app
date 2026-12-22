@@ -229,7 +229,7 @@ test('PWA Voice launcher follows the real SHO navigation route and cache-busted 
  assert.ok(home.includes('sh9-golden-bottom-nav-v924.js?v=936-pwa-voice-pilot'));
  assert.ok(wiring.includes("/berlet-app/sh9/ask-lena/?v=15#'+profile"));
  assert.ok(nav.includes("ASK_FALLBACK='/berlet-app/sh9/ask-lena/?v=15'"));
- assert.ok(front.includes('<script defer src="./pwa-voice-pilot-v1.js?v=58.3"></script>'));
+ assert.ok(front.includes('<script defer src="./pwa-voice-pilot-v1.js?v=58.4"></script>'));
  const program=new vm.Script(pilot);
  function launch({search='?v=15',hash='#z',owner='m',ua='Android Chrome',exists=false}={}){
   const inserts=[],styles=[];
@@ -240,11 +240,12 @@ test('PWA Voice launcher follows the real SHO navigation route and cache-busted 
   program.runInNewContext({window:w,document:d,URLSearchParams});
   return {inserts,styles,field};
  }
- for(const opts of [{search:'?lenaVoicePilot=0'},{search:'?admin=1'},{search:'?sh9native=1'},{hash:'#m',owner:'z'},{hash:'',owner:'m'},{hash:'',owner:null},{ua:'Desktop Chrome'},{ua:'Android; wv Version/4.0'},{exists:true}])assert.equal(launch(opts).inserts.length,0);
+ for(const opts of [{search:'?lenaVoicePilot=0'},{search:'?admin=1'},{search:'?sh9native=1'},{hash:'#m',owner:'z'},{hash:'',owner:'m'},{hash:'',owner:null},{ua:'Desktop Chrome'},{exists:true}])assert.equal(launch(opts).inserts.length,0);
  const a=launch();assert.equal(a.inserts.length,1);assert.equal(a.styles.length,1);
+ assert.equal(launch({ua:'Android; wv Version/4.0'}).inserts.length,1);
  assert.equal(launch({hash:'',owner:'z'}).inserts.length,1);
  assert.equal(a.inserts[0].href,'intent://settings?voice=widget#Intent;scheme=healthhubconnect;package=hu.zsoltmonika.healthhubbridge;end');
- assert.match(a.styles[0].textContent,/right:88px;bottom:2px;width:42px;height:42px/);
+ assert.match(a.styles[0].textContent,/right:88px;top:50%;width:42px;height:42px/);
  assert.equal(a.field.cls,'hh-lena-live-pilot');
  assert.ok(!/performClick|\.click\(|getUserMedia|RTCPeerConnection/.test(pilot));
 });
