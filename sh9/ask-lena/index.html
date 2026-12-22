@@ -1372,6 +1372,8 @@ async function proposeLilliAfterAnswer(search,q,d,med,plan,intro){
   const c=proposed.candidates[0];
   if(!c||!stillActive())return;
   // RLS read only, only for an actual candidate; exact key is checked before review.
+  const grant=await sessionClient.from('hh_profile_access').select('profile_key').eq('user_id',consent.owner).eq('profile_key',profileKey).limit(1);
+  if(grant.error||!grant.data?.some(r=>r.profile_key===profileKey)||!stillActive())return;
   const prior=await sessionClient.from('sho_shared_knowledge_v1').select('profile_key,record_key,category,summary').eq('profile_key',profileKey).eq('record_key','pm-sync-'+c.id).limit(2);
   if(prior.error||!stillActive())return;
   const existingRecords=(prior.data||[]).map(r=>({profile:r.profile_key,key:r.record_key,category:r.category,summary:r.summary}));
@@ -1380,7 +1382,10 @@ async function proposeLilliAfterAnswer(search,q,d,med,plan,intro){
   const currentOwner=(await sessionClient?.auth.getSession())?.data?.session?.user?.id;
   if(currentOwner!==consent.owner||!stillActive())return;
   const host=$('replyBody'),review=replyNode('section');review.dataset.lilliMemoryReview='1';review.className='reply-section';
-  review.append(replyNode('h3','Lilli · memóriajavaslat'),replyNode('p',c.note),replyNode('small','Még nincs elmentve. A mentéshez előbb helyezd a parancsot a szerkesztőbe, majd küldd el.'));
+  const chosen=checked.candidates[0];
+  review.append(replyNode('h3',chosen.operation==='update'?'Lilli · memóriafrissítési javaslat':'Lilli · memóriajavaslat'),replyNode('p',chosen.note));
+  if(chosen.previousNote)review.append(replyNode('p','Korábbi beállítás: '+chosen.previousNote));
+  review.append(replyNode('small','Még nincs elmentve. A mentéshez előbb helyezd a parancsot a szerkesztőbe, majd küldd el.'));
   const prepare=replyNode('button','Mentés előkészítése');prepare.type='button';
   prepare.onclick=async()=>{
    if(!stillActive()||busy||draft.value.trim())return;
