@@ -94,6 +94,8 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
     assert.match(html,/<div class="row" id="lenaMediaGroup" hidden\b/,'video group hidden before first paint');
     assert.match(html,/<a id="go" hidden\b/,'ChatGPT shortcut hidden before first paint');
     await page.locator('#idleDrawerHandle').waitFor({state:'visible',timeout:5000});
+    const grip=await page.locator('#idleDrawerHandle').boundingBox();const selector=await page.locator('#lenaIntelligenceSelector').boundingBox();
+    assert.ok(grip&&selector&&grip.y+grip.height<=selector.y+1,'idle drawer grip sits above Intelligence tile');
     assert.equal(await page.locator('#missionControlPreview').isVisible(),false,'no phantom button while drawer closed');
     await page.locator('#idleDrawerHandle').click();
     await page.locator('#idleDrawer').waitFor({state:'visible'});
