@@ -149,3 +149,39 @@ test('production Ask Lena uses ULC for ask and status, isolated image endpoint, 
  assert.match(production,/id="lenaDemoIntro"/);
  for(const m of production.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi))if(m[1].trim())new vm.Script(m[1]);
 });
+
+test('Voice Bridge transport remains opt-in; validated audio-only signaling and hangup',async()=>{
+ const v=await import('../voice-bridge/transport.mjs');
+ const core='QA synthetic shared personality. '.repeat(5);
+ const c=v.config('marin','minimal',core);
+ assert.equal(c.model,'gpt-realtime-2.1-mini');
+ assert.equal(c.reasoning.effort,'minimal');
+ assert.deepEqual(c.output_modalities,['audio']);
+ assert.deepEqual(c.tools,[]);
+ assert.equal(c.audio.output.voice,'marin');
+ assert.throws(()=>v.config('sol','minimal',core));
+ assert.throws(()=>v.config('marin','unbounded',core));
+ const sdp='v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\n';
+ assert.ok(v.acceptsOffer(sdp));
+ assert.equal(v.acceptsOffer(sdp+'m=video 9 UDP/TLS/RTP/SAVPF 96\r\n'),false);
+ assert.equal(v.callId('https://example.com/v1/realtime/calls/rtc_qa'),null);
+ assert.equal(v.callId('/v1/realtime/calls/rtc_qa'),'rtc_qa');
+ const calls=[];
+ const fetcher=async(url,options)=>{
+  calls.push({url,options});
+  return url.endsWith('/hangup')?new Response(null,{status:200}):new Response(sdp,{status:201,headers:{Location:'/v1/realtime/calls/rtc_qa'}});
+ };
+ assert.equal(calls.length,0);
+ const result=await v.connectProvider({fetcher,credential:'QA_NOT_A_REAL_KEY',sdp,session:c,safetyId:'qa'});
+ assert.equal(result.id,'rtc_qa');
+ assert.equal(calls[0].url,'https://api.openai.com/v1/realtime/calls');
+ assert.equal(JSON.parse(calls[0].options.body.get('session')).reasoning.effort,'minimal');
+ assert.ok(await v.disconnectProvider({fetcher,credential:'QA_NOT_A_REAL_KEY',id:result.id}));
+ assert.equal(calls[1].url,'https://api.openai.com/v1/realtime/calls/rtc_qa/hangup');
+ await assert.rejects(v.disconnectProvider({fetcher,credential:'QA_NOT_A_REAL_KEY',id:'../bad'}));
+ assert.equal(calls.length,2,'only synthetic signaling and hangup');
+ const page=fs.readFileSync(path.join(__dirname,'../voice-bridge/index.html'),'utf8');
+ assert.match(page,/id="classic"/);
+ assert.match(page,/Nincs API-hívás/);
+ assert.doesNotMatch(page,/getUserMedia|RTCPeerConnection|connectProvider\(/);
+});
