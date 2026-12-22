@@ -191,7 +191,7 @@ test('Voice Bridge settings are centralized and Classic uses local project confi
  const front=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
  const voice=fs.readFileSync(path.join(__dirname,'../voice-bridge/index.html'),'utf8');
  assert.match(admin,/voiceSettings\.id='hhLenaVoiceBridgeAdmin'/);
- assert.match(admin,/new URL\('\.\/voice-bridge\/',lenaAdminBase\)/);
+ assert.match(admin,/new URL\('\.\/voice-bridge\/index\.html\?v=native56-2',lenaAdminBase\)/);
  assert.match(admin,/box\.append\(h,info,label,inp,controls,status,note,keySettings,voiceSettings,voiceNote\)/);
  assert.doesNotMatch(front,/id="voiceBridgeAdmin"/);
  assert.match(front,/keyAdminLink'\)\.href='\.\.\/\.\.\/healthhub\/index\.html\?sh9nav=admin&sh9cfg=asklena'/);
@@ -216,4 +216,18 @@ test('Central Admin has a dedicated red Ask Lena and Lilli category',()=>{
  assert.ok(a.includes("box.dataset.hhAdminGroup='lena'"));
  assert.ok(a.includes('hhLenaVoiceBridgeAdmin'));
  assert.ok(a.includes('openLena?.()'));
+});
+
+test('PWA Voice launcher is opt-in and uses the installed HH One package',()=>{
+ const front=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
+ const pilot=fs.readFileSync(path.join(__dirname,'../pwa-voice-pilot-v1.js'),'utf8');
+ assert.ok(front.includes('<script defer src="./pwa-voice-pilot-v1.js?v=58"></script>'));
+ new vm.Script(pilot);
+ assert.ok(pilot.includes("get('lenaVoicePilot')!=='1'"));
+ assert.ok(pilot.includes("get('admin')==='1'"));
+ assert.ok(pilot.includes("w.location.hash==='#m'"));
+ assert.ok(pilot.includes("getItem('hh-profile')==='m'"));
+ assert.ok(pilot.includes("intent://settings?voice=widget#Intent;scheme=healthhubconnect;package=hu.zsoltmonika.healthhubbridge;end"));
+ assert.ok(pilot.includes('field.insertBefore(a,mic)'));
+ assert.doesNotMatch(pilot,/performClick|\.click\(|getUserMedia|RTCPeerConnection/);
 });
