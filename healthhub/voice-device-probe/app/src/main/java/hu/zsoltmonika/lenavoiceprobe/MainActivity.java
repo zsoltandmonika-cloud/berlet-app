@@ -1,57 +1,179 @@
 package hu.zsoltmonika.lenavoiceprobe;
+
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.appwidget.AppWidgetHost;
+import android.appwidget.AppWidgetHostView;
+import android.appwidget.AppWidgetManager;
+import android.appwidget.AppWidgetProviderInfo;
 import android.content.ComponentName;
 import android.content.Intent;
-import android.content.pm.ActivityInfo;
-import android.content.pm.PackageManager;
-import android.content.pm.PackageInfo;
-import android.os.Bundle;
-import android.widget.LinearLayout;
-import android.widget.Button;
-import android.widget.TextView;
+import android.content.SharedPreferences;
 import android.graphics.Color;
+import android.os.Bundle;
+import android.os.Build;
+import android.widget.Button;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.view.ViewGroup;
+import java.util.ArrayList;
+import java.util.List;
 
+/** Native widget host: use the provider's RemoteViews and original click handling.
+ *  No microphone, network, accessibility, private Activity or PendingIntent extraction. */
 public final class MainActivity extends Activity {
  private static final String PKG="com.openai.chatgpt";
- private static final ComponentName VOICE=new ComponentName(PKG,"com.openai.voice.assistant.AssistantActivity");
- private TextView result;
- private Button launch;
+ private static final int HOST=2201, BIND=41, CONFIGURE=42, NONE=AppWidgetManager.INVALID_APPWIDGET_ID;
+ private AppWidgetManager manager;
+ private AppWidgetHost host;
+ private SharedPreferences prefs;
+ private TextView status;
+ private FrameLayout slot;
+ private Button add, remove;
+ private int pending=NONE;
+ private ComponentName expected;
  private int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
- @Override public void onCreate(Bundle state){
-  super.onCreate(state);
+ @Override public void onCreate(Bundle saved){
+  super.onCreate(saved);
+  manager=AppWidgetManager.getInstance(this);
+  host=new AppWidgetHost(this,HOST);
+  prefs=getSharedPreferences("widget_host_v2",MODE_PRIVATE);
+  if(saved!=null){
+   pending=saved.getInt("pending",NONE);
+   String name=saved.getString("expected");
+   expected=name==null?null:ComponentName.unflattenFromString(name);
+  }
+  ScrollView scroll=new ScrollView(this);
   LinearLayout layout=new LinearLayout(this);
   layout.setOrientation(LinearLayout.VERTICAL);
-  layout.setPadding(dp(24),dp(48),dp(24),dp(24));
+  layout.setPadding(dp(20),dp(44),dp(20),dp(36));
   layout.setBackgroundColor(Color.rgb(38,25,34));
-  TextView title=new TextView(this);
-  title.setText("Léna Live · Android Probe");
-  title.setTextSize(25);title.setTextColor(Color.rgb(245,191,206));
-  layout.addView(title);
-  TextView note=new TextView(this);
-  note.setText("Elkülönített teszt. Nem használ API-kulcsot, nem módosítja a HH One-t, és nem küld át projektadatokat.");
-  note.setTextColor(Color.WHITE);note.setTextSize(15);note.setPadding(0,dp(16),0,dp(16));layout.addView(note);
-  result=new TextView(this);result.setTextColor(Color.WHITE);result.setTextSize(15);layout.addView(result);
-  Button check=new Button(this);check.setText("Kompatibilitás ellenőrzése");check.setOnClickListener(v->inspect());layout.addView(check);
-  launch=new Button(this);launch.setText("🎙 ChatGPT Voice indítása");launch.setEnabled(false);launch.setOnClickListener(v->openVoice());layout.addView(launch);
-  setContentView(layout);inspect();
+  scroll.addView(layout);
+  TextView title=text("Léna Native Widget Host · v2.0",24);
+  title.setTextColor(Color.rgb(245,191,206));layout.addView(title);
+  layout.addView(text("1. Add hozzá a ChatGPT widgetjét.\n2. Engedélyezd az Android felugró ablakában.\n3. Érintsd meg a widget saját hangikonját.",16));
+  status=text("Widget keresése…",15);layout.addView(status);
+  add=new Button(this);add.setText("ChatGPT widget hozzáadása");add.setOnClickListener(v->choose());layout.addView(add);
+  slot=new FrameLayout(this);slot.setMinimumHeight(dp(64));
+  layout.addView(slot,new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.WRAP_CONTENT));
+  remove=new Button(this);remove.setText("Widget eltávolítása");remove.setOnClickListener(v->removeWidget());layout.addView(remove);
+  layout.addView(text("A hivatalos widget saját felületét használjuk. A Voice indítása a ChatGPT feladata. Nincs külön API-hívás, projektátadás vagy HH One módosítás.",13));
+  setContentView(scroll);
+  showWidget();
  }
- private boolean inspect(){
-  launch.setEnabled(false);
-  try{
-   PackageInfo pkg=getPackageManager().getPackageInfo(PKG,0);
-   ActivityInfo info=getPackageManager().getActivityInfo(VOICE,0);
-   boolean allowed=info.exported&&info.enabled&&info.applicationInfo.enabled&&(info.permission==null||info.permission.isEmpty()||checkSelfPermission(info.permission)==PackageManager.PERMISSION_GRANTED);
-   result.setText("ChatGPT "+pkg.versionName+"\nVoice Activity: "+(allowed?"ELÉRHETŐ":"NEM ENGEDÉLYEZETT")+"\nA tényleges hangindítást a gombbal kell ellenőrizni.");
-   launch.setEnabled(allowed);return allowed;
-  }catch(PackageManager.NameNotFoundException e){result.setText("A ChatGPT vagy a vizsgált Voice Activity nem található ezen a verzión.");}
-  catch(SecurityException e){result.setText("Az Android nem engedélyezi a vizsgálatot.");}
-  return false;
+ private TextView text(String value,int sp){
+  TextView t=new TextView(this);t.setText(value);t.setTextSize(sp);t.setTextColor(Color.WHITE);t.setPadding(0,dp(9),0,dp(9));return t;
  }
- private void openVoice(){
-  if(!inspect())return;
+ @Override protected void onStart(){super.onStart();try{host.startListening();}catch(RuntimeException e){status.setText("Widget szolgáltatás nem elérhető: "+e.getClass().getSimpleName());}}
+ @Override protected void onStop(){try{host.stopListening();}finally{super.onStop();}}
+ @Override protected void onSaveInstanceState(Bundle out){
+  out.putInt("pending",pending);
+  if(expected!=null)out.putString("expected",expected.flattenToString());
+  super.onSaveInstanceState(out);
+ }
+ @Override protected void onDestroy(){
+  if(isFinishing()&&pending!=NONE)discardPending();
+  super.onDestroy();
+ }
+ private List<AppWidgetProviderInfo> providers(){
+  List<AppWidgetProviderInfo> list=new ArrayList<>();
+  for(AppWidgetProviderInfo i:manager.getInstalledProviders()){
+   if(i.provider!=null&&PKG.equals(i.provider.getPackageName()))list.add(i);
+  }
+  return list;
+ }
+ private void choose(){
+  if(pending!=NONE)return;
   try{
-   startActivity(new Intent(Intent.ACTION_VIEW).setComponent(VOICE));
-   result.setText("Indítási kérés átadva a ChatGPT alkalmazásnak. A Sol hang és a projektkontextus külön ellenőrzendő.");
-  }catch(android.content.ActivityNotFoundException|SecurityException e){result.setText("A közvetlen Voice indítás sikertelen. A hivatalos widget továbbra is használható.");}
+   List<AppWidgetProviderInfo> list=providers();
+   if(list.isEmpty()){status.setText("A ChatGPT widget nem található a jelenlegi Android-profilban.");return;}
+   String[] names=new String[list.size()];
+   for(int n=0;n<list.size();n++){
+    AppWidgetProviderInfo info=list.get(n);
+    names[n]=info.loadLabel(getPackageManager())+" · "+info.minWidth+" × "+info.minHeight+" dp";
+   }
+   new AlertDialog.Builder(this).setTitle("Válaszd a ChatGPT hangwidgetet")
+    .setItems(names,(dialog,n)->beginBind(list.get(n))).setNegativeButton("Mégse",null).show();
+  }catch(RuntimeException e){status.setText("Widgetlista nem elérhető: "+e.getClass().getSimpleName());}
+ }
+ private void beginBind(AppWidgetProviderInfo info){
+  if(pending!=NONE||info.provider==null||!PKG.equals(info.provider.getPackageName()))return;
+  try{
+   pending=host.allocateAppWidgetId();expected=info.provider;
+   add.setEnabled(false);remove.setEnabled(false);
+   if(manager.bindAppWidgetIdIfAllowed(pending,expected)){afterBind();return;}
+   Intent bind=new Intent(AppWidgetManager.ACTION_APPWIDGET_BIND)
+    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,pending)
+    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER,expected);
+   startActivityForResult(bind,BIND);
+  }catch(RuntimeException e){fail("Az Android widgetengedélyezés nem indult el: "+e.getClass().getSimpleName());}
+ }
+ private AppWidgetProviderInfo bound(){
+  if(pending==NONE||expected==null)return null;
+  AppWidgetProviderInfo info=manager.getAppWidgetInfo(pending);
+  return info!=null&&expected.equals(info.provider)&&PKG.equals(info.provider.getPackageName())?info:null;
+ }
+ private void afterBind(){
+  AppWidgetProviderInfo info=bound();
+  if(info==null){fail("Az Android nem kötötte be a kiválasztott ChatGPT widgetet.");return;}
+  boolean optional=Build.VERSION.SDK_INT>=31&&(info.widgetFeatures&AppWidgetProviderInfo.WIDGET_FEATURE_CONFIGURATION_OPTIONAL)!=0;
+  if(info.configure!=null&&!optional){
+   try{host.startAppWidgetConfigureActivityForResult(this,pending,0,CONFIGURE,null);}
+   catch(RuntimeException e){fail("Widget konfiguráció nem nyitható meg: "+e.getClass().getSimpleName());}
+  }else commitWidget();
+ }
+ @Override protected void onActivityResult(int request,int result,Intent data){
+  super.onActivityResult(request,result,data);
+  if(request!=BIND&&request!=CONFIGURE)return;
+  if(pending==NONE)return;
+  if(result!=RESULT_OK){fail("Widget hozzáadása megszakítva. Újra próbálható.");return;}
+  try{
+   if(request==BIND)afterBind();else commitWidget();
+  }catch(RuntimeException e){fail("Widget bekötési hiba: "+e.getClass().getSimpleName());}
+ }
+ private void commitWidget(){
+  if(bound()==null){fail("A kiválasztott widget nem igazolható.");return;}
+  int previous=prefs.getInt("widget",NONE);
+  int current=pending;
+  if(!prefs.edit().putInt("widget",current).commit()){fail("A widget állapota nem menthető.");return;}
+  pending=NONE;expected=null;
+  if(previous!=NONE&&previous!=current)safeDelete(previous);
+  showWidget();
+ }
+ private void safeDelete(int id){if(id!=NONE)try{host.deleteAppWidgetId(id);}catch(RuntimeException ignored){}}
+ private void discardPending(){safeDelete(pending);pending=NONE;expected=null;}
+ private void fail(String message){discardPending();showWidget();status.setText(message);}
+ private void removeWidget(){
+  if(pending!=NONE)return;
+  int id=prefs.getInt("widget",NONE);
+  prefs.edit().remove("widget").apply();safeDelete(id);showWidget();
+ }
+ private void showWidget(){
+  slot.removeAllViews();
+  int id=prefs.getInt("widget",NONE);
+  add.setEnabled(pending==NONE);
+  remove.setEnabled(id!=NONE&&pending==NONE);
+  try{
+   AppWidgetProviderInfo info=id==NONE?null:manager.getAppWidgetInfo(id);
+   if(info==null||info.provider==null||!PKG.equals(info.provider.getPackageName())){
+    if(id!=NONE){prefs.edit().remove("widget").apply();safeDelete(id);remove.setEnabled(false);}
+    status.setText("Talált ChatGPT widgetek: "+providers().size()+" · Válaszd a hozzáadást.");
+    return;
+   }
+   AppWidgetHostView widget=host.createView(this,id,info);
+   int height=Math.max(68,Math.min(360,info.minHeight+24));
+   slot.addView(widget,new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,dp(height)));
+   widget.post(()->{
+    if(widget.getParent()!=slot)return;
+    float density=getResources().getDisplayMetrics().density;
+    int width=Math.max(1,Math.round(widget.getWidth()/density));
+    int actualHeight=Math.max(1,Math.round(widget.getHeight()/density));
+    try{widget.updateAppWidgetSize(new Bundle(),width,actualHeight,width,actualHeight);}
+    catch(RuntimeException ignored){}
+   });
+   status.setText("Widget bekötve: "+info.loadLabel(getPackageManager())+"\nÉrintsd meg a widget eredeti hanggombját. A tényleges Voice indulást még tesztelni kell.");
+  }catch(RuntimeException e){status.setText("Widget megjelenítési hiba: "+e.getClass().getSimpleName());}
  }
 }
