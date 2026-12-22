@@ -1,5 +1,6 @@
 name: SHO Mission Control QA
 on:
+  workflow_dispatch:
   push:
     branches:
       - feature/sho-mission-control
@@ -8,6 +9,7 @@ on:
       - fix/sho-mc-native-control-20261221
       - fix/sho-mc-reconnect-20261221
       - fix/sho-mc-project-visibility-20261221
+      - qa/sho-mc-runtime-preflight-20261222
     paths:
       - 'sh9/ask-lena/mission-control/**'
       - 'sh9/ask-lena/index.html'
