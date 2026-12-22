@@ -10,6 +10,7 @@ const CATEGORIES=[
  {id:'registry',title:'📱 Eszközregiszter · telefon kijelölése',note:'Zsolt és Mónika fizikai telefonjának kijelölése'},
  {id:'devices',title:'📦 Telefonok, APK és OTA',note:'Telepített verziók, OTA és távoli szinkron'},
  {id:'cloud',title:'☁️ Cloud és AI',note:'Dropbox Vault, AI-kapcsolatok és szinkron'},
+ {id:'lena',title:'✦ Ask Léna & Lilli',note:'Classic, API-kulcs, Voice Bridge és effort beállítások'},
  {id:'data',title:'📥 Adatkezelés',note:'Import, export, diagnosztika és audit'},
  {id:'architecture',title:'📐 Rendszerterv',note:'Grand Design és Project Control'},
  {id:'recovery',title:'🛡️ Biztonság',note:'Mentések és helyreállítás'},
@@ -33,6 +34,7 @@ function style(){
  css.push('#'+ID+' button[data-group="registry"]{grid-column:1/-1;background:#513458;border:2px solid #f0b2ed;min-height:62px;font-weight:850}');
   css.push('#'+ID+' button[data-group="devices"]{background:#4a2b4e;border-color:#e5a3dc}');
  css.push('#'+ID+' button[data-group="cloud"]{background:#18455a;border-color:#83c3d0}');
+ css.push('#'+ID+' button[data-group="lena"]{background:linear-gradient(135deg,#682b3e,#38202e);border:2px solid #f08091;box-shadow:0 3px 12px #b43a4b33;font-weight:850}');
  css.push('#'+ID+' button[data-group="data"]{background:#39315e;border-color:#baabe4}');
  css.push('#'+ID+' button[data-group="architecture"]{background:#29496d;border-color:#9ebde5}');
  css.push('#'+ID+' button[data-group="recovery"]{background:#53422e;border-color:#d6bc88}');
@@ -59,7 +61,7 @@ function style(){
   css.push('#'+ID+' .hhRegistryActionV809 button{background:#663c70;min-height:46px;color:#fff}');
   css.push('#'+ID+' .hhRegistryActionV809[hidden]{display:none!important}');
  css.push('html[data-hh-inline-admin="yes"] #'+ROOT+' .hhAdminGroupLabelV745{margin:2px 0 0!important;padding:13px!important}');
- const colors={architecture:['#203b65','#33578a'],cloud:['#104254','#256b78'],data:['#3c305b','#655183'],recovery:['#4c402f','#7a633f'],sound:['#4b2f60','#875a8c'],theme:['#503539','#b7796c'],other:['#2b3a4e','#52647c']};
+ const colors={architecture:['#203b65','#33578a'],cloud:['#104254','#256b78'],lena:['#57263a','#b45368'],data:['#3c305b','#655183'],recovery:['#4c402f','#7a633f'],sound:['#4b2f60','#875a8c'],theme:['#503539','#b7796c'],other:['#2b3a4e','#52647c']};
  for(const group of CATEGORIES.filter(g=>g.id!=='devices'&&g.id!=='registry')){
   const c=colors[group.id];
   css.push('#hhAdminGroup'+group.id+'V745{background:linear-gradient(125deg,'+c[0]+','+c[1]+')!important;border-color:'+c[1]+'!important}');
@@ -145,6 +147,12 @@ function apply(){
 function select(group,scroll){
  if(!CATEGORIES.some(g=>g.id===group))return;
  const changed=selected!==group;selected=group;apply();
+ if(group==='lena'){
+  w.HH_UNIFIED_ADMIN_V745?.layout?.();w.HH_ASK_LENA_PROJECT_ADMIN_V756?.ensure?.();
+  const card=q('hhAskLenaProjectAdminV756');
+  if(card){if(scroll)card.scrollIntoView?.({behavior:'smooth',block:'nearest'});help('✓ Ask Léna & Lilli · központi beállítások.');}
+  else help('A beállítási kártya betöltése nem igazolt.');
+ }
  if(group==='sound'){
   // The category filter alone is not an "open" action: the Sound Studio
   // itself is a native <details> element, initially collapsed. One user tap
@@ -394,5 +402,5 @@ w.addEventListener('focus',tick);
 w.addEventListener('healthhub:device-registry-updated',tick);
 if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',tick,{once:true});else tick();
 w.setInterval(tick,4500);
-w.HH_ADMIN_MOBILE_V748={version:'809',openPair:openPairModal,openDevices:()=>select('devices',false),openRegistry:()=>openTarget('registry','hhDeviceRegistry401'),openTarget,openDropboxReview,category:()=>selected,tick};
+w.HH_ADMIN_MOBILE_V748={version:'809',openPair:openPairModal,openDevices:()=>select('devices',false),openLena:()=>select('lena',false),openRegistry:()=>openTarget('registry','hhDeviceRegistry401'),openTarget,openDropboxReview,category:()=>selected,tick};
 })(window,document);
