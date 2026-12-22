@@ -494,6 +494,20 @@ class Sh9WebActivity : ComponentActivity() {
 
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val u = request.url
+                // Allow exactly one capability from the dedicated first-party pilot page,
+                // only for a main-frame navigation carrying an actual user gesture.
+                if (u.scheme == "healthhubconnect" && u.host == "lena-voice-pilot") {
+                    val source = Uri.parse(view.url ?: "")
+                    val isPilotPage = trustedPage(source) &&
+                        source.path in setOf("/berlet-app/sh9/ask-lena/voice-bridge/",
+                            "/berlet-app/sh9/ask-lena/voice-bridge/index.html")
+                    if (request.isForMainFrame && request.hasGesture() && isPilotPage &&
+                        u.encodedAuthority == "lena-voice-pilot" && u.path.isNullOrEmpty() &&
+                        u.encodedQuery == null && u.encodedFragment == null) {
+                        launchLenaNativeVoicePilot()
+                    }
+                    return true
+                }
                 if (request.isForMainFrame && u.scheme == "healthhubconnect" &&
                     u.host == "auth-start" && trustedPage(Uri.parse(view.url ?: ""))) {
                     launchOAuth(u)
@@ -602,6 +616,31 @@ class Sh9WebActivity : ComponentActivity() {
                 .build().toString()
             view.loadUrl(if (pendingGoogleCode != null) guardianAuthUrl() else if (pendingDropboxCode != null) healthhubAuthUrl() else floatingTaskUrl(intent?.data) ?: launcher)
         } else view.restoreState(savedInstanceState)
+    }
+
+    // Experimental, explicitly user-initiated launch of the existing ChatGPT app.
+    // No API call, audio capture, account/session transfer, or privileged activity bypass.
+    private fun launchLenaNativeVoicePilot() {
+        val pkg = "com.openai.chatgpt"
+        val target = android.content.ComponentName(pkg, "com.openai.voice.assistant.AssistantActivity")
+        try {
+            @Suppress("DEPRECATION")
+            val info = packageManager.getActivityInfo(target, 0)
+            val allowed = info.exported && info.enabled && info.applicationInfo.enabled &&
+                (info.permission.isNullOrEmpty() ||
+                    ContextCompat.checkSelfPermission(this, info.permission!!) == PackageManager.PERMISSION_GRANTED)
+            if (!allowed) {
+                android.widget.Toast.makeText(this, "A ChatGPT Voice közvetlen indítása ezen a verzión nem támogatott.", android.widget.Toast.LENGTH_LONG).show()
+                return
+            }
+            startActivity(Intent(Intent.ACTION_VIEW).setComponent(target))
+        } catch (_: PackageManager.NameNotFoundException) {
+            android.widget.Toast.makeText(this, "A ChatGPT Voice indító nem található. Használd a hivatalos hangwidgetet.", android.widget.Toast.LENGTH_LONG).show()
+        } catch (_: ActivityNotFoundException) {
+            android.widget.Toast.makeText(this, "A közvetlen Voice indítás nem elérhető.", android.widget.Toast.LENGTH_LONG).show()
+        } catch (_: SecurityException) {
+            android.widget.Toast.makeText(this, "Az Android nem engedélyezi ezt a Voice indítást.", android.widget.Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun hideBars() {
