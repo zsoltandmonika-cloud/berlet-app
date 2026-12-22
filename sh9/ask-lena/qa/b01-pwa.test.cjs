@@ -245,7 +245,7 @@ test('PWA Voice launcher follows the real SHO navigation route and cache-busted 
  assert.equal(launch({ua:'Android; wv Version/4.0'}).inserts.length,1);
  assert.equal(launch({hash:'',owner:'z'}).inserts.length,1);
  assert.equal(a.inserts[0].href,'intent://settings?voice=widget#Intent;scheme=healthhubconnect;package=hu.zsoltmonika.healthhubbridge;end');
- assert.match(a.styles[0].textContent,/right:88px;top:50%;transform:translateY\\(-50%\\);width:42px;height:42px/);
+ assert.ok(a.styles[0].textContent.includes('right:88px;top:50%;transform:translateY(-50%);width:42px;height:42px'));
  assert.equal(a.field.cls,'hh-lena-live-pilot');
  assert.ok(!/performClick|\.click\(|getUserMedia|RTCPeerConnection/.test(pilot));
 });
