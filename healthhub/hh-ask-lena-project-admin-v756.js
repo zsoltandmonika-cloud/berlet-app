@@ -14,9 +14,9 @@ function style(){
  if(styled)return;styled=true;
  const e=make('style');e.id='hhAskLenaProjectAdminCSSV756';
  e.textContent=`
- #${ID}{order:22!important;display:flex!important;flex-direction:column!important;gap:10px!important;
-   padding:16px!important;margin:6px 0!important;border:1px solid #659bbdaa!important;
-   border-radius:16px!important;background:linear-gradient(138deg,#0d2e4c,#192440)!important;
+ #${ID}{order:27!important;display:flex!important;flex-direction:column!important;gap:10px!important;
+   padding:16px!important;margin:6px 0!important;border:2px solid #f08091!important;
+   border-radius:16px!important;background:linear-gradient(138deg,#542b40,#251f30)!important;
    box-shadow:0 6px 20px #06152855!important;color:#e9f6ff!important;}
  #${ID} h3{color:#f5fbff!important;font:800 15px/1.3 Inter,'Segoe UI',sans-serif!important;margin:0!important}
  #${ID} p{color:#c7e2f5!important;font:500 11px/1.5 Inter,'Segoe UI',sans-serif!important;margin:0!important}
@@ -39,9 +39,9 @@ function ensure(){
  const root=d.getElementById('healthSubContent'),api=project();
  if(!root||!root.isConnected||d.documentElement.dataset.hhInlineAdmin!=='yes'||!api||typeof api.save!=='function')return;
  if(d.getElementById(ID))return;
- const box=make('section');box.id=ID;box.dataset.hhAdminGroup='cloud';
+ const box=make('section');box.id=ID;box.dataset.hhAdminGroup='lena';
  box.setAttribute('aria-label','Ask Léna ChatGPT-projekt központi beállítása');
- const h=make('h3',null,'💬 Ask Léna · ChatGPT-projekt');
+ const h=make('h3',null,'✦ Ask Léna & Lilli · Beállítások');
  const info=make('p',null,'Az SH9 Ask Léna csempéje és a HealthHub ugyanazt a projektbeállítást használja. Nincs külön beállítás a két oldalon.');
  const label=make('label',null,'Saját ChatGPT-projekt címe');label.htmlFor=INPUT;
  const inp=make('input');inp.id=INPUT;inp.type='url';inp.inputMode='url';inp.spellcheck=false;
@@ -72,9 +72,10 @@ function ensure(){
  box.append(h,info,label,inp,controls,status,note,keySettings,voiceSettings,voiceNote);root.appendChild(box);
  if(new URLSearchParams(w.location.search).get('sh9cfg')==='asklena'){
   try{const u=new URL(w.location.href);u.searchParams.delete('sh9cfg');w.history.replaceState(w.history.state,'',u.toString());}catch(e){}
-  w.setTimeout(function(){if(box.isConnected){box.scrollIntoView({behavior:'smooth',block:'center'});inp.focus({preventScroll:true});}},300);
+  w.setTimeout(function(){if(box.isConnected){w.HH_ADMIN_MOBILE_V748?.openLena?.();box.scrollIntoView({behavior:'smooth',block:'center'});}},300);
  }
 }
+w.HH_ASK_LENA_PROJECT_ADMIN_V756={ensure};
 function init(){style();ensure();w.setInterval(ensure,1100);}
 if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })(window,document);
