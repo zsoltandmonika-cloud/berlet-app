@@ -28,10 +28,10 @@ export function patchBackend(source){
   "  return rr.ok?approvedAssistantStyle(await rr.json(),profile):'';",
   " }catch{return ''}})():Promise.resolve('');"
  ].join('\n'));
- const answer="     const baseAnswer=makeLena(question,history,style,sel,notes,route.fresh,privateMode,route.city,profile,personality.core,preferences);";
+ const answer="    const baseAnswer=makeLena(question,history,style,sel,notes,route.fresh,privateMode,route.city,profile,personality.core,preferences);";
  unique(result,answer);
  result=result.replace(answer,answer+"\n     const approvedStyleText=await approvedStyle;\n     if(approvedStyleText)baseAnswer.instructions+=' A felhasználó jóváhagyott, nem érzékeny válaszadási preferenciái; az aktuális kérés és a szakmai biztonság elsőbbséget élvez: '+approvedStyleText;");
- const review="       const base=makeLena(question,[],style,sel,notes,route.fresh,false,route.city,profile,personality.core,preferences);";
+ const review="      const base=makeLena(question,[],style,sel,notes,route.fresh,false,route.city,profile,personality.core,preferences);";
  unique(result,review);
  result=result.replace(review,review+"\n       if(approvedStyleText)base.instructions+=' A felhasználó jóváhagyott alapértelmezett válaszadási preferenciái; az aktuális kérés és szakmai biztonság elsőbbséget élvez: '+approvedStyleText;");
  return "import {buildMemoryContext,canonicalAssistantPreference,approvedAssistantStyle} from './hybrid-memory-context.mjs';\n"+result;
