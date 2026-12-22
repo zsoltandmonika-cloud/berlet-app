@@ -84,15 +84,26 @@ jobs:
           retention-days: 7
   published-smoke:
     if: github.event_name != 'pull_request'
+    needs: [regression, chromium]
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - name: Verify published production ULC page matches current source (zero paid API)
         shell: bash
         run: |
           set -euo pipefail
-          curl --fail --silent --show-error --location --max-time 30 -H 'Cache-Control: no-cache' "https://zsoltandmonika-cloud.github.io/berlet-app/sh9/ask-lena/index.html?qa=${GITHUB_SHA}" -o page.html
+          # Publication can lag behind the source push; never waive the exact-byte check.
+          for attempt in 1 2 3 4 5 6; do
+            if curl --fail --silent --show-error --location --max-time 15 -H 'Cache-Control: no-cache' "https://zsoltandmonika-cloud.github.io/berlet-app/sh9/ask-lena/index.html?qa=${GITHUB_SHA}-${attempt}" -o page.html && cmp -s page.html sh9/ask-lena/index.html; then
+              break
+            fi
+            if [ "$attempt" -eq 6 ]; then
+              echo '::error::Published ULC HTML still differs from tested repository source'
+              exit 1
+            fi
+            sleep 10
+          done
           grep -q 'function syncRichPreview' page.html
           grep -q 'IMAGE ONLY' page.html
           grep -q 'function ensureUlcHero' page.html
