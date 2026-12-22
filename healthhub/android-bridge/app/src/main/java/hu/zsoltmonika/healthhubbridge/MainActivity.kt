@@ -286,7 +286,9 @@ class MainActivity : ComponentActivity() {
             android.widget.Toast.makeText(this, "A Léna Live pilot ezen a telefonon nem aktív.", android.widget.Toast.LENGTH_LONG).show()
             return true
         }
-        if (LenaWidgetInlineActivity.enabled(this)) {
+        if (layoutSettings) {
+            startActivity(Intent(this, LenaWidgetSettingsActivity::class.java))
+        } else if (LenaWidgetInlineActivity.enabled(this)) {
             startActivity(Intent(this, LenaWidgetInlineActivity::class.java))
         } else {
             startActivity(Intent(this, LenaWidgetQuickActivity::class.java))
