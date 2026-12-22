@@ -50,9 +50,11 @@ public final class LenaWidgetInlineActivity extends Activity {
     }
     private static boolean fits(Activity a,int width,int height){
         AppWidgetProviderInfo i=provider(a);
-        return i!=null&&i.minWidth<=width&&i.minHeight<=height
+        return i!=null
             &&dp(a,width)<=a.getResources().getDisplayMetrics().widthPixels
-            &&dp(a,height)<=a.getResources().getDisplayMetrics().heightPixels/3;
+            &&dp(a,height)<=a.getResources().getDisplayMetrics().heightPixels/3
+            &&dp(a,i.minWidth)<=a.getResources().getDisplayMetrics().widthPixels
+            &&dp(a,i.minHeight)<=a.getResources().getDisplayMetrics().heightPixels/3;
     }
     @Override public void onCreate(Bundle saved){
         super.onCreate(saved);
@@ -68,7 +70,8 @@ public final class LenaWidgetInlineActivity extends Activity {
         slot=new FrameLayout(this);
         applyContainer();
         setContentView(slot);
-        surface=new LenaWidgetSurface(this,slot,width,height);
+        surface=new LenaWidgetSurface(this,slot,width,height,
+            value(prefs,"cropX",0,-120,120),value(prefs,"cropY",0,-120,120));
         surface.setPage(true);
         position();
     }
@@ -105,6 +108,8 @@ public final class LenaWidgetInlineActivity extends Activity {
         controls.addView(note);
         addAxis(a,controls,p,draft,"X · jobb széltől","x",DEFAULT_X,0,maxX(a,MIN_SIZE));
         addAxis(a,controls,p,draft,"Y · alsó széltől","y",DEFAULT_Y,0,maxY(a,MIN_SIZE));
+        addAxis(a,controls,p,draft,"Widget vágási X korrekció (dp)","cropX",0,-120,120);
+        addAxis(a,controls,p,draft,"Widget vágási Y korrekció (dp)","cropY",0,-120,120);
         addAxis(a,controls,p,draft,"Szélesség (dp)","width",SIZE,MIN_SIZE,MAX_SIZE);
         addAxis(a,controls,p,draft,"Magasság (dp)","height",SIZE,MIN_SIZE,MAX_SIZE);
         addAxis(a,controls,p,draft,"Háttér fedettsége (%)","opacity",0,0,100);
@@ -118,7 +123,7 @@ public final class LenaWidgetInlineActivity extends Activity {
             .setNegativeButton("Eredeti panel",(d,b)->{setEnabled(a,false);original.run();}).create();
         dialog.setOnShowListener(v->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(b->{
             int w=draft.get("width"),h=draft.get("height");
-            if(!fits(a,w,h)){Toast.makeText(a,"Ez a méret nem fér el az eredeti widgettel. Válassz nagyobbat vagy az eredeti panelt.",Toast.LENGTH_LONG).show();return;}
+            if(!fits(a,w,h)){Toast.makeText(a,"A widget vagy a kivágás nem fér el a képernyőn. Állíts kisebb méretet vagy használd az eredeti panelt.",Toast.LENGTH_LONG).show();return;}
             SharedPreferences.Editor e=p.edit();
             for(Map.Entry<String,Integer> entry:draft.entrySet())e.putInt(entry.getKey(),entry.getValue());
             e.putInt("x",clamp(draft.get("x"),0,maxX(a,w)));
