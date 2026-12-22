@@ -218,12 +218,20 @@ test('Central Admin has a dedicated red Ask Lena and Lilli category',()=>{
  assert.ok(a.includes('openLena?.()'));
 });
 
-test('PWA Voice launcher follows normal Zsolt Android route, excludes Monika and native WebView',()=>{
+test('PWA Voice launcher follows the real SHO navigation route and cache-busted assets',()=>{
+ const root=path.resolve(__dirname,'../../..');
  const front=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
  const pilot=fs.readFileSync(path.join(__dirname,'../pwa-voice-pilot-v1.js'),'utf8');
- assert.ok(front.includes('<script defer src="./pwa-voice-pilot-v1.js?v=58.2"></script>'));
+ const home=fs.readFileSync(path.join(root,'sh9/index.html'),'utf8');
+ const wiring=fs.readFileSync(path.join(root,'sh9/sho-preview/sho-wiring-v2.js'),'utf8');
+ const nav=fs.readFileSync(path.join(root,'sh9/shared/sh9-golden-bottom-nav-v924.js'),'utf8');
+ assert.ok(home.includes('sho-wiring-v2.js?v=1197-pwa-voice-pilot'));
+ assert.ok(home.includes('sh9-golden-bottom-nav-v924.js?v=936-pwa-voice-pilot'));
+ assert.ok(wiring.includes("/berlet-app/sh9/ask-lena/?v=15#'+profile"));
+ assert.ok(nav.includes("ASK_FALLBACK='/berlet-app/sh9/ask-lena/?v=15'"));
+ assert.ok(front.includes('<script defer src="./pwa-voice-pilot-v1.js?v=58.3"></script>'));
  const program=new vm.Script(pilot);
- function launch({search='?v=14',hash='#z',owner='m',ua='Android Chrome',exists=false}={}){
+ function launch({search='?v=15',hash='#z',owner='m',ua='Android Chrome',exists=false}={}){
   const inserts=[],styles=[];
   const field={querySelector:id=>id==='#draft'?{}:null,classList:{add(c){field.cls=c}},insertBefore(a,ref){assert.equal(ref,mic);inserts.push(a)}};
   const mic={closest:sel=>sel==='.voiceField'?field:null};
@@ -238,5 +246,5 @@ test('PWA Voice launcher follows normal Zsolt Android route, excludes Monika and
  assert.equal(a.inserts[0].href,'intent://settings?voice=widget#Intent;scheme=healthhubconnect;package=hu.zsoltmonika.healthhubbridge;end');
  assert.match(a.styles[0].textContent,/right:88px;bottom:2px;width:42px;height:42px/);
  assert.equal(a.field.cls,'hh-lena-live-pilot');
- assert.doesNotMatch(pilot,/performClick|\.click\(|getUserMedia|RTCPeerConnection/);
+ assert.doesNotMatch(pilot,/performClick|\\.click\\(|getUserMedia|RTCPeerConnection/);
 });
