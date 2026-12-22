@@ -10,11 +10,32 @@ const RULES=[
 ];
 const DECISION=/^(?:dontes\s*:|(?:a\s+)?(?:sho|lena|lilli|memoria|tudastar|backend|felulet)\b.{0,220}\b(?:legyen|maradjon|marad|hasznaljuk|ne hasznaljuk|ne valtozzon|kizarolag|nem kell|nem lesz)\b|(?:innentol|ezentul)\b)/i;
 const AMBIGUOUS=/[?]|(?:^|\s)(?:talan|lehetne|szerinted|mi lenne|ha|peldaul|idezet|tesztadat|tesztpelda|nem tudom)(?:\s|$)/;
+// Deliberately narrow preference vocabulary: canonical text only, not a personal transcript.
+// Stored as a user-approved SHO assistant configuration decision through the existing RPC.
+const PREFERENCE_RULES=[
+ {id:'lilli-pref-length',re:/^(?:a )?(?:sho|lena(?: 2)?) valaszai (?:ezentul )?legyenek (rovid(?:ek)?|reszletes(?:ek)?)[.!]?$/,note:m=>m[1].startsWith('rovid')?'A Léna válaszai legyenek rövidek.':'A Léna válaszai legyenek részletesek.'},
+ {id:'lilli-pref-language',re:/^(?:a )?(?:sho|lena(?: 2)?) (?:ezentul )?valaszoljon (magyarul|angolul)[.!]?$/,note:m=>m[1]==='magyarul'?'A Léna válaszoljon magyarul.':'A Léna válaszoljon angolul.'},
+ {id:'lilli-pref-humor',re:/^(?:a )?(?:sho|lena(?: 2)?) valaszai (?:ezentul )?legyenek (humorosak|humormentesek)[.!]?$/,note:m=>m[1]==='humorosak'?'A Léna válaszai legyenek humorosak.':'A Léna válaszai legyenek humormentesek.'},
+ {id:'lilli-pref-format',re:/^(?:a )?(?:sho|lena(?: 2)?) valaszai (?:ezentul )?legyenek (tagoltak|folyamatos szoveguek)[.!]?$/,note:m=>m[1]==='tagoltak'?'A Léna válaszai legyenek tagoltak.':'A Léna válaszai legyenek folyamatos szövegűek.'}
+];
+function preferenceCandidate(q,profile,authorized,existingRecords){
+ for(const rule of PREFERENCE_RULES){
+  const m=fold(q).match(rule.re);if(!m)continue;
+  const note=rule.note(m),id=rule.id,command='Közös SHO projektmemória: '+id+' | '+note;
+  const result=prepareMemoryCandidate({question:command,profile,authorized,existingRecords});
+  if(result.status!=='review_required')return {status:result.status,candidates:[]};
+  const previous=existingRecords.find(r=>r?.profile===profile&&r?.key==='pm-sync-'+id);
+  return {status:'review_required',candidates:[{id,topic:'assistant_preference',note,command,approvalRequired:true,source:'current_user_turn',profile,operation:result.candidate.operation,...(previous?{previousNote:previous.summary}:{})}]};
+ }
+ return null;
+}
 export async function proposeTurnMemory({question='',profile='',enabled=false,authorized=false,existingRecords=[],completed=false,privateMode=false,medical=false}={}){
  if(!enabled||!authorized||!completed||!privateMode||medical||!profile||typeof question!=='string')return {status:'not_eligible',candidates:[]};
  if(question.length>1000||/[\r\n]/.test(question))return {status:'no_candidate',candidates:[]};
  const q=question.trim(),n=fold(q);
- if(!q||SENSITIVE.test(n)||AMBIGUOUS.test(n)||!DECISION.test(n))return {status:'no_candidate',candidates:[]};
+ if(!q||SENSITIVE.test(n)||AMBIGUOUS.test(n))return {status:'no_candidate',candidates:[]};
+ const preference=preferenceCandidate(q,profile,authorized,existingRecords);if(preference)return preference;
+ if(!DECISION.test(n))return {status:'no_candidate',candidates:[]};
  const topic=RULES.find(([,subject,detail])=>subject.test(n)&&detail.test(n))?.[0];
  if(!topic||q.length<20||q.length>400)return {status:'no_candidate',candidates:[]};
  // Exact duplicate suppression across existing project notes; no inferred overwrite.
