@@ -24,7 +24,7 @@ import android.widget.TextView;
  *  Keeps the real provider widget intact; no remote-view clipping or click forwarding. */
 public final class LenaWidgetInlineActivity extends Activity {
     private static final String PREF="lena_inline_voice_v1";
-    private static final int SIZE=68, HANDLE=24, DEFAULT_X=80, DEFAULT_Y=12;
+    private static final int SIZE=46, DEFAULT_X=92, DEFAULT_Y=18;
     private SharedPreferences prefs;
     private LenaWidgetSurface surface;
     private FrameLayout slot;
@@ -40,21 +40,10 @@ public final class LenaWidgetInlineActivity extends Activity {
         w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         w.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
         setFinishOnTouchOutside(true);
-        LinearLayout root=new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Color.TRANSPARENT);
-        Button adjust=new Button(this);
-        adjust.setText("⋯");adjust.setContentDescription("Léna Live · pozíció és visszaállítás");
-        adjust.setTextColor(Color.WHITE);adjust.setTextSize(15);
-        adjust.setAllCaps(false);adjust.setPadding(0,0,0,0);
-        adjust.setMinHeight(0);adjust.setMinimumHeight(0);
-        adjust.setBackgroundColor(Color.rgb(52,42,51));
-        adjust.setOnClickListener(v->calibrate());
-        root.addView(adjust,new LinearLayout.LayoutParams(dp(SIZE),dp(HANDLE)));
         slot=new FrameLayout(this);
-        root.addView(slot,new LinearLayout.LayoutParams(dp(SIZE),dp(SIZE)));
-        setContentView(root);
-        surface=new LenaWidgetSurface(this,slot);
+        slot.setBackgroundColor(Color.TRANSPARENT);
+        setContentView(slot);
+        surface=new LenaWidgetSurface(this,slot,SIZE);
         surface.setPage(true);
         position();
     }
@@ -64,20 +53,21 @@ public final class LenaWidgetInlineActivity extends Activity {
             if(!p.getBoolean("enabled",false))return false;
             AppWidgetProviderInfo i=AppWidgetManager.getInstance(this).getAppWidgetInfo(p.getInt("widget",AppWidgetManager.INVALID_APPWIDGET_ID));
             return i!=null&&i.provider!=null&&"com.openai.chatgpt".equals(i.provider.getPackageName())
-                &&i.minWidth<=SIZE&&Math.max(68,i.minHeight+24)<=SIZE;
+                &&i.minWidth<=SIZE&&i.minHeight<=SIZE;
         }catch(RuntimeException ex){return false;}
     }
     private int bounded(String key,int def,int max){return Math.max(0,Math.min(max,prefs.getInt(key,def)));}
     private int maxX(){return Math.max(0,Math.round(getResources().getDisplayMetrics().widthPixels/getResources().getDisplayMetrics().density)-SIZE-8);}
-    private int maxY(){return Math.max(0,Math.round(getResources().getDisplayMetrics().heightPixels/getResources().getDisplayMetrics().density)-SIZE-HANDLE-48);}
+    private int maxY(){return Math.max(0,Math.round(getResources().getDisplayMetrics().heightPixels/getResources().getDisplayMetrics().density)-SIZE-48);}
     private void position(){
         Window w=getWindow();
         WindowManager.LayoutParams a=w.getAttributes();
         a.gravity=Gravity.BOTTOM|Gravity.RIGHT;
-        a.width=dp(SIZE);a.height=dp(SIZE+HANDLE);
+        a.width=dp(SIZE);a.height=dp(SIZE);
         a.x=dp(bounded("x",DEFAULT_X,maxX()));a.y=dp(bounded("y",DEFAULT_Y,maxY()));
         a.dimAmount=0;w.setAttributes(a);
     }
+    @Override public void onBackPressed(){calibrate();}
     private void calibrate(){
         LinearLayout controls=new LinearLayout(this);controls.setOrientation(LinearLayout.VERTICAL);
         controls.setPadding(dp(20),dp(8),dp(20),dp(8));
