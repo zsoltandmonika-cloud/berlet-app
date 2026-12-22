@@ -9,7 +9,7 @@ export async function handler(data, fetch, makeLena, tick){
  const timeSignal=cap=>undefined;
  const stream=new ReadableStream({start(s){
   void(async()=>{
-    const baseAnswer=makeLena(question,history,style,sel,notes,route.fresh,privateMode,route.city,profile,personality.core,preferences);
+     const baseAnswer=makeLena(question,history,style,sel,notes,route.fresh,privateMode,route.city,profile,personality.core,preferences);
     if(privateMode){
      const q=fold(question),named=[];
      let kb={records:[],unavailableProfiles:[],requestedProfiles:[profile]};
