@@ -44,7 +44,9 @@
     <uses-permission android:name="android.permission.health.READ_NUTRITION" />
     <uses-permission android:name="android.permission.health.READ_RESTING_HEART_RATE" />
     <uses-permission android:name="android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND" />
+    <uses-permission android:name="android.permission.BIND_APPWIDGET" />
     <queries>
+        <package android:name="com.openai.chatgpt" />
         <package android:name="com.google.android.apps.healthdata" />
     </queries>
     <application
@@ -62,6 +64,7 @@
         </receiver>
         <!-- SH9 visual shell and native GPS share this application's existing signed OTA identity. -->
         <activity android:name=".Sh9WebActivity" android:exported="false" />
+        <activity android:name=".LenaWidgetSettingsActivity" android:exported="false" />
         <!-- SH9 owner-only signed update, no direct public intent filter. -->
         <activity android:name=".OneTapOtaActivity" android:exported="false" />
         <service android:name=".Sh9GpsService"
