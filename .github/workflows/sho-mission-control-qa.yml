@@ -1,6 +1,13 @@
 name: SHO Mission Control QA
 on:
   workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'sh9/ask-lena/mission-control/**'
+      - 'sh9/ask-lena/index.html'
+      - '.github/workflows/sho-mission-control-qa.yml'
   push:
     branches:
       - feature/sho-mission-control
