@@ -63,7 +63,7 @@
             </intent-filter>
         </receiver>
         <!-- SH9 visual shell and native GPS share this application's existing signed OTA identity. -->
-        <activity android:name=".LenaWidgetInlineActivity" android:exported="false" android:theme="@android:style/Theme.Material.Dialog.NoActionBar" />
+        <activity android:name=".LenaWidgetInlineActivity" android:exported="false" android:enableOnBackInvokedCallback="false" android:theme="@android:style/Theme.Material.Dialog.NoActionBar" />
         <activity android:name=".LenaWidgetQuickActivity" android:exported="false" android:theme="@android:style/Theme.Material.Dialog.NoActionBar" />
         <activity android:name=".Sh9WebActivity" android:exported="false" />
         <activity android:name=".LenaWidgetSettingsActivity" android:exported="false" />
