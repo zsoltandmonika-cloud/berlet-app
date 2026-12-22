@@ -109,7 +109,7 @@ try:
                 has_touch=width < 500
             )
             context.route("**/*", block_external)
-            context.add_init_script("""() => {
+            context.add_init_script("""(() => {
                 const session = {access_token: "synthetic-token-only", user: {id: "synthetic-owner"}};
                 const query = () => {
                     const q = {
@@ -134,7 +134,7 @@ try:
                         };
                     }
                 };
-            }""")
+            })();""")
             page = context.new_page()
             errors = []
             page.on("pageerror", lambda error: errors.append(str(error)))
