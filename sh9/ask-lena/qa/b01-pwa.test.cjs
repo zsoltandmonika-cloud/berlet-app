@@ -218,16 +218,25 @@ test('Central Admin has a dedicated red Ask Lena and Lilli category',()=>{
  assert.ok(a.includes('openLena?.()'));
 });
 
-test('PWA Voice launcher is opt-in and uses the installed HH One package',()=>{
+test('PWA Voice launcher follows normal Zsolt Android route, excludes Monika and native WebView',()=>{
  const front=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
  const pilot=fs.readFileSync(path.join(__dirname,'../pwa-voice-pilot-v1.js'),'utf8');
- assert.ok(front.includes('<script defer src="./pwa-voice-pilot-v1.js?v=58"></script>'));
- new vm.Script(pilot);
- assert.ok(pilot.includes("get('lenaVoicePilot')!=='1'"));
- assert.ok(pilot.includes("get('admin')==='1'"));
- assert.ok(pilot.includes("w.location.hash==='#m'"));
- assert.ok(pilot.includes("getItem('hh-profile')==='m'"));
- assert.ok(pilot.includes("intent://settings?voice=widget#Intent;scheme=healthhubconnect;package=hu.zsoltmonika.healthhubbridge;end"));
- assert.ok(pilot.includes('field.insertBefore(a,mic)'));
+ assert.ok(front.includes('<script defer src="./pwa-voice-pilot-v1.js?v=58.2"></script>'));
+ const program=new vm.Script(pilot);
+ function launch({search='?v=14',hash='#z',owner='m',ua='Android Chrome',exists=false}={}){
+  const inserts=[],styles=[];
+  const field={querySelector:id=>id==='#draft'?{}:null,classList:{add(c){field.cls=c}},insertBefore(a,ref){assert.equal(ref,mic);inserts.push(a)}};
+  const mic={closest:sel=>sel==='.voiceField'?field:null};
+  const d={readyState:'complete',getElementById(id){return id==='mic'?mic:id==='hhLenaLivePilot'&&exists?{}:null},createElement(tag){return {tag,setAttribute(k,v){this[k]=v}}},head:{appendChild(s){styles.push(s)}}};
+  const w={location:{search,hash},navigator:{userAgent:ua},localStorage:{getItem:()=>owner}};
+  program.runInNewContext({window:w,document:d,URLSearchParams});
+  return {inserts,styles,field};
+ }
+ for(const opts of [{search:'?lenaVoicePilot=0'},{search:'?admin=1'},{search:'?sh9native=1'},{hash:'#m',owner:'z'},{hash:'',owner:'m'},{hash:'',owner:null},{ua:'Desktop Chrome'},{ua:'Android; wv Version/4.0'},{exists:true}])assert.equal(launch(opts).inserts.length,0);
+ const a=launch();assert.equal(a.inserts.length,1);assert.equal(a.styles.length,1);
+ assert.equal(launch({hash:'',owner:'z'}).inserts.length,1);
+ assert.equal(a.inserts[0].href,'intent://settings?voice=widget#Intent;scheme=healthhubconnect;package=hu.zsoltmonika.healthhubbridge;end');
+ assert.match(a.styles[0].textContent,/right:88px;bottom:2px;width:42px;height:42px/);
+ assert.equal(a.field.cls,'hh-lena-live-pilot');
  assert.doesNotMatch(pilot,/performClick|\.click\(|getUserMedia|RTCPeerConnection/);
 });
