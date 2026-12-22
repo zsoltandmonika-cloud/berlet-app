@@ -157,13 +157,17 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
    const paper=await page.locator('#replyBody section.reply-section:not(#replySourceSection)').first().evaluate(n=>getComputedStyle(n).backgroundColor);
    assert.equal(paper,view.profile==='m'?'rgba(255, 251, 252, 0.7)':'rgba(253, 254, 255, 0.7)','profile-specific translucent editorial surface');
    if(view.name==='mobile'){
-    const glass=await page.locator('#persistentSearchDock').evaluate(n=>({blur:getComputedStyle(n).backdropFilter,background:getComputedStyle(n).backgroundColor}));
+    const glass=await page.locator('#persistentSearchDock').evaluate(n=>({blur:getComputedStyle(n).backdropFilter,background:getComputedStyle(n).backgroundImage}));
     assert.match(glass.blur,/blur/,'answer dock has glass material');
     const panelGlass=await page.locator('#latest').evaluate(n=>({blur:getComputedStyle(n).backdropFilter,background:getComputedStyle(n).backgroundImage}));
     assert.match(panelGlass.blur,/blur\(20px\)/,'full answer panel has frosted glass');
     assert.match(panelGlass.background,/rgba\(/,'full answer panel has translucent gradients');
-    assert.equal(glass.background,'rgba(248, 230, 237, 0.74)','translucent light answer dock');
-    assert.equal(await page.locator('#draft').evaluate(n=>getComputedStyle(n).backgroundColor),'rgba(255, 252, 253, 0.53)','translucent answer input');
+    assert.match(glass.background,/linear-gradient.*rgba\(/,'answer dock uses translucent launcher gradient');
+     assert.equal(glass.background,panelGlass.background,'answer shell and dock share the same glass material');
+    const inputGlass=await page.locator('#draft').evaluate(n=>({background:getComputedStyle(n).backgroundColor,border:getComputedStyle(n).borderTopColor}));
+     assert.equal(inputGlass.background,view.profile==='m'?'rgba(221, 177, 190, 0.18)':'rgba(190, 205, 225, 0.18)','answer input matches launcher glass');
+     assert.equal(inputGlass.border,view.profile==='m'?'rgba(241, 210, 215, 0.66)':'rgba(228, 233, 242, 0.66)','answer input matches launcher glass edge');
+     assert.equal(await page.locator('#replyBody').evaluate(n=>getComputedStyle(n).backgroundColor),view.profile==='m'?'rgb(249, 237, 241)':'rgb(239, 243, 249)','preserve light reading card');
    }
    await page.evaluate(()=>window.__qa.releaseLate());
    await page.waitForFunction(()=>document.querySelector('#replyBody .ulc-more-media summary')?.textContent.includes('98'));
