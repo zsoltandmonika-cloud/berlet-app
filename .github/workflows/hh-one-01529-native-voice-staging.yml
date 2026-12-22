@@ -1,7 +1,7 @@
-name: HH One 0.15.31 PWA voice bridge - STAGING ONLY
+name: HH One 0.15.33 inline voice calibration - STAGING ONLY
 on:
   push:
-    branches: [feature/hh-one-01531-pwa-voice-bridge]
+    branches: [feature/hh-one-01533-inline-voice-calibration]
     paths:
       - '.github/workflows/hh-one-01529-native-voice-staging.yml'
       - 'healthhub/android-bridge/**'
@@ -9,7 +9,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: hh-one-pwa-voice-staging
+  group: hh-one-inline-voice-staging
   cancel-in-progress: true
 jobs:
   signed-candidate-and-rollback:
@@ -28,25 +28,21 @@ jobs:
           set -euo pipefail
           python3 - <<'PY'
           import subprocess
-          base='11f0c6ee7559b0c5380c4dce2370e59f8fb8510b'
+          base='82e0cf6da9a4f461321ba47920a0b18f963f83f3'
           allowed={
             '.github/workflows/hh-one-01529-native-voice-staging.yml',
             'healthhub/android-bridge/app/build.gradle.kts',
             'healthhub/android-bridge/app/src/main/AndroidManifest.xml',
-            'healthhub/android-bridge/app/src/main/java/hu/zsoltmonika/healthhubbridge/Sh9WebActivity.kt',
-            'healthhub/android-bridge/app/src/main/java/hu/zsoltmonika/healthhubbridge/LenaWidgetSurface.java',
-            'healthhub/android-bridge/app/src/main/java/hu/zsoltmonika/healthhubbridge/LenaWidgetSettingsActivity.java',
-            'healthhub/android-bridge/tests/lena-native-widget-01529.test.cjs',
-            'healthhub/android-bridge/tests/samsung-wellness-restore-01528.test.cjs',
             'healthhub/android-bridge/app/src/main/java/hu/zsoltmonika/healthhubbridge/MainActivity.kt',
             'healthhub/android-bridge/app/src/main/java/hu/zsoltmonika/healthhubbridge/LenaWidgetQuickActivity.java',
-            'healthhub/android-bridge/tests/lena-pwa-voice-01531.test.cjs',
-            'sh9/ask-lena/pwa-voice-pilot-v1.js'
+            'healthhub/android-bridge/app/src/main/java/hu/zsoltmonika/healthhubbridge/LenaWidgetInlineActivity.java',
+            'healthhub/android-bridge/tests/samsung-wellness-restore-01528.test.cjs',
+            'healthhub/android-bridge/tests/lena-inline-voice-01533.test.cjs'
           }
           changed=set(subprocess.check_output(['git','diff','--name-only',base,'HEAD'],text=True).splitlines())
           assert changed==allowed, (changed-allowed,allowed-changed)
           PY
-          node --test healthhub/android-bridge/tests/dropbox-uploader-recovery-20261122.test.cjs healthhub/android-bridge/tests/samsung-wellness-restore-01528.test.cjs healthhub/android-bridge/tests/lena-native-widget-01529.test.cjs healthhub/android-bridge/tests/lena-pwa-voice-01531.test.cjs
+          node --test healthhub/android-bridge/tests/dropbox-uploader-recovery-20261122.test.cjs healthhub/android-bridge/tests/samsung-wellness-restore-01528.test.cjs healthhub/android-bridge/tests/lena-native-widget-01529.test.cjs healthhub/android-bridge/tests/lena-pwa-voice-01531.test.cjs healthhub/android-bridge/tests/lena-inline-voice-01533.test.cjs
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -112,21 +108,21 @@ jobs:
             done
           }
           build_release
-          cp healthhub/android-bridge/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/hh-lena-output/HH-One-0.15.31-build58-VOICE-STAGING.apk"
-          git worktree add --detach "$RUNNER_TEMP/hh-rollback" 11f0c6ee7559b0c5380c4dce2370e59f8fb8510b
+          cp healthhub/android-bridge/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/hh-lena-output/HH-One-0.15.33-build60-INLINE-STAGING.apk"
+          git worktree add --detach "$RUNNER_TEMP/hh-rollback" 82e0cf6da9a4f461321ba47920a0b18f963f83f3
           cd "$RUNNER_TEMP/hh-rollback"
           node --test healthhub/android-bridge/tests/dropbox-uploader-recovery-20261122.test.cjs healthhub/android-bridge/tests/samsung-wellness-restore-01528.test.cjs
           python3 - <<'PY'
           from pathlib import Path
           p=Path('healthhub/android-bridge/app/build.gradle.kts')
           s=p.read_text()
-          old='versionCode = 55\n            versionName = "0.15.28"'
+          old='versionCode = 58\n            versionName = "0.15.31"'
           assert s.count(old)==1
-          p.write_text(s.replace(old,'versionCode = 59\n            versionName = "0.15.32"'))
+          p.write_text(s.replace(old,'versionCode = 61\n            versionName = "0.15.34"'))
           PY
           python3 healthhub/android-bridge/scripts/load-samsung-sdk-secrets.py
           build_release
-          cp healthhub/android-bridge/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/hh-lena-output/HH-One-0.15.32-build59-ROLLBACK-STAGING.apk"
+          cp healthhub/android-bridge/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/hh-lena-output/HH-One-0.15.34-build61-ROLLBACK-STAGING.apk"
       - name: Verify exact original APK, signer, upgrade identity and regressions
         env:
           GH_TOKEN: ${{ github.token }}
@@ -135,14 +131,14 @@ jobs:
           OUT="$RUNNER_TEMP/hh-lena-output"
           BASEDIR="$RUNNER_TEMP/hh-base"
           mkdir -p "$BASEDIR"
-          gh release download healthhub-connect-ota-v0.15.28 --repo "$GITHUB_REPOSITORY" --pattern HealthHub-Connect-v0.15.28-ota.apk --dir "$BASEDIR"
-          BASE="$BASEDIR/HealthHub-Connect-v0.15.28-ota.apk"
-          test "$(sha256sum "$BASE" | cut -d' ' -f1)" = fb6ddc6a5d7219cae21ae5e1ee0f44fe13378010eb849f651e9b302a599d4451
+          gh release download healthhub-connect-ota-v0.15.31 --repo "$GITHUB_REPOSITORY" --pattern HealthHub-Connect-v0.15.31-ota.apk --dir "$BASEDIR"
+          BASE="$BASEDIR/HealthHub-Connect-v0.15.31-ota.apk"
+          test "$(sha256sum "$BASE" | cut -d' ' -f1)" = 769450feb390a06f60d004dcd5bbed69821087f821c19a9f07734fffd028064f
           SIGN="$ANDROID_HOME/build-tools/35.0.0/apksigner"
           AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
           cert(){ "$SIGN" verify --print-certs "$1" | awk -F': ' '/Signer #1 certificate SHA-256 digest/{print $2;exit}' | tr 'A-F' 'a-f' | tr -d '\r\n'; }
           test "$(cert "$BASE")" = 1045e5cc520eded12ebdec76eaf946cda0888f8cbccc7a2cdfc62a6aec92eb1e
-          for spec in "0.15.31:58:VOICE" "0.15.32:59:ROLLBACK"; do
+          for spec in "0.15.33:60:INLINE" "0.15.34:61:ROLLBACK"; do
             IFS=: read -r version code type <<< "$spec"
             APK="$OUT/HH-One-$version-build$code-$type-STAGING.apk"
             "$SIGN" verify --verbose "$APK"
@@ -152,11 +148,7 @@ jobs:
             "$AAPT" dump permissions "$BASE" | grep '^uses-permission:' | sort > "$RUNNER_TEMP/base-perms"
             "$AAPT" dump permissions "$APK" | grep '^uses-permission:' | sort > "$RUNNER_TEMP/new-perms"
             test -z "$(comm -23 "$RUNNER_TEMP/base-perms" "$RUNNER_TEMP/new-perms")"
-            if [[ "$type" == ROLLBACK ]]; then
-              cmp "$RUNNER_TEMP/base-perms" "$RUNNER_TEMP/new-perms"
-            else
-              test "$(comm -13 "$RUNNER_TEMP/base-perms" "$RUNNER_TEMP/new-perms")" = "uses-permission: name='android.permission.BIND_APPWIDGET'"
-            fi
+            cmp "$RUNNER_TEMP/base-perms" "$RUNNER_TEMP/new-perms"
             python3 - "$BASE" "$APK" "$type" <<'PY'
           import os,sys,zipfile
           base,apk,kind=sys.argv[1:]
@@ -165,14 +157,15 @@ jobs:
               dex=b''.join(z.read(n) for n in z.namelist() if n.startswith('classes') and n.endswith('.dex'))
               for marker in (b'SamsungHealthDirectPilot',b'SamsungDirectBackgroundSync',b'com/samsung/android/sdk/health/data',b'FamilyGuardNativeRelay',b'ScNativeContacts',b'SamsungWellnessCollector',b'samsungSleepSessions',b'samsungEnergyScores',b'samsungNightOxygen',b'samsungNightSkinTemperature'):
                   assert marker in dex, marker
-              assert (b'LenaWidgetSettingsActivity' in dex)==(kind=='VOICE')
-              assert (b'LenaWidgetQuickActivity' in dex)==(kind=='VOICE')
+              assert b'LenaWidgetSettingsActivity' in dex
+              assert b'LenaWidgetQuickActivity' in dex
+              assert (b'LenaWidgetInlineActivity' in dex)==(kind=='INLINE')
           PY
           done
           (cd "$OUT" && sha256sum *.apk > SHA256SUMS)
       - uses: actions/upload-artifact@v4
         with:
-          name: HH-One-PWA-Voice-58-and-Recovery-59-SIGNED-NOT-LIVE
+          name: HH-One-Inline-Voice-60-and-Voice58-Recovery-61-SIGNED-NOT-LIVE
           path: ${{ runner.temp }}/hh-lena-output/
           if-no-files-found: error
           retention-days: 30
