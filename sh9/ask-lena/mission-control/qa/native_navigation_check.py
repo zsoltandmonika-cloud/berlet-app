@@ -86,8 +86,16 @@ origin = f"http://127.0.0.1:{server.server_port}"
 Thread(target=server.serve_forever, daemon=True).start()
 
 def block_external(route):
-    if urlparse(route.request.url).netloc == urlparse(origin).netloc:
+    parsed = urlparse(route.request.url)
+    if parsed.netloc == urlparse(origin).netloc:
         route.continue_()
+    elif parsed.netloc == "vhsrupphzcjkdrusonzh.supabase.co" and parsed.path.startswith("/functions/v1/sho-lena"):
+        # Synthetic authenticated initialization only; never call a live owner service.
+        route.fulfill(
+            status=200,
+            content_type="application/json",
+            body=json.dumps({"ready": True, "pics": {}, "spent": 0})
+        )
     else:
         route.abort()
 
@@ -101,6 +109,38 @@ try:
                 has_touch=width < 500
             )
             context.route("**/*", block_external)
+            context.add_init_script("""(() => {
+                // The repository intentionally excludes the private Central Vault config.
+                // Supply a synthetic public config so the app can reach its mocked init path.
+                window.HH_CENTRAL_VAULT = {
+                    supabaseUrl: "https://vhsrupphzcjkdrusonzh.supabase.co",
+                    publishableKey: "synthetic-publishable-key"
+                };
+                const session = {access_token: "synthetic-token-only", user: {id: "synthetic-owner"}};
+                const query = () => {
+                    const q = {
+                        select() { return q; }, eq() { return q; }, order() { return q; },
+                        limit() { return q; }, is() { return q; }, in() { return q; },
+                        abortSignal() { return q; }, maybeSingle() { return q; }, single() { return q; },
+                        then(resolve, reject) { return Promise.resolve({data: [], error: null}).then(resolve, reject); }
+                    };
+                    return q;
+                };
+                window.supabase = {
+                    createClient() {
+                        return {
+                            auth: {
+                                getSession: async () => ({data: {session}}),
+                                getUser: async () => ({data: {user: session.user}, error: null}),
+                                onAuthStateChange: () => ({data: {subscription: {unsubscribe() {}}}}),
+                                signOut: async () => ({error: null})
+                            },
+                            from: query,
+                            functions: {invoke: async () => ({data: {}, error: null})}
+                        };
+                    }
+                };
+            })();""")
             page = context.new_page()
             errors = []
             page.on("pageerror", lambda error: errors.append(str(error)))
@@ -144,8 +184,16 @@ try:
                     "hash": "#theme=" + theme
                 }, handoff
 
-                expect(link).to_be_visible()
-                assert link.evaluate("el => !el.closest('#idleDrawer')")
+                if width < 500:
+                    handle = page.locator("#idleDrawerHandle")
+                    expect(handle).to_be_visible()
+                    handle.click()
+                    expect(page.locator("#idleDrawer")).to_be_visible()
+                    expect(link).to_be_visible()
+                    assert link.evaluate("el => !!el.closest('#idleDrawer')")
+                else:
+                    expect(link).to_be_visible()
+                    assert link.evaluate("el => !el.closest('#idleDrawer')")
                 link.click()
                 expect(page).to_have_url(origin + MODULE + "index.html#theme=" + theme)
                 expect(page.locator("body")).to_have_attribute("data-theme", theme)
