@@ -1,14 +1,15 @@
-name: HH One 0.15.29 Lena native voice - STAGING ONLY
+name: HH One 0.15.31 PWA voice bridge - STAGING ONLY
 on:
   push:
-    branches: [feature/hh-one-01529-native-widget-voice]
+    branches: [feature/hh-one-01531-pwa-voice-bridge]
     paths:
       - '.github/workflows/hh-one-01529-native-voice-staging.yml'
       - 'healthhub/android-bridge/**'
+      - 'sh9/ask-lena/pwa-voice-pilot-v1.js'
 permissions:
   contents: read
 concurrency:
-  group: hh-one-native-voice-staging
+  group: hh-one-pwa-voice-staging
   cancel-in-progress: true
 jobs:
   signed-candidate-and-rollback:
@@ -36,12 +37,16 @@ jobs:
             'healthhub/android-bridge/app/src/main/java/hu/zsoltmonika/healthhubbridge/LenaWidgetSurface.java',
             'healthhub/android-bridge/app/src/main/java/hu/zsoltmonika/healthhubbridge/LenaWidgetSettingsActivity.java',
             'healthhub/android-bridge/tests/lena-native-widget-01529.test.cjs',
-            'healthhub/android-bridge/tests/samsung-wellness-restore-01528.test.cjs'
+            'healthhub/android-bridge/tests/samsung-wellness-restore-01528.test.cjs',
+            'healthhub/android-bridge/app/src/main/java/hu/zsoltmonika/healthhubbridge/MainActivity.kt',
+            'healthhub/android-bridge/app/src/main/java/hu/zsoltmonika/healthhubbridge/LenaWidgetQuickActivity.java',
+            'healthhub/android-bridge/tests/lena-pwa-voice-01531.test.cjs',
+            'sh9/ask-lena/pwa-voice-pilot-v1.js'
           }
           changed=set(subprocess.check_output(['git','diff','--name-only',base,'HEAD'],text=True).splitlines())
           assert changed==allowed, (changed-allowed,allowed-changed)
           PY
-          node --test healthhub/android-bridge/tests/dropbox-uploader-recovery-20261122.test.cjs healthhub/android-bridge/tests/samsung-wellness-restore-01528.test.cjs healthhub/android-bridge/tests/lena-native-widget-01529.test.cjs
+          node --test healthhub/android-bridge/tests/dropbox-uploader-recovery-20261122.test.cjs healthhub/android-bridge/tests/samsung-wellness-restore-01528.test.cjs healthhub/android-bridge/tests/lena-native-widget-01529.test.cjs healthhub/android-bridge/tests/lena-pwa-voice-01531.test.cjs
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -107,7 +112,7 @@ jobs:
             done
           }
           build_release
-          cp healthhub/android-bridge/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/hh-lena-output/HH-One-0.15.29-build56-VOICE-STAGING.apk"
+          cp healthhub/android-bridge/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/hh-lena-output/HH-One-0.15.31-build58-VOICE-STAGING.apk"
           git worktree add --detach "$RUNNER_TEMP/hh-rollback" 11f0c6ee7559b0c5380c4dce2370e59f8fb8510b
           cd "$RUNNER_TEMP/hh-rollback"
           node --test healthhub/android-bridge/tests/dropbox-uploader-recovery-20261122.test.cjs healthhub/android-bridge/tests/samsung-wellness-restore-01528.test.cjs
@@ -117,11 +122,11 @@ jobs:
           s=p.read_text()
           old='versionCode = 55\n            versionName = "0.15.28"'
           assert s.count(old)==1
-          p.write_text(s.replace(old,'versionCode = 57\n            versionName = "0.15.30"'))
+          p.write_text(s.replace(old,'versionCode = 59\n            versionName = "0.15.32"'))
           PY
           python3 healthhub/android-bridge/scripts/load-samsung-sdk-secrets.py
           build_release
-          cp healthhub/android-bridge/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/hh-lena-output/HH-One-0.15.30-build57-ROLLBACK-STAGING.apk"
+          cp healthhub/android-bridge/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/hh-lena-output/HH-One-0.15.32-build59-ROLLBACK-STAGING.apk"
       - name: Verify exact original APK, signer, upgrade identity and regressions
         env:
           GH_TOKEN: ${{ github.token }}
@@ -137,7 +142,7 @@ jobs:
           AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
           cert(){ "$SIGN" verify --print-certs "$1" | awk -F': ' '/Signer #1 certificate SHA-256 digest/{print $2;exit}' | tr 'A-F' 'a-f' | tr -d '\r\n'; }
           test "$(cert "$BASE")" = 1045e5cc520eded12ebdec76eaf946cda0888f8cbccc7a2cdfc62a6aec92eb1e
-          for spec in "0.15.29:56:VOICE" "0.15.30:57:ROLLBACK"; do
+          for spec in "0.15.31:58:VOICE" "0.15.32:59:ROLLBACK"; do
             IFS=: read -r version code type <<< "$spec"
             APK="$OUT/HH-One-$version-build$code-$type-STAGING.apk"
             "$SIGN" verify --verbose "$APK"
@@ -161,12 +166,13 @@ jobs:
               for marker in (b'SamsungHealthDirectPilot',b'SamsungDirectBackgroundSync',b'com/samsung/android/sdk/health/data',b'FamilyGuardNativeRelay',b'ScNativeContacts',b'SamsungWellnessCollector',b'samsungSleepSessions',b'samsungEnergyScores',b'samsungNightOxygen',b'samsungNightSkinTemperature'):
                   assert marker in dex, marker
               assert (b'LenaWidgetSettingsActivity' in dex)==(kind=='VOICE')
+              assert (b'LenaWidgetQuickActivity' in dex)==(kind=='VOICE')
           PY
           done
           (cd "$OUT" && sha256sum *.apk > SHA256SUMS)
       - uses: actions/upload-artifact@v4
         with:
-          name: HH-One-Voice-and-Rollback-SIGNED-NOT-LIVE
+          name: HH-One-PWA-Voice-58-and-Recovery-59-SIGNED-NOT-LIVE
           path: ${{ runner.temp }}/hh-lena-output/
           if-no-files-found: error
           retention-days: 30
