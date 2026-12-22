@@ -28,7 +28,7 @@ test('bounded local appearance, transparent default, real widget, no global over
  assert.ok(surface.includes('widget.setTranslationY(cropOffsetYDp * density)'));
  assert.ok(inline.includes('value(prefs,"cropX",0,-120,120)'));
  assert.ok(inline.includes('value(prefs,"cropY",0,-120,120)'));
- assert.ok(inline.includes('deviceOwnerProfile'))===false;
+ assert.equal(inline.includes('deviceOwnerProfile'),false);
  assert.ok(surface.includes('hostWidthDp = Math.max(compactWidthDp, info.minWidth)'));
  assert.ok(surface.includes('hostHeightDp = Math.max(compactHeightDp, info.minHeight)'));
  for(const marker of ['TYPE_APPLICATION_OVERLAY','performClick','PendingIntent','RECORD_AUDIO','getUserMedia','AccessibilityService','setClipBounds'])assert.ok(!inline.includes(marker),marker);
