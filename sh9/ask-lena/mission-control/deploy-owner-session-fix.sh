@@ -46,7 +46,7 @@ sudo grep -Fxq "Environment=SHO_MC_PWA_ORIGIN=$pwa_origin" "$pwa_drop" || fail '
 
 # Inspect only the presence of required variable names; never print their values.
 sudo systemctl show "$service" --property=Environment --value |
-node -e 'let s="";process.stdin.on("data",c=>s+=c);process.stdin.on("end",()=>{for(const k of ["SHO_MC_TAILNET_HOST","SHO_MC_TAILNET_OWNER","SHO_MC_PWA_ORIGIN"])if(!new RegExp("(?:^|\\\\s)"+k+"=").test(s))process.exit(1)})' ||
+node -e 'let s="";process.stdin.on("data",c=>s+=c);process.stdin.on("end",()=>{for(const k of ["SHO_MC_TAILNET_HOST","SHO_MC_TAILNET_OWNER","SHO_MC_PWA_ORIGIN"])if(!new RegExp("(?:^|\\s)"+k+"=").test(s))process.exit(1)})' ||
  fail 'SYSTEMD_RUNTIME_ENVIRONMENT_INCOMPLETE'
 
 # Tailscale Serve must remain a single private Unix-socket route with Funnel disabled.
