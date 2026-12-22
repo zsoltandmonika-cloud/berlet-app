@@ -1,0 +1,43 @@
+name: Lena Voice Device Probe · isolated APK
+on:
+  push:
+    branches: [feature/lena-voice-device-probe]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    defaults:
+      run:
+        working-directory: healthhub/voice-device-probe
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install Android SDK 36
+        run: |
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -1)"
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" "platforms;android-36" "build-tools;35.0.0"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+      - name: Assemble separate debug APK
+        run: gradle :app:assembleDebug --stacktrace
+      - name: Verify APK identity and permission list
+        run: |
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep "package: name='hu.zsoltmonika.lenavoiceprobe'"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump permissions "$APK" | tee /tmp/probe-permissions.txt
+          if grep -q '^uses-permission:' /tmp/probe-permissions.txt; then exit 1; fi
+          cp "$APK" LenaVoiceProbe.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LenaVoiceProbe
+          path: healthhub/voice-device-probe/LenaVoiceProbe.apk
+          retention-days: 7
+          if-no-files-found: error
