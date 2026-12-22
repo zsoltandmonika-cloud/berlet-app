@@ -1,7 +1,7 @@
-name: Lena Voice Device Probe · isolated APK
+name: Lena Native Widget Host v2 · isolated APK
 on:
   push:
-    branches: [feature/lena-voice-device-probe]
+    branches: [feature/lena-native-widget-host-v2]
   workflow_dispatch:
 permissions:
   contents: read
@@ -33,11 +33,12 @@ jobs:
           APK=app/build/outputs/apk/debug/app-debug.apk
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep "package: name='hu.zsoltmonika.lenavoiceprobe'"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump permissions "$APK" | tee /tmp/probe-permissions.txt
-          if grep -q '^uses-permission:' /tmp/probe-permissions.txt; then exit 1; fi
-          cp "$APK" LenaVoiceProbe.apk
+          test "$(grep -c '^uses-permission:' /tmp/probe-permissions.txt)" = 1
+          grep -F "android.permission.BIND_APPWIDGET" /tmp/probe-permissions.txt
+          cp "$APK" LenaWidgetHost-v2.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: LenaVoiceProbe
-          path: healthhub/voice-device-probe/LenaVoiceProbe.apk
+          name: LenaWidgetHost-v2
+          path: healthhub/voice-device-probe/LenaWidgetHost-v2.apk
           retention-days: 7
           if-no-files-found: error
