@@ -37,6 +37,7 @@ jobs:
             'healthhub/android-bridge/app/src/main/java/hu/zsoltmonika/healthhubbridge/LenaWidgetQuickActivity.java',
             'healthhub/android-bridge/app/src/main/java/hu/zsoltmonika/healthhubbridge/LenaWidgetInlineActivity.java',
             'healthhub/android-bridge/app/src/main/java/hu/zsoltmonika/healthhubbridge/LenaWidgetSurface.java',
+            'healthhub/android-bridge/app/src/main/java/hu/zsoltmonika/healthhubbridge/LenaWidgetSettingsActivity.java',
             'healthhub/android-bridge/tests/samsung-wellness-restore-01528.test.cjs',
             'healthhub/android-bridge/tests/lena-inline-voice-01533.test.cjs'
           }
