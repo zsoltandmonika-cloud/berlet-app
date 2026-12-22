@@ -17,7 +17,7 @@ function scopeFor(id){
   name:travel?'Smart Travel · Golden Standard UI Refresh':'Digital Wallet · Golden Standard UI Refresh',
   objective:'Golden Standard visual refresh only.',
   approval:{ownerExplicitlyApprovedThisExactScope:true,additionalRoutineApprovalRequired:false},
-  autonomy:{runFromStartToFinish:true,autoContinueAcrossMilestones:true,noRoutineIntermediateApprovals:true,autoMergeAndDeployOnlyAfterIndependentQa:true,stopOn:['incremental spend above 0 HUF','failed independent QA or failed rollback check','security or privacy regression']},
+  autonomy:{runFromStartToFinish:true,autoContinueAcrossMilestones:true,noRoutineIntermediateApprovals:true,autoMergeAndDeployOnlyAfterIndependentQa:true,stopOn:['any unapproved color token','scope expansion or unrelated module change','incremental spend above 0 HUF','security or privacy regression','missing or unverified authorization','failed independent QA or failed rollback check']},
   priority:'P0',priorityRank:100,reasoningEffort:'max',executionProfile:'MAX',
   heroImage:{targetPath:hero,generateNew:true,targetDimensions:travel?'1402x1122':'1920x1080',noTextOrLogos:true,noImageDistortionOrForcedCrop:true,preserveExistingHeroAspectRatio:true,useOnlyApprovedGoldenStandardPalette:true,profileNeutralBaseWithApprovedThemeOverlays:true,...(travel?{}:{noQROrBarcodes:true,noRealCardNumbersOrPersonalData:true})},
   milestones:Array.from({length:6},(_,i)=>({id:'M'+(i+1),name:'Milestone '+(i+1),acceptance:'Acceptance '+(i+1)})),
