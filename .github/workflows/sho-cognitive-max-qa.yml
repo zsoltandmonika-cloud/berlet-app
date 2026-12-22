@@ -6,12 +6,20 @@ on:
       - 'sh9/ask-lena/cognitive-max.html'
       - 'sh9/ask-lena/index.html'
       - 'sh9/ask-lena/qa/**'
+      - 'sh9/index.html'
+      - 'sh9/sho-preview/sho-wiring-v2.js'
+      - 'sh9/shared/sh9-golden-bottom-nav-v924.js'
+      - 'sh9/ask-lena/pwa-voice-pilot-v1.js'
       - '.github/workflows/sho-cognitive-max-qa.yml'
   pull_request:
     paths:
       - 'sh9/ask-lena/cognitive-max.html'
       - 'sh9/ask-lena/index.html'
       - 'sh9/ask-lena/qa/**'
+      - 'sh9/index.html'
+      - 'sh9/sho-preview/sho-wiring-v2.js'
+      - 'sh9/shared/sh9-golden-bottom-nav-v924.js'
+      - 'sh9/ask-lena/pwa-voice-pilot-v1.js'
       - '.github/workflows/sho-cognitive-max-qa.yml'
   workflow_dispatch:
   schedule:
@@ -111,3 +119,17 @@ jobs:
           grep -q 'function syncCompactAnswerDock' page.html
           sha256sum page.html sh9/ask-lena/index.html
           cmp -s page.html sh9/ask-lena/index.html || { echo '::error::Published ULC HTML differs from tested repository source'; exit 1; }
+          # Verify the actual installed-PWA route and every cache-busted voice asset,
+          # not only the Ask Lena page HTML.
+          curl --fail --silent --show-error --location --max-time 15 -H 'Cache-Control: no-cache' "https://zsoltandmonika-cloud.github.io/berlet-app/sh9/index.html?qa=${GITHUB_SHA}" -o home.html
+          curl --fail --silent --show-error --location --max-time 15 -H 'Cache-Control: no-cache' "https://zsoltandmonika-cloud.github.io/berlet-app/sh9/sho-preview/sho-wiring-v2.js?qa=${GITHUB_SHA}" -o wiring.js
+          curl --fail --silent --show-error --location --max-time 15 -H 'Cache-Control: no-cache' "https://zsoltandmonika-cloud.github.io/berlet-app/sh9/shared/sh9-golden-bottom-nav-v924.js?qa=${GITHUB_SHA}" -o bottom-nav.js
+          curl --fail --silent --show-error --location --max-time 15 -H 'Cache-Control: no-cache' "https://zsoltandmonika-cloud.github.io/berlet-app/sh9/ask-lena/pwa-voice-pilot-v1.js?qa=${GITHUB_SHA}" -o voice-pilot.js
+          cmp -s home.html sh9/index.html || { echo '::error::Published SHO home differs from source'; exit 1; }
+          cmp -s wiring.js sh9/sho-preview/sho-wiring-v2.js || { echo '::error::Published SHO Ask Lena launcher differs from source'; exit 1; }
+          cmp -s bottom-nav.js sh9/shared/sh9-golden-bottom-nav-v924.js || { echo '::error::Published bottom navigation differs from source'; exit 1; }
+          cmp -s voice-pilot.js sh9/ask-lena/pwa-voice-pilot-v1.js || { echo '::error::Published Voice pilot JS differs from source'; exit 1; }
+          grep -q 'v=15' wiring.js
+          grep -q 'v=15' bottom-nav.js
+          grep -q 'hhLenaLivePilot' voice-pilot.js
+          echo 'Published SHO navigation, Ask Lena route and Voice pilot assets match source.'
