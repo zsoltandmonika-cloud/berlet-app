@@ -1,4 +1,4 @@
-/* Zsolt-profile Android SHO PWA voice launch pilot. No API, microphone or context transfer. */
+/* Both-profile Android SHO PWA voice launch pilot. No API, microphone or context transfer. */
 (function(w,d){
  'use strict';
  function mount(){
@@ -9,7 +9,7 @@
   // over a stale locally stored selection, just as on the existing page.
   let profile=/^#[mz]$/.test(w.location.hash)?w.location.hash.slice(1):null;
   if(!profile)try{profile=w.localStorage.getItem('hh-profile');}catch(_){}
-  if(profile!=='z')return;
+  if(!['z','m'].includes(profile))return;
   // Native HH One already hosts the widget. This launcher is for the PWA.
   if(q.get('sh9native')==='1')return;
   const mic=d.getElementById('mic');
