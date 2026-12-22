@@ -1342,12 +1342,14 @@ function rememberRecall(q,personal=false){
  if(key&&recallAllowed(q,personal))recallWrite(key,recallInsert(recallRead(key),q));
 }
 // Optional, session-only Lilli review pilot. No transcript or automatic write.
-let lilliMemoryConsent=null;
+let lilliMemoryConsent=null,lilliPreparedDraft=null;
 function lilliVisibleProfile(){
  try{return /^#[mz]$/.test(location.hash)?location.hash.slice(1):localStorage.getItem('hh-profile')==='m'?'m':'z'}catch{return null}
 }
 function clearLilliMemoryConsent(){
  lilliMemoryConsent=null;
+ if(lilliPreparedDraft&&draft.value.startsWith(lilliPreparedDraft.prefix)){draft.value='';draft.oninput()}
+ lilliPreparedDraft=null;
  document.querySelectorAll('[data-lilli-memory-review]').forEach(x=>x.remove());
 }
 function lilliMemoryActive(consent=lilliMemoryConsent){
@@ -1384,6 +1386,7 @@ async function proposeLilliAfterAnswer(search,q,d,med,plan,intro){
    if(!stillActive()||busy||draft.value.trim())return;
    const ownerNow=(await sessionClient?.auth.getSession())?.data?.session?.user?.id;
    if(ownerNow!==consent.owner||!stillActive()||busy||draft.value.trim())return;
+   lilliPreparedDraft={consent,prefix:'Közös SHO projektmemória: '+c.id+' |'};
    draft.value=c.command;draft.oninput();draft.focus();review.remove();
   };
   const dismiss=replyNode('button','Kihagyás');dismiss.type='button';dismiss.onclick=()=>review.remove();
@@ -2339,6 +2342,7 @@ form.onsubmit=async e=>{
  e.preventDefault();
  if(busy){if(e.submitter===btn)cancelSearch();return}
  const q=draft.value.trim();if(!q||recognizer)return;
+ if(lilliPreparedDraft&&isProjectMemoryCommand(q)&&!lilliMemoryActive(lilliPreparedDraft.consent)){clearLilliMemoryConsent();msg('A profil megváltozott. A memóriajavaslat nem menthető.');return}
  const memoryToggle=q.match(/^lilli mem[oó]ria\s+(be|ki)$/iu);
  if(memoryToggle){
   if(memoryToggle[1].toLowerCase()==='ki'){clearLilliMemoryConsent();msg('Lilli memóriajavaslatok kikapcsolva.');}
@@ -2411,7 +2415,7 @@ form.onsubmit=async e=>{
  if(d.historySaved===true&&historyUuid(d.historyThread)){publicHistoryThread=d.historyThread;refreshSharedRecall(true).catch(()=>{})}
  turns.push({intro,plan,medicalTarget:med,privateMode:!!d.privateMode||!!med,question:q,answer:d.answer,topic:responseTopic});show(responseTopic);
  $('currentQuestion').textContent=q;$('latest').hidden=$('clear').hidden=false;const host=$('replyBody');host.classList.toggle('intro-response',!!intro);if(intro){cancelReplyPhoto();renderIntroduction(host)}else {renderRichReply(host,d.engine==='Hybrid ULC'?cleanReplyText(d.answer,true).replace(/^\s*\[\[photo(?:-search)?:[^\]\r\n]+\]\]\s*$/gm,''):cleanReplyText(d.answer,true),plan||med||d.privateMode?'':q,responseTopic,d.engine==='Hybrid ULC'?[]:d.media);sectionedReply(host,d.productOffers,d.productSubject)}if(d.engine==='Hybrid ULC'){search.privateResult=!!d.privateMode;search.mediaShown=new Set();search.committed=true;ulcAddMedia(search,d.media);ulcRelatedSources(search,d.relatedSources);if(search.ulcDone){d.lilliStatus=search.ulcDone.lilliStatus;d.reviewStatus=search.ulcDone.reviewStatus||d.reviewStatus;d.mediaPending=false;usage({ready:true,spent:search.ulcDone.spent,pilotRemaining:search.ulcDone.pilotRemaining,budgetLimit:search.ulcDone.budgetLimit})}}renderLilliStamp(d);renderGoogleUsage(d.googleResearch);if(intro)$('answerSources').hidden=true;$('latest').scrollTop=0;
- $('speak').hidden=!window.speechSynthesis;draft.value='';refresh();showReply();recordSearchElapsed(search,!intro);if(d.answer&&d.validation!=='partial')renderWorkProgress(search,{phase:'complete'});answerCue();msg(edited?'Az átadást korábban szerkesztetted. A friss választ kézzel adhatod hozzá.':'');
+ $('speak').hidden=!window.speechSynthesis;lilliPreparedDraft=null;draft.value='';refresh();showReply();recordSearchElapsed(search,!intro);if(d.answer&&d.validation!=='partial')renderWorkProgress(search,{phase:'complete'});answerCue();msg(edited?'Az átadást korábban szerkesztetted. A friss választ kézzel adhatod hozzá.':'');
  void proposeLilliAfterAnswer(search,q,d,med,plan,intro);
  }catch(err){if(activeSearch===search)msg((err.message||'Nem sikerült a keresés.')+' A kérdésed megmaradt.')}
  finally{finishSearch(search)}
