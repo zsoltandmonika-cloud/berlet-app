@@ -2,10 +2,36 @@
 <html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'"><meta name="theme-color" content="#141015"><title>Léna · Voice Bridge</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#141015;color:#f5eef1;font:16px/1.5 system-ui,sans-serif}main{max-width:640px;margin:auto;padding:22px 18px 36px}header{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:28px}h1{font-size:22px;margin:0;color:#e3bac6}h2{font-size:17px;margin:0 0 8px}p{margin:8px 0;color:#cbbdc4}a{color:#f3d9e2;text-decoration:none}.panel{border:1px solid #634a55;border-radius:20px;background:#241c23;padding:18px;margin:16px 0}.caption{font-size:13px;color:#cbbdc4}.action{display:block;width:100%;border:1px solid #b98f9d;border-radius:13px;padding:12px 14px;text-align:center;background:#714c5e;font-weight:650;color:white;font-size:15px;cursor:pointer;margin-top:14px}.options{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}label{display:block;font-size:13px;color:#decbd3}select{display:block;width:100%;margin-top:5px;border:1px solid #725765;border-radius:9px;padding:10px;background:#181217;color:#f5eef1;font:inherit}button:disabled,select:disabled{opacity:.55;cursor:not-allowed}.status{border-top:1px solid #503d47;padding-top:12px;margin-top:12px;font-size:14px;color:#d9bdc8}.silver h1,.silver a{color:#e4e6ed}.silver .panel{border-color:#51545e;background:#24242b}.silver .action{background:#535963;border-color:#aaaebd}small{display:block}.note{font-size:13px}
+[hidden]{display:none!important} #hhNativeVoicePanel{border-color:#a9cdb8} #hhNativeVoicePanel .action{background:#315c50;border-color:#94cbb4;color:#fff}
 </style></head>
 <body><main><header><h1>Voice Bridge</h1><a id="back" href="../">Vissza</a></header>
+<section class="panel" id="hhNativeVoicePanel" hidden><h2>🎙️ Léna Live · eredeti Sol</h2><p>HH One natív ChatGPT widget. Egyszeri Android-engedélyezés, külön SHO API-díj nélkül.</p><div id="hhNativeVoiceSetupSlot"></div><p class="caption" id="hhNativeVoiceHint">A natív beállítás csak a HH One 0.15.29 Voice pilotban érhető el.</p></section>
 <section class="panel"><h2>Classic Léna · ChatGPT Voice</h2><p>A meglévő Classic felületen indítható hangbeszélgetés a ChatGPT-csomagod feltételei szerint. A megnyitás nem indít külön SHO API-hívást.</p><a id="classic" class="action" href="../../../healthhub/index.html?sh9nav=admin&amp;sh9cfg=asklena">Classic projekt beállítása</a><p class="caption">A megnyitás után a ChatGPT saját Voice gombját használd. Nincs automatikus mikrofonindítás vagy beszélgetésátadás.</p></section>
 <section class="panel"><h2>API Voice · Realtime mini</h2><p>A külön fizetős hangkapcsolat előkészített, de nincs élesítve. Az eredeti Sol hang nem választható ebből az API-hangkészletből.</p><div class="options"><label>Tervezett hang<select id="voice"><option value="marin">Marin</option><option value="cedar">Cedar</option><option value="coral">Coral</option><option value="sage">Sage</option></select></label><label>Tervezett effort<select id="effort"><option value="minimal">Eco · minimal</option><option value="low">Balanced · low</option><option value="medium">Pro · medium</option><option value="high">High</option><option value="xhigh">MAX</option></select></label></div><div id="status" class="status" role="status">OFF · Nincs fizetős kapcsolat. A beállítások csak előnézetet adnak.</div><p class="note">Az API külön számlázott: a hang, a gondolkodás és a beszélgetési kontextus is befolyásolja a költséget. A hangadapter élesítése előtt külön költség- és leállítási teszt szükséges. A pilot nem kapcsolódik az élő SHO-adatokhoz.</p></section></main>
+<script>
+(function(){
+ const ua=navigator.userAgent||'';
+ const isAndroid=/Android/i.test(ua);
+ const webview=isAndroid&&/;\s*wv\b|\bVersion\/4\.0\b/i.test(ua);
+ let installed=null;
+ try{
+  const c=JSON.parse(sessionStorage.getItem('sh9-ota-native-session-v1043')||'null');
+  if(c&&Number.isInteger(c.build)&&['zsolt','monika'].includes(c.owner))installed=c;
+ }catch{}
+ // This is a UI hint only. The signed native WebView independently enforces
+ // the trusted source, exact route and genuine user gesture.
+ if(!webview)return;
+ if(installed&&(installed.build!==56||installed.owner!=='zsolt'))return;
+ const panel=document.getElementById('hhNativeVoicePanel');
+ const a=document.createElement('a');
+ a.id='hhLenaNativeWidgetSetup';a.className='action';
+ a.href='healthhubconnect://lena-widget-settings';
+ a.textContent='Léna Live · natív widget beállítása';
+ document.getElementById('hhNativeVoiceSetupSlot').appendChild(a);
+ panel.hidden=false;
+ if(!installed)document.getElementById('hhNativeVoiceHint').textContent='Csak akkor használd, ha ezen a telefonon a HH One 0.15.29 / build 56 van telepítve.';
+})();
+</script>
 <script type="module">
 import {MODEL,VOICES,EFFORTS} from './transport.mjs';
 const $=id=>document.getElementById(id);
