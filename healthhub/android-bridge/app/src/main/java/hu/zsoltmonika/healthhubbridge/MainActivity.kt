@@ -282,7 +282,7 @@ class MainActivity : ComponentActivity() {
         if (i == null || i.action != Intent.ACTION_VIEW) return false
         val layoutSettings = i.data?.toString() == "healthhubconnect://settings?voice=layout"
         if (!layoutSettings && i.data?.toString() != "healthhubconnect://settings?voice=widget") return false
-        if (deviceOwnerProfile() != "zsolt") {
+        if (deviceOwnerProfile() !in setOf("zsolt", "monika")) {
             android.widget.Toast.makeText(this, "A Léna Live pilot ezen a telefonon nem aktív.", android.widget.Toast.LENGTH_LONG).show()
             return true
         }
