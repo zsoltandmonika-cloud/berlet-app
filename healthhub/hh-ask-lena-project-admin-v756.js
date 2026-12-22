@@ -66,7 +66,7 @@ function ensure(){
  const syncKeyProfile=()=>{const u=new URL(lenaAdminBase);let p;try{p=w.localStorage.getItem('hh-profile')}catch{};u.hash=p==='m'?'m':'z';keySettings.href=u.href;};
  syncKeyProfile();keySettings.addEventListener('click',syncKeyProfile);
  const voiceSettings=make('a','hhLenaAdminKey756','Voice Bridge · hang és effort beállítások');voiceSettings.id='hhLenaVoiceBridgeAdmin';
- const syncVoiceProfile=()=>{const u=new URL('./voice-bridge/?v=native56-1',lenaAdminBase);let p;try{p=w.localStorage.getItem('hh-profile')}catch{};u.hash=p==='m'?'m':'z';voiceSettings.href=u.href;};
+ const syncVoiceProfile=()=>{const u=new URL('./voice-bridge/index.html?v=native56-2',lenaAdminBase);let p;try{p=w.localStorage.getItem('hh-profile')}catch{};u.hash=p==='m'?'m':'z';voiceSettings.href=u.href;};
  syncVoiceProfile();voiceSettings.addEventListener('click',syncVoiceProfile);
  const voiceNote=make('p',null,'Classic Voice a meglévő ChatGPT-ben; fizetős Realtime API pilot alapértelmezetten OFF.');
  box.append(h,info,label,inp,controls,status,note,keySettings,voiceSettings,voiceNote);root.appendChild(box);
