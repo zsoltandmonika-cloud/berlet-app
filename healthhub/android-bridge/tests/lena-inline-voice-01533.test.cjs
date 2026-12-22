@@ -1,0 +1,34 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const read=p=>fs.readFileSync(path.resolve(__dirname,'..',p),'utf8');
+const dir='app/src/main/java/hu/zsoltmonika/healthhubbridge/';
+const inline=read(dir+'LenaWidgetInlineActivity.java');
+const quick=read(dir+'LenaWidgetQuickActivity.java');
+const main=read(dir+'MainActivity.kt');
+test('native pilot defaults off and preserves original route and local owner gate',()=>{
+ assert.ok(inline.includes('getBoolean("enabled",false)'));
+ assert.ok(quick.includes('LenaWidgetInlineActivity.setEnabled(this,true)'));
+ assert.ok(main.includes('deviceOwnerProfile() != "zsolt"'));
+ assert.ok(main.includes('if (LenaWidgetInlineActivity.enabled(this))'));
+ assert.ok(main.includes('startActivity(Intent(this, LenaWidgetQuickActivity::class.java))'));
+ assert.ok(inline.includes('setEnabled(this,false)'));
+ assert.ok(inline.includes('new Intent(this,LenaWidgetQuickActivity.class)'));
+ assert.ok(inline.includes('setNegativeButton("Eredeti panel"'));
+});
+test('real widget stays intact, bounded window position and lifecycle',()=>{
+ assert.ok(inline.includes('surface=new LenaWidgetSurface(this,slot)'));
+ assert.ok(inline.includes('i.minWidth<=SIZE'));
+ assert.ok(inline.includes('Math.max(68,i.minHeight+24)<=SIZE'));
+ assert.ok(inline.includes('Gravity.BOTTOM|Gravity.RIGHT'));
+ assert.ok(inline.includes('a.x=dp(bounded("x",DEFAULT_X,maxX()))'));
+ assert.ok(inline.includes('a.y=dp(bounded("y",DEFAULT_Y,maxY()))'));
+ assert.ok(inline.includes('FLAG_DIM_BEHIND'));
+ assert.ok(inline.includes('setFinishOnTouchOutside(true)'));
+ assert.ok(inline.includes('surface.pause()'));
+ assert.ok(inline.includes('slot.getVisibility()!=View.VISIBLE)fallback()'));
+ for(const marker of ['TYPE_APPLICATION_OVERLAY','performClick','PendingIntent','RECORD_AUDIO','getUserMedia','AccessibilityService','setClipBounds'])assert.ok(!inline.includes(marker),marker);
+ assert.ok(read('app/src/main/AndroidManifest.xml').includes('android:name=".LenaWidgetInlineActivity" android:exported="false"'));
+});
