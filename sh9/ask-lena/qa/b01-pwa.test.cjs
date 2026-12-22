@@ -201,3 +201,19 @@ test('Voice Bridge settings are centralized and Classic uses local project confi
  assert.equal(new URL('./voice-bridge/',base).pathname,'/berlet-app/sh9/ask-lena/voice-bridge/');
  assert.equal(new URL('../../../healthhub/index.html?sh9nav=admin&sh9cfg=asklena',new URL('./voice-bridge/',base)).pathname,'/berlet-app/healthhub/index.html');
 });
+
+test('Central Admin has a dedicated red Ask Lena and Lilli category',()=>{
+ const root=path.join(__dirname,'../../../healthhub');
+ const u=fs.readFileSync(path.join(root,'hh-unified-admin-v745.js'),'utf8');
+ const m=fs.readFileSync(path.join(root,'hh-admin-mobile-focus-v748.js'),'utf8');
+ const a=fs.readFileSync(path.join(root,'hh-ask-lena-project-admin-v756.js'),'utf8');
+ for(const code of [u,m,a])new vm.Script(code);
+ assert.ok(u.includes("id:'lena',label:'✦ Ask Léna & Lilli'"));
+ assert.ok(u.includes("if(el.id==='hhAskLenaProjectAdminV756')return 'lena';"));
+ assert.ok(m.includes("id:'lena',title:'✦ Ask Léna & Lilli'"));
+ assert.ok(m.includes('border:2px solid #f08091'));
+ assert.ok(m.includes("openLena:()=>select('lena',false)"));
+ assert.ok(a.includes("box.dataset.hhAdminGroup='lena'"));
+ assert.ok(a.includes('hhLenaVoiceBridgeAdmin'));
+ assert.ok(a.includes('openLena?.()'));
+});
