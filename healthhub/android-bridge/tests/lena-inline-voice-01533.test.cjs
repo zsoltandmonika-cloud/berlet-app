@@ -19,13 +19,21 @@ test('native pilot defaults off and preserves original route and local owner gat
  assert.ok(inline.includes('setNegativeButton("Eredeti panel"'));
 });
 test('real widget stays intact, bounded window position and lifecycle',()=>{
- assert.ok(inline.includes('surface=new LenaWidgetSurface(this,slot)'));
+ assert.ok(inline.includes('surface=new LenaWidgetSurface(this,slot,SIZE)'));
  assert.ok(inline.includes('i.minWidth<=SIZE'));
- assert.ok(inline.includes('Math.max(68,i.minHeight+24)<=SIZE'));
+ assert.ok(inline.includes('i.minHeight<=SIZE'));
  assert.ok(inline.includes('Gravity.BOTTOM|Gravity.RIGHT'));
  assert.ok(inline.includes('a.x=dp(bounded("x",DEFAULT_X,maxX()))'));
  assert.ok(inline.includes('a.y=dp(bounded("y",DEFAULT_Y,maxY()))'));
  assert.ok(inline.includes('FLAG_DIM_BEHIND'));
+ assert.ok(inline.includes('SIZE=46'));
+ assert.ok(inline.includes('a.width=dp(SIZE);a.height=dp(SIZE)'));
+ assert.ok(inline.includes('slot.setBackgroundColor(Color.TRANSPARENT)'));
+ assert.ok(inline.includes('onBackPressed(){calibrate();}'));
+ const surface=read(dir+'LenaWidgetSurface.java');
+ assert.ok(surface.includes('if(info.minWidth>compactSizeDp||info.minHeight>compactSizeDp)return;'));
+ assert.ok(surface.includes('width=compactSizeDp;height=compactSizeDp;'));
+ assert.ok(!inline.includes('root.addView(adjust'))
  assert.ok(inline.includes('setFinishOnTouchOutside(true)'));
  assert.ok(inline.includes('surface.pause()'));
  assert.ok(inline.includes('slot.getVisibility()!=View.VISIBLE)fallback()'));
