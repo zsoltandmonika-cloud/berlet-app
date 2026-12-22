@@ -23,7 +23,7 @@ export async function proposeTurnMemory({question='',profile='',enabled=false,au
  // Exact normalized user text fingerprint; 128 bits of SHA-256 for stable idempotency.
  const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(q.normalize('NFC')));
  const hash=Array.from(new Uint8Array(bytes).slice(0,16),b=>b.toString(16).padStart(2,'0')).join('');
- const id='lilli-'+topic+'-'+hash;
+ const id='lilli-'+(topic==='architecture'?'arch':topic)+'-'+hash;
  const command='Közös SHO projektmemória: '+id+' | '+q;
  const candidate=prepareMemoryCandidate({question:command,profile,authorized,existingRecords});
  if(candidate.status!=='review_required'||candidate.candidate.operation!=='create')return {status:candidate.status==='review_required'?'conflict':candidate.status,candidates:[]};
