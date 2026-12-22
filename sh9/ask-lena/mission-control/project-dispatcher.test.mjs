@@ -19,9 +19,9 @@ function scopeFor(id){
   approval:{ownerExplicitlyApprovedThisExactScope:true,additionalRoutineApprovalRequired:false},
   autonomy:{runFromStartToFinish:true,autoContinueAcrossMilestones:true,noRoutineIntermediateApprovals:true,autoMergeAndDeployOnlyAfterIndependentQa:true,stopOn:['incremental spend above 0 HUF','failed independent QA or failed rollback check','security or privacy regression']},
   priority:'P0',priorityRank:100,reasoningEffort:'max',executionProfile:'MAX',
-  heroImage:{targetPath:hero,generateNew:true,targetDimensions:travel?'1402x1122':'1920x1080',noTextOrLogos:true,noImageDistortionOrForcedCrop:true,preserveExistingHeroAspectRatio:true,useOnlyApprovedGoldenStandardPalette:true,profileNeutralBaseWithApprovedThemeOverlays:true,...(travel?{}:{noQROrBarcodes:true})},
+  heroImage:{targetPath:hero,generateNew:true,targetDimensions:travel?'1402x1122':'1920x1080',noTextOrLogos:true,noImageDistortionOrForcedCrop:true,preserveExistingHeroAspectRatio:true,useOnlyApprovedGoldenStandardPalette:true,profileNeutralBaseWithApprovedThemeOverlays:true,...(travel?{}:{noQROrBarcodes:true,noRealCardNumbersOrPersonalData:true})},
   milestones:Array.from({length:6},(_,i)=>({id:'M'+(i+1),name:'Milestone '+(i+1),acceptance:'Acceptance '+(i+1)})),
-  references:{...(travel?{activeRouteInventory:routes,travelReadme:'sh9/smart-travel/README.md'}:{walletHome:routes[0],walletTheme:'sh9/wallet/smart-valet-sho-theme-v2.css',walletRegressionTests:['sh9/tests/wallet.test.cjs']}),goldenStandard:'sh9/shared/golden-standard-v23.json',unifiedDock:'sh9/GOLDEN_STANDARD_UNIFIED_DOCK_V934.md'},
+  references:{...(travel?{activeRouteInventory:routes,travelReadme:'sh9/smart-travel/README.md'}:{walletHome:routes[0],walletTheme:'sh9/wallet/smart-valet-sho-theme-v2.css',walletRegressionTests:['sh9/tests/wallet.test.cjs']}),goldenStandard:'sh9/shared/golden-standard-v23.json',screenGroup:'sh9/SHO_SCREEN_GROUP_GOLDEN_STANDARD_V13.md',goldenStandardReferenceCommit:'c'.repeat(40),unifiedDock:'sh9/GOLDEN_STANDARD_UNIFIED_DOCK_V934.md'},
   extraBudgetHuf:0,executionMode:'fully-autonomous-within-locked-scope',releasePolicy:'autonomous-after-independent-qa-with-rollback'
  };
 }
