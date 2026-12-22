@@ -43,6 +43,9 @@ public final class LenaWidgetQuickActivity extends Activity {
         mini.setText("Mini Voice · pixel pilot");
         mini.setOnClickListener(v->{LenaWidgetInlineActivity.setEnabled(this,true);startActivity(new Intent(this,LenaWidgetInlineActivity.class));finish();});
         root.addView(mini);
+        Button config=new Button(this);config.setText("Pixel Tossing · megjelenés");
+        config.setOnClickListener(v->LenaWidgetInlineActivity.showCalibration(this,()->{},()->{}));
+        root.addView(config);
         Button close=new Button(this);
         close.setText("Vissza");
         close.setOnClickListener(v->finish());
