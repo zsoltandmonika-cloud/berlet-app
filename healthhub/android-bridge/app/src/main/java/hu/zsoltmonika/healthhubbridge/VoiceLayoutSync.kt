@@ -107,8 +107,21 @@ object VoiceLayoutSync {
                 if (e.commit()) enqueue(activity)
             }
         }
-        if (active) dialog.setNeutralButton("Kikapcsolás") { _, _ ->
+        if (active || (role == "monika" && p.contains(BACKUP))) dialog.setNeutralButton("Helyi mód") { _, _ ->
             p.edit().remove(CONSENT).putString(STATUS, "Helyi mód").commit()
+            if (role == "monika" && p.contains(BACKUP)) AlertDialog.Builder(activity)
+                .setMessage("Visszaállítod a közös elrendezés előtti beállításokat?")
+                .setNegativeButton("Jelenlegi marad", null)
+                .setPositiveButton("Visszaállítás") { _, _ ->
+                    if (identity(auth) == who) try {
+                        val backup = JSONObject(p.getString(BACKUP, null)!!)
+                        val e = p.edit().remove(LAST).remove(REV).remove(BACKUP)
+                        VoiceLayoutCodec.ranges.keys.forEach { key ->
+                            if (backup.isNull(key)) e.remove(key) else e.putInt(key, backup.getInt(key))
+                        }
+                        e.commit()
+                    } catch (_: Exception) { p.edit().putString(STATUS, "Visszaállítás nem sikerült").apply() }
+                }.show()
         }
         dialog.show()
     }
@@ -166,8 +179,11 @@ object VoiceLayoutSync {
                 val existing = remote?.let { VoiceLayoutCodec.decode(it.text, g.key, g.w, g.h) }
                 val revision = if (existing == values) requireNotNull(remote).revision else
                     write(token, remote?.revision, VoiceLayoutCodec.encode(values, g.key))
-                if (stillCurrent()) p.edit().putString(REV, revision).putString(LAST, fingerprint)
-                    .putString(STATUS, "Közös elrendezés mentve").commit()
+                withContext(Dispatchers.Main.immediate) {
+                    if (identity(auth) == who && p.getString(CONSENT, null) == who && p.getString(REV, null) == previousRev)
+                        p.edit().putString(REV, revision).putString(LAST, fingerprint)
+                            .putString(STATUS, "Közös elrendezés mentve").commit()
+                }
             } else {
                 if (remote == null) { status("A közös elrendezés még nem érhető el ebben a Vaultban."); return@withLock }
                 val incoming = VoiceLayoutCodec.decode(remote.text, g.key, g.w, g.h)
@@ -175,6 +191,8 @@ object VoiceLayoutSync {
                 if (remote.revision == previousRev && previous != null) {
                     status("Szinkronban"); return@withLock
                 }
+                withContext(Dispatchers.Main.immediate) {
+                if (!stillCurrent()) return@withContext
                 val edit = p.edit()
                 if (!p.contains(BACKUP)) {
                     // Store the exact pre-import values (including absent keys).
@@ -186,6 +204,7 @@ object VoiceLayoutSync {
                 incoming.forEach { (key, value) -> edit.putInt(key, value) }
                 edit.putString(REV, remote.revision).putString(LAST, VoiceLayoutCodec.fingerprint(incoming))
                     .putString(STATUS, "Közös elrendezés átvéve").commit()
+                }
             }
         } catch (e: CancellationException) { throw e }
         catch (_: Exception) { status("Sync nem sikerült; a helyi elrendezés megmaradt.") }
