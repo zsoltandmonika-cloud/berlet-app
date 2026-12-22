@@ -144,8 +144,16 @@ try:
                     "hash": "#theme=" + theme
                 }, handoff
 
-                expect(link).to_be_visible()
-                assert link.evaluate("el => !el.closest('#idleDrawer')")
+                if width < 500:
+                    handle = page.locator("#idleDrawerHandle")
+                    expect(handle).to_be_visible()
+                    handle.click()
+                    expect(page.locator("#idleDrawer")).to_be_visible()
+                    expect(link).to_be_visible()
+                    assert link.evaluate("el => !!el.closest('#idleDrawer')")
+                else:
+                    expect(link).to_be_visible()
+                    assert link.evaluate("el => !el.closest('#idleDrawer')")
                 link.click()
                 expect(page).to_have_url(origin + MODULE + "index.html#theme=" + theme)
                 expect(page.locator("body")).to_have_attribute("data-theme", theme)
