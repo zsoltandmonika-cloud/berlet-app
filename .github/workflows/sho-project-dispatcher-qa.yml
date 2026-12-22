@@ -1,0 +1,24 @@
+name: SHO project dispatcher and transaction QA
+on:
+  push:
+    branches:
+      - feat/sho-mc-project-dispatcher-v1
+    paths:
+      - 'sh9/ask-lena/mission-control/project-*.mjs'
+      - '.github/workflows/sho-project-dispatcher-qa.yml'
+permissions:
+  contents: read
+jobs:
+  project:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Syntax and deterministic dispatcher/transaction QA
+        run: |
+          node --check sh9/ask-lena/mission-control/project-dispatcher.mjs
+          node --check sh9/ask-lena/mission-control/project-workspace.mjs
+          node --check sh9/ask-lena/mission-control/project-publisher.mjs
+          node --test sh9/ask-lena/mission-control/project-dispatcher.test.mjs sh9/ask-lena/mission-control/project-transaction.test.mjs
