@@ -310,6 +310,8 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
    assert.equal(await page.locator('#token').isVisible(),true,'API key accessible in admin view');
    assert.equal(await page.locator('#draft').isVisible(),false,'admin view is settings-only');
    assert.equal(await page.locator('#keyAdminBack').isVisible(),true,'return to launcher');
+   assert.equal(await page.locator('#voiceBridgeAdmin').isVisible(),true,'optional voice link available only in admin');
+   assert.equal(await page.locator('#voiceBridgeAdmin').getAttribute('href'),'./voice-bridge/#'+view.profile);
    assert.deepEqual(errors,[],'uncaught ULC page errors');
    results.push({variant,view:view.name,glassLauncher:true,noLauncherFlash:true,adminSettings:true,visualFirst:true,richPreview:true,stableGallery:true,allImagesAvailable:true,finalKpis:true,fullWidthHero:true,liveIntro:true,continuousProgress:true,factsFirst:true,compactDock:view.name==='mobile',semanticIcons:true,quietLuxury:true,editorialGlass:true,concreteNextStep:true,lateMedia:true,lilli:true,imageOnly:true,paidCalls:0});await context.close();continue;
   }
