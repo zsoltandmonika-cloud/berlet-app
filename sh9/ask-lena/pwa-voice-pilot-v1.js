@@ -1,12 +1,17 @@
-/* Isolated opt-in SHO PWA voice launch pilot. No API, microphone or context transfer. */
+/* Zsolt-profile Android SHO PWA voice launch pilot. No API, microphone or context transfer. */
 (function(w,d){
  'use strict';
  function mount(){
-  if(new URLSearchParams(w.location.search).get('lenaVoicePilot')!=='1')return;
+  const q=new URLSearchParams(w.location.search);
+  if(q.get('lenaVoicePilot')==='0'||q.get('admin')==='1')return;
   if(!/Android/i.test(w.navigator.userAgent||''))return;
-  if(new URLSearchParams(w.location.search).get('admin')==='1')return;
-  if(w.location.hash==='#m')return;
-  try{if(w.localStorage.getItem('hh-profile')==='m')return;}catch(_){}
+  // Match the actual Ask Lena page's active profile. An explicit #z wins
+  // over a stale locally stored selection, just as on the existing page.
+  let profile=/^#[mz]$/.test(w.location.hash)?w.location.hash.slice(1):null;
+  if(!profile)try{profile=w.localStorage.getItem('hh-profile');}catch(_){}
+  if(profile!=='z')return;
+  // Native HH One already hosts the widget. This launcher is for the PWA.
+  if(q.get('sh9native')==='1'||/;\s*wv\b|\bVersion\/4\.0\b/i.test(w.navigator.userAgent||''))return;
   const mic=d.getElementById('mic');
   const field=mic?.closest('.voiceField');
   if(!field||!field.querySelector('#draft')||d.getElementById('hhLenaLivePilot'))return;
