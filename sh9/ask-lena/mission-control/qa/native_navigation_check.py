@@ -110,6 +110,12 @@ try:
             )
             context.route("**/*", block_external)
             context.add_init_script("""(() => {
+                // The repository intentionally excludes the private Central Vault config.
+                // Supply a synthetic public config so the app can reach its mocked init path.
+                window.HH_CENTRAL_VAULT = {
+                    supabaseUrl: "https://vhsrupphzcjkdrusonzh.supabase.co",
+                    publishableKey: "synthetic-publishable-key"
+                };
                 const session = {access_token: "synthetic-token-only", user: {id: "synthetic-owner"}};
                 const query = () => {
                     const q = {
