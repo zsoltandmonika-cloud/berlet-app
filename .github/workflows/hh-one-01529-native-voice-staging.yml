@@ -39,6 +39,8 @@ jobs:
             'healthhub/android-bridge/app/src/main/java/hu/zsoltmonika/healthhubbridge/LenaWidgetSurface.java',
             'healthhub/android-bridge/app/src/main/java/hu/zsoltmonika/healthhubbridge/LenaWidgetSettingsActivity.java',
             'healthhub/android-bridge/tests/samsung-wellness-restore-01528.test.cjs',
+            'healthhub/android-bridge/tests/lena-native-widget-01529.test.cjs',
+            'healthhub/android-bridge/tests/lena-pwa-voice-01531.test.cjs',
             'healthhub/android-bridge/tests/lena-inline-voice-01533.test.cjs'
           }
           changed=set(subprocess.check_output(['git','diff','--name-only',base,'HEAD'],text=True).splitlines())
