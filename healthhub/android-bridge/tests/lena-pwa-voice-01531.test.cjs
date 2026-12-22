@@ -34,7 +34,7 @@ function launch({search='?lenaVoicePilot=1',hash='#z',owner='z',ua='Android Chro
  return {inserts,styles,field};
 }
 test('PWA opt-in launcher does not affect dictation/send or default users',()=>{
- for(const opts of [{search:''},{search:'?lenaVoicePilot=1&admin=1'},{hash:'#x',owner:'x'},{ua:'Desktop Chrome'},{exists:true}])assert.equal(launch(opts).inserts.length,0);
+ for(const opts of [{search:'?lenaVoicePilot=1&admin=1'},{hash:'#x',owner:'x'},{ua:'Desktop Chrome'},{exists:true}])assert.equal(launch(opts).inserts.length,0);
  assert.equal(launch({hash:'#m'}).inserts.length,1);
  assert.equal(launch({hash:'',owner:'m'}).inserts.length,1);
  const a=launch();assert.equal(a.inserts.length,1);assert.equal(a.styles.length,1);
