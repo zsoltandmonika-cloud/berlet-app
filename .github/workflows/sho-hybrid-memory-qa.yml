@@ -1,0 +1,22 @@
+name: SHO Hybrid Memory pilot QA
+on:
+  push:
+    branches:
+      - feature/sho-hybrid-memory-v1
+    paths:
+      - 'sh9/ask-lena/hybrid-memory/**'
+      - '.github/workflows/sho-hybrid-memory-qa.yml'
+  pull_request:
+    paths:
+      - 'sh9/ask-lena/hybrid-memory/**'
+      - '.github/workflows/sho-hybrid-memory-qa.yml'
+permissions:
+  contents: read
+jobs:
+  synthetic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --version
+      - run: node --test sh9/ask-lena/hybrid-memory/*.test.mjs
