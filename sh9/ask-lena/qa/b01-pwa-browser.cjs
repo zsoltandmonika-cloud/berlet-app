@@ -26,7 +26,7 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
    const realFetch=window.fetch;
    const fixture={url:'https://example.com/product',title:'QA korai találat',snippet:'QA forrás, nem élő állítás.'};
    const image={image:'https://example.com/photo.png',source:'https://example.com/product',label:'QA kép'};
-   window.__qa={asks:0,cancelled:0,reports:[],negotiated:0,lateSent:0,imageCalls:0,commonsCalls:0};
+   window.__qa={asks:0,cancelled:0,reports:[],negotiated:0,lateSent:0,imageCalls:0,commonsCalls:0,memoryCalls:[],historyCalls:[],historyRows:[{id:'00000000-0000-4000-8000-000000000001',question:'QA másik eszköz keresése',created_at:'2026-01-01T00:00:00Z'},{id:'00000000-0000-4000-8000-000000000002',question:'Mónika személyes adata',created_at:'2026-01-01T00:00:00Z'}]};
    window.fetch=async (url,options={})=>{
     if(String(url).startsWith('https://commons.wikimedia.org/w/api.php?')){
      window.__qa.commonsCalls++;
@@ -46,6 +46,9 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
     if(data.action==='init'||data.action==='status')return Response.json({ready:true,spent:0,pics:{}});
     if(data.action==='image'){window.__qa.imageCalls++;return Response.json({images:[image]});}
     if(data.action==='qa_report'){window.__qa.reports.push(data);return Response.json({ok:true});}
+    if(data.action==='history_list'){window.__qa.historyCalls.push(data);return Response.json({ok:true,rows:window.__qa.historyRows});}
+    if(data.action==='history_delete'){window.__qa.historyCalls.push(data);window.__qa.historyRows=window.__qa.historyRows.filter(x=>!data.all&&!data.ids?.includes(x.id));return Response.json({ok:true});}
+    if(data.action==='ask'&&String(data.question).startsWith('Közös SHO projektmemória')){window.__qa.memoryCalls.push(data);return Response.json({answer:'QA közös projektmemória rögzítve.',engine:'Shared Project Memory',topic:'luxury',privateMode:true,validation:'not_needed'});}
     if(data.action!=='ask')return Response.json({error:'Unexpected fixture request'},{status:400});
     window.__qa.asks++;
     if(data.medicalMaster){
@@ -283,6 +286,24 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
    assert.equal(live.calls.length,4,'denied profile must not access any source');
    assert.ok(live.calls.every(c=>c[1]==='monika'));
    assert.equal(await page.evaluate(()=>window.__qa.asks),2,'live overview does not call AI');
+   // Synthetic cross-device recall, private command routing and deletion. Never call paid AI.
+   await page.evaluate(async()=>{await refreshSharedRecall(true);});
+   const recall=await page.evaluate(()=>({rows:combinedRecall(activeRecallKey()),owner:!!recallOwner,calls:window.__qa.historyCalls.map(x=>x.profile)}));
+   assert.ok(recall.owner);
+   assert.ok(recall.rows.includes('QA másik eszköz keresése'),'cloud search is merged into existing recall');
+   assert.ok(!recall.rows.includes('Mónika személyes adata'),'private history excluded');
+   assert.ok(recall.calls.every(x=>x===view.profile));
+   const deleted=await page.evaluate(()=>deleteSharedRecall(activeRecallKey(),'QA másik eszköz keresése'));
+   assert.equal(deleted,true);
+   assert.equal(await page.evaluate(()=>combinedRecall(activeRecallKey()).includes('QA másik eszköz keresése')),false);
+   assert.equal(await page.evaluate(()=>window.__qa.historyCalls.at(-1).action),'history_delete');
+   await page.locator('#draft').fill('Közös SHO projektmemória: qa-design | QA szintetikus döntés');
+   await page.locator('#ask').click();
+   await page.locator('#replyBody').getByText('QA közös projektmemória rögzítve.').waitFor({state:'visible',timeout:8000});
+   assert.equal(await page.evaluate(()=>window.__qa.memoryCalls.length),1);
+   assert.equal(await page.evaluate(()=>window.__qa.asks),2,'memory command makes no AI request');
+   assert.equal(await page.evaluate(()=>document.getElementById('brief').value),'','private memory cannot enter clipboard transfer');
+   assert.equal(await page.evaluate(()=>turns.at(-1).privateMode),true);
 
       await page.goto(base+'?admin=1#'+view.profile,{waitUntil:'domcontentloaded'});
    await page.locator('#settings').waitFor({state:'visible',timeout:8000});
