@@ -73,6 +73,37 @@ class Sh9WebActivity : ComponentActivity() {
     }
 
     private var web: WebView? = null
+    private var lenaWidget: LenaWidgetSurface? = null
+    private fun lenaVoicePage(u: Uri): Boolean =
+        trustedPage(u) && u.path in setOf("/berlet-app/sh9/ask-lena/", "/berlet-app/sh9/ask-lena/index.html") &&
+            u.getQueryParameter("admin") != "1"
+    private fun lenaVoiceSettingsPage(u: Uri): Boolean =
+        trustedPage(u) && u.path in setOf("/berlet-app/sh9/ask-lena/voice-bridge/", "/berlet-app/sh9/ask-lena/voice-bridge/index.html")
+    private fun lenaVoiceSettingsLink(view: WebView) {
+        view.evaluateJavascript("""
+          (() => {
+            if (location.origin !== 'https://zsoltandmonika-cloud.github.io' ||
+              !['/berlet-app/sh9/ask-lena/voice-bridge/','/berlet-app/sh9/ask-lena/voice-bridge/index.html'].includes(location.pathname) ||
+              document.getElementById('hhLenaNativeWidgetSetup')) return;
+            const section=document.querySelector('main .panel');
+            if (!section) return;
+            const a=document.createElement('a');
+            a.id='hhLenaNativeWidgetSetup';
+            a.className='action';
+            a.href='healthhubconnect://lena-widget-settings';
+            a.textContent='Léna Live · natív widget beállítása';
+            section.appendChild(a);
+          })();
+        """.trimIndent(), null)
+    }
+    override fun onResume() {
+        super.onResume()
+        lenaWidget?.resume()
+    }
+    override fun onPause() {
+        lenaWidget?.pause()
+        super.onPause()
+    }
     private var pendingGoogleCode: String? = null
     private var pendingDropboxCode: String? = null
     private var pendingDropboxState: String? = null
@@ -545,11 +576,16 @@ class Sh9WebActivity : ComponentActivity() {
 
             override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
                 super.onPageStarted(view, url, favicon)
+                lenaWidget?.setPage(false)
                 scDocument++
             }
 
             override fun onPageFinished(view: WebView, url: String) {
                 super.onPageFinished(view, url)
+                if (view.url == url) {
+                    lenaWidget?.setPage(lenaVoicePage(Uri.parse(url)))
+                    if (lenaVoiceSettingsPage(Uri.parse(url))) lenaVoiceSettingsLink(view)
+                }
                 if (scPage(Uri.parse(url))) view.evaluateJavascript("window.dispatchEvent(new Event('sho-native-contacts-ready'));", null)
                 if (pendingGoogleCode != null) dispatchGoogleCode(view)
                 if (pendingDropboxCode != null) dispatchDropboxCode(view)
@@ -575,6 +611,12 @@ class Sh9WebActivity : ComponentActivity() {
                 // REORDER_TO_FRONT resumes the existing HH One settings activity,
                 // avoiding a stack of duplicate apps or an SH9 startup loop.
                 val source = Uri.parse(view.url ?: "")
+                if (u.scheme == "healthhubconnect" && u.host == "lena-widget-settings") {
+                    if (request.isForMainFrame && request.hasGesture() && lenaVoiceSettingsPage(source)) {
+                        startActivity(Intent(this@Sh9WebActivity, LenaWidgetSettingsActivity::class.java))
+                    }
+                    return true
+                }
                 if (u.scheme == "healthhubconnect" && u.host == "sc-contacts") {
                     val token = u.getQueryParameter("request")
                     if (request.isForMainFrame && request.hasGesture() && scPage(source) &&
@@ -630,7 +672,18 @@ class Sh9WebActivity : ComponentActivity() {
             }
         }
         web = view
-        setContentView(view)
+        val root = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setBackgroundColor(Color.rgb(11, 20, 37))
+        }
+        root.addView(view, android.widget.LinearLayout.LayoutParams(
+            android.view.ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        val voiceSlot = android.widget.FrameLayout(this).apply { visibility = View.GONE }
+        root.addView(voiceSlot, android.widget.LinearLayout.LayoutParams(
+            android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT))
+        // Fail closed; the existing WebView stays usable even if Android widget services fail.
+        lenaWidget = try { LenaWidgetSurface(this, voiceSlot) } catch (_: RuntimeException) { null }
+        setContentView(root)
         // Timestamp affects only the public SH9 entry document. Relative
         // module routes remain the same first-party GitHub Pages paths.
         if (savedInstanceState == null) {
@@ -707,6 +760,8 @@ class Sh9WebActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        lenaWidget?.pause()
+        lenaWidget = null
         scPending = null
         scContacts.close()
         web?.let {
