@@ -19,7 +19,7 @@ export function createAutonomousController({directory,readApproval,readFunding,i
   const p=file(id);if(!existsSync(p))return null;
   const s=lstatSync(p);guard(s.isFile()&&!s.isSymbolicLink()&&s.uid===process.getuid()&&(s.mode&0o077)===0&&s.size<100000,'UNSAFE_ORCHESTRATION_STATE');
   const x=JSON.parse(readFileSync(p,'utf8'));guard(typeof x.payload==='string'&&sha(x.payload)===x.sha256,'ORCHESTRATION_STATE_CORRUPT');
-  const v=JSON.parse(x.payload);guard(v.requestId===id&&v.version===1&&v.releaseAuthorized===false&&v.productionWrites===false&&Number.isSafeInteger(v.revision)&&Array.isArray(v.receipts)&&v.receipts.length<=6&&v.receipts.every((r,i)=>r.phase===phases[i]&&hash(r.evidenceSha256)),'INVALID_ORCHESTRATION_STATE');return v;
+  const v=JSON.parse(x.payload);guard(v.requestId===id&&v.version===1&&v.releaseAuthorized===false&&v.productionWrites===false&&Number.isSafeInteger(v.revision)&&Array.isArray(v.receipts)&&v.receipts.length<=6&&v.receipts.every((r,i)=>r.phase===phases[i]&&hash(r.evidenceSha256))&&(!v.pendingQa||(v.pendingQa.phase===phases[v.receipts.length]&&hash(v.pendingQa.candidateSha256)))&&(!v.pendingQa||!v.operation),'INVALID_ORCHESTRATION_STATE');return v;
  }
  function save(v){
   const payload=JSON.stringify(v),tmp=join(directory,randomUUID()+'.tmp'),fd=openSync(tmp,'wx',0o600);
@@ -37,8 +37,16 @@ export function createAutonomousController({directory,readApproval,readFunding,i
   return {registryDigest:a.registryDigest,executionDigest:a.executionDigest,baseCommit:a.baseCommit};
  }
  async function fresh(v){const a=await approval(v.requestId);guard(Object.keys(a).every(k=>a[k]===v[k]),'ORCHESTRATION_INPUT_CHANGED')}
+ function bound(v,phase,e){
+  return e?.requestId===v.requestId&&e.phase===phase&&e.registryDigest===v.registryDigest&&e.executionDigest===v.executionDigest&&e.baseCommit===v.baseCommit&&e.productionWrites===false&&e.releaseAuthorized===false;
+ }
  function evidence(v,phase,e){
-  return e?.status==='PASS'&&e.requestId===v.requestId&&e.phase===phase&&e.registryDigest===v.registryDigest&&e.executionDigest===v.executionDigest&&e.baseCommit===v.baseCommit&&hash(e.evidenceSha256)&&e.productionWrites===false&&e.releaseAuthorized===false;
+  return bound(v,phase,e)&&e.status==='PASS'&&hash(e.evidenceSha256)&&(!v.pendingQa||e.candidateSha256===v.pendingQa.candidateSha256);
+ }
+ function pending(v,phase,e){return bound(v,phase,e)&&e.status==='PENDING_QA'&&hash(e.candidateSha256)&&(!v.pendingQa||e.candidateSha256===v.pendingQa.candidateSha256)}
+ function wait(v,phase,e){
+  if(v.status==='awaiting-qa'&&v.pendingQa?.candidateSha256===e.candidateSha256)return v;
+  return update(v,{status:'awaiting-qa',operation:null,pendingQa:{phase,candidateSha256:e.candidateSha256},reason:'INDEPENDENT_QA_PENDING'});
  }
  return {
   get:load,
@@ -48,17 +56,20 @@ export function createAutonomousController({directory,readApproval,readFunding,i
    const v={version:1,requestId:id,...a,status:'queued',revision:0,receipts:[],operation:null,reason:null,updatedAt:now(),releaseAuthorized:false,productionWrites:false};
    save(v);return v;
   })},
-  async pause(id,revision){return locked(id,async()=>{const v=load(id);guard(v&&v.revision===revision&&v.status==='queued'&&!v.operation,'ORCHESTRATION_PAUSE_NOT_ALLOWED');return update(v,{status:'paused'})})},
-  async resume(id,revision){return locked(id,async()=>{const v=load(id);guard(v&&v.revision===revision&&v.status==='paused'&&!v.operation,'ORCHESTRATION_RESUME_NOT_ALLOWED');await fresh(v);return update(v,{status:'queued'})})},
+  async pause(id,revision){return locked(id,async()=>{const v=load(id);guard(v&&v.revision===revision&&['queued','awaiting-qa'].includes(v.status)&&!v.operation,'ORCHESTRATION_PAUSE_NOT_ALLOWED');return update(v,{status:'paused'})})},
+  async resume(id,revision){return locked(id,async()=>{const v=load(id);guard(v&&v.revision===revision&&v.status==='paused'&&!v.operation,'ORCHESTRATION_RESUME_NOT_ALLOWED');await fresh(v);return update(v,{status:v.pendingQa?'awaiting-qa':'queued'})})},
   async tick(id){return locked(id,async()=>{
-   let v=load(id);if(!v||v.status!=='queued')return v;
+   let v=load(id);if(!v||!['queued','awaiting-qa'].includes(v.status))return v;
    if(v.operation)return update(v,{status:'blocked',reason:'AMBIGUOUS_OPERATION_REVIEW_REQUIRED'});
    const phase=phases[v.receipts.length];
    if(!phase)return update(v,{status:'release-review',reason:'INDEPENDENT_RELEASE_ADAPTER_REQUIRED'});
    try{
     await fresh(v);
     let e=await inspectMilestone(id,phase,{...v});
+    if(pending(v,phase,e))return wait(v,phase,e);
     if(!evidence(v,phase,e)){
+     // A candidate awaiting QA must never be regenerated, even if its evidence disappears.
+     guard(!v.pendingQa,'PENDING_CANDIDATE_EVIDENCE_CHANGED');
      // Existing mismatched evidence cannot be silently replaced or replayed.
      guard(e?.status==='NOT_STARTED','MILESTONE_EVIDENCE_NOT_VERIFIED');
      const f=await readFunding(id);
@@ -68,10 +79,11 @@ export function createAutonomousController({directory,readApproval,readFunding,i
      await executeMilestone(id,phase,{...v});
      await fresh(v);
      e=await inspectMilestone(id,phase,{...v});
+     if(pending(v,phase,e))return wait(v,phase,e);
      guard(evidence(v,phase,e),'MILESTONE_EVIDENCE_NOT_VERIFIED');
     }
     const receipts=[...v.receipts,{phase,evidenceSha256:e.evidenceSha256}];
-    return update(v,{receipts,operation:null,status:receipts.length===6?'release-review':'queued',reason:receipts.length===6?'INDEPENDENT_RELEASE_ADAPTER_REQUIRED':null});
+    return update(v,{receipts,operation:null,pendingQa:null,status:receipts.length===6?'release-review':'queued',reason:receipts.length===6?'INDEPENDENT_RELEASE_ADAPTER_REQUIRED':null});
    }catch(e){return update(v,{status:'blocked',reason:reason(e)})}
   })}
  };
