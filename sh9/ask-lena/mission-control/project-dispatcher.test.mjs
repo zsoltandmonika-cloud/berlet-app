@@ -438,3 +438,56 @@ test('Wallet theme scoping preserves original bytes and isolates the candidate i
  const unsafe='@import "https://example.invalid/x.css";',bad={...artifact,files:files.map(f=>({...f,content:unsafe,sha256:sha256(unsafe)}))};
  assert.throws(()=>buildScopedWallet({plan,w5:bad,supp,readOriginal:()=>before}),/SCOPED_CSS_AT_RULE_NOT_SUPPORTED/);
 });
+
+test('whole project release preflight rejects a partial W5 pass and requires every bound gate',async()=>{
+ const {evaluateProjectRelease}=await import('./project-release-policy.mjs');
+ const row=rowFor('MC-003'),plan=await resolveProjectRecipe({row,targetCommit:target,readSource:reader(row)});
+ const partial=evaluateProjectRelease({row,plan,mainCommit:target,evidence:{offlineQa:'PASS'}});
+ assert.equal(partial.ready,false);
+ assert.ok(partial.blockers.includes('WHOLE_PROJECT_STAGE_REQUIRED'));
+ assert.ok(partial.blockers.includes('LIVE_DEVICE_UAT_REQUIRED'));
+ assert.ok(partial.blockers.includes('ROLLBACK_NOT_VERIFIED'));
+ const files=[{path:plan.editablePaths[0],originalSha256:plan.fileHashes[plan.editablePaths[0]],sha256:'1'.repeat(64)},{path:plan.assetTargets[0].path,originalSha256:null,sha256:'2'.repeat(64)}];
+ const receipt={kind:'whole-project',requestId:'MC-003',head:'d'.repeat(40),base:target,executionDigest:plan.executionDigest,files,manifestSha256:sha256(JSON.stringify(files))};
+ const proof={head:receipt.head,base:receipt.base,executionDigest:plan.executionDigest,manifestSha256:receipt.manifestSha256,status:'PASS'};
+ const evidence={milestones:plan.milestones.map(m=>({...proof,id:m.id})),independentQa:{...proof,independent:true,runId:1},liveUat:{...proof,liveFunctions:true,physicalDevice:true,profiles:['m','z']},rollback:{...proof,commit:'e'.repeat(40),verifiedRestore:true},funding:{...proof,planOnly:true,extraSpendHuf:0}};
+ const input={row,plan,mainCommit:target,receipt,evidence};
+ const ready=evaluateProjectRelease(input);assert.equal(ready.ready,true);assert.equal(ready.releaseAuthorized,false);
+ assert.equal(evaluateProjectRelease({...input,mainCommit:'f'.repeat(40)}).ready,false);
+ assert.equal(evaluateProjectRelease({...input,evidence:{...evidence,rollback:{...evidence.rollback,verifiedRestore:false}}}).ready,false);
+ assert.equal(evaluateProjectRelease({...input,evidence:{...evidence,milestones:evidence.milestones.slice(0,5)}}).ready,false);
+ const {createProjectPublisher}=await import('./project-publisher.mjs');
+ const pub=createProjectPublisher({token:'synthetic-credential-for-unit-test-only',fetcher:()=>{throw Error('must not fetch')},verifyAcceptance:async()=>({approved:true})});
+ await assert.rejects(pub.release({requestId:'MC-003'}),/WHOLE_PROJECT_RELEASE_ADAPTER_REQUIRED/);
+});
+test('PWA project endpoint returns only status after exact owner and bearer gates',async()=>{
+ const {mkdtempSync,writeFileSync,readFileSync,rmSync}=await import('node:fs');
+ const {tmpdir}=await import('node:os');
+ const {join}=await import('node:path');
+ const {pathToFileURL,fileURLToPath}=await import('node:url');
+ const {request}=await import('node:http');
+ const {execFileSync}=await import('node:child_process');
+ const dir=mkdtempSync(join(tmpdir(),'sho-project-http-'));
+ const src=name=>readFileSync(new URL('./'+name,import.meta.url),'utf8');
+ for(const name of ['personal-mission-server.mjs','project-control-status.mjs'])writeFileSync(join(dir,name),src(name),{mode:0o600});
+ for(const [name,code] of Object.entries({'dynamic-missions.mjs':'export function createDynamicMissions(){throw Error("not used")}', 'codex-source-adapter.mjs':'export function generateSource(){throw Error("not used")}', 'code-qa.mjs':'export function preflight(){throw Error("not used")}', 'dynamic-qa.mjs':'export function checkDynamic(){throw Error("not used")}'}))writeFileSync(join(dir,name),code,{mode:0o600});
+ for(const name of ['personal-mission-server.mjs','pwa-runtime-ui.mjs','pwa-runtime-transport.mjs','mission-control-bootstrap.mjs'])execFileSync(process.execPath,['--check',fileURLToPath(new URL('./'+name,import.meta.url))]);
+ const {createPersonalServer}=await import(pathToFileURL(join(dir,'personal-mission-server.mjs')).href);
+ const fixture={version:1,observedAt:123,projects:[],releaseAuthorized:false,productionWrites:false};
+ let reads=0;
+ const host='private.example.ts.net',owner='owner@example.invalid',pwaOrigin='https://zsoltandmonika-cloud.github.io',socket=join(dir,'server.sock');
+ const server=createPersonalServer({worker:{},tickets:{},html:'',ui:'',i18n:'',host,tailnetOwner:owner,pwaOrigin,projectStatus:{list(){reads++;return fixture}}});
+ try{
+  await new Promise((ok,no)=>{server.once('error',no);server.listen(socket,ok)});
+  const headers={host:'localhost','x-forwarded-host':host,'x-forwarded-proto':'https','tailscale-user-login':owner,origin:pwaOrigin};
+  const call=(path,method='GET',extra={},data)=>new Promise((ok,no)=>{const r=request({socketPath:socket,path,method,headers:{...headers,...extra,...(data?{'content-type':'application/json'}:{})}},s=>{let b='';s.on('data',c=>b+=c);s.on('end',()=>ok({status:s.statusCode,headers:s.headers,body:b?JSON.parse(b):null}))});r.on('error',no);r.end(data?JSON.stringify(data):undefined)});
+  assert.equal((await call('/pwa-api/projects')).status,401);
+  assert.equal((await call('/pwa-api/projects','GET',{origin:'https://other.invalid'})).status,403);
+  const login=await call('/pwa-api/login','POST',{}, {tailnet:true,personalControl:true});assert.equal(login.status,200);
+  const auth={authorization:'Bearer '+login.body.sessionToken};
+  assert.equal((await call('/pwa-api/projects','GET',{...auth,'tailscale-user-login':'other@example.invalid'})).status,403);
+  assert.equal((await call('/pwa-api/projects','POST',auth,{})).status,405);
+  const result=await call('/pwa-api/projects','GET',auth);assert.equal(result.status,200);assert.deepEqual(result.body,fixture);assert.equal(reads,1);
+  assert.equal((await call('/pwa-api/projects/MC-003/start','POST',auth,{})).status,404);
+ }finally{await new Promise(ok=>server.close(ok));rmSync(dir,{recursive:true,force:true})}
+});
