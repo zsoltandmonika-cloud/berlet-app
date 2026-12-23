@@ -713,3 +713,22 @@ test('Complete local Git comparison handles hundreds of generated transit files 
   await assert.rejects(verify(base,mode),/LOCAL_DIFF_UNSAFE_MODE/);
  }finally{rmSync(dir,{recursive:true,force:true})}
 });
+
+
+test('Wallet parity repair preserves declaration bytes, specificity and prior Quiet Luxury scopes',async()=>{
+ const {originalRules,buildParityRepair}=await import('./project-wallet-parity-repair.cjs');
+ const gate=':where(:root:not([data-sho-quiet-luxury="on"]), :root:not([data-sho-quiet-luxury="on"]) *)';
+ assert.equal(originalRules(':root,html,body .x:hover{color:red}'),':root'+gate+',html'+gate+',body .x:hover'+gate+'{color:red}');
+ assert.equal(originalRules('.x:before,.y::after{content:"{,}"}'),'.x'+gate+':before,.y'+gate+'::after{content:"{,}"}');
+ assert.equal(originalRules('@media (min-width:500px){/*x*/ .a:is(.x,.y)[title="a,b"] {color:blue;}}'),'@media (min-width:500px){/*x*/ .a:is(.x,.y)[title="a,b"]'+gate+' {color:blue;}}');
+ assert.throws(()=>originalRules('@import "x";'),/PARITY_CSS_RULE_UNSUPPORTED/);
+ assert.throws(()=>originalRules('@layer x{.x{color:red}}'),/PARITY_CSS_AT_RULE_UNSUPPORTED/);
+ const source='.x{border:1px solid red}',quiet='@scope (:root[data-sho-quiet-luxury="on"]) {\n.x{color:blue}\n}\n';
+ const files=Array.from({length:10},(_,i)=>{const content='/* MC-003 M2: mutually exclusive theme rules. */\n@scope (:root:not([data-sho-quiet-luxury="on"])) {\n'+source+'\n}\n'+quiet;return {path:'sh9/wallet/test'+i+'.css',originalSha256:sha256(source),sha256:sha256(content),content}});
+ const aggregate={requestId:'MC-003',kind:'M2-aggregate',status:'candidate-ready',files,manifestSha256:sha256(JSON.stringify(files.map(({content,...f})=>f))),releaseAuthorized:false,productionWrites:false};
+ const snapshot=JSON.stringify(aggregate),repair=buildParityRepair({aggregate,readOriginal:()=>source});
+ assert.equal(JSON.stringify(aggregate),snapshot);assert.equal(repair.parentAggregateSha256,sha256(snapshot));assert.equal(repair.parentManifestSha256,aggregate.manifestSha256);
+ assert.ok(repair.files.every(f=>f.content.endsWith(quiet)&&f.content.includes('.x'+gate+'{border:1px solid red}')));
+ assert.equal(repair.releaseAuthorized,false);assert.equal(repair.offlineQa,'NOT_RUN');
+ assert.throws(()=>buildParityRepair({aggregate,readOriginal:()=>'.different{}'}),/PARITY_SOURCE_HASH_MISMATCH/);
+});
