@@ -1,9 +1,9 @@
 {
   "schema": "healthhub.infection-watch/1",
-  "edition": "2026-W50-independent",
-  "sourceWeek": "2026. 50. hét",
-  "periodStart": "2026-12-07",
-  "periodEnd": "2026-12-13",
+  "edition": "2026-W51-independent",
+  "sourceWeek": "2026. 51. hét",
+  "periodStart": "2026-12-14",
+  "periodEnd": "2026-12-20",
   "geography": "Budapest · országos kitekintés",
   "overall": {
     "level": "watch",
@@ -59,8 +59,8 @@
       "detail": "Szennyvíz-monitoring, nem fertőzésszám vagy személyes kockázat. A stagnálás/csökkenés nem jelenti azt, hogy nincs fertőzés.",
       "scope": "Országos · Budapest ahol közölt",
       "feed": "wastewater",
-      "sourceWeek": "2026. 50. hét",
-      "periodEnd": "2026-12-13",
+      "sourceWeek": "2026. 51. hét",
+      "periodEnd": "2026-12-20",
       "stale": false
     },
     {
@@ -72,8 +72,8 @@
       "detail": "Szennyvíz-monitoring, nem fertőzésszám vagy személyes kockázat. A stagnálás/csökkenés nem jelenti azt, hogy nincs fertőzés.",
       "scope": "Országos · Budapest ahol közölt",
       "feed": "wastewater",
-      "sourceWeek": "2026. 50. hét",
-      "periodEnd": "2026-12-13",
+      "sourceWeek": "2026. 51. hét",
+      "periodEnd": "2026-12-20",
       "stale": false
     },
     {
@@ -85,21 +85,21 @@
       "detail": "Szennyvíz-monitoring, nem fertőzésszám vagy személyes kockázat. A stagnálás/csökkenés nem jelenti azt, hogy nincs fertőzés.",
       "scope": "Országos · Budapest ahol közölt",
       "feed": "wastewater",
-      "sourceWeek": "2026. 50. hét",
-      "periodEnd": "2026-12-13",
+      "sourceWeek": "2026. 51. hét",
+      "periodEnd": "2026-12-20",
       "stale": false
     },
     {
       "key": "rsv",
       "name": "RSV",
       "level": "unknown",
-      "label": "Stagnáló szennyvízjelzés",
-      "summary": "Az országos szennyvízkoncentráció stagnál.",
-      "detail": "Szennyvíz-monitoring, nem fertőzésszám vagy személyes kockázat. A stagnálás/csökkenés nem jelenti azt, hogy nincs fertőzés.",
-      "scope": "Országos · Budapest ahol közölt",
+      "label": "Nem besorolható",
+      "summary": "Az adott heti forrásból nem sikerült megbízható trendet kiolvasni.",
+      "detail": "Nem helyettesítjük becsléssel.",
+      "scope": "Országos megfigyelés",
       "feed": "wastewater",
-      "sourceWeek": "2026. 50. hét",
-      "periodEnd": "2026-12-13",
+      "sourceWeek": "2026. 51. hét",
+      "periodEnd": "2026-12-20",
       "stale": false
     }
   ],
@@ -147,9 +147,9 @@
       }
     },
     "wastewater": {
-      "sourceWeek": "2026. 50. hét",
-      "periodEnd": "2026-12-13",
-      "url": "https://nngyk.gov.hu/hu/heti-szennyvizvizsgalati-eredmenyek/2026-50-heti-szennyvizvizsgalati-eredmenyek.html",
+      "sourceWeek": "2026. 51. hét",
+      "periodEnd": "2026-12-20",
+      "url": "https://nngyk.gov.hu/hu/heti-szennyvizvizsgalati-eredmenyek/2026-51-heti-szennyvizvizsgalati-eredmenyek.html",
       "pdf": null,
       "items": [
         {
@@ -183,10 +183,10 @@
           "key": "rsv",
           "name": "RSV",
           "level": "unknown",
-          "label": "Stagnáló szennyvízjelzés",
-          "summary": "Az országos szennyvízkoncentráció stagnál.",
-          "detail": "Szennyvíz-monitoring, nem fertőzésszám vagy személyes kockázat. A stagnálás/csökkenés nem jelenti azt, hogy nincs fertőzés.",
-          "scope": "Országos · Budapest ahol közölt"
+          "label": "Nem besorolható",
+          "summary": "Az adott heti forrásból nem sikerült megbízható trendet kiolvasni.",
+          "detail": "Nem helyettesítjük becsléssel.",
+          "scope": "Országos megfigyelés"
         }
       ],
       "raw": null
@@ -233,16 +233,16 @@
     "wastewater": {
       "available": true,
       "state": "verified",
-      "sourceWeek": "2026. 50. hét",
-      "periodEnd": "2026-12-13",
-      "url": "https://nngyk.gov.hu/hu/heti-szennyvizvizsgalati-eredmenyek/2026-50-heti-szennyvizvizsgalati-eredmenyek.html"
+      "sourceWeek": "2026. 51. hét",
+      "periodEnd": "2026-12-20",
+      "url": "https://nngyk.gov.hu/hu/heti-szennyvizvizsgalati-eredmenyek/2026-51-heti-szennyvizvizsgalati-eredmenyek.html"
     }
   },
   "sources": {
     "weekly": "https://jarvpub.nngyk.gov.hu/hu/fertozo-betegsegek-heti-adatai",
     "weeklyPdf": "https://jarvpub.nngyk.gov.hu/uploads/Heti_tajekoztato_a_hazai_jarvanyugyi_helyzetrol_2026_50_het_2807965984.pdf",
     "respiratory": "https://nngyk.gov.hu/hu/integralt-felugyeleti-rendszer-eredmenyei/integralt-felugyeleti-rendszer-eredmenyei-2026-50-het.html",
-    "wastewater": "https://nngyk.gov.hu/hu/heti-szennyvizvizsgalati-eredmenyek/2026-50-heti-szennyvizvizsgalati-eredmenyek.html"
+    "wastewater": "https://nngyk.gov.hu/hu/heti-szennyvizvizsgalati-eredmenyek/2026-51-heti-szennyvizvizsgalati-eredmenyek.html"
   },
   "raw": {
     "budapest": {
@@ -262,5 +262,5 @@
   },
   "respiratoryWeek": "2026. 50. hét",
   "methodology": "A források külön frissülnek. A jelzések nem hatósági riasztási fokozatok. A Hepatitis A heti eseteit az ötéves mediánhoz hasonlítjuk. A hiányzó adat nem alacsony kockázat.",
-  "reviewedOn": "2026-12-22"
+  "reviewedOn": "2026-12-23"
 }
