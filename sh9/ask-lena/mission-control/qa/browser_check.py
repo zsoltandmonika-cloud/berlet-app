@@ -241,7 +241,7 @@ def run_personal_project_status(browser):
     token = "A" * 43
     fixture = {"version":1,"observedAt":1798012345678,"productionWrites":False,"releaseAuthorized":False,"projects":[
         {"requestId":"MC-002","plan":"VERIFIED","files":53,"execution":"not-started","reason":None,"pilot":None,"release":"BLOCKED","releaseAuthorized":False,"productionWrites":False},
-        {"requestId":"MC-003","plan":"VERIFIED","files":11,"execution":"blocked","reason":"CODEX_PROTOCOL_LIMIT","pilot":{"batch":"W5","status":"candidate-ready","offlineQa":"PASS"},"release":"BLOCKED","releaseAuthorized":False,"productionWrites":False}]}
+        {"requestId":"MC-003","plan":"VERIFIED","files":11,"execution":"blocked","reason":"CODEX_PROTOCOL_LIMIT","pilot":{"batch":"W5","status":"candidate-ready","offlineQa":"PASS"},"progress":{"phase":"M4","generatedBatches":5,"totalBatches":5,"m2OfflineQa":"PASS","m3OfflineQa":"PASS","m4":"NOT_VERIFIED","releaseBlockers":["MISSING_APPROVED_REGRESSION_TEST"],"events":["M2_OFFLINE_QA_12_12_PASS","M3_HERO_QA_12_12_PASS"]},"release":"BLOCKED","releaseAuthorized":False,"productionWrites":False}]}
     cors = {"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Headers":"authorization, content-type","Access-Control-Allow-Methods":"GET, POST, OPTIONS","Access-Control-Allow-Private-Network":"true"}
     def route(r):
         u = urlparse(r.request.url)
@@ -277,7 +277,7 @@ def run_personal_project_status(browser):
         expect(page.locator("html")).to_have_attribute("data-mc-ready","1",timeout=15000)
         page.locator("#private-login button").first.click()
         card = page.locator("#mc-oracle-project-status")
-        expect(card).to_contain_text("W5 · candidate-ready · Offline QA: PASS", timeout=15000)
+        expect(card).to_contain_text("M3 · Hero QA: PASS", timeout=15000)
         expect(card).to_contain_text("MC-002")
         expect(card).to_contain_text("MC-003")
         assert reads
