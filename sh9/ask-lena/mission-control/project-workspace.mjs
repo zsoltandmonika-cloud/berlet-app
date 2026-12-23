@@ -51,12 +51,13 @@ export function projectPrompt(scope,originals){
  if(Buffer.byteLength(JSON.stringify(data))>650000)throw Error('PROJECT_CONTEXT_LIMIT');
  return 'Prepare a multi-file text patch as JSON inside the source string. No tools, commands, dependency changes, secrets, workflow or test edits. Use only explicit allowed paths. Each replacement must contain one unique exact old literal and its replacement. New files use operation create and content. Output {"version":1,"changes":[{"path":"...","operation":"replace","old":"...","new":"..."}]}. Never claim tests passed. Requirements: '+JSON.stringify(s)+'\nPinned sources: '+JSON.stringify(data);
 }
-export async function generateProjectCandidate({scope,approvedDigest,readOriginal,generate}){
+export async function generateProjectCandidate({scope,approvedDigest,readOriginal,generate,allowEmpty=false}){
  const s=normalizeProjectBatch(scope);
  if(approvedDigest!==projectBatchDigest(s))throw Error('SCOPE_NOT_APPROVED');
  const originals=new Map();
  for(const p of s.paths)originals.set(p,await readOriginal(s.baseCommit,p));
  const raw=await generate(projectPrompt(s,originals));
  let patch;try{patch=JSON.parse(raw)}catch{throw Error('PATCH_JSON_INVALID')}
+ if(allowEmpty===true&&patch?.version===1&&Array.isArray(patch.changes)&&patch.changes.length===0&&Object.keys(patch).sort().join(',')==='changes,version')return {scopeDigest:approvedDigest,baseCommit:s.baseCommit,files:[],manifestSha256:sha256('[]')};
  return buildProjectPatch(s,originals,patch)
 }
