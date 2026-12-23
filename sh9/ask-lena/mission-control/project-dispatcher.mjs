@@ -128,7 +128,7 @@ export async function resolveProjectRecipe({row,targetCommit,readSource}){
  const fileManifest=Object.fromEntries(Object.entries(fileHashes).sort(([a],[b])=>a.localeCompare(b)));
  const assetTargets=[{path:v.heroTarget,dimensions:v.heroDimensions,generateNew:true}];
  const executionDigest=sha256(stableJson({requestId:v.requestId,registryDigest:v.registryDigest,sourceBaseCommit:v.sourceBaseCommit,targetBaseCommit:targetCommit,editablePaths,fileManifest,assetTargets}));
- return {version:1,requestId:v.requestId,project:v.project,name:v.name,registryDigest:v.registryDigest,sourceBaseCommit:v.sourceBaseCommit,targetBaseCommit:targetCommit,executionDigest,routes:v.routes,routeGroups:groups,editablePaths,readOnlyPaths,fileHashes:fileManifest,batches,assetTargets,milestones:v.scope.milestones.map(m=>({id:m.id,name:m.name,acceptance:m.acceptance}))};
+ return {version:1,requestId:v.requestId,project:v.project,name:v.name,objective:v.objective,registryDigest:v.registryDigest,sourceBaseCommit:v.sourceBaseCommit,targetBaseCommit:targetCommit,executionDigest,routes:v.routes,routeGroups:groups,editablePaths,readOnlyPaths,fileHashes:fileManifest,batches,assetTargets,milestones:v.scope.milestones.map(m=>({id:m.id,name:m.name,acceptance:m.acceptance}))};
 }
 
 export function createBatchScope(plan,batch,milestoneId){
@@ -143,7 +143,7 @@ export function createBatchScope(plan,batch,milestoneId){
   'Only these HTML/CSS files may change: '+batch.paths.join(', '),
   'No JavaScript, shared files, tests, auth, APIs, storage, dependencies, worker code or workflows.',
   'No extra spend. Return a data-only patch; do not claim QA passed.'
- ].join('\\n');
+ ].join('\n');
  const scope=normalizeProjectBatch({repository,requestId:plan.requestId,baseCommit:plan.targetBaseCommit,milestone:Number(milestoneId.slice(1)),requirements,paths:batch.paths,extraBudgetHuf:0});
  return {scope,approvedDigest:projectBatchDigest(scope)};
 }
