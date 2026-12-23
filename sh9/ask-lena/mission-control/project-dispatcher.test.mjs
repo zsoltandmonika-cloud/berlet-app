@@ -321,3 +321,52 @@ test('Wallet replan is a bounded read-only five-chunk inventory, not dispatch au
  await assert.rejects(planWalletChunks({record,readSource:async()=> 'drift'}),/WALLET_CHUNK_SOURCE_DRIFT/);
  await assert.rejects(planWalletChunks({record:{...record,plan:{...plan,editablePaths:[...paths,'sh9/wallet/extra.css']}},readSource}),/WALLET_CHUNK_SCOPE_MISMATCH/);
 });
+
+test('W5 pilot requires verified two-failure history, preserves legacy audit, and never repeats inference',async()=>{
+ const {mkdtempSync,rmSync,readFileSync,existsSync}=await import('node:fs');
+ const {tmpdir}=await import('node:os');
+ const {join}=await import('node:path');
+ const {createProjectExecutor}=await import('./project-executor.mjs');
+ const directory=mkdtempSync(join(tmpdir(),'sho-wallet-pilot-'));
+ const row={...rowFor('MC-003'),revision:0};
+ const names=['smart-valet-optical-v16.css','smart-valet-v1.css','smart-valet-sho-theme-v2.css','smart-valet-identity-v11.css','smart-valet-private-v7.css','smart-valet-extra-v15.css','smart-valet-bkk-fullscreen-v17.css','smart-valet-smart-access-v13.css','smart-valet-budapestgo-v21.css','smart-valet-cloud-status-v22.css'];
+ const css=Object.fromEntries(names.map(n=>['sh9/wallet/'+n,'.fixture{display:block}']));
+ const readSource=async(ref,p)=>{
+  if(p===row.scope.references.goldenStandard)return ref===base?JSON.stringify({reference:{commit:row.scope.references.goldenStandardReferenceCommit,mainPageRevision:23}}):null;
+  if(ref===row.scope.references.goldenStandardReferenceCommit)return 'approved fixture design tokens';
+  if(p==='sh9/wallet/index.html')return names.map(n=>'<link rel="stylesheet" href="./'+n+'">').join('');
+  return css[p]??null;
+ };
+ const plan=await resolveProjectRecipe({row,targetCommit:target,readSource});
+ const record={status:'plan-verified',requestId:'MC-003',registryRevision:0,registryDigest:row.scope_sha256,targetCommit:target,executionStarted:false,productionWrites:false,plan};
+ let calls=0;
+ const executor=createProjectExecutor({directory,preparePlan:async()=>record,readRegistry:async()=>row,readTargetCommit:async()=>target,readSource,assertZeroCost:async()=>true,generate:async prompt=>{
+  calls++;
+  if(calls===1)throw Error('CODEX_TIMEOUT_TURN');
+  if(calls===2)throw Error('CODEX_PROTOCOL_LIMIT');
+  assert.ok(prompt.includes('sh9/wallet/smart-valet-smart-access-v13.css'));
+  assert.ok(!prompt.includes('sh9/wallet/index.html'));
+  return JSON.stringify({version:1,changes:[{path:'sh9/wallet/smart-valet-cloud-status-v22.css',operation:'replace',old:'.fixture{display:block}',new:'.fixture{display:grid}'}]});
+ }});
+ try{
+  await assert.rejects(executor.run('MC-003',{walletPilot:true}),/WALLET_PILOT_HISTORY_NOT_VERIFIED/);
+  assert.equal(calls,0);
+  await assert.rejects(executor.run('MC-003'),/CODEX_TIMEOUT_TURN/);
+  await assert.rejects(executor.run('MC-003',{retryTimeout:true}),/CODEX_PROTOCOL_LIMIT/);
+  const legacy=readFileSync(join(directory,'MC-003.json'),'utf8');
+  const archive=readFileSync(join(directory,'MC-003-timeout-attempt-1.json'),'utf8');
+  const result=await executor.run('MC-003',{walletPilot:true});
+  assert.equal(result.status,'candidate-ready');
+  assert.equal(result.receipts.length,1);
+  assert.equal(result.receipts[0].batchId,'W5');
+  assert.equal(result.releaseAuthorized,false);
+  assert.equal(result.productionWrites,false);
+  assert.ok(existsSync(join(directory,'MC-003-W5-M2.json')));
+  assert.equal(readFileSync(join(directory,'MC-003.json'),'utf8'),legacy);
+  assert.equal(readFileSync(join(directory,'MC-003-timeout-attempt-1.json'),'utf8'),archive);
+  assert.deepEqual(await executor.run('MC-003',{walletPilot:true}),result);
+  assert.equal(calls,3);
+  assert.equal(executor.get('MC-003').status,'blocked');
+  assert.equal(executor.getWalletPilot().status,'candidate-ready');
+ }finally{rmSync(directory,{recursive:true,force:true})}
+});
