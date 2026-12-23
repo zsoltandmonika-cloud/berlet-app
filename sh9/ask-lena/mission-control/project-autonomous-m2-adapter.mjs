@@ -22,7 +22,7 @@ export function createAutonomousM2Adapter({directory,readVerifiedPlan,readRegist
   const f=await readFunding(id);
   return f?.verified===true&&f.planOnly===true&&f.extraSpendHuf===0;
  }
- function executor(id,v,plan){return createProjectExecutor({directory,preparePlan:async x=>{guard(x===id,'UNAPPROVED_PROJECT_REQUEST');const latest=await planFor(id,v);guard(same(latest,plan),'M2_PLAN_BINDING_CHANGED');return latest},readRegistry,readTargetCommit,readSource,assertZeroCost:()=>funding(id),generate:async prompt=>{guard(await funding(id),'ZERO_COST_NOT_VERIFIED');return generateSource(prompt)},now})}
+ function executor(id,v,plan){return createProjectExecutor({directory,preparePlan:async x=>{guard(x===id,'UNAPPROVED_PROJECT_REQUEST');const latest=await planFor(id,v);guard(same(latest,plan),'M2_PLAN_BINDING_CHANGED');return latest},readRegistry,readTargetCommit,readSource,assertZeroCost:()=>funding(id),generate:async prompt=>{guard(await funding(id),'ZERO_COST_NOT_VERIFIED');return generateSource(prompt,id)},now})}
  async function inspect(id,phase,v,includeFiles=false){
   guard(phase==='M2','M2_ADAPTER_PHASE_INVALID');
   if(id==='MC-003')return {status:'UNVERIFIED',reason:'WALLET_CANDIDATE_REBIND_REQUIRED'};
