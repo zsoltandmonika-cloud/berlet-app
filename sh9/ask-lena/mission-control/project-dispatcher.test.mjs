@@ -1122,3 +1122,34 @@ test('whole-project staging uses real local git, preserves dirty working tree an
   }finally{rmSync(stateRoot,{recursive:true,force:true})}
  }finally{rmSync(repo,{recursive:true,force:true})}
 });
+
+
+test('M1 route baseline adapter binds all viewports and profiles to real pinned Git bytes, preserves defects and rejects replay',async()=>{
+ const {createM1BaselineAdapter}=await import('./project-m1-baseline-adapter.mjs');
+ const {baselineViewports,createGitBaselineReader}=await import('./project-m1-browser-baseline.mjs');
+ const {mkdtempSync,mkdirSync,writeFileSync,rmSync,readdirSync,readFileSync}=await import('node:fs');const {tmpdir}=await import('node:os');const {join,dirname}=await import('node:path');const {execFileSync}=await import('node:child_process');
+ const root=mkdtempSync(join(tmpdir(),'sho-m1-baseline-')),repo=join(root,'repo');mkdirSync(repo);
+ const run=(...a)=>execFileSync('git',['-C',repo,...a],{encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();
+ const route='sh9/wallet/index.html',css='sh9/wallet/base.css',html='<main>fixture</main>',style='main{display:block}',id='MC-003';
+ try{
+  run('init','-b','main');run('config','user.name','Local test');run('config','user.email','fixture@example.invalid');
+  for(const [path,content] of [[route,html],[css,style]]){mkdirSync(dirname(join(repo,path)),{recursive:true});writeFileSync(join(repo,path),content)}
+  run('add','.');run('commit','-m','baseline');const baseCommit=run('rev-parse','HEAD');
+  const readBlob=createGitBaselineReader({repo}),registryDigest='a'.repeat(64),executionDigest='b'.repeat(64);
+  const plan={requestId:id,registryDigest,executionDigest,targetBaseCommit:baseCommit,routes:[route],editablePaths:[route,css],fileHashes:{[route]:sha256(html),[css]:sha256(style)}};
+  assert.equal(readBlob(baseCommit,route).toString(),html);assert.equal(readBlob(baseCommit,'sh9/wallet/missing.css'),null);
+  assert.throws(()=>readBlob(baseCommit,'sh9/../outside.css'),/BASELINE_PATH_INVALID/);
+  const binding={requestId:id,phase:'M1',registryDigest,executionDigest,baseCommit,operation:{phase:'M1'}};
+  let calls=0,mode='ok',drift=false;
+  const cases=()=>baselineViewports.flatMap(([width,height])=>['m','z'].map(profile=>({route,width,height,profile,theme:'original',profileControl:true,overflow:profile==='m',nodeCount:1,pageErrors:mode==='errors'?1:0,blockedRequests:2,domSha256:sha256('structure'),resources:[{path:route,sha256:sha256(html)},{path:css,sha256:sha256(style)}]})));
+  const options={directory:join(root,'evidence'),readVerifiedPlan:async()=>({requestId:id,status:'plan-verified',plan}),captureBaseline:async()=>{calls++;return mode==='incomplete'?cases().slice(1):cases()},readDependencyHash:async(ref,p)=>drift?'f'.repeat(64):sha256(readBlob(ref,p))};
+  const a=createM1BaselineAdapter(options);assert.equal((await a.inspect(id,'M1',binding)).status,'NOT_STARTED');
+  mode='incomplete';await assert.rejects(a.execute(id,'M1',binding),/M1_ROUTE_COVERAGE_INVALID/);
+  mode='ok';await a.execute(id,'M1',binding);const pass=await a.inspect(id,'M1',binding);assert.equal(pass.status,'PASS');assert.equal(pass.productionWrites,false);
+  const persisted=JSON.parse(JSON.parse(readFileSync(join(options.directory,readdirSync(options.directory)[0]),'utf8')).payload);assert.equal(persisted.metrics.overflowCases,3);assert.equal(persisted.metrics.pageErrors,0);
+  await assert.rejects(a.execute(id,'M1',binding),/M1_BASELINE_ALREADY_EXISTS/);assert.equal(calls,2);
+  drift=true;await assert.rejects(a.inspect(id,'M1',binding),/M1_RESOURCE_BYTES_INVALID/);drift=false;
+  mode='errors';const failed=createM1BaselineAdapter({...options,directory:join(root,'failed')});await assert.rejects(failed.execute(id,'M1',binding),/M1_BASELINE_DEFECTS_REQUIRE_REVIEW/);assert.equal((await failed.inspect(id,'M1',binding)).status,'UNVERIFIED');
+  assert.equal(run('rev-parse','HEAD'),baseCommit);assert.equal(run('status','--porcelain'),'');
+ }finally{rmSync(root,{recursive:true,force:true})}
+});
