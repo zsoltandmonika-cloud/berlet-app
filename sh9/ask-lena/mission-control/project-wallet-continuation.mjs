@@ -114,6 +114,43 @@ export function createWalletContinuation({stateRoot,readRegistry,readTargetCommi
    put(d,statePath,next);return next;
   }finally{closeSync(fd);unlinkSync(lock);sync(d)}
  }
+ // A diagnostic never generates, updates checkpoints, or prints source/credential data.
+ async function diagnoseW3({preflight=async()=>true,log=()=>{}}={}){
+  let stage='LOCK',fd;
+  try{
+   fd=openSync(lock,'wx',0o600);
+   stage='CHECKPOINT';const state=read(statePath);
+   guard(state?.status==='blocked'&&state.reason==='CONTINUATION_UNCERTAIN'&&state.attempt===2&&state.operation?.batchId==='W3'&&state.receipts?.length===2,'W3_DIAGNOSTIC_STATE_INVALID');
+   stage='PINNED_INPUTS';const x=await inputs(state.baseCommit),plan=continuationPlan(x);
+   stage='SAVED_BATCHES';const receipts=verifyW1W2Checkpoint(state,x,plan),saved=read(path('W1-W4-main-changed-checkpoint'));
+   guard(same(state.receipts,receipts)&&saved?.status==='blocked'&&saved.reason==='CONTINUATION_MAIN_CHANGED'&&saved.operation?.batchId==='W2'&&state.checkpointArchiveSha256===sha256(JSON.stringify(saved)),'CONTINUATION_CHECKPOINT_ARCHIVE_INVALID');
+   verifyBinding(saved,x,plan);
+   const {scope,approvedDigest}=createBatchScope(plan,plan.batches[2],'M2');
+   guard(state.operation.scopeDigest===approvedDigest,'W3_DIAGNOSTIC_SCOPE_INVALID');
+   stage='REFERENCES';const v=verifyProjectRegistryRow(x.row),refs=v.scope.references,docs=[];
+   for(const p of [refs.goldenStandard,refs.screenGroup,refs.unifiedDock]){
+    const ref=p===refs.goldenStandard?v.sourceBaseCommit:refs.goldenStandardReferenceCommit,source=await readSource(ref,p);
+    guard(typeof source==='string'&&source.trim(),'GOLDEN_STANDARD_REFERENCE_MISSING');docs.push({path:p,commit:ref,source});
+   }
+   guard(Buffer.byteLength(JSON.stringify(docs))<=180000,'GOLDEN_STANDARD_CONTEXT_LIMIT');
+   stage='W3_SOURCE';
+   const stop=Error('W3_DIAGNOSTIC_STOP');
+   try{
+    await generateProjectCandidate({scope,approvedDigest,readOriginal:async(ref,p)=>{
+     const source=await readSource(ref,p);guard(typeof source==='string'&&sha256(source)===plan.fileHashes[p],'CONTINUATION_SOURCE_DRIFT');log({stage:'W3_SOURCE',path:p,result:'PASS'});return source;
+    },generate:async()=>{
+     stage='FRESH_REGISTRY_MAIN';await x.fresh();log({stage,result:'PASS'});
+     stage='CODEX_PREFLIGHT_ONLY';guard(await preflight()===true,'CODEX_PREFLIGHT_FAILED');log({stage,result:'PASS'});throw stop;
+    }});
+    throw Error('W3_DIAGNOSTIC_UNEXPECTED_RETURN');
+   }catch(e){if(e!==stop)throw e}
+   return {status:'PASS',stage:'BEFORE_INFERENCE',aiCalls:'NOT_STARTED',productionWrites:false};
+  }catch(e){
+   const safe=(v)=>typeof v==='string'&&/^[A-Za-z0-9_]{1,80}$/.test(v)?v:null;
+   log({stage,result:'HOLD',errorType:safe(e?.name),errorCode:safe(e?.code),causeCode:safe(e?.cause?.code),messageCode:/^[A-Z_]{1,100}$/.test(e?.message??'')?e.message:null});
+   throw Error('W3_DIAGNOSTIC_HOLD');
+  }finally{if(fd!==undefined){closeSync(fd);unlinkSync(lock);sync(d)}}
+ }
  async function run({retryW1InputChanged=false,resumeCheckpoint=false}={}){
   guard(await assertZeroCost()===true,'ZERO_COST_NOT_VERIFIED');
   let fd;try{fd=openSync(lock,'wx',0o600)}catch(e){if(e.code==='EEXIST')throw Error('EXECUTION_LOCKED_REVIEW_REQUIRED');throw e}
@@ -190,5 +227,5 @@ export function createWalletContinuation({stateRoot,readRegistry,readTargetCommi
   const artifacts=['W1','W2','W3','W4'].filter(b=>existsSync(path(b+'-continuation-M2')));
   return {status:s?.status??'not-started',reason:s?.reason??null,batch:s?.operation?.batchId??null,receipts:s?.receipts?.map(r=>r.batchId)??[],artifacts,locked:existsSync(lock)};
  }
- return {preview,run,assemble,inspect,reconcileCheckpoint,get:()=>read(statePath)}
+ return {preview,run,assemble,inspect,reconcileCheckpoint,diagnoseW3,get:()=>read(statePath)}
 }
