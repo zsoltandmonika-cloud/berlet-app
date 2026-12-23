@@ -6,6 +6,8 @@ import {verifyProjectRegistryRow} from './project-dispatcher.mjs';
 const endpoint='https://vhsrupphzcjkdrusonzh.supabase.co/functions/v1/sho-mc-registry-reader-v1';
 const sha40=/^[a-f0-9]{40}$/;
 const pathOk=p=>typeof p==='string'&&p.length<=240&&/^sh9\/[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)*$/.test(p)&&p.split('/').every(s=>s!=='.'&&s!=='..');
+// Existing Smart Travel CSS links outside sh9 are dependency-hash only.
+const externalDependencyHashes=new Set(['healthhub/guardian/family-favorite-route-v1.css','healthhub/guardian/guardian-nearby-departures-v975.css']);
 export function registryMessage(id,at,nonce){return ['SHO-MC-REGISTRY-READ-V1',id,String(at),nonce].join('\n')}
 export function loadMachineKey(path){
  const st=lstatSync(path);
@@ -38,8 +40,8 @@ export function createRegistryReader({key,fetcher=globalThis.fetch,now=Date.now,
 }
 export function createPublicRepositoryReader({fetcher=globalThis.fetch}={}){
  async function request(url){return fetcher(url,{headers:{accept:'application/json, text/plain;q=0.9'},redirect:'error',cache:'no-store',signal:AbortSignal.timeout(15000)})}
- async function sourceResponse(ref,path){
-  if(!sha40.test(ref)||!pathOk(path))throw Error('PROJECT_SOURCE_PATH_INVALID');
+ async function sourceResponse(ref,path,dependencyOnly=false){
+  if(!sha40.test(ref)||(!pathOk(path)&&!(dependencyOnly&&externalDependencyHashes.has(path))))throw Error('PROJECT_SOURCE_PATH_INVALID');
   return request('https://raw.githubusercontent.com/zsoltandmonika-cloud/berlet-app/'+ref+'/'+path.split('/').map(encodeURIComponent).join('/'));
  }
  return {
@@ -63,7 +65,7 @@ export function createPublicRepositoryReader({fetcher=globalThis.fetch}={}){
   },
   // Hash bytes, not decoded text, so binary assets are verified exactly.
   async readDependencyHash(ref,path){
-   const r=await sourceResponse(ref,path);
+   const r=await sourceResponse(ref,path,true);
    if(r.status===404)return null;
    return createHash('sha256').update(await boundedBytes(r,4000000)).digest('hex');
   }
