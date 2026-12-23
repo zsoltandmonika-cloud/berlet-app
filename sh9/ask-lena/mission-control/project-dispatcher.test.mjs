@@ -589,7 +589,23 @@ test('Wallet continuation reconciles a new main without overwriting W5 or replay
   const p=await run.preview();assert.equal(p.w5Qa,'PASS');assert.deepEqual(p.missingRegressionTests,[missing]);assert.deepEqual(p.remaining.map(x=>x.id),['W1','W2','W3','W4']);assert.equal(calls,0);
   await assert.rejects(run.run(),/ZERO_COST_NOT_VERIFIED/);
   allow=true;
-  const result=await run.run();assert.equal(result.status,'candidate-ready');assert.equal(result.receipts.length,4);assert.equal(calls,4);assert.equal(result.releaseAuthorized,false);assert.deepEqual(result.missingRegressionTests,[missing]);
+  // Simulate the old runner's pre-save failure, with the exact original scope.
+ const batches=r.chunks.filter(c=>c.id!=='W5').map(({id,paths})=>({id,paths}));
+ const execDigest=sha256(JSON.stringify({parent:r.plan.executionDigest,prior:r.priorExecutionDigest,w5:sha256(JSON.stringify(scoped)),batches}));
+ const oldState={version:1,requestId:'MC-003',status:'blocked',reason:'CONTINUATION_INPUT_CHANGED',milestone:'M2',registryDigest:plan.registryDigest,priorBase:r.priorBase,baseCommit:next,priorExecutionDigest:r.priorExecutionDigest,executionDigest:execDigest,w5ScopedSha256:sha256(JSON.stringify(scoped)),w5QaReportSha256:sha256(JSON.stringify(report)),missingRegressionTests:[missing],receipts:[],operation:{batchId:'W1',scopeDigest:createBatchScope({...r.plan,batches,executionDigest:execDigest},batches[0],'M2').approvedDigest,startedAt:1},productionWrites:false,releaseAuthorized:false};
+ const stateFile='MC-003-W1-W4-continuation.json',archiveFile='MC-003-W1-W4-input-changed-attempt-1.json';
+ put(ed,stateFile,oldState);
+ await assert.rejects(run.run(),/CONTINUATION_RECONCILIATION_REQUIRED/);
+ put(ed,stateFile,{...oldState,executionDigest:'0'.repeat(64)});
+ await assert.rejects(run.run({retryW1InputChanged:true}),/CONTINUATION_W1_RETRY_SCOPE_CHANGED/);
+ put(ed,stateFile,oldState);
+ put(ed,'MC-003-W1-continuation-M2.json',{fixture:true});
+ await assert.rejects(run.run({retryW1InputChanged:true}),/CONTINUATION_ARTIFACT_EXISTS/);
+ rmSync(join(ed,'MC-003-W1-continuation-M2.json'));
+ assert.equal(calls,0);
+ const result=await run.run({retryW1InputChanged:true});assert.equal(result.attempt,2);assert.deepEqual(JSON.parse(JSON.parse(readFileSync(join(ed,archiveFile),'utf8')).payload),oldState);
+ await assert.rejects(run.run({retryW1InputChanged:true}),/CONTINUATION_W1_RETRY_NOT_AUTHORIZED/);
+ assert.equal(result.status,'candidate-ready');assert.equal(result.receipts.length,4);assert.equal(calls,4);assert.equal(result.releaseAuthorized,false);assert.deepEqual(result.missingRegressionTests,[missing]);
   assert.deepEqual(await run.run(),result);assert.equal(calls,4);
   const agg=await run.assemble();assert.equal(agg.files.length,8);assert.equal(agg.baseCommit,next);assert.equal(head,advanced);assert.equal(agg.releaseAuthorized,false);assert.equal(agg.offlineQa,'NOT_RUN');assert.deepEqual(agg.missingRegressionTests,[missing]);assert.deepEqual(agg.releaseBlockers,['MISSING_APPROVED_REGRESSION_TEST']);assert.ok(agg.files.find(f=>f.path===theme).content.includes(supplement));assert.ok(agg.files.find(f=>f.path===theme).content.includes('display:flex'));assert.deepEqual(await run.assemble(),agg);assert.equal(calls,4);
   assert.equal(readFileSync(join(pd,'MC-003.json'),'utf8'),prior);assert.equal(readFileSync(join(ed,'MC-003-W5-theme-scoped.json'),'utf8'),priorW5);
