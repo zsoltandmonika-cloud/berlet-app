@@ -76,7 +76,7 @@ export function composeAutonomousRuntime({stateRoot,readRegistry,readTargetCommi
  inspectMilestone:async(id,phase,v)=>{guard(ready(id),'LIVE_MILESTONE_ADAPTERS_REQUIRED');return handler(id,phase).inspect(id,phase,v)},
  executeMilestone:async(id,phase,v)=>{guard(ready(id),'LIVE_MILESTONE_ADAPTERS_REQUIRED');return handler(id,phase).execute(id,phase,v)},now});
  const scheduler=createProjectScheduler({directory:join(stateRoot,'sho-mc-autonomous-scheduler'),controller,log});
- return {check,reconcileBaseline,cycle:()=>scheduler.cycle(),arm:id=>controller.arm(id),pause:(id,revision)=>controller.pause(id,revision),resume:(id,revision)=>controller.resume(id,revision),status:()=>ids.map(id=>({requestId:id,state:controller.get(id)?.status??'not-armed',adaptersReady:ready(id)}))};
+ return {check,reconcileBaseline,cycle:()=>scheduler.cycle(),arm:id=>controller.arm(id),pause:(id,revision)=>controller.pause(id,revision),resume:(id,revision)=>controller.resume(id,revision),status:()=>ids.map(id=>{const v=controller.get(id);return {requestId:id,state:v?.status??'not-armed',revision:v?.revision??null,completedMilestones:v?.receipts.length??0,operationActive:!!v?.operation,adaptersReady:ready(id)}})};
 }
 export function createOracleAutonomousRuntime({home=homedir(),log}={}){
  const stateRoot=join(home,'.local/state'),key=loadMachineKey(join(home,'.config/sho-mc-project-reader/identity.pem'));
