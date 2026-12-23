@@ -1,7 +1,7 @@
 // Integrated SHO PWA owner controller. Same existing DOM and native route.
 import {applyLanguage} from './i18n.mjs';
 import {readRuntime} from './personal-runtime-link.mjs?v=20261221-5';
-import {createPwaTransport} from './pwa-runtime-transport.mjs?v=20261223-project-status-1';
+import {createPwaTransport} from './pwa-runtime-transport.mjs?v=20261223-project-status-2';
 const runtime=readRuntime(localStorage),transport=createPwaTransport({runtime});
 const reconnectKey='sho-mc-auto-reconnect-v1';
 let auto=false,nextAttempt=0,failures=0,departing=false;
@@ -34,13 +34,14 @@ function renderProjectStatus(){
  projectStatusTitle.textContent=tr('Oracle · projektvégrehajtás','Oracle · project execution');
  projectStatusNote.textContent=!authenticated||!connected?tr('Privát kapcsolat szükséges.','Private connection required.'):projectError?tr('Projektállapot nem elérhető.','Project status unavailable.'):!projectSnapshot?tr('Állapot beolvasása…','Reading status…'):tr('Valós Oracle állapot · ','Actual Oracle state · ')+new Date(projectSnapshot.observedAt).toLocaleTimeString(lang==='en'?'en-US':'hu-HU');
  projectStatusList.replaceChildren();if(!authenticated||!connected||!projectSnapshot||projectError)return;
- for(const x of projectSnapshot.projects){const r=el('article',undefined,'card fields');r.append(el('strong',x.requestId+' · '+(x.requestId==='MC-003'?'Digital Wallet':'Smart Travel')),el('p',tr('Terv: ','Plan: ')+x.plan+' · '+x.files+' '+tr('fájl','files')),el('small',tr('Korábbi végrehajtás: ','Legacy execution: ')+x.execution+(x.reason?' · '+x.reason:'')));if(x.pilot)r.append(el('p','W5 · '+x.pilot.status+' · Offline QA: '+x.pilot.offlineQa));r.append(el('small',tr('Élesítés: blokkolva','Release: blocked')));projectStatusList.append(r)}
+ for(const x of projectSnapshot.projects){const r=el('article',undefined,'card fields');r.append(el('strong',x.requestId+' · '+(x.requestId==='MC-003'?'Digital Wallet':'Smart Travel')),el('p',tr('Terv: ','Plan: ')+x.plan+' · '+x.files+' '+tr('fájl','files')),el('small',tr('Korábbi végrehajtás: ','Legacy execution: ')+x.execution+(x.reason?' · '+x.reason:'')));if(x.progress){const p=x.progress;r.append(el('p',tr('Aktuális fázis: ','Current phase: ')+p.phase),el('p',tr('Kódcsomagok: ','Code batches: ')+p.generatedBatches+'/'+p.totalBatches),el('p','M2 · Offline QA: '+p.m2OfflineQa),el('p','M3 · Hero QA: '+p.m3OfflineQa),el('small','M4 · '+p.m4));if(p.reason)r.append(el('small',p.reason));if(p.releaseBlockers.length)r.append(el('small',tr('Blokkoló: ','Blocker: ')+p.releaseBlockers.join(', ')));for(const event of p.events)r.append(el('small',event));}else if(x.pilot)r.append(el('p','W5 · '+x.pilot.status+' · Offline QA: '+x.pilot.offlineQa));r.append(el('small',tr('Élesítés: blokkolva','Release: blocked')));projectStatusList.append(r)}
 }
 async function refreshProjectStatus(){
  if(!authenticated||!connected||projectLoading||Date.now()<projectNext)return;
  projectLoading=true;const epoch=projectEpoch;
  try{const x=await transport.request('/api/projects');if(epoch!==projectEpoch||!authenticated||!connected)return;
   if(x?.version!==1||x.productionWrites!==false||x.releaseAuthorized!==false||!Number.isSafeInteger(x.observedAt)||!Array.isArray(x.projects)||x.projects.length!==2||new Set(x.projects.map(p=>p.requestId)).size!==2||x.projects.some(p=>!['MC-002','MC-003'].includes(p.requestId)||p.releaseAuthorized!==false||p.productionWrites!==false||p.release!=='BLOCKED'||!Number.isSafeInteger(p.files)))throw Error('PROJECT_STATUS_PROTOCOL_INVALID');
+  for(const p of x.projects){const q=p.progress;if(q!=null&&(!['M1','M2','M3','M4'].includes(q.phase)||!Number.isInteger(q.generatedBatches)||q.generatedBatches<0||q.generatedBatches>5||q.totalBatches!==5||!['NOT_RUN','PASS','HOLD'].includes(q.m2OfflineQa)||!['NOT_RUN','PASS','HOLD'].includes(q.m3OfflineQa)||q.m4!=='NOT_VERIFIED'||!Array.isArray(q.events)||!Array.isArray(q.releaseBlockers)||[...q.events,...q.releaseBlockers].some(s=>typeof s!=='string'||!/^[A-Z_0-9]{1,100}$/.test(s))))throw Error('PROJECT_PROGRESS_PROTOCOL_INVALID')}
   projectSnapshot=x;projectError=null;
  }catch(e){if(epoch===projectEpoch){projectSnapshot=null;projectError=e.message;if(e.status===401||e.status===403){authenticated=false;connected=false;if(e.status===403)remember(false);showLogin()}}}
  finally{projectLoading=false;projectNext=Date.now()+10000;renderProjectStatus()}
