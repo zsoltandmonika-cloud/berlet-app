@@ -408,3 +408,33 @@ test('Wallet offline browser QA parses and binds actual private artifacts withou
  const source=readFileSync(p,'utf8');
  for(const marker of ['QA_ARTIFACT_INTEGRITY_FAILED','QA_SOURCE_HASH_MISMATCH','QA_TOKEN_MANIFEST_MISMATCH','serviceWorkers:\'block\'','routeWebSocket','u.origin!==origin','req.method()!==\'GET\'','originalVisualParity','profileSwitch','RELEASE=NOT_AUTHORIZED'])assert.ok(source.includes(marker));
 });
+
+test('Wallet theme scoping preserves original bytes and isolates the candidate in Quiet Luxury',async()=>{
+ const {buildScopedWallet}=await import('./project-wallet-theme-scope.cjs');
+ const {createWalletTokenSupplement}=await import('./project-wallet-token-plan.mjs');
+ const {execFileSync}=await import('node:child_process');
+ const {fileURLToPath}=await import('node:url');
+ execFileSync(process.execPath,['--check',fileURLToPath(new URL('./project-wallet-browser-qa-v2.cjs',import.meta.url))]);
+ const theme='sh9/wallet/smart-valet-sho-theme-v2.css';
+ const paths=['sh9/wallet/smart-valet-smart-access-v13.css','sh9/wallet/smart-valet-budapestgo-v21.css','sh9/wallet/smart-valet-cloud-status-v22.css'];
+ const before='.fixture{color:#fff}@media(max-width:500px){.fixture{padding:1px}}';
+ const after='.fixture{color:var(--ql-text)}';
+ const files=paths.map(path=>({path,originalSha256:sha256(before),sha256:sha256(after),content:after}));
+ const artifact={baseCommit:target,files,manifestSha256:sha256(JSON.stringify(files.map(({content,...f})=>f)))};
+ const plan={requestId:'MC-003',targetBaseCommit:target,executionDigest:'b'.repeat(64),registryDigest:'a'.repeat(64),editablePaths:[theme,...paths],fileHashes:Object.fromEntries([theme,...paths].map(p=>[p,sha256(before)]))};
+ const keys=['--ql-bg','--ql-surface','--ql-primary','--ql-highlight','--ql-edge','--ql-glow','--ql-text','--ql-muted','--ql-glass','--ql-shadow','--sho-bar-metal'];
+ const manifest={schemaVersion:1,reference:{mainPageRevision:23,commit:'55cad662383802714170cadb969182b67c0d3fce'},profiles:{z:{tokens:Object.fromEntries(keys.map(k=>[k,'#15181c']))},m:{tokens:Object.fromEntries(keys.map(k=>[k,'#40232D']))}}};
+ const supp=createWalletTokenSupplement({plan,artifact,manifest,originalTheme:before,readOriginal:()=>before});
+ const snapshot=JSON.stringify([artifact,supp]);
+ const scoped=buildScopedWallet({plan,w5:artifact,supp,readOriginal:()=>before});
+ assert.equal(scoped.files.length,4);assert.equal(scoped.releaseAuthorized,false);assert.equal(scoped.productionWrites,false);
+ assert.equal(JSON.stringify([artifact,supp]),snapshot);
+ assert.ok(scoped.files[0].content.includes('@scope (:root:not([data-sho-quiet-luxury="on"]))'));
+ assert.ok(scoped.files[0].content.includes('@scope (:root[data-sho-quiet-luxury="on"])'));
+ assert.ok(scoped.files[0].content.includes(before));
+ assert.ok(scoped.files[0].content.includes(after));
+ assert.ok(scoped.files[3].content.includes(':root[data-sho-quiet-luxury="on"][data-sh9-golden-profile="m"]'));
+ assert.throws(()=>buildScopedWallet({plan,w5:artifact,supp,readOriginal:()=> 'drift'}),/SCOPED_SOURCE_HASH_MISMATCH/);
+ const unsafe='@import "https://example.invalid/x.css";',bad={...artifact,files:files.map(f=>({...f,content:unsafe,sha256:sha256(unsafe)}))};
+ assert.throws(()=>buildScopedWallet({plan,w5:bad,supp,readOriginal:()=>before}),/SCOPED_CSS_AT_RULE_NOT_SUPPORTED/);
+});
