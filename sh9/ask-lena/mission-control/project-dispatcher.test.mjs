@@ -864,3 +864,58 @@ test('Oracle autonomy preflight binds live registry and immutable evidence witho
   revision=1;await assert.rejects(r.check(id),/ORCHESTRATION_INPUT_CHANGED/);assert.deepEqual(readFileSync(path),initial);
  }finally{rmSync(root,{recursive:true,force:true})}
 });
+
+
+test('integrated autonomous runtime uses actual M2 executor, preserves historical plan, waits for independent QA and never regenerates',async()=>{
+ const {composeAutonomousRuntime}=await import('./project-autonomous-runtime.mjs');
+ const {mkdtempSync,mkdirSync,writeFileSync,rmSync,readFileSync}=await import('node:fs');const {tmpdir}=await import('node:os');const {join}=await import('node:path');
+ const root=mkdtempSync(join(tmpdir(),'sho-autonomy-m2-')),pd=join(root,'sho-mc-project-plans');mkdirSync(pd,{mode:0o700});
+ const id='MC-002',row={...rowFor(id),revision:0},head='f'.repeat(40),source=reader(row);
+ const readSource=async(ref,p)=>p===row.scope.references.goldenStandard?JSON.stringify({reference:{commit:row.scope.references.goldenStandardReferenceCommit,mainPageRevision:23}}):[row.scope.references.screenGroup,row.scope.references.unifiedDock,row.scope.references.travelReadme].includes(p)?'fixture design reference':source(ref,p);
+ const plan=await resolveProjectRecipe({row,targetCommit:target,readSource});
+ const record={version:1,requestId:id,status:'plan-verified',registryRevision:0,registryDigest:row.scope_sha256,targetCommit:target,executionStarted:false,productionWrites:false,plan};
+ const payload=JSON.stringify(record),path=join(pd,id+'.json');writeFileSync(path,JSON.stringify({version:1,payload,digest:sha256(payload)}),{mode:0o600});const initial=readFileSync(path);
+ let calls=0,qaReady=false,wrongCandidate=false;
+ const adapters={stateRoot:root,readRegistry:async()=>row,readTargetCommit:async()=>head,readSource,readDependencyHash:async(ref,p)=>{const s=await readSource(ref,p);return s===null?null:sha256(s)},readStatus:()=>({})};
+ const fixtureHandler={inspect:async(requestId,phase,v)=>({requestId,phase,registryDigest:v.registryDigest,executionDigest:v.executionDigest,baseCommit:v.baseCommit,status:'PASS',evidenceSha256:sha256('fixture '+phase),productionWrites:false,releaseAuthorized:false}),execute:async()=>{throw Error('UNEXPECTED_FIXTURE_EXECUTION')}};
+ const execution={readFunding:async()=>({verified:true,planOnly:true,extraSpendHuf:0}),generateSource:async prompt=>{
+  calls++;const sources=JSON.parse(prompt.split('\nPinned sources: ')[1].split('\nPinned design references: ')[0]);
+  const f=sources.find(x=>x.path.endsWith('/base.css'));assert.ok(f);
+  return JSON.stringify({version:1,changes:[{path:f.path,operation:'replace',old:'.base{display:block}',new:'.base{display:grid}'}]});
+ },readIndependentM2Qa:async binding=>qaReady?{...binding,candidateSha256:wrongCandidate?'e'.repeat(64):binding.candidateSha256,independent:true,status:'PASS',evidenceSha256:sha256('independent fixture')} : null,
+ milestones:{[id]:Object.fromEntries(['M1','M3','M4','M5','M6'].map(phase=>[phase,fixtureHandler]))}};
+ try{
+  const blocked=composeAutonomousRuntime(adapters);await blocked.reconcileBaseline(id);await assert.rejects(blocked.arm(id),/LIVE_MILESTONE_ADAPTERS_REQUIRED/);
+  const r=composeAutonomousRuntime({...adapters,execution});assert.equal(r.status().find(x=>x.requestId===id).adaptersReady,true);assert.equal(r.status().find(x=>x.requestId==='MC-003').adaptersReady,false);
+  assert.equal((await r.cycle()).status,'IDLE');assert.equal(calls,0);
+  let v=await r.arm(id);assert.equal(v.status,'queued');
+  assert.equal((await r.cycle()).completedMilestones,1);
+  let tick=await r.cycle();assert.equal(tick.projectStatus,'awaiting-qa');assert.equal(tick.completedMilestones,1);assert.equal(calls,plan.batches.length);
+  const statePath=join(root,'sho-mc-autonomous-controller',id+'.json');
+  const get=()=>JSON.parse(JSON.parse(readFileSync(statePath,'utf8')).payload);
+  assert.ok(get().pendingQa.candidateSha256);const revision=get().revision;
+  const restarted=composeAutonomousRuntime({...adapters,execution});
+  tick=await restarted.cycle();assert.equal(tick.projectStatus,'awaiting-qa');assert.equal(get().revision,revision);assert.equal(calls,plan.batches.length);
+  v=await restarted.pause(id,revision);assert.equal(v.status,'paused');assert.equal((await restarted.cycle()).status,'IDLE');
+  await restarted.resume(id,v.revision);qaReady=true;
+  tick=await restarted.cycle();assert.equal(tick.completedMilestones,2);assert.equal(tick.projectStatus,'queued');assert.equal(get().pendingQa,null);
+  assert.equal(calls,plan.batches.length);assert.deepEqual(readFileSync(path),initial);
+  assert.equal(get().releaseAuthorized,false);assert.equal(get().productionWrites,false);
+ }finally{rmSync(root,{recursive:true,force:true})}
+});
+test('controller blocks on missing or altered candidate after independent QA waiting; never reruns generator',async()=>{
+ const {createAutonomousController}=await import('./project-autonomous-controller.mjs');
+ const {mkdtempSync,rmSync}=await import('node:fs');const {tmpdir}=await import('node:os');const {join}=await import('node:path');
+ const root=mkdtempSync(join(tmpdir(),'sho-pending-qa-')),id='MC-002',binding={requestId:id,phase:'M1',registryDigest:'a'.repeat(64),executionDigest:'b'.repeat(64),baseCommit:'c'.repeat(40),productionWrites:false,releaseAuthorized:false};
+ let calls=0,mode='initial';
+ const options={readApproval:async()=>({...binding,approved:true,autoContinue:true,budgetHuf:0}),readFunding:async()=>({verified:true,planOnly:true,extraSpendHuf:0}),executeMilestone:async()=>{calls++;mode='pending'},inspectMilestone:async()=>mode==='initial'||mode==='missing'?{status:'NOT_STARTED'}:mode==='changed'?{...binding,status:'PASS',evidenceSha256:'d'.repeat(64),candidateSha256:'f'.repeat(64)}:{...binding,status:'PENDING_QA',candidateSha256:'e'.repeat(64)}};
+ try{
+  for(const next of ['missing','changed']){
+   mode='initial';const c=createAutonomousController({...options,directory:join(root,next)});await c.arm(id);
+   assert.equal((await c.tick(id)).status,'awaiting-qa');mode=next;
+   assert.equal((await c.tick(id)).reason,'PENDING_CANDIDATE_EVIDENCE_CHANGED');
+   assert.equal((await c.tick(id)).status,'blocked');
+  }
+  assert.equal(calls,2);
+ }finally{rmSync(root,{recursive:true,force:true})}
+});
