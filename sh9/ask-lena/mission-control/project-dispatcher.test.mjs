@@ -732,3 +732,45 @@ test('Wallet parity repair preserves declaration bytes, specificity and prior Qu
  assert.equal(repair.releaseAuthorized,false);assert.equal(repair.offlineQa,'NOT_RUN');
  assert.throws(()=>buildParityRepair({aggregate,readOriginal:()=>'.different{}'}),/PARITY_SOURCE_HASH_MISMATCH/);
 });
+
+
+test('mobile progress verifies M2 and M3 exact evidence, rejects corrupted asset and missing QA',async()=>{
+ const {readWalletProgress}=await import('./project-control-status.mjs');
+ const {mkdtempSync,writeFileSync,rmSync}=await import('node:fs');
+ const {tmpdir}=await import('node:os');const {join}=await import('node:path');
+ const executions=mkdtempSync(join(tmpdir(),'sho-progress-'));
+ const h=x=>sha256(JSON.stringify(x));
+ const files=Array.from({length:10},(_,i)=>({path:'sh9/wallet/test'+i+'.css',originalSha256:sha256('a{}'),content:'a{color:red}',sha256:sha256('a{color:red}')}));
+ const p={registryDigest:'a'.repeat(64),editablePaths:files.map(f=>f.path),fileHashes:Object.fromEntries(files.map(f=>[f.path,f.originalSha256]))};
+ const scoped={fixture:true},binding={requestId:'MC-003',registryDigest:p.registryDigest,executionDigest:'b'.repeat(64),baseCommit:target,releaseAuthorized:false,productionWrites:false};
+ const s={...binding,status:'candidate-ready',operation:null,receipts:Array.from({length:4},(_,i)=>({batchId:'W'+(i+1)})),w5ScopedSha256:h(scoped)};
+ const manifest=x=>x.map(({content,...f})=>f);
+ const a={...binding,kind:'M2-aggregate',status:'candidate-ready',continuationSha256:h(s),w5ScopedSha256:s.w5ScopedSha256,files,manifestSha256:h(manifest(files)),missingRegressionTests:['fixture']};
+ const m2={...a,kind:'M2-aggregate-parity-repair',parentAggregateSha256:h(a),parentManifestSha256:a.manifestSha256};
+ function report(x,kind){
+  const cases=[];for(const [width,height] of [[412,915],[768,1024],[1280,800]])for(const profile of ['m','z'])for(const mode of ['original','quietLuxury']){
+   const keys=['allFiles','allStylesheetsParsed','noPageErrors','profileControl','noOverflow','correctTheme','baselineRepeatability',...(mode==='original'?['originalVisualParity','originalPageStyleParity']:['allTokens','palette','profileSwitch','liveThemeRollback','originalPageRollbackParity']),...(kind==='M3-hero-browser-qa'?(mode==='original'?['originalNoHeroRequest']:['heroAsset','heroProfileSwitch','heroRollback','m2PaletteAndStylesPreserved','m2DomAndGeometryPreserved']):(mode==='quietLuxury'?['priorQuietRepeatability','quietLuxuryPreserved']:[]))];
+   cases.push({width,height,profile,mode,pageErrors:0,checks:Object.fromEntries(keys.map(k=>[k,true]))});
+  }
+  return {...binding,kind,continuationSha256:a.continuationSha256,manifestSha256:x.manifestSha256,aggregateSha256:h(x),parentAggregateSha256:h(a),cases,failures:0,offlineOnly:true};
+ }
+ const r2=report(m2,'M2-aggregate-parity-repair-browser-qa');
+ const bytes='fixture image bytes for private status integrity test';
+ const asset={path:'sh9/wallet/smart-valet-hero-gs-v1.png',originalSha256:null,sha256:sha256(bytes),width:1920,height:1080,bytes:Buffer.byteLength(bytes)};
+ const m3={...m2,kind:'M3-hero-candidate',parentM2Sha256:h(m2),m2QaReportSha256:h(r2),asset,manifestSha256:h([...manifest(files),asset])};
+ const r3={...report(m3,'M3-hero-browser-qa'),parentM2Sha256:h(m2),m2QaReportSha256:h(r2),asset};
+ const put=(name,x)=>{const payload=JSON.stringify(x);writeFileSync(join(executions,name),JSON.stringify({payload,sha256:sha256(payload)}),{mode:0o600})};
+ const get=()=>readWalletProgress({executions,p,scoped,w5Qa:'PASS'});
+ try{
+  put('MC-003-W1-W4-continuation.json',s);put('MC-003-M2-aggregate.json',a);put('MC-003-M2-aggregate-parity-repair.json',m2);
+  assert.equal(get().m2OfflineQa,'HOLD');
+  put('MC-003-M2-aggregate-parity-repair-browser-qa-1798012345678.json',r2);
+  assert.equal(get().m2OfflineQa,'PASS');
+  put('MC-003-M3-hero-candidate.json',m3);writeFileSync(join(executions,'MC-003-M3-hero-gs-v1.png'),bytes,{mode:0o600});
+  assert.equal(get().m3OfflineQa,'HOLD');
+  put('MC-003-M3-hero-browser-qa-1798012345679.json',r3);
+  const x=get();assert.equal(x.phase,'M4');assert.equal(x.generatedBatches,5);assert.equal(x.m3OfflineQa,'PASS');assert.equal(x.m4,'NOT_VERIFIED');assert.ok(x.releaseBlockers.includes('MISSING_APPROVED_REGRESSION_TEST'));assert.ok(!JSON.stringify(x).includes(files[0].content));
+  put('MC-003-M3-hero-browser-qa-1798012345679.json',{...r3,failures:1});assert.equal(get().m3OfflineQa,'HOLD');
+  writeFileSync(join(executions,'MC-003-M3-hero-gs-v1.png'),'corrupt');assert.throws(get,/INVALID_WALLET_M3_ASSET/);
+ }finally{rmSync(executions,{recursive:true,force:true})}
+});
