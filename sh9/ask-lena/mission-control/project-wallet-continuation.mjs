@@ -7,6 +7,7 @@ import {verifyProjectRegistryRow,resolveProjectRecipe,createBatchScope,sha256} f
 import {planWalletChunks} from './project-wallet-chunk-plan.mjs';
 import {verifyW5BrowserEvidence} from './project-control-status.mjs';
 import {generateProjectCandidate} from './project-workspace.mjs';
+import {buildWalletAggregate} from './project-wallet-aggregate.mjs';
 const id='MC-003',guard=(ok,code)=>{if(!ok)throw Error(code)},same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 function safeDir(d){mkdirSync(d,{recursive:true,mode:0o700});const s=lstatSync(d);guard(s.isDirectory()&&!s.isSymbolicLink()&&s.uid===process.getuid()&&(s.mode&0o077)===0,'PRIVATE_DIRECTORY_REQUIRED')}
 function read(p,key='sha256'){
@@ -75,7 +76,7 @@ export function createWalletContinuation({stateRoot,readRegistry,readTargetCommi
      state.operation={batchId:batch.id,scopeDigest:approvedDigest,startedAt:now()};state.updatedAt=now();put(d,statePath,state);
      const candidate=await generateProjectCandidate({scope,approvedDigest,readOriginal:async(ref,p)=>{const s=await readSource(ref,p);guard(typeof s==='string'&&sha256(s)===plan.fileHashes[p],'CONTINUATION_SOURCE_DRIFT');return s},generate:async prompt=>{
       await x.fresh();guard(await assertZeroCost()===true,'ZERO_COST_NOT_VERIFIED');
-      return generate(prompt+'\nPinned design references: '+referenceText+'\nPreserve the Original theme exactly. Quiet Luxury changes must be theme-gated. Do not edit JS, inline script, event handlers, navigation targets or live data flows. W5 is already verified; the separate V23 token supplement will be integrated with W2 by a deterministic later stage.');
+      return generate(prompt+'\nPinned design references: '+referenceText+'\nPreserve the Original theme exactly. Quiet Luxury changes must be theme-gated. Do not edit HTML in M2; the index is read-only context for this pass. Do not edit JS, inline script, event handlers, navigation targets or live data flows. W5 is already verified; the separate V23 token supplement will be integrated with W2 by a deterministic later stage.');
      }});
      await x.fresh();guard(!existsSync(path(batch.id+'-continuation-M2')),'CONTINUATION_ARTIFACT_EXISTS');
      put(d,path(batch.id+'-continuation-M2'),candidate);
@@ -86,5 +87,20 @@ export function createWalletContinuation({stateRoot,readRegistry,readTargetCommi
    }catch(e){state.status='blocked';state.reason=/^[A-Z_]{1,100}$/.test(e?.message??'')?e.message:'CONTINUATION_UNCERTAIN';state.updatedAt=now();put(d,statePath,state);throw e}
   }finally{closeSync(fd);unlinkSync(lock);sync(d)}
  }
- return {preview,run,get:()=>read(statePath)}
+ async function assemble(){
+  let fd;try{fd=openSync(lock,'wx',0o600)}catch(e){if(e.code==='EEXIST')throw Error('EXECUTION_LOCKED_REVIEW_REQUIRED');throw e}
+  try{
+   const state=read(statePath);
+   guard(state?.status==='candidate-ready','CONTINUATION_NOT_READY');
+   const x=await inputs();
+   const artifacts=['W1','W2','W3','W4'].map(id=>read(path(id+'-continuation-M2')));
+   const aggregate=await buildWalletAggregate({reconciled:x.reconciled,scoped:x.scoped,report:x.report,state,artifacts,readSource});
+   await x.fresh();
+   const output=path('M2-aggregate'),prior=read(output);
+   if(prior)guard(same(prior,aggregate),'AGGREGATE_ALREADY_EXISTS_REVIEW');
+   else put(d,output,aggregate);
+   return aggregate;
+  }finally{closeSync(fd);unlinkSync(lock);sync(d)}
+ }
+ return {preview,run,assemble,get:()=>read(statePath)}
 }
