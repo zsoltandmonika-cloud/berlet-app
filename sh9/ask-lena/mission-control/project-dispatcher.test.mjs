@@ -834,3 +834,24 @@ test('scheduler is idle without explicit arming, serializes workers and never ov
   assert.equal(calls.length,1);
  }finally{rmSync(directory,{recursive:true,force:true})}
 });
+
+
+test('Oracle autonomy preflight binds live registry and immutable evidence without arming or inference',async()=>{
+ const {composeAutonomousRuntime}=await import('./project-autonomous-runtime.mjs');
+ const {mkdtempSync,mkdirSync,writeFileSync,rmSync,readFileSync}=await import('node:fs');const {tmpdir}=await import('node:os');const {join}=await import('node:path');
+ const root=mkdtempSync(join(tmpdir(),'sho-autonomy-oracle-')),pd=join(root,'sho-mc-project-plans');mkdirSync(pd,{mode:0o700});
+ const id='MC-003',row={...rowFor(id,scopeFor(id)),revision:0},next='f'.repeat(40);
+ const css='sh9/wallet/smart-valet-sho-theme-v2.css';
+ const readSource=async(ref,p)=>p===row.scope.heroImage.targetPath?null:p===row.scope.references.walletHome?'<link rel="stylesheet" href="./smart-valet-sho-theme-v2.css">':p===css?'a{}':'fixture';
+ const plan=await resolveProjectRecipe({row,targetCommit:target,readSource});
+ const record={version:1,requestId:id,status:'plan-verified',registryRevision:0,registryDigest:row.scope_sha256,targetCommit:target,executionStarted:false,productionWrites:false,plan};
+ const payload=JSON.stringify(record),path=join(pd,id+'.json');writeFileSync(path,JSON.stringify({version:1,payload,digest:sha256(payload)}),{mode:0o600});const initial=readFileSync(path);
+ let drift=false,revision=0;
+ const r=composeAutonomousRuntime({stateRoot:root,readRegistry:async()=>({...row,revision}),readTargetCommit:async()=>next,readSource,readDependencyHash:async(ref)=>drift&&ref===next?'changed':'unchanged',readStatus:()=>({progress:{m2OfflineQa:'PASS',m3OfflineQa:'PASS'}})});
+ try{
+  const a=await r.check(id);assert.equal(a.baseCommit,next);assert.equal(a.baseReconciliationRequired,true);assert.equal(a.offlineEvidence.m3,'PASS');assert.equal(a.releaseAuthorized,false);assert.equal(a.productionWrites,false);
+  assert.equal((await r.cycle()).status,'IDLE');assert.ok(r.status().every(x=>x.state==='not-armed'));assert.deepEqual(readFileSync(path),initial);
+  drift=true;await assert.rejects(r.check(id),/PROJECT_READONLY_DEPENDENCY_DRIFT/);drift=false;
+  revision=1;await assert.rejects(r.check(id),/ORCHESTRATION_INPUT_CHANGED/);assert.deepEqual(readFileSync(path),initial);
+ }finally{rmSync(root,{recursive:true,force:true})}
+});
