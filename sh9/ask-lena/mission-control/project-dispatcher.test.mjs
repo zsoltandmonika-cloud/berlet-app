@@ -169,6 +169,11 @@ test('Oracle machine reader signs only approved project IDs without Vault or ser
  assert.equal(await source.readTargetCommit(),target);
  assert.equal(await source.readSource(target,'sh9/wallet/index.html'),'body');
  await assert.rejects(source.readSource(target,'sh9/../credentials'),/PROJECT_SOURCE_PATH_INVALID/);
+ const binary=Buffer.from([0,255,128,1,13,10]),raw=createPublicRepositoryReader({fetcher:async(url)=>url.endsWith('missing.cjs')?new Response('',{status:404}):new Response(binary)});
+ assert.equal(await raw.readDependencyHash(target,'sh9/wallet/hero.avif'),sha256(binary));
+ assert.equal(await raw.readDependencyHash(target,'sh9/tests/missing.cjs'),null);
+ await assert.rejects(raw.readSource(target,'sh9/wallet/hero.avif'));
+ await assert.rejects(raw.readDependencyHash(target,'sh9/../credentials'),/PROJECT_SOURCE_PATH_INVALID/);
 });
 
 test('executor persists M2 candidate evidence, enforces spend gate, and never replays',async()=>{
@@ -533,20 +538,24 @@ test('Wallet continuation reconciles a new main without overwriting W5 or replay
  const {createWalletContinuation,reconcileWalletPlan}=await import('./project-wallet-continuation.mjs');
  const {mkdtempSync,mkdirSync,writeFileSync,readFileSync,rmSync}=await import('node:fs');
  const {tmpdir}=await import('node:os');const {join}=await import('node:path');
- const row={...rowFor('MC-003'),revision:0},next='f'.repeat(40);
+ const missing='sh9/tests/sho-smart-valet-identity-v11.test.cjs',scope=scopeFor('MC-003');
+ scope.references.walletRegressionTests.push(missing);
+ const row={...rowFor('MC-003',scope),revision:0},next='f'.repeat(40);
  const names=['smart-valet-optical-v16.css','smart-valet-v1.css','smart-valet-sho-theme-v2.css','smart-valet-identity-v11.css','smart-valet-private-v7.css','smart-valet-extra-v15.css','smart-valet-bkk-fullscreen-v17.css','smart-valet-smart-access-v13.css','smart-valet-budapestgo-v21.css','smart-valet-cloud-status-v22.css'];
  const css='.fixture{display:block}',html=names.map(n=>'<link rel="stylesheet" href="./'+n+'">').join('');
  const readSource=async(ref,p)=>{
   if(p===row.scope.references.goldenStandard)return JSON.stringify({reference:{commit:row.scope.references.goldenStandardReferenceCommit,mainPageRevision:23}});
   if(p==='sh9/wallet/index.html')return html;
   if(names.some(n=>p==='sh9/wallet/'+n))return css;
-  if(p===row.scope.heroImage.targetPath)return null;
+  if(p===row.scope.heroImage.targetPath||p===missing)return null;
   if(p.startsWith('sh9/'))return 'fixture reference';
   return null;
  };
  const plan=await resolveProjectRecipe({row,targetCommit:target,readSource});
  const record={status:'plan-verified',requestId:'MC-003',registryRevision:0,registryDigest:row.scope_sha256,targetCommit:target,executionStarted:false,productionWrites:false,plan};
- const r=await reconcileWalletPlan({record,row,targetCommit:next,readSource});assert.equal(r.plan.targetBaseCommit,next);assert.notEqual(r.plan.executionDigest,plan.executionDigest);
+ const r=await reconcileWalletPlan({record,row,targetCommit:next,readSource});assert.equal(r.plan.targetBaseCommit,next);assert.notEqual(r.plan.executionDigest,plan.executionDigest);assert.deepEqual(r.missingRegressionTests,[missing]);
+ await assert.rejects(reconcileWalletPlan({record,row,targetCommit:next,readSource:async(ref,p)=>ref===next&&p===missing?'unexpected new file':readSource(ref,p)}),/WALLET_READONLY_DEPENDENCY_DRIFT/);
+ await assert.rejects(reconcileWalletPlan({record,row,targetCommit:next,readSource:async(ref,p)=>p===row.scope.references.screenGroup?null:readSource(ref,p)}),/WALLET_READONLY_DEPENDENCY_DRIFT/);
  await assert.rejects(reconcileWalletPlan({record,row,targetCommit:next,readSource:async(ref,p)=>ref===next&&p===row.scope.references.screenGroup?'drift':readSource(ref,p)}),/WALLET_READONLY_DEPENDENCY_DRIFT/);
  const root=mkdtempSync(join(tmpdir(),'sho-wallet-continuation-')),pd=join(root,'sho-mc-project-plans'),ed=join(root,'sho-mc-project-execution');
  mkdirSync(pd,{mode:0o700});mkdirSync(ed,{mode:0o700});
@@ -576,12 +585,12 @@ test('Wallet continuation reconciles a new main without overwriting W5 or replay
   return JSON.stringify({version:1,changes});
  }});
  try{
-  const p=await run.preview();assert.equal(p.w5Qa,'PASS');assert.deepEqual(p.remaining.map(x=>x.id),['W1','W2','W3','W4']);assert.equal(calls,0);
+  const p=await run.preview();assert.equal(p.w5Qa,'PASS');assert.deepEqual(p.missingRegressionTests,[missing]);assert.deepEqual(p.remaining.map(x=>x.id),['W1','W2','W3','W4']);assert.equal(calls,0);
   await assert.rejects(run.run(),/ZERO_COST_NOT_VERIFIED/);
   allow=true;
-  const result=await run.run();assert.equal(result.status,'candidate-ready');assert.equal(result.receipts.length,4);assert.equal(calls,4);assert.equal(result.releaseAuthorized,false);
+  const result=await run.run();assert.equal(result.status,'candidate-ready');assert.equal(result.receipts.length,4);assert.equal(calls,4);assert.equal(result.releaseAuthorized,false);assert.deepEqual(result.missingRegressionTests,[missing]);
   assert.deepEqual(await run.run(),result);assert.equal(calls,4);
-  const agg=await run.assemble();assert.equal(agg.files.length,8);assert.equal(agg.releaseAuthorized,false);assert.equal(agg.offlineQa,'NOT_RUN');assert.ok(agg.files.find(f=>f.path===theme).content.includes(supplement));assert.ok(agg.files.find(f=>f.path===theme).content.includes('display:flex'));assert.deepEqual(await run.assemble(),agg);assert.equal(calls,4);
+  const agg=await run.assemble();assert.equal(agg.files.length,8);assert.equal(agg.releaseAuthorized,false);assert.equal(agg.offlineQa,'NOT_RUN');assert.deepEqual(agg.missingRegressionTests,[missing]);assert.deepEqual(agg.releaseBlockers,['MISSING_APPROVED_REGRESSION_TEST']);assert.ok(agg.files.find(f=>f.path===theme).content.includes(supplement));assert.ok(agg.files.find(f=>f.path===theme).content.includes('display:flex'));assert.deepEqual(await run.assemble(),agg);assert.equal(calls,4);
   assert.equal(readFileSync(join(pd,'MC-003.json'),'utf8'),prior);assert.equal(readFileSync(join(ed,'MC-003-W5-theme-scoped.json'),'utf8'),priorW5);
  }finally{rmSync(root,{recursive:true,force:true})}
 });
