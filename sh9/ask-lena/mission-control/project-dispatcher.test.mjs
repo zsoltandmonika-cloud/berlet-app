@@ -650,10 +650,11 @@ test('Complete local Git comparison handles hundreds of generated transit files 
   const root='healthhub/guardian/bkk-timetable-v1172/days/2026-12-23/';
   for(let i=0;i<305;i++)write(root+'r-'+i.toString(16).padStart(64,'0')+'.json','{}');
   write('healthhub/guardian/bkk-timetable-v1172/manifest.json','{}');
+  for(const name of ['bkk-routes-v790.json','bkk-catalog-v801.json','bkk-network-v806.json','bkk-timetable-v859.json'])write('healthhub/guardian/'+name,'{}');
   const head=commit('data snapshot');const verify=createLocalWalletMainVerifier({repositoryDirectory:dir});
   assert.equal(await verify(base,head),true);
   const raw=git(['diff','--raw','-z','--no-abbrev','--no-renames',base,head,'--']);
-  assert.equal(parseCompleteRawDiff(raw).length,306);
+  assert.equal(parseCompleteRawDiff(raw).length,310);
   assert.throws(()=>parseCompleteRawDiff(raw.slice(0,-1)),/LOCAL_DIFF_FORMAT_INVALID/);
   assert.equal(isGeneratedTransitData('healthhub/guardian/bkk-timetable-v1172/days/2026-12-23/evil.js'),false);
   write('sh9/wallet/index.html','changed');const unsafe=commit('code');
