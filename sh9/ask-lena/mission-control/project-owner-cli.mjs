@@ -8,17 +8,18 @@ try{
  const planning=action==='prepare'&&approved.includes(id)&&extra.length===0;
  const status=action==='status'&&id===undefined;
  const preflight=action==='codex-preflight'&&id===undefined;
+ const retry=action==='retry-m2-timeout'&&id==='MC-003'&&extra.length===2&&extra[0]==='--app-credits-disabled'&&extra[1]==='--accept-additional-plan-usage';
  const run=action==='run-m2'&&approved.includes(id)&&extra.length===1&&extra[0]==='--app-credits-disabled';
- if(!planning&&!status&&!preflight&&!run)throw Error('INVALID_PROJECT_COMMAND');
- if(preflight||run){
+ if(!planning&&!status&&!preflight&&!run&&!retry)throw Error('INVALID_PROJECT_COMMAND');
+ if(preflight||run||retry){
   const {generateProjectSource}=await import('./project-codex-adapter.mjs');
   if(await generateProjectSource('',{preflightOnly:true})!=='PREFLIGHT_OK')throw Error('CODEX_PREFLIGHT_FAILED');
   console.log('CODEX_MAX_PREFLIGHT=PASS AI_CALLS=NOT_STARTED');
-  if(run){
+  if(run||retry){
    // Explicit owner attestation, not a remote read of the account's billing settings.
    // The adapter uses only the authorized plan provider, with no paid API fallback.
    const runtime=createOwnerProjectRuntime({generateSource:generateProjectSource,verifyFunding:async()=>true});
-   const x=await runtime.run(id);
+   const x=await runtime.run(id,{retryTimeout:retry});
    console.log(x.requestId+' M2='+x.execution.status+' BATCHES='+x.execution.receipts.length+' QA=NOT_RUN RELEASE=NOT_AUTHORIZED');
    console.log('PRODUCTION_WRITES=NO');
   }
