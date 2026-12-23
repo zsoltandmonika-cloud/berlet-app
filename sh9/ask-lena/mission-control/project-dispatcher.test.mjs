@@ -136,3 +136,37 @@ test('owner-local plan runtime persists verified plans, never starts execution',
   assert.throws(()=>runtime.get('MC-003'),/PROJECT_PLAN_CORRUPT/);
  }finally{rmSync(directory,{recursive:true,force:true})}
 });
+
+test('Oracle machine reader signs only approved project IDs without Vault or service credentials',async()=>{
+ const {generateKeyPairSync,verify}=await import('node:crypto');
+ const {createRegistryReader,registryMessage,createPublicRepositoryReader}=await import('./project-registry-reader.mjs');
+ const {privateKey,publicKey}=generateKeyPairSync('ed25519');
+ const row={...rowFor('MC-002'),revision:0};
+ let calls=0;
+ const read=createRegistryReader({key:privateKey,now:()=>123,nonce:()=>'a'.repeat(32),fetcher:async(url,options)=>{
+  calls++;
+  assert.equal(url,'https://vhsrupphzcjkdrusonzh.supabase.co/functions/v1/sho-mc-registry-reader-v1');
+  assert.equal(options.redirect,'error');
+  assert.deepEqual(options.headers,{'content-type':'application/json'});
+  const data=JSON.parse(options.body);
+  assert.deepEqual(Object.keys(data),['id','at','nonce','signature']);
+  assert.ok(verify(null,Buffer.from(registryMessage(data.id,data.at,data.nonce)),publicKey,Buffer.from(data.signature,'base64url')));
+  assert.equal(verify(null,Buffer.from(registryMessage('MC-003',data.at,data.nonce)),publicKey,Buffer.from(data.signature,'base64url')),false);
+  return new Response(JSON.stringify(row));
+ }});
+ assert.deepEqual(await read('MC-002'),row);
+ await assert.rejects(read('MC-999'),/UNAPPROVED_PROJECT_REQUEST/);
+ await assert.rejects(read('MC-003'),/PROJECT_REGISTRY_RESPONSE_INVALID/);
+ assert.equal(calls,2);
+ const denied=createRegistryReader({key:privateKey,fetcher:async()=>new Response('',{status:403})});
+ await assert.rejects(denied('MC-002'),/PROJECT_MACHINE_AUTH_DENIED/);
+ const source=createPublicRepositoryReader({fetcher:async(url,options)=>{
+  assert.equal(options.redirect,'error');
+  if(url.includes('api.github.com'))return new Response(JSON.stringify({object:{sha:target}}));
+  assert.ok(url.startsWith('https://raw.githubusercontent.com/zsoltandmonika-cloud/berlet-app/'+target+'/sh9/'));
+  return new Response('body');
+ }});
+ assert.equal(await source.readTargetCommit(),target);
+ assert.equal(await source.readSource(target,'sh9/wallet/index.html'),'body');
+ await assert.rejects(source.readSource(target,'sh9/../credentials'),/PROJECT_SOURCE_PATH_INVALID/);
+});
