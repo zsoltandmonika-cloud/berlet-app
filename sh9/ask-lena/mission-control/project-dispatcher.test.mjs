@@ -809,3 +809,28 @@ test('autonomy blocks unverified funding, changed approvals, and mismatched exis
   approved=false;await assert.rejects(e.arm('MC-002'),/AUTONOMOUS_APPROVAL_NOT_VERIFIED/);assert.equal(calls,0);
  }finally{rmSync(root,{recursive:true,force:true})}
 });
+
+
+test('scheduler is idle without explicit arming, serializes workers and never overrides holds',async()=>{
+ const {createProjectScheduler}=await import('./project-autonomous-scheduler.mjs');
+ const {mkdtempSync,rmSync,writeFileSync,unlinkSync}=await import('node:fs');const {tmpdir}=await import('node:os');const {join}=await import('node:path');
+ const directory=mkdtempSync(join(tmpdir(),'sho-scheduler-'));
+ const states=new Map(),calls=[];let release;
+ const controller={get:id=>states.get(id)??null,tick:async id=>{calls.push(id);await new Promise(r=>{release=r});return {status:'queued',receipts:[{phase:'M1'}]}}};
+ const scheduler=createProjectScheduler({directory,controller});
+ try{
+  assert.equal((await scheduler.cycle()).status,'IDLE');assert.deepEqual(calls,[]);
+  states.set('MC-002',{status:'paused',updatedAt:1});states.set('MC-003',{status:'queued',updatedAt:2});
+  const first=scheduler.cycle();assert.deepEqual(calls,['MC-003']);
+  const other=createProjectScheduler({directory,controller});
+  assert.equal((await other.cycle()).reason,'SCHEDULER_LOCKED_REVIEW_REQUIRED');release();
+  assert.equal((await first).completedMilestones,1);
+  states.set('MC-002',{status:'blocked',operation:{phase:'M2'},updatedAt:1});
+  assert.equal((await scheduler.cycle()).reason,'AMBIGUOUS_OPERATION_REVIEW_REQUIRED');assert.equal(calls.length,1);
+  states.set('MC-002',{status:'blocked',operation:null,updatedAt:1});states.set('MC-003',{status:'release-review',updatedAt:2});
+  assert.equal((await scheduler.cycle()).status,'IDLE');
+  writeFileSync(join(directory,'scheduler.lock'),'interrupted',{mode:0o600});
+  assert.equal((await scheduler.cycle()).reason,'SCHEDULER_LOCKED_REVIEW_REQUIRED');unlinkSync(join(directory,'scheduler.lock'));
+  assert.equal(calls.length,1);
+ }finally{rmSync(directory,{recursive:true,force:true})}
+});
