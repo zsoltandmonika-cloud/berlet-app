@@ -491,3 +491,40 @@ test('PWA project endpoint returns only status after exact owner and bearer gate
   assert.equal((await call('/pwa-api/projects/MC-003/start','POST',auth,{})).status,404);
  }finally{await new Promise(ok=>server.close(ok));rmSync(dir,{recursive:true,force:true})}
 });
+
+test('project status authenticates the exact scoped browser report and never exposes candidate source',async()=>{
+ const {verifyW5BrowserEvidence,createProjectControlStatus}=await import('./project-control-status.mjs');
+ const {mkdtempSync,mkdirSync,writeFileSync,rmSync}=await import('node:fs');
+ const {tmpdir}=await import('node:os');const {join}=await import('node:path');
+ const paths=['sh9/wallet/smart-valet-smart-access-v13.css','sh9/wallet/smart-valet-budapestgo-v21.css','sh9/wallet/smart-valet-cloud-status-v22.css','sh9/wallet/smart-valet-sho-theme-v2.css'];
+ const before='a{}',content='a{color:red}',files=paths.map(path=>({path,originalSha256:sha256(before),sha256:sha256(content),content}));
+ const plan={requestId:'MC-003',targetBaseCommit:target,registryDigest:'a'.repeat(64),executionDigest:'b'.repeat(64),editablePaths:paths,fileHashes:Object.fromEntries(paths.map(p=>[p,sha256(before)])),batches:[{id:'B01',paths}]};
+ const w5={baseCommit:target,manifestSha256:'c'.repeat(64)};
+ const binding={baseCommit:target,registryDigest:plan.registryDigest,priorExecutionDigest:plan.executionDigest,w5ManifestSha256:w5.manifestSha256,releaseAuthorized:false,productionWrites:false};
+ const pilot={requestId:'MC-003',baseCommit:target,status:'candidate-ready',receipts:[{batchId:'W5',manifestSha256:w5.manifestSha256}],releaseAuthorized:false,productionWrites:false};
+ const supp={...binding,files:[files.at(-1)]};
+ const scoped={...binding,files,supplementSha256:sha256(JSON.stringify(supp))};
+ const cases=[];for(const [width,height] of [[412,915],[768,1024],[1280,800]])for(const profile of ['m','z'])for(const mode of ['original','quietLuxury']){
+  const keys=['allFiles','noPageErrors','profileControl','noOverflow','correctTheme',...(mode==='original'?['originalVisualParity']:['allTokens','palette','profileSwitch','liveThemeRollback'])];
+  cases.push({width,height,profile,mode,pageErrors:0,checks:Object.fromEntries(keys.map(k=>[k,true]))});
+ }
+ const report={...binding,supplementSha256:sha256(JSON.stringify(supp)),scopedCandidateSha256:sha256(JSON.stringify(scoped)),cases,failures:0};
+ assert.equal(verifyW5BrowserEvidence({plan,pilot,w5,supp,scoped,report}),true);
+ assert.equal(verifyW5BrowserEvidence({plan,pilot,w5,supp,scoped,report:{...report,cases:cases.slice(1)}}),false);
+ assert.equal(verifyW5BrowserEvidence({plan,pilot,w5,supp,scoped,report:{...report,scopedCandidateSha256:'f'.repeat(64)}}),false);
+ const root=mkdtempSync(join(tmpdir(),'sho-project-status-')),pdir=join(root,'sho-mc-project-plans'),edir=join(root,'sho-mc-project-execution');
+ mkdirSync(pdir,{mode:0o700});mkdirSync(edir,{mode:0o700});
+ function put(dir,name,x,key='sha256'){const payload=JSON.stringify(x);writeFileSync(join(dir,name),JSON.stringify({payload,[key]:sha256(payload)}),{mode:0o600})}
+ try{
+  put(pdir,'MC-003.json',{status:'plan-verified',requestId:'MC-003',registryDigest:plan.registryDigest,plan},'digest');
+  put(edir,'MC-003.json',{requestId:'MC-003',status:'blocked',reason:'CODEX_PROTOCOL_LIMIT',productionWrites:false,releaseAuthorized:false});
+  for(const [name,value] of [['MC-003-W5-pilot.json',pilot],['MC-003-W5-M2.json',w5],['MC-003-W5-token-supplement.json',supp],['MC-003-W5-theme-scoped.json',scoped],['MC-003-W5-theme-scoped-browser-qa-1798012345678.json',report]])put(edir,name,value);
+  const x=createProjectControlStatus({stateRoot:root,now:()=>123}).list();
+  assert.equal(x.projects.find(p=>p.requestId==='MC-003').pilot.offlineQa,'PASS');
+  assert.equal(x.projects.find(p=>p.requestId==='MC-003').releaseAuthorized,false);
+  assert.equal(x.projects.find(p=>p.requestId==='MC-002').plan,'NOT_FOUND');
+  assert.ok(!JSON.stringify(x).includes(content));assert.ok(!JSON.stringify(x).includes(paths[0]));
+  put(edir,'MC-003-W5-theme-scoped-browser-qa-1798012345679.json',{...report,failures:1});
+  assert.equal(createProjectControlStatus({stateRoot:root}).get('MC-003').pilot.offlineQa,'HOLD');
+ }finally{rmSync(root,{recursive:true,force:true})}
+});
