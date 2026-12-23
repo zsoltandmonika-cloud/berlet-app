@@ -616,6 +616,19 @@ test('Wallet continuation reconciles a new main without overwriting W5 or replay
  writeFileSync(w2File,w2Original,{mode:0o600});
  const checkpoint=await run.reconcileCheckpoint();assert.equal(checkpoint.status,'checkpoint-ready');assert.deepEqual(checkpoint.receipts.map(x=>x.batchId),['W1','W2']);assert.equal(calls,2);
  assert.deepEqual(await run.reconcileCheckpoint(),checkpoint);
+ const w3Scope=createBatchScope({...r.plan,batches,executionDigest:execDigest},batches[2],'M2').approvedDigest;
+ const blockedW3={...checkpoint,status:'blocked',reason:'CONTINUATION_UNCERTAIN',operation:{batchId:'W3',scopeDigest:w3Scope,startedAt:2}};
+ put(ed,stateFile,blockedW3);
+ const diagnosticBefore=readFileSync(join(ed,stateFile),'utf8'),events=[];
+ const diagnostic=await run.diagnoseW3({preflight:async()=>true,log:d=>events.push(d)});
+ assert.equal(diagnostic.status,'PASS');assert.equal(diagnostic.aiCalls,'NOT_STARTED');assert.equal(calls,2);
+ assert.deepEqual(events.map(x=>x.stage),['W3_SOURCE','W3_SOURCE','FRESH_REGISTRY_MAIN','CODEX_PREFLIGHT_ONLY']);
+ assert.equal(readFileSync(join(ed,stateFile),'utf8'),diagnosticBefore);
+ await assert.rejects(run.diagnoseW3({preflight:async()=>{const e=new TypeError('private diagnostic detail');e.cause={code:'ECONNRESET'};throw e},log:d=>events.push(d)}),/W3_DIAGNOSTIC_HOLD/);
+ assert.equal(events.at(-1).stage,'CODEX_PREFLIGHT_ONLY');assert.equal(events.at(-1).causeCode,'ECONNRESET');assert.equal(events.at(-1).messageCode,null);
+ assert.equal(readFileSync(join(ed,stateFile),'utf8'),diagnosticBefore);assert.equal(calls,2);
+ put(ed,stateFile,checkpoint);
+
  await assert.rejects(run.run(),/CONTINUATION_RECONCILIATION_REQUIRED/);
  allow=false;await assert.rejects(run.run({resumeCheckpoint:true}),/ZERO_COST_NOT_VERIFIED/);
  allow=true;const result=await run.run({resumeCheckpoint:true});assert.equal(result.attempt,2);assert.equal(readFileSync(w2File,'utf8'),w2Original);
