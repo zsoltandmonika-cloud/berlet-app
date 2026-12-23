@@ -24,6 +24,11 @@ export function composeOwnerProjectRuntime({stateRoot,readRegistry,readTargetCom
  }
  return {
   list:()=>approved.map(summary),
+  getWalletPilot:()=>executor.getWalletPilot(),
+  async runWalletPilot(){
+   if(typeof generateSource!=='function'||!await funding())throw Error('ZERO_COST_NOT_VERIFIED');
+   return executor.run('MC-003',{walletPilot:true});
+  },
   get:summary,
   async prepare(id){await planner.prepare(requireId(id));return summary(id)},
   async run(id,options){
