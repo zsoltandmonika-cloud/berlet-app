@@ -24,3 +24,32 @@ export function createLiveProjectControl({home=homedir(),runtime=createOracleAut
  const service=createProjectCommandService({runtime,activationEnabled:false});
  return {list:service.list,observer:()=>readObserverHealth({stateRoot:join(home,'.local/state'),now}),command:async()=>{throw Error('LIVE_MILESTONE_ADAPTERS_REQUIRED')}};
 }
+
+// The production API and any future scheduler share this exact composed stack.
+// Do not treat installed code or enrolled keys as permission to activate it.
+export function composeSuspendedLiveControl({home=homedir(),runtime,readTrust,createConfigured,now=Date.now}){
+ const stateRoot=join(home,'.local/state');
+ const fallback=createLiveProjectControl({home,runtime,now});
+ let integrated=null,reason='TRUST_SOURCES_NOT_ENROLLED',enrolled=0;
+ try{
+  const trust=readTrust();
+  enrolled=trust.roles.filter(x=>x.status==='ENROLLED').length;
+  if(trust.allEnrolled===true){
+   integrated=createConfigured({home,activationEnabled:false});
+   if(integrated.adapterStatus().some(x=>x.missing.length||x.fundingAdapterInstalled!==true)){
+    integrated=null;reason='LIVE_ADAPTER_CHAIN_INCOMPLETE';
+   }else reason='ACTIVATION_DISABLED_PENDING_ACCEPTANCE';
+  }
+ }catch{integrated=null;reason='TRUST_OR_RUNTIME_CONFIGURATION_UNVERIFIED'}
+ function integration(){
+  return {mode:'suspended-integration',configured:!!integrated,enrolledTrustRoles:enrolled,requiredTrustRoles:4,activationEnabled:false,producerOperationVerified:false,productionWrites:false,reason};
+ }
+ return {list:()=>integrated?integrated.stack.list():fallback.list(),observer:fallback.observer,integration,
+  command:async()=>{throw Error('LIVE_MILESTONE_ADAPTERS_REQUIRED')},
+  cycle:async()=>integrated?integrated.stack.cycle():{status:'HOLD',reason}};
+}
+export async function createProductionProjectControl({home=homedir(),now=Date.now}={}){
+ const {readTrustEnrollment}=await import('./project-trust-enrollment.mjs');
+ const {createConfiguredOracleAutonomy}=await import('./project-oracle-integrated-autonomy.mjs');
+ return composeSuspendedLiveControl({home,now,runtime:createOracleAutonomousRuntime({home}),readTrust:()=>readTrustEnrollment(join(home,'.config/sho-mc-independent-sources')),createConfigured:createConfiguredOracleAutonomy});
+}
