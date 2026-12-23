@@ -775,6 +775,25 @@ test('mobile progress verifies M2 and M3 exact evidence, rejects corrupted asset
   assert.equal(get().m3OfflineQa,'HOLD');
   put('MC-003-M3-hero-browser-qa-1798012345679.json',r3);
   const x=get();assert.equal(x.phase,'M4');assert.equal(x.generatedBatches,5);assert.equal(x.m3OfflineQa,'PASS');assert.equal(x.m4,'NOT_VERIFIED');assert.ok(x.releaseBlockers.includes('MISSING_APPROVED_REGRESSION_TEST'));assert.ok(!JSON.stringify(x).includes(files[0].content));
+  // A historical PASS must never count as a current-base milestone.
+  const {readCurrentWalletQa,createWalletRevalidationAdapter}=await import('./project-wallet-current-base-qa.mjs');
+  const current={requestId:'MC-003',baseCommit:'e'.repeat(40),registryDigest:binding.registryDigest,executionDigest:'f'.repeat(64),reconciliationSha256:'c'.repeat(64)};
+  const name=phase=>'MC-003-'+phase+'-current-base-browser-qa-'+current.baseCommit+'-1798012345680.json';
+  const inspect=phase=>readCurrentWalletQa({directory:executions,binding:current,phase});
+  assert.equal(inspect('M2').status,'NOT_STARTED');assert.equal(inspect('M3').status,'NOT_STARTED');
+  const adapt=(r,phase)=>({...r,kind:phase+'-current-base-browser-qa',baseCommit:current.baseCommit,executionDigest:current.executionDigest,historicalBase:r.baseCommit,historicalExecutionDigest:r.executionDigest,reconciliationSha256:current.reconciliationSha256});
+  let calls=0;
+  const adapter=createWalletRevalidationAdapter({directory:executions,readBinding:async()=>current,readStatus:()=>({progress:get()}),runBrowserQa:async({phase,binding:b})=>{assert.deepEqual(b,current);calls++;if(phase==='M2')put(name(phase),adapt(r2,phase));else put(name(phase),{...adapt(r3,phase),currentM2QaSha256:inspect('M2').evidenceSha256})}});
+  const v=phase=>({...current,operation:{phase}});
+  await assert.rejects(adapter.execute('MC-003','M3',v('M3')),/CURRENT_WALLET_M2_QA_REQUIRED/);
+  await adapter.execute('MC-003','M2',v('M2'));assert.equal(inspect('M2').status,'PASS');
+  await adapter.execute('MC-003','M3',v('M3'));assert.equal(inspect('M3').status,'PASS');assert.equal(calls,2);
+  assert.equal((await adapter.inspect('MC-003','M3',current)).candidateSha256,h(m3));
+  await assert.rejects(adapter.execute('MC-003','M3',v('M3')),/WALLET_EXISTING_REVALIDATION_REVIEW_REQUIRED/);
+  put(name('M2'),{...adapt(r2,'M2'),failures:1});assert.equal(inspect('M2').status,'UNVERIFIED');assert.equal(inspect('M3').status,'UNVERIFIED');
+  put(name('M2'),adapt(r2,'M2'));assert.equal(inspect('M3').status,'PASS');
+  put(name('M3'),{...adapt(r3,'M3'),currentM2QaSha256:'1'.repeat(64)});assert.equal(inspect('M3').status,'UNVERIFIED');
+  assert.equal(get().m2OfflineQa,'PASS');assert.equal(get().m3OfflineQa,'PASS');
   put('MC-003-M3-hero-browser-qa-1798012345679.json',{...r3,failures:1});assert.equal(get().m3OfflineQa,'HOLD');
   writeFileSync(join(executions,'MC-003-M3-hero-gs-v1.png'),'corrupt');assert.throws(get,/INVALID_WALLET_M3_ASSET/);
  }finally{rmSync(executions,{recursive:true,force:true})}
@@ -1034,4 +1053,9 @@ test('live mobile control reads actual observer heartbeat, expires stale observa
   put({...record,observedAt:now,executionAdaptersReady:true});assert.equal(c.observer().status,'UNAVAILABLE');
   writeFileSync(path,'{}');assert.equal(c.observer().status,'UNAVAILABLE');
  }finally{rmSync(home,{recursive:true,force:true})}
+});
+
+test('current-base browser QA harness is syntactically valid',async()=>{
+ const {execFileSync}=await import('node:child_process');const {fileURLToPath}=await import('node:url');
+ execFileSync(process.execPath,['--check',fileURLToPath(new URL('./project-wallet-aggregate-browser-qa.cjs',import.meta.url))]);
 });
