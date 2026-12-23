@@ -577,12 +577,12 @@ test('Wallet continuation reconciles a new main without overwriting W5 or replay
  put(pd,'MC-003.json',record,'digest');
  for(const [name,value] of [['MC-003-W5-pilot.json',pilot],['MC-003-W5-M2.json',w5],['MC-003-W5-token-supplement.json',supp],['MC-003-W5-theme-scoped.json',scoped],['MC-003-W5-theme-scoped-browser-qa-1798012345678.json',report]])put(ed,name,value);
  const prior=readFileSync(join(pd,'MC-003.json'),'utf8'),priorW5=readFileSync(join(ed,'MC-003-W5-theme-scoped.json'),'utf8');
- let calls=0,allow=false,head=next;const advanced='e'.repeat(40);
- const run=createWalletContinuation({stateRoot:root,readRegistry:async()=>row,readTargetCommit:async()=>head,readMainComparison:async(base,end)=>({status:'ahead',behind_by:0,base_commit:{sha:base},merge_base_commit:{sha:base},ahead_by:1,total_commits:1,commits:[{sha:end}],files:[{status:'modified',filename:'sh9/smart-travel/lena-native/bkk/data/bkk-family-46-v1.json'}]}),readSource,assertZeroCost:async()=>allow,generate:async prompt=>{
+ let calls=0,allow=false,head=next,permitLater=false;const advanced='e'.repeat(40),later='d'.repeat(40);
+ const run=createWalletContinuation({stateRoot:root,readRegistry:async()=>row,readTargetCommit:async()=>head,verifyMainCompatibility:async(base,end)=>end===advanced||(end===later&&permitLater),readMainComparison:async(base,end)=>({status:'ahead',behind_by:0,base_commit:{sha:base},merge_base_commit:{sha:base},ahead_by:1,total_commits:1,commits:[{sha:end}],files:[{status:'modified',filename:'sh9/smart-travel/lena-native/bkk/data/bkk-family-46-v1.json'}]}),readSource,assertZeroCost:async()=>allow,generate:async prompt=>{
   const path='sh9/wallet/'+[names[0],names[1],names[3],names[5]][calls++];
   assert.ok(prompt.includes(path));const changes=[{path,operation:'replace',old:css,new:'.fixture{display:grid}'}];
   if(calls===1)head=advanced;
-  if(calls===2)changes.push({path:theme,operation:'replace',old:css,new:'.fixture{display:flex}'});
+  if(calls===2){changes.push({path:theme,operation:'replace',old:css,new:'.fixture{display:flex}'});head=later;}
   return JSON.stringify({version:1,changes});
  }});
  try{
@@ -603,11 +603,26 @@ test('Wallet continuation reconciles a new main without overwriting W5 or replay
  await assert.rejects(run.run({retryW1InputChanged:true}),/CONTINUATION_ARTIFACT_EXISTS/);
  rmSync(join(ed,'MC-003-W1-continuation-M2.json'));
  assert.equal(calls,0);
- const result=await run.run({retryW1InputChanged:true});assert.equal(result.attempt,2);assert.deepEqual(JSON.parse(JSON.parse(readFileSync(join(ed,archiveFile),'utf8')).payload),oldState);
+ await assert.rejects(run.run({retryW1InputChanged:true}),/CONTINUATION_MAIN_CHANGED/);
+ assert.equal(calls,2);assert.deepEqual(JSON.parse(JSON.parse(readFileSync(join(ed,archiveFile),'utf8')).payload),oldState);
  await assert.rejects(run.run({retryW1InputChanged:true}),/CONTINUATION_W1_RETRY_NOT_AUTHORIZED/);
+ assert.deepEqual(run.inspect(),{status:'blocked',reason:'CONTINUATION_MAIN_CHANGED',batch:'W2',receipts:['W1'],artifacts:['W1','W2'],locked:false});
+ await assert.rejects(run.reconcileCheckpoint(),/CONTINUATION_MAIN_CHANGED/);
+ permitLater=true;
+ const w2File=join(ed,'MC-003-W2-continuation-M2.json'),w2Original=readFileSync(w2File,'utf8');
+ const damaged=JSON.parse(JSON.parse(w2Original).payload);damaged.files[0].content='tampered';
+ put(ed,'MC-003-W2-continuation-M2.json',damaged);
+ await assert.rejects(run.reconcileCheckpoint(),/CONTINUATION_CHECKPOINT_FILE_INVALID/);
+ writeFileSync(w2File,w2Original,{mode:0o600});
+ const checkpoint=await run.reconcileCheckpoint();assert.equal(checkpoint.status,'checkpoint-ready');assert.deepEqual(checkpoint.receipts.map(x=>x.batchId),['W1','W2']);assert.equal(calls,2);
+ assert.deepEqual(await run.reconcileCheckpoint(),checkpoint);
+ await assert.rejects(run.run(),/CONTINUATION_RECONCILIATION_REQUIRED/);
+ allow=false;await assert.rejects(run.run({resumeCheckpoint:true}),/ZERO_COST_NOT_VERIFIED/);
+ allow=true;const result=await run.run({resumeCheckpoint:true});assert.equal(result.attempt,2);assert.equal(readFileSync(w2File,'utf8'),w2Original);
+ await assert.rejects(run.run({resumeCheckpoint:true}),/CONTINUATION_CHECKPOINT_NOT_READY/);
  assert.equal(result.status,'candidate-ready');assert.equal(result.receipts.length,4);assert.equal(calls,4);assert.equal(result.releaseAuthorized,false);assert.deepEqual(result.missingRegressionTests,[missing]);
   assert.deepEqual(await run.run(),result);assert.equal(calls,4);
-  const agg=await run.assemble();assert.equal(agg.files.length,8);assert.equal(agg.baseCommit,next);assert.equal(head,advanced);assert.equal(agg.releaseAuthorized,false);assert.equal(agg.offlineQa,'NOT_RUN');assert.deepEqual(agg.missingRegressionTests,[missing]);assert.deepEqual(agg.releaseBlockers,['MISSING_APPROVED_REGRESSION_TEST']);assert.ok(agg.files.find(f=>f.path===theme).content.includes(supplement));assert.ok(agg.files.find(f=>f.path===theme).content.includes('display:flex'));assert.deepEqual(await run.assemble(),agg);assert.equal(calls,4);
+  const agg=await run.assemble();assert.equal(agg.files.length,8);assert.equal(agg.baseCommit,next);assert.equal(head,later);assert.equal(agg.releaseAuthorized,false);assert.equal(agg.offlineQa,'NOT_RUN');assert.deepEqual(agg.missingRegressionTests,[missing]);assert.deepEqual(agg.releaseBlockers,['MISSING_APPROVED_REGRESSION_TEST']);assert.ok(agg.files.find(f=>f.path===theme).content.includes(supplement));assert.ok(agg.files.find(f=>f.path===theme).content.includes('display:flex'));assert.deepEqual(await run.assemble(),agg);assert.equal(calls,4);
   assert.equal(readFileSync(join(pd,'MC-003.json'),'utf8'),prior);assert.equal(readFileSync(join(ed,'MC-003-W5-theme-scoped.json'),'utf8'),priorW5);
  }finally{rmSync(root,{recursive:true,force:true})}
 });
@@ -618,4 +633,33 @@ test('Wallet moving-main compatibility is narrowly restricted to complete BKK da
  const d={status:'ahead',behind_by:0,base_commit:{sha:a},merge_base_commit:{sha:a},ahead_by:1,total_commits:1,commits:[{sha:b}],files:[{status:'modified',filename:p}]};
  assert.equal(isCompatibleWalletMain(a,a),true);assert.equal(isCompatibleWalletMain(a,b,d),true);
  for(const altered of [{...d,files:[{status:'modified',filename:'sh9/wallet/index.html'}]},{...d,files:[{status:'renamed',filename:p,previous_filename:'sh9/wallet/index.html'}]},{...d,behind_by:1},{...d,commits:[]},{...d,files:[]},{...d,files:Array.from({length:300},()=>d.files[0])},{...d,merge_base_commit:{sha:b}}])assert.equal(isCompatibleWalletMain(a,b,altered),false);
+});
+
+test('Complete local Git comparison handles hundreds of generated transit files and rejects code or nonregular modes',async()=>{
+ const {createLocalWalletMainVerifier,parseCompleteRawDiff,isGeneratedTransitData}=await import('./project-wallet-local-drift.mjs');
+ const {mkdtempSync,mkdirSync,writeFileSync,rmSync,symlinkSync}=await import('node:fs');
+ const {tmpdir}=await import('node:os');const {join,dirname}=await import('node:path');
+ const {execFileSync}=await import('node:child_process');
+ const dir=mkdtempSync(join(tmpdir(),'sho-wallet-local-diff-'));
+ const git=args=>execFileSync('git',['-C',dir,...args],{encoding:'utf8',stdio:['ignore','pipe','pipe']});
+ function write(p,s){mkdirSync(dirname(join(dir,p)),{recursive:true});writeFileSync(join(dir,p),s)}
+ function commit(m){git(['add','-A']);git(['commit','-m',m]);return git(['rev-parse','HEAD']).trim()}
+ try{
+  git(['init']);git(['config','user.name','QA']);git(['config','user.email','qa@example.invalid']);git(['remote','add','origin','https://github.com/zsoltandmonika-cloud/berlet-app']);
+  write('sh9/wallet/index.html','original');const base=commit('baseline');
+  const root='healthhub/guardian/bkk-timetable-v1172/days/2026-12-23/';
+  for(let i=0;i<305;i++)write(root+'r-'+i.toString(16).padStart(64,'0')+'.json','{}');
+  write('healthhub/guardian/bkk-timetable-v1172/manifest.json','{}');
+  const head=commit('data snapshot');const verify=createLocalWalletMainVerifier({repositoryDirectory:dir});
+  assert.equal(await verify(base,head),true);
+  const raw=git(['diff','--raw','-z','--no-abbrev','--no-renames',base,head,'--']);
+  assert.equal(parseCompleteRawDiff(raw).length,306);
+  assert.throws(()=>parseCompleteRawDiff(raw.slice(0,-1)),/LOCAL_DIFF_FORMAT_INVALID/);
+  assert.equal(isGeneratedTransitData('healthhub/guardian/bkk-timetable-v1172/days/2026-12-23/evil.js'),false);
+  write('sh9/wallet/index.html','changed');const unsafe=commit('code');
+  assert.equal(await verify(base,unsafe),false);
+  write('sh9/wallet/index.html','original');const symlink=root+'r-'+'f'.repeat(64)+'.json';
+  symlinkSync('/tmp/fixture',join(dir,symlink));const mode=commit('symlink');
+  await assert.rejects(verify(base,mode),/LOCAL_DIFF_UNSAFE_MODE/);
+ }finally{rmSync(dir,{recursive:true,force:true})}
 });
