@@ -48,9 +48,19 @@ export function createOracleExecutionSources({home=homedir(),fundingKey,qaKey,re
   guard(ids.includes(b?.requestId)&&['M2','M3','M4'].includes(b.phase)&&git(b.baseCommit)&&hash(b.executionDigest)&&hash(b.candidateSha256),'QA_SOURCE_BINDING_INVALID');
   const x=signed(join(root,b.requestId+'-'+b.phase+'-'+b.candidateSha256+'.json'),qaKey,'SHO-INDEPENDENT-CANDIDATE-QA-V1');
   if(inputs)observations.enqueue(b,inputs);
+  const observation=observations.readVerifiedReport(b);
+  if(observation?.record.status==='FAIL')throw Error('CANDIDATE_OFFLINE_OBSERVATION_FAILED');
   if(!x)return null;
   const r=x.record;
-  guard(r.version===1&&Object.keys(b).every(k=>r[k]===b[k])&&r.independent===true&&['PASS','FAIL'].includes(r.status)&&hash(r.reportSha256)&&r.offlineBrowserVerified===true&&r.scopeVerified===true&&r.securityVerified===true,'QA_SOURCE_EVIDENCE_INVALID');
+  guard(r.version===1&&Object.keys(b).every(k=>r[k]===b[k])&&r.independent===true&&['PASS','FAIL'].includes(r.status)&&hash(r.reportSha256),'QA_SOURCE_EVIDENCE_INVALID');
+  if(r.status==='PASS'){
+   guard(observation?.record.status==='PASS'&&r.observationSha256===observation.digest,'QA_MEASURED_OBSERVATION_REQUIRED');
+   guard(r.offlineBrowserVerified===true&&r.scopeVerified===true&&r.securityVerified===true&&r.designVerified===true,'QA_SOURCE_EVIDENCE_INVALID');
+   const report=privateFile(join(root,b.requestId+'-'+b.phase+'-'+b.candidateSha256+'-review.json'),8000000);
+   guard(sha256(report)===r.reportSha256,'QA_REVIEW_REPORT_HASH_INVALID');
+   const review=JSON.parse(report.toString('utf8'));
+   guard(review.version===1&&Object.keys(b).every(k=>review.binding?.[k]===b[k])&&review.observationSha256===observation.digest&&review.status==='PASS'&&review.securityAuditComplete===true&&review.designAcceptanceComplete===true&&Array.isArray(review.checks)&&review.checks.length>0&&review.checks.every(v=>v.status==='PASS'&&typeof v.name==='string'&&hash(v.evidenceSha256)),'QA_REVIEW_REPORT_INCOMPLETE');
+  }
   return {...b,status:r.status,independent:true,evidenceSha256:x.digest};
  }
  async function readHero(id,p){
