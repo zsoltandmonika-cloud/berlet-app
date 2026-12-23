@@ -919,3 +919,19 @@ test('controller blocks on missing or altered candidate after independent QA wai
   assert.equal(calls,2);
  }finally{rmSync(root,{recursive:true,force:true})}
 });
+
+
+test('persistent observer writes private heartbeat, holds on armed projects and never calls their scheduler',async()=>{
+ const {runObserver}=await import('./project-autonomous-observer.mjs');
+ const {mkdtempSync,rmSync,readFileSync,statSync,writeFileSync}=await import('node:fs');const {tmpdir}=await import('node:os');const {join}=await import('node:path');
+ const directory=mkdtempSync(join(tmpdir(),'sho-observer-'));let state='not-armed',calls=0,t=100;
+ const runtime={status:()=>['MC-002','MC-003'].map(requestId=>({requestId,state,adaptersReady:false})),cycle:async()=>{calls++;return {status:'IDLE',reason:'NO_ARMED_PROJECT',productionWrites:false}}};
+ try{
+  const x=await runObserver({runtime,directory,now:()=>t});assert.equal(x.status,'IDLE');assert.equal(x.executionAdaptersReady,false);
+  const p=join(directory,'heartbeat.json'),read=()=>JSON.parse(readFileSync(p,'utf8'));
+  assert.equal(read().sha256,sha256(read().payload));assert.deepEqual(JSON.parse(read().payload),x);assert.equal(statSync(p).mode&0o777,0o600);
+  t++;state='queued';const y=await runObserver({runtime,directory,now:()=>t});assert.equal(y.status,'HOLD');assert.equal(y.reason,'OBSERVER_PROJECT_NOT_SUSPENDED');assert.equal(calls,1);
+  writeFileSync(join(directory,'observer.lock'),'stale',{mode:0o600});
+  await assert.rejects(runObserver({runtime,directory}),/OBSERVER_LOCKED_REVIEW_REQUIRED/);assert.equal(calls,1);
+ }finally{rmSync(directory,{recursive:true,force:true})}
+});
