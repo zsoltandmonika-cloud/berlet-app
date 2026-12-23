@@ -1,7 +1,7 @@
 // Integrated SHO PWA owner controller. Same existing DOM and native route.
 import {applyLanguage} from './i18n.mjs';
 import {readRuntime} from './personal-runtime-link.mjs?v=20261221-5';
-import {createPwaTransport} from './pwa-runtime-transport.mjs?v=20261221-5';
+import {createPwaTransport} from './pwa-runtime-transport.mjs?v=20261223-project-status-1';
 const runtime=readRuntime(localStorage),transport=createPwaTransport({runtime});
 const reconnectKey='sho-mc-auto-reconnect-v1';
 let auto=false,nextAttempt=0,failures=0,departing=false;
@@ -25,6 +25,26 @@ const lap=n=>{if(!Number.isSafeInteger(n)||n<0)return '--:--:--.---';const p=(v,
 function set(id,txt){if($(id))$(id).textContent=txt}
 function listInto(id,nodes){if($(id))$(id).replaceChildren(...nodes)}
 const current=()=>missions.find(m=>m.id===selected)??null;
+const projectStatusCard=el('section',undefined,'card fields');projectStatusCard.id='mc-oracle-project-status';
+const projectStatusTitle=el('h2'),projectStatusNote=el('p',undefined,'empty-note'),projectStatusList=el('div',undefined,'stack');
+projectStatusCard.append(projectStatusTitle,projectStatusNote,projectStatusList);document.querySelector('#home-view').prepend(projectStatusCard);
+let projectSnapshot=null,projectError=null,projectLoading=false,projectNext=0,projectEpoch=0;
+function clearProjectStatus(){projectEpoch++;projectSnapshot=null;projectError=null;projectNext=0;renderProjectStatus()}
+function renderProjectStatus(){
+ projectStatusTitle.textContent=tr('Oracle · projektvégrehajtás','Oracle · project execution');
+ projectStatusNote.textContent=!authenticated||!connected?tr('Privát kapcsolat szükséges.','Private connection required.'):projectError?tr('Projektállapot nem elérhető.','Project status unavailable.'):!projectSnapshot?tr('Állapot beolvasása…','Reading status…'):tr('Valós Oracle állapot · ','Actual Oracle state · ')+new Date(projectSnapshot.observedAt).toLocaleTimeString(lang==='en'?'en-US':'hu-HU');
+ projectStatusList.replaceChildren();if(!authenticated||!connected||!projectSnapshot||projectError)return;
+ for(const x of projectSnapshot.projects){const r=el('article',undefined,'card fields');r.append(el('strong',x.requestId+' · '+(x.requestId==='MC-003'?'Digital Wallet':'Smart Travel')),el('p',tr('Terv: ','Plan: ')+x.plan+' · '+x.files+' '+tr('fájl','files')),el('small',tr('Korábbi végrehajtás: ','Legacy execution: ')+x.execution+(x.reason?' · '+x.reason:'')));if(x.pilot)r.append(el('p','W5 · '+x.pilot.status+' · Offline QA: '+x.pilot.offlineQa));r.append(el('small',tr('Élesítés: blokkolva','Release: blocked')));projectStatusList.append(r)}
+}
+async function refreshProjectStatus(){
+ if(!authenticated||!connected||projectLoading||Date.now()<projectNext)return;
+ projectLoading=true;const epoch=projectEpoch;
+ try{const x=await transport.request('/api/projects');if(epoch!==projectEpoch||!authenticated||!connected)return;
+  if(x?.version!==1||x.productionWrites!==false||x.releaseAuthorized!==false||!Number.isSafeInteger(x.observedAt)||!Array.isArray(x.projects)||x.projects.length!==2||new Set(x.projects.map(p=>p.requestId)).size!==2||x.projects.some(p=>!['MC-002','MC-003'].includes(p.requestId)||p.releaseAuthorized!==false||p.productionWrites!==false||p.release!=='BLOCKED'||!Number.isSafeInteger(p.files)))throw Error('PROJECT_STATUS_PROTOCOL_INVALID');
+  projectSnapshot=x;projectError=null;
+ }catch(e){if(epoch===projectEpoch){projectSnapshot=null;projectError=e.message;if(e.status===401||e.status===403){authenticated=false;connected=false;if(e.status===403)remember(false);showLogin()}}}
+ finally{projectLoading=false;projectNext=Date.now()+10000;renderProjectStatus()}
+}
 async function api(path,data){
  try{return await transport.request(path,data)}catch(e){
   if(e.status===401||e.status===403){authenticated=false;connected=false;if(e.status===403)remember(false);showLogin()}
@@ -46,7 +66,7 @@ const loginBtn=button('Csatlakozás · Tailscale',()=>signIn(true),'primary');
 const configBtn=button('Kapcsolat beállítása',()=>showView('settingsview'));
 login.append(loginTitle,loginNote,loginBtn,configBtn);document.querySelector('main').prepend(login);
 function showLogin(){
- authenticated=false;connected=false;missions=[];active=null;selected=null;transport.clear();
+ authenticated=false;connected=false;missions=[];active=null;selected=null;transport.clear();clearProjectStatus();
  $('open-create').disabled=true;
  for(const n of document.querySelectorAll('.global-nav button'))n.disabled=!['home','settingsview'].includes(n.dataset.view);
  showView('home');render()
@@ -121,9 +141,9 @@ function render(){
  listInto('mc-status-list',missions.map(j=>{const b=button(j.scope.name+' · '+status(j)+' · '+j.completed+'/'+j.total,()=>{selected=j.id;approve.checked=false;showView('home');render()},'entry');return b}));
  listInto('mc-history-events',missions.filter(j=>['completed','blocked','stopped'].includes(j.status)).map(j=>button(j.scope.name+' · '+status(j),()=>{selected=j.id;approve.checked=false;showView('home');render()},'entry')));
  listInto('mc-project-list',[...new Set(missions.map(j=>j.scope.project))].map(p=>el('p',p,'card')));
- controls();
+ controls();renderProjectStatus();
 }
-async function refresh(){if(departing||!authenticated||busy||loading)return;loading=true;controls();try{const d=await api('/api/missions');if(!Array.isArray(d.missions)||d.mode!=='personal-self-hosted'||d.productionWrites!==false)throw Error('CONTROL_PROTOCOL_INVALID');const wasConnected=connected;missions=d.missions;active=d.active;connected=true;restored();render();if(!wasConnected)msg('')}catch(e){connected=false;missions=[];active=null;approve.checked=false;defer();render();if(auto)reconnectNotice();else msg(e.message);set('mc-connection',tr('Kapcsolat megszakadt','Disconnected'));set('mc-timer-connection','—')}finally{loading=false;controls()}}
+async function refresh(){if(departing||!authenticated||busy||loading)return;loading=true;controls();try{const d=await api('/api/missions');if(!Array.isArray(d.missions)||d.mode!=='personal-self-hosted'||d.productionWrites!==false)throw Error('CONTROL_PROTOCOL_INVALID');const wasConnected=connected;missions=d.missions;active=d.active;connected=true;restored();render();void refreshProjectStatus();if(!wasConnected)msg('')}catch(e){connected=false;missions=[];active=null;approve.checked=false;defer();render();if(auto)reconnectNotice();else msg(e.message);set('mc-connection',tr('Kapcsolat megszakadt','Disconnected'));set('mc-timer-connection','—')}finally{loading=false;controls()}}
 function reconnect(){if(departing||document.hidden||busy||loading||Date.now()<nextAttempt)return;if(authenticated)void refresh();else if(auto)void signIn()}
 
 async function command(action){
@@ -175,7 +195,7 @@ setInterval(reconnect,2000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)reconnect()});
 window.addEventListener('online',()=>{nextAttempt=0;reconnect()});
 window.addEventListener('pagehide',event=>{
- departing=true;connected=false;approve.checked=false;controls();
+ departing=true;connected=false;approve.checked=false;clearProjectStatus();controls();
  // A BFCache return keeps the in-memory token; real navigation revokes it
  // best-effort. No credential is written to storage.
  if(!event.persisted){transport.release();authenticated=false}
