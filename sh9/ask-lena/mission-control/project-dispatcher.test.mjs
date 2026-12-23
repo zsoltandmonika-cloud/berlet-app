@@ -211,3 +211,33 @@ test('executor persists M2 candidate evidence, enforces spend gate, and never re
   }finally{rmSync(blockedDir,{recursive:true,force:true})}
  }finally{rmSync(directory,{recursive:true,force:true})}
 });
+
+test('owner runtime composes planner and executor, but cannot infer without trusted funding',async()=>{
+ const {mkdtempSync,rmSync}=await import('node:fs');
+ const {tmpdir}=await import('node:os');
+ const {join}=await import('node:path');
+ const {composeOwnerProjectRuntime}=await import('./project-owner-runtime.mjs');
+ const stateRoot=mkdtempSync(join(tmpdir(),'sho-owner-runtime-'));
+ const row={...rowFor('MC-003'),revision:0};
+ const source=reader(row);
+ const readSource=async(ref,p)=>ref===row.scope.references.goldenStandardReferenceCommit?'approved fixture design tokens':source(ref,p);
+ let calls=0;
+ const adapters={stateRoot,readRegistry:async()=>row,readTargetCommit:async()=>target,readSource,generateSource:async()=>{
+  calls++;return JSON.stringify({version:1,changes:[{path:'sh9/wallet/base.css',operation:'replace',old:'.base{display:block}',new:'.base{display:grid}'}]});
+ }};
+ try{
+  const blocked=composeOwnerProjectRuntime(adapters);
+  assert.equal(blocked.list().length,2);
+  assert.equal((await blocked.prepare('MC-003')).plan.status,'plan-verified');
+  await assert.rejects(blocked.run('MC-003'),/ZERO_COST_NOT_VERIFIED/);
+  assert.equal(blocked.get('MC-003').execution,null);
+  assert.equal(calls,0);
+  const allowed=composeOwnerProjectRuntime({...adapters,verifyFunding:async()=>true});
+  const result=await allowed.run('MC-003');
+  assert.equal(result.execution.status,'candidate-ready');
+  assert.equal(result.releaseAuthorized,false);
+  assert.equal(calls,1);
+  assert.equal((await allowed.run('MC-003')).execution.status,'candidate-ready');
+  assert.equal(calls,1);
+ }finally{rmSync(stateRoot,{recursive:true,force:true})}
+});
