@@ -1332,3 +1332,30 @@ test('offline QA deployment pins worker dependencies, restricts network and home
  const preflight=readFileSync(new URL('./project-oracle-integrated-preflight.mjs',import.meta.url),'utf8');
  assert.ok(preflight.includes('offlineObservationWorker:')&&preflight.includes('INDEPENDENT_QA_AND_DEVICE_PRODUCERS_NOT_VERIFIED'));
 });
+
+
+test('provider circuit prevents concurrent or repeated calls across projects after a limit or uncertain outcome',async()=>{
+ const {createProviderCircuit}=await import('./project-provider-circuit.mjs');
+ const {mkdtempSync,rmSync,mkdirSync}=await import('node:fs');const {tmpdir}=await import('node:os');const {join}=await import('node:path');
+ const directory=mkdtempSync(join(tmpdir(),'sho-provider-circuit-'));
+ const fund={verified:true,planOnly:true,extraSpendHuf:0,evidenceSha256:sha256('funding fixture')};
+ let calls=0,release,started;const waiting=new Promise(ok=>{started=ok}),deferred=new Promise(ok=>{release=ok});
+ try{
+  const c=createProviderCircuit({directory});
+  const run=c.run('MC-002',{checkFunding:async()=>fund,generate:async()=>{calls++;started();await deferred;return 'candidate'}});
+  await waiting;assert.equal(c.status().state,'IN_FLIGHT');
+  const restarted=createProviderCircuit({directory});
+  await assert.rejects(restarted.run('MC-003',{checkFunding:async()=>fund,generate:async()=>{calls++;return 'never'}}),/PROVIDER_CIRCUIT_HOLD/);
+  release();assert.equal(await run,'candidate');assert.equal(c.status().state,'READY');
+  await assert.rejects(c.run('MC-002',{checkFunding:async()=>fund,generate:async()=>{calls++;throw Error('PLAN_USAGE_LIMIT_EXCEEDED')}}),/PLAN_USAGE_LIMIT_EXCEEDED/);
+  assert.equal(c.status().state,'HOLD');
+  await assert.rejects(createProviderCircuit({directory}).run('MC-003',{checkFunding:async()=>fund,generate:async()=>{calls++;return 'never'}}),/PROVIDER_CIRCUIT_HOLD/);assert.equal(calls,2);
+  const changed=createProviderCircuit({directory:join(directory,'changed')});
+  let checks=0;
+  await assert.rejects(changed.run('MC-002',{checkFunding:async()=>({...fund,evidenceSha256:sha256(String(++checks))}),generate:async()=>{calls++;return 'never'}}),/ZERO_COST_EVIDENCE_CHANGED/);
+  assert.equal(changed.status().state,'HOLD');assert.equal(calls,2);
+  const missing=createProviderCircuit({directory:join(directory,'missing')});
+  await assert.rejects(missing.run('MC-002',{checkFunding:async()=>({verified:false}),generate:async()=>{calls++;return 'never'}}),/ZERO_COST_NOT_VERIFIED/);
+  assert.equal(missing.status().state,'READY');assert.equal(calls,2);
+ }finally{rmSync(directory,{recursive:true,force:true})}
+});
