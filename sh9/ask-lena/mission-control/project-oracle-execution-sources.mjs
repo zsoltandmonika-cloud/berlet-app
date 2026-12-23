@@ -8,6 +8,7 @@ import {createPublicKey,verify} from 'node:crypto';
 import {generateProjectSource} from './project-codex-adapter.mjs';
 import {sha256} from './project-dispatcher.mjs';
 import {createCandidateObservationQueue} from './project-candidate-observation-queue.mjs';
+import {createProviderCircuit} from './project-provider-circuit.mjs';
 const guard=(ok,code)=>{if(!ok)throw Error(code)},hash=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x),git=x=>typeof x==='string'&&/^[a-f0-9]{40}$/.test(x);
 const ids=['MC-002','MC-003'];
 function privateFile(p,max){const s=lstatSync(p);guard(s.isFile()&&!s.isSymbolicLink()&&s.uid===process.getuid()&&(s.mode&0o077)===0&&s.size<=max,'SOURCE_FILE_UNSAFE');return readFileSync(p)}
@@ -23,7 +24,8 @@ function signed(path,key,domain){
 export function createOracleExecutionSources({home=homedir(),fundingKey,qaKey,readCurrentBinding,now=Date.now,generator=generateProjectSource,runWallet=null}){
  guard([readCurrentBinding,now,generator].every(f=>typeof f==='function')&&fundingKey?.asymmetricKeyType==='ed25519'&&qaKey?.asymmetricKeyType==='ed25519'&&!fundingKey.export({type:'spki',format:'der'}).equals(qaKey.export({type:'spki',format:'der'})),'TRUSTED_SOURCE_BINDINGS_REQUIRED');
  const root=join(home,'.local/state/sho-mc-independent-sources');
- async function readFunding(id){
+ const circuit=createProviderCircuit({directory:join(home,'.local/state/sho-mc-provider-circuit'),now});
+ async function readRawFunding(id){
   guard(ids.includes(id),'UNAPPROVED_PROJECT_REQUEST');
   const b=await readCurrentBinding(id),x=signed(join(root,id+'-funding.json'),fundingKey,'SHO-FUNDING-V1');
   if(!x)return {verified:false,planOnly:false,extraSpendHuf:null,reason:'FUNDING_EVIDENCE_MISSING'};
@@ -31,6 +33,15 @@ export function createOracleExecutionSources({home=homedir(),fundingKey,qaKey,re
   guard(r.version===1&&r.requestId===id&&r.registryDigest===b.registryDigest&&r.executionDigest===b.executionDigest&&r.baseCommit===b.baseCommit&&r.provider==='openai_chatgpt_plan'&&r.planOnly===true&&r.appCreditsDisabled===true&&r.paidFallback===false&&r.extraSpendHuf===0&&r.source==='provider-billing-verification'&&hash(r.reportSha256)&&Number.isSafeInteger(r.checkedAt)&&Number.isSafeInteger(r.expiresAt)&&r.checkedAt<=t&&r.expiresAt>r.checkedAt&&r.expiresAt-r.checkedAt<=3600000,'FUNDING_EVIDENCE_INVALID');
   if(t>=r.expiresAt)return {verified:false,planOnly:false,extraSpendHuf:null,reason:'FUNDING_EVIDENCE_EXPIRED'};
   return {verified:true,planOnly:true,extraSpendHuf:0,evidenceSha256:x.digest};
+ }
+ async function readFunding(id){
+  const state=circuit.status();
+  if(state.state!=='READY')return {verified:false,planOnly:false,extraSpendHuf:null,reason:'PROVIDER_CIRCUIT_HOLD'};
+  return readRawFunding(id);
+ }
+ async function generateSource(prompt,id){
+  guard(ids.includes(id)&&typeof prompt==='string'&&prompt.trim(),'PROVIDER_PROJECT_BINDING_REQUIRED');
+  return circuit.run(id,{checkFunding:()=>readRawFunding(id),generate:()=>generator(prompt)});
  }
  const observations=createCandidateObservationQueue({directory:join(home,'.local/state/sho-mc-candidate-observations')});
  async function readIndependentQa(b,inputs){
@@ -60,5 +71,5 @@ export function createOracleExecutionSources({home=homedir(),fundingKey,qaKey,re
    child.once('exit',code=>{clearTimeout(timer);code===0?ok():no(Error('WALLET_BROWSER_QA_FAILED'))});
   });
  }
- return {readFunding,generateSource:generator,readIndependentM2Qa:readIndependentQa,readIndependentContinuationQa:readIndependentQa,readHero,runWalletBrowserQa};
+ return {readFunding,generateSource,providerStatus:circuit.status,readIndependentM2Qa:readIndependentQa,readIndependentContinuationQa:readIndependentQa,readHero,runWalletBrowserQa};
 }
