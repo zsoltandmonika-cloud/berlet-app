@@ -635,14 +635,35 @@ test('Wallet continuation reconciles a new main without overwriting W5 or replay
  await assert.rejects(run.run({retryW3:true}),/W3_DIAGNOSTIC_SCOPE_INVALID/);assert.equal(calls,2);
  put(ed,stateFile,blockedW3);
  const executionEvents=[];
- const result=await run.run({retryW3:true,log:d=>executionEvents.push(d)});assert.equal(result.attempt,3);assert.equal(readFileSync(w2File,'utf8'),w2Original);
+ let result=await run.run({retryW3:true,log:d=>executionEvents.push(d)});assert.equal(result.attempt,3);assert.equal(readFileSync(w2File,'utf8'),w2Original);
  assert.deepEqual(JSON.parse(JSON.parse(readFileSync(join(ed,'MC-003-W3-uncertain-attempt-2.json'),'utf8')).payload),blockedW3);
  assert.deepEqual(executionEvents.map(x=>[x.batch,x.stage]),[['W3','CODEX_GENERATION'],['W3','CHECKPOINT'],['W4','CODEX_GENERATION'],['W4','CHECKPOINT']]);
  await assert.rejects(run.run({retryW3:true}),/CONTINUATION_W3_RETRY_NOT_AUTHORIZED/);
  await assert.rejects(run.run({resumeCheckpoint:true}),/CONTINUATION_CHECKPOINT_NOT_READY/);
  assert.equal(result.status,'candidate-ready');assert.equal(result.receipts.length,4);assert.equal(calls,4);assert.equal(result.releaseAuthorized,false);assert.deepEqual(result.missingRegressionTests,[missing]);
   assert.deepEqual(await run.run(),result);assert.equal(calls,4);
-  const agg=await run.assemble();assert.equal(agg.files.length,8);assert.equal(agg.baseCommit,next);assert.equal(head,later);assert.equal(agg.releaseAuthorized,false);assert.equal(agg.offlineQa,'NOT_RUN');assert.deepEqual(agg.missingRegressionTests,[missing]);assert.deepEqual(agg.releaseBlockers,['MISSING_APPROVED_REGRESSION_TEST']);assert.ok(agg.files.find(f=>f.path===theme).content.includes(supplement));assert.ok(agg.files.find(f=>f.path===theme).content.includes('display:flex'));assert.deepEqual(await run.assemble(),agg);assert.equal(calls,4);
+  // Recreate an interrupted W4 operation in this disposable fixture.
+  const interrupted={...result,status:'running',reason:null,operation:{batchId:'W4',scopeDigest:result.receipts[3].scopeDigest,startedAt:3},receipts:result.receipts.slice(0,3)};
+  const preserved=['W1','W2','W3'].map(b=>[join(ed,'MC-003-'+b+'-continuation-M2.json'),readFileSync(join(ed,'MC-003-'+b+'-continuation-M2.json'),'utf8')]);
+  rmSync(join(ed,'MC-003-W4-continuation-M2.json'));
+  put(ed,stateFile,interrupted);
+  const staleLock=join(ed,'MC-003.lock');writeFileSync(staleLock,'',{flag:'wx',mode:0o600});
+  await assert.rejects(run.run({recoverW4:true}),/W4_INTERRUPTED_LOCK_NOT_VERIFIED/);
+  assert.equal(readFileSync(staleLock,'utf8'),'');assert.equal(calls,4);
+  await assert.rejects(run.run(),/EXECUTION_LOCKED_REVIEW_REQUIRED/);
+  put(ed,stateFile,{...interrupted,operation:{...interrupted.operation,scopeDigest:'0'.repeat(64)}});
+  await assert.rejects(run.run({recoverW4:true,verifyInterruptedLock:async()=>true}),/W4_RECOVERY_SCOPE_INVALID/);
+  assert.equal(readFileSync(staleLock,'utf8'),'');assert.equal(calls,4);
+  put(ed,stateFile,interrupted);
+  const recoveryEvents=[];
+  result=await run.run({recoverW4:true,verifyInterruptedLock:async()=>true,log:d=>recoveryEvents.push(d)});
+  assert.equal(result.attempt,4);assert.equal(result.status,'candidate-ready');assert.equal(calls,5);
+  assert.deepEqual(recoveryEvents.map(x=>[x.batch,x.stage]),[['W4','INTERRUPTED_CHECKPOINT'],['W4','CODEX_GENERATION'],['W4','CHECKPOINT']]);
+  assert.deepEqual(JSON.parse(JSON.parse(readFileSync(join(ed,'MC-003-W4-interrupted-attempt-3.json'),'utf8')).payload),interrupted);
+  for(const [file,original] of preserved)assert.equal(readFileSync(file,'utf8'),original);
+  assert.equal(run.inspect().locked,false);assert.equal(result.receipts.length,4);
+  await assert.rejects(run.run({recoverW4:true,verifyInterruptedLock:async()=>true}));assert.equal(calls,5);
+  const agg=await run.assemble();assert.equal(agg.files.length,8);assert.equal(agg.baseCommit,next);assert.equal(head,later);assert.equal(agg.releaseAuthorized,false);assert.equal(agg.offlineQa,'NOT_RUN');assert.deepEqual(agg.missingRegressionTests,[missing]);assert.deepEqual(agg.releaseBlockers,['MISSING_APPROVED_REGRESSION_TEST']);assert.ok(agg.files.find(f=>f.path===theme).content.includes(supplement));assert.ok(agg.files.find(f=>f.path===theme).content.includes('display:flex'));assert.deepEqual(await run.assemble(),agg);assert.equal(calls,5);
   assert.equal(readFileSync(join(pd,'MC-003.json'),'utf8'),prior);assert.equal(readFileSync(join(ed,'MC-003-W5-theme-scoped.json'),'utf8'),priorW5);
  }finally{rmSync(root,{recursive:true,force:true})}
 });
