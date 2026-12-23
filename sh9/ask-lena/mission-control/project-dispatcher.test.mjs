@@ -1359,3 +1359,15 @@ test('provider circuit prevents concurrent or repeated calls across projects aft
   assert.equal(missing.status().state,'READY');assert.equal(calls,2);
  }finally{rmSync(directory,{recursive:true,force:true})}
 });
+
+
+test('provider usage recovery maps documented exact structured codes, not arbitrary messages',async()=>{
+ const {planProviderStopReason}=await import('./project-codex-adapter.mjs');
+ assert.equal(planProviderStopReason({data:{error:{code:'subscription_sharing_usage_limit_exceeded'}}}),'PLAN_USAGE_LIMIT_EXCEEDED');
+ assert.equal(planProviderStopReason({code:'subscription_sharing_user_not_eligible'}),'PLAN_USAGE_NOT_ELIGIBLE');
+ assert.equal(planProviderStopReason({error:{code:'subscription_sharing_usage_unavailable'}}),'PLAN_USAGE_UNAVAILABLE');
+ assert.equal(planProviderStopReason({code:'credit_balance_exhausted'}),'PLAN_CREDIT_BALANCE_EXHAUSTED');
+ assert.equal(planProviderStopReason({code:429,message:'subscription_sharing_usage_limit_exceeded'}),null);
+ assert.equal(planProviderStopReason({code:'toString'}),null);
+ assert.equal(planProviderStopReason(null),null);
+});
