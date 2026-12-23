@@ -33,7 +33,7 @@ function codexTurn({binary,token,model,cwd,home,preflight=false,taskPrompt='',ta
   const reader=createInterface({input:proc.stdout,crlfDelay:Infinity});
   let done=false,threadId=null,turnId=null,answer='',count=0,stage='INITIALIZE';
   let timer=setTimeout(()=>finish(Error('CODEX_TIMEOUT_'+stage)),30000);
-  let heartbeat=null;
+  let heartbeat=null,largestFrame=0;
   function finish(error,value){
    if(done)return;done=true;clearTimeout(timer);clearInterval(heartbeat);reader.close();try{proc.stdin.end()}catch{}try{proc.kill()}catch{}
    if(error)no(error);else ok(value);
@@ -44,7 +44,13 @@ function codexTurn({binary,token,model,cwd,home,preflight=false,taskPrompt='',ta
   proc.stdin.on('error',()=>finish(Error('CODEX_TRANSPORT_FAILED')));
   reader.on('line',line=>{
    try{
-    if(++count>20000||line.length>1024*1024)throw Error('CODEX_PROTOCOL_LIMIT');
+    count++;
+    const bytes=Buffer.byteLength(line);
+    if(bytes>largestFrame)largestFrame=bytes;
+    if(count>20000||bytes>1024*1024){
+     console.error('CODEX_PROTOCOL_DIAGNOSTIC STAGE='+stage+' FRAMES='+count+' FRAME_BYTES='+bytes+' MAX_FRAME_BYTES='+largestFrame);
+     throw Error(count>20000?'CODEX_PROTOCOL_FRAME_COUNT_LIMIT':'CODEX_PROTOCOL_FRAME_SIZE_LIMIT');
+    }
     const m=JSON.parse(line);
     if(m.method&&m.id!==undefined)throw Error('UNEXPECTED_SERVER_REQUEST');
     if(m.id!==undefined&&m.error){
@@ -71,7 +77,7 @@ function codexTurn({binary,token,model,cwd,home,preflight=false,taskPrompt='',ta
      if(preflight){finish(null,'PREFLIGHT_OK');return}
      stage='TURN';clearTimeout(timer);
      const started=Date.now();timer=setTimeout(()=>finish(Error('CODEX_TIMEOUT_'+stage)),600000);
-     heartbeat=setInterval(()=>console.log('CODEX_TURN_ACTIVE ELAPSED_S='+Math.floor((Date.now()-started)/1000)),30000);
+     heartbeat=setInterval(()=>console.log('CODEX_TURN_ACTIVE ELAPSED_S='+Math.floor((Date.now()-started)/1000)+' FRAMES='+count+' MAX_FRAME_BYTES='+largestFrame+' TURN_ACK='+(turnId?'YES':'NO')),30000);
      send({id:3,method:'turn/start',params:{threadId,
       input:[{type:'text',text:taskPrompt}],effort:'max',outputSchema:taskSchema}});
     }else if(m.id===3&&stage==='TURN'){
