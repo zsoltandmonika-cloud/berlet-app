@@ -1277,3 +1277,43 @@ test('Oracle source binding denies missing, expired, wrong-scope and unsigned fu
   assert.equal(status.readyForActivation,false);assert.equal(status.activationEnabled,false);assert.equal(status.aiCallsStarted,false);assert.deepEqual(status.checks.map(x=>x.status),['PASS','HOLD','HOLD']);
  }finally{rmSync(home,{recursive:true,force:true})}
 });
+
+
+test('independent candidate observation queue binds exact M2 batches and checks both profiles/themes, flags original regressions and never authorizes release',async()=>{
+ const {createCandidateObservationQueue}=await import('./project-candidate-observation-queue.mjs');
+ const {baselineViewports}=await import('./project-m1-browser-baseline.mjs');
+ const {mkdtempSync,rmSync,readdirSync}=await import('node:fs');const {tmpdir}=await import('node:os');const {join}=await import('node:path');
+ const directory=mkdtempSync(join(tmpdir(),'sho-qa-observe-')),id='MC-002',row=rowFor(id),readSource=reader(row);
+ const p=await resolveProjectRecipe({row,targetCommit:target,readSource});
+ const originals=new Map();for(const path of p.editablePaths)originals.set(path,Buffer.from(await readSource(target,path)));
+ const readBlob=(ref,path)=>originals.get(path)??null;
+ const files=[],manifests=[];
+ for(const batch of p.batches){
+  const path=batch.paths.find(x=>x.endsWith('.css'))??batch.paths[0],before=originals.get(path).toString(),content=before+'\n/* quiet theme fixture */';
+  const file={path,originalSha256:sha256(before),sha256:sha256(content),content};files.push(file);
+  manifests.push({batchId:batch.id,scopeDigest:createBatchScope(p,batch,'M2').approvedDigest,manifestSha256:sha256(JSON.stringify([Object.fromEntries(Object.entries(file).filter(([k])=>k!=='content'))]))});
+ }
+ const binding={requestId:id,phase:'M2',registryDigest:p.registryDigest,executionDigest:p.executionDigest,baseCommit:target,candidateSha256:sha256(JSON.stringify({requestId:id,baseCommit:target,executionDigest:p.executionDigest,manifests})),productionWrites:false,releaseAuthorized:false};
+ let calls=0,mode='pass';
+ const capture=async({theme,overlay})=>{
+  calls++;
+  return p.routes.flatMap(route=>baselineViewports.flatMap(([width,height])=>['m','z'].map(profile=>{
+   const resources=[...new Set([route,...files.map(f=>f.path)])].map(path=>({path,sha256:sha256(overlay?.get(path)??readBlob(target,path))}));
+   return {route,width,height,profile,theme,profileControl:true,overflow:false,nodeCount:5,pageErrors:0,blockedRequests:2,domSha256:sha256(overlay&&mode==='drift'?'changed':'original'),resources};
+  })));
+ };
+ try{
+  const q=createCandidateObservationQueue({directory,readBlob,capture});
+  const input={plan:p,files,manifests},digest=q.enqueue(binding,input);assert.equal(q.enqueue(binding,input),digest);
+  assert.equal(q.pending().length,1);const result=await q.run(binding);
+  assert.equal(result.record.status,'PASS');assert.equal(result.record.fullAcceptance,false);assert.equal(result.record.securityAuditComplete,false);assert.equal(result.record.releaseAuthorized,false);assert.equal(calls,4);assert.deepEqual(q.pending(),[]);
+  assert.equal((await q.run(binding)).digest,result.digest);assert.equal(calls,4);
+  assert.equal(readdirSync(directory).filter(n=>n.endsWith('-report.json')).length,1);
+  mode='drift';const q2=createCandidateObservationQueue({directory:join(directory,'drift'),readBlob,capture});q2.enqueue(binding,input);assert.equal((await q2.run(binding)).record.status,'FAIL');
+  assert.equal((await q2.run(binding)).record.findings.some(f=>f.check==='ORIGINAL_DOM_OR_STYLE_DRIFT'),true);
+  const tampered=createCandidateObservationQueue({directory:join(directory,'tampered'),readBlob,capture});tampered.enqueue(binding,{...input,files:files.map((f,i)=>i===0?{...f,content:'changed'}:f)});await assert.rejects(tampered.run(binding),/CUMULATIVE_FILE_HASH_INVALID/);
+  const {inspectVisualOnlyChanges}=await import('./project-independent-candidate-observation.mjs');
+  const route=p.routes[0],before=readBlob(target,route).toString();assert.ok(inspectVisualOnlyChanges({plan:p,readBlob,files:[{path:route,content:before+'<script>alert(1)</script>'}]}).some(x=>x.check==='HTML_EXECUTABLE_SURFACE_CHANGED'));
+  assert.ok(inspectVisualOnlyChanges({plan:p,readBlob,files:[{path:files[0].path,content:files[0].content+'a{background:url(https://example.invalid/a.png)}'}]}).some(x=>x.check==='CSS_NEW_RESOURCE_REFERENCE'));
+ }finally{rmSync(directory,{recursive:true,force:true})}
+});
