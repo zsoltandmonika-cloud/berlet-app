@@ -1,6 +1,7 @@
 // Readiness report only. Never starts an AI turn, arms projects, stages or publishes.
 import {homedir} from 'node:os';
-import {join} from 'node:path';
+import {join,resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {lstatSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {execFileSync} from 'node:child_process';
@@ -55,4 +56,4 @@ async function main(){
  console.log('PILOTS_SUSPENDED=YES AI_CALLS=NOT_STARTED PRODUCTION_WRITES=NO ACTIVATION=DISABLED');
  if(!result.readyForActivation)process.exitCode=2;
 }
-if(process.argv[1]&&fileURLToPath(import.meta.url)===process.argv[1])main().catch(e=>{console.error('ORACLE_INTEGRATED_PREFLIGHT=HOLD '+code(e));process.exitCode=1});
+if(process.argv[1]&&fileURLToPath(import.meta.url)===resolve(process.argv[1]))main().catch(e=>{console.error('ORACLE_INTEGRATED_PREFLIGHT=HOLD '+code(e));process.exitCode=1});
