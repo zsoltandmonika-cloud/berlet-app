@@ -26,11 +26,11 @@ export function composeOwnerProjectRuntime({stateRoot,readRegistry,readTargetCom
   list:()=>approved.map(summary),
   get:summary,
   async prepare(id){await planner.prepare(requireId(id));return summary(id)},
-  async run(id){
+  async run(id,options){
    requireId(id);
    // No state mutation or inference if the external funding policy is unverified.
    if(typeof generateSource!=='function'||!await funding())throw Error('ZERO_COST_NOT_VERIFIED');
-   await executor.run(id);return summary(id)
+   await executor.run(id,options);return summary(id)
   }
  };
 }
