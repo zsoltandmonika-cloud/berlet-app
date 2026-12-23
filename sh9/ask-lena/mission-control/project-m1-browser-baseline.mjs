@@ -18,12 +18,13 @@ export function createGitBaselineReader({repo}){
   return execFileSync('git',['-C',repo,'cat-file','blob',m[1]],opts);
  };
 }
-export async function captureProjectBaseline({plan,readBlob,chromium=null}){
+export async function captureProjectBaseline({plan,readBlob,chromium=null,theme='original',overlay=null}){
  guard(Array.isArray(plan?.routes)&&plan.routes.length>0&&plan.routes.every(p=>pathOk(p)&&p.endsWith('.html'))&&typeof readBlob==='function','BASELINE_PLAN_INVALID');
  if(!chromium)try{({chromium}=require('playwright'))}catch{throw Error('PLAYWRIGHT_NOT_INSTALLED')}
+ guard(['original','quietLuxury'].includes(theme)&&(overlay===null||overlay instanceof Map),'BASELINE_VARIANT_INVALID');
  const ref=plan.targetBaseCommit,cache=new Map();
- function read(p){if(!cache.has(p))cache.set(p,readBlob(ref,p));return cache.get(p)}
- for(const p of plan.editablePaths){const b=read(p);guard(Buffer.isBuffer(b)&&sha256(b)===plan.fileHashes[p],'BASELINE_SOURCE_DRIFT')}
+ function read(p){if(!cache.has(p))cache.set(p,overlay?.has(p)?overlay.get(p):readBlob(ref,p));return cache.get(p)}
+ for(const p of plan.editablePaths){const b=readBlob(ref,p);guard(Buffer.isBuffer(b)&&sha256(b)===plan.fileHashes[p],'BASELINE_SOURCE_DRIFT')}
  const browser=await chromium.launch({headless:true,args:['--disable-background-networking','--disable-sync','--no-pings']});
  const cases=[];
  try{
@@ -44,16 +45,17 @@ export async function captureProjectBaseline({plan,readBlob,chromium=null}){
      loaded.set(p,sha256(b));return r.fulfill({status:200,contentType:type,body:b});
     });
     const page=await ctx.newPage();page.on('pageerror',()=>pageErrors++);
-    const response=await page.goto(origin+prefix+route+'?shoTheme=original',{waitUntil:'load',timeout:45000});
+    const response=await page.goto(origin+prefix+route+'?shoTheme='+theme,{waitUntil:'load',timeout:45000});
     guard(response?.status()===200,'BASELINE_ROUTE_NOT_LOADED');
     await page.waitForFunction(p=>document.documentElement.dataset.sh9GoldenProfile===p,profile,{timeout:10000});
     await page.evaluate(async()=>{await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))});
+    await page.waitForFunction(t=>(document.documentElement.dataset.shoQuietLuxury==='on')===(t==='quietLuxury'),theme,{timeout:10000});
     const snapshot=await page.evaluate(()=>{
      const root=document.documentElement;
      const nodes=Array.from(document.querySelectorAll('body *')).filter(e=>e instanceof HTMLElement&&e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden'&&!['SCRIPT','STYLE','LINK','NOSCRIPT'].includes(e.tagName));
      return {profile:root.dataset.sh9GoldenProfile,theme:root.dataset.shoQuietLuxury==='on'?'quietLuxury':'original',overflow:root.scrollWidth>innerWidth+2,profileControl:!!document.querySelector('#sh9LauncherProfileV1'),nodeCount:nodes.length,structure:nodes.slice(0,2500).map(e=>{const s=getComputedStyle(e),b=e.getBoundingClientRect();return [e.tagName,e.id,typeof e.className==='string'?e.className:'',Math.round(b.x),Math.round(b.y),Math.round(b.width),Math.round(b.height),s.display,s.color,s.backgroundColor,s.fontSize,s.borderRadius]})};
     });
-    guard(snapshot.nodeCount>0&&snapshot.nodeCount<=2500&&snapshot.profile===profile&&snapshot.theme==='original'&&loaded.get(route)===plan.fileHashes[route],'BASELINE_DOM_NOT_VERIFIED');
+    guard(snapshot.nodeCount>0&&snapshot.nodeCount<=2500&&snapshot.profile===profile&&snapshot.theme===theme&&loaded.get(route)===sha256(read(route)),'BASELINE_DOM_NOT_VERIFIED');
     const {structure,...metrics}=snapshot;
     cases.push({route,width,height,profile,...metrics,pageErrors,blockedRequests,domSha256:sha256(JSON.stringify(structure)),resources:[...loaded].sort(([a],[b])=>a<b?-1:a>b?1:0).map(([path,sha256])=>({path,sha256}))});
    }finally{await ctx.close()}
