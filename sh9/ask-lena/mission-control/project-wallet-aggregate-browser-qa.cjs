@@ -31,7 +31,8 @@ async function main(){
  guard(Array.isArray(files)&&files.length>=4&&files.length<=10&&new Set(files.map(f=>f.path)).size===files.length&&allowed.every(p=>files.some(f=>f.path===p))&&aggregate.manifestSha256===sha(JSON.stringify(files.map(({content,...f})=>f))),'QA_AGGREGATE_MANIFEST_INVALID');
  for(const f of files){guard(plan.editablePaths.includes(f.path)&&f.path.endsWith('.css')&&sha(read(plan.targetBaseCommit,f.path))===f.originalSha256&&f.originalSha256===plan.fileHashes[f.path]&&typeof f.content==='string'&&sha(f.content)===f.sha256,'QA_SOURCE_HASH_MISMATCH');overlay.set(f.path,Buffer.from(f.content))}
  console.log('M2_AGGREGATE_BROWSER_INPUT=VERIFIED FILES='+files.length);
- const m3=process.argv.length===4&&process.argv[2]==='--m3-hero';
+ const m4=process.argv.length===4&&process.argv[2]==='--m4-audit';
+ const m3=process.argv.length===4&&(process.argv[2]==='--m3-hero'||m4);
  const repairRequested=process.argv.slice(2).join(' ')==='--repair-original-parity'||m3;
  guard(process.argv.length===2||repairRequested,'QA_INVALID_ARGUMENT');
  let testedAggregate=aggregate;
@@ -46,7 +47,7 @@ async function main(){
   console.log('M2_PARITY_REPAIR=READY FILES='+testedAggregate.files.length+' PARENT_UNCHANGED=YES');
  }
  const assetPath='sh9/wallet/smart-valet-hero-gs-v1.png',assetSha='bbde21ddb85f2bdd4e2818cf4a3e51587d1c0d4a0deafb57c6203045ec328fa9';
- let heroBytes=null,heroEvidence=null;
+ let heroBytes=null,heroEvidence=null,m3ReportSha256=null;const m4Inventory=[];
  if(m3){
   const m2=testedAggregate,m2hash=sha(JSON.stringify(m2));
   const reports=fs.readdirSync(dir).filter(n=>/^MC-003-M2-aggregate-parity-repair-browser-qa-[0-9]+\.json$/.test(n)).sort().reverse();
@@ -73,6 +74,12 @@ async function main(){
   if(fs.existsSync(output))guard(sha(JSON.stringify(envelope(output)))===sha(payload),'M3_CANDIDATE_ALREADY_EXISTS_REVIEW');
   else fs.writeFileSync(output,JSON.stringify({payload,sha256:sha(payload)}),{flag:'wx',mode:0o600});
   console.log('M3_HERO_CANDIDATE=READY PNG=1920x1080 M2_PARENT=VERIFIED PRODUCTION_WRITES=NO');
+  if(m4){
+   const names=fs.readdirSync(dir).filter(n=>/^MC-003-M3-hero-browser-qa-[0-9]+\.json$/.test(n)).sort().reverse();
+   const prior=names.map(n=>envelope(path.join(dir,n))).find(r=>r.kind==='M3-hero-browser-qa'&&r.aggregateSha256===sha(JSON.stringify(testedAggregate))&&r.manifestSha256===testedAggregate.manifestSha256&&r.parentM2Sha256===m2hash&&r.m2QaReportSha256===testedAggregate.m2QaReportSha256&&r.baseCommit===aggregate.baseCommit&&r.executionDigest===aggregate.executionDigest&&r.registryDigest===aggregate.registryDigest&&r.failures===0&&r.offlineOnly===true&&r.productionWrites===false&&r.releaseAuthorized===false&&r.cases?.length===12&&new Set(r.cases.map(x=>x.width+':'+x.profile+':'+x.mode)).size===12&&r.cases.every(x=>expected.has(x.width+':'+x.profile+':'+x.mode)&&x.pageErrors===0&&Object.values(x.checks).every(v=>v===true)&&(x.mode==='original'?x.checks.originalNoHeroRequest===true:x.checks.heroAsset===true&&x.checks.heroProfileSwitch===true&&x.checks.heroRollback===true)));
+   guard(prior,'M4_VERIFIED_M3_REPORT_REQUIRED');m3ReportSha256=sha(JSON.stringify(prior));
+   console.log('M4_PARENT_M3=VERIFIED AUDIT_ONLY=YES');
+  }
  }
  let chromium;try{({chromium}=require('playwright'))}catch{throw Error('PLAYWRIGHT_NOT_INSTALLED')}
  let browser;try{browser=await chromium.launch({headless:true})}catch{throw Error('CHROMIUM_NOT_AVAILABLE')}
@@ -138,6 +145,15 @@ async function main(){
    };
    if(m3&&candidate&&!prior&&mode==='quietLuxury')heroInitial=await heroProbe(profile);
    const initial=await probe();const actual=await actualProbe();
+   if(m4&&candidate&&!prior&&mode==='quietLuxury'){
+    const inventory=await page.evaluate(()=>{
+     const groups={quickAccess:'.sv-feature,#svFeatured',categories:'.sv-category',search:'.sv-search,#svSearch',identity:'.sv-id-type-v10,.sv-id-panel-v10',smartAccess:'.sv-quick-pin-v13,.sv-id-pin-v13',pin:'.sv-id-tile-pin-v14,.sv-id-protection-switch-v12,.sv-id-pass-label-v11',extraCards:'.sv-extra-bank-art-v15,.sv-extra-delete-v15',bkk:'.sv-bkk-full-v17,.sv-bkk-controls-v17',budapestGO:'.sv-go-pin-v21,[class*="sv-go-"]',secureReader:'.sv-id-view-scroll-v11,.sv-id-card-frame-v11,#svOptDialogV16',cloudStatus:'.sv-cloud-v22,.sv-cloud-recheck-v22',add:'.sv-add-panel,#svAdd',navigation:'.sv-bottom,[data-sh9-bottom-role]'};
+     const snapshot=el=>{const s=getComputedStyle(el),r=el.getBoundingClientRect();return {tag:el.tagName,kind:el.matches('.sv-category')?el.dataset.kind:null,visible:r.width>0&&r.height>0&&s.visibility!=='hidden',width:Math.round(r.width*100)/100,height:Math.round(r.height*100)/100,fontSize:s.fontSize,fontWeight:s.fontWeight,radius:s.borderRadius,color:s.color,border:s.borderTopColor,background:s.backgroundColor,gap:s.gap,padding:s.padding,disabled:!!el.disabled}};
+     return Object.fromEntries(Object.entries(groups).map(([k,sel])=>{const els=[...document.querySelectorAll(sel)],rows=els.map(snapshot);return [k,{count:rows.length,visible:rows.filter(r=>r.visible).length,styles:rows.slice(0,12)}]}));
+    });
+    m4Inventory.push({width,height,profile,groups:inventory});
+    console.log('M4_INVENTORY='+JSON.stringify({width,height,profile,groups:Object.fromEntries(Object.entries(inventory).map(([k,v])=>[k,{count:v.count,visible:v.visible}])),categories:inventory.categories.styles}));
+   }
    const cssLoaded=await page.evaluate(paths=>{
     const sheets=Array.from(document.styleSheets);
     return paths.every(p=>{const s=sheets.find(x=>x.href&&new URL(x.href).pathname.endsWith('/'+p));try{return !!s&&s.cssRules.length>0}catch{return false}});
@@ -213,11 +229,12 @@ async function main(){
   }
  }finally{await browser.close()}
  const failures=cases.reduce((n,c)=>n+Object.values(c.checks).filter(v=>!v).length,0);
- const report={version:1,requestId:'MC-003',kind:m3?'M3-hero-browser-qa':repairRequested?'M2-aggregate-parity-repair-browser-qa':'M2-aggregate-browser-qa',baseCommit:aggregate.baseCommit,executionDigest:aggregate.executionDigest,registryDigest:aggregate.registryDigest,manifestSha256:testedAggregate.manifestSha256,aggregateSha256:sha(JSON.stringify(testedAggregate)),parentAggregateSha256:sha(JSON.stringify(aggregate)),...(m3?{parentM2Sha256:testedAggregate.parentM2Sha256,m2QaReportSha256:testedAggregate.m2QaReportSha256,asset:heroEvidence}:{}),continuationSha256:aggregate.continuationSha256,cases,failures,offlineOnly:true,releaseAuthorized:false,productionWrites:false};
- const reportPath=path.join(dir,(m3?'MC-003-M3-hero-browser-qa-':repairRequested?'MC-003-M2-aggregate-parity-repair-browser-qa-':'MC-003-M2-aggregate-browser-qa-')+Date.now()+'.json'),payload=JSON.stringify(report);
+ const report={version:1,requestId:'MC-003',kind:m4?'M4-visual-inventory':m3?'M3-hero-browser-qa':repairRequested?'M2-aggregate-parity-repair-browser-qa':'M2-aggregate-browser-qa',baseCommit:aggregate.baseCommit,executionDigest:aggregate.executionDigest,registryDigest:aggregate.registryDigest,manifestSha256:testedAggregate.manifestSha256,aggregateSha256:sha(JSON.stringify(testedAggregate)),parentAggregateSha256:sha(JSON.stringify(aggregate)),...(m3?{parentM2Sha256:testedAggregate.parentM2Sha256,m2QaReportSha256:testedAggregate.m2QaReportSha256,asset:heroEvidence}:{}),continuationSha256:aggregate.continuationSha256,cases,failures,...(m4?{m3ReportSha256,inventory:m4Inventory,visualAcceptance:'NOT_VERIFIED',auditOnly:true}:{}),offlineOnly:true,releaseAuthorized:false,productionWrites:false};
+ const reportPath=path.join(dir,(m4?'MC-003-M4-visual-inventory-':m3?'MC-003-M3-hero-browser-qa-':repairRequested?'MC-003-M2-aggregate-parity-repair-browser-qa-':'MC-003-M2-aggregate-browser-qa-')+Date.now()+'.json'),payload=JSON.stringify(report);
  fs.writeFileSync(reportPath,JSON.stringify({payload,sha256:sha(payload)}),{flag:'wx',mode:0o600});
- console.log('MC-003 '+(m3?'M3_HERO_BROWSER_QA':'M2_AGGREGATE_BROWSER_QA')+'='+(failures?'FAIL':'PASS')+' CASES='+cases.length+' FAILED_CHECKS='+failures+' RELEASE=NOT_AUTHORIZED');
+ console.log('MC-003 '+(m4?'M4_PARENT_REGRESSION_QA':m3?'M3_HERO_BROWSER_QA':'M2_AGGREGATE_BROWSER_QA')+'='+(failures?'FAIL':'PASS')+' CASES='+cases.length+' FAILED_CHECKS='+failures+' RELEASE=NOT_AUTHORIZED');
  console.log('OFFLINE_ONLY=YES LIVE_WALLET_ACTIONS=NOT_TESTED PRODUCTION_WRITES=NO AI_CALLS=NOT_STARTED');
+ if(m4)console.log('M4_VISUAL_INVENTORY=RECORDED CASES='+m4Inventory.length+' M4_ACCEPTANCE=NOT_VERIFIED');
  if(failures)process.exitCode=1;
 }
 main().catch(e=>{console.error('WALLET_BROWSER_HOLD='+(/^[A-Z_]{1,100}$/.test(e?.message??'')?e.message:'BROWSER_QA_UNAVAILABLE'));process.exitCode=1});
