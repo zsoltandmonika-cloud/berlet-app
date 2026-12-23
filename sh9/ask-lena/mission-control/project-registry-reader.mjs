@@ -1,6 +1,6 @@
 // Oracle-only reader. Private Ed25519 key never leaves the host.
 // The endpoint must independently verify the signature, freshness, owner enrollment and current registry row.
-import {createPrivateKey,randomBytes,sign} from 'node:crypto';
+import {createPrivateKey,randomBytes,sign,createHash} from 'node:crypto';
 import {lstatSync,readFileSync} from 'node:fs';
 import {verifyProjectRegistryRow} from './project-dispatcher.mjs';
 const endpoint='https://vhsrupphzcjkdrusonzh.supabase.co/functions/v1/sho-mc-registry-reader-v1';
@@ -14,12 +14,13 @@ export function loadMachineKey(path){
  if(key.asymmetricKeyType!=='ed25519')throw Error('PROJECT_MACHINE_KEY_TYPE_INVALID');
  return key;
 }
-async function bounded(r,max){
+async function boundedBytes(r,max){
  if(!r.ok||!r.body)throw Error('PROJECT_SOURCE_UNAVAILABLE');
  const chunks=[];let size=0;
  for await(const c of r.body){size+=c.byteLength;if(size>max)throw Error('PROJECT_RESPONSE_LIMIT');chunks.push(Buffer.from(c))}
- return new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(chunks));
+ return Buffer.concat(chunks);
 }
+async function bounded(r,max){return new TextDecoder('utf-8',{fatal:true}).decode(await boundedBytes(r,max))}
 export function createRegistryReader({key,fetcher=globalThis.fetch,now=Date.now,nonce=()=>randomBytes(24).toString('base64url')}){
  if(key?.type!=='private'||key.asymmetricKeyType!=='ed25519')throw Error('PROJECT_MACHINE_KEY_REQUIRED');
  return async id=>{
@@ -37,6 +38,10 @@ export function createRegistryReader({key,fetcher=globalThis.fetch,now=Date.now,
 }
 export function createPublicRepositoryReader({fetcher=globalThis.fetch}={}){
  async function request(url){return fetcher(url,{headers:{accept:'application/json, text/plain;q=0.9'},redirect:'error',cache:'no-store',signal:AbortSignal.timeout(15000)})}
+ async function sourceResponse(ref,path){
+  if(!sha40.test(ref)||!pathOk(path))throw Error('PROJECT_SOURCE_PATH_INVALID');
+  return request('https://raw.githubusercontent.com/zsoltandmonika-cloud/berlet-app/'+ref+'/'+path.split('/').map(encodeURIComponent).join('/'));
+ }
  return {
   async readTargetCommit(){
    const r=await request('https://api.github.com/repos/zsoltandmonika-cloud/berlet-app/git/ref/heads/main');
@@ -45,10 +50,15 @@ export function createPublicRepositoryReader({fetcher=globalThis.fetch}={}){
    return j.object.sha;
   },
   async readSource(ref,path){
-   if(!sha40.test(ref)||!pathOk(path))throw Error('PROJECT_SOURCE_PATH_INVALID');
-   const r=await request('https://raw.githubusercontent.com/zsoltandmonika-cloud/berlet-app/'+ref+'/'+path.split('/').map(encodeURIComponent).join('/'));
+   const r=await sourceResponse(ref,path);
    if(r.status===404)return null;
    return bounded(r,300000);
+  },
+  // Hash bytes, not decoded text, so binary assets are verified exactly.
+  async readDependencyHash(ref,path){
+   const r=await sourceResponse(ref,path);
+   if(r.status===404)return null;
+   return createHash('sha256').update(await boundedBytes(r,4000000)).digest('hex');
   }
  };
 }
