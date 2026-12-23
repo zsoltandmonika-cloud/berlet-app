@@ -28,6 +28,17 @@ export function readCurrentWalletQa({directory,binding,phase}){
  }
  return {...base,status:'PASS',evidenceSha256:digest};
 }
+export function readAcceptedWalletM3({directory,binding}){
+ const qa=readCurrentWalletQa({directory,binding,phase:'M3'});guard(qa.status==='PASS','CURRENT_WALLET_M3_QA_REQUIRED');
+ const c=load(join(directory,'MC-003-M3-hero-candidate.json'));
+ guard(c.digest===qa.candidateSha256&&Array.isArray(c.record.files)&&c.record.asset?.path==='sh9/wallet/smart-valet-hero-gs-v1.png','CURRENT_WALLET_CANDIDATE_INVALID');
+ const p=join(directory,'MC-003-M3-hero-gs-v1.png'),s=lstatSync(p);
+ guard(s.isFile()&&!s.isSymbolicLink()&&s.uid===process.getuid()&&(s.mode&0o077)===0&&s.size<4000000,'UNSAFE_CURRENT_WALLET_ASSET');
+ const content=readFileSync(p);
+ guard(sha256(content)===c.record.asset.sha256&&content.length===c.record.asset.bytes,'CURRENT_WALLET_ASSET_CHANGED');
+ const files=[...c.record.files,{path:c.record.asset.path,originalSha256:null,sha256:c.record.asset.sha256,content}].sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0);
+ return {...qa,sourceCandidateSha256:qa.candidateSha256,candidateSha256:sha256(JSON.stringify(files.map(f=>({path:f.path,originalSha256:f.originalSha256,sha256:f.sha256})))),files};
+}
 export function createWalletRevalidationAdapter({directory,readBinding,readStatus,runBrowserQa}){
  guard([readBinding,readStatus,runBrowserQa].every(f=>typeof f==='function'),'TRUSTED_WALLET_REVALIDATION_ADAPTERS_REQUIRED');
  async function bind(id,phase,v){
