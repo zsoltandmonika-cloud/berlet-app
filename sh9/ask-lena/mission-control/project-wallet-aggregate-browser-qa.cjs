@@ -33,13 +33,14 @@ async function main(){
  console.log('M2_AGGREGATE_BROWSER_INPUT=VERIFIED FILES='+files.length);
  const revalidate=process.argv.length===5&&['--revalidate-m2','--revalidate-m3'].includes(process.argv[2]);
  const rebase=revalidate?process.argv[3]:null,executionDigest=revalidate?process.argv[4]:null;
- let reconciliationSha256=null,historicalM3=null;
+ let reconciliationSha256=null,historicalM3=null,currentM2QaSha256=null,currentBinding=null;
  if(revalidate){
   guard(/^[a-f0-9]{40}$/.test(rebase)&&/^[a-f0-9]{64}$/.test(executionDigest),'REVALIDATION_BINDING_INVALID');
   const recPath=path.join(home,'.local/state/sho-mc-project-reconciliation','MC-003-'+rebase+'.json');
   const rec=envelope(recPath);
   guard(rec.version===1&&rec.kind==='baseline-reconciliation'&&rec.requestId==='MC-003'&&rec.registryDigest===originalPlan.registryDigest&&rec.sourcePlanSha256===sha(JSON.stringify(record))&&rec.historicalBase===originalPlan.targetBaseCommit&&rec.currentBase===rebase&&rec.currentExecutionDigest===executionDigest&&rec.releaseAuthorized===false&&rec.productionWrites===false,'REVALIDATION_RECONCILIATION_REQUIRED');
   reconciliationSha256=sha(JSON.stringify(rec));
+  currentBinding={requestId:'MC-003',baseCommit:rebase,executionDigest,registryDigest:originalPlan.registryDigest,reconciliationSha256};
   const {createProjectControlStatus}=await import('./project-control-status.mjs');
   const progress=createProjectControlStatus().get('MC-003').progress;
   guard(progress?.m2OfflineQa==='PASS'&&progress?.m3OfflineQa==='PASS','REVALIDATION_HISTORICAL_QA_REQUIRED');
@@ -107,6 +108,11 @@ async function main(){
   }
  }
  if(revalidate){
+  if(m3){
+   const {readCurrentWalletQa}=await import('./project-wallet-current-base-qa.mjs');
+   const prior=readCurrentWalletQa({directory:dir,binding:currentBinding,phase:'M2'});
+   guard(prior.status==='PASS','CURRENT_WALLET_M2_QA_REQUIRED');currentM2QaSha256=prior.evidenceSha256;
+  }
   plan.targetBaseCommit=rebase;
   console.log('WALLET_CURRENT_BASE_QA_INPUT=VERIFIED PHASE='+(m3?'M3':'M2')+' HISTORICAL_CANDIDATE_UNCHANGED=YES');
  }
@@ -260,7 +266,7 @@ async function main(){
  const failures=cases.reduce((n,c)=>n+Object.values(c.checks).filter(v=>!v).length,0);
  const report={version:1,requestId:'MC-003',kind:m4?'M4-visual-inventory':m3?'M3-hero-browser-qa':repairRequested?'M2-aggregate-parity-repair-browser-qa':'M2-aggregate-browser-qa',baseCommit:aggregate.baseCommit,executionDigest:aggregate.executionDigest,registryDigest:aggregate.registryDigest,manifestSha256:testedAggregate.manifestSha256,aggregateSha256:sha(JSON.stringify(testedAggregate)),parentAggregateSha256:sha(JSON.stringify(aggregate)),...(m3?{parentM2Sha256:testedAggregate.parentM2Sha256,m2QaReportSha256:testedAggregate.m2QaReportSha256,asset:heroEvidence}:{}),continuationSha256:aggregate.continuationSha256,cases,failures,...(m4?{m3ReportSha256,inventory:m4Inventory,visualAcceptance:'NOT_VERIFIED',auditOnly:true}:{}),offlineOnly:true,releaseAuthorized:false,productionWrites:false};
  if(revalidate){
-  Object.assign(report,{kind:m3?'M3-current-base-browser-qa':'M2-current-base-browser-qa',baseCommit:rebase,executionDigest,historicalBase:aggregate.baseCommit,historicalExecutionDigest:aggregate.executionDigest,reconciliationSha256});
+  Object.assign(report,{kind:m3?'M3-current-base-browser-qa':'M2-current-base-browser-qa',baseCommit:rebase,executionDigest,historicalBase:aggregate.baseCommit,historicalExecutionDigest:aggregate.executionDigest,reconciliationSha256,...(m3?{currentM2QaSha256}:{})});
  }
  const reportPath=path.join(dir,(revalidate?'MC-003-'+(m3?'M3':'M2')+'-current-base-browser-qa-'+rebase+'-':m4?'MC-003-M4-visual-inventory-':m3?'MC-003-M3-hero-browser-qa-':repairRequested?'MC-003-M2-aggregate-parity-repair-browser-qa-':'MC-003-M2-aggregate-browser-qa-')+Date.now()+'.json'),payload=JSON.stringify(report);
  fs.writeFileSync(reportPath,JSON.stringify({payload,sha256:sha(payload)}),{flag:'wx',mode:0o600});
