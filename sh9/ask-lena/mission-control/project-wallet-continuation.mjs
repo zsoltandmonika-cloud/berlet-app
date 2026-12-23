@@ -151,13 +151,15 @@ export function createWalletContinuation({stateRoot,readRegistry,readTargetCommi
    throw Error('W3_DIAGNOSTIC_HOLD');
   }finally{if(fd!==undefined){closeSync(fd);unlinkSync(lock);sync(d)}}
  }
- async function run({retryW1InputChanged=false,resumeCheckpoint=false}={}){
+ async function run({retryW1InputChanged=false,resumeCheckpoint=false,retryW3=false,log=()=>{}}={}){
   guard(await assertZeroCost()===true,'ZERO_COST_NOT_VERIFIED');
   let fd;try{fd=openSync(lock,'wx',0o600)}catch(e){if(e.code==='EEXIST')throw Error('EXECUTION_LOCKED_REVIEW_REQUIRED');throw e}
   try{
    const previous=read(statePath),archive=path('W1-W4-input-changed-attempt-1');
-   guard(!(retryW1InputChanged&&resumeCheckpoint),'INVALID_CONTINUATION_COMMAND');
-   const resume=resumeCheckpoint===true&&previous?.status==='checkpoint-ready'&&previous.attempt===2&&previous.operation===null&&previous.receipts?.length===2;
+   guard([retryW1InputChanged,resumeCheckpoint,retryW3].filter(Boolean).length<=1,'INVALID_CONTINUATION_COMMAND');
+   const w3Archive=path('W3-uncertain-attempt-2'),w3Retry=retryW3===true&&previous?.status==='blocked'&&previous.reason==='CONTINUATION_UNCERTAIN'&&previous.attempt===2&&previous.operation?.batchId==='W3'&&previous.receipts?.length===2&&!existsSync(w3Archive);
+   if(retryW3&&!w3Retry)throw Error('CONTINUATION_W3_RETRY_NOT_AUTHORIZED');
+   const resume=w3Retry||(resumeCheckpoint===true&&previous?.status==='checkpoint-ready'&&previous.attempt===2&&previous.operation===null&&previous.receipts?.length===2);
    if(resumeCheckpoint&&!resume)throw Error('CONTINUATION_CHECKPOINT_NOT_READY');
    const retry=retryW1InputChanged===true&&previous?.requestId===id&&previous.status==='blocked'&&previous.reason==='CONTINUATION_INPUT_CHANGED'&&previous.milestone==='M2'&&previous.operation?.batchId==='W1'&&previous.receipts?.length===0&&previous.productionWrites===false&&previous.releaseAuthorized===false&&!existsSync(archive);
    if(retryW1InputChanged&&!retry)throw Error('CONTINUATION_W1_RETRY_NOT_AUTHORIZED');
@@ -177,6 +179,11 @@ export function createWalletContinuation({stateRoot,readRegistry,readTargetCommi
     const receipts=verifyW1W2Checkpoint(previous,x,plan),saved=read(path('W1-W4-main-changed-checkpoint'));
     guard(same(previous.receipts,receipts)&&saved?.status==='blocked'&&saved.reason==='CONTINUATION_MAIN_CHANGED'&&saved.operation?.batchId==='W2'&&saved.operation.scopeDigest===receipts[1].scopeDigest&&same(saved.receipts,[receipts[0]])&&previous.checkpointArchiveSha256===sha256(JSON.stringify(saved)),'CONTINUATION_CHECKPOINT_ARCHIVE_INVALID');
     verifyBinding(saved,x,plan);await x.fresh();
+    if(w3Retry){
+     guard(previous.operation.scopeDigest===createBatchScope(plan,batches[2],'M2').approvedDigest,'W3_DIAGNOSTIC_SCOPE_INVALID');
+     guard(await assertZeroCost()===true,'ZERO_COST_NOT_VERIFIED');
+     put(d,w3Archive,previous);
+    }
    }
    if(retry){
     const first=createBatchScope(plan,batches[0],'M2');
@@ -184,27 +191,31 @@ export function createWalletContinuation({stateRoot,readRegistry,readTargetCommi
     await x.fresh();guard(await assertZeroCost()===true,'ZERO_COST_NOT_VERIFIED');
     put(d,archive,previous);
    }
-   const state=resume?{...previous,status:'running',reason:null,operation:null,updatedAt:now()}:{version:1,attempt:retry?2:1,requestId:id,status:'running',milestone:'M2',registryDigest:plan.registryDigest,priorBase:x.reconciled.priorBase,baseCommit:plan.targetBaseCommit,priorExecutionDigest:x.reconciled.priorExecutionDigest,executionDigest:plan.executionDigest,w5ScopedSha256:sha256(JSON.stringify(x.scoped)),w5QaReportSha256:sha256(JSON.stringify(x.report)),missingRegressionTests:x.reconciled.missingRegressionTests,receipts:[],operation:null,updatedAt:now(),productionWrites:false,releaseAuthorized:false};
+   const state=resume?{...previous,attempt:w3Retry?3:previous.attempt,status:'running',reason:null,operation:null,updatedAt:now()}:{version:1,attempt:retry?2:1,requestId:id,status:'running',milestone:'M2',registryDigest:plan.registryDigest,priorBase:x.reconciled.priorBase,baseCommit:plan.targetBaseCommit,priorExecutionDigest:x.reconciled.priorExecutionDigest,executionDigest:plan.executionDigest,w5ScopedSha256:sha256(JSON.stringify(x.scoped)),w5QaReportSha256:sha256(JSON.stringify(x.report)),missingRegressionTests:x.reconciled.missingRegressionTests,receipts:[],operation:null,updatedAt:now(),productionWrites:false,releaseAuthorized:false};
    put(d,statePath,state);
+   let stage='BEFORE_BATCH';
    try{
     for(const batch of pending){
-     await x.fresh();guard(await assertZeroCost()===true,'ZERO_COST_NOT_VERIFIED');
+     stage='BEFORE_BATCH';await x.fresh();guard(await assertZeroCost()===true,'ZERO_COST_NOT_VERIFIED');
      const {scope,approvedDigest}=createBatchScope(plan,batch,'M2');
      state.operation={batchId:batch.id,scopeDigest:approvedDigest,startedAt:now()};state.updatedAt=now();put(d,statePath,state);
+     stage='PINNED_SOURCE';
      const candidate=await generateProjectCandidate({scope,approvedDigest,readOriginal:async(ref,p)=>{const s=await readSource(ref,p);guard(typeof s==='string'&&sha256(s)===plan.fileHashes[p],'CONTINUATION_SOURCE_DRIFT');return s},generate:async prompt=>{
-      await x.fresh();guard(await assertZeroCost()===true,'ZERO_COST_NOT_VERIFIED');
+      stage='PRE_GENERATION_GATE';await x.fresh();guard(await assertZeroCost()===true,'ZERO_COST_NOT_VERIFIED');
+      stage='CODEX_GENERATION';log({batch:batch.id,stage,result:'START'});
       return generate(prompt+'\nPinned design references: '+referenceText+'\nPreserve the Original theme exactly. Quiet Luxury changes must be theme-gated. Do not edit HTML in M2; the index is read-only context for this pass. Do not edit JS, inline script, event handlers, navigation targets or live data flows. W5 is already verified; the separate V23 token supplement will be integrated with W2 by a deterministic later stage.');
      }});
-     guard(!existsSync(path(batch.id+'-continuation-M2')),'CONTINUATION_ARTIFACT_EXISTS');
+     stage='SAVE_CANDIDATE';guard(!existsSync(path(batch.id+'-continuation-M2')),'CONTINUATION_ARTIFACT_EXISTS');
      // Persist the validated data-only candidate privately before checking moving main.
      // A failed freshness check leaves an unreceipted artifact for reconciliation, not release.
      put(d,path(batch.id+'-continuation-M2'),candidate);
-     await x.fresh();
+     stage='POST_GENERATION_GATE';await x.fresh();
      state.receipts.push({batchId:batch.id,scopeDigest:approvedDigest,manifestSha256:candidate.manifestSha256,files:candidate.files.map(f=>({path:f.path,sha256:f.sha256})),qa:'NOT_RUN'});
      state.operation=null;state.updatedAt=now();put(d,statePath,state);
+     log({batch:batch.id,stage:'CHECKPOINT',result:'PASS'});
     }
     state.status='candidate-ready';state.updatedAt=now();put(d,statePath,state);return state;
-   }catch(e){state.status='blocked';state.reason=/^[A-Z_]{1,100}$/.test(e?.message??'')?e.message:'CONTINUATION_UNCERTAIN';state.updatedAt=now();put(d,statePath,state);throw e}
+   }catch(e){const safe=v=>typeof v==='string'&&/^[A-Za-z0-9_]{1,80}$/.test(v)?v:null;state.status='blocked';state.reason=/^[A-Z_]{1,100}$/.test(e?.message??'')?e.message:'CONTINUATION_UNCERTAIN';state.failure={stage,errorType:safe(e?.name),errorCode:safe(e?.code),causeCode:safe(e?.cause?.code)};state.updatedAt=now();put(d,statePath,state);log({batch:state.operation?.batchId??null,...state.failure,result:'HOLD',reason:state.reason});throw e}
   }finally{closeSync(fd);unlinkSync(lock);sync(d)}
  }
  async function assemble(){
