@@ -1,13 +1,14 @@
 // Read-only live integration smoke test. Never arms, generates, or publishes.
 import {createOracleAutonomousRuntime} from './project-autonomous-runtime.mjs';
 try{
- if(process.platform!=='linux'||process.getuid()===0||process.argv.length!==2)throw Error('OWNER_LOCAL_LINUX_REQUIRED');
+ const reconcile=process.argv.length===3&&process.argv[2]==='--reconcile-baseline';
+ if(process.platform!=='linux'||process.getuid()===0||(!reconcile&&process.argv.length!==2))throw Error('OWNER_LOCAL_LINUX_REQUIRED');
  process.umask(0o077);
  const r=createOracleAutonomousRuntime(),states=r.status();
  if(states.some(s=>s.state!=='not-armed'&&s.state!=='paused'))throw Error('PROJECT_NOT_SUSPENDED');
  let held=0;
  for(const id of ['MC-002','MC-003']){
-  try{const x=await r.check(id);console.log('ORACLE_PROJECT_PREFLIGHT='+JSON.stringify(x))}
+  try{const x=await r.check(id);console.log('ORACLE_PROJECT_PREFLIGHT='+JSON.stringify(x));if(reconcile){const receipt=await r.reconcileBaseline(id);console.log('BASELINE_RECONCILIATION='+JSON.stringify({requestId:id,status:'PASS',baseCommit:receipt.record.currentBase,receiptSha256:receipt.digest,candidateRebind:receipt.record.candidateRebind,releaseAuthorized:false}))}}
   catch(e){held++;console.log('ORACLE_PROJECT_PREFLIGHT='+JSON.stringify({requestId:id,status:'HOLD',reason:/^[A-Z_]{1,100}$/.test(e?.message??'')?e.message:'ORACLE_PREFLIGHT_UNAVAILABLE'}))}
  }
  const idle=await r.cycle();if(idle.status!=='IDLE')throw Error('SCHEDULER_NOT_IDLE');
