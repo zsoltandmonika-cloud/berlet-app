@@ -56,7 +56,7 @@ export function stageWholeProject({repo,row,plan,files}){
   }
   const tree=run(['write-tree']).trim();guard(git(tree)&&tree!==originalTree,'STAGE_TREE_INVALID');
   // Deterministic objects for identical input. No refs are advanced by commit-tree.
-  const date=run(['show','-s','--format=%cI',base]).trim();guard(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[+-]\d\d:\d\d$/.test(date),'STAGE_DATE_INVALID');
+  const seconds=run(['show','-s','--format=%ct',base]).trim();guard(/^\d{1,12}$/.test(seconds),'STAGE_DATE_INVALID');const date=seconds+' +0000';
   env.GIT_AUTHOR_DATE=date;env.GIT_COMMITTER_DATE=date;
   const head=run(['commit-tree',tree,'-p',base,'-m','SHO '+id+' candidate '+manifestSha256]).trim();
   const rollbackCommit=run(['commit-tree',originalTree,'-p',head,'-m','SHO '+id+' rollback '+manifestSha256]).trim();
