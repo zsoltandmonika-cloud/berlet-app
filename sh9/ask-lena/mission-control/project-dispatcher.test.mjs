@@ -935,3 +935,82 @@ test('persistent observer writes private heartbeat, holds on armed projects and 
   await assert.rejects(runObserver({runtime,directory}),/OBSERVER_LOCKED_REVIEW_REQUIRED/);assert.equal(calls,1);
  }finally{rmSync(directory,{recursive:true,force:true})}
 });
+
+
+test('combined autonomy UAT fixture: private mobile commands, six bound milestones, exact release, rollback and no replay',async()=>{
+ const {createAutonomousController}=await import('./project-autonomous-controller.mjs');
+ const {createProjectScheduler}=await import('./project-autonomous-scheduler.mjs');
+ const {createAutonomyStack}=await import('./project-autonomy-stack.mjs');
+ const {createWholeProjectTransaction}=await import('./project-whole-release-transaction.mjs');
+ const {createExactGitRelease}=await import('./project-whole-release-git.mjs');
+ const {createPagesReleaseObserver}=await import('./project-whole-release-pages.mjs');
+ const {mkdtempSync,rmSync,readFileSync,writeFileSync,mkdirSync}=await import('node:fs');
+ const {tmpdir}=await import('node:os');const {join}=await import('node:path');
+ const {pathToFileURL}=await import('node:url');const {request}=await import('node:http');
+ const root=mkdtempSync(join(tmpdir(),'sho-combined-uat-')),id='MC-002',row=rowFor(id),plan=await resolveProjectRecipe({row,targetCommit:target,readSource:reader(row)});
+ const head='d'.repeat(40),rollback='e'.repeat(40),path=plan.editablePaths.find(p=>p.endsWith('/base.css')),asset=plan.assetTargets[0].path;
+ const before=Buffer.from('.base{display:block}'),after=Buffer.from('.base{display:grid}'),image=Buffer.from('synthetic image bytes, not visual acceptance');
+ const files=[{path,originalSha256:sha256(before),sha256:sha256(after)},{path:asset,originalSha256:null,sha256:sha256(image)}];
+ const receipt={kind:'whole-project',requestId:id,base:target,head,executionDigest:plan.executionDigest,files,manifestSha256:sha256(JSON.stringify(files))};
+ const bind={head,base:target,executionDigest:plan.executionDigest,manifestSha256:receipt.manifestSha256,status:'PASS'};
+ const evidence={milestones:['M1','M2','M3','M4','M5','M6'].map(id=>({...bind,id})),independentQa:{...bind,independent:true,runId:123},liveUat:{...bind,liveFunctions:true,physicalDevice:true,profiles:['m','z']},rollback:{...bind,commit:rollback,verifiedRestore:true},funding:{...bind,planOnly:true,extraSpendHuf:0}};
+ const copy=join(root,'http');mkdirSync(copy,{mode:0o700});
+ for(const name of ['personal-mission-server.mjs','project-control-status.mjs'])writeFileSync(join(copy,name),readFileSync(new URL('./'+name,import.meta.url)),{mode:0o600});
+ for(const [name,code] of Object.entries({'dynamic-missions.mjs':'export function createDynamicMissions(){throw Error("not used")}', 'codex-source-adapter.mjs':'export function generateSource(){throw Error("not used")}', 'code-qa.mjs':'export function preflight(){throw Error("not used")}', 'dynamic-qa.mjs':'export function checkDynamic(){throw Error("not used")}'}))writeFileSync(join(copy,name),code,{mode:0o600});
+ const {createPersonalServer}=await import(pathToFileURL(join(copy,'personal-mission-server.mjs')).href);
+ try{
+  for(const scenario of ['success','rollback','drift','missing-uat']){
+   const dir=join(root,scenario);mkdirSync(dir,{mode:0o700});let main=target,pushes=0,mode='pending',executed=0;
+   const history=new Set(),binding={requestId:id,registryDigest:row.scope_sha256,executionDigest:plan.executionDigest,baseCommit:target};
+   const controller=createAutonomousController({directory:join(dir,'controller'),readApproval:async requestId=>({...binding,requestId,approved:true,autoContinue:true,budgetHuf:0}),readFunding:async()=>({verified:true,planOnly:true,extraSpendHuf:0}),inspectMilestone:async(requestId,phase)=>history.has(phase)?{...binding,requestId,phase,status:'PASS',evidenceSha256:sha256('fixture '+phase),productionWrites:false,releaseAuthorized:false}:{status:'NOT_STARTED'},executeMilestone:async(requestId,phase)=>{assert.equal(requestId,id);executed++;history.add(phase)}});
+   const scheduler=createProjectScheduler({directory:join(dir,'scheduler'),controller});
+   const runtime={cycle:()=>scheduler.cycle(),arm:id=>controller.arm(id),pause:(id,revision)=>controller.pause(id,revision),resume:(id,revision)=>controller.resume(id,revision),status:()=>['MC-002','MC-003'].map(requestId=>{const x=controller.get(requestId);return {requestId,state:x?.status??'not-armed',revision:x?.revision??null,completedMilestones:x?.receipts.length??0,operationActive:!!x?.operation,adaptersReady:requestId===id}})};
+   const readReceipt=async()=>receipt,git=createExactGitRelease({readReceipt,readRollbackCommit:async()=>rollback,readMain:async()=>main,pushExact:async({expected,commit})=>{assert.equal(expected,main);main=commit;pushes++},readParents:async ref=>ref===head?[target]:ref===rollback?[head]:[],readTree:async ref=>ref===head?'2'.repeat(40):'1'.repeat(40),readChangedPaths:async()=>[path,asset],readBlob:async(ref,p)=>p===path?(ref===head?after:before):ref===head?image:null});
+   const observeDeployment=createPagesReleaseObserver({readReceipt,fetcher:async url=>{
+    const u=new URL(url);
+    if(u.hostname==='api.github.com'){
+     const commit=u.searchParams.get('head_sha');return new Response(JSON.stringify({workflow_runs:[{id:1,name:'pages build and deployment',head_sha:commit,event:'push',status:mode==='pending'?'in_progress':'completed',conclusion:mode==='fail'?'failure':'success'}]}));
+    }
+    const p=u.pathname.replace('/berlet-app/','');
+    return p===path?new Response(main===head?after:before):main===head?new Response(image):new Response('',{status:404});
+   }});
+   const release=createWholeProjectTransaction({directory:join(dir,'release'),readInputs:async()=>({row,plan,mainCommit:main,receipt,evidence:scenario==='missing-uat'?{...evidence,liveUat:null}:evidence}),readMain:git.readMain,mergeExact:git.mergeExact,restoreExact:git.restoreExact,observeDeployment});
+   const disabled=createAutonomyStack({directory:join(dir,'disabled'),runtime,release});assert.equal((await disabled.cycle()).status,'IDLE');await assert.rejects(disabled.command(id,{action:'start',revision:null}),/PROJECT_COMMAND_NOT_AVAILABLE/);
+   const stack=createAutonomyStack({directory:join(dir,'stack'),runtime,release,activationEnabled:true});
+   const host='private.example.ts.net',owner='owner@example.invalid',pwaOrigin='https://zsoltandmonika-cloud.github.io',socket=join(dir,'server.sock'),fixture={version:1,observedAt:123,projects:[],releaseAuthorized:false,productionWrites:false};
+   const server=createPersonalServer({worker:{},tickets:{},html:'',ui:'',i18n:'',host,tailnetOwner:owner,pwaOrigin,projectStatus:{list:()=>fixture},projectControl:stack});
+   try{
+    await new Promise((ok,no)=>{server.once('error',no);server.listen(socket,ok)});
+    const headers={host:'localhost','x-forwarded-host':host,'x-forwarded-proto':'https','tailscale-user-login':owner,origin:pwaOrigin};
+    const call=(path,method='GET',extra={},data)=>new Promise((ok,no)=>{const q=request({socketPath:socket,path,method,headers:{...headers,...extra,...(data?{'content-type':'application/json'}:{})}},s=>{let b='';s.on('data',c=>b+=c);s.on('end',()=>ok({status:s.statusCode,body:b?JSON.parse(b):null}))});q.on('error',no);q.end(data?JSON.stringify(data):undefined)});
+    const cmd='/pwa-api/projects/'+id+'/command';
+    assert.equal((await call(cmd,'POST',{}, {action:'start',revision:null})).status,401);
+    const login=await call('/pwa-api/login','POST',{}, {tailnet:true,personalControl:true});assert.equal(login.status,200);
+    const auth={authorization:'Bearer '+login.body.sessionToken};
+    assert.equal((await call(cmd,'POST',{...auth,origin:'https://other.invalid'}, {action:'start',revision:null})).status,403);
+    assert.equal((await call(cmd,'POST',{...auth,'tailscale-user-login':'other@example.invalid'}, {action:'start',revision:null})).status,403);
+    assert.equal((await call(cmd,'POST',auth,{action:'start',revision:null,evidence:{status:'PASS'}})).status,409);
+    assert.equal((await call('/pwa-api/projects','GET',auth)).body.autonomy[0].commands[0],'start');
+    assert.equal((await call(cmd,'POST',auth,{action:'start',revision:null})).status,200);
+    assert.equal((await call(cmd,'POST',auth,{action:'start',revision:null})).status,409);
+    await stack.cycle();assert.equal(executed,1);
+    let revision=controller.get(id).revision;
+    assert.equal((await call(cmd,'POST',auth,{action:'pause',revision})).status,200);
+    await stack.cycle();assert.equal(executed,1);
+    assert.equal((await call(cmd,'POST',auth,{action:'resume',revision})).status,409);
+    revision=controller.get(id).revision;
+    assert.equal((await call(cmd,'POST',auth,{action:'resume',revision})).status,200);
+    for(let i=0;i<5;i++)await stack.cycle();assert.equal(executed,6);assert.equal(controller.get(id).status,'release-review');assert.equal(pushes,0);
+    if(scenario==='missing-uat'){await assert.rejects(stack.cycle(),/WHOLE_PROJECT_RELEASE_GATE_HOLD/);assert.equal(pushes,0);continue}
+    assert.equal((await stack.cycle()).transaction.stage,'deploying');assert.equal(pushes,1);
+    assert.equal((await stack.cycle()).transaction.stage,'deploying');assert.equal(pushes,1);
+    if(scenario==='drift'){main='f'.repeat(40);mode='fail';assert.equal((await stack.cycle()).transaction.stage,'hold');assert.equal(pushes,1);assert.equal((await stack.cycle()).status,'HOLD');continue}
+    if(scenario==='rollback'){
+     mode='fail';assert.equal((await stack.cycle()).transaction.stage,'restoring');assert.equal(pushes,2);assert.equal(main,rollback);
+     mode='pass';assert.equal((await stack.cycle()).transaction.stage,'rolled-back');
+    }else{mode='pass';assert.equal((await stack.cycle()).transaction.stage,'published');assert.equal(main,head)}
+    await stack.cycle();assert.equal(executed,6);assert.equal(pushes,scenario==='rollback'?2:1);
+   }finally{await new Promise(ok=>server.close(ok))}
+  }
+ }finally{rmSync(root,{recursive:true,force:true})}
+});
