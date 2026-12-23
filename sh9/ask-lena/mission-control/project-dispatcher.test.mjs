@@ -1086,5 +1086,39 @@ test('whole-project staging uses real local git, preserves dirty working tree an
   assert.throws(()=>stageWholeProject({repo,row,plan,files:[{...files[0],originalSha256:'0'.repeat(64)},files[1]]}),/STAGE_ORIGINAL_BYTES_CHANGED/);
   assert.throws(()=>stageWholeProject({repo,row,plan,files:[files[0],{...files[1],content:Buffer.alloc(64)}]}),/STAGE_ASSET_DIMENSIONS_INVALID/);
   assert.equal(run('rev-parse','HEAD'),baseCommit);
+  // Exercise the new production composition on the real Git fixture.
+  const {composeStagedWholeRelease}=await import('./project-whole-release-runtime.mjs');
+  const {createExactGitRelease}=await import('./project-whole-release-git.mjs');
+  const {createPagesReleaseObserver}=await import('./project-whole-release-pages.mjs');
+  const stateRoot=mkdtempSync(join(tmpdir(),'sho-stage-release-state-'));
+  let phase='M3',accepted=false,observe='pending',pushes=0;
+  const final={requestId:id,phase:'M4',status:'candidate-ready',registryDigest:row.scope_sha256,executionDigest:plan.executionDigest,baseCommit,productionWrites:false,releaseAuthorized:false,files,candidateSha256:sha256(JSON.stringify(files.map(({content,...f})=>f)))};
+  const getMain=async()=>run('rev-parse','refs/heads/main');
+  const readVerifiedPlan=async()=>{if(await getMain()!==baseCommit)throw Error('PLAN_BASE_CHANGED');return {requestId:id,status:'plan-verified',registryDigest:row.scope_sha256,targetCommit:baseCommit,plan}};
+  const options={directory:stateRoot,repo,readRegistry:async()=>row,readVerifiedPlan,readMain:getMain,readFinalCandidate:async()=>({...final,phase}),
+   readIndependentEvidence:async({receipt:r,rollbackCommit})=>{
+    const b={head:r.head,base:r.base,executionDigest:r.executionDigest,manifestSha256:r.manifestSha256,status:'PASS'};
+    return {milestones:['M1','M2','M3','M4','M5','M6'].map(id=>({...b,id})),independentQa:{...b,independent:true,runId:123},liveUat:accepted?{...b,physicalDevice:true,liveFunctions:true,profiles:['m','z']}:null,rollback:{...b,commit:rollbackCommit,verifiedRestore:true},funding:{...b,planOnly:true,extraSpendHuf:0}};
+   },
+   createGit:bindings=>createExactGitRelease({...bindings,readMain:getMain,pushExact:async({expected,commit})=>{run('update-ref','refs/heads/main',commit,expected);pushes++},readParents:async ref=>run('rev-list','--parents','-n','1',ref).split(' ').slice(1),readTree:async ref=>run('rev-parse',ref+'^{tree}'),readChangedPaths:async(a,b)=>run('diff','--name-only',a,b).split('\n'),readBlob:async(ref,p)=>{try{return execFileSync('git',['-C',repo,'show',ref+':'+p],{stdio:['ignore','pipe','pipe']})}catch{return null}}}),
+   createObserver:({readReceipt})=>createPagesReleaseObserver({readReceipt,fetcher:async url=>{
+    const u=new URL(url),commit=u.searchParams.get('head_sha');
+    if(u.hostname==='api.github.com')return new Response(JSON.stringify({workflow_runs:[{id:2,name:'pages build and deployment',head_sha:commit,event:'push',status:observe==='pending'?'in_progress':'completed',conclusion:observe==='fail'?'failure':'success'}]}));
+    try{return new Response(execFileSync('git',['-C',repo,'show',(await getMain())+':'+u.pathname.replace('/berlet-app/','')],{stdio:['ignore','pipe','pipe']}))}catch{return new Response('',{status:404})}
+   }})
+  };
+  try{
+   let release=composeStagedWholeRelease(options);
+   await assert.rejects(release.stage(id),/FINAL_M4_CANDIDATE_REQUIRED/);
+   phase='M4';const staged=await release.stage(id);assert.equal(staged.receipt.head,first.receipt.head);assert.deepEqual(await release.stage(id),staged);
+   await assert.rejects(release.start(id),/WHOLE_PROJECT_RELEASE_GATE_HOLD/);assert.equal(pushes,0);
+   accepted=true;assert.equal((await release.start(id)).stage,'deploying');assert.equal(pushes,1);
+   await assert.rejects(readVerifiedPlan(),/PLAN_BASE_CHANGED/);
+   release=composeStagedWholeRelease(options);assert.equal((await release.poll(id)).stage,'deploying');assert.equal(pushes,1);
+   observe='fail';assert.equal((await release.poll(id)).stage,'restoring');assert.equal(pushes,2);
+   observe='pass';assert.equal((await release.poll(id)).stage,'rolled-back');
+   assert.equal(await getMain(),staged.rollbackCommit);assert.equal(run('rev-parse','HEAD^{tree}'),tree);
+   assert.equal((await release.poll(id)).stage,'rolled-back');assert.equal(pushes,2);
+  }finally{rmSync(stateRoot,{recursive:true,force:true})}
  }finally{rmSync(repo,{recursive:true,force:true})}
 });
