@@ -54,6 +54,10 @@ def route(r):
     if path=="/pwa-api/missions" and req.method=="GET":
         for m in state["missions"]:m["observedAt"]=now()
         send({"missions":state["missions"],"active":state["active"],"mode":"personal-self-hosted","productionWrites":False})
+    elif path=="/pwa-api/projects" and req.method=="GET":
+        send({"version":1,"observedAt":now(),"releaseAuthorized":False,"productionWrites":False,"projects":[
+            {"requestId":"MC-002","plan":"VERIFIED","files":53,"execution":"not-started","reason":None,"pilot":None,"release":"BLOCKED","releaseAuthorized":False,"productionWrites":False},
+            {"requestId":"MC-003","plan":"VERIFIED","files":11,"execution":"blocked","reason":"CODEX_PROTOCOL_LIMIT","pilot":{"batch":"W5","status":"candidate-ready","offlineQa":"PASS"},"progress":{"phase":"M4","generatedBatches":5,"totalBatches":5,"m2OfflineQa":"PASS","m3OfflineQa":"PASS","m4":"NOT_VERIFIED","releaseBlockers":["MISSING_APPROVED_REGRESSION_TEST"],"events":["M2_OFFLINE_QA_12_12_PASS","M3_HERO_QA_12_12_PASS"]},"release":"BLOCKED","releaseAuthorized":False,"productionWrites":False}]})
     elif path=="/pwa-api/missions" and req.method=="POST":
         assert data["project"]=="SHO"
         assert data["tasks"][0]["exportName"]=="solve"
@@ -106,6 +110,7 @@ try:
         page.locator("#private-login button.primary").click()
         expect(page.locator("#mc-connection")).to_contain_text("Oracle")
         expect(page.locator("#private-login")).to_be_hidden()
+        expect(page.locator("#mc-oracle-project-status")).to_contain_text("M3 · Hero QA: PASS")
         page.locator("#open-create").click()
         page.locator("#name").fill("Native PWA QA")
         page.locator("#objective").fill("Standalone function")
@@ -139,6 +144,7 @@ try:
         expect(page.locator("#mc-connection")).to_have_text("Kapcsolat megszakadt",timeout=15000)
         expect(page.locator("#open-create")).to_be_disabled()
         expect(page.locator("#mc-progress")).to_have_text("—")
+        expect(page.locator("#mc-oracle-project-status")).not_to_contain_text("MC-003")
         assert len(context.pages)==1
         assert not errors,errors
         # Reconnect without a click or any replay of mutating mission commands.
@@ -147,6 +153,7 @@ try:
         state["available"]=True
         expect(page.locator("#mc-connection")).to_contain_text("Oracle",timeout=20000)
         expect(page.locator("#mc-progress")).to_contain_text("1/1")
+        expect(page.locator("#mc-oracle-project-status")).to_contain_text("MC-003",timeout=20000)
         state["expire"]=True
         expect(page.locator("#mc-connection")).to_have_text("Kapcsolat megszakadt",timeout=12000)
         expect(page.locator("#mc-connection")).to_contain_text("Oracle",timeout=20000)

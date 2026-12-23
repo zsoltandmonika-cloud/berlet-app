@@ -1,6 +1,10 @@
 // One controller per existing Mission Control DOM. Project intake is independent of Oracle.
 import {readRuntime,mountRuntimeSetup} from './personal-runtime-link.mjs?v=20261221-5';
 import {mountProjectInbox} from './project-inbox.mjs?v=20261221-5';
+// Keep interaction disabled during asynchronous controller loading.
+const language=document.getElementById('language'),create=document.getElementById('open-create');
+if(language)language.disabled=true;
+if(create)create.disabled=true;
 const configReady=new Promise(resolve=>{
  if(window.HH_CENTRAL_VAULT){resolve();return}
  const s=document.createElement('script');
@@ -13,7 +17,7 @@ mountProjectInbox({configReady});
 const runtime=readRuntime(localStorage);
 if(runtime){
  document.documentElement.dataset.mcMode='personal';
- await import('./pwa-runtime-ui.mjs?v=20261221-5');
+ await import('./pwa-runtime-ui.mjs?v=20261223-project-status-2');
  mountRuntimeSetup({connectedMode:true});
 }else{
  document.documentElement.dataset.mcMode='planning';
@@ -26,4 +30,8 @@ if(runtime){
  await import('./native-chat-link.mjs?v=20261220-1');
  await import('./worker-cadence.mjs?v=20261220-2');
  mountRuntimeSetup();
+ if(create)create.disabled=false;
 }
+if(language)language.disabled=false;
+document.documentElement.dataset.mcReady='1';
+

@@ -36,6 +36,7 @@ def run(browser, width, height, theme):
             request.abort()
     page.route("**/*", route)
     page.goto(origin + "/index.html#theme=" + theme)
+    expect(page.locator("html")).to_have_attribute("data-mc-ready", "1", timeout=15000)
     expect(page.locator("body")).to_have_attribute("data-theme", theme)
     expect(page.locator("#theme")).to_have_count(0)
     assert page.locator("body").evaluate("(el) => getComputedStyle(el).getPropertyValue('--metal-mid').trim()") == ("#e7b5a5" if theme == "rose" else "#c5cfdf")
@@ -158,6 +159,7 @@ def run_connected(browser):
             raise AssertionError("unexpected external request")
     page.route("**/*", route)
     page.goto(origin + "/index.html")
+    expect(page.locator("html")).to_have_attribute("data-mc-ready", "1", timeout=15000)
     expect(page.locator("#mc-mission-name")).to_have_text("<b>Synthetic mission</b>")
     expect(page.locator("#mc-mission-name b")).to_have_count(0)
     expect(page.locator("#mc-lap")).to_have_text("00:00:01.500")
@@ -229,6 +231,69 @@ def run_empty_registry(browser):
     context.close()
     print("PASS deleted mission disappears from projects, active list and telemetry (synthetic feeds)", flush=True)
 
+
+def run_personal_project_status(browser):
+    context = browser.new_context(viewport={"width": 412, "height": 915}, is_mobile=True, has_touch=True, service_workers="block")
+    context.add_init_script("""localStorage.setItem('sho-mc-personal-runtime-url','https://fixture.example.ts.net/');""")
+    page = context.new_page()
+    errors, unexpected, reads = [], [], []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    token = "A" * 43
+    fixture = {"version":1,"observedAt":1798012345678,"productionWrites":False,"releaseAuthorized":False,"projects":[
+        {"requestId":"MC-002","plan":"VERIFIED","files":53,"execution":"not-started","reason":None,"pilot":None,"release":"BLOCKED","releaseAuthorized":False,"productionWrites":False},
+        {"requestId":"MC-003","plan":"VERIFIED","files":11,"execution":"blocked","reason":"CODEX_PROTOCOL_LIMIT","pilot":{"batch":"W5","status":"candidate-ready","offlineQa":"PASS"},"progress":{"phase":"M4","generatedBatches":5,"totalBatches":5,"m2OfflineQa":"PASS","m3OfflineQa":"PASS","m4":"NOT_VERIFIED","releaseBlockers":["MISSING_APPROVED_REGRESSION_TEST"],"events":["M2_OFFLINE_QA_12_12_PASS","M3_HERO_QA_12_12_PASS"]},"release":"BLOCKED","releaseAuthorized":False,"productionWrites":False}]}
+    cors = {"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Headers":"authorization, content-type","Access-Control-Allow-Methods":"GET, POST, OPTIONS","Access-Control-Allow-Private-Network":"true"}
+    def route(r):
+        u = urlparse(r.request.url)
+        if r.request.url.startswith(origin + "/"):
+            r.continue_()
+        elif u.scheme == "https" and u.netloc == "fixture.example.ts.net":
+            if r.request.method == "OPTIONS":
+                r.fulfill(status=204, headers=cors)
+                return
+            if u.path == "/pwa-api/login" and r.request.method == "POST":
+                data = {"authenticated":True,"mode":"personal-self-hosted-control","sessionToken":token}
+            elif r.request.headers.get("authorization") != "Bearer "+token:
+                r.fulfill(status=401, headers=cors, content_type="application/json", body='{"error":"OWNER_LOGIN_REQUIRED"}')
+                return
+            elif u.path == "/pwa-api/missions" and r.request.method == "GET":
+                data = {"missions":[],"active":None,"mode":"personal-self-hosted","productionWrites":False}
+            elif u.path == "/pwa-api/projects" and r.request.method == "GET":
+                reads.append(True)
+                data = fixture
+            elif u.path == "/pwa-api/logout" and r.request.method == "POST":
+                data = {"loggedOut":True}
+            else:
+                unexpected.append(u.path)
+                r.abort()
+                return
+            r.fulfill(status=200, headers=cors, content_type="application/json", body=json.dumps(data))
+        else:
+            unexpected.append(r.request.url)
+            r.abort()
+    page.route("**/*",route)
+    try:
+        page.goto(origin+"/index.html#theme=silver")
+        expect(page.locator("html")).to_have_attribute("data-mc-ready","1",timeout=15000)
+        page.locator("#private-login button").first.click()
+        card = page.locator("#mc-oracle-project-status")
+        expect(card).to_contain_text("M3 · Hero QA: PASS", timeout=15000)
+        expect(card).to_contain_text("MC-002")
+        expect(card).to_contain_text("MC-003")
+        assert reads
+        page.locator("#language").select_option("en")
+        expect(card).to_contain_text("Release: blocked")
+        no_overflow(page)
+        page.locator('.global-nav [data-view="settingsview"]').click()
+        page.get_by_role("button", name="Sign out", exact=True).click()
+        expect(card).not_to_contain_text("MC-003")
+        assert not errors, errors
+        assert not unexpected, unexpected
+        assert page.evaluate("(t) => !JSON.stringify(localStorage).includes(t) && !JSON.stringify(sessionStorage).includes(t)", token)
+        print("PASS private project status and sign-out clearing (synthetic transport)",flush=True)
+    finally:
+        context.close()
+
 try:
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
@@ -237,6 +302,7 @@ try:
                 run(browser, width, height, theme)
         run_connected(browser)
         run_empty_registry(browser)
+        run_personal_project_status(browser)
         browser.close()
 finally:
     server.shutdown()
