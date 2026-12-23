@@ -1014,3 +1014,24 @@ test('combined autonomy UAT fixture: private mobile commands, six bound mileston
   }
  }finally{rmSync(root,{recursive:true,force:true})}
 });
+
+
+test('live mobile control reads actual observer heartbeat, expires stale observations and denies activation',async()=>{
+ const {readObserverHealth,createLiveProjectControl}=await import('./project-live-control.mjs');
+ const {mkdtempSync,mkdirSync,writeFileSync,rmSync}=await import('node:fs');const {tmpdir}=await import('node:os');const {join}=await import('node:path');
+ const home=mkdtempSync(join(tmpdir(),'sho-live-control-')),stateRoot=join(home,'.local/state'),dir=join(stateRoot,'sho-mc-autonomous-observer');mkdirSync(dir,{recursive:true,mode:0o700});
+ const path=join(dir,'heartbeat.json');let now=1000000,commands=0;
+ const projects=['MC-002','MC-003'].map(requestId=>({requestId,state:'not-armed'}));
+ const record={version:1,observedAt:now,mode:'observation-only',status:'IDLE',reason:'NO_ARMED_PROJECT',projects,executionAdaptersReady:false,releaseAuthorized:false,productionWrites:false};
+ const put=v=>{const payload=JSON.stringify(v);writeFileSync(path,JSON.stringify({payload,sha256:sha256(payload)}),{mode:0o600})};
+ const runtime={status:()=>projects.map(x=>({...x,revision:null,completedMilestones:0,operationActive:false,adaptersReady:false})),arm:async()=>{commands++},pause:async()=>{commands++},resume:async()=>{commands++}};
+ try{
+  const c=createLiveProjectControl({home,runtime,now:()=>now});assert.equal(c.observer().status,'UNAVAILABLE');
+  put(record);assert.equal(c.observer().status,'IDLE');assert.ok(c.list().every(x=>x.commands.length===0&&!x.adaptersReady));
+  await assert.rejects(c.command('MC-002',{action:'start',revision:null}),/LIVE_MILESTONE_ADAPTERS_REQUIRED/);assert.equal(commands,0);
+  now+=150001;assert.equal(c.observer().status,'STALE');
+  put({...record,status:'HOLD',observedAt:now,projects:[]});assert.equal(c.observer().status,'HOLD');
+  put({...record,observedAt:now,executionAdaptersReady:true});assert.equal(c.observer().status,'UNAVAILABLE');
+  writeFileSync(path,'{}');assert.equal(c.observer().status,'UNAVAILABLE');
+ }finally{rmSync(home,{recursive:true,force:true})}
+});
