@@ -1153,3 +1153,47 @@ test('M1 route baseline adapter binds all viewports and profiles to real pinned 
   assert.equal(run('rev-parse','HEAD'),baseCommit);assert.equal(run('status','--porcelain'),'');
  }finally{rmSync(root,{recursive:true,force:true})}
 });
+
+
+test('cumulative M3/M4 continuation preserves prior accepted bytes and hero, binds QA, denies replay and exposes final stage candidate',async()=>{
+ const {createCumulativeAdapter}=await import('./project-cumulative-adapter.mjs');
+ const {candidateManifest}=await import('./project-cumulative-candidate.mjs');
+ const {mkdtempSync,rmSync,readdirSync}=await import('node:fs');const {tmpdir}=await import('node:os');const {join}=await import('node:path');
+ const directory=mkdtempSync(join(tmpdir(),'sho-cumulative-')),id='MC-002',row=rowFor(id),source=reader(row);
+ const readOriginal=async(ref,p)=>p===row.scope.references.goldenStandard?JSON.stringify({reference:{commit:row.scope.references.goldenStandardReferenceCommit,mainPageRevision:23}}):[row.scope.references.screenGroup,row.scope.references.unifiedDock].includes(p)?'fixture design reference':source(ref,p);
+ const plan=await resolveProjectRecipe({row,targetCommit:target,readSource:readOriginal}),path=plan.editablePaths.find(p=>p.endsWith('/base.css')),original=await readOriginal(target,path),asset=plan.assetTargets[0].path;
+ const initial=original.replace('block','grid'),files=[{path,originalSha256:sha256(original),sha256:sha256(initial),content:initial}];
+ const binding={requestId:id,baseCommit:target,executionDigest:plan.executionDigest,registryDigest:plan.registryDigest,productionWrites:false,releaseAuthorized:false};
+ const m2={...binding,phase:'M2',status:'PASS',files,candidateSha256:sha256(JSON.stringify(candidateManifest(files))),evidenceSha256:sha256('fixture independent M2')};
+ const png=Buffer.alloc(64);Buffer.from('89504e470d0a1a0a','hex').copy(png);png.write('IHDR',12);png.writeUInt32BE(1402,16);png.writeUInt32BE(1122,20);
+ const hero={path:asset,originalSha256:null,sha256:sha256(png),content:png};
+ let approved=false,wrong=false,funding=true,calls=0,phase='M3',a;
+ const options={directory,readVerifiedPlan:async()=>({requestId:id,status:'plan-verified',plan}),readRegistry:async()=>row,readOriginal,readParent:async(id,previous)=>previous==='M2'?m2:a.accepted(id,'M3',binding),readHero:async()=>hero,readFunding:async()=>({verified:funding,planOnly:funding,extraSpendHuf:0}),
+  generate:async prompt=>{
+   calls++;const sources=JSON.parse(prompt.split('\nPinned sources: ')[1].split('\nPrior milestone ')[0]),f=sources.find(x=>x.path===path);
+   if(!f)return JSON.stringify({version:1,changes:[]});
+   const old=phase==='M3'?initial:initial.replace('grid','flex'),next=phase==='M3'?old.replace('grid','flex'):old.replace('flex','inline-flex');
+   assert.equal(f.source,old);return JSON.stringify({version:1,changes:[{path,operation:'replace',old,new:next}]});
+  },
+  readIndependentQa:async b=>approved?{...b,candidateSha256:wrong?'e'.repeat(64):b.candidateSha256,status:'PASS',independent:true,evidenceSha256:sha256('independent '+b.phase)}:null};
+ try{
+  a=createCumulativeAdapter(options);
+  const v=phase=>({...binding,operation:{phase}});
+  assert.equal((await a.inspect(id,'M3',binding)).status,'NOT_STARTED');
+  await assert.rejects(a.execute(id,'M4',v('M4')),/CONTINUATION_QA_REQUIRED/);
+  await a.execute(id,'M3',v('M3'));assert.equal(calls,plan.batches.length);
+  assert.equal((await a.inspect(id,'M3',binding)).status,'PENDING_QA');await assert.rejects(a.accepted(id,'M3',binding),/CONTINUATION_QA_REQUIRED/);
+  approved=true;wrong=true;await assert.rejects(a.inspect(id,'M3',binding),/CONTINUATION_QA_BINDING_INVALID/);wrong=false;
+  const m3=await a.accepted(id,'M3',binding);assert.equal(m3.files.find(f=>f.path===path).content,initial.replace('grid','flex'));assert.deepEqual(m3.files.find(f=>f.path===asset).content,png);
+  await assert.rejects(a.execute(id,'M3',v('M3')),/CONTINUATION_REPLAY_DENIED/);
+  phase='M4';approved=false;await assert.rejects(a.execute(id,'M4',v('M4')),/CONTINUATION_QA_REQUIRED/);
+  approved=true;a=createCumulativeAdapter(options);await a.execute(id,'M4',v('M4'));const m4=await a.accepted(id,'M4',binding);
+  assert.equal(m4.files.find(f=>f.path===path).content,initial.replace('grid','inline-flex'));assert.equal(m4.files.find(f=>f.path===path).originalSha256,sha256(original));assert.deepEqual(m4.files.find(f=>f.path===asset).content,png);
+  assert.equal(m4.parentEvidenceSha256,m3.evidenceSha256);assert.equal(m4.releaseAuthorized,false);assert.equal(calls,plan.batches.length*2);
+  assert.ok(readdirSync(directory).some(n=>n.includes('M4-batch-B01-intent')));
+  const blocked=createCumulativeAdapter({...options,directory:join(directory,'blocked'),readFunding:async()=>({verified:false,planOnly:false,extraSpendHuf:null})});
+  await assert.rejects(blocked.execute(id,'M3',v('M3')),/ZERO_COST_NOT_VERIFIED/);
+  assert.equal((await blocked.inspect(id,'M3',binding)).status,'UNVERIFIED');await assert.rejects(blocked.execute(id,'M3',v('M3')),/CONTINUATION_REPLAY_DENIED/);
+  assert.equal(calls,plan.batches.length*2);
+ }finally{rmSync(directory,{recursive:true,force:true})}
+});
