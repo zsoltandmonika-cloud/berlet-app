@@ -5,6 +5,7 @@ import {join} from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {verifyProjectRegistryRow,createBatchScope,sha256} from './project-dispatcher.mjs';
 import {generateProjectCandidate} from './project-workspace.mjs';
+import {planWalletChunks} from './project-wallet-chunk-plan.mjs';
 function privateDir(dir){
  mkdirSync(dir,{recursive:true,mode:0o700});
  const s=lstatSync(dir);
@@ -31,8 +32,10 @@ export function createProjectExecutor({directory,preparePlan,readRegistry,readTa
  const pathFor=id=>{if(!['MC-002','MC-003'].includes(id))throw Error('UNAPPROVED_PROJECT_REQUEST');return join(directory,id+'.json')};
  return {
   get(id){return get(pathFor(id))},
-  async run(id,{retryTimeout=false}={}){
-   const path=pathFor(id),lock=join(directory,id+'.lock');
+  getWalletPilot(){return get(join(directory,'MC-003-W5-pilot.json'))},
+  async run(id,{retryTimeout=false,walletPilot=false}={}){
+   if(walletPilot&&(id!=='MC-003'||retryTimeout))throw Error('INVALID_WALLET_PILOT');
+   const legacyPath=pathFor(id),path=walletPilot?join(directory,'MC-003-W5-pilot.json'):legacyPath,lock=join(directory,id+'.lock');
    let fd;try{fd=openSync(lock,'wx',0o600)}catch(e){if(e.code==='EEXIST')throw Error('EXECUTION_LOCKED_REVIEW_REQUIRED');throw e}
    try{
     // Never automatically replay an ambiguous inference after a crash.
@@ -42,8 +45,16 @@ export function createProjectExecutor({directory,preparePlan,readRegistry,readTa
     if(previous&&previous.status!=='candidate-ready'&&!retry)throw Error('EXECUTION_RECONCILIATION_REQUIRED');
     if(retryTimeout&&!retry)throw Error('TIMEOUT_RETRY_NOT_AUTHORIZED');
     if(previous?.status==='candidate-ready')return previous;
-    const record=await preparePlan(id),plan=record.plan;
+    const record=await preparePlan(id);let plan=record.plan;
     if(record.status!=='plan-verified'||record.requestId!==id||record.executionStarted!==false||record.productionWrites!==false||plan.requestId!==id)throw Error('VERIFIED_PLAN_REQUIRED');
+    if(walletPilot){
+     const legacy=get(legacyPath),first=plan.batches[0],{approvedDigest}=createBatchScope(plan,first,'M2'),prior=get(archive);
+     if(legacy?.requestId!==id||legacy.status!=='blocked'||legacy.reason!=='CODEX_PROTOCOL_LIMIT'||legacy.attempt!==2||legacy.milestone!=='M2'||legacy.receipts?.length!==0||legacy.productionWrites!==false||legacy.releaseAuthorized!==false||legacy.registryDigest!==plan.registryDigest||legacy.executionDigest!==plan.executionDigest||legacy.baseCommit!==plan.targetBaseCommit||legacy.operation?.batchId!==first.id||legacy.operation?.scopeDigest!==approvedDigest||existsSync(join(directory,id+'-'+first.id+'-M2.json'))||prior?.status!=='blocked'||prior.reason!=='CODEX_TIMEOUT_TURN'||prior.requestId!==id||prior.executionDigest!==plan.executionDigest)throw Error('WALLET_PILOT_HISTORY_NOT_VERIFIED');
+     const chunks=await planWalletChunks({record,readSource});
+     const batch=chunks.chunks.find(x=>x.id==='W5');
+     const pilotDigest=sha256(JSON.stringify({parent:plan.executionDigest,pilot:batch.id,paths:batch.paths}));
+     plan={...plan,executionDigest:pilotDigest,batches:[{id:batch.id,paths:batch.paths}]};
+    }
     const fresh=async()=>{
      const row=await readRegistry(id),v=verifyProjectRegistryRow(row);
      if(v.requestId!==id||row.revision!==record.registryRevision||row.scope_sha256!==record.registryDigest||v.registryDigest!==plan.registryDigest||await readTargetCommit()!==plan.targetBaseCommit)throw Error('EXECUTION_INPUT_CHANGED');
