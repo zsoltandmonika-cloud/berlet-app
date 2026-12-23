@@ -27,14 +27,27 @@ async function main(){
  const read=(ref,p)=>execFileSync('git',['-C',repo,'show',ref+':'+p],{maxBuffer:24*1024*1024,stdio:['ignore','pipe','ignore']});
  const manifest=JSON.parse(read(plan.sourceBaseCommit,'sh9/shared/golden-standard-v23.json').toString('utf8'));
  guard(sha(JSON.stringify(manifest))===supp.sourceManifestSha256&&Array.isArray(supp.tokens)&&supp.tokens.length===11,'QA_TOKEN_MANIFEST_MISMATCH');
- const files=aggregate.files,overlay=new Map();
+ const files=aggregate.files,overlay=new Map(),priorOverlay=new Map();
  guard(Array.isArray(files)&&files.length>=4&&files.length<=10&&new Set(files.map(f=>f.path)).size===files.length&&allowed.every(p=>files.some(f=>f.path===p))&&aggregate.manifestSha256===sha(JSON.stringify(files.map(({content,...f})=>f))),'QA_AGGREGATE_MANIFEST_INVALID');
  for(const f of files){guard(plan.editablePaths.includes(f.path)&&f.path.endsWith('.css')&&sha(read(plan.targetBaseCommit,f.path))===f.originalSha256&&f.originalSha256===plan.fileHashes[f.path]&&typeof f.content==='string'&&sha(f.content)===f.sha256,'QA_SOURCE_HASH_MISMATCH');overlay.set(f.path,Buffer.from(f.content))}
  console.log('M2_AGGREGATE_BROWSER_INPUT=VERIFIED FILES='+files.length);
+ const repairRequested=process.argv.slice(2).join(' ')==='--repair-original-parity';
+ guard(process.argv.length===2||repairRequested,'QA_INVALID_ARGUMENT');
+ let testedAggregate=aggregate;
+ if(repairRequested){
+  const {buildParityRepair}=require('./project-wallet-parity-repair.cjs');
+  testedAggregate=buildParityRepair({aggregate,readOriginal:p=>read(aggregate.baseCommit,p).toString('utf8')});
+  for(const [p,bytes] of overlay)priorOverlay.set(p,bytes);
+  for(const f of testedAggregate.files)overlay.set(f.path,Buffer.from(f.content));
+  const output=path.join(dir,'MC-003-M2-aggregate-parity-repair.json'),payload=JSON.stringify(testedAggregate);
+  if(fs.existsSync(output))guard(sha(JSON.stringify(envelope(output)))===sha(payload),'PARITY_REPAIR_ALREADY_EXISTS_REVIEW');
+  else fs.writeFileSync(output,JSON.stringify({payload,sha256:sha(payload)}),{flag:'wx',mode:0o600});
+  console.log('M2_PARITY_REPAIR=READY FILES='+testedAggregate.files.length+' PARENT_UNCHANGED=YES');
+ }
  let chromium;try{({chromium}=require('playwright'))}catch{throw Error('PLAYWRIGHT_NOT_INSTALLED')}
  let browser;try{browser=await chromium.launch({headless:true})}catch{throw Error('CHROMIUM_NOT_AVAILABLE')}
  const cache=new Map(),cases=[];
- async function run(width,height,profile,mode,candidate){
+ async function run(width,height,profile,mode,candidate,prior=false){
   const ctx=await browser.newContext({viewport:{width,height},deviceScaleFactor:1,locale:'hu-HU',timezoneId:'Europe/Budapest',reducedMotion:'reduce',serviceWorkers:'block',acceptDownloads:false});
   const loaded=new Set();let pageErrors=0,blocked=0;
   try{
@@ -48,7 +61,7 @@ async function main(){
     if(!/^(sh9|healthhub)\/[A-Za-z0-9_./ -]+$/.test(p)||p.split('/').some(s=>s==='.'||s==='..'||!s)||req.resourceType()==='document'&&p!==entry)return reject();
     const contentType=mime[path.extname(p).toLowerCase()];if(!contentType)return reject();
     try{
-     let bytes=candidate?overlay.get(p):null;
+     let bytes=candidate?(prior?priorOverlay:overlay).get(p):null;
      if(!bytes){if(!cache.has(p))cache.set(p,read(plan.targetBaseCommit,p));bytes=cache.get(p)}
      if(candidate&&overlay.has(p))loaded.add(p);
      return r.fulfill({status:200,contentType,body:bytes});
@@ -125,6 +138,10 @@ async function main(){
    original.checks.originalPageStyleParity=JSON.stringify(original.actual)===JSON.stringify(base.actual);
    quiet.checks.liveThemeRollback=parity(quiet.rollback,base.initial);
    quiet.checks.originalPageRollbackParity=!!quiet.rollbackActual&&JSON.stringify(quiet.rollbackActual)===JSON.stringify(base.actual);
+   if(repairRequested){
+    const previousQuiet=await run(w,h,p,'quietLuxury',true,true);
+    quiet.checks.quietLuxuryPreserved=parity(quiet.initial,previousQuiet.initial)&&JSON.stringify(quiet.actual)===JSON.stringify(previousQuiet.actual)&&previousQuiet.pageErrors===0;
+   }
    const baselineStable=JSON.stringify(base.actual)===JSON.stringify(replica.actual);
    console.log('WALLET_PARITY_DIAGNOSTIC='+JSON.stringify({width:w,height:h,profile:p,baselineStable,baseline:baselineStable?null:differences(base.actual,replica.actual),original:differences(base.actual,original.actual),rollback:differences(base.actual,quiet.rollbackActual)}));
    for(const c of [original,quiet]){
@@ -136,8 +153,8 @@ async function main(){
   }
  }finally{await browser.close()}
  const failures=cases.reduce((n,c)=>n+Object.values(c.checks).filter(v=>!v).length,0);
- const report={version:1,requestId:'MC-003',kind:'M2-aggregate-browser-qa',baseCommit:aggregate.baseCommit,executionDigest:aggregate.executionDigest,registryDigest:aggregate.registryDigest,manifestSha256:aggregate.manifestSha256,aggregateSha256:sha(JSON.stringify(aggregate)),continuationSha256:aggregate.continuationSha256,cases,failures,offlineOnly:true,releaseAuthorized:false,productionWrites:false};
- const reportPath=path.join(dir,'MC-003-M2-aggregate-browser-qa-'+Date.now()+'.json'),payload=JSON.stringify(report);
+ const report={version:1,requestId:'MC-003',kind:repairRequested?'M2-aggregate-parity-repair-browser-qa':'M2-aggregate-browser-qa',baseCommit:aggregate.baseCommit,executionDigest:aggregate.executionDigest,registryDigest:aggregate.registryDigest,manifestSha256:testedAggregate.manifestSha256,aggregateSha256:sha(JSON.stringify(testedAggregate)),parentAggregateSha256:sha(JSON.stringify(aggregate)),continuationSha256:aggregate.continuationSha256,cases,failures,offlineOnly:true,releaseAuthorized:false,productionWrites:false};
+ const reportPath=path.join(dir,(repairRequested?'MC-003-M2-aggregate-parity-repair-browser-qa-':'MC-003-M2-aggregate-browser-qa-')+Date.now()+'.json'),payload=JSON.stringify(report);
  fs.writeFileSync(reportPath,JSON.stringify({payload,sha256:sha(payload)}),{flag:'wx',mode:0o600});
  console.log('MC-003 M2_AGGREGATE_BROWSER_QA='+(failures?'FAIL':'PASS')+' CASES='+cases.length+' FAILED_CHECKS='+failures+' RELEASE=NOT_AUTHORIZED');
  console.log('OFFLINE_ONLY=YES LIVE_WALLET_ACTIONS=NOT_TESTED PRODUCTION_WRITES=NO AI_CALLS=NOT_STARTED');
