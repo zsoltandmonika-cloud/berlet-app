@@ -36,7 +36,7 @@ function checkedFiles(a,p,asset=false){
  if(asset){const x=a.asset;if(x?.path!=='sh9/wallet/smart-valet-hero-gs-v1.png'||x.originalSha256!==null||x.width!==1920||x.height!==1080||!hash64(x.sha256)||!Number.isSafeInteger(x.bytes)||x.bytes<=32||x.bytes>=3000000)return false;m.push(x)}
  return sha(JSON.stringify(m))===a.manifestSha256;
 }
-function checkedReport(r,a,kind){
+export function checkedReport(r,a,kind){
  if(!r||r.kind!==kind||r.requestId!=='MC-003'||r.baseCommit!==a.baseCommit||r.executionDigest!==a.executionDigest||r.registryDigest!==a.registryDigest||r.manifestSha256!==a.manifestSha256||r.aggregateSha256!==sha(JSON.stringify(a))||r.continuationSha256!==a.continuationSha256||r.failures!==0||r.offlineOnly!==true||r.productionWrites!==false||r.releaseAuthorized!==false||!Array.isArray(r.cases)||r.cases.length!==12)return false;
  const seen=new Set();
  for(const c of r.cases){
