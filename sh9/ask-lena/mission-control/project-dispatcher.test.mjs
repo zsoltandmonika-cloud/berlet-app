@@ -528,3 +528,54 @@ test('project status authenticates the exact scoped browser report and never exp
   assert.equal(createProjectControlStatus({stateRoot:root}).get('MC-003').pilot.offlineQa,'HOLD');
  }finally{rmSync(root,{recursive:true,force:true})}
 });
+
+test('Wallet continuation reconciles a new main without overwriting W5 or replaying generation',async()=>{
+ const {createWalletContinuation,reconcileWalletPlan}=await import('./project-wallet-continuation.mjs');
+ const {mkdtempSync,mkdirSync,writeFileSync,readFileSync,rmSync}=await import('node:fs');
+ const {tmpdir}=await import('node:os');const {join}=await import('node:path');
+ const row={...rowFor('MC-003'),revision:0},next='f'.repeat(40);
+ const names=['smart-valet-optical-v16.css','smart-valet-v1.css','smart-valet-sho-theme-v2.css','smart-valet-identity-v11.css','smart-valet-private-v7.css','smart-valet-extra-v15.css','smart-valet-bkk-fullscreen-v17.css','smart-valet-smart-access-v13.css','smart-valet-budapestgo-v21.css','smart-valet-cloud-status-v22.css'];
+ const css='.fixture{display:block}',html=names.map(n=>'<link rel="stylesheet" href="./'+n+'">').join('');
+ const readSource=async(ref,p)=>{
+  if(p===row.scope.references.goldenStandard)return JSON.stringify({reference:{commit:row.scope.references.goldenStandardReferenceCommit,mainPageRevision:23}});
+  if(p==='sh9/wallet/index.html')return html;
+  if(names.some(n=>p==='sh9/wallet/'+n))return css;
+  if(p===row.scope.heroImage.targetPath)return null;
+  if(p.startsWith('sh9/'))return 'fixture reference';
+  return null;
+ };
+ const plan=await resolveProjectRecipe({row,targetCommit:target,readSource});
+ const record={status:'plan-verified',requestId:'MC-003',registryRevision:0,registryDigest:row.scope_sha256,targetCommit:target,executionStarted:false,productionWrites:false,plan};
+ const r=await reconcileWalletPlan({record,row,targetCommit:next,readSource});assert.equal(r.plan.targetBaseCommit,next);assert.notEqual(r.plan.executionDigest,plan.executionDigest);
+ await assert.rejects(reconcileWalletPlan({record,row,targetCommit:next,readSource:async(ref,p)=>ref===next&&p===row.scope.references.screenGroup?'drift':readSource(ref,p)}),/WALLET_READONLY_DEPENDENCY_DRIFT/);
+ const root=mkdtempSync(join(tmpdir(),'sho-wallet-continuation-')),pd=join(root,'sho-mc-project-plans'),ed=join(root,'sho-mc-project-execution');
+ mkdirSync(pd,{mode:0o700});mkdirSync(ed,{mode:0o700});
+ function put(dir,name,x,key='sha256'){const payload=JSON.stringify(x);writeFileSync(join(dir,name),JSON.stringify({payload,[key]:sha256(payload)}),{mode:0o600})}
+ const theme='sh9/wallet/smart-valet-sho-theme-v2.css',paths=[...names.slice(-3).map(n=>'sh9/wallet/'+n),theme];
+ const files=paths.map(path=>({path,originalSha256:sha256(css),sha256:sha256('.fixture{display:grid}'),content:'.fixture{display:grid}'}));
+ const w5={baseCommit:target,manifestSha256:'c'.repeat(64)};
+ const binding={baseCommit:target,registryDigest:plan.registryDigest,priorExecutionDigest:plan.executionDigest,w5ManifestSha256:w5.manifestSha256,releaseAuthorized:false,productionWrites:false};
+ const pilot={requestId:'MC-003',baseCommit:target,status:'candidate-ready',receipts:[{batchId:'W5',manifestSha256:w5.manifestSha256}],releaseAuthorized:false,productionWrites:false};
+ const supp={...binding,files:[files.at(-1)]},scoped={...binding,files,supplementSha256:sha256(JSON.stringify(supp))};
+ const cases=[];for(const [width,height] of [[412,915],[768,1024],[1280,800]])for(const profile of ['m','z'])for(const mode of ['original','quietLuxury']){
+  const keys=['allFiles','noPageErrors','profileControl','noOverflow','correctTheme',...(mode==='original'?['originalVisualParity']:['allTokens','palette','profileSwitch','liveThemeRollback'])];
+  cases.push({width,height,profile,mode,pageErrors:0,checks:Object.fromEntries(keys.map(k=>[k,true]))});
+ }
+ const report={...binding,supplementSha256:sha256(JSON.stringify(supp)),scopedCandidateSha256:sha256(JSON.stringify(scoped)),cases,failures:0};
+ put(pd,'MC-003.json',record,'digest');
+ for(const [name,value] of [['MC-003-W5-pilot.json',pilot],['MC-003-W5-M2.json',w5],['MC-003-W5-token-supplement.json',supp],['MC-003-W5-theme-scoped.json',scoped],['MC-003-W5-theme-scoped-browser-qa-1798012345678.json',report]])put(ed,name,value);
+ const prior=readFileSync(join(pd,'MC-003.json'),'utf8'),priorW5=readFileSync(join(ed,'MC-003-W5-theme-scoped.json'),'utf8');
+ let calls=0,allow=false;
+ const run=createWalletContinuation({stateRoot:root,readRegistry:async()=>row,readTargetCommit:async()=>next,readSource,assertZeroCost:async()=>allow,generate:async prompt=>{
+  const path='sh9/wallet/'+[names[0],names[1],names[3],names[5]][calls++];
+  assert.ok(prompt.includes(path));return JSON.stringify({version:1,changes:[{path,operation:'replace',old:css,new:'.fixture{display:grid}'}]});
+ }});
+ try{
+  const p=await run.preview();assert.equal(p.w5Qa,'PASS');assert.deepEqual(p.remaining.map(x=>x.id),['W1','W2','W3','W4']);assert.equal(calls,0);
+  await assert.rejects(run.run(),/ZERO_COST_NOT_VERIFIED/);
+  allow=true;
+  const result=await run.run();assert.equal(result.status,'candidate-ready');assert.equal(result.receipts.length,4);assert.equal(calls,4);assert.equal(result.releaseAuthorized,false);
+  assert.deepEqual(await run.run(),result);assert.equal(calls,4);
+  assert.equal(readFileSync(join(pd,'MC-003.json'),'utf8'),prior);assert.equal(readFileSync(join(ed,'MC-003-W5-theme-scoped.json'),'utf8'),priorW5);
+ }finally{rmSync(root,{recursive:true,force:true})}
+});
