@@ -302,3 +302,22 @@ test('Codex protocol diagnostics distinguish byte and frame-count limits without
  assert.ok(!source.includes('console.log(line)'));
  assert.ok(source.includes('count>20000||bytes>1024*1024'));
 });
+
+test('Wallet replan is a bounded read-only five-chunk inventory, not dispatch authority',async()=>{
+ const {planWalletChunks}=await import('./project-wallet-chunk-plan.mjs');
+ const names=['index.html','smart-valet-optical-v16.css','smart-valet-v1.css','smart-valet-sho-theme-v2.css','smart-valet-identity-v11.css','smart-valet-private-v7.css','smart-valet-extra-v15.css','smart-valet-bkk-fullscreen-v17.css','smart-valet-smart-access-v13.css','smart-valet-budapestgo-v21.css','smart-valet-cloud-status-v22.css'];
+ const paths=names.map(n=>'sh9/wallet/'+n);
+ const sources=Object.fromEntries(paths.map(p=>[p,'fixture '+p]));
+ const {sha256}=await import('./project-dispatcher.mjs');
+ const plan={requestId:'MC-003',editablePaths:paths,targetBaseCommit:target,registryDigest:'a'.repeat(64),executionDigest:'b'.repeat(64),fileHashes:Object.fromEntries(paths.map(p=>[p,sha256(sources[p])]))};
+ const record={requestId:'MC-003',status:'plan-verified',executionStarted:false,productionWrites:false,targetCommit:target,registryDigest:plan.registryDigest,plan};
+ const readSource=async(ref,p)=>{assert.equal(ref,target);return sources[p]};
+ const result=await planWalletChunks({record,readSource});
+ assert.equal(result.chunks.length,5);
+ assert.equal(result.executionStarted,false);
+ assert.equal(result.productionWrites,false);
+ assert.equal(result.releaseAuthorized,false);
+ assert.deepEqual(result.chunks.flatMap(c=>c.paths).sort(),[...paths].sort());
+ await assert.rejects(planWalletChunks({record,readSource:async()=> 'drift'}),/WALLET_CHUNK_SOURCE_DRIFT/);
+ await assert.rejects(planWalletChunks({record:{...record,plan:{...plan,editablePaths:[...paths,'sh9/wallet/extra.css']}},readSource}),/WALLET_CHUNK_SCOPE_MISMATCH/);
+});
