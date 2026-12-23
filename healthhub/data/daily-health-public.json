@@ -29,8 +29,8 @@
   "infection": {
     "available": true,
     "stale": false,
-    "sourceWeek": "2026. 50. hét",
-    "periodEnd": "2026-12-13",
+    "sourceWeek": "2026. 51. hét",
+    "periodEnd": "2026-12-20",
     "sourceStatus": {
       "weekly": {
         "available": true,
@@ -49,9 +49,9 @@
       "wastewater": {
         "available": true,
         "state": "verified",
-        "sourceWeek": "2026. 50. hét",
-        "periodEnd": "2026-12-13",
-        "url": "https://nngyk.gov.hu/hu/heti-szennyvizvizsgalati-eredmenyek/2026-50-heti-szennyvizvizsgalati-eredmenyek.html"
+        "sourceWeek": "2026. 51. hét",
+        "periodEnd": "2026-12-20",
+        "url": "https://nngyk.gov.hu/hu/heti-szennyvizvizsgalati-eredmenyek/2026-51-heti-szennyvizvizsgalati-eredmenyek.html"
       }
     },
     "signals": [
