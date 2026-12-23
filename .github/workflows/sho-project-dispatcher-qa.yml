@@ -5,6 +5,10 @@ on:
       - feat/sho-mc-project-dispatcher-v1
     paths:
       - 'sh9/ask-lena/mission-control/project-*.mjs'
+      - 'sh9/ask-lena/mission-control/project-*.cjs'
+      - 'sh9/ask-lena/mission-control/deploy-project-status.sh'
+      - 'sh9/ask-lena/mission-control/personal-mission-server.mjs'
+      - 'sh9/ask-lena/mission-control/pwa-runtime-*.mjs'
       - '.github/workflows/sho-project-dispatcher-qa.yml'
 permissions:
   contents: read
@@ -21,4 +25,5 @@ jobs:
           node --check sh9/ask-lena/mission-control/project-dispatcher.mjs
           node --check sh9/ask-lena/mission-control/project-workspace.mjs
           node --check sh9/ask-lena/mission-control/project-publisher.mjs
+          bash -n sh9/ask-lena/mission-control/deploy-project-status.sh
           node --test sh9/ask-lena/mission-control/project-dispatcher.test.mjs sh9/ask-lena/mission-control/project-transaction.test.mjs
