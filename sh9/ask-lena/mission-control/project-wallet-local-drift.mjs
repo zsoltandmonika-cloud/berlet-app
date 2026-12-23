@@ -41,7 +41,22 @@ export function createLocalWalletMainVerifier({repositoryDirectory}){
    git(['cat-file','-e',base+'^{commit}']);git(['cat-file','-e',head+'^{commit}']);
    git(['merge-base','--is-ancestor',base,head]);
    const changes=parseCompleteRawDiff(git(['diff','--raw','-z','--no-abbrev','--no-renames','--no-ext-diff','--no-textconv',base,head,'--']));
-   const bad=changes.filter(x=>!isGeneratedTransitData(x.filename));
+   // Daily content is unrelated to the Wallet candidate. Permit only modifications
+   // of the two existing data files, and verify their top-level schema on both refs.
+   const dailySchemas={
+    'healthhub/data/daily-briefing.json':['schemaVersion','date','generatedAt','headline','sections','sources'],
+    'healthhub/data/daily-spark.json':['schemaVersion','date','generatedAt','profiles']
+   };
+   const dailyCompatible=x=>{
+    if(x.status!=='M'||!Object.hasOwn(dailySchemas,x.filename))return false;
+    try{
+     const read=ref=>JSON.parse(git(['show',ref+':'+x.filename]));
+     const a=read(base),b=read(head),keys=dailySchemas[x.filename].slice().sort();
+     const valid=v=>v&&typeof v==='object'&&!Array.isArray(v)&&JSON.stringify(Object.keys(v).sort())===JSON.stringify(keys)&&Number.isInteger(v.schemaVersion)&&typeof v.date==='string'&&typeof v.generatedAt==='string'&&(x.filename.endsWith('briefing.json')?typeof v.headline==='string'&&Array.isArray(v.sections)&&Array.isArray(v.sources):v.profiles&&typeof v.profiles==='object'&&!Array.isArray(v.profiles));
+     return !!(valid(a)&&valid(b)&&a.schemaVersion===b.schemaVersion);
+    }catch{return false}
+   };
+   const bad=changes.filter(x=>!isGeneratedTransitData(x.filename)&&!dailyCompatible(x));
    console.log('WALLET_MAIN_FULL_DIFF='+JSON.stringify({base,head,files:changes.length,nonTransitFiles:bad.length,firstBlockedPaths:bad.slice(0,8).map(x=>x.filename)}));
    return bad.length===0
   }catch(e){if(/^[A-Z_]{1,100}$/.test(e?.message??''))throw e;throw Error('LOCAL_PROJECT_DIFF_UNVERIFIED')}
