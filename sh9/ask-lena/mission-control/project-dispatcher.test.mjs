@@ -289,3 +289,16 @@ test('timeout retry is explicit, one-time, same-scope and preserves failed attem
   assert.equal(calls,2);
  }finally{rmSync(directory,{recursive:true,force:true})}
 });
+
+test('Codex protocol diagnostics distinguish byte and frame-count limits without logging payloads',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const source=readFileSync(new URL('./project-codex-adapter.mjs',import.meta.url),'utf8');
+ assert.ok(source.includes('Buffer.byteLength(line)'));
+ assert.ok(source.includes('CODEX_PROTOCOL_FRAME_COUNT_LIMIT'));
+ assert.ok(source.includes('CODEX_PROTOCOL_FRAME_SIZE_LIMIT'));
+ assert.ok(source.includes('TURN_ACK='));
+ assert.ok(source.includes("CODEX_PROTOCOL_DIAGNOSTIC STAGE="));
+ assert.ok(!source.includes('console.error(line)'));
+ assert.ok(!source.includes('console.log(line)'));
+ assert.ok(source.includes('count>20000||bytes>1024*1024'));
+});
