@@ -577,10 +577,11 @@ test('Wallet continuation reconciles a new main without overwriting W5 or replay
  put(pd,'MC-003.json',record,'digest');
  for(const [name,value] of [['MC-003-W5-pilot.json',pilot],['MC-003-W5-M2.json',w5],['MC-003-W5-token-supplement.json',supp],['MC-003-W5-theme-scoped.json',scoped],['MC-003-W5-theme-scoped-browser-qa-1798012345678.json',report]])put(ed,name,value);
  const prior=readFileSync(join(pd,'MC-003.json'),'utf8'),priorW5=readFileSync(join(ed,'MC-003-W5-theme-scoped.json'),'utf8');
- let calls=0,allow=false;
- const run=createWalletContinuation({stateRoot:root,readRegistry:async()=>row,readTargetCommit:async()=>next,readSource,assertZeroCost:async()=>allow,generate:async prompt=>{
+ let calls=0,allow=false,head=next;const advanced='e'.repeat(40);
+ const run=createWalletContinuation({stateRoot:root,readRegistry:async()=>row,readTargetCommit:async()=>head,readMainComparison:async(base,end)=>({status:'ahead',behind_by:0,base_commit:{sha:base},merge_base_commit:{sha:base},ahead_by:1,total_commits:1,commits:[{sha:end}],files:[{status:'modified',filename:'sh9/smart-travel/lena-native/bkk/data/bkk-family-46-v1.json'}]}),readSource,assertZeroCost:async()=>allow,generate:async prompt=>{
   const path='sh9/wallet/'+[names[0],names[1],names[3],names[5]][calls++];
   assert.ok(prompt.includes(path));const changes=[{path,operation:'replace',old:css,new:'.fixture{display:grid}'}];
+  if(calls===1)head=advanced;
   if(calls===2)changes.push({path:theme,operation:'replace',old:css,new:'.fixture{display:flex}'});
   return JSON.stringify({version:1,changes});
  }});
@@ -590,7 +591,15 @@ test('Wallet continuation reconciles a new main without overwriting W5 or replay
   allow=true;
   const result=await run.run();assert.equal(result.status,'candidate-ready');assert.equal(result.receipts.length,4);assert.equal(calls,4);assert.equal(result.releaseAuthorized,false);assert.deepEqual(result.missingRegressionTests,[missing]);
   assert.deepEqual(await run.run(),result);assert.equal(calls,4);
-  const agg=await run.assemble();assert.equal(agg.files.length,8);assert.equal(agg.releaseAuthorized,false);assert.equal(agg.offlineQa,'NOT_RUN');assert.deepEqual(agg.missingRegressionTests,[missing]);assert.deepEqual(agg.releaseBlockers,['MISSING_APPROVED_REGRESSION_TEST']);assert.ok(agg.files.find(f=>f.path===theme).content.includes(supplement));assert.ok(agg.files.find(f=>f.path===theme).content.includes('display:flex'));assert.deepEqual(await run.assemble(),agg);assert.equal(calls,4);
+  const agg=await run.assemble();assert.equal(agg.files.length,8);assert.equal(agg.baseCommit,next);assert.equal(head,advanced);assert.equal(agg.releaseAuthorized,false);assert.equal(agg.offlineQa,'NOT_RUN');assert.deepEqual(agg.missingRegressionTests,[missing]);assert.deepEqual(agg.releaseBlockers,['MISSING_APPROVED_REGRESSION_TEST']);assert.ok(agg.files.find(f=>f.path===theme).content.includes(supplement));assert.ok(agg.files.find(f=>f.path===theme).content.includes('display:flex'));assert.deepEqual(await run.assemble(),agg);assert.equal(calls,4);
   assert.equal(readFileSync(join(pd,'MC-003.json'),'utf8'),prior);assert.equal(readFileSync(join(ed,'MC-003-W5-theme-scoped.json'),'utf8'),priorW5);
  }finally{rmSync(root,{recursive:true,force:true})}
+});
+
+test('Wallet moving-main compatibility is narrowly restricted to complete BKK data-only comparisons',async()=>{
+ const {isCompatibleWalletMain}=await import('./project-wallet-continuation.mjs');
+ const a='a'.repeat(40),b='b'.repeat(40),p='sh9/smart-travel/lena-native/bkk/data/bkk-family-46-v1.json';
+ const d={status:'ahead',behind_by:0,base_commit:{sha:a},merge_base_commit:{sha:a},ahead_by:1,total_commits:1,commits:[{sha:b}],files:[{status:'modified',filename:p}]};
+ assert.equal(isCompatibleWalletMain(a,a),true);assert.equal(isCompatibleWalletMain(a,b,d),true);
+ for(const altered of [{...d,files:[{status:'modified',filename:'sh9/wallet/index.html'}]},{...d,files:[{status:'renamed',filename:p,previous_filename:'sh9/wallet/index.html'}]},{...d,behind_by:1},{...d,commits:[]},{...d,files:[]},{...d,files:Array.from({length:300},()=>d.files[0])},{...d,merge_base_commit:{sha:b}}])assert.equal(isCompatibleWalletMain(a,b,altered),false);
 });
