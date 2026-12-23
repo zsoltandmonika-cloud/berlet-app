@@ -19,7 +19,7 @@ export function createProjectScheduler({directory,controller,log=()=>{}}){
    // project while an interrupted in-flight operation is unresolved.
    const states=ids.map(id=>({id,state:controller.get(id)}));
    if(states.some(x=>x.state?.operation))return emit({status:'HOLD',reason:'AMBIGUOUS_OPERATION_REVIEW_REQUIRED',productionWrites:false});
-   const eligible=states.filter(x=>x.state?.status==='queued').sort((a,b)=>a.state.updatedAt-b.state.updatedAt||a.id.localeCompare(b.id));
+   const eligible=states.filter(x=>['queued','awaiting-qa'].includes(x.state?.status)).sort((a,b)=>Number(a.state.status==='awaiting-qa')-Number(b.state.status==='awaiting-qa')||a.state.updatedAt-b.state.updatedAt||a.id.localeCompare(b.id));
    if(!eligible.length)return emit({status:'IDLE',reason:'NO_ARMED_PROJECT',productionWrites:false});
    const {id}=eligible[0];
    const v=await controller.tick(id);
