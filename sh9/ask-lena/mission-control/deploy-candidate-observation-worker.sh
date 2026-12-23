@@ -122,13 +122,12 @@ sudo install -o root -g root -m 644 "$tmp/$unit.service" "$units/$unit.service"
 sudo install -o root -g root -m 644 "$tmp/$unit.timer" "$units/$unit.timer"
 sudo systemd-analyze verify "$units/$unit.service" "$units/$unit.timer" || fail UNIT_VERIFY_FAILED
 sudo systemctl daemon-reload
-sudo systemctl start "$unit.service" || fail RESTRICTED_BROWSER_SMOKE_FAILED
+started="$(date --iso-8601=seconds)"
+sudo systemctl start "$unit.service" || { sudo journalctl -u "$unit.service" --since "$started" --no-pager -o cat | tail -n 25; fail RESTRICTED_BROWSER_SMOKE_FAILED; }
 test "$(sudo systemctl show "$unit.service" --property=Result --value)" = success || fail SERVICE_FAILED
 # The queue must remain empty while the projects are suspended.
 test -z "$(find "$queue" -mindepth 1 -maxdepth 1 -print -quit)" || fail QA_QUEUE_CHANGED
-inv="$(sudo systemctl show "$unit.service" --property=InvocationID --value)"
-test -n "$inv" || fail INVOCATION_ID_MISSING
-sudo journalctl "_SYSTEMD_INVOCATION_ID=$inv" --no-pager -o cat > "$tmp/smoke.log"
+sudo journalctl -u "$unit.service" --since "$started" --no-pager -o cat > "$tmp/smoke.log"
 grep -Fxq 'CANDIDATE_OBSERVATION_SMOKE=PASS CHROMIUM=REAL ROUTE_ISOLATION=PASS' "$tmp/smoke.log" || fail SMOKE_LOG_MISSING
 grep -Fxq 'CANDIDATE_OBSERVATION=IDLE' "$tmp/smoke.log" || fail WORKER_NOT_IDLE
 sudo systemctl enable --now "$unit.timer" || fail TIMER_ENABLE_FAILED
