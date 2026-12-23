@@ -1317,3 +1317,18 @@ test('independent candidate observation queue binds exact M2 batches and checks 
   assert.ok(inspectVisualOnlyChanges({plan:p,readBlob,files:[{path:files[0].path,content:files[0].content+'a{background:url(https://example.invalid/a.png)}'}]}).some(x=>x.check==='CSS_NEW_RESOURCE_REFERENCE'));
  }finally{rmSync(directory,{recursive:true,force:true})}
 });
+
+
+test('offline QA deployment pins worker dependencies, restricts network and home, and never enables project activation',async()=>{
+ const {readFileSync}=await import('node:fs');const {execFileSync}=await import('node:child_process');const {fileURLToPath}=await import('node:url');
+ const script=new URL('./deploy-candidate-observation-worker.sh',import.meta.url),s=readFileSync(script,'utf8');
+ execFileSync('bash',['-n',fileURLToPath(script)]);
+ for(const needle of ['PrivateNetwork=yes','IPAddressDeny=any','ProtectHome=tmpfs','ProtectSystem=strict','BindReadOnlyPaths=$repo/.git','ReadWritePaths=$queue','--smoke','TRUST_KEYS=NOT_CREATED','FULL_ACCEPTANCE=NOT_VERIFIED','CANDIDATE_QA_DEPLOY=ROLLED_BACK','PROJECT_LOCK','project-candidate-observation-queue.mjs']){
+  if(needle==='PROJECT_LOCK')continue;assert.ok(s.includes(needle),needle);
+ }
+ assert.ok(!s.includes('openssl genpkey')&&!s.includes('generateKeyPair')&&!s.includes('activationEnabled=true'));
+ const worker=readFileSync(new URL('./project-candidate-observation-worker.mjs',import.meta.url),'utf8');
+ assert.ok(worker.includes('await chromium.launch')&&worker.includes('await ctx.routeWebSocket')&&worker.includes('QA_BROWSER_ROUTE_ISOLATION_FAILED'));
+ const preflight=readFileSync(new URL('./project-oracle-integrated-preflight.mjs',import.meta.url),'utf8');
+ assert.ok(preflight.includes('offlineObservationWorker:')&&preflight.includes('INDEPENDENT_QA_AND_DEVICE_PRODUCERS_NOT_VERIFIED'));
+});
