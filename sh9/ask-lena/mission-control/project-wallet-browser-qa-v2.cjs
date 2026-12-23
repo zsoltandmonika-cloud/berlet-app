@@ -1,0 +1,115 @@
+'use strict';
+// Private offline browser QA. Never loads production URLs or credentials.
+// Uses pinned git objects and exact locally persisted candidate bytes.
+const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
+const {execFileSync}=require('node:child_process'),{createHash}=require('node:crypto');
+const sha=x=>createHash('sha256').update(x).digest('hex');
+const guard=(ok,code)=>{if(!ok)throw Error(code)};
+const home=os.homedir(),dir=path.join(home,'.local/state/sho-mc-project-execution'),repo=path.join(home,'sho-mc-dynamic.jtRHhd');
+const origin='https://wallet-qa.invalid',prefix='/berlet-app/',entry='sh9/wallet/index.html';
+const themePath='sh9/wallet/smart-valet-sho-theme-v2.css';
+const allowed=['sh9/wallet/smart-valet-smart-access-v13.css','sh9/wallet/smart-valet-budapestgo-v21.css','sh9/wallet/smart-valet-cloud-status-v22.css',themePath].sort();
+function envelope(file,key='sha256'){
+ const st=fs.lstatSync(file);
+ guard(st.isFile()&&!st.isSymbolicLink()&&st.uid===process.getuid()&&(st.mode&0o077)===0&&st.size<4000000,'UNSAFE_QA_ARTIFACT');
+ const e=JSON.parse(fs.readFileSync(file,'utf8'));
+ guard(typeof e.payload==='string'&&sha(e.payload)===e[key],'QA_ARTIFACT_INTEGRITY_FAILED');return JSON.parse(e.payload);
+}
+const mime={'.html':'text/html; charset=utf-8','.js':'application/javascript; charset=utf-8','.mjs':'application/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.webp':'image/webp','.avif':'image/avif','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.gif':'image/gif','.ico':'image/x-icon','.woff2':'font/woff2','.woff':'font/woff','.ttf':'font/ttf','.webmanifest':'application/manifest+json'};
+async function main(){
+ guard(process.platform==='linux'&&process.getuid()!==0,'OWNER_LOCAL_LINUX_REQUIRED');process.umask(0o077);
+ const record=envelope(path.join(home,'.local/state/sho-mc-project-plans/MC-003.json'),'digest'),plan=record.plan;
+ const pilot=envelope(path.join(dir,'MC-003-W5-pilot.json')),w5=envelope(path.join(dir,'MC-003-W5-M2.json')),supp=envelope(path.join(dir,'MC-003-W5-token-supplement.json'));
+ guard(record.status==='plan-verified'&&plan.requestId==='MC-003'&&pilot.status==='candidate-ready'&&pilot.receipts?.[0]?.manifestSha256===w5.manifestSha256&&supp.w5ManifestSha256===w5.manifestSha256&&supp.registryDigest===plan.registryDigest&&supp.priorExecutionDigest===plan.executionDigest&&[w5,supp,pilot].every(x=>x.baseCommit===plan.targetBaseCommit)&&/^[a-f0-9]{40}$/.test(plan.targetBaseCommit)&&/^[a-f0-9]{40}$/.test(plan.sourceBaseCommit),'QA_SCOPE_MISMATCH');
+ guard(supp.productionWrites===false&&supp.releaseAuthorized===false&&pilot.productionWrites===false&&pilot.releaseAuthorized===false,'QA_RELEASE_POLICY_MISMATCH');
+ const read=(ref,p)=>execFileSync('git',['-C',repo,'show',ref+':'+p],{maxBuffer:24*1024*1024,stdio:['ignore','pipe','ignore']});
+ const manifest=JSON.parse(read(plan.sourceBaseCommit,'sh9/shared/golden-standard-v23.json').toString('utf8'));
+ guard(sha(JSON.stringify(manifest))===supp.sourceManifestSha256,'QA_TOKEN_MANIFEST_MISMATCH');
+ const {buildScopedWallet}=require('./project-wallet-theme-scope.cjs');
+ const scoped=buildScopedWallet({plan,w5,supp,readOriginal:p=>read(plan.targetBaseCommit,p).toString('utf8')});
+ const scopedPayload=JSON.stringify(scoped),scopedPath=path.join(dir,'MC-003-W5-theme-scoped.json');
+ if(fs.existsSync(scopedPath))guard(sha(JSON.stringify(envelope(scopedPath)))===sha(scopedPayload),'SCOPED_CANDIDATE_ALREADY_EXISTS_REVIEW');
+ else fs.writeFileSync(scopedPath,JSON.stringify({payload:scopedPayload,sha256:sha(scopedPayload)}),{flag:'wx',mode:0o600});
+ const files=scoped.files,overlay=new Map();
+ console.log('W5_THEME_SCOPED=READY ORIGINAL_ARTIFACTS_UNCHANGED=YES');
+ guard(JSON.stringify(files.map(f=>f.path).sort())===JSON.stringify(allowed),'QA_FILE_SCOPE_MISMATCH');
+ for(const f of files){guard(sha(read(plan.targetBaseCommit,f.path))===f.originalSha256&&f.originalSha256===plan.fileHashes[f.path]&&sha(f.content)===f.sha256,'QA_SOURCE_HASH_MISMATCH');overlay.set(f.path,Buffer.from(f.content))}
+ let chromium;try{({chromium}=require('playwright'))}catch{throw Error('PLAYWRIGHT_NOT_INSTALLED')}
+ let browser;try{browser=await chromium.launch({headless:true})}catch{throw Error('CHROMIUM_NOT_AVAILABLE')}
+ const cache=new Map(),cases=[];
+ async function run(width,height,profile,mode,candidate){
+  const ctx=await browser.newContext({viewport:{width,height},deviceScaleFactor:1,locale:'hu-HU',timezoneId:'Europe/Budapest',reducedMotion:'reduce',serviceWorkers:'block',acceptDownloads:false});
+  const loaded=new Set();let pageErrors=0,blocked=0;
+  try{
+   await ctx.addInitScript(p=>{try{localStorage.setItem('hh-profile',p)}catch{}},profile);
+   guard(typeof ctx.routeWebSocket==='function','WEBSOCKET_ISOLATION_UNAVAILABLE');
+   await ctx.routeWebSocket('**/*',ws=>ws.close());
+   await ctx.route('**/*',async r=>{
+    const req=r.request(),u=new URL(req.url()),reject=()=>{blocked++;return r.abort()};
+    if(u.origin!==origin||req.method()!=='GET'||!u.pathname.startsWith(prefix)||!['document','script','stylesheet','image','font','manifest'].includes(req.resourceType()))return reject();
+    let p;try{p=decodeURIComponent(u.pathname.slice(prefix.length))}catch{return reject()}
+    if(!/^(sh9|healthhub)\/[A-Za-z0-9_./ -]+$/.test(p)||p.split('/').some(s=>s==='.'||s==='..'||!s)||req.resourceType()==='document'&&p!==entry)return reject();
+    const contentType=mime[path.extname(p).toLowerCase()];if(!contentType)return reject();
+    try{
+     let bytes=candidate?overlay.get(p):null;
+     if(!bytes){if(!cache.has(p))cache.set(p,read(plan.targetBaseCommit,p));bytes=cache.get(p)}
+     if(candidate&&overlay.has(p))loaded.add(p);
+     return r.fulfill({status:200,contentType,body:bytes});
+    }catch{return reject()}
+   });
+   const page=await ctx.newPage();page.on('pageerror',()=>pageErrors++);
+   await page.goto(origin+prefix+entry+'?shoTheme='+mode,{waitUntil:'domcontentloaded',timeout:45000});
+   await page.waitForFunction(p=>document.documentElement.dataset.sh9GoldenProfile===p,profile,{timeout:10000});
+   const keys=supp.tokens;
+   if(candidate)guard(await page.evaluate(()=>typeof CSSScopeRule==='function'),'CSS_SCOPE_UNAVAILABLE');
+   const probe=()=>page.evaluate(keys=>{
+    const root=document.documentElement,s=getComputedStyle(root);
+    const vals=Object.fromEntries(keys.map(k=>[k,s.getPropertyValue(k).trim()]));
+    // Synthetic buttons exercise the exact candidate selectors in the real page cascade.
+    // They never trigger Wallet handlers or access personal data.
+    const host=document.createElement('div');host.style.cssText='position:fixed;left:0;top:0;visibility:hidden;pointer-events:none';
+    host.innerHTML='<button class="sv-quick-pin-v13">QA</button><button class="sv-go-pin-v21">QA</button><section class="sv-cloud-v22" data-state="warning"><strong class="sv-cloud-title-v22">QA</strong><button class="sv-cloud-recheck-v22">QA</button></section>';
+    document.body.append(host);
+    const snap=sel=>{const el=host.querySelector(sel),c=getComputedStyle(el);return {color:c.color,backgroundColor:c.backgroundColor,backgroundImage:c.backgroundImage,borderColor:c.borderTopColor,fontSize:c.fontSize,fontWeight:c.fontWeight}};
+    const styles=['.sv-quick-pin-v13','.sv-go-pin-v21','.sv-cloud-v22','.sv-cloud-title-v22','.sv-cloud-recheck-v22'].map(snap);host.remove();
+    return {vals,styles,profile:root.dataset.sh9GoldenProfile,theme:root.dataset.shoQuietLuxury==='on',overflow:root.scrollWidth>innerWidth+2,profileButton:!!document.querySelector('#sh9LauncherProfileV1')};
+   },keys);
+   const initial=await probe();
+   let switched=null,rollback=null;
+   if(candidate&&mode==='quietLuxury'){
+    const other=profile==='m'?'z':'m';
+    try{await page.locator('#sh9LauncherProfileV1').click({timeout:5000});await page.waitForFunction(p=>document.documentElement.dataset.sh9GoldenProfile===p,other,{timeout:8000});switched=await probe();
+     await page.locator('#sh9LauncherProfileV1').click({timeout:5000});await page.waitForFunction(p=>document.documentElement.dataset.sh9GoldenProfile===p,profile,{timeout:8000});
+     await page.evaluate(()=>{if(!window.SHO_QUIET_LUXURY_V1?.setTheme)throw Error('theme setter unavailable');window.SHO_QUIET_LUXURY_V1.setTheme('original')});
+     await page.waitForFunction(()=>document.documentElement.dataset.shoQuietLuxury!=='on',null,{timeout:5000});rollback=await probe();
+    }catch{}
+   }
+   const normalized=x=>x.replace(/\s+/g,'').toLowerCase();
+   // Only exact simple palette colors are compared textually; CSS may canonicalize gradient whitespace.
+   const exact=(v,p)=>keys.filter(k=>/^#[0-9a-f]{6}$/i.test(manifest.profiles[p].tokens[k])).every(k=>normalized(v[k])===normalized(manifest.profiles[p].tokens[k]));
+   const result={width,height,profile,mode,candidate,loaded:loaded.size,pageErrors,blocked,initial,switched,rollback,checks:candidate?{allFiles:loaded.size===4,noPageErrors:pageErrors===0,profileControl:initial.profileButton,noOverflow:!initial.overflow,correctTheme:initial.theme===(mode==='quietLuxury'),...(mode==='quietLuxury'?{allTokens:keys.every(k=>!!initial.vals[k]),palette:exact(initial.vals,profile),profileSwitch:!!switched&&switched.profile!==profile&&exact(switched.vals,switched.profile)&&switched.styles[0].color!==initial.styles[0].color}: {})}:{}};
+   return result;
+  }finally{await ctx.close()}
+ }
+ try{
+  for(const [w,h] of [[412,915],[768,1024],[1280,800]])for(const p of ['z','m']){
+   const base=await run(w,h,p,'original',false),original=await run(w,h,p,'original',true),quiet=await run(w,h,p,'quietLuxury',true);
+   const parity=(a,b)=>!!a&&a.profile===b.profile&&a.theme===b.theme&&JSON.stringify(a.styles)===JSON.stringify(b.styles)&&JSON.stringify(a.vals)===JSON.stringify(b.vals);
+   original.checks.originalVisualParity=parity(original.initial,base.initial);
+   quiet.checks.liveThemeRollback=parity(quiet.rollback,base.initial);
+   for(const c of [original,quiet]){
+    const failed=Object.entries(c.checks).filter(([,v])=>!v).map(([k])=>k);
+    cases.push({width:w,height:h,profile:p,mode:c.mode,checks:c.checks,pageErrors:c.pageErrors,blocked:c.blocked});
+    console.log('WALLET_BROWSER_CASE='+w+'x'+h+' PROFILE='+p+' THEME='+c.mode+' FAILED='+(failed.join(',')||'NONE')+' PAGE_ERRORS='+c.pageErrors);
+   }
+  }
+ }finally{await browser.close()}
+ const failures=cases.reduce((n,c)=>n+Object.values(c.checks).filter(v=>!v).length,0);
+ const report={version:1,baseCommit:plan.targetBaseCommit,w5ManifestSha256:w5.manifestSha256,supplementSha256:sha(JSON.stringify(supp)),scopedCandidateSha256:sha(scopedPayload),cases,failures,releaseAuthorized:false,productionWrites:false};
+ const reportPath=path.join(dir,'MC-003-W5-theme-scoped-browser-qa-'+Date.now()+'.json'),payload=JSON.stringify(report);
+ fs.writeFileSync(reportPath,JSON.stringify({payload,sha256:sha(payload)}),{flag:'wx',mode:0o600});
+ console.log('MC-003 W5_SCOPED_BROWSER_QA='+(failures?'FAIL':'PASS')+' CASES='+cases.length+' FAILED_CHECKS='+failures+' RELEASE=NOT_AUTHORIZED');
+ console.log('OFFLINE_ONLY=YES LIVE_WALLET_ACTIONS=NOT_TESTED PRODUCTION_WRITES=NO AI_CALLS=NOT_STARTED');
+ if(failures)process.exitCode=1;
+}
+main().catch(e=>{console.error('WALLET_BROWSER_HOLD='+(/^[A-Z_]{1,100}$/.test(e?.message??'')?e.message:'BROWSER_QA_UNAVAILABLE'));process.exitCode=1});
