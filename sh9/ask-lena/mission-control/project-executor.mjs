@@ -50,9 +50,17 @@ export function createProjectExecutor({directory,preparePlan,readRegistry,readTa
     const referencePaths=[refs.goldenStandard,refs.screenGroup,refs.unifiedDock];
     const referenceDocs=[];
     for(const p of referencePaths){
-     const source=await readSource(refs.goldenStandardReferenceCommit,p);
+     // The V23 manifest was authored after the historical design reference.
+     // Read that manifest from the approved project base, not moving main.
+     // The two historical markdown references remain pinned to the design commit.
+     const commit=p===refs.goldenStandard?v.sourceBaseCommit:refs.goldenStandardReferenceCommit;
+     const source=await readSource(commit,p);
      if(typeof source!=='string'||!source.trim())throw Error('GOLDEN_STANDARD_REFERENCE_MISSING');
-     referenceDocs.push({path:p,source});
+     if(p===refs.goldenStandard){
+      let manifest;try{manifest=JSON.parse(source)}catch{throw Error('GOLDEN_STANDARD_MANIFEST_INVALID')}
+      if(manifest?.reference?.commit!==refs.goldenStandardReferenceCommit||manifest?.reference?.mainPageRevision!==23)throw Error('GOLDEN_STANDARD_MANIFEST_MISMATCH');
+     }
+     referenceDocs.push({path:p,commit,source});
     }
     const referenceText=JSON.stringify(referenceDocs);
     if(Buffer.byteLength(referenceText)>180000)throw Error('GOLDEN_STANDARD_CONTEXT_LIMIT');
