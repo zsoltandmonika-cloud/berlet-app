@@ -7,6 +7,7 @@ import {lstatSync,readFileSync,existsSync} from 'node:fs';
 import {createPublicKey,verify} from 'node:crypto';
 import {generateProjectSource} from './project-codex-adapter.mjs';
 import {sha256} from './project-dispatcher.mjs';
+import {createCandidateObservationQueue} from './project-candidate-observation-queue.mjs';
 const guard=(ok,code)=>{if(!ok)throw Error(code)},hash=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x),git=x=>typeof x==='string'&&/^[a-f0-9]{40}$/.test(x);
 const ids=['MC-002','MC-003'];
 function privateFile(p,max){const s=lstatSync(p);guard(s.isFile()&&!s.isSymbolicLink()&&s.uid===process.getuid()&&(s.mode&0o077)===0&&s.size<=max,'SOURCE_FILE_UNSAFE');return readFileSync(p)}
@@ -31,9 +32,11 @@ export function createOracleExecutionSources({home=homedir(),fundingKey,qaKey,re
   if(t>=r.expiresAt)return {verified:false,planOnly:false,extraSpendHuf:null,reason:'FUNDING_EVIDENCE_EXPIRED'};
   return {verified:true,planOnly:true,extraSpendHuf:0,evidenceSha256:x.digest};
  }
- async function readIndependentQa(b){
+ const observations=createCandidateObservationQueue({directory:join(home,'.local/state/sho-mc-candidate-observations')});
+ async function readIndependentQa(b,inputs){
   guard(ids.includes(b?.requestId)&&['M2','M3','M4'].includes(b.phase)&&git(b.baseCommit)&&hash(b.executionDigest)&&hash(b.candidateSha256),'QA_SOURCE_BINDING_INVALID');
   const x=signed(join(root,b.requestId+'-'+b.phase+'-'+b.candidateSha256+'.json'),qaKey,'SHO-INDEPENDENT-CANDIDATE-QA-V1');
+  if(inputs)observations.enqueue(b,inputs);
   if(!x)return null;
   const r=x.record;
   guard(r.version===1&&Object.keys(b).every(k=>r[k]===b[k])&&r.independent===true&&['PASS','FAIL'].includes(r.status)&&hash(r.reportSha256)&&r.offlineBrowserVerified===true&&r.scopeVerified===true&&r.securityVerified===true,'QA_SOURCE_EVIDENCE_INVALID');
