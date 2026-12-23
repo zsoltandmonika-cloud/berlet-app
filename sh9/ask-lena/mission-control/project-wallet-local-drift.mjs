@@ -4,7 +4,7 @@ import {execFileSync} from 'node:child_process';
 const sha=/^[a-f0-9]{40}$/;
 const fixed=new Set([
  ...['bkk-family-46-manifest-v1.json','bkk-family-46-v1.json','bkk-feed-manifest-v1106.json','bkk-selected-routes-v1106.json'].map(n=>'sh9/smart-travel/lena-native/bkk/data/'+n),
- ...['bkk-catalog-v801.json','bkk-network-v806.json','bkk-routes-v790.json','bkk-timetable-v1172/manifest.json'].map(n=>'healthhub/guardian/'+n)
+ ...['bkk-catalog-v801.json','bkk-network-v806.json','bkk-routes-v790.json','bkk-timetable-v859.json','bkk-timetable-v1172/manifest.json'].map(n=>'healthhub/guardian/'+n)
 ]);
 const shard=/^healthhub\/guardian\/bkk-timetable-v1172\/days\/\d{4}-\d{2}-\d{2}\/r-[a-f0-9]{64}\.json$/;
 export function isGeneratedTransitData(path){return typeof path==='string'&&(fixed.has(path)||shard.test(path))}
