@@ -1,7 +1,7 @@
 // Direct browser-to-personal-runtime control. No hosted relay, provider token,
 // persistent bearer, cookie, health session, automatic retries or new windows.
 import {privateRuntimeUrl} from './personal-runtime-link.mjs?v=20261221-5';
-const allowed=/^\/api\/(?:login|logout|projects|missions(?:\/m-[a-f0-9-]{36}(?:\/command|\/artifact\/[1-6]\/(?:candidate|original|qa))?)?)$/;
+const allowed=/^\/api\/(?:login|logout|projects(?:\/MC-00[23]\/command)?|missions(?:\/m-[a-f0-9-]{36}(?:\/command|\/artifact\/[1-6]\/(?:candidate|original|qa))?)?)$/;
 export function createPwaTransport({runtime,fetcher=globalThis.fetch}){
  const base=privateRuntimeUrl(runtime);if(!base)throw Error('INVALID_PRIVATE_RUNTIME');
  let bearer=null;
@@ -9,7 +9,7 @@ export function createPwaTransport({runtime,fetcher=globalThis.fetch}){
  async function request(path,data){
   if(typeof path!=='string'||!allowed.test(path))throw Error('INVALID_CONTROL_PATH');
   const login=path==='/api/login',method=data===undefined?'GET':'POST';
-  if(path==='/api/projects'&&method!=='GET')throw Error('INVALID_CONTROL_PATH');
+  if((path==='/api/projects'&&method!=='GET')||(/^\/api\/projects\/MC-00[23]\/command$/.test(path)&&method!=='POST'))throw Error('INVALID_CONTROL_PATH');
   if(login){if(method!=='POST'||data?.tailnet!==true||data?.personalControl!==true)throw Error('OWNER_LOGIN_REQUIRED');clear()}
   else if(!bearer){const e=Error('OWNER_LOGIN_REQUIRED');e.status=401;throw e}
   const headers={...(data===undefined?{}:{'content-type':'application/json'}),...(bearer?{authorization:'Bearer '+bearer}:{})};
