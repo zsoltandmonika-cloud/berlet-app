@@ -72,10 +72,14 @@ async function main(){
     return {vals,styles,profile:root.dataset.sh9GoldenProfile,theme:root.dataset.shoQuietLuxury==='on',overflow:root.scrollWidth>innerWidth+2,profileButton:!!document.querySelector('#sh9LauncherProfileV1')};
    },keys);
    const actualProbe=()=>page.evaluate(()=>{
+    // Exclude text/content from evidence. Record structural and computed-style differences only.
+    const elementKey=el=>{const parts=[];while(el&&el!==document.body){let i=0;for(let p=el.previousElementSibling;p;p=p.previousElementSibling)i++;parts.unshift(el.tagName.toLowerCase()+':'+i);el=el.parentElement}return parts.join('/')};
     const properties=['display','visibility','position','color','backgroundColor','backgroundImage','borderTopColor','borderTopWidth','borderRadius','boxShadow','fontFamily','fontSize','fontWeight','lineHeight','paddingTop','paddingRight','paddingBottom','paddingLeft','gap','width','height','opacity','transform'];
     const visible=Array.from(document.querySelectorAll('body *')).filter(el=>el instanceof HTMLElement&&el.getClientRects().length&&getComputedStyle(el).visibility!=='hidden'&&!['SCRIPT','STYLE','LINK','NOSCRIPT'].includes(el.tagName));
-    return {count:visible.length,nodes:visible.slice(0,1200).map(el=>{const cs=getComputedStyle(el);return [el.tagName,el.id,el.className,...properties.map(k=>cs[k])]})};
+    return {count:visible.length,nodes:visible.slice(0,1200).map(el=>{const cs=getComputedStyle(el);return {key:elementKey(el),tag:el.tagName,id:el.id,classes:typeof el.className==='string'?el.className:'',styles:Object.fromEntries(properties.map(k=>[k,cs[k]]))}})};
    });
+   await page.waitForLoadState('load',{timeout:45000});
+   await page.evaluate(async()=>{await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))});
    const initial=await probe();const actual=await actualProbe();
    const cssLoaded=await page.evaluate(paths=>{
     const sheets=Array.from(document.styleSheets);
@@ -87,7 +91,7 @@ async function main(){
     try{await page.locator('#sh9LauncherProfileV1').click({timeout:5000});await page.waitForFunction(p=>document.documentElement.dataset.sh9GoldenProfile===p,other,{timeout:8000});switched=await probe();
      await page.locator('#sh9LauncherProfileV1').click({timeout:5000});await page.waitForFunction(p=>document.documentElement.dataset.sh9GoldenProfile===p,profile,{timeout:8000});
      await page.evaluate(()=>{if(!window.SHO_QUIET_LUXURY_V1?.setTheme)throw Error('theme setter unavailable');window.SHO_QUIET_LUXURY_V1.setTheme('original')});
-     await page.waitForFunction(()=>document.documentElement.dataset.shoQuietLuxury!=='on',null,{timeout:5000});rollback=await probe();rollbackActual=await actualProbe();
+     await page.waitForFunction(()=>document.documentElement.dataset.shoQuietLuxury!=='on',null,{timeout:5000});await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));rollback=await probe();rollbackActual=await actualProbe();
     }catch{}
    }
    const normalized=x=>x.replace(/\s+/g,'').toLowerCase();
@@ -97,17 +101,36 @@ async function main(){
    return result;
   }finally{await ctx.close()}
  }
+ function differences(base,other){
+  if(!other)return {missingSnapshot:true};
+  const b=new Map(base.nodes.map(n=>[n.key,n])),o=new Map(other.nodes.map(n=>[n.key,n]));
+  let missing=0,added=0,changed=0;const examples=[],properties={};
+  for(const [k,n] of b){
+   const q=o.get(k);if(!q){missing++;continue}
+   const diff=Object.keys(n.styles).filter(p=>n.styles[p]!==q.styles[p]);
+   const structural=n.tag!==q.tag||n.id!==q.id||n.classes!==q.classes;
+   if(!diff.length&&!structural)continue;
+   changed++;
+   for(const p of diff)properties[p]=(properties[p]||0)+1;
+   if(examples.length<12)examples.push({key:k,tag:n.tag,structural,properties:diff,values:Object.fromEntries(diff.filter(p=>!['backgroundImage','fontFamily'].includes(p)).map(p=>[p,[n.styles[p],q.styles[p]]]))});
+  }
+  for(const k of o.keys())if(!b.has(k))added++;
+  return {baselineCount:base.count,candidateCount:other.count,missing,added,changed,properties,examples};
+ }
  try{
   for(const [w,h] of [[412,915],[768,1024],[1280,800]])for(const p of ['z','m']){
-   const base=await run(w,h,p,'original',false),original=await run(w,h,p,'original',true),quiet=await run(w,h,p,'quietLuxury',true);
+   const base=await run(w,h,p,'original',false),replica=await run(w,h,p,'original',false),original=await run(w,h,p,'original',true),quiet=await run(w,h,p,'quietLuxury',true);
    const parity=(a,b)=>!!a&&a.profile===b.profile&&a.theme===b.theme&&JSON.stringify(a.styles)===JSON.stringify(b.styles)&&JSON.stringify(a.vals)===JSON.stringify(b.vals);
    original.checks.originalVisualParity=parity(original.initial,base.initial);
    original.checks.originalPageStyleParity=JSON.stringify(original.actual)===JSON.stringify(base.actual);
    quiet.checks.liveThemeRollback=parity(quiet.rollback,base.initial);
    quiet.checks.originalPageRollbackParity=!!quiet.rollbackActual&&JSON.stringify(quiet.rollbackActual)===JSON.stringify(base.actual);
+   const baselineStable=JSON.stringify(base.actual)===JSON.stringify(replica.actual);
+   console.log('WALLET_PARITY_DIAGNOSTIC='+JSON.stringify({width:w,height:h,profile:p,baselineStable,baseline:baselineStable?null:differences(base.actual,replica.actual),original:differences(base.actual,original.actual),rollback:differences(base.actual,quiet.rollbackActual)}));
    for(const c of [original,quiet]){
+    c.checks.baselineRepeatability=baselineStable;
     const failed=Object.entries(c.checks).filter(([,v])=>!v).map(([k])=>k);
-    cases.push({width:w,height:h,profile:p,mode:c.mode,checks:c.checks,pageErrors:c.pageErrors,blocked:c.blocked});
+    cases.push({width:w,height:h,profile:p,mode:c.mode,checks:c.checks,pageErrors:c.pageErrors,blocked:c.blocked,parityDiagnostic:differences(base.actual,c.mode==='original'?c.actual:c.rollbackActual)});
     console.log('WALLET_BROWSER_CASE='+w+'x'+h+' PROFILE='+p+' THEME='+c.mode+' FAILED='+(failed.join(',')||'NONE')+' PAGE_ERRORS='+c.pageErrors);
    }
   }
