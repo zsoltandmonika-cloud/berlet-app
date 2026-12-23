@@ -13,7 +13,7 @@ mountProjectInbox({configReady});
 const runtime=readRuntime(localStorage);
 if(runtime){
  document.documentElement.dataset.mcMode='personal';
- await import('./pwa-runtime-ui.mjs?v=20261221-5');
+ await import('./pwa-runtime-ui.mjs?v=20261223-project-status-1');
  mountRuntimeSetup({connectedMode:true});
 }else{
  document.documentElement.dataset.mcMode='planning';
