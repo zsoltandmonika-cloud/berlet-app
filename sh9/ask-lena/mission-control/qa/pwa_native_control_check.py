@@ -55,7 +55,7 @@ def route(r):
         for m in state["missions"]:m["observedAt"]=now()
         send({"missions":state["missions"],"active":state["active"],"mode":"personal-self-hosted","productionWrites":False})
     elif path=="/pwa-api/projects" and req.method=="GET":
-        send({"version":1,"observedAt":now(),"releaseAuthorized":False,"productionWrites":False,"projects":[
+        send({"version":1,"observedAt":now(),"releaseAuthorized":False,"productionWrites":False,"integration":{"mode":"suspended-integration","configured":False,"enrolledTrustRoles":0,"requiredTrustRoles":4,"activationEnabled":False,"producerOperationVerified":False,"productionWrites":False,"reason":"TRUST_SOURCES_NOT_ENROLLED"},"observer":{"mode":"observation-only","status":"IDLE","observedAt":now()},"autonomy":[{"requestId":id,"state":"not-armed","revision":None,"completedMilestones":0,"operationActive":False,"adaptersReady":False,"commands":[],"releaseStage":"not-started"} for id in ["MC-002","MC-003"]],"projects":[
             {"requestId":"MC-002","plan":"VERIFIED","files":53,"execution":"not-started","reason":None,"pilot":None,"release":"BLOCKED","releaseAuthorized":False,"productionWrites":False},
             {"requestId":"MC-003","plan":"VERIFIED","files":11,"execution":"blocked","reason":"CODEX_PROTOCOL_LIMIT","pilot":{"batch":"W5","status":"candidate-ready","offlineQa":"PASS"},"progress":{"phase":"M4","generatedBatches":5,"totalBatches":5,"m2OfflineQa":"PASS","m3OfflineQa":"PASS","m4":"NOT_VERIFIED","releaseBlockers":["MISSING_APPROVED_REGRESSION_TEST"],"events":["M2_OFFLINE_QA_12_12_PASS","M3_HERO_QA_12_12_PASS"]},"release":"BLOCKED","releaseAuthorized":False,"productionWrites":False}]})
     elif path=="/pwa-api/missions" and req.method=="POST":
@@ -111,6 +111,10 @@ try:
         expect(page.locator("#mc-connection")).to_contain_text("Oracle")
         expect(page.locator("#private-login")).to_be_hidden()
         expect(page.locator("#mc-oracle-project-status")).to_contain_text("M3 · Hero QA: PASS")
+        expect(page.locator("#mc-oracle-integration")).to_contain_text("aktiválás tiltva")
+        expect(page.locator("#mc-oracle-integration")).to_contain_text("0/4")
+        expect(page.locator("#mc-oracle-project-status")).to_contain_text("Ütemező aktív")
+        expect(page.locator("#mc-oracle-project-status button")).to_have_count(0)
         page.locator("#open-create").click()
         page.locator("#name").fill("Native PWA QA")
         page.locator("#objective").fill("Standalone function")
@@ -174,6 +178,7 @@ try:
         page.wait_for_timeout(2500)
         expect(page.locator("#mc-connection")).to_have_text("Nincs kapcsolat")
         assert count()==before
+        assert not any(path.startswith("/pwa-api/projects/") and path.endswith("/command") for method,path in calls)
         assert not errors,errors
         browser.close()
     print("PWA_NATIVE_CONTROL=PASS (synthetic private HTTPS, actual original UI, no second window)")

@@ -1,7 +1,7 @@
 // Integrated SHO PWA owner controller. Same existing DOM and native route.
 import {applyLanguage} from './i18n.mjs';
 import {readRuntime} from './personal-runtime-link.mjs?v=20261221-5';
-import {createPwaTransport} from './pwa-runtime-transport.mjs?v=20261223-project-status-2';
+import {createPwaTransport} from './pwa-runtime-transport.mjs?v=20261224-integrated-control-4';
 const runtime=readRuntime(localStorage),transport=createPwaTransport({runtime});
 const reconnectKey='sho-mc-auto-reconnect-v1';
 let auto=false,nextAttempt=0,failures=0,departing=false;
@@ -28,13 +28,49 @@ const current=()=>missions.find(m=>m.id===selected)??null;
 const projectStatusCard=el('section',undefined,'card fields');projectStatusCard.id='mc-oracle-project-status';
 const projectStatusTitle=el('h2'),projectStatusNote=el('p',undefined,'empty-note'),projectStatusList=el('div',undefined,'stack');
 projectStatusCard.append(projectStatusTitle,projectStatusNote,projectStatusList);document.querySelector('#home-view').prepend(projectStatusCard);
-let projectSnapshot=null,projectError=null,projectLoading=false,projectNext=0,projectEpoch=0;
+let projectSnapshot=null,projectError=null,projectLoading=false,projectNext=0,projectEpoch=0,projectControlBusy=false;
 function clearProjectStatus(){projectEpoch++;projectSnapshot=null;projectError=null;projectNext=0;renderProjectStatus()}
+function validAutonomy(rows){
+ return Array.isArray(rows)&&rows.length===2&&new Set(rows.map(r=>r.requestId)).size===2&&rows.every(r=>['MC-002','MC-003'].includes(r.requestId)&&['not-armed','queued','awaiting-qa','paused','blocked','release-review'].includes(r.state)&&(r.revision===null||Number.isSafeInteger(r.revision)&&r.revision>=0)&&Number.isSafeInteger(r.completedMilestones)&&r.completedMilestones>=0&&r.completedMilestones<=6&&typeof r.operationActive==='boolean'&&typeof r.adaptersReady==='boolean'&&Array.isArray(r.commands)&&new Set(r.commands).size===r.commands.length&&r.commands.every(a=>['start','pause','resume'].includes(a))&&['not-started','merge-intent','deploying','rollback-intent','restoring','published','rolled-back','hold'].includes(r.releaseStage));
+}
+function validIntegration(x){
+ return x?.mode==='suspended-integration'&&typeof x.configured==='boolean'&&Number.isInteger(x.enrolledTrustRoles)&&x.enrolledTrustRoles>=0&&x.enrolledTrustRoles<=4&&x.requiredTrustRoles===4&&(!x.configured||x.enrolledTrustRoles===4)&&x.activationEnabled===false&&x.producerOperationVerified===false&&x.productionWrites===false&&['TRUST_SOURCES_NOT_ENROLLED','LIVE_ADAPTER_CHAIN_INCOMPLETE','ACTIVATION_DISABLED_PENDING_ACCEPTANCE','TRUST_OR_RUNTIME_CONFIGURATION_UNVERIFIED'].includes(x.reason);
+}
+function commandAvailable(row,action){
+ const current=projectSnapshot?.autonomy?.find(p=>p.requestId===row.requestId);
+ return !!current&&current.revision===row.revision&&current.commands.includes(action)&&current.adaptersReady===true&&current.operationActive===false&&projectSnapshot?.integration?.activationEnabled===true&&Date.now()-projectSnapshot.observedAt<=15000;
+}
+async function projectCommand(row,action){
+ if(projectControlBusy||!authenticated||!connected||!commandAvailable(row,action))return;
+ if(action==='start'&&!window.confirm(tr('Elindítod a jóváhagyott projektet a rögzített hatókörrel és 0 Ft extra kerettel?','Start the approved project within its locked scope and zero extra budget?')))return;
+ projectControlBusy=true;renderProjectStatus();const epoch=projectEpoch;
+ try{await api('/api/projects/'+row.requestId+'/command',{action,revision:row.revision});if(epoch===projectEpoch)msg(tr('Projektparancs elfogadva.','Project command accepted.'))}
+ catch(e){if(epoch===projectEpoch)msg(e.message)}
+ finally{projectControlBusy=false;projectNext=0;if(epoch===projectEpoch){renderProjectStatus();void refreshProjectStatus()}}
+}
+function renderAutonomy(card,x){
+ const a=projectSnapshot.autonomy?.find(p=>p.requestId===x.requestId);
+ if(!a){card.append(el('small',tr('Autonóm vezérlés nem elérhető.','Autonomous control unavailable.')));return}
+ card.append(el('p',tr('Autonóm állapot: ','Autonomous state: ')+a.state+' · '+a.completedMilestones+'/6'),el('small',tr('Kiadási tranzakció: ','Release transaction: ')+a.releaseStage));
+ if(!a.adaptersReady||projectSnapshot.integration?.activationEnabled!==true)card.append(el('small',tr('Végrehajtás felfüggesztve.','Execution suspended.')));
+ for(const action of a.commands.filter(action=>commandAvailable(a,action))){
+  const labels={start:['Indítás','Start'],pause:['Szüneteltetés','Pause'],resume:['Folytatás','Resume']};
+  const b=button(tr(...labels[action]),()=>projectCommand(a,action));b.disabled=projectControlBusy;card.append(b);
+ }
+}
 function renderProjectStatus(){
  projectStatusTitle.textContent=tr('Oracle · projektvégrehajtás','Oracle · project execution');
  projectStatusNote.textContent=!authenticated||!connected?tr('Privát kapcsolat szükséges.','Private connection required.'):projectError?tr('Projektállapot nem elérhető.','Project status unavailable.'):!projectSnapshot?tr('Állapot beolvasása…','Reading status…'):tr('Valós Oracle állapot · ','Actual Oracle state · ')+new Date(projectSnapshot.observedAt).toLocaleTimeString(lang==='en'?'en-US':'hu-HU');
  projectStatusList.replaceChildren();if(!authenticated||!connected||!projectSnapshot||projectError)return;
- for(const x of projectSnapshot.projects){const r=el('article',undefined,'card fields');r.append(el('strong',x.requestId+' · '+(x.requestId==='MC-003'?'Digital Wallet':'Smart Travel')),el('p',tr('Terv: ','Plan: ')+x.plan+' · '+x.files+' '+tr('fájl','files')),el('small',tr('Korábbi végrehajtás: ','Legacy execution: ')+x.execution+(x.reason?' · '+x.reason:'')));if(x.progress){const p=x.progress;r.append(el('p',tr('Aktuális fázis: ','Current phase: ')+p.phase),el('p',tr('Kódcsomagok: ','Code batches: ')+p.generatedBatches+'/'+p.totalBatches),el('p','M2 · Offline QA: '+p.m2OfflineQa),el('p','M3 · Hero QA: '+p.m3OfflineQa),el('small','M4 · '+p.m4));if(p.reason)r.append(el('small',p.reason));if(p.releaseBlockers.length)r.append(el('small',tr('Blokkoló: ','Blocker: ')+p.releaseBlockers.join(', ')));for(const event of p.events)r.append(el('small',event));}else if(x.pilot)r.append(el('p','W5 · '+x.pilot.status+' · Offline QA: '+x.pilot.offlineQa));r.append(el('small',tr('Élesítés: blokkolva','Release: blocked')));projectStatusList.append(r)}
+ const integration=projectSnapshot.integration;
+ if(integration){
+  const labels={TRUST_SOURCES_NOT_ENROLLED:['Hitelesítő források hiányoznak','Trust sources not enrolled'],LIVE_ADAPTER_CHAIN_INCOMPLETE:['Hiányos adapterlánc','Adapter chain incomplete'],ACTIVATION_DISABLED_PENDING_ACCEPTANCE:['Elfogadási kapuk függőben','Acceptance gates pending'],TRUST_OR_RUNTIME_CONFIGURATION_UNVERIFIED:['Hitelesítés vagy runtime nem igazolt','Trust or runtime unverified']};
+  const item=el('div',undefined,'fields');item.id='mc-oracle-integration';
+  item.append(el('strong',tr('Oracle integráció · aktiválás tiltva','Oracle integration · activation disabled')),el('small',tr('Hitelesítő szerepkörök: ','Trust roles: ')+integration.enrolledTrustRoles+'/'+integration.requiredTrustRoles),el('small',tr('Blokkoló: ','Blocker: ')+tr(...labels[integration.reason])));
+  projectStatusList.append(item);
+ }else projectStatusList.append(el('small',tr('A szerver integrációs állapota nem igazolt.','Server integration status unverified.')));
+ const observer=projectSnapshot.observer;if(observer){const label={IDLE:tr('Ütemező aktív · megfigyelés','Scheduler active · observing'),HOLD:tr('Ütemező blokkolva','Scheduler on hold'),STALE:tr('Ütemező nem frissül','Scheduler stale'),UNAVAILABLE:tr('Ütemező állapota nem elérhető','Scheduler unavailable')}[observer.status];projectStatusList.append(el('p',label+(observer.observedAt===null?'':' · '+new Date(observer.observedAt).toLocaleTimeString(lang==='en'?'en-US':'hu-HU')),'empty-note'));}
+ for(const x of projectSnapshot.projects){const r=el('article',undefined,'card fields');r.append(el('strong',x.requestId+' · '+(x.requestId==='MC-003'?'Digital Wallet':'Smart Travel')),el('p',tr('Terv: ','Plan: ')+x.plan+' · '+x.files+' '+tr('fájl','files')),el('small',tr('Korábbi végrehajtás: ','Legacy execution: ')+x.execution+(x.reason?' · '+x.reason:'')));if(x.progress){const p=x.progress;r.append(el('p',tr('Következő fázis: ','Next phase: ')+p.phase),el('p',tr('Kódcsomagok: ','Code batches: ')+p.generatedBatches+'/'+p.totalBatches),el('p','M2 · Offline QA: '+p.m2OfflineQa),el('p','M3 · Hero QA: '+p.m3OfflineQa),el('small','M4 · '+p.m4));if(p.reason)r.append(el('small',p.reason));if(p.releaseBlockers.length)r.append(el('small',tr('Blokkoló: ','Blocker: ')+p.releaseBlockers.join(', ')));for(const event of p.events)r.append(el('small',event));}else if(x.pilot)r.append(el('p','W5 · '+x.pilot.status+' · Offline QA: '+x.pilot.offlineQa));if(!projectSnapshot.autonomy)r.append(el('small',tr('Élesítés: blokkolva','Release: blocked')));renderAutonomy(r,x);projectStatusList.append(r)}
 }
 async function refreshProjectStatus(){
  if(!authenticated||!connected||projectLoading||Date.now()<projectNext)return;
@@ -42,6 +78,9 @@ async function refreshProjectStatus(){
  try{const x=await transport.request('/api/projects');if(epoch!==projectEpoch||!authenticated||!connected)return;
   if(x?.version!==1||x.productionWrites!==false||x.releaseAuthorized!==false||!Number.isSafeInteger(x.observedAt)||!Array.isArray(x.projects)||x.projects.length!==2||new Set(x.projects.map(p=>p.requestId)).size!==2||x.projects.some(p=>!['MC-002','MC-003'].includes(p.requestId)||p.releaseAuthorized!==false||p.productionWrites!==false||p.release!=='BLOCKED'||!Number.isSafeInteger(p.files)))throw Error('PROJECT_STATUS_PROTOCOL_INVALID');
   for(const p of x.projects){const q=p.progress;if(q!=null&&(!['M1','M2','M3','M4'].includes(q.phase)||!Number.isInteger(q.generatedBatches)||q.generatedBatches<0||q.generatedBatches>5||q.totalBatches!==5||!['NOT_RUN','PASS','HOLD'].includes(q.m2OfflineQa)||!['NOT_RUN','PASS','HOLD'].includes(q.m3OfflineQa)||q.m4!=='NOT_VERIFIED'||!Array.isArray(q.events)||!Array.isArray(q.releaseBlockers)||[...q.events,...q.releaseBlockers].some(s=>typeof s!=='string'||!/^[A-Z_0-9]{1,100}$/.test(s))))throw Error('PROJECT_PROGRESS_PROTOCOL_INVALID')}
+  if(x.autonomy!==undefined&&!validAutonomy(x.autonomy))throw Error('PROJECT_AUTONOMY_PROTOCOL_INVALID');
+  if(x.observer!==undefined&&(x.observer?.mode!=='observation-only'||!['IDLE','HOLD','STALE','UNAVAILABLE'].includes(x.observer.status)||!(x.observer.observedAt===null||Number.isSafeInteger(x.observer.observedAt))))throw Error('PROJECT_OBSERVER_PROTOCOL_INVALID');
+  if(x.integration!==undefined&&(!validIntegration(x.integration)||!validAutonomy(x.autonomy)||x.autonomy.some(a=>a.adaptersReady!==false||a.commands.length!==0)))throw Error('PROJECT_INTEGRATION_PROTOCOL_INVALID');
   projectSnapshot=x;projectError=null;
  }catch(e){if(epoch===projectEpoch){projectSnapshot=null;projectError=e.message;if(e.status===401||e.status===403){authenticated=false;connected=false;if(e.status===403)remember(false);showLogin()}}}
  finally{projectLoading=false;projectNext=Date.now()+10000;renderProjectStatus()}
