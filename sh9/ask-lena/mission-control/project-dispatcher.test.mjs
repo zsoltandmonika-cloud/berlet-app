@@ -174,6 +174,11 @@ test('Oracle machine reader signs only approved project IDs without Vault or ser
  assert.equal(await raw.readDependencyHash(target,'sh9/tests/missing.cjs'),null);
  await assert.rejects(raw.readSource(target,'sh9/wallet/hero.avif'));
  await assert.rejects(raw.readDependencyHash(target,'sh9/../credentials'),/PROJECT_SOURCE_PATH_INVALID/);
+ for(const p of ['healthhub/guardian/family-favorite-route-v1.css','healthhub/guardian/guardian-nearby-departures-v975.css']){
+  assert.equal(await raw.readDependencyHash(target,p),sha256(binary));
+  await assert.rejects(raw.readSource(target,p),/PROJECT_SOURCE_PATH_INVALID/);
+ }
+ for(const p of ['healthhub/data/daily-briefing.json','healthhub/guardian/other.css','healthhub/guardian/../secret','healthhub/guardian/family-favorite-route-v1.css?x'])await assert.rejects(raw.readDependencyHash(target,p),/PROJECT_SOURCE_PATH_INVALID/);
 });
 
 test('executor persists M2 candidate evidence, enforces spend gate, and never replays',async()=>{
