@@ -627,11 +627,18 @@ test('Wallet continuation reconciles a new main without overwriting W5 or replay
  await assert.rejects(run.diagnoseW3({preflight:async()=>{const e=new TypeError('private diagnostic detail');e.cause={code:'ECONNRESET'};throw e},log:d=>events.push(d)}),/W3_DIAGNOSTIC_HOLD/);
  assert.equal(events.at(-1).stage,'CODEX_PREFLIGHT_ONLY');assert.equal(events.at(-1).causeCode,'ECONNRESET');assert.equal(events.at(-1).messageCode,null);
  assert.equal(readFileSync(join(ed,stateFile),'utf8'),diagnosticBefore);assert.equal(calls,2);
- put(ed,stateFile,checkpoint);
-
  await assert.rejects(run.run(),/CONTINUATION_RECONCILIATION_REQUIRED/);
- allow=false;await assert.rejects(run.run({resumeCheckpoint:true}),/ZERO_COST_NOT_VERIFIED/);
- allow=true;const result=await run.run({resumeCheckpoint:true});assert.equal(result.attempt,2);assert.equal(readFileSync(w2File,'utf8'),w2Original);
+ await assert.rejects(run.run({resumeCheckpoint:true}),/CONTINUATION_CHECKPOINT_NOT_READY/);
+ allow=false;await assert.rejects(run.run({retryW3:true}),/ZERO_COST_NOT_VERIFIED/);
+ allow=true;
+ put(ed,stateFile,{...blockedW3,operation:{...blockedW3.operation,scopeDigest:'0'.repeat(64)}});
+ await assert.rejects(run.run({retryW3:true}),/W3_DIAGNOSTIC_SCOPE_INVALID/);assert.equal(calls,2);
+ put(ed,stateFile,blockedW3);
+ const executionEvents=[];
+ const result=await run.run({retryW3:true,log:d=>executionEvents.push(d)});assert.equal(result.attempt,3);assert.equal(readFileSync(w2File,'utf8'),w2Original);
+ assert.deepEqual(JSON.parse(JSON.parse(readFileSync(join(ed,'MC-003-W3-uncertain-attempt-2.json'),'utf8')).payload),blockedW3);
+ assert.deepEqual(executionEvents.map(x=>[x.batch,x.stage]),[['W3','CODEX_GENERATION'],['W3','CHECKPOINT'],['W4','CODEX_GENERATION'],['W4','CHECKPOINT']]);
+ await assert.rejects(run.run({retryW3:true}),/CONTINUATION_W3_RETRY_NOT_AUTHORIZED/);
  await assert.rejects(run.run({resumeCheckpoint:true}),/CONTINUATION_CHECKPOINT_NOT_READY/);
  assert.equal(result.status,'candidate-ready');assert.equal(result.receipts.length,4);assert.equal(calls,4);assert.equal(result.releaseAuthorized,false);assert.deepEqual(result.missingRegressionTests,[missing]);
   assert.deepEqual(await run.run(),result);assert.equal(calls,4);
