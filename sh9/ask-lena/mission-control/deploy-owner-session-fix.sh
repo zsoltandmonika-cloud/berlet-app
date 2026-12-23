@@ -167,7 +167,7 @@ owner="$(sudo sed -n 's/^Environment=SHO_MC_TAILNET_OWNER=//p' "$tailnet_drop" |
 [[ "$owner" =~ ^[A-Za-z0-9._+-]+@[A-Za-z0-9.-]+$ ]] || fail 'TAILNET_OWNER_VALUE_INVALID'
 
 pwa_preflight_code="$(
- curl --max-time 5 --silent --output "$tmp/pwa-preflight.headers" --write-out '%{http_code}' \
+ curl --max-time 5 --silent --dump-header "$tmp/pwa-preflight.headers" --output /dev/null --write-out '%{http_code}' \
   --unix-socket "$socket" \
   -X OPTIONS \
   -H 'Host: localhost' \
@@ -181,7 +181,7 @@ pwa_preflight_code="$(
   http://localhost/pwa-api/login
 )"
 test "$pwa_preflight_code" = 204 || fail 'PWA_CORS_PREFLIGHT_FAILED'
-grep -Eiq "^access-control-allow-origin: $pwa_origin\r?$" "$tmp/pwa-preflight.headers" ||
+tr -d '\r' < "$tmp/pwa-preflight.headers" | grep -Fxi "access-control-allow-origin: $pwa_origin" >/dev/null ||
  fail 'PWA_ORIGIN_HEADER_MISSING'
 
 pwa_unauth_code="$(
