@@ -774,3 +774,38 @@ test('mobile progress verifies M2 and M3 exact evidence, rejects corrupted asset
   writeFileSync(join(executions,'MC-003-M3-hero-gs-v1.png'),'corrupt');assert.throws(get,/INVALID_WALLET_M3_ASSET/);
  }finally{rmSync(executions,{recursive:true,force:true})}
 });
+
+
+test('autonomous controller advances verified milestones, persists checkpoints, never replays uncertain work',async()=>{
+ const {createAutonomousController}=await import('./project-autonomous-controller.mjs');
+ const {mkdtempSync,rmSync}=await import('node:fs');const {tmpdir}=await import('node:os');const {join}=await import('node:path');
+ const directory=mkdtempSync(join(tmpdir(),'sho-autonomy-'));
+ const id='MC-003',binding={requestId:id,registryDigest:'a'.repeat(64),executionDigest:'b'.repeat(64),baseCommit:'c'.repeat(40)};
+ let approved=true,funded=true,drift=false,calls=0,fail=false;
+ const evidence=new Map();
+ const adapters={directory,readApproval:async requestId=>({...binding,requestId,approved,autoContinue:true,budgetHuf:0,baseCommit:drift?'d'.repeat(40):binding.baseCommit}),readFunding:async()=>({planOnly:true,extraSpendHuf:0,verified:funded}),inspectMilestone:async(id,phase)=>evidence.get(id+phase)??{status:'NOT_STARTED'},executeMilestone:async(id,phase)=>{calls++;if(fail)throw Error('WORKER_INTERRUPTED');evidence.set(id+phase,{...binding,requestId:id,phase,status:'PASS',evidenceSha256:sha256(id+phase),productionWrites:false,releaseAuthorized:false})}};
+ try{
+  let c=createAutonomousController(adapters);
+  evidence.set(id+'M1',{...binding,phase:'M1',status:'PASS',evidenceSha256:sha256('existing M1'),productionWrites:false,releaseAuthorized:false});
+  assert.equal((await c.arm(id)).status,'queued');assert.equal((await c.tick(id)).receipts.length,1);assert.equal(calls,0);
+  let v=await c.pause(id,c.get(id).revision);assert.equal((await c.tick(id)).status,'paused');assert.equal(calls,0);
+  await c.resume(id,v.revision);
+  for(let i=2;i<=6;i++){c=createAutonomousController(adapters);v=await c.tick(id);assert.equal(v.receipts.length,i);assert.equal(v.releaseAuthorized,false)}
+  assert.equal(v.status,'release-review');assert.equal(calls,5);await c.tick(id);assert.equal(calls,5);
+  await assert.rejects(c.arm(id),/ORCHESTRATION_ALREADY_EXISTS/);
+  const other='MC-002';await c.arm(other);fail=true;v=await c.tick(other);assert.equal(v.status,'blocked');assert.equal(v.reason,'WORKER_INTERRUPTED');assert.equal(v.operation.phase,'M1');assert.equal(calls,6);
+  c=createAutonomousController(adapters);assert.equal((await c.tick(other)).status,'blocked');assert.equal(calls,6);
+ }finally{rmSync(directory,{recursive:true,force:true})}
+});
+test('autonomy blocks unverified funding, changed approvals, and mismatched existing evidence',async()=>{
+ const {createAutonomousController}=await import('./project-autonomous-controller.mjs');
+ const {mkdtempSync,rmSync}=await import('node:fs');const {tmpdir}=await import('node:os');const {join}=await import('node:path');
+ const root=mkdtempSync(join(tmpdir(),'sho-autonomy-gates-'));let drift=false,approved=true,calls=0;
+ const adapters={readApproval:async requestId=>({requestId,approved,autoContinue:true,budgetHuf:0,registryDigest:'a'.repeat(64),executionDigest:'b'.repeat(64),baseCommit:(drift?'d':'c').repeat(40)}),readFunding:async()=>({planOnly:true,extraSpendHuf:0,verified:false}),inspectMilestone:async()=>({status:'NOT_STARTED'}),executeMilestone:async()=>{calls++}};
+ try{
+  const c=createAutonomousController({...adapters,directory:join(root,'funding')});await c.arm('MC-003');assert.equal((await c.tick('MC-003')).reason,'ZERO_COST_NOT_VERIFIED');
+  const d=createAutonomousController({...adapters,directory:join(root,'drift')});await d.arm('MC-003');drift=true;assert.equal((await d.tick('MC-003')).reason,'ORCHESTRATION_INPUT_CHANGED');drift=false;
+  const e=createAutonomousController({...adapters,directory:join(root,'evidence'),inspectMilestone:async()=>({status:'PASS'})});await e.arm('MC-003');assert.equal((await e.tick('MC-003')).reason,'MILESTONE_EVIDENCE_NOT_VERIFIED');
+  approved=false;await assert.rejects(e.arm('MC-002'),/AUTONOMOUS_APPROVAL_NOT_VERIFIED/);assert.equal(calls,0);
+ }finally{rmSync(root,{recursive:true,force:true})}
+});
