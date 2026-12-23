@@ -146,7 +146,7 @@ export async function generateProjectSource(taskPrompt,{preflightOnly=false}={})
   if(preflightOnly)return 'PREFLIGHT_OK';
   const answer=await codexTurn({binary:join(home,'.local/node/bin/codex'),token,model,cwd,home:privateHome,taskPrompt,taskSchema});
   const result=JSON.parse(answer);
-  if(!result||Object.keys(result).join(',')!=='source'||typeof result.source!=='string'||result.source.length<30||Buffer.byteLength(result.source)>12000||result.source.includes('\0'))throw Error('SOURCE_CANDIDATE_INVALID');
+  if(!result||Object.keys(result).join(',')!=='source'||typeof result.source!=='string'||(result.source.length<30&&result.source!=='{"version":1,"changes":[]}')||Buffer.byteLength(result.source)>12000||result.source.includes('\0'))throw Error('SOURCE_CANDIDATE_INVALID');
   return result.source;
  }finally{await rm(work,{recursive:true,force:true})}
 }
