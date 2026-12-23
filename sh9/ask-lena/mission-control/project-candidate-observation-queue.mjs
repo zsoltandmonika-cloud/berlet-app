@@ -4,7 +4,7 @@ import {mkdirSync,lstatSync,readFileSync,openSync,writeFileSync,fsyncSync,closeS
 import {join} from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {sha256} from './project-dispatcher.mjs';
-import {encodeCandidateFiles,decodeCandidateFiles} from './project-cumulative-candidate.mjs';
+import {encodeCandidateFiles,decodeCandidateFiles,candidateManifest} from './project-cumulative-candidate.mjs';
 import {runCandidateObservation,verifyQaInput} from './project-independent-candidate-observation.mjs';
 const guard=(ok,code)=>{if(!ok)throw Error(code)},hash=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
 export function createCandidateObservationQueue({directory,readBlob,capture}){
@@ -48,5 +48,17 @@ export function createCandidateObservationQueue({directory,readBlob,capture}){
    return put(out,{...report,requestSha256:req.digest});
   }finally{closeSync(fd);unlinkSync(lock)}
  }
- return {enqueue,pending,run,readReport:b=>read(path(b,'report'))};
+ function readVerifiedReport(b){
+  const q=read(path(b,'request')),x=read(path(b,'report'));
+  if(!x)return null;
+  const r=x.record;
+  guard(q?.record?.version===1&&q.record.kind==='offline-candidate-observation-request'&&JSON.stringify(q.record.binding)===JSON.stringify(b)&&q.record.productionWrites===false&&q.record.releaseAuthorized===false,'QA_OBSERVATION_REQUEST_MISSING_OR_CHANGED');
+  const files=candidateManifest(decodeCandidateFiles(q.record.files));
+  guard(r.version===1&&r.kind==='offline-candidate-observation'&&JSON.stringify(r.binding)===JSON.stringify(b)&&r.requestSha256===q.digest&&JSON.stringify(r.files)===JSON.stringify(files)&&r.manifestSha256===sha256(JSON.stringify(files))&&r.offlineOnly===true&&r.fullAcceptance===false&&r.physicalUat===false&&r.securityAuditComplete===false&&r.designAcceptanceComplete===false&&r.productionWrites===false&&r.releaseAuthorized===false&&Array.isArray(r.findings)&&['PASS','FAIL'].includes(r.status)&&(r.status==='PASS')===(r.findings.length===0),'QA_OBSERVATION_REPORT_UNBOUND');
+  if(r.status==='PASS'){
+   guard(['original','quietLuxury'].every(t=>Array.isArray(r.matrices?.[t]?.base)&&r.matrices[t].base.length>0&&Array.isArray(r.matrices[t].candidate)&&r.matrices[t].candidate.length===r.matrices[t].base.length),'QA_OBSERVATION_MATRIX_MISSING');
+  }
+  return x;
+ }
+ return {enqueue,pending,run,readReport:b=>read(path(b,'report')),readVerifiedReport};
 }
