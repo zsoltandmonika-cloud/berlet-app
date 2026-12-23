@@ -687,6 +687,10 @@ test('Complete local Git comparison handles hundreds of generated transit files 
  function commit(m){git(['add','-A']);git(['commit','-m',m]);return git(['rev-parse','HEAD']).trim()}
  try{
   git(['init']);git(['config','user.name','QA']);git(['config','user.email','qa@example.invalid']);git(['remote','add','origin','https://github.com/zsoltandmonika-cloud/berlet-app']);
+  const briefing='healthhub/data/daily-briefing.json',spark='healthhub/data/daily-spark.json';
+  const daily={schemaVersion:1,date:'2026-12-22',generatedAt:'2026-12-22T00:00:00Z'};
+  const briefingData={...daily,headline:'old',sections:[],sources:[]},sparkData={...daily,profiles:{}};
+  write(briefing,JSON.stringify(briefingData));write(spark,JSON.stringify(sparkData));
   write('sh9/wallet/index.html','original');const base=commit('baseline');
   const root='healthhub/guardian/bkk-timetable-v1172/days/2026-12-23/';
   for(let i=0;i<305;i++)write(root+'r-'+i.toString(16).padStart(64,'0')+'.json','{}');
@@ -698,6 +702,10 @@ test('Complete local Git comparison handles hundreds of generated transit files 
   assert.equal(parseCompleteRawDiff(raw).length,310);
   assert.throws(()=>parseCompleteRawDiff(raw.slice(0,-1)),/LOCAL_DIFF_FORMAT_INVALID/);
   assert.equal(isGeneratedTransitData('healthhub/guardian/bkk-timetable-v1172/days/2026-12-23/evil.js'),false);
+  write(briefing,JSON.stringify({...briefingData,headline:'new'}));write(spark,JSON.stringify({...sparkData,date:'2026-12-23'}));const dailyHead=commit('daily content');assert.equal(await verify(base,dailyHead),true);
+  write(briefing,JSON.stringify({...briefingData,schemaVersion:2}));const schemaDrift=commit('schema change');assert.equal(await verify(base,schemaDrift),false);
+  write(briefing,JSON.stringify(briefingData));rmSync(join(dir,spark));const deleted=commit('daily deletion');assert.equal(await verify(base,deleted),false);
+  write(spark,JSON.stringify(sparkData));
   write('sh9/wallet/index.html','changed');const unsafe=commit('code');
   assert.equal(await verify(base,unsafe),false);
   write('sh9/wallet/index.html','original');const symlink=root+'r-'+'f'.repeat(64)+'.json';
