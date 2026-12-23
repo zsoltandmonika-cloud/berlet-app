@@ -1245,3 +1245,35 @@ test('M5/M6 signed acceptance waits for real staged-head evidence, distinct sign
   assert.equal(stageCalls,1);
  }finally{rmSync(root,{recursive:true,force:true})}
 });
+
+
+test('Oracle source binding denies missing, expired, wrong-scope and unsigned funding/QA and reports incomplete readiness',async()=>{
+ const {createOracleExecutionSources}=await import('./project-oracle-execution-sources.mjs');
+ const {collectOracleReadiness}=await import('./project-oracle-integrated-preflight.mjs');
+ const {generateKeyPairSync,sign}=await import('node:crypto');
+ const {mkdtempSync,mkdirSync,writeFileSync,rmSync}=await import('node:fs');const {tmpdir}=await import('node:os');const {join}=await import('node:path');
+ const home=mkdtempSync(join(tmpdir(),'sho-live-sources-')),root=join(home,'.local/state/sho-mc-independent-sources');mkdirSync(root,{recursive:true,mode:0o700});
+ const funding=generateKeyPairSync('ed25519'),qa=generateKeyPairSync('ed25519'),id='MC-002',row=rowFor(id),plan=await resolveProjectRecipe({row,targetCommit:target,readSource:reader(row)});
+ const b={requestId:id,baseCommit:target,registryDigest:plan.registryDigest,executionDigest:plan.executionDigest};
+ let t=1000000,calls=0;
+ const options={home,fundingKey:funding.publicKey,qaKey:qa.publicKey,readCurrentBinding:async()=>b,now:()=>t,generator:async()=>{calls++;return 'fixture'},runWallet:async()=>{calls++}};
+ const put=(name,domain,r,key)=>{const payload=JSON.stringify(r),signature=sign(null,Buffer.from(domain+'\n'+payload),key.privateKey).toString('base64url');writeFileSync(join(root,name),JSON.stringify({payload,signature}),{mode:0o600})};
+ try{
+  const x=createOracleExecutionSources(options);assert.equal((await x.readFunding(id)).verified,false);
+  const proof={...b,version:1,provider:'openai_chatgpt_plan',planOnly:true,appCreditsDisabled:true,paidFallback:false,extraSpendHuf:0,source:'provider-billing-verification',reportSha256:sha256('billing fixture'),checkedAt:t,expiresAt:t+1000};
+  put(id+'-funding.json','SHO-FUNDING-V1',proof,qa);await assert.rejects(x.readFunding(id),/SOURCE_SIGNATURE_INVALID/);
+  put(id+'-funding.json','SHO-FUNDING-V1',{...proof,source:'owner-attestation'},funding);await assert.rejects(x.readFunding(id),/FUNDING_EVIDENCE_INVALID/);
+  put(id+'-funding.json','SHO-FUNDING-V1',{...proof,baseCommit:'e'.repeat(40)},funding);await assert.rejects(x.readFunding(id),/FUNDING_EVIDENCE_INVALID/);
+  put(id+'-funding.json','SHO-FUNDING-V1',proof,funding);assert.equal((await x.readFunding(id)).verified,true);t+=1001;assert.equal((await x.readFunding(id)).reason,'FUNDING_EVIDENCE_EXPIRED');
+  const q={...b,phase:'M2',candidateSha256:sha256('candidate'),releaseAuthorized:false,productionWrites:false};
+  assert.equal(await x.readIndependentM2Qa(q),null);
+  const r={...q,version:1,independent:true,status:'PASS',reportSha256:sha256('QA fixture'),offlineBrowserVerified:true,scopeVerified:true,securityVerified:true};
+  const name=id+'-M2-'+q.candidateSha256+'.json';
+  put(name,'SHO-INDEPENDENT-CANDIDATE-QA-V1',r,funding);await assert.rejects(x.readIndependentM2Qa(q),/SOURCE_SIGNATURE_INVALID/);
+  put(name,'SHO-INDEPENDENT-CANDIDATE-QA-V1',r,qa);assert.equal((await x.readIndependentM2Qa(q)).status,'PASS');
+  await assert.rejects(x.readHero(id,plan),/HERO_GENERATION_EVIDENCE_MISSING/);
+  assert.equal(calls,0);
+  const status=await collectOracleReadiness({checks:{local:()=>({ready:true}),funding:()=>({ready:false,reason:'FUNDING_EVIDENCE_EXPIRED'}),device:()=>{throw Error('DEVICE_UNVERIFIED')}}});
+  assert.equal(status.readyForActivation,false);assert.equal(status.activationEnabled,false);assert.equal(status.aiCallsStarted,false);assert.deepEqual(status.checks.map(x=>x.status),['PASS','HOLD','HOLD']);
+ }finally{rmSync(home,{recursive:true,force:true})}
+});
