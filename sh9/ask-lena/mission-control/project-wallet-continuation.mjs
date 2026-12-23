@@ -17,22 +17,31 @@ function read(p,key='sha256'){
 }
 function sync(d){const f=openSync(d,'r');try{fsyncSync(f)}finally{closeSync(f)}}
 function put(d,p,x){const payload=JSON.stringify(x),tmp=join(d,randomUUID()+'.tmp');try{const f=openSync(tmp,'wx',0o600);try{writeFileSync(f,JSON.stringify({payload,sha256:sha256(payload)}));fsyncSync(f)}finally{closeSync(f)}renameSync(tmp,p);sync(d)}finally{if(existsSync(tmp))unlinkSync(tmp)}}
-export async function reconcileWalletPlan({record,row,targetCommit,readSource}){
+const knownAbsentRegression='sh9/tests/sho-smart-valet-identity-v11.test.cjs';
+const textDependencyHash=readSource=>async(ref,path)=>{const s=await readSource(ref,path);return s===null?null:sha256(s)};
+export async function reconcileWalletPlan({record,row,targetCommit,readSource,readDependencyHash=textDependencyHash(readSource)}){
  const old=record?.plan,v=verifyProjectRegistryRow(row);
  guard(record?.requestId===id&&record.status==='plan-verified'&&record.executionStarted===false&&record.productionWrites===false&&old?.requestId===id&&v.registryDigest===record.registryDigest&&row.revision===record.registryRevision&&record.targetCommit===old.targetBaseCommit&&old.registryDigest===record.registryDigest&&old.sourceBaseCommit===v.sourceBaseCommit,'WALLET_PRIOR_PLAN_NOT_VERIFIED');
  const fresh=await resolveProjectRecipe({row,targetCommit,readSource});
  for(const key of ['editablePaths','readOnlyPaths','routes','fileHashes','assetTargets','milestones','routeGroups'])guard(same(old[key],fresh[key]),'WALLET_RECONCILIATION_SCOPE_DRIFT');
- // Read-only design/style references must also be identical. No change is silently accepted.
+ // Byte-exact comparison also covers the existing binary hero. A pre-existing
+ // missing regression reference is not a new base change, and is never QA PASS.
+ // Only this independently identified, registry-listed absence may permit M2
+ // candidate generation. All other missing/changed dependencies remain blocked.
+ const missingRegressionTests=[];
  for(const p of old.readOnlyPaths){
-  const [a,b]=await Promise.all([readSource(old.targetBaseCommit,p),readSource(targetCommit,p)]);
-  guard(typeof a==='string'&&typeof b==='string'&&sha256(a)===sha256(b),'WALLET_READONLY_DEPENDENCY_DRIFT');
+  const [a,b]=await Promise.all([readDependencyHash(old.targetBaseCommit,p),readDependencyHash(targetCommit,p)]);
+  if(a===null&&b===null&&p===knownAbsentRegression&&v.scope.references.walletRegressionTests?.includes(p)){
+   missingRegressionTests.push(p);continue;
+  }
+  guard(typeof a==='string'&&/^[a-f0-9]{64}$/.test(a)&&a===b,'WALLET_READONLY_DEPENDENCY_DRIFT');
  }
  const next={...record,targetCommit,plan:fresh};
  const chunks=await planWalletChunks({record:next,readSource});
- return {priorBase:old.targetBaseCommit,priorExecutionDigest:old.executionDigest,targetCommit,record:next,plan:fresh,chunks:chunks.chunks};
+ return {priorBase:old.targetBaseCommit,priorExecutionDigest:old.executionDigest,targetCommit,record:next,plan:fresh,chunks:chunks.chunks,missingRegressionTests};
 }
-export function createWalletContinuation({stateRoot,readRegistry,readTargetCommit,readSource,generate,assertZeroCost,now=Date.now}){
- guard([readRegistry,readTargetCommit,readSource,generate,assertZeroCost,now].every(f=>typeof f==='function'),'TRUSTED_CONTINUATION_ADAPTERS_REQUIRED');
+export function createWalletContinuation({stateRoot,readRegistry,readTargetCommit,readSource,readDependencyHash=textDependencyHash(readSource),generate,assertZeroCost,now=Date.now}){
+ guard([readRegistry,readTargetCommit,readSource,readDependencyHash,generate,assertZeroCost,now].every(f=>typeof f==='function'),'TRUSTED_CONTINUATION_ADAPTERS_REQUIRED');
  const d=join(stateRoot,'sho-mc-project-execution'),plans=join(stateRoot,'sho-mc-project-plans');safeDir(d);safeDir(plans);
  const statePath=join(d,id+'-W1-W4-continuation.json'),lock=join(d,id+'.lock'),path=n=>join(d,id+'-'+n+'.json');
  async function inputs(){
@@ -41,13 +50,13 @@ export function createWalletContinuation({stateRoot,readRegistry,readTargetCommi
   const report=names.length?read(join(d,names[0])):null;
   guard(verifyW5BrowserEvidence({plan:record?.plan,pilot,w5,supp,scoped,report}),'W5_BROWSER_QA_EVIDENCE_REQUIRED');
   const row=await readRegistry(id),targetCommit=await readTargetCommit();
-  const reconciled=await reconcileWalletPlan({record,row,targetCommit,readSource});
+  const reconciled=await reconcileWalletPlan({record,row,targetCommit,readSource,readDependencyHash});
   guard(await readTargetCommit()===targetCommit,'CONTINUATION_BASE_CHANGED');
   const fresh=async()=>{const r=await readRegistry(id),v=verifyProjectRegistryRow(r);guard(r.revision===record.registryRevision&&v.registryDigest===record.registryDigest&&await readTargetCommit()===targetCommit,'CONTINUATION_INPUT_CHANGED')};
   await fresh();
   return {record,row,reconciled,scoped,report,fresh};
  }
- async function preview(){const x=await inputs();return {requestId:id,priorBase:x.reconciled.priorBase,targetCommit:x.reconciled.targetCommit,priorExecutionDigest:x.reconciled.priorExecutionDigest,executionDigest:x.reconciled.plan.executionDigest,remaining:x.reconciled.chunks.filter(c=>c.id!=='W5').map(({id,sourceBytes})=>({id,sourceBytes})),w5Qa:'PASS',productionWrites:false,releaseAuthorized:false}}
+ async function preview(){const x=await inputs();return {requestId:id,priorBase:x.reconciled.priorBase,targetCommit:x.reconciled.targetCommit,priorExecutionDigest:x.reconciled.priorExecutionDigest,executionDigest:x.reconciled.plan.executionDigest,remaining:x.reconciled.chunks.filter(c=>c.id!=='W5').map(({id,sourceBytes})=>({id,sourceBytes})),w5Qa:'PASS',missingRegressionTests:x.reconciled.missingRegressionTests,productionWrites:false,releaseAuthorized:false}}
  async function run(){
   guard(await assertZeroCost()===true,'ZERO_COST_NOT_VERIFIED');
   let fd;try{fd=openSync(lock,'wx',0o600)}catch(e){if(e.code==='EEXIST')throw Error('EXECUTION_LOCKED_REVIEW_REQUIRED');throw e}
@@ -67,7 +76,7 @@ export function createWalletContinuation({stateRoot,readRegistry,readTargetCommi
    }
    const referenceText=JSON.stringify(docs);guard(Buffer.byteLength(referenceText)<=180000,'GOLDEN_STANDARD_CONTEXT_LIMIT');
    for(const b of batches)guard(!existsSync(path(b.id+'-continuation-M2')),'CONTINUATION_ARTIFACT_EXISTS');
-   const state={version:1,requestId:id,status:'running',milestone:'M2',registryDigest:plan.registryDigest,priorBase:x.reconciled.priorBase,baseCommit:plan.targetBaseCommit,priorExecutionDigest:x.reconciled.priorExecutionDigest,executionDigest:plan.executionDigest,w5ScopedSha256:sha256(JSON.stringify(x.scoped)),w5QaReportSha256:sha256(JSON.stringify(x.report)),receipts:[],operation:null,updatedAt:now(),productionWrites:false,releaseAuthorized:false};
+   const state={version:1,requestId:id,status:'running',milestone:'M2',registryDigest:plan.registryDigest,priorBase:x.reconciled.priorBase,baseCommit:plan.targetBaseCommit,priorExecutionDigest:x.reconciled.priorExecutionDigest,executionDigest:plan.executionDigest,w5ScopedSha256:sha256(JSON.stringify(x.scoped)),w5QaReportSha256:sha256(JSON.stringify(x.report)),missingRegressionTests:x.reconciled.missingRegressionTests,receipts:[],operation:null,updatedAt:now(),productionWrites:false,releaseAuthorized:false};
    put(d,statePath,state);
    try{
     for(const batch of batches){
