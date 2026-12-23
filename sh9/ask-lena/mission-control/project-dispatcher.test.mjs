@@ -98,3 +98,41 @@ test('only MC-002 and MC-003 can be dispatched; nonzero budget and missing safet
  const unsafe=scopeFor('MC-003');unsafe.autonomy.stopOn=['security or privacy regression'];
  assert.throws(()=>verifyProjectRegistryRow(rowFor('MC-003',unsafe)),/AUTONOMY_GUARD_INVALID/);
 });
+
+test('owner-local plan runtime persists verified plans, never starts execution',async()=>{
+ const {mkdtempSync,rmSync,statSync,writeFileSync}=await import('node:fs');
+ const {tmpdir}=await import('node:os');
+ const {join}=await import('node:path');
+ const {createProjectPlanRuntime}=await import('./project-plan-runtime.mjs');
+ const directory=mkdtempSync(join(tmpdir(),'sho-project-plan-'));
+ const row={...rowFor('MC-003'),revision:0};
+ let live=row,head=target,release;
+ let hold=false;
+ const adapters={directory,readRegistry:async()=>live,readTargetCommit:async()=>head,readSource:async(ref,path)=>{
+  if(hold){hold=false;await new Promise(ok=>{release=ok})}
+  return reader(row)(ref,path)
+ },now:()=>123};
+ try{
+  const runtime=createProjectPlanRuntime(adapters);
+  assert.equal(runtime.get('MC-003'),null);
+  const plan=await runtime.prepare('MC-003');
+  assert.equal(plan.status,'plan-verified');
+  assert.equal(plan.executionStarted,false);
+  assert.equal(plan.productionWrites,false);
+  assert.deepEqual(createProjectPlanRuntime(adapters).get('MC-003'),plan);
+  const file=join(directory,'MC-003.json');
+  assert.equal(statSync(file).mode&0o777,0o600);
+  assert.throws(()=>runtime.get('../secret'),/UNAPPROVED_PROJECT_REQUEST/);
+  hold=true;
+  const next=runtime.prepare('MC-003');
+  while(!release)await new Promise(ok=>setImmediate(ok));
+  await assert.rejects(runtime.prepare('MC-003'),/PROJECT_PLAN_BUSY/);
+  live={...row,revision:1};release();
+  await assert.rejects(next,/PROJECT_PLAN_INPUT_CHANGED/);
+  assert.deepEqual(runtime.get('MC-003'),plan);
+  live={...row,state:'running'};
+  await assert.rejects(runtime.prepare('MC-003'),/PROJECT_NOT_DISPATCHABLE/);
+  writeFileSync(file,JSON.stringify({version:1,payload:'{}',digest:'invalid'}));
+  assert.throws(()=>runtime.get('MC-003'),/PROJECT_PLAN_CORRUPT/);
+ }finally{rmSync(directory,{recursive:true,force:true})}
+});
