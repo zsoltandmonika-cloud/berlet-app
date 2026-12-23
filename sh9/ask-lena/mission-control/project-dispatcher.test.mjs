@@ -1197,3 +1197,51 @@ test('cumulative M3/M4 continuation preserves prior accepted bytes and hero, bin
   assert.equal(calls,plan.batches.length*2);
  }finally{rmSync(directory,{recursive:true,force:true})}
 });
+
+
+test('M5/M6 signed acceptance waits for real staged-head evidence, distinct signers, exact UAT and final regression chain',async()=>{
+ const {createFinalAcceptanceAdapter,createSignedAcceptanceReader}=await import('./project-final-acceptance.mjs');
+ const {evaluateProjectRelease}=await import('./project-release-policy.mjs');
+ const {generateKeyPairSync,sign}=await import('node:crypto');
+ const {mkdtempSync,mkdirSync,writeFileSync,rmSync}=await import('node:fs');const {tmpdir}=await import('node:os');const {join}=await import('node:path');
+ const root=mkdtempSync(join(tmpdir(),'sho-final-acceptance-')),directory=join(root,'signed');mkdirSync(directory,{mode:0o700});
+ const id='MC-003',row=rowFor(id),plan=await resolveProjectRecipe({row,targetCommit:target,readSource:reader(row)});
+ const asset=plan.assetTargets[0].path,p=plan.editablePaths.find(p=>p.endsWith('.css')),head='d'.repeat(40),rollbackCommit='e'.repeat(40);
+ const files=[{path:p,originalSha256:plan.fileHashes[p],sha256:sha256('changed')},{path:asset,originalSha256:null,sha256:sha256('hero')}];
+ const manifestSha256=sha256(JSON.stringify(files)),receipt={kind:'whole-project',requestId:id,base:target,head,executionDigest:plan.executionDigest,manifestSha256,files};
+ const binding={requestId:id,registryDigest:plan.registryDigest,executionDigest:plan.executionDigest,baseCommit:target,productionWrites:false,releaseAuthorized:false};
+ const prior=['M1','M2','M3','M4'].map(phase=>({phase,evidenceSha256:sha256(phase)}));
+ const c={...binding,phase:'M4',status:'candidate-ready',candidateSha256:manifestSha256,evidenceSha256:prior[3].evidenceSha256};
+ const staged={...binding,receipt,finalCandidateSha256:manifestSha256,rollbackCommit,rollbackTree:'1'.repeat(40),localOnly:true};
+ const m5key=generateKeyPairSync('ed25519'),m6key=generateKeyPairSync('ed25519');
+ assert.throws(()=>createSignedAcceptanceReader({directory,deviceKey:m5key.publicKey,independentKey:m5key.publicKey}),/DISTINCT_ACCEPTANCE_KEYS_REQUIRED/);
+ const readEvidence=createSignedAcceptanceReader({directory,deviceKey:m5key.publicKey,independentKey:m6key.publicKey});
+ let s=null,stageCalls=0,funding=true;
+ const fundingEvidenceSha256=sha256('verified funding receipt fixture');
+ const options={directory:join(root,'requests'),readVerifiedPlan:async()=>({requestId:id,status:'plan-verified',plan}),readFinalCandidate:async()=>c,stage:async()=>{stageCalls++;s=staged},readStaged:()=>s,readEvidence,readFunding:async()=>({verified:funding,planOnly:true,extraSpendHuf:0,evidenceSha256:fundingEvidenceSha256})};
+ const put=(req,record,key)=>{const payload=JSON.stringify(record),signature=sign(null,Buffer.from('SHO-FINAL-ACCEPTANCE-V1\n'+payload),key.privateKey).toString('base64url');writeFileSync(join(directory,id+'-'+req.phase+'-'+req.requestSha256+'.json'),JSON.stringify({payload,signature}),{mode:0o600})};
+ const common=req=>({version:1,requestId:id,phase:req.phase,requestSha256:req.requestSha256,head,base:target,executionDigest:plan.executionDigest,manifestSha256,status:'PASS',reportSha256:sha256('test report fixture '+req.phase)});
+ try{
+  let a=createFinalAcceptanceAdapter(options);
+  let v={...binding,receipts:prior,operation:{phase:'M5'}};
+  assert.equal((await a.inspect(id,'M5',v)).status,'NOT_STARTED');
+  await a.execute(id,'M5',v);assert.equal(stageCalls,1);const req=a.request(id,'M5');
+  assert.equal((await a.inspect(id,'M5',v)).status,'PENDING_QA');
+  await assert.rejects(a.execute(id,'M5',v),/FINAL_ACCEPTANCE_ALREADY_REQUESTED/);
+  const proof={...common(req),physicalDevice:true,deviceClass:'Samsung Galaxy S24 Ultra',liveFunctions:true,profiles:['m','z'],routeMatrix:plan.routes.flatMap(route=>[412,768,1280].flatMap(width=>['m','z'].map(profile=>({route,width,profile,status:'PASS'})))),functionalChecks:true,syntheticDataOnly:true,securityRegression:false,unapprovedColors:false};
+  put(req,proof,m6key);await assert.rejects(a.inspect(id,'M5',v),/ACCEPTANCE_SIGNATURE_INVALID/);
+  put(req,{...proof,head:'f'.repeat(40)},m5key);await assert.rejects(a.inspect(id,'M5',v),/FINAL_ACCEPTANCE_EVIDENCE_UNBOUND/);
+  put(req,{...proof,physicalDevice:false},m5key);await assert.rejects(a.inspect(id,'M5',v),/FINAL_PHYSICAL_UAT_INCOMPLETE/);
+  put(req,proof,m5key);
+  a=createFinalAcceptanceAdapter(options);const m5=await a.inspect(id,'M5',v);assert.equal(m5.status,'PASS');assert.equal(stageCalls,1);
+  v={...binding,receipts:[...prior,{phase:'M5',evidenceSha256:m5.evidenceSha256}],operation:{phase:'M6'}};
+  await a.execute(id,'M6',v);const req6=a.request(id,'M6');assert.equal((await a.inspect(id,'M6',v)).status,'PENDING_QA');
+  const q6={...common(req6),independent:true,runId:123,fullRelevantCi:true,finalCandidateRegression:true,priorMilestones:v.receipts,rollbackCommit,rollbackTree:staged.rollbackTree,verifiedRestore:true,planOnly:true,extraSpendHuf:0,fundingEvidenceSha256};
+  put(req6,{...q6,priorMilestones:prior},m6key);await assert.rejects(a.inspect(id,'M6',v),/FINAL_INDEPENDENT_QA_INCOMPLETE/);
+  put(req6,q6,m6key);funding=false;await assert.rejects(a.inspect(id,'M6',v),/FINAL_FUNDING_NOT_VERIFIED/);funding=true;
+  const m6=await a.inspect(id,'M6',v);assert.equal(m6.status,'PASS');v={...v,receipts:[...v.receipts,{phase:'M6',evidenceSha256:m6.evidenceSha256}],operation:null};
+  const evidence=await a.readReleaseEvidence(id,v);assert.equal(evaluateProjectRelease({row,plan,mainCommit:target,receipt,evidence}).ready,true);
+  put(req,{...proof,status:'FAIL'},m5key);await assert.rejects(a.readReleaseEvidence(id,v),/FINAL_ACCEPTANCE_CHAIN_CHANGED/);
+  assert.equal(stageCalls,1);
+ }finally{rmSync(root,{recursive:true,force:true})}
+});
