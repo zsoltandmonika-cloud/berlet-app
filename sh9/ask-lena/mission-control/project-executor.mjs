@@ -31,13 +31,16 @@ export function createProjectExecutor({directory,preparePlan,readRegistry,readTa
  const pathFor=id=>{if(!['MC-002','MC-003'].includes(id))throw Error('UNAPPROVED_PROJECT_REQUEST');return join(directory,id+'.json')};
  return {
   get(id){return get(pathFor(id))},
-  async run(id){
+  async run(id,{retryTimeout=false}={}){
    const path=pathFor(id),lock=join(directory,id+'.lock');
    let fd;try{fd=openSync(lock,'wx',0o600)}catch(e){if(e.code==='EEXIST')throw Error('EXECUTION_LOCKED_REVIEW_REQUIRED');throw e}
    try{
     // Never automatically replay an ambiguous inference after a crash.
     const previous=get(path);
-    if(previous&&previous.status!=='candidate-ready')throw Error('EXECUTION_RECONCILIATION_REQUIRED');
+    const archive=join(directory,id+'-timeout-attempt-1.json');
+    const retry=retryTimeout===true&&id==='MC-003'&&previous?.requestId===id&&previous.status==='blocked'&&previous.reason==='CODEX_TIMEOUT_TURN'&&previous.milestone==='M2'&&previous.receipts?.length===0&&previous.operation&&previous.productionWrites===false&&previous.releaseAuthorized===false&&!existsSync(archive);
+    if(previous&&previous.status!=='candidate-ready'&&!retry)throw Error('EXECUTION_RECONCILIATION_REQUIRED');
+    if(retryTimeout&&!retry)throw Error('TIMEOUT_RETRY_NOT_AUTHORIZED');
     if(previous?.status==='candidate-ready')return previous;
     const record=await preparePlan(id),plan=record.plan;
     if(record.status!=='plan-verified'||record.requestId!==id||record.executionStarted!==false||record.productionWrites!==false||plan.requestId!==id)throw Error('VERIFIED_PLAN_REQUIRED');
@@ -64,7 +67,13 @@ export function createProjectExecutor({directory,preparePlan,readRegistry,readTa
     }
     const referenceText=JSON.stringify(referenceDocs);
     if(Buffer.byteLength(referenceText)>180000)throw Error('GOLDEN_STANDARD_CONTEXT_LIMIT');
-    const state={version:1,requestId:id,milestone:'M2',registryDigest:plan.registryDigest,executionDigest:plan.executionDigest,baseCommit:plan.targetBaseCommit,status:'running',operation:null,receipts:[],productionWrites:false,releaseAuthorized:false,updatedAt:now()};
+    if(retry){
+     const first=plan.batches[0],{approvedDigest}=createBatchScope(plan,first,'M2');
+     if(previous.registryDigest!==plan.registryDigest||previous.executionDigest!==plan.executionDigest||previous.baseCommit!==plan.targetBaseCommit||previous.operation.batchId!==first.id||previous.operation.scopeDigest!==approvedDigest||existsSync(join(directory,id+'-'+first.id+'-M2.json')))throw Error('TIMEOUT_RETRY_SCOPE_CHANGED');
+     // Preserve the prior failed attempt under the same exclusive project lock.
+     put(directory,archive,previous);
+    }
+    const state={version:1,requestId:id,milestone:'M2',registryDigest:plan.registryDigest,executionDigest:plan.executionDigest,baseCommit:plan.targetBaseCommit,status:'running',attempt:retry?2:1,operation:null,receipts:[],productionWrites:false,releaseAuthorized:false,updatedAt:now()};
     put(directory,path,state);
     try{
      for(const batch of plan.batches){
