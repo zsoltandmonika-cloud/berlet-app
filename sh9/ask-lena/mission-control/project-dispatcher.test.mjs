@@ -1445,3 +1445,13 @@ test('suspended production control shares the actual stack only after trust enro
   assert.ok(s.includes('d.integration?.mode')&&s.includes('START_DENIED=PASS')&&s.includes('INTEGRATED_CONTROL_DEPLOY=ROLLED_BACK'));
  }finally{rmSync(home,{recursive:true,force:true})}
 });
+
+
+test('integrated deployment migrates only the exact installed status module and restores it on failure',async()=>{
+ const {readFileSync}=await import('node:fs');const {execFileSync}=await import('node:child_process');const {fileURLToPath}=await import('node:url');
+ const script=new URL('./deploy-integrated-control-suspended.sh',import.meta.url),s=readFileSync(script,'utf8');
+ execFileSync('bash',['-n',fileURLToPath(script)]);
+ for(const needle of ["readonly old_status='eadc1c82e83265028e374af83ae31868d4f8349a'","readonly new_status='2de07bddad5c41d4a33e68caaca5c8431aceeb05'","STATUS_BACKUP_MISMATCH","STATUS_CHANGED_BEFORE_INSTALL","STATUS_READBACK_FAILED",'install -m 600 "$status_backup" "$root/project-control-status.mjs"','DEPENDENCY_BASELINE_DRIFT:$f:'])assert.ok(s.includes(needle),needle);
+ assert.ok(s.indexOf('STATUS_BACKUP_MISMATCH')<s.indexOf('sudo systemctl stop "$service" || fail SERVICE_STOP_FAILED'));
+ assert.ok(s.indexOf('STATUS_READBACK_FAILED')<s.lastIndexOf('changed=0'));
+});
