@@ -10,6 +10,8 @@ import {createAutonomousController} from './project-autonomous-controller.mjs';
 import {createProjectScheduler} from './project-autonomous-scheduler.mjs';
 import {createAutonomousM2Adapter} from './project-autonomous-m2-adapter.mjs';
 import {createWalletRevalidationAdapter} from './project-wallet-current-base-qa.mjs';
+import {createM1BaselineAdapter} from './project-m1-baseline-adapter.mjs';
+import {captureProjectBaseline,createGitBaselineReader} from './project-m1-browser-baseline.mjs';
 const ids=['MC-002','MC-003'],guard=(ok,code)=>{if(!ok)throw Error(code)};
 function readPlan(root,id){
  const path=join(root,'sho-mc-project-plans',id+'.json');
@@ -74,7 +76,8 @@ export function composeAutonomousRuntime({stateRoot,readRegistry,readTargetCommi
   return {requestId:id,baseCommit:a.baseCommit,executionDigest:a.executionDigest,registryDigest:a.registryDigest,reconciliationSha256};
  }
  const wallet=typeof execution?.runWalletBrowserQa==='function'?createWalletRevalidationAdapter({directory:join(stateRoot,'sho-mc-project-execution'),readBinding:walletBinding,readStatus,runBrowserQa:execution.runWalletBrowserQa}):null;
- const handler=(id,phase)=>phase==='M2'&&id==='MC-002'?m2:id==='MC-003'&&['M2','M3'].includes(phase)?wallet:execution?.milestones?.[id]?.[phase];
+ const baseline=typeof execution?.captureBaseline==='function'&&typeof execution?.readBaselineResourceHash==='function'?createM1BaselineAdapter({directory:join(stateRoot,'sho-mc-project-m1-baselines'),readVerifiedPlan:verifiedPlan,captureBaseline:execution.captureBaseline,readDependencyHash:execution.readBaselineResourceHash}):null;
+ const handler=(id,phase)=>phase==='M1'&&baseline?baseline:phase==='M2'&&id==='MC-002'?m2:id==='MC-003'&&['M2','M3'].includes(phase)?wallet:execution?.milestones?.[id]?.[phase];
  const ready=id=>!!execution&&typeof execution.readFunding==='function'&&['M1','M2','M3','M4','M5','M6'].every(phase=>typeof handler(id,phase)?.inspect==='function'&&typeof handler(id,phase)?.execute==='function');
  const controller=createAutonomousController({directory:join(stateRoot,'sho-mc-autonomous-controller'),readApproval:async id=>{
   const a=await check(id);if(a.baseReconciliationRequired)verifyReconciliation(a);
@@ -83,10 +86,12 @@ export function composeAutonomousRuntime({stateRoot,readRegistry,readTargetCommi
  inspectMilestone:async(id,phase,v)=>{guard(ready(id),'LIVE_MILESTONE_ADAPTERS_REQUIRED');return handler(id,phase).inspect(id,phase,v)},
  executeMilestone:async(id,phase,v)=>{guard(ready(id),'LIVE_MILESTONE_ADAPTERS_REQUIRED');return handler(id,phase).execute(id,phase,v)},now});
  const scheduler=createProjectScheduler({directory:join(stateRoot,'sho-mc-autonomous-scheduler'),controller,log});
- return {check,reconcileBaseline,walletBinding,cycle:()=>scheduler.cycle(),arm:id=>controller.arm(id),pause:(id,revision)=>controller.pause(id,revision),resume:(id,revision)=>controller.resume(id,revision),status:()=>ids.map(id=>{const v=controller.get(id);return {requestId:id,state:v?.status??'not-armed',revision:v?.revision??null,completedMilestones:v?.receipts.length??0,operationActive:!!v?.operation,adaptersReady:ready(id)}})};
+ return {check,reconcileBaseline,walletBinding,readVerifiedPlan:verifiedPlan,adapterStatus:()=>ids.map(requestId=>({requestId,missing:['M1','M2','M3','M4','M5','M6'].filter(phase=>typeof handler(requestId,phase)?.inspect!=='function'||typeof handler(requestId,phase)?.execute!=='function'),fundingAdapterInstalled:typeof execution?.readFunding==='function'})),cycle:()=>scheduler.cycle(),arm:id=>controller.arm(id),pause:(id,revision)=>controller.pause(id,revision),resume:(id,revision)=>controller.resume(id,revision),status:()=>ids.map(id=>{const v=controller.get(id);return {requestId:id,state:v?.status??'not-armed',revision:v?.revision??null,completedMilestones:v?.receipts.length??0,operationActive:!!v?.operation,adaptersReady:ready(id)}})};
 }
-export function createOracleAutonomousRuntime({home=homedir(),log}={}){
+export function createOracleAutonomousRuntime({home=homedir(),log,execution=null}={}){
  const stateRoot=join(home,'.local/state'),key=loadMachineKey(join(home,'.config/sho-mc-project-reader/identity.pem'));
  const status=createProjectControlStatus({stateRoot});
- return composeAutonomousRuntime({stateRoot,readRegistry:createRegistryReader({key}),...createPublicRepositoryReader(),readStatus:id=>status.get(id),log});
+ const repo=join(home,'sho-mc-dynamic.jtRHhd'),readBlob=createGitBaselineReader({repo});
+ const adapters=execution?{...execution,captureBaseline:plan=>captureProjectBaseline({plan,readBlob}),readBaselineResourceHash:async(ref,p)=>{const bytes=readBlob(ref,p);return bytes===null?null:sha256(bytes)}}:null;
+ return composeAutonomousRuntime({stateRoot,readRegistry:createRegistryReader({key}),...createPublicRepositoryReader(),readStatus:id=>status.get(id),execution:adapters,log});
 }
