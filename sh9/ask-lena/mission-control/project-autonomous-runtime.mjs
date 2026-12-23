@@ -8,6 +8,7 @@ import {verifyProjectRegistryRow,resolveProjectRecipe,sha256} from './project-di
 import {createProjectControlStatus} from './project-control-status.mjs';
 import {createAutonomousController} from './project-autonomous-controller.mjs';
 import {createProjectScheduler} from './project-autonomous-scheduler.mjs';
+import {createAutonomousM2Adapter} from './project-autonomous-m2-adapter.mjs';
 const ids=['MC-002','MC-003'],guard=(ok,code)=>{if(!ok)throw Error(code)};
 function readPlan(root,id){
  const path=join(root,'sho-mc-project-plans',id+'.json');
@@ -15,9 +16,9 @@ function readPlan(root,id){
  const e=JSON.parse(readFileSync(path,'utf8'));guard(e.version===1&&typeof e.payload==='string'&&sha256(e.payload)===e.digest,'PROJECT_PLAN_CORRUPT');
  const r=JSON.parse(e.payload);guard(r.requestId===id&&r.status==='plan-verified'&&r.executionStarted===false&&r.productionWrites===false&&r.plan?.requestId===id&&r.targetCommit===r.plan.targetBaseCommit&&r.registryDigest===r.plan.registryDigest,'INVALID_PROJECT_PLAN');return r;
 }
-export function composeAutonomousRuntime({stateRoot,readRegistry,readTargetCommit,readSource,readDependencyHash,readStatus,now=Date.now,log=()=>{}}){
+export function composeAutonomousRuntime({stateRoot,readRegistry,readTargetCommit,readSource,readDependencyHash,readStatus,execution=null,now=Date.now,log=()=>{}}){
  guard([readRegistry,readTargetCommit,readSource,readDependencyHash,readStatus,now,log].every(f=>typeof f==='function'),'TRUSTED_ORACLE_ADAPTERS_REQUIRED');
- async function check(id){
+ async function checkedPlan(id){
   guard(ids.includes(id),'UNAPPROVED_PROJECT_REQUEST');
   const r=readPlan(stateRoot,id),row=await readRegistry(id),v=verifyProjectRegistryRow(row);
   guard(v.requestId===id&&row.revision===r.registryRevision&&v.registryDigest===r.registryDigest&&v.sourceBaseCommit===r.plan.sourceBaseCommit,'ORCHESTRATION_INPUT_CHANGED');
@@ -31,8 +32,10 @@ export function composeAutonomousRuntime({stateRoot,readRegistry,readTargetCommi
   }
   const status=readStatus(id),again=await readRegistry(id);
   guard(again.revision===row.revision&&again.scope_sha256===row.scope_sha256&&await readTargetCommit()===head,'ORCHESTRATION_INPUT_CHANGED');
-  return {requestId:id,approved:true,autoContinue:true,budgetHuf:0,registryDigest:v.registryDigest,executionDigest:fresh.executionDigest,baseCommit:head,historicalBase:r.targetCommit,baselineFilesVerified:true,planSha256:sha256(JSON.stringify(r)),baselineManifestSha256:sha256(JSON.stringify({editable:fresh.fileHashes,dependencies,assets:fresh.assetTargets})),baseReconciliationRequired:r.targetCommit!==head,offlineEvidence:{m2:status?.progress?.m2OfflineQa??'NOT_RUN',m3:status?.progress?.m3OfflineQa??'NOT_RUN'},releaseAuthorized:false,productionWrites:false};
+  const summary={requestId:id,approved:true,autoContinue:true,budgetHuf:0,registryDigest:v.registryDigest,executionDigest:fresh.executionDigest,baseCommit:head,historicalBase:r.targetCommit,baselineFilesVerified:true,planSha256:sha256(JSON.stringify(r)),baselineManifestSha256:sha256(JSON.stringify({editable:fresh.fileHashes,dependencies,assets:fresh.assetTargets})),baseReconciliationRequired:r.targetCommit!==head,offlineEvidence:{m2:status?.progress?.m2OfflineQa??'NOT_RUN',m3:status?.progress?.m3OfflineQa??'NOT_RUN'},releaseAuthorized:false,productionWrites:false};
+  return {summary,record:{...r,targetCommit:head,plan:fresh}};
  }
+ async function check(id){return (await checkedPlan(id)).summary}
  // Record compatibility separately from historical execution/QA evidence.
  // A receipt is bound to the exact main and does not migrate or authorize candidates.
  async function reconcileBaseline(id){
@@ -52,13 +55,28 @@ export function composeAutonomousRuntime({stateRoot,readRegistry,readTargetCommi
   }finally{if(existsSync(tmp))unlinkSync(tmp)}
   return {record,digest};
  }
- // No automatic promotion of historical offline checks into milestone receipts.
- // Actual milestone/funding adapters must be independently installed before arming.
+ // A historical plan is never overwritten. Require an exact reconciliation
+ // record for the current main before any adapter may use a derived plan.
+ function verifyReconciliation(a){
+  const path=join(stateRoot,'sho-mc-project-reconciliation',a.requestId+'-'+a.baseCommit+'.json');
+  guard(existsSync(path),'BASE_RECONCILIATION_REQUIRED');
+  const st=lstatSync(path);guard(st.isFile()&&!st.isSymbolicLink()&&st.uid===process.getuid()&&(st.mode&0o077)===0&&st.size<100000,'UNSAFE_RECONCILIATION_RECEIPT');
+  const x=JSON.parse(readFileSync(path,'utf8'));guard(typeof x.payload==='string'&&sha256(x.payload)===x.sha256,'RECONCILIATION_RECEIPT_CONFLICT');
+  const r=JSON.parse(x.payload);
+  guard(r.version===1&&r.kind==='baseline-reconciliation'&&r.requestId===a.requestId&&r.registryDigest===a.registryDigest&&r.sourcePlanSha256===a.planSha256&&r.historicalBase===a.historicalBase&&r.currentBase===a.baseCommit&&r.currentExecutionDigest===a.executionDigest&&r.baselineManifestSha256===a.baselineManifestSha256&&r.releaseAuthorized===false&&r.productionWrites===false,'RECONCILIATION_RECEIPT_CONFLICT');
+ }
+ async function verifiedPlan(id){const x=await checkedPlan(id);if(x.summary.baseReconciliationRequired)verifyReconciliation(x.summary);return x.record}
+ const m2=execution&&['readFunding','generateSource','readIndependentM2Qa'].every(k=>typeof execution[k]==='function')?createAutonomousM2Adapter({directory:join(stateRoot,'sho-mc-project-execution'),readVerifiedPlan:verifiedPlan,readRegistry,readTargetCommit,readSource,readFunding:execution.readFunding,generateSource:execution.generateSource,readIndependentQa:execution.readIndependentM2Qa,now}):null;
+ const handler=(id,phase)=>phase==='M2'&&id==='MC-002'?m2:execution?.milestones?.[id]?.[phase];
+ const ready=id=>!!execution&&typeof execution.readFunding==='function'&&['M1','M2','M3','M4','M5','M6'].every(phase=>typeof handler(id,phase)?.inspect==='function'&&typeof handler(id,phase)?.execute==='function');
  const controller=createAutonomousController({directory:join(stateRoot,'sho-mc-autonomous-controller'),readApproval:async id=>{
-  const a=await check(id);guard(!a.baseReconciliationRequired,'BASE_RECONCILIATION_REQUIRED');throw Error('LIVE_MILESTONE_ADAPTERS_REQUIRED');
- },readFunding:async()=>({verified:false,planOnly:false,extraSpendHuf:null}),inspectMilestone:async()=>({status:'UNVERIFIED'}),executeMilestone:async()=>{throw Error('LIVE_MILESTONE_ADAPTERS_REQUIRED')},now});
+  const a=await check(id);if(a.baseReconciliationRequired)verifyReconciliation(a);
+  guard(ready(id),'LIVE_MILESTONE_ADAPTERS_REQUIRED');return a;
+ },readFunding:async id=>ready(id)?execution.readFunding(id):({verified:false,planOnly:false,extraSpendHuf:null}),
+ inspectMilestone:async(id,phase,v)=>{guard(ready(id),'LIVE_MILESTONE_ADAPTERS_REQUIRED');return handler(id,phase).inspect(id,phase,v)},
+ executeMilestone:async(id,phase,v)=>{guard(ready(id),'LIVE_MILESTONE_ADAPTERS_REQUIRED');return handler(id,phase).execute(id,phase,v)},now});
  const scheduler=createProjectScheduler({directory:join(stateRoot,'sho-mc-autonomous-scheduler'),controller,log});
- return {check,reconcileBaseline,cycle:()=>scheduler.cycle(),status:()=>ids.map(id=>({requestId:id,state:controller.get(id)?.status??'not-armed'}))};
+ return {check,reconcileBaseline,cycle:()=>scheduler.cycle(),arm:id=>controller.arm(id),pause:(id,revision)=>controller.pause(id,revision),resume:(id,revision)=>controller.resume(id,revision),status:()=>ids.map(id=>({requestId:id,state:controller.get(id)?.status??'not-armed',adaptersReady:ready(id)}))};
 }
 export function createOracleAutonomousRuntime({home=homedir(),log}={}){
  const stateRoot=join(home,'.local/state'),key=loadMachineKey(join(home,'.config/sho-mc-project-reader/identity.pem'));
