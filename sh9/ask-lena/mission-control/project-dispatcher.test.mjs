@@ -556,6 +556,9 @@ test('Wallet continuation reconciles a new main without overwriting W5 or replay
  const w5={baseCommit:target,manifestSha256:'c'.repeat(64)};
  const binding={baseCommit:target,registryDigest:plan.registryDigest,priorExecutionDigest:plan.executionDigest,w5ManifestSha256:w5.manifestSha256,releaseAuthorized:false,productionWrites:false};
  const pilot={requestId:'MC-003',baseCommit:target,status:'candidate-ready',receipts:[{batchId:'W5',manifestSha256:w5.manifestSha256}],releaseAuthorized:false,productionWrites:false};
+ const supplement=':root[data-sho-quiet-luxury="on"]:has(body[data-lp-module="wallet"]){--ql-bg:#15181c}\n:root[data-sho-quiet-luxury="on"][data-sh9-golden-profile="m"]:has(body[data-lp-module="wallet"]){--ql-bg:#40232D}';
+ const themeContent=css+'\n'+supplement;
+ Object.assign(files.at(-1),{content:themeContent,sha256:sha256(themeContent)});
  const supp={...binding,files:[files.at(-1)]},scoped={...binding,files,supplementSha256:sha256(JSON.stringify(supp))};
  const cases=[];for(const [width,height] of [[412,915],[768,1024],[1280,800]])for(const profile of ['m','z'])for(const mode of ['original','quietLuxury']){
   const keys=['allFiles','noPageErrors','profileControl','noOverflow','correctTheme',...(mode==='original'?['originalVisualParity']:['allTokens','palette','profileSwitch','liveThemeRollback'])];
@@ -568,7 +571,9 @@ test('Wallet continuation reconciles a new main without overwriting W5 or replay
  let calls=0,allow=false;
  const run=createWalletContinuation({stateRoot:root,readRegistry:async()=>row,readTargetCommit:async()=>next,readSource,assertZeroCost:async()=>allow,generate:async prompt=>{
   const path='sh9/wallet/'+[names[0],names[1],names[3],names[5]][calls++];
-  assert.ok(prompt.includes(path));return JSON.stringify({version:1,changes:[{path,operation:'replace',old:css,new:'.fixture{display:grid}'}]});
+  assert.ok(prompt.includes(path));const changes=[{path,operation:'replace',old:css,new:'.fixture{display:grid}'}];
+  if(calls===2)changes.push({path:theme,operation:'replace',old:css,new:'.fixture{display:flex}'});
+  return JSON.stringify({version:1,changes});
  }});
  try{
   const p=await run.preview();assert.equal(p.w5Qa,'PASS');assert.deepEqual(p.remaining.map(x=>x.id),['W1','W2','W3','W4']);assert.equal(calls,0);
@@ -576,6 +581,7 @@ test('Wallet continuation reconciles a new main without overwriting W5 or replay
   allow=true;
   const result=await run.run();assert.equal(result.status,'candidate-ready');assert.equal(result.receipts.length,4);assert.equal(calls,4);assert.equal(result.releaseAuthorized,false);
   assert.deepEqual(await run.run(),result);assert.equal(calls,4);
+  const agg=await run.assemble();assert.equal(agg.files.length,8);assert.equal(agg.releaseAuthorized,false);assert.equal(agg.offlineQa,'NOT_RUN');assert.ok(agg.files.find(f=>f.path===theme).content.includes(supplement));assert.ok(agg.files.find(f=>f.path===theme).content.includes('display:flex'));assert.deepEqual(await run.assemble(),agg);assert.equal(calls,4);
   assert.equal(readFileSync(join(pd,'MC-003.json'),'utf8'),prior);assert.equal(readFileSync(join(ed,'MC-003-W5-theme-scoped.json'),'utf8'),priorW5);
  }finally{rmSync(root,{recursive:true,force:true})}
 });
