@@ -31,7 +31,8 @@ async function main(){
  guard(Array.isArray(files)&&files.length>=4&&files.length<=10&&new Set(files.map(f=>f.path)).size===files.length&&allowed.every(p=>files.some(f=>f.path===p))&&aggregate.manifestSha256===sha(JSON.stringify(files.map(({content,...f})=>f))),'QA_AGGREGATE_MANIFEST_INVALID');
  for(const f of files){guard(plan.editablePaths.includes(f.path)&&f.path.endsWith('.css')&&sha(read(plan.targetBaseCommit,f.path))===f.originalSha256&&f.originalSha256===plan.fileHashes[f.path]&&typeof f.content==='string'&&sha(f.content)===f.sha256,'QA_SOURCE_HASH_MISMATCH');overlay.set(f.path,Buffer.from(f.content))}
  console.log('M2_AGGREGATE_BROWSER_INPUT=VERIFIED FILES='+files.length);
- const repairRequested=process.argv.slice(2).join(' ')==='--repair-original-parity';
+ const m3=process.argv.length===4&&process.argv[2]==='--m3-hero';
+ const repairRequested=process.argv.slice(2).join(' ')==='--repair-original-parity'||m3;
  guard(process.argv.length===2||repairRequested,'QA_INVALID_ARGUMENT');
  let testedAggregate=aggregate;
  if(repairRequested){
@@ -44,12 +45,41 @@ async function main(){
   else fs.writeFileSync(output,JSON.stringify({payload,sha256:sha(payload)}),{flag:'wx',mode:0o600});
   console.log('M2_PARITY_REPAIR=READY FILES='+testedAggregate.files.length+' PARENT_UNCHANGED=YES');
  }
+ const assetPath='sh9/wallet/smart-valet-hero-gs-v1.png',assetSha='bbde21ddb85f2bdd4e2818cf4a3e51587d1c0d4a0deafb57c6203045ec328fa9';
+ let heroBytes=null,heroEvidence=null;
+ if(m3){
+  const m2=testedAggregate,m2hash=sha(JSON.stringify(m2));
+  const reports=fs.readdirSync(dir).filter(n=>/^MC-003-M2-aggregate-parity-repair-browser-qa-[0-9]+\.json$/.test(n)).sort().reverse();
+  const expected=new Set([412,768,1280].flatMap(w=>['m','z'].flatMap(p=>['original','quietLuxury'].map(t=>w+':'+p+':'+t))));
+  const report=reports.map(n=>envelope(path.join(dir,n))).find(r=>r.kind==='M2-aggregate-parity-repair-browser-qa'&&r.aggregateSha256===m2hash&&r.parentAggregateSha256===sha(JSON.stringify(aggregate))&&r.manifestSha256===m2.manifestSha256&&r.continuationSha256===aggregate.continuationSha256&&r.executionDigest===aggregate.executionDigest&&r.registryDigest===aggregate.registryDigest&&r.baseCommit===aggregate.baseCommit&&r.failures===0&&r.offlineOnly===true&&r.productionWrites===false&&r.releaseAuthorized===false&&r.cases?.length===12&&new Set(r.cases.map(x=>x.width+':'+x.profile+':'+x.mode)).size===12&&r.cases.every(x=>expected.has(x.width+':'+x.profile+':'+x.mode)&&x.pageErrors===0&&Object.values(x.checks).every(v=>v===true)&&x.checks.baselineRepeatability===true&&(x.mode==='original'?x.checks.originalPageStyleParity===true:x.checks.originalPageRollbackParity===true&&x.checks.priorQuietRepeatability===true&&x.checks.quietLuxuryPreserved===true)));
+  guard(report,'M3_VERIFIED_M2_REPORT_REQUIRED');
+  guard(plan.assetTargets?.some(a=>a.path===assetPath&&a.dimensions==='1920x1080'&&a.generateNew===true),'M3_ASSET_OUT_OF_SCOPE');
+  const st=fs.lstatSync(process.argv[3]);guard(st.isFile()&&!st.isSymbolicLink()&&st.uid===process.getuid()&&st.size>32&&st.size<3000000,'M3_ASSET_FILE_INVALID');
+  heroBytes=fs.readFileSync(process.argv[3]);
+  guard(sha(heroBytes)===assetSha&&heroBytes.subarray(0,8).toString('hex')==='89504e470d0a1a0a'&&heroBytes.toString('ascii',12,16)==='IHDR'&&heroBytes.readUInt32BE(16)===1920&&heroBytes.readUInt32BE(20)===1080,'M3_ASSET_HASH_OR_DIMENSIONS_INVALID');
+  const privateAsset=path.join(dir,'MC-003-M3-hero-gs-v1.png');
+  if(fs.existsSync(privateAsset)){const s=fs.lstatSync(privateAsset);guard(s.isFile()&&!s.isSymbolicLink()&&s.uid===process.getuid()&&(s.mode&0o077)===0&&sha(fs.readFileSync(privateAsset))===assetSha,'M3_PRIVATE_ASSET_MISMATCH')}
+  else fs.writeFileSync(privateAsset,heroBytes,{flag:'wx',mode:0o600});
+  for(const [p,bytes] of overlay)priorOverlay.set(p,bytes);
+  const css='\n/* MC-003 M3: route-local art only; retain native hero, title and controls. */\n'+
+   ':root[data-sho-quiet-luxury="on"][data-ql-module-art="wallet"] .sv-hero .ql-module-art::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;background-image:linear-gradient(135deg,color-mix(in srgb,var(--ql-primary) 18%,transparent),transparent 65%),url("./smart-valet-hero-gs-v1.png");background-size:100% 100%,contain;background-position:center;background-repeat:no-repeat;}\n'+
+   ':root[data-sho-quiet-luxury="on"][data-ql-module-art="wallet"] .sv-hero .ql-module-title{z-index:2;}\n';
+  const next=m2.files.map(f=>{if(f.path!==themePath)return f;const content=f.content+css;return {...f,content,sha256:sha(content)}});
+  guard(next.filter(f=>f.path===themePath).length===1,'M3_THEME_MISSING');
+  for(const f of next)overlay.set(f.path,Buffer.from(f.content));
+  heroEvidence={path:assetPath,originalSha256:null,sha256:assetSha,width:1920,height:1080,bytes:heroBytes.length};
+  testedAggregate={...m2,kind:'M3-hero-candidate',parentM2Sha256:m2hash,m2QaReportSha256:sha(JSON.stringify(report)),files:next,asset:heroEvidence,manifestSha256:sha(JSON.stringify([...next.map(({content,...f})=>f),heroEvidence])),offlineQa:'NOT_RUN'};
+  const output=path.join(dir,'MC-003-M3-hero-candidate.json'),payload=JSON.stringify(testedAggregate);
+  if(fs.existsSync(output))guard(sha(JSON.stringify(envelope(output)))===sha(payload),'M3_CANDIDATE_ALREADY_EXISTS_REVIEW');
+  else fs.writeFileSync(output,JSON.stringify({payload,sha256:sha(payload)}),{flag:'wx',mode:0o600});
+  console.log('M3_HERO_CANDIDATE=READY PNG=1920x1080 M2_PARENT=VERIFIED PRODUCTION_WRITES=NO');
+ }
  let chromium;try{({chromium}=require('playwright'))}catch{throw Error('PLAYWRIGHT_NOT_INSTALLED')}
  let browser;try{browser=await chromium.launch({headless:true})}catch{throw Error('CHROMIUM_NOT_AVAILABLE')}
  const cache=new Map(),cases=[];
  async function run(width,height,profile,mode,candidate,prior=false){
   const ctx=await browser.newContext({viewport:{width,height},deviceScaleFactor:1,locale:'hu-HU',timezoneId:'Europe/Budapest',reducedMotion:'reduce',serviceWorkers:'block',acceptDownloads:false});
-  const loaded=new Set();let pageErrors=0,blocked=0;
+  const loaded=new Set();let pageErrors=0,blocked=0,heroRequests=0;
   try{
    await ctx.addInitScript(p=>{try{localStorage.setItem('hh-profile',p)}catch{}},profile);
    guard(typeof ctx.routeWebSocket==='function','WEBSOCKET_ISOLATION_UNAVAILABLE');
@@ -62,6 +92,7 @@ async function main(){
     const contentType=mime[path.extname(p).toLowerCase()];if(!contentType)return reject();
     try{
      let bytes=candidate?(prior?priorOverlay:overlay).get(p):null;
+     if(m3&&candidate&&!prior&&p===assetPath&&req.resourceType()==='image'){bytes=heroBytes;heroRequests++;}
      if(!bytes){if(!cache.has(p))cache.set(p,read(plan.targetBaseCommit,p));bytes=cache.get(p)}
      if(candidate&&overlay.has(p))loaded.add(p);
      return r.fulfill({status:200,contentType,body:bytes});
@@ -93,6 +124,19 @@ async function main(){
    });
    await page.waitForLoadState('load',{timeout:45000});
    await page.evaluate(async()=>{await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))});
+   let heroInitial=null,heroSwitched=null,heroRollback=null;
+   const heroProbe=async(expectedProfile)=>{
+    await page.waitForFunction(p=>document.documentElement.dataset.qlModuleArt==='wallet'&&document.documentElement.dataset.qlModuleOwner===p&&!!document.querySelector('.sv-hero .ql-module-art'),expectedProfile,{timeout:10000});
+    for(let i=0;i<50&&!heroRequests;i++)await page.waitForTimeout(100);
+    const requested=heroRequests>0;
+    const h=await page.evaluate(async({assetPath,p})=>{
+     const root=document.documentElement,el=document.querySelector('.sv-hero .ql-module-art'),native=document.querySelector('.sv-hero-picture'),s=getComputedStyle(el,'::before'),r=el.getBoundingClientRect(),t=native.getBoundingClientRect(),label=el.querySelector('.ql-module-title');
+     const image=new Image();image.src=new URL(assetPath,location.origin+'/berlet-app/').href;try{await image.decode()}catch{}
+     return {profile:root.dataset.qlModuleOwner===p,asset:s.backgroundImage.includes('smart-valet-hero-gs-v1.png'),decoded:image.naturalWidth===1920&&image.naturalHeight===1080,contain:s.backgroundSize.includes('contain'),pointer:s.pointerEvents==='none',title:!!label&&getComputedStyle(label).zIndex==='2',geometry:r.width>0&&r.height>0&&Math.abs(r.width-t.width)<2&&Math.abs(r.height-t.height)<2&&Math.abs(r.width/r.height-16/9)<0.02,overlay:s.backgroundImage};
+    },{assetPath,p:expectedProfile});
+    return {...h,requested};
+   };
+   if(m3&&candidate&&!prior&&mode==='quietLuxury')heroInitial=await heroProbe(profile);
    const initial=await probe();const actual=await actualProbe();
    const cssLoaded=await page.evaluate(paths=>{
     const sheets=Array.from(document.styleSheets);
@@ -102,15 +146,23 @@ async function main(){
    if(candidate&&mode==='quietLuxury'){
     const other=profile==='m'?'z':'m';
     try{await page.locator('#sh9LauncherProfileV1').click({timeout:5000});await page.waitForFunction(p=>document.documentElement.dataset.sh9GoldenProfile===p,other,{timeout:8000});switched=await probe();
+     if(m3&&!prior)heroSwitched=await heroProbe(other);
      await page.locator('#sh9LauncherProfileV1').click({timeout:5000});await page.waitForFunction(p=>document.documentElement.dataset.sh9GoldenProfile===p,profile,{timeout:8000});
      await page.evaluate(()=>{if(!window.SHO_QUIET_LUXURY_V1?.setTheme)throw Error('theme setter unavailable');window.SHO_QUIET_LUXURY_V1.setTheme('original')});
      await page.waitForFunction(()=>document.documentElement.dataset.shoQuietLuxury!=='on',null,{timeout:5000});await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));rollback=await probe();rollbackActual=await actualProbe();
+     if(m3&&!prior)heroRollback=await page.evaluate(()=>!document.querySelector('.sv-hero .ql-module-art')&&document.documentElement.dataset.shoQuietLuxury!=='on');
     }catch{}
    }
    const normalized=x=>x.replace(/\s+/g,'').toLowerCase();
    // Only exact simple palette colors are compared textually; CSS may canonicalize gradient whitespace.
    const exact=(v,p)=>keys.filter(k=>/^#[0-9a-f]{6}$/i.test(manifest.profiles[p].tokens[k])).every(k=>normalized(v[k])===normalized(manifest.profiles[p].tokens[k]));
    const result={width,height,profile,mode,candidate,loaded:loaded.size,pageErrors,blocked,initial,switched,rollback,actual,rollbackActual,checks:candidate?{allFiles:loaded.size===files.length,allStylesheetsParsed:cssLoaded,visibleContent:actual.count>0,noPageErrors:pageErrors===0,profileControl:initial.profileButton,noOverflow:!initial.overflow,correctTheme:initial.theme===(mode==='quietLuxury'),...(mode==='quietLuxury'?{allTokens:keys.every(k=>!!initial.vals[k]),palette:exact(initial.vals,profile),profileSwitch:!!switched&&switched.profile!==profile&&exact(switched.vals,switched.profile)&&switched.styles[0].color!==initial.styles[0].color}: {})}:{}};
+   if(m3&&candidate&&!prior){
+    const ok=h=>!!h&&['profile','asset','decoded','contain','pointer','title','geometry','requested'].every(k=>h[k]===true);
+    if(mode==='quietLuxury')Object.assign(result.checks,{heroAsset:ok(heroInitial),heroProfileSwitch:ok(heroSwitched)&&heroInitial.overlay!==heroSwitched.overlay,heroRollback:heroRollback===true});
+    else result.checks.originalNoHeroRequest=heroRequests===0;
+    console.log('M3_HERO_CASE='+JSON.stringify({width,height,profile,mode,initial:heroInitial,switched:heroSwitched,rollback:heroRollback,heroRequests}));
+   }
    return result;
   }finally{await ctx.close()}
  }
@@ -138,7 +190,11 @@ async function main(){
    original.checks.originalPageStyleParity=JSON.stringify(original.actual)===JSON.stringify(base.actual);
    quiet.checks.liveThemeRollback=parity(quiet.rollback,base.initial);
    quiet.checks.originalPageRollbackParity=!!quiet.rollbackActual&&JSON.stringify(quiet.rollbackActual)===JSON.stringify(base.actual);
-   if(repairRequested){
+   if(m3){
+    const previousQuiet=await run(w,h,p,'quietLuxury',true,true);
+    quiet.checks.m2PaletteAndStylesPreserved=parity(quiet.initial,previousQuiet.initial);
+    quiet.checks.m2DomAndGeometryPreserved=JSON.stringify(quiet.actual)===JSON.stringify(previousQuiet.actual);
+   }else if(repairRequested){
     const previousQuiet=await run(w,h,p,'quietLuxury',true,true);
     const priorReplica=await run(w,h,p,'quietLuxury',true,true);
     const stable=parity(previousQuiet.initial,priorReplica.initial)&&JSON.stringify(previousQuiet.actual)===JSON.stringify(priorReplica.actual)&&priorReplica.pageErrors===0;
@@ -157,10 +213,10 @@ async function main(){
   }
  }finally{await browser.close()}
  const failures=cases.reduce((n,c)=>n+Object.values(c.checks).filter(v=>!v).length,0);
- const report={version:1,requestId:'MC-003',kind:repairRequested?'M2-aggregate-parity-repair-browser-qa':'M2-aggregate-browser-qa',baseCommit:aggregate.baseCommit,executionDigest:aggregate.executionDigest,registryDigest:aggregate.registryDigest,manifestSha256:testedAggregate.manifestSha256,aggregateSha256:sha(JSON.stringify(testedAggregate)),parentAggregateSha256:sha(JSON.stringify(aggregate)),continuationSha256:aggregate.continuationSha256,cases,failures,offlineOnly:true,releaseAuthorized:false,productionWrites:false};
- const reportPath=path.join(dir,(repairRequested?'MC-003-M2-aggregate-parity-repair-browser-qa-':'MC-003-M2-aggregate-browser-qa-')+Date.now()+'.json'),payload=JSON.stringify(report);
+ const report={version:1,requestId:'MC-003',kind:m3?'M3-hero-browser-qa':repairRequested?'M2-aggregate-parity-repair-browser-qa':'M2-aggregate-browser-qa',baseCommit:aggregate.baseCommit,executionDigest:aggregate.executionDigest,registryDigest:aggregate.registryDigest,manifestSha256:testedAggregate.manifestSha256,aggregateSha256:sha(JSON.stringify(testedAggregate)),parentAggregateSha256:sha(JSON.stringify(aggregate)),...(m3?{parentM2Sha256:testedAggregate.parentM2Sha256,m2QaReportSha256:testedAggregate.m2QaReportSha256,asset:heroEvidence}:{}),continuationSha256:aggregate.continuationSha256,cases,failures,offlineOnly:true,releaseAuthorized:false,productionWrites:false};
+ const reportPath=path.join(dir,(m3?'MC-003-M3-hero-browser-qa-':repairRequested?'MC-003-M2-aggregate-parity-repair-browser-qa-':'MC-003-M2-aggregate-browser-qa-')+Date.now()+'.json'),payload=JSON.stringify(report);
  fs.writeFileSync(reportPath,JSON.stringify({payload,sha256:sha(payload)}),{flag:'wx',mode:0o600});
- console.log('MC-003 M2_AGGREGATE_BROWSER_QA='+(failures?'FAIL':'PASS')+' CASES='+cases.length+' FAILED_CHECKS='+failures+' RELEASE=NOT_AUTHORIZED');
+ console.log('MC-003 '+(m3?'M3_HERO_BROWSER_QA':'M2_AGGREGATE_BROWSER_QA')+'='+(failures?'FAIL':'PASS')+' CASES='+cases.length+' FAILED_CHECKS='+failures+' RELEASE=NOT_AUTHORIZED');
  console.log('OFFLINE_ONLY=YES LIVE_WALLET_ACTIONS=NOT_TESTED PRODUCTION_WRITES=NO AI_CALLS=NOT_STARTED');
  if(failures)process.exitCode=1;
 }
