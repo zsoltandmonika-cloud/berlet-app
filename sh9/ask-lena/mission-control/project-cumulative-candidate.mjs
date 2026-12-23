@@ -48,7 +48,7 @@ export async function buildCumulativeCandidate({plan,phase,parent,heroFile=null,
    await assertFresh();const f=await readFunding(plan.requestId);guard(f?.verified===true&&f.planOnly===true&&f.extraSpendHuf===0,'ZERO_COST_NOT_VERIFIED');
    // The existing patch engine checks anchors against the preceding phase,
    // not the old main. Explicit empty patch = no changes required in this batch.
-   const raw=await generate(prompt+'\nPrior milestone '+previous+' verified: '+parent.evidenceSha256+'\nHero asset (preserve exact bytes): '+hero.path+'\nPinned design references: '+referenceText+'\nIf this batch needs no change, return {"version":1,"changes":[]}.');
+   const raw=await generate(prompt+'\nPrior milestone '+previous+' verified: '+parent.evidenceSha256+'\nHero asset (preserve exact bytes): '+hero.path+'\nPinned design references: '+referenceText+'\nIf this batch needs no change, return {"version":1,"changes":[]}.',plan.requestId);
    let x;try{x=JSON.parse(raw)}catch{throw Error('PATCH_JSON_INVALID')}
    if(x?.version===1&&Array.isArray(x.changes)&&x.changes.length===0&&Object.keys(x).sort().join(',')==='changes,version')return raw;
    return raw;
