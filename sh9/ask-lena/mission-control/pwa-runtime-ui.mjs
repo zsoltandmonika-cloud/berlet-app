@@ -1,7 +1,7 @@
 // Integrated SHO PWA owner controller. Same existing DOM and native route.
 import {applyLanguage} from './i18n.mjs';
 import {readRuntime} from './personal-runtime-link.mjs?v=20261221-5';
-import {createPwaTransport} from './pwa-runtime-transport.mjs?v=20261223-project-status-1';
+import {createPwaTransport} from './pwa-runtime-transport.mjs?v=20261223-project-control-3';
 const runtime=readRuntime(localStorage),transport=createPwaTransport({runtime});
 const reconnectKey='sho-mc-auto-reconnect-v1';
 let auto=false,nextAttempt=0,failures=0,departing=false;
@@ -28,19 +28,42 @@ const current=()=>missions.find(m=>m.id===selected)??null;
 const projectStatusCard=el('section',undefined,'card fields');projectStatusCard.id='mc-oracle-project-status';
 const projectStatusTitle=el('h2'),projectStatusNote=el('p',undefined,'empty-note'),projectStatusList=el('div',undefined,'stack');
 projectStatusCard.append(projectStatusTitle,projectStatusNote,projectStatusList);document.querySelector('#home-view').prepend(projectStatusCard);
-let projectSnapshot=null,projectError=null,projectLoading=false,projectNext=0,projectEpoch=0;
+let projectSnapshot=null,projectError=null,projectLoading=false,projectNext=0,projectEpoch=0,projectControlBusy=false;
 function clearProjectStatus(){projectEpoch++;projectSnapshot=null;projectError=null;projectNext=0;renderProjectStatus()}
+function validAutonomy(rows){
+ return Array.isArray(rows)&&rows.length===2&&new Set(rows.map(r=>r.requestId)).size===2&&rows.every(r=>['MC-002','MC-003'].includes(r.requestId)&&['not-armed','queued','awaiting-qa','paused','blocked','release-review'].includes(r.state)&&(r.revision===null||Number.isSafeInteger(r.revision)&&r.revision>=0)&&Number.isSafeInteger(r.completedMilestones)&&r.completedMilestones>=0&&r.completedMilestones<=6&&typeof r.operationActive==='boolean'&&typeof r.adaptersReady==='boolean'&&Array.isArray(r.commands)&&new Set(r.commands).size===r.commands.length&&r.commands.every(a=>['start','pause','resume'].includes(a))&&['not-started','merge-intent','deploying','rollback-intent','restoring','published','rolled-back','hold'].includes(r.releaseStage));
+}
+async function projectCommand(row,action){
+ if(projectControlBusy||!authenticated||!connected||!row.commands.includes(action))return;
+ if(action==='start'&&!window.confirm(tr('Elindítod a jóváhagyott projektet a rögzített hatókörrel és 0 Ft extra kerettel?','Start the approved project within its locked scope and zero extra budget?')))return;
+ projectControlBusy=true;renderProjectStatus();const epoch=projectEpoch;
+ try{await api('/api/projects/'+row.requestId+'/command',{action,revision:row.revision});if(epoch===projectEpoch)msg(tr('Projektparancs elfogadva.','Project command accepted.'))}
+ catch(e){if(epoch===projectEpoch)msg(e.message)}
+ finally{projectControlBusy=false;projectNext=0;if(epoch===projectEpoch){renderProjectStatus();void refreshProjectStatus()}}
+}
+function renderAutonomy(card,x){
+ const a=projectSnapshot.autonomy?.find(p=>p.requestId===x.requestId);
+ if(!a){card.append(el('small',tr('Autonóm vezérlés nem elérhető.','Autonomous control unavailable.')));return}
+ card.append(el('p',tr('Autonóm állapot: ','Autonomous state: ')+a.state+' · '+a.completedMilestones+'/6'),el('small',tr('Kiadási tranzakció: ','Release transaction: ')+a.releaseStage));
+ if(!a.adaptersReady)card.append(el('small',tr('Végrehajtási adapterek nem aktívak.','Execution adapters are not active.')));
+ for(const action of a.commands){
+  const labels={start:['Indítás','Start'],pause:['Szüneteltetés','Pause'],resume:['Folytatás','Resume']};
+  const b=button(tr(...labels[action]),()=>projectCommand(a,action));b.disabled=projectControlBusy;card.append(b);
+ }
+}
 function renderProjectStatus(){
  projectStatusTitle.textContent=tr('Oracle · projektvégrehajtás','Oracle · project execution');
  projectStatusNote.textContent=!authenticated||!connected?tr('Privát kapcsolat szükséges.','Private connection required.'):projectError?tr('Projektállapot nem elérhető.','Project status unavailable.'):!projectSnapshot?tr('Állapot beolvasása…','Reading status…'):tr('Valós Oracle állapot · ','Actual Oracle state · ')+new Date(projectSnapshot.observedAt).toLocaleTimeString(lang==='en'?'en-US':'hu-HU');
  projectStatusList.replaceChildren();if(!authenticated||!connected||!projectSnapshot||projectError)return;
- for(const x of projectSnapshot.projects){const r=el('article',undefined,'card fields');r.append(el('strong',x.requestId+' · '+(x.requestId==='MC-003'?'Digital Wallet':'Smart Travel')),el('p',tr('Terv: ','Plan: ')+x.plan+' · '+x.files+' '+tr('fájl','files')),el('small',tr('Korábbi végrehajtás: ','Legacy execution: ')+x.execution+(x.reason?' · '+x.reason:'')));if(x.pilot)r.append(el('p','W5 · '+x.pilot.status+' · Offline QA: '+x.pilot.offlineQa));r.append(el('small',tr('Élesítés: blokkolva','Release: blocked')));projectStatusList.append(r)}
+ for(const x of projectSnapshot.projects){const r=el('article',undefined,'card fields');r.append(el('strong',x.requestId+' · '+(x.requestId==='MC-003'?'Digital Wallet':'Smart Travel')),el('p',tr('Terv: ','Plan: ')+x.plan+' · '+x.files+' '+tr('fájl','files')),el('small',tr('Korábbi végrehajtás: ','Legacy execution: ')+x.execution+(x.reason?' · '+x.reason:'')));if(x.progress){const p=x.progress;r.append(el('p',tr('Következő fázis: ','Next phase: ')+p.phase),el('p',tr('Kódcsomagok: ','Code batches: ')+p.generatedBatches+'/'+p.totalBatches),el('p','M2 · Offline QA: '+p.m2OfflineQa),el('p','M3 · Hero QA: '+p.m3OfflineQa),el('small','M4 · '+p.m4));if(p.reason)r.append(el('small',p.reason));if(p.releaseBlockers.length)r.append(el('small',tr('Blokkoló: ','Blocker: ')+p.releaseBlockers.join(', ')));for(const event of p.events)r.append(el('small',event));}else if(x.pilot)r.append(el('p','W5 · '+x.pilot.status+' · Offline QA: '+x.pilot.offlineQa));if(!projectSnapshot.autonomy)r.append(el('small',tr('Élesítés: blokkolva','Release: blocked')));renderAutonomy(r,x);projectStatusList.append(r)}
 }
 async function refreshProjectStatus(){
  if(!authenticated||!connected||projectLoading||Date.now()<projectNext)return;
  projectLoading=true;const epoch=projectEpoch;
  try{const x=await transport.request('/api/projects');if(epoch!==projectEpoch||!authenticated||!connected)return;
   if(x?.version!==1||x.productionWrites!==false||x.releaseAuthorized!==false||!Number.isSafeInteger(x.observedAt)||!Array.isArray(x.projects)||x.projects.length!==2||new Set(x.projects.map(p=>p.requestId)).size!==2||x.projects.some(p=>!['MC-002','MC-003'].includes(p.requestId)||p.releaseAuthorized!==false||p.productionWrites!==false||p.release!=='BLOCKED'||!Number.isSafeInteger(p.files)))throw Error('PROJECT_STATUS_PROTOCOL_INVALID');
+  for(const p of x.projects){const q=p.progress;if(q!=null&&(!['M1','M2','M3','M4'].includes(q.phase)||!Number.isInteger(q.generatedBatches)||q.generatedBatches<0||q.generatedBatches>5||q.totalBatches!==5||!['NOT_RUN','PASS','HOLD'].includes(q.m2OfflineQa)||!['NOT_RUN','PASS','HOLD'].includes(q.m3OfflineQa)||q.m4!=='NOT_VERIFIED'||!Array.isArray(q.events)||!Array.isArray(q.releaseBlockers)||[...q.events,...q.releaseBlockers].some(s=>typeof s!=='string'||!/^[A-Z_0-9]{1,100}$/.test(s))))throw Error('PROJECT_PROGRESS_PROTOCOL_INVALID')}
+  if(x.autonomy!==undefined&&!validAutonomy(x.autonomy))throw Error('PROJECT_AUTONOMY_PROTOCOL_INVALID');
   projectSnapshot=x;projectError=null;
  }catch(e){if(epoch===projectEpoch){projectSnapshot=null;projectError=e.message;if(e.status===401||e.status===403){authenticated=false;connected=false;if(e.status===403)remember(false);showLogin()}}}
  finally{projectLoading=false;projectNext=Date.now()+10000;renderProjectStatus()}
@@ -143,7 +166,7 @@ function render(){
  listInto('mc-project-list',[...new Set(missions.map(j=>j.scope.project))].map(p=>el('p',p,'card')));
  controls();renderProjectStatus();
 }
-async function refresh(){if(departing||!authenticated||busy||loading)return;loading=true;controls();try{const d=await api('/api/missions');if(!Array.isArray(d.missions)||d.mode!=='personal-self-hosted'||d.productionWrites!==false)throw Error('CONTROL_PROTOCOL_INVALID');const wasConnected=connected;missions=d.missions;active=d.active;connected=true;restored();render();void refreshProjectStatus();if(!wasConnected)msg('')}catch(e){connected=false;missions=[];active=null;approve.checked=false;defer();render();if(auto)reconnectNotice();else msg(e.message);set('mc-connection',tr('Kapcsolat megszakadt','Disconnected'));set('mc-timer-connection','—')}finally{loading=false;controls()}}
+async function refresh(){if(departing||!authenticated||busy||loading)return;loading=true;controls();try{const d=await api('/api/missions');if(!Array.isArray(d.missions)||d.mode!=='personal-self-hosted'||d.productionWrites!==false)throw Error('CONTROL_PROTOCOL_INVALID');const wasConnected=connected;missions=d.missions;active=d.active;connected=true;restored();render();void refreshProjectStatus();if(!wasConnected)msg('')}catch(e){connected=false;missions=[];active=null;approve.checked=false;clearProjectStatus();defer();render();if(auto)reconnectNotice();else msg(e.message);set('mc-connection',tr('Kapcsolat megszakadt','Disconnected'));set('mc-timer-connection','—')}finally{loading=false;controls()}}
 function reconnect(){if(departing||document.hidden||busy||loading||Date.now()<nextAttempt)return;if(authenticated)void refresh();else if(auto)void signIn()}
 
 async function command(action){
