@@ -7,12 +7,14 @@ try{
  if(process.platform!=='linux'||process.getuid()===0)throw Error('OWNER_LOCAL_LINUX_REQUIRED');process.umask(0o077);
  const args=process.argv.slice(2),preview=args.length===1&&args[0]==='preview',run=JSON.stringify(args)===JSON.stringify(['run','--app-credits-disabled','--accept-additional-plan-usage']);
  const assemble=args.length===1&&args[0]==='assemble';
- if(!preview&&!run&&!assemble)throw Error('INVALID_CONTINUATION_COMMAND');
+ const inspect=args.length===1&&args[0]==='inspect';
+ if(!preview&&!run&&!assemble&&!inspect)throw Error('INVALID_CONTINUATION_COMMAND');
  const home=homedir(),key=loadMachineKey(join(home,'.config/sho-mc-project-reader/identity.pem'));
  let generate=async()=>{throw Error('AI_CALL_NOT_AUTHORIZED')};
  if(run){const {generateProjectSource}=await import('./project-codex-adapter.mjs');if(await generateProjectSource('',{preflightOnly:true})!=='PREFLIGHT_OK')throw Error('CODEX_PREFLIGHT_FAILED');console.log('CODEX_MAX_PREFLIGHT=PASS AI_CALLS=NOT_STARTED');generate=generateProjectSource}
  const runtime=createWalletContinuation({stateRoot:join(home,'.local/state'),readRegistry:createRegistryReader({key}),...createPublicRepositoryReader(),generate,assertZeroCost:async()=>run});
- if(preview){const x=await runtime.preview();console.log('MC-003 RECONCILIATION=PASS W5_QA='+x.w5Qa+' REMAINING='+x.remaining.map(b=>b.id).join(',')+' AI_CALLS=NOT_STARTED');console.log('PRIOR_BASE='+x.priorBase+' CURRENT_BASE='+x.targetCommit);if(x.missingRegressionTests.length)console.log('RELEASE_BLOCKER=MISSING_APPROVED_REGRESSION_TEST '+x.missingRegressionTests.join(','))}
+ if(inspect){console.log('CONTINUATION_STATE='+JSON.stringify(runtime.inspect()));console.log('AI_CALLS=NOT_STARTED')}
+ else if(preview){const x=await runtime.preview();console.log('MC-003 RECONCILIATION=PASS W5_QA='+x.w5Qa+' REMAINING='+x.remaining.map(b=>b.id).join(',')+' AI_CALLS=NOT_STARTED');console.log('PRIOR_BASE='+x.priorBase+' CURRENT_BASE='+x.targetCommit);if(x.missingRegressionTests.length)console.log('RELEASE_BLOCKER=MISSING_APPROVED_REGRESSION_TEST '+x.missingRegressionTests.join(','))}
  else{if(run){const x=await runtime.run();console.log('MC-003 W1_W4='+x.status+' BATCHES='+x.receipts.length+' QA=NOT_RUN')}
   const a=await runtime.assemble();console.log('MC-003 M2_AGGREGATE='+a.status+' FILES='+a.files.length+' OFFLINE_QA=NOT_RUN');if(a.missingRegressionTests.length)console.log('RELEASE_BLOCKER=MISSING_APPROVED_REGRESSION_TEST '+a.missingRegressionTests.join(','));
  }
