@@ -54,7 +54,7 @@ async function body(req,max=200000){
  let size=0;const chunks=[];for await(const c of req){size+=c.length;if(size>max)throw Error('BODY_LIMIT');chunks.push(c)}
  const value=JSON.parse(Buffer.concat(chunks).toString('utf8'));if(!value||typeof value!=='object'||Array.isArray(value))throw Error('INVALID_BODY');return value
 }
-export function createPersonalServer({worker,tickets,html,ui,i18n,host='127.0.0.1:8792',now=Date.now,tailnetOwner=null,pwaOrigin=null,projectStatus=null}){
+export function createPersonalServer({worker,tickets,html,ui,i18n,host='127.0.0.1:8792',now=Date.now,tailnetOwner=null,pwaOrigin=null,projectStatus=null,projectControl=null}){
  const mobile=tailnetOwner!==null;
  if(mobile&&(!/^[a-z0-9][a-z0-9.-]*\.ts\.net$/.test(host)||!validOwner(tailnetOwner)))throw Error('INVALID_TAILNET_CONFIG');
  const localOrigin=(mobile?'https://':'http://')+host,sessions=new Map(),pwaSessions=new Map(),cookieName=mobile?'__Host-sho_mc_session':'sho_mc_session';
@@ -105,7 +105,7 @@ export function createPersonalServer({worker,tickets,html,ui,i18n,host='127.0.0.
    if(isPwa){
     // Browser direct to owner-only Unix socket via Serve. No provider token,
     // cookies, cloud relay, wildcard CORS or public listener.
-    if(!/^\/api\/(?:login|logout|projects|missions(?:\/m-[a-f0-9-]{36}(?:\/command|\/artifact\/[1-6]\/(?:candidate|original|qa))?)?)$/.test(path))return send(404,{error:'NOT_FOUND'});
+    if(!/^\/api\/(?:login|logout|projects(?:\/MC-00[23]\/command)?|missions(?:\/m-[a-f0-9-]{36}(?:\/command|\/artifact\/[1-6]\/(?:candidate|original|qa))?)?)$/.test(path))return send(404,{error:'NOT_FOUND'});
     cors={'access-control-allow-origin':pwaOrigin,'vary':'Origin, Access-Control-Request-Method, Access-Control-Request-Headers','cross-origin-resource-policy':'cross-origin'};
     if(method==='OPTIONS'){
      const requested=req.headers['access-control-request-method'],headers=String(req.headers['access-control-request-headers']??'').toLowerCase().split(',').map(x=>x.trim()).filter(Boolean);
@@ -137,7 +137,13 @@ export function createPersonalServer({worker,tickets,html,ui,i18n,host='127.0.0.
    if(path==='/api/projects'){
     if(method!=='GET')return send(405,{error:'METHOD_NOT_ALLOWED'});
     if(!projectStatus)return send(503,{error:'PROJECT_STATUS_UNAVAILABLE'});
-    return send(200,projectStatus.list());
+    const snapshot=projectStatus.list();return send(200,projectControl?{...snapshot,autonomy:projectControl.list()}:snapshot);
+   }
+   const projectCommand=/^\/api\/projects\/(MC-00[23])\/command$/.exec(path??'');
+   if(projectCommand){
+    if(method!=='POST')return send(405,{error:'METHOD_NOT_ALLOWED'});
+    if(!projectControl)return send(503,{error:'PROJECT_CONTROL_NOT_AVAILABLE'});
+    return send(200,await projectControl.command(projectCommand[1],await body(req,512)));
    }
    if(method==='GET'&&path==='/api/missions')return send(200,{missions:worker.list(),active:worker.active,mode:'personal-self-hosted',productionWrites:false});
    if(method==='POST'&&path==='/api/missions')return send(201,worker.create(await body(req)));
