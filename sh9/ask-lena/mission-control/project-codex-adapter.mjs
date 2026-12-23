@@ -6,6 +6,14 @@ import {homedir,tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {mkdtemp,mkdir,writeFile,rm} from 'node:fs/promises';
+// Match only documented provider codes, never infer quota from free-form text.
+export function planProviderStopReason(error){
+ const mapping={subscription_sharing_usage_limit_exceeded:'PLAN_USAGE_LIMIT_EXCEEDED',subscription_sharing_user_not_eligible:'PLAN_USAGE_NOT_ELIGIBLE',subscription_sharing_usage_unavailable:'PLAN_USAGE_UNAVAILABLE',credit_balance_exhausted:'PLAN_CREDIT_BALANCE_EXHAUSTED'};
+ for(const value of [error,error?.error,error?.data,error?.data?.error]){
+  if(typeof value?.code==='string'&&Object.hasOwn(mapping,value.code))return mapping[value.code];
+ }
+ return null;
+}
 function codexTurn({binary,token,model,cwd,home,preflight=false,taskPrompt='',taskSchema}){
  return new Promise((ok,no)=>{
   const args=['app-server','--listen','stdio://',
@@ -59,7 +67,7 @@ function codexTurn({binary,token,model,cwd,home,preflight=false,taskPrompt='',ta
      console.error('RPC_STAGE='+stage+' RPC_CODE='+(Number.isInteger(m.error.code)?m.error.code:'UNKNOWN')+' RPC_CATEGORY='+category);
      // Only show the bounded diagnostic message when no actual OAuth token was supplied.
      if(preflight){const safe=message.replaceAll(home,'[ISOLATED_HOME]').replaceAll(cwd,'[ISOLATED_WORKSPACE]').replace(/[^\x20-\x7e]/g,' ').slice(0,600);console.error('PREFLIGHT_DETAIL='+safe)}
-     throw Error('CODEX_RPC_FAILED_'+stage);
+     throw Error(planProviderStopReason(m.error)??('CODEX_RPC_FAILED_'+stage));
     }
     if(m.id===1&&stage==='INITIALIZE'){
      if(!m.result)throw Error('CODEX_INITIALIZE_FAILED');
@@ -90,7 +98,7 @@ function codexTurn({binary,token,model,cwd,home,preflight=false,taskPrompt='',ta
     }else if(m.method==='turn/completed'&&m.params?.threadId===threadId){
      if(m.params.turn?.status!=='completed'||(turnId&&m.params.turn.id!==turnId)||!answer.trim()||answer.length>16000)throw Error('CODEX_TURN_NOT_COMPLETED');
      finish(null,answer);
-    }else if(m.method==='error'){throw Error('CODEX_TURN_ERROR')}
+    }else if(m.method==='error'){throw Error(planProviderStopReason(m.params?.error??m.params)??'CODEX_TURN_ERROR')}
    }catch(e){finish(Error(typeof e?.message==='string'&&/^[A-Z_]{1,80}$/.test(e.message)?e.message:'CODEX_PROTOCOL_HOLD'))}
   });
   send({id:1,method:'initialize',params:{clientInfo:{name:'sho-native-bridge-local-test',title:'SHO Native Bridge Local Test',version:'0.1.0'},capabilities:{experimentalApi:true}}});
