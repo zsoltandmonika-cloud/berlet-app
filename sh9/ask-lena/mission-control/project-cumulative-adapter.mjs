@@ -43,7 +43,7 @@ export function createCumulativeAdapter({directory,readVerifiedPlan,readRegistry
   const a=await loadCandidate(id,phase,v);
   if(!a)return {status:read(file(id,phase,'intent'))?'UNVERIFIED':'NOT_STARTED'};
   const b={requestId:id,phase,registryDigest:a.registryDigest,executionDigest:a.executionDigest,baseCommit:a.baseCommit,candidateSha256:a.candidateSha256,releaseAuthorized:false,productionWrites:false};
-  const qa=await readIndependentQa(b);
+  const qa=await readIndependentQa(b,{plan:(await bind(id,phase,v)).p,files:a.files});
   if(!qa)return {...b,status:'PENDING_QA'};
   guard(Object.keys(b).every(k=>qa[k]===b[k])&&qa.independent===true&&hash(qa.evidenceSha256),'CONTINUATION_QA_BINDING_INVALID');
   return qa.status==='PASS'?{...b,status:'PASS',evidenceSha256:qa.evidenceSha256}:{...b,status:'UNVERIFIED',reason:'CONTINUATION_QA_FAILED'};
