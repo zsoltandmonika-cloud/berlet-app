@@ -17,6 +17,12 @@ function read(p,key='sha256'){
 }
 function sync(d){const f=openSync(d,'r');try{fsyncSync(f)}finally{closeSync(f)}}
 function put(d,p,x){const payload=JSON.stringify(x),tmp=join(d,randomUUID()+'.tmp');try{const f=openSync(tmp,'wx',0o600);try{writeFileSync(f,JSON.stringify({payload,sha256:sha256(payload)}));fsyncSync(f)}finally{closeSync(f)}renameSync(tmp,p);sync(d)}finally{if(existsSync(tmp))unlinkSync(tmp)}}
+// Only the already identified automated BKK feed files can drift during
+// isolated Wallet candidate generation. The whole-project release gate remains exact.
+const allowedFeedPaths=new Set(['bkk-family-46-manifest-v1.json','bkk-family-46-v1.json','bkk-feed-manifest-v1106.json','bkk-selected-routes-v1106.json'].map(n=>'sh9/smart-travel/lena-native/bkk/data/'+n));
+export function isCompatibleWalletMain(base,head,diff){
+ return base===head||!!(diff&&diff.status==='ahead'&&diff.behind_by===0&&diff.merge_base_commit?.sha===base&&diff.base_commit?.sha===base&&Number.isInteger(diff.ahead_by)&&diff.ahead_by>0&&diff.ahead_by<100&&diff.total_commits===diff.ahead_by&&Array.isArray(diff.commits)&&diff.commits.length===diff.ahead_by&&diff.commits.at(-1)?.sha===head&&Array.isArray(diff.files)&&diff.files.length>0&&diff.files.length<300&&diff.files.every(f=>f.status==='modified'&&!f.previous_filename&&allowedFeedPaths.has(f.filename)));
+}
 const knownAbsentRegression='sh9/tests/sho-smart-valet-identity-v11.test.cjs';
 const textDependencyHash=readSource=>async(ref,path)=>{const s=await readSource(ref,path);return s===null?null:sha256(s)};
 export async function reconcileWalletPlan({record,row,targetCommit,readSource,readDependencyHash=textDependencyHash(readSource)}){
@@ -40,19 +46,27 @@ export async function reconcileWalletPlan({record,row,targetCommit,readSource,re
  const chunks=await planWalletChunks({record:next,readSource});
  return {priorBase:old.targetBaseCommit,priorExecutionDigest:old.executionDigest,targetCommit,record:next,plan:fresh,chunks:chunks.chunks,missingRegressionTests};
 }
-export function createWalletContinuation({stateRoot,readRegistry,readTargetCommit,readSource,readDependencyHash=textDependencyHash(readSource),generate,assertZeroCost,now=Date.now}){
+export function createWalletContinuation({stateRoot,readRegistry,readTargetCommit,readSource,readDependencyHash=textDependencyHash(readSource),readMainComparison=null,generate,assertZeroCost,now=Date.now}){
  guard([readRegistry,readTargetCommit,readSource,readDependencyHash,generate,assertZeroCost,now].every(f=>typeof f==='function'),'TRUSTED_CONTINUATION_ADAPTERS_REQUIRED');
  const d=join(stateRoot,'sho-mc-project-execution'),plans=join(stateRoot,'sho-mc-project-plans');safeDir(d);safeDir(plans);
  const statePath=join(d,id+'-W1-W4-continuation.json'),lock=join(d,id+'.lock'),path=n=>join(d,id+'-'+n+'.json');
- async function inputs(){
+ async function inputs(pinnedTarget=null){
   const record=read(join(plans,id+'.json'),'digest'),pilot=read(path('W5-pilot')),w5=read(path('W5-M2')),supp=read(path('W5-token-supplement')),scoped=read(path('W5-theme-scoped'));
   const names=readdirSync(d).filter(n=>/^MC-003-W5-theme-scoped-browser-qa-\d{13}\.json$/.test(n)).sort().reverse();
   const report=names.length?read(join(d,names[0])):null;
   guard(verifyW5BrowserEvidence({plan:record?.plan,pilot,w5,supp,scoped,report}),'W5_BROWSER_QA_EVIDENCE_REQUIRED');
-  const row=await readRegistry(id),targetCommit=await readTargetCommit();
+  const row=await readRegistry(id),targetCommit=pinnedTarget??await readTargetCommit();
   const reconciled=await reconcileWalletPlan({record,row,targetCommit,readSource,readDependencyHash});
-  guard(await readTargetCommit()===targetCommit,'CONTINUATION_BASE_CHANGED');
-  const fresh=async()=>{const r=await readRegistry(id),v=verifyProjectRegistryRow(r);guard(r.revision===record.registryRevision&&v.registryDigest===record.registryDigest&&await readTargetCommit()===targetCommit,'CONTINUATION_INPUT_CHANGED')};
+  const checked=new Set([targetCommit]);
+  const fresh=async()=>{
+   const r=await readRegistry(id),v=verifyProjectRegistryRow(r);
+   guard(r.revision===record.registryRevision&&v.registryDigest===record.registryDigest,'CONTINUATION_REGISTRY_CHANGED');
+   const head=await readTargetCommit();
+   if(!checked.has(head)){
+    guard(typeof readMainComparison==='function'&&isCompatibleWalletMain(targetCommit,head,await readMainComparison(targetCommit,head)),'CONTINUATION_MAIN_CHANGED');
+    checked.add(head);
+   }
+  };
   await fresh();
   return {record,row,reconciled,scoped,report,fresh};
  }
@@ -87,8 +101,11 @@ export function createWalletContinuation({stateRoot,readRegistry,readTargetCommi
       await x.fresh();guard(await assertZeroCost()===true,'ZERO_COST_NOT_VERIFIED');
       return generate(prompt+'\nPinned design references: '+referenceText+'\nPreserve the Original theme exactly. Quiet Luxury changes must be theme-gated. Do not edit HTML in M2; the index is read-only context for this pass. Do not edit JS, inline script, event handlers, navigation targets or live data flows. W5 is already verified; the separate V23 token supplement will be integrated with W2 by a deterministic later stage.');
      }});
-     await x.fresh();guard(!existsSync(path(batch.id+'-continuation-M2')),'CONTINUATION_ARTIFACT_EXISTS');
+     guard(!existsSync(path(batch.id+'-continuation-M2')),'CONTINUATION_ARTIFACT_EXISTS');
+     // Persist the validated data-only candidate privately before checking moving main.
+     // A failed freshness check leaves an unreceipted artifact for reconciliation, not release.
      put(d,path(batch.id+'-continuation-M2'),candidate);
+     await x.fresh();
      state.receipts.push({batchId:batch.id,scopeDigest:approvedDigest,manifestSha256:candidate.manifestSha256,files:candidate.files.map(f=>({path:f.path,sha256:f.sha256})),qa:'NOT_RUN'});
      state.operation=null;state.updatedAt=now();put(d,statePath,state);
     }
@@ -101,7 +118,7 @@ export function createWalletContinuation({stateRoot,readRegistry,readTargetCommi
   try{
    const state=read(statePath);
    guard(state?.status==='candidate-ready','CONTINUATION_NOT_READY');
-   const x=await inputs();
+   const x=await inputs(state.baseCommit);
    const artifacts=['W1','W2','W3','W4'].map(id=>read(path(id+'-continuation-M2')));
    const aggregate=await buildWalletAggregate({reconciled:x.reconciled,scoped:x.scoped,report:x.report,state,artifacts,readSource});
    await x.fresh();
@@ -111,5 +128,10 @@ export function createWalletContinuation({stateRoot,readRegistry,readTargetCommi
    return aggregate;
   }finally{closeSync(fd);unlinkSync(lock);sync(d)}
  }
- return {preview,run,assemble,get:()=>read(statePath)}
+ function inspect(){
+  const s=read(statePath);
+  const artifacts=['W1','W2','W3','W4'].filter(b=>existsSync(path(b+'-continuation-M2')));
+  return {status:s?.status??'not-started',reason:s?.reason??null,batch:s?.operation?.batchId??null,receipts:s?.receipts?.map(r=>r.batchId)??[],artifacts,locked:existsSync(lock)};
+ }
+ return {preview,run,assemble,inspect,get:()=>read(statePath)}
 }
