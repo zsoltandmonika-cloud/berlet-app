@@ -370,3 +370,31 @@ test('W5 pilot requires verified two-failure history, preserves legacy audit, an
   assert.equal(executor.getWalletPilot().status,'candidate-ready');
  }finally{rmSync(directory,{recursive:true,force:true})}
 });
+
+test('Wallet token supplement uses pinned V23 values and does not change the W5 artifact',async()=>{
+ const {createWalletTokenSupplement}=await import('./project-wallet-token-plan.mjs');
+ const {sha256}=await import('./project-dispatcher.mjs');
+ const theme='sh9/wallet/smart-valet-sho-theme-v2.css';
+ const paths=['sh9/wallet/smart-valet-smart-access-v13.css','sh9/wallet/smart-valet-budapestgo-v21.css','sh9/wallet/smart-valet-cloud-status-v22.css'];
+ const originalTheme='body{margin:0}';
+ const original='.fixture{color:#fff}';
+ const baseCommit='b'.repeat(40);
+ const files=paths.map(path=>({path,originalSha256:sha256(original),sha256:sha256('.fixture{color:var(--ql-text)}'),content:'.fixture{color:var(--ql-text)}'}));
+ const artifact={baseCommit,files,manifestSha256:sha256(JSON.stringify(files.map(({content,...f})=>f)))};
+ const plan={requestId:'MC-003',targetBaseCommit:baseCommit,executionDigest:'b'.repeat(64),registryDigest:'a'.repeat(64),editablePaths:[theme,...paths],fileHashes:{[theme]:sha256(originalTheme),...Object.fromEntries(paths.map(p=>[p,sha256(original)]))}};
+ const keys=['--ql-bg','--ql-surface','--ql-primary','--ql-highlight','--ql-edge','--ql-glow','--ql-text','--ql-muted','--ql-glass','--ql-shadow','--sho-bar-metal'];
+ const manifest={schemaVersion:1,reference:{mainPageRevision:23,commit:'55cad662383802714170cadb969182b67c0d3fce'},profiles:{z:{tokens:Object.fromEntries(keys.map(k=>[k,'#15181c']))},m:{tokens:Object.fromEntries(keys.map(k=>[k,'#40232D']))}}};
+ const before=JSON.stringify(artifact),input={plan,artifact,manifest,originalTheme,readOriginal:()=>original};
+ const result=createWalletTokenSupplement(input);
+ assert.equal(JSON.stringify(artifact),before);
+ assert.equal(result.files.length,1);
+ assert.equal(result.files[0].path,theme);
+ assert.ok(result.css.includes('--ql-bg:#15181c;'));
+ assert.ok(result.css.includes('--ql-bg:#40232D;'));
+ assert.ok(result.css.includes('data-sh9-golden-profile="m"'));
+ assert.equal(result.productionWrites,false);
+ assert.equal(result.releaseAuthorized,false);
+ assert.throws(()=>createWalletTokenSupplement({...input,originalTheme:'drift'}),/WALLET_THEME_DRIFT/);
+ assert.throws(()=>createWalletTokenSupplement({...input,manifest:{...manifest,profiles:{...manifest.profiles,m:{tokens:{}}}}}),/V23_TOKEN_INVALID/);
+ assert.throws(()=>createWalletTokenSupplement({...input,artifact:{...artifact,files:files.slice(1)}}),/W5_FILE_SCOPE_MISMATCH/);
+});
