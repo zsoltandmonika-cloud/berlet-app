@@ -42,3 +42,27 @@ test('does not perform login, inference, Codex execution or print credentials',(
  assert.match(source,/OWNER_BROWSER_LOGIN=NOT_RUN/);
  assert.match(source,/AI_CALLS=NOT_STARTED/);
 });
+
+test('preflight captures actual response headers and checks exact origin with CRLF',async()=>{
+ const {spawnSync}=await import('node:child_process');
+ const {mkdtempSync,writeFileSync,rmSync}=await import('node:fs');
+ const {tmpdir}=await import('node:os');
+ const {join}=await import('node:path');
+ assert.match(source,/--dump-header "\$tmp\/pwa-preflight\.headers" --output \/dev\/null --write-out/);
+ const check=source.split('\n').find(line=>line.startsWith("tr -d '\\r' <")&&line.includes('access-control-allow-origin'));
+ assert.ok(check);
+ const command=check.replace(/ \|\|$/,'');
+ const tmp=mkdtempSync(join(tmpdir(),'sho-cors-regression-'));
+ const origin='https://zsoltandmonika-cloud.github.io';
+ try{
+  for(const [header,expected] of [
+   ['HTTP/1.1 204 No Content\r\nAccess-Control-Allow-Origin: '+origin+'\r\n\r\n',0],
+   ['HTTP/1.1 204 No Content\r\nAccess-Control-Allow-Origin: '+origin+'.evil.test\r\n\r\n',1],
+   ['HTTP/1.1 204 No Content\r\n\r\n',1]
+  ]){
+   writeFileSync(join(tmp,'pwa-preflight.headers'),header);
+   const result=spawnSync('bash',['-o','pipefail','-c',command],{env:{...process.env,tmp,pwa_origin:origin}});
+   assert.equal(result.status,expected,String(result.stderr));
+  }
+ }finally{rmSync(tmp,{recursive:true,force:true});}
+});
