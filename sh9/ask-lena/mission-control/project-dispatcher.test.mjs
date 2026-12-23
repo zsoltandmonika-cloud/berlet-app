@@ -856,6 +856,10 @@ test('Oracle autonomy preflight binds live registry and immutable evidence witho
  try{
   const a=await r.check(id);assert.equal(a.baseCommit,next);assert.equal(a.baseReconciliationRequired,true);assert.equal(a.offlineEvidence.m3,'PASS');assert.equal(a.releaseAuthorized,false);assert.equal(a.productionWrites,false);
   assert.equal((await r.cycle()).status,'IDLE');assert.ok(r.status().every(x=>x.state==='not-armed'));assert.deepEqual(readFileSync(path),initial);
+  const rec=await r.reconcileBaseline(id);assert.equal(rec.record.currentBase,next);assert.equal(rec.record.historicalBase,target);assert.equal(rec.record.candidateRebind,'NOT_PERFORMED');assert.equal(rec.record.releaseAuthorized,false);assert.equal(rec.record.sourcePlanSha256,a.planSha256);assert.equal(rec.record.baselineManifestSha256,a.baselineManifestSha256);
+  const recPath=join(root,'sho-mc-project-reconciliation',id+'-'+next+'.json'),saved=readFileSync(recPath);
+  assert.deepEqual(await r.reconcileBaseline(id),rec);assert.deepEqual(readFileSync(recPath),saved);assert.deepEqual(readFileSync(path),initial);
+  writeFileSync(recPath,'{}');await assert.rejects(r.reconcileBaseline(id),/RECONCILIATION_RECEIPT_CONFLICT/);writeFileSync(recPath,saved);
   drift=true;await assert.rejects(r.check(id),/PROJECT_READONLY_DEPENDENCY_DRIFT/);drift=false;
   revision=1;await assert.rejects(r.check(id),/ORCHESTRATION_INPUT_CHANGED/);assert.deepEqual(readFileSync(path),initial);
  }finally{rmSync(root,{recursive:true,force:true})}
