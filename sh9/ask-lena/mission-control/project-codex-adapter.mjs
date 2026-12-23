@@ -32,9 +32,10 @@ function codexTurn({binary,token,model,cwd,home,preflight=false,taskPrompt='',ta
   const proc=spawn(binary,args,{cwd,shell:false,stdio:['pipe','pipe','ignore'],env:{PATH:process.env.PATH,HOME:home,CODEX_HOME:join(home,'.codex'),XDG_CONFIG_HOME:join(home,'.config'),LANG:'C.UTF-8',ACCESS_TOKEN:token}});
   const reader=createInterface({input:proc.stdout,crlfDelay:Infinity});
   let done=false,threadId=null,turnId=null,answer='',count=0,stage='INITIALIZE';
-  const timer=setTimeout(()=>finish(Error('CODEX_TIMEOUT_'+stage)),150000);
+  let timer=setTimeout(()=>finish(Error('CODEX_TIMEOUT_'+stage)),30000);
+  let heartbeat=null;
   function finish(error,value){
-   if(done)return;done=true;clearTimeout(timer);reader.close();try{proc.stdin.end()}catch{}try{proc.kill()}catch{}
+   if(done)return;done=true;clearTimeout(timer);clearInterval(heartbeat);reader.close();try{proc.stdin.end()}catch{}try{proc.kill()}catch{}
    if(error)no(error);else ok(value);
   }
   function send(value){if(!done)proc.stdin.write(JSON.stringify(value)+'\n')}
@@ -68,7 +69,10 @@ function codexTurn({binary,token,model,cwd,home,preflight=false,taskPrompt='',ta
      if(m.result?.reasoningEffort!=='max'||m.result?.model!==model)throw Error('CODEX_MAX_NOT_CONFIRMED');
      console.log('CODEX_PERMISSION_PROFILE=VERIFIED ISOLATED_TOOLS=YES MAX=VERIFIED');
      if(preflight){finish(null,'PREFLIGHT_OK');return}
-     stage='TURN';send({id:3,method:'turn/start',params:{threadId,
+     stage='TURN';clearTimeout(timer);
+     const started=Date.now();timer=setTimeout(()=>finish(Error('CODEX_TIMEOUT_'+stage)),600000);
+     heartbeat=setInterval(()=>console.log('CODEX_TURN_ACTIVE ELAPSED_S='+Math.floor((Date.now()-started)/1000)),30000);
+     send({id:3,method:'turn/start',params:{threadId,
       input:[{type:'text',text:taskPrompt}],effort:'max',outputSchema:taskSchema}});
     }else if(m.id===3&&stage==='TURN'){
      turnId=m.result?.turn?.id;if(typeof turnId!=='string')throw Error('CODEX_TURN_INVALID');
@@ -107,7 +111,7 @@ export async function generateProjectSource(taskPrompt,{preflightOnly=false}={})
  const store=new ConnectionStore(storageDir,encryption);
  const token=await store.withLock(async()=>{
   const state=await store.read();const p=state?.profiles.find(x=>x.id===state.activeProfileId);
-  if(p?.status!=='connected'||!p.scopes?.includes('chatgpt.tokens.use.direct')||p.pendingRefresh||typeof p.credentials?.accessToken!=='string'||p.credentials.expiresAt<Date.now()+180000)throw Error('CURRENT_TOKEN_NOT_READY');
+  if(p?.status!=='connected'||!p.scopes?.includes('chatgpt.tokens.use.direct')||p.pendingRefresh||typeof p.credentials?.accessToken!=='string'||p.credentials.expiresAt<Date.now()+(preflightOnly?180000:660000))throw Error('CURRENT_TOKEN_NOT_READY');
   return p.credentials.accessToken;
  },AbortSignal.timeout(10000));
  const work=await mkdtemp(join(tmpdir(),'sho-mc-codex-'));
