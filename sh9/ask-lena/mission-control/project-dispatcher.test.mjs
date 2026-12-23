@@ -1270,7 +1270,7 @@ test('Oracle source binding denies missing, expired, wrong-scope and unsigned fu
   const r={...q,version:1,independent:true,status:'PASS',reportSha256:sha256('QA fixture'),offlineBrowserVerified:true,scopeVerified:true,securityVerified:true};
   const name=id+'-M2-'+q.candidateSha256+'.json';
   put(name,'SHO-INDEPENDENT-CANDIDATE-QA-V1',r,funding);await assert.rejects(x.readIndependentM2Qa(q),/SOURCE_SIGNATURE_INVALID/);
-  put(name,'SHO-INDEPENDENT-CANDIDATE-QA-V1',r,qa);assert.equal((await x.readIndependentM2Qa(q)).status,'PASS');
+  put(name,'SHO-INDEPENDENT-CANDIDATE-QA-V1',r,qa);await assert.rejects(x.readIndependentM2Qa(q),/QA_MEASURED_OBSERVATION_REQUIRED/);
   await assert.rejects(x.readHero(id,plan),/HERO_GENERATION_EVIDENCE_MISSING/);
   assert.equal(calls,0);
   const status=await collectOracleReadiness({checks:{local:()=>({ready:true}),funding:()=>({ready:false,reason:'FUNDING_EVIDENCE_EXPIRED'}),device:()=>{throw Error('DEVICE_UNVERIFIED')}}});
@@ -1303,12 +1303,26 @@ test('independent candidate observation queue binds exact M2 batches and checks 
   })));
  };
  try{
-  const q=createCandidateObservationQueue({directory,readBlob,capture});
+  const qdir=join(directory,'.local/state/sho-mc-candidate-observations');
+  const q=createCandidateObservationQueue({directory:qdir,readBlob,capture});
   const input={plan:p,files,manifests},digest=q.enqueue(binding,input);assert.equal(q.enqueue(binding,input),digest);
   assert.equal(q.pending().length,1);const result=await q.run(binding);
   assert.equal(result.record.status,'PASS');assert.equal(result.record.fullAcceptance,false);assert.equal(result.record.securityAuditComplete,false);assert.equal(result.record.releaseAuthorized,false);assert.equal(calls,4);assert.deepEqual(q.pending(),[]);
   assert.equal((await q.run(binding)).digest,result.digest);assert.equal(calls,4);
-  assert.equal(readdirSync(directory).filter(n=>n.endsWith('-report.json')).length,1);
+  assert.equal(readdirSync(qdir).filter(n=>n.endsWith('-report.json')).length,1);
+  assert.equal(q.readVerifiedReport(binding).digest,result.digest);
+  const {createOracleExecutionSources}=await import('./project-oracle-execution-sources.mjs');
+  const {generateKeyPairSync,sign}=await import('node:crypto');
+  const {mkdirSync,writeFileSync}=await import('node:fs');
+  const funding=generateKeyPairSync('ed25519'),qa=generateKeyPairSync('ed25519'),root=join(directory,'.local/state/sho-mc-independent-sources');mkdirSync(root,{mode:0o700});
+  const sources=createOracleExecutionSources({home:directory,fundingKey:funding.publicKey,qaKey:qa.publicKey,readCurrentBinding:async()=>binding});
+  const stem=id+'-M2-'+binding.candidateSha256;
+  const review=JSON.stringify({version:1,binding,observationSha256:result.digest,status:'PASS',securityAuditComplete:true,designAcceptanceComplete:true,checks:[{name:'fixture audit',status:'PASS',evidenceSha256:sha256('fixture')}]});
+  const proof={...binding,version:1,independent:true,status:'PASS',reportSha256:sha256(review),observationSha256:result.digest,offlineBrowserVerified:true,scopeVerified:true,securityVerified:true,designVerified:true};
+  const put=r=>{const payload=JSON.stringify(r),signature=sign(null,Buffer.from('SHO-INDEPENDENT-CANDIDATE-QA-V1\n'+payload),qa.privateKey).toString('base64url');writeFileSync(join(root,stem+'.json'),JSON.stringify({payload,signature}),{mode:0o600})};
+  put({...proof,observationSha256:'f'.repeat(64)});await assert.rejects(sources.readIndependentM2Qa(binding,input),/QA_MEASURED_OBSERVATION_REQUIRED/);
+  put(proof);writeFileSync(join(root,stem+'-review.json'),'tampered',{mode:0o600});await assert.rejects(sources.readIndependentM2Qa(binding,input),/QA_REVIEW_REPORT_HASH_INVALID/);
+  writeFileSync(join(root,stem+'-review.json'),review,{mode:0o600});assert.equal((await sources.readIndependentM2Qa(binding,input)).status,'PASS');
   mode='drift';const q2=createCandidateObservationQueue({directory:join(directory,'drift'),readBlob,capture});q2.enqueue(binding,input);assert.equal((await q2.run(binding)).record.status,'FAIL');
   assert.equal((await q2.run(binding)).record.findings.some(f=>f.check==='ORIGINAL_DOM_OR_STYLE_DRIFT'),true);
   const tampered=createCandidateObservationQueue({directory:join(directory,'tampered'),readBlob,capture});tampered.enqueue(binding,{...input,files:files.map((f,i)=>i===0?{...f,content:'changed'}:f)});await assert.rejects(tampered.run(binding),/CUMULATIVE_FILE_HASH_INVALID/);
@@ -1370,4 +1384,26 @@ test('provider usage recovery maps documented exact structured codes, not arbitr
  assert.equal(planProviderStopReason({code:429,message:'subscription_sharing_usage_limit_exceeded'}),null);
  assert.equal(planProviderStopReason({code:'toString'}),null);
  assert.equal(planProviderStopReason(null),null);
+});
+
+test('trust enrollment accepts only explicitly pinned distinct external public keys, forbids private keys and silent rotation',async()=>{
+ const {readTrustEnrollment,enrollPublicSources}=await import('./project-trust-enrollment.mjs');
+ const {generateKeyPairSync}=await import('node:crypto');
+ const {mkdtempSync,rmSync,mkdirSync,readdirSync}=await import('node:fs');const {tmpdir}=await import('node:os');const {join}=await import('node:path');
+ const directory=mkdtempSync(join(tmpdir(),'sho-trust-enroll-'));
+ const entry=role=>{const {publicKey}=generateKeyPairSync('ed25519');return {role,publicKeyPem:publicKey.export({type:'spki',format:'pem'}).toString(),fingerprint:sha256(publicKey.export({type:'spki',format:'der'}))}};
+ const sources=['funding','candidate-qa','device-uat','release-qa'].map(entry);
+ const apply=list=>{const manifest=JSON.stringify({version:1,sources:list});return enrollPublicSources({directory,manifest,expectedManifestSha256:sha256(manifest)})};
+ try{
+  assert.equal(readTrustEnrollment(directory).allEnrolled,false);
+  assert.throws(()=>enrollPublicSources({directory,manifest:'{}',expectedManifestSha256:'f'.repeat(64)}),/TRUST_MANIFEST_PIN_REQUIRED/);
+  assert.throws(()=>apply(sources.map((x,i)=>i===1?{...sources[0],role:x.role}:x)),/DISTINCT_LIVE_SOURCE_KEYS_REQUIRED/);
+  const privateKey=generateKeyPairSync('ed25519').privateKey.export({type:'pkcs8',format:'pem'}).toString();
+  assert.throws(()=>apply(sources.map((x,i)=>i===0?{...x,publicKeyPem:privateKey}:x)),/PUBLIC_KEY_ONLY_REQUIRED/);
+  assert.deepEqual(readdirSync(directory),[]);
+  const result=apply(sources);assert.equal(result.allEnrolled,true);assert.equal(result.producerOperationVerified,false);assert.equal(result.activationEnabled,false);
+  assert.deepEqual(apply(sources),result);
+  assert.throws(()=>apply(sources.map((x,i)=>i===0?entry(x.role):x)),/TRUST_KEY_ROTATION_REQUIRES_REVIEW/);
+  assert.deepEqual(readTrustEnrollment(directory),result);
+ }finally{rmSync(directory,{recursive:true,force:true})}
 });
