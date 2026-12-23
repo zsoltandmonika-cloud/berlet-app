@@ -11,6 +11,7 @@ import {createProjectScheduler} from './project-autonomous-scheduler.mjs';
 import {createAutonomousM2Adapter} from './project-autonomous-m2-adapter.mjs';
 import {createWalletRevalidationAdapter,readAcceptedWalletM3} from './project-wallet-current-base-qa.mjs';
 import {createCumulativeAdapter} from './project-cumulative-adapter.mjs';
+import {createFinalAcceptanceAdapter} from './project-final-acceptance.mjs';
 import {createM1BaselineAdapter} from './project-m1-baseline-adapter.mjs';
 import {captureProjectBaseline,createGitBaselineReader} from './project-m1-browser-baseline.mjs';
 const ids=['MC-002','MC-003'],guard=(ok,code)=>{if(!ok)throw Error(code)};
@@ -85,7 +86,13 @@ export function composeAutonomousRuntime({stateRoot,readRegistry,readTargetCommi
   if(id==='MC-003'&&phase==='M3')return readAcceptedWalletM3({directory:join(stateRoot,'sho-mc-project-execution'),binding:await walletBinding(id)});
   throw Error('CONTINUATION_PARENT_UNAVAILABLE');
  }}):null;
- const handler=(id,phase)=>phase==='M1'&&baseline?baseline:phase==='M2'&&id==='MC-002'?m2:id==='MC-003'&&['M2','M3'].includes(phase)?wallet:continuation&&(phase==='M4'||id==='MC-002'&&phase==='M3')?continuation:execution?.milestones?.[id]?.[phase];
+ async function readFinalCandidate(id){
+  guard(continuation,'LIVE_CONTINUATION_ADAPTER_REQUIRED');
+  const p=(await verifiedPlan(id)).plan,v={requestId:id,baseCommit:p.targetBaseCommit,executionDigest:p.executionDigest,registryDigest:p.registryDigest};
+  const a=await continuation.accepted(id,'M4',v);return {...a,status:'candidate-ready'};
+ }
+ const finalAcceptance=continuation&&typeof execution?.readFunding==='function'&&['stage','readStaged','readEvidence'].every(k=>typeof execution?.finalAcceptance?.[k]==='function')?createFinalAcceptanceAdapter({directory:join(stateRoot,'sho-mc-project-final-acceptance'),readVerifiedPlan:verifiedPlan,readFinalCandidate,readFunding:execution.readFunding,...execution.finalAcceptance}):null;
+ const handler=(id,phase)=>finalAcceptance&&['M5','M6'].includes(phase)?finalAcceptance:phase==='M1'&&baseline?baseline:phase==='M2'&&id==='MC-002'?m2:id==='MC-003'&&['M2','M3'].includes(phase)?wallet:continuation&&(phase==='M4'||id==='MC-002'&&phase==='M3')?continuation:execution?.milestones?.[id]?.[phase];
  const ready=id=>!!execution&&typeof execution.readFunding==='function'&&['M1','M2','M3','M4','M5','M6'].every(phase=>typeof handler(id,phase)?.inspect==='function'&&typeof handler(id,phase)?.execute==='function');
  const controller=createAutonomousController({directory:join(stateRoot,'sho-mc-autonomous-controller'),readApproval:async id=>{
   const a=await check(id);if(a.baseReconciliationRequired)verifyReconciliation(a);
@@ -94,7 +101,7 @@ export function composeAutonomousRuntime({stateRoot,readRegistry,readTargetCommi
  inspectMilestone:async(id,phase,v)=>{guard(ready(id),'LIVE_MILESTONE_ADAPTERS_REQUIRED');return handler(id,phase).inspect(id,phase,v)},
  executeMilestone:async(id,phase,v)=>{guard(ready(id),'LIVE_MILESTONE_ADAPTERS_REQUIRED');return handler(id,phase).execute(id,phase,v)},now});
  const scheduler=createProjectScheduler({directory:join(stateRoot,'sho-mc-autonomous-scheduler'),controller,log});
- return {check,reconcileBaseline,walletBinding,readVerifiedPlan:verifiedPlan,readFinalCandidate:async id=>{guard(continuation,'LIVE_CONTINUATION_ADAPTER_REQUIRED');const p=(await verifiedPlan(id)).plan,v={requestId:id,baseCommit:p.targetBaseCommit,executionDigest:p.executionDigest,registryDigest:p.registryDigest};const a=await continuation.accepted(id,'M4',v);return {...a,status:'candidate-ready'}},adapterStatus:()=>ids.map(requestId=>({requestId,missing:['M1','M2','M3','M4','M5','M6'].filter(phase=>typeof handler(requestId,phase)?.inspect!=='function'||typeof handler(requestId,phase)?.execute!=='function'),fundingAdapterInstalled:typeof execution?.readFunding==='function'})),cycle:()=>scheduler.cycle(),arm:id=>controller.arm(id),pause:(id,revision)=>controller.pause(id,revision),resume:(id,revision)=>controller.resume(id,revision),status:()=>ids.map(id=>{const v=controller.get(id);return {requestId:id,state:v?.status??'not-armed',revision:v?.revision??null,completedMilestones:v?.receipts.length??0,operationActive:!!v?.operation,adaptersReady:ready(id)}})};
+ return {check,reconcileBaseline,walletBinding,readVerifiedPlan:verifiedPlan,readFinalCandidate,readReleaseEvidence:async id=>{guard(finalAcceptance,'LIVE_FINAL_ACCEPTANCE_ADAPTER_REQUIRED');const v=controller.get(id);guard(v?.status==='release-review','FINAL_ALL_MILESTONES_REQUIRED');return finalAcceptance.readReleaseEvidence(id,v)},adapterStatus:()=>ids.map(requestId=>({requestId,missing:['M1','M2','M3','M4','M5','M6'].filter(phase=>typeof handler(requestId,phase)?.inspect!=='function'||typeof handler(requestId,phase)?.execute!=='function'),fundingAdapterInstalled:typeof execution?.readFunding==='function'})),cycle:()=>scheduler.cycle(),arm:id=>controller.arm(id),pause:(id,revision)=>controller.pause(id,revision),resume:(id,revision)=>controller.resume(id,revision),status:()=>ids.map(id=>{const v=controller.get(id);return {requestId:id,state:v?.status??'not-armed',revision:v?.revision??null,completedMilestones:v?.receipts.length??0,operationActive:!!v?.operation,adaptersReady:ready(id)}})};
 }
 export function createOracleAutonomousRuntime({home=homedir(),log,execution=null}={}){
  const stateRoot=join(home,'.local/state'),key=loadMachineKey(join(home,'.config/sho-mc-project-reader/identity.pem'));
