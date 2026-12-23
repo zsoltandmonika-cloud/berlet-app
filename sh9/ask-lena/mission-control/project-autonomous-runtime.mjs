@@ -1,7 +1,8 @@
 // Owner VM integration preflight. Existing project artifacts remain immutable.
 import {join} from 'node:path';
 import {homedir} from 'node:os';
-import {lstatSync,readFileSync} from 'node:fs';
+import {lstatSync,readFileSync,mkdirSync,openSync,writeFileSync,fsyncSync,closeSync,linkSync,unlinkSync,existsSync} from 'node:fs';
+import {randomUUID} from 'node:crypto';
 import {createRegistryReader,createPublicRepositoryReader,loadMachineKey} from './project-registry-reader.mjs';
 import {verifyProjectRegistryRow,resolveProjectRecipe,sha256} from './project-dispatcher.mjs';
 import {createProjectControlStatus} from './project-control-status.mjs';
@@ -22,13 +23,34 @@ export function composeAutonomousRuntime({stateRoot,readRegistry,readTargetCommi
   guard(v.requestId===id&&row.revision===r.registryRevision&&v.registryDigest===r.registryDigest&&v.sourceBaseCommit===r.plan.sourceBaseCommit,'ORCHESTRATION_INPUT_CHANGED');
   const head=await readTargetCommit(),fresh=await resolveProjectRecipe({row,targetCommit:head,readSource});
   guard(JSON.stringify(fresh.editablePaths)===JSON.stringify(r.plan.editablePaths)&&JSON.stringify(fresh.fileHashes)===JSON.stringify(r.plan.fileHashes)&&JSON.stringify(fresh.readOnlyPaths)===JSON.stringify(r.plan.readOnlyPaths)&&JSON.stringify(fresh.assetTargets)===JSON.stringify(r.plan.assetTargets),'ORCHESTRATION_SCOPE_CHANGED');
+  const dependencies=[];
   for(const p of fresh.readOnlyPaths){
    const [before,after]=await Promise.all([readDependencyHash(r.targetCommit,p),readDependencyHash(head,p)]);
    guard(before===after,'PROJECT_READONLY_DEPENDENCY_DRIFT');
+   dependencies.push({path:p,sha256:after});
   }
   const status=readStatus(id),again=await readRegistry(id);
   guard(again.revision===row.revision&&again.scope_sha256===row.scope_sha256&&await readTargetCommit()===head,'ORCHESTRATION_INPUT_CHANGED');
-  return {requestId:id,approved:true,autoContinue:true,budgetHuf:0,registryDigest:v.registryDigest,executionDigest:fresh.executionDigest,baseCommit:head,historicalBase:r.targetCommit,baselineFilesVerified:true,baseReconciliationRequired:r.targetCommit!==head,offlineEvidence:{m2:status?.progress?.m2OfflineQa??'NOT_RUN',m3:status?.progress?.m3OfflineQa??'NOT_RUN'},releaseAuthorized:false,productionWrites:false};
+  return {requestId:id,approved:true,autoContinue:true,budgetHuf:0,registryDigest:v.registryDigest,executionDigest:fresh.executionDigest,baseCommit:head,historicalBase:r.targetCommit,baselineFilesVerified:true,planSha256:sha256(JSON.stringify(r)),baselineManifestSha256:sha256(JSON.stringify({editable:fresh.fileHashes,dependencies,assets:fresh.assetTargets})),baseReconciliationRequired:r.targetCommit!==head,offlineEvidence:{m2:status?.progress?.m2OfflineQa??'NOT_RUN',m3:status?.progress?.m3OfflineQa??'NOT_RUN'},releaseAuthorized:false,productionWrites:false};
+ }
+ // Record compatibility separately from historical execution/QA evidence.
+ // A receipt is bound to the exact main and does not migrate or authorize candidates.
+ async function reconcileBaseline(id){
+  const first=await check(id),second=await check(id);
+  guard(JSON.stringify(first)===JSON.stringify(second),'ORCHESTRATION_INPUT_CHANGED');
+  const dir=join(stateRoot,'sho-mc-project-reconciliation');mkdirSync(dir,{recursive:true,mode:0o700});
+  const st=lstatSync(dir);guard(st.isDirectory()&&!st.isSymbolicLink()&&st.uid===process.getuid()&&(st.mode&0o077)===0,'PRIVATE_DIRECTORY_REQUIRED');
+  const record={version:1,kind:'baseline-reconciliation',requestId:id,registryDigest:second.registryDigest,sourcePlanSha256:second.planSha256,historicalBase:second.historicalBase,currentBase:second.baseCommit,currentExecutionDigest:second.executionDigest,baselineManifestSha256:second.baselineManifestSha256,offlineEvidence:second.offlineEvidence,candidateRebind:'NOT_PERFORMED',releaseAuthorized:false,productionWrites:false};
+  const payload=JSON.stringify(record),digest=sha256(payload),path=join(dir,id+'-'+second.baseCommit+'.json');
+  const verify=()=>{const s=lstatSync(path);guard(s.isFile()&&!s.isSymbolicLink()&&s.uid===process.getuid()&&(s.mode&0o077)===0&&s.size<100000,'UNSAFE_RECONCILIATION_RECEIPT');const x=JSON.parse(readFileSync(path,'utf8'));guard(x.payload===payload&&x.sha256===digest,'RECONCILIATION_RECEIPT_CONFLICT')};
+  if(existsSync(path)){verify();return {record,digest}}
+  const tmp=join(dir,randomUUID()+'.tmp'),fd=openSync(tmp,'wx',0o600);
+  try{
+   try{writeFileSync(fd,JSON.stringify({payload,sha256:digest}));fsyncSync(fd)}finally{closeSync(fd)}
+   try{linkSync(tmp,path)}catch(e){if(e.code!=='EEXIST')throw e}
+   verify();const d=openSync(dir,'r');try{fsyncSync(d)}finally{closeSync(d)}
+  }finally{if(existsSync(tmp))unlinkSync(tmp)}
+  return {record,digest};
  }
  // No automatic promotion of historical offline checks into milestone receipts.
  // Actual milestone/funding adapters must be independently installed before arming.
@@ -36,7 +58,7 @@ export function composeAutonomousRuntime({stateRoot,readRegistry,readTargetCommi
   const a=await check(id);guard(!a.baseReconciliationRequired,'BASE_RECONCILIATION_REQUIRED');throw Error('LIVE_MILESTONE_ADAPTERS_REQUIRED');
  },readFunding:async()=>({verified:false,planOnly:false,extraSpendHuf:null}),inspectMilestone:async()=>({status:'UNVERIFIED'}),executeMilestone:async()=>{throw Error('LIVE_MILESTONE_ADAPTERS_REQUIRED')},now});
  const scheduler=createProjectScheduler({directory:join(stateRoot,'sho-mc-autonomous-scheduler'),controller,log});
- return {check,cycle:()=>scheduler.cycle(),status:()=>ids.map(id=>({requestId:id,state:controller.get(id)?.status??'not-armed'}))};
+ return {check,reconcileBaseline,cycle:()=>scheduler.cycle(),status:()=>ids.map(id=>({requestId:id,state:controller.get(id)?.status??'not-armed'}))};
 }
 export function createOracleAutonomousRuntime({home=homedir(),log}={}){
  const stateRoot=join(home,'.local/state'),key=loadMachineKey(join(home,'.config/sho-mc-project-reader/identity.pem'));
