@@ -1059,3 +1059,32 @@ test('current-base browser QA harness is syntactically valid',async()=>{
  const {execFileSync}=await import('node:child_process');const {fileURLToPath}=await import('node:url');
  execFileSync(process.execPath,['--check',fileURLToPath(new URL('./project-wallet-aggregate-browser-qa.cjs',import.meta.url))]);
 });
+
+
+test('whole-project staging uses real local git, preserves dirty working tree and index, and produces exact rollback tree',async()=>{
+ const {stageWholeProject}=await import('./project-whole-release-stage.mjs');
+ const {mkdtempSync,mkdirSync,writeFileSync,readFileSync,rmSync}=await import('node:fs');const {tmpdir}=await import('node:os');const {join,dirname}=await import('node:path');const {execFileSync}=await import('node:child_process');
+ const repo=mkdtempSync(join(tmpdir(),'sho-real-git-stage-')),id='MC-003';
+ const run=(...args)=>execFileSync('git',['-C',repo,...args],{encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();
+ const paths=['sh9/wallet/index.html','sh9/wallet/smart-valet-sho-theme-v2.css'];
+ try{
+  run('init','-b','main');run('config','user.name','Local test');run('config','user.email','fixture@example.invalid');
+  for(const p of paths){mkdirSync(dirname(join(repo,p)),{recursive:true});writeFileSync(join(repo,p),p.endsWith('.html')?'<main>original</main>':'a{}')}
+  run('add','.');run('commit','-m','base');const baseCommit=run('rev-parse','HEAD'),tree=run('rev-parse','HEAD^{tree}');
+  const row=rowFor(id,{...scopeFor(id),baseCommit}),p=paths[1],old='a{}',content='a{color:red}',asset=row.scope.heroImage.targetPath;
+  const png=Buffer.alloc(64);Buffer.from('89504e470d0a1a0a','hex').copy(png);png.write('IHDR',12);png.writeUInt32BE(1920,16);png.writeUInt32BE(1080,20);
+  const plan={requestId:id,registryDigest:row.scope_sha256,sourceBaseCommit:baseCommit,targetBaseCommit:baseCommit,executionDigest:sha256('fixture'),editablePaths:paths,fileHashes:{[p]:sha256(old),[paths[0]]:sha256('<main>original</main>')},assetTargets:[{path:asset,dimensions:'1920x1080',generateNew:true}]};
+  const files=[{path:p,originalSha256:sha256(old),sha256:sha256(content),content},{path:asset,originalSha256:null,sha256:sha256(png),content:png}];
+  writeFileSync(join(repo,p),'local uncommitted changes');run('add',p);writeFileSync(join(repo,p),'local unstaged changes');
+  const index=readFileSync(join(repo,'.git/index')),status=run('status','--porcelain');const first=stageWholeProject({repo,row,plan,files});
+  assert.equal(first.localOnly,true);assert.equal(first.releaseAuthorized,false);assert.equal(first.productionWrites,false);
+  assert.equal(run('rev-parse','HEAD'),baseCommit);assert.equal(run('rev-parse',first.rollbackCommit+'^{tree}'),tree);
+  assert.equal(run('rev-list','--parents','-n','1',first.rollbackCommit),first.rollbackCommit+' '+first.receipt.head);
+  assert.equal(run('show',first.receipt.head+':'+p),content);assert.deepEqual(readFileSync(join(repo,'.git/index')),index);assert.equal(run('status','--porcelain'),status);assert.equal(readFileSync(join(repo,p),'utf8'),'local unstaged changes');
+  assert.deepEqual(stageWholeProject({repo,row,plan,files}),first);
+  assert.throws(()=>stageWholeProject({repo,row,plan,files:[{...files[0],path:'sh9/shared/forbidden.css'},files[1]]}),/STAGE_PATH_OUTSIDE_SCOPE/);
+  assert.throws(()=>stageWholeProject({repo,row,plan,files:[{...files[0],originalSha256:'0'.repeat(64)},files[1]]}),/STAGE_ORIGINAL_BYTES_CHANGED/);
+  assert.throws(()=>stageWholeProject({repo,row,plan,files:[files[0],{...files[1],content:Buffer.alloc(64)}]}),/STAGE_ASSET_DIMENSIONS_INVALID/);
+  assert.equal(run('rev-parse','HEAD'),baseCommit);
+ }finally{rmSync(repo,{recursive:true,force:true})}
+});
