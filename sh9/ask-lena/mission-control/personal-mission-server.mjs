@@ -137,7 +137,7 @@ export function createPersonalServer({worker,tickets,html,ui,i18n,host='127.0.0.
    if(path==='/api/projects'){
     if(method!=='GET')return send(405,{error:'METHOD_NOT_ALLOWED'});
     if(!projectStatus)return send(503,{error:'PROJECT_STATUS_UNAVAILABLE'});
-    const snapshot=projectStatus.list();return send(200,projectControl?{...snapshot,autonomy:projectControl.list(),...(typeof projectControl.observer==='function'?{observer:projectControl.observer()}: {})}:snapshot);
+    const snapshot=projectStatus.list();return send(200,projectControl?{...snapshot,autonomy:projectControl.list(),...(typeof projectControl.observer==='function'?{observer:projectControl.observer()}: {}),...(typeof projectControl.integration==='function'?{integration:projectControl.integration()}: {})}:snapshot);
    }
    const projectCommand=/^\/api\/projects\/(MC-00[23])\/command$/.exec(path??'');
    if(projectCommand){
@@ -170,8 +170,8 @@ async function main(){
  const tickets=ticketStore(join(runtime,'tickets'));
  const worker=createDynamicMissions({directory:join(homedir(),'.local/state/sho-mc-dynamic-v1'),generate:generateSource,check:checkDynamic,precheck:fullPreflight});
  const projectStatus=createProjectControlStatus();
- const {createLiveProjectControl}=await import('./project-live-control.mjs');
- const projectControl=createLiveProjectControl();
+ const {createProductionProjectControl}=await import('./project-live-control.mjs');
+ const projectControl=await createProductionProjectControl();
  const assets={worker,tickets,projectStatus,projectControl,html:privateHtml(readAsset('./index.html')),ui:readAsset('./personal-runtime-ui.mjs'),i18n:readAsset('./i18n.mjs')};
  const server=createPersonalServer(assets);
  server.requestTimeout=20000;server.headersTimeout=10000;
