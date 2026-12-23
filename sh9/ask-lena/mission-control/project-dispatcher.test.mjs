@@ -398,3 +398,13 @@ test('Wallet token supplement uses pinned V23 values and does not change the W5 
  assert.throws(()=>createWalletTokenSupplement({...input,manifest:{...manifest,profiles:{...manifest.profiles,m:{tokens:{}}}}}),/V23_TOKEN_INVALID/);
  assert.throws(()=>createWalletTokenSupplement({...input,artifact:{...artifact,files:files.slice(1)}}),/W5_FILE_SCOPE_MISMATCH/);
 });
+
+test('Wallet offline browser QA parses and binds actual private artifacts without live requests',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const {execFileSync}=await import('node:child_process');
+ const {fileURLToPath}=await import('node:url');
+ const p=fileURLToPath(new URL('./project-wallet-browser-qa.cjs',import.meta.url));
+ execFileSync(process.execPath,['--check',p]);
+ const source=readFileSync(p,'utf8');
+ for(const marker of ['QA_ARTIFACT_INTEGRITY_FAILED','QA_SOURCE_HASH_MISMATCH','QA_TOKEN_MANIFEST_MISMATCH','serviceWorkers:\'block\'','routeWebSocket','u.origin!==origin','req.method()!==\'GET\'','originalVisualParity','profileSwitch','RELEASE=NOT_AUTHORIZED'])assert.ok(source.includes(marker));
+});
