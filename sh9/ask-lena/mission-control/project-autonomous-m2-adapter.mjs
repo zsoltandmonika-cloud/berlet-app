@@ -43,7 +43,7 @@ export function createAutonomousM2Adapter({directory,readVerifiedPlan,readRegist
   }
   const candidateSha256=sha256(JSON.stringify({requestId:id,baseCommit:v.baseCommit,executionDigest:v.executionDigest,manifests}));
   const binding={requestId:id,phase,registryDigest:v.registryDigest,executionDigest:v.executionDigest,baseCommit:v.baseCommit,candidateSha256,releaseAuthorized:false,productionWrites:false};
-  const qa=await readIndependentQa(binding);
+  const qa=await readIndependentQa(binding,{plan:p,files,manifests});
   if(!qa)return {...binding,status:'PENDING_QA'};
   guard(Object.keys(binding).every(k=>qa[k]===binding[k])&&qa.independent===true&&/^[a-f0-9]{64}$/.test(qa.evidenceSha256??''),'M2_INDEPENDENT_QA_BINDING_INVALID');
   if(qa.status!=='PASS')return {...binding,status:'UNVERIFIED',reason:'INDEPENDENT_QA_FAILED'};
