@@ -140,7 +140,11 @@ async function main(){
    quiet.checks.originalPageRollbackParity=!!quiet.rollbackActual&&JSON.stringify(quiet.rollbackActual)===JSON.stringify(base.actual);
    if(repairRequested){
     const previousQuiet=await run(w,h,p,'quietLuxury',true,true);
+    const priorReplica=await run(w,h,p,'quietLuxury',true,true);
+    const stable=parity(previousQuiet.initial,priorReplica.initial)&&JSON.stringify(previousQuiet.actual)===JSON.stringify(priorReplica.actual)&&priorReplica.pageErrors===0;
+    quiet.checks.priorQuietRepeatability=stable;
     quiet.checks.quietLuxuryPreserved=parity(quiet.initial,previousQuiet.initial)&&JSON.stringify(quiet.actual)===JSON.stringify(previousQuiet.actual)&&previousQuiet.pageErrors===0;
+    if(!quiet.checks.quietLuxuryPreserved||!stable)console.log('QUIET_PARITY_DIAGNOSTIC='+JSON.stringify({width:w,height:h,profile:p,priorStable:stable,probeEqual:parity(quiet.initial,previousQuiet.initial),prior:stable?null:differences(previousQuiet.actual,priorReplica.actual),candidate:differences(previousQuiet.actual,quiet.actual)}));
    }
    const baselineStable=JSON.stringify(base.actual)===JSON.stringify(replica.actual);
    console.log('WALLET_PARITY_DIAGNOSTIC='+JSON.stringify({width:w,height:h,profile:p,baselineStable,baseline:baselineStable?null:differences(base.actual,replica.actual),original:differences(base.actual,original.actual),rollback:differences(base.actual,quiet.rollbackActual)}));
