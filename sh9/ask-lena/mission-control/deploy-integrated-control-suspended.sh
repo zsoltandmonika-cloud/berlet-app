@@ -14,6 +14,8 @@ readonly qa_timer='sho-mc-candidate-observation-v1.timer'
 readonly socket='/run/sho-mc-dynamic-v1/mobile.sock'
 readonly old_server='ad39332e12115b7e62bccdd7221280a0128fe93e'
 readonly new_server='1582fcf879a25d0385abbafeaac91b3f9e65a15c'
+readonly old_status='eadc1c82e83265028e374af83ae31868d4f8349a'
+readonly new_status='2de07bddad5c41d4a33e68caaca5c8431aceeb05'
 test "$(id -un)" = ubuntu && test "$HOME" = /home/ubuntu || fail OWNER_REQUIRED
 repo="$(git rev-parse --show-toplevel)" || fail REPOSITORY_REQUIRED
 sudo systemctl is-active --quiet "$service" && sudo systemctl is-active --quiet "$timer" && sudo systemctl is-active --quiet "$qa_timer" || fail EXISTING_SERVICES_NOT_ACTIVE
@@ -38,6 +40,7 @@ check_private || fail PRIVATE_TAILNET_GATE_FAILED
 idle || fail ACTIVE_OR_UNCERTAIN_MISSION
 tmp="$(mktemp -d)"
 backup=''
+status_backup=''
 changed=0
 added=()
 cleanup(){
@@ -47,6 +50,7 @@ cleanup(){
   sudo systemctl stop "$service" >/dev/null 2>&1 || rc=1
   if test -n "$backup" && test -f "$backup"; then
    install -m 600 "$backup" "$root/personal-mission-server.mjs" || rc=1
+   if test -n "$status_backup" && test -f "$status_backup"; then install -m 600 "$status_backup" "$root/project-control-status.mjs" || rc=1; fi
    for f in "${added[@]}"; do rm -f -- "$root/$f" || rc=1; done
    sudo systemctl start "$service"
    if sudo systemctl is-active --quiet "$service"; then echo 'INTEGRATED_CONTROL_DEPLOY=ROLLED_BACK'; else echo 'INTEGRATED_CONTROL_DEPLOY=ROLLBACK_FAILED'; rc=1; fi
@@ -81,11 +85,17 @@ NODE
 )
 test "${#files[@]}" -ge 20 || fail INCOMPLETE_RUNTIME_DEPENDENCIES
 test "$(git hash-object "$src/personal-mission-server.mjs")" = "$new_server" || fail SOURCE_SERVER_HASH_MISMATCH
-test -f "$root/project-control-status.mjs" && test ! -L "$root/project-control-status.mjs" && test "$(git hash-object "$root/project-control-status.mjs")" = "$(git hash-object "$src/project-control-status.mjs")" || fail STATUS_MODULE_DRIFT
+test "$(git hash-object "$src/project-control-status.mjs")" = "$new_status" || fail SOURCE_STATUS_HASH_MISMATCH
+test -f "$root/project-control-status.mjs" && test ! -L "$root/project-control-status.mjs" && test "$(git hash-object "$root/project-control-status.mjs")" = "$old_status" || fail STATUS_MODULE_DRIFT
 for f in "${files[@]}"; do
  test -f "$src/$f" && test ! -L "$src/$f" || fail SOURCE_MISSING
  if test -e "$root/$f" || test -L "$root/$f"; then
-  test -f "$root/$f" && test ! -L "$root/$f" && test "$(git hash-object "$root/$f")" = "$(git hash-object "$src/$f")" || fail DEPENDENCY_BASELINE_DRIFT
+  test -f "$root/$f" && test ! -L "$root/$f" || fail DEPENDENCY_FILE_UNSAFE
+  if test "$f" = project-control-status.mjs; then
+   test "$(git hash-object "$root/$f")" = "$old_status" || fail STATUS_MODULE_DRIFT
+  else
+   test "$(git hash-object "$root/$f")" = "$(git hash-object "$src/$f")" || fail "DEPENDENCY_BASELINE_DRIFT:$f:$(git hash-object "$root/$f")"
+  fi
  fi
 done
 (cd "$src" && node --input-type=module <<'NODE'
@@ -103,11 +113,18 @@ install -d -m 700 "$state/sho-mc-backups"
 backup="$(mktemp "$state/sho-mc-backups/personal-mission-server.pre-live-control.XXXXXX.mjs")"
 cp -p "$root/personal-mission-server.mjs" "$backup"
 chmod 600 "$backup"
+status_backup="$(mktemp "$state/sho-mc-backups/project-control-status.pre-integrated.XXXXXX.mjs")"
+cp -p "$root/project-control-status.mjs" "$status_backup"
+chmod 600 "$status_backup"
+test "$(git hash-object "$status_backup")" = "$old_status" || fail STATUS_BACKUP_MISMATCH
 changed=1
 sudo systemctl stop "$service" || fail SERVICE_STOP_FAILED
 idle || fail MISSION_STATE_CHANGED
 for f in "${files[@]}"; do
- if test ! -e "$root/$f"; then added+=("$f"); install -m 600 "$src/$f" "$root/$f"; fi
+ if test "$f" = project-control-status.mjs; then
+  test "$(git hash-object "$root/$f")" = "$old_status" || fail STATUS_CHANGED_BEFORE_INSTALL
+  install -m 600 "$src/$f" "$root/$f"
+ elif test ! -e "$root/$f"; then added+=("$f"); install -m 600 "$src/$f" "$root/$f"; fi
  test "$(git hash-object "$root/$f")" = "$(git -C "$repo" rev-parse "$commit:$rel/$f")" || fail INSTALLED_DEPENDENCY_MISMATCH
 done
 install -m 600 "$src/personal-mission-server.mjs" "$root/personal-mission-server.mjs"
@@ -140,6 +157,7 @@ const {execFileSync}=require('node:child_process');
 })().catch(e=>{console.error(e.message);process.exitCode=1});
 NODE
 test "$(git hash-object "$root/personal-mission-server.mjs")" = "$new_server" || fail SERVER_READBACK_FAILED
+test "$(git hash-object "$root/project-control-status.mjs")" = "$new_status" || fail STATUS_READBACK_FAILED
 sudo systemctl is-active --quiet "$timer" && sudo systemctl is-active --quiet "$qa_timer" || fail OBSERVER_OR_QA_TIMER_NOT_ACTIVE
 changed=0
 echo 'INTEGRATED_CONTROL_DEPLOY=PASS OBSERVER=ACTIVE QA_WORKER=ACTIVE ACTIVATION=DISABLED'
