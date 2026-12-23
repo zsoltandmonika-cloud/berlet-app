@@ -241,3 +241,22 @@ test('owner runtime composes planner and executor, but cannot infer without trus
   assert.equal(calls,1);
  }finally{rmSync(stateRoot,{recursive:true,force:true})}
 });
+
+test('project Codex adapter pins plan provider and MAX, denies unverified effort, and CLI requires owner credit attestation',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const {generateProjectSource}=await import('./project-codex-adapter.mjs');
+ assert.equal(typeof generateProjectSource,'function');
+ const source=readFileSync(new URL('./project-codex-adapter.mjs',import.meta.url),'utf8');
+ const cli=readFileSync(new URL('./project-owner-cli.mjs',import.meta.url),'utf8');
+ assert.ok(source.includes('model_provider="openai_chatgpt_plan"'));
+ assert.ok(source.includes('model_reasoning_effort="max"'));
+ assert.ok(source.includes("m.result?.reasoningEffort!=='max'"));
+ assert.ok(source.includes("m.result?.model!==model"));
+ assert.ok(source.includes("models.find(x=>x.slug==='gpt-6.3-astra')?.slug"));
+ assert.ok(!source.includes('OPENAI_API_KEY'));
+ assert.ok(source.includes("if(preflightOnly)return 'PREFLIGHT_OK'"));
+ assert.ok(source.includes("effort:'max'"));
+ assert.ok(cli.includes("extra[0]==='--app-credits-disabled'"));
+ assert.ok(cli.includes("generateProjectSource('',{preflightOnly:true})"));
+ assert.ok(cli.includes('RELEASE=NOT_AUTHORIZED'));
+});
