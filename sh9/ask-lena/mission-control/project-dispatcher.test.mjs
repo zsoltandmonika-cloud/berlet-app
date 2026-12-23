@@ -179,7 +179,7 @@ test('executor persists M2 candidate evidence, enforces spend gate, and never re
  const directory=mkdtempSync(join(tmpdir(),'sho-project-executor-'));
  const row={...rowFor('MC-003'),revision:0};
  const source=reader(row);
- const readSource=async(ref,p)=>ref===row.scope.references.goldenStandardReferenceCommit?'approved fixture design tokens':source(ref,p);
+ const readSource=async(ref,p)=>p===row.scope.references.goldenStandard?(ref===row.scope.baseCommit?JSON.stringify({reference:{commit:row.scope.references.goldenStandardReferenceCommit,mainPageRevision:23}}):null):ref===row.scope.references.goldenStandardReferenceCommit?'approved fixture design tokens':source(ref,p);
  const plan=await resolveProjectRecipe({row,targetCommit:target,readSource});
  const record={status:'plan-verified',requestId:'MC-003',registryRevision:0,registryDigest:row.scope_sha256,executionStarted:false,productionWrites:false,plan};
  let calls=0,spendAllowed=true;
@@ -220,7 +220,7 @@ test('owner runtime composes planner and executor, but cannot infer without trus
  const stateRoot=mkdtempSync(join(tmpdir(),'sho-owner-runtime-'));
  const row={...rowFor('MC-003'),revision:0};
  const source=reader(row);
- const readSource=async(ref,p)=>ref===row.scope.references.goldenStandardReferenceCommit?'approved fixture design tokens':source(ref,p);
+ const readSource=async(ref,p)=>p===row.scope.references.goldenStandard?(ref===row.scope.baseCommit?JSON.stringify({reference:{commit:row.scope.references.goldenStandardReferenceCommit,mainPageRevision:23}}):null):ref===row.scope.references.goldenStandardReferenceCommit?'approved fixture design tokens':source(ref,p);
  let calls=0;
  const adapters={stateRoot,readRegistry:async()=>row,readTargetCommit:async()=>target,readSource,generateSource:async()=>{
   calls++;return JSON.stringify({version:1,changes:[{path:'sh9/wallet/base.css',operation:'replace',old:'.base{display:block}',new:'.base{display:grid}'}]});
