@@ -19,6 +19,7 @@ export async function buildWalletAggregate({reconciled,scoped,report,state,artif
  const executionDigest=sha256(JSON.stringify({parent:basePlan.executionDigest,prior:reconciled.priorExecutionDigest,w5:sha256(JSON.stringify(scoped)),batches}));
  const plan={...basePlan,batches,executionDigest};
  guard(state.executionDigest===executionDigest&&state.registryDigest===plan.registryDigest&&state.baseCommit===plan.targetBaseCommit&&state.priorBase===reconciled.priorBase&&state.priorExecutionDigest===reconciled.priorExecutionDigest&&state.w5ScopedSha256===sha256(JSON.stringify(scoped))&&state.w5QaReportSha256===sha256(JSON.stringify(report))&&report.failures===0&&report.scopedCandidateSha256===state.w5ScopedSha256,'AGGREGATE_EVIDENCE_BINDING_FAILED');
+ guard(same(state.missingRegressionTests,reconciled.missingRegressionTests),'AGGREGATE_REGRESSION_REFERENCE_DRIFT');
  guard(Array.isArray(state.receipts)&&same(state.receipts.map(r=>r.batchId),batches.map(b=>b.id))&&Array.isArray(artifacts)&&artifacts.length===4,'AGGREGATE_BATCH_INVENTORY_INVALID');
  const files=new Map();
  const original=async p=>{const s=await readSource(plan.targetBaseCommit,p);guard(typeof s==='string'&&sha256(s)===plan.fileHashes[p],'AGGREGATE_SOURCE_DRIFT');return s};
@@ -46,5 +47,5 @@ export async function buildWalletAggregate({reconciled,scoped,report,state,artif
   }
  }
  const list=[...files.values()].sort((a,b)=>a.path.localeCompare(b.path));
- return {version:1,requestId:'MC-003',kind:'M2-aggregate',status:'candidate-ready',baseCommit:plan.targetBaseCommit,executionDigest,registryDigest:plan.registryDigest,w5ScopedSha256:state.w5ScopedSha256,continuationSha256:sha256(JSON.stringify(state)),files:list,manifestSha256:sha256(JSON.stringify(manifest(list))),offlineQa:'NOT_RUN',productionWrites:false,releaseAuthorized:false};
+ return {version:1,requestId:'MC-003',kind:'M2-aggregate',status:'candidate-ready',baseCommit:plan.targetBaseCommit,executionDigest,registryDigest:plan.registryDigest,w5ScopedSha256:state.w5ScopedSha256,continuationSha256:sha256(JSON.stringify(state)),files:list,manifestSha256:sha256(JSON.stringify(manifest(list))),offlineQa:'NOT_RUN',missingRegressionTests:[...state.missingRegressionTests],releaseBlockers:state.missingRegressionTests.length?['MISSING_APPROVED_REGRESSION_TEST']:[],productionWrites:false,releaseAuthorized:false};
 }
