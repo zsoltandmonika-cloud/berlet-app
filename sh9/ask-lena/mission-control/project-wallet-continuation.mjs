@@ -151,15 +151,23 @@ export function createWalletContinuation({stateRoot,readRegistry,readTargetCommi
    throw Error('W3_DIAGNOSTIC_HOLD');
   }finally{if(fd!==undefined){closeSync(fd);unlinkSync(lock);sync(d)}}
  }
- async function run({retryW1InputChanged=false,resumeCheckpoint=false,retryW3=false,log=()=>{}}={}){
+ async function run({retryW1InputChanged=false,resumeCheckpoint=false,retryW3=false,recoverW4=false,verifyInterruptedLock=async()=>false,log=()=>{}}={}){
   guard(await assertZeroCost()===true,'ZERO_COST_NOT_VERIFIED');
-  let fd;try{fd=openSync(lock,'wx',0o600)}catch(e){if(e.code==='EEXIST')throw Error('EXECUTION_LOCKED_REVIEW_REQUIRED');throw e}
+  let fd,claimFd,owned=false;const claim=join(d,id+'.W4-recovery.lock');
   try{
+   if(recoverW4){
+    claimFd=openSync(claim,'wx',0o600);
+    const st=lstatSync(lock);
+    guard(st.isFile()&&!st.isSymbolicLink()&&st.uid===process.getuid()&&(st.mode&0o077)===0&&st.size===0,'W4_INTERRUPTED_LOCK_INVALID');
+    guard(await verifyInterruptedLock(lock)===true,'W4_INTERRUPTED_LOCK_NOT_VERIFIED');
+   }else{try{fd=openSync(lock,'wx',0o600);owned=true}catch(e){if(e.code==='EEXIST')throw Error('EXECUTION_LOCKED_REVIEW_REQUIRED');throw e}}
    const previous=read(statePath),archive=path('W1-W4-input-changed-attempt-1');
-   guard([retryW1InputChanged,resumeCheckpoint,retryW3].filter(Boolean).length<=1,'INVALID_CONTINUATION_COMMAND');
+   guard([retryW1InputChanged,resumeCheckpoint,retryW3,recoverW4].filter(Boolean).length<=1,'INVALID_CONTINUATION_COMMAND');
    const w3Archive=path('W3-uncertain-attempt-2'),w3Retry=retryW3===true&&previous?.status==='blocked'&&previous.reason==='CONTINUATION_UNCERTAIN'&&previous.attempt===2&&previous.operation?.batchId==='W3'&&previous.receipts?.length===2&&!existsSync(w3Archive);
    if(retryW3&&!w3Retry)throw Error('CONTINUATION_W3_RETRY_NOT_AUTHORIZED');
-   const resume=w3Retry||(resumeCheckpoint===true&&previous?.status==='checkpoint-ready'&&previous.attempt===2&&previous.operation===null&&previous.receipts?.length===2);
+   const w4Archive=path('W4-interrupted-attempt-3'),w4Recovery=recoverW4===true&&previous?.status==='running'&&previous.reason===null&&previous.attempt===3&&previous.operation?.batchId==='W4'&&previous.receipts?.length===3&&!existsSync(w4Archive);
+   if(recoverW4&&!w4Recovery)throw Error('CONTINUATION_W4_RECOVERY_NOT_AUTHORIZED');
+   const resume=w4Recovery||w3Retry||(resumeCheckpoint===true&&previous?.status==='checkpoint-ready'&&previous.attempt===2&&previous.operation===null&&previous.receipts?.length===2);
    if(resumeCheckpoint&&!resume)throw Error('CONTINUATION_CHECKPOINT_NOT_READY');
    const retry=retryW1InputChanged===true&&previous?.requestId===id&&previous.status==='blocked'&&previous.reason==='CONTINUATION_INPUT_CHANGED'&&previous.milestone==='M2'&&previous.operation?.batchId==='W1'&&previous.receipts?.length===0&&previous.productionWrites===false&&previous.releaseAuthorized===false&&!existsSync(archive);
    if(retryW1InputChanged&&!retry)throw Error('CONTINUATION_W1_RETRY_NOT_AUTHORIZED');
@@ -173,12 +181,22 @@ export function createWalletContinuation({stateRoot,readRegistry,readTargetCommi
     docs.push({path:p,commit:ref,source});
    }
    const referenceText=JSON.stringify(docs);guard(Buffer.byteLength(referenceText)<=180000,'GOLDEN_STANDARD_CONTEXT_LIMIT');
-   const pending=resume?batches.slice(2):batches;
+   const pending=w4Recovery?batches.slice(3):resume?batches.slice(2):batches;
    for(const b of pending)guard(!existsSync(path(b.id+'-continuation-M2')),'CONTINUATION_ARTIFACT_EXISTS');
    if(resume){
-    const receipts=verifyW1W2Checkpoint(previous,x,plan),saved=read(path('W1-W4-main-changed-checkpoint'));
+    if(w4Recovery)verifyBinding(previous,x,plan);
+    const receipts=w4Recovery?batches.slice(0,3).map(b=>verifySavedBatch(plan,b)):verifyW1W2Checkpoint(previous,x,plan),saved=read(path('W1-W4-main-changed-checkpoint'));
     guard(same(previous.receipts,receipts)&&saved?.status==='blocked'&&saved.reason==='CONTINUATION_MAIN_CHANGED'&&saved.operation?.batchId==='W2'&&saved.operation.scopeDigest===receipts[1].scopeDigest&&same(saved.receipts,[receipts[0]])&&previous.checkpointArchiveSha256===sha256(JSON.stringify(saved)),'CONTINUATION_CHECKPOINT_ARCHIVE_INVALID');
     verifyBinding(saved,x,plan);await x.fresh();
+    if(w4Recovery){
+     const prior=read(w3Archive);
+     guard(prior?.status==='blocked'&&prior.reason==='CONTINUATION_UNCERTAIN'&&prior.attempt===2&&prior.operation?.batchId==='W3'&&same(prior.receipts,receipts.slice(0,2))&&prior.checkpointArchiveSha256===previous.checkpointArchiveSha256,'W4_RECOVERY_HISTORY_INVALID');
+     verifyBinding(prior,x,plan);
+     guard(previous.operation.scopeDigest===createBatchScope(plan,batches[3],'M2').approvedDigest,'W4_RECOVERY_SCOPE_INVALID');
+     guard(await assertZeroCost()===true&&await verifyInterruptedLock(lock)===true,'W4_INTERRUPTED_LOCK_NOT_VERIFIED');
+     fd=openSync(lock,'r');put(d,w4Archive,previous);owned=true;
+     log({batch:'W4',stage:'INTERRUPTED_CHECKPOINT',result:'RECOVERED'});
+    }
     if(w3Retry){
      guard(previous.operation.scopeDigest===createBatchScope(plan,batches[2],'M2').approvedDigest,'W3_DIAGNOSTIC_SCOPE_INVALID');
      guard(await assertZeroCost()===true,'ZERO_COST_NOT_VERIFIED');
@@ -191,7 +209,7 @@ export function createWalletContinuation({stateRoot,readRegistry,readTargetCommi
     await x.fresh();guard(await assertZeroCost()===true,'ZERO_COST_NOT_VERIFIED');
     put(d,archive,previous);
    }
-   const state=resume?{...previous,attempt:w3Retry?3:previous.attempt,status:'running',reason:null,operation:null,updatedAt:now()}:{version:1,attempt:retry?2:1,requestId:id,status:'running',milestone:'M2',registryDigest:plan.registryDigest,priorBase:x.reconciled.priorBase,baseCommit:plan.targetBaseCommit,priorExecutionDigest:x.reconciled.priorExecutionDigest,executionDigest:plan.executionDigest,w5ScopedSha256:sha256(JSON.stringify(x.scoped)),w5QaReportSha256:sha256(JSON.stringify(x.report)),missingRegressionTests:x.reconciled.missingRegressionTests,receipts:[],operation:null,updatedAt:now(),productionWrites:false,releaseAuthorized:false};
+   const state=resume?{...previous,attempt:w4Recovery?4:w3Retry?3:previous.attempt,status:'running',reason:null,operation:null,updatedAt:now()}:{version:1,attempt:retry?2:1,requestId:id,status:'running',milestone:'M2',registryDigest:plan.registryDigest,priorBase:x.reconciled.priorBase,baseCommit:plan.targetBaseCommit,priorExecutionDigest:x.reconciled.priorExecutionDigest,executionDigest:plan.executionDigest,w5ScopedSha256:sha256(JSON.stringify(x.scoped)),w5QaReportSha256:sha256(JSON.stringify(x.report)),missingRegressionTests:x.reconciled.missingRegressionTests,receipts:[],operation:null,updatedAt:now(),productionWrites:false,releaseAuthorized:false};
    put(d,statePath,state);
    let stage='BEFORE_BATCH';
    try{
@@ -216,7 +234,12 @@ export function createWalletContinuation({stateRoot,readRegistry,readTargetCommi
     }
     state.status='candidate-ready';state.updatedAt=now();put(d,statePath,state);return state;
    }catch(e){const safe=v=>typeof v==='string'&&/^[A-Za-z0-9_]{1,80}$/.test(v)?v:null;state.status='blocked';state.reason=/^[A-Z_]{1,100}$/.test(e?.message??'')?e.message:'CONTINUATION_UNCERTAIN';state.failure={stage,errorType:safe(e?.name),errorCode:safe(e?.code),causeCode:safe(e?.cause?.code)};state.updatedAt=now();put(d,statePath,state);log({batch:state.operation?.batchId??null,...state.failure,result:'HOLD',reason:state.reason});throw e}
-  }finally{closeSync(fd);unlinkSync(lock);sync(d)}
+  }finally{
+   if(fd!==undefined)closeSync(fd);
+   if(owned)unlinkSync(lock);
+   if(claimFd!==undefined){closeSync(claimFd);unlinkSync(claim)}
+   sync(d);
+  }
  }
  async function assemble(){
   let fd;try{fd=openSync(lock,'wx',0o600)}catch(e){if(e.code==='EEXIST')throw Error('EXECUTION_LOCKED_REVIEW_REQUIRED');throw e}
