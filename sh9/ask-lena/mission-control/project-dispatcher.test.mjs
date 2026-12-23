@@ -170,3 +170,44 @@ test('Oracle machine reader signs only approved project IDs without Vault or ser
  assert.equal(await source.readSource(target,'sh9/wallet/index.html'),'body');
  await assert.rejects(source.readSource(target,'sh9/../credentials'),/PROJECT_SOURCE_PATH_INVALID/);
 });
+
+test('executor persists M2 candidate evidence, enforces spend gate, and never replays',async()=>{
+ const {mkdtempSync,rmSync,statSync}=await import('node:fs');
+ const {tmpdir}=await import('node:os');
+ const {join}=await import('node:path');
+ const {createProjectExecutor}=await import('./project-executor.mjs');
+ const directory=mkdtempSync(join(tmpdir(),'sho-project-executor-'));
+ const row={...rowFor('MC-003'),revision:0};
+ const source=reader(row);
+ const readSource=async(ref,p)=>ref===row.scope.references.goldenStandardReferenceCommit?'approved fixture design tokens':source(ref,p);
+ const plan=await resolveProjectRecipe({row,targetCommit:target,readSource});
+ const record={status:'plan-verified',requestId:'MC-003',registryRevision:0,registryDigest:row.scope_sha256,executionStarted:false,productionWrites:false,plan};
+ let calls=0,spendAllowed=true;
+ const adapters={directory,preparePlan:async()=>record,readRegistry:async()=>row,readTargetCommit:async()=>target,readSource,assertZeroCost:async()=>spendAllowed,generate:async prompt=>{
+  calls++;assert.ok(prompt.includes('approved fixture design tokens'));
+  const path=plan.batches[0].paths.find(p=>p.endsWith('/base.css'));
+  return JSON.stringify({version:1,changes:[{path,operation:'replace',old:'.base{display:block}',new:'.base{display:grid}'}]});
+ }};
+ try{
+  const executor=createProjectExecutor(adapters);
+  const state=await executor.run('MC-003');
+  assert.equal(state.status,'candidate-ready');
+  assert.equal(state.productionWrites,false);
+  assert.equal(state.releaseAuthorized,false);
+  assert.equal(state.receipts[0].qa,'NOT_RUN');
+  assert.equal(calls,1);
+  assert.equal(statSync(join(directory,'MC-003.json')).mode&0o777,0o600);
+  assert.deepEqual(await createProjectExecutor(adapters).run('MC-003'),state);
+  assert.equal(calls,1);
+  const blockedDir=mkdtempSync(join(tmpdir(),'sho-project-blocked-'));
+  try{
+   spendAllowed=false;
+   const blocked=createProjectExecutor({...adapters,directory:blockedDir});
+   await assert.rejects(blocked.run('MC-003'),/ZERO_COST_NOT_VERIFIED/);
+   assert.equal(blocked.get('MC-003').status,'blocked');
+   spendAllowed=true;
+   await assert.rejects(blocked.run('MC-003'),/EXECUTION_RECONCILIATION_REQUIRED/);
+   assert.equal(calls,1);
+  }finally{rmSync(blockedDir,{recursive:true,force:true})}
+ }finally{rmSync(directory,{recursive:true,force:true})}
+});
