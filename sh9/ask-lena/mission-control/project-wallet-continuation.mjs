@@ -1,0 +1,90 @@
+// MC-003 continuation: preserve the old plan and W5 evidence. Generate only W1-W4.
+// Candidate-only, owner-local; no staging, deployment, registry writes or auto-replay.
+import {mkdirSync,lstatSync,readFileSync,openSync,writeFileSync,closeSync,fsyncSync,renameSync,unlinkSync,existsSync,readdirSync} from 'node:fs';
+import {join} from 'node:path';
+import {randomUUID} from 'node:crypto';
+import {verifyProjectRegistryRow,resolveProjectRecipe,createBatchScope,sha256} from './project-dispatcher.mjs';
+import {planWalletChunks} from './project-wallet-chunk-plan.mjs';
+import {verifyW5BrowserEvidence} from './project-control-status.mjs';
+import {generateProjectCandidate} from './project-workspace.mjs';
+const id='MC-003',guard=(ok,code)=>{if(!ok)throw Error(code)},same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+function safeDir(d){mkdirSync(d,{recursive:true,mode:0o700});const s=lstatSync(d);guard(s.isDirectory()&&!s.isSymbolicLink()&&s.uid===process.getuid()&&(s.mode&0o077)===0,'PRIVATE_DIRECTORY_REQUIRED')}
+function read(p,key='sha256'){
+ if(!existsSync(p))return null;
+ const s=lstatSync(p);guard(s.isFile()&&!s.isSymbolicLink()&&s.uid===process.getuid()&&(s.mode&0o077)===0&&s.size<4000000,'UNSAFE_CONTINUATION_EVIDENCE');
+ const x=JSON.parse(readFileSync(p,'utf8'));guard(typeof x.payload==='string'&&sha256(x.payload)===x[key],'CONTINUATION_EVIDENCE_CORRUPT');return JSON.parse(x.payload)
+}
+function sync(d){const f=openSync(d,'r');try{fsyncSync(f)}finally{closeSync(f)}}
+function put(d,p,x){const payload=JSON.stringify(x),tmp=join(d,randomUUID()+'.tmp');try{const f=openSync(tmp,'wx',0o600);try{writeFileSync(f,JSON.stringify({payload,sha256:sha256(payload)}));fsyncSync(f)}finally{closeSync(f)}renameSync(tmp,p);sync(d)}finally{if(existsSync(tmp))unlinkSync(tmp)}}
+export async function reconcileWalletPlan({record,row,targetCommit,readSource}){
+ const old=record?.plan,v=verifyProjectRegistryRow(row);
+ guard(record?.requestId===id&&record.status==='plan-verified'&&record.executionStarted===false&&record.productionWrites===false&&old?.requestId===id&&v.registryDigest===record.registryDigest&&row.revision===record.registryRevision&&record.targetCommit===old.targetBaseCommit&&old.registryDigest===record.registryDigest&&old.sourceBaseCommit===v.sourceBaseCommit,'WALLET_PRIOR_PLAN_NOT_VERIFIED');
+ const fresh=await resolveProjectRecipe({row,targetCommit,readSource});
+ for(const key of ['editablePaths','readOnlyPaths','routes','fileHashes','assetTargets','milestones','routeGroups'])guard(same(old[key],fresh[key]),'WALLET_RECONCILIATION_SCOPE_DRIFT');
+ // Read-only design/style references must also be identical. No change is silently accepted.
+ for(const p of old.readOnlyPaths){
+  const [a,b]=await Promise.all([readSource(old.targetBaseCommit,p),readSource(targetCommit,p)]);
+  guard(typeof a==='string'&&typeof b==='string'&&sha256(a)===sha256(b),'WALLET_READONLY_DEPENDENCY_DRIFT');
+ }
+ const next={...record,targetCommit,plan:fresh};
+ const chunks=await planWalletChunks({record:next,readSource});
+ return {priorBase:old.targetBaseCommit,priorExecutionDigest:old.executionDigest,targetCommit,record:next,plan:fresh,chunks:chunks.chunks};
+}
+export function createWalletContinuation({stateRoot,readRegistry,readTargetCommit,readSource,generate,assertZeroCost,now=Date.now}){
+ guard([readRegistry,readTargetCommit,readSource,generate,assertZeroCost,now].every(f=>typeof f==='function'),'TRUSTED_CONTINUATION_ADAPTERS_REQUIRED');
+ const d=join(stateRoot,'sho-mc-project-execution'),plans=join(stateRoot,'sho-mc-project-plans');safeDir(d);safeDir(plans);
+ const statePath=join(d,id+'-W1-W4-continuation.json'),lock=join(d,id+'.lock'),path=n=>join(d,id+'-'+n+'.json');
+ async function inputs(){
+  const record=read(join(plans,id+'.json'),'digest'),pilot=read(path('W5-pilot')),w5=read(path('W5-M2')),supp=read(path('W5-token-supplement')),scoped=read(path('W5-theme-scoped'));
+  const names=readdirSync(d).filter(n=>/^MC-003-W5-theme-scoped-browser-qa-\d{13}\.json$/.test(n)).sort().reverse();
+  const report=names.length?read(join(d,names[0])):null;
+  guard(verifyW5BrowserEvidence({plan:record?.plan,pilot,w5,supp,scoped,report}),'W5_BROWSER_QA_EVIDENCE_REQUIRED');
+  const row=await readRegistry(id),targetCommit=await readTargetCommit();
+  const reconciled=await reconcileWalletPlan({record,row,targetCommit,readSource});
+  guard(await readTargetCommit()===targetCommit,'CONTINUATION_BASE_CHANGED');
+  const fresh=async()=>{const r=await readRegistry(id),v=verifyProjectRegistryRow(r);guard(r.revision===record.registryRevision&&v.registryDigest===record.registryDigest&&await readTargetCommit()===targetCommit,'CONTINUATION_INPUT_CHANGED')};
+  await fresh();
+  return {record,row,reconciled,scoped,report,fresh};
+ }
+ async function preview(){const x=await inputs();return {requestId:id,priorBase:x.reconciled.priorBase,targetCommit:x.reconciled.targetCommit,priorExecutionDigest:x.reconciled.priorExecutionDigest,executionDigest:x.reconciled.plan.executionDigest,remaining:x.reconciled.chunks.filter(c=>c.id!=='W5').map(({id,sourceBytes})=>({id,sourceBytes})),w5Qa:'PASS',productionWrites:false,releaseAuthorized:false}}
+ async function run(){
+  guard(await assertZeroCost()===true,'ZERO_COST_NOT_VERIFIED');
+  let fd;try{fd=openSync(lock,'wx',0o600)}catch(e){if(e.code==='EEXIST')throw Error('EXECUTION_LOCKED_REVIEW_REQUIRED');throw e}
+  try{
+   const previous=read(statePath);
+   if(previous){guard(previous.status==='candidate-ready'&&previous.productionWrites===false&&previous.releaseAuthorized===false,'CONTINUATION_RECONCILIATION_REQUIRED');return previous}
+   const x=await inputs(),{plan:basePlan,chunks}=x.reconciled;
+   const batches=chunks.filter(c=>c.id!=='W5').map(({id,paths})=>({id,paths}));
+   guard(same(batches.map(b=>b.id),['W1','W2','W3','W4']),'CONTINUATION_CHUNK_INVENTORY_INVALID');
+   const plan={...basePlan,batches,executionDigest:sha256(JSON.stringify({parent:basePlan.executionDigest,prior:x.reconciled.priorExecutionDigest,w5:sha256(JSON.stringify(x.scoped)),batches}))};
+   const v=verifyProjectRegistryRow(x.row),refs=v.scope.references,docs=[];
+   for(const p of [refs.goldenStandard,refs.screenGroup,refs.unifiedDock]){
+    const ref=p===refs.goldenStandard?v.sourceBaseCommit:refs.goldenStandardReferenceCommit,source=await readSource(ref,p);
+    guard(typeof source==='string'&&source.trim(),'GOLDEN_STANDARD_REFERENCE_MISSING');
+    if(p===refs.goldenStandard){const m=JSON.parse(source);guard(m.reference?.commit===refs.goldenStandardReferenceCommit&&m.reference?.mainPageRevision===23,'GOLDEN_STANDARD_MANIFEST_MISMATCH')}
+    docs.push({path:p,commit:ref,source});
+   }
+   const referenceText=JSON.stringify(docs);guard(Buffer.byteLength(referenceText)<=180000,'GOLDEN_STANDARD_CONTEXT_LIMIT');
+   for(const b of batches)guard(!existsSync(path(b.id+'-continuation-M2')),'CONTINUATION_ARTIFACT_EXISTS');
+   const state={version:1,requestId:id,status:'running',milestone:'M2',registryDigest:plan.registryDigest,priorBase:x.reconciled.priorBase,baseCommit:plan.targetBaseCommit,priorExecutionDigest:x.reconciled.priorExecutionDigest,executionDigest:plan.executionDigest,w5ScopedSha256:sha256(JSON.stringify(x.scoped)),w5QaReportSha256:sha256(JSON.stringify(x.report)),receipts:[],operation:null,updatedAt:now(),productionWrites:false,releaseAuthorized:false};
+   put(d,statePath,state);
+   try{
+    for(const batch of batches){
+     await x.fresh();guard(await assertZeroCost()===true,'ZERO_COST_NOT_VERIFIED');
+     const {scope,approvedDigest}=createBatchScope(plan,batch,'M2');
+     state.operation={batchId:batch.id,scopeDigest:approvedDigest,startedAt:now()};state.updatedAt=now();put(d,statePath,state);
+     const candidate=await generateProjectCandidate({scope,approvedDigest,readOriginal:async(ref,p)=>{const s=await readSource(ref,p);guard(typeof s==='string'&&sha256(s)===plan.fileHashes[p],'CONTINUATION_SOURCE_DRIFT');return s},generate:async prompt=>{
+      await x.fresh();guard(await assertZeroCost()===true,'ZERO_COST_NOT_VERIFIED');
+      return generate(prompt+'\nPinned design references: '+referenceText+'\nPreserve the Original theme exactly. Quiet Luxury changes must be theme-gated. Do not edit JS, inline script, event handlers, navigation targets or live data flows. W5 is already verified; the separate V23 token supplement will be integrated with W2 by a deterministic later stage.');
+     }});
+     await x.fresh();guard(!existsSync(path(batch.id+'-continuation-M2')),'CONTINUATION_ARTIFACT_EXISTS');
+     put(d,path(batch.id+'-continuation-M2'),candidate);
+     state.receipts.push({batchId:batch.id,scopeDigest:approvedDigest,manifestSha256:candidate.manifestSha256,files:candidate.files.map(f=>({path:f.path,sha256:f.sha256})),qa:'NOT_RUN'});
+     state.operation=null;state.updatedAt=now();put(d,statePath,state);
+    }
+    state.status='candidate-ready';state.updatedAt=now();put(d,statePath,state);return state;
+   }catch(e){state.status='blocked';state.reason=/^[A-Z_]{1,100}$/.test(e?.message??'')?e.message:'CONTINUATION_UNCERTAIN';state.updatedAt=now();put(d,statePath,state);throw e}
+  }finally{closeSync(fd);unlinkSync(lock);sync(d)}
+ }
+ return {preview,run,get:()=>read(statePath)}
+}
