@@ -579,7 +579,7 @@ test('Wallet continuation reconciles a new main without overwriting W5 or replay
  const prior=readFileSync(join(pd,'MC-003.json'),'utf8'),priorW5=readFileSync(join(ed,'MC-003-W5-theme-scoped.json'),'utf8');
  let calls=0,allow=false,head=next,permitLater=false;const advanced='e'.repeat(40),later='d'.repeat(40);
  const run=createWalletContinuation({stateRoot:root,readRegistry:async()=>row,readTargetCommit:async()=>head,verifyMainCompatibility:async(base,end)=>end===advanced||(end===later&&permitLater),readMainComparison:async(base,end)=>({status:'ahead',behind_by:0,base_commit:{sha:base},merge_base_commit:{sha:base},ahead_by:1,total_commits:1,commits:[{sha:end}],files:[{status:'modified',filename:'sh9/smart-travel/lena-native/bkk/data/bkk-family-46-v1.json'}]}),readSource,assertZeroCost:async()=>allow,generate:async prompt=>{
-  const path='sh9/wallet/'+[names[0],names[1],names[3],names[5]][calls++];
+  const path='sh9/wallet/'+[names[0],names[1],names[3],names[5],names[5]][calls++];
   assert.ok(prompt.includes(path));const changes=[{path,operation:'replace',old:css,new:'.fixture{display:grid}'}];
   if(calls===1)head=advanced;
   if(calls===2){changes.push({path:theme,operation:'replace',old:css,new:'.fixture{display:flex}'});head=later;}
