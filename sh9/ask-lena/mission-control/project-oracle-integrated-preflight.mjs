@@ -47,6 +47,14 @@ async function main(){
   walletHistory:async()=>{const p=await runtime.check('MC-003');return {ready:p.offlineEvidence.m2==='PASS'&&p.offlineEvidence.m3==='PASS',reason:p.offlineEvidence.m2==='PASS'&&p.offlineEvidence.m3==='PASS'?null:'WALLET_HISTORICAL_QA_REQUIRED'}},
   travelHero:async()=>{if(!configured)return {ready:false,reason:'SOURCE_CONFIGURATION_REQUIRED'};await configured.execution.readHero('MC-002',(await runtime.readVerifiedPlan('MC-002')).plan);return pass()},
   evidenceDirectories:()=>{for(const name of ['sho-mc-independent-sources','sho-mc-independent-acceptance']){const s=lstatSync(join(state,name));if(!s.isDirectory()||s.isSymbolicLink()||s.uid!==process.getuid()||(s.mode&0o077)!==0)throw Error('PRIVATE_EVIDENCE_DIRECTORY_REQUIRED')}return pass()},
+  offlineObservationWorker:()=>{
+   const unit='sho-mc-candidate-observation-v1';
+   execFileSync('systemctl',['is-active','--quiet',unit+'.timer'],{timeout:5000,stdio:'ignore'});
+   const info=Object.fromEntries(execFileSync('systemctl',['show',unit+'.service','--property=Result,PrivateNetwork,ProtectHome,NoNewPrivileges,User,ExecStart,ExecStartPre'],{timeout:5000,encoding:'utf8'}).trim().split('\n').map(line=>{const i=line.indexOf('=');return [line.slice(0,i),line.slice(i+1)]}));
+   const s=lstatSync('/opt/'+unit+'/project-candidate-observation-worker.mjs');
+   if(!s.isFile()||s.isSymbolicLink()||s.uid!==0||(s.mode&0o022)!==0||info.PrivateNetwork!=='yes'||info.ProtectHome!=='tmpfs'||info.NoNewPrivileges!=='yes'||info.User!=='ubuntu'||info.Result!=='success'||!info.ExecStart?.includes('/opt/'+unit+'/project-candidate-observation-worker.mjs')||!info.ExecStartPre?.includes('--smoke'))return {ready:false,reason:'OFFLINE_WORKER_RUNTIME_UNVERIFIED'};
+   return pass();
+  },
   // A configured reader and an enrolled public key are NOT a verified worker.
   independentWorkers:()=>({ready:false,reason:'INDEPENDENT_QA_AND_DEVICE_PRODUCERS_NOT_VERIFIED'}),
  };
