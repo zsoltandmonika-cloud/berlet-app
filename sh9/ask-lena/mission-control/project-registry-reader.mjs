@@ -49,6 +49,13 @@ export function createPublicRepositoryReader({fetcher=globalThis.fetch}={}){
    if(!sha40.test(j?.object?.sha??''))throw Error('PROJECT_MAIN_UNVERIFIED');
    return j.object.sha;
   },
+  async readMainComparison(base,head){
+   if(!sha40.test(base)||!sha40.test(head)||base===head)throw Error('PROJECT_COMPARE_REF_INVALID');
+   const r=await request('https://api.github.com/repos/zsoltandmonika-cloud/berlet-app/compare/'+base+'...'+head);
+   // No pagination or truncation can be treated as evidence of safe drift.
+   if(r.headers.get('link'))throw Error('PROJECT_COMPARE_INCOMPLETE');
+   return JSON.parse(await bounded(r,2000000));
+  },
   async readSource(ref,path){
    const r=await sourceResponse(ref,path);
    if(r.status===404)return null;
