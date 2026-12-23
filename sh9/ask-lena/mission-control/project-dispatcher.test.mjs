@@ -260,3 +260,32 @@ test('project Codex adapter pins plan provider and MAX, denies unverified effort
  assert.ok(cli.includes("generateProjectSource('',{preflightOnly:true})"));
  assert.ok(cli.includes('RELEASE=NOT_AUTHORIZED'));
 });
+
+test('timeout retry is explicit, one-time, same-scope and preserves failed attempt',async()=>{
+ const {mkdtempSync,rmSync,existsSync}=await import('node:fs');
+ const {tmpdir}=await import('node:os');
+ const {join}=await import('node:path');
+ const {createProjectExecutor}=await import('./project-executor.mjs');
+ const directory=mkdtempSync(join(tmpdir(),'sho-timeout-retry-'));
+ const row={...rowFor('MC-003'),revision:0};
+ const source=reader(row);
+ const readSource=async(ref,p)=>p===row.scope.references.goldenStandard?(ref===row.scope.baseCommit?JSON.stringify({reference:{commit:row.scope.references.goldenStandardReferenceCommit,mainPageRevision:23}}):null):ref===row.scope.references.goldenStandardReferenceCommit?'approved fixture design tokens':source(ref,p);
+ const plan=await resolveProjectRecipe({row,targetCommit:target,readSource});
+ const record={status:'plan-verified',requestId:'MC-003',registryRevision:0,registryDigest:row.scope_sha256,executionStarted:false,productionWrites:false,plan};
+ let calls=0;
+ const executor=createProjectExecutor({directory,preparePlan:async()=>record,readRegistry:async()=>row,readTargetCommit:async()=>target,readSource,assertZeroCost:async()=>true,generate:async()=>{
+  calls++;throw Error('CODEX_TIMEOUT_TURN');
+ }});
+ try{
+  await assert.rejects(executor.run('MC-003'),/CODEX_TIMEOUT_TURN/);
+  assert.equal(calls,1);
+  await assert.rejects(executor.run('MC-003'),/EXECUTION_RECONCILIATION_REQUIRED/);
+  assert.equal(calls,1);
+  await assert.rejects(executor.run('MC-003',{retryTimeout:true}),/CODEX_TIMEOUT_TURN/);
+  assert.equal(calls,2);
+  assert.equal(executor.get('MC-003').attempt,2);
+  assert.ok(existsSync(join(directory,'MC-003-timeout-attempt-1.json')));
+  await assert.rejects(executor.run('MC-003',{retryTimeout:true}),/EXECUTION_RECONCILIATION_REQUIRED/);
+  assert.equal(calls,2);
+ }finally{rmSync(directory,{recursive:true,force:true})}
+});
