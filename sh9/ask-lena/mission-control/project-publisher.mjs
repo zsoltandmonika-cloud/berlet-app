@@ -67,6 +67,8 @@ export function createProjectPublisher({token,fetcher=globalThis.fetch,verifyAcc
   return {qa:'PASS',runId:run.id,head:receipt.head,base:receipt.base,pr:receipt.pr,scopeDigest:receipt.scopeDigest};
  }
  async function release(receipt){
+  // MC-002/003 are whole-project requests; this single-batch publisher must never merge them.
+  if(['MC-002','MC-003'].includes(receipt?.requestId))throw Error('WHOLE_PROJECT_RELEASE_ADAPTER_REQUIRED');
   if(typeof verifyAcceptance!=='function')throw Error('LIVE_ACCEPTANCE_GATE_NOT_CONFIGURED');
   const qa=await verifyQA(receipt);
   // Only a separately trusted runtime/owner verifier may authorize the release.
