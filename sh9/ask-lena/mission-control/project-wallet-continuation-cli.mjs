@@ -2,22 +2,21 @@
 import {homedir} from 'node:os';
 import {join} from 'node:path';
 import {execFileSync} from 'node:child_process';
-import {statSync,readdirSync} from 'node:fs';
-// Explicit owner recovery of the verified failed transient unit only.
+import {lstatSync,readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+// Root scans all process descriptors separately. The unprivileged worker
+// accepts only a fresh, root-owned proof bound to this exact inode and state.
 function verifyInterruptedW4(lock){
  const status=execFileSync('/usr/bin/systemctl',['show','run-u1018.service','-p','ActiveState','-p','SubState','-p','MainPID'],{encoding:'utf8',timeout:5000});
  const fields=Object.fromEntries(status.trim().split('\n').map(l=>l.split('=')));
- if(fields.ActiveState!=='inactive'||fields.SubState!=='dead'||fields.MainPID!=='0')return false;
- const target=statSync(lock);
- for(const p of readdirSync('/proc').filter(s=>/^\d+$/.test(s))){
-  try{
-   if(statSync('/proc/'+p).uid!==process.getuid())continue;
-   for(const fd of readdirSync('/proc/'+p+'/fd')){
-    try{const s=statSync('/proc/'+p+'/fd/'+fd);if(s.dev===target.dev&&s.ino===target.ino)return false}
-    catch(e){if(!['ENOENT','ESRCH'].includes(e.code))throw e}
-   }
-  }catch(e){if(!['ENOENT','ESRCH'].includes(e.code))throw e}
- }
+ if(fields.ActiveState!=='inactive'||fields.SubState!=='dead'||fields.MainPID!=='0')throw Error('W4_OLD_UNIT_NOT_DEAD');
+ const proofPath='/run/sho-mc-w4-lock-proof.json',ps=lstatSync(proofPath);
+ if(!ps.isFile()||ps.isSymbolicLink()||ps.uid!==0||(ps.mode&0o022)!==0||ps.size>4096)throw Error('W4_ROOT_PROOF_UNSAFE');
+ const p=JSON.parse(readFileSync(proofPath,'utf8')),s=lstatSync(lock,{bigint:true});
+ const statePath=join(homedir(),'.local/state/sho-mc-project-execution/MC-003-W1-W4-continuation.json');
+ const hash=createHash('sha256').update(readFileSync(statePath)).digest('hex');
+ if(p.version!==1||p.lock!==lock||p.dev!==String(s.dev)||p.ino!==String(s.ino)||p.stateSha256!==hash||p.bootId!==readFileSync('/proc/sys/kernel/random/boot_id','utf8').trim()||p.holders!==0||!Number.isSafeInteger(p.at)||Date.now()-p.at<0||Date.now()-p.at>300000)throw Error('W4_ROOT_PROOF_MISMATCH_OR_EXPIRED');
+ console.log('W4_INTERRUPTED_LOCK=VERIFIED_ROOT_PROOF');
  return true;
 }
 import {createRegistryReader,createPublicRepositoryReader,loadMachineKey} from './project-registry-reader.mjs';
@@ -53,4 +52,4 @@ try{
   const a=await runtime.assemble();console.log('MC-003 M2_AGGREGATE='+a.status+' FILES='+a.files.length+' OFFLINE_QA=NOT_RUN');if(a.missingRegressionTests.length)console.log('RELEASE_BLOCKER=MISSING_APPROVED_REGRESSION_TEST '+a.missingRegressionTests.join(','));
  }
  console.log('PRODUCTION_WRITES=NO RELEASE=NOT_AUTHORIZED');
-}catch(e){console.error('WALLET_CONTINUATION_HOLD='+(/^[A-Z_]{1,100}$/.test(e?.message??'')?e.message:'CONTINUATION_UNAVAILABLE'));process.exitCode=1}
+}catch(e){const safe=v=>typeof v==='string'&&/^[A-Za-z0-9_]{1,80}$/.test(v)?v:null;console.error('WALLET_ERROR_DIAGNOSTIC='+JSON.stringify({errorType:safe(e?.name),errorCode:safe(e?.code),causeCode:safe(e?.cause?.code)}));console.error('WALLET_CONTINUATION_HOLD='+(/^[A-Z_]{1,100}$/.test(e?.message??'')?e.message:'CONTINUATION_UNAVAILABLE'));process.exitCode=1}
