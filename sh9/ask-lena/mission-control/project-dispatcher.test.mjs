@@ -70,6 +70,9 @@ test('Smart Travel recipe resolves all approved routes and module CSS, excluding
  const batch=createBatchScope(plan,plan.batches[0],'M2');
  assert.equal(batch.scope.baseCommit,target);
  assert.equal(batch.scope.extraBudgetHuf,0);
+ assert.equal(plan.objective,row.scope.objective);
+ assert.ok(batch.scope.requirements.split('\n').includes('Objective: '+row.scope.objective+'; '+plan.name+' — Milestone 2'));
+ assert.ok(!batch.scope.requirements.includes('undefined'));
  assert.equal(batch.approvedDigest.length,64);
 });
 
