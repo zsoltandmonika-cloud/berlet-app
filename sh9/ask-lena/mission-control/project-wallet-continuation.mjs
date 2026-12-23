@@ -46,7 +46,7 @@ export async function reconcileWalletPlan({record,row,targetCommit,readSource,re
  const chunks=await planWalletChunks({record:next,readSource});
  return {priorBase:old.targetBaseCommit,priorExecutionDigest:old.executionDigest,targetCommit,record:next,plan:fresh,chunks:chunks.chunks,missingRegressionTests};
 }
-export function createWalletContinuation({stateRoot,readRegistry,readTargetCommit,readSource,readDependencyHash=textDependencyHash(readSource),readMainComparison=null,generate,assertZeroCost,now=Date.now}){
+export function createWalletContinuation({stateRoot,readRegistry,readTargetCommit,readSource,readDependencyHash=textDependencyHash(readSource),readMainComparison=null,verifyMainCompatibility=null,generate,assertZeroCost,now=Date.now}){
  guard([readRegistry,readTargetCommit,readSource,readDependencyHash,generate,assertZeroCost,now].every(f=>typeof f==='function'),'TRUSTED_CONTINUATION_ADAPTERS_REQUIRED');
  const d=join(stateRoot,'sho-mc-project-execution'),plans=join(stateRoot,'sho-mc-project-plans');safeDir(d);safeDir(plans);
  const statePath=join(d,id+'-W1-W4-continuation.json'),lock=join(d,id+'.lock'),path=n=>join(d,id+'-'+n+'.json');
@@ -63,7 +63,8 @@ export function createWalletContinuation({stateRoot,readRegistry,readTargetCommi
    guard(r.revision===record.registryRevision&&v.registryDigest===record.registryDigest,'CONTINUATION_REGISTRY_CHANGED');
    const head=await readTargetCommit();
    if(!checked.has(head)){
-    guard(typeof readMainComparison==='function'&&isCompatibleWalletMain(targetCommit,head,await readMainComparison(targetCommit,head)),'CONTINUATION_MAIN_CHANGED');
+    const compatible=typeof verifyMainCompatibility==='function'?await verifyMainCompatibility(targetCommit,head):typeof readMainComparison==='function'&&isCompatibleWalletMain(targetCommit,head,await readMainComparison(targetCommit,head));
+    guard(compatible===true,'CONTINUATION_MAIN_CHANGED');
     checked.add(head);
    }
   };
@@ -71,18 +72,60 @@ export function createWalletContinuation({stateRoot,readRegistry,readTargetCommi
   return {record,row,reconciled,scoped,report,fresh};
  }
  async function preview(){const x=await inputs();return {requestId:id,priorBase:x.reconciled.priorBase,targetCommit:x.reconciled.targetCommit,priorExecutionDigest:x.reconciled.priorExecutionDigest,executionDigest:x.reconciled.plan.executionDigest,remaining:x.reconciled.chunks.filter(c=>c.id!=='W5').map(({id,sourceBytes})=>({id,sourceBytes})),w5Qa:'PASS',missingRegressionTests:x.reconciled.missingRegressionTests,productionWrites:false,releaseAuthorized:false}}
- async function run({retryW1InputChanged=false}={}){
+ function continuationPlan(x){
+  const {plan:basePlan,chunks}=x.reconciled;
+  const batches=chunks.filter(c=>c.id!=='W5').map(({id,paths})=>({id,paths}));
+  guard(same(batches.map(b=>b.id),['W1','W2','W3','W4']),'CONTINUATION_CHUNK_INVENTORY_INVALID');
+  return {...basePlan,batches,executionDigest:sha256(JSON.stringify({parent:basePlan.executionDigest,prior:x.reconciled.priorExecutionDigest,w5:sha256(JSON.stringify(x.scoped)),batches}))};
+ }
+ function verifyBinding(state,x,plan){
+  guard(state?.requestId===id&&state.milestone==='M2'&&state.productionWrites===false&&state.releaseAuthorized===false&&state.registryDigest===plan.registryDigest&&state.baseCommit===plan.targetBaseCommit&&state.priorBase===x.reconciled.priorBase&&state.priorExecutionDigest===x.reconciled.priorExecutionDigest&&state.executionDigest===plan.executionDigest&&state.w5ScopedSha256===sha256(JSON.stringify(x.scoped))&&state.w5QaReportSha256===sha256(JSON.stringify(x.report))&&same(state.missingRegressionTests,x.reconciled.missingRegressionTests)&&!existsSync(path('M2-aggregate')),'CONTINUATION_CHECKPOINT_BINDING_INVALID');
+ }
+ function verifySavedBatch(plan,batch){
+  const a=read(path(batch.id+'-continuation-M2')),{approvedDigest}=createBatchScope(plan,batch,'M2');
+  guard(a?.scopeDigest===approvedDigest&&a.baseCommit===plan.targetBaseCommit&&Array.isArray(a.files)&&a.files.length>0&&new Set(a.files.map(f=>f.path)).size===a.files.length&&a.manifestSha256===sha256(JSON.stringify(a.files.map(({content,...f})=>f))),'CONTINUATION_CHECKPOINT_ARTIFACT_INVALID');
+  for(const f of a.files){
+   guard(batch.paths.includes(f.path)&&f.path.endsWith('.css')&&f.originalSha256===plan.fileHashes[f.path]&&typeof f.content==='string'&&!f.content.includes('\0')&&sha256(f.content)===f.sha256,'CONTINUATION_CHECKPOINT_FILE_INVALID');
+  }
+  return {batchId:batch.id,scopeDigest:approvedDigest,manifestSha256:a.manifestSha256,files:a.files.map(f=>({path:f.path,sha256:f.sha256})),qa:'NOT_RUN'};
+ }
+ function verifyW1W2Checkpoint(state,x,plan){
+  verifyBinding(state,x,plan);
+  const receipts=plan.batches.slice(0,2).map(b=>verifySavedBatch(plan,b));
+  for(const b of plan.batches.slice(2))guard(!existsSync(path(b.id+'-continuation-M2')),'CONTINUATION_ARTIFACT_EXISTS');
+  return receipts;
+ }
+ async function reconcileCheckpoint(){
+  let fd;try{fd=openSync(lock,'wx',0o600)}catch(e){if(e.code==='EEXIST')throw Error('EXECUTION_LOCKED_REVIEW_REQUIRED');throw e}
+  try{
+   const state=read(statePath);
+   guard(state?.attempt===2&&((state.status==='blocked'&&state.reason==='CONTINUATION_MAIN_CHANGED'&&state.operation?.batchId==='W2'&&state.receipts?.length===1)||(state.status==='checkpoint-ready'&&state.operation===null&&state.receipts?.length===2)),'CONTINUATION_CHECKPOINT_NOT_ELIGIBLE');
+   const x=await inputs(state.baseCommit),plan=continuationPlan(x),receipts=verifyW1W2Checkpoint(state,x,plan);
+   guard(same(state.receipts,receipts.slice(0,state.receipts.length)),'CONTINUATION_CHECKPOINT_RECEIPT_INVALID');
+   const archive=path('W1-W4-main-changed-checkpoint'),saved=read(archive);
+   if(state.status==='checkpoint-ready'){
+    guard(saved?.status==='blocked'&&saved.reason==='CONTINUATION_MAIN_CHANGED'&&saved.operation?.batchId==='W2'&&saved.operation.scopeDigest===receipts[1].scopeDigest&&same(saved.receipts,[receipts[0]])&&state.checkpointArchiveSha256===sha256(JSON.stringify(saved)),'CONTINUATION_CHECKPOINT_ARCHIVE_INVALID');
+    verifyBinding(saved,x,plan);return state;
+   }
+   guard(state.operation.scopeDigest===receipts[1].scopeDigest,'CONTINUATION_CHECKPOINT_OPERATION_INVALID');
+   await x.fresh();
+   if(saved)guard(same(saved,state),'CONTINUATION_CHECKPOINT_ARCHIVE_INVALID');else put(d,archive,state);
+   const next={...state,status:'checkpoint-ready',reason:null,operation:null,receipts,checkpointArchiveSha256:sha256(JSON.stringify(state)),updatedAt:now()};
+   put(d,statePath,next);return next;
+  }finally{closeSync(fd);unlinkSync(lock);sync(d)}
+ }
+ async function run({retryW1InputChanged=false,resumeCheckpoint=false}={}){
   guard(await assertZeroCost()===true,'ZERO_COST_NOT_VERIFIED');
   let fd;try{fd=openSync(lock,'wx',0o600)}catch(e){if(e.code==='EEXIST')throw Error('EXECUTION_LOCKED_REVIEW_REQUIRED');throw e}
   try{
    const previous=read(statePath),archive=path('W1-W4-input-changed-attempt-1');
+   guard(!(retryW1InputChanged&&resumeCheckpoint),'INVALID_CONTINUATION_COMMAND');
+   const resume=resumeCheckpoint===true&&previous?.status==='checkpoint-ready'&&previous.attempt===2&&previous.operation===null&&previous.receipts?.length===2;
+   if(resumeCheckpoint&&!resume)throw Error('CONTINUATION_CHECKPOINT_NOT_READY');
    const retry=retryW1InputChanged===true&&previous?.requestId===id&&previous.status==='blocked'&&previous.reason==='CONTINUATION_INPUT_CHANGED'&&previous.milestone==='M2'&&previous.operation?.batchId==='W1'&&previous.receipts?.length===0&&previous.productionWrites===false&&previous.releaseAuthorized===false&&!existsSync(archive);
    if(retryW1InputChanged&&!retry)throw Error('CONTINUATION_W1_RETRY_NOT_AUTHORIZED');
-   if(previous&&!retry){guard(previous.status==='candidate-ready'&&previous.productionWrites===false&&previous.releaseAuthorized===false,'CONTINUATION_RECONCILIATION_REQUIRED');return previous}
-   const x=await inputs(retry?previous.baseCommit:null),{plan:basePlan,chunks}=x.reconciled;
-   const batches=chunks.filter(c=>c.id!=='W5').map(({id,paths})=>({id,paths}));
-   guard(same(batches.map(b=>b.id),['W1','W2','W3','W4']),'CONTINUATION_CHUNK_INVENTORY_INVALID');
-   const plan={...basePlan,batches,executionDigest:sha256(JSON.stringify({parent:basePlan.executionDigest,prior:x.reconciled.priorExecutionDigest,w5:sha256(JSON.stringify(x.scoped)),batches}))};
+   if(previous&&!retry&&!resume){guard(previous.status==='candidate-ready'&&previous.productionWrites===false&&previous.releaseAuthorized===false,'CONTINUATION_RECONCILIATION_REQUIRED');return previous}
+   const x=await inputs(retry||resume?previous.baseCommit:null),plan=continuationPlan(x),batches=plan.batches;
    const v=verifyProjectRegistryRow(x.row),refs=v.scope.references,docs=[];
    for(const p of [refs.goldenStandard,refs.screenGroup,refs.unifiedDock]){
     const ref=p===refs.goldenStandard?v.sourceBaseCommit:refs.goldenStandardReferenceCommit,source=await readSource(ref,p);
@@ -91,17 +134,23 @@ export function createWalletContinuation({stateRoot,readRegistry,readTargetCommi
     docs.push({path:p,commit:ref,source});
    }
    const referenceText=JSON.stringify(docs);guard(Buffer.byteLength(referenceText)<=180000,'GOLDEN_STANDARD_CONTEXT_LIMIT');
-   for(const b of batches)guard(!existsSync(path(b.id+'-continuation-M2')),'CONTINUATION_ARTIFACT_EXISTS');
+   const pending=resume?batches.slice(2):batches;
+   for(const b of pending)guard(!existsSync(path(b.id+'-continuation-M2')),'CONTINUATION_ARTIFACT_EXISTS');
+   if(resume){
+    const receipts=verifyW1W2Checkpoint(previous,x,plan),saved=read(path('W1-W4-main-changed-checkpoint'));
+    guard(same(previous.receipts,receipts)&&saved?.status==='blocked'&&saved.reason==='CONTINUATION_MAIN_CHANGED'&&saved.operation?.batchId==='W2'&&saved.operation.scopeDigest===receipts[1].scopeDigest&&same(saved.receipts,[receipts[0]])&&previous.checkpointArchiveSha256===sha256(JSON.stringify(saved)),'CONTINUATION_CHECKPOINT_ARCHIVE_INVALID');
+    verifyBinding(saved,x,plan);await x.fresh();
+   }
    if(retry){
     const first=createBatchScope(plan,batches[0],'M2');
     guard(previous.registryDigest===plan.registryDigest&&previous.baseCommit===plan.targetBaseCommit&&previous.priorBase===x.reconciled.priorBase&&previous.priorExecutionDigest===x.reconciled.priorExecutionDigest&&previous.executionDigest===plan.executionDigest&&previous.w5ScopedSha256===sha256(JSON.stringify(x.scoped))&&previous.w5QaReportSha256===sha256(JSON.stringify(x.report))&&same(previous.missingRegressionTests,x.reconciled.missingRegressionTests)&&previous.operation.scopeDigest===first.approvedDigest&&!existsSync(path('M2-aggregate')),'CONTINUATION_W1_RETRY_SCOPE_CHANGED');
     await x.fresh();guard(await assertZeroCost()===true,'ZERO_COST_NOT_VERIFIED');
     put(d,archive,previous);
    }
-   const state={version:1,attempt:retry?2:1,requestId:id,status:'running',milestone:'M2',registryDigest:plan.registryDigest,priorBase:x.reconciled.priorBase,baseCommit:plan.targetBaseCommit,priorExecutionDigest:x.reconciled.priorExecutionDigest,executionDigest:plan.executionDigest,w5ScopedSha256:sha256(JSON.stringify(x.scoped)),w5QaReportSha256:sha256(JSON.stringify(x.report)),missingRegressionTests:x.reconciled.missingRegressionTests,receipts:[],operation:null,updatedAt:now(),productionWrites:false,releaseAuthorized:false};
+   const state=resume?{...previous,status:'running',reason:null,operation:null,updatedAt:now()}:{version:1,attempt:retry?2:1,requestId:id,status:'running',milestone:'M2',registryDigest:plan.registryDigest,priorBase:x.reconciled.priorBase,baseCommit:plan.targetBaseCommit,priorExecutionDigest:x.reconciled.priorExecutionDigest,executionDigest:plan.executionDigest,w5ScopedSha256:sha256(JSON.stringify(x.scoped)),w5QaReportSha256:sha256(JSON.stringify(x.report)),missingRegressionTests:x.reconciled.missingRegressionTests,receipts:[],operation:null,updatedAt:now(),productionWrites:false,releaseAuthorized:false};
    put(d,statePath,state);
    try{
-    for(const batch of batches){
+    for(const batch of pending){
      await x.fresh();guard(await assertZeroCost()===true,'ZERO_COST_NOT_VERIFIED');
      const {scope,approvedDigest}=createBatchScope(plan,batch,'M2');
      state.operation={batchId:batch.id,scopeDigest:approvedDigest,startedAt:now()};state.updatedAt=now();put(d,statePath,state);
@@ -141,5 +190,5 @@ export function createWalletContinuation({stateRoot,readRegistry,readTargetCommi
   const artifacts=['W1','W2','W3','W4'].filter(b=>existsSync(path(b+'-continuation-M2')));
   return {status:s?.status??'not-started',reason:s?.reason??null,batch:s?.operation?.batchId??null,receipts:s?.receipts?.map(r=>r.batchId)??[],artifacts,locked:existsSync(lock)};
  }
- return {preview,run,assemble,inspect,get:()=>read(statePath)}
+ return {preview,run,assemble,inspect,reconcileCheckpoint,get:()=>read(statePath)}
 }
