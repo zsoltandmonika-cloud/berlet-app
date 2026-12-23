@@ -151,7 +151,7 @@ test('Oracle machine reader signs only approved project IDs without Vault or ser
   const data=JSON.parse(options.body);
   assert.deepEqual(Object.keys(data),['id','at','nonce','signature']);
   assert.ok(verify(null,Buffer.from(registryMessage(data.id,data.at,data.nonce)),publicKey,Buffer.from(data.signature,'base64url')));
-  assert.equal(verify(null,Buffer.from(registryMessage('MC-003',data.at,data.nonce)),publicKey,Buffer.from(data.signature,'base64url')),false);
+  assert.equal(verify(null,Buffer.from(registryMessage(data.id==='MC-002'?'MC-003':'MC-002',data.at,data.nonce)),publicKey,Buffer.from(data.signature,'base64url')),false);
   return new Response(JSON.stringify(row));
  }});
  assert.deepEqual(await read('MC-002'),row);
