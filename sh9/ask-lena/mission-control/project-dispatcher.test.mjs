@@ -1407,3 +1407,41 @@ test('trust enrollment accepts only explicitly pinned distinct external public k
   assert.deepEqual(readTrustEnrollment(directory),result);
  }finally{rmSync(directory,{recursive:true,force:true})}
 });
+
+
+test('suspended production control shares the actual stack only after trust enrollment and always denies activation',async()=>{
+ const {composeSuspendedLiveControl}=await import('./project-live-control.mjs');
+ const {createAutonomyStack}=await import('./project-autonomy-stack.mjs');
+ const {mkdtempSync,rmSync,readFileSync}=await import('node:fs');const {tmpdir}=await import('node:os');const {join}=await import('node:path');
+ const {execFileSync}=await import('node:child_process');const {fileURLToPath}=await import('node:url');
+ const home=mkdtempSync(join(tmpdir(),'sho-suspended-integrated-'));
+ const status=['MC-002','MC-003'].map(requestId=>({requestId,state:'not-armed',revision:null,completedMilestones:0,operationActive:false,adaptersReady:true}));
+ let actions=0,compositions=0;
+ const runtime={status:()=>status,arm:async()=>{actions++},pause:async()=>{actions++},resume:async()=>{actions++},cycle:async()=>{actions++;return {status:'unexpected'}}};
+ const createConfigured=({activationEnabled})=>{
+  compositions++;assert.equal(activationEnabled,false);
+  const stack=createAutonomyStack({directory:join(home,'stack'),runtime,activationEnabled});
+  return {stack,adapterStatus:()=>status.map(x=>({requestId:x.requestId,missing:[],fundingAdapterInstalled:true}))};
+ };
+ const trust=n=>({roles:['funding','candidate-qa','device-uat','release-qa'].map((role,i)=>({role,status:i<n?'ENROLLED':'MISSING'})),allEnrolled:n===4});
+ try{
+  const c=composeSuspendedLiveControl({home,runtime,readTrust:()=>trust(0),createConfigured});
+  assert.equal(c.integration().configured,false);assert.equal(c.integration().enrolledTrustRoles,0);
+  assert.equal((await c.cycle()).status,'HOLD');assert.equal(compositions,0);
+  await assert.rejects(c.command('MC-002',{action:'start',revision:null}),/LIVE_MILESTONE_ADAPTERS_REQUIRED/);
+  const d=composeSuspendedLiveControl({home,runtime,readTrust:()=>trust(4),createConfigured});
+  assert.equal(d.integration().configured,true);assert.equal(d.integration().activationEnabled,false);assert.equal(d.integration().producerOperationVerified,false);
+  assert.ok(d.list().every(x=>x.commands.length===0&&!x.adaptersReady));
+  assert.equal((await d.cycle()).status,'IDLE');assert.equal(compositions,1);
+  await assert.rejects(d.command('MC-003',{action:'start',revision:null}),/LIVE_MILESTONE_ADAPTERS_REQUIRED/);assert.equal(actions,0);
+  const invalid=composeSuspendedLiveControl({home,runtime,readTrust:()=>trust(4),createConfigured:()=>{throw Error('INVALID')}});
+  assert.equal(invalid.integration().configured,false);assert.equal(invalid.integration().reason,'TRUST_OR_RUNTIME_CONFIGURATION_UNVERIFIED');
+  const script=new URL('./deploy-integrated-control-suspended.sh',import.meta.url),s=readFileSync(script,'utf8');
+  execFileSync('bash',['-n',fileURLToPath(script)]);
+  const code=s.split("<<'NODE'")[2]; // dependency closure is also checked directly below
+  const lines=s.split('\n'),begin=lines.findIndex(x=>x.includes('mapfile -t files')),end=lines.indexOf('NODE',begin);
+  const deps=execFileSync(process.execPath,['--input-type=module','-',fileURLToPath(new URL('.',import.meta.url))],{input:lines.slice(begin+1,end).join('\n'),encoding:'utf8'}).trim().split('\n');
+  for(const name of ['project-oracle-integrated-autonomy.mjs','project-provider-circuit.mjs','project-trust-enrollment.mjs','project-candidate-observation-queue.mjs','project-wallet-aggregate-browser-qa.cjs','project-whole-release-runtime.mjs','project-final-acceptance.mjs'])assert.ok(deps.includes(name),name);
+  assert.ok(s.includes('d.integration?.mode')&&s.includes('START_DENIED=PASS')&&s.includes('INTEGRATED_CONTROL_DEPLOY=ROLLED_BACK'));
+ }finally{rmSync(home,{recursive:true,force:true})}
+});
