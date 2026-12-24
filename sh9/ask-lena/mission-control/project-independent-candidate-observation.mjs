@@ -32,6 +32,14 @@ function executableParts(html){
 }
 function cssRefs(css){return [...css.matchAll(/@import\s+[^;]+;|url\s*\([^)]*\)/gi)].map(x=>x[0])}
 function added(before,after){const remaining=[...before];return after.filter(x=>{const i=remaining.indexOf(x);if(i<0)return true;remaining.splice(i,1);return false})}
+// Compare the resolved repository path, not a basename suffix.
+function approvedHeroReference(value,source,hero){
+ const m=/^url\s*\(\s*(?:"([^"]+)"|'([^']+)'|([A-Za-z0-9_./-]+))\s*\)$/i.exec(value);
+ if(!m)return false;
+ const raw=m[1]??m[2]??m[3];
+ if(!/^[A-Za-z0-9_./-]+$/.test(raw)||raw.startsWith('//'))return false;
+ try{return new URL(raw,'https://sho-baseline.invalid/berlet-app/'+source).href==='https://sho-baseline.invalid/berlet-app/'+hero}catch{return false}
+}
 export function inspectVisualOnlyChanges({plan,files,readBlob}){
  const failures=[],hero=plan.assetTargets[0].path;
  for(const f of files){
@@ -42,8 +50,7 @@ export function inspectVisualOnlyChanges({plan,files,readBlob}){
    if(!same(a.tags,b.tags)||!same(a.attrs,b.attrs))failures.push({path:f.path,check:'HTML_EXECUTABLE_SURFACE_CHANGED'});
   }
   const newRefs=added(cssRefs(before),cssRefs(after));
-  // Exact permitted asset suffix only; do not allow arbitrary origins.
-  if(newRefs.some(x=>!/^url\s*\(\s*['"]?(?:\/berlet-app\/|\.\.\/|\.\/)*[A-Za-z0-9_./-]+['"]?\s*\)$/i.test(x)||!x.replace(/['")\s]+$/g,'').endsWith(hero.split('/').at(-1))))failures.push({path:f.path,check:'CSS_NEW_RESOURCE_REFERENCE'});
+  if(newRefs.some(x=>!approvedHeroReference(x,f.path,hero)))failures.push({path:f.path,check:'CSS_NEW_RESOURCE_REFERENCE'});
   if(added(before.match(/(?:expression\s*\(|javascript\s*:|behavior\s*:|@namespace\b)/gi)??[],after.match(/(?:expression\s*\(|javascript\s*:|behavior\s*:|@namespace\b)/gi)??[]).length)failures.push({path:f.path,check:'CSS_EXECUTABLE_SURFACE_CHANGED'});
  }
  return failures;
@@ -78,9 +85,26 @@ export async function runCandidateObservation({binding,plan,files,manifests,read
     if(!c.profileControl||!a.profileControl)findings.push({caseId,theme,check:'PROFILE_CONTROL_MISSING'});
     if(!c.nodeCount||!a.nodeCount)findings.push({caseId,theme,check:'EMPTY_DOM'});
     if(theme==='original'&&c.domSha256!==a.domSha256)findings.push({caseId,theme,check:'ORIGINAL_DOM_OR_STYLE_DRIFT'});
+    const before=a.audit,after=c.audit;
+    if(before?.version!==2||after?.version!==2){findings.push({caseId,theme,check:'VISUAL_MEASUREMENT_MISSING'});continue}
+    if(!after.profileGeometry?.inViewport||!before.profileGeometry?.inViewport)findings.push({caseId,theme,check:'PROFILE_GEOMETRY_UNVERIFIED'});
+    if(after.controlsSha256!==before.controlsSha256||after.controlCount!==before.controlCount)findings.push({caseId,theme,check:'VISIBLE_NATIVE_CONTROL_DRIFT'});
+    if(theme==='original'){
+     if(!same(before,after))findings.push({caseId,theme,check:'ORIGINAL_VISUAL_MEASUREMENT_DRIFT'});
+    }else{
+     if(after.dockCount!==1||!after.dockGeometry?.inViewport||!same(after.dockRoles,['home','ask','sc','notifications','admin']))findings.push({caseId,theme,check:'CANONICAL_DOCK_GEOMETRY_OR_ROLES'});
+     // Use the GS JSON from the exact pinned base, not hardcoded substitute colors.
+     const tokenBytes=readBlob(plan.targetBaseCommit,'sh9/shared/golden-standard-v23.json');
+     if(!Buffer.isBuffer(tokenBytes))findings.push({caseId,theme,check:'GOLDEN_STANDARD_REFERENCE_MISSING'});
+     else{
+      const gold=JSON.parse(tokenBytes.toString('utf8')).profiles?.[c.profile]?.tokens;
+      if(!gold||Object.keys(after.tokens??{}).length!==9||Object.entries(after.tokens??{}).some(([k,v])=>typeof gold[k]!=='string'||typeof v!=='string'||v.toLowerCase()!==gold[k].toLowerCase()))findings.push({caseId,theme,check:'GOLDEN_STANDARD_COLOR_TOKEN_DRIFT'});
+     }
+     if(binding.phase!=='M2'&&c.route===plan.routes[0]&&(!after.hero?.referenced||!after.hero?.visible||!after.hero?.decoded||after.hero.width+'x'+after.hero.height!==plan.assetTargets[0].dimensions))findings.push({caseId,theme,check:'APPROVED_HERO_NOT_VISIBLE_OR_DECODED'});
+    }
    }
   }
   for(const f of files)if(!used.has(f.path))findings.push({path:f.path,check:'CANDIDATE_FILE_NOT_OBSERVED'});
  }
- return {version:1,kind:'offline-candidate-observation',binding,manifestSha256,files:candidateManifest(files),matrices,findings,status:findings.length?'FAIL':'PASS',offlineOnly:true,fullAcceptance:false,physicalUat:false,securityAuditComplete:false,designAcceptanceComplete:false,productionWrites:false,releaseAuthorized:false};
+ return {version:1,kind:'offline-candidate-observation',measurementVersion:2,binding,manifestSha256,files:candidateManifest(files),matrices,findings,status:findings.length?'FAIL':'PASS',offlineOnly:true,fullAcceptance:false,physicalUat:false,securityAuditComplete:false,designAcceptanceComplete:false,productionWrites:false,releaseAuthorized:false};
 }
