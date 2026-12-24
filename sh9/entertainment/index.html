@@ -256,14 +256,27 @@ a{color:inherit;text-decoration:none}button{font:inherit;cursor:pointer}button:f
 <script defer src="/berlet-app/sh9/shared/quiet-luxury-complex-modules-v1.js?v=2"></script>
 <link rel="stylesheet" href="/berlet-app/sh9/shared/quiet-luxury-universal-dock-v2.css?v=2">
 <script defer src="/berlet-app/sh9/shared/quiet-luxury-universal-dock-v2.js?v=1"></script>
-<link rel="stylesheet" href="./rose-v1.css?v=4"><script defer src="./rose-v1.js?v=2"></script><link rel="stylesheet" href="./rose-submenus-v1.css?v=1"></head>
+<link rel="stylesheet" href="./rose-v1.css?v=4"><script defer src="./rose-v1.js?v=2"></script><link rel="stylesheet" href="./rose-submenus-v1.css?v=1"><style id="shoEntertainmentIntroStyles">
+/* Only the marked Rosegold quick-action row becomes five equal-width cells. */
+#roseHub .tools{grid-template-columns:repeat(5,minmax(0,1fr))}
+#roseHub .tools button{font-size:clamp(10px,2.95vw,14px);white-space:nowrap;letter-spacing:-.025em}
+#roseHub .tools svg{width:clamp(19px,2.8vh,26px)}
+#shoEntertainmentIntro:not([open]){display:none}
+#shoEntertainmentIntro[open]{position:fixed;inset:0;box-sizing:border-box;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#000;color:#fff;overflow:hidden}
+#shoEntertainmentIntro::backdrop{background:#000}
+#shoEntertainmentIntro video{display:block;width:100%;height:100%;object-fit:contain;background:#000}
+#shoEntertainmentIntro .intro-close{position:absolute;z-index:3;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));width:42px;height:42px;border:1px solid #fff9;border-radius:50%;background:#0009;color:#fff;font:25px/1 system-ui;cursor:pointer}
+#shoEntertainmentIntro .intro-message{position:absolute;z-index:2;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;padding:24px;text-align:center;pointer-events:none;background:#0008;color:#fff;font:600 16px/1.5 system-ui}
+#shoEntertainmentIntro .intro-message[hidden],#shoEntertainmentIntro .intro-play[hidden]{display:none}
+#shoEntertainmentIntro .intro-play{pointer-events:auto;color:#fff;background:#583842;border:1px solid #f4c7c9;border-radius:999px;padding:12px 24px;font:600 16px system-ui;cursor:pointer}
+</style></head>
 <body data-lp-v2="on" data-lp-module="entertainment">
 <header class="topbar">
  <a class="brand" href="../" aria-label="Vissza a SHO kezdőlapra"><span class="brand-dot">▶</span><strong>SHO</strong><span class="brand-divider"></span><span class="brand-sub">Smart Entertainment</span></a>
  <div class="top-actions"><span class="city">Budapest</span><button type="button" id="favoritesToggle" class="text-link" aria-pressed="false" title="Kedvencek mutatása">♡ Kedvencek</button><button type="button" id="soundToggle" class="sound-toggle" aria-pressed="false" aria-label="Hangeffektek bekapcsolása" title="Hangeffektek, alapból kikapcsolva">♪ <span>Hang: ki</span></button><a class="top-bell" href="../notification-center/" aria-label="SHO értesítések megnyitása" title="Értesítések"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17h12l-2-3V9a4 4 0 0 0-8 0v5zM10 20a2 2 0 0 0 4 0"/></svg></a><button type="button" id="favHub" class="fav-hub" aria-label="Kedvenc listák megnyitása"><span class="fav-sparkle" aria-hidden="true">✦</span><span>Kedvenc<br>listák</span></button><button type="button" id="askLena" class="btn">🎙 Kérdezd Lénát</button></div>
 </header>
 <main class="wrap" data-batch-role="shell">
-<nav id="roseHub" aria-label="Szórakozás"><a href="../" aria-label="Smart Entertainment – SHO kezdőlap" class="wide art" style="--x:50%;--y:0.25%"></a><div class="wide tools"><button id="roseFind" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 21l-5-5 M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0"/></svg>Keresés</button><button id="rosePrograms" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18v16H3z M7 2v5m10-5v5M3 10h18M9 15l2 2 4-4"/></svg>Programok</button><button id="roseTickets" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 14L14 2l2 2q-1 5 4 4l2 2-12 12-2-2q1-5-4-4z M11 7l6 6"/></svg>Jegyeim</button><button id="roseFav" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 21L3 12C-2 4 7 0 12 6 17 0 26 4 21 12Z"/></svg>Kedvencek</button></div><a class="art" style="--x:0.7%;--y:39.1%" href="#mozi" aria-label="Mozi"></a><a class="art" style="--x:99.3%;--y:39.1%" href="#szinhaz" aria-label="Színház"></a><a class="art" style="--x:0.7%;--y:61.1%" href="#koncert" aria-label="Koncertek"></a><a class="art" style="--x:99.3%;--y:61.1%" href="./media-center/" aria-label="Home Media"></a><a class="art" style="--x:0.7%;--y:82.6%" href="./kultura/" aria-label="Kultúra"></a><a class="art" style="--x:99.3%;--y:82.6%" href="./rendezvenyek/" aria-label="Rendezvények"></a><a class="art wide" style="--x:50%;--y:99.7%" href="#roseHighlights" aria-label="Kiemelt ajánlatunk – Premierek és különleges események"><span class="offer-copy"><small>Kiemelt ajánlatunk</small>Premierek és<br>különleges események</span></a></nav>
+<nav id="roseHub" aria-label="Szórakozás"><a href="../" aria-label="Smart Entertainment – SHO kezdőlap" class="wide art" style="--x:50%;--y:0.25%"></a><div class="wide tools"><button id="roseFind" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 21l-5-5 M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0"/></svg>Keresés</button><button id="rosePrograms" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18v16H3z M7 2v5m10-5v5M3 10h18M9 15l2 2 4-4"/></svg>Programok</button><button id="roseTickets" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 14L14 2l2 2q-1 5 4 4l2 2-12 12-2-2q1-5-4-4z M11 7l6 6"/></svg>Jegyeim</button><button id="roseFav" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 21L3 12C-2 4 7 0 12 6 17 0 26 4 21 12Z"/></svg>Kedvencek</button><button id="roseIntro" type="button" aria-label="Intro – Tavaszi Szél videó"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8l6 4-6 4z"/></svg>Intro</button></div><a class="art" style="--x:0.7%;--y:39.1%" href="#mozi" aria-label="Mozi"></a><a class="art" style="--x:99.3%;--y:39.1%" href="#szinhaz" aria-label="Színház"></a><a class="art" style="--x:0.7%;--y:61.1%" href="#koncert" aria-label="Koncertek"></a><a class="art" style="--x:99.3%;--y:61.1%" href="./media-center/" aria-label="Home Media"></a><a class="art" style="--x:0.7%;--y:82.6%" href="./kultura/" aria-label="Kultúra"></a><a class="art" style="--x:99.3%;--y:82.6%" href="./rendezvenyek/" aria-label="Rendezvények"></a><a class="art wide" style="--x:50%;--y:99.7%" href="#roseHighlights" aria-label="Kiemelt ajánlatunk – Premierek és különleges események"><span class="offer-copy"><small>Kiemelt ajánlatunk</small>Premierek és<br>különleges események</span></a></nav>
 <section class="hero" aria-label="Smart Entertainment ajánló">
  <a class="pixel-mobile-home" href="../" aria-label="SHO kezdőlap"></a>
  <button type="button" class="pixel-mobile-heart" id="pixelHeart" aria-label="Kedvencek mutatása"></button>
@@ -469,5 +482,70 @@ a{color:inherit;text-decoration:none}button{font:inherit;cursor:pointer}button:f
 <script defer src="./book-studio/onedrive-session-v3.js"></script>
 <script defer src="./media-center-approved-v4.js?v=6-static-art"></script>
 <script async src="/berlet-app/sh9/shared/sho-refresh-sound-v1.js?v=1"></script>
-<dialog id="roseSearch" aria-label="Keresés"><button type="button">Bezárás ×</button><input type="search" aria-label="Keresés" placeholder="Keresés a programok között"><div></div></dialog></body>
+<dialog id="roseSearch" aria-label="Keresés"><button type="button">Bezárás ×</button><input type="search" aria-label="Keresés" placeholder="Keresés a programok között"><div></div></dialog><dialog id="shoEntertainmentIntro" aria-label="Rebel Léna és Lilli – Tavaszi Szél">
+<video id="shoEntertainmentIntroVideo" controls playsinline preload="metadata" aria-label="Tavaszi Szél – Budapest After Dark"></video>
+<button type="button" class="intro-close" aria-label="Videó bezárása">×</button>
+<div class="intro-message"><span role="status" aria-live="polite">Intro betöltése…</span><button type="button" class="intro-play" hidden>▶ Lejátszás</button></div>
+</dialog><script id="shoEntertainmentIntroScript">(()=>{
+"use strict";
+const trigger=document.getElementById("roseIntro"), dialog=document.getElementById("shoEntertainmentIntro");
+if(!trigger||!dialog)return;
+const video=dialog.querySelector("video"), closeButton=dialog.querySelector(".intro-close"), message=dialog.querySelector(".intro-message"), status=message.querySelector("[role=status]"), playButton=message.querySelector(".intro-play");
+const origin="https://vhsrupphzcjkdrusonzh.supabase.co", mediaPath="/storage/v1/object/sign/sho-demo-media/rebel-lena-lilli/tavaszi-szel-s24-intro-20261224.mp4";
+let controller=null, clientPromise=null, previousOverflow="", previousBodyOverflow="";
+function showMessage(text,canPlay=false){status.textContent=text;playButton.hidden=!canPlay;message.hidden=false}
+function script(src){return new Promise((resolve,reject)=>{const node=document.createElement("script");node.src=src;node.async=true;node.onload=resolve;node.onerror=()=>{node.remove();reject(new Error("A SHO bejelentkezési modulja nem tölthető be."))};document.head.append(node)})}
+function client(){
+ if(!clientPromise)clientPromise=(async()=>{
+  if(!window.HH_CENTRAL_VAULT)await script("../../healthhub/central-vault/config.js?v=972-family-publishable");
+  if(!window.supabase?.createClient)await script("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.2/dist/umd/supabase.min.js");
+  const cfg=window.HH_CENTRAL_VAULT;
+  if(!cfg?.publishableKey||new URL(cfg.supabaseUrl).origin!==origin)throw new Error("A SHO bejelentkezési konfiguráció nem elérhető.");
+  return {cfg,api:window.supabase.createClient(origin,cfg.publishableKey,{auth:{storageKey:"hh-guardian-family-auth-v785",persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,flowType:"implicit"}})};
+ })().catch(e=>{clientPromise=null;throw e});
+ return clientPromise;
+}
+function active(c){return controller===c&&!c.signal.aborted&&dialog.open}
+function reset(){
+ if(controller)controller.abort();
+ controller=null;video.pause();video.removeAttribute("src");video.load();
+ document.documentElement.style.overflow=previousOverflow;document.body.style.overflow=previousBodyOverflow;
+}
+function close(){if(!dialog.open)return;reset();dialog.close();trigger.focus({preventScroll:true})}
+async function start(c){
+ if(!active(c))return;
+ try{await video.play();if(active(c))message.hidden=true}
+ catch(e){if(active(c))showMessage("Koppints a lejátszáshoz.",true)}
+}
+async function open(){
+ if(dialog.open)return;
+ const c=new AbortController();controller=c;
+ previousOverflow=document.documentElement.style.overflow;previousBodyOverflow=document.body.style.overflow;
+ showMessage("Intro betöltése…");dialog.showModal();
+ document.documentElement.style.overflow="hidden";document.body.style.overflow="hidden";
+ try{
+  const {cfg,api}=await client();if(!active(c))return;
+  const {data}=await api.auth.getSession();if(!active(c))return;
+  const token=data?.session?.access_token;
+  if(!token)throw new Error("A videóhoz jelentkezz be a Family Guardban.");
+  const profile=localStorage.getItem("hh-profile")==="m"?"m":"z";
+  const res=await fetch(origin+"/functions/v1/sho-entertainment-intro-v1",{method:"POST",headers:{apikey:cfg.publishableKey,Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({action:"entertainment-intro",profile}),signal:c.signal,redirect:"error",cache:"no-store"});
+  const result=await res.json().catch(()=>({}));if(!active(c))return;
+  if(!res.ok||!result.url)throw new Error(result.error||(res.status===401?"Jelentkezz be újra a Family Guardban.":"A videó most nem elérhető."));
+  const url=new URL(result.url);
+  if(url.origin!==origin||url.pathname!==mediaPath||!url.searchParams.has("token"))throw new Error("A videó lejátszási címe nem megfelelő.");
+  video.src=url.href;video.muted=false;video.load();await start(c);
+ }catch(e){if(active(c))showMessage(e instanceof Error?e.message:"A videó most nem elérhető.")}
+}
+trigger.addEventListener("click",open);
+closeButton.addEventListener("click",close);
+playButton.addEventListener("click",()=>{if(controller)start(controller)});
+dialog.addEventListener("cancel",e=>{e.preventDefault();close()});
+dialog.addEventListener("close",()=>{if(controller)reset()});
+video.addEventListener("playing",()=>{if(controller)message.hidden=true});
+video.addEventListener("ended",close);
+video.addEventListener("error",()=>{if(controller&&video.getAttribute("src"))showMessage("A videó nem tölthető be. Zárd be, majd nyisd meg újra.")});
+window.addEventListener("pagehide",close);
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&dialog.open)close()});
+})();</script></body>
 </html>
