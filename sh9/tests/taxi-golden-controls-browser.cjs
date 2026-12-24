@@ -40,7 +40,14 @@ const mime={html:'text/html; charset=utf-8',js:'application/javascript',mjs:'app
     await page.waitForFunction(p=>localStorage.getItem('hh-profile')===p&&document.documentElement.dataset.sh9GoldenProfile===p,profile,{timeout:5000});
     await page.locator('.reference .hit[data-action="calc"]').click({timeout:5000});
     await page.locator('#calcDialog').waitFor({state:'visible'});
-    assert.ok(await page.locator('#total').isVisible());
+    // The production route calculator supersedes the hidden legacy km/min form.
+    await page.locator('#taxiRouteV2').waitFor({state:'visible',timeout:5000});
+    for(const id of ['txFrom','txTo','txEstimate','txGps','txFromFav','txToFav','txFotaxiOfficial']){
+     const element=page.locator('#'+id);assert.equal(await element.count(),1,id);assert.ok(await element.isVisible(),id);
+    }
+    assert.ok(await page.locator('#txCost').isHidden());
+    assert.ok(await page.locator('#total').isHidden());
+    // Offline validation only: never request an estimate, GPS or favorite data.
     await page.locator('#calcDialog .x').click({timeout:5000});
     await page.locator('#calcDialog').waitFor({state:'hidden'});
     assert.equal(errors,0);
