@@ -2,6 +2,7 @@
 // inference retry, release permission, or browser-provided evidence.
 import {mkdirSync,lstatSync,readFileSync,openSync,writeFileSync,fsyncSync,closeSync,renameSync,unlinkSync,existsSync} from 'node:fs';
 import {join} from 'node:path';
+import {isPlanExecutionAuthorized} from './project-plan-authorization.mjs';
 import {randomUUID,createHash} from 'node:crypto';
 const ids=['MC-002','MC-003'],phases=['M1','M2','M3','M4','M5','M6'];
 const sha=x=>createHash('sha256').update(x).digest('hex');
@@ -9,8 +10,8 @@ const guard=(ok,code)=>{if(!ok)throw Error(code)};
 const hash=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
 const git=x=>typeof x==='string'&&/^[a-f0-9]{40}$/.test(x);
 const reason=e=>/^[A-Z_]{1,100}$/.test(e?.message??'')?e.message:'PROJECT_ADAPTER_UNCERTAIN';
-export function createAutonomousController({directory,readApproval,readFunding,inspectMilestone,executeMilestone,now=Date.now}){
- guard([readApproval,readFunding,inspectMilestone,executeMilestone,now].every(f=>typeof f==='function'),'TRUSTED_ORCHESTRATION_ADAPTERS_REQUIRED');
+export function createAutonomousController({directory,readApproval,readFunding,inspectMilestone,executeMilestone,requiresFunding=()=>true,now=Date.now}){
+ guard([readApproval,readFunding,inspectMilestone,executeMilestone,requiresFunding,now].every(f=>typeof f==='function'),'TRUSTED_ORCHESTRATION_ADAPTERS_REQUIRED');
  mkdirSync(directory,{recursive:true,mode:0o700});
  const st=lstatSync(directory);guard(st.isDirectory()&&!st.isSymbolicLink()&&st.uid===process.getuid()&&(st.mode&0o077)===0,'PRIVATE_DIRECTORY_REQUIRED');
  const file=id=>{guard(ids.includes(id),'UNAPPROVED_PROJECT_REQUEST');return join(directory,id+'.json')};
@@ -72,8 +73,7 @@ export function createAutonomousController({directory,readApproval,readFunding,i
      guard(!v.pendingQa,'PENDING_CANDIDATE_EVIDENCE_CHANGED');
      // Existing mismatched evidence cannot be silently replaced or replayed.
      guard(e?.status==='NOT_STARTED','MILESTONE_EVIDENCE_NOT_VERIFIED');
-     const f=await readFunding(id);
-     guard(f?.planOnly===true&&f.extraSpendHuf===0&&f.verified===true,'ZERO_COST_NOT_VERIFIED');
+     if(requiresFunding(id,phase)){const f=await readFunding(id);guard(isPlanExecutionAuthorized(f),'ZERO_COST_NOT_VERIFIED');}
      await fresh(v);
      v=update(v,{operation:{phase,attemptId:randomUUID(),startedAt:now()}});
      await executeMilestone(id,phase,{...v});
