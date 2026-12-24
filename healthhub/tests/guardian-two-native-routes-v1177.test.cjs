@@ -57,7 +57,7 @@ test('both map and peer viewer and GPS status tile bypass Supabase GPS coordinat
  assert.doesNotMatch(follow,/l\.readSharedLocation\(|client\.from\('hh_guardian_live_locations'\)/);
  assert.doesNotMatch(trio,/live\.readSharedLocation\(|client\.from\('hh_guardian_live_locations'\)/);
  assert.doesNotMatch(peer,/await readSharedLocation\(k\)/);
- assert.match(peer,/const selected=nativeFix&&peerSnapshot\(nativeFix\)\?\.live\?nativeFix:null/);
+ assert.match(peer,/const selected=nativeFix&&peerSnapshot\(nativeFix\)\?nativeFix:null/);
  assert.match(own,/!w\.HH_GUARDIAN_GPS_ROUTER_V1177/);
  assert.match(html,/guardian-gps-routes-v1177\.js/);
  assert.match(html,/guardian-gps-router-v1177\.js/);
@@ -94,4 +94,33 @@ test('runtime ignores live wrong-home Supabase record when native Monika fix is 
  assert.equal(supabaseReads,0,'No Supabase location call even if home record is fresh');
  assert.ok(moves.length>0,'Office native GPS drives map camera');
  assert.deepEqual(Array.from(moves.at(-1)),[19.03802,47.52693]);
+});
+
+test('native peer viewer distinguishes fresh, last-known, invalid, expired and revoked positions without database fallback',async()=>{
+ const src=read('guardian-live-v785.js');
+ function section(start,end){const a=src.indexOf(start),b=src.indexOf(end,a+start.length);assert.ok(a>=0&&b>a);return src.slice(a,b)}
+ const measuredAt=Date.parse('2026-12-01T10:00:00Z');
+ class Clock extends Date{static now(){return measuredAt}}
+ const events=[],classes=new Map(),markerClasses=new Map();
+ let response=null;
+ const card={classList:{toggle:(k,v)=>classes.set(k,v)}};
+ const marker={setLngLat:()=>{},getElement:()=>({classList:{toggle:(k,v)=>markerClasses.set(k,v)},setAttribute(){}})};
+ const ctx=vm.createContext({Date:Clock,Math,Number,ACCURACY_LIMIT:100,AGE_MS:20000,LAST_KNOWN_MS:12*60*60*1000,
+  $:()=>card,time:()=>'',label:()=>'',other:()=> 'monika',
+  w:{HH_GUARDIAN_GPS_ROUTER_V1177:{connected:()=>true,read:async()=>response}},
+  d:{hidden:false},api:{from(){throw Error('DATABASE_FALLBACK_FORBIDDEN')}},
+  events,marker,classes,markerClasses});
+ vm.runInContext("let polling=false,user={},access=['monika'],generation=0,lastPeerSpeedKmh=null,lastPeerReadAt=0,peerUpdatedAt=null,peerMarker=marker,peerCoord=null,peerAvailable=false;function removePeer(){events.push('removed');peerMarker=null;peerUpdatedAt=null;peerAvailable=false}function renderPeer(){peerMarker=marker}function setPeerState(s){events.push(s)}function retainVerifiedPeer(s){events.push('retained:'+s)}"+section('function peerAgeLabel(','function readSharedLocation(')+section('async function poll(){','function resetPolling(){')+";globalThis.run=poll;globalThis.reset=()=>{lastPeerReadAt=0;lastPeerSpeedKmh=null};",ctx);
+ const at=(age,extra={})=>({...fix('monika'),updated_at:new Date(measuredAt-age).toISOString(),speed_kmh:12,...extra});
+ async function run(value){response=value;ctx.reset();events.length=0;await ctx.run();return events.slice()}
+ let e=await run({status:'ok',data:at(90000)});
+ assert.match(e.at(-1),/UTOLSÓ ISMERT HELY.*NEM ÉLŐ/);assert.equal(classes.get('live'),false);assert.equal(markerClasses.get('guardian-peer-stale-v807'),true);
+ e=await run({status:'ok',data:at(20000)});
+ assert.match(e.at(-1),/ÉLŐ/);assert.equal(classes.get('live'),true);assert.equal(markerClasses.get('guardian-peer-stale-v807'),false);
+ e=await run({status:'ok',data:at(90000)});assert.match(e.at(-1),/^retained:/);
+ e=await run({status:'revoked'});assert.ok(e.includes('removed'));assert.match(e.at(-1),/visszavonva/);
+ for(const data of [at(12*60*60*1000+1),at(-6000),at(0,{accuracy_m:101}),at(0,{latitude:91})]){
+  e=await run({status:'ok',data});assert.ok(e.includes('removed'));assert.doesNotMatch(e.at(-1),/ÉLŐ|UTOLSÓ ISMERT HELY/);
+ }
+ e=await run({status:'invalid'});assert.ok(e.includes('removed'));
 });
