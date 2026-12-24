@@ -8,7 +8,10 @@ import {createM1BaselineAdapter} from './project-m1-baseline-adapter.mjs';
 import {createGitBaselineReader,captureProjectBaseline} from './project-m1-browser-baseline.mjs';
 import {sha256} from './project-dispatcher.mjs';
 const ids=['MC-002','MC-003'],guard=(ok,code)=>{if(!ok)throw Error(code)},same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
-const code=e=>/^[A-Z_]{1,100}$/.test(e?.message??'')?e.message:'M1_PREFLIGHT_UNAVAILABLE';
+const code=e=>/^[A-Z_]{1,100}$/.test(e?.message??'')?e.message:/^E[A-Z0-9_]{2,30}$/.test(e?.code??'')?e.code:e?.name==='TimeoutError'?'BROWSER_TIMEOUT':Number.isInteger(e?.status)?'GIT_SUBPROCESS_FAILED':'M1_PREFLIGHT_UNAVAILABLE';
+function diagnostic(e,stage){
+ return {stage,reason:code(e),errorType:typeof e?.name==='string'&&/^[A-Za-z]{1,40}$/.test(e.name)?e.name:'Error',...(Number.isInteger(e?.status)?{exitStatus:e.status}:{})};
+}
 function privateDir(dir){const s=lstatSync(dir);guard(s.isDirectory()&&!s.isSymbolicLink()&&s.uid===process.getuid()&&(s.mode&0o077)===0,'M1_PRIVATE_DIRECTORY_REQUIRED')}
 function readEnvelope(path){const s=lstatSync(path);guard(s.isFile()&&!s.isSymbolicLink()&&s.uid===process.getuid()&&(s.mode&0o077)===0&&s.size<24000000,'M1_PRIVATE_INPUT_REQUIRED');const x=JSON.parse(readFileSync(path,'utf8'));guard(typeof x.payload==='string'&&sha256(x.payload)===x.sha256,'M1_INPUT_CORRUPT');return {record:JSON.parse(x.payload),digest:x.sha256}}
 function writeEnvelope(path,record){const payload=JSON.stringify(record);writeFileSync(path,JSON.stringify({payload,sha256:sha256(payload)}),{flag:'wx',mode:0o600})}
@@ -30,7 +33,14 @@ async function main(){
  if(mode==='prepare'){
   const runtime=createOracleAutonomousRuntime();
   for(const id of ids){
-   try{const p=await livePlan(runtime,id,true);writeEnvelope(join(input,id+'.json'),p);console.log('M1_APPROVED_PLAN='+JSON.stringify(binding(p)))}
+   try{const p=await livePlan(runtime,id,true);const sourceReader=createGitBaselineReader({repo});
+    // Hydrate the exact approved route/CSS and reference blobs on the owner side
+    // before entering the network-denied browser sandbox.
+    for(const path of [...new Set([...p.plan.editablePaths,...p.plan.readOnlyPaths])]){
+     const bytes=sourceReader(p.plan.targetBaseCommit,path);
+     if(p.plan.editablePaths.includes(path))guard(Buffer.isBuffer(bytes)&&sha256(bytes)===p.plan.fileHashes[path],'M1_APPROVED_BLOB_MISSING');
+    }
+    writeEnvelope(join(input,id+'.json'),p);console.log('M1_APPROVED_PLAN='+JSON.stringify(binding(p)))}
    catch(e){console.log('M1_PREPARE_HOLD='+JSON.stringify({requestId:id,reason:code(e)}));process.exitCode=2}
   }
   return;
@@ -40,12 +50,17 @@ async function main(){
  const adapter=createM1BaselineAdapter({directory:out,readVerifiedPlan:readPlan,captureBaseline:mode==='measure'?plan=>captureProjectBaseline({plan,readBlob}):()=>{throw Error('M1_VERIFY_NO_BROWSER')},readDependencyHash:async(ref,path)=>{const bytes=readBlob(ref,path);return bytes===null?null:sha256(bytes)}});
  if(mode==='measure'){
   for(const id of ids){
+   let stage='READ_APPROVED_INPUT';
    try{
     const p=await readPlan(id),v=binding(p);
     guard(p.requestId===id&&p.plan.requestId===id,'M1_REQUEST_MISMATCH');
+    stage='VERIFY_LOCAL_GIT';
+    for(const path of p.plan.editablePaths){const b=readBlob(v.baseCommit,path);guard(Buffer.isBuffer(b)&&sha256(b)===p.plan.fileHashes[path],'M1_APPROVED_BLOB_MISSING');}
+    console.log('M1_LOCAL_GIT=PASS '+id);
+    stage='BROWSER_AND_REPORT';
     const r=await adapter.prepareOffline(id,v);
     console.log('M1_MEASURED='+JSON.stringify({requestId:id,...r}));if(r.status!=='PASS')process.exitCode=2;
-   }catch(e){console.log('M1_MEASURE_HOLD='+JSON.stringify({requestId:id,reason:code(e)}));process.exitCode=2}
+   }catch(e){console.log('M1_MEASURE_HOLD='+JSON.stringify({requestId:id,...diagnostic(e,stage)}));process.exitCode=2}
   }
   return;
  }
@@ -63,7 +78,7 @@ async function main(){
    else {linkSync(source,target);const d=openSync(dest,'r');try{fsyncSync(d)}finally{closeSync(d)}}
    suspended(runtime);
    console.log('M1_VERIFIED='+JSON.stringify({requestId:id,status:'PASS',baseCommit:v.baseCommit,evidenceSha256:e.digest,cases:e.record.cases.length,metrics:e.record.metrics,releaseAuthorized:false,productionWrites:false}));
-  }catch(e){console.log('M1_VERIFY_HOLD='+JSON.stringify({requestId:id,reason:code(e)}));process.exitCode=2}
+  }catch(e){console.log('M1_VERIFY_HOLD='+JSON.stringify({requestId:id,...diagnostic(e,'VERIFY_FRESH_APPROVAL_AND_REPORT')}));process.exitCode=2}
  }
  console.log('PILOTS_SUSPENDED=YES AI_CALLS=NOT_STARTED PRODUCTION_WRITES=NO RELEASE=BLOCKED');
 }
