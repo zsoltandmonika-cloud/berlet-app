@@ -108,5 +108,56 @@
       "status or safety text where legibility requires a larger size"
     ],
     "deviceValidation": "User-confirmed readable and visually balanced on Samsung Galaxy S24 Ultra portrait."
+  },
+  "selectiveColorPremiumArtwork": {
+    "version": 1,
+    "name": "Quiet Luxury – Selective Color Premium Artwork",
+    "status": "user-approved visual reference",
+    "approvedDate": "2026-12-24",
+    "reference": {
+      "module": "Smart Entertainment",
+      "mainPage": "sh9/entertainment/index.html",
+      "layoutStylesheet": "sh9/entertainment/rose-v1.css",
+      "platinumStylesheet": "sh9/entertainment/entertainment-platinum-v1.css",
+      "roseArtwork": "sh9/entertainment/rose-v1.webp",
+      "platinumArtwork": "sh9/entertainment/platinum-hub-art-v3.svg",
+      "selectiveToneFilter": "sh9/entertainment/platinum-art-tone-v2.svg",
+      "mediaCenter": "sh9/entertainment/media-center/index.html",
+      "mediaCenterReferenceCommit": "4d8f5e3dc1371d09a033852a5cba558a771ff999",
+      "platinumHubReferenceCommit": "dfc200080c5b10d5270d0574384199c6adbc4a4d"
+    },
+    "profiles": {
+      "m": "Rose Gold Champagne",
+      "z": "Platinum Silver"
+    },
+    "designRules": [
+      "One common layout, card proportions, spacing, hierarchy, typography, navigation, interaction and functionality across profiles.",
+      "Use the existing profile tokens in this Golden Standard as the canonical material palette; do not introduce a competing theme.",
+      "Premium cinematic imagery, dimensional metallic icon plaques, illuminated thin rounded rims, restrained glow, dark glass caption panels and subtle gradients.",
+      "Retain the natural colors, contrast, visual depth and identity of photos, people, food, artwork, architecture and scenery. Preserve brand colors, semantic RAG and live status indicators.",
+      "Recolor only decorative frames, metal, icon plaques, accent lighting, caption bands and other identified theme surfaces. For artwork with baked decorative elements, use local spatial masks or a profile-specific derivative of the same original; avoid global color transformations.",
+      "Platinum Silver is a material palette, not grayscale photography. Rose Gold Champagne is a material palette, not a pink or brown wash over photography.",
+      "Keep existing approved profile artwork unchanged unless the scope explicitly includes it."
+    ],
+    "prohibited": [
+      "Whole-image grayscale or monochrome as a substitute for Platinum Silver",
+      "Indiscriminate global hue rotation, sepia or color wash on photos or brand marks",
+      "Unrequested redesign, layout change, navigation or functional change",
+      "Regenerating approved imagery when selective recoloring is sufficient"
+    ],
+    "pixelTossing": {
+      "workflow": [
+        "Identify the existing artwork and theme source",
+        "Reuse the approved reference and canonical profile tokens",
+        "Apply selective, profile-local color correction",
+        "Check both profiles and protected content",
+        "Version only changed assets and validate on device"
+      ],
+      "previewGeneration": "Skip separate generated mockups unless explicitly requested. Visual QA still required.",
+      "acceptance": "Both profiles must retain the same design and functionality, with coherent profile materials and visibly natural color imagery. Automated QA is not a substitute for visual acceptance.",
+      "deviceReference": "Samsung Galaxy S24 Ultra portrait",
+      "approvedVisualScope": "Smart Entertainment hub and Media Center corrections confirmed by user. Other modules need their own visual acceptance."
+    },
+    "rollout": "Reference for subsequent authorized standardization tasks; this entry alone does not activate or modify any runtime module."
   }
 }
