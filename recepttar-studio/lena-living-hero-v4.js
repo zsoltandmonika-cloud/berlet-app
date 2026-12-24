@@ -13,7 +13,7 @@
   video.setAttribute("webkit-playsinline","");video.setAttribute("aria-hidden","true");
   video.disablePictureInPicture=true;video.disableRemotePlayback=true;
   video.controls=false;video.loop=false;
-  video.src="assets/lena-living-hero-v4.mp4?v=4";
+  video.src="assets/lena-living-hero-v5.mp4?v=5";
   Object.assign(video.style,{position:"absolute",display:"none",pointerEvents:"none",zIndex:"2",objectFit:"fill",maxWidth:"none",maxHeight:"none",margin:"0",padding:"0",border:"0",opacity:"1",background:"#171614"});
   const hotspot=document.createElement("button");
   hotspot.id="lenaLivingHeroHotspotV4";hotspot.type="button";
@@ -22,7 +22,7 @@
   hotspot.title="Léna bemutatkozása";
   Object.assign(hotspot.style,{position:"absolute",zIndex:"4",display:"block",background:"transparent",border:"0",borderRadius:"0",boxShadow:"none",padding:"0",margin:"0",cursor:"pointer",minWidth:"0",minHeight:"0",lineHeight:"0",WebkitTapHighlightColor:"transparent"});
   const css=document.createElement("style");
-  css.textContent="#lenaLivingHeroHotspotV4:focus-visible{outline:2px solid #e8c99a!important;outline-offset:-3px!important}";
+  css.textContent="#homeView .lena-master-banner-final #homeTimerBtn{z-index:10!important} #lenaLivingHeroHotspotV4:focus-visible{outline:2px solid #e8c99a!important;outline-offset:-3px!important}";
   document.head.append(css);banner.append(video,hotspot);
   let requested=false,serial=0;
   function positionOffset(token,free){
@@ -54,7 +54,7 @@
     put(hotspot,left,top,Math.max(0,right-left),Math.max(0,bottom-top));
   }
   function reset(){
-    requested=false;serial++;video.pause();video.style.display="none";
+    requested=false;serial++;video.pause();video.style.display="none";pic.style.visibility="";
     try{video.currentTime=0}catch(_){}
     hotspot.setAttribute("aria-pressed","false");
     hotspot.setAttribute("aria-label","Léna bemutatkozásának lejátszása");
@@ -72,10 +72,10 @@
     }catch(_){reset();}
   }
   hotspot.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();toggle()});
-  video.addEventListener("playing",()=>{if(!requested){video.pause();return;}align();video.style.display="block";banner.dataset.livingHeroPlaying="1";});
+  video.addEventListener("playing",()=>{if(!requested){video.pause();return;}align();video.style.display="block";pic.style.visibility="hidden";banner.dataset.livingHeroPlaying="1";});
   video.addEventListener("ended",reset);
   video.addEventListener("error",reset);
-  banner.addEventListener("click",e=>{if(requested&&e.target.closest("button,a")&&e.target.closest("button,a")!==hotspot)reset();},true);
+  banner.addEventListener("click",e=>{if(requested&&e.target.closest("button,a")&&e.target.closest("button,a")!==hotspot&&e.target.closest("button,a")?.id!=="homeTimerBtn")reset();},true);
   document.addEventListener("visibilitychange",()=>{if(document.hidden)reset()});
   window.addEventListener("pagehide",reset);
   if(typeof MutationObserver==="function")new MutationObserver(()=>{if(home.hidden)reset();else align()}).observe(home,{attributes:true,attributeFilter:["hidden"]});
