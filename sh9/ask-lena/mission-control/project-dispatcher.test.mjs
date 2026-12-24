@@ -1463,3 +1463,13 @@ test('integrated deployment migrates only the exact installed status module and 
  assert.ok(s.indexOf('STATUS_BACKUP_MISMATCH')<s.indexOf('sudo systemctl stop "$service" || fail SERVICE_STOP_FAILED'));
  assert.ok(s.indexOf('STATUS_READBACK_FAILED')<s.lastIndexOf('changed=0'));
 });
+
+
+test('QA v2 coordinated upgrade pins both deployed versions, preserves units, restores both module sets and verifies suspension',async()=>{
+ const {readFileSync}=await import('node:fs');const {execFileSync}=await import('node:child_process');const {fileURLToPath}=await import('node:url');
+ const script=new URL('./deploy-qa-v2-upgrade.sh',import.meta.url),s=readFileSync(script,'utf8');
+ execFileSync('bash',['-n',fileURLToPath(script)]);
+ for(const needle of ['47f44115d59969b191e8a576101fbc0dad50b8e0','dab655f0c102bfa372526cea91874906bb03605f','2177350d5fb3ebb3ff192fe70e5dda02a63fd84e','MODULE_DRIFT','PrivateNetwork=yes','ProtectHome=tmpfs','QA_V2_DEPLOY=ROLLED_BACK','"$backup/worker/$f"','"$backup/runtime/$f"','RESTRICTED_BROWSER_SMOKE_FAILED','AUTHENTICATED_CONTROL_FAILED','PILOTS_SUSPENDED=YES FULL_ACCEPTANCE=NOT_VERIFIED'])assert.ok(s.includes(needle),needle);
+ assert.ok(!s.includes('daemon-reload')&&!s.includes('activationEnabled=true')&&!s.includes('generateKeyPair'));
+ assert.ok(s.indexOf('backup="$(mktemp -d')<s.indexOf('changed=1'));
+});
