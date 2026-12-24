@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1">
+ <defs>
+  <!-- sRGB soft mask isolates pixels with red and blue above green.
+       Skin, green/turquoise, neutral pixels and most warm natural colors retain chroma.
+       Only the selected pink/magenta/violet lighting receives a cool metallic correction.
+       Never applied to brand logos, personal photos or sports/program photography. -->
+  <filter id="metal" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
+   <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  3 -3 0 0 -0.035" result="redMask"/>
+   <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 -3 3 0 0.18" result="blueMask"/>
+   <feComposite in="redMask" in2="blueMask" operator="in" result="chromaMask"/>
+   <feComposite in="chromaMask" in2="SourceAlpha" operator="in" result="opaqueMask"/>
+   <feColorMatrix in="SourceGraphic" type="matrix" values="0.415 0.536 0.054 0 0  0.159 0.806 0.054 0 0.009  0.159 0.536 0.324 0 0.026  0 0 0 1 0" result="metalTone"/>
+   <feComposite in="metalTone" in2="opaqueMask" operator="in" result="selectiveTone"/>
+   <feComposite in="selectiveTone" in2="SourceGraphic" operator="over"/>
+  </filter>
+ </defs>
+</svg>

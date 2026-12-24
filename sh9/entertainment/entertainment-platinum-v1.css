@@ -132,16 +132,16 @@ html[data-sho-quiet-luxury=on][data-ql-complex-owner=z],html[data-ent-silver]{
  --ent-c-fff5ee:#f4f6f9;
  --ent-c-fff7f2:#f6f8fa;
 }
-/* The original approved sprite has baked metallic colors. Neutralize decorative artwork only. */
-html[data-sho-quiet-luxury=on][data-ql-complex-owner=z] #roseHub .art{filter:grayscale(1)!important}
-html[data-sho-quiet-luxury=on][data-ql-complex-owner=z] #roseHub .art:active{filter:grayscale(1) brightness(1.2)!important}
+/* Selective chroma correction: pink/violet lighting only. Preserve photographic colors. */
+html[data-sho-quiet-luxury=on][data-ql-complex-owner=z] #roseHub .art{filter:url('./platinum-art-tone-v2.svg#metal')!important}
+html[data-sho-quiet-luxury=on][data-ql-complex-owner=z] #roseHub .art:active{filter:url('./platinum-art-tone-v2.svg#metal') brightness(1.2)!important}
 html[data-sho-quiet-luxury=on][data-ql-complex-owner=z] body[data-lp-module=entertainment] main.wrap .mc-feature .mc-feature-card.mc-v4-approved,
-html[data-sho-quiet-luxury=on][data-ql-complex-owner=z] body[data-lp-module=entertainment] main.wrap .bs-entertainment-feature .books-promo.books-promo--immersive{filter:grayscale(1) brightness(1.035)!important}
-html[data-sho-quiet-luxury=on][data-ql-complex-owner=z] body[data-lp-module=entertainment] main.wrap .icon-title{filter:grayscale(1) brightness(1.35)!important}
+html[data-sho-quiet-luxury=on][data-ql-complex-owner=z] body[data-lp-module=entertainment] main.wrap .bs-entertainment-feature .books-promo.books-promo--immersive{filter:url('./platinum-art-tone-v2.svg#metal')!important}
+html[data-sho-quiet-luxury=on][data-ql-complex-owner=z] body[data-lp-module=entertainment] main.wrap .icon-title{filter:none!important}
 html[data-sho-quiet-luxury=on][data-ql-complex-owner=z] #shoEntertainmentIntro .intro-play{background:#343d47;border-color:#AEBAC8}
 html[data-ent-silver] .photo{filter:none!important}
-html[data-ent-silver] body[data-kind] main.page section.hero::before{filter:grayscale(1)!important}
+html[data-ent-silver] body[data-kind] main.page section.hero::before{filter:url('./platinum-art-tone-v2.svg#metal')!important}
 html[data-ent-silver=stream] body .hero{filter:none!important}
 html[data-ent-silver=stream] body .tile{background-blend-mode:normal,normal!important}
-html[data-ent-silver=media-center][data-sho-quiet-luxury=on] .media-tiles-glass .tile:is(.cinema,.music)::before{filter:grayscale(1) brightness(1.05)!important}
-html[data-ent-silver=media-center][data-sho-quiet-luxury=on] .media-tiles-glass .tile.videos::before{filter:grayscale(1)!important}
+html[data-ent-silver=media-center][data-sho-quiet-luxury=on] .media-tiles-glass .tile:is(.cinema,.music)::before{filter:url('./platinum-art-tone-v2.svg#metal')!important}
+html[data-ent-silver=media-center][data-sho-quiet-luxury=on] .media-tiles-glass .tile.videos::before{filter:url('./platinum-art-tone-v2.svg#metal')!important}
