@@ -4,7 +4,7 @@ set -Eeuo pipefail
 umask 077
 export PATH="$HOME/.local/node/bin:$PATH" GIT_TERMINAL_PROMPT=0
 fail(){ echo "M1_OFFLINE_PREFLIGHT=HOLD $1" >&2; exit 1; }
-readonly commit='4481c5a73b8ed5cb564ca69662461cb792c74e2f'
+readonly commit='7e493752fdc3fb7c92cfd93420fdb426b2e6959c'
 readonly repo="$HOME/sho-mc-dynamic.jtRHhd"
 readonly rel='sh9/ask-lena/mission-control'
 readonly state="$HOME/.local/state"
@@ -60,7 +60,7 @@ sudo systemd-run --wait --pipe --collect --unit="$unit" --service-type=exec --ui
  --property="BindReadOnlyPaths=$repo/.git $HOME/.local/node $browserdir $work" \
  --property="BindPaths=$work/evidence" --property="ReadWritePaths=$work/evidence" \
  --setenv="HOME=/run/$unit" --setenv="NODE_PATH=$NODE_PATH" --setenv="PLAYWRIGHT_BROWSERS_PATH=$browserdir" \
- --setenv=GIT_CONFIG_NOSYSTEM=1 --setenv=GIT_CONFIG_GLOBAL=/dev/null --setenv=GIT_NO_REPLACE_OBJECTS=1 --setenv=GIT_TERMINAL_PROMPT=0 \
+ --setenv=GIT_CONFIG_NOSYSTEM=1 --setenv=GIT_CONFIG_GLOBAL=/dev/null --setenv=GIT_NO_REPLACE_OBJECTS=1 --setenv=GIT_NO_LAZY_FETCH=1 --setenv=GIT_TERMINAL_PROMPT=0 \
  "$nodebin" "$code/project-m1-offline-preflight.mjs" measure "$work" "$repo" || measure_rc=$?
 test "$measure_rc" = 0 || test "$measure_rc" = 2 || fail ISOLATED_BROWSER_EXECUTION_FAILED
 verify_rc=0
