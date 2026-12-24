@@ -21,7 +21,7 @@ function readPlan(root,id){
  const e=JSON.parse(readFileSync(path,'utf8'));guard(e.version===1&&typeof e.payload==='string'&&sha256(e.payload)===e.digest,'PROJECT_PLAN_CORRUPT');
  const r=JSON.parse(e.payload);guard(r.requestId===id&&r.status==='plan-verified'&&r.executionStarted===false&&r.productionWrites===false&&r.plan?.requestId===id&&r.targetCommit===r.plan.targetBaseCommit&&r.registryDigest===r.plan.registryDigest,'INVALID_PROJECT_PLAN');return r;
 }
-export function composeAutonomousRuntime({stateRoot,readRegistry,readTargetCommit,readSource,readDependencyHash,readStatus,execution=null,now=Date.now,log=()=>{}}){
+export function composeAutonomousRuntime({stateRoot,readRegistry,readTargetCommit,readSource,readDependencyHash,readStatus,execution=null,developmentOnly=false,now=Date.now,log=()=>{}}){
  guard([readRegistry,readTargetCommit,readSource,readDependencyHash,readStatus,now,log].every(f=>typeof f==='function'),'TRUSTED_ORACLE_ADAPTERS_REQUIRED');
  async function checkedPlan(id){
   guard(ids.includes(id),'UNAPPROVED_PROJECT_REQUEST');
@@ -93,20 +93,21 @@ export function composeAutonomousRuntime({stateRoot,readRegistry,readTargetCommi
  }
  const finalAcceptance=continuation&&typeof execution?.readFunding==='function'&&['stage','readStaged','readEvidence'].every(k=>typeof execution?.finalAcceptance?.[k]==='function')?createFinalAcceptanceAdapter({directory:join(stateRoot,'sho-mc-project-final-acceptance'),readVerifiedPlan:verifiedPlan,readFinalCandidate,readFunding:execution.readFunding,...execution.finalAcceptance}):null;
  const handler=(id,phase)=>finalAcceptance&&['M5','M6'].includes(phase)?finalAcceptance:phase==='M1'&&baseline?baseline:phase==='M2'&&id==='MC-002'?m2:id==='MC-003'&&['M2','M3'].includes(phase)?wallet:continuation&&(phase==='M4'||id==='MC-002'&&phase==='M3')?continuation:execution?.milestones?.[id]?.[phase];
- const ready=id=>!!execution&&typeof execution.readFunding==='function'&&['M1','M2','M3','M4','M5','M6'].every(phase=>typeof handler(id,phase)?.inspect==='function'&&typeof handler(id,phase)?.execute==='function');
+ const phaseReady=(id,phase)=>typeof handler(id,phase)?.inspect==='function'&&typeof handler(id,phase)?.execute==='function';
+ const ready=id=>!!execution&&typeof execution.readFunding==='function'&&(developmentOnly?['M1','M2','M3','M4']:['M1','M2','M3','M4','M5','M6']).every(phase=>phaseReady(id,phase));
  const controller=createAutonomousController({directory:join(stateRoot,'sho-mc-autonomous-controller'),readApproval:async id=>{
   const a=await check(id);if(a.baseReconciliationRequired)verifyReconciliation(a);
   guard(ready(id),'LIVE_MILESTONE_ADAPTERS_REQUIRED');return a;
  },readFunding:async id=>ready(id)?execution.readFunding(id):({verified:false,planOnly:false,extraSpendHuf:null}),
- inspectMilestone:async(id,phase,v)=>{guard(ready(id),'LIVE_MILESTONE_ADAPTERS_REQUIRED');return handler(id,phase).inspect(id,phase,v)},
- executeMilestone:async(id,phase,v)=>{guard(ready(id),'LIVE_MILESTONE_ADAPTERS_REQUIRED');return handler(id,phase).execute(id,phase,v)},now});
+ inspectMilestone:async(id,phase,v)=>{guard(ready(id),'LIVE_MILESTONE_ADAPTERS_REQUIRED');guard(!developmentOnly||!['M5','M6'].includes(phase),'FINAL_RELEASE_ACCEPTANCE_REQUIRED');guard(phaseReady(id,phase),'LIVE_PHASE_ADAPTER_REQUIRED');return handler(id,phase).inspect(id,phase,v)},
+ executeMilestone:async(id,phase,v)=>{guard(ready(id)&&phaseReady(id,phase)&&(!developmentOnly||!['M5','M6'].includes(phase)),'LIVE_MILESTONE_ADAPTERS_REQUIRED');return handler(id,phase).execute(id,phase,v)},requiresFunding:(id,phase)=>!developmentOnly||phase==='M4'||id==='MC-002'&&['M2','M3'].includes(phase),now});
  const scheduler=createProjectScheduler({directory:join(stateRoot,'sho-mc-autonomous-scheduler'),controller,log});
  return {check,reconcileBaseline,walletBinding,readVerifiedPlan:verifiedPlan,readFinalCandidate,readReleaseEvidence:async id=>{guard(finalAcceptance,'LIVE_FINAL_ACCEPTANCE_ADAPTER_REQUIRED');const v=controller.get(id);guard(v?.status==='release-review','FINAL_ALL_MILESTONES_REQUIRED');return finalAcceptance.readReleaseEvidence(id,v)},adapterStatus:()=>ids.map(requestId=>({requestId,missing:['M1','M2','M3','M4','M5','M6'].filter(phase=>typeof handler(requestId,phase)?.inspect!=='function'||typeof handler(requestId,phase)?.execute!=='function'),fundingAdapterInstalled:typeof execution?.readFunding==='function'})),cycle:()=>scheduler.cycle(),arm:id=>controller.arm(id),pause:(id,revision)=>controller.pause(id,revision),resume:(id,revision)=>controller.resume(id,revision),status:()=>ids.map(id=>{const v=controller.get(id);return {requestId:id,state:v?.status??'not-armed',revision:v?.revision??null,completedMilestones:v?.receipts.length??0,operationActive:!!v?.operation,adaptersReady:ready(id)}})};
 }
-export function createOracleAutonomousRuntime({home=homedir(),log,execution=null}={}){
+export function createOracleAutonomousRuntime({home=homedir(),log,execution=null,developmentOnly=false}={}){
  const stateRoot=join(home,'.local/state'),key=loadMachineKey(join(home,'.config/sho-mc-project-reader/identity.pem'));
  const status=createProjectControlStatus({stateRoot});
  const repo=join(home,'sho-mc-dynamic.jtRHhd'),readBlob=createGitBaselineReader({repo});
  const adapters=execution?{...execution,captureBaseline:plan=>captureProjectBaseline({plan,readBlob}),readBaselineResourceHash:async(ref,p)=>{const bytes=readBlob(ref,p);return bytes===null?null:sha256(bytes)}}:null;
- return composeAutonomousRuntime({stateRoot,readRegistry:createRegistryReader({key}),...createPublicRepositoryReader(),readStatus:id=>status.get(id),execution:adapters,log});
+ return composeAutonomousRuntime({stateRoot,readRegistry:createRegistryReader({key}),...createPublicRepositoryReader(),readStatus:id=>status.get(id),execution:adapters,developmentOnly,log});
 }
