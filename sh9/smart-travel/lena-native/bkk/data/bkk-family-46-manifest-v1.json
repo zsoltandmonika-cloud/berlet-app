@@ -1,11 +1,11 @@
 {
   "schema": "sh9.bkk.family46/1",
   "filename": "bkk-family-46-v1.json",
-  "sha256": "bdb5378d0fb94a08568af685aab2f629fcebbb6ab39c2ba183f9e7a0de96c439",
+  "sha256": "8fcab1bda5ef5c66173a206c90027a76e0b2d7e71823341f72d904b9bd432718",
   "sourceSha256": "41a7126270e5612c0d91de55bdb80c82a1d2e0804caad429dc2859951212dcaa",
   "bytes": 1767248,
-  "validatedAt": "2026-12-24T10:23:19Z",
-  "generatedAt": "2026-12-24T10:23:19Z",
+  "validatedAt": "2026-12-24T20:39:34Z",
+  "generatedAt": "2026-12-24T20:39:34Z",
   "source": "BKK Zrt., CC BY 4.0",
   "license": "CC-BY-4.0",
   "routes": [
