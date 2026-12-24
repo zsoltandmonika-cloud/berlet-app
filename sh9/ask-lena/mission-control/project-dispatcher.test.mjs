@@ -1139,6 +1139,12 @@ test('M1 route baseline adapter binds all viewports and profiles to real pinned 
   const plan={requestId:id,registryDigest,executionDigest,targetBaseCommit:baseCommit,routes:[route],editablePaths:[route,css],fileHashes:{[route]:sha256(html),[css]:sha256(style)}};
   assert.equal(readBlob(baseCommit,route).toString(),html);assert.equal(readBlob(baseCommit,'sh9/wallet/missing.css'),null);
   assert.throws(()=>readBlob(baseCommit,'sh9/../outside.css'),/BASELINE_PATH_INVALID/);
+  const {cpSync,symlinkSync}=await import('node:fs');
+  const isolated=join(root,'isolated');mkdirSync(isolated);cpSync(join(repo,'.git'),join(isolated,'.git'),{recursive:true});
+  assert.equal(createGitBaselineReader({repo:isolated})(baseCommit,route).toString(),html);
+  const unsafe=join(root,'unsafe');mkdirSync(unsafe);symlinkSync(join(repo,'.git'),join(unsafe,'.git'));
+  assert.throws(()=>createGitBaselineReader({repo:unsafe})(baseCommit,route),/BASELINE_GIT_DIRECTORY_UNSAFE/);
+  assert.throws(()=>createGitBaselineReader({repo:isolated})('f'.repeat(40),route),/BASELINE_GIT_(OBJECT_UNAVAILABLE|COMMAND_FAILED)/);
   const binding={requestId:id,phase:'M1',registryDigest,executionDigest,baseCommit,operation:{phase:'M1'}};
   let calls=0,mode='ok',drift=false;
   const cases=()=>baselineViewports.flatMap(([width,height])=>['m','z'].map(profile=>({route,width,height,profile,theme:'original',profileControl:true,overflow:profile==='m',nodeCount:1,pageErrors:mode==='errors'?1:0,blockedRequests:2,domSha256:sha256('structure'),resources:[{path:route,sha256:sha256(html)},{path:css,sha256:sha256(style)}]})));
