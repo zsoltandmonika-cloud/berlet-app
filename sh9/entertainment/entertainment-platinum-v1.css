@@ -133,8 +133,20 @@ html[data-sho-quiet-luxury=on][data-ql-complex-owner=z],html[data-ent-silver]{
  --ent-c-fff7f2:#f6f8fa;
 }
 /* Selective chroma correction: pink/violet lighting only. Preserve photographic colors. */
-html[data-sho-quiet-luxury=on][data-ql-complex-owner=z] #roseHub .art{filter:url('./platinum-art-tone-v2.svg#metal')!important}
-html[data-sho-quiet-luxury=on][data-ql-complex-owner=z] #roseHub .art:active{filter:url('./platinum-art-tone-v2.svg#metal') brightness(1.2)!important}
+/* Profile-specific artwork, same original crop geometry. No full-tile CSS filter. */
+html[data-sho-quiet-luxury=on][data-ql-complex-owner=z] #roseHub .art{
+ background-image:url('./platinum-hub-art-v3.svg')!important;
+ filter:none!important;
+}
+@media(max-width:600px) and (orientation:portrait) and (min-height:600px){
+ html[data-sho-quiet-luxury=on][data-ql-complex-owner=z] #roseHub .art:last-child{
+  background-image:radial-gradient(ellipse at 86% 98%,#C4CDD855,transparent 35%),linear-gradient(166deg,#697582,#15181C 60%,#343D47)!important;
+ }
+ html[data-sho-quiet-luxury=on][data-ql-complex-owner=z] #roseHub .art:last-child:before{
+  background-image:url('./platinum-hub-art-v3.svg')!important;
+ }
+}
+html[data-sho-quiet-luxury=on][data-ql-complex-owner=z] #roseHub .art:active{filter:brightness(1.2)!important}
 html[data-sho-quiet-luxury=on][data-ql-complex-owner=z] body[data-lp-module=entertainment] main.wrap .mc-feature .mc-feature-card.mc-v4-approved,
 html[data-sho-quiet-luxury=on][data-ql-complex-owner=z] body[data-lp-module=entertainment] main.wrap .bs-entertainment-feature .books-promo.books-promo--immersive{filter:url('./platinum-art-tone-v2.svg#metal')!important}
 html[data-sho-quiet-luxury=on][data-ql-complex-owner=z] body[data-lp-module=entertainment] main.wrap .icon-title{filter:none!important}
