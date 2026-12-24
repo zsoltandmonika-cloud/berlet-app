@@ -17,7 +17,7 @@ mountProjectInbox({configReady});
 const runtime=readRuntime(localStorage);
 if(runtime){
  document.documentElement.dataset.mcMode='personal';
- await import('./pwa-runtime-ui.mjs?v=20261224-integrated-control-4');
+ await import('./pwa-runtime-ui.mjs?v=20261224-project-execution-5');
  mountRuntimeSetup({connectedMode:true});
 }else{
  document.documentElement.dataset.mcMode='planning';
