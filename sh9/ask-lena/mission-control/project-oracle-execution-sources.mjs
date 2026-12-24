@@ -85,7 +85,7 @@ export function createOracleExecutionSources({home=homedir(),fundingKey,qaKey,re
   guard(binding?.requestId==='MC-003'&&['M2','M3'].includes(phase)&&git(binding.baseCommit)&&hash(binding.executionDigest),'WALLET_BROWSER_BINDING_INVALID');
   if(runWallet)return runWallet({phase,binding});
   await new Promise((ok,no)=>{
-   const child=spawn(process.execPath,[fileURLToPath(new URL('./project-wallet-aggregate-browser-qa.cjs',import.meta.url)),'--revalidate-'+phase.toLowerCase(),binding.baseCommit,binding.executionDigest],{stdio:['ignore','inherit','inherit'],shell:false});
+   const child=spawn(process.execPath,[fileURLToPath(new URL('./project-wallet-aggregate-browser-qa.cjs',import.meta.url)),'--revalidate-'+phase.toLowerCase(),binding.baseCommit,binding.executionDigest],{stdio:['ignore','inherit','inherit'],shell:false,env:{...process.env,NODE_PATH:process.env.NODE_PATH||join(home,'.local/node/lib/node_modules')}});
    const timer=setTimeout(()=>{child.kill('SIGTERM');no(Error('WALLET_BROWSER_TIMEOUT'))},1200000);
    child.once('error',()=>{clearTimeout(timer);no(Error('WALLET_BROWSER_UNAVAILABLE'))});
    child.once('exit',code=>{clearTimeout(timer);code===0?ok():no(Error('WALLET_BROWSER_QA_FAILED'))});
