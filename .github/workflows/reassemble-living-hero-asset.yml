@@ -1,0 +1,23 @@
+name: Reassemble Living Hero asset (one-time)
+on:
+  push:
+    branches: [feat/recepttar-living-hero-v4]
+    paths: ['.hero-transfer/**']
+permissions:
+  contents: write
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reassemble verified MP4
+        run: |
+          set -euo pipefail
+          cat .hero-transfer/part-* > recepttar-studio/assets/lena-living-hero-final.mp4
+          echo '0f1b4ceca7183211abe487509f940344565c98aa06b41b08973dd1f05aa4f2d5  recepttar-studio/assets/lena-living-hero-final.mp4' | sha256sum -c -
+          test "$(git hash-object recepttar-studio/assets/lena-living-hero-final.mp4)" = cb7dbbc6f69e457f816213874a5739baeb1de108
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add recepttar-studio/assets/lena-living-hero-final.mp4
+          git commit -m 'Assemble exact Golden Master Living Hero video'
+          git push origin HEAD:feat/recepttar-living-hero-v4
