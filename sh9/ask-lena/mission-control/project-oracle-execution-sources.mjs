@@ -54,7 +54,7 @@ export function createOracleExecutionSources({home=homedir(),fundingKey,qaKey,re
   const r=x.record;
   guard(r.version===1&&Object.keys(b).every(k=>r[k]===b[k])&&r.independent===true&&['PASS','FAIL'].includes(r.status)&&hash(r.reportSha256),'QA_SOURCE_EVIDENCE_INVALID');
   if(r.status==='PASS'){
-   guard(observation?.record.status==='PASS'&&r.observationSha256===observation.digest,'QA_MEASURED_OBSERVATION_REQUIRED');
+   guard(observation?.record.status==='PASS'&&observation.record.measurementVersion===2&&r.observationSha256===observation.digest,'QA_MEASURED_OBSERVATION_REQUIRED');
    guard(r.offlineBrowserVerified===true&&r.scopeVerified===true&&r.securityVerified===true&&r.designVerified===true,'QA_SOURCE_EVIDENCE_INVALID');
    const report=privateFile(join(root,b.requestId+'-'+b.phase+'-'+b.candidateSha256+'-review.json'),8000000);
    guard(sha256(report)===r.reportSha256,'QA_REVIEW_REPORT_HASH_INVALID');
