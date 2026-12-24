@@ -49,8 +49,7 @@ export function createM1BaselineAdapter({directory,readVerifiedPlan,captureBasel
   if(metrics.pageErrors||metrics.missingProfileControl)return {...b,status:'UNVERIFIED',reason:'M1_BASELINE_DEFECTS_REQUIRE_REVIEW'};
   return {...b,status:'PASS',evidenceSha256:x.digest};
  }
- async function execute(id,phase,v){
-  guard(v.operation?.phase===phase,'M1_EXECUTION_NOT_AUTHORIZED');
+ async function collect(id,phase,v){
   const p=await bind(id,phase,v),out=path(id,p),lock=out+'.lock';let fd;
   try{fd=openSync(lock,'wx',0o600)}catch(e){if(e.code==='EEXIST')throw Error('M1_BASELINE_LOCKED');throw e}
   try{
@@ -65,5 +64,20 @@ export function createM1BaselineAdapter({directory,readVerifiedPlan,captureBasel
    guard((await inspect(id,phase,v)).status==='PASS','M1_BASELINE_DEFECTS_REQUIRE_REVIEW');
   }finally{closeSync(fd);unlinkSync(lock)}
  }
- return {inspect,execute};
+ async function execute(id,phase,v){
+  guard(v.operation?.phase===phase,'M1_EXECUTION_NOT_AUTHORIZED');
+  return collect(id,phase,v);
+ }
+ // Read-only preparation of the same evidence, without arming a controller.
+ // The caller must independently verify the approved plan and isolate the browser.
+ async function prepareOffline(id,v){
+  const before=await inspect(id,'M1',v);
+  if(before.status==='NOT_STARTED'){
+   try{await collect(id,'M1',v)}catch(e){if(e.message!=='M1_BASELINE_DEFECTS_REQUIRE_REVIEW')throw e}
+  }
+  const p=await bind(id,'M1',v),x=read(path(id,p)),verified=await inspect(id,'M1',v);
+  guard(x&&['PASS','UNVERIFIED'].includes(verified.status),'M1_OFFLINE_REPORT_REQUIRED');
+  return {status:verified.status,evidenceSha256:x.digest,metrics:x.record.metrics,cases:x.record.cases.length,baseCommit:p.targetBaseCommit,executionDigest:p.executionDigest,releaseAuthorized:false,productionWrites:false};
+ }
+ return {inspect,execute,prepareOffline};
 }
