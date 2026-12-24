@@ -4,7 +4,7 @@ set -Eeuo pipefail
 umask 077
 export PATH="$HOME/.local/node/bin:$PATH" GIT_TERMINAL_PROMPT=0
 fail(){ echo "M1_OFFLINE_PREFLIGHT=HOLD $1" >&2; exit 1; }
-readonly commit='b1af2b84ada86c3d646642d612ffaef312a6b627'
+readonly commit='dddfb5edba5a02028a4be53d502cd4d03d52c6d9'
 readonly repo="$HOME/sho-mc-dynamic.jtRHhd"
 readonly rel='sh9/ask-lena/mission-control'
 readonly state="$HOME/.local/state"
