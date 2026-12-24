@@ -50,6 +50,10 @@ const mime={html:'text/html; charset=utf-8',js:'application/javascript',mjs:'app
     // Offline validation only: never request an estimate, GPS or favorite data.
     await page.locator('#calcDialog .x').click({timeout:5000});
     await page.locator('#calcDialog').waitFor({state:'hidden'});
+    await page.locator('.reference .hit[data-action="tariff"]').click({timeout:5000});
+    await page.locator('#tariffDialog').waitFor({state:'visible'});
+    await page.locator('#tariffDialog .x').click({timeout:5000});
+    await page.locator('#tariffDialog').waitFor({state:'hidden'});
     assert.equal(errors,0);
     passed++;console.log(JSON.stringify({width,height,profile,theme,status:'PASS'}));
    }finally{await ctx.close()}
