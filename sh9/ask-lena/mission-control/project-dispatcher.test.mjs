@@ -1509,3 +1509,48 @@ test('M1 partial Git clone preparation verifies pinned blob hashes before networ
  assert.ok(c.indexOf('sourceReader(p.plan.targetBaseCommit,path)')<c.indexOf("writeEnvelope(join(input,id+'.json'),p)"));
  assert.ok(s.includes('GIT_NO_LAZY_FETCH=1')&&s.includes('PrivateNetwork=yes')&&s.includes('IPAddressDeny=any'));
 });
+
+
+test('owner plan policy activates development controls without billing proof or acceptance keys; release stays disabled',async()=>{
+ const {mkdtempSync,mkdirSync,writeFileSync,rmSync,unlinkSync}=await import('node:fs');const {tmpdir}=await import('node:os');const {join}=await import('node:path');
+ const {ownerPlanPolicy,readOwnerPlanAuthorization,isPlanExecutionAuthorized}=await import('./project-plan-authorization.mjs');
+ const {createOracleExecutionSources}=await import('./project-oracle-execution-sources.mjs');
+ const {createAutonomousController}=await import('./project-autonomous-controller.mjs');
+ const {createProjectScheduler}=await import('./project-autonomous-scheduler.mjs');
+ const {createAutonomyStack}=await import('./project-autonomy-stack.mjs');
+ const {composeDevelopmentLiveControl}=await import('./project-live-control.mjs');
+ const home=mkdtempSync(join(tmpdir(),'sho-active-development-'));
+ const dir=join(home,'.config/sho-mc-independent-sources');mkdirSync(dir,{recursive:true,mode:0o700});
+ const policy=join(dir,'owner-plan-policy.json'),id='MC-002',ids=['MC-002','MC-003'];
+ const binding={registryDigest:'a'.repeat(64),executionDigest:'b'.repeat(64),baseCommit:'c'.repeat(40)};
+ let paid=0,local=0;const receipts=new Map();
+ try{
+  const readPolicy=()=>readOwnerPlanAuthorization(home);
+  assert.equal(isPlanExecutionAuthorized(readPolicy()),false);
+  writeFileSync(policy,JSON.stringify(ownerPlanPolicy),{mode:0o600,flag:'wx'});
+  const p=readPolicy();assert.equal(p.verified,false);assert.equal(p.providerBillingVerified,false);assert.equal(p.extraSpendHuf,null);assert.equal(isPlanExecutionAuthorized(p),true);
+  assert.equal(isPlanExecutionAuthorized({...p,creditUseAllowed:true}),false);
+  assert.equal(isPlanExecutionAuthorized({...p,paidFallback:true}),false);
+  const source=createOracleExecutionSources({home,developmentOnly:true,readCurrentBinding:async()=>binding,generator:async()=>{paid++;return 'fixture candidate'}});
+  const controller=createAutonomousController({directory:join(home,'controller'),readApproval:async requestId=>({requestId,...binding,approved:true,autoContinue:true,budgetHuf:0}),
+   readFunding:source.readFunding,requiresFunding:(_,phase)=>phase!=='M1',
+   inspectMilestone:async(requestId,phase)=>{if(phase==='M5')throw Error('FINAL_RELEASE_ACCEPTANCE_REQUIRED');return receipts.get(requestId+phase)??{status:'NOT_STARTED'}},
+   executeMilestone:async(requestId,phase)=>{if(phase==='M1')local++;else await source.generateSource('fixture prompt',requestId);receipts.set(requestId+phase,{requestId,phase,...binding,status:'PASS',evidenceSha256:sha256(requestId+phase),releaseAuthorized:false,productionWrites:false})}});
+  const scheduler=createProjectScheduler({directory:join(home,'scheduler'),controller});
+  const runtime={status:()=>ids.map(requestId=>{const v=controller.get(requestId);return {requestId,state:v?.status??'not-armed',revision:v?.revision??null,completedMilestones:v?.receipts.length??0,operationActive:!!v?.operation,adaptersReady:true}}),arm:controller.arm,pause:controller.pause,resume:controller.resume,cycle:scheduler.cycle};
+  const control=composeDevelopmentLiveControl({home,runtime,createStack:createAutonomyStack,readPolicy});
+  assert.equal(control.integration().activationEnabled,true);assert.equal(control.integration().providerBillingVerified,false);assert.equal(control.integration().releaseAuthorized,false);
+  assert.equal((await control.cycle()).status,'IDLE');assert.equal(paid,0);
+  assert.deepEqual(control.list()[0].commands,['start']);
+  await control.command(id,{action:'start',revision:null});assert.equal(control.list()[0].state,'queued');
+  await control.command(id,{action:'pause',revision:0});assert.equal((await control.cycle()).status,'IDLE');
+  await control.command(id,{action:'resume',revision:1});await control.cycle();assert.equal(local,1);assert.equal(paid,0);
+  for(let i=0;i<3;i++)await control.cycle();
+  assert.equal(paid,3);assert.equal(control.list()[0].completedMilestones,4);
+  await control.cycle();assert.equal(controller.get(id).reason,'FINAL_RELEASE_ACCEPTANCE_REQUIRED');assert.equal(control.list()[0].releaseStage,'not-started');
+  unlinkSync(policy);assert.equal(control.integration().activationEnabled,false);
+  assert.ok(control.list().every(x=>x.commands.length===0));await assert.rejects(control.command('MC-003',{action:'start',revision:null}),/OWNER_POLICY_DISABLED/);
+  assert.equal((await control.cycle()).status,'HOLD');assert.equal(paid,3);
+  assert.equal((await source.readFunding(id)).authorizationVerified,false);
+ }finally{rmSync(home,{recursive:true,force:true})}
+});
