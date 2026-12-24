@@ -16,7 +16,7 @@ runtime="https://sho-gateway.example.ts.net/"
 token="A"*43
 mission_id="m-12345678-1234-1234-1234-123456789abc"
 digest="b"*64
-state={"missions":[],"active":None,"available":True,"expire":False}
+state={"missions":[],"active":None,"available":True,"expire":False,"project_mode":False,"project_state":"not-armed","project_revision":None}
 calls=[]
 def now():return int(time.time()*1000)
 def route(r):
@@ -55,9 +55,23 @@ def route(r):
         for m in state["missions"]:m["observedAt"]=now()
         send({"missions":state["missions"],"active":state["active"],"mode":"personal-self-hosted","productionWrites":False})
     elif path=="/pwa-api/projects" and req.method=="GET":
-        send({"version":1,"observedAt":now(),"releaseAuthorized":False,"productionWrites":False,"integration":{"mode":"suspended-integration","configured":False,"enrolledTrustRoles":0,"requiredTrustRoles":4,"activationEnabled":False,"producerOperationVerified":False,"productionWrites":False,"reason":"TRUST_SOURCES_NOT_ENROLLED"},"observer":{"mode":"observation-only","status":"IDLE","observedAt":now()},"autonomy":[{"requestId":id,"state":"not-armed","revision":None,"completedMilestones":0,"operationActive":False,"adaptersReady":False,"commands":[],"releaseStage":"not-started"} for id in ["MC-002","MC-003"]],"projects":[
+        active=state["project_mode"]
+        integration={"mode":"development-execution","configured":True,"activationEnabled":True,"providerBillingVerified":False,"productionWrites":False,"releaseAuthorized":False,"reason":"DEVELOPMENT_ENABLED"} if active else {"mode":"suspended-integration","configured":False,"enrolledTrustRoles":0,"requiredTrustRoles":4,"activationEnabled":False,"producerOperationVerified":False,"productionWrites":False,"reason":"TRUST_SOURCES_NOT_ENROLLED"}
+        autonomy=[]
+        for id in ["MC-002","MC-003"]:
+            phase=state["project_state"] if id=="MC-002" else "not-armed"
+            revision=state["project_revision"] if id=="MC-002" else None
+            autonomy.append({"requestId":id,"state":phase,"revision":revision,"completedMilestones":0,"operationActive":False,"adaptersReady":active,"commands":[{"not-armed":"start","queued":"pause","paused":"resume"}[phase]] if active else [],"releaseStage":"not-started"})
+        send({"version":1,"observedAt":now(),"releaseAuthorized":False,"productionWrites":False,"integration":integration,"observer":{"mode":"development-execution" if active else "observation-only","status":"IDLE","observedAt":now()},"autonomy":autonomy,"projects":[
             {"requestId":"MC-002","plan":"VERIFIED","files":53,"execution":"not-started","reason":None,"pilot":None,"release":"BLOCKED","releaseAuthorized":False,"productionWrites":False},
             {"requestId":"MC-003","plan":"VERIFIED","files":11,"execution":"blocked","reason":"CODEX_PROTOCOL_LIMIT","pilot":{"batch":"W5","status":"candidate-ready","offlineQa":"PASS"},"progress":{"phase":"M4","generatedBatches":5,"totalBatches":5,"m2OfflineQa":"PASS","m3OfflineQa":"PASS","m4":"NOT_VERIFIED","releaseBlockers":["MISSING_APPROVED_REGRESSION_TEST"],"events":["M2_OFFLINE_QA_12_12_PASS","M3_HERO_QA_12_12_PASS"]},"release":"BLOCKED","releaseAuthorized":False,"productionWrites":False}]})
+    elif path=="/pwa-api/projects/MC-002/command" and req.method=="POST":
+        assert state["project_mode"]
+        expected={"not-armed":"start","queued":"pause","paused":"resume"}[state["project_state"]]
+        assert data=={"action":expected,"revision":state["project_revision"]}
+        state["project_state"]={"start":"queued","pause":"paused","resume":"queued"}[expected]
+        state["project_revision"]=0 if state["project_revision"] is None else state["project_revision"]+1
+        send({"requestId":"MC-002","state":state["project_state"],"revision":state["project_revision"]})
     elif path=="/pwa-api/missions" and req.method=="POST":
         assert data["project"]=="SHO"
         assert data["tasks"][0]["exportName"]=="solve"
@@ -167,6 +181,20 @@ try:
         expect(page.locator("#mc-connection")).to_contain_text("Oracle",timeout=20000)
         assert page.evaluate("localStorage.getItem('sho-mc-auto-reconnect-v1')")==runtime
         assert not page.evaluate("JSON.stringify(localStorage).includes('"+token+"')")
+        # Actual rendered Start/Pause/Resume controls, on a synthetic owner API.
+        assert not any(path.startswith("/pwa-api/projects/") and path.endswith("/command") for method,path in calls)
+        state["project_mode"]=True
+        expect(page.locator("#mc-oracle-integration")).to_contain_text("projektvégrehajtás aktív",timeout=20000)
+        travel=page.locator("#mc-oracle-project-status article").filter(has_text="MC-002")
+        page.on("dialog",lambda dialog:dialog.accept())
+        travel.get_by_role("button",name="Indítás",exact=True).click()
+        expect(travel.get_by_role("button",name="Szüneteltetés",exact=True)).to_be_visible(timeout=20000)
+        travel.get_by_role("button",name="Szüneteltetés",exact=True).click()
+        expect(travel.get_by_role("button",name="Folytatás",exact=True)).to_be_visible(timeout=20000)
+        travel.get_by_role("button",name="Folytatás",exact=True).click()
+        expect(travel.get_by_role("button",name="Szüneteltetés",exact=True)).to_be_visible(timeout=20000)
+        assert count()==before+3
+        before=count()
         page.evaluate("window.scrollTo(0,0)")
         nav=page.locator('.global-nav [data-view="settingsview"]')
         expect(nav).to_be_visible()
@@ -178,7 +206,7 @@ try:
         page.wait_for_timeout(2500)
         expect(page.locator("#mc-connection")).to_have_text("Nincs kapcsolat")
         assert count()==before
-        assert not any(path.startswith("/pwa-api/projects/") and path.endswith("/command") for method,path in calls)
+        assert sum(1 for method,path in calls if method=="POST" and path.startswith("/pwa-api/projects/") and path.endswith("/command"))==3
         assert not errors,errors
         browser.close()
     print("PWA_NATIVE_CONTROL=PASS (synthetic private HTTPS, actual original UI, no second window)")
