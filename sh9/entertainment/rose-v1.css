@@ -107,3 +107,13 @@ html[data-sho-quiet-luxury=on][data-ql-complex-owner=m] body[data-lp-module=ente
   & :is(.mc-feature,.bs-entertainment-feature,.sh9-program-feature){width:calc(100% - 24px)!important}
  }
 }
+
+/* SHO Rose Gold approved artwork v1 */
+html[data-sho-quiet-luxury=on][data-ql-complex-owner=m] body[data-lp-module=entertainment] main.wrap .mc-feature .mc-feature-card.mc-v4-approved {
+  background-image:url('./media-center/assets/sho-media-center-hero-rosegold-v1.webp')!important;
+  filter:none!important;
+}
+html[data-sho-quiet-luxury=on][data-ql-complex-owner=m] body[data-lp-module=entertainment] main.wrap .bs-entertainment-feature .books-promo.books-promo--immersive {
+  background-image:url('./assets/book-studio-rosegold-v1.webp')!important;
+  filter:none!important;
+}
