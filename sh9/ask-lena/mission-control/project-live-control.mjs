@@ -48,7 +48,42 @@ export function composeSuspendedLiveControl({home=homedir(),runtime,readTrust,cr
   command:async()=>{throw Error('LIVE_MILESTONE_ADAPTERS_REQUIRED')},
   cycle:async()=>integrated?integrated.stack.cycle():{status:'HOLD',reason}};
 }
+// Candidate development is explicitly activated by the owner policy. It never
+// publishes, buys credits, or treats a partial QA report as final acceptance.
+export function composeDevelopmentLiveControl({home=homedir(),runtime,createStack,readPolicy,now=Date.now}){
+ const stack=createStack({directory:join(home,'.local/state/sho-mc-autonomy-stack'),runtime,activationEnabled:true,developmentOnly:true});
+ let health={mode:'development-execution',status:'UNAVAILABLE',observedAt:null},busy=false;
+ function integration(){
+  const enabled=readPolicy().authorizationVerified===true;
+  return {mode:'development-execution',configured:true,activationEnabled:enabled,providerBillingVerified:false,productionWrites:false,releaseAuthorized:false,reason:enabled?'DEVELOPMENT_ENABLED':'OWNER_POLICY_DISABLED'};
+ }
+ function list(){const rows=stack.list();return integration().activationEnabled?rows:rows.map(r=>({...r,adaptersReady:false,commands:[]}))}
+ return {integration,list,observer:()=>({...health,status:health.observedAt!==null&&!busy&&now()-health.observedAt>150000?'STALE':health.status}),
+  async command(id,body){
+   if(!integration().activationEnabled)throw Error('OWNER_POLICY_DISABLED');
+   return stack.command(id,body);
+  },
+  async cycle(){
+   if(busy)return {status:'HOLD',reason:'DEVELOPMENT_CYCLE_BUSY'};
+   if(!integration().activationEnabled){health={...health,status:'HOLD',observedAt:now()};return {status:'HOLD',reason:'OWNER_POLICY_DISABLED'}}
+   busy=true;health={...health,status:'RUNNING',observedAt:now()};
+   try{const r=await stack.cycle();health={...health,status:r.status==='HOLD'||r.projectStatus==='blocked'?'HOLD':r.status==='IDLE'?'IDLE':'ACTIVE',observedAt:now()};return r}
+   catch(e){health={...health,status:'HOLD',observedAt:now()};return {status:'HOLD',reason:'DEVELOPMENT_CYCLE_UNAVAILABLE'}}
+   finally{busy=false}
+  }
+ };
+}
 export async function createProductionProjectControl({home=homedir(),now=Date.now}={}){
+ const {readOwnerPlanAuthorization}=await import('./project-plan-authorization.mjs');
+ const readPolicy=()=>readOwnerPlanAuthorization(home);
+ if(readPolicy().authorizationVerified===true){
+  const {createOracleExecutionSources}=await import('./project-oracle-execution-sources.mjs');
+  const {createAutonomyStack}=await import('./project-autonomy-stack.mjs');
+  const preflight=createOracleAutonomousRuntime({home});
+  const execution=createOracleExecutionSources({home,developmentOnly:true,readCurrentBinding:id=>preflight.check(id)});
+  const runtime=createOracleAutonomousRuntime({home,execution,developmentOnly:true});
+  if(runtime.status().every(p=>p.adaptersReady===true))return composeDevelopmentLiveControl({home,runtime,createStack:createAutonomyStack,readPolicy,now});
+ }
  const {readTrustEnrollment}=await import('./project-trust-enrollment.mjs');
  const {createConfiguredOracleAutonomy}=await import('./project-oracle-integrated-autonomy.mjs');
  return composeSuspendedLiveControl({home,now,runtime:createOracleAutonomousRuntime({home}),readTrust:()=>readTrustEnrollment(join(home,'.config/sho-mc-independent-sources')),createConfigured:createConfiguredOracleAutonomy});
