@@ -1286,6 +1286,8 @@ test('independent candidate observation queue binds exact M2 batches and checks 
  const directory=mkdtempSync(join(tmpdir(),'sho-qa-observe-')),id='MC-002',row=rowFor(id),readSource=reader(row);
  const p=await resolveProjectRecipe({row,targetCommit:target,readSource});
  const originals=new Map();for(const path of p.editablePaths)originals.set(path,Buffer.from(await readSource(target,path)));
+ const tokens=Object.fromEntries(["--ql-bg","--ql-surface","--ql-primary","--ql-highlight","--ql-edge","--ql-glow","--ql-text","--ql-muted","--sho-live-accent"].map(k=>[k,'#123456']));
+ originals.set('sh9/shared/golden-standard-v23.json',Buffer.from(JSON.stringify({profiles:{m:{tokens},z:{tokens}}})));
  const readBlob=(ref,path)=>originals.get(path)??null;
  const files=[],manifests=[];
  for(const batch of p.batches){
@@ -1299,7 +1301,7 @@ test('independent candidate observation queue binds exact M2 batches and checks 
   calls++;
   return p.routes.flatMap(route=>baselineViewports.flatMap(([width,height])=>['m','z'].map(profile=>{
    const resources=[...new Set([route,...files.map(f=>f.path)])].map(path=>({path,sha256:sha256(overlay?.get(path)??readBlob(target,path))}));
-   return {route,width,height,profile,theme,profileControl:true,overflow:false,nodeCount:5,pageErrors:0,blockedRequests:2,domSha256:sha256(overlay&&mode==='drift'?'changed':'original'),resources};
+   return {route,width,height,profile,theme,profileControl:true,overflow:false,nodeCount:5,pageErrors:0,blockedRequests:2,domSha256:sha256(overlay&&mode==='drift'?'changed':'original'),resources,audit:{version:2,controlCount:4,controlsSha256:sha256(overlay&&mode==='controls'?'changed':'fixture controls'),profileGeometry:{inViewport:true},dockCount:theme==='quietLuxury'?1:0,dockGeometry:theme==='quietLuxury'?{inViewport:true}:null,dockRoles:theme==='quietLuxury'?['home','ask','sc','notifications','admin']:[],tokens:overlay&&mode==='tokens'?{...tokens,'--ql-bg':'#ffffff'}:tokens,hero:{referenced:false,decoded:false,visible:false,width:0,height:0}}};
   })));
  };
  try{
@@ -1325,10 +1327,16 @@ test('independent candidate observation queue binds exact M2 batches and checks 
   writeFileSync(join(root,stem+'-review.json'),review,{mode:0o600});assert.equal((await sources.readIndependentM2Qa(binding,input)).status,'PASS');
   mode='drift';const q2=createCandidateObservationQueue({directory:join(directory,'drift'),readBlob,capture});q2.enqueue(binding,input);assert.equal((await q2.run(binding)).record.status,'FAIL');
   assert.equal((await q2.run(binding)).record.findings.some(f=>f.check==='ORIGINAL_DOM_OR_STYLE_DRIFT'),true);
+  for(const [newMode,check] of [['tokens','GOLDEN_STANDARD_COLOR_TOKEN_DRIFT'],['controls','VISIBLE_NATIVE_CONTROL_DRIFT']]){
+   mode=newMode;const bad=createCandidateObservationQueue({directory:join(directory,newMode),readBlob,capture});bad.enqueue(binding,input);assert.equal((await bad.run(binding)).record.status,'FAIL');assert.ok(bad.readReport(binding).record.findings.some(x=>x.check===check));
+  }
   const tampered=createCandidateObservationQueue({directory:join(directory,'tampered'),readBlob,capture});tampered.enqueue(binding,{...input,files:files.map((f,i)=>i===0?{...f,content:'changed'}:f)});await assert.rejects(tampered.run(binding),/CUMULATIVE_FILE_HASH_INVALID/);
   const {inspectVisualOnlyChanges}=await import('./project-independent-candidate-observation.mjs');
   const route=p.routes[0],before=readBlob(target,route).toString();assert.ok(inspectVisualOnlyChanges({plan:p,readBlob,files:[{path:route,content:before+'<script>alert(1)</script>'}]}).some(x=>x.check==='HTML_EXECUTABLE_SURFACE_CHANGED'));
   assert.ok(inspectVisualOnlyChanges({plan:p,readBlob,files:[{path:files[0].path,content:files[0].content+'a{background:url(https://example.invalid/a.png)}'}]}).some(x=>x.check==='CSS_NEW_RESOURCE_REFERENCE'));
+  const hero=p.assetTargets[0].path,css=files[0].path,base=readBlob(target,css).toString();
+  assert.ok(inspectVisualOnlyChanges({plan:p,readBlob,files:[{path:css,content:base+'a{background:url(/berlet-app/sh9/other/'+hero.split('/').at(-1)+')}'}]}).some(x=>x.check==='CSS_NEW_RESOURCE_REFERENCE'));
+  assert.deepEqual(inspectVisualOnlyChanges({plan:p,readBlob,files:[{path:css,content:base+'a{background:url(/berlet-app/'+hero+')}'}]}),[]);
  }finally{rmSync(directory,{recursive:true,force:true})}
 });
 
