@@ -13,7 +13,7 @@
   video.setAttribute("webkit-playsinline","");video.setAttribute("aria-hidden","true");
   video.disablePictureInPicture=true;video.disableRemotePlayback=true;
   video.controls=false;video.loop=false;
-  video.src="assets/lena-living-hero-v5.mp4?v=5";
+  video.src="assets/lena-living-hero-final.mp4?v=6";
   Object.assign(video.style,{position:"absolute",display:"none",pointerEvents:"none",zIndex:"2",objectFit:"fill",maxWidth:"none",maxHeight:"none",margin:"0",padding:"0",border:"0",opacity:"1",background:"#171614"});
   const hotspot=document.createElement("button");
   hotspot.id="lenaLivingHeroHotspotV4";hotspot.type="button";
