@@ -2,13 +2,13 @@
 // evidence. All execution authority comes from the server composition.
 const ids=['MC-002','MC-003'],guard=(ok,code)=>{if(!ok)throw Error(code)};
 const states=['not-armed','queued','awaiting-qa','paused','blocked','release-review'];
-export function createProjectCommandService({runtime,release=null,activationEnabled=false}){
+export function createProjectCommandService({runtime,release=null,activationEnabled=false,developmentOnly=false}){
  guard(typeof runtime?.status==='function'&&['arm','pause','resume'].every(k=>typeof runtime[k]==='function'),'TRUSTED_RUNTIME_REQUIRED');
  function list(){
   const rows=runtime.status();guard(Array.isArray(rows)&&rows.length===2&&rows.every((r,i)=>r.requestId===ids[i]&&states.includes(r.state)),'AUTONOMOUS_STATUS_INVALID');
   return rows.map(r=>{
-   const canRun=activationEnabled===true&&r.adaptersReady===true&&!!release;
-   const commands=r.operationActive?[]:r.state==='not-armed'&&canRun?['start']:r.state==='paused'&&canRun?['resume']:['queued','awaiting-qa'].includes(r.state)?['pause']:[];
+   const canRun=activationEnabled===true&&r.adaptersReady===true&&(!!release||developmentOnly===true);
+   const commands=r.operationActive||!canRun?[]:r.state==='not-armed'&&canRun?['start']:r.state==='paused'&&canRun?['resume']:['queued','awaiting-qa'].includes(r.state)?['pause']:[];
    const tx=release?.get(r.requestId);
    return {requestId:r.requestId,state:r.state,revision:r.revision,completedMilestones:r.completedMilestones,operationActive:r.operationActive,adaptersReady:canRun,commands,releaseStage:tx?.stage??'not-started'};
   });
