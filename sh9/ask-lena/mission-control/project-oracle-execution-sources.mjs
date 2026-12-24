@@ -9,6 +9,7 @@ import {generateProjectSource} from './project-codex-adapter.mjs';
 import {sha256} from './project-dispatcher.mjs';
 import {createCandidateObservationQueue} from './project-candidate-observation-queue.mjs';
 import {createProviderCircuit} from './project-provider-circuit.mjs';
+import {readOwnerPlanAuthorization} from './project-plan-authorization.mjs';
 const guard=(ok,code)=>{if(!ok)throw Error(code)},hash=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x),git=x=>typeof x==='string'&&/^[a-f0-9]{40}$/.test(x);
 const ids=['MC-002','MC-003'];
 function privateFile(p,max){const s=lstatSync(p);guard(s.isFile()&&!s.isSymbolicLink()&&s.uid===process.getuid()&&(s.mode&0o077)===0&&s.size<=max,'SOURCE_FILE_UNSAFE');return readFileSync(p)}
@@ -21,13 +22,15 @@ function signed(path,key,domain){
  guard(typeof x.payload==='string'&&typeof x.signature==='string'&&/^[A-Za-z0-9_-]{86}$/.test(x.signature)&&verify(null,Buffer.from(domain+'\n'+x.payload),key,Buffer.from(x.signature,'base64url')),'SOURCE_SIGNATURE_INVALID');
  return {record:JSON.parse(x.payload),digest:sha256(x.payload)};
 }
-export function createOracleExecutionSources({home=homedir(),fundingKey,qaKey,readCurrentBinding,now=Date.now,generator=generateProjectSource,runWallet=null}){
- guard([readCurrentBinding,now,generator].every(f=>typeof f==='function')&&fundingKey?.asymmetricKeyType==='ed25519'&&qaKey?.asymmetricKeyType==='ed25519'&&!fundingKey.export({type:'spki',format:'der'}).equals(qaKey.export({type:'spki',format:'der'})),'TRUSTED_SOURCE_BINDINGS_REQUIRED');
+export function createOracleExecutionSources({home=homedir(),fundingKey,qaKey,readCurrentBinding,now=Date.now,generator=generateProjectSource,runWallet=null,developmentOnly=false}){
+ guard([readCurrentBinding,now,generator].every(f=>typeof f==='function')&&(developmentOnly===true||fundingKey?.asymmetricKeyType==='ed25519'&&qaKey?.asymmetricKeyType==='ed25519'&&!fundingKey.export({type:'spki',format:'der'}).equals(qaKey.export({type:'spki',format:'der'}))),'TRUSTED_SOURCE_BINDINGS_REQUIRED');
  const root=join(home,'.local/state/sho-mc-independent-sources');
  const circuit=createProviderCircuit({directory:join(home,'.local/state/sho-mc-provider-circuit'),now});
  async function readRawFunding(id){
   guard(ids.includes(id),'UNAPPROVED_PROJECT_REQUEST');
-  const b=await readCurrentBinding(id),x=signed(join(root,id+'-funding.json'),fundingKey,'SHO-FUNDING-V1');
+  const b=await readCurrentBinding(id);
+  if(developmentOnly)return readOwnerPlanAuthorization(home);
+  const x=signed(join(root,id+'-funding.json'),fundingKey,'SHO-FUNDING-V1');
   if(!x)return {verified:false,planOnly:false,extraSpendHuf:null,reason:'FUNDING_EVIDENCE_MISSING'};
   const r=x.record,t=now();
   guard(r.version===1&&r.requestId===id&&r.registryDigest===b.registryDigest&&r.executionDigest===b.executionDigest&&r.baseCommit===b.baseCommit&&r.provider==='openai_chatgpt_plan'&&r.planOnly===true&&r.appCreditsDisabled===true&&r.paidFallback===false&&r.extraSpendHuf===0&&r.source==='provider-billing-verification'&&hash(r.reportSha256)&&Number.isSafeInteger(r.checkedAt)&&Number.isSafeInteger(r.expiresAt)&&r.checkedAt<=t&&r.expiresAt>r.checkedAt&&r.expiresAt-r.checkedAt<=3600000,'FUNDING_EVIDENCE_INVALID');
@@ -46,10 +49,16 @@ export function createOracleExecutionSources({home=homedir(),fundingKey,qaKey,re
  const observations=createCandidateObservationQueue({directory:join(home,'.local/state/sho-mc-candidate-observations')});
  async function readIndependentQa(b,inputs){
   guard(ids.includes(b?.requestId)&&['M2','M3','M4'].includes(b.phase)&&git(b.baseCommit)&&hash(b.executionDigest)&&hash(b.candidateSha256),'QA_SOURCE_BINDING_INVALID');
-  const x=signed(join(root,b.requestId+'-'+b.phase+'-'+b.candidateSha256+'.json'),qaKey,'SHO-INDEPENDENT-CANDIDATE-QA-V1');
+  const x=developmentOnly?null:signed(join(root,b.requestId+'-'+b.phase+'-'+b.candidateSha256+'.json'),qaKey,'SHO-INDEPENDENT-CANDIDATE-QA-V1');
   if(inputs)observations.enqueue(b,inputs);
   const observation=observations.readVerifiedReport(b);
   if(observation?.record.status==='FAIL')throw Error('CANDIDATE_OFFLINE_OBSERVATION_FAILED');
+  if(developmentOnly){
+   // Measured offline worker result is a development milestone, NOT final acceptance.
+   if(!observation)return null;
+   guard(observation.record.measurementVersion===2,'QA_MEASUREMENT_VERSION_REQUIRED');
+   return {...b,status:observation.record.status,independent:true,evidenceSha256:observation.digest,developmentOnly:true,fullAcceptance:false};
+  }
   if(!x)return null;
   const r=x.record;
   guard(r.version===1&&Object.keys(b).every(k=>r[k]===b[k])&&r.independent===true&&['PASS','FAIL'].includes(r.status)&&hash(r.reportSha256),'QA_SOURCE_EVIDENCE_INVALID');
@@ -65,6 +74,7 @@ export function createOracleExecutionSources({home=homedir(),fundingKey,qaKey,re
  }
  async function readHero(id,p){
   guard(id==='MC-002'&&p.requestId===id,'HERO_SOURCE_INVALID');
+  guard(!developmentOnly,'APPROVED_HERO_INPUT_REQUIRED');
   const a=p.assetTargets[0],x=signed(join(root,id+'-M3-hero.json'),qaKey,'SHO-HERO-SOURCE-V1');
   guard(x,'HERO_GENERATION_EVIDENCE_MISSING');
   const r=x.record;guard(r.requestId===id&&r.baseCommit===p.targetBaseCommit&&r.executionDigest===p.executionDigest&&r.registryDigest===p.registryDigest&&r.path===a.path&&r.dimensions===a.dimensions&&r.generatedNew===true&&r.approvedPalette===true&&r.noTextOrLogos===true&&r.extraSpendHuf===0&&hash(r.sha256),'HERO_SOURCE_EVIDENCE_INVALID');
