@@ -1150,6 +1150,13 @@ test('M1 route baseline adapter binds all viewports and profiles to real pinned 
   await assert.rejects(a.execute(id,'M1',binding),/M1_BASELINE_ALREADY_EXISTS/);assert.equal(calls,2);
   drift=true;await assert.rejects(a.inspect(id,'M1',binding),/M1_RESOURCE_BYTES_INVALID/);drift=false;
   mode='errors';const failed=createM1BaselineAdapter({...options,directory:join(root,'failed')});await assert.rejects(failed.execute(id,'M1',binding),/M1_BASELINE_DEFECTS_REQUIRE_REVIEW/);assert.equal((await failed.inspect(id,'M1',binding)).status,'UNVERIFIED');
+  const pre=createM1BaselineAdapter({...options,directory:join(root,'preflight')});
+  const noOperation={...binding,operation:null};
+  await assert.rejects(pre.execute(id,'M1',noOperation),/M1_EXECUTION_NOT_AUTHORIZED/);
+  mode='ok';const observed=await pre.prepareOffline(id,noOperation);assert.equal(observed.status,'PASS');assert.equal(observed.cases,6);assert.equal(observed.releaseAuthorized,false);
+  const count=calls;assert.deepEqual(await pre.prepareOffline(id,noOperation),observed);assert.equal(calls,count);
+  mode='errors';const defects=createM1BaselineAdapter({...options,directory:join(root,'preflight-defects')});const d=await defects.prepareOffline(id,noOperation);
+  assert.equal(d.status,'UNVERIFIED');assert.equal(d.metrics.pageErrors,6);assert.equal(d.productionWrites,false);
   assert.equal(run('rev-parse','HEAD'),baseCommit);assert.equal(run('status','--porcelain'),'');
  }finally{rmSync(root,{recursive:true,force:true})}
 });
@@ -1472,4 +1479,15 @@ test('QA v2 coordinated upgrade pins both deployed versions, preserves units, re
  for(const needle of ['47f44115d59969b191e8a576101fbc0dad50b8e0','dab655f0c102bfa372526cea91874906bb03605f','2177350d5fb3ebb3ff192fe70e5dda02a63fd84e','MODULE_DRIFT','PrivateNetwork=yes','ProtectHome=tmpfs','QA_V2_DEPLOY=ROLLED_BACK','"$backup/worker/$f"','"$backup/runtime/$f"','RESTRICTED_BROWSER_SMOKE_FAILED','AUTHENTICATED_CONTROL_FAILED','PILOTS_SUSPENDED=YES FULL_ACCEPTANCE=NOT_VERIFIED'])assert.ok(s.includes(needle),needle);
  assert.ok(!s.includes('daemon-reload')&&!s.includes('activationEnabled=true')&&!s.includes('generateKeyPair'));
  assert.ok(s.indexOf('backup="$(mktemp -d')<s.indexOf('changed=1'));
+});
+
+test('offline M1 preflight isolates the measurement and revalidates approval before promoting evidence',async()=>{
+ const {readFileSync}=await import('node:fs');const {execFileSync}=await import('node:child_process');const {fileURLToPath}=await import('node:url');
+ const script=new URL('./run-m1-offline-preflight.sh',import.meta.url),s=readFileSync(script,'utf8');
+ execFileSync('bash',['-n',fileURLToPath(script)]);
+ const cli=new URL('./project-m1-offline-preflight.mjs',import.meta.url),c=readFileSync(cli,'utf8');
+ execFileSync(process.execPath,['--check',fileURLToPath(cli)]);
+ for(const needle of ['PrivateNetwork=yes','IPAddressDeny=any','ProtectHome=tmpfs','ProtectSystem=strict','BindReadOnlyPaths=','ReadWritePaths=$work/evidence','M1_DIAGNOSTIC_REPORT_RETAINED','REAL_BROWSER=YES ACTIVATION=DISABLED'])assert.ok(s.includes(needle),needle);
+ for(const needle of ['runtime.reconcileBaseline(id)','runtime.readVerifiedPlan(id)','adapter.prepareOffline(id,v)','M1_APPROVED_PLAN_CHANGED','M1_EXISTING_EVIDENCE_CONFLICT','linkSync(source,target)','PROJECT_NOT_SUSPENDED'])assert.ok(c.includes(needle),needle);
+ assert.ok(!c.includes('runtime.arm(')&&!c.includes('generateSource(')&&!s.includes('systemctl stop'));
 });
