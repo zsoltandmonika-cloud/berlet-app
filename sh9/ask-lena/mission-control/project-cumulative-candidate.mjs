@@ -1,6 +1,7 @@
 // Cumulative M3/M4 candidate builder. All source hashes remain anchored to
 // the approved main; previous milestone bytes become the patch input.
 import {sha256,createBatchScope} from './project-dispatcher.mjs';
+import {isPlanExecutionAuthorized} from './project-plan-authorization.mjs';
 import {generateProjectCandidate} from './project-workspace.mjs';
 const guard=(ok,code)=>{if(!ok)throw Error(code)},hash=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
 export function candidateManifest(files){return files.map(f=>({path:f.path,originalSha256:f.originalSha256,sha256:f.sha256})).sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0)}
@@ -45,7 +46,7 @@ export async function buildCumulativeCandidate({plan,phase,parent,heroFile=null,
   }
   await onBatch({batchId:batch.id,state:'intent',scopeDigest:approvedDigest});
   const result=await generateProjectCandidate({scope,approvedDigest,readOriginal:async(_ref,p)=>local.get(p),generate:async prompt=>{
-   await assertFresh();const f=await readFunding(plan.requestId);guard(f?.verified===true&&f.planOnly===true&&f.extraSpendHuf===0,'ZERO_COST_NOT_VERIFIED');
+   await assertFresh();const f=await readFunding(plan.requestId);guard(isPlanExecutionAuthorized(f),'ZERO_COST_NOT_VERIFIED');
    // The existing patch engine checks anchors against the preceding phase,
    // not the old main. Explicit empty patch = no changes required in this batch.
    const raw=await generate(prompt+'\nPrior milestone '+previous+' verified: '+parent.evidenceSha256+'\nHero asset (preserve exact bytes): '+hero.path+'\nPinned design references: '+referenceText+'\nIf this batch needs no change, return {"version":1,"changes":[]}.',plan.requestId);
