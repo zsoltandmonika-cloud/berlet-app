@@ -40,6 +40,7 @@ const mime={html:'text/html; charset=utf-8',js:'application/javascript',mjs:'app
     await page.waitForFunction(p=>localStorage.getItem('hh-profile')===p&&document.documentElement.dataset.sh9GoldenProfile===p,profile,{timeout:5000});
     await page.locator('.reference .hit[data-action="calc"]').click({timeout:5000});
     await page.locator('#calcDialog').waitFor({state:'visible'});
+    await dock.waitFor({state:'hidden',timeout:5000});
     // The production route calculator supersedes the hidden legacy km/min form.
     await page.locator('#taxiRouteV2').waitFor({state:'visible',timeout:5000});
     for(const id of ['txFrom','txTo','txEstimate','txGps','txFromFav','txToFav','txFotaxiOfficial']){
@@ -50,10 +51,13 @@ const mime={html:'text/html; charset=utf-8',js:'application/javascript',mjs:'app
     // Offline validation only: never request an estimate, GPS or favorite data.
     await page.locator('#calcDialog .x').click({timeout:5000});
     await page.locator('#calcDialog').waitFor({state:'hidden'});
+    await dock.waitFor({state:'visible',timeout:5000});
     await page.locator('.reference .hit[data-action="tariff"]').click({timeout:5000});
     await page.locator('#tariffDialog').waitFor({state:'visible'});
+    await dock.waitFor({state:'hidden',timeout:5000});
     await page.locator('#tariffDialog .x').click({timeout:5000});
     await page.locator('#tariffDialog').waitFor({state:'hidden'});
+    await dock.waitFor({state:'visible',timeout:5000});
     assert.equal(errors,0);
     passed++;console.log(JSON.stringify({width,height,profile,theme,status:'PASS'}));
    }finally{await ctx.close()}
