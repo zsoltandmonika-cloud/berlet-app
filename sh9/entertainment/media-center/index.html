@@ -84,11 +84,12 @@ footer{margin-top:27px;padding:16px 3px;border-top:1px solid #bb87d433;color:#98
   try{owner=localStorage.getItem('hh-profile')}catch(_){}
   const cinema=document.querySelector('a.tile.cinema');
   if(cinema)cinema.href='https://mediaradar.pages.dev/?profile='+(owner==='m'?'m':'z');
-  if(owner==='m' && requested!=='original'){
-   root.dataset.entRose='media-center';
+  if((owner==='m'||owner==='z'||!owner) && requested!=='original'){
+   if(owner==='m'){root.dataset.entRose='media-center';delete root.dataset.entSilver;}
+   else{root.dataset.entSilver='media-center';delete root.dataset.entRose;}
    root.dataset.shoQuietLuxury='on';
-  } else if(root.dataset.entRose){
-   delete root.dataset.entRose;
+  } else if(root.dataset.entRose||root.dataset.entSilver){
+   delete root.dataset.entRose;delete root.dataset.entSilver;
    if(localStorage.getItem('sho-quiet-luxury-theme-v1')!=='quietLuxury')delete root.dataset.shoQuietLuxury;
   }
  }
@@ -97,48 +98,48 @@ footer{margin-top:27px;padding:16px 3px;border-top:1px solid #bb87d433;color:#98
  for(const event of ['pageshow','healthhub:profile-changed','hh-family-profile-changed','sh9:profilechange'])window.addEventListener(event,sync);
  window.addEventListener('storage',e=>{if(e.key==='hh-profile')sync()});
 })();
-</script><link rel="stylesheet" href="../rose-submenus-v1.css?v=1">
+</script><link rel="stylesheet" href="../rose-submenus-v1.css?v=2-profile-parity"><link rel="stylesheet" href="../entertainment-platinum-v1.css?v=1">
 <style id="shoMediaCenterRoseGoldV2">
 /* Six existing cards only; Mónika's Rose Gold Champagne profile.
    Keep artwork, layout, destinations, library actions and brand colors. */
-html[data-ent-rose="media-center"] .media-tiles-glass {
- background:radial-gradient(ellipse at 18% 0%,#FFE4E540,transparent 45%),linear-gradient(145deg,#80505D,#40232D 58%,#80505D)!important;
- border-color:#DF9FA0!important;
- box-shadow:inset 0 1px 2px #FFE4E590,0 6px 20px #0007,0 0 12px #EEAEB830!important;
+html:is([data-ent-rose=media-center],[data-ent-silver=media-center]) .media-tiles-glass {
+ background:radial-gradient(ellipse at 18% 0%,var(--ent-c-ffe4e540,#FFE4E540),transparent 45%),linear-gradient(145deg,var(--ent-c-80505d,#80505D),var(--ent-c-40232d,#40232D) 58%,var(--ent-c-80505d,#80505D))!important;
+ border-color:var(--ent-c-df9fa0,#DF9FA0)!important;
+ box-shadow:inset 0 1px 2px var(--ent-c-ffe4e590,#FFE4E590),0 6px 20px #0007,0 0 12px var(--ent-c-eeaeb830,#EEAEB830)!important;
 }
-html[data-ent-rose="media-center"] .media-tiles-glass .tile {
- border-color:#DF9FA0!important;
- background-color:#40232D!important;
- box-shadow:inset 0 1px 2px #FFE4E580,0 5px 16px #0007,0 0 10px #EEAEB825!important;
+html:is([data-ent-rose=media-center],[data-ent-silver=media-center]) .media-tiles-glass .tile {
+ border-color:var(--ent-c-df9fa0,#DF9FA0)!important;
+ background-color:var(--ent-c-40232d,#40232D)!important;
+ box-shadow:inset 0 1px 2px var(--ent-c-ffe4e580,#FFE4E580),0 5px 16px #0007,0 0 10px var(--ent-c-eeaeb825,#EEAEB825)!important;
 }
-html[data-ent-rose="media-center"] .media-tiles-glass .tile::before {
+html:is([data-ent-rose=media-center],[data-ent-silver=media-center]) .media-tiles-glass .tile::before {
  filter:none!important;
 }
-html[data-ent-rose="media-center"] .media-tiles-glass .tile:is(.cinema,.music)::before {
+html:is([data-ent-rose=media-center],[data-ent-silver=media-center]) .media-tiles-glass .tile:is(.cinema,.music)::before {
  /* Fully neutralize the blue/violet lighting first; then use a warm rose tint.
     Do not apply this treatment to people, sports photos or brand logos. */
  filter:sepia(1) hue-rotate(333deg) saturate(.78)!important;
 }
-html[data-ent-rose="media-center"] .media-tiles-glass .tile.videos::before {
+html:is([data-ent-rose=media-center],[data-ent-silver=media-center]) .media-tiles-glass .tile.videos::before {
  filter:sepia(.20) saturate(.90)!important;
 }
-html[data-ent-rose="media-center"] .media-tiles-glass .tile::after {
- background:linear-gradient(0deg,#28131DE8,transparent 67%)!important;
- box-shadow:inset 0 0 12px #FFE4E540!important;
+html:is([data-ent-rose=media-center],[data-ent-silver=media-center]) .media-tiles-glass .tile::after {
+ background:linear-gradient(0deg,var(--ent-c-28131de8,#28131DE8),transparent 67%)!important;
+ box-shadow:inset 0 0 12px var(--ent-c-ffe4e540,#FFE4E540)!important;
 }
-html[data-ent-rose="media-center"] .media-tiles-glass .tile .copy {
- border-left-color:#EEAEB8!important;
+html:is([data-ent-rose=media-center],[data-ent-silver=media-center]) .media-tiles-glass .tile .copy {
+ border-left-color:var(--ent-c-eeaeb8,#EEAEB8)!important;
 }
-html[data-ent-rose="media-center"] .media-tiles-glass .tile :is(.flag,.arrow) {
- background:#40232DDB!important;
- border-color:#DF9FA0!important;
- color:#FFF3F5!important;
+html:is([data-ent-rose=media-center],[data-ent-silver=media-center]) .media-tiles-glass .tile :is(.flag,.arrow) {
+ background:var(--ent-c-40232ddb,#40232DDB)!important;
+ border-color:var(--ent-c-df9fa0,#DF9FA0)!important;
+ color:var(--ent-c-fff3f5,#FFF3F5)!important;
 }
-html[data-ent-rose="media-center"] .media-tiles-glass .tile small {
- color:#E7C3C9!important;
+html:is([data-ent-rose=media-center],[data-ent-silver=media-center]) .media-tiles-glass .tile small {
+ color:var(--ent-c-e7c3c9,#E7C3C9)!important;
 }
-html[data-ent-rose="media-center"] .media-tiles-glass .tile:focus-visible {
- outline-color:#FFE4E5!important;
+html:is([data-ent-rose=media-center],[data-ent-silver=media-center]) .media-tiles-glass .tile:focus-visible {
+ outline-color:var(--ent-c-ffe4e5,#FFE4E5)!important;
 }
 </style></head>
 <body>

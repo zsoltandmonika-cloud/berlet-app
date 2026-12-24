@@ -1,0 +1,147 @@
+/* SHO Entertainment Platinum Silver. Shared Rose/Platinum geometry lives in rose-v1.css and rose-submenus-v1.css. Canonical Golden Standard v23: profile z. No runtime DOM or navigation changes. */
+html[data-sho-quiet-luxury=on][data-ql-complex-owner=z],html[data-ent-silver]{
+ --ent-c-15091280:#08090a80;
+ --ent-c-160811bd:#08090abd;
+ --ent-c-17081070:#08090b70;
+ --ent-c-180811:#08090b;
+ --ent-c-18091266:#080a0b66;
+ --ent-c-210c19c4:#0c0d0fc4;
+ --ent-c-210d1ada:#0c0e10da;
+ --ent-c-21131d:#0d0f12;
+ --ent-c-250f1cf5:#0d0f12f5;
+ --ent-c-260e1ce8:#0d0f12e8;
+ --ent-c-260f1ceb:#0e1012eb;
+ --ent-c-280c1b:#0d0f12;
+ --ent-c-28131de8:#0f1114e8;
+ --ent-c-281921:#111316;
+ --ent-c-291a22:#111417;
+ --ent-c-2d1925:#121518;
+ --ent-c-301b27:#13161a;
+ --ent-c-311b21:#14161a;
+ --ent-c-321c28:#14171b;
+ --ent-c-34202ae8:#16191de8;
+ --ent-c-35162288:#13161a88;
+ --ent-c-351623:#13161a;
+ --ent-c-35232c:#171a1e;
+ --ent-c-39212df5:#171a1ff5;
+ --ent-c-3a1f2c:#171a1e;
+ --ent-c-3c1a298f:#16191d8f;
+ --ent-c-40232d:#15181c;
+ --ent-c-40232ddb:#15181cdb;
+ --ent-c-411e2b:#181c21;
+ --ent-c-412632:#1a1e23;
+ --ent-c-421f2d:#191c21;
+ --ent-c-422632:#1a1f24;
+ --ent-c-432333d9:#1a1e23d9;
+ --ent-c-462734da:#1c2025da;
+ --ent-c-472636:#1c2025;
+ --ent-c-48243722:#1b202522;
+ --ent-c-48262f:#1c2026;
+ --ent-c-49242f:#1c2025;
+ --ent-c-583842:#242a31;
+ --ent-c-583942:#242a31;
+ --ent-c-603443:#252b32;
+ --ent-c-613744:#262c34;
+ --ent-c-623947:#272d35;
+ --ent-c-643e49:#292f37;
+ --ent-c-693f4def:#2a3139ef;
+ --ent-c-714950:#2e363f;
+ --ent-c-744857:#2f3740;
+ --ent-c-75414f:#2d353e;
+ --ent-c-75424e:#2e353e;
+ --ent-c-764753:#2f3740;
+ --ent-c-774553ad:#2f3740ad;
+ --ent-c-7a364019:#2c333c19;
+ --ent-c-7c4955:#313943;
+ --ent-c-80505d:#343d47;
+ --ent-c-83525e:#37404a;
+ --ent-c-854f5b88:#363f4988;
+ --ent-c-865360:#3a434d;
+ --ent-c-875461:#3b444e;
+ --ent-c-925861:#464f59;
+ --ent-c-925e65:#4a535d;
+ --ent-c-975f69:#4e5761;
+ --ent-c-9f606d:#545d68;
+ --ent-c-a46670:#5c656f;
+ --ent-c-ac6d76:#67707a;
+ --ent-c-af747b:#6e7781;
+ --ent-c-b5767c:#737c87;
+ --ent-c-b77e81ed:#7b848eed;
+ --ent-c-bd807f:#7f8893;
+ --ent-c-c48692:#89929d;
+ --ent-c-db9395:#a3acb7;
+ --ent-c-df9fa0:#AEBAC8;
+ --ent-c-dfc7c7:#c9d2dc;
+ --ent-c-e09a9f88:#abb4bf88;
+ --ent-c-e4a5a2:#b4bdc8;
+ --ent-c-e7c3c9:#B9C4D0;
+ --ent-c-e8bec0:#c9d2dc;
+ --ent-c-e9afa9:#bcc5d0;
+ --ent-c-e9baba:#c7d0da;
+ --ent-c-eab2ae99:#c0c9d499;
+ --ent-c-eeaeb8:#C4CDD8;
+ --ent-c-eeaeb825:#C4CDD825;
+ --ent-c-eeaeb830:#C4CDD830;
+ --ent-c-eed9df:#dde3ea;
+ --ent-c-efafa7:#bfc8d3;
+ --ent-c-efb6b0a1:#c5ced9a1;
+ --ent-c-f1d7d4:#dbe2e9;
+ --ent-c-f4c7c9:#d6dce5;
+ --ent-c-f4d8d6:#dee4eb;
+ --ent-c-f5cac7:#d6dde5;
+ --ent-c-fd9da21f:#c2cbd61f;
+ --ent-c-ffb6af33:#ced6df33;
+ --ent-c-ffbaba99:#d4dbe499;
+ --ent-c-ffbbb74d:#d3dae24d;
+ --ent-c-ffc2bc:#d6dce5;
+ --ent-c-ffc2bd:#d6dde5;
+ --ent-c-ffc8bf:#d7dee6;
+ --ent-c-ffc8bf99:#d7dee699;
+ --ent-c-ffc9c1ad:#d9dfe7ad;
+ --ent-c-ffc9ca:#dde3ea;
+ --ent-c-ffcacc:#dee4ea;
+ --ent-c-ffcfc5a6:#dbe1e8a6;
+ --ent-c-ffd1c4:#dae1e8;
+ --ent-c-ffd1ce:#e0e6ec;
+ --ent-c-ffd4d449:#e4e9ef49;
+ --ent-c-ffd4d645:#e4e9ef45;
+ --ent-c-ffdbbe:#d7dee5;
+ --ent-c-ffdbcc45:#dfe5eb45;
+ --ent-c-ffdbd3:#e3e8ee;
+ --ent-c-ffddd0:#e1e7ed;
+ --ent-c-ffded3:#e3e8ee;
+ --ent-c-ffdfd4:#e4e9ef;
+ --ent-c-ffe0d4:#e4e9ef;
+ --ent-c-ffe2d9:#e7ecf1;
+ --ent-c-ffe2db:#e8edf2;
+ --ent-c-ffe2dc55:#e8edf255;
+ --ent-c-ffe4de80:#eaeef380;
+ --ent-c-ffe4df70:#eaeff370;
+ --ent-c-ffe4e5:#EEF2F6;
+ --ent-c-ffe4e540:#EEF2F640;
+ --ent-c-ffe4e580:#EEF2F680;
+ --ent-c-ffe4e590:#EEF2F690;
+ --ent-c-fff0e6:#eef2f6;
+ --ent-c-fff1d9:#e7ecf1;
+ --ent-c-fff1ea:#f1f4f8;
+ --ent-c-fff2df77:#eaeff377;
+ --ent-c-fff3e7ab:#eff3f7ab;
+ --ent-c-fff3ef:#f4f7f9;
+ --ent-c-fff3f5:#F4F7FA;
+ --ent-c-fff4f1:#f6f8fa;
+ --ent-c-fff5ee:#f4f6f9;
+ --ent-c-fff7f2:#f6f8fa;
+}
+/* The original approved sprite has baked metallic colors. Neutralize decorative artwork only. */
+html[data-sho-quiet-luxury=on][data-ql-complex-owner=z] #roseHub .art{filter:grayscale(1)!important}
+html[data-sho-quiet-luxury=on][data-ql-complex-owner=z] #roseHub .art:active{filter:grayscale(1) brightness(1.2)!important}
+html[data-sho-quiet-luxury=on][data-ql-complex-owner=z] body[data-lp-module=entertainment] main.wrap .mc-feature .mc-feature-card.mc-v4-approved,
+html[data-sho-quiet-luxury=on][data-ql-complex-owner=z] body[data-lp-module=entertainment] main.wrap .bs-entertainment-feature .books-promo.books-promo--immersive{filter:grayscale(1) brightness(1.035)!important}
+html[data-sho-quiet-luxury=on][data-ql-complex-owner=z] body[data-lp-module=entertainment] main.wrap .icon-title{filter:grayscale(1) brightness(1.35)!important}
+html[data-sho-quiet-luxury=on][data-ql-complex-owner=z] #shoEntertainmentIntro .intro-play{background:#343d47;border-color:#AEBAC8}
+html[data-ent-silver] .photo{filter:none!important}
+html[data-ent-silver] body[data-kind] main.page section.hero::before{filter:grayscale(1)!important}
+html[data-ent-silver=stream] body .hero{filter:none!important}
+html[data-ent-silver=stream] body .tile{background-blend-mode:normal,normal!important}
+html[data-ent-silver=media-center] .media-tiles-glass .tile:is(.cinema,.music)::before{filter:grayscale(1) brightness(1.05)!important}
+html[data-ent-silver=media-center] .media-tiles-glass .tile.videos::before{filter:grayscale(1)!important}
