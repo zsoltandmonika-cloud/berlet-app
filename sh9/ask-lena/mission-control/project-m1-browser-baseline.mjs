@@ -12,11 +12,11 @@ const mime={html:'text/html; charset=utf-8',js:'application/javascript',mjs:'app
 export const baselineViewports=[[412,915],[768,1024],[1280,800]];
 export function createGitBaselineReader({repo}){
  const gitDir=join(repo,'.git');
- const st=lstatSync(gitDir);
- guard(st.isDirectory()&&!st.isSymbolicLink()&&st.uid===process.getuid(),'BASELINE_GIT_DIRECTORY_UNSAFE');
  // Only .git is bound into the service namespace; the synthetic worktree
  // parent may be root-owned. Do not discover Git through that parent.
  function git(args){
+  const st=lstatSync(gitDir);
+  guard(st.isDirectory()&&!st.isSymbolicLink()&&st.uid===process.getuid(),'BASELINE_GIT_DIRECTORY_UNSAFE');
   try{return execFileSync('git',['--git-dir='+gitDir,...args],{cwd:'/',timeout:15000,maxBuffer:16000000,stdio:['ignore','pipe','pipe']})}
   catch(e){
    const stderr=String(e.stderr??'');
