@@ -10,7 +10,7 @@ export function createProjectCommandService({runtime,release=null,activationEnab
    const canRun=activationEnabled===true&&r.adaptersReady===true&&(!!release||developmentOnly===true);
    const commands=r.operationActive||!canRun?[]:r.state==='not-armed'&&canRun?['start']:r.state==='paused'&&canRun?['resume']:['queued','awaiting-qa'].includes(r.state)?['pause']:[];
    const tx=release?.get(r.requestId);
-   return {requestId:r.requestId,state:r.state,revision:r.revision,completedMilestones:r.completedMilestones,operationActive:r.operationActive,adaptersReady:canRun,commands,releaseStage:tx?.stage??'not-started'};
+   return {requestId:r.requestId,state:r.state,revision:r.revision,completedMilestones:r.completedMilestones,operationActive:r.operationActive,adaptersReady:canRun,commands,releaseStage:tx?.stage??'not-started',...(typeof r.reason==='string'&&/^[A-Z_]{1,100}$/.test(r.reason)?{reason:r.reason}:{})};
   });
  }
  async function command(id,b){
