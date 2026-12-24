@@ -3,6 +3,7 @@
 import {execFileSync} from 'node:child_process';
 import {createRequire} from 'node:module';
 import {join} from 'node:path';
+import {homedir} from 'node:os';
 import {lstatSync} from 'node:fs';
 import {sha256} from './project-dispatcher.mjs';
 const require=createRequire(import.meta.url),guard=(ok,code)=>{if(!ok)throw Error(code)};
@@ -34,7 +35,7 @@ export function createGitBaselineReader({repo}){
 }
 export async function captureProjectBaseline({plan,readBlob,chromium=null,theme='original',overlay=null}){
  guard(Array.isArray(plan?.routes)&&plan.routes.length>0&&plan.routes.every(p=>pathOk(p)&&p.endsWith('.html'))&&typeof readBlob==='function','BASELINE_PLAN_INVALID');
- if(!chromium)try{({chromium}=require('playwright'))}catch{throw Error('PLAYWRIGHT_NOT_INSTALLED')}
+ if(!chromium)try{({chromium}=require('playwright'))}catch{try{({chromium}=require(join(homedir(),'.local/node/lib/node_modules/playwright')))}catch{throw Error('PLAYWRIGHT_NOT_INSTALLED')}}
  guard(['original','quietLuxury'].includes(theme)&&(overlay===null||overlay instanceof Map),'BASELINE_VARIANT_INVALID');
  const ref=plan.targetBaseCommit,cache=new Map();
  function read(p){if(!cache.has(p))cache.set(p,overlay?.has(p)?overlay.get(p):readBlob(ref,p));return cache.get(p)}
