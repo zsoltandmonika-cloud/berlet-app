@@ -59,7 +59,7 @@ html[data-sho-quiet-luxury=on][data-ql-complex-owner=m] body[data-lp-module=ente
  --rg-light:#ffe2d9;
  --rg-glass:linear-gradient(155deg,#b77e81ed,#693f4def 42%,#39212df5 85%,#75424e);
  --rg-frame:inset 0 1px 2px #fff3e7ab,0 0 0 1px #ffbbb74d,0 6px 20px #15091280,0 0 15px #fd9da21f;
- --rg-photo:sepia(.53) hue-rotate(308deg) saturate(.83);
+ --rg-photo:none; /* Keep authentic programme photography; Rose Gold remains on the frame. */
  & :is(.section,.mc-feature,.bs-entertainment-feature,.row,.section-top,.foot){
   background:transparent!important;box-shadow:none!important;border-color:transparent!important;
  }
