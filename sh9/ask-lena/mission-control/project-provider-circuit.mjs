@@ -5,6 +5,7 @@ import {mkdirSync,lstatSync,readFileSync,openSync,writeFileSync,fsyncSync,closeS
 import {join} from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {sha256} from './project-dispatcher.mjs';
+import {isPlanExecutionAuthorized} from './project-plan-authorization.mjs';
 const guard=(ok,code)=>{if(!ok)throw Error(code)},ids=['MC-002','MC-003'];
 export function createProviderCircuit({directory,now=Date.now}){
  mkdirSync(directory,{recursive:true,mode:0o700});
@@ -23,7 +24,7 @@ export function createProviderCircuit({directory,now=Date.now}){
   guard(ids.includes(id)&&typeof checkFunding==='function'&&typeof generate==='function','PROVIDER_CIRCUIT_INPUT_INVALID');
   guard(status().state==='READY','PROVIDER_CIRCUIT_HOLD');
   const before=await checkFunding();
-  guard(before?.verified===true&&before.planOnly===true&&before.extraSpendHuf===0,'ZERO_COST_NOT_VERIFIED');
+  guard(isPlanExecutionAuthorized(before),'ZERO_COST_NOT_VERIFIED');
   const r={version:1,requestId:id,state:'IN_FLIGHT',attemptId:randomUUID(),startedAt:now(),productionWrites:false};
   let fd;
   try{fd=openSync(path,'wx',0o600)}catch(e){if(e.code==='EEXIST')throw Error('PROVIDER_CIRCUIT_HOLD');throw e}
@@ -31,7 +32,7 @@ export function createProviderCircuit({directory,now=Date.now}){
   sync();
   try{
    const fresh=await checkFunding({ignoreOwnIntent:true,attemptId:r.attemptId});
-   guard(fresh?.verified===true&&fresh.planOnly===true&&fresh.extraSpendHuf===0&&fresh.evidenceSha256===before.evidenceSha256,'ZERO_COST_EVIDENCE_CHANGED');
+   guard(isPlanExecutionAuthorized(fresh)&&fresh.evidenceSha256===before.evidenceSha256,'ZERO_COST_EVIDENCE_CHANGED');
    const result=await generate();
    guard(typeof result==='string'&&result.length>0,'PROVIDER_OUTPUT_UNVERIFIED');
    const current=status();guard(current.state==='IN_FLIGHT'&&current.attemptId===r.attemptId,'PROVIDER_CIRCUIT_CHANGED');
