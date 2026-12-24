@@ -265,7 +265,7 @@ test('BKK v927 launches a true SH9 branded Family Guard MapLibre view without ex
  assert.match(bkk,/<strong>Következő járat<\/strong>/);
  assert.match(bkk,/src="\.\/bkk-hero-approved\.webp"/);
  assert.match(guardian,/get\('sh9Transit'\)==='1'/);
- assert.match(guardian,/guardian-sh9-transit-v927\.css\?v=931-centered-map-plus35/);
+ assert.match(guardian,/guardian-sh9-transit-v927\.css\?v=953-compact-title-up/);
  assert.match(guardian,/guardian-sh9-transit-v927\.js\?v=932-reload-scroll-top/);
  assert.match(guardian,/id="sh9TransitHeaderV927" hidden/);
  assert.match(guardian,/id="sh9TransitNavV927" hidden/);
@@ -360,7 +360,7 @@ test('v930 Golden Glass header visually hides only the three user-marked paragra
  const css=fs.readFileSync(path.join(root,'healthhub/guardian/guardian-sh9-transit-v927.css'),'utf8');
  const guardian=fs.readFileSync(path.join(root,'healthhub/guardian/index.html'),'utf8');
  const original=fs.readFileSync(path.join(root,'sh9/smart-travel/public-transport/index.html'),'utf8');
- assert.match(guardian,/guardian-sh9-transit-v927\.css\?v=931-centered-map-plus35/);
+ assert.match(guardian,/guardian-sh9-transit-v927\.css\?v=953-compact-title-up/);
  assert.match(css,/v930 · Clean SH9 Transit header/);
  assert.match(css,/:root\[data-sh9-transit="on"\] #sh9TransitHeaderV927 \.sh9-transit-subtitle-v927\{\s*display:none!important/);
  assert.match(css,/:root\[data-sh9-transit="on"\] #sh9AllVehiclesStatusV928,\s*:root\[data-sh9-transit="on"\] #sh9TransitStatusV927\{/);
@@ -380,7 +380,7 @@ test('v931 centers SH9 brand, removes duplicate header Back and adds exactly 35p
  const guardian=fs.readFileSync(path.join(root,'healthhub/guardian/index.html'),'utf8');
  const css=fs.readFileSync(path.join(root,'healthhub/guardian/guardian-sh9-transit-v927.css'),'utf8');
  const main=fs.readFileSync(path.join(root,'sh9/smart-travel/public-transport/index.html'),'utf8');
- assert.match(guardian,/guardian-sh9-transit-v927\.css\?v=931-centered-map-plus35/);
+ assert.match(guardian,/guardian-sh9-transit-v927\.css\?v=953-compact-title-up/);
  assert.doesNotMatch(guardian,/class="sh9-transit-back-v927"/);
  assert.match(guardian,/id="sh9TransitNavV927" hidden/);
  assert.match(guardian,/<span>Vissza<\/span>/);
@@ -605,9 +605,9 @@ test('BKK planner v939 departure, arrive-by and verified next three departures',
  for(const id of ['hhPlannerNowV939','hhPlannerDepartV939','hhPlannerArriveV939',
   'hhPlannerDateV939','hhPlannerTimeStatusV939'])assert.match(html,new RegExp('id="'+id+'"'));
  assert.match(html,/guardian-planner-time-v939\.css\?v=939-arrival-departure/);
- assert.match(html,/guardian-bkk-timetable-v859\.js\?v=939-time-modes-next-service/);
+ assert.match(html,/guardian-bkk-timetable-v859\.js\?v=1180-route-id-backtracking/);
  // v954 updated the router cache key while keeping the v939 time-mode API intact.
-  assert.match(html,/guardian-smart-hub-router-v804\.js\?v=954-clean-space/);
+  assert.match(html,/guardian-smart-hub-router-v804\.js\?v=1201-gps-tadaa-haptic/);
  assert.match(css,/\.hh-planner-time-buttons-v939/);
  assert.match(css,/\.hh-next-departures-v939\[hidden\]/);
  assert.match(router,/function setTimeChoice\(mode,at=null,now=Date\.now\(\)\)/);
