@@ -1491,3 +1491,15 @@ test('offline M1 preflight isolates the measurement and revalidates approval bef
  for(const needle of ['runtime.reconcileBaseline(id)','runtime.readVerifiedPlan(id)','adapter.prepareOffline(id,v)','M1_APPROVED_PLAN_CHANGED','M1_EXISTING_EVIDENCE_CONFLICT','linkSync(source,target)','PROJECT_NOT_SUSPENDED'])assert.ok(c.includes(needle),needle);
  assert.ok(!c.includes('runtime.arm(')&&!c.includes('generateSource(')&&!s.includes('systemctl stop'));
 });
+
+
+test('M1 partial Git clone preparation verifies pinned blob hashes before network-denied measurement and reports safe failure stages',async()=>{
+ const {readFileSync}=await import('node:fs');const {execFileSync}=await import('node:child_process');const {fileURLToPath}=await import('node:url');
+ const cli=new URL('./project-m1-offline-preflight.mjs',import.meta.url),c=readFileSync(cli,'utf8');
+ const script=new URL('./run-m1-offline-preflight.sh',import.meta.url),s=readFileSync(script,'utf8');
+ execFileSync(process.execPath,['--check',fileURLToPath(cli)]);
+ execFileSync('bash',['-n',fileURLToPath(script)]);
+ for(const needle of ['sourceReader(p.plan.targetBaseCommit,path)','sha256(bytes)===p.plan.fileHashes[path]','VERIFY_LOCAL_GIT','M1_LOCAL_GIT=PASS','BROWSER_AND_REPORT','diagnostic(e,stage)','VERIFY_FRESH_APPROVAL_AND_REPORT','GIT_SUBPROCESS_FAILED'])assert.ok(c.includes(needle),needle);
+ assert.ok(c.indexOf('sourceReader(p.plan.targetBaseCommit,path)')<c.indexOf("writeEnvelope(join(input,id+'.json'),p)"));
+ assert.ok(s.includes('GIT_NO_LAZY_FETCH=1')&&s.includes('PrivateNetwork=yes')&&s.includes('IPAddressDeny=any'));
+});
