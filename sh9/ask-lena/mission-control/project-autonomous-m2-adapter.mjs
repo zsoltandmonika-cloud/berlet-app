@@ -1,6 +1,7 @@
 // Wire the existing durable candidate generator to orchestration without
 // conflating generated files with independent acceptance. Server-only.
 import {join} from 'node:path';
+import {isPlanExecutionAuthorized} from './project-plan-authorization.mjs';
 import {lstatSync,readFileSync} from 'node:fs';
 import {createProjectExecutor} from './project-executor.mjs';
 import {createBatchScope,sha256} from './project-dispatcher.mjs';
@@ -20,7 +21,7 @@ export function createAutonomousM2Adapter({directory,readVerifiedPlan,readRegist
  }
  async function funding(id){
   const f=await readFunding(id);
-  return f?.verified===true&&f.planOnly===true&&f.extraSpendHuf===0;
+  return isPlanExecutionAuthorized(f);
  }
  function executor(id,v,plan){return createProjectExecutor({directory,preparePlan:async x=>{guard(x===id,'UNAPPROVED_PROJECT_REQUEST');const latest=await planFor(id,v);guard(same(latest,plan),'M2_PLAN_BINDING_CHANGED');return latest},readRegistry,readTargetCommit,readSource,assertZeroCost:()=>funding(id),generate:async prompt=>{guard(await funding(id),'ZERO_COST_NOT_VERIFIED');return generateSource(prompt,id)},now})}
  async function inspect(id,phase,v,includeFiles=false){
