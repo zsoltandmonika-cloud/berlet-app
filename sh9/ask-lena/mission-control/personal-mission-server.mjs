@@ -151,7 +151,7 @@ export function createPersonalServer({worker,tickets,html,ui,i18n,host='127.0.0.
    if(!m)return send(404,{error:'NOT_FOUND'});
    const [,id,action,step,kind]=m;
    if(method==='GET'&&!action)return send(200,worker.get(id));
-   if(method==='POST'&&action==='command'&&!step){const b=await body(req,2048);if(!Number.isSafeInteger(b.revision)||!['start','pause','resume','stop'].includes(b.action))throw Error('INVALID_COMMAND');return send(200,worker.command(id,b.action,b.revision,b.approval))}
+   if(method==='POST'&&action==='command'&&!step){const b=await body(req,2048);if(!Number.isSafeInteger(b.revision)||!['start','pause','resume','stop'].includes(b.action))throw Error('INVALID_COMMAND');if(['start','resume'].includes(b.action)&&projectControl?.observer?.().mode==='development-execution'&&projectControl.observer().status==='RUNNING')throw Error('PROJECT_EXECUTION_BUSY');return send(200,worker.command(id,b.action,b.revision,b.approval))}
    if(method==='GET'&&action==='artifact'&&step&&kind)return send(200,worker.artifact(id,Number(step),kind));
    return send(405,{error:'METHOD_NOT_ALLOWED'})
   }catch(e){return send(409,{error:/^[A-Z_]{1,100}$/.test(e?.message??'')?e.message:'REQUEST_REJECTED'})}
@@ -186,7 +186,16 @@ async function main(){
   await new Promise((ok,no)=>{mobileServer.once('error',no);mobileServer.listen(socket,ok)});chmodSync(socket,0o600);
   console.log('PERSONAL_MOBILE_SOCKET=READY OWNER_GATE=ENABLED');
  }
+ let projectTick=null,projectTimer=null,stopping=false;
+ if(projectControl.integration().mode==='development-execution'){
+  const tick=()=>{
+   if(stopping||projectTick||worker.active)return;
+   projectTick=projectControl.cycle().then(r=>console.log('PROJECT_SCHEDULER='+JSON.stringify({status:r.status,reason:r.reason??null,requestId:r.requestId??null,projectStatus:r.projectStatus??null,completedMilestones:r.completedMilestones??null}))).catch(()=>console.error('PROJECT_SCHEDULER=HOLD')).finally(()=>{projectTick=null});
+  };
+  projectTimer=setInterval(tick,15000);tick();
+  console.log('PROJECT_DEVELOPMENT_SCHEDULER=ACTIVE AUTO_ARM=NO RELEASE=BLOCKED');
+ }
  console.log('PERSONAL_MISSION_RUNTIME=READY LISTENER=LOOPBACK HOSTED_ACCESS=DISABLED AUTO_START=NO');
- for(const sig of ['SIGINT','SIGTERM'])process.once(sig,async()=>{server.close();mobileServer?.close();await worker.close();process.exit(0)})
+ for(const sig of ['SIGINT','SIGTERM'])process.once(sig,async()=>{stopping=true;if(projectTimer)clearInterval(projectTimer);server.close();mobileServer?.close();await worker.close();if(projectTick)await projectTick;process.exit(0)})
 }
 if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url)main().catch(e=>{console.error('PERSONAL_RUNTIME_HOLD='+(/^[A-Z_]{1,100}$/.test(e?.message??'')?e.message:'START_FAILED'));process.exitCode=1});
