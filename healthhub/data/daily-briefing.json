@@ -1,177 +1,183 @@
 {
   "schemaVersion": 1,
-  "date": "2026-12-23",
-  "generatedAt": "2026-12-23T12:34:36+01:00",
-  "headline": "A reggel fő témái: Trump confirms deal to sell historic property near White House to his library foundation; No immediate plan for further military action in Iran, says Trump after Eisenkot meeting",
+  "date": "2026-12-24",
+  "generatedAt": "2026-12-24T12:38:02+01:00",
+  "headline": "A reggel fő témái: Ukraine and European allies call for 48-hour truce to extend into January; US and China agree to extend trade truce by six months",
   "sections": [
     {
       "id": "executive",
       "title": "Vezetői összefoglaló",
       "items": [
-        "BBC World: Trump confirms deal to sell historic property near White House to his library foundation",
-        "BBC World: No immediate plan for further military action in Iran, says Trump after Eisenkot meeting",
-        "BBC World: Russian strikes kill at least 10 in Ukraine on eve of Christmas ceasefire",
-        "BBC World: Serbia's student movement finally agrees choice for PM two months after ousting Vučić"
+        "BBC World: Ukraine and European allies call for 48-hour truce to extend into January",
+        "BBC World: US and China agree to extend trade truce by six months",
+        "BBC World: Musk's SpaceX says it restricted Starlink in Ukraine over drone use",
+        "BBC World: A stormy Christmas Eve and more travel disruption ahead for millions of Americans"
       ]
     },
     {
       "id": "overnight",
       "title": "Éjszakai fejlemények",
       "items": [
-        "BBC World: Trump confirms deal to sell historic property near White House to his library foundation",
-        "BBC World: No immediate plan for further military action in Iran, says Trump after Eisenkot meeting",
-        "BBC World: Russian strikes kill at least 10 in Ukraine on eve of Christmas ceasefire"
+        "BBC World: Ukraine and European allies call for 48-hour truce to extend into January",
+        "BBC World: US and China agree to extend trade truce by six months",
+        "BBC World: Musk's SpaceX says it restricted Starlink in Ukraine over drone use"
       ]
     },
     {
       "id": "geopolitics",
       "title": "Külpolitika / Geopolitika",
       "items": [
-        "BBC World: Trump confirms deal to sell historic property near White House to his library foundation",
-        "BBC World: No immediate plan for further military action in Iran, says Trump after Eisenkot meeting",
-        "BBC World: Russian strikes kill at least 10 in Ukraine on eve of Christmas ceasefire"
+        "BBC World: Ukraine and European allies call for 48-hour truce to extend into January",
+        "BBC World: US and China agree to extend trade truce by six months",
+        "BBC World: Musk's SpaceX says it restricted Starlink in Ukraine over drone use"
       ]
     },
     {
       "id": "hungary",
       "title": "Magyarország",
       "items": [
-        "Portfolio.hu: Kiderült, milyen időjárás vár ránk közvetlenül karácsony előtt: erre számíthat Magyarország - Portfolio.hu",
-        "MédiaKlikk: Horvátország-Magyarország férfi vízilabda felkészülési mérkőzés - MédiaKlikk",
-        "Index.hu: Gazdaság - Elkészült Magyarország 2027-es zöld költségvetése - Index.hu"
+        "Magyarország Kormánya: Megérkeztek az eurómilliárdok: a kormány hazahozta az uniós forrásokat - Magyarország Kormánya",
+        "Facebook: Magyarország Kormánya - Facebook",
+        "Portfolio.hu: Karácsony előtt az utolsó pillanatban még felvett 60 milliárdnyi hitelt Magyarország - Portfolio.hu"
       ]
     },
     {
       "id": "economy",
       "title": "Gazdaság / Piacok",
       "items": [
-        "BBC Business: Pet owners given more information on vet costs as reforms kick in",
-        "BBC Business: Why new US chip controls will be all but impossible to enforce",
-        "BBC Business: 'Dunesday' lifts Hollywood box office past $10bn for first time since pandemic"
+        "BBC Business: Tobacco giant Imperial Brands set to leave London in £30bn takeover",
+        "BBC Business: US and China agree to extend trade truce by six months",
+        "BBC Business: Pet owners given more information on vet costs as reforms kick in"
       ]
     },
     {
       "id": "technology",
       "title": "Technológia / AI",
       "items": [
-        "BBC Technology: Why new US chip controls will be all but impossible to enforce",
-        "BBC Technology: Why TV prices are beating inflation",
-        "BBC Technology: Major Xbox outage resolved after gamers were unable to log in and play games"
+        "BBC Technology: Musk's SpaceX says it restricted Starlink in Ukraine over drone use",
+        "BBC Technology: Anthropic's internal AI agents could cheat safety controls, report says",
+        "BBC Technology: Why new US chip controls will be all but impossible to enforce"
       ]
     },
     {
       "id": "risks",
       "title": "Mai kockázatok",
       "items": [
-        "Figyelmi pont: Russian strikes kill at least 10 in Ukraine on eve of Christmas ceasefire (BBC World).",
-        "Figyelmi pont: Why TV prices are beating inflation (BBC Business)."
+        "Figyelmi pont: Ukraine and European allies call for 48-hour truce to extend into January (BBC World).",
+        "Figyelmi pont: US and China agree to extend trade truce by six months (BBC World)."
       ]
     },
     {
       "id": "watch",
       "title": "Mi számít igazán / Figyelmi szint",
       "items": [
-        "BBC World: Trump confirms deal to sell historic property near White House to his library foundation",
-        "BBC World: No immediate plan for further military action in Iran, says Trump after Eisenkot meeting"
+        "BBC World: Ukraine and European allies call for 48-hour truce to extend into January",
+        "BBC World: US and China agree to extend trade truce by six months"
       ]
     }
   ],
   "sources": [
     {
-      "title": "Trump confirms deal to sell historic property near White House to his library foundation",
+      "title": "Ukraine and European allies call for 48-hour truce to extend into January",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/ck5yy3p0py7qo?at_medium=RSS&at_campaign=rss",
+      "url": "https://www.bbc.co.uk/news/articles/cmvggevxrdzno?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-24"
+    },
+    {
+      "title": "US and China agree to extend trade truce by six months",
+      "publisher": "BBC World",
+      "url": "https://www.bbc.co.uk/news/articles/cwr55m6j35r9o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-24"
+    },
+    {
+      "title": "Musk's SpaceX says it restricted Starlink in Ukraine over drone use",
+      "publisher": "BBC World",
+      "url": "https://www.bbc.co.uk/news/articles/cxyvv777r1rdo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-24"
+    },
+    {
+      "title": "A stormy Christmas Eve and more travel disruption ahead for millions of Americans",
+      "publisher": "BBC World",
+      "url": "https://www.bbc.co.uk/news/articles/ckgjj77x61neo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-24"
+    },
+    {
+      "title": "South Korea's 'divorce of the century' closes as court confirms $700m settlement",
+      "publisher": "BBC World",
+      "url": "https://www.bbc.co.uk/news/articles/cmn44v8jndqvo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-24"
+    },
+    {
+      "title": "Singapore bus driver shot dead by police after dramatic expressway chase",
+      "publisher": "BBC World",
+      "url": "https://www.bbc.co.uk/news/articles/ckq66lg6p7e0o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-24"
+    },
+    {
+      "title": "Australian mainland set for first white Christmas in 20 years",
+      "publisher": "BBC World",
+      "url": "https://www.bbc.co.uk/news/articles/cq399ndx0wwzo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-24"
+    },
+    {
+      "title": "Peru landslide death toll jumps as rescue efforts continue",
+      "publisher": "BBC World",
+      "url": "https://www.bbc.co.uk/news/articles/c84gg2pgvzgzo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-24"
+    },
+    {
+      "title": "Megérkeztek az eurómilliárdok: a kormány hazahozta az uniós forrásokat - Magyarország Kormánya",
+      "publisher": "Magyarország Kormánya",
+      "url": "https://news.google.com/rss/articles/CBMimgFBVV95cUxNMW9TLXNWMTB2Z0RFQUNuRzBQZUtJbUVQNkpCYnpEaDJtRWtKX2xhWG9YWm1hZnhCd0U0UFowUjBaMlAwR2NKaHg3cjR5M2ZVamMwSTIyYkg5YnlQQnphcHJ6RnZxd3oydzlBTFB2VW04UkdqVkU4VV85RVp6RDRsODZseV9Jdmc1aGFPdmttYzBXVTVrUW03djBn?oc=5",
       "publishedAt": "2026-12-23"
     },
     {
-      "title": "No immediate plan for further military action in Iran, says Trump after Eisenkot meeting",
-      "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/cj3vvk1e9wd4o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-23"
+      "title": "Magyarország Kormánya - Facebook",
+      "publisher": "Facebook",
+      "url": "https://news.google.com/rss/articles/CBMia0FVX3lxTFBhNXBud3FtaVZiNERmbUxKZ051SG01NWt1YkdNR2pscVVSNGstTEhRNW1nUS1ja19IQS02UHNJZ2N5Rmc3LTFlcU9oaDJucVFkdmtLUHN5bF9kY2ZOdnRVTWlSUnB4Z09lUThr?oc=5",
+      "publishedAt": "2026-12-24"
     },
     {
-      "title": "Russian strikes kill at least 10 in Ukraine on eve of Christmas ceasefire",
-      "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/cqgkk722013zo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-23"
-    },
-    {
-      "title": "Serbia's student movement finally agrees choice for PM two months after ousting Vučić",
-      "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/cm4ggdqgv0e1o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-23"
-    },
-    {
-      "title": "Dozens killed in second deadly mudslide in Peru in a week",
-      "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/c8755641ylxeo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-23"
-    },
-    {
-      "title": "Kenya declares itself free of Ebola after 42 days with no new cases",
-      "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/cqm22902kn23o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-23"
-    },
-    {
-      "title": "India-Bangladesh tensions simmer as Hasina signals bid to return",
-      "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/cx622r8r0mqqo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-23"
-    },
-    {
-      "title": "UK renews calls for release of Jimmy Lai following reports he is in hospital",
-      "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/cw8rrdmrgkzxo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-23"
-    },
-    {
-      "title": "Kiderült, milyen időjárás vár ránk közvetlenül karácsony előtt: erre számíthat Magyarország - Portfolio.hu",
+      "title": "Karácsony előtt az utolsó pillanatban még felvett 60 milliárdnyi hitelt Magyarország - Portfolio.hu",
       "publisher": "Portfolio.hu",
-      "url": "https://news.google.com/rss/articles/CBMi1gFBVV95cUxNZUlBRjNqYkowYjVPWmQzcnBXQWpSTHNMcG1BZWxWSS1samNZM195MGVFMFd5MG8tb0VBeXdleWN3VVdCem1iZkxGYS1fRHJCNHpCT1dpV284dnlHOHlvQURKWmtZNnZRZmo0ZTJjS19jZW5VY1V6Ym9IZndWT1ByV2VFRnVDVE5jeXJnRzl6S3lHOEs5TlhRZE81dFo3RU9EemluWks3NTBUZHpIeFFicndTdjg3NmRBenlrUjZoZTJSa3pmT0RfeGhKRXdkU1ZyOEk4N0h3?oc=5",
+      "url": "https://news.google.com/rss/articles/CBMizwFBVV95cUxQZmlFRTM4emZhWUFLSG9JTFZpWUNPR2lNVHpHQklKY2VUYUhKdWdlSEVkWlpWRGhOT3BFNmMyTVhLaUpKbUxxNmFIRVhkRm9JVEdKbDI0ci1sTHlacHpUOFVjSm1mZ1lROUU3cnVWVE9fek5oSHVuNkZOTnlobUEtSXRqM0ZjQm1HLXpfT3BRZFk4QzdwMTdJYWp3N19kalFCNG1RMmN2ZUU0RjlyX1lkMDVNMFFkbGY0RXpLNGxveHBXRVRmWXlib3NCczllWEk?oc=5",
       "publishedAt": "2026-12-23"
     },
     {
-      "title": "Horvátország-Magyarország férfi vízilabda felkészülési mérkőzés - MédiaKlikk",
-      "publisher": "MédiaKlikk",
-      "url": "https://news.google.com/rss/articles/CBMipAFBVV95cUxONElTR1NtU1oxLWlIOENOMC1YR0ZlSEFRdU9hWDJSZ1FTVlQ0aUVrTlVqeDdqSndPUUFSMVpxeDRVTDJxTFU0VmwyWS04Q2FVX0dpdEc5Slk5anFQNjVEb044bjNUTzNFRDd3Y2hOcjQtTTB6ZGJyMlZnUlpJWW0xbVlYRm5KbE9LZ3hCZ0U4eTc0MXczY3dkUEVYdkZQLXN3TXl6RA?oc=5",
-      "publishedAt": "2026-12-22"
+      "title": "Olyat csinált Kós Hubert és Milák Kristóf, amire egész Magyarország büszke lehet: tarolnak a világranglistákon a sztárúszóink - Pénzcentrum",
+      "publisher": "Pénzcentrum",
+      "url": "https://news.google.com/rss/articles/CBMigwJBVV95cUxNaW1ZUFlULU0wY0VpUUlpZlRUUVpHMU4zeTRVWG1MSm40QjNXaDZfaDI2dndKUDE4WDU5WVN1RF8wVzluRWdfYkVuSE9GSG1jTTBOd2ZEaldaOHBHTWlpYkhWUVF1SFRSREFTOU45QUQzeW1sci1ZamlrM0I3ZUY0UDNlMno4NXppSDQ2ZlE2aG9OQkU4VmRfMHBiMkFKN3ZfZmMzLUMtQ3dxYUdJUFBsMFhXdmItZi1DdkRWbnVqWVlrSUp4bVNFNVRwSGZJRGNDRk1SM0FnZUtFMjRPRHVSNk9Qek9JNXZSN3ZhT2hMc1hSZVFaUnRDeU9ZNV9MTlFuR19N?oc=5",
+      "publishedAt": "2026-12-24"
     },
     {
-      "title": "Gazdaság - Elkészült Magyarország 2027-es zöld költségvetése - Index.hu",
-      "publisher": "Index.hu",
-      "url": "https://news.google.com/rss/articles/CBMiggFBVV95cUxOdlZXSFRZMUFYUkIyREVvZVR6OEZRTmY1YzM3TzZ4clZjMUYxUmRxMGpfV1hsZGRaaUdJbm1SV1NTTkhBTUc4ZGNObVdjUGc4enlDdFlYNndDb3M5Q29tTG9FSlhsYk1JdG16bnA2OXJzMGMxbWVYaG94MHdXSVBDeGFB?oc=5",
+      "title": "Bauer Bence: Berlin kitárta a kaput Magyarország előtt, de van egy bökkenő - Infostart",
+      "publisher": "Infostart",
+      "url": "https://news.google.com/rss/articles/CBMisgFBVV95cUxPOTJlMFg0akY4OXZkcWJfNWQtbjJSZE95QjJYX1JSM0lvMXcxWThKT1FLMXB3YkNkcHJNRmtZeDBQWUdXOXRSeFVxcG1sU3FjSWZ3VTBiMXZGa09CaWx1Uk45QklFYzZoUEY5OU0xWHdOOHgyeklPN3BLek1pdlBHNWNXNnhVQnJqS1BGY1F5XzVuZ3p2U21vZEFHOTVCNld6VHZlSEhDME01dFMxaFZoT1hn?oc=5",
       "publishedAt": "2026-12-23"
     },
     {
-      "title": "EUrologus: Brüsszel utalt: 10 milliárd euróhoz jutott Magyarország az uniós helyreállítási alapból - | hvg.hu",
-      "publisher": "| hvg.hu",
-      "url": "https://news.google.com/rss/articles/CBMijwFBVV95cUxPZVVtRzNkRVR5Qmw0dUF1OC1RaGdhTVBjWU4talNIQmpfX2xYYjlJTTJvT29YSzAzbXR1eVFERGd4VVNiZTNiejFLR2gycXZMOVl6cHRGZ2xnTG1tMVptRkZmZ1k5VExjU2p1SE1PemYzVENnY01tdzdwNllqckkxeXYxbTFSaWxtN0NVdVJOUQ?oc=5",
+      "title": "Először szabad a szenteste: így jutott el Magyarország a „Szabad karácsonyt!” aláírásgyűjtéstől a december 24-i munkaszüneti napig - Alfahir.hu",
+      "publisher": "Alfahir.hu",
+      "url": "https://news.google.com/rss/articles/CBMi5AFBVV95cUxOdzRPdDlXZG1BVjRoZGt2LWFpSmVCUXB3WkZQQndMN1VSNjQwd1JPelJNcktWVlpWaTFPZGdCamhXTk5QSlBWR0o2ZnZtdlI1dmJiamFGT09ta0Q1XzBSOEVnTUNxY3VMUUhBaERNWGUtNm9YQlZCeHhPeWdUbE1YUjFiOTlISjcybUl0Z2VYeEhWb3JUaG9UcDJtY0tWWVZ3MEl1Y3F3ZUFLY2FNODJ4eGNKZGNSbTMxOXZ6TUtKSHJMcDZWU1VzWEhqYzJsMjZOTkE0Z29HbUNOSnhVSVdRTDNTNEE?oc=5",
+      "publishedAt": "2026-12-24"
+    },
+    {
+      "title": "127 mérföldkőből 126-ot teljesített Magyarország: 10 milliárd eurót utalt az EU a helyreállítási alapból - Adózóna",
+      "publisher": "Adózóna",
+      "url": "https://news.google.com/rss/articles/CBMihgFBVV95cUxPbGc5UkdpQTFBeFRGd2VVRzF0Y01rd240bi1RVWRCdldnbEJIOG4xM0o0WXY5TW1SOElPOTVXSFE3LWI3VFNCX3o4LS1aOEhwc0hUSzgtRWE4T3draGR6NF9iS3hLZ0xmMlBKbGNBcjBFcEE5TWxpRUVadFEwZWFlcV9VWmJQQQ?oc=5",
       "publishedAt": "2026-12-23"
     },
     {
-      "title": "Ha Németország köhög, Magyarország is belázasodik – ezt hagyta ránk 2026 - Economx.hu",
-      "publisher": "Economx.hu",
-      "url": "https://news.google.com/rss/articles/CBMirwFBVV95cUxOU3IxSXRaeW9MU3lqQjVpMG14a21yZm9fbDQyTTgzSENldS05NFEtWGFHVXJMZ21FZkN2QkVpN1lmRDBVS1A5U0JqMVljVXZRTmFlSUt3WEt6UUdydzN6YmEyVzI3MUlER1V6amRNWmVDc1hHVHFjVHNoLTVzVWw0WTF2Vk5wVXRkVEtYTmhOOWdLTm5OSGdTN1VCSXdvUTdRNHVTR1FsZHZISmV5cl9F?oc=5",
-      "publishedAt": "2026-12-23"
+      "title": "Minden, amit tudni érdemes Magyarország legnagyobb szilveszteri fesztiváljáról - PORT",
+      "publisher": "PORT",
+      "url": "https://news.google.com/rss/articles/CBMiugFBVV95cUxOUGhhWFpBSjRhQmdoVmZVMzMxcmlxMFNabVptckxKWGJzQ1pDQVBVRFhPOHZaTFItdG9zc0NnR2NHNVJhUXlRbzM1X2ZvNy1CdFpDZTl0SFJHNWFTUHJEc0F6X1dkWUJMRUR4OHFwQURHbmZTdTExWWE2d3l0OHhiOFVyRi1EN185S19HOUZxUy1wekRzMDl1QXJTUmFUalBtVVhzYnlVV0JmX0FiR3hSR3g0NFRtcUV2eUE?oc=5",
+      "publishedAt": "2026-12-24"
     },
     {
-      "title": "Magyar Péter: Ma 3700 milliárd forint érkezik az Európai Uniótól Magyarország számlájára – Szegedi hírek - Szeged365",
-      "publisher": "Szeged365",
-      "url": "https://news.google.com/rss/articles/CBMivAFBVV95cUxOWW1xdnU5M0xZbFZyWjhXbUM2YmdGMWljY3lON1ZSNk5lYU1MVXNhdU1aY2FLRUFWcHVVOXkxRW4wUUlQaFQ0YXkydVpxOFpLVWhBX0RYVXVNeGxzM1E5eW9QcU91YWszbHJvdzhQLTNjcUxjWVNmRmpKMF9yc2JFQmwxbGt4X1RGWFlwOG85Y1lCWHZoVU1hcXJncS1fR0I4TXQxVW5xdFBaZXpSUWpDaW1ZWmRiaTktQnNuYw?oc=5",
-      "publishedAt": "2026-12-23"
-    },
-    {
-      "title": "Ma 3700 milliárd forint érkezik Magyarország számlájára az Európai Uniótól – jelentette Magyar Péter - Klubrádió",
-      "publisher": "Klubrádió",
-      "url": "https://news.google.com/rss/articles/CBMi0gFBVV95cUxPQ3BFQ3lkX05aNmhBMHZpb2VUMWdwZ0c1VHJ0WEhPNVliMVBDNUFFaUdaVmgyaENfUThNZFVqSEdjenl4d0lRSE9maldPdE1pTHM0ZW5RS2xoOUlWTDdrRkhMZlAyQXBFYW9qZjkzOVBldjNDMTBiVlpOOHlaelVSX2NQNjVDcUVpMkhka2g1NVYyRlBCUTVBZnVjV2s1QnZqenIzUk5aTDBWLVZSWlhBOE5WRXpodnFFdkhFalJmUF9YLUxnM3ZMX2p5SzI3YkFhVVE?oc=5",
-      "publishedAt": "2026-12-23"
-    },
-    {
-      "title": "Magyarország átadja Lengyelországnak az M3-ason halálos balesetet szenvedett turistabusz sofőrjét - Telex",
-      "publisher": "Telex",
-      "url": "https://news.google.com/rss/articles/CBMizgFBVV95cUxOQUR1Y0dpZXNPTHhIamlFMTNlRF9ZcV92Mkw2S2lqS3pwOTlZZGJtNGpBbTJhNS1OZ0UxWlI1UTFuWDdwN2JBbzBLbmFsWU5DMmc3OEJzcVZ5TEZvQXJSc1lEYUpwdGhuYnJ6OThfUWd3cFFFdl9sWFEweFJNMUxQTDBDQnhCVW1PLTVvb2FzNmcyODliSm1vaEFmVnFiWmRKS3VYN3pPcGI0emoyM2hOcXJuNThpM1U5VnFtSFQzWTAtRG5XWHVraFJWaVZuQQ?oc=5",
-      "publishedAt": "2026-12-22"
+      "title": "Tobacco giant Imperial Brands set to leave London in £30bn takeover",
+      "publisher": "BBC Business",
+      "url": "https://www.bbc.co.uk/news/articles/crpddvjpyx50o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-24"
     },
     {
       "title": "Pet owners given more information on vet costs as reforms kick in",
@@ -186,40 +192,10 @@
       "publishedAt": "2026-12-23"
     },
     {
-      "title": "'Dunesday' lifts Hollywood box office past $10bn for first time since pandemic",
+      "title": "Anthropic's internal AI agents could cheat safety controls, report says",
       "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/cxj004drvqj2o?at_medium=RSS&at_campaign=rss",
+      "url": "https://www.bbc.co.uk/news/articles/cq622mjrxxrdo?at_medium=RSS&at_campaign=rss",
       "publishedAt": "2026-12-23"
-    },
-    {
-      "title": "Festive 1p supermarket veg sale causes farmer fury",
-      "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/cmdxxrky7xpeo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-22"
-    },
-    {
-      "title": "China and EU criticise US move to restrict AI chip exports",
-      "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/ckq66r34m9z0o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-22"
-    },
-    {
-      "title": "Why TV prices are beating inflation",
-      "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/cw0740mk59ydo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-23"
-    },
-    {
-      "title": "UK government borrows less than expected in November",
-      "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/ckg558lj0m70o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-22"
-    },
-    {
-      "title": "Roblox sued for 'empty promises' over child safety",
-      "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/c6zxxg4n80wvo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-22"
     }
   ]
 }
