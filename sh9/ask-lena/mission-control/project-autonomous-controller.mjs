@@ -84,7 +84,7 @@ export function createAutonomousController({directory,readApproval,readFunding,i
     }
     const receipts=[...v.receipts,{phase,evidenceSha256:e.evidenceSha256}];
     return update(v,{receipts,operation:null,pendingQa:null,status:receipts.length===6?'release-review':'queued',reason:receipts.length===6?'INDEPENDENT_RELEASE_ADAPTER_REQUIRED':null});
-   }catch(e){return update(v,{status:'blocked',reason:reason(e)})}
+   }catch(e){return update(v,{status:'blocked',reason:reason(e),...(!requiresFunding(id,phase)?{operation:null}:{})})}
   })}
  };
 }
