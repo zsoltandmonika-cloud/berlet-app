@@ -72,7 +72,7 @@ html[data-sho-quiet-luxury=on][data-ql-complex-owner=m] body[data-lp-module=ente
   box-shadow:var(--rg-frame)!important;background-color:#412632!important;
   outline-offset:3px;
  }
- & :is(.mc-feature-card.mc-v4-approved,.books-promo){filter:sepia(.72) hue-rotate(305deg) saturate(.9) brightness(1.06)!important}
+ & .mc-feature-card.mc-v4-approved{filter:sepia(.72) hue-rotate(305deg) saturate(.9) brightness(1.06)!important}
  & :is(.card,.sho-feature-slide){
   background:radial-gradient(ellipse at 90% 0%,#b5767c,transparent 58%),linear-gradient(150deg,#623947,#2d1925)!important;
  }
@@ -100,7 +100,7 @@ html[data-sho-quiet-luxury=on][data-ql-complex-owner=m] body[data-lp-module=ente
  & :is(.row-nav,.fav,.pin-event,.cta):active{filter:brightness(1.25)}
  & .mc-feature .mc-feature-card.mc-v4-approved{aspect-ratio:16/9!important;height:auto!important;min-height:0!important}
  & .mc-feature{height:auto!important;min-height:0!important}
- & .books-promo.books-promo--immersive{filter:sepia(.52) hue-rotate(323deg) saturate(.86) brightness(1.09)!important}
+ /* Book Studio: no legacy violet hue rotation. */
  & .sho-feature-minicopy{border-radius:14px!important}
  & :is(.section,.mc-feature,.bs-entertainment-feature){max-width:100%!important}
  @media(max-width:600px){
@@ -114,6 +114,7 @@ html[data-sho-quiet-luxury=on][data-ql-complex-owner=m] body[data-lp-module=ente
   filter:none!important;
 }
 html[data-sho-quiet-luxury=on][data-ql-complex-owner=m] body[data-lp-module=entertainment] main.wrap .bs-entertainment-feature .books-promo.books-promo--immersive {
-  background-image:url('./assets/book-studio-rosegold-v1.webp')!important;
-  filter:none!important;
+  background-image:url('./assets/book-studio-rosegold-v1.webp?v=2-champagne')!important;
+  /* Warm the approved art gently towards champagne; no violet hue rotation. */
+  filter:sepia(.28) saturate(.94)!important;
 }
