@@ -1554,3 +1554,12 @@ test('owner plan policy activates development controls without billing proof or 
   assert.equal((await source.readFunding(id)).authorizationVerified,false);
  }finally{rmSync(home,{recursive:true,force:true})}
 });
+
+
+test('execution deployment pins approved code, leaves private gates intact and verifies enabled controls without auto-arming',async()=>{
+ const {readFileSync}=await import('node:fs');const {execFileSync}=await import('node:child_process');const {fileURLToPath}=await import('node:url');
+ const script=new URL('./deploy-project-execution.sh',import.meta.url),s=readFileSync(script,'utf8');
+ execFileSync('bash',['-n',fileURLToPath(script)]);
+ for(const needle of ['4f0130df3847de0c27c3bec88f8d2bd84f384852','PrivateNetwork=yes','ProtectHome=tmpfs','PROJECT_EXECUTION_DEPLOY=ROLLED_BACK','UNAUTHENTICATED_COMMAND_NOT_DENIED','ownerPlanPolicy','START_AVAILABLE=2','providerBillingVerified!==false','AUTO_ARM=NO AI_CALLS=NOT_STARTED','RELEASE=BLOCKED'])assert.ok(s.includes(needle),needle);
+ assert.ok(!s.includes('generateKeyPair')&&!s.includes('runtime.arm('));
+});
