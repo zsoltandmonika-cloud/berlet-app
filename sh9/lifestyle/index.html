@@ -136,6 +136,14 @@ html[data-sho-quiet-luxury="on"][data-sho-theme-scope="household"] body.sho-resp
 html[data-sho-quiet-luxury="on"][data-sho-theme-scope="household"] body.sho-responsive-household>nav.ql-special-canonical[data-ql-canonical-dock="on"]>[data-ql-dock-role]:not(:last-child){border-right:1px solid var(--sho-taskbar-divider)!important}
 html[data-sho-quiet-luxury="on"][data-sho-theme-scope="household"] body.sho-responsive-household>nav.ql-special-canonical[data-ql-canonical-dock="on"]>[data-ql-dock-role="sc"]{color:#66e9a4!important}
 </style>
+<style id="household-rebel-chef-crop-v1">
+/* Full-bleed crop of the original 1873 × 546 Rebel Chef hero. No recoloring or regenerated image. */
+html body.sho-responsive-household .tiles>.tile.recipes::before{display:none!important}
+html body.sho-responsive-household .tiles>.tile.recipes>.rebel-chef-tile-art{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;display:block!important;z-index:-1;pointer-events:none;overflow:hidden;opacity:1!important;filter:none!important}
+html body.sho-responsive-household .tiles>.tile.recipes::after,
+html[data-sho-theme-scope="household"][data-sho-quiet-luxury="on"] body.sho-responsive-household .tiles>.tile.recipes::after{background:linear-gradient(180deg,rgba(0,0,0,.68) 0%,rgba(0,0,0,.21) 25%,transparent 48%,transparent 65%,rgba(0,0,0,.65) 100%)!important}
+html body.sho-responsive-household .tiles>.tile.recipes :is(strong,.description){text-shadow:0 1px 5px #000,0 1px 2px #000!important}
+</style>
 </head><body class="sho-responsive-household"><main class="shell" data-batch-role="shell">
 <header class="top">
  <a class="back" href="/berlet-app/sh9/" aria-label="Vissza"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 3.5-8 8.5 8 8.5"/></svg></a>
@@ -152,7 +160,7 @@ html[data-sho-quiet-luxury="on"][data-sho-theme-scope="household"] body.sho-resp
 <section class="content"><div class="tiles" data-batch-role="grid">
 <a class="tile finance" href="./financial-center/?v=2"><div class="tile-top"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9l10-6 10 6H2ZM4 21h16M6 11v7M12 11v7M18 11v7M3 19h18"/></svg></span><strong>Pénzügy</strong></div><span class="description">Számlák · Befektetések</span><span class="go" aria-hidden="true">›</span></a>
 <a class="tile shop" href="/berlet-app/sh9/shopping/"><div class="tile-top"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h3l2.2 12h12.4L22 8H6M9 21h.01M18 21h.01"/></svg></span><strong>Vásárlás</strong></div><span class="description">Lista · Árfigyelés</span><span class="go" aria-hidden="true">›</span></a>
-<a class="tile recipes" href="/berlet-app/recepttar-studio/"><div class="tile-top"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 13c-5-.5-5-7 .5-7 1-5 8-4 9-1 5-2 8 4 4 7M6 12v9h13v-9M6 17h13"/></svg></span><strong>Sütés, főzés</strong></div><span class="description">Receptek · Menütervezés</span><span class="go" aria-hidden="true">›</span></a>
+<a class="tile recipes" href="/berlet-app/recepttar-studio/"><svg class="rebel-chef-tile-art" viewBox="55 10 690 525" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><image href="../../recepttar-studio/assets/lena-kitchen-banner-master.png?v=2" width="1873" height="546"/></svg><div class="tile-top"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 13c-5-.5-5-7 .5-7 1-5 8-4 9-1 5-2 8 4 4 7M6 12v9h13v-9M6 17h13"/></svg></span><strong>Sütés, főzés</strong></div><span class="description">Receptek · Menütervezés</span><span class="go" aria-hidden="true">›</span></a>
 <a class="tile home" href="https://home.google.com/"><div class="tile-top"><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 11 12 3l10 8M5 10v11h14V10M9 21v-6h6v6M9 10a5 5 0 0 1 6 0M11 12a2 2 0 0 1 2 0"/></svg></span><strong>Okos otthon</strong></div><span class="description">Otthoni eszközök</span><span class="go" aria-hidden="true">›</span></a>
 </div></section></main>
 <nav class="dock" aria-label="SHO navigáció">
