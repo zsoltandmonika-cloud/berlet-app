@@ -327,6 +327,31 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
    assert.equal(await page.locator('#keyAdminBack').isVisible(),true,'return to launcher');
    assert.equal(await page.locator('#voiceBridgeAdmin').count(),0,'voice settings are owned by central SHO Admin, not Ask Lena');
    assert.equal(await page.locator('#keyAdminLink').getAttribute('href'),'../../healthhub/index.html?sh9nav=admin&sh9cfg=asklena');
+
+   // Actual renderer at narrow panel widths, including narrow desktop panels.
+   const editorial=await page.evaluate(()=>{
+    const host=document.createElement('div');host.style.cssText='position:fixed;left:0;top:0;width:310px;visibility:hidden';host.className='stream-text';
+    const stream=document.createElement('div');stream.id='streamPreview';stream.append(host);document.body.append(stream);
+    const md='| Téma | Követelmény | Vállalati hatás |\n| --- | --- | --- |\n| Összehasonlító adatok | A korábbi összehasonlító adatokat visszamenőlegesen újra kell állítani. | Az átállást az üzleti év előtt elő kell készíteni. |\n| Átmeneti egyeztetés | [Forrás 1](https://example.org/standard) | A korábbi és új összegek ellenőrizhető egyeztetése szükséges. |';
+    renderRichReply(host,md,'','',[],true);
+    const row=host.querySelector('tbody tr'),label=row.children[0],value=label.querySelector('.table-cell-value'),wrap=host.querySelector('.reply-table');
+    const narrow={layout:wrap.dataset.layout,display:getComputedStyle(row).display,width:wrap.clientWidth,scrollWidth:wrap.scrollWidth,titleWidth:label.clientWidth,titleHeight:value.getBoundingClientRect().height,links:host.querySelectorAll('a[href="https://example.org/standard"]').length,heading:host.querySelector('tbody tr:nth-child(2) th .table-cell-value').textContent};
+    host.style.width='860px';
+    const wide={display:getComputedStyle(row).display};
+    host.style.width='310px';renderRichReply(host,'| Év | Érték |\n| --- | --- |\n| 2026 | 12,5% |','', '',[],true);
+    const compact={layout:host.querySelector('.reply-table').dataset.layout,display:getComputedStyle(host.querySelector('tbody tr')).display};
+    stream.remove();return {narrow,wide,compact};
+   });
+   assert.equal(editorial.narrow.layout,'dense');
+   assert.equal(editorial.narrow.display,'grid','long tables become editorial cards in a narrow content pane');
+   assert.ok(editorial.narrow.scrollWidth<=editorial.narrow.width+2,'dense cards fit without horizontal overflow');
+   assert.ok(editorial.narrow.titleWidth>=220,'row title gets full available width');
+   assert.ok(editorial.narrow.titleHeight<65,'row title must not be split into several tiny lines');
+   assert.equal(editorial.narrow.heading,'Átmeneti egyeztetés');
+   assert.equal(editorial.narrow.links,1,'source links preserved without duplicates');
+   assert.equal(editorial.wide.display,'table-row','wide article keeps native table layout');
+   assert.equal(editorial.compact.layout,'compact');
+   assert.equal(editorial.compact.display,'table-row','short numeric tables stay compact');
    assert.deepEqual(errors,[],'uncaught ULC page errors');
    results.push({variant,view:view.name,glassLauncher:true,noLauncherFlash:true,adminSettings:true,visualFirst:true,richPreview:true,stableGallery:true,allImagesAvailable:true,finalKpis:true,fullWidthHero:true,liveIntro:true,continuousProgress:true,factsFirst:true,compactDock:view.name==='mobile',semanticIcons:true,quietLuxury:true,editorialGlass:true,concreteNextStep:true,lateMedia:true,lilli:true,imageOnly:true,paidCalls:0});await context.close();continue;
   }
