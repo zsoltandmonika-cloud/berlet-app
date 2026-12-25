@@ -18,6 +18,7 @@ const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
    if(url.origin===origin&&p.endsWith('/universal-input-v1.css'))return r.fulfill({contentType:'text/css',body:fs.readFileSync(path.join(root,'universal-input-v1.css'))});
    if(p.endsWith('/central-vault/config.js'))return r.fulfill({contentType:'application/javascript',body:"window.HH_CENTRAL_VAULT={supabaseUrl:'https://vhsrupphzcjkdrusonzh.supabase.co',publishableKey:'QA_ONLY'};"});
    if(p.endsWith('/supabase.min.js'))return r.fulfill({contentType:'application/javascript',body:"window.supabase={createClient:()=>({from:()=>({select:()=>({abortSignal:async()=>({data:[{profile_key:'monika'},{profile_key:'zsolt'}]})})}),auth:{getSession:async()=>({data:{session:{access_token:'QA_ONLY',user:{id:'qa-only-user'}}}}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})}})};"});
+   if(r.request().method()==='OPTIONS')return r.fulfill({status:204,headers:{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':'authorization, apikey, content-type','Access-Control-Allow-Methods':'POST, OPTIONS'}});
    if(p.includes('/functions/v1/')){
     const data=r.request().postDataJSON();
     let result={ready:true,spent:0,pilotRemaining:null,budgetLimit:null,pics:{},rows:[]};
@@ -26,7 +27,6 @@ const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
     }else if(data.action==='ask')publicAsks.push(data);
     return r.fulfill({contentType:'application/json',body:JSON.stringify(result),headers:{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':'authorization, apikey, content-type'}});
    }
-   if(r.request().method()==='OPTIONS')return r.fulfill({status:204,headers:{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':'authorization, apikey, content-type','Access-Control-Allow-Methods':'POST, OPTIONS'}});
    return r.abort();
   });
   await page.goto(base+'#'+view.profile,{waitUntil:'domcontentloaded'});
