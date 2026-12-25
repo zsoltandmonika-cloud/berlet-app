@@ -14,8 +14,9 @@ export function createIncrementalReading({domains=[],isPrivate=()=>false}={}){
   const byURL=new Map(sources.map(x=>[x.url,x.id]));let added=0;
   for(const row of rows){
    if(added>=limit||snippets.size>=6)break;
-   let url;try{url=new URL(row.url)}catch{continue}
-   if(url.protocol!=='https:'||url.username||url.password||!allowed.some(d=>url.hostname===d||url.hostname.endsWith('.'+d)))continue;
+   // URLs are already canonicalized by nativeResult/evidenceRows. Reject userinfo, ports and off-domain hosts again.
+   const host=typeof row.url==='string'?row.url.match(/^https:\/\/([a-z0-9.-]+)(?:[/?#]|$)/i)?.[1]?.toLowerCase():null;
+   if(!host||!allowed.some(d=>host===d||host.endsWith('.'+d)))continue;
    if(!Number.isSafeInteger(byURL.get(row.url))||byURL.get(row.url)<1)continue;
    const sourceText=clean(row.snippet);
    // No personal content, URLs, source-internal markup or instruction-like text in the live pane.
@@ -26,7 +27,7 @@ export function createIncrementalReading({domains=[],isPrivate=()=>false}={}){
    if([...snippets.values()].some(x=>x.url===row.url))continue;
    const title=clean(row.title).slice(0,110);
    if(isPrivate(title))continue;
-   snippets.set(key,{url:row.url,text:'Forrás '+byURL.get(row.url)+' · '+url.hostname+(title?' · '+title:'')+': „'+quote+'”'});
+   snippets.set(key,{url:row.url,text:'Forrás '+byURL.get(row.url)+' · ' +host+(title?' · '+title:'')+': „'+quote+'”'});
    added++;
   }
   return added;
