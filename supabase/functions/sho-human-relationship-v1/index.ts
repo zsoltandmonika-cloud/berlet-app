@@ -174,7 +174,7 @@ Deno.serve(async (req) => {
     const includeHistory = /\b(utoljara|legutobb|mikor voltunk|korabban|elozo latogatas|mikor jartunk|miert megyunk|miert utazunk|miert latogatjuk|miert megyek|miert megy)\b/.test(q);
     const includeLocation = /\b(hol|ott|itt|merre|tartozkodik|helyadat|pozicio)\b/.test(q)
       || (/\b(monika|zsolt)\b/.test(q) && /\b(van|megy|jar)\b/.test(q)
-        && /\b(kazincbarcika|budapest|obuda|testverhegy)\b/.test(q));
+        && /\b(kazincbarcika\w*|budapest\w*|obuda\w*|testverhegy\w*)\b/.test(q));
     const includeTransit = /\b(bus[z]?|villamos|jarat|vonat|uton|utazunk|utazik|felszallt)\b/.test(q);
     const memoryKeys = ["pm-family-core", "pm-travel-context", ...(includeHistory ? ["history"] : [])];
     const profileFilter = "in.(" + allowed.join(",") + ")";
