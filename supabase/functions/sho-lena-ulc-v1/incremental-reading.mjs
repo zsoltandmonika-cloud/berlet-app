@@ -5,7 +5,7 @@ const noise=/\bturn\d+(?:search|view|fetch|news)\d+\b|wordlim|crawled:|published
 const key=s=>clean(s).normalize('NFC').toLowerCase().replace(/[\p{P}\p{S}]/gu,'').replace(/\s+/g,' ');
 export function createIncrementalReading({domains=[],isPrivate=()=>false,publicURL=x=>x}={}){
  const allowed=domains.map(x=>String(x).toLowerCase()).filter(x=>/^[a-z0-9][a-z0-9.-]+\.[a-z]{2,}$/.test(x));
- let preliminary=new Map(),claims=[],last='';
+ const seen=new Set();let preliminary=new Map(),claims=[],last='';
  const accept=s=>s.length>=35&&s.length<=330&&!noise.test(s)&&!isPrivate(s)&&/[.!?]$/.test(s)&&/\p{L}/u.test(s);
  function addResearch(output,sources,limit=3){
   if(!Array.isArray(output)||!Array.isArray(sources))return 0;
@@ -18,7 +18,7 @@ export function createIncrementalReading({domains=[],isPrivate=()=>false,publicU
     for(const m of p.text.matchAll(/^ELŐNÉZET:[ \t]+([^\r\n]+)$/gmu)){
      if(added>=limit||preliminary.size>=6)return added;
      const fact=clean(m[1]);
-     if(!accept(fact)||preliminary.has(key(fact)))continue;
+     if(!accept(fact)||seen.has(key(fact)))continue;
      // Citation must actually belong to this sentence and point to a recognized source.
      const start=m.index+'ELŐNÉZET:'.length,end=m.index+m[0].length;
      const refs=marks.filter(a=>a.end_index>start&&a.end_index<=end&&(!Number.isInteger(a.start_index)||a.start_index>=start)).map(a=>publicURL(a.url)).filter(u=>{
@@ -26,7 +26,7 @@ export function createIncrementalReading({domains=[],isPrivate=()=>false,publicU
       return host&&allowed.some(d=>host===d||host.endsWith('.'+d))&&Number.isSafeInteger(byURL.get(u))&&byURL.get(u)>0;
      });
      if(!refs.length)continue;
-     preliminary.set(key(fact),fact);added++;
+     seen.add(key(fact));preliminary.set(key(fact),fact);added++;
     }
    }
   }
@@ -34,7 +34,9 @@ export function createIncrementalReading({domains=[],isPrivate=()=>false,publicU
  }
  function review(n,sources,reviewedReading){
   claims=[];
-  if(!n?.valid||!n.currency||n.review.unresolved_conflict||n.review.claims.some(c=>c.status==='contradicted')){preliminary.clear();return 0}
+  if(!n?.valid)return 0;
+  if(n.review.unresolved_conflict||n.review.claims.some(c=>c.status==='contradicted')){preliminary.clear();return 0}
+  if(!n.currency)return 0;
   const strict={...n,review:{...n.review,claims:n.review.claims.map(c=>({...c,requires_authority:true}))}};
   const reading=reviewedReading(strict,sources);
   if(!reading)return 0;
