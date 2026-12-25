@@ -1977,6 +1977,11 @@ function renderLilliStamp(d){
  const stamp=$('lilliStamp');
  if(d?.medicalMaster){stamp.textContent='Medical Master · privát forrás';stamp.hidden=false;stamp.classList.remove('work-warning');return;}
  if(d?.engine==='Hybrid ULC'){
+  if(d.hypersearch&&typeof d.hypersearch.reviewGate==='string'){
+   const complete=d.hypersearch.reviewGate==='review_gate_met'&&d.validation!=='partial';
+   stamp.textContent=complete?'✓ Lilli · strukturált AI-forrásellenőrzés':'Lilli · kutatás kész, ellenőrzés részleges';
+   stamp.hidden=false;stamp.classList.toggle('work-warning',!complete);return;
+  }
   const state=d.mediaPending?'Lilli · képek / kutatás folyamatban':d.reviewStatus==='reviewed'?'✓ Lilli · Astra elemzés':d.reviewStatus==='budget_limited'?'Lilli · Astra költségkeret':d.reviewStatus==='unavailable'||d.reviewStatus==='partial'?'Lilli · Astra ellenőrzés hiányos':d.lilliStatus==='cache'?'Lilli · mentett találatok':d.lilliStatus==='researched'?'✓ Lilli · kutatás és szerkesztési vázlat':d.lilliStatus==='unavailable'?'Lilli · nem elérhető':d.lilliStatus==='no_sources'?'Lilli · nincs igazolt találat':'';
   stamp.textContent=state;stamp.hidden=!state;stamp.classList.toggle('work-warning',['unavailable','no_sources'].includes(d.lilliStatus)||['budget_limited','unavailable','partial'].includes(d.reviewStatus));return;
  }
@@ -2279,7 +2284,7 @@ async function receiveAsk(r,search,question){
   if(event.type==='final'&&event.data&&typeof event.data==='object'){
    final=event.data;
    if(final.engine==='Hybrid ULC'){
-    search.privateResult=!!final.privateMode;
+    search.privateResult=!!final.privateMode;search.hypersearch=final.hypersearch||null;search.answerValidation=final.validation;
     if(!final.privateMode)ulcAddMedia(search,final.media);
     final.media=final.privateMode?[]:[...(search.ulcMedia||new Map()).values()];
    }
@@ -2287,7 +2292,7 @@ async function receiveAsk(r,search,question){
   if(event.type==='ulc_done'&&ulcLiveSearch===search){
    search.ulcDone=event;ulcAddMedia(search,event.media);ulcRelatedSources(search,event.relatedSources);
    usage({ready:true,spent:event.spent,pilotRemaining:event.pilotRemaining,budgetLimit:event.budgetLimit});
-   if(search.committed)renderLilliStamp({engine:'Hybrid ULC',medicalMaster:!!search.medicalMaster,lilliStatus:event.lilliStatus,reviewStatus:event.reviewStatus,mediaPending:false});
+   if(search.committed)renderLilliStamp({engine:'Hybrid ULC',medicalMaster:!!search.medicalMaster,lilliStatus:event.lilliStatus,reviewStatus:event.reviewStatus,hypersearch:event.hypersearch||search.hypersearch,validation:search.answerValidation,mediaPending:false});
   }
  };
  const read=async()=>{
