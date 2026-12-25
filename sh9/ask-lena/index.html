@@ -1230,7 +1230,8 @@ async function request(path,options={}){
   if(res.status===401||res.status===403)return Response.json({error:'Ellenőrizd a családi bejelentkezést és a profil hozzáférését.',login:true});
   return res;
  }
- const res=await fetch(server+'/functions/v1/'+(['ask','status','balance_anchor','history_list','history_delete'].includes(action)?'sho-lena-ulc-v1':action==='image'?'sho-lena-cognitive-v1':'sho-lena2')+(action==='movie'?'-movie':action==='music'?'-music':action==='movie-long'?'-movie-long':action==='movie-intro'?'-movie-intro':''),{signal:options.signal,method:'POST',headers:{apikey:cfg.publishableKey,Authorization:'Bearer '+token,'Content-Type':'application/json'},redirect:'error',cache:'no-store',body:JSON.stringify({...JSON.parse(options.body||'{}'),action,profile,...(action==='ask'?{mode:lenaModes[Number(lenaSlider.value)],resourceProtocol:'adaptive-resource-v1'}: {})})});
+ const functionName=action==='relationship'?'sho-human-relationship-v1':(['ask','status','balance_anchor','history_list','history_delete'].includes(action)?'sho-lena-ulc-v1':action==='image'?'sho-lena-cognitive-v1':'sho-lena2');
+  const res=await fetch(server+'/functions/v1/'+functionName+(action==='movie'?'-movie':action==='music'?'-music':action==='movie-long'?'-movie-long':action==='movie-intro'?'-movie-intro':''),{signal:options.signal,method:'POST',headers:{apikey:cfg.publishableKey,Authorization:'Bearer '+token,'Content-Type':'application/json'},redirect:'error',cache:'no-store',body:JSON.stringify({...JSON.parse(options.body||'{}'),action,profile,...(action==='ask'||action==='relationship'?{mode:lenaModes[Number(lenaSlider.value)],...(action==='ask'?{resourceProtocol:'adaptive-resource-v1'}:{})}: {})})});
  if(res.status===401||res.status===403)return Response.json({error:'Ellenőrizd a családi bejelentkezést és a profil hozzáférését.',login:true});
  return res;
 }
@@ -2526,7 +2527,7 @@ form.onsubmit=async e=>{
   if(!d.answer||d.privateMode!==true||d.engine!=='Private Universal Input')throw Error(d.error||'A privát csatolmányválasz nem igazolt.');
   usage(d);
  }else if(intro)d={answer:introParts.join('\n\n'),topic:'luxury'};
- else if(plan){msg('Személyes adatok lekérése…');d=await familyAnswer(plan)}
+ else if(plan){msg(plan.relationship?'Léna ellenőrzi a családi összefüggéseket…':'Személyes adatok lekérése…');d=await familyAnswer(plan,search,q)}
  else{
  const medicalMaster=med?(msg('Privát Medical Master beolvasása…'),await medicalContext(med,search.controller.signal)):null;
  if(activeSearch!==search||search.controller.signal.aborted)return;
@@ -3025,10 +3026,26 @@ const familyCalendar=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Budapest'
 const familyDay=t=>familyCalendar.format(t);
 const familyTime=t=>new Date(t).toLocaleTimeString('hu-HU',{timeZone:'Europe/Budapest',hour:'2-digit',minute:'2-digit'});
 const familyStamp=t=>familyDay(t)+' '+familyTime(t);
+function humanRelationshipIntent(s){
+ if(!/\bmiert\b/.test(s))return false;
+ const sharedTravel=/\b(megyunk|utazunk|latogatjuk|latogatunk|indulunk|talalkozunk)\b/.test(s)&&/\b(holnap|ma|tegnap|kazincbarcika|budapest|anyuk|edesany|csalad)\b/.test(s);
+ const namedTravel=/\b(megyek|megy|utazik|indul)\b/.test(s)&&/\b(monika|zsolt|anyuk|edesany|csalad|kazincbarcika|budapest)\b/.test(s);
+ const whyThere=/\b(monika|zsolt)\b/.test(s)&&/\b(hol|ott|itt|merre|tartozkodik|kazincbarcika|budapest|hely)\b/.test(s);
+ return sharedTravel||namedTravel||whyThere;
+}
+function humanRelationshipConsent(){
+ if(!recallOwner)return false;
+ const key='sho-human-relationship-consent-v1:'+recallOwner+':'+profile;
+ try{if(localStorage.getItem(key)==='yes')return true}catch{}
+ const approved=window.confirm('Rebel Luxury · Human Relationship Intelligence\n\nA válaszhoz a hozzáféréseddel rendelkező SHO-profilok releváns családi és utazási memóriáját, valamint csak helyzetkérdésnél a legfeljebb 2 perces Family Guard GPS-jelét olvassa ki. A releváns kivonatot a meglévő privát Léna AI-feldolgozás kapja meg. Nyilvános webkeresés nem indul; a Medical Master, az egészségügyi leletek és a HealthHub-mérések nem kerülnek át. A családi memóriakivonat tartalmazhat személyes családi információkat. A modul csak olvas, adatot nem ír vagy módosít.\n\nEngedélyezed?');
+ if(approved){try{localStorage.setItem(key,'yes')}catch{}}
+ return approved;
+}
 function familyPlan(question,last){
  const s=familyFold(question),m=/\bmoni(ka|kanak|val|nak|\b)/.test(s),z=/\bzsolt/.test(s);
  const both=m&&z||/ittunk|mindkett|mindketten|\bketten\b|mindket |mi ketten|vagyunk|aludtunk|leptunk|ebedunk|ebedeltunk|ettunk|rendeltunk/.test(s);
  const people=both?['monika','zsolt']:m?['monika']:z?['zsolt']:null;
+ if(humanRelationshipIntent(s))return {relationship:true,ask:s,people:people||[profile==='m'?'monika':'zsolt'],kinds:[],self:false,detail:true,unsupported:false};
  const personal=people||/aludtam|leptem|alvasom|pihentem|pulzusom|veroxigenem|aktivitasom|family guard|egeszsegem|jelentes|osszefoglalo|mutasd|faradt vagyok/.test(s)||/\b(en|nekem|ma|mai|tegnap|ejjel|most|utolso|aktualis|sajat|mennyi|hany|milyen|hol|mutasd|kerem|mi a|adat|hogy|hogyan)\b|om\b|em\b|am\b|unk\b|unket|family guard/.test(s);
  if(/mit tegyek|surgos|rosszul|fajdal|mellkas|fullad|veszelyes|normalis|miert|hogyan (lehet|tud)|recept|lepesrol lepesre/.test(s))return null;
  let kinds=[];
@@ -3550,7 +3567,16 @@ async function familyFood(p,day,food,future){
  if(server===null)lines.push('Az Interfood rendeléseit most nem érem el.');
  return lines.join(' ');
 }
-async function familyAnswer(plan){
+async function familyAnswer(plan,search,question){
+ if(plan.relationship){
+  if(!humanRelationshipConsent())return {answer:'A személyes összefüggések elemzését nem indítottam el, mert nem adtál hozzáférési engedélyt.',topic:'luxury',plan,privateMode:true};
+  const response=await request('/relationship',{signal:search.controller.signal,method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question})});
+  const contentType=response.headers.get('content-type')||'';
+  if(!response.ok||!contentType.includes('text/event-stream')){const error=await response.json().catch(()=>({}));throw Error(error.error||'A családi összefüggések most nem érhetők el.');}
+  const result=await receiveAsk(response,search,question);
+  if(!result.answer)throw Error(result.error||'Nem érkezett személyes kontextuson alapuló válasz.');
+  return {...result,topic:result.topic||'luxury',plan,privateMode:true};
+ }
  const {people,kinds,yesterday,tomorrow}=plan;
  const today=familyDay(Date.now()),day=tomorrow?new Date(Date.parse(today)+86400000).toISOString().slice(0,10):yesterday?new Date(Date.parse(today)-86400000).toISOString().slice(0,10):today;
  const topic=kinds.length===1&&kinds.includes('nutrition')?'chef':kinds.includes('geo')||kinds.includes('trip')||kinds.includes('alert')?'guard':kinds.some(k=>['health','pulse','measure','docs','meds'].includes(k))?'medical':'fitness';
