@@ -1,55 +1,53 @@
-// Read-only preview: source excerpts are not reviewed claims. The final gate is untouched.
+// Editorial preview, never a raw search result. Final validation remains independent.
+export const PREVIEW_INSTRUCTION=" A válaszod első legfeljebb három külön sora legyen ELŐNÉZET: kezdetű, egyenként egy teljes, természetes magyar szakmai mondat, konkrét adattal vagy következménnyel. Mindegyikhez használd a webkereső valódi URL-hivatkozási annotációját az adott mondat végén. Csak közvetlenül alátámasztott tényt válassz; ha nincs ilyen, hagyd ki a sort. Ne másolj találati kivonatot, angol forrásszöveget, belső cite jelölést, forráscímet vagy metaadatot. A többi részben a szokásos részletes tényjegyzéket add meg. Az ELŐNÉZET sorok kutatási részeredmények, nem teljes körűen ellenőrzött következtetések.";
 const clean=s=>String(s||'').replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,' ').replace(/\s+/g,' ').trim();
-const excerpt=s=>{
- const words=clean(s).split(' ');if(words.length<5)return '';
- let result=words.slice(0,20).join(' ');
- if(result.length>240)result=result.slice(0,240).replace(/\s+\S*$/,'');
- return result+(words.length>20||result.length<clean(s).length?'…':'');
-};
-export function createIncrementalReading({domains=[],isPrivate=()=>false}={}){
+const noise=/\bturn\d+(?:search|view|fetch|news)\d+\b|wordlim|crawled:|published:|https?:\/\/|[]|<[^>]*>|\[\[|\[F\d+\]|\b(?:system|assistant|developer)\s*:|(?:ignore|disregard|override).{0,30}(?:instruction|prompt)/i;
+const key=s=>clean(s).normalize('NFC').toLowerCase().replace(/[\p{P}\p{S}]/gu,'').replace(/\s+/g,' ');
+export function createIncrementalReading({domains=[],isPrivate=()=>false,publicURL=x=>x}={}){
  const allowed=domains.map(x=>String(x).toLowerCase()).filter(x=>/^[a-z0-9][a-z0-9.-]+\.[a-z]{2,}$/.test(x));
- const snippets=new Map();let claims=[],status='',last='';
- function add(rows,sources,limit=2){
-  if(!Array.isArray(rows)||!Array.isArray(sources))return 0;
+ let preliminary=new Map(),claims=[],last='';
+ const accept=s=>s.length>=35&&s.length<=330&&!noise.test(s)&&!isPrivate(s)&&/[.!?]$/.test(s)&&/\p{L}/u.test(s);
+ function addResearch(output,sources,limit=3){
+  if(!Array.isArray(output)||!Array.isArray(sources))return 0;
   const byURL=new Map(sources.map(x=>[x.url,x.id]));let added=0;
-  for(const row of rows){
-   if(added>=limit||snippets.size>=6)break;
-   // URLs are already canonicalized by nativeResult/evidenceRows. Reject userinfo, ports and off-domain hosts again.
-   const host=typeof row.url==='string'?row.url.match(/^https:\/\/([a-z0-9.-]+)(?:[/?#]|$)/i)?.[1]?.toLowerCase():null;
-   if(!host||!allowed.some(d=>host===d||host.endsWith('.'+d)))continue;
-   if(!Number.isSafeInteger(byURL.get(row.url))||byURL.get(row.url)<1)continue;
-   const sourceText=clean(row.snippet);
-   // No personal content, URLs, source-internal markup or instruction-like text in the live pane.
-   if(!sourceText||isPrivate(sourceText)||/https?:\/\/|<[^>]*>|(?:ignore|disregard|override).{0,30}(?:instruction|prompt)|(?:system|assistant|developer)\s*:/i.test(sourceText))continue;
-   const quote=excerpt(sourceText);if(!quote)continue;
-   const key=row.url+'\n'+quote;if(snippets.has(key))continue;
-   // At most one short excerpt per source document.
-   if([...snippets.values()].some(x=>x.url===row.url))continue;
-   const title=clean(row.title).slice(0,110);
-   if(isPrivate(title))continue;
-   snippets.set(key,{url:row.url,text:'Forrás '+byURL.get(row.url)+' · ' +host+(title?' · '+title:'')+': „'+quote+'”'});
-   added++;
+  for(const item of output){
+   if(item?.type!=='message')continue;
+   for(const p of item.content||[]){
+    if(p?.type!=='output_text'||typeof p.text!=='string')continue;
+    const marks=(p.annotations||[]).filter(a=>a?.type==='url_citation'&&Number.isInteger(a.end_index)&&a.end_index>=0&&a.end_index<=p.text.length);
+    for(const m of p.text.matchAll(/^ELŐNÉZET:[ \t]+([^\r\n]+)$/gmu)){
+     if(added>=limit||preliminary.size>=6)return added;
+     const fact=clean(m[1]);
+     if(!accept(fact)||preliminary.has(key(fact)))continue;
+     // Citation must actually belong to this sentence and point to a recognized source.
+     const start=m.index+'ELŐNÉZET:'.length,end=m.index+m[0].length;
+     const refs=marks.filter(a=>a.end_index>start&&a.end_index<=end&&(!Number.isInteger(a.start_index)||a.start_index>=start)).map(a=>publicURL(a.url)).filter(u=>{
+      const host=typeof u==='string'?u.match(/^https:\/\/([a-z0-9.-]+)(?:[/?#]|$)/i)?.[1]?.toLowerCase():null;
+      return host&&allowed.some(d=>host===d||host.endsWith('.'+d))&&Number.isSafeInteger(byURL.get(u))&&byURL.get(u)>0;
+     });
+     if(!refs.length)continue;
+     preliminary.set(key(fact),fact);added++;
+    }
+   }
   }
   return added;
  }
  function review(n,sources,reviewedReading){
   claims=[];
-  if(!n?.valid||!n.currency||n.review.unresolved_conflict||n.review.claims.some(c=>c.status==='contradicted'))return 0;
-  // Partial preview requires actual reviewer-designated authority for EACH claim.
+  if(!n?.valid||!n.currency||n.review.unresolved_conflict||n.review.claims.some(c=>c.status==='contradicted')){preliminary.clear();return 0}
   const strict={...n,review:{...n.review,claims:n.review.claims.map(c=>({...c,requires_authority:true}))}};
   const reading=reviewedReading(strict,sources);
   if(!reading)return 0;
-  claims=reading.split(/\n\s*\n/).slice(1,4).filter(x=>!isPrivate(x));
+  claims=reading.split(/\n\s*\n/).slice(1,4).map(s=>clean(s).replace(/\s*\(Forrás \d+(?:,\s*\d+)*\)\s*$/,'')).filter(s=>s.length>=20&&s.length<=300&&!noise.test(s)&&!isPrivate(s));
+  // Once a genuinely supported claim is available, prefer it over tentative research.
+  if(claims.length)preliminary.clear();
   return claims.length;
  }
- function snapshot(next){
-  status=clean(next).slice(0,220);
-  const parts=['Lilli első forráskutatása: '+status];
-  if(snippets.size)parts.push('Eredeti nyelvű keresési forrásrészletek (még nem teljes körűen ellenőrzött állítások):',...[...snippets.values()].map(x=>x.text));
-  if(claims.length)parts.push('Előzetesen alátámasztott megállapítások, csak az eddig ellenőrzött részállítások; a teljes válasz még változhat:',...claims);
-  // Existing browser intro renderer accepts up to 12 paragraphs. Keep all reviewed claims.
-  const text=parts.length<=12?parts.join('\n\n'):[...parts.slice(0,8),...parts.slice(-4)].join('\n\n');
-  if(text===last)return '';last=text;return text;
+ function snapshot(status){
+  const parts=['Lilli első forráskutatása: '+clean(status).slice(0,200)];
+  if(claims.length)parts.push('Előzetesen alátámasztott megállapítások, a teljes ellenőrzés még folyamatban van:',...claims);
+  if(preliminary.size)parts.push('Első szakmai megállapítások · előzetes kutatási eredmény:',...[...preliminary.values()]);
+  const text=parts.join('\n\n');if(text===last)return '';last=text;return text;
  }
- return {add,review,clearReview:()=>{claims=[]},snapshot};
+ return {addResearch,review,clearReview:()=>{claims=[];preliminary.clear()},snapshot};
 }
