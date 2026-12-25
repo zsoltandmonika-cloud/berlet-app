@@ -21,8 +21,8 @@ const REAL_ROUTES=Object.freeze({
  'Alvás':HH+'sleep-one/?source=sho'
 });
 const LABELS={
- hu:Object.freeze({Életmód:'Háztartás',Wallet:'Digitális tárca',Táplálkozás:'Táplálkozás',Aktivitás:'Aktivitás',Alvás:'Alvás'}),
- en:Object.freeze({Egészség:'Health',Biztonság:'Safety',Utazás:'Travel',Szórakozás:'Entertainment',Bevásárlás:'Shopping',Sport:'Sport',Wallet:'Digital Wallet',Kapcsolatok:'People',Életmód:'Household',Táplálkozás:'Nutrition',Aktivitás:'Activity',Alvás:'Sleep'})
+ hu:Object.freeze({Kapcsolatok:'Kommunikáció',Életmód:'Háztartás',Wallet:'Digitális tárca',Táplálkozás:'Táplálkozás',Aktivitás:'Aktivitás',Alvás:'Alvás'}),
+ en:Object.freeze({Egészség:'Health',Biztonság:'Safety',Utazás:'Travel',Szórakozás:'Entertainment',Bevásárlás:'Shopping',Sport:'Sport',Wallet:'Digital Wallet',Kapcsolatok:'Communication',Életmód:'Household',Táplálkozás:'Nutrition',Aktivitás:'Activity',Alvás:'Sleep'})
 };
 const demo={
  z:[{id:'zbkk',name:'Budapest-bérlet',provider:'BKK',date:'Mintabérlet',icon:'🚌',front:null,back:null},{id:'zvonat',name:'Vonatjegy',provider:'MÁV',date:'Mintajegy',icon:'🚆',front:null,back:null}],
@@ -49,7 +49,22 @@ function unavailable(title){
   '<button class="action primary" id="gotit" type="button">Rendben</button></div>');
  $('goSh9').onclick=()=>goto(SH9);$('gotit').onclick=close;
 }
-function navModule(label){if(REAL_ROUTES[label])goto(REAL_ROUTES[label]);else if(label==='Wallet')wallet();else unavailable(label)}
+// Personal Office foundation: reuse the existing People grid slot and sheet.
+function communication(){
+ const en=lang==='en';
+ const title=en?'Communication':'Kommunikáció';
+ open(title,'<p class="muted">SHO Personal Office</p>'+
+  '<div class="actions"><button class="action" id="officeMail" type="button" disabled>'+ (en?'Smart Mail · in development':'Smart Mail · fejlesztés alatt')+'</button>'+
+  '<button class="action" id="officeCalendar" type="button">'+(en?'Outlook Calendar · existing web calendar':'Outlook Naptár · meglévő webnaptár')+'</button>'+
+  '<button class="action" id="officeAgenda" type="button">'+(en?'Outlook Agenda · existing web agenda':'Outlook Agenda · meglévő webagenda')+'</button>'+
+  '<button class="action" id="officePeople" type="button">'+(en?'People / Contacts':'Kapcsolatok')+'</button>'+
+  '<button class="action" id="officeSettings" type="button" disabled>'+ (en?'Personalization · in development':'Személyre szabás · fejlesztés alatt')+'</button></div>'+
+  '<p class="muted">'+(en?'Integrated mail, calendar and native widgets are not connected in this foundation.':'Az integrált levelezés, naptár és natív widgetek ebben az alapverzióban még nincsenek bekötve.')+'</p>');
+ $('officeCalendar').onclick=()=>goto('https://outlook.live.com/calendar/0/view/month');
+ $('officeAgenda').onclick=()=>goto('https://outlook.live.com/calendar/0/view/agenda');
+ $('officePeople').onclick=()=>unavailable(en?'People':'Kapcsolatok');
+}
+function navModule(label){if(REAL_ROUTES[label])goto(REAL_ROUTES[label]);else if(label==='Wallet')wallet();else if(label==='Kapcsolatok')communication();else unavailable(label)}
 function setPin(id){
  pins[profile]=pins[profile]===id?'':id;
  updatePinned();
@@ -128,6 +143,9 @@ function paintLang(){
  d.querySelectorAll('.module-grid [data-module]').forEach(el=>{const n=el.querySelector('b'),key=el.dataset.module;if(n)n.textContent=LABELS[lang][key]||key;});
  const walletTile=d.querySelector('.module-grid [data-module="Wallet"]');
  if(walletTile)walletTile.setAttribute('aria-label',english?'Open Digital Wallet':'Digitális tárca megnyitása');
+ const communicationTile=d.querySelector('.module-grid [data-module="Kapcsolatok"]');
+ if(communicationTile)communicationTile.setAttribute('aria-label',english?'Open Communication':'Kommunikáció megnyitása');
+ if(!$('overlay').hidden&&['Kommunikáció','Communication'].includes($('sheetTitle').textContent))communication();
  const tasksLabel=$('shoDockTasksLabel');
  if(tasksLabel)tasksLabel.textContent=english?'Tasks':'Feladatok';
  else $('tasks').textContent=english?'Tasks':'Feladatok';
