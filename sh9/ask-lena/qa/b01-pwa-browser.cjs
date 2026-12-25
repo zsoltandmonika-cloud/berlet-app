@@ -370,17 +370,23 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
    assert.ok(pastel.lastWidth>=pastel.gridWidth-2,'fifth card uses remaining row width');
    // Smart Space v2: long professional headings and fact text get real readable width.
    const smartSpace=await page.evaluate(()=>{
-    const stream=document.createElement('div');stream.id='streamPreview';stream.style.cssText='position:fixed;left:0;top:0;width:310px;visibility:hidden';
-    const host=document.createElement('div');host.className='stream-text';stream.append(host);document.getElementById('latest').append(stream);
-    const heading=document.createElement('h3');heading.className='section-title';const text=document.createElement('span');text.className='section-title-text';text.textContent='Átállási kockázatok és a vállalati alkalmazás következő lépései';heading.append(text);decorateSemantic(heading,text.textContent);host.append(heading);
-    replyKpis(host,JSON.stringify({items:[{label:'Hatálybalépés',value:'2027. január 1.'},{label:'Átmeneti alkalmazás',value:'Visszamenőleges összehasonlító adatok'},{label:'Státusz',value:'Elfogadott'}]}));
-    const grid=host.querySelector('.reply-kpis'),wide=grid.children[1],label=heading.querySelector('.section-title-text');
-    const result={label:label.textContent,headingWidth:label.getBoundingClientRect().width,headingHeight:label.getBoundingClientRect().height,wide:wide.dataset.wide,wideWidth:wide.getBoundingClientRect().width,gridWidth:grid.clientWidth,value:wide.querySelector('.kpi-value').textContent};
-    stream.remove();return result;
+    // The admin route may hide the real answer region. Use a measurable isolated
+    // answer fixture outside that hidden ancestor; do not accept zero-size geometry.
+    const real=document.getElementById('latest'),oldId=real.id;real.id='qa-original-latest';
+    const latest=document.createElement('div');latest.id='latest';latest.style.cssText='position:fixed!important;inset:auto!important;left:0!important;top:0!important;width:310px!important;max-width:none!important;height:auto!important;display:block!important;visibility:hidden!important;padding:0!important;overflow:visible!important';
+    const stream=document.createElement('div');stream.id='streamPreview';stream.style.cssText='display:block;width:100%;padding:0';
+    const host=document.createElement('div');host.className='stream-text';host.style.cssText='width:100%;padding:0';stream.append(host);latest.append(stream);document.body.append(latest);
+    try{
+     const heading=document.createElement('h3');heading.className='section-title';const text=document.createElement('span');text.className='section-title-text';text.textContent='Átállási kockázatok és a vállalati alkalmazás következő lépései';heading.append(text);decorateSemantic(heading,text.textContent);host.append(heading);
+     replyKpis(host,JSON.stringify({items:[{label:'Hatálybalépés',value:'2027. január 1.'},{label:'Átmeneti alkalmazás',value:'Visszamenőleges összehasonlító adatok'},{label:'Státusz',value:'Elfogadott'}]}));
+     const grid=host.querySelector('.reply-kpis'),wide=grid.children[1],label=heading.querySelector('.section-title-text');
+     return {label:label.textContent,hostWidth:host.clientWidth,headingWidth:label.getBoundingClientRect().width,headingHeight:label.getBoundingClientRect().height,wide:wide.dataset.wide,wideWidth:wide.getBoundingClientRect().width,gridWidth:grid.clientWidth,value:wide.querySelector('.kpi-value').textContent};
+    }finally{latest.remove();real.id=oldId}
    });
-   assert.ok(smartSpace.headingWidth>=220,'semantic heading text uses the real available width');
-   assert.ok(smartSpace.headingHeight<100,'long heading remains readable');
-   assert.equal(smartSpace.wide,'true');assert.ok(smartSpace.wideWidth>=smartSpace.gridWidth-2,'long fact spans full grid');
+   assert.ok(smartSpace.hostWidth>=280,'fixture must have a real nonzero reading width: '+JSON.stringify(smartSpace));
+   assert.ok(smartSpace.headingWidth>=220,'semantic heading text uses the real available width: '+JSON.stringify(smartSpace));
+   assert.ok(smartSpace.headingHeight>0&&smartSpace.headingHeight<100,'long heading remains readable: '+JSON.stringify(smartSpace));
+   assert.equal(smartSpace.wide,'true');assert.ok(smartSpace.gridWidth>=280&&smartSpace.wideWidth>=smartSpace.gridWidth-2,'long fact spans full grid: '+JSON.stringify(smartSpace));
    assert.equal(smartSpace.value,'Visszamenőleges összehasonlító adatok');
    assert.deepEqual(errors,[],'uncaught ULC page errors');
    results.push({variant,view:view.name,glassLauncher:true,noLauncherFlash:true,adminSettings:true,visualFirst:true,richPreview:true,stableGallery:true,allImagesAvailable:true,finalKpis:true,fullWidthHero:true,liveIntro:true,continuousProgress:true,factsFirst:true,compactDock:view.name==='mobile',semanticIcons:true,quietLuxury:true,editorialGlass:true,concreteNextStep:true,lateMedia:true,lilli:true,imageOnly:true,paidCalls:0});await context.close();continue;
