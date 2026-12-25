@@ -1,0 +1,25 @@
+name: kisteSHO mirror QA
+on:
+  pull_request:
+    paths:
+      - 'kistesho/**'
+      - '.github/workflows/kistesho-mirror-qa.yml'
+  push:
+    branches: [feat/kistesho-digital-twin-v1]
+    paths:
+      - 'kistesho/**'
+      - '.github/workflows/kistesho-mirror-qa.yml'
+permissions:
+  contents: read
+jobs:
+  isolated-qa:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s kistesho -p 'test_*.py' -v
+      - run: node --check kistesho/browser-qa.mjs
+      - run: |
+          for f in kistesho/*.sh; do bash -n "$f"; done
