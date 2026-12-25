@@ -1448,7 +1448,7 @@ async function proposeLilliAfterAnswer(search,q,d,med,plan,intro){
 
 function setRecallOwner(session){
  const next=typeof session?.user?.id==='string'?session.user.id:'';
- if(next!==recallOwner){universalInput?.clear();clearLilliMemoryConsent();if(recallOwner){cancelSearch('');$('clear').click();brief.value='';}publicHistoryThread=null;++sharedRecallGeneration;sharedRecallRows=[];sharedRecallAt=0;sharedRecallPending=null;closeRecall();recallOwner=next;queueMicrotask(()=>{universalInput?.sync();syncSendButton()});recallDismissed=true;balanceGuide=null;balanceSpent=null;$('usage').hidden=true;$('balanceAdmin').hidden=true;if(next)setTimeout(()=>{refreshBalanceGuide().catch(()=>{});refreshSharedRecall().catch(()=>{})},0)}
+ if(next!==recallOwner){clearLilliMemoryConsent();universalInput?.clear();if(recallOwner){cancelSearch('');$('clear').click();brief.value='';}publicHistoryThread=null;++sharedRecallGeneration;sharedRecallRows=[];sharedRecallAt=0;sharedRecallPending=null;closeRecall();recallOwner=next;queueMicrotask(()=>{universalInput?.sync();syncSendButton()});recallDismissed=true;balanceGuide=null;balanceSpent=null;$('usage').hidden=true;$('balanceAdmin').hidden=true;if(next)setTimeout(()=>{refreshBalanceGuide().catch(()=>{});refreshSharedRecall().catch(()=>{})},0)}
 }
 if(sessionClient){
  sessionClient.auth.getSession().then(({data})=>setRecallOwner(data?.session)).catch(()=>{});
@@ -2536,7 +2536,7 @@ form.onsubmit=async e=>{
 };
 draft.onkeydown=e=>{if(recallKeydown(e)){e.preventDefault();return}if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();form.requestSubmit()}};
 $('answerSources').onclick=()=>{const section=$('replySourceSection');if(section){section.scrollIntoView({block:'start',behavior:'smooth'})}};
-$('clear').onclick=()=>{universalInput?.clear();privateAttachmentThread=false;clearLilliMemoryConsent();publicHistoryThread=null;answerDockExpanded=false;stopUlcTail();resetWorkProgress();$('answerProgress').hidden=true;cancelReplyPhoto();$('replyBody').replaceChildren();window.speechSynthesis?.cancel();turns.length=0;log.replaceChildren();edited=false;draft.value='';refresh();show('luxury');$('latest').hidden=$('speak').hidden=$('clear').hidden=true;$('currentQuestion').textContent='';msg('');$('lilliStamp').hidden=true;$('googleSourceStamp').hidden=true;$('searchElapsed').hidden=true;$('searchElapsed').textContent='';$('answerSources').hidden=true;syncAnswerView();if(mobileReply.matches)window.scrollTo(0,0)};
+$('clear').onclick=()=>{clearLilliMemoryConsent();universalInput?.clear();privateAttachmentThread=false;publicHistoryThread=null;answerDockExpanded=false;stopUlcTail();resetWorkProgress();$('answerProgress').hidden=true;cancelReplyPhoto();$('replyBody').replaceChildren();window.speechSynthesis?.cancel();turns.length=0;log.replaceChildren();edited=false;draft.value='';refresh();show('luxury');$('latest').hidden=$('speak').hidden=$('clear').hidden=true;$('currentQuestion').textContent='';msg('');$('lilliStamp').hidden=true;$('googleSourceStamp').hidden=true;$('searchElapsed').hidden=true;$('searchElapsed').textContent='';$('answerSources').hidden=true;syncAnswerView();if(mobileReply.matches)window.scrollTo(0,0)};
 $('speak').onclick=()=>{
  if(speechSynthesis.speaking){speechSynthesis.cancel();return}
  const u=new SpeechSynthesisUtterance(replySpeechText(turns.at(-1).answer));u.lang='hu-HU';u.rate=1.5;
