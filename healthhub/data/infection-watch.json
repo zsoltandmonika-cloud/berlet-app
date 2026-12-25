@@ -8,7 +8,7 @@
   "overall": {
     "level": "watch",
     "label": "FIGYELMET ÉRDEMEL",
-    "description": "3 aktuális jelzés. Nem egyéni fertőzési kockázat."
+    "description": "3 aktuális jelzés. Részleges forráslefedettség. Nem egyéni fertőzési kockázat."
   },
   "items": [
     {
@@ -218,14 +218,14 @@
   "sourceStatus": {
     "weekly": {
       "available": true,
-      "state": "verified",
+      "state": "retained",
       "sourceWeek": "2026. 50. hét",
       "periodEnd": "2026-12-13",
       "url": "https://jarvpub.nngyk.gov.hu/hu/fertozo-betegsegek-heti-adatai"
     },
     "respiratory": {
       "available": true,
-      "state": "verified",
+      "state": "retained",
       "sourceWeek": "2026. 50. hét",
       "periodEnd": "2026-12-13",
       "url": "https://nngyk.gov.hu/hu/integralt-felugyeleti-rendszer-eredmenyei/integralt-felugyeleti-rendszer-eredmenyei-2026-50-het.html"
@@ -262,5 +262,5 @@
   },
   "respiratoryWeek": "2026. 50. hét",
   "methodology": "A források külön frissülnek. A jelzések nem hatósági riasztási fokozatok. A Hepatitis A heti eseteit az ötéves mediánhoz hasonlítjuk. A hiányzó adat nem alacsony kockázat.",
-  "reviewedOn": "2026-12-23"
+  "reviewedOn": "2026-12-25"
 }
