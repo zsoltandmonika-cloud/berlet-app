@@ -2919,7 +2919,9 @@ function familyPlan(question,last){
  if(/felszallt|jaraton|buszon|villamoson|uton van|aktiv utazas/.test(s)&&personal)kinds.push('trip');
  if(/helyertesit|helyriaszt|place alert/.test(s))kinds.push('alert');
  if(/alud|alvas|alvo|alvasi|alvasa|sleep|ebredtem|fekudtem/.test(s))kinds.push('sleep');
- if(/lepes(?!rol|enkent|re\b)|lept(em|el|unk|etek)|lepett|gyalogolt|setalt|aktivitas|mozogt|\bmentem|egettem|activity|megtett tav/.test(s)&&personal)kinds.push('activity');
+ // Step counts require whole words and explicit measurement intent, not substrings in hatalybalepes or procedural steps.
+ const stepMetric=/\b(?:lepesszam\w*|lepesem\w*|lepeseim\w*|lepesed\w*)\b/.test(s)||/\b(?:hany|mennyi)\s+(?:(?:ma|tegnap|eddig|osszesen)\s+){0,3}lepes(?:t|em|e|unk)?\b/.test(s)||/\blepes(?:t|ek|eket)?\b/.test(s)&&/\b(?:tettem|tettel|tett|megtett|gyalogolt\w*|setalt\w*|lept\w*)\b/.test(s);
+ if((stepMetric||/\b(?:lept(?:em|el|unk|etek)|lepett|gyalogolt\w*|setalt\w*|aktivitas\w*|mozogt\w*|mentem|egettem|activity)\b|\bmegtett tav\b/.test(s))&&personal)kinds.push('activity');
  if(/pulzus|veroxigen|szaturacio|spo2|szivveres/.test(s)&&personal)kinds.push('pulse');
  if(/egeszseg(ugyi|em|e\b|i|unk)|egeszsegjelentes|egeszsegem|hogy vagyok|hogy van (moni|zsolt)|napi jelentes|napi osszefoglalo|napi riport|health report/.test(s)&&personal)kinds.push('health');
  const overview=!!(people||/\b(?:hogy vagyok|hogyan vagyok|hogy vagyunk|hogyan vagyunk|egeszsegi allapotom|egeszsegem|allapotom)\b/.test(s))&&/\b(?:hogy|hogyan) (?:van|vagyok|vagyunk|vannak)\b|\b(?:egeszsegi allapot\w*|egeszsegugyi allapot\w*|egeszsegem|health 360|napi allapot\w*|teljes attekintes|minden adat)\b/.test(s);

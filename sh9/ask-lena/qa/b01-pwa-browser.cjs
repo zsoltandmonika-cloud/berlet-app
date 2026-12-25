@@ -238,6 +238,21 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
    });
    assert.equal(await page.evaluate(()=>medicalTarget('Mi történt Mónikával 2024. június 17-én?',null)),'monika');
    assert.equal(await page.evaluate(()=>medicalTarget('Milyen monitor ajánlott?',null)),null);
+   // Regression: a public accounting/legal question must not read the user's activity records.
+   const stepRouting=await page.evaluate(()=>{
+    const professional=[
+     'Accounting Milyen változásokat hoz az IFRS 18 az IAS 1-hez képest? Vizsgáld meg az EU-befogadást, a hatálybalépést és a magyar vállalatokra gyakorolt hatását.',
+     'Milyen változásokat hoz a jogszabály hatályba lépése?',
+     'Milyen lépések szükségesek az IFRS átálláshoz?',
+     'Hány lépésből áll a könyvelési folyamat?',
+     'Milyen lépést javasol a NAV?',
+     'Milyen lépésekből áll a kiberbiztonsági audit?'
+    ];
+    const activity=['Hány lépést tettem ma?','Hány lépést tett ma Mónika?','Mennyi a lépésszámom?','Ma mennyit léptem?','Mennyit sétáltam ma?'];
+    return {professional:professional.map(q=>familyPlan(q,null)),activity:activity.map(q=>familyPlan(q,null)?.kinds.includes('activity'))};
+   });
+   assert.ok(stepRouting.professional.every(x=>x===null),'professional queries bypass personal activity routing');
+   assert.ok(stepRouting.activity.every(x=>x===true),'legitimate personal step queries still work');
    await page.locator('#draft').fill('Mónika kórtörténete');await page.locator('#ask').click();
    await page.waitForFunction(()=>!document.getElementById('draft').disabled);
    assert.equal(await page.evaluate(()=>window.__qa.asks),1,'refused medical consent makes no AI call');
