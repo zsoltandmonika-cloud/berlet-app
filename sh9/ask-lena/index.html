@@ -3596,7 +3596,7 @@ async function familyAnswer(plan){
 }
 
 if(window.createLenaUniversalInput){
- universalInput=window.createLenaUniversalInput({field:draft.closest('.voiceField'),draft,onMessage:msg,onChange:()=>{closeRecall();refresh();syncSendButton();measureReply()},isBusy:()=>busy,isAllowed:()=>!!ready&&!!recallOwner&&lilliVisibleProfile()===profile&&document.querySelector('header select').selectedIndex===(profile==='m'?0:1)});
+ universalInput=window.createLenaUniversalInput({field:draft.closest('.voiceField'),draft,onMessage:msg,onChange:()=>{if(universalInput?.count()){privateAttachmentThread=true;$('clear').hidden=false;}closeRecall();refresh();syncSendButton();measureReply()},isBusy:()=>busy,isAllowed:()=>!!ready&&!!recallOwner&&lilliVisibleProfile()===profile&&document.querySelector('header select').selectedIndex===(profile==='m'?0:1)});
  const resetAttachments=()=>{if(privateAttachmentThread||universalInput.count()||universalInput.loading()){cancelSearch('');$('clear').click();}universalInput.sync();syncSendButton()};
  document.querySelector('header select').addEventListener('change',resetAttachments);
  window.addEventListener('hashchange',resetAttachments);
