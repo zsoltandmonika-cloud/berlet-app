@@ -352,6 +352,20 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
    assert.equal(editorial.wide.display,'table-row','wide article keeps native table layout');
    assert.equal(editorial.compact.layout,'compact');
    assert.equal(editorial.compact.display,'table-row','short numeric tables stay compact');
+
+   const pastel=await page.evaluate(()=>{
+    const stream=document.createElement('div');stream.id='streamPreview';stream.style.cssText='position:fixed;left:0;top:0;width:310px;visibility:hidden';
+    const host=document.createElement('div');host.className='stream-text';stream.append(host);document.getElementById('latest').append(stream);
+    const items=['EU-befogadás','Hatálybalépés','Átmenet','Összehasonlító időszak','Alkalmazási kör'].map((label,i)=>({label,value:String(2026+i),note:'Tesztérték'}));
+    replyKpis(host,JSON.stringify({items}));
+    const cards=[...host.querySelectorAll('.reply-kpi')];
+    const data={colors:cards.map(c=>getComputedStyle(c).getPropertyValue('--metric-bg').trim()),backgrounds:cards.map(c=>getComputedStyle(c).backgroundImage),values:cards.map(c=>c.querySelector('.kpi-value').textContent),lastWidth:cards.at(-1).getBoundingClientRect().width,gridWidth:cards[0].parentElement.clientWidth};
+    stream.remove();return data;
+   });
+   assert.equal(new Set(pastel.colors).size,5,'five visually distinct editorial fact tones');
+   assert.ok(pastel.backgrounds.every(b=>b.includes('linear-gradient')),'pastel glass cards');
+   assert.deepEqual(pastel.values,['2026','2027','2028','2029','2030'],'fact text unchanged by layout');
+   assert.ok(pastel.lastWidth>=pastel.gridWidth-2,'fifth card uses remaining row width');
    assert.deepEqual(errors,[],'uncaught ULC page errors');
    results.push({variant,view:view.name,glassLauncher:true,noLauncherFlash:true,adminSettings:true,visualFirst:true,richPreview:true,stableGallery:true,allImagesAvailable:true,finalKpis:true,fullWidthHero:true,liveIntro:true,continuousProgress:true,factsFirst:true,compactDock:view.name==='mobile',semanticIcons:true,quietLuxury:true,editorialGlass:true,concreteNextStep:true,lateMedia:true,lilli:true,imageOnly:true,paidCalls:0});await context.close();continue;
   }
