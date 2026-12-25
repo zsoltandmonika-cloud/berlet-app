@@ -21,8 +21,8 @@ const REAL_ROUTES=Object.freeze({
  'Alvás':HH+'sleep-one/?source=sho'
 });
 const LABELS={
- hu:Object.freeze({Kapcsolatok:'Kommunikáció',Életmód:'Háztartás',Wallet:'Digitális tárca',Táplálkozás:'Táplálkozás',Aktivitás:'Aktivitás',Alvás:'Alvás'}),
- en:Object.freeze({Egészség:'Health',Biztonság:'Safety',Utazás:'Travel',Szórakozás:'Entertainment',Bevásárlás:'Shopping',Sport:'Sport',Wallet:'Digital Wallet',Kapcsolatok:'Communication',Életmód:'Household',Táplálkozás:'Nutrition',Aktivitás:'Activity',Alvás:'Sleep'})
+ hu:Object.freeze({Kapcsolatok:'Connect One',Életmód:'Háztartás',Wallet:'Digitális tárca',Táplálkozás:'Táplálkozás',Aktivitás:'Aktivitás',Alvás:'Alvás'}),
+ en:Object.freeze({Egészség:'Health',Biztonság:'Safety',Utazás:'Travel',Szórakozás:'Entertainment',Bevásárlás:'Shopping',Sport:'Sport',Wallet:'Digital Wallet',Kapcsolatok:'Connect One',Életmód:'Household',Táplálkozás:'Nutrition',Aktivitás:'Activity',Alvás:'Sleep'})
 };
 const demo={
  z:[{id:'zbkk',name:'Budapest-bérlet',provider:'BKK',date:'Mintabérlet',icon:'🚌',front:null,back:null},{id:'zvonat',name:'Vonatjegy',provider:'MÁV',date:'Mintajegy',icon:'🚆',front:null,back:null}],
@@ -52,8 +52,8 @@ function unavailable(title){
 // Personal Office foundation: reuse the existing People grid slot and sheet.
 function communication(){
  const en=lang==='en';
- const title=en?'Communication':'Kommunikáció';
- open(title,'<p class="muted">SHO Personal Office</p>'+
+ const title='Connect One';
+ open(title,'<p class="muted">SHO Connect One · Personal Office</p>'+
   '<div class="actions"><button class="action" id="officeMail" type="button" disabled>'+ (en?'Smart Mail · in development':'Smart Mail · fejlesztés alatt')+'</button>'+
   '<button class="action" id="officeCalendar" type="button">'+(en?'Outlook Calendar · existing web calendar':'Outlook Naptár · meglévő webnaptár')+'</button>'+
   '<button class="action" id="officeAgenda" type="button">'+(en?'Outlook Agenda · existing web agenda':'Outlook Agenda · meglévő webagenda')+'</button>'+
@@ -144,8 +144,8 @@ function paintLang(){
  const walletTile=d.querySelector('.module-grid [data-module="Wallet"]');
  if(walletTile)walletTile.setAttribute('aria-label',english?'Open Digital Wallet':'Digitális tárca megnyitása');
  const communicationTile=d.querySelector('.module-grid [data-module="Kapcsolatok"]');
- if(communicationTile)communicationTile.setAttribute('aria-label',english?'Open Communication':'Kommunikáció megnyitása');
- if(!$('overlay').hidden&&['Kommunikáció','Communication'].includes($('sheetTitle').textContent))communication();
+ if(communicationTile)communicationTile.setAttribute('aria-label',english?'Open Connect One':'Connect One megnyitása');
+ if(!$('overlay').hidden&&$('sheetTitle').textContent==='Connect One')communication();
  const tasksLabel=$('shoDockTasksLabel');
  if(tasksLabel)tasksLabel.textContent=english?'Tasks':'Feladatok';
  else $('tasks').textContent=english?'Tasks':'Feladatok';
