@@ -318,6 +318,7 @@ Deno.serve(async (req) => {
         Authorization: auth,
         apikey: anon,
         "Content-Type": "application/json",
+        Origin: ORIGIN,
         Accept: "text/event-stream"
       },
       body: JSON.stringify({
