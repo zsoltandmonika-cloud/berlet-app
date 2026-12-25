@@ -3028,9 +3028,9 @@ const familyTime=t=>new Date(t).toLocaleTimeString('hu-HU',{timeZone:'Europe/Bud
 const familyStamp=t=>familyDay(t)+' '+familyTime(t);
 function humanRelationshipIntent(s){
  if(!/\bmiert\b/.test(s))return false;
- const sharedTravel=/\b(megyunk|utazunk|latogatjuk|latogatunk|indulunk|talalkozunk)\b/.test(s)&&/\b(holnap|ma|tegnap|kazincbarcika|budapest|anyuk|edesany|csalad)\b/.test(s);
- const namedTravel=/\b(megyek|megy|utazik|indul)\b/.test(s)&&/\b(monika|zsolt|anyuk|edesany|csalad|kazincbarcika|budapest)\b/.test(s);
- const whyThere=/\b(monika|zsolt)\b/.test(s)&&/\b(hol|ott|itt|merre|tartozkodik|kazincbarcika|budapest|hely)\b/.test(s);
+ const sharedTravel=/\b(megyunk|utazunk|latogatjuk|latogatunk|indulunk|talalkozunk)\b/.test(s)&&/\b(holnap|ma|tegnap|kazincbarcika\w*|budapest\w*|anyuk\w*|edesany\w*|csalad\w*)\b/.test(s);
+ const namedTravel=/\b(megyek|megy|utazik|indul)\b/.test(s)&&/\b(monika|zsolt|anyuk\w*|edesany\w*|csalad\w*|kazincbarcika\w*|budapest\w*)\b/.test(s);
+ const whyThere=/\b(monika|zsolt)\b/.test(s)&&/\b(hol|ott|itt|merre|tartozkodik|kazincbarcika\w*|budapest\w*|hely)\b/.test(s);
  return sharedTravel||namedTravel||whyThere;
 }
 function humanRelationshipConsent(){
