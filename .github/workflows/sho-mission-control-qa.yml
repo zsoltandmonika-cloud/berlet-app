@@ -39,7 +39,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Run engine, access, registry, workflow, scope, monitoring and communication unit and integration tests
-        run: node --test engine-policy.test.mjs access-policy.test.mjs project-registry.test.mjs workflow-state.test.mjs scope-guardian.test.mjs mission-monitor.test.mjs mission-chat.test.mjs mission-integration.test.mjs local-service.test.mjs cloud-dashboard.test.mjs native-launcher-patch.test.mjs codex-account-probe.test.mjs batch-core.test.mjs personal-runtime-link.test.mjs pwa-runtime-transport.test.mjs project-inbox.test.mjs
+        run: node --test engine-policy.test.mjs access-policy.test.mjs project-registry.test.mjs workflow-state.test.mjs scope-guardian.test.mjs mission-monitor.test.mjs mission-chat.test.mjs mission-integration.test.mjs local-service.test.mjs cloud-dashboard.test.mjs native-launcher-patch.test.mjs codex-account-probe.test.mjs batch-core.test.mjs personal-runtime-link.test.mjs pwa-runtime-transport.test.mjs project-inbox.test.mjs kistesho-monitor.test.mjs
       - name: Install browser test dependencies
         run: |
           python3 -m pip install --disable-pip-version-check playwright==1.57.0
