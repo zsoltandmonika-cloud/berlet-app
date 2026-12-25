@@ -309,7 +309,7 @@ Deno.serve(async (req) => {
         savedPlaces: !includeLocation ? "not_requested" : (landmarkResult === null && travelResult === null) ? "unavailable" : places.length ? "available" : "none",
         activeTransit: !includeTransit ? "not_requested" : transitResult === null ? "unavailable" : transitFacts.length ? "active" : "none"
       },
-      excluded: ["health records", "medical documents", "raw GPS coordinates", "unshared profiles"]
+      excluded: ["Medical Master", "medical documents", "HealthHub measurements", "raw GPS coordinates", "unshared profiles"]
     };
 
     const upstream = await fetch(base + "/functions/v1/sho-lena-ulc-v1", {
