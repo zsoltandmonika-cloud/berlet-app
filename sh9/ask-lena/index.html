@@ -1448,7 +1448,7 @@ async function proposeLilliAfterAnswer(search,q,d,med,plan,intro){
 
 function setRecallOwner(session){
  const next=typeof session?.user?.id==='string'?session.user.id:'';
- if(next!==recallOwner){universalInput?.clear();clearLilliMemoryConsent();if(recallOwner){cancelSearch('');$('clear').click();brief.value='';}publicHistoryThread=null;++sharedRecallGeneration;sharedRecallRows=[];sharedRecallAt=0;sharedRecallPending=null;closeRecall();recallOwner=next;recallDismissed=true;balanceGuide=null;balanceSpent=null;$('usage').hidden=true;$('balanceAdmin').hidden=true;if(next)setTimeout(()=>{refreshBalanceGuide().catch(()=>{});refreshSharedRecall().catch(()=>{})},0)}
+ if(next!==recallOwner){universalInput?.clear();clearLilliMemoryConsent();if(recallOwner){cancelSearch('');$('clear').click();brief.value='';}publicHistoryThread=null;++sharedRecallGeneration;sharedRecallRows=[];sharedRecallAt=0;sharedRecallPending=null;closeRecall();recallOwner=next;queueMicrotask(()=>{universalInput?.sync();syncSendButton()});recallDismissed=true;balanceGuide=null;balanceSpent=null;$('usage').hidden=true;$('balanceAdmin').hidden=true;if(next)setTimeout(()=>{refreshBalanceGuide().catch(()=>{});refreshSharedRecall().catch(()=>{})},0)}
 }
 if(sessionClient){
  sessionClient.auth.getSession().then(({data})=>setRecallOwner(data?.session)).catch(()=>{});
@@ -2485,7 +2485,7 @@ form.onsubmit=async e=>{
  stopUlcTail();
  answerDockExpanded=false;
  const search={controller:new AbortController(),notice:null,timeout:null,startedAt:performance.now(),timerFrame:null,question:q,privateResult:!!attached.length,lilliMemoryConsent:!attached.length&&lilliMemoryActive()?lilliMemoryConsent:null};
- if(attached.length){privateAttachmentThread=true;clearLilliMemoryConsent();brief.value='';publicHistoryThread=null;}
+ if(attached.length){privateAttachmentThread=true;$('clear').hidden=false;clearLilliMemoryConsent();brief.value='';publicHistoryThread=null;}
  ulcLiveSearch=search;activeSearch=search;busy=true;cancelReplyPhoto();for(const slot of $('replyBody').querySelectorAll('.reply-photo-pending')){slot.className='reply-photo-fallback';slot.textContent='Képkeresés megszakítva.'}resetWorkProgress();closeRecall();syncSendButton();startSearchTimer(search);
  unlockSound();if(mobileReply.matches)draft.blur();$('mic').disabled=true;
  draft.disabled=true;$('clear').disabled=true;msg('Kérdés fogadva…');
