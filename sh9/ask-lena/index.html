@@ -2485,7 +2485,7 @@ form.onsubmit=async e=>{
  stopUlcTail();
  answerDockExpanded=false;
  const search={controller:new AbortController(),notice:null,timeout:null,startedAt:performance.now(),timerFrame:null,question:q,privateResult:!!attached.length,lilliMemoryConsent:!attached.length&&lilliMemoryActive()?lilliMemoryConsent:null};
- if(attached.length){privateAttachmentThread=true;$('clear').hidden=false;clearLilliMemoryConsent();brief.value='';publicHistoryThread=null;}
+ if(attached.length){privateAttachmentThread=true;document.body.classList.add('lena-private-attachment');$('clear').hidden=false;clearLilliMemoryConsent();brief.value='';publicHistoryThread=null;}
  ulcLiveSearch=search;activeSearch=search;busy=true;cancelReplyPhoto();for(const slot of $('replyBody').querySelectorAll('.reply-photo-pending')){slot.className='reply-photo-fallback';slot.textContent='Képkeresés megszakítva.'}resetWorkProgress();closeRecall();syncSendButton();startSearchTimer(search);
  unlockSound();if(mobileReply.matches)draft.blur();$('mic').disabled=true;
  draft.disabled=true;$('clear').disabled=true;msg('Kérdés fogadva…');
@@ -2536,7 +2536,7 @@ form.onsubmit=async e=>{
 };
 draft.onkeydown=e=>{if(recallKeydown(e)){e.preventDefault();return}if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();form.requestSubmit()}};
 $('answerSources').onclick=()=>{const section=$('replySourceSection');if(section){section.scrollIntoView({block:'start',behavior:'smooth'})}};
-$('clear').onclick=()=>{clearLilliMemoryConsent();universalInput?.clear();privateAttachmentThread=false;publicHistoryThread=null;answerDockExpanded=false;stopUlcTail();resetWorkProgress();$('answerProgress').hidden=true;cancelReplyPhoto();$('replyBody').replaceChildren();window.speechSynthesis?.cancel();turns.length=0;log.replaceChildren();edited=false;draft.value='';refresh();show('luxury');$('latest').hidden=$('speak').hidden=$('clear').hidden=true;$('currentQuestion').textContent='';msg('');$('lilliStamp').hidden=true;$('googleSourceStamp').hidden=true;$('searchElapsed').hidden=true;$('searchElapsed').textContent='';$('answerSources').hidden=true;syncAnswerView();if(mobileReply.matches)window.scrollTo(0,0)};
+$('clear').onclick=()=>{clearLilliMemoryConsent();universalInput?.clear();privateAttachmentThread=false;document.body.classList.remove('lena-private-attachment');publicHistoryThread=null;answerDockExpanded=false;stopUlcTail();resetWorkProgress();$('answerProgress').hidden=true;cancelReplyPhoto();$('replyBody').replaceChildren();window.speechSynthesis?.cancel();turns.length=0;log.replaceChildren();edited=false;draft.value='';refresh();show('luxury');$('latest').hidden=$('speak').hidden=$('clear').hidden=true;$('currentQuestion').textContent='';msg('');$('lilliStamp').hidden=true;$('googleSourceStamp').hidden=true;$('searchElapsed').hidden=true;$('searchElapsed').textContent='';$('answerSources').hidden=true;syncAnswerView();if(mobileReply.matches)window.scrollTo(0,0)};
 $('speak').onclick=()=>{
  if(speechSynthesis.speaking){speechSynthesis.cancel();return}
  const u=new SpeechSynthesisUtterance(replySpeechText(turns.at(-1).answer));u.lang='hu-HU';u.rate=1.5;
@@ -3596,7 +3596,7 @@ async function familyAnswer(plan){
 }
 
 if(window.createLenaUniversalInput){
- universalInput=window.createLenaUniversalInput({field:draft.closest('.voiceField'),draft,onMessage:msg,onChange:()=>{if(universalInput?.count()){privateAttachmentThread=true;$('clear').hidden=false;}closeRecall();refresh();syncSendButton();measureReply()},isBusy:()=>busy,isAllowed:()=>!!ready&&!!recallOwner&&lilliVisibleProfile()===profile&&document.querySelector('header select').selectedIndex===(profile==='m'?0:1)});
+ universalInput=window.createLenaUniversalInput({field:draft.closest('.voiceField'),draft,onMessage:msg,onChange:()=>{if(universalInput?.count()){privateAttachmentThread=true;document.body.classList.add('lena-private-attachment');$('clear').hidden=false;}closeRecall();refresh();syncSendButton();measureReply()},isBusy:()=>busy,isAllowed:()=>!!ready&&!!recallOwner&&lilliVisibleProfile()===profile&&document.querySelector('header select').selectedIndex===(profile==='m'?0:1)});
  const resetAttachments=()=>{if(privateAttachmentThread||universalInput.count()||universalInput.loading()){cancelSearch('');$('clear').click();}universalInput.sync();syncSendButton()};
  document.querySelector('header select').addEventListener('change',resetAttachments);
  window.addEventListener('hashchange',resetAttachments);
