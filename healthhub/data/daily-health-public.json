@@ -34,14 +34,14 @@
     "sourceStatus": {
       "weekly": {
         "available": true,
-        "state": "verified",
+        "state": "retained",
         "sourceWeek": "2026. 50. hét",
         "periodEnd": "2026-12-13",
         "url": "https://jarvpub.nngyk.gov.hu/hu/fertozo-betegsegek-heti-adatai"
       },
       "respiratory": {
         "available": true,
-        "state": "verified",
+        "state": "retained",
         "sourceWeek": "2026. 50. hét",
         "periodEnd": "2026-12-13",
         "url": "https://nngyk.gov.hu/hu/integralt-felugyeleti-rendszer-eredmenyei/integralt-felugyeleti-rendszer-eredmenyei-2026-50-het.html"
