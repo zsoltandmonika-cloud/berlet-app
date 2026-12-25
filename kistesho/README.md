@@ -32,3 +32,12 @@ Stop just the mirror:
 systemctl --user disable --now kistesho-sync.timer kistesho-mirror.service
 ```
 This leaves the private local files in place. If user linger is disabled, automatic operation after logout is not established; do not enable linger or modify the existing Mission Control services without the owner's approval.
+
+
+## Autonomous QA control bridge v1
+
+The owner-local worker uses the existing enrolled Mission Control Ed25519 machine key, with a separate signature domain, timestamp and replay-protected nonce. The key is not copied, printed or transferred. Only the two fixed actions `latest_report` and `qa_inventory` are accepted; no remote shell, arbitrary arguments, production writes or AI calls. A single queued or running job per owner is permitted, with an expiring lease. The database control tables have RLS enabled, no anonymous/authenticated grants, and a service-role-only exchange function. The endpoint must validate the signature before accessing the database. Only numeric results, public routes, fixed view identifiers, and release/run identifiers are returned; page text, labels, screenshots and secrets stay on Oracle. The browser inventory does not yet test signed-in application interactions, and image retrieval is not part of this phase.
+
+After the mirror and Playwright are installed, use the reviewed pinned revision of `install-control.sh` from the existing repository. The installer syntax-checks and self-tests the worker, starts a signed exchange, and enables the owner-local timer. No production service is modified. The bridge polls every minute when idle. Stop it with `systemctl --user disable --now kistesho-control.timer`. If a test is running, `systemctl --user stop kistesho-control.service` stops its local process group; the job lease will expire rather than being silently re-run.
+
+Deployment of the database and Edge Function is separate from repository publication. A successful authenticated heartbeat plus a completed report job is required for end-to-end acceptance.
