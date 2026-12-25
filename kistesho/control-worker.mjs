@@ -50,7 +50,7 @@ function summarize(record){
    const route=typeof p.path==='string'&&safePath.test(p.path)&&!p.path.split('/').some(x=>x==='.'||x==='..')?p.path:'UNLISTED';
    const http=Number.isInteger(p.http)&&p.http>=100&&p.http<=599?p.http:null;
    const screenshot=typeof p.screenshot==='string'&&/^(desktop|mobile)-[zm]-\d{3}\.png$/.test(p.screenshot);
-   return {view:views.has(p.view)?p.view:'unknown',route,http,failed:!!p.error||http===null||http>=400,overflow:p.overflow===true,jsErrors:Array.isArray(p.errors)?p.errors.length:0,screenshot,ms:Number.isFinite(p.ms)?Math.max(0,Math.round(p.ms)):null};
+   return {view:views.has(p.view)?p.view:'unknown',route,http,failed:!!p.error||http===null||http>=400,failureStage:['navigation','dom','screenshot'].includes(p.failureStage)?p.failureStage:null,overflow:p.overflow===true,jsErrors:Array.isArray(p.errors)?p.errors.length:0,screenshot,ms:Number.isFinite(p.ms)?Math.max(0,Math.round(p.ms)):null};
  });
  return {schema:'kistesho.control.result/1',run:record.name,commit:r.commit,snapshotStable:r.snapshotStable===true,attempted:rows.length,loaded:rows.filter(p=>!p.failed).length,failed:rows.filter(p=>p.failed).length,overflow:rows.filter(p=>p.overflow).length,jsErrors:rows.reduce((a,p)=>a+p.jsErrors,0),screenshotsReported:rows.filter(p=>p.screenshot).length,blockedRequests:Number.isSafeInteger(r.blockCount)?r.blockCount:null,declaredLiveCalls:r.liveCalls===0?0:null,rows};
 }
@@ -76,9 +76,9 @@ async function runJob(job){
  return {state,result};
 }
 if(process.argv[2]==='--self-test'){
- const fixture={name:'2026-01-01T00-00-00-000Z',data:{schema:'kistesho.qa/1',commit:'a'.repeat(40),network:'loopback-only',snapshotStable:true,liveCalls:0,blockCount:2,pages:[{view:'mobile-m',path:'/berlet-app/sh9/',http:200,screenshot:'mobile-m-001.png',title:'private fixture',links:[{label:'private fixture'}],errors:['fixture']},{view:'desktop-z',path:'/berlet-app/sh9/?token=secret',http:404}]}};
+ const fixture={name:'2026-01-01T00-00-00-000Z',data:{schema:'kistesho.qa/1',commit:'a'.repeat(40),network:'loopback-only',snapshotStable:true,liveCalls:0,blockCount:2,pages:[{view:'mobile-m',path:'/berlet-app/sh9/',http:200,screenshot:'mobile-m-001.png',title:'private fixture',links:[{label:'private fixture'}],errors:['fixture']},{view:'desktop-z',path:'/berlet-app/sh9/?token=secret',http:404,failureStage:'screenshot'}]}};
  const s=summarize(fixture);
- assert.equal(s.attempted,2);assert.equal(s.loaded,1);assert.equal(s.failed,1);assert.equal(s.screenshotsReported,1);assert.equal(s.rows[1].route,'UNLISTED');
+ assert.equal(s.attempted,2);assert.equal(s.loaded,1);assert.equal(s.failed,1);assert.equal(s.screenshotsReported,1);assert.equal(s.rows[1].route,'UNLISTED');assert.equal(s.rows[1].failureStage,'screenshot');
  assert(!JSON.stringify(s).includes('secret'));assert(!JSON.stringify(s).includes('private fixture'));
  assert.throws(()=>summarize({data:{...fixture.data,network:'external'}}));
  console.log('KISTESHO_CONTROL_SELF_TEST=PASS');

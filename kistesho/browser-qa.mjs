@@ -33,23 +33,32 @@ try{
   });
   if(typeof context.routeWebSocket!=='function')throw Error('PLAYWRIGHT_WEBSOCKET_ISOLATION_REQUIRED');
   await context.routeWebSocket('**/*',ws=>ws.close());
-  const page=await context.newPage(),seen=new Set(),pending=[...queue];
+  const seen=new Set(),pending=[...queue];
   while(pending.length&&seen.size<limit){
    const url=pending.shift();if(seen.has(url))continue;seen.add(url);
    const started=performance.now(),errors=[];
+   // One fresh page per route prevents prior heavy modules from accumulating DOM/render state.
+   const page=await context.newPage();
+   let stage='navigation',http=null,result=null,links=[],file=null;
    const err=e=>{if(errors.length<10)errors.push(String(e.name||'Error'))};
    page.on('pageerror',err);
    try{
-    const response=await page.goto(origin+url+'#'+profile,{waitUntil:'domcontentloaded',timeout:20000});
-    const result=await page.evaluate(()=>({title:document.title,heading:document.querySelector('h1')?.innerText||'',width:document.documentElement.clientWidth,scrollWidth:document.documentElement.scrollWidth,
+    const response=await page.goto(origin+url+'#'+profile,{waitUntil:'domcontentloaded',timeout:30000});
+    http=response?.status()??null;stage='dom';
+    result=await page.evaluate(()=>({title:document.title,heading:document.querySelector('h1')?.innerText||'',width:document.documentElement.clientWidth,scrollWidth:document.documentElement.scrollWidth,
       links:[...document.querySelectorAll('a[href],button[data-module],button[onclick]')].map(a=>({label:(a.getAttribute('aria-label')||a.innerText||a.getAttribute('data-module')||'').trim().slice(0,100),href:a.getAttribute('href')||a.getAttribute('onclick')?.match(/location\.(?:assign|replace)\(\s*['"]([^'"]+)['"]\s*\)/)?.[1]||null}))}));
-    const links=result.links.map(l=>({label:l.label,path:l.href?localRoute(l.href,origin+url):null}));
+    links=result.links.map(l=>({label:l.label,path:l.href?localRoute(l.href,origin+url):null}));
     for(const l of links)if(l.path&&!seen.has(l.path)&&!pending.includes(l.path))pending.push(l.path);
-    const file=name+'-'+String(seen.size).padStart(3,'0')+'.png';
-    await page.screenshot({path:path.join(out,file),timeout:10000,animations:'disabled'});
-    report.pages.push({view:name,requestedProfile:profile,path:url,http:response?.status(),title:result.title,heading:result.heading,overflow:result.scrollWidth>result.width+2,ms:Math.round(performance.now()-started),screenshot:file,links,errors});
-   }catch(e){report.pages.push({view:name,requestedProfile:profile,path:url,error:String(e.name||'Error'),errors});}
-   finally{page.off('pageerror',err);}
+    stage='screenshot';
+    const target=name+'-'+String(seen.size).padStart(3,'0')+'.png';
+    // Keep the mobile device emulation, but capture CSS pixels instead of allocating 9x pixels.
+    await page.screenshot({path:path.join(out,target),timeout:18000,animations:'disabled',scale:'css'});
+    file=target;stage='complete';
+    report.pages.push({view:name,requestedProfile:profile,path:url,http,title:result.title,heading:result.heading,overflow:result.scrollWidth>result.width+2,ms:Math.round(performance.now()-started),screenshot:file,links,errors});
+   }catch(e){report.pages.push({view:name,requestedProfile:profile,path:url,http,error:String(e.name||'Error'),failureStage:stage,ms:Math.round(performance.now()-started),overflow:result?result.scrollWidth>result.width+2:false,errors});}
+   finally{page.off('pageerror',err);await page.close().catch(()=>{});}
+   const last=report.pages.at(-1);
+   console.log(JSON.stringify({event:'kistesho.page',view:name,route:url,completed:report.pages.length,expected:views.length*queue.length,stage,http:last.http??null,ok:!last.error&&Number.isInteger(last.http)&&last.http<400,ms:last.ms}));
   }
   await context.close();
  }
@@ -60,4 +69,4 @@ try{
  await fs.writeFile(path.join(out,'report.json'),JSON.stringify(report,null,2),{mode:0o600});
 }
 console.log(JSON.stringify({commit:report.commit,snapshotStable:report.snapshotStable,pages:report.pages.length,blocked:report.blockCount,report:path.join(out,'report.json')}));
-if(!report.snapshotStable||report.pages.some(p=>p.error||p.http>=400))process.exitCode=2;
+if(!report.snapshotStable||report.pages.some(p=>p.error||!Number.isInteger(p.http)||p.http>=400))process.exitCode=2;
