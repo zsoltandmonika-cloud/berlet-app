@@ -648,7 +648,11 @@ body.silver #latest{--gs-paper:rgba(253,254,255,.70);--gs-edge:#aebfd366;--gs-in
 #latest :is(#replyBody,#streamPreview .stream-text) .reply-photo:not(.ulc-hero){background:var(--gs-paper);border-color:var(--gs-edge);box-shadow:inset 0 1px 0 #ffffff80,0 2px 8px #36202c08}
 #latest :is(#replyBody,#streamPreview .stream-text) .reply-photo figcaption{padding:7px 9px;font-size:11px;line-height:1.4}
 #latest :is(#replyBody,#streamPreview .stream-text) .photo-credit{font-size:10px;opacity:.8}
-#latest :is(#replyBody,#streamPreview .stream-text) .reply-kpi{background:color-mix(in srgb,var(--metric-bg) 76%,transparent);border-color:var(--metric-line);box-shadow:inset 0 1px 0 #ffffff9e,0 2px 7px #30243808}
+/* Pastel editorial facts: decorative colors, not confidence or risk indicators. */
+#latest :is(#replyBody,#streamPreview .stream-text) .reply-kpi{background:linear-gradient(145deg,color-mix(in srgb,var(--metric-bg) 84%,white),var(--metric-bg));border-color:var(--metric-line);border-inline-start-color:var(--metric-ink);box-shadow:inset 0 1px 0 #ffffff9e,0 2px 7px #30243808}
+body #latest :is(#replyBody,#streamPreview .stream-text) .reply-kpi :is(.kpi-label,.kpi-value),body.silver #latest :is(#replyBody,#streamPreview .stream-text) .reply-kpi :is(.kpi-label,.kpi-value){color:var(--metric-ink)!important}
+#latest :is(#replyBody,#streamPreview .stream-text) .reply-kpis:has(>.reply-kpi:nth-child(5):last-child)>.reply-kpi:last-child{grid-column:1/-1}
+#latest :is(#replyBody,#streamPreview .stream-text) .reply-kpi .kpi-value{overflow-wrap:break-word;word-break:normal;hyphens:auto}
 @media(max-width:700px) and (orientation:portrait){
  body.lena-full-answer{background:radial-gradient(ellipse at 80% 6%,#fff3f4 0%,transparent 55%),linear-gradient(145deg,#f7e3e9,#d4a9ba)}
  body.silver.lena-full-answer{background:radial-gradient(ellipse at 80% 6%,#fcfdff 0%,transparent 55%),linear-gradient(145deg,#edf2f8,#b4c6de)}
@@ -1795,14 +1799,25 @@ function replySpeechText(answer){
 }
 
 
+function editorialKpiTones(items){
+ const palette=['rose','blue','teal','amber','violet','cyan'];
+ const categories=items.map(x=>visualMetricTone(x?.label));
+ const reserved=new Set(categories.filter(t=>palette.includes(t))),used=new Set();
+ return categories.map(t=>{
+  if(palette.includes(t)){used.add(t);return t;}
+  const next=palette.find(x=>!used.has(x)&&!reserved.has(x))||palette.find(x=>!used.has(x))||palette[0];
+  used.add(next);return next;
+ });
+}
 function replyKpis(host,raw){
  try{
   const d=JSON.parse(raw);
   if(!Array.isArray(d.items)||d.items.length<2||d.items.length>6)return false;
   const grid=replyNode('div');grid.className='reply-kpis';
-  for(const item of d.items){
+  const tones=editorialKpiTones(d.items);
+  for(const [index,item] of d.items.entries()){
    if(!item||typeof item.label!=='string'||typeof item.value!=='string'||!item.label.trim()||!item.value.trim()||item.label.length>90||item.value.length>45)return false;
-   const card=replyNode('div');card.className='reply-kpi visual-tone-'+visualMetricTone(item.label);
+   const card=replyNode('div');card.className='reply-kpi visual-tone-'+tones[index];
    const label=replyNode('span',item.label),value=replyNode('span',item.value),note=replyNode('span');
    label.className='kpi-label';value.className='kpi-value';note.className='kpi-note';
    if(typeof item.note==='string')replyInline(note,item.note.slice(0,200));
