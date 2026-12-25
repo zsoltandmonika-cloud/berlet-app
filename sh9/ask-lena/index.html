@@ -159,6 +159,37 @@ body.silver #latest{--reply-ink:#f4f6fb;--reply-line:#cbd5e04d;--reply-surface:#
 :is(#replyBody,#streamPreview .stream-text) th,:is(#replyBody,#streamPreview .stream-text) td{padding:10px 11px;text-align:left;vertical-align:top;border-bottom:1px solid var(--reply-line);overflow-wrap:anywhere;min-width:76px}
 :is(#replyBody,#streamPreview .stream-text) th{color:var(--reply-accent);background:var(--reply-surface);font-weight:650}
 :is(#replyBody,#streamPreview .stream-text) tr:last-child td{border-bottom:0}
+ /* Adaptive Luxury: respond to article width, not device viewport. */
+ :is(#replyBody,#streamPreview .stream-text) .reply-table{container-type:inline-size;container-name:reply-table;position:relative}
+ :is(#replyBody,#streamPreview .stream-text) .reply-table :is(th,td){min-width:0;word-break:normal;overflow-wrap:break-word;hyphens:auto}
+ :is(#replyBody,#streamPreview .stream-text) .reply-table .table-cell-label{display:none}
+ :is(#replyBody,#streamPreview .stream-text) .reply-table .table-cell-value{min-width:0;overflow-wrap:break-word}
+ :is(#replyBody,#streamPreview .stream-text) .reply-table th[scope=row]{background:transparent;font-weight:650}
+ :is(#replyBody,#streamPreview .stream-text) .reply-table tbody tr:nth-child(even){background:color-mix(in srgb,var(--reply-surface) 52%,transparent)}
+ :is(#replyBody,#streamPreview .stream-text) .reply-table :is(th,td)[data-numeric=true]{font-variant-numeric:tabular-nums}
+ :is(#replyBody,#streamPreview .stream-text) :is(h3,h4,h5){text-wrap:balance;word-break:normal;overflow-wrap:break-word;hyphens:auto}
+ :is(#replyBody,#streamPreview .stream-text) :is(p,li){text-wrap:pretty;word-break:normal;overflow-wrap:break-word}
+ @container reply-table (max-width:640px){
+  :is(#replyBody,#streamPreview .stream-text) .reply-table[data-layout=dense] table{display:block;width:100%;font-size:1em}
+  :is(#replyBody,#streamPreview .stream-text) .reply-table[data-layout=dense] thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  :is(#replyBody,#streamPreview .stream-text) .reply-table[data-layout=dense] tbody{display:grid;gap:8px;padding:8px}
+  :is(#replyBody,#streamPreview .stream-text) .reply-table[data-layout=dense] tbody tr{display:grid;grid-template-columns:minmax(0,1fr);background:var(--gs-paper,var(--reply-surface));border:1px solid var(--gs-edge,var(--reply-line));border-radius:11px;overflow:hidden}
+  :is(#replyBody,#streamPreview .stream-text) .reply-table[data-layout=dense] tbody :is(th,td){display:block;min-width:0;padding:9px 11px;border:0;border-bottom:1px solid var(--gs-edge,var(--reply-line))}
+  :is(#replyBody,#streamPreview .stream-text) .reply-table[data-layout=dense] tbody tr>:last-child{border-bottom:0}
+  :is(#replyBody,#streamPreview .stream-text) .reply-table[data-layout=dense] tbody th[scope=row]{background:color-mix(in srgb,var(--reply-accent) 9%,transparent);border-inline-start:3px solid var(--reply-accent);font-size:1.04em;line-height:1.35;padding:10px 11px}
+  :is(#replyBody,#streamPreview .stream-text) .reply-table[data-layout=dense] .table-cell-label{display:block;font-size:.73em;line-height:1.3;letter-spacing:.015em;font-weight:680;color:var(--gs-ink,var(--reply-accent));margin:0 0 4px;overflow-wrap:break-word}
+  :is(#replyBody,#streamPreview .stream-text) .reply-table[data-layout=dense] th[scope=row] .table-cell-label{display:none}
+  :is(#replyBody,#streamPreview .stream-text) .reply-table[data-layout=dense] .table-cell-value{display:block;line-height:1.48}
+ }
+ @container reply-table (max-width:380px){
+  :is(#replyBody,#streamPreview .stream-text) .reply-table[data-layout=compact] table{min-width:var(--table-min,240px)}
+  :is(#replyBody,#streamPreview .stream-text) .reply-table[data-layout=compact] :is(th,td){padding:8px}
+ }
+ @media print{
+  :is(#replyBody,#streamPreview .stream-text) .reply-table{overflow:visible}
+  :is(#replyBody,#streamPreview .stream-text) .reply-table tr{break-inside:avoid}
+ }
+
 :is(#replyBody,#streamPreview .stream-text) .reply-chart{border:1px solid var(--reply-line);border-radius:14px;padding:14px;background:var(--reply-surface)}
 :is(#replyBody,#streamPreview .stream-text) .chart-title{display:block!important;margin:0 0 12px}
 :is(#replyBody,#streamPreview .stream-text) .chart-label{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:.88em;margin:8px 0 4px}
@@ -1873,6 +1904,33 @@ function decorateSemantic(node,text){
  path.setAttribute('d',semanticPaths[kind]);path.setAttribute('fill','none');path.setAttribute('stroke','currentColor');path.setAttribute('stroke-width','1.65');path.setAttribute('stroke-linecap','round');path.setAttribute('stroke-linejoin','round');svg.append(path);
  node.classList.add('semantic-item');node.prepend(svg);
 }
+function replyTableProfile(headers,rows){
+ const count=headers.length;
+ const text=x=>String(x||'').replace(/\[[^\]]+\]\(https?:\/\/[^\s)]+\)/g,'link').replace(/[*_`]/g,'').trim();
+ const lengths=rows.flatMap(row=>row.map(c=>text(c).length));
+ const dense=count>=4||headers.some(h=>text(h).length>24)||lengths.some(n=>n>70)||(count>=3&&(lengths.some(n=>n>38)||rows.some(row=>text(row[0]).length>23)));
+ return {layout:dense?'dense':'compact',min:Math.max(180,Math.min(900,count*106))};
+}
+function renderEditorialTable(headers,rows){
+ const wrap=replyNode('div'),table=replyNode('table'),head=replyNode('thead'),body=replyNode('tbody');
+ const profile=replyTableProfile(headers,rows);wrap.className='reply-table';wrap.dataset.layout=profile.layout;
+ wrap.style.setProperty('--table-min',profile.min+'px');wrap.tabIndex=0;
+ wrap.setAttribute('role','region');wrap.setAttribute('aria-label','Adaptív táblázat');
+ table.setAttribute('role','table');head.setAttribute('role','rowgroup');body.setAttribute('role','rowgroup');
+ const tr=replyNode('tr');tr.setAttribute('role','row');
+ for(const h of headers){const th=replyNode('th');th.scope='col';th.setAttribute('role','columnheader');replyInline(th,h);tr.append(th)}head.append(tr);
+ for(const cells of rows){
+  const row=replyNode('tr');row.setAttribute('role','row');
+  cells.forEach((c,j)=>{
+   const td=replyNode(j===0?'th':'td');td.setAttribute('role',j===0?'rowheader':'cell');if(j===0)td.scope='row';
+   const label=replyNode('span',headers[j].replace(/[*_`]/g,'').trim());label.className='table-cell-label';label.setAttribute('aria-hidden','true');
+   const value=replyNode('div');value.className='table-cell-value';replyInline(value,c);
+   if(/^[-+]?\s*\d[\d\s.,%+−-]*(?:\s*(?:Ft|EUR|USD|%|db|kg|km|Mrd|millió))?$/i.test(c.trim()))td.dataset.numeric='true';
+   td.append(label,value);row.append(td);
+  });body.append(row);
+ }
+ table.append(head,body);wrap.append(table);return wrap;
+}
 function renderRichReply(host,answer,question='',topic='',media=[],preview=false){
  if(!preview){cancelReplyPhoto();nativeReplyMedia=question?(Array.isArray(media)?media:[]).map(normalizeMedia).filter(Boolean):[];usedNativeMedia=new Set()}host.replaceChildren();
  const lines=String(answer??'').replace(/\r\n?/g,'\n').split('\n');
@@ -1895,12 +1953,9 @@ function renderRichReply(host,answer,question='',topic='',media=[],preview=false
   if(heading){const h=replyNode(heading[1].length<=2?'h3':heading[1].length===3?'h4':'h5');replyInline(h,heading[2]);host.append(h);i++;continue}
   if(/^\s*(?:-{3,}|\*{3,})\s*$/.test(line)){host.append(replyNode('hr'));i++;continue}
   if(tableStart(i)){
-   const wrap=replyNode('div'),table=replyNode('table'),head=replyNode('thead'),body=replyNode('tbody');
-   wrap.className='reply-table';wrap.tabIndex=0;wrap.setAttribute('aria-label','Táblázat, vízszintesen görgethető');
-   const headers=cells(lines[i]);const tr=replyNode('tr');
-   for(const h of headers){const th=replyNode('th');th.scope='col';replyInline(th,h);tr.append(th)}head.append(tr);i+=2;
-   while(i<lines.length&&lines[i].trim()&&lines[i].includes('|')&&cells(lines[i]).length===headers.length){const row=replyNode('tr');for(const c of cells(lines[i++])){const td=replyNode('td');replyInline(td,c);row.append(td)}body.append(row)}
-   table.append(head,body);wrap.append(table);host.append(wrap);continue;
+   const headers=cells(lines[i]);i+=2;const rows=[];
+    while(i<lines.length&&lines[i].trim()&&lines[i].includes('|')&&cells(lines[i]).length===headers.length){rows.push(cells(lines[i++]));}
+    host.append(renderEditorialTable(headers,rows));continue;
   }
   const first=listMatch(line);
   if(first){const ordered=/^\d/.test(first[1]),list=replyNode(ordered?'ol':'ul');if(ordered)list.start=parseInt(first[1],10)||1;
