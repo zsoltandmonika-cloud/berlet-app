@@ -25,7 +25,7 @@ def sync(repo,root):
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
         if cmd("git","remote","get-url","origin",cwd=repo) not in REMOTE:
             raise RuntimeError("ORIGIN_MISMATCH")
-        subprocess.run(["git","fetch","--no-tags","origin","refs/heads/main:refs/remotes/origin/kistesho-main"],cwd=repo,check=True)
+        subprocess.run(["git","fetch","--no-tags","origin","refs/heads/main:refs/remotes/origin/kistesho-main"],cwd=repo,check=True,timeout=180,env={**os.environ,"GIT_TERMINAL_PROMPT":"0"})
         sha=cmd("git","rev-parse","refs/remotes/origin/kistesho-main^{commit}",cwd=repo)
         release=root/"releases"/sha
         if not release.is_dir():
@@ -51,9 +51,16 @@ def sync(repo,root):
                         raise RuntimeError("CLIENT_ENTRYPOINT_MISSING:"+required)
                 stage.rename(release)
         pointer=root/"current.json"
-        previous=json.loads(pointer.read_text()).get("commit") if pointer.exists() else None
+        previous_status=json.loads(pointer.read_text()) if pointer.exists() else {}
+        previous=previous_status.get("commit")
+        if previous==sha:
+            return previous_status
         status={"schema":"kistesho.release/1","commit":sha,"previous":previous if previous!=sha else None,"synced_at":datetime.datetime.now(datetime.timezone.utc).isoformat(),"entry":"/berlet-app/sh9/"}
         temp=root/"current.next";temp.write_text(json.dumps(status,indent=2));os.replace(temp,pointer)
+        # Only the mirror-owned release tree is retained; never touch the original checkout.
+        releases=root/"releases"
+        old=[p for p in releases.iterdir() if p.is_dir() and not p.is_symlink() and len(p.name)==40 and all(c in "0123456789abcdef" for c in p.name) and p.name not in (sha,previous)]
+        for p in old: shutil.rmtree(p)
         return status
 def active(root):
     p=json.loads((root/"current.json").read_text());sha=p["commit"]
@@ -73,12 +80,18 @@ class Mirror(http.server.SimpleHTTPRequestHandler):
         self.send_header("Cache-Control","no-store")
         self.send_header("X-Content-Type-Options","nosniff")
         self.send_header("Referrer-Policy","no-referrer")
+        self.send_header("Permissions-Policy","camera=(), microphone=(), geolocation=(), payment=(), usb=()")
+        self.send_header("X-Frame-Options","DENY")
         self.send_header("Content-Security-Policy","default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data: blob:; media-src 'self' data: blob:; frame-src 'self'; worker-src 'none'; form-action 'none'; object-src 'none'; base-uri 'self'")
         super().end_headers()
     def translate_path(self,path):
         return str(self._target)
     def send_head(self):
+        if self.headers.get("Host") not in (f"127.0.0.1:{self.server.server_port}",f"localhost:{self.server.server_port}"):
+            self.send_error(421);return None
         path=urllib.parse.unquote(urllib.parse.urlsplit(self.path).path)
+        if "\x00" in path or "\\" in path:
+            self.send_error(400);return None
         if path=="/":
             self.send_response(302);self.send_header("Location","/berlet-app/sh9/");self.end_headers();return None
         if path=="/__kistesho/status":
