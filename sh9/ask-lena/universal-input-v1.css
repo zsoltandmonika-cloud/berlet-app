@@ -1,0 +1,19 @@
+/* Universal Input inherits the active Golden Standard profile. */
+#persistentSearchDock .voiceField.universal-input-active #draft{padding-left:45px}
+#persistentSearchDock .voiceField #lenaInputPlus{position:absolute;left:4px;bottom:3px;top:auto;width:39px;height:39px;min-height:39px;padding:0;display:grid;place-items:center;border:1px solid #e8b3a5a8;border-radius:50%;background:linear-gradient(145deg,#ffdace33,#b8736926);color:#ffd9c9;font:500 27px/1 system-ui;z-index:2;box-shadow:inset 0 1px 2px #fff3}
+body.silver #persistentSearchDock .voiceField #lenaInputPlus{border-color:#dbe5f5a8;color:#f0f3ff;background:linear-gradient(145deg,#e3e7ed44,#838caa26)}
+#lenaInputPlus:disabled{opacity:.45}#lenaInputPlus:focus-visible,#lenaInputMenu button:focus-visible,.lena-input-chip button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+#lenaInputMenu:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:9px;margin:6px 0;border:1px solid #e8b3a577;border-radius:17px;background:#302027f5;box-shadow:0 6px 22px #0005}
+body.silver #lenaInputMenu:not([hidden]){background:#242b36f5;border-color:#aab8cf77}
+#lenaInputMenu button{border:1px solid #ffffff30;border-radius:12px;background:#ffffff0b;min-height:38px;padding:7px;color:inherit;text-align:left;font-size:12px}
+#lenaInputMenu small{grid-column:1/-1;font-size:10px;line-height:1.35;opacity:.85}
+#lenaInputChips:not([hidden]){display:flex;gap:6px;max-width:100%;overflow-x:auto;padding:3px 1px;scrollbar-width:thin}
+.lena-input-chip{display:flex;align-items:center;gap:6px;flex:0 0 auto;min-width:0;max-width:min(235px,78vw);padding:4px;border:1px solid #e8b3a566;border-radius:12px;background:#ffffff0b;color:inherit}
+body.silver .lena-input-chip{border-color:#aab8cf77}
+.lena-input-chip img,.lena-input-filetype{width:30px;height:30px;flex:0 0 30px;border-radius:7px;object-fit:cover}
+.lena-input-filetype{display:grid;place-items:center;font-size:8px;font-weight:700;background:#ffffff18}
+.lena-input-name{font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:145px}
+.lena-input-chip button{min-width:30px;min-height:30px;padding:0;border:0;border-radius:8px;background:#ffffff12;color:inherit;font-size:21px}
+#lenaInputStatus{font-size:10px;line-height:1.3;text-align:center;opacity:.86;padding:2px 0}
+#lenaInputMenu[hidden],#lenaInputChips[hidden],#lenaInputStatus[hidden],#lenaInputCamera[hidden],#lenaInputGallery[hidden],#lenaInputFiles[hidden]{display:none!important}
+body.lena-live-intelligence :is(#lenaInputMenu,#lenaInputChips,#lenaInputStatus){display:none!important}
