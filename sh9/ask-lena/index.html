@@ -3037,7 +3037,7 @@ function humanRelationshipConsent(){
  if(!recallOwner)return false;
  const key='sho-human-relationship-consent-v1:'+recallOwner+':'+profile;
  try{if(localStorage.getItem(key)==='yes')return true}catch{}
- const approved=window.confirm('Rebel Luxury · Human Relationship Intelligence\n\nA válaszhoz a hozzáféréseddel rendelkező SHO-profilok releváns családi és utazási memóriáját, valamint csak helyzetkérdésnél a legfeljebb 2 perces Family Guard GPS-jelét olvassa ki. A releváns kivonatot a meglévő privát Léna AI-feldolgozás kapja meg. Nyilvános webkeresés nem indul, egészségügyi leletek és egészségadatok nem kerülnek át, és a modul nem ír vagy módosít adatot.\n\nEngedélyezed?');
+ const approved=window.confirm('Rebel Luxury · Human Relationship Intelligence\n\nA válaszhoz a hozzáféréseddel rendelkező SHO-profilok releváns családi és utazási memóriáját, valamint csak helyzetkérdésnél a legfeljebb 2 perces Family Guard GPS-jelét olvassa ki. A releváns kivonatot a meglévő privát Léna AI-feldolgozás kapja meg. Nyilvános webkeresés nem indul; a Medical Master, az egészségügyi leletek és a HealthHub-mérések nem kerülnek át. A családi memóriakivonat tartalmazhat személyes családi információkat. A modul csak olvas, adatot nem ír vagy módosít.\n\nEngedélyezed?');
  if(approved){try{localStorage.setItem(key,'yes')}catch{}}
  return approved;
 }
