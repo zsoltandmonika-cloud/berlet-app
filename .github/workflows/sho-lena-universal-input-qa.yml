@@ -1,0 +1,43 @@
+name: Ask Lena Universal Input QA
+on:
+  pull_request:
+    paths:
+      - 'sh9/ask-lena/index.html'
+      - 'sh9/ask-lena/universal-input-v1.*'
+      - 'sh9/ask-lena/qa/universal-input-browser.cjs'
+      - 'supabase/functions/sho-lena-universal-input-v1/**'
+      - '.github/workflows/sho-lena-universal-input-qa.yml'
+permissions:
+  contents: read
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test supabase/functions/sho-lena-universal-input-v1/handler.test.mjs
+      - run: node --check sh9/ask-lena/universal-input-v1.js
+  chromium:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - id: chrome
+        uses: browser-actions/setup-chrome@v2
+        with:
+          chrome-version: stable
+      - run: npm install --prefix "$RUNNER_TEMP/input-qa" --no-audit --no-fund --no-save --no-package-lock playwright-core@1.56.1
+      - name: Synthetic camera and multi-file upload in real PWA
+        env:
+          CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
+        run: NODE_PATH="$RUNNER_TEMP/input-qa/node_modules" node sh9/ask-lena/qa/universal-input-browser.cjs
