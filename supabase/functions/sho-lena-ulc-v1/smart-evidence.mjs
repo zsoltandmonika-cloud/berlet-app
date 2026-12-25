@@ -31,7 +31,7 @@ export function rankEvidence(rows,focus,{query='',target=null,retain=[]}={}){
  // Reserve the first slot per recommended host, then rank with a diversity penalty.
  // Reserve four alternative-source positions in the first 24, if alternatives exist.
  const first=remaining.filter(r=>r.primary>=0);
- for(const d of domains){const r=first.find(x=>matches(x.h,d)&&!out.includes(x));if(r&&out.length<8){out.push(r);counts.set(r.h,(counts.get(r.h)||0)+1)}}
+ for(const d of [...new Set([...targetDomains,...domains])]){const r=first.find(x=>matches(x.h,d)&&!out.includes(x));if(r&&out.length<8){out.push(r);counts.set(r.h,(counts.get(r.h)||0)+1)}}
  const pool=remaining.filter(r=>!out.includes(r));
  const alternateQuota=Math.min(4,pool.filter(r=>r.primary<0).length);
  while(pool.length){
@@ -72,19 +72,41 @@ export function stopWithoutNewEvidence(previous,current,previousFingerprint,curr
 // Display-only duplicate filtering. Never merge claims, citations or evidence.
 // Different numbers, negation, or modality are always preserved.
 export function distinctEditorial(lines){
- const seen=[];
- const facts=[];
+ const seen=new Set(),facts=[];
  for(const raw of lines||[]){
-  const text=String(raw),n=norm(text),words=terms(n),numbers=(n.match(/\d+(?:[.,/-]\d+)*/g)||[]).sort().join('|');
-  const polarity=(n.match(/\b(?:nem|nincs|nelkul|kotelezo|lehet|valaszthat\w*|tilos|kivetel\w*|mentes\w*|enged\w*)\b/g)||[]).sort().join('|');
-  const set=new Set(words);
-  const duplicate=seen.some(x=>{
-   if(x.n===n)return true;
-   if(numbers!==x.numbers||polarity!==x.polarity||set.size<6||x.set.size<6)return false;
-   const shared=[...set].filter(w=>x.set.has(w)).length;
-   return shared/(set.size+x.set.size-shared)>=0.82;
-  });
-  if(!duplicate){seen.push({n,set,numbers,polarity});facts.push(text)}
+  const text=String(raw);
+  // Only surface-form equivalents; preserve differing dates, qualifications and word order.
+  const key=text.normalize('NFC').toLowerCase().replace(/[\s\u00a0]+/gu,' ').trim().replace(/[.!?]+$/u,'');
+  if(!seen.has(key)){seen.add(key);facts.push(text)}
  }
  return facts;
+}
+export function compactEvidenceTransport(notes,sourceList,bytes){
+ const cited=new Set(notes.criticalReview.claims.flatMap(c=>c.refs));
+ const available=new Map(sourceList.map(s=>[s.url,s]));
+ const excerpts=notes.snippets.filter(s=>available.has(s.url));
+ const order=new Map(excerpts.map((s,i)=>[s.url,i]));
+ const sorted=[...sourceList].sort((a,b)=>Number(cited.has(b.id))-Number(cited.has(a.id))||(order.get(a.url)??100000)-(order.get(b.url)??100000));
+ // Preserve all cited sources within the existing 60-source safety bound.
+ const limit=Math.min(60,Math.max(32,sourceList.filter(s=>cited.has(s.id)).length));
+ notes.sources=sorted.slice(0,limit).map(s=>({...s,title:String(s.title||'').slice(0,150)}));
+ const allowed=new Set(notes.sources.map(s=>s.url));
+ notes.snippets=excerpts.filter(s=>allowed.has(s.url)).sort((a,b)=>Number(cited.has(available.get(b.url).id))-Number(cited.has(available.get(a.url).id))).map(s=>({...s,title:String(s.title||'').slice(0,120),snippet:s.snippet.slice(0,1000)}));
+ if(notes.notes.length>5200)notes.notes=notes.notes.slice(0,2600)+'\n…\n'+notes.notes.slice(-2600);
+ // Prefer actual retrieved material over a long model-generated dossier or uncited catalog.
+ while(bytes(notes)>28000&&notes.sources.length>Math.max(12,cited.size)){
+  const s=notes.sources.at(-1);
+  if(cited.has(s.id))break;
+  notes.sources.pop();
+  notes.snippets=notes.snippets.filter(x=>x.url!==s.url);
+ }
+ while(bytes(notes)>28000&&notes.notes.length>1800)notes.notes=notes.notes.slice(0,Math.floor(notes.notes.length*0.75));
+ while(notes.snippets.length&&bytes(notes)>28000)notes.snippets.pop();
+ while(notes.notes.length&&bytes(notes)>28000)notes.notes=notes.notes.slice(0,Math.floor(notes.notes.length/2));
+ while(notes.sources.length&&bytes(notes)>28000)notes.sources.pop();
+ const present=new Set(notes.sources.map(s=>s.id));
+ const remainingURLs=new Set(notes.sources.map(s=>s.url));
+ notes.snippets=notes.snippets.filter(s=>remainingURLs.has(s.url));
+ notes.criticalReview.claims=notes.criticalReview.claims.map(c=>({...c,refs:c.refs.filter(id=>present.has(id)),status:c.status==='supported'&&!c.refs.some(id=>present.has(id))?'unsupported':c.status}));
+ return notes;
 }
