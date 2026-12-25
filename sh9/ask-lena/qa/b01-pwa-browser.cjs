@@ -51,6 +51,7 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
     if(data.action==='ask'&&String(data.question).startsWith('Közös SHO projektmemória')){window.__qa.memoryCalls.push(data);return Response.json({answer:'QA közös projektmemória rögzítve.',engine:'Shared Project Memory',topic:'luxury',privateMode:true,validation:'not_needed'});}
     if(data.action!=='ask')return Response.json({error:'Unexpected fixture request'},{status:400});
     window.__qa.asks++;
+    window.__qa.lastResourceProtocol=data.resourceProtocol||null;
     if(data.medicalMaster){
      window.__qa.medicalRequests=(window.__qa.medicalRequests||[]).concat([data]);
      const frames=[{type:'progress',phase:'start',dual:false},{type:'final',data:{ready:true,spent:0,pilotRemaining:100000000,answer:'## QA Medical Master válasz\n\nTesztforrás [D001].',topic:'medical',engine:'Hybrid ULC',medicalMaster:true,privateMode:true,media:[],mediaPending:false}},{type:'ulc_done',spent:0,pilotRemaining:100000000,media:[]}];
@@ -127,6 +128,7 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
    const early=page.locator('#streamPreview > .ulc-hero img');
    await early.first().waitFor({state:'visible',timeout:5000});
    assert.equal(await early.count(),1,'one full-width Hero while streaming');
+   if(ulc){assert.equal(await page.evaluate(()=>window.__qa.lastResourceProtocol),'adaptive-resource-v1','new client negotiates adaptive research');assert.ok(html.includes('},255000);'),'client deadline accommodates server expert window');}
    assert.equal(await page.locator('#liveIntelligence').isVisible(),true,'live monitor expanded');
    assert.equal(await page.locator('#draft').isVisible(),false,'draft hidden during search');
    assert.equal(await page.locator('#liveStopSlot #ask').isVisible(),true,'original stop control remains visible');

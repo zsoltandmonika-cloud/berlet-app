@@ -1207,7 +1207,7 @@ async function request(path,options={}){
  if(options.expectedOwner&&session?.user?.id!==options.expectedOwner)throw new DOMException('A fiók megváltozott.','AbortError');
  if(options.signal?.aborted)throw new DOMException('Megszakítva','AbortError');
  if(!token)return Response.json({error:'A használathoz jelentkezz be a Family Guardban.',login:true});
- const res=await fetch(server+'/functions/v1/'+(['ask','status','balance_anchor','history_list','history_delete'].includes(action)?'sho-lena-ulc-v1':action==='image'?'sho-lena-cognitive-v1':'sho-lena2')+(action==='movie'?'-movie':action==='music'?'-music':action==='movie-long'?'-movie-long':action==='movie-intro'?'-movie-intro':''),{signal:options.signal,method:'POST',headers:{apikey:cfg.publishableKey,Authorization:'Bearer '+token,'Content-Type':'application/json'},redirect:'error',cache:'no-store',body:JSON.stringify({...JSON.parse(options.body||'{}'),action,profile,...(action==='ask'?{mode:lenaModes[Number(lenaSlider.value)]}: {})})});
+ const res=await fetch(server+'/functions/v1/'+(['ask','status','balance_anchor','history_list','history_delete'].includes(action)?'sho-lena-ulc-v1':action==='image'?'sho-lena-cognitive-v1':'sho-lena2')+(action==='movie'?'-movie':action==='music'?'-music':action==='movie-long'?'-movie-long':action==='movie-intro'?'-movie-intro':''),{signal:options.signal,method:'POST',headers:{apikey:cfg.publishableKey,Authorization:'Bearer '+token,'Content-Type':'application/json'},redirect:'error',cache:'no-store',body:JSON.stringify({...JSON.parse(options.body||'{}'),action,profile,...(action==='ask'?{mode:lenaModes[Number(lenaSlider.value)],resourceProtocol:'adaptive-resource-v1'}: {})})});
  if(res.status===401||res.status===403)return Response.json({error:'Ellenőrizd a családi bejelentkezést és a profil hozzáférését.',login:true});
  return res;
 }
@@ -2475,7 +2475,7 @@ form.onsubmit=async e=>{
  unlockSound();if(mobileReply.matches)draft.blur();$('mic').disabled=true;
  draft.disabled=true;$('clear').disabled=true;msg('Kérdés fogadva…');
  search.notice=setTimeout(()=>{if(activeSearch===search)msg('A válasz még készül, a kutatás folyamatban…')},8000);
- search.timeout=setTimeout(()=>{if(activeSearch===search)cancelSearch('A válasz túl sokáig várat magára. A kérdésed megmaradt, újrapróbálhatod.')},155000);
+ search.timeout=setTimeout(()=>{if(activeSearch===search)cancelSearch('A válasz túl sokáig várat magára. A kérdésed megmaradt, újrapróbálhatod.')},255000);
  window.speechSynthesis?.cancel();
  try{
  const memoryCommand=isProjectMemoryCommand(q);
