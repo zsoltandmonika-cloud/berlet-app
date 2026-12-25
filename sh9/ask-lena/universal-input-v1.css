@@ -17,3 +17,9 @@ body.silver .lena-input-chip{border-color:#aab8cf77}
 #lenaInputStatus{font-size:10px;line-height:1.3;text-align:center;opacity:.86;padding:2px 0}
 #lenaInputMenu[hidden],#lenaInputChips[hidden],#lenaInputStatus[hidden],#lenaInputCamera[hidden],#lenaInputGallery[hidden],#lenaInputFiles[hidden]{display:none!important}
 body.lena-live-intelligence :is(#lenaInputMenu,#lenaInputChips,#lenaInputStatus){display:none!important}
+
+/* Private attachment threads must retain the explicit new-conversation escape. */
+@media(max-width:700px) and (orientation:portrait){
+ body.lena-private-attachment.lena-full-answer.lena-compact-answer-dock>#persistentSearchDock #answerActions{display:flex!important}
+ body.lena-private-attachment.lena-full-answer.lena-compact-answer-dock>#persistentSearchDock #clear:not([hidden]){display:block!important}
+}
