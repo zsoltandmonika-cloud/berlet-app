@@ -171,7 +171,7 @@ Deno.serve(async (req) => {
     if (!allowed.length) return json({ error: "Nem található engedélyezett családi profil." }, 403);
 
     const q = fold(question);
-    const includeHistory = /\b(utoljara|legutobb|mikor voltunk|korabban|elozo latogatas|mikor jartunk)\b/.test(q);
+    const includeHistory = /\b(utoljara|legutobb|mikor voltunk|korabban|elozo latogatas|mikor jartunk|miert megyunk|miert utazunk|miert latogatjuk|miert megyek|miert megy)\b/.test(q);
     const includeLocation = /\b(hol|ott|itt|merre|tartozkodik|helyadat|pozicio)\b/.test(q)
       || (/\b(monika|zsolt)\b/.test(q) && /\b(van|megy|jar)\b/.test(q)
         && /\b(kazincbarcika|budapest|obuda|testverhegy)\b/.test(q));
