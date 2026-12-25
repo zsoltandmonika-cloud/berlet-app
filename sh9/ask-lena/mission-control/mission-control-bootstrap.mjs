@@ -1,6 +1,7 @@
 // One controller per existing Mission Control DOM. Project intake is independent of Oracle.
 import {readRuntime,mountRuntimeSetup} from './personal-runtime-link.mjs?v=20261221-5';
 import {mountProjectInbox} from './project-inbox.mjs?v=20261221-5';
+import {mountTwinMonitor} from './kistesho-monitor.mjs?v=1';
 // Keep interaction disabled during asynchronous controller loading.
 const language=document.getElementById('language'),create=document.getElementById('open-create');
 if(language)language.disabled=true;
@@ -14,6 +15,7 @@ const configReady=new Promise(resolve=>{
  s.onload=s.onerror=done;document.head.append(s)
 });
 mountProjectInbox({configReady});
+mountTwinMonitor({configReady});
 const runtime=readRuntime(localStorage);
 if(runtime){
  document.documentElement.dataset.mcMode='personal';
