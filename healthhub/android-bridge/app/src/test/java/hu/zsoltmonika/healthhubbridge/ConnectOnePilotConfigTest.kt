@@ -18,6 +18,23 @@ class ConnectOnePilotConfigTest {
         assertNull(ConnectOnePilotConfig.decode(null))
         assertNull(ConnectOnePilotConfig.decode("bad"))
         assertNull(ConnectOnePilotConfig.decode("0,0,75,100,5,7,31,0,1,0,unexpected"))
+        assertNull(ConnectOnePilotConfig.decode("0,0,75,bad,5,7,31,0,1,0"))
+        assertNull(ConnectOnePilotConfig.decode("0,2,75,100,5,7,31,0,1,0"))
+        assertNull(ConnectOnePilotConfig.decode("0,0,75,100,5,7,31,0,1,0,1,#112233,#ABCDEF,#GGGGGG,#123456,#654321"))
+    }
+    @Test fun legacyPreferencesMigrateWithoutLosingExistingValues() {
+        val c = ConnectOnePilotConfig.decode("3,1,0,125,12,31,5,1,0,1")!!
+        assertEquals(3,c.type); assertTrue(c.rose); assertEquals(0,c.opacity)
+        assertEquals(5,c.mask); assertTrue(c.frame); assertEquals(5,c.accountColors.size)
+        assertEquals(c,ConnectOnePilotConfig.decode(c.encode()))
+    }
+    @Test fun perInstanceFrameAndColorsRemainIndependent() {
+        val a = ConnectOnePilotConfig(frame=false,opacity=0,accountColors=listOf("#112233","#ABCDEF","#123456","#654321","#AABBCC"))
+        val b = ConnectOnePilotConfig(frame=true,opacity=100)
+        assertEquals(a,ConnectOnePilotConfig.decode(a.encode()))
+        assertEquals(b,ConnectOnePilotConfig.decode(b.encode()))
+        assertNotEquals(a.accountColors,b.accountColors)
+        assertFalse(a.frame); assertTrue(b.frame)
     }
     @Test fun defaultHasNoTitlesAndSupportsZeroAccounts() {
         assertFalse(ConnectOnePilotConfig().titles)
