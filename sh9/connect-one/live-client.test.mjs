@@ -122,3 +122,13 @@ test('Account preference client projects connection list and validates scoped wr
  assert.deepEqual(await api.saveAccountPreferences(profile,connection,{preferences}),preferences);
  await assert.rejects(make(async()=>response({accountKey:'foreign',profile,kind:'account-preferences',data:preferences})).saveAccountPreferences(profile,connection,{preferences}),/invalid_live_response/);
 });
+
+test('Outlook selected-folder unread count binds connection and exact folder',async()=>{
+ const conn={...connection,provider:'outlook'},key=accountKey(profile,'outlook',connectionId);
+ const api=make(async(u,o)=>{const b=JSON.parse(o.body);assert.deepEqual(b,{profile,provider:'outlook',connectionId,kind:'folder-count',folder:'sentitems'});return response({accountKey:key,profile,kind:b.kind,folder:b.folder,data:4})});
+ assert.equal(await api.folderCount(profile,conn,{folder:'sentitems'}),4);
+ await assert.rejects(api.folderCount(profile,conn,{folder:'../x'}),/invalid_mail_folder/);
+ await assert.rejects(api.folderCount(profile,connection,{folder:'sentitems'}),/invalid_mail_folder/);
+ const foreign=make(async()=>response({accountKey:key,profile,kind:'folder-count',folder:'inbox',data:4}));
+ await assert.rejects(foreign.folderCount(profile,conn,{folder:'sentitems'}),/invalid_live_response/);
+});
