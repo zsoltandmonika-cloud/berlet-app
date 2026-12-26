@@ -87,12 +87,12 @@ async function boot(){
   const panel=node('article','','co-panel');panel.append(node('h2',d.title||'(Nincs tárgy)'),node('p','Feladó: '+(person(d.from)||'–')),node('p','Címzett: '+(d.to.map(person).join('; ')||'–')));
   if(d.cc.length)panel.append(node('p','Másolat: '+d.cc.map(person).join('; ')));
   panel.append(node('p',new Date(d.at).toLocaleString('hu-HU',{timeZone:'Europe/Budapest'})+' · '+(d.unread?'Olvasatlan':'Olvasott'),'co-caption'));
-  if(canWrite(c)&&c.provider!=='gmail'){
+  if(canWrite(c)){
    if(folder!=='drafts'){
-    const original={...d,folder:folder??'inbox'};
+    const original={...d,folder:c.provider==='gmail'?undefined:folder??'inbox'};
     panel.append(button('Válasz',()=>compose(c,'reply',original)),button('Továbbítás',()=>compose(c,'forward',original)));
    }
-   panel.append(button(d.unread?'Megjelölés olvasottként':'Megjelölés olvasatlanként',async()=>{
+   if(c.provider!=='gmail')panel.append(button(d.unread?'Megjelölés olvasottként':'Megjelölés olvasatlanként',async()=>{
     const identity=await run(signal=>api.mailIdentity(p,c,{signal}));if(!identity||!panel.isConnected)return;
     if(!identity.capabilities.markRead){panel.append(node('p','Az állapot módosításához új Microsoft-engedélyezés szükséges.','co-caption'));return}
     if(!window.confirm(identity.address+' – módosítod a levél olvasottsági állapotát?'))return;
