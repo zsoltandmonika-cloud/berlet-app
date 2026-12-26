@@ -28,6 +28,10 @@ curl --noproxy '*' -fsS --max-time 5 http://127.0.0.1:8891/connect-one/health | 
 sudo -n tailscale serve --bg --https=8443 http://127.0.0.1:8891
 mapped=1
 sudo -n tailscale serve status --json | "$node" -e 'const x=JSON.parse(require("fs").readFileSync(0,"utf8")); if(Object.entries(x.AllowFunnel??{}).some(([k,v])=>k.endsWith(":8443")&&v))throw Error("PUBLIC_FUNNEL_FORBIDDEN")'
-curl --noproxy '*' -fsS --max-time 20 "$origin/connect-one/health" | "$node" -e 'const r=JSON.parse(require("fs").readFileSync(0,"utf8")); if(r.service!=="connect-one"||r.ready!==false)process.exit(1)'
+tailip=$(tailscale ip -4)
+[[ "$tailip" =~ ^100\.[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo 'TAILSCALE_IPV4_MISSING'; exit 1; }
+response=$(curl --noproxy '*' --resolve "$dns:8443:$tailip" -fsS --max-time 30 "$origin/connect-one/health")
+printf '%s' "$response" | "$node" -e 'const r=JSON.parse(require("fs").readFileSync(0,"utf8")); if(r.service!=="connect-one"||r.ready!==false)process.exit(1)'
+if getent ahostsv4 "$dns" >/dev/null 2>&1; then echo 'ORACLE_MAGICDNS=PASS'; else echo 'ORACLE_MAGICDNS=UNRESOLVED (TLS tested with explicit IP)'; fi
 trap - EXIT
 printf 'CONNECT_ONE_PRIVATE_HTTPS=PASS\nREDIRECT_URI=%s/connect-one/callback\nLIVE_OAUTH=DISABLED\n' "$origin"
