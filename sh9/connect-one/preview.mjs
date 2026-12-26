@@ -153,6 +153,7 @@ function widgetStudio(main,aa){
 }
 function settings(main,aa){
  main.append(el('h2','',t('Személyre szabás','Personalization')),el('p','co-caption',t('A beállítások csak erre a mintafelületre vonatkoznak.','Settings apply only to this sample preview.')));
+ const live=el('a','co-tool',t('Éles fiókok · külön pilot','Live accounts · separate pilot'));live.href='./live.html';main.append(live);
  const panel=el('div','co-panel');panel.append(el('h3','',t('Megjelenés','Appearance')));
  function field(label,control){const row=el('div','co-setting'),l=el('label','',label);l.htmlFor=control.id;row.append(l,control);panel.append(row)}
  const select=el('select','co-select');select.id='density';
