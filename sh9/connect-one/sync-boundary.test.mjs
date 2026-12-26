@@ -148,3 +148,19 @@ test('canonical folder identity cannot cross aliases or users',()=>{
  assert.equal(matchesFolderPage('https://graph.microsoft.com/v1.0/users/Other/mailFolders/AAMk_folder=/messages?$skip=50','sentitems',identity),false);
  assert.equal(matchesFolderPage('https://graph.microsoft.com/v1.0/me/mailFolders/inbox/messages?$skip=50','sentitems',{...identity,folder:'inbox'}),false);
 });
+
+import {normalizeGmailMessage,normalizeGmailAttachments,readGmailAttachment} from './gmail-detail.mjs';
+const gm={id:'fixture',internalDate:'1798275600000',labelIds:['UNREAD'],payload:{mimeType:'multipart/mixed',headers:[{name:'Subject',value:'Teszt'},{name:'From',value:'Fixture <a@example.invalid>'}],parts:[{mimeType:'multipart/alternative',parts:[{mimeType:'text/plain',body:{size:3,data:'YWJj'}},{mimeType:'text/html',body:{size:8,data:'PGI-YTwvYj4'}}]},{mimeType:'application/octet-stream',filename:'../x.bin',body:{size:3,attachmentId:'fixture_token'}}]}};
+test('Gmail MIME selects HTML and projects attachment references without provider token exposure',async()=>{
+ const detail=normalizeGmailMessage(gm,'fixture');assert.equal(detail.body,'<b>a</b>');assert.equal(detail.bodyFormat,'html');assert.equal(detail.hasAttachments,true);assert.equal(detail.unread,true);
+ const list=normalizeGmailAttachments(gm,'fixture');assert.equal(list.rows.length,1);assert.equal(list.rows[0].id,'part_4');assert.ok(!JSON.stringify(list).includes('fixture_token'));assert.ok(!list.rows[0].name.includes('/'));
+ const file=await readGmailAttachment(gm,'fixture','part_4',async token=>{assert.equal(token,'fixture_token');return {size:3,data:'YWJj'}});assert.equal(file.contentBytes,'YWJj');
+ await assert.rejects(readGmailAttachment(gm,'fixture','part_0',async()=>{throw Error('must not fetch')}),/unsupported_attachment/);
+ assert.throws(()=>normalizeGmailMessage(gm,'other'),/invalid_message_response/);
+});
+test('Gmail attachment transport uses fixed provider URL only and validates before authorizing',async()=>{
+ let calls=0;const read=transport({fetcher:async(u,o)=>{calls++;assert.equal(o.redirect,'error');assert.equal(u,url+'/fixture/attachments/fixture_token');return new Response(JSON.stringify({size:3,data:'YWJj'}))}});
+ await assert.rejects(read.readGmailAttachment('fixture','../escape'),/invalid_attachment_id/);
+ await assert.rejects(read(url+'/fixture/attachments/fixture_token'),/unsafe_provider_url/);
+ assert.equal(calls,0);assert.equal((await read.readGmailAttachment('fixture','fixture_token')).size,3);assert.equal(calls,1);
+});

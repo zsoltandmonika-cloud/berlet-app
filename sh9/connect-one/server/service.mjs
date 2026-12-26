@@ -1,3 +1,4 @@
+import {normalizeGmailMessage,normalizeGmailAttachments,readGmailAttachment} from '../gmail-detail.mjs';
 import {createMailWriter} from './mail-write.mjs';
 import {validMailFolder,createFolderReader} from '../mail-folders.mjs';
 // Composition root. Server runtime supplies a dedicated PostgreSQL pool,
@@ -52,13 +53,19 @@ export function createConnectOneService({pool,registrations,keys,activeKeyId,aut
    const getJson=createAccountTransport({account,authorize:async()=>{await ensureSameOwner();const grant=await broker.grant({session,profile,provider,connectionId});await ensureSameOwner();return grant},fetcher,now});
    if(folder!==undefined&&(!validMailFolder(folder)||!['outlook','m365'].includes(provider)||kind==='calendar'))throw Error('invalid_mail_folder');
    if(kind==='attachment-list'||kind==='attachment-file'){
-    const raw=await getJson.readInboxAttachments(messageId,kind==='attachment-file'?attachmentId:null,{signal,folder});
-    const data=kind==='attachment-list'?normalizeAttachmentList(raw):projectAttachmentFile(raw,attachmentId,true);
+    let data;
+    if(provider==='gmail'){
+     const raw=await getJson.readGmailMessage(messageId,{signal});
+     data=kind==='attachment-list'?normalizeGmailAttachments(raw,messageId):await readGmailAttachment(raw,messageId,attachmentId,token=>getJson.readGmailAttachment(messageId,token,{signal}));
+    }else{
+     const raw=await getJson.readInboxAttachments(messageId,kind==='attachment-file'?attachmentId:null,{signal,folder});
+     data=kind==='attachment-list'?normalizeAttachmentList(raw):projectAttachmentFile(raw,attachmentId,true);
+    }
     await ensureSameOwner();if(signal?.aborted)throw Error('request_aborted');
     return {accountKey:account.key,profile,kind,messageId,data,...(folder===undefined?{}:{folder})};
    }
    if(kind==='mail-detail'){
-    const detail=normalizeGraphMessage(await getJson.readInboxMessage(messageId,{signal,folder}),messageId);
+    const detail=provider==='gmail'?normalizeGmailMessage(await getJson.readGmailMessage(messageId,{signal}),messageId):normalizeGraphMessage(await getJson.readInboxMessage(messageId,{signal,folder}),messageId);
     await ensureSameOwner();if(signal?.aborted)throw Error('request_aborted');
     return {accountKey:account.key,profile,kind,detail,...(folder===undefined?{}:{folder})};
    }

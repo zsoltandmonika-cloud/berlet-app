@@ -125,7 +125,7 @@ async function boot(){
   main.append(node('p',result.complete?'Olvasási pillanatkép.':'Részleges pillanatkép; nem minden elem érhető el.','co-caption'));
   if(kind==='calendar')main.append(node('p','Az egész napos és másodlagos naptáresemények még nem támogatottak.','co-caption'));
   const list=node('div','','co-list');
-  const draw=()=>{list.replaceChildren();const visible=kind==='mail'?filterLoadedMail(result.rows,query,unreadOnly):result.rows;for(const r of visible){const box=node('div','','co-item'),txt=node('div','','co-text');txt.append(node('strong',r.title||'(Nincs cím)'),node('span',new Date(kind==='mail'?r.at:r.start).toLocaleString('hu-HU',{timeZone:'Europe/Budapest'}),'co-secondary'));box.append(txt);if(kind==='mail'&&c.provider!=='gmail')box.append(button('Megnyitás',()=>openMessage(c,r,folder)));list.append(box)}if(!visible.length)list.append(node('p','Nincs megjeleníthető elem.','co-empty'));};
+  const draw=()=>{list.replaceChildren();const visible=kind==='mail'?filterLoadedMail(result.rows,query,unreadOnly):result.rows;for(const r of visible){const box=node('div','','co-item'),txt=node('div','','co-text');txt.append(node('strong',r.title||'(Nincs cím)'),node('span',new Date(kind==='mail'?r.at:r.start).toLocaleString('hu-HU',{timeZone:'Europe/Budapest'}),'co-secondary'));box.append(txt);if(kind==='mail')box.append(button('Megnyitás',()=>openMessage(c,r,folder)));list.append(box)}if(!visible.length)list.append(node('p','Nincs megjeleníthető elem.','co-empty'));};
   if(kind==='mail'){
    const tools=node('div','','co-toolbar');
    if(canWrite(c))tools.append(button('+ Új levél',()=>compose(c,'send')));

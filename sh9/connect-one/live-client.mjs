@@ -1,3 +1,4 @@
+import {validGmailMessageId,validGmailPartId} from './gmail-detail.mjs';
 import {validMailFolder} from './mail-folders.mjs';
 import {validAttachmentId,projectAttachmentList,projectAttachmentFile} from './mail-attachments.mjs';
 // Read-only live Connect One client. Instantiate only with trusted deployment configuration.
@@ -61,7 +62,7 @@ export function createConnectOneClient({apiOrigin,callbackUrl,getSession,fetcher
   },
   async attachments(profile,connection,{messageId,attachmentId,signal,folder}){
    const c=validateConnection(connection,profile);if(c.status!=='active')throw Error('reauthentication_required');
-   if(!['outlook','m365'].includes(c.provider)||!validGraphMessageId(messageId)||attachmentId!==undefined&&!validAttachmentId(attachmentId))throw Error('invalid_attachment_id');
+   if(!(c.provider==='gmail'?validGmailMessageId(messageId):validGraphMessageId(messageId))||attachmentId!==undefined&&!(c.provider==='gmail'?validGmailPartId(attachmentId):validAttachmentId(attachmentId)))throw Error('invalid_attachment_id');
    if(folder!==undefined&&!validMailFolder(folder))throw Error('invalid_mail_folder');
    const kind=attachmentId===undefined?'attachment-list':'attachment-file',key=accountKey(profile,c.provider,c.connectionId);
    const data=await request(profile,'snapshot',{provider:c.provider,connectionId:c.connectionId,kind,messageId,...(folder===undefined?{}:{folder}),...(attachmentId===undefined?{}:{attachmentId})},signal);
@@ -70,7 +71,7 @@ export function createConnectOneClient({apiOrigin,callbackUrl,getSession,fetcher
   },
   async readMessage(profile,connection,{messageId,signal,folder}){
    const c=validateConnection(connection,profile);if(c.status!=='active')throw Error('reauthentication_required');
-   if(!['outlook','m365'].includes(c.provider)||!validGraphMessageId(messageId))throw Error('invalid_message_id');
+   if(!(c.provider==='gmail'?validGmailMessageId(messageId):validGraphMessageId(messageId)))throw Error('invalid_message_id');
    const key=accountKey(profile,c.provider,c.connectionId);
    if(folder!==undefined&&!validMailFolder(folder))throw Error('invalid_mail_folder');
    const data=await request(profile,'snapshot',{provider:c.provider,connectionId:c.connectionId,kind:'mail-detail',messageId,...(folder===undefined?{}:{folder})},signal);
