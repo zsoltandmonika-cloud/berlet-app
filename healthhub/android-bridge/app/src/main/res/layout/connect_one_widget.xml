@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+ android:id="@+id/co_widget_root" android:orientation="vertical" android:layout_width="match_parent"
+ android:layout_height="match_parent" android:padding="8dp" android:background="#CC20171B">
+ <TextView android:id="@+id/co_widget_heading" android:layout_width="match_parent" android:layout_height="wrap_content"
+  android:text="Connect One · Preview" android:textColor="#FFE0B2A1" android:textSize="15sp" android:textStyle="bold"
+  android:maxLines="1" android:ellipsize="end" />
+ <TextView android:id="@+id/co_widget_subtitle" android:layout_width="match_parent" android:layout_height="wrap_content"
+  android:text="MINTAADATOK / SAMPLE DATA" android:textColor="#FFFFFFFF" android:textSize="10sp" android:maxLines="1" />
+ <ListView android:id="@+id/co_widget_list" android:layout_width="match_parent" android:layout_height="0dp"
+  android:layout_weight="1" android:divider="@android:color/transparent" android:dividerHeight="3dp" />
+ <GridView android:id="@+id/co_widget_grid" android:layout_width="match_parent" android:layout_height="0dp"
+  android:layout_weight="1" android:numColumns="7" android:stretchMode="columnWidth" android:verticalSpacing="2dp"
+  android:horizontalSpacing="2dp" android:visibility="gone" />
+ <TextView android:id="@+id/co_widget_fallback" android:layout_width="match_parent" android:layout_height="wrap_content"
+  android:text="Preview" android:textColor="#FFFFFFFF" android:visibility="gone" android:maxLines="5" android:textSize="12sp" />
+</LinearLayout>
