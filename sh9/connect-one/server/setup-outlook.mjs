@@ -4,7 +4,7 @@ import {readFileSync,writeFileSync,lstatSync,existsSync} from 'node:fs';
 import {homedir} from 'node:os';
 import {join} from 'node:path';
 const dir=join(homedir(),'.config','sho-connect-one');
-const origin='https://sho-gateway-vnic.tailc7adb7.ts.net:8443';
+const origin='https://sho-connect-one.duckdns.org';
 function protect(path,isDir=false){
  const s=lstatSync(path);if((isDir?!s.isDirectory():!s.isFile())||s.uid!==process.getuid()||(s.mode&0o077)!==0)throw Error('UNSAFE_LOCAL_PATH');
 }
