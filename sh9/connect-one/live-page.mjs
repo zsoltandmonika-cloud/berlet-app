@@ -92,11 +92,11 @@ async function boot(){
     const original={...d,folder:c.provider==='gmail'?undefined:folder??'inbox'};
     panel.append(button('Válasz',()=>compose(c,'reply',original)),button('Továbbítás',()=>compose(c,'forward',original)));
    }
-   if(c.provider!=='gmail')panel.append(button(d.unread?'Megjelölés olvasottként':'Megjelölés olvasatlanként',async()=>{
+   panel.append(button(d.unread?'Megjelölés olvasottként':'Megjelölés olvasatlanként',async()=>{
     const identity=await run(signal=>api.mailIdentity(p,c,{signal}));if(!identity||!panel.isConnected)return;
-    if(!identity.capabilities.markRead){panel.append(node('p','Az állapot módosításához új Microsoft-engedélyezés szükséges.','co-caption'));return}
+    if(!identity.capabilities.markRead){panel.append(node('p','Az állapot módosításához '+(c.provider==='gmail'?'új Google-engedélyezés':'új Microsoft-engedélyezés')+' szükséges.','co-caption'));return}
     if(!window.confirm(identity.address+' – módosítod a levél olvasottsági állapotát?'))return;
-    const result=await run(signal=>api.mailAction(p,c,{mailAction:{action:'mark-read',confirmed:true,expectedSender:identity.address,messageId:r.id,folder:folder??'inbox',isRead:d.unread},signal}));if(result)await openMessage(c,r,folder);
+    const result=await run(signal=>api.mailAction(p,c,{mailAction:{action:'mark-read',confirmed:true,expectedSender:identity.address,messageId:r.id,...(c.provider==='gmail'?{}:{folder:folder??'inbox'}),isRead:d.unread},signal}));if(result)await openMessage(c,r,folder);
    }));
   }
   if(d.hasAttachments){
