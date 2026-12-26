@@ -2,19 +2,22 @@
 // The trusted broker must validate the server-side owner session, account membership,
 // provider identity, consent and expiry. A UI profile string is NOT authentication.
 import {accountKey} from './account-model.mjs';
+import {isGraphInboxPage,isGraphInboxPath} from './graph-inbox-route.mjs';
 
 const allowed = Object.freeze({
  gmail: [
   ['https://gmail.googleapis.com', /^\/gmail\/v1\/users\/me\/messages(?:\/[A-Za-z0-9_-]+)?$/],
   ['https://www.googleapis.com', /^\/calendar\/v3\/calendars\/primary\/events$/]
  ],
- outlook: [['https://graph.microsoft.com', /^\/v1\.0\/me\/mailfolders\/inbox\/messages$/i], ['https://graph.microsoft.com', /^\/v1\.0\/me\/calendarView$/]],
- m365: [['https://graph.microsoft.com', /^\/v1\.0\/me\/mailfolders\/inbox\/messages$/i], ['https://graph.microsoft.com', /^\/v1\.0\/me\/calendarView$/]]
+ outlook: [['https://graph.microsoft.com', /^\/v1\.0\/me\/calendarView$/]],
+ m365: [['https://graph.microsoft.com', /^\/v1\.0\/me\/calendarView$/]]
 });
 function checkedUrl(provider, raw) {
- if(typeof raw!=='string'||raw.length>20000||/[\u0000-\u0020\\]/.test(raw))throw Error('unsafe_provider_url');
+ if(typeof raw!=='string'||raw.length>20000||/[\u0000-\u001f\u007f\\]/.test(raw))throw Error('unsafe_provider_url');
+ const inbox=(provider==='outlook'||provider==='m365')&&isGraphInboxPage(raw);
+ if(raw.includes(' ')&&!inbox)throw Error('unsafe_provider_url');
  const u=new URL(raw);
- if(u.username||u.password||u.hash||!allowed[provider]?.some(([origin,path])=>u.origin===origin&&path.test(u.pathname)))throw Error('unsafe_provider_url');
+ if(u.username||u.password||u.hash||!(inbox&&u.origin==='https://graph.microsoft.com'&&isGraphInboxPath(u.pathname)||allowed[provider]?.some(([origin,path])=>u.origin===origin&&path.test(u.pathname))))throw Error('unsafe_provider_url');
  return u.href;
 }
 function checkedHeaders(headers={}) {

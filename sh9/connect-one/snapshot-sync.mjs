@@ -12,7 +12,7 @@ export async function collectSnapshot({account,adapter,kind,window,maxPages=10,s
  let cursor=null;
  for(let page=0;page<maxPages;page++){
   if(signal?.aborted)throw Error('request_aborted');
-  const data=await call.call(adapter,{...(kind==='calendar'?{start:window.start,end:window.end}:{}),cursor,signal});
+  const data=await call.call(adapter,{...(kind==='calendar'?{start:window.start,end:window.end}:account.provider!=='gmail'?{pageSize:50}:{}),cursor,signal});
   if(signal?.aborted)throw Error('request_aborted');
   if(!data||!Array.isArray(data.rows)||!Array.isArray(data.warnings)||!(data.next===null||typeof data.next==='string'&&data.next.length>0&&data.next.length<=20000))throw Error('invalid_snapshot_page');
   for(const item of data.rows){
@@ -20,7 +20,7 @@ export async function collectSnapshot({account,adapter,kind,window,maxPages=10,s
    records.set(row.key,row);
   }
   for(const warning of data.warnings)warnings.push({code:typeof warning?.code==='string'?warning.code:'provider_warning'});
-  if(data.next===null)return {accountKey:key,kind,rows:[...records.values()],warnings,pages:page+1,paginationComplete:true,complete:warnings.length===0};
+  if(data.next===null){const paginationComplete=data.paginationComplete!==false;return {accountKey:key,kind,rows:[...records.values()],warnings,pages:page+1,paginationComplete,complete:paginationComplete&&warnings.length===0};}
   if(seen.has(data.next))throw Error('pagination_cycle');
   seen.add(data.next);cursor=data.next;
  }

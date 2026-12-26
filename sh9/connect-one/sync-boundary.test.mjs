@@ -56,3 +56,19 @@ test('Graph mail paging accepts documented lowercase mailfolders route without r
  for(const bad of ['https://graph.microsoft.com.evil.example/v1.0/me/mailfolders/inbox/messages?$skip=1','https://graph.microsoft.com/v1.0/me/mailfolders/sentitems/messages?$skip=1','https://graph.microsoft.com/v1.0/me/mailfolders/inbox/messages/extra?$skip=1','https://user@graph.microsoft.com/v1.0/me/mailfolders/inbox/messages?$skip=1']){await assert.rejects(adapter.inbox({cursor:bad}),/unsafe_graph_nextlink/);await assert.rejects(getJson(bad),/unsafe_provider_url/)}
  assert.equal(seen.length,2);
 });
+
+test('Graph mailbox accepts literal Inbox OData key and query spaces without broadening origin or mailbox',async()=>{
+ const account=createAccount({profile:'m',provider:'outlook',id:'fixture',label:'Fixture'});
+ const next="https://graph.microsoft.com/v1.0/me/mailFolders('Inbox')/messages?$orderby=receivedDateTime desc&$skip=50";
+ const seen=[];const getJson=createAccountTransport({account,authorize:async()=>grant(account),now:()=>0,fetcher:async(u)=>{seen.push(u);return {ok:true,status:200,json:async()=>({value:[{id:'m'+seen.length,subject:'Synthetic',receivedDateTime:'2026-12-26T09:00:00Z',isRead:false}],...(seen.length===1?{'@odata.nextLink':next}:{})})}}});
+ const adapter=createReadAdapter({provider:'outlook',getJson});const r=await collectSnapshot({account,kind:'mail',adapter});assert.equal(r.rows.length,2);assert.equal(r.paginationComplete,true);assert.match(seen[0],/%24top=50/);assert.equal(seen[1],new URL(next).href);
+ for(const bad of ["https://graph.microsoft.com/v1.0/me/mailFolders('SentItems')/messages?$skip=50","https://graph.microsoft.com/v1.0/users/another/mailFolders/inbox/messages?$skip=50","https://graph.microsoft.com/v1.0/me/mailFolders/inbox/messages?$skip=1#x","https://graph.microsoft.com/v1.0/me/mailFolders/inbox/messages?$skip=1\n"]) {await assert.rejects(adapter.inbox({cursor:bad}),/unsafe_graph_nextlink/);await assert.rejects(getJson(bad),/unsafe_provider_url/)}
+ assert.equal(seen.length,2);
+});
+test('unverified provider pagination retains authorized first page and never fetches unsafe URL or logs IDs',async()=>{
+ const account=createAccount({profile:'m',provider:'outlook',id:'fixture',label:'Fixture'});
+ const next='https://graph.microsoft.com/v1.0/users/PRIVATE_USER_ID/mailFolders/PRIVATE_FOLDER_ID/messages?$skiptoken=PRIVATE_TOKEN';
+ const seen=[],diag=[];const getJson=createAccountTransport({account,authorize:async()=>grant(account),now:()=>0,fetcher:async(u)=>{seen.push(u);return {ok:true,status:200,json:async()=>({value:[{id:'m1',subject:'Synthetic',receivedDateTime:'2026-12-26T09:00:00Z',isRead:false}],'@odata.nextLink':next})}}});
+ const adapter=createReadAdapter({provider:'outlook',getJson,onMailPagingRejected:shape=>diag.push(shape)});const r=await collectSnapshot({account,kind:'mail',adapter});
+ assert.equal(r.rows.length,1);assert.equal(r.complete,false);assert.equal(r.paginationComplete,false);assert.equal(r.warnings[0].code,'mail_pagination_unverified');assert.equal(seen.length,1);assert.equal(diag.length,1);assert.ok(diag[0].includes('principal=users'));assert.ok(!diag[0].includes('PRIVATE_'));
+});
