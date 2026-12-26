@@ -1,6 +1,6 @@
 // Separate opt-in read-only browser pilot. No live startup while LIVE_CONFIG is disabled.
 import {LIVE_CONFIG} from './live-config.mjs';
-import {createConnectOneClient} from './live-client.mjs';
+import {createConnectOneClient} from './live-client.mjs?v=2';
 import {createExistingShoSessionReader} from './sho-session-reader.mjs';
 import {consumeOAuthMessage} from './oauth-handoff.mjs';
 const main=document.getElementById('liveMain'), notice=document.getElementById('liveNotice');
@@ -9,6 +9,9 @@ const labels={outlook:'Outlook'};
 const node=(tag,text='',cls='')=>{const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;return n};
 const button=(text,action)=>{const b=node('button',text,'co-tool');b.type='button';b.onclick=action;return b};
 const errors={authentication_required:'A meglévő SHO-bejelentkezés szükséges.',unauthorized_profile:'Nincs profiljogosultság.',session_changed:'A munkamenet megváltozott.',reauthentication_required:'A fiók újrahitelesítése szükséges.',oauth_not_configured:'A szolgáltatói OAuth nincs konfigurálva.',provider_permission_denied:'A szolgáltató megtagadta a hozzáférést.',insufficient_granted_scopes:'Hiányzik a szükséges szolgáltatói jogosultság.',provider_rate_limited:'A szolgáltatói kéréskorlát elérve.',rate_limited:'Túl sok kérés.',access_denied:'Az engedélyezés megszakadt.'};
+const diagnosticCodes=new Set([...Object.keys(errors),'network_or_cors','non_json_response','request_failed','invalid_live_response','invalid_body','invalid_request','origin_denied','configuration_required','not_found','unsafe_authorization_url','request_aborted','invalid_callback']);
+function diagnostic(error,operation){const code=diagnosticCodes.has(error?.message)?error.message:'unexpected_client_error';const status=Number.isInteger(error?.httpStatus)&&error.httpStatus>=100&&error.httpStatus<=599?error.httpStatus:'N/A';return 'CO-DIAG v2 | '+operation+' | HTTP '+status+' | '+code}
+function report(error,operation){message(errors[error?.message]??'A kérés nem sikerült.');main.append(node('p',diagnostic(error,operation),'co-caption'))}
 function decodePayload(token){try{const segment=token.split('.')[1];return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(segment.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))))}catch{return null}}
 function loadScript(src){return new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=src;s.onload=resolve;s.onerror=()=>reject(Error('setup_failed'));document.head.append(s)})}
 function message(text){main.replaceChildren(node('p',text,'co-panel'))}
@@ -33,13 +36,13 @@ async function boot(){
  window.addEventListener('pagehide',clear);
  window.addEventListener('storage',e=>{if(!e.key||e.key==='hh-profile'||e.key==='hh-guardian-family-auth-v785')stop()});
  auth.auth.onAuthStateChange((event,next)=>{if(event==='SIGNED_OUT'||event==='USER_UPDATED'||(next&&decodePayload(next.access_token)?.session_id!==session.sessionId))stop()});
- async function run(task){
+ async function run(operation,task){
   if(profile()!==p){stop();return}
   controller?.abort();controller=new AbortController();const generation=++epoch;
-  try{const result=await task(controller.signal);if(generation===epoch&&profile()===p)return result}catch(e){if(generation===epoch){if(e?.message==='session_changed'){stop();return}message(errors[e?.message]??'A kérés nem sikerült.');main.append(button('Vissza a fiókokhoz',refresh))}}
+  try{const result=await task(controller.signal);if(generation===epoch&&profile()===p)return result}catch(e){if(generation===epoch){if(e?.message==='session_changed'){stop();return}report(e,operation);main.append(button('Vissza a fiókokhoz',refresh))}}
  }
  async function refresh(){
-  rows=[];message('Fiókok betöltése…');const result=await run(signal=>api.connections(p,{signal}));if(!result)return;rows=result;render();
+  rows=[];message('Fiókok betöltése…');const result=await run('connections',signal=>api.connections(p,{signal}));if(!result)return;rows=result;render();
  }
  async function connect(provider){
   if(popup)return;
@@ -47,7 +50,7 @@ async function boot(){
   popup=window.open('about:blank','_blank','popup,width=520,height=720');
   if(!popup){message('A böngésző blokkolta a felugró ablakot.');main.append(button('Vissza',refresh));return}
   try{
-   const begin=await run(signal=>api.begin(p,provider,{signal}));
+   const begin=await run('begin',signal=>api.begin(p,provider,{signal}));
    if(!begin){popup?.close();popup=null;return}
    const activePopup=popup,callbackOrigin=new URL(LIVE_CONFIG.callbackUrl).origin;
    const complete=new Promise((resolve,reject)=>{
@@ -59,15 +62,15 @@ async function boot(){
    popup.location.href=begin.authorizationUrl;
    const result=await complete;
    if(profile()!==p||popup!==activePopup)return;
-   const connected=await run(signal=>api.complete(p,provider,{...result,signal}));
+   const connected=await run('complete',signal=>api.complete(p,provider,{...result,signal}));
    if(connected)await refresh();
-  }catch(e){if(profile()===p&&e?.message!=='session_changed'){message(errors[e?.message]??'A fiókcsatlakoztatás nem sikerült.');main.append(button('Vissza a fiókokhoz',refresh))}}
+  }catch(e){if(profile()===p&&e?.message!=='session_changed'){report(e,'oauth-handoff');main.append(button('Vissza a fiókokhoz',refresh))}}
   finally{detach?.();detach=null;try{popup?.close()}catch{}popup=null}
  }
  async function snapshot(c,kind){
   message('Adatok betöltése…');
   const start=new Date(),end=new Date(start.getTime()+30*86400000);
-  const result=await run(signal=>api.snapshot(p,c,{kind,window:kind==='calendar'?{start:start.toISOString(),end:end.toISOString()}:undefined,maxPages:2,signal}));
+  const result=await run('snapshot-'+kind,signal=>api.snapshot(p,c,{kind,window:kind==='calendar'?{start:start.toISOString(),end:end.toISOString()}:undefined,maxPages:2,signal}));
   if(!result)return;
   main.replaceChildren(button('‹ Fiókok',refresh),node('h2',labels[c.provider]+' · '+(kind==='mail'?'Beérkezett':'Következő 30 nap')));
   main.append(node('p',result.complete?'Olvasási pillanatkép.':'Részleges pillanatkép; nem minden elem érhető el.','co-caption'));
