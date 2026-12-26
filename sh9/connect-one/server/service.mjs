@@ -1,3 +1,4 @@
+import {projectAccountPreferences} from '../account-preferences.mjs';
 import {validGmailLabel,readGmailLabels,readGmailLabelCount} from '../gmail-folders.mjs';
 import {readGmailSource} from './gmail-related.mjs';
 import {GMAIL_SEND_SCOPE} from './gmail-write.mjs';
@@ -40,7 +41,7 @@ export function createConnectOneService({pool,registrations,keys,activeKeyId,aut
    if(last?.id!==first.id||last?.sessionId!==first.sessionId)throw Error('unauthorized_profile');
    return rows;
   },
-  async snapshot({session,profile,provider,connectionId,kind,window,maxPages,signal,messageId,attachmentId,folder,gmailLabel,mailAction}){
+  async snapshot({session,profile,provider,connectionId,kind,window,maxPages,signal,messageId,attachmentId,folder,gmailLabel,mailAction,preferences}){
    const initial=await authorizeProfile(session,profile);
    if(typeof initial?.id!=='string'||!initial.id||typeof initial.sessionId!=='string'||!initial.sessionId)throw Error('unauthorized_profile');
    const ownerId=initial.id,sessionId=initial.sessionId;
@@ -49,6 +50,16 @@ export function createConnectOneService({pool,registrations,keys,activeKeyId,aut
     if(current?.id!==ownerId||current?.sessionId!==sessionId)throw Error('unauthorized_profile');
    }
    const account={profile,provider,id:connectionId,key:accountKey(profile,provider,connectionId)};
+   if(kind==='account-preferences'){
+    const value=projectAccountPreferences(preferences);
+    const data=await stores.repository.withConnectionLock({ownerId,profile,provider,connectionId},async locked=>{
+     await ensureSameOwner();if(signal?.aborted)throw Error('request_aborted');
+     const row=await locked.read();if(!row||row.ownerId!==ownerId||row.profile!==profile||row.provider!==provider||row.connectionId!==connectionId)throw Error('connection_not_found');
+     const saved=await locked.savePreferences(value);
+     await ensureSameOwner();if(signal?.aborted)throw Error('request_aborted');return saved;
+    });
+    await ensureSameOwner();return {accountKey:account.key,profile,kind,data};
+   }
    if(kind==='mail-identity'){
     if(registrations[provider]?.mailWrite!==true)throw Error('mail_write_disabled');
     const grant=await broker.grant({session,profile,provider,connectionId,includeMailCapabilities:true});
