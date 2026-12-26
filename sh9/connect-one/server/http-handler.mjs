@@ -1,3 +1,4 @@
+import {validGmailLabel,projectGmailLabels} from '../gmail-folders.mjs';
 import {buildGmailRelated} from './gmail-related.mjs';
 import {buildGmailSend,buildGmailMarkRead} from './gmail-write.mjs';
 import {validSender} from './mail-identity.mjs';
@@ -52,6 +53,7 @@ export function createConnectOneHttp({service,allowedOrigin,rateLimit}){
    if(!profileSet.has(b.profile)||op!=='connections'&&!providerSet.has(b.provider))throw Error('invalid_body');
    const input={session,profile:b.profile,provider:b.provider};
    if(b.folder!==undefined&&(op!=='snapshot'||!['outlook','m365'].includes(b.provider)||!validMailFolder(b.folder)||b.kind==='calendar'))throw Error('invalid_body');
+   if(b.gmailLabel!==undefined&&(op!=='snapshot'||b.provider!=='gmail'||!['mail','gmail-label-count'].includes(b.kind)||!validGmailLabel(b.gmailLabel)))throw Error('invalid_body');
    if(op==='begin'){
     fields(b,['profile','provider']);
     const r=await service.begin(input);return reply(200,{authorizationUrl:r.authorizationUrl});
@@ -65,6 +67,13 @@ export function createConnectOneHttp({service,allowedOrigin,rateLimit}){
     fields(b,['profile']);
     const rows=await service.connections({session,profile:b.profile});
     return reply(200,{connections:rows.map(r=>({connectionId:r.connectionId,provider:r.provider,profile:r.profile,status:r.status}))});
+   }
+   if(b.kind==='gmail-labels'||b.kind==='gmail-label-count'){
+    const count=b.kind==='gmail-label-count';fields(b,['profile','provider','connectionId','kind',...(count?['gmailLabel']:[])]);
+    if(b.provider!=='gmail'||!uuid.test(b.connectionId??'')||count&&!validGmailLabel(b.gmailLabel))throw Error('invalid_body');
+    const r=await service.snapshot({...input,connectionId:b.connectionId,kind:b.kind,gmailLabel:b.gmailLabel,signal:request.signal});
+    if(r.profile!==b.profile||r.kind!==b.kind||r.gmailLabel!==b.gmailLabel||count&&r.data!==null&&(!Number.isSafeInteger(r.data)||r.data<0))throw Error('invalid_provider_response');
+    return reply(200,{accountKey:r.accountKey,profile:r.profile,kind:r.kind,data:count?r.data:projectGmailLabels(r.data),...(count?{gmailLabel:r.gmailLabel}:{})});
    }
    if(b.kind==='mail-identity'){
     fields(b,['profile','provider','connectionId','kind']);
@@ -102,13 +111,13 @@ export function createConnectOneHttp({service,allowedOrigin,rateLimit}){
     if(r.profile!==b.profile||r.kind!=='mail-detail'||r.detail?.id!==b.messageId||b.folder!==undefined&&r.folder!==b.folder)throw Error('invalid_message_response');
     return reply(200,{accountKey:r.accountKey,profile:r.profile,kind:r.kind,...(b.folder===undefined?{}:{folder:r.folder}),detail:projectMessageDetail(r.detail)});
    }
-   fields(b,['profile','provider','connectionId','kind','window','maxPages','folder']);
+   fields(b,['profile','provider','connectionId','kind','window','maxPages','folder','gmailLabel']);
    if(!uuid.test(b.connectionId??'')||!['mail','calendar'].includes(b.kind)||b.maxPages!==undefined&&(!Number.isInteger(b.maxPages)||b.maxPages<1||b.maxPages>10))throw Error('invalid_body');
    if(b.kind==='calendar'&&(!b.window||typeof b.window.start!=='string'||typeof b.window.end!=='string'))throw Error('invalid_body');
    if(b.kind==='mail'&&b.window!==undefined)throw Error('invalid_body');
-   const r=await service.snapshot({...input,connectionId:b.connectionId,kind:b.kind,window:b.kind==='calendar'?{start:b.window.start,end:b.window.end}:undefined,maxPages:b.maxPages??5,folder:b.folder,signal:request.signal});
+   const r=await service.snapshot({...input,connectionId:b.connectionId,kind:b.kind,window:b.kind==='calendar'?{start:b.window.start,end:b.window.end}:undefined,maxPages:b.maxPages??5,folder:b.folder,gmailLabel:b.gmailLabel,signal:request.signal});
    // Explicit allowlist prevents accidental serialization of internal grants.
-   return reply(200,{accountKey:r.accountKey,kind:r.kind,...(b.folder===undefined?{}:{folder:r.folder}),rows:r.rows.map(x=>({key:x.key,accountKey:x.accountKey,profile:x.profile,kind:x.kind,id:x.id,title:x.title,...(x.kind==='mail'?{at:x.at,unread:x.unread}:{start:x.start,end:x.end})})),warnings:r.warnings.map(x=>({code:x.code})),pages:r.pages,complete:r.complete,paginationComplete:r.paginationComplete});
+   return reply(200,{accountKey:r.accountKey,kind:r.kind,...(b.folder===undefined?{}:{folder:r.folder}),...(b.gmailLabel===undefined?{}:{gmailLabel:r.gmailLabel}),rows:r.rows.map(x=>({key:x.key,accountKey:x.accountKey,profile:x.profile,kind:x.kind,id:x.id,title:x.title,...(x.kind==='mail'?{at:x.at,unread:x.unread}:{start:x.start,end:x.end})})),warnings:r.warnings.map(x=>({code:x.code})),pages:r.pages,complete:r.complete,paginationComplete:r.paginationComplete});
   }catch(e){const code=e?.message;
    if(op==='complete'){
     const known=['token_endpoint_unavailable','token_endpoint_invalid_response','token_exchange_rejected','invalid_exchange_binding','incomplete_token_grant','missing_granted_scopes','insufficient_granted_scopes','unverified_provider_identity','connection_storage_failed','invalid_vault_binding','invalid_vault_grant','invalid_vault_key','vault_key_unavailable','reauthentication_required','invalid_or_expired_state','registration_changed','unauthorized_profile','invalid_body','invalid_callback','oauth_not_configured'];
