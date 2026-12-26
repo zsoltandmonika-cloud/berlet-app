@@ -90,6 +90,12 @@ export function createConnectOneService({pool,registrations,keys,activeKeyId,aut
     return {accountKey:account.key,profile,kind,data,...(gmailLabel===undefined?{}:{gmailLabel})};
    }
    if(folder!==undefined&&(!validMailFolder(folder)||!['outlook','m365'].includes(provider)||kind==='calendar'))throw Error('invalid_mail_folder');
+   if(kind==='folder-count'){
+    if(!['outlook','m365'].includes(provider)||!validMailFolder(folder))throw Error('invalid_mail_folder');
+    const data=await getJson.readFolderUnread(folder,{signal});
+    await ensureSameOwner();if(signal?.aborted)throw Error('request_aborted');
+    return {accountKey:account.key,profile,kind,folder,data};
+   }
    if(kind==='attachment-list'||kind==='attachment-file'){
     let data;
     if(provider==='gmail'){
