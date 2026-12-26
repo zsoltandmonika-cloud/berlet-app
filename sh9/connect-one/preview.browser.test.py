@@ -87,6 +87,22 @@ try:
             page.locator("#language").click()
             expect(page.locator("#demoNotice")).to_contain_text("SAMPLE DATA ONLY")
             geometry()
+            expect(page.locator(".co-widget-config")).to_have_count(4)
+            expect(page.locator("#demo-mail-showTitles")).not_to_be_checked()
+            page.locator("#demo-mail-showTitles").check()
+            expect(page.locator(".co-widget-config").first.locator(".co-widget-preview")).to_contain_text("Holiday greetings")
+            page.locator("#demo-mail-opacity").fill("0")
+            assert page.locator(".co-widget-config").first.locator(".co-widget-preview").evaluate("(el) => getComputedStyle(el).getPropertyValue('--widget-opacity').trim()") == "0"
+            page.get_by_role("button",name="+ Widget",exact=True).click()
+            expect(page.locator(".co-widget-config")).to_have_count(5)
+            page.locator("#profile").click()
+            expect(page.locator(".co-widget-config")).to_have_count(4)
+            expect(page.locator("#demo-mail-showTitles")).not_to_be_checked()
+            page.locator("#profile").click()
+            expect(page.locator(".co-widget-config")).to_have_count(5)
+            expect(page.locator("#demo-mail-showTitles")).to_be_checked()
+            expect(page.locator("#demo-mail-opacity")).to_have_value("0")
+            geometry()
             assert not errors, errors
             assert not external, external
             print(f"PASS {width}x{height}: mailbox, calendar, agenda, settings, profile isolation, fixed dock, bilingual UI, no external traffic")
