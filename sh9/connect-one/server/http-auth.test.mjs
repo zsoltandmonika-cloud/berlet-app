@@ -144,3 +144,10 @@ test('mail-action API requires explicit action fields, confirmation and correct 
  assert.equal((await f.handle(req('snapshot',{...base,provider:'gmail',mailAction:{...mailAction,confirmed:true}}))).status,400);
  assert.equal(f.calls.length,0);
 });
+
+import {validateGoogleRegistration} from './setup-gmail.mjs';
+test('Google client credential setup validates web client and rejects shell/env injection',()=>{
+ const id='123456-fixture.apps.googleusercontent.com',secret='GOCSPX-fixture_123456789';
+ assert.deepEqual(validateGoogleRegistration(id,secret),{id,secret});
+ for(const [a,b] of [[id+'\nCO_X=1',secret],[id,secret+'\nCO_X=1'],['https://evil.invalid',secret],[id,'short']])assert.throws(()=>validateGoogleRegistration(a,b),/INVALID_GOOGLE_REGISTRATION/);
+});
