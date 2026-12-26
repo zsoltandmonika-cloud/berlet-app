@@ -5,6 +5,7 @@ import {randomBytes} from 'node:crypto';
 import {createTokenEnvelope} from './token-envelope.mjs';
 import {createPostgresRepository} from './postgres-repository.mjs';
 import {createConnectionBroker} from './connection-broker.mjs';
+import {createConnectOneService} from './service.mjs';
 const url=process.env.CONNECT_ONE_TEST_DATABASE_URL;
 const pgModule=process.env.CONNECT_ONE_PG_MODULE;
 if(!url||!pgModule)throw Error('disposable PostgreSQL test configuration required');
@@ -66,6 +67,37 @@ test('real PostgreSQL transaction isolation and durable credential lifecycle',as
    const filter={ownerId:identity.ownerId,profile:'z',provider:'gmail',connectionId:a.connectionId};
    await assert.rejects(stores.repository.withConnectionLock(filter,async locked=>{await locked.saveEnvelope(envelope.seal(identity,{...grant,accessToken:'must-rollback'}));throw Error('fixture_abort')}),/fixture_abort/);
    const r=await pool.query('SELECT envelope FROM sho_connect_one_private.connections WHERE connection_id=$1',[a.connectionId]);assert.equal(envelope.open(identity,r.rows[0].envelope).accessToken,grant.accessToken);
+  });
+  await t.test('composed OAuth to durable account to provider snapshot with synthetic API',async()=>{
+   const ownerSession={owner:'composed-owner',profile:'m',sid:'composed-session'};
+   const calls=[];
+   const mock=async (url,opts)=>{
+    calls.push({url,method:opts.method});
+    const response=data=>({ok:true,status:200,json:async()=>data});
+    if(url==='https://oauth2.googleapis.com/token'){
+     assert.equal(new URLSearchParams(opts.body).get('grant_type'),'authorization_code');
+     return response({access_token:'composed-access',refresh_token:'composed-refresh',id_token:'composed-id',token_type:'Bearer',expires_in:3600,scope:scopes.join(' ')});
+    }
+    assert.equal(opts.headers.Authorization,'Bearer composed-access');
+    if(url.startsWith('https://gmail.googleapis.com/gmail/v1/users/me/messages?'))return response({messages:[{id:'fixture-message'}]});
+    if(url.startsWith('https://gmail.googleapis.com/gmail/v1/users/me/messages/fixture-message?'))return response({id:'fixture-message',internalDate:'1760000000000',labelIds:['UNREAD'],payload:{headers:[{name:'Subject',value:'Synthetic message'}]}});
+    throw Error('unexpected_request');
+   };
+   const service=createConnectOneService({
+    pool,registrations:{gmail:{clientId:'fixture-client',clientSecret:'fixture-secret',redirectUri:'https://example.invalid/callback'}},
+    keys:{test:Buffer.alloc(32,7)},activeKeyId:'test',
+    authorizeProfile:async(s,p)=>s?.profile===p?{id:s.owner,sessionId:s.sid}:null,
+    verifyIdentity:async({nonce,idToken})=>{assert.equal(idToken,'composed-id');assert.ok(nonce);return {issuer:'fixture-issuer',subject:'composed-subject'}},
+    fetcher:mock
+   });
+   const input={session:ownerSession,profile:'m',provider:'gmail'};
+   const {authorizationUrl}=await service.begin(input);
+   const result=await service.complete({...input,state:new URL(authorizationUrl).searchParams.get('state'),code:'fixture-code'});
+   assert.equal('accessToken' in result,false);
+   const snapshot=await service.snapshot({...input,connectionId:result.connectionId,kind:'mail'});
+   assert.equal(snapshot.complete,true);assert.equal(snapshot.rows[0].title,'Synthetic message');assert.equal(snapshot.rows[0].profile,'m');
+   await assert.rejects(service.snapshot({...input,session:{...ownerSession,owner:'foreign-owner'},connectionId:result.connectionId,kind:'mail'}),/connection_not_found/);
+   assert.equal(calls.length,3);
   });
  }finally{await pool.end()}
 });
