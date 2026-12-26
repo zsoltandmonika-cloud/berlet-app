@@ -7,6 +7,11 @@ export function graphFolderBase(folder){
  return 'https://graph.microsoft.com/v1.0/me/mailFolders/'+folder;
 }
 export function graphFolderIdUrl(folder){return graphFolderBase(folder)+'?$select=id'}
+export function graphFolderUnreadUrl(folder){return graphFolderBase(folder)+'?$select=unreadItemCount'}
+export function projectFolderUnread(value){
+ if(!Number.isSafeInteger(value)||value<0)throw Error('invalid_provider_response');
+ return value;
+}
 export function graphFolderPageUrl(folder,pageSize=50){
  if(!Number.isInteger(pageSize)||pageSize<1||pageSize>50)throw Error('invalid_page_size');
  return graphFolderBase(folder)+'/messages?%24select=id%2Csubject%2CreceivedDateTime%2CisRead&%24top='+pageSize+'&%24orderby=receivedDateTime%20desc';
