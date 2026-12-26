@@ -1,7 +1,7 @@
 import {projectAccountPreferences} from './account-preferences.mjs';
 import {validGmailLabel,projectGmailLabels} from './gmail-folders.mjs';
 import {validGmailMessageId,validGmailPartId} from './gmail-detail.mjs';
-import {validMailFolder} from './mail-folders.mjs';
+import {validMailFolder,projectFolderUnread} from './mail-folders.mjs';
 import {validAttachmentId,projectAttachmentList,projectAttachmentFile} from './mail-attachments.mjs';
 // Read-only live Connect One client. Instantiate only with trusted deployment configuration.
 // Never persist provider tokens, SHO session tokens, or mailbox/calendar data here.
@@ -33,6 +33,12 @@ export function createConnectOneClient({apiOrigin,callbackUrl,getSession,fetcher
   return data;
  }
  return Object.freeze({
+  async folderCount(profile,connection,{folder,signal}={}){
+   const c=validateConnection(connection,profile);if(c.status!=='active'||!['outlook','m365'].includes(c.provider)||!validMailFolder(folder))throw Error('invalid_mail_folder');
+   const data=await request(profile,'snapshot',{provider:c.provider,connectionId:c.connectionId,kind:'folder-count',folder},signal);
+   if(data?.accountKey!==accountKey(profile,c.provider,c.connectionId)||data.profile!==profile||data.kind!=='folder-count'||data.folder!==folder)throw Error('invalid_live_response');
+   return projectFolderUnread(data.data);
+  },
   async saveAccountPreferences(profile,connection,{preferences,signal}={}){
    const c=validateConnection(connection,profile);
    if(preferences===undefined)throw Error('invalid_account_preferences');
