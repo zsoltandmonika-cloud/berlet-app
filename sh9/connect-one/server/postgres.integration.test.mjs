@@ -98,6 +98,16 @@ test('real PostgreSQL transaction isolation and durable credential lifecycle',as
    assert.equal(snapshot.complete,true);assert.equal(snapshot.rows[0].title,'Synthetic message');assert.equal(snapshot.rows[0].profile,'m');
    await assert.rejects(service.snapshot({...input,session:{...ownerSession,owner:'foreign-owner'},connectionId:result.connectionId,kind:'mail'}),/connection_not_found/);
    assert.equal(calls.length,3);
+   const settings={name:'Magán',color:'#aabbcc',signature:'Üdvözlettel,\nTeszt'};
+   const prefsInput={...input,connectionId:result.connectionId,kind:'account-preferences',preferences:settings};
+   assert.deepEqual((await service.snapshot(prefsInput)).data,settings);
+   const listed=await service.connections({session:ownerSession,profile:'m'});
+   assert.deepEqual(listed.find(x=>x.connectionId===result.connectionId).preferences,settings);
+   await assert.rejects(service.snapshot({...prefsInput,session:{...ownerSession,owner:'foreign-owner'}}),/connection_not_found/);
+   await assert.rejects(service.snapshot({...prefsInput,profile:'z',session:{...ownerSession,profile:'z'}}),/connection_not_found/);
+   await stores.vault.save({ownerId:ownerSession.owner,profile:'m',provider:'gmail',issuer:'fixture-issuer',subject:'composed-subject',...grant});
+   assert.deepEqual((await service.connections({session:ownerSession,profile:'m'})).find(x=>x.connectionId===result.connectionId).preferences,settings);
+   assert.equal(calls.length,3);
   });
  }finally{await pool.end()}
 });
