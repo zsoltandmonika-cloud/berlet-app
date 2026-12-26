@@ -287,3 +287,12 @@ test('Gmail mark-read API rejects client label operations and projects acceptanc
  const bad=await handle(req('snapshot',{...base,mailAction:{...action,removeLabelIds:['INBOX']}}));assert.equal(bad.status,400);assert.equal(calls,0);
  const good=await handle(req('snapshot',{...base,mailAction:action}));assert.equal(good.status,200);assert.deepEqual((await good.json()).result,{action:'mark-read',accepted:true});assert.equal(calls,1);
 });
+
+test('Gmail label requests are account-bound and reject arbitrary filters or other providers',async()=>{
+ const calls=[];const service={begin:async()=>{},complete:async()=>{},connections:async()=>{},snapshot:async a=>{calls.push(a);return {accountKey:'fixture',profile:a.profile,kind:a.kind,gmailLabel:a.gmailLabel,data:a.kind==='gmail-labels'?[{id:'INBOX',name:'Beérkezett',unread:null,secret:'leak'}]:7}}};
+ const handle=createConnectOneHttp({service,allowedOrigin:origin,rateLimit:async()=>true}),base={profile:'z',provider:'gmail',connectionId};
+ for(const body of [{...base,kind:'gmail-labels',gmailLabel:'INBOX'},{...base,kind:'gmail-label-count',gmailLabel:'../x'},{...base,provider:'outlook',kind:'gmail-label-count',gmailLabel:'INBOX'},{...base,kind:'gmail-label-count',gmailLabel:'INBOX',q:'from:x'}])assert.equal((await handle(req('snapshot',body))).status,400);
+ assert.equal(calls.length,0);
+ const list=await handle(req('snapshot',{...base,kind:'gmail-labels'}));assert.equal(list.status,200);assert.equal(JSON.stringify(await list.json()).includes('leak'),false);
+ const count=await handle(req('snapshot',{...base,kind:'gmail-label-count',gmailLabel:'INBOX'}));assert.equal(count.status,200);assert.equal((await count.json()).data,7);
+});
