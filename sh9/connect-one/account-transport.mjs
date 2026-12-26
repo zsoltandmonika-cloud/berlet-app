@@ -13,6 +13,7 @@ const GRAPH_INBOX='https://graph.microsoft.com/v1.0/me/mailFolders/inbox?$select
 const allowed = Object.freeze({
  gmail: [
   ['https://gmail.googleapis.com', /^\/gmail\/v1\/users\/me\/messages(?:\/[A-Za-z0-9_-]+)?$/],
+  ['https://gmail.googleapis.com', /^\/gmail\/v1\/users\/me\/labels(?:\/[A-Za-z0-9_-]{1,134})?$/],
   ['https://www.googleapis.com', /^\/calendar\/v3\/calendars\/primary\/events$/]
  ],
  outlook: [['https://graph.microsoft.com', /^\/v1\.0\/me\/calendarView$/]],
