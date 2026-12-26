@@ -13,7 +13,7 @@ sudo -n systemctl stop "$unit"
 sudo -n install -d -m 0755 "$drop"
 printf '%s\n' '[Unit]' 'StartLimitIntervalSec=120' 'StartLimitBurst=3' '[Service]' 'Environment=HOME=/var/lib/sho-connect-one-https-preview' | sudo -n tee "$drop/10-preview-home.conf" >/dev/null
 sudo -n systemctl daemon-reload
-sudo -n systemctl reset-failed "$unit"
+sudo -n systemctl reset-failed "$unit" 2>/dev/null || true
 sudo -n systemctl start "$unit"
 sleep 3
 systemctl is-active "$unit" || true
