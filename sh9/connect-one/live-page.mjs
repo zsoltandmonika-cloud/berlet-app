@@ -1,3 +1,4 @@
+import {downloadAttachment} from './mail-attachments.mjs';
 import {createMailFrame} from './mail-html-renderer.mjs';
 // Separate opt-in read-only browser pilot. No live startup while LIVE_CONFIG is disabled.
 import {LIVE_CONFIG} from './live-config.mjs';
@@ -9,7 +10,7 @@ const profile=()=>{try{const p=localStorage.getItem('hh-profile');return ['z','m
 const labels={gmail:'Gmail',outlook:'Outlook',m365:'Microsoft 365'};
 const node=(tag,text='',cls='')=>{const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;return n};
 const button=(text,action)=>{const b=node('button',text,'co-tool');b.type='button';b.onclick=action;return b};
-const errors={authentication_required:'A meglévő SHO-bejelentkezés szükséges.',unauthorized_profile:'Nincs profiljogosultság.',session_changed:'A munkamenet megváltozott.',reauthentication_required:'A fiók újrahitelesítése szükséges.',oauth_not_configured:'A szolgáltatói OAuth nincs konfigurálva.',provider_permission_denied:'A szolgáltató megtagadta a hozzáférést.',insufficient_granted_scopes:'Hiányzik a szükséges szolgáltatói jogosultság.',provider_rate_limited:'A szolgáltatói kéréskorlát elérve.',rate_limited:'Túl sok kérés.',access_denied:'Az engedélyezés megszakadt.',message_too_large:'A levél túl nagy ehhez az olvasási pilothoz.',message_text_unavailable:'A szolgáltató nem adott támogatott levéltartalmat.'};
+const errors={authentication_required:'A meglévő SHO-bejelentkezés szükséges.',unauthorized_profile:'Nincs profiljogosultság.',session_changed:'A munkamenet megváltozott.',reauthentication_required:'A fiók újrahitelesítése szükséges.',oauth_not_configured:'A szolgáltatói OAuth nincs konfigurálva.',provider_permission_denied:'A szolgáltató megtagadta a hozzáférést.',insufficient_granted_scopes:'Hiányzik a szükséges szolgáltatói jogosultság.',provider_rate_limited:'A szolgáltatói kéréskorlát elérve.',rate_limited:'Túl sok kérés.',access_denied:'Az engedélyezés megszakadt.',message_too_large:'A levél túl nagy ehhez az olvasási pilothoz.',message_text_unavailable:'A szolgáltató nem adott támogatott levéltartalmat.',attachment_too_large:'A melléklet túllépi az 5 MiB-os pilotkorlátot.',unsupported_attachment:'Ez a melléklettípus még nem támogatott.'};
 function decodePayload(token){try{const segment=token.split('.')[1];return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(segment.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))))}catch{return null}}
 function loadScript(src){return new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=src;s.onload=resolve;s.onerror=()=>reject(Error('setup_failed'));document.head.append(s)})}
 function message(text){main.replaceChildren(node('p',text,'co-panel'))}
@@ -69,13 +70,29 @@ async function boot(){
   const panel=node('article','','co-panel');panel.append(node('h2',d.title||'(Nincs tárgy)'),node('p','Feladó: '+(person(d.from)||'–')),node('p','Címzett: '+(d.to.map(person).join('; ')||'–')));
   if(d.cc.length)panel.append(node('p','Másolat: '+d.cc.map(person).join('; ')));
   panel.append(node('p',new Date(d.at).toLocaleString('hu-HU',{timeZone:'Europe/Budapest'})+' · '+(d.unread?'Olvasatlan':'Olvasott'),'co-caption'));
-  if(d.hasAttachments)panel.append(node('p','Melléklet van; megnyitás és letöltés még nem érhető el.','co-caption'));
+  if(d.hasAttachments){
+   const area=node('section','','co-panel');
+   area.append(button('Mellékletek megjelenítése',async()=>{
+    const result=await run(signal=>api.attachments(p,c,{messageId:r.id,signal}));if(!result||!area.isConnected)return;
+    area.replaceChildren(node('h3','Mellékletek'));
+    for(const a of result.rows){
+     const item=node('div','','co-item');item.append(node('span',a.name+' · '+Math.ceil(a.size/1024)+' KB'));
+     if(a.downloadable)item.append(button('Letöltés',async()=>{
+      const file=await run(signal=>api.attachments(p,c,{messageId:r.id,attachmentId:a.id,signal}));if(file&&area.isConnected&&profile()===p)downloadAttachment(file);
+     }));else item.append(node('span','Nem támogatott vagy 5 MiB feletti','co-caption'));
+     area.append(item);
+    }
+    if(!result.complete)area.append(node('p','Részleges mellékletlista.','co-caption'));
+    if(!result.rows.length)area.append(node('p','Nincs listázható melléklet.','co-caption'));
+   }));panel.append(area);
+  }
   if(d.recipientsTruncated||d.bodyTruncated)panel.append(node('p','A levél egy része a pilot méretkorlátja miatt nem jelenik meg.','co-caption'));
   if(d.bodyFormat==='html'){
    const rendered=createMailFrame(d.body);
    panel.append(node('p','Külső HTTPS-képek automatikusan betöltődnek; a feladó érzékelheti a megnyitást.','co-caption'));
    if(rendered.imagesUnavailable)panel.append(node('p','Egyes beágyazott vagy nem támogatott képek nem érhetők el.','co-caption'));
    panel.append(rendered.frame);
+   if(rendered.links.length){const links=node('details','','co-panel');links.append(node('summary','Hivatkozások ('+rendered.links.length+')'));for(const link of rendered.links){const a=node('a',link.label+' · '+new URL(link.url).hostname,'co-tool');a.href=link.url;a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';links.append(a)}panel.append(links)}
   }else panel.append(node('pre',d.body,'co-mail-body'));
   main.replaceChildren(button('‹ Beérkezett',()=>snapshot(c,'mail')),panel);
  }

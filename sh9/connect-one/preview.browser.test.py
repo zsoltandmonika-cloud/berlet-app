@@ -150,9 +150,9 @@ try:
         result = page.evaluate("""async () => {
           const {createMailFrame}=await import('./mail-html-renderer.mjs');
           const html='<p style="color:#334455">Formatted <b>message</b></p><img src="https://images.example.invalid/photo.png" onerror="parent.testLeak=1" srcset="https://evil.invalid/srcset.png 2x"><img src="cid:local-image"><img src="http://evil.invalid/insecure.png"><img src="https://127.0.0.1/local.png"><script>parent.testLeak=1;fetch("https://evil.invalid/script")<'+ '/script><iframe src="https://evil.invalid/frame"></iframe><form action="https://evil.invalid/form"><input></form><svg><image href="https://evil.invalid/svg"/></svg><a href="https://evil.invalid/link">Link</a>';
-          const r=createMailFrame(html);document.querySelector('main').append(r.frame);return {shown:r.imagesShown,unavailable:r.imagesUnavailable};
+          const r=createMailFrame(html);document.querySelector('main').append(r.frame);return {shown:r.imagesShown,unavailable:r.imagesUnavailable,links:r.links};
         }""")
-        assert result == {"shown":1,"unavailable":3}, result
+        assert result == {"shown":1,"unavailable":3,"links":[{"url":"https://evil.invalid/link","label":"Link"}]}, result
         frame = page.frame_locator(".co-mail-frame")
         expect(frame.locator("b")).to_have_text("message")
         expect(frame.locator("img")).to_have_count(1)

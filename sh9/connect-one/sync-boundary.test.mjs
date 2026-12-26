@@ -114,3 +114,18 @@ test('message read uses only fixed Inbox endpoint and immutable HTML preference;
  const large=createAccountTransport({account,authorize:async()=>grant(account),now:()=>0,fetcher:async()=>new Response('x'.repeat(2097153))});
  await assert.rejects(large.readInboxMessage(id),/message_too_large/);
 });
+
+import {graphAttachmentUrl,normalizeAttachmentList,projectAttachmentFile} from './mail-attachments.mjs';
+test('attachment transport uses fixed message scope; bounded file-only projection',async()=>{
+ const account=createAccount({profile:'m',provider:'outlook',id:'fixture',label:'Fixture'}),mid='AAMk_test=',aid='AAMk_file=';
+ const row={'@odata.type':'#microsoft.graph.fileAttachment',id:aid,name:'../invoice.pdf',size:3,isInline:false,contentBytes:'YWJj',refreshToken:'leak'};
+ let calls=0;const read=createAccountTransport({account,authorize:async()=>grant(account),now:()=>0,fetcher:async(u,o)=>{calls++;assert.equal(o.method,'GET');assert.ok([graphAttachmentUrl(mid),graphAttachmentUrl(mid,aid)].includes(u));return new Response(JSON.stringify(u===graphAttachmentUrl(mid)?{value:[row],'@odata.nextLink':'https://evil.invalid'}:row))}});
+ await assert.rejects(read(graphAttachmentUrl(mid,aid)),/unsafe_provider_url/);
+ await assert.rejects(read.readInboxAttachments(mid,'../x'),/invalid_attachment_id/);
+ const list=normalizeAttachmentList(await read.readInboxAttachments(mid));assert.equal(list.complete,false);assert.equal(list.rows[0].downloadable,true);assert.equal('contentBytes' in list.rows[0],false);assert.equal(list.rows[0].name,'_invoice.pdf');
+ const file=projectAttachmentFile(await read.readInboxAttachments(mid,aid),aid,true);assert.equal(file.contentBytes,'YWJj');assert.equal('refreshToken' in file,false);assert.equal(calls,2);
+ assert.throws(()=>projectAttachmentFile({...row,'@odata.type':'#microsoft.graph.referenceAttachment'},aid,true),/unsupported_attachment/);
+ assert.throws(()=>projectAttachmentFile({...row,size:6000000},aid,true),/attachment_too_large/);
+ assert.throws(()=>projectAttachmentFile({...row,contentBytes:'bad!'},aid,true),/invalid_attachment_response/);
+ assert.throws(()=>projectAttachmentFile({...row,id:'other'},aid,true),/unsupported_attachment/);
+});

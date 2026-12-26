@@ -93,3 +93,13 @@ test('message detail is authenticated, exact-field, account-bound and strips nes
  assert.equal((await handle(req('snapshot',body,{Authorization:''}))).status,401);assert.equal(calls,0);
  const r=await handle(req('snapshot',body));assert.equal(r.status,200);assert.equal(r.headers.get('cache-control'),'no-store, private');const data=await r.json();assert.equal(data.detail.body,detail.body);assert.equal(JSON.stringify(data).includes('leak'),false);assert.equal(calls,1);
 });
+
+test('attachment operations enforce message binding and never serialize file bytes in list',async()=>{
+ const messageId='AAMk_fixture=',attachmentId='AAMk_file=',row={id:attachmentId,name:'sample.pdf',size:3,kind:'file',isInline:false,contentBytes:'YWJj',token:'leak'};
+ let calls=0;const service={begin:async()=>{},complete:async()=>{},connections:async()=>{},snapshot:async a=>{calls++;return {accountKey:'fixture',profile:a.profile,kind:a.kind,messageId:a.messageId,data:a.kind==='attachment-list'?{rows:[row],complete:true}:row}}};
+ const handle=createConnectOneHttp({service,allowedOrigin:origin,rateLimit:async()=>true}),body={profile:'z',provider:'outlook',connectionId,kind:'attachment-list',messageId};
+ for(const bad of [{...body,attachmentId},{...body,messageId:'../x'},{...body,provider:'gmail'},{...body,kind:'attachment-file',attachmentId:'../x'}])assert.equal((await handle(req('snapshot',bad))).status,400);
+ assert.equal(calls,0);
+ const list=await (await handle(req('snapshot',body))).json();assert.equal('contentBytes' in list.data.rows[0],false);
+ const file=await (await handle(req('snapshot',{...body,kind:'attachment-file',attachmentId}))).json();assert.equal(file.data.contentBytes,'YWJj');assert.equal(JSON.stringify(file).includes('leak'),false);
+});

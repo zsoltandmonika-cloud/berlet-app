@@ -3,6 +3,7 @@
 // provider identity, consent and expiry. A UI profile string is NOT authentication.
 import {accountKey} from './account-model.mjs';
 import {graphMessageUrl} from './mail-detail.mjs';
+import {graphAttachmentUrl} from './mail-attachments.mjs';
 import {isGraphInboxPage,isGraphInboxPath,graphInboxReference,matchesGraphInboxReference} from './graph-inbox-route.mjs';
 const GRAPH_USER='https://graph.microsoft.com/v1.0/me?$select=id';
 const GRAPH_INBOX='https://graph.microsoft.com/v1.0/me/mailFolders/inbox?$select=id';
@@ -15,15 +16,16 @@ const allowed = Object.freeze({
  outlook: [['https://graph.microsoft.com', /^\/v1\.0\/me\/calendarView$/]],
  m365: [['https://graph.microsoft.com', /^\/v1\.0\/me\/calendarView$/]]
 });
-function checkedUrl(provider, raw, identity=null, lookup=false, detailId=null) {
+function checkedUrl(provider, raw, identity=null, lookup=false, detailId=null, attachment=null) {
  if(typeof raw!=='string'||raw.length>20000||/[\u0000-\u001f\u007f\\]/.test(raw))throw Error('unsafe_provider_url');
  const graph=provider==='outlook'||provider==='m365';
  const inbox=graph&&(isGraphInboxPage(raw)||matchesGraphInboxReference(graphInboxReference(raw),identity));
  const fixedLookup=graph&&lookup&&(raw===GRAPH_USER||raw===GRAPH_INBOX);
  const fixedDetail=graph&&detailId!==null&&raw===graphMessageUrl(detailId);
+ const fixedAttachment=graph&&attachment!==null&&raw===graphAttachmentUrl(attachment.messageId,attachment.attachmentId);
  if(raw.includes(' ')&&!inbox)throw Error('unsafe_provider_url');
  const u=new URL(raw);
- if(u.username||u.password||u.hash||!(fixedDetail||fixedLookup||inbox&&u.origin==='https://graph.microsoft.com'&&(isGraphInboxPath(u.pathname)||matchesGraphInboxReference(graphInboxReference(raw),identity))||allowed[provider]?.some(([origin,path])=>u.origin===origin&&path.test(u.pathname))))throw Error('unsafe_provider_url');
+ if(u.username||u.password||u.hash||!(fixedAttachment||fixedDetail||fixedLookup||inbox&&u.origin==='https://graph.microsoft.com'&&(isGraphInboxPath(u.pathname)||matchesGraphInboxReference(graphInboxReference(raw),identity))||allowed[provider]?.some(([origin,path])=>u.origin===origin&&path.test(u.pathname))))throw Error('unsafe_provider_url');
  return u.href;
 }
 function checkedHeaders(headers={}) {
@@ -39,9 +41,9 @@ export function createAccountTransport({account, authorize, fetcher=globalThis.f
  if(key!==account.key||typeof authorize!=='function'||typeof fetcher!=='function')throw Error('invalid_transport');
  const binding=Object.freeze({key,profile:account.profile,provider:account.provider,id:account.id});
  let identity=null;
- async function request(raw,{method='GET',headers={},signal}={},lookup=false,detailId=null){
+ async function request(raw,{method='GET',headers={},signal}={},lookup=false,detailId=null,attachment=null){
   if(method!=='GET')throw Error('read_only_transport');
-  const url=checkedUrl(binding.provider,raw,identity,lookup,detailId), safe=checkedHeaders(headers);
+  const url=checkedUrl(binding.provider,raw,identity,lookup,detailId,attachment), safe=checkedHeaders(headers);
   if(signal?.aborted)throw Error('request_aborted');
   // Call the trusted broker for every request so it can enforce revocation and expiry.
   const grant=await authorize(binding);
@@ -52,9 +54,10 @@ export function createAccountTransport({account, authorize, fetcher=globalThis.f
   if(response.status===403)throw Error('provider_permission_denied');
   if(response.status===429)throw Error('provider_rate_limited');
   if(!response.ok){const e=new Error('provider_request_failed');e.providerStatus=response.status;throw e;}
-  if(detailId!==null){
+  if(detailId!==null||attachment!==null){
+   const max=attachment?.attachmentId?8*1024*1024:2097152;
    const reader=response.body?.getReader();if(!reader)throw Error('invalid_message_response');
-   const chunks=[];let total=0;try{while(true){const {done,value}=await reader.read();if(done)break;total+=value.byteLength;if(total>2097152){await reader.cancel();throw Error('message_too_large')}chunks.push(Buffer.from(value))}}finally{reader.releaseLock()}
+   const chunks=[];let total=0;try{while(true){const {done,value}=await reader.read();if(done)break;total+=value.byteLength;if(total>max){await reader.cancel();throw Error(attachment?'attachment_too_large':'message_too_large')}chunks.push(Buffer.from(value))}}finally{reader.releaseLock()}
    try{return JSON.parse(Buffer.concat(chunks).toString('utf8'))}catch{throw Error('invalid_message_response')}
   }
   return response.json();
@@ -63,6 +66,10 @@ export function createAccountTransport({account, authorize, fetcher=globalThis.f
  getJson.readInboxMessage=async(id,{signal}={})=>{
   if(!['outlook','m365'].includes(binding.provider))throw Error('unsupported_message_provider');
   return request(graphMessageUrl(id),{headers:{Prefer:'IdType="ImmutableId", outlook.body-content-type="html"'},signal},false,id);
+ };
+ getJson.readInboxAttachments=async(messageId,attachmentId=null,{signal}={})=>{
+  if(!['outlook','m365'].includes(binding.provider))throw Error('unsupported_message_provider');
+  return request(graphAttachmentUrl(messageId,attachmentId),{headers:{Prefer:'IdType="ImmutableId"'},signal},false,null,{messageId,attachmentId});
  };
  getJson.verifyInboxNext=async(raw,{signal}={})=>{
   if(!['outlook','m365'].includes(binding.provider))return false;

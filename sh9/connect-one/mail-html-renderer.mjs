@@ -33,7 +33,7 @@ function numberAttr(el,k,min,max){
 export function buildMailDocument(html,{images=true,doc=document}={}){
  if(typeof html!=='string'||html.length>200000)throw Error('invalid_message_response');
  const t=doc.createElement('template');t.innerHTML=html;
- let count=0,imagesShown=0,imagesUnavailable=0;
+ let count=0,imagesShown=0,imagesUnavailable=0;const links=[];const seen=new Set();
  function render(n,depth=0){
   if(++count>15000||depth>80)return '';
   if(n.nodeType===3)return esc(n.nodeValue??'');
@@ -48,8 +48,12 @@ export function buildMailDocument(html,{images=true,doc=document}={}){
    return '<img src="'+esc(src)+'" alt="'+esc(alt)+'" referrerpolicy="no-referrer" loading="eager"'+numberAttr(n,'width',1,2000)+numberAttr(n,'height',1,2000)+'>';
   }
   const children=()=>Array.from(n.childNodes,x=>render(x,depth+1)).join('');
-  // Links retain their text but cannot navigate in this read-only pilot.
-  if(k==='a')return '<span class="mail-link">'+children()+'</span>';
+  // Keep the frame inert; explicit, hostname-labelled links are rendered by the parent.
+  if(k==='a'){
+   let url;try{const u=new URL(n.getAttribute('href'));if(u.protocol==='https:'&&!u.username&&!u.password&&u.href.length<=8192)url=u.href}catch{}
+   if(url&&!seen.has(url)&&links.length<100){seen.add(url);links.push({url,label:(n.textContent.trim()||'Hivatkozás').slice(0,160)})}
+   return '<span class="mail-link">'+children()+'</span>';
+  }
   if(!tags.has(k))return children();
   const style=safeStyle(n.getAttribute('style'));
   let attrs=style?' style="'+esc(style)+'"':'';
@@ -60,7 +64,7 @@ export function buildMailDocument(html,{images=true,doc=document}={}){
  const body=Array.from(t.content.childNodes,n=>render(n)).join('');
  const csp="default-src 'none'; img-src "+(images?"https: data:":"'none'")+"; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'; connect-src 'none'";
  const docHtml='<!doctype html><html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="'+esc(csp)+'"><style>html{background:#fff;color:#222}body{margin:12px;font:15px/1.5 Arial,sans-serif;overflow-wrap:anywhere}img{max-width:100%;height:auto}table{max-width:100%}pre{white-space:pre-wrap;overflow-wrap:anywhere}.mail-link{color:#2358aa;text-decoration:underline}.unavailable{color:#666;font-size:.9em}</style></head><body>'+body+'</body></html>';
- return {html:docHtml,imagesShown,imagesUnavailable};
+ return {html:docHtml,imagesShown,imagesUnavailable,links};
 }
 export function createMailFrame(html,options={}){
  const doc=options.doc??document;
@@ -68,5 +72,5 @@ export function createMailFrame(html,options={}){
  const frame=doc.createElement('iframe');
  frame.className='co-mail-frame';frame.title='Formázott levéltartalom';frame.setAttribute('sandbox','');frame.referrerPolicy='no-referrer';
  frame.setAttribute('credentialless','');frame.srcdoc=result.html;
- return {frame,imagesShown:result.imagesShown,imagesUnavailable:result.imagesUnavailable};
+ return {frame,imagesShown:result.imagesShown,imagesUnavailable:result.imagesUnavailable,links:result.links};
 }

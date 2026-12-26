@@ -65,3 +65,12 @@ test('readMessage binds requested connection, profile and message ID; returns pl
  const r=await api.readMessage(profile,conn,{messageId});assert.equal(r.body,detail.body);assert.equal('token' in r,false);
  for(const bad of [{...data,profile:'z'},{...data,accountKey:'foreign'},{...data,detail:{...detail,id:'other'}}])await assert.rejects(make(async()=>response(bad)).readMessage(profile,conn,{messageId}),/invalid_live_response/);
 });
+
+test('attachment client rejects foreign profile, message and attachment IDs',async()=>{
+ const conn={...connection,provider:'outlook'},key=accountKey(profile,conn.provider,connectionId),messageId='AAMk_fixture=',attachmentId='AAMk_file=';
+ const row={id:attachmentId,name:'test.pdf',size:3,kind:'file',isInline:false,contentBytes:'YWJj'};
+ const data={accountKey:key,profile,kind:'attachment-file',messageId,data:row};
+ const api=make(async(u,o)=>{assert.deepEqual(JSON.parse(o.body),{profile,provider:'outlook',connectionId,kind:'attachment-file',messageId,attachmentId});return response(data)});
+ assert.equal((await api.attachments(profile,conn,{messageId,attachmentId})).contentBytes,'YWJj');
+ for(const bad of [{...data,profile:'z'},{...data,messageId:'other'},{...data,accountKey:'foreign'}])await assert.rejects(make(async()=>response(bad)).attachments(profile,conn,{messageId,attachmentId}),/invalid_live_response/);
+});
