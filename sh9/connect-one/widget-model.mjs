@@ -8,7 +8,8 @@ export function createWidgetConfig(profile,accounts,input){
  if(!['m','z'].includes(profile)||input?.profile!==profile||!validId(input.id)||!WIDGET_TYPES.includes(input.type))throw Error('invalid_widget');
  const owned=accountsForProfile(accounts,profile),allowed=new Set(owned.map(a=>a.key));
  const keys=input.accountKeys===null||input.accountKeys===undefined?null:[...new Set(Array.isArray(input.accountKeys)?input.accountKeys.filter(k=>allowed.has(k)):[])];
- return Object.freeze({id:input.id,profile,type:input.type,accountKeys:keys===null?null:Object.freeze(keys),
+ const accountColors=Object.fromEntries(owned.flatMap(a=>{const v=input.accountColors?.[a.key];return typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v)?[[a.key,v.toUpperCase()]]:[]}));
+ return Object.freeze({id:input.id,profile,type:input.type,accountKeys:keys===null?null:Object.freeze(keys),accountColors:Object.freeze(accountColors),
   opacity:bounded(input.opacity,0,100,75),font:bounded(input.font,85,130,100),
   maxRows:bounded(input.maxRows,2,12,5),days:bounded(input.days,1,31,7),
   showTitles:input.showTitles===true,showFrame:input.showFrame!==false,
@@ -35,7 +36,8 @@ export function widgetPresentation({profile,accounts,records,config,date,authori
  const mail=listRecords(records,owned,profile,'mail',cfg.accountKeys);
  const calendar=listRecords(records,owned,profile,'calendar',cfg.accountKeys);
  const end=new Date(d);end.setUTCDate(end.getUTCDate()+cfg.days);
- const projected=(r,kind)=>({id:r.id,accountKey:r.accountKey,color:byKey.get(r.accountKey).color,
+ const colorFor=key=>cfg.accountColors[key]??byKey.get(key).color;
+ const projected=(r,kind)=>({id:r.id,accountKey:r.accountKey,color:colorFor(r.accountKey),
   label:byKey.get(r.accountKey).label,...(cfg.showTitles?{title:r.title}:{}),
   ...(kind==='mail'?{unread:r.unread,at:r.at}:{start:r.start,end:r.end})});
  const showMail=['mail','combined'].includes(cfg.type),showAgenda=['agenda','combined'].includes(cfg.type);
@@ -47,7 +49,7 @@ export function widgetPresentation({profile,accounts,records,config,date,authori
   for(let i=0;i<42;i++){
    const cell=new Date(first);cell.setUTCDate(1-shift+i);const key=dateKey(cell);
    const events=calendar.filter(r=>localDate(r.start)===key);
-   days.push({date:key,day:cell.getUTCDate(),outside:cell.getUTCMonth()!==first.getUTCMonth(),count:events.length,colors:events.slice(0,5).map(r=>byKey.get(r.accountKey).color)});
+   days.push({date:key,day:cell.getUTCDate(),outside:cell.getUTCMonth()!==first.getUTCMonth(),count:events.length,colors:events.slice(0,5).map(r=>colorFor(r.accountKey))});
   }
  }
  return {id:cfg.id,type:cfg.type,locked:false,unread:showMail?mail.filter(r=>r.unread).length:0,
