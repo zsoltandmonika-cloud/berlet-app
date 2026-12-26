@@ -1,0 +1,31 @@
+name: SHO Connect One native widget pilot
+on:
+  push:
+    branches:
+      - feat/sho-connect-one-native-widget-pilot
+    paths:
+      - 'healthhub/android-bridge/**'
+      - '.github/workflows/sho-connect-one-native-widget-pilot.yml'
+permissions:
+  contents: read
+jobs:
+  native-compile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Verify installed Android SDK
+        run: |
+          test -d "$ANDROID_HOME/platforms/android-36" || sdkmanager 'platforms;android-36'
+          test -d "$ANDROID_HOME/build-tools/35.0.0" || sdkmanager 'build-tools;35.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+      - name: Compile resources and Kotlin; run widget configuration tests
+        working-directory: healthhub/android-bridge
+        run: gradle :app:processDebugResources :app:compileDebugKotlin :app:testDebugUnitTest --tests '*ConnectOnePilotConfigTest' --no-daemon --max-workers=2
+      # No APK signing, assembly, publication, upload or OTA changes.
