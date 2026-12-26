@@ -51,14 +51,15 @@ async function boot(){
    const complete=new Promise((resolve,reject)=>{
     const handler=e=>{const v=consumeOAuthMessage(e,{popup:activePopup,callbackOrigin,state:begin.state});if(v){cleanup();v.error?reject(Error(v.error)):resolve(v)}};
     const timer=setTimeout(()=>{cleanup();reject(Error('access_denied'))},600000);
-    function cleanup(){clearTimeout(timer);window.removeEventListener('message',handler);if(detach===cleanup)detach=null}
-    detach=cleanup;window.addEventListener('message',handler);
+    function cleanup(){clearTimeout(timer);window.removeEventListener('message',handler);detach=null}
+    detach=()=>{cleanup();reject(Error('session_changed'))};window.addEventListener('message',handler);
    });
    popup.location.href=begin.authorizationUrl;
    const result=await complete;
-   await run(signal=>api.complete(p,provider,{...result,signal}));
-   await refresh();
-  }catch(e){if(profile()===p){message(errors[e?.message]??'A fiókcsatlakoztatás nem sikerült.');main.append(button('Vissza a fiókokhoz',refresh))}}
+   if(profile()!==p||popup!==activePopup)return;
+   const connected=await run(signal=>api.complete(p,provider,{...result,signal}));
+   if(connected)await refresh();
+  }catch(e){if(profile()===p&&e?.message!=='session_changed'){message(errors[e?.message]??'A fiókcsatlakoztatás nem sikerült.');main.append(button('Vissza a fiókokhoz',refresh))}}
   finally{detach?.();detach=null;try{popup?.close()}catch{}popup=null}
  }
  async function snapshot(c,kind){
