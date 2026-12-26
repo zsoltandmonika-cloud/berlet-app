@@ -11,7 +11,7 @@ export function createConnectionBroker({authorizeProfile,repository,envelope,tok
    const owner=await authorizeProfile(session,profile);
    if(!validId(owner?.id))throw Error('unauthorized_profile');
    const filter={ownerId:owner.id,profile,provider,connectionId};
-   return repository.withConnectionLock(filter,async locked=>{
+   const result=await repository.withConnectionLock(filter,async locked=>{
     // Recheck the authenticated owner after acquiring the lock.
     const current=await authorizeProfile(session,profile);
     if(current?.id!==owner.id)throw Error('unauthorized_profile');
@@ -25,7 +25,7 @@ export function createConnectionBroker({authorizeProfile,repository,envelope,tok
      catch(err){
       if(err?.message==='reauthentication_required'){
        await locked.markReauthenticationRequired();
-       throw Error('reauthentication_required');
+       return {denied:'reauthentication_required'};
       }
       throw err;
      }
@@ -33,10 +33,14 @@ export function createConnectionBroker({authorizeProfile,repository,envelope,tok
      // A failed save must never expose an uncommitted rotated token.
      await locked.saveEnvelope(envelope.seal(context,grant));
     }
-    const finalOwner=await authorizeProfile(session,profile);
-    if(finalOwner?.id!==owner.id)throw Error('unauthorized_profile');
+    // Preserve a successfully rotated token even if final authorization fails.
+    let finalOwner;try{finalOwner=await authorizeProfile(session,profile)}catch{return {denied:'unauthorized_profile'}}
+    if(finalOwner?.id!==owner.id)return {denied:'unauthorized_profile'};
     return {accountKey:accountKey(profile,provider,connectionId),accessToken:grant.accessToken,expiresAt:grant.expiresAt};
    });
+   // Denial is raised only after the durable transaction commits.
+   if(result.denied)throw Error(result.denied);
+   return result;
   }
  });
 }
