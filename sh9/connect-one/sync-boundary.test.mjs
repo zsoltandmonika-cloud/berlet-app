@@ -72,3 +72,25 @@ test('unverified provider pagination retains authorized first page and never fet
  const adapter=createReadAdapter({provider:'outlook',getJson,onMailPagingRejected:shape=>diag.push(shape)});const r=await collectSnapshot({account,kind:'mail',adapter});
  assert.equal(r.rows.length,1);assert.equal(r.complete,false);assert.equal(r.paginationComplete,false);assert.equal(r.warnings[0].code,'mail_pagination_unverified');assert.equal(seen.length,1);assert.equal(diag.length,1);assert.ok(diag[0].includes('principal=users'));assert.ok(!diag[0].includes('PRIVATE_'));
 });
+
+test('Graph canonical paging is permitted only after matching the same token user and Inbox IDs',async()=>{
+ const account=createAccount({profile:'m',provider:'outlook',id:'fixture',label:'Fixture'});
+ const next="https://graph.microsoft.com/v1.0/users('UserABC')/mailFolders('InboxID%3D')/messages?$skip=50";
+ const seen=[];let grants=0;const getJson=createAccountTransport({account,authorize:async()=>{grants++;return grant(account)},now:()=>0,fetcher:async(u)=>{seen.push(u);let data;if(u.endsWith('/me?$select=id'))data={id:'UserABC'};else if(u.endsWith('/me/mailFolders/inbox?$select=id'))data={id:'InboxID='};else data={value:[{id:'m'+seen.length,subject:'Synthetic',receivedDateTime:'2026-12-26T09:00:00Z',isRead:false}],...(seen.length===1?{'@odata.nextLink':next}:{})};return {ok:true,status:200,json:async()=>data}}});
+ await assert.rejects(getJson(next),/unsafe_provider_url/);
+ await assert.rejects(getJson('https://graph.microsoft.com/v1.0/me?$select=id'),/unsafe_provider_url/);
+ const adapter=createReadAdapter({provider:'outlook',getJson,verifyMailNext:getJson.verifyInboxNext});const r=await collectSnapshot({account,kind:'mail',adapter});
+ assert.equal(r.rows.length,2);assert.equal(r.complete,true);assert.equal(seen.length,4);assert.equal(grants,4);
+ for(const bad of [
+ 'https://graph.microsoft.com/v1.0/users/OtherUser/mailFolders/InboxID%3D/messages?$skip=50',
+ 'https://graph.microsoft.com/v1.0/users/UserABC/mailFolders/OtherFolder/messages?$skip=50',
+ 'https://graph.microsoft.com/v1.0/users/userabc/mailFolders/InboxID%3D/messages?$skip=50',
+ 'https://graph.microsoft.com/v1.0/me/mailFolders/InboxID%253D/messages?$skip=50',
+ 'https://graph.microsoft.com/v1.0/me/mailFolders/InboxID%2Fmessages/messages?$skip=50',
+ 'https://graph.microsoft.com/v1.0/me/mailFolders/../messages?$skip=50',
+ 'https://graph.microsoft.com.evil.example/v1.0/users/UserABC/mailFolders/InboxID%3D/messages?$skip=50'
+ ]){assert.equal(await getJson.verifyInboxNext(bad),false);await assert.rejects(getJson(bad),/unsafe_provider_url/)}
+ assert.equal(seen.length,4);
+ const other=createAccountTransport({account,authorize:async()=>grant(account),now:()=>0,fetcher:async()=>{throw Error('must_not_fetch')}});
+ await assert.rejects(other(next),/unsafe_provider_url/);
+});

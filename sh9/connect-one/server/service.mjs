@@ -39,7 +39,7 @@ export function createConnectOneService({pool,registrations,keys,activeKeyId,aut
    }
    const account={profile,provider,id:connectionId,key:accountKey(profile,provider,connectionId)};
    const getJson=createAccountTransport({account,authorize:async()=>{await ensureSameOwner();const grant=await broker.grant({session,profile,provider,connectionId});await ensureSameOwner();return grant},fetcher,now});
-   const adapter=createReadAdapter({provider,getJson,onMailPagingRejected:shape=>console.warn('CONNECT_ONE_MAIL_PAGING_DIAG '+shape)});
+   const adapter=createReadAdapter({provider,getJson,onMailPagingRejected:shape=>console.warn('CONNECT_ONE_MAIL_PAGING_DIAG '+shape),verifyMailNext:getJson.verifyInboxNext});
    const result=await collectSnapshot({account,adapter,kind,window,maxPages,signal});
    await ensureSameOwner();
    return result;
