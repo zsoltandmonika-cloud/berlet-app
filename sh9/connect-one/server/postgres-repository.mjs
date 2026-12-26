@@ -32,6 +32,10 @@ export function createPostgresRepository({pool,envelope}){
   }
  });
  const repository=Object.freeze({
+  async listConnections({ownerId,profile}){
+   const r=await pool.query('SELECT connection_id AS "connectionId",provider,profile,status FROM '+C+' WHERE owner_id=$1 AND profile=$2 ORDER BY connection_id',[ownerId,profile]);
+   return r.rows;
+  },
   async withConnectionLock(filter,fn){
    const args=filterArgs(filter),client=await pool.connect();
    let done=false,commitStarted=false,active=false,destroy=false;
