@@ -20,8 +20,9 @@ import java.util.Locale
 // Configuration keys are appWidgetId-scoped; profile selection is a visual theme,
 // not authentication. Live account authorization is a separate release gate.
 private val modes = listOf("Mail", "Calendar", "Agenda", "Combined")
-private val colors = listOf("#C49A89", "#83B9E8", "#90C6A4", "#BDA5DF", "#E8C77F")
+private val defaultColors = listOf("#C49A89", "#83B9E8", "#90C6A4", "#BDA5DF", "#E8C77F")
 private val accounts = listOf("Gmail 1", "Outlook", "Microsoft 365", "Gmail 2", "Gmail 3")
+private fun validColor(value: String) = Regex("^#[0-9A-Fa-f]{6}$").matches(value)
 private fun hu() = Locale.getDefault().language == "hu"
 private fun tr(h: String, e: String) = if (hu()) h else e
 private fun prefs(c: Context) = c.getSharedPreferences("connect_one_widget_pilot_v1", Context.MODE_PRIVATE)
@@ -30,19 +31,31 @@ internal data class ConnectOnePilotConfig(
     val type: Int = 0, val rose: Boolean = false, val opacity: Int = 75,
     val font: Int = 100, val rows: Int = 5, val days: Int = 7,
     val mask: Int = 31, val titles: Boolean = false, val monday: Boolean = true,
-    val unreadOnly: Boolean = false
+    val unreadOnly: Boolean = false, val frame: Boolean = true,
+    val accountColors: List<String> = defaultColors
 ) {
     fun clean() = copy(type = type.coerceIn(0, 3), opacity = opacity.coerceIn(0, 100),
-        font = font.coerceIn(85, 130), rows = rows.coerceIn(2, 12), days = days.coerceIn(1, 31), mask = mask and 31)
+        font = font.coerceIn(85, 130), rows = rows.coerceIn(2, 12), days = days.coerceIn(1, 31), mask = mask and 31,
+        accountColors = defaultColors.mapIndexed { i, fallback -> accountColors.getOrNull(i)?.takeIf { validColor(it) }?.uppercase(Locale.ROOT) ?: fallback })
     fun selected(i: Int) = mask and (1 shl i) != 0
-    fun encode() = listOf(type, if (rose) 1 else 0, opacity, font, rows, days, mask,
-        if (titles) 1 else 0, if (monday) 1 else 0, if (unreadOnly) 1 else 0).joinToString(",")
+    fun encode(): String {
+        val c = clean()
+        return (listOf(c.type, if (c.rose) 1 else 0, c.opacity, c.font, c.rows, c.days, c.mask,
+            if (c.titles) 1 else 0, if (c.monday) 1 else 0, if (c.unreadOnly) 1 else 0, if (c.frame) 1 else 0)
+            .map { it.toString() } + c.accountColors).joinToString(",")
+    }
     companion object {
         fun decode(raw: String?): ConnectOnePilotConfig? {
-            val a = raw?.split(",")?.mapNotNull { it.toIntOrNull() } ?: return null
-            if (a.size != 10) return null
+            if (raw == null || raw.length > 512) return null
+            val parts = raw.split(",")
+            if (parts.size != 10 && parts.size != 16) return null
+            val count = if (parts.size == 10) 10 else 11
+            val a = parts.take(count).map { it.toIntOrNull() ?: return null }
+            if (listOf(1, 7, 8, 9).any { a[it] !in 0..1 }) return null
+            if (count == 11 && (a[10] !in 0..1 || parts.drop(11).any { !validColor(it) })) return null
             return ConnectOnePilotConfig(a[0], a[1] == 1, a[2], a[3], a[4], a[5], a[6],
-                a[7] == 1, a[8] == 1, a[9] == 1).clean()
+                a[7] == 1, a[8] == 1, a[9] == 1, count == 10 || a[10] == 1,
+                if (count == 10) defaultColors else parts.drop(11)).clean()
         }
     }
 }
@@ -79,7 +92,12 @@ class ConnectOneWidgetProvider : AppWidgetProvider() {
             }
             val rgb = if (cfg.rose) 0x20171B else 0x11161E
             v.setInt(R.id.co_widget_root, "setBackgroundColor", ((cfg.opacity * 255 / 100) shl 24) or rgb)
-            v.setTextColor(R.id.co_widget_heading, Color.parseColor(if (cfg.rose) "#E0B2A1" else "#C4CDD8"))
+            val accent = Color.parseColor(if (cfg.rose) "#E0B2A1" else "#C4CDD8")
+            v.setTextColor(R.id.co_widget_heading, accent)
+            listOf(R.id.co_frame_top, R.id.co_frame_bottom, R.id.co_frame_left, R.id.co_frame_right).forEach { edge ->
+                v.setInt(edge, "setBackgroundColor", accent)
+                v.setViewVisibility(edge, if (cfg.frame) View.VISIBLE else View.GONE)
+            }
             v.setTextViewTextSize(R.id.co_widget_heading, TypedValue.COMPLEX_UNIT_SP, 15f * cfg.font / 100)
             v.setTextViewText(R.id.co_widget_heading, "Connect One · " + modes[cfg.type])
             v.setTextViewText(R.id.co_widget_subtitle, tr("MINTAADATOK · nincs fiók", "SAMPLE DATA · no account"))
@@ -105,7 +123,7 @@ class ConnectOneWidgetProvider : AppWidgetProvider() {
                         val account = listOf(26,27,29,31).indexOf(date.dayOfMonth)
                         val marked = date.monthValue == 12 && account >= 0 && cfg.selected(account)
                         cell.setTextViewText(R.id.co_cell_text, date.dayOfMonth.toString() + if (marked) "•" else "")
-                        cell.setTextColor(R.id.co_cell_text, if (marked) Color.parseColor(colors[account]) else if (date.monthValue == 12) Color.WHITE else 0xFF999999.toInt())
+                        cell.setTextColor(R.id.co_cell_text, if (marked) Color.parseColor(cfg.accountColors[account]) else if (date.monthValue == 12) Color.WHITE else 0xFF999999.toInt())
                         cell.setTextViewTextSize(R.id.co_cell_text, TypedValue.COMPLEX_UNIT_SP, 12f * cfg.font / 100)
                         collection.addItem((i + 7).toLong(), cell)
                     }
@@ -126,7 +144,7 @@ class ConnectOneWidgetProvider : AppWidgetProvider() {
                     }
                     rows.take(cfg.rows).forEachIndexed { index, row ->
                         val item = RemoteViews(c.packageName, R.layout.connect_one_widget_row)
-                        item.setInt(R.id.co_row_color, "setBackgroundColor", Color.parseColor(colors[row.first]))
+                        item.setInt(R.id.co_row_color, "setBackgroundColor", Color.parseColor(cfg.accountColors[row.first]))
                         item.setTextViewText(R.id.co_row_title, row.second)
                         item.setTextViewText(R.id.co_row_caption, row.third)
                         item.setTextViewTextSize(R.id.co_row_title, TypedValue.COMPLEX_UNIT_SP, 13f * cfg.font / 100)
@@ -186,18 +204,37 @@ class ConnectOneWidgetSettingsActivity : Activity() {
         val font = slider(tr("Betűméret %", "Font size %"),85,130,original.font)
         val rows = slider(tr("Sorok", "Rows"),2,12,original.rows)
         val days = slider(tr("Agenda napjai", "Agenda days"),1,31,original.days)
+        val frame = check(tr("Widget kerete", "Widget frame"), original.frame)
         val titles = check(tr("Minta tárgyak és eseménynevek", "Sample subjects and event names"),original.titles)
         val monday = check(tr("Hétfői hétkezdet", "Monday week start"),original.monday)
         val unread = check(tr("Csak olvasatlan mintalevelek", "Unread sample mail only"),original.unreadOnly)
         label(tr("Mintafiókok", "Sample accounts"))
         val selected = accounts.mapIndexed { i, account -> check(account,original.selected(i)) }
+        label(tr("Egyéni fiókszínek (#RRGGBB)", "Custom account colors (#RRGGBB)"))
+        val colorFields = accounts.mapIndexed { i, account ->
+            label(account)
+            EditText(this).apply {
+                setSingleLine(true); setText(original.accountColors[i])
+                inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+                filters = arrayOf(android.text.InputFilter.LengthFilter(7))
+                panel.addView(this)
+            }
+        }
         panel.addView(Button(this).apply {
             text = tr("Mentés", "Save")
             setOnClickListener {
                 var mask = 0
                 selected.forEachIndexed { i, box -> if (box.isChecked) mask = mask or (1 shl i) }
+                val chosenColors = colorFields.map { it.text.toString().trim() }
+                val invalid = chosenColors.indexOfFirst { !validColor(it) }
+                if (invalid >= 0) {
+                    colorFields[invalid].error = tr("Érvénytelen szín (#RRGGBB)", "Invalid color (#RRGGBB)")
+                    colorFields[invalid].requestFocus()
+                    return@setOnClickListener
+                }
                 val cfg = ConnectOnePilotConfig(type.selectedItemPosition,rose.isChecked,opacity.progress,
-                    font.progress+85,rows.progress+2,days.progress+1,mask,titles.isChecked,monday.isChecked,unread.isChecked).clean()
+                    font.progress+85,rows.progress+2,days.progress+1,mask,titles.isChecked,monday.isChecked,
+                    unread.isChecked,frame.isChecked,chosenColors).clean()
                 if (!prefs(this@ConnectOneWidgetSettingsActivity).edit().putString("widget:$id",cfg.encode()).commit()) return@setOnClickListener
                 ConnectOneWidgetProvider.render(this@ConnectOneWidgetSettingsActivity,manager,id)
                 setResult(RESULT_OK,Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id));finish()
