@@ -296,3 +296,13 @@ test('Gmail label requests are account-bound and reject arbitrary filters or oth
  const list=await handle(req('snapshot',{...base,kind:'gmail-labels'}));assert.equal(list.status,200);assert.equal(JSON.stringify(await list.json()).includes('leak'),false);
  const count=await handle(req('snapshot',{...base,kind:'gmail-label-count',gmailLabel:'INBOX'}));assert.equal(count.status,200);assert.equal((await count.json()).data,7);
 });
+
+
+test('Account settings endpoint permits only exact preferences on authorized connection',async()=>{
+ const calls=[];const service={begin:async()=>{},complete:async()=>{},connections:async()=>[],snapshot:async a=>{calls.push(a);return {accountKey:'fixture',profile:a.profile,kind:a.kind,data:a.preferences}}};
+ const handle=createConnectOneHttp({service,allowedOrigin:origin,rateLimit:async()=>true}),base={profile:'z',provider:'gmail',connectionId,kind:'account-preferences'};
+ const preferences={name:'Test',color:'#aabbcc',signature:'Signature'};
+ for(const patch of [{preferences:{...preferences,color:'url(x)'}},{preferences:{...preferences,provider:'outlook'}},{preferences:{...preferences,signature:'x'.repeat(2001)}},{preferences,ownerId:'foreign'}])assert.equal((await handle(req('snapshot',{...base,...patch}))).status,400);
+ assert.equal(calls.length,0);
+ const good=await handle(req('snapshot',{...base,preferences}));assert.equal(good.status,200);assert.deepEqual((await good.json()).data,preferences);
+});
