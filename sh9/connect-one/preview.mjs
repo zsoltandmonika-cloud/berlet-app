@@ -1,6 +1,8 @@
 // Isolated preview: only synthetic data and local display preferences.
 import {createAccount,normalizeRecord,listRecords,COLORS} from './account-model.mjs';
 import {createWidgetConfig,normalizeWidgetConfigs,widgetPresentation,WIDGET_TYPES} from './widget-model.mjs';
+import {exportWidgetSample,importWidgetSample} from './widget-transfer.mjs';
+import {notificationPreference} from './notification-policy.mjs';
 const $=id=>document.getElementById(id);
 const root=document.documentElement;
 const p=new URLSearchParams(location.search);
@@ -19,7 +21,7 @@ const prefKey=()=> 'sho-connect-one-preview-v1:'+owner;
 function preferences(){
  let raw={};try{raw=JSON.parse(read(prefKey(),'{}'))??{}}catch{}
  const colors=labels.map((_,i)=>typeof raw.colors?.[i]==='string'&&/^#[a-f0-9]{6}$/i.test(raw.colors[i])?raw.colors[i]:COLORS[i]);
- return {colors,notifications:labels.map((_,i)=>raw.notifications?.[i]!==false),visible:labels.map((_,i)=>raw.visible?.[i]!==false),density:['compact','normal','relaxed'].includes(raw.density)?raw.density:'normal',opacity:Number.isFinite(raw.opacity)?Math.max(20,Math.min(100,raw.opacity)):78,font:Number.isFinite(raw.font)?Math.max(90,Math.min(120,raw.font)):100};
+ return {colors,notifications:labels.map((_,i)=>raw.notifications?.[i]!==false),notificationDetails:labels.map((_,i)=>notificationPreference(raw.notificationDetails?.[i]??{})),visible:labels.map((_,i)=>raw.visible?.[i]!==false),density:['compact','normal','relaxed'].includes(raw.density)?raw.density:'normal',opacity:Number.isFinite(raw.opacity)?Math.max(20,Math.min(100,raw.opacity)):78,font:Number.isFinite(raw.font)?Math.max(90,Math.min(120,raw.font)):100};
 }
 let prefs=preferences();
 function applyPrefs(){
@@ -138,7 +140,14 @@ function widgetStudio(main,aa){
   if(cfg.type==='month'){const n=el('select','co-select');n.id=cfg.id+'-firstDay';for(const [v,hu,en] of [['mon','Hétfő','Monday'],['sun','Vasárnap','Sunday']]){const opt=el('option','',t(hu,en));opt.value=v;n.append(opt)}n.value=cfg.firstDay;n.onchange=()=>change({firstDay:n.value});field(t('Hét kezdete','First weekday'),n)}
   const accountBox=el('div','co-widget-accounts');accountBox.append(el('h3','',t('Fiókok','Accounts')));
   for(const a of aa){const label=el('label','co-widget-account'),n=el('input');n.type='checkbox';n.checked=cfg.accountKeys===null||cfg.accountKeys.includes(a.key);n.onchange=()=>{const set=new Set(cfg.accountKeys??aa.map(x=>x.key));if(n.checked)set.add(a.key);else set.delete(a.key);change({accountKeys:[...set]})};label.append(n,accountColor(el('span','co-dot'),a),el('span','',a.label));accountBox.append(label)}box.append(accountBox);
-  paint();section.append(box);
+  const transfer=el('details','co-panel');transfer.append(el('summary','',t('Android beállításátvitel','Android settings transfer')));
+  transfer.append(el('p','co-caption',t('Csak mintabeállítások, nincs személyes adat. Másold át az Android widget beállításaiba, vagy illeszd be az onnan kapott kódot.','Sample settings only, no personal data. Copy into Android widget settings, or paste a code from Android.')));
+  const code=el('textarea','co-transfer');code.rows=3;code.maxLength=512;code.setAttribute('aria-label',t('Widget beállításkód','Widget settings code'));
+  const status=el('p','co-caption');status.setAttribute('role','status');
+  transfer.append(code,button(t('Exportálás','Export'),()=>{try{code.value=exportWidgetSample(owner,aa,cfg);code.focus();code.select();status.textContent=t('A kód kijelölve, másolható.','Code selected, ready to copy.')}catch{status.textContent=t('Exportálási hiba','Export failed')}}),button(t('Importálás','Import'),()=>{try{const next=importWidgetSample(owner,aa,cfg.id,code.value.trim());widgets=widgets.map(x=>x.id===cfg.id?next:x);saveWidgets();render()}catch{status.textContent=t('Érvénytelen kód vagy eltérő profil.','Invalid code or different profile.')}}),status);box.append(transfer);
+  const colorBox=el('div','co-widget-accounts');colorBox.append(el('h3','',t('Widget egyéni színei','Widget custom colors')));
+  for(const a of aa){const l=el('label','co-widget-account'),n=el('input');n.type='color';n.value=cfg.accountColors[a.key]??a.color;n.setAttribute('aria-label',a.label+' '+t('színe','color'));n.oninput=()=>change({accountColors:{...cfg.accountColors,[a.key]:n.value}});l.append(el('span','',a.label),n);colorBox.append(l)}
+  box.append(colorBox);paint();section.append(box);
  }
  main.append(section);
 }
@@ -159,7 +168,21 @@ function settings(main,aa){
    if(key==='colors'){n.type='color';n.value=prefs.colors[i]}else{n.type='checkbox';n.checked=prefs[key][i]}
    n.oninput=()=>{prefs[key][i]=key==='colors'?n.value:n.checked;save()};row.append(l,n);box.append(row)
   }
-  main.append(box)
+  const detail=prefs.notificationDetails[i];
+  const update=patch=>{prefs.notificationDetails[i]=notificationPreference({...prefs.notificationDetails[i],...patch});save()};
+  const extra=el('details','co-panel');extra.append(el('summary','',t('Egyéni értesítések','Individual notifications')));
+  extra.append(el('p','co-caption',t('Előnézeti beállítások, még nincs értesítésküldés.','Preview preferences; no notification delivery yet.')));
+  function prefField(label,n){const row=el('div','co-setting'),l=el('label','',label);l.htmlFor=n.id;row.append(l,n);extra.append(row)}
+  const sound=el('select','co-select');sound.id='sound-'+i;
+  for(const [v,hu,en] of [['system','Rendszerhang','System sound'],['silent','Néma','Silent']]){const opt=el('option','',t(hu,en));opt.value=v;sound.append(opt)}
+  sound.value=detail.sound;sound.onchange=()=>update({sound:sound.value});prefField(t('Értesítési hang','Sound'),sound);
+  for(const [k,hu,en] of [['vibration','Rezgés','Vibration'],['quiet','Csendes időszak','Quiet hours'],['showContent','Tartalom megjelenítése','Show content']]){
+   const n=el('input');n.id=k+'-'+i;n.type='checkbox';n.checked=detail[k];n.onchange=()=>update({[k]:n.checked});prefField(t(hu,en),n)
+  }
+  for(const [k,hu,en] of [['start','Csendes idő kezdete','Quiet start'],['end','Csendes idő vége','Quiet end']]){
+   const n=el('input');n.id=k+'-'+i;n.type='time';n.value=detail[k];n.onchange=()=>update({[k]:n.value});prefField(t(hu,en),n)
+  }
+  box.append(extra);main.append(box)
  });
  widgetStudio(main,aa);
 }
