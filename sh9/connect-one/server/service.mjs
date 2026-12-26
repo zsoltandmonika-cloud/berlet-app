@@ -2,6 +2,7 @@
 // configured secrets, verified SHO owner/profile authorization and OIDC verifier.
 // No HTTP endpoint or public token-returning API is created here.
 import {createOAuthCore} from './oauth-core.mjs';
+import {createOidcVerifier} from './oidc-verifier.mjs';
 import {createTokenEnvelope} from './token-envelope.mjs';
 import {createProviderTokenClient} from './provider-token-client.mjs';
 import {createConnectionBroker} from './connection-broker.mjs';
@@ -10,11 +11,11 @@ import {createAccountTransport} from '../account-transport.mjs';
 import {createReadAdapter} from '../provider-read.mjs';
 import {collectSnapshot} from '../snapshot-sync.mjs';
 import {accountKey} from '../account-model.mjs';
-export function createConnectOneService({pool,registrations,keys,activeKeyId,authorizeProfile,verifyIdentity,fetcher=globalThis.fetch,now=Date.now}){
+export function createConnectOneService({pool,registrations,keys,activeKeyId,authorizeProfile,verifyIdentity,allowedM365Tenants=[],fetcher=globalThis.fetch,now=Date.now}){
  const envelope=createTokenEnvelope({keys,activeKeyId});
  const stores=createPostgresRepository({pool,envelope});
  const tokenClient=createProviderTokenClient({registrations,fetcher,now});
- const oauth=createOAuthCore({registrations,transactions:stores.transactions,authorizeProfile,verifyIdentity,exchange:tokenClient.exchange,vault:stores.vault,now});
+ const oauth=createOAuthCore({registrations,transactions:stores.transactions,authorizeProfile,verifyIdentity:verifyIdentity??createOidcVerifier({fetcher,now,allowedM365Tenants}),exchange:tokenClient.exchange,vault:stores.vault,now});
  const broker=createConnectionBroker({authorizeProfile,repository:stores.repository,envelope,tokenClient,now});
  return Object.freeze({
   begin:oauth.begin,
