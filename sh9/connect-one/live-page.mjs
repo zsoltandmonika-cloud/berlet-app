@@ -66,16 +66,16 @@ async function boot(){
   }catch(e){if(profile()===p&&e?.message!=='session_changed'){message(errors[e?.message]??'A fiókcsatlakoztatás nem sikerült.');main.append(button('Vissza a fiókokhoz',refresh))}}
   finally{detach?.();detach=null;try{popup?.close()}catch{}popup=null}
  }
- const canWrite=c=>LIVE_CONFIG.mailWriteEnabled===true&&['outlook','m365'].includes(c.provider)&&c.status==='active';
+ const canWrite=c=>LIVE_CONFIG.mailWriteEnabled===true&&['gmail','outlook','m365'].includes(c.provider)&&c.status==='active';
  async function compose(c,action='send',original=null){
   if(!canWrite(c)||profile()!==p){stop();return}
   message('Küldő fiók ellenőrzése…');
   const identity=await run(signal=>api.mailIdentity(p,c,{signal}));if(!identity)return;
-  if(!identity.capabilities.send){message('A küldéshez új Microsoft-engedélyezés szükséges.');main.append(button('Fiókokhoz',refresh));return}
+  if(!identity.capabilities.send){message('A küldéshez új szolgáltatói engedélyezés szükséges.');main.append(button('Fiókokhoz',refresh));return}
   let targets=null;
   if(action==='reply'){targets=await run(signal=>api.replyTargets(p,c,{messageId:original.id,folder:original.folder,signal}));if(!targets)return}
   const generation=epoch,back=()=>original?openMessage(c,original,original.folder):snapshot(c,'mail');
-  const composer=createMailComposer({action,accountLabel:identity.address,original:original?{...original,replyTargets:targets}:null,onCancel:back,onSubmit:async mailAction=>{
+  const composer=createMailComposer({action,provider:c.provider,accountLabel:identity.address,original:original?{...original,replyTargets:targets}:null,onCancel:back,onSubmit:async mailAction=>{
    if(generation!==epoch||profile()!==p)throw Error('session_changed');
    return api.mailAction(p,c,{mailAction:{...mailAction,expectedSender:identity.address,...(targets?{expectedReplyTo:targets}:{})},signal:controller.signal});
   }});
@@ -87,7 +87,7 @@ async function boot(){
   const panel=node('article','','co-panel');panel.append(node('h2',d.title||'(Nincs tárgy)'),node('p','Feladó: '+(person(d.from)||'–')),node('p','Címzett: '+(d.to.map(person).join('; ')||'–')));
   if(d.cc.length)panel.append(node('p','Másolat: '+d.cc.map(person).join('; ')));
   panel.append(node('p',new Date(d.at).toLocaleString('hu-HU',{timeZone:'Europe/Budapest'})+' · '+(d.unread?'Olvasatlan':'Olvasott'),'co-caption'));
-  if(canWrite(c)){
+  if(canWrite(c)&&c.provider!=='gmail'){
    if(folder!=='drafts'){
     const original={...d,folder:folder??'inbox'};
     panel.append(button('Válasz',()=>compose(c,'reply',original)),button('Továbbítás',()=>compose(c,'forward',original)));

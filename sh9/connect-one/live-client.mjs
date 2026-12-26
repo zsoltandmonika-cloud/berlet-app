@@ -34,7 +34,7 @@ export function createConnectOneClient({apiOrigin,callbackUrl,getSession,fetcher
   async mailIdentity(profile,connection,{signal}={}){
    if(mailWriteEnabled!==true)throw Error('mail_write_disabled');
    const c=validateConnection(connection,profile);if(c.status!=='active')throw Error('reauthentication_required');
-   if(!['outlook','m365'].includes(c.provider))throw Error('invalid_provider');
+   if(!providers.has(c.provider))throw Error('invalid_provider');
    const data=await request(profile,'snapshot',{provider:c.provider,connectionId:c.connectionId,kind:'mail-identity'},signal);
    if(data?.accountKey!==accountKey(profile,c.provider,c.connectionId)||data.profile!==profile||data.kind!=='mail-identity'||typeof data.address!=='string'||data.address.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.address)||typeof data.capabilities?.send!=='boolean'||typeof data.capabilities?.markRead!=='boolean')throw Error('mail_identity_unavailable');
    return {address:data.address,capabilities:{send:data.capabilities.send,markRead:data.capabilities.markRead}};
@@ -50,7 +50,7 @@ export function createConnectOneClient({apiOrigin,callbackUrl,getSession,fetcher
   async mailAction(profile,connection,{mailAction,signal}){
    if(mailWriteEnabled!==true)throw Error('mail_write_disabled');
    const c=validateConnection(connection,profile);if(c.status!=='active')throw Error('reauthentication_required');
-   if(!['outlook','m365'].includes(c.provider)||!['send','reply','forward','mark-read'].includes(mailAction?.action)||mailAction.confirmed!==true)throw Error('invalid_mail_action');
+   if(!(c.provider==='gmail'?['send']:['send','reply','forward','mark-read']).includes(mailAction?.action)||mailAction.confirmed!==true)throw Error('invalid_mail_action');
    const payload={provider:c.provider,connectionId:c.connectionId,kind:'mail-action',mailAction};
    if(new TextEncoder().encode(JSON.stringify({profile,...payload})).length>24576)throw Error('request_too_large');
    const key=accountKey(profile,c.provider,c.connectionId);

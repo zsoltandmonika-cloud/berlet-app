@@ -14,7 +14,7 @@ export function composePayload({action,to='',cc='',subject='',body='',messageId,
  if(typeof messageId!=='string'||!messageId||typeof folder!=='string'||!folder)throw Error('invalid_mail_action');
  return {action,confirmed:true,messageId,folder,body,...(action==='forward'?{to:addresses(to,true)}:{})};
 }
-export function createMailComposer({action,accountLabel,original=null,onSubmit,onCancel,doc=document}){
+export function createMailComposer({action,provider='outlook',accountLabel,original=null,onSubmit,onCancel,doc=document}){
  if(!['send','reply','forward'].includes(action)||typeof onSubmit!=='function'||typeof onCancel!=='function')throw Error('invalid_mail_action');
  const node=(tag,txt='',cls='')=>{const el=doc.createElement(tag);el.textContent=txt;if(cls)el.className=cls;return el};
  const root=node('section','','co-panel co-compose'),form=node('form','','co-compose-fields');
@@ -54,7 +54,7 @@ export function createMailComposer({action,accountLabel,original=null,onSubmit,o
   try{
    const r=await onSubmit(payload);
    if(r?.accepted!==true||r.action!==action)throw Error('mail_action_outcome_unknown');
-   closed=true;status.textContent='Az Outlook elfogadta a küldési kérést. Ez nem kézbesítési igazolás.';
+   closed=true;status.textContent=(provider==='gmail'?'A Gmail':'Az Outlook')+' elfogadta a küldési kérést. Ez nem kézbesítési igazolás.';
    Object.values(inputs).forEach(i=>i.value='');check.checked=false;
   }catch(e){
    const code=e?.message;

@@ -62,3 +62,14 @@ test('missing permission, refresh token or verified identity prevents storage',a
 test('unauthorized profile cannot start an OAuth transaction',async()=>{
  const f=setup();await assert.rejects(f.core.begin({...input,profile:'m'}),/unauthorized_profile/);assert.equal(f.rows.size,0);
 });
+
+test('Gmail send consent is opt-in and incomplete write consent never replaces prior grant',async()=>{
+ const registration={gmail:{clientId:'fixture-gmail',redirectUri:'https://example.invalid/callback',mailWrite:true}};
+ const send='https://www.googleapis.com/auth/gmail.send';
+ const f=setup({registrations:registration}),u=await start(f);
+ assert.ok(u.searchParams.get('scope').split(' ').includes(send));
+ await assert.rejects(f.core.complete({...input,state:u.searchParams.get('state'),code:'fixture-code'}),/insufficient_granted_scopes/);assert.equal(f.saved,null);
+ const g=setup({registrations:registration,exchange:async()=>({...grant,scope:scopes+' '+send,idToken:'synthetic-id'})}),v=await start(g);
+ await g.core.complete({...input,state:v.searchParams.get('state'),code:'fixture-code'});assert.ok(g.saved.scopes.includes(send));
+ const plain=setup(),w=await start(plain);assert.equal(w.searchParams.get('scope').split(' ').includes(send),false);
+});
