@@ -97,16 +97,17 @@ test('Graph canonical paging is permitted only after matching the same token use
 
 import {normalizeGraphMessage,graphMessageUrl} from './mail-detail.mjs';
 
-test('message read uses only fixed Inbox endpoint and immutable text preference; no cross-account or raw URL access',async()=>{
+test('message read uses only fixed Inbox endpoint and immutable HTML preference; no cross-account or raw URL access',async()=>{
  const account=createAccount({profile:'m',provider:'outlook',id:'fixture',label:'Fixture'}),id='AAMk_test=';
  const body={id,subject:'Synthetic',from:{emailAddress:{name:'Example',address:'example@example.invalid'}},toRecipients:[],ccRecipients:[],receivedDateTime:'2026-12-26T09:00:00Z',isRead:false,hasAttachments:true,body:{contentType:'text',content:'<img src="https://evil.invalid">'},refreshToken:'not-exposed'};
  let calls=0;
- const read=createAccountTransport({account,authorize:async()=>grant(account),now:()=>0,fetcher:async(u,o)=>{calls++;assert.equal(u,graphMessageUrl(id));assert.equal(o.method,'GET');assert.match(o.headers.Prefer,/body-content-type="text"/);return new Response(JSON.stringify(body))}});
+ const read=createAccountTransport({account,authorize:async()=>grant(account),now:()=>0,fetcher:async(u,o)=>{calls++;assert.equal(u,graphMessageUrl(id));assert.equal(o.method,'GET');assert.match(o.headers.Prefer,/body-content-type="html"/);return new Response(JSON.stringify(body))}});
  await assert.rejects(read(graphMessageUrl(id)),/unsafe_provider_url/);
  for(const bad of ['../test','test/attachments','%2F','https://evil.invalid'])await assert.rejects(read.readInboxMessage(bad),/invalid_message_id/);
  const d=normalizeGraphMessage(await read.readInboxMessage(id),id);assert.equal(d.body,body.body.content);assert.equal(d.hasAttachments,true);assert.equal(d.from.name,'Example');assert.equal(d.unread,true);assert.equal('refreshToken' in d,false);assert.equal(calls,1);
  assert.throws(()=>normalizeGraphMessage({...body,id:'other'},id),/invalid_message_response/);
- assert.throws(()=>normalizeGraphMessage({...body,body:{contentType:'html',content:'<script>bad</script>'}},id),/message_text_unavailable/);
+ const html=normalizeGraphMessage({...body,body:{contentType:'html',content:'<script>bad</script>'}},id);assert.equal(html.bodyFormat,'html');assert.equal(html.body,'<script>bad</script>');
+ assert.throws(()=>normalizeGraphMessage({...body,body:{contentType:'unknown',content:'bad'}},id),/message_text_unavailable/);
  assert.equal(normalizeGraphMessage({...body,body:{contentType:'text',content:'x'.repeat(200001)}},id).bodyTruncated,true);
  const wrong=createAccountTransport({account,authorize:async()=>grant(a),now:()=>0,fetcher:async()=>{throw Error('must_not_fetch')}});
  await assert.rejects(wrong.readInboxMessage(id),/reauthentication_required/);

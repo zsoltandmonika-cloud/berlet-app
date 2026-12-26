@@ -1,3 +1,4 @@
+import {createMailFrame} from './mail-html-renderer.mjs';
 // Separate opt-in read-only browser pilot. No live startup while LIVE_CONFIG is disabled.
 import {LIVE_CONFIG} from './live-config.mjs';
 import {createConnectOneClient} from './live-client.mjs';
@@ -8,7 +9,7 @@ const profile=()=>{try{const p=localStorage.getItem('hh-profile');return ['z','m
 const labels={gmail:'Gmail',outlook:'Outlook',m365:'Microsoft 365'};
 const node=(tag,text='',cls='')=>{const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;return n};
 const button=(text,action)=>{const b=node('button',text,'co-tool');b.type='button';b.onclick=action;return b};
-const errors={authentication_required:'A meglévő SHO-bejelentkezés szükséges.',unauthorized_profile:'Nincs profiljogosultság.',session_changed:'A munkamenet megváltozott.',reauthentication_required:'A fiók újrahitelesítése szükséges.',oauth_not_configured:'A szolgáltatói OAuth nincs konfigurálva.',provider_permission_denied:'A szolgáltató megtagadta a hozzáférést.',insufficient_granted_scopes:'Hiányzik a szükséges szolgáltatói jogosultság.',provider_rate_limited:'A szolgáltatói kéréskorlát elérve.',rate_limited:'Túl sok kérés.',access_denied:'Az engedélyezés megszakadt.',message_too_large:'A levél túl nagy ehhez az olvasási pilothoz.',message_text_unavailable:'A szolgáltató nem adott biztonságosan megjeleníthető szöveges tartalmat.'};
+const errors={authentication_required:'A meglévő SHO-bejelentkezés szükséges.',unauthorized_profile:'Nincs profiljogosultság.',session_changed:'A munkamenet megváltozott.',reauthentication_required:'A fiók újrahitelesítése szükséges.',oauth_not_configured:'A szolgáltatói OAuth nincs konfigurálva.',provider_permission_denied:'A szolgáltató megtagadta a hozzáférést.',insufficient_granted_scopes:'Hiányzik a szükséges szolgáltatói jogosultság.',provider_rate_limited:'A szolgáltatói kéréskorlát elérve.',rate_limited:'Túl sok kérés.',access_denied:'Az engedélyezés megszakadt.',message_too_large:'A levél túl nagy ehhez az olvasási pilothoz.',message_text_unavailable:'A szolgáltató nem adott támogatott levéltartalmat.'};
 function decodePayload(token){try{const segment=token.split('.')[1];return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(segment.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))))}catch{return null}}
 function loadScript(src){return new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=src;s.onload=resolve;s.onerror=()=>reject(Error('setup_failed'));document.head.append(s)})}
 function message(text){main.replaceChildren(node('p',text,'co-panel'))}
@@ -70,7 +71,13 @@ async function boot(){
   panel.append(node('p',new Date(d.at).toLocaleString('hu-HU',{timeZone:'Europe/Budapest'})+' · '+(d.unread?'Olvasatlan':'Olvasott'),'co-caption'));
   if(d.hasAttachments)panel.append(node('p','Melléklet van; megnyitás és letöltés még nem érhető el.','co-caption'));
   if(d.recipientsTruncated||d.bodyTruncated)panel.append(node('p','A levél egy része a pilot méretkorlátja miatt nem jelenik meg.','co-caption'));
-  panel.append(node('pre',d.body,'co-mail-body'));main.replaceChildren(button('‹ Beérkezett',()=>snapshot(c,'mail')),panel);
+  if(d.bodyFormat==='html'){
+   const rendered=createMailFrame(d.body);
+   panel.append(node('p','Külső HTTPS-képek automatikusan betöltődnek; a feladó érzékelheti a megnyitást.','co-caption'));
+   if(rendered.imagesUnavailable)panel.append(node('p','Egyes beágyazott vagy nem támogatott képek nem érhetők el.','co-caption'));
+   panel.append(rendered.frame);
+  }else panel.append(node('pre',d.body,'co-mail-body'));
+  main.replaceChildren(button('‹ Beérkezett',()=>snapshot(c,'mail')),panel);
  }
  async function snapshot(c,kind){
   message('Adatok betöltése…');

@@ -62,7 +62,7 @@ export function createAccountTransport({account, authorize, fetcher=globalThis.f
  const getJson=(raw,options)=>request(raw,options);
  getJson.readInboxMessage=async(id,{signal}={})=>{
   if(!['outlook','m365'].includes(binding.provider))throw Error('unsupported_message_provider');
-  return request(graphMessageUrl(id),{headers:{Prefer:'IdType="ImmutableId", outlook.body-content-type="text"'},signal},false,id);
+  return request(graphMessageUrl(id),{headers:{Prefer:'IdType="ImmutableId", outlook.body-content-type="html"'},signal},false,id);
  };
  getJson.verifyInboxNext=async(raw,{signal}={})=>{
   if(!['outlook','m365'].includes(binding.provider))return false;

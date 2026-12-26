@@ -128,6 +128,43 @@ try:
             assert not external, external
             print(f"PASS {width}x{height}: mailbox, calendar, agenda, settings, profile isolation, fixed dock, bilingual UI, no external traffic")
             context.close()
+        # HTML email is untrusted; only the synthetic approved image may be loaded.
+        import base64
+        context = browser.new_context(viewport={"width":400,"height":867})
+        observed = []
+        photo = "https://images.example.invalid/photo.png"
+        png = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a0uUAAAAASUVORK5CYII=")
+        def mail_route(route):
+            url = route.request.url
+            if url.startswith(base+"/"):
+                route.continue_()
+            else:
+                observed.append(url)
+                if url == photo:
+                    route.fulfill(status=200,content_type="image/png",body=png)
+                else:
+                    route.abort()
+        context.route("**/*",mail_route)
+        page = context.new_page()
+        page.goto(base+"/sh9/connect-one/live.html")
+        result = page.evaluate("""async () => {
+          const {createMailFrame}=await import('./mail-html-renderer.mjs');
+          const html='<p style="color:#334455">Formatted <b>message</b></p><img src="https://images.example.invalid/photo.png" onerror="parent.testLeak=1" srcset="https://evil.invalid/srcset.png 2x"><img src="cid:local-image"><img src="http://evil.invalid/insecure.png"><img src="https://127.0.0.1/local.png"><script>parent.testLeak=1;fetch("https://evil.invalid/script")<'+ '/script><iframe src="https://evil.invalid/frame"></iframe><form action="https://evil.invalid/form"><input></form><svg><image href="https://evil.invalid/svg"/></svg><a href="https://evil.invalid/link">Link</a>';
+          const r=createMailFrame(html);document.querySelector('main').append(r.frame);return {shown:r.imagesShown,unavailable:r.imagesUnavailable};
+        }""")
+        assert result == {"shown":1,"unavailable":3}, result
+        frame = page.frame_locator(".co-mail-frame")
+        expect(frame.locator("b")).to_have_text("message")
+        expect(frame.locator("img")).to_have_count(1)
+        frame.locator("img").evaluate("(el) => el.decode()")
+        assert frame.locator("img").evaluate("(el) => el.complete && el.naturalWidth > 0")
+        assert page.locator(".co-mail-frame").get_attribute("sandbox") == ""
+        assert frame.locator("script,iframe,form,svg,a,[onerror],[srcset]").count() == 0
+        assert page.evaluate("window.testLeak === undefined")
+        assert observed == [photo], observed
+        page.evaluate("document.querySelector('.co-mail-frame').remove()")
+        context.close()
+        print("PASS HTML email sandbox: default HTTPS image, no referrer, active content and unsupported sources excluded")
         browser.close()
 finally:
     server.shutdown()

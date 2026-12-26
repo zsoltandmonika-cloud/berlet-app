@@ -16,3 +16,5 @@ button,input,select{font:inherit;color:inherit}button,a,input,select{-webkit-tap
 .co-transfer{display:block;width:100%;max-width:100%;resize:vertical;margin:8px 0;padding:8px;border:1px solid var(--edge);background:rgba(var(--panel),.7);color:var(--ink);border-radius:8px;font:12px/1.5 monospace;overflow-wrap:anywhere}.co-widget-config details .co-tool{margin:3px}.co-panel summary{cursor:pointer;color:var(--accent);min-height:32px}.co-widget-account input[type=color]{width:40px;height:36px;border:1px solid var(--edge);background:transparent;padding:2px;border-radius:6px}.co-setting input[type=time]{min-width:0;max-width:48%;color:var(--ink);background:rgba(var(--panel),.75);border:1px solid var(--edge);border-radius:8px;padding:6px}
 
 .co-mail-body{white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;font:inherit;line-height:1.55;max-width:100%;margin:1rem 0 0}.co-panel p{overflow-wrap:anywhere}
+
+.co-mail-frame{display:block;width:100%;height:65vh;min-height:240px;border:1px solid var(--edge);border-radius:8px;background:#fff;margin-top:8px}
