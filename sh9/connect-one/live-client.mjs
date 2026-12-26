@@ -1,3 +1,4 @@
+import {validGmailLabel,projectGmailLabels} from './gmail-folders.mjs';
 import {validGmailMessageId,validGmailPartId} from './gmail-detail.mjs';
 import {validMailFolder} from './mail-folders.mjs';
 import {validAttachmentId,projectAttachmentList,projectAttachmentFile} from './mail-attachments.mjs';
@@ -31,6 +32,18 @@ export function createConnectOneClient({apiOrigin,callbackUrl,getSession,fetcher
   return data;
  }
  return Object.freeze({
+  async gmailLabels(profile,connection,{signal}={}){
+   const c=validateConnection(connection,profile);if(c.provider!=='gmail'||c.status!=='active')throw Error('invalid_mail_folder');
+   const data=await request(profile,'snapshot',{provider:c.provider,connectionId:c.connectionId,kind:'gmail-labels'},signal);
+   if(data?.accountKey!==accountKey(profile,c.provider,c.connectionId)||data.profile!==profile||data.kind!=='gmail-labels')throw Error('invalid_live_response');
+   return projectGmailLabels(data.data);
+  },
+  async gmailLabelCount(profile,connection,{gmailLabel,signal}={}){
+   const c=validateConnection(connection,profile);if(c.provider!=='gmail'||c.status!=='active'||!validGmailLabel(gmailLabel))throw Error('invalid_mail_folder');
+   const data=await request(profile,'snapshot',{provider:c.provider,connectionId:c.connectionId,kind:'gmail-label-count',gmailLabel},signal);
+   if(data?.accountKey!==accountKey(profile,c.provider,c.connectionId)||data.profile!==profile||data.kind!=='gmail-label-count'||data.gmailLabel!==gmailLabel||data.data!==null&&(!Number.isSafeInteger(data.data)||data.data<0))throw Error('invalid_live_response');
+   return data.data;
+  },
   async mailIdentity(profile,connection,{signal}={}){
    if(mailWriteEnabled!==true)throw Error('mail_write_disabled');
    const c=validateConnection(connection,profile);if(c.status!=='active')throw Error('reauthentication_required');
@@ -94,15 +107,16 @@ export function createConnectOneClient({apiOrigin,callbackUrl,getSession,fetcher
    if(data?.accountKey!==key||data.profile!==profile||data.kind!=='mail-detail'||data.detail?.id!==messageId||folder!==undefined&&data.folder!==folder)throw Error('invalid_live_response');
    try{return projectMessageDetail(data.detail)}catch{throw Error('invalid_live_response')}
   },
-  async snapshot(profile,connection,{kind,window,maxPages=5,signal,folder}){
+  async snapshot(profile,connection,{kind,window,maxPages=5,signal,folder,gmailLabel}){
    const c=validateConnection(connection,profile);
    if(c.status!=='active')throw Error('reauthentication_required');
    if(!['mail','calendar'].includes(kind)||!Number.isInteger(maxPages)||maxPages<1||maxPages>10)throw Error('invalid_snapshot');
    if(kind==='calendar'&&(!window||typeof window.start!=='string'||typeof window.end!=='string'))throw Error('invalid_snapshot');
    if(folder!==undefined&&(!validMailFolder(folder)||kind!=='mail'||c.provider==='gmail'))throw Error('invalid_mail_folder');
+   if(gmailLabel!==undefined&&(c.provider!=='gmail'||kind!=='mail'||!validGmailLabel(gmailLabel)))throw Error('invalid_mail_folder');
    const key=accountKey(profile,c.provider,c.connectionId);
-   const data=await request(profile,'snapshot',{provider:c.provider,connectionId:c.connectionId,kind,maxPages,...(folder===undefined?{}:{folder}),...(kind==='calendar'?{window:{start:window.start,end:window.end}}:{})},signal);
-   if(data?.accountKey!==key||data.kind!==kind||folder!==undefined&&data.folder!==folder||!Array.isArray(data.rows)||data.rows.length>1000||!Array.isArray(data.warnings)||typeof data.complete!=='boolean'||typeof data.paginationComplete!=='boolean')throw Error('invalid_live_response');
+   const data=await request(profile,'snapshot',{provider:c.provider,connectionId:c.connectionId,kind,maxPages,...(gmailLabel===undefined?{}:{gmailLabel}),...(folder===undefined?{}:{folder}),...(kind==='calendar'?{window:{start:window.start,end:window.end}}:{})},signal);
+   if(data?.accountKey!==key||data.kind!==kind||folder!==undefined&&data.folder!==folder||gmailLabel!==undefined&&data.gmailLabel!==gmailLabel||!Array.isArray(data.rows)||data.rows.length>1000||!Array.isArray(data.warnings)||typeof data.complete!=='boolean'||typeof data.paginationComplete!=='boolean')throw Error('invalid_live_response');
    const account={profile,provider:c.provider,id:c.connectionId,key};
    const rows=data.rows.map(r=>{if(r.profile!==profile||r.accountKey!==key||r.kind!==kind)throw Error('invalid_live_response');return normalizeRecord(account,kind,r)});
    return {accountKey:key,kind,rows,complete:data.complete&&data.paginationComplete&&data.warnings.length===0,warnings:data.warnings.map(x=>({code:typeof x?.code==='string'?x.code.slice(0,100):'provider_warning'}))};
