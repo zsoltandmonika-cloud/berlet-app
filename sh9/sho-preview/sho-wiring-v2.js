@@ -54,12 +54,19 @@ function communication(){
  const en=lang==='en';
  const title='Connect One';
  open(title,'<p class="muted">SHO Connect One · Personal Office</p>'+
-  '<div class="actions"><button class="action" id="officeMail" type="button" disabled>'+ (en?'Smart Mail · in development':'Smart Mail · fejlesztés alatt')+'</button>'+
+  '<div class="actions"><button class="action" id="officeMail" type="button">'+ (en?'Smart Mail · sample preview':'Smart Mail · mintaelőnézet')+'</button>'+
+  '<button class="action" id="officeMonthPreview" type="button">'+ (en?'Smart Calendar · sample preview':'Smart Calendar · mintaelőnézet')+'</button>'+
+  '<button class="action" id="officeAgendaPreview" type="button">'+ (en?'Smart Agenda · sample preview':'Smart Agenda · mintaelőnézet')+'</button>'+
   '<button class="action" id="officeCalendar" type="button">'+(en?'Outlook Calendar · existing web calendar':'Outlook Naptár · meglévő webnaptár')+'</button>'+
   '<button class="action" id="officeAgenda" type="button">'+(en?'Outlook Agenda · existing web agenda':'Outlook Agenda · meglévő webagenda')+'</button>'+
   '<button class="action" id="officePeople" type="button">'+(en?'People / Contacts':'Kapcsolatok')+'</button>'+
-  '<button class="action" id="officeSettings" type="button" disabled>'+ (en?'Personalization · in development':'Személyre szabás · fejlesztés alatt')+'</button></div>'+
+  '<button class="action" id="officeSettings" type="button">'+ (en?'Personalization · sample preview':'Személyre szabás · mintaelőnézet')+'</button></div>'+
   '<p class="muted">'+(en?'Integrated mail, calendar and native widgets are not connected in this foundation.':'Az integrált levelezés, naptár és natív widgetek ebben az alapverzióban még nincsenek bekötve.')+'</p>');
+ const preview=view=>goto(SH9+'connect-one/?profile='+profile+'&lang='+lang+'&view='+view);
+ $('officeMail').onclick=()=>preview('mail');
+ $('officeMonthPreview').onclick=()=>preview('month');
+ $('officeAgendaPreview').onclick=()=>preview('agenda');
+ $('officeSettings').onclick=()=>preview('settings');
  $('officeCalendar').onclick=()=>goto('https://outlook.live.com/calendar/0/view/month');
  $('officeAgenda').onclick=()=>goto('https://outlook.live.com/calendar/0/view/agenda');
  $('officePeople').onclick=()=>unavailable(en?'People':'Kapcsolatok');
