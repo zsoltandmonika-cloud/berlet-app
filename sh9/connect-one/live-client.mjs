@@ -1,3 +1,4 @@
+import {projectAccountPreferences} from './account-preferences.mjs';
 import {validGmailLabel,projectGmailLabels} from './gmail-folders.mjs';
 import {validGmailMessageId,validGmailPartId} from './gmail-detail.mjs';
 import {validMailFolder} from './mail-folders.mjs';
@@ -9,12 +10,12 @@ import {validGraphMessageId,projectMessageDetail} from './mail-detail.mjs';
 const providers=new Set(['gmail','outlook','m365']), profiles=new Set(['z','m']);
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const statePattern=/^[A-Za-z0-9_-]{43}$/;
-const knownErrors=new Set(['authentication_required','unauthorized_profile','connection_not_found','reauthentication_required','oauth_not_configured','invalid_or_expired_state','insufficient_granted_scopes','provider_permission_denied','provider_rate_limited','rate_limited','token_endpoint_unavailable','unverified_provider_identity','message_too_large','message_text_unavailable','unsupported_message_provider','attachment_too_large','unsupported_attachment','mail_write_disabled','mail_write_consent_required','mail_action_rejected','mail_action_outcome_unknown','invalid_mail_action','invalid_mail_recipient','mail_identity_unavailable','mail_sender_changed','mail_reply_target_unavailable','mail_reply_target_changed']);
+const knownErrors=new Set(['authentication_required','unauthorized_profile','connection_not_found','reauthentication_required','oauth_not_configured','invalid_or_expired_state','insufficient_granted_scopes','provider_permission_denied','provider_rate_limited','rate_limited','token_endpoint_unavailable','unverified_provider_identity','message_too_large','message_text_unavailable','unsupported_message_provider','attachment_too_large','unsupported_attachment','mail_write_disabled','mail_write_consent_required','mail_action_rejected','mail_action_outcome_unknown','invalid_mail_action','invalid_mail_recipient','invalid_account_preferences','mail_identity_unavailable','mail_sender_changed','mail_reply_target_unavailable','mail_reply_target_changed']);
 const authority={gmail:['https://accounts.google.com','/o/oauth2/v2/auth'],outlook:['https://login.microsoftonline.com','/consumers/oauth2/v2.0/authorize'],m365:['https://login.microsoftonline.com','/organizations/oauth2/v2.0/authorize']};
 function checkedHttps(value){const u=new URL(value);if(u.protocol!=='https:'||u.username||u.password||u.search||u.hash)throw Error('invalid_live_configuration');return u}
 function validateConnection(r,profile){
  if(!r||r.profile!==profile||!providers.has(r.provider)||!uuid.test(r.connectionId??'')||!['active','reauthentication_required'].includes(r.status))throw Error('invalid_live_response');
- return Object.freeze({connectionId:r.connectionId,provider:r.provider,profile,status:r.status});
+ return Object.freeze({connectionId:r.connectionId,provider:r.provider,profile,status:r.status,...(r.preferences===undefined?{}:{preferences:projectAccountPreferences(r.preferences)})});
 }
 export function createConnectOneClient({apiOrigin,callbackUrl,getSession,fetcher=globalThis.fetch,mailWriteEnabled=false}){
  const endpoint=checkedHttps(apiOrigin), callback=checkedHttps(callbackUrl);
@@ -32,6 +33,13 @@ export function createConnectOneClient({apiOrigin,callbackUrl,getSession,fetcher
   return data;
  }
  return Object.freeze({
+  async saveAccountPreferences(profile,connection,{preferences,signal}={}){
+   const c=validateConnection(connection,profile);
+   if(preferences===undefined)throw Error('invalid_account_preferences');
+   const data=await request(profile,'snapshot',{provider:c.provider,connectionId:c.connectionId,kind:'account-preferences',preferences:projectAccountPreferences(preferences)},signal);
+   if(data?.accountKey!==accountKey(profile,c.provider,c.connectionId)||data.profile!==profile||data.kind!=='account-preferences'||data.data===undefined)throw Error('invalid_live_response');
+   return projectAccountPreferences(data.data);
+  },
   async gmailLabels(profile,connection,{signal}={}){
    const c=validateConnection(connection,profile);if(c.provider!=='gmail'||c.status!=='active')throw Error('invalid_mail_folder');
    const data=await request(profile,'snapshot',{provider:c.provider,connectionId:c.connectionId,kind:'gmail-labels'},signal);
