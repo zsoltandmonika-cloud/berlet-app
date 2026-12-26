@@ -65,6 +65,14 @@
         <!-- SH9 visual shell and native GPS share this application's existing signed OTA identity. -->
         <activity android:name=".LenaWidgetInlineActivity" android:exported="false" android:enableOnBackInvokedCallback="false" android:theme="@android:style/Theme.Material.Dialog.NoActionBar" />
         <activity android:name=".LenaWidgetQuickActivity" android:exported="false" android:theme="@android:style/Theme.Material.Dialog.NoActionBar" />
+        <!-- Connect One sample-only home-screen widget. No live data or new permissions. -->
+        <receiver android:name=".ConnectOneWidgetProvider" android:label="Connect One · Preview" android:exported="false">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/connect_one_widget_info" />
+        </receiver>
+        <activity android:name=".ConnectOneWidgetSettingsActivity" android:label="Connect One · Preview" android:exported="true">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" /></intent-filter>
+        </activity>
         <activity android:name=".Sh9WebActivity" android:exported="false" />
         <activity android:name=".LenaWidgetSettingsActivity" android:exported="false" />
         <!-- SH9 owner-only signed update, no direct public intent filter. -->
