@@ -1,3 +1,4 @@
+import {readGmailIdentity,createGmailWriter} from './gmail-write.mjs';
 import {readReplyTargets} from './reply-target.mjs';
 import {readMailIdentity} from './mail-identity.mjs';
 import {normalizeGmailMessage,normalizeGmailAttachments,readGmailAttachment} from '../gmail-detail.mjs';
@@ -46,9 +47,9 @@ export function createConnectOneService({pool,registrations,keys,activeKeyId,aut
    }
    const account={profile,provider,id:connectionId,key:accountKey(profile,provider,connectionId)};
    if(kind==='mail-identity'){
-    if(!['outlook','m365'].includes(provider)||registrations[provider]?.mailWrite!==true)throw Error('mail_write_disabled');
+    if(registrations[provider]?.mailWrite!==true)throw Error('mail_write_disabled');
     const grant=await broker.grant({session,profile,provider,connectionId,includeMailCapabilities:true});
-    const address=await readMailIdentity({grant,fetcher,signal});
+    const address=await (provider==='gmail'?readGmailIdentity:readMailIdentity)({grant,fetcher,signal});
     await ensureSameOwner();if(signal?.aborted)throw Error('request_aborted');
     return {accountKey:account.key,profile,kind,address,capabilities:grant.mailCapabilities};
    }
@@ -60,7 +61,7 @@ export function createConnectOneService({pool,registrations,keys,activeKeyId,aut
     return {accountKey:account.key,profile,kind,messageId,folder,targets};
    }
    if(kind==='mail-action'){
-    const writer=createMailWriter({account,enabled:registrations[provider]?.mailWrite===true,fetcher,now,authorize:async({requiredScope})=>{await ensureSameOwner();const grant=await broker.grant({session,profile,provider,connectionId,requiredScope});await ensureSameOwner();return grant}});
+    const writer=(provider==='gmail'?createGmailWriter:createMailWriter)({account,enabled:registrations[provider]?.mailWrite===true,fetcher,now,beforeWrite:ensureSameOwner,authorize:async({requiredScope})=>{await ensureSameOwner();const grant=await broker.grant({session,profile,provider,connectionId,requiredScope});await ensureSameOwner();return grant}});
     const result=await writer(mailAction,{signal});
     // A confirmed provider acceptance must not be automatically retried even if the session changed.
     try{await ensureSameOwner()}catch{throw Error('mail_action_outcome_unknown')}

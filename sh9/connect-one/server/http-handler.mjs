@@ -1,3 +1,4 @@
+import {buildGmailSend} from './gmail-write.mjs';
 import {validSender} from './mail-identity.mjs';
 import {validGmailMessageId,validGmailPartId} from '../gmail-detail.mjs';
 import {buildMailAction} from './mail-write.mjs';
@@ -66,7 +67,7 @@ export function createConnectOneHttp({service,allowedOrigin,rateLimit}){
    }
    if(b.kind==='mail-identity'){
     fields(b,['profile','provider','connectionId','kind']);
-    if(!['outlook','m365'].includes(b.provider)||!uuid.test(b.connectionId??''))throw Error('invalid_body');
+    if(!uuid.test(b.connectionId??''))throw Error('invalid_body');
     const r=await service.snapshot({...input,connectionId:b.connectionId,kind:b.kind,signal:request.signal});
     if(r.profile!==b.profile||r.kind!==b.kind||!validSender(r.address)||typeof r.capabilities?.send!=='boolean'||typeof r.capabilities?.markRead!=='boolean')throw Error('mail_identity_unavailable');
     return reply(200,{accountKey:r.accountKey,profile:r.profile,kind:r.kind,address:r.address,capabilities:{send:r.capabilities.send,markRead:r.capabilities.markRead}});
@@ -80,8 +81,8 @@ export function createConnectOneHttp({service,allowedOrigin,rateLimit}){
    }
    if(b.kind==='mail-action'){
     fields(b,['profile','provider','connectionId','kind','mailAction']);
-    if(!['outlook','m365'].includes(b.provider)||!uuid.test(b.connectionId??''))throw Error('invalid_body');
-    const action=buildMailAction(b.mailAction);
+    if(!uuid.test(b.connectionId??''))throw Error('invalid_body');
+    const action=b.provider==='gmail'?buildGmailSend(b.mailAction):buildMailAction(b.mailAction);
     const r=await service.snapshot({...input,connectionId:b.connectionId,kind:b.kind,mailAction:b.mailAction,signal:request.signal});
     if(r.profile!==b.profile||r.kind!==b.kind||r.result?.action!==action.action||r.result.accepted!==true)throw Error('mail_action_outcome_unknown');
     return reply(200,{accountKey:r.accountKey,profile:r.profile,kind:r.kind,result:{action:r.result.action,accepted:true}});

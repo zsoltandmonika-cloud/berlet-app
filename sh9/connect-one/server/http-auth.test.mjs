@@ -141,7 +141,7 @@ test('mail-action API requires explicit action fields, confirmation and correct 
  const f=httpFixture(),mailAction={action:'send',confirmed:false,to:['a@example.invalid'],subject:'x',body:'x'};
  const base={profile:'z',provider:'outlook',connectionId,kind:'mail-action',mailAction};
  assert.equal((await f.handle(req('snapshot',base))).status,400);
- assert.equal((await f.handle(req('snapshot',{...base,provider:'gmail',mailAction:{...mailAction,confirmed:true}}))).status,400);
+ assert.equal((await f.handle(req('snapshot',{...base,provider:'gmail',mailAction:{...mailAction,confirmed:true,action:'forward',expectedSender:'sender@example.invalid'}}))).status,403);
  assert.equal(f.calls.length,0);
 });
 
@@ -172,4 +172,20 @@ test('reply target prefers Reply-To; wrong or changed target prevents sending',a
  const payload={action:'reply',confirmed:true,expectedSender:'sender@example.invalid',messageId:raw.id,folder:'inbox',body:'reply',expectedReplyTo:['from@example.invalid']};
  await assert.rejects(writer(payload),/mail_reply_target_changed/);assert.equal(writes,0);
  assert.equal((await writer({...payload,expectedReplyTo:['reply@example.invalid']})).accepted,true);assert.equal(writes,1);
+});
+
+import {createGmailWriter,encodeGmailMime,GMAIL_SEND_SCOPE} from './gmail-write.mjs';
+test('Gmail send encodes UTF-8 safely, blocks header injection and verifies mailbox before mutation',async()=>{
+ const account={profile:'z',provider:'gmail',id:connectionId,key:accountKey('z','gmail',connectionId)};
+ const payload={action:'send',confirmed:true,expectedSender:'sender@example.invalid',to:['a@example.invalid'],cc:['b@example.invalid'],subject:'Árvíztűrő tükörfúrógép',body:'Szia!\nÜdv.'};
+ const mime=Buffer.from(encodeGmailMime(payload),'base64url').toString('utf8');
+ assert.ok(mime.includes('From: sender@example.invalid\r\nTo: a@example.invalid\r\nCc: b@example.invalid'));
+ assert.ok(mime.includes('Subject: =?UTF-8?B?'));assert.ok(mime.includes(Buffer.from('Szia!\r\nÜdv.').toString('base64')));
+ assert.throws(()=>encodeGmailMime({...payload,subject:'Hi\r\nBcc: other@example.invalid'}),/invalid_mail_action/);
+ assert.throws(()=>encodeGmailMime({...payload,to:['a@example.invalid\r\nBcc: b@example.invalid']}),/invalid_mail_recipient/);
+ let posts=0,reads=0;const opts={account,now:()=>0,authorize:async()=>({accountKey:account.key,accessToken:'fixture',expiresAt:100000,scopes:[GMAIL_SEND_SCOPE]}),fetcher:async(u,o)=>{if(o.method==='GET'){reads++;assert.equal(u,'https://gmail.googleapis.com/gmail/v1/users/me/profile');return new Response(JSON.stringify({emailAddress:'sender@example.invalid'}))}posts++;assert.equal(u,'https://gmail.googleapis.com/gmail/v1/users/me/messages/send');assert.deepEqual(Object.keys(JSON.parse(o.body)),['raw']);assert.equal(o.redirect,'error');return new Response(JSON.stringify({id:'abc123'}))}};
+ await assert.rejects(createGmailWriter(opts)(payload),/mail_write_disabled/);assert.equal(reads,0);
+ const writer=createGmailWriter({...opts,enabled:true});
+ await assert.rejects(writer({...payload,expectedSender:'wrong@example.invalid'}),/mail_sender_changed/);assert.equal(posts,0);
+ assert.equal((await writer(payload)).accepted,true);assert.equal(posts,1);
 });
