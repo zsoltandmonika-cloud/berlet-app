@@ -21,7 +21,7 @@ function scram(password){
  const server=createHmac('sha256',salted).update('Server Key').digest('base64');
  return 'SCRAM-SHA-256$'+iterations+':'+salt.toString('base64')+'$'+stored+':'+server;
 }
-const checkSql="SELECT current_user AS role, (SELECT rolsuper OR rolbypassrls OR rolcreaterole OR rolcreatedb FROM pg_roles WHERE rolname=current_user) AS privileged, has_table_privilege(current_user,'auth.sessions','SELECT') AS raw_session_read, has_schema_privilege(current_user,'sho_connect_one_private','USAGE') AS private_schema, has_function_privilege(current_user,'sho_connect_one_private.session_is_present(uuid,uuid)','EXECUTE') AS session_check, sho_connect_one_private.session_is_present('00000000-0000-0000-0000-000000000000','00000000-0000-0000-0000-000000000000') AS invalid_session";
+const checkSql="SELECT current_user AS role, (SELECT rolsuper OR rolbypassrls OR rolcreaterole OR rolcreatedb FROM pg_roles WHERE rolname=current_user) AS privileged, COALESCE((SELECT has_table_privilege(current_user,c.oid,'SELECT') FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='auth' AND c.relname='sessions'),true) AS raw_session_read, has_schema_privilege(current_user,'sho_connect_one_private','USAGE') AS private_schema, has_function_privilege(current_user,'sho_connect_one_private.session_is_present(uuid,uuid)','EXECUTE') AS session_check, sho_connect_one_private.session_is_present('00000000-0000-0000-0000-000000000000','00000000-0000-0000-0000-000000000000') AS invalid_session";
 let stage='CONFIG';
 async function main(){
  process.umask(0o077);
