@@ -73,3 +73,16 @@ test('Gmail send consent is opt-in and incomplete write consent never replaces p
  await g.core.complete({...input,state:v.searchParams.get('state'),code:'fixture-code'});assert.ok(g.saved.scopes.includes(send));
  const plain=setup(),w=await start(plain);assert.equal(w.searchParams.get('scope').split(' ').includes(send),false);
 });
+
+
+test('Gmail modify consent is separately opt-in and accepts equivalent Google scope grant',async()=>{
+ const send='https://www.googleapis.com/auth/gmail.send',modify='https://www.googleapis.com/auth/gmail.modify';
+ const registration={gmail:{clientId:'fixture-gmail',redirectUri:'https://example.invalid/callback',mailWrite:true,markRead:true}};
+ const f=setup({registrations:registration,exchange:async()=>({...grant,scope:scopes+' '+send,idToken:'synthetic-id'})}),u=await start(f);
+ assert.ok(u.searchParams.get('scope').split(' ').includes(modify));
+ await assert.rejects(f.core.complete({...input,state:u.searchParams.get('state'),code:'fixture-code'}),/insufficient_granted_scopes/);assert.equal(f.saved,null);
+ const g=setup({registrations:registration,exchange:async()=>({...grant,scope:'https://www.googleapis.com/auth/calendar.readonly '+modify,idToken:'synthetic-id'})}),v=await start(g);
+ await g.core.complete({...input,state:v.searchParams.get('state'),code:'fixture-code'});assert.ok(g.saved.scopes.includes(modify));
+ const h=setup({registrations:{gmail:{...registration.gmail,markRead:false}}}),w=await start(h);
+ assert.equal(w.searchParams.get('scope').split(' ').includes(modify),false);
+});
