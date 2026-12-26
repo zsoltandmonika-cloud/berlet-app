@@ -18,4 +18,4 @@ jobs:
         with:
           node-version: '22'
       - run: node --check sh9/sho-preview/sho-wiring-v2.js
-      - run: node --test sh9/connect-one/account-model.test.mjs sh9/connect-one/provider-read.test.mjs sh9/connect-one/sync-boundary.test.mjs
+      - run: node --test sh9/connect-one/account-model.test.mjs sh9/connect-one/provider-read.test.mjs sh9/connect-one/sync-boundary.test.mjs sh9/connect-one/server/oauth-vault.test.mjs
