@@ -165,6 +165,30 @@ try:
         page.evaluate("document.querySelector('.co-mail-frame').remove()")
         context.close()
         print("PASS HTML email sandbox: default HTTPS image, no referrer, active content and unsupported sources excluded")
+        context = browser.new_context(viewport={"width":400,"height":867})
+        context.route("**/*", lambda route: route.continue_() if route.request.url.startswith(base+"/") else route.abort())
+        page=context.new_page()
+        page.goto(base+"/sh9/connect-one/live.html")
+        page.evaluate("""async () => {
+          const {createMailComposer}=await import('./mail-compose.mjs');
+          window.mailCalls=[];document.querySelector('main').replaceChildren(createMailComposer({action:'send',accountLabel:'Synthetic Outlook',onCancel:()=>{},onSubmit:async p=>{window.mailCalls.push(p);return {action:'send',accepted:true}}}));
+        }""")
+        send=page.get_by_role("button",name="Küldés",exact=True)
+        expect(send).to_be_disabled()
+        page.locator('[name=to]').fill("a@example.invalid")
+        page.locator('[name=subject]').fill("Test")
+        page.locator('[name=body]').fill("Synthetic body")
+        page.locator(".co-compose-confirm input").check()
+        expect(send).to_be_enabled()
+        page.locator('[name=body]').fill("Updated body")
+        expect(send).to_be_disabled()
+        page.locator(".co-compose-confirm input").check()
+        send.click()
+        expect(page.locator(".co-compose [role=status]")).to_contain_text("elfogadta")
+        expect(send).to_be_disabled()
+        assert page.evaluate("window.mailCalls.length") == 1
+        context.close()
+        print("PASS mail compose: explicit confirmation, edits invalidate confirmation, one synthetic acceptance")
         browser.close()
 finally:
     server.shutdown()

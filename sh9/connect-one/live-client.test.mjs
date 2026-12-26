@@ -82,3 +82,15 @@ test('folder snapshot validates echoed folder and refuses unknown folder before 
  await assert.rejects(api.snapshot(profile,conn,{kind:'mail',folder:'../x'}),/invalid_mail_folder/);
  await assert.rejects(make(async()=>response({...base,folder:'inbox'})).snapshot(profile,conn,{kind:'mail',folder:'sentitems'}),/invalid_live_response/);
 });
+
+import {composePayload} from './mail-compose.mjs';
+test('compose payload and write client require explicit confirmation and deployment flag',async()=>{
+ const payload=composePayload({action:'send',to:'a@example.invalid; b@example.invalid',cc:'c@example.invalid',subject:'Fixture',body:'Body'});
+ assert.deepEqual(payload.to,['a@example.invalid','b@example.invalid']);assert.equal(payload.confirmed,true);
+ assert.throws(()=>composePayload({action:'send',to:'invalid',body:'x'}),/invalid_mail_recipient/);
+ const conn={...connection,provider:'outlook'},key=accountKey(profile,conn.provider,connectionId);
+ let calls=0;const api=createConnectOneClient({apiOrigin,callbackUrl,getSession:async()=>session,mailWriteEnabled:true,fetcher:async(u,o)=>{calls++;assert.deepEqual(JSON.parse(o.body).mailAction,payload);return response({accountKey:key,profile,kind:'mail-action',result:{action:'send',accepted:true}})}});
+ await assert.rejects(make(async()=>{throw Error('must_not_fetch')}).mailAction(profile,conn,{mailAction:payload}),/mail_write_disabled/);
+ await assert.rejects(api.mailAction(profile,conn,{mailAction:{...payload,confirmed:false}}),/invalid_mail_action/);
+ assert.equal((await api.mailAction(profile,conn,{mailAction:payload})).accepted,true);assert.equal(calls,1);
+});

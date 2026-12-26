@@ -7,14 +7,14 @@ import {validGraphMessageId,projectMessageDetail} from './mail-detail.mjs';
 const providers=new Set(['gmail','outlook','m365']), profiles=new Set(['z','m']);
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const statePattern=/^[A-Za-z0-9_-]{43}$/;
-const knownErrors=new Set(['authentication_required','unauthorized_profile','connection_not_found','reauthentication_required','oauth_not_configured','invalid_or_expired_state','insufficient_granted_scopes','provider_permission_denied','provider_rate_limited','rate_limited','token_endpoint_unavailable','unverified_provider_identity','message_too_large','message_text_unavailable','unsupported_message_provider','attachment_too_large','unsupported_attachment']);
+const knownErrors=new Set(['authentication_required','unauthorized_profile','connection_not_found','reauthentication_required','oauth_not_configured','invalid_or_expired_state','insufficient_granted_scopes','provider_permission_denied','provider_rate_limited','rate_limited','token_endpoint_unavailable','unverified_provider_identity','message_too_large','message_text_unavailable','unsupported_message_provider','attachment_too_large','unsupported_attachment','mail_write_disabled','mail_write_consent_required','mail_action_rejected','mail_action_outcome_unknown','invalid_mail_action','invalid_mail_recipient']);
 const authority={gmail:['https://accounts.google.com','/o/oauth2/v2/auth'],outlook:['https://login.microsoftonline.com','/consumers/oauth2/v2.0/authorize'],m365:['https://login.microsoftonline.com','/organizations/oauth2/v2.0/authorize']};
 function checkedHttps(value){const u=new URL(value);if(u.protocol!=='https:'||u.username||u.password||u.search||u.hash)throw Error('invalid_live_configuration');return u}
 function validateConnection(r,profile){
  if(!r||r.profile!==profile||!providers.has(r.provider)||!uuid.test(r.connectionId??'')||!['active','reauthentication_required'].includes(r.status))throw Error('invalid_live_response');
  return Object.freeze({connectionId:r.connectionId,provider:r.provider,profile,status:r.status});
 }
-export function createConnectOneClient({apiOrigin,callbackUrl,getSession,fetcher=globalThis.fetch}){
+export function createConnectOneClient({apiOrigin,callbackUrl,getSession,fetcher=globalThis.fetch,mailWriteEnabled=false}){
  const endpoint=checkedHttps(apiOrigin), callback=checkedHttps(callbackUrl);
  if(endpoint.href!==endpoint.origin+'/'||callback.origin!==endpoint.origin||typeof getSession!=='function'||typeof fetcher!=='function')throw Error('invalid_live_configuration');
  async function request(profile,op,payload,signal){
@@ -30,6 +30,17 @@ export function createConnectOneClient({apiOrigin,callbackUrl,getSession,fetcher
   return data;
  }
  return Object.freeze({
+  async mailAction(profile,connection,{mailAction,signal}){
+   if(mailWriteEnabled!==true)throw Error('mail_write_disabled');
+   const c=validateConnection(connection,profile);if(c.status!=='active')throw Error('reauthentication_required');
+   if(!['outlook','m365'].includes(c.provider)||!['send','reply','forward','mark-read'].includes(mailAction?.action)||mailAction.confirmed!==true)throw Error('invalid_mail_action');
+   const payload={provider:c.provider,connectionId:c.connectionId,kind:'mail-action',mailAction};
+   if(new TextEncoder().encode(JSON.stringify({profile,...payload})).length>24576)throw Error('request_too_large');
+   const key=accountKey(profile,c.provider,c.connectionId);
+   const data=await request(profile,'snapshot',payload,signal);
+   if(data?.accountKey!==key||data.profile!==profile||data.kind!=='mail-action'||data.result?.action!==mailAction.action||data.result.accepted!==true)throw Error('mail_action_outcome_unknown');
+   return {action:mailAction.action,accepted:true};
+  },
   async connections(profile,{signal}={}){
    const data=await request(profile,'connections',{},signal);
    if(!Array.isArray(data?.connections)||data.connections.length>100)throw Error('invalid_live_response');

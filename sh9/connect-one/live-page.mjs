@@ -1,3 +1,4 @@
+import {createMailComposer} from './mail-compose.mjs';
 import {MAIL_FOLDERS,filterLoadedMail} from './mail-folders.mjs';
 import {downloadAttachment} from './mail-attachments.mjs';
 import {createMailFrame} from './mail-html-renderer.mjs';
@@ -65,12 +66,31 @@ async function boot(){
   }catch(e){if(profile()===p&&e?.message!=='session_changed'){message(errors[e?.message]??'A fiókcsatlakoztatás nem sikerült.');main.append(button('Vissza a fiókokhoz',refresh))}}
   finally{detach?.();detach=null;try{popup?.close()}catch{}popup=null}
  }
+ const canWrite=c=>LIVE_CONFIG.mailWriteEnabled===true&&['outlook','m365'].includes(c.provider)&&c.status==='active';
+ const accountLabel=c=>(p==='m'?'Mónika':'Zsolt')+' · '+labels[c.provider]+' · '+(rows.findIndex(x=>x.connectionId===c.connectionId)+1);
+ function compose(c,action,original=null){
+  if(!canWrite(c)||profile()!==p){stop();return}
+  controller?.abort();controller=new AbortController();const generation=++epoch;
+  const back=()=>original?openMessage(c,original,original.folder):snapshot(c,'mail');
+  const composer=createMailComposer({action,accountLabel:accountLabel(c),original,onCancel:back,onSubmit:async mailAction=>{
+   if(generation!==epoch||profile()!==p)throw Error('session_changed');
+   return api.mailAction(p,c,{mailAction,signal:controller.signal});
+  }});
+  main.replaceChildren(composer);
+ }
  async function openMessage(c,r,folder){
   message('Levél betöltése…');const d=await run(signal=>api.readMessage(p,c,{messageId:r.id,signal,folder}));if(!d)return;
   const person=x=>x?[x.name,x.address].filter(Boolean).join(' · '):'';
   const panel=node('article','','co-panel');panel.append(node('h2',d.title||'(Nincs tárgy)'),node('p','Feladó: '+(person(d.from)||'–')),node('p','Címzett: '+(d.to.map(person).join('; ')||'–')));
   if(d.cc.length)panel.append(node('p','Másolat: '+d.cc.map(person).join('; ')));
   panel.append(node('p',new Date(d.at).toLocaleString('hu-HU',{timeZone:'Europe/Budapest'})+' · '+(d.unread?'Olvasatlan':'Olvasott'),'co-caption'));
+  if(canWrite(c)&&folder!=='drafts'){
+   const tools=node('div','','co-toolbar'),original={...d,folder:folder??'inbox'};
+   tools.append(button('Válasz',()=>compose(c,'reply',original)),button('Továbbítás',()=>compose(c,'forward',original)),button(d.unread?'Megjelölés olvasottként':'Megjelölés olvasatlanként',async()=>{
+    if(!window.confirm('Módosítod a levél olvasottsági állapotát?'))return;
+    const result=await run(signal=>api.mailAction(p,c,{mailAction:{action:'mark-read',confirmed:true,messageId:r.id,folder:folder??'inbox',isRead:d.unread},signal}));if(result)await openMessage(c,r,folder);
+   }));panel.append(tools);
+  }
   if(d.hasAttachments){
    const area=node('section','','co-panel');
    area.append(button('Mellékletek megjelenítése',async()=>{
@@ -108,6 +128,7 @@ async function boot(){
   const draw=()=>{list.replaceChildren();const visible=kind==='mail'?filterLoadedMail(result.rows,query,unreadOnly):result.rows;for(const r of visible){const box=node('div','','co-item'),txt=node('div','','co-text');txt.append(node('strong',r.title||'(Nincs cím)'),node('span',new Date(kind==='mail'?r.at:r.start).toLocaleString('hu-HU',{timeZone:'Europe/Budapest'}),'co-secondary'));box.append(txt);if(kind==='mail'&&c.provider!=='gmail')box.append(button('Megnyitás',()=>openMessage(c,r,folder)));list.append(box)}if(!visible.length)list.append(node('p','Nincs megjeleníthető elem.','co-empty'));};
   if(kind==='mail'){
    const tools=node('div','','co-toolbar');
+   if(canWrite(c))tools.append(button('+ Új levél',()=>compose(c,'send')));
    if(c.provider!=='gmail'){const sel=node('select','','co-tool');sel.setAttribute('aria-label','Mappa');for(const [id,title] of Object.entries(MAIL_FOLDERS)){const opt=node('option',title);opt.value=id;sel.append(opt)}sel.value=folder??'inbox';sel.onchange=()=>snapshot(c,'mail',sel.value);tools.append(sel)}
    const search=node('input','','co-search');search.type='search';search.placeholder='Keresés a betöltött tárgyakban';search.setAttribute('aria-label','Keresés a betöltött tárgyakban');search.value=query;search.oninput=()=>{query=search.value;draw()};
    const label=node('label',' Csak olvasatlan','co-caption'),check=node('input');check.type='checkbox';check.checked=unreadOnly;check.onchange=()=>{unreadOnly=check.checked;draw()};label.prepend(check);tools.append(search,label);main.append(tools,node('p',result.rows.length+' betöltött levél · keresés a betöltött elemekben','co-caption'));
@@ -116,7 +137,7 @@ async function boot(){
   if(kind==='mail'&&maxPages<10&&result.warnings.some(w=>w.code==='page_limit'))main.append(button('További levelek betöltése',()=>snapshot(c,kind,folder,Math.min(10,maxPages+2),query,unreadOnly)));
  }
  function render(){
-  main.replaceChildren(node('h2','Csatlakoztatott fiókok'),node('p','Olvasási pilot. Nincs küldés, szerkesztés vagy törlés.','co-caption'));
+  main.replaceChildren(node('h2','Csatlakoztatott fiókok'),node('p',LIVE_CONFIG.mailWriteEnabled===true?'Írási pilot: a küldéshez külön jogosultság és megerősítés kell.':'Olvasási pilot. Nincs küldés, szerkesztés vagy törlés.','co-caption'));
   const bar=node('div','','co-toolbar');for(const [provider,label] of Object.entries(labels))bar.append(button('+ '+label,()=>connect(provider)));main.append(bar);
   for(const [i,c] of rows.entries()){const box=node('div','','co-panel');box.append(node('strong',labels[c.provider]+' · '+(i+1)),node('p',c.status==='active'?'Aktív':'Újrahitelesítés szükséges','co-caption'));if(c.status==='active')box.append(button('Mail',()=>snapshot(c,'mail')),button('Calendar',()=>snapshot(c,'calendar')));else box.append(button('Újrahitelesítés',()=>connect(c.provider)));main.append(box)}
   if(!rows.length)main.append(node('p','Még nincs csatlakoztatott fiók.','co-empty'));

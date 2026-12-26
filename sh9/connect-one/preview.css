@@ -18,3 +18,5 @@ button,input,select{font:inherit;color:inherit}button,a,input,select{-webkit-tap
 .co-mail-body{white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;font:inherit;line-height:1.55;max-width:100%;margin:1rem 0 0}.co-panel p{overflow-wrap:anywhere}
 
 .co-mail-frame{display:block;width:100%;height:65vh;min-height:240px;border:1px solid var(--edge);border-radius:8px;background:#fff;margin-top:8px}
+
+.co-compose-fields,.co-compose-label{display:grid;gap:8px}.co-compose-fields{gap:14px}.co-compose-label input,.co-compose-label textarea{width:100%;min-width:0;background:rgba(var(--panel),.7);border:1px solid var(--edge);border-radius:8px;padding:10px;color:var(--ink);font:inherit}.co-compose-label textarea{resize:vertical;min-height:180px}.co-compose-confirm{display:flex;align-items:flex-start;gap:8px}.co-compose-confirm input{accent-color:var(--accent);width:20px;height:20px;flex-shrink:0}.co-compose button:disabled{opacity:.45;cursor:not-allowed}
