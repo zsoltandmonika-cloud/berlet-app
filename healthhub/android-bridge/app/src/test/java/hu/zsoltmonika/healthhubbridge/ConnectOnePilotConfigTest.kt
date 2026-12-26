@@ -36,6 +36,41 @@ class ConnectOnePilotConfigTest {
         assertNotEquals(a.accountColors,b.accountColors)
         assertFalse(a.frame); assertTrue(b.frame)
     }
+    @Test fun portableCodeMatchesWebFixture() {
+        val code="SHOCO1:3,1,0,125,12,31,5,1,0,1,0,#112233,#AABBCC,#AABBCC,#AABBCC,#AABBCC"
+        val cfg=ConnectOnePilotConfig.fromPortableCode(code)!!
+        assertEquals(code,cfg.portableCode());assertTrue(cfg.rose);assertFalse(cfg.frame)
+        assertEquals(5,cfg.mask);assertEquals("#112233",cfg.accountColors[0])
+    }
+    @Test fun portableCodeRejectsClampingMalformedAndLegacyPayloads() {
+        val code="SHOCO1:3,1,0,125,12,31,5,1,0,1,0,#112233,#AABBCC,#AABBCC,#AABBCC,#AABBCC"
+        assertNull(ConnectOnePilotConfig.fromPortableCode(code.replace(",125,",",999,")))
+        assertNull(ConnectOnePilotConfig.fromPortableCode(code+",extra"))
+        assertNull(ConnectOnePilotConfig.fromPortableCode(code.replace("#112233","#GGGGGG")))
+        assertNull(ConnectOnePilotConfig.fromPortableCode("SHOCO1:3,1,0,125,12,31,5,1,0,1"))
+    }
+    @Test fun notificationPolicyRequiresConsentAndPermission() {
+        val now=java.time.Instant.parse("2026-12-26T09:00:00Z")
+        assertFalse(ConnectOneAlertPreference().permits(now,true,true))
+        val enabled=ConnectOneAlertPreference(enabled=true)
+        assertFalse(enabled.permits(now,false,true));assertFalse(enabled.permits(now,true,false))
+        assertTrue(enabled.permits(now,true,true));assertFalse(enabled.showContent)
+    }
+    @Test fun quietHoursMatchBudapestSummerAndWinter() {
+        val p=ConnectOneAlertPreference(enabled=true,quiet=true)
+        assertFalse(p.permits(java.time.Instant.parse("2026-12-26T21:00:00Z"),true,true))
+        assertTrue(p.permits(java.time.Instant.parse("2026-12-27T06:00:00Z"),true,true))
+        assertFalse(p.permits(java.time.Instant.parse("2026-07-26T20:00:00Z"),true,true))
+        assertTrue(p.permits(java.time.Instant.parse("2026-07-27T05:00:00Z"),true,true))
+    }
+    @Test fun notificationChannelIdsAreStableAndProfileScoped() {
+        val id="aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+        val a=ConnectOneNotificationChannels.channelId("m",id)
+        assertEquals(a,ConnectOneNotificationChannels.channelId("m",id.uppercase()))
+        assertNotEquals(a,ConnectOneNotificationChannels.channelId("z",id))
+        assertNotEquals(a,ConnectOneNotificationChannels.channelId("m","bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"))
+        assertFalse(a.contains(id));assertTrue(a.startsWith("sho_connect_one_"))
+    }
     @Test fun defaultHasNoTitlesAndSupportsZeroAccounts() {
         assertFalse(ConnectOnePilotConfig().titles)
         val c=ConnectOnePilotConfig(mask=0)
