@@ -1,3 +1,5 @@
+import {readGmailSource} from './gmail-related.mjs';
+import {GMAIL_SEND_SCOPE} from './gmail-write.mjs';
 import {readGmailIdentity,createGmailWriter} from './gmail-write.mjs';
 import {readReplyTargets} from './reply-target.mjs';
 import {readMailIdentity} from './mail-identity.mjs';
@@ -54,9 +56,9 @@ export function createConnectOneService({pool,registrations,keys,activeKeyId,aut
     return {accountKey:account.key,profile,kind,address,capabilities:grant.mailCapabilities};
    }
    if(kind==='reply-target'){
-    if(!['outlook','m365'].includes(provider)||registrations[provider]?.mailWrite!==true)throw Error('mail_write_disabled');
-    const grant=await broker.grant({session,profile,provider,connectionId,requiredScope:'mail.send'});
-    const targets=await readReplyTargets({grant,fetcher,signal,messageId,folder});
+    if(registrations[provider]?.mailWrite!==true)throw Error('mail_write_disabled');
+    const grant=await broker.grant({session,profile,provider,connectionId,requiredScope:provider==='gmail'?GMAIL_SEND_SCOPE:'mail.send'});
+    const targets=provider==='gmail'?(await readGmailSource({grant,fetcher,signal,messageId})).targets:await readReplyTargets({grant,fetcher,signal,messageId,folder});
     await ensureSameOwner();if(signal?.aborted)throw Error('request_aborted');
     return {accountKey:account.key,profile,kind,messageId,folder,targets};
    }
