@@ -67,14 +67,15 @@ async function boot(){
   finally{detach?.();detach=null;try{popup?.close()}catch{}popup=null}
  }
  const canWrite=c=>LIVE_CONFIG.mailWriteEnabled===true&&['outlook','m365'].includes(c.provider)&&c.status==='active';
- const accountLabel=c=>(p==='m'?'Mónika':'Zsolt')+' · '+labels[c.provider]+' · '+(rows.findIndex(x=>x.connectionId===c.connectionId)+1);
- function compose(c,action,original=null){
+ async function compose(c){
   if(!canWrite(c)||profile()!==p){stop();return}
-  controller?.abort();controller=new AbortController();const generation=++epoch;
-  const back=()=>original?openMessage(c,original,original.folder):snapshot(c,'mail');
-  const composer=createMailComposer({action,accountLabel:accountLabel(c),original,onCancel:back,onSubmit:async mailAction=>{
+  message('Küldő fiók ellenőrzése…');
+  const identity=await run(signal=>api.mailIdentity(p,c,{signal}));if(!identity)return;
+  if(!identity.capabilities.send){message('A küldéshez új Microsoft-engedélyezés szükséges.');main.append(button('Fiókokhoz',refresh));return}
+  const generation=epoch,back=()=>snapshot(c,'mail');
+  const composer=createMailComposer({action:'send',accountLabel:identity.address,onCancel:back,onSubmit:async mailAction=>{
    if(generation!==epoch||profile()!==p)throw Error('session_changed');
-   return api.mailAction(p,c,{mailAction,signal:controller.signal});
+   return api.mailAction(p,c,{mailAction:{...mailAction,expectedSender:identity.address},signal:controller.signal});
   }});
   main.replaceChildren(composer);
  }
@@ -84,12 +85,13 @@ async function boot(){
   const panel=node('article','','co-panel');panel.append(node('h2',d.title||'(Nincs tárgy)'),node('p','Feladó: '+(person(d.from)||'–')),node('p','Címzett: '+(d.to.map(person).join('; ')||'–')));
   if(d.cc.length)panel.append(node('p','Másolat: '+d.cc.map(person).join('; ')));
   panel.append(node('p',new Date(d.at).toLocaleString('hu-HU',{timeZone:'Europe/Budapest'})+' · '+(d.unread?'Olvasatlan':'Olvasott'),'co-caption'));
-  if(canWrite(c)&&folder!=='drafts'){
-   const tools=node('div','','co-toolbar'),original={...d,folder:folder??'inbox'};
-   tools.append(button('Válasz',()=>compose(c,'reply',original)),button('Továbbítás',()=>compose(c,'forward',original)),button(d.unread?'Megjelölés olvasottként':'Megjelölés olvasatlanként',async()=>{
-    if(!window.confirm('Módosítod a levél olvasottsági állapotát?'))return;
-    const result=await run(signal=>api.mailAction(p,c,{mailAction:{action:'mark-read',confirmed:true,messageId:r.id,folder:folder??'inbox',isRead:d.unread},signal}));if(result)await openMessage(c,r,folder);
-   }));panel.append(tools);
+  if(canWrite(c)){
+   panel.append(button(d.unread?'Megjelölés olvasottként':'Megjelölés olvasatlanként',async()=>{
+    const identity=await run(signal=>api.mailIdentity(p,c,{signal}));if(!identity||!panel.isConnected)return;
+    if(!identity.capabilities.markRead){panel.append(node('p','Az állapot módosításához új Microsoft-engedélyezés szükséges.','co-caption'));return}
+    if(!window.confirm(identity.address+' – módosítod a levél olvasottsági állapotát?'))return;
+    const result=await run(signal=>api.mailAction(p,c,{mailAction:{action:'mark-read',confirmed:true,expectedSender:identity.address,messageId:r.id,folder:folder??'inbox',isRead:d.unread},signal}));if(result)await openMessage(c,r,folder);
+   }));
   }
   if(d.hasAttachments){
    const area=node('section','','co-panel');
@@ -128,7 +130,7 @@ async function boot(){
   const draw=()=>{list.replaceChildren();const visible=kind==='mail'?filterLoadedMail(result.rows,query,unreadOnly):result.rows;for(const r of visible){const box=node('div','','co-item'),txt=node('div','','co-text');txt.append(node('strong',r.title||'(Nincs cím)'),node('span',new Date(kind==='mail'?r.at:r.start).toLocaleString('hu-HU',{timeZone:'Europe/Budapest'}),'co-secondary'));box.append(txt);if(kind==='mail')box.append(button('Megnyitás',()=>openMessage(c,r,folder)));list.append(box)}if(!visible.length)list.append(node('p','Nincs megjeleníthető elem.','co-empty'));};
   if(kind==='mail'){
    const tools=node('div','','co-toolbar');
-   if(canWrite(c))tools.append(button('+ Új levél',()=>compose(c,'send')));
+   if(canWrite(c))tools.append(button('+ Új levél',()=>compose(c)));
    if(c.provider!=='gmail'){const sel=node('select','','co-tool');sel.setAttribute('aria-label','Mappa');for(const [id,title] of Object.entries(MAIL_FOLDERS)){const opt=node('option',title);opt.value=id;sel.append(opt)}sel.value=folder??'inbox';sel.onchange=()=>snapshot(c,'mail',sel.value);tools.append(sel)}
    const search=node('input','','co-search');search.type='search';search.placeholder='Keresés a betöltött tárgyakban';search.setAttribute('aria-label','Keresés a betöltött tárgyakban');search.value=query;search.oninput=()=>{query=search.value;draw()};
    const label=node('label',' Csak olvasatlan','co-caption'),check=node('input');check.type='checkbox';check.checked=unreadOnly;check.onchange=()=>{unreadOnly=check.checked;draw()};label.prepend(check);tools.append(search,label);main.append(tools,node('p',result.rows.length+' betöltött levél · keresés a betöltött elemekben','co-caption'));

@@ -1,3 +1,4 @@
+import {readMailIdentity,validSender} from './mail-identity.mjs';
 // Deliberately separate from the GET-only transport. Disabled unless configured.
 import {accountKey} from '../account-model.mjs';
 import {validGraphMessageId} from '../mail-detail.mjs';
@@ -16,7 +17,8 @@ function recipients(v,required=false){
 export function buildMailAction(input){
  const action=input?.action;
  if(!['mark-read','send','reply','forward'].includes(action))throw Error('invalid_mail_action');
- const common=['action','confirmed'];
+ const common=['action','confirmed','expectedSender'];
+ if(!validSender(input.expectedSender))throw Error('mail_identity_unavailable');
  if(input.confirmed!==true)throw Error('mail_action_confirmation_required');
  let path,method='POST',body,scope='mail.send',expected=202;
  if(action==='send'){
@@ -36,7 +38,7 @@ export function buildMailAction(input){
    exact(input,[...common,'messageId','folder','body','to']);path+='/forward';body={comment:text(input.body??'',16000),toRecipients:recipients(input.to,true)};
   }
  }
- return {action,path,method,body,scope,expected};
+ return {action,path,method,body,scope,expected,expectedSender:input.expectedSender};
 }
 export function createMailWriter({account,authorize,enabled=false,fetcher=globalThis.fetch,now=Date.now}){
  const key=accountKey(account.profile,account.provider,account.id);
@@ -48,6 +50,8 @@ export function createMailWriter({account,authorize,enabled=false,fetcher=global
   const grant=await authorize({requiredScope:op.scope});
   if(grant?.accountKey!==key||typeof grant.accessToken!=='string'||!grant.accessToken||/[\r\n]/.test(grant.accessToken)||!Number.isFinite(grant.expiresAt)||grant.expiresAt<=now()+30000)throw Error('reauthentication_required');
   if(!Array.isArray(grant.scopes)||!grant.scopes.includes(op.scope))throw Error('mail_write_consent_required');
+  const sender=await readMailIdentity({grant,fetcher,signal});
+  if(sender.toLowerCase()!==op.expectedSender.toLowerCase())throw Error('mail_sender_changed');
   if(signal?.aborted)throw Error('request_aborted');
   let response;
   try{response=await fetcher(op.path,{method:op.method,headers:{Authorization:'Bearer '+grant.accessToken,'Content-Type':'application/json',Accept:'application/json',Prefer:'IdType="ImmutableId"'},body:JSON.stringify(op.body),credentials:'omit',cache:'no-store',redirect:'error',signal})}

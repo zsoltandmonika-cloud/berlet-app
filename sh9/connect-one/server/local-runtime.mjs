@@ -2,7 +2,7 @@
 import {createServer} from 'node:http';
 import {Readable} from 'node:stream';
 const MAX=24576;
-export function createLocalRuntime({handler,callback,callbackPath='/connect-one/callback',externalOrigin,ready=false}={}){
+export function createLocalRuntime({handler,callback,callbackPath='/connect-one/callback',externalOrigin,ready=false,mailWriteEnabled=false}={}){
  const base=new URL(externalOrigin);
  if(base.protocol!=='https:'||base.origin!==externalOrigin||!/^\/connect-one\/[a-zA-Z0-9/_-]+$/.test(callbackPath))throw Error('invalid_runtime_config');
  const simple=(status,body)=>new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store, private','X-Content-Type-Options':'nosniff'}});
@@ -14,7 +14,7 @@ export function createLocalRuntime({handler,callback,callbackPath='/connect-one/
    if(typeof req.url!=='string'||!req.url.startsWith('/')||req.url.startsWith('//')||req.url.length>12000)throw Error('invalid_request');
    const url=new URL(req.url,base);
    if(url.origin!==base.origin)throw Error('invalid_request');
-   if(req.method==='GET'&&url.pathname==='/connect-one/health'&&!url.search)response=simple(200,{service:'connect-one',mode:ready?'read-only':'configuration-required',ready});
+   if(req.method==='GET'&&url.pathname==='/connect-one/health'&&!url.search)response=simple(200,{service:'connect-one',mode:ready?(mailWriteEnabled?'mail-write-pilot':'read-only'):'configuration-required',ready});
    else if(!ready)response=simple(503,{error:'configuration_required'});
    else if(req.method==='GET'&&url.pathname===callbackPath)response=await callback();
    else if(!url.pathname.startsWith('/connect-one/v1/'))response=simple(404,{error:'not_found'});

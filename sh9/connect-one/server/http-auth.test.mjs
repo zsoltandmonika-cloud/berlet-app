@@ -114,7 +114,7 @@ import {createMailWriter,buildMailAction} from './mail-write.mjs';
 import {accountKey} from '../account-model.mjs';
 test('mail writer disabled by default, denies unconfirmed and unscoped writes; no network',async()=>{
  const account={profile:'z',provider:'outlook',id:connectionId,key:accountKey('z','outlook',connectionId)};
- const payload={action:'send',confirmed:true,to:['test@example.invalid'],subject:'Fixture',body:'Synthetic'};
+ const payload={action:'send',confirmed:true,expectedSender:'sender@example.invalid',to:['test@example.invalid'],subject:'Fixture',body:'Synthetic'};
  let calls=0;const opts={account,now:()=>0,authorize:async()=>({accountKey:account.key,accessToken:'fixture',expiresAt:100000,scopes:[]}),fetcher:async()=>{calls++;return new Response(null,{status:202})}};
  await assert.rejects(createMailWriter(opts)(payload),/mail_write_disabled/);
  const enabled=createMailWriter({...opts,enabled:true});
@@ -125,17 +125,17 @@ test('mail writer disabled by default, denies unconfirmed and unscoped writes; n
 });
 test('mail writer uses fixed Graph endpoints, exact fields, and never retries uncertain sends',async()=>{
  const account={profile:'z',provider:'outlook',id:connectionId,key:accountKey('z','outlook',connectionId)};
- const calls=[];const writer=createMailWriter({account,enabled:true,now:()=>0,authorize:async({requiredScope})=>({accountKey:account.key,accessToken:'fixture',expiresAt:100000,scopes:[requiredScope]}),fetcher:async(url,o)=>{calls.push({url,method:o.method,body:JSON.parse(o.body),redirect:o.redirect});return new Response(null,{status:o.method==='PATCH'?200:202})}});
- const original={messageId:'AAMk_test=',folder:'inbox',confirmed:true};
+ const calls=[];const writer=createMailWriter({account,enabled:true,now:()=>0,authorize:async({requiredScope})=>({accountKey:account.key,accessToken:'fixture',expiresAt:100000,scopes:[requiredScope]}),fetcher:async(url,o)=>{if(o.method==='GET')return new Response(JSON.stringify({mail:'sender@example.invalid'}));calls.push({url,method:o.method,body:JSON.parse(o.body),redirect:o.redirect});return new Response(null,{status:o.method==='PATCH'?200:202})}});
+ const original={messageId:'AAMk_test=',folder:'inbox',confirmed:true,expectedSender:'sender@example.invalid'};
  await writer({action:'mark-read',...original,isRead:true});
- await writer({action:'send',confirmed:true,to:['a@example.invalid'],subject:'Test',body:'Body'});
+ await writer({action:'send',confirmed:true,expectedSender:'sender@example.invalid',to:['a@example.invalid'],subject:'Test',body:'Body'});
  await writer({action:'reply',...original,body:'Reply'});
  await writer({action:'forward',...original,to:['b@example.invalid'],body:'Forward'});
  assert.equal(calls.length,4);assert.deepEqual(calls[0].body,{isRead:true});assert.equal(calls[0].method,'PATCH');assert.equal(calls[1].url,'https://graph.microsoft.com/v1.0/me/sendMail');assert.ok(calls[2].url.endsWith('/reply'));assert.ok(calls[3].url.endsWith('/forward'));assert.ok(calls.every(c=>c.redirect==='error'));
  assert.throws(()=>buildMailAction({action:'reply',...original,messageId:'../x',body:'x'}),/invalid_mail_action/);
  assert.throws(()=>buildMailAction({action:'reply',...original,body:'x',url:'https://evil.invalid'}),/invalid_mail_action/);
- let count=0;const uncertain=createMailWriter({account,enabled:true,now:()=>0,authorize:async()=>({accountKey:account.key,accessToken:'fixture',expiresAt:100000,scopes:['mail.send']}),fetcher:async()=>{count++;throw Error('connection lost')}});
- await assert.rejects(uncertain({action:'send',confirmed:true,to:['a@example.invalid'],subject:'x',body:'x'}),/mail_action_outcome_unknown/);assert.equal(count,1);
+ let count=0;const uncertain=createMailWriter({account,enabled:true,now:()=>0,authorize:async()=>({accountKey:account.key,accessToken:'fixture',expiresAt:100000,scopes:['mail.send']}),fetcher:async(u,o)=>{if(o.method==='GET')return new Response(JSON.stringify({mail:'sender@example.invalid'}));count++;throw Error('connection lost')}});
+ await assert.rejects(uncertain({action:'send',confirmed:true,expectedSender:'sender@example.invalid',to:['a@example.invalid'],subject:'x',body:'x'}),/mail_action_outcome_unknown/);assert.equal(count,1);
 });
 test('mail-action API requires explicit action fields, confirmation and correct provider',async()=>{
  const f=httpFixture(),mailAction={action:'send',confirmed:false,to:['a@example.invalid'],subject:'x',body:'x'};
@@ -150,4 +150,13 @@ test('Google client credential setup validates web client and rejects shell/env 
  const id='123456-fixture.apps.googleusercontent.com',secret='GOCSPX-fixture_123456789';
  assert.deepEqual(validateGoogleRegistration(id,secret),{id,secret});
  for(const [a,b] of [[id+'\nCO_X=1',secret],[id,secret+'\nCO_X=1'],['https://evil.invalid',secret],[id,'short']])assert.throws(()=>validateGoogleRegistration(a,b),/INVALID_GOOGLE_REGISTRATION/);
+});
+
+test('mail writer verifies actual sender with same scoped grant before any mutation',async()=>{
+ const account={profile:'z',provider:'outlook',id:connectionId,key:accountKey('z','outlook',connectionId)};
+ let writes=0,reads=0;
+ const writer=createMailWriter({account,enabled:true,now:()=>0,authorize:async()=>({accountKey:account.key,accessToken:'fixture',expiresAt:100000,scopes:['mail.send']}),fetcher:async(u,o)=>{assert.equal(o.headers.Authorization,'Bearer fixture');if(o.method==='GET'){reads++;return new Response(JSON.stringify({mail:'actual@example.invalid'}))}writes++;return new Response(null,{status:202})}});
+ const payload={action:'send',confirmed:true,expectedSender:'wrong@example.invalid',to:['a@example.invalid'],subject:'x',body:'x'};
+ await assert.rejects(writer(payload),/mail_sender_changed/);assert.equal(reads,1);assert.equal(writes,0);
+ assert.equal((await writer({...payload,expectedSender:'actual@example.invalid'})).accepted,true);assert.equal(writes,1);
 });
