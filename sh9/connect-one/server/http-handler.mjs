@@ -5,7 +5,7 @@ import {buildGmailSend,buildGmailMarkRead} from './gmail-write.mjs';
 import {validSender} from './mail-identity.mjs';
 import {validGmailMessageId,validGmailPartId} from '../gmail-detail.mjs';
 import {buildMailAction} from './mail-write.mjs';
-import {validMailFolder} from '../mail-folders.mjs';
+import {validMailFolder,projectFolderUnread} from '../mail-folders.mjs';
 import {validAttachmentId,projectAttachmentList,projectAttachmentFile} from '../mail-attachments.mjs';
 import {validGraphMessageId,projectMessageDetail} from '../mail-detail.mjs';
 // Framework-independent authenticated API boundary. Mount only on the private
@@ -68,6 +68,13 @@ export function createConnectOneHttp({service,allowedOrigin,rateLimit}){
     fields(b,['profile']);
     const rows=await service.connections({session,profile:b.profile});
     return reply(200,{connections:rows.map(r=>({connectionId:r.connectionId,provider:r.provider,profile:r.profile,status:r.status,...(r.preferences===undefined?{}:{preferences:projectAccountPreferences(r.preferences)})}))});
+   }
+   if(b.kind==='folder-count'){
+    fields(b,['profile','provider','connectionId','kind','folder']);
+    if(!uuid.test(b.connectionId??'')||!['outlook','m365'].includes(b.provider)||!validMailFolder(b.folder))throw Error('invalid_body');
+    const r=await service.snapshot({...input,connectionId:b.connectionId,kind:b.kind,folder:b.folder,signal:request.signal});
+    if(r.profile!==b.profile||r.kind!==b.kind||r.folder!==b.folder)throw Error('invalid_provider_response');
+    return reply(200,{accountKey:r.accountKey,profile:r.profile,kind:r.kind,folder:r.folder,data:projectFolderUnread(r.data)});
    }
    if(b.kind==='account-preferences'){
     fields(b,['profile','provider','connectionId','kind','preferences']);
