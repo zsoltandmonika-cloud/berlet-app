@@ -103,6 +103,27 @@ try:
             expect(page.locator("#demo-mail-showTitles")).to_be_checked()
             expect(page.locator("#demo-mail-opacity")).to_have_value("0")
             geometry()
+            panel=page.locator(".co-widget-config").first
+            panel.get_by_text("Android settings transfer",exact=True).click()
+            panel.get_by_role("button",name="Export",exact=True).click()
+            code=panel.locator(".co-transfer").input_value()
+            assert code.startswith("SHOCO1:0,1,0,") and len(code)<512, code
+            panel.get_by_role("button",name="Import",exact=True).click()
+            expect(page.locator("#demo-mail-opacity")).to_have_value("0")
+            expect(page.locator("#demo-mail-showTitles")).to_be_checked()
+            page.get_by_text("Individual notifications",exact=True).first.click()
+            page.locator("#sound-0").select_option("silent")
+            page.locator("#quiet-0").check()
+            page.locator("#start-0").fill("21:30")
+            page.locator("#profile").click()
+            page.get_by_text("Individual notifications",exact=True).first.click()
+            expect(page.locator("#sound-0")).to_have_value("system")
+            expect(page.locator("#quiet-0")).not_to_be_checked()
+            page.locator("#profile").click()
+            page.get_by_text("Individual notifications",exact=True).first.click()
+            expect(page.locator("#sound-0")).to_have_value("silent")
+            expect(page.locator("#quiet-0")).to_be_checked()
+            expect(page.locator("#start-0")).to_have_value("21:30")
             assert not errors, errors
             assert not external, external
             print(f"PASS {width}x{height}: mailbox, calendar, agenda, settings, profile isolation, fixed dock, bilingual UI, no external traffic")
