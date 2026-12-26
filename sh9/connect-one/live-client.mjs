@@ -42,7 +42,7 @@ export function createConnectOneClient({apiOrigin,callbackUrl,getSession,fetcher
   async replyTargets(profile,connection,{messageId,folder,signal}){
    if(mailWriteEnabled!==true)throw Error('mail_write_disabled');
    const c=validateConnection(connection,profile);if(c.status!=='active')throw Error('reauthentication_required');
-   if(!['outlook','m365'].includes(c.provider)||!validGraphMessageId(messageId)||!validMailFolder(folder)||folder==='drafts')throw Error('invalid_mail_action');
+   if(c.provider==='gmail'?folder!==undefined||!validGmailMessageId(messageId):!validGraphMessageId(messageId)||!validMailFolder(folder)||folder==='drafts')throw Error('invalid_mail_action');
    const data=await request(profile,'snapshot',{provider:c.provider,connectionId:c.connectionId,kind:'reply-target',messageId,folder},signal);
    if(data?.accountKey!==accountKey(profile,c.provider,c.connectionId)||data.profile!==profile||data.kind!=='reply-target'||data.messageId!==messageId||data.folder!==folder||!Array.isArray(data.targets)||!data.targets.length||data.targets.length>50||!data.targets.every(x=>typeof x==='string'&&x.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x)))throw Error('mail_reply_target_unavailable');
    return data.targets;
@@ -50,7 +50,7 @@ export function createConnectOneClient({apiOrigin,callbackUrl,getSession,fetcher
   async mailAction(profile,connection,{mailAction,signal}){
    if(mailWriteEnabled!==true)throw Error('mail_write_disabled');
    const c=validateConnection(connection,profile);if(c.status!=='active')throw Error('reauthentication_required');
-   if(!(c.provider==='gmail'?['send']:['send','reply','forward','mark-read']).includes(mailAction?.action)||mailAction.confirmed!==true)throw Error('invalid_mail_action');
+   if(!(c.provider==='gmail'?['send','reply','forward']:['send','reply','forward','mark-read']).includes(mailAction?.action)||mailAction.confirmed!==true)throw Error('invalid_mail_action');
    const payload={provider:c.provider,connectionId:c.connectionId,kind:'mail-action',mailAction};
    if(new TextEncoder().encode(JSON.stringify({profile,...payload})).length>24576)throw Error('request_too_large');
    const key=accountKey(profile,c.provider,c.connectionId);
