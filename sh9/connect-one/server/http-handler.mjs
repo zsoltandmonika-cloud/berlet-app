@@ -1,0 +1,69 @@
+// Framework-independent authenticated API boundary. Mount only on the private
+// HTTPS runtime; enforce request and rate limits at the gateway as well.
+const ROOT='/connect-one/v1/';
+const operations=new Set(['begin','complete','snapshot','connections']);
+const providerSet=new Set(['gmail','outlook','m365']);
+const profileSet=new Set(['z','m']);
+const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const maxBody=24576;
+const errorMap=Object.freeze({
+ unauthorized_profile:403,connection_not_found:404,reauthentication_required:401,
+ invalid_or_expired_state:400,invalid_callback:400,registration_changed:409,
+ insufficient_granted_scopes:403,provider_permission_denied:403,provider_rate_limited:429,
+ token_endpoint_unavailable:503,oauth_not_configured:503,unverified_provider_identity:403,
+ invalid_calendar_window:400,invalid_timestamp:400,invalid_snapshot:400
+});
+async function parseBody(req){
+ if(!/^application\/json(?:\s*;|$)/i.test(req.headers.get('content-type')??''))throw Error('invalid_body');
+ const len=req.headers.get('content-length');if(len!==null&&(!/^\d+$/.test(len)||Number(len)>maxBody))throw Error('invalid_body');
+ const reader=req.body?.getReader();if(!reader)throw Error('invalid_body');
+ const chunks=[];let total=0;
+ try{while(true){const {done,value}=await reader.read();if(done)break;total+=value.byteLength;if(total>maxBody){await reader.cancel();throw Error('invalid_body')}chunks.push(Buffer.from(value))}}finally{reader.releaseLock()}
+ try{const value=JSON.parse(Buffer.concat(chunks).toString('utf8'));if(!value||typeof value!=='object'||Array.isArray(value))throw Error();return value}catch{throw Error('invalid_body')}
+}
+function fields(body,allowed){if(Object.keys(body).some(k=>!allowed.includes(k)))throw Error('invalid_body')}
+export function createConnectOneHttp({service,allowedOrigin,rateLimit}){
+ const origin=new URL(allowedOrigin);
+ if(origin.protocol!=='https:'||origin.origin!==allowedOrigin||typeof rateLimit!=='function'||!['begin','complete','snapshot','connections'].every(k=>typeof service?.[k]==='function'))throw Error('invalid_http_config');
+ return async function handle(request){
+  const supplied=request.headers.get('origin'),allowed=supplied===allowedOrigin;
+  const headers={'Cache-Control':'no-store, private','Pragma':'no-cache','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Vary':'Origin'};
+  if(allowed)Object.assign(headers,{'Access-Control-Allow-Origin':allowedOrigin,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Authorization, Content-Type'});
+  const reply=(status,data)=>new Response(JSON.stringify(data),{status,headers:{...headers,'Content-Type':'application/json; charset=utf-8'}});
+  const u=new URL(request.url),op=u.pathname.startsWith(ROOT)?u.pathname.slice(ROOT.length):'';
+  if(!operations.has(op)||u.search)return reply(404,{error:'not_found'});
+  if(!allowed)return reply(403,{error:'origin_denied'});
+  if(request.method==='OPTIONS')return new Response(null,{status:204,headers});
+  if(request.method!=='POST')return reply(405,{error:'method_not_allowed'});
+  const auth=request.headers.get('authorization')??'';
+  if(!/^Bearer [A-Za-z0-9_.-]{1,16384}$/.test(auth))return reply(401,{error:'authentication_required'});
+  const session={accessToken:auth.slice(7)};
+  try{
+   if(await rateLimit({session,operation:op})!==true)return reply(429,{error:'rate_limited'});
+   const b=await parseBody(request);
+   if(!profileSet.has(b.profile)||op!=='connections'&&!providerSet.has(b.provider))throw Error('invalid_body');
+   const input={session,profile:b.profile,provider:b.provider};
+   if(op==='begin'){
+    fields(b,['profile','provider']);
+    const r=await service.begin(input);return reply(200,{authorizationUrl:r.authorizationUrl});
+   }
+   if(op==='complete'){
+    fields(b,['profile','provider','state','code']);
+    if(typeof b.state!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(b.state)||typeof b.code!=='string'||!b.code||b.code.length>8192)throw Error('invalid_body');
+    const r=await service.complete({...input,state:b.state,code:b.code});return reply(200,{connectionId:r.connectionId,provider:r.provider,profile:r.profile});
+   }
+   if(op==='connections'){
+    fields(b,['profile']);
+    const rows=await service.connections({session,profile:b.profile});
+    return reply(200,{connections:rows.map(r=>({connectionId:r.connectionId,provider:r.provider,profile:r.profile,status:r.status}))});
+   }
+   fields(b,['profile','provider','connectionId','kind','window','maxPages']);
+   if(!uuid.test(b.connectionId??'')||!['mail','calendar'].includes(b.kind)||b.maxPages!==undefined&&(!Number.isInteger(b.maxPages)||b.maxPages<1||b.maxPages>10))throw Error('invalid_body');
+   if(b.kind==='calendar'&&(!b.window||typeof b.window.start!=='string'||typeof b.window.end!=='string'))throw Error('invalid_body');
+   if(b.kind==='mail'&&b.window!==undefined)throw Error('invalid_body');
+   const r=await service.snapshot({...input,connectionId:b.connectionId,kind:b.kind,window:b.kind==='calendar'?{start:b.window.start,end:b.window.end}:undefined,maxPages:b.maxPages??5,signal:request.signal});
+   // Explicit allowlist prevents accidental serialization of internal grants.
+   return reply(200,{accountKey:r.accountKey,kind:r.kind,rows:r.rows.map(x=>({key:x.key,accountKey:x.accountKey,profile:x.profile,kind:x.kind,id:x.id,title:x.title,...(x.kind==='mail'?{at:x.at,unread:x.unread}:{start:x.start,end:x.end})})),warnings:r.warnings.map(x=>({code:x.code})),pages:r.pages,complete:r.complete,paginationComplete:r.paginationComplete});
+  }catch(e){const code=e?.message;if(code==='invalid_body')return reply(400,{error:code});const status=Object.hasOwn(errorMap,code)?errorMap[code]:500;return reply(status,{error:status===500?'request_failed':code})}
+ };
+}
