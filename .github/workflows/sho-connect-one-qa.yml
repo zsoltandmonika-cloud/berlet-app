@@ -18,7 +18,7 @@ jobs:
         with:
           node-version: '22'
       - run: node --check sh9/sho-preview/sho-wiring-v2.js
-      - run: node --test sh9/connect-one/account-model.test.mjs sh9/connect-one/provider-read.test.mjs sh9/connect-one/sync-boundary.test.mjs sh9/connect-one/server/oauth-vault.test.mjs sh9/connect-one/server/connection-broker.test.mjs sh9/connect-one/server/oidc-verifier.test.mjs
+      - run: node --test sh9/connect-one/account-model.test.mjs sh9/connect-one/provider-read.test.mjs sh9/connect-one/sync-boundary.test.mjs sh9/connect-one/server/oauth-vault.test.mjs sh9/connect-one/server/connection-broker.test.mjs sh9/connect-one/server/oidc-verifier.test.mjs sh9/connect-one/server/http-auth.test.mjs
 
   postgres-integration:
     runs-on: ubuntu-latest
