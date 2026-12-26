@@ -46,7 +46,7 @@ async function main(){
   ssl:{ca:readFileSync(requireEnv('CO_DB_CA_FILE'),'utf8'),rejectUnauthorized:true},
   max:2,connectionTimeoutMillis:8000,idleTimeoutMillis:20000,statement_timeout:20000,application_name:'sho-connect-one'});
  pool.on('error',()=>console.error('CONNECT_ONE_POOL_ERROR'));
- const {rows:[db]}=await pool.query("SELECT current_user AS role, (SELECT rolsuper OR rolbypassrls OR rolcreaterole OR rolcreatedb FROM pg_roles WHERE rolname=current_user) AS privileged, has_table_privilege(current_user,'auth.sessions','SELECT') AS raw_session_read, has_schema_privilege(current_user,'sho_connect_one_private','USAGE') AS private_schema, has_function_privilege(current_user,'sho_connect_one_private.session_is_present(uuid,uuid)','EXECUTE') AS session_check");
+ const {rows:[db]}=await pool.query("SELECT current_user AS role, (SELECT rolsuper OR rolbypassrls OR rolcreaterole OR rolcreatedb FROM pg_roles WHERE rolname=current_user) AS privileged, COALESCE((SELECT has_table_privilege(current_user,c.oid,'SELECT') FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='auth' AND c.relname='sessions'),true) AS raw_session_read, has_schema_privilege(current_user,'sho_connect_one_private','USAGE') AS private_schema, has_function_privilege(current_user,'sho_connect_one_private.session_is_present(uuid,uuid)','EXECUTE') AS session_check");
  if(db?.role!==role||db.privileged!==false||db.raw_session_read!==false||db.private_schema!==true||db.session_check!==true)throw Error('unsafe_database_role');
  const authorizeProfile=createShoAuthorizer({supabaseUrl,publishableKey:requireEnv('CO_SUPABASE_PUBLISHABLE_KEY'),
   checkLiveSession:async({ownerId,sessionId})=>{
