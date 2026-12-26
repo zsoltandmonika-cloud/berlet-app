@@ -44,7 +44,17 @@ internal data class ConnectOnePilotConfig(
             if (c.titles) 1 else 0, if (c.monday) 1 else 0, if (c.unreadOnly) 1 else 0, if (c.frame) 1 else 0)
             .map { it.toString() } + c.accountColors).joinToString(",")
     }
+    fun portableCode(): String = "SHOCO1:" + encode()
     companion object {
+        fun fromPortableCode(raw: String?): ConnectOnePilotConfig? {
+            if (raw == null || raw.length > 512 || !raw.startsWith("SHOCO1:")) return null
+            val body = raw.removePrefix("SHOCO1:")
+            if (body.split(",").size != 16) return null
+            val decoded = decode(body) ?: return null
+            // Portable codes must be canonical, not silently clamped or repaired.
+            if (decoded.encode() != body.uppercase(Locale.ROOT)) return null
+            return decoded
+        }
         fun decode(raw: String?): ConnectOnePilotConfig? {
             if (raw == null || raw.length > 512) return null
             val parts = raw.split(",")
@@ -220,21 +230,64 @@ class ConnectOneWidgetSettingsActivity : Activity() {
                 panel.addView(this)
             }
         }
+        fun readForm(): ConnectOnePilotConfig? {
+            var mask = 0
+            selected.forEachIndexed { i, box -> if (box.isChecked) mask = mask or (1 shl i) }
+            val chosenColors = colorFields.map { it.text.toString().trim() }
+            val invalid = chosenColors.indexOfFirst { !validColor(it) }
+            if (invalid >= 0) {
+                colorFields[invalid].error = tr("Érvénytelen szín (#RRGGBB)", "Invalid color (#RRGGBB)")
+                colorFields[invalid].requestFocus()
+                return null
+            }
+            return ConnectOnePilotConfig(type.selectedItemPosition,rose.isChecked,opacity.progress,
+                font.progress+85,rows.progress+2,days.progress+1,mask,titles.isChecked,monday.isChecked,
+                unread.isChecked,frame.isChecked,chosenColors).clean()
+        }
+        label(tr("Webes beállításátvitel · csak mintabeállítások", "Web settings transfer · sample preferences only"))
+        panel.addView(Button(this).apply {
+            text = tr("Beállításkód másolása", "Copy settings code")
+            setOnClickListener {
+                val cfg = readForm() ?: return@setOnClickListener
+                val clipboard = getSystemService(android.content.ClipboardManager::class.java)
+                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Connect One sample settings", cfg.portableCode()))
+                if (Build.VERSION.SDK_INT <= 32) Toast.makeText(this@ConnectOneWidgetSettingsActivity,tr("Másolva", "Copied"),Toast.LENGTH_SHORT).show()
+            }
+        })
+        panel.addView(Button(this).apply {
+            text = tr("Beállításkód beillesztése", "Import settings code")
+            setOnClickListener {
+                val field = EditText(this@ConnectOneWidgetSettingsActivity).apply {
+                    hint = "SHOCO1:..."
+                    filters = arrayOf(android.text.InputFilter.LengthFilter(512))
+                    inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+                }
+                val dialog = android.app.AlertDialog.Builder(this@ConnectOneWidgetSettingsActivity)
+                    .setTitle(tr("Minta widget importálása", "Import sample widget"))
+                    .setView(field).setNegativeButton(android.R.string.cancel,null)
+                    .setPositiveButton(tr("Betöltés", "Load"),null).create()
+                dialog.setOnShowListener {
+                    dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                        val cfg = ConnectOnePilotConfig.fromPortableCode(field.text.toString().trim())
+                        if (cfg == null) {
+                            field.error = tr("Érvénytelen beállításkód", "Invalid settings code")
+                            return@setOnClickListener
+                        }
+                        type.setSelection(cfg.type);rose.isChecked=cfg.rose;opacity.progress=cfg.opacity
+                        font.progress=cfg.font-85;rows.progress=cfg.rows-2;days.progress=cfg.days-1
+                        titles.isChecked=cfg.titles;monday.isChecked=cfg.monday;unread.isChecked=cfg.unreadOnly;frame.isChecked=cfg.frame
+                        selected.forEachIndexed { i, box -> box.isChecked=cfg.selected(i) }
+                        colorFields.forEachIndexed { i, box -> box.setText(cfg.accountColors[i]) }
+                        dialog.dismiss()
+                    }
+                }
+                dialog.show()
+            }
+        })
         panel.addView(Button(this).apply {
             text = tr("Mentés", "Save")
             setOnClickListener {
-                var mask = 0
-                selected.forEachIndexed { i, box -> if (box.isChecked) mask = mask or (1 shl i) }
-                val chosenColors = colorFields.map { it.text.toString().trim() }
-                val invalid = chosenColors.indexOfFirst { !validColor(it) }
-                if (invalid >= 0) {
-                    colorFields[invalid].error = tr("Érvénytelen szín (#RRGGBB)", "Invalid color (#RRGGBB)")
-                    colorFields[invalid].requestFocus()
-                    return@setOnClickListener
-                }
-                val cfg = ConnectOnePilotConfig(type.selectedItemPosition,rose.isChecked,opacity.progress,
-                    font.progress+85,rows.progress+2,days.progress+1,mask,titles.isChecked,monday.isChecked,
-                    unread.isChecked,frame.isChecked,chosenColors).clean()
+                val cfg = readForm() ?: return@setOnClickListener
                 if (!prefs(this@ConnectOneWidgetSettingsActivity).edit().putString("widget:$id",cfg.encode()).commit()) return@setOnClickListener
                 ConnectOneWidgetProvider.render(this@ConnectOneWidgetSettingsActivity,manager,id)
                 setResult(RESULT_OK,Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id));finish()
