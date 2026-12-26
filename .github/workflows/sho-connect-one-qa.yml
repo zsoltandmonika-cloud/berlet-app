@@ -19,3 +19,38 @@ jobs:
           node-version: '22'
       - run: node --check sh9/sho-preview/sho-wiring-v2.js
       - run: node --test sh9/connect-one/account-model.test.mjs sh9/connect-one/provider-read.test.mjs sh9/connect-one/sync-boundary.test.mjs sh9/connect-one/server/oauth-vault.test.mjs sh9/connect-one/server/connection-broker.test.mjs
+
+  postgres-integration:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: disposable-test-admin
+          POSTGRES_DB: connect_one_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d connect_one_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install pinned test driver in runner temp
+        run: npm install --prefix "$RUNNER_TEMP/connect-one-pg" --no-save --ignore-scripts --no-audit --no-fund pg@8.16.3
+      - name: Initialize disposable schema and restricted test login
+        env:
+          PGPASSWORD: disposable-test-admin
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d connect_one_test -f sh9/connect-one/server/sql/private-schema.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d connect_one_test -c "CREATE ROLE sho_connect_one_broker_test LOGIN INHERIT NOSUPERUSER NOBYPASSRLS PASSWORD 'disposable-test-only'; GRANT sho_connect_one_broker TO sho_connect_one_broker_test;"
+      - name: Run real database integration tests
+        env:
+          CONNECT_ONE_TEST_DATABASE_URL: postgresql://sho_connect_one_broker_test:disposable-test-only@127.0.0.1:5432/connect_one_test
+          CONNECT_ONE_PG_MODULE: ${{ runner.temp }}/connect-one-pg/node_modules/pg/esm/index.mjs
+        run: node --test sh9/connect-one/server/postgres.integration.test.mjs
