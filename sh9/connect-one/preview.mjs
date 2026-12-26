@@ -21,7 +21,7 @@ const prefKey=()=> 'sho-connect-one-preview-v1:'+owner;
 function preferences(){
  let raw={};try{raw=JSON.parse(read(prefKey(),'{}'))??{}}catch{}
  const colors=labels.map((_,i)=>typeof raw.colors?.[i]==='string'&&/^#[a-f0-9]{6}$/i.test(raw.colors[i])?raw.colors[i]:COLORS[i]);
- return {colors,notifications:labels.map((_,i)=>raw.notifications?.[i]!==false),notificationDetails:labels.map((_,i)=>notificationPreference(raw.notificationDetails?.[i]??{})),visible:labels.map((_,i)=>raw.visible?.[i]!==false),density:['compact','normal','relaxed'].includes(raw.density)?raw.density:'normal',opacity:Number.isFinite(raw.opacity)?Math.max(20,Math.min(100,raw.opacity)):78,font:Number.isFinite(raw.font)?Math.max(90,Math.min(120,raw.font)):100};
+ return {colors,notifications:labels.map((_,i)=>raw.notifications?.[i]!==false),notificationDetails:labels.map((_,i)=>notificationPreference({...raw.notificationDetails?.[i],enabled:raw.notifications?.[i]!==false})),visible:labels.map((_,i)=>raw.visible?.[i]!==false),density:['compact','normal','relaxed'].includes(raw.density)?raw.density:'normal',opacity:Number.isFinite(raw.opacity)?Math.max(20,Math.min(100,raw.opacity)):78,font:Number.isFinite(raw.font)?Math.max(90,Math.min(120,raw.font)):100};
 }
 let prefs=preferences();
 function applyPrefs(){
@@ -166,7 +166,7 @@ function settings(main,aa){
   for(const [key,hu,en] of [['colors','Fiókszín','Account color'],['notifications','Értesítések (minta)','Notifications (sample)'],['visible','Naptár megjelenítése','Show calendar']]){
    const row=el('div','co-setting'),id='pref-'+key+'-'+i,l=el('label','',t(hu,en)),n=el('input');l.htmlFor=id;n.id=id;
    if(key==='colors'){n.type='color';n.value=prefs.colors[i]}else{n.type='checkbox';n.checked=prefs[key][i]}
-   n.oninput=()=>{prefs[key][i]=key==='colors'?n.value:n.checked;save()};row.append(l,n);box.append(row)
+   n.oninput=()=>{prefs[key][i]=key==='colors'?n.value:n.checked;if(key==='notifications')prefs.notificationDetails[i]=notificationPreference({...prefs.notificationDetails[i],enabled:n.checked});save()};row.append(l,n);box.append(row)
   }
   const detail=prefs.notificationDetails[i];
   const update=patch=>{prefs.notificationDetails[i]=notificationPreference({...prefs.notificationDetails[i],...patch});save()};
