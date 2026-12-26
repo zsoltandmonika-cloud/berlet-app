@@ -105,3 +105,20 @@ test('Gmail folder client binds list/count and selected folder to active connect
  const foreign=make(async()=>response({accountKey:'foreign',profile,kind:'gmail-labels',data:[]}));
  await assert.rejects(foreign.gmailLabels(profile,connection),/invalid_live_response/);
 });
+
+
+import {projectAccountPreferences,initialComposeBody} from './account-preferences.mjs';
+test('Account preferences validate strict names and colors, normalize signature and prefill only once',()=>{
+ const preferences={name:'  Munka  ',color:'#AABBCC',signature:'Üdv\r\nTeszt'};
+ assert.deepEqual(projectAccountPreferences(preferences),{name:'Munka',color:'#aabbcc',signature:'Üdv\nTeszt'});
+ assert.equal(initialComposeBody(preferences.signature),' \n\n-- \nÜdv\nTeszt');
+ assert.equal(initialComposeBody(''),'');
+ for(const patch of [{name:'x\nx'},{color:'url(https://evil.invalid)'},{signature:'x\0x'},{signature:'x'.repeat(2001)},{ownerId:'foreign'}])assert.throws(()=>projectAccountPreferences({...preferences,...patch}),/invalid_account_preferences/);
+});
+test('Account preference client projects connection list and validates scoped write response',async()=>{
+ const key=accountKey(profile,provider,connectionId),preferences={name:'Munka',color:'#aabbcc',signature:'Teszt'};
+ const api=make(async(u,o)=>{const b=JSON.parse(o.body);if(u.endsWith('/connections'))return response({connections:[{...connection,preferences}]});assert.equal(b.connectionId,connectionId);assert.deepEqual(b.preferences,preferences);return response({accountKey:key,profile,kind:b.kind,data:preferences})});
+ assert.deepEqual((await api.connections(profile))[0].preferences,preferences);
+ assert.deepEqual(await api.saveAccountPreferences(profile,connection,{preferences}),preferences);
+ await assert.rejects(make(async()=>response({accountKey:'foreign',profile,kind:'account-preferences',data:preferences})).saveAccountPreferences(profile,connection,{preferences}),/invalid_live_response/);
+});
