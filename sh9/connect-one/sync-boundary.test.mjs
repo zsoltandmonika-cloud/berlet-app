@@ -1,0 +1,49 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {createAccount} from './account-model.mjs';
+import {createAccountTransport} from './account-transport.mjs';
+import {collectSnapshot} from './snapshot-sync.mjs';
+import {createReadAdapter} from './provider-read.mjs';
+const a=createAccount({profile:'z',provider:'gmail',id:'fixture',label:'Fixture'});
+const m=createAccount({profile:'m',provider:'gmail',id:'fixture',label:'Fixture'});
+const url='https://gmail.googleapis.com/gmail/v1/users/me/messages';
+const grant=(account=a)=>({accountKey:account.key,accessToken:'synthetic-token',expiresAt:100000});
+const transport=(extra={})=>createAccountTransport({account:a,authorize:async()=>grant(),fetcher:async()=>({ok:true,status:200,json:async()=>({})}),now:()=>0,...extra});
+const mail=(id='a')=>({id,title:'Fixture',at:'2026-12-26T09:00:00Z',unread:true});
+test('transport binds broker request and disallows redirect',async()=>{
+ let binding,request;const read=transport({authorize:async(b)=>{binding=b;return grant()},fetcher:async(u,o)=>{request=o;return {ok:true,status:200,json:async()=>({ok:true})}}});
+ assert.deepEqual(await read(url),{ok:true});assert.equal(binding.key,a.key);assert.equal(request.headers.Authorization,'Bearer synthetic-token');assert.equal(request.redirect,'error');assert.equal(request.credentials,'omit');
+});
+test('cross-account and near-expiry grants fail before fetch',async()=>{
+ let calls=0;for(const g of [grant(m),{...grant(),expiresAt:29999}]){const read=transport({authorize:async()=>g,fetcher:async()=>{calls++}});await assert.rejects(read(url),/reauthentication_required/)}assert.equal(calls,0);
+});
+test('write, foreign URL, path, headers and escaped path rejected before authorization',async()=>{
+ let calls=0;const read=transport({authorize:async()=>{calls++;return grant()}});
+ await assert.rejects(read(url,{method:'POST'}),/read_only_transport/);
+ for(const u of ['https://evil.example/x','https://gmail.googleapis.com.evil.example/gmail/v1/users/me/messages','https://gmail.googleapis.com/gmail/v1/users/me/profile','https://gmail.googleapis.com/gmail/v1/users/me/messages/%2F','https://user@gmail.googleapis.com/gmail/v1/users/me/messages'])await assert.rejects(read(u),/unsafe_provider_url/);
+ await assert.rejects(read(url,{headers:{Authorization:'fake'}}),/unsafe_header/);assert.equal(calls,0);
+});
+test('provider failures have bounded error codes; broker called every request',async()=>{
+ let n=0;const read=transport({authorize:async()=>{n++;return grant()},fetcher:async()=>({ok:false,status:n===1?401:429})});
+ await assert.rejects(read(url),/reauthentication_required/);await assert.rejects(read(url),/provider_rate_limited/);assert.equal(n,2);
+});
+test('abort before authorization or during grant resolution',async()=>{
+ const ac=new AbortController();let calls=0;const read=transport({authorize:async()=>{ac.abort();return grant()},fetcher:async()=>{calls++}});await assert.rejects(read(url,{signal:ac.signal}),/request_aborted/);assert.equal(calls,0);
+});
+test('snapshot pagination deduplicates and retains correct binding',async()=>{
+ let n=0;const r=await collectSnapshot({account:a,kind:'mail',adapter:{inbox:async({cursor})=>{n++;assert.equal(cursor,n===1?null:'next');return {rows:n===1?[mail()]:[mail(),mail('b')],next:n===1?'next':null,warnings:[]}}}});
+ assert.equal(r.rows.length,2);assert.equal(r.complete,true);assert.equal(r.pages,2);assert.ok(r.rows.every(x=>x.accountKey===a.key));
+});
+test('page limit and skipped records explicitly incomplete',async()=>{
+ const r=await collectSnapshot({account:a,kind:'mail',maxPages:1,adapter:{inbox:async()=>({rows:[mail()],next:'next',warnings:[]})}});assert.equal(r.complete,false);assert.equal(r.paginationComplete,false);
+ const t=await collectSnapshot({account:a,kind:'calendar',window:{start:'x',end:'y'},adapter:{calendar:async()=>({rows:[],next:null,warnings:[{code:'all_day_not_supported'}]})}});assert.equal(t.paginationComplete,true);assert.equal(t.complete,false);
+});
+test('pagination cycles rejected',async()=>{
+ await assert.rejects(collectSnapshot({account:a,kind:'mail',adapter:{inbox:async()=>({rows:[],next:'same',warnings:[]})}}),/pagination_cycle/);
+});
+test('provider read receives same abort signal',async()=>{
+ const ac=new AbortController();let passed;const adapter=createReadAdapter({provider:'gmail',getJson:async(u,o)=>{passed=o.signal;return {messages:[]}}});await collectSnapshot({account:a,kind:'mail',adapter,signal:ac.signal});assert.equal(passed,ac.signal);
+});
+test('failed later page does not yield a successful snapshot',async()=>{
+ let n=0;await assert.rejects(collectSnapshot({account:a,kind:'mail',adapter:{inbox:async()=>{if(++n===2)throw Error('provider_request_failed');return {rows:[mail()],next:'next',warnings:[]}}}}),/provider_request_failed/);
+});
