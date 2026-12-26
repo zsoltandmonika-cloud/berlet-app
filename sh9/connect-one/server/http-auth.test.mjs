@@ -141,7 +141,7 @@ test('mail-action API requires explicit action fields, confirmation and correct 
  const f=httpFixture(),mailAction={action:'send',confirmed:false,to:['a@example.invalid'],subject:'x',body:'x'};
  const base={profile:'z',provider:'outlook',connectionId,kind:'mail-action',mailAction};
  assert.equal((await f.handle(req('snapshot',base))).status,400);
- assert.equal((await f.handle(req('snapshot',{...base,provider:'gmail',mailAction:{...mailAction,confirmed:true,action:'forward',expectedSender:'sender@example.invalid'}}))).status,403);
+ assert.equal((await f.handle(req('snapshot',{...base,provider:'gmail',mailAction:{...mailAction,confirmed:true,action:'forward',expectedSender:'sender@example.invalid'}}))).status,400);
  assert.equal(f.calls.length,0);
 });
 
@@ -188,4 +188,72 @@ test('Gmail send encodes UTF-8 safely, blocks header injection and verifies mail
  const writer=createGmailWriter({...opts,enabled:true});
  await assert.rejects(writer({...payload,expectedSender:'wrong@example.invalid'}),/mail_sender_changed/);assert.equal(posts,0);
  assert.equal((await writer(payload)).accepted,true);assert.equal(posts,1);
+});
+
+
+import {projectGmailSource,buildGmailRelated,encodeGmailRelated} from './gmail-related.mjs';
+import {composePayload} from '../mail-compose.mjs';
+const relatedMetadata={id:'original123',threadId:'thread123',labelIds:['INBOX'],payload:{headers:[{name:'From',value:'Example Sender <from@example.invalid>'},{name:'Reply-To',value:'"Reply, Person" <reply@example.invalid>'},{name:'Subject',value:'Árvíztűrő tükörfúrógép'},{name:'Message-ID',value:'<original@example.invalid>'},{name:'References',value:'<earlier@example.invalid>'}]}};
+const relatedReply={action:'reply',confirmed:true,expectedSender:'sender@example.invalid',messageId:'original123',expectedReplyTo:['reply@example.invalid'],body:'Válasz'};
+const relatedForward={action:'forward',confirmed:true,expectedSender:'sender@example.invalid',messageId:'original123',to:['receiver@example.invalid'],body:'Továbbítom'};
+test('Gmail reply uses verified Reply-To and RFC threading metadata; ambiguous targets fail closed',()=>{
+ const source=projectGmailSource(relatedMetadata,'original123');
+ assert.deepEqual(source.targets,['reply@example.invalid']);
+ const payload=encodeGmailRelated(buildGmailRelated(relatedReply),source);
+ assert.equal(payload.threadId,'thread123');
+ const wire=Buffer.from(payload.raw,'base64url').toString('utf8');
+ assert.match(wire,/To: reply@example\.invalid\r\n/);
+ assert.match(wire,/In-Reply-To: <original@example\.invalid>/);
+ assert.match(wire,/References: <earlier@example\.invalid>\r\n <original@example\.invalid>/);
+ for(const value of ['one@example.invalid, two@example.invalid','Name <reply@example.invalid>\r\nBcc: other@example.invalid']){
+  const headers=relatedMetadata.payload.headers.map(h=>h.name==='Reply-To'?{...h,value}:h);
+  assert.throws(()=>projectGmailSource({...relatedMetadata,payload:{headers}},'original123'),/mail_reply_target_unavailable/);
+ }
+ assert.throws(()=>projectGmailSource({...relatedMetadata,labelIds:['DRAFT']},'original123'),/mail_reply_target_unavailable/);
+ assert.throws(()=>buildGmailRelated({...relatedReply,threadId:'spoof'}),/invalid_mail_action/);
+});
+test('Gmail forward includes exact original EML as attachment and starts independent thread',()=>{
+ const original=Buffer.from('From: a@example.invalid\r\nSubject: test\r\n\r\nOriginal body\r\n');
+ const payload=encodeGmailRelated(buildGmailRelated(relatedForward),projectGmailSource(relatedMetadata,'original123',{reply:false}),original);
+ assert.equal('threadId' in payload,false);
+ const wire=Buffer.from(payload.raw,'base64url').toString('utf8');
+ assert.match(wire,/filename="forwarded-message.eml"/);
+ assert.ok(wire.replace(/\r\n/g,'').includes(original.toString('base64')));
+ assert.throws(()=>buildGmailRelated({...relatedForward,confirmed:false}),/mail_action_confirmation_required/);
+ assert.throws(()=>encodeGmailRelated(buildGmailRelated(relatedForward),{subject:'x'},Buffer.alloc(5*1024*1024+1)),/invalid_mail_action/);
+});
+test('Gmail writer verifies recipient again and sends once, with original thread for reply only',async()=>{
+ const account={profile:'z',provider:'gmail',id:connectionId,key:accountKey('z','gmail',connectionId)};
+ const original=Buffer.from('From: from@example.invalid\r\n\r\nOriginal');
+ const posts=[];
+ const writer=createGmailWriter({account,enabled:true,now:()=>0,authorize:async()=>({accountKey:account.key,accessToken:'fixture',expiresAt:100000,scopes:[GMAIL_SEND_SCOPE]}),fetcher:async(u,o)=>{
+  if(o.method==='POST'){posts.push(JSON.parse(o.body));return new Response(JSON.stringify({id:'sent123'}))}
+  if(u.endsWith('/profile'))return new Response(JSON.stringify({emailAddress:'sender@example.invalid'}));
+  if(u.endsWith('format=raw'))return new Response(JSON.stringify({id:'original123',labelIds:['INBOX'],raw:original.toString('base64url')}));
+  return new Response(JSON.stringify(relatedMetadata));
+ }});
+ await assert.rejects(writer({...relatedReply,expectedReplyTo:['wrong@example.invalid']}),/mail_reply_target_changed/);
+ assert.equal(posts.length,0);
+ assert.deepEqual(await writer(relatedReply),{action:'reply',accepted:true});
+ assert.deepEqual(await writer(relatedForward),{action:'forward',accepted:true});
+ assert.equal(posts.length,2);assert.equal(posts[0].threadId,'thread123');assert.equal('threadId' in posts[1],false);
+});
+test('Gmail related API validates without Graph folders and projects reply target only',async()=>{
+ let calls=0;
+ const service={begin:async()=>{},complete:async()=>{},connections:async()=>{},snapshot:async a=>{calls++;return {accountKey:'fixture',profile:a.profile,kind:a.kind,messageId:a.messageId,targets:['reply@example.invalid'],secret:'leak',result:{action:a.mailAction?.action,accepted:true}}}};
+ const handle=createConnectOneHttp({service,allowedOrigin:origin,rateLimit:async()=>true});
+ const base={profile:'z',provider:'gmail',connectionId,kind:'reply-target',messageId:'original123'};
+ assert.equal((await handle(req('snapshot',{...base,folder:'inbox'}))).status,400);
+ assert.equal(calls,0);
+ const r=await handle(req('snapshot',base));assert.equal(r.status,200);assert.deepEqual((await r.json()).targets,['reply@example.invalid']);
+ for(const mailAction of [relatedReply,relatedForward]){
+  const res=await handle(req('snapshot',{profile:'z',provider:'gmail',connectionId,kind:'mail-action',mailAction}));
+  assert.equal(res.status,200);assert.deepEqual((await res.json()).result,{action:mailAction.action,accepted:true});
+ }
+});
+test('Composer supports Gmail message IDs without Outlook folder and retains Graph folder requirement',()=>{
+ const input={action:'reply',messageId:'original123',body:'Reply'};
+ assert.deepEqual(composePayload({...input,provider:'gmail'}),{...input,confirmed:true});
+ assert.throws(()=>composePayload(input),/invalid_mail_action/);
+ assert.throws(()=>composePayload({...input,provider:'gmail',folder:'inbox'}),/invalid_mail_action/);
 });

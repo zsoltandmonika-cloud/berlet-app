@@ -5,14 +5,14 @@ function addresses(value,required=false){
  if((required&&!rows.length)||rows.length>50||rows.some(s=>s.length>254||!addressPattern.test(s)))throw Error('invalid_mail_recipient');
  return rows;
 }
-export function composePayload({action,to='',cc='',subject='',body='',messageId,folder}){
+export function composePayload({action,to='',cc='',subject='',body='',messageId,folder,provider='outlook'}){
  if(!['send','reply','forward'].includes(action)||typeof body!=='string'||body.length>16000||body.includes('\0')||action!=='forward'&&!body.trim())throw Error('invalid_mail_action');
  if(action==='send'){
   if(typeof subject!=='string'||subject.length>998||subject.includes('\0'))throw Error('invalid_mail_action');
   return {action,confirmed:true,to:addresses(to,true),cc:addresses(cc),subject,body};
  }
- if(typeof messageId!=='string'||!messageId||typeof folder!=='string'||!folder)throw Error('invalid_mail_action');
- return {action,confirmed:true,messageId,folder,body,...(action==='forward'?{to:addresses(to,true)}:{})};
+ if(typeof messageId!=='string'||!messageId||(provider==='gmail'?folder!==undefined:typeof folder!=='string'||!folder))throw Error('invalid_mail_action');
+ return {action,confirmed:true,messageId,...(provider==='gmail'?{}:{folder}),body,...(action==='forward'?{to:addresses(to,true)}:{})};
 }
 export function createMailComposer({action,provider='outlook',accountLabel,original=null,onSubmit,onCancel,doc=document}){
  if(!['send','reply','forward'].includes(action)||typeof onSubmit!=='function'||typeof onCancel!=='function')throw Error('invalid_mail_action');
@@ -34,7 +34,7 @@ export function createMailComposer({action,provider='outlook',accountLabel,origi
   if(!Array.isArray(original?.replyTargets)||!original.replyTargets.length||!original.replyTargets.every(x=>typeof x==='string'&&addressPattern.test(x)))throw Error('mail_reply_target_unavailable');
   form.append(node('p','Válasz címzettje: '+original.replyTargets.join('; '),'co-caption'));
  }
- if(action==='forward')form.append(node('p','Az eredeti üzenet és annak mellékletei is továbbításra kerülhetnek. Ellenőrizd a címzetteket.','co-caption'));
+ if(action==='forward')form.append(node('p',provider==='gmail'?'A teljes eredeti levél (fejlécek és mellékletek) .eml fájlként kerül továbbításra, legfeljebb 5 MiB eredeti levélméretig. Ellenőrizd a címzetteket.':'Az eredeti üzenet és annak mellékletei is továbbításra kerülhetnek. Ellenőrizd a címzetteket.','co-caption'));
  field('body','Üzenet','textarea',16000);
  const status=node('p','','co-caption');status.setAttribute('role','status');
  const check=node('input');check.type='checkbox';
@@ -48,7 +48,7 @@ export function createMailComposer({action,provider='outlook',accountLabel,origi
  cancel.onclick=()=>{if(!busy){closed=true;onCancel()}};
  form.onsubmit=async e=>{
   e.preventDefault();if(busy||closed||uncertain||!check.checked)return;
-  let payload;try{payload=composePayload({action,...Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.value])),messageId:original?.id,folder:original?.folder})}
+  let payload;try{payload=composePayload({action,provider,...Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.value])),messageId:original?.id,folder:original?.folder})}
   catch{status.textContent='Ellenőrizd a címzetteket és a levél tartalmát.';return}
   busy=true;update();cancel.disabled=true;check.disabled=true;Object.values(inputs).forEach(i=>i.disabled=true);status.textContent='Kérés elküldése…';
   try{
@@ -58,9 +58,9 @@ export function createMailComposer({action,provider='outlook',accountLabel,origi
    Object.values(inputs).forEach(i=>i.value='');check.checked=false;
   }catch(e){
    const code=e?.message;
-   const safe=['mail_reply_target_unavailable','mail_reply_target_changed','mail_identity_unavailable','mail_sender_changed','mail_write_disabled','mail_write_consent_required','provider_permission_denied','reauthentication_required','invalid_mail_action','invalid_mail_recipient','mail_action_rejected','provider_rate_limited','rate_limited','request_too_large','authentication_required','unauthorized_profile','connection_not_found'];
+   const safe=['mail_reply_target_unavailable','mail_reply_target_changed','mail_identity_unavailable','mail_sender_changed','mail_write_disabled','mail_write_consent_required','provider_permission_denied','reauthentication_required','invalid_mail_action','invalid_mail_recipient','mail_action_rejected','provider_rate_limited','rate_limited','request_too_large','message_too_large','authentication_required','unauthorized_profile','connection_not_found'];
    uncertain=!safe.includes(code);
-   status.textContent=uncertain?'A küldés eredménye bizonytalan. Ellenőrizd az Elküldött mappát; ne küldd újra automatikusan.':code==='mail_write_disabled'||code==='mail_write_consent_required'?'Az írási engedély még nincs aktiválva.':code==='request_too_large'?'A levél túllépi a pilot kérésméretét.':'A küldési kérést nem fogadták el.';
+   status.textContent=uncertain?'A küldés eredménye bizonytalan. Ellenőrizd az Elküldött mappát; ne küldd újra automatikusan.':code==='mail_write_disabled'||code==='mail_write_consent_required'?'Az írási engedély még nincs aktiválva.':['request_too_large','message_too_large'].includes(code)?'A levél túllépi a pilot méretkorlátját.':'A küldési kérést nem fogadták el.';
   }finally{
    busy=false;cancel.disabled=false;check.disabled=closed||uncertain;
    Object.values(inputs).forEach(i=>i.disabled=closed||uncertain);check.checked=false;update();

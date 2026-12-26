@@ -1,3 +1,4 @@
+import {buildGmailRelated} from './gmail-related.mjs';
 import {buildGmailSend} from './gmail-write.mjs';
 import {validSender} from './mail-identity.mjs';
 import {validGmailMessageId,validGmailPartId} from '../gmail-detail.mjs';
@@ -74,7 +75,7 @@ export function createConnectOneHttp({service,allowedOrigin,rateLimit}){
    }
    if(b.kind==='reply-target'){
     fields(b,['profile','provider','connectionId','kind','messageId','folder']);
-    if(!['outlook','m365'].includes(b.provider)||!uuid.test(b.connectionId??'')||!validGraphMessageId(b.messageId)||!validMailFolder(b.folder)||b.folder==='drafts')throw Error('invalid_body');
+    if(!uuid.test(b.connectionId??'')||(b.provider==='gmail'?b.folder!==undefined||!validGmailMessageId(b.messageId):!validGraphMessageId(b.messageId)||!validMailFolder(b.folder)||b.folder==='drafts'))throw Error('invalid_body');
     const r=await service.snapshot({...input,connectionId:b.connectionId,kind:b.kind,messageId:b.messageId,folder:b.folder,signal:request.signal});
     if(r.profile!==b.profile||r.kind!==b.kind||r.messageId!==b.messageId||r.folder!==b.folder||!Array.isArray(r.targets)||!r.targets.length||r.targets.length>50||!r.targets.every(validSender))throw Error('mail_reply_target_unavailable');
     return reply(200,{accountKey:r.accountKey,profile:r.profile,kind:r.kind,messageId:r.messageId,folder:r.folder,targets:r.targets});
@@ -82,7 +83,7 @@ export function createConnectOneHttp({service,allowedOrigin,rateLimit}){
    if(b.kind==='mail-action'){
     fields(b,['profile','provider','connectionId','kind','mailAction']);
     if(!uuid.test(b.connectionId??''))throw Error('invalid_body');
-    const action=b.provider==='gmail'?buildGmailSend(b.mailAction):buildMailAction(b.mailAction);
+    const action=b.provider==='gmail'?(b.mailAction?.action==='send'?buildGmailSend(b.mailAction):buildGmailRelated(b.mailAction)):buildMailAction(b.mailAction);
     const r=await service.snapshot({...input,connectionId:b.connectionId,kind:b.kind,mailAction:b.mailAction,signal:request.signal});
     if(r.profile!==b.profile||r.kind!==b.kind||r.result?.action!==action.action||r.result.accepted!==true)throw Error('mail_action_outcome_unknown');
     return reply(200,{accountKey:r.accountKey,profile:r.profile,kind:r.kind,result:{action:r.result.action,accepted:true}});
