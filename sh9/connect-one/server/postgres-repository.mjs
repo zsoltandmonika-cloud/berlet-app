@@ -1,3 +1,4 @@
+import {projectAccountPreferences} from '../account-preferences.mjs';
 // Server-only repository; inject a PostgreSQL Pool connected as dedicated broker role.
 // Do not use the Supabase Data API or a privileged database owner.
 import {randomUUID} from 'node:crypto';
@@ -33,8 +34,8 @@ export function createPostgresRepository({pool,envelope}){
  });
  const repository=Object.freeze({
   async listConnections({ownerId,profile}){
-   const r=await pool.query('SELECT connection_id AS "connectionId",provider,profile,status FROM '+C+' WHERE owner_id=$1 AND profile=$2 ORDER BY connection_id',[ownerId,profile]);
-   return r.rows;
+   const r=await pool.query('SELECT connection_id AS "connectionId",provider,profile,status,display_name AS name,display_color AS color,mail_signature AS signature FROM '+C+' WHERE owner_id=$1 AND profile=$2 ORDER BY connection_id',[ownerId,profile]);
+   return r.rows.map(({connectionId,provider,profile,status,name,color,signature})=>({connectionId,provider,profile,status,preferences:projectAccountPreferences({name,color,signature})}));
   },
   async withConnectionLock(filter,fn){
    const args=filterArgs(filter),client=await pool.connect();
@@ -50,6 +51,11 @@ export function createPostgresRepository({pool,envelope}){
     function check(){if(!active||!row)throw Error('connection_not_found')}
     const result=await fn(Object.freeze({
      async read(){if(!active)throw Error('lock_closed');return row},
+     async savePreferences(input){
+      check();const p=projectAccountPreferences(input);
+      const result=await client.query('UPDATE '+C+' SET display_name=$5,display_color=$6,mail_signature=$7 WHERE '+filterSql,[...args,p.name,p.color,p.signature]);expectOne(result);
+      return p;
+     },
      async saveEnvelope(sealed){check();const result=await client.query('UPDATE '+C+' SET envelope=$5::jsonb,updated_at=clock_timestamp() WHERE '+filterSql,[...args,JSON.stringify(sealed)]);expectOne(result);row={...row,envelope:sealed}},
      async markReauthenticationRequired(){check();const result=await client.query('UPDATE '+C+" SET status='reauthentication_required',updated_at=clock_timestamp() WHERE "+filterSql,args);expectOne(result);row={...row,status:'reauthentication_required'}}
     }));
