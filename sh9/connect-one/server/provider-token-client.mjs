@@ -22,6 +22,11 @@ export function createProviderTokenClient({registrations,fetcher=globalThis.fetc
   let data;
   try{data=await response.json()}catch{throw Error('token_endpoint_invalid_response')}
   if(!response.ok){
+   // Only fixed enum values and numeric provider codes; never log response text or credentials.
+   const categories=['invalid_client','unauthorized_client','invalid_grant','interaction_required','consent_required','invalid_request','invalid_scope','invalid_resource','unsupported_grant_type','temporarily_unavailable','server_error'];
+   const category=categories.includes(data?.error)?data.error:'other';
+   const codes=Array.isArray(data?.error_codes)?data.error_codes.filter(v=>Number.isSafeInteger(v)&&v>0&&v<=99999999).slice(0,4):[];
+   if(fields.grant_type==='authorization_code')console.warn('CONNECT_ONE_OAUTH_DIAG stage=token_exchange status='+response.status+' category='+category+' provider_codes='+(codes.join(',')||'none'));
    if(['invalid_grant','interaction_required','consent_required'].includes(data?.error))throw Error('reauthentication_required');
    if(response.status===429||response.status>=500)throw Error('token_endpoint_unavailable');
    throw Error('token_exchange_rejected');

@@ -64,6 +64,13 @@ export function createConnectOneHttp({service,allowedOrigin,rateLimit}){
    const r=await service.snapshot({...input,connectionId:b.connectionId,kind:b.kind,window:b.kind==='calendar'?{start:b.window.start,end:b.window.end}:undefined,maxPages:b.maxPages??5,signal:request.signal});
    // Explicit allowlist prevents accidental serialization of internal grants.
    return reply(200,{accountKey:r.accountKey,kind:r.kind,rows:r.rows.map(x=>({key:x.key,accountKey:x.accountKey,profile:x.profile,kind:x.kind,id:x.id,title:x.title,...(x.kind==='mail'?{at:x.at,unread:x.unread}:{start:x.start,end:x.end})})),warnings:r.warnings.map(x=>({code:x.code})),pages:r.pages,complete:r.complete,paginationComplete:r.paginationComplete});
-  }catch(e){const code=e?.message;if(code==='invalid_body')return reply(400,{error:code});const status=Object.hasOwn(errorMap,code)?errorMap[code]:500;return reply(status,{error:status===500?'request_failed':code})}
+  }catch(e){const code=e?.message;
+   if(op==='complete'){
+    const known=['token_endpoint_unavailable','token_endpoint_invalid_response','token_exchange_rejected','invalid_exchange_binding','incomplete_token_grant','missing_granted_scopes','insufficient_granted_scopes','unverified_provider_identity','connection_storage_failed','invalid_vault_binding','invalid_vault_grant','invalid_vault_key','vault_key_unavailable','reauthentication_required','invalid_or_expired_state','registration_changed','unauthorized_profile','invalid_body','invalid_callback','oauth_not_configured'];
+    const safe=known.includes(code)?code:'unexpected_error';
+    const sql=['42501','23502','23503','23505','23514','22001','22P02','42P01','42703','57014','53300','08006','08003','08001','40001','40P01'].includes(e?.code)?e.code:'none';
+    console.warn('CONNECT_ONE_OAUTH_DIAG stage=complete category='+safe+' sqlstate='+sql);
+   }
+   if(code==='invalid_body')return reply(400,{error:code});const status=Object.hasOwn(errorMap,code)?errorMap[code]:500;return reply(status,{error:status===500?'request_failed':code})}
  };
 }
