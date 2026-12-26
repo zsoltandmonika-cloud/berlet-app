@@ -71,6 +71,12 @@ export function createConnectOneHttp({service,allowedOrigin,rateLimit}){
     const sql=['42501','23502','23503','23505','23514','22001','22P02','42P01','42703','57014','53300','08006','08003','08001','40001','40P01'].includes(e?.code)?e.code:'none';
     console.warn('CONNECT_ONE_OAUTH_DIAG stage=complete category='+safe+' sqlstate='+sql);
    }
+   if(op==='snapshot'){
+    const known=['unsafe_graph_nextlink','unsafe_provider_url','invalid_provider_response','invalid_provider_id','invalid_timestamp','invalid_read_status','provider_request_failed','provider_permission_denied','provider_rate_limited','reauthentication_required','pagination_cycle','invalid_snapshot_page','request_aborted','unauthorized_profile','connection_not_found','invalid_vault_grant','vault_authentication_failed','invalid_snapshot','invalid_time','invalid_text','invalid_id','invalid_unread','token_endpoint_unavailable'];
+    const safe=known.includes(code)?code:'unexpected_error';
+    const upstream=Number.isInteger(e?.providerStatus)&&e.providerStatus>=400&&e.providerStatus<=599?e.providerStatus:'none';
+    console.warn('CONNECT_ONE_SNAPSHOT_DIAG category='+safe+' provider_status='+upstream);
+   }
    if(code==='invalid_body')return reply(400,{error:code});const status=Object.hasOwn(errorMap,code)?errorMap[code]:500;return reply(status,{error:status===500?'request_failed':code})}
  };
 }

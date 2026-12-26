@@ -12,7 +12,7 @@ function title(v){return typeof v==="string"?v.slice(0,512):""}
 
 function utcGraph(v){if(!v||v.timeZone!=="UTC"||typeof v.dateTime!=="string")throw Error("unexpected_graph_timezone");return instant(v.dateTime.endsWith("Z")?v.dateTime:v.dateTime+"Z")}
 
-function graphNext(v,base){if(v===undefined||v===null)return null;if(typeof v!=="string"||!v.startsWith(base+"?")||v.includes("#")||/[\r\n]/.test(v)||v.length>16000)throw Error("unsafe_graph_nextlink");return v}
+function graphNext(v,base){if(v===undefined||v===null)return null;if(typeof v!=="string"||v.includes("#")||/[\u0000-\u0020\\]/.test(v)||v.length>16000)throw Error("unsafe_graph_nextlink");const q=v.indexOf("?");if(q<0)throw Error("unsafe_graph_nextlink");const route=v.slice(0,q);if(base===GRAPH_MAIL?route.toLowerCase()!==base.toLowerCase():route!==base)throw Error("unsafe_graph_nextlink");return v}
 
 function googleNext(v){if(v===undefined||v===null)return null;if(typeof v!=="string"||!v||v.length>16000)throw Error("invalid_page_token");return v}
 

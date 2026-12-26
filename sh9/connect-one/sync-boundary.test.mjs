@@ -47,3 +47,12 @@ test('provider read receives same abort signal',async()=>{
 test('failed later page does not yield a successful snapshot',async()=>{
  let n=0;await assert.rejects(collectSnapshot({account:a,kind:'mail',adapter:{inbox:async()=>{if(++n===2)throw Error('provider_request_failed');return {rows:[mail()],next:'next',warnings:[]}}}}),/provider_request_failed/);
 });
+
+test('Graph mail paging accepts documented lowercase mailfolders route without rewriting opaque nextLink',async()=>{
+ const account=createAccount({profile:'m',provider:'outlook',id:'fixture',label:'Fixture'});
+ const next='https://graph.microsoft.com/v1.0/me/mailfolders/inbox/messages?$top=20&$skip=20&$select=id%2csubject';
+ const seen=[];const getJson=createAccountTransport({account,authorize:async()=>grant(account),now:()=>0,fetcher:async(u)=>{seen.push(u);return {ok:true,status:200,json:async()=>({value:[{id:'m'+seen.length,subject:'Synthetic',receivedDateTime:'2026-12-26T09:00:00Z',isRead:false}],...(seen.length===1?{'@odata.nextLink':next}:{})})}}});
+ const adapter=createReadAdapter({provider:'outlook',getJson});const r=await collectSnapshot({account,kind:'mail',adapter});assert.equal(r.rows.length,2);assert.equal(r.complete,true);assert.equal(seen[1],next);
+ for(const bad of ['https://graph.microsoft.com.evil.example/v1.0/me/mailfolders/inbox/messages?$skip=1','https://graph.microsoft.com/v1.0/me/mailfolders/sentitems/messages?$skip=1','https://graph.microsoft.com/v1.0/me/mailfolders/inbox/messages/extra?$skip=1','https://user@graph.microsoft.com/v1.0/me/mailfolders/inbox/messages?$skip=1']){await assert.rejects(adapter.inbox({cursor:bad}),/unsafe_graph_nextlink/);await assert.rejects(getJson(bad),/unsafe_provider_url/)}
+ assert.equal(seen.length,2);
+});

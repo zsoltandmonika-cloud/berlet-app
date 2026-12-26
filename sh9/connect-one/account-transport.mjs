@@ -8,8 +8,8 @@ const allowed = Object.freeze({
   ['https://gmail.googleapis.com', /^\/gmail\/v1\/users\/me\/messages(?:\/[A-Za-z0-9_-]+)?$/],
   ['https://www.googleapis.com', /^\/calendar\/v3\/calendars\/primary\/events$/]
  ],
- outlook: [['https://graph.microsoft.com', /^\/v1\.0\/me\/(?:mailFolders\/inbox\/messages|calendarView)$/]],
- m365: [['https://graph.microsoft.com', /^\/v1\.0\/me\/(?:mailFolders\/inbox\/messages|calendarView)$/]]
+ outlook: [['https://graph.microsoft.com', /^\/v1\.0\/me\/mailfolders\/inbox\/messages$/i], ['https://graph.microsoft.com', /^\/v1\.0\/me\/calendarView$/]],
+ m365: [['https://graph.microsoft.com', /^\/v1\.0\/me\/mailfolders\/inbox\/messages$/i], ['https://graph.microsoft.com', /^\/v1\.0\/me\/calendarView$/]]
 });
 function checkedUrl(provider, raw) {
  if(typeof raw!=='string'||raw.length>20000||/[\u0000-\u0020\\]/.test(raw))throw Error('unsafe_provider_url');
@@ -41,7 +41,7 @@ export function createAccountTransport({account, authorize, fetcher=globalThis.f
   if(response.status===401)throw Error('reauthentication_required');
   if(response.status===403)throw Error('provider_permission_denied');
   if(response.status===429)throw Error('provider_rate_limited');
-  if(!response.ok)throw Error('provider_request_failed');
+  if(!response.ok){const e=new Error('provider_request_failed');e.providerStatus=response.status;throw e;}
   return response.json();
  };
 }
