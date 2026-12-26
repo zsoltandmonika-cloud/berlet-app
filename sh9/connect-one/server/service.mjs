@@ -1,0 +1,98 @@
+import {readGmailSource} from './gmail-related.mjs';
+import {GMAIL_SEND_SCOPE} from './gmail-write.mjs';
+import {readGmailIdentity,createGmailWriter} from './gmail-write.mjs';
+import {readReplyTargets} from './reply-target.mjs';
+import {readMailIdentity} from './mail-identity.mjs';
+import {normalizeGmailMessage,normalizeGmailAttachments,readGmailAttachment} from '../gmail-detail.mjs';
+import {createMailWriter} from './mail-write.mjs';
+import {validMailFolder,createFolderReader} from '../mail-folders.mjs';
+// Composition root. Server runtime supplies a dedicated PostgreSQL pool,
+// configured secrets, verified SHO owner/profile authorization and OIDC verifier.
+// No HTTP endpoint or public token-returning API is created here.
+import {createOAuthCore} from './oauth-core.mjs';
+import {createOidcVerifier} from './oidc-verifier.mjs';
+import {createTokenEnvelope} from './token-envelope.mjs';
+import {createProviderTokenClient} from './provider-token-client.mjs';
+import {createConnectionBroker} from './connection-broker.mjs';
+import {createPostgresRepository} from './postgres-repository.mjs';
+import {createAccountTransport} from '../account-transport.mjs';
+import {createReadAdapter} from '../provider-read.mjs';
+import {collectSnapshot} from '../snapshot-sync.mjs';
+import {accountKey} from '../account-model.mjs';
+import {normalizeGraphMessage} from '../mail-detail.mjs';
+import {normalizeAttachmentList,projectAttachmentFile} from '../mail-attachments.mjs';
+export function createConnectOneService({pool,registrations,keys,activeKeyId,authorizeProfile,verifyIdentity,allowedM365Tenants=[],fetcher=globalThis.fetch,now=Date.now}){
+ const envelope=createTokenEnvelope({keys,activeKeyId});
+ const stores=createPostgresRepository({pool,envelope});
+ const tokenClient=createProviderTokenClient({registrations,fetcher,now});
+ const oauth=createOAuthCore({registrations,transactions:stores.transactions,authorizeProfile,verifyIdentity:verifyIdentity??createOidcVerifier({fetcher,now,allowedM365Tenants}),exchange:tokenClient.exchange,vault:stores.vault,now});
+ const broker=createConnectionBroker({authorizeProfile,repository:stores.repository,envelope,tokenClient,now});
+ return Object.freeze({
+  begin:oauth.begin,
+  complete:oauth.complete,
+  async connections({session,profile}){
+   if(!['z','m'].includes(profile))throw Error('unauthorized_profile');
+   const first=await authorizeProfile(session,profile);
+   if(!first?.id||!first.sessionId)throw Error('unauthorized_profile');
+   const rows=await stores.repository.listConnections({ownerId:first.id,profile});
+   const last=await authorizeProfile(session,profile);
+   if(last?.id!==first.id||last?.sessionId!==first.sessionId)throw Error('unauthorized_profile');
+   return rows;
+  },
+  async snapshot({session,profile,provider,connectionId,kind,window,maxPages,signal,messageId,attachmentId,folder,mailAction}){
+   const initial=await authorizeProfile(session,profile);
+   if(typeof initial?.id!=='string'||!initial.id||typeof initial.sessionId!=='string'||!initial.sessionId)throw Error('unauthorized_profile');
+   const ownerId=initial.id,sessionId=initial.sessionId;
+   async function ensureSameOwner(){
+    const current=await authorizeProfile(session,profile);
+    if(current?.id!==ownerId||current?.sessionId!==sessionId)throw Error('unauthorized_profile');
+   }
+   const account={profile,provider,id:connectionId,key:accountKey(profile,provider,connectionId)};
+   if(kind==='mail-identity'){
+    if(registrations[provider]?.mailWrite!==true)throw Error('mail_write_disabled');
+    const grant=await broker.grant({session,profile,provider,connectionId,includeMailCapabilities:true});
+    const address=await (provider==='gmail'?readGmailIdentity:readMailIdentity)({grant,fetcher,signal});
+    await ensureSameOwner();if(signal?.aborted)throw Error('request_aborted');
+    return {accountKey:account.key,profile,kind,address,capabilities:{...grant.mailCapabilities,markRead:grant.mailCapabilities.markRead&&(provider!=='gmail'||registrations.gmail?.markRead===true)}};
+   }
+   if(kind==='reply-target'){
+    if(registrations[provider]?.mailWrite!==true)throw Error('mail_write_disabled');
+    const grant=await broker.grant({session,profile,provider,connectionId,requiredScope:provider==='gmail'?GMAIL_SEND_SCOPE:'mail.send'});
+    const targets=provider==='gmail'?(await readGmailSource({grant,fetcher,signal,messageId})).targets:await readReplyTargets({grant,fetcher,signal,messageId,folder});
+    await ensureSameOwner();if(signal?.aborted)throw Error('request_aborted');
+    return {accountKey:account.key,profile,kind,messageId,folder,targets};
+   }
+   if(kind==='mail-action'){
+    const writer=(provider==='gmail'?createGmailWriter:createMailWriter)({account,enabled:registrations[provider]?.mailWrite===true,markReadEnabled:registrations[provider]?.markRead===true,fetcher,now,beforeWrite:ensureSameOwner,authorize:async({requiredScope})=>{await ensureSameOwner();const grant=await broker.grant({session,profile,provider,connectionId,requiredScope});await ensureSameOwner();return grant}});
+    const result=await writer(mailAction,{signal});
+    // A confirmed provider acceptance must not be automatically retried even if the session changed.
+    try{await ensureSameOwner()}catch{throw Error('mail_action_outcome_unknown')}
+    return {accountKey:account.key,profile,kind,result};
+   }
+   const getJson=createAccountTransport({account,authorize:async()=>{await ensureSameOwner();const grant=await broker.grant({session,profile,provider,connectionId});await ensureSameOwner();return grant},fetcher,now});
+   if(folder!==undefined&&(!validMailFolder(folder)||!['outlook','m365'].includes(provider)||kind==='calendar'))throw Error('invalid_mail_folder');
+   if(kind==='attachment-list'||kind==='attachment-file'){
+    let data;
+    if(provider==='gmail'){
+     const raw=await getJson.readGmailMessage(messageId,{signal});
+     data=kind==='attachment-list'?normalizeGmailAttachments(raw,messageId):await readGmailAttachment(raw,messageId,attachmentId,token=>getJson.readGmailAttachment(messageId,token,{signal}));
+    }else{
+     const raw=await getJson.readInboxAttachments(messageId,kind==='attachment-file'?attachmentId:null,{signal,folder});
+     data=kind==='attachment-list'?normalizeAttachmentList(raw):projectAttachmentFile(raw,attachmentId,true);
+    }
+    await ensureSameOwner();if(signal?.aborted)throw Error('request_aborted');
+    return {accountKey:account.key,profile,kind,messageId,data,...(folder===undefined?{}:{folder})};
+   }
+   if(kind==='mail-detail'){
+    const detail=provider==='gmail'?normalizeGmailMessage(await getJson.readGmailMessage(messageId,{signal}),messageId):normalizeGraphMessage(await getJson.readInboxMessage(messageId,{signal,folder}),messageId);
+    await ensureSameOwner();if(signal?.aborted)throw Error('request_aborted');
+    return {accountKey:account.key,profile,kind,detail,...(folder===undefined?{}:{folder})};
+   }
+   const adapter=folder!==undefined&&kind==='mail'?createFolderReader({folder,transport:getJson}):createReadAdapter({provider,getJson,onMailPagingRejected:shape=>console.warn('CONNECT_ONE_MAIL_PAGING_DIAG '+shape),verifyMailNext:getJson.verifyInboxNext});
+   const result=await collectSnapshot({account,adapter,kind,window,maxPages,signal});
+   await ensureSameOwner();
+   return folder===undefined?result:{...result,folder};
+  },
+  purgeExpiredTransactions:stores.transactions.purgeExpired
+ });
+}

@@ -1,0 +1,73 @@
+import {readReplyTargets} from './reply-target.mjs';
+import {readMailIdentity,validSender} from './mail-identity.mjs';
+// Deliberately separate from the GET-only transport. Disabled unless configured.
+import {accountKey} from '../account-model.mjs';
+import {validGraphMessageId} from '../mail-detail.mjs';
+import {graphFolderBase,validMailFolder} from '../mail-folders.mjs';
+export const MAIL_WRITE_SCOPES=Object.freeze(['Mail.ReadWrite','Mail.Send']);
+const own=(o,k)=>Object.hasOwn(o,k);
+function exact(o,keys){if(!o||typeof o!=='object'||Array.isArray(o)||Object.keys(o).some(k=>!keys.includes(k)))throw Error('invalid_mail_action')}
+function text(v,max,empty=true){if(typeof v!=='string'||v.length>max||!empty&&!v.trim()||v.includes('\0'))throw Error('invalid_mail_action');return v}
+function recipients(v,required=false){
+ if(!Array.isArray(v)||v.length>50||required&&!v.length)throw Error('invalid_mail_action');
+ return v.map(address=>{
+  if(typeof address!=='string'||address.length>254||!/^[^\s<>(),;:"\\@]+@[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?\.[A-Za-z]{2,63}$/.test(address))throw Error('invalid_mail_recipient');
+  return {emailAddress:{address}};
+ });
+}
+export function buildMailAction(input){
+ const action=input?.action;
+ if(!['mark-read','send','reply','forward'].includes(action))throw Error('invalid_mail_action');
+ const common=['action','confirmed','expectedSender'];
+ if(input.confirmed!==true)throw Error('mail_action_confirmation_required');
+ if(!validSender(input.expectedSender))throw Error('mail_identity_unavailable');
+ let path,method='POST',body,scope='mail.send',expected=202;
+ if(action==='send'){
+  exact(input,[...common,'to','cc','subject','body']);
+  const toRecipients=recipients(input.to,true),ccRecipients=recipients(input.cc??[]);
+  path='https://graph.microsoft.com/v1.0/me/sendMail';
+  body={message:{subject:text(input.subject,998),body:{contentType:'Text',content:text(input.body,16000,false)},toRecipients,ccRecipients},saveToSentItems:true};
+ }else{
+  if(!validGraphMessageId(input.messageId)||!validMailFolder(input.folder)||input.folder==='drafts'&&action!=='mark-read')throw Error('invalid_mail_action');
+  path=graphFolderBase(input.folder)+'/messages/'+encodeURIComponent(input.messageId);
+  if(action==='mark-read'){
+   exact(input,[...common,'messageId','folder','isRead']);if(typeof input.isRead!=='boolean')throw Error('invalid_mail_action');
+   method='PATCH';body={isRead:input.isRead};scope='mail.readwrite';expected=200;
+  }else if(action==='reply'){
+   exact(input,[...common,'messageId','folder','body','expectedReplyTo']);recipients(input.expectedReplyTo,true);path+='/reply';body={comment:text(input.body,16000,false)};
+  }else{
+   exact(input,[...common,'messageId','folder','body','to']);path+='/forward';body={comment:text(input.body??'',16000),toRecipients:recipients(input.to,true)};
+  }
+ }
+ return {action,path,method,body,scope,expected,expectedSender:input.expectedSender};
+}
+export function createMailWriter({account,authorize,enabled=false,fetcher=globalThis.fetch,now=Date.now}){
+ const key=accountKey(account.profile,account.provider,account.id);
+ if(key!==account.key||typeof authorize!=='function'||typeof fetcher!=='function')throw Error('invalid_mail_writer');
+ return async(input,{signal}={})=>{
+  if(enabled!==true||!['outlook','m365'].includes(account.provider))throw Error('mail_write_disabled');
+  const op=buildMailAction(input);
+  if(signal?.aborted)throw Error('request_aborted');
+  const grant=await authorize({requiredScope:op.scope});
+  if(grant?.accountKey!==key||typeof grant.accessToken!=='string'||!grant.accessToken||/[\r\n]/.test(grant.accessToken)||!Number.isFinite(grant.expiresAt)||grant.expiresAt<=now()+30000)throw Error('reauthentication_required');
+  if(!Array.isArray(grant.scopes)||!grant.scopes.includes(op.scope))throw Error('mail_write_consent_required');
+  const sender=await readMailIdentity({grant,fetcher,signal});
+  if(sender.toLowerCase()!==op.expectedSender.toLowerCase())throw Error('mail_sender_changed');
+  if(op.action==='reply'){
+   const actual=await readReplyTargets({grant,fetcher,signal,messageId:input.messageId,folder:input.folder});
+   const canon=v=>v.map(x=>x.toLowerCase()).sort().join('\n');
+   if(canon(actual)!==canon(input.expectedReplyTo))throw Error('mail_reply_target_changed');
+  }
+  if(signal?.aborted)throw Error('request_aborted');
+  let response;
+  try{response=await fetcher(op.path,{method:op.method,headers:{Authorization:'Bearer '+grant.accessToken,'Content-Type':'application/json',Accept:'application/json',Prefer:'IdType="ImmutableId"'},body:JSON.stringify(op.body),credentials:'omit',cache:'no-store',redirect:'error',signal})}
+  catch{throw Error('mail_action_outcome_unknown')}
+  // No retries: a send might already have been accepted by Graph.
+  if(response.status===401)throw Error('reauthentication_required');
+  if(response.status===403)throw Error('provider_permission_denied');
+  if(response.status===429)throw Error('provider_rate_limited');
+  if(response.status!==op.expected){if(response.status>=500)throw Error('mail_action_outcome_unknown');throw Error('mail_action_rejected')}
+  try{await response.body?.cancel()}catch{}
+  return {action:op.action,accepted:true};
+ };
+}
