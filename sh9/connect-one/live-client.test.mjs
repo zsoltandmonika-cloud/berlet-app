@@ -1,0 +1,58 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {createConnectOneClient} from './live-client.mjs';
+import {createExistingShoSessionReader} from './sho-session-reader.mjs';
+import {consumeOAuthMessage} from './oauth-handoff.mjs';
+import {createOAuthCallbackPage} from './server/oauth-callback-page.mjs';
+import {LIVE_CONFIG} from './live-config.mjs';
+import {accountKey} from './account-model.mjs';
+const apiOrigin='https://example.invalid',callbackUrl=apiOrigin+'/callback';
+const profile='m',provider='gmail',connectionId='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+const session={ownerId:connectionId,sessionId:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',accessToken:'fixture-token'};
+const connection={profile,provider,connectionId,status:'active'};
+const state='a'.repeat(43), challenge='b'.repeat(43);
+const response=(data,status=200)=>({ok:status<300,status,json:async()=>data});
+const make=(fetcher,getSession=async()=>session)=>createConnectOneClient({apiOrigin,callbackUrl,fetcher,getSession});
+test('pilot disabled by default; API origin and callback must share exact HTTPS origin',()=>{
+ assert.equal(LIVE_CONFIG.enabled,false);
+ for(const patch of [{apiOrigin:'http://example.invalid'},{apiOrigin:apiOrigin+'/path'},{callbackUrl:'https://other.invalid/callback'}])assert.throws(()=>createConnectOneClient({apiOrigin,callbackUrl,getSession:async()=>session,...patch}),/invalid_live_configuration/);
+});
+test('list verifies profile and removes internal response fields; fixed request origin',async()=>{
+ const api=make(async(u,o)=>{assert.equal(u,apiOrigin+'/connect-one/v1/connections');assert.equal(o.headers.Authorization,'Bearer fixture-token');assert.equal(o.redirect,'error');assert.equal(o.credentials,'omit');assert.deepEqual(JSON.parse(o.body),{profile});return response({connections:[{...connection,refreshToken:'not-exposed'}]})});
+ assert.deepEqual(await api.connections(profile),[connection]);
+ await assert.rejects(make(async()=>response({connections:[{...connection,profile:'z'}]})).connections(profile),/invalid_live_response/);
+});
+test('session change during request rejects old data',async()=>{
+ let n=0;const api=make(async()=>response({connections:[connection]}),async()=>++n===1?session:{...session,sessionId:'other'});
+ await assert.rejects(api.connections(profile),/session_changed/);
+});
+test('OAuth begin validates exact authority, callback and PKCE',async()=>{
+ const u=new URL('https://accounts.google.com/o/oauth2/v2/auth');
+ for(const [k,v] of Object.entries({redirect_uri:callbackUrl,response_type:'code',code_challenge_method:'S256',state,code_challenge:challenge}))u.searchParams.set(k,v);
+ assert.equal((await make(async()=>response({authorizationUrl:u.href})).begin(profile,provider)).state,state);
+ for(const url of [u.href.replace('accounts.google.com','evil.invalid'),u.href.replace('S256','plain'),u.href.replace(encodeURIComponent(callbackUrl),encodeURIComponent('https://evil.invalid'))])await assert.rejects(make(async()=>response({authorizationUrl:url})).begin(profile,provider),/unsafe_authorization_url/);
+});
+test('OAuth callback must match popup origin and state',()=>{
+ const popup={},data={type:'sho-connect-one-oauth-v1',state,code:'fixture'};
+ const binding={popup,callbackOrigin:apiOrigin,state};
+ assert.deepEqual(consumeOAuthMessage({source:popup,origin:apiOrigin,data},binding),{code:'fixture',state});
+ for(const event of [{source:{},origin:apiOrigin,data},{source:popup,origin:'https://evil.invalid',data},{source:popup,origin:apiOrigin,data:{...data,state:'b'.repeat(43)}}])assert.equal(consumeOAuthMessage(event,binding),null);
+});
+test('callback page uses nonce CSP and no-store without embedding authorization code',async()=>{
+ const r=createOAuthCallbackPage({shoOrigin:'https://sho.example.invalid'})();
+ assert.equal(r.headers.get('cache-control'),'no-store, private');assert.match(r.headers.get('content-security-policy'),/script-src 'nonce-/);const html=await r.text();assert.ok(html.includes('https://sho.example.invalid')&&html.includes('history.replaceState'));assert.ok(!html.includes('fixture-token'));
+});
+test('snapshot rejects cross-account data; partial results cannot claim complete',async()=>{
+ const key=accountKey(profile,provider,connectionId);
+ const row={id:'fixture',accountKey:key,profile,kind:'mail',title:'Synthetic',at:'2026-12-26T09:00:00Z',unread:true,refreshToken:'not-exposed'};
+ const base={accountKey:key,kind:'mail',rows:[row],warnings:[{code:'page_limit'}],complete:true,paginationComplete:false};
+ const result=await make(async()=>response(base)).snapshot(profile,connection,{kind:'mail'});
+ assert.equal(result.complete,false);assert.equal(result.rows[0].title,'Synthetic');assert.equal('refreshToken' in result.rows[0],false);
+ await assert.rejects(make(async()=>response({...base,rows:[{...row,profile:'z'}]})).snapshot(profile,connection,{kind:'mail'}),/invalid_live_response/);
+});
+test('session reader verifies existing user and current profile',async()=>{
+ let active=profile;
+ const client={auth:{getSession:async()=>({data:{session:{access_token:session.accessToken}}}),getUser:async()=>({data:{user:{id:session.ownerId}}})}};
+ const read=createExistingShoSessionReader({client,currentProfile:()=>active,decodePayload:()=>({sub:session.ownerId,session_id:session.sessionId})});
+ assert.deepEqual(await read(profile),session);active='z';assert.equal(await read(profile),null);
+});
