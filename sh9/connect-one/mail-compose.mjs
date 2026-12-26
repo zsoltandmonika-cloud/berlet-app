@@ -1,3 +1,4 @@
+import {initialComposeBody} from './account-preferences.mjs';
 // In-memory, plain-text composer. Never persists drafts or sends without explicit confirmation.
 const addressPattern=/^[^\s<>(),;:"\\@]+@[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?\.[A-Za-z]{2,63}$/;
 function addresses(value,required=false){
@@ -14,7 +15,7 @@ export function composePayload({action,to='',cc='',subject='',body='',messageId,
  if(typeof messageId!=='string'||!messageId||(provider==='gmail'?folder!==undefined:typeof folder!=='string'||!folder))throw Error('invalid_mail_action');
  return {action,confirmed:true,messageId,...(provider==='gmail'?{}:{folder}),body,...(action==='forward'?{to:addresses(to,true)}:{})};
 }
-export function createMailComposer({action,provider='outlook',accountLabel,original=null,onSubmit,onCancel,doc=document}){
+export function createMailComposer({action,provider='outlook',accountLabel,original=null,signature='',onSubmit,onCancel,doc=document}){
  if(!['send','reply','forward'].includes(action)||typeof onSubmit!=='function'||typeof onCancel!=='function')throw Error('invalid_mail_action');
  const node=(tag,txt='',cls='')=>{const el=doc.createElement(tag);el.textContent=txt;if(cls)el.className=cls;return el};
  const root=node('section','','co-panel co-compose'),form=node('form','','co-compose-fields');
@@ -36,6 +37,8 @@ export function createMailComposer({action,provider='outlook',accountLabel,origi
  }
  if(action==='forward')form.append(node('p',provider==='gmail'?'A teljes eredeti levél (fejlécek és mellékletek) .eml fájlként kerül továbbításra, legfeljebb 5 MiB eredeti levélméretig. Ellenőrizd a címzetteket.':'Az eredeti üzenet és annak mellékletei is továbbításra kerülhetnek. Ellenőrizd a címzetteket.','co-caption'));
  field('body','Üzenet','textarea',16000);
+ inputs.body.value=initialComposeBody(signature);
+ if(signature.trim())inputs.body.setSelectionRange?.(0,0);
  const status=node('p','','co-caption');status.setAttribute('role','status');
  const check=node('input');check.type='checkbox';
  const confirmation=node('label',' Ellenőriztem a küldő fiókot, a címzést és a szöveget.','co-compose-confirm');confirmation.prepend(check);
