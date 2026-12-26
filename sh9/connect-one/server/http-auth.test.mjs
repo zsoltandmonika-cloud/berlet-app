@@ -1,0 +1,86 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {createShoAuthorizer} from './sho-authorizer.mjs';
+import {createConnectOneHttp} from './http-handler.mjs';
+const origin='https://sho.example.invalid',supabaseUrl='https://auth.example.invalid';
+const id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',sid='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',connectionId='cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+const profile='z',provider='gmail';
+const claims={sub:id,session_id:sid,role:'authenticated',aud:'authenticated',iss:supabaseUrl+'/auth/v1',exp:2000};
+const encode=x=>Buffer.from(JSON.stringify(x)).toString('base64url');
+const token=(patch={})=>encode({alg:'fixture'})+'.'+encode({...claims,...patch})+'.fixture';
+function authFixture({live=true,grants=[{profile_key:'zsolt'}],user={id},ok=true}={}){
+ const calls=[];
+ const authorizer=createShoAuthorizer({supabaseUrl,publishableKey:'sb_publishable_fixture',now:()=>1000000,checkLiveSession:async v=>{assert.deepEqual(v,{ownerId:id,sessionId:sid});return live},fetcher:async(u,o)=>{
+  calls.push({u,o});
+  return {ok,json:async()=>u.includes('/auth/v1/user')?user:grants};
+ }});
+ return {authorizer,calls};
+}
+test('Existing SHO Auth plus scoped profile ACL grants correct session only',async()=>{
+ const f=authFixture();
+ assert.deepEqual(await f.authorizer({accessToken:token()},'z'),{id,sessionId:sid});
+ assert.equal(f.calls.length,2);
+ assert.equal(f.calls[0].u,supabaseUrl+'/auth/v1/user');
+ assert.equal(new URL(f.calls[1].u).searchParams.get('profile_key'),'eq.zsolt');
+ assert.ok(f.calls.every(c=>c.o.headers.Authorization==='Bearer '+token()&&c.o.redirect==='error'));
+});
+test('Reject anonymous, expired, wrong issuer and wrong profile before API calls',async()=>{
+ const f=authFixture();
+ for(const patch of [{is_anonymous:true},{exp:999},{iss:'https://evil.invalid/auth/v1'},{role:'service_role'}])assert.equal(await f.authorizer({accessToken:token(patch)},'z'),null);
+ assert.equal(await f.authorizer({accessToken:token()},'other'),null);assert.equal(f.calls.length,0);
+});
+test('Revocation, invalid user, ACL mismatch and upstream failure deny access',async()=>{
+ for(const patch of [{live:false},{user:{id:'other'}},{grants:[]},{grants:[{profile_key:'monika'}]},{ok:false}]){
+  const f=authFixture(patch);assert.equal(await f.authorizer({accessToken:token()},'z'),null);
+ }
+});
+test('Auth adapter requires live session checker and forbids server secret as public key',()=>{
+ assert.throws(()=>createShoAuthorizer({supabaseUrl,publishableKey:'sb_publishable_fixture'}),/invalid_auth_configuration/);
+ assert.throws(()=>createShoAuthorizer({supabaseUrl,publishableKey:'sb_secret_fixture',checkLiveSession:async()=>true}),/invalid_auth_configuration/);
+});
+function httpFixture({deny=false,fail=false}={}){
+ const calls=[];
+ const service={
+  begin:async args=>{calls.push(args);if(fail)throw Error('sensitive provider detail');return {authorizationUrl:'https://example.invalid/authorize',accessToken:'leak'}},
+  complete:async args=>{calls.push(args);return {connectionId,profile,provider,refreshToken:'leak'}},
+  connections:async args=>{calls.push(args);return [{connectionId,profile,provider,status:'active',envelope:'leak'}]},
+  snapshot:async args=>{calls.push(args);return {accountKey:'fixture',kind:args.kind,rows:[{key:'r',accountKey:'fixture',profile,kind:'mail',id:'message',title:'Fixture',at:'2026-12-26T09:00:00Z',unread:true,accessToken:'leak'}],warnings:[],pages:1,complete:true,paginationComplete:true,refreshToken:'leak'}}
+ };
+ return {calls,handle:createConnectOneHttp({service,allowedOrigin:origin,rateLimit:async()=>!deny})};
+}
+function req(op,body={profile,provider},headers={},method='POST',suffix=''){
+ return new Request(origin+'/connect-one/v1/'+op+suffix,{method,headers:{Origin:origin,Authorization:'Bearer '+token(),'Content-Type':'application/json',...headers},...(method==='POST'?{body:JSON.stringify(body)}:{})});
+}
+test('Protected API denies unknown origin, method, query and missing bearer',async()=>{
+ const f=httpFixture();
+ assert.equal((await f.handle(req('begin',undefined,{Origin:'https://evil.invalid'}))).status,403);
+ assert.equal((await f.handle(req('begin',undefined,{},'GET'))).status,405);
+ assert.equal((await f.handle(req('begin',undefined,{},'POST','?x=1'))).status,404);
+ assert.equal((await f.handle(req('begin',undefined,{Authorization:''}))).status,401);
+ assert.equal(f.calls.length,0);
+});
+test('Rate limit and strict request fields deny before service call',async()=>{
+ const f=httpFixture({deny:true});assert.equal((await f.handle(req('begin'))).status,429);
+ const g=httpFixture();assert.equal((await g.handle(req('begin',{profile,provider,ownerId:'foreign'}))).status,400);
+ assert.equal((await g.handle(req('begin',undefined,{'Content-Type':'text/plain'}))).status,400);
+ assert.equal((await g.handle(req('complete',{profile,provider,state:'a'.repeat(43),code:'x'.repeat(25000)}))).status,400);
+ assert.equal(g.calls.length,0);
+});
+test('OAuth endpoints return only authorization URL or connection metadata',async()=>{
+ const f=httpFixture(),begin=await f.handle(req('begin'));
+ assert.equal(begin.status,200);assert.equal(begin.headers.get('cache-control'),'no-store, private');assert.deepEqual(await begin.json(),{authorizationUrl:'https://example.invalid/authorize'});
+ const done=await f.handle(req('complete',{profile,provider,state:'a'.repeat(43),code:'fixture'}));
+ assert.deepEqual(await done.json(),{connectionId,profile,provider});
+ assert.equal(f.calls[0].session.accessToken,token());
+});
+test('Connections and snapshot responses exclude internal credentials and enforce bounds',async()=>{
+ const f=httpFixture();const list=await f.handle(req('connections',{profile}));
+ assert.deepEqual(await list.json(),{connections:[{connectionId,profile,provider,status:'active'}]});
+ const snapshot=await f.handle(req('snapshot',{profile,provider,connectionId,kind:'mail'}));const data=await snapshot.json();assert.equal(data.rows[0].title,'Fixture');assert.equal(JSON.stringify(data).includes('leak'),false);
+ assert.equal((await f.handle(req('snapshot',{profile,provider,connectionId,kind:'mail',maxPages:11}))).status,400);
+ assert.equal((await f.handle(req('snapshot',{profile,provider,connectionId,kind:'calendar'}))).status,400);
+});
+test('Unexpected server errors are redacted; CORS preflight returns no body',async()=>{
+ const f=httpFixture({fail:true}),r=await f.handle(req('begin'));assert.equal(r.status,500);assert.deepEqual(await r.json(),{error:'request_failed'});
+ const p=await f.handle(req('begin',undefined,{},'OPTIONS'));assert.equal(p.status,204);assert.equal(p.headers.get('access-control-allow-origin'),origin);assert.equal(await p.text(),'');
+});

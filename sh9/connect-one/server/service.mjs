@@ -1,0 +1,49 @@
+// Composition root. Server runtime supplies a dedicated PostgreSQL pool,
+// configured secrets, verified SHO owner/profile authorization and OIDC verifier.
+// No HTTP endpoint or public token-returning API is created here.
+import {createOAuthCore} from './oauth-core.mjs';
+import {createOidcVerifier} from './oidc-verifier.mjs';
+import {createTokenEnvelope} from './token-envelope.mjs';
+import {createProviderTokenClient} from './provider-token-client.mjs';
+import {createConnectionBroker} from './connection-broker.mjs';
+import {createPostgresRepository} from './postgres-repository.mjs';
+import {createAccountTransport} from '../account-transport.mjs';
+import {createReadAdapter} from '../provider-read.mjs';
+import {collectSnapshot} from '../snapshot-sync.mjs';
+import {accountKey} from '../account-model.mjs';
+export function createConnectOneService({pool,registrations,keys,activeKeyId,authorizeProfile,verifyIdentity,allowedM365Tenants=[],fetcher=globalThis.fetch,now=Date.now}){
+ const envelope=createTokenEnvelope({keys,activeKeyId});
+ const stores=createPostgresRepository({pool,envelope});
+ const tokenClient=createProviderTokenClient({registrations,fetcher,now});
+ const oauth=createOAuthCore({registrations,transactions:stores.transactions,authorizeProfile,verifyIdentity:verifyIdentity??createOidcVerifier({fetcher,now,allowedM365Tenants}),exchange:tokenClient.exchange,vault:stores.vault,now});
+ const broker=createConnectionBroker({authorizeProfile,repository:stores.repository,envelope,tokenClient,now});
+ return Object.freeze({
+  begin:oauth.begin,
+  complete:oauth.complete,
+  async connections({session,profile}){
+   if(!['z','m'].includes(profile))throw Error('unauthorized_profile');
+   const first=await authorizeProfile(session,profile);
+   if(!first?.id||!first.sessionId)throw Error('unauthorized_profile');
+   const rows=await stores.repository.listConnections({ownerId:first.id,profile});
+   const last=await authorizeProfile(session,profile);
+   if(last?.id!==first.id||last?.sessionId!==first.sessionId)throw Error('unauthorized_profile');
+   return rows;
+  },
+  async snapshot({session,profile,provider,connectionId,kind,window,maxPages,signal}){
+   const initial=await authorizeProfile(session,profile);
+   if(typeof initial?.id!=='string'||!initial.id||typeof initial.sessionId!=='string'||!initial.sessionId)throw Error('unauthorized_profile');
+   const ownerId=initial.id,sessionId=initial.sessionId;
+   async function ensureSameOwner(){
+    const current=await authorizeProfile(session,profile);
+    if(current?.id!==ownerId||current?.sessionId!==sessionId)throw Error('unauthorized_profile');
+   }
+   const account={profile,provider,id:connectionId,key:accountKey(profile,provider,connectionId)};
+   const getJson=createAccountTransport({account,authorize:async()=>{await ensureSameOwner();const grant=await broker.grant({session,profile,provider,connectionId});await ensureSameOwner();return grant},fetcher,now});
+   const adapter=createReadAdapter({provider,getJson,onMailPagingRejected:shape=>console.warn('CONNECT_ONE_MAIL_PAGING_DIAG '+shape),verifyMailNext:getJson.verifyInboxNext});
+   const result=await collectSnapshot({account,adapter,kind,window,maxPages,signal});
+   await ensureSameOwner();
+   return result;
+  },
+  purgeExpiredTransactions:stores.transactions.purgeExpired
+ });
+}

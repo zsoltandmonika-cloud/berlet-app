@@ -1,0 +1,70 @@
+// Connect One: authenticated transport boundary for READ operations only.
+// The trusted broker must validate the server-side owner session, account membership,
+// provider identity, consent and expiry. A UI profile string is NOT authentication.
+import {accountKey} from './account-model.mjs';
+import {isGraphInboxPage,isGraphInboxPath,graphInboxReference,matchesGraphInboxReference} from './graph-inbox-route.mjs';
+const GRAPH_USER='https://graph.microsoft.com/v1.0/me?$select=id';
+const GRAPH_INBOX='https://graph.microsoft.com/v1.0/me/mailFolders/inbox?$select=id';
+
+const allowed = Object.freeze({
+ gmail: [
+  ['https://gmail.googleapis.com', /^\/gmail\/v1\/users\/me\/messages(?:\/[A-Za-z0-9_-]+)?$/],
+  ['https://www.googleapis.com', /^\/calendar\/v3\/calendars\/primary\/events$/]
+ ],
+ outlook: [['https://graph.microsoft.com', /^\/v1\.0\/me\/calendarView$/]],
+ m365: [['https://graph.microsoft.com', /^\/v1\.0\/me\/calendarView$/]]
+});
+function checkedUrl(provider, raw, identity=null, lookup=false) {
+ if(typeof raw!=='string'||raw.length>20000||/[\u0000-\u001f\u007f\\]/.test(raw))throw Error('unsafe_provider_url');
+ const graph=provider==='outlook'||provider==='m365';
+ const inbox=graph&&(isGraphInboxPage(raw)||matchesGraphInboxReference(graphInboxReference(raw),identity));
+ const fixedLookup=graph&&lookup&&(raw===GRAPH_USER||raw===GRAPH_INBOX);
+ if(raw.includes(' ')&&!inbox)throw Error('unsafe_provider_url');
+ const u=new URL(raw);
+ if(u.username||u.password||u.hash||!(fixedLookup||inbox&&u.origin==='https://graph.microsoft.com'&&(isGraphInboxPath(u.pathname)||matchesGraphInboxReference(graphInboxReference(raw),identity))||allowed[provider]?.some(([origin,path])=>u.origin===origin&&path.test(u.pathname))))throw Error('unsafe_provider_url');
+ return u.href;
+}
+function checkedHeaders(headers={}) {
+ const out={Accept:'application/json'};
+ for(const [key,value] of Object.entries(headers)){
+  if(key.toLowerCase()!=='prefer'||typeof value!=='string'||value.length>150||/[\r\n]/.test(value))throw Error('unsafe_header');
+  out.Prefer=value;
+ }
+ return out;
+}
+export function createAccountTransport({account, authorize, fetcher=globalThis.fetch, now=Date.now}){
+ const key=accountKey(account.profile,account.provider,account.id);
+ if(key!==account.key||typeof authorize!=='function'||typeof fetcher!=='function')throw Error('invalid_transport');
+ const binding=Object.freeze({key,profile:account.profile,provider:account.provider,id:account.id});
+ let identity=null;
+ async function request(raw,{method='GET',headers={},signal}={},lookup=false){
+  if(method!=='GET')throw Error('read_only_transport');
+  const url=checkedUrl(binding.provider,raw,identity,lookup), safe=checkedHeaders(headers);
+  if(signal?.aborted)throw Error('request_aborted');
+  // Call the trusted broker for every request so it can enforce revocation and expiry.
+  const grant=await authorize(binding);
+  if(!grant||grant.accountKey!==key||typeof grant.accessToken!=='string'||!grant.accessToken||/[\r\n]/.test(grant.accessToken)||!Number.isFinite(grant.expiresAt)||grant.expiresAt<=now()+30000)throw Error('reauthentication_required');
+  if(signal?.aborted)throw Error('request_aborted');
+  const response=await fetcher(url,{method:'GET',headers:{...safe,Authorization:'Bearer '+grant.accessToken},redirect:'error',cache:'no-store',credentials:'omit',signal});
+  if(response.status===401)throw Error('reauthentication_required');
+  if(response.status===403)throw Error('provider_permission_denied');
+  if(response.status===429)throw Error('provider_rate_limited');
+  if(!response.ok){const e=new Error('provider_request_failed');e.providerStatus=response.status;throw e;}
+  return response.json();
+ }
+ const getJson=(raw,options)=>request(raw,options);
+ getJson.verifyInboxNext=async(raw,{signal}={})=>{
+  if(!['outlook','m365'].includes(binding.provider))return false;
+  if(isGraphInboxPage(raw))return true;
+  const ref=graphInboxReference(raw);if(!ref)return false;
+  if(!identity){
+   const user=await request(GRAPH_USER,{signal},true);
+   const folder=await request(GRAPH_INBOX,{headers:{Prefer:'IdType="ImmutableId"'},signal},true);
+   const valid=v=>typeof v==='string'&&/^[A-Za-z0-9_~+=.-]{1,512}$/.test(v)&&v!=='.'&&v!=='..';
+   if(!valid(user?.id)||!valid(folder?.id))return false;
+   identity=Object.freeze({user:user.id,folder:folder.id});
+  }
+  return matchesGraphInboxReference(ref,identity);
+ };
+ return Object.freeze(getJson);
+}

@@ -1,0 +1,46 @@
+// Server-only connection broker. The repository must provide an exclusive
+// cross-process lock, ownership-filtered reads and atomic durable updates.
+// Never return grants through an HTTP endpoint; inject into server transport.
+import {accountKey} from '../account-model.mjs';
+function validId(v){return typeof v==='string'&&v.length>0&&v.length<=512}
+export function createConnectionBroker({authorizeProfile,repository,envelope,tokenClient,now=Date.now}){
+ if(typeof authorizeProfile!=='function'||typeof repository?.withConnectionLock!=='function'||typeof envelope?.open!=='function'||typeof envelope?.seal!=='function'||typeof tokenClient?.refresh!=='function')throw Error('invalid_broker_dependencies');
+ return Object.freeze({
+  async grant({session,profile,provider,connectionId}){
+   if(!['z','m'].includes(profile)||!['gmail','outlook','m365'].includes(provider)||!validId(connectionId))throw Error('invalid_connection');
+   const owner=await authorizeProfile(session,profile);
+   if(!validId(owner?.id))throw Error('unauthorized_profile');
+   const filter={ownerId:owner.id,profile,provider,connectionId};
+   const result=await repository.withConnectionLock(filter,async locked=>{
+    // Recheck the authenticated owner after acquiring the lock.
+    const current=await authorizeProfile(session,profile);
+    if(current?.id!==owner.id)throw Error('unauthorized_profile');
+    const row=await locked.read();
+    if(!row||row.ownerId!==owner.id||row.profile!==profile||row.provider!==provider||row.connectionId!==connectionId)throw Error('connection_not_found');
+    if(row.status!=='active')throw Error('reauthentication_required');
+    const context={ownerId:row.ownerId,profile:row.profile,provider:row.provider,issuer:row.issuer,subject:row.subject};
+    let grant=envelope.open(context,row.envelope);
+    if(grant.expiresAt<=now()+120000){
+     try{grant=await tokenClient.refresh({provider,grant})}
+     catch(err){
+      if(err?.message==='reauthentication_required'){
+       await locked.markReauthenticationRequired();
+       return {denied:'reauthentication_required'};
+      }
+      throw err;
+     }
+     if(!Number.isFinite(grant.expiresAt)||grant.expiresAt<=now()+30000)throw Error('invalid_refresh_grant');
+     // A failed save must never expose an uncommitted rotated token.
+     await locked.saveEnvelope(envelope.seal(context,grant));
+    }
+    // Preserve a successfully rotated token even if final authorization fails.
+    let finalOwner;try{finalOwner=await authorizeProfile(session,profile)}catch{return {denied:'unauthorized_profile'}}
+    if(finalOwner?.id!==owner.id)return {denied:'unauthorized_profile'};
+    return {accountKey:accountKey(profile,provider,connectionId),accessToken:grant.accessToken,expiresAt:grant.expiresAt};
+   });
+   // Denial is raised only after the durable transaction commits.
+   if(result.denied)throw Error(result.denied);
+   return result;
+  }
+ });
+}
