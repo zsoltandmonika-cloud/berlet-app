@@ -94,3 +94,14 @@ test('compose payload and write client require explicit confirmation and deploym
  await assert.rejects(api.mailAction(profile,conn,{mailAction:{...payload,confirmed:false}}),/invalid_mail_action/);
  assert.equal((await api.mailAction(profile,conn,{mailAction:payload})).accepted,true);assert.equal(calls,1);
 });
+
+test('Gmail folder client binds list/count and selected folder to active connection',async()=>{
+ const key=accountKey(profile,provider,connectionId);
+ const api=make(async(u,o)=>{const b=JSON.parse(o.body);return response({accountKey:key,profile,kind:b.kind,gmailLabel:b.gmailLabel,...(b.kind==='mail'?{rows:[],warnings:[],complete:true,paginationComplete:true}:{data:b.kind==='gmail-labels'?[{id:'Label_1',name:'Munka',unread:null}]:12})})});
+ assert.equal((await api.gmailLabels(profile,connection))[0].id,'Label_1');
+ assert.equal(await api.gmailLabelCount(profile,connection,{gmailLabel:'INBOX'}),12);
+ assert.equal((await api.snapshot(profile,connection,{kind:'mail',gmailLabel:'SENT'})).complete,true);
+ await assert.rejects(api.snapshot(profile,connection,{kind:'mail',gmailLabel:'../x'}),/invalid_mail_folder/);
+ const foreign=make(async()=>response({accountKey:'foreign',profile,kind:'gmail-labels',data:[]}));
+ await assert.rejects(foreign.gmailLabels(profile,connection),/invalid_live_response/);
+});
