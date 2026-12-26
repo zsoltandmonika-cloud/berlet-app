@@ -1,0 +1,21 @@
+name: SHO Connect One QA
+on:
+  pull_request:
+    paths:
+      - 'sh9/connect-one/**'
+      - 'sh9/sho-preview/sho-wiring-v2.js'
+      - 'sh9/index.html'
+      - 'sh9/sho-preview/index.html'
+      - '.github/workflows/sho-connect-one-qa.yml'
+permissions:
+  contents: read
+jobs:
+  offline-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check sh9/sho-preview/sho-wiring-v2.js
+      - run: node --test sh9/connect-one/account-model.test.mjs sh9/connect-one/provider-read.test.mjs
