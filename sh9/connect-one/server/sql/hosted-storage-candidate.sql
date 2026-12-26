@@ -84,7 +84,7 @@ AS $function$
  )
 $function$;
 REVOKE ALL ON FUNCTION sho_connect_one_private.session_is_present(uuid,uuid) FROM PUBLIC;
-DO $
+DO $co_acl$
 DECLARE role_name text;
 BEGIN
  FOREACH role_name IN ARRAY ARRAY['anon','authenticated','service_role'] LOOP
@@ -92,6 +92,6 @@ BEGIN
    EXECUTE format('REVOKE ALL ON FUNCTION sho_connect_one_private.session_is_present(uuid,uuid) FROM %I',role_name);
   END IF;
  END LOOP;
-END $;
+END $co_acl$;
 GRANT EXECUTE ON FUNCTION sho_connect_one_private.session_is_present(uuid,uuid) TO sho_connect_one_runtime;
 COMMIT;
