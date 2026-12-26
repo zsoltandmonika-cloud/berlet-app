@@ -64,12 +64,15 @@ cat > "$unit.service" <<EOF
 Description=SHO Connect One isolated HTTPS health preview
 After=network-online.target
 Wants=network-online.target
+StartLimitIntervalSec=120
+StartLimitBurst=3
 
 [Service]
 Type=simple
 DynamicUser=yes
 StateDirectory=$unit
 StateDirectoryMode=0700
+Environment=HOME=/var/lib/$unit
 Environment=XDG_DATA_HOME=/var/lib/$unit
 Environment=XDG_CONFIG_HOME=/var/lib/$unit
 ExecStart=$dest/caddy run --config $cfg/Caddyfile --adapter caddyfile
