@@ -18,8 +18,8 @@ export function buildMailAction(input){
  const action=input?.action;
  if(!['mark-read','send','reply','forward'].includes(action))throw Error('invalid_mail_action');
  const common=['action','confirmed','expectedSender'];
- if(!validSender(input.expectedSender))throw Error('mail_identity_unavailable');
  if(input.confirmed!==true)throw Error('mail_action_confirmation_required');
+ if(!validSender(input.expectedSender))throw Error('mail_identity_unavailable');
  let path,method='POST',body,scope='mail.send',expected=202;
  if(action==='send'){
   exact(input,[...common,'to','cc','subject','body']);
