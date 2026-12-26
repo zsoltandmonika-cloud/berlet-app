@@ -54,3 +54,18 @@ jobs:
           CONNECT_ONE_TEST_DATABASE_URL: postgresql://sho_connect_one_broker_test:disposable-test-only@127.0.0.1:5432/connect_one_test
           CONNECT_ONE_PG_MODULE: ${{ runner.temp }}/connect-one-pg/node_modules/pg/esm/index.mjs
         run: node --test sh9/connect-one/server/postgres.integration.test.mjs
+
+  browser-preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check sh9/connect-one/preview.mjs
+      - name: Install pinned browser QA dependency
+        run: |
+          python3 -m pip install --disable-pip-version-check playwright==1.57.0
+          python3 -m playwright install --with-deps chromium
+      - name: S24 full-screen preview interactions
+        run: python3 sh9/connect-one/preview.browser.test.py
