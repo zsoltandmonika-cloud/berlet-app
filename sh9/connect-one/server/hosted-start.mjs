@@ -57,7 +57,9 @@ async function main(){
  const handler=createConnectOneHttp({service,allowedOrigin:shoOrigin,rateLimit:fixedLimiter()});
  const callback=createOAuthCallbackPage({shoOrigin});
  server=createLocalRuntime({handler,callback,callbackPath:callbackUrl.pathname,externalOrigin,ready:true});
- await listenLocal(server,8891);
+ const port=Number(process.env.CO_RUNTIME_PORT??8891);
+ if(![8891,8892].includes(port))throw Error('invalid_runtime_port');
+ await listenLocal(server,port);
  timer=setInterval(()=>{service.purgeExpiredTransactions(Date.now()).catch(()=>console.error('CONNECT_ONE_PURGE_FAILED'))},300000);timer.unref();
  console.log('CONNECT_ONE_RUNTIME_READY=READ_ONLY');
 }
