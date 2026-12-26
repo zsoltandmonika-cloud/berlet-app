@@ -20,11 +20,18 @@ export function createConnectOneService({pool,registrations,keys,activeKeyId,aut
   begin:oauth.begin,
   complete:oauth.complete,
   async snapshot({session,profile,provider,connectionId,kind,window,maxPages,signal}){
+   const initial=await authorizeProfile(session,profile);
+   if(typeof initial?.id!=='string'||!initial.id||typeof initial.sessionId!=='string'||!initial.sessionId)throw Error('unauthorized_profile');
+   const ownerId=initial.id,sessionId=initial.sessionId;
+   async function ensureSameOwner(){
+    const current=await authorizeProfile(session,profile);
+    if(current?.id!==ownerId||current?.sessionId!==sessionId)throw Error('unauthorized_profile');
+   }
    const account={profile,provider,id:connectionId,key:accountKey(profile,provider,connectionId)};
-   const getJson=createAccountTransport({account,authorize:()=>broker.grant({session,profile,provider,connectionId}),fetcher,now});
+   const getJson=createAccountTransport({account,authorize:async()=>{await ensureSameOwner();const grant=await broker.grant({session,profile,provider,connectionId});await ensureSameOwner();return grant},fetcher,now});
    const adapter=createReadAdapter({provider,getJson});
    const result=await collectSnapshot({account,adapter,kind,window,maxPages,signal});
-   if(!await authorizeProfile(session,profile))throw Error('unauthorized_profile');
+   await ensureSameOwner();
    return result;
   },
   purgeExpiredTransactions:stores.transactions.purgeExpired
