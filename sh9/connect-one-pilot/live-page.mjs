@@ -1,0 +1,86 @@
+// Separate opt-in read-only browser pilot. No live startup while LIVE_CONFIG is disabled.
+import {LIVE_CONFIG} from './live-config.mjs';
+import {createConnectOneClient} from './live-client.mjs';
+import {createExistingShoSessionReader} from './sho-session-reader.mjs';
+import {consumeOAuthMessage} from './oauth-handoff.mjs';
+const main=document.getElementById('liveMain'), notice=document.getElementById('liveNotice');
+const profile=()=>{try{const p=localStorage.getItem('hh-profile');return ['z','m'].includes(p)?p:null}catch{return null}};
+const labels={outlook:'Outlook'};
+const node=(tag,text='',cls='')=>{const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;return n};
+const button=(text,action)=>{const b=node('button',text,'co-tool');b.type='button';b.onclick=action;return b};
+const errors={authentication_required:'A meglévő SHO-bejelentkezés szükséges.',unauthorized_profile:'Nincs profiljogosultság.',session_changed:'A munkamenet megváltozott.',reauthentication_required:'A fiók újrahitelesítése szükséges.',oauth_not_configured:'A szolgáltatói OAuth nincs konfigurálva.',provider_permission_denied:'A szolgáltató megtagadta a hozzáférést.',insufficient_granted_scopes:'Hiányzik a szükséges szolgáltatói jogosultság.',provider_rate_limited:'A szolgáltatói kéréskorlát elérve.',rate_limited:'Túl sok kérés.',access_denied:'Az engedélyezés megszakadt.'};
+function decodePayload(token){try{const segment=token.split('.')[1];return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(segment.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))))}catch{return null}}
+function loadScript(src){return new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=src;s.onload=resolve;s.onerror=()=>reject(Error('setup_failed'));document.head.append(s)})}
+function message(text){main.replaceChildren(node('p',text,'co-panel'))}
+async function boot(){
+ if(location.origin!=='https://zsoltandmonika-cloud.github.io'){message('A pilot csak a hivatalos SHO böngészőcímen működik.');return}
+ window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+ const p=profile();document.documentElement.dataset.owner=p??'z';document.getElementById('liveOwner').textContent=p==='m'?'Mónika':p==='z'?'Zsolt':'';
+ if(LIVE_CONFIG.enabled!==true){notice.textContent='ÉLES KAPCSOLAT NINCS AKTIVÁLVA';message('A valós fiókcsatlakoztatás a jóváhagyott szerver és OAuth-regisztráció konfigurálása után érhető el. Ezen az oldalon nincs mintaadat vagy hálózati adatlekérés.');return}
+ if(!p){message('Nyisd meg a SHO főoldalát, válaszd ki a saját profilodat, majd térj vissza.');return}
+ // Existing SHO Family Guard auth configuration and pinned SDK, loaded only when enabled.
+ await loadScript('../../healthhub/central-vault/config.js');
+ await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.2/dist/umd/supabase.min.js');
+ const cfg=window.HH_CENTRAL_VAULT;
+ if(!cfg?.enabled||cfg.supabaseUrl!=='https://vhsrupphzcjkdrusonzh.supabase.co'||!cfg.publishableKey?.startsWith('sb_publishable_')||!window.supabase?.createClient)throw Error('setup_failed');
+ const auth=window.supabase.createClient(cfg.supabaseUrl,cfg.publishableKey,{auth:{storageKey:'hh-guardian-family-auth-v785',persistSession:true,autoRefreshToken:false,detectSessionInUrl:false}});
+ const getSession=createExistingShoSessionReader({client:auth,currentProfile:profile,decodePayload});
+ const api=createConnectOneClient({...LIVE_CONFIG,getSession});
+ const session=await getSession(p);if(!session){message('A SHO / Family Guard meglévő bejelentkezése szükséges. Jelentkezz be ott, majd töltsd újra ezt az oldalt.');return}
+ let epoch=0,controller=null,popup=null,detach=null,rows=[];
+ const clear=()=>{epoch++;controller?.abort();controller=null;detach?.();detach=null;try{popup?.close()}catch{}popup=null;rows=[];main.replaceChildren()};
+ const stop=()=>{clear();message(errors.session_changed)};
+ window.addEventListener('pagehide',clear);
+ window.addEventListener('storage',e=>{if(!e.key||e.key==='hh-profile'||e.key==='hh-guardian-family-auth-v785')stop()});
+ auth.auth.onAuthStateChange((event,next)=>{if(event==='SIGNED_OUT'||event==='USER_UPDATED'||(next&&decodePayload(next.access_token)?.session_id!==session.sessionId))stop()});
+ async function run(task){
+  if(profile()!==p){stop();return}
+  controller?.abort();controller=new AbortController();const generation=++epoch;
+  try{const result=await task(controller.signal);if(generation===epoch&&profile()===p)return result}catch(e){if(generation===epoch){if(e?.message==='session_changed'){stop();return}message(errors[e?.message]??'A kérés nem sikerült.');main.append(button('Vissza a fiókokhoz',refresh))}}
+ }
+ async function refresh(){
+  rows=[];message('Fiókok betöltése…');const result=await run(signal=>api.connections(p,{signal}));if(!result)return;rows=result;render();
+ }
+ async function connect(provider){
+  if(popup)return;
+  // Must be directly invoked by a user gesture. No embedded OAuth WebView.
+  popup=window.open('about:blank','_blank','popup,width=520,height=720');
+  if(!popup){message('A böngésző blokkolta a felugró ablakot.');main.append(button('Vissza',refresh));return}
+  try{
+   const begin=await run(signal=>api.begin(p,provider,{signal}));
+   if(!begin){popup?.close();popup=null;return}
+   const activePopup=popup,callbackOrigin=new URL(LIVE_CONFIG.callbackUrl).origin;
+   const complete=new Promise((resolve,reject)=>{
+    const handler=e=>{const v=consumeOAuthMessage(e,{popup:activePopup,callbackOrigin,state:begin.state});if(v){cleanup();v.error?reject(Error(v.error)):resolve(v)}};
+    const timer=setTimeout(()=>{cleanup();reject(Error('access_denied'))},600000);
+    function cleanup(){clearTimeout(timer);window.removeEventListener('message',handler);detach=null}
+    detach=()=>{cleanup();reject(Error('session_changed'))};window.addEventListener('message',handler);
+   });
+   popup.location.href=begin.authorizationUrl;
+   const result=await complete;
+   if(profile()!==p||popup!==activePopup)return;
+   const connected=await run(signal=>api.complete(p,provider,{...result,signal}));
+   if(connected)await refresh();
+  }catch(e){if(profile()===p&&e?.message!=='session_changed'){message(errors[e?.message]??'A fiókcsatlakoztatás nem sikerült.');main.append(button('Vissza a fiókokhoz',refresh))}}
+  finally{detach?.();detach=null;try{popup?.close()}catch{}popup=null}
+ }
+ async function snapshot(c,kind){
+  message('Adatok betöltése…');
+  const start=new Date(),end=new Date(start.getTime()+30*86400000);
+  const result=await run(signal=>api.snapshot(p,c,{kind,window:kind==='calendar'?{start:start.toISOString(),end:end.toISOString()}:undefined,maxPages:2,signal}));
+  if(!result)return;
+  main.replaceChildren(button('‹ Fiókok',refresh),node('h2',labels[c.provider]+' · '+(kind==='mail'?'Beérkezett':'Következő 30 nap')));
+  main.append(node('p',result.complete?'Olvasási pillanatkép.':'Részleges pillanatkép; nem minden elem érhető el.','co-caption'));
+  if(kind==='calendar')main.append(node('p','Az egész napos és másodlagos naptáresemények még nem támogatottak.','co-caption'));
+  const list=node('div','','co-list');for(const r of result.rows){const box=node('div','','co-item'),txt=node('div','','co-text');txt.append(node('strong',r.title||'(Nincs cím)'),node('span',new Date(kind==='mail'?r.at:r.start).toLocaleString('hu-HU',{timeZone:'Europe/Budapest'}),'co-secondary'));box.append(txt);list.append(box)}
+  if(!result.rows.length)list.append(node('p','Nincs megjeleníthető elem.','co-empty'));main.append(list);
+ }
+ function render(){
+  main.replaceChildren(node('h2','Csatlakoztatott fiókok'),node('p','Olvasási pilot. Nincs küldés, szerkesztés vagy törlés.','co-caption'));
+  const bar=node('div','','co-toolbar');for(const [provider,label] of Object.entries(labels))bar.append(button('+ '+label,()=>connect(provider)));main.append(bar);
+  for(const [i,c] of rows.filter(c=>c.provider==='outlook').entries()){const box=node('div','','co-panel');box.append(node('strong',labels[c.provider]+' · '+(i+1)),node('p',c.status==='active'?'Aktív':'Újrahitelesítés szükséges','co-caption'));if(c.status==='active')box.append(button('Mail',()=>snapshot(c,'mail')),button('Calendar',()=>snapshot(c,'calendar')));else box.append(button('Újrahitelesítés',()=>connect(c.provider)));main.append(box)}
+  if(!rows.length)main.append(node('p','Még nincs csatlakoztatott fiók.','co-empty'));
+ }
+ await refresh();
+}
+boot().catch(()=>message('A Connect One éles konfigurációja vagy a SHO-munkamenet nem elérhető.'));

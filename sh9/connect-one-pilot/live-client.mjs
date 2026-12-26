@@ -1,0 +1,61 @@
+// Read-only live Connect One client. Instantiate only with trusted deployment configuration.
+// Never persist provider tokens, SHO session tokens, or mailbox/calendar data here.
+import {accountKey,normalizeRecord} from './account-model.mjs';
+const providers=new Set(['gmail','outlook','m365']), profiles=new Set(['z','m']);
+const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const statePattern=/^[A-Za-z0-9_-]{43}$/;
+const knownErrors=new Set(['authentication_required','unauthorized_profile','connection_not_found','reauthentication_required','oauth_not_configured','invalid_or_expired_state','insufficient_granted_scopes','provider_permission_denied','provider_rate_limited','rate_limited','token_endpoint_unavailable','unverified_provider_identity']);
+const authority={gmail:['https://accounts.google.com','/o/oauth2/v2/auth'],outlook:['https://login.microsoftonline.com','/consumers/oauth2/v2.0/authorize'],m365:['https://login.microsoftonline.com','/organizations/oauth2/v2.0/authorize']};
+function checkedHttps(value){const u=new URL(value);if(u.protocol!=='https:'||u.username||u.password||u.search||u.hash)throw Error('invalid_live_configuration');return u}
+function validateConnection(r,profile){
+ if(!r||r.profile!==profile||!providers.has(r.provider)||!uuid.test(r.connectionId??'')||!['active','reauthentication_required'].includes(r.status))throw Error('invalid_live_response');
+ return Object.freeze({connectionId:r.connectionId,provider:r.provider,profile,status:r.status});
+}
+export function createConnectOneClient({apiOrigin,callbackUrl,getSession,fetcher=globalThis.fetch}){
+ const endpoint=checkedHttps(apiOrigin), callback=checkedHttps(callbackUrl);
+ if(endpoint.href!==endpoint.origin+'/'||callback.origin!==endpoint.origin||typeof getSession!=='function'||typeof fetcher!=='function')throw Error('invalid_live_configuration');
+ async function request(profile,op,payload,signal){
+  if(!profiles.has(profile))throw Error('unauthorized_profile');
+  const first=await getSession(profile);
+  if(!first||typeof first.accessToken!=='string'||!/^[-A-Za-z0-9_.]{1,16384}$/.test(first.accessToken)||typeof first.ownerId!=='string'||!first.ownerId||typeof first.sessionId!=='string'||!first.sessionId)throw Error('authentication_required');
+  if(signal?.aborted)throw Error('request_aborted');
+  const res=await fetcher(endpoint.origin+'/connect-one/v1/'+op,{method:'POST',headers:{Authorization:'Bearer '+first.accessToken,'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({profile,...payload}),credentials:'omit',cache:'no-store',redirect:'error',signal});
+  const data=await res.json();
+  const last=await getSession(profile);
+  if(!last||last.ownerId!==first.ownerId||last.sessionId!==first.sessionId||signal?.aborted)throw Error('session_changed');
+  if(!res.ok)throw Error(knownErrors.has(data?.error)?data.error:'request_failed');
+  return data;
+ }
+ return Object.freeze({
+  async connections(profile,{signal}={}){
+   const data=await request(profile,'connections',{},signal);
+   if(!Array.isArray(data?.connections)||data.connections.length>100)throw Error('invalid_live_response');
+   return data.connections.map(r=>validateConnection(r,profile));
+  },
+  async begin(profile,provider,{signal}={}){
+   if(!providers.has(provider))throw Error('invalid_provider');
+   const data=await request(profile,'begin',{provider},signal),u=new URL(data.authorizationUrl);
+   const [origin,path]=authority[provider];
+   if(u.origin!==origin||u.pathname!==path||u.username||u.password||u.hash||u.searchParams.get('redirect_uri')!==callback.href||u.searchParams.get('response_type')!=='code'||u.searchParams.get('code_challenge_method')!=='S256'||!statePattern.test(u.searchParams.get('state')??'')||!statePattern.test(u.searchParams.get('code_challenge')??''))throw Error('unsafe_authorization_url');
+   return {authorizationUrl:u.href,state:u.searchParams.get('state')};
+  },
+  async complete(profile,provider,{state,code,signal}){
+   if(!providers.has(provider)||!statePattern.test(state??'')||typeof code!=='string'||!code||code.length>8192)throw Error('invalid_callback');
+   const data=await request(profile,'complete',{provider,state,code},signal);
+   if(data?.provider!==provider||data?.profile!==profile||!uuid.test(data?.connectionId??''))throw Error('invalid_live_response');
+   return {connectionId:data.connectionId,provider,profile};
+  },
+  async snapshot(profile,connection,{kind,window,maxPages=5,signal}){
+   const c=validateConnection(connection,profile);
+   if(c.status!=='active')throw Error('reauthentication_required');
+   if(!['mail','calendar'].includes(kind)||!Number.isInteger(maxPages)||maxPages<1||maxPages>10)throw Error('invalid_snapshot');
+   if(kind==='calendar'&&(!window||typeof window.start!=='string'||typeof window.end!=='string'))throw Error('invalid_snapshot');
+   const key=accountKey(profile,c.provider,c.connectionId);
+   const data=await request(profile,'snapshot',{provider:c.provider,connectionId:c.connectionId,kind,maxPages,...(kind==='calendar'?{window:{start:window.start,end:window.end}}:{})},signal);
+   if(data?.accountKey!==key||data.kind!==kind||!Array.isArray(data.rows)||data.rows.length>1000||!Array.isArray(data.warnings)||typeof data.complete!=='boolean'||typeof data.paginationComplete!=='boolean')throw Error('invalid_live_response');
+   const account={profile,provider:c.provider,id:c.connectionId,key};
+   const rows=data.rows.map(r=>{if(r.profile!==profile||r.accountKey!==key||r.kind!==kind)throw Error('invalid_live_response');return normalizeRecord(account,kind,r)});
+   return {accountKey:key,kind,rows,complete:data.complete&&data.paginationComplete&&data.warnings.length===0,warnings:data.warnings.map(x=>({code:typeof x?.code==='string'?x.code.slice(0,100):'provider_warning'}))};
+  }
+ });
+}
