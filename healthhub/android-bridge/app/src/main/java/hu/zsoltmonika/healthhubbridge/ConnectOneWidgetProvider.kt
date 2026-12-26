@@ -249,7 +249,7 @@ class ConnectOneWidgetSettingsActivity : Activity() {
             text = tr("Beállításkód másolása", "Copy settings code")
             setOnClickListener {
                 val cfg = readForm() ?: return@setOnClickListener
-                val clipboard = getSystemService(android.content.ClipboardManager::class.java)
+                val clipboard = getSystemService(android.content.ClipboardManager::class.java) ?: return@setOnClickListener
                 clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Connect One sample settings", cfg.portableCode()))
                 if (Build.VERSION.SDK_INT <= 32) Toast.makeText(this@ConnectOneWidgetSettingsActivity,tr("Másolva", "Copied"),Toast.LENGTH_SHORT).show()
             }
