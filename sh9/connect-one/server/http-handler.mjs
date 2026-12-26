@@ -1,3 +1,4 @@
+import {projectAccountPreferences} from '../account-preferences.mjs';
 import {validGmailLabel,projectGmailLabels} from '../gmail-folders.mjs';
 import {buildGmailRelated} from './gmail-related.mjs';
 import {buildGmailSend,buildGmailMarkRead} from './gmail-write.mjs';
@@ -20,7 +21,7 @@ const errorMap=Object.freeze({
  invalid_or_expired_state:400,invalid_callback:400,registration_changed:409,
  insufficient_granted_scopes:403,provider_permission_denied:403,provider_rate_limited:429,
  token_endpoint_unavailable:503,oauth_not_configured:503,unverified_provider_identity:403,
- invalid_calendar_window:400,invalid_timestamp:400,invalid_snapshot:400,invalid_message_id:400,unsupported_message_provider:400,message_too_large:413,message_text_unavailable:422,invalid_attachment_id:400,attachment_too_large:413,unsupported_attachment:422,invalid_mail_folder:400,invalid_mail_action:400,invalid_mail_recipient:400,mail_action_confirmation_required:400,mail_write_disabled:403,mail_write_consent_required:403,mail_action_rejected:422,mail_action_outcome_unknown:502,mail_identity_unavailable:422,mail_sender_changed:409,mail_reply_target_unavailable:422,mail_reply_target_changed:409
+ invalid_calendar_window:400,invalid_timestamp:400,invalid_snapshot:400,invalid_message_id:400,unsupported_message_provider:400,message_too_large:413,message_text_unavailable:422,invalid_attachment_id:400,attachment_too_large:413,unsupported_attachment:422,invalid_mail_folder:400,invalid_account_preferences:400,invalid_mail_action:400,invalid_mail_recipient:400,mail_action_confirmation_required:400,mail_write_disabled:403,mail_write_consent_required:403,mail_action_rejected:422,mail_action_outcome_unknown:502,mail_identity_unavailable:422,mail_sender_changed:409,mail_reply_target_unavailable:422,mail_reply_target_changed:409
 });
 async function parseBody(req){
  if(!/^application\/json(?:\s*;|$)/i.test(req.headers.get('content-type')??''))throw Error('invalid_body');
@@ -66,7 +67,15 @@ export function createConnectOneHttp({service,allowedOrigin,rateLimit}){
    if(op==='connections'){
     fields(b,['profile']);
     const rows=await service.connections({session,profile:b.profile});
-    return reply(200,{connections:rows.map(r=>({connectionId:r.connectionId,provider:r.provider,profile:r.profile,status:r.status}))});
+    return reply(200,{connections:rows.map(r=>({connectionId:r.connectionId,provider:r.provider,profile:r.profile,status:r.status,...(r.preferences===undefined?{}:{preferences:projectAccountPreferences(r.preferences)})}))});
+   }
+   if(b.kind==='account-preferences'){
+    fields(b,['profile','provider','connectionId','kind','preferences']);
+    if(!uuid.test(b.connectionId??'')||!Object.hasOwn(b,'preferences')||b.preferences===undefined)throw Error('invalid_body');
+    const preferences=projectAccountPreferences(b.preferences);
+    const r=await service.snapshot({...input,connectionId:b.connectionId,kind:b.kind,preferences,signal:request.signal});
+    if(r.profile!==b.profile||r.kind!==b.kind||r.data===undefined)throw Error('invalid_provider_response');
+    return reply(200,{accountKey:r.accountKey,profile:r.profile,kind:r.kind,data:projectAccountPreferences(r.data)});
    }
    if(b.kind==='gmail-labels'||b.kind==='gmail-label-count'){
     const count=b.kind==='gmail-label-count';fields(b,['profile','provider','connectionId','kind',...(count?['gmailLabel']:[])]);
