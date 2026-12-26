@@ -18,6 +18,7 @@ jobs:
         with:
           node-version: '22'
       - run: node --check sh9/sho-preview/sho-wiring-v2.js
+      - run: node --check sh9/connect-one/server/hosted-start.mjs
       - run: node sh9/connect-one/server/runtime-probe.mjs
       - run: node --test sh9/connect-one/account-model.test.mjs sh9/connect-one/provider-read.test.mjs sh9/connect-one/sync-boundary.test.mjs sh9/connect-one/server/oauth-vault.test.mjs sh9/connect-one/server/connection-broker.test.mjs sh9/connect-one/server/oidc-verifier.test.mjs sh9/connect-one/server/http-auth.test.mjs sh9/connect-one/widget-model.test.mjs sh9/connect-one/widget-transfer-notification.test.mjs sh9/connect-one/live-client.test.mjs
 
@@ -70,3 +71,70 @@ jobs:
           python3 -m playwright install --with-deps chromium
       - name: S24 full-screen preview interactions
         run: python3 sh9/connect-one/preview.browser.test.py
+
+  hosted-storage-candidate:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: disposable-test-admin
+          POSTGRES_DB: connect_one_hosted_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d connect_one_hosted_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test hosted candidate with isolated synthetic Auth schema
+        env:
+          PGPASSWORD: disposable-test-admin
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d connect_one_hosted_test <<'SQL'
+          CREATE ROLE anon NOLOGIN;
+          CREATE ROLE authenticated NOLOGIN;
+          CREATE ROLE service_role NOLOGIN;
+          CREATE SCHEMA auth;
+          CREATE TABLE auth.sessions(id uuid PRIMARY KEY,user_id uuid NOT NULL,not_after timestamptz);
+          ALTER TABLE auth.sessions ENABLE ROW LEVEL SECURITY;
+          INSERT INTO auth.sessions VALUES
+            ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',NULL),
+            ('cccccccc-cccc-4ccc-8ccc-cccccccccccc','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',now()-interval '1 minute');
+          SQL
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d connect_one_hosted_test -f sh9/connect-one/server/sql/hosted-storage-candidate.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d connect_one_hosted_test <<'SQL'
+          DO $$
+          BEGIN
+            IF has_function_privilege('anon','sho_connect_one_private.session_is_present(uuid,uuid)','EXECUTE') OR
+               has_function_privilege('authenticated','sho_connect_one_private.session_is_present(uuid,uuid)','EXECUTE') OR
+               has_function_privilege('service_role','sho_connect_one_private.session_is_present(uuid,uuid)','EXECUTE') OR
+               has_table_privilege('sho_connect_one_runtime','auth.sessions','SELECT') THEN
+               RAISE EXCEPTION 'unexpected permission';
+            END IF;
+            IF (SELECT rolcanlogin OR rolsuper OR rolbypassrls FROM pg_roles WHERE rolname='sho_connect_one_runtime') THEN
+               RAISE EXCEPTION 'unsafe runtime role';
+            END IF;
+          END $$;
+          SET ROLE sho_connect_one_runtime;
+          DO $$
+          BEGIN
+            IF NOT sho_connect_one_private.session_is_present('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb') OR
+               sho_connect_one_private.session_is_present('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','cccccccc-cccc-4ccc-8ccc-cccccccccccc') OR
+               sho_connect_one_private.session_is_present('dddddddd-dddd-4ddd-8ddd-dddddddddddd','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb') THEN
+               RAISE EXCEPTION 'session check failed';
+            END IF;
+          END $$;
+          RESET ROLE;
+          DELETE FROM auth.sessions WHERE id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+          SET ROLE sho_connect_one_runtime;
+          DO $$
+          BEGIN
+            IF sho_connect_one_private.session_is_present('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb') THEN
+               RAISE EXCEPTION 'revoked session still accepted';
+            END IF;
+          END $$;
+          SQL
