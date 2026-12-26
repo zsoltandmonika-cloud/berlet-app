@@ -17,7 +17,7 @@ const errorMap=Object.freeze({
  invalid_or_expired_state:400,invalid_callback:400,registration_changed:409,
  insufficient_granted_scopes:403,provider_permission_denied:403,provider_rate_limited:429,
  token_endpoint_unavailable:503,oauth_not_configured:503,unverified_provider_identity:403,
- invalid_calendar_window:400,invalid_timestamp:400,invalid_snapshot:400,invalid_message_id:400,unsupported_message_provider:400,message_too_large:413,message_text_unavailable:422,invalid_attachment_id:400,attachment_too_large:413,unsupported_attachment:422,invalid_mail_folder:400,invalid_mail_action:400,invalid_mail_recipient:400,mail_action_confirmation_required:400,mail_write_disabled:403,mail_write_consent_required:403,mail_action_rejected:422,mail_action_outcome_unknown:502,mail_identity_unavailable:422,mail_sender_changed:409
+ invalid_calendar_window:400,invalid_timestamp:400,invalid_snapshot:400,invalid_message_id:400,unsupported_message_provider:400,message_too_large:413,message_text_unavailable:422,invalid_attachment_id:400,attachment_too_large:413,unsupported_attachment:422,invalid_mail_folder:400,invalid_mail_action:400,invalid_mail_recipient:400,mail_action_confirmation_required:400,mail_write_disabled:403,mail_write_consent_required:403,mail_action_rejected:422,mail_action_outcome_unknown:502,mail_identity_unavailable:422,mail_sender_changed:409,mail_reply_target_unavailable:422,mail_reply_target_changed:409
 });
 async function parseBody(req){
  if(!/^application\/json(?:\s*;|$)/i.test(req.headers.get('content-type')??''))throw Error('invalid_body');
@@ -70,6 +70,13 @@ export function createConnectOneHttp({service,allowedOrigin,rateLimit}){
     const r=await service.snapshot({...input,connectionId:b.connectionId,kind:b.kind,signal:request.signal});
     if(r.profile!==b.profile||r.kind!==b.kind||!validSender(r.address)||typeof r.capabilities?.send!=='boolean'||typeof r.capabilities?.markRead!=='boolean')throw Error('mail_identity_unavailable');
     return reply(200,{accountKey:r.accountKey,profile:r.profile,kind:r.kind,address:r.address,capabilities:{send:r.capabilities.send,markRead:r.capabilities.markRead}});
+   }
+   if(b.kind==='reply-target'){
+    fields(b,['profile','provider','connectionId','kind','messageId','folder']);
+    if(!['outlook','m365'].includes(b.provider)||!uuid.test(b.connectionId??'')||!validGraphMessageId(b.messageId)||!validMailFolder(b.folder)||b.folder==='drafts')throw Error('invalid_body');
+    const r=await service.snapshot({...input,connectionId:b.connectionId,kind:b.kind,messageId:b.messageId,folder:b.folder,signal:request.signal});
+    if(r.profile!==b.profile||r.kind!==b.kind||r.messageId!==b.messageId||r.folder!==b.folder||!Array.isArray(r.targets)||!r.targets.length||r.targets.length>50||!r.targets.every(validSender))throw Error('mail_reply_target_unavailable');
+    return reply(200,{accountKey:r.accountKey,profile:r.profile,kind:r.kind,messageId:r.messageId,folder:r.folder,targets:r.targets});
    }
    if(b.kind==='mail-action'){
     fields(b,['profile','provider','connectionId','kind','mailAction']);

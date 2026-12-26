@@ -125,11 +125,11 @@ test('mail writer disabled by default, denies unconfirmed and unscoped writes; n
 });
 test('mail writer uses fixed Graph endpoints, exact fields, and never retries uncertain sends',async()=>{
  const account={profile:'z',provider:'outlook',id:connectionId,key:accountKey('z','outlook',connectionId)};
- const calls=[];const writer=createMailWriter({account,enabled:true,now:()=>0,authorize:async({requiredScope})=>({accountKey:account.key,accessToken:'fixture',expiresAt:100000,scopes:[requiredScope]}),fetcher:async(url,o)=>{if(o.method==='GET')return new Response(JSON.stringify({mail:'sender@example.invalid'}));calls.push({url,method:o.method,body:JSON.parse(o.body),redirect:o.redirect});return new Response(null,{status:o.method==='PATCH'?200:202})}});
+ const calls=[];const writer=createMailWriter({account,enabled:true,now:()=>0,authorize:async({requiredScope})=>({accountKey:account.key,accessToken:'fixture',expiresAt:100000,scopes:[requiredScope]}),fetcher:async(url,o)=>{if(o.method==='GET')return new Response(JSON.stringify(url.includes('/messages/')?{id:'AAMk_test=',isDraft:false,replyTo:[{emailAddress:{address:'reply@example.invalid'}}]}:{mail:'sender@example.invalid'}));calls.push({url,method:o.method,body:JSON.parse(o.body),redirect:o.redirect});return new Response(null,{status:o.method==='PATCH'?200:202})}});
  const original={messageId:'AAMk_test=',folder:'inbox',confirmed:true,expectedSender:'sender@example.invalid'};
  await writer({action:'mark-read',...original,isRead:true});
  await writer({action:'send',confirmed:true,expectedSender:'sender@example.invalid',to:['a@example.invalid'],subject:'Test',body:'Body'});
- await writer({action:'reply',...original,body:'Reply'});
+ await writer({action:'reply',...original,body:'Reply',expectedReplyTo:['reply@example.invalid']});
  await writer({action:'forward',...original,to:['b@example.invalid'],body:'Forward'});
  assert.equal(calls.length,4);assert.deepEqual(calls[0].body,{isRead:true});assert.equal(calls[0].method,'PATCH');assert.equal(calls[1].url,'https://graph.microsoft.com/v1.0/me/sendMail');assert.ok(calls[2].url.endsWith('/reply'));assert.ok(calls[3].url.endsWith('/forward'));assert.ok(calls.every(c=>c.redirect==='error'));
  assert.throws(()=>buildMailAction({action:'reply',...original,messageId:'../x',body:'x'}),/invalid_mail_action/);
@@ -159,4 +159,17 @@ test('mail writer verifies actual sender with same scoped grant before any mutat
  const payload={action:'send',confirmed:true,expectedSender:'wrong@example.invalid',to:['a@example.invalid'],subject:'x',body:'x'};
  await assert.rejects(writer(payload),/mail_sender_changed/);assert.equal(reads,1);assert.equal(writes,0);
  assert.equal((await writer({...payload,expectedSender:'actual@example.invalid'})).accepted,true);assert.equal(writes,1);
+});
+
+import {projectReplyTargets} from './reply-target.mjs';
+test('reply target prefers Reply-To; wrong or changed target prevents sending',async()=>{
+ const raw={id:'AAMk_test=',isDraft:false,from:{emailAddress:{address:'from@example.invalid'}},replyTo:[{emailAddress:{address:'reply@example.invalid'}}]};
+ assert.deepEqual(projectReplyTargets(raw,raw.id),['reply@example.invalid']);
+ assert.deepEqual(projectReplyTargets({...raw,replyTo:[]},raw.id),['from@example.invalid']);
+ assert.throws(()=>projectReplyTargets({...raw,isDraft:true},raw.id),/mail_reply_target_unavailable/);
+ const account={profile:'z',provider:'outlook',id:connectionId,key:accountKey('z','outlook',connectionId)};
+ let writes=0;const writer=createMailWriter({account,enabled:true,now:()=>0,authorize:async()=>({accountKey:account.key,accessToken:'fixture',expiresAt:100000,scopes:['mail.send']}),fetcher:async(u,o)=>{if(o.method==='GET')return new Response(JSON.stringify(u.includes('/messages/')?raw:{mail:'sender@example.invalid'}));writes++;return new Response(null,{status:202})}});
+ const payload={action:'reply',confirmed:true,expectedSender:'sender@example.invalid',messageId:raw.id,folder:'inbox',body:'reply',expectedReplyTo:['from@example.invalid']};
+ await assert.rejects(writer(payload),/mail_reply_target_changed/);assert.equal(writes,0);
+ assert.equal((await writer({...payload,expectedReplyTo:['reply@example.invalid']})).accepted,true);assert.equal(writes,1);
 });

@@ -1,3 +1,4 @@
+import {readReplyTargets} from './reply-target.mjs';
 import {readMailIdentity} from './mail-identity.mjs';
 import {normalizeGmailMessage,normalizeGmailAttachments,readGmailAttachment} from '../gmail-detail.mjs';
 import {createMailWriter} from './mail-write.mjs';
@@ -51,9 +52,14 @@ export function createConnectOneService({pool,registrations,keys,activeKeyId,aut
     await ensureSameOwner();if(signal?.aborted)throw Error('request_aborted');
     return {accountKey:account.key,profile,kind,address,capabilities:grant.mailCapabilities};
    }
+   if(kind==='reply-target'){
+    if(!['outlook','m365'].includes(provider)||registrations[provider]?.mailWrite!==true)throw Error('mail_write_disabled');
+    const grant=await broker.grant({session,profile,provider,connectionId,requiredScope:'mail.send'});
+    const targets=await readReplyTargets({grant,fetcher,signal,messageId,folder});
+    await ensureSameOwner();if(signal?.aborted)throw Error('request_aborted');
+    return {accountKey:account.key,profile,kind,messageId,folder,targets};
+   }
    if(kind==='mail-action'){
-    // Initial write pilot deliberately permits only new send and read/unread.
-    if(!['send','mark-read'].includes(mailAction?.action))throw Error('mail_write_disabled');
     const writer=createMailWriter({account,enabled:registrations[provider]?.mailWrite===true,fetcher,now,authorize:async({requiredScope})=>{await ensureSameOwner();const grant=await broker.grant({session,profile,provider,connectionId,requiredScope});await ensureSameOwner();return grant}});
     const result=await writer(mailAction,{signal});
     // A confirmed provider acceptance must not be automatically retried even if the session changed.

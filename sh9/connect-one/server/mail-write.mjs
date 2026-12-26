@@ -1,3 +1,4 @@
+import {readReplyTargets} from './reply-target.mjs';
 import {readMailIdentity,validSender} from './mail-identity.mjs';
 // Deliberately separate from the GET-only transport. Disabled unless configured.
 import {accountKey} from '../account-model.mjs';
@@ -27,13 +28,13 @@ export function buildMailAction(input){
   path='https://graph.microsoft.com/v1.0/me/sendMail';
   body={message:{subject:text(input.subject,998),body:{contentType:'Text',content:text(input.body,16000,false)},toRecipients,ccRecipients},saveToSentItems:true};
  }else{
-  if(!validGraphMessageId(input.messageId)||!validMailFolder(input.folder))throw Error('invalid_mail_action');
+  if(!validGraphMessageId(input.messageId)||!validMailFolder(input.folder)||input.folder==='drafts'&&action!=='mark-read')throw Error('invalid_mail_action');
   path=graphFolderBase(input.folder)+'/messages/'+encodeURIComponent(input.messageId);
   if(action==='mark-read'){
    exact(input,[...common,'messageId','folder','isRead']);if(typeof input.isRead!=='boolean')throw Error('invalid_mail_action');
    method='PATCH';body={isRead:input.isRead};scope='mail.readwrite';expected=200;
   }else if(action==='reply'){
-   exact(input,[...common,'messageId','folder','body']);path+='/reply';body={comment:text(input.body,16000,false)};
+   exact(input,[...common,'messageId','folder','body','expectedReplyTo']);recipients(input.expectedReplyTo,true);path+='/reply';body={comment:text(input.body,16000,false)};
   }else{
    exact(input,[...common,'messageId','folder','body','to']);path+='/forward';body={comment:text(input.body??'',16000),toRecipients:recipients(input.to,true)};
   }
@@ -52,6 +53,11 @@ export function createMailWriter({account,authorize,enabled=false,fetcher=global
   if(!Array.isArray(grant.scopes)||!grant.scopes.includes(op.scope))throw Error('mail_write_consent_required');
   const sender=await readMailIdentity({grant,fetcher,signal});
   if(sender.toLowerCase()!==op.expectedSender.toLowerCase())throw Error('mail_sender_changed');
+  if(op.action==='reply'){
+   const actual=await readReplyTargets({grant,fetcher,signal,messageId:input.messageId,folder:input.folder});
+   const canon=v=>v.map(x=>x.toLowerCase()).sort().join('\n');
+   if(canon(actual)!==canon(input.expectedReplyTo))throw Error('mail_reply_target_changed');
+  }
   if(signal?.aborted)throw Error('request_aborted');
   let response;
   try{response=await fetcher(op.path,{method:op.method,headers:{Authorization:'Bearer '+grant.accessToken,'Content-Type':'application/json',Accept:'application/json',Prefer:'IdType="ImmutableId"'},body:JSON.stringify(op.body),credentials:'omit',cache:'no-store',redirect:'error',signal})}

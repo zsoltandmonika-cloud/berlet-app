@@ -30,7 +30,11 @@ export function createMailComposer({action,accountLabel,original=null,onSubmit,o
  }
  if(action!=='reply')field('to','Címzett(ek), vesszővel vagy pontosvesszővel elválasztva','input',13000);
  if(action==='send'){field('cc','Másolat (CC)','input',13000);field('subject','Tárgy');}
- if(action==='reply')form.append(node('p','Eredeti feladó: '+(original?.from?.address||'nem elérhető')+'. A tényleges válaszcímzettet az Outlook az eredeti levél válaszcímzése alapján határozza meg.','co-caption'));
+ if(action==='reply'){
+  if(!Array.isArray(original?.replyTargets)||!original.replyTargets.length||!original.replyTargets.every(x=>typeof x==='string'&&addressPattern.test(x)))throw Error('mail_reply_target_unavailable');
+  form.append(node('p','Válasz címzettje: '+original.replyTargets.join('; '),'co-caption'));
+ }
+ if(action==='forward')form.append(node('p','Az eredeti üzenet és annak mellékletei is továbbításra kerülhetnek. Ellenőrizd a címzetteket.','co-caption'));
  field('body','Üzenet','textarea',16000);
  const status=node('p','','co-caption');status.setAttribute('role','status');
  const check=node('input');check.type='checkbox';
@@ -54,7 +58,7 @@ export function createMailComposer({action,accountLabel,original=null,onSubmit,o
    Object.values(inputs).forEach(i=>i.value='');check.checked=false;
   }catch(e){
    const code=e?.message;
-   const safe=['mail_identity_unavailable','mail_sender_changed','mail_write_disabled','mail_write_consent_required','provider_permission_denied','reauthentication_required','invalid_mail_action','invalid_mail_recipient','mail_action_rejected','provider_rate_limited','rate_limited','request_too_large','authentication_required','unauthorized_profile','connection_not_found'];
+   const safe=['mail_reply_target_unavailable','mail_reply_target_changed','mail_identity_unavailable','mail_sender_changed','mail_write_disabled','mail_write_consent_required','provider_permission_denied','reauthentication_required','invalid_mail_action','invalid_mail_recipient','mail_action_rejected','provider_rate_limited','rate_limited','request_too_large','authentication_required','unauthorized_profile','connection_not_found'];
    uncertain=!safe.includes(code);
    status.textContent=uncertain?'A küldés eredménye bizonytalan. Ellenőrizd az Elküldött mappát; ne küldd újra automatikusan.':code==='mail_write_disabled'||code==='mail_write_consent_required'?'Az írási engedély még nincs aktiválva.':code==='request_too_large'?'A levél túllépi a pilot kérésméretét.':'A küldési kérést nem fogadták el.';
   }finally{

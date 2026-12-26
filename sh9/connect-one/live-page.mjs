@@ -67,15 +67,17 @@ async function boot(){
   finally{detach?.();detach=null;try{popup?.close()}catch{}popup=null}
  }
  const canWrite=c=>LIVE_CONFIG.mailWriteEnabled===true&&['outlook','m365'].includes(c.provider)&&c.status==='active';
- async function compose(c){
+ async function compose(c,action='send',original=null){
   if(!canWrite(c)||profile()!==p){stop();return}
   message('Küldő fiók ellenőrzése…');
   const identity=await run(signal=>api.mailIdentity(p,c,{signal}));if(!identity)return;
   if(!identity.capabilities.send){message('A küldéshez új Microsoft-engedélyezés szükséges.');main.append(button('Fiókokhoz',refresh));return}
-  const generation=epoch,back=()=>snapshot(c,'mail');
-  const composer=createMailComposer({action:'send',accountLabel:identity.address,onCancel:back,onSubmit:async mailAction=>{
+  let targets=null;
+  if(action==='reply'){targets=await run(signal=>api.replyTargets(p,c,{messageId:original.id,folder:original.folder,signal}));if(!targets)return}
+  const generation=epoch,back=()=>original?openMessage(c,original,original.folder):snapshot(c,'mail');
+  const composer=createMailComposer({action,accountLabel:identity.address,original:original?{...original,replyTargets:targets}:null,onCancel:back,onSubmit:async mailAction=>{
    if(generation!==epoch||profile()!==p)throw Error('session_changed');
-   return api.mailAction(p,c,{mailAction:{...mailAction,expectedSender:identity.address},signal:controller.signal});
+   return api.mailAction(p,c,{mailAction:{...mailAction,expectedSender:identity.address,...(targets?{expectedReplyTo:targets}:{})},signal:controller.signal});
   }});
   main.replaceChildren(composer);
  }
@@ -86,6 +88,10 @@ async function boot(){
   if(d.cc.length)panel.append(node('p','Másolat: '+d.cc.map(person).join('; ')));
   panel.append(node('p',new Date(d.at).toLocaleString('hu-HU',{timeZone:'Europe/Budapest'})+' · '+(d.unread?'Olvasatlan':'Olvasott'),'co-caption'));
   if(canWrite(c)){
+   if(folder!=='drafts'){
+    const original={...d,folder:folder??'inbox'};
+    panel.append(button('Válasz',()=>compose(c,'reply',original)),button('Továbbítás',()=>compose(c,'forward',original)));
+   }
    panel.append(button(d.unread?'Megjelölés olvasottként':'Megjelölés olvasatlanként',async()=>{
     const identity=await run(signal=>api.mailIdentity(p,c,{signal}));if(!identity||!panel.isConnected)return;
     if(!identity.capabilities.markRead){panel.append(node('p','Az állapot módosításához új Microsoft-engedélyezés szükséges.','co-caption'));return}
