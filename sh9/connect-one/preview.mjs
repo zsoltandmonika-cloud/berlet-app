@@ -1,5 +1,6 @@
 // Isolated preview: only synthetic data and local display preferences.
 import {createAccount,normalizeRecord,listRecords,COLORS} from './account-model.mjs';
+import {createWidgetConfig,normalizeWidgetConfigs,widgetPresentation,WIDGET_TYPES} from './widget-model.mjs';
 const $=id=>document.getElementById(id);
 const root=document.documentElement;
 const p=new URLSearchParams(location.search);
@@ -91,6 +92,56 @@ function monthView(main,aa){
  }
  main.append(grid,el('h3','',dateText(day)));addAgenda(main,aa,rows.filter(r=>localDate(r.start)===day));
 }
+function widgetStudio(main,aa){
+ const key='sho-connect-one-widget-preview-v1:'+owner;
+ let raw;try{raw=JSON.parse(read(key,'null'))}catch{}
+ let widgets=normalizeWidgetConfigs(owner,aa,raw??WIDGET_TYPES.map(type=>({id:'demo-'+type,profile:owner,type})));
+ const names={mail:'Mail',month:t('Havi naptár','Month calendar'),agenda:'Agenda',combined:t('Mail + Agenda','Mail + Agenda')};
+ const saveWidgets=()=>write(key,JSON.stringify(widgets));
+ const section=el('section','co-widget-studio');
+ section.append(el('h3','',t('Widget Studio · előnézet','Widget Studio · preview')),el('p','co-caption',t('Önálló beállítások widgetenként. Nem telepített Android-widgetek.','Independent per-widget settings. Not installed Android widgets.')));
+ const addBar=el('div','co-toolbar'),select=el('select','co-select');select.setAttribute('aria-label',t('Widget típusa','Widget type'));
+ WIDGET_TYPES.forEach(type=>{const option=el('option','',names[type]);option.value=type;select.append(option)});
+ const add=button(t('+ Widget','+ Widget'),()=>{if(widgets.length>=20)return;const id='demo-'+crypto.randomUUID();widgets.push(createWidgetConfig(owner,aa,{id,profile:owner,type:select.value}));saveWidgets();render()});
+ addBar.append(select,add);section.append(addBar);
+ for(const w of widgets){
+  const box=el('div','co-panel co-widget-config'),bar=el('div','co-toolbar');
+  bar.append(el('strong','',names[w.type]),button(t('Törlés','Remove'),()=>{widgets=widgets.filter(x=>x.id!==w.id);saveWidgets();render()}));box.append(bar);
+  const surface=el('div','co-widget-preview');box.append(surface);
+  let cfg=w;
+  function paint(){
+   const data=widgetPresentation({profile:owner,accounts:aa,records:[...records('mail',aa),...records('calendar',aa)],config:cfg,date:'2026-12-26',authorized:true});
+   surface.replaceChildren();surface.style.setProperty('--widget-opacity',cfg.opacity/100);surface.style.setProperty('--widget-font',cfg.font/100);surface.dataset.frame=String(cfg.showFrame);
+   if(['mail','combined'].includes(cfg.type))surface.append(el('strong','',t('Mail · olvasatlan: ','Mail · unread: ')+data.unread));
+   function rows(list,kind){
+    for(const r of list){const line=el('div','co-widget-row');line.style.setProperty('--account',r.color);line.append(el('span','',r.title??(kind==='mail'?t('Levél','Message'):t('Esemény','Event'))),el('small','',r.label+' · '+time(kind==='mail'?r.at:r.start)));surface.append(line)}
+   }
+   rows(data.mail,'mail');
+   if(['agenda','combined'].includes(cfg.type))surface.append(el('strong','','Agenda'));
+   rows(data.agenda,'calendar');
+   if(cfg.type==='month'){
+    const grid=el('div','co-widget-month');const weekdays=cfg.firstDay==='mon'?t(['H','K','Sze','Cs','P','Szo','V'],['M','T','W','T','F','S','S']):t(['V','H','K','Sze','Cs','P','Szo'],['S','M','T','W','T','F','S']);
+    weekdays.forEach(s=>grid.append(el('small','',s)));
+    for(const d of data.days){const cell=el('div','co-widget-day',String(d.day));cell.dataset.outside=String(d.outside);const dots=el('div','co-dots');d.colors.forEach(color=>{const dot=el('span','co-dot');dot.style.setProperty('--account',color);dots.append(dot)});cell.append(dots);grid.append(cell)}surface.append(grid);
+   }
+  }
+  function change(patch){cfg=createWidgetConfig(owner,aa,{...cfg,...patch});widgets=widgets.map(x=>x.id===cfg.id?cfg:x);saveWidgets();paint()}
+  function field(label,control){const row=el('div','co-setting'),l=el('label','',label);l.htmlFor=control.id;row.append(l,control);box.append(row)}
+  for(const [prop,hu,en,min,max] of [['opacity','Háttér átlátszatlansága','Background opacity',0,100],['font','Betűméret','Font size',85,130],['maxRows','Sorok száma','Rows',2,12],['days','Agenda napjai','Agenda days',1,31]]){
+   if(prop==='days'&&!['agenda','combined'].includes(cfg.type)||prop==='maxRows'&&cfg.type==='month')continue;
+   const n=el('input');n.id=cfg.id+'-'+prop;n.type='range';n.min=min;n.max=max;n.step=prop==='opacity'||prop==='font'?5:1;n.value=cfg[prop];n.oninput=()=>{change({[prop]:Number(n.value)});n.setAttribute('aria-valuetext',n.value+(prop==='opacity'||prop==='font'?'%':''))};field(t(hu,en),n);
+  }
+  for(const [prop,hu,en] of [['showFrame','Keret','Frame'],['showTitles','Tárgy és eseménynév látható','Show subjects and event names'],['unreadOnly','Csak olvasatlan','Unread only']]){
+   if(prop==='unreadOnly'&&!['mail','combined'].includes(cfg.type)||prop==='showTitles'&&cfg.type==='month')continue;
+   const n=el('input');n.id=cfg.id+'-'+prop;n.type='checkbox';n.checked=cfg[prop];n.onchange=()=>change({[prop]:n.checked});field(t(hu,en),n);
+  }
+  if(cfg.type==='month'){const n=el('select','co-select');n.id=cfg.id+'-firstDay';for(const [v,hu,en] of [['mon','Hétfő','Monday'],['sun','Vasárnap','Sunday']]){const opt=el('option','',t(hu,en));opt.value=v;n.append(opt)}n.value=cfg.firstDay;n.onchange=()=>change({firstDay:n.value});field(t('Hét kezdete','First weekday'),n)}
+  const accountBox=el('div','co-widget-accounts');accountBox.append(el('h3','',t('Fiókok','Accounts')));
+  for(const a of aa){const label=el('label','co-widget-account'),n=el('input');n.type='checkbox';n.checked=cfg.accountKeys===null||cfg.accountKeys.includes(a.key);n.onchange=()=>{const set=new Set(cfg.accountKeys??aa.map(x=>x.key));if(n.checked)set.add(a.key);else set.delete(a.key);change({accountKeys:[...set]})};label.append(n,accountColor(el('span','co-dot'),a),el('span','',a.label));accountBox.append(label)}box.append(accountBox);
+  paint();section.append(box);
+ }
+ main.append(section);
+}
 function settings(main,aa){
  main.append(el('h2','',t('Személyre szabás','Personalization')),el('p','co-caption',t('A beállítások csak erre a mintafelületre vonatkoznak.','Settings apply only to this sample preview.')));
  const panel=el('div','co-panel');panel.append(el('h3','',t('Megjelenés','Appearance')));
@@ -110,6 +161,7 @@ function settings(main,aa){
   }
   main.append(box)
  });
+ widgetStudio(main,aa);
 }
 function render(){
  applyPrefs();$('profile').textContent=owner==='m'?'Mónika':'Zsolt';$('language').textContent=lang.toUpperCase();
