@@ -306,3 +306,11 @@ test('Account settings endpoint permits only exact preferences on authorized con
  assert.equal(calls.length,0);
  const good=await handle(req('snapshot',{...base,preferences}));assert.equal(good.status,200);assert.deepEqual((await good.json()).data,preferences);
 });
+
+test('Outlook unread count is read-only and refuses invalid folder or provider',async()=>{
+ const calls=[];const service={begin:async()=>{},complete:async()=>{},connections:async()=>[],snapshot:async a=>{calls.push(a);return {accountKey:'fixture',profile:a.profile,kind:a.kind,folder:a.folder,data:8}}};
+ const handle=createConnectOneHttp({service,allowedOrigin:origin,rateLimit:async()=>true}),base={profile:'z',provider:'outlook',connectionId,kind:'folder-count',folder:'inbox'};
+ for(const patch of [{folder:'../x'},{provider:'gmail'},{folder:undefined},{q:'test'}])assert.equal((await handle(req('snapshot',{...base,...patch}))).status,400);
+ assert.equal(calls.length,0);
+ const good=await handle(req('snapshot',base));assert.equal(good.status,200);assert.equal((await good.json()).data,8);
+});
