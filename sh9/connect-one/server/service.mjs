@@ -20,6 +20,15 @@ export function createConnectOneService({pool,registrations,keys,activeKeyId,aut
  return Object.freeze({
   begin:oauth.begin,
   complete:oauth.complete,
+  async connections({session,profile}){
+   if(!['z','m'].includes(profile))throw Error('unauthorized_profile');
+   const first=await authorizeProfile(session,profile);
+   if(!first?.id||!first.sessionId)throw Error('unauthorized_profile');
+   const rows=await stores.repository.listConnections({ownerId:first.id,profile});
+   const last=await authorizeProfile(session,profile);
+   if(last?.id!==first.id||last?.sessionId!==first.sessionId)throw Error('unauthorized_profile');
+   return rows;
+  },
   async snapshot({session,profile,provider,connectionId,kind,window,maxPages,signal}){
    const initial=await authorizeProfile(session,profile);
    if(typeof initial?.id!=='string'||!initial.id||typeof initial.sessionId!=='string'||!initial.sessionId)throw Error('unauthorized_profile');
