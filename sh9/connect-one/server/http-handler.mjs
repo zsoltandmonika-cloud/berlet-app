@@ -1,3 +1,4 @@
+import {validMailFolder} from '../mail-folders.mjs';
 import {validAttachmentId,projectAttachmentList,projectAttachmentFile} from '../mail-attachments.mjs';
 import {validGraphMessageId,projectMessageDetail} from '../mail-detail.mjs';
 // Framework-independent authenticated API boundary. Mount only on the private
@@ -13,7 +14,7 @@ const errorMap=Object.freeze({
  invalid_or_expired_state:400,invalid_callback:400,registration_changed:409,
  insufficient_granted_scopes:403,provider_permission_denied:403,provider_rate_limited:429,
  token_endpoint_unavailable:503,oauth_not_configured:503,unverified_provider_identity:403,
- invalid_calendar_window:400,invalid_timestamp:400,invalid_snapshot:400,invalid_message_id:400,unsupported_message_provider:400,message_too_large:413,message_text_unavailable:422,invalid_attachment_id:400,attachment_too_large:413,unsupported_attachment:422
+ invalid_calendar_window:400,invalid_timestamp:400,invalid_snapshot:400,invalid_message_id:400,unsupported_message_provider:400,message_too_large:413,message_text_unavailable:422,invalid_attachment_id:400,attachment_too_large:413,unsupported_attachment:422,invalid_mail_folder:400
 });
 async function parseBody(req){
  if(!/^application\/json(?:\s*;|$)/i.test(req.headers.get('content-type')??''))throw Error('invalid_body');
@@ -45,6 +46,7 @@ export function createConnectOneHttp({service,allowedOrigin,rateLimit}){
    const b=await parseBody(request);
    if(!profileSet.has(b.profile)||op!=='connections'&&!providerSet.has(b.provider))throw Error('invalid_body');
    const input={session,profile:b.profile,provider:b.provider};
+   if(b.folder!==undefined&&(op!=='snapshot'||!['outlook','m365'].includes(b.provider)||!validMailFolder(b.folder)||b.kind==='calendar'))throw Error('invalid_body');
    if(op==='begin'){
     fields(b,['profile','provider']);
     const r=await service.begin(input);return reply(200,{authorizationUrl:r.authorizationUrl});
@@ -60,26 +62,26 @@ export function createConnectOneHttp({service,allowedOrigin,rateLimit}){
     return reply(200,{connections:rows.map(r=>({connectionId:r.connectionId,provider:r.provider,profile:r.profile,status:r.status}))});
    }
    if(b.kind==='attachment-list'||b.kind==='attachment-file'){
-    const file=b.kind==='attachment-file';fields(b,['profile','provider','connectionId','kind','messageId',...(file?['attachmentId']:[])]);
+    const file=b.kind==='attachment-file';fields(b,['profile','provider','connectionId','kind','messageId','folder',...(file?['attachmentId']:[])]);
     if(!['outlook','m365'].includes(b.provider)||!uuid.test(b.connectionId??'')||!validGraphMessageId(b.messageId)||file&&!validAttachmentId(b.attachmentId))throw Error('invalid_body');
-    const r=await service.snapshot({...input,connectionId:b.connectionId,kind:b.kind,messageId:b.messageId,attachmentId:b.attachmentId,signal:request.signal});
+    const r=await service.snapshot({...input,connectionId:b.connectionId,kind:b.kind,messageId:b.messageId,attachmentId:b.attachmentId,folder:b.folder,signal:request.signal});
     if(r.profile!==b.profile||r.kind!==b.kind||r.messageId!==b.messageId)throw Error('invalid_attachment_response');
     return reply(200,{accountKey:r.accountKey,profile:r.profile,kind:r.kind,messageId:r.messageId,data:file?projectAttachmentFile(r.data,b.attachmentId):projectAttachmentList(r.data)});
    }
    if(b.kind==='mail-detail'){
-    fields(b,['profile','provider','connectionId','kind','messageId']);
+    fields(b,['profile','provider','connectionId','kind','messageId','folder']);
     if(!['outlook','m365'].includes(b.provider)||!uuid.test(b.connectionId??'')||!validGraphMessageId(b.messageId))throw Error('invalid_body');
-    const r=await service.snapshot({...input,connectionId:b.connectionId,kind:b.kind,messageId:b.messageId,signal:request.signal});
+    const r=await service.snapshot({...input,connectionId:b.connectionId,kind:b.kind,messageId:b.messageId,folder:b.folder,signal:request.signal});
     if(r.profile!==b.profile||r.kind!=='mail-detail'||r.detail?.id!==b.messageId)throw Error('invalid_message_response');
     return reply(200,{accountKey:r.accountKey,profile:r.profile,kind:r.kind,detail:projectMessageDetail(r.detail)});
    }
-   fields(b,['profile','provider','connectionId','kind','window','maxPages']);
+   fields(b,['profile','provider','connectionId','kind','window','maxPages','folder']);
    if(!uuid.test(b.connectionId??'')||!['mail','calendar'].includes(b.kind)||b.maxPages!==undefined&&(!Number.isInteger(b.maxPages)||b.maxPages<1||b.maxPages>10))throw Error('invalid_body');
    if(b.kind==='calendar'&&(!b.window||typeof b.window.start!=='string'||typeof b.window.end!=='string'))throw Error('invalid_body');
    if(b.kind==='mail'&&b.window!==undefined)throw Error('invalid_body');
-   const r=await service.snapshot({...input,connectionId:b.connectionId,kind:b.kind,window:b.kind==='calendar'?{start:b.window.start,end:b.window.end}:undefined,maxPages:b.maxPages??5,signal:request.signal});
+   const r=await service.snapshot({...input,connectionId:b.connectionId,kind:b.kind,window:b.kind==='calendar'?{start:b.window.start,end:b.window.end}:undefined,maxPages:b.maxPages??5,folder:b.folder,signal:request.signal});
    // Explicit allowlist prevents accidental serialization of internal grants.
-   return reply(200,{accountKey:r.accountKey,kind:r.kind,rows:r.rows.map(x=>({key:x.key,accountKey:x.accountKey,profile:x.profile,kind:x.kind,id:x.id,title:x.title,...(x.kind==='mail'?{at:x.at,unread:x.unread}:{start:x.start,end:x.end})})),warnings:r.warnings.map(x=>({code:x.code})),pages:r.pages,complete:r.complete,paginationComplete:r.paginationComplete});
+   return reply(200,{accountKey:r.accountKey,kind:r.kind,...(b.folder===undefined?{}:{folder:r.folder}),rows:r.rows.map(x=>({key:x.key,accountKey:x.accountKey,profile:x.profile,kind:x.kind,id:x.id,title:x.title,...(x.kind==='mail'?{at:x.at,unread:x.unread}:{start:x.start,end:x.end})})),warnings:r.warnings.map(x=>({code:x.code})),pages:r.pages,complete:r.complete,paginationComplete:r.paginationComplete});
   }catch(e){const code=e?.message;
    if(op==='complete'){
     const known=['token_endpoint_unavailable','token_endpoint_invalid_response','token_exchange_rejected','invalid_exchange_binding','incomplete_token_grant','missing_granted_scopes','insufficient_granted_scopes','unverified_provider_identity','connection_storage_failed','invalid_vault_binding','invalid_vault_grant','invalid_vault_key','vault_key_unavailable','reauthentication_required','invalid_or_expired_state','registration_changed','unauthorized_profile','invalid_body','invalid_callback','oauth_not_configured'];

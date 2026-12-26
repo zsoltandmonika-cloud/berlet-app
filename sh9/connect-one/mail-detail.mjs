@@ -1,9 +1,10 @@
+import {graphFolderBase} from './mail-folders.mjs';
 // Read-only message detail contract. HTML remains untrusted data; render only in the isolated mail renderer.
 export const MAX_BODY=200000,MAX_RECIPIENTS=500;
 export function validGraphMessageId(id){return typeof id==='string'&&/^[A-Za-z0-9_+=-]{1,512}$/.test(id)}
-export function graphMessageUrl(id){
+export function graphMessageUrl(id,folder='inbox'){
  if(!validGraphMessageId(id))throw Error('invalid_message_id');
- return 'https://graph.microsoft.com/v1.0/me/mailFolders/inbox/messages/'+encodeURIComponent(id)+'?%24select=id%2Csubject%2Cfrom%2CtoRecipients%2CccRecipients%2CreceivedDateTime%2CisRead%2ChasAttachments%2Cbody';
+ return graphFolderBase(folder)+'/messages/'+encodeURIComponent(id)+'?%24select=id%2Csubject%2Cfrom%2CtoRecipients%2CccRecipients%2CreceivedDateTime%2CisRead%2ChasAttachments%2Cbody';
 }
 const clip=(v,n)=>typeof v==='string'?v.slice(0,n):'';
 function person(x){const a=x?.emailAddress;if(!a||typeof a!=='object')return null;return {name:clip(a.name,512),address:clip(a.address,512)}}

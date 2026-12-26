@@ -1,10 +1,11 @@
+import {graphFolderBase} from './mail-folders.mjs';
 // Read-only attachment operations. No arbitrary URLs, remote reference resolution or executable previews.
 import {validGraphMessageId} from './mail-detail.mjs';
 export const MAX_ATTACHMENT_BYTES=5*1024*1024,MAX_ATTACHMENT_ROWS=50;
 export function validAttachmentId(id){return validGraphMessageId(id)}
-export function graphAttachmentUrl(messageId,attachmentId=null){
+export function graphAttachmentUrl(messageId,attachmentId=null,folder='inbox'){
  if(!validGraphMessageId(messageId)||attachmentId!==null&&!validAttachmentId(attachmentId))throw Error('invalid_attachment_id');
- const base='https://graph.microsoft.com/v1.0/me/mailFolders/inbox/messages/'+encodeURIComponent(messageId)+'/attachments';
+ const base=graphFolderBase(folder)+'/messages/'+encodeURIComponent(messageId)+'/attachments';
  return attachmentId===null?base+'?%24select=id%2Cname%2Csize%2CcontentType%2CisInline&%24top=50':base+'/'+encodeURIComponent(attachmentId);
 }
 function filename(v){

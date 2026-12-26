@@ -1,10 +1,11 @@
+import {validMailFolder,graphFolderIdUrl,graphFolderPageUrl,matchesFolderPage} from './mail-folders.mjs';
 // Connect One: authenticated transport boundary for READ operations only.
 // The trusted broker must validate the server-side owner session, account membership,
 // provider identity, consent and expiry. A UI profile string is NOT authentication.
 import {accountKey} from './account-model.mjs';
 import {graphMessageUrl} from './mail-detail.mjs';
 import {graphAttachmentUrl} from './mail-attachments.mjs';
-import {isGraphInboxPage,isGraphInboxPath,graphInboxReference,matchesGraphInboxReference} from './graph-inbox-route.mjs';
+import {isGraphInboxPage,isGraphInboxPath,graphInboxReference,matchesGraphInboxReference,graphInboxLinkShape} from './graph-inbox-route.mjs';
 const GRAPH_USER='https://graph.microsoft.com/v1.0/me?$select=id';
 const GRAPH_INBOX='https://graph.microsoft.com/v1.0/me/mailFolders/inbox?$select=id';
 
@@ -16,16 +17,17 @@ const allowed = Object.freeze({
  outlook: [['https://graph.microsoft.com', /^\/v1\.0\/me\/calendarView$/]],
  m365: [['https://graph.microsoft.com', /^\/v1\.0\/me\/calendarView$/]]
 });
-function checkedUrl(provider, raw, identity=null, lookup=false, detailId=null, attachment=null) {
+function checkedUrl(provider, raw, identity=null, lookup=false, detailId=null, attachment=null,folder='inbox',folderPage=false,folderIdentity=null) {
  if(typeof raw!=='string'||raw.length>20000||/[\u0000-\u001f\u007f\\]/.test(raw))throw Error('unsafe_provider_url');
  const graph=provider==='outlook'||provider==='m365';
  const inbox=graph&&(isGraphInboxPage(raw)||matchesGraphInboxReference(graphInboxReference(raw),identity));
- const fixedLookup=graph&&lookup&&(raw===GRAPH_USER||raw===GRAPH_INBOX);
- const fixedDetail=graph&&detailId!==null&&raw===graphMessageUrl(detailId);
- const fixedAttachment=graph&&attachment!==null&&raw===graphAttachmentUrl(attachment.messageId,attachment.attachmentId);
- if(raw.includes(' ')&&!inbox)throw Error('unsafe_provider_url');
+ const fixedLookup=graph&&lookup&&(raw===GRAPH_USER||raw===graphFolderIdUrl(folder));
+ const fixedDetail=graph&&detailId!==null&&raw===graphMessageUrl(detailId,folder);
+ const fixedAttachment=graph&&attachment!==null&&raw===graphAttachmentUrl(attachment.messageId,attachment.attachmentId,folder);
+ const fixedPage=graph&&folderPage&&matchesFolderPage(raw,folder,folderIdentity);
+ if(raw.includes(' ')&&!inbox&&!fixedPage)throw Error('unsafe_provider_url');
  const u=new URL(raw);
- if(u.username||u.password||u.hash||!(fixedAttachment||fixedDetail||fixedLookup||inbox&&u.origin==='https://graph.microsoft.com'&&(isGraphInboxPath(u.pathname)||matchesGraphInboxReference(graphInboxReference(raw),identity))||allowed[provider]?.some(([origin,path])=>u.origin===origin&&path.test(u.pathname))))throw Error('unsafe_provider_url');
+ if(u.username||u.password||u.hash||!(fixedPage||fixedAttachment||fixedDetail||fixedLookup||inbox&&u.origin==='https://graph.microsoft.com'&&(isGraphInboxPath(u.pathname)||matchesGraphInboxReference(graphInboxReference(raw),identity))||allowed[provider]?.some(([origin,path])=>u.origin===origin&&path.test(u.pathname))))throw Error('unsafe_provider_url');
  return u.href;
 }
 function checkedHeaders(headers={}) {
@@ -40,10 +42,10 @@ export function createAccountTransport({account, authorize, fetcher=globalThis.f
  const key=accountKey(account.profile,account.provider,account.id);
  if(key!==account.key||typeof authorize!=='function'||typeof fetcher!=='function')throw Error('invalid_transport');
  const binding=Object.freeze({key,profile:account.profile,provider:account.provider,id:account.id});
- let identity=null;
- async function request(raw,{method='GET',headers={},signal}={},lookup=false,detailId=null,attachment=null){
+ let identity=null;const folderIdentities=new Map();
+ async function request(raw,{method='GET',headers={},signal}={},lookup=false,detailId=null,attachment=null,folder='inbox',folderPage=false,folderIdentity=null){
   if(method!=='GET')throw Error('read_only_transport');
-  const url=checkedUrl(binding.provider,raw,identity,lookup,detailId,attachment), safe=checkedHeaders(headers);
+  const url=checkedUrl(binding.provider,raw,identity,lookup,detailId,attachment,folder,folderPage,folderIdentity), safe=checkedHeaders(headers);
   if(signal?.aborted)throw Error('request_aborted');
   // Call the trusted broker for every request so it can enforce revocation and expiry.
   const grant=await authorize(binding);
@@ -63,13 +65,36 @@ export function createAccountTransport({account, authorize, fetcher=globalThis.f
   return response.json();
  }
  const getJson=(raw,options)=>request(raw,options);
- getJson.readInboxMessage=async(id,{signal}={})=>{
+ getJson.readInboxMessage=async(id,{signal,folder='inbox'}={})=>{
   if(!['outlook','m365'].includes(binding.provider))throw Error('unsupported_message_provider');
-  return request(graphMessageUrl(id),{headers:{Prefer:'IdType="ImmutableId", outlook.body-content-type="html"'},signal},false,id);
+  return request(graphMessageUrl(id,folder),{headers:{Prefer:'IdType="ImmutableId", outlook.body-content-type="html"'},signal},false,id,null,folder);
  };
- getJson.readInboxAttachments=async(messageId,attachmentId=null,{signal}={})=>{
+ getJson.readInboxAttachments=async(messageId,attachmentId=null,{signal,folder='inbox'}={})=>{
   if(!['outlook','m365'].includes(binding.provider))throw Error('unsupported_message_provider');
-  return request(graphAttachmentUrl(messageId,attachmentId),{headers:{Prefer:'IdType="ImmutableId"'},signal},false,null,{messageId,attachmentId});
+  return request(graphAttachmentUrl(messageId,attachmentId,folder),{headers:{Prefer:'IdType="ImmutableId"'},signal},false,null,{messageId,attachmentId},folder);
+ };
+ getJson.readFolderPage=async(folder,{cursor=null,pageSize=50,signal}={})=>{
+  if(!['outlook','m365'].includes(binding.provider)||!validMailFolder(folder))throw Error('invalid_mail_folder');
+  async function verify(raw){
+   if(matchesFolderPage(raw,folder))return true;
+   const ref=graphInboxReference(raw);if(!ref)return false;
+   if(!folderIdentities.has(folder)){
+    const user=await request(GRAPH_USER,{signal},true);
+    const f=await request(graphFolderIdUrl(folder),{headers:{Prefer:'IdType="ImmutableId"'},signal},true,null,null,folder);
+    const valid=v=>typeof v==='string'&&/^[A-Za-z0-9_~+=.-]{1,512}$/.test(v)&&v!=='.'&&v!=='..';
+    if(!valid(user?.id)||!valid(f?.id))return false;
+    folderIdentities.set(folder,{user:user.id,folder:f.id});
+   }
+   return matchesFolderPage(raw,folder,folderIdentities.get(folder));
+  }
+  const raw=cursor??graphFolderPageUrl(folder,pageSize);
+  if(!await verify(raw))throw Error('unsafe_graph_nextlink');
+  const data=await request(raw,{headers:{Prefer:'IdType="ImmutableId"'},signal},false,null,null,folder,true,folderIdentities.get(folder));
+  const next=data?.['@odata.nextLink']??null;
+  if(next!==null&&!await verify(next)){
+   console.warn('CONNECT_ONE_MAIL_PAGING_DIAG '+graphInboxLinkShape(next));return {data,next:null,rejected:true};
+  }
+  return {data,next,rejected:false};
  };
  getJson.verifyInboxNext=async(raw,{signal}={})=>{
   if(!['outlook','m365'].includes(binding.provider))return false;

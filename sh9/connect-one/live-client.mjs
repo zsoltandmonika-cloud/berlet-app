@@ -1,3 +1,4 @@
+import {validMailFolder} from './mail-folders.mjs';
 import {validAttachmentId,projectAttachmentList,projectAttachmentFile} from './mail-attachments.mjs';
 // Read-only live Connect One client. Instantiate only with trusted deployment configuration.
 // Never persist provider tokens, SHO session tokens, or mailbox/calendar data here.
@@ -47,30 +48,32 @@ export function createConnectOneClient({apiOrigin,callbackUrl,getSession,fetcher
    if(data?.provider!==provider||data?.profile!==profile||!uuid.test(data?.connectionId??''))throw Error('invalid_live_response');
    return {connectionId:data.connectionId,provider,profile};
   },
-  async attachments(profile,connection,{messageId,attachmentId,signal}){
+  async attachments(profile,connection,{messageId,attachmentId,signal,folder}){
    const c=validateConnection(connection,profile);if(c.status!=='active')throw Error('reauthentication_required');
    if(!['outlook','m365'].includes(c.provider)||!validGraphMessageId(messageId)||attachmentId!==undefined&&!validAttachmentId(attachmentId))throw Error('invalid_attachment_id');
+   if(folder!==undefined&&!validMailFolder(folder))throw Error('invalid_mail_folder');
    const kind=attachmentId===undefined?'attachment-list':'attachment-file',key=accountKey(profile,c.provider,c.connectionId);
-   const data=await request(profile,'snapshot',{provider:c.provider,connectionId:c.connectionId,kind,messageId,...(attachmentId===undefined?{}:{attachmentId})},signal);
+   const data=await request(profile,'snapshot',{provider:c.provider,connectionId:c.connectionId,kind,messageId,...(folder===undefined?{}:{folder}),...(attachmentId===undefined?{}:{attachmentId})},signal);
    if(data?.accountKey!==key||data.profile!==profile||data.kind!==kind||data.messageId!==messageId)throw Error('invalid_live_response');
    return attachmentId===undefined?projectAttachmentList(data.data):projectAttachmentFile(data.data,attachmentId);
   },
-  async readMessage(profile,connection,{messageId,signal}){
+  async readMessage(profile,connection,{messageId,signal,folder}){
    const c=validateConnection(connection,profile);if(c.status!=='active')throw Error('reauthentication_required');
    if(!['outlook','m365'].includes(c.provider)||!validGraphMessageId(messageId))throw Error('invalid_message_id');
    const key=accountKey(profile,c.provider,c.connectionId);
-   const data=await request(profile,'snapshot',{provider:c.provider,connectionId:c.connectionId,kind:'mail-detail',messageId},signal);
+   const data=await request(profile,'snapshot',{provider:c.provider,connectionId:c.connectionId,kind:'mail-detail',messageId,...(folder===undefined?{}:{folder})},signal);
    if(data?.accountKey!==key||data.profile!==profile||data.kind!=='mail-detail'||data.detail?.id!==messageId)throw Error('invalid_live_response');
    try{return projectMessageDetail(data.detail)}catch{throw Error('invalid_live_response')}
   },
-  async snapshot(profile,connection,{kind,window,maxPages=5,signal}){
+  async snapshot(profile,connection,{kind,window,maxPages=5,signal,folder}){
    const c=validateConnection(connection,profile);
    if(c.status!=='active')throw Error('reauthentication_required');
    if(!['mail','calendar'].includes(kind)||!Number.isInteger(maxPages)||maxPages<1||maxPages>10)throw Error('invalid_snapshot');
    if(kind==='calendar'&&(!window||typeof window.start!=='string'||typeof window.end!=='string'))throw Error('invalid_snapshot');
+   if(folder!==undefined&&(!validMailFolder(folder)||kind!=='mail'||c.provider==='gmail'))throw Error('invalid_mail_folder');
    const key=accountKey(profile,c.provider,c.connectionId);
-   const data=await request(profile,'snapshot',{provider:c.provider,connectionId:c.connectionId,kind,maxPages,...(kind==='calendar'?{window:{start:window.start,end:window.end}}:{})},signal);
-   if(data?.accountKey!==key||data.kind!==kind||!Array.isArray(data.rows)||data.rows.length>1000||!Array.isArray(data.warnings)||typeof data.complete!=='boolean'||typeof data.paginationComplete!=='boolean')throw Error('invalid_live_response');
+   const data=await request(profile,'snapshot',{provider:c.provider,connectionId:c.connectionId,kind,maxPages,...(folder===undefined?{}:{folder}),...(kind==='calendar'?{window:{start:window.start,end:window.end}}:{})},signal);
+   if(data?.accountKey!==key||data.kind!==kind||folder!==undefined&&data.folder!==folder||!Array.isArray(data.rows)||data.rows.length>1000||!Array.isArray(data.warnings)||typeof data.complete!=='boolean'||typeof data.paginationComplete!=='boolean')throw Error('invalid_live_response');
    const account={profile,provider:c.provider,id:c.connectionId,key};
    const rows=data.rows.map(r=>{if(r.profile!==profile||r.accountKey!==key||r.kind!==kind)throw Error('invalid_live_response');return normalizeRecord(account,kind,r)});
    return {accountKey:key,kind,rows,complete:data.complete&&data.paginationComplete&&data.warnings.length===0,warnings:data.warnings.map(x=>({code:typeof x?.code==='string'?x.code.slice(0,100):'provider_warning'}))};

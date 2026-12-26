@@ -74,3 +74,11 @@ test('attachment client rejects foreign profile, message and attachment IDs',asy
  assert.equal((await api.attachments(profile,conn,{messageId,attachmentId})).contentBytes,'YWJj');
  for(const bad of [{...data,profile:'z'},{...data,messageId:'other'},{...data,accountKey:'foreign'}])await assert.rejects(make(async()=>response(bad)).attachments(profile,conn,{messageId,attachmentId}),/invalid_live_response/);
 });
+
+test('folder snapshot validates echoed folder and refuses unknown folder before network',async()=>{
+ const conn={...connection,provider:'outlook'},key=accountKey(profile,conn.provider,connectionId),base={accountKey:key,kind:'mail',folder:'sentitems',rows:[],warnings:[],complete:true,paginationComplete:true};
+ const api=make(async(u,o)=>{assert.equal(JSON.parse(o.body).folder,'sentitems');return response(base)});
+ assert.equal((await api.snapshot(profile,conn,{kind:'mail',folder:'sentitems'})).complete,true);
+ await assert.rejects(api.snapshot(profile,conn,{kind:'mail',folder:'../x'}),/invalid_mail_folder/);
+ await assert.rejects(make(async()=>response({...base,folder:'inbox'})).snapshot(profile,conn,{kind:'mail',folder:'sentitems'}),/invalid_live_response/);
+});

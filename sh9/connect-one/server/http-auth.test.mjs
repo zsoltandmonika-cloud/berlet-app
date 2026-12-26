@@ -103,3 +103,9 @@ test('attachment operations enforce message binding and never serialize file byt
  const list=await (await handle(req('snapshot',body))).json();assert.equal('contentBytes' in list.data.rows[0],false);
  const file=await (await handle(req('snapshot',{...body,kind:'attachment-file',attachmentId}))).json();assert.equal(file.data.contentBytes,'YWJj');assert.equal(JSON.stringify(file).includes('leak'),false);
 });
+
+test('folder selection is allowlisted and excluded from unrelated operations',async()=>{
+ const f=httpFixture(),base={profile:'z',provider:'outlook',connectionId,kind:'mail'};
+ for(const patch of [{folder:'../x'},{folder:'sentitems',provider:'gmail'},{folder:'sentitems',kind:'calendar'}])assert.equal((await f.handle(req('snapshot',{...base,...patch}))).status,400);
+ assert.equal((await f.handle(req('begin',{profile:'z',provider:'outlook',folder:'sentitems'}))).status,400);assert.equal(f.calls.length,0);
+});

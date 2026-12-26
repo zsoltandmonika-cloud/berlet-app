@@ -1,3 +1,4 @@
+import {MAIL_FOLDERS,filterLoadedMail} from './mail-folders.mjs';
 import {downloadAttachment} from './mail-attachments.mjs';
 import {createMailFrame} from './mail-html-renderer.mjs';
 // Separate opt-in read-only browser pilot. No live startup while LIVE_CONFIG is disabled.
@@ -64,8 +65,8 @@ async function boot(){
   }catch(e){if(profile()===p&&e?.message!=='session_changed'){message(errors[e?.message]??'A fiókcsatlakoztatás nem sikerült.');main.append(button('Vissza a fiókokhoz',refresh))}}
   finally{detach?.();detach=null;try{popup?.close()}catch{}popup=null}
  }
- async function openMessage(c,r){
-  message('Levél betöltése…');const d=await run(signal=>api.readMessage(p,c,{messageId:r.id,signal}));if(!d)return;
+ async function openMessage(c,r,folder){
+  message('Levél betöltése…');const d=await run(signal=>api.readMessage(p,c,{messageId:r.id,signal,folder,folder}));if(!d)return;
   const person=x=>x?[x.name,x.address].filter(Boolean).join(' · '):'';
   const panel=node('article','','co-panel');panel.append(node('h2',d.title||'(Nincs tárgy)'),node('p','Feladó: '+(person(d.from)||'–')),node('p','Címzett: '+(d.to.map(person).join('; ')||'–')));
   if(d.cc.length)panel.append(node('p','Másolat: '+d.cc.map(person).join('; ')));
@@ -78,7 +79,7 @@ async function boot(){
     for(const a of result.rows){
      const item=node('div','','co-item');item.append(node('span',a.name+' · '+Math.ceil(a.size/1024)+' KB'));
      if(a.downloadable)item.append(button('Letöltés',async()=>{
-      const file=await run(signal=>api.attachments(p,c,{messageId:r.id,attachmentId:a.id,signal}));if(file&&area.isConnected&&profile()===p)downloadAttachment(file);
+      const file=await run(signal=>api.attachments(p,c,{messageId:r.id,attachmentId:a.id,signal,folder}));if(file&&area.isConnected&&profile()===p)downloadAttachment(file);
      }));else item.append(node('span','Nem támogatott vagy 5 MiB feletti','co-caption'));
      area.append(item);
     }
@@ -94,18 +95,25 @@ async function boot(){
    panel.append(rendered.frame);
    if(rendered.links.length){const links=node('details','','co-panel');links.append(node('summary','Hivatkozások ('+rendered.links.length+')'));for(const link of rendered.links){const a=node('a',link.label+' · '+new URL(link.url).hostname,'co-tool');a.href=link.url;a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';links.append(a)}panel.append(links)}
   }else panel.append(node('pre',d.body,'co-mail-body'));
-  main.replaceChildren(button('‹ Beérkezett',()=>snapshot(c,'mail')),panel);
+  main.replaceChildren(button('‹ '+(MAIL_FOLDERS[folder]??'Beérkezett'),()=>snapshot(c,'mail',folder)),panel);
  }
- async function snapshot(c,kind){
-  message('Adatok betöltése…');
-  const start=new Date(),end=new Date(start.getTime()+30*86400000);
-  const result=await run(signal=>api.snapshot(p,c,{kind,window:kind==='calendar'?{start:start.toISOString(),end:end.toISOString()}:undefined,maxPages:2,signal}));
-  if(!result)return;
-  main.replaceChildren(button('‹ Fiókok',refresh),node('h2',labels[c.provider]+' · '+(kind==='mail'?'Beérkezett':'Következő 30 nap')));
+ async function snapshot(c,kind,folder=c.provider==='gmail'?undefined:'inbox',maxPages=2,query='',unreadOnly=false){
+  if(kind!=='mail')folder=undefined;
+  message('Adatok betöltése…');const start=new Date(),end=new Date(start.getTime()+30*86400000);
+  const result=await run(signal=>api.snapshot(p,c,{kind,folder,window:kind==='calendar'?{start:start.toISOString(),end:end.toISOString()}:undefined,maxPages,signal}));if(!result)return;
+  main.replaceChildren(button('‹ Fiókok',refresh),node('h2',labels[c.provider]+' · '+(kind==='mail'?(MAIL_FOLDERS[folder]??'Beérkezett'):'Következő 30 nap')));
   main.append(node('p',result.complete?'Olvasási pillanatkép.':'Részleges pillanatkép; nem minden elem érhető el.','co-caption'));
   if(kind==='calendar')main.append(node('p','Az egész napos és másodlagos naptáresemények még nem támogatottak.','co-caption'));
-  const list=node('div','','co-list');for(const r of result.rows){const box=node('div','','co-item'),txt=node('div','','co-text');txt.append(node('strong',r.title||'(Nincs cím)'),node('span',new Date(kind==='mail'?r.at:r.start).toLocaleString('hu-HU',{timeZone:'Europe/Budapest'}),'co-secondary'));box.append(txt);if(kind==='mail'&&['outlook','m365'].includes(c.provider))box.append(button('Megnyitás',()=>openMessage(c,r)));list.append(box)}
-  if(!result.rows.length)list.append(node('p','Nincs megjeleníthető elem.','co-empty'));main.append(list);
+  const list=node('div','','co-list');
+  const draw=()=>{list.replaceChildren();const visible=kind==='mail'?filterLoadedMail(result.rows,query,unreadOnly):result.rows;for(const r of visible){const box=node('div','','co-item'),txt=node('div','','co-text');txt.append(node('strong',r.title||'(Nincs cím)'),node('span',new Date(kind==='mail'?r.at:r.start).toLocaleString('hu-HU',{timeZone:'Europe/Budapest'}),'co-secondary'));box.append(txt);if(kind==='mail'&&c.provider!=='gmail')box.append(button('Megnyitás',()=>openMessage(c,r,folder)));list.append(box)}if(!visible.length)list.append(node('p','Nincs megjeleníthető elem.','co-empty'));};
+  if(kind==='mail'){
+   const tools=node('div','','co-toolbar');
+   if(c.provider!=='gmail'){const sel=node('select','','co-tool');sel.setAttribute('aria-label','Mappa');for(const [id,title] of Object.entries(MAIL_FOLDERS)){const opt=node('option',title);opt.value=id;sel.append(opt)}sel.value=folder??'inbox';sel.onchange=()=>snapshot(c,'mail',sel.value);tools.append(sel)}
+   const search=node('input','','co-search');search.type='search';search.placeholder='Keresés a betöltött tárgyakban';search.setAttribute('aria-label','Keresés a betöltött tárgyakban');search.value=query;search.oninput=()=>{query=search.value;draw()};
+   const label=node('label',' Csak olvasatlan','co-caption'),check=node('input');check.type='checkbox';check.checked=unreadOnly;check.onchange=()=>{unreadOnly=check.checked;draw()};label.prepend(check);tools.append(search,label);main.append(tools,node('p',result.rows.length+' betöltött levél · keresés a betöltött elemekben','co-caption'));
+  }
+  draw();main.append(list);
+  if(kind==='mail'&&maxPages<10&&result.warnings.some(w=>w.code==='page_limit'))main.append(button('További levelek betöltése',()=>snapshot(c,kind,folder,Math.min(10,maxPages+2),query,unreadOnly)));
  }
  function render(){
   main.replaceChildren(node('h2','Csatlakoztatott fiókok'),node('p','Olvasási pilot. Nincs küldés, szerkesztés vagy törlés.','co-caption'));

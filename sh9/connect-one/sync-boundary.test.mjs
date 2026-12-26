@@ -129,3 +129,15 @@ test('attachment transport uses fixed message scope; bounded file-only projectio
  assert.throws(()=>projectAttachmentFile({...row,contentBytes:'bad!'},aid,true),/invalid_attachment_response/);
  assert.throws(()=>projectAttachmentFile({...row,id:'other'},aid,true),/unsupported_attachment/);
 });
+
+import {graphFolderPageUrl,graphFolderIdUrl,matchesFolderPage,createFolderReader,filterLoadedMail} from './mail-folders.mjs';
+test('well-known folder list and detail stay bound to the selected mailbox folder',async()=>{
+ const account=createAccount({profile:'m',provider:'outlook',id:'fixture',label:'Fixture'}),folder='sentitems';
+ const next='https://graph.microsoft.com/v1.0/me/mailFolders/sentitems/messages?$skip=50';
+ const seen=[];const transport=createAccountTransport({account,authorize:async()=>grant(account),now:()=>0,fetcher:async u=>{seen.push(u);return {ok:true,status:200,json:async()=>({value:[{id:'m'+seen.length,subject:'Synthetic',receivedDateTime:'2026-12-26T09:00:00Z',isRead:false}],...(seen.length===1?{'@odata.nextLink':next}:{})})}}});
+ const result=await collectSnapshot({account,kind:'mail',adapter:createFolderReader({folder,transport})});assert.equal(result.rows.length,2);assert.equal(result.complete,true);assert.equal(seen[0],graphFolderPageUrl(folder));assert.equal(seen[1],next);
+ assert.equal(matchesFolderPage(next,'inbox'),false);assert.equal(matchesFolderPage(next,folder),true);
+ assert.equal(matchesFolderPage('https://evil.invalid/v1.0/me/mailFolders/sentitems/messages?$skip=50',folder),false);
+ await assert.rejects(transport.readFolderPage('other'),/invalid_mail_folder/);
+ assert.equal(filterLoadedMail(result.rows,'synthetic',true).length,2);assert.equal(filterLoadedMail(result.rows,'absent').length,0);
+});

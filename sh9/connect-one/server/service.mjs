@@ -1,3 +1,4 @@
+import {validMailFolder,createFolderReader} from '../mail-folders.mjs';
 // Composition root. Server runtime supplies a dedicated PostgreSQL pool,
 // configured secrets, verified SHO owner/profile authorization and OIDC verifier.
 // No HTTP endpoint or public token-returning API is created here.
@@ -31,7 +32,7 @@ export function createConnectOneService({pool,registrations,keys,activeKeyId,aut
    if(last?.id!==first.id||last?.sessionId!==first.sessionId)throw Error('unauthorized_profile');
    return rows;
   },
-  async snapshot({session,profile,provider,connectionId,kind,window,maxPages,signal,messageId,attachmentId}){
+  async snapshot({session,profile,provider,connectionId,kind,window,maxPages,signal,messageId,attachmentId,folder}){
    const initial=await authorizeProfile(session,profile);
    if(typeof initial?.id!=='string'||!initial.id||typeof initial.sessionId!=='string'||!initial.sessionId)throw Error('unauthorized_profile');
    const ownerId=initial.id,sessionId=initial.sessionId;
@@ -41,21 +42,22 @@ export function createConnectOneService({pool,registrations,keys,activeKeyId,aut
    }
    const account={profile,provider,id:connectionId,key:accountKey(profile,provider,connectionId)};
    const getJson=createAccountTransport({account,authorize:async()=>{await ensureSameOwner();const grant=await broker.grant({session,profile,provider,connectionId});await ensureSameOwner();return grant},fetcher,now});
+   if(folder!==undefined&&(!validMailFolder(folder)||!['outlook','m365'].includes(provider)||kind==='calendar'))throw Error('invalid_mail_folder');
    if(kind==='attachment-list'||kind==='attachment-file'){
-    const raw=await getJson.readInboxAttachments(messageId,kind==='attachment-file'?attachmentId:null,{signal});
+    const raw=await getJson.readInboxAttachments(messageId,kind==='attachment-file'?attachmentId:null,{signal,folder});
     const data=kind==='attachment-list'?normalizeAttachmentList(raw):projectAttachmentFile(raw,attachmentId,true);
     await ensureSameOwner();if(signal?.aborted)throw Error('request_aborted');
     return {accountKey:account.key,profile,kind,messageId,data};
    }
    if(kind==='mail-detail'){
-    const detail=normalizeGraphMessage(await getJson.readInboxMessage(messageId,{signal}),messageId);
+    const detail=normalizeGraphMessage(await getJson.readInboxMessage(messageId,{signal,folder}),messageId);
     await ensureSameOwner();if(signal?.aborted)throw Error('request_aborted');
     return {accountKey:account.key,profile,kind,detail};
    }
-   const adapter=createReadAdapter({provider,getJson,onMailPagingRejected:shape=>console.warn('CONNECT_ONE_MAIL_PAGING_DIAG '+shape),verifyMailNext:getJson.verifyInboxNext});
+   const adapter=folder!==undefined&&kind==='mail'?createFolderReader({folder,transport:getJson}):createReadAdapter({provider,getJson,onMailPagingRejected:shape=>console.warn('CONNECT_ONE_MAIL_PAGING_DIAG '+shape),verifyMailNext:getJson.verifyInboxNext});
    const result=await collectSnapshot({account,adapter,kind,window,maxPages,signal});
    await ensureSameOwner();
-   return result;
+   return folder===undefined?result:{...result,folder};
   },
   purgeExpiredTransactions:stores.transactions.purgeExpired
  });
