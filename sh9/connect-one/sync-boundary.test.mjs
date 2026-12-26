@@ -141,3 +141,10 @@ test('well-known folder list and detail stay bound to the selected mailbox folde
  await assert.rejects(transport.readFolderPage('other'),/invalid_mail_folder/);
  assert.equal(filterLoadedMail(result.rows,'synthetic',true).length,2);assert.equal(filterLoadedMail(result.rows,'absent').length,0);
 });
+
+test('canonical folder identity cannot cross aliases or users',()=>{
+ const identity={user:'User123',folder:'AAMk_folder='};
+ assert.equal(matchesFolderPage('https://graph.microsoft.com/v1.0/users/User123/mailFolders/AAMk_folder=/messages?$skip=50','sentitems',identity),true);
+ assert.equal(matchesFolderPage('https://graph.microsoft.com/v1.0/users/Other/mailFolders/AAMk_folder=/messages?$skip=50','sentitems',identity),false);
+ assert.equal(matchesFolderPage('https://graph.microsoft.com/v1.0/me/mailFolders/inbox/messages?$skip=50','sentitems',{...identity,folder:'inbox'}),false);
+});

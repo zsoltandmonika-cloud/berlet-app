@@ -14,7 +14,7 @@ export function graphFolderPageUrl(folder,pageSize=50){
 export function matchesFolderPage(raw,folder,identity=null){
  if(!validMailFolder(folder))return false;
  const ref=graphInboxReference(raw);
- if(!ref)return false;
+ if(!ref||ref.folder.toLowerCase()!==folder&&validMailFolder(ref.folder.toLowerCase()))return false;
  return (ref.user===null||ref.user===identity?.user)&&(ref.folder.toLowerCase()===folder||ref.folder===identity?.folder);
 }
 export function filterLoadedMail(rows,query='',unreadOnly=false){

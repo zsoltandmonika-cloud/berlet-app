@@ -54,15 +54,16 @@ export function createConnectOneClient({apiOrigin,callbackUrl,getSession,fetcher
    if(folder!==undefined&&!validMailFolder(folder))throw Error('invalid_mail_folder');
    const kind=attachmentId===undefined?'attachment-list':'attachment-file',key=accountKey(profile,c.provider,c.connectionId);
    const data=await request(profile,'snapshot',{provider:c.provider,connectionId:c.connectionId,kind,messageId,...(folder===undefined?{}:{folder}),...(attachmentId===undefined?{}:{attachmentId})},signal);
-   if(data?.accountKey!==key||data.profile!==profile||data.kind!==kind||data.messageId!==messageId)throw Error('invalid_live_response');
+   if(data?.accountKey!==key||data.profile!==profile||data.kind!==kind||data.messageId!==messageId||folder!==undefined&&data.folder!==folder)throw Error('invalid_live_response');
    return attachmentId===undefined?projectAttachmentList(data.data):projectAttachmentFile(data.data,attachmentId);
   },
   async readMessage(profile,connection,{messageId,signal,folder}){
    const c=validateConnection(connection,profile);if(c.status!=='active')throw Error('reauthentication_required');
    if(!['outlook','m365'].includes(c.provider)||!validGraphMessageId(messageId))throw Error('invalid_message_id');
    const key=accountKey(profile,c.provider,c.connectionId);
+   if(folder!==undefined&&!validMailFolder(folder))throw Error('invalid_mail_folder');
    const data=await request(profile,'snapshot',{provider:c.provider,connectionId:c.connectionId,kind:'mail-detail',messageId,...(folder===undefined?{}:{folder})},signal);
-   if(data?.accountKey!==key||data.profile!==profile||data.kind!=='mail-detail'||data.detail?.id!==messageId)throw Error('invalid_live_response');
+   if(data?.accountKey!==key||data.profile!==profile||data.kind!=='mail-detail'||data.detail?.id!==messageId||folder!==undefined&&data.folder!==folder)throw Error('invalid_live_response');
    try{return projectMessageDetail(data.detail)}catch{throw Error('invalid_live_response')}
   },
   async snapshot(profile,connection,{kind,window,maxPages=5,signal,folder}){

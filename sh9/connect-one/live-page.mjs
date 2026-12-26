@@ -66,7 +66,7 @@ async function boot(){
   finally{detach?.();detach=null;try{popup?.close()}catch{}popup=null}
  }
  async function openMessage(c,r,folder){
-  message('Levél betöltése…');const d=await run(signal=>api.readMessage(p,c,{messageId:r.id,signal,folder,folder}));if(!d)return;
+  message('Levél betöltése…');const d=await run(signal=>api.readMessage(p,c,{messageId:r.id,signal,folder}));if(!d)return;
   const person=x=>x?[x.name,x.address].filter(Boolean).join(' · '):'';
   const panel=node('article','','co-panel');panel.append(node('h2',d.title||'(Nincs tárgy)'),node('p','Feladó: '+(person(d.from)||'–')),node('p','Címzett: '+(d.to.map(person).join('; ')||'–')));
   if(d.cc.length)panel.append(node('p','Másolat: '+d.cc.map(person).join('; ')));
@@ -74,7 +74,7 @@ async function boot(){
   if(d.hasAttachments){
    const area=node('section','','co-panel');
    area.append(button('Mellékletek megjelenítése',async()=>{
-    const result=await run(signal=>api.attachments(p,c,{messageId:r.id,signal}));if(!result||!area.isConnected)return;
+    const result=await run(signal=>api.attachments(p,c,{messageId:r.id,signal,folder}));if(!result||!area.isConnected)return;
     area.replaceChildren(node('h3','Mellékletek'));
     for(const a of result.rows){
      const item=node('div','','co-item');item.append(node('span',a.name+' · '+Math.ceil(a.size/1024)+' KB'));

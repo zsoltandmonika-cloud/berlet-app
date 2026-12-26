@@ -47,12 +47,12 @@ export function createConnectOneService({pool,registrations,keys,activeKeyId,aut
     const raw=await getJson.readInboxAttachments(messageId,kind==='attachment-file'?attachmentId:null,{signal,folder});
     const data=kind==='attachment-list'?normalizeAttachmentList(raw):projectAttachmentFile(raw,attachmentId,true);
     await ensureSameOwner();if(signal?.aborted)throw Error('request_aborted');
-    return {accountKey:account.key,profile,kind,messageId,data};
+    return {accountKey:account.key,profile,kind,messageId,data,...(folder===undefined?{}:{folder})};
    }
    if(kind==='mail-detail'){
     const detail=normalizeGraphMessage(await getJson.readInboxMessage(messageId,{signal,folder}),messageId);
     await ensureSameOwner();if(signal?.aborted)throw Error('request_aborted');
-    return {accountKey:account.key,profile,kind,detail};
+    return {accountKey:account.key,profile,kind,detail,...(folder===undefined?{}:{folder})};
    }
    const adapter=folder!==undefined&&kind==='mail'?createFolderReader({folder,transport:getJson}):createReadAdapter({provider,getJson,onMailPagingRejected:shape=>console.warn('CONNECT_ONE_MAIL_PAGING_DIAG '+shape),verifyMailNext:getJson.verifyInboxNext});
    const result=await collectSnapshot({account,adapter,kind,window,maxPages,signal});

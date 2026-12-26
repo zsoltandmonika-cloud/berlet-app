@@ -65,15 +65,15 @@ export function createConnectOneHttp({service,allowedOrigin,rateLimit}){
     const file=b.kind==='attachment-file';fields(b,['profile','provider','connectionId','kind','messageId','folder',...(file?['attachmentId']:[])]);
     if(!['outlook','m365'].includes(b.provider)||!uuid.test(b.connectionId??'')||!validGraphMessageId(b.messageId)||file&&!validAttachmentId(b.attachmentId))throw Error('invalid_body');
     const r=await service.snapshot({...input,connectionId:b.connectionId,kind:b.kind,messageId:b.messageId,attachmentId:b.attachmentId,folder:b.folder,signal:request.signal});
-    if(r.profile!==b.profile||r.kind!==b.kind||r.messageId!==b.messageId)throw Error('invalid_attachment_response');
-    return reply(200,{accountKey:r.accountKey,profile:r.profile,kind:r.kind,messageId:r.messageId,data:file?projectAttachmentFile(r.data,b.attachmentId):projectAttachmentList(r.data)});
+    if(r.profile!==b.profile||r.kind!==b.kind||r.messageId!==b.messageId||b.folder!==undefined&&r.folder!==b.folder)throw Error('invalid_attachment_response');
+    return reply(200,{accountKey:r.accountKey,profile:r.profile,kind:r.kind,messageId:r.messageId,...(b.folder===undefined?{}:{folder:r.folder}),data:file?projectAttachmentFile(r.data,b.attachmentId):projectAttachmentList(r.data)});
    }
    if(b.kind==='mail-detail'){
     fields(b,['profile','provider','connectionId','kind','messageId','folder']);
     if(!['outlook','m365'].includes(b.provider)||!uuid.test(b.connectionId??'')||!validGraphMessageId(b.messageId))throw Error('invalid_body');
     const r=await service.snapshot({...input,connectionId:b.connectionId,kind:b.kind,messageId:b.messageId,folder:b.folder,signal:request.signal});
-    if(r.profile!==b.profile||r.kind!=='mail-detail'||r.detail?.id!==b.messageId)throw Error('invalid_message_response');
-    return reply(200,{accountKey:r.accountKey,profile:r.profile,kind:r.kind,detail:projectMessageDetail(r.detail)});
+    if(r.profile!==b.profile||r.kind!=='mail-detail'||r.detail?.id!==b.messageId||b.folder!==undefined&&r.folder!==b.folder)throw Error('invalid_message_response');
+    return reply(200,{accountKey:r.accountKey,profile:r.profile,kind:r.kind,...(b.folder===undefined?{}:{folder:r.folder}),detail:projectMessageDetail(r.detail)});
    }
    fields(b,['profile','provider','connectionId','kind','window','maxPages','folder']);
    if(!uuid.test(b.connectionId??'')||!['mail','calendar'].includes(b.kind)||b.maxPages!==undefined&&(!Number.isInteger(b.maxPages)||b.maxPages<1||b.maxPages>10))throw Error('invalid_body');
