@@ -1,0 +1,35 @@
+// Well-known primary-mailbox folders. No arbitrary path or browser-provided cursor.
+import {graphInboxReference} from './graph-inbox-route.mjs';
+export const MAIL_FOLDERS=Object.freeze({inbox:'Beérkezett',sentitems:'Elküldött',drafts:'Piszkozatok',archive:'Archívum',junkemail:'Levélszemét',deleteditems:'Törölt elemek'});
+export function validMailFolder(v){return typeof v==='string'&&Object.hasOwn(MAIL_FOLDERS,v)}
+export function graphFolderBase(folder){
+ if(!validMailFolder(folder))throw Error('invalid_mail_folder');
+ return 'https://graph.microsoft.com/v1.0/me/mailFolders/'+folder;
+}
+export function graphFolderIdUrl(folder){return graphFolderBase(folder)+'?$select=id'}
+export function graphFolderPageUrl(folder,pageSize=50){
+ if(!Number.isInteger(pageSize)||pageSize<1||pageSize>50)throw Error('invalid_page_size');
+ return graphFolderBase(folder)+'/messages?%24select=id%2Csubject%2CreceivedDateTime%2CisRead&%24top='+pageSize+'&%24orderby=receivedDateTime%20desc';
+}
+export function matchesFolderPage(raw,folder,identity=null){
+ if(!validMailFolder(folder))return false;
+ const ref=graphInboxReference(raw);
+ if(!ref||ref.folder.toLowerCase()!==folder&&validMailFolder(ref.folder.toLowerCase()))return false;
+ return (ref.user===null||ref.user===identity?.user)&&(ref.folder.toLowerCase()===folder||ref.folder===identity?.folder);
+}
+export function filterLoadedMail(rows,query='',unreadOnly=false){
+ const q=String(query).trim().toLocaleLowerCase('hu-HU');
+ return rows.filter(r=>(!unreadOnly||r.unread)&&(!q||String(r.title).toLocaleLowerCase('hu-HU').includes(q)));
+}
+export function createFolderReader({folder,transport}){
+ if(!validMailFolder(folder)||typeof transport?.readFolderPage!=='function')throw Error('invalid_mail_folder');
+ return {async inbox({cursor=null,pageSize=50,signal}={}){
+  const r=await transport.readFolderPage(folder,{cursor,pageSize,signal});
+  if(!Array.isArray(r?.data?.value))throw Error('invalid_provider_response');
+  const rows=r.data.value.map(x=>{
+   if(typeof x?.id!=='string'||!x.id||x.id.length>512||typeof x.isRead!=='boolean'||typeof x.receivedDateTime!=='string'||!/(Z|[+-]\d{2}:\d{2})$/i.test(x.receivedDateTime)||!Number.isFinite(Date.parse(x.receivedDateTime)))throw Error('invalid_provider_response');
+   return {id:x.id,title:typeof x.subject==='string'?x.subject.slice(0,512):'',at:new Date(x.receivedDateTime).toISOString(),unread:!x.isRead};
+  });
+  return {rows,next:r.next,warnings:r.rejected?[{code:'mail_pagination_unverified'}]:[],paginationComplete:!r.rejected};
+ }};
+}
