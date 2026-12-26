@@ -1,3 +1,4 @@
+import {projectAccountPreferences} from './account-preferences.mjs';
 import {GMAIL_LABELS} from './gmail-folders.mjs';
 import {createMailComposer} from './mail-compose.mjs';
 import {MAIL_FOLDERS,filterLoadedMail} from './mail-folders.mjs';
@@ -67,6 +68,28 @@ async function boot(){
   }catch(e){if(profile()===p&&e?.message!=='session_changed'){message(errors[e?.message]??'A fiókcsatlakoztatás nem sikerült.');main.append(button('Vissza a fiókokhoz',refresh))}}
   finally{detach?.();detach=null;try{popup?.close()}catch{}popup=null}
  }
+ const accountName=c=>c.preferences?.name||labels[c.provider];
+ const paintAccount=(box,c)=>{if(c.preferences?.color)box.style.borderInlineStart='4px solid '+c.preferences.color;return box};
+ function editAccount(c){
+  const current=projectAccountPreferences(c.preferences),form=node('form','','co-panel co-compose');
+  form.append(node('h2','Fiók beállításai'),node('p',accountName(c),'co-caption'));
+  const name=node('input'),color=node('input'),signature=node('textarea'),useColor=node('input');
+  name.type='text';name.maxLength=80;name.value=current.name;name.placeholder=labels[c.provider];
+  color.type='color';color.value=current.color||'#64748b';useColor.type='checkbox';useColor.checked=Boolean(current.color);color.disabled=!useColor.checked;
+  useColor.onchange=()=>{color.disabled=!useColor.checked};
+  signature.maxLength=2000;signature.rows=6;signature.value=current.signature;
+  for(const [caption,input] of [['Fiók neve',name],['Egyéni fiókszín',useColor],['Szín',color],['Aláírás (sima szöveg)',signature]]){const label=node('label',caption,'co-compose-label');label.append(input);form.append(label)}
+  const status=node('p','','co-caption');status.setAttribute('role','status');
+  const save=node('button','Mentés','co-tool');save.type='submit';const cancel=button('Mégse',render);
+  let busy=false;form.onsubmit=async e=>{e.preventDefault();if(busy)return;
+   let preferences;try{preferences=projectAccountPreferences({name:name.value,color:useColor.checked?color.value:'',signature:signature.value})}catch{status.textContent='Ellenőrizd a nevet, színt és az aláírást.';return}
+   busy=true;save.disabled=true;cancel.disabled=true;
+   const result=await run(signal=>api.saveAccountPreferences(p,c,{preferences,signal}));
+   if(result){rows=rows.map(x=>x.connectionId===c.connectionId&&x.provider===c.provider?{...x,preferences:result}:x);render()}
+   else {busy=false;save.disabled=false;cancel.disabled=false}
+  };
+  form.append(save,cancel,status);main.replaceChildren(form);
+ }
  const canWrite=c=>LIVE_CONFIG.mailWriteEnabled===true&&['gmail','outlook','m365'].includes(c.provider)&&c.status==='active';
  async function compose(c,action='send',original=null){
   if(!canWrite(c)||profile()!==p){stop();return}
@@ -76,7 +99,7 @@ async function boot(){
   let targets=null;
   if(action==='reply'){targets=await run(signal=>api.replyTargets(p,c,{messageId:original.id,folder:original.folder,signal}));if(!targets)return}
   const generation=epoch,back=()=>original?openMessage(c,original,original.folder,original.gmailLabel):snapshot(c,'mail');
-  const composer=createMailComposer({action,provider:c.provider,accountLabel:identity.address,original:original?{...original,replyTargets:targets}:null,onCancel:back,onSubmit:async mailAction=>{
+  const composer=createMailComposer({action,provider:c.provider,accountLabel:accountName(c)+' · '+identity.address,signature:c.preferences?.signature??'',original:original?{...original,replyTargets:targets}:null,onCancel:back,onSubmit:async mailAction=>{
    if(generation!==epoch||profile()!==p)throw Error('session_changed');
    return api.mailAction(p,c,{mailAction:{...mailAction,expectedSender:identity.address,...(targets?{expectedReplyTo:targets}:{})},signal:controller.signal});
   }});
@@ -130,7 +153,7 @@ async function boot(){
   if(kind!=='mail')folder=undefined;
   message('Adatok betöltése…');const start=new Date(),end=new Date(start.getTime()+30*86400000);
   const result=await run(async signal=>{const data=await api.snapshot(p,c,{kind,folder,gmailLabel,window:kind==='calendar'?{start:start.toISOString(),end:end.toISOString()}:undefined,maxPages,signal});if(kind==='mail'&&c.provider==='gmail'){const folders=await api.gmailLabels(p,c,{signal});let unread=null;try{unread=await api.gmailLabelCount(p,c,{gmailLabel,signal})}catch(e){if(signal.aborted||['session_changed','unauthorized_profile','reauthentication_required'].includes(e?.message))throw e}return {...data,folders,unread}}return data});if(!result)return;
-  main.replaceChildren(button('‹ Fiókok',refresh),node('h2',labels[c.provider]+' · '+(kind==='mail'?(c.provider==='gmail'?(result.folders?.find(x=>x.id===gmailLabel)?.name??GMAIL_LABELS[gmailLabel]??'Gmail'):MAIL_FOLDERS[folder]??'Beérkezett'):'Következő 30 nap')));
+  main.replaceChildren(button('‹ Fiókok',refresh),node('h2',accountName(c)+' · '+(kind==='mail'?(c.provider==='gmail'?(result.folders?.find(x=>x.id===gmailLabel)?.name??GMAIL_LABELS[gmailLabel]??'Gmail'):MAIL_FOLDERS[folder]??'Beérkezett'):'Következő 30 nap')));
   main.append(node('p',result.complete?'Olvasási pillanatkép.':'Részleges pillanatkép; nem minden elem érhető el.','co-caption'));
   if(kind==='calendar')main.append(node('p','Az egész napos és másodlagos naptáresemények még nem támogatottak.','co-caption'));
   const list=node('div','','co-list');
@@ -149,7 +172,7 @@ async function boot(){
  function render(){
   main.replaceChildren(node('h2','Csatlakoztatott fiókok'),node('p',LIVE_CONFIG.mailWriteEnabled===true?'Írási pilot: a küldéshez külön jogosultság és megerősítés kell.':'Olvasási pilot. Nincs küldés, szerkesztés vagy törlés.','co-caption'));
   const bar=node('div','','co-toolbar');for(const [provider,label] of Object.entries(labels))bar.append(button('+ '+label,()=>connect(provider)));main.append(bar);
-  for(const [i,c] of rows.entries()){const box=node('div','','co-panel');box.append(node('strong',labels[c.provider]+' · '+(i+1)),node('p',c.status==='active'?'Aktív':'Újrahitelesítés szükséges','co-caption'));if(c.status==='active')box.append(button('Mail',()=>snapshot(c,'mail')),button('Calendar',()=>snapshot(c,'calendar')));else box.append(button('Újrahitelesítés',()=>connect(c.provider)));main.append(box)}
+  for(const [i,c] of rows.entries()){const box=paintAccount(node('div','','co-panel'),c);box.append(node('strong',accountName(c)+' · '+(i+1)),node('p',c.status==='active'?'Aktív':'Újrahitelesítés szükséges','co-caption'));if(c.status==='active')box.append(button('Mail',()=>snapshot(c,'mail')),button('Calendar',()=>snapshot(c,'calendar')));else box.append(button('Újrahitelesítés',()=>connect(c.provider)));box.append(button('Beállítások',()=>editAccount(c)));main.append(box)}
   if(!rows.length)main.append(node('p','Még nincs csatlakoztatott fiók.','co-empty'));
  }
  await refresh();
