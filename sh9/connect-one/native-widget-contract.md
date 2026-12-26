@@ -1,0 +1,14 @@
+# Connect One Android widget integration contract — NOT installed
+
+The current web Widget Studio is a synthetic interactive preview and a presentation model, not an Android app widget. Repository search found the HH One Android bridge but did not establish the source project or signing identity of the separate existing Native Widget Host. Do not modify or create a second APK by assumption.
+
+## Native implementation target
+Reuse the verified existing signed widget host once its source/build/signing path is established. Use Android AppWidgetProvider + RemoteViews (or the host's existing Glance stack) and provider metadata for home-screen resizing and reconfiguration. Use the Android appWidgetId as the instance key. Maintain a distinct instance configuration for Mail, Month, Agenda and Combined, including the selected authorized profile, selected accounts, color mapping, 0–100% background opacity, font scale, frame, row cap, unread filter, week start and agenda date window. Preserve settings across host updates, delete on widget deletion. Use collections for genuinely scrollable lists; the browser row preview is not a guarantee of native behavior.
+
+## Security / runtime
+No provider tokens in widget settings, RemoteViews, intents, or launcher-visible data. Native authorization must independently verify owner and profile; the presentation model's authorized flag is not an authentication mechanism. Default hide titles, expose even metadata only with explicit widget consent, use no lock-screen widgets, clear cached views on logout, profile revocation, stale session or account removal, and validate account selection each time. Deep-link only to authenticated Connect One views; no private data in URI or pending intent extras. Use immutable PendingIntents where appropriate; restrict collection service via BIND_REMOTEVIEWS. Android launcher may retain rendered information until it is refreshed: include real-device privacy verification. Avoid high-frequency polling; use the existing trusted synchronization and push infrastructure only after verified setup. Android native background updates and notification channels remain unimplemented.
+
+## Acceptance
+Two independently configured widgets can coexist on the same S24 Ultra, persist through reboot and OTA, resize, scroll (mail/agenda), respect full transparency and functional account colors, and never leak across profiles. Verify month and agenda on both profiles; test explicit title visibility, logout, revocation, unavailable network, notification permissions, and native deep links. Build and install only through the verified existing signed host path, with no paid dependency or scope expansion.
+
+Official references: https://developer.android.com/develop/ui/views/appwidgets/configuration and https://developer.android.com/develop/ui/views/appwidgets/collections.
