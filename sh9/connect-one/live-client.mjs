@@ -50,7 +50,7 @@ export function createConnectOneClient({apiOrigin,callbackUrl,getSession,fetcher
   async mailAction(profile,connection,{mailAction,signal}){
    if(mailWriteEnabled!==true)throw Error('mail_write_disabled');
    const c=validateConnection(connection,profile);if(c.status!=='active')throw Error('reauthentication_required');
-   if(!(c.provider==='gmail'?['send','reply','forward']:['send','reply','forward','mark-read']).includes(mailAction?.action)||mailAction.confirmed!==true)throw Error('invalid_mail_action');
+   if(!(c.provider==='gmail'?['send','reply','forward','mark-read']:['send','reply','forward','mark-read']).includes(mailAction?.action)||mailAction.confirmed!==true)throw Error('invalid_mail_action');
    const payload={provider:c.provider,connectionId:c.connectionId,kind:'mail-action',mailAction};
    if(new TextEncoder().encode(JSON.stringify({profile,...payload})).length>24576)throw Error('request_too_large');
    const key=accountKey(profile,c.provider,c.connectionId);

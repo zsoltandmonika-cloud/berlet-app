@@ -257,3 +257,33 @@ test('Composer supports Gmail message IDs without Outlook folder and retains Gra
  assert.throws(()=>composePayload(input),/invalid_mail_action/);
  assert.throws(()=>composePayload({...input,provider:'gmail',folder:'inbox'}),/invalid_mail_action/);
 });
+
+
+import {buildGmailMarkRead,GMAIL_MODIFY_SCOPE} from './gmail-write.mjs';
+test('Gmail mark-read requires separate opt-in, exact action, scoped grant and verified mailbox',async()=>{
+ const account={profile:'z',provider:'gmail',id:connectionId,key:accountKey('z','gmail',connectionId)};
+ const payload={action:'mark-read',confirmed:true,expectedSender:'sender@example.invalid',messageId:'original123',isRead:true};
+ let reads=0;const writes=[];
+ const opts={account,enabled:true,now:()=>0,authorize:async({requiredScope})=>{assert.equal(requiredScope,GMAIL_MODIFY_SCOPE);return {accountKey:account.key,accessToken:'fixture',expiresAt:100000,scopes:[requiredScope]}},fetcher:async(u,o)=>{
+  if(o.method==='GET'){reads++;return new Response(JSON.stringify({emailAddress:'sender@example.invalid'}))}
+  assert.equal(u,'https://gmail.googleapis.com/gmail/v1/users/me/messages/original123/modify');
+  const body=JSON.parse(o.body);writes.push(body);return new Response(JSON.stringify({id:'original123',labelIds:body.removeLabelIds?['INBOX']:['INBOX','UNREAD']}));
+ }};
+ await assert.rejects(createGmailWriter(opts)(payload),/mail_write_disabled/);assert.equal(reads,0);
+ const writer=createGmailWriter({...opts,markReadEnabled:true});
+ for(const bad of [{confirmed:false},{messageId:'../x'},{folder:'inbox'},{isRead:'true'},{addLabelIds:['TRASH']}])await assert.rejects(writer({...payload,...bad}),/invalid_mail_action|mail_action_confirmation_required/);
+ await assert.rejects(createGmailWriter({...opts,markReadEnabled:true,authorize:async()=>({accountKey:account.key,accessToken:'fixture',expiresAt:100000,scopes:[GMAIL_SEND_SCOPE]})})(payload),/mail_write_consent_required/);
+ await assert.rejects(writer({...payload,expectedSender:'wrong@example.invalid'}),/mail_sender_changed/);
+ assert.equal(writes.length,0);
+ assert.deepEqual(await writer(payload),{action:'mark-read',accepted:true});
+ assert.deepEqual(await writer({...payload,isRead:false}),{action:'mark-read',accepted:true});
+ assert.deepEqual(writes,[{removeLabelIds:['UNREAD']},{addLabelIds:['UNREAD']}]);
+});
+test('Gmail mark-read API rejects client label operations and projects acceptance only',async()=>{
+ let calls=0;const service={begin:async()=>{},complete:async()=>{},connections:async()=>{},snapshot:async a=>{calls++;return {accountKey:'fixture',profile:a.profile,kind:a.kind,result:{action:a.mailAction.action,accepted:true,secret:'leak'}}}};
+ const handle=createConnectOneHttp({service,allowedOrigin:origin,rateLimit:async()=>true});
+ const action={action:'mark-read',confirmed:true,expectedSender:'sender@example.invalid',messageId:'original123',isRead:true};
+ const base={profile:'z',provider:'gmail',connectionId,kind:'mail-action'};
+ const bad=await handle(req('snapshot',{...base,mailAction:{...action,removeLabelIds:['INBOX']}}));assert.equal(bad.status,400);assert.equal(calls,0);
+ const good=await handle(req('snapshot',{...base,mailAction:action}));assert.equal(good.status,200);assert.deepEqual((await good.json()).result,{action:'mark-read',accepted:true});assert.equal(calls,1);
+});
