@@ -1,3 +1,4 @@
+import {validGraphMessageId,projectMessageDetail} from '../mail-detail.mjs';
 // Framework-independent authenticated API boundary. Mount only on the private
 // HTTPS runtime; enforce request and rate limits at the gateway as well.
 const ROOT='/connect-one/v1/';
@@ -11,7 +12,7 @@ const errorMap=Object.freeze({
  invalid_or_expired_state:400,invalid_callback:400,registration_changed:409,
  insufficient_granted_scopes:403,provider_permission_denied:403,provider_rate_limited:429,
  token_endpoint_unavailable:503,oauth_not_configured:503,unverified_provider_identity:403,
- invalid_calendar_window:400,invalid_timestamp:400,invalid_snapshot:400
+ invalid_calendar_window:400,invalid_timestamp:400,invalid_snapshot:400,invalid_message_id:400,unsupported_message_provider:400,message_too_large:413,message_text_unavailable:422
 });
 async function parseBody(req){
  if(!/^application\/json(?:\s*;|$)/i.test(req.headers.get('content-type')??''))throw Error('invalid_body');
@@ -57,6 +58,13 @@ export function createConnectOneHttp({service,allowedOrigin,rateLimit}){
     const rows=await service.connections({session,profile:b.profile});
     return reply(200,{connections:rows.map(r=>({connectionId:r.connectionId,provider:r.provider,profile:r.profile,status:r.status}))});
    }
+   if(b.kind==='mail-detail'){
+    fields(b,['profile','provider','connectionId','kind','messageId']);
+    if(!['outlook','m365'].includes(b.provider)||!uuid.test(b.connectionId??'')||!validGraphMessageId(b.messageId))throw Error('invalid_body');
+    const r=await service.snapshot({...input,connectionId:b.connectionId,kind:b.kind,messageId:b.messageId,signal:request.signal});
+    if(r.profile!==b.profile||r.kind!=='mail-detail'||r.detail?.id!==b.messageId)throw Error('invalid_message_response');
+    return reply(200,{accountKey:r.accountKey,profile:r.profile,kind:r.kind,detail:projectMessageDetail(r.detail)});
+   }
    fields(b,['profile','provider','connectionId','kind','window','maxPages']);
    if(!uuid.test(b.connectionId??'')||!['mail','calendar'].includes(b.kind)||b.maxPages!==undefined&&(!Number.isInteger(b.maxPages)||b.maxPages<1||b.maxPages>10))throw Error('invalid_body');
    if(b.kind==='calendar'&&(!b.window||typeof b.window.start!=='string'||typeof b.window.end!=='string'))throw Error('invalid_body');
@@ -72,7 +80,7 @@ export function createConnectOneHttp({service,allowedOrigin,rateLimit}){
     console.warn('CONNECT_ONE_OAUTH_DIAG stage=complete category='+safe+' sqlstate='+sql);
    }
    if(op==='snapshot'){
-    const known=['unsafe_graph_nextlink','unsafe_provider_url','invalid_provider_response','invalid_provider_id','invalid_timestamp','invalid_read_status','provider_request_failed','provider_permission_denied','provider_rate_limited','reauthentication_required','pagination_cycle','invalid_snapshot_page','request_aborted','unauthorized_profile','connection_not_found','invalid_vault_grant','vault_authentication_failed','invalid_snapshot','invalid_time','invalid_text','invalid_id','invalid_unread','token_endpoint_unavailable'];
+    const known=['unsafe_graph_nextlink','unsafe_provider_url','invalid_provider_response','invalid_provider_id','invalid_timestamp','invalid_read_status','provider_request_failed','provider_permission_denied','provider_rate_limited','reauthentication_required','pagination_cycle','invalid_snapshot_page','request_aborted','unauthorized_profile','connection_not_found','invalid_vault_grant','vault_authentication_failed','invalid_snapshot','invalid_time','invalid_text','invalid_id','invalid_unread','token_endpoint_unavailable','invalid_message_response','invalid_message_id','message_too_large','message_text_unavailable','unsupported_message_provider'];
     const safe=known.includes(code)?code:'unexpected_error';
     const upstream=Number.isInteger(e?.providerStatus)&&e.providerStatus>=400&&e.providerStatus<=599?e.providerStatus:'none';
     console.warn('CONNECT_ONE_SNAPSHOT_DIAG category='+safe+' provider_status='+upstream);

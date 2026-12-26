@@ -84,3 +84,12 @@ test('Unexpected server errors are redacted; CORS preflight returns no body',asy
  const f=httpFixture({fail:true}),r=await f.handle(req('begin'));assert.equal(r.status,500);assert.deepEqual(await r.json(),{error:'request_failed'});
  const p=await f.handle(req('begin',undefined,{},'OPTIONS'));assert.equal(p.status,204);assert.equal(p.headers.get('access-control-allow-origin'),origin);assert.equal(await p.text(),'');
 });
+
+test('message detail is authenticated, exact-field, account-bound and strips nested credentials',async()=>{
+ const messageId='AAMk_fixture=',detail={id:messageId,title:'Fixture',from:{name:'Sender',address:'test@example.invalid',token:'leak'},to:[],cc:[],at:'2026-12-26T09:00:00Z',unread:true,hasAttachments:false,body:'<script>text only</script>',bodyTruncated:false,recipientsTruncated:false,accessToken:'leak'};
+ let calls=0;const service={begin:async()=>{},complete:async()=>{},connections:async()=>{},snapshot:async a=>{calls++;assert.equal(a.kind,'mail-detail');assert.equal(a.profile,'z');assert.equal(a.messageId,messageId);return {accountKey:'fixture',profile:a.profile,kind:a.kind,detail,refreshToken:'leak'}}};
+ const handle=createConnectOneHttp({service,allowedOrigin:origin,rateLimit:async()=>true}),body={profile:'z',provider:'outlook',connectionId,kind:'mail-detail',messageId};
+ for(const bad of [{...body,messageId:'../x'},{...body,provider:'gmail'},{...body,url:'https://evil.invalid'},{...body,maxPages:2}])assert.equal((await handle(req('snapshot',bad))).status,400);
+ assert.equal((await handle(req('snapshot',body,{Authorization:''}))).status,401);assert.equal(calls,0);
+ const r=await handle(req('snapshot',body));assert.equal(r.status,200);assert.equal(r.headers.get('cache-control'),'no-store, private');const data=await r.json();assert.equal(data.detail.body,detail.body);assert.equal(JSON.stringify(data).includes('leak'),false);assert.equal(calls,1);
+});

@@ -11,6 +11,7 @@ import {createAccountTransport} from '../account-transport.mjs';
 import {createReadAdapter} from '../provider-read.mjs';
 import {collectSnapshot} from '../snapshot-sync.mjs';
 import {accountKey} from '../account-model.mjs';
+import {normalizeGraphMessage} from '../mail-detail.mjs';
 export function createConnectOneService({pool,registrations,keys,activeKeyId,authorizeProfile,verifyIdentity,allowedM365Tenants=[],fetcher=globalThis.fetch,now=Date.now}){
  const envelope=createTokenEnvelope({keys,activeKeyId});
  const stores=createPostgresRepository({pool,envelope});
@@ -29,7 +30,7 @@ export function createConnectOneService({pool,registrations,keys,activeKeyId,aut
    if(last?.id!==first.id||last?.sessionId!==first.sessionId)throw Error('unauthorized_profile');
    return rows;
   },
-  async snapshot({session,profile,provider,connectionId,kind,window,maxPages,signal}){
+  async snapshot({session,profile,provider,connectionId,kind,window,maxPages,signal,messageId}){
    const initial=await authorizeProfile(session,profile);
    if(typeof initial?.id!=='string'||!initial.id||typeof initial.sessionId!=='string'||!initial.sessionId)throw Error('unauthorized_profile');
    const ownerId=initial.id,sessionId=initial.sessionId;
@@ -39,6 +40,11 @@ export function createConnectOneService({pool,registrations,keys,activeKeyId,aut
    }
    const account={profile,provider,id:connectionId,key:accountKey(profile,provider,connectionId)};
    const getJson=createAccountTransport({account,authorize:async()=>{await ensureSameOwner();const grant=await broker.grant({session,profile,provider,connectionId});await ensureSameOwner();return grant},fetcher,now});
+   if(kind==='mail-detail'){
+    const detail=normalizeGraphMessage(await getJson.readInboxMessage(messageId,{signal}),messageId);
+    await ensureSameOwner();if(signal?.aborted)throw Error('request_aborted');
+    return {accountKey:account.key,profile,kind,detail};
+   }
    const adapter=createReadAdapter({provider,getJson,onMailPagingRejected:shape=>console.warn('CONNECT_ONE_MAIL_PAGING_DIAG '+shape),verifyMailNext:getJson.verifyInboxNext});
    const result=await collectSnapshot({account,adapter,kind,window,maxPages,signal});
    await ensureSameOwner();

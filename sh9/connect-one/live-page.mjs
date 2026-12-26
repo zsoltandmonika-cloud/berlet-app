@@ -8,7 +8,7 @@ const profile=()=>{try{const p=localStorage.getItem('hh-profile');return ['z','m
 const labels={gmail:'Gmail',outlook:'Outlook',m365:'Microsoft 365'};
 const node=(tag,text='',cls='')=>{const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;return n};
 const button=(text,action)=>{const b=node('button',text,'co-tool');b.type='button';b.onclick=action;return b};
-const errors={authentication_required:'A meglévő SHO-bejelentkezés szükséges.',unauthorized_profile:'Nincs profiljogosultság.',session_changed:'A munkamenet megváltozott.',reauthentication_required:'A fiók újrahitelesítése szükséges.',oauth_not_configured:'A szolgáltatói OAuth nincs konfigurálva.',provider_permission_denied:'A szolgáltató megtagadta a hozzáférést.',insufficient_granted_scopes:'Hiányzik a szükséges szolgáltatói jogosultság.',provider_rate_limited:'A szolgáltatói kéréskorlát elérve.',rate_limited:'Túl sok kérés.',access_denied:'Az engedélyezés megszakadt.'};
+const errors={authentication_required:'A meglévő SHO-bejelentkezés szükséges.',unauthorized_profile:'Nincs profiljogosultság.',session_changed:'A munkamenet megváltozott.',reauthentication_required:'A fiók újrahitelesítése szükséges.',oauth_not_configured:'A szolgáltatói OAuth nincs konfigurálva.',provider_permission_denied:'A szolgáltató megtagadta a hozzáférést.',insufficient_granted_scopes:'Hiányzik a szükséges szolgáltatói jogosultság.',provider_rate_limited:'A szolgáltatói kéréskorlát elérve.',rate_limited:'Túl sok kérés.',access_denied:'Az engedélyezés megszakadt.',message_too_large:'A levél túl nagy ehhez az olvasási pilothoz.',message_text_unavailable:'A szolgáltató nem adott biztonságosan megjeleníthető szöveges tartalmat.'};
 function decodePayload(token){try{const segment=token.split('.')[1];return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(segment.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))))}catch{return null}}
 function loadScript(src){return new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=src;s.onload=resolve;s.onerror=()=>reject(Error('setup_failed'));document.head.append(s)})}
 function message(text){main.replaceChildren(node('p',text,'co-panel'))}
@@ -62,6 +62,16 @@ async function boot(){
   }catch(e){if(profile()===p&&e?.message!=='session_changed'){message(errors[e?.message]??'A fiókcsatlakoztatás nem sikerült.');main.append(button('Vissza a fiókokhoz',refresh))}}
   finally{detach?.();detach=null;try{popup?.close()}catch{}popup=null}
  }
+ async function openMessage(c,r){
+  message('Levél betöltése…');const d=await run(signal=>api.readMessage(p,c,{messageId:r.id,signal}));if(!d)return;
+  const person=x=>x?[x.name,x.address].filter(Boolean).join(' · '):'';
+  const panel=node('article','','co-panel');panel.append(node('h2',d.title||'(Nincs tárgy)'),node('p','Feladó: '+(person(d.from)||'–')),node('p','Címzett: '+(d.to.map(person).join('; ')||'–')));
+  if(d.cc.length)panel.append(node('p','Másolat: '+d.cc.map(person).join('; ')));
+  panel.append(node('p',new Date(d.at).toLocaleString('hu-HU',{timeZone:'Europe/Budapest'})+' · '+(d.unread?'Olvasatlan':'Olvasott'),'co-caption'));
+  if(d.hasAttachments)panel.append(node('p','Melléklet van; megnyitás és letöltés még nem érhető el.','co-caption'));
+  if(d.recipientsTruncated||d.bodyTruncated)panel.append(node('p','A levél egy része a pilot méretkorlátja miatt nem jelenik meg.','co-caption'));
+  panel.append(node('pre',d.body,'co-mail-body'));main.replaceChildren(button('‹ Beérkezett',()=>snapshot(c,'mail')),panel);
+ }
  async function snapshot(c,kind){
   message('Adatok betöltése…');
   const start=new Date(),end=new Date(start.getTime()+30*86400000);
@@ -70,7 +80,7 @@ async function boot(){
   main.replaceChildren(button('‹ Fiókok',refresh),node('h2',labels[c.provider]+' · '+(kind==='mail'?'Beérkezett':'Következő 30 nap')));
   main.append(node('p',result.complete?'Olvasási pillanatkép.':'Részleges pillanatkép; nem minden elem érhető el.','co-caption'));
   if(kind==='calendar')main.append(node('p','Az egész napos és másodlagos naptáresemények még nem támogatottak.','co-caption'));
-  const list=node('div','','co-list');for(const r of result.rows){const box=node('div','','co-item'),txt=node('div','','co-text');txt.append(node('strong',r.title||'(Nincs cím)'),node('span',new Date(kind==='mail'?r.at:r.start).toLocaleString('hu-HU',{timeZone:'Europe/Budapest'}),'co-secondary'));box.append(txt);list.append(box)}
+  const list=node('div','','co-list');for(const r of result.rows){const box=node('div','','co-item'),txt=node('div','','co-text');txt.append(node('strong',r.title||'(Nincs cím)'),node('span',new Date(kind==='mail'?r.at:r.start).toLocaleString('hu-HU',{timeZone:'Europe/Budapest'}),'co-secondary'));box.append(txt);if(kind==='mail'&&['outlook','m365'].includes(c.provider))box.append(button('Megnyitás',()=>openMessage(c,r)));list.append(box)}
   if(!result.rows.length)list.append(node('p','Nincs megjeleníthető elem.','co-empty'));main.append(list);
  }
  function render(){

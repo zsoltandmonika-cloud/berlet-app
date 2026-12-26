@@ -1,10 +1,11 @@
 // Read-only live Connect One client. Instantiate only with trusted deployment configuration.
 // Never persist provider tokens, SHO session tokens, or mailbox/calendar data here.
 import {accountKey,normalizeRecord} from './account-model.mjs';
+import {validGraphMessageId,projectMessageDetail} from './mail-detail.mjs';
 const providers=new Set(['gmail','outlook','m365']), profiles=new Set(['z','m']);
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const statePattern=/^[A-Za-z0-9_-]{43}$/;
-const knownErrors=new Set(['authentication_required','unauthorized_profile','connection_not_found','reauthentication_required','oauth_not_configured','invalid_or_expired_state','insufficient_granted_scopes','provider_permission_denied','provider_rate_limited','rate_limited','token_endpoint_unavailable','unverified_provider_identity']);
+const knownErrors=new Set(['authentication_required','unauthorized_profile','connection_not_found','reauthentication_required','oauth_not_configured','invalid_or_expired_state','insufficient_granted_scopes','provider_permission_denied','provider_rate_limited','rate_limited','token_endpoint_unavailable','unverified_provider_identity','message_too_large','message_text_unavailable','unsupported_message_provider']);
 const authority={gmail:['https://accounts.google.com','/o/oauth2/v2/auth'],outlook:['https://login.microsoftonline.com','/consumers/oauth2/v2.0/authorize'],m365:['https://login.microsoftonline.com','/organizations/oauth2/v2.0/authorize']};
 function checkedHttps(value){const u=new URL(value);if(u.protocol!=='https:'||u.username||u.password||u.search||u.hash)throw Error('invalid_live_configuration');return u}
 function validateConnection(r,profile){
@@ -44,6 +45,14 @@ export function createConnectOneClient({apiOrigin,callbackUrl,getSession,fetcher
    const data=await request(profile,'complete',{provider,state,code},signal);
    if(data?.provider!==provider||data?.profile!==profile||!uuid.test(data?.connectionId??''))throw Error('invalid_live_response');
    return {connectionId:data.connectionId,provider,profile};
+  },
+  async readMessage(profile,connection,{messageId,signal}){
+   const c=validateConnection(connection,profile);if(c.status!=='active')throw Error('reauthentication_required');
+   if(!['outlook','m365'].includes(c.provider)||!validGraphMessageId(messageId))throw Error('invalid_message_id');
+   const key=accountKey(profile,c.provider,c.connectionId);
+   const data=await request(profile,'snapshot',{provider:c.provider,connectionId:c.connectionId,kind:'mail-detail',messageId},signal);
+   if(data?.accountKey!==key||data.profile!==profile||data.kind!=='mail-detail'||data.detail?.id!==messageId)throw Error('invalid_live_response');
+   try{return projectMessageDetail(data.detail)}catch{throw Error('invalid_live_response')}
   },
   async snapshot(profile,connection,{kind,window,maxPages=5,signal}){
    const c=validateConnection(connection,profile);

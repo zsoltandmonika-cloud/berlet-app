@@ -56,3 +56,12 @@ test('session reader verifies existing user and current profile',async()=>{
  const read=createExistingShoSessionReader({client,currentProfile:()=>active,decodePayload:()=>({sub:session.ownerId,session_id:session.sessionId})});
  assert.deepEqual(await read(profile),session);active='z';assert.equal(await read(profile),null);
 });
+
+test('readMessage binds requested connection, profile and message ID; returns plain text only',async()=>{
+ const conn={...connection,provider:'outlook'},key=accountKey(profile,conn.provider,connectionId),messageId='AAMk_fixture=';
+ const detail={id:messageId,title:'Fixture',from:null,to:[],cc:[],at:'2026-12-26T09:00:00Z',unread:true,hasAttachments:false,body:'<img src="https://evil.invalid">',bodyTruncated:false,recipientsTruncated:false,token:'leak'};
+ const data={accountKey:key,profile,kind:'mail-detail',detail};
+ const api=make(async(u,o)=>{assert.equal(u,apiOrigin+'/connect-one/v1/snapshot');assert.deepEqual(JSON.parse(o.body),{profile,provider:'outlook',connectionId,kind:'mail-detail',messageId});return response(data)});
+ const r=await api.readMessage(profile,conn,{messageId});assert.equal(r.body,detail.body);assert.equal('token' in r,false);
+ for(const bad of [{...data,profile:'z'},{...data,accountKey:'foreign'},{...data,detail:{...detail,id:'other'}}])await assert.rejects(make(async()=>response(bad)).readMessage(profile,conn,{messageId}),/invalid_live_response/);
+});
