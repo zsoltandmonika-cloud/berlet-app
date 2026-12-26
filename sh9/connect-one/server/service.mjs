@@ -1,3 +1,4 @@
+import {validGmailLabel,readGmailLabels,readGmailLabelCount} from '../gmail-folders.mjs';
 import {readGmailSource} from './gmail-related.mjs';
 import {GMAIL_SEND_SCOPE} from './gmail-write.mjs';
 import {readGmailIdentity,createGmailWriter} from './gmail-write.mjs';
@@ -39,7 +40,7 @@ export function createConnectOneService({pool,registrations,keys,activeKeyId,aut
    if(last?.id!==first.id||last?.sessionId!==first.sessionId)throw Error('unauthorized_profile');
    return rows;
   },
-  async snapshot({session,profile,provider,connectionId,kind,window,maxPages,signal,messageId,attachmentId,folder,mailAction}){
+  async snapshot({session,profile,provider,connectionId,kind,window,maxPages,signal,messageId,attachmentId,folder,gmailLabel,mailAction}){
    const initial=await authorizeProfile(session,profile);
    if(typeof initial?.id!=='string'||!initial.id||typeof initial.sessionId!=='string'||!initial.sessionId)throw Error('unauthorized_profile');
    const ownerId=initial.id,sessionId=initial.sessionId;
@@ -70,6 +71,13 @@ export function createConnectOneService({pool,registrations,keys,activeKeyId,aut
     return {accountKey:account.key,profile,kind,result};
    }
    const getJson=createAccountTransport({account,authorize:async()=>{await ensureSameOwner();const grant=await broker.grant({session,profile,provider,connectionId});await ensureSameOwner();return grant},fetcher,now});
+   if(gmailLabel!==undefined&&(provider!=='gmail'||!['mail','gmail-label-count'].includes(kind)||!validGmailLabel(gmailLabel)))throw Error('invalid_mail_folder');
+   if(kind==='gmail-labels'||kind==='gmail-label-count'){
+    if(provider!=='gmail'||kind==='gmail-label-count'&&!validGmailLabel(gmailLabel))throw Error('invalid_mail_folder');
+    const data=kind==='gmail-labels'?await readGmailLabels(getJson,{signal}):await readGmailLabelCount(getJson,gmailLabel,{signal});
+    await ensureSameOwner();if(signal?.aborted)throw Error('request_aborted');
+    return {accountKey:account.key,profile,kind,data,...(gmailLabel===undefined?{}:{gmailLabel})};
+   }
    if(folder!==undefined&&(!validMailFolder(folder)||!['outlook','m365'].includes(provider)||kind==='calendar'))throw Error('invalid_mail_folder');
    if(kind==='attachment-list'||kind==='attachment-file'){
     let data;
@@ -88,10 +96,10 @@ export function createConnectOneService({pool,registrations,keys,activeKeyId,aut
     await ensureSameOwner();if(signal?.aborted)throw Error('request_aborted');
     return {accountKey:account.key,profile,kind,detail,...(folder===undefined?{}:{folder})};
    }
-   const adapter=folder!==undefined&&kind==='mail'?createFolderReader({folder,transport:getJson}):createReadAdapter({provider,getJson,onMailPagingRejected:shape=>console.warn('CONNECT_ONE_MAIL_PAGING_DIAG '+shape),verifyMailNext:getJson.verifyInboxNext});
+   const adapter=folder!==undefined&&kind==='mail'?createFolderReader({folder,transport:getJson}):createReadAdapter({provider,getJson,gmailLabel,onMailPagingRejected:shape=>console.warn('CONNECT_ONE_MAIL_PAGING_DIAG '+shape),verifyMailNext:getJson.verifyInboxNext});
    const result=await collectSnapshot({account,adapter,kind,window,maxPages,signal});
    await ensureSameOwner();
-   return folder===undefined?result:{...result,folder};
+   return {...result,...(folder===undefined?{}:{folder}),...(gmailLabel===undefined?{}:{gmailLabel})};
   },
   purgeExpiredTransactions:stores.transactions.purgeExpired
  });
