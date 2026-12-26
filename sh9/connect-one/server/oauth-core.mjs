@@ -2,6 +2,7 @@
 // Requires trusted server configuration, authenticated owner/profile authorization,
 // atomic expiring transaction store, verified provider identity, and encrypted vault.
 import {randomBytes,createHash} from 'node:crypto';
+import {MAIL_WRITE_SCOPES} from './mail-write.mjs';
 const GOOGLE='https://www.googleapis.com/auth/';
 const configs=Object.freeze({
  gmail:{authorize:'https://accounts.google.com/o/oauth2/v2/auth',token:'https://oauth2.googleapis.com/token',scopes:['openid','email',GOOGLE+'gmail.readonly',GOOGLE+'calendar.readonly'],required:[GOOGLE+'gmail.readonly',GOOGLE+'calendar.readonly']},
@@ -12,7 +13,8 @@ const opaque=()=>randomBytes(32).toString('base64url');
 const digest=v=>createHash('sha256').update(v).digest('base64url');
 const validOpaque=v=>typeof v==='string'&&/^[A-Za-z0-9_-]{43}$/.test(v);
 function configFor(provider,registrations){
- const config=Object.hasOwn(configs,provider)?configs[provider]:null,reg=registrations[provider];
+ const base=Object.hasOwn(configs,provider)?configs[provider]:null,reg=registrations[provider];
+ const config=base&&reg?.mailWrite===true&&provider!=='gmail'?{...base,scopes:[...base.scopes,...MAIL_WRITE_SCOPES]}:base;
  if(!config||!reg||typeof reg.clientId!=='string'||!reg.clientId||typeof reg.redirectUri!=='string')throw Error('oauth_not_configured');
  const url=new URL(reg.redirectUri);
  if(url.protocol!=='https:'||url.username||url.password||url.hash||url.search)throw Error('invalid_redirect_uri');

@@ -1,3 +1,4 @@
+import {createMailWriter} from './mail-write.mjs';
 import {validMailFolder,createFolderReader} from '../mail-folders.mjs';
 // Composition root. Server runtime supplies a dedicated PostgreSQL pool,
 // configured secrets, verified SHO owner/profile authorization and OIDC verifier.
@@ -32,7 +33,7 @@ export function createConnectOneService({pool,registrations,keys,activeKeyId,aut
    if(last?.id!==first.id||last?.sessionId!==first.sessionId)throw Error('unauthorized_profile');
    return rows;
   },
-  async snapshot({session,profile,provider,connectionId,kind,window,maxPages,signal,messageId,attachmentId,folder}){
+  async snapshot({session,profile,provider,connectionId,kind,window,maxPages,signal,messageId,attachmentId,folder,mailAction}){
    const initial=await authorizeProfile(session,profile);
    if(typeof initial?.id!=='string'||!initial.id||typeof initial.sessionId!=='string'||!initial.sessionId)throw Error('unauthorized_profile');
    const ownerId=initial.id,sessionId=initial.sessionId;
@@ -41,6 +42,13 @@ export function createConnectOneService({pool,registrations,keys,activeKeyId,aut
     if(current?.id!==ownerId||current?.sessionId!==sessionId)throw Error('unauthorized_profile');
    }
    const account={profile,provider,id:connectionId,key:accountKey(profile,provider,connectionId)};
+   if(kind==='mail-action'){
+    const writer=createMailWriter({account,enabled:registrations[provider]?.mailWrite===true,fetcher,now,authorize:async({requiredScope})=>{await ensureSameOwner();const grant=await broker.grant({session,profile,provider,connectionId,requiredScope});await ensureSameOwner();return grant}});
+    const result=await writer(mailAction,{signal});
+    // A confirmed provider acceptance must not be automatically retried even if the session changed.
+    try{await ensureSameOwner()}catch{throw Error('mail_action_outcome_unknown')}
+    return {accountKey:account.key,profile,kind,result};
+   }
    const getJson=createAccountTransport({account,authorize:async()=>{await ensureSameOwner();const grant=await broker.grant({session,profile,provider,connectionId});await ensureSameOwner();return grant},fetcher,now});
    if(folder!==undefined&&(!validMailFolder(folder)||!['outlook','m365'].includes(provider)||kind==='calendar'))throw Error('invalid_mail_folder');
    if(kind==='attachment-list'||kind==='attachment-file'){

@@ -6,7 +6,7 @@ function validId(v){return typeof v==='string'&&v.length>0&&v.length<=512}
 export function createConnectionBroker({authorizeProfile,repository,envelope,tokenClient,now=Date.now}){
  if(typeof authorizeProfile!=='function'||typeof repository?.withConnectionLock!=='function'||typeof envelope?.open!=='function'||typeof envelope?.seal!=='function'||typeof tokenClient?.refresh!=='function')throw Error('invalid_broker_dependencies');
  return Object.freeze({
-  async grant({session,profile,provider,connectionId}){
+  async grant({session,profile,provider,connectionId,requiredScope}){
    if(!['z','m'].includes(profile)||!['gmail','outlook','m365'].includes(provider)||!validId(connectionId))throw Error('invalid_connection');
    const owner=await authorizeProfile(session,profile);
    if(!validId(owner?.id))throw Error('unauthorized_profile');
@@ -36,7 +36,8 @@ export function createConnectionBroker({authorizeProfile,repository,envelope,tok
     // Preserve a successfully rotated token even if final authorization fails.
     let finalOwner;try{finalOwner=await authorizeProfile(session,profile)}catch{return {denied:'unauthorized_profile'}}
     if(finalOwner?.id!==owner.id)return {denied:'unauthorized_profile'};
-    return {accountKey:accountKey(profile,provider,connectionId),accessToken:grant.accessToken,expiresAt:grant.expiresAt};
+    if(requiredScope!==undefined&&(!['mail.send','mail.readwrite'].includes(requiredScope)||!grant.scopes.includes(requiredScope)))return {denied:'mail_write_consent_required'};
+    return {accountKey:accountKey(profile,provider,connectionId),accessToken:grant.accessToken,expiresAt:grant.expiresAt,...(requiredScope===undefined?{}:{scopes:[requiredScope]})};
    });
    // Denial is raised only after the durable transaction commits.
    if(result.denied)throw Error(result.denied);
