@@ -46,3 +46,55 @@ test('equal quiet endpoints mean all day silence; invalid times use defaults',()
  assert.equal(decision('2026-12-26T12:00:00Z',{preference:{...prefs,start:'12:00',end:'12:00'}}).deliver,false);
  assert.equal(notificationPreference({start:'29:00'}).start,'22:00');
 });
+
+
+import {runMailNotificationTick,createMailPushPayload} from './server/mail-notification-worker.mjs';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+const binding={ownerId:'11111111-1111-4111-8111-111111111111',sessionId:'22222222-2222-4222-8222-222222222222',connectionId:'33333333-3333-4333-8333-333333333333',deviceId:'44444444-4444-4444-8444-444444444444',profile:'m',provider:'gmail'};
+const morning=Date.parse('2026-12-27T09:00:00Z');
+const preference=notificationPreference({enabled:true});
+function notificationFixture({cursor=null,instant=morning,preferences=preference,permission=true,complete=true,failSend=false,revokedAt=Infinity}={}){
+ let state=cursor,authCalls=0,reads=0,commits=0;const receipts=new Set(),sent=[];
+ const config={binding,clock:()=>instant,
+  authorizeBinding:async b=>({authorized:++authCalls<revokedAt&&b.ownerId===binding.ownerId,permission,preference:preferences}),
+  readChanges:async()=>{reads++;return {cursor:'cursor-'+reads,complete,events:[{id:'secret-message-id',receivedAt:instant,unread:true,subject:'private',sender:'private@example.invalid'}]}},
+  commitBatch:async ({expectedCursor,nextCursor,eventKeys})=>{
+   commits++;if(state!==expectedCursor)return {committed:false};state=nextCursor;let claimed=0;
+   for(const k of eventKeys){if(!receipts.has(k)){receipts.add(k);claimed++}}
+   return {committed:true,claimed};
+  },
+  send:async ({payload})=>{sent.push(payload);if(failSend)throw Error('uncertain');return {accepted:true}}
+ };
+ return {tick:()=>runMailNotificationTick({...config,cursor:state}),stats:()=>({reads,commits,sent,receipts,state}),config};
+}
+test('notification baseline is silent; new arrivals emit only generic payload, replay is suppressed',async()=>{
+ const x=notificationFixture();
+ assert.equal((await x.tick()).status,'baseline');assert.equal(x.stats().sent.length,0);
+ assert.equal((await x.tick()).status,'provider-accepted');assert.equal((await x.tick()).status,'unchanged');
+ const {sent,receipts}=x.stats();assert.equal(sent.length,1);assert.equal(receipts.size,1);
+ assert.deepEqual(Object.keys(sent[0]).sort(),['eventId','expiresAt','kind','silent','vibration']);
+ assert.ok(!JSON.stringify(sent).includes('secret-message-id'));
+});
+test('notification tick fails closed for permission, partial changes, quiet hours and revocation',async()=>{
+ const denied=notificationFixture({permission:false});assert.equal((await denied.tick()).status,'blocked');assert.equal(denied.stats().reads,0);
+ const partial=notificationFixture({cursor:'previous',complete:false});assert.equal((await partial.tick()).status,'partial');assert.equal(partial.stats().commits,0);
+ const quiet=notificationFixture({cursor:'previous',instant:Date.parse('2026-12-27T00:00:00Z'),preferences:notificationPreference({enabled:true,quiet:true})});
+ assert.equal((await quiet.tick()).status,'suppressed');assert.equal(quiet.stats().sent.length,0);assert.equal(quiet.stats().receipts.size,1);
+ const revoked=notificationFixture({cursor:'previous',revokedAt:3});assert.equal((await revoked.tick()).status,'suppressed');assert.equal(revoked.stats().sent.length,0);
+});
+test('ambiguous push consumes durable receipt; no automatic retry',async()=>{
+ const x=notificationFixture({cursor:'previous',failSend:true});
+ assert.equal((await x.tick()).status,'delivery-unknown');assert.equal((await x.tick()).status,'unchanged');assert.equal(x.stats().sent.length,1);
+});
+test('mail push service worker validates generic payload and fixed navigation; rejects extra data',async()=>{
+ const listeners={},shown=[],opened=[];const now=Date.now();
+ const self={registration:{scope:'https://example.invalid/berlet-app/sh9/',showNotification:async(...a)=>shown.push(a)},addEventListener:(name,fn)=>listeners[name]=fn,clients:{matchAll:async()=>[],openWindow:async url=>opened.push(url)}};
+ runInNewContext(readFileSync(new URL('../sw.js',import.meta.url),'utf8'),{self,URL,Date});
+ const push=async data=>{let pending;listeners.push({data:{json:()=>data},waitUntil:p=>pending=p});await pending};
+ const payload=createMailPushPayload({now,preference,eventId:'55555555-5555-4555-8555-555555555555'});
+ await push({...payload,subject:'private'});await push({...payload,expiresAt:now-1});assert.equal(shown.length,0);
+ await push(payload);assert.equal(shown.length,1);assert.equal(shown[0][0],'SHO · Connect One');assert.equal(shown[0][1].body,'Új levél érkezett.');
+ let pending;listeners.notificationclick({notification:{data:shown[0][1].data,close(){}},waitUntil:p=>pending=p});await pending;
+ assert.equal(opened[0],'https://example.invalid/berlet-app/sh9/connect-one/live.html');
+});
