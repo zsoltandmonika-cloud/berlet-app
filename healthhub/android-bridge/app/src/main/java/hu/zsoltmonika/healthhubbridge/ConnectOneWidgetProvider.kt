@@ -201,7 +201,7 @@ class ConnectOneWidgetProvider : AppWidgetProvider() {
                 v.setTextColor(view,if(active) Color.BLACK else accent)
                 v.setInt(view,"setBackgroundColor",if(active) accent else Color.TRANSPARENT)
             }
-            v.setTextViewTextSize(R.id.co_widget_heading, TypedValue.COMPLEX_UNIT_SP, 15f * cfg.font / 100)
+            v.setTextViewTextSize(R.id.co_widget_heading, TypedValue.COMPLEX_UNIT_SP, 14f * cfg.font / 100)
             v.setTextViewText(R.id.co_widget_heading, "SHO Connect One"+if(cfg.type in 1..2) " · "+c.tr("Naptár","Calendar") else "")
             v.setViewVisibility(R.id.co_widget_count,if(cfg.type in listOf(0,3))View.VISIBLE else View.GONE)
             val options=owner?.let{PremiumWidgetOptions.read(c,id,it)}?:PremiumWidgetOptions()
@@ -289,10 +289,6 @@ class ConnectOneWidgetSettingsActivity : Activity() {
             setResult(RESULT_OK,Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id))
             return true
         }
-        panel.addView(Button(this).apply {
-            text=tr("Mentés és frissítés","Save and refresh")
-            setOnClickListener { if(saveForm())finish() }
-        })
         autoPair.setOnClickListener {
             val cfg=readForm()?:return@setOnClickListener
             val offer=ConnectOneNativeRefresh.preparePairing(this)?:run {
@@ -344,7 +340,7 @@ class ConnectOneWidgetSettingsActivity : Activity() {
             }
         })
         panel.addView(Button(this).apply {
-            text = tr("Mentés", "Save")
+            text = tr("Mentés és frissítés", "Save and refresh")
             setOnClickListener {
                 if(saveForm())finish()
             }

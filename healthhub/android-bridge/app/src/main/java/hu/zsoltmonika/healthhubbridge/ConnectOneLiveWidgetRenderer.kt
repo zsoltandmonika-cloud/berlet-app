@@ -57,6 +57,8 @@ internal object ConnectOneLiveWidgetRenderer {
             v.setViewVisibility(R.id.co_widget_accounts,View.VISIBLE)
         }
         if(type=="month") {
+            val minHeight=android.appwidget.AppWidgetManager.getInstance(c).getAppWidgetOptions(widgetId).getInt(android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT,420)
+            v.setViewLayoutHeight(R.id.co_widget_grid,(minHeight-170).coerceIn(108,210).toFloat(),TypedValue.COMPLEX_UNIT_DIP)
             val collection=RemoteViews.RemoteCollectionItems.Builder().setViewTypeCount(1)
             val headers=if(hu()) listOf("H","K","Sze","Cs","P","Szo","V") else listOf("M","T","W","T","F","S","S")
             val week=if(cfg.monday) headers else listOf(headers.last())+headers.dropLast(1)
@@ -128,7 +130,7 @@ internal object ConnectOneLiveWidgetRenderer {
                 }
                 item.setTextColor(R.id.co_row_title,if(r.unread==false) 0xFFD4D9E1.toInt() else Color.WHITE)
                 item.setTextViewTextSize(R.id.co_row_sender,TypedValue.COMPLEX_UNIT_SP,13f*cfg.font/100)
-                item.setTextViewTextSize(R.id.co_row_title,TypedValue.COMPLEX_UNIT_SP,13f*cfg.font/100)
+                item.setTextViewTextSize(R.id.co_row_title,TypedValue.COMPLEX_UNIT_SP,12f*cfg.font/100)
                 item.setTextViewTextSize(R.id.co_row_caption,TypedValue.COMPLEX_UNIT_SP,10f*cfg.font/100)
                 collection.addItem(i.toLong(),item)
             }
