@@ -1,24 +1,24 @@
 {
   "schema": "healthhub.daily-health-public/1",
   "date": "2026-12-27",
-  "generatedAt": "2026-12-27T02:45:25+01:00",
+  "generatedAt": "2026-12-27T12:56:59+01:00",
   "location": "Budapest",
   "weather": {
     "available": true,
-    "observedAt": "2026-12-27T02:45",
-    "temperature": 0.5,
-    "apparentTemperature": -2.8,
-    "daytimeMaxFeelsLike": 1.1,
+    "observedAt": "2026-12-27T12:45",
+    "temperature": 2.8,
+    "apparentTemperature": 0.0,
+    "daytimeMaxFeelsLike": 0.8,
     "uvMax": 1.5,
-    "pressureHpa": 1024.7,
-    "pressureChange6h": -4.1,
-    "windGust": 7.6
+    "pressureHpa": 1019.4,
+    "pressureChange6h": -2.2,
+    "windGust": 13.3
   },
   "air": {
     "available": true,
-    "observedAt": "2026-12-27T02:00",
-    "aqi": 70.0,
-    "pm25": 69.6,
+    "observedAt": "2026-12-27T12:00",
+    "aqi": 50.0,
+    "pm25": 32.0,
     "pollen": {
       "available": true,
       "name": "Éger",
@@ -73,12 +73,6 @@
     ]
   },
   "alerts": [
-    {
-      "key": "air",
-      "level": "watch",
-      "title": "Kedvezőtlen levegőminőség",
-      "explanation": "Az érzékenyek mérsékeljék az intenzív kültéri terhelést."
-    },
     {
       "key": "infection",
       "level": "watch",
