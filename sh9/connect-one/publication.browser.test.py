@@ -83,7 +83,10 @@ try:
                 calls.append(b)
                 assert b["profile"]=="m"
                 if url.endswith("/connections"):
-                    if b.get("smartFolderAction")=="list":
+                    if b.get("widgetPairAction")=="pair":
+                        assert b["keyHash"]=="a"*64 and b["showTitles"] is False
+                        data={"profile":"m","paired":True}
+                    elif b.get("smartFolderAction")=="list":
                         data={"profile":"m","smartFolders":[]}
                     else:
                         data={"connections":[{"connectionId":cid,"profile":"m","provider":"gmail","status":"active","preferences":{"name":"Fixture account","color":"#aabbcc","signature":""}}]}
@@ -113,6 +116,20 @@ try:
         expect(page.get_by_text("Fixture calendar",exact=True)).to_be_visible()
         page.locator('[data-office-view="smart"]').click()
         expect(page.get_by_text("Összes olvasatlan",exact=True)).to_be_visible()
+        # Auto pairing is a separate, authenticated opt-in; no native secret enters the web app.
+        page.goto(base+"/sh9/connect-one/live.html?widgetPair=1")
+        expect(page.get_by_text("Fixture account",exact=False)).to_be_visible()
+        page.evaluate("""() => {window.__shoNativeWidgetPairOffer={ticket:"z".repeat(43),profile:"z",keyHash:"a".repeat(64)};window.dispatchEvent(new Event("sho-native-widget-pair-ready"))}""")
+        expect(page.get_by_text("A telefonhoz rendelt profil",exact=False)).to_be_visible()
+        assert not any(c.get("widgetPairAction") for c in calls)
+        page.evaluate("""() => {window.__shoNativeWidgetPairOffer={ticket:"m".repeat(43),profile:"m",keyHash:"a".repeat(64)};window.dispatchEvent(new Event("sho-native-widget-pair-ready"))}""")
+        expect(page.get_by_role("button",name="Csatlakoztatás",exact=True)).to_be_visible()
+        assert not any(c.get("widgetPairAction") for c in calls)
+        page.get_by_role("button",name="Csatlakoztatás",exact=True).click()
+        expect(page.get_by_text("A szerver jóváhagyta",exact=False)).to_be_visible()
+        assert sum(c.get("widgetPairAction")=="pair" for c in calls)==1
+        page.evaluate("""() => window.dispatchEvent(new CustomEvent("sho-native-widget-pair-result",{detail:{ticket:"m".repeat(43),accepted:true}}))""")
+        expect(page.get_by_text("Párosítás mentve.",exact=False)).to_be_visible()
         page.evaluate("window.dispatchEvent(new StorageEvent('storage',{key:'hh-profile'}))")
         expect(page.locator("#liveTabs")).to_be_hidden()
         expect(page.locator("#liveNotice")).to_contain_text("MUNKAMENET MEGVÁLTOZOTT")

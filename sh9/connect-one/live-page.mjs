@@ -47,6 +47,8 @@ async function boot(){
  const session=await getSession(p);if(!session){message(tr(errors.authentication_required,'Existing SHO sign-in is required.'));return}
  notice.textContent=tr('CONNECT ONE · SZEMÉLYES IRODA','CONNECT ONE · PERSONAL OFFICE');liveTabs.hidden=false;
  let epoch=0,controller=null,popup=null,detach=null,rows=[],smartRules=[];
+ const nativePairMode=new URLSearchParams(location.search).get('widgetPair')==='1';
+ let nativePairTicket=null,nativePairResult=null;
  const clear=()=>{epoch++;controller?.abort();controller=null;detach?.();detach=null;try{popup?.close()}catch{}popup=null;rows=[];smartRules=[];main.replaceChildren()};
  const stop=()=>{clear();liveTabs.hidden=true;notice.textContent=tr('MUNKAMENET MEGVÁLTOZOTT','SESSION CHANGED');message(tr(errors.session_changed,'Session changed. Return to SHO and reopen Connect One.'))};
  window.addEventListener('pagehide',clear);
@@ -276,6 +278,44 @@ async function boot(){
   if(!result.rows.length)list.append(node('p','Nincs betöltött találat.','co-empty'));main.append(list);
   if(!result.complete&&maxPages<10&&result.selection.sources.length>0)main.append(button('További levelek betöltése',()=>openSmartFolder(rule,Math.min(10,maxPages+2))));
  }
+ function nativePairPanel(){
+  if(!nativePairMode||liveTabs.hidden||profile()!==p)return;
+  const offer=window.__shoNativeWidgetPairOffer;
+  if(!offer||typeof offer.ticket!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(offer.ticket)||typeof offer.keyHash!=='string'||!/^[a-f0-9]{64}$/.test(offer.keyHash)||!['m','z'].includes(offer.profile))return;
+  if(nativePairTicket===offer.ticket)return;
+  nativePairTicket=offer.ticket;
+  const panel=node('section','','co-panel co-compose'),status=node('p','','co-caption');
+  status.setAttribute('role','status');
+  panel.append(node('h2',tr('Widget csatlakoztatása','Connect widget')));
+  if(offer.profile!==p){
+   panel.append(node('p',tr('A telefonhoz rendelt profil és az aktív SHO-profil eltér. A párosításhoz válts a készülék profiljára, majd nyisd meg újra a widget beállításait.','The device owner differs from the active SHO profile. Switch to the device profile and reopen widget settings.'),'co-caption'),button(tr('Vissza','Back'),render));main.replaceChildren(panel);return;
+  }
+  panel.append(node('p',tr('A Mail és Calendar widget egy közös, csak olvasási jogosultságú kapcsolatot kap. A párosítás 30 napig, vagy a SHO-munkamenet megszűnéséig él. Új jóváhagyás felváltja a profil korábbi widgetkapcsolatát.','Mail and Calendar share one read-only connection for up to 30 days or until the SHO session ends. Approval replaces the previous widget connection.'),'co-caption'));
+  const titles=node('input');titles.type='checkbox';
+  const label=node('label',tr('Levéltárgyak és eseménynevek megjelenítése (opcionális)','Show mail subjects and event names (optional)'),'co-compose-label');label.prepend(titles);
+  const fallback=node('a',tr('Befejezés ezen a telefonon','Finish on this phone'),'co-tool');fallback.hidden=true;
+  const approve=button(tr('Csatlakoztatás','Connect'),async()=>{
+   if(approve.disabled||profile()!==p||window.__shoNativeWidgetPairOffer?.ticket!==offer.ticket)return;
+   approve.disabled=true;titles.disabled=true;status.textContent=tr('Párosítás…','Pairing…');
+   const result=await run(signal=>api.widgetPair(p,{action:'pair',keyHash:offer.keyHash,showTitles:titles.checked,signal}));
+   if(result!==true||!panel.isConnected||profile()!==p)return;
+   status.textContent=tr('A szerver jóváhagyta. A telefon befejezi a párosítást.','Server approved. Finishing on the phone.');
+   fallback.href='healthhubconnect://co-widget-pair-done?request='+encodeURIComponent(offer.ticket);
+   fallback.hidden=false;
+   // Native completion carries only the request ticket, never credentials.
+   // Explicit link remains usable if WebView blocks automatic navigation.
+   location.href=fallback.href;
+  });
+  const resultHandler=e=>{
+   if(e.detail?.ticket!==offer.ticket||profile()!==p||!panel.isConnected)return;
+   if(e.detail.accepted===true){fallback.hidden=true;status.textContent=tr('Párosítás mentve. A widget frissítése elindult.','Pairing saved. Widget refresh started.');}
+   else status.textContent=tr('A készülék nem tudta menteni a párosítást. Próbáld újra a widget beállításaiból.','The device could not save the pairing. Retry from widget settings.');
+  };
+  if(nativePairResult)window.removeEventListener('sho-native-widget-pair-result',nativePairResult);
+  nativePairResult=resultHandler;window.addEventListener('sho-native-widget-pair-result',resultHandler);
+  panel.append(label,approve,status,fallback,button(tr('Vissza','Back'),render));
+  main.replaceChildren(panel);
+ }
  function widgetPairPanel(){
   const form=node('form','','co-panel co-compose'),code=node('input'),titles=node('input');
   form.append(node('h2','Android widget csatlakoztatása'),node('p','Az Android widget beállításaiban generált párosítási kódot másold ide. Ez csak olvasási jogosultságot ad, 30 napig, vagy a SHO munkamenet megszűnéséig. Új párosítás felülírja a profil előző widgetkapcsolatát.','co-caption'));
@@ -309,5 +349,9 @@ async function boot(){
  const destinations={mail:showMail,calendar:showCalendar,smart:showSmartFolders,accounts:refresh};
  for(const b of liveTabs.querySelectorAll('button'))b.onclick=()=>{controller?.abort();epoch++;destinations[b.dataset.officeView]?.()};
  await refresh();
+ if(nativePairMode){
+  window.addEventListener('sho-native-widget-pair-ready',nativePairPanel);
+  nativePairPanel();
+ }
 }
 boot().catch(()=>message('A Connect One éles konfigurációja vagy a SHO-munkamenet nem elérhető.'));
