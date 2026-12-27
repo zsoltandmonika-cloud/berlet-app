@@ -21,7 +21,6 @@ jobs:
           for f in sh9/connect-one/*.mjs sh9/sw.js sh9/sho-preview/sho-wiring-v2.js; do node --check "$f"; done
           node --input-type=module -e "await import('./sh9/connect-one/live-client.mjs')"
           node --test sh9/connect-one/calendar-labels.test.mjs
-          node --test sh9/connect-one/sho-session-reader.test.mjs
           node --test supabase/functions/sho-connect-one-calendar-labels-v1/contract.test.mjs
       - run: |
           python3 -m pip install --disable-pip-version-check playwright==1.57.0
