@@ -34,7 +34,7 @@ export function createExistingShoSessionReader({client,currentProfile,decodePayl
    if(!session?.access_token)session=await refresh();
    let projected=projectSession(session,profile,currentProfile,decodePayload);
    // A stale or partially restored local session gets one bounded refresh attempt.
-   if(!projected){
+   if(!projected&&refreshAttempts===0){
     const renewed=await refresh();
     if(renewed?.access_token){session=renewed;projected=projectSession(session,profile,currentProfile,decodePayload)}
    }
