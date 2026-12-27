@@ -5,7 +5,8 @@
   "version": "0.15.42",
   "versionCode": 69,
   "rolloutProfiles": [
-    "zsolt"
+    "zsolt",
+    "monika"
   ],
   "downloadUrl": "https://github.com/zsoltandmonika-cloud/berlet-app/releases/download/healthhub-connect-ota-v0.15.42/HealthHub-Connect-v0.15.42-ota.apk",
   "sha256": "618a4724770b3dd0f6c3a5025d104aa8d7705aaf897342d7a8dbe9a7a7dbe343"
