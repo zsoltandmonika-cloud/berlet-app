@@ -448,8 +448,8 @@ async function boot(){
    return;
   }
   selectTab('calendar');message(tr('Esemény betöltése…','Loading event…'));
-  const day=Date.parse(item.at),window={start:new Date(day-86400000).toISOString(),end:new Date(day+86400000).toISOString()};
-  const result=await run(signal=>api.snapshot(p,c,{kind:'calendar',window,maxPages:10,signal}));
+  const day=Date.parse(item.at),eventWindow={start:new Date(day-86400000).toISOString(),end:new Date(day+86400000).toISOString()};
+  const result=await run(signal=>api.snapshot(p,c,{kind:'calendar',window:eventWindow,maxPages:10,signal}));
   if(!result)return;
   const event=result.rows.find(r=>r.id===item.itemId);
   main.replaceChildren(button(tr('‹ Naptár','‹ Calendar'),showCalendar));
