@@ -19,7 +19,7 @@ function validateConnection(r,profile){
  if(!r||r.profile!==profile||!providers.has(r.provider)||!uuid.test(r.connectionId??'')||!['active','reauthentication_required'].includes(r.status))throw Error('invalid_live_response');
  return Object.freeze({connectionId:r.connectionId,provider:r.provider,profile,status:r.status,...(r.preferences===undefined?{}:{preferences:projectAccountPreferences(r.preferences)})});
 }
-export function createConnectOneClient({apiOrigin,callbackUrl,getSession,fetcher=globalThis.fetch,mailWriteEnabled=false}){
+export function createConnectOneClient({apiOrigin,callbackUrl,getSession,fetcher=globalThis.fetch,mailWriteEnabled=false,removeConnection:removeConnectionRpc=null}){
  const endpoint=checkedHttps(apiOrigin), callback=checkedHttps(callbackUrl);
  if(endpoint.href!==endpoint.origin+'/'||callback.origin!==endpoint.origin||typeof getSession!=='function'||typeof fetcher!=='function')throw Error('invalid_live_configuration');
  async function request(profile,op,payload,signal){
@@ -63,6 +63,16 @@ export function createConnectOneClient({apiOrigin,callbackUrl,getSession,fetcher
    const data=await request(profile,'snapshot',{provider:c.provider,connectionId:c.connectionId,kind:'account-preferences',preferences:projectAccountPreferences(preferences)},signal);
    if(data?.accountKey!==accountKey(profile,c.provider,c.connectionId)||data.profile!==profile||data.kind!=='account-preferences'||data.data===undefined)throw Error('invalid_live_response');
    return projectAccountPreferences(data.data);
+  },
+  async removeConnection(profile,connection,{signal}={}){
+   const c=validateConnection(connection,profile);
+   if(typeof removeConnectionRpc!=='function')throw Error('connection_remove_failed');
+   if(signal?.aborted)throw Error('request_aborted');
+   const data=await removeConnectionRpc({profile,provider:c.provider,connectionId:c.connectionId,signal});
+   if(signal?.aborted)throw Error('request_aborted');
+   if(data?.ok!==true||data.profile!==profile||data.provider!==c.provider||typeof data.preserved_other_profile!=='boolean')
+    throw Error(data?.error==='connection_not_found'?'connection_not_found':'connection_remove_failed');
+   return {preservedOtherProfile:data.preserved_other_profile};
   },
   async gmailLabels(profile,connection,{signal}={}){
    const c=validateConnection(connection,profile);if(c.provider!=='gmail'||c.status!=='active')throw Error('invalid_mail_folder');
