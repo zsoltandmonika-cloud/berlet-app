@@ -44,8 +44,8 @@ export function createPostgresRepository({pool,envelope}){
    expectOne(r);return projectSmartFolders(r.rows[0].rules);
   },
   async listConnections({ownerId,profile}){
-   const r=await pool.query('SELECT connection_id AS "connectionId",provider,profile,status,display_name AS name,display_color AS color,mail_signature AS signature FROM '+C+' WHERE owner_id=$1 AND profile=$2 ORDER BY connection_id',[ownerId,profile]);
-   return r.rows.map(({connectionId,provider,profile,status,name,color,signature})=>({connectionId,provider,profile,status,preferences:projectAccountPreferences({name,color,signature})}));
+   const r=await pool.query('SELECT connection_id AS "connectionId",provider,profile,status,display_name AS name,display_color AS color,mail_signature AS signature,mail_notification AS notifications FROM '+C+' WHERE owner_id=$1 AND profile=$2 ORDER BY connection_id',[ownerId,profile]);
+   return r.rows.map(({connectionId,provider,profile,status,name,color,signature,notifications})=>({connectionId,provider,profile,status,preferences:projectAccountPreferences({name,color,signature,...(notifications===null?{}:{notifications})})}));
   },
   async withConnectionLock(filter,fn){
    const args=filterArgs(filter),client=await pool.connect();
@@ -63,7 +63,7 @@ export function createPostgresRepository({pool,envelope}){
      async read(){if(!active)throw Error('lock_closed');return row},
      async savePreferences(input){
       check();const p=projectAccountPreferences(input);
-      const result=await client.query('UPDATE '+C+' SET display_name=$5,display_color=$6,mail_signature=$7 WHERE '+filterSql,[...args,p.name,p.color,p.signature]);expectOne(result);
+      const result=await client.query('UPDATE '+C+' SET display_name=$5,display_color=$6,mail_signature=$7,mail_notification=COALESCE($8::jsonb,mail_notification) WHERE '+filterSql,[...args,p.name,p.color,p.signature,p.notifications===undefined?null:JSON.stringify(p.notifications)]);expectOne(result);
       return p;
      },
      async saveEnvelope(sealed){check();const result=await client.query('UPDATE '+C+' SET envelope=$5::jsonb,updated_at=clock_timestamp() WHERE '+filterSql,[...args,JSON.stringify(sealed)]);expectOne(result);row={...row,envelope:sealed}},

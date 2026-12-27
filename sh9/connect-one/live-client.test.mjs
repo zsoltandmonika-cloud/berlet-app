@@ -162,3 +162,13 @@ test('Smart folder client validates echoed profile and sends only projected rule
  assert.deepEqual(await api.smartFolders(profile),[rule]);assert.deepEqual(await api.smartFolders(profile,{rules:[rule]}),[rule]);
  await assert.rejects(make(async()=>response({profile:'z',smartFolders:[]})).smartFolders(profile==='z'?'m':profile),/invalid_live_response/);
 });
+
+
+import {projectMailNotifications,DEFAULT_MAIL_NOTIFICATIONS} from './mail-notification-preferences.mjs';
+test('Mail notification preferences are explicit, generic, strict and disabled by default',()=>{
+ assert.equal(DEFAULT_MAIL_NOTIFICATIONS.enabled,false);
+ const notifications={...DEFAULT_MAIL_NOTIFICATIONS,enabled:true,sound:'silent',quiet:true,start:'21:30',end:'07:15'};
+ const prefs={name:'Munka',color:'#aabbcc',signature:'Teszt',notifications};
+ assert.deepEqual(projectAccountPreferences(prefs),prefs);
+ for(const patch of [{enabled:'true'},{showContent:true},{sound:'custom'},{start:'25:00'},{endpoint:'https://example.invalid'}])assert.throws(()=>projectMailNotifications({...notifications,...patch}),/invalid_mail_notifications/);
+});

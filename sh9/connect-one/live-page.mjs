@@ -1,3 +1,4 @@
+import {DEFAULT_MAIL_NOTIFICATIONS,projectMailNotifications} from './mail-notification-preferences.mjs';
 import {SMART_BUILTINS,SMART_ACCOUNT_LIMIT,connectionKey,projectSmartFolders,smartSources,mergeSmartSnapshots} from './smart-folders.mjs';
 import {projectAccountPreferences} from './account-preferences.mjs';
 import {GMAIL_LABELS} from './gmail-folders.mjs';
@@ -80,10 +81,20 @@ async function boot(){
   useColor.onchange=()=>{color.disabled=!useColor.checked};
   signature.maxLength=2000;signature.rows=6;signature.value=current.signature;
   for(const [caption,input] of [['Fiók neve',name],['Egyéni fiókszín',useColor],['Szín',color],['Aláírás (sima szöveg)',signature]]){const label=node('label',caption,'co-compose-label');label.append(input);form.append(label)}
+  const np=current.notifications??DEFAULT_MAIL_NOTIFICATIONS;
+  const notificationPanel=node('fieldset','','co-panel');notificationPanel.append(node('legend','Mail Notification'));
+  notificationPanel.append(node('p','Fiókonkénti beállítás. A háttérküldés csak a külön ellenőrzött SHO push-kapcsolat aktiválása után működik. A zárolt képernyőn nem jelenik meg a levél tárgya vagy feladója.','co-caption'));
+  const enabled=node('input'),silent=node('input'),vibration=node('input'),quiet=node('input'),start=node('input'),end=node('input');
+  for(const input of [enabled,silent,vibration,quiet])input.type='checkbox';
+  enabled.checked=np.enabled;silent.checked=np.sound==='silent';vibration.checked=np.vibration;quiet.checked=np.quiet;
+  start.type=end.type='time';start.value=np.start;end.value=np.end;
+  const updateTimes=()=>{start.disabled=end.disabled=!quiet.checked};quiet.onchange=updateTimes;updateTimes();
+  for(const [caption,input] of [['Új levél értesítés kérése',enabled],['Néma értesítés',silent],['Rezgés',vibration],['Csendes időszak',quiet],['Kezdete (budapesti idő)',start],['Vége (budapesti idő)',end]]){const label=node('label',caption,'co-compose-label');label.append(input);notificationPanel.append(label)}
+  const pushLink=node('a','SHO értesítési központ','co-tool');pushLink.href='/berlet-app/sh9/notification-center/';notificationPanel.append(pushLink);form.append(notificationPanel);
   const status=node('p','','co-caption');status.setAttribute('role','status');
   const save=node('button','Mentés','co-tool');save.type='submit';const cancel=button('Mégse',render);
   let busy=false;form.onsubmit=async e=>{e.preventDefault();if(busy)return;
-   let preferences;try{preferences=projectAccountPreferences({name:name.value,color:useColor.checked?color.value:'',signature:signature.value})}catch{status.textContent='Ellenőrizd a nevet, színt és az aláírást.';return}
+   let preferences;try{preferences=projectAccountPreferences({name:name.value,color:useColor.checked?color.value:'',signature:signature.value,notifications:projectMailNotifications({enabled:enabled.checked,sound:silent.checked?'silent':'system',vibration:vibration.checked,quiet:quiet.checked,start:start.value,end:end.value,showContent:false})})}catch{status.textContent='Ellenőrizd a nevet, színt és az aláírást.';return}
    busy=true;save.disabled=true;cancel.disabled=true;
    const result=await run(signal=>api.saveAccountPreferences(p,c,{preferences,signal}));
    if(result){rows=rows.map(x=>x.connectionId===c.connectionId&&x.provider===c.provider?{...x,preferences:result}:x);render()}

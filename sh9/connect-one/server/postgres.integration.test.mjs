@@ -117,6 +117,14 @@ test('real PostgreSQL transaction isolation and durable credential lifecycle',as
    assert.deepEqual(await service.smartFolders({session:{...ownerSession,profile:'z'},profile:'z'}),[]);
    await assert.rejects(service.smartFolders({session:{...ownerSession,profile:'z'},profile:'z',rules:[smartRule]}),/invalid_smart_folders/);
    assert.deepEqual(await service.smartFolders({session:ownerSession,profile:'m',rules:[]}),[]);
+   const notifications={enabled:true,sound:'silent',vibration:true,quiet:true,start:'22:00',end:'07:00',showContent:false};
+   const withNotifications={...settings,notifications};
+   assert.deepEqual((await service.snapshot({...prefsInput,preferences:withNotifications})).data,withNotifications);
+   assert.deepEqual((await service.connections({session:ownerSession,profile:'m'})).find(x=>x.connectionId===result.connectionId).preferences,withNotifications);
+   await service.snapshot({...prefsInput,preferences:settings});
+   assert.deepEqual((await service.connections({session:ownerSession,profile:'m'})).find(x=>x.connectionId===result.connectionId).preferences,withNotifications);
+   await assert.rejects(service.snapshot({...prefsInput,session:{...ownerSession,owner:'foreign-owner'},preferences:withNotifications}),/connection_not_found/);
+
 
   });
  }finally{await pool.end()}
