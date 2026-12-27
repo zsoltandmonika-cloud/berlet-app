@@ -9,7 +9,7 @@ import {downloadAttachment} from './mail-attachments.mjs';
 import {createMailFrame} from './mail-html-renderer.mjs';
 // Separate opt-in read-only browser pilot. No live startup while LIVE_CONFIG is disabled.
 import {LIVE_CONFIG} from './live-config.mjs';
-import {createConnectOneClient} from './live-client.mjs';
+import {createConnectOneClient} from './live-client.mjs?v=20261228-profile-scoped-remove-v1';
 import {createExistingShoSessionReader} from './sho-session-reader.mjs';
 import {consumeOAuthMessage} from './oauth-handoff.mjs';
 const main=document.getElementById('liveMain'), notice=document.getElementById('liveNotice');
@@ -45,7 +45,7 @@ const labels={gmail:'Gmail',outlook:'Outlook',m365:'Microsoft 365'};
 const node=(tag,text='',cls='')=>{const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;return n};
 const button=(text,action)=>{const b=node('button',text,'co-tool');b.type='button';b.onclick=action;return b};
 const tapRow=(action,cls='co-item')=>{const b=node('button','',cls+' co-tap-row');b.type='button';b.onclick=action;return b};
-const errors={authentication_required:'A meglévő SHO-bejelentkezés szükséges.',unauthorized_profile:'Nincs profiljogosultság.',session_changed:'A munkamenet megváltozott.',reauthentication_required:'A fiók újrahitelesítése szükséges.',oauth_not_configured:'A szolgáltatói OAuth nincs konfigurálva.',provider_permission_denied:'A szolgáltató megtagadta a hozzáférést.',insufficient_granted_scopes:'Hiányzik a szükséges szolgáltatói jogosultság.',provider_rate_limited:'A szolgáltatói kéréskorlát elérve.',rate_limited:'Túl sok kérés.',access_denied:'Az engedélyezés megszakadt.',message_too_large:'A levél túl nagy ehhez az olvasási pilothoz.',message_text_unavailable:'A szolgáltató nem adott támogatott levéltartalmat.',attachment_too_large:'A melléklet túllépi az 5 MiB-os pilotkorlátot.',unsupported_attachment:'Ez a melléklettípus még nem támogatott.'};
+const errors={authentication_required:'A meglévő SHO-bejelentkezés szükséges.',unauthorized_profile:'Nincs profiljogosultság.',session_changed:'A munkamenet megváltozott.',reauthentication_required:'A fiók újrahitelesítése szükséges.',oauth_not_configured:'A szolgáltatói OAuth nincs konfigurálva.',provider_permission_denied:'A szolgáltató megtagadta a hozzáférést.',insufficient_granted_scopes:'Hiányzik a szükséges szolgáltatói jogosultság.',provider_rate_limited:'A szolgáltatói kéréskorlát elérve.',rate_limited:'Túl sok kérés.',access_denied:'Az engedélyezés megszakadt.',message_too_large:'A levél túl nagy ehhez az olvasási pilothoz.',message_text_unavailable:'A szolgáltató nem adott támogatott levéltartalmat.',attachment_too_large:'A melléklet túllépi az 5 MiB-os pilotkorlátot.',unsupported_attachment:'Ez a melléklettípus még nem támogatott.',connection_not_found:'A fiók már nem található ebben a profilban.',connection_remove_failed:'A fiók eltávolítása nem sikerült.'};
 function decodePayload(token){try{const segment=token.split('.')[1];return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(segment.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))))}catch{return null}}
 function loadScript(src){return new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=src;s.onload=resolve;s.onerror=()=>reject(Error('setup_failed'));document.head.append(s)})}
 function message(text){main.replaceChildren(node('p',text,'co-panel'))}
@@ -60,7 +60,12 @@ async function boot(){
  if(!cfg?.enabled||!cfg.supabaseUrl||!cfg.publishableKey||!window.supabase?.createClient)throw Error('setup_failed');
  const auth=window.supabase.createClient(cfg.supabaseUrl,cfg.publishableKey,{auth:{storageKey:'hh-guardian-family-auth-v785',persistSession:true,autoRefreshToken:false,detectSessionInUrl:false}});
  const getSession=createExistingShoSessionReader({client:auth,currentProfile:profile,decodePayload});
- const api=createConnectOneClient({...LIVE_CONFIG,getSession});
+ const api=createConnectOneClient({...LIVE_CONFIG,getSession,removeConnection:async({profile,provider,connectionId,signal})=>{
+  if(signal?.aborted)throw Error('request_aborted');
+  const {data,error}=await auth.rpc('sho_connect_one_remove_connection_v1',{p_profile:profile,p_provider:provider,p_connection_id:connectionId});
+  if(error)throw Error('connection_remove_failed');
+  return data;
+ }});
  const session=await getSession(p);if(!session){message(tr(errors.authentication_required,'Existing SHO sign-in is required.'));return}
  notice.textContent=tr('CONNECT ONE · SZEMÉLYES IRODA','CONNECT ONE · PERSONAL OFFICE');liveTabs.hidden=false;
  let epoch=0,controller=null,popup=null,detach=null,rows=[],smartRules=[],calendarLabels=new Map(),calendarLabelsLoaded=false;
@@ -168,7 +173,32 @@ async function boot(){
    if(result){rows=rows.map(x=>x.connectionId===c.connectionId&&x.provider===c.provider?{...x,preferences:result}:x);render()}
    else {busy=false;save.disabled=false;cancel.disabled=false}
   };
-  form.append(save,cancel,status);main.replaceChildren(form);
+  const remove=button(tr('Eltávolítás ebből a profilból','Remove from this profile'),async()=>{
+   if(busy)return;
+   const ownerName=p==='m'?'Mónika':'Zsolt';
+   const confirmation=tr(
+    'Eltávolítod a(z) '+accountName(c)+' fiókot a(z) '+ownerName+' profilból?\n\nA levelek nem törlődnek. Ha a másik profilban is külön kapcsolat van, az megmarad. A fiókot később újra csatlakoztathatod.',
+    'Remove '+accountName(c)+' from the '+ownerName+' profile?\n\nYour mailbox and messages will not be deleted. A separate connection in the other profile will remain. You can reconnect this account here later.'
+   );
+   if(!window.confirm(confirmation))return;
+   busy=true;remove.disabled=true;save.disabled=true;cancel.disabled=true;
+   status.textContent=tr('Fiók leválasztása a jelenlegi profilról…','Removing account from this profile…');
+   const result=await run(signal=>api.removeConnection(p,c,{signal}));
+   if(result){
+    const key=connectionKey(c);
+    rows=rows.filter(x=>!(x.profile===p&&x.provider===c.provider&&x.connectionId===c.connectionId));
+    expandedAccounts.delete(key);overviewIdentities.delete(key);
+    notice.textContent=result.preservedOtherProfile
+     ?tr('Fiók eltávolítva ebből a profilból. A másik profil kapcsolata megmaradt.','Account removed from this profile. The other profile connection remains.')
+     :tr('Fiók eltávolítva ebből a profilból.','Account removed from this profile.');
+    render();
+   }else{
+    busy=false;remove.disabled=false;save.disabled=false;cancel.disabled=false;
+   }
+  });
+  remove.classList.add('co-danger');
+  const removalNote=node('p',tr('Ez csak az aktuális profil Connect One-kapcsolatát távolítja el. A postafiók és a benne lévő levelek nem törlődnek.','This removes only the Connect One connection from the current profile. The mailbox and its messages are not deleted.'),'co-caption');
+  form.append(removalNote,remove,save,cancel,status);main.replaceChildren(form);
  }
  const canWrite=c=>LIVE_CONFIG.mailWriteEnabled===true&&['gmail','outlook','m365'].includes(c.provider)&&c.status==='active';
  async function compose(c,action='send',original=null){

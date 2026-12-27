@@ -73,7 +73,7 @@ try:
             elif url.endswith("/healthhub/central-vault/config.js"):
                 route.fulfill(content_type="text/javascript",body="window.HH_CENTRAL_VAULT={enabled:true,supabaseUrl:'https://fixture.invalid',publishableKey:'fixture'}")
             elif url.startswith("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@"):
-                route.fulfill(content_type="text/javascript",body="window.__calendarLabelRows=[];window.__calendarLabelWrites=[];window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:{access_token:"+json.dumps(token)+",user:{id:"+json.dumps(owner_id)+"}}}}),getUser:async()=>({data:{user:{id:"+json.dumps(owner_id)+"}}}),onAuthStateChange:()=>{}},from:(table)=>{if(table!=='sho_connect_one_calendar_event_labels')throw Error('unexpected_table');let filters={},mode='select';const q={select:()=>q,eq:(k,v)=>(filters[k]=v,q),limit:()=>q,upsert:async(row)=>{window.__calendarLabelWrites.push(row);const i=window.__calendarLabelRows.findIndex(x=>x.profile_key===row.profile_key&&x.provider===row.provider&&x.connection_id===row.connection_id&&x.event_id===row.event_id);if(i>=0)window.__calendarLabelRows[i]=row;else window.__calendarLabelRows.push(row);return {data:[row],error:null}},delete:()=>{mode='delete';return q},then:(resolve,reject)=>{if(mode==='delete'){window.__calendarLabelRows=window.__calendarLabelRows.filter(x=>!Object.entries(filters).every(([k,v])=>x[k]===v));return Promise.resolve({data:[],error:null}).then(resolve,reject)}return Promise.resolve({data:window.__calendarLabelRows.filter(x=>Object.entries(filters).every(([k,v])=>x[k]===v)),error:null}).then(resolve,reject)}};return q}})}")
+                route.fulfill(content_type="text/javascript",body="window.__calendarLabelRows=[];window.__calendarLabelWrites=[];window.__rpcCalls=[];window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:{access_token:"+json.dumps(token)+",user:{id:"+json.dumps(owner_id)+"}}}}),getUser:async()=>({data:{user:{id:"+json.dumps(owner_id)+"}}}),onAuthStateChange:()=>{}},rpc:async(name,args)=>{window.__rpcCalls.push({name,args});if(name!=='sho_connect_one_remove_connection_v1'||args.p_profile!=='m'||args.p_provider!=='gmail'||args.p_connection_id!=="cccccccc-cccc-4ccc-8ccc-cccccccccccc")return {data:null,error:{message:'invalid_scope'}};return {data:{ok:true,profile:'m',provider:'gmail',preserved_other_profile:true},error:null}},from:(table)=>{if(table!=='sho_connect_one_calendar_event_labels')throw Error('unexpected_table');let filters={},mode='select';const q={select:()=>q,eq:(k,v)=>(filters[k]=v,q),limit:()=>q,upsert:async(row)=>{window.__calendarLabelWrites.push(row);const i=window.__calendarLabelRows.findIndex(x=>x.profile_key===row.profile_key&&x.provider===row.provider&&x.connection_id===row.connection_id&&x.event_id===row.event_id);if(i>=0)window.__calendarLabelRows[i]=row;else window.__calendarLabelRows.push(row);return {data:[row],error:null}},delete:()=>{mode='delete';return q},then:(resolve,reject)=>{if(mode==='delete'){window.__calendarLabelRows=window.__calendarLabelRows.filter(x=>!Object.entries(filters).every(([k,v])=>x[k]===v));return Promise.resolve({data:[],error:null}).then(resolve,reject)}return Promise.resolve({data:window.__calendarLabelRows.filter(x=>Object.entries(filters).every(([k,v])=>x[k]===v)),error:null}).then(resolve,reject)}};return q}})}")
             elif url.startswith(fake_api+"/connect-one/v1/"):
                 headers={"access-control-allow-origin":"*","access-control-allow-methods":"POST, OPTIONS","access-control-allow-headers":"authorization,content-type,accept"}
                 if route.request.method=="OPTIONS":
@@ -242,6 +242,33 @@ try:
         assert any(c.get("kind")=="calendar" for c in calls)
         context.close()
         print("PASS synthetic authenticated office navigation and profile change lock")
+        # Profile-scoped account removal: confirmation is required and the RPC receives only the current profile's connection.
+        remove_context=browser.new_context(viewport={"width":400,"height":867},is_mobile=True,has_touch=True)
+        remove_context.add_init_script("localStorage.setItem('hh-profile','m');localStorage.setItem('sh9-language-v1','hu');")
+        remove_context.route("**/*",authenticated_route)
+        remove_page=remove_context.new_page()
+        remove_page.goto(base+"/sh9/connect-one/live.html")
+        expect(remove_page.get_by_text("Fixture account",exact=False)).to_be_visible()
+        remove_page.get_by_role("button",name="Connect One beállítások").click()
+        remove_page.get_by_role("button",name="Beállítások",exact=True).click()
+        expect(remove_page.get_by_role("button",name="Eltávolítás ebből a profilból")).to_be_visible()
+        def dismiss_remove(dialog):
+            dialog.dismiss()
+        remove_page.on("dialog",dismiss_remove)
+        remove_page.get_by_role("button",name="Eltávolítás ebből a profilból").click()
+        assert remove_page.evaluate("window.__rpcCalls.length")==0
+        remove_page.remove_listener("dialog",dismiss_remove)
+        remove_page.on("dialog",lambda dialog:dialog.accept())
+        remove_page.get_by_role("button",name="Eltávolítás ebből a profilból").click()
+        expect(remove_page.locator(".co-empty")).to_contain_text("Még nincs csatlakoztatott fiók.")
+        expect(remove_page.locator("#liveNotice")).to_contain_text("A másik profil kapcsolata megmaradt.")
+        assert remove_page.evaluate("window.__rpcCalls.length")==1
+        assert remove_page.evaluate("window.__rpcCalls[0].name")=="sho_connect_one_remove_connection_v1"
+        assert remove_page.evaluate("window.__rpcCalls[0].args.p_profile")=="m"
+        assert remove_page.evaluate("window.__rpcCalls[0].args.p_provider")=="gmail"
+        assert remove_page.evaluate("window.__rpcCalls[0].args.p_connection_id")==cid
+        remove_context.close()
+        print("PASS profile-scoped account removal, cancel confirmation, and other-profile preservation")
         browser.close()
 finally:
     server.shutdown()
