@@ -1,0 +1,142 @@
+name: HH One Build 70 Premium Calendar Labels – signed candidate
+on:
+  push:
+    branches: [feat/sho-premium-widgets-build70-calendar-tags]
+    paths:
+      - '.github/workflows/sho-premium-widgets-build70-signed.yml'
+      - 'healthhub/android-bridge/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: sho-connect-one-native-signed
+  cancel-in-progress: false
+jobs:
+  signed:
+    if: github.ref == 'refs/heads/feat/sho-premium-widgets-build70-calendar-tags'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Scope and regression gates
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import subprocess
+          base='66a5e348092bcf1c8b7afda475b4e5a0df2a21a3'
+          allowed={
+            ".github/workflows/sho-premium-widgets-build70-signed.yml",
+            "healthhub/android-bridge/PREMIUM-WIDGETS-BUILD70.md",
+            "healthhub/android-bridge/app/build.gradle.kts",
+            "healthhub/android-bridge/app/src/main/java/hu/zsoltmonika/healthhubbridge/ConnectOneLiveSnapshot.kt",
+            "healthhub/android-bridge/app/src/main/java/hu/zsoltmonika/healthhubbridge/ConnectOneNativeRefresh.kt",
+            "healthhub/android-bridge/app/src/main/java/hu/zsoltmonika/healthhubbridge/ConnectOneLiveWidgetRenderer.kt",
+            "healthhub/android-bridge/app/src/test/java/hu/zsoltmonika/healthhubbridge/ConnectOneLiveSnapshotTest.kt",
+            "healthhub/android-bridge/tests/premium-widgets-build70.test.cjs"
+          }
+          changed=set(subprocess.check_output(['git','diff','--name-only',base,'HEAD'],text=True).splitlines())
+          assert changed==allowed,(changed-allowed,allowed-changed)
+          PY
+          node --test healthhub/android-bridge/tests/premium-widgets-build70.test.cjs healthhub/android-bridge/tests/dropbox-uploader-recovery-20261122.test.cjs healthhub/android-bridge/tests/lena-native-widget-01529.test.cjs healthhub/android-bridge/tests/lena-pwa-voice-01531.test.cjs healthhub/android-bridge/tests/lena-inline-voice-01533.test.cjs
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Verify installed Android SDK
+        run: |
+          set -euo pipefail
+          test -d "$ANDROID_HOME/platforms/android-36" || sdkmanager 'platforms;android-36'
+          test -x "$ANDROID_HOME/build-tools/35.0.0/apksigner" || sdkmanager 'build-tools;35.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+      - name: Debug compile and unit tests on exact candidate source
+        working-directory: healthhub/android-bridge
+        run: gradle :app:assembleDebug :app:testDebugUnitTest --stacktrace
+      - name: Build signed Samsung-integrated candidate using existing CI signing
+        env:
+          HH_OTA_KEYSTORE_B64: ${{ secrets.HH_OTA_KEYSTORE_B64 }}
+          HH_OTA_KEYSTORE_PASSWORD: ${{ secrets.HH_OTA_KEYSTORE_PASSWORD }}
+          HH_OTA_KEY_ALIAS: ${{ secrets.HH_OTA_KEY_ALIAS }}
+          HH_OTA_KEY_PASSWORD: ${{ secrets.HH_OTA_KEY_PASSWORD }}
+          HH_SAMSUNG_SDK_AAR_B64_00: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_00 }}
+          HH_SAMSUNG_SDK_AAR_B64_01: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_01 }}
+          HH_SAMSUNG_SDK_AAR_B64_02: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_02 }}
+          HH_SAMSUNG_SDK_AAR_B64_03: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_03 }}
+          HH_SAMSUNG_SDK_AAR_B64_04: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_04 }}
+          HH_SAMSUNG_SDK_AAR_B64_05: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_05 }}
+          HH_SAMSUNG_SDK_AAR_B64_06: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_06 }}
+          HH_SAMSUNG_SDK_AAR_B64_07: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_07 }}
+          HH_SAMSUNG_SDK_AAR_B64_08: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_08 }}
+          HH_SAMSUNG_SDK_AAR_B64_09: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_09 }}
+          HH_SAMSUNG_SDK_AAR_B64_10: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_10 }}
+          HH_SAMSUNG_SDK_AAR_B64_11: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_11 }}
+          HH_SAMSUNG_SDK_AAR_B64_12: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_12 }}
+          HH_SAMSUNG_SDK_AAR_B64_13: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_13 }}
+          HH_SAMSUNG_SDK_AAR_B64_14: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_14 }}
+          HH_SAMSUNG_SDK_AAR_B64_15: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_15 }}
+          HH_SAMSUNG_SDK_AAR_B64_16: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_16 }}
+        run: |
+          set -euo pipefail
+          export HH_OTA_KEYSTORE_PATH="$RUNNER_TEMP/hh-connect-one-signing.jks"
+          trap 'rm -f "$HH_OTA_KEYSTORE_PATH"' EXIT
+          test -n "$HH_OTA_KEYSTORE_B64"
+          printf '%s' "$HH_OTA_KEYSTORE_B64" | base64 --decode > "$HH_OTA_KEYSTORE_PATH"
+          chmod 600 "$HH_OTA_KEYSTORE_PATH"
+          python3 healthhub/android-bridge/scripts/load-samsung-sdk-secrets.py
+          cd healthhub/android-bridge
+          gradle :app:assembleRelease -PhhSamsungIntegratedCandidate=true --no-daemon --max-workers=2
+      - name: Verify Build 69 baseline, signer, package, permissions and native contents
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/hh-connect-one-verified"
+          mkdir -p "$OUT" "$RUNNER_TEMP/hh-base64"
+          gh run view 52143116130 --repo "$GITHUB_REPOSITORY" --json headSha,status,conclusion | python3 -c 'import json,sys;x=json.load(sys.stdin);assert x["headSha"]=="4dbf6bf5a6172dc56c70158a1f0b221733866e4e" and x["status"]=="completed" and x["conclusion"]=="success"'
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17989661114" | python3 -c 'import json,sys;x=json.load(sys.stdin);assert not x["expired"] and x["name"]=="HH-One-Connect-One-Build69-SIGNED-NOT-LIVE" and x["digest"]=="sha256:ad8718d9914631b037eeb15b23259f2926ea8079775beca8643ebb5d3ca6dcd3" and str(x["workflow_run"]["id"])=="52143116130" and x["workflow_run"]["head_sha"]=="4dbf6bf5a6172dc56c70158a1f0b221733866e4e"'
+          gh run download 52143116130 --repo "$GITHUB_REPOSITORY" --name HH-One-Connect-One-Build69-SIGNED-NOT-LIVE --dir "$RUNNER_TEMP/hh-base64"
+          BASE="$RUNNER_TEMP/hh-base64/HealthHub-Connect-v0.15.42-ota.apk"
+          test -s "$BASE"
+          (cd "$RUNNER_TEMP/hh-base64" && sha256sum --check SHA256SUMS)
+          APK=healthhub/android-bridge/app/build/outputs/apk/release/app-release.apk
+          SIGN="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
+          cert(){ "$SIGN" verify --print-certs "$1" | awk -F': ' '/Signer #1 certificate SHA-256 digest/{print $2;exit}' | tr 'A-F' 'a-f' | tr -d '\r\n'; }
+          "$SIGN" verify --verbose "$BASE"
+          "$SIGN" verify --verbose "$APK"
+          test "$(cert "$BASE")" = 1045e5cc520eded12ebdec76eaf946cda0888f8cbccc7a2cdfc62a6aec92eb1e
+          test "$(cert "$APK")" = "$(cert "$BASE")"
+          BASE_BADGE="$("$AAPT" dump badging "$BASE" | head -1)"
+          BADGE="$("$AAPT" dump badging "$APK" | head -1)"
+          [[ "$BASE_BADGE" == *"name='hu.zsoltmonika.healthhubbridge'"* && "$BASE_BADGE" == *"versionCode='69'"* && "$BASE_BADGE" == *"versionName='0.15.42'"* ]]
+          [[ "$BADGE" == *"name='hu.zsoltmonika.healthhubbridge'"* && "$BADGE" == *"versionCode='70'"* && "$BADGE" == *"versionName='0.15.43'"* ]]
+          "$AAPT" dump permissions "$BASE" | grep '^uses-permission:' | sort > "$RUNNER_TEMP/base-perms"
+          "$AAPT" dump permissions "$APK" | grep '^uses-permission:' | sort > "$RUNNER_TEMP/new-perms"
+          cmp "$RUNNER_TEMP/base-perms" "$RUNNER_TEMP/new-perms"
+          python3 - "$BASE" "$APK" <<'PY'
+          import os,sys,zipfile
+          base,apk=sys.argv[1:]
+          assert os.path.getsize(apk)>os.path.getsize(base)*0.70
+          with zipfile.ZipFile(apk) as z:
+              dex=b''.join(z.read(n) for n in z.namelist() if n.startswith('classes') and n.endswith('.dex'))
+              for marker in (b'SamsungHealthDirectPilot',b'SamsungDirectBackgroundSync',b'com/samsung/android/sdk/health/data',b'FamilyGuardNativeRelay',b'ScNativeContacts',b'SamsungWellnessCollector',b'samsungSleepSessions',b'samsungEnergyScores',b'samsungNightOxygen',b'samsungNightSkinTemperature',b'LenaWidgetSettingsActivity',b'LenaWidgetQuickActivity',b'LenaWidgetInlineActivity',b'VoiceLayoutSync',b'ConnectOneWidgetProvider',b'ConnectOneLiveSnapshot',b'ConnectOneLiveWidgetRenderer',b'ConnectOneRefreshWorker',b'PremiumWidgetChrome',b'PremiumWidgetAvatar',b'PremiumWidgetOptions',b'PremiumWidgetFormat',b'WidgetLocale',b'ConnectOneCalendarLabel',b'parseCalendarLabels',b'fetchCalendarLabels',b'sho-connect-one-calendar-labels-v1'):
+                  assert marker in dex, marker
+          PY
+          cp "$APK" "$OUT/HealthHub-Connect-v0.15.43-ota.apk"
+          (cd "$OUT" && sha256sum *.apk > SHA256SUMS)
+          echo 'Build 70 signed candidate verified against Build 69. No production manifest or OTA rollout changed.' >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HH-One-Connect-One-Build70-SIGNED-NOT-LIVE
+          path: ${{ runner.temp }}/hh-connect-one-verified/
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
