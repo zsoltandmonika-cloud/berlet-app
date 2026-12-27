@@ -52,6 +52,7 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d connect_one_test -f sh9/connect-one/server/sql/private-schema.sql
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d connect_one_test -f sh9/connect-one/server/sql/account-preferences-candidate.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d connect_one_test -f sh9/connect-one/server/sql/smart-folders-candidate.sql
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d connect_one_test -c "CREATE ROLE sho_connect_one_broker_test LOGIN INHERIT NOSUPERUSER NOBYPASSRLS PASSWORD 'disposable-test-only'; GRANT sho_connect_one_broker TO sho_connect_one_broker_test;"
       - name: Run real database integration tests
         env:
@@ -109,6 +110,7 @@ jobs:
           SQL
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d connect_one_hosted_test -f sh9/connect-one/server/sql/hosted-storage-candidate.sql
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d connect_one_hosted_test -f sh9/connect-one/server/sql/account-preferences-candidate.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d connect_one_hosted_test -f sh9/connect-one/server/sql/smart-folders-candidate.sql
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d connect_one_hosted_test <<'SQL'
           DO $$
           BEGIN
