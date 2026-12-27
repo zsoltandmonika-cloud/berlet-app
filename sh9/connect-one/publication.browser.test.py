@@ -99,6 +99,20 @@ try:
                         data["data"]=[{"id":"INBOX","name":"Beérkezett","unread":None},{"id":"Label_fixture","name":"Saját mappa","unread":None}]
                     else:
                         data.update({"address":"fixture@example.com","capabilities":{"send":True,"markRead":True}})
+                elif b["kind"]=="mail-detail":
+                    key=json.dumps(["m","gmail",cid],separators=(",",":"))
+                    data={"accountKey":key,"profile":"m","kind":"mail-detail"}
+                    data.update({
+                        "kind":"mail-detail",
+                        "detail":{
+                            "id":"fixture","title":"Fixture mail subject",
+                            "from":{"name":"OneDrive","address":"photos@onedrive.com"},
+                            "to":[{"name":"Mónika","address":"monika@example.com"}],"cc":[],
+                            "at":"2026-12-27T09:00:00Z","unread":True,"hasAttachments":False,
+                            "bodyFormat":"text","body":"A premium mail reader fixture body.",
+                            "bodyTruncated":False,"recipientsTruncated":False
+                        }
+                    })
                 elif b["kind"] in ("mail","calendar"):
                     kind=b["kind"]
                     key=json.dumps(["m","gmail",cid],separators=(",",":"))
@@ -135,6 +149,18 @@ try:
         page.locator('[data-folder="INBOX"]').click()
         expect(page.locator("button.co-tap-row").filter(has_text="Fixture mail")).to_be_visible()
         expect(page.get_by_role("button",name="Megnyitás",exact=True)).to_have_count(0)
+        page.locator("button.co-tap-row").filter(has_text="Fixture mail").click()
+        expect(page.locator(".co-mail-detail")).to_be_visible()
+        expect(page.get_by_role("heading",name="Fixture mail subject")).to_be_visible()
+        expect(page.locator(".co-mail-sender-avatar")).to_have_text("O")
+        expect(page.locator("#liveTabs")).to_be_hidden()
+        expect(page.locator("#liveNotice")).to_be_hidden()
+        expect(page.get_by_role("button",name="Válasz")).to_be_visible()
+        expect(page.get_by_role("button",name="Továbbítás")).to_be_visible()
+        assert page.locator(".co-mail-actions .co-mail-action").count()==3
+        geometry()
+        page.get_by_role("button",name="Levelek").click()
+        expect(page.locator("button.co-tap-row").filter(has_text="Fixture mail")).to_be_visible()
         page.locator('[data-office-view="calendar"]').click()
         page.locator(".co-calendar-account").click()
         expect(page.get_by_text("Fixture calendar",exact=True)).to_be_visible()

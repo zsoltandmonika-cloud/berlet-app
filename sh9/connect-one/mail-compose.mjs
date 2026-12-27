@@ -18,7 +18,7 @@ export function composePayload({action,to='',cc='',subject='',body='',messageId,
 export function createMailComposer({action,provider='outlook',accountLabel,original=null,signature='',onSubmit,onCancel,doc=document}){
  if(!['send','reply','forward'].includes(action)||typeof onSubmit!=='function'||typeof onCancel!=='function')throw Error('invalid_mail_action');
  const node=(tag,txt='',cls='')=>{const el=doc.createElement(tag);el.textContent=txt;if(cls)el.className=cls;return el};
- const root=node('section','','co-panel co-compose'),form=node('form','','co-compose-fields');
+ const root=node('section','','co-panel co-compose co-compose-screen'),form=node('form','','co-compose-fields');
  const heading={send:'Új levél',reply:'Válasz',forward:'Továbbítás'}[action];
  root.append(node('h2',heading),node('p','Küldő fiók: '+accountLabel,'co-caption'));
  if(original)root.append(node('p','Eredeti tárgy: '+(original.title||'(Nincs tárgy)')));
