@@ -3,6 +3,7 @@ package hu.zsoltmonika.healthhubbridge
 import org.junit.Assert.*
 import org.junit.Test
 import org.json.JSONObject
+import java.time.LocalDate
 
 class ConnectOneLiveSnapshotTest {
     private val now = 1798362000000L

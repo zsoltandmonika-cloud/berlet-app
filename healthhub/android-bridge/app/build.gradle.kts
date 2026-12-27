@@ -65,7 +65,7 @@ android {
         targetSdk = 35
         versionCode = 51
         versionName = "0.15.24"
-        // v0.15.24/build51: candidate with guarded native GPS and Dropbox uploader repairs.
+        // Build 70 / v0.15.43: premium calendar event labels synchronized into native widgets.
         // Signed OTA promotion is separately approved and certificate-gated.
         // Proprietary Samsung candidate gets a distinct higher upgrade number and is NEVER published by this flag.
         if (hhSamsungIntegratedCandidateEnabled) {

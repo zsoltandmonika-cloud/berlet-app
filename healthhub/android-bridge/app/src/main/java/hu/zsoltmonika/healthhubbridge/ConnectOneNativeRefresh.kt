@@ -158,6 +158,8 @@ internal object ConnectOneNativeRefresh {
             val raw=JSONObject(data).getJSONObject("widget").toString()
             val parsed=ConnectOneLiveSnapshot.parse(raw,profile,listOf("mail","month","agenda","combined")[cfg.type],cfg.titles,System.currentTimeMillis(),options.details,options.preview)?:return null
             if(parsed.version<2||cfg.type==0)return parsed
+            conn.disconnect()
+            // Device-secret-authenticated metadata only; never fetch original event content here.
             val labels=runCatching{fetchCalendarLabels(profile,secret,cfg.titles,options.details)}.getOrDefault(emptyList())
             return parsed.withCalendarLabels(labels)
         } finally { conn.disconnect() }
