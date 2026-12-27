@@ -10,7 +10,7 @@ import {createMailFrame} from './mail-html-renderer.mjs';
 // Separate opt-in read-only browser pilot. No live startup while LIVE_CONFIG is disabled.
 import {LIVE_CONFIG} from './live-config.mjs';
 import {createConnectOneClient} from './live-client.mjs';
-import {createExistingShoSessionReader} from './sho-session-reader.mjs?v=20261227-session-recovery';
+import {createExistingShoSessionReader} from './sho-session-reader.mjs?v=20261227-session-diagnostics';
 import {consumeOAuthMessage} from './oauth-handoff.mjs';
 const main=document.getElementById('liveMain'), notice=document.getElementById('liveNotice');
 const profile=()=>{try{const p=localStorage.getItem('hh-profile');return ['z','m'].includes(p)?p:null}catch{return null}};
@@ -34,6 +34,20 @@ const errors={authentication_required:'A meglévő SHO-bejelentkezés szüksége
 function decodePayload(token){try{const segment=token.split('.')[1];return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(segment.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))))}catch{return null}}
 function loadScript(src){return new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=src;s.onload=resolve;s.onerror=()=>reject(Error('setup_failed'));document.head.append(s)})}
 function message(text){main.replaceChildren(node('p',text,'co-panel'))}
+function sessionHelp(d){
+ const detail=d?.status? ' (HTTP '+d.status+(d.errorCode?' · '+d.errorCode:'')+')':'';
+ switch(d?.reason){
+  case 'no_saved_session':return tr('Ebben a Connect One böngészőablakban nem található mentett Family Guard-munkamenet. Nyisd meg a Family Guardot, ellenőrizd a Google-bejelentkezést, majd térj vissza ide.','No saved Family Guard session exists in this Connect One browser window. Open Family Guard, verify Google sign-in, then return here.');
+  case 'session_read_failed':return tr('A böngésző nem tudta kiolvasni a mentett SHO-munkamenetet. Nyisd meg a Family Guardot az ellenőrzéshez.','The browser could not read the saved SHO session. Open Family Guard to check it.')+detail;
+  case 'refresh_failed':return tr('A mentett munkamenet megvan, de a frissítése nem sikerült. Nyisd meg a Family Guardot, ott ellenőrizd a Google-belépést, majd térj vissza.','A saved session exists, but refreshing it failed. Open Family Guard to verify Google sign-in, then return.')+detail;
+  case 'user_verification_failed':return tr('A Supabase nem fogadta el a mentett munkamenetet. A Family Guardban ellenőrizd a bejelentkezést.','Supabase did not accept the saved session. Check sign-in in Family Guard.')+detail;
+  case 'token_invalid':return tr('A mentett munkamenet hiányos vagy nem olvasható. A Family Guardban ellenőrizd a bejelentkezést.','The saved session is incomplete or unreadable. Check sign-in in Family Guard.');
+  case 'user_mismatch':return tr('A mentett munkamenet felhasználója nem egyezik az ellenőrzött azonosítóval. A hozzáférést biztonságból leállítottuk.','The saved session user does not match the verified identity. Access was stopped for safety.');
+  case 'profile_changed':return tr('A profil az ellenőrzés közben megváltozott. Válaszd ki újra a profilt a SHO-ban.','The profile changed during verification. Select the profile again in SHO.');
+  case 'unexpected_error':return tr('Váratlan hiba történt a munkamenet ellenőrzésekor.','An unexpected error occurred while checking the session.')+detail;
+  default:return tr('A SHO-munkamenet még nem ellenőrizhető. Nyisd meg a Family Guardot, és próbáld újra.','The SHO session cannot be verified yet. Open Family Guard and try again.')+detail;
+ }
+}
 async function boot(){
  const p=profile();paintShell(p);
  if(LIVE_CONFIG.enabled!==true){notice.textContent=tr('ÉLES KAPCSOLAT NINCS AKTIVÁLVA','LIVE CONNECTION NOT ENABLED');message(tr('A Connect One az összevont élesítés után érhető el. Nincs mintaadat.','Connect One will be available after the coordinated release. No sample data.'));return}
@@ -51,7 +65,8 @@ async function boot(){
   storageKey:'hh-guardian-family-auth-v785',persistSession:true,autoRefreshToken:true,
   detectSessionInUrl:true,flowType:nativeOAuth?'pkce':'implicit'
  }});
- const getSession=createExistingShoSessionReader({client:auth,currentProfile:profile,decodePayload});
+ let sessionDiagnostic={reason:'checking'};
+ const getSession=createExistingShoSessionReader({client:auth,currentProfile:profile,decodePayload,onDiagnostic:d=>{sessionDiagnostic=d}});
  const api=createConnectOneClient({...LIVE_CONFIG,getSession});
  let session=await getSession(p);
  for(let attempt=0;!session&&attempt<2&&profile()===p;attempt++){
@@ -59,14 +74,18 @@ async function boot(){
   session=await getSession(p);
  }
  if(!session){
-  message(tr('A SHO-munkamenet ebben az alkalmazásablakban most nem érhető el. A mentett bejelentkezést nem módosítottuk.','The existing SHO session is not available in this app window. Your saved sign-in has not been changed.'));
+  message(tr('A SHO-munkamenet még nem érhető el.','The SHO session is not available yet.'));
+  const diagnostic=node('p',sessionHelp(sessionDiagnostic),'co-panel');
   const retry=button(tr('Újraellenőrzés','Retry'),async()=>{
    retry.disabled=true;retry.textContent=tr('Ellenőrzés…','Checking…');
+   diagnostic.textContent=tr('A mentett SHO-munkamenet ellenőrzése folyamatban…','Checking the saved SHO session…');
    const recovered=await getSession(p);
    if(recovered){location.reload();return}
+   diagnostic.textContent=sessionHelp(sessionDiagnostic);
    retry.disabled=false;retry.textContent=tr('Újraellenőrzés','Retry');
   });
-  main.append(retry);return;
+  const guardian=button(tr('Family Guard megnyitása','Open Family Guard'),()=>{location.href='../../healthhub/guardian/'});
+  main.append(diagnostic,retry,guardian);return;
  }
  notice.textContent=tr('CONNECT ONE · SZEMÉLYES IRODA','CONNECT ONE · PERSONAL OFFICE');liveTabs.hidden=false;
  let epoch=0,controller=null,popup=null,detach=null,rows=[],smartRules=[],calendarLabels=new Map(),calendarLabelsLoaded=false;

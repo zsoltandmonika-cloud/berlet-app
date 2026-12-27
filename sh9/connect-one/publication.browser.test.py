@@ -225,6 +225,34 @@ try:
         assert any(c.get("kind")=="calendar" for c in calls)
         context.close()
         print("PASS synthetic authenticated office navigation and profile change lock")
+        # Missing session must be explained, not silently swallowed by the retry button.
+        recovery_context=browser.new_context(viewport={"width":400,"height":867},is_mobile=True,has_touch=True)
+        recovery_context.add_init_script("localStorage.setItem('hh-profile','m');localStorage.setItem('sh9-language-v1','hu');")
+        def missing_session_route(route):
+            url=route.request.url
+            if url.endswith("/connect-one/live-config.mjs"):
+                route.fulfill(content_type="text/javascript",body="export const LIVE_CONFIG={enabled:true,mailWriteEnabled:false,apiOrigin:'https://fixture.invalid',callbackUrl:'https://fixture.invalid/callback'}")
+            elif url.endswith("/healthhub/central-vault/config.js"):
+                route.fulfill(content_type="text/javascript",body="window.HH_CENTRAL_VAULT={enabled:true,supabaseUrl:'https://fixture.invalid',publishableKey:'fixture'}")
+            elif url.startswith("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@"):
+                route.fulfill(content_type="text/javascript",body="window.__refreshCalls=0;window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:null},error:null}),refreshSession:async()=>{window.__refreshCalls++;return {data:{session:null},error:{status:400,code:'session_not_found'}}},getUser:async()=>({data:{user:null},error:{status:401}})}})}")
+            elif url.startswith(base+"/"):
+                route.continue_()
+            else:
+                route.abort()
+        recovery_context.route("**/*",missing_session_route)
+        recovery_page=recovery_context.new_page()
+        recovery_page.goto(base+"/sh9/connect-one/live.html")
+        expect(recovery_page.get_by_text("Ebben a Connect One böngészőablakban nem található mentett Family Guard-munkamenet.",exact=False)).to_be_visible()
+        expect(recovery_page.get_by_role("button",name="Újraellenőrzés",exact=True)).to_be_visible()
+        expect(recovery_page.get_by_role("button",name="Family Guard megnyitása",exact=True)).to_be_visible()
+        recovery_page.get_by_role("button",name="Újraellenőrzés",exact=True).click()
+        expect(recovery_page.get_by_text("Ebben a Connect One böngészőablakban nem található mentett Family Guard-munkamenet.",exact=False)).to_be_visible()
+        assert recovery_page.evaluate("window.__refreshCalls") == 0
+        recovery_page.get_by_role("button",name="Family Guard megnyitása",exact=True).click()
+        expect(recovery_page).to_have_url(re.compile(r"/healthhub/guardian/?$"))
+        recovery_context.close()
+        print("PASS explicit missing-session diagnostic, safe retry and Family Guard recovery route")
         browser.close()
 finally:
     server.shutdown()
