@@ -6,7 +6,7 @@ set -Eeuo pipefail
 umask 077
 mode="$(printf '%s' "${1:---check}")"
 target="${2:-}"
-baseline=b30a0a9742c84337c2a269ec9a17dde79fd52239
+baseline=b93f625615f28797d553a52f6d0c1ad1ca43f90a
 unit=sho-connect-one-runtime.service
 node="$HOME/.local/opt/node-v22.24.0-linux-x64/bin/node"
 root="$HOME/sho-connect-one"
@@ -21,7 +21,7 @@ git cat-file -e "$target^{commit}"
 git merge-base --is-ancestor "$baseline" "$target"
 while IFS= read -r changed; do
  case "$changed" in
-  sh9/connect-one/widget-live.mjs|sh9/connect-one/provider-read.mjs|sh9/connect-one/account-model.mjs|sh9/connect-one/server/service.mjs|sh9/connect-one/widget-premium-v2.test.mjs|sh9/connect-one/server/deploy-premium-widget67.sh|.github/workflows/sho-premium-widgets-backend67-qa.yml) ;;
+  sh9/connect-one/server/http-handler.mjs|sh9/connect-one/server/http-auth.test.mjs|sh9/connect-one/server/deploy-premium-widget67.sh|.github/workflows/sho-premium-widgets-backend67-qa.yml) ;;
   *) echo UNEXPECTED_RELEASE_SCOPE; exit 2 ;;
  esac
 done < <(git diff --name-only "$baseline" "$target")

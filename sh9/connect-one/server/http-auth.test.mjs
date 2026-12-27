@@ -348,3 +348,18 @@ test('Native widget secret is accepted only by explicit read-only route, pairing
  assert.equal((await handle(req('connections',{profile:'z',widgetPairAction:'pair',keyHash:'a'.repeat(64),showTitles:false}))).status,200);
  assert.equal((await handle(req('connections',{profile:'z',widgetPairAction:'pair',keyHash:'a'.repeat(64),showTitles:false,ownerId:'foreign'}))).status,400);
 });
+
+test('widget HTTP routes return exactly requested V1/V2, reject mismatched version, type and profile',async()=>{
+ const w={type:'mail',connectionIds:null,maxRows:5,days:7,firstDay:'mon',unreadOnly:false,showTitles:false};
+ let override={};
+ const reply=async a=>({profile:a.profile,version:a.request.version??1,type:a.request.type,...override});
+ const service={begin:async()=>{},complete:async()=>{},snapshot:async()=>{},connections:async()=>[],nativeWidgetSnapshot:reply,widgetSnapshot:reply};
+ const handle=createConnectOneHttp({service,allowedOrigin:origin,rateLimit:async()=>true});
+ for(const route of ['nativeWidgetRequest','widgetRequest']){
+  const send=async v=>{const r=req('connections',{profile:'z',[route]:v});if(route==='nativeWidgetRequest')r.headers.set('Authorization','Bearer '+'a'.repeat(43));return handle(r)};
+  for(const v of [w,{...w,version:2,showDetails:false,showPreview:false}]){
+   override={};const ok=await send(v);assert.equal(ok.status,200);assert.equal((await ok.json()).widget.version,v.version??1);
+   for(const patch of [{version:v.version===2?1:2},{profile:'m'},{type:'agenda'}]){override=patch;assert.ok((await send(v)).status>=400)}
+  }
+ }
+});

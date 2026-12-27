@@ -71,8 +71,9 @@ export function createConnectOneHttp({service,allowedOrigin,rateLimit}){
     if(b.nativeWidgetRequest!==undefined){
      fields(b,['profile','nativeWidgetRequest']);
      if(!validWidgetSecret(session.accessToken)||typeof service.nativeWidgetSnapshot!=='function')throw Error('widget_device_denied');
-     const data=await service.nativeWidgetSnapshot({secret:session.accessToken,profile:b.profile,request:projectWidgetRequest(b.nativeWidgetRequest),signal:request.signal});
-     if(data?.profile!==b.profile||data.version!==1)throw Error('invalid_provider_response');
+     const widgetRequest=projectWidgetRequest(b.nativeWidgetRequest);
+     const data=await service.nativeWidgetSnapshot({secret:session.accessToken,profile:b.profile,request:widgetRequest,signal:request.signal});
+     if(data?.profile!==b.profile||data.version!==(widgetRequest.version??1)||data.type!==widgetRequest.type)throw Error('invalid_provider_response');
      return reply(200,{widget:data});
     }
     if(b.widgetPairAction!==undefined){
@@ -86,8 +87,9 @@ export function createConnectOneHttp({service,allowedOrigin,rateLimit}){
     if(b.widgetRequest!==undefined){
      fields(b,['profile','widgetRequest']);
      if(typeof service.widgetSnapshot!=='function')throw Error('invalid_body');
-     const data=await service.widgetSnapshot({session,profile:b.profile,request:projectWidgetRequest(b.widgetRequest),signal:request.signal});
-     if(data?.profile!==b.profile||data.version!==1)throw Error('invalid_provider_response');
+     const widgetRequest=projectWidgetRequest(b.widgetRequest);
+     const data=await service.widgetSnapshot({session,profile:b.profile,request:widgetRequest,signal:request.signal});
+     if(data?.profile!==b.profile||data.version!==(widgetRequest.version??1)||data.type!==widgetRequest.type)throw Error('invalid_provider_response');
      return reply(200,{widget:data});
     }
     if(b.smartFolderAction!==undefined){

@@ -23,4 +23,4 @@ jobs:
           for f in sh9/connect-one/*.mjs sh9/connect-one/server/*.mjs; do node --check "$f"; done
           node --test sh9/connect-one/*.test.mjs
       - name: New protocol tests
-        run: node --test sh9/connect-one/widget-premium-v2.test.mjs
+        run: node --test sh9/connect-one/widget-premium-v2.test.mjs sh9/connect-one/server/http-auth.test.mjs
