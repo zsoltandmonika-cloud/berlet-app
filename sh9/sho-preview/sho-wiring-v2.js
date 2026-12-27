@@ -8,6 +8,7 @@ const $=id=>d.getElementById(id);
 const ROOT='/berlet-app/',SH9=ROOT+'sh9/',HH=ROOT+'healthhub/';
 const KEY='hh-profile',LANG='sh9-language-v1',FAMILY_TASKS=SH9+'family-hub/';
 const REAL_ROUTES=Object.freeze({
+ 'Kapcsolatok':SH9+'connect-one/live.html',
  'Egészség':HH,
  'Biztonság':HH+'guardian/',
  'Utazás':SH9+'smart-travel/',
@@ -21,8 +22,8 @@ const REAL_ROUTES=Object.freeze({
  'Alvás':HH+'sleep-one/?source=sho'
 });
 const LABELS={
- hu:Object.freeze({Életmód:'Háztartás',Wallet:'Digitális tárca',Táplálkozás:'Táplálkozás',Aktivitás:'Aktivitás',Alvás:'Alvás'}),
- en:Object.freeze({Egészség:'Health',Biztonság:'Safety',Utazás:'Travel',Szórakozás:'Entertainment',Bevásárlás:'Shopping',Sport:'Sport',Wallet:'Digital Wallet',Kapcsolatok:'People',Életmód:'Household',Táplálkozás:'Nutrition',Aktivitás:'Activity',Alvás:'Sleep'})
+ hu:Object.freeze({Kapcsolatok:'Connect One',Életmód:'Háztartás',Wallet:'Digitális tárca',Táplálkozás:'Táplálkozás',Aktivitás:'Aktivitás',Alvás:'Alvás'}),
+ en:Object.freeze({Egészség:'Health',Biztonság:'Safety',Utazás:'Travel',Szórakozás:'Entertainment',Bevásárlás:'Shopping',Sport:'Sport',Wallet:'Digital Wallet',Kapcsolatok:'Connect One',Életmód:'Household',Táplálkozás:'Nutrition',Aktivitás:'Activity',Alvás:'Sleep'})
 };
 const demo={
  z:[{id:'zbkk',name:'Budapest-bérlet',provider:'BKK',date:'Mintabérlet',icon:'🚌',front:null,back:null},{id:'zvonat',name:'Vonatjegy',provider:'MÁV',date:'Mintajegy',icon:'🚆',front:null,back:null}],
@@ -128,6 +129,8 @@ function paintLang(){
  d.querySelectorAll('.module-grid [data-module]').forEach(el=>{const n=el.querySelector('b'),key=el.dataset.module;if(n)n.textContent=LABELS[lang][key]||key;});
  const walletTile=d.querySelector('.module-grid [data-module="Wallet"]');
  if(walletTile)walletTile.setAttribute('aria-label',english?'Open Digital Wallet':'Digitális tárca megnyitása');
+ const officeTile=d.querySelector('.module-grid [data-module="Kapcsolatok"]');
+ if(officeTile)officeTile.setAttribute('aria-label',english?'Open Connect One':'Connect One megnyitása');
  const tasksLabel=$('shoDockTasksLabel');
  if(tasksLabel)tasksLabel.textContent=english?'Tasks':'Feladatok';
  else $('tasks').textContent=english?'Tasks':'Feladatok';

@@ -17,7 +17,7 @@ function boot({phase='permission',permission='granted',serverError=null}={}){
  const local={getItem:k=>k==='hh-profile'?'m':k==='hh-guardian-family-auth-v785'?'fake-auth':''};
  const w={localStorage:local,isSecureContext:true,Notification:{permission,requestPermission:async()=>permission},
   PushManager:function(){},atob:v=>Buffer.from(v,'base64').toString('binary'),
-  setTimeout(){},addEventListener(){},
+  setTimeout,clearTimeout,addEventListener(){},
   HH_GUARDIAN_LIVE_V785:{getClient:()=>({
     auth:{getUser:async()=>({data:{user:{id:'1'}}})},
     functions:{invoke:async(name,arg)=>{
