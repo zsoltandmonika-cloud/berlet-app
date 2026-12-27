@@ -160,9 +160,9 @@ internal object ConnectOneNativeRefresh {
         val currentLease=lease(c)
         if(currentLease==null){lockAll(c);return}
         val (profile,secret)=currentLease
-        PremiumWidgetAvatar.refresh(c,profile)
         // Clear all existing rows first, including widgets beyond the per-run cap.
         lockAll(c)
+        PremiumWidgetAvatar.refresh(c,profile)
         val configs=c.getSharedPreferences("connect_one_widget_pilot_v1",Context.MODE_PRIVATE)
         val snapshots=mutableMapOf<String,ConnectOneLiveSnapshot?>()
         ids.take(12).forEach { id ->

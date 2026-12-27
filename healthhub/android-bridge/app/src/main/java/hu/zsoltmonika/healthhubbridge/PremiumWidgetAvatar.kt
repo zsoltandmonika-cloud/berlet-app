@@ -27,7 +27,7 @@ internal object PremiumWidgetAvatar {
                     while(true){val size=input.read(buffer);if(size<0)break;require(out.size()+size<=512_000);out.write(buffer,0,size)}
                     out.toString("UTF-8")
                 }
-                val encoded=Regex("""\b$profile:"data:image/webp;base64,([A-Za-z0-9+/=]+)"""").find(raw)?.groupValues?.get(1)?:error("photo_unavailable")
+                val encoded=Regex("\\b"+profile+":\"data:image/webp;base64,([A-Za-z0-9+/=]+)\"").find(raw)?.groupValues?.get(1)?:error("photo_unavailable")
                 require(encoded.length<=256_000)
                 val bytes=Base64.decode(encoded,Base64.DEFAULT)
                 val bounds=BitmapFactory.Options().apply{inJustDecodeBounds=true}
@@ -47,6 +47,7 @@ internal object PremiumWidgetAvatar {
             }finally{connection.disconnect()}
         }
     }
+    @JvmStatic fun ownerPhoto(c:Context):Bitmap?=cached?.takeIf{it.first==ConnectOneNativeRefresh.owner(c)}?.second
     fun render(c:Context,v:RemoteViews,profile:String?){
         val photo=cached?.takeIf{it.first==profile&&profile==ConnectOneNativeRefresh.owner(c)}?.second
         if(photo==null){v.setViewVisibility(R.id.co_widget_avatar,View.GONE);return}

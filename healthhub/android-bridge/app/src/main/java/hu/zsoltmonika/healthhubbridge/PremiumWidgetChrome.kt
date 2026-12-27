@@ -8,6 +8,17 @@ import android.widget.RemoteViews
 // Render only local shapes: no remote images or permission additions.
 internal object PremiumWidgetChrome {
     fun accent(rose:Boolean):Int=Color.parseColor(if(rose)"#E0B2A1" else "#C4CDD8")
+    private fun palette(rose:Boolean)=if(rose)intArrayOf(0xFF53383F.toInt(),0xFF261F29.toInt(),0xFF3B2931.toInt())
+        else intArrayOf(0xFF384553.toInt(),0xFF151D29.toInt(),0xFF293543.toInt())
+    @JvmStatic fun miniBackground(c:Context,opacity:Int,fallbackRose:Boolean):android.graphics.drawable.GradientDrawable {
+        val rose=ConnectOneNativeRefresh.owner(c)?.let{it=="m"}?:fallbackRose
+        val alpha=opacity.coerceIn(0,100)*255/100
+        return android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+            palette(rose).map{(it and 0xFFFFFF) or (alpha shl 24)}.toIntArray()).apply{
+            setStroke((c.resources.displayMetrics.density).toInt().coerceAtLeast(1),(accent(rose) and 0xFFFFFF) or (alpha shl 24))
+        }
+    }
+    @JvmStatic fun ownerAccent(c:Context):Int=accent(ConnectOneNativeRefresh.owner(c)=="m")
     fun apply(c:Context,v:RemoteViews,rose:Boolean,opacity:Int,frame:Boolean) {
         val density=c.resources.displayMetrics.density
         // Bounded bitmap: Android RemoteViews supports ImageView bitmap backgrounds.
@@ -17,8 +28,7 @@ internal object PremiumWidgetChrome {
         val canvas=Canvas(bitmap)
         val rect=RectF(1f,1f,width-1f,height-1f)
         val radius=(18f*density.coerceIn(1f,2f)).coerceAtMost(34f)
-        val colors=if(rose) intArrayOf(0xFF53383F.toInt(),0xFF261F29.toInt(),0xFF3B2931.toInt())
-            else intArrayOf(0xFF384553.toInt(),0xFF151D29.toInt(),0xFF293543.toInt())
+        val colors=palette(rose)
         val paint=Paint(Paint.ANTI_ALIAS_FLAG).apply {
             shader=LinearGradient(0f,0f,width.toFloat(),height.toFloat(),colors,floatArrayOf(0f,.5f,1f),Shader.TileMode.CLAMP)
             alpha=opacity.coerceIn(0,100)*255/100

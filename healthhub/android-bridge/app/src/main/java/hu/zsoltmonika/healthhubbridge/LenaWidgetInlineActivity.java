@@ -80,9 +80,7 @@ public final class LenaWidgetInlineActivity extends Activity {
         int theme=value(prefs,"theme",0,0,1);
         int radius=value(prefs,"radius",0,0,48);
         if(opacity==0){slot.setBackgroundColor(Color.TRANSPARENT);return;}
-        GradientDrawable bg=new GradientDrawable();
-        bg.setColor(theme==0?Color.argb(Math.round(opacity*2.55f),49,53,64):
-            Color.argb(Math.round(opacity*2.55f),105,68,83));
+        GradientDrawable bg=PremiumWidgetChrome.miniBackground(this,opacity,theme==1);
         bg.setCornerRadius(dp(radius));slot.setBackground(bg);
     }
     private static int maxX(Activity a,int width){return Math.max(0,Math.round(a.getResources().getDisplayMetrics().widthPixels/a.getResources().getDisplayMetrics().density)-width-8);}
@@ -114,7 +112,7 @@ public final class LenaWidgetInlineActivity extends Activity {
         addAxis(a,controls,p,draft,"Magasság (dp)","height",SIZE,MIN_SIZE,MAX_SIZE);
         addAxis(a,controls,p,draft,"Háttér fedettsége (%)","opacity",0,0,100);
         addAxis(a,controls,p,draft,"Lekerekítés (dp)","radius",0,0,48);
-        addAxis(a,controls,p,draft,"Téma: 0 Silver / 1 Rosegold","theme",0,0,1);
+        addAxis(a,controls,p,draft,"Tartalék téma: 0 Silver / 1 Rosegold (a SHO-profil az elsődleges)","theme",0,0,1);
         AlertDialog dialog=new AlertDialog.Builder(a).setTitle("Léna Live · Pixel Tossing")
             .setView(scroll).setPositiveButton("Alkalmaz",null)
             .setNeutralButton("Alaphelyzet",(d,b)->{

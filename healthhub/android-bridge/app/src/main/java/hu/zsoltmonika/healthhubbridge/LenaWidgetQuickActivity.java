@@ -23,12 +23,21 @@ public final class LenaWidgetQuickActivity extends Activity {
         LinearLayout root=new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(18),dp(14),dp(18),dp(14));
-        root.setBackgroundColor(Color.rgb(38,25,34));
+        android.graphics.drawable.GradientDrawable bg=PremiumWidgetChrome.miniBackground(this,100,false);
+        bg.setCornerRadius(dp(18));root.setBackground(bg);
         TextView title=new TextView(this);
         title.setText("Léna Live · ChatGPT");
         title.setTextSize(20);
-        title.setTextColor(Color.rgb(245,191,206));
-        root.addView(title);
+        title.setTextColor(PremiumWidgetChrome.ownerAccent(this));
+        LinearLayout header=new LinearLayout(this);
+        header.setOrientation(LinearLayout.HORIZONTAL);header.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        android.graphics.Bitmap avatar=PremiumWidgetAvatar.ownerPhoto(this);
+        if(avatar!=null){
+            android.widget.ImageView picture=new android.widget.ImageView(this);
+            picture.setImageBitmap(avatar);picture.setContentDescription("SHO");
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(36),dp(36));lp.rightMargin=dp(8);header.addView(picture,lp);
+        }
+        header.addView(title);root.addView(header);
         hint=new TextView(this);
         hint.setTextColor(Color.WHITE);
         hint.setPadding(0,dp(8),0,dp(8));
