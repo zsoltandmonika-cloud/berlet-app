@@ -113,12 +113,18 @@ internal object ConnectOneNativeRefresh {
         val m=AppWidgetManager.getInstance(c)
         if(m.getAppWidgetIds(ComponentName(c,ConnectOneWidgetProvider::class.java)).isEmpty())clear(c)
     }
-    private fun request(cfg:ConnectOnePilotConfig,profile:String):JSONObject =
-        JSONObject().put("profile",profile).put("nativeWidgetRequest",JSONObject()
-            .put("type",listOf("mail","month","agenda","combined")[cfg.type])
+    private fun request(cfg:ConnectOnePilotConfig,profile:String,options:PremiumWidgetOptions,v2:Boolean=true):JSONObject {
+        val request=JSONObject().put("type",listOf("mail","month","agenda","combined")[cfg.type])
             .put("connectionIds",JSONObject.NULL).put("maxRows",cfg.rows).put("days",cfg.days)
-            .put("firstDay",if(cfg.monday)"mon" else "sun").put("unreadOnly",cfg.unreadOnly).put("showTitles",cfg.titles))
-    private fun fetch(cfg:ConnectOnePilotConfig,profile:String,secret:String):ConnectOneLiveSnapshot? {
+            .put("firstDay",if(cfg.monday)"mon" else "sun").put("unreadOnly",cfg.unreadOnly).put("showTitles",cfg.titles)
+        if(v2){
+            request.put("version",2).put("showDetails",cfg.titles&&options.details).put("showPreview",cfg.titles&&options.details&&options.preview)
+            if(cfg.type==1)options.month?.let{month->request.put("monthDate",month.toString());options.selected?.let{request.put("selectedDate",it.toString())}}
+            if(cfg.type==0)options.account?.let{request.put("connectionIds",org.json.JSONArray().put(it))}
+        }
+        return JSONObject().put("profile",profile).put("nativeWidgetRequest",request)
+    }
+    private fun fetch(cfg:ConnectOnePilotConfig,profile:String,secret:String,options:PremiumWidgetOptions,v2:Boolean=true):ConnectOneLiveSnapshot? {
         val conn=(URL(ENDPOINT).openConnection() as HttpURLConnection).apply {
             instanceFollowRedirects=false;connectTimeout=10_000;readTimeout=45_000
             requestMethod="POST";doOutput=true
@@ -128,15 +134,22 @@ internal object ConnectOneNativeRefresh {
             setRequestProperty("Accept","application/json")
         }
         try {
-            conn.outputStream.use { it.write(request(cfg,profile).toString().toByteArray(Charsets.UTF_8)) }
-            if(conn.responseCode!=200)return null
+            conn.outputStream.use { it.write(request(cfg,profile,options,v2).toString().toByteArray(Charsets.UTF_8)) }
+            val status=conn.responseCode
+            if(v2&&status==400&&options.account==null&&options.month==null){
+                // Old server accepts only V1. Never downgrade an authorization failure.
+                val error=conn.errorStream?.bufferedReader()?.use{it.readText().take(2048)}
+                if(runCatching{JSONObject(error?:"{}").optString("error")}.getOrNull() in setOf("invalid_widget_request","invalid_body"))
+                    return fetch(cfg,profile,secret,options,false)
+            }
+            if(status!=200)return null
             val data=conn.inputStream.use { input ->
                 val out=java.io.ByteArrayOutputStream();val buffer=ByteArray(4096)
                 while(true){val n=input.read(buffer);if(n<0)break;if(out.size()+n>70_000)return null;out.write(buffer,0,n)}
                 out.toString("UTF-8")
             }
             val raw=JSONObject(data).getJSONObject("widget").toString()
-            return ConnectOneLiveSnapshot.parse(raw,profile,listOf("mail","month","agenda","combined")[cfg.type],cfg.titles,System.currentTimeMillis())
+            return ConnectOneLiveSnapshot.parse(raw,profile,listOf("mail","month","agenda","combined")[cfg.type],cfg.titles,System.currentTimeMillis(),options.details,options.preview)
         } finally { conn.disconnect() }
     }
     fun refresh(c:Context){
@@ -156,9 +169,10 @@ internal object ConnectOneNativeRefresh {
             if(cfg==null){ConnectOneWidgetProvider.render(c,manager,id);return@forEach}
             // Clear prior rows before networking; a failed refresh must not present them as live.
             ConnectOneWidgetProvider.render(c,manager,id)
-            val requestKey=request(cfg,profile).toString()
-            val snap=if(snapshots.containsKey(requestKey)) snapshots[requestKey] else runCatching { fetch(cfg,profile,secret) }.getOrNull().also { snapshots[requestKey]=it }
-            if(lease(c)==currentLease && owner(c)==profile && configs.getString("widget:$id",null)==cfg.encode())
+            val options=PremiumWidgetOptions.read(c,id,profile)
+            val requestKey=request(cfg,profile,options).toString()
+            val snap=if(snapshots.containsKey(requestKey)) snapshots[requestKey] else runCatching { fetch(cfg,profile,secret,options) }.getOrNull().also { snapshots[requestKey]=it }
+            if(lease(c)==currentLease && owner(c)==profile && configs.getString("widget:$id",null)==cfg.encode() && PremiumWidgetOptions.read(c,id,profile)==options)
                 ConnectOneWidgetProvider.render(c,manager,id,profile,snap)
         }
         ids.drop(12).forEach { ConnectOneWidgetProvider.render(c,manager,it) }
