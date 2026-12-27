@@ -177,8 +177,8 @@ async function boot(){
    if(busy)return;
    const ownerName=p==='m'?'Mónika':'Zsolt';
    const confirmation=tr(
-    'Eltávolítod a(z) '+accountName(c)+' fiókot a(z) '+ownerName+' profilból?\n\nA levelek nem törlődnek. Ha a másik profilban is külön kapcsolat van, az megmarad. A fiókot később újra csatlakoztathatod.',
-    'Remove '+accountName(c)+' from the '+ownerName+' profile?\n\nYour mailbox and messages will not be deleted. A separate connection in the other profile will remain. You can reconnect this account here later.'
+    'Eltávolítod a(z) '+accountName(c)+' fiókot a(z) '+ownerName+' profilból?\n\nA levelek nem törlődnek. Ha a másik profilban is külön kapcsolat van, az megmarad. A Connect One-ban tárolt kapcsolat törlődik, de a Google/Microsoft szolgáltatói engedélyt ez nem vonja vissza. Ha a fiók a widgetben is ki volt választva, frissítsd a widget fiókválasztását.',
+    'Remove '+accountName(c)+' from the '+ownerName+' profile?\n\nYour mailbox and messages will not be deleted. A separate connection in the other profile will remain. The stored Connect One connection is removed, but this does not revoke the Google/Microsoft provider grant. If the account is selected in the widget, update the widget account selection.'
    );
    if(!window.confirm(confirmation))return;
    busy=true;remove.disabled=true;save.disabled=true;cancel.disabled=true;
@@ -197,7 +197,7 @@ async function boot(){
    }
   });
   remove.classList.add('co-danger');
-  const removalNote=node('p',tr('Ez csak az aktuális profil Connect One-kapcsolatát távolítja el. A postafiók és a benne lévő levelek nem törlődnek.','This removes only the Connect One connection from the current profile. The mailbox and its messages are not deleted.'),'co-caption');
+  const removalNote=node('p',tr('Ez csak az aktuális profil Connect One-kapcsolatát távolítja el. A postafiók és a levelek nem törlődnek; a másik profil külön kapcsolata megmaradhat. A szolgáltatói engedély visszavonása nem része ennek a műveletnek.','This removes only the Connect One connection from the current profile. The mailbox and its messages are not deleted; a separate connection in the other profile may remain. Provider-side permission revocation is not part of this action.'),'co-caption');
   form.append(removalNote,remove,save,cancel,status);main.replaceChildren(form);
  }
  const canWrite=c=>LIVE_CONFIG.mailWriteEnabled===true&&['gmail','outlook','m365'].includes(c.provider)&&c.status==='active';
