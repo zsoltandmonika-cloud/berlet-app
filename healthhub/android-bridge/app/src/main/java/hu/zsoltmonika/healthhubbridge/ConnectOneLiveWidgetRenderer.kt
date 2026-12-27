@@ -102,7 +102,10 @@ internal object ConnectOneLiveWidgetRenderer {
             rows.forEachIndexed { i,r ->
                 val item=RemoteViews(c.packageName,R.layout.connect_one_widget_row)
                 val calendar=r.unread==null
-                val color=Color.parseColor(r.color)
+                val eventLabel=if(calendar&&r.connectionId!=null&&r.provider!=null&&r.itemId!=null)
+                    snapshot.calendarLabels.firstOrNull{it.connectionId==r.connectionId&&it.provider==r.provider&&it.eventId==r.itemId}
+                    else null
+                val color=Color.parseColor(eventLabel?.color?:r.color)
                 val title=if(cfg.titles) (r.title?.takeIf{it.isNotBlank()}?:if(calendar) tr("Névtelen esemény","Untitled event") else tr("Névtelen levél","Untitled mail")) else if(calendar) tr("Eseménynév rejtve","Event title hidden") else tr("Levél tárgya rejtve","Mail subject hidden")
                 val sender=r.sender?.takeIf{cfg.titles&&options.details&&it.isNotBlank()}
                 val detail=(if(calendar)r.location else r.preview)?.takeIf{cfg.titles&&options.details&&(calendar||options.preview)&&it.isNotBlank()}
@@ -117,7 +120,9 @@ internal object ConnectOneLiveWidgetRenderer {
                         item.setViewVisibility(R.id.co_row_date,View.VISIBLE)
                         item.setTextViewText(R.id.co_row_date,PremiumWidgetFormat.date(r.at,locale))
                     }
-                    item.setTextViewText(R.id.co_row_caption,PremiumWidgetFormat.time(r.at)+" – "+(r.end?.let{PremiumWidgetFormat.time(it)}?:"")+" · "+r.label)
+                    val assigned=when(eventLabel?.assignedTo){"zsolt"->"Zsolt";"monika"->"Mónika";"shared"->tr("Közös","Shared");else->""}
+                    val category=eventLabel?.let{if(it.label.isNotBlank())listOf(assigned,it.label).filter{v->v.isNotBlank()}.joinToString(" · ") else assigned.takeIf{v->v.isNotBlank()}}?:r.label
+                    item.setTextViewText(R.id.co_row_caption,PremiumWidgetFormat.time(r.at)+" – "+(r.end?.let{PremiumWidgetFormat.time(it)}?:"")+" · "+category)
                     if(detail!=null){item.setViewVisibility(R.id.co_row_preview,View.VISIBLE);item.setTextViewText(R.id.co_row_preview,"⌖ "+detail)}
                 }else{
                     val name=sender?.let{PremiumWidgetFormat.sender(it)}

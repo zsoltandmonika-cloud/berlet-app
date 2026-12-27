@@ -25,6 +25,7 @@ internal object ConnectOneNativeRefresh {
     private const val PERIOD = "co_widget_periodic_v1"
     private const val ONCE = "co_widget_refresh_v1"
     private const val ENDPOINT = "https://sho-connect-one.duckdns.org/connect-one/v1/connections"
+    private const val CALENDAR_LABELS_ENDPOINT = "https://vhsrupphzcjkdrusonzh.supabase.co/functions/v1/sho-connect-one-calendar-labels-v1"
     private fun storage(c:Context) = c.getSharedPreferences("co_widget_native_lease_v1",Context.MODE_PRIVATE)
     fun owner(c:Context):String? = when(c.getSharedPreferences(SyncScheduler.PREFS,Context.MODE_PRIVATE).getString("device_owner_profile",null)){
         "zsolt" -> "z"; "monika" -> "m"; else -> null
@@ -155,8 +156,31 @@ internal object ConnectOneNativeRefresh {
                 out.toString("UTF-8")
             }
             val raw=JSONObject(data).getJSONObject("widget").toString()
-            return ConnectOneLiveSnapshot.parse(raw,profile,listOf("mail","month","agenda","combined")[cfg.type],cfg.titles,System.currentTimeMillis(),options.details,options.preview)
+            val parsed=ConnectOneLiveSnapshot.parse(raw,profile,listOf("mail","month","agenda","combined")[cfg.type],cfg.titles,System.currentTimeMillis(),options.details,options.preview)?:return null
+            if(parsed.version<2||cfg.type==0)return parsed
+            val labels=runCatching{fetchCalendarLabels(profile,secret,cfg.titles,options.details)}.getOrDefault(emptyList())
+            return parsed.withCalendarLabels(labels)
         } finally { conn.disconnect() }
+    }
+    private fun fetchCalendarLabels(profile:String,secret:String,showTitles:Boolean,showDetails:Boolean):List<ConnectOneCalendarLabel>{
+        val conn=(URL(CALENDAR_LABELS_ENDPOINT).openConnection() as HttpURLConnection).apply{
+            instanceFollowRedirects=false;connectTimeout=5_000;readTimeout=8_000
+            requestMethod="POST";doOutput=true
+            setRequestProperty("Authorization","Bearer "+secret)
+            setRequestProperty("Content-Type","application/json")
+            setRequestProperty("Accept","application/json")
+        }
+        try{
+            val body=JSONObject().put("profile",profile).put("showTitles",showTitles).put("showDetails",showDetails)
+            conn.outputStream.use{it.write(body.toString().toByteArray(Charsets.UTF_8))}
+            if(conn.responseCode!=200)return emptyList()
+            val raw=conn.inputStream.use{input->
+                val out=java.io.ByteArrayOutputStream();val buffer=ByteArray(4096)
+                while(true){val n=input.read(buffer);if(n<0)break;if(out.size()+n>131_072)return emptyList();out.write(buffer,0,n)}
+                out.toString("UTF-8")
+            }
+            return ConnectOneLiveSnapshot.parseCalendarLabels(raw,profile)?:emptyList()
+        }finally{conn.disconnect()}
     }
     fun refresh(c:Context){
         // Serialize queued refreshes instead of silently dropping a saved mode change.

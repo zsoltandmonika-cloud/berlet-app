@@ -40,6 +40,33 @@ class ConnectOneLiveSnapshotTest {
         assertEquals("Snippet",full.mail.first().preview)
         assertEquals(true,full.mail.first().important)
     }
+
+    @Test fun widgetCalendarLabelsAreProfileBoundAndValidated() {
+        val raw=JSONObject().put("profile","m").put("rows",org.json.JSONArray().put(
+            JSONObject().put("connection_id","aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")
+                .put("provider","outlook").put("event_id","event-1")
+                .put("event_start","2026-12-27T10:00:00Z").put("assigned_to","zsolt")
+                .put("label","Munka").put("color","#AEBAC9")
+        ))
+        val labels=ConnectOneLiveSnapshot.parseCalendarLabels(raw.toString(),"m")!!
+        assertEquals(1,labels.size)
+        assertEquals("zsolt",labels.first().assignedTo)
+        assertNull(ConnectOneLiveSnapshot.parseCalendarLabels(raw.toString(),"z"))
+        val bad=JSONObject(raw.toString())
+        bad.getJSONArray("rows").getJSONObject(0).put("color","red")
+        assertNull(ConnectOneLiveSnapshot.parseCalendarLabels(bad.toString(),"m"))
+    }
+    @Test fun monthDotsPreferPerEventColorsWhenEveryEventIsTagged() {
+        val day=LocalDate.of(2026,12,27)
+        val snapshot=ConnectOneLiveSnapshot("m","month",now,day,null,true,true,emptyList(),emptyList(),
+            listOf(ConnectOneLiveDay(day,false,1,listOf("#AABBCC"))),2,emptyList(),day)
+        val tag=ConnectOneCalendarLabel("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","outlook","event-1",
+            java.time.Instant.parse("2026-12-27T10:00:00Z"),"monika","Család","#C49A89")
+        val updated=snapshot.withCalendarLabels(listOf(tag))
+        assertEquals(listOf("#C49A89"),updated.days.first().colors)
+        assertEquals("Család",updated.calendarLabels.first().label)
+    }
+
     @Test fun v2RejectsForeignAccountReference() {
         val x=v2()
         x.getJSONArray("mail").getJSONObject(0).put("connectionId","bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb")

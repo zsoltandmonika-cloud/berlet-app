@@ -4,6 +4,7 @@ import org.json.JSONObject
 import org.json.JSONArray
 import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 
 // Native projection boundary. Authentication is established by the future
 // scoped device transport, not by the appearance settings or the JSON itself.
@@ -16,13 +17,26 @@ internal data class ConnectOneLiveRow(
 )
 internal data class ConnectOneLiveAccount(val connectionId:String,val provider:String,val label:String,val color:String,val unread:Int?)
 internal data class ConnectOneLiveDay(val date: LocalDate, val outside: Boolean, val count: Int, val colors: List<String>)
+internal data class ConnectOneCalendarLabel(val connectionId:String,val provider:String,val eventId:String,val eventStart:Instant?,val assignedTo:String,val label:String,val color:String)
 internal data class ConnectOneLiveSnapshot(
     val profile: String, val type: String, val observedAt: Long, val date: LocalDate,
     val unread: Int?, val mailComplete: Boolean, val calendarComplete: Boolean,
     val mail: List<ConnectOneLiveRow>, val agenda: List<ConnectOneLiveRow>, val days: List<ConnectOneLiveDay>,
-    val version:Int=1,val accounts:List<ConnectOneLiveAccount> = emptyList(),val selectedDate:LocalDate?=null
+    val version:Int=1,val accounts:List<ConnectOneLiveAccount> = emptyList(),val selectedDate:LocalDate?=null,
+    val calendarLabels:List<ConnectOneCalendarLabel> = emptyList()
 ) {
     fun fresh(now: Long) = observedAt <= now + 60_000 && now - observedAt <= 5 * 60_000
+    fun withCalendarLabels(labels:List<ConnectOneCalendarLabel>):ConnectOneLiveSnapshot {
+        if(labels.isEmpty())return this
+        val byDate=labels.mapNotNull{label->label.eventStart?.atZone(ZoneId.of("Europe/Budapest"))?.toLocalDate()?.let{it to label.color}}
+            .groupBy({it.first},{it.second})
+        val updated=days.map{day->
+            val custom=byDate[day.date].orEmpty().distinct()
+            val colors=if(custom.isEmpty())day.colors else if(day.count>0&&custom.size>=day.count)custom else (day.colors+custom)
+            day.copy(colors=colors.distinct().take(5))
+        }
+        return copy(calendarLabels=labels,days=updated)
+    }
 
     companion object {
         private val color = Regex("^#[0-9a-fA-F]{6}$")
@@ -59,6 +73,24 @@ internal data class ConnectOneLiveSnapshot(
             val title = if (titles && r.has("title")) r.string("title",512) else null
             return ConnectOneLiveRow(r.string("label",100),c,title,at,end,if(mail)r.flag("unread") else null,connection,provider,item,optional("sender",160),if(preview)optional("preview",240)else null,flag("starred"),flag("important"),optional("location",240))
         }
+        fun parseCalendarLabels(raw:String,expectedProfile:String):List<ConnectOneCalendarLabel>?=runCatching {
+            require(raw.length<=131_072&&expectedProfile in setOf("z","m"))
+            val root=JSONObject(raw)
+            root.exact(setOf("profile","rows"))
+            require(root.string("profile",1)==expectedProfile)
+            root.getJSONArray("rows").objects(1000).map{row->
+                row.exact(setOf("connection_id","provider","event_id","event_start","assigned_to","label","color"))
+                val connection=row.string("connection_id",36).also{require(uuid.matches(it))}
+                val provider=row.string("provider",8).also{require(it in providers)}
+                val eventId=row.string("event_id",512).also{require(it.isNotBlank())}
+                val eventStart=if(row.isNull("event_start"))null else Instant.parse(row.string("event_start",40))
+                val assigned=row.string("assigned_to",8).also{require(it in setOf("zsolt","monika","shared"))}
+                val label=row.string("label",60)
+                val color=row.string("color",7).also{require(this.color.matches(it))}
+                ConnectOneCalendarLabel(connection,provider,eventId,eventStart,assigned,label,color)
+            }
+        }.getOrNull()
+
         fun parse(raw: String, expectedProfile: String, expectedType: String, allowTitles: Boolean, now: Long, allowDetails:Boolean=false,allowPreview:Boolean=false): ConnectOneLiveSnapshot? = runCatching {
             require(raw.length <= 65_536 && expectedProfile in setOf("z","m") && expectedType in types)
             val j = JSONObject(raw)
