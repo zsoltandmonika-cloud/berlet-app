@@ -35,4 +35,4 @@ jobs:
           gradle-version: '8.13'
       - name: Compile and run native widget unit tests
         working-directory: healthhub/android-bridge
-        run: gradle :app:assembleDebug :app:testDebugUnitTest --tests '*VoiceLayoutCodecTest' --tests '*ConnectOnePilotConfigTest' --tests '*ConnectOneLiveSnapshotTest' --tests '*PremiumWidgetFormatTest' --stacktrace
+        run: gradle :app:assembleDebug :app:testDebugUnitTest --stacktrace
