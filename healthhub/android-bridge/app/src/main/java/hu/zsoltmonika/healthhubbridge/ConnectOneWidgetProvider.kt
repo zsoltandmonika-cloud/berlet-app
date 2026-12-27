@@ -76,6 +76,10 @@ class ConnectOneWidgetProvider : AppWidgetProvider() {
             ACTION_AGENDA -> 2
             ACTION_MONTH -> 1
             ACTION_REFRESH -> -1
+            ACTION_PREVIOUS -> -2
+            ACTION_NEXT -> -3
+            ACTION_DAY -> -4
+            ACTION_ACCOUNT -> -5
             else -> null
         }
         if(requested == null) { super.onReceive(context,intent);return }
@@ -83,6 +87,34 @@ class ConnectOneWidgetProvider : AppWidgetProvider() {
         val manager=AppWidgetManager.getInstance(context)
         if(manager.getAppWidgetInfo(id)?.provider != ComponentName(context,ConnectOneWidgetProvider::class.java))return
         val cfg=ConnectOnePilotConfig.decode(prefs(context).getString("widget:$id",null))?:return
+        val profile=ConnectOneNativeRefresh.owner(context)
+        if(requested<=-2){
+            if(profile==null)return
+            val old=PremiumWidgetOptions.read(context,id,profile)
+            val today=PremiumWidgetOptions.today()
+            val month=old.month?:today.withDayOfMonth(1)
+            val next=when(requested){
+                -2,-3 -> {
+                    if(cfg.type!=1)return
+                    val target=month.plusMonths(if(requested==-2)-1 else 1)
+                    if(kotlin.math.abs(target.toEpochDay()-today.toEpochDay())>365)return
+                    old.copy(month=target,selected=if(target==today.withDayOfMonth(1))today else target)
+                }
+                -4 -> {
+                    if(cfg.type!=1)return
+                    val day=runCatching{LocalDate.parse(intent.getStringExtra("co_day"))}.getOrNull()?:return
+                    if(day.withDayOfMonth(1)!=month)return
+                    old.copy(month=month,selected=day)
+                }
+                else -> {
+                    if(cfg.type!=0)return
+                    val value=intent.getStringExtra("co_account")
+                    if(value!=null&&value!=""&&!runCatching{java.util.UUID.fromString(value).toString().equals(value,true)}.getOrDefault(false))return
+                    old.copy(account=value?.takeIf{it.isNotEmpty()})
+                }
+            }
+            if(!PremiumWidgetOptions.save(context,id,profile,next))return
+        }
         if(requested>=0) {
             if(cfg.type !in 1..2 || cfg.type==requested)return
             if(!prefs(context).edit().putString("widget:$id",cfg.copy(type=requested).encode()).commit())return
@@ -100,7 +132,7 @@ class ConnectOneWidgetProvider : AppWidgetProvider() {
     }
     override fun onDeleted(context: Context, ids: IntArray) {
         val edit = prefs(context).edit()
-        ids.forEach { edit.remove("widget:$it") }
+        ids.forEach { edit.remove("widget:$it");PremiumWidgetOptions.remove(context,it) }
         edit.apply()
         ConnectOneNativeRefresh.stopIfEmpty(context)
     }
@@ -109,6 +141,11 @@ class ConnectOneWidgetProvider : AppWidgetProvider() {
         private const val ACTION_AGENDA="hu.zsoltmonika.healthhubbridge.CO_AGENDA"
         private const val ACTION_MONTH="hu.zsoltmonika.healthhubbridge.CO_MONTH"
         private const val ACTION_REFRESH="hu.zsoltmonika.healthhubbridge.CO_REFRESH"
+        private const val ACTION_PREVIOUS="hu.zsoltmonika.healthhubbridge.CO_PREV"
+        private const val ACTION_NEXT="hu.zsoltmonika.healthhubbridge.CO_NEXT"
+        private const val ACTION_DAY="hu.zsoltmonika.healthhubbridge.CO_DAY"
+        private const val ACTION_ACCOUNT="hu.zsoltmonika.healthhubbridge.CO_ACCOUNT"
+        private fun collectionCommand(c:Context,id:Int,action:String):PendingIntent=PendingIntent.getBroadcast(c,id,Intent(c,ConnectOneWidgetProvider::class.java).setAction(action).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE)
         private fun command(c:Context,id:Int,action:String):PendingIntent=PendingIntent.getBroadcast(c,id,Intent(c,ConnectOneWidgetProvider::class.java).setAction(action).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         internal fun render(c: Context, m: AppWidgetManager, id: Int, profile: String? = null, snapshot: ConnectOneLiveSnapshot? = null) {
             val cfg = ConnectOnePilotConfig.decode(prefs(c).getString("widget:$id", null))
@@ -134,6 +171,20 @@ class ConnectOneWidgetProvider : AppWidgetProvider() {
             v.setOnClickPendingIntent(R.id.co_widget_month,command(c,id,ACTION_MONTH))
             v.setTextViewText(R.id.co_widget_agenda,tr("Agenda","Agenda"))
             v.setTextViewText(R.id.co_widget_month,tr("Havi","Month"))
+            v.setViewVisibility(R.id.co_widget_month_nav,if(cfg?.type==1)View.VISIBLE else View.GONE)
+            v.setViewVisibility(R.id.co_widget_accounts,View.GONE)
+            v.setOnClickPendingIntent(R.id.co_month_previous,command(c,id,ACTION_PREVIOUS))
+            v.setOnClickPendingIntent(R.id.co_month_next,command(c,id,ACTION_NEXT))
+            v.setPendingIntentTemplate(R.id.co_widget_grid,collectionCommand(c,id,ACTION_DAY))
+            v.setPendingIntentTemplate(R.id.co_widget_accounts,collectionCommand(c,id,ACTION_ACCOUNT))
+            val rowIntent=Intent(c,Sh9WebActivity::class.java).apply {
+                action=Sh9WebActivity.ACTION_CO_WIDGET_ITEM
+                flags=Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            }
+            v.setPendingIntentTemplate(R.id.co_widget_list,PendingIntent.getActivity(c,id,rowIntent,PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE))
+            val owner=ConnectOneNativeRefresh.owner(c)
+            PremiumWidgetChrome.apply(c,v,owner=="m"||owner==null&&cfg?.rose==true,cfg?.opacity?:85,cfg?.frame?:true)
+            PremiumWidgetAvatar.render(c,v,owner)
             if (cfg == null) {
                 v.setTextViewText(R.id.co_widget_heading, "Connect One")
                 v.setTextViewText(R.id.co_widget_subtitle, tr("Beállítás szükséges", "Setup required"))
@@ -143,7 +194,6 @@ class ConnectOneWidgetProvider : AppWidgetProvider() {
                 return
             }
             val roseTheme = ConnectOneNativeRefresh.owner(c)?.let { it=="m" } ?: cfg.rose
-            PremiumWidgetChrome.apply(c,v,roseTheme,cfg.opacity,cfg.frame)
             val accent=PremiumWidgetChrome.accent(roseTheme)
             for((view,active) in listOf(R.id.co_widget_agenda to (cfg.type==2),R.id.co_widget_month to (cfg.type==1))) {
                 v.setTextColor(view,if(active) Color.BLACK else accent)
@@ -151,7 +201,9 @@ class ConnectOneWidgetProvider : AppWidgetProvider() {
             }
             v.setTextViewTextSize(R.id.co_widget_heading, TypedValue.COMPLEX_UNIT_SP, 15f * cfg.font / 100)
             v.setTextViewText(R.id.co_widget_heading, "SHO · " + when(cfg.type){0->"Mail";1,2->tr("Naptár","Calendar");else->"Connect One"})
-            ConnectOneLiveWidgetRenderer.render(c,v,cfg,profile,snapshot,System.currentTimeMillis())
+            val options=owner?.let{PremiumWidgetOptions.read(c,id,it)}?:PremiumWidgetOptions()
+            v.setTextViewText(R.id.co_month_label,(options.month?:PremiumWidgetOptions.today()).format(java.time.format.DateTimeFormatter.ofPattern("yyyy. MMMM",Locale.getDefault())))
+            ConnectOneLiveWidgetRenderer.render(c,v,cfg,profile,snapshot,System.currentTimeMillis(),options)
             m.updateAppWidget(id, v)
         }
     }
@@ -216,6 +268,11 @@ class ConnectOneWidgetSettingsActivity : Activity() {
         val days = slider(tr("Agenda napjai", "Agenda days"),1,31,original.days)
         val frame = check(tr("Widget kerete", "Widget frame"), original.frame)
         val titles = check(tr("Tárgyak és eseménynevek (külön webes engedély)", "Subjects and event names (web consent required)"),original.titles)
+        val owner=ConnectOneNativeRefresh.owner(this)
+        val originalOptions=owner?.let{PremiumWidgetOptions.read(this,id,it)}?:PremiumWidgetOptions()
+        val details=check(tr("Feladó, fontosság és helyszín (opcionális)","Sender, importance and location (optional)"),originalOptions.details)
+        val preview=check(tr("Rövid levélelőnézet (opcionális)","Short mail preview (optional)"),originalOptions.preview)
+        fun saveOptions():Boolean=owner?.let{PremiumWidgetOptions.save(this,id,it,originalOptions.copy(details=titles.isChecked&&details.isChecked,preview=titles.isChecked&&details.isChecked&&preview.isChecked))}?:true
         val monday = check(tr("Hétfői hétkezdet", "Monday week start"),original.monday)
         val unread = check(tr("Csak olvasatlan levelek", "Unread mail only"),original.unreadOnly)
         label(tr("A készülék profiljához tartozó aktív fiókok és szerveroldali fiókszínek.", "Active accounts and server account colors for this device profile."))
@@ -230,7 +287,7 @@ class ConnectOneWidgetSettingsActivity : Activity() {
                 Toast.makeText(this,tr("A készülékprofil nincs beállítva","Device profile not configured"),Toast.LENGTH_LONG).show()
                 return@setOnClickListener
             }
-            if(!prefs(this).edit().putString("widget:$id",cfg.encode()).commit())return@setOnClickListener
+            if(!saveOptions()||!prefs(this).edit().putString("widget:$id",cfg.encode()).commit())return@setOnClickListener
             ConnectOneWidgetProvider.render(this,manager,id)
             setResult(RESULT_OK,Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id))
             startActivity(Intent(this,Sh9WebActivity::class.java).putExtra(Sh9WebActivity.EXTRA_CO_WIDGET_PAIR,offer.ticket))
@@ -278,7 +335,7 @@ class ConnectOneWidgetSettingsActivity : Activity() {
             text = tr("Mentés", "Save")
             setOnClickListener {
                 val cfg = readForm() ?: return@setOnClickListener
-                if (!prefs(this@ConnectOneWidgetSettingsActivity).edit().putString("widget:$id",cfg.encode()).commit()) return@setOnClickListener
+                if (!saveOptions()||!prefs(this@ConnectOneWidgetSettingsActivity).edit().putString("widget:$id",cfg.encode()).commit()) return@setOnClickListener
                 ConnectOneWidgetProvider.render(this@ConnectOneWidgetSettingsActivity,manager,id)
                 ConnectOneNativeRefresh.schedule(this@ConnectOneWidgetSettingsActivity)
                 setResult(RESULT_OK,Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id));finish()

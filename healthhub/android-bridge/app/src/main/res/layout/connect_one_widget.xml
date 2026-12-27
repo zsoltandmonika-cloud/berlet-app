@@ -6,6 +6,7 @@
  <LinearLayout android:orientation="vertical" android:layout_width="match_parent"
   android:layout_height="match_parent" android:padding="10dp">
  <LinearLayout android:orientation="horizontal" android:gravity="center_vertical" android:layout_width="match_parent" android:layout_height="40dp">
+  <ImageView android:id="@+id/co_widget_avatar" android:layout_width="34dp" android:layout_height="34dp" android:layout_marginEnd="6dp" android:scaleType="fitCenter" android:contentDescription="SHO" android:visibility="gone" />
   <TextView android:id="@+id/co_widget_heading" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:gravity="center_vertical"
    android:text="Connect One" android:textColor="#FFE0B2A1" android:textSize="15sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" />
   <TextView android:id="@+id/co_widget_refresh" android:layout_width="40dp" android:layout_height="match_parent" android:gravity="center" android:text="↻" android:textSize="21sp" android:textColor="#FFC4CDD8" />
@@ -15,6 +16,12 @@
   <TextView android:id="@+id/co_widget_agenda" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:gravity="center" android:text="Agenda" android:textSize="12sp" />
   <TextView android:id="@+id/co_widget_month" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:gravity="center" android:text="Havi" android:textSize="12sp" />
  </LinearLayout>
+ <LinearLayout android:id="@+id/co_widget_month_nav" android:orientation="horizontal" android:gravity="center_vertical" android:layout_width="match_parent" android:layout_height="32dp" android:visibility="gone">
+  <TextView android:id="@+id/co_month_previous" android:layout_width="40dp" android:layout_height="match_parent" android:gravity="center" android:text="‹" android:textSize="22sp" android:textColor="#FFFFFFFF" />
+  <TextView android:id="@+id/co_month_label" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:gravity="center" android:textColor="#FFFFFFFF" android:textSize="13sp" android:maxLines="1"/>
+  <TextView android:id="@+id/co_month_next" android:layout_width="40dp" android:layout_height="match_parent" android:gravity="center" android:text="›" android:textSize="22sp" android:textColor="#FFFFFFFF" />
+ </LinearLayout>
+ <ListView android:id="@+id/co_widget_accounts" android:layout_width="match_parent" android:layout_height="42dp" android:divider="@android:color/transparent" android:visibility="gone" />
  <TextView android:id="@+id/co_widget_subtitle" android:layout_width="match_parent" android:layout_height="wrap_content"
   android:text="Kapcsolódás szükséges / Connection required" android:textColor="#FFFFFFFF" android:textSize="10sp" android:maxLines="1" />
  <ListView android:id="@+id/co_widget_list" android:layout_width="match_parent" android:layout_height="0dp"

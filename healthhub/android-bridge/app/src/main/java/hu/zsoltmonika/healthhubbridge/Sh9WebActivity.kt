@@ -48,6 +48,7 @@ class Sh9WebActivity : ComponentActivity() {
         private const val HOST = "zsoltandmonika-cloud.github.io"
         private const val BASE = "/berlet-app/"
         const val EXTRA_CO_WIDGET_PAIR = "co_widget_pair_ticket_v1"
+        const val ACTION_CO_WIDGET_ITEM = "hu.zsoltmonika.healthhubbridge.CO_ITEM"
         private const val CO_WIDGET_PAIR_URL = "https://$HOST/berlet-app/sh9/connect-one/live.html?widgetPair=1"
         const val EXTRA_GOOGLE_AUTH_CODE_V1063 = "hh_google_pkce_code_v1063"
         const val EXTRA_DROPBOX_AUTH_CODE_V1063 = "hh_dropbox_pkce_code_v1063"
@@ -79,6 +80,31 @@ class Sh9WebActivity : ComponentActivity() {
         val screen=uri.getQueryParameter("widgetHome")
         if(screen !in listOf("mail","calendar"))return null
         return "https://$HOST/berlet-app/sh9/connect-one/live.html?widgetHome=$screen"
+    }
+
+    private var pendingWidgetItem:JSONObject?=null
+    private fun captureWidgetItem(i:Intent?):String? {
+        if(i?.action!=ACTION_CO_WIDGET_ITEM)return null
+        pendingWidgetItem=null
+        val profile=i.getStringExtra("co_profile")
+        val provider=i.getStringExtra("co_provider")
+        val connection=i.getStringExtra("co_connection")
+        val item=i.getStringExtra("co_item")
+        val kind=i.getStringExtra("co_kind")
+        val at=i.getStringExtra("co_at")
+        if(profile==null||profile!=ConnectOneNativeRefresh.owner(this)||provider !in listOf("gmail","outlook","m365")||
+            connection==null||!runCatching{java.util.UUID.fromString(connection).toString().equals(connection,true)}.getOrDefault(false)||
+            item.isNullOrBlank()||item.length>512||item.any{it.isISOControl()}||kind !in listOf("mail","calendar")||
+            at==null||!runCatching{java.time.Instant.parse(at);true}.getOrDefault(false))return "https://$HOST/berlet-app/sh9/connect-one/live.html?widgetHome=mail"
+        pendingWidgetItem=JSONObject().put("profile",profile).put("provider",provider).put("connectionId",connection).put("itemId",item).put("kind",kind).put("at",at)
+        return "https://$HOST/berlet-app/sh9/connect-one/live.html?widgetHome=$kind"
+    }
+    private fun dispatchWidgetItem(view:WebView,url:String){
+        val data=pendingWidgetItem?:return
+        if(view.url!=url||coWidgetHome(Uri.parse(url))!=url)return
+        if(data.optString("profile")!=ConnectOneNativeRefresh.owner(this)){pendingWidgetItem=null;return}
+        pendingWidgetItem=null
+        view.evaluateJavascript("""(()=>{if(location.origin!=='https://$HOST'||location.pathname!=='/berlet-app/sh9/connect-one/live.html')return;window.__shoNativeWidgetItem=$data;window.dispatchEvent(new Event('sho-native-widget-item'));})()""",null)
     }
 
     private var web: WebView? = null
@@ -242,7 +268,8 @@ class Sh9WebActivity : ComponentActivity() {
         setIntent(intent)
         val offer=ConnectOneNativeRefresh.pairingOffer(this,intent.getStringExtra(EXTRA_CO_WIDGET_PAIR))
         if(offer!=null){widgetPairTicket=offer.ticket;web?.loadUrl(CO_WIDGET_PAIR_URL);return}
-        coWidgetHome(intent.data)?.let { target -> widgetPairTicket=null;web?.loadUrl(target);return }
+        captureWidgetItem(intent)?.let { target -> widgetPairTicket=null;web?.loadUrl(target);return }
+        coWidgetHome(intent.data)?.let { target -> pendingWidgetItem=null;widgetPairTicket=null;web?.loadUrl(target);return }
         val dbCode = intent.getStringExtra(EXTRA_DROPBOX_AUTH_CODE_V1063)
         val dbState = intent.getStringExtra(EXTRA_DROPBOX_AUTH_STATE_V1063)
         if (dbCode != null && dbState != null &&
@@ -609,6 +636,7 @@ class Sh9WebActivity : ComponentActivity() {
                     if (lenaVoiceSettingsPage(Uri.parse(url))) lenaVoiceSettingsLink(view)
                 }
                 dispatchWidgetPair(view,url)
+                dispatchWidgetItem(view,url)
                 if (scPage(Uri.parse(url))) view.evaluateJavascript("window.dispatchEvent(new Event('sho-native-contacts-ready'));", null)
                 if (pendingGoogleCode != null) dispatchGoogleCode(view)
                 if (pendingDropboxCode != null) dispatchDropboxCode(view)
@@ -757,7 +785,7 @@ class Sh9WebActivity : ComponentActivity() {
                 .appendQueryParameter("hhServiceSeenAt", current.toString())
                 .appendQueryParameter("hhfresh", current.toString())
                 .build().toString()
-            view.loadUrl(if (pendingGoogleCode != null) guardianAuthUrl() else if (pendingDropboxCode != null) healthhubAuthUrl() else if(widgetPairTicket!=null) CO_WIDGET_PAIR_URL else coWidgetHome(intent?.data) ?: floatingTaskUrl(intent?.data) ?: launcher)
+            view.loadUrl(if (pendingGoogleCode != null) guardianAuthUrl() else if (pendingDropboxCode != null) healthhubAuthUrl() else if(widgetPairTicket!=null) CO_WIDGET_PAIR_URL else captureWidgetItem(intent) ?: coWidgetHome(intent?.data) ?: floatingTaskUrl(intent?.data) ?: launcher)
         } else view.restoreState(savedInstanceState)
     }
 
