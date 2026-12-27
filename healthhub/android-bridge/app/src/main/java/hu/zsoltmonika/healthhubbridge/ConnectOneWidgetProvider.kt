@@ -197,9 +197,11 @@ class ConnectOneWidgetProvider : AppWidgetProvider() {
             }
             val roseTheme = ConnectOneNativeRefresh.owner(c)?.let { it=="m" } ?: cfg.rose
             val accent=PremiumWidgetChrome.accent(roseTheme)
+            v.setInt(R.id.co_widget_switch,"setBackgroundResource",R.drawable.co_segment_container)
+            val activeSegment=if(roseTheme)R.drawable.co_segment_rose_active else R.drawable.co_segment_platinum_active
             for((view,active) in listOf(R.id.co_widget_agenda to (cfg.type==2),R.id.co_widget_month to (cfg.type==1))) {
-                v.setTextColor(view,if(active) Color.BLACK else accent)
-                v.setInt(view,"setBackgroundColor",if(active) accent else Color.TRANSPARENT)
+                v.setTextColor(view,if(active) Color.WHITE else accent)
+                v.setInt(view,"setBackgroundResource",if(active)activeSegment else R.drawable.co_segment_inactive)
             }
             v.setTextViewTextSize(R.id.co_widget_heading, TypedValue.COMPLEX_UNIT_SP, 14f * cfg.font / 100)
             v.setTextViewText(R.id.co_widget_heading, "SHO Connect One"+if(cfg.type in 1..2) " · "+c.tr("Naptár","Calendar") else "")

@@ -64,16 +64,25 @@ internal object ConnectOneLiveWidgetRenderer {
             val week=if(cfg.monday) headers else listOf(headers.last())+headers.dropLast(1)
             week.forEachIndexed { i,label ->
                 val cell=RemoteViews(c.packageName,R.layout.connect_one_widget_cell)
-                cell.setTextViewText(R.id.co_cell_text,label);collection.addItem(i.toLong(),cell)
+                cell.setTextViewText(R.id.co_cell_text,label)
+                cell.setViewVisibility(R.id.co_cell_dots,View.GONE)
+                collection.addItem(i.toLong(),cell)
             }
             snapshot.days.forEachIndexed { i,day ->
                 val cell=RemoteViews(c.packageName,R.layout.connect_one_widget_cell)
-                cell.setTextViewText(R.id.co_cell_text,day.date.dayOfMonth.toString()+if(day.count>0) "•" else "")
-                cell.setTextColor(R.id.co_cell_text,day.colors.firstOrNull()?.let { Color.parseColor(it) }?:if(day.outside) 0xFF999999.toInt() else Color.WHITE)
+                cell.setTextViewText(R.id.co_cell_text,day.date.dayOfMonth.toString())
+                cell.setTextColor(R.id.co_cell_text,if(day.outside)0xFF8C96A4.toInt() else Color.WHITE)
                 cell.setTextViewTextSize(R.id.co_cell_text,TypedValue.COMPLEX_UNIT_SP,12f*cfg.font/100)
+                val dots=listOf(R.id.co_cell_dot1,R.id.co_cell_dot2,R.id.co_cell_dot3)
+                day.colors.take(3).forEachIndexed{index,color->
+                    cell.setTextColor(dots[index],Color.parseColor(color))
+                    cell.setViewVisibility(dots[index],View.VISIBLE)
+                }
+                dots.drop(day.colors.take(3).size).forEach{cell.setViewVisibility(it,View.GONE)}
+                cell.setViewVisibility(R.id.co_cell_dots,if(day.colors.isEmpty())View.GONE else View.VISIBLE)
                 if(day.date==snapshot.selectedDate){
-                    cell.setInt(R.id.co_cell_text,"setBackgroundColor",PremiumWidgetChrome.accent(profile=="m"))
-                    cell.setTextColor(R.id.co_cell_text,Color.BLACK)
+                    cell.setInt(R.id.co_cell_text,"setBackgroundResource",R.drawable.co_day_selected)
+                    cell.setTextColor(R.id.co_cell_text,Color.WHITE)
                 }
                 if(!day.outside&&snapshot.version==2)cell.setOnClickFillInIntent(R.id.co_cell_text,Intent().putExtra("co_day",day.date.toString()))
                 collection.addItem((i+7).toLong(),cell)

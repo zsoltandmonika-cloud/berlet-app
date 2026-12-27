@@ -8,14 +8,18 @@ import android.widget.RemoteViews
 // Render only local shapes: no remote images or permission additions.
 internal object PremiumWidgetChrome {
     fun accent(rose:Boolean):Int=Color.parseColor(if(rose)"#E0B2A1" else "#C4CDD8")
-    private fun palette(rose:Boolean)=if(rose)intArrayOf(0xFF70464D.toInt(),0xFF32232C.toInt(),0xFF241D26.toInt(),0xFF57343C.toInt())
-        else intArrayOf(0xFF435160.toInt(),0xFF1E2938.toInt(),0xFF131C29.toInt(),0xFF394958.toInt())
+    // Canonical shared widget gradients: exact approved Rosegold and Platinum stops.
+    private fun palette(rose:Boolean)=if(rose)intArrayOf(
+        Color.parseColor("#422C32"),Color.parseColor("#AD7E70"),Color.parseColor("#EDC0AE")
+    ) else intArrayOf(
+        Color.parseColor("#202934"),Color.parseColor("#647080"),Color.parseColor("#CBD3DF")
+    )
     @JvmStatic fun miniBackground(c:Context,opacity:Int,fallbackRose:Boolean):android.graphics.drawable.GradientDrawable {
         val rose=ConnectOneNativeRefresh.owner(c)?.let{it=="m"}?:fallbackRose
         val alpha=opacity.coerceIn(0,100)*255/100
         return android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
             palette(rose).map{(it and 0xFFFFFF) or (alpha shl 24)}.toIntArray()).apply{
-            setStroke((c.resources.displayMetrics.density).toInt().coerceAtLeast(1),(accent(rose) and 0xFFFFFF) or (alpha shl 24))
+            setStroke((1.2f*c.resources.displayMetrics.density).toInt().coerceAtLeast(1),(accent(rose) and 0xFFFFFF) or (alpha shl 24))
         }
     }
     @JvmStatic fun ownerAccent(c:Context):Int=accent(ConnectOneNativeRefresh.owner(c)=="m")
@@ -39,11 +43,11 @@ internal object PremiumWidgetChrome {
         val bitmap=Bitmap.createBitmap(width,height,Bitmap.Config.ARGB_8888)
         val canvas=Canvas(bitmap)
         val rect=RectF(1f,1f,width-1f,height-1f)
-        val radius=(18f*density.coerceIn(1f,2f)).coerceAtMost(34f)
+        val radius=12f*density
         val colors=palette(rose)
         val alpha=opacity.coerceIn(0,100)*255/100
         val paint=Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader=LinearGradient(0f,0f,width.toFloat(),height.toFloat(),colors,floatArrayOf(0f,.26f,.76f,1f),Shader.TileMode.CLAMP)
+            shader=LinearGradient(0f,0f,width.toFloat(),height.toFloat(),colors,floatArrayOf(0f,.5f,1f),Shader.TileMode.CLAMP)
             this.alpha=alpha
         }
         canvas.drawRoundRect(rect,radius,radius,paint)
@@ -54,7 +58,7 @@ internal object PremiumWidgetChrome {
             paint.shader=RadialGradient(width*.85f,height*.99f,width*.8f,intArrayOf((shine and 0xFFFFFF) or 0x88000000.toInt(),Color.TRANSPARENT),null,Shader.TileMode.CLAMP)
             paint.alpha=alpha;canvas.drawRect(rect,paint);canvas.restore()
             paint.style=Paint.Style.STROKE;paint.strokeWidth=2.2f;paint.alpha=255
-            paint.shader=LinearGradient(0f,0f,width.toFloat(),height.toFloat(),intArrayOf(shine,accent(rose),0x445C6878,shine),floatArrayOf(0f,.22f,.72f,1f),Shader.TileMode.CLAMP)
+            paint.shader=LinearGradient(0f,0f,width.toFloat(),height.toFloat(),intArrayOf(shine,accent(rose),shine),floatArrayOf(0f,.5f,1f),Shader.TileMode.CLAMP)
             canvas.drawRoundRect(rect,radius,radius,paint)
         }
         v.setImageViewBitmap(R.id.co_widget_chrome,bitmap)

@@ -1,4 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<TextView xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/co_cell_text"
- android:layout_width="match_parent" android:layout_height="28dp" android:gravity="center"
- android:textColor="#FFFFFFFF" android:textSize="12sp" android:maxLines="1" />
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+ android:layout_width="match_parent" android:layout_height="28dp"
+ android:orientation="vertical" android:gravity="center" android:paddingTop="1dp" android:paddingBottom="1dp">
+ <TextView android:id="@+id/co_cell_text" android:layout_width="match_parent" android:layout_height="20dp"
+  android:gravity="center" android:textColor="#FFFFFFFF" android:textSize="12sp" android:maxLines="1"/>
+ <LinearLayout android:id="@+id/co_cell_dots" android:layout_width="match_parent" android:layout_height="6dp"
+  android:gravity="center" android:orientation="horizontal" android:visibility="gone">
+  <TextView android:id="@+id/co_cell_dot1" android:layout_width="6dp" android:layout_height="6dp" android:gravity="center" android:text="●" android:textSize="5sp" android:visibility="gone"/>
+  <TextView android:id="@+id/co_cell_dot2" android:layout_width="6dp" android:layout_height="6dp" android:gravity="center" android:text="●" android:textSize="5sp" android:visibility="gone"/>
+  <TextView android:id="@+id/co_cell_dot3" android:layout_width="6dp" android:layout_height="6dp" android:gravity="center" android:text="●" android:textSize="5sp" android:visibility="gone"/>
+ </LinearLayout>
+</LinearLayout>

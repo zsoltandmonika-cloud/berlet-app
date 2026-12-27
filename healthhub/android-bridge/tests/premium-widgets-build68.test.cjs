@@ -6,7 +6,7 @@ const path=require('node:path');
 const read=p=>fs.readFileSync(path.resolve(__dirname,'..',p),'utf8');
 const dir='app/src/main/java/hu/zsoltmonika/healthhubbridge/';
 const p=read(dir+'ConnectOneWidgetProvider.kt'),r=read(dir+'ConnectOneLiveWidgetRenderer.kt');
-const xml=read('app/src/main/res/layout/connect_one_widget.xml'),row=read('app/src/main/res/layout/connect_one_widget_row.xml');
+const xml=read('app/src/main/res/layout/connect_one_widget.xml'),row=read('app/src/main/res/layout/connect_one_widget_row.xml'),cell=read('app/src/main/res/layout/connect_one_widget_cell.xml'),chrome=read(dir+'PremiumWidgetChrome.kt');
 test('manual refresh saves instance configuration first and queues update',()=>{
  const save=p.slice(p.indexOf('fun saveForm()'),p.indexOf('autoPair.setOnClickListener'));
  assert.ok(save.includes('putString("widget:$id",cfg.encode()).commit()'));
@@ -28,5 +28,9 @@ test('calendar grid above detail list, sender before subject, visible account co
  assert.match(r,/PremiumWidgetChrome.monogram/);
  assert.match(r,/PremiumWidgetFormat.sameDay/);
  assert.match(r,/setOnClickFillInIntent\(R.id.co_row_root/);
+ assert.match(chrome,/#422C32/);assert.match(chrome,/#AD7E70/);assert.match(chrome,/#EDC0AE/);
+ assert.match(chrome,/#202934/);assert.match(chrome,/#647080/);assert.match(chrome,/#CBD3DF/);
+ assert.match(chrome,/val radius=12f\*density/);
+ assert.match(cell,/co_cell_dot3/);assert.match(r,/setBackgroundResource",R\.drawable\.co_day_selected/);
  assert.match(p,/getSharedPreferences\("connect_one_widget_pilot_v1"/);
 });
