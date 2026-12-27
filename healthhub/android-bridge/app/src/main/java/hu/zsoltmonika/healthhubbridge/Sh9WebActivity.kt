@@ -107,6 +107,18 @@ class Sh9WebActivity : ComponentActivity() {
         view.evaluateJavascript("""(()=>{if(location.origin!=='https://$HOST'||location.pathname!=='/berlet-app/sh9/connect-one/live.html')return;window.__shoNativeWidgetItem=$data;window.dispatchEvent(new Event('sho-native-widget-item'));})()""",null)
     }
 
+    private fun syncWidgetLocale(view:WebView){
+        val url=view.url?:return
+        val uri=Uri.parse(url)
+        val owner=ConnectOneNativeRefresh.owner(this)?:return
+        if(uri.scheme!="https"||uri.host!=HOST||uri.port!=-1||uri.path?.startsWith("/berlet-app/sh9/")!=true)return
+        view.evaluateJavascript("""(()=>{if(location.origin!=='https://$HOST'||!location.pathname.startsWith('/berlet-app/sh9/'))return null;const p=localStorage.getItem('hh-profile'),l=localStorage.getItem('sh9-language-v1');return p==='$owner'&&['hu','en'].includes(l)?l:null})()"""){value->
+            if(view.url==url&&ConnectOneNativeRefresh.owner(this)==owner){
+                val lang=when(value){"\"hu\""->"hu";"\"en\""->"en";else->null}
+                if(lang!=null)WidgetLocale.sync(this,owner,lang)
+            }
+        }
+    }
     private var web: WebView? = null
     private var widgetPairTicket:String?=null
     private fun coPairPage(uri:Uri?):Boolean = uri?.scheme=="https" && uri.host==HOST && uri.port==-1 && uri.path=="/berlet-app/sh9/connect-one/live.html" && uri.getQueryParameter("widgetPair")=="1"
@@ -145,6 +157,7 @@ class Sh9WebActivity : ComponentActivity() {
         lenaWidget?.resume()
     }
     override fun onPause() {
+        web?.let{syncWidgetLocale(it)}
         lenaWidget?.pause()
         super.onPause()
     }
@@ -635,6 +648,7 @@ class Sh9WebActivity : ComponentActivity() {
                     lenaWidget?.setPage(lenaVoicePage(Uri.parse(url)))
                     if (lenaVoiceSettingsPage(Uri.parse(url))) lenaVoiceSettingsLink(view)
                 }
+                syncWidgetLocale(view)
                 dispatchWidgetPair(view,url)
                 dispatchWidgetItem(view,url)
                 if (scPage(Uri.parse(url))) view.evaluateJavascript("window.dispatchEvent(new Event('sho-native-contacts-ready'));", null)

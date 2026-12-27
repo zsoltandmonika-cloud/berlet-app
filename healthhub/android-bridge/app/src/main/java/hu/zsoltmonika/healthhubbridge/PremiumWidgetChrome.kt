@@ -8,17 +8,33 @@ import android.widget.RemoteViews
 // Render only local shapes: no remote images or permission additions.
 internal object PremiumWidgetChrome {
     fun accent(rose:Boolean):Int=Color.parseColor(if(rose)"#E0B2A1" else "#C4CDD8")
-    private fun palette(rose:Boolean)=if(rose)intArrayOf(0xFF53383F.toInt(),0xFF261F29.toInt(),0xFF3B2931.toInt())
-        else intArrayOf(0xFF384553.toInt(),0xFF151D29.toInt(),0xFF293543.toInt())
+    // Canonical shared widget gradients: exact approved Rosegold and Platinum stops.
+    private fun palette(rose:Boolean)=if(rose)intArrayOf(
+        Color.parseColor("#422C32"),Color.parseColor("#AD7E70"),Color.parseColor("#EDC0AE")
+    ) else intArrayOf(
+        Color.parseColor("#202934"),Color.parseColor("#647080"),Color.parseColor("#CBD3DF")
+    )
     @JvmStatic fun miniBackground(c:Context,opacity:Int,fallbackRose:Boolean):android.graphics.drawable.GradientDrawable {
         val rose=ConnectOneNativeRefresh.owner(c)?.let{it=="m"}?:fallbackRose
         val alpha=opacity.coerceIn(0,100)*255/100
         return android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
             palette(rose).map{(it and 0xFFFFFF) or (alpha shl 24)}.toIntArray()).apply{
-            setStroke((c.resources.displayMetrics.density).toInt().coerceAtLeast(1),(accent(rose) and 0xFFFFFF) or (alpha shl 24))
+            setStroke((1.2f*c.resources.displayMetrics.density).toInt().coerceAtLeast(1),(accent(rose) and 0xFFFFFF) or (alpha shl 24))
         }
     }
     @JvmStatic fun ownerAccent(c:Context):Int=accent(ConnectOneNativeRefresh.owner(c)=="m")
+    fun softColor(color:Int):Int=Color.rgb((Color.red(color)*.58+78).toInt().coerceAtMost(255),(Color.green(color)*.58+70).toInt().coerceAtMost(255),(Color.blue(color)*.58+84).toInt().coerceAtMost(255))
+    fun monogram(color:Int,letters:String):Bitmap {
+        val b=Bitmap.createBitmap(80,80,Bitmap.Config.ARGB_8888);val cv=Canvas(b)
+        val p=Paint(Paint.ANTI_ALIAS_FLAG).apply{this.color=softColor(color)}
+        cv.drawCircle(40f,40f,38f,p);p.color=Color.WHITE;p.textSize=29f;p.typeface=Typeface.create("sans-serif-medium",Typeface.NORMAL);p.textAlign=Paint.Align.CENTER
+        cv.drawText(letters,40f,40f-(p.ascent()+p.descent())/2,p);return b
+    }
+    fun chip(color:Int,active:Boolean):Bitmap {
+        val b=Bitmap.createBitmap(180,82,Bitmap.Config.ARGB_8888);val cv=Canvas(b);val rect=RectF(2f,2f,178f,80f)
+        val p=Paint(Paint.ANTI_ALIAS_FLAG).apply{shader=LinearGradient(0f,0f,0f,82f,intArrayOf(if(active)softColor(color) else 0xFF394553.toInt(),if(active)0xFF222A37.toInt() else 0xFF18212E.toInt()),null,Shader.TileMode.CLAMP)}
+        cv.drawRoundRect(rect,13f,13f,p);p.shader=null;p.style=Paint.Style.STROKE;p.strokeWidth=if(active)3f else 1.5f;p.color=if(active)softColor(color) else (softColor(color) and 0xFFFFFF) or 0x88000000.toInt();cv.drawRoundRect(rect,13f,13f,p);return b
+    }
     fun apply(c:Context,v:RemoteViews,rose:Boolean,opacity:Int,frame:Boolean) {
         val density=c.resources.displayMetrics.density
         // Bounded bitmap: Android RemoteViews supports ImageView bitmap backgrounds.
@@ -27,16 +43,22 @@ internal object PremiumWidgetChrome {
         val bitmap=Bitmap.createBitmap(width,height,Bitmap.Config.ARGB_8888)
         val canvas=Canvas(bitmap)
         val rect=RectF(1f,1f,width-1f,height-1f)
-        val radius=(18f*density.coerceIn(1f,2f)).coerceAtMost(34f)
+        val radius=12f*density
         val colors=palette(rose)
+        val alpha=opacity.coerceIn(0,100)*255/100
         val paint=Paint(Paint.ANTI_ALIAS_FLAG).apply {
             shader=LinearGradient(0f,0f,width.toFloat(),height.toFloat(),colors,floatArrayOf(0f,.5f,1f),Shader.TileMode.CLAMP)
-            alpha=opacity.coerceIn(0,100)*255/100
+            this.alpha=alpha
         }
         canvas.drawRoundRect(rect,radius,radius,paint)
         if(frame){
-            paint.shader=null;paint.alpha=255;paint.style=Paint.Style.STROKE;paint.strokeWidth=1.6f
-            paint.color=accent(rose)
+            val path=Path().apply{addRoundRect(rect,radius,radius,Path.Direction.CW)}
+            canvas.save();canvas.clipPath(path)
+            val shine=if(rose)0xFFFFD1BC.toInt() else 0xFFDCEBFF.toInt()
+            paint.shader=RadialGradient(width*.85f,height*.99f,width*.8f,intArrayOf((shine and 0xFFFFFF) or 0x88000000.toInt(),Color.TRANSPARENT),null,Shader.TileMode.CLAMP)
+            paint.alpha=alpha;canvas.drawRect(rect,paint);canvas.restore()
+            paint.style=Paint.Style.STROKE;paint.strokeWidth=2.2f;paint.alpha=255
+            paint.shader=LinearGradient(0f,0f,width.toFloat(),height.toFloat(),intArrayOf(shine,accent(rose),shine),floatArrayOf(0f,.5f,1f),Shader.TileMode.CLAMP)
             canvas.drawRoundRect(rect,radius,radius,paint)
         }
         v.setImageViewBitmap(R.id.co_widget_chrome,bitmap)

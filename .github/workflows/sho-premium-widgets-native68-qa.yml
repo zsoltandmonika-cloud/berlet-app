@@ -1,0 +1,38 @@
+name: Build 68 corrective widget native QA (not signed)
+on:
+  push:
+    branches: [feat/sho-premium-widgets-build68]
+    paths:
+      - 'healthhub/android-bridge/**'
+      - '.github/workflows/sho-premium-widgets-native68-qa.yml'
+permissions:
+  contents: read
+concurrency:
+  group: premium-widgets-native68-qa
+  cancel-in-progress: true
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Widget layout, config and native voice regression contracts
+        run: node --test healthhub/android-bridge/tests/premium-widgets-build68.test.cjs healthhub/android-bridge/tests/dropbox-uploader-recovery-20261122.test.cjs healthhub/android-bridge/tests/lena-native-widget-01529.test.cjs healthhub/android-bridge/tests/lena-pwa-voice-01531.test.cjs healthhub/android-bridge/tests/lena-inline-voice-01533.test.cjs
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Verify installed Android SDK
+        run: |
+          test -d "$ANDROID_HOME/platforms/android-36" || sdkmanager 'platforms;android-36'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+      - name: Compile and run native widget unit tests
+        working-directory: healthhub/android-bridge
+        run: gradle :app:assembleDebug :app:testDebugUnitTest --stacktrace

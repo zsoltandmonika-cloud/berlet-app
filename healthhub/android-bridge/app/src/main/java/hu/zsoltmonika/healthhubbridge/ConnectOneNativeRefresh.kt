@@ -153,7 +153,8 @@ internal object ConnectOneNativeRefresh {
         } finally { conn.disconnect() }
     }
     fun refresh(c:Context){
-        if(!refreshLock.tryLock())return
+        // Serialize queued refreshes instead of silently dropping a saved mode change.
+        refreshLock.lock()
         try {
         val manager=AppWidgetManager.getInstance(c)
         val ids=manager.getAppWidgetIds(ComponentName(c,ConnectOneWidgetProvider::class.java))
