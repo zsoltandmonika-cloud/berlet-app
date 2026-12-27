@@ -42,7 +42,7 @@ internal object ConnectOneLiveWidgetRenderer {
             val entries=listOf(Chip("",tr("Összes fiók","All accounts"),PremiumWidgetChrome.accent(profile=="m"),if(options.account==null)snapshot.unread else null))+
                 snapshot.accounts.map{Chip(it.connectionId,it.label,Color.parseColor(it.color),it.unread)}
             v.removeAllViews(R.id.co_widget_accounts)
-            entries.chunked(3).forEach { group ->
+            entries.chunked(4).forEach { group ->
                 val line=RemoteViews(c.packageName,R.layout.co_premium_chip_row)
                 group.forEach{a->
                     val chip=RemoteViews(c.packageName,R.layout.co_premium_chip)
@@ -103,7 +103,7 @@ internal object ConnectOneLiveWidgetRenderer {
                 val item=RemoteViews(c.packageName,R.layout.connect_one_widget_row)
                 val calendar=r.unread==null
                 val color=Color.parseColor(r.color)
-                val title=(if(cfg.titles) r.title else null)?:if(calendar) tr("Esemény","Event") else tr("Levél","Mail")
+                val title=if(cfg.titles) (r.title?.takeIf{it.isNotBlank()}?:if(calendar) tr("Névtelen esemény","Untitled event") else tr("Névtelen levél","Untitled mail")) else if(calendar) tr("Eseménynév rejtve","Event title hidden") else tr("Levél tárgya rejtve","Mail subject hidden")
                 val sender=r.sender?.takeIf{cfg.titles&&options.details&&it.isNotBlank()}
                 val detail=(if(calendar)r.location else r.preview)?.takeIf{cfg.titles&&options.details&&(calendar||options.preview)&&it.isNotBlank()}
                 item.setTextViewText(R.id.co_row_title,title)
@@ -139,8 +139,8 @@ internal object ConnectOneLiveWidgetRenderer {
                 }
                 item.setTextColor(R.id.co_row_title,if(r.unread==false) 0xFFD4D9E1.toInt() else Color.WHITE)
                 item.setTextViewTextSize(R.id.co_row_sender,TypedValue.COMPLEX_UNIT_SP,13f*cfg.font/100)
-                item.setTextViewTextSize(R.id.co_row_title,TypedValue.COMPLEX_UNIT_SP,12f*cfg.font/100)
-                item.setTextViewTextSize(R.id.co_row_caption,TypedValue.COMPLEX_UNIT_SP,10f*cfg.font/100)
+                item.setTextViewTextSize(R.id.co_row_title,TypedValue.COMPLEX_UNIT_SP,13f*cfg.font/100)
+                item.setTextViewTextSize(R.id.co_row_caption,TypedValue.COMPLEX_UNIT_SP,11f*cfg.font/100)
                 collection.addItem(i.toLong(),item)
             }
             v.setRemoteAdapter(R.id.co_widget_list,collection.build())

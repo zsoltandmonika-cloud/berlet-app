@@ -7,7 +7,7 @@ internal object WidgetLocale {
     private fun prefs(c:Context)=c.getSharedPreferences("co_widget_locale_v1",Context.MODE_PRIVATE)
     fun locale(c:Context):Locale {
         val p=ConnectOneNativeRefresh.owner(c)
-        return when(p?.let{prefs(c).getString(it,null)}){"hu"->Locale.forLanguageTag("hu-HU");"en"->Locale.UK;else->Locale.getDefault()}
+        return when(p?.let{prefs(c).getString(it,null)}){"hu"->Locale.forLanguageTag("hu-HU");"en"->Locale.UK;else->Locale.forLanguageTag("hu-HU")}
     }
     fun text(c:Context,hu:String,en:String)=if(locale(c).language=="hu")hu else en
     fun sync(c:Context,profile:String,language:String){

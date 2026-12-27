@@ -28,6 +28,10 @@ internal data class PremiumWidgetOptions(
             return storage(c).edit().putBoolean(k+"details",o.details).putBoolean(k+"preview",o.details&&o.preview)
                 .putString(k+"month",o.month?.toString()).putString(k+"day",o.selected?.toString()).putString(k+"account",o.account).commit()
         }
+        fun saveVerified(c:Context,id:Int,profile:String,o:PremiumWidgetOptions):Boolean {
+            val expected=o.copy(preview=o.details&&o.preview)
+            return save(c,id,profile,expected) && runCatching { read(c,id,profile)==expected }.getOrDefault(false)
+        }
         fun remove(c:Context,id:Int){
             val p=storage(c);val e=p.edit();p.all.keys.filter{it.startsWith("widget:$id:")}.forEach{e.remove(it)};e.apply()
         }

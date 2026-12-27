@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/co_row_root" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
  <TextView android:id="@+id/co_row_date" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingStart="8dp" android:paddingTop="7dp" android:paddingBottom="4dp" android:textSize="12sp" android:textStyle="bold" android:textColor="#FFDCE4EF" android:visibility="gone"/>
- <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="54dp" android:orientation="horizontal" android:gravity="center_vertical" android:padding="7dp">
-  <ImageView android:id="@+id/co_row_initial" android:layout_width="36dp" android:layout_height="36dp" android:scaleType="fitCenter" android:visibility="gone" android:importantForAccessibility="no"/>
+ <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="50dp" android:orientation="horizontal" android:gravity="center_vertical" android:padding="5dp">
+  <ImageView android:id="@+id/co_row_initial" android:layout_width="32dp" android:layout_height="32dp" android:scaleType="fitCenter" android:visibility="gone" android:importantForAccessibility="no"/>
   <TextView android:id="@+id/co_row_color" android:layout_width="3dp" android:layout_height="32dp" android:background="#FF83B9E8" android:visibility="gone"/>
   <FrameLayout android:id="@+id/co_row_time_block" android:layout_width="56dp" android:layout_height="42dp" android:visibility="gone">
    <ImageView android:id="@+id/co_row_time_bg" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:importantForAccessibility="no"/>

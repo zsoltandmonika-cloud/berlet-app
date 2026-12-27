@@ -109,6 +109,12 @@ internal object ConnectOneNativeRefresh {
             PeriodicWorkRequestBuilder<ConnectOneRefreshWorker>(15,TimeUnit.MINUTES).build())
         work.enqueueUniqueWork(ONCE,if(afterPairing) ExistingWorkPolicy.APPEND_OR_REPLACE else ExistingWorkPolicy.KEEP,OneTimeWorkRequestBuilder<ConnectOneRefreshWorker>().build())
     }
+    fun scheduleAfterSettings(c:Context){
+        val work=WorkManager.getInstance(c)
+        work.enqueueUniquePeriodicWork(PERIOD,ExistingPeriodicWorkPolicy.KEEP,
+            PeriodicWorkRequestBuilder<ConnectOneRefreshWorker>(15,TimeUnit.MINUTES).build())
+        work.enqueueUniqueWork(ONCE,ExistingWorkPolicy.REPLACE,OneTimeWorkRequestBuilder<ConnectOneRefreshWorker>().build())
+    }
     fun stopIfEmpty(c:Context){
         val m=AppWidgetManager.getInstance(c)
         if(m.getAppWidgetIds(ComponentName(c,ConnectOneWidgetProvider::class.java)).isEmpty())clear(c)

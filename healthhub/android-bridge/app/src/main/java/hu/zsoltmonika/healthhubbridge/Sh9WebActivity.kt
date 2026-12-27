@@ -112,7 +112,7 @@ class Sh9WebActivity : ComponentActivity() {
         val uri=Uri.parse(url)
         val owner=ConnectOneNativeRefresh.owner(this)?:return
         if(uri.scheme!="https"||uri.host!=HOST||uri.port!=-1||uri.path?.startsWith("/berlet-app/sh9/")!=true)return
-        view.evaluateJavascript("""(()=>{if(location.origin!=='https://$HOST'||!location.pathname.startsWith('/berlet-app/sh9/'))return null;const p=localStorage.getItem('hh-profile'),l=localStorage.getItem('sh9-language-v1');return p==='$owner'&&['hu','en'].includes(l)?l:null})()"""){value->
+        view.evaluateJavascript("""(()=>{if(location.origin!=='https://$HOST'||!location.pathname.startsWith('/berlet-app/sh9/'))return null;const p=localStorage.getItem('hh-profile'),l=window.SH9_I18N_V1?.getLanguage?.()||localStorage.getItem('sh9-language-v1')||'hu';return p==='$owner'&&['hu','en'].includes(l)?l:null})()"""){value->
             if(view.url==url&&ConnectOneNativeRefresh.owner(this)==owner){
                 val lang=when(value){"\"hu\""->"hu";"\"en\""->"en";else->null}
                 if(lang!=null)WidgetLocale.sync(this,owner,lang)

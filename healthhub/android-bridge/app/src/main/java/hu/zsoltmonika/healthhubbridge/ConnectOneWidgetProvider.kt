@@ -27,7 +27,7 @@ private fun Context.tr(h:String,e:String)=WidgetLocale.text(this,h,e)
 private fun prefs(c: Context) = c.getSharedPreferences("connect_one_widget_pilot_v1", Context.MODE_PRIVATE)
 
 internal data class ConnectOnePilotConfig(
-    val type: Int = 0, val rose: Boolean = false, val opacity: Int = 75,
+    val type: Int = 0, val rose: Boolean = false, val opacity: Int = 92,
     val font: Int = 100, val rows: Int = 5, val days: Int = 7,
     val mask: Int = 31, val titles: Boolean = false, val monday: Boolean = true,
     val unreadOnly: Boolean = false, val frame: Boolean = true,
@@ -69,6 +69,22 @@ internal data class ConnectOnePilotConfig(
     }
 }
 
+// Migrate only untouched legacy defaults. Explicit user choices are preserved.
+private fun readConfig(c:Context,id:Int):ConnectOnePilotConfig? {
+    val store=prefs(c)
+    val config=ConnectOnePilotConfig.decode(store.getString("widget:$id",null))?:return null
+    val marker="widgetVisualDefaultsV2:$id"
+    if(store.getBoolean(marker,false))return config
+    val untouchedLegacyDefaults=config.opacity==75 && config.font==100 && config.rows==5 &&
+        config.days==7 && config.mask==31 && !config.titles && config.monday &&
+        !config.unreadOnly && config.frame && config.accountColors==defaultColors
+    val migrated=if(untouchedLegacyDefaults)config.copy(opacity=92).clean() else config
+    val edit=store.edit().putBoolean(marker,true)
+    if(migrated!=config)edit.putString("widget:$id",migrated.encode())
+    if(!edit.commit())return config
+    return migrated
+}
+
 class ConnectOneWidgetProvider : AppWidgetProvider() {
     override fun onReceive(context: Context, intent: Intent) {
         val requested = when(intent.action) {
@@ -85,7 +101,7 @@ class ConnectOneWidgetProvider : AppWidgetProvider() {
         val id=intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,AppWidgetManager.INVALID_APPWIDGET_ID)
         val manager=AppWidgetManager.getInstance(context)
         if(manager.getAppWidgetInfo(id)?.provider != ComponentName(context,ConnectOneWidgetProvider::class.java))return
-        val cfg=ConnectOnePilotConfig.decode(prefs(context).getString("widget:$id",null))?:return
+        val cfg=readConfig(context,id)?:return
         val profile=ConnectOneNativeRefresh.owner(context)
         if(requested<=-2){
             if(profile==null)return
@@ -131,7 +147,7 @@ class ConnectOneWidgetProvider : AppWidgetProvider() {
     }
     override fun onDeleted(context: Context, ids: IntArray) {
         val edit = prefs(context).edit()
-        ids.forEach { edit.remove("widget:$it");PremiumWidgetOptions.remove(context,it) }
+        ids.forEach { edit.remove("widget:$it");edit.remove("widgetVisualDefaultsV2:$it");PremiumWidgetOptions.remove(context,it) }
         edit.apply()
         ConnectOneNativeRefresh.stopIfEmpty(context)
     }
@@ -148,7 +164,7 @@ class ConnectOneWidgetProvider : AppWidgetProvider() {
         internal fun accountCommand(c:Context,id:Int,account:String):PendingIntent=PendingIntent.getBroadcast(c,id,Intent(c,ConnectOneWidgetProvider::class.java).setAction(ACTION_ACCOUNT).setData(Uri.parse("sho-widget://account/$id/"+(account.ifEmpty{"all"}))).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id).putExtra("co_account",account),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         private fun command(c:Context,id:Int,action:String):PendingIntent=PendingIntent.getBroadcast(c,id,Intent(c,ConnectOneWidgetProvider::class.java).setAction(action).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         internal fun render(c: Context, m: AppWidgetManager, id: Int, profile: String? = null, snapshot: ConnectOneLiveSnapshot? = null) {
-            val cfg = ConnectOnePilotConfig.decode(prefs(c).getString("widget:$id", null))
+            val cfg = readConfig(c,id)
             val v = RemoteViews(c.packageName, R.layout.connect_one_widget)
             val intent = Intent(c, ConnectOneWidgetSettingsActivity::class.java).apply {
                 action = AppWidgetManager.ACTION_APPWIDGET_CONFIGURE
@@ -224,7 +240,7 @@ class ConnectOneWidgetSettingsActivity : Activity() {
             manager.getAppWidgetInfo(id)?.provider != ComponentName(this, ConnectOneWidgetProvider::class.java)) {
             finish(); return
         }
-        val original = ConnectOnePilotConfig.decode(prefs(this).getString("widget:$id", null)) ?: ConnectOnePilotConfig()
+        val original = readConfig(this,id) ?: ConnectOnePilotConfig()
         val panel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(24, 24, 24, 24) }
         fun label(value: String) { panel.addView(TextView(this).apply { text = value; textSize = 15f; setPadding(0, 12, 0, 4) }) }
         fun check(value: String, checked: Boolean) = CheckBox(this).apply { text = value; isChecked = checked; panel.addView(this) }
@@ -268,27 +284,45 @@ class ConnectOneWidgetSettingsActivity : Activity() {
         val rows = slider(tr("Sorok", "Rows"),2,12,original.rows)
         val days = slider(tr("Agenda napjai", "Agenda days"),1,31,original.days)
         val frame = check(tr("Widget kerete", "Widget frame"), original.frame)
-        val titles = check(tr("Tárgyak és eseménynevek (külön webes engedély)", "Subjects and event names (web consent required)"),original.titles)
+        val titles = check(tr("Levéltárgyak és naptáresemények nevei (külön engedély)", "Mail subjects and calendar event titles (separate consent)"),original.titles)
         val owner=ConnectOneNativeRefresh.owner(this)
         val originalOptions=owner?.let{PremiumWidgetOptions.read(this,id,it)}?:PremiumWidgetOptions()
-        val details=check(tr("Feladó, fontosság és helyszín (opcionális)","Sender, importance and location (optional)"),originalOptions.details)
+        val details=check(tr("Feladó, fontosság és eseményhelyszín (opcionális)","Sender, importance and event location (optional)"),originalOptions.details)
         val preview=check(tr("Rövid levélelőnézet (opcionális)","Short mail preview (optional)"),originalOptions.preview)
-        fun saveOptions():Boolean=owner?.let{PremiumWidgetOptions.save(this,id,it,originalOptions.copy(details=titles.isChecked&&details.isChecked,preview=titles.isChecked&&details.isChecked&&preview.isChecked))}?:true
+        label(tr("Az eseménynevek és levéltárgyak csak az első engedély bekapcsolásával jelennek meg. A helyszínhez és feladóhoz a második engedély is szükséges.","Event titles and mail subjects appear only when the first option is enabled. Locations and sender details also require the second option."))
+        fun saveOptions():Boolean {
+            val profile=owner?:return true
+            val current=PremiumWidgetOptions.read(this,id,profile)
+            val next=current.copy(details=titles.isChecked&&details.isChecked,preview=titles.isChecked&&details.isChecked&&preview.isChecked)
+            return PremiumWidgetOptions.saveVerified(this,id,profile,next)
+        }
         val monday = check(tr("Hétfői hétkezdet", "Monday week start"),original.monday)
         val unread = check(tr("Csak olvasatlan levelek", "Unread mail only"),original.unreadOnly)
         label(tr("A készülék profiljához tartozó aktív fiókok és szerveroldali fiókszínek.", "Active accounts and server account colors for this device profile."))
         fun readForm(): ConnectOnePilotConfig? {
             return ConnectOnePilotConfig(type.selectedItemPosition,rose.isChecked,opacity.progress,
-                font.progress+85,rows.progress+2,days.progress+1,31,titles.isChecked,monday.isChecked,
-                unread.isChecked,frame.isChecked,defaultColors).clean()
+                font.progress+85,rows.progress+2,days.progress+1,original.mask,titles.isChecked,monday.isChecked,
+                unread.isChecked,frame.isChecked,original.accountColors).clean()
         }
-        // Save the current form, including type, before every manual refresh.
+        // Persist locally, read back, then replace any stale queued refresh.
+        // Saving appearance must never require a new pairing or lease rotation.
         fun saveForm():Boolean {
             val cfg=readForm()?:return false
-            if(!saveOptions()||!prefs(this).edit().putString("widget:$id",cfg.encode()).commit())return false
+            val store=prefs(this)
+            val oldConfig=store.getString("widget:$id",null)
+            val configSaved=store.edit().putString("widget:$id",cfg.encode()).commit()
+            val configVerified=ConnectOnePilotConfig.decode(store.getString("widget:$id",null))==cfg
+            val optionsSaved=saveOptions()
+            if(!configSaved||!configVerified||!optionsSaved) {
+                store.edit().putString("widget:$id",oldConfig).commit()
+                if(owner!=null)PremiumWidgetOptions.save(this,id,owner,originalOptions)
+                Toast.makeText(this,tr("A beállítások mentése nem sikerült. A korábbi értékek megmaradtak.","Settings could not be saved. Previous values were restored."),Toast.LENGTH_LONG).show()
+                return false
+            }
             ConnectOneWidgetProvider.render(this,manager,id)
-            ConnectOneNativeRefresh.schedule(this,afterPairing=true)
+            ConnectOneNativeRefresh.scheduleAfterSettings(this)
             setResult(RESULT_OK,Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id))
+            Toast.makeText(this,tr("Beállítások mentve és frissítés elindítva.","Settings saved and refresh started."),Toast.LENGTH_SHORT).show()
             return true
         }
         autoPair.setOnClickListener {
@@ -297,7 +331,10 @@ class ConnectOneWidgetSettingsActivity : Activity() {
                 Toast.makeText(this,tr("A készülékprofil nincs beállítva","Device profile not configured"),Toast.LENGTH_LONG).show()
                 return@setOnClickListener
             }
-            if(!saveOptions()||!prefs(this).edit().putString("widget:$id",cfg.encode()).commit())return@setOnClickListener
+            if(!saveOptions()||!prefs(this).edit().putString("widget:$id",cfg.encode()).commit()){
+                Toast.makeText(this,tr("A beállítások mentése nem sikerült.","Settings could not be saved."),Toast.LENGTH_LONG).show()
+                return@setOnClickListener
+            }
             ConnectOneWidgetProvider.render(this,manager,id)
             setResult(RESULT_OK,Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id))
             startActivity(Intent(this,Sh9WebActivity::class.java).putExtra(Sh9WebActivity.EXTRA_CO_WIDGET_PAIR,offer.ticket))
