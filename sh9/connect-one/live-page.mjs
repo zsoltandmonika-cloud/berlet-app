@@ -28,6 +28,7 @@ function selectTab(view){for(const b of liveTabs.querySelectorAll('button'))b.se
 const labels={gmail:'Gmail',outlook:'Outlook',m365:'Microsoft 365'};
 const node=(tag,text='',cls='')=>{const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;return n};
 const button=(text,action)=>{const b=node('button',text,'co-tool');b.type='button';b.onclick=action;return b};
+const tapRow=(action,cls='co-item')=>{const b=node('button','',cls+' co-tap-row');b.type='button';b.onclick=action;return b};
 const errors={authentication_required:'A meglévő SHO-bejelentkezés szükséges.',unauthorized_profile:'Nincs profiljogosultság.',session_changed:'A munkamenet megváltozott.',reauthentication_required:'A fiók újrahitelesítése szükséges.',oauth_not_configured:'A szolgáltatói OAuth nincs konfigurálva.',provider_permission_denied:'A szolgáltató megtagadta a hozzáférést.',insufficient_granted_scopes:'Hiányzik a szükséges szolgáltatói jogosultság.',provider_rate_limited:'A szolgáltatói kéréskorlát elérve.',rate_limited:'Túl sok kérés.',access_denied:'Az engedélyezés megszakadt.',message_too_large:'A levél túl nagy ehhez az olvasási pilothoz.',message_text_unavailable:'A szolgáltató nem adott támogatott levéltartalmat.',attachment_too_large:'A melléklet túllépi az 5 MiB-os pilotkorlátot.',unsupported_attachment:'Ez a melléklettípus még nem támogatott.'};
 function decodePayload(token){try{const segment=token.split('.')[1];return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(segment.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))))}catch{return null}}
 function loadScript(src){return new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=src;s.onload=resolve;s.onerror=()=>reject(Error('setup_failed'));document.head.append(s)})}
@@ -198,7 +199,7 @@ async function boot(){
   main.append(node('p',result.complete?'Olvasási pillanatkép.':'Részleges pillanatkép; nem minden elem érhető el.','co-caption'));
   if(kind==='calendar')main.append(node('p','Az egész napos és másodlagos naptáresemények még nem támogatottak.','co-caption'));
   const list=node('div','','co-list');
-  const draw=()=>{list.replaceChildren();const visible=kind==='mail'?filterLoadedMail(result.rows,query,unreadOnly):result.rows;for(const r of visible){const box=node('div','','co-item'),txt=node('div','','co-text');txt.append(node('strong',r.title||'(Nincs cím)'),node('span',new Date(kind==='mail'?r.at:r.start).toLocaleString('hu-HU',{timeZone:'Europe/Budapest'}),'co-secondary'));box.append(txt);if(kind==='mail')box.append(button('Megnyitás',()=>openMessage(c,r,folder,gmailLabel)));list.append(box)}if(!visible.length)list.append(node('p','Nincs megjeleníthető elem.','co-empty'));};
+  const draw=()=>{list.replaceChildren();const visible=kind==='mail'?filterLoadedMail(result.rows,query,unreadOnly):result.rows;for(const r of visible){const box=kind==='mail'?tapRow(()=>openMessage(c,r,folder,gmailLabel)):node('div','','co-item'),txt=node('span','','co-text');txt.append(node('strong',r.title||'(Nincs cím)'),node('span',new Date(kind==='mail'?r.at:r.start).toLocaleString('hu-HU',{timeZone:'Europe/Budapest'}),'co-secondary'));if(kind==='mail')box.dataset.unread=String(r.unread===true);box.append(txt);list.append(box)}if(!visible.length)list.append(node('p','Nincs megjeleníthető elem.','co-empty'));};
   if(kind==='mail'){
    const tools=node('div','','co-toolbar');
    if(canWrite(c))tools.append(button('+ Új levél',()=>compose(c)));
@@ -218,12 +219,12 @@ async function boot(){
  function renderSmartFolders(){
   main.replaceChildren(button('‹ Fiókok',refresh),node('h2','Smart mappák'),node('p','Virtuális beérkezett mappák, a levelek áthelyezése nélkül.','co-caption'));
   for(const rule of [...SMART_BUILTINS,...smartRules]){
-   const box=node('div','','co-panel');box.append(node('strong',rule.name),button('Megnyitás',()=>openSmartFolder(rule)));
+   const box=node('div','','co-panel co-smart-card');const row=tapRow(()=>openSmartFolder(rule),'co-smart-open');row.append(node('strong',rule.name));box.append(row);
    if(!SMART_BUILTINS.includes(rule)){
-    box.append(button('Szerkesztés',()=>editSmartFolder(rule)),button('Törlés',async()=>{
+    const actions=node('div','','co-smart-actions');actions.append(button('Szerkesztés',()=>editSmartFolder(rule)),button('Törlés',async()=>{
      if(!window.confirm('Törlöd a Smart mappa szabályát? A levelek megmaradnak.'))return;
      const result=await run(signal=>api.smartFolders(p,{rules:smartRules.filter(x=>x.id!==rule.id),signal}));if(result){smartRules=result;renderSmartFolders()}
-    }));
+    }));box.append(actions);
    }
    main.append(box);
   }
@@ -273,9 +274,9 @@ async function boot(){
   if(result.selection.limited)main.append(node('p','Egyszerre legfeljebb '+SMART_ACCOUNT_LIMIT+' aktív fiók tölthető be.','co-caption'));
   const byKey=new Map(result.selection.sources.map(c=>[connectionKey(c),c])),list=node('div','','co-list');
   for(const r of result.rows){const c=byKey.get(r.accountKey);if(!c)continue;
-   const box=paintAccount(node('div','','co-item'),c),txt=node('div','','co-text');
+   const box=paintAccount(tapRow(()=>openMessage(c,r,c.provider==='gmail'?undefined:'inbox',c.provider==='gmail'?'INBOX':undefined,()=>openSmartFolder(rule,maxPages))),c),txt=node('span','','co-text');box.dataset.unread=String(r.unread===true);
    txt.append(node('strong',r.title||'(Nincs tárgy)'),node('span',accountName(c)+' · '+(r.unread?'Olvasatlan · ':'')+new Date(r.at).toLocaleString('hu-HU',{timeZone:'Europe/Budapest'}),'co-secondary'));
-   box.append(txt,button('Megnyitás',()=>openMessage(c,r,c.provider==='gmail'?undefined:'inbox',c.provider==='gmail'?'INBOX':undefined,()=>openSmartFolder(rule,maxPages))));list.append(box);
+   box.append(txt);list.append(box);
   }
   if(!result.rows.length)list.append(node('p','Nincs betöltött találat.','co-empty'));main.append(list);
   if(!result.complete&&maxPages<10&&result.selection.sources.length>0)main.append(button('További levelek betöltése',()=>openSmartFolder(rule,Math.min(10,maxPages+2))));
@@ -433,7 +434,7 @@ async function boot(){
  function showCalendar(){
   selectTab('calendar');main.replaceChildren(node('h2',tr('Naptár és Agenda','Calendar and agenda')),node('p',tr('Válassz naptárfiókot a következő 30 nap eseményeihez.','Choose a calendar account for its next 30 days of events.'),'co-caption'));
   for(const c of rows.filter(c=>c.status==='active')){
-   const box=paintAccount(node('div','','co-panel co-live-account'),c);box.append(node('strong',accountName(c)),button(tr('Naptár megnyitása','Open calendar'),()=>snapshot(c,'calendar')));main.append(box);
+   const box=paintAccount(tapRow(()=>snapshot(c,'calendar'),'co-panel co-calendar-account'),c);box.append(node('strong',accountName(c)));main.append(box);
   }
   if(!rows.some(c=>c.status==='active'))main.append(node('p',tr('Nincs aktív fiók.','No active accounts.'),'co-empty'));
  }
