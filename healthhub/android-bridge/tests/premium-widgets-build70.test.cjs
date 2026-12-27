@@ -62,9 +62,9 @@ test('legacy untouched widgets migrate once to the darker premium glass, explici
  assert.match(p,/config\.opacity==75[\s\S]*config\.accountColors==defaultColors/);
  assert.match(p,/config\.copy\(opacity=92\)/);
 });
-test('candidate is Build 70 / 0.15.42',()=>{
+test('candidate is Build 70 / 0.15.43',()=>{
  assert.match(gradle,/versionCode = 70/);
- assert.match(gradle,/versionName = "0\.15\.42"/);
+ assert.match(gradle,/versionName = "0\.15\.43"/);
 });
 
 test('widget heading opens the authenticated system browser; row taps use the safe native trampoline',()=>{
