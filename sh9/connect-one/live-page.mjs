@@ -13,6 +13,18 @@ import {createExistingShoSessionReader} from './sho-session-reader.mjs';
 import {consumeOAuthMessage} from './oauth-handoff.mjs';
 const main=document.getElementById('liveMain'), notice=document.getElementById('liveNotice');
 const profile=()=>{try{const p=localStorage.getItem('hh-profile');return ['z','m'].includes(p)?p:null}catch{return null}};
+const language=()=>{try{return localStorage.getItem('sh9-language-v1')==='en'?'en':'hu'}catch{return 'hu'}};
+const en=language()==='en',tr=(hu,english)=>en?english:hu;
+const liveTabs=document.getElementById('liveTabs');
+function paintShell(p){
+ document.documentElement.dataset.owner=p??'z';document.documentElement.lang=en?'en':'hu';
+ document.getElementById('liveOwner').textContent=p==='m'?'Mónika':p==='z'?'Zsolt':tr('Profil','Profile');
+ document.getElementById('liveLanguage').textContent=en?'EN':'HU';
+ const dock=document.querySelector('.co-dock');dock.dataset.qlDockOwner=p??'z';
+ if(en){for(const [role,label] of [['home','Home'],['ask','Ask Léna'],['notifications','Notifications']])dock.querySelector('[data-ql-dock-role="'+role+'"] span').textContent=label}
+ for(const [view,label] of Object.entries({mail:'Mail',calendar:tr('Naptár','Calendar'),smart:tr('Smart mappák','Smart folders'),accounts:tr('Fiókok','Accounts')}))liveTabs.querySelector('[data-office-view="'+view+'"]').textContent=label;
+}
+function selectTab(view){for(const b of liveTabs.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.officeView===view))}
 const labels={gmail:'Gmail',outlook:'Outlook',m365:'Microsoft 365'};
 const node=(tag,text='',cls='')=>{const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;return n};
 const button=(text,action)=>{const b=node('button',text,'co-tool');b.type='button';b.onclick=action;return b};
@@ -21,8 +33,8 @@ function decodePayload(token){try{const segment=token.split('.')[1];return JSON.
 function loadScript(src){return new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=src;s.onload=resolve;s.onerror=()=>reject(Error('setup_failed'));document.head.append(s)})}
 function message(text){main.replaceChildren(node('p',text,'co-panel'))}
 async function boot(){
- const p=profile();document.documentElement.dataset.owner=p??'z';document.getElementById('liveOwner').textContent=p==='m'?'Mónika':p==='z'?'Zsolt':'';
- if(LIVE_CONFIG.enabled!==true){notice.textContent='ÉLES KAPCSOLAT NINCS AKTIVÁLVA';message('A valós fiókcsatlakoztatás a jóváhagyott szerver és OAuth-regisztráció konfigurálása után érhető el. Ezen az oldalon nincs mintaadat vagy hálózati adatlekérés.');return}
+ const p=profile();paintShell(p);
+ if(LIVE_CONFIG.enabled!==true){notice.textContent=tr('ÉLES KAPCSOLAT NINCS AKTIVÁLVA','LIVE CONNECTION NOT ENABLED');message(tr('A Connect One az összevont élesítés után érhető el. Nincs mintaadat.','Connect One will be available after the coordinated release. No sample data.'));return}
  if(!p){message(errors.authentication_required);return}
  // Existing SHO Family Guard auth configuration and pinned SDK, loaded only when enabled.
  await loadScript('../../healthhub/central-vault/config.js');
@@ -32,12 +44,13 @@ async function boot(){
  const auth=window.supabase.createClient(cfg.supabaseUrl,cfg.publishableKey,{auth:{storageKey:'hh-guardian-family-auth-v785',persistSession:true,autoRefreshToken:false,detectSessionInUrl:false}});
  const getSession=createExistingShoSessionReader({client:auth,currentProfile:profile,decodePayload});
  const api=createConnectOneClient({...LIVE_CONFIG,getSession});
- const session=await getSession(p);if(!session){message(errors.authentication_required);return}
+ const session=await getSession(p);if(!session){message(tr(errors.authentication_required,'Existing SHO sign-in is required.'));return}
+ notice.textContent=tr('CONNECT ONE · SZEMÉLYES IRODA','CONNECT ONE · PERSONAL OFFICE');liveTabs.hidden=false;
  let epoch=0,controller=null,popup=null,detach=null,rows=[],smartRules=[];
  const clear=()=>{epoch++;controller?.abort();controller=null;detach?.();detach=null;try{popup?.close()}catch{}popup=null;rows=[];smartRules=[];main.replaceChildren()};
- const stop=()=>{clear();message(errors.session_changed)};
+ const stop=()=>{clear();liveTabs.hidden=true;notice.textContent=tr('MUNKAMENET MEGVÁLTOZOTT','SESSION CHANGED');message(tr(errors.session_changed,'Session changed. Return to SHO and reopen Connect One.'))};
  window.addEventListener('pagehide',clear);
- window.addEventListener('storage',e=>{if(e.key==='hh-profile'||e.key==='hh-guardian-family-auth-v785')stop()});
+ window.addEventListener('storage',e=>{if(e.key==='hh-profile'||e.key==='hh-guardian-family-auth-v785')stop();else if(e.key==='sh9-language-v1')location.reload()});
  auth.auth.onAuthStateChange((event,next)=>{if(event==='SIGNED_OUT'||event==='USER_UPDATED'||(next&&decodePayload(next.access_token)?.session_id!==session.sessionId))stop()});
  async function run(task){
   if(profile()!==p){stop();return}
@@ -45,7 +58,7 @@ async function boot(){
   try{const result=await task(controller.signal);if(generation===epoch&&profile()===p)return result}catch(e){if(generation===epoch){if(e?.message==='session_changed'){stop();return}message(errors[e?.message]??'A kérés nem sikerült.');main.append(button('Vissza a fiókokhoz',refresh))}}
  }
  async function refresh(){
-  rows=[];message('Fiókok betöltése…');const result=await run(signal=>api.connections(p,{signal}));if(!result)return;rows=result;render();
+  selectTab('accounts');rows=[];message(tr('Fiókok betöltése…','Loading accounts…'));const result=await run(signal=>api.connections(p,{signal}));if(!result)return;rows=result;render();
  }
  async function connect(provider){
   if(popup)return;
@@ -194,6 +207,7 @@ async function boot(){
   if(kind==='mail'&&maxPages<10&&result.warnings.some(w=>w.code==='page_limit'))main.append(button('További levelek betöltése',()=>snapshot(c,kind,folder,Math.min(10,maxPages+2),query,unreadOnly,gmailLabel)));
  }
  async function showSmartFolders(){
+  selectTab('smart');
   message('Smart mappák betöltése…');const result=await run(signal=>api.smartFolders(p,{signal}));
   if(result){smartRules=result;renderSmartFolders()}
  }
@@ -276,11 +290,24 @@ async function boot(){
   main.replaceChildren(form);
  }
  function render(){
-  main.replaceChildren(node('h2','Csatlakoztatott fiókok'),node('p',LIVE_CONFIG.mailWriteEnabled===true?'Írási pilot: a küldéshez külön jogosultság és megerősítés kell.':'Olvasási pilot. Nincs küldés, szerkesztés vagy törlés.','co-caption'));
-  const bar=node('div','','co-toolbar');bar.append(button('Smart mappák',showSmartFolders),button('Android widget',widgetPairPanel));for(const [provider,label] of Object.entries(labels))bar.append(button('+ '+label,()=>connect(provider)));main.append(bar);
-  for(const [i,c] of rows.entries()){const box=paintAccount(node('div','','co-panel'),c);box.append(node('strong',accountName(c)+' · '+(i+1)),node('p',c.status==='active'?'Aktív':'Újrahitelesítés szükséges','co-caption'));if(c.status==='active')box.append(button('Mail',()=>snapshot(c,'mail')),button('Calendar',()=>snapshot(c,'calendar')));else box.append(button('Újrahitelesítés',()=>connect(c.provider)));box.append(button('Beállítások',()=>editAccount(c)));main.append(box)}
-  if(!rows.length)main.append(node('p','Még nincs csatlakoztatott fiók.','co-empty'));
+  selectTab('accounts');
+  main.replaceChildren(node('h2',tr('Személyes iroda','Personal office')),node('p',LIVE_CONFIG.mailWriteEnabled===true?'Írási pilot: a küldéshez külön jogosultság és megerősítés kell.':'Olvasási pilot. Nincs küldés, szerkesztés vagy törlés.','co-caption'));
+  const actions=node('div','','co-live-actions');actions.append(button(tr('Mail · Összes beérkezett','Mail · All inboxes'),showMail),button(tr('Naptár · Agenda','Calendar · Agenda'),showCalendar),button(tr('Smart mappák','Smart folders'),showSmartFolders),button('Android Widget',widgetPairPanel));
+  const people=node('a',tr('Névjegyek · Smart Connect','Contacts · Smart Connect'),'co-tool');people.href='../../staging/smart-connect/?view=connect';actions.append(people);main.append(actions,node('h2',tr('Csatlakoztatott fiókok','Connected accounts')));
+  const bar=node('div','','co-toolbar');for(const [provider,label] of Object.entries(labels))bar.append(button('+ '+label,()=>connect(provider)));main.append(bar);
+  for(const [i,c] of rows.entries()){const box=paintAccount(node('div','','co-panel co-live-account'),c);box.append(node('strong',accountName(c)+' · '+(i+1)),node('p',c.status==='active'?tr('Aktív','Active'):tr('Újrahitelesítés szükséges','Reauthentication required'),'co-caption'));if(c.status==='active')box.append(button('Mail',()=>snapshot(c,'mail')),button('Calendar',()=>snapshot(c,'calendar')));else box.append(button('Újrahitelesítés',()=>connect(c.provider)));box.append(button(tr('Beállítások','Settings'),()=>editAccount(c)));main.append(box)}
+  if(!rows.length)main.append(node('p',tr('Még nincs csatlakoztatott fiók.','No connected accounts yet.'),'co-empty'));
  }
+ function showMail(){selectTab('mail');return openSmartFolder(SMART_BUILTINS[0])}
+ function showCalendar(){
+  selectTab('calendar');main.replaceChildren(node('h2',tr('Naptár és Agenda','Calendar and agenda')),node('p',tr('Válassz naptárfiókot a következő 30 nap eseményeihez.','Choose a calendar account for its next 30 days of events.'),'co-caption'));
+  for(const c of rows.filter(c=>c.status==='active')){
+   const box=paintAccount(node('div','','co-panel co-live-account'),c);box.append(node('strong',accountName(c)),button(tr('Naptár megnyitása','Open calendar'),()=>snapshot(c,'calendar')));main.append(box);
+  }
+  if(!rows.some(c=>c.status==='active'))main.append(node('p',tr('Nincs aktív fiók.','No active accounts.'),'co-empty'));
+ }
+ const destinations={mail:showMail,calendar:showCalendar,smart:showSmartFolders,accounts:refresh};
+ for(const b of liveTabs.querySelectorAll('button'))b.onclick=()=>{controller?.abort();epoch++;destinations[b.dataset.officeView]?.()};
  await refresh();
 }
 boot().catch(()=>message('A Connect One éles konfigurációja vagy a SHO-munkamenet nem elérhető.'));
