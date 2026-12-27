@@ -99,6 +99,9 @@ try:
                         data["data"]=[{"id":"INBOX","name":"Beérkezett","unread":None},{"id":"Label_fixture","name":"Saját mappa","unread":None}]
                     else:
                         data.update({"address":"fixture@example.com","capabilities":{"send":True,"markRead":True}})
+                elif b["kind"]=="reply-target":
+                    key=json.dumps(["m","gmail",cid],separators=(",",":"))
+                    data={"accountKey":key,"profile":"m","kind":"reply-target","messageId":b["messageId"],"targets":["photos@onedrive.com"]}
                 elif b["kind"]=="mail-detail":
                     key=json.dumps(["m","gmail",cid],separators=(",",":"))
                     data={"accountKey":key,"profile":"m","kind":"mail-detail"}
@@ -158,6 +161,14 @@ try:
         expect(page.get_by_role("button",name="Válasz")).to_be_visible()
         expect(page.get_by_role("button",name="Továbbítás")).to_be_visible()
         assert page.locator(".co-mail-actions .co-mail-action").count()==3
+        page.get_by_role("button",name="Válasz").click()
+        expect(page.locator(".co-compose-screen")).to_be_visible()
+        expect(page.locator("#liveTabs")).to_be_hidden()
+        expect(page.locator("#liveNotice")).to_be_hidden()
+        expect(page.locator(".co-compose-screen textarea")).to_be_visible()
+        geometry()
+        page.get_by_role("button",name="Mégse").click()
+        expect(page.locator(".co-mail-detail")).to_be_visible()
         geometry()
         page.get_by_role("button",name="Levelek").click()
         expect(page.locator("button.co-tap-row").filter(has_text="Fixture mail")).to_be_visible()
