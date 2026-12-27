@@ -20,6 +20,7 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
 internal object ConnectOneNativeRefresh {
+    private val refreshLock = java.util.concurrent.locks.ReentrantLock()
     private const val KEY_ALIAS = "co_widget_device_v1"
     private const val PERIOD = "co_widget_periodic_v1"
     private const val ONCE = "co_widget_refresh_v1"
@@ -108,12 +109,14 @@ internal object ConnectOneNativeRefresh {
             return ConnectOneLiveSnapshot.parse(raw,profile,listOf("mail","month","agenda","combined")[cfg.type],cfg.titles,System.currentTimeMillis())
         } finally { conn.disconnect() }
     }
-    @Synchronized fun refresh(c:Context){
+    fun refresh(c:Context){
+        if(!refreshLock.tryLock())return
+        try {
         val manager=AppWidgetManager.getInstance(c)
         val ids=manager.getAppWidgetIds(ComponentName(c,ConnectOneWidgetProvider::class.java))
-        val lease=lease(c)
-        if(lease==null){lockAll(c);return}
-        val (profile,secret)=lease
+        val currentLease=lease(c)
+        if(currentLease==null){lockAll(c);return}
+        val (profile,secret)=currentLease
         val configs=c.getSharedPreferences("connect_one_widget_pilot_v1",Context.MODE_PRIVATE)
         val snapshots=mutableMapOf<String,ConnectOneLiveSnapshot?>()
         ids.take(12).forEach { id ->
@@ -123,10 +126,11 @@ internal object ConnectOneNativeRefresh {
             ConnectOneWidgetProvider.render(c,manager,id)
             val requestKey=request(cfg,profile).toString()
             val snap=if(snapshots.containsKey(requestKey)) snapshots[requestKey] else runCatching { fetch(cfg,profile,secret) }.getOrNull().also { snapshots[requestKey]=it }
-            if(lease(c)==lease && owner(c)==profile && configs.getString("widget:$id",null)==cfg.encode())
+            if(lease(c)==currentLease && owner(c)==profile && configs.getString("widget:$id",null)==cfg.encode())
                 ConnectOneWidgetProvider.render(c,manager,id,profile,snap)
         }
         ids.drop(12).forEach { ConnectOneWidgetProvider.render(c,manager,it) }
+        } finally { refreshLock.unlock() }
     }
 }
 class ConnectOneRefreshWorker(context:Context,params:WorkerParameters):Worker(context,params) {

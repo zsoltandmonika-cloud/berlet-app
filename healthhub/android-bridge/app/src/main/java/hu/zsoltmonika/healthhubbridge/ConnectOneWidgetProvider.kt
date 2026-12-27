@@ -16,9 +16,8 @@ import android.widget.*
 import java.time.LocalDate
 import java.util.Locale
 
-// Synthetic home-screen pilot only. Never fetch, store or render real account data.
-// Configuration keys are appWidgetId-scoped; profile selection is a visual theme,
-// not authentication. Live account authorization is a separate release gate.
+// Native home-screen widget. Configuration is appWidgetId-scoped; live data
+// is refreshed only through a paired, server-authorized device lease.
 private val modes = listOf("Mail", "Calendar", "Agenda", "Combined")
 private val defaultColors = listOf("#C49A89", "#83B9E8", "#90C6A4", "#BDA5DF", "#E8C77F")
 private val accounts = listOf("Gmail 1", "Outlook", "Microsoft 365", "Gmail 2", "Gmail 3")
@@ -104,9 +103,10 @@ class ConnectOneWidgetProvider : AppWidgetProvider() {
                 m.updateAppWidget(id, v)
                 return
             }
-            val rgb = if (cfg.rose) 0x20171B else 0x11161E
+            val roseTheme = ConnectOneNativeRefresh.owner(c)?.let { it=="m" } ?: cfg.rose
+            val rgb = if (roseTheme) 0x20171B else 0x11161E
             v.setInt(R.id.co_widget_root, "setBackgroundColor", ((cfg.opacity * 255 / 100) shl 24) or rgb)
-            val accent = Color.parseColor(if (cfg.rose) "#E0B2A1" else "#C4CDD8")
+            val accent = Color.parseColor(if (roseTheme) "#E0B2A1" else "#C4CDD8")
             v.setTextColor(R.id.co_widget_heading, accent)
             listOf(R.id.co_frame_top, R.id.co_frame_bottom, R.id.co_frame_left, R.id.co_frame_right).forEach { edge ->
                 v.setInt(edge, "setBackgroundColor", accent)
@@ -170,7 +170,7 @@ class ConnectOneWidgetSettingsActivity : Activity() {
             adapter = ArrayAdapter(this@ConnectOneWidgetSettingsActivity, android.R.layout.simple_spinner_dropdown_item, modes)
             setSelection(original.type); panel.addView(this)
         }
-        val rose = check(tr("Rosegold (Mónika) / Silver", "Rosegold (Mónika) / Silver"), original.rose)
+        val rose = check(tr("Rosegold (Mónika) / Silver", "Rosegold (Mónika) / Silver"), ConnectOneNativeRefresh.owner(this)?.let { it=="m" } ?: original.rose).apply { isEnabled=ConnectOneNativeRefresh.owner(this@ConnectOneWidgetSettingsActivity)==null }
         val opacity = slider(tr("Háttér átlátszatlanság %", "Background opacity %"),0,100,original.opacity)
         val font = slider(tr("Betűméret %", "Font size %"),85,130,original.font)
         val rows = slider(tr("Sorok", "Rows"),2,12,original.rows)
