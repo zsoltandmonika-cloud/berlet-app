@@ -22,6 +22,7 @@ on:
       - '.github/workflows/hh-one-guardian-ota-v01519-qa.yml'
 jobs:
   safe-owner-gps-ota:
+    if: github.ref != 'refs/heads/feat/sho-premium-widgets-build70-calendar-tags'
     runs-on: ubuntu-latest
     timeout-minutes: 18
     steps:

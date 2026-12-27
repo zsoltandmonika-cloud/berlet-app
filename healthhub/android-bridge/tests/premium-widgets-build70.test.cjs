@@ -29,7 +29,8 @@ test('agenda rows use the saved event color and display the assigned person/cate
  assert.match(renderer,/snapshot\.calendarLabels\.firstOrNull/);
  assert.match(renderer,/eventLabel\?\.color\?:r\.color/);
  assert.match(renderer,/eventLabel\?\.assignedTo/);
- assert.match(renderer,/eventLabel\?\.label/);
+ assert.match(renderer,/eventLabel\?\.let/);
+ assert.match(renderer,/it\.label\.isNotBlank/);
 });
 test('the widget pairing lease and Android permission set remain unchanged',()=>{
  assert.match(refresh,/private fun lease/);

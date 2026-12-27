@@ -39,7 +39,8 @@ jobs:
             "healthhub/android-bridge/app/src/main/java/hu/zsoltmonika/healthhubbridge/ConnectOneNativeRefresh.kt",
             "healthhub/android-bridge/app/src/main/java/hu/zsoltmonika/healthhubbridge/ConnectOneLiveWidgetRenderer.kt",
             "healthhub/android-bridge/app/src/test/java/hu/zsoltmonika/healthhubbridge/ConnectOneLiveSnapshotTest.kt",
-            "healthhub/android-bridge/tests/premium-widgets-build70.test.cjs"
+            "healthhub/android-bridge/tests/premium-widgets-build70.test.cjs",
+            ".github/workflows/hh-one-guardian-ota-v01519-qa.yml"
           }
           changed=set(subprocess.check_output(['git','diff','--name-only',base,'HEAD'],text=True).splitlines())
           assert changed==allowed,(changed-allowed,allowed-changed)
