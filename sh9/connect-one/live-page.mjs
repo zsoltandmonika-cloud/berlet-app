@@ -358,10 +358,11 @@ async function boot(){
  const view=node('section','','co-premium-overview'),tools=node('div','','co-premium-toolbar'),summary=node('p',tr('Olvasatlan levelek · élő mappaszámok','Unread mail · live folder counts'),'co-premium-caption');
  const reload=button('',()=>refresh('mail'));reload.className='co-premium-refresh';reload.setAttribute('aria-label',tr('Fiókok frissítése','Refresh accounts'));reload.append(folderIcon('refresh'));
  const all=button(tr('Összes beérkezett','All inboxes'),()=>{selectTab('smart');void openSmartFolder(SMART_BUILTINS[0])});all.className='co-premium-all';
- tools.append(all,reload);view.append(tools,summary);
+ tools.append(all);view.append(tools,summary);
  const stack=node('div','','co-premium-stack');view.append(stack);
  const gear=button('',()=>{controller?.abort();epoch++;render()});gear.className='co-premium-settings';gear.setAttribute('aria-label',tr('Connect One beállítások','Connect One settings'));gear.title=tr('Beállítások','Settings');gear.append(folderIcon('settings'));
- main.replaceChildren(view,gear);
+ const controls=node('div','','co-premium-controls');controls.append(gear,reload);tools.append(controls);
+ main.replaceChildren(view);
  const active=[],palette=['#b89570','#518a9a','#a35f82','#739c88','#8c83ba','#b58f5f'];
  const formatter=new Intl.NumberFormat(en?'en-GB':'hu-HU');
  const timeFormatter=new Intl.DateTimeFormat(en?'en-GB':'hu-HU',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Budapest'});
