@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - feat/sho-connect-one-native-widget-pilot
+      - feat/sho-connect-one-native-live-candidate
     paths:
       - 'healthhub/android-bridge/**'
       - '.github/workflows/sho-connect-one-native-widget-pilot.yml'
@@ -27,5 +28,5 @@ jobs:
           gradle-version: '8.13'
       - name: Compile resources and Kotlin; run widget configuration tests
         working-directory: healthhub/android-bridge
-        run: gradle :app:processDebugResources :app:compileDebugKotlin :app:testDebugUnitTest --tests '*ConnectOnePilotConfigTest' --no-daemon --max-workers=2
+        run: gradle :app:processDebugResources :app:compileDebugKotlin :app:testDebugUnitTest --tests '*ConnectOnePilotConfigTest' --tests '*ConnectOneLiveSnapshotTest' --no-daemon --max-workers=2
       # No APK signing, assembly, publication, upload or OTA changes.
