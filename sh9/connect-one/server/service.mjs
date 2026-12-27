@@ -1,3 +1,4 @@
+import {createWidgetDeviceStore} from './widget-device.mjs';
 import {collectLiveWidget} from '../widget-live.mjs';
 import {createMailNotificationRuntime} from './mail-notification-runtime.mjs';
 import {connectionKey,projectSmartFolders} from '../smart-folders.mjs';
@@ -26,7 +27,13 @@ import {collectSnapshot} from '../snapshot-sync.mjs';
 import {accountKey} from '../account-model.mjs';
 import {normalizeGraphMessage} from '../mail-detail.mjs';
 import {normalizeAttachmentList,projectAttachmentFile} from '../mail-attachments.mjs';
-export function createConnectOneService({pool,registrations,keys,activeKeyId,authorizeProfile,verifyIdentity,allowedM365Tenants=[],fetcher=globalThis.fetch,now=Date.now,mailPushSend=null}){
+export function createConnectOneService({pool,registrations,keys,activeKeyId,authorizeProfile,verifyIdentity,allowedM365Tenants=[],fetcher=globalThis.fetch,now=Date.now,mailPushSend=null,nativeWidgets=false}){
+ const browserAuthorize=authorizeProfile,widgetSessions=new WeakMap();
+ const widgetDevices=nativeWidgets?createWidgetDeviceStore({pool}):null;
+ authorizeProfile=async(session,profile)=>{
+  if(session&&widgetSessions.has(session))return widgetDevices.authorize(widgetSessions.get(session),profile);
+  return browserAuthorize(session,profile);
+ };
  const envelope=createTokenEnvelope({keys,activeKeyId});
  const stores=createPostgresRepository({pool,envelope});
  const tokenClient=createProviderTokenClient({registrations,fetcher,now});
@@ -37,6 +44,23 @@ export function createConnectOneService({pool,registrations,keys,activeKeyId,aut
   notifications,
   begin:oauth.begin,
   complete:oauth.complete,
+  async widgetPair({session,profile,action,keyHash,showTitles,signal}){
+   if(!widgetDevices)throw Error('widget_device_unavailable');
+   const a=await browserAuthorize(session,profile);
+   if(!a?.id||!a.sessionId||signal?.aborted)throw Error('unauthorized_profile');
+   const result=action==='revoke'?await widgetDevices.revoke({ownerId:a.id,profile}):await widgetDevices.enroll({ownerId:a.id,sessionId:a.sessionId,profile,keyHash,showTitles});
+   const last=await browserAuthorize(session,profile);
+   if(last?.id!==a.id||last?.sessionId!==a.sessionId||signal?.aborted)throw Error('unauthorized_profile');
+   return result;
+  },
+  async nativeWidgetSnapshot({secret,profile,request,signal}){
+   if(!widgetDevices)throw Error('widget_device_unavailable');
+   const a=await widgetDevices.authorize(secret,profile);
+   if(!a)throw Error('widget_device_denied');
+   const session={};widgetSessions.set(session,secret);
+   try{return await this.widgetSnapshot({session,profile,request:{...request,showTitles:request.showTitles&&a.showTitles},signal})}
+   finally{widgetSessions.delete(session)}
+  },
   async widgetSnapshot({session,profile,request,signal}){
    const initial=await authorizeProfile(session,profile);
    if(!initial?.id||!initial.sessionId)throw Error('unauthorized_profile');

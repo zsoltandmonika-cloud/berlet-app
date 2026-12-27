@@ -56,7 +56,9 @@ async function main(){
   }});
  const mailPushSend=process.env.CO_MAIL_NOTIFICATIONS==='true'?createMailPushDelivery({supabaseUrl,secret:requireEnv('CO_MAIL_PUSH_SECRET_HEX')}):null;
  if(mailPushSend){const {rows:[r]}=await pool.query("SELECT has_function_privilege(current_user,'sho_connect_one_private.resolve_mail_push_device(uuid,uuid,text,text,uuid)','EXECUTE') AS ready");if(r?.ready!==true)throw Error('notification_db_unavailable')}
- const service=createConnectOneService({mailPushSend,pool,registrations,keys:{v1:Buffer.from(key,'base64url')},activeKeyId:'v1',authorizeProfile,allowedM365Tenants:tenants});
+ const nativeWidgets=process.env.CO_NATIVE_WIDGETS==='true';
+ if(nativeWidgets){const {rows:[r]}=await pool.query("SELECT has_function_privilege(current_user,'sho_connect_one_private.widget_session_allowed(uuid,uuid,text)','EXECUTE') AS ready");if(r?.ready!==true)throw Error('widget_db_unavailable')}
+ const service=createConnectOneService({nativeWidgets,mailPushSend,pool,registrations,keys:{v1:Buffer.from(key,'base64url')},activeKeyId:'v1',authorizeProfile,allowedM365Tenants:tenants});
  const handler=createConnectOneHttp({service,allowedOrigin:shoOrigin,rateLimit:fixedLimiter()});
  const callback=createOAuthCallbackPage({shoOrigin});
  const mailWriteEnabled=Object.values(registrations).some(r=>r.mailWrite===true);

@@ -334,3 +334,17 @@ test('notification device request permits only exact account-bound status/enable
  assert.equal(calls.length,0);
  const good=await handle(req('snapshot',base));assert.equal(good.status,200);assert.deepEqual((await good.json()).data,{registered:true,active:true});
 });
+
+
+test('Native widget secret is accepted only by explicit read-only route, pairing requires distinct browser service',async()=>{
+ const calls=[];const widget={profile:'z',version:1,type:'mail'};
+ const service={begin:async()=>{},complete:async()=>{},snapshot:async()=>{throw Error('unauthorized_profile')},connections:async()=>[],nativeWidgetSnapshot:async a=>{calls.push(a);return widget},widgetPair:async a=>{calls.push(a);return {paired:a.action==='pair'}}};
+ const handle=createConnectOneHttp({service,allowedOrigin:origin,rateLimit:async()=>true});
+ const w={type:'mail',connectionIds:null,maxRows:5,days:7,firstDay:'mon',unreadOnly:false,showTitles:false};
+ const body={profile:'z',nativeWidgetRequest:w};
+ assert.equal((await handle(req('connections',body))).status,401);
+ const r=req('connections',body);r.headers.set('Authorization','Bearer '+'a'.repeat(43));
+ assert.equal((await handle(r)).status,200);assert.equal(calls[0].secret,'a'.repeat(43));
+ assert.equal((await handle(req('connections',{profile:'z',widgetPairAction:'pair',keyHash:'a'.repeat(64),showTitles:false}))).status,200);
+ assert.equal((await handle(req('connections',{profile:'z',widgetPairAction:'pair',keyHash:'a'.repeat(64),showTitles:false,ownerId:'foreign'}))).status,400);
+});

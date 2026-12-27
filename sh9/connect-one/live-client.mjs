@@ -41,6 +41,11 @@ export function createConnectOneClient({apiOrigin,callbackUrl,getSession,fetcher
    if(d?.accountKey!==accountKey(profile,c.provider,c.connectionId)||d.profile!==profile||d.kind!=='notification-device'||typeof d.data?.registered!=='boolean'||typeof d.data.active!=='boolean'||d.data.active&&!d.data.registered)throw Error('invalid_live_response');
    return {registered:d.data.registered,active:d.data.active};
   },
+  async widgetPair(profile,{action,keyHash,showTitles=false,signal}={}){
+   if(!['pair','revoke'].includes(action)||action==='pair'&&(!/^[a-f0-9]{64}$/.test(keyHash??'')||typeof showTitles!=='boolean'))throw Error('invalid_widget_request');
+   const d=await request(profile,'connections',{widgetPairAction:action,...(action==='pair'?{keyHash,showTitles}:{})},signal);
+   if(d?.profile!==profile||typeof d.paired!=='boolean')throw Error('invalid_live_response');return d.paired;
+  },
   async widgetSnapshot(profile,{widgetRequest,signal}={}){
    const requestValue=projectWidgetRequest(widgetRequest);const result=await request(profile,'connections',{widgetRequest:requestValue},signal);
    if(result?.widget?.profile!==profile||result.widget.version!==1||result.widget.type!==requestValue.type)throw Error('invalid_live_response');

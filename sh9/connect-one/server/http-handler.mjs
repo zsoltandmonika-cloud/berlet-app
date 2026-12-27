@@ -1,3 +1,4 @@
+import {validWidgetSecret} from './widget-device.mjs';
 import {projectWidgetRequest} from '../widget-live.mjs';
 import {projectSmartFolders} from '../smart-folders.mjs';
 import {projectAccountPreferences} from '../account-preferences.mjs';
@@ -23,7 +24,7 @@ const errorMap=Object.freeze({
  invalid_or_expired_state:400,invalid_callback:400,registration_changed:409,
  insufficient_granted_scopes:403,provider_permission_denied:403,provider_rate_limited:429,
  token_endpoint_unavailable:503,oauth_not_configured:503,unverified_provider_identity:403,
- invalid_calendar_window:400,invalid_timestamp:400,invalid_snapshot:400,invalid_message_id:400,unsupported_message_provider:400,message_too_large:413,message_text_unavailable:422,invalid_attachment_id:400,attachment_too_large:413,unsupported_attachment:422,invalid_mail_folder:400,invalid_account_preferences:400,invalid_widget_request:400,invalid_notification_binding:400,notification_unavailable:503,notification_device_unavailable:409,notification_preferences_disabled:409,invalid_mail_notifications:400,invalid_smart_folders:400,invalid_mail_action:400,invalid_mail_recipient:400,mail_action_confirmation_required:400,mail_write_disabled:403,mail_write_consent_required:403,mail_action_rejected:422,mail_action_outcome_unknown:502,mail_identity_unavailable:422,mail_sender_changed:409,mail_reply_target_unavailable:422,mail_reply_target_changed:409
+ invalid_calendar_window:400,invalid_timestamp:400,invalid_snapshot:400,invalid_message_id:400,unsupported_message_provider:400,message_too_large:413,message_text_unavailable:422,invalid_attachment_id:400,attachment_too_large:413,unsupported_attachment:422,invalid_mail_folder:400,invalid_account_preferences:400,invalid_widget_request:400,widget_device_unavailable:503,widget_device_denied:401,invalid_notification_binding:400,notification_unavailable:503,notification_device_unavailable:409,notification_preferences_disabled:409,invalid_mail_notifications:400,invalid_smart_folders:400,invalid_mail_action:400,invalid_mail_recipient:400,mail_action_confirmation_required:400,mail_write_disabled:403,mail_write_consent_required:403,mail_action_rejected:422,mail_action_outcome_unknown:502,mail_identity_unavailable:422,mail_sender_changed:409,mail_reply_target_unavailable:422,mail_reply_target_changed:409
 });
 async function parseBody(req){
  if(!/^application\/json(?:\s*;|$)/i.test(req.headers.get('content-type')??''))throw Error('invalid_body');
@@ -67,6 +68,21 @@ export function createConnectOneHttp({service,allowedOrigin,rateLimit}){
     const r=await service.complete({...input,state:b.state,code:b.code});return reply(200,{connectionId:r.connectionId,provider:r.provider,profile:r.profile});
    }
    if(op==='connections'){
+    if(b.nativeWidgetRequest!==undefined){
+     fields(b,['profile','nativeWidgetRequest']);
+     if(!validWidgetSecret(session.accessToken)||typeof service.nativeWidgetSnapshot!=='function')throw Error('widget_device_denied');
+     const data=await service.nativeWidgetSnapshot({secret:session.accessToken,profile:b.profile,request:projectWidgetRequest(b.nativeWidgetRequest),signal:request.signal});
+     if(data?.profile!==b.profile||data.version!==1)throw Error('invalid_provider_response');
+     return reply(200,{widget:data});
+    }
+    if(b.widgetPairAction!==undefined){
+     const pair=b.widgetPairAction==='pair';if(!pair&&b.widgetPairAction!=='revoke')throw Error('invalid_body');
+     fields(b,['profile','widgetPairAction',...(pair?['keyHash','showTitles']:[])]);
+     if(pair&&(!/^[a-f0-9]{64}$/.test(b.keyHash??'')||typeof b.showTitles!=='boolean')||typeof service.widgetPair!=='function')throw Error('invalid_body');
+     const data=await service.widgetPair({session,profile:b.profile,action:b.widgetPairAction,keyHash:b.keyHash,showTitles:b.showTitles,signal:request.signal});
+     if(typeof data?.paired!=='boolean')throw Error('invalid_provider_response');
+     return reply(200,{profile:b.profile,paired:data.paired});
+    }
     if(b.widgetRequest!==undefined){
      fields(b,['profile','widgetRequest']);
      if(typeof service.widgetSnapshot!=='function')throw Error('invalid_body');

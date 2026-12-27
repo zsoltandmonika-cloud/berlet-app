@@ -262,9 +262,22 @@ async function boot(){
   if(!result.rows.length)list.append(node('p','Nincs betöltött találat.','co-empty'));main.append(list);
   if(!result.complete&&maxPages<10&&result.selection.sources.length>0)main.append(button('További levelek betöltése',()=>openSmartFolder(rule,Math.min(10,maxPages+2))));
  }
+ function widgetPairPanel(){
+  const form=node('form','','co-panel co-compose'),code=node('input'),titles=node('input');
+  form.append(node('h2','Android widget csatlakoztatása'),node('p','Az Android widget beállításaiban generált párosítási kódot másold ide. Ez csak olvasási jogosultságot ad, 30 napig, vagy a SHO munkamenet megszűnéséig. Új párosítás felülírja a profil előző widgetkapcsolatát.','co-caption'));
+  code.maxLength=64;code.required=true;code.placeholder='64 karakteres párosítási kód';code.autocomplete='off';titles.type='checkbox';
+  const label=node('label','Levéltárgyak és eseménynevek megjelenítése a kezdőképernyőn','co-compose-label');label.prepend(titles);
+  const save=node('button','Párosítás','co-tool');save.type='submit';const status=node('p','','co-caption');
+  form.onsubmit=async e=>{e.preventDefault();const keyHash=code.value.trim().toLowerCase();if(!/^[a-f0-9]{64}$/.test(keyHash)){status.textContent='Érvénytelen kód.';return}
+   save.disabled=true;const result=await run(signal=>api.widgetPair(p,{action:'pair',keyHash,showTitles:titles.checked,signal}));save.disabled=false;
+   if(result===true){code.value='';status.textContent='Párosítva. Frissítsd az Android widgetet.'}
+  };
+  form.append(code,label,save,button('Widgetkapcsolat megszüntetése',async()=>{if(!window.confirm('Megszünteted a profil widgetkapcsolatát?'))return;const result=await run(signal=>api.widgetPair(p,{action:'revoke',signal}));if(result===false)status.textContent='Kapcsolat megszüntetve.'}),button('Vissza',render),status);
+  main.replaceChildren(form);
+ }
  function render(){
   main.replaceChildren(node('h2','Csatlakoztatott fiókok'),node('p',LIVE_CONFIG.mailWriteEnabled===true?'Írási pilot: a küldéshez külön jogosultság és megerősítés kell.':'Olvasási pilot. Nincs küldés, szerkesztés vagy törlés.','co-caption'));
-  const bar=node('div','','co-toolbar');bar.append(button('Smart mappák',showSmartFolders));for(const [provider,label] of Object.entries(labels))bar.append(button('+ '+label,()=>connect(provider)));main.append(bar);
+  const bar=node('div','','co-toolbar');bar.append(button('Smart mappák',showSmartFolders),button('Android widget',widgetPairPanel));for(const [provider,label] of Object.entries(labels))bar.append(button('+ '+label,()=>connect(provider)));main.append(bar);
   for(const [i,c] of rows.entries()){const box=paintAccount(node('div','','co-panel'),c);box.append(node('strong',accountName(c)+' · '+(i+1)),node('p',c.status==='active'?'Aktív':'Újrahitelesítés szükséges','co-caption'));if(c.status==='active')box.append(button('Mail',()=>snapshot(c,'mail')),button('Calendar',()=>snapshot(c,'calendar')));else box.append(button('Újrahitelesítés',()=>connect(c.provider)));box.append(button('Beállítások',()=>editAccount(c)));main.append(box)}
   if(!rows.length)main.append(node('p','Még nincs csatlakoztatott fiók.','co-empty'));
  }
