@@ -1,3 +1,4 @@
+import {collectLiveWidget} from '../widget-live.mjs';
 import {createMailNotificationRuntime} from './mail-notification-runtime.mjs';
 import {connectionKey,projectSmartFolders} from '../smart-folders.mjs';
 import {projectAccountPreferences} from '../account-preferences.mjs';
@@ -36,6 +37,18 @@ export function createConnectOneService({pool,registrations,keys,activeKeyId,aut
   notifications,
   begin:oauth.begin,
   complete:oauth.complete,
+  async widgetSnapshot({session,profile,request,signal}){
+   const initial=await authorizeProfile(session,profile);
+   if(!initial?.id||!initial.sessionId)throw Error('unauthorized_profile');
+   const authorize=async()=>{const a=await authorizeProfile(session,profile);if(a?.id!==initial.id||a?.sessionId!==initial.sessionId)throw Error('unauthorized_profile')};
+   const connections=await stores.repository.listConnections({ownerId:initial.id,profile});
+   return collectLiveWidget({profile,request,connections,authorize,now,signal,read:async(c,kind,window,signal)=>{
+    const params={session,profile,provider:c.provider,connectionId:c.connectionId,signal,maxPages:kind==='calendar'?5:1};
+    if(kind==='calendar')return this.snapshot({...params,kind,window});
+    if(kind==='count')return this.snapshot({...params,kind:c.provider==='gmail'?'gmail-label-count':'folder-count',...(c.provider==='gmail'?{gmailLabel:'INBOX'}:{folder:'inbox'})});
+    return this.snapshot({...params,kind:'mail',...(c.provider==='gmail'?{gmailLabel:'INBOX'}:{folder:'inbox'})});
+   }});
+  },
   async smartFolders({session,profile,rules,signal}){
    if(!['z','m'].includes(profile))throw Error('unauthorized_profile');
    const first=await authorizeProfile(session,profile);

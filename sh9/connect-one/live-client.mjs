@@ -1,3 +1,4 @@
+import {projectWidgetRequest} from './widget-live.mjs';
 import {projectSmartFolders} from './smart-folders.mjs';
 import {projectAccountPreferences} from './account-preferences.mjs';
 import {validGmailLabel,projectGmailLabels} from './gmail-folders.mjs';
@@ -39,6 +40,11 @@ export function createConnectOneClient({apiOrigin,callbackUrl,getSession,fetcher
    const d=await request(profile,'snapshot',{provider:c.provider,connectionId:c.connectionId,kind:'notification-device',action,endpoint},signal);
    if(d?.accountKey!==accountKey(profile,c.provider,c.connectionId)||d.profile!==profile||d.kind!=='notification-device'||typeof d.data?.registered!=='boolean'||typeof d.data.active!=='boolean'||d.data.active&&!d.data.registered)throw Error('invalid_live_response');
    return {registered:d.data.registered,active:d.data.active};
+  },
+  async widgetSnapshot(profile,{widgetRequest,signal}={}){
+   const requestValue=projectWidgetRequest(widgetRequest);const result=await request(profile,'connections',{widgetRequest:requestValue},signal);
+   if(result?.widget?.profile!==profile||result.widget.version!==1||result.widget.type!==requestValue.type)throw Error('invalid_live_response');
+   return result.widget;
   },
   async folderCount(profile,connection,{folder,signal}={}){
    const c=validateConnection(connection,profile);if(c.status!=='active'||!['outlook','m365'].includes(c.provider)||!validMailFolder(folder))throw Error('invalid_mail_folder');

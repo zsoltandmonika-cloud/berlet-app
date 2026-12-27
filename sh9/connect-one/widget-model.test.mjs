@@ -46,3 +46,25 @@ test('Invalid date rejected and widget settings never include content',()=>{
  assert.throws(()=>widgetPresentation({profile:'m',accounts,records,config:config(),date:'2026-02-31',authorized:true}),/invalid_widget_date/);
  const c=createWidgetConfig('m',accounts,config({title:'secret',accessToken:'secret'}));assert.equal(JSON.stringify(c).includes('secret'),false);
 });
+
+
+import {collectLiveWidget,projectWidgetRequest} from './widget-live.mjs';
+import {accountKey} from './account-model.mjs';
+test('Live widget reads only owned accounts and projects real counts separately from partial rows',async()=>{
+ const id='11111111-1111-4111-8111-111111111111',other='22222222-2222-4222-8222-222222222222';
+ const c={profile:'m',provider:'gmail',connectionId:id,status:'active',preferences:{name:'Munka',color:'#aabbcc'}},foreign={...c,profile:'z',connectionId:other};
+ const req={type:'combined',connectionIds:null,maxRows:5,days:7,firstDay:'mon',unreadOnly:false,showTitles:false};
+ const calls=[];const key=accountKey('m','gmail',id);
+ const options={profile:'m',request:req,connections:[c,foreign],authorize:async()=>{},now:()=>Date.parse('2026-12-27T09:00:00Z'),read:async(account,kind)=>{
+  calls.push([account.connectionId,kind]);assert.equal(account.connectionId,id);
+  if(kind==='count')return {accountKey:key,kind:'gmail-label-count',data:42};
+  return {accountKey:key,kind,complete:kind==='calendar',rows:[{profile:'m',accountKey:key,kind,id:'private-provider-id',title:'secret title',...(kind==='mail'?{at:'2026-12-27T08:00:00Z',unread:true}:{start:'2026-12-27T10:00:00Z',end:'2026-12-27T11:00:00Z'})}]};
+ }};
+ const r=await collectLiveWidget(options);assert.equal(r.unread,42);assert.equal(r.mailComplete,false);assert.equal(r.calendarComplete,true);assert.equal(r.mail.length,1);assert.equal(r.agenda.length,1);
+ assert.equal(JSON.stringify(r).includes('secret title'),false);assert.equal(JSON.stringify(r).includes('private-provider-id'),false);assert.equal(JSON.stringify(r).includes(id),false);
+ assert.equal(r.mail[0].label,'Munka');
+ await assert.rejects(collectLiveWidget({...options,request:{...req,connectionIds:[other]}}),/unauthorized_profile/);
+ assert.equal((await collectLiveWidget({...options,request:{...req,connectionIds:[]}})).unread,0);
+ assert.throws(()=>projectWidgetRequest({...req,token:'secret'}),/invalid_widget_request/);
+ const unavailable=await collectLiveWidget({...options,read:async()=>{throw Error('provider_rate_limited')}});assert.equal(unavailable.unread,null);assert.equal(unavailable.mailComplete,false);
+});
