@@ -194,7 +194,24 @@ try:
         page.locator("button.co-smart-open").filter(has_text="Összes beérkezett").click()
         expect(page.locator("button.co-tap-row").filter(has_text="Fixture mail")).to_be_visible()
         expect(page.get_by_role("button",name="Megnyitás",exact=True)).to_have_count(0)
-        # Direct widget navigation requires matching profile, an owned active connection and a fresh authenticated read.
+        # Browser handoff: only the item metadata is carried in the fragment. The page
+        # consumes it before boot, removes it from browser history, and performs a fresh
+        # authenticated read in the browser's existing SHO session.
+        mail_item={"profile":"m","provider":"gmail","connectionId":cid,"itemId":"fixture","kind":"mail","at":"2026-12-27T09:00:00Z"}
+        mail_fragment=base64.urlsafe_b64encode(json.dumps(mail_item,separators=(",",":")).encode()).decode().rstrip("=")
+        page.goto(base+"/sh9/connect-one/live.html?widgetHome=mail#sho-co-item-"+mail_fragment)
+        expect(page.locator(".co-mail-detail")).to_be_visible()
+        expect(page.get_by_role("heading",name="Fixture mail subject")).to_be_visible()
+        assert page.evaluate("location.hash")==""
+        assert "fixture" not in page.url
+        calendar_item={"profile":"m","provider":"gmail","connectionId":cid,"itemId":"fixture","kind":"calendar","at":"2026-12-27T10:00:00Z"}
+        calendar_fragment=base64.urlsafe_b64encode(json.dumps(calendar_item,separators=(",",":")).encode()).decode().rstrip("=")
+        page.goto(base+"/sh9/connect-one/live.html?widgetHome=calendar#sho-co-item-"+calendar_fragment)
+        expect(page.locator(".co-calendar-detail")).to_be_visible()
+        expect(page.get_by_role("heading",name="Fixture calendar")).to_be_visible()
+        assert page.evaluate("location.hash")==""
+        assert "fixture" not in page.url
+        # The legacy native in-WebView event path remains profile-bound and compatible.
         page.goto(base+"/sh9/connect-one/live.html?widgetHome=calendar")
         expect(page.locator(".co-calendar-account")).to_be_visible()
         before=len(calls)
