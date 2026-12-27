@@ -22,7 +22,7 @@ function runOn(pathname){
   classList:{contains:()=>false},hasAttribute:()=>false,closest:()=>null};
  const body={dataset:{},appendChild:()=>{}};
  const document={
-  readyState:'complete',body,head:{appendChild:e=>loaded.push(e.src)},
+  readyState:'complete',body,head:{appendChild:e=>loaded.push(e.src||e.href||'')},
   documentElement:{setAttribute:()=>{}},
   querySelectorAll:()=>[nav],querySelector:()=>null,getElementById:()=>null,
   createElement:()=>({dataset:{},setAttribute(){},addEventListener(){}})
@@ -43,15 +43,15 @@ function runOn(pathname){
 test('all SHO module bells navigate to the same live center',()=>{
  for(const path of ['/berlet-app/sh9/','/berlet-app/sh9/sport/',
   '/berlet-app/sh9/smart-travel/','/berlet-app/sh9/family-hub/',
-  '/berlet-app/sh9/notification-center/','/berlet-app/sh9/sho-preview/']){
+  '/berlet-app/sh9/notification-center/','/berlet-app/sh9/sho-preview/','/berlet-app/healthhub/guardian/']){
   const state=runOn(path);
   assert.ok(state.handler?.capture,'missing capture for '+path);
   assert.equal(state.seen[0],CENTER,path);
   assert.ok(state.loaded.some(x=>x.includes('notification-core-v1.js')),'missing shared inbox on '+path);
  }
 });
-test('existing HealthHub and Guardian bell handlers are not hijacked',()=>{
- for(const path of ['/berlet-app/healthhub/','/berlet-app/healthhub/guardian/']){
+test('existing HealthHub root bell handler is not hijacked',()=>{
+ for(const path of ['/berlet-app/healthhub/']){
   const state=runOn(path);
   assert.equal(state.handler,undefined,path);
   assert.equal(state.seen.length,0,path);
@@ -68,5 +68,5 @@ test('legacy placeholders removed and scripts use updated cache versions',()=>{
  assert.match(taskPage,/sh9-golden-bottom-nav-v924\.js\?v=929-sport-schedule/);
  assert.match(taskPage,/family-tasks-v880\.js\?v=1069-hero-layer/);
  for(const p of ['sh9/index.html','sh9/sho-preview/index.html','sh9/sport/index.html','sh9/notification-center/index.html'])
-  assert.match(read(p),/sh9-golden-bottom-nav-v924\.js\?v=929-sport-schedule/,p);
+  assert.match(read(p),/sh9-golden-bottom-nav-v924\.js\?v=(?:929-sport-schedule|936-pwa-voice-pilot)/,p);
 });
