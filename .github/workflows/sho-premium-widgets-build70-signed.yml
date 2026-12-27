@@ -102,9 +102,10 @@ jobs:
           gh run view 52143116130 --repo "$GITHUB_REPOSITORY" --json headSha,status,conclusion | python3 -c 'import json,sys;x=json.load(sys.stdin);assert x["headSha"]=="4dbf6bf5a6172dc56c70158a1f0b221733866e4e" and x["status"]=="completed" and x["conclusion"]=="success"'
           gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17989661114" | python3 -c 'import json,sys;x=json.load(sys.stdin);assert not x["expired"] and x["name"]=="HH-One-Connect-One-Build69-SIGNED-NOT-LIVE" and x["digest"]=="sha256:ad8718d9914631b037eeb15b23259f2926ea8079775beca8643ebb5d3ca6dcd3" and str(x["workflow_run"]["id"])=="52143116130" and x["workflow_run"]["head_sha"]=="4dbf6bf5a6172dc56c70158a1f0b221733866e4e"'
           gh run download 52143116130 --repo "$GITHUB_REPOSITORY" --name HH-One-Connect-One-Build69-SIGNED-NOT-LIVE --dir "$RUNNER_TEMP/hh-base64"
-          BASE="$RUNNER_TEMP/hh-base64/HealthHub-Connect-v0.15.41-ota.apk"
+          BASE="$RUNNER_TEMP/hh-base64/HealthHub-Connect-v0.15.42-ota.apk"
           test -s "$BASE"
           (cd "$RUNNER_TEMP/hh-base64" && sha256sum --check SHA256SUMS)
+          test "$(sha256sum "$BASE" | cut -d' ' -f1)" = "618a4724770b3dd0f6c3a5025d104aa8d7705aaf897342d7a8dbe9a7a7dbe343"
           APK=healthhub/android-bridge/app/build/outputs/apk/release/app-release.apk
           SIGN="$ANDROID_HOME/build-tools/35.0.0/apksigner"
           AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
