@@ -83,14 +83,26 @@ async function boot(){
   for(const [caption,input] of [['Fiók neve',name],['Egyéni fiókszín',useColor],['Szín',color],['Aláírás (sima szöveg)',signature]]){const label=node('label',caption,'co-compose-label');label.append(input);form.append(label)}
   const np=current.notifications??DEFAULT_MAIL_NOTIFICATIONS;
   const notificationPanel=node('fieldset','','co-panel');notificationPanel.append(node('legend','Mail Notification'));
-  notificationPanel.append(node('p','Fiókonkénti beállítás. A háttérküldés csak a külön ellenőrzött SHO push-kapcsolat aktiválása után működik. A zárolt képernyőn nem jelenik meg a levél tárgya vagy feladója.','co-caption'));
+  notificationPanel.append(node('p','Fiókonkénti beállítás. Mentés után külön engedélyezd ezt az eszközt; a háttérküldés csak tesztelt SHO push-kapcsolattal működik. A zárolt képernyőn nem jelenik meg a levél tárgya vagy feladója.','co-caption'));
   const enabled=node('input'),silent=node('input'),vibration=node('input'),quiet=node('input'),start=node('input'),end=node('input');
   for(const input of [enabled,silent,vibration,quiet])input.type='checkbox';
   enabled.checked=np.enabled;silent.checked=np.sound==='silent';vibration.checked=np.vibration;quiet.checked=np.quiet;
   start.type=end.type='time';start.value=np.start;end.value=np.end;
   const updateTimes=()=>{start.disabled=end.disabled=!quiet.checked};quiet.onchange=updateTimes;updateTimes();
   for(const [caption,input] of [['Új levél értesítés kérése',enabled],['Néma értesítés',silent],['Rezgés',vibration],['Csendes időszak',quiet],['Kezdete (budapesti idő)',start],['Vége (budapesti idő)',end]]){const label=node('label',caption,'co-compose-label');label.append(input);notificationPanel.append(label)}
-  const pushLink=node('a','SHO értesítési központ','co-tool');pushLink.href='/berlet-app/sh9/notification-center/';notificationPanel.append(pushLink);form.append(notificationPanel);
+  const pushLink=node('a','SHO értesítési központ','co-tool');pushLink.href='/berlet-app/sh9/notification-center/';notificationPanel.append(pushLink);
+  const deviceStatus=node('p','Az eszközállapot ellenőrzéséhez használd az alábbi gombokat.','co-caption');
+  const deviceAction=async action=>{
+   if(action==='enable'&&(!np.enabled||!enabled.checked)){deviceStatus.textContent='Előbb mentsd a fiók értesítési beállítását.';return}
+   const result=await run(async signal=>{
+    if(!navigator.serviceWorker||window.Notification?.permission!=='granted')return {registered:false,active:false};
+    const reg=await navigator.serviceWorker.getRegistration('/berlet-app/sh9/'),sub=await reg?.pushManager?.getSubscription();
+    if(!sub?.endpoint)return {registered:false,active:false};
+    return api.notificationDevice(p,c,{action,endpoint:sub.endpoint,signal});
+   });
+   if(result&&form.isConnected)deviceStatus.textContent=result.active?'Értesítések engedélyezve ezen az eszközön.':result.registered?'Ezen az eszközön nincs aktív levélértesítés.':'Előbb regisztráld és teszteld a SHO push eszközt az értesítési központban.';
+  };
+  notificationPanel.append(button('Eszköz ellenőrzése',()=>deviceAction('status')),button('Bekapcsolás ezen az eszközön',()=>deviceAction('enable')),button('Kikapcsolás ezen az eszközön',()=>deviceAction('disable')),deviceStatus);form.append(notificationPanel);
   const status=node('p','','co-caption');status.setAttribute('role','status');
   const save=node('button','Mentés','co-tool');save.type='submit';const cancel=button('Mégse',render);
   let busy=false;form.onsubmit=async e=>{e.preventDefault();if(busy)return;

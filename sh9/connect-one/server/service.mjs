@@ -1,3 +1,4 @@
+import {createMailNotificationRuntime} from './mail-notification-runtime.mjs';
 import {connectionKey,projectSmartFolders} from '../smart-folders.mjs';
 import {projectAccountPreferences} from '../account-preferences.mjs';
 import {validGmailLabel,readGmailLabels,readGmailLabelCount} from '../gmail-folders.mjs';
@@ -24,13 +25,15 @@ import {collectSnapshot} from '../snapshot-sync.mjs';
 import {accountKey} from '../account-model.mjs';
 import {normalizeGraphMessage} from '../mail-detail.mjs';
 import {normalizeAttachmentList,projectAttachmentFile} from '../mail-attachments.mjs';
-export function createConnectOneService({pool,registrations,keys,activeKeyId,authorizeProfile,verifyIdentity,allowedM365Tenants=[],fetcher=globalThis.fetch,now=Date.now}){
+export function createConnectOneService({pool,registrations,keys,activeKeyId,authorizeProfile,verifyIdentity,allowedM365Tenants=[],fetcher=globalThis.fetch,now=Date.now,mailPushSend=null}){
  const envelope=createTokenEnvelope({keys,activeKeyId});
  const stores=createPostgresRepository({pool,envelope});
  const tokenClient=createProviderTokenClient({registrations,fetcher,now});
  const oauth=createOAuthCore({registrations,transactions:stores.transactions,authorizeProfile,verifyIdentity:verifyIdentity??createOidcVerifier({fetcher,now,allowedM365Tenants}),exchange:tokenClient.exchange,vault:stores.vault,now});
  const broker=createConnectionBroker({authorizeProfile,repository:stores.repository,envelope,tokenClient,now});
+ const notifications=mailPushSend?createMailNotificationRuntime({pool,repository:stores.repository,envelope,tokenClient,authorizeProfile,send:mailPushSend,fetcher,now}):null;
  return Object.freeze({
+  notifications,
   begin:oauth.begin,
   complete:oauth.complete,
   async smartFolders({session,profile,rules,signal}){
@@ -62,6 +65,11 @@ export function createConnectOneService({pool,registrations,keys,activeKeyId,aut
     if(current?.id!==ownerId||current?.sessionId!==sessionId)throw Error('unauthorized_profile');
    }
    const account={profile,provider,id:connectionId,key:accountKey(profile,provider,connectionId)};
+   if(kind==='notification-device'){
+    if(!notifications)throw Error('notification_unavailable');
+    const data=await notifications.deviceAction({session,profile,provider,connectionId,...preferences,signal});
+    await ensureSameOwner();return {accountKey:account.key,profile,kind,data};
+   }
    if(kind==='account-preferences'){
     const value=projectAccountPreferences(preferences);
     const data=await stores.repository.withConnectionLock({ownerId,profile,provider,connectionId},async locked=>{

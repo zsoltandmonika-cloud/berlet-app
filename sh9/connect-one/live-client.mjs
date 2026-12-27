@@ -11,7 +11,7 @@ import {validGraphMessageId,projectMessageDetail} from './mail-detail.mjs';
 const providers=new Set(['gmail','outlook','m365']), profiles=new Set(['z','m']);
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const statePattern=/^[A-Za-z0-9_-]{43}$/;
-const knownErrors=new Set(['authentication_required','unauthorized_profile','connection_not_found','reauthentication_required','oauth_not_configured','invalid_or_expired_state','insufficient_granted_scopes','provider_permission_denied','provider_rate_limited','rate_limited','token_endpoint_unavailable','unverified_provider_identity','message_too_large','message_text_unavailable','unsupported_message_provider','attachment_too_large','unsupported_attachment','mail_write_disabled','mail_write_consent_required','mail_action_rejected','mail_action_outcome_unknown','invalid_mail_action','invalid_mail_recipient','invalid_account_preferences','invalid_mail_notifications','invalid_smart_folders','mail_identity_unavailable','mail_sender_changed','mail_reply_target_unavailable','mail_reply_target_changed']);
+const knownErrors=new Set(['authentication_required','unauthorized_profile','connection_not_found','reauthentication_required','oauth_not_configured','invalid_or_expired_state','insufficient_granted_scopes','provider_permission_denied','provider_rate_limited','rate_limited','token_endpoint_unavailable','unverified_provider_identity','message_too_large','message_text_unavailable','unsupported_message_provider','attachment_too_large','unsupported_attachment','mail_write_disabled','mail_write_consent_required','mail_action_rejected','mail_action_outcome_unknown','invalid_mail_action','invalid_mail_recipient','invalid_account_preferences','invalid_mail_notifications','notification_unavailable','notification_device_unavailable','notification_preferences_disabled','invalid_notification_binding','invalid_smart_folders','mail_identity_unavailable','mail_sender_changed','mail_reply_target_unavailable','mail_reply_target_changed']);
 const authority={gmail:['https://accounts.google.com','/o/oauth2/v2/auth'],outlook:['https://login.microsoftonline.com','/consumers/oauth2/v2.0/authorize'],m365:['https://login.microsoftonline.com','/organizations/oauth2/v2.0/authorize']};
 function checkedHttps(value){const u=new URL(value);if(u.protocol!=='https:'||u.username||u.password||u.search||u.hash)throw Error('invalid_live_configuration');return u}
 function validateConnection(r,profile){
@@ -34,6 +34,12 @@ export function createConnectOneClient({apiOrigin,callbackUrl,getSession,fetcher
   return data;
  }
  return Object.freeze({
+  async notificationDevice(profile,connection,{action,endpoint,signal}={}){
+   const c=validateConnection(connection,profile);if(!['status','enable','disable'].includes(action)||typeof endpoint!=='string'||endpoint.length<60||endpoint.length>1800)throw Error('invalid_notification_binding');
+   const d=await request(profile,'snapshot',{provider:c.provider,connectionId:c.connectionId,kind:'notification-device',action,endpoint},signal);
+   if(d?.accountKey!==accountKey(profile,c.provider,c.connectionId)||d.profile!==profile||d.kind!=='notification-device'||typeof d.data?.registered!=='boolean'||typeof d.data.active!=='boolean'||d.data.active&&!d.data.registered)throw Error('invalid_live_response');
+   return {registered:d.data.registered,active:d.data.active};
+  },
   async folderCount(profile,connection,{folder,signal}={}){
    const c=validateConnection(connection,profile);if(c.status!=='active'||!['outlook','m365'].includes(c.provider)||!validMailFolder(folder))throw Error('invalid_mail_folder');
    const data=await request(profile,'snapshot',{provider:c.provider,connectionId:c.connectionId,kind:'folder-count',folder},signal);

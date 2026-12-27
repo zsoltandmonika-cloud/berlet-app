@@ -64,6 +64,7 @@ export function createPostgresRepository({pool,envelope}){
      async savePreferences(input){
       check();const p=projectAccountPreferences(input);
       const result=await client.query('UPDATE '+C+' SET display_name=$5,display_color=$6,mail_signature=$7,mail_notification=COALESCE($8::jsonb,mail_notification) WHERE '+filterSql,[...args,p.name,p.color,p.signature,p.notifications===undefined?null:JSON.stringify(p.notifications)]);expectOne(result);
+      if(p.notifications?.enabled===false)await client.query('UPDATE sho_connect_one_private.mail_notification_state SET enabled=false,cursor=NULL,updated_at=clock_timestamp() WHERE '+filterSql,args);
       return p;
      },
      async saveEnvelope(sealed){check();const result=await client.query('UPDATE '+C+' SET envelope=$5::jsonb,updated_at=clock_timestamp() WHERE '+filterSql,[...args,JSON.stringify(sealed)]);expectOne(result);row={...row,envelope:sealed}},

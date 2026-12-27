@@ -46,6 +46,17 @@ export function createMailNotificationStore({pool}){
    }catch(e){if(!committed)try{await client.query('ROLLBACK')}catch{destroy=true}throw e}
    finally{client.release(destroy)}
   },
+  async listEnabled(limit=4){
+   if(!Number.isInteger(limit)||limit<1||limit>20)throw Error('invalid_notification_limit');
+   const r=await pool.query('SELECT s.owner_id AS "ownerId",s.profile,s.provider,s.connection_id AS "connectionId",s.device_id AS "deviceId",s.session_id AS "sessionId",s.cursor FROM '+S+' s JOIN '+C+' c ON c.connection_id=s.connection_id AND c.owner_id=s.owner_id AND c.profile=s.profile AND c.provider=s.provider WHERE s.enabled AND c.status=\'active\' AND c.mail_notification->\'enabled\'=\'true\'::jsonb ORDER BY s.updated_at,s.connection_id,s.device_id LIMIT $1',[limit]);return r.rows;
+  },
+  async preference(binding){
+   const r=await pool.query('SELECT c.mail_notification AS preference FROM '+S+' s JOIN '+C+' c ON c.connection_id=s.connection_id AND c.owner_id=s.owner_id AND c.profile=s.profile AND c.provider=s.provider WHERE s.owner_id=$1 AND s.profile=$2 AND s.provider=$3 AND s.connection_id=$4 AND s.device_id=$5 AND s.session_id=$6 AND s.enabled AND c.status=\'active\'',args(binding));
+   return r.rows[0]?.preference??null;
+  },
+  async touch(binding){
+   await pool.query('UPDATE '+S+' SET updated_at=clock_timestamp() WHERE '+where+' AND session_id=$6 AND enabled',args(binding));
+  },
   async pruneReceipts(){
    // Worker only accepts arrivals less than 24h old. Keep receipts 7 days.
    const r=await pool.query("DELETE FROM "+R+" WHERE created_at<clock_timestamp()-interval '7 days'");return r.rowCount;
