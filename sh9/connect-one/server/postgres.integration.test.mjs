@@ -1,3 +1,4 @@
+import {createMailNotificationStore} from './mail-notification-store.mjs';
 // Real disposable PostgreSQL integration test. Never point at production.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
@@ -124,6 +125,22 @@ test('real PostgreSQL transaction isolation and durable credential lifecycle',as
    await service.snapshot({...prefsInput,preferences:settings});
    assert.deepEqual((await service.connections({session:ownerSession,profile:'m'})).find(x=>x.connectionId===result.connectionId).preferences,withNotifications);
    await assert.rejects(service.snapshot({...prefsInput,session:{...ownerSession,owner:'foreign-owner'},preferences:withNotifications}),/connection_not_found/);
+   const store=createMailNotificationStore({pool});
+   const b={ownerId:'11111111-1111-4111-8111-111111111111',sessionId:'22222222-2222-4222-8222-222222222222',deviceId:'33333333-3333-4333-8333-333333333333',profile:'m',provider:'gmail'};
+   const newAccount=await stores.vault.save({...identity,ownerId:b.ownerId,profile:b.profile,...grant});
+   b.connectionId=newAccount.connectionId;
+   await assert.rejects(store.enrollVerified({...b,ownerId:'44444444-4444-4444-8444-444444444444'}),/connection_not_found/);
+   assert.deepEqual(await store.enrollVerified(b),{cursor:null});
+   assert.deepEqual(await store.commitBatch({binding:b,expectedCursor:null,nextCursor:'first',eventKeys:[]}),{committed:true,claimed:0});
+   const key='a'.repeat(64),batch={binding:b,expectedCursor:'first',nextCursor:'second',eventKeys:[key]};
+   const claims=await Promise.all([store.commitBatch(batch),store.commitBatch(batch)]);
+   assert.equal(claims.filter(x=>x.committed).length,1);assert.equal(claims.filter(x=>x.claimed===1).length,1);
+   assert.deepEqual(await store.commitBatch({...batch,expectedCursor:'second',nextCursor:'third'}),{committed:true,claimed:0});
+   const newer={...b,sessionId:'55555555-5555-4555-8555-555555555555'};
+   assert.deepEqual(await store.enrollVerified(newer),{cursor:null});
+   assert.equal(await store.read(b),null);assert.equal(await store.disable(b),false);
+   assert.equal(await store.disable(newer),true);assert.equal(await store.read(newer),null);
+
 
 
   });
