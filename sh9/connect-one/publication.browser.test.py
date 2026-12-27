@@ -143,6 +143,15 @@ try:
         page.locator("button.co-smart-open").filter(has_text="Összes beérkezett").click()
         expect(page.locator("button.co-tap-row").filter(has_text="Fixture mail")).to_be_visible()
         expect(page.get_by_role("button",name="Megnyitás",exact=True)).to_have_count(0)
+        # Direct widget navigation requires matching profile, an owned active connection and a fresh authenticated read.
+        page.goto(base+"/sh9/connect-one/live.html?widgetHome=calendar")
+        expect(page.locator(".co-calendar-account")).to_be_visible()
+        before=len(calls)
+        page.evaluate("""() => {window.__shoNativeWidgetItem={profile:'z',provider:'gmail',connectionId:'cccccccc-cccc-4ccc-8ccc-cccccccccccc',itemId:'fixture',kind:'calendar',at:'2026-12-27T10:00:00Z'};window.dispatchEvent(new Event('sho-native-widget-item'))}""")
+        assert len(calls)==before
+        page.evaluate("""() => {window.__shoNativeWidgetItem={profile:'m',provider:'gmail',connectionId:'cccccccc-cccc-4ccc-8ccc-cccccccccccc',itemId:'fixture',kind:'calendar',at:'2026-12-27T10:00:00Z'};window.dispatchEvent(new Event('sho-native-widget-item'))}""")
+        expect(page.get_by_role("heading",name="Fixture calendar")).to_be_visible()
+        assert "fixture" not in page.url
         # Auto pairing is a separate, authenticated opt-in; no native secret enters the web app.
         page.goto(base+"/sh9/connect-one/live.html?widgetPair=1")
         expect(page.get_by_text("Fixture account",exact=False)).to_be_visible()
