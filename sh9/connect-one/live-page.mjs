@@ -149,48 +149,114 @@ async function boot(){
   main.replaceChildren(composer);
  }
  async function openMessage(c,r,folder,gmailLabel,backTo=null){
-  message('Levél betöltése…');const d=await run(signal=>api.readMessage(p,c,{messageId:r.id,signal,folder}));if(!d)return;
+  message(tr('Levél betöltése…','Loading message…'));
+  const d=await run(signal=>api.readMessage(p,c,{messageId:r.id,signal,folder}));if(!d)return;
   const person=x=>x?[x.name,x.address].filter(Boolean).join(' · '):'';
-  const panel=node('article','','co-panel');panel.append(node('h2',d.title||'(Nincs tárgy)'),node('p','Feladó: '+(person(d.from)||'–')),node('p','Címzett: '+(d.to.map(person).join('; ')||'–')));
-  if(d.cc.length)panel.append(node('p','Másolat: '+d.cc.map(person).join('; ')));
-  panel.append(node('p',new Date(d.at).toLocaleString('hu-HU',{timeZone:'Europe/Budapest'})+' · '+(d.unread?'Olvasatlan':'Olvasott'),'co-caption'));
+  const date=new Intl.DateTimeFormat(en?'en-GB':'hu-HU',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Budapest'}).format(new Date(d.at));
+  const detail=node('article','','co-mail-detail');
+  if(/^#[0-9a-f]{6}$/i.test(c.preferences?.color??''))detail.style.setProperty('--co-account',c.preferences.color);
+
+  const icon=(path)=>{
+   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+   svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
+   const pth=document.createElementNS('http://www.w3.org/2000/svg','path');
+   pth.setAttribute('d',path);svg.append(pth);return svg;
+  };
+  const top=node('div','','co-mail-detail-topbar');
+  const back=button(tr('Levelek','Mail'),backTo??(()=>snapshot(c,'mail',folder,2,'',false,gmailLabel)));
+  back.className='co-mail-back';back.prepend(icon('m15 18-6-6 6-6 M9 12h11'));
+  const account=node('span',accountName(c),'co-mail-account');
+  top.append(back,account);detail.append(top);
+
+  const heading=node('header','','co-mail-detail-heading');
+  heading.append(node('h2',d.title||tr('(Nincs tárgy)','(No subject)'),'co-mail-subject'));
+  const senderLine=node('div','','co-mail-sender');
+  const senderName=d.from?.name||d.from?.address||'–';
+  const initials=senderName.trim().split(/[\s._-]+/).filter(Boolean).slice(0,2).map(x=>Array.from(x)[0]?.toLocaleUpperCase(en?'en-GB':'hu-HU')??'').join('')||'•';
+  senderLine.append(node('span',initials,'co-mail-sender-avatar'));
+  const senderInfo=node('div','','co-mail-sender-info');
+  senderInfo.append(node('strong',senderName),node('span',d.from?.address||''));
+  senderLine.append(senderInfo);
+  const stamp=node('div','','co-mail-stamp');
+  stamp.append(node('time',date),node('span',d.unread?tr('Olvasatlan','Unread'):tr('Olvasott','Read'),'co-mail-read-state'));
+  senderLine.append(stamp);heading.append(senderLine);detail.append(heading);
+
+  const recipients=node('details','','co-mail-recipients');
+  recipients.append(node('summary',tr('Címzettek és levéladatok','Recipients and message details')));
+  const meta=node('div','','co-mail-recipient-grid');
+  const addMeta=(label,value)=>{
+   if(!value)return;
+   const row=node('div','','co-mail-meta-row');
+   row.append(node('span',label,'co-mail-meta-label'),node('span',value,'co-mail-meta-value'));meta.append(row);
+  };
+  addMeta(tr('Feladó','From'),person(d.from));
+  addMeta(tr('Címzett','To'),d.to.map(person).join('; '));
+  addMeta(tr('Másolat','Cc'),d.cc.map(person).join('; '));
+  addMeta(tr('Dátum','Date'),date);
+  recipients.append(meta);detail.append(recipients);
+
+  const actions=node('div','','co-mail-actions');
+  const makeAction=(label,path,handler,kind='')=>{
+   const b=button(label,handler);b.className='co-mail-action'+(kind?' '+kind:'');b.prepend(icon(path));return b;
+  };
   if(canWrite(c)){
    if(folder!=='drafts'&&gmailLabel!=='DRAFT'){
     const original={...d,folder:c.provider==='gmail'?undefined:folder??'inbox',gmailLabel,backTo};
-    panel.append(button('Válasz',()=>compose(c,'reply',original)),button('Továbbítás',()=>compose(c,'forward',original)));
+    actions.append(
+     makeAction(tr('Válasz','Reply'),'M10 15l-5-5 5-5 M5 10h8a6 6 0 0 1 6 6v2',()=>compose(c,'reply',original),'co-mail-action-primary'),
+     makeAction(tr('Továbbítás','Forward'),'M14 5l5 5-5 5 M19 10h-8a6 6 0 0 0-6 6v2',()=>compose(c,'forward',original))
+    );
    }
-   panel.append(button(d.unread?'Megjelölés olvasottként':'Megjelölés olvasatlanként',async()=>{
-    const identity=await run(signal=>api.mailIdentity(p,c,{signal}));if(!identity||!panel.isConnected)return;
-    if(!identity.capabilities.markRead){panel.append(node('p','Az állapot módosításához '+(c.provider==='gmail'?'új Google-engedélyezés':'új Microsoft-engedélyezés')+' szükséges.','co-caption'));return}
-    if(!window.confirm(identity.address+' – módosítod a levél olvasottsági állapotát?'))return;
-    const result=await run(signal=>api.mailAction(p,c,{mailAction:{action:'mark-read',confirmed:true,expectedSender:identity.address,messageId:r.id,...(c.provider==='gmail'?{}:{folder:folder??'inbox'}),isRead:d.unread},signal}));if(result)await openMessage(c,r,folder,gmailLabel,backTo);
-   }));
+   const mark=makeAction(d.unread?tr('Olvasottnak jelölés','Mark as read'):tr('Olvasatlannak jelölés','Mark as unread'),'M3 5h18v14H3z M3 6l9 7 9-7',async()=>{
+    const identity=await run(signal=>api.mailIdentity(p,c,{signal}));if(!identity||!detail.isConnected)return;
+    if(!identity.capabilities.markRead){actionStatus.textContent=tr('Az állapot módosításához új szolgáltatói engedélyezés szükséges.','Additional provider permission is required to change read status.');return}
+    if(!window.confirm(identity.address+' – '+tr('módosítod a levél olvasottsági állapotát?','change this message’s read status?')))return;
+    const result=await run(signal=>api.mailAction(p,c,{mailAction:{action:'mark-read',confirmed:true,expectedSender:identity.address,messageId:r.id,...(c.provider==='gmail'?{}:{folder:folder??'inbox'}),isRead:d.unread},signal}));
+    if(result)await openMessage(c,r,folder,gmailLabel,backTo);
+   },'co-mail-action-quiet');
+   actions.append(mark);
   }
+  const actionStatus=node('p','','co-mail-action-status');actionStatus.setAttribute('role','status');
+  if(actions.childElementCount)detail.append(actions,actionStatus);
+
   if(d.hasAttachments){
-   const area=node('section','','co-panel');
-   area.append(button('Mellékletek megjelenítése',async()=>{
+   const area=node('details','','co-mail-attachments'),summary=node('summary',tr('Mellékletek','Attachments')),list=node('div','','co-mail-attachment-list');
+   area.append(summary,list);let loaded=false;
+   area.addEventListener('toggle',async()=>{
+    if(!area.open||loaded)return;loaded=true;list.replaceChildren(node('p',tr('Mellékletek betöltése…','Loading attachments…'),'co-caption'));
     const result=await run(signal=>api.attachments(p,c,{messageId:r.id,signal,folder}));if(!result||!area.isConnected)return;
-    area.replaceChildren(node('h3','Mellékletek'));
+    list.replaceChildren();
     for(const a of result.rows){
-     const item=node('div','','co-item');item.append(node('span',a.name+' · '+Math.ceil(a.size/1024)+' KB'));
-     if(a.downloadable)item.append(button('Letöltés',async()=>{
+     const item=node('div','','co-mail-attachment-row'),identity=node('div','','co-mail-attachment-identity');
+     identity.append(node('strong',a.name),node('span',Math.ceil(a.size/1024)+' KB'));
+     item.append(identity);
+     if(a.downloadable)item.append(makeAction(tr('Letöltés','Download'),'M21 15v4H3v-4 M7 10l5 5 5-5 M12 15V3',async()=>{
       const file=await run(signal=>api.attachments(p,c,{messageId:r.id,attachmentId:a.id,signal,folder}));if(file&&area.isConnected&&profile()===p)downloadAttachment(file);
-     }));else item.append(node('span','Nem támogatott vagy 5 MiB feletti','co-caption'));
-     area.append(item);
+     },'co-mail-action-small'));
+     else item.append(node('span',tr('Nem támogatott vagy túl nagy','Unsupported or too large'),'co-caption'));
+     list.append(item);
     }
-    if(!result.complete)area.append(node('p','Részleges mellékletlista.','co-caption'));
-    if(!result.rows.length)area.append(node('p','Nincs listázható melléklet.','co-caption'));
-   }));panel.append(area);
+    if(!result.complete)list.append(node('p',tr('Részleges mellékletlista.','Partial attachment list.'),'co-caption'));
+    if(!result.rows.length)list.append(node('p',tr('Nincs listázható melléklet.','No attachments available.'),'co-caption'));
+   });
+   detail.append(area);
   }
-  if(d.recipientsTruncated||d.bodyTruncated)panel.append(node('p','A levél egy része a pilot méretkorlátja miatt nem jelenik meg.','co-caption'));
+
+  if(d.recipientsTruncated||d.bodyTruncated)detail.append(node('p',tr('A levél egy része a megjelenítési korlát miatt nem látható.','Part of this message is hidden by the display limit.'),'co-mail-notice'));
+  const body=node('section','','co-mail-content');
   if(d.bodyFormat==='html'){
    const rendered=createMailFrame(d.body);
-   panel.append(node('p','Külső HTTPS-képek automatikusan betöltődnek; a feladó érzékelheti a megnyitást.','co-caption'));
-   if(rendered.imagesUnavailable)panel.append(node('p','Egyes beágyazott vagy nem támogatott képek nem érhetők el.','co-caption'));
-   panel.append(rendered.frame);
-   if(rendered.links.length){const links=node('details','','co-panel');links.append(node('summary','Hivatkozások ('+rendered.links.length+')'));for(const link of rendered.links){const a=node('a',link.label+' · '+new URL(link.url).hostname,'co-tool');a.href=link.url;a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';links.append(a)}panel.append(links)}
-  }else panel.append(node('pre',d.body,'co-mail-body'));
-  main.replaceChildren(button('‹ Levelek',backTo??(()=>snapshot(c,'mail',folder,2,'',false,gmailLabel))),panel);
+   if(rendered.imagesUnavailable)body.append(node('p',tr('Egyes beágyazott vagy nem támogatott képek nem érhetők el.','Some embedded or unsupported images are unavailable.'),'co-mail-notice'));
+   else if(rendered.imagesShown)body.append(node('p',tr('Külső képek betöltése aktív. A feladó érzékelheti a megnyitást.','External images are enabled. The sender may detect that the message was opened.'),'co-mail-notice'));
+   body.append(rendered.frame);
+   if(rendered.links.length){
+    const links=node('details','','co-mail-links');links.append(node('summary',tr('Hivatkozások','Links')+' ('+rendered.links.length+')'));
+    for(const link of rendered.links){const a=node('a',link.label+' · '+new URL(link.url).hostname,'co-mail-link');a.href=link.url;a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';links.append(a)}
+    body.append(links);
+   }
+  }else body.append(node('pre',d.body,'co-mail-body'));
+  detail.append(body);
+  main.replaceChildren(detail);main.scrollTop=0;
  }
  async function snapshot(c,kind,folder=c.provider==='gmail'?undefined:'inbox',maxPages=2,query='',unreadOnly=false,gmailLabel=c.provider==='gmail'&&kind==='mail'?'INBOX':undefined){
   if(kind!=='mail')folder=undefined;
