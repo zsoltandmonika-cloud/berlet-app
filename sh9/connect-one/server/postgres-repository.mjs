@@ -1,3 +1,4 @@
+import {projectSmartFolders} from '../smart-folders.mjs';
 import {projectAccountPreferences} from '../account-preferences.mjs';
 // Server-only repository; inject a PostgreSQL Pool connected as dedicated broker role.
 // Do not use the Supabase Data API or a privileged database owner.
@@ -33,6 +34,15 @@ export function createPostgresRepository({pool,envelope}){
   }
  });
  const repository=Object.freeze({
+  async listSmartFolders({ownerId,profile}){
+   const r=await pool.query('SELECT rules FROM sho_connect_one_private.smart_folders WHERE owner_id=$1 AND profile=$2',[ownerId,profile]);
+   return projectSmartFolders(r.rows[0]?.rules??[]);
+  },
+  async saveSmartFolders({ownerId,profile,rules}){
+   const value=projectSmartFolders(rules);
+   const r=await pool.query('INSERT INTO sho_connect_one_private.smart_folders(owner_id,profile,rules) VALUES ($1,$2,$3::jsonb) ON CONFLICT(owner_id,profile) DO UPDATE SET rules=EXCLUDED.rules RETURNING rules',[ownerId,profile,JSON.stringify(value)]);
+   expectOne(r);return projectSmartFolders(r.rows[0].rules);
+  },
   async listConnections({ownerId,profile}){
    const r=await pool.query('SELECT connection_id AS "connectionId",provider,profile,status,display_name AS name,display_color AS color,mail_signature AS signature FROM '+C+' WHERE owner_id=$1 AND profile=$2 ORDER BY connection_id',[ownerId,profile]);
    return r.rows.map(({connectionId,provider,profile,status,name,color,signature})=>({connectionId,provider,profile,status,preferences:projectAccountPreferences({name,color,signature})}));
