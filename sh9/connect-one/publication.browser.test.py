@@ -181,7 +181,7 @@ try:
         expect(page.get_by_text("Bécsi út 123., Budapest",exact=True)).to_be_visible()
         page.get_by_role("button",name="Zsolt",exact=True).click()
         page.locator(".co-calendar-label-input").fill("Munka")
-        page.locator(".co-calendar-color-input").fill("#8AAACC")
+        page.locator(".co-calendar-color-input").evaluate("(el)=>{el.value='#8aaacc';el.dispatchEvent(new Event('input',{bubbles:true}))}")
         page.get_by_role("button",name="Mentés",exact=True).click()
         expect(page.get_by_text("Címke mentve.",exact=True)).to_be_visible()
         assert page.evaluate("window.__calendarLabelWrites.length")==1

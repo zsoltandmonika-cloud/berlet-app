@@ -664,7 +664,7 @@ async function boot(){
   for(const c of accounts){
    const box=paintAccount(tapRow(()=>snapshot(c,'calendar'),'co-panel co-calendar-account'),c);
    box.append(node('strong',accountName(c)),node('span',tr('Agenda megnyitása','Open agenda'),'co-calendar-account-hint'));
-   main.append(box);
+   view.append(box);
   }
   if(!accounts.length)view.append(node('p',tr('Nincs aktív naptárfiók.','No active calendar accounts.'),'co-empty'));
   main.replaceChildren(view);
