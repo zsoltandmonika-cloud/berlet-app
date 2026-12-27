@@ -25,7 +25,7 @@ function worker(){
  return {events,calls,opened};
 }
 test('SW keeps narrow previous shell cache and supports push in scope',()=>{
- assert.match(sw,/const CACHE='sh9-install-shell-v2-sho-fancy'/);
+ assert.match(sw,/const CACHE='sh9-install-shell-v4-rose-gold-splash'/);
  assert.match(sw,/!ALLOWED\.has/);
  assert.match(sw,/addEventListener\('push'/);
  assert.match(sw,/addEventListener\('notificationclick'/);
@@ -147,3 +147,24 @@ async function arrivalInboxFixture(sw,core,URLClass){
  return {background:true,customText:true,profileIsolation:true,badge:true,secondArrival:true,readDeleteReplay:true,androidUnchanged:true};
 }
 test('SmartArrival push persists and imports profile-specific inbox records without duplicate sound or replay',async()=>{await arrivalInboxFixture(sw,read('sh9/notification-center/notification-core-v1.js'),URL)});
+
+test('Connect One push stays generic, rejects expired or private content, preserves legacy click routes',async()=>{
+ const {events,calls,opened}=worker();
+ async function push(data){let pending;events.get('push')({data:{json:()=>data},waitUntil:p=>pending=p});await pending}
+ const valid={kind:'sho-connect-one-mail-v1',eventId:'12345678-1234-4234-8234-123456789abc',expiresAt:Date.now()+30000,silent:false,vibration:true};
+ await push({...valid,subject:'private'});
+ await push({...valid,expiresAt:Date.now()-1});
+ await push({...valid,silent:true,vibration:true});
+ assert.equal(calls.length,0);
+ await push(valid);
+ assert.equal(calls.length,1);
+ assert.equal(calls[0].title,'SHO · Connect One');
+ assert.equal(calls[0].opts.body,'Új levél érkezett.');
+ assert.equal(calls[0].opts.data.kind,valid.kind);
+ let click;events.get('notificationclick')({notification:{data:calls[0].opts.data,close(){}},waitUntil:p=>click=p});await click;
+ assert.equal(opened[0],'https://example.org/berlet-app/sh9/connect-one/live.html');
+ await push({kind:'sho-test-v3'});
+ assert.equal(calls.length,2);
+ events.get('notificationclick')({notification:{data:calls[1].opts.data,close(){}},waitUntil:p=>click=p});await click;
+ assert.equal(opened[1],'https://example.org/berlet-app/sh9/notification-center/');
+});

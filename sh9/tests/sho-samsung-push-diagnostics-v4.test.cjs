@@ -5,7 +5,7 @@ const src=fs.readFileSync(path.join(root,'sh9/notification-center/notification-p
 const html=fs.readFileSync(path.join(root,'sh9/notification-center/index.html'),'utf8');
 test('permission request stays bound to explicit enable click and is never automatic',()=>{
  assert.match(src,/\$\('ncPushEnable'\)\.addEventListener\('click',\(\)=>\{void enable\(\)\}\)/);
- assert.match(src,/w\.Notification\.permission==='granted'\?'granted':await w\.Notification\.requestPermission\(\)/);
+ assert.match(src,/w\.Notification\.permission==='granted'\?'granted':await bounded\('permission',\(\)=>w\.Notification\.requestPermission\(\),30000\)/);
  assert.match(src,/\$\('ncPushEnable'\)\.addEventListener\('click'/);
 });
 test('unsupported Samsung endpoint and account conflicts are explained without changing subscriptions',()=>{
@@ -17,7 +17,7 @@ test('unsupported Samsung endpoint and account conflicts are explained without c
  assert.match(src,/await error\.context\.clone\(\)\.json\(\)/);
 });
 test('failed registration keeps explanatory message on screen; successful refresh still occurs',()=>{
- assert.match(src,/if\(completed\)void refresh\(\);\s*else toggle\(granted&&!!publicKey,false\)/);
+ assert.match(src,/if\(completed\)void refresh\(\);\s*else toggle\(!!publicKey&&w\.Notification\.permission!=='denied',false\)/);
  assert.match(src,/\}catch\(err\)\{status\(registrationIssue\(stage,err\)\)\}/);
 });
 test('existing Web Push v3 service worker / profile scope is retained',()=>{

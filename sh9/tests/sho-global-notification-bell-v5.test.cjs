@@ -24,7 +24,7 @@ function runOn(pathname){
  const document={
   readyState:'complete',body,head:{appendChild:e=>loaded.push(e.src)},
   documentElement:{setAttribute:()=>{}},
-  querySelectorAll:()=>[nav],querySelector:()=>null,
+  querySelectorAll:()=>[nav],querySelector:()=>null,getElementById:()=>null,
   createElement:()=>({dataset:{},setAttribute(){},addEventListener(){}})
  };
  const window={
@@ -66,7 +66,7 @@ test('legacy placeholders removed and scripts use updated cache versions',()=>{
  assert.match(tasks,/location\.assign\('\/berlet-app\/sh9\/notification-center\/'\)/);
  assert.doesNotMatch(tasks,/Az SH9 értesítési központja még fejlesztés alatt áll/);
  assert.match(taskPage,/sh9-golden-bottom-nav-v924\.js\?v=929-sport-schedule/);
- assert.match(taskPage,/family-tasks-v880\.js\?v=1063-notifications-live/);
+ assert.match(taskPage,/family-tasks-v880\.js\?v=1069-hero-layer/);
  for(const p of ['sh9/index.html','sh9/sho-preview/index.html','sh9/sport/index.html','sh9/notification-center/index.html'])
   assert.match(read(p),/sh9-golden-bottom-nav-v924\.js\?v=929-sport-schedule/,p);
 });
