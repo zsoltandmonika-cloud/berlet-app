@@ -19,6 +19,7 @@ jobs:
         with:
           node-version: '22'
       - run: node --check sh9/sho-preview/sho-wiring-v2.js
+      - run: bash -n sh9/connect-one/server/deploy-consolidated.sh
       - run: node --check sh9/connect-one/server/hosted-start.mjs
       - run: node --check sh9/connect-one/server/setup-db.mjs && node --check sh9/connect-one/server/setup-db-dashboard.mjs && bash -n sh9/connect-one/server/setup-db.sh
       - run: node sh9/connect-one/server/runtime-probe.mjs
