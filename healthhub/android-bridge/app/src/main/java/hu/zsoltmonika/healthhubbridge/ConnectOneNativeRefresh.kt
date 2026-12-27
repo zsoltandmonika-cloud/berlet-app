@@ -74,10 +74,10 @@ internal object ConnectOneNativeRefresh {
     }
     fun schedule(c:Context){
         val work=WorkManager.getInstance(c)
-        val network=Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
+        // Run even while offline so old launcher rows are cleared before attempting a fetch.
         work.enqueueUniquePeriodicWork(PERIOD,ExistingPeriodicWorkPolicy.KEEP,
-            PeriodicWorkRequestBuilder<ConnectOneRefreshWorker>(15,TimeUnit.MINUTES).setConstraints(network).build())
-        work.enqueueUniqueWork(ONCE,ExistingWorkPolicy.KEEP,OneTimeWorkRequestBuilder<ConnectOneRefreshWorker>().setConstraints(network).build())
+            PeriodicWorkRequestBuilder<ConnectOneRefreshWorker>(15,TimeUnit.MINUTES).build())
+        work.enqueueUniqueWork(ONCE,ExistingWorkPolicy.KEEP,OneTimeWorkRequestBuilder<ConnectOneRefreshWorker>().build())
     }
     fun stopIfEmpty(c:Context){
         val m=AppWidgetManager.getInstance(c)
@@ -117,6 +117,8 @@ internal object ConnectOneNativeRefresh {
         val currentLease=lease(c)
         if(currentLease==null){lockAll(c);return}
         val (profile,secret)=currentLease
+        // Clear all existing rows first, including widgets beyond the per-run cap.
+        lockAll(c)
         val configs=c.getSharedPreferences("connect_one_widget_pilot_v1",Context.MODE_PRIVATE)
         val snapshots=mutableMapOf<String,ConnectOneLiveSnapshot?>()
         ids.take(12).forEach { id ->
