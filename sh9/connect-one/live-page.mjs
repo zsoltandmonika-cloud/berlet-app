@@ -288,7 +288,7 @@ async function boot(){
    try{await loadCalendarLabels()}catch{calendarLabels=new Map();calendarLabelsLoaded=false}
   }
   selectTab(kind==='mail'?'mail':'calendar');
-  main.replaceChildren(button(kind==='mail'?tr('‹ Mail','‹ Mail'):tr('‹ Naptár','‹ Calendar'),kind==='mail'?showMail:showCalendar),node('h2',accountName(c)+' · '+(kind==='mail'?(c.provider==='gmail'?(result.folders?.find(x=>x.id===gmailLabel)?.name??GMAIL_LABELS[gmailLabel]??'Gmail'):MAIL_FOLDERS[folder]??'Beérkezett'):'Következő 30 nap')));
+  main.replaceChildren(button(kind==='mail'?tr('‹ Mail','‹ Mail'):tr('‹ Vissza','‹ Back'),kind==='mail'?showMail:showCalendar),node('h2',accountName(c)+' · '+(kind==='mail'?(c.provider==='gmail'?(result.folders?.find(x=>x.id===gmailLabel)?.name??GMAIL_LABELS[gmailLabel]??'Gmail'):MAIL_FOLDERS[folder]??'Beérkezett'):'Következő 30 nap')));
   main.append(node('p',result.complete?'Olvasási pillanatkép.':'Részleges pillanatkép; nem minden elem érhető el.','co-caption'));
   if(kind==='calendar')main.append(node('p','Az egész napos és másodlagos naptáresemények még nem támogatottak.','co-caption'));
   const list=node('div','','co-list');
