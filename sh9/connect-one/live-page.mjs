@@ -1,6 +1,7 @@
 import {DEFAULT_MAIL_NOTIFICATIONS,projectMailNotifications} from './mail-notification-preferences.mjs';
 import {SMART_BUILTINS,SMART_ACCOUNT_LIMIT,connectionKey,projectSmartFolders,smartSources,mergeSmartSnapshots} from './smart-folders.mjs';
 import {projectAccountPreferences} from './account-preferences.mjs';
+import {CALENDAR_ASSIGNEES,calendarEventLabelKey,defaultCalendarAssignee,defaultCalendarColor,projectCalendarLabel} from './calendar-labels.mjs';
 import {GMAIL_LABELS} from './gmail-folders.mjs';
 import {createMailComposer} from './mail-compose.mjs';
 import {MAIL_FOLDERS,filterLoadedMail} from './mail-folders.mjs';
@@ -47,13 +48,13 @@ async function boot(){
  const api=createConnectOneClient({...LIVE_CONFIG,getSession});
  const session=await getSession(p);if(!session){message(tr(errors.authentication_required,'Existing SHO sign-in is required.'));return}
  notice.textContent=tr('CONNECT ONE · SZEMÉLYES IRODA','CONNECT ONE · PERSONAL OFFICE');liveTabs.hidden=false;
- let epoch=0,controller=null,popup=null,detach=null,rows=[],smartRules=[];
+ let epoch=0,controller=null,popup=null,detach=null,rows=[],smartRules=[],calendarLabels=new Map(),calendarLabelsLoaded=false;
  const widgetParams=new URLSearchParams(location.search),nativePairMode=widgetParams.get('widgetPair')==='1';
  const nativeHome=widgetParams.get('widgetHome');
  const widgetHome=['mail','calendar'].includes(nativeHome)&&!nativePairMode?nativeHome:null;
  let nativePairTicket=null,nativePairResult=null;
  const expandedAccounts=new Map(),overviewIdentities=new Map();
- const clear=()=>{epoch++;controller?.abort();controller=null;detach?.();detach=null;try{popup?.close()}catch{}popup=null;rows=[];smartRules=[];expandedAccounts.clear();overviewIdentities.clear();main.replaceChildren()};
+ const clear=()=>{epoch++;controller?.abort();controller=null;detach?.();detach=null;try{popup?.close()}catch{}popup=null;rows=[];smartRules=[];calendarLabels=new Map();calendarLabelsLoaded=false;expandedAccounts.clear();overviewIdentities.clear();main.replaceChildren()};
  const stop=()=>{clear();liveTabs.hidden=true;notice.textContent=tr('MUNKAMENET MEGVÁLTOZOTT','SESSION CHANGED');message(tr(errors.session_changed,'Session changed. Return to SHO and reopen Connect One.'))};
  window.addEventListener('pagehide',clear);
  window.addEventListener('storage',e=>{if(e.key==='hh-profile'||e.key==='hh-guardian-family-auth-v785')stop();else if(e.key==='sh9-language-v1')location.reload()});
@@ -90,6 +91,27 @@ async function boot(){
   finally{detach?.();detach=null;try{popup?.close()}catch{}popup=null}
  }
  const accountName=c=>c.preferences?.name||overviewIdentities.get(connectionKey(c))||labels[c.provider];
+
+ const profileKeyFor=profileValue=>profileValue==='m'?'monika':'zsolt';
+ const calendarKey=(c,event)=>calendarEventLabelKey(c.provider,c.connectionId,event.id);
+ async function loadCalendarLabels(){
+  if(profile()!==p)throw Error('session_changed');
+  const profileKey=profileKeyFor(p);
+  const {data,error}=await auth.from('sho_connect_one_calendar_event_labels')
+   .select('profile_key,provider,connection_id,event_id,assigned_to,label,color')
+   .eq('profile_key',profileKey).limit(1000);
+  if(error)throw Error('calendar_labels_unavailable');
+  const next=new Map();
+  for(const raw of data??[]){
+   try{
+    const row=projectCalendarLabel(raw);
+    if(row.profile_key===profileKey)next.set(calendarEventLabelKey(row.provider,row.connection_id,row.event_id),row);
+   }catch{}
+  }
+  if(profile()!==p)throw Error('session_changed');
+  calendarLabels=next;calendarLabelsLoaded=true;return true;
+ }
+
  const paintAccount=(box,c)=>{if(c.preferences?.color)box.style.borderInlineStart='4px solid '+c.preferences.color;return box};
  function editAccount(c){
   const current=projectAccountPreferences(c.preferences),form=node('form','','co-panel co-compose');
@@ -262,12 +284,43 @@ async function boot(){
   if(kind!=='mail')folder=undefined;
   message('Adatok betöltése…');const start=new Date(),end=new Date(start.getTime()+30*86400000);
   const result=await run(async signal=>{const data=await api.snapshot(p,c,{kind,folder,gmailLabel,window:kind==='calendar'?{start:start.toISOString(),end:end.toISOString()}:undefined,maxPages,signal});if(kind==='mail'&&c.provider==='gmail'){const folders=await api.gmailLabels(p,c,{signal});let unread=null;try{unread=await api.gmailLabelCount(p,c,{gmailLabel,signal})}catch(e){if(signal.aborted||['session_changed','unauthorized_profile','reauthentication_required'].includes(e?.message))throw e}return {...data,folders,unread}}if(kind==='mail'){let unread=null;try{unread=await api.folderCount(p,c,{folder:folder??'inbox',signal})}catch(e){if(signal.aborted||['session_changed','unauthorized_profile','reauthentication_required'].includes(e?.message))throw e}return {...data,unread}}return data});if(!result)return;
+  if(kind==='calendar'){
+   try{await loadCalendarLabels()}catch{calendarLabels=new Map();calendarLabelsLoaded=false}
+  }
   selectTab(kind==='mail'?'mail':'calendar');
   main.replaceChildren(button(kind==='mail'?tr('‹ Mail','‹ Mail'):tr('‹ Naptár','‹ Calendar'),kind==='mail'?showMail:showCalendar),node('h2',accountName(c)+' · '+(kind==='mail'?(c.provider==='gmail'?(result.folders?.find(x=>x.id===gmailLabel)?.name??GMAIL_LABELS[gmailLabel]??'Gmail'):MAIL_FOLDERS[folder]??'Beérkezett'):'Következő 30 nap')));
   main.append(node('p',result.complete?'Olvasási pillanatkép.':'Részleges pillanatkép; nem minden elem érhető el.','co-caption'));
   if(kind==='calendar')main.append(node('p','Az egész napos és másodlagos naptáresemények még nem támogatottak.','co-caption'));
   const list=node('div','','co-list');
-  const draw=()=>{list.replaceChildren();const visible=kind==='mail'?filterLoadedMail(result.rows,query,unreadOnly):result.rows;for(const r of visible){const box=kind==='mail'?tapRow(()=>openMessage(c,r,folder,gmailLabel)):node('div','','co-item'),txt=node('span','','co-text');txt.append(node('strong',r.title||'(Nincs cím)'),node('span',new Date(kind==='mail'?r.at:r.start).toLocaleString('hu-HU',{timeZone:'Europe/Budapest'}),'co-secondary'));if(kind==='mail')box.dataset.unread=String(r.unread===true);box.append(txt);list.append(box)}if(!visible.length)list.append(node('p','Nincs megjeleníthető elem.','co-empty'));};
+  const draw=()=>{
+   list.replaceChildren();
+   const visible=kind==='mail'?filterLoadedMail(result.rows,query,unreadOnly):result.rows;
+   let currentDay='';
+   for(const r of visible){
+    if(kind==='mail'){
+     const box=tapRow(()=>openMessage(c,r,folder,gmailLabel),'co-item'),txt=node('span','','co-text');
+     txt.append(node('strong',r.title||'(Nincs cím)'),node('span',new Date(r.at).toLocaleString(en?'en-GB':'hu-HU',{timeZone:'Europe/Budapest'}),'co-secondary'));
+     box.dataset.unread=String(r.unread===true);box.append(txt);list.append(box);continue;
+    }
+    const eventDate=new Date(r.start);
+    const dayKey=new Intl.DateTimeFormat(en?'en-GB':'hu-HU',{weekday:'long',year:'numeric',month:'long',day:'numeric',timeZone:'Europe/Budapest'}).format(eventDate);
+    if(dayKey!==currentDay){list.append(node('h3',dayKey,'co-agenda-date'));currentDay=dayKey}
+    const saved=calendarLabels.get(calendarKey(c,r));
+    const assignee=saved?.assigned_to??defaultCalendarAssignee(profileKeyFor(p));
+    const color=saved?.color??defaultCalendarColor(assignee);
+    const box=tapRow(()=>openCalendarEvent(c,r,()=>snapshot(c,'calendar')),'co-calendar-event');
+    box.style.setProperty('--co-event-color',color);
+    const time=node('span','','co-calendar-event-time');
+    time.append(node('strong',new Intl.DateTimeFormat(en?'en-GB':'hu-HU',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Budapest'}).format(eventDate)));
+    const body=node('span','','co-calendar-event-body');
+    body.append(node('strong',r.title||tr('(Nincs cím)','(No title)')));
+    body.append(node('span',new Intl.DateTimeFormat(en?'en-GB':'hu-HU',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Budapest'}).format(eventDate)+' – '+new Intl.DateTimeFormat(en?'en-GB':'hu-HU',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Budapest'}).format(new Date(r.end)),'co-secondary'));
+    if(r.location)body.append(node('span',r.location,'co-calendar-location'));
+    const tag=node('span',saved?.label||CALENDAR_ASSIGNEES[assignee].label,'co-calendar-tag');
+    box.append(time,body,tag);list.append(box);
+   }
+   if(!visible.length)list.append(node('p',tr('Nincs megjeleníthető esemény.','No events to display.'),'co-empty'));
+  };
   if(kind==='mail'){
    const tools=node('div','','co-toolbar');
    if(canWrite(c))tools.append(button('+ Új levél',()=>compose(c)));
@@ -499,6 +552,84 @@ async function boot(){
  return true;
  });
  }
+ function openCalendarEvent(c,event,backTo=showCalendar){
+  const key=calendarKey(c,event),saved=calendarLabels.get(key);
+  let assignedTo=saved?.assigned_to??defaultCalendarAssignee(profileKeyFor(p));
+  const detail=node('article','','co-calendar-detail');
+  if(/^#[0-9a-f]{6}$/i.test(c.preferences?.color??''))detail.style.setProperty('--co-account',c.preferences.color);
+  const icon=path=>{
+   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+   svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
+   const pth=document.createElementNS('http://www.w3.org/2000/svg','path');pth.setAttribute('d',path);svg.append(pth);return svg;
+  };
+  const top=node('div','','co-calendar-detail-topbar');
+  const back=button(tr('Naptár','Calendar'),backTo);back.className='co-mail-back';back.prepend(icon('m15 18-6-6 6-6 M9 12h11'));
+  top.append(back,node('span',accountName(c),'co-mail-account'));detail.append(top);
+  const heading=node('header','','co-calendar-detail-heading');
+  heading.append(node('h2',event.title||tr('Esemény','Event'),'co-calendar-subject'));
+  const date=new Intl.DateTimeFormat(en?'en-GB':'hu-HU',{weekday:'long',year:'numeric',month:'long',day:'numeric',timeZone:'Europe/Budapest'}).format(new Date(event.start));
+  const start=new Intl.DateTimeFormat(en?'en-GB':'hu-HU',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Budapest'}).format(new Date(event.start));
+  const end=new Intl.DateTimeFormat(en?'en-GB':'hu-HU',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Budapest'}).format(new Date(event.end));
+  heading.append(node('p',date,'co-calendar-date'),node('p',start+' – '+end,'co-calendar-time'));detail.append(heading);
+  if(event.location){
+   const place=node('section','','co-calendar-place');
+   place.append(node('span',tr('Helyszín','Location'),'co-calendar-meta-label'),node('strong',event.location,'co-calendar-place-name'));
+   const map=node('a',tr('Térkép és útvonal','Map and directions'),'co-calendar-map');
+   map.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(event.location);map.target='_blank';map.rel='noopener noreferrer';
+   map.prepend(icon('M12 21s7-5.3 7-12a7 7 0 1 0-14 0c0 6.7 7 12 7 12z M12 11a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5'));
+   place.append(map);detail.append(place);
+  }
+  const assignment=node('section','','co-calendar-label-panel');
+  assignment.append(node('h3',tr('Személyes besorolás','Personal assignment')));
+  assignment.append(node('p',tr('Kihez kapcsolódik az esemény?','Who is this event for?'),'co-caption'));
+  const chips=node('div','','co-calendar-assignees'),assigneeButtons=new Map();
+  const renderAssignees=()=>{
+   for(const [id,b] of assigneeButtons){b.setAttribute('aria-pressed',String(id===assignedTo));b.style.setProperty('--co-assignee-color',CALENDAR_ASSIGNEES[id].color)}
+  };
+  for(const [id,meta] of Object.entries(CALENDAR_ASSIGNEES)){
+   const b=button(meta.label,()=>{assignedTo=id;if(!colorTouched)colorInput.value=defaultCalendarColor(id);renderAssignees()});
+   b.className='co-calendar-assignee';assigneeButtons.set(id,b);chips.append(b);
+  }
+  assignment.append(chips);renderAssignees();
+  const labelInput=node('input');labelInput.type='text';labelInput.maxLength=60;labelInput.value=saved?.label??'';labelInput.placeholder=tr('Például: Munka, család, egészség…','For example: Work, family, health…');labelInput.className='co-calendar-label-input';
+  const labelWrap=node('label',tr('Egyéni címke','Custom label'),'co-calendar-field');labelWrap.append(labelInput);assignment.append(labelWrap);
+  const colorInput=node('input');colorInput.type='color';colorInput.value=saved?.color??defaultCalendarColor(assignedTo);colorInput.className='co-calendar-color-input';
+  let colorTouched=false;colorInput.oninput=()=>{colorTouched=true};
+  const colorWrap=node('label',tr('Eseményszín','Event color'),'co-calendar-field');colorWrap.append(colorInput);assignment.append(colorWrap);
+  const note=node('p',tr('Ez a SHO saját címkéje. Az eredeti Google vagy Outlook eseményt nem módosítja.','This is a SHO-only label. The original Google or Outlook event is not changed.'),'co-calendar-note');assignment.append(note);
+  const actions=node('div','','co-calendar-actions'),status=node('p','','co-calendar-status');status.setAttribute('role','status');
+  const save=button(tr('Mentés','Save'),async()=>{
+   if(profile()!==p)return;
+   save.disabled=true;
+   try{
+    const row=projectCalendarLabel({profile_key:profileKeyFor(p),provider:c.provider,connection_id:c.connectionId,event_id:event.id,assigned_to:assignedTo,label:labelInput.value,color:colorInput.value});
+    const {error}=await auth.from('sho_connect_one_calendar_event_labels').upsert({...row,updated_at:new Date().toISOString(),updated_by:session.ownerId},{onConflict:'profile_key,provider,connection_id,event_id'});
+    if(error)throw Error('calendar_label_save_failed');
+    if(profile()!==p)return;
+    calendarLabels.set(key,row);calendarLabelsLoaded=true;
+    status.textContent=tr('Címke mentve.','Label saved.');
+   }catch{status.textContent=tr('A címke mentése nem sikerült. Ellenőrizd a kapcsolatot és a profiljogosultságot.','Could not save the label. Check the connection and profile access.')}
+   finally{save.disabled=false}
+  });
+  save.className='co-mail-action co-mail-action-primary';
+  const clear=button(tr('Címke törlése','Remove label'),async()=>{
+   if(!saved&&!calendarLabels.has(key))return;
+   if(profile()!==p)return;
+   clear.disabled=true;
+   try{
+    const {error}=await auth.from('sho_connect_one_calendar_event_labels').delete()
+     .eq('profile_key',profileKeyFor(p)).eq('provider',c.provider).eq('connection_id',c.connectionId).eq('event_id',event.id);
+    if(error)throw Error('calendar_label_delete_failed');
+    calendarLabels.delete(key);calendarLabelsLoaded=true;
+    labelInput.value='';assignedTo=defaultCalendarAssignee(profileKeyFor(p));colorInput.value=defaultCalendarColor(assignedTo);colorTouched=false;renderAssignees();
+    status.textContent=tr('Címke eltávolítva.','Label removed.');
+   }catch{status.textContent=tr('A címke eltávolítása nem sikerült.','Could not remove the label.')}
+   finally{clear.disabled=false}
+  });
+  clear.className='co-mail-action co-mail-action-quiet';
+  actions.append(save,clear);assignment.append(actions,status);detail.append(assignment);
+  main.replaceChildren(detail);main.scrollTop=0;
+ }
  async function nativeItem(){
   if(!widgetHome||profile()!==p||liveTabs.hidden)return;
   const item=window.__shoNativeWidgetItem;delete window.__shoNativeWidgetItem;
@@ -518,19 +649,25 @@ async function boot(){
   const result=await run(signal=>api.snapshot(p,c,{kind:'calendar',window:eventWindow,maxPages:10,signal}));
   if(!result)return;
   const event=result.rows.find(r=>r.id===item.itemId);
-  main.replaceChildren(button(tr('‹ Naptár','‹ Calendar'),showCalendar));
-  if(!event){main.append(node('p',tr('Az esemény nem található a naptárban.','The event is no longer available.'),'co-panel'));return}
-  const panel=node('article','','co-panel'),format=v=>new Date(v).toLocaleString(en?'en-GB':'hu-HU',{timeZone:'Europe/Budapest'});
-  panel.append(node('h2',event.title||tr('Esemény','Event')),node('p',accountName(c),'co-caption'),node('p',format(event.start)+' – '+format(event.end)));
-  if(event.location){panel.append(node('p',event.location));const map=node('a',tr('Útvonaltervezés','Directions'),'co-tool');map.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(event.location);map.target='_blank';map.rel='noopener noreferrer';panel.append(map)}
-  main.append(panel);
+  if(!event){main.replaceChildren(button(tr('Naptár','Calendar'),showCalendar),node('p',tr('Az esemény nem található a naptárban.','The event is no longer available.'),'co-panel'));return}
+  try{await loadCalendarLabels()}catch{calendarLabels=new Map();calendarLabelsLoaded=false}
+  openCalendarEvent(c,event,showCalendar);
  }
  function showCalendar(){
-  selectTab('calendar');main.replaceChildren(node('h2',tr('Naptár és Agenda','Calendar and agenda')),node('p',tr('Válassz naptárfiókot a következő 30 nap eseményeihez.','Choose a calendar account for its next 30 days of events.'),'co-caption'));
-  for(const c of rows.filter(c=>c.status==='active')){
-   const box=paintAccount(tapRow(()=>snapshot(c,'calendar'),'co-panel co-calendar-account'),c);box.append(node('strong',accountName(c)));main.append(box);
+  selectTab('calendar');
+  const view=node('section','','co-calendar-overview');
+  const head=node('div','','co-calendar-overview-head');
+  head.append(node('div','', 'co-calendar-mark'),node('div','','co-calendar-overview-copy'));
+  head.lastChild.append(node('h2',tr('Naptár és Agenda','Calendar and agenda')),node('p',tr('A címre koppintva személyes színt és címkét rendelhetsz az eseményhez.','Tap an event to assign a personal color and label.'),'co-caption'));
+  view.append(head);
+  const accounts=rows.filter(c=>c.status==='active');
+  for(const c of accounts){
+   const box=paintAccount(tapRow(()=>snapshot(c,'calendar'),'co-panel co-calendar-account'),c);
+   box.append(node('strong',accountName(c)),node('span',tr('Agenda megnyitása','Open agenda'),'co-calendar-account-hint'));
+   view.append(box);
   }
-  if(!rows.some(c=>c.status==='active'))main.append(node('p',tr('Nincs aktív fiók.','No active accounts.'),'co-empty'));
+  if(!accounts.length)view.append(node('p',tr('Nincs aktív naptárfiók.','No active calendar accounts.'),'co-empty'));
+  main.replaceChildren(view);
  }
  const destinations={mail:showMail,calendar:showCalendar,smart:showSmartFolders,accounts:refresh};
  for(const b of liveTabs.querySelectorAll('button'))b.onclick=()=>{controller?.abort();epoch++;destinations[b.dataset.officeView]?.()};
