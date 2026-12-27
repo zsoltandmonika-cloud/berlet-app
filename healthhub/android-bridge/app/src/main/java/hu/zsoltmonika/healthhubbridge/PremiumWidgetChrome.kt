@@ -19,6 +19,18 @@ internal object PremiumWidgetChrome {
         }
     }
     @JvmStatic fun ownerAccent(c:Context):Int=accent(ConnectOneNativeRefresh.owner(c)=="m")
+    fun softColor(color:Int):Int=Color.rgb((Color.red(color)*.58+78).toInt().coerceAtMost(255),(Color.green(color)*.58+70).toInt().coerceAtMost(255),(Color.blue(color)*.58+84).toInt().coerceAtMost(255))
+    fun monogram(color:Int,letters:String):Bitmap {
+        val b=Bitmap.createBitmap(80,80,Bitmap.Config.ARGB_8888);val cv=Canvas(b)
+        val p=Paint(Paint.ANTI_ALIAS_FLAG).apply{this.color=softColor(color)}
+        cv.drawCircle(40f,40f,38f,p);p.color=Color.WHITE;p.textSize=29f;p.typeface=Typeface.create("sans-serif-medium",Typeface.NORMAL);p.textAlign=Paint.Align.CENTER
+        cv.drawText(letters,40f,40f-(p.ascent()+p.descent())/2,p);return b
+    }
+    fun chip(color:Int,active:Boolean):Bitmap {
+        val b=Bitmap.createBitmap(180,82,Bitmap.Config.ARGB_8888);val cv=Canvas(b);val rect=RectF(2f,2f,178f,80f)
+        val p=Paint(Paint.ANTI_ALIAS_FLAG).apply{shader=LinearGradient(0f,0f,0f,82f,intArrayOf(if(active)softColor(color) else 0xFF394553.toInt(),if(active)0xFF222A37.toInt() else 0xFF18212E.toInt()),null,Shader.TileMode.CLAMP)}
+        cv.drawRoundRect(rect,13f,13f,p);p.shader=null;p.style=Paint.Style.STROKE;p.strokeWidth=if(active)3f else 1.5f;p.color=if(active)softColor(color) else 0x887E91A7.toInt();cv.drawRoundRect(rect,13f,13f,p);return b
+    }
     fun apply(c:Context,v:RemoteViews,rose:Boolean,opacity:Int,frame:Boolean) {
         val density=c.resources.displayMetrics.density
         // Bounded bitmap: Android RemoteViews supports ImageView bitmap backgrounds.
@@ -28,15 +40,22 @@ internal object PremiumWidgetChrome {
         val canvas=Canvas(bitmap)
         val rect=RectF(1f,1f,width-1f,height-1f)
         val radius=(18f*density.coerceIn(1f,2f)).coerceAtMost(34f)
-        val colors=palette(rose)
+        val colors=if(rose)intArrayOf(0xFF70464D.toInt(),0xFF32232C.toInt(),0xFF241D26.toInt(),0xFF57343C.toInt())
+            else intArrayOf(0xFF435160.toInt(),0xFF1E2938.toInt(),0xFF131C29.toInt(),0xFF394958.toInt())
+        val alpha=opacity.coerceIn(0,100)*255/100
         val paint=Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader=LinearGradient(0f,0f,width.toFloat(),height.toFloat(),colors,floatArrayOf(0f,.5f,1f),Shader.TileMode.CLAMP)
-            alpha=opacity.coerceIn(0,100)*255/100
+            shader=LinearGradient(0f,0f,width.toFloat(),height.toFloat(),colors,floatArrayOf(0f,.26f,.76f,1f),Shader.TileMode.CLAMP)
+            this.alpha=alpha
         }
         canvas.drawRoundRect(rect,radius,radius,paint)
         if(frame){
-            paint.shader=null;paint.alpha=255;paint.style=Paint.Style.STROKE;paint.strokeWidth=1.6f
-            paint.color=accent(rose)
+            val path=Path().apply{addRoundRect(rect,radius,radius,Path.Direction.CW)}
+            canvas.save();canvas.clipPath(path)
+            val shine=if(rose)0xFFFFD1BC.toInt() else 0xFFDCEBFF.toInt()
+            paint.shader=RadialGradient(width*.85f,height*.99f,width*.8f,intArrayOf((shine and 0xFFFFFF) or 0x88000000.toInt(),Color.TRANSPARENT),null,Shader.TileMode.CLAMP)
+            paint.alpha=alpha;canvas.drawRect(rect,paint);canvas.restore()
+            paint.style=Paint.Style.STROKE;paint.strokeWidth=2.2f;paint.alpha=255
+            paint.shader=LinearGradient(0f,0f,width.toFloat(),height.toFloat(),intArrayOf(shine,accent(rose),0x445C6878,shine),floatArrayOf(0f,.22f,.72f,1f),Shader.TileMode.CLAMP)
             canvas.drawRoundRect(rect,radius,radius,paint)
         }
         v.setImageViewBitmap(R.id.co_widget_chrome,bitmap)

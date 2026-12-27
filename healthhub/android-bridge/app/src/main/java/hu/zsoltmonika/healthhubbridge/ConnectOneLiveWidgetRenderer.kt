@@ -16,9 +16,10 @@ import java.util.Locale
 // No cached sample rows, stored payloads or credentials.
 internal object ConnectOneLiveWidgetRenderer {
     private val zone = ZoneId.of("Europe/Budapest")
-    private fun hu() = Locale.getDefault().language == "hu"
-    private fun tr(a:String,b:String) = if(hu()) a else b
-    fun render(c: Context, v: RemoteViews, cfg: ConnectOnePilotConfig, profile: String?, snapshot: ConnectOneLiveSnapshot?, now:Long,options:PremiumWidgetOptions=PremiumWidgetOptions()) {
+    fun render(c: Context, v: RemoteViews, cfg: ConnectOnePilotConfig, profile: String?, snapshot: ConnectOneLiveSnapshot?, now:Long,options:PremiumWidgetOptions=PremiumWidgetOptions(),widgetId:Int=0) {
+        val locale=WidgetLocale.locale(c)
+        fun hu()=locale.language=="hu"
+        fun tr(a:String,b:String)=WidgetLocale.text(c,a,b)
         v.setViewVisibility(R.id.co_widget_list,View.GONE)
         v.setViewVisibility(R.id.co_widget_grid,View.GONE)
         v.setViewVisibility(R.id.co_widget_fallback,View.GONE)
@@ -31,24 +32,28 @@ internal object ConnectOneLiveWidgetRenderer {
             v.setTextViewText(R.id.co_widget_subtitle,tr("Android 12+ szükséges","Android 12+ required"))
             return
         }
-        val count = snapshot.unread?.let { tr("$it olvasatlan","$it unread") } ?: tr("Olvasatlan: nincs adat","Unread: unavailable")
-        val partial = if(!snapshot.mailComplete || !snapshot.calendarComplete) tr(" · részleges"," · partial") else ""
+        val count=snapshot.unread?.let{PremiumWidgetFormat.number(it,locale)}?:"–"
+        v.setTextViewText(R.id.co_widget_count,"✉  "+count+" "+tr("új","new"))
+        val partial = if(!snapshot.mailComplete || !snapshot.calendarComplete) tr(" · részleges lista"," · partial list") else ""
         val timestamp = DateTimeFormatter.ofPattern("HH:mm").withZone(zone).format(java.time.Instant.ofEpochMilli(snapshot.observedAt))
-        v.setTextViewText(R.id.co_widget_subtitle,(if(type in setOf("mail","combined")) count else snapshot.date.toString())+" · "+timestamp+partial)
+        v.setTextViewText(R.id.co_widget_subtitle,tr("Frissítve ","Updated ")+timestamp+partial)
         if(type=="mail"&&snapshot.version==2&&snapshot.accounts.isNotEmpty()){
-            val accounts=RemoteViews.RemoteCollectionItems.Builder().setViewTypeCount(1)
-            val all=RemoteViews(c.packageName,R.layout.connect_one_widget_cell)
-            all.setTextViewText(R.id.co_cell_text,tr("Összes fiók","All accounts"))
-            all.setOnClickFillInIntent(R.id.co_cell_text,Intent().putExtra("co_account",""))
-            accounts.addItem(0,all)
-            snapshot.accounts.forEachIndexed{i,a->
-                val cell=RemoteViews(c.packageName,R.layout.connect_one_widget_cell)
-                cell.setTextViewText(R.id.co_cell_text,a.label+" · "+(a.unread?.toString()?:"–"))
-                cell.setTextColor(R.id.co_cell_text,Color.parseColor(a.color))
-                cell.setOnClickFillInIntent(R.id.co_cell_text,Intent().putExtra("co_account",a.connectionId))
-                accounts.addItem((i+1).toLong(),cell)
+            data class Chip(val id:String,val label:String,val color:Int,val count:Int?)
+            val entries=listOf(Chip("",tr("Összes fiók","All accounts"),PremiumWidgetChrome.accent(profile=="m"),if(options.account==null)snapshot.unread else null))+
+                snapshot.accounts.map{Chip(it.connectionId,it.label,Color.parseColor(it.color),it.unread)}
+            v.removeAllViews(R.id.co_widget_accounts)
+            entries.chunked(3).forEach { group ->
+                val line=RemoteViews(c.packageName,R.layout.co_premium_chip_row)
+                group.forEach{a->
+                    val chip=RemoteViews(c.packageName,R.layout.co_premium_chip)
+                    chip.setTextViewText(R.id.co_chip_label,a.label)
+                    chip.setTextViewText(R.id.co_chip_count,a.count?.let{PremiumWidgetFormat.number(it,locale)}?:"–")
+                    chip.setImageViewBitmap(R.id.co_chip_bg,PremiumWidgetChrome.chip(a.color,(options.account?:"")==a.id))
+                    chip.setOnClickPendingIntent(R.id.co_chip_root,ConnectOneWidgetProvider.accountCommand(c,widgetId,a.id))
+                    line.addView(R.id.co_chip_row,chip)
+                }
+                v.addView(R.id.co_widget_accounts,line)
             }
-            v.setRemoteAdapter(R.id.co_widget_accounts,accounts.build())
             v.setViewVisibility(R.id.co_widget_accounts,View.VISIBLE)
         }
         if(type=="month") {
@@ -83,29 +88,46 @@ internal object ConnectOneLiveWidgetRenderer {
                 // Give each source a fair share when both kinds have records.
                 else -> (0 until maxOf(mail.size,snapshot.agenda.size)).flatMap { listOfNotNull(mail.getOrNull(it),snapshot.agenda.getOrNull(it)) }
             }.take(cfg.rows)
-            val formatter=DateTimeFormatter.ofPattern("MM.dd. HH:mm").withZone(zone)
             rows.forEachIndexed { i,r ->
                 val item=RemoteViews(c.packageName,R.layout.connect_one_widget_row)
-                val title=(if(cfg.titles) r.title else null)?:if(r.unread==null) tr("Esemény","Event") else tr("Levél","Mail")
-                item.setInt(R.id.co_row_color,"setBackgroundColor",Color.parseColor(r.color))
-                val mark=if(r.important==true)"! " else if(r.starred==true)"★ " else ""
-                item.setTextViewText(R.id.co_row_title,(if(r.unread==true) "• " else "")+mark+title)
+                val calendar=r.unread==null
+                val color=Color.parseColor(r.color)
+                val title=(if(cfg.titles) r.title else null)?:if(calendar) tr("Esemény","Event") else tr("Levél","Mail")
                 val sender=r.sender?.takeIf{cfg.titles&&options.details&&it.isNotBlank()}
-                val detail=(if(r.unread==null)r.location else r.preview)?.takeIf{cfg.titles&&options.details&&(r.unread==null||options.preview)&&it.isNotBlank()}
-                if(sender!=null){
-                    item.setViewVisibility(R.id.co_row_sender,View.VISIBLE)
-                    item.setTextViewText(R.id.co_row_sender,sender)
+                val detail=(if(calendar)r.location else r.preview)?.takeIf{cfg.titles&&options.details&&(calendar||options.preview)&&it.isNotBlank()}
+                item.setTextViewText(R.id.co_row_title,title)
+                if(calendar){
+                    item.setViewVisibility(R.id.co_row_sender,View.GONE)
+                    item.setViewVisibility(R.id.co_row_timestamp,View.GONE)
+                    item.setViewVisibility(R.id.co_row_time_block,View.VISIBLE)
+                    item.setImageViewBitmap(R.id.co_row_time_bg,PremiumWidgetChrome.chip(color,true))
+                    item.setTextViewText(R.id.co_row_time_text,PremiumWidgetFormat.time(r.at))
+                    if(i==0||rows[i-1].unread!=null||!PremiumWidgetFormat.sameDay(rows[i-1].at,r.at)){
+                        item.setViewVisibility(R.id.co_row_date,View.VISIBLE)
+                        item.setTextViewText(R.id.co_row_date,PremiumWidgetFormat.date(r.at,locale))
+                    }
+                    item.setTextViewText(R.id.co_row_caption,PremiumWidgetFormat.time(r.at)+" – "+(r.end?.let{PremiumWidgetFormat.time(it)}?:"")+" · "+r.label)
+                    if(detail!=null){item.setViewVisibility(R.id.co_row_preview,View.VISIBLE);item.setTextViewText(R.id.co_row_preview,"⌖ "+detail)}
+                }else{
+                    val name=sender?.let{PremiumWidgetFormat.sender(it)}
+                    item.setTextViewText(R.id.co_row_sender,name?:r.label)
                     item.setViewVisibility(R.id.co_row_initial,View.VISIBLE)
-                    item.setTextViewText(R.id.co_row_initial,sender.split(Regex("\\s+")).take(2).mapNotNull{it.firstOrNull()?.uppercaseChar()}.joinToString(""))
-                    item.setInt(R.id.co_row_initial,"setBackgroundColor",Color.parseColor(r.color))
+                    item.setImageViewBitmap(R.id.co_row_initial,PremiumWidgetChrome.monogram(color,PremiumWidgetFormat.initials(name?:r.label)))
+                    item.setTextViewText(R.id.co_row_timestamp,if(PremiumWidgetFormat.sameDay(r.at,java.time.Instant.ofEpochMilli(now)))PremiumWidgetFormat.time(r.at) else DateTimeFormatter.ofPattern("MM.dd.").withZone(zone).format(r.at))
+                    item.setTextViewText(R.id.co_row_caption,r.label)
+                    if(detail!=null){item.setViewVisibility(R.id.co_row_preview,View.VISIBLE);item.setTextViewText(R.id.co_row_preview,detail)}
+                    if(r.unread==true||r.starred==true||r.important==true){
+                        item.setViewVisibility(R.id.co_row_status,View.VISIBLE)
+                        item.setTextViewText(R.id.co_row_status,if(r.starred==true)"★" else if(r.important==true)"!" else "●")
+                        item.setTextColor(R.id.co_row_status,if(r.starred==true||r.important==true)0xFFFFD17B.toInt() else PremiumWidgetChrome.softColor(color))
+                    }
                 }
-                if(detail!=null){item.setViewVisibility(R.id.co_row_preview,View.VISIBLE);item.setTextViewText(R.id.co_row_preview,detail)}
                 if(snapshot.version==2&&r.itemId!=null&&r.provider!=null&&r.connectionId!=null){
                     item.setOnClickFillInIntent(R.id.co_row_root,Intent().putExtra("co_profile",profile).putExtra("co_connection",r.connectionId)
                         .putExtra("co_provider",r.provider).putExtra("co_item",r.itemId).putExtra("co_kind",if(r.unread==null)"calendar" else "mail").putExtra("co_at",r.at.toString()))
                 }
                 item.setTextColor(R.id.co_row_title,if(r.unread==false) 0xFFD4D9E1.toInt() else Color.WHITE)
-                item.setTextViewText(R.id.co_row_caption,r.label+" · "+formatter.format(r.at))
+                item.setTextViewTextSize(R.id.co_row_sender,TypedValue.COMPLEX_UNIT_SP,13f*cfg.font/100)
                 item.setTextViewTextSize(R.id.co_row_title,TypedValue.COMPLEX_UNIT_SP,13f*cfg.font/100)
                 item.setTextViewTextSize(R.id.co_row_caption,TypedValue.COMPLEX_UNIT_SP,10f*cfg.font/100)
                 collection.addItem(i.toLong(),item)
