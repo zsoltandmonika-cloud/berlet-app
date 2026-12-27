@@ -314,3 +314,14 @@ test('Outlook unread count is read-only and refuses invalid folder or provider',
  assert.equal(calls.length,0);
  const good=await handle(req('snapshot',base));assert.equal(good.status,200);assert.equal((await good.json()).data,8);
 });
+
+
+test('Smart folder list/save accepts only explicit rule fields and profile scope',async()=>{
+ const calls=[];const rule={id:'11111111-1111-4111-8111-111111111111',name:'Munka',query:'',unreadOnly:false,accountKeys:null};
+ const service={begin:async()=>{},complete:async()=>{},connections:async()=>[],snapshot:async()=>{},smartFolders:async a=>{calls.push(a);return a.rules??[rule]}};
+ const handle=createConnectOneHttp({service,allowedOrigin:origin,rateLimit:async()=>true}),base={profile:'z',smartFolderAction:'save'};
+ for(const patch of [{rules:[{...rule,ownerId:'foreign'}]},{rules:[{...rule,accountKeys:['bad']}]},{rules:[rule],ownerId:'foreign'},{smartFolderAction:'list',rules:[rule]}])assert.equal((await handle(req('connections',{...base,...patch}))).status,400);
+ assert.equal(calls.length,0);
+ const saved=await handle(req('connections',{...base,rules:[rule]}));assert.equal(saved.status,200);assert.deepEqual((await saved.json()).smartFolders,[rule]);assert.equal(calls[0].profile,'z');
+ const loaded=await handle(req('connections',{profile:'z',smartFolderAction:'list'}));assert.equal(loaded.status,200);assert.deepEqual((await loaded.json()).smartFolders,[rule]);
+});
