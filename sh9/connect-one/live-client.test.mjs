@@ -132,3 +132,33 @@ test('Outlook selected-folder unread count binds connection and exact folder',as
  const foreign=make(async()=>response({accountKey:key,profile,kind:'folder-count',folder:'inbox',data:4}));
  await assert.rejects(foreign.folderCount(profile,conn,{folder:'sentitems'}),/invalid_live_response/);
 });
+
+
+import {SMART_BUILTINS,connectionKey,projectSmartFolders,smartSources,mergeSmartSnapshots} from './smart-folders.mjs';
+test('Smart folders persist strict rules and reject foreign account selections',()=>{
+ const key=connectionKey(connection),rule={id:'11111111-1111-4111-8111-111111111111',name:' Munka ',query:' Teszt ',unreadOnly:true,accountKeys:[key]};
+ assert.deepEqual(projectSmartFolders([rule],{allowedKeys:[key]}),[{...rule,name:'Munka',query:'Teszt'}]);
+ assert.throws(()=>projectSmartFolders([rule],{allowedKeys:[]}),/invalid_smart_folders/);
+ assert.deepEqual(projectSmartFolders([rule],{allowedKeys:[],dropMissing:true})[0].accountKeys,[]);
+ for(const patch of [{id:'all-inbox'},{query:'a\nb'},{accountKeys:['foreign']},{accountKeys:[key,key]},{providerQuery:'from:test'}])assert.throws(()=>projectSmartFolders([{...rule,...patch}]),/invalid_smart_folders/);
+ assert.throws(()=>projectSmartFolders([rule,rule]),/invalid_smart_folders/);
+});
+test('Smart snapshots preserve source identities, deduplicate within accounts and mark partial data',()=>{
+ const c2={...connection,provider:'outlook',connectionId:'22222222-2222-4222-8222-222222222222'};
+ const foreign={...connection,profile:profile==='m'?'z':'m'},offline={...c2,status:'reauthentication_required',connectionId:'33333333-3333-4333-8333-333333333333'};
+ const sources=smartSources(profile,[connection,c2,foreign,offline],SMART_BUILTINS[1]);
+ assert.equal(sources.sources.length,2);assert.equal(sources.unavailable,1);
+ const result=(c,at)=>{const key=connectionKey(c),r={id:'same',accountKey:key,profile,kind:'mail',title:'Teszt',at,unread:true};return {accountKey:key,result:{accountKey:key,kind:'mail',rows:[r,r,{...r,id:'read',unread:false}],complete:true}}};
+ const a=result(connection,'2026-12-26T09:00:00Z'),b=result(c2,'2026-12-26T10:00:00Z');
+ const merged=mergeSmartSnapshots(profile,SMART_BUILTINS[1],sources.sources,[a,b]);
+ assert.equal(merged.rows.length,2);assert.equal(merged.rows[0].accountKey,connectionKey(c2));assert.equal(merged.complete,true);
+ assert.equal(mergeSmartSnapshots(profile,SMART_BUILTINS[1],sources.sources,[a]).complete,false);
+ assert.equal(mergeSmartSnapshots(profile,SMART_BUILTINS[1],sources.sources,[a,{accountKey:b.accountKey,result:null}]).failed,1);
+ assert.throws(()=>mergeSmartSnapshots(profile,SMART_BUILTINS[1],sources.sources,[{...a,result:{...a.result,rows:[{...a.result.rows[0],profile:foreign.profile}]}}]),/invalid_smart_snapshot/);
+});
+test('Smart folder client validates echoed profile and sends only projected rules',async()=>{
+ const rule={id:'11111111-1111-4111-8111-111111111111',name:'Munka',query:'',unreadOnly:false,accountKeys:null};
+ const api=make(async(u,o)=>{const b=JSON.parse(o.body);assert.ok(u.endsWith('/connections'));assert.equal(b.profile,profile);if(b.smartFolderAction==='save')assert.deepEqual(b.rules,[rule]);return response({profile,smartFolders:[rule]})});
+ assert.deepEqual(await api.smartFolders(profile),[rule]);assert.deepEqual(await api.smartFolders(profile,{rules:[rule]}),[rule]);
+ await assert.rejects(make(async()=>response({profile:'z',smartFolders:[]})).smartFolders(profile==='z'?'m':profile),/invalid_live_response/);
+});
