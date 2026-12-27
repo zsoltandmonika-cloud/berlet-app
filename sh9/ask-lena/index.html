@@ -966,7 +966,7 @@ function isChristmasSeason(now=new Date()){
  const d=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Budapest',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
  return d>='2026-12-14'&&d<='2027-01-06';
 }
-function show(k){if(!pics[k]&&k!=='accounting'){current=k;return}
+function show(k){const heroHost=document.getElementById('portraits');if(heroHost.dataset.livingHeroPersonality!==k){window.shoLenaLivingHero?.reset();heroHost.dataset.livingHeroPersonality=k;}if(!pics[k]&&k!=='accounting'){current=k;return}
  const titleText=document.getElementById('titleText'),host=document.querySelector('#portraits'),first=host.firstElementChild;
  if(first.hasAttribute('src')&&current===k)return;
  const ticket=++sequence;current=k;titleText.textContent='Léna – Rebel '+label(k);document.getElementById('mobileTitle').textContent=titleText.textContent;
@@ -3685,4 +3685,4 @@ if(window.createLenaUniversalInput){
  window.addEventListener('pagehide',()=>{universalInput.clear();brief.value=''});
  syncSendButton();
 }
-</script><script defer src="./pwa-voice-pilot-v1.js?v=58.5"></script></html>
+</script><script defer src="./pwa-voice-pilot-v1.js?v=58.5"></script><script defer src="./lena-smart-search-living-hero-v1.js?v=1"></script></html>
