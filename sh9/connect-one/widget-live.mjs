@@ -73,7 +73,11 @@ export async function collectLiveWidget({profile,request,connections,read,author
   return {label:r.label,color:r.color,...(cfg.showTitles?{title:r.title}:{}),...(kind==='mail'?{at:r.at,unread:r.unread}:{start:r.start,end:r.end}),...(v2?{connectionId:account.id,provider:account.provider,itemId:r.id,...optional}:{})};
  };
  const dayAgenda=v2&&cfg.type==='month'?records.filter(r=>r.kind==='calendar'&&dateKey(Date.parse(r.start))===selectedDate).sort((a,b)=>a.start.localeCompare(b.start)).slice(0,cfg.maxRows).map(r=>({...r,label:byAccount.get(r.accountKey).label,color:byAccount.get(r.accountKey).color})):view.agenda;
- const accountList=v2?accounts.map(a=>({connectionId:a.id,provider:a.provider,label:a.label,color:a.color,unread:accountCounts.get(a.id)??null})):null;
+ // Keep all eligible account choices available after switching to a single account.
+ const accountList=v2?owned.filter(c=>c.status==='active').sort((a,b)=>Number(cfg.connectionIds?.includes(b.connectionId)??false)-Number(cfg.connectionIds?.includes(a.connectionId)??false)).slice(0,8).map(c=>{
+  const a=createAccount({profile,provider:c.provider,id:c.connectionId,label:c.preferences?.name||labels[c.provider],color:c.preferences?.color||undefined});
+  return {connectionId:a.id,provider:a.provider,label:a.label,color:a.color,unread:accountCounts.get(a.id)??null};
+ }):null;
  return {version:v2?2:1,profile,type:cfg.type,observedAt:now(),date,mailComplete:!mailNeeded||mailComplete,calendarComplete:!calendarNeeded||calendarComplete,
  unread:mailNeeded&&counts.length===selected.length?counts.reduce((a,b)=>a+b,0):null,
  mail:view.mail.map(r=>clean(r,'mail')),agenda:dayAgenda.map(r=>clean(r,'calendar')),days:view.days,...(v2?{accounts:accountList,...(cfg.type==='month'?{selectedDate}:{})}:{})};
