@@ -20,4 +20,29 @@ class ConnectOneLiveSnapshotTest {
         assertNull(ConnectOneLiveSnapshot.parse(fixture().toString(),"m","mail",true,now+360_000))
         assertNull(ConnectOneLiveSnapshot.parse(fixture().put("accessToken","secret").toString(),"m","mail",true,now))
     }
+    private fun v2():JSONObject {
+        val x=fixture().put("version",2)
+        val a="aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+        x.put("accounts",org.json.JSONArray().put(JSONObject().put("connectionId",a).put("provider","gmail").put("label","Work").put("color","#AABBCC").put("unread",42)))
+        x.getJSONArray("mail").getJSONObject(0).put("connectionId",a).put("provider","gmail").put("itemId","message1").put("sender","Example").put("preview","Snippet").put("important",true)
+        return x
+    }
+    @Test fun v2ConsentAndItemIdentity() {
+        val safe=ConnectOneLiveSnapshot.parse(v2().toString(),"m","mail",false,now,true,true)!!
+        assertEquals(2,safe.version)
+        assertEquals("message1",safe.mail.first().itemId)
+        assertNull(safe.mail.first().sender)
+        assertNull(safe.mail.first().preview)
+        val detailed=ConnectOneLiveSnapshot.parse(v2().toString(),"m","mail",true,now,true,false)!!
+        assertEquals("Example",detailed.mail.first().sender)
+        assertNull(detailed.mail.first().preview)
+        val full=ConnectOneLiveSnapshot.parse(v2().toString(),"m","mail",true,now,true,true)!!
+        assertEquals("Snippet",full.mail.first().preview)
+        assertEquals(true,full.mail.first().important)
+    }
+    @Test fun v2RejectsForeignAccountReference() {
+        val x=v2()
+        x.getJSONArray("mail").getJSONObject(0).put("connectionId","bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb")
+        assertNull(ConnectOneLiveSnapshot.parse(x.toString(),"m","mail",true,now,true,true))
+    }
 }
