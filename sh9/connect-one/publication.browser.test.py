@@ -90,6 +90,15 @@ try:
                         data={"profile":"m","smartFolders":[]}
                     else:
                         data={"connections":[{"connectionId":cid,"profile":"m","provider":"gmail","status":"active","preferences":{"name":"Fixture account","color":"#aabbcc","signature":""}}]}
+                elif b["kind"] in ("gmail-label-count","gmail-labels","mail-identity"):
+                    key=json.dumps(["m","gmail",cid],separators=(",",":"))
+                    data={"accountKey":key,"profile":"m","kind":b["kind"]}
+                    if b["kind"]=="gmail-label-count":
+                        data.update({"gmailLabel":b["gmailLabel"],"data":42 if b["gmailLabel"]=="INBOX" else 0})
+                    elif b["kind"]=="gmail-labels":
+                        data["data"]=[{"id":"INBOX","name":"Beérkezett","unread":None},{"id":"Label_fixture","name":"Saját mappa","unread":None}]
+                    else:
+                        data.update({"address":"fixture@example.com","capabilities":{"send":True,"markRead":True}})
                 elif b["kind"] in ("mail","calendar"):
                     kind=b["kind"]
                     key=json.dumps(["m","gmail",cid],separators=(",",":"))
@@ -108,8 +117,22 @@ try:
         page=context.new_page()
         page.goto(base+"/sh9/connect-one/live.html")
         expect(page.get_by_text("Fixture account",exact=False)).to_be_visible()
+        expect(page.locator(".co-premium-account")).to_have_count(1)
+        expect(page.locator(".co-premium-total")).to_have_text("42")
+        expect(page.locator(".co-premium-address")).to_have_text("fixture@example.com")
+        expect(page.locator('[data-folder="Label_fixture"]')).to_be_visible()
+        expect(page.locator("#liveTabs")).to_be_hidden()
+        geometry()
+        page.locator(".co-premium-head").click()
+        expect(page.locator('[data-folder="INBOX"]')).to_be_hidden()
+        page.locator(".co-premium-head").click()
+        expect(page.locator('[data-folder="INBOX"]')).to_be_visible()
+        page.get_by_role("button",name="Connect One beállítások").click()
+        expect(page.get_by_text("Csatlakoztatott fiókok",exact=True)).to_be_visible()
         expect(page.locator("#liveTabs")).to_be_visible()
         page.locator('[data-office-view="mail"]').click()
+        expect(page.locator(".co-premium-account")).to_be_visible()
+        page.locator('[data-folder="INBOX"]').click()
         expect(page.get_by_text("Fixture mail",exact=True)).to_be_visible()
         page.locator('[data-office-view="calendar"]').click()
         page.get_by_role("button",name="Naptár megnyitása").click()
