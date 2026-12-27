@@ -91,6 +91,83 @@ function hoursPanel(){
   }).join('')+'</div>':'')+'<div class="hhPcHoursCloud" id="hhPcHoursDropbox748"></div></section>';
 }
 
+
+/* SHO project time metrics v1: private, explicit interval ledger; no estimated backfill. */
+var LS_TIME_INTERVALS='sho-project-time-intervals-v1';
+var timeMetricsExpanded=false;
+var timeKinds={chat:'Chat Collaboration Hours',vibe:'Vibe Coded Hours',ai:'AI Autonomous Execution Hours'};
+function validTimeInterval(x,now){
+ return !!x&&Object.prototype.hasOwnProperty.call(timeKinds,x.kind)&&
+  Number.isSafeInteger(x.start)&&Number.isSafeInteger(x.end)&&x.start>=0&&x.end>x.start&&x.end<=now;
+}
+function timeIntervals(){
+ var raw=readJson(LS_TIME_INTERVALS,[]),now=Date.now();
+ return Array.isArray(raw)?raw.filter(function(x){return validTimeInterval(x,now)}):[];
+}
+function unionTimeMinutes(entries){
+ if(!entries.length)return null;
+ var ordered=entries.slice().sort(function(a,b){return a.start-b.start||a.end-b.end});
+ var start=ordered[0].start,end=ordered[0].end,total=0;
+ for(var i=1;i<ordered.length;i++){
+  var x=ordered[i];
+  if(x.start<=end)end=Math.max(end,x.end);
+  else{total+=end-start;start=x.start;end=x.end;}
+ }
+ return (total+end-start)/60000;
+}
+function projectLifetimeDays(now){
+ // 2026-09-29 is the earliest completed Project Control foundation record,
+ // not an asserted exact date of the earlier HealthRadar launch.
+ var parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Budapest',year:'numeric',month:'numeric',day:'numeric'}).formatToParts(new Date(now));
+ var p={};parts.forEach(function(x){p[x.type]=Number(x.value)});
+ return Math.max(0,Math.floor((Date.UTC(p.year,p.month-1,p.day)-Date.UTC(2026,8,29))/86400000));
+}
+function projectTimeSummary(entries){
+ var m={};Object.keys(timeKinds).forEach(function(k){m[k]=unionTimeMinutes(entries.filter(function(x){return x.kind===k}))});
+ m.total=unionTimeMinutes(entries);return m;
+}
+function renderProjectTimeMetrics(){
+ var entries=timeIntervals(),m=projectTimeSummary(entries);
+ function card(title,value,note){return '<div class="hhPcKpi"><small>'+esc(title)+'</small><b>'+esc(value)+'</b><em>'+esc(note)+'</em></div>'}
+ function hours(v){return v===null?'—':timeNumber(v)+' óra'}
+ var html='<section class="hhPcSection"><h3>⏱️ SHO · Project Time Intelligence</h3>'+
+ '<div class="hhPcGrid">'+
+ card('Project Lifetime','≥ '+projectLifetimeDays(Date.now())+' nap','Dokumentált mérföldkő: 2026.09.29.; a HealthRadar első napja még nem igazolt.')+
+ card(timeKinds.chat,hours(m.chat),'Rögzített chatintervallumok')+
+ card(timeKinds.vibe,hours(m.vibe),'Rögzített fejlesztési intervallumok')+
+ card(timeKinds.ai,hours(m.ai),'Rögzített önálló AI-végrehajtási intervallumok')+
+ card('Total Human–AI Project Hours',hours(m.total),'Rögzített időintervallumok uniója · átfedés nélkül · nem teljes történeti összeg')+
+ '</div><p class="hhPcFootNote">A régi HH Project Hours időnapló változatlan. Az időpont nélküli alapórákat és a becsléseket nem adjuk automatikusan hozzá, mert átfedhetnek. A — hiányzó adatot jelent, nem nulla órát. Az új könyv készülékhelyi; nem automatikus ChatGPT/AI-mérés és nincs automatikus felhőfeltöltés.</p>'+
+ '<button type="button" class="hhPcBtn" aria-expanded="'+(timeMetricsExpanded?'true':'false')+'" onclick="hhPcTimeMetricsToggle()">'+(timeMetricsExpanded?'Időintervallumok bezárása':'Időintervallum rögzítése ›')+'</button>';
+ if(timeMetricsExpanded){
+  html+='<div class="hhPcForm"><label class="full">Tevékenység<select id="hhPcTimeKind">'+Object.keys(timeKinds).map(function(k){return '<option value="'+k+'">'+esc(timeKinds[k])+'</option>'}).join('')+'</select></label>'+
+  '<label>Kezdés (készülék helyi ideje)<input id="hhPcTimeStart" type="datetime-local"></label>'+
+  '<label>Vége (készülék helyi ideje)<input id="hhPcTimeEnd" type="datetime-local"></label>'+
+  '<button class="hhPcBtn primary full" type="button" onclick="hhPcTimeIntervalAdd()">Intervallum mentése</button></div>'+
+  '<p class="hhPcFootNote">Csak ténylegesen ellenőrzött időablakot rögzíts. Chat esetén a szüneteket különítsd el; AI esetén csak aktív végrehajtást rögzíts.</p>'+
+  (entries.length?'<div class="hhPcHoursHistory"><b>Legutóbb rögzített intervallumok</b>'+entries.slice(-5).reverse().map(function(x){return '<small>'+esc(timeKinds[x.kind])+' · '+esc(new Date(x.start).toLocaleString('hu-HU'))+' – '+esc(new Date(x.end).toLocaleString('hu-HU'))+'</small>'}).join('')+'<button type="button" class="hhPcBtn" onclick="hhPcTimeIntervalUndo()">Utolsó bejegyzés visszavonása</button></div>':'');
+ }
+ return html+'</section>';
+}
+window.hhPcTimeMetricsToggle=function(){timeMetricsExpanded=!timeMetricsExpanded;render()};
+window.hhPcTimeIntervalAdd=function(){
+ var k=document.getElementById('hhPcTimeKind')?.value,start=document.getElementById('hhPcTimeStart')?.value,end=document.getElementById('hhPcTimeEnd')?.value;
+ var x={kind:k,start:Date.parse(start||''),end:Date.parse(end||'')};
+ if(!validTimeInterval(x,Date.now()))return toast('Érvényes, lezárt kezdő és záró időpont szükséges.');
+ var entries=timeIntervals();
+ if(entries.some(function(y){return y.kind===x.kind&&y.start===x.start&&y.end===x.end}))return toast('Ez az intervallum már szerepel.');
+ if(entries.length>=10000)return toast('A helyi időnapló megtelt; exportáld a bejegyzéseket.');
+ entries.push(x);
+ try{writeJson(LS_TIME_INTERVALS,entries)}catch(e){return toast('A helyi időnapló mentése nem sikerült.')}
+ render();toast('Projektidő-intervallum rögzítve');
+};
+window.hhPcTimeIntervalUndo=function(){
+ var entries=timeIntervals();if(!entries.length||!confirm('Visszavonod az utolsó új időintervallumot?'))return;
+ entries.pop();try{writeJson(LS_TIME_INTERVALS,entries)}catch(e){return toast('A helyi időnapló mentése nem sikerült.')}
+ render();toast('Utolsó időintervallum visszavonva');
+};
+/* End SHO project time metrics v1 */
+
 function epics(actions){
   var m={};actions.forEach(function(x){if(!m[x.epic])m[x.epic]=[];m[x.epic].push(x)});
   return Object.keys(m).map(function(k){return {name:k,actions:m[k],progress:progressSummary(m[k]),points:m[k].reduce(function(a,x){return a+Number(x.storyPoints||0)},0)}})
@@ -164,7 +241,7 @@ function renderDashboard(){
   '<div class="hhPcKpi"><small>Készültség</small><b>'+pct(prog)+'%</b><div class="hhPcBar"><i style="width:'+pct(prog)+'%"></i></div></div>'+
   '<div class="hhPcKpi"><small>Done</small><b>'+done+'</b><em>'+a.length+' actionből</em></div>'+
   '<div class="hhPcKpi"><small>Aktív</small><b>'+active+'</b><em>Ready / Testing / In Progress</em></div>'+
-  hourKpi()+'</div>'+(hoursExpanded?hoursPanel():'')+
+  hourKpi()+'</div>'+(hoursExpanded?hoursPanel():'')+renderProjectTimeMetrics()+
   '<section class="hhPcSection hhPcFocus"><h3>🎯 Aktuális fókusz</h3><b>'+esc(data.currentFocus||'')+'</b><small>Következő fő fejlesztés: '+esc(data.nextDevelopment||'')+'</small></section>'+
   '<section class="hhPcSection"><h3>🚀 Következő actionök</h3>'+(nxt.length?nxt.map(actionRow).join(''):'<div class="hhPcEmpty">Nincs aktív action.</div>')+'</section>'+
   '<section class="hhPcSection"><h3>⚠️ Lezárási blockerek · '+bl.length+'</h3>'+bl.map(function(b){var x=b.action;return '<div class="hhPcAction" '+(x?'onclick="hhPcOpenAction(\''+esc(x.id)+'\')"':'')+'><div class="dot">⚠️</div><div><b>'+esc(b.label)+'</b><small>'+esc(b.detail)+'</small></div>'+(x?'<span class="hhPcTag '+statusClass(x.status)+'">'+esc(x.status)+'</span>':'')+'</div>'}).join('')+'</section>'+
@@ -313,7 +390,7 @@ window.hhPcCreateAction=function(){
  writeJson(LS_LOCAL,l);detailId=id;toast('Új action létrehozva');render();
 };
 window.hhPcExport=function(){
- var payload={exportedAt:new Date().toISOString(),masterUpdatedAt:data?.updatedAt||null,overrides:overrides(),localActions:locals(),projectHours:hourBook(),mergedActions:mergedActions()};
+ var payload={exportedAt:new Date().toISOString(),masterUpdatedAt:data?.updatedAt||null,overrides:overrides(),localActions:locals(),projectHours:hourBook(),projectTimeIntervals:{schema:'sho.project-time-intervals/1',entries:timeIntervals()},mergedActions:mergedActions()};
  dl(payload,'HealthHub_Project_Control_'+new Date().toISOString().slice(0,10)+'.json');
 };
 
