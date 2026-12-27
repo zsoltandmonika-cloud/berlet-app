@@ -43,15 +43,15 @@ function runOn(pathname){
 test('all SHO module bells navigate to the same live center',()=>{
  for(const path of ['/berlet-app/sh9/','/berlet-app/sh9/sport/',
   '/berlet-app/sh9/smart-travel/','/berlet-app/sh9/family-hub/',
-  '/berlet-app/sh9/notification-center/','/berlet-app/sh9/sho-preview/']){
+  '/berlet-app/sh9/notification-center/','/berlet-app/sh9/sho-preview/','/berlet-app/healthhub/guardian/']){
   const state=runOn(path);
   assert.ok(state.handler?.capture,'missing capture for '+path);
   assert.equal(state.seen[0],CENTER,path);
-  assert.ok(state.loaded.some(x=>x.includes('notification-core-v1.js')),'missing shared inbox on '+path);
+  assert.ok(state.loaded.some(x=>typeof x==='string'&&x.includes('notification-core-v1.js')),'missing shared inbox on '+path);
  }
 });
-test('existing HealthHub and Guardian bell handlers are not hijacked',()=>{
- for(const path of ['/berlet-app/healthhub/','/berlet-app/healthhub/guardian/']){
+test('existing HealthHub root bell handler is not hijacked',()=>{
+ for(const path of ['/berlet-app/healthhub/']){
   const state=runOn(path);
   assert.equal(state.handler,undefined,path);
   assert.equal(state.seen.length,0,path);

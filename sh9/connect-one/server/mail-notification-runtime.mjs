@@ -8,8 +8,7 @@ import {createConnectionBroker} from './connection-broker.mjs';
 import {createMailNotificationProvider} from './mail-notification-provider.mjs';
 import {runMailNotificationTick} from './mail-notification-worker.mjs';
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
-export function createMailNotificationRuntime({pool,repository,envelope,tokenClient,authorizeProfile,send,fetcher=globalThis.fetch,now=Date.now}){
- const store=createMailNotificationStore({pool});
+export function createMailNotificationRuntime({pool,repository,envelope,tokenClient,authorizeProfile,send,fetcher=globalThis.fetch,now=Date.now,store=createMailNotificationStore({pool})}){
  if(typeof send!=='function'||typeof authorizeProfile!=='function')throw Error('invalid_notification_runtime');
  async function resolve({ownerId,sessionId,profile},endpoint=null,deviceId=null){
   const r=await pool.query('SELECT sho_connect_one_private.resolve_mail_push_device($1::uuid,$2::uuid,$3,$4,$5::uuid) AS id',[ownerId,sessionId,profile,endpoint,deviceId]);

@@ -325,3 +325,12 @@ test('Smart folder list/save accepts only explicit rule fields and profile scope
  const saved=await handle(req('connections',{...base,rules:[rule]}));assert.equal(saved.status,200);assert.deepEqual((await saved.json()).smartFolders,[rule]);assert.equal(calls[0].profile,'z');
  const loaded=await handle(req('connections',{profile:'z',smartFolderAction:'list'}));assert.equal(loaded.status,200);assert.deepEqual((await loaded.json()).smartFolders,[rule]);
 });
+
+
+test('notification device request permits only exact account-bound status/enable/disable',async()=>{
+ const calls=[];const service={begin:async()=>{},complete:async()=>{},connections:async()=>[],snapshot:async a=>{calls.push(a);return {accountKey:'fixture',profile:a.profile,kind:a.kind,data:{registered:true,active:true,privateKey:'not-returned'}}}};
+ const handle=createConnectOneHttp({service,allowedOrigin:origin,rateLimit:async()=>true}),base={profile:'z',provider:'gmail',connectionId,kind:'notification-device',action:'enable',endpoint:'https://fcm.googleapis.com/fcm/send/'+'x'.repeat(100)};
+ for(const patch of [{action:'send'},{endpoint:'x'},{ownerId:'foreign'},{deviceId:'arbitrary'}])assert.equal((await handle(req('snapshot',{...base,...patch}))).status,400);
+ assert.equal(calls.length,0);
+ const good=await handle(req('snapshot',base));assert.equal(good.status,200);assert.deepEqual((await good.json()).data,{registered:true,active:true});
+});

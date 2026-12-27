@@ -148,3 +148,54 @@ test('Graph delta baseline suppresses existing mail, filters old moved messages 
  await assert.rejects(foreign.read(null),/unsafe_notification_delta_link/);
  assert.equal(foreign.urls.length,1);
 });
+
+
+import {createMailPushDelivery} from './server/mail-notification-delivery.mjs';
+import {createMailNotificationRuntime} from './server/mail-notification-runtime.mjs';
+import {dispatchVerifiedMailPush,signMailPush} from '../../supabase/functions/sho-connect-one-mail-push-v1/contract.mjs';
+test('signed internal delivery reuses only the verified device and consumes the event before sending',async()=>{
+ const secret='a'.repeat(64),claimed=new Set(),deliveries=[],requests=[];
+ const endpoint='https://fcm.googleapis.com/fcm/send/'+'x'.repeat(100);
+ const payload={kind:'sho-connect-one-mail-v1',eventId:'77777777-7777-4777-8777-777777777777',expiresAt:morning+60000,silent:false,vibration:true};
+ const b={...binding};
+ const device={id:b.deviceId,user_id:b.ownerId,profile_key:b.profile==='z'?'zsolt':'monika',endpoint,enabled:true,last_test_at:'fixture'};
+ const handle=async(raw,signature,override={})=>dispatchVerifiedMailPush({raw,signature,secret,clock:()=>morning,findDevice:async()=>device,claim:async id=>{if(claimed.has(id))return false;claimed.add(id);return true},deliver:async(d,p)=>{deliveries.push({d,p});return true},...override});
+ const send=createMailPushDelivery({supabaseUrl:'https://fixture.supabase.co',secret,clock:()=>morning,fetcher:async(url,opts)=>{
+  assert.equal(url,'https://fixture.supabase.co/functions/v1/sho-connect-one-mail-push-v1');
+  assert.equal(opts.redirect,'error');assert.equal(opts.headers.Authorization,undefined);requests.push(opts);
+  const r=await handle(opts.body,opts.headers['x-sho-mail-signature']);return {ok:r.status===200,json:async()=>r};
+ }});
+ assert.deepEqual(await send({binding:b,payload}),{accepted:true});
+ assert.deepEqual(await send({binding:b,payload}),{accepted:false});
+ assert.equal(deliveries.length,1);
+ const first=requests[0],raw=first.body,sig=first.headers['x-sho-mail-signature'];
+ assert.equal(sig,await signMailPush(raw,secret));
+ assert.equal(JSON.stringify(JSON.parse(raw)).includes(b.sessionId),false);
+ assert.equal((await handle(raw+' ',sig)).status,401);
+ const wrong=JSON.stringify({...JSON.parse(raw),profile:b.profile==='z'?'m':'z'});
+ assert.equal((await handle(wrong,await signMailPush(wrong,secret))).status,403);
+ const extra=JSON.stringify({...JSON.parse(raw),payload:{...payload,title:'private'}});
+ assert.equal((await handle(extra,await signMailPush(extra,secret))).status,400);
+});
+test('notification scheduler uses stored enrollment, trusted provider grant and fresh device authorization',async()=>{
+ const b={...binding},endpoint='https://fcm.googleapis.com/fcm/send/'+'x'.repeat(100);
+ const preference={enabled:true,sound:'system',vibration:true,quiet:false,start:'22:00',end:'07:00',showContent:false};
+ let allowed=true,cursor=null,enrolled=false,reads=0,delivered=0;
+ const pool={query:async(sql,args)=>{assert.match(sql,/resolve_mail_push_device/);return {rows:[{id:allowed&&(args[3]===endpoint||args[4]===b.deviceId)?b.deviceId:null}]}}};
+ const store={enrollVerified:async v=>{assert.deepEqual(v,b);enrolled=true;return {cursor}},disable:async()=>{enrolled=false;cursor=null},preference:async()=>enrolled?preference:null,listEnabled:async()=>enrolled?[{...b,cursor}]:[],touch:async()=>{},pruneReceipts:async()=>{},commitBatch:async x=>{assert.equal(x.expectedCursor,cursor);cursor=x.nextCursor;return {committed:true,claimed:x.eventKeys.length}}};
+ const repository={listConnections:async()=>[{connectionId:b.connectionId,profile:b.profile,provider:b.provider,status:'active',preferences:{notifications:preference}}],withConnectionLock:async(filter,fn)=>fn({read:async()=>({...filter,issuer:'fixture',subject:'fixture',status:'active',envelope:{}})})};
+ const runtime=createMailNotificationRuntime({pool,store,repository,envelope:{seal:()=>{},open:()=>({accessToken:'fixture-token',expiresAt:morning+3600000,scopes:[]})},tokenClient:{refresh:async()=>{throw Error('unexpected_refresh')}},authorizeProfile:async()=>({id:b.ownerId,sessionId:b.sessionId}),now:()=>morning,send:async x=>{assert.deepEqual(x.binding,b);delivered++;return {accepted:true}},fetcher:async url=>{
+  reads++;const u=new URL(url);let result;
+  if(u.pathname.endsWith('/profile'))result={historyId:'100'};
+  else if(u.pathname.endsWith('/history'))result={historyId:'101',history:[{messagesAdded:[{message:{id:'a'}}]}]};
+  else result={id:'a',internalDate:String(morning),labelIds:['INBOX','UNREAD']};
+  return {ok:true,json:async()=>result};
+ }});
+ const action={session:{accessToken:'not-persisted'},profile:b.profile,provider:b.provider,connectionId:b.connectionId,endpoint};
+ assert.deepEqual(await runtime.deviceAction({...action,action:'status'}),{registered:true,active:false});
+ assert.deepEqual(await runtime.deviceAction({...action,action:'enable'}),{registered:true,active:true});
+ await runtime.tick();assert.equal(delivered,0);assert.equal(reads,1);
+ await runtime.tick();assert.equal(delivered,1);assert.equal(reads,3);
+ allowed=false;await runtime.tick();assert.equal(reads,3);assert.equal(delivered,1);
+ await runtime.stop();
+});

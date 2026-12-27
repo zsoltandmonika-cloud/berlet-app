@@ -15,3 +15,11 @@ Baseline backend: 3243e8cfaaed651eed73e544779dbe7c737f15b5; web: c410dd57f1e0292
 
 ## Current implementation
 Gmail and Outlook folder counts, account personalization, signatures and Smart folders passed automated QA (133/133 offline tests on c49c811). Mail notification preferences, generic service-worker presentation and a fail-closed delivery orchestration candidate are implemented; production adapters remain mandatory. Reuse SHO's existing `sho-webpush-v3` subscription/VAPID infrastructure and `sh9/sw.js`. Do not enable a background scheduler until verified device binding, live session/profile ACL checks, provider arrival cursors, durable atomic receipt store and trusted transport are wired. No merge/deployment until agreed release acceptance.
+
+
+### Notification delivery candidate (not deployed)
+- Oracle runtime feature flag: `CO_MAIL_NOTIFICATIONS=true` (default off).
+- Deploy `server/sql/mail-notification-delivery-candidate.sql` as part of the coordinated hosted schema migration after state/preferences migrations.
+- Deploy only `sho-connect-one-mail-push-v1` with its documented internal HMAC authentication (`verify_jwt=false` for this endpoint only; existing user-facing functions unchanged). Configure the same independent 32-byte random hexadecimal `CO_MAIL_PUSH_SECRET_HEX` on Oracle and this Edge Function. Do not copy the VAPID or service-role key to Oracle.
+- The scheduler processes up to four enabled account/device pairs per minute, without overlapping ticks; active SHO session, profile access and tested device are rechecked. The first cursor baseline is silent. Per-account preference and per-device enrollment must both be enabled.
+- No new Google/Microsoft OAuth scope is requested. Real provider delta link compatibility, actual Android delivery, device re-registration and session revocation must be verified before marking mail notifications complete. No user JWT persisted. Edge replay receipts are service-role only; operational cleanup is still required.
