@@ -18,6 +18,8 @@ import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.util.Base64
+import android.widget.Toast
 import android.view.View
 import android.view.WindowInsets
 import android.view.WindowInsetsController
@@ -99,12 +101,27 @@ class Sh9WebActivity : ComponentActivity() {
         pendingWidgetItem=JSONObject().put("profile",profile).put("provider",provider).put("connectionId",connection).put("itemId",item).put("kind",kind).put("at",at)
         return "https://$HOST/berlet-app/sh9/connect-one/live.html?widgetHome=$kind"
     }
-    private fun dispatchWidgetItem(view:WebView,url:String){
-        val data=pendingWidgetItem?:return
-        if(view.url!=url||coWidgetHome(Uri.parse(url))!=url)return
-        if(data.optString("profile")!=ConnectOneNativeRefresh.owner(this)){pendingWidgetItem=null;return}
+    // The browser/PWA owns the user's existing SHO web session. Do not open a second
+    // WebView here: its localStorage is isolated from Chrome and cannot read that session.
+    // The one-time item metadata travels only in the URL fragment (never in the HTTP request).
+    private fun openWidgetInBrowser(baseUrl:String,item:JSONObject?=null){
+        val base=Uri.parse(baseUrl)
+        if(base.scheme!="https"||base.host!=HOST||base.port!=-1||base.path!="/berlet-app/sh9/connect-one/live.html"){
+            finish();return
+        }
+        val target=if(item==null)base else{
+            val encoded=Base64.encodeToString(item.toString().toByteArray(Charsets.UTF_8),
+                Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP)
+            base.buildUpon().fragment("sho-co-item-$encoded").build()
+        }
         pendingWidgetItem=null
-        view.evaluateJavascript("""(()=>{if(location.origin!=='https://$HOST'||location.pathname!=='/berlet-app/sh9/connect-one/live.html')return;window.__shoNativeWidgetItem=$data;window.dispatchEvent(new Event('sho-native-widget-item'));})()""",null)
+        try{
+            startActivity(Intent(Intent.ACTION_VIEW,target).addCategory(Intent.CATEGORY_BROWSABLE))
+            finish()
+        }catch(_:ActivityNotFoundException){
+            Toast.makeText(this,"Nem található rendszerböngésző a Connect One megnyitásához.",Toast.LENGTH_LONG).show()
+            finish()
+        }
     }
 
     private fun syncWidgetLocale(view:WebView){
@@ -281,8 +298,8 @@ class Sh9WebActivity : ComponentActivity() {
         setIntent(intent)
         val offer=ConnectOneNativeRefresh.pairingOffer(this,intent.getStringExtra(EXTRA_CO_WIDGET_PAIR))
         if(offer!=null){widgetPairTicket=offer.ticket;web?.loadUrl(CO_WIDGET_PAIR_URL);return}
-        captureWidgetItem(intent)?.let { target -> widgetPairTicket=null;web?.loadUrl(target);return }
-        coWidgetHome(intent.data)?.let { target -> pendingWidgetItem=null;widgetPairTicket=null;web?.loadUrl(target);return }
+        captureWidgetItem(intent)?.let { target -> widgetPairTicket=null;openWidgetInBrowser(target,pendingWidgetItem);return }
+        coWidgetHome(intent.data)?.let { target -> pendingWidgetItem=null;widgetPairTicket=null;openWidgetInBrowser(target);return }
         val dbCode = intent.getStringExtra(EXTRA_DROPBOX_AUTH_CODE_V1063)
         val dbState = intent.getStringExtra(EXTRA_DROPBOX_AUTH_STATE_V1063)
         if (dbCode != null && dbState != null &&
@@ -557,6 +574,12 @@ class Sh9WebActivity : ComponentActivity() {
             ?.takeIf { Regex("[A-Za-z0-9._~-]{8,1024}").matches(it) }
         pendingDropboxState = intent?.getStringExtra(EXTRA_DROPBOX_AUTH_STATE_V1063)
             ?.takeIf { Regex("hhweb_[A-Za-z0-9_-]{24,128}").matches(it) }
+        // Widget routes must use the system browser's existing authenticated SHO session.
+        // Pairing and OAuth-return routes remain in the native WebView as before.
+        if(widgetPairTicket==null&&pendingGoogleCode==null&&pendingDropboxCode==null){
+            val widgetTarget=captureWidgetItem(intent)?:coWidgetHome(intent?.data)
+            if(widgetTarget!=null){openWidgetInBrowser(widgetTarget,pendingWidgetItem);return}
+        }
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         window.statusBarColor = Color.TRANSPARENT
         window.navigationBarColor = Color.TRANSPARENT
@@ -650,7 +673,6 @@ class Sh9WebActivity : ComponentActivity() {
                 }
                 syncWidgetLocale(view)
                 dispatchWidgetPair(view,url)
-                dispatchWidgetItem(view,url)
                 if (scPage(Uri.parse(url))) view.evaluateJavascript("window.dispatchEvent(new Event('sho-native-contacts-ready'));", null)
                 if (pendingGoogleCode != null) dispatchGoogleCode(view)
                 if (pendingDropboxCode != null) dispatchDropboxCode(view)
@@ -799,7 +821,7 @@ class Sh9WebActivity : ComponentActivity() {
                 .appendQueryParameter("hhServiceSeenAt", current.toString())
                 .appendQueryParameter("hhfresh", current.toString())
                 .build().toString()
-            view.loadUrl(if (pendingGoogleCode != null) guardianAuthUrl() else if (pendingDropboxCode != null) healthhubAuthUrl() else if(widgetPairTicket!=null) CO_WIDGET_PAIR_URL else captureWidgetItem(intent) ?: coWidgetHome(intent?.data) ?: floatingTaskUrl(intent?.data) ?: launcher)
+            view.loadUrl(if (pendingGoogleCode != null) guardianAuthUrl() else if (pendingDropboxCode != null) healthhubAuthUrl() else if(widgetPairTicket!=null) CO_WIDGET_PAIR_URL else floatingTaskUrl(intent?.data) ?: launcher)
         } else view.restoreState(savedInstanceState)
     }
 

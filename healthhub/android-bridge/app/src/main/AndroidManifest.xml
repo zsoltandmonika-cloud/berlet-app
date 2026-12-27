@@ -73,7 +73,7 @@
         <activity android:name=".ConnectOneWidgetSettingsActivity" android:label="Connect One" android:exported="true">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" /></intent-filter>
         </activity>
-        <activity android:name=".Sh9WebActivity" android:exported="false" />
+        <activity android:name=".Sh9WebActivity" android:exported="false" android:launchMode="singleTop" />
         <activity android:name=".LenaWidgetSettingsActivity" android:exported="false" />
         <!-- SH9 owner-only signed update, no direct public intent filter. -->
         <activity android:name=".OneTapOtaActivity" android:exported="false" />
