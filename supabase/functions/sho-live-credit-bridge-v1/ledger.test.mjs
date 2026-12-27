@@ -23,3 +23,21 @@ test('current day partial bucket accepted only by explicit opt-in',async()=>{
  assert.equal((await fetchProviderCosts({...opts,includeCurrentDay:true})).costUsd,.25);
  assert.equal((await fetchProviderCosts(opts)).reason,'invalid_window');
 });
+
+test('incomplete open day retries aligned UTC end without pretending missing data is zero',async()=>{
+ const endTime=Math.floor(now/1000),window={startTime:start,endTime},ends=[];
+ const request=async(url)=>{
+  const end=Number(url.searchParams.get('end_time'));ends.push(end);
+  const data=[{start_time:start,end_time:start+86400,results:[]}];
+  if(end%86400===0)data.push({start_time:start+86400,end_time:start+172800,results:[{amount:{value:.75,currency:'usd'}}]});
+  return {ok:true,json:async()=>({object:'page',has_more:false,data})};
+ };
+ const r=await fetchProviderCosts({key:'fixture',organizationId:'fixture-org',window,request,now:()=>now,includeCurrentDay:true});
+ assert.deepEqual(ends,[endTime,start+172800]);assert.equal(r.costUsd,.75);assert.equal(r.endTime,endTime);assert.equal(r.requestedEndTime,start+172800);assert.equal(r.openDayIncluded,true);
+});
+test('both incomplete attempts retain unavailable and safe coverage diagnostics',async()=>{
+ const endTime=Math.floor(now/1000),window={startTime:start,endTime};
+ const request=async()=>({ok:true,json:async()=>({object:'page',has_more:false,data:[{start_time:start,end_time:start+86400,results:[]}]})});
+ const r=await fetchProviderCosts({key:'fixture',organizationId:'fixture-org',window,request,now:()=>now,includeCurrentDay:true});
+ assert.equal(r.costStatus,'UNAVAILABLE');assert.equal(r.costUsd,null);assert.equal(r.coverage.receivedDays,1);assert.equal(r.alignedRetry.coverage.receivedDays,1);
+});
