@@ -34,28 +34,21 @@ jobs:
             ".github/workflows/sho-premium-widgets-native68-qa.yml",
             "healthhub/android-bridge/PREMIUM-WIDGETS-BUILD68.md",
             "healthhub/android-bridge/app/build.gradle.kts",
+            "healthhub/android-bridge/app/src/main/java/hu/zsoltmonika/healthhubbridge/ConnectOneLiveWidgetRenderer.kt",
+            "healthhub/android-bridge/app/src/main/java/hu/zsoltmonika/healthhubbridge/ConnectOneNativeRefresh.kt",
+            "healthhub/android-bridge/app/src/main/java/hu/zsoltmonika/healthhubbridge/ConnectOneWidgetProvider.kt",
+            "healthhub/android-bridge/app/src/main/java/hu/zsoltmonika/healthhubbridge/PremiumWidgetChrome.kt",
             "healthhub/android-bridge/app/src/main/java/hu/zsoltmonika/healthhubbridge/PremiumWidgetFormat.kt",
+            "healthhub/android-bridge/app/src/main/java/hu/zsoltmonika/healthhubbridge/Sh9WebActivity.kt",
             "healthhub/android-bridge/app/src/main/java/hu/zsoltmonika/healthhubbridge/WidgetLocale.kt",
             "healthhub/android-bridge/app/src/main/res/drawable/co_premium_list.xml",
             "healthhub/android-bridge/app/src/main/res/drawable/co_premium_pill.xml",
             "healthhub/android-bridge/app/src/main/res/layout/co_premium_chip.xml",
             "healthhub/android-bridge/app/src/main/res/layout/co_premium_chip_row.xml",
-            "healthhub/android-bridge/app/src/main/res/layout/connect_one_widget_row.xml",
-            "healthhub/android-bridge/app/src/test/java/hu/zsoltmonika/healthhubbridge/PremiumWidgetFormatTest.kt",
-            "healthhub/android-bridge/tests/premium-widgets-build68.test.cjs",
-            "healthhub/android-bridge/app/src/main/java/hu/zsoltmonika/healthhubbridge/ConnectOneLiveSnapshot.kt",
-            "healthhub/android-bridge/app/src/main/java/hu/zsoltmonika/healthhubbridge/ConnectOneLiveWidgetRenderer.kt",
-            "healthhub/android-bridge/app/src/main/java/hu/zsoltmonika/healthhubbridge/ConnectOneNativeRefresh.kt",
-            "healthhub/android-bridge/app/src/main/java/hu/zsoltmonika/healthhubbridge/ConnectOneWidgetProvider.kt",
-            "healthhub/android-bridge/app/src/main/java/hu/zsoltmonika/healthhubbridge/LenaWidgetInlineActivity.java",
-            "healthhub/android-bridge/app/src/main/java/hu/zsoltmonika/healthhubbridge/LenaWidgetQuickActivity.java",
-            "healthhub/android-bridge/app/src/main/java/hu/zsoltmonika/healthhubbridge/PremiumWidgetAvatar.kt",
-            "healthhub/android-bridge/app/src/main/java/hu/zsoltmonika/healthhubbridge/PremiumWidgetChrome.kt",
-            "healthhub/android-bridge/app/src/main/java/hu/zsoltmonika/healthhubbridge/PremiumWidgetOptions.kt",
-            "healthhub/android-bridge/app/src/main/java/hu/zsoltmonika/healthhubbridge/Sh9WebActivity.kt",
             "healthhub/android-bridge/app/src/main/res/layout/connect_one_widget.xml",
             "healthhub/android-bridge/app/src/main/res/layout/connect_one_widget_row.xml",
-            "healthhub/android-bridge/app/src/test/java/hu/zsoltmonika/healthhubbridge/ConnectOneLiveSnapshotTest.kt"
+            "healthhub/android-bridge/app/src/test/java/hu/zsoltmonika/healthhubbridge/PremiumWidgetFormatTest.kt",
+            "healthhub/android-bridge/tests/premium-widgets-build68.test.cjs"
           }
           changed=set(subprocess.check_output(['git','diff','--name-only',base,'HEAD'],text=True).splitlines())
           assert changed==allowed,(changed-allowed,allowed-changed)
@@ -138,7 +131,7 @@ jobs:
           assert os.path.getsize(apk)>os.path.getsize(base)*0.70
           with zipfile.ZipFile(apk) as z:
               dex=b''.join(z.read(n) for n in z.namelist() if n.startswith('classes') and n.endswith('.dex'))
-              for marker in (b'SamsungHealthDirectPilot',b'SamsungDirectBackgroundSync',b'com/samsung/android/sdk/health/data',b'FamilyGuardNativeRelay',b'ScNativeContacts',b'SamsungWellnessCollector',b'samsungSleepSessions',b'samsungEnergyScores',b'samsungNightOxygen',b'samsungNightSkinTemperature',b'LenaWidgetSettingsActivity',b'LenaWidgetQuickActivity',b'LenaWidgetInlineActivity',b'VoiceLayoutSync',b'ConnectOneWidgetProvider',b'ConnectOneLiveSnapshot',b'ConnectOneLiveWidgetRenderer',b'ConnectOneRefreshWorker',b'PremiumWidgetChrome',b'PremiumWidgetAvatar',b'PremiumWidgetOptions',b'PremiumWidgetFormat',b'WidgetLocale'):
+              for marker in (b'SamsungHealthDirectPilot',b'SamsungDirectBackgroundSync',b'com/samsung/android/sdk/health/data',b'FamilyGuardNativeRelay',b'ScNativeContacts',b'SamsungWellnessCollector',b'samsungSleepSessions',b'samsungEnergyScores',b'samsungNightOxygen',b'samsungNightSkinTemperature',b'LenaWidgetSettingsActivity',b'LenaWidgetQuickActivity',b'LenaWidgetInlineActivity',b'VoiceLayoutSync',b'ConnectOneWidgetProvider',b'ConnectOneLiveSnapshot',b'ConnectOneLiveWidgetRenderer',b'ConnectOneRefreshWorker',b'PremiumWidgetChrome',b'PremiumWidgetAvatar',b'PremiumWidgetOptions',b'PremiumWidgetFormat',b'WidgetLocale',b'PremiumWidgetFormat',b'WidgetLocale'):
                   assert marker in dex, marker
           PY
           cp "$APK" "$OUT/HealthHub-Connect-v0.15.41-ota.apk"
