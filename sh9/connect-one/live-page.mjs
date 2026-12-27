@@ -10,7 +10,7 @@ import {createMailFrame} from './mail-html-renderer.mjs';
 // Separate opt-in read-only browser pilot. No live startup while LIVE_CONFIG is disabled.
 import {LIVE_CONFIG} from './live-config.mjs';
 import {createConnectOneClient} from './live-client.mjs';
-import {createExistingShoSessionReader} from './sho-session-reader.mjs';
+import {createExistingShoSessionReader} from './sho-session-reader.mjs?v=20261227-session-recovery';
 import {consumeOAuthMessage} from './oauth-handoff.mjs';
 const main=document.getElementById('liveMain'), notice=document.getElementById('liveNotice');
 const profile=()=>{try{const p=localStorage.getItem('hh-profile');return ['z','m'].includes(p)?p:null}catch{return null}};
@@ -43,10 +43,31 @@ async function boot(){
  await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.2/dist/umd/supabase.min.js');
  const cfg=window.HH_CENTRAL_VAULT;
  if(!cfg?.enabled||!cfg.supabaseUrl||!cfg.publishableKey||!window.supabase?.createClient)throw Error('setup_failed');
- const auth=window.supabase.createClient(cfg.supabaseUrl,cfg.publishableKey,{auth:{storageKey:'hh-guardian-family-auth-v785',persistSession:true,autoRefreshToken:false,detectSessionInUrl:false}});
+ // Prefer the live Family Guard client if this page was opened inside its authenticated shell.
+ const sharedGuardianClient=(()=>{try{return window.HH_GUARDIAN_LIVE_V785?.getClient?.()??null}catch{return null}})();
+ const canReuseGuardianClient=!!(sharedGuardianClient?.auth?.getSession&&sharedGuardianClient?.auth?.getUser&&typeof sharedGuardianClient.from==='function');
+ const nativeOAuth=(()=>{try{return window.sessionStorage.getItem('hh-one-native-oauth-v1063')==='1'}catch{return false}})();
+ const auth=canReuseGuardianClient?sharedGuardianClient:window.supabase.createClient(cfg.supabaseUrl,cfg.publishableKey,{auth:{
+  storageKey:'hh-guardian-family-auth-v785',persistSession:true,autoRefreshToken:true,
+  detectSessionInUrl:true,flowType:nativeOAuth?'pkce':'implicit'
+ }});
  const getSession=createExistingShoSessionReader({client:auth,currentProfile:profile,decodePayload});
  const api=createConnectOneClient({...LIVE_CONFIG,getSession});
- const session=await getSession(p);if(!session){message(tr(errors.authentication_required,'Existing SHO sign-in is required.'));return}
+ let session=await getSession(p);
+ for(let attempt=0;!session&&attempt<2&&profile()===p;attempt++){
+  await new Promise(resolve=>setTimeout(resolve,350));
+  session=await getSession(p);
+ }
+ if(!session){
+  message(tr('A SHO-munkamenet ebben az alkalmazásablakban most nem érhető el. A mentett bejelentkezést nem módosítottuk.','The existing SHO session is not available in this app window. Your saved sign-in has not been changed.'));
+  const retry=button(tr('Újraellenőrzés','Retry'),async()=>{
+   retry.disabled=true;retry.textContent=tr('Ellenőrzés…','Checking…');
+   const recovered=await getSession(p);
+   if(recovered){location.reload();return}
+   retry.disabled=false;retry.textContent=tr('Újraellenőrzés','Retry');
+  });
+  main.append(retry);return;
+ }
  notice.textContent=tr('CONNECT ONE · SZEMÉLYES IRODA','CONNECT ONE · PERSONAL OFFICE');liveTabs.hidden=false;
  let epoch=0,controller=null,popup=null,detach=null,rows=[],smartRules=[],calendarLabels=new Map(),calendarLabelsLoaded=false;
  const widgetParams=new URLSearchParams(location.search),nativePairMode=widgetParams.get('widgetPair')==='1';
