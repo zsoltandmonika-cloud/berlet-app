@@ -45,13 +45,14 @@ export async function runMailNotificationTick({binding:input,cursor=null,authori
  if(!validCursor(changes.cursor))throw Error('invalid_notification_changes');
  const now=clock();if(!Number.isSafeInteger(now)||now<0)throw Error('invalid_notification_time');
  const keys=eventKeys(binding,changes.events,now);
+ if(changes.reset===true&&keys.length)throw Error('invalid_notification_changes');
  const preference=await check();if(!preference)return {status:'blocked'};
  // A first run records a baseline silently. commitBatch must atomically compare
  // the expected cursor and consume unique keys, including quiet-hour suppression.
  const result=await commitBatch({binding,expectedCursor:cursor,nextCursor:changes.cursor,eventKeys:cursor===null?[]:keys,signal});
  if(result?.committed!==true)return {status:'concurrent'};
  if(!Number.isInteger(result.claimed)||result.claimed<0||result.claimed>(cursor===null?0:keys.length))throw Error('invalid_notification_commit');
- if(cursor===null)return {status:'baseline'};
+ if(cursor===null||changes.reset===true)return {status:'baseline'};
  if(result.claimed===0)return {status:'unchanged'};
  const current=await check();if(!current)return {status:'suppressed'};
  const instant=clock();
