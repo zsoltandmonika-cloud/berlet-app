@@ -58,7 +58,7 @@ jobs:
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP/connect70-release"
-          gh release download healthhub-connect-ota-v0.15.42 --repo "$GITHUB_REPOSITORY" --pattern HealthHub-Connect-v0.15.40-ota.apk
+          gh release download healthhub-connect-ota-v0.15.42 --repo "$GITHUB_REPOSITORY" --pattern HealthHub-Connect-v0.15.42-ota.apk
           BASE=HealthHub-Connect-v0.15.42-ota.apk
           APK=HealthHub-Connect-v0.15.43-ota.apk
           test "$(sha256sum "$BASE" | cut -d' ' -f1)" = "$BASE_SHA"
@@ -95,10 +95,10 @@ jobs:
             gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "$APK" --dir existing
             cmp "$APK" "existing/$APK"
           else
-            gh release create "$TAG" "$APK" --repo "$GITHUB_REPOSITORY" --target main --prerelease --title "HH One 0.15.43 · Connect One authenticated widget handoff" --notes "Exact signed Samsung-integrated Build 70 candidate from successful run 52185328133, source commit f80c080146b674c1980e00705d71daa89aa231db. Verified against Build 68 candidate and published Build 67 baseline. Same package, signing certificate and Android permission set. Mónika-only pilot rollout; Zsolt remains on Build 69 until Mónika's device acceptance.. Android install confirmation remains required."
+            gh release create "$TAG" "$APK" --repo "$GITHUB_REPOSITORY" --target main --prerelease --title "HH One 0.15.43 · Connect One authenticated widget handoff" --notes "Exact signed Samsung-integrated Build 70 candidate from successful run 52185328133, source commit f80c080146b674c1980e00705d71daa89aa231db. Verified against the exact Build 69 signed candidate and published Build 69 APK baseline. Same package, signing certificate and Android permission set. Mónika-only pilot rollout; Zsolt remains on Build 69 until Mónika's device acceptance. Android install confirmation remains required."
           fi
           echo "ASSET_SHA=$(sha256sum "$APK" | cut -d' ' -f1)" >> "$GITHUB_ENV"
-      - name: Offer verified Build 70 through the central SHO OTA manifest to Zsolt only
+      - name: Offer verified Build 70 through the central SHO OTA manifest to Mónika only
         shell: bash
         run: |
           set -euo pipefail
@@ -125,6 +125,6 @@ jobs:
           git config user.name healthhub-ota-bot
           git config user.email healthhub-ota-bot@users.noreply.github.com
           git add healthhub/data/bridge-ota.json
-          git commit -m "release: offer verified Build70 Premium Widgets to Zsolt pilot"
+          git commit -m "release: offer verified Build70 browser handoff to Monika pilot"
           git push origin HEAD:main
-          echo "Verified Build 70 offered to Zsolt via the central signed SHO OTA manifest. Mónika rollout unchanged." >> "$GITHUB_STEP_SUMMARY"
+          echo "Verified Build 70 offered to Mónika via the central signed SHO OTA manifest. Zsolt remains on Build 69 pending device acceptance." >> "$GITHUB_STEP_SUMMARY"
