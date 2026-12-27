@@ -1,7 +1,7 @@
-name: HH One Build 65 Connect One – signed candidate
+name: HH One Build 66 Connect One – signed candidate
 on:
   push:
-    branches: [feat/sho-connect-one-native-live-candidate]
+    branches: [feat/sho-connect-one-widget-one-tap-native]
     paths:
       - '.github/workflows/sho-connect-one-native-signed.yml'
   workflow_dispatch:
@@ -12,7 +12,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   signed:
-    if: github.ref == 'refs/heads/feat/sho-connect-one-native-live-candidate'
+    if: github.ref == 'refs/heads/feat/sho-connect-one-widget-one-tap-native'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -28,24 +28,13 @@ jobs:
           set -euo pipefail
           python3 - <<'PY'
           import subprocess
-          base='360b90fdad95eaf0035aab98453cfaa1252b2454'
+          base='6b7b78e59d0d7ea2045a65ac1e5a27a85701a136'
           allowed={
-            ".github/workflows/sho-connect-one-native-signed.yml",
-            ".github/workflows/sho-connect-one-native-widget-pilot.yml",
-            "healthhub/android-bridge/CONNECT_ONE_NATIVE_PILOT.md",
-            "healthhub/android-bridge/app/build.gradle.kts",
-            "healthhub/android-bridge/app/src/main/AndroidManifest.xml",
-            "healthhub/android-bridge/app/src/main/java/hu/zsoltmonika/healthhubbridge/ConnectOneLiveSnapshot.kt",
-            "healthhub/android-bridge/app/src/main/java/hu/zsoltmonika/healthhubbridge/ConnectOneLiveWidgetRenderer.kt",
             "healthhub/android-bridge/app/src/main/java/hu/zsoltmonika/healthhubbridge/ConnectOneNativeRefresh.kt",
-            "healthhub/android-bridge/app/src/main/java/hu/zsoltmonika/healthhubbridge/ConnectOneNotificationChannels.kt",
             "healthhub/android-bridge/app/src/main/java/hu/zsoltmonika/healthhubbridge/ConnectOneWidgetProvider.kt",
-            "healthhub/android-bridge/app/src/main/res/layout/connect_one_widget.xml",
-            "healthhub/android-bridge/app/src/main/res/layout/connect_one_widget_cell.xml",
-            "healthhub/android-bridge/app/src/main/res/layout/connect_one_widget_row.xml",
-            "healthhub/android-bridge/app/src/main/res/xml/connect_one_widget_info.xml",
-            "healthhub/android-bridge/app/src/test/java/hu/zsoltmonika/healthhubbridge/ConnectOneLiveSnapshotTest.kt",
-            "healthhub/android-bridge/app/src/test/java/hu/zsoltmonika/healthhubbridge/ConnectOnePilotConfigTest.kt"
+            "healthhub/android-bridge/app/src/main/java/hu/zsoltmonika/healthhubbridge/Sh9WebActivity.kt",
+            "healthhub/android-bridge/app/build.gradle.kts",
+            ".github/workflows/sho-connect-one-native-signed.yml"
           }
           changed=set(subprocess.check_output(['git','diff','--name-only',base,'HEAD'],text=True).splitlines())
           assert changed==allowed,(changed-allowed,allowed-changed)
@@ -99,16 +88,16 @@ jobs:
           python3 healthhub/android-bridge/scripts/load-samsung-sdk-secrets.py
           cd healthhub/android-bridge
           gradle :app:assembleRelease -PhhSamsungIntegratedCandidate=true --no-daemon --max-workers=2
-      - name: Verify Build 64 baseline, signer, package, permissions and native contents
+      - name: Verify Build 65 baseline, signer, package, permissions and native contents
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           OUT="$RUNNER_TEMP/hh-connect-one-verified"
           mkdir -p "$OUT" "$RUNNER_TEMP/hh-base64"
-          gh release download healthhub-connect-ota-v0.15.37 --repo "$GITHUB_REPOSITORY" --pattern HealthHub-Connect-v0.15.37-ota.apk --dir "$RUNNER_TEMP/hh-base64"
-          BASE="$RUNNER_TEMP/hh-base64/HealthHub-Connect-v0.15.37-ota.apk"
-          test "$(sha256sum "$BASE" | cut -d' ' -f1)" = df241c102116c3611b6869e3e525dd38d6e593a1f4bd3efdba74ff1b5933f68c
+          gh release download healthhub-connect-ota-v0.15.38 --repo "$GITHUB_REPOSITORY" --pattern HealthHub-Connect-v0.15.38-ota.apk --dir "$RUNNER_TEMP/hh-base64"
+          BASE="$RUNNER_TEMP/hh-base64/HealthHub-Connect-v0.15.38-ota.apk"
+          test "$(sha256sum "$BASE" | cut -d' ' -f1)" = d10bc0e039570ad1273d59bc17224bb21f97cbd4b6ee7a8369c72393bf429d3e
           APK=healthhub/android-bridge/app/build/outputs/apk/release/app-release.apk
           SIGN="$ANDROID_HOME/build-tools/35.0.0/apksigner"
           AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
@@ -118,7 +107,7 @@ jobs:
           test "$(cert "$BASE")" = 1045e5cc520eded12ebdec76eaf946cda0888f8cbccc7a2cdfc62a6aec92eb1e
           test "$(cert "$APK")" = "$(cert "$BASE")"
           BADGE="$("$AAPT" dump badging "$APK" | head -1)"
-          [[ "$BADGE" == *"name='hu.zsoltmonika.healthhubbridge'"* && "$BADGE" == *"versionCode='65'"* && "$BADGE" == *"versionName='0.15.38'"* ]]
+          [[ "$BADGE" == *"name='hu.zsoltmonika.healthhubbridge'"* && "$BADGE" == *"versionCode='66'"* && "$BADGE" == *"versionName='0.15.39'"* ]]
           "$AAPT" dump permissions "$BASE" | grep '^uses-permission:' | sort > "$RUNNER_TEMP/base-perms"
           "$AAPT" dump permissions "$APK" | grep '^uses-permission:' | sort > "$RUNNER_TEMP/new-perms"
           cmp "$RUNNER_TEMP/base-perms" "$RUNNER_TEMP/new-perms"
@@ -131,12 +120,12 @@ jobs:
               for marker in (b'SamsungHealthDirectPilot',b'SamsungDirectBackgroundSync',b'com/samsung/android/sdk/health/data',b'FamilyGuardNativeRelay',b'ScNativeContacts',b'SamsungWellnessCollector',b'samsungSleepSessions',b'samsungEnergyScores',b'samsungNightOxygen',b'samsungNightSkinTemperature',b'LenaWidgetSettingsActivity',b'LenaWidgetQuickActivity',b'LenaWidgetInlineActivity',b'VoiceLayoutSync',b'ConnectOneWidgetProvider',b'ConnectOneLiveSnapshot',b'ConnectOneLiveWidgetRenderer',b'ConnectOneRefreshWorker'):
                   assert marker in dex, marker
           PY
-          cp "$APK" "$OUT/HealthHub-Connect-v0.15.38-ota.apk"
+          cp "$APK" "$OUT/HealthHub-Connect-v0.15.39-ota.apk"
           (cd "$OUT" && sha256sum *.apk > SHA256SUMS)
           echo 'Signed candidate verified. No production manifest or OTA rollout changed.' >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
-          name: HH-One-Connect-One-Build65-SIGNED-NOT-LIVE
+          name: HH-One-Connect-One-Build66-SIGNED-NOT-LIVE
           path: ${{ runner.temp }}/hh-connect-one-verified/
           if-no-files-found: error
           retention-days: 30

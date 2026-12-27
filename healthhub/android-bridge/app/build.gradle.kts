@@ -69,8 +69,8 @@ android {
         // Signed OTA promotion is separately approved and certificate-gated.
         // Proprietary Samsung candidate gets a distinct higher upgrade number and is NEVER published by this flag.
         if (hhSamsungIntegratedCandidateEnabled) {
-            versionCode = 65
-            versionName = "0.15.38"
+            versionCode = 66
+            versionName = "0.15.39"
         }
         // Actual signed publication remains separately approved and certificate-gated.
         // No signed OTA is published by merging: release requires manual approval.

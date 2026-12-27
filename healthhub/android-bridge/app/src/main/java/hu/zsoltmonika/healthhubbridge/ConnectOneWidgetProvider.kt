@@ -146,9 +146,11 @@ class ConnectOneWidgetSettingsActivity : Activity() {
             }
         }
         label("Connect One · " + tr("ÉLŐ WIDGET", "LIVE WIDGET"))
-        label(tr("Az élő adatokat a készülék SHO-profiljához kell párosítani. A kód nem hozzáférési token.", "Pair live data with the device SHO profile. The code is not an access token."))
+        label(tr("A Mail és Calendar widget közös SHO-párosítást használ. A jóváhagyás a Connect One-ban történik.", "Mail and Calendar share one SHO pairing. Approve in Connect One."))
+        val autoPair=Button(this).apply { text=tr("Csatlakoztatás a Connect One-hoz","Connect to Connect One") }
+        panel.addView(autoPair)
         panel.addView(Button(this).apply {
-            text=tr("Párosítási kód másolása","Copy pairing code")
+            text=tr("Kézi párosítás (tartalék)","Manual pairing (fallback)")
             setOnClickListener {
                 val code=ConnectOneNativeRefresh.newPairingCode(this@ConnectOneWidgetSettingsActivity)
                 if(code==null){Toast.makeText(this@ConnectOneWidgetSettingsActivity,tr("A készülékprofil nincs beállítva","Device profile not configured"),Toast.LENGTH_LONG).show();return@setOnClickListener}
@@ -185,7 +187,19 @@ class ConnectOneWidgetSettingsActivity : Activity() {
                 font.progress+85,rows.progress+2,days.progress+1,31,titles.isChecked,monday.isChecked,
                 unread.isChecked,frame.isChecked,defaultColors).clean()
         }
-        label(tr("Webes beállításátvitel · csak mintabeállítások", "Web settings transfer · sample preferences only"))
+        autoPair.setOnClickListener {
+            val cfg=readForm()?:return@setOnClickListener
+            val offer=ConnectOneNativeRefresh.preparePairing(this)?:run {
+                Toast.makeText(this,tr("A készülékprofil nincs beállítva","Device profile not configured"),Toast.LENGTH_LONG).show()
+                return@setOnClickListener
+            }
+            if(!prefs(this).edit().putString("widget:$id",cfg.encode()).commit())return@setOnClickListener
+            ConnectOneWidgetProvider.render(this,manager,id)
+            setResult(RESULT_OK,Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id))
+            startActivity(Intent(this,Sh9WebActivity::class.java).putExtra(Sh9WebActivity.EXTRA_CO_WIDGET_PAIR,offer.ticket))
+            finish()
+        }
+        label(tr("Webes megjelenítési beállítások átvitele", "Transfer web appearance settings"))
         panel.addView(Button(this).apply {
             text = tr("Beállításkód másolása", "Copy settings code")
             setOnClickListener {

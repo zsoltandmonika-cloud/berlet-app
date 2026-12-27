@@ -47,6 +47,8 @@ class Sh9WebActivity : ComponentActivity() {
             "https://zsoltandmonika-cloud.github.io/berlet-app/sh9/?sh9native=1"
         private const val HOST = "zsoltandmonika-cloud.github.io"
         private const val BASE = "/berlet-app/"
+        const val EXTRA_CO_WIDGET_PAIR = "co_widget_pair_ticket_v1"
+        private const val CO_WIDGET_PAIR_URL = "https://$HOST/berlet-app/sh9/connect-one/live.html?widgetPair=1"
         const val EXTRA_GOOGLE_AUTH_CODE_V1063 = "hh_google_pkce_code_v1063"
         const val EXTRA_DROPBOX_AUTH_CODE_V1063 = "hh_dropbox_pkce_code_v1063"
         const val EXTRA_DROPBOX_AUTH_STATE_V1063 = "hh_dropbox_pkce_state_v1063"
@@ -73,6 +75,15 @@ class Sh9WebActivity : ComponentActivity() {
     }
 
     private var web: WebView? = null
+    private var widgetPairTicket:String?=null
+    private fun coPairPage(uri:Uri?):Boolean = uri?.scheme=="https" && uri.host==HOST && uri.port==-1 && uri.path=="/berlet-app/sh9/connect-one/live.html" && uri.getQueryParameter("widgetPair")=="1"
+    private fun dispatchWidgetPair(view:WebView,url:String){
+        if(view.url!=url||!coPairPage(Uri.parse(url)))return
+        val offer=ConnectOneNativeRefresh.pairingOffer(this,widgetPairTicket)?:return
+        val data=JSONObject().put("ticket",offer.ticket).put("profile",offer.profile).put("keyHash",offer.keyHash)
+        // Only the non-bearer challenge is transferred; the lease secret stays native.
+        view.evaluateJavascript("""(()=>{if(location.origin!=='https://$HOST'||location.pathname!=='/berlet-app/sh9/connect-one/live.html'||new URLSearchParams(location.search).get('widgetPair')!=='1')return;window.__shoNativeWidgetPairOffer=$data;window.dispatchEvent(new Event('sho-native-widget-pair-ready'));})()""",null)
+    }
     private var lenaWidget: LenaWidgetSurface? = null
     private fun lenaVoicePage(u: Uri): Boolean =
         trustedPage(u) && u.path in setOf("/berlet-app/sh9/ask-lena/", "/berlet-app/sh9/ask-lena/index.html") &&
@@ -222,6 +233,8 @@ class Sh9WebActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        val offer=ConnectOneNativeRefresh.pairingOffer(this,intent.getStringExtra(EXTRA_CO_WIDGET_PAIR))
+        if(offer!=null){widgetPairTicket=offer.ticket;web?.loadUrl(CO_WIDGET_PAIR_URL);return}
         val dbCode = intent.getStringExtra(EXTRA_DROPBOX_AUTH_CODE_V1063)
         val dbState = intent.getStringExtra(EXTRA_DROPBOX_AUTH_STATE_V1063)
         if (dbCode != null && dbState != null &&
@@ -489,6 +502,7 @@ class Sh9WebActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        widgetPairTicket=ConnectOneNativeRefresh.pairingOffer(this,intent?.getStringExtra(EXTRA_CO_WIDGET_PAIR))?.ticket
         pendingGoogleCode = intent?.getStringExtra(EXTRA_GOOGLE_AUTH_CODE_V1063)
             ?.takeIf { Regex("[A-Za-z0-9._~-]{8,1024}").matches(it) }
         pendingDropboxCode = intent?.getStringExtra(EXTRA_DROPBOX_AUTH_CODE_V1063)
@@ -586,6 +600,7 @@ class Sh9WebActivity : ComponentActivity() {
                     lenaWidget?.setPage(lenaVoicePage(Uri.parse(url)))
                     if (lenaVoiceSettingsPage(Uri.parse(url))) lenaVoiceSettingsLink(view)
                 }
+                dispatchWidgetPair(view,url)
                 if (scPage(Uri.parse(url))) view.evaluateJavascript("window.dispatchEvent(new Event('sho-native-contacts-ready'));", null)
                 if (pendingGoogleCode != null) dispatchGoogleCode(view)
                 if (pendingDropboxCode != null) dispatchDropboxCode(view)
@@ -614,6 +629,16 @@ class Sh9WebActivity : ComponentActivity() {
                 if (u.scheme == "healthhubconnect" && u.host == "lena-widget-settings") {
                     if (request.isForMainFrame && request.hasGesture() && lenaVoiceSettingsPage(source)) {
                         startActivity(Intent(this@Sh9WebActivity, LenaWidgetSettingsActivity::class.java))
+                    }
+                    return true
+                }
+                if(u.scheme=="healthhubconnect" && u.host=="co-widget-pair-done") {
+                    val ticket=u.getQueryParameter("request")
+                    if(request.isForMainFrame && coPairPage(source) && ticket!=null && ticket==widgetPairTicket && ConnectOneNativeRefresh.pairingOffer(this@Sh9WebActivity,ticket)!=null){
+                        val accepted=ConnectOneNativeRefresh.finishPairing(this@Sh9WebActivity,ticket)
+                        if(accepted)widgetPairTicket=null
+                        val result=JSONObject().put("ticket",ticket).put("accepted",accepted)
+                        view.evaluateJavascript("""(()=>{if(location.origin==='https://$HOST'&&location.pathname==='/berlet-app/sh9/connect-one/live.html'){if($accepted)delete window.__shoNativeWidgetPairOffer;window.dispatchEvent(new CustomEvent('sho-native-widget-pair-result',{detail:$result}));}})()""",null)
                     }
                     return true
                 }
@@ -724,7 +749,7 @@ class Sh9WebActivity : ComponentActivity() {
                 .appendQueryParameter("hhServiceSeenAt", current.toString())
                 .appendQueryParameter("hhfresh", current.toString())
                 .build().toString()
-            view.loadUrl(if (pendingGoogleCode != null) guardianAuthUrl() else if (pendingDropboxCode != null) healthhubAuthUrl() else floatingTaskUrl(intent?.data) ?: launcher)
+            view.loadUrl(if (pendingGoogleCode != null) guardianAuthUrl() else if (pendingDropboxCode != null) healthhubAuthUrl() else if(widgetPairTicket!=null) CO_WIDGET_PAIR_URL else floatingTaskUrl(intent?.data) ?: launcher)
         } else view.restoreState(savedInstanceState)
     }
 

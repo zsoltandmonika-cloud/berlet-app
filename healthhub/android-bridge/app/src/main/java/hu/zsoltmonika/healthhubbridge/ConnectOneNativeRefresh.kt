@@ -48,7 +48,36 @@ internal object ConnectOneNativeRefresh {
         cipher.init(Cipher.DECRYPT_MODE,key(),GCMParameterSpec(128,raw.copyOfRange(0,12)));cipher.updateAAD(profile.toByteArray(Charsets.UTF_8))
         return cipher.doFinal(raw.copyOfRange(12,raw.size)).toString(Charsets.UTF_8).also { require(Regex("^[A-Za-z0-9_-]{43}$").matches(it)) }
     }
+    internal data class PairingOffer(val ticket:String,val profile:String,val keyHash:String)
+    private data class PendingPair(val offer:PairingOffer,val secret:String,val expiresAt:Long)
+    private var pendingPair:PendingPair?=null
+    private fun randomSecret():String = Base64.encodeToString(ByteArray(32).also { SecureRandom().nextBytes(it) }, Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP)
+    private fun hash(secret:String):String = MessageDigest.getInstance("SHA-256").digest(secret.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it.toInt() and 255) }
+    @Synchronized fun preparePairing(c:Context):PairingOffer? {
+        val profile=owner(c)?:return null
+        val secret=randomSecret()
+        val offer=PairingOffer(randomSecret(),profile,hash(secret))
+        pendingPair=PendingPair(offer,secret,android.os.SystemClock.elapsedRealtime()+10*60_000L)
+        return offer
+    }
+    @Synchronized fun pairingOffer(c:Context,ticket:String?):PairingOffer? {
+        val pending=pendingPair?:return null
+        if(pending.expiresAt<=android.os.SystemClock.elapsedRealtime()||owner(c)!=pending.offer.profile){pendingPair=null;return null}
+        return pending.offer.takeIf { it.ticket==ticket }
+    }
+    @Synchronized fun finishPairing(c:Context,ticket:String):Boolean {
+        val offer=pairingOffer(c,ticket)?:return false
+        val pending=pendingPair?:return false
+        // The existing lease is not changed before authenticated web approval.
+        val stored=runCatching { storage(c).edit().putString("profile",offer.profile).putString("sealed",encrypt(pending.secret,offer.profile)).commit() }.getOrDefault(false)
+        if(!stored)return false
+        pendingPair=null
+        lockAll(c)
+        schedule(c,afterPairing=true)
+        return true
+    }
     @Synchronized fun newPairingCode(c:Context):String? = runCatching {
+        pendingPair=null
         val profile=owner(c)?:return null
         val bytes=ByteArray(32).also { SecureRandom().nextBytes(it) }
         val secret=Base64.encodeToString(bytes,Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP)
@@ -62,7 +91,8 @@ internal object ConnectOneNativeRefresh {
         val sealed=storage(c).getString("sealed",null)?:return null
         profile to decrypt(sealed,profile)
     }.getOrNull()
-    fun clear(c:Context){
+    @Synchronized fun clear(c:Context){
+        pendingPair=null
         storage(c).edit().clear().commit()
         lockAll(c)
         WorkManager.getInstance(c).cancelUniqueWork(PERIOD)
@@ -72,12 +102,12 @@ internal object ConnectOneNativeRefresh {
         val m=AppWidgetManager.getInstance(c)
         m.getAppWidgetIds(ComponentName(c,ConnectOneWidgetProvider::class.java)).forEach { ConnectOneWidgetProvider.render(c,m,it) }
     }
-    fun schedule(c:Context){
+    fun schedule(c:Context,afterPairing:Boolean=false){
         val work=WorkManager.getInstance(c)
         // Run even while offline so old launcher rows are cleared before attempting a fetch.
         work.enqueueUniquePeriodicWork(PERIOD,ExistingPeriodicWorkPolicy.KEEP,
             PeriodicWorkRequestBuilder<ConnectOneRefreshWorker>(15,TimeUnit.MINUTES).build())
-        work.enqueueUniqueWork(ONCE,ExistingWorkPolicy.KEEP,OneTimeWorkRequestBuilder<ConnectOneRefreshWorker>().build())
+        work.enqueueUniqueWork(ONCE,if(afterPairing) ExistingWorkPolicy.APPEND_OR_REPLACE else ExistingWorkPolicy.KEEP,OneTimeWorkRequestBuilder<ConnectOneRefreshWorker>().build())
     }
     fun stopIfEmpty(c:Context){
         val m=AppWidgetManager.getInstance(c)
