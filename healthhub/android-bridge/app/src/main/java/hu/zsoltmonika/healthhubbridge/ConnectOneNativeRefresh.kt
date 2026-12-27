@@ -1,0 +1,137 @@
+package hu.zsoltmonika.healthhubbridge
+
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
+import android.content.Context
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import android.util.Base64
+import androidx.work.*
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.security.KeyStore
+import java.security.MessageDigest
+import java.security.SecureRandom
+import java.util.concurrent.TimeUnit
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
+
+internal object ConnectOneNativeRefresh {
+    private const val KEY_ALIAS = "co_widget_device_v1"
+    private const val PERIOD = "co_widget_periodic_v1"
+    private const val ONCE = "co_widget_refresh_v1"
+    private const val ENDPOINT = "https://sho-connect-one.duckdns.org/connect-one/v1/connections"
+    private fun storage(c:Context) = c.getSharedPreferences("co_widget_native_lease_v1",Context.MODE_PRIVATE)
+    fun owner(c:Context):String? = when(c.getSharedPreferences(SyncScheduler.PREFS,Context.MODE_PRIVATE).getString("device_owner_profile",null)){
+        "zsolt" -> "z"; "monika" -> "m"; else -> null
+    }
+    private fun key():SecretKey {
+        val ks=KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        return (ks.getKey(KEY_ALIAS,null) as? SecretKey) ?: KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES,"AndroidKeyStore").run {
+            init(KeyGenParameterSpec.Builder(KEY_ALIAS,KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+                .setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).build())
+            generateKey()
+        }
+    }
+    private fun encrypt(secret:String,profile:String):String {
+        val cipher=Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.ENCRYPT_MODE,key());cipher.updateAAD(profile.toByteArray(Charsets.UTF_8))
+        return Base64.encodeToString(cipher.iv+cipher.doFinal(secret.toByteArray(Charsets.UTF_8)),Base64.NO_WRAP)
+    }
+    private fun decrypt(blob:String,profile:String):String {
+        val raw=Base64.decode(blob,Base64.NO_WRAP);require(raw.size>28)
+        val cipher=Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.DECRYPT_MODE,key(),GCMParameterSpec(128,raw.copyOfRange(0,12)));cipher.updateAAD(profile.toByteArray(Charsets.UTF_8))
+        return cipher.doFinal(raw.copyOfRange(12,raw.size)).toString(Charsets.UTF_8).also { require(Regex("^[A-Za-z0-9_-]{43}$").matches(it)) }
+    }
+    @Synchronized fun newPairingCode(c:Context):String? = runCatching {
+        val profile=owner(c)?:return null
+        val bytes=ByteArray(32).also { SecureRandom().nextBytes(it) }
+        val secret=Base64.encodeToString(bytes,Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP)
+        require(storage(c).edit().putString("profile",profile).putString("sealed",encrypt(secret,profile)).commit())
+        lockAll(c)
+        MessageDigest.getInstance("SHA-256").digest(secret.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it.toInt() and 255) }
+    }.getOrNull()
+    private fun lease(c:Context):Pair<String,String>? = runCatching {
+        val profile=owner(c)?:return null
+        if(storage(c).getString("profile",null)!=profile)return null
+        val sealed=storage(c).getString("sealed",null)?:return null
+        profile to decrypt(sealed,profile)
+    }.getOrNull()
+    fun clear(c:Context){
+        storage(c).edit().clear().commit()
+        lockAll(c)
+        WorkManager.getInstance(c).cancelUniqueWork(PERIOD)
+        WorkManager.getInstance(c).cancelUniqueWork(ONCE)
+    }
+    fun lockAll(c:Context){
+        val m=AppWidgetManager.getInstance(c)
+        m.getAppWidgetIds(ComponentName(c,ConnectOneWidgetProvider::class.java)).forEach { ConnectOneWidgetProvider.render(c,m,it) }
+    }
+    fun schedule(c:Context){
+        val work=WorkManager.getInstance(c)
+        val network=Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
+        work.enqueueUniquePeriodicWork(PERIOD,ExistingPeriodicWorkPolicy.KEEP,
+            PeriodicWorkRequestBuilder<ConnectOneRefreshWorker>(15,TimeUnit.MINUTES).setConstraints(network).build())
+        work.enqueueUniqueWork(ONCE,ExistingWorkPolicy.KEEP,OneTimeWorkRequestBuilder<ConnectOneRefreshWorker>().setConstraints(network).build())
+    }
+    fun stopIfEmpty(c:Context){
+        val m=AppWidgetManager.getInstance(c)
+        if(m.getAppWidgetIds(ComponentName(c,ConnectOneWidgetProvider::class.java)).isEmpty())clear(c)
+    }
+    private fun request(cfg:ConnectOnePilotConfig,profile:String):JSONObject =
+        JSONObject().put("profile",profile).put("nativeWidgetRequest",JSONObject()
+            .put("type",listOf("mail","month","agenda","combined")[cfg.type])
+            .put("connectionIds",JSONObject.NULL).put("maxRows",cfg.rows).put("days",cfg.days)
+            .put("firstDay",if(cfg.monday)"mon" else "sun").put("unreadOnly",cfg.unreadOnly).put("showTitles",cfg.titles))
+    private fun fetch(cfg:ConnectOnePilotConfig,profile:String,secret:String):ConnectOneLiveSnapshot? {
+        val conn=(URL(ENDPOINT).openConnection() as HttpURLConnection).apply {
+            instanceFollowRedirects=false;connectTimeout=10_000;readTimeout=45_000
+            requestMethod="POST";doOutput=true
+            setRequestProperty("Authorization","Bearer "+secret)
+            setRequestProperty("Origin","https://zsoltandmonika-cloud.github.io")
+            setRequestProperty("Content-Type","application/json")
+            setRequestProperty("Accept","application/json")
+        }
+        try {
+            conn.outputStream.use { it.write(request(cfg,profile).toString().toByteArray(Charsets.UTF_8)) }
+            if(conn.responseCode!=200)return null
+            val data=conn.inputStream.use { input ->
+                val out=java.io.ByteArrayOutputStream();val buffer=ByteArray(4096)
+                while(true){val n=input.read(buffer);if(n<0)break;if(out.size()+n>70_000)return null;out.write(buffer,0,n)}
+                out.toString("UTF-8")
+            }
+            val raw=JSONObject(data).getJSONObject("widget").toString()
+            return ConnectOneLiveSnapshot.parse(raw,profile,listOf("mail","month","agenda","combined")[cfg.type],cfg.titles,System.currentTimeMillis())
+        } finally { conn.disconnect() }
+    }
+    @Synchronized fun refresh(c:Context){
+        val manager=AppWidgetManager.getInstance(c)
+        val ids=manager.getAppWidgetIds(ComponentName(c,ConnectOneWidgetProvider::class.java))
+        val lease=lease(c)
+        if(lease==null){lockAll(c);return}
+        val (profile,secret)=lease
+        val configs=c.getSharedPreferences("connect_one_widget_pilot_v1",Context.MODE_PRIVATE)
+        val snapshots=mutableMapOf<String,ConnectOneLiveSnapshot?>()
+        ids.take(12).forEach { id ->
+            val cfg=ConnectOnePilotConfig.decode(configs.getString("widget:$id",null))
+            if(cfg==null){ConnectOneWidgetProvider.render(c,manager,id);return@forEach}
+            // Clear prior rows before networking; a failed refresh must not present them as live.
+            ConnectOneWidgetProvider.render(c,manager,id)
+            val requestKey=request(cfg,profile).toString()
+            val snap=if(snapshots.containsKey(requestKey)) snapshots[requestKey] else runCatching { fetch(cfg,profile,secret) }.getOrNull().also { snapshots[requestKey]=it }
+            if(lease(c)==lease && owner(c)==profile && configs.getString("widget:$id",null)==cfg.encode())
+                ConnectOneWidgetProvider.render(c,manager,id,profile,snap)
+        }
+        ids.drop(12).forEach { ConnectOneWidgetProvider.render(c,manager,it) }
+    }
+}
+class ConnectOneRefreshWorker(context:Context,params:WorkerParameters):Worker(context,params) {
+    override fun doWork():Result {
+        return try { ConnectOneNativeRefresh.refresh(applicationContext);Result.success() }
+        catch(_:Exception){ ConnectOneNativeRefresh.lockAll(applicationContext);Result.failure() }
+    }
+}

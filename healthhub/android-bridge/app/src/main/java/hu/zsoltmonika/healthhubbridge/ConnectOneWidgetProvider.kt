@@ -73,17 +73,21 @@ internal data class ConnectOnePilotConfig(
 class ConnectOneWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         ids.forEach { render(context, manager, it) }
+        ConnectOneNativeRefresh.schedule(context)
     }
     override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) {
         render(context, manager, id)
+        ConnectOneNativeRefresh.schedule(context)
     }
     override fun onDeleted(context: Context, ids: IntArray) {
         val edit = prefs(context).edit()
         ids.forEach { edit.remove("widget:$it") }
         edit.apply()
+        ConnectOneNativeRefresh.stopIfEmpty(context)
     }
+    override fun onDisabled(context: Context) { ConnectOneNativeRefresh.clear(context) }
     companion object {
-        fun render(c: Context, m: AppWidgetManager, id: Int) {
+        internal fun render(c: Context, m: AppWidgetManager, id: Int, profile: String? = null, snapshot: ConnectOneLiveSnapshot? = null) {
             val cfg = ConnectOnePilotConfig.decode(prefs(c).getString("widget:$id", null))
             val v = RemoteViews(c.packageName, R.layout.connect_one_widget)
             val intent = Intent(c, ConnectOneWidgetSettingsActivity::class.java).apply {
@@ -94,7 +98,7 @@ class ConnectOneWidgetProvider : AppWidgetProvider() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
             if (cfg == null) {
                 v.setTextViewText(R.id.co_widget_heading, "Connect One")
-                v.setTextViewText(R.id.co_widget_subtitle, tr("Beállítás szükséges · MINTA", "Setup required · SAMPLE"))
+                v.setTextViewText(R.id.co_widget_subtitle, tr("Beállítás szükséges", "Setup required"))
                 v.setViewVisibility(R.id.co_widget_list, View.GONE)
                 v.setViewVisibility(R.id.co_widget_grid, View.GONE)
                 m.updateAppWidget(id, v)
@@ -110,68 +114,7 @@ class ConnectOneWidgetProvider : AppWidgetProvider() {
             }
             v.setTextViewTextSize(R.id.co_widget_heading, TypedValue.COMPLEX_UNIT_SP, 15f * cfg.font / 100)
             v.setTextViewText(R.id.co_widget_heading, "Connect One · " + modes[cfg.type])
-            v.setTextViewText(R.id.co_widget_subtitle, tr("MINTAADATOK · nincs fiók", "SAMPLE DATA · no account"))
-            v.setViewVisibility(R.id.co_widget_list, View.GONE)
-            v.setViewVisibility(R.id.co_widget_grid, View.GONE)
-            if (Build.VERSION.SDK_INT >= 31) {
-                if (cfg.type == 1) {
-                    v.setTextViewText(R.id.co_widget_subtitle, tr("2026. december · MINTA", "December 2026 · SAMPLE"))
-                    val collection = RemoteViews.RemoteCollectionItems.Builder().setViewTypeCount(1)
-                    val first = LocalDate.of(2026, 12, 1)
-                    val offset = if (cfg.monday) first.dayOfWeek.value - 1 else first.dayOfWeek.value % 7
-                    val headers = if (cfg.monday) listOf("H","K","Sze","Cs","P","Szo","V") else listOf("V","H","K","Sze","Cs","P","Szo")
-                    val days = if (hu()) headers else if (cfg.monday) listOf("M","T","W","T","F","S","S") else listOf("S","M","T","W","T","F","S")
-                    days.forEachIndexed { i, label ->
-                        val cell = RemoteViews(c.packageName, R.layout.connect_one_widget_cell)
-                        cell.setTextViewText(R.id.co_cell_text, label)
-                        cell.setTextViewTextSize(R.id.co_cell_text, TypedValue.COMPLEX_UNIT_SP, 12f * cfg.font / 100)
-                        collection.addItem(i.toLong(), cell)
-                    }
-                    repeat(42) { i ->
-                        val date = first.minusDays(offset.toLong()).plusDays(i.toLong())
-                        val cell = RemoteViews(c.packageName, R.layout.connect_one_widget_cell)
-                        val account = listOf(26,27,29,31).indexOf(date.dayOfMonth)
-                        val marked = date.monthValue == 12 && account >= 0 && cfg.selected(account)
-                        cell.setTextViewText(R.id.co_cell_text, date.dayOfMonth.toString() + if (marked) "•" else "")
-                        cell.setTextColor(R.id.co_cell_text, if (marked) Color.parseColor(cfg.accountColors[account]) else if (date.monthValue == 12) Color.WHITE else 0xFF999999.toInt())
-                        cell.setTextViewTextSize(R.id.co_cell_text, TypedValue.COMPLEX_UNIT_SP, 12f * cfg.font / 100)
-                        collection.addItem((i + 7).toLong(), cell)
-                    }
-                    v.setRemoteAdapter(R.id.co_widget_grid, collection.build())
-                    v.setViewVisibility(R.id.co_widget_grid, View.VISIBLE)
-                } else {
-                    val collection = RemoteViews.RemoteCollectionItems.Builder().setViewTypeCount(1)
-                    val rows = mutableListOf<Triple<Int, String, String>>()
-                    if (cfg.type == 0 || cfg.type == 3) {
-                        accounts.indices.filter { cfg.selected(it) && (!cfg.unreadOnly || it % 2 == 0) }.forEach { i ->
-                            rows.add(Triple(i, if (cfg.titles) tr("Mintalevél", "Sample message") + " " + (i + 1) else tr("Levél", "Message"), accounts[i]))
-                        }
-                    }
-                    if (cfg.type == 2 || cfg.type == 3) {
-                        accounts.indices.filter { cfg.selected(it) && it < cfg.days }.forEach { i ->
-                            rows.add(Triple(i, if (cfg.titles) tr("Mintaesemény", "Sample event") + " " + (i + 1) else tr("Esemény", "Event"), accounts[i] + " · " + (26 + i) + ". 09:00"))
-                        }
-                    }
-                    rows.take(cfg.rows).forEachIndexed { index, row ->
-                        val item = RemoteViews(c.packageName, R.layout.connect_one_widget_row)
-                        item.setInt(R.id.co_row_color, "setBackgroundColor", Color.parseColor(cfg.accountColors[row.first]))
-                        item.setTextViewText(R.id.co_row_title, row.second)
-                        item.setTextViewText(R.id.co_row_caption, row.third)
-                        item.setTextViewTextSize(R.id.co_row_title, TypedValue.COMPLEX_UNIT_SP, 13f * cfg.font / 100)
-                        item.setTextViewTextSize(R.id.co_row_caption, TypedValue.COMPLEX_UNIT_SP, 10f * cfg.font / 100)
-                        collection.addItem(index.toLong(), item)
-                    }
-                    v.setRemoteAdapter(R.id.co_widget_list, collection.build())
-                    v.setViewVisibility(R.id.co_widget_list, View.VISIBLE)
-                    if (rows.isEmpty()) {
-                        v.setTextViewText(R.id.co_widget_fallback, tr("Nincs kiválasztott mintatétel", "No selected sample items"))
-                        v.setViewVisibility(R.id.co_widget_fallback, View.VISIBLE)
-                    }
-                }
-            } else {
-                v.setTextViewText(R.id.co_widget_fallback, tr("A görgethető előnézet Android 12+ készüléket igényel.", "Scrollable preview requires Android 12+."))
-                v.setViewVisibility(R.id.co_widget_fallback, View.VISIBLE)
-            }
+            ConnectOneLiveWidgetRenderer.render(c,v,cfg,profile,snapshot,System.currentTimeMillis())
             m.updateAppWidget(id, v)
         }
     }
@@ -202,8 +145,26 @@ class ConnectOneWidgetSettingsActivity : Activity() {
                 }); panel.addView(this)
             }
         }
-        label("Connect One · " + tr("MINTA WIDGET", "SAMPLE WIDGET"))
-        label(tr("Nincs éles fiók vagy személyes adat.", "No live account or personal data."))
+        label("Connect One · " + tr("ÉLŐ WIDGET", "LIVE WIDGET"))
+        label(tr("Az élő adatokat a készülék SHO-profiljához kell párosítani. A kód nem hozzáférési token.", "Pair live data with the device SHO profile. The code is not an access token."))
+        panel.addView(Button(this).apply {
+            text=tr("Párosítási kód másolása","Copy pairing code")
+            setOnClickListener {
+                val code=ConnectOneNativeRefresh.newPairingCode(this@ConnectOneWidgetSettingsActivity)
+                if(code==null){Toast.makeText(this@ConnectOneWidgetSettingsActivity,tr("A készülékprofil nincs beállítva","Device profile not configured"),Toast.LENGTH_LONG).show();return@setOnClickListener}
+                val clipboard=getSystemService(android.content.ClipboardManager::class.java)
+                clipboard?.setPrimaryClip(android.content.ClipData.newPlainText("Connect One pairing challenge",code))
+                Toast.makeText(this@ConnectOneWidgetSettingsActivity,tr("Illeszd be a Connect One Android widget menüjében","Paste in Connect One Android widget menu"),Toast.LENGTH_LONG).show()
+            }
+        })
+        panel.addView(Button(this).apply {
+            text=tr("Frissítés","Refresh")
+            setOnClickListener { ConnectOneNativeRefresh.schedule(this@ConnectOneWidgetSettingsActivity) }
+        })
+        panel.addView(Button(this).apply {
+            text=tr("Helyi párosítás törlése","Remove local pairing")
+            setOnClickListener { ConnectOneNativeRefresh.clear(this@ConnectOneWidgetSettingsActivity) }
+        })
         label(tr("Widget típus", "Widget type"))
         val type = Spinner(this).apply {
             adapter = ArrayAdapter(this@ConnectOneWidgetSettingsActivity, android.R.layout.simple_spinner_dropdown_item, modes)
@@ -215,34 +176,14 @@ class ConnectOneWidgetSettingsActivity : Activity() {
         val rows = slider(tr("Sorok", "Rows"),2,12,original.rows)
         val days = slider(tr("Agenda napjai", "Agenda days"),1,31,original.days)
         val frame = check(tr("Widget kerete", "Widget frame"), original.frame)
-        val titles = check(tr("Minta tárgyak és eseménynevek", "Sample subjects and event names"),original.titles)
+        val titles = check(tr("Tárgyak és eseménynevek (külön webes engedély)", "Subjects and event names (web consent required)"),original.titles)
         val monday = check(tr("Hétfői hétkezdet", "Monday week start"),original.monday)
-        val unread = check(tr("Csak olvasatlan mintalevelek", "Unread sample mail only"),original.unreadOnly)
-        label(tr("Mintafiókok", "Sample accounts"))
-        val selected = accounts.mapIndexed { i, account -> check(account,original.selected(i)) }
-        label(tr("Egyéni fiókszínek (#RRGGBB)", "Custom account colors (#RRGGBB)"))
-        val colorFields = accounts.mapIndexed { i, account ->
-            label(account)
-            EditText(this).apply {
-                setSingleLine(true); setText(original.accountColors[i])
-                inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
-                filters = arrayOf(android.text.InputFilter.LengthFilter(7))
-                panel.addView(this)
-            }
-        }
+        val unread = check(tr("Csak olvasatlan levelek", "Unread mail only"),original.unreadOnly)
+        label(tr("A készülék profiljához tartozó aktív fiókok és szerveroldali fiókszínek.", "Active accounts and server account colors for this device profile."))
         fun readForm(): ConnectOnePilotConfig? {
-            var mask = 0
-            selected.forEachIndexed { i, box -> if (box.isChecked) mask = mask or (1 shl i) }
-            val chosenColors = colorFields.map { it.text.toString().trim() }
-            val invalid = chosenColors.indexOfFirst { !validColor(it) }
-            if (invalid >= 0) {
-                colorFields[invalid].error = tr("Érvénytelen szín (#RRGGBB)", "Invalid color (#RRGGBB)")
-                colorFields[invalid].requestFocus()
-                return null
-            }
             return ConnectOnePilotConfig(type.selectedItemPosition,rose.isChecked,opacity.progress,
-                font.progress+85,rows.progress+2,days.progress+1,mask,titles.isChecked,monday.isChecked,
-                unread.isChecked,frame.isChecked,chosenColors).clean()
+                font.progress+85,rows.progress+2,days.progress+1,31,titles.isChecked,monday.isChecked,
+                unread.isChecked,frame.isChecked,defaultColors).clean()
         }
         label(tr("Webes beállításátvitel · csak mintabeállítások", "Web settings transfer · sample preferences only"))
         panel.addView(Button(this).apply {
@@ -276,8 +217,6 @@ class ConnectOneWidgetSettingsActivity : Activity() {
                         type.setSelection(cfg.type);rose.isChecked=cfg.rose;opacity.progress=cfg.opacity
                         font.progress=cfg.font-85;rows.progress=cfg.rows-2;days.progress=cfg.days-1
                         titles.isChecked=cfg.titles;monday.isChecked=cfg.monday;unread.isChecked=cfg.unreadOnly;frame.isChecked=cfg.frame
-                        selected.forEachIndexed { i, box -> box.isChecked=cfg.selected(i) }
-                        colorFields.forEachIndexed { i, box -> box.setText(cfg.accountColors[i]) }
                         dialog.dismiss()
                     }
                 }
@@ -290,6 +229,7 @@ class ConnectOneWidgetSettingsActivity : Activity() {
                 val cfg = readForm() ?: return@setOnClickListener
                 if (!prefs(this@ConnectOneWidgetSettingsActivity).edit().putString("widget:$id",cfg.encode()).commit()) return@setOnClickListener
                 ConnectOneWidgetProvider.render(this@ConnectOneWidgetSettingsActivity,manager,id)
+                ConnectOneNativeRefresh.schedule(this@ConnectOneWidgetSettingsActivity)
                 setResult(RESULT_OK,Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id));finish()
             }
         })
