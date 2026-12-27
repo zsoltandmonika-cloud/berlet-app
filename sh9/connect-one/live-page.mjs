@@ -15,6 +15,21 @@ import {consumeOAuthMessage} from './oauth-handoff.mjs';
 const main=document.getElementById('liveMain'), notice=document.getElementById('liveNotice');
 const profile=()=>{try{const p=localStorage.getItem('hh-profile');return ['z','m'].includes(p)?p:null}catch{return null}};
 const language=()=>{try{return localStorage.getItem('sh9-language-v1')==='en'?'en':'hu'}catch{return 'hu'}};
+// Native widget deep links arrive only in the URL fragment. Fragments are not sent
+// to GitHub Pages or API servers; consume and erase the identifier before boot.
+function consumeWidgetFragmentItem(){
+ const match=/^#sho-co-item-([A-Za-z0-9_-]{1,2048})$/.exec(location.hash);
+ if(!match)return null;
+ try{
+  const value=match[1].replace(/-/g,'+').replace(/_/g,'/');
+  const raw=atob(value+'='.repeat((4-value.length%4)%4));
+  const bytes=Uint8Array.from(raw,c=>c.charCodeAt(0));
+  return JSON.parse(new TextDecoder().decode(bytes));
+ }catch{return null}
+ finally{try{history.replaceState(history.state,'',location.pathname+location.search)}catch{}}
+}
+const initialWidgetItem=consumeWidgetFragmentItem();
+if(initialWidgetItem&&typeof initialWidgetItem==='object'&&!Array.isArray(initialWidgetItem))window.__shoNativeWidgetItem=initialWidgetItem;
 const en=language()==='en',tr=(hu,english)=>en?english:hu;
 const liveTabs=document.getElementById('liveTabs');
 function paintShell(p){
