@@ -1,3 +1,4 @@
+import {connectionKey,projectSmartFolders} from '../smart-folders.mjs';
 import {projectAccountPreferences} from '../account-preferences.mjs';
 import {validGmailLabel,readGmailLabels,readGmailLabelCount} from '../gmail-folders.mjs';
 import {readGmailSource} from './gmail-related.mjs';
@@ -32,6 +33,17 @@ export function createConnectOneService({pool,registrations,keys,activeKeyId,aut
  return Object.freeze({
   begin:oauth.begin,
   complete:oauth.complete,
+  async smartFolders({session,profile,rules,signal}){
+   if(!['z','m'].includes(profile))throw Error('unauthorized_profile');
+   const first=await authorizeProfile(session,profile);
+   if(!first?.id||!first.sessionId)throw Error('unauthorized_profile');
+   const ensure=async()=>{const a=await authorizeProfile(session,profile);if(a?.id!==first.id||a?.sessionId!==first.sessionId)throw Error('unauthorized_profile');if(signal?.aborted)throw Error('request_aborted')};
+   const filter={ownerId:first.id,profile};
+   const allowedKeys=(await stores.repository.listConnections(filter)).map(connectionKey);
+   await ensure();
+   const data=rules===undefined?projectSmartFolders(await stores.repository.listSmartFolders(filter),{allowedKeys,dropMissing:true}):await stores.repository.saveSmartFolders({...filter,rules:projectSmartFolders(rules,{allowedKeys})});
+   await ensure();return data;
+  },
   async connections({session,profile}){
    if(!['z','m'].includes(profile))throw Error('unauthorized_profile');
    const first=await authorizeProfile(session,profile);
