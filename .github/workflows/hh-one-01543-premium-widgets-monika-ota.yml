@@ -1,0 +1,130 @@
+name: HH One Build 70 – verified Premium Widgets pilot OTA
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/hh-one-01543-premium-widgets-monika-ota.yml'
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: hh-one-signed-ota-promotion
+  cancel-in-progress: false
+jobs:
+  publish-exact-tested-artifact:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SOURCE_RUN: "52185328133"
+      SOURCE_HEAD: "f80c080146b674c1980e00705d71daa89aa231db"
+      SOURCE_BRANCH: "feat/sho-premium-widgets-build70"
+      ARTIFACT_ID: "18005613583"
+      ARTIFACT_SHA: "ed68d4b192f9e1c14de25f5bb92ab98e4067dccfec27a09241f85b95e6863ab1"
+      BASE_BLOB: "739be5bbf59c847904334be6e5501aa0a0dbd07c"
+      BASE_SHA: "618a4724770b3dd0f6c3a5025d104aa8d7705aaf897342d7a8dbe9a7a7dbe343"
+      CERT_SHA: "1045e5cc520eded12ebdec76eaf946cda0888f8cbccc7a2cdfc62a6aec92eb1e"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Require exact successful Build 70 candidate and unchanged OTA baseline
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git hash-object healthhub/data/bridge-ota.json)" = "$BASE_BLOB"
+          gh run view "$SOURCE_RUN" --repo "$GITHUB_REPOSITORY" --json headSha,headBranch,status,conclusion | python3 -c 'import json,os,sys;x=json.load(sys.stdin);assert x["headSha"]==os.environ["SOURCE_HEAD"] and x["headBranch"]==os.environ["SOURCE_BRANCH"] and x["status"]=="completed" and x["conclusion"]=="success"'
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID" | python3 -c 'import json,os,sys;x=json.load(sys.stdin);assert not x["expired"] and x["name"]=="HH-One-Connect-One-Build70-SIGNED-NOT-LIVE" and x["digest"]=="sha256:"+os.environ["ARTIFACT_SHA"] and str(x["workflow_run"]["id"])==os.environ["SOURCE_RUN"] and x["workflow_run"]["head_sha"]==os.environ["SOURCE_HEAD"]'
+      - name: Download exact signed artifact and verify its archive digest
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/connect70-release"
+          cd "$RUNNER_TEMP/connect70-release"
+          curl --fail --silent --show-error --location --header "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID/zip" --output artifact.zip
+          test "$(sha256sum artifact.zip | cut -d' ' -f1)" = "$ARTIFACT_SHA"
+          python3 - <<'PY'
+          import zipfile,pathlib
+          names={'HealthHub-Connect-v0.15.43-ota.apk','SHA256SUMS'}
+          with zipfile.ZipFile('artifact.zip') as z:
+              assert set(z.namelist())==names and len(z.namelist())==2
+              for n in names:
+                  assert z.getinfo(n).file_size<100*1024*1024
+                  pathlib.Path(n).write_bytes(z.read(n))
+          PY
+          sha256sum --check SHA256SUMS
+      - name: Independently verify APK identity, signing certificate and unchanged permissions
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/connect70-release"
+          gh release download healthhub-connect-ota-v0.15.42 --repo "$GITHUB_REPOSITORY" --pattern HealthHub-Connect-v0.15.42-ota.apk
+          BASE=HealthHub-Connect-v0.15.42-ota.apk
+          APK=HealthHub-Connect-v0.15.43-ota.apk
+          test "$(sha256sum "$BASE" | cut -d' ' -f1)" = "$BASE_SHA"
+          SIGN="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
+          cert(){ "$SIGN" verify --print-certs "$1" | awk -F': ' '/Signer #1 certificate SHA-256 digest/{print $2;exit}' | tr 'A-F' 'a-f' | tr -d '\r\n'; }
+          "$SIGN" verify --verbose "$BASE"
+          "$SIGN" verify --verbose "$APK"
+          test "$(cert "$BASE")" = "$CERT_SHA"
+          test "$(cert "$APK")" = "$CERT_SHA"
+          BASE_BADGE="$("$AAPT" dump badging "$BASE" | head -1)"
+          BADGE="$("$AAPT" dump badging "$APK" | head -1)"
+          [[ "$BASE_BADGE" == *"name='hu.zsoltmonika.healthhubbridge'"* && "$BASE_BADGE" == *"versionCode='69'"* && "$BASE_BADGE" == *"versionName='0.15.42'"* ]]
+          [[ "$BADGE" == *"name='hu.zsoltmonika.healthhubbridge'"* && "$BADGE" == *"versionCode='70'"* && "$BADGE" == *"versionName='0.15.43'"* ]]
+          "$AAPT" dump permissions "$BASE" | grep '^uses-permission:' | sort > base-perms
+          "$AAPT" dump permissions "$APK" | grep '^uses-permission:' | sort > new-perms
+          cmp base-perms new-perms
+          python3 - "$APK" <<'PY'
+          import sys,zipfile
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              dex=b''.join(z.read(n) for n in z.namelist() if n.startswith('classes') and n.endswith('.dex'))
+              for marker in (b'ConnectOneWidgetProvider',b'ConnectOneLiveWidgetRenderer',b'PremiumWidgetOptions',b'scheduleAfterSettings',b'PremiumWidgetChrome',b'WidgetLocale',b'Sh9WebActivity',b'sho-co-item-'):
+                  assert marker in dex, marker
+          PY
+      - name: Publish immutable signed Build 70 release
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/connect70-release"
+          TAG=healthhub-connect-ota-v0.15.43
+          APK=HealthHub-Connect-v0.15.43-ota.apk
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            mkdir -p existing
+            gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "$APK" --dir existing
+            cmp "$APK" "existing/$APK"
+          else
+            gh release create "$TAG" "$APK" --repo "$GITHUB_REPOSITORY" --target main --prerelease --title "HH One 0.15.43 · Connect One authenticated widget handoff" --notes "Exact signed Samsung-integrated Build 70 candidate from successful run 52185328133, source commit f80c080146b674c1980e00705d71daa89aa231db. Verified against the exact Build 69 signed candidate and published Build 69 APK baseline. Same package, signing certificate and Android permission set. Mónika-only pilot rollout; Zsolt remains on Build 69 until Mónika's device acceptance. Android install confirmation remains required."
+          fi
+          echo "ASSET_SHA=$(sha256sum "$APK" | cut -d' ' -f1)" >> "$GITHUB_ENV"
+      - name: Offer verified Build 70 through the central SHO OTA manifest to Mónika only
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          git checkout --detach origin/main
+          test "$(git hash-object healthhub/data/bridge-ota.json)" = "$BASE_BLOB"
+          python3 - <<'PY'
+          import os,json,pathlib,re
+          p=pathlib.Path('healthhub/data/bridge-ota.json')
+          m=json.loads(p.read_text())
+          assert m['schema']=='healthhub.connect.ota/1'
+          assert m['channel']=='signed-release'
+          assert m['applicationId']=='hu.zsoltmonika.healthhubbridge'
+          assert m['version']=='0.15.42' and m['versionCode']==69
+          assert m['sha256']==os.environ['BASE_SHA']
+          assert m['rolloutProfiles']==['zsolt','monika']
+          sha=os.environ['ASSET_SHA']
+          assert re.fullmatch('[a-f0-9]{64}',sha)
+          m.update(version='0.15.43',versionCode=70,rolloutProfiles=['monika'],
+              downloadUrl='https://github.com/zsoltandmonika-cloud/berlet-app/releases/download/healthhub-connect-ota-v0.15.43/HealthHub-Connect-v0.15.43-ota.apk',
+              sha256=sha)
+          p.write_text(json.dumps(m,indent=2)+'\n')
+          PY
+          git config user.name healthhub-ota-bot
+          git config user.email healthhub-ota-bot@users.noreply.github.com
+          git add healthhub/data/bridge-ota.json
+          git commit -m "release: offer verified Build70 browser handoff to Monika pilot"
+          git push origin HEAD:main
+          echo "Verified Build 70 offered to Mónika via the central signed SHO OTA manifest. Zsolt remains on Build 69 pending device acceptance." >> "$GITHUB_STEP_SUMMARY"
