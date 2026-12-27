@@ -1172,7 +1172,8 @@ async function refreshBalanceGuide(force=false){
  const task=(async()=>{
   try{
    const d=await creditRequest({action:'ledger_status'},session);
-   if(epoch===creditEpoch&&!creditWritePending&&(await sessionClient.auth.getSession())?.data?.session?.user?.id===owner)renderCredit(d);
+   const currentOwner=(await sessionClient.auth.getSession())?.data?.session?.user?.id;
+   if(epoch===creditEpoch&&!creditWritePending&&currentOwner===owner)renderCredit(d);
   }catch{if(epoch===creditEpoch&&!creditWritePending)renderCredit(null);}
  })();
  creditInFlight=task;
@@ -1189,7 +1190,8 @@ async function saveBalanceAnchor(){
   const session=(await sessionClient?.auth.getSession())?.data?.session;
   if(!session?.access_token||!session?.user?.id)throw Error('Bejelentkezés szükséges.');
   const d=await creditRequest({action:'ledger_anchor',id:crypto.randomUUID(),balanceNano:Math.round(value*1e9)},session);
-  if(epoch!==creditEpoch||(await sessionClient.auth.getSession())?.data?.session?.user?.id!==session.user.id)throw Error('Megváltozott a munkamenet.');
+  const currentOwner=(await sessionClient.auth.getSession())?.data?.session?.user?.id;
+  if(epoch!==creditEpoch||currentOwner!==session.user.id)throw Error('Megváltozott a munkamenet.');
   if(!renderCredit(d))throw Error('A rögzítés nem igazolt. Ellenőrizd az állapotot. ('+(d?.reason||'unknown')+')');
   $('balanceAnchorInput').value='';$('balanceAdminResult').textContent='Közös egyenleg rögzítve.';
  }catch(e){if(epoch===creditEpoch)creditHide('Egyenleg ellenőrzése szükséges.');$('balanceAdminResult').textContent=e.message||'Sikertelen mentés.'}
