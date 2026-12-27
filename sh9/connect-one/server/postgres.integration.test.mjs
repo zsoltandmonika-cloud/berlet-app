@@ -108,6 +108,16 @@ test('real PostgreSQL transaction isolation and durable credential lifecycle',as
    await stores.vault.save({ownerId:ownerSession.owner,profile:'m',provider:'gmail',issuer:'fixture-issuer',subject:'composed-subject',...grant});
    assert.deepEqual((await service.connections({session:ownerSession,profile:'m'})).find(x=>x.connectionId===result.connectionId).preferences,settings);
    assert.equal(calls.length,3);
+   const smartRule={id:'11111111-1111-4111-8111-111111111111',name:'Munka',query:'',unreadOnly:true,accountKeys:[JSON.stringify(['m','gmail',result.connectionId])]};
+   assert.deepEqual(await service.smartFolders({session:ownerSession,profile:'m'}),[]);
+   assert.deepEqual(await service.smartFolders({session:ownerSession,profile:'m',rules:[smartRule]}),[smartRule]);
+   assert.deepEqual(await service.smartFolders({session:ownerSession,profile:'m'}),[smartRule]);
+   assert.deepEqual(await service.smartFolders({session:{...ownerSession,owner:'foreign-owner'},profile:'m'}),[]);
+   await assert.rejects(service.smartFolders({session:{...ownerSession,owner:'foreign-owner'},profile:'m',rules:[smartRule]}),/invalid_smart_folders/);
+   assert.deepEqual(await service.smartFolders({session:{...ownerSession,profile:'z'},profile:'z'}),[]);
+   await assert.rejects(service.smartFolders({session:{...ownerSession,profile:'z'},profile:'z',rules:[smartRule]}),/invalid_smart_folders/);
+   assert.deepEqual(await service.smartFolders({session:ownerSession,profile:'m',rules:[]}),[]);
+
   });
  }finally{await pool.end()}
 });
