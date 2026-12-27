@@ -73,7 +73,7 @@ try:
             elif url.endswith("/healthhub/central-vault/config.js"):
                 route.fulfill(content_type="text/javascript",body="window.HH_CENTRAL_VAULT={enabled:true,supabaseUrl:'https://fixture.invalid',publishableKey:'fixture'}")
             elif url.startswith("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@"):
-                route.fulfill(content_type="text/javascript",body="window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:{access_token:"+json.dumps(token)+"}}}),getUser:async()=>({data:{user:{id:"+json.dumps(owner_id)+"}}}),onAuthStateChange:()=>{}}})}")
+                route.fulfill(content_type="text/javascript",body="window.__calendarLabelRows=[];window.__calendarLabelWrites=[];window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:{access_token:"+json.dumps(token)+",user:{id:"+json.dumps(owner_id)+"}}}}),getUser:async()=>({data:{user:{id:"+json.dumps(owner_id)+"}}}),onAuthStateChange:()=>{}},from:(table)=>{if(table!=='sho_connect_one_calendar_event_labels')throw Error('unexpected_table');let filters={},mode='select';const q={select:()=>q,eq:(k,v)=>(filters[k]=v,q),limit:()=>q,upsert:async(row)=>{window.__calendarLabelWrites.push(row);const i=window.__calendarLabelRows.findIndex(x=>x.profile_key===row.profile_key&&x.provider===row.provider&&x.connection_id===row.connection_id&&x.event_id===row.event_id);if(i>=0)window.__calendarLabelRows[i]=row;else window.__calendarLabelRows.push(row);return {data:[row],error:null}},delete:()=>{mode='delete';return q},then:(resolve,reject)=>{if(mode==='delete'){window.__calendarLabelRows=window.__calendarLabelRows.filter(x=>!Object.entries(filters).every(([k,v])=>x[k]===v));return Promise.resolve({data:[],error:null}).then(resolve,reject)}return Promise.resolve({data:window.__calendarLabelRows.filter(x=>Object.entries(filters).every(([k,v])=>x[k]===v)),error:null}).then(resolve,reject)}};return q}}})}")
             elif url.startswith(fake_api+"/connect-one/v1/"):
                 headers={"access-control-allow-origin":"*","access-control-allow-methods":"POST, OPTIONS","access-control-allow-headers":"authorization,content-type,accept"}
                 if route.request.method=="OPTIONS":
@@ -120,7 +120,7 @@ try:
                     kind=b["kind"]
                     key=json.dumps(["m","gmail",cid],separators=(",",":"))
                     item={"id":"fixture","accountKey":key,"profile":"m","kind":kind,"title":"Fixture mail" if kind=="mail" else "Fixture calendar"}
-                    item.update({"at":"2026-12-27T09:00:00Z","unread":True} if kind=="mail" else {"start":"2026-12-27T10:00:00Z","end":"2026-12-27T11:00:00Z"})
+                    item.update({"at":"2026-12-27T09:00:00Z","unread":True} if kind=="mail" else {"start":"2026-12-27T10:00:00Z","end":"2026-12-27T11:00:00Z","location":"Bécsi út 123., Budapest"})
                     data={"accountKey":key,"kind":kind,"rows":[item],"warnings":[],"complete":True,"paginationComplete":True}
                     if kind=="mail":data["gmailLabel"]="INBOX"
                 else:
@@ -175,6 +175,20 @@ try:
         page.locator('[data-office-view="calendar"]').click()
         page.locator(".co-calendar-account").click()
         expect(page.get_by_text("Fixture calendar",exact=True)).to_be_visible()
+        page.locator(".co-calendar-event").click()
+        expect(page.locator(".co-calendar-detail")).to_be_visible()
+        expect(page.get_by_role("heading",name="Fixture calendar")).to_be_visible()
+        expect(page.get_by_text("Bécsi út 123., Budapest",exact=True)).to_be_visible()
+        page.get_by_role("button",name="Zsolt",exact=True).click()
+        page.locator(".co-calendar-label-input").fill("Munka")
+        page.locator(".co-calendar-color-input").fill("#8AAACC")
+        page.get_by_role("button",name="Mentés",exact=True).click()
+        expect(page.get_by_text("Címke mentve.",exact=True)).to_be_visible()
+        assert page.evaluate("window.__calendarLabelWrites.length")==1
+        assert page.evaluate("window.__calendarLabelWrites[0].assigned_to")=="zsolt"
+        assert page.evaluate("window.__calendarLabelWrites[0].label")=="Munka"
+        page.get_by_role("button",name="Naptár",exact=True).click()
+        expect(page.locator(".co-calendar-event")).to_contain_text("Munka")
         page.locator('[data-office-view="smart"]').click()
         expect(page.locator("button.co-smart-open").filter(has_text="Összes olvasatlan")).to_be_visible()
         page.locator("button.co-smart-open").filter(has_text="Összes beérkezett").click()

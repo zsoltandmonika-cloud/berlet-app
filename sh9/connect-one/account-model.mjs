@@ -17,7 +17,23 @@ function upsertAccount(accounts,profile,input){requireProfile(profile);if(input.
 
 function normalizeTime(value){if(typeof value!=="string"||!/^\d{4}-\d{2}-\d{2}T/.test(value))throw new Error("invalid_time");const n=Date.parse(value);if(!Number.isFinite(n)||!/(Z|[+-]\d{2}:\d{2})$/i.test(value))throw new Error("invalid_time");return new Date(n).toISOString()}
 
-function normalizeRecord(account,kind,input){const key=accountKey(account.profile,account.provider,account.id);if(account.key!==key)throw new Error("invalid_account");if(!["mail","calendar"].includes(kind))throw new Error("invalid_kind");const id=requireId(input.id);const base={key:JSON.stringify([key,kind,id]),accountKey:key,profile:account.profile,kind,id,title:cleanText(input.title??"",512)};if(kind==="mail"){if(typeof input.unread!=="boolean")throw new Error("invalid_unread");return Object.freeze({...base,at:normalizeTime(input.at),unread:input.unread})}const start=normalizeTime(input.start),end=normalizeTime(input.end);if(end<=start)throw new Error("invalid_interval");return Object.freeze({...base,start,end})}
+function normalizeRecord(account,kind,input){
+ const key=accountKey(account.profile,account.provider,account.id);
+ if(account.key!==key)throw new Error("invalid_account");
+ if(!["mail","calendar"].includes(kind))throw new Error("invalid_kind");
+ const id=requireId(input.id);
+ const base={key:JSON.stringify([key,kind,id]),accountKey:key,profile:account.profile,kind,id,title:cleanText(input.title??"",512)};
+ if(kind==="mail"){
+  if(typeof input.unread!=="boolean")throw new Error("invalid_unread");
+  return Object.freeze({...base,at:normalizeTime(input.at),unread:input.unread});
+ }
+ const start=normalizeTime(input.start),end=normalizeTime(input.end);
+ if(end<=start)throw new Error("invalid_interval");
+ const rawLocation=typeof input.location==="string"?input.location:
+  typeof input.location?.displayName==="string"?input.location.displayName:"";
+ const location=rawLocation.trim()?cleanText(rawLocation.trim(),500):"";
+ return Object.freeze({...base,start,end,...(location?{location}:{})});
+}
 
 function applyDelta(records,profile,account,kind,{upserts=[],removed=[]}){requireProfile(profile);if(account.profile!==profile||account.key!==accountKey(account.profile,account.provider,account.id))throw new Error("profile_mismatch");if(!["mail","calendar"].includes(kind))throw new Error("invalid_kind");const keys=new Set(removed.map(id=>JSON.stringify([account.key,kind,requireId(id)])));const incoming=upserts.map(r=>normalizeRecord(account,kind,r));if(incoming.some(r=>keys.has(r.key)))throw new Error("ambiguous_delta");const map=new Map(records.map(r=>[r.key,r]));for(const key of keys)map.delete(key);for(const row of incoming)map.set(row.key,row);return [...map.values()]}
 
