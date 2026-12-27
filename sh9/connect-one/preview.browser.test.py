@@ -189,6 +189,105 @@ try:
         assert page.evaluate("window.mailCalls.length") == 1
         context.close()
         print("PASS mail compose: explicit confirmation, edits invalidate confirmation, one synthetic acceptance")
+        # Canonical main panel tile: only the existing slot changes; no old sample sheet.
+        wiring = (ROOT / "sh9/sho-preview/sho-wiring-v2.js").read_text()
+        assert "goto(SH9+'connect-one/live.html')" in wiring
+        assert "else if(label==='Kapcsolatok')communication()" in wiring
+        assert "Smart Mail · sample preview" not in wiring
+        for shell in ["sh9/index.html","sh9/sho-preview/index.html"]:
+            html = (ROOT / shell).read_text()
+            assert html.count('data-module="Kapcsolatok" type="button"') == 1
+            assert "Connect One megnyitása" in html
+        # The candidate is disabled by default; route and theme work without credentials.
+        for owner, lang, name, tab in [("m","hu","Mónika","Naptár"),("z","en","Zsolt","Calendar")]:
+            context=browser.new_context(viewport={"width":400,"height":867},is_mobile=True,has_touch=True)
+            external=[]
+            def candidate_route(route):
+                if route.request.url.startswith(base+"/"):
+                    route.continue_()
+                else:
+                    external.append(route.request.url)
+                    route.abort()
+            context.route("**/*",candidate_route)
+            context.add_init_script("localStorage.setItem('hh-profile',"+repr(owner)+");localStorage.setItem('sh9-language-v1',"+repr(lang)+");")
+            page=context.new_page()
+            page.goto(base+"/sh9/connect-one/live.html?profile="+("z" if owner=="m" else "m"))
+            expect(page.locator("#liveOwner")).to_have_text(name)
+            expect(page.locator("html")).to_have_attribute("data-owner",owner)
+            expect(page.locator(".co-dock")).to_have_attribute("data-ql-dock-owner",owner)
+            expect(page.locator('[data-office-view="calendar"]')).to_have_text(tab)
+            expect(page.locator("#liveTabs")).to_be_hidden()
+            expect(page.locator("#liveNotice")).to_contain_text("NINCS AKTIVÁLVA" if lang=="hu" else "NOT ENABLED")
+            assert page.locator(".co-dock > a").count()==5
+            geometry()
+            assert not external, external
+            context.close()
+        print("PASS canonical Connect One route, disabled release, HU/EN navigation, active profile theme and dock geometry")
+        # Synthetic authenticated UI: intercept every non-local request; no actual accounts.
+        import json
+        owner_id="aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+        sid="bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+        cid="cccccccc-cccc-4ccc-8ccc-cccccccccccc"
+        token="x."+base64.urlsafe_b64encode(json.dumps({"sub":owner_id,"session_id":sid}).encode()).decode().rstrip("=")+".x"
+        fake_api="https://fixture.invalid"
+        calls=[]
+        context=browser.new_context(viewport={"width":400,"height":867},is_mobile=True,has_touch=True)
+        context.add_init_script("localStorage.setItem('hh-profile','m');localStorage.setItem('sh9-language-v1','hu');")
+        def authenticated_route(route):
+            url=route.request.url
+            if url.endswith("/connect-one/live-config.mjs"):
+                route.fulfill(content_type="text/javascript",body="export const LIVE_CONFIG={enabled:true,mailWriteEnabled:true,apiOrigin:'"+fake_api+"',callbackUrl:'"+fake_api+"/callback'}")
+            elif url.endswith("/healthhub/central-vault/config.js"):
+                route.fulfill(content_type="text/javascript",body="window.HH_CENTRAL_VAULT={enabled:true,supabaseUrl:'https://fixture.invalid',publishableKey:'fixture'}")
+            elif url.startswith("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@"):
+                route.fulfill(content_type="text/javascript",body="window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:{access_token:"+json.dumps(token)+"}}}),getUser:async()=>({data:{user:{id:"+json.dumps(owner_id)+"}}}),onAuthStateChange:()=>{}}})}")
+            elif url.startswith(fake_api+"/connect-one/v1/"):
+                headers={"access-control-allow-origin":"*","access-control-allow-methods":"POST, OPTIONS","access-control-allow-headers":"authorization,content-type,accept"}
+                if route.request.method=="OPTIONS":
+                    route.fulfill(status=204,headers=headers)
+                    return
+                b=route.request.post_data_json
+                calls.append(b)
+                assert b["profile"]=="m"
+                if url.endswith("/connections"):
+                    if b.get("smartFolderAction")=="list":
+                        data={"profile":"m","smartFolders":[]}
+                    else:
+                        data={"connections":[{"connectionId":cid,"profile":"m","provider":"gmail","status":"active","preferences":{"name":"Fixture account","color":"#aabbcc","signature":""}}]}
+                elif b["kind"] in ("mail","calendar"):
+                    kind=b["kind"]
+                    key=json.dumps(["m","gmail",cid],separators=(",",":"))
+                    item={"id":"fixture","accountKey":key,"profile":"m","kind":kind,"title":"Fixture mail" if kind=="mail" else "Fixture calendar"}
+                    item.update({"at":"2026-12-27T09:00:00Z","unread":True} if kind=="mail" else {"start":"2026-12-27T10:00:00Z","end":"2026-12-27T11:00:00Z"})
+                    data={"accountKey":key,"kind":kind,"rows":[item],"warnings":[],"complete":True,"paginationComplete":True}
+                    if kind=="mail":data["gmailLabel"]="INBOX"
+                else:
+                    raise AssertionError(b)
+                route.fulfill(status=200,headers=headers,content_type="application/json",body=json.dumps(data))
+            elif url.startswith(base+"/"):
+                route.continue_()
+            else:
+                route.abort()
+        context.route("**/*",authenticated_route)
+        page=context.new_page()
+        page.goto(base+"/sh9/connect-one/live.html")
+        expect(page.get_by_text("Fixture account",exact=False)).to_be_visible()
+        expect(page.locator("#liveTabs")).to_be_visible()
+        page.locator('[data-office-view="mail"]').click()
+        expect(page.get_by_text("Fixture mail",exact=True)).to_be_visible()
+        page.locator('[data-office-view="calendar"]').click()
+        page.get_by_role("button",name="Naptár megnyitása").click()
+        expect(page.get_by_text("Fixture calendar",exact=True)).to_be_visible()
+        page.locator('[data-office-view="smart"]').click()
+        expect(page.get_by_text("Összes olvasatlan",exact=True)).to_be_visible()
+        page.evaluate("window.dispatchEvent(new StorageEvent('storage',{key:'hh-profile'}))")
+        expect(page.locator("#liveTabs")).to_be_hidden()
+        expect(page.locator("#liveNotice")).to_contain_text("MUNKAMENET MEGVÁLTOZOTT")
+        expect(page.get_by_text("Fixture calendar",exact=True)).to_have_count(0)
+        assert any(c.get("kind")=="mail" for c in calls)
+        assert any(c.get("kind")=="calendar" for c in calls)
+        context.close()
+        print("PASS synthetic authenticated office navigation and profile change lock")
         browser.close()
 finally:
     server.shutdown()
