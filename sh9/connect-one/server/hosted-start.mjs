@@ -1,3 +1,4 @@
+import {createMailPushDelivery} from './mail-notification-delivery.mjs';
 // Production candidate runtime. No schema writes or provider calls at startup.
 // The host supplies a private environment file and a dedicated pg connection.
 import {createHash} from 'node:crypto';
@@ -11,7 +12,7 @@ import {createLocalRuntime,listenLocal} from './local-runtime.mjs';
 const requireEnv=name=>{const value=process.env[name];if(!value)throw Error('missing_'+name);return value};
 const providers=['gmail','outlook','m365'];
 const role='sho_connect_one_runtime';
-let pool,server,timer;
+let pool,server,timer,notifications;
 function fixedLimiter(){
  let start=0,total=0;const clients=new Map();
  return async ({session})=>{
@@ -48,12 +49,21 @@ async function main(){
  pool.on('error',()=>console.error('CONNECT_ONE_POOL_ERROR'));
  const {rows:[db]}=await pool.query("SELECT current_user AS role, (SELECT rolsuper OR rolbypassrls OR rolcreaterole OR rolcreatedb FROM pg_roles WHERE rolname=current_user) AS privileged, COALESCE((SELECT has_table_privilege(current_user,c.oid,'SELECT') FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='auth' AND c.relname='sessions'),true) AS raw_session_read, has_schema_privilege(current_user,'sho_connect_one_private','USAGE') AS private_schema, has_function_privilege(current_user,'sho_connect_one_private.session_is_present(uuid,uuid)','EXECUTE') AS session_check");
  if(db?.role!==role||db.privileged!==false||db.raw_session_read!==false||db.private_schema!==true||db.session_check!==true)throw Error('unsafe_database_role');
+ // Verify new schema and runtime permissions before the health endpoint can report ready.
+ await pool.query('SELECT display_name,display_color,mail_signature,mail_notification FROM sho_connect_one_private.connections LIMIT 0');
+ await pool.query('SELECT rules FROM sho_connect_one_private.smart_folders LIMIT 0');
+ await pool.query('SELECT cursor FROM sho_connect_one_private.mail_notification_state LIMIT 0');
+ await pool.query('SELECT event_key FROM sho_connect_one_private.mail_notification_receipts LIMIT 0');
  const authorizeProfile=createShoAuthorizer({supabaseUrl,publishableKey:requireEnv('CO_SUPABASE_PUBLISHABLE_KEY'),
   checkLiveSession:async({ownerId,sessionId})=>{
    const {rows}=await pool.query('SELECT sho_connect_one_private.session_is_present($1::uuid,$2::uuid) AS present',[ownerId,sessionId]);
    return rows[0]?.present===true;
   }});
- const service=createConnectOneService({pool,registrations,keys:{v1:Buffer.from(key,'base64url')},activeKeyId:'v1',authorizeProfile,allowedM365Tenants:tenants});
+ const mailPushSend=process.env.CO_MAIL_NOTIFICATIONS==='true'?createMailPushDelivery({supabaseUrl,secret:requireEnv('CO_MAIL_PUSH_SECRET_HEX')}):null;
+ if(mailPushSend){const {rows:[r]}=await pool.query("SELECT has_function_privilege(current_user,'sho_connect_one_private.resolve_mail_push_device(uuid,uuid,text,text,uuid)','EXECUTE') AS ready");if(r?.ready!==true)throw Error('notification_db_unavailable')}
+ const nativeWidgets=process.env.CO_NATIVE_WIDGETS==='true';
+ if(nativeWidgets){const {rows:[r]}=await pool.query("SELECT has_function_privilege(current_user,'sho_connect_one_private.widget_session_allowed(uuid,uuid,text)','EXECUTE') AS ready");if(r?.ready!==true)throw Error('widget_db_unavailable')}
+ const service=createConnectOneService({nativeWidgets,mailPushSend,pool,registrations,keys:{v1:Buffer.from(key,'base64url')},activeKeyId:'v1',authorizeProfile,allowedM365Tenants:tenants});
  const handler=createConnectOneHttp({service,allowedOrigin:shoOrigin,rateLimit:fixedLimiter()});
  const callback=createOAuthCallbackPage({shoOrigin});
  const mailWriteEnabled=Object.values(registrations).some(r=>r.mailWrite===true);
@@ -61,10 +71,11 @@ async function main(){
  const port=Number(process.env.CO_RUNTIME_PORT??8891);
  if(![8891,8892].includes(port))throw Error('invalid_runtime_port');
  await listenLocal(server,port);
+ notifications=service.notifications;notifications?.start();
  timer=setInterval(()=>{service.purgeExpiredTransactions(Date.now()).catch(()=>console.error('CONNECT_ONE_PURGE_FAILED'))},300000);timer.unref();
  console.log('CONNECT_ONE_RUNTIME_READY='+(mailWriteEnabled?'MAIL_WRITE_PILOT':'READ_ONLY'));
 }
-async function stop(){clearInterval(timer);if(server?.listening)await new Promise(resolve=>server.close(resolve));if(pool)await pool.end()}
+async function stop(){clearInterval(timer);await notifications?.stop();if(server?.listening)await new Promise(resolve=>server.close(resolve));if(pool)await pool.end()}
 process.once('SIGTERM',()=>{stop().catch(()=>process.exitCode=1)});
 process.once('SIGINT',()=>{stop().catch(()=>process.exitCode=1)});
 main().catch(async()=>{console.error('CONNECT_ONE_STARTUP_FAILED');process.exitCode=1;await stop().catch(()=>{})});

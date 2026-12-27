@@ -25,7 +25,7 @@ function worker(){
  return {events,calls,opened};
 }
 test('SW keeps narrow previous shell cache and supports push in scope',()=>{
- assert.match(sw,/const CACHE='sh9-install-shell-v2-sho-fancy'/);
+ assert.match(sw,/const CACHE='sh9-install-shell-v4-rose-gold-splash'/);
  assert.match(sw,/!ALLOWED\.has/);
  assert.match(sw,/addEventListener\('push'/);
  assert.match(sw,/addEventListener\('notificationclick'/);

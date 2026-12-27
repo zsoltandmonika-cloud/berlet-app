@@ -94,3 +94,81 @@ test('compose payload and write client require explicit confirmation and deploym
  await assert.rejects(api.mailAction(profile,conn,{mailAction:{...payload,confirmed:false}}),/invalid_mail_action/);
  assert.equal((await api.mailAction(profile,conn,{mailAction:payload})).accepted,true);assert.equal(calls,1);
 });
+
+test('Gmail folder client binds list/count and selected folder to active connection',async()=>{
+ const key=accountKey(profile,provider,connectionId);
+ const api=make(async(u,o)=>{const b=JSON.parse(o.body);return response({accountKey:key,profile,kind:b.kind,gmailLabel:b.gmailLabel,...(b.kind==='mail'?{rows:[],warnings:[],complete:true,paginationComplete:true}:{data:b.kind==='gmail-labels'?[{id:'Label_1',name:'Munka',unread:null}]:12})})});
+ assert.equal((await api.gmailLabels(profile,connection))[0].id,'Label_1');
+ assert.equal(await api.gmailLabelCount(profile,connection,{gmailLabel:'INBOX'}),12);
+ assert.equal((await api.snapshot(profile,connection,{kind:'mail',gmailLabel:'SENT'})).complete,true);
+ await assert.rejects(api.snapshot(profile,connection,{kind:'mail',gmailLabel:'../x'}),/invalid_mail_folder/);
+ const foreign=make(async()=>response({accountKey:'foreign',profile,kind:'gmail-labels',data:[]}));
+ await assert.rejects(foreign.gmailLabels(profile,connection),/invalid_live_response/);
+});
+
+
+import {projectAccountPreferences,initialComposeBody} from './account-preferences.mjs';
+test('Account preferences validate strict names and colors, normalize signature and prefill only once',()=>{
+ const preferences={name:'  Munka  ',color:'#AABBCC',signature:'Üdv\r\nTeszt'};
+ assert.deepEqual(projectAccountPreferences(preferences),{name:'Munka',color:'#aabbcc',signature:'Üdv\nTeszt'});
+ assert.equal(initialComposeBody(preferences.signature),' \n\n-- \nÜdv\nTeszt');
+ assert.equal(initialComposeBody(''),'');
+ for(const patch of [{name:'x\nx'},{color:'url(https://evil.invalid)'},{signature:'x\0x'},{signature:'x'.repeat(2001)},{ownerId:'foreign'}])assert.throws(()=>projectAccountPreferences({...preferences,...patch}),/invalid_account_preferences/);
+});
+test('Account preference client projects connection list and validates scoped write response',async()=>{
+ const key=accountKey(profile,provider,connectionId),preferences={name:'Munka',color:'#aabbcc',signature:'Teszt'};
+ const api=make(async(u,o)=>{const b=JSON.parse(o.body);if(u.endsWith('/connections'))return response({connections:[{...connection,preferences}]});assert.equal(b.connectionId,connectionId);assert.deepEqual(b.preferences,preferences);return response({accountKey:key,profile,kind:b.kind,data:preferences})});
+ assert.deepEqual((await api.connections(profile))[0].preferences,preferences);
+ assert.deepEqual(await api.saveAccountPreferences(profile,connection,{preferences}),preferences);
+ await assert.rejects(make(async()=>response({accountKey:'foreign',profile,kind:'account-preferences',data:preferences})).saveAccountPreferences(profile,connection,{preferences}),/invalid_live_response/);
+});
+
+test('Outlook selected-folder unread count binds connection and exact folder',async()=>{
+ const conn={...connection,provider:'outlook'},key=accountKey(profile,'outlook',connectionId);
+ const api=make(async(u,o)=>{const b=JSON.parse(o.body);assert.deepEqual(b,{profile,provider:'outlook',connectionId,kind:'folder-count',folder:'sentitems'});return response({accountKey:key,profile,kind:b.kind,folder:b.folder,data:4})});
+ assert.equal(await api.folderCount(profile,conn,{folder:'sentitems'}),4);
+ await assert.rejects(api.folderCount(profile,conn,{folder:'../x'}),/invalid_mail_folder/);
+ await assert.rejects(api.folderCount(profile,connection,{folder:'sentitems'}),/invalid_mail_folder/);
+ const foreign=make(async()=>response({accountKey:key,profile,kind:'folder-count',folder:'inbox',data:4}));
+ await assert.rejects(foreign.folderCount(profile,conn,{folder:'sentitems'}),/invalid_live_response/);
+});
+
+
+import {SMART_BUILTINS,connectionKey,projectSmartFolders,smartSources,mergeSmartSnapshots} from './smart-folders.mjs';
+test('Smart folders persist strict rules and reject foreign account selections',()=>{
+ const key=connectionKey(connection),rule={id:'11111111-1111-4111-8111-111111111111',name:' Munka ',query:' Teszt ',unreadOnly:true,accountKeys:[key]};
+ assert.deepEqual(projectSmartFolders([rule],{allowedKeys:[key]}),[{...rule,name:'Munka',query:'Teszt'}]);
+ assert.throws(()=>projectSmartFolders([rule],{allowedKeys:[]}),/invalid_smart_folders/);
+ assert.deepEqual(projectSmartFolders([rule],{allowedKeys:[],dropMissing:true})[0].accountKeys,[]);
+ for(const patch of [{id:'all-inbox'},{query:'a\nb'},{accountKeys:['foreign']},{accountKeys:[key,key]},{providerQuery:'from:test'}])assert.throws(()=>projectSmartFolders([{...rule,...patch}]),/invalid_smart_folders/);
+ assert.throws(()=>projectSmartFolders([rule,rule]),/invalid_smart_folders/);
+});
+test('Smart snapshots preserve source identities, deduplicate within accounts and mark partial data',()=>{
+ const c2={...connection,provider:'outlook',connectionId:'22222222-2222-4222-8222-222222222222'};
+ const foreign={...connection,profile:profile==='m'?'z':'m'},offline={...c2,status:'reauthentication_required',connectionId:'33333333-3333-4333-8333-333333333333'};
+ const sources=smartSources(profile,[connection,c2,foreign,offline],SMART_BUILTINS[1]);
+ assert.equal(sources.sources.length,2);assert.equal(sources.unavailable,1);
+ const result=(c,at)=>{const key=connectionKey(c),r={id:'same',accountKey:key,profile,kind:'mail',title:'Teszt',at,unread:true};return {accountKey:key,result:{accountKey:key,kind:'mail',rows:[r,r,{...r,id:'read',unread:false}],complete:true}}};
+ const a=result(connection,'2026-12-26T09:00:00Z'),b=result(c2,'2026-12-26T10:00:00Z');
+ const merged=mergeSmartSnapshots(profile,SMART_BUILTINS[1],sources.sources,[a,b]);
+ assert.equal(merged.rows.length,2);assert.equal(merged.rows[0].accountKey,connectionKey(c2));assert.equal(merged.complete,true);
+ assert.equal(mergeSmartSnapshots(profile,SMART_BUILTINS[1],sources.sources,[a]).complete,false);
+ assert.equal(mergeSmartSnapshots(profile,SMART_BUILTINS[1],sources.sources,[a,{accountKey:b.accountKey,result:null}]).failed,1);
+ assert.throws(()=>mergeSmartSnapshots(profile,SMART_BUILTINS[1],sources.sources,[{...a,result:{...a.result,rows:[{...a.result.rows[0],profile:foreign.profile}]}}]),/invalid_smart_snapshot/);
+});
+test('Smart folder client validates echoed profile and sends only projected rules',async()=>{
+ const rule={id:'11111111-1111-4111-8111-111111111111',name:'Munka',query:'',unreadOnly:false,accountKeys:null};
+ const api=make(async(u,o)=>{const b=JSON.parse(o.body);assert.ok(u.endsWith('/connections'));assert.equal(b.profile,profile);if(b.smartFolderAction==='save')assert.deepEqual(b.rules,[rule]);return response({profile,smartFolders:[rule]})});
+ assert.deepEqual(await api.smartFolders(profile),[rule]);assert.deepEqual(await api.smartFolders(profile,{rules:[rule]}),[rule]);
+ await assert.rejects(make(async()=>response({profile:'z',smartFolders:[]})).smartFolders(profile==='z'?'m':profile),/invalid_live_response/);
+});
+
+
+import {projectMailNotifications,DEFAULT_MAIL_NOTIFICATIONS} from './mail-notification-preferences.mjs';
+test('Mail notification preferences are explicit, generic, strict and disabled by default',()=>{
+ assert.equal(DEFAULT_MAIL_NOTIFICATIONS.enabled,false);
+ const notifications={...DEFAULT_MAIL_NOTIFICATIONS,enabled:true,sound:'silent',quiet:true,start:'21:30',end:'07:15'};
+ const prefs={name:'Munka',color:'#aabbcc',signature:'Teszt',notifications};
+ assert.deepEqual(projectAccountPreferences(prefs),prefs);
+ for(const patch of [{enabled:'true'},{showContent:true},{sound:'custom'},{start:'25:00'},{endpoint:'https://example.invalid'}])assert.throws(()=>projectMailNotifications({...notifications,...patch}),/invalid_mail_notifications/);
+});

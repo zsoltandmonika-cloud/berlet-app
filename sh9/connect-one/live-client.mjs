@@ -1,5 +1,9 @@
+import {projectWidgetRequest} from './widget-live.mjs';
+import {projectSmartFolders} from './smart-folders.mjs';
+import {projectAccountPreferences} from './account-preferences.mjs';
+import {validGmailLabel,projectGmailLabels} from './gmail-folders.mjs';
 import {validGmailMessageId,validGmailPartId} from './gmail-detail.mjs';
-import {validMailFolder} from './mail-folders.mjs';
+import {validMailFolder,projectFolderUnread} from './mail-folders.mjs';
 import {validAttachmentId,projectAttachmentList,projectAttachmentFile} from './mail-attachments.mjs';
 // Read-only live Connect One client. Instantiate only with trusted deployment configuration.
 // Never persist provider tokens, SHO session tokens, or mailbox/calendar data here.
@@ -8,12 +12,12 @@ import {validGraphMessageId,projectMessageDetail} from './mail-detail.mjs';
 const providers=new Set(['gmail','outlook','m365']), profiles=new Set(['z','m']);
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const statePattern=/^[A-Za-z0-9_-]{43}$/;
-const knownErrors=new Set(['authentication_required','unauthorized_profile','connection_not_found','reauthentication_required','oauth_not_configured','invalid_or_expired_state','insufficient_granted_scopes','provider_permission_denied','provider_rate_limited','rate_limited','token_endpoint_unavailable','unverified_provider_identity','message_too_large','message_text_unavailable','unsupported_message_provider','attachment_too_large','unsupported_attachment','mail_write_disabled','mail_write_consent_required','mail_action_rejected','mail_action_outcome_unknown','invalid_mail_action','invalid_mail_recipient','mail_identity_unavailable','mail_sender_changed','mail_reply_target_unavailable','mail_reply_target_changed']);
+const knownErrors=new Set(['authentication_required','unauthorized_profile','connection_not_found','reauthentication_required','oauth_not_configured','invalid_or_expired_state','insufficient_granted_scopes','provider_permission_denied','provider_rate_limited','rate_limited','token_endpoint_unavailable','unverified_provider_identity','message_too_large','message_text_unavailable','unsupported_message_provider','attachment_too_large','unsupported_attachment','mail_write_disabled','mail_write_consent_required','mail_action_rejected','mail_action_outcome_unknown','invalid_mail_action','invalid_mail_recipient','invalid_account_preferences','invalid_mail_notifications','notification_unavailable','notification_device_unavailable','notification_preferences_disabled','invalid_notification_binding','invalid_smart_folders','mail_identity_unavailable','mail_sender_changed','mail_reply_target_unavailable','mail_reply_target_changed']);
 const authority={gmail:['https://accounts.google.com','/o/oauth2/v2/auth'],outlook:['https://login.microsoftonline.com','/consumers/oauth2/v2.0/authorize'],m365:['https://login.microsoftonline.com','/organizations/oauth2/v2.0/authorize']};
 function checkedHttps(value){const u=new URL(value);if(u.protocol!=='https:'||u.username||u.password||u.search||u.hash)throw Error('invalid_live_configuration');return u}
 function validateConnection(r,profile){
  if(!r||r.profile!==profile||!providers.has(r.provider)||!uuid.test(r.connectionId??'')||!['active','reauthentication_required'].includes(r.status))throw Error('invalid_live_response');
- return Object.freeze({connectionId:r.connectionId,provider:r.provider,profile,status:r.status});
+ return Object.freeze({connectionId:r.connectionId,provider:r.provider,profile,status:r.status,...(r.preferences===undefined?{}:{preferences:projectAccountPreferences(r.preferences)})});
 }
 export function createConnectOneClient({apiOrigin,callbackUrl,getSession,fetcher=globalThis.fetch,mailWriteEnabled=false}){
  const endpoint=checkedHttps(apiOrigin), callback=checkedHttps(callbackUrl);
@@ -31,6 +35,47 @@ export function createConnectOneClient({apiOrigin,callbackUrl,getSession,fetcher
   return data;
  }
  return Object.freeze({
+  async notificationDevice(profile,connection,{action,endpoint,signal}={}){
+   const c=validateConnection(connection,profile);if(!['status','enable','disable'].includes(action)||typeof endpoint!=='string'||endpoint.length<60||endpoint.length>1800)throw Error('invalid_notification_binding');
+   const d=await request(profile,'snapshot',{provider:c.provider,connectionId:c.connectionId,kind:'notification-device',action,endpoint},signal);
+   if(d?.accountKey!==accountKey(profile,c.provider,c.connectionId)||d.profile!==profile||d.kind!=='notification-device'||typeof d.data?.registered!=='boolean'||typeof d.data.active!=='boolean'||d.data.active&&!d.data.registered)throw Error('invalid_live_response');
+   return {registered:d.data.registered,active:d.data.active};
+  },
+  async widgetPair(profile,{action,keyHash,showTitles=false,signal}={}){
+   if(!['pair','revoke'].includes(action)||action==='pair'&&(!/^[a-f0-9]{64}$/.test(keyHash??'')||typeof showTitles!=='boolean'))throw Error('invalid_widget_request');
+   const d=await request(profile,'connections',{widgetPairAction:action,...(action==='pair'?{keyHash,showTitles}:{})},signal);
+   if(d?.profile!==profile||typeof d.paired!=='boolean')throw Error('invalid_live_response');return d.paired;
+  },
+  async widgetSnapshot(profile,{widgetRequest,signal}={}){
+   const requestValue=projectWidgetRequest(widgetRequest);const result=await request(profile,'connections',{widgetRequest:requestValue},signal);
+   if(result?.widget?.profile!==profile||result.widget.version!==1||result.widget.type!==requestValue.type)throw Error('invalid_live_response');
+   return result.widget;
+  },
+  async folderCount(profile,connection,{folder,signal}={}){
+   const c=validateConnection(connection,profile);if(c.status!=='active'||!['outlook','m365'].includes(c.provider)||!validMailFolder(folder))throw Error('invalid_mail_folder');
+   const data=await request(profile,'snapshot',{provider:c.provider,connectionId:c.connectionId,kind:'folder-count',folder},signal);
+   if(data?.accountKey!==accountKey(profile,c.provider,c.connectionId)||data.profile!==profile||data.kind!=='folder-count'||data.folder!==folder)throw Error('invalid_live_response');
+   return projectFolderUnread(data.data);
+  },
+  async saveAccountPreferences(profile,connection,{preferences,signal}={}){
+   const c=validateConnection(connection,profile);
+   if(preferences===undefined)throw Error('invalid_account_preferences');
+   const data=await request(profile,'snapshot',{provider:c.provider,connectionId:c.connectionId,kind:'account-preferences',preferences:projectAccountPreferences(preferences)},signal);
+   if(data?.accountKey!==accountKey(profile,c.provider,c.connectionId)||data.profile!==profile||data.kind!=='account-preferences'||data.data===undefined)throw Error('invalid_live_response');
+   return projectAccountPreferences(data.data);
+  },
+  async gmailLabels(profile,connection,{signal}={}){
+   const c=validateConnection(connection,profile);if(c.provider!=='gmail'||c.status!=='active')throw Error('invalid_mail_folder');
+   const data=await request(profile,'snapshot',{provider:c.provider,connectionId:c.connectionId,kind:'gmail-labels'},signal);
+   if(data?.accountKey!==accountKey(profile,c.provider,c.connectionId)||data.profile!==profile||data.kind!=='gmail-labels')throw Error('invalid_live_response');
+   return projectGmailLabels(data.data);
+  },
+  async gmailLabelCount(profile,connection,{gmailLabel,signal}={}){
+   const c=validateConnection(connection,profile);if(c.provider!=='gmail'||c.status!=='active'||!validGmailLabel(gmailLabel))throw Error('invalid_mail_folder');
+   const data=await request(profile,'snapshot',{provider:c.provider,connectionId:c.connectionId,kind:'gmail-label-count',gmailLabel},signal);
+   if(data?.accountKey!==accountKey(profile,c.provider,c.connectionId)||data.profile!==profile||data.kind!=='gmail-label-count'||data.gmailLabel!==gmailLabel||data.data!==null&&(!Number.isSafeInteger(data.data)||data.data<0))throw Error('invalid_live_response');
+   return data.data;
+  },
   async mailIdentity(profile,connection,{signal}={}){
    if(mailWriteEnabled!==true)throw Error('mail_write_disabled');
    const c=validateConnection(connection,profile);if(c.status!=='active')throw Error('reauthentication_required');
@@ -57,6 +102,11 @@ export function createConnectOneClient({apiOrigin,callbackUrl,getSession,fetcher
    const data=await request(profile,'snapshot',payload,signal);
    if(data?.accountKey!==key||data.profile!==profile||data.kind!=='mail-action'||data.result?.action!==mailAction.action||data.result.accepted!==true)throw Error('mail_action_outcome_unknown');
    return {action:mailAction.action,accepted:true};
+  },
+  async smartFolders(profile,{rules,signal}={}){
+   const data=await request(profile,'connections',rules===undefined?{smartFolderAction:'list'}:{smartFolderAction:'save',rules:projectSmartFolders(rules)},signal);
+   if(data?.profile!==profile)throw Error('invalid_live_response');
+   return projectSmartFolders(data.smartFolders);
   },
   async connections(profile,{signal}={}){
    const data=await request(profile,'connections',{},signal);
@@ -94,15 +144,16 @@ export function createConnectOneClient({apiOrigin,callbackUrl,getSession,fetcher
    if(data?.accountKey!==key||data.profile!==profile||data.kind!=='mail-detail'||data.detail?.id!==messageId||folder!==undefined&&data.folder!==folder)throw Error('invalid_live_response');
    try{return projectMessageDetail(data.detail)}catch{throw Error('invalid_live_response')}
   },
-  async snapshot(profile,connection,{kind,window,maxPages=5,signal,folder}){
+  async snapshot(profile,connection,{kind,window,maxPages=5,signal,folder,gmailLabel}){
    const c=validateConnection(connection,profile);
    if(c.status!=='active')throw Error('reauthentication_required');
    if(!['mail','calendar'].includes(kind)||!Number.isInteger(maxPages)||maxPages<1||maxPages>10)throw Error('invalid_snapshot');
    if(kind==='calendar'&&(!window||typeof window.start!=='string'||typeof window.end!=='string'))throw Error('invalid_snapshot');
    if(folder!==undefined&&(!validMailFolder(folder)||kind!=='mail'||c.provider==='gmail'))throw Error('invalid_mail_folder');
+   if(gmailLabel!==undefined&&(c.provider!=='gmail'||kind!=='mail'||!validGmailLabel(gmailLabel)))throw Error('invalid_mail_folder');
    const key=accountKey(profile,c.provider,c.connectionId);
-   const data=await request(profile,'snapshot',{provider:c.provider,connectionId:c.connectionId,kind,maxPages,...(folder===undefined?{}:{folder}),...(kind==='calendar'?{window:{start:window.start,end:window.end}}:{})},signal);
-   if(data?.accountKey!==key||data.kind!==kind||folder!==undefined&&data.folder!==folder||!Array.isArray(data.rows)||data.rows.length>1000||!Array.isArray(data.warnings)||typeof data.complete!=='boolean'||typeof data.paginationComplete!=='boolean')throw Error('invalid_live_response');
+   const data=await request(profile,'snapshot',{provider:c.provider,connectionId:c.connectionId,kind,maxPages,...(gmailLabel===undefined?{}:{gmailLabel}),...(folder===undefined?{}:{folder}),...(kind==='calendar'?{window:{start:window.start,end:window.end}}:{})},signal);
+   if(data?.accountKey!==key||data.kind!==kind||folder!==undefined&&data.folder!==folder||gmailLabel!==undefined&&data.gmailLabel!==gmailLabel||!Array.isArray(data.rows)||data.rows.length>1000||!Array.isArray(data.warnings)||typeof data.complete!=='boolean'||typeof data.paginationComplete!=='boolean')throw Error('invalid_live_response');
    const account={profile,provider:c.provider,id:c.connectionId,key};
    const rows=data.rows.map(r=>{if(r.profile!==profile||r.accountKey!==key||r.kind!==kind)throw Error('invalid_live_response');return normalizeRecord(account,kind,r)});
    return {accountKey:key,kind,rows,complete:data.complete&&data.paginationComplete&&data.warnings.length===0,warnings:data.warnings.map(x=>({code:typeof x?.code==='string'?x.code.slice(0,100):'provider_warning'}))};

@@ -35,3 +35,21 @@ test('Reject invalid window and unknown providers',async()=>{
  const a=createReadAdapter({provider:'gmail',getJson:async()=>{throw Error('must_not_call')}});
  await assert.rejects(a.calendar({start:window.end,end:window.start}),/invalid_calendar_window/);
 });
+
+import {gmailListFilter,readGmailLabels,readGmailLabelCount} from './gmail-folders.mjs';
+test('Gmail folder list uses exact label, permits spam/trash and fixed archive search only',async()=>{
+ for(const label of ['SENT','DRAFT','STARRED','SPAM','TRASH','Label_42','ARCHIVE']){
+  let url;const a=createReadAdapter({provider:'gmail',gmailLabel:label,getJson:async(u)=>{url=new URL(u);return {messages:[]}}});
+  await a.inbox();if(label==='ARCHIVE'){assert.equal(url.searchParams.get('q'),'-in:inbox -in:drafts -in:spam -in:trash');assert.equal(url.searchParams.has('labelIds'),false)}
+  else assert.equal(url.searchParams.get('labelIds'),label);
+  assert.equal(url.searchParams.get('includeSpamTrash'),['SPAM','TRASH'].includes(label)?'true':null);
+ }
+ for(const v of ['../x','https://evil.invalid','Label_1&q=from:x','CUSTOM'])assert.throws(()=>gmailListFilter(v),/invalid_mail_folder/);
+});
+test('Gmail labels project user labels and real unread count; archive count stays unknown',async()=>{
+ const rows=await readGmailLabels(async()=>({labels:[{id:'Label_42',name:'Munka',type:'user',secret:'leak'},{id:'IMPORTANT',name:'IMPORTANT',type:'system'}]}));
+ assert.equal(rows.find(x=>x.id==='Label_42').name,'Munka');assert.equal(rows.find(x=>x.id==='IMPORTANT'),undefined);assert.equal(JSON.stringify(rows).includes('leak'),false);
+ assert.equal(await readGmailLabelCount(async u=>{assert.match(u,/\/labels\/Label_42\?/);return {id:'Label_42',messagesUnread:19}},'Label_42'),19);
+ assert.equal(await readGmailLabelCount(async()=>{throw Error('must_not_call')},'ARCHIVE'),null);
+ await assert.rejects(readGmailLabelCount(async()=>({id:'Label_43',messagesUnread:0}),'Label_42'),/invalid_provider_response/);
+});

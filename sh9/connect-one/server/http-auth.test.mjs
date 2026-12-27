@@ -287,3 +287,64 @@ test('Gmail mark-read API rejects client label operations and projects acceptanc
  const bad=await handle(req('snapshot',{...base,mailAction:{...action,removeLabelIds:['INBOX']}}));assert.equal(bad.status,400);assert.equal(calls,0);
  const good=await handle(req('snapshot',{...base,mailAction:action}));assert.equal(good.status,200);assert.deepEqual((await good.json()).result,{action:'mark-read',accepted:true});assert.equal(calls,1);
 });
+
+test('Gmail label requests are account-bound and reject arbitrary filters or other providers',async()=>{
+ const calls=[];const service={begin:async()=>{},complete:async()=>{},connections:async()=>{},snapshot:async a=>{calls.push(a);return {accountKey:'fixture',profile:a.profile,kind:a.kind,gmailLabel:a.gmailLabel,data:a.kind==='gmail-labels'?[{id:'INBOX',name:'Beérkezett',unread:null,secret:'leak'}]:7}}};
+ const handle=createConnectOneHttp({service,allowedOrigin:origin,rateLimit:async()=>true}),base={profile:'z',provider:'gmail',connectionId};
+ for(const body of [{...base,kind:'gmail-labels',gmailLabel:'INBOX'},{...base,kind:'gmail-label-count',gmailLabel:'../x'},{...base,provider:'outlook',kind:'gmail-label-count',gmailLabel:'INBOX'},{...base,kind:'gmail-label-count',gmailLabel:'INBOX',q:'from:x'}])assert.equal((await handle(req('snapshot',body))).status,400);
+ assert.equal(calls.length,0);
+ const list=await handle(req('snapshot',{...base,kind:'gmail-labels'}));assert.equal(list.status,200);assert.equal(JSON.stringify(await list.json()).includes('leak'),false);
+ const count=await handle(req('snapshot',{...base,kind:'gmail-label-count',gmailLabel:'INBOX'}));assert.equal(count.status,200);assert.equal((await count.json()).data,7);
+});
+
+
+test('Account settings endpoint permits only exact preferences on authorized connection',async()=>{
+ const calls=[];const service={begin:async()=>{},complete:async()=>{},connections:async()=>[],snapshot:async a=>{calls.push(a);return {accountKey:'fixture',profile:a.profile,kind:a.kind,data:a.preferences}}};
+ const handle=createConnectOneHttp({service,allowedOrigin:origin,rateLimit:async()=>true}),base={profile:'z',provider:'gmail',connectionId,kind:'account-preferences'};
+ const preferences={name:'Test',color:'#aabbcc',signature:'Signature'};
+ for(const patch of [{preferences:{...preferences,color:'url(x)'}},{preferences:{...preferences,provider:'outlook'}},{preferences:{...preferences,signature:'x'.repeat(2001)}},{preferences,ownerId:'foreign'}])assert.equal((await handle(req('snapshot',{...base,...patch}))).status,400);
+ assert.equal(calls.length,0);
+ const good=await handle(req('snapshot',{...base,preferences}));assert.equal(good.status,200);assert.deepEqual((await good.json()).data,preferences);
+});
+
+test('Outlook unread count is read-only and refuses invalid folder or provider',async()=>{
+ const calls=[];const service={begin:async()=>{},complete:async()=>{},connections:async()=>[],snapshot:async a=>{calls.push(a);return {accountKey:'fixture',profile:a.profile,kind:a.kind,folder:a.folder,data:8}}};
+ const handle=createConnectOneHttp({service,allowedOrigin:origin,rateLimit:async()=>true}),base={profile:'z',provider:'outlook',connectionId,kind:'folder-count',folder:'inbox'};
+ for(const patch of [{folder:'../x'},{provider:'gmail'},{folder:undefined},{q:'test'}])assert.equal((await handle(req('snapshot',{...base,...patch}))).status,400);
+ assert.equal(calls.length,0);
+ const good=await handle(req('snapshot',base));assert.equal(good.status,200);assert.equal((await good.json()).data,8);
+});
+
+
+test('Smart folder list/save accepts only explicit rule fields and profile scope',async()=>{
+ const calls=[];const rule={id:'11111111-1111-4111-8111-111111111111',name:'Munka',query:'',unreadOnly:false,accountKeys:null};
+ const service={begin:async()=>{},complete:async()=>{},connections:async()=>[],snapshot:async()=>{},smartFolders:async a=>{calls.push(a);return a.rules??[rule]}};
+ const handle=createConnectOneHttp({service,allowedOrigin:origin,rateLimit:async()=>true}),base={profile:'z',smartFolderAction:'save'};
+ for(const patch of [{rules:[{...rule,ownerId:'foreign'}]},{rules:[{...rule,accountKeys:['bad']}]},{rules:[rule],ownerId:'foreign'},{smartFolderAction:'list',rules:[rule]}])assert.equal((await handle(req('connections',{...base,...patch}))).status,400);
+ assert.equal(calls.length,0);
+ const saved=await handle(req('connections',{...base,rules:[rule]}));assert.equal(saved.status,200);assert.deepEqual((await saved.json()).smartFolders,[rule]);assert.equal(calls[0].profile,'z');
+ const loaded=await handle(req('connections',{profile:'z',smartFolderAction:'list'}));assert.equal(loaded.status,200);assert.deepEqual((await loaded.json()).smartFolders,[rule]);
+});
+
+
+test('notification device request permits only exact account-bound status/enable/disable',async()=>{
+ const calls=[];const service={begin:async()=>{},complete:async()=>{},connections:async()=>[],snapshot:async a=>{calls.push(a);return {accountKey:'fixture',profile:a.profile,kind:a.kind,data:{registered:true,active:true,privateKey:'not-returned'}}}};
+ const handle=createConnectOneHttp({service,allowedOrigin:origin,rateLimit:async()=>true}),base={profile:'z',provider:'gmail',connectionId,kind:'notification-device',action:'enable',endpoint:'https://fcm.googleapis.com/fcm/send/'+'x'.repeat(100)};
+ for(const patch of [{action:'send'},{endpoint:'x'},{ownerId:'foreign'},{deviceId:'arbitrary'}])assert.equal((await handle(req('snapshot',{...base,...patch}))).status,400);
+ assert.equal(calls.length,0);
+ const good=await handle(req('snapshot',base));assert.equal(good.status,200);assert.deepEqual((await good.json()).data,{registered:true,active:true});
+});
+
+
+test('Native widget secret is accepted only by explicit read-only route, pairing requires distinct browser service',async()=>{
+ const calls=[];const widget={profile:'z',version:1,type:'mail'};
+ const service={begin:async()=>{},complete:async()=>{},snapshot:async()=>{throw Error('unauthorized_profile')},connections:async()=>[],nativeWidgetSnapshot:async a=>{calls.push(a);return widget},widgetPair:async a=>{calls.push(a);return {paired:a.action==='pair'}}};
+ const handle=createConnectOneHttp({service,allowedOrigin:origin,rateLimit:async()=>true});
+ const w={type:'mail',connectionIds:null,maxRows:5,days:7,firstDay:'mon',unreadOnly:false,showTitles:false};
+ const body={profile:'z',nativeWidgetRequest:w};
+ assert.equal((await handle(req('connections',body))).status,401);
+ const r=req('connections',body);r.headers.set('Authorization','Bearer '+'a'.repeat(43));
+ assert.equal((await handle(r)).status,200);assert.equal(calls[0].secret,'a'.repeat(43));
+ assert.equal((await handle(req('connections',{profile:'z',widgetPairAction:'pair',keyHash:'a'.repeat(64),showTitles:false}))).status,200);
+ assert.equal((await handle(req('connections',{profile:'z',widgetPairAction:'pair',keyHash:'a'.repeat(64),showTitles:false,ownerId:'foreign'}))).status,400);
+});

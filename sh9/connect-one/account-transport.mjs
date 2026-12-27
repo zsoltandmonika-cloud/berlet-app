@@ -1,5 +1,5 @@
 import {gmailMessageUrl,gmailAttachmentUrl} from './gmail-detail.mjs';
-import {validMailFolder,graphFolderIdUrl,graphFolderPageUrl,matchesFolderPage} from './mail-folders.mjs';
+import {validMailFolder,graphFolderIdUrl,graphFolderUnreadUrl,projectFolderUnread,graphFolderPageUrl,matchesFolderPage} from './mail-folders.mjs';
 // Connect One: authenticated transport boundary for READ operations only.
 // The trusted broker must validate the server-side owner session, account membership,
 // provider identity, consent and expiry. A UI profile string is NOT authentication.
@@ -13,6 +13,7 @@ const GRAPH_INBOX='https://graph.microsoft.com/v1.0/me/mailFolders/inbox?$select
 const allowed = Object.freeze({
  gmail: [
   ['https://gmail.googleapis.com', /^\/gmail\/v1\/users\/me\/messages(?:\/[A-Za-z0-9_-]+)?$/],
+  ['https://gmail.googleapis.com', /^\/gmail\/v1\/users\/me\/labels(?:\/[A-Za-z0-9_-]{1,134})?$/],
   ['https://www.googleapis.com', /^\/calendar\/v3\/calendars\/primary\/events$/]
  ],
  outlook: [['https://graph.microsoft.com', /^\/v1\.0\/me\/calendarView$/]],
@@ -22,7 +23,7 @@ function checkedUrl(provider, raw, identity=null, lookup=false, detailId=null, a
  if(typeof raw!=='string'||raw.length>20000||/[\u0000-\u001f\u007f\\]/.test(raw))throw Error('unsafe_provider_url');
  const graph=provider==='outlook'||provider==='m365';
  const inbox=graph&&(isGraphInboxPage(raw)||matchesGraphInboxReference(graphInboxReference(raw),identity));
- const fixedLookup=graph&&lookup&&(raw===GRAPH_USER||raw===graphFolderIdUrl(folder));
+ const fixedLookup=graph&&lookup&&(raw===GRAPH_USER||raw===graphFolderIdUrl(folder)||raw===graphFolderUnreadUrl(folder));
  const fixedDetail=graph&&detailId!==null&&raw===graphMessageUrl(detailId,folder);
  const fixedAttachment=graph&&attachment!==null&&raw===graphAttachmentUrl(attachment.messageId,attachment.attachmentId,folder);
  const fixedGoogleAttachment=provider==='gmail'&&gmailAttachment!==null&&raw===gmailAttachmentUrl(gmailAttachment.messageId,gmailAttachment.token);
@@ -82,6 +83,11 @@ export function createAccountTransport({account, authorize, fetcher=globalThis.f
  getJson.readInboxAttachments=async(messageId,attachmentId=null,{signal,folder='inbox'}={})=>{
   if(!['outlook','m365'].includes(binding.provider))throw Error('unsupported_message_provider');
   return request(graphAttachmentUrl(messageId,attachmentId,folder),{headers:{Prefer:'IdType="ImmutableId"'},signal},false,null,{messageId,attachmentId},folder);
+ };
+ getJson.readFolderUnread=async(folder,{signal}={})=>{
+  if(!['outlook','m365'].includes(binding.provider)||!validMailFolder(folder))throw Error('invalid_mail_folder');
+  const data=await request(graphFolderUnreadUrl(folder),{signal},true,null,null,folder);
+  return projectFolderUnread(data?.unreadItemCount);
  };
  getJson.readFolderPage=async(folder,{cursor=null,pageSize=50,signal}={})=>{
   if(!['outlook','m365'].includes(binding.provider)||!validMailFolder(folder))throw Error('invalid_mail_folder');

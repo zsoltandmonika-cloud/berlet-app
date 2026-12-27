@@ -1,9 +1,14 @@
+import {validWidgetSecret} from './widget-device.mjs';
+import {projectWidgetRequest} from '../widget-live.mjs';
+import {projectSmartFolders} from '../smart-folders.mjs';
+import {projectAccountPreferences} from '../account-preferences.mjs';
+import {validGmailLabel,projectGmailLabels} from '../gmail-folders.mjs';
 import {buildGmailRelated} from './gmail-related.mjs';
 import {buildGmailSend,buildGmailMarkRead} from './gmail-write.mjs';
 import {validSender} from './mail-identity.mjs';
 import {validGmailMessageId,validGmailPartId} from '../gmail-detail.mjs';
 import {buildMailAction} from './mail-write.mjs';
-import {validMailFolder} from '../mail-folders.mjs';
+import {validMailFolder,projectFolderUnread} from '../mail-folders.mjs';
 import {validAttachmentId,projectAttachmentList,projectAttachmentFile} from '../mail-attachments.mjs';
 import {validGraphMessageId,projectMessageDetail} from '../mail-detail.mjs';
 // Framework-independent authenticated API boundary. Mount only on the private
@@ -19,7 +24,7 @@ const errorMap=Object.freeze({
  invalid_or_expired_state:400,invalid_callback:400,registration_changed:409,
  insufficient_granted_scopes:403,provider_permission_denied:403,provider_rate_limited:429,
  token_endpoint_unavailable:503,oauth_not_configured:503,unverified_provider_identity:403,
- invalid_calendar_window:400,invalid_timestamp:400,invalid_snapshot:400,invalid_message_id:400,unsupported_message_provider:400,message_too_large:413,message_text_unavailable:422,invalid_attachment_id:400,attachment_too_large:413,unsupported_attachment:422,invalid_mail_folder:400,invalid_mail_action:400,invalid_mail_recipient:400,mail_action_confirmation_required:400,mail_write_disabled:403,mail_write_consent_required:403,mail_action_rejected:422,mail_action_outcome_unknown:502,mail_identity_unavailable:422,mail_sender_changed:409,mail_reply_target_unavailable:422,mail_reply_target_changed:409
+ invalid_calendar_window:400,invalid_timestamp:400,invalid_snapshot:400,invalid_message_id:400,unsupported_message_provider:400,message_too_large:413,message_text_unavailable:422,invalid_attachment_id:400,attachment_too_large:413,unsupported_attachment:422,invalid_mail_folder:400,invalid_account_preferences:400,invalid_widget_request:400,widget_device_unavailable:503,widget_device_denied:401,invalid_notification_binding:400,notification_unavailable:503,notification_device_unavailable:409,notification_preferences_disabled:409,invalid_mail_notifications:400,invalid_smart_folders:400,invalid_mail_action:400,invalid_mail_recipient:400,mail_action_confirmation_required:400,mail_write_disabled:403,mail_write_consent_required:403,mail_action_rejected:422,mail_action_outcome_unknown:502,mail_identity_unavailable:422,mail_sender_changed:409,mail_reply_target_unavailable:422,mail_reply_target_changed:409
 });
 async function parseBody(req){
  if(!/^application\/json(?:\s*;|$)/i.test(req.headers.get('content-type')??''))throw Error('invalid_body');
@@ -52,6 +57,7 @@ export function createConnectOneHttp({service,allowedOrigin,rateLimit}){
    if(!profileSet.has(b.profile)||op!=='connections'&&!providerSet.has(b.provider))throw Error('invalid_body');
    const input={session,profile:b.profile,provider:b.provider};
    if(b.folder!==undefined&&(op!=='snapshot'||!['outlook','m365'].includes(b.provider)||!validMailFolder(b.folder)||b.kind==='calendar'))throw Error('invalid_body');
+   if(b.gmailLabel!==undefined&&(op!=='snapshot'||b.provider!=='gmail'||!['mail','gmail-label-count'].includes(b.kind)||!validGmailLabel(b.gmailLabel)))throw Error('invalid_body');
    if(op==='begin'){
     fields(b,['profile','provider']);
     const r=await service.begin(input);return reply(200,{authorizationUrl:r.authorizationUrl});
@@ -62,9 +68,68 @@ export function createConnectOneHttp({service,allowedOrigin,rateLimit}){
     const r=await service.complete({...input,state:b.state,code:b.code});return reply(200,{connectionId:r.connectionId,provider:r.provider,profile:r.profile});
    }
    if(op==='connections'){
+    if(b.nativeWidgetRequest!==undefined){
+     fields(b,['profile','nativeWidgetRequest']);
+     if(!validWidgetSecret(session.accessToken)||typeof service.nativeWidgetSnapshot!=='function')throw Error('widget_device_denied');
+     const data=await service.nativeWidgetSnapshot({secret:session.accessToken,profile:b.profile,request:projectWidgetRequest(b.nativeWidgetRequest),signal:request.signal});
+     if(data?.profile!==b.profile||data.version!==1)throw Error('invalid_provider_response');
+     return reply(200,{widget:data});
+    }
+    if(b.widgetPairAction!==undefined){
+     const pair=b.widgetPairAction==='pair';if(!pair&&b.widgetPairAction!=='revoke')throw Error('invalid_body');
+     fields(b,['profile','widgetPairAction',...(pair?['keyHash','showTitles']:[])]);
+     if(pair&&(!/^[a-f0-9]{64}$/.test(b.keyHash??'')||typeof b.showTitles!=='boolean')||typeof service.widgetPair!=='function')throw Error('invalid_body');
+     const data=await service.widgetPair({session,profile:b.profile,action:b.widgetPairAction,keyHash:b.keyHash,showTitles:b.showTitles,signal:request.signal});
+     if(typeof data?.paired!=='boolean')throw Error('invalid_provider_response');
+     return reply(200,{profile:b.profile,paired:data.paired});
+    }
+    if(b.widgetRequest!==undefined){
+     fields(b,['profile','widgetRequest']);
+     if(typeof service.widgetSnapshot!=='function')throw Error('invalid_body');
+     const data=await service.widgetSnapshot({session,profile:b.profile,request:projectWidgetRequest(b.widgetRequest),signal:request.signal});
+     if(data?.profile!==b.profile||data.version!==1)throw Error('invalid_provider_response');
+     return reply(200,{widget:data});
+    }
+    if(b.smartFolderAction!==undefined){
+     if(!['list','save'].includes(b.smartFolderAction)||typeof service.smartFolders!=='function')throw Error('invalid_body');
+     const save=b.smartFolderAction==='save';
+     fields(b,['profile','smartFolderAction',...(save?['rules']:[])]);
+     if(save&&!Array.isArray(b.rules))throw Error('invalid_body');
+     const rules=await service.smartFolders({session,profile:b.profile,rules:save?projectSmartFolders(b.rules):undefined,signal:request.signal});
+     return reply(200,{profile:b.profile,smartFolders:projectSmartFolders(rules)});
+    }
     fields(b,['profile']);
     const rows=await service.connections({session,profile:b.profile});
-    return reply(200,{connections:rows.map(r=>({connectionId:r.connectionId,provider:r.provider,profile:r.profile,status:r.status}))});
+    return reply(200,{connections:rows.map(r=>({connectionId:r.connectionId,provider:r.provider,profile:r.profile,status:r.status,...(r.preferences===undefined?{}:{preferences:projectAccountPreferences(r.preferences)})}))});
+   }
+   if(b.kind==='folder-count'){
+    fields(b,['profile','provider','connectionId','kind','folder']);
+    if(!uuid.test(b.connectionId??'')||!['outlook','m365'].includes(b.provider)||!validMailFolder(b.folder))throw Error('invalid_body');
+    const r=await service.snapshot({...input,connectionId:b.connectionId,kind:b.kind,folder:b.folder,signal:request.signal});
+    if(r.profile!==b.profile||r.kind!==b.kind||r.folder!==b.folder)throw Error('invalid_provider_response');
+    return reply(200,{accountKey:r.accountKey,profile:r.profile,kind:r.kind,folder:r.folder,data:projectFolderUnread(r.data)});
+   }
+   if(b.kind==='notification-device'){
+    fields(b,['profile','provider','connectionId','kind','action','endpoint']);
+    if(!uuid.test(b.connectionId??'')||!['status','enable','disable'].includes(b.action)||typeof b.endpoint!=='string'||b.endpoint.length<60||b.endpoint.length>1800)throw Error('invalid_body');
+    const r=await service.snapshot({...input,connectionId:b.connectionId,kind:b.kind,preferences:{action:b.action,endpoint:b.endpoint},signal:request.signal});
+    if(r.profile!==b.profile||r.kind!==b.kind||typeof r.data?.registered!=='boolean'||typeof r.data.active!=='boolean'||r.data.active&&!r.data.registered)throw Error('invalid_provider_response');
+    return reply(200,{accountKey:r.accountKey,profile:r.profile,kind:r.kind,data:{registered:r.data.registered,active:r.data.active}});
+   }
+   if(b.kind==='account-preferences'){
+    fields(b,['profile','provider','connectionId','kind','preferences']);
+    if(!uuid.test(b.connectionId??'')||!Object.hasOwn(b,'preferences')||b.preferences===undefined)throw Error('invalid_body');
+    const preferences=projectAccountPreferences(b.preferences);
+    const r=await service.snapshot({...input,connectionId:b.connectionId,kind:b.kind,preferences,signal:request.signal});
+    if(r.profile!==b.profile||r.kind!==b.kind||r.data===undefined)throw Error('invalid_provider_response');
+    return reply(200,{accountKey:r.accountKey,profile:r.profile,kind:r.kind,data:projectAccountPreferences(r.data)});
+   }
+   if(b.kind==='gmail-labels'||b.kind==='gmail-label-count'){
+    const count=b.kind==='gmail-label-count';fields(b,['profile','provider','connectionId','kind',...(count?['gmailLabel']:[])]);
+    if(b.provider!=='gmail'||!uuid.test(b.connectionId??'')||count&&!validGmailLabel(b.gmailLabel))throw Error('invalid_body');
+    const r=await service.snapshot({...input,connectionId:b.connectionId,kind:b.kind,gmailLabel:b.gmailLabel,signal:request.signal});
+    if(r.profile!==b.profile||r.kind!==b.kind||r.gmailLabel!==b.gmailLabel||count&&r.data!==null&&(!Number.isSafeInteger(r.data)||r.data<0))throw Error('invalid_provider_response');
+    return reply(200,{accountKey:r.accountKey,profile:r.profile,kind:r.kind,data:count?r.data:projectGmailLabels(r.data),...(count?{gmailLabel:r.gmailLabel}:{})});
    }
    if(b.kind==='mail-identity'){
     fields(b,['profile','provider','connectionId','kind']);
@@ -102,13 +167,13 @@ export function createConnectOneHttp({service,allowedOrigin,rateLimit}){
     if(r.profile!==b.profile||r.kind!=='mail-detail'||r.detail?.id!==b.messageId||b.folder!==undefined&&r.folder!==b.folder)throw Error('invalid_message_response');
     return reply(200,{accountKey:r.accountKey,profile:r.profile,kind:r.kind,...(b.folder===undefined?{}:{folder:r.folder}),detail:projectMessageDetail(r.detail)});
    }
-   fields(b,['profile','provider','connectionId','kind','window','maxPages','folder']);
+   fields(b,['profile','provider','connectionId','kind','window','maxPages','folder','gmailLabel']);
    if(!uuid.test(b.connectionId??'')||!['mail','calendar'].includes(b.kind)||b.maxPages!==undefined&&(!Number.isInteger(b.maxPages)||b.maxPages<1||b.maxPages>10))throw Error('invalid_body');
    if(b.kind==='calendar'&&(!b.window||typeof b.window.start!=='string'||typeof b.window.end!=='string'))throw Error('invalid_body');
    if(b.kind==='mail'&&b.window!==undefined)throw Error('invalid_body');
-   const r=await service.snapshot({...input,connectionId:b.connectionId,kind:b.kind,window:b.kind==='calendar'?{start:b.window.start,end:b.window.end}:undefined,maxPages:b.maxPages??5,folder:b.folder,signal:request.signal});
+   const r=await service.snapshot({...input,connectionId:b.connectionId,kind:b.kind,window:b.kind==='calendar'?{start:b.window.start,end:b.window.end}:undefined,maxPages:b.maxPages??5,folder:b.folder,gmailLabel:b.gmailLabel,signal:request.signal});
    // Explicit allowlist prevents accidental serialization of internal grants.
-   return reply(200,{accountKey:r.accountKey,kind:r.kind,...(b.folder===undefined?{}:{folder:r.folder}),rows:r.rows.map(x=>({key:x.key,accountKey:x.accountKey,profile:x.profile,kind:x.kind,id:x.id,title:x.title,...(x.kind==='mail'?{at:x.at,unread:x.unread}:{start:x.start,end:x.end})})),warnings:r.warnings.map(x=>({code:x.code})),pages:r.pages,complete:r.complete,paginationComplete:r.paginationComplete});
+   return reply(200,{accountKey:r.accountKey,kind:r.kind,...(b.folder===undefined?{}:{folder:r.folder}),...(b.gmailLabel===undefined?{}:{gmailLabel:r.gmailLabel}),rows:r.rows.map(x=>({key:x.key,accountKey:x.accountKey,profile:x.profile,kind:x.kind,id:x.id,title:x.title,...(x.kind==='mail'?{at:x.at,unread:x.unread}:{start:x.start,end:x.end})})),warnings:r.warnings.map(x=>({code:x.code})),pages:r.pages,complete:r.complete,paginationComplete:r.paginationComplete});
   }catch(e){const code=e?.message;
    if(op==='complete'){
     const known=['token_endpoint_unavailable','token_endpoint_invalid_response','token_exchange_rejected','invalid_exchange_binding','incomplete_token_grant','missing_granted_scopes','insufficient_granted_scopes','unverified_provider_identity','connection_storage_failed','invalid_vault_binding','invalid_vault_grant','invalid_vault_key','vault_key_unavailable','reauthentication_required','invalid_or_expired_state','registration_changed','unauthorized_profile','invalid_body','invalid_callback','oauth_not_configured'];
