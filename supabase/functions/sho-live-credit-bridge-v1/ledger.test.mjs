@@ -1,0 +1,25 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {anchorStart,estimate,validAmount,toNano} from './ledger.mjs';
+import {fetchProviderCosts} from './provider-costs.mjs';
+const now=Date.UTC(2026,11,27,5);
+const start=anchorStart(now);
+const id='11111111-1111-4111-8111-111111111111';
+const eventId='22222222-2222-4222-8222-222222222222';
+const anchor={id,amount_nano:toNano(5),cost_nano:toNano(2),start_time:start,checked_at:new Date(now-60000).toISOString()};
+const provider={costStatus:'PROVIDER_REPORTED',startTime:start,endTime:Math.floor(now/1000),checkedAt:new Date(now).toISOString(),costUsd:2.5};
+test('anchor with subsequent provider expense gives estimated 4.50 USD',()=>{const r=estimate(anchor,[],provider,now);assert.equal(r.estimatedRemainingNano,4500000000);assert.equal(r.creditStatus,'ESTIMATED');assert.equal(r.creditBalanceUsd,null)});
+test('manual topup adds exactly once',()=>{const r=estimate(anchor,[{id:eventId,anchor_id:id,kind:'topup',amount_nano:toNano(2)}],provider,now);assert.equal(r.estimatedRemainingNano,6500000000)});
+test('duplicate adjustments fail closed',()=>{const e={id:eventId,anchor_id:id,kind:'topup',amount_nano:toNano(2)};assert.equal(estimate(anchor,[e,e],provider,now).creditStatus,'UNAVAILABLE')});
+test('stale provider report is hidden',()=>assert.equal(estimate(anchor,[],{...provider,checkedAt:new Date(now-400000).toISOString()},now).creditStatus,'UNAVAILABLE'));
+test('missing anchor never invents credit',()=>assert.equal(estimate(null,[],provider,now).reason,'anchor_required'));
+test('negative topup invalid',()=>assert.equal(validAmount(-1,'topup'),false));
+test('remaining credit floored at zero',()=>assert.equal(estimate(anchor,[],{...provider,costUsd:10},now).estimatedRemainingNano,0));
+test('negative provider correction is represented',()=>assert.equal(estimate(anchor,[],{...provider,costUsd:1.75},now).estimatedRemainingNano,5250000000));
+test('current day partial bucket accepted only by explicit opt-in',async()=>{
+ const endTime=Math.floor(now/1000),window={startTime:start,endTime};
+ const request=async()=>({ok:true,json:async()=>({object:'page',has_more:false,data:[{start_time:start,end_time:start+86400,results:[]},{start_time:start+86400,end_time:endTime,results:[{amount:{value:.25,currency:'usd'}}]}]})});
+ const opts={key:'fixture',organizationId:'fixture-org',window,request,now:()=>now};
+ assert.equal((await fetchProviderCosts({...opts,includeCurrentDay:true})).costUsd,.25);
+ assert.equal((await fetchProviderCosts(opts)).reason,'invalid_window');
+});
