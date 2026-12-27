@@ -1,0 +1,15 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {collectLiveWidget,projectWidgetRequest} from './widget-live.mjs';
+import {accountKey} from './account-model.mjs';
+const id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',foreign='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',profile='z',provider='gmail';
+const c={connectionId:id,profile,provider,status:'active',preferences:{name:'Mail',color:'#abcdef'}};
+const key=accountKey(profile,provider,id),now=()=>Date.parse('2026-12-27T12:00:00Z');
+const base={type:'mail',connectionIds:null,maxRows:5,days:7,firstDay:'mon',unreadOnly:false,showTitles:false};
+const v2={...base,version:2,showDetails:true,showPreview:true};
+const read=async(c,kind)=>kind==='count'?{accountKey:key,kind:'gmail-label-count',data:42}:{accountKey:key,kind,complete:true,rows:kind==='mail'?[{id:'mail1',accountKey:key,profile,kind,title:'private subject',sender:'sender',preview:'preview',important:true,starred:false,at:'2026-12-27T11:00:00Z',unread:true}]:[{id:'event1',accountKey:key,profile,kind,title:'Appointment',location:'Location',start:'2027-01-08T11:00:00Z',end:'2027-01-08T12:00:00Z'}]};
+const collect=request=>collectLiveWidget({profile,request,connections:[c,{...c,profile:'m',connectionId:foreign}],read,authorize:async()=>{},now});
+test('V1 remains exactly the privacy-preserving contract',async()=>{const r=await collect(base);assert.equal(r.version,1);assert.deepEqual(Object.keys(r.mail[0]).sort(),['at','color','label','unread']);assert.equal(r.unread,42);assert.equal(r.accounts,undefined)});
+test('V2 requires explicit fields, rejects invalid selected date and foreign account',async()=>{assert.throws(()=>projectWidgetRequest({...base,showDetails:true}));assert.throws(()=>projectWidgetRequest({...v2,showDetails:false}));await assert.rejects(collect({...v2,connectionIds:[foreign]}));await assert.rejects(collect({...v2,type:'month',monthDate:'2027-01-01',selectedDate:'2027-02-01'}))});
+test('V2 scoped item references and counts; details require titles and opt-in',async()=>{const r=await collect(v2);assert.equal(r.version,2);assert.equal(r.mail[0].itemId,'mail1');assert.equal(r.mail[0].connectionId,id);assert.equal(r.mail[0].title,undefined);assert.equal(r.mail[0].sender,undefined);assert.equal(r.mail[0].preview,undefined);assert.equal(r.accounts[0].unread,42);const full=await collect({...v2,showTitles:true});assert.equal(full.mail[0].sender,'sender');assert.equal(full.mail[0].preview,'preview');assert.equal(full.mail[0].important,true);const noPreview=await collect({...v2,showTitles:true,showPreview:false});assert.equal(noPreview.mail[0].preview,undefined)});
+test('month selection returns authorized selected day agenda and 42 day grid',async()=>{const r=await collect({...v2,type:'month',monthDate:'2027-01-01',selectedDate:'2027-01-08',showTitles:true});assert.equal(r.days.length,42);assert.equal(r.selectedDate,'2027-01-08');assert.equal(r.agenda[0].itemId,'event1');assert.equal(r.agenda[0].location,'Location');assert.equal(r.mail.length,0);assert.equal(r.unread,null)});
