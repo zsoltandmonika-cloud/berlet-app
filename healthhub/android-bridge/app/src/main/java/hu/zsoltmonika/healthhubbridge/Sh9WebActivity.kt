@@ -74,6 +74,13 @@ class Sh9WebActivity : ComponentActivity() {
             (if (valid) "?task=$id" else "")
     }
 
+    private fun coWidgetHome(uri:Uri?):String? {
+        if(uri?.scheme!="https" || uri.host!=HOST || uri.port!=-1 || uri.path!="/berlet-app/sh9/connect-one/live.html")return null
+        val screen=uri.getQueryParameter("widgetHome")
+        if(screen !in listOf("mail","calendar"))return null
+        return "https://$HOST/berlet-app/sh9/connect-one/live.html?widgetHome=$screen"
+    }
+
     private var web: WebView? = null
     private var widgetPairTicket:String?=null
     private fun coPairPage(uri:Uri?):Boolean = uri?.scheme=="https" && uri.host==HOST && uri.port==-1 && uri.path=="/berlet-app/sh9/connect-one/live.html" && uri.getQueryParameter("widgetPair")=="1"
@@ -235,6 +242,7 @@ class Sh9WebActivity : ComponentActivity() {
         setIntent(intent)
         val offer=ConnectOneNativeRefresh.pairingOffer(this,intent.getStringExtra(EXTRA_CO_WIDGET_PAIR))
         if(offer!=null){widgetPairTicket=offer.ticket;web?.loadUrl(CO_WIDGET_PAIR_URL);return}
+        coWidgetHome(intent.data)?.let { target -> widgetPairTicket=null;web?.loadUrl(target);return }
         val dbCode = intent.getStringExtra(EXTRA_DROPBOX_AUTH_CODE_V1063)
         val dbState = intent.getStringExtra(EXTRA_DROPBOX_AUTH_STATE_V1063)
         if (dbCode != null && dbState != null &&
@@ -749,7 +757,7 @@ class Sh9WebActivity : ComponentActivity() {
                 .appendQueryParameter("hhServiceSeenAt", current.toString())
                 .appendQueryParameter("hhfresh", current.toString())
                 .build().toString()
-            view.loadUrl(if (pendingGoogleCode != null) guardianAuthUrl() else if (pendingDropboxCode != null) healthhubAuthUrl() else if(widgetPairTicket!=null) CO_WIDGET_PAIR_URL else floatingTaskUrl(intent?.data) ?: launcher)
+            view.loadUrl(if (pendingGoogleCode != null) guardianAuthUrl() else if (pendingDropboxCode != null) healthhubAuthUrl() else if(widgetPairTicket!=null) CO_WIDGET_PAIR_URL else coWidgetHome(intent?.data) ?: floatingTaskUrl(intent?.data) ?: launcher)
         } else view.restoreState(savedInstanceState)
     }
 

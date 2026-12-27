@@ -8,6 +8,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.util.TypedValue
@@ -70,6 +71,25 @@ internal data class ConnectOnePilotConfig(
 }
 
 class ConnectOneWidgetProvider : AppWidgetProvider() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val requested = when(intent.action) {
+            ACTION_AGENDA -> 2
+            ACTION_MONTH -> 1
+            ACTION_REFRESH -> -1
+            else -> null
+        }
+        if(requested == null) { super.onReceive(context,intent);return }
+        val id=intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,AppWidgetManager.INVALID_APPWIDGET_ID)
+        val manager=AppWidgetManager.getInstance(context)
+        if(manager.getAppWidgetInfo(id)?.provider != ComponentName(context,ConnectOneWidgetProvider::class.java))return
+        val cfg=ConnectOnePilotConfig.decode(prefs(context).getString("widget:$id",null))?:return
+        if(requested>=0) {
+            if(cfg.type !in 1..2 || cfg.type==requested)return
+            if(!prefs(context).edit().putString("widget:$id",cfg.copy(type=requested).encode()).commit())return
+        }
+        render(context,manager,id)
+        ConnectOneNativeRefresh.schedule(context,afterPairing=true)
+    }
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         ids.forEach { render(context, manager, it) }
         ConnectOneNativeRefresh.schedule(context)
@@ -86,6 +106,10 @@ class ConnectOneWidgetProvider : AppWidgetProvider() {
     }
     override fun onDisabled(context: Context) { ConnectOneNativeRefresh.clear(context) }
     companion object {
+        private const val ACTION_AGENDA="hu.zsoltmonika.healthhubbridge.CO_AGENDA"
+        private const val ACTION_MONTH="hu.zsoltmonika.healthhubbridge.CO_MONTH"
+        private const val ACTION_REFRESH="hu.zsoltmonika.healthhubbridge.CO_REFRESH"
+        private fun command(c:Context,id:Int,action:String):PendingIntent=PendingIntent.getBroadcast(c,id,Intent(c,ConnectOneWidgetProvider::class.java).setAction(action).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         internal fun render(c: Context, m: AppWidgetManager, id: Int, profile: String? = null, snapshot: ConnectOneLiveSnapshot? = null) {
             val cfg = ConnectOnePilotConfig.decode(prefs(c).getString("widget:$id", null))
             val v = RemoteViews(c.packageName, R.layout.connect_one_widget)
@@ -93,8 +117,23 @@ class ConnectOneWidgetProvider : AppWidgetProvider() {
                 action = AppWidgetManager.ACTION_APPWIDGET_CONFIGURE
                 putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
             }
-            v.setOnClickPendingIntent(R.id.co_widget_heading, PendingIntent.getActivity(c, id, intent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
+            val settings=PendingIntent.getActivity(c,id,intent,PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            v.setOnClickPendingIntent(R.id.co_widget_settings,settings)
+            v.setContentDescription(R.id.co_widget_settings,tr("Beállítások","Settings"))
+            v.setContentDescription(R.id.co_widget_refresh,tr("Frissítés","Refresh"))
+            v.setOnClickPendingIntent(R.id.co_widget_refresh,command(c,id,ACTION_REFRESH))
+            val screen=if(cfg?.type in listOf(1,2)) "calendar" else "mail"
+            val home=Intent(c,Sh9WebActivity::class.java).apply {
+                action=Intent.ACTION_VIEW
+                data=Uri.parse("https://zsoltandmonika-cloud.github.io/berlet-app/sh9/connect-one/live.html?widgetHome=$screen")
+                flags=Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            }
+            v.setOnClickPendingIntent(R.id.co_widget_heading,if(cfg==null)settings else PendingIntent.getActivity(c,id,home,PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
+            v.setViewVisibility(R.id.co_widget_switch,if(cfg?.type in listOf(1,2))View.VISIBLE else View.GONE)
+            v.setOnClickPendingIntent(R.id.co_widget_agenda,command(c,id,ACTION_AGENDA))
+            v.setOnClickPendingIntent(R.id.co_widget_month,command(c,id,ACTION_MONTH))
+            v.setTextViewText(R.id.co_widget_agenda,tr("Agenda","Agenda"))
+            v.setTextViewText(R.id.co_widget_month,tr("Havi","Month"))
             if (cfg == null) {
                 v.setTextViewText(R.id.co_widget_heading, "Connect One")
                 v.setTextViewText(R.id.co_widget_subtitle, tr("Beállítás szükséges", "Setup required"))
@@ -104,16 +143,14 @@ class ConnectOneWidgetProvider : AppWidgetProvider() {
                 return
             }
             val roseTheme = ConnectOneNativeRefresh.owner(c)?.let { it=="m" } ?: cfg.rose
-            val rgb = if (roseTheme) 0x20171B else 0x11161E
-            v.setInt(R.id.co_widget_root, "setBackgroundColor", ((cfg.opacity * 255 / 100) shl 24) or rgb)
-            val accent = Color.parseColor(if (roseTheme) "#E0B2A1" else "#C4CDD8")
-            v.setTextColor(R.id.co_widget_heading, accent)
-            listOf(R.id.co_frame_top, R.id.co_frame_bottom, R.id.co_frame_left, R.id.co_frame_right).forEach { edge ->
-                v.setInt(edge, "setBackgroundColor", accent)
-                v.setViewVisibility(edge, if (cfg.frame) View.VISIBLE else View.GONE)
+            PremiumWidgetChrome.apply(c,v,roseTheme,cfg.opacity,cfg.frame)
+            val accent=PremiumWidgetChrome.accent(roseTheme)
+            for((view,active) in listOf(R.id.co_widget_agenda to (cfg.type==2),R.id.co_widget_month to (cfg.type==1))) {
+                v.setTextColor(view,if(active) Color.BLACK else accent)
+                v.setInt(view,"setBackgroundColor",if(active) accent else Color.TRANSPARENT)
             }
             v.setTextViewTextSize(R.id.co_widget_heading, TypedValue.COMPLEX_UNIT_SP, 15f * cfg.font / 100)
-            v.setTextViewText(R.id.co_widget_heading, "Connect One · " + modes[cfg.type])
+            v.setTextViewText(R.id.co_widget_heading, "SHO · " + when(cfg.type){0->"Mail";1,2->tr("Naptár","Calendar");else->"Connect One"})
             ConnectOneLiveWidgetRenderer.render(c,v,cfg,profile,snapshot,System.currentTimeMillis())
             m.updateAppWidget(id, v)
         }

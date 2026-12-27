@@ -66,6 +66,7 @@ internal object ConnectOneLiveWidgetRenderer {
                 val title=(if(cfg.titles) r.title else null)?:if(r.unread==null) tr("Esemény","Event") else tr("Levél","Mail")
                 item.setInt(R.id.co_row_color,"setBackgroundColor",Color.parseColor(r.color))
                 item.setTextViewText(R.id.co_row_title,(if(r.unread==true) "• " else "")+title)
+                item.setTextColor(R.id.co_row_title,if(r.unread==false) 0xFFD4D9E1.toInt() else Color.WHITE)
                 item.setTextViewText(R.id.co_row_caption,r.label+" · "+formatter.format(r.at))
                 item.setTextViewTextSize(R.id.co_row_title,TypedValue.COMPLEX_UNIT_SP,13f*cfg.font/100)
                 item.setTextViewTextSize(R.id.co_row_caption,TypedValue.COMPLEX_UNIT_SP,10f*cfg.font/100)
