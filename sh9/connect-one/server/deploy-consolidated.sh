@@ -30,6 +30,12 @@ echo TARGET="$target"
 tmp="$(mktemp -d)"
 trap 'git worktree remove --force "$tmp/tree" >/dev/null 2>&1 || true; rmdir "$tmp" 2>/dev/null || true' EXIT
 git worktree add --detach "$tmp/tree" "$target" >/dev/null
+# Oracle's sparse checkout can omit fixtures outside the runtime directory.
+# Materialize the exact pinned blobs inside the disposable worktree only.
+for fixture in sh9/sw.js supabase/functions/sho-connect-one-mail-push-v1/contract.mjs; do
+  mkdir -p "$tmp/tree/$(dirname "$fixture")"
+  git show "$target:$fixture" > "$tmp/tree/$fixture"
+done
 cd "$tmp/tree/sh9/connect-one"
 "$node" --check server/hosted-start.mjs
 "$node" --check live-page.mjs
