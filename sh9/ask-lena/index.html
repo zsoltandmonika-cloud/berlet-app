@@ -971,7 +971,8 @@ function show(k){if(!pics[k]&&k!=='accounting'){current=k;return}
  if(first.hasAttribute('src')&&current===k)return;
  const ticket=++sequence;current=k;titleText.textContent='Léna – Rebel '+label(k);document.getElementById('mobileTitle').textContent=titleText.textContent;
  for(const el of [titleText,$('mobileTitle')])galleryTitle(el,k==='luxury');
- const url=k==='accounting'?accountingPortrait:k==='luxury'&&isChristmasSeason()?christmasPortrait:'data:image/webp;base64,'+pics[k];
+ for(const el of [titleText,$('mobileTitle')])el.style.visibility=k==='luxury'?'hidden':'';
+ const url=k==='accounting'?accountingPortrait:k==='luxury'?'lena-lilli-golden-master-20261227.png':'data:image/webp;base64,'+pics[k];
  if(!first.hasAttribute('src')||matchMedia('(prefers-reduced-motion: reduce)').matches){
  first.src=url;first.alt=titleText.textContent;first.style.opacity='1';host.replaceChildren(first);return}
  const next=new Image();next.alt=titleText.textContent;next.src=url;next.style.opacity='0';
