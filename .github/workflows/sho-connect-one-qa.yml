@@ -113,18 +113,13 @@ jobs:
             ('cccccccc-cccc-4ccc-8ccc-cccccccccccc','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',now()-interval '1 minute');
           SQL
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d connect_one_hosted_test -f sh9/connect-one/server/sql/hosted-storage-candidate.sql
-          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d connect_one_hosted_test -f sh9/connect-one/server/sql/account-preferences-candidate.sql
-          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d connect_one_hosted_test -f sh9/connect-one/server/sql/smart-folders-candidate.sql
-          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d connect_one_hosted_test -f sh9/connect-one/server/sql/mail-notification-preferences-candidate.sql
-          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d connect_one_hosted_test -f sh9/connect-one/server/sql/mail-notification-state-candidate.sql
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d connect_one_hosted_test <<'SQL'
           CREATE TABLE public.hh_profile_access(user_id uuid,profile_key text);
           CREATE TABLE public.sho_push_devices_v3(id uuid PRIMARY KEY,user_id uuid,profile_key text,endpoint text,enabled boolean,last_test_at timestamptz);
           INSERT INTO public.hh_profile_access VALUES ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','zsolt');
           INSERT INTO public.sho_push_devices_v3 VALUES ('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','zsolt','https://fixture.invalid/device',true,now());
           SQL
-          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d connect_one_hosted_test -f sh9/connect-one/server/sql/mail-notification-delivery-candidate.sql
-          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d connect_one_hosted_test -f sh9/connect-one/server/sql/widget-device-candidate.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d connect_one_hosted_test -f sh9/connect-one/server/sql/consolidated-upgrade-candidate.sql
           psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d connect_one_hosted_test <<'SQL'
           DO $widgetqa$
           BEGIN

@@ -49,6 +49,11 @@ async function main(){
  pool.on('error',()=>console.error('CONNECT_ONE_POOL_ERROR'));
  const {rows:[db]}=await pool.query("SELECT current_user AS role, (SELECT rolsuper OR rolbypassrls OR rolcreaterole OR rolcreatedb FROM pg_roles WHERE rolname=current_user) AS privileged, COALESCE((SELECT has_table_privilege(current_user,c.oid,'SELECT') FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='auth' AND c.relname='sessions'),true) AS raw_session_read, has_schema_privilege(current_user,'sho_connect_one_private','USAGE') AS private_schema, has_function_privilege(current_user,'sho_connect_one_private.session_is_present(uuid,uuid)','EXECUTE') AS session_check");
  if(db?.role!==role||db.privileged!==false||db.raw_session_read!==false||db.private_schema!==true||db.session_check!==true)throw Error('unsafe_database_role');
+ // Verify new schema and runtime permissions before the health endpoint can report ready.
+ await pool.query('SELECT display_name,display_color,mail_signature,mail_notification FROM sho_connect_one_private.connections LIMIT 0');
+ await pool.query('SELECT rules FROM sho_connect_one_private.smart_folders LIMIT 0');
+ await pool.query('SELECT cursor FROM sho_connect_one_private.mail_notification_state LIMIT 0');
+ await pool.query('SELECT event_key FROM sho_connect_one_private.mail_notification_receipts LIMIT 0');
  const authorizeProfile=createShoAuthorizer({supabaseUrl,publishableKey:requireEnv('CO_SUPABASE_PUBLISHABLE_KEY'),
   checkLiveSession:async({ownerId,sessionId})=>{
    const {rows}=await pool.query('SELECT sho_connect_one_private.session_is_present($1::uuid,$2::uuid) AS present',[ownerId,sessionId]);
