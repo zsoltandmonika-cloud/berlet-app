@@ -6,10 +6,10 @@ export function closedUtcWindow(nowMs, days=7){
  const endTime=Math.floor(nowMs/1000/DAY)*DAY;
  return {startTime:endTime-days*DAY,endTime};
 }
-export async function fetchProviderCosts({key,organizationId,window,request=fetch,now=()=>Date.now()}){
+export async function fetchProviderCosts({key,organizationId,window,request=fetch,now=()=>Date.now(),includeCurrentDay=false}){
  const {startTime,endTime}=window||{};
  if(!key||!organizationId)return unavailable('not_configured');
- if(!Number.isSafeInteger(startTime)||!Number.isSafeInteger(endTime)||startTime%DAY||endTime%DAY||endTime<=startTime||endTime-startTime>31*DAY||endTime>Math.floor(now()/1000/DAY)*DAY)return unavailable('invalid_window');
+ if(!Number.isSafeInteger(startTime)||!Number.isSafeInteger(endTime)||startTime%DAY||(!includeCurrentDay&&endTime%DAY)||endTime<=startTime||endTime-startTime>31*DAY||endTime>(includeCurrentDay?Math.floor(now()/1000):Math.floor(now()/1000/DAY)*DAY))return unavailable('invalid_window');
  let cursor=null;const seen=new Set(),buckets=new Map();
  try{
   for(let page=0;page<32;page++){
@@ -22,7 +22,7 @@ export async function fetchProviderCosts({key,organizationId,window,request=fetc
    if(data?.object!=='page'||!Array.isArray(data.data)||typeof data.has_more!=='boolean')return unavailable('invalid_provider_response');
    for(const bucket of data.data){
     const t=bucket?.start_time;
-    if(!Number.isSafeInteger(t)||t%DAY||t<startTime||t>=endTime||bucket.end_time!==t+DAY||!Array.isArray(bucket.results)||buckets.has(t))return unavailable('invalid_bucket');
+    if(!Number.isSafeInteger(t)||t%DAY||t<startTime||t>=endTime||(bucket.end_time!==t+DAY&&!(includeCurrentDay&&t+DAY>endTime&&bucket.end_time===endTime))||!Array.isArray(bucket.results)||buckets.has(t))return unavailable('invalid_bucket');
     let subtotal=0;
     for(const result of bucket.results){
      const amount=result?.amount;
@@ -33,7 +33,7 @@ export async function fetchProviderCosts({key,organizationId,window,request=fetc
     buckets.set(t,subtotal);
    }
    if(!data.has_more){
-    const expected=(endTime-startTime)/DAY;
+    const expected=Math.ceil((endTime-startTime)/DAY);
     if(buckets.size!==expected)return unavailable('incomplete_coverage');
     const costUsd=[...buckets.values()].reduce((sum,n)=>sum+n,0);
     if(!Number.isFinite(costUsd))return unavailable('invalid_amount');
