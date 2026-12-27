@@ -48,7 +48,9 @@ async function boot(){
  const session=await getSession(p);if(!session){message(tr(errors.authentication_required,'Existing SHO sign-in is required.'));return}
  notice.textContent=tr('CONNECT ONE · SZEMÉLYES IRODA','CONNECT ONE · PERSONAL OFFICE');liveTabs.hidden=false;
  let epoch=0,controller=null,popup=null,detach=null,rows=[],smartRules=[];
- const nativePairMode=new URLSearchParams(location.search).get('widgetPair')==='1';
+ const widgetParams=new URLSearchParams(location.search),nativePairMode=widgetParams.get('widgetPair')==='1';
+ const nativeHome=widgetParams.get('widgetHome');
+ const widgetHome=['mail','calendar'].includes(nativeHome)&&!nativePairMode?nativeHome:null;
  let nativePairTicket=null,nativePairResult=null;
  const expandedAccounts=new Map(),overviewIdentities=new Map();
  const clear=()=>{epoch++;controller?.abort();controller=null;detach?.();detach=null;try{popup?.close()}catch{}popup=null;rows=[];smartRules=[];expandedAccounts.clear();overviewIdentities.clear();main.replaceChildren()};
@@ -62,7 +64,7 @@ async function boot(){
   try{const result=await task(controller.signal);if(generation===epoch&&profile()===p)return result}catch(e){if(generation===epoch){if(e?.message==='session_changed'){stop();return}message(errors[e?.message]??'A kérés nem sikerült.');main.append(button('Vissza a fiókokhoz',refresh))}}
  }
  async function refresh(view='accounts'){
-  const home=view==='mail';selectTab(home?'mail':'accounts');rows=[];message(tr('Fiókok betöltése…','Loading accounts…'));const result=await run(signal=>api.connections(p,{signal}));if(!result)return;rows=result;const keys=new Set(rows.map(connectionKey));for(const map of [expandedAccounts,overviewIdentities])for(const key of map.keys())if(!keys.has(key))map.delete(key);if(home)showMail();else render();
+  const home=view==='mail';selectTab(home?'mail':'accounts');rows=[];message(tr('Fiókok betöltése…','Loading accounts…'));const result=await run(signal=>api.connections(p,{signal}));if(!result)return;rows=result;const keys=new Set(rows.map(connectionKey));for(const map of [expandedAccounts,overviewIdentities])for(const key of map.keys())if(!keys.has(key))map.delete(key);if(home)showMail();else if(view==='calendar')showCalendar();else render();
  }
  async function connect(provider){
   if(popup)return;
@@ -431,6 +433,32 @@ async function boot(){
  return true;
  });
  }
+ async function nativeItem(){
+  if(!widgetHome||profile()!==p||liveTabs.hidden)return;
+  const item=window.__shoNativeWidgetItem;delete window.__shoNativeWidgetItem;
+  if(!item||item.profile!==p||item.kind!==widgetHome||!['gmail','outlook','m365'].includes(item.provider)||
+   typeof item.connectionId!=='string'||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(item.connectionId)||
+   typeof item.itemId!=='string'||!item.itemId.trim()||item.itemId.length>512||/[\x00-\x1f\x7f]/.test(item.itemId)||
+   typeof item.at!=='string'||!Number.isFinite(Date.parse(item.at)))return;
+  const c=rows.find(c=>c.profile===p&&c.provider===item.provider&&c.connectionId===item.connectionId&&c.status==='active');
+  if(!c){main.prepend(node('p',tr('A widget fiókja nem érhető el ebben a profilban.','The widget account is not available in this profile.'),'co-caption'));return}
+  if(item.kind==='mail'){
+   selectTab('mail');
+   await openMessage(c,{id:item.itemId},c.provider==='gmail'?undefined:'inbox',c.provider==='gmail'?'INBOX':undefined,showMail);
+   return;
+  }
+  selectTab('calendar');message(tr('Esemény betöltése…','Loading event…'));
+  const day=Date.parse(item.at),eventWindow={start:new Date(day-86400000).toISOString(),end:new Date(day+86400000).toISOString()};
+  const result=await run(signal=>api.snapshot(p,c,{kind:'calendar',window:eventWindow,maxPages:10,signal}));
+  if(!result)return;
+  const event=result.rows.find(r=>r.id===item.itemId);
+  main.replaceChildren(button(tr('‹ Naptár','‹ Calendar'),showCalendar));
+  if(!event){main.append(node('p',tr('Az esemény nem található a naptárban.','The event is no longer available.'),'co-panel'));return}
+  const panel=node('article','','co-panel'),format=v=>new Date(v).toLocaleString(en?'en-GB':'hu-HU',{timeZone:'Europe/Budapest'});
+  panel.append(node('h2',event.title||tr('Esemény','Event')),node('p',accountName(c),'co-caption'),node('p',format(event.start)+' – '+format(event.end)));
+  if(event.location){panel.append(node('p',event.location));const map=node('a',tr('Útvonaltervezés','Directions'),'co-tool');map.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(event.location);map.target='_blank';map.rel='noopener noreferrer';panel.append(map)}
+  main.append(panel);
+ }
  function showCalendar(){
   selectTab('calendar');main.replaceChildren(node('h2',tr('Naptár és Agenda','Calendar and agenda')),node('p',tr('Válassz naptárfiókot a következő 30 nap eseményeihez.','Choose a calendar account for its next 30 days of events.'),'co-caption'));
   for(const c of rows.filter(c=>c.status==='active')){
@@ -440,7 +468,8 @@ async function boot(){
  }
  const destinations={mail:showMail,calendar:showCalendar,smart:showSmartFolders,accounts:refresh};
  for(const b of liveTabs.querySelectorAll('button'))b.onclick=()=>{controller?.abort();epoch++;destinations[b.dataset.officeView]?.()};
- await refresh(nativePairMode?'accounts':'mail');
+ await refresh(nativePairMode?'accounts':widgetHome??'mail');
+ if(widgetHome){window.addEventListener('sho-native-widget-item',nativeItem);void nativeItem();}
  if(nativePairMode){
   window.addEventListener('sho-native-widget-pair-ready',nativePairPanel);
   nativePairPanel();
