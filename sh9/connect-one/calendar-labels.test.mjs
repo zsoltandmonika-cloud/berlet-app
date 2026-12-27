@@ -13,6 +13,7 @@ const valid = {
   provider:"outlook",
   connection_id:"cccccccc-cccc-4ccc-8ccc-cccccccccccc",
   event_id:"event-123",
+  event_start:"2026-12-27T10:00:00.000Z",
   assigned_to:"zsolt",
   label:"Munka",
   color:"#AEBAC9"
@@ -30,6 +31,7 @@ test("calendar labels are normalized and retain provider event identity",()=>{
   const row=projectCalendarLabel({...valid,label:"  Munka  ",color:"#aebac9"});
   assert.equal(row.label,"Munka");
   assert.equal(row.color,"#AEBAC9");
+  assert.equal(row.event_start,"2026-12-27T10:00:00.000Z");
   assert.equal(calendarEventLabelKey(row.provider,row.connection_id,row.event_id),
     JSON.stringify(["outlook","cccccccc-cccc-4ccc-8ccc-cccccccccccc","event-123"]));
 });
@@ -40,6 +42,7 @@ test("calendar labels reject cross-profile, invalid identity and unsafe text",()
     {provider:"imap"},
     {connection_id:"not-a-uuid"},
     {event_id:"bad\nid"},
+    {event_start:"not-a-date"},
     {assigned_to:"other"},
     {label:"x".repeat(61)},
     {label:"unsafe\u0000text"},

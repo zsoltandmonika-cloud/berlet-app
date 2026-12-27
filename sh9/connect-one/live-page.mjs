@@ -1,7 +1,7 @@
 import {DEFAULT_MAIL_NOTIFICATIONS,projectMailNotifications} from './mail-notification-preferences.mjs';
 import {SMART_BUILTINS,SMART_ACCOUNT_LIMIT,connectionKey,projectSmartFolders,smartSources,mergeSmartSnapshots} from './smart-folders.mjs';
 import {projectAccountPreferences} from './account-preferences.mjs';
-import {CALENDAR_ASSIGNEES,calendarEventLabelKey,defaultCalendarAssignee,defaultCalendarColor,projectCalendarLabel} from './calendar-labels.mjs';
+import {CALENDAR_ASSIGNEES,calendarEventLabelKey,defaultCalendarAssignee,defaultCalendarColor,projectCalendarLabel} from './calendar-labels.mjs?v=20261227-2';
 import {GMAIL_LABELS} from './gmail-folders.mjs';
 import {createMailComposer} from './mail-compose.mjs';
 import {MAIL_FOLDERS,filterLoadedMail} from './mail-folders.mjs';
@@ -98,7 +98,7 @@ async function boot(){
   if(profile()!==p)throw Error('session_changed');
   const profileKey=profileKeyFor(p);
   const {data,error}=await auth.from('sho_connect_one_calendar_event_labels')
-   .select('profile_key,provider,connection_id,event_id,assigned_to,label,color')
+   .select('profile_key,provider,connection_id,event_id,event_start,assigned_to,label,color')
    .eq('profile_key',profileKey).limit(1000);
   if(error)throw Error('calendar_labels_unavailable');
   const next=new Map();
@@ -602,7 +602,7 @@ async function boot(){
    if(profile()!==p)return;
    save.disabled=true;
    try{
-    const row=projectCalendarLabel({profile_key:profileKeyFor(p),provider:c.provider,connection_id:c.connectionId,event_id:event.id,assigned_to:assignedTo,label:labelInput.value,color:colorInput.value});
+    const row=projectCalendarLabel({profile_key:profileKeyFor(p),provider:c.provider,connection_id:c.connectionId,event_id:event.id,event_start:event.start,assigned_to:assignedTo,label:labelInput.value,color:colorInput.value});
     const {error}=await auth.from('sho_connect_one_calendar_event_labels').upsert({...row,updated_at:new Date().toISOString(),updated_by:session.ownerId},{onConflict:'profile_key,provider,connection_id,event_id'});
     if(error)throw Error('calendar_label_save_failed');
     if(profile()!==p)return;

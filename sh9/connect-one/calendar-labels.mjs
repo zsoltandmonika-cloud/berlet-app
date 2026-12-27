@@ -32,18 +32,21 @@ export function projectCalendarLabel(input) {
   const assigned_to = input.assigned_to ?? input.assignedTo;
   const label = input.label ?? "";
   const color = input.color;
+  const event_start = input.event_start ?? input.eventStart ?? null;
 
   if (!PROFILES.has(profile_key) || !PROVIDERS.has(provider) || !UUID.test(connection_id ?? "") ||
       typeof event_id !== "string" || !event_id.trim() || event_id.length > 512 || /[\x00-\x1f\x7f]/.test(event_id) ||
       !Object.hasOwn(CALENDAR_ASSIGNEES, assigned_to) ||
       typeof label !== "string" || label.length > 60 || /[\x00-\x1f\x7f]/.test(label) ||
-      typeof color !== "string" || !HEX.test(color)) throw Error("invalid_calendar_label");
+      typeof color !== "string" || !HEX.test(color) ||
+      event_start !== null && (typeof event_start !== "string" || !Number.isFinite(Date.parse(event_start)))) throw Error("invalid_calendar_label");
 
   return Object.freeze({
     profile_key,
     provider,
     connection_id,
     event_id,
+    event_start,
     assigned_to,
     label: label.trim(),
     color: color.toUpperCase()
