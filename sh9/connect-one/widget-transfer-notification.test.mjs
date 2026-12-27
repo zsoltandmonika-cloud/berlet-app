@@ -98,3 +98,53 @@ test('mail push service worker validates generic payload and fixed navigation; r
  let pending;listeners.notificationclick({notification:{data:shown[0][1].data,close(){}},waitUntil:p=>pending=p});await pending;
  assert.equal(opened[0],'https://example.invalid/berlet-app/sh9/connect-one/live.html');
 });
+
+
+import {createMailNotificationProvider} from './server/mail-notification-provider.mjs';
+import {accountKey as notificationAccountKey} from './account-model.mjs';
+function providerFixture(provider,handler,{maxPages=3}={}){
+ const b={...binding,provider},urls=[];let grants=0;
+ const read=createMailNotificationProvider({clock:()=>morning,maxPages,authorize:async()=>{grants++;return {accountKey:notificationAccountKey(b.profile,provider,b.connectionId),accessToken:'fixture',expiresAt:morning+3600000}},fetcher:async(url,opts)=>{
+  assert.equal(opts.method,'GET');assert.equal(opts.redirect,'error');assert.equal(opts.headers.Authorization,'Bearer fixture');
+  urls.push(url);const value=handler(new URL(url),opts);return value?.status?{ok:false,status:value.status}:{ok:true,status:200,json:async()=>value};
+ }});
+ return {read:cursor=>read({binding:b,cursor}),urls,grants:()=>grants};
+}
+const ncursor=(provider,token,observedAt=morning-60000)=>JSON.stringify({v:1,provider,token,observedAt});
+test('Gmail history baseline, new-message filtering, pagination and metadata only',async()=>{
+ const x=providerFixture('gmail',u=>{
+  if(u.pathname.endsWith('/profile'))return {historyId:'100'};
+  if(u.pathname.endsWith('/history')){
+   assert.equal(u.searchParams.get('historyTypes'),'messageAdded');assert.equal(u.searchParams.get('startHistoryId'),'100');
+   return u.searchParams.has('pageToken')?{historyId:'102',history:[{messagesAdded:[{message:{id:'b'}}]}]}:{historyId:'102',nextPageToken:'next',history:[{messagesAdded:[{message:{id:'a'}}],labelsAdded:[{message:{id:'irrelevant'}}]}]};
+  }
+  assert.equal(u.searchParams.get('fields'),'id,internalDate,labelIds');
+  const id=u.pathname.split('/').pop();return {id,internalDate:String(morning-1000),labelIds:id==='a'?['INBOX','UNREAD']:['SENT']};
+ });
+ assert.equal((await x.read(null)).cursor,ncursor('gmail','100',morning));
+ const result=await x.read(ncursor('gmail','100'));
+ assert.deepEqual(result.events,[{id:'a',receivedAt:morning-1000,unread:true}]);assert.equal(JSON.parse(result.cursor).token,'102');assert.equal(x.grants(),x.urls.length);
+ assert.ok(!x.urls.some(u=>u.includes('irrelevant')));
+});
+test('Gmail expired history silently rebases and incomplete page does not advance cursor',async()=>{
+ const reset=providerFixture('gmail',u=>u.pathname.endsWith('/history')?{status:404}:{historyId:'500'});
+ assert.deepEqual(await reset.read(ncursor('gmail','100')),{complete:true,cursor:ncursor('gmail','500',morning),events:[],reset:true});
+ const partial=providerFixture('gmail',()=>({historyId:'200',nextPageToken:'next',history:[]}),{maxPages:1});
+ assert.deepEqual(await partial.read(ncursor('gmail','100')),{complete:false});
+});
+test('Graph delta baseline suppresses existing mail, filters old moved messages and rejects foreign links',async()=>{
+ const root='https://graph.microsoft.com/v1.0/me/mailFolders/inbox/messages/delta';
+ const link=root+'?$deltatoken=previous',next=root+'?$skiptoken=next',final=root+'?$deltatoken=final';
+ const mail=(id,at)=>({id,receivedDateTime:new Date(at).toISOString(),isRead:false});
+ const x=providerFixture('outlook',(u,opts)=>{
+  assert.equal(opts.headers.Prefer,'IdType="ImmutableId"');
+  if(u.searchParams.has('$skiptoken'))return {value:[mail('new',morning-500)],'@odata.deltaLink':final};
+  if(u.searchParams.has('$deltatoken'))return {value:[mail('moved',morning-120000)],'@odata.nextLink':next};
+  assert.equal(u.searchParams.get('changeType'),'created');return {value:[mail('baseline',morning-1000)],'@odata.deltaLink':link};
+ });
+ assert.deepEqual((await x.read(null)).events,[]);
+ assert.deepEqual((await x.read(ncursor('outlook',link))).events,[{id:'new',receivedAt:morning-500,unread:true}]);
+ const foreign=providerFixture('outlook',()=>({value:[],'@odata.nextLink':'https://evil.invalid/delta'}));
+ await assert.rejects(foreign.read(null),/unsafe_notification_delta_link/);
+ assert.equal(foreign.urls.length,1);
+});
