@@ -178,7 +178,7 @@ internal object ConnectOneNativeRefresh {
             if(conn.responseCode!=200)return emptyList()
             val raw=conn.inputStream.use{input->
                 val out=java.io.ByteArrayOutputStream();val buffer=ByteArray(4096)
-                while(true){val n=input.read(buffer);if(n<0)break;if(out.size()+n>131_072)return emptyList();out.write(buffer,0,n)}
+                while(true){val n=input.read(buffer);if(n<0)break;if(out.size()+n>1_048_576)return emptyList();out.write(buffer,0,n)}
                 out.toString("UTF-8")
             }
             return ConnectOneLiveSnapshot.parseCalendarLabels(raw,profile)?:emptyList()

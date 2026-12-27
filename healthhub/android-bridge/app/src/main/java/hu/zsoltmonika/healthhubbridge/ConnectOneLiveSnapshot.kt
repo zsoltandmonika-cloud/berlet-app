@@ -6,8 +6,8 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
-// Native projection boundary. Authentication is established by the future
-// scoped device transport, not by the appearance settings or the JSON itself.
+// Native projection boundary. Authentication is established by the paired-device
+// transport, not by appearance settings or by the JSON itself.
 internal data class ConnectOneLiveRow(
     val label: String, val color: String, val title: String?,
     val at: Instant, val end: Instant?, val unread: Boolean?,
@@ -74,7 +74,7 @@ internal data class ConnectOneLiveSnapshot(
             return ConnectOneLiveRow(r.string("label",100),c,title,at,end,if(mail)r.flag("unread") else null,connection,provider,item,optional("sender",160),if(preview)optional("preview",240)else null,flag("starred"),flag("important"),optional("location",240))
         }
         fun parseCalendarLabels(raw:String,expectedProfile:String):List<ConnectOneCalendarLabel>?=runCatching {
-            require(raw.length<=131_072&&expectedProfile in setOf("z","m"))
+            require(raw.length<=1_048_576&&expectedProfile in setOf("z","m"))
             val root=JSONObject(raw)
             root.exact(setOf("profile","rows"))
             require(root.string("profile",1)==expectedProfile)
