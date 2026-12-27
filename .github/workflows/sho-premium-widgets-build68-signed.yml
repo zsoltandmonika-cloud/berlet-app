@@ -51,6 +51,7 @@ jobs:
             "healthhub/android-bridge/app/src/main/res/layout/co_premium_chip.xml",
             "healthhub/android-bridge/app/src/main/res/layout/co_premium_chip_row.xml",
             "healthhub/android-bridge/app/src/main/res/layout/connect_one_widget.xml",
+            "healthhub/android-bridge/app/src/main/res/layout/connect_one_widget_cell.xml",
             "healthhub/android-bridge/app/src/main/res/layout/connect_one_widget_row.xml",
             "healthhub/android-bridge/app/src/test/java/hu/zsoltmonika/healthhubbridge/PremiumWidgetFormatTest.kt",
             "healthhub/android-bridge/tests/premium-widgets-build68.test.cjs"
