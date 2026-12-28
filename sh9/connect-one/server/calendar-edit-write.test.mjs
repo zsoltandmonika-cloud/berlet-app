@@ -25,7 +25,7 @@ test('create projection supports Google and Graph invitations and exact timed in
  assert.equal(g.body.id,requestId.replace(/-/g,''));
  assert.equal(buildCalendarEditAction('m365',create).body.transactionId,requestId);
  assert.deepEqual(buildCalendarEditAction('outlook',create).body.start,{dateTime:'2026-12-29T14:00:00',timeZone:'Europe/Budapest'});
- for(const x of [{...create,confirmed:false},{...create,notifyGuests:false},{...create,fields:{...create.fields,attendees:[{email:'a@example.com\nBcc: b@example.com',optional:false}]}},{...create,fields:{...create.fields,arbitrary:true}},{...edit,scope:'series'},{...remove,eventId:'../other'}])assert.throws(()=>buildCalendarEditAction('gmail',x));
+ for(const x of [{...create,confirmed:false},{...create,notifyGuests:false},{...create,fields:{...create.fields,attendees:[{email:'a@example.com\nBcc: b@example.com',optional:false}]}},{...create,fields:{...create.fields,arbitrary:true}},{...edit,scope:'future'},{...remove,eventId:'../other'}])assert.throws(()=>buildCalendarEditAction('gmail',x));
 });
 test('all-day uses exclusive end and DST ambiguity fails closed for Graph',()=>{
  const allDay={startDate:'2026-12-29',endDate:'2026-12-30',zone:'Europe/Budapest',allDay:true};
@@ -75,4 +75,27 @@ test('editable time uses fresh provider revision, preserving zone and all-day bo
  const unknown=fixture('outlook');
  assert.equal((await unknown.run({action:'read',eventId:id})).event.interval,null);
  await assert.rejects(unknown.run({...edit,fields:{interval}}),/calendar_event_not_editable/);
+});
+
+test('provider-native recurrence create and explicit occurrence/series scope',async()=>{
+ for(const provider of ['gmail','outlook','m365']){
+  const f=fixture(provider);
+  const a={...create,fields:{...create.fields,recurrence:{frequency:'weekly',interval:1,count:8}}};
+  await f.run(a);const body=JSON.parse(f.calls[0].body);
+  if(provider==='gmail')assert.deepEqual(body.recurrence,['RRULE:FREQ=WEEKLY;INTERVAL=1;COUNT=8']);
+  else{assert.equal(body.recurrence.pattern.type,'weekly');assert.deepEqual(body.recurrence.pattern.daysOfWeek,['tuesday']);assert.equal(body.recurrence.range.numberOfOccurrences,8)}
+  const occurrence=fixture(provider,{patch:provider==='gmail'?{recurringEventId:'master_fixture'}:{type:'occurrence',seriesMasterId:'master_fixture'}});
+  const read=await occurrence.run({action:'read',eventId:id});assert.equal(read.event.editScope,'occurrence');assert.equal(read.event.seriesId,'master_fixture');
+  await assert.rejects(occurrence.run(remove),/calendar_event_not_editable/);
+  assert.equal((await occurrence.run({...remove,scope:'occurrence'})).accepted,true);
+  const series=fixture(provider,{patch:provider==='gmail'?{recurrence:['RRULE:FREQ=DAILY;COUNT=8']}:{type:'seriesMaster',recurrence:{pattern:{type:'daily',interval:1},range:{type:'numbered',startDate:'2026-12-29',numberOfOccurrences:8}}}});
+  assert.equal((await series.run({action:'read',eventId:id})).event.editScope,'series');
+  await assert.rejects(series.run({...remove,scope:'occurrence'}),/calendar_event_not_editable/);
+  assert.equal((await series.run({...remove,scope:'series'})).accepted,true);
+ }
+});
+test('recurrence rejects unknown rules, future split and ambiguous monthly dates',()=>{
+ assert.throws(()=>buildCalendarEditAction('gmail',{...edit,scope:'future'}),/invalid_calendar_edit_action/);
+ assert.throws(()=>buildCalendarEditAction('gmail',{...create,fields:{...create.fields,recurrence:{frequency:'weekly',interval:1,count:0}}}),/invalid_calendar_recurrence/);
+ assert.throws(()=>buildCalendarEditAction('outlook',{...create,fields:{...create.fields,interval:{...interval,startDate:'2026-12-31',endDate:'2026-12-31'},recurrence:{frequency:'monthly',interval:1,count:null}}}),/calendar_recurrence_unsupported/);
 });

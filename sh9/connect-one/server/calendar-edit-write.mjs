@@ -4,6 +4,7 @@
 import {G_CALENDAR_WRITE_SCOPE,MS_CALENDAR_WRITE_SCOPE} from './calendar-reminder-write.mjs';
 import {calendarDraftInterval,calendarWallTimeCandidates} from '../calendar-edit-time.mjs';
 import {recipientAddress} from '../recipient-intelligence.mjs';
+import {normalizeRecurrence,recurrenceBody,describeRecurrence} from './calendar-recurrence.mjs';
 const providers=new Set(['gmail','outlook','m365']);
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 const eventId=v=>typeof v==='string'&&v.length>0&&v.length<=512&&/^[A-Za-z0-9_+=-]+$/.test(v);
@@ -58,17 +59,18 @@ export function buildCalendarEditAction(provider,input){
  if(!object(input,['action','confirmed','notifyGuests',...(create?['requestId']:['eventId','expectedRevision','scope']),...(remove?[]:['fields'])]))bad();
  if(input.confirmed!==true)throw Error('calendar_edit_confirmation_required');
  if(typeof input.notifyGuests!=='boolean')bad();
- if(create?!uuid.test(input.requestId??''):!eventId(input.eventId)||!revision(input.expectedRevision)||input.scope!=='event')bad();
- const op={action,scope:scopeFor(provider),notifyGuests:input.notifyGuests,...(create?{requestId:input.requestId.toLowerCase()}:{eventId:input.eventId,expectedRevision:input.expectedRevision})};
+ if(create?!uuid.test(input.requestId??''):!eventId(input.eventId)||!revision(input.expectedRevision)||!['event','occurrence','series'].includes(input.scope))bad();
+ const op={action,scope:scopeFor(provider),notifyGuests:input.notifyGuests,...(create?{requestId:input.requestId.toLowerCase()}:{eventId:input.eventId,expectedRevision:input.expectedRevision,editScope:input.scope})};
  if(remove)return op;
  const f=input.fields;
- if(!object(f,['title','description','location','interval','attendees','reminders'])||!Object.keys(f).length||create&&(!own(f,'title')||!own(f,'interval')))bad();
+ if(!object(f,['title','description','location','interval','attendees','reminders','recurrence'])||!Object.keys(f).length||create&&(!own(f,'title')||!own(f,'interval')))bad();
  const body={};
  if(own(f,'title'))body[google?'summary':'subject']=string(f.title,240,{required:true});
  if(own(f,'description')){const text=string(f.description,12000,{multiline:true});body[google?'description':'body']=google?text:{contentType:'text',content:text}}
  if(own(f,'location')){const name=string(f.location,500);body.location=google?name:{displayName:name}}
  if(own(f,'interval'))Object.assign(body,timeBody(provider,f.interval));
  if(own(f,'reminders'))Object.assign(body,reminderBody(provider,f.reminders));
+ if(own(f,'recurrence')){if(!create&&op.editScope!=='series')bad();op.recurrence=normalizeRecurrence(f.recurrence);op.recurrenceInterval=f.interval; if(create&&op.recurrence!==null)Object.assign(body,recurrenceBody(provider,op.recurrence,f.interval));}
  if(own(f,'attendees')){
   op.attendees=attendees(f.attendees);
   if(op.attendees.length&&!op.notifyGuests)throw Error('calendar_guest_confirmation_required');
@@ -133,10 +135,15 @@ function snapshot(provider,row,id){
  const google=provider==='gmail',etag=google?row?.etag:row?.['@odata.etag'];
  if(row?.id!==id||!revision(etag))throw Error('calendar_event_not_editable');
  // Existing project privacy contract and pilot bounds remain intact.
- if(google?(row.status!=='confirmed'||row.eventType&&row.eventType!=='default'||row.organizer?.self!==true||row.locked===true||row.recurringEventId||row.recurrence?.length||['private','confidential'].includes(row.visibility)):
-  row.type!=='singleInstance'||row.isCancelled!==false||row.isOrganizer!==true||typeof row.isAllDay!=='boolean'||['private','confidential'].includes(row.sensitivity))throw Error('calendar_event_not_editable');
+ if(google?(row.status!=='confirmed'||row.eventType&&row.eventType!=='default'||row.organizer?.self!==true||row.locked===true||['private','confidential'].includes(row.visibility)):
+  !['singleInstance','seriesMaster','occurrence','exception'].includes(row.type)||row.isCancelled!==false||row.isOrganizer!==true||typeof row.isAllDay!=='boolean'||['private','confidential'].includes(row.sensitivity))throw Error('calendar_event_not_editable');
  const people=currentAttendees(provider,row);
- return {eventId:id,revision:etag,attendees:people,interval:editableInterval(provider,row),title:typeof (google?row.summary:row.subject)==='string'?(google?row.summary:row.subject).slice(0,240):'',location:typeof (google?row.location:row.location?.displayName)==='string'?(google?row.location:row.location.displayName).slice(0,500):'',allDay:google?typeof row.start?.date==='string':row.isAllDay,
+ const master=google?row.recurringEventId:row.seriesMasterId;
+ const series=google?Array.isArray(row.recurrence)&&row.recurrence.length>0:row.type==='seriesMaster';
+ const occurrence=google?Boolean(master):['occurrence','exception'].includes(row.type);
+ if(occurrence&&(!eventId(master)||master===id)||series&&occurrence)throw Error('calendar_event_not_editable');
+ const editScope=series?'series':occurrence?'occurrence':'event';
+ return {eventId:id,revision:etag,editScope,seriesId:occurrence?master:null,recurrence:series?describeRecurrence(provider,row):null,recurrenceEditable:series&&describeRecurrence(provider,row)!==null,attendees:people,interval:editableInterval(provider,row),title:typeof (google?row.summary:row.subject)==='string'?(google?row.summary:row.subject).slice(0,240):'',location:typeof (google?row.location:row.location?.displayName)==='string'?(google?row.location:row.location.displayName).slice(0,500):'',allDay:google?typeof row.start?.date==='string':row.isAllDay,
   // Do not feed provider HTML into the plain text editor. Untouched body stays intact.
   description:google?(typeof row.description==='string'?row.description.slice(0,12000):''):(row.body?.contentType==='text'&&typeof row.body.content==='string'?row.body.content.slice(0,12000):null),
   descriptionEditable:google?(row.description?.length??0)<=12000:row.isOnlineMeeting!==true&&(!row.body||row.body.contentType==='text'&&(row.body.content?.length??0)<=12000),
@@ -182,6 +189,10 @@ export function createCalendarEditWriter({account,enabled=false,authorize,before
    previous=snapshot(account.provider,row,op.eventId);
    if(op.action==='read')return {action:'read',event:previous};
    if(previous.revision!==op.expectedRevision)throw Error('calendar_event_changed');
+   if(previous.editScope!==op.editScope)throw Error('calendar_event_not_editable');
+   // Do not rewrite an unrepresentable existing rule or silently re-anchor it.
+   if(previous.editScope==='series'&&op.body&&own(op.body,'start')&&!own(op,'recurrence'))throw Error('calendar_recurrence_unsupported');
+   if(own(op,'recurrence')){if(!previous.recurrenceEditable||op.recurrence===null)throw Error('calendar_recurrence_unsupported');Object.assign(op.body,recurrenceBody(account.provider,op.recurrence,op.recurrenceInterval??previous.interval));}
    if(previous.attendees.length&&!op.notifyGuests)throw Error('calendar_guest_confirmation_required');
    if(op.body&&own(op.body,'start')&&!previous.interval)throw Error('calendar_event_not_editable');
    if(op.body&&own(op.body,google?'description':'body')&&!previous.descriptionEditable)throw Error('calendar_event_not_editable');
