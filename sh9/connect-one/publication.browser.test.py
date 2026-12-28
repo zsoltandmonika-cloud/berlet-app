@@ -99,15 +99,19 @@ try:
                             ]}
                         else:
                             data={"connections":[{"connectionId":cid,"profile":profile_value,"provider":"gmail","status":"active","preferences":{"name":"Fixture account","color":"#aabbcc","signature":""}}]}
-                elif b["kind"] in ("gmail-label-count","gmail-labels","mail-identity"):
-                    key=json.dumps(["m","gmail",cid],separators=(",",":"))
-                    data={"accountKey":key,"profile":"m","kind":b["kind"]}
+                elif b["kind"]=="mail-identity":
+                    key=json.dumps([profile_value,b["provider"],b["connectionId"]],separators=(",",":"))
+                    data={"accountKey":key,"profile":profile_value,"kind":"mail-identity","address":"fixture@example.com","capabilities":{"send":True,"markRead":True}}
+                elif b["kind"] in ("gmail-label-count","gmail-labels"):
+                    key=json.dumps([profile_value,"gmail",cid],separators=(",",":"))
+                    data={"accountKey":key,"profile":profile_value,"kind":b["kind"]}
                     if b["kind"]=="gmail-label-count":
                         data.update({"gmailLabel":b["gmailLabel"],"data":42 if b["gmailLabel"]=="INBOX" else 0})
-                    elif b["kind"]=="gmail-labels":
-                        data["data"]=[{"id":"INBOX","name":"Beérkezett","unread":None},{"id":"Label_fixture","name":"Saját mappa","unread":None}]
                     else:
-                        data.update({"address":"fixture@example.com","capabilities":{"send":True,"markRead":True}})
+                        data["data"]=[{"id":"INBOX","name":"Beérkezett","unread":None},{"id":"Label_fixture","name":"Saját mappa","unread":None}]
+                elif b["kind"]=="folder-count":
+                    key=json.dumps([profile_value,b["provider"],b["connectionId"]],separators=(",",":"))
+                    data={"accountKey":key,"profile":profile_value,"kind":"folder-count","folder":b["folder"],"data":0}
                 elif b["kind"]=="reply-target":
                     key=json.dumps(["m","gmail",cid],separators=(",",":"))
                     data={"accountKey":key,"profile":"m","kind":"reply-target","messageId":b["messageId"],"targets":["photos@onedrive.com"]}
@@ -286,6 +290,7 @@ try:
             order_context.route("**/*",authenticated_route)
             order_page=order_context.new_page()
             order_page.goto(base+"/sh9/connect-one/live.html")
+            order_page.locator('[data-office-view="accounts"]').click()
             expect(order_page.locator(".co-live-account")).to_have_count(2)
             before=order_page.locator(".co-live-account > strong").all_text_contents()
             assert before[0].startswith("Fixture account") and before[1].startswith("Second fixture account")
