@@ -748,7 +748,21 @@ async function boot(){
    const map=node('a',tr('Térkép és útvonal','Map and directions'),'co-calendar-map');
    map.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(event.location);map.target='_blank';map.rel='noopener noreferrer';
    map.prepend(icon('M12 21s7-5.3 7-12a7 7 0 1 0-14 0c0 6.7 7 12 7 12z M12 11a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5'));
-   place.append(map);detail.append(place);
+   place.append(map);
+   // Explicit user actions only: opening a calendar item does not send its location to a map provider.
+   const routeActions=node('div','','co-calendar-actions');
+   const addRoute=(label,url)=>{
+    const link=node('a',label,'co-calendar-map');link.href=url;link.target='_blank';link.rel='noopener noreferrer';
+    routeActions.append(link);
+   };
+   const destination=encodeURIComponent(event.location);
+   const directions='https://www.google.com/maps/dir/?api=1&destination='+destination;
+   addRoute(tr('Autóval','Driving'),directions+'&travelmode=driving');
+   addRoute(tr('Tömegközlekedéssel','Public transport'),directions+'&travelmode=transit');
+   addRoute(tr('Gyalog','Walking'),directions+'&travelmode=walking');
+   addRoute('Waze','https://waze.com/ul?q='+destination+'&navigate=yes');
+   place.append(routeActions);
+   detail.append(place);
   }
   const assignment=node('section','','co-calendar-label-panel');
   assignment.append(node('h3',tr('Személyes besorolás','Personal assignment')));
