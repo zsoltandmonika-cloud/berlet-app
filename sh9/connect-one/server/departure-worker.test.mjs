@@ -82,3 +82,31 @@ test('edge receiver authenticates session twice, revalidates device and projects
  let finds=0;assert.equal((await dispatchVerifiedDeparturePush({...opts,claim:async()=>true,findDevice:async()=>++finds===1?device:{...device,p256dh:'rotated'}})).status,403);
  assert.equal(sends,1);
 });
+
+import {createDepartureEventReader,projectDepartureEvent,createDepartureRoadEstimator} from './departure-background-adapters.mjs';
+import {accountKey} from '../account-model.mjs';
+test('background reads exact event only, private and revoked records never disclose content',async()=>{
+ const row={id:plan.eventId,status:'confirmed',start:{dateTime:new Date(plan.eventStart).toISOString()},location:plan.location};
+ let calls=0;
+ const options={clock:()=>now,authorizeGrant:async()=>({accountKey:accountKey(plan.profile,plan.provider,plan.connectionId),accessToken:'fixture',expiresAt:now+120000}),fetcher:async(url,o)=>{
+  calls++;assert.equal(new URL(url).pathname,'/calendar/v3/calendars/primary/events/fixture');assert.equal(o.method,'GET');assert.equal(o.redirect,'error');assert.equal(o.headers.Authorization,'Bearer fixture');return new Response(JSON.stringify(row));
+ }};
+ assert.deepEqual(await createDepartureEventReader(options)(plan),{complete:true,id:plan.eventId,cancelled:false,private:false,start:plan.eventStart,location:plan.location});
+ assert.equal((await createDepartureEventReader({...options,authorizeGrant:async()=>null})(plan)).complete,false);
+ assert.equal((await createDepartureEventReader(options)({...plan,eventId:'../foreign'})).complete,false);assert.equal(calls,1);
+ assert.deepEqual(projectDepartureEvent('gmail',{...row,visibility:'private'},plan.eventId),{complete:true,id:plan.eventId,cancelled:false,private:true});
+ assert.equal(projectDepartureEvent('gmail',{...row,id:'different'},plan.eventId).complete,false);
+ assert.equal((await createDepartureEventReader({...options,fetcher:async()=>new Response(null,{status:404})})(plan)).cancelled,true);
+ assert.equal((await createDepartureEventReader({...options,fetcher:async()=>new Response(null,{status:429})})(plan)).complete,false);
+});
+test('road adapter is default off; current traffic only, no fallback or credentials in body',async()=>{
+ const opts={apiKey:'fixture-key-'.repeat(3),fetcher:async(url,o)=>{
+  assert.equal(url,'https://routes.googleapis.com/directions/v2:computeRoutes');assert.equal(o.headers['X-Goog-FieldMask'],'routes.duration');assert.equal(o.redirect,'error');
+  const body=JSON.parse(o.body);assert.equal(body.routingPreference,'TRAFFIC_AWARE');assert.equal(body.travelMode,'DRIVE');assert.equal(body.origin.location.latLng.latitude,47.5);
+  return new Response(JSON.stringify({routes:[{duration:'1601s'}]}));
+ }};
+ const points={origin:plan.origin,destination:plan.destination};
+ await assert.rejects(createDepartureRoadEstimator(opts)(points),/departure_traffic_disabled/);
+ assert.deepEqual(await createDepartureRoadEstimator({...opts,enabled:true})(points),{source:'Google Routes',trafficAware:true,travelMinutes:27});
+ await assert.rejects(createDepartureRoadEstimator({...opts,enabled:true,fetcher:async()=>new Response(null,{status:503})})(points),/departure_traffic_unavailable/);
+});
