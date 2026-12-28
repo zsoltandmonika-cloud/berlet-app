@@ -22,6 +22,7 @@ jobs:
           node --input-type=module -e "await import('./sh9/connect-one/live-client.mjs')"
           node --test sh9/connect-one/calendar-labels.test.mjs
           node --test sh9/connect-one/account-order.test.mjs
+          node --test sh9/connect-one/calendar-view.test.mjs
           node --test supabase/functions/sho-connect-one-calendar-labels-v1/contract.test.mjs
       - run: |
           python3 -m pip install --disable-pip-version-check playwright==1.57.0

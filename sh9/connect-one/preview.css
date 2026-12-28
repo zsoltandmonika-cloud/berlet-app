@@ -1,6 +1,6 @@
 /* Connect One isolated preview; no global theme or launcher overrides. */
-:root{color-scheme:dark;--base:#11161e;--panel:33,43,54;--accent:#c4cdd8;--edge:#aebac84f;--muted:#a9b5c3;--ink:#eef3f8;--glow:#a8b7cc25;--surface-alpha:.78;--density:1;--font-scale:1}
-:root[data-owner="m"]{--base:#20171b;--panel:61,40,44;--accent:#e0b2a1;--edge:#c99b8970;--muted:#d1b3ac;--ink:#fff1eb;--glow:#e8a88d28}
+:root{color-scheme:dark;--base:#111720;--panel:31,40,52;--accent:#D6E0EC;--edge:#C5D2E180;--muted:#B2BECE;--ink:#F5F8FC;--glow:#C8D9EE30;--surface-alpha:.76;--density:1;--font-scale:1}
+:root[data-owner="m"]{--base:#171923;--panel:47,39,56;--accent:#E7B8CF;--edge:#E7B8CF88;--muted:#D5BDCC;--ink:#FFF7FB;--glow:#E8B1CC35;--surface-alpha:.74}
 *{box-sizing:border-box}
 body{margin:0;height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column;gap:8px;padding:calc(10px + env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) max(8px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));background:radial-gradient(ellipse at 10% 0%,var(--glow),transparent 65%),var(--base);color:var(--ink);font:calc(14px * var(--font-scale))/1.4 system-ui,sans-serif}
 button,input,select{font:inherit;color:inherit}button,a,input,select{-webkit-tap-highlight-color:transparent}a{color:inherit;text-decoration:none}button{cursor:pointer}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}button:disabled{opacity:.5;cursor:default}
@@ -179,18 +179,21 @@ body:has(#liveMain > .co-calendar-detail) .co-header{min-height:34px}
 
 
 /* SHO Golden Standard · Quiet Luxury Rosegold for Mónika.
-   Cool graphite foundation; true dusty-rose/blush accents. No brown, copper or yellow gold. */
+   Cold graphite foundation; powdery dusty-rose/blush accents. No brown, bronze, copper, gold or orange. */
 :root[data-owner="m"]{
- --base:#17151b;
- --panel:43,35,46;
- --accent:#d9a8b8;
- --edge:#d9a8b85c;
- --muted:#c9b9c1;
- --ink:#f7edf1;
- --glow:#d98eaa26;
- --surface-alpha:.78;
+ --base:#171923;
+ --panel:47,39,56;
+ --accent:#E7B8CF;
+ --edge:#E7B8CF88;
+ --muted:#D5BDCC;
+ --ink:#FFF7FB;
+ --glow:#E8B1CC35;
+ --surface-alpha:.74;
 }
-:root[data-owner="m"] body{background:radial-gradient(ellipse at 12% 0%,#bd78952b,transparent 58%),radial-gradient(ellipse at 95% 100%,#8d5b7920,transparent 48%),linear-gradient(145deg,#17151b,#211923 52%,#171820);color:var(--ink)}
+:root[data-owner="m"] body{
+ background:radial-gradient(ellipse at 12% 0%,#E7B8CF24,transparent 58%),radial-gradient(ellipse at 95% 100%,#E7B8CF16,transparent 48%),linear-gradient(145deg,#171923,#252231 52%,#171923);
+ color:var(--ink)
+}
 :root[data-owner="m"] .co-notice,
 :root[data-owner="m"] .co-profile-pill,
 :root[data-owner="m"] .co-tabs button,
@@ -211,41 +214,39 @@ body:has(#liveMain > .co-calendar-detail) .co-header{min-height:34px}
 :root[data-owner="m"] .co-tabs button[aria-pressed=true],
 :root[data-owner="m"] .co-chip[aria-pressed=true],
 :root[data-owner="m"] .co-day[aria-pressed=true]{
- color:#ffeaf1;border-color:#e6b6c6;
- background:linear-gradient(135deg,#a9637d55,#47303fbb);
- box-shadow:inset 0 1px 0 #ffffff25,0 0 16px #d98eaa18;
+ color:#FFF7FB;border-color:#E7B8CF;
+ background:linear-gradient(135deg,#E7B8CF35,#3D3043E8);
+ box-shadow:inset 0 1px 0 #ffffff25,0 0 16px #E7B8CF22;
 }
 :root[data-owner="m"] .co-premium-account,
 :root[data-owner="m"] .co-panel,
 :root[data-owner="m"] .co-item,
 :root[data-owner="m"] .co-calendar-event,
 :root[data-owner="m"] .co-mail-detail{
- background:linear-gradient(145deg,#302431ed,#211b27e8 62%,#392838bd);
+ background:linear-gradient(145deg,#2E2635ED,#211D29E8 62%,#3B3042BD);
  box-shadow:0 6px 18px #09060c55,inset 0 1px 0 #ffffff12;
 }
 :root[data-owner="m"] .co-premium-head{
- background:linear-gradient(110deg,#70475b,#493344 55%,#332735);
+ background:linear-gradient(110deg,#76566F,#4C3B50 55%,#302A37);
 }
 :root[data-owner="m"] .co-premium-settings,
 :root[data-owner="m"] .co-premium-all,
 :root[data-owner="m"] .co-premium-refresh,
 :root[data-owner="m"] .co-mail-action{
- background:linear-gradient(140deg,#55394a,#302532);
- border-color:#d9a8b86b;color:#f8e9ef;
+ background:linear-gradient(140deg,#5A3D56,#2D2634);
+ border-color:#E7B8CF88;color:#FFF7FB;
 }
-:root[data-owner="m"] .co-dock{
- --ql-accent:#d9a8b8;
-}
+:root[data-owner="m"] .co-dock{--ql-accent:#E7B8CF}
 :root[data-owner="m"] .co-agenda-date,
 :root[data-owner="m"] .co-content h3,
-:root[data-owner="m"] .co-panel summary{color:#e4b7c6}
+:root[data-owner="m"] .co-panel summary{color:#E7B8CF}
 :root[data-owner="m"] input,
 :root[data-owner="m"] select,
-:root[data-owner="m"] textarea{accent-color:#d9a8b8}
+:root[data-owner="m"] textarea{accent-color:#E7B8CF}
 :root[data-owner="m"] button:focus-visible,
 :root[data-owner="m"] a:focus-visible,
 :root[data-owner="m"] input:focus-visible,
-:root[data-owner="m"] select:focus-visible{outline-color:#e6b6c6}
+:root[data-owner="m"] select:focus-visible{outline-color:#E7B8CF}
 
 /* Compact single-row office navigation, including narrow phones. */
 .co-tabs{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
@@ -256,3 +257,70 @@ body:has(#liveMain > .co-calendar-detail) .co-header{min-height:34px}
 .co-account-order{display:flex;justify-content:flex-end;align-items:center;gap:6px;width:100%;margin:1px 0 4px}
 .co-live-account .co-account-order button{flex:0 0 42px;min-width:42px;min-height:36px;padding:4px 8px;font-size:17px;line-height:1;color:var(--accent);border-radius:10px}
 .co-live-account .co-account-order button:disabled{opacity:.28;cursor:not-allowed}
+
+
+/* Connect One Premium v2.0 · unified Rosegold / Silver / Platinum glass system */
+.co-notice,.co-tabs button,.co-item,.co-panel,.co-calendar-event,.co-calendar-overview-head,
+.co-mail-detail,.co-calendar-detail,.co-calendar-place,.co-calendar-label-panel{
+ -webkit-backdrop-filter:blur(16px) saturate(125%);
+ backdrop-filter:blur(16px) saturate(125%);
+}
+.co-item{
+ background:linear-gradient(125deg,rgba(var(--panel),.82),rgba(var(--panel),.56));
+ box-shadow:inset 0 1px 0 #ffffff16,0 5px 16px #0002;
+}
+.co-panel{
+ background:linear-gradient(145deg,rgba(var(--panel),.84),rgba(var(--panel),.58));
+ box-shadow:inset 0 1px 0 #ffffff1b,0 8px 22px #0003;
+}
+.co-tabs button[aria-pressed=true]{
+ border-color:var(--accent);
+ background:linear-gradient(145deg,var(--glow),rgba(var(--panel),.78));
+ box-shadow:0 0 16px color-mix(in srgb,var(--accent) 22%,transparent),inset 0 1px 0 #ffffff25;
+}
+.co-calendar-screen{display:grid;gap:7px;min-width:0}
+.co-calendar-screen-title{margin:0!important;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px!important}
+.co-calendar-view-switch{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:2px 0 4px}
+.co-calendar-mode{
+ min-height:40px;border:1px solid var(--edge);border-radius:12px;
+ background:rgba(var(--panel),.68);color:var(--muted);font-size:12px;font-weight:650;
+ -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)
+}
+.co-calendar-mode[aria-pressed=true]{
+ color:var(--ink);border-color:var(--accent);
+ background:linear-gradient(135deg,var(--glow),rgba(var(--panel),.72));
+ box-shadow:0 0 14px color-mix(in srgb,var(--accent) 24%,transparent),inset 0 1px 0 #ffffff24
+}
+.co-calendar-month-head{display:flex;align-items:center;gap:6px;min-height:42px;padding:4px 6px;border:1px solid var(--edge);border-radius:13px;background:linear-gradient(120deg,var(--glow),rgba(var(--panel),.72))}
+.co-calendar-month-nav,.co-calendar-today{
+ display:grid;place-items:center;min-width:38px;min-height:34px;padding:4px 9px;
+ border:1px solid var(--edge);border-radius:10px;background:rgba(var(--panel),.72);color:var(--accent);font-weight:700
+}
+.co-calendar-today{font-size:10px;color:var(--ink)}
+.co-calendar-month-grid{gap:4px;margin:2px 0 4px}
+.co-calendar-month-grid .co-weekday{padding:5px 0 3px;font-size:10px;font-weight:700;text-transform:capitalize}
+.co-calendar-month-grid .co-day{
+ min-height:48px;gap:4px;border-radius:10px;
+ background:linear-gradient(145deg,rgba(var(--panel),.78),rgba(var(--panel),.5));
+ box-shadow:inset 0 1px 0 #ffffff10
+}
+.co-calendar-month-grid .co-day[aria-pressed=true]{
+ border-color:var(--accent);background:linear-gradient(145deg,var(--glow),rgba(var(--panel),.82));
+ box-shadow:0 0 12px color-mix(in srgb,var(--accent) 22%,transparent),inset 0 0 0 1px var(--accent)
+}
+.co-day-number{font-size:12px;font-weight:650;font-variant-numeric:tabular-nums}
+.co-day-extra{font-size:8px;line-height:1;color:var(--muted);white-space:nowrap}
+.co-calendar-month-grid .co-dots{align-items:center;justify-content:center;min-height:6px}
+.co-calendar-month-grid .co-dots .co-dot{width:5px;height:5px;box-shadow:0 0 4px color-mix(in srgb,var(--account,var(--accent)) 65%,transparent)}
+.co-calendar-event{box-shadow:inset 0 1px 0 #ffffff18,0 5px 16px #0002}
+:root[data-owner="m"] .co-calendar-event,
+:root[data-owner="m"] .co-calendar-detail{--co-profile-glow:#E7B8CF}
+:root[data-owner="z"] .co-calendar-event,
+:root[data-owner="z"] .co-calendar-detail{--co-profile-glow:#D6E0EC}
+@media(max-width:360px){
+ .co-calendar-month-grid{gap:2px}
+ .co-calendar-month-grid .co-day{min-height:42px}
+ .co-calendar-month-head{gap:3px}
+ .co-calendar-month-nav{min-width:32px}
+ .co-calendar-today{padding-inline:6px}
+}
