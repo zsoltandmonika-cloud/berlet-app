@@ -51,7 +51,7 @@ function paintShell(p){
  document.getElementById('liveLanguage').textContent=en?'EN':'HU';
  const dock=document.querySelector('.co-dock');dock.dataset.qlDockOwner=p??'z';
  if(en){for(const [role,label] of [['home','Home'],['ask','Ask Léna'],['notifications','Notifications']])dock.querySelector('[data-ql-dock-role="'+role+'"] span').textContent=label}
- for(const [view,label] of Object.entries({mail:'Mail',calendar:tr('Naptár','Calendar'),smart:tr('Smart mappák','Smart folders'),accounts:tr('Fiókok','Accounts')}))liveTabs.querySelector('[data-office-view="'+view+'"]').textContent=label;
+ for(const [view,label] of Object.entries({mail:'Mail',calendar:'Calendar',smart:tr('Smart mappák','Smart folders'),accounts:tr('Fiókok','Accounts')}))liveTabs.querySelector('[data-office-view="'+view+'"]').textContent=label;
 }
 function selectTab(view){for(const b of liveTabs.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.officeView===view))}
 const labels={gmail:'Gmail',outlook:'Outlook',m365:'Microsoft 365'};
@@ -654,7 +654,7 @@ async function boot(){
   if(!rows.length)main.append(node('p',tr('Még nincs csatlakoztatott fiók.','No connected accounts yet.'),'co-empty'));
  }
  const folderIcons={
- envelope:['M3 5h18v14H3z','m3 6 9 7 9-7'],inbox:['M3 4h18l2 11v5H1v-5z','M1 15h7l2 3h4l2-3h7'],star:['m12 2 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z'],junk:['M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20','m5 19 14-14'],draft:['M6 2h8l5 5v15H6z','M14 2v6h5'],sent:['m2 3 20 9-20 9 4-9z','M6 12h16'],trash:['M3 6h18','M8 6V3h8v3','m5 6 1 15h12l1-15','M10 10v7m4-7v7'],archive:['M3 3h18v5H3z','M5 8v13h14V8','M9 12h6'],folder:['M2 5h8l2 3h10v13H2z'],chevron:['m6 9 6 6 6-6'],settings:['M12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8','m9 2-1 3-3 1-3 3 2 3-2 3 3 3 3 1 1 3h6l1-3 3-1 3-3-2-3 2-3-3-3-3-1-1-3z'],refresh:['M20 7a9 9 0 1 0 1 9','M20 2v6h-6']
+ envelope:['M3 5h18v14H3z','m3 6 9 7 9-7'],calendar:['M3 5h18v16H3z','M7 2v6m10-6v6M3 10h18'],inbox:['M3 4h18l2 11v5H1v-5z','M1 15h7l2 3h4l2-3h7'],star:['m12 2 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z'],junk:['M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20','m5 19 14-14'],draft:['M6 2h8l5 5v15H6z','M14 2v6h5'],sent:['m2 3 20 9-20 9 4-9z','M6 12h16'],trash:['M3 6h18','M8 6V3h8v3','m5 6 1 15h12l1-15','M10 10v7m4-7v7'],archive:['M3 3h18v5H3z','M5 8v13h14V8','M9 12h6'],folder:['M2 5h8l2 3h10v13H2z'],chevron:['m6 9 6 6 6-6'],settings:['M12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8','m9 2-1 3-3 1-3 3 2 3-2 3 3 3 3 1 1 3h6l1-3 3-1 3-3-2-3 2-3-3-3-3-1-1-3z'],refresh:['M20 7a9 9 0 1 0 1 9','M20 2v6h-6']
  };
  function folderIcon(name){
  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
@@ -685,8 +685,9 @@ async function boot(){
  controller?.abort();epoch++;selectTab('mail');
  const view=node('section','','co-premium-overview'),tools=node('div','','co-premium-toolbar'),summary=node('p',tr('Olvasatlan levelek · élő mappaszámok','Unread mail · live folder counts'),'co-premium-caption');
  const reload=button('',()=>refresh('mail'));reload.className='co-premium-refresh';reload.setAttribute('aria-label',tr('Fiókok frissítése','Refresh accounts'));reload.append(folderIcon('refresh'));
- const all=button(tr('Összes beérkezett','All inboxes'),()=>{selectTab('smart');void openSmartFolder(SMART_BUILTINS[0])});all.className='co-premium-all';
- view.append(newMailEntry(showMail),luxuryProfileHero());tools.append(all);view.append(tools,summary);
+ const all=button('Mail',()=>{selectTab('smart');void openSmartFolder(SMART_BUILTINS[0])});all.className='co-premium-all co-premium-view-button';all.setAttribute('aria-pressed','true');all.title=tr('Összes beérkezett','All inboxes');all.prepend(folderIcon('envelope'));
+ const calendar=button('Calendar',()=>showCalendar());calendar.className='co-premium-calendar co-premium-view-button';calendar.setAttribute('aria-pressed','false');calendar.prepend(folderIcon('calendar'));
+ view.append(newMailEntry(showMail),luxuryProfileHero());tools.append(all,calendar);view.append(tools,summary);
  const shortcuts=node('div','','co-luxury-account-shortcuts');view.append(shortcuts);
  const preview=node('section','','co-inbox-preview');
  preview.append(node('h3',tr('Legutóbbi levelek','Latest messages'),'co-inbox-heading'),node('p',tr('Az utolsó 5 levél az aktív fiókokból.','The latest 5 messages across active accounts.'),'co-caption'));
