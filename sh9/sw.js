@@ -84,8 +84,15 @@ function arrivalInboxRecord(data){
  m.observedAt>data.expiresAt||data.expiresAt-m.observedAt>60000)return null;
  return {eventId:data.eventId,pending:1,profile:m.profile,ruleId:m.ruleId,routeKey:m.routeKey,directionId:m.directionId,stopId:m.stopId,trigger:m.trigger,observedAt:m.observedAt};
 }
+function departureInboxRecord(data){
+ if(!data||!(Object.keys(data).sort().join(',')==='eventId,expiresAt,kind,profile'||Object.keys(data).sort().join(',')==='eventId,expiresAt,kind,profile,silent'&&data.silent===true)||data.kind!=='sho-connect-one-departure-v1'||!['z','m'].includes(data.profile)||
+ typeof data.eventId!=='string'||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(data.eventId)||
+ !Number.isSafeInteger(data.expiresAt)||data.expiresAt<=Date.now()||data.expiresAt>Date.now()+60000)return null;
+ return {eventId:data.eventId,pending:1,profile:data.profile==='z'?'zsolt':'monika',kind:data.kind,observedAt:Date.now()};
+}
 async function storeArrivalInbox(data){
- const item=arrivalInboxRecord(data);if(!item||!self.indexedDB)return;
+ const item=data?.kind==='sho-connect-one-departure-v1'?departureInboxRecord(data):arrivalInboxRecord(data);
+ if(!item||!self.indexedDB)return false;
  const db=await arrivalInboxDb();let inserted=false;
  try{await new Promise((resolve,reject)=>{
   const tx=db.transaction('events','readwrite'),store=tx.objectStore('events'),get=store.get(item.eventId);
@@ -96,11 +103,26 @@ async function storeArrivalInbox(data){
   const clients=await self.clients.matchAll({type:'window',includeUncontrolled:true});
   for(const client of clients){try{const u=new URL(client.url);if(u.origin===ROOT.origin&&u.pathname.startsWith('/berlet-app/'))client.postMessage({kind:'sho-arrival-inbox-v1'})}catch(_){}}
  }
+ return inserted;
 }
 self.addEventListener('push',event=>{
  event.waitUntil((async()=>{
   let data=null;
   try{data=event.data?.json()}catch(_){await pushTrace('invalid_payload');return}
+  if(data?.kind==='sho-connect-one-departure-v1'){
+   if(!departureInboxRecord(data))return;
+   // Durable local receipt prevents a repeat push from recreating an alert.
+   let inserted=false;try{inserted=await storeArrivalInbox(data)}catch(_){return}
+   if(!inserted||data.expiresAt<=Date.now())return;
+   await self.registration.showNotification('SHO · Smart Departure',{
+    body:'Ideje indulni! · Time to leave!',
+    icon:new URL('assets/sho-fancy-install-192-v1.png',ROOT).href,
+    badge:new URL('assets/sho-fancy-install-192-v1.png',ROOT).href,
+    tag:'sho-connect-one-departure-v1-'+data.eventId,renotify:false,requireInteraction:false,silent:data.silent===true,
+    data:{kind:'sho-connect-one-departure-v1'}
+   });
+   return;
+  }
   if(data?.kind==='sho-connect-one-mail-v1'){
    if(Object.keys(data).some(k=>!['kind','eventId','expiresAt','silent','vibration'].includes(k))||
       typeof data.eventId!=='string'||!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(data.eventId)||
@@ -158,7 +180,7 @@ self.addEventListener('push',event=>{
  })());
 });
 self.addEventListener('notificationclick',event=>{
- if(!['sho-test-v3','sho-buddy-place-foreground-v2','sho-arrival-v1','sho-arrival-tram-v1','sho-connect-one-mail-v1'].includes(event.notification?.data?.kind))return;
+ if(!['sho-test-v3','sho-buddy-place-foreground-v2','sho-arrival-v1','sho-arrival-tram-v1','sho-connect-one-mail-v1','sho-connect-one-departure-v1'].includes(event.notification?.data?.kind))return;
  event.notification.close();
  event.waitUntil((async()=>{
   const safeTarget=new URL(event.notification.data.kind==='sho-connect-one-mail-v1'?'connect-one/live.html':'notification-center/',ROOT).href;

@@ -12,11 +12,16 @@ catch(_){return}
 if(!raw||raw.length>3500)return;
 let draft;
 try{draft=JSON.parse(raw)}catch(_){return}
-if(!draft||!['sh9-bkk-grand-v3','sh9-public-transport-smart-trip-v1'].includes(draft.source)||
+if(!draft||!['sh9-bkk-grand-v3','sh9-public-transport-smart-trip-v1','sho-connect-one-calendar-v1'].includes(draft.source)||
  typeof draft.from!=='string'||typeof draft.to!=='string'||
  !Number.isFinite(draft.created)||Date.now()-draft.created>600000||
  draft.created-Date.now()>60000)return;
 const $=id=>d.getElementById(id);
+const calendarSource=draft.source==='sho-connect-one-calendar-v1';
+function calendarProfileMatches(){
+ try{return ['z','m'].includes(draft.profile)&&w.localStorage.getItem('hh-profile')===draft.profile}catch(_){return false}
+}
+if(calendarSource&&!calendarProfileMatches())return;
 function valid(p){
  return !!p&&typeof p.name==='string'&&p.name.trim().length>0&&p.name.length<=120&&
   typeof p.lat==='number'&&Number.isFinite(p.lat)&&Math.abs(p.lat)<=90&&
@@ -80,7 +85,7 @@ function focusRouteResults(){
 }
 function install(){
  const from=$('hhSmartHubFromV806'),to=$('hhSmartHubToV806');
- if(!from||!to)return;
+ if(!from||!to||calendarSource&&!calendarProfileMatches())return;
  from.value=draft.from.slice(0,120);to.value=draft.to.slice(0,120);
  const mode=['now','depart','arrive'].includes(draft.mode)?draft.mode:'now';
  const modeId={now:'hhPlannerNowV939',depart:'hhPlannerDepartV939',arrive:'hhPlannerArriveV939'}[mode];
@@ -91,6 +96,33 @@ function install(){
  }
  const status=$('hhSmartHubDestinationStatusV802');
  const origin=draft.verified?.origin,target=draft.verified?.destination;
+ if(calendarSource){
+  if(!valid(target))return;
+  // Calendar handoff transfers only a user-confirmed destination, never another profile's GPS.
+  w.dispatchEvent(new CustomEvent('hh-guardian-map-destination-v819',{detail:safe(target)}));
+  const router=w.HH_SMART_HUB_ROUTER_V804;
+  const eventStart=Date.parse(draft.calendarEvent?.at),arrivalTarget=draft.arrivalTarget;
+  const canReturn=draft.mode==='arrive'&&draft.calendarEvent?.profile===draft.profile&&Number.isFinite(arrivalTarget)&&arrivalTarget===eventStart-600000&&router?.setTimeChoice('arrive',arrivalTarget)===true;
+  if(canReturn){
+   w.__shoCalendarRouteReturnV1=async function(plan){
+    if(!calendarProfileMatches())return;
+    const now=Date.now(),chosen=router.selection,query=router.timeChoice,t=router.verifiedTiming(plan,now);
+    if(!chosen?.start||!chosen?.target||chosen.target.lat!==target.lat||chosen.target.lng!==target.lng||query.mode!=='arrive'||query.at!==arrivalTarget||!t||t.departure<=now||t.arrival>arrivalTarget){
+     if(status)status.textContent='A menetrendi útvonal nem illeszkedik az eseményhez. Ellenőrizd a célcímet és az érkezési időt.';return;
+    }
+    try{
+     const mod=await import('../../sh9/connect-one/calendar-travel.mjs?v=20261228-2');
+     if(!calendarProfileMatches()||router.selection.target?.lat!==target.lat||router.selection.target?.lng!==target.lng||router.selection.start!==chosen.start||router.timeChoice.mode!=='arrive'||router.timeChoice.at!==arrivalTarget)return;
+     const data=mod.projectCalendarRouteReturn({event:draft.calendarEvent,source:'BKK_GTFS',created:now,generatedAt:t.generatedAt,departure:t.departure,arrival:t.arrival,walkEstimated:t.walkMinutes===null});
+     if(!data)throw Error('invalid_route');
+     w.sessionStorage.setItem(mod.CALENDAR_ROUTE_RETURN_KEY,JSON.stringify(data));
+     w.location.assign(new URL('../../sh9/connect-one/live.html?widgetHome=calendar',w.location.href).href);
+    }catch{if(status)status.textContent='Az útvonal visszaadása nem sikerült. Próbálj új útvonalat tervezni.'}
+   };
+  }
+  if(status)status.textContent=canReturn?'✓ Naptári célcím és érkezési idő átvéve. Válaszd ki az indulási helyet.':'✓ Célcím átvéve. Naptári útvonal visszaadásához az eseménynek a 36 órás tervezési ablakban kell lennie.';
+  from.focus();return;
+ }
  if(draft.source==='sh9-bkk-grand-v3'&&valid(origin)&&valid(target)){
   // Use the exact two existing Family Guard verified selection handlers,
   // which update both the visible inputs and actual GTFS journey state.

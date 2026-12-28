@@ -1,3 +1,4 @@
+import {projectCalendarReminders} from './calendar-reminders.mjs?v=20261228-1';
 // Connect One Phase 1: pure account and list-metadata model. No credentials, storage, network or authorization claims.
 const PROFILES=["z","m"], PROVIDERS=["gmail","outlook","m365"];
 export const COLORS=Object.freeze(["#EA4335","#0078D4","#7B61A8","#34A853","#64748B"]);
@@ -36,7 +37,8 @@ function normalizeRecord(account,kind,input){
  const rawLocation=typeof input.location==="string"?input.location:
   typeof input.location?.displayName==="string"?input.location.displayName:"";
  const location=rawLocation.trim()?cleanText(rawLocation.trim(),500):"";
- return Object.freeze({...base,start,end,...(location?{location}:{})});
+ const reminders=projectCalendarReminders(input.reminders);
+ return Object.freeze({...base,start,end,...(location?{location}:{}),...(reminders?{reminders}:{})});
 }
 
 function applyDelta(records,profile,account,kind,{upserts=[],removed=[]}){requireProfile(profile);if(account.profile!==profile||account.key!==accountKey(account.profile,account.provider,account.id))throw new Error("profile_mismatch");if(!["mail","calendar"].includes(kind))throw new Error("invalid_kind");const keys=new Set(removed.map(id=>JSON.stringify([account.key,kind,requireId(id)])));const incoming=upserts.map(r=>normalizeRecord(account,kind,r));if(incoming.some(r=>keys.has(r.key)))throw new Error("ambiguous_delta");const map=new Map(records.map(r=>[r.key,r]));for(const key of keys)map.delete(key);for(const row of incoming)map.set(row.key,row);return [...map.values()]}

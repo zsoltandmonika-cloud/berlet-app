@@ -144,6 +144,27 @@ async function arrivalInboxFixture(sw,core,URLClass){
  const bad=make(4,'unknown',101);
  await push(bad);await wait();
  assert(!records.has(uuid(4)),'invalid profile rejected');
+ // Departure uses the addressed profile, not the current UI selection.
+ const departure={kind:'sho-connect-one-departure-v1',eventId:uuid(20),profile:'z',expiresAt:Date.now()+50000};
+ const before=pushes.length;
+ await push({...departure,title:'private'});await push({...departure,profile:'unknown'});await push({...departure,expiresAt:Date.now()-1});
+ assert(pushes.length===before,'departure fixture expectation');
+ await push(departure);await wait();
+ assert(pushes.length===before+1,'departure fixture expectation');
+ assert(pushes.at(-1).title==='SHO · Smart Departure','departure fixture expectation');
+ assert(pushes.at(-1).opts.body==='Ideje indulni! · Time to leave!','departure fixture expectation');
+ assert(api.list('z').filter(x=>x.type==='smartdeparture.due').length===1,'departure fixture expectation');
+ assert(api.list('m').filter(x=>x.type==='smartdeparture.due').length===0,'departure fixture expectation');
+ const d=api.list('z').find(x=>x.type==='smartdeparture.due');
+ assert(api.resolveTarget(d)==='/berlet-app/sh9/connect-one/live.html?widgetHome=calendar','departure fixture expectation');
+ api.removeNotification('z',d.id);await push(departure);await wait();
+ assert(pushes.length===before+1,'departure fixture expectation');assert(api.list('z').filter(x=>x.type==='smartdeparture.due').length===0,'departure fixture expectation');
+ await push({...departure,eventId:uuid(21),silent:false});await wait();
+ assert(pushes.length===before+1,'invalid silence rejected');
+ await push({...departure,eventId:uuid(21),silent:true});await wait();
+ assert(pushes.length===before+2&&pushes.at(-1).opts.silent===true,'Sound OFF survives background delivery');
+ assert(api.list('z').filter(x=>x.type==='smartdeparture.due').length===1,'silent alert remains in inbox');
+ assert(!signals.includes('sho:notification-received'),'no duplicate sound');
  return {background:true,customText:true,profileIsolation:true,badge:true,secondArrival:true,readDeleteReplay:true,androidUnchanged:true};
 }
 test('SmartArrival push persists and imports profile-specific inbox records without duplicate sound or replay',async()=>{await arrivalInboxFixture(sw,read('sh9/notification-center/notification-core-v1.js'),URL)});

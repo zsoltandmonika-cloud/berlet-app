@@ -637,6 +637,13 @@ function renderGuide(){
     const active=w.HH_GUARDIAN_ACTIVE_TRANSIT_V862;
     if(active?.planned(currentPlan)){selectCard();focus(currentPlan)}
    });
+   if(typeof w.__shoCalendarRouteReturnV1==='function'){
+    const calendarReturn=d.createElement('button');calendarReturn.type='button';
+    calendarReturn.className='hh-active-route-select-v862';
+    calendarReturn.textContent='Útvonal visszaadása a naptárnak';
+    calendarReturn.addEventListener('click',()=>w.__shoCalendarRouteReturnV1?.(currentPlan));
+    actions.append(calendarReturn);
+   }
    row.append(actions,chooseTrip,nextPanel);host.append(row);
    row.tabIndex=0;
    row.setAttribute('aria-label','A(z) '+(i+1)+'. útvonal áttekintése');

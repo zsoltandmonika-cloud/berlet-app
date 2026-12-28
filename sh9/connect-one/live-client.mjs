@@ -7,12 +7,12 @@ import {validMailFolder,projectFolderUnread} from './mail-folders.mjs';
 import {validAttachmentId,projectAttachmentList,projectAttachmentFile} from './mail-attachments.mjs';
 // Authenticated live Connect One client. Instantiate only with trusted deployment configuration.
 // Never persist provider tokens, SHO session tokens, or mailbox/calendar data here.
-import {accountKey,normalizeRecord} from './account-model.mjs?v=20261228-premium-v2';
+import {accountKey,normalizeRecord} from './account-model.mjs?v=20261228-calendar-event-2';
 import {validGraphMessageId,projectMessageDetail} from './mail-detail.mjs';
 const providers=new Set(['gmail','outlook','m365']), profiles=new Set(['z','m']);
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const statePattern=/^[A-Za-z0-9_-]{43}$/;
-const knownErrors=new Set(['authentication_required','unauthorized_profile','connection_not_found','reauthentication_required','oauth_not_configured','invalid_or_expired_state','insufficient_granted_scopes','provider_permission_denied','provider_rate_limited','rate_limited','token_endpoint_unavailable','unverified_provider_identity','message_too_large','message_text_unavailable','unsupported_message_provider','attachment_too_large','unsupported_attachment','mail_write_disabled','mail_write_consent_required','mail_action_rejected','mail_action_outcome_unknown','invalid_mail_action','invalid_mail_recipient','invalid_account_preferences','invalid_mail_notifications','notification_unavailable','notification_device_unavailable','notification_preferences_disabled','invalid_notification_binding','invalid_smart_folders','mail_identity_unavailable','mail_sender_changed','mail_reply_target_unavailable','mail_reply_target_changed']);
+const knownErrors=new Set(['departure_unavailable','invalid_departure_action','departure_time_outside_window','departure_event_changed','invalid_calendar_reminder_action','calendar_reminder_confirmation_required','calendar_write_disabled','calendar_write_consent_required','calendar_event_not_editable','calendar_event_unavailable','calendar_event_changed','calendar_write_rejected','calendar_write_outcome_unknown','authentication_required','unauthorized_profile','connection_not_found','reauthentication_required','oauth_not_configured','invalid_or_expired_state','insufficient_granted_scopes','provider_permission_denied','provider_rate_limited','rate_limited','token_endpoint_unavailable','unverified_provider_identity','message_too_large','message_text_unavailable','unsupported_message_provider','attachment_too_large','unsupported_attachment','mail_write_disabled','mail_write_consent_required','mail_action_rejected','mail_action_outcome_unknown','invalid_mail_action','invalid_mail_recipient','invalid_account_preferences','invalid_mail_notifications','notification_unavailable','notification_device_unavailable','notification_preferences_disabled','invalid_notification_binding','invalid_smart_folders','mail_identity_unavailable','mail_sender_changed','mail_reply_target_unavailable','mail_reply_target_changed']);
 const authority={gmail:['https://accounts.google.com','/o/oauth2/v2/auth'],outlook:['https://login.microsoftonline.com','/consumers/oauth2/v2.0/authorize'],m365:['https://login.microsoftonline.com','/organizations/oauth2/v2.0/authorize']};
 function checkedHttps(value){const u=new URL(value);if(u.protocol!=='https:'||u.username||u.password||u.search||u.hash)throw Error('invalid_live_configuration');return u}
 function validAccountOrderKey(value,profile){
@@ -105,6 +105,29 @@ export function createConnectOneClient({apiOrigin,callbackUrl,getSession,fetcher
    const data=await request(profile,'snapshot',{provider:c.provider,connectionId:c.connectionId,kind:'gmail-label-count',gmailLabel},signal);
    if(data?.accountKey!==accountKey(profile,c.provider,c.connectionId)||data.profile!==profile||data.kind!=='gmail-label-count'||data.gmailLabel!==gmailLabel||data.data!==null&&(!Number.isSafeInteger(data.data)||data.data<0))throw Error('invalid_live_response');
    return data.data;
+  },
+  async departureAction(profile,connection,{departureAction,signal}={}){
+   const c=validateConnection(connection,profile);if(c.status!=='active')throw Error('reauthentication_required');
+   const key=accountKey(profile,c.provider,c.connectionId);
+   const r=await request(profile,'snapshot',{provider:c.provider,connectionId:c.connectionId,kind:'departure-action',departureAction},signal);
+   const d=r?.data;
+   if(r?.accountKey!==key||r.profile!==profile||r.kind!=='departure-action'||typeof d?.registered!=='boolean'||!['none','pending','claimed','cancelled','expired'].includes(d.state)||d.dueAt!==null&&!Number.isSafeInteger(d.dueAt))throw Error('invalid_live_response');
+   return d;
+  },
+  async calendarReminderCapabilities(profile,connection,{signal}={}){
+   const c=validateConnection(connection,profile);if(c.status!=='active')throw Error('reauthentication_required');
+   const key=accountKey(profile,c.provider,c.connectionId);
+   const data=await request(profile,'snapshot',{provider:c.provider,connectionId:c.connectionId,kind:'calendar-reminder-capabilities'},signal);
+   if(data?.accountKey!==key||data.profile!==profile||data.kind!=='calendar-reminder-capabilities'||typeof data.write!=='boolean')throw Error('invalid_live_response');
+   return data.write;
+  },
+  async calendarReminderAction(profile,connection,{calendarReminderAction,signal}={}){
+   const c=validateConnection(connection,profile);if(c.status!=='active')throw Error('reauthentication_required');
+   if(calendarReminderAction?.confirmed!==true)throw Error('calendar_reminder_confirmation_required');
+   const key=accountKey(profile,c.provider,c.connectionId);
+   const data=await request(profile,'snapshot',{provider:c.provider,connectionId:c.connectionId,kind:'calendar-reminder-action',calendarReminderAction},signal);
+   if(data?.accountKey!==key||data.profile!==profile||data.kind!=='calendar-reminder-action'||data.result?.eventId!==calendarReminderAction.eventId||data.result.accepted!==true)throw Error('calendar_write_outcome_unknown');
+   return true;
   },
   async mailIdentity(profile,connection,{signal}={}){
    if(mailWriteEnabled!==true&&mailDeleteEnabled!==true)throw Error('mail_write_disabled');

@@ -30,6 +30,7 @@ const builtin=[
   {key:'transfer',group:{hu:'Csatlakozás',en:'Transfers'},name:{hu:'Átszállás közeledik',en:'Upcoming transfer'}},
   {key:'change',group:{hu:'Forgalom',en:'Disruptions'},name:{hu:'Menetrendi változás',en:'Schedule change'}}
  ]},
+ {id:'smartdeparture',name:{hu:'Smart Departure',en:'Smart Departure'},icon:'calendar-clock',events:[{key:'due',group:{hu:'Naptári indulás',en:'Calendar departure'},name:{hu:'Ideje indulni!',en:'Time to leave!'}}]},
  {id:'smartarrival',name:{hu:'SmartArrival',en:'SmartArrival'},icon:'bus-front',events:[
   {key:'arrival',group:{hu:'Járatfigyelés',en:'Arrival monitoring'},name:{hu:'Járatérkezés',en:'Vehicle arrival'}},
   {key:'approach',group:{hu:'Járatfigyelés',en:'Arrival monitoring'},name:{hu:'Járat közeledik',en:'Vehicle approaching'}}
@@ -143,6 +144,7 @@ const MODULE_TARGETS=Object.freeze({
  sleep:'/berlet-app/healthhub/?sho=sleep',
  sportcentral:'/berlet-app/sh9/sport/',
  smarttrip:'/berlet-app/sh9/smart-travel/',
+ smartdeparture:'/berlet-app/sh9/connect-one/live.html?widgetHome=calendar',
  tasks:'/berlet-app/sh9/family-hub/',
  wallet:'/berlet-app/sh9/?sho=wallet',
  familyguard:'/berlet-app/healthhub/guardian/'
@@ -158,6 +160,7 @@ function ownedTarget(moduleId,url){
   case 'sleep':return (path==='/berlet-app/healthhub/'||path==='/berlet-app/healthhub/index.html')&&url.searchParams.get('sho')==='sleep';
   case 'sportcentral':return path.startsWith('/berlet-app/sh9/sport/');
   case 'smarttrip':return path.startsWith('/berlet-app/sh9/smart-travel/');
+  case 'smartdeparture':return path==='/berlet-app/sh9/connect-one/live.html'&&url.searchParams.get('widgetHome')==='calendar';
   case 'tasks':return path.startsWith('/berlet-app/sh9/family-hub/');
   case 'familyguard':return path.startsWith('/berlet-app/healthhub/guardian/');
   case 'wallet':return (path==='/berlet-app/sh9/'||path==='/berlet-app/sh9/index.html')&&url.searchParams.get('sho')==='wallet';
@@ -200,6 +203,11 @@ function publish(payload){
    already makes sound, so importing its history does not play a second chime. */
 function arrivalInboxItem(event){
  const uuid=s=>typeof s==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(s);
+ if(event?.kind==='sho-connect-one-departure-v1'){
+  if(event.pending!==1||!uuid(event.eventId)||!['zsolt','monika'].includes(event.profile)||!Number.isSafeInteger(event.observedAt)||event.observedAt<=0||event.observedAt>Date.now()+60000)return null;
+  const english=rawGet('sh9-language-v1')==='en';
+  return {id:'sho-departure-'+event.eventId,profile:profile(event.profile),type:'smartdeparture.due',title:english?'Time to leave!':'Ideje indulni!',message:english?'Your scheduled departure is due. Check your calendar.':'Elérkezett a tervezett indulás ideje. Ellenőrizd a naptárad.',createdAt:event.observedAt,readAt:0,targetUrl:MODULE_TARGETS.smartdeparture,dedupeKey:'departure:'+event.eventId,demo:false};
+ }
  if(!event||event.pending!==1||!uuid(event.eventId)||!uuid(event.ruleId)||
  !['zsolt','monika'].includes(event.profile)||!['bus:260','tram:17','tram:19'].includes(event.routeKey)||
  ![0,1].includes(event.directionId)||typeof event.stopId!=='string'||!/^[A-Za-z0-9]{1,50}$/.test(event.stopId)||

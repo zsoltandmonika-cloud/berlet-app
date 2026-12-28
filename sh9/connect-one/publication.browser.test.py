@@ -73,6 +73,9 @@ try:
         calls=[]
         mail_deleted={"value":False}
         delete_granted={"value":True}
+        reminder_granted={"value":False}
+        departure_state={"state":"none","dueAt":None}
+        reminder_rows={"value":[{"method":"popup","minutes":30}]}
         context=browser.new_context(viewport={"width":400,"height":867},is_mobile=True,has_touch=True)
         context.add_init_script("localStorage.setItem('hh-profile','m');localStorage.setItem('sh9-language-v1','hu');")
         def authenticated_route(route):
@@ -109,6 +112,26 @@ try:
                 elif b["kind"]=="mail-identity":
                     key=json.dumps([profile_value,b["provider"],b["connectionId"]],separators=(",",":"))
                     data={"accountKey":key,"profile":profile_value,"kind":"mail-identity","address":"fixture@example.com","capabilities":{"send":True,"markRead":True,"delete":delete_granted["value"]}}
+                elif b["kind"]=="departure-action":
+                    action=b["departureAction"]
+                    assert action["eventId"]=="fixture"
+                    if action["action"]=="enroll":
+                        assert action["confirmed"] is True
+                        assert action["silent"] is True
+                        departure_state.update({"state":"pending","dueAt":action["departureAt"]})
+                    elif action["action"]=="cancel":
+                        departure_state["state"]="cancelled"
+                    key=json.dumps([profile_value,b["provider"],b["connectionId"]],separators=(",",":"))
+                    data={"accountKey":key,"profile":profile_value,"kind":b["kind"],"data":{"registered":True,**departure_state}}
+                elif b["kind"]=="calendar-reminder-capabilities":
+                    key=json.dumps([profile_value,b["provider"],b["connectionId"]],separators=(",",":"))
+                    data={"accountKey":key,"profile":profile_value,"kind":b["kind"],"write":reminder_granted["value"]}
+                elif b["kind"]=="calendar-reminder-action":
+                    action=b["calendarReminderAction"]
+                    assert reminder_granted["value"] and action["confirmed"] and action["eventId"]=="fixture"
+                    reminder_rows["value"]=action["items"]
+                    key=json.dumps([profile_value,b["provider"],b["connectionId"]],separators=(",",":"))
+                    data={"accountKey":key,"profile":profile_value,"kind":b["kind"],"result":{"eventId":"fixture","accepted":True}}
                 elif b["kind"]=="mail-action":
                     action=b["mailAction"]["action"]
                     key=json.dumps([profile_value,b["provider"],b["connectionId"]],separators=(",",":"))
@@ -145,7 +168,7 @@ try:
                     kind=b["kind"]
                     key=json.dumps(["m","gmail",cid],separators=(",",":"))
                     item={"id":"fixture","accountKey":key,"profile":"m","kind":kind,"title":"Fixture mail" if kind=="mail" else "Fixture calendar"}
-                    item.update({"at":"2026-12-27T09:00:00Z","unread":True} if kind=="mail" else {"start":calendar_start,"end":calendar_end,"location":"Bécsi út 123., Budapest"})
+                    item.update({"at":"2026-12-27T09:00:00Z","unread":True} if kind=="mail" else {"start":calendar_start,"end":calendar_end,"location":"Bécsi út 123., Budapest","reminders":{"source":"custom","items":reminder_rows["value"]}})
                     rows=[] if kind=="mail" and mail_deleted["value"] else [item]
                     data={"accountKey":key,"kind":kind,"rows":rows,"warnings":[],"complete":True,"paginationComplete":True}
                     if kind=="mail":data["gmailLabel"]="INBOX"
@@ -227,6 +250,18 @@ try:
         expect(page.locator(".co-calendar-detail")).to_be_visible()
         expect(page.get_by_role("heading",name="Fixture calendar")).to_be_visible()
         expect(page.get_by_text("Bécsi út 123., Budapest",exact=True)).to_be_visible()
+        expect(page.get_by_text("Értesítés · 30 perccel előtte",exact=True)).to_be_visible()
+        assert not any(c.get("kind")=="calendar-reminder-action" for c in calls)
+        page.get_by_role("button",name="Emlékeztetők szerkesztése",exact=True).click()
+        expect(page.get_by_text("Az írási jogosultság nem aktív. Az emlékeztető csak megtekinthető.",exact=True)).to_be_visible()
+        reminder_granted["value"]=True
+        page.get_by_role("button",name="Emlékeztetők szerkesztése",exact=True).click()
+        page.get_by_role("button",name="+ Emlékeztető",exact=True).click()
+        expect(page.get_by_role("button",name="Mentés a naptárba",exact=True)).to_be_disabled()
+        page.locator(".co-reminder-form .co-calendar-field input[type=checkbox]").last.check()
+        page.get_by_role("button",name="Mentés a naptárba",exact=True).click()
+        expect(page.get_by_text("A szolgáltató visszaigazolta a mentést.",exact=True)).to_be_visible()
+        assert len([c for c in calls if c.get("kind")=="calendar-reminder-action"])==1
         page.get_by_role("button",name="Zsolt",exact=True).click()
         page.locator(".co-calendar-label-input").fill("Munka")
         page.locator(".co-calendar-color-input").evaluate("(el)=>{el.value='#8aaacc';el.dispatchEvent(new Event('input',{bubbles:true}))}")
@@ -273,6 +308,35 @@ try:
         page.evaluate("() => {window.__shoNativeWidgetItem={profile:'m',provider:'gmail',connectionId:'cccccccc-cccc-4ccc-8ccc-cccccccccccc',itemId:'fixture',kind:'calendar',at:"+json.dumps(calendar_start)+"};window.dispatchEvent(new Event('sho-native-widget-item'))}")
         expect(page.get_by_role("heading",name="Fixture calendar")).to_be_visible()
         assert "fixture" not in page.url
+        # Smart Departure return: synthetic timetable data is consumed once and
+        # only shown for the freshly fetched matching event and authenticated session.
+        route_event={"profile":"m","provider":"gmail","connectionId":cid,"ownerId":owner_id,"sessionId":sid,"itemId":"fixture","at":calendar_start,"location":"Bécsi út 123., Budapest"}
+        page.evaluate("""event=>{const now=Date.now(),start=Date.parse(event.at);sessionStorage.setItem('sho-connect-one-calendar-route-return-v1',JSON.stringify({event,source:'BKK_GTFS',created:now,generatedAt:now-60000,departure:start-40*60000,arrival:start-10*60000,walkEstimated:true}))}""",route_event)
+        before_departure_writes=len([c for c in calls if c.get("kind")=="calendar-reminder-action"])
+        page.goto(base+"/sh9/connect-one/live.html?widgetHome=calendar")
+        expect(page.get_by_role("heading",name="Smart Departure · indulási terv")).to_be_visible()
+        expect(page.get_by_text("Tervezett menetidő: 30 perc",exact=True)).to_be_visible()
+        expect(page.get_by_text("A gyaloglási szakasz becsült.",exact=True)).to_be_visible()
+        assert page.evaluate("sessionStorage.getItem('sho-connect-one-calendar-route-return-v1')") is None
+        page.get_by_role("button",name="Indulási emlékeztető előkészítése",exact=True).click()
+        expect(page.locator(".co-reminder-row input[type=number]").last).to_have_value("40")
+        expect(page.get_by_role("button",name="Mentés a naptárba",exact=True)).to_be_disabled()
+        assert len([c for c in calls if c.get("kind")=="calendar-reminder-action"])==before_departure_writes
+        page.get_by_role("button",name="Mégse",exact=True).click()
+        # Fixed departure activation requires explicit approval and an existing tested subscription.
+        page.evaluate("""() => {Object.defineProperty(Notification,'permission',{configurable:true,value:'granted'});Object.defineProperty(navigator.serviceWorker,'getRegistration',{configurable:true,value:async()=>({pushManager:{getSubscription:async()=>({endpoint:'https://fcm.googleapis.com/fcm/send/'+ 'a'.repeat(80)})}})})}""")
+        assert not any(c.get("kind")=="departure-action" for c in calls)
+        expect(page.get_by_role("button",name="Ideje indulni! · aktiválás",exact=True)).to_be_disabled()
+        page.get_by_text("Jóváhagyom az egyszeri indulási push értesítést ezen az eszközön.",exact=True).locator("input").check()
+        sound=page.get_by_text("Hang bekapcsolva (Sound ON / OFF)",exact=True).locator("input")
+        expect(sound).to_be_checked()
+        sound.uncheck()
+        expect(page.get_by_role("button",name="Hangminta lejátszása")).to_be_disabled()
+        page.get_by_role("button",name="Ideje indulni! · aktiválás",exact=True).click()
+        expect(page.get_by_text("Aktív egyszeri értesítés:",exact=False)).to_be_visible()
+        assert sum(c.get("kind")=="departure-action" and c["departureAction"]["action"]=="enroll" for c in calls)==1
+        page.get_by_role("button",name="Indulási értesítés lemondása",exact=True).click()
+        expect(page.get_by_text("Az értesítés lemondva.",exact=False)).to_be_visible()
         # Auto pairing is a separate, authenticated opt-in; no native secret enters the web app.
         page.goto(base+"/sh9/connect-one/live.html?widgetPair=1")
         expect(page.get_by_text("Fixture account",exact=False)).to_be_visible()

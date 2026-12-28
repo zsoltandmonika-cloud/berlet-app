@@ -1,3 +1,8 @@
+import {createDepartureActivation} from './calendar-departure-activation.mjs?v=20261228-3';
+import {fetchRoadEstimate} from './calendar-road-preview.mjs?v=20261228-1';
+import {CALENDAR_ROUTE_RETURN_KEY,projectCalendarRouteReturn,routeMatchesEvent} from './calendar-travel.mjs?v=20261228-2';
+import {createReminderEditor} from './calendar-reminder-editor.mjs?v=20261228-2';
+import {createCalendarMap} from './calendar-event-map.mjs?v=20261228-5';
 import {DEFAULT_MAIL_NOTIFICATIONS,projectMailNotifications} from './mail-notification-preferences.mjs';
 import {SMART_BUILTINS,SMART_ACCOUNT_LIMIT,connectionKey,projectSmartFolders,smartSources,mergeSmartSnapshots} from './smart-folders.mjs';
 import {projectAccountPreferences} from './account-preferences.mjs';
@@ -11,7 +16,7 @@ import {downloadAttachment} from './mail-attachments.mjs';
 import {createMailFrame} from './mail-html-renderer.mjs';
 // Separate opt-in read-only browser pilot. No live startup while LIVE_CONFIG is disabled.
 import {LIVE_CONFIG} from './live-config.mjs?v=20261228-delete-release-v2';
-import {createConnectOneClient} from './live-client.mjs?v=20261228-delete-release-v2';
+import {createConnectOneClient} from './live-client.mjs?v=20261228-calendar-event-7';
 import {createExistingShoSessionReader} from './sho-session-reader.mjs';
 import {consumeOAuthMessage} from './oauth-handoff.mjs';
 const main=document.getElementById('liveMain'), notice=document.getElementById('liveNotice');
@@ -89,9 +94,19 @@ async function boot(){
  const widgetParams=new URLSearchParams(location.search),nativePairMode=widgetParams.get('widgetPair')==='1';
  const nativeHome=widgetParams.get('widgetHome');
  const widgetHome=['mail','calendar'].includes(nativeHome)&&!nativePairMode?nativeHome:null;
+ let departureReturn=null;
+ if(widgetHome==='calendar'){
+  try{
+   const raw=sessionStorage.getItem(CALENDAR_ROUTE_RETURN_KEY);sessionStorage.removeItem(CALENDAR_ROUTE_RETURN_KEY);
+   const route=raw&&raw.length<=3500?projectCalendarRouteReturn(JSON.parse(raw)):null;
+   if(route&&route.event.profile===p&&route.event.ownerId===session.ownerId&&route.event.sessionId===session.sessionId&&!window.__shoNativeWidgetItem){
+    departureReturn=route;window.__shoNativeWidgetItem={...route.event,kind:'calendar'};
+   }
+  }catch{}
+ }
  let nativePairTicket=null,nativePairResult=null;
  const expandedAccounts=new Map(),overviewIdentities=new Map();
- const clear=()=>{epoch++;controller?.abort();controller=null;detach?.();detach=null;try{popup?.close()}catch{}popup=null;rows=[];smartRules=[];calendarLabels=new Map();calendarLabelsLoaded=false;calendarEvents=[];calendarUnavailable=0;expandedAccounts.clear();overviewIdentities.clear();main.replaceChildren()};
+ const clear=()=>{departureReturn=null;epoch++;controller?.abort();controller=null;detach?.();detach=null;try{popup?.close()}catch{}popup=null;rows=[];smartRules=[];calendarLabels=new Map();calendarLabelsLoaded=false;calendarEvents=[];calendarUnavailable=0;expandedAccounts.clear();overviewIdentities.clear();main.replaceChildren()};
  const stop=()=>{clear();liveTabs.hidden=true;notice.textContent=tr('MUNKAMENET MEGVÁLTOZOTT','SESSION CHANGED');message(tr(errors.session_changed,'Session changed. Return to SHO and reopen Connect One.'))};
  window.addEventListener('pagehide',clear);
  window.addEventListener('storage',e=>{if(e.key==='hh-profile'||e.key==='hh-guardian-family-auth-v785')stop();else if(e.key==='sh9-language-v1')location.reload()});
@@ -742,13 +757,57 @@ async function boot(){
   const start=new Intl.DateTimeFormat(en?'en-GB':'hu-HU',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Budapest'}).format(new Date(event.start));
   const end=new Intl.DateTimeFormat(en?'en-GB':'hu-HU',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Budapest'}).format(new Date(event.end));
   heading.append(node('p',date,'co-calendar-date'),node('p',start+' – '+end,'co-calendar-time'));detail.append(heading);
+  const eventRef={profile:p,provider:c.provider,connectionId:c.connectionId,ownerId:session.ownerId,sessionId:session.sessionId,itemId:event.id,at:event.start,location:event.location};
+  const departureRoute=routeMatchesEvent(departureReturn,eventRef);
+  if(departureRoute){
+   const departurePanel=node('section','','co-calendar-label-panel');
+   departurePanel.append(node('h3',tr('Smart Departure · indulási terv','Smart Departure · travel plan')));
+   const fmt=ts=>new Intl.DateTimeFormat(en?'en-GB':'hu-HU',{timeZone:'Europe/Budapest',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(ts));
+   departurePanel.append(node('p',tr('Ajánlott indulás: ','Suggested departure: ')+fmt(departureRoute.departure),'co-calendar-place-name'));
+   departurePanel.append(node('p',tr('Tervezett érkezés: ','Planned arrival: ')+fmt(departureRoute.arrival),'co-calendar-place-name'));
+   departurePanel.append(node('p',tr('Tervezett menetidő: ','Planned travel time: ')+Math.round((departureRoute.arrival-departureRoute.departure)/60000)+tr(' perc',' min'),'co-caption'));
+   departurePanel.append(node('p',tr('Forrás: BKK GTFS menetrend · 10 perc ráhagyás · nem élő forgalom.','Source: BKK GTFS timetable · 10 min buffer · not live traffic.'),'co-caption'));
+   if(departureRoute.walkEstimated)departurePanel.append(node('p',tr('A gyaloglási szakasz becsült.','Walking segments are estimated.'),'co-caption'));
+   detail.append(departurePanel);
+  }
+  if(event.location&&Date.parse(event.start)>Date.now())detail.append(createDepartureActivation({event,route:departureRoute,en,isActive:()=>profile()===p&&detail.isConnected,request:departureAction=>api.departureAction(p,c,{departureAction})}));
+  const reminderPanel=node('section','','co-calendar-label-panel');
+  reminderPanel.append(node('h3',tr('Emlékeztetők','Reminders')));
+  const reminderData=event.reminders;
+  if(!reminderData)reminderPanel.append(node('p',tr('A szolgáltatói emlékeztető adatai nem érhetők el.','Provider reminder data is unavailable.'),'co-caption'));
+  else if(!reminderData.items.length)reminderPanel.append(node('p',tr('Nincs beállított szolgáltatói emlékeztető.','No provider reminders set.'),'co-caption'));
+  else{
+   for(const item of reminderData.items){
+    const method=item.method==='email'?tr('E-mail','Email'):tr('Értesítés','Notification');
+    const duration=item.minutes===0?tr('Kezdéskor','At start'):item.minutes%1440===0?item.minutes/1440+tr(' nappal előtte',' days before'):item.minutes%60===0?item.minutes/60+tr(' órával előtte',' hours before'):item.minutes+tr(' perccel előtte',' min before');
+    reminderPanel.append(node('p',method+' · '+duration,'co-calendar-place-name'));
+   }
+   if(reminderData.source==='default')reminderPanel.append(node('p',tr('A naptár alapértelmezett beállítása.','Inherited calendar defaults.'),'co-caption'));
+  }
+  if(reminderData)reminderPanel.append(createReminderEditor({provider:c.provider,event,en,isActive:()=>profile()===p&&detail.isConnected,
+   capabilities:()=>api.calendarReminderCapabilities(p,c),save:calendarReminderAction=>api.calendarReminderAction(p,c,{calendarReminderAction}),onSaved:backTo,departureRoute}));
+  detail.append(reminderPanel);
   if(event.location){
    const place=node('section','','co-calendar-place');
    place.append(node('span',tr('Helyszín','Location'),'co-calendar-meta-label'),node('strong',event.location,'co-calendar-place-name'));
    const map=node('a',tr('Térkép és útvonal','Map and directions'),'co-calendar-map');
    map.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(event.location);map.target='_blank';map.rel='noopener noreferrer';
    map.prepend(icon('M12 21s7-5.3 7-12a7 7 0 1 0-14 0c0 6.7 7 12 7 12z M12 11a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5'));
-   place.append(map);detail.append(place);
+   place.append(map);
+   // Explicit user actions only: opening a calendar item does not send its location to a map provider.
+   const routeActions=node('div','','co-calendar-actions');
+   const addRoute=(label,url)=>{
+    const link=node('a',label,'co-calendar-map');link.href=url;link.target='_blank';link.rel='noopener noreferrer';
+    routeActions.append(link);
+   };
+   const destination=encodeURIComponent(event.location);
+   const directions='https://www.google.com/maps/dir/?api=1&destination='+destination;
+   addRoute(tr('Autóval','Driving'),directions+'&travelmode=driving');
+   addRoute(tr('Tömegközlekedéssel','Public transport'),directions+'&travelmode=transit');
+   addRoute(tr('Gyalog','Walking'),directions+'&travelmode=walking');
+   addRoute('Waze','https://waze.com/ul?q='+destination+'&navigate=yes');
+   place.append(routeActions,createCalendarMap(event.location,{en,isActive:()=>profile()===p,profile:p,eventStart:event.start,eventRef,roadRequest:(origin,destination,signal)=>fetchRoadEstimate({origin,destination,signal,profile:p,getSession,publishableKey:cfg.publishableKey})}));
+   detail.append(place);
   }
   const assignment=node('section','','co-calendar-label-panel');
   assignment.append(node('h3',tr('Személyes besorolás','Personal assignment')));
