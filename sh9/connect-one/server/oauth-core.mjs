@@ -15,7 +15,17 @@ const digest=v=>createHash('sha256').update(v).digest('base64url');
 const validOpaque=v=>typeof v==='string'&&/^[A-Za-z0-9_-]{43}$/.test(v);
 function configFor(provider,registrations){
  const base=Object.hasOwn(configs,provider)?configs[provider]:null,reg=registrations[provider];
- const config=base&&reg?.mailWrite===true?(provider==='gmail'?{...base,scopes:[...base.scopes,GMAIL_SEND_SCOPE,...(reg.markRead===true||reg.mailDelete===true?[GMAIL_MODIFY_SCOPE]:[])],required:[...base.required,GMAIL_SEND_SCOPE,...(reg.markRead===true||reg.mailDelete===true?[GMAIL_MODIFY_SCOPE]:[])]}:{...base,scopes:[...base.scopes,...MAIL_WRITE_SCOPES]}):base;
+ const mailWrite=reg?.mailWrite===true,mailDelete=reg?.mailDelete===true;
+ let config=base;
+ if(base&&(mailWrite||mailDelete)){
+  if(provider==='gmail'){
+   const extra=[...(mailWrite?[GMAIL_SEND_SCOPE]:[]),...(mailDelete||mailWrite&&reg.markRead===true?[GMAIL_MODIFY_SCOPE]:[])];
+   config={...base,scopes:[...base.scopes,...extra],required:[...base.required,...extra]};
+  }else{
+   const extra=mailWrite?MAIL_WRITE_SCOPES:mailDelete?['Mail.ReadWrite']:[];
+   config={...base,scopes:[...base.scopes,...extra],required:[...base.required,...extra]};
+  }
+ }
  if(!config||!reg||typeof reg.clientId!=='string'||!reg.clientId||typeof reg.redirectUri!=='string')throw Error('oauth_not_configured');
  const url=new URL(reg.redirectUri);
  if(url.protocol!=='https:'||url.username||url.password||url.hash||url.search)throw Error('invalid_redirect_uri');
