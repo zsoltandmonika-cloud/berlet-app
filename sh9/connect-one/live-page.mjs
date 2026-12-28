@@ -419,7 +419,7 @@ async function boot(){
    for(const cell of cells){
     const dayEvents=events.filter(event=>localDateKey(event.start)===cell.date);
     const day=tapRow(()=>{calendarSelectedDate=cell.date;renderCalendarSnapshot(c,result)},'co-day');
-    day.dataset.outside=String(cell.outside);
+    day.dataset.date=cell.date;day.dataset.outside=String(cell.outside);
     day.setAttribute('aria-pressed',String(cell.date===calendarSelectedDate));
     day.append(node('span',String(cell.day),'co-day-number'));
     const dots=node('span','','co-dots');
@@ -451,8 +451,8 @@ async function boot(){
  async function snapshot(c,kind,folder=c.provider==='gmail'?undefined:'inbox',maxPages=2,query='',unreadOnly=false,gmailLabel=c.provider==='gmail'&&kind==='mail'?'INBOX':undefined){
   if(kind!=='mail')folder=undefined;
   message(tr('Adatok betöltése…','Loading data…'));
-  const start=new Date(),end=new Date(start.getTime()+30*86400000);
-  const calendarWindow=kind==='calendar'?(calendarView==='month'?monthWindow(calendarMonth,'mon'):{start:start.toISOString(),end:end.toISOString()}):undefined;
+  const start=new Date(),end=new Date(start.getTime()+30*86400000),agendaStart=new Date(start.getTime()-86400000);
+  const calendarWindow=kind==='calendar'?(calendarView==='month'?monthWindow(calendarMonth,'mon'):{start:agendaStart.toISOString(),end:end.toISOString()}):undefined;
   const result=await run(async signal=>{
    const data=await api.snapshot(p,c,{kind,folder,gmailLabel,window:calendarWindow,maxPages:kind==='calendar'?5:maxPages,signal});
    if(kind==='mail'&&c.provider==='gmail'){
