@@ -1,0 +1,7 @@
+# Smart Departure native audio candidate (not a release)
+Based on signed Build 71 source 405bb7531f649be48919e0fc01e83fcba3fa7a35, not the older main-branch Android source.
+Approved Hungarian Lilli voice plus original chime, master WAV SHA-256 367ac0320cd1fb20cfbbd0f6251024593d03a1cc2b059098a03bf83b1953a24f.
+Packaged same Git blob as frontend audio: 0492c3852515c894c5f65435b40c5310f443b993.
+This candidate prepares separate sound and silent Android channels, owner/consent gated. It deliberately does not install a receiver or send a notification.
+Native authenticated push transport is not yet available: existing web push subscriptions deliver to the browser and the widget refresh is periodic (15 min). Do not use WorkManager as an exact departure alarm or enable GPS to deliver it. A native delivery route must prove session/device binding, expiry, revocation, deduplication and cancellation. Respect Android permission, sound preferences and DND. No API credentials, background permission or OTA changes in this candidate.
+Release gate: main app source reports versionCode 47 while live OTA is 71; use the actual signed Build 71 lineage. Reserve 72 for rollback per existing playbook; choose a fresh version only after checking release tags and current manifest. Compile, verify signer/permissions, test both profiles on real locked devices with Sound ON and OFF, and prove no double Web Push/native notification. No publish until all pass.

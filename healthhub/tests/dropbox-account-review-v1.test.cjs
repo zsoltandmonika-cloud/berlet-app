@@ -77,8 +77,14 @@ test('web Admin explicitly targets one capable phone and asks before sending', (
 });
 
 test('Android pilot stays unsigned until separate release; no new exported service or silent installer', () => {
-  assert.match(build, /versionCode = 47/);
-  assert.match(build, /versionName = "0\.15\.20"/);
+  // This guard applies to later native releases as well as the original build 47.
+  // Keep the separate signed release/monotonic OTA gate; never pin a new build to 47.
+  const code = Number(build.match(/versionCode\s*=\s*(\d+)/)?.[1]);
+  const version = build.match(/versionName\s*=\s*"0\.15\.(\d+)"/)?.[1];
+  assert.ok(Number.isInteger(code) && code >= 47);
+  assert.ok(version !== undefined && Number(version) >= 20);
+  assert.match(build, /signingConfigs\.findByName\("ota"\) != null/);
+  assert.match(build, /No signed OTA is published by merging/);
   assert.doesNotMatch(manifest, /\.DropboxAccountReviewNotification/);
   assert.doesNotMatch(note, /PackageInstaller|requestPermissions|AccessibilityService/);
 });
