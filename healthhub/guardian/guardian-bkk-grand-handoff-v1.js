@@ -12,11 +12,16 @@ catch(_){return}
 if(!raw||raw.length>3500)return;
 let draft;
 try{draft=JSON.parse(raw)}catch(_){return}
-if(!draft||!['sh9-bkk-grand-v3','sh9-public-transport-smart-trip-v1'].includes(draft.source)||
+if(!draft||!['sh9-bkk-grand-v3','sh9-public-transport-smart-trip-v1','sho-connect-one-calendar-v1'].includes(draft.source)||
  typeof draft.from!=='string'||typeof draft.to!=='string'||
  !Number.isFinite(draft.created)||Date.now()-draft.created>600000||
  draft.created-Date.now()>60000)return;
 const $=id=>d.getElementById(id);
+const calendarSource=draft.source==='sho-connect-one-calendar-v1';
+function calendarProfileMatches(){
+ try{return ['z','m'].includes(draft.profile)&&w.localStorage.getItem('hh-profile')===draft.profile}catch(_){return false}
+}
+if(calendarSource&&!calendarProfileMatches())return;
 function valid(p){
  return !!p&&typeof p.name==='string'&&p.name.trim().length>0&&p.name.length<=120&&
   typeof p.lat==='number'&&Number.isFinite(p.lat)&&Math.abs(p.lat)<=90&&
@@ -80,7 +85,7 @@ function focusRouteResults(){
 }
 function install(){
  const from=$('hhSmartHubFromV806'),to=$('hhSmartHubToV806');
- if(!from||!to)return;
+ if(!from||!to||calendarSource&&!calendarProfileMatches())return;
  from.value=draft.from.slice(0,120);to.value=draft.to.slice(0,120);
  const mode=['now','depart','arrive'].includes(draft.mode)?draft.mode:'now';
  const modeId={now:'hhPlannerNowV939',depart:'hhPlannerDepartV939',arrive:'hhPlannerArriveV939'}[mode];
@@ -91,6 +96,13 @@ function install(){
  }
  const status=$('hhSmartHubDestinationStatusV802');
  const origin=draft.verified?.origin,target=draft.verified?.destination;
+ if(calendarSource){
+  if(!valid(target))return;
+  // Calendar handoff transfers only a user-confirmed destination, never another profile's GPS.
+  w.dispatchEvent(new CustomEvent('hh-guardian-map-destination-v819',{detail:safe(target)}));
+  if(status)status.textContent='✓ Naptári célcím átvéve. Válaszd ki a saját indulási helyedet az útvonaltervezéshez.';
+  from.focus();return;
+ }
  if(draft.source==='sh9-bkk-grand-v3'&&valid(origin)&&valid(target)){
   // Use the exact two existing Family Guard verified selection handlers,
   // which update both the visible inputs and actual GTFS journey state.
