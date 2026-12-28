@@ -185,7 +185,7 @@ export function createConnectOneHttp({service,allowedOrigin,rateLimit}){
     if(r.profile!==b.profile||r.kind!==b.kind||typeof d?.registered!=='boolean'||!['none','pending','claimed','cancelled','expired'].includes(d.state)||d.dueAt!==null&&!Number.isSafeInteger(d.dueAt))throw Error('invalid_snapshot');
     return reply(200,{accountKey:r.accountKey,profile:r.profile,kind:r.kind,data:{registered:d.registered,state:d.state,dueAt:d.dueAt}});
    }
-   if(b.kind==='calendar-recipient-history'){
+   if(['calendar-recipient-history','mail-recipient-history'].includes(b.kind)){
     fields(b,['profile','provider','connectionId','kind']);
     if(!uuid.test(b.connectionId??''))throw Error('invalid_body');
     const r=await service.snapshot({...input,connectionId:b.connectionId,kind:b.kind,signal:request.signal});
