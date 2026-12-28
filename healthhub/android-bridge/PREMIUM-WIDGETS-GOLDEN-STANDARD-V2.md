@@ -20,7 +20,7 @@ Unchanged:
 - OTA manifest and published releases.
 
 ## Release gate
-Source-only candidate. No APK was built, signed, published or offered through OTA by this patch. Build, unit tests, signed-artifact comparison and owner-device acceptance are required before promotion.
+Source-only candidate. No APK was signed, published or offered through OTA by this patch. Native contract tests and Android debug compile/unit tests pass. The Build 70-derived branch is 2,012 commits behind current main; repository-wide Family Guard / Unified Native checks therefore fail against obsolete baseline expectations. Do not merge this branch into main or promote a Build 71 OTA until the native source lineage is reconciled, then complete signed-artifact comparison and owner-device acceptance.
 
 ## Rollback
 - Pre-batch native source: `backup/connect-one-native-build70-pre-gs-v2-20261228`.
