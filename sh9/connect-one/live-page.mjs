@@ -1,5 +1,6 @@
-import {createReminderEditor} from './calendar-reminder-editor.mjs?v=20261228-1';
-import {createCalendarMap} from './calendar-event-map.mjs?v=20261228-3';
+import {CALENDAR_ROUTE_RETURN_KEY,projectCalendarRouteReturn,routeMatchesEvent} from './calendar-travel.mjs?v=20261228-2';
+import {createReminderEditor} from './calendar-reminder-editor.mjs?v=20261228-2';
+import {createCalendarMap} from './calendar-event-map.mjs?v=20261228-4';
 import {DEFAULT_MAIL_NOTIFICATIONS,projectMailNotifications} from './mail-notification-preferences.mjs';
 import {SMART_BUILTINS,SMART_ACCOUNT_LIMIT,connectionKey,projectSmartFolders,smartSources,mergeSmartSnapshots} from './smart-folders.mjs';
 import {projectAccountPreferences} from './account-preferences.mjs';
@@ -91,9 +92,19 @@ async function boot(){
  const widgetParams=new URLSearchParams(location.search),nativePairMode=widgetParams.get('widgetPair')==='1';
  const nativeHome=widgetParams.get('widgetHome');
  const widgetHome=['mail','calendar'].includes(nativeHome)&&!nativePairMode?nativeHome:null;
+ let departureReturn=null;
+ if(widgetHome==='calendar'){
+  try{
+   const raw=sessionStorage.getItem(CALENDAR_ROUTE_RETURN_KEY);sessionStorage.removeItem(CALENDAR_ROUTE_RETURN_KEY);
+   const route=raw&&raw.length<=3500?projectCalendarRouteReturn(JSON.parse(raw)):null;
+   if(route&&route.event.profile===p&&route.event.ownerId===session.ownerId&&route.event.sessionId===session.sessionId&&!window.__shoNativeWidgetItem){
+    departureReturn=route;window.__shoNativeWidgetItem={...route.event,kind:'calendar'};
+   }
+  }catch{}
+ }
  let nativePairTicket=null,nativePairResult=null;
  const expandedAccounts=new Map(),overviewIdentities=new Map();
- const clear=()=>{epoch++;controller?.abort();controller=null;detach?.();detach=null;try{popup?.close()}catch{}popup=null;rows=[];smartRules=[];calendarLabels=new Map();calendarLabelsLoaded=false;calendarEvents=[];calendarUnavailable=0;expandedAccounts.clear();overviewIdentities.clear();main.replaceChildren()};
+ const clear=()=>{departureReturn=null;epoch++;controller?.abort();controller=null;detach?.();detach=null;try{popup?.close()}catch{}popup=null;rows=[];smartRules=[];calendarLabels=new Map();calendarLabelsLoaded=false;calendarEvents=[];calendarUnavailable=0;expandedAccounts.clear();overviewIdentities.clear();main.replaceChildren()};
  const stop=()=>{clear();liveTabs.hidden=true;notice.textContent=tr('MUNKAMENET MEGVÁLTOZOTT','SESSION CHANGED');message(tr(errors.session_changed,'Session changed. Return to SHO and reopen Connect One.'))};
  window.addEventListener('pagehide',clear);
  window.addEventListener('storage',e=>{if(e.key==='hh-profile'||e.key==='hh-guardian-family-auth-v785')stop();else if(e.key==='sh9-language-v1')location.reload()});
@@ -744,6 +755,19 @@ async function boot(){
   const start=new Intl.DateTimeFormat(en?'en-GB':'hu-HU',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Budapest'}).format(new Date(event.start));
   const end=new Intl.DateTimeFormat(en?'en-GB':'hu-HU',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Budapest'}).format(new Date(event.end));
   heading.append(node('p',date,'co-calendar-date'),node('p',start+' – '+end,'co-calendar-time'));detail.append(heading);
+  const eventRef={profile:p,provider:c.provider,connectionId:c.connectionId,ownerId:session.ownerId,sessionId:session.sessionId,itemId:event.id,at:event.start,location:event.location};
+  const departureRoute=routeMatchesEvent(departureReturn,eventRef);
+  if(departureRoute){
+   const departurePanel=node('section','','co-calendar-label-panel');
+   departurePanel.append(node('h3',tr('Smart Departure · indulási terv','Smart Departure · travel plan')));
+   const fmt=ts=>new Intl.DateTimeFormat(en?'en-GB':'hu-HU',{timeZone:'Europe/Budapest',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(ts));
+   departurePanel.append(node('p',tr('Ajánlott indulás: ','Suggested departure: ')+fmt(departureRoute.departure),'co-calendar-place-name'));
+   departurePanel.append(node('p',tr('Tervezett érkezés: ','Planned arrival: ')+fmt(departureRoute.arrival),'co-calendar-place-name'));
+   departurePanel.append(node('p',tr('Tervezett menetidő: ','Planned travel time: ')+Math.round((departureRoute.arrival-departureRoute.departure)/60000)+tr(' perc',' min'),'co-caption'));
+   departurePanel.append(node('p',tr('Forrás: BKK GTFS menetrend · 10 perc ráhagyás · nem élő forgalom.','Source: BKK GTFS timetable · 10 min buffer · not live traffic.'),'co-caption'));
+   if(departureRoute.walkEstimated)departurePanel.append(node('p',tr('A gyaloglási szakasz becsült.','Walking segments are estimated.'),'co-caption'));
+   detail.append(departurePanel);
+  }
   const reminderPanel=node('section','','co-calendar-label-panel');
   reminderPanel.append(node('h3',tr('Emlékeztetők','Reminders')));
   const reminderData=event.reminders;
@@ -758,7 +782,7 @@ async function boot(){
    if(reminderData.source==='default')reminderPanel.append(node('p',tr('A naptár alapértelmezett beállítása.','Inherited calendar defaults.'),'co-caption'));
   }
   if(reminderData)reminderPanel.append(createReminderEditor({provider:c.provider,event,en,isActive:()=>profile()===p&&detail.isConnected,
-   capabilities:()=>api.calendarReminderCapabilities(p,c),save:calendarReminderAction=>api.calendarReminderAction(p,c,{calendarReminderAction}),onSaved:backTo}));
+   capabilities:()=>api.calendarReminderCapabilities(p,c),save:calendarReminderAction=>api.calendarReminderAction(p,c,{calendarReminderAction}),onSaved:backTo,departureRoute}));
   detail.append(reminderPanel);
   if(event.location){
    const place=node('section','','co-calendar-place');
@@ -779,7 +803,7 @@ async function boot(){
    addRoute(tr('Tömegközlekedéssel','Public transport'),directions+'&travelmode=transit');
    addRoute(tr('Gyalog','Walking'),directions+'&travelmode=walking');
    addRoute('Waze','https://waze.com/ul?q='+destination+'&navigate=yes');
-   place.append(routeActions,createCalendarMap(event.location,{en,isActive:()=>profile()===p,profile:p,eventStart:event.start}));
+   place.append(routeActions,createCalendarMap(event.location,{en,isActive:()=>profile()===p,profile:p,eventStart:event.start,eventRef}));
    detail.append(place);
   }
   const assignment=node('section','','co-calendar-label-panel');
