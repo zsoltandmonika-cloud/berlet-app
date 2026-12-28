@@ -2,7 +2,7 @@ import {createDepartureActivation} from './calendar-departure-activation.mjs?v=2
 import {fetchRoadEstimate} from './calendar-road-preview.mjs?v=20261228-1';
 import {CALENDAR_ROUTE_RETURN_KEY,projectCalendarRouteReturn,routeMatchesEvent} from './calendar-travel.mjs?v=20261228-2';
 import {createReminderEditor} from './calendar-reminder-editor.mjs?v=20261228-2';
-import {createCalendarMap} from './calendar-event-map.mjs?v=20261228-5';
+import {createCalendarMap} from './calendar-event-map.mjs?v=20261228-shared-map-1';
 import {DEFAULT_MAIL_NOTIFICATIONS,projectMailNotifications} from './mail-notification-preferences.mjs';
 import {SMART_BUILTINS,SMART_ACCOUNT_LIMIT,connectionKey,projectSmartFolders,smartSources,mergeSmartSnapshots} from './smart-folders.mjs';
 import {projectAccountPreferences} from './account-preferences.mjs';
@@ -790,11 +790,10 @@ async function boot(){
   if(event.location){
    const place=node('section','','co-calendar-place');
    place.append(node('span',tr('Helyszín','Location'),'co-calendar-meta-label'),node('strong',event.location,'co-calendar-place-name'));
-   const map=node('a',tr('Térkép és útvonal','Map and directions'),'co-calendar-map');
+   const map=node('a',tr('Külső térkép · Google Maps','External map · Google Maps'),'co-calendar-map');
    map.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(event.location);map.target='_blank';map.rel='noopener noreferrer';
    map.prepend(icon('M12 21s7-5.3 7-12a7 7 0 1 0-14 0c0 6.7 7 12 7 12z M12 11a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5'));
-   place.append(map);
-   // Explicit user actions only: opening a calendar item does not send its location to a map provider.
+   // External navigation remains an explicit optional action; the primary map is Family Guard.
    const routeActions=node('div','','co-calendar-actions');
    const addRoute=(label,url)=>{
     const link=node('a',label,'co-calendar-map');link.href=url;link.target='_blank';link.rel='noopener noreferrer';
@@ -806,8 +805,8 @@ async function boot(){
    addRoute(tr('Tömegközlekedéssel','Public transport'),directions+'&travelmode=transit');
    addRoute(tr('Gyalog','Walking'),directions+'&travelmode=walking');
    addRoute('Waze','https://waze.com/ul?q='+destination+'&navigate=yes');
-   place.append(routeActions,createCalendarMap(event.location,{en,isActive:()=>profile()===p,profile:p,eventStart:event.start,eventRef,roadRequest:(origin,destination,signal)=>fetchRoadEstimate({origin,destination,signal,profile:p,getSession,publishableKey:cfg.publishableKey})}));
-   detail.append(place);
+   place.append(createCalendarMap(event.location,{en,isActive:()=>profile()===p,profile:p,eventStart:event.start,eventRef,roadRequest:(origin,destination,signal)=>fetchRoadEstimate({origin,destination,signal,profile:p,getSession,publishableKey:cfg.publishableKey})}),map,routeActions);
+   detail.insertBefore(place,reminderPanel);
   }
   const assignment=node('section','','co-calendar-label-panel');
   assignment.append(node('h3',tr('Személyes besorolás','Personal assignment')));
