@@ -66,7 +66,7 @@ async function main(){
  const service=createConnectOneService({nativeWidgets,mailPushSend,pool,registrations,keys:{v1:Buffer.from(key,'base64url')},activeKeyId:'v1',authorizeProfile,allowedM365Tenants:tenants});
  const handler=createConnectOneHttp({service,allowedOrigin:shoOrigin,rateLimit:fixedLimiter()});
  const callback=createOAuthCallbackPage({shoOrigin});
- const mailWriteEnabled=Object.values(registrations).some(r=>r.mailWrite===true);
+ const mailWriteEnabled=Object.values(registrations).some(r=>r.mailWrite===true||r.mailDelete===true);
  server=createLocalRuntime({handler,callback,callbackPath:callbackUrl.pathname,externalOrigin,ready:true,mailWriteEnabled});
  const port=Number(process.env.CO_RUNTIME_PORT??8891);
  if(![8891,8892].includes(port))throw Error('invalid_runtime_port');

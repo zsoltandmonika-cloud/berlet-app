@@ -96,3 +96,19 @@ test('Gmail modify consent is separately opt-in and accepts equivalent Google sc
  const h=setup({registrations:{gmail:{...registration.gmail,markRead:false}}}),w=await start(h);
  assert.equal(w.searchParams.get('scope').split(' ').includes(modify),false);
 });
+
+test('Gmail delete-only consent requests gmail.modify without gmail.send',async()=>{
+ const registration={gmail:{clientId:'fixture-gmail',redirectUri:'https://example.invalid/callback',mailWrite:false,mailDelete:true,markRead:false}};
+ const modify='https://www.googleapis.com/auth/gmail.modify',send='https://www.googleapis.com/auth/gmail.send';
+ const f=setup({registrations:registration}),u=await start(f);
+ const scopes=u.searchParams.get('scope').split(' ');
+ assert.ok(scopes.includes(modify));assert.equal(scopes.includes(send),false);
+});
+test('Outlook and M365 delete-only consent requests Mail.ReadWrite without Mail.Send',async()=>{
+ for(const provider of ['outlook','m365']){
+  const registration={[provider]:{clientId:'fixture-'+provider,redirectUri:'https://example.invalid/callback',mailWrite:false,mailDelete:true}};
+  const f=setup({registrations:registration}),u=await start(f,{...input,provider});
+  const scopes=u.searchParams.get('scope').toLowerCase().split(' ');
+  assert.ok(scopes.includes('mail.readwrite'));assert.equal(scopes.includes('mail.send'),false);
+ }
+});
