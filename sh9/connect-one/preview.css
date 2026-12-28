@@ -454,3 +454,13 @@ html[data-sho-quiet-luxury="on"] body nav.co-dock[data-ql-canonical-dock="on"][d
 .co-inbox-preview-body{display:grid;gap:0;padding:0 11px 9px}
 .co-inbox-preview-body>.co-caption{margin:0 0 2px}
 .co-inbox-preview:not([open])>.co-inbox-preview-body{display:none}
+
+/* Calendar is the Golden Standard for vertical spacing. Keep mail blocks
+   discrete and equal-spaced; do not change the calendar layout or theme. */
+.co-premium-overview{display:flex;flex-direction:column;gap:8px}
+.co-premium-overview>:not(.co-premium-caption){flex:none;margin-block:0}
+.co-premium-overview>.co-luxury-hero{height:60px;min-height:60px}
+.co-premium-overview>.co-luxury-account-shortcuts,.co-premium-overview>.co-premium-stack{gap:8px}
+.co-premium-overview>.co-premium-toolbar{gap:8px}
+.co-premium-overview .co-premium-controls{gap:8px}
+@media(max-width:340px){.co-premium-overview>.co-premium-toolbar,.co-premium-overview .co-premium-controls{gap:4px}}
