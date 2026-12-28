@@ -7,7 +7,7 @@ const exact=(x,keys)=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).
 export function validateDeparturePush(value,now=Date.now()){
  if(!exact(value,['ownerId','sessionId','profile','deviceId','issuedAt','payload'])||!['ownerId','sessionId','deviceId'].every(k=>uuid.test(value[k]??''))||!['z','m'].includes(value.profile)||!Number.isSafeInteger(value.issuedAt)||Math.abs(value.issuedAt-now)>30000)throw Error('invalid_departure_push');
  const p=value.payload;
- if(!exact(p,['kind','eventId','expiresAt'])||p.kind!=='sho-connect-one-departure-v1'||!uuid.test(p.eventId??'')||!Number.isSafeInteger(p.expiresAt)||p.expiresAt<=now||p.expiresAt>now+60000)throw Error('invalid_departure_push');
+ if(!(exact(p,['kind','eventId','expiresAt'])||exact(p,['kind','eventId','expiresAt','silent'])&&p.silent===true)||p.kind!=='sho-connect-one-departure-v1'||!uuid.test(p.eventId??'')||!Number.isSafeInteger(p.expiresAt)||p.expiresAt<=now||p.expiresAt>now+60000)throw Error('invalid_departure_push');
  return value;
 }
 function sign(raw,secret){
