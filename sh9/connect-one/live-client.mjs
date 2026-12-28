@@ -1,11 +1,11 @@
-import {validateFolderTreeAction,projectFolderTreeResult} from './outlook-folder-tree-model.mjs';
+import {validateFolderTreeAction,projectFolderTreeResult} from './outlook-folder-tree-model.mjs?v=20261228-bootfix-2';
 import {validCalendarCollectionId,projectCalendarCollections} from './calendar-collection-id.mjs';
 import {projectWidgetRequest} from './widget-live.mjs';
 import {projectSmartFolders} from './smart-folders.mjs';
 import {projectAccountPreferences} from './account-preferences.mjs';
 import {validGmailLabel,projectGmailLabels} from './gmail-folders.mjs';
 import {validGmailMessageId,validGmailPartId} from './gmail-detail.mjs';
-import {validMailFolder,validReadableMailFolder,projectFolderUnread} from './mail-folders.mjs';
+import {validMailFolder,validReadableMailFolder,projectFolderUnread} from './mail-folders.mjs?v=20261228-bootfix-2';
 import {validAttachmentId,projectAttachmentList,projectAttachmentFile} from './mail-attachments.mjs';
 // Authenticated live Connect One client. Instantiate only with trusted deployment configuration.
 // Never persist provider tokens, SHO session tokens, or mailbox/calendar data here.

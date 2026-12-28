@@ -1,5 +1,5 @@
 // On-demand real Outlook folder hierarchy. All names remain provider-owned.
-import {projectFolderTreeResult,validateFolderTreeAction} from './outlook-folder-tree-model.mjs';
+import {projectFolderTreeResult,validateFolderTreeAction} from './outlook-folder-tree-model.mjs?v=20261228-bootfix-2';
 export function createOutlookFolderPanel({accountLabel,en=false,canCreate=false,request,onOpen,onBack,isActive=()=>true,doc=document}){
  const tr=(hu,english)=>en?english:hu,make=(tag,txt='',cls='')=>{const el=doc.createElement(tag);el.textContent=txt;if(cls)el.className=cls;return el};
  const root=make('section','','co-panel co-outlook-tree'),current=()=>root.isConnected&&isActive();
