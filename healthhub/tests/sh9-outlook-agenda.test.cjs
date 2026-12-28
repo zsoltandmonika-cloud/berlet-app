@@ -77,7 +77,8 @@ test('SH9 Start Page uses real agenda dialog and read-only gated Outlook, not fa
  assert.match(html,/outlook-agenda-v1\.css/);
  assert.match(html,/outlook-agenda-v1\.js/);
  assert.match(html,/outlook-agenda-model-v1\.js/);
- assert.match(html,/Nincs összekötve/);
+ assert.match(html,/id="sh9CalendarValue">SHO Calendar/);
+ assert.match(html,/data-calendar-source="connect-one"/);
  assert.match(css,/\.sh9-agenda-event\.is-conflict/);
  assert.match(script,/Calendars\.Read/);
  assert.match(script,/code_challenge_method','S256'/);
@@ -111,7 +112,7 @@ test('All three SH9 live info cells have full-size accessible click targets and 
  assert.match(css,/#sh9NamedayCell\.sh9-info-tap:focus-visible/);
  assert.match(css,/#sh9WeatherCell6\.sh9-info-tap:focus-visible/);
  assert.match(css,/#sh9CalendarCell\.sh9-calendar-click-target:focus-visible/);
- assert.match(html,/src="\.\/outlook-agenda-v1\.js\?v=20261113-outlook-month-repeatable-self-v2"/);
+ assert.match(html,/src="\.\/cc-pilot\/outlook-agenda-v1\.js\?v=20261228-launcher-admin-only"/);
 });
 test('Daily nameday, weather reading, calendar entry are pink; alerts retain their own contrast',()=>{
  assert.match(css,/#sh9NamedayCell \.sh9-info-value,/);
@@ -126,7 +127,7 @@ test('Daily nameday, weather reading, calendar entry are pink; alerts retain the
 });
 
 test('native SH9 browser handoff opens private calendar through trusted native host, not false native sync',()=>{
- assert.match(html,/outlook-agenda-v1\.js\?v=20261113-outlook-month-repeatable-self-v2/);
+ assert.match(html,/outlook-agenda-v1\.js\?v=20261228-launcher-admin-only/);
  assert.match(script,/if\(NATIVE\)sub\.textContent='Outlook Naptár ›'/);
  assert.doesNotMatch(script,/card\.addEventListener\('click',e=>\{\s*e\.preventDefault\(\)/);
  assert.match(script,/const OUTLOOK_CALENDAR='https:\/\/outlook\.live\.com\/calendar\/0\/view\/month'/);
