@@ -1,3 +1,4 @@
+import {createDepartureActivation} from './calendar-departure-activation.mjs?v=20261228-1';
 import {fetchRoadEstimate} from './calendar-road-preview.mjs?v=20261228-1';
 import {CALENDAR_ROUTE_RETURN_KEY,projectCalendarRouteReturn,routeMatchesEvent} from './calendar-travel.mjs?v=20261228-2';
 import {createReminderEditor} from './calendar-reminder-editor.mjs?v=20261228-2';
@@ -15,7 +16,7 @@ import {downloadAttachment} from './mail-attachments.mjs';
 import {createMailFrame} from './mail-html-renderer.mjs';
 // Separate opt-in read-only browser pilot. No live startup while LIVE_CONFIG is disabled.
 import {LIVE_CONFIG} from './live-config.mjs?v=20261228-delete-release-v2';
-import {createConnectOneClient} from './live-client.mjs?v=20261228-calendar-event-4';
+import {createConnectOneClient} from './live-client.mjs?v=20261228-calendar-event-7';
 import {createExistingShoSessionReader} from './sho-session-reader.mjs';
 import {consumeOAuthMessage} from './oauth-handoff.mjs';
 const main=document.getElementById('liveMain'), notice=document.getElementById('liveNotice');
@@ -769,6 +770,7 @@ async function boot(){
    if(departureRoute.walkEstimated)departurePanel.append(node('p',tr('A gyaloglási szakasz becsült.','Walking segments are estimated.'),'co-caption'));
    detail.append(departurePanel);
   }
+  if(event.location&&Date.parse(event.start)>Date.now())detail.append(createDepartureActivation({event,route:departureRoute,en,isActive:()=>profile()===p&&detail.isConnected,request:departureAction=>api.departureAction(p,c,{departureAction})}));
   const reminderPanel=node('section','','co-calendar-label-panel');
   reminderPanel.append(node('h3',tr('Emlékeztetők','Reminders')));
   const reminderData=event.reminders;
