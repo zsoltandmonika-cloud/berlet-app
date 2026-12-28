@@ -22,11 +22,11 @@ jobs:
           gradle-version: '8.13'
       - name: Verify only QA harness differs from exact candidate
         run: |
-          git diff --name-only 46ad3d29afa5cf86274a5f375e626fd34dd4a5d4 HEAD | sort
+          git diff --name-only de203c36d2876a78b35c6c91a7f93a06ee6af03c HEAD | sort
           python3 - <<'PY'
           import subprocess
           expected=set(["healthhub/android-bridge/app/build.gradle.kts","healthhub/android-bridge/app/src/androidTest/java/hu/zsoltmonika/healthhubbridge/WidgetVisualProbe.kt",".github/workflows/sho-connect-one-build74-visual-qa.yml","healthhub/android-bridge/scripts/widget-visual-build74.sh"])
-          actual=set(subprocess.check_output(['git','diff','--name-only','46ad3d29afa5cf86274a5f375e626fd34dd4a5d4','HEAD'],text=True).splitlines())
+          actual=set(subprocess.check_output(['git','diff','--name-only','de203c36d2876a78b35c6c91a7f93a06ee6af03c','HEAD'],text=True).splitlines())
           assert actual==expected,(actual,expected)
           PY
       - name: Compile debug application and probe (no production secrets)
