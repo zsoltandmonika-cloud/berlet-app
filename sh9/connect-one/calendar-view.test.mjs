@@ -28,7 +28,7 @@ test('month request window covers all 42 displayed Budapest-local days',()=>{
 
 test('date projection respects Europe/Budapest midnight and month labels',()=>{
   assert.equal(localDateKey('2026-12-31T23:30:00Z'),'2027-01-01');
-  assert.match(monthLabel('2026-12-15T12:00:00+01:00'),'2026');
+  assert.ok(monthLabel('2026-12-15T12:00:00+01:00').includes('2026'));
   assert.equal(dateLabel('2026-12-01').includes('december'),true);
   assert.equal(weekdayLabels('hu-HU','mon').length,7);
 });
