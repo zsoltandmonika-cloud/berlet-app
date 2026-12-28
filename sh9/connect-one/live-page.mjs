@@ -1,4 +1,4 @@
-import {createCalendarMap} from './calendar-event-map.mjs?v=20261228-2';
+import {createCalendarMap} from './calendar-event-map.mjs?v=20261228-3';
 import {DEFAULT_MAIL_NOTIFICATIONS,projectMailNotifications} from './mail-notification-preferences.mjs';
 import {SMART_BUILTINS,SMART_ACCOUNT_LIMIT,connectionKey,projectSmartFolders,smartSources,mergeSmartSnapshots} from './smart-folders.mjs';
 import {projectAccountPreferences} from './account-preferences.mjs';
@@ -777,7 +777,7 @@ async function boot(){
    addRoute(tr('Tömegközlekedéssel','Public transport'),directions+'&travelmode=transit');
    addRoute(tr('Gyalog','Walking'),directions+'&travelmode=walking');
    addRoute('Waze','https://waze.com/ul?q='+destination+'&navigate=yes');
-   place.append(routeActions,createCalendarMap(event.location,{en,isActive:()=>profile()===p}));
+   place.append(routeActions,createCalendarMap(event.location,{en,isActive:()=>profile()===p,profile:p,eventStart:event.start}));
    detail.append(place);
   }
   const assignment=node('section','','co-calendar-label-panel');
