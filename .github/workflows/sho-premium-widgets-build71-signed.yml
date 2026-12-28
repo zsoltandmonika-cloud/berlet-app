@@ -69,27 +69,27 @@ jobs:
         run: gradle :app:assembleDebug :app:testDebugUnitTest --stacktrace
       - name: Build signed Samsung-integrated candidate using existing CI signing
         env:
-          HH_OTA_KEYSTORE_B64: \${{ secrets.HH_OTA_KEYSTORE_B64 }}
-          HH_OTA_KEYSTORE_PASSWORD: \${{ secrets.HH_OTA_KEYSTORE_PASSWORD }}
-          HH_OTA_KEY_ALIAS: \${{ secrets.HH_OTA_KEY_ALIAS }}
-          HH_OTA_KEY_PASSWORD: \${{ secrets.HH_OTA_KEY_PASSWORD }}
-          HH_SAMSUNG_SDK_AAR_B64_00: \${{ secrets.HH_SAMSUNG_SDK_AAR_B64_00 }}
-          HH_SAMSUNG_SDK_AAR_B64_01: \${{ secrets.HH_SAMSUNG_SDK_AAR_B64_01 }}
-          HH_SAMSUNG_SDK_AAR_B64_02: \${{ secrets.HH_SAMSUNG_SDK_AAR_B64_02 }}
-          HH_SAMSUNG_SDK_AAR_B64_03: \${{ secrets.HH_SAMSUNG_SDK_AAR_B64_03 }}
-          HH_SAMSUNG_SDK_AAR_B64_04: \${{ secrets.HH_SAMSUNG_SDK_AAR_B64_04 }}
-          HH_SAMSUNG_SDK_AAR_B64_05: \${{ secrets.HH_SAMSUNG_SDK_AAR_B64_05 }}
-          HH_SAMSUNG_SDK_AAR_B64_06: \${{ secrets.HH_SAMSUNG_SDK_AAR_B64_06 }}
-          HH_SAMSUNG_SDK_AAR_B64_07: \${{ secrets.HH_SAMSUNG_SDK_AAR_B64_07 }}
-          HH_SAMSUNG_SDK_AAR_B64_08: \${{ secrets.HH_SAMSUNG_SDK_AAR_B64_08 }}
-          HH_SAMSUNG_SDK_AAR_B64_09: \${{ secrets.HH_SAMSUNG_SDK_AAR_B64_09 }}
-          HH_SAMSUNG_SDK_AAR_B64_10: \${{ secrets.HH_SAMSUNG_SDK_AAR_B64_10 }}
-          HH_SAMSUNG_SDK_AAR_B64_11: \${{ secrets.HH_SAMSUNG_SDK_AAR_B64_11 }}
-          HH_SAMSUNG_SDK_AAR_B64_12: \${{ secrets.HH_SAMSUNG_SDK_AAR_B64_12 }}
-          HH_SAMSUNG_SDK_AAR_B64_13: \${{ secrets.HH_SAMSUNG_SDK_AAR_B64_13 }}
-          HH_SAMSUNG_SDK_AAR_B64_14: \${{ secrets.HH_SAMSUNG_SDK_AAR_B64_14 }}
-          HH_SAMSUNG_SDK_AAR_B64_15: \${{ secrets.HH_SAMSUNG_SDK_AAR_B64_15 }}
-          HH_SAMSUNG_SDK_AAR_B64_16: \${{ secrets.HH_SAMSUNG_SDK_AAR_B64_16 }}
+          HH_OTA_KEYSTORE_B64: ${{ secrets.HH_OTA_KEYSTORE_B64 }}
+          HH_OTA_KEYSTORE_PASSWORD: ${{ secrets.HH_OTA_KEYSTORE_PASSWORD }}
+          HH_OTA_KEY_ALIAS: ${{ secrets.HH_OTA_KEY_ALIAS }}
+          HH_OTA_KEY_PASSWORD: ${{ secrets.HH_OTA_KEY_PASSWORD }}
+          HH_SAMSUNG_SDK_AAR_B64_00: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_00 }}
+          HH_SAMSUNG_SDK_AAR_B64_01: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_01 }}
+          HH_SAMSUNG_SDK_AAR_B64_02: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_02 }}
+          HH_SAMSUNG_SDK_AAR_B64_03: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_03 }}
+          HH_SAMSUNG_SDK_AAR_B64_04: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_04 }}
+          HH_SAMSUNG_SDK_AAR_B64_05: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_05 }}
+          HH_SAMSUNG_SDK_AAR_B64_06: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_06 }}
+          HH_SAMSUNG_SDK_AAR_B64_07: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_07 }}
+          HH_SAMSUNG_SDK_AAR_B64_08: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_08 }}
+          HH_SAMSUNG_SDK_AAR_B64_09: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_09 }}
+          HH_SAMSUNG_SDK_AAR_B64_10: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_10 }}
+          HH_SAMSUNG_SDK_AAR_B64_11: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_11 }}
+          HH_SAMSUNG_SDK_AAR_B64_12: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_12 }}
+          HH_SAMSUNG_SDK_AAR_B64_13: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_13 }}
+          HH_SAMSUNG_SDK_AAR_B64_14: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_14 }}
+          HH_SAMSUNG_SDK_AAR_B64_15: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_15 }}
+          HH_SAMSUNG_SDK_AAR_B64_16: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_16 }}
         run: |
           set -euo pipefail
           export HH_OTA_KEYSTORE_PATH="$RUNNER_TEMP/hh-connect-one-signing.jks"
@@ -102,7 +102,7 @@ jobs:
           gradle :app:assembleRelease -PhhSamsungIntegratedCandidate=true --no-daemon --max-workers=2
       - name: Verify Build 70 baseline, signer, package, permissions and native contents
         env:
-          GH_TOKEN: \${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           OUT="$RUNNER_TEMP/hh-connect-one-verified"
@@ -142,7 +142,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: HH-One-Connect-One-Build71-SIGNED-NOT-LIVE
-          path: \${{ runner.temp }}/hh-connect-one-verified/
+          path: ${{ runner.temp }}/hh-connect-one-verified/
           if-no-files-found: error
           retention-days: 30
           compression-level: 0
