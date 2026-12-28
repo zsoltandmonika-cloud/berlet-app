@@ -49,3 +49,16 @@ test('dedicated signed push contract excludes event data and rejects tampering o
  assert.deepEqual(await send({binding:plan,payload}),{accepted:true});
  await assert.rejects(send({binding:plan,payload:{...payload,title:'private'}}),/invalid_departure_push/);assert.equal(n,1);
 });
+
+import {createDepartureScheduler} from './departure-scheduler.mjs';
+test('scheduler is off by default, only a deliberate activation can process plans',async()=>{
+ const f=fixture();
+ let reads=0;
+ const store={listPending:async()=>{reads++;return [plan]},reserveProbe:f.opts.reserveProbe,saveEstimate:f.opts.saveEstimate,claim:f.opts.claim,finish:f.opts.finish,touch:async()=>{},prune:async()=>{}};
+ const opts={store,authorize:f.opts.authorize,readEvent:f.opts.readEvent,estimateRoad:f.opts.estimateRoad,send:f.opts.send,clock:()=>now};
+ const disabled=createDepartureScheduler(opts);
+ assert.equal(disabled.start(),false);assert.deepEqual(await disabled.tick(),{processed:0,failed:0});assert.equal(reads,0);
+ const enabled=createDepartureScheduler({...opts,enabled:true});
+ assert.deepEqual(await enabled.tick(),{processed:1,failed:0});assert.equal(reads,1);
+ await enabled.stop();assert.deepEqual(await enabled.tick(),{processed:0,failed:0});
+});
