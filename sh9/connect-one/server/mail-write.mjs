@@ -47,8 +47,9 @@ export function createMailWriter({account,authorize,enabled=false,deleteEnabled=
  const key=accountKey(account.profile,account.provider,account.id);
  if(key!==account.key||typeof authorize!=='function'||typeof fetcher!=='function')throw Error('invalid_mail_writer');
  return async(input,{signal}={})=>{
-  if(enabled!==true||!['outlook','m365'].includes(account.provider))throw Error('mail_write_disabled');
-  const op=buildMailAction(input);if(op.action==='delete'&&deleteEnabled!==true)throw Error('mail_write_disabled');
+  if(!['outlook','m365'].includes(account.provider))throw Error('mail_write_disabled');
+  const op=buildMailAction(input);
+  if(op.action==='delete'?deleteEnabled!==true:enabled!==true)throw Error('mail_write_disabled');
   if(signal?.aborted)throw Error('request_aborted');
   const grant=await authorize({requiredScope:op.scope});
   if(grant?.accountKey!==key||typeof grant.accessToken!=='string'||!grant.accessToken||/[\r\n]/.test(grant.accessToken)||!Number.isFinite(grant.expiresAt)||grant.expiresAt<=now()+30000)throw Error('reauthentication_required');
