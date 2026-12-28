@@ -1,3 +1,4 @@
+import {createRoadPreview} from './calendar-road-preview.mjs?v=20261228-1';
 import {straightLineKm,verifiedDeviceFix,makeCalendarHandoff,calendarEventRef} from './calendar-travel.mjs?v=20261228-2';
 // Connect One calendar: explicit destination preview, no background GPS or provider writes.
 // Same pinned MapLibre / OpenFreeMap and Photon stack as SHO Family Guard / Smart Travel.
@@ -38,7 +39,7 @@ function loadLibrary(){
  }).catch(e=>{libPromise=null;throw e});
  return libPromise;
 }
-export function createCalendarMap(location,{en=false,isActive=()=>true,profile=null,eventStart=null,eventRef=null}={}){
+export function createCalendarMap(location,{en=false,isActive=()=>true,profile=null,eventStart=null,eventRef=null,roadRequest=null}={}){
  const tr=(hu,english)=>en?english:hu;
  const make=(tag,label='',klass='')=>{const el=document.createElement(tag);el.textContent=label;if(klass)el.className=klass;return el};
  const panel=make('div','','co-event-map-preview');
@@ -52,11 +53,12 @@ export function createCalendarMap(location,{en=false,isActive=()=>true,profile=n
  const distance=make('button',tr('Távolság innen','Distance from here'),'co-calendar-map');distance.type='button';distance.hidden=true;
  const guardian=make('button',tr('Útvonaltervezés · Family Guard','Plan route · Family Guard'),'co-calendar-map');guardian.type='button';guardian.hidden=true;
  const distanceStatus=make('p','','co-caption');distanceStatus.setAttribute('role','status');
- panel.append(open,close,expand,status,results,canvas,distance,guardian,distanceStatus);
+ const roadHost=make('div','','co-event-road-host');
+ panel.append(open,close,expand,status,results,canvas,distance,guardian,distanceStatus,roadHost);
  let map=null,marker=null,controller=null,serial=0,observer=null,selected=null;
  const active=()=>panel.isConnected&&isActive();
  function dispose(){
-  serial++;selected=null;distance.hidden=true;distance.disabled=false;guardian.hidden=true;distanceStatus.textContent='';controller?.abort();controller=null;marker?.remove();marker=null;
+  serial++;roadHost.replaceChildren();selected=null;distance.hidden=true;distance.disabled=false;guardian.hidden=true;distanceStatus.textContent='';controller?.abort();controller=null;marker?.remove();marker=null;
   map?.remove();map=null;canvas.hidden=true;expand.hidden=true;canvas.classList.remove('co-event-map-expanded');
   results.replaceChildren();status.textContent='';open.disabled=false;close.hidden=true;
   expand.textContent=tr('Nagyítás','Expand');
@@ -95,6 +97,7 @@ export function createCalendarMap(location,{en=false,isActive=()=>true,profile=n
   if(ticket!==serial||!active())return;
   results.replaceChildren();status.textContent=place.name;
   ticket=++serial;selected=place;distance.hidden=false;guardian.hidden=!['z','m'].includes(profile);
+  if(typeof roadRequest==='function')roadHost.replaceChildren(createRoadPreview({destination:place,eventStart,en,isActive:()=>active()&&ticket===serial,request:roadRequest}));
   try{
    const lib=await loadLibrary();if(ticket!==serial||!active())return;
    canvas.hidden=false;expand.hidden=false;
