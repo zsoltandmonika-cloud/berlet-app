@@ -107,6 +107,7 @@ internal object ConnectOneLiveWidgetRenderer {
                 val sender=r.sender?.takeIf{cfg.titles&&options.details&&it.isNotBlank()}
                 val detail=(if(calendar)r.location else r.preview)?.takeIf{cfg.titles&&options.details&&(calendar||options.preview)&&it.isNotBlank()}
                 item.setTextViewText(R.id.co_row_title,title)
+                item.setImageViewBitmap(R.id.co_row_separator,PremiumWidgetChrome.separator(profile=="m"))
                 if(calendar){
                     item.setViewVisibility(R.id.co_row_sender,View.GONE)
                     item.setViewVisibility(R.id.co_row_timestamp,View.GONE)
@@ -123,16 +124,16 @@ internal object ConnectOneLiveWidgetRenderer {
                     val name=sender?.let{PremiumWidgetFormat.sender(it)}
                     item.setTextViewText(R.id.co_row_sender,name?:r.label)
                     item.setViewVisibility(R.id.co_row_initial,View.VISIBLE)
-                    item.setImageViewBitmap(R.id.co_row_initial,PremiumWidgetChrome.monogram(color,PremiumWidgetFormat.initials(name?:r.label)))
+                    item.setImageViewBitmap(R.id.co_row_initial,PremiumWidgetChrome.premiumMonogram(color,PremiumWidgetFormat.initials(name?:r.label),profile=="m"))
                     item.setTextViewText(R.id.co_row_timestamp,if(PremiumWidgetFormat.sameDay(r.at,java.time.Instant.ofEpochMilli(now)))PremiumWidgetFormat.time(r.at) else DateTimeFormatter.ofPattern("MM.dd.").withZone(zone).format(r.at))
                     item.setTextViewText(R.id.co_row_caption,r.label)
                     // The account remains identifiable; the compact preview omits the redundant caption unless requested.
-                    item.setViewVisibility(R.id.co_row_caption,if(options.preview||snapshot.accounts.size>1)View.VISIBLE else View.GONE)
+                    item.setViewVisibility(R.id.co_row_caption,if(options.preview)View.VISIBLE else View.GONE)
                     if(detail!=null){item.setViewVisibility(R.id.co_row_preview,View.VISIBLE);item.setTextViewText(R.id.co_row_preview,detail)}
                     if(r.unread==true||r.starred==true||r.important==true){
                         item.setViewVisibility(R.id.co_row_status,View.VISIBLE)
                         item.setTextViewText(R.id.co_row_status,if(r.starred==true)"★" else if(r.important==true)"!" else "●")
-                        item.setTextColor(R.id.co_row_status,if(r.starred==true||r.important==true)PremiumWidgetChrome.accent(profile=="m") else PremiumWidgetChrome.softColor(color))
+                        item.setTextColor(R.id.co_row_status,if(r.starred==true||r.important==true)PremiumWidgetChrome.accent(profile=="m") else PremiumWidgetChrome.accent(profile=="m"))
                     }
                 }
                 if(snapshot.version==2&&r.itemId!=null&&r.provider!=null&&r.connectionId!=null){
@@ -141,7 +142,7 @@ internal object ConnectOneLiveWidgetRenderer {
                 }
                 item.setTextColor(R.id.co_row_title,if(r.unread==false) 0xFFD4D9E1.toInt() else Color.WHITE)
                 item.setTextViewTextSize(R.id.co_row_sender,TypedValue.COMPLEX_UNIT_SP,13f*cfg.font/100)
-                item.setTextViewTextSize(R.id.co_row_title,TypedValue.COMPLEX_UNIT_SP,13f*cfg.font/100)
+                item.setTextViewTextSize(R.id.co_row_title,TypedValue.COMPLEX_UNIT_SP,12f*cfg.font/100)
                 item.setTextViewTextSize(R.id.co_row_caption,TypedValue.COMPLEX_UNIT_SP,11f*cfg.font/100)
                 collection.addItem(i.toLong(),item)
             }

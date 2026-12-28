@@ -36,40 +36,78 @@ internal object PremiumWidgetChrome {
         cv.drawRoundRect(rect,7f,7f,p);p.shader=null;p.style=Paint.Style.STROKE;p.strokeWidth=if(active)3f else 1.5f;p.color=if(active)softColor(color) else (softColor(color) and 0xFFFFFF) or 0x88000000.toInt();cv.drawRoundRect(rect,7f,7f,p);return b
     }
     fun apply(c:Context,v:RemoteViews,rose:Boolean,opacity:Int,frame:Boolean) {
-        // Fixed bitmap geometry: density must not multiply the corner radius.
-        // Bounded bitmap: Android RemoteViews supports ImageView bitmap backgrounds.
+        val bitmap=panel(rose,opacity,frame)
+        v.setImageViewBitmap(R.id.co_widget_chrome,bitmap)
+        v.setInt(R.id.co_widget_count,"setBackgroundResource",if(rose)R.drawable.co_premium_pill_rose else R.drawable.co_premium_pill)
+        // One outer frame only. List rows sit directly on the graphite surface.
+        v.setInt(R.id.co_widget_list,"setBackgroundColor",Color.TRANSPARENT)
+        v.setImageViewBitmap(R.id.co_widget_mark,mark(rose))
+        v.setImageViewBitmap(R.id.co_widget_separator,separator(rose,true))
+        v.setTextColor(R.id.co_widget_kind,accent(rose))
+        for(id in listOf(R.id.co_widget_heading,R.id.co_widget_refresh,R.id.co_widget_settings))v.setTextColor(id,if(id==R.id.co_widget_heading)0xFFF5F1EE.toInt() else accent(rose))
+        for(id in listOf(R.id.co_frame_top,R.id.co_frame_bottom,R.id.co_frame_left,R.id.co_frame_right))v.setViewVisibility(id,android.view.View.GONE)
+    }
+    fun panel(rose:Boolean,opacity:Int,frame:Boolean):Bitmap {
         val width=360
         val height=480
         val bitmap=Bitmap.createBitmap(width,height,Bitmap.Config.ARGB_8888)
         val canvas=Canvas(bitmap)
-        val rect=RectF(1f,1f,width-1f,height-1f)
+        val rect=RectF(1f,1f,359f,479f)
         val radius=5f
-        val colors=if(rose)intArrayOf(0xFF17191F.toInt(),0xFF25232C.toInt(),0xFF302A34.toInt()) else intArrayOf(0xFF151C25.toInt(),0xFF222A34.toInt(),0xFF303A46.toInt())
         val alpha=opacity.coerceIn(0,100)*255/100
-        val paint=Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader=LinearGradient(0f,0f,width.toFloat(),height.toFloat(),colors,floatArrayOf(0f,.5f,1f),Shader.TileMode.CLAMP)
-            this.alpha=alpha
-        }
-        canvas.drawRoundRect(rect,radius,radius,paint)
+        val shine=if(rose)0xFFF8DDE5.toInt() else 0xFFEAF2FF.toInt()
+        val metal=accent(rose)
+        val dark=if(rose)0xFF69505F.toInt() else 0xFF566779.toInt()
+        val p=Paint(Paint.ANTI_ALIAS_FLAG)
+        val clip=Path().apply{addRoundRect(rect,radius,radius,Path.Direction.CW)}
+        canvas.save();canvas.clipPath(clip)
+        p.shader=LinearGradient(0f,0f,360f,480f,intArrayOf(0xFF141417.toInt(),0xFF252327.toInt(),0xFF19191D.toInt()),floatArrayOf(0f,.52f,1f),Shader.TileMode.CLAMP)
+        p.alpha=alpha;canvas.drawRect(rect,p)
         if(frame){
-            val path=Path().apply{addRoundRect(rect,radius,radius,Path.Direction.CW)}
-            canvas.save();canvas.clipPath(path)
-            val shine=if(rose)0xFFF0C9D7.toInt() else 0xFFE6EDF5.toInt()
-            paint.shader=RadialGradient(width*.85f,height*.99f,width*.8f,intArrayOf((shine and 0xFFFFFF) or 0x88000000.toInt(),Color.TRANSPARENT),null,Shader.TileMode.CLAMP)
-            paint.alpha=(alpha*.44f).toInt();canvas.drawRect(rect,paint)
-            // Subtle metallic sweep, localized to the top edge; never behind the inbox rows.
-            paint.shader=LinearGradient(0f,0f,width.toFloat(),height*.24f,intArrayOf(Color.TRANSPARENT,(shine and 0xFFFFFF) or 0x28000000,Color.TRANSPARENT),floatArrayOf(0f,.65f,1f),Shader.TileMode.CLAMP)
-            val sweep=Path().apply{moveTo(width*.32f,0f);lineTo(width.toFloat(),0f);lineTo(width.toFloat(),height*.055f);quadTo(width*.78f,height*.045f,width*.32f,height*.16f);close()}
-            canvas.drawPath(sweep,paint);canvas.restore()
-            paint.style=Paint.Style.STROKE;paint.strokeWidth=1.6f;paint.alpha=255
-            paint.shader=LinearGradient(0f,0f,width.toFloat(),height.toFloat(),intArrayOf(shine,accent(rose),shine),floatArrayOf(0f,.5f,1f),Shader.TileMode.CLAMP)
-            canvas.drawRoundRect(rect,radius,radius,paint)
+            // The approved reference has a narrow, bright curved metallic upper-right sweep.
+            val sweep=Path().apply{moveTo(154f,105f);cubicTo(238f,100f,295f,31f,359f,3f)}
+            val ribbon=Path(sweep).apply{lineTo(359f,15f);cubicTo(290f,45f,232f,109f,154f,105f);close()}
+            p.shader=RadialGradient(304f,29f,140f,intArrayOf((metal and 0xFFFFFF) or 0x85000000.toInt(),Color.TRANSPARENT),null,Shader.TileMode.CLAMP)
+            p.alpha=alpha;canvas.drawRect(RectF(80f,0f,360f,145f),p)
+            p.shader=LinearGradient(155f,105f,359f,3f,intArrayOf(Color.TRANSPARENT,dark,metal),floatArrayOf(0f,.60f,1f),Shader.TileMode.CLAMP)
+            canvas.drawPath(ribbon,p)
+            p.style=Paint.Style.STROKE;p.strokeWidth=1.25f
+            p.shader=LinearGradient(154f,105f,359f,3f,intArrayOf(Color.TRANSPARENT,metal,shine),floatArrayOf(0f,.55f,1f),Shader.TileMode.CLAMP)
+            canvas.drawPath(sweep,p)
+            p.style=Paint.Style.FILL
+            p.shader=RadialGradient(180f,479f,78f,intArrayOf((shine and 0xFFFFFF) or 0x88000000.toInt(),Color.TRANSPARENT),null,Shader.TileMode.CLAMP)
+            canvas.drawRect(RectF(70f,444f,290f,480f),p)
         }
-        v.setImageViewBitmap(R.id.co_widget_chrome,bitmap)
-        v.setInt(R.id.co_widget_count,"setBackgroundResource",if(rose)R.drawable.co_premium_pill_rose else R.drawable.co_premium_pill)
-        v.setInt(R.id.co_widget_list,"setBackgroundResource",if(rose)R.drawable.co_premium_list_rose else R.drawable.co_premium_list)
-        val tint=accent(rose)
-        for(id in listOf(R.id.co_widget_heading,R.id.co_widget_refresh,R.id.co_widget_settings))v.setTextColor(id,tint)
-        for(id in listOf(R.id.co_frame_top,R.id.co_frame_bottom,R.id.co_frame_left,R.id.co_frame_right))v.setViewVisibility(id,android.view.View.GONE)
+        canvas.restore()
+        if(frame){
+            p.style=Paint.Style.STROKE;p.strokeWidth=1.55f;p.alpha=255
+            p.shader=LinearGradient(0f,0f,360f,480f,intArrayOf(shine,metal,dark,metal,shine),floatArrayOf(0f,.25f,.53f,.76f,1f),Shader.TileMode.CLAMP)
+            canvas.drawRoundRect(rect,radius,radius,p)
+        }
+        return bitmap
+    }
+    fun separator(rose:Boolean,strong:Boolean=false):Bitmap {
+        val b=Bitmap.createBitmap(320,2,Bitmap.Config.ARGB_8888)
+        val p=Paint().apply{shader=LinearGradient(0f,0f,320f,0f,intArrayOf(0x337F7780,if(strong)accent(rose) else (accent(rose) and 0xFFFFFF) or 0x88000000.toInt(),0x337F7780),floatArrayOf(0f,.48f,1f),Shader.TileMode.CLAMP)}
+        Canvas(b).drawRect(0f,0f,320f,2f,p);return b
+    }
+    fun mark(rose:Boolean):Bitmap {
+        val b=Bitmap.createBitmap(64,64,Bitmap.Config.ARGB_8888);val cv=Canvas(b)
+        val p=Paint(Paint.ANTI_ALIAS_FLAG).apply{style=Paint.Style.STROKE;strokeWidth=5f;strokeJoin=Paint.Join.MITER;shader=LinearGradient(0f,0f,64f,64f,if(rose)intArrayOf(0xFFF8DDE5.toInt(),0xFF9A657D.toInt(),0xFFF0C9D7.toInt()) else intArrayOf(0xFFEAF2FF.toInt(),0xFF8496AD.toInt(),0xFFD5DEE8.toInt()),null,Shader.TileMode.CLAMP)}
+        val s=Path().apply{moveTo(54f,21f);lineTo(32f,8f);lineTo(10f,21f);lineTo(10f,30f);lineTo(45f,49f);lineTo(32f,56f);lineTo(10f,43f);lineTo(10f,37f)}
+        cv.drawPath(s,p);return b
+    }
+    fun premiumMonogram(color:Int,letters:String,rose:Boolean):Bitmap {
+        val b=Bitmap.createBitmap(80,80,Bitmap.Config.ARGB_8888);val cv=Canvas(b)
+        val p=Paint(Paint.ANTI_ALIAS_FLAG)
+        // Theme rim, with the original provider color retained in the subtle inner tint.
+        val rim=accent(rose)
+        p.shader=LinearGradient(0f,0f,80f,80f,intArrayOf(rim,if(rose)0xFF84596D.toInt() else 0xFF677D94.toInt(),rim),null,Shader.TileMode.CLAMP)
+        cv.drawCircle(40f,40f,39f,p)
+        p.shader=LinearGradient(0f,0f,80f,80f,intArrayOf(if(rose)0xFF906A7B.toInt() else 0xFF667C92.toInt(),if(rose)0xFF503B49.toInt() else 0xFF303A47.toInt()),null,Shader.TileMode.CLAMP)
+        cv.drawCircle(40f,40f,36.5f,p)
+        p.shader=null;p.color=(color and 0xFFFFFF) or 0x30000000;cv.drawCircle(40f,40f,36.5f,p)
+        p.color=0xFFF8F4F2.toInt();p.textSize=30f;p.typeface=Typeface.create("sans-serif-medium",Typeface.NORMAL);p.textAlign=Paint.Align.CENTER
+        cv.drawText(letters,40f,40f-(p.ascent()+p.descent())/2,p);return b
     }
 }
