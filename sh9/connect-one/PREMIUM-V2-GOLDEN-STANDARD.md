@@ -26,7 +26,7 @@ The Android home-screen widgets and the Connect One PWA are two surfaces of the 
 - Android Calendar Monthly widget: 6-week month grid with event-color dots and selected-day behavior.
 - Android Calendar Agenda widget: chronological upcoming event rows.
 - PWA Mail: existing provider connections, account preferences, unread filters, reader, compose, reply and forward remain intact.
-- PWA Calendar: profile-scoped account selection with Monthly and Agenda modes. Monthly uses a six-week grid; day selection filters the visible event list. Agenda is chronological and includes the previous 24 hours for continuity.
+- PWA Calendar: profile-scoped account selection with Monthly and Agenda modes. Monthly uses a six-week grid; day selection filters the visible event list. Agenda is chronological and starts at the previous Budapest-local midnight for continuity.
 - Event labels and colors remain SHO-only metadata and continue to be scoped to the signed-in profile.
 - Provider colors remain recognizable: Gmail red, Outlook blue, Microsoft 365 violet.
 
