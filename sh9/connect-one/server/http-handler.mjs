@@ -173,7 +173,7 @@ export function createConnectOneHttp({service,allowedOrigin,rateLimit}){
    if(!uuid.test(b.connectionId??'')||!['mail','calendar'].includes(b.kind)||b.maxPages!==undefined&&(!Number.isInteger(b.maxPages)||b.maxPages<1||b.maxPages>10))throw Error('invalid_body');
    if(b.kind==='calendar'&&(!b.window||typeof b.window.start!=='string'||typeof b.window.end!=='string'))throw Error('invalid_body');
    if(b.kind==='mail'&&b.window!==undefined)throw Error('invalid_body');
-   const r=await service.snapshot({...input,connectionId:b.connectionId,kind:b.kind,window:b.kind==='calendar'?{start:b.window.start,end:b.window.end}:undefined,maxPages:b.maxPages??5,folder:b.folder,gmailLabel:b.gmailLabel,signal:request.signal});
+   const r=await service.snapshot({...input,connectionId:b.connectionId,kind:b.kind,window:b.kind==='calendar'?{start:b.window.start,end:b.window.end}:undefined,maxPages:b.maxPages??5,folder:b.folder,gmailLabel:b.gmailLabel,includeCalendarReminders:b.kind==='calendar',signal:request.signal});
    // Explicit allowlist prevents accidental serialization of internal grants.
    return reply(200,{accountKey:r.accountKey,kind:r.kind,...(b.folder===undefined?{}:{folder:r.folder}),...(b.gmailLabel===undefined?{}:{gmailLabel:r.gmailLabel}),rows:r.rows.map(x=>({key:x.key,accountKey:x.accountKey,profile:x.profile,kind:x.kind,id:x.id,title:x.title,...(x.kind==='mail'?{at:x.at,unread:x.unread}:{start:x.start,end:x.end})})),warnings:r.warnings.map(x=>({code:x.code})),pages:r.pages,complete:r.complete,paginationComplete:r.paginationComplete});
   }catch(e){const code=e?.message;
