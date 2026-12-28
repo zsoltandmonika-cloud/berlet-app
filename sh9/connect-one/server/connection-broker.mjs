@@ -38,7 +38,7 @@ export function createConnectionBroker({authorizeProfile,repository,envelope,tok
     let finalOwner;try{finalOwner=await authorizeProfile(session,profile)}catch{return {denied:'unauthorized_profile'}}
     if(finalOwner?.id!==owner.id)return {denied:'unauthorized_profile'};
     if(requiredScope!==undefined&&(!(provider==='gmail'?[GMAIL_SEND_SCOPE,GMAIL_MODIFY_SCOPE]:['mail.send','mail.readwrite']).includes(requiredScope)||!grant.scopes.includes(requiredScope)&&!(provider==='gmail'&&requiredScope===GMAIL_SEND_SCOPE&&grant.scopes.includes(GMAIL_MODIFY_SCOPE))))return {denied:'mail_write_consent_required'};
-    return {accountKey:accountKey(profile,provider,connectionId),accessToken:grant.accessToken,expiresAt:grant.expiresAt,...(requiredScope===undefined?{}:{scopes:[requiredScope]}),...(includeMailCapabilities?{mailCapabilities:{send:grant.scopes.includes(provider==='gmail'?GMAIL_SEND_SCOPE:'mail.send')||provider==='gmail'&&grant.scopes.includes(GMAIL_MODIFY_SCOPE),markRead:grant.scopes.includes(provider==='gmail'?GMAIL_MODIFY_SCOPE:'mail.readwrite')}}:{})};
+    return {accountKey:accountKey(profile,provider,connectionId),accessToken:grant.accessToken,expiresAt:grant.expiresAt,...(requiredScope===undefined?{}:{scopes:[requiredScope]}),...(includeMailCapabilities?{mailCapabilities:{send:grant.scopes.includes(provider==='gmail'?GMAIL_SEND_SCOPE:'mail.send')||provider==='gmail'&&grant.scopes.includes(GMAIL_MODIFY_SCOPE),markRead:grant.scopes.includes(provider==='gmail'?GMAIL_MODIFY_SCOPE:'mail.readwrite'),delete:grant.scopes.includes(provider==='gmail'?GMAIL_MODIFY_SCOPE:'mail.readwrite')}}:{})};
    });
    // Denial is raised only after the durable transaction commits.
    if(result.denied)throw Error(result.denied);

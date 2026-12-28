@@ -16,6 +16,14 @@ The dedicated SHO Connect One QA workflow creates a disposable PostgreSQL 16 dat
 6. Connect the server routes to the SHO UI, then test one authorized account per provider with explicit consent and read-only access. Confirm isolation across profiles, reconnect behavior, token refresh, cancellation and logout. Verify no real writes or existing authorization changes occur.
 7. Resolve outstanding SHO regression failures before any merge or production rollout. Next scope remains mail/calendar only.
 
+## Recoverable mail delete (provider-gated)
+- Gmail uses `users.messages.trash` and requires the delegated `gmail.modify` scope.
+- Outlook and Microsoft 365 use Microsoft Graph `message: move` with destination `deleteditems` and require `Mail.ReadWrite`.
+- Permanent deletion is not implemented.
+- The server-side switches default off: set `CO_GMAIL_MAIL_DELETE=true`, `CO_OUTLOOK_MAIL_DELETE=true`, and/or `CO_M365_MAIL_DELETE=true` only after backup and provider QA. The matching `CO_<PROVIDER>_MAIL_WRITE=true` switch must also be enabled.
+- Existing Gmail connections that lack `gmail.modify` must be reconnected after the feature is enabled so the user can grant the additional scope. The PWA receives a delete capability and will ask for reconnection when it is absent.
+- Keep the PWA `mailDeleteEnabled` flag off until the Oracle gateway is deployed and verified.
+
 ## Remaining work
 
 Verified production authorization adapter and live OIDC interoperability, server routes, deployment configuration, provider permissions, all-day and multi-calendar support, delta synchronization, write operations, user interface and Android integration. No production OAuth or storage claim is made by the staged implementation.

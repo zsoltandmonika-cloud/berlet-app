@@ -63,6 +63,16 @@ test('unauthorized profile cannot start an OAuth transaction',async()=>{
  const f=setup();await assert.rejects(f.core.begin({...input,profile:'m'}),/unauthorized_profile/);assert.equal(f.rows.size,0);
 });
 
+test('Gmail delete consent requests gmail.modify even when mark-read is disabled',async()=>{
+ const registration={gmail:{clientId:'fixture-gmail',redirectUri:'https://example.invalid/callback',mailWrite:true,markRead:false,mailDelete:true}};
+ const modify='https://www.googleapis.com/auth/gmail.modify';
+ const f=setup({registrations:registration}),u=await start(f);
+ assert.ok(u.searchParams.get('scope').split(' ').includes(modify));
+ await assert.rejects(f.core.complete({...input,state:u.searchParams.get('state'),code:'fixture-code'}),/insufficient_granted_scopes/);
+ assert.equal(f.saved,null);
+ const h=setup({registrations:{gmail:{...registration.gmail,mailDelete:false}}}),v=await start(h);
+ assert.equal(v.searchParams.get('scope').split(' ').includes(modify),false);
+});
 test('Gmail send consent is opt-in and incomplete write consent never replaces prior grant',async()=>{
  const registration={gmail:{clientId:'fixture-gmail',redirectUri:'https://example.invalid/callback',mailWrite:true}};
  const send='https://www.googleapis.com/auth/gmail.send';

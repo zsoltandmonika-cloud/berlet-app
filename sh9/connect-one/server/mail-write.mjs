@@ -17,7 +17,7 @@ function recipients(v,required=false){
 }
 export function buildMailAction(input){
  const action=input?.action;
- if(!['mark-read','send','reply','forward'].includes(action))throw Error('invalid_mail_action');
+ if(!['mark-read','send','reply','forward','delete'].includes(action))throw Error('invalid_mail_action');
  const common=['action','confirmed','expectedSender'];
  if(input.confirmed!==true)throw Error('mail_action_confirmation_required');
  if(!validSender(input.expectedSender))throw Error('mail_identity_unavailable');
@@ -28,11 +28,13 @@ export function buildMailAction(input){
   path='https://graph.microsoft.com/v1.0/me/sendMail';
   body={message:{subject:text(input.subject,998),body:{contentType:'Text',content:text(input.body,16000,false)},toRecipients,ccRecipients},saveToSentItems:true};
  }else{
-  if(!validGraphMessageId(input.messageId)||!validMailFolder(input.folder)||input.folder==='drafts'&&action!=='mark-read')throw Error('invalid_mail_action');
+  if(!validGraphMessageId(input.messageId)||!validMailFolder(input.folder)||input.folder==='drafts'&&action!=='mark-read'||action==='delete'&&input.folder==='deleteditems')throw Error('invalid_mail_action');
   path=graphFolderBase(input.folder)+'/messages/'+encodeURIComponent(input.messageId);
   if(action==='mark-read'){
    exact(input,[...common,'messageId','folder','isRead']);if(typeof input.isRead!=='boolean')throw Error('invalid_mail_action');
    method='PATCH';body={isRead:input.isRead};scope='mail.readwrite';expected=200;
+  }else if(action==='delete'){
+   exact(input,[...common,'messageId','folder']);path+='/move';body={destinationId:'deleteditems'};scope='mail.readwrite';expected=201;
   }else if(action==='reply'){
    exact(input,[...common,'messageId','folder','body','expectedReplyTo']);recipients(input.expectedReplyTo,true);path+='/reply';body={comment:text(input.body,16000,false)};
   }else{
@@ -41,12 +43,12 @@ export function buildMailAction(input){
  }
  return {action,path,method,body,scope,expected,expectedSender:input.expectedSender};
 }
-export function createMailWriter({account,authorize,enabled=false,fetcher=globalThis.fetch,now=Date.now}){
+export function createMailWriter({account,authorize,enabled=false,deleteEnabled=false,fetcher=globalThis.fetch,now=Date.now}){
  const key=accountKey(account.profile,account.provider,account.id);
  if(key!==account.key||typeof authorize!=='function'||typeof fetcher!=='function')throw Error('invalid_mail_writer');
  return async(input,{signal}={})=>{
   if(enabled!==true||!['outlook','m365'].includes(account.provider))throw Error('mail_write_disabled');
-  const op=buildMailAction(input);
+  const op=buildMailAction(input);if(op.action==='delete'&&deleteEnabled!==true)throw Error('mail_write_disabled');
   if(signal?.aborted)throw Error('request_aborted');
   const grant=await authorize({requiredScope:op.scope});
   if(grant?.accountKey!==key||typeof grant.accessToken!=='string'||!grant.accessToken||/[\r\n]/.test(grant.accessToken)||!Number.isFinite(grant.expiresAt)||grant.expiresAt<=now()+30000)throw Error('reauthentication_required');

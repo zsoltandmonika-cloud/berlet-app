@@ -38,7 +38,7 @@ async function main(){
   const prefix='CO_'+provider.toUpperCase();
   const id=process.env[prefix+'_CLIENT_ID'],secret=process.env[prefix+'_CLIENT_SECRET'];
   if(Boolean(id)!==Boolean(secret))throw Error('incomplete_registration');
-  if(id&&secret)registrations[provider]={clientId:id,clientSecret:secret,redirectUri:callbackUrl.href,mailWrite:process.env[prefix+'_MAIL_WRITE']==='true',...(provider==='gmail'?{markRead:process.env.CO_GMAIL_MARK_READ==='true'}:{})};
+  if(id&&secret)registrations[provider]={clientId:id,clientSecret:secret,redirectUri:callbackUrl.href,mailWrite:process.env[prefix+'_MAIL_WRITE']==='true',mailDelete:process.env[prefix+'_MAIL_DELETE']==='true',...(provider==='gmail'?{markRead:process.env.CO_GMAIL_MARK_READ==='true'}:{})};
  }
  if(Object.keys(registrations).length===0)throw Error('no_provider_registration');
  const tenants=(process.env.CO_M365_TENANTS??'').split(',').filter(Boolean);

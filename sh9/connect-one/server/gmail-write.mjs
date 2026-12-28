@@ -34,6 +34,11 @@ export function buildGmailMarkRead(input){
  if(input.confirmed!==true)throw Error('mail_action_confirmation_required');
  return {action:'mark-read',sender:input.expectedSender,messageId:input.messageId,isRead:input.isRead};
 }
+export function buildGmailDelete(input){
+ if(input?.action!=='delete'||Object.keys(input).some(k=>!['action','confirmed','expectedSender','messageId'].includes(k))||!validGmailMessageId(input.messageId)||!address(input.expectedSender))throw Error('invalid_mail_action');
+ if(input.confirmed!==true)throw Error('mail_action_confirmation_required');
+ return {action:'delete',sender:input.expectedSender,messageId:input.messageId};
+}
 function encodedSubject(s){
  // RFC 2047 words, never split a UTF-8 code point; fold on word boundary.
  const words=[];let chunk='';
@@ -47,14 +52,14 @@ export function encodeGmailMime(input){
  const body=Buffer.from(m.body.replace(/\r\n|\r|\n/g,'\r\n'),'utf8').toString('base64').match(/.{1,76}/g)?.join('\r\n')??'';
  return Buffer.from(header.join('\r\n')+'\r\n\r\n'+body+'\r\n','utf8').toString('base64url');
 }
-export function createGmailWriter({account,authorize,enabled=false,markReadEnabled=false,fetcher=globalThis.fetch,now=Date.now,beforeWrite=async()=>{}}){
+export function createGmailWriter({account,authorize,enabled=false,markReadEnabled=false,deleteEnabled=false,fetcher=globalThis.fetch,now=Date.now,beforeWrite=async()=>{}}){
  const key=accountKey(account.profile,account.provider,account.id);
  if(key!==account.key||account.provider!=='gmail'||typeof authorize!=='function')throw Error('invalid_mail_writer');
  return async(input,{signal}={})=>{
   if(enabled!==true)throw Error('mail_write_disabled');
-  const mark=input?.action==='mark-read';
-  if(mark&&markReadEnabled!==true)throw Error('mail_write_disabled');
-  const op=mark?buildGmailMarkRead(input):input?.action==='send'?buildGmailSend(input):buildGmailRelated(input),scope=mark?GMAIL_MODIFY_SCOPE:GMAIL_SEND_SCOPE;
+  const mark=input?.action==='mark-read',deleting=input?.action==='delete';
+  if(mark&&markReadEnabled!==true||deleting&&deleteEnabled!==true)throw Error('mail_write_disabled');
+  const op=mark?buildGmailMarkRead(input):deleting?buildGmailDelete(input):input?.action==='send'?buildGmailSend(input):buildGmailRelated(input),scope=mark||deleting?GMAIL_MODIFY_SCOPE:GMAIL_SEND_SCOPE;
   if(signal?.aborted)throw Error('request_aborted');
   const grant=await authorize({requiredScope:scope});
   if(grant?.accountKey!==key||typeof grant.accessToken!=='string'||!grant.accessToken||/[\r\n]/.test(grant.accessToken)||!Number.isFinite(grant.expiresAt)||grant.expiresAt<=now()+30000)throw Error('reauthentication_required');
@@ -63,6 +68,7 @@ export function createGmailWriter({account,authorize,enabled=false,markReadEnabl
   if(actual.toLowerCase()!==op.sender.toLowerCase())throw Error('mail_sender_changed');
   let payload;
   if(mark)payload=op.isRead?{removeLabelIds:['UNREAD']}:{addLabelIds:['UNREAD']};
+  else if(deleting)payload=undefined;
   else if(op.action==='send')payload={raw:encodeGmailMime(input)};
   else {
    const args={grant,fetcher,signal,messageId:op.messageId};
@@ -71,13 +77,15 @@ export function createGmailWriter({account,authorize,enabled=false,markReadEnabl
    payload=encodeGmailRelated(op,source,op.action==='forward'?await readGmailOriginal(args):undefined);
   }
   await beforeWrite();if(signal?.aborted)throw Error('request_aborted');
-  let r;try{r=await fetcher(ROOT+(mark?'/messages/'+op.messageId+'/modify':'/messages/send'),{method:'POST',headers:{Authorization:'Bearer '+grant.accessToken,'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(payload),credentials:'omit',cache:'no-store',redirect:'error',signal})}catch{throw Error('mail_action_outcome_unknown')}
+  const path=mark?'/messages/'+op.messageId+'/modify':deleting?'/messages/'+op.messageId+'/trash':'/messages/send';
+  const options={method:'POST',headers:{Authorization:'Bearer '+grant.accessToken,'Content-Type':'application/json',Accept:'application/json'},...(payload===undefined?{}:{body:JSON.stringify(payload)}),credentials:'omit',cache:'no-store',redirect:'error',signal};
+  let r;try{r=await fetcher(ROOT+path,options)}catch{throw Error('mail_action_outcome_unknown')}
   if(r.status===401)throw Error('reauthentication_required');
   if(r.status===403)throw Error('provider_permission_denied');
   if(r.status===429)throw Error('provider_rate_limited');
   if(!r.ok){if(r.status>=500)throw Error('mail_action_outcome_unknown');throw Error('mail_action_rejected')}
   let data;try{data=await boundedJson(r,262144)}catch{throw Error('mail_action_outcome_unknown')}
-  if(!validGmailMessageId(data?.id)||mark&&(data.id!==op.messageId||!Array.isArray(data.labelIds)||data.labelIds.includes('UNREAD')===op.isRead))throw Error('mail_action_outcome_unknown');
+  if(!validGmailMessageId(data?.id)||mark&&(data.id!==op.messageId||!Array.isArray(data.labelIds)||data.labelIds.includes('UNREAD')===op.isRead)||deleting&&(data.id!==op.messageId||!Array.isArray(data.labelIds)||!data.labelIds.includes('TRASH')))throw Error('mail_action_outcome_unknown');
   return {action:op.action,accepted:true};
  };
 }
