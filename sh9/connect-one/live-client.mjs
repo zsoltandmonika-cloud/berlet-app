@@ -128,7 +128,7 @@ export function createConnectOneClient({apiOrigin,callbackUrl,getSession,fetcher
    if(!['send','reply','forward','mark-read','delete'].includes(mailAction?.action)||mailAction.confirmed!==true)throw Error('invalid_mail_action');
    if(mailAction.action==='delete'){
     const sender=mailAction.expectedSender;
-    if(typeof sender!=='string'||sender.length>254||!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(sender))throw Error('invalid_mail_action');
+    if(typeof sender!=='string'||sender.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(sender))throw Error('invalid_mail_action');
     if(c.provider==='gmail'){
      if(!validGmailMessageId(mailAction.messageId)||mailAction.folder!==undefined)throw Error('invalid_mail_action');
     }else if(!validGraphMessageId(mailAction.messageId)||!validMailFolder(mailAction.folder)||mailAction.folder==='deleteditems')throw Error('invalid_mail_action');
