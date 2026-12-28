@@ -122,7 +122,7 @@ export function createConnectOneService({pool,registrations,keys,activeKeyId,aut
     const grant=await broker.grant({session,profile,provider,connectionId,includeMailCapabilities:true});
     const address=await (provider==='gmail'?readGmailIdentity:readMailIdentity)({grant,fetcher,signal});
     await ensureSameOwner();if(signal?.aborted)throw Error('request_aborted');
-    return {accountKey:account.key,profile,kind,address,capabilities:{...grant.mailCapabilities,markRead:grant.mailCapabilities.markRead&&(provider!=='gmail'||registrations.gmail?.markRead===true)}};
+    return {accountKey:account.key,profile,kind,address,capabilities:{...grant.mailCapabilities,markRead:grant.mailCapabilities.markRead&&(provider!=='gmail'||registrations.gmail?.markRead===true),delete:grant.mailCapabilities.delete&&registrations[provider]?.mailDelete===true}};
    }
    if(kind==='reply-target'){
     if(registrations[provider]?.mailWrite!==true)throw Error('mail_write_disabled');
