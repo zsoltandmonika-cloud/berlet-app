@@ -1,4 +1,4 @@
-import {createDepartureActivation} from './calendar-departure-activation.mjs?v=20261228-2';
+import {createDepartureActivation} from './calendar-departure-activation.mjs?v=20261228-3';
 import {fetchRoadEstimate} from './calendar-road-preview.mjs?v=20261228-1';
 import {CALENDAR_ROUTE_RETURN_KEY,projectCalendarRouteReturn,routeMatchesEvent} from './calendar-travel.mjs?v=20261228-2';
 import {createReminderEditor} from './calendar-reminder-editor.mjs?v=20261228-2';
