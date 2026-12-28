@@ -1,3 +1,4 @@
+import {createExistingDraftEditor} from './mail-existing-draft-editor.mjs';
 import {createDepartureActivation} from './calendar-departure-activation.mjs?v=20261228-3';
 import {fetchRoadEstimate} from './calendar-road-preview.mjs?v=20261228-1';
 import {CALENDAR_ROUTE_RETURN_KEY,projectCalendarRouteReturn,routeMatchesEvent} from './calendar-travel.mjs?v=20261228-2';
@@ -16,7 +17,7 @@ import {downloadAttachment} from './mail-attachments.mjs';
 import {createMailFrame} from './mail-html-renderer.mjs?v=20261228-fit-width-1';
 // Separate opt-in read-only browser pilot. No live startup while LIVE_CONFIG is disabled.
 import {LIVE_CONFIG} from './live-config.mjs?v=20261228-full-compose-1';
-import {createConnectOneClient} from './live-client.mjs?v=20261228-full-compose-4';
+import {createConnectOneClient} from './live-client.mjs?v=20261228-full-compose-5';
 import {createExistingShoSessionReader} from './sho-session-reader.mjs';
 import {consumeOAuthMessage} from './oauth-handoff.mjs';
 const main=document.getElementById('liveMain'), notice=document.getElementById('liveNotice');
@@ -295,6 +296,26 @@ async function boot(){
   }});
   main.replaceChildren(composer);
  }
+ async function editExistingDraft(c,r,folder,gmailLabel,backTo=null){
+  if(!canWrite(c)||profile()!==p)return;
+  const back=()=>openMessage(c,r,folder,gmailLabel,backTo);
+  const drafts=()=>snapshot(c,'mail',c.provider==='gmail'?undefined:'drafts',2,'',false,c.provider==='gmail'?'DRAFT':undefined);
+  const sent=()=>snapshot(c,'mail',c.provider==='gmail'?undefined:'sentitems',2,'',false,c.provider==='gmail'?'SENT':undefined);
+  const loading=node('section','','co-panel');loading.append(button(tr('Vissza','Back'),back),node('p',tr('Piszkozat ellenőrzése…','Checking draft…'),'co-caption'));main.replaceChildren(loading);
+  const result=await run(async signal=>{
+   try{
+    const identity=await api.mailIdentity(p,c,{signal});
+    const draft=await api.mailExistingDraft(p,c,{mailAction:{action:'draft-read',expectedSender:identity.address,messageId:r.id},signal});
+    return {identity,draft};
+   }catch(e){if(signal.aborted||e?.message==='session_changed')throw e;return {error:e?.message}}
+  });
+  if(!result||!loading.isConnected||profile()!==p)return;
+  if(result.error){loading.append(node('p',result.error==='mail_draft_not_editable'?tr('Ez a formázott, csatolmányos vagy összetett piszkozat csak az eredeti szolgáltatóban szerkeszthető. A tartalma változatlan.','Edit this formatted, attached or complex draft in the original provider. Its contents are unchanged.'):tr('A piszkozat nem nyitható meg szerkesztésre. Ellenőrizd a jogosultságot és frissítsd a mappát.','Could not open draft for editing. Check permissions and refresh the folder.'),'co-caption'));return}
+  const generation=epoch,editor=createExistingDraftEditor({draft:result.draft,accountLabel:accountName(c)+' · '+result.identity.address,en,isActive:()=>profile()===p&&generation===epoch,
+   request:mailAction=>{if(profile()!==p||generation!==epoch)throw Error('session_changed');return api.mailExistingDraft(p,c,{mailAction:{...mailAction,expectedSender:result.identity.address},signal:controller.signal})},
+   onSaved:drafts,onSent:sent,onCancel:back});
+  main.replaceChildren(editor);
+ }
  async function openMessage(c,r,folder,gmailLabel,backTo=null){
   message(tr('Levél betöltése…','Loading message…'));
   const d=await run(signal=>api.readMessage(p,c,{messageId:r.id,signal,folder}));if(!d)return;
@@ -347,6 +368,7 @@ async function boot(){
    const b=button(label,handler);b.className='co-mail-action'+(kind?' '+kind:'');b.prepend(icon(path));return b;
   };
   if(canWrite(c)){
+   if(LIVE_CONFIG.mailFullComposeEnabled===true&&(folder==='drafts'||gmailLabel==='DRAFT'))actions.append(makeAction(tr('Piszkozat szerkesztése','Edit draft'),'M3 17v4h4L21 7l-4-4L3 17z',()=>editExistingDraft(c,r,folder,gmailLabel,backTo),'co-mail-action-primary'));
    if(folder!=='drafts'&&gmailLabel!=='DRAFT'){
     const original={...d,folder:c.provider==='gmail'?undefined:folder??'inbox',gmailLabel,backTo};
     actions.append(

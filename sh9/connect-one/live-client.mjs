@@ -12,7 +12,7 @@ import {validGraphMessageId,projectMessageDetail} from './mail-detail.mjs';
 const providers=new Set(['gmail','outlook','m365']), profiles=new Set(['z','m']);
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const statePattern=/^[A-Za-z0-9_-]{43}$/;
-const knownErrors=new Set(['mail_draft_outcome_unknown','recipient_history_unavailable','invalid_recipient_history','invalid_mail_attachment','request_too_large','departure_unavailable','invalid_departure_action','departure_time_outside_window','departure_event_changed','invalid_calendar_reminder_action','calendar_reminder_confirmation_required','calendar_write_disabled','calendar_write_consent_required','calendar_event_not_editable','calendar_event_unavailable','calendar_event_changed','calendar_write_rejected','calendar_write_outcome_unknown','authentication_required','unauthorized_profile','connection_not_found','reauthentication_required','oauth_not_configured','invalid_or_expired_state','insufficient_granted_scopes','provider_permission_denied','provider_rate_limited','rate_limited','token_endpoint_unavailable','unverified_provider_identity','message_too_large','message_text_unavailable','unsupported_message_provider','attachment_too_large','unsupported_attachment','mail_write_disabled','mail_write_consent_required','mail_action_rejected','mail_action_outcome_unknown','invalid_mail_action','invalid_mail_recipient','invalid_account_preferences','invalid_mail_notifications','notification_unavailable','notification_device_unavailable','notification_preferences_disabled','invalid_notification_binding','invalid_smart_folders','mail_identity_unavailable','mail_sender_changed','mail_reply_target_unavailable','mail_reply_target_changed']);
+const knownErrors=new Set(['mail_draft_not_editable','mail_draft_changed','mail_draft_outcome_unknown','recipient_history_unavailable','invalid_recipient_history','invalid_mail_attachment','request_too_large','departure_unavailable','invalid_departure_action','departure_time_outside_window','departure_event_changed','invalid_calendar_reminder_action','calendar_reminder_confirmation_required','calendar_write_disabled','calendar_write_consent_required','calendar_event_not_editable','calendar_event_unavailable','calendar_event_changed','calendar_write_rejected','calendar_write_outcome_unknown','authentication_required','unauthorized_profile','connection_not_found','reauthentication_required','oauth_not_configured','invalid_or_expired_state','insufficient_granted_scopes','provider_permission_denied','provider_rate_limited','rate_limited','token_endpoint_unavailable','unverified_provider_identity','message_too_large','message_text_unavailable','unsupported_message_provider','attachment_too_large','unsupported_attachment','mail_write_disabled','mail_write_consent_required','mail_action_rejected','mail_action_outcome_unknown','invalid_mail_action','invalid_mail_recipient','invalid_account_preferences','invalid_mail_notifications','notification_unavailable','notification_device_unavailable','notification_preferences_disabled','invalid_notification_binding','invalid_smart_folders','mail_identity_unavailable','mail_sender_changed','mail_reply_target_unavailable','mail_reply_target_changed']);
 const authority={gmail:['https://accounts.google.com','/o/oauth2/v2/auth'],outlook:['https://login.microsoftonline.com','/consumers/oauth2/v2.0/authorize'],m365:['https://login.microsoftonline.com','/organizations/oauth2/v2.0/authorize']};
 function checkedHttps(value){const u=new URL(value);if(u.protocol!=='https:'||u.username||u.password||u.search||u.hash)throw Error('invalid_live_configuration');return u}
 function validAccountOrderKey(value,profile){
@@ -151,6 +151,20 @@ export function createConnectOneClient({apiOrigin,callbackUrl,getSession,fetcher
    const d=await request(profile,'snapshot',{provider:c.provider,connectionId:c.connectionId,kind:'mail-recipient-history'},signal);
    if(d?.accountKey!==accountKey(profile,c.provider,c.connectionId)||d.profile!==profile||d.kind!=='mail-recipient-history'||typeof d.data?.complete!=='boolean'||!Array.isArray(d.data.rows)||d.data.rows.length>150||!Array.isArray(d.data.groups)||d.data.groups.length>15)throw Error('invalid_recipient_history');
    return d.data;
+  },
+  async mailExistingDraft(profile,connection,{mailAction,signal}){
+   if(mailWriteEnabled!==true||mailFullComposeEnabled!==true)throw Error('mail_write_disabled');
+   const c=validateConnection(connection,profile);if(c.status!=='active')throw Error('reauthentication_required');
+   const action=mailAction?.action;
+   if(!['draft-read','draft-update','draft-send'].includes(action)||action!=='draft-read'&&mailAction.confirmed!==true)throw Error('invalid_mail_action');
+   const d=await request(profile,'mail-full-draft',{provider:c.provider,connectionId:c.connectionId,mailAction},signal);
+   if(d?.accountKey!==accountKey(profile,c.provider,c.connectionId)||d.profile!==profile||d.kind!=='mail-full-draft'||d.result?.action!==action||d.result.accepted!==true)throw Error(action==='draft-read'?'invalid_live_response':'mail_draft_outcome_unknown');
+   if(action==='draft-read'){
+    const v=d.result.draft;if(!v||!(/^[A-Za-z0-9_+=-]{1,512}$/).test(v.draftId??'')||!(/^[a-f0-9]{64}$/).test(v.revision??'')||!['to','cc','bcc'].every(k=>Array.isArray(v[k])&&v[k].length<=50&&v[k].every(x=>typeof x==='string'&&x.length<=254))||typeof v.subject!=='string'||v.subject.length>998||typeof v.body!=='string'||v.body.length>16000)throw Error('invalid_live_response');
+    return v;
+   }
+   if(d.result.draftId!==mailAction.draftId)throw Error('mail_draft_outcome_unknown');
+   return {action,accepted:true,draftId:d.result.draftId};
   },
   async mailSaveDraft(profile,connection,{mailAction,signal}){
    if(mailWriteEnabled!==true||mailFullComposeEnabled!==true)throw Error('mail_write_disabled');
