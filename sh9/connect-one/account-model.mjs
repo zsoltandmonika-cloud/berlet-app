@@ -1,6 +1,6 @@
 // Connect One Phase 1: pure account and list-metadata model. No credentials, storage, network or authorization claims.
 const PROFILES=["z","m"], PROVIDERS=["gmail","outlook","m365"];
-export const COLORS=Object.freeze(["#C49A89","#83B9E8","#90C6A4","#BDA5DF","#E8C77F"]);
+export const COLORS=Object.freeze(["#EA4335","#0078D4","#7B61A8","#34A853","#64748B"]);
 function requireProfile(profile){if(!PROFILES.includes(profile))throw new Error("invalid_profile");return profile}
 
 function requireId(value){if(typeof value!=="string"||!value.trim()||value.length>512)throw new Error("invalid_id");return value}
@@ -25,7 +25,11 @@ function normalizeRecord(account,kind,input){
  const base={key:JSON.stringify([key,kind,id]),accountKey:key,profile:account.profile,kind,id,title:cleanText(input.title??"",512)};
  if(kind==="mail"){
   if(typeof input.unread!=="boolean")throw new Error("invalid_unread");
-  return Object.freeze({...base,at:normalizeTime(input.at),unread:input.unread});
+  const flags={};
+  if(typeof input.starred==="boolean")flags.starred=input.starred;
+  if(typeof input.important==="boolean")flags.important=input.important;
+  if(typeof input.sender==="string")flags.sender=cleanText(input.sender,160);
+  return Object.freeze({...base,at:normalizeTime(input.at),unread:input.unread,...flags});
  }
  const start=normalizeTime(input.start),end=normalizeTime(input.end);
  if(end<=start)throw new Error("invalid_interval");

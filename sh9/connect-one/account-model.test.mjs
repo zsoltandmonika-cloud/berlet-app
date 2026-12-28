@@ -1,0 +1,20 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {COLORS,createAccount,normalizeRecord} from './account-model.mjs';
+
+test('new accounts use distinct recognizable provider colors, not warm legacy copper',()=>{
+ assert.deepEqual(COLORS,['#EA4335','#0078D4','#7B61A8','#34A853','#64748B']);
+ const account=createAccount({profile:'m',provider:'gmail',id:'connection-1',label:'Personal Gmail'});
+ assert.equal(account.color,'#EA4335');
+});
+test('mail projection preserves only explicit optional sender and importance indicators',()=>{
+ const account=createAccount({profile:'z',provider:'outlook',id:'connection-2',label:'Work'});
+ const row=normalizeRecord(account,'mail',{id:'message-1',title:'Quarterly close',at:'2026-12-28T10:00:00Z',unread:true,sender:'finance@example.com',starred:true,important:false});
+ assert.equal(row.sender,'finance@example.com');
+ assert.equal(row.starred,true);
+ assert.equal(row.important,false);
+ const plain=normalizeRecord(account,'mail',{id:'message-2',title:'Update',at:'2026-12-28T10:00:00Z',unread:false,starred:'yes',important:1,sender:42});
+ assert.equal(Object.hasOwn(plain,'starred'),false);
+ assert.equal(Object.hasOwn(plain,'important'),false);
+ assert.equal(Object.hasOwn(plain,'sender'),false);
+});

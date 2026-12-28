@@ -1,0 +1,149 @@
+name: HH One — emergency rollback to Build 70 Connect One widget visuals
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Type ROLLBACK_CONNECT_ONE_WIDGET to build and publish rollback Build 72
+        required: true
+        type: string
+      reason:
+        description: Brief reason for rollback
+        required: true
+        type: string
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: hh-one-signed-ota-promotion
+  cancel-in-progress: false
+jobs:
+  rollback:
+    if: inputs.confirm == 'ROLLBACK_CONNECT_ONE_WIDGET'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: backup/connect-one-widget-build70-source-20261228
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Ensure Android SDK build tools are available
+        run: |
+          set -euo pipefail
+          test -d "$ANDROID_HOME/platforms/android-36" || sdkmanager 'platforms;android-36'
+          test -x "$ANDROID_HOME/build-tools/35.0.0/apksigner" || sdkmanager 'build-tools;35.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+      - name: Verify immutable Build 70 source and assign monotonic rollback version
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "f80c080146b674c1980e00705d71daa89aa231db"
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('healthhub/android-bridge/app/build.gradle.kts')
+          s=p.read_text()
+          old='versionCode = 70\n            versionName = "0.15.43"'
+          new='versionCode = 72\n            versionName = "0.15.45"'
+          assert old in s
+          p.write_text(s.replace(old,new,1))
+          PY
+      - name: Build signed rollback from immutable Build 70 source
+        env:
+          HH_OTA_KEYSTORE_B64: ${{ secrets.HH_OTA_KEYSTORE_B64 }}
+          HH_OTA_KEYSTORE_PASSWORD: ${{ secrets.HH_OTA_KEYSTORE_PASSWORD }}
+          HH_OTA_KEY_ALIAS: ${{ secrets.HH_OTA_KEY_ALIAS }}
+          HH_OTA_KEY_PASSWORD: ${{ secrets.HH_OTA_KEY_PASSWORD }}
+          HH_SAMSUNG_SDK_AAR_B64_00: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_00 }}
+          HH_SAMSUNG_SDK_AAR_B64_01: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_01 }}
+          HH_SAMSUNG_SDK_AAR_B64_02: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_02 }}
+          HH_SAMSUNG_SDK_AAR_B64_03: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_03 }}
+          HH_SAMSUNG_SDK_AAR_B64_04: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_04 }}
+          HH_SAMSUNG_SDK_AAR_B64_05: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_05 }}
+          HH_SAMSUNG_SDK_AAR_B64_06: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_06 }}
+          HH_SAMSUNG_SDK_AAR_B64_07: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_07 }}
+          HH_SAMSUNG_SDK_AAR_B64_08: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_08 }}
+          HH_SAMSUNG_SDK_AAR_B64_09: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_09 }}
+          HH_SAMSUNG_SDK_AAR_B64_10: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_10 }}
+          HH_SAMSUNG_SDK_AAR_B64_11: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_11 }}
+          HH_SAMSUNG_SDK_AAR_B64_12: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_12 }}
+          HH_SAMSUNG_SDK_AAR_B64_13: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_13 }}
+          HH_SAMSUNG_SDK_AAR_B64_14: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_14 }}
+          HH_SAMSUNG_SDK_AAR_B64_15: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_15 }}
+          HH_SAMSUNG_SDK_AAR_B64_16: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_16 }}
+        run: |
+          set -euo pipefail
+          export HH_OTA_KEYSTORE_PATH="$RUNNER_TEMP/hh-connect-one-signing.jks"
+          trap 'rm -f "$HH_OTA_KEYSTORE_PATH"' EXIT
+          test -n "$HH_OTA_KEYSTORE_B64"
+          printf '%s' "$HH_OTA_KEYSTORE_B64" | base64 --decode > "$HH_OTA_KEYSTORE_PATH"
+          chmod 600 "$HH_OTA_KEYSTORE_PATH"
+          python3 healthhub/android-bridge/scripts/load-samsung-sdk-secrets.py
+          cd healthhub/android-bridge
+          gradle :app:assembleRelease -PhhSamsungIntegratedCandidate=true --no-daemon --max-workers=2
+      - name: Verify Build 71 baseline and signed rollback Build 72
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/hh-rollback" "$RUNNER_TEMP/hh-baselines"
+          APK="$GITHUB_WORKSPACE/healthhub/android-bridge/app/build/outputs/apk/release/app-release.apk"
+          cd "$RUNNER_TEMP/hh-baselines"
+          gh release download healthhub-connect-ota-v0.15.44 --repo "$GITHUB_REPOSITORY" --pattern HealthHub-Connect-v0.15.44-ota.apk
+          gh release download healthhub-connect-ota-v0.15.43 --repo "$GITHUB_REPOSITORY" --pattern HealthHub-Connect-v0.15.43-ota.apk
+          B71=HealthHub-Connect-v0.15.44-ota.apk
+          B70=HealthHub-Connect-v0.15.43-ota.apk
+          test "$(sha256sum "$B70" | cut -d' ' -f1)" = "cfa14f64bcdd768443821e0cfad1e47b5b990ad8bb1e3382275aa888ffd5e2f0"
+          SIGN="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
+          cert(){ "$SIGN" verify --print-certs "$1" | awk -F': ' '/Signer #1 certificate SHA-256 digest/{print $2;exit}' | tr 'A-F' 'a-f' | tr -d '\r\n'; }
+          "$SIGN" verify --verbose "$B71"
+          "$SIGN" verify --verbose "$B70"
+          "$SIGN" verify --verbose "$APK"
+          test "$(cert "$B71")" = "1045e5cc520eded12ebdec76eaf946cda0888f8cbccc7a2cdfc62a6aec92eb1e"
+          test "$(cert "$B70")" = "$(cert "$B71")"
+          test "$(cert "$APK")" = "$(cert "$B71")"
+          BADGE="$("$AAPT" dump badging "$APK" | head -1)"
+          [[ "$BADGE" == *"name='hu.zsoltmonika.healthhubbridge'"* && "$BADGE" == *"versionCode='72'"* && "$BADGE" == *"versionName='0.15.45'"* ]]
+          "$AAPT" dump permissions "$B71" | grep '^uses-permission:' | sort > "$RUNNER_TEMP/rollback-base-perms"
+          "$AAPT" dump permissions "$APK" | grep '^uses-permission:' | sort > "$RUNNER_TEMP/rollback-new-perms"
+          cmp "$RUNNER_TEMP/rollback-base-perms" "$RUNNER_TEMP/rollback-new-perms"
+          BASE_SHA=$(sha256sum "$B71" | cut -d' ' -f1)
+          echo "BUILD71_SHA=$BASE_SHA" >> "$GITHUB_ENV"
+          cp "$APK" "$RUNNER_TEMP/hh-rollback/HealthHub-Connect-v0.15.45-ota.apk"
+          (cd "$RUNNER_TEMP/hh-rollback" && sha256sum *.apk > SHA256SUMS)
+      - name: Publish rollback asset and update OTA manifest to both profiles
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ROLLBACK_REASON: ${{ inputs.reason }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/hh-rollback"
+          TAG=healthhub-connect-ota-v0.15.45
+          APK=HealthHub-Connect-v0.15.45-ota.apk
+          gh release create "$TAG" "$APK" --repo "$GITHUB_REPOSITORY" --target main --prerelease --title "HH One 0.15.45 · Connect One widget rollback" --notes "Manual rollback to immutable Build 70 native widget source, rebuilt as versionCode 72 to allow Android OTA upgrade. Reason: $ROLLBACK_REASON. Same application ID, signing certificate and permissions. Manual device approval required."
+          mkdir published
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "$APK" --dir published
+          cmp "$APK" "published/$APK"
+          SHA=$(sha256sum "$APK" | cut -d' ' -f1)
+          git fetch origin main
+          git checkout --detach origin/main
+          python3 - "$SHA" "$BUILD71_SHA" <<'PY'
+          import json,pathlib,sys
+          p=pathlib.Path('healthhub/data/bridge-ota.json')
+          m=json.loads(p.read_text())
+          assert m['schema']=='healthhub.connect.ota/1' and m['applicationId']=='hu.zsoltmonika.healthhubbridge'
+          assert m['version']=='0.15.44' and m['versionCode']==71 and set(m['rolloutProfiles'])=={'zsolt','monika'}
+          assert m['sha256']==sys.argv[2]
+          m.update(version='0.15.45',versionCode=72,rolloutProfiles=['zsolt','monika'],downloadUrl='https://github.com/zsoltandmonika-cloud/berlet-app/releases/download/healthhub-connect-ota-v0.15.45/HealthHub-Connect-v0.15.45-ota.apk',sha256=sys.argv[1])
+          p.write_text(json.dumps(m,indent=2)+'\n')
+          PY
+          git config user.name healthhub-ota-bot
+          git config user.email healthhub-ota-bot@users.noreply.github.com
+          git add healthhub/data/bridge-ota.json
+          git commit -m "rollback: offer Build70 widget visuals as signed Build72 to both profiles"
+          git push origin HEAD:main
+          echo "Rollback Build 72 offered to both profiles. Manual Android OTA approval required. Reason: $ROLLBACK_REASON" >> "$GITHUB_STEP_SUMMARY"

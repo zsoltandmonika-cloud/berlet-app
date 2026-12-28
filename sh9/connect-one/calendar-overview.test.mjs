@@ -1,0 +1,46 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+ calendarMonthGrid,calendarMonthWindow,calendarAgendaWindow,calendarMonthLabel,
+ calendarTodayMonth,calendarTodayKey,calendarShiftMonth,calendarEventDayKey
+} from './calendar-overview.mjs';
+
+test('month grid is a stable 42-cell Monday-first view across year boundaries',()=>{
+ const days=calendarMonthGrid('2027-01');
+ assert.equal(days.length,42);
+ assert.equal(days[0].date,'2026-12-28');
+ assert.equal(days[0].outside,true);
+ assert.equal(days[3].date,'2026-12-31');
+ assert.equal(days[4].date,'2027-01-01');
+ assert.equal(days[4].outside,false);
+ assert.equal(days[41].date,'2027-02-07');
+});
+test('Sunday-first grid and leap-year February are correct',()=>{
+ const sun=calendarMonthGrid('2026-03','sun');
+ assert.equal(sun[0].date,'2026-03-01');
+ const leap=calendarMonthGrid('2028-02');
+ assert.equal(leap.filter(x=>!x.outside).length,29);
+});
+test('month window safely covers the complete visible grid and Budapest day edges',()=>{
+ const w=calendarMonthWindow('2027-01');
+ assert.equal(w.start,'2026-12-27T12:00:00.000Z');
+ assert.equal(w.end,'2027-02-08T12:00:00.000Z');
+});
+test('agenda window is bounded and covers local Budapest day edges',()=>{
+ const w=calendarAgendaWindow(new Date('2026-12-28T10:00:00Z'),7);
+ assert.equal(w.start,'2026-12-27T12:00:00.000Z');
+ assert.equal(w.end,'2027-01-05T12:00:00.000Z');
+ assert.throws(()=>calendarAgendaWindow(new Date(),0),/invalid_calendar_window/);
+});
+test('Budapest local date, labels and month navigation',()=>{
+ assert.equal(calendarEventDayKey('2026-12-28T23:30:00Z'),'2026-12-29');
+ assert.equal(calendarTodayKey(new Date('2026-12-28T10:00:00Z')),'2026-12-28');
+ assert.equal(calendarTodayMonth(new Date('2026-12-31T23:30:00Z')),'2027-01');
+ assert.equal(calendarShiftMonth('2026-12',1),'2027-01');
+ assert.equal(calendarShiftMonth('2027-01',-1),'2026-12');
+ assert.match(calendarMonthLabel('2026-12','hu-HU'),/2026/);
+});
+test('invalid months and week starts fail closed',()=>{
+ assert.throws(()=>calendarMonthGrid('2026-13'),/invalid_calendar_month/);
+ assert.throws(()=>calendarMonthGrid('2026-01','fri'),/invalid_calendar_week_start/);
+});
