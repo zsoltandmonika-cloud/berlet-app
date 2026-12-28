@@ -5,7 +5,7 @@ import {validGmailLabel,projectGmailLabels} from './gmail-folders.mjs';
 import {validGmailMessageId,validGmailPartId} from './gmail-detail.mjs';
 import {validMailFolder,projectFolderUnread} from './mail-folders.mjs';
 import {validAttachmentId,projectAttachmentList,projectAttachmentFile} from './mail-attachments.mjs';
-// Read-only live Connect One client. Instantiate only with trusted deployment configuration.
+// Authenticated live Connect One client. Instantiate only with trusted deployment configuration.
 // Never persist provider tokens, SHO session tokens, or mailbox/calendar data here.
 import {accountKey,normalizeRecord} from './account-model.mjs?v=20261228-premium-v2';
 import {validGraphMessageId,projectMessageDetail} from './mail-detail.mjs';
@@ -23,7 +23,7 @@ function validateConnection(r,profile){
  if(!r||r.profile!==profile||!providers.has(r.provider)||!uuid.test(r.connectionId??'')||!['active','reauthentication_required'].includes(r.status))throw Error('invalid_live_response');
  return Object.freeze({connectionId:r.connectionId,provider:r.provider,profile,status:r.status,...(r.preferences===undefined?{}:{preferences:projectAccountPreferences(r.preferences)})});
 }
-export function createConnectOneClient({apiOrigin,callbackUrl,getSession,fetcher=globalThis.fetch,mailWriteEnabled=false,removeConnection:removeConnectionRpc=null,getAccountOrder:getAccountOrderRpc=null,saveAccountOrder:saveAccountOrderRpc=null}){
+export function createConnectOneClient({apiOrigin,callbackUrl,getSession,fetcher=globalThis.fetch,mailWriteEnabled=false,mailDeleteEnabled=false,removeConnection:removeConnectionRpc=null,getAccountOrder:getAccountOrderRpc=null,saveAccountOrder:saveAccountOrderRpc=null}){
  const endpoint=checkedHttps(apiOrigin), callback=checkedHttps(callbackUrl);
  if(endpoint.href!==endpoint.origin+'/'||callback.origin!==endpoint.origin||typeof getSession!=='function'||typeof fetcher!=='function')throw Error('invalid_live_configuration');
  async function request(profile,op,payload,signal){
@@ -107,12 +107,12 @@ export function createConnectOneClient({apiOrigin,callbackUrl,getSession,fetcher
    return data.data;
   },
   async mailIdentity(profile,connection,{signal}={}){
-   if(mailWriteEnabled!==true)throw Error('mail_write_disabled');
+   if(mailWriteEnabled!==true&&mailDeleteEnabled!==true)throw Error('mail_write_disabled');
    const c=validateConnection(connection,profile);if(c.status!=='active')throw Error('reauthentication_required');
    if(!providers.has(c.provider))throw Error('invalid_provider');
    const data=await request(profile,'snapshot',{provider:c.provider,connectionId:c.connectionId,kind:'mail-identity'},signal);
-   if(data?.accountKey!==accountKey(profile,c.provider,c.connectionId)||data.profile!==profile||data.kind!=='mail-identity'||typeof data.address!=='string'||data.address.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.address)||typeof data.capabilities?.send!=='boolean'||typeof data.capabilities?.markRead!=='boolean')throw Error('mail_identity_unavailable');
-   return {address:data.address,capabilities:{send:data.capabilities.send,markRead:data.capabilities.markRead}};
+   if(data?.accountKey!==accountKey(profile,c.provider,c.connectionId)||data.profile!==profile||data.kind!=='mail-identity'||typeof data.address!=='string'||data.address.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.address)||typeof data.capabilities?.send!=='boolean'||typeof data.capabilities?.markRead!=='boolean'||typeof data.capabilities?.delete!=='boolean')throw Error('mail_identity_unavailable');
+   return {address:data.address,capabilities:{send:data.capabilities.send,markRead:data.capabilities.markRead,delete:data.capabilities.delete}};
   },
   async replyTargets(profile,connection,{messageId,folder,signal}){
    if(mailWriteEnabled!==true)throw Error('mail_write_disabled');
@@ -123,9 +123,16 @@ export function createConnectOneClient({apiOrigin,callbackUrl,getSession,fetcher
    return data.targets;
   },
   async mailAction(profile,connection,{mailAction,signal}){
-   if(mailWriteEnabled!==true)throw Error('mail_write_disabled');
+   if(mailAction?.action==='delete'?mailDeleteEnabled!==true:mailWriteEnabled!==true)throw Error('mail_write_disabled');
    const c=validateConnection(connection,profile);if(c.status!=='active')throw Error('reauthentication_required');
-   if(!(c.provider==='gmail'?['send','reply','forward','mark-read']:['send','reply','forward','mark-read']).includes(mailAction?.action)||mailAction.confirmed!==true)throw Error('invalid_mail_action');
+   if(!['send','reply','forward','mark-read','delete'].includes(mailAction?.action)||mailAction.confirmed!==true)throw Error('invalid_mail_action');
+   if(mailAction.action==='delete'){
+    const sender=mailAction.expectedSender;
+    if(typeof sender!=='string'||sender.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(sender))throw Error('invalid_mail_action');
+    if(c.provider==='gmail'){
+     if(!validGmailMessageId(mailAction.messageId)||mailAction.folder!==undefined)throw Error('invalid_mail_action');
+    }else if(!validGraphMessageId(mailAction.messageId)||!validMailFolder(mailAction.folder)||mailAction.folder==='deleteditems')throw Error('invalid_mail_action');
+   }
    const payload={provider:c.provider,connectionId:c.connectionId,kind:'mail-action',mailAction};
    if(new TextEncoder().encode(JSON.stringify({profile,...payload})).length>24576)throw Error('request_too_large');
    const key=accountKey(profile,c.provider,c.connectionId);

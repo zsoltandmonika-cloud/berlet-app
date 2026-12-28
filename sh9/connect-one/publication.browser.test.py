@@ -42,7 +42,7 @@ try:
                     external.append(route.request.url)
                     route.abort()
             def disabled_route(route):
-                if route.request.url.endswith("/connect-one/live-config.mjs"):
+                if route.request.url.split("?",1)[0].endswith("/connect-one/live-config.mjs"):
                     route.fulfill(content_type="text/javascript",body="export const LIVE_CONFIG={enabled:false,mailWriteEnabled:false,apiOrigin:null,callbackUrl:null}")
                 else:
                     candidate_route(route)
@@ -71,12 +71,13 @@ try:
         token="x."+base64.urlsafe_b64encode(json.dumps({"sub":owner_id,"session_id":sid}).encode()).decode().rstrip("=")+".x"
         fake_api="https://fixture.invalid"
         calls=[]
+        mail_deleted={"value":False}
         context=browser.new_context(viewport={"width":400,"height":867},is_mobile=True,has_touch=True)
         context.add_init_script("localStorage.setItem('hh-profile','m');localStorage.setItem('sh9-language-v1','hu');")
         def authenticated_route(route):
             url=route.request.url
-            if url.endswith("/connect-one/live-config.mjs"):
-                route.fulfill(content_type="text/javascript",body="export const LIVE_CONFIG={enabled:true,mailWriteEnabled:true,apiOrigin:'"+fake_api+"',callbackUrl:'"+fake_api+"/callback'}")
+            if url.split("?",1)[0].endswith("/connect-one/live-config.mjs"):
+                route.fulfill(content_type="text/javascript",body="export const LIVE_CONFIG={enabled:true,mailWriteEnabled:true,mailDeleteEnabled:true,apiOrigin:'"+fake_api+"',callbackUrl:'"+fake_api+"/callback'}")
             elif url.endswith("/healthhub/central-vault/config.js"):
                 route.fulfill(content_type="text/javascript",body="window.HH_CENTRAL_VAULT={enabled:true,supabaseUrl:'https://fixture.invalid',publishableKey:'fixture'}")
             elif url.startswith("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@"):
@@ -106,7 +107,12 @@ try:
                             data={"connections":[{"connectionId":cid,"profile":profile_value,"provider":"gmail","status":"active","preferences":{"name":"Fixture account","color":"#aabbcc","signature":""}}]}
                 elif b["kind"]=="mail-identity":
                     key=json.dumps([profile_value,b["provider"],b["connectionId"]],separators=(",",":"))
-                    data={"accountKey":key,"profile":profile_value,"kind":"mail-identity","address":"fixture@example.com","capabilities":{"send":True,"markRead":True}}
+                    data={"accountKey":key,"profile":profile_value,"kind":"mail-identity","address":"fixture@example.com","capabilities":{"send":True,"markRead":True,"delete":True}}
+                elif b["kind"]=="mail-action":
+                    action=b["mailAction"]["action"]
+                    key=json.dumps([profile_value,b["provider"],b["connectionId"]],separators=(",",":"))
+                    if action=="delete":mail_deleted["value"]=True
+                    data={"accountKey":key,"profile":profile_value,"kind":"mail-action","result":{"action":action,"accepted":True}}
                 elif b["kind"] in ("gmail-label-count","gmail-labels"):
                     key=json.dumps([profile_value,"gmail",cid],separators=(",",":"))
                     data={"accountKey":key,"profile":profile_value,"kind":b["kind"]}
@@ -139,7 +145,8 @@ try:
                     key=json.dumps(["m","gmail",cid],separators=(",",":"))
                     item={"id":"fixture","accountKey":key,"profile":"m","kind":kind,"title":"Fixture mail" if kind=="mail" else "Fixture calendar"}
                     item.update({"at":"2026-12-27T09:00:00Z","unread":True} if kind=="mail" else {"start":calendar_start,"end":calendar_end,"location":"Bécsi út 123., Budapest"})
-                    data={"accountKey":key,"kind":kind,"rows":[item],"warnings":[],"complete":True,"paginationComplete":True}
+                    rows=[] if kind=="mail" and mail_deleted["value"] else [item]
+                    data={"accountKey":key,"kind":kind,"rows":rows,"warnings":[],"complete":True,"paginationComplete":True}
                     if kind=="mail":data["gmailLabel"]="INBOX"
                 else:
                     raise AssertionError(b)
@@ -180,7 +187,8 @@ try:
         expect(page.locator("#liveNotice")).to_be_hidden()
         expect(page.get_by_role("button",name="Válasz")).to_be_visible()
         expect(page.get_by_role("button",name="Továbbítás")).to_be_visible()
-        assert page.locator(".co-mail-actions .co-mail-action").count()==3
+        assert page.locator(".co-mail-actions .co-mail-action").count()==4
+        expect(page.get_by_role("button",name="Törlés",exact=True)).to_be_visible()
         page.get_by_role("button",name="Válasz").click()
         expect(page.locator(".co-compose-screen")).to_be_visible()
         expect(page.locator("#liveTabs")).to_be_hidden()
@@ -192,6 +200,23 @@ try:
         geometry()
         page.get_by_role("button",name="Levelek").click()
         expect(page.locator("button.co-tap-row").filter(has_text="Fixture mail")).to_be_visible()
+        page.locator("button.co-tap-row").filter(has_text="Fixture mail").click()
+        expect(page.locator(".co-mail-detail")).to_be_visible()
+        delete_dialogs=[]
+        def handle_delete_dialog(dialog):
+            delete_dialogs.append(dialog.message)
+            dialog.accept()
+        page.on("dialog",handle_delete_dialog)
+        page.get_by_role("button",name="Törlés",exact=True).click()
+        expect(page.get_by_text("0 betöltött levél",exact=False)).to_be_visible()
+        page.remove_listener("dialog",handle_delete_dialog)
+        assert len(delete_dialogs)==1 and "Törölt elemek" in delete_dialogs[0]
+        delete_calls=[c for c in calls if c.get("kind")=="mail-action" and c.get("mailAction",{}).get("action")=="delete"]
+        assert len(delete_calls)==1
+        assert delete_calls[0]["mailAction"]["confirmed"] is True
+        assert delete_calls[0]["mailAction"]["expectedSender"]=="fixture@example.com"
+        assert delete_calls[0]["mailAction"]["messageId"]=="fixture"
+        assert "folder" not in delete_calls[0]["mailAction"]
         page.locator('[data-office-view="calendar"]').click()
         expect(page.locator(".co-calendar-overview")).to_be_visible()
         expect(page.locator(".co-calendar-mode-button")).to_have_count(2)
@@ -214,6 +239,7 @@ try:
         page.get_by_role("button",name="Agenda",exact=True).click()
         expect(page.locator(".co-calendar-event")).to_contain_text("Fixture calendar")
         page.get_by_role("button",name="Havi nézet",exact=True).click()
+        mail_deleted["value"]=False
         page.locator('[data-office-view="smart"]').click()
         expect(page.locator("button.co-smart-open").filter(has_text="Összes olvasatlan")).to_be_visible()
         page.locator("button.co-smart-open").filter(has_text="Összes beérkezett").click()

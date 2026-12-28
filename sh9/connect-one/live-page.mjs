@@ -10,8 +10,8 @@ import {MAIL_FOLDERS,filterLoadedMail} from './mail-folders.mjs';
 import {downloadAttachment} from './mail-attachments.mjs';
 import {createMailFrame} from './mail-html-renderer.mjs';
 // Separate opt-in read-only browser pilot. No live startup while LIVE_CONFIG is disabled.
-import {LIVE_CONFIG} from './live-config.mjs';
-import {createConnectOneClient} from './live-client.mjs?v=20261228-premium-v2';
+import {LIVE_CONFIG} from './live-config.mjs?v=20261228-mail-delete-v1';
+import {createConnectOneClient} from './live-client.mjs?v=20261228-mail-delete-v1';
 import {createExistingShoSessionReader} from './sho-session-reader.mjs';
 import {consumeOAuthMessage} from './oauth-handoff.mjs';
 const main=document.getElementById('liveMain'), notice=document.getElementById('liveNotice');
@@ -323,6 +323,29 @@ async function boot(){
     if(result)await openMessage(c,r,folder,gmailLabel,backTo);
    },'co-mail-action-quiet');
    actions.append(mark);
+   // A recoverable delete is offered only outside the provider's Deleted Items/Trash folder.
+   const isDeletedFolder=c.provider==='gmail'?gmailLabel==='TRASH':folder==='deleteditems';
+   if(LIVE_CONFIG.mailDeleteEnabled===true&&!isDeletedFolder){
+    actions.append(makeAction(tr('Törlés','Delete'),'M3 6h18 M8 6V3h8v3 M5 6l1 15h12l1-15 M10 11v6 M14 11v6',async()=>{
+     const identity=await run(signal=>api.mailIdentity(p,c,{signal}));
+     if(!identity||!detail.isConnected)return;
+     if(identity.capabilities?.delete!==true){notice.textContent=tr('A törléshez újra kell csatlakoztatni a fiókot a szükséges jogosultsággal.','Reconnect this account to grant the required delete permission.');return;}
+     const subject=d.title||tr('(Nincs tárgy)','(No subject)');
+     if(!window.confirm(tr(
+      'Áthelyezed a(z) „'+subject+'” levelet a Törölt elemek mappába? A levél később visszaállítható.',
+      'Move “'+subject+'” to Deleted Items? The message will remain recoverable.'
+     )))return;
+     const result=await run(signal=>api.mailAction(p,c,{mailAction:{
+      action:'delete',confirmed:true,expectedSender:identity.address,messageId:r.id,
+      ...(c.provider==='gmail'?{}:{folder:folder??'inbox'})
+     },signal}));
+     if(result){
+      notice.textContent=tr('Levél a Törölt elemek közé helyezve.','Message moved to Deleted Items.');
+      const returnToList=backTo??(()=>snapshot(c,'mail',folder,2,'',false,gmailLabel));
+      await returnToList();
+     }
+    },'co-danger'));
+   }
   }
   const actionStatus=node('p','','co-mail-action-status');actionStatus.setAttribute('role','status');
   if(actions.childElementCount)detail.append(actions,actionStatus);
