@@ -25,7 +25,11 @@ function normalizeRecord(account,kind,input){
  const base={key:JSON.stringify([key,kind,id]),accountKey:key,profile:account.profile,kind,id,title:cleanText(input.title??"",512)};
  if(kind==="mail"){
   if(typeof input.unread!=="boolean")throw new Error("invalid_unread");
-  return Object.freeze({...base,at:normalizeTime(input.at),unread:input.unread});
+  const flags={};
+  if(typeof input.starred==="boolean")flags.starred=input.starred;
+  if(typeof input.important==="boolean")flags.important=input.important;
+  if(typeof input.sender==="string")flags.sender=cleanText(input.sender,160);
+  return Object.freeze({...base,at:normalizeTime(input.at),unread:input.unread,...flags});
  }
  const start=normalizeTime(input.start),end=normalizeTime(input.end);
  if(end<=start)throw new Error("invalid_interval");
