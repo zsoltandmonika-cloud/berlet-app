@@ -463,3 +463,13 @@ test('calendar reminder action rejects unconfirmed or foreign fields before serv
  assert.equal(calls.length,0);
  const res=await handle(req('snapshot',body));assert.equal(res.status,200);assert.deepEqual((await res.json()).result,{eventId:'fixture',accepted:true});
 });
+
+test('departure API denies unconfirmed and foreign fields and projects only status',async()=>{
+ const calls=[];const service={begin:async()=>{},complete:async()=>{},connections:async()=>{},snapshot:async a=>{calls.push(a);return {accountKey:'fixture',profile,kind:a.kind,data:{registered:true,state:'pending',dueAt:1798620000000,token:'leak'}}}};
+ const handle=createConnectOneHttp({service,allowedOrigin:origin,rateLimit:async()=>true});
+ const action={action:'enroll',endpoint:'https://fcm.googleapis.com/fcm/send/'+ 'a'.repeat(80),eventId:'fixture',eventStart:1798622400000,departureAt:1798620000000,confirmed:true};
+ const body={profile,provider,connectionId,kind:'departure-action',departureAction:action};
+ for(const departureAction of [{...action,confirmed:false},{...action,ownerId:'foreign'},{...action,departureAt:action.eventStart}])assert.equal((await handle(req('snapshot',{...body,departureAction}))).status,400);
+ assert.equal(calls.length,0);
+ const res=await handle(req('snapshot',body));assert.equal(res.status,200);assert.deepEqual((await res.json()).data,{registered:true,state:'pending',dueAt:1798620000000});
+});
