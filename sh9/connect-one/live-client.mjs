@@ -23,7 +23,7 @@ function validateConnection(r,profile){
  if(!r||r.profile!==profile||!providers.has(r.provider)||!uuid.test(r.connectionId??'')||!['active','reauthentication_required'].includes(r.status))throw Error('invalid_live_response');
  return Object.freeze({connectionId:r.connectionId,provider:r.provider,profile,status:r.status,...(r.preferences===undefined?{}:{preferences:projectAccountPreferences(r.preferences)})});
 }
-export function createConnectOneClient({apiOrigin,callbackUrl,getSession,fetcher=globalThis.fetch,mailWriteEnabled=false,mailDeleteEnabled=false,removeConnection:removeConnectionRpc=null,getAccountOrder:getAccountOrderRpc=null,saveAccountOrder:saveAccountOrderRpc=null}){
+export function createConnectOneClient({apiOrigin,callbackUrl,getSession,fetcher=globalThis.fetch,mailWriteEnabled=false,mailDeleteEnabled=false,calendarFullEditEnabled=false,removeConnection:removeConnectionRpc=null,getAccountOrder:getAccountOrderRpc=null,saveAccountOrder:saveAccountOrderRpc=null}){
  const endpoint=checkedHttps(apiOrigin), callback=checkedHttps(callbackUrl);
  if(endpoint.href!==endpoint.origin+'/'||callback.origin!==endpoint.origin||typeof getSession!=='function'||typeof fetcher!=='function')throw Error('invalid_live_configuration');
  async function request(profile,op,payload,signal){
@@ -270,7 +270,7 @@ export function createConnectOneClient({apiOrigin,callbackUrl,getSession,fetcher
    if(folder!==undefined&&(!validMailFolder(folder)||kind!=='mail'||c.provider==='gmail'))throw Error('invalid_mail_folder');
    if(gmailLabel!==undefined&&(c.provider!=='gmail'||kind!=='mail'||!validGmailLabel(gmailLabel)))throw Error('invalid_mail_folder');
    const key=accountKey(profile,c.provider,c.connectionId);
-   const data=await request(profile,'snapshot',{provider:c.provider,connectionId:c.connectionId,kind,maxPages,...(gmailLabel===undefined?{}:{gmailLabel}),...(folder===undefined?{}:{folder}),...(kind==='calendar'?{window:{start:window.start,end:window.end}}:{})},signal);
+   const data=await request(profile,'snapshot',{provider:c.provider,connectionId:c.connectionId,kind,maxPages,...(gmailLabel===undefined?{}:{gmailLabel}),...(folder===undefined?{}:{folder}),...(kind==='calendar'?{window:{start:window.start,end:window.end},...(calendarFullEditEnabled===true?{includeAllDay:true}:{})}:{})},signal);
    if(data?.accountKey!==key||data.kind!==kind||folder!==undefined&&data.folder!==folder||gmailLabel!==undefined&&data.gmailLabel!==gmailLabel||!Array.isArray(data.rows)||data.rows.length>1000||!Array.isArray(data.warnings)||typeof data.complete!=='boolean'||typeof data.paginationComplete!=='boolean')throw Error('invalid_live_response');
    const account={profile,provider:c.provider,id:c.connectionId,key};
    const rows=data.rows.map(r=>{if(r.profile!==profile||r.accountKey!==key||r.kind!==kind)throw Error('invalid_live_response');return normalizeRecord(account,kind,r)});
