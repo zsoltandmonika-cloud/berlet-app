@@ -74,6 +74,7 @@ try:
         mail_deleted={"value":False}
         delete_granted={"value":True}
         reminder_granted={"value":False}
+        departure_state={"state":"none","dueAt":None}
         reminder_rows={"value":[{"method":"popup","minutes":30}]}
         context=browser.new_context(viewport={"width":400,"height":867},is_mobile=True,has_touch=True)
         context.add_init_script("localStorage.setItem('hh-profile','m');localStorage.setItem('sh9-language-v1','hu');")
@@ -111,6 +112,16 @@ try:
                 elif b["kind"]=="mail-identity":
                     key=json.dumps([profile_value,b["provider"],b["connectionId"]],separators=(",",":"))
                     data={"accountKey":key,"profile":profile_value,"kind":"mail-identity","address":"fixture@example.com","capabilities":{"send":True,"markRead":True,"delete":delete_granted["value"]}}
+                elif b["kind"]=="departure-action":
+                    action=b["departureAction"]
+                    assert action["eventId"]=="fixture"
+                    if action["action"]=="enroll":
+                        assert action["confirmed"] is True
+                        departure_state.update({"state":"pending","dueAt":action["departureAt"]})
+                    elif action["action"]=="cancel":
+                        departure_state["state"]="cancelled"
+                    key=json.dumps([profile_value,b["provider"],b["connectionId"]],separators=(",",":"))
+                    data={"accountKey":key,"profile":profile_value,"kind":b["kind"],"data":{"registered":True,**departure_state}}
                 elif b["kind"]=="calendar-reminder-capabilities":
                     key=json.dumps([profile_value,b["provider"],b["connectionId"]],separators=(",",":"))
                     data={"accountKey":key,"profile":profile_value,"kind":b["kind"],"write":reminder_granted["value"]}
@@ -311,6 +322,16 @@ try:
         expect(page.get_by_role("button",name="Mentés a naptárba",exact=True)).to_be_disabled()
         assert len([c for c in calls if c.get("kind")=="calendar-reminder-action"])==before_departure_writes
         page.get_by_role("button",name="Mégse",exact=True).click()
+        # Fixed departure activation requires explicit approval and an existing tested subscription.
+        page.evaluate("""() => {Object.defineProperty(Notification,'permission',{configurable:true,value:'granted'});Object.defineProperty(navigator.serviceWorker,'getRegistration',{configurable:true,value:async()=>({pushManager:{getSubscription:async()=>({endpoint:'https://fcm.googleapis.com/fcm/send/'+ 'a'.repeat(80)})}})})}""")
+        assert not any(c.get("kind")=="departure-action" for c in calls)
+        expect(page.get_by_role("button",name="Ideje indulni! · aktiválás",exact=True)).to_be_disabled()
+        page.get_by_text("Jóváhagyom az egyszeri indulási push értesítést ezen az eszközön.",exact=True).locator("input").check()
+        page.get_by_role("button",name="Ideje indulni! · aktiválás",exact=True).click()
+        expect(page.get_by_text("Aktív egyszeri értesítés:",exact=False)).to_be_visible()
+        assert sum(c.get("kind")=="departure-action" and c["departureAction"]["action"]=="enroll" for c in calls)==1
+        page.get_by_role("button",name="Indulási értesítés lemondása",exact=True).click()
+        expect(page.get_by_text("Az értesítés lemondva.",exact=False)).to_be_visible()
         # Auto pairing is a separate, authenticated opt-in; no native secret enters the web app.
         page.goto(base+"/sh9/connect-one/live.html?widgetPair=1")
         expect(page.get_by_text("Fixture account",exact=False)).to_be_visible()
