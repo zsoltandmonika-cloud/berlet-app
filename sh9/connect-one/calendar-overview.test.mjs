@@ -44,3 +44,14 @@ test('invalid months and week starts fail closed',()=>{
  assert.throws(()=>calendarMonthGrid('2026-13'),/invalid_calendar_month/);
  assert.throws(()=>calendarMonthGrid('2026-01','fri'),/invalid_calendar_week_start/);
 });
+
+import {calendarEventOccursOn,calendarEventAgendaDay} from './calendar-overview.mjs';
+test('all-day multi-day events cover every date, exclusive end; ongoing events remain in agenda',()=>{
+ const e={allDay:true,startDate:'2027-03-27',endDate:'2027-03-30',start:'2027-03-26T23:00:00Z'};
+ assert.equal(calendarEventOccursOn(e,'2027-03-26'),false);
+ assert.equal(calendarEventOccursOn(e,'2027-03-27'),true);
+ assert.equal(calendarEventOccursOn(e,'2027-03-29'),true);
+ assert.equal(calendarEventOccursOn(e,'2027-03-30'),false);
+ assert.equal(calendarEventAgendaDay(e,'2027-03-28'),'2027-03-28');
+ assert.equal(calendarEventAgendaDay(e,'2027-03-30'),null);
+});

@@ -58,3 +58,12 @@ export function calendarShiftMonth(monthKey,delta){
  return date.toISOString().slice(0,7);
 }
 export function calendarEventDayKey(value){return localCalendarDayKey(value,TZ)}
+
+// All-day dates are floating provider dates with exclusive end.
+export function calendarEventOccursOn(event,day){
+ return event.allDay===true?event.startDate<=day&&day<event.endDate:calendarEventDayKey(event.start)===day;
+}
+export function calendarEventAgendaDay(event,today){
+ if(event.allDay===true)return event.endDate<=today?null:event.startDate<today?today:event.startDate;
+ const day=calendarEventDayKey(event.start);return day>=today?day:null;
+}

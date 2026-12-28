@@ -12,7 +12,7 @@ import {SMART_BUILTINS,SMART_ACCOUNT_LIMIT,connectionKey,projectSmartFolders,sma
 import {projectAccountPreferences} from './account-preferences.mjs';
 import {orderAccounts,moveAccountOrder} from './account-order.mjs?v=20261228-1';
 import {CALENDAR_ASSIGNEES,calendarEventLabelKey,defaultCalendarAssignee,defaultCalendarColor,projectCalendarLabel} from './calendar-labels.mjs?v=20261227-2';
-import {calendarMonthGrid,calendarMonthWindow,calendarAgendaWindow,calendarMonthLabel,calendarTodayMonth,calendarTodayKey,calendarShiftMonth,calendarEventDayKey} from './calendar-overview.mjs?v=20261228-premium-v2';
+import {calendarMonthGrid,calendarMonthWindow,calendarAgendaWindow,calendarMonthLabel,calendarTodayMonth,calendarTodayKey,calendarShiftMonth,calendarEventDayKey,calendarEventOccursOn,calendarEventAgendaDay} from './calendar-overview.mjs?v=20261228-all-day-1';
 import {GMAIL_LABELS} from './gmail-folders.mjs';
 import {createMailComposer} from './mail-compose.mjs';
 import {MAIL_FOLDERS,filterLoadedMail} from './mail-folders.mjs';
@@ -20,7 +20,7 @@ import {downloadAttachment} from './mail-attachments.mjs';
 import {createMailFrame} from './mail-html-renderer.mjs';
 // Separate opt-in read-only browser pilot. No live startup while LIVE_CONFIG is disabled.
 import {LIVE_CONFIG} from './live-config.mjs?v=20261228-full-edit-gate-1';
-import {createConnectOneClient} from './live-client.mjs?v=20261228-full-edit-6';
+import {createConnectOneClient} from './live-client.mjs?v=20261228-full-edit-7';
 import {createExistingShoSessionReader} from './sho-session-reader.mjs';
 import {consumeOAuthMessage} from './oauth-handoff.mjs';
 const main=document.getElementById('liveMain'), notice=document.getElementById('liveNotice');
@@ -418,7 +418,7 @@ async function boot(){
   selectTab(kind==='mail'?'mail':'calendar');
   main.replaceChildren(button(kind==='mail'?tr('‹ Mail','‹ Mail'):tr('‹ Vissza','‹ Back'),kind==='mail'?showMail:showCalendar),node('h2',accountName(c)+' · '+(kind==='mail'?(c.provider==='gmail'?(result.folders?.find(x=>x.id===gmailLabel)?.name??GMAIL_LABELS[gmailLabel]??'Gmail'):MAIL_FOLDERS[folder]??'Beérkezett'):'Következő 30 nap')));
   main.append(node('p',result.complete?'Olvasási pillanatkép.':'Részleges pillanatkép; nem minden elem érhető el.','co-caption'));
-  if(kind==='calendar')main.append(node('p','Az egész napos és másodlagos naptáresemények még nem támogatottak.','co-caption'));
+  if(kind==='calendar')main.append(node('p','A másodlagos naptárak még nem támogatottak.','co-caption'));
   const list=node('div','','co-list');
   const draw=()=>{
    list.replaceChildren();
@@ -430,7 +430,7 @@ async function boot(){
      txt.append(node('strong',r.title||'(Nincs cím)'),node('span',new Date(r.at).toLocaleString(en?'en-GB':'hu-HU',{timeZone:'Europe/Budapest'}),'co-secondary'));
      box.dataset.unread=String(r.unread===true);box.append(txt);list.append(box);continue;
     }
-    const eventDate=new Date(r.start);
+    const eventDate=new Date(r.allDay===true?r.startDate+'T12:00:00Z':r.start);
     const dayKey=new Intl.DateTimeFormat(en?'en-GB':'hu-HU',{weekday:'long',year:'numeric',month:'long',day:'numeric',timeZone:'Europe/Budapest'}).format(eventDate);
     if(dayKey!==currentDay){list.append(node('h3',dayKey,'co-agenda-date'));currentDay=dayKey}
     const saved=calendarLabels.get(calendarKey(c,r));
@@ -439,10 +439,10 @@ async function boot(){
     const box=tapRow(()=>openCalendarEvent(c,r,()=>snapshot(c,'calendar')),'co-calendar-event');
     box.style.setProperty('--co-event-color',color);
     const time=node('span','','co-calendar-event-time');
-    time.append(node('strong',new Intl.DateTimeFormat(en?'en-GB':'hu-HU',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Budapest'}).format(eventDate)));
+    time.append(node('strong',r.allDay===true?tr('Egész nap','All day'):new Intl.DateTimeFormat(en?'en-GB':'hu-HU',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Budapest'}).format(eventDate)));
     const body=node('span','','co-calendar-event-body');
     body.append(node('strong',r.title||tr('(Nincs cím)','(No title)')));
-    body.append(node('span',new Intl.DateTimeFormat(en?'en-GB':'hu-HU',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Budapest'}).format(eventDate)+' – '+new Intl.DateTimeFormat(en?'en-GB':'hu-HU',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Budapest'}).format(new Date(r.end)),'co-secondary'));
+    body.append(node('span',r.allDay===true?tr('Egész napos esemény','All-day event'):new Intl.DateTimeFormat(en?'en-GB':'hu-HU',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Budapest'}).format(eventDate)+' – '+new Intl.DateTimeFormat(en?'en-GB':'hu-HU',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Budapest'}).format(new Date(r.end)),'co-secondary'));
     if(r.location)body.append(node('span',r.location,'co-calendar-location'));
     const tag=node('span',saved?.label||CALENDAR_ASSIGNEES[assignee].label,'co-calendar-tag');
     box.append(time,body,tag);list.append(box);
@@ -808,12 +808,12 @@ async function boot(){
   top.append(back,node('span',accountName(c),'co-mail-account'));if(LIVE_CONFIG.calendarFullEditEnabled===true)top.append(button(tr('Szerkesztés','Edit'),()=>openFullCalendarEditor(c,event)));detail.append(top);
   const heading=node('header','','co-calendar-detail-heading');
   heading.append(node('h2',event.title||tr('Esemény','Event'),'co-calendar-subject'));
-  const date=new Intl.DateTimeFormat(en?'en-GB':'hu-HU',{weekday:'long',year:'numeric',month:'long',day:'numeric',timeZone:'Europe/Budapest'}).format(new Date(event.start));
+  const date=new Intl.DateTimeFormat(en?'en-GB':'hu-HU',{weekday:'long',year:'numeric',month:'long',day:'numeric',timeZone:'Europe/Budapest'}).format(new Date(event.allDay===true?event.startDate+'T12:00:00Z':event.start));
   const start=new Intl.DateTimeFormat(en?'en-GB':'hu-HU',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Budapest'}).format(new Date(event.start));
   const end=new Intl.DateTimeFormat(en?'en-GB':'hu-HU',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Budapest'}).format(new Date(event.end));
-  heading.append(node('p',date,'co-calendar-date'),node('p',start+' – '+end,'co-calendar-time'));detail.append(heading);
+  heading.append(node('p',date,'co-calendar-date'),node('p',event.allDay===true?tr('Egész nap','All day')+(event.endDate===new Date(Date.parse(event.startDate+'T00:00:00Z')+86400000).toISOString().slice(0,10)?'':' · '+event.startDate+' – '+new Date(Date.parse(event.endDate+'T00:00:00Z')-86400000).toISOString().slice(0,10)):start+' – '+end,'co-calendar-time'));detail.append(heading);
   const eventRef={profile:p,provider:c.provider,connectionId:c.connectionId,ownerId:session.ownerId,sessionId:session.sessionId,itemId:event.id,at:event.start,location:event.location};
-  const departureRoute=routeMatchesEvent(departureReturn,eventRef);
+  const departureRoute=event.allDay===true?null:routeMatchesEvent(departureReturn,eventRef);
   if(departureRoute){
    const departurePanel=node('section','','co-calendar-label-panel');
    departurePanel.append(node('h3',tr('Smart Departure · indulási terv','Smart Departure · travel plan')));
@@ -825,7 +825,7 @@ async function boot(){
    if(departureRoute.walkEstimated)departurePanel.append(node('p',tr('A gyaloglási szakasz becsült.','Walking segments are estimated.'),'co-caption'));
    detail.append(departurePanel);
   }
-  if(event.location&&Date.parse(event.start)>Date.now())detail.append(createDepartureActivation({event,route:departureRoute,en,isActive:()=>profile()===p&&detail.isConnected,request:departureAction=>api.departureAction(p,c,{departureAction})}));
+  if(event.allDay!==true&&event.location&&Date.parse(event.start)>Date.now())detail.append(createDepartureActivation({event,route:departureRoute,en,isActive:()=>profile()===p&&detail.isConnected,request:departureAction=>api.departureAction(p,c,{departureAction})}));
   const reminderPanel=node('section','','co-calendar-label-panel');
   reminderPanel.append(node('h3',tr('Emlékeztetők','Reminders')));
   const reminderData=event.reminders;
@@ -861,7 +861,7 @@ async function boot(){
    addRoute(tr('Tömegközlekedéssel','Public transport'),directions+'&travelmode=transit');
    addRoute(tr('Gyalog','Walking'),directions+'&travelmode=walking');
    addRoute('Waze','https://waze.com/ul?q='+destination+'&navigate=yes');
-   place.append(createCalendarMap(event.location,{en,isActive:()=>profile()===p,profile:p,eventStart:event.start,eventRef,roadRequest:(origin,destination,signal)=>fetchRoadEstimate({origin,destination,signal,profile:p,getSession,publishableKey:cfg.publishableKey})}),map,routeActions);
+   place.append(createCalendarMap(event.location,{en,isActive:()=>profile()===p,profile:p,eventStart:event.allDay===true?undefined:event.start,eventRef:event.allDay===true?undefined:eventRef,roadRequest:(origin,destination,signal)=>fetchRoadEstimate({origin,destination,signal,profile:p,getSession,publishableKey:cfg.publishableKey})}),map,routeActions);
    detail.insertBefore(place,reminderPanel);
   }
   const assignment=node('section','','co-calendar-label-panel');
@@ -949,10 +949,10 @@ async function boot(){
   box.style.setProperty('--co-event-color',color);
   const start=new Date(event.start),end=new Date(event.end);
   const time=node('span','','co-calendar-event-time');
-  time.append(node('strong',new Intl.DateTimeFormat(en?'en-GB':'hu-HU',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Budapest'}).format(start)));
+  time.append(node('strong',event.allDay===true?tr('Egész nap','All day'):new Intl.DateTimeFormat(en?'en-GB':'hu-HU',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Budapest'}).format(start)));
   const body=node('span','','co-calendar-event-body');
   body.append(node('strong',event.title||tr('(Nincs cím)','(No title)')));
-  body.append(node('span',accountName(c)+' · '+new Intl.DateTimeFormat(en?'en-GB':'hu-HU',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Budapest'}).format(end),'co-secondary'));
+  body.append(node('span',accountName(c)+' · '+(event.allDay===true?tr('Egész napos esemény','All-day event'):new Intl.DateTimeFormat(en?'en-GB':'hu-HU',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Budapest'}).format(end)),'co-secondary'));
   if(event.location)body.append(node('span',event.location,'co-calendar-location'));
   box.append(time,body,node('span',saved?.label||accountName(c),'co-calendar-tag'));
   return box;
@@ -975,7 +975,7 @@ async function boot(){
    content.append(weekdays);
    const grid=node('div','','co-month');
    for(const day of calendarMonthGrid(calendarOverviewMonth,'mon')){
-    const dayEvents=filtered.filter(item=>calendarEventDayKey(item.event.start)===day.date);
+    const dayEvents=filtered.filter(item=>calendarEventOccursOn(item.event,day.date));
     const cell=button(String(day.day),()=>{calendarSelectedDay=day.date;renderCalendarContent(content)});
     cell.className='co-day';cell.dataset.calendarDay=day.date;cell.dataset.outside=String(day.outside);
     cell.setAttribute('aria-pressed',String(day.date===calendarSelectedDay));
@@ -990,17 +990,17 @@ async function boot(){
    content.append(grid);
    const selectedLabel=new Intl.DateTimeFormat(en?'en-GB':'hu-HU',{weekday:'long',year:'numeric',month:'long',day:'numeric',timeZone:'Europe/Budapest'}).format(new Date(calendarSelectedDay+'T12:00:00+01:00'));
    content.append(node('h3',selectedLabel,'co-calendar-selected-date'));
-   const selected=filtered.filter(item=>calendarEventDayKey(item.event.start)===calendarSelectedDay).sort((a,b)=>a.event.start.localeCompare(b.event.start));
+   const selected=filtered.filter(item=>calendarEventOccursOn(item.event,calendarSelectedDay)).sort((a,b)=>a.event.start.localeCompare(b.event.start));
    if(!selected.length)content.append(node('p',tr('Erre a napra nincs esemény.','No events on this day.'),'co-empty'));
    else{const list=node('div','','co-list');for(const item of selected)list.append(calendarEventRow(item));content.append(list)}
   }else{
    const today=calendarTodayKey();
-   const upcoming=filtered.filter(item=>calendarEventDayKey(item.event.start)>=today).sort((a,b)=>a.event.start.localeCompare(b.event.start));
+   const upcoming=filtered.filter(item=>calendarEventAgendaDay(item.event,today)!==null).sort((a,b)=>calendarEventAgendaDay(a.event,today).localeCompare(calendarEventAgendaDay(b.event,today))||a.event.start.localeCompare(b.event.start));
    if(!upcoming.length)content.append(node('p',tr('A következő 31 napban nincs esemény.','No events in the next 31 days.'),'co-empty'));
    else{
     let current='';
     for(const item of upcoming){
-     const day=calendarEventDayKey(item.event.start);
+     const day=calendarEventAgendaDay(item.event,today);
      if(day!==current){
       current=day;
       content.append(node('h3',new Intl.DateTimeFormat(en?'en-GB':'hu-HU',{weekday:'long',year:'numeric',month:'long',day:'numeric',timeZone:'Europe/Budapest'}).format(new Date(day+'T12:00:00+01:00')),'co-agenda-date'));
