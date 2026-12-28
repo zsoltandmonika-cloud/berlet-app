@@ -24,6 +24,7 @@ jobs:
           node --test sh9/connect-one/calendar-overview.test.mjs
           node --test sh9/connect-one/account-model.test.mjs
           node --test sh9/connect-one/account-order.test.mjs
+          node --test sh9/connect-one/mail-delete-client.test.mjs
           node --test supabase/functions/sho-connect-one-calendar-labels-v1/contract.test.mjs
       - run: |
           python3 -m pip install --disable-pip-version-check playwright==1.57.0
