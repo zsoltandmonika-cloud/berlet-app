@@ -1,4 +1,4 @@
-import {straightLineKm,verifiedDeviceFix,makeCalendarHandoff} from './calendar-travel.mjs?v=20261228-1';
+import {straightLineKm,verifiedDeviceFix,makeCalendarHandoff,calendarEventRef} from './calendar-travel.mjs?v=20261228-2';
 // Connect One calendar: explicit destination preview, no background GPS or provider writes.
 // Same pinned MapLibre / OpenFreeMap and Photon stack as SHO Family Guard / Smart Travel.
 const LIB='https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js';
@@ -38,7 +38,7 @@ function loadLibrary(){
  }).catch(e=>{libPromise=null;throw e});
  return libPromise;
 }
-export function createCalendarMap(location,{en=false,isActive=()=>true,profile=null,eventStart=null}={}){
+export function createCalendarMap(location,{en=false,isActive=()=>true,profile=null,eventStart=null,eventRef=null}={}){
  const tr=(hu,english)=>en?english:hu;
  const make=(tag,label='',klass='')=>{const el=document.createElement(tag);el.textContent=label;if(klass)el.className=klass;return el};
  const panel=make('div','','co-event-map-preview');
@@ -83,6 +83,8 @@ export function createCalendarMap(location,{en=false,isActive=()=>true,profile=n
   if(!active()||!selected)return;
   const draft=makeCalendarHandoff({destination:selected,profile,eventStart});
   if(!draft)return;
+  const bound=calendarEventRef(eventRef);
+  if(bound&&bound.profile===profile&&Date.parse(bound.at)===Date.parse(eventStart))draft.calendarEvent=bound;
   try{
    sessionStorage.setItem('sh9-bkk-grand-planner-handoff-v1',JSON.stringify(draft));
    window.location.assign(new URL('../../healthhub/guardian/#hhSmartHubDestinationV802',window.location.href).href);
