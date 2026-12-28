@@ -1,6 +1,7 @@
+import {fetchRoadEstimate} from './calendar-road-preview.mjs?v=20261228-1';
 import {CALENDAR_ROUTE_RETURN_KEY,projectCalendarRouteReturn,routeMatchesEvent} from './calendar-travel.mjs?v=20261228-2';
 import {createReminderEditor} from './calendar-reminder-editor.mjs?v=20261228-2';
-import {createCalendarMap} from './calendar-event-map.mjs?v=20261228-4';
+import {createCalendarMap} from './calendar-event-map.mjs?v=20261228-5';
 import {DEFAULT_MAIL_NOTIFICATIONS,projectMailNotifications} from './mail-notification-preferences.mjs';
 import {SMART_BUILTINS,SMART_ACCOUNT_LIMIT,connectionKey,projectSmartFolders,smartSources,mergeSmartSnapshots} from './smart-folders.mjs';
 import {projectAccountPreferences} from './account-preferences.mjs';
@@ -803,7 +804,7 @@ async function boot(){
    addRoute(tr('Tömegközlekedéssel','Public transport'),directions+'&travelmode=transit');
    addRoute(tr('Gyalog','Walking'),directions+'&travelmode=walking');
    addRoute('Waze','https://waze.com/ul?q='+destination+'&navigate=yes');
-   place.append(routeActions,createCalendarMap(event.location,{en,isActive:()=>profile()===p,profile:p,eventStart:event.start,eventRef}));
+   place.append(routeActions,createCalendarMap(event.location,{en,isActive:()=>profile()===p,profile:p,eventStart:event.start,eventRef,roadRequest:(origin,destination,signal)=>fetchRoadEstimate({origin,destination,signal,profile:p,getSession,publishableKey:cfg.publishableKey})}));
    detail.append(place);
   }
   const assignment=node('section','','co-calendar-label-panel');
