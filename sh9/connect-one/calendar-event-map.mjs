@@ -55,6 +55,7 @@ export function createCalendarMap(location,{en=false,isActive=()=>true}={}){
   serial++;controller?.abort();controller=null;marker?.remove();marker=null;
   map?.remove();map=null;canvas.hidden=true;expand.hidden=true;canvas.classList.remove('co-event-map-expanded');
   results.replaceChildren();status.textContent='';open.disabled=false;close.hidden=true;
+  expand.textContent=tr('Nagyítás','Expand');
  }
  function watch(){
   if(observer)return;
@@ -66,6 +67,7 @@ export function createCalendarMap(location,{en=false,isActive=()=>true}={}){
  async function choose(place,ticket){
   if(ticket!==serial||!active())return;
   results.replaceChildren();status.textContent=place.name;
+  ticket=++serial;
   try{
    const lib=await loadLibrary();if(ticket!==serial||!active())return;
    canvas.hidden=false;expand.hidden=false;
@@ -82,9 +84,10 @@ export function createCalendarMap(location,{en=false,isActive=()=>true}={}){
   const ticket=serial;controller=new AbortController();open.disabled=true;close.hidden=false;
   status.textContent=tr('Cím keresése…','Looking up address…');
   const url=new URL('https://photon.komoot.io/api/');url.searchParams.set('q',query);url.searchParams.set('limit','6');
-  const timer=setTimeout(()=>controller?.abort(),10000);
+  const requestController=controller;
+  const timer=setTimeout(()=>requestController.abort(),10000);
   try{
-   const response=await fetch(url,{signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer'});
+   const response=await fetch(url,{signal:requestController.signal,credentials:'omit',referrerPolicy:'no-referrer'});
    if(!response.ok)throw Error('geocode_failed');
    const choices=normalizeDestinations(await response.json());
    if(ticket!==serial||!active())return;
