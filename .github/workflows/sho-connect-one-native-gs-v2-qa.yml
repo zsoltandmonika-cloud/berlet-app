@@ -1,0 +1,40 @@
+name: Connect One Native Widget Golden Standard v2 QA
+on:
+  push:
+    branches: [feat/connect-one-native-widget-gs-v2-20261228]
+    paths:
+      - 'healthhub/android-bridge/**'
+      - '.github/workflows/sho-connect-one-native-gs-v2-qa.yml'
+  pull_request:
+    branches: [feat/sho-premium-widgets-build70-calendar-tags]
+    paths:
+      - 'healthhub/android-bridge/**'
+      - '.github/workflows/sho-connect-one-native-gs-v2-qa.yml'
+permissions:
+  contents: read
+concurrency:
+  group: connect-one-native-gs-v2-qa
+  cancel-in-progress: true
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Native widget contract and visual Golden Standard tests
+        run: node --test healthhub/android-bridge/tests/premium-widgets-build70.test.cjs
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+      - name: Compile Android widget and run unit tests
+        working-directory: healthhub/android-bridge
+        run: gradle :app:assembleDebug :app:testDebugUnitTest --stacktrace
