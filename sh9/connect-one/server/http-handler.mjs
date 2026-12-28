@@ -73,11 +73,11 @@ export function createConnectOneHttp({service,allowedOrigin,rateLimit}){
    if(b.gmailLabel!==undefined&&(op!=='snapshot'||b.provider!=='gmail'||!['mail','gmail-label-count'].includes(b.kind)||!validGmailLabel(b.gmailLabel)))throw Error('invalid_body');
    if(op==='mail-full-send'){
     fields(b,['profile','provider','connectionId','mailAction']);
-    if(!uuid.test(b.connectionId??'')||b.mailAction?.action!=='send')throw Error('invalid_body');
-    const action=b.provider==='gmail'?buildGmailSend(b.mailAction,{fullCompose:true}):buildMailAction(b.mailAction,{fullCompose:true});
+    if(!uuid.test(b.connectionId??'')||!['send','reply','forward'].includes(b.mailAction?.action))throw Error('invalid_body');
+    const action=b.provider==='gmail'?(b.mailAction.action==='send'?buildGmailSend(b.mailAction,{fullCompose:true}):buildGmailRelated(b.mailAction,{fullCompose:true})):buildMailAction(b.mailAction,{fullCompose:true});
     const r=await service.snapshot({...input,connectionId:b.connectionId,kind:'mail-full-send',mailAction:b.mailAction,signal:request.signal});
     if(r.profile!==b.profile||r.kind!=='mail-full-send'||r.result?.action!==action.action||r.result?.accepted!==true)throw Error('mail_action_outcome_unknown');
-    return reply(200,{accountKey:r.accountKey,profile:r.profile,kind:r.kind,result:{action:'send',accepted:true}});
+    return reply(200,{accountKey:r.accountKey,profile:r.profile,kind:r.kind,result:{action:action.action,accepted:true}});
    }
    if(op==='calendar-attachment'){
     fields(b,['profile','provider','connectionId','calendarAttachmentAction']);

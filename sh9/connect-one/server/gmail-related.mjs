@@ -1,3 +1,4 @@
+import {validateOutboundFiles,mimeOutboundFile} from './mail-outbound-files.mjs';
 // Gmail reply/forward pilot: original message and targets are retrieved server-side.
 import {validGmailMessageId} from '../gmail-detail.mjs';
 import {randomBytes} from 'node:crypto';
@@ -61,14 +62,14 @@ export async function readGmailOriginal(args){
  if(!raw.length||raw.toString('base64url')!==v.raw.replace(/=+$/,''))fail();
  return raw;
 }
-export function buildGmailRelated(input){
+export function buildGmailRelated(input,{fullCompose=false}={}){
  if(!['reply','forward'].includes(input?.action))throw Error('mail_write_disabled');
  if(input.confirmed!==true)throw Error('mail_action_confirmation_required');
- const reply=input.action==='reply', allowed=['action','confirmed','expectedSender','messageId','body',reply?'expectedReplyTo':'to'];
+ const reply=input.action==='reply', allowed=['action','confirmed','expectedSender','messageId','body',reply?'expectedReplyTo':'to',...(fullCompose?['attachments']:[])];
  if(Object.keys(input).some(k=>!allowed.includes(k))||!validGmailMessageId(input.messageId)||!address(input.expectedSender)||typeof input.body!=='string'||input.body.length>16000||input.body.includes('\0')||reply&&!input.body.trim())throw Error('invalid_mail_action');
  const to=reply?input.expectedReplyTo:input.to;
  if(!Array.isArray(to)||!to.length||to.length>(reply?1:50)||!to.every(address))throw Error('invalid_mail_recipient');
- return {action:input.action,sender:input.expectedSender,to,body:input.body,messageId:input.messageId};
+ return {action:input.action,sender:input.expectedSender,to,body:input.body,messageId:input.messageId,...(fullCompose?{attachments:validateOutboundFiles(input.attachments??[])}:{})};
 }
 function subjectHeader(s){
  if(/^[\x20-\x7e]*$/.test(s))return s;
@@ -86,14 +87,18 @@ export function encodeGmailRelated(op,source,original){
  const head=['From: '+op.sender,'To: '+op.to.join(',\r\n '),'Subject: '+subjectHeader(subject),'MIME-Version: 1.0'];
  let wire;
  if(reply){
-  head.push('In-Reply-To: '+source.parent,'References: '+source.references.join('\r\n '),...textHeaders);
-  wire=head.join('\r\n')+'\r\n\r\n'+plain(op.body)+'\r\n';
+  head.push('In-Reply-To: '+source.parent,'References: '+source.references.join('\r\n '));
+  if(op.attachments?.length){
+   const boundary='sho-'+randomBytes(18).toString('hex');
+   head.push('Content-Type: multipart/mixed; boundary="'+boundary+'"');
+   wire=[...head,'','--'+boundary,...textHeaders,'',plain(op.body),...op.attachments.flatMap(f=>['--'+boundary,mimeOutboundFile(f)]),'--'+boundary+'--',''].join('\r\n');
+  }else wire=[...head,...textHeaders].join('\r\n')+'\r\n\r\n'+plain(op.body)+'\r\n';
  }else{
   if(!Buffer.isBuffer(original)||original.length>MAX_ORIGINAL||!original.length)throw Error('invalid_mail_action');
   const boundary='sho-'+randomBytes(18).toString('hex');
   head.push('Content-Type: multipart/mixed; boundary="'+boundary+'"');
   // A lossless .eml attachment retains original HTML, MIME parts and attachments.
-  wire=[...head,'','--'+boundary,...textHeaders,'',plain(op.body),'--'+boundary,'Content-Type: application/octet-stream; name="forwarded-message.eml"','Content-Disposition: attachment; filename="forwarded-message.eml"','Content-Transfer-Encoding: base64','',b64(original),'--'+boundary+'--',''].join('\r\n');
+  wire=[...head,'','--'+boundary,...textHeaders,'',plain(op.body),'--'+boundary,'Content-Type: application/octet-stream; name="forwarded-message.eml"','Content-Disposition: attachment; filename="forwarded-message.eml"','Content-Transfer-Encoding: base64','',b64(original),...(op.attachments??[]).flatMap(f=>['--'+boundary,mimeOutboundFile(f)]),'--'+boundary+'--',''].join('\r\n');
  }
  return {raw:Buffer.from(wire,'utf8').toString('base64url'),...(reply?{threadId:source.threadId}:{})};
 }

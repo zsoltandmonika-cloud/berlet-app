@@ -68,7 +68,7 @@ export function createGmailWriter({account,authorize,enabled=false,markReadEnabl
   const mark=input?.action==='mark-read',deleting=input?.action==='delete';
   if(deleting?deleteEnabled!==true:enabled!==true)throw Error('mail_write_disabled');
   if(mark&&markReadEnabled!==true)throw Error('mail_write_disabled');
-  const op=mark?buildGmailMarkRead(input):deleting?buildGmailDelete(input):input?.action==='send'?buildGmailSend(input,{fullCompose}):buildGmailRelated(input),scope=mark||deleting?GMAIL_MODIFY_SCOPE:GMAIL_SEND_SCOPE;
+  const op=mark?buildGmailMarkRead(input):deleting?buildGmailDelete(input):input?.action==='send'?buildGmailSend(input,{fullCompose}):buildGmailRelated(input,{fullCompose}),scope=mark||deleting?GMAIL_MODIFY_SCOPE:GMAIL_SEND_SCOPE;
   if(signal?.aborted)throw Error('request_aborted');
   const grant=await authorize({requiredScope:scope});
   if(grant?.accountKey!==key||typeof grant.accessToken!=='string'||!grant.accessToken||/[\r\n]/.test(grant.accessToken)||!Number.isFinite(grant.expiresAt)||grant.expiresAt<=now()+30000)throw Error('reauthentication_required');

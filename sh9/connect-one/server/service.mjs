@@ -226,7 +226,7 @@ export function createConnectOneService({pool,registrations,keys,activeKeyId,aut
    }
    if(kind==='mail-action'||kind==='mail-full-send'){
     const fullCompose=kind==='mail-full-send';
-    if(fullCompose&&(widgetSessions.has(session)||registrations[provider]?.mailFullCompose!==true||mailAction?.action!=='send'))throw Error('mail_write_disabled');
+    if(fullCompose&&(widgetSessions.has(session)||registrations[provider]?.mailFullCompose!==true||!['send','reply','forward'].includes(mailAction?.action)))throw Error('mail_write_disabled');
     const writer=(provider==='gmail'?createGmailWriter:createMailWriter)({account,fullCompose,enabled:registrations[provider]?.mailWrite===true,markReadEnabled:registrations[provider]?.markRead===true,deleteEnabled:registrations[provider]?.mailDelete===true,fetcher,now,beforeWrite:ensureSameOwner,authorize:async({requiredScope})=>{await ensureSameOwner();const grant=await broker.grant({session,profile,provider,connectionId,requiredScope});await ensureSameOwner();return grant}});
     const result=await writer(mailAction,{signal});
     // A confirmed provider acceptance must not be automatically retried even if the session changed.

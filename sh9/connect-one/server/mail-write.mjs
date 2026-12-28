@@ -37,12 +37,12 @@ export function buildMailAction(input,{fullCompose=false}={}){
   }else if(action==='delete'){
    exact(input,[...common,'messageId','folder']);path+='/move';body={destinationId:'deleteditems'};scope='mail.readwrite';expected=201;
   }else if(action==='reply'){
-   exact(input,[...common,'messageId','folder','body','expectedReplyTo']);recipients(input.expectedReplyTo,true);path+='/reply';body={comment:text(input.body,16000,false)};
+   exact(input,[...common,'messageId','folder','body','expectedReplyTo',...(fullCompose?['attachments']:[])]);recipients(input.expectedReplyTo,true);path+='/reply';body={comment:text(input.body,16000,false)};
   }else{
-   exact(input,[...common,'messageId','folder','body','to']);path+='/forward';body={comment:text(input.body??'',16000),toRecipients:recipients(input.to,true)};
+   exact(input,[...common,'messageId','folder','body','to',...(fullCompose?['attachments']:[])]);path+='/forward';body={comment:text(input.body??'',16000),toRecipients:recipients(input.to,true)};
   }
  }
- return {action,path,method,body,scope,expected,expectedSender:input.expectedSender};
+ return {action,path,method,body,scope,expected,expectedSender:input.expectedSender,...(fullCompose&&['reply','forward'].includes(action)?{relatedFiles:graphOutboundFiles(input.attachments??[])}:{})};
 }
 export function createMailWriter({account,authorize,enabled=false,deleteEnabled=false,fetcher=globalThis.fetch,now=Date.now,beforeWrite=async()=>{},fullCompose=false}){
  const key=accountKey(account.profile,account.provider,account.id);
@@ -61,6 +61,36 @@ export function createMailWriter({account,authorize,enabled=false,deleteEnabled=
    const actual=await readReplyTargets({grant,fetcher,signal,messageId:input.messageId,folder:input.folder});
    const canon=v=>v.map(x=>x.toLowerCase()).sort().join('\n');
    if(canon(actual)!==canon(input.expectedReplyTo))throw Error('mail_reply_target_changed');
+  }
+  if(op.relatedFiles?.length){
+   // Native related draft: preserve provider threading and original forward content.
+   // Authorize both scopes BEFORE creating any draft. Never auto-send after a failed upload.
+   const draftGrant=await authorize({requiredScope:'mail.readwrite'});
+   if(draftGrant?.accountKey!==key||!draftGrant.scopes?.includes('mail.readwrite')||typeof draftGrant.accessToken!=='string'||!draftGrant.accessToken||/[\r\n]/.test(draftGrant.accessToken)||!Number.isFinite(draftGrant.expiresAt)||draftGrant.expiresAt<=now()+30000)throw Error('mail_write_consent_required');
+   const draftSender=await readMailIdentity({grant:draftGrant,fetcher,signal});if(draftSender.toLowerCase()!==sender.toLowerCase())throw Error('mail_sender_changed');
+   const draftPath=op.path.replace(/\/(reply|forward)$/u,op.action==='reply'?'/createReply':'/createForward');
+   const sameRecipients=(a,b)=>Array.isArray(a)&&a.length===b.length&&a.map(x=>x?.emailAddress?.address?.toLowerCase()).sort().join('\n')===b.map(x=>x.toLowerCase()).sort().join('\n');
+   async function step(url,token,body,expected){
+    await beforeWrite();if(signal?.aborted)throw Error('mail_action_outcome_unknown');
+    let r;try{r=await fetcher(url,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json',Accept:'application/json',Prefer:'IdType="ImmutableId"'},...(body===undefined?{}:{body:JSON.stringify(body)}),credentials:'omit',cache:'no-store',redirect:'error',signal})}catch{throw Error('mail_action_outcome_unknown')}
+    if(r.status!==expected)throw Error('mail_action_outcome_unknown');
+    return r;
+   }
+   const draft=await step(draftPath,draftGrant.accessToken,op.body,201);
+   let data;try{data=await draft.json()}catch{throw Error('mail_action_outcome_unknown')}
+   const targets=op.action==='reply'?input.expectedReplyTo:input.to;
+   if(!validGraphMessageId(data?.id)||data.isDraft!==true||!sameRecipients(data.toRecipients,targets)||!Array.isArray(data.ccRecipients)||data.ccRecipients.length||!Array.isArray(data.bccRecipients)||data.bccRecipients.length)throw Error('mail_action_outcome_unknown');
+   const url='https://graph.microsoft.com/v1.0/me/messages/'+encodeURIComponent(data.id);
+   for(const file of op.relatedFiles){
+    if(draftGrant.expiresAt<=now()+30000)throw Error('mail_action_outcome_unknown');
+    const r=await step(url+'/attachments',draftGrant.accessToken,file,201);
+    let attached;try{attached=await r.json()}catch{throw Error('mail_action_outcome_unknown')}
+    if(!attached?.id||attached['@odata.type']!=='#microsoft.graph.fileAttachment')throw Error('mail_action_outcome_unknown');
+   }
+   if(grant.expiresAt<=now()+30000)throw Error('mail_action_outcome_unknown');
+   const sent=await step(url+'/send',grant.accessToken,undefined,202);
+   try{await sent.body?.cancel()}catch{}
+   return {action:op.action,accepted:true};
   }
   await beforeWrite();if(signal?.aborted)throw Error('request_aborted');
   let response;
