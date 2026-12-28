@@ -203,6 +203,8 @@ try:
         assert abs(page.locator(".co-luxury-avatar").bounding_box()["height"]-54)<=1
         new_mail=page.get_by_role("button",name="Új levél",exact=True)
         expect(new_mail).to_be_visible()
+        mail_rose=new_mail.evaluate("(el)=>getComputedStyle(el).backgroundImage")
+        assert mail_rose!="none"
         assert page.locator(".co-premium-overview > :first-child").get_attribute("class")=="co-premium-new-mail"
         before_compose=len([c for c in calls if c.get("kind")=="mail-action"])
         new_mail.click()
@@ -281,6 +283,16 @@ try:
         expect(page.locator(".co-calendar-overview")).to_be_visible()
         expect(page.locator(".co-calendar-mode-button")).to_have_count(2)
         expect(page.locator(".co-luxury-profile-copy strong")).to_have_text("Mónika")
+        expect(page.locator(".co-calendar-overview-head h2")).to_have_text("Naptár és Agenda")
+        expect(page.locator(".co-calendar-overview-head .co-caption")).to_have_count(0)
+        hero_height=page.locator(".co-luxury-hero").bounding_box()["height"]
+        title_height=page.locator(".co-calendar-overview-head").bounding_box()["height"]
+        assert abs(hero_height-60)<=1 and abs(title_height-hero_height)<=1,(hero_height,title_height)
+        for selector in (".co-calendar-mode-button[aria-pressed=true]",".co-calendar-filter[aria-pressed=true]"):
+            assert page.locator(selector).evaluate("(el)=>getComputedStyle(el).backgroundImage")==mail_rose,selector
+        expect(page.get_by_role("button",name="Agenda",exact=True)).to_have_attribute("aria-pressed","true")
+        page.get_by_role("button",name="Havi nézet",exact=True).click()
+        expect(page.get_by_role("button",name="Havi nézet",exact=True)).to_have_attribute("aria-pressed","true")
         page.locator('[data-calendar-day="'+calendar_day+'"]').click()
         expect(page.get_by_text("Fixture calendar",exact=True)).to_be_visible()
         page.locator(".co-calendar-event").click()
@@ -361,7 +373,10 @@ try:
         # The legacy native in-WebView event path remains profile-bound and compatible.
         page.goto(base+"/sh9/connect-one/live.html?widgetHome=calendar")
         expect(page.locator(".co-calendar-overview")).to_be_visible()
-        expect(page.locator(".co-month")).to_be_visible()
+        expect(page.get_by_role("button",name="Agenda",exact=True)).to_have_attribute("aria-pressed","true")
+        expect(page.locator(".co-agenda-date").first).to_be_visible()
+        expect(page.locator(".co-calendar-event")).to_contain_text("Fixture calendar")
+        expect(page.locator(".co-month")).to_have_count(0)
         before=len(calls)
         page.evaluate("() => {window.__shoNativeWidgetItem={profile:'z',provider:'gmail',connectionId:'cccccccc-cccc-4ccc-8ccc-cccccccccccc',itemId:'fixture',kind:'calendar',at:"+json.dumps(calendar_start)+"};window.dispatchEvent(new Event('sho-native-widget-item'))}")
         assert len(calls)==before

@@ -411,6 +411,7 @@ html[data-sho-quiet-luxury="on"] body nav.co-dock[data-ql-canonical-dock="on"][d
 #liveNotice:empty{display:none}
 .co-premium-overview .co-premium-caption{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:0;padding:0}
 .co-luxury-hero{min-height:60px;padding:2px 12px}
+.co-calendar-overview>.co-calendar-overview-head{height:60px;min-height:60px;padding:2px 12px}
 .co-luxury-avatar{width:54px;height:54px}
 .co-luxury-profile-copy{flex:1}
 .co-luxury-hero-brand{font-size:clamp(16px,5vw,23px);font-weight:550;letter-spacing:.18em;color:var(--accent);opacity:.7;flex:none;margin-inline-start:auto}
@@ -418,7 +419,8 @@ html[data-sho-quiet-luxury="on"] body nav.co-dock[data-ql-canonical-dock="on"][d
 :root[data-owner] .co-premium-view-button[aria-pressed=true]{border-color:var(--lux-hi);background:var(--lux-selection);box-shadow:inset 0 1px 2px #ffffff54,0 0 8px var(--lux-halo)}
 /* Rosegold samples from the approved phone dock: dusty rose highlights, rose shadow. */
 :root[data-owner="m"]{--co-rose-button:linear-gradient(180deg,#ba959b 0%,#8f6a71 22%,#69494f 49%,#57323a 69%,#9a6771 100%);--co-rose-rim:#d9bcb8}
-:root[data-owner="m"] :is(.co-premium-new-mail,.co-premium-view-button[aria-pressed=true]){background:var(--co-rose-button);border-color:var(--co-rose-rim);color:#fff7fa;box-shadow:inset 0 1px 2px #fff5,inset 0 -1px 2px #fff2,0 0 7px #b37b8338}
+:root[data-owner="m"] :is(.co-premium-new-mail,.co-premium-view-button[aria-pressed=true]),
+:root[data-owner="m"] .co-calendar-overview :is(.co-calendar-mode-button,.co-calendar-filter)[aria-pressed=true]{background:var(--co-rose-button);border-color:var(--co-rose-rim);color:#fff7fa;box-shadow:inset 0 1px 2px #fff5,inset 0 -1px 2px #fff2,0 0 7px #b37b8338}
 .co-profile-switch{position:relative}
 .co-profile-menu[hidden]{display:none}
 .co-profile-menu{position:absolute;top:calc(100% + 6px);right:0;z-index:20;display:grid;min-width:126px;gap:5px;padding:6px;border:1px solid var(--edge);border-radius:14px;background:var(--lux-shade);box-shadow:0 6px 20px #0009}
