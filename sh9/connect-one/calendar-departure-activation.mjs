@@ -10,19 +10,22 @@ export function createDepartureActivation({event,route,en=false,isActive=()=>tru
  const label=make('label',tr('Jóváhagyom az egyszeri indulási push értesítést ezen az eszközön.','I approve a one-time departure push on this device.'),'co-calendar-field');label.append(confirm);
  const sound=make('input');sound.type='checkbox';sound.checked=true;
  const soundLabel=make('label',tr('Hang bekapcsolva (Sound ON / OFF)','Sound ON / OFF'),'co-calendar-field');soundLabel.append(sound);
+ let previewAudio;
+ const preview=button(tr('Hangminta lejátszása','Play sound preview'),()=>{if(!sound.checked||!active())return;try{previewAudio?.pause();previewAudio=new Audio(new URL('./audio/sho_departure_hu_v1.ogg',import.meta.url));void previewAudio.play().catch(()=>{if(active())status.textContent=tr('A hangminta lejátszása nem sikerült.','Sound preview could not play.')})}catch{}});
+ sound.onchange=()=>{preview.disabled=!sound.checked;if(!sound.checked)previewAudio?.pause()};
  const enroll=button(tr('Ideje indulni! · aktiválás','Time to leave! · activate'),()=>act('enroll'));
  enroll.disabled=true;confirm.onchange=()=>{enroll.disabled=!confirm.checked};
  const eventStart=Date.parse(event.start);
  const eligible=()=>route&&route.departure>Date.now()+120000&&eventStart<=Date.now()+36*3600000&&Date.now()-route.created<=600000;
  panel.append(make('h3',tr('SHO indulási értesítés','SHO departure alert')),check);
- if(eligible())panel.append(make('p',tr('Egyszeri értesítés a kiválasztott indulási időben. Nem követi a késéseket vagy forgalmat.','One-time alert at the selected departure time. Does not follow delays or traffic.'),'co-caption'),label,soundLabel,enroll);
+ if(eligible())panel.append(make('p',tr('Egyszeri értesítés a kiválasztott indulási időben. Nem követi a késéseket vagy forgalmat.','One-time alert at the selected departure time. Does not follow delays or traffic.'),'co-caption'),label,soundLabel,preview,enroll);
  panel.append(cancel,status);
  let busy=false;
  const active=()=>panel.isConnected&&isActive();
  function render(result){
   if(!active())return;
   cancel.hidden=result.state!=='pending';
-  if(result.state!=='none'){enroll.hidden=true;label.hidden=true;soundLabel.hidden=true}
+  if(result.state!=='none'){enroll.hidden=true;label.hidden=true;soundLabel.hidden=true;preview.hidden=true;previewAudio?.pause()}
   if(!result.registered){status.textContent=tr('Előbb regisztráld és teszteld a SHO push eszközt a Notification Centerben.','First register and test this SHO push device in Notification Center.');return}
   if(result.state==='pending'){
    const when=new Intl.DateTimeFormat(en?'en-GB':'hu-HU',{timeZone:'Europe/Budapest',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(result.dueAt));
