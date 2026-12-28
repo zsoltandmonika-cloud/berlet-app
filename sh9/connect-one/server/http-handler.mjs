@@ -1,3 +1,4 @@
+import {buildCalendarReminderAction} from './calendar-reminder-write.mjs';
 import {projectCalendarReminders} from '../calendar-reminders.mjs';
 import {validWidgetSecret} from './widget-device.mjs';
 import {projectWidgetRequest} from '../widget-live.mjs';
@@ -25,6 +26,7 @@ const errorMap=Object.freeze({
  invalid_or_expired_state:400,invalid_callback:400,registration_changed:409,
  insufficient_granted_scopes:403,provider_permission_denied:403,provider_rate_limited:429,
  token_endpoint_unavailable:503,oauth_not_configured:503,unverified_provider_identity:403,
+ invalid_calendar_reminder_action:400,calendar_reminder_confirmation_required:400,calendar_write_disabled:403,calendar_write_consent_required:403,calendar_event_not_editable:422,calendar_event_unavailable:422,calendar_event_changed:409,calendar_write_rejected:422,calendar_write_outcome_unknown:502,
  invalid_calendar_window:400,invalid_timestamp:400,invalid_snapshot:400,invalid_message_id:400,unsupported_message_provider:400,message_too_large:413,message_text_unavailable:422,invalid_attachment_id:400,attachment_too_large:413,unsupported_attachment:422,invalid_mail_folder:400,invalid_account_preferences:400,invalid_widget_request:400,widget_device_unavailable:503,widget_device_denied:401,invalid_notification_binding:400,notification_unavailable:503,notification_device_unavailable:409,notification_preferences_disabled:409,invalid_mail_notifications:400,invalid_smart_folders:400,invalid_mail_action:400,invalid_mail_recipient:400,mail_action_confirmation_required:400,mail_write_disabled:403,mail_write_consent_required:403,mail_action_rejected:422,mail_action_outcome_unknown:502,mail_identity_unavailable:422,mail_sender_changed:409,mail_reply_target_unavailable:422,mail_reply_target_changed:409
 });
 async function parseBody(req){
@@ -147,6 +149,21 @@ export function createConnectOneHttp({service,allowedOrigin,rateLimit}){
     const r=await service.snapshot({...input,connectionId:b.connectionId,kind:b.kind,messageId:b.messageId,folder:b.folder,signal:request.signal});
     if(r.profile!==b.profile||r.kind!==b.kind||r.messageId!==b.messageId||r.folder!==b.folder||!Array.isArray(r.targets)||!r.targets.length||r.targets.length>50||!r.targets.every(validSender))throw Error('mail_reply_target_unavailable');
     return reply(200,{accountKey:r.accountKey,profile:r.profile,kind:r.kind,messageId:r.messageId,folder:r.folder,targets:r.targets});
+   }
+   if(b.kind==='calendar-reminder-capabilities'){
+    fields(b,['profile','provider','connectionId','kind']);
+    if(!uuid.test(b.connectionId??''))throw Error('invalid_body');
+    const r=await service.snapshot({...input,connectionId:b.connectionId,kind:b.kind,signal:request.signal});
+    if(r.profile!==b.profile||r.kind!==b.kind||typeof r.write!=='boolean')throw Error('invalid_snapshot');
+    return reply(200,{accountKey:r.accountKey,profile:r.profile,kind:r.kind,write:r.write});
+   }
+   if(b.kind==='calendar-reminder-action'){
+    fields(b,['profile','provider','connectionId','kind','calendarReminderAction']);
+    if(!uuid.test(b.connectionId??''))throw Error('invalid_body');
+    const action=buildCalendarReminderAction(b.provider,b.calendarReminderAction);
+    const r=await service.snapshot({...input,connectionId:b.connectionId,kind:b.kind,calendarReminderAction:b.calendarReminderAction,signal:request.signal});
+    if(r.profile!==b.profile||r.kind!==b.kind||r.result?.eventId!==action.eventId||r.result.accepted!==true)throw Error('calendar_write_outcome_unknown');
+    return reply(200,{accountKey:r.accountKey,profile:r.profile,kind:r.kind,result:{eventId:action.eventId,accepted:true}});
    }
    if(b.kind==='mail-action'){
     fields(b,['profile','provider','connectionId','kind','mailAction']);
