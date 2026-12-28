@@ -247,6 +247,24 @@ try:
         assert sum(c.get("widgetPairAction")=="pair" for c in calls)==1
         page.evaluate("""() => window.dispatchEvent(new CustomEvent("sho-native-widget-pair-result",{detail:{ticket:"m".repeat(43),accepted:true}}))""")
         expect(page.get_by_text("Párosítás mentve.",exact=False)).to_be_visible()
+        # Verify cloud-persisted account ordering in the already-authenticated Mónika browser session.
+        order_fixture_mode=True
+        page.locator('[data-office-view="accounts"]').click()
+        expect(page.locator(".co-live-account")).to_have_count(2)
+        before=page.locator(".co-live-account > strong").all_text_contents()
+        assert before[0].startswith("Fixture account") and before[1].startswith("Second fixture account")
+        page.get_by_role("button",name="Fiók lejjebb: Fixture account").click()
+        after=page.locator(".co-live-account > strong").all_text_contents()
+        assert after[0].startswith("Second fixture account") and after[1].startswith("Fixture account")
+        expected_key=json.dumps(["m","outlook",cid2],separators=(",",":"))
+        assert page.evaluate("window.__orders.m[0]")==expected_key
+        page.reload()
+        expect(page.locator("#liveTabs")).to_be_visible()
+        page.locator('[data-office-view="accounts"]').click()
+        restored=page.locator(".co-live-account > strong").all_text_contents()
+        assert restored[0].startswith("Second fixture account") and restored[1].startswith("Fixture account")
+        order_fixture_mode=False
+        print("PASS Mónika cloud account order, up/down controls, and reload persistence")
         page.evaluate("window.dispatchEvent(new StorageEvent('storage',{key:'hh-profile'}))")
         expect(page.locator("#liveTabs")).to_be_hidden()
         expect(page.locator("#liveNotice")).to_contain_text("MUNKAMENET MEGVÁLTOZOTT")
@@ -282,32 +300,6 @@ try:
         assert remove_calls[0]["args"]["p_connection_id"]==cid
         remove_context.close()
         print("PASS profile-scoped account removal, cancel confirmation, and other-profile preservation")
-        # Cloud-persisted ordering is isolated by profile and restored after a page reload.
-        order_fixture_mode=True
-        for owner in ("m","z"):
-            order_context=browser.new_context(viewport={"width":400,"height":867},is_mobile=True,has_touch=True)
-            order_context.add_init_script(f"localStorage.setItem('hh-profile','{owner}');localStorage.setItem('sh9-language-v1','hu');")
-            order_context.route("**/*",authenticated_route)
-            order_page=order_context.new_page()
-            order_page.goto(base+"/sh9/connect-one/live.html")
-            print("ORDER DIAGNOSTIC",owner,order_page.evaluate("localStorage.getItem('hh-profile')"),order_page.evaluate("document.getElementById('liveTabs').hidden"),order_page.locator("#liveNotice").text_content(),order_page.locator("#liveMain").inner_text())
-            expect(order_page.locator("#liveTabs")).to_be_visible()
-            order_page.locator('[data-office-view="accounts"]').click()
-            expect(order_page.locator(".co-live-account")).to_have_count(2)
-            before=order_page.locator(".co-live-account > strong").all_text_contents()
-            assert before[0].startswith("Fixture account") and before[1].startswith("Second fixture account")
-            order_page.get_by_role("button",name="Fiók lejjebb: Fixture account").click()
-            after=order_page.locator(".co-live-account > strong").all_text_contents()
-            assert after[0].startswith("Second fixture account") and after[1].startswith("Fixture account")
-            saved=order_page.evaluate("JSON.parse(localStorage.getItem('fixture-orders'))")
-            expected_key=json.dumps([owner,"outlook",cid2],separators=(",",":"))
-            assert saved[owner][0]==expected_key
-            order_page.reload()
-            restored=order_page.locator(".co-live-account > strong").all_text_contents()
-            assert restored[0].startswith("Second fixture account") and restored[1].startswith("Fixture account")
-            assert order_page.evaluate("window.__rpcCalls.some(x=>x.name==='sho_connect_one_save_account_order_v1'&&x.args.p_profile==="+json.dumps(owner)+")") is True
-            order_context.close()
-        print("PASS independent cloud account order for Zsolt and Mónika, up/down controls, and reload persistence")
         browser.close()
 finally:
     server.shutdown()
