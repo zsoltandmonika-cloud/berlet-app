@@ -111,8 +111,8 @@ export function createConnectOneClient({apiOrigin,callbackUrl,getSession,fetcher
    const c=validateConnection(connection,profile);if(c.status!=='active')throw Error('reauthentication_required');
    if(!providers.has(c.provider))throw Error('invalid_provider');
    const data=await request(profile,'snapshot',{provider:c.provider,connectionId:c.connectionId,kind:'mail-identity'},signal);
-   if(data?.accountKey!==accountKey(profile,c.provider,c.connectionId)||data.profile!==profile||data.kind!=='mail-identity'||typeof data.address!=='string'||data.address.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.address)||typeof data.capabilities?.send!=='boolean'||typeof data.capabilities?.markRead!=='boolean')throw Error('mail_identity_unavailable');
-   return {address:data.address,capabilities:{send:data.capabilities.send,markRead:data.capabilities.markRead}};
+   if(data?.accountKey!==accountKey(profile,c.provider,c.connectionId)||data.profile!==profile||data.kind!=='mail-identity'||typeof data.address!=='string'||data.address.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.address)||typeof data.capabilities?.send!=='boolean'||typeof data.capabilities?.markRead!=='boolean'||typeof data.capabilities?.delete!=='boolean')throw Error('mail_identity_unavailable');
+   return {address:data.address,capabilities:{send:data.capabilities.send,markRead:data.capabilities.markRead,delete:data.capabilities.delete}};
   },
   async replyTargets(profile,connection,{messageId,folder,signal}){
    if(mailWriteEnabled!==true)throw Error('mail_write_disabled');
