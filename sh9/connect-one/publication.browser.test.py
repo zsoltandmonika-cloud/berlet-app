@@ -190,6 +190,15 @@ try:
         page.goto(base+"/sh9/connect-one/live.html")
         expect(page.get_by_text("Fixture account",exact=False)).to_be_visible()
         expect(page.locator(".co-premium-account")).to_have_count(1)
+        new_mail=page.get_by_role("button",name="Új levél",exact=True)
+        expect(new_mail).to_be_visible()
+        assert page.locator(".co-premium-overview > :first-child").get_attribute("class")=="co-premium-new-mail"
+        before_compose=len([c for c in calls if c.get("kind")=="mail-action"])
+        new_mail.click()
+        expect(page.locator(".co-compose-screen textarea")).to_be_visible()
+        page.get_by_role("button",name="Mégse",exact=True).click()
+        expect(page.locator(".co-premium-overview")).to_be_visible()
+        assert len([c for c in calls if c.get("kind")=="mail-action"])==before_compose
         expect(page.locator(".co-premium-total")).to_have_text("42")
         expect(page.locator(".co-premium-address")).to_have_text("fixture@example.com")
         expect(page.locator('[data-folder="Label_fixture"]')).to_be_visible()
@@ -307,6 +316,7 @@ try:
         page.locator('[data-office-view="smart"]').click()
         expect(page.locator("button.co-smart-open").filter(has_text="Összes olvasatlan")).to_be_visible()
         page.locator("button.co-smart-open").filter(has_text="Összes beérkezett").click()
+        expect(page.get_by_role("button",name="Új levél",exact=True)).to_be_visible()
         expect(page.locator("button.co-tap-row").filter(has_text="Fixture mail")).to_be_visible()
         expect(page.get_by_role("button",name="Megnyitás",exact=True)).to_have_count(0)
         # Browser handoff: only the item metadata is carried in the fragment. The page
