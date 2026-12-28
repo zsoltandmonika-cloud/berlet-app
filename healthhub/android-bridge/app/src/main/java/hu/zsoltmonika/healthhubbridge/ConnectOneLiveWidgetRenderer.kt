@@ -128,7 +128,7 @@ internal object ConnectOneLiveWidgetRenderer {
                     item.setTextViewText(R.id.co_row_timestamp,if(PremiumWidgetFormat.sameDay(r.at,java.time.Instant.ofEpochMilli(now)))PremiumWidgetFormat.time(r.at) else DateTimeFormatter.ofPattern("MM.dd.").withZone(zone).format(r.at))
                     item.setTextViewText(R.id.co_row_caption,r.label)
                     // The account remains identifiable; the compact preview omits the redundant caption unless requested.
-                    item.setViewVisibility(R.id.co_row_caption,if(options.preview)View.VISIBLE else View.GONE)
+                    item.setViewVisibility(R.id.co_row_caption,if(options.preview||snapshot.accounts.size>1)View.VISIBLE else View.GONE)
                     if(detail!=null){item.setViewVisibility(R.id.co_row_preview,View.VISIBLE);item.setTextViewText(R.id.co_row_preview,detail)}
                     if(r.unread==true||r.starred==true||r.important==true){
                         item.setViewVisibility(R.id.co_row_status,View.VISIBLE)

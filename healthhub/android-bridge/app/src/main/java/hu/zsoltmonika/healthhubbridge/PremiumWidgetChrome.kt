@@ -55,7 +55,7 @@ internal object PremiumWidgetChrome {
         val rect=RectF(1f,1f,359f,479f)
         val radius=5f
         val alpha=opacity.coerceIn(0,100)*255/100
-        val shine=if(rose)0xFFF8DDE5.toInt() else 0xFFEAF2FF.toInt()
+        val shine=if(rose)0xFFF8DDE5.toInt() else 0xFFE6EDF5.toInt()
         val metal=accent(rose)
         val dark=if(rose)0xFF69505F.toInt() else 0xFF566779.toInt()
         val p=Paint(Paint.ANTI_ALIAS_FLAG)
@@ -93,7 +93,7 @@ internal object PremiumWidgetChrome {
     }
     fun mark(rose:Boolean):Bitmap {
         val b=Bitmap.createBitmap(64,64,Bitmap.Config.ARGB_8888);val cv=Canvas(b)
-        val p=Paint(Paint.ANTI_ALIAS_FLAG).apply{style=Paint.Style.STROKE;strokeWidth=5f;strokeJoin=Paint.Join.MITER;shader=LinearGradient(0f,0f,64f,64f,if(rose)intArrayOf(0xFFF8DDE5.toInt(),0xFF9A657D.toInt(),0xFFF0C9D7.toInt()) else intArrayOf(0xFFEAF2FF.toInt(),0xFF8496AD.toInt(),0xFFD5DEE8.toInt()),null,Shader.TileMode.CLAMP)}
+        val p=Paint(Paint.ANTI_ALIAS_FLAG).apply{style=Paint.Style.STROKE;strokeWidth=5f;strokeJoin=Paint.Join.MITER;shader=LinearGradient(0f,0f,64f,64f,if(rose)intArrayOf(0xFFF8DDE5.toInt(),0xFF9A657D.toInt(),0xFFF0C9D7.toInt()) else intArrayOf(0xFFE6EDF5.toInt(),0xFF8496AD.toInt(),0xFFD5DEE8.toInt()),null,Shader.TileMode.CLAMP)}
         val s=Path().apply{moveTo(54f,21f);lineTo(32f,8f);lineTo(10f,21f);lineTo(10f,30f);lineTo(45f,49f);lineTo(32f,56f);lineTo(10f,43f);lineTo(10f,37f)}
         cv.drawPath(s,p);return b
     }
