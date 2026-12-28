@@ -1,5 +1,5 @@
 // Read-only launcher projection. Never persist calendar records or provider tokens.
-import {calendarAgendaWindow,calendarTodayKey} from './connect-one/calendar-overview.mjs';
+import {calendarAgendaWindow,calendarTodayKey} from './connect-one/calendar-overview.mjs?v=20261228-all-day-1';
 const TZ='Europe/Budapest';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PROFILES=['m','z'],PROVIDERS=['gmail','outlook','m365'];

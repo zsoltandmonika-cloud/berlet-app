@@ -92,7 +92,7 @@ test('requires secure browser IndexedDB and WebCrypto, no raw token in localStor
  assert.match(app,/await forgetStoredSession\(\)/);
  assert.doesNotMatch(app,/saveLocal\(.*refreshToken|saveSession\(.*refreshToken|addJavascriptInterface|client_secret/);
  assert.match(html,/outlook-session-v2\.js\?v=2/);
- assert.match(html,/outlook-agenda-v1\.js\?v=20261113-outlook-month-repeatable-self-v2/);
+ assert.match(html,/outlook-agenda-v1\.js\?v=20261113-launcher-admin-only/);
 });
 test('one top-level SSO redirect can reuse Microsoft cookie, but must not loop',()=>{
  assert.match(app,/u\.searchParams\.set\('prompt','none'\)/);

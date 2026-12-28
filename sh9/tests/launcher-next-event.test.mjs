@@ -78,3 +78,12 @@ test('Launcher contains internal fallback link; legacy OAuth is disabled on regu
  assert.match(html,/type="module" src="\.\/launcher-next-event\.mjs\?v=1"/);
  assert.match(legacy,/if\(card\.dataset\.calendarSource==='connect-one'&&!ADMIN_PREVIEW\)return;/);
 });
+
+test('Native event handoff is supported by current Connect One consumer, without changing its code',()=>{
+ const live=readFileSync(new URL('../connect-one/live-page.mjs',import.meta.url),'utf8');
+ assert.match(live,/sho-co-item-/);
+ assert.match(live,/item\.profile!==p\|\|item\.kind!==widgetHome/);
+ assert.match(live,/c\.profile===p&&c\.provider===item\.provider&&c\.connectionId===item\.connectionId&&c\.status==='active'/);
+ assert.match(live,/result\.rows\.find\(r=>r\.id===item\.itemId\)/);
+ assert.match(live,/openCalendarEvent\(c,event,\(\)=>showCalendar\(calendarOverviewMode\)\)/);
+});
