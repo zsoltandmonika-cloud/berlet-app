@@ -12,6 +12,17 @@ import {readMailIdentity} from './mail-identity.mjs';
 import {normalizeGmailMessage,normalizeGmailAttachments,readGmailAttachment} from '../gmail-detail.mjs';
 import {createMailWriter} from './mail-write.mjs';
 import {validMailFolder,createFolderReader} from '../mail-folders.mjs';
+
+export function projectMailCapabilities({grant,registrations,provider}){
+ const writeEnabled=registrations?.[provider]?.mailWrite===true;
+ const deleteEnabled=registrations?.[provider]?.mailDelete===true;
+ const granted=grant?.mailCapabilities??{};
+ return {
+  send:granted.send===true&&writeEnabled,
+  markRead:granted.markRead===true&&writeEnabled&&(provider!=='gmail'||registrations?.gmail?.markRead===true),
+  delete:granted.delete===true&&deleteEnabled
+ };
+}
 // Composition root. Server runtime supplies a dedicated PostgreSQL pool,
 // configured secrets, verified SHO owner/profile authorization and OIDC verifier.
 // No HTTP endpoint or public token-returning API is created here.
@@ -118,11 +129,13 @@ export function createConnectOneService({pool,registrations,keys,activeKeyId,aut
     await ensureSameOwner();return {accountKey:account.key,profile,kind,data};
    }
    if(kind==='mail-identity'){
-    if(registrations[provider]?.mailWrite!==true)throw Error('mail_write_disabled');
+    const mailWriteEnabled=registrations[provider]?.mailWrite===true;
+    const mailDeleteEnabled=registrations[provider]?.mailDelete===true;
+    if(!mailWriteEnabled&&!mailDeleteEnabled)throw Error('mail_write_disabled');
     const grant=await broker.grant({session,profile,provider,connectionId,includeMailCapabilities:true});
     const address=await (provider==='gmail'?readGmailIdentity:readMailIdentity)({grant,fetcher,signal});
     await ensureSameOwner();if(signal?.aborted)throw Error('request_aborted');
-    return {accountKey:account.key,profile,kind,address,capabilities:{...grant.mailCapabilities,markRead:grant.mailCapabilities.markRead&&(provider!=='gmail'||registrations.gmail?.markRead===true),delete:grant.mailCapabilities.delete&&registrations[provider]?.mailDelete===true}};
+    return {accountKey:account.key,profile,kind,address,capabilities:projectMailCapabilities({grant,registrations,provider})};
    }
    if(kind==='reply-target'){
     if(registrations[provider]?.mailWrite!==true)throw Error('mail_write_disabled');
