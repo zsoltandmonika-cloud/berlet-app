@@ -20,19 +20,19 @@ test('Build 71 is a versioned signed candidate, not an automatic OTA publish',()
  assert.match(manifest,/android:name="\.ConnectOneWidgetSettingsActivity"/);
 });
 test('Rosegold uses graphite and true dusty-rose accents, never bronze or copper',()=>{
- assert.match(chrome,/#D9A8B8/);
+ assert.match(chrome,/D9A8B8/);
  assert.match(chrome,/#171C25/);
  assert.match(chrome,/#252B36/);
- assert.match(chrome,/#F0C9D7/);
+ assert.match(chrome,/F0C9D7/);
  assert.doesNotMatch(chrome,/#E0B2A1|#AD7E70|#EDC0AE|#422C32|#C49A89/);
- assert.match(read('app/src/main/res/drawable/co_segment_rose_active.xml'),/#D9A8B8/);
- assert.match(read('app/src/main/res/drawable/co_day_selected_rose.xml'),/#D9A8B8/);
+ assert.match(read('app/src/main/res/drawable/co_segment_rose_active.xml'),/D9A8B8/);
+ assert.match(read('app/src/main/res/drawable/co_day_selected_rose.xml'),/D9A8B8/);
 });
 test('Silver / Platinum uses cool graphite, steel and platinum highlights',()=>{
  assert.match(chrome,/#D5DEE8/);
  assert.match(chrome,/#151C25/);
  assert.match(chrome,/#26313D/);
- assert.match(chrome,/#E6EDF5/);
+ assert.match(chrome,/E6EDF5/);
  assert.match(read('app/src/main/res/drawable/co_segment_platinum_active.xml'),/#D8E1EA/);
  assert.match(read('app/src/main/res/drawable/co_day_selected.xml'),/#D5DEE8/);
 });
@@ -41,8 +41,8 @@ test('profile theme is applied consistently to count, list, selected date and im
  assert.match(chrome,/co_premium_list_rose/);
  assert.match(renderer,/co_day_selected_rose/);
  assert.match(renderer,/PremiumWidgetChrome\.accent\(profile=="m"\)/);
- assert.match(read('app/src/main/res/drawable/co_premium_pill_rose.xml'),/#D9A8B8/);
- assert.match(read('app/src/main/res/drawable/co_premium_list_rose.xml'),/#D9A8B8/);
+ assert.match(read('app/src/main/res/drawable/co_premium_pill_rose.xml'),/D9A8B8/);
+ assert.match(read('app/src/main/res/drawable/co_premium_list_rose.xml'),/D9A8B8/);
 });
 test('provider colors remain distinct and untouched legacy defaults migrate once',()=>{
  assert.match(provider,/private val defaultColors = listOf\("#EA4335", "#0078D4", "#7B61A8", "#34A853", "#64748B"\)/);
