@@ -50,6 +50,6 @@ export function weekdayLabels(locale='hu-HU', firstDay='mon') {
 }
 
 export function dateLabel(dateKey, locale='hu-HU') {
-  if(typeof dateKey!=='string'||!/^\\d{4}-\\d{2}-\\d{2}$/.test(dateKey))throw new TypeError('invalid_calendar_date');
+  if(typeof dateKey!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(dateKey))throw new TypeError('invalid_calendar_date');
   return new Intl.DateTimeFormat(locale,{weekday:'long',year:'numeric',month:'long',day:'numeric',timeZone:'UTC'}).format(new Date(dateKey+'T12:00:00.000Z'));
 }
