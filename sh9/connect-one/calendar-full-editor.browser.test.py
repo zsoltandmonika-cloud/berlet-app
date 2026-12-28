@@ -17,7 +17,7 @@ try:
             page=context.new_page()
             page.goto(base+"/sh9/connect-one/calendar-full-editor.mjs")
             # Build a test document on the local origin, import the real editor.
-            page.set_content("<html><head><meta name='viewport' content='width=device-width, initial-scale=1'><link rel='stylesheet' href='"+base+"/sh9/connect-one/preview.css'></head><body><main id='fixture'></main></body></html>")
+            page.set_content("<html><head><meta name='viewport' content='width=device-width, initial-scale=1'><link rel='stylesheet' href='"+base+"/sh9/connect-one/preview.css'></head><body><main id='liveMain' class='co-content'></main></body></html>")
             page.evaluate("""async ({profile,en,base})=>{
               const {createCalendarEditor}=await import(base+'/sh9/connect-one/calendar-full-editor.mjs');
               const account={profile,provider:'gmail',connectionId:'cccccccc-cccc-4ccc-8ccc-cccccccccccc',status:'active'};
@@ -27,7 +27,7 @@ try:
                 historyScope:{profile,ownerId:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',sessionId:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',accounts:[account]},
                 loadHistory:async()=>{window.historyCalls++;return {complete:true,rows:[{...a,lastUsedAt:now-1000,count:3},{...b,lastUsedAt:now-2000,count:2}],groups:[{members:[a,b],lastUsedAt:now-1000,count:2}]}},
                 onClearHistory:()=>window.clears++,onCancel:()=>{},onSave:async a=>{window.writes.push(a);return {accepted:true}},onRemove:async()=>({accepted:true})});
-              document.documentElement.dataset.owner=profile;document.getElementById('fixture').append(root);
+              document.documentElement.dataset.owner=profile;document.getElementById('liveMain').append(root);
             }""",{"profile":profile,"en":en,"base":base})
             page.get_by_label("Title" if en else "Cím",exact=True).fill("QA fixture")
             page.get_by_role("button",name="30 min" if en else "30 perc",exact=True).click()
@@ -46,7 +46,10 @@ try:
             expect(page.locator(".co-recipient-suggestions button")).to_have_count(0)
             assert page.evaluate("window.clears")==1 and page.evaluate("window.writes.length")==0
             page.locator(".co-full-calendar-editor form > .co-compose-confirm input").check()
-            page.get_by_role("button",name="Save" if en else "Mentés",exact=True).click()
+            save=page.get_by_role("button",name="Save" if en else "Mentés",exact=True)
+            save.scroll_into_view_if_needed()
+            expect(save).to_be_enabled()
+            save.click()
             page.wait_for_function("window.writes.length===1")
             data=page.evaluate("window.writes[0]")
             assert data["confirmed"] and data["notifyGuests"] and len(data["fields"]["attendees"])==2

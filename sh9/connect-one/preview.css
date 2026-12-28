@@ -312,3 +312,12 @@ body:has(#liveMain > .co-calendar-detail) .co-header{min-height:34px}
 .co-full-calendar-editor .co-recipient-history{display:grid;gap:6px;min-width:0}
 .co-full-calendar-editor .co-recipient-suggestions{display:grid;gap:6px;min-width:0}
 .co-full-calendar-editor .co-recipient-suggestions button{white-space:normal;overflow-wrap:anywhere;text-align:left;min-height:44px;width:100%}
+
+/* Full-screen editor follows the existing compose/detail scrolling shell. */
+body:has(#liveMain > .co-full-calendar-editor) #liveNotice,
+body:has(#liveMain > .co-full-calendar-editor) #liveTabs{display:none!important}
+#liveMain:has(> .co-full-calendar-editor){overflow:auto;min-height:0;padding:0 1px 5px}
+.co-full-calendar-editor .co-compose-fields{grid-auto-rows:max-content;align-content:start}
+.co-full-calendar-editor .co-compose-label{min-width:0}
+.co-full-calendar-editor select{min-width:0;width:100%;min-height:44px;background:rgba(var(--panel),.82);color:var(--ink);border:1px solid var(--edge);border-radius:9px}
+.co-full-calendar-editor button:disabled{opacity:.45;cursor:not-allowed}
