@@ -252,3 +252,7 @@ body:has(#liveMain > .co-calendar-detail) .co-header{min-height:34px}
 .co-tabs button{min-height:38px;padding:5px 3px;border-radius:11px;font-size:clamp(9px,2.7vw,12px);white-space:nowrap;line-height:1.15}
 .co-tabs button svg{width:17px;height:17px}
 @media(max-width:380px){.co-tabs{gap:3px}.co-tabs button{padding-inline:1px;font-size:9px;letter-spacing:-.02em}}
+
+.co-account-order{display:flex;justify-content:flex-end;align-items:center;gap:6px;width:100%;margin:1px 0 4px}
+.co-live-account .co-account-order button{flex:0 0 42px;min-width:42px;min-height:36px;padding:4px 8px;font-size:17px;line-height:1;color:var(--accent);border-radius:10px}
+.co-live-account .co-account-order button:disabled{opacity:.28;cursor:not-allowed}
