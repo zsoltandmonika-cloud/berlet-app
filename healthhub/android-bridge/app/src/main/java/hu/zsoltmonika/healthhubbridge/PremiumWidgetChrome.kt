@@ -7,12 +7,12 @@ import android.widget.RemoteViews
 // Common native quiet-luxury palette and rounded metallic panel.
 // Render only local shapes: no remote images or permission additions.
 internal object PremiumWidgetChrome {
-    fun accent(rose:Boolean):Int=Color.parseColor(if(rose)"#E0B2A1" else "#C4CDD8")
+    fun accent(rose:Boolean):Int=Color.parseColor(if(rose)"#E7B8CF" else "#D6E0EC")
     // Canonical shared widget gradients: exact approved Rosegold and Platinum stops.
     private fun palette(rose:Boolean)=if(rose)intArrayOf(
-        Color.parseColor("#422C32"),Color.parseColor("#AD7E70"),Color.parseColor("#EDC0AE")
+        Color.parseColor("#171923"),Color.parseColor("#3B2E43"),Color.parseColor("#855B79"),Color.parseColor("#E7B8CF")
     ) else intArrayOf(
-        Color.parseColor("#202934"),Color.parseColor("#647080"),Color.parseColor("#CBD3DF")
+        Color.parseColor("#111720"),Color.parseColor("#2C394A"),Color.parseColor("#6F8097"),Color.parseColor("#D6E0EC")
     )
     @JvmStatic fun miniBackground(c:Context,opacity:Int,fallbackRose:Boolean):android.graphics.drawable.GradientDrawable {
         val rose=ConnectOneNativeRefresh.owner(c)?.let{it=="m"}?:fallbackRose
@@ -54,7 +54,7 @@ internal object PremiumWidgetChrome {
         if(frame){
             val path=Path().apply{addRoundRect(rect,radius,radius,Path.Direction.CW)}
             canvas.save();canvas.clipPath(path)
-            val shine=if(rose)0xFFFFD1BC.toInt() else 0xFFDCEBFF.toInt()
+            val shine=if(rose)0xFFFFE1EF.toInt() else 0xFFE5EEF8.toInt()
             paint.shader=RadialGradient(width*.85f,height*.99f,width*.8f,intArrayOf((shine and 0xFFFFFF) or 0x88000000.toInt(),Color.TRANSPARENT),null,Shader.TileMode.CLAMP)
             paint.alpha=alpha;canvas.drawRect(rect,paint);canvas.restore()
             paint.style=Paint.Style.STROKE;paint.strokeWidth=2.2f;paint.alpha=255
