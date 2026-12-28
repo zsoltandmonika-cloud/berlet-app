@@ -49,11 +49,16 @@ function timeBody(provider,v){
  return {isAllDay:x.allDay,start:{dateTime:v.startDate+'T'+(x.allDay?'00:00':v.startTime)+':00',timeZone:v.zone},end:{dateTime:v.endDate+'T'+(x.allDay?'00:00':v.endTime)+':00',timeZone:v.zone}};
 }
 export function buildCalendarEditAction(provider,input){
- if(!providers.has(provider)||!input||!['read','create','edit','remove'].includes(input.action))bad();
+ if(!providers.has(provider)||!input||!['read','create','edit','remove','rsvp'].includes(input.action))bad();
  const action=input.action,google=provider==='gmail';
  if(action==='read'){
   if(!object(input,['action','eventId'])||!eventId(input.eventId))bad();
   return {action,eventId:input.eventId,scope:scopeFor(provider)};
+ }
+ if(action==='rsvp'){
+  if(!object(input,['action','eventId','expectedRevision','scope','response','confirmed'])||!eventId(input.eventId)||!revision(input.expectedRevision)||!['event','occurrence','series'].includes(input.scope)||!['accepted','tentative','declined'].includes(input.response))bad();
+  if(input.confirmed!==true)throw Error('calendar_edit_confirmation_required');
+  return {action,eventId:input.eventId,expectedRevision:input.expectedRevision,editScope:input.scope,response:input.response,scope:scopeFor(provider)};
  }
  const create=action==='create',remove=action==='remove';
  if(!object(input,['action','confirmed','notifyGuests',...(create?['requestId']:['eventId','expectedRevision','scope']),...(remove?[]:['fields'])]))bad();
@@ -135,15 +140,20 @@ function snapshot(provider,row,id){
  const google=provider==='gmail',etag=google?row?.etag:row?.['@odata.etag'];
  if(row?.id!==id||!revision(etag))throw Error('calendar_event_not_editable');
  // Existing project privacy contract and pilot bounds remain intact.
- if(google?(row.status!=='confirmed'||row.eventType&&row.eventType!=='default'||row.organizer?.self!==true||row.locked===true||['private','confidential'].includes(row.visibility)):
-  !['singleInstance','seriesMaster','occurrence','exception'].includes(row.type)||row.isCancelled!==false||row.isOrganizer!==true||typeof row.isAllDay!=='boolean'||['private','confidential'].includes(row.sensitivity))throw Error('calendar_event_not_editable');
+ if(google?(row.status!=='confirmed'||row.eventType&&row.eventType!=='default'||typeof row.organizer?.self!=='boolean'&&row.organizer?.self!==undefined||row.locked===true&&row.organizer?.self===true||['private','confidential'].includes(row.visibility)):
+  !['singleInstance','seriesMaster','occurrence','exception'].includes(row.type)||row.isCancelled!==false||typeof row.isOrganizer!=='boolean'||typeof row.isAllDay!=='boolean'||['private','confidential'].includes(row.sensitivity))throw Error('calendar_event_not_editable');
+ const organizer=google?row.organizer?.self===true:row.isOrganizer===true;
  const people=currentAttendees(provider,row);
+ const self=google?people.filter(a=>a.self===true&&!a.organizer):[];
+ const rawResponse=row.responseStatus?.response;
+ const canRespond=!organizer&&(google?self.length===1:row.responseRequested!==false&&['accepted','declined','tentativelyAccepted','notResponded','none'].includes(rawResponse));
+ if(!organizer&&!canRespond)throw Error('calendar_event_not_editable');
  const master=google?row.recurringEventId:row.seriesMasterId;
  const series=google?Array.isArray(row.recurrence)&&row.recurrence.length>0:row.type==='seriesMaster';
  const occurrence=google?Boolean(master):['occurrence','exception'].includes(row.type);
  if(occurrence&&(!eventId(master)||master===id)||series&&occurrence)throw Error('calendar_event_not_editable');
  const editScope=series?'series':occurrence?'occurrence':'event';
- return {eventId:id,revision:etag,editScope,seriesId:occurrence?master:null,recurrence:series?describeRecurrence(provider,row):null,recurrenceEditable:series&&describeRecurrence(provider,row)!==null,attendees:people,interval:editableInterval(provider,row),title:typeof (google?row.summary:row.subject)==='string'?(google?row.summary:row.subject).slice(0,240):'',location:typeof (google?row.location:row.location?.displayName)==='string'?(google?row.location:row.location.displayName).slice(0,500):'',allDay:google?typeof row.start?.date==='string':row.isAllDay,
+ return {eventId:id,revision:etag,organizer,canRespond,response:organizer?null:google?self[0].status:rawResponse==='tentativelyAccepted'?'tentative':rawResponse,editScope,seriesId:occurrence?master:null,recurrence:series?describeRecurrence(provider,row):null,recurrenceEditable:series&&describeRecurrence(provider,row)!==null,attendees:people,interval:editableInterval(provider,row),title:typeof (google?row.summary:row.subject)==='string'?(google?row.summary:row.subject).slice(0,240):'',location:typeof (google?row.location:row.location?.displayName)==='string'?(google?row.location:row.location.displayName).slice(0,500):'',allDay:google?typeof row.start?.date==='string':row.isAllDay,
   // Do not feed provider HTML into the plain text editor. Untouched body stays intact.
   description:google?(typeof row.description==='string'?row.description.slice(0,12000):''):(row.body?.contentType==='text'&&typeof row.body.content==='string'?row.body.content.slice(0,12000):null),
   descriptionEditable:google?(row.description?.length??0)<=12000:row.isOnlineMeeting!==true&&(!row.body||row.body.contentType==='text'&&(row.body.content?.length??0)<=12000),
@@ -190,6 +200,22 @@ export function createCalendarEditWriter({account,enabled=false,authorize,before
    if(op.action==='read')return {action:'read',event:previous};
    if(previous.revision!==op.expectedRevision)throw Error('calendar_event_changed');
    if(previous.editScope!==op.editScope)throw Error('calendar_event_not_editable');
+   if(op.action==='rsvp'){
+    if(previous.organizer||!previous.canRespond)throw Error('calendar_event_not_editable');
+    const self=previous.attendees.find(a=>a.self===true&&!a.organizer);
+    const target=google?url+'?sendUpdates=all':url+'/'+({accepted:'accept',tentative:'tentativelyAccept',declined:'decline'}[op.response]);
+    const body=google?{attendeesOmitted:true,attendees:[{email:self.email,responseStatus:op.response}]}:{sendResponse:true};
+    await beforeWrite();if(signal?.aborted)throw Error('request_aborted');
+    if(grant.expiresAt<=now()+30000)throw Error('calendar_write_consent_required');
+    let response;
+    try{response=await fetcher(target,{method:google?'PATCH':'POST',headers:{...headers,'Content-Type':'application/json','If-Match':previous.revision},body:JSON.stringify(body),signal,redirect:'error',cache:'no-store'})}catch{throw Error('calendar_write_outcome_unknown')}
+    if(!response.ok)rejectStatus(response,{mutation:true});
+    // Graph 202 means the response was accepted for processing, not delivery.
+    if(!google&&response.status!==202)throw Error('calendar_write_outcome_unknown');
+    if(google){let saved;try{saved=await response.json()}catch{throw Error('calendar_write_outcome_unknown')}if(saved?.id!==op.eventId)throw Error('calendar_write_outcome_unknown')}
+    return {action:'rsvp',eventId:op.eventId,accepted:true};
+   }
+   if(!previous.organizer)throw Error('calendar_event_not_editable');
    // Do not rewrite an unrepresentable existing rule or silently re-anchor it.
    if(previous.editScope==='series'&&op.body&&own(op.body,'start')&&!own(op,'recurrence'))throw Error('calendar_recurrence_unsupported');
    if(own(op,'recurrence')){if(!previous.recurrenceEditable||op.recurrence===null)throw Error('calendar_recurrence_unsupported');Object.assign(op.body,recurrenceBody(account.provider,op.recurrence,op.recurrenceInterval??previous.interval));}

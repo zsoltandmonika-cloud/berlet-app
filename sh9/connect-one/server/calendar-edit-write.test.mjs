@@ -99,3 +99,21 @@ test('recurrence rejects unknown rules, future split and ambiguous monthly dates
  assert.throws(()=>buildCalendarEditAction('gmail',{...create,fields:{...create.fields,recurrence:{frequency:'weekly',interval:1,count:0}}}),/invalid_calendar_recurrence/);
  assert.throws(()=>buildCalendarEditAction('outlook',{...create,fields:{...create.fields,interval:{...interval,startDate:'2026-12-31',endDate:'2026-12-31'},recurrence:{frequency:'monthly',interval:1,count:null}}}),/calendar_recurrence_unsupported/);
 });
+
+test('guest RSVP uses provider own identity and native response operation only',async()=>{
+ const input={action:'rsvp',eventId:id,expectedRevision:'"v1"',scope:'event',response:'tentative',confirmed:true};
+ const google=fixture('gmail',{patch:{organizer:{self:false},attendees:[{email:'me@example.com',self:true,responseStatus:'needsAction'},{email:'other@example.com',responseStatus:'accepted'}]}});
+ const guest=await google.run({action:'read',eventId:id});assert.equal(guest.event.organizer,false);assert.equal(guest.event.canRespond,true);
+ await assert.rejects(google.run(edit),/calendar_event_not_editable/);
+ assert.equal((await google.run(input)).accepted,true);
+ assert.deepEqual(JSON.parse(google.calls.at(-1).body),{attendeesOmitted:true,attendees:[{email:'me@example.com',responseStatus:'tentative'}]});
+ for(const provider of ['outlook','m365']){
+  const f=fixture(provider,{patch:{isOrganizer:false,responseRequested:true,responseStatus:{response:'notResponded'}}});
+  const options={...f.options,fetcher:async(url,o)=>o.method==='POST'?(f.calls.push({url,...o}),new Response(null,{status:202})):f.options.fetcher(url,o)};
+  const run=createCalendarEditWriter({...options,enabled:true});
+  assert.equal((await run(input)).accepted,true);
+  assert.match(f.calls.at(-1).url,/\/tentativelyAccept$/);assert.deepEqual(JSON.parse(f.calls.at(-1).body),{sendResponse:true});
+ }
+ const organizer=fixture();await assert.rejects(organizer.run(input),/calendar_event_not_editable/);
+ assert.throws(()=>buildCalendarEditAction('gmail',{...input,recipient:'other@example.com'}),/invalid_calendar_edit_action/);
+});
