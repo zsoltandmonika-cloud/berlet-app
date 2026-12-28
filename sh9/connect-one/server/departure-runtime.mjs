@@ -7,8 +7,8 @@ import {createDepartureScheduler} from './departure-scheduler.mjs';
 import {createDepartureBackgroundAdapters,createDepartureRoadEstimator} from './departure-background-adapters.mjs';
 const uuid=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 export function validateDepartureAction(input){
- const x=input,keys=x?.action==='enroll'?['action','endpoint','eventId','eventStart','departureAt','confirmed']:['action','endpoint','eventId','eventStart'];
- if(!x||!['status','enroll','cancel'].includes(x.action)||Object.keys(x).sort().join(',')!==keys.sort().join(',')||typeof x.endpoint!=='string'||x.endpoint.length<60||x.endpoint.length>1800||typeof x.eventId!=='string'||!/^[A-Za-z0-9_+=-]{1,512}$/.test(x.eventId)||!Number.isSafeInteger(x.eventStart)||x.eventStart<=0||x.action==='enroll'&&(x.confirmed!==true||!Number.isSafeInteger(x.departureAt)||x.departureAt>x.eventStart-600000||x.departureAt<x.eventStart-310*60000))throw Error('invalid_departure_action');
+ const x=input,keys=x?.action==='enroll'?['action','endpoint','eventId','eventStart','departureAt','confirmed',...(Object.hasOwn(x,'silent')?['silent']:[])]:['action','endpoint','eventId','eventStart'];
+ if(!x||!['status','enroll','cancel'].includes(x.action)||Object.keys(x).sort().join(',')!==keys.sort().join(',')||typeof x.endpoint!=='string'||x.endpoint.length<60||x.endpoint.length>1800||typeof x.eventId!=='string'||!/^[A-Za-z0-9_+=-]{1,512}$/.test(x.eventId)||!Number.isSafeInteger(x.eventStart)||x.eventStart<=0||x.action==='enroll'&&(x.confirmed!==true||x.silent!==undefined&&typeof x.silent!=='boolean'||!Number.isSafeInteger(x.departureAt)||x.departureAt>x.eventStart-600000||x.departureAt<x.eventStart-310*60000))throw Error('invalid_departure_action');
  return x;
 }
 export function createDepartureRuntime({pool,repository,envelope,tokenClient,authorizeProfile,send,clock=Date.now,fetcher=globalThis.fetch,enabled=false,trafficEnabled=false,trafficKey,dailyProbeLimit=8}){
@@ -33,7 +33,7 @@ export function createDepartureRuntime({pool,repository,envelope,tokenClient,aut
     const event=await adapters.readEvent(binding,{signal});
     if(event.complete!==true||event.cancelled!==false||event.private===true||event.start!==x.eventStart||!event.location)throw Error('departure_event_changed');
     await same();if(!await adapters.authorize(binding,{signal}))throw Error('unauthorized_profile');
-    await store.enrollVerified({...binding,planId:randomUUID(),location:event.location,travelMinutes:Math.max(1,Math.ceil((x.eventStart-x.departureAt)/60000)-10),createdAt:now,probes:0,revision:0,state:'pending',mode:'timetable',monitorTraffic:false,lastProbeAt:0,timetableDeparture:x.departureAt});
+    await store.enrollVerified({...binding,planId:randomUUID(),location:event.location,travelMinutes:Math.max(1,Math.ceil((x.eventStart-x.departureAt)/60000)-10),createdAt:now,probes:0,revision:0,state:'pending',mode:'timetable',monitorTraffic:false,silent:x.silent===true,lastProbeAt:0,timetableDeparture:x.departureAt});
    }else if(x.action==='cancel'){
     await same();await store.cancelEvent(binding);
    }
