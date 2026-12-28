@@ -616,7 +616,7 @@ async function boot(){
  for(const id of c.provider==='gmail'?premiumGmail:premiumGraph)addFolder(id,id);
  active.push({c,title,address,stamp,total,folderNodes,addFolder,key});
  }
- if(!rows.length){stack.append(node('p',tr('Még nincs csatlakoztatott fiók.','No connected accounts yet.'),'co-empty'),button(tr('Fiók hozzáadása','Add account'),render));return}
+ if(!rows.length){previewStatus.textContent=tr('Még nincs csatlakoztatott fiók.','No connected accounts yet.');stack.append(node('p',tr('Még nincs csatlakoztatott fiók.','No connected accounts yet.'),'co-empty'),button(tr('Fiók hozzáadása','Add account'),render));return}
  if(!active.length){previewStatus.textContent=tr('Nincs aktív fiók.','No active accounts.');return}
  // Bounded sequential metadata reads; no message bodies or persistent cache. Inbox first.
  const visible=()=>view.isConnected&&profile()===p&&!liveTabs.hidden;
@@ -905,13 +905,13 @@ async function boot(){
   const content=node('div','','co-calendar-content');
   view.append(head,modes,filters,status,content);main.replaceChildren(view);
   if(!accounts.length){status.textContent=tr('Nincs aktív naptárfiók.','No active calendar accounts.');content.append(node('p',tr('Csatlakoztass egy Outlook, Gmail vagy M365 fiókot a naptár megjelenítéséhez.','Connect an Outlook, Gmail or M365 account to display its calendar.'),'co-empty'));return}
-  const window=calendarOverviewMode==='month'?calendarMonthWindow(calendarOverviewMonth,'mon'):calendarAgendaWindow(new Date(),31);
+  const range=calendarOverviewMode==='month'?calendarMonthWindow(calendarOverviewMonth,'mon'):calendarAgendaWindow(new Date(),31);
   void run(async signal=>{
    const collected=[];let unavailable=0,partial=false;
    for(const c of accounts){
     if(signal.aborted)throw Error('request_aborted');
     try{
-     const result=await api.snapshot(p,c,{kind:'calendar',window,maxPages:10,signal});
+     const result=await api.snapshot(p,c,{kind:'calendar',window:range,maxPages:10,signal});
      for(const event of result.rows)collected.push({c,event});
      if(!result.complete)partial=true;
     }catch(e){

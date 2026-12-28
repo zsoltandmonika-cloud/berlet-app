@@ -124,7 +124,7 @@ try:
                             "id":"fixture","title":"Fixture mail subject",
                             "from":{"name":"OneDrive","address":"photos@onedrive.com"},
                             "to":[{"name":"Mónika","address":"monika@example.com"}],"cc":[],
-                            "at":"2026-12-27T09:00:00Z","unread":True,"hasAttachments":False,
+                            "at":"2026-12-29T09:00:00Z","unread":True,"hasAttachments":False,
                             "bodyFormat":"text","body":"A premium mail reader fixture body.",
                             "bodyTruncated":False,"recipientsTruncated":False
                         }
@@ -133,7 +133,7 @@ try:
                     kind=b["kind"]
                     key=json.dumps(["m","gmail",cid],separators=(",",":"))
                     item={"id":"fixture","accountKey":key,"profile":"m","kind":kind,"title":"Fixture mail" if kind=="mail" else "Fixture calendar"}
-                    item.update({"at":"2026-12-27T09:00:00Z","unread":True} if kind=="mail" else {"start":"2026-12-27T10:00:00Z","end":"2026-12-27T11:00:00Z","location":"Bécsi út 123., Budapest"})
+                    item.update({"at":"2026-12-27T09:00:00Z","unread":True} if kind=="mail" else {"start":"2026-12-29T10:00:00Z","end":"2026-12-29T11:00:00Z","location":"Bécsi út 123., Budapest"})
                     data={"accountKey":key,"kind":kind,"rows":[item],"warnings":[],"complete":True,"paginationComplete":True}
                     if kind=="mail":data["gmailLabel"]="INBOX"
                 else:
@@ -151,6 +151,8 @@ try:
         expect(page.locator(".co-premium-total")).to_have_text("42")
         expect(page.locator(".co-premium-address")).to_have_text("fixture@example.com")
         expect(page.locator('[data-folder="Label_fixture"]')).to_be_visible()
+        expect(page.locator(".co-inbox-row")).to_contain_text("OneDrive")
+        expect(page.locator(".co-inbox-row")).to_contain_text("Fixture mail")
         expect(page.locator("#liveTabs")).to_be_hidden()
         geometry()
         page.locator(".co-premium-head").click()
@@ -186,7 +188,9 @@ try:
         page.get_by_role("button",name="Levelek").click()
         expect(page.locator("button.co-tap-row").filter(has_text="Fixture mail")).to_be_visible()
         page.locator('[data-office-view="calendar"]').click()
-        page.locator(".co-calendar-account").click()
+        expect(page.locator(".co-calendar-overview")).to_be_visible()
+        expect(page.locator(".co-calendar-mode-button")).to_have_count(2)
+        page.locator('[data-calendar-day="2026-12-29"]').click()
         expect(page.get_by_text("Fixture calendar",exact=True)).to_be_visible()
         page.locator(".co-calendar-event").click()
         expect(page.locator(".co-calendar-detail")).to_be_visible()
@@ -202,6 +206,9 @@ try:
         assert page.evaluate("window.__calendarLabelWrites[0].label")=="Munka"
         page.get_by_role("button",name="Naptár",exact=True).click()
         expect(page.locator(".co-calendar-event")).to_contain_text("Munka")
+        page.get_by_role("button",name="Agenda",exact=True).click()
+        expect(page.locator(".co-calendar-event")).to_contain_text("Fixture calendar")
+        page.get_by_role("button",name="Havi nézet",exact=True).click()
         page.locator('[data-office-view="smart"]').click()
         expect(page.locator("button.co-smart-open").filter(has_text="Összes olvasatlan")).to_be_visible()
         page.locator("button.co-smart-open").filter(has_text="Összes beérkezett").click()
@@ -217,7 +224,7 @@ try:
         expect(page.get_by_role("heading",name="Fixture mail subject")).to_be_visible()
         assert page.evaluate("location.hash")==""
         assert "fixture" not in page.url
-        calendar_item={"profile":"m","provider":"gmail","connectionId":cid,"itemId":"fixture","kind":"calendar","at":"2026-12-27T10:00:00Z"}
+        calendar_item={"profile":"m","provider":"gmail","connectionId":cid,"itemId":"fixture","kind":"calendar","at":"2026-12-29T10:00:00Z"}
         calendar_fragment=base64.urlsafe_b64encode(json.dumps(calendar_item,separators=(",",":")).encode()).decode().rstrip("=")
         page.goto(base+"/sh9/connect-one/live.html?widgetHome=calendar#sho-co-item-"+calendar_fragment)
         expect(page.locator(".co-calendar-detail")).to_be_visible()
@@ -226,7 +233,8 @@ try:
         assert "fixture" not in page.url
         # The legacy native in-WebView event path remains profile-bound and compatible.
         page.goto(base+"/sh9/connect-one/live.html?widgetHome=calendar")
-        expect(page.locator(".co-calendar-account")).to_be_visible()
+        expect(page.locator(".co-calendar-overview")).to_be_visible()
+        expect(page.locator(".co-month")).to_be_visible()
         before=len(calls)
         page.evaluate("""() => {window.__shoNativeWidgetItem={profile:'z',provider:'gmail',connectionId:'cccccccc-cccc-4ccc-8ccc-cccccccccccc',itemId:'fixture',kind:'calendar',at:'2026-12-27T10:00:00Z'};window.dispatchEvent(new Event('sho-native-widget-item'))}""")
         assert len(calls)==before
