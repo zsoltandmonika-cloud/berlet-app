@@ -1,3 +1,4 @@
+import {calendarCollectionBase} from './calendar-collection-id.mjs';
 import {gmailMessageUrl,gmailAttachmentUrl} from './gmail-detail.mjs';
 import {validMailFolder,graphFolderIdUrl,graphFolderUnreadUrl,projectFolderUnread,graphFolderPageUrl,matchesFolderPage} from './mail-folders.mjs';
 // Connect One: authenticated transport boundary for READ operations only.
@@ -19,7 +20,7 @@ const allowed = Object.freeze({
  outlook: [['https://graph.microsoft.com', /^\/v1\.0\/me\/calendarView$/]],
  m365: [['https://graph.microsoft.com', /^\/v1\.0\/me\/calendarView$/]]
 });
-function checkedUrl(provider, raw, identity=null, lookup=false, detailId=null, attachment=null,folder='inbox',folderPage=false,folderIdentity=null,gmailAttachment=null) {
+function checkedUrl(provider, raw, identity=null, lookup=false, detailId=null, attachment=null,folder='inbox',folderPage=false,folderIdentity=null,gmailAttachment=null,collectionBase=null) {
  if(typeof raw!=='string'||raw.length>20000||/[\u0000-\u001f\u007f\\]/.test(raw))throw Error('unsafe_provider_url');
  const graph=provider==='outlook'||provider==='m365';
  const inbox=graph&&(isGraphInboxPage(raw)||matchesGraphInboxReference(graphInboxReference(raw),identity));
@@ -30,7 +31,8 @@ function checkedUrl(provider, raw, identity=null, lookup=false, detailId=null, a
  const fixedPage=graph&&folderPage&&matchesFolderPage(raw,folder,folderIdentity);
  if(raw.includes(' ')&&!inbox&&!fixedPage)throw Error('unsafe_provider_url');
  const u=new URL(raw);
- if(u.username||u.password||u.hash||!(fixedGoogleAttachment||fixedPage||fixedAttachment||fixedDetail||fixedLookup||inbox&&u.origin==='https://graph.microsoft.com'&&(isGraphInboxPath(u.pathname)||matchesGraphInboxReference(graphInboxReference(raw),identity))||allowed[provider]?.some(([origin,path])=>u.origin===origin&&path.test(u.pathname))))throw Error('unsafe_provider_url');
+ const selectedCollection=collectionBase!==null&&raw.startsWith(collectionBase+'?')&&u.origin===new URL(collectionBase).origin&&u.pathname===new URL(collectionBase).pathname;
+ if(u.username||u.password||u.hash||!(selectedCollection||fixedGoogleAttachment||fixedPage||fixedAttachment||fixedDetail||fixedLookup||inbox&&u.origin==='https://graph.microsoft.com'&&(isGraphInboxPath(u.pathname)||matchesGraphInboxReference(graphInboxReference(raw),identity))||allowed[provider]?.some(([origin,path])=>u.origin===origin&&path.test(u.pathname))))throw Error('unsafe_provider_url');
  return u.href;
 }
 function checkedHeaders(headers={}) {
@@ -41,14 +43,14 @@ function checkedHeaders(headers={}) {
  }
  return out;
 }
-export function createAccountTransport({account, authorize, fetcher=globalThis.fetch, now=Date.now}){
+export function createAccountTransport({account, authorize, fetcher=globalThis.fetch, now=Date.now,calendarId=undefined}){
  const key=accountKey(account.profile,account.provider,account.id);
  if(key!==account.key||typeof authorize!=='function'||typeof fetcher!=='function')throw Error('invalid_transport');
  const binding=Object.freeze({key,profile:account.profile,provider:account.provider,id:account.id});
- let identity=null;const folderIdentities=new Map();
+ let identity=null;const folderIdentities=new Map(),collectionBase=calendarId===undefined?null:calendarCollectionBase(account.provider,calendarId);
  async function request(raw,{method='GET',headers={},signal}={},lookup=false,detailId=null,attachment=null,folder='inbox',folderPage=false,folderIdentity=null,gmailAttachment=null){
   if(method!=='GET')throw Error('read_only_transport');
-  const url=checkedUrl(binding.provider,raw,identity,lookup,detailId,attachment,folder,folderPage,folderIdentity,gmailAttachment), safe=checkedHeaders(headers);
+  const url=checkedUrl(binding.provider,raw,identity,lookup,detailId,attachment,folder,folderPage,folderIdentity,gmailAttachment,collectionBase), safe=checkedHeaders(headers);
   if(signal?.aborted)throw Error('request_aborted');
   // Call the trusted broker for every request so it can enforce revocation and expiry.
   const grant=await authorize(binding);

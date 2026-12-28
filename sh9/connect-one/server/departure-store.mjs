@@ -46,6 +46,14 @@ export function createDepartureStore({pool,clock=Date.now,dailyProbeLimit=8}){
    const r=await pool.query("UPDATE "+P+" SET state='cancelled',revision=revision+1,plan=jsonb_set(jsonb_set(plan,'{state}',to_jsonb('cancelled'::text)),'{revision}',to_jsonb(revision+1)),updated_at=clock_timestamp() WHERE owner_id=$1 AND profile=$2 AND provider=$3 AND connection_id=$4 AND device_id=$5 AND session_id=$6 AND event_key=$7 AND state='pending'",[binding.ownerId,binding.profile,binding.provider,binding.connectionId,binding.deviceId,binding.sessionId,key]);
    return r.rowCount===1;
   },
+  // A confirmed calendar write invalidates only this exact authorized
+  // account/event, across its devices. Never cancel unrelated plans.
+  async invalidateCalendarEvent(binding){
+   const uuid=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
+   if(!binding||!uuid.test(binding.ownerId??'')||!uuid.test(binding.connectionId??'')||!['z','m'].includes(binding.profile)||!['gmail','outlook','m365'].includes(binding.provider)||!/^[A-Za-z0-9_+=-]{1,512}$/.test(binding.eventId??''))throw Error('invalid_departure_action');
+   const r=await pool.query("UPDATE "+P+" SET state='cancelled',revision=revision+1,plan=jsonb_set(jsonb_set(plan,'{state}',to_jsonb('cancelled'::text)),'{revision}',to_jsonb(revision+1)),updated_at=clock_timestamp() WHERE owner_id=$1 AND profile=$2 AND provider=$3 AND connection_id=$4 AND plan->>'eventId'=$5 AND state='pending'",[binding.ownerId,binding.profile,binding.provider,binding.connectionId,binding.eventId]);
+   return r.rowCount;
+  },
   async listPending(limit=10){
    if(!Number.isInteger(limit)||limit<1||limit>20)throw Error('invalid_departure_limit');
    const r=await pool.query('SELECT p.plan FROM '+P+' p JOIN '+C+' c ON c.connection_id=p.connection_id AND c.owner_id=p.owner_id AND c.profile=p.profile AND c.provider=p.provider WHERE p.state=\'pending\' AND c.status=\'active\' AND p.event_start>$1 ORDER BY p.updated_at,p.event_start LIMIT $2',[clock()-300000,limit]);

@@ -1,7 +1,7 @@
 // Loopback-only Node runtime adapter. TLS terminates at the separately reviewed private gateway.
 import {createServer} from 'node:http';
 import {Readable} from 'node:stream';
-const MAX=24576;
+const MAX=24576,ATTACHMENT_MAX=3*1024*1024;
 export function createLocalRuntime({handler,callback,callbackPath='/connect-one/callback',externalOrigin,ready=false,mailWriteEnabled=false}={}){
  const base=new URL(externalOrigin);
  if(base.protocol!=='https:'||base.origin!==externalOrigin||!/^\/connect-one\/[a-zA-Z0-9/_-]+$/.test(callbackPath))throw Error('invalid_runtime_config');
@@ -20,8 +20,8 @@ export function createLocalRuntime({handler,callback,callbackPath='/connect-one/
    else if(!url.pathname.startsWith('/connect-one/v1/'))response=simple(404,{error:'not_found'});
    else if(!['POST','OPTIONS'].includes(req.method))response=simple(405,{error:'method_not_allowed'});
    else{
-    const chunks=[];let total=0;
-    for await(const chunk of req){total+=chunk.length;if(total>MAX)throw Error('request_too_large');chunks.push(chunk)}
+    const chunks=[];let total=0;const limit=['/connect-one/v1/calendar-attachment','/connect-one/v1/mail-full-send','/connect-one/v1/mail-full-draft'].includes(url.pathname)&&!url.search?ATTACHMENT_MAX:MAX;
+    for await(const chunk of req){total+=chunk.length;if(total>limit)throw Error('request_too_large');chunks.push(chunk)}
     const headers=new Headers();
     for(const [k,v] of Object.entries(req.headers))if(typeof v==='string'&&['origin','authorization','content-type','content-length'].includes(k))headers.set(k,v);
     response=await handler(new Request(url,{method:req.method,headers,signal:abort.signal,...(req.method==='POST'?{body:Buffer.concat(chunks)}:{})}));

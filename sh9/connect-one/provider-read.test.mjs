@@ -86,3 +86,12 @@ test('Graph reminder on, off, malformed and opt-in boundary',async()=>{
  const b=await createReadAdapter({provider:'outlook',getJson}).calendar(window);
  assert.doesNotMatch(fields,/isReminderOn/);assert.equal(b.rows[0].reminders,undefined);
 });
+
+test('browser all-day dates remain floating across Budapest DST and are end-exclusive',async()=>{
+ const google=createReadAdapter({provider:'gmail',includeAllDay:true,getJson:async()=>({items:[{id:'a',summary:'Fixture',start:{date:'2027-03-27'},end:{date:'2027-03-30'}}]})});
+ const g=await google.calendar(window);assert.equal(g.rows[0].allDay,true);assert.equal(g.rows[0].startDate,'2027-03-27');assert.equal(g.rows[0].endDate,'2027-03-30');
+ const graph=createReadAdapter({provider:'outlook',includeAllDay:true,getJson:async()=>({value:[{id:'a',isAllDay:true,subject:'Fixture',originalStartTimeZone:'Central Europe Standard Time',originalEndTimeZone:'Central Europe Standard Time',start:{dateTime:'2027-03-26T23:00:00',timeZone:'UTC'},end:{dateTime:'2027-03-29T22:00:00',timeZone:'UTC'}}]})});
+ const r=await graph.calendar(window);assert.equal(r.rows[0].startDate,'2027-03-27');assert.equal(r.rows[0].endDate,'2027-03-30');assert.equal(r.rows[0].allDay,true);
+ const unsupported=createReadAdapter({provider:'m365',includeAllDay:true,getJson:async()=>({value:[{id:'b',isAllDay:true,originalStartTimeZone:'Unknown zone',originalEndTimeZone:'Unknown zone'}]})});
+ const u=await unsupported.calendar(window);assert.equal(u.rows.length,0);assert.equal(u.warnings[0].code,'all_day_timezone_unavailable');
+});
