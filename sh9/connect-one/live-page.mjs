@@ -10,13 +10,13 @@ import {orderAccounts,moveAccountOrder} from './account-order.mjs?v=20261228-1';
 import {CALENDAR_ASSIGNEES,calendarEventLabelKey,defaultCalendarAssignee,defaultCalendarColor,projectCalendarLabel} from './calendar-labels.mjs?v=20261227-2';
 import {calendarMonthGrid,calendarMonthWindow,calendarAgendaWindow,calendarMonthLabel,calendarTodayMonth,calendarTodayKey,calendarShiftMonth,calendarEventDayKey} from './calendar-overview.mjs?v=20261228-premium-v2';
 import {GMAIL_LABELS} from './gmail-folders.mjs';
-import {createMailComposer} from './mail-compose.mjs?v=20261228-full-compose-1';
+import {createMailComposer} from './mail-compose.mjs?v=20261228-full-compose-2';
 import {MAIL_FOLDERS,filterLoadedMail} from './mail-folders.mjs';
 import {downloadAttachment} from './mail-attachments.mjs';
 import {createMailFrame} from './mail-html-renderer.mjs?v=20261228-fit-width-1';
 // Separate opt-in read-only browser pilot. No live startup while LIVE_CONFIG is disabled.
 import {LIVE_CONFIG} from './live-config.mjs?v=20261228-full-compose-1';
-import {createConnectOneClient} from './live-client.mjs?v=20261228-full-compose-1';
+import {createConnectOneClient} from './live-client.mjs?v=20261228-full-compose-2';
 import {createExistingShoSessionReader} from './sho-session-reader.mjs';
 import {consumeOAuthMessage} from './oauth-handoff.mjs';
 const main=document.getElementById('liveMain'), notice=document.getElementById('liveNotice');
@@ -105,8 +105,8 @@ async function boot(){
   }catch{}
  }
  let nativePairTicket=null,nativePairResult=null;
- const expandedAccounts=new Map(),overviewIdentities=new Map();
- const clear=()=>{departureReturn=null;epoch++;controller?.abort();controller=null;detach?.();detach=null;try{popup?.close()}catch{}popup=null;rows=[];smartRules=[];calendarLabels=new Map();calendarLabelsLoaded=false;calendarEvents=[];calendarUnavailable=0;expandedAccounts.clear();overviewIdentities.clear();main.replaceChildren()};
+ const expandedAccounts=new Map(),overviewIdentities=new Map(),mailHistorySuppressed=new Set();
+ const clear=()=>{departureReturn=null;epoch++;controller?.abort();controller=null;detach?.();detach=null;try{popup?.close()}catch{}popup=null;rows=[];smartRules=[];calendarLabels=new Map();calendarLabelsLoaded=false;calendarEvents=[];calendarUnavailable=0;expandedAccounts.clear();overviewIdentities.clear();mailHistorySuppressed.clear();main.replaceChildren()};
  const stop=()=>{clear();liveTabs.hidden=true;notice.textContent=tr('MUNKAMENET MEGVÁLTOZOTT','SESSION CHANGED');message(tr(errors.session_changed,'Session changed. Return to SHO and reopen Connect One.'))};
  window.addEventListener('pagehide',clear);
  window.addEventListener('storage',e=>{if(e.key==='hh-profile'||e.key==='hh-guardian-family-auth-v785')stop();else if(e.key==='sh9-language-v1')location.reload()});
@@ -287,7 +287,8 @@ async function boot(){
   if(action==='reply'){targets=await run(signal=>api.replyTargets(p,c,{messageId:original.id,folder:original.folder,signal}));if(!targets)return}
   const generation=epoch,back=()=>original?openMessage(c,original,original.folder,original.gmailLabel,original.backTo):typeof returnTo==='function'?returnTo():snapshot(c,'mail');
   const extended=LIVE_CONFIG.mailFullComposeEnabled===true&&action==='send';
-  const composer=createMailComposer({action,fullCompose:extended,en,provider:c.provider,accountLabel:accountName(c)+' · '+identity.address,signature:c.preferences?.signature??'',original:original?{...original,replyTargets:targets}:null,onCancel:back,onSubmit:async mailAction=>{
+  const composer=createMailComposer({action,fullCompose:extended,en,provider:c.provider,
+   ...(LIVE_CONFIG.mailFullComposeEnabled===true?{historyScope:{profile:p,ownerId:session.ownerId,sessionId:session.sessionId,accounts:[c]},loadHistory:({signal})=>api.mailRecipientHistory(p,c,{signal}),historyAutoLoad:!mailHistorySuppressed.has(connectionKey(c)),onClearHistory:()=>mailHistorySuppressed.add(connectionKey(c)),onEnableHistory:()=>mailHistorySuppressed.delete(connectionKey(c)),isActive:()=>profile()===p&&generation===epoch}:{}),accountLabel:accountName(c)+' · '+identity.address,signature:c.preferences?.signature??'',original:original?{...original,replyTargets:targets}:null,onCancel:back,onSubmit:async mailAction=>{
    if(generation!==epoch||profile()!==p)throw Error('session_changed');
    return (extended?api.mailFullSend:api.mailAction)(p,c,{mailAction:{...mailAction,expectedSender:identity.address,...(targets?{expectedReplyTo:targets}:{})},signal:controller.signal});
   }});

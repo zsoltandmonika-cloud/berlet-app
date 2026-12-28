@@ -1,3 +1,4 @@
+import {recipientAddress,recipientSuggestions,participantGroups} from './recipient-intelligence.mjs';
 import {initialComposeBody} from './account-preferences.mjs';
 // In-memory, plain-text composer. Never persists drafts or sends without explicit confirmation.
 const addressPattern=/^[^\s<>(),;:"\\@]+@[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?\.[A-Za-z]{2,63}$/;
@@ -15,7 +16,7 @@ export function composePayload({action,to='',cc='',bcc='',subject='',body='',mes
  if(typeof messageId!=='string'||!messageId||(provider==='gmail'?folder!==undefined:typeof folder!=='string'||!folder))throw Error('invalid_mail_action');
  return {action,confirmed:true,messageId,...(provider==='gmail'?{}:{folder}),body,...(action==='forward'?{to:addresses(to,true)}:{})};
 }
-export function createMailComposer({action,provider='outlook',accountLabel,original=null,signature='',onSubmit,onCancel,fullCompose=false,en=false,doc=document}){
+export function createMailComposer({action,provider='outlook',accountLabel,original=null,signature='',onSubmit,onCancel,fullCompose=false,en=false,historyScope=null,loadHistory=null,historyAutoLoad=true,onClearHistory=()=>{},onEnableHistory=()=>{},isActive=()=>true,doc=document}){
  if(!['send','reply','forward'].includes(action)||typeof onSubmit!=='function'||typeof onCancel!=='function')throw Error('invalid_mail_action');
  const node=(tag,txt='',cls='')=>{const el=doc.createElement(tag);el.textContent=txt;if(cls)el.className=cls;return el};
  const root=node('section','','co-panel co-compose co-compose-screen'),form=node('form','','co-compose-fields');
@@ -36,6 +37,66 @@ export function createMailComposer({action,provider='outlook',accountLabel,origi
   form.append(node('p','Válasz címzettje: '+original.replyTargets.join('; '),'co-caption'));
  }
  if(action==='forward')form.append(node('p',provider==='gmail'?'A teljes eredeti levél (fejlécek és mellékletek) .eml fájlként kerül továbbításra, legfeljebb 5 MiB eredeti levélméretig. Ellenőrizd a címzetteket.':'Az eredeti üzenet és annak mellékletei is továbbításra kerülhetnek. Ellenőrizd a címzetteket.','co-caption'));
+ let historyPanel=null,historyVersion=0,historyController=null,historyRows=[],historyGroups=[],historyState='idle',historyEnabled=historyAutoLoad;
+ if(historyScope&&typeof loadHistory==='function'&&inputs.to){
+  const area=node('section','','co-mail-recipient-history'),heading=node('strong',tr('Címzettjavaslatok','Recipient suggestions')),hint=node('p','','co-caption'),list=node('div','','co-recipient-suggestions');
+  hint.setAttribute('role','status');
+  const clear=node('button',tr('Javaslatok törlése','Clear suggestions'),'co-tool'),enable=node('button',tr('Javaslatok engedélyezése','Enable suggestions'),'co-tool');
+  clear.type=enable.type='button';area.append(heading,hint,list,clear,enable);
+  form.append(area);historyPanel=area;
+  let activeKey='to';
+  const active=()=>root.isConnected&&isActive()&&!closed&&!busy&&!uncertain;
+  function invalidateHistory(){historyVersion++;historyController?.abort();historyController=null;historyRows=[];historyGroups=[];list.replaceChildren()}
+  function allExisting(){return ['to','cc','bcc'].flatMap(k=>(inputs[k]?.value??'').split(/[;,]/).map(recipientAddress).filter(Boolean))}
+  function select(members){
+   if(!active()||!historyEnabled)return;
+   const field=inputs[activeKey],parts=field.value.split(/[;,]/),tail=parts.pop()??'';
+   // An incomplete last token is the search query, not a recipient.
+   if(recipientAddress(tail))parts.push(tail);
+   const used=new Set(allExisting().map(x=>x.toLowerCase()));
+   for(const m of members){const email=recipientAddress(m.email);if(email&&!used.has(email.toLowerCase())){parts.push(email);used.add(email.toLowerCase())}}
+   const result=parts.map(x=>x.trim()).filter(Boolean);
+   if(result.length>50){hint.textContent=tr('Túl sok címzett.','Too many recipients.');return}
+   field.value=result.join('; ')+'; ';check.checked=false;update();render();
+  }
+  function render(){
+   if(!active())return;
+   list.replaceChildren();clear.hidden=!historyEnabled;enable.hidden=historyEnabled;
+   if(!historyEnabled){hint.textContent=tr('A javaslatok kikapcsolva ebben a munkamenetben.','Suggestions disabled for this session.');return}
+   if(historyState!=='ready')return;
+   const value=inputs[activeKey].value,query=(value.split(/[;,]/).at(-1)??'').trim();
+   const existing=allExisting().filter(x=>x.toLowerCase()!==query.toLowerCase());
+   try{
+    const rows=recipientSuggestions({scope:historyScope,rows:historyRows,query,exclude:existing,limit:8});
+    for(const r of rows){
+     const b=node('button',(r.name?r.name+' · ':'')+r.email,'co-tool');b.type='button';b.dataset.recipientEmail=r.email;b.onclick=()=>select([r]);list.append(b);
+    }
+    if(!query&&activeKey==='to')for(const g of participantGroups({scope:historyScope,groups:historyGroups,limit:3})){
+     const b=node('button',tr('Korábbi csoport: ','Recent group: ')+g.members.map(x=>x.name||x.email).join(', '),'co-tool co-recipient-group');b.type='button';b.onclick=()=>select(g.members);list.append(b);
+    }
+   }catch{hint.textContent=tr('A javaslatok nem érhetők el.','Suggestions unavailable.')}
+  }
+  async function fetchHistory(){
+   if(!active()||!historyEnabled||historyState==='loading'||historyState==='ready')return;
+   historyState='loading';const version=++historyVersion;historyController=new AbortController();
+   hint.textContent=tr('Korábbi címzettek betöltése…','Loading recent recipients…');
+   try{
+    const data=await loadHistory({signal:historyController.signal});
+    if(version!==historyVersion||!active())return;
+    if(!Array.isArray(data?.rows)||data.rows.length>150||!Array.isArray(data.groups)||data.groups.length>15||typeof data.complete!=='boolean')throw Error('invalid_recipient_history');
+    const account=historyScope.accounts[0],binding={profile:historyScope.profile,ownerId:historyScope.ownerId,sessionId:historyScope.sessionId,provider:account.provider,connectionId:account.connectionId};
+    historyRows=data.rows.map(r=>({...r,...binding,source:'history'}));historyGroups=data.groups.map(r=>({...r,...binding}));
+    historyState='ready';hint.textContent=data.complete?tr('Korábban használt címzettek.','Previously used recipients.'):tr('Legutóbbi címzettek, részleges előzmények.','Recent recipients, partial history.');render();
+   }catch{if(version===historyVersion&&active()){historyState='idle';hint.textContent=tr('A korábbi címzettek nem érhetők el. Kézzel továbbra is beírhatók.','Recent recipients unavailable. Manual entry remains available.')}}
+  }
+  clear.onclick=()=>{invalidateHistory();historyState='idle';historyEnabled=false;onClearHistory();render()};
+  enable.onclick=()=>{historyEnabled=true;onEnableHistory();render();void fetchHistory()};
+  for(const key of ['to','cc','bcc'])if(inputs[key]){
+   inputs[key].addEventListener('focus',()=>{activeKey=key;render();void fetchHistory()});
+   inputs[key].addEventListener('input',()=>{activeKey=key;render();void fetchHistory()});
+  }
+  if(!historyEnabled){clear.hidden=true;hint.textContent=tr('A javaslatok kikapcsolva ebben a munkamenetben.','Suggestions disabled for this session.')}else enable.hidden=true;
+ }
  field('body','Üzenet','textarea',16000);
  inputs.body.value=initialComposeBody(signature);
  if(signature.trim())inputs.body.setSelectionRange?.(0,0);
@@ -80,10 +141,10 @@ export function createMailComposer({action,provider='outlook',accountLabel,origi
  const controls=node('div','','co-toolbar'),submit=node('button','Küldés','co-tool'),cancel=node('button','Mégse','co-tool');
  submit.type='submit';submit.disabled=true;cancel.type='button';
  let busy=false,closed=false,uncertain=false;
- const update=()=>{submit.disabled=busy||closed||uncertain||reading||!check.checked;if(picker)picker.disabled=busy||closed||uncertain||reading;if(filesList)for(const b of filesList.querySelectorAll('button'))b.disabled=busy||closed||uncertain||reading};
+ const update=()=>{submit.disabled=busy||closed||uncertain||reading||!check.checked;if(picker)picker.disabled=busy||closed||uncertain||reading;if(filesList)for(const b of filesList.querySelectorAll('button'))b.disabled=busy||closed||uncertain||reading;if(historyPanel)for(const b of historyPanel.querySelectorAll('button'))b.disabled=busy||closed||uncertain||reading};
  check.onchange=update;
  form.oninput=e=>{if(e.target!==check){check.checked=false;update()}};
- cancel.onclick=()=>{if(!busy&&!reading){closed=true;attachments=[];onCancel()}};
+ cancel.onclick=()=>{if(!busy&&!reading){closed=true;historyVersion++;historyController?.abort();historyRows=[];historyGroups=[];attachments=[];onCancel()}};
  form.onsubmit=async e=>{
   e.preventDefault();if(busy||closed||uncertain||reading||!check.checked)return;
   let payload;try{payload=composePayload({action,provider,fullCompose:extended,attachments,...Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.value])),messageId:original?.id,folder:original?.folder})}
@@ -92,7 +153,7 @@ export function createMailComposer({action,provider='outlook',accountLabel,origi
   try{
    const r=await onSubmit(payload);
    if(r?.accepted!==true||r.action!==action)throw Error('mail_action_outcome_unknown');
-   closed=true;status.textContent=(provider==='gmail'?'A Gmail':'Az Outlook')+' elfogadta a küldési kérést. Ez nem kézbesítési igazolás.';
+   closed=true;historyVersion++;historyController?.abort();historyRows=[];historyGroups=[];historyPanel?.remove();status.textContent=(provider==='gmail'?'A Gmail':'Az Outlook')+' elfogadta a küldési kérést. Ez nem kézbesítési igazolás.';
    Object.values(inputs).forEach(i=>i.value='');attachments=[];filesList?.replaceChildren();check.checked=false;
   }catch(e){
    const code=e?.message;

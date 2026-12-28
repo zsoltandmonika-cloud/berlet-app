@@ -1,0 +1,50 @@
+"""Synthetic Mail history and attachment UI, no live messages or accounts."""
+from functools import partial
+from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
+from pathlib import Path
+from threading import Thread
+from playwright.sync_api import sync_playwright,expect
+ROOT=Path(__file__).resolve().parents[2]
+server=ThreadingHTTPServer(("127.0.0.1",0),partial(SimpleHTTPRequestHandler,directory=str(ROOT)))
+Thread(target=server.serve_forever,daemon=True).start()
+base=f"http://127.0.0.1:{server.server_port}"
+try:
+ with sync_playwright() as pw:
+  browser=pw.chromium.launch(headless=True)
+  for profile in ["z","m"]:
+   page=browser.new_page(viewport={"width":400,"height":867})
+   page.goto(base+"/sh9/connect-one/mail-compose.mjs")
+   page.set_content("<html><head><meta name='viewport' content='width=device-width, initial-scale=1'><link rel='stylesheet' href='"+base+"/sh9/connect-one/preview.css'></head><body><main id='liveMain' class='co-content'></main></body></html>")
+   page.evaluate("""async ({base,profile})=>{
+     const {createMailComposer}=await import(base+'/sh9/connect-one/mail-compose.mjs');
+     const now=Date.now()-1000,account={profile,provider:'gmail',connectionId:'cccccccc-cccc-4ccc-8ccc-cccccccccccc',status:'active'};
+     window.calls=0;window.sent=[];window.clears=0;
+     const a={email:'agnes@example.com',name:'Ágnes'},b={email:'bela@example.com',name:'Béla'};
+     const root=createMailComposer({action:'send',provider:'gmail',accountLabel:'Fixture',fullCompose:true,
+      historyScope:{profile,ownerId:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',sessionId:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',accounts:[account]},
+      loadHistory:async()=>{window.calls++;return {complete:true,rows:[{...a,lastUsedAt:now,count:3},{...b,lastUsedAt:now,count:2}],groups:[{members:[a,b],lastUsedAt:now,count:2}]}},
+      onClearHistory:()=>window.clears++,onCancel:()=>{},onSubmit:async x=>{window.sent.push(x);return {accepted:true,action:'send'}}});
+     document.documentElement.dataset.owner=profile;document.getElementById('liveMain').append(root);
+   }""",{"base":base,"profile":profile})
+   page.locator('input[name=to]').fill("agnes")
+   page.locator('[data-recipient-email="agnes@example.com"]').click()
+   expect(page.locator('input[name=to]')).to_have_value("agnes@example.com; ")
+   page.locator('input[name=bcc]').fill("bela")
+   page.locator('[data-recipient-email="bela@example.com"]').click()
+   expect(page.locator('input[name=bcc]')).to_have_value("bela@example.com; ")
+   page.get_by_role("button",name="Javaslatok törlése",exact=True).click()
+   assert page.evaluate("window.clears===1 && window.calls===1 && window.sent.length===0")
+   page.locator('input[type=file]').set_input_files({"name":"fixture.pdf","mimeType":"application/pdf","buffer":b"abc"})
+   expect(page.locator(".co-mail-attachment-row")).to_contain_text("fixture.pdf")
+   page.locator('input[name=subject]').fill("Fixture")
+   page.locator('textarea[name=body]').fill("Hello")
+   page.locator(".co-compose-confirm input").check()
+   send=page.get_by_role("button",name="Küldés",exact=True)
+   send.scroll_into_view_if_needed();send.click()
+   page.wait_for_function("window.sent.length===1")
+   sent=page.evaluate("window.sent[0]")
+   assert sent["to"]==["agnes@example.com"] and sent["bcc"]==["bela@example.com"] and sent["attachments"][0]["contentBytes"]=="YWJj"
+   page.close()
+  browser.close()
+  print("PASS Mail recipient suggestion, explicit To/BCC selection, clear and binary file picker, both profiles")
+finally:server.shutdown()
