@@ -144,7 +144,7 @@ export function createCalendarEditor({provider,accountLabel,selectedDate,origina
   const bound=historyBound(),query=personInput.value.trim();
   let suggestions=[],groups=[];
   try{
-   suggestions=recipientSuggestions({scope:historyScope,rows:history.rows.map(x=>({...x,...bound})),query,exclude:people.map(x=>x.email),limit:8});
+   suggestions=recipientSuggestions({scope:historyScope,rows:[...history.rows.map(x=>({...x,...bound})),...(Array.isArray(history.contacts)?history.contacts.slice(0,250).map(x=>({...x,...bound,source:'contact'})):[])],query,exclude:people.map(x=>x.email),limit:8});
    if(!query)groups=participantGroups({scope:historyScope,groups:history.groups.map(x=>({...x,...bound})),limit:3}).filter(g=>g.members.some(m=>!people.some(p=>p.email.toLowerCase()===m.email.toLowerCase())));
   }catch{historyStatus.textContent=tr('Az előzmények nem érhetők el.','Recipient history is unavailable.');return}
   if(suggestions.length)historyList.append(make('p',query?tr('Címzettjavaslatok','Suggestions'):tr('Legutóbbi résztvevők','Recent participants'),'co-caption'));
@@ -172,7 +172,7 @@ export function createCalendarEditor({provider,accountLabel,selectedDate,origina
    const data=await loadHistory({signal:historyAbort.signal});
    if(generation!==historyVersion||!isActive())return;
    if(!data||!Array.isArray(data.rows)||!Array.isArray(data.groups)||typeof data.complete!=='boolean')throw Error('invalid_recipient_history');
-   history=data;historyState='loaded';historyStatus.textContent=data.complete?tr('Korábbi meghívások · 90 nap','Past invitations · 90 days'):tr('Korábbi meghívások · részleges, legfeljebb 250 esemény','Past invitations · partial, up to 250 events');
+   history=data;historyState='loaded';historyStatus.textContent=data.complete?tr('Korábbi meghívások · 90 nap','Past invitations · 90 days'):tr('Korábbi meghívások · részleges, legfeljebb 250 esemény','Past invitations · partial, up to 250 events');if(data.contactsState==='consent')historyStatus.textContent+=tr(' · Címjegyzékhez külön fiókengedély szükséges.',' · Address book requires separate account consent.');else if(['ready','partial'].includes(data.contactsState))historyStatus.textContent+=tr(' · Címjegyzék',' · Address book');
    renderHistory();
   }catch{
    if(generation!==historyVersion||!isActive())return;
