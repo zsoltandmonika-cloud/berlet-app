@@ -329,3 +329,13 @@ body:has(#liveMain > .co-full-calendar-editor) #liveTabs{display:none!important}
 /* HTML mail body: bounded reading width; no horizontal card panning. */
 .co-mail-content{max-width:100%;min-width:0;overscroll-behavior-x:none}
 .co-mail-frame{box-sizing:border-box;display:block;width:100%;max-width:100%;min-width:0;overscroll-behavior-x:none;touch-action:pan-y pinch-zoom}
+
+/* Native Outlook folder tree, existing profile tokens. */
+.co-outlook-tree,.co-outlook-branch,.co-outlook-list{display:grid;gap:8px;min-width:0}
+.co-outlook-line{display:flex;align-items:center;gap:8px;min-width:0}
+.co-outlook-open{flex:1;text-align:left;overflow-wrap:anywhere;white-space:normal;min-height:44px}
+.co-outlook-sub{margin-left:12px;padding-left:9px;border-left:1px solid var(--edge);min-width:0}
+.co-outlook-sub>summary{cursor:pointer;min-height:36px;padding:8px;color:var(--ink)}
+.co-outlook-tree .co-toolbar{flex-wrap:wrap}
+.co-outlook-tree button{min-height:44px}
+.co-outlook-tree [hidden]{display:none!important}
