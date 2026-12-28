@@ -203,7 +203,11 @@ class ConnectOneWidgetProvider : AppWidgetProvider() {
             }
             v.setPendingIntentTemplate(R.id.co_widget_list,PendingIntent.getActivity(c,id,rowIntent,PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE))
             val owner=ConnectOneNativeRefresh.owner(c)
-            PremiumWidgetChrome.apply(c,v,owner=="m"||owner==null&&cfg?.rose==true,cfg?.opacity?:85,cfg?.frame?:true)
+            val hostSize=m.getAppWidgetOptions(id)
+            val landscape=c.resources.configuration.orientation==android.content.res.Configuration.ORIENTATION_LANDSCAPE
+            val widthDp=hostSize.getInt(if(landscape) AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH else AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH,360)
+            val heightDp=hostSize.getInt(if(landscape) AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT else AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT,480)
+            PremiumWidgetChrome.apply(c,v,owner=="m"||owner==null&&cfg?.rose==true,cfg?.opacity?:85,cfg?.frame?:true,widthDp,heightDp)
             PremiumWidgetAvatar.render(c,v,owner)
             v.setTextViewText(R.id.co_widget_profile,when(owner){"m"->"Mónika";"z"->"Zsolt";else->"SHO"})
             v.setTextViewText(R.id.co_widget_count,"–")
