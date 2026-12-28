@@ -81,7 +81,7 @@ internal object ConnectOneLiveWidgetRenderer {
                 dots.drop(day.colors.take(3).size).forEach{cell.setViewVisibility(it,View.GONE)}
                 cell.setViewVisibility(R.id.co_cell_dots,if(day.colors.isEmpty())View.GONE else View.VISIBLE)
                 if(day.date==snapshot.selectedDate){
-                    cell.setInt(R.id.co_cell_text,"setBackgroundResource",R.drawable.co_day_selected)
+                    cell.setInt(R.id.co_cell_text,"setBackgroundResource",if(profile=="m")R.drawable.co_day_selected_rose else R.drawable.co_day_selected)
                     cell.setTextColor(R.id.co_cell_text,Color.WHITE)
                 }
                 if(!day.outside&&snapshot.version==2)cell.setOnClickFillInIntent(R.id.co_cell_text,Intent().putExtra("co_day",day.date.toString()))
@@ -130,7 +130,7 @@ internal object ConnectOneLiveWidgetRenderer {
                     if(r.unread==true||r.starred==true||r.important==true){
                         item.setViewVisibility(R.id.co_row_status,View.VISIBLE)
                         item.setTextViewText(R.id.co_row_status,if(r.starred==true)"★" else if(r.important==true)"!" else "●")
-                        item.setTextColor(R.id.co_row_status,if(r.starred==true||r.important==true)0xFFFFD17B.toInt() else PremiumWidgetChrome.softColor(color))
+                        item.setTextColor(R.id.co_row_status,if(r.starred==true||r.important==true)PremiumWidgetChrome.accent(profile=="m") else PremiumWidgetChrome.softColor(color))
                     }
                 }
                 if(snapshot.version==2&&r.itemId!=null&&r.provider!=null&&r.connectionId!=null){

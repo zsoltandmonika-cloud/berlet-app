@@ -7,12 +7,12 @@ import android.widget.RemoteViews
 // Common native quiet-luxury palette and rounded metallic panel.
 // Render only local shapes: no remote images or permission additions.
 internal object PremiumWidgetChrome {
-    fun accent(rose:Boolean):Int=Color.parseColor(if(rose)"#E0B2A1" else "#C4CDD8")
+    fun accent(rose:Boolean):Int=Color.parseColor(if(rose)"#D9A8B8" else "#D5DEE8")
     // Canonical shared widget gradients: exact approved Rosegold and Platinum stops.
     private fun palette(rose:Boolean)=if(rose)intArrayOf(
-        Color.parseColor("#422C32"),Color.parseColor("#AD7E70"),Color.parseColor("#EDC0AE")
+        Color.parseColor("#171C25"),Color.parseColor("#252B36"),Color.parseColor("#363541")
     ) else intArrayOf(
-        Color.parseColor("#202934"),Color.parseColor("#647080"),Color.parseColor("#CBD3DF")
+        Color.parseColor("#151C25"),Color.parseColor("#26313D"),Color.parseColor("#39485A")
     )
     @JvmStatic fun miniBackground(c:Context,opacity:Int,fallbackRose:Boolean):android.graphics.drawable.GradientDrawable {
         val rose=ConnectOneNativeRefresh.owner(c)?.let{it=="m"}?:fallbackRose
@@ -54,7 +54,7 @@ internal object PremiumWidgetChrome {
         if(frame){
             val path=Path().apply{addRoundRect(rect,radius,radius,Path.Direction.CW)}
             canvas.save();canvas.clipPath(path)
-            val shine=if(rose)0xFFFFD1BC.toInt() else 0xFFDCEBFF.toInt()
+            val shine=if(rose)0xFFF0C9D7.toInt() else 0xFFE6EDF5.toInt()
             paint.shader=RadialGradient(width*.85f,height*.99f,width*.8f,intArrayOf((shine and 0xFFFFFF) or 0x88000000.toInt(),Color.TRANSPARENT),null,Shader.TileMode.CLAMP)
             paint.alpha=alpha;canvas.drawRect(rect,paint);canvas.restore()
             paint.style=Paint.Style.STROKE;paint.strokeWidth=2.2f;paint.alpha=255
@@ -62,6 +62,8 @@ internal object PremiumWidgetChrome {
             canvas.drawRoundRect(rect,radius,radius,paint)
         }
         v.setImageViewBitmap(R.id.co_widget_chrome,bitmap)
+        v.setInt(R.id.co_widget_count,"setBackgroundResource",if(rose)R.drawable.co_premium_pill_rose else R.drawable.co_premium_pill)
+        v.setInt(R.id.co_widget_list,"setBackgroundResource",if(rose)R.drawable.co_premium_list_rose else R.drawable.co_premium_list)
         val tint=accent(rose)
         for(id in listOf(R.id.co_widget_heading,R.id.co_widget_refresh,R.id.co_widget_settings))v.setTextColor(id,tint)
         for(id in listOf(R.id.co_frame_top,R.id.co_frame_bottom,R.id.co_frame_left,R.id.co_frame_right))v.setViewVisibility(id,android.view.View.GONE)

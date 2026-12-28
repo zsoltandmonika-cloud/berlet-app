@@ -20,7 +20,8 @@ import java.util.Locale
 // Native home-screen widget. Configuration is appWidgetId-scoped; live data
 // is refreshed only through a paired, server-authorized device lease.
 private fun modes(c:Context) = listOf(WidgetLocale.text(c,"Levelezés","Mail"),WidgetLocale.text(c,"Naptár – Havi","Calendar – Month"),WidgetLocale.text(c,"Naptár – Agenda","Calendar – Agenda"),WidgetLocale.text(c,"Kombinált (korábbi)","Combined (legacy)"))
-private val defaultColors = listOf("#C49A89", "#83B9E8", "#90C6A4", "#BDA5DF", "#E8C77F")
+private val legacyDefaultColors = listOf("#C49A89", "#83B9E8", "#90C6A4", "#BDA5DF", "#E8C77F")
+private val defaultColors = listOf("#EA4335", "#0078D4", "#7B61A8", "#34A853", "#64748B")
 private val accounts = listOf("Gmail 1", "Outlook", "Microsoft 365", "Gmail 2", "Gmail 3")
 private fun validColor(value: String) = Regex("^#[0-9A-Fa-f]{6}$").matches(value)
 private fun Context.tr(h:String,e:String)=WidgetLocale.text(this,h,e)
@@ -69,16 +70,19 @@ internal data class ConnectOnePilotConfig(
     }
 }
 
-// Migrate only untouched legacy defaults. Explicit user choices are preserved.
+// Migrate known pre-Golden-Standard defaults only; explicit custom colors remain untouched.
 private fun readConfig(c:Context,id:Int):ConnectOnePilotConfig? {
     val store=prefs(c)
     val config=ConnectOnePilotConfig.decode(store.getString("widget:$id",null))?:return null
-    val marker="widgetVisualDefaultsV2:$id"
+    val marker="widgetGoldenStandardV3:$id"
     if(store.getBoolean(marker,false))return config
     val untouchedLegacyDefaults=config.opacity==75 && config.font==100 && config.rows==5 &&
         config.days==7 && config.mask==31 && !config.titles && config.monday &&
-        !config.unreadOnly && config.frame && config.accountColors==defaultColors
-    val migrated=if(untouchedLegacyDefaults)config.copy(opacity=92).clean() else config
+        !config.unreadOnly && config.frame && config.accountColors==legacyDefaultColors
+    val migrated=config.copy(
+        opacity=if(untouchedLegacyDefaults)92 else config.opacity,
+        accountColors=if(config.accountColors==legacyDefaultColors)defaultColors else config.accountColors
+    ).clean()
     val edit=store.edit().putBoolean(marker,true)
     if(migrated!=config)edit.putString("widget:$id",migrated.encode())
     if(!edit.commit())return config
