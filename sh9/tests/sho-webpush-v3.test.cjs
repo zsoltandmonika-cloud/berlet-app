@@ -148,17 +148,17 @@ async function arrivalInboxFixture(sw,core,URLClass){
  const departure={kind:'sho-connect-one-departure-v1',eventId:uuid(20),profile:'z',expiresAt:Date.now()+50000};
  const before=pushes.length;
  await push({...departure,title:'private'});await push({...departure,profile:'unknown'});await push({...departure,expiresAt:Date.now()-1});
- assert.equal(pushes.length,before);
+ assert(pushes.length===before,'departure fixture expectation');
  await push(departure);await wait();
- assert.equal(pushes.length,before+1);
- assert.equal(pushes.at(-1).title,'SHO · Smart Departure');
- assert.equal(pushes.at(-1).opts.body,'Ideje indulni! · Time to leave!');
- assert.equal(api.list('z').filter(x=>x.type==='smartdeparture.due').length,1);
- assert.equal(api.list('m').filter(x=>x.type==='smartdeparture.due').length,0);
+ assert(pushes.length===before+1,'departure fixture expectation');
+ assert(pushes.at(-1).title==='SHO · Smart Departure','departure fixture expectation');
+ assert(pushes.at(-1).opts.body==='Ideje indulni! · Time to leave!','departure fixture expectation');
+ assert(api.list('z').filter(x=>x.type==='smartdeparture.due').length===1,'departure fixture expectation');
+ assert(api.list('m').filter(x=>x.type==='smartdeparture.due').length===0,'departure fixture expectation');
  const d=api.list('z').find(x=>x.type==='smartdeparture.due');
- assert.equal(api.resolveTarget(d),'/berlet-app/sh9/connect-one/live.html?widgetHome=calendar');
+ assert(api.resolveTarget(d)==='/berlet-app/sh9/connect-one/live.html?widgetHome=calendar','departure fixture expectation');
  api.removeNotification('z',d.id);await push(departure);await wait();
- assert.equal(pushes.length,before+1);assert.equal(api.list('z').filter(x=>x.type==='smartdeparture.due').length,0);
+ assert(pushes.length===before+1,'departure fixture expectation');assert(api.list('z').filter(x=>x.type==='smartdeparture.due').length===0,'departure fixture expectation');
  assert(!signals.includes('sho:notification-received'),'no duplicate sound');
  return {background:true,customText:true,profileIsolation:true,badge:true,secondArrival:true,readDeleteReplay:true,androidUnchanged:true};
 }
