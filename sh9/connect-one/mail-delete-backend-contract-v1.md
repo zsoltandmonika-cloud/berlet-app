@@ -1,6 +1,6 @@
 # Connect One · Mail Delete v1 backend contract
 
-**Status:** frontend candidate only. Do not merge or publish until the Oracle Connect One gateway implements and passes this contract.
+**Status:** backend implementation merged to `runtime/connect-one-oracle` (PR #1357 and PR #1358). Production Oracle deployment, provider-scope reconnection, and two-profile live QA are still required before enabling or publishing the PWA delete control.
 
 ## Existing transport
 
