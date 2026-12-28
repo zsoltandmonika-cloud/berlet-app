@@ -41,11 +41,11 @@ export function calendarEditorPayload({provider,original=null,values,requestId,c
  }
  return {action:'create',requestId,confirmed:true,notifyGuests,fields};
 }
-export function createCalendarEditor({provider,accountLabel,selectedDate,original=null,en=false,onSave,onCancel,onRemove,onOpenSeries=null,attachmentPanel=null,loadPlaces=null,isActive=()=>true,historyScope=null,loadHistory=null,historyAutoLoad=true,onClearHistory=()=>{},onEnableHistory=()=>{},doc=document,requestId=globalThis.crypto?.randomUUID?.(),now=Date.now()}){
+export function createCalendarEditor({provider,accountLabel,selectedDate,original=null,en=false,secondary=false,onSave,onCancel,onRemove,onOpenSeries=null,attachmentPanel=null,loadPlaces=null,isActive=()=>true,historyScope=null,loadHistory=null,historyAutoLoad=true,onClearHistory=()=>{},onEnableHistory=()=>{},doc=document,requestId=globalThis.crypto?.randomUUID?.(),now=Date.now()}){
  const tr=(hu,english)=>en?english:hu;
  const make=(tag,txt='',cls='')=>{const el=doc.createElement(tag);el.textContent=txt;if(cls)el.className=cls;return el};
  const root=make('section','','co-panel co-full-calendar-editor'),form=make('form','','co-compose-fields');
- root.append(make('h2',original?tr('Esemény szerkesztése','Edit event'):tr('Új esemény','New event')),make('p',accountLabel+' · '+tr('Elsődleges naptár','Primary calendar'),'co-caption'));
+ root.append(make('h2',original?tr('Esemény szerkesztése','Edit event'):tr('Új esemény','New event')),make('p',accountLabel+' · '+(secondary?tr('Másodlagos naptár','Secondary calendar'):tr('Elsődleges naptár','Primary calendar')),'co-caption'));
  if(original?.editScope==='occurrence')root.append(make('p',tr('Csak ez az alkalom szerkeszthető itt.','This editor changes only this occurrence.'),'co-caption'));
  if(original?.editScope==='series')root.append(make('p',tr('A teljes sorozat szerkesztése.','Editing the entire series.'),'co-caption'));
  let busy=false,uncertain=false,dirty=false;
@@ -179,7 +179,7 @@ export function createCalendarEditor({provider,accountLabel,selectedDate,origina
    historyState='failed';historyStatus.textContent=tr('Az előzmények nem érhetők el. A kézi címbevitel működik.','History unavailable. Manual address entry remains available.');
   }
  }
- if(typeof loadHistory==='function'&&historyScope&&sourceAccount){
+ if(!secondary&&typeof loadHistory==='function'&&historyScope&&sourceAccount){
   const tools=make('div','','co-toolbar');
   tools.append(button(tr('Korábbi résztvevők','Recent participants'),()=>{
    historyEnabled=true;onEnableHistory();if(historyState==='failed')historyState='idle';void fetchHistory();
@@ -201,12 +201,13 @@ export function createCalendarEditor({provider,accountLabel,selectedDate,origina
    personList.append(item);
   });
  }
- more.append(optionalLabel,historyPanel,button(tr('+ Résztvevő hozzáadása','+ Add participant'),()=>{
+ const addPerson=button(tr('+ Résztvevő hozzáadása','+ Add participant'),()=>{
   const email=recipientAddress(personInput.value);
   if(!email){status.textContent=tr('Érvényes e-mail-cím szükséges.','Enter a valid email address.');return}
   if(people.some(x=>x.email.toLowerCase()===email.toLowerCase())){status.textContent=tr('Ez a címzett már szerepel.','This recipient is already included.');return}
   try{const selected=addSelectedRecipients(people,[{email}]);if(selected.length>people.length)people.push({email,optional:optional.checked});personInput.value='';markDirty();drawPeople();renderHistory()}catch{status.textContent=tr('Túl sok résztvevő.','Too many participants.')}
- }),personList);drawPeople();
+ });
+ if(secondary){personInput.parentElement.hidden=true;more.append(make('p',tr('Résztvevők és meghívók kezelése ebben a naptárban még nem támogatott.','Attendee and invitation editing is not supported in this calendar.'),'co-caption'))}else more.append(optionalLabel,historyPanel,addPerson,personList);drawPeople();
  const reminder=row(more,'reminder',tr('Gyors emlékeztető','Quick reminder'),'select','text','');
  for(const [v,label] of [['keep',tr('Változatlan / szolgáltatói alapértelmezés','Unchanged / provider default')],['none',tr('Nincs','None')],...([0,5,10,15,30,60,1440].map(n=>[String(n),n===0?tr('Kezdéskor','At start'):n+' '+tr('perccel előtte','min before')]))]){
   const option=make('option',label);option.value=v;reminder.append(option);
