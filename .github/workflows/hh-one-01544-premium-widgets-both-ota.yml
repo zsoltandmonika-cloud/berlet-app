@@ -52,6 +52,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Ensure Android SDK build tools are available
+        run: |
+          set -euo pipefail
+          test -d "$ANDROID_HOME/platforms/android-36" || sdkmanager 'platforms;android-36'
+          test -x "$ANDROID_HOME/build-tools/35.0.0/apksigner" || sdkmanager 'build-tools;35.0.0'
       - name: Verify Build 69, Build 70 and Build 71 identity, signer and permissions
         run: |
           set -euo pipefail
