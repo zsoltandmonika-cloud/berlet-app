@@ -72,6 +72,7 @@ try:
         fake_api="https://fixture.invalid"
         calls=[]
         mail_deleted={"value":False}
+        delete_granted={"value":True}
         context=browser.new_context(viewport={"width":400,"height":867},is_mobile=True,has_touch=True)
         context.add_init_script("localStorage.setItem('hh-profile','m');localStorage.setItem('sh9-language-v1','hu');")
         def authenticated_route(route):
@@ -107,7 +108,7 @@ try:
                             data={"connections":[{"connectionId":cid,"profile":profile_value,"provider":"gmail","status":"active","preferences":{"name":"Fixture account","color":"#aabbcc","signature":""}}]}
                 elif b["kind"]=="mail-identity":
                     key=json.dumps([profile_value,b["provider"],b["connectionId"]],separators=(",",":"))
-                    data={"accountKey":key,"profile":profile_value,"kind":"mail-identity","address":"fixture@example.com","capabilities":{"send":True,"markRead":True,"delete":True}}
+                    data={"accountKey":key,"profile":profile_value,"kind":"mail-identity","address":"fixture@example.com","capabilities":{"send":True,"markRead":True,"delete":delete_granted["value"]}}
                 elif b["kind"]=="mail-action":
                     action=b["mailAction"]["action"]
                     key=json.dumps([profile_value,b["provider"],b["connectionId"]],separators=(",",":"))
@@ -340,6 +341,24 @@ try:
         assert remove_calls[0]["args"]["p_connection_id"]==cid
         remove_context.close()
         print("PASS profile-scoped account removal, cancel confirmation, and other-profile preservation")
+        # A mailbox missing the delete scope must show an explicit same-account reconnect action.
+        mail_deleted["value"]=False
+        delete_granted["value"]=False
+        reconnect_context=browser.new_context(viewport={"width":400,"height":867},is_mobile=True,has_touch=True)
+        reconnect_context.add_init_script("localStorage.setItem('hh-profile','m');localStorage.setItem('sh9-language-v1','hu');")
+        reconnect_context.route("**/*",authenticated_route)
+        reconnect_page=reconnect_context.new_page()
+        reconnect_page.goto(base+"/sh9/connect-one/live.html")
+        expect(reconnect_page.get_by_text("Fixture account",exact=False)).to_be_visible()
+        reconnect_page.get_by_role("button",name="Connect One beállítások").click()
+        reconnect_page.locator('[data-office-view="mail"]').click()
+        reconnect_page.locator('[data-folder="INBOX"]').click()
+        reconnect_page.locator("button.co-tap-row").filter(has_text="Fixture mail").click()
+        reconnect_page.get_by_role("button",name="Törlés",exact=True).click()
+        expect(reconnect_page.locator(".co-mail-action-status")).to_contain_text("újra kell csatlakoztatni")
+        expect(reconnect_page.get_by_role("button",name="Újracsatlakozás",exact=True)).to_be_visible()
+        reconnect_context.close()
+        print("PASS missing delete scope exposes explicit same-account reconnect action")
         browser.close()
 finally:
     server.shutdown()
