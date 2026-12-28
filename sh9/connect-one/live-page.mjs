@@ -47,7 +47,7 @@ const en=language()==='en',tr=(hu,english)=>en?english:hu;
 const liveTabs=document.getElementById('liveTabs');
 function paintShell(p){
  document.documentElement.dataset.owner=p??'z';document.documentElement.lang=en?'en':'hu';
- document.getElementById('liveOwner').textContent=p==='m'?'Mónika':p==='z'?'Zsolt':tr('Profil','Profile');
+ const owner=document.getElementById('liveOwner');owner.textContent=p==='m'?'Mónika':p==='z'?'Zsolt':tr('Profil','Profile');owner.setAttribute('aria-label',tr('Profilváltás: ','Switch profile: ')+owner.textContent);
  document.getElementById('liveLanguage').textContent=en?'EN':'HU';
  const dock=document.querySelector('.co-dock');dock.dataset.qlDockOwner=p??'z';
  if(en){for(const [role,label] of [['home','Home'],['ask','Ask Léna'],['notifications','Notifications']])dock.querySelector('[data-ql-dock-role="'+role+'"] span').textContent=label}
@@ -125,7 +125,7 @@ async function boot(){
   ownerButton.onclick=()=>{ownerMenu.hidden=!ownerMenu.hidden;ownerButton.setAttribute('aria-expanded',String(!ownerMenu.hidden))};
   for(const [code,name] of [['m','Mónika'],['z','Zsolt']]){
    const choice=button(name,()=>{
-    if(profile()!==p){stop();closeOwnerMenu();return}
+    if(profile()!==p||liveTabs.hidden){stop();closeOwnerMenu();return}
     if(code===p){closeOwnerMenu();return}
     if(main.querySelector('.co-compose-screen,.co-full-calendar-editor')&&!window.confirm(tr('Profilváltáskor a nem mentett módosítások elveszhetnek. Folytatod?','Switching profiles may discard unsaved changes. Continue?')))return;
     const target=new URL(location.href);
@@ -151,7 +151,7 @@ async function boot(){
   try{const result=await task(controller.signal);if(generation===epoch&&profile()===p)return result}catch(e){if(generation===epoch){if(e?.message==='session_changed'){stop();return}message(errors[e?.message]??'A kérés nem sikerült.');main.append(button('Vissza a fiókokhoz',refresh))}}
  }
  async function refresh(view='accounts'){
-  const home=view==='mail';selectTab(home?'mail':'accounts');rows=[];message(tr('Fiókok betöltése…','Loading accounts…'));
+  const home=view==='mail';selectTab(view==='calendar'?'calendar':home?'mail':'accounts');rows=[];message(tr('Fiókok betöltése…','Loading accounts…'));
   const result=await run(async signal=>{
    const connections=await api.connections(p,{signal});
    let order=[];
