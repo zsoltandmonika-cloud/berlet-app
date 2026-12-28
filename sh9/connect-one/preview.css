@@ -1,6 +1,6 @@
 /* Connect One isolated preview; no global theme or launcher overrides. */
-:root{color-scheme:dark;--base:#11161e;--panel:33,43,54;--accent:#c4cdd8;--edge:#aebac84f;--muted:#a9b5c3;--ink:#eef3f8;--glow:#a8b7cc25;--surface-alpha:.78;--density:1;--font-scale:1}
-:root[data-owner="m"]{--base:#20171b;--panel:61,40,44;--accent:#e0b2a1;--edge:#c99b8970;--muted:#d1b3ac;--ink:#fff1eb;--glow:#e8a88d28}
+:root{color-scheme:dark;--base:#151b24;--panel:34,43,55;--accent:#d4dde7;--edge:#b6c2d34f;--muted:#aebac8;--ink:#f1f5f9;--glow:#aebfd328;--surface-alpha:.78;--density:1;--font-scale:1}
+:root[data-owner="m"]{--base:#171c25;--panel:38,45,56;--accent:#d9a8b8;--edge:#d9a8b85c;--muted:#c6b8c0;--ink:#f6f1f4;--glow:#d98eaa26}
 *{box-sizing:border-box}
 body{margin:0;height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column;gap:8px;padding:calc(10px + env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) max(8px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));background:radial-gradient(ellipse at 10% 0%,var(--glow),transparent 65%),var(--base);color:var(--ink);font:calc(14px * var(--font-scale))/1.4 system-ui,sans-serif}
 button,input,select{font:inherit;color:inherit}button,a,input,select{-webkit-tap-highlight-color:transparent}a{color:inherit;text-decoration:none}button{cursor:pointer}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}button:disabled{opacity:.5;cursor:default}
@@ -25,7 +25,7 @@ button,input,select{font:inherit;color:inherit}button,a,input,select{-webkit-tap
 #liveTabs[hidden]{display:none} .co-profile-pill{font-size:12px;min-height:40px;padding:8px 9px;border:1px solid var(--edge);border-radius:12px;display:inline-flex;align-items:center;color:var(--accent);white-space:nowrap} .co-live-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:8px 0}.co-live-actions .co-tool{min-width:0;min-height:54px;color:var(--accent);overflow-wrap:anywhere}.co-live-account{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.co-live-account strong{width:100%;overflow-wrap:anywhere}.co-live-account .co-caption{width:100%;margin:0}.co-live-account button{flex:1;min-width:0}.co-content .co-panel input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
 
 /* Premium Mail landing only; retain canonical SHO dock. */
-body:has(#liveMain > .co-premium-overview){background:radial-gradient(ellipse at 75% -15%,var(--glow),transparent 44%),radial-gradient(ellipse at 95% 100%,var(--glow),transparent 40%),linear-gradient(155deg,#111a26,#0c131d 50%,#18202b)}
+body:has(#liveMain > .co-premium-overview){background:radial-gradient(ellipse at 12% 0%,var(--glow),transparent 48%),radial-gradient(ellipse at 95% 100%,var(--glow),transparent 44%),linear-gradient(155deg,var(--base),#202834 54%,#151b24)}
 body:has(#liveMain > .co-premium-overview) #liveTabs{display:none}
 body:has(#liveMain > .co-premium-overview) .co-brand a{font-size:clamp(15px,4vw,20px);font-weight:550;letter-spacing:.13em}
 body:has(#liveMain > .co-premium-overview) .co-brand h1{font-weight:500;letter-spacing:-.03em}
@@ -37,15 +37,14 @@ body:has(#liveMain > .co-premium-overview) .co-profile-pill{border-radius:24px;p
 .co-premium-refresh{width:44px;display:grid;place-items:center;padding:0}.co-premium-refresh svg{width:19px;height:19px}
 .co-premium-caption{font-size:11px;color:var(--muted);margin:4px 2px 8px}
 .co-premium-stack{display:grid;gap:11px}
-.co-premium-account{min-width:0;border:1px solid color-mix(in srgb,var(--co-account) 48%,var(--edge));border-radius:16px;overflow:hidden;background:linear-gradient(145deg,#141e2aef,#101923e8 65%,#25313d85);box-shadow:0 4px 14px #0003}
-.co-premium-head{display:flex;list-style:none;align-items:center;gap:9px;min-height:66px;padding:9px 10px;color:var(--ink);cursor:pointer;background:linear-gradient(110deg,color-mix(in srgb,var(--co-account) 36%,#111923),color-mix(in srgb,var(--co-account) 49%,#151f2b) 54%,color-mix(in srgb,var(--co-account) 24%,#121b25));box-shadow:inset 0 1px 0 #ffffff35,inset 0 -1px 0 color-mix(in srgb,var(--co-account) 78%,transparent)}
+.co-premium-account{min-width:0;border:1px solid color-mix(in srgb,var(--accent) 42%,var(--edge));border-radius:16px;overflow:hidden;background:linear-gradient(145deg,rgba(var(--panel),.94),rgba(var(--panel),.82) 65%,color-mix(in srgb,var(--accent) 8%,rgba(var(--panel),.8)));box-shadow:0 5px 18px #0004,inset 0 1px 0 #ffffff12}
+.co-premium-head{display:flex;list-style:none;align-items:center;gap:9px;min-height:66px;padding:9px 10px;color:var(--ink);cursor:pointer;background:linear-gradient(110deg,color-mix(in srgb,var(--co-account) 15%,rgba(var(--panel),.98)),color-mix(in srgb,var(--accent) 14%,rgba(var(--panel),.98)) 54%,rgba(var(--panel),.94));box-shadow:inset 0 1px 0 #ffffff2a,inset 0 -1px 0 color-mix(in srgb,var(--accent) 45%,transparent)}
 .co-premium-head::-webkit-details-marker{display:none}.co-premium-head>svg:first-child{width:23px;height:23px;color:var(--accent);flex:none}.co-premium-identity{flex:1;min-width:0;display:grid;gap:2px}.co-premium-name{font-size:clamp(13px,3.8vw,16px);font-weight:560;overflow-wrap:anywhere;line-height:1.28}.co-premium-address,.co-premium-stamp{font-size:11px;color:var(--ink);opacity:.78;overflow-wrap:anywhere}.co-premium-address[hidden]{display:none}
 .co-premium-total{font-size:clamp(16px,5vw,21px);font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:700;flex:none}.co-premium-chevron{width:18px;height:18px;flex:none}.co-premium-account[open] .co-premium-chevron{transform:rotate(180deg)}
 .co-premium-folders{padding:3px 12px 6px}
 .co-premium-folder{width:100%;display:flex;align-items:center;gap:12px;min-height:44px;padding:7px 3px;border:0;border-bottom:1px solid #bdc5d028;background:transparent;color:var(--ink);text-align:left;border-radius:0}
 .co-premium-folder:last-child{border-bottom:0}.co-premium-folder:active{background:var(--glow)}.co-premium-folder svg{width:19px;height:19px;color:var(--accent);flex:none}.co-premium-folder-name{flex:1;min-width:0;overflow-wrap:anywhere;font-size:15px}.co-premium-count{font-variant-numeric:tabular-nums;font-weight:650;font-size:15px;flex:none}
-.co-premium-controls{display:flex;align-items:center;gap:7px;flex:none}.co-premium-settings{display:grid;place-items:center;width:44px;height:44px;min-height:44px;padding:0;border:1px solid var(--edge);border-radius:12px;background:linear-gradient(145deg,#293441,#111923);color:var(--accent);box-shadow:inset 0 1px 1px #fff2}.co-premium-settings svg{width:19px;height:19px}.co-premium-all{min-width:0;overflow-wrap:anywhere}
-:root[data-owner="m"] .co-premium-settings{background:linear-gradient(145deg,#49353a,#211b25)}
+.co-premium-controls{display:flex;align-items:center;gap:7px;flex:none}.co-premium-settings{display:grid;place-items:center;width:44px;height:44px;min-height:44px;padding:0;border:1px solid var(--edge);border-radius:12px;background:linear-gradient(145deg,color-mix(in srgb,var(--accent) 12%,rgba(var(--panel),.98)),rgba(var(--panel),.92));color:var(--accent);box-shadow:inset 0 1px 1px #fff2}.co-premium-settings svg{width:19px;height:19px}.co-premium-all{min-width:0;overflow-wrap:anywhere}
 @media(max-width:360px){.co-premium-head{gap:6px;padding:9px 7px}.co-premium-head>svg:first-child{width:20px}.co-premium-name{font-size:13px}.co-premium-total{font-size:16px}}
 
 /* Whole-row navigation; explicit editing and destructive controls remain separate. */
@@ -179,18 +178,18 @@ body:has(#liveMain > .co-calendar-detail) .co-header{min-height:34px}
 
 
 /* SHO Golden Standard · Quiet Luxury Rosegold for Mónika.
-   Cool graphite foundation; true dusty-rose/blush accents. No brown, copper or yellow gold. */
+   Cold graphite foundation; true dusty-rose/blush accents. No brown, copper or yellow gold. */
 :root[data-owner="m"]{
- --base:#17151b;
- --panel:43,35,46;
+ --base:#171c25;
+ --panel:38,45,56;
  --accent:#d9a8b8;
  --edge:#d9a8b85c;
- --muted:#c9b9c1;
- --ink:#f7edf1;
+ --muted:#c6b8c0;
+ --ink:#f6f1f4;
  --glow:#d98eaa26;
  --surface-alpha:.78;
 }
-:root[data-owner="m"] body{background:radial-gradient(ellipse at 12% 0%,#bd78952b,transparent 58%),radial-gradient(ellipse at 95% 100%,#8d5b7920,transparent 48%),linear-gradient(145deg,#17151b,#211923 52%,#171820);color:var(--ink)}
+:root[data-owner="m"] body{background:radial-gradient(ellipse at 12% 0%,#d98eaa24,transparent 58%),radial-gradient(ellipse at 95% 100%,#d98eaa14,transparent 48%),linear-gradient(145deg,#141a23,#1d242e 52%,#151b24);color:var(--ink)}
 :root[data-owner="m"] .co-notice,
 :root[data-owner="m"] .co-profile-pill,
 :root[data-owner="m"] .co-tabs button,
@@ -211,8 +210,8 @@ body:has(#liveMain > .co-calendar-detail) .co-header{min-height:34px}
 :root[data-owner="m"] .co-tabs button[aria-pressed=true],
 :root[data-owner="m"] .co-chip[aria-pressed=true],
 :root[data-owner="m"] .co-day[aria-pressed=true]{
- color:#ffeaf1;border-color:#e6b6c6;
- background:linear-gradient(135deg,#a9637d55,#47303fbb);
+ color:#fff0f5;border-color:#e5bac9;
+ background:linear-gradient(135deg,#d9a8b83a,#2c303c);
  box-shadow:inset 0 1px 0 #ffffff25,0 0 16px #d98eaa18;
 }
 :root[data-owner="m"] .co-premium-account,
@@ -220,22 +219,20 @@ body:has(#liveMain > .co-calendar-detail) .co-header{min-height:34px}
 :root[data-owner="m"] .co-item,
 :root[data-owner="m"] .co-calendar-event,
 :root[data-owner="m"] .co-mail-detail{
- background:linear-gradient(145deg,#302431ed,#211b27e8 62%,#392838bd);
- box-shadow:0 6px 18px #09060c55,inset 0 1px 0 #ffffff12;
+ background:linear-gradient(145deg,#262d38ed,#1c232de8 62%,#30323dbd);
+ box-shadow:0 6px 18px #090c1255,inset 0 1px 0 #ffffff12;
 }
 :root[data-owner="m"] .co-premium-head{
- background:linear-gradient(110deg,#70475b,#493344 55%,#332735);
+ background:linear-gradient(110deg,#303541,#292f3a 55%,#242b35);
 }
 :root[data-owner="m"] .co-premium-settings,
 :root[data-owner="m"] .co-premium-all,
 :root[data-owner="m"] .co-premium-refresh,
 :root[data-owner="m"] .co-mail-action{
- background:linear-gradient(140deg,#55394a,#302532);
- border-color:#d9a8b86b;color:#f8e9ef;
+ background:linear-gradient(140deg,#343844,#202630);
+ border-color:#d9a8b86b;color:#f8edf2;
 }
-:root[data-owner="m"] .co-dock{
- --ql-accent:#d9a8b8;
-}
+:root[data-owner="m"] .co-dock{--ql-accent:#d9a8b8}
 :root[data-owner="m"] .co-agenda-date,
 :root[data-owner="m"] .co-content h3,
 :root[data-owner="m"] .co-panel summary{color:#e4b7c6}
@@ -256,3 +253,30 @@ body:has(#liveMain > .co-calendar-detail) .co-header{min-height:34px}
 .co-account-order{display:flex;justify-content:flex-end;align-items:center;gap:6px;width:100%;margin:1px 0 4px}
 .co-live-account .co-account-order button{flex:0 0 42px;min-width:42px;min-height:36px;padding:4px 8px;font-size:17px;line-height:1;color:var(--accent);border-radius:10px}
 .co-live-account .co-account-order button:disabled{opacity:.28;cursor:not-allowed}
+
+
+/* Connect One Premium v2.0 · shared Mail / Calendar visual language */
+.co-inbox-preview{display:grid;gap:6px;margin:2px 0 12px;padding:11px;border:1px solid var(--edge);border-radius:15px;background:linear-gradient(145deg,rgba(var(--panel),.86),rgba(var(--panel),.62));box-shadow:inset 0 1px 0 #ffffff16}
+.co-inbox-heading{margin:0!important;font-size:14px!important;color:var(--accent)}
+.co-inbox-preview>.co-caption{margin:0 0 2px}
+.co-inbox-row{display:grid;grid-template-columns:minmax(0,1fr) 22px;gap:3px 8px;align-items:center;width:100%;min-height:58px;padding:8px 9px;border:1px solid var(--edge);border-inline-start:3px solid var(--accent);border-radius:11px;background:rgba(var(--panel),.74);text-align:left}
+.co-inbox-identity{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.co-inbox-identity strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:620}
+.co-inbox-identity .co-secondary{flex:none;font-size:9px}
+.co-inbox-subject{grid-column:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--ink)}
+.co-inbox-row[data-unread=true] .co-inbox-subject{font-weight:760}
+.co-inbox-star{grid-column:2;grid-row:1/3;align-self:center;justify-self:center;color:var(--accent);font-size:17px}
+.co-calendar-modebar{display:flex;gap:6px}
+.co-calendar-mode-button{flex:1;min-width:0;min-height:40px;border:1px solid var(--edge);border-radius:11px;background:rgba(var(--panel),.76);color:var(--muted);font-size:12px;font-weight:650}
+.co-calendar-mode-button[aria-pressed=true]{border-color:var(--accent);color:var(--ink);background:linear-gradient(135deg,var(--glow),rgba(var(--panel),.92));box-shadow:inset 0 1px 0 #ffffff20,0 0 14px var(--glow)}
+.co-calendar-month-nav{display:flex;align-items:center;gap:7px}
+.co-calendar-month-nav .co-tool{min-width:42px;min-height:38px;padding:5px 9px}
+.co-calendar-month-nav .co-month-title{flex:1;text-align:center;text-transform:capitalize;font-size:16px;font-weight:680}
+.co-calendar-weekdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.co-calendar-weekdays .co-weekday{padding:3px 0}
+.co-calendar-content{display:grid;gap:6px;min-width:0}
+.co-calendar-selected-date{margin:7px 0 0!important;font-size:13px!important;text-transform:capitalize}
+.co-calendar-filter{min-height:36px;padding:6px 9px}
+.co-calendar-filter .co-dot{width:7px;height:7px}
+.co-day-has-events{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 24%,transparent)}
+@media(max-width:360px){.co-calendar-mode-button{font-size:11px}.co-inbox-preview{padding:8px}.co-inbox-identity .co-secondary{font-size:8px}}

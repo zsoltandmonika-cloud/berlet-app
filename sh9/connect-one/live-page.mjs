@@ -11,7 +11,7 @@ import {downloadAttachment} from './mail-attachments.mjs';
 import {createMailFrame} from './mail-html-renderer.mjs';
 // Separate opt-in read-only browser pilot. No live startup while LIVE_CONFIG is disabled.
 import {LIVE_CONFIG} from './live-config.mjs';
-import {createConnectOneClient} from './live-client.mjs?v=20261228-profile-account-order-v1';
+import {createConnectOneClient} from './live-client.mjs?v=20261228-premium-v2';
 import {createExistingShoSessionReader} from './sho-session-reader.mjs';
 import {consumeOAuthMessage} from './oauth-handoff.mjs';
 const main=document.getElementById('liveMain'), notice=document.getElementById('liveNotice');
@@ -617,7 +617,7 @@ async function boot(){
  active.push({c,title,address,stamp,total,folderNodes,addFolder,key});
  }
  if(!rows.length){stack.append(node('p',tr('Még nincs csatlakoztatott fiók.','No connected accounts yet.'),'co-empty'),button(tr('Fiók hozzáadása','Add account'),render));return}
- if(!active.length)return;
+ if(!active.length){previewStatus.textContent=tr('Nincs aktív fiók.','No active accounts.');return}
  // Bounded sequential metadata reads; no message bodies or persistent cache. Inbox first.
  const visible=()=>view.isConnected&&profile()===p&&!liveTabs.hidden;
  void run(async signal=>{
@@ -879,6 +879,7 @@ async function boot(){
   calendarOverviewMode=mode==='agenda'?'agenda':'month';calendarOverviewMonth=monthKey;
   if(calendarSelectedDay.slice(0,7)!==calendarOverviewMonth)calendarSelectedDay=calendarOverviewMonth===calendarTodayMonth()?calendarTodayKey():calendarOverviewMonth+'-01';
   const accounts=rows.filter(c=>c.status==='active');
+  calendarEvents=[];calendarUnavailable=0;
   const allowed=new Set(accounts.map(connectionKey));
   if(calendarAccountFilter!=='all'&&!allowed.has(calendarAccountFilter))calendarAccountFilter='all';
   const view=node('section','','co-calendar-overview');

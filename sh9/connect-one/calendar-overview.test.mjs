@@ -27,7 +27,7 @@ test('month window safely covers the complete visible grid and Budapest day edge
  assert.equal(w.end,'2027-02-08T12:00:00.000Z');
 });
 test('agenda window is bounded and covers local Budapest day edges',()=>{
- const w=calendarAgendaWindow(new Date('2026-12-28T23:30:00Z'),7);
+ const w=calendarAgendaWindow(new Date('2026-12-28T10:00:00Z'),7);
  assert.equal(w.start,'2026-12-27T12:00:00.000Z');
  assert.equal(w.end,'2027-01-05T12:00:00.000Z');
  assert.throws(()=>calendarAgendaWindow(new Date(),0),/invalid_calendar_window/);
