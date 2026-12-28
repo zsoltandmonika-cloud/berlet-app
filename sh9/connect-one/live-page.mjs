@@ -51,7 +51,7 @@ function paintShell(p){
  document.getElementById('liveLanguage').textContent=en?'EN':'HU';
  const dock=document.querySelector('.co-dock');dock.dataset.qlDockOwner=p??'z';
  if(en){for(const [role,label] of [['home','Home'],['ask','Ask Léna'],['notifications','Notifications']])dock.querySelector('[data-ql-dock-role="'+role+'"] span').textContent=label}
- for(const [view,label] of Object.entries({mail:'Mail',calendar:'Calendar',smart:tr('Smart mappák','Smart folders'),accounts:tr('Fiókok','Accounts')}))liveTabs.querySelector('[data-office-view="'+view+'"]').textContent=label;
+ for(const [view,label] of Object.entries({mail:'Mail',calendar:tr('Naptár','Calendar'),smart:tr('Smart mappák','Smart folders'),accounts:tr('Fiókok','Accounts')}))liveTabs.querySelector('[data-office-view="'+view+'"]').textContent=label;
 }
 function selectTab(view){for(const b of liveTabs.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.officeView===view))}
 const labels={gmail:'Gmail',outlook:'Outlook',m365:'Microsoft 365'};
