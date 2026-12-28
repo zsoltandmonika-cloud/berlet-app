@@ -35,6 +35,17 @@ export function createDepartureStore({pool,clock=Date.now,dailyProbeLimit=8}){
    const r=await pool.query('INSERT INTO '+P+'(plan_id,owner_id,profile,provider,connection_id,device_id,session_id,event_key,event_start,plan,revision,state) SELECT $1,c.owner_id,c.profile,c.provider,c.connection_id,$6,$7,$8,$9,$10::jsonb,0,\'pending\' FROM '+C+' c WHERE c.owner_id=$2 AND c.profile=$3 AND c.provider=$4 AND c.connection_id=$5 AND c.status=\'active\' AND NOT EXISTS(SELECT 1 FROM '+R+' WHERE event_key=$8) ON CONFLICT DO NOTHING RETURNING plan',[p.planId,p.ownerId,p.profile,p.provider,p.connectionId,p.deviceId,p.sessionId,key,p.eventStart,JSON.stringify(p)]);
    return r.rowCount===1?p:null;
   },
+  async eventStatus(binding){
+   const key=departureReceiptKey(binding);
+   const r=await pool.query('SELECT state,plan FROM '+P+' WHERE owner_id=$1 AND profile=$2 AND provider=$3 AND connection_id=$4 AND device_id=$5 AND session_id=$6 AND event_key=$7',[binding.ownerId,binding.profile,binding.provider,binding.connectionId,binding.deviceId,binding.sessionId,key]);
+   const row=r.rows[0];
+   return row?{state:row.state,dueAt:row.plan.mode==='timetable'?row.plan.timetableDeparture:row.plan.eventStart-(row.plan.travelMinutes+10)*60000}:null;
+  },
+  async cancelEvent(binding){
+   const key=departureReceiptKey(binding);
+   const r=await pool.query("UPDATE "+P+" SET state='cancelled',revision=revision+1,plan=jsonb_set(jsonb_set(plan,'{state}',to_jsonb('cancelled'::text)),'{revision}',to_jsonb(revision+1)),updated_at=clock_timestamp() WHERE owner_id=$1 AND profile=$2 AND provider=$3 AND connection_id=$4 AND device_id=$5 AND session_id=$6 AND event_key=$7 AND state='pending'",[binding.ownerId,binding.profile,binding.provider,binding.connectionId,binding.deviceId,binding.sessionId,key]);
+   return r.rowCount===1;
+  },
   async listPending(limit=10){
    if(!Number.isInteger(limit)||limit<1||limit>20)throw Error('invalid_departure_limit');
    const r=await pool.query('SELECT p.plan FROM '+P+' p JOIN '+C+' c ON c.connection_id=p.connection_id AND c.owner_id=p.owner_id AND c.profile=p.profile AND c.provider=p.provider WHERE p.state=\'pending\' AND c.status=\'active\' AND p.event_start>$1 ORDER BY p.updated_at,p.event_start LIMIT $2',[clock()-300000,limit]);
