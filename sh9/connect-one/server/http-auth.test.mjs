@@ -137,6 +137,28 @@ test('mail writer uses fixed Graph endpoints, exact fields, and never retries un
  let count=0;const uncertain=createMailWriter({account,enabled:true,now:()=>0,authorize:async()=>({accountKey:account.key,accessToken:'fixture',expiresAt:100000,scopes:['mail.send']}),fetcher:async(u,o)=>{if(o.method==='GET')return new Response(JSON.stringify({mail:'sender@example.invalid'}));count++;throw Error('connection lost')}});
  await assert.rejects(uncertain({action:'send',confirmed:true,expectedSender:'sender@example.invalid',to:['a@example.invalid'],subject:'x',body:'x'}),/mail_action_outcome_unknown/);assert.equal(count,1);
 });
+test('Outlook delete moves a message to Deleted Items with Mail.ReadWrite and never permanently deletes',async()=>{
+ const account={profile:'z',provider:'outlook',id:connectionId,key:accountKey('z','outlook',connectionId)};
+ const payload={action:'delete',confirmed:true,expectedSender:'sender@example.invalid',messageId:'AAMk_test=',folder:'inbox'};
+ const calls=[];let identityReads=0;
+ const opts={account,enabled:true,now:()=>0,authorize:async({requiredScope})=>({accountKey:account.key,accessToken:'fixture',expiresAt:100000,scopes:[requiredScope]}),fetcher:async(url,o)=>{
+  if(o.method==='GET'){identityReads++;return new Response(JSON.stringify({mail:'sender@example.invalid'}))}
+  calls.push({url,method:o.method,body:JSON.parse(o.body),redirect:o.redirect,prefer:o.headers.Prefer});
+  return new Response(JSON.stringify({id:'AAMk_moved='}),{status:201});
+ }};
+ await assert.rejects(createMailWriter({...opts,deleteEnabled:false})(payload),/mail_write_disabled/);assert.equal(identityReads,0);
+ const writer=createMailWriter({...opts,deleteEnabled:true});
+ await assert.rejects(writer({...payload,folder:'deleteditems'}),/invalid_mail_action/);
+ await assert.rejects(writer({...payload,ownerId:'foreign'}),/invalid_mail_action/);
+ assert.equal((await writer(payload)).accepted,true);
+ assert.equal(identityReads,1);assert.equal(calls.length,1);
+ assert.ok(calls[0].url.endsWith('/messages/AAMk_test=/move'));
+ assert.equal(calls[0].method,'POST');assert.deepEqual(calls[0].body,{destinationId:'deleteditems'});
+ assert.equal(calls[0].redirect,'error');assert.equal(calls[0].prefer,'IdType="ImmutableId"');
+ let attempts=0;
+ const uncertain=createMailWriter({...opts,deleteEnabled:true,fetcher:async(url,o)=>{if(o.method==='GET')return new Response(JSON.stringify({mail:'sender@example.invalid'}));attempts++;throw Error('connection lost')}});
+ await assert.rejects(uncertain(payload),/mail_action_outcome_unknown/);assert.equal(attempts,1);
+});
 test('mail-action API requires explicit action fields, confirmation and correct provider',async()=>{
  const f=httpFixture(),mailAction={action:'send',confirmed:false,to:['a@example.invalid'],subject:'x',body:'x'};
  const base={profile:'z',provider:'outlook',connectionId,kind:'mail-action',mailAction};
@@ -174,7 +196,7 @@ test('reply target prefers Reply-To; wrong or changed target prevents sending',a
  assert.equal((await writer({...payload,expectedReplyTo:['reply@example.invalid']})).accepted,true);assert.equal(writes,1);
 });
 
-import {createGmailWriter,encodeGmailMime,GMAIL_SEND_SCOPE} from './gmail-write.mjs';
+import {createGmailWriter,encodeGmailMime,GMAIL_SEND_SCOPE,GMAIL_MODIFY_SCOPE,buildGmailDelete} from './gmail-write.mjs';
 test('Gmail send encodes UTF-8 safely, blocks header injection and verifies mailbox before mutation',async()=>{
  const account={profile:'z',provider:'gmail',id:connectionId,key:accountKey('z','gmail',connectionId)};
  const payload={action:'send',confirmed:true,expectedSender:'sender@example.invalid',to:['a@example.invalid'],cc:['b@example.invalid'],subject:'Árvíztűrő tükörfúrógép',body:'Szia!\nÜdv.'};
@@ -260,6 +282,31 @@ test('Composer supports Gmail message IDs without Outlook folder and retains Gra
 
 
 import {buildGmailMarkRead,GMAIL_MODIFY_SCOPE} from './gmail-write.mjs';
+test('Gmail delete moves a message to Trash using gmail.modify and verifies the provider result',async()=>{
+ const account={profile:'z',provider:'gmail',id:connectionId,key:accountKey('z','gmail',connectionId)};
+ const payload={action:'delete',confirmed:true,expectedSender:'sender@example.invalid',messageId:'original123'};
+ const calls=[];let reads=0;
+ const opts={account,enabled:true,now:()=>0,authorize:async({requiredScope})=>{assert.equal(requiredScope,GMAIL_MODIFY_SCOPE);return {accountKey:account.key,accessToken:'fixture',expiresAt:100000,scopes:[requiredScope]}},fetcher:async(url,o)=>{
+  if(o.method==='GET'){reads++;return new Response(JSON.stringify({emailAddress:'sender@example.invalid'}))}
+  calls.push({url,options:o});
+  return new Response(JSON.stringify({id:'original123',labelIds:['INBOX','TRASH']}));
+ }};
+ assert.deepEqual(buildGmailDelete(payload),{action:'delete',sender:'sender@example.invalid',messageId:'original123'});
+ await assert.rejects(createGmailWriter(opts)(payload),/mail_write_disabled/);assert.equal(reads,0);
+ const writer=createGmailWriter({...opts,deleteEnabled:true});
+ for(const bad of [{confirmed:false},{messageId:'../x'},{folder:'inbox'},{url:'https://evil.invalid'}])await assert.rejects(writer({...payload,...bad}),/invalid_mail_action|mail_action_confirmation_required/);
+ await assert.rejects(createGmailWriter({...opts,deleteEnabled:true,authorize:async()=>({accountKey:account.key,accessToken:'fixture',expiresAt:100000,scopes:[GMAIL_SEND_SCOPE]})})(payload),/mail_write_consent_required/);
+ await assert.rejects(writer({...payload,expectedSender:'wrong@example.invalid'}),/mail_sender_changed/);
+ assert.equal(calls.length,0);
+ assert.deepEqual(await writer(payload),{action:'delete',accepted:true});
+ assert.equal(reads,2);assert.equal(calls.length,1);
+ assert.equal(calls[0].url,'https://gmail.googleapis.com/gmail/v1/users/me/messages/original123/trash');
+ assert.equal(calls[0].options.method,'POST');assert.equal(Object.hasOwn(calls[0].options,'body'),false);
+ assert.equal(calls[0].options.redirect,'error');
+ const noTrash=createGmailWriter({...opts,deleteEnabled:true,fetcher:async(url,o)=>o.method==='GET'?new Response(JSON.stringify({emailAddress:'sender@example.invalid'})):new Response(JSON.stringify({id:'original123',labelIds:['INBOX']}))});
+ await assert.rejects(noTrash(payload),/mail_action_outcome_unknown/);
+});
+
 test('Gmail mark-read requires separate opt-in, exact action, scoped grant and verified mailbox',async()=>{
  const account={profile:'z',provider:'gmail',id:connectionId,key:accountKey('z','gmail',connectionId)};
  const payload={action:'mark-read',confirmed:true,expectedSender:'sender@example.invalid',messageId:'original123',isRead:true};
@@ -278,6 +325,17 @@ test('Gmail mark-read requires separate opt-in, exact action, scoped grant and v
  assert.deepEqual(await writer(payload),{action:'mark-read',accepted:true});
  assert.deepEqual(await writer({...payload,isRead:false}),{action:'mark-read',accepted:true});
  assert.deepEqual(writes,[{removeLabelIds:['UNREAD']},{addLabelIds:['UNREAD']}]);
+});
+test('mail-action API accepts only confirmed provider-specific recoverable delete operations',async()=>{
+ const calls=[];
+ const service={begin:async()=>{},complete:async()=>{},connections:async()=>[],snapshot:async a=>{calls.push(a);return {accountKey:'fixture',profile:a.profile,kind:a.kind,result:{action:a.mailAction.action,accepted:true}}}};
+ const handle=createConnectOneHttp({service,allowedOrigin:origin,rateLimit:async()=>true});
+ const gmail={profile:'z',provider:'gmail',connectionId,kind:'mail-action',mailAction:{action:'delete',confirmed:true,expectedSender:'sender@example.invalid',messageId:'original123'}};
+ for(const bad of [{...gmail,mailAction:{...gmail.mailAction,folder:'inbox'}},{...gmail,mailAction:{...gmail.mailAction,ownerId:'foreign'}},{...gmail,mailAction:{...gmail.mailAction,permanent:true}}])assert.equal((await handle(req('snapshot',bad))).status,400);
+ const g=await handle(req('snapshot',gmail));assert.equal(g.status,200);assert.deepEqual((await g.json()).result,{action:'delete',accepted:true});
+ const outlook={profile:'z',provider:'outlook',connectionId,kind:'mail-action',mailAction:{action:'delete',confirmed:true,expectedSender:'sender@example.invalid',messageId:'AAMk_test=',folder:'inbox'}};
+ const o=await handle(req('snapshot',outlook));assert.equal(o.status,200);assert.deepEqual((await o.json()).result,{action:'delete',accepted:true});
+ assert.equal(calls.length,2);
 });
 test('Gmail mark-read API rejects client label operations and projects acceptance only',async()=>{
  let calls=0;const service={begin:async()=>{},complete:async()=>{},connections:async()=>{},snapshot:async a=>{calls++;return {accountKey:'fixture',profile:a.profile,kind:a.kind,result:{action:a.mailAction.action,accepted:true,secret:'leak'}}}};
