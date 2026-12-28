@@ -20,8 +20,9 @@ The dedicated SHO Connect One QA workflow creates a disposable PostgreSQL 16 dat
 - Gmail uses `users.messages.trash` and requires the delegated `gmail.modify` scope.
 - Outlook and Microsoft 365 use Microsoft Graph `message: move` with destination `deleteditems` and require `Mail.ReadWrite`.
 - Permanent deletion is not implemented.
-- The server-side switches default off: set `CO_GMAIL_MAIL_DELETE=true`, `CO_OUTLOOK_MAIL_DELETE=true`, and/or `CO_M365_MAIL_DELETE=true` only after backup and provider QA. The matching `CO_<PROVIDER>_MAIL_WRITE=true` switch must also be enabled.
-- Existing Gmail connections that lack `gmail.modify` must be reconnected after the feature is enabled so the user can grant the additional scope. The PWA receives a delete capability and will ask for reconnection when it is absent.
+- The server-side switches default off: set `CO_GMAIL_MAIL_DELETE=true`, `CO_OUTLOOK_MAIL_DELETE=true`, and/or `CO_M365_MAIL_DELETE=true` only after backup and provider QA. Delete is an independent opt-in and does not require `CO_<PROVIDER>_MAIL_WRITE=true`.
+- The delete switch grants only the recoverable delete action when paired with the provider's `gmail.modify` or `Mail.ReadWrite` consent. Send, reply, forward and mark-read remain separately controlled by `CO_<PROVIDER>_MAIL_WRITE=true` (and the Gmail mark-read switch where applicable).
+- Existing Gmail or Outlook connections that lack the required delete scope must be reconnected after the feature is enabled so the user can grant the additional scope. The PWA receives a delete capability and will ask for reconnection when it is absent.
 - Keep the PWA `mailDeleteEnabled` flag off until the Oracle gateway is deployed and verified.
 
 ## Remaining work
