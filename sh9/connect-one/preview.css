@@ -294,3 +294,17 @@ body:has(#liveMain > .co-calendar-detail) .co-header{min-height:34px}
 .co-reminder-editor,.co-reminder-form{display:grid;gap:8px;min-width:0}.co-reminder-editor [hidden]{display:none!important}.co-reminder-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}.co-reminder-row select,.co-reminder-row input{min-width:0;max-width:100%;font:inherit;color:inherit;background:rgba(127,127,127,.10);border:1px solid currentColor;border-radius:8px;padding:8px}.co-reminder-row input{width:7em}.co-reminder-row select{flex:1 1 120px}.co-reminder-form .co-calendar-field input[type=checkbox]{width:20px;height:20px;flex-shrink:0;accent-color:currentColor}
 
 .co-shared-guardian-map{display:block;width:100%;height:100%;border:0;background:transparent}
+
+/* Full Calendar editor candidate: inherits existing Connect One theme tokens. */
+.co-full-calendar-editor{display:grid;gap:12px;min-width:0}
+.co-full-calendar-editor .co-compose-fields{min-width:0}
+.co-full-calendar-editor .co-editor-time{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;min-width:0}
+.co-full-calendar-editor .co-editor-time>.co-toolbar,.co-full-calendar-editor .co-editor-time>.co-caption,.co-full-calendar-editor .co-editor-time>.co-compose-confirm{grid-column:1/-1}
+.co-full-calendar-editor .co-editor-time input{min-width:0;width:100%;min-height:44px;color-scheme:dark}
+.co-full-calendar-editor .co-toolbar{flex-wrap:wrap;gap:8px}
+.co-full-calendar-editor .co-toolbar button{min-height:44px}
+.co-full-calendar-editor .co-editor-more{display:grid;gap:10px}
+.co-full-calendar-editor .co-editor-more[open]>summary{margin-bottom:10px}
+.co-full-calendar-editor .co-editor-person{overflow-wrap:anywhere;align-items:center}
+.co-full-calendar-editor .co-editor-person span{flex:1;min-width:0}
+.co-full-calendar-editor [hidden]{display:none!important}
