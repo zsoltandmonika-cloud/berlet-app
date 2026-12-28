@@ -19,6 +19,7 @@ internal object PremiumWidgetChrome {
         val alpha=opacity.coerceIn(0,100)*255/100
         return android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
             palette(rose).map{(it and 0xFFFFFF) or (alpha shl 24)}.toIntArray()).apply{
+            cornerRadius=18f*c.resources.displayMetrics.density
             setStroke((1.2f*c.resources.displayMetrics.density).toInt().coerceAtLeast(1),(accent(rose) and 0xFFFFFF) or (alpha shl 24))
         }
     }
@@ -35,15 +36,16 @@ internal object PremiumWidgetChrome {
         val p=Paint(Paint.ANTI_ALIAS_FLAG).apply{shader=LinearGradient(0f,0f,0f,82f,intArrayOf(if(active)softColor(color) else 0xFF394553.toInt(),if(active)0xFF222A37.toInt() else 0xFF18212E.toInt()),null,Shader.TileMode.CLAMP)}
         cv.drawRoundRect(rect,13f,13f,p);p.shader=null;p.style=Paint.Style.STROKE;p.strokeWidth=if(active)3f else 1.5f;p.color=if(active)softColor(color) else (softColor(color) and 0xFFFFFF) or 0x88000000.toInt();cv.drawRoundRect(rect,13f,13f,p);return b
     }
-    fun apply(c:Context,v:RemoteViews,rose:Boolean,opacity:Int,frame:Boolean) {
-        val density=c.resources.displayMetrics.density
-        // Bounded bitmap: Android RemoteViews supports ImageView bitmap backgrounds.
-        val width=360
-        val height=480
+    fun apply(c:Context,v:RemoteViews,rose:Boolean,opacity:Int,frame:Boolean,widthDp:Int=360,heightDp:Int=480) {
+        val geometry=PremiumWidgetGeometry.fromDp(widthDp,heightDp)
+        // Bounded aspect-correct bitmap: no stretched circular corners.
+        val width=geometry.width
+        val height=geometry.height
         val bitmap=Bitmap.createBitmap(width,height,Bitmap.Config.ARGB_8888)
         val canvas=Canvas(bitmap)
-        val rect=RectF(1f,1f,width-1f,height-1f)
-        val radius=12f*density
+        val inset=geometry.stroke/2f+1f
+        val rect=RectF(inset,inset,width-inset,height-inset)
+        val radius=geometry.radius
         val colors=palette(rose)
         val alpha=opacity.coerceIn(0,100)*255/100
         val paint=Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -57,7 +59,7 @@ internal object PremiumWidgetChrome {
             val shine=if(rose)0xFFF0C9D7.toInt() else 0xFFE6EDF5.toInt()
             paint.shader=RadialGradient(width*.85f,height*.99f,width*.8f,intArrayOf((shine and 0xFFFFFF) or 0x88000000.toInt(),Color.TRANSPARENT),null,Shader.TileMode.CLAMP)
             paint.alpha=alpha;canvas.drawRect(rect,paint);canvas.restore()
-            paint.style=Paint.Style.STROKE;paint.strokeWidth=2.2f;paint.alpha=255
+            paint.style=Paint.Style.STROKE;paint.strokeWidth=geometry.stroke;paint.alpha=255
             paint.shader=LinearGradient(0f,0f,width.toFloat(),height.toFloat(),intArrayOf(shine,accent(rose),shine),floatArrayOf(0f,.5f,1f),Shader.TileMode.CLAMP)
             canvas.drawRoundRect(rect,radius,radius,paint)
         }
