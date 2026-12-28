@@ -196,7 +196,7 @@ test('reply target prefers Reply-To; wrong or changed target prevents sending',a
  assert.equal((await writer({...payload,expectedReplyTo:['reply@example.invalid']})).accepted,true);assert.equal(writes,1);
 });
 
-import {createGmailWriter,encodeGmailMime,GMAIL_SEND_SCOPE,GMAIL_MODIFY_SCOPE,buildGmailDelete} from './gmail-write.mjs';
+import {createGmailWriter,encodeGmailMime,GMAIL_SEND_SCOPE,buildGmailDelete} from './gmail-write.mjs';
 test('Gmail send encodes UTF-8 safely, blocks header injection and verifies mailbox before mutation',async()=>{
  const account={profile:'z',provider:'gmail',id:connectionId,key:accountKey('z','gmail',connectionId)};
  const payload={action:'send',confirmed:true,expectedSender:'sender@example.invalid',to:['a@example.invalid'],cc:['b@example.invalid'],subject:'Árvíztűrő tükörfúrógép',body:'Szia!\nÜdv.'};
