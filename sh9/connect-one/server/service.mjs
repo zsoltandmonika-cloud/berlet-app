@@ -1,3 +1,4 @@
+import {createExistingDraftWriter} from './mail-existing-draft.mjs';
 import {createMailDraftWriter} from './mail-draft-write.mjs';
 import {createMailRecipientHistory} from './mail-recipient-history.mjs';
 import {createDepartureRuntime} from './departure-runtime.mjs';
@@ -227,7 +228,7 @@ export function createConnectOneService({pool,registrations,keys,activeKeyId,aut
    }
    if(kind==='mail-full-draft'){
     if(widgetSessions.has(session)||registrations[provider]?.mailFullCompose!==true||registrations[provider]?.mailWrite!==true)throw Error('mail_write_disabled');
-    const writer=createMailDraftWriter({account,enabled:true,fetcher,now,beforeWrite:ensureSameOwner,authorize:async({requiredScope})=>{
+    const writer=(mailAction?.action==='draft-create'?createMailDraftWriter:createExistingDraftWriter)({account,enabled:true,fetcher,now,beforeWrite:ensureSameOwner,authorize:async({requiredScope})=>{
      await ensureSameOwner();const grant=await broker.grant({session,profile,provider,connectionId,requiredScope});await ensureSameOwner();return grant;
     }});
     const result=await writer(mailAction,{signal});try{await ensureSameOwner()}catch{throw Error('mail_draft_outcome_unknown')}

@@ -1,3 +1,4 @@
+import {validateDraftAction} from './mail-existing-draft.mjs';
 import {buildMailDraft,validDraftId} from './mail-draft-write.mjs';
 import {MAIL_BODY_MAX} from './mail-outbound-files.mjs';
 import {validateDepartureAction} from './departure-runtime.mjs';
@@ -35,7 +36,7 @@ const errorMap=Object.freeze({
  token_endpoint_unavailable:503,oauth_not_configured:503,unverified_provider_identity:403,
  invalid_departure_action:400,departure_unavailable:403,departure_time_outside_window:422,departure_event_changed:409,
  invalid_recipient_history:400,recipient_history_unavailable:503,
- mail_draft_outcome_unknown:502,invalid_mail_attachment:400,invalid_calendar_attachment:400,calendar_binary_attachment_unsupported:422,
+ mail_draft_outcome_unknown:502,mail_draft_not_editable:422,mail_draft_changed:409,invalid_mail_attachment:400,invalid_calendar_attachment:400,calendar_binary_attachment_unsupported:422,
  invalid_calendar_recurrence:400,calendar_recurrence_unsupported:422,invalid_calendar_edit_action:400,calendar_edit_confirmation_required:400,calendar_guest_confirmation_required:400,calendar_dst_gap:422,calendar_dst_ambiguous:422,calendar_provider_time_ambiguous:422,
  invalid_calendar_reminder_action:400,calendar_reminder_confirmation_required:400,calendar_write_disabled:403,calendar_write_consent_required:403,calendar_event_not_editable:422,calendar_event_unavailable:422,calendar_event_changed:409,calendar_write_rejected:422,calendar_write_outcome_unknown:502,
  invalid_calendar_window:400,invalid_timestamp:400,invalid_snapshot:400,invalid_message_id:400,unsupported_message_provider:400,message_too_large:413,message_text_unavailable:422,invalid_attachment_id:400,attachment_too_large:413,unsupported_attachment:422,invalid_mail_folder:400,invalid_account_preferences:400,invalid_widget_request:400,widget_device_unavailable:503,widget_device_denied:401,invalid_notification_binding:400,notification_unavailable:503,notification_device_unavailable:409,notification_preferences_disabled:409,invalid_mail_notifications:400,invalid_smart_folders:400,invalid_mail_action:400,invalid_mail_recipient:400,mail_action_confirmation_required:400,mail_write_disabled:403,mail_write_consent_required:403,mail_action_rejected:422,mail_action_outcome_unknown:502,mail_identity_unavailable:422,mail_sender_changed:409,mail_reply_target_unavailable:422,mail_reply_target_changed:409
@@ -75,10 +76,16 @@ export function createConnectOneHttp({service,allowedOrigin,rateLimit}){
    if(op==='mail-full-draft'){
     fields(b,['profile','provider','connectionId','mailAction']);
     if(!uuid.test(b.connectionId??''))throw Error('invalid_body');
-    buildMailDraft(b.provider,b.mailAction);
+    if(b.mailAction?.action==='draft-create')buildMailDraft(b.provider,b.mailAction);else validateDraftAction(b.mailAction);
     const r=await service.snapshot({...input,connectionId:b.connectionId,kind:'mail-full-draft',mailAction:b.mailAction,signal:request.signal});
-    if(r.profile!==b.profile||r.kind!=='mail-full-draft'||r.result?.action!=='draft-create'||r.result?.accepted!==true||!validDraftId(r.result.draftId))throw Error('mail_draft_outcome_unknown');
-    return reply(200,{accountKey:r.accountKey,profile:r.profile,kind:r.kind,result:{action:'draft-create',accepted:true,draftId:r.result.draftId}});
+    if(r.profile!==b.profile||r.kind!=='mail-full-draft'||r.result?.action!==b.mailAction.action||r.result?.accepted!==true)throw Error('mail_draft_outcome_unknown');
+    if(b.mailAction.action==='draft-read'){
+     const d=r.result.draft;
+     if(!validDraftId(d?.draftId)||!/^[a-f0-9]{64}$/.test(d.revision??'')||!['to','cc','bcc'].every(k=>Array.isArray(d[k])&&d[k].length<=50&&d[k].every(validSender))||typeof d.subject!=='string'||d.subject.length>998||typeof d.body!=='string'||d.body.length>16000)throw Error('mail_draft_not_editable');
+     return reply(200,{accountKey:r.accountKey,profile:r.profile,kind:r.kind,result:{action:'draft-read',accepted:true,draft:d}});
+    }
+    if(!validDraftId(r.result.draftId))throw Error('mail_draft_outcome_unknown');
+    return reply(200,{accountKey:r.accountKey,profile:r.profile,kind:r.kind,result:{action:r.result.action,accepted:true,draftId:r.result.draftId}});
    }
    if(op==='mail-full-send'){
     fields(b,['profile','provider','connectionId','mailAction']);
