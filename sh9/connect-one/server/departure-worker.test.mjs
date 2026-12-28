@@ -62,3 +62,23 @@ test('scheduler is off by default, only a deliberate activation can process plan
  assert.deepEqual(await enabled.tick(),{processed:1,failed:0});assert.equal(reads,1);
  await enabled.stop();assert.deepEqual(await enabled.tick(),{processed:0,failed:0});
 });
+
+import {dispatchVerifiedDeparturePush} from './departure-push-edge-candidate/contract.mjs';
+import {createHmac} from 'node:crypto';
+test('edge receiver authenticates session twice, revalidates device and projects exact profile only',async()=>{
+ const secret='a'.repeat(64),payload=departurePushPayload(now,ids[4]);
+ const request={ownerId:plan.ownerId,sessionId:plan.sessionId,profile:'m',deviceId:plan.deviceId,issuedAt:now,payload};
+ const raw=JSON.stringify(request),signature=createHmac('sha256',Buffer.from(secret,'hex')).update(raw).digest('hex');
+ const device={id:plan.deviceId,user_id:plan.ownerId,profile_key:'monika',enabled:true,last_test_at:'fixture',endpoint:'https://fcm.googleapis.com/fcm/send/'+ 'a'.repeat(80),p256dh:'fixture-key',auth_secret:'fixture-auth'};
+ let checks=0,claims=0,sends=0;
+ const opts={raw,signature,secret,clock:()=>now,authorizeSessionDevice:async()=>{checks++;return true},findDevice:async()=>device,claim:async()=>++claims===1,deliver:async(d,p)=>{sends++;assert.deepEqual(p,{...payload,profile:'m'});return true}};
+ assert.deepEqual(await dispatchVerifiedDeparturePush(opts),{status:200,accepted:true});assert.equal(checks,2);assert.equal(sends,1);
+ assert.equal((await dispatchVerifiedDeparturePush(opts)).status,409);assert.equal(sends,1);
+ assert.equal((await dispatchVerifiedDeparturePush({...opts,raw:raw+' '})).status,401);
+ assert.equal((await dispatchVerifiedDeparturePush({...opts,authorizeSessionDevice:async()=>false})).status,403);
+ assert.equal((await dispatchVerifiedDeparturePush({...opts,findDevice:async()=>({...device,profile_key:'zsolt'})})).status,403);
+ assert.equal((await dispatchVerifiedDeparturePush({...opts,findDevice:async()=>({...device,endpoint:'https://evil.invalid/'+ 'a'.repeat(80)})})).status,403);
+ let count=0;assert.equal((await dispatchVerifiedDeparturePush({...opts,claim:async()=>true,authorizeSessionDevice:async()=>++count===1})).status,403);
+ let finds=0;assert.equal((await dispatchVerifiedDeparturePush({...opts,claim:async()=>true,findDevice:async()=>++finds===1?device:{...device,p256dh:'rotated'}})).status,403);
+ assert.equal(sends,1);
+});
