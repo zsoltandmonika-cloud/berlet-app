@@ -4,19 +4,20 @@
  android:layout_height="match_parent">
  <ImageView android:id="@+id/co_widget_chrome" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:importantForAccessibility="no" />
  <LinearLayout android:orientation="vertical" android:layout_width="match_parent"
-  android:layout_height="match_parent" android:padding="8dp">
- <LinearLayout android:orientation="horizontal" android:gravity="center_vertical" android:layout_width="match_parent" android:layout_height="32dp">
+  android:layout_height="match_parent" android:padding="5dp">
+ <LinearLayout android:orientation="horizontal" android:gravity="center_vertical" android:layout_width="match_parent" android:layout_height="28dp">
   <TextView android:id="@+id/co_widget_heading" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:gravity="center_vertical"
    android:text="Connect One" android:textColor="#FFE0B2A1" android:textSize="15sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" />
-  <TextView android:id="@+id/co_widget_refresh" android:layout_width="34dp" android:layout_height="match_parent" android:gravity="center" android:text="↻" android:textSize="21sp" android:textColor="#FFC4CDD8" />
-  <TextView android:id="@+id/co_widget_settings" android:layout_width="34dp" android:layout_height="match_parent" android:gravity="center" android:text="⚙" android:textSize="20sp" android:textColor="#FFC4CDD8" />
+  <TextView android:id="@+id/co_widget_refresh" android:layout_width="30dp" android:layout_height="match_parent" android:gravity="center" android:text="↻" android:textSize="21sp" android:textColor="#FFC4CDD8" />
+  <TextView android:id="@+id/co_widget_settings" android:layout_width="30dp" android:layout_height="match_parent" android:gravity="center" android:text="⚙" android:textSize="20sp" android:textColor="#FFC4CDD8" />
  </LinearLayout>
- <LinearLayout android:id="@+id/co_widget_profile_line" android:orientation="horizontal" android:gravity="center_vertical" android:layout_width="match_parent" android:layout_height="40dp" android:paddingTop="1dp" android:paddingBottom="2dp">
-  <ImageView android:id="@+id/co_widget_avatar" android:layout_width="34dp" android:layout_height="34dp" android:layout_marginEnd="7dp" android:scaleType="fitCenter" android:contentDescription="SHO" android:visibility="gone" />
-  <TextView android:id="@+id/co_widget_profile" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:textColor="#FFFFFFFF" android:textSize="17sp" android:maxLines="1" android:ellipsize="end"/>
-  <TextView android:id="@+id/co_widget_count" android:layout_width="wrap_content" android:layout_height="28dp" android:gravity="center" android:paddingStart="8dp" android:paddingEnd="8dp" android:textColor="#FFFFFFFF" android:textSize="13sp" android:textStyle="bold" android:background="@drawable/co_premium_pill" />
+ <LinearLayout android:id="@+id/co_widget_profile_line" android:orientation="horizontal" android:gravity="center_vertical" android:layout_width="match_parent" android:layout_height="34dp" android:paddingTop="0dp" android:paddingBottom="1dp">
+  <ImageView android:id="@+id/co_widget_avatar" android:layout_width="28dp" android:layout_height="28dp" android:layout_marginEnd="5dp" android:scaleType="fitCenter" android:contentDescription="SHO" android:visibility="gone" />
+  <TextView android:id="@+id/co_widget_profile" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:textColor="#FFFFFFFF" android:textSize="16sp" android:maxLines="1" android:ellipsize="end"/>
+  <ImageView android:id="@+id/co_widget_mail_icon" android:layout_width="23dp" android:layout_height="23dp" android:layout_marginEnd="3dp" android:src="@drawable/co_widget_ruby_envelope" android:scaleType="fitCenter" android:visibility="gone" android:importantForAccessibility="no"/>
+  <TextView android:id="@+id/co_widget_count" android:layout_width="wrap_content" android:layout_height="24dp" android:gravity="center" android:paddingStart="5dp" android:paddingEnd="5dp" android:textColor="#FFFFFFFF" android:textSize="13sp" android:textStyle="bold" android:background="@drawable/co_premium_pill" />
  </LinearLayout>
- <LinearLayout android:id="@+id/co_widget_switch" android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="30dp" android:visibility="gone" android:paddingBottom="2dp">
+ <LinearLayout android:id="@+id/co_widget_switch" android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="27dp" android:visibility="gone" android:paddingBottom="2dp">
   <TextView android:id="@+id/co_widget_agenda" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:gravity="center" android:text="Agenda" android:textSize="12sp" />
   <TextView android:id="@+id/co_widget_month" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:gravity="center" android:text="Havi" android:textSize="12sp" />
  </LinearLayout>
@@ -27,7 +28,7 @@
  </LinearLayout>
  <LinearLayout android:id="@+id/co_widget_accounts" android:orientation="vertical" android:layout_width="match_parent" android:layout_height="wrap_content" android:visibility="gone" />
  <TextView android:id="@+id/co_widget_subtitle" android:layout_width="match_parent" android:layout_height="wrap_content"
-  android:text="Kapcsolódás szükséges / Connection required" android:textColor="#FFC5CCD7" android:textSize="10sp" android:paddingTop="2dp" android:paddingBottom="3dp" android:maxLines="1" android:ellipsize="end" />
+  android:text="Kapcsolódás szükséges / Connection required" android:textColor="#FFC5CCD7" android:textSize="10sp" android:paddingTop="1dp" android:paddingBottom="1dp" android:maxLines="1" android:ellipsize="end" />
  <GridView android:id="@+id/co_widget_grid" android:layout_width="match_parent" android:layout_height="210dp"
   android:numColumns="7" android:stretchMode="columnWidth" android:verticalSpacing="2dp"
   android:horizontalSpacing="2dp" android:visibility="gone" />

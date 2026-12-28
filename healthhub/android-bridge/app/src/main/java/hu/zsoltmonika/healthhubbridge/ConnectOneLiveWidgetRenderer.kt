@@ -33,7 +33,7 @@ internal object ConnectOneLiveWidgetRenderer {
             return
         }
         val count=snapshot.unread?.let{PremiumWidgetFormat.number(it,locale)}?:"–"
-        v.setTextViewText(R.id.co_widget_count,"✉  "+count+" "+tr("új","new"))
+        v.setTextViewText(R.id.co_widget_count,count+" "+tr("új","new"))
         val partial = if(!snapshot.mailComplete || !snapshot.calendarComplete) tr(" · részleges lista"," · partial list") else ""
         val timestamp = DateTimeFormatter.ofPattern("HH:mm").withZone(zone).format(java.time.Instant.ofEpochMilli(snapshot.observedAt))
         v.setTextViewText(R.id.co_widget_subtitle,tr("Frissítve ","Updated ")+timestamp+partial)
@@ -126,6 +126,8 @@ internal object ConnectOneLiveWidgetRenderer {
                     item.setImageViewBitmap(R.id.co_row_initial,PremiumWidgetChrome.monogram(color,PremiumWidgetFormat.initials(name?:r.label)))
                     item.setTextViewText(R.id.co_row_timestamp,if(PremiumWidgetFormat.sameDay(r.at,java.time.Instant.ofEpochMilli(now)))PremiumWidgetFormat.time(r.at) else DateTimeFormatter.ofPattern("MM.dd.").withZone(zone).format(r.at))
                     item.setTextViewText(R.id.co_row_caption,r.label)
+                    // The account remains identifiable; the compact preview omits the redundant caption unless requested.
+                    item.setViewVisibility(R.id.co_row_caption,if(options.preview||snapshot.accounts.size>1)View.VISIBLE else View.GONE)
                     if(detail!=null){item.setViewVisibility(R.id.co_row_preview,View.VISIBLE);item.setTextViewText(R.id.co_row_preview,detail)}
                     if(r.unread==true||r.starred==true||r.important==true){
                         item.setViewVisibility(R.id.co_row_status,View.VISIBLE)

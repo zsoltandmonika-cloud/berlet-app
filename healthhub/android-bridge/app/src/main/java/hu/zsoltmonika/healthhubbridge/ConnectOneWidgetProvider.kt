@@ -226,6 +226,7 @@ class ConnectOneWidgetProvider : AppWidgetProvider() {
             v.setTextViewTextSize(R.id.co_widget_heading, TypedValue.COMPLEX_UNIT_SP, 14f * cfg.font / 100)
             v.setTextViewText(R.id.co_widget_heading, "SHO Connect One"+if(cfg.type in 1..2) " · "+c.tr("Naptár","Calendar") else "")
             v.setViewVisibility(R.id.co_widget_count,if(cfg.type in listOf(0,3))View.VISIBLE else View.GONE)
+            v.setViewVisibility(R.id.co_widget_mail_icon,if(cfg.type in listOf(0,3))View.VISIBLE else View.GONE)
             val options=owner?.let{PremiumWidgetOptions.read(c,id,it)}?:PremiumWidgetOptions()
             v.setTextViewText(R.id.co_month_label,(options.month?:PremiumWidgetOptions.today()).format(java.time.format.DateTimeFormatter.ofPattern("yyyy. MMMM",WidgetLocale.locale(c))))
             ConnectOneLiveWidgetRenderer.render(c,v,cfg,profile,snapshot,System.currentTimeMillis(),options,id)

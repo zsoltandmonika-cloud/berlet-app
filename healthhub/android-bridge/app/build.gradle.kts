@@ -69,8 +69,8 @@ android {
         // Signed OTA promotion is separately approved and certificate-gated.
         // Build 71 / 0.15.44 is a signed candidate only; OTA promotion is handled by the separate release workflow.
         if (hhSamsungIntegratedCandidateEnabled) {
-            versionCode = 71
-            versionName = "0.15.44"
+            versionCode = 73
+            versionName = "0.15.46"
         }
         // Actual signed publication remains separately approved and certificate-gated.
         // No signed OTA is published by merging: release requires manual approval.
