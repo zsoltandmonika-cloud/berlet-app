@@ -203,6 +203,8 @@ try:
         assert abs(page.locator(".co-luxury-avatar").bounding_box()["height"]-54)<=1
         new_mail=page.get_by_role("button",name="Új levél",exact=True)
         expect(new_mail).to_be_visible()
+        mail_rose=new_mail.evaluate("(el)=>getComputedStyle(el).backgroundImage")
+        assert mail_rose!="none"
         assert page.locator(".co-premium-overview > :first-child").get_attribute("class")=="co-premium-new-mail"
         before_compose=len([c for c in calls if c.get("kind")=="mail-action"])
         new_mail.click()
@@ -281,6 +283,13 @@ try:
         expect(page.locator(".co-calendar-overview")).to_be_visible()
         expect(page.locator(".co-calendar-mode-button")).to_have_count(2)
         expect(page.locator(".co-luxury-profile-copy strong")).to_have_text("Mónika")
+        expect(page.locator(".co-calendar-overview-head h2")).to_have_text("Naptár és Agenda")
+        expect(page.locator(".co-calendar-overview-head .co-caption")).to_have_count(0)
+        hero_height=page.locator(".co-luxury-hero").bounding_box()["height"]
+        title_height=page.locator(".co-calendar-overview-head").bounding_box()["height"]
+        assert abs(hero_height-60)<=1 and abs(title_height-hero_height)<=1,(hero_height,title_height)
+        for selector in (".co-calendar-mode-button[aria-pressed=true]",".co-calendar-filter[aria-pressed=true]"):
+            assert page.locator(selector).evaluate("(el)=>getComputedStyle(el).backgroundImage")==mail_rose,selector
         page.locator('[data-calendar-day="'+calendar_day+'"]').click()
         expect(page.get_by_text("Fixture calendar",exact=True)).to_be_visible()
         page.locator(".co-calendar-event").click()
