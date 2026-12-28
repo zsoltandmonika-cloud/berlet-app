@@ -290,6 +290,9 @@ try:
         assert abs(hero_height-60)<=1 and abs(title_height-hero_height)<=1,(hero_height,title_height)
         for selector in (".co-calendar-mode-button[aria-pressed=true]",".co-calendar-filter[aria-pressed=true]"):
             assert page.locator(selector).evaluate("(el)=>getComputedStyle(el).backgroundImage")==mail_rose,selector
+        expect(page.get_by_role("button",name="Agenda",exact=True)).to_have_attribute("aria-pressed","true")
+        page.get_by_role("button",name="Havi nézet",exact=True).click()
+        expect(page.get_by_role("button",name="Havi nézet",exact=True)).to_have_attribute("aria-pressed","true")
         page.locator('[data-calendar-day="'+calendar_day+'"]').click()
         expect(page.get_by_text("Fixture calendar",exact=True)).to_be_visible()
         page.locator(".co-calendar-event").click()
