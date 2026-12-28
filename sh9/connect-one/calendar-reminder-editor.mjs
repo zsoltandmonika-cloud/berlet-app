@@ -1,6 +1,7 @@
+import {departureReminderMinutes,departureReminderDraft} from './calendar-travel.mjs?v=20261228-2';
 // Calendar reminder editor: no requests before explicit interaction, no retries.
 import {projectCalendarReminders} from './calendar-reminders.mjs?v=20261228-1';
-export function createReminderEditor({provider,event,en=false,isActive=()=>true,capabilities,save,onSaved=()=>{}}){
+export function createReminderEditor({provider,event,en=false,isActive=()=>true,capabilities,save,onSaved=()=>{},departureRoute=null}){
  const tr=(hu,english)=>en?english:hu,google=provider==='gmail';
  const make=(tag,label='',klass='')=>{const el=document.createElement(tag);el.textContent=label;if(klass)el.className=klass;return el};
  const btn=(label,fn)=>{const b=make('button',label,'co-mail-action');b.type='button';b.onclick=fn;return b};
@@ -9,23 +10,38 @@ export function createReminderEditor({provider,event,en=false,isActive=()=>true,
  const expected=projectCalendarReminders(event.reminders);
  if(!expected||!['gmail','outlook','m365'].includes(provider)||Date.parse(event.start)<=Date.now())return wrap;
  let mode=google&&expected.source==='default'?'default':'custom',items=expected.items.map(x=>({...x})),busy=false;
- let editor=null;
- const open=btn(tr('Emlékeztetők szerkesztése','Edit reminders'),async()=>{
+ let editor=null,departureMode=false;
+ const departure=btn(tr('Indulási emlékeztető előkészítése','Prepare departure reminder'),()=>openEditor(true));
+ const open=btn(tr('Emlékeztetők szerkesztése','Edit reminders'),()=>openEditor(false));
+ async function openEditor(forDeparture){
   if(!isActive()||busy)return;
-  busy=true;open.disabled=true;status.textContent=tr('Jogosultság ellenőrzése…','Checking access…');
+  let draft=null;
+  if(forDeparture){
+   const minutes=departureReminderMinutes(departureRoute);
+   draft=departureReminderDraft(provider,expected,minutes);
+   if(!draft||draft.status!=='ready'){
+    status.textContent=draft?.status==='exists'?tr('Ez az indulási emlékeztető már be van állítva.','This departure reminder already exists.'):draft?.status==='full'?tr('Nincs szabad emlékeztetőhely. A meglévőt nem írjuk felül.','No free reminder slot. Existing reminders will not be overwritten.'):tr('Az útvonal már nem aktuális. Tervezz újra.','Route expired. Plan again.');return;
+   }
+  }
+  busy=true;open.disabled=true;departure.disabled=true;status.textContent=tr('Jogosultság ellenőrzése…','Checking access…');
   try{
    const allowed=await capabilities();
    if(!isActive())return;
    if(!allowed){status.textContent=tr('Az írási jogosultság nem aktív. Az emlékeztető csak megtekinthető.','Write access is not enabled. Reminders are read-only.');return}
-   open.hidden=true;render();
+   departureMode=forDeparture;
+   if(draft){mode='custom';items=draft.items}
+   open.hidden=true;departure.hidden=true;render();
   }catch{if(isActive())status.textContent=tr('A szerkesztés jelenleg nem elérhető.','Editing is currently unavailable.')}
-  finally{busy=false;open.disabled=false}
- });
- wrap.append(open,status);
+  finally{busy=false;open.disabled=false;departure.disabled=false}
+ }
+ wrap.append(open);if(departureRoute)wrap.append(departure);wrap.append(status);
  function render(){
   editor?.remove();editor=make('div','','co-reminder-form');
   status.textContent='';
-  const reset=()=>{editor.remove();editor=null;open.hidden=false;status.textContent='';mode=google&&expected.source==='default'?'default':'custom';items=expected.items.map(x=>({...x}))};
+  const reset=()=>{editor.remove();editor=null;open.hidden=false;departure.hidden=false;departureMode=false;status.textContent='';mode=google&&expected.source==='default'?'default':'custom';items=expected.items.map(x=>({...x}))};
+  if(departureMode)editor.append(make('p',tr('Menetrendi indulásból számított, egyszeri szolgáltatói emlékeztető. Nem követi automatikusan a forgalmat.','One-time provider reminder calculated from the timetable. Does not automatically follow traffic.'),
+   'co-caption'));
+  if(departureMode&&google&&expected.source==='default')editor.append(make('p',tr('Az alapértelmezett emlékeztetők másolatát megtartjuk, de az esemény egyéni beállításra vált.','Existing defaults are copied; this event switches to custom reminders.'),'co-caption'));
   if(google){
    const label=make('label',tr('Naptár alapértelmezése','Use calendar defaults'),'co-calendar-field');
    const cb=make('input');cb.type='checkbox';cb.checked=mode==='default';
@@ -52,6 +68,7 @@ export function createReminderEditor({provider,event,en=false,isActive=()=>true,
   const confirm=make('input');confirm.type='checkbox';confirmLabel.append(confirm);
   const submit=btn(tr('Mentés a naptárba','Save to calendar'),async()=>{
    if(!isActive()||busy||!confirm.checked)return;
+   if(departureMode&&departureReminderMinutes(departureRoute)===null){status.textContent=tr('Az útvonal már nem aktuális. Tervezz újra.','Route expired. Plan again.');return}
    const outgoing=mode==='default'?[]:items.map(x=>({...x}));
    if(outgoing.some(x=>!Number.isInteger(x.minutes)||x.minutes<0||x.minutes>(google?40320:2147483647))||new Set(outgoing.map(x=>x.method+':'+x.minutes)).size!==outgoing.length){status.textContent=tr('Ellenőrizd a perceket és az ismétlődő beállításokat.','Check minutes and duplicate settings.');return}
    busy=true;for(const el of editor.querySelectorAll('button,input,select'))el.disabled=true;
