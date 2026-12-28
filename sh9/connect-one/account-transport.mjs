@@ -1,6 +1,6 @@
 import {calendarCollectionBase} from './calendar-collection-id.mjs';
 import {gmailMessageUrl,gmailAttachmentUrl} from './gmail-detail.mjs';
-import {validMailFolder,graphFolderIdUrl,graphFolderUnreadUrl,projectFolderUnread,graphFolderPageUrl,matchesFolderPage} from './mail-folders.mjs';
+import {validReadableMailFolder,graphFolderIdUrl,graphFolderUnreadUrl,projectFolderUnread,graphFolderPageUrl,matchesFolderPage} from './mail-folders.mjs';
 // Connect One: authenticated transport boundary for READ operations only.
 // The trusted broker must validate the server-side owner session, account membership,
 // provider identity, consent and expiry. A UI profile string is NOT authentication.
@@ -87,12 +87,12 @@ export function createAccountTransport({account, authorize, fetcher=globalThis.f
   return request(graphAttachmentUrl(messageId,attachmentId,folder),{headers:{Prefer:'IdType="ImmutableId"'},signal},false,null,{messageId,attachmentId},folder);
  };
  getJson.readFolderUnread=async(folder,{signal}={})=>{
-  if(!['outlook','m365'].includes(binding.provider)||!validMailFolder(folder))throw Error('invalid_mail_folder');
+  if(!['outlook','m365'].includes(binding.provider)||!validReadableMailFolder(folder))throw Error('invalid_mail_folder');
   const data=await request(graphFolderUnreadUrl(folder),{signal},true,null,null,folder);
   return projectFolderUnread(data?.unreadItemCount);
  };
  getJson.readFolderPage=async(folder,{cursor=null,pageSize=50,signal}={})=>{
-  if(!['outlook','m365'].includes(binding.provider)||!validMailFolder(folder))throw Error('invalid_mail_folder');
+  if(!['outlook','m365'].includes(binding.provider)||!validReadableMailFolder(folder))throw Error('invalid_mail_folder');
   async function verify(raw){
    if(matchesFolderPage(raw,folder))return true;
    const ref=graphInboxReference(raw);if(!ref)return false;

@@ -1,3 +1,4 @@
+import {createOutlookFolderTree} from './outlook-folder-tree.mjs';
 import {createCalendarCollections,requireCalendarCollection} from './calendar-collections.mjs';
 import {validCalendarCollectionId} from '../calendar-collection-id.mjs';
 import {createRecipientContacts} from './recipient-contacts.mjs';
@@ -22,7 +23,7 @@ import {readReplyTargets} from './reply-target.mjs';
 import {readMailIdentity} from './mail-identity.mjs';
 import {normalizeGmailMessage,normalizeGmailAttachments,readGmailAttachment} from '../gmail-detail.mjs';
 import {createMailWriter} from './mail-write.mjs';
-import {validMailFolder,createFolderReader} from '../mail-folders.mjs';
+import {validMailFolder,validReadableMailFolder,isProviderMailFolder,createFolderReader} from '../mail-folders.mjs';
 
 export function projectMailCapabilities({grant,registrations,provider}){
  const writeEnabled=registrations?.[provider]?.mailWrite===true;
@@ -116,7 +117,7 @@ export function createConnectOneService({pool,registrations,keys,activeKeyId,aut
    if(last?.id!==first.id||last?.sessionId!==first.sessionId)throw Error('unauthorized_profile');
    return rows;
   },
-  async snapshot({session,profile,provider,connectionId,kind,window,maxPages,signal,messageId,attachmentId,folder,gmailLabel,mailAction,preferences,widgetMetadata=false,widgetPreview=false,includeCalendarReminders=false,includeAllDay=false,calendarReminderAction,departureAction,calendarEditAction,calendarAttachmentAction,calendarId}){
+  async snapshot({session,profile,provider,connectionId,kind,window,maxPages,signal,messageId,attachmentId,folder,gmailLabel,mailAction,preferences,widgetMetadata=false,widgetPreview=false,includeCalendarReminders=false,includeAllDay=false,calendarReminderAction,departureAction,calendarEditAction,calendarAttachmentAction,calendarId,folderTreeAction}){
    const initial=await authorizeProfile(session,profile);
    if(typeof initial?.id!=='string'||!initial.id||typeof initial.sessionId!=='string'||!initial.sessionId)throw Error('unauthorized_profile');
    const ownerId=initial.id,sessionId=initial.sessionId;
@@ -128,6 +129,15 @@ export function createConnectOneService({pool,registrations,keys,activeKeyId,aut
    const collectionDirectory=()=>createCalendarCollections({account,fetcher,now,authorize:async()=>{
     await ensureSameOwner();const grant=await broker.grant({session,profile,provider,connectionId});await ensureSameOwner();return grant;
    }})({signal});
+   if(kind==='outlook-folder-tree'){
+    if(widgetSessions.has(session))throw Error('unauthorized_profile');
+    const read=createOutlookFolderTree({account,writeEnabled:registrations[provider]?.mailWrite===true,fetcher,now,beforeWrite:ensureSameOwner,authorize:async({requiredScope}={})=>{
+     await ensureSameOwner();const grant=await broker.grant({session,profile,provider,connectionId,requiredScope});await ensureSameOwner();return grant;
+    }});
+    const data=await read(folderTreeAction,{signal});try{await ensureSameOwner()}catch{throw Error(folderTreeAction.action==='create'?'folder_create_outcome_unknown':'unauthorized_profile')}
+    return {accountKey:account.key,profile,kind,data};
+   }
+   if(isProviderMailFolder(folder)&&(widgetSessions.has(session)||!['mail','folder-count','mail-detail','attachment-list','attachment-file'].includes(kind)))throw Error('invalid_mail_folder');
    if(kind==='calendar-collections'){
     if(widgetSessions.has(session)||registrations[provider]?.calendarFullEdit!==true)throw Error('calendar_write_disabled');
     const data=await collectionDirectory();await ensureSameOwner();return {accountKey:account.key,profile,kind,data};
@@ -272,9 +282,9 @@ export function createConnectOneService({pool,registrations,keys,activeKeyId,aut
     await ensureSameOwner();if(signal?.aborted)throw Error('request_aborted');
     return {accountKey:account.key,profile,kind,data,...(gmailLabel===undefined?{}:{gmailLabel})};
    }
-   if(folder!==undefined&&(!validMailFolder(folder)||!['outlook','m365'].includes(provider)||kind==='calendar'))throw Error('invalid_mail_folder');
+   if(folder!==undefined&&(!validReadableMailFolder(folder)||!['outlook','m365'].includes(provider)||kind==='calendar'))throw Error('invalid_mail_folder');
    if(kind==='folder-count'){
-    if(!['outlook','m365'].includes(provider)||!validMailFolder(folder))throw Error('invalid_mail_folder');
+    if(!['outlook','m365'].includes(provider)||!validReadableMailFolder(folder))throw Error('invalid_mail_folder');
     const data=await getJson.readFolderUnread(folder,{signal});
     await ensureSameOwner();if(signal?.aborted)throw Error('request_aborted');
     return {accountKey:account.key,profile,kind,folder,data};
