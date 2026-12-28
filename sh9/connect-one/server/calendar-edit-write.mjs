@@ -1,3 +1,4 @@
+import {calendarCollectionBase} from '../calendar-collection-id.mjs';
 // Candidate primary-calendar CRUD. Disabled until the full batch release gate.
 // No arbitrary URLs, provider tokens to browser, retries, or recurring/guest
 // mutation disguised as single-event editing.
@@ -180,15 +181,16 @@ function rejectStatus(res,{mutation=false}={}){
  if(res.status===429)throw Error('provider_rate_limited');
  throw Error(mutation&&res.status>=500?'calendar_write_outcome_unknown':mutation?'calendar_write_rejected':'calendar_event_unavailable');
 }
-export function createCalendarEditWriter({account,enabled=false,authorize,beforeWrite=async()=>{},fetcher=globalThis.fetch,now=Date.now}){
+export function createCalendarEditWriter({account,enabled=false,authorize,beforeWrite=async()=>{},fetcher=globalThis.fetch,now=Date.now,calendarId=undefined}){
  if(!providers.has(account?.provider)||typeof account.key!=='string'||typeof authorize!=='function'||typeof beforeWrite!=='function'||typeof fetcher!=='function')throw Error('invalid_calendar_edit_action');
  return async function run(input,{signal}={}){
   if(!enabled)throw Error('calendar_write_disabled');
   const op=buildCalendarEditAction(account.provider,input);
+  if(calendarId!==undefined&&(op.action==='rsvp'||op.attendees?.length))throw Error('calendar_secondary_meeting_unsupported');
   if(signal?.aborted)throw Error('request_aborted');
   const grant=await authorize({requiredScope:op.scope});
   if(grant?.accountKey!==account.key||!grant.scopes?.includes(op.scope)||typeof grant.accessToken!=='string'||!grant.accessToken||!Number.isFinite(grant.expiresAt)||grant.expiresAt<=now()+30000)throw Error('calendar_write_consent_required');
-  const google=account.provider==='gmail',base=google?'https://www.googleapis.com/calendar/v3/calendars/primary/events':'https://graph.microsoft.com/v1.0/me/calendar/events';
+  const google=account.provider==='gmail',base=calendarId===undefined?(google?'https://www.googleapis.com/calendar/v3/calendars/primary/events':'https://graph.microsoft.com/v1.0/me/calendar/events'):calendarCollectionBase(account.provider,calendarId,true);
   const headers={Authorization:'Bearer '+grant.accessToken,Accept:'application/json',...(google?{}:{Prefer:'outlook.timezone="UTC", IdType="ImmutableId"'})};
   const url=op.eventId?base+'/'+encodeURIComponent(op.eventId):base;
   let previous=null;
@@ -216,6 +218,7 @@ export function createCalendarEditWriter({account,enabled=false,authorize,before
     return {action:'rsvp',eventId:op.eventId,accepted:true};
    }
    if(!previous.organizer)throw Error('calendar_event_not_editable');
+   if(calendarId!==undefined&&previous.attendees.length)throw Error('calendar_secondary_meeting_unsupported');
    // Do not rewrite an unrepresentable existing rule or silently re-anchor it.
    if(previous.editScope==='series'&&op.body&&own(op.body,'start')&&!own(op,'recurrence'))throw Error('calendar_recurrence_unsupported');
    if(own(op,'recurrence')){if(!previous.recurrenceEditable||op.recurrence===null)throw Error('calendar_recurrence_unsupported');Object.assign(op.body,recurrenceBody(account.provider,op.recurrence,op.recurrenceInterval??previous.interval));}

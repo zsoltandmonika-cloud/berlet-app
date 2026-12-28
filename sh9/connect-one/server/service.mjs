@@ -1,3 +1,5 @@
+import {createCalendarCollections,requireCalendarCollection} from './calendar-collections.mjs';
+import {validCalendarCollectionId} from '../calendar-collection-id.mjs';
 import {createRecipientContacts} from './recipient-contacts.mjs';
 import {createExistingDraftWriter} from './mail-existing-draft.mjs';
 import {createMailDraftWriter} from './mail-draft-write.mjs';
@@ -114,7 +116,7 @@ export function createConnectOneService({pool,registrations,keys,activeKeyId,aut
    if(last?.id!==first.id||last?.sessionId!==first.sessionId)throw Error('unauthorized_profile');
    return rows;
   },
-  async snapshot({session,profile,provider,connectionId,kind,window,maxPages,signal,messageId,attachmentId,folder,gmailLabel,mailAction,preferences,widgetMetadata=false,widgetPreview=false,includeCalendarReminders=false,includeAllDay=false,calendarReminderAction,departureAction,calendarEditAction,calendarAttachmentAction}){
+  async snapshot({session,profile,provider,connectionId,kind,window,maxPages,signal,messageId,attachmentId,folder,gmailLabel,mailAction,preferences,widgetMetadata=false,widgetPreview=false,includeCalendarReminders=false,includeAllDay=false,calendarReminderAction,departureAction,calendarEditAction,calendarAttachmentAction,calendarId}){
    const initial=await authorizeProfile(session,profile);
    if(typeof initial?.id!=='string'||!initial.id||typeof initial.sessionId!=='string'||!initial.sessionId)throw Error('unauthorized_profile');
    const ownerId=initial.id,sessionId=initial.sessionId;
@@ -123,6 +125,17 @@ export function createConnectOneService({pool,registrations,keys,activeKeyId,aut
     if(current?.id!==ownerId||current?.sessionId!==sessionId)throw Error('unauthorized_profile');
    }
    const account={profile,provider,id:connectionId,key:accountKey(profile,provider,connectionId)};
+   const collectionDirectory=()=>createCalendarCollections({account,fetcher,now,authorize:async()=>{
+    await ensureSameOwner();const grant=await broker.grant({session,profile,provider,connectionId});await ensureSameOwner();return grant;
+   }})({signal});
+   if(kind==='calendar-collections'){
+    if(widgetSessions.has(session)||registrations[provider]?.calendarFullEdit!==true)throw Error('calendar_write_disabled');
+    const data=await collectionDirectory();await ensureSameOwner();return {accountKey:account.key,profile,kind,data};
+   }
+   if(calendarId!==undefined){
+    if(widgetSessions.has(session)||registrations[provider]?.calendarFullEdit!==true||!['calendar','calendar-edit-action'].includes(kind)||!validCalendarCollectionId(provider,calendarId))throw Error('invalid_calendar_collection');
+    requireCalendarCollection(await collectionDirectory(),calendarId,{write:kind==='calendar-edit-action'});
+   }
    if(kind==='departure-action'){
     if(!departure)throw Error('departure_unavailable');
     const data=await departure.action({session,profile,provider,connectionId,departureAction,signal});
@@ -203,12 +216,12 @@ export function createConnectOneService({pool,registrations,keys,activeKeyId,aut
     await ensureSameOwner();return {accountKey:account.key,profile,kind,write};
    }
    if(kind==='calendar-edit-action'){
-    const writer=createCalendarEditWriter({account,enabled:registrations[provider]?.calendarFullEdit===true&&registrations[provider]?.calendarWrite===true,fetcher,now,beforeWrite:ensureSameOwner,authorize:async({requiredScope})=>{
+    const writer=createCalendarEditWriter({account,calendarId,enabled:registrations[provider]?.calendarFullEdit===true&&registrations[provider]?.calendarWrite===true,fetcher,now,beforeWrite:ensureSameOwner,authorize:async({requiredScope})=>{
      await ensureSameOwner();const grant=await broker.grant({session,profile,provider,connectionId,requiredScope});await ensureSameOwner();return grant;
     }});
     const result=await writer(calendarEditAction,{signal});
     try{await ensureSameOwner()}catch{throw Error(calendarEditAction.action==='read'?'unauthorized_profile':'calendar_write_outcome_unknown')}
-    const changed=result.accepted===true&&(calendarEditAction.action==='remove'||calendarEditAction.action==='rsvp'&&calendarEditAction.response==='declined'||calendarEditAction.action==='edit'&&['interval','location','recurrence'].some(k=>Object.hasOwn(calendarEditAction.fields??{},k)));
+    const changed=calendarId===undefined&&result.accepted===true&&(calendarEditAction.action==='remove'||calendarEditAction.action==='rsvp'&&calendarEditAction.response==='declined'||calendarEditAction.action==='edit'&&['interval','location','recurrence'].some(k=>Object.hasOwn(calendarEditAction.fields??{},k)));
     if(changed){
      let departurePlanStatus='unavailable';
      if(departure)try{await departure.invalidateCalendarEvent({session,profile,provider,connectionId,eventId:result.eventId,ownerId,sessionId});departurePlanStatus='invalidated'}catch{}
@@ -216,7 +229,7 @@ export function createConnectOneService({pool,registrations,keys,activeKeyId,aut
      // fails. Existing worker rechecks provider state before sending.
      return {accountKey:account.key,profile,kind,result:{...result,departurePlanStatus}};
     }
-    return {accountKey:account.key,profile,kind,result};
+    return {accountKey:account.key,profile,kind,result,...(calendarId===undefined?{}:{calendarId})};
    }
    if(kind==='calendar-reminder-capabilities'){
     let write=false;
@@ -251,7 +264,7 @@ export function createConnectOneService({pool,registrations,keys,activeKeyId,aut
     try{await ensureSameOwner()}catch{throw Error('mail_action_outcome_unknown')}
     return {accountKey:account.key,profile,kind,result};
    }
-   const getJson=createAccountTransport({account,authorize:async()=>{await ensureSameOwner();const grant=await broker.grant({session,profile,provider,connectionId});await ensureSameOwner();return grant},fetcher,now});
+   const getJson=createAccountTransport({account,calendarId,authorize:async()=>{await ensureSameOwner();const grant=await broker.grant({session,profile,provider,connectionId});await ensureSameOwner();return grant},fetcher,now});
    if(gmailLabel!==undefined&&(provider!=='gmail'||!['mail','gmail-label-count'].includes(kind)||!validGmailLabel(gmailLabel)))throw Error('invalid_mail_folder');
    if(kind==='gmail-labels'||kind==='gmail-label-count'){
     if(provider!=='gmail'||kind==='gmail-label-count'&&!validGmailLabel(gmailLabel))throw Error('invalid_mail_folder');
@@ -283,10 +296,10 @@ export function createConnectOneService({pool,registrations,keys,activeKeyId,aut
     await ensureSameOwner();if(signal?.aborted)throw Error('request_aborted');
     return {accountKey:account.key,profile,kind,detail,...(folder===undefined?{}:{folder})};
    }
-   const adapter=folder!==undefined&&kind==='mail'?createFolderReader({folder,transport:getJson}):createReadAdapter({provider,getJson,gmailLabel,widgetMetadata,widgetPreview,includeCalendarReminders,includeAllDay:includeAllDay===true&&kind==='calendar'&&!widgetSessions.has(session),onMailPagingRejected:shape=>console.warn('CONNECT_ONE_MAIL_PAGING_DIAG '+shape),verifyMailNext:getJson.verifyInboxNext});
+   const adapter=folder!==undefined&&kind==='mail'?createFolderReader({folder,transport:getJson}):createReadAdapter({provider,getJson,calendarId,gmailLabel,widgetMetadata,widgetPreview,includeCalendarReminders,includeAllDay:includeAllDay===true&&kind==='calendar'&&!widgetSessions.has(session),onMailPagingRejected:shape=>console.warn('CONNECT_ONE_MAIL_PAGING_DIAG '+shape),verifyMailNext:getJson.verifyInboxNext});
    const result=await collectSnapshot({account,adapter,kind,window,maxPages,signal});
    await ensureSameOwner();
-   return {...result,...(folder===undefined?{}:{folder}),...(gmailLabel===undefined?{}:{gmailLabel})};
+   return {...result,...(calendarId===undefined?{}:{calendarId}),...(folder===undefined?{}:{folder}),...(gmailLabel===undefined?{}:{gmailLabel})};
   },
   purgeExpiredTransactions:stores.transactions.purgeExpired
  });
