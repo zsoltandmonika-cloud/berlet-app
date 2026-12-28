@@ -103,7 +103,7 @@ export function createCalendarEditor({provider,accountLabel,selectedDate,origina
  if(!original||original.editScope==='series'&&original.recurrenceEditable){
   const repeat=make('section','','co-editor-repeat');
   const frequency=row(repeat,'repeat',tr('Ismétlődés','Repeat'),'select','text','');
-  for(const [value,caption] of [[...(original?[]:[['none',tr('Nem ismétlődik','Does not repeat')]]),['daily',tr('Naponta','Daily')],['weekly',tr('Hetente','Weekly')],['monthly',tr('Havonta','Monthly')],['yearly',tr('Évente','Yearly')]]){
+  for(const [value,caption] of [...(original?[]:[['none',tr('Nem ismétlődik','Does not repeat')]]),['daily',tr('Naponta','Daily')],['weekly',tr('Hetente','Weekly')],['monthly',tr('Havonta','Monthly')],['yearly',tr('Évente','Yearly')]]){
    const o=make('option',caption);o.value=value;frequency.append(o);
   }
   frequency.value=original?.recurrence?.frequency??'none';
