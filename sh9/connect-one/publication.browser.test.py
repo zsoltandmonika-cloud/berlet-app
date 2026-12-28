@@ -241,9 +241,9 @@ try:
         expect(page.locator(".co-calendar-overview")).to_be_visible()
         expect(page.locator(".co-month")).to_be_visible()
         before=len(calls)
-        page.evaluate("""() => {window.__shoNativeWidgetItem={profile:'z',provider:'gmail',connectionId:'cccccccc-cccc-4ccc-8ccc-cccccccccccc',itemId:'fixture',kind:'calendar',at:calendar_start};window.dispatchEvent(new Event('sho-native-widget-item'))}""")
+        page.evaluate("() => {window.__shoNativeWidgetItem={profile:'z',provider:'gmail',connectionId:'cccccccc-cccc-4ccc-8ccc-cccccccccccc',itemId:'fixture',kind:'calendar',at:"+json.dumps(calendar_start)+"};window.dispatchEvent(new Event('sho-native-widget-item'))}")
         assert len(calls)==before
-        page.evaluate("""() => {window.__shoNativeWidgetItem={profile:'m',provider:'gmail',connectionId:'cccccccc-cccc-4ccc-8ccc-cccccccccccc',itemId:'fixture',kind:'calendar',at:'2026-12-27T10:00:00Z'};window.dispatchEvent(new Event('sho-native-widget-item'))}""")
+        page.evaluate("() => {window.__shoNativeWidgetItem={profile:'m',provider:'gmail',connectionId:'cccccccc-cccc-4ccc-8ccc-cccccccccccc',itemId:'fixture',kind:'calendar',at:"+json.dumps(calendar_start)+"};window.dispatchEvent(new Event('sho-native-widget-item'))}")
         expect(page.get_by_role("heading",name="Fixture calendar")).to_be_visible()
         assert "fixture" not in page.url
         # Auto pairing is a separate, authenticated opt-in; no native secret enters the web app.
