@@ -39,7 +39,7 @@ This batch changes only the PWA presentation/calendar view and the isolated nati
 - Family Guard code, GPS, permissions or device registration
 - Android permission set or widget pairing lease
 
-The Android source patch remains an isolated Build 70-derived candidate. It is not an OTA release and must not be promoted until the native QA and device acceptance gates pass.
+The Android source patch remains an isolated Build 70-derived candidate. Its native contract tests and Android debug compile/unit tests pass, but its source branch is 2,012 commits behind current main and broader repository checks expose baseline drift. It is not an OTA release; do not merge or promote it until the native source lineage is reconciled, signed-artifact checks pass and both owner devices accept it.
 
 ## Rollback
 
