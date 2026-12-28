@@ -38,17 +38,19 @@ export function createCalendarMap(location,{en=false,isActive=()=>true,profile=n
  const roadHost=make('div','','co-event-road-host');
  panel.append(open,close,expand,status,results,canvas,distance,guardian,distanceStatus,roadHost);
  let frame=null,preview=null,controller=null,serial=0,observer=null,selected=null;
- const active=()=>panel.isConnected&&isActive();
+ const active=()=>{try{return panel.isConnected&&isActive()&&['z','m'].includes(profile)&&localStorage.getItem('hh-profile')===profile}catch{return false}};
  function dispose(){
   serial++;roadHost.replaceChildren();selected=null;distance.hidden=true;distance.disabled=false;guardian.hidden=true;distanceStatus.textContent='';controller?.abort();controller=null;preview=null;frame?.remove();frame=null;canvas.hidden=true;expand.hidden=true;canvas.classList.remove('co-event-map-expanded');
   results.replaceChildren();status.textContent='';open.disabled=false;close.hidden=true;
   expand.textContent=tr('Nagyítás','Expand');
  }
+ function checkActive(){if(!active()){dispose();observer?.disconnect();observer=null;window.removeEventListener('message',onFrameMessage);window.removeEventListener('storage',checkActive)}}
  function watch(){
   if(observer)return;
-  observer=new MutationObserver(()=>{if(!active()){dispose();observer.disconnect();observer=null;window.removeEventListener('message',onFrameMessage)}});
+  observer=new MutationObserver(checkActive);
   observer.observe(document.body,{childList:true,subtree:true});
   window.addEventListener('message',onFrameMessage);
+  window.addEventListener('storage',checkActive);
  }
  close.onclick=dispose;
  distance.onclick=()=>{
@@ -115,7 +117,8 @@ export function createCalendarMap(location,{en=false,isActive=()=>true,profile=n
   const ticket=serial;controller=new AbortController();open.disabled=true;close.hidden=false;
   status.textContent=tr('Cím keresése…','Looking up address…');
   const shared=window.HH_SMART_HUB_FIELDS_V806?.searchUrl(query);
-  const url=new URL(shared||'https://photon.komoot.io/api/');url.searchParams.set('q',query);url.searchParams.set('limit','6');
+  if(!shared){status.textContent=tr('A Family Guard címkereső nem érhető el.','Family Guard address search unavailable.');open.disabled=false;controller=null;return}
+  const url=new URL(shared);url.searchParams.set('q',query);
   const requestController=controller;
   const timer=setTimeout(()=>requestController.abort(),10000);
   try{
@@ -124,7 +127,7 @@ export function createCalendarMap(location,{en=false,isActive=()=>true,profile=n
    const choices=normalizeDestinations(await response.json());
    if(ticket!==serial||!active())return;
    if(!choices.length){status.textContent=tr('Nem található helyszín.','Location not found.');open.disabled=false;return}
-   // Never silently select even the first result: addresses can be ambiguous.
+   // Show a suggested position, not a confirmed route. Addresses can be ambiguous.
    status.textContent=tr('Címjavaslat előnézete · válaszd ki a pontos helyszínt:','Suggested location preview · confirm the correct place:');
    showPreview(choices[0],false);
    for(const place of choices){const b=make('button',place.name,'co-calendar-map');b.type='button';b.onclick=()=>choose(place,ticket);results.append(b)}

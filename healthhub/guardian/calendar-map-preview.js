@@ -14,17 +14,21 @@
    typeof p?.name==='string'&&p.name.trim().length>0&&p.name.length<=220&&
    Number.isFinite(p.lat)&&Math.abs(p.lat)<=90&&Number.isFinite(p.lng)&&Math.abs(p.lng)<=180&&typeof p.confirmed==='boolean';
  }
- function load(src){return new Promise((resolve,reject)=>{
-  const s=d.createElement('script');s.src=src;s.onload=resolve;s.onerror=()=>reject(Error('map_script'));d.head.append(s);
+ function load(src,scope){return new Promise((resolve,reject)=>{
+  if(!valid(current)){reject(Error('profile_changed'));return}
+  const s=d.createElement('script');s.src=src;if(scope)s.dataset.shoThemeScope=scope;
+  s.onload=()=>valid(current)?resolve():reject(Error('profile_changed'));s.onerror=()=>reject(Error('map_script'));d.head.append(s);
  })}
  async function boot(){
   if(loading||loaded)return;
   loading=true;
   try{
    d.documentElement.dataset.guardianProfile=current.profile;
-   await load('../../sh9/shared/quiet-luxury-engine-v1.js?v=2');
+   await load('../../sh9/shared/quiet-luxury-engine-v1.js?v=2','familyGuard');
    await load('https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js');
    await load('./guardian.js?v=20261228-shared-preview-1');
+   if(!valid(current)||!w.HH_GUARDIAN_V761?.setPreviewDestination(current.place))throw Error('map_not_ready');
+   loaded=true;
    // Same authorized read-only Family Guard overlays; missing auth is not a
    // reason to invent a location or request a new location permission.
    try{
@@ -35,11 +39,12 @@
     await load('./guardian-native-dropbox-v156.js?v=1178-outlook-only-no-gmail-bridge');
     await load('./guardian-gps-router-v1177.js?v=1178-outlook-only');
     await load('./guardian-live-v785.js?v=20261228-read-only-preview-1');
+    const sharedMap=w.HH_GUARDIAN_V761?.map;
+    if(sharedMap?.getLayer('guardian-route-line'))w.HH_GUARDIAN_LIVE_V785?.mountMap(sharedMap);
     await load('./guardian-profile-follow-v837.js?v=1181-stable-selected&native=156&router=1177&owner=v1174&last-known=1196');
    }catch(_){/* destination map remains available without Family Live */}
    try{await load('./guardian-satellite-v1033.js?v=1052-compact-attribution-mobile')}catch(_){}
-   loaded=true;
-   if(valid(current))w.HH_GUARDIAN_V761?.setPreviewDestination(current.place);
+   if(!valid(current))throw Error('profile_changed');
   }catch(_){message('A Family Guard térkép nem érhető el.')}
   finally{loading=false}
  }

@@ -77,7 +77,7 @@ try:
         departure_state={"state":"none","dueAt":None}
         reminder_rows={"value":[{"method":"popup","minutes":30}]}
         context=browser.new_context(viewport={"width":400,"height":867},is_mobile=True,has_touch=True)
-        context.add_init_script("localStorage.setItem('hh-profile','m');localStorage.setItem('sh9-language-v1','hu');")
+        context.add_init_script("localStorage.setItem('hh-profile','m');localStorage.setItem('sh9-language-v1','hu');localStorage.setItem('hh-maptiler-browser-key-device-v1035','fixture-map-key-123');window.__gpsCalls=0;try{Object.defineProperty(navigator,'geolocation',{value:{getCurrentPosition(){window.__gpsCalls++},watchPosition(){window.__gpsCalls++;return 1},clearWatch(){}}})}catch(_){}")
         def authenticated_route(route):
             url=route.request.url
             if url.split("?",1)[0].endswith("/connect-one/live-config.mjs"):
@@ -175,6 +175,12 @@ try:
                 else:
                     raise AssertionError(b)
                 route.fulfill(status=200,headers=headers,content_type="application/json",body=json.dumps(data))
+            elif url.startswith("https://photon.komoot.io/api/"):
+                route.fulfill(content_type="application/json",headers={"access-control-allow-origin":"*"},body=json.dumps({"type":"FeatureCollection","features":[{"type":"Feature","geometry":{"type":"Point","coordinates":[19.04,47.55]},"properties":{"name":"Fixture place","street":"Bécsi út","housenumber":"123","city":"Budapest","country":"Hungary"}}]}))
+            elif url.startswith("https://cdn.jsdelivr.net/npm/maplibre-gl@") and url.split("?",1)[0].endswith(".js"):
+                route.fulfill(content_type="text/javascript",body="""window.__mapFixture={maps:[],markers:[]};class MapMock{constructor(opts){this.opts=opts;this.layers={};this.sources={};this.listeners={};this.camera=opts;window.__mapFixture.maps.push(this);setTimeout(()=>this.listeners.load?.(),25)}on(n,f){this.listeners[n]=f;return this}addControl(){}setLight(){}getStyle(){return {layers:Object.values(this.layers)}}getSource(id){return this.sources[id]}addSource(id,x){this.sources[id]=x}addLayer(x){this.layers[x.id]=x}getLayer(id){return this.layers[id]}setPaintProperty(){}setLayoutProperty(id,k,v){this.layers[id].layout={...this.layers[id].layout,[k]:v}}easeTo(x){this.camera={...this.camera,...x}}getZoom(){return this.camera.zoom}resize(){}remove(){this.removed=true}}class MarkerMock{constructor(opts){this.el=opts?.element||document.createElement('div');window.__mapFixture.markers.push(this)}setLngLat(x){this.coords=x;return this}addTo(m){document.getElementById('guardianMap').append(this.el);return this}getElement(){return this.el}remove(){this.el.remove()}}window.maplibregl={Map:MapMock,Marker:MarkerMock,NavigationControl:class{},AttributionControl:class{}};""")
+            elif url.startswith("https://api.maptiler.com/tiles/satellite-v2/tiles.json"):
+                route.fulfill(content_type="application/json",headers={"access-control-allow-origin":"*"},body=json.dumps({"tiles":["https://fixture.invalid/{z}/{x}/{y}.jpg"]}))
             elif url.startswith(base+"/"):
                 route.continue_()
             else:
@@ -250,6 +256,28 @@ try:
         expect(page.locator(".co-calendar-detail")).to_be_visible()
         expect(page.get_by_role("heading",name="Fixture calendar")).to_be_visible()
         expect(page.get_by_text("Bécsi út 123., Budapest",exact=True)).to_be_visible()
+        # The default preview uses the existing real Family Guard controller,
+        # with a synthetic MapLibre transport and no live user credentials.
+        expect(page.locator("iframe.co-shared-guardian-map")).to_be_visible()
+        shared=page.frame_locator("iframe.co-shared-guardian-map")
+        expect(shared.locator("#guardianMap .hh-map-search-pin-v819")).to_have_attribute("aria-label",__import__("re").compile("^Ellenőrizendő"))
+        frame=page.frame(url=__import__("re").compile("guardian/calendar-map-preview.html"))
+        frame.wait_for_function("window.__mapFixture?.maps[0]?.getLayer('guardian-buildings-3d')")
+        assert frame.evaluate("window.__mapFixture.maps[0].opts.style")=="https://tiles.openfreemap.org/styles/bright"
+        assert frame.evaluate("window.__mapFixture.maps[0].opts.pitch")==58
+        assert frame.evaluate("document.documentElement.dataset.guardianProfile")=="m"
+        assert frame.evaluate("document.documentElement.dataset.shoThemeScope")=="familyGuard"
+        expect(shared.locator("#guardianSatelliteV1033")).to_have_attribute("aria-pressed","true")
+        assert frame.evaluate("window.__gpsCalls")==0 and page.evaluate("window.__gpsCalls")==0
+        expect(page.get_by_role("button",name="Útvonaltervezés · Family Guard")).to_be_hidden()
+        page.locator(".co-event-map-results button").first.click()
+        expect(shared.locator("#guardianMap .hh-map-search-pin-v819")).to_have_attribute("aria-label",__import__("re").compile("^Úti cél:"))
+        expect(page.get_by_role("button",name="Útvonaltervezés · Family Guard")).to_be_visible()
+        shared.locator("#guardianMapSizeToggleV864").click()
+        expect(page.locator(".co-event-map-canvas")).to_have_class(__import__("re").compile("co-event-map-expanded"))
+        page.get_by_role("button",name="Kicsinyítés",exact=True).click()
+        page.locator(".co-event-map-preview").get_by_role("button",name="Bezárás",exact=True).click()
+        expect(page.locator("iframe.co-shared-guardian-map")).to_have_count(0)
         expect(page.get_by_text("Értesítés · 30 perccel előtte",exact=True)).to_be_visible()
         assert not any(c.get("kind")=="calendar-reminder-action" for c in calls)
         page.get_by_role("button",name="Emlékeztetők szerkesztése",exact=True).click()
