@@ -15,11 +15,15 @@ const statePattern=/^[A-Za-z0-9_-]{43}$/;
 const knownErrors=new Set(['authentication_required','unauthorized_profile','connection_not_found','reauthentication_required','oauth_not_configured','invalid_or_expired_state','insufficient_granted_scopes','provider_permission_denied','provider_rate_limited','rate_limited','token_endpoint_unavailable','unverified_provider_identity','message_too_large','message_text_unavailable','unsupported_message_provider','attachment_too_large','unsupported_attachment','mail_write_disabled','mail_write_consent_required','mail_action_rejected','mail_action_outcome_unknown','invalid_mail_action','invalid_mail_recipient','invalid_account_preferences','invalid_mail_notifications','notification_unavailable','notification_device_unavailable','notification_preferences_disabled','invalid_notification_binding','invalid_smart_folders','mail_identity_unavailable','mail_sender_changed','mail_reply_target_unavailable','mail_reply_target_changed']);
 const authority={gmail:['https://accounts.google.com','/o/oauth2/v2/auth'],outlook:['https://login.microsoftonline.com','/consumers/oauth2/v2.0/authorize'],m365:['https://login.microsoftonline.com','/organizations/oauth2/v2.0/authorize']};
 function checkedHttps(value){const u=new URL(value);if(u.protocol!=='https:'||u.username||u.password||u.search||u.hash)throw Error('invalid_live_configuration');return u}
+function validAccountOrderKey(value,profile){
+ if(typeof value!=='string'||value.length>512)return false;
+ try{const parts=JSON.parse(value);return Array.isArray(parts)&&parts.length===3&&parts[0]===profile&&providers.has(parts[1])&&uuid.test(parts[2]??'')}catch{return false}
+}
 function validateConnection(r,profile){
  if(!r||r.profile!==profile||!providers.has(r.provider)||!uuid.test(r.connectionId??'')||!['active','reauthentication_required'].includes(r.status))throw Error('invalid_live_response');
  return Object.freeze({connectionId:r.connectionId,provider:r.provider,profile,status:r.status,...(r.preferences===undefined?{}:{preferences:projectAccountPreferences(r.preferences)})});
 }
-export function createConnectOneClient({apiOrigin,callbackUrl,getSession,fetcher=globalThis.fetch,mailWriteEnabled=false,removeConnection:removeConnectionRpc=null}){
+export function createConnectOneClient({apiOrigin,callbackUrl,getSession,fetcher=globalThis.fetch,mailWriteEnabled=false,removeConnection:removeConnectionRpc=null,getAccountOrder:getAccountOrderRpc=null,saveAccountOrder:saveAccountOrderRpc=null}){
  const endpoint=checkedHttps(apiOrigin), callback=checkedHttps(callbackUrl);
  if(endpoint.href!==endpoint.origin+'/'||callback.origin!==endpoint.origin||typeof getSession!=='function'||typeof fetcher!=='function')throw Error('invalid_live_configuration');
  async function request(profile,op,payload,signal){
@@ -73,6 +77,22 @@ export function createConnectOneClient({apiOrigin,callbackUrl,getSession,fetcher
    if(data?.ok!==true||data.profile!==profile||data.provider!==c.provider||typeof data.preserved_other_profile!=='boolean')
     throw Error(data?.error==='connection_not_found'?'connection_not_found':'connection_remove_failed');
    return {preservedOtherProfile:data.preserved_other_profile};
+  },
+  async accountOrder(profile,{signal}={}){
+   if(!profiles.has(profile)||typeof getAccountOrderRpc!=='function')throw Error('account_order_unavailable');
+   if(signal?.aborted)throw Error('request_aborted');
+   const data=await getAccountOrderRpc({profile,signal});
+   if(signal?.aborted)throw Error('request_aborted');
+   if(!Array.isArray(data)||data.length>50||!data.every(key=>validAccountOrderKey(key,profile))||new Set(data).size!==data.length)throw Error('invalid_live_response');
+   return data;
+  },
+  async saveAccountOrder(profile,order,{signal}={}){
+   if(!profiles.has(profile)||typeof saveAccountOrderRpc!=='function'||!Array.isArray(order)||order.length>50||!order.every(key=>validAccountOrderKey(key,profile))||new Set(order).size!==order.length)throw Error('invalid_account_order');
+   if(signal?.aborted)throw Error('request_aborted');
+   const data=await saveAccountOrderRpc({profile,order,signal});
+   if(signal?.aborted)throw Error('request_aborted');
+   if(data?.ok!==true||data.profile!==profile||!Array.isArray(data.order)||!data.order.every(key=>validAccountOrderKey(key,profile))||new Set(data.order).size!==data.order.length)throw Error('account_order_save_failed');
+   return data.order;
   },
   async gmailLabels(profile,connection,{signal}={}){
    const c=validateConnection(connection,profile);if(c.provider!=='gmail'||c.status!=='active')throw Error('invalid_mail_folder');
