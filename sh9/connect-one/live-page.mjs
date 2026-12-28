@@ -1,4 +1,4 @@
-import {createCalendarMap} from './calendar-event-map.mjs?v=20261228-1';
+import {createCalendarMap} from './calendar-event-map.mjs?v=20261228-2';
 import {DEFAULT_MAIL_NOTIFICATIONS,projectMailNotifications} from './mail-notification-preferences.mjs';
 import {SMART_BUILTINS,SMART_ACCOUNT_LIMIT,connectionKey,projectSmartFolders,smartSources,mergeSmartSnapshots} from './smart-folders.mjs';
 import {projectAccountPreferences} from './account-preferences.mjs';
@@ -12,7 +12,7 @@ import {downloadAttachment} from './mail-attachments.mjs';
 import {createMailFrame} from './mail-html-renderer.mjs';
 // Separate opt-in read-only browser pilot. No live startup while LIVE_CONFIG is disabled.
 import {LIVE_CONFIG} from './live-config.mjs?v=20261228-delete-release-v2';
-import {createConnectOneClient} from './live-client.mjs?v=20261228-delete-release-v2';
+import {createConnectOneClient} from './live-client.mjs?v=20261228-calendar-event-2';
 import {createExistingShoSessionReader} from './sho-session-reader.mjs';
 import {consumeOAuthMessage} from './oauth-handoff.mjs';
 const main=document.getElementById('liveMain'), notice=document.getElementById('liveNotice');
@@ -743,6 +743,21 @@ async function boot(){
   const start=new Intl.DateTimeFormat(en?'en-GB':'hu-HU',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Budapest'}).format(new Date(event.start));
   const end=new Intl.DateTimeFormat(en?'en-GB':'hu-HU',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Budapest'}).format(new Date(event.end));
   heading.append(node('p',date,'co-calendar-date'),node('p',start+' – '+end,'co-calendar-time'));detail.append(heading);
+  const reminderPanel=node('section','','co-calendar-label-panel');
+  reminderPanel.append(node('h3',tr('Emlékeztetők','Reminders')));
+  const reminderData=event.reminders;
+  if(!reminderData)reminderPanel.append(node('p',tr('A szolgáltatói emlékeztető adatai nem érhetők el.','Provider reminder data is unavailable.'),'co-caption'));
+  else if(!reminderData.items.length)reminderPanel.append(node('p',tr('Nincs beállított szolgáltatói emlékeztető.','No provider reminders set.'),'co-caption'));
+  else{
+   for(const item of reminderData.items){
+    const method=item.method==='email'?tr('E-mail','Email'):tr('Értesítés','Notification');
+    const duration=item.minutes===0?tr('Kezdéskor','At start'):item.minutes%1440===0?item.minutes/1440+tr(' nappal előtte',' days before'):item.minutes%60===0?item.minutes/60+tr(' órával előtte',' hours before'):item.minutes+tr(' perccel előtte',' min before');
+    reminderPanel.append(node('p',method+' · '+duration,'co-calendar-place-name'));
+   }
+   if(reminderData.source==='default')reminderPanel.append(node('p',tr('A naptár alapértelmezett beállítása.','Inherited calendar defaults.'),'co-caption'));
+  }
+  reminderPanel.append(node('p',tr('Jelenleg csak megtekintés.','Currently read-only.'),'co-calendar-note'));
+  detail.append(reminderPanel);
   if(event.location){
    const place=node('section','','co-calendar-place');
    place.append(node('span',tr('Helyszín','Location'),'co-calendar-meta-label'),node('strong',event.location,'co-calendar-place-name'));
