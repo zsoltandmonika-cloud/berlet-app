@@ -132,7 +132,7 @@ export function createConnectOneService({pool,registrations,keys,activeKeyId,aut
     return {accountKey:account.key,profile,kind,messageId,folder,targets};
    }
    if(kind==='mail-action'){
-    const writer=(provider==='gmail'?createGmailWriter:createMailWriter)({account,enabled:registrations[provider]?.mailWrite===true,markReadEnabled:registrations[provider]?.markRead===true,fetcher,now,beforeWrite:ensureSameOwner,authorize:async({requiredScope})=>{await ensureSameOwner();const grant=await broker.grant({session,profile,provider,connectionId,requiredScope});await ensureSameOwner();return grant}});
+    const writer=(provider==='gmail'?createGmailWriter:createMailWriter)({account,enabled:registrations[provider]?.mailWrite===true,markReadEnabled:registrations[provider]?.markRead===true,deleteEnabled:registrations[provider]?.mailDelete===true,fetcher,now,beforeWrite:ensureSameOwner,authorize:async({requiredScope})=>{await ensureSameOwner();const grant=await broker.grant({session,profile,provider,connectionId,requiredScope});await ensureSameOwner();return grant}});
     const result=await writer(mailAction,{signal});
     // A confirmed provider acceptance must not be automatically retried even if the session changed.
     try{await ensureSameOwner()}catch{throw Error('mail_action_outcome_unknown')}
