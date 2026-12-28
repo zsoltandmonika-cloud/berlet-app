@@ -53,3 +53,36 @@ test('Gmail labels project user labels and real unread count; archive count stay
  assert.equal(await readGmailLabelCount(async()=>{throw Error('must_not_call')},'ARCHIVE'),null);
  await assert.rejects(readGmailLabelCount(async()=>({id:'Label_43',messagesUnread:0}),'Label_42'),/invalid_provider_response/);
 });
+
+test('Google reminders: inherited, custom, disabled and unknown remain distinct',async()=>{
+ const base={summary:'Example',start:{dateTime:'2026-12-26T10:00:00+01:00'},end:{dateTime:'2026-12-26T11:00:00+01:00'}};
+ let fields;
+ const a=createReadAdapter({provider:'gmail',includeCalendarReminders:true,getJson:async u=>{
+  fields=new URL(u).searchParams.get('fields');
+  return {defaultReminders:[{method:'popup',minutes:60}],items:[
+   {...base,id:'a',reminders:{useDefault:true}},
+   {...base,id:'b',reminders:{useDefault:false,overrides:[{method:'email',minutes:120},{method:'popup',minutes:10}]}},
+   {...base,id:'c',reminders:{useDefault:false}},
+   {...base,id:'d',reminders:{useDefault:true},visibility:'private'},
+   {...base,id:'e'}]};
+ }});
+ const {rows}=await a.calendar(window);
+ assert.match(fields,/defaultReminders/);
+ assert.deepEqual(rows[0].reminders,{source:'default',items:[{method:'popup',minutes:60}]});
+ assert.equal(rows[1].reminders.items.length,2);
+ assert.deepEqual(rows[2].reminders.items,[]);
+ assert.equal(rows[3].reminders,undefined);assert.equal(rows[4].reminders,undefined);
+});
+test('Graph reminder on, off, malformed and opt-in boundary',async()=>{
+ const base={subject:'Example',start:{dateTime:'2026-12-26T09:00:00',timeZone:'UTC'},end:{dateTime:'2026-12-26T10:00:00',timeZone:'UTC'}};
+ let fields;
+ const getJson=async u=>{fields=new URL(u).searchParams.get('$select');return {value:[
+  {...base,id:'a',isReminderOn:true,reminderMinutesBeforeStart:60},
+  {...base,id:'b',isReminderOn:false,reminderMinutesBeforeStart:15},
+  {...base,id:'c',isReminderOn:true,reminderMinutesBeforeStart:-1}]};};
+ const a=createReadAdapter({provider:'outlook',includeCalendarReminders:true,getJson});
+ const {rows}=await a.calendar(window);assert.match(fields,/isReminderOn/);
+ assert.deepEqual(rows[0].reminders.items,[{method:'notification',minutes:60}]);assert.deepEqual(rows[1].reminders.items,[]);assert.equal(rows[2].reminders,undefined);
+ const b=await createReadAdapter({provider:'outlook',getJson}).calendar(window);
+ assert.doesNotMatch(fields,/isReminderOn/);assert.equal(b.rows[0].reminders,undefined);
+});
