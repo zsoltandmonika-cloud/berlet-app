@@ -22,4 +22,4 @@ Explicit destination-only Google Maps driving/transit/walking and Waze links in 
 7. No private calendar event example or location stored in repository.
 
 ## Status
-Navigation links implemented; provider reminders, inline map, live Family Guard integration, departure alerts and end-to-end QA pending. Draft PR only; no main merge or OTA.
+Navigation links and explicit opt-in inline MapLibre destination preview implemented. The map uses the same pinned MapLibre / OpenFreeMap and Photon technology as Family Guard, not the live Guardian routing service. Address confirmation required before displaying a pin. No GPS, provider writes, or implicit external location requests. Unit test source added to publication QA; results and browser/device QA not yet verified. Provider reminders, live Family Guard route/ETA, distance, traffic and departure alerts remain pending. The current account-model calendar normalization exposes only start/end/location/title/id, so reminders require a separate provider/backend contract. Draft PR only; no main merge or OTA.
