@@ -1,3 +1,4 @@
+import {G_CALENDAR_WRITE_SCOPE} from './calendar-reminder-write.mjs';
 import {GMAIL_SEND_SCOPE,GMAIL_MODIFY_SCOPE} from './gmail-write.mjs';
 // Server-only OAuth transaction core. Do not import into the PWA.
 // Requires trusted server configuration, authenticated owner/profile authorization,
@@ -26,6 +27,7 @@ function configFor(provider,registrations){
    config={...base,scopes:[...base.scopes,...extra],required:[...base.required,...extra]};
   }
  }
+ if(config&&reg?.calendarWrite===true)config={...config,scopes:[...config.scopes,provider==='gmail'?G_CALENDAR_WRITE_SCOPE:'Calendars.ReadWrite']};
  if(!config||!reg||typeof reg.clientId!=='string'||!reg.clientId||typeof reg.redirectUri!=='string')throw Error('oauth_not_configured');
  const url=new URL(reg.redirectUri);
  if(url.protocol!=='https:'||url.username||url.password||url.hash||url.search)throw Error('invalid_redirect_uri');
@@ -63,7 +65,7 @@ export function createOAuthCore({registrations,transactions,authorizeProfile,exc
    const grant=await exchange({provider,endpoint:config.token,clientId:reg.clientId,redirectUri:reg.redirectUri,code,verifier:tx.verifier});
    if(typeof grant?.accessToken!=='string'||!grant.accessToken||typeof grant.refreshToken!=='string'||!grant.refreshToken||typeof grant.idToken!=='string'||!grant.idToken||!Number.isFinite(grant.expiresAt)||grant.expiresAt<=now()+30000)throw Error('incomplete_token_grant');
    const granted=scopeSet(grant.scope,provider);
-   if(config.required.some(s=>!granted.has(provider==='gmail'?s:s.toLowerCase())&&!(provider==='gmail'&&granted.has(GMAIL_MODIFY_SCOPE)&&[GOOGLE+'gmail.readonly',GMAIL_SEND_SCOPE].includes(s))))throw Error('insufficient_granted_scopes');
+   if(config.required.some(s=>!granted.has(provider==='gmail'?s:s.toLowerCase())&&!(provider==='gmail'&&granted.has(GMAIL_MODIFY_SCOPE)&&[GOOGLE+'gmail.readonly',GMAIL_SEND_SCOPE].includes(s))&&!(provider==='gmail'&&s===GOOGLE+'calendar.readonly'&&granted.has(G_CALENDAR_WRITE_SCOPE))&&!(provider!=='gmail'&&s.toLowerCase()==='calendars.read'&&granted.has('calendars.readwrite'))))throw Error('insufficient_granted_scopes');
    // Verifier must cryptographically validate ID-token issuer, audience, signature,
    // nonce, expiry and tenant type against provider metadata, and return stable subject.
    const identity=await verifyIdentity({provider,idToken:grant.idToken,accessToken:grant.accessToken,nonce:tx.nonce,clientId:reg.clientId});
