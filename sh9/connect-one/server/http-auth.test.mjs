@@ -167,7 +167,7 @@ test('mail identity exposes the provider delete capability as a strict boolean',
  assert.deepEqual((await response.json()).capabilities,{send:true,markRead:false,delete:true});
  const invalid={...service,snapshot:async a=>({accountKey:'fixture',profile:a.profile,kind:a.kind,address:'sender@example.invalid',capabilities:{send:true,markRead:false}})};
  const rejected=await createConnectOneHttp({service:invalid,allowedOrigin:origin,rateLimit:async()=>true})(req('snapshot',body));
- assert.equal(rejected.status,500);
+ assert.equal(rejected.status,422);
 });
 test('mail-action API requires explicit action fields, confirmation and correct provider',async()=>{
  const f=httpFixture(),mailAction={action:'send',confirmed:false,to:['a@example.invalid'],subject:'x',body:'x'};
