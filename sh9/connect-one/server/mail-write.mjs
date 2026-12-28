@@ -1,3 +1,4 @@
+import {graphOutboundFiles} from './mail-outbound-files.mjs';
 import {readReplyTargets} from './reply-target.mjs';
 import {readMailIdentity,validSender} from './mail-identity.mjs';
 // Deliberately separate from the GET-only transport. Disabled unless configured.
@@ -15,7 +16,7 @@ function recipients(v,required=false){
   return {emailAddress:{address}};
  });
 }
-export function buildMailAction(input){
+export function buildMailAction(input,{fullCompose=false}={}){
  const action=input?.action;
  if(!['mark-read','send','reply','forward','delete'].includes(action))throw Error('invalid_mail_action');
  const common=['action','confirmed','expectedSender'];
@@ -23,10 +24,10 @@ export function buildMailAction(input){
  if(!validSender(input.expectedSender))throw Error('mail_identity_unavailable');
  let path,method='POST',body,scope='mail.send',expected=202;
  if(action==='send'){
-  exact(input,[...common,'to','cc','subject','body']);
+  exact(input,[...common,'to','cc','subject','body',...(fullCompose?['bcc','attachments']:[])]);
   const toRecipients=recipients(input.to,true),ccRecipients=recipients(input.cc??[]);
   path='https://graph.microsoft.com/v1.0/me/sendMail';
-  body={message:{subject:text(input.subject,998),body:{contentType:'Text',content:text(input.body,16000,false)},toRecipients,ccRecipients},saveToSentItems:true};
+  body={message:{subject:text(input.subject,998),body:{contentType:'Text',content:text(input.body,16000,false)},toRecipients,ccRecipients,...(fullCompose?{bccRecipients:recipients(input.bcc??[]),attachments:graphOutboundFiles(input.attachments??[])}:{})},saveToSentItems:true};
  }else{
   if(!validGraphMessageId(input.messageId)||!validMailFolder(input.folder)||input.folder==='drafts'&&action!=='mark-read'||action==='delete'&&input.folder==='deleteditems')throw Error('invalid_mail_action');
   path=graphFolderBase(input.folder)+'/messages/'+encodeURIComponent(input.messageId);
@@ -43,12 +44,12 @@ export function buildMailAction(input){
  }
  return {action,path,method,body,scope,expected,expectedSender:input.expectedSender};
 }
-export function createMailWriter({account,authorize,enabled=false,deleteEnabled=false,fetcher=globalThis.fetch,now=Date.now}){
+export function createMailWriter({account,authorize,enabled=false,deleteEnabled=false,fetcher=globalThis.fetch,now=Date.now,beforeWrite=async()=>{},fullCompose=false}){
  const key=accountKey(account.profile,account.provider,account.id);
  if(key!==account.key||typeof authorize!=='function'||typeof fetcher!=='function')throw Error('invalid_mail_writer');
  return async(input,{signal}={})=>{
   if(!['outlook','m365'].includes(account.provider))throw Error('mail_write_disabled');
-  const op=buildMailAction(input);
+  const op=buildMailAction(input,{fullCompose});
   if(op.action==='delete'?deleteEnabled!==true:enabled!==true)throw Error('mail_write_disabled');
   if(signal?.aborted)throw Error('request_aborted');
   const grant=await authorize({requiredScope:op.scope});
@@ -61,7 +62,7 @@ export function createMailWriter({account,authorize,enabled=false,deleteEnabled=
    const canon=v=>v.map(x=>x.toLowerCase()).sort().join('\n');
    if(canon(actual)!==canon(input.expectedReplyTo))throw Error('mail_reply_target_changed');
   }
-  if(signal?.aborted)throw Error('request_aborted');
+  await beforeWrite();if(signal?.aborted)throw Error('request_aborted');
   let response;
   try{response=await fetcher(op.path,{method:op.method,headers:{Authorization:'Bearer '+grant.accessToken,'Content-Type':'application/json',Accept:'application/json',Prefer:'IdType="ImmutableId"'},body:JSON.stringify(op.body),credentials:'omit',cache:'no-store',redirect:'error',signal})}
   catch{throw Error('mail_action_outcome_unknown')}

@@ -1,3 +1,5 @@
+import {randomBytes} from 'node:crypto';
+import {validateOutboundFiles,mimeOutboundFile} from './mail-outbound-files.mjs';
 // Gmail send/reply/forward pilot. No arbitrary client-supplied raw MIME.
 import {buildGmailRelated,readGmailSource,readGmailOriginal,encodeGmailRelated} from './gmail-related.mjs';
 import {accountKey} from '../account-model.mjs';
@@ -22,12 +24,13 @@ export async function readGmailIdentity({grant,fetcher,signal}){
  if(!address(v?.emailAddress))throw Error('mail_identity_unavailable');
  return v.emailAddress;
 }
-export function buildGmailSend(input){
+export function buildGmailSend(input,{fullCompose=false}={}){
  if(input?.action!=='send')throw Error('mail_write_disabled');
- const op=buildMailAction(input),m=op.body.message;
+ const op=buildMailAction(input,{fullCompose}),m=op.body.message;
  const to=m.toRecipients.map(x=>x.emailAddress.address),cc=m.ccRecipients.map(x=>x.emailAddress.address);
- if(![input.expectedSender,...to,...cc].every(address)||/[\r\n]/.test(m.subject))throw Error('invalid_mail_action');
- return {action:'send',sender:input.expectedSender,to,cc,subject:m.subject,body:m.body.content};
+ const bcc=(m.bccRecipients??[]).map(x=>x.emailAddress.address);
+ if(![input.expectedSender,...to,...cc,...bcc].every(address)||/[\r\n]/.test(m.subject))throw Error('invalid_mail_action');
+ return {action:'send',sender:input.expectedSender,to,cc,subject:m.subject,body:m.body.content,...(fullCompose?{bcc,attachments:validateOutboundFiles(input.attachments??[])}:{})};
 }
 export function buildGmailMarkRead(input){
  if(input?.action!=='mark-read'||Object.keys(input).some(k=>!['action','confirmed','expectedSender','messageId','isRead'].includes(k))||!validGmailMessageId(input.messageId)||typeof input.isRead!=='boolean'||!address(input.expectedSender))throw Error('invalid_mail_action');
@@ -46,20 +49,26 @@ function encodedSubject(s){
  if(chunk)words.push(chunk);
  return words.map(v=>'=?UTF-8?B?'+Buffer.from(v).toString('base64')+'?=').join('\r\n ');
 }
-export function encodeGmailMime(input){
- const m=buildGmailSend(input);
- const header=['From: '+m.sender,'To: '+m.to.join(',\r\n '),...(m.cc.length?['Cc: '+m.cc.join(',\r\n ')]:[]),'Subject: '+encodedSubject(m.subject),'MIME-Version: 1.0','Content-Type: text/plain; charset=UTF-8','Content-Transfer-Encoding: base64'];
+export function encodeGmailMime(input,{fullCompose=false}={}){
+ const m=buildGmailSend(input,{fullCompose});
+ const header=['From: '+m.sender,'To: '+m.to.join(',\r\n '),...(m.cc.length?['Cc: '+m.cc.join(',\r\n ')]:[]),...(m.bcc?.length?['Bcc: '+m.bcc.join(',\r\n ')]:[]),'Subject: '+encodedSubject(m.subject),'MIME-Version: 1.0'];
+ const textHeaders=['Content-Type: text/plain; charset=UTF-8','Content-Transfer-Encoding: base64'];
  const body=Buffer.from(m.body.replace(/\r\n|\r|\n/g,'\r\n'),'utf8').toString('base64').match(/.{1,76}/g)?.join('\r\n')??'';
- return Buffer.from(header.join('\r\n')+'\r\n\r\n'+body+'\r\n','utf8').toString('base64url');
+ if(m.attachments?.length){
+  const boundary='sho-'+randomBytes(18).toString('hex');
+  const wire=[...header,'Content-Type: multipart/mixed; boundary="'+boundary+'"','','--'+boundary,...textHeaders,'',body,...m.attachments.flatMap(f=>['--'+boundary,mimeOutboundFile(f)]),'--'+boundary+'--',''].join('\r\n');
+  return Buffer.from(wire,'utf8').toString('base64url');
+ }
+ return Buffer.from([...header,...textHeaders].join('\r\n')+'\r\n\r\n'+body+'\r\n','utf8').toString('base64url');
 }
-export function createGmailWriter({account,authorize,enabled=false,markReadEnabled=false,deleteEnabled=false,fetcher=globalThis.fetch,now=Date.now,beforeWrite=async()=>{}}){
+export function createGmailWriter({account,authorize,enabled=false,markReadEnabled=false,deleteEnabled=false,fetcher=globalThis.fetch,now=Date.now,beforeWrite=async()=>{},fullCompose=false}){
  const key=accountKey(account.profile,account.provider,account.id);
  if(key!==account.key||account.provider!=='gmail'||typeof authorize!=='function')throw Error('invalid_mail_writer');
  return async(input,{signal}={})=>{
   const mark=input?.action==='mark-read',deleting=input?.action==='delete';
   if(deleting?deleteEnabled!==true:enabled!==true)throw Error('mail_write_disabled');
   if(mark&&markReadEnabled!==true)throw Error('mail_write_disabled');
-  const op=mark?buildGmailMarkRead(input):deleting?buildGmailDelete(input):input?.action==='send'?buildGmailSend(input):buildGmailRelated(input),scope=mark||deleting?GMAIL_MODIFY_SCOPE:GMAIL_SEND_SCOPE;
+  const op=mark?buildGmailMarkRead(input):deleting?buildGmailDelete(input):input?.action==='send'?buildGmailSend(input,{fullCompose}):buildGmailRelated(input),scope=mark||deleting?GMAIL_MODIFY_SCOPE:GMAIL_SEND_SCOPE;
   if(signal?.aborted)throw Error('request_aborted');
   const grant=await authorize({requiredScope:scope});
   if(grant?.accountKey!==key||typeof grant.accessToken!=='string'||!grant.accessToken||/[\r\n]/.test(grant.accessToken)||!Number.isFinite(grant.expiresAt)||grant.expiresAt<=now()+30000)throw Error('reauthentication_required');
@@ -69,7 +78,7 @@ export function createGmailWriter({account,authorize,enabled=false,markReadEnabl
   let payload;
   if(mark)payload=op.isRead?{removeLabelIds:['UNREAD']}:{addLabelIds:['UNREAD']};
   else if(deleting)payload=undefined;
-  else if(op.action==='send')payload={raw:encodeGmailMime(input)};
+  else if(op.action==='send')payload={raw:encodeGmailMime(input,{fullCompose})};
   else {
    const args={grant,fetcher,signal,messageId:op.messageId};
    const source=await readGmailSource(args,{reply:op.action==='reply'});
