@@ -8,6 +8,8 @@ const dir='app/src/main/java/hu/zsoltmonika/healthhubbridge/';
 const snapshot=read(dir+'ConnectOneLiveSnapshot.kt');
 const refresh=read(dir+'ConnectOneNativeRefresh.kt');
 const renderer=read(dir+'ConnectOneLiveWidgetRenderer.kt');
+const chrome=read(dir+'PremiumWidgetChrome.kt');
+const provider=read(dir+'ConnectOneWidgetProvider.kt');
 const gradle=read('app/build.gradle.kts');
 const unit=read('app/src/test/java/hu/zsoltmonika/healthhubbridge/ConnectOneLiveSnapshotTest.kt');
 test('Build 70 uses the existing paired-device secret for the narrow metadata endpoint',()=>{
@@ -42,4 +44,11 @@ test('the widget pairing lease and Android permission set remain unchanged',()=>
 test('candidate is Build 70 / 0.15.43',()=>{
  assert.match(gradle,/versionCode = 70/);
  assert.match(gradle,/versionName = "0\.15\.43"/);
+});
+
+test('unified Premium v2 palette uses approved Rosegold and Silver/Platinum without copper or gold',()=>{
+ assert.match(chrome,/#E7B8CF/);
+ assert.match(chrome,/#D6E0EC/);
+ for(const obsolete of ['#E0B2A1','#422C32','#AD7E70','#EDC0AE','#FFFFD1BC'])assert.equal(chrome.includes(obsolete),false,obsolete);
+ assert.match(provider,/defaultColors = listOf\("#EA4335", "#0078D4", "#6B4EFF", "#D93025", "#A142F4"\)/);
 });
