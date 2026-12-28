@@ -1,3 +1,4 @@
+import {createRecipientContacts} from './recipient-contacts.mjs';
 import {createExistingDraftWriter} from './mail-existing-draft.mjs';
 import {createMailDraftWriter} from './mail-draft-write.mjs';
 import {createMailRecipientHistory} from './mail-recipient-history.mjs';
@@ -157,6 +158,13 @@ export function createConnectOneService({pool,registrations,keys,activeKeyId,aut
     const targets=provider==='gmail'?(await readGmailSource({grant,fetcher,signal,messageId})).targets:await readReplyTargets({grant,fetcher,signal,messageId,folder});
     await ensureSameOwner();if(signal?.aborted)throw Error('request_aborted');
     return {accountKey:account.key,profile,kind,messageId,folder,targets};
+   }
+   if(kind==='recipient-contacts'){
+    if(widgetSessions.has(session))throw Error('unauthorized_profile');
+    const read=createRecipientContacts({account,enabled:registrations[provider]?.contactsRead===true,fetcher,now,authorize:async({requiredScope})=>{
+     await ensureSameOwner();const grant=await broker.grant({session,profile,provider,connectionId,requiredScope});await ensureSameOwner();return grant;
+    }});
+    const data=await read({signal});await ensureSameOwner();return {accountKey:account.key,profile,kind,data};
    }
    if(kind==='mail-recipient-history'){
     if(widgetSessions.has(session))throw Error('unauthorized_profile');

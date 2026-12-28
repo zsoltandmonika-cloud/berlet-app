@@ -1,3 +1,4 @@
+import {G_CONTACT_SCOPE} from './recipient-contacts.mjs';
 import {G_CALENDAR_WRITE_SCOPE} from './calendar-reminder-write.mjs';
 import {GMAIL_SEND_SCOPE,GMAIL_MODIFY_SCOPE} from './gmail-write.mjs';
 // Server-only OAuth transaction core. Do not import into the PWA.
@@ -28,6 +29,8 @@ function configFor(provider,registrations){
   }
  }
  if(config&&reg?.calendarWrite===true)config={...config,scopes:[...config.scopes,provider==='gmail'?G_CALENDAR_WRITE_SCOPE:'Calendars.ReadWrite']};
+ // Optional delegated consent; not a required login scope.
+ if(config&&reg?.contactsRead===true)config={...config,scopes:[...config.scopes,provider==='gmail'?G_CONTACT_SCOPE:'Contacts.Read']};
  if(!config||!reg||typeof reg.clientId!=='string'||!reg.clientId||typeof reg.redirectUri!=='string')throw Error('oauth_not_configured');
  const url=new URL(reg.redirectUri);
  if(url.protocol!=='https:'||url.username||url.password||url.hash||url.search)throw Error('invalid_redirect_uri');

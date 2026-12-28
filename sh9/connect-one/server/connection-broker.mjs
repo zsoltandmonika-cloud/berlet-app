@@ -1,3 +1,4 @@
+import {G_CONTACT_SCOPE,MS_CONTACT_SCOPE} from './recipient-contacts.mjs';
 import {G_CALENDAR_WRITE_SCOPE,MS_CALENDAR_WRITE_SCOPE} from './calendar-reminder-write.mjs';
 import {GMAIL_SEND_SCOPE,GMAIL_MODIFY_SCOPE} from './gmail-write.mjs';
 // Server-only connection broker. The repository must provide an exclusive
@@ -40,7 +41,9 @@ export function createConnectionBroker({authorizeProfile,repository,envelope,tok
     if(finalOwner?.id!==owner.id)return {denied:'unauthorized_profile'};
     const calendarScope=provider==='gmail'?G_CALENDAR_WRITE_SCOPE:MS_CALENDAR_WRITE_SCOPE;
     if(requiredScope===calendarScope&&!grant.scopes.includes(calendarScope))return {denied:'calendar_write_consent_required'};
-    if(requiredScope!==undefined&&requiredScope!==calendarScope&&(!(provider==='gmail'?[GMAIL_SEND_SCOPE,GMAIL_MODIFY_SCOPE]:['mail.send','mail.readwrite']).includes(requiredScope)||!grant.scopes.includes(requiredScope)&&!(provider==='gmail'&&requiredScope===GMAIL_SEND_SCOPE&&grant.scopes.includes(GMAIL_MODIFY_SCOPE))))return {denied:'mail_write_consent_required'};
+    const contactScope=provider==='gmail'?G_CONTACT_SCOPE:MS_CONTACT_SCOPE;
+    if(requiredScope===contactScope&&!grant.scopes.includes(contactScope))return {denied:'contacts_consent_required'};
+    if(requiredScope!==undefined&&requiredScope!==calendarScope&&requiredScope!==contactScope&&(!(provider==='gmail'?[GMAIL_SEND_SCOPE,GMAIL_MODIFY_SCOPE]:['mail.send','mail.readwrite']).includes(requiredScope)||!grant.scopes.includes(requiredScope)&&!(provider==='gmail'&&requiredScope===GMAIL_SEND_SCOPE&&grant.scopes.includes(GMAIL_MODIFY_SCOPE))))return {denied:'mail_write_consent_required'};
     return {accountKey:accountKey(profile,provider,connectionId),accessToken:grant.accessToken,expiresAt:grant.expiresAt,...(requiredScope===undefined?{}:{scopes:[requiredScope]}),...(includeCalendarCapabilities?{calendarCapabilities:{write:grant.scopes.includes(calendarScope)}}:{}),...(includeMailCapabilities?{mailCapabilities:{send:grant.scopes.includes(provider==='gmail'?GMAIL_SEND_SCOPE:'mail.send')||provider==='gmail'&&grant.scopes.includes(GMAIL_MODIFY_SCOPE),markRead:grant.scopes.includes(provider==='gmail'?GMAIL_MODIFY_SCOPE:'mail.readwrite'),delete:grant.scopes.includes(provider==='gmail'?GMAIL_MODIFY_SCOPE:'mail.readwrite')}}:{})};
    });
    // Denial is raised only after the durable transaction commits.
