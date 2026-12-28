@@ -257,14 +257,35 @@ async function boot(){
   form.append(removalNote,remove,save,cancel,status);main.replaceChildren(form);
  }
  const canWrite=c=>LIVE_CONFIG.mailWriteEnabled===true&&['gmail','outlook','m365'].includes(c.provider)&&c.status==='active';
- async function compose(c,action='send',original=null){
+ function newMailEntry(backTo=showMail){
+  const b=button(tr('+ Új levél','+ New mail'),()=>chooseComposeAccount(backTo));
+  b.className='co-premium-new-mail';b.setAttribute('aria-label',tr('Új levél','New mail'));return b;
+ }
+ function chooseComposeAccount(backTo=showMail){
+  if(profile()!==p||liveTabs.hidden){stop();return}
+  controller?.abort();epoch++;
+  const eligible=rows.filter(canWrite);
+  if(eligible.length===1){void compose(eligible[0],'send',null,backTo);return}
+  const panel=node('section','','co-panel co-compose-screen');
+  panel.append(node('h2',tr('Küldő fiók kiválasztása','Choose sender account')));
+  if(!eligible.length){
+   panel.append(node('p',tr('Nincs aktív, küldésre konfigurált fiók. Ellenőrizd a fiókkapcsolatot.','No active account configured for sending. Check account connections.'),'co-caption'),button(tr('Fiókokhoz','Accounts'),refresh));
+  }else for(const c of eligible){
+   const b=button(accountName(c),()=>compose(c,'send',null,backTo));
+   b.classList.add('co-compose-account-choice');
+   const known=overviewIdentities.get(connectionKey(c));if(known&&known!==accountName(c))b.append(node('span',known,'co-caption'));
+   panel.append(b);
+  }
+  panel.append(button(tr('Mégse','Cancel'),backTo));main.replaceChildren(panel);
+ }
+ async function compose(c,action='send',original=null,returnTo=null){
   if(!canWrite(c)||profile()!==p){stop();return}
   message('Küldő fiók ellenőrzése…');
   const identity=await run(signal=>api.mailIdentity(p,c,{signal}));if(!identity)return;
   if(!identity.capabilities.send){message('A küldéshez új szolgáltatói engedélyezés szükséges.');main.append(button('Fiókokhoz',refresh));return}
   let targets=null;
   if(action==='reply'){targets=await run(signal=>api.replyTargets(p,c,{messageId:original.id,folder:original.folder,signal}));if(!targets)return}
-  const generation=epoch,back=()=>original?openMessage(c,original,original.folder,original.gmailLabel,original.backTo):snapshot(c,'mail');
+  const generation=epoch,back=()=>original?openMessage(c,original,original.folder,original.gmailLabel,original.backTo):typeof returnTo==='function'?returnTo():snapshot(c,'mail');
   const composer=createMailComposer({action,provider:c.provider,accountLabel:accountName(c)+' · '+identity.address,signature:c.preferences?.signature??'',original:original?{...original,replyTargets:targets}:null,onCancel:back,onSubmit:async mailAction=>{
    if(generation!==epoch||profile()!==p)throw Error('session_changed');
    return api.mailAction(p,c,{mailAction:{...mailAction,expectedSender:identity.address,...(targets?{expectedReplyTo:targets}:{})},signal:controller.signal});
@@ -447,7 +468,7 @@ async function boot(){
   };
   if(kind==='mail'){
    const tools=node('div','','co-toolbar');
-   if(canWrite(c))tools.append(button('+ Új levél',()=>compose(c)));
+   if(canWrite(c))tools.append(button(tr('+ Új levél','+ New mail'),()=>compose(c)));
    if(c.provider!=='gmail'){const sel=node('select','','co-tool');sel.setAttribute('aria-label','Mappa');for(const [id,title] of Object.entries(MAIL_FOLDERS)){const opt=node('option',title+(id===(folder??'inbox')&&result.unread!==null?' ('+result.unread+')':''));opt.value=id;sel.append(opt)}sel.value=folder??'inbox';sel.onchange=()=>snapshot(c,'mail',sel.value);tools.append(sel);if(result.unread!==null)tools.append(node('span',result.unread+' olvasatlan','co-caption'))}
    if(c.provider==='gmail'){const sel=node('select','','co-tool');sel.setAttribute('aria-label','Gmail mappa vagy címke');for(const f of result.folders){const opt=node('option',f.name+(f.id===gmailLabel&&result.unread!==null?' ('+result.unread+')':''));opt.value=f.id;sel.append(opt)}sel.value=gmailLabel;sel.onchange=()=>snapshot(c,'mail',undefined,2,'',false,sel.value);tools.append(sel);if(result.unread!==null)tools.append(node('span',result.unread+' olvasatlan','co-caption'));}
    const search=node('input','','co-search');search.type='search';search.placeholder='Keresés a betöltött tárgyakban';search.setAttribute('aria-label','Keresés a betöltött tárgyakban');search.value=query;search.oninput=()=>{query=search.value;draw()};
@@ -512,7 +533,7 @@ async function boot(){
    }
    return {...mergeSmartSnapshots(p,rule,selection.sources,snapshots),selection};
   });if(!result)return;
-  main.replaceChildren(button('‹ Smart mappák',showSmartFolders),node('h2',rule.name));
+  main.replaceChildren(newMailEntry(()=>openSmartFolder(rule,maxPages)),button('‹ Smart mappák',showSmartFolders),node('h2',rule.name));
   const partial=!result.complete||result.selection.limited||result.selection.unavailable>0;
   main.append(node('p',partial?'Részleges nézet: nem minden levél vagy fiók érhető el.':'A kiválasztott fiókok beérkezett levelei.','co-caption'),node('p',result.rows.length+' betöltött találat · '+result.rows.filter(x=>x.unread).length+' olvasatlan találat','co-caption'));
   if(result.failed||result.selection.unavailable)main.append(node('p',(result.failed+result.selection.unavailable)+' fiók nem elérhető.','co-caption'));
@@ -619,7 +640,7 @@ async function boot(){
  const view=node('section','','co-premium-overview'),tools=node('div','','co-premium-toolbar'),summary=node('p',tr('Olvasatlan levelek · élő mappaszámok','Unread mail · live folder counts'),'co-premium-caption');
  const reload=button('',()=>refresh('mail'));reload.className='co-premium-refresh';reload.setAttribute('aria-label',tr('Fiókok frissítése','Refresh accounts'));reload.append(folderIcon('refresh'));
  const all=button(tr('Összes beérkezett','All inboxes'),()=>{selectTab('smart');void openSmartFolder(SMART_BUILTINS[0])});all.className='co-premium-all';
- tools.append(all);view.append(tools,summary);
+ view.append(newMailEntry(showMail));tools.append(all);view.append(tools,summary);
  const preview=node('section','','co-inbox-preview');
  preview.append(node('h3',tr('Legutóbbi levelek','Latest messages'),'co-inbox-heading'),node('p',tr('Az utolsó 5 levél az aktív fiókokból.','The latest 5 messages across active accounts.'),'co-caption'));
  const previewStatus=node('p',tr('Levelek betöltése…','Loading messages…'),'co-caption');previewStatus.setAttribute('role','status');preview.append(previewStatus);
