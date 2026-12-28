@@ -451,7 +451,7 @@ async function boot(){
  async function snapshot(c,kind,folder=c.provider==='gmail'?undefined:'inbox',maxPages=2,query='',unreadOnly=false,gmailLabel=c.provider==='gmail'&&kind==='mail'?'INBOX':undefined){
   if(kind!=='mail')folder=undefined;
   message(tr('Adatok betöltése…','Loading data…'));
-  const start=new Date(),end=new Date(start.getTime()+30*86400000),agendaStart=new Date(start.getTime()-86400000);
+  const start=new Date(),end=new Date(start.getTime()+30*86400000),agendaStart=new Date(start);agendaStart.setHours(0,0,0,0);agendaStart.setDate(agendaStart.getDate()-1);
   const calendarWindow=kind==='calendar'?(calendarView==='month'?monthWindow(calendarMonth,'mon'):{start:agendaStart.toISOString(),end:end.toISOString()}):undefined;
   const result=await run(async signal=>{
    const data=await api.snapshot(p,c,{kind,folder,gmailLabel,window:calendarWindow,maxPages:kind==='calendar'?5:maxPages,signal});
