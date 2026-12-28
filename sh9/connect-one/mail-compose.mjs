@@ -6,23 +6,23 @@ function addresses(value,required=false){
  if((required&&!rows.length)||rows.length>50||rows.some(s=>s.length>254||!addressPattern.test(s)))throw Error('invalid_mail_recipient');
  return rows;
 }
-export function composePayload({action,to='',cc='',subject='',body='',messageId,folder,provider='outlook'}){
+export function composePayload({action,to='',cc='',bcc='',subject='',body='',messageId,folder,provider='outlook',fullCompose=false,attachments=[]}){
  if(!['send','reply','forward'].includes(action)||typeof body!=='string'||body.length>16000||body.includes('\0')||action!=='forward'&&!body.trim())throw Error('invalid_mail_action');
  if(action==='send'){
   if(typeof subject!=='string'||subject.length>998||subject.includes('\0'))throw Error('invalid_mail_action');
-  return {action,confirmed:true,to:addresses(to,true),cc:addresses(cc),subject,body};
+  return {action,confirmed:true,to:addresses(to,true),cc:addresses(cc),subject,body,...(fullCompose?{bcc:addresses(bcc),attachments}: {})};
  }
  if(typeof messageId!=='string'||!messageId||(provider==='gmail'?folder!==undefined:typeof folder!=='string'||!folder))throw Error('invalid_mail_action');
  return {action,confirmed:true,messageId,...(provider==='gmail'?{}:{folder}),body,...(action==='forward'?{to:addresses(to,true)}:{})};
 }
-export function createMailComposer({action,provider='outlook',accountLabel,original=null,signature='',onSubmit,onCancel,doc=document}){
+export function createMailComposer({action,provider='outlook',accountLabel,original=null,signature='',onSubmit,onCancel,fullCompose=false,en=false,doc=document}){
  if(!['send','reply','forward'].includes(action)||typeof onSubmit!=='function'||typeof onCancel!=='function')throw Error('invalid_mail_action');
  const node=(tag,txt='',cls='')=>{const el=doc.createElement(tag);el.textContent=txt;if(cls)el.className=cls;return el};
  const root=node('section','','co-panel co-compose co-compose-screen'),form=node('form','','co-compose-fields');
  const heading={send:'Új levél',reply:'Válasz',forward:'Továbbítás'}[action];
  root.append(node('h2',heading),node('p','Küldő fiók: '+accountLabel,'co-caption'));
  if(original)root.append(node('p','Eredeti tárgy: '+(original.title||'(Nincs tárgy)')));
- const inputs={};
+ const inputs={};const tr=(hu,english)=>en?english:hu;const extended=fullCompose===true&&action==='send';
  function field(key,label,tag='input',max=998){
   const wrap=node('label',label,'co-compose-label'),input=node(tag);
   input.name=key;input.maxLength=max;input.autocomplete='off';input.spellcheck=key==='body'||key==='subject';
@@ -30,7 +30,7 @@ export function createMailComposer({action,provider='outlook',accountLabel,origi
   wrap.append(input);form.append(wrap);inputs[key]=input;
  }
  if(action!=='reply')field('to','Címzett(ek), vesszővel vagy pontosvesszővel elválasztva','input',13000);
- if(action==='send'){field('cc','Másolat (CC)','input',13000);field('subject','Tárgy');}
+ if(action==='send'){field('cc','Másolat (CC)','input',13000);if(extended)field('bcc',tr('Titkos másolat (BCC)','Blind copy (BCC)'),'input',13000);field('subject','Tárgy');}
  if(action==='reply'){
   if(!Array.isArray(original?.replyTargets)||!original.replyTargets.length||!original.replyTargets.every(x=>typeof x==='string'&&addressPattern.test(x)))throw Error('mail_reply_target_unavailable');
   form.append(node('p','Válasz címzettje: '+original.replyTargets.join('; '),'co-caption'));
@@ -39,29 +39,64 @@ export function createMailComposer({action,provider='outlook',accountLabel,origi
  field('body','Üzenet','textarea',16000);
  inputs.body.value=initialComposeBody(signature);
  if(signature.trim())inputs.body.setSelectionRange?.(0,0);
+ let attachments=[],reading=false,picker=null,filesList=null;
+ const FILE_LIMIT=2*1024*1024;
+ if(extended){
+  const area=node('section','','co-mail-attachment-list');
+  const label=node('label',tr('📎 + Csatolmányok','📎 + Attachments'),'co-compose-label');
+  picker=node('input');picker.type='file';picker.multiple=true;label.append(picker);
+  filesList=node('div');area.append(label,node('p',tr('Legfeljebb 10 fájl, összesen 2 MiB.','Up to 10 files, 2 MiB total.'),'co-caption'),filesList);form.append(area);
+  function renderFiles(){
+   filesList.replaceChildren();
+   attachments.forEach((f,i)=>{
+    const row=node('div','','co-mail-attachment-row'),remove=node('button',tr('Eltávolítás','Remove'),'co-tool');
+    remove.type='button';remove.disabled=busy||closed||uncertain||reading;
+    remove.onclick=()=>{attachments.splice(i,1);check.checked=false;renderFiles();update()};
+    row.append(node('span',f.name+' · '+Math.ceil(f.size/1024)+' KB'),remove);filesList.append(row);
+   });
+  }
+  picker.onchange=async()=>{
+   if(busy||closed||uncertain||reading)return;
+   const selected=[...picker.files];picker.value='';check.checked=false;
+   if(attachments.length+selected.length>10||attachments.reduce((n,f)=>n+f.size,0)+selected.reduce((n,f)=>n+f.size,0)>FILE_LIMIT){status.textContent=tr('A csatolmányok meghaladják a méret- vagy darabszámkorlátot.','Attachment size or count limit exceeded.');update();return}
+   reading=true;update();renderFiles();
+   try{
+    const pending=[];
+    for(const f of selected){
+     if(!f.size||f.name.length>180||/[\x00-\x1f\x7f/\\:*?"<>|\u202a-\u202e\u2066-\u2069]/.test(f.name)||/^[. ]|[. ]$/.test(f.name))throw Error('invalid_mail_attachment');
+     const bytes=new Uint8Array(await f.arrayBuffer());let binary='';
+     for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
+     pending.push({name:f.name,size:f.size,contentBytes:btoa(binary)});
+    }
+    if(!closed)attachments.push(...pending);
+    status.textContent='';
+   }catch{status.textContent=tr('A fájl nem csatolható.','Could not attach the file.')}
+   finally{reading=false;renderFiles();update()}
+  };
+ }
  const status=node('p','','co-caption');status.setAttribute('role','status');
  const check=node('input');check.type='checkbox';
  const confirmation=node('label',' Ellenőriztem a küldő fiókot, a címzést és a szöveget.','co-compose-confirm');confirmation.prepend(check);
  const controls=node('div','','co-toolbar'),submit=node('button','Küldés','co-tool'),cancel=node('button','Mégse','co-tool');
  submit.type='submit';submit.disabled=true;cancel.type='button';
  let busy=false,closed=false,uncertain=false;
- const update=()=>{submit.disabled=busy||closed||uncertain||!check.checked};
+ const update=()=>{submit.disabled=busy||closed||uncertain||reading||!check.checked;if(picker)picker.disabled=busy||closed||uncertain||reading;if(filesList)for(const b of filesList.querySelectorAll('button'))b.disabled=busy||closed||uncertain||reading};
  check.onchange=update;
  form.oninput=e=>{if(e.target!==check){check.checked=false;update()}};
- cancel.onclick=()=>{if(!busy){closed=true;onCancel()}};
+ cancel.onclick=()=>{if(!busy&&!reading){closed=true;attachments=[];onCancel()}};
  form.onsubmit=async e=>{
-  e.preventDefault();if(busy||closed||uncertain||!check.checked)return;
-  let payload;try{payload=composePayload({action,provider,...Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.value])),messageId:original?.id,folder:original?.folder})}
+  e.preventDefault();if(busy||closed||uncertain||reading||!check.checked)return;
+  let payload;try{payload=composePayload({action,provider,fullCompose:extended,attachments,...Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.value])),messageId:original?.id,folder:original?.folder})}
   catch{status.textContent='Ellenőrizd a címzetteket és a levél tartalmát.';return}
   busy=true;update();cancel.disabled=true;check.disabled=true;Object.values(inputs).forEach(i=>i.disabled=true);status.textContent='Kérés elküldése…';
   try{
    const r=await onSubmit(payload);
    if(r?.accepted!==true||r.action!==action)throw Error('mail_action_outcome_unknown');
    closed=true;status.textContent=(provider==='gmail'?'A Gmail':'Az Outlook')+' elfogadta a küldési kérést. Ez nem kézbesítési igazolás.';
-   Object.values(inputs).forEach(i=>i.value='');check.checked=false;
+   Object.values(inputs).forEach(i=>i.value='');attachments=[];filesList?.replaceChildren();check.checked=false;
   }catch(e){
    const code=e?.message;
-   const safe=['mail_reply_target_unavailable','mail_reply_target_changed','mail_identity_unavailable','mail_sender_changed','mail_write_disabled','mail_write_consent_required','provider_permission_denied','reauthentication_required','invalid_mail_action','invalid_mail_recipient','mail_action_rejected','provider_rate_limited','rate_limited','request_too_large','message_too_large','authentication_required','unauthorized_profile','connection_not_found'];
+   const safe=['mail_reply_target_unavailable','mail_reply_target_changed','mail_identity_unavailable','mail_sender_changed','mail_write_disabled','mail_write_consent_required','provider_permission_denied','reauthentication_required','invalid_mail_action','invalid_mail_recipient','mail_action_rejected','provider_rate_limited','rate_limited','request_too_large','message_too_large','invalid_mail_attachment','attachment_too_large','authentication_required','unauthorized_profile','connection_not_found'];
    uncertain=!safe.includes(code);
    status.textContent=uncertain?'A küldés eredménye bizonytalan. Ellenőrizd az Elküldött mappát; ne küldd újra automatikusan.':code==='mail_write_disabled'||code==='mail_write_consent_required'?'Az írási engedély még nincs aktiválva.':['request_too_large','message_too_large'].includes(code)?'A levél túllépi a pilot méretkorlátját.':'A küldési kérést nem fogadták el.';
   }finally{
