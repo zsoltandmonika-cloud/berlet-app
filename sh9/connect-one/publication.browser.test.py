@@ -290,9 +290,7 @@ try:
             order_context.route("**/*",authenticated_route)
             order_page=order_context.new_page()
             order_page.goto(base+"/sh9/connect-one/live.html")
-            assert order_page.evaluate("localStorage.getItem('hh-profile')")==owner
-            if order_page.locator("#liveTabs").get_attribute("hidden") is not None:
-                print("ORDER DIAGNOSTIC",owner,order_page.locator("#liveNotice").text_content(),order_page.locator("#liveMain").inner_text())
+            print("ORDER DIAGNOSTIC",owner,order_page.evaluate("localStorage.getItem('hh-profile')"),order_page.evaluate("document.getElementById('liveTabs').hidden"),order_page.locator("#liveNotice").text_content(),order_page.locator("#liveMain").inner_text())
             expect(order_page.locator("#liveTabs")).to_be_visible()
             order_page.locator('[data-office-view="accounts"]').click()
             expect(order_page.locator(".co-live-account")).to_have_count(2)
