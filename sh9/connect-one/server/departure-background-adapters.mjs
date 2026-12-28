@@ -7,13 +7,13 @@ const allowedProfile=p=>['z','m'].includes(p);
 const allowedProvider=p=>['gmail','outlook','m365'].includes(p);
 const bindingOK=b=>b&&allowedProfile(b.profile)&&allowedProvider(b.provider)&&['ownerId','sessionId','connectionId','deviceId'].every(k=>uuid.test(b[k]??''));
 export function projectDepartureEvent(provider,row,eventId){
- if(!row||row.id!==eventId)return {complete:false};
+ if(!allowedProvider(provider)||!row||row.id!==eventId)return {complete:false};
  const google=provider==='gmail';
  if(google?row.status==='cancelled':row.isCancelled===true)return {complete:true,id:eventId,cancelled:true};
  const privateEvent=google?['private','confidential'].includes(row.visibility):['private','confidential'].includes(row.sensitivity);
  if(privateEvent)return {complete:true,id:eventId,cancelled:false,private:true};
  const raw=google?row.start?.dateTime:row.start?.timeZone==='UTC'&&typeof row.start.dateTime==='string'?row.start.dateTime.replace(/Z$/,'')+'Z':null;
- const start=Date.parse(raw);
+ const start=typeof raw==='string'&&/(Z|[+-]\d{2}:\d{2})$/i.test(raw)?Date.parse(raw):NaN;
  const loc=google?row.location:row.location?.displayName;
  if(!Number.isFinite(start)||typeof loc!=='string'||!loc.trim()||loc.length>240)return {complete:true,id:eventId,cancelled:false,private:false,start:null,location:null};
  if(google?row.status!=='confirmed':row.isCancelled!==false||row.isAllDay!==false)return {complete:false};
@@ -24,7 +24,7 @@ export function createDepartureEventReader({authorizeGrant,fetcher=globalThis.fe
  return async function readEvent(binding,{signal}={}){
   if(!bindingOK(binding)||!validId(binding.eventId)||signal?.aborted)return {complete:false};
   const grant=await authorizeGrant(binding);
-  if(grant?.accountKey!==accountKey(binding.profile,binding.provider,binding.connectionId)||typeof grant.accessToken!=='string'||!grant.accessToken||/[\r\n]/.test(grant.accessToken)||grant.expiresAt<=clock()+30000||signal?.aborted)return {complete:false};
+  if(grant?.accountKey!==accountKey(binding.profile,binding.provider,binding.connectionId)||typeof grant.accessToken!=='string'||!grant.accessToken||/[\r\n]/.test(grant.accessToken)||!Number.isFinite(grant.expiresAt)||grant.expiresAt<=clock()+30000||signal?.aborted)return {complete:false};
   const google=binding.provider==='gmail';
   const base=(google?'https://www.googleapis.com/calendar/v3/calendars/primary/events/':'https://graph.microsoft.com/v1.0/me/calendar/events/')+encodeURIComponent(binding.eventId);
   const u=new URL(base);
