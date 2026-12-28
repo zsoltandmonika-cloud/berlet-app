@@ -1,6 +1,6 @@
 # Connect One · Mail Delete v1 backend contract
 
-**Status:** backend implementation merged to `runtime/connect-one-oracle` (PR #1357 and PR #1358). Production Oracle deployment, provider-scope reconnection, and two-profile live QA are still required before enabling or publishing the PWA delete control.
+**Status:** backend PRs #1357 and #1358 are merged and deployed to Oracle at `6e93a5836033b0ffc09eef762a5ba8078c8a4948`; recoverable-delete server flags are enabled for Gmail and Outlook. PWA delete release is staged in PR #1356; each profile/provider connection still requires live OAuth-scope verification and a recoverable-delete smoke test.
 
 ## Existing transport
 
