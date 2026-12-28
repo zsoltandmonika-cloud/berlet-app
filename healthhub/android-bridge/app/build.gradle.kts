@@ -67,10 +67,10 @@ android {
         versionName = "0.15.24"
         // v0.15.24/build51: candidate with guarded native GPS and Dropbox uploader repairs.
         // Signed OTA promotion is separately approved and certificate-gated.
-        // Proprietary Samsung candidate gets a distinct higher upgrade number and is NEVER published by this flag.
+        // Build 71 / 0.15.44 is a signed candidate only; OTA promotion is handled by the separate release workflow.
         if (hhSamsungIntegratedCandidateEnabled) {
-            versionCode = 70
-            versionName = "0.15.43"
+            versionCode = 71
+            versionName = "0.15.44"
         }
         // Actual signed publication remains separately approved and certificate-gated.
         // No signed OTA is published by merging: release requires manual approval.
