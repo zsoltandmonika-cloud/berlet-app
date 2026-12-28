@@ -96,7 +96,7 @@ async function boot(){
  const session=await getSession(p);if(!session){message(tr(errors.authentication_required,'Existing SHO sign-in is required.'));return}
  notice.textContent='';liveTabs.hidden=false;
  let epoch=0,controller=null,popup=null,detach=null,rows=[],smartRules=[],calendarLabels=new Map(),calendarLabelsLoaded=false;let orderBusy=false;
- let calendarOverviewMode='month',calendarOverviewMonth=calendarTodayMonth(),calendarSelectedDay=calendarTodayKey(),calendarAccountFilter='all',calendarEvents=[],calendarUnavailable=0;
+ let calendarOverviewMode='agenda',calendarOverviewMonth=calendarTodayMonth(),calendarSelectedDay=calendarTodayKey(),calendarAccountFilter='all',calendarEvents=[],calendarUnavailable=0;
  const widgetParams=new URLSearchParams(location.search),nativePairMode=widgetParams.get('widgetPair')==='1';
  const requestedOfficeView=widgetParams.get('officeView');
  const switchView=['mail','calendar'].includes(requestedOfficeView)?requestedOfficeView:null;
@@ -674,7 +674,7 @@ async function boot(){
    up.disabled=i===0;down.disabled=i===rows.length-1;
    orderBar.append(up,down);
    box.append(title,orderBar,node('p',c.status==='active'?tr('Aktív','Active'):tr('Újrahitelesítés szükséges','Reauthentication required'),'co-caption'));
-   if(c.status==='active')box.append(button('Mail',()=>snapshot(c,'mail')),button('Calendar',()=>{calendarAccountFilter=connectionKey(c);showCalendar('month',calendarOverviewMonth)}));
+   if(c.status==='active')box.append(button('Mail',()=>snapshot(c,'mail')),button('Calendar',()=>{calendarAccountFilter=connectionKey(c);showCalendar()}));
    else box.append(button('Újrahitelesítés',()=>connect(c.provider)));
    box.append(button(tr('Beállítások','Settings'),()=>editAccount(c)));
    main.append(box);
