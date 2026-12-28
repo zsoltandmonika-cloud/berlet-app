@@ -164,7 +164,7 @@ export function createConnectOneClient({apiOrigin,callbackUrl,getSession,fetcher
     return e;
    }
    if(r.accepted!==true||typeof r.eventId!=='string'||!/^[A-Za-z0-9_+=-]{1,512}$/.test(r.eventId)||a!=='create'&&r.eventId!==calendarEditAction.eventId)throw Error('calendar_write_outcome_unknown');
-   return {accepted:true,eventId:r.eventId,action:a};
+   return {accepted:true,eventId:r.eventId,action:a,...(['invalidated','unavailable'].includes(r.departurePlanStatus)?{departurePlanStatus:r.departurePlanStatus}:{})};
   },
   async calendarReminderCapabilities(profile,connection,{signal}={}){
    const c=validateConnection(connection,profile);if(c.status!=='active')throw Error('reauthentication_required');

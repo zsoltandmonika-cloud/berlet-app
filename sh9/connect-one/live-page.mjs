@@ -19,7 +19,7 @@ import {downloadAttachment} from './mail-attachments.mjs';
 import {createMailFrame} from './mail-html-renderer.mjs';
 // Separate opt-in read-only browser pilot. No live startup while LIVE_CONFIG is disabled.
 import {LIVE_CONFIG} from './live-config.mjs?v=20261228-full-edit-gate-1';
-import {createConnectOneClient} from './live-client.mjs?v=20261228-full-edit-4';
+import {createConnectOneClient} from './live-client.mjs?v=20261228-full-edit-5';
 import {createExistingShoSessionReader} from './sho-session-reader.mjs';
 import {consumeOAuthMessage} from './oauth-handoff.mjs';
 const main=document.getElementById('liveMain'), notice=document.getElementById('liveNotice');
@@ -766,6 +766,10 @@ async function boot(){
   const save=async calendarEditAction=>{
    if(profile()!==p||!editor.isConnected)throw Error('session_changed');
    const r=await api.calendarEditAction(p,c,{calendarEditAction});
+   if(r.accepted&&profile()===p&&editor.isConnected&&r.departurePlanStatus){
+    if(departureReturn?.event?.itemId===r.eventId&&departureReturn.event.connectionId===c.connectionId&&departureReturn.event.provider===c.provider)departureReturn=null;
+    if(r.departurePlanStatus==='unavailable')window.alert(tr('Az esemény módosítása mentve. A Smart Departure terv azonnali érvénytelenítése nem igazolt; ellenőrizd az indulási tervet.','Event change saved. Immediate Smart Departure invalidation is not confirmed; review the travel plan.'));
+   }
    if(r.accepted&&profile()===p&&editor.isConnected){if(calendarEditAction.action==='create'&&c.provider!=='gmail'){
     const saved=node('section','','co-panel');saved.append(node('h2',tr('Esemény mentve','Event saved')),calendarFiles(c,r.eventId,()=>profile()===p&&saved.isConnected),button(tr('Vissza a naptárhoz','Back to calendar'),back));main.replaceChildren(saved);
    }else back();}
