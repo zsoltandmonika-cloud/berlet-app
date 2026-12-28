@@ -16,7 +16,7 @@ function recipients(v,required=false){
   return {emailAddress:{address}};
  });
 }
-export function buildMailAction(input,{fullCompose=false}={}){
+export function buildMailAction(input,{fullCompose=false,draft=false}={}){
  const action=input?.action;
  if(!['mark-read','send','reply','forward','delete'].includes(action))throw Error('invalid_mail_action');
  const common=['action','confirmed','expectedSender'];
@@ -25,9 +25,9 @@ export function buildMailAction(input,{fullCompose=false}={}){
  let path,method='POST',body,scope='mail.send',expected=202;
  if(action==='send'){
   exact(input,[...common,'to','cc','subject','body',...(fullCompose?['bcc','attachments']:[])]);
-  const toRecipients=recipients(input.to,true),ccRecipients=recipients(input.cc??[]);
+  const toRecipients=recipients(input.to,!draft),ccRecipients=recipients(input.cc??[]);
   path='https://graph.microsoft.com/v1.0/me/sendMail';
-  body={message:{subject:text(input.subject,998),body:{contentType:'Text',content:text(input.body,16000,false)},toRecipients,ccRecipients,...(fullCompose?{bccRecipients:recipients(input.bcc??[]),attachments:graphOutboundFiles(input.attachments??[])}:{})},saveToSentItems:true};
+  body={message:{subject:text(input.subject,998),body:{contentType:'Text',content:text(input.body,16000,draft)},toRecipients,ccRecipients,...(fullCompose?{bccRecipients:recipients(input.bcc??[]),attachments:graphOutboundFiles(input.attachments??[])}:{})},saveToSentItems:true};
  }else{
   if(!validGraphMessageId(input.messageId)||!validMailFolder(input.folder)||input.folder==='drafts'&&action!=='mark-read'||action==='delete'&&input.folder==='deleteditems')throw Error('invalid_mail_action');
   path=graphFolderBase(input.folder)+'/messages/'+encodeURIComponent(input.messageId);

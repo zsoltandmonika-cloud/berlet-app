@@ -1,3 +1,4 @@
+import {createMailDraftWriter} from './mail-draft-write.mjs';
 import {createMailRecipientHistory} from './mail-recipient-history.mjs';
 import {createDepartureRuntime} from './departure-runtime.mjs';
 import {createCalendarReminderWriter} from './calendar-reminder-write.mjs';
@@ -222,6 +223,14 @@ export function createConnectOneService({pool,registrations,keys,activeKeyId,aut
     }});
     const result=await writer(calendarReminderAction,{signal});
     try{await ensureSameOwner()}catch{throw Error('calendar_write_outcome_unknown')}
+    return {accountKey:account.key,profile,kind,result};
+   }
+   if(kind==='mail-full-draft'){
+    if(widgetSessions.has(session)||registrations[provider]?.mailFullCompose!==true||registrations[provider]?.mailWrite!==true)throw Error('mail_write_disabled');
+    const writer=createMailDraftWriter({account,enabled:true,fetcher,now,beforeWrite:ensureSameOwner,authorize:async({requiredScope})=>{
+     await ensureSameOwner();const grant=await broker.grant({session,profile,provider,connectionId,requiredScope});await ensureSameOwner();return grant;
+    }});
+    const result=await writer(mailAction,{signal});try{await ensureSameOwner()}catch{throw Error('mail_draft_outcome_unknown')}
     return {accountKey:account.key,profile,kind,result};
    }
    if(kind==='mail-action'||kind==='mail-full-send'){

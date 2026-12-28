@@ -20,7 +20,7 @@ export function createLocalRuntime({handler,callback,callbackPath='/connect-one/
    else if(!url.pathname.startsWith('/connect-one/v1/'))response=simple(404,{error:'not_found'});
    else if(!['POST','OPTIONS'].includes(req.method))response=simple(405,{error:'method_not_allowed'});
    else{
-    const chunks=[];let total=0;const limit=['/connect-one/v1/calendar-attachment','/connect-one/v1/mail-full-send'].includes(url.pathname)&&!url.search?ATTACHMENT_MAX:MAX;
+    const chunks=[];let total=0;const limit=['/connect-one/v1/calendar-attachment','/connect-one/v1/mail-full-send','/connect-one/v1/mail-full-draft'].includes(url.pathname)&&!url.search?ATTACHMENT_MAX:MAX;
     for await(const chunk of req){total+=chunk.length;if(total>limit)throw Error('request_too_large');chunks.push(chunk)}
     const headers=new Headers();
     for(const [k,v] of Object.entries(req.headers))if(typeof v==='string'&&['origin','authorization','content-type','content-length'].includes(k))headers.set(k,v);

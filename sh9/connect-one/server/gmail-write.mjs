@@ -24,9 +24,9 @@ export async function readGmailIdentity({grant,fetcher,signal}){
  if(!address(v?.emailAddress))throw Error('mail_identity_unavailable');
  return v.emailAddress;
 }
-export function buildGmailSend(input,{fullCompose=false}={}){
+export function buildGmailSend(input,{fullCompose=false,draft=false}={}){
  if(input?.action!=='send')throw Error('mail_write_disabled');
- const op=buildMailAction(input,{fullCompose}),m=op.body.message;
+ const op=buildMailAction(input,{fullCompose,draft}),m=op.body.message;
  const to=m.toRecipients.map(x=>x.emailAddress.address),cc=m.ccRecipients.map(x=>x.emailAddress.address);
  const bcc=(m.bccRecipients??[]).map(x=>x.emailAddress.address);
  if(![input.expectedSender,...to,...cc,...bcc].every(address)||/[\r\n]/.test(m.subject))throw Error('invalid_mail_action');
@@ -49,9 +49,9 @@ function encodedSubject(s){
  if(chunk)words.push(chunk);
  return words.map(v=>'=?UTF-8?B?'+Buffer.from(v).toString('base64')+'?=').join('\r\n ');
 }
-export function encodeGmailMime(input,{fullCompose=false}={}){
- const m=buildGmailSend(input,{fullCompose});
- const header=['From: '+m.sender,'To: '+m.to.join(',\r\n '),...(m.cc.length?['Cc: '+m.cc.join(',\r\n ')]:[]),...(m.bcc?.length?['Bcc: '+m.bcc.join(',\r\n ')]:[]),'Subject: '+encodedSubject(m.subject),'MIME-Version: 1.0'];
+export function encodeGmailMime(input,{fullCompose=false,draft=false}={}){
+ const m=buildGmailSend(input,{fullCompose,draft});
+ const header=['From: '+m.sender,...(m.to.length?['To: '+m.to.join(',\r\n ')]:[]),...(m.cc.length?['Cc: '+m.cc.join(',\r\n ')]:[]),...(m.bcc?.length?['Bcc: '+m.bcc.join(',\r\n ')]:[]),'Subject: '+encodedSubject(m.subject),'MIME-Version: 1.0'];
  const textHeaders=['Content-Type: text/plain; charset=UTF-8','Content-Transfer-Encoding: base64'];
  const body=Buffer.from(m.body.replace(/\r\n|\r|\n/g,'\r\n'),'utf8').toString('base64').match(/.{1,76}/g)?.join('\r\n')??'';
  if(m.attachments?.length){

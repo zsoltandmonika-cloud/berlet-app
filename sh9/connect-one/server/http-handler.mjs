@@ -1,3 +1,4 @@
+import {buildMailDraft,validDraftId} from './mail-draft-write.mjs';
 import {MAIL_BODY_MAX} from './mail-outbound-files.mjs';
 import {validateDepartureAction} from './departure-runtime.mjs';
 import {buildCalendarReminderAction} from './calendar-reminder-write.mjs';
@@ -22,7 +23,7 @@ import {validGraphMessageId,projectMessageDetail} from '../mail-detail.mjs';
 // Framework-independent authenticated API boundary. Mount only on the private
 // HTTPS runtime; enforce request and rate limits at the gateway as well.
 const ROOT='/connect-one/v1/';
-const operations=new Set(['begin','complete','snapshot','connections','calendar-attachment','mail-full-send']);
+const operations=new Set(['begin','complete','snapshot','connections','calendar-attachment','mail-full-send','mail-full-draft']);
 const providerSet=new Set(['gmail','outlook','m365']);
 const profileSet=new Set(['z','m']);
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -34,7 +35,7 @@ const errorMap=Object.freeze({
  token_endpoint_unavailable:503,oauth_not_configured:503,unverified_provider_identity:403,
  invalid_departure_action:400,departure_unavailable:403,departure_time_outside_window:422,departure_event_changed:409,
  invalid_recipient_history:400,recipient_history_unavailable:503,
- invalid_mail_attachment:400,invalid_calendar_attachment:400,calendar_binary_attachment_unsupported:422,
+ mail_draft_outcome_unknown:502,invalid_mail_attachment:400,invalid_calendar_attachment:400,calendar_binary_attachment_unsupported:422,
  invalid_calendar_recurrence:400,calendar_recurrence_unsupported:422,invalid_calendar_edit_action:400,calendar_edit_confirmation_required:400,calendar_guest_confirmation_required:400,calendar_dst_gap:422,calendar_dst_ambiguous:422,calendar_provider_time_ambiguous:422,
  invalid_calendar_reminder_action:400,calendar_reminder_confirmation_required:400,calendar_write_disabled:403,calendar_write_consent_required:403,calendar_event_not_editable:422,calendar_event_unavailable:422,calendar_event_changed:409,calendar_write_rejected:422,calendar_write_outcome_unknown:502,
  invalid_calendar_window:400,invalid_timestamp:400,invalid_snapshot:400,invalid_message_id:400,unsupported_message_provider:400,message_too_large:413,message_text_unavailable:422,invalid_attachment_id:400,attachment_too_large:413,unsupported_attachment:422,invalid_mail_folder:400,invalid_account_preferences:400,invalid_widget_request:400,widget_device_unavailable:503,widget_device_denied:401,invalid_notification_binding:400,notification_unavailable:503,notification_device_unavailable:409,notification_preferences_disabled:409,invalid_mail_notifications:400,invalid_smart_folders:400,invalid_mail_action:400,invalid_mail_recipient:400,mail_action_confirmation_required:400,mail_write_disabled:403,mail_write_consent_required:403,mail_action_rejected:422,mail_action_outcome_unknown:502,mail_identity_unavailable:422,mail_sender_changed:409,mail_reply_target_unavailable:422,mail_reply_target_changed:409
@@ -66,11 +67,19 @@ export function createConnectOneHttp({service,allowedOrigin,rateLimit}){
   const session={accessToken:auth.slice(7)};
   try{
    if(await rateLimit({session,operation:op})!==true)return reply(429,{error:'rate_limited'});
-   const b=await parseBody(request,op==='mail-full-send'?MAIL_BODY_MAX:op==='calendar-attachment'?BODY_MAX:maxBody);
+   const b=await parseBody(request,['mail-full-send','mail-full-draft'].includes(op)?MAIL_BODY_MAX:op==='calendar-attachment'?BODY_MAX:maxBody);
    if(!profileSet.has(b.profile)||op!=='connections'&&!providerSet.has(b.provider))throw Error('invalid_body');
    const input={session,profile:b.profile,provider:b.provider};
    if(b.folder!==undefined&&(op!=='snapshot'||!['outlook','m365'].includes(b.provider)||!validMailFolder(b.folder)||b.kind==='calendar'))throw Error('invalid_body');
    if(b.gmailLabel!==undefined&&(op!=='snapshot'||b.provider!=='gmail'||!['mail','gmail-label-count'].includes(b.kind)||!validGmailLabel(b.gmailLabel)))throw Error('invalid_body');
+   if(op==='mail-full-draft'){
+    fields(b,['profile','provider','connectionId','mailAction']);
+    if(!uuid.test(b.connectionId??''))throw Error('invalid_body');
+    buildMailDraft(b.provider,b.mailAction);
+    const r=await service.snapshot({...input,connectionId:b.connectionId,kind:'mail-full-draft',mailAction:b.mailAction,signal:request.signal});
+    if(r.profile!==b.profile||r.kind!=='mail-full-draft'||r.result?.action!=='draft-create'||r.result?.accepted!==true||!validDraftId(r.result.draftId))throw Error('mail_draft_outcome_unknown');
+    return reply(200,{accountKey:r.accountKey,profile:r.profile,kind:r.kind,result:{action:'draft-create',accepted:true,draftId:r.result.draftId}});
+   }
    if(op==='mail-full-send'){
     fields(b,['profile','provider','connectionId','mailAction']);
     if(!uuid.test(b.connectionId??'')||!['send','reply','forward'].includes(b.mailAction?.action))throw Error('invalid_body');
