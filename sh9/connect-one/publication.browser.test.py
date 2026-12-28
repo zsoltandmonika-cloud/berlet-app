@@ -261,6 +261,7 @@ try:
         page.reload()
         expect(page.locator("#liveTabs")).to_be_visible()
         page.locator('[data-office-view="accounts"]').click()
+        expect(page.locator(".co-live-account")).to_have_count(2)
         restored=page.locator(".co-live-account > strong").all_text_contents()
         assert restored[0].startswith("Second fixture account") and restored[1].startswith("Fixture account")
         order_fixture_mode=False
