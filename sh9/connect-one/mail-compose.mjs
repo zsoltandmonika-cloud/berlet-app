@@ -85,8 +85,8 @@ export function createMailComposer({action,provider='outlook',accountLabel,origi
     if(version!==historyVersion||!active())return;
     if(!Array.isArray(data?.rows)||data.rows.length>150||!Array.isArray(data.groups)||data.groups.length>15||typeof data.complete!=='boolean')throw Error('invalid_recipient_history');
     const account=historyScope.accounts[0],binding={profile:historyScope.profile,ownerId:historyScope.ownerId,sessionId:historyScope.sessionId,provider:account.provider,connectionId:account.connectionId};
-    historyRows=data.rows.map(r=>({...r,...binding,source:'history'}));historyGroups=data.groups.map(r=>({...r,...binding}));
-    historyState='ready';hint.textContent=data.complete?tr('Korábban használt címzettek.','Previously used recipients.'):tr('Legutóbbi címzettek, részleges előzmények.','Recent recipients, partial history.');render();
+    historyRows=[...data.rows.map(r=>({...r,...binding,source:'history'})),...(Array.isArray(data.contacts)?data.contacts.slice(0,250).map(r=>({...r,...binding,source:'contact'})):[])];historyGroups=data.groups.map(r=>({...r,...binding}));
+    historyState='ready';hint.textContent=data.complete?tr('Korábban használt címzettek.','Previously used recipients.'):tr('Legutóbbi címzettek, részleges előzmények.','Recent recipients, partial history.');if(data.contactsState==='consent')hint.textContent+=tr(' · Címjegyzékhez külön fiókengedély szükséges.',' · Address book requires separate account consent.');else if(['ready','partial'].includes(data.contactsState))hint.textContent+=tr(' · Címjegyzék',' · Address book');render();
    }catch{if(version===historyVersion&&active()){historyState='idle';hint.textContent=tr('A korábbi címzettek nem érhetők el. Kézzel továbbra is beírhatók.','Recent recipients unavailable. Manual entry remains available.')}}
   }
   clear.onclick=()=>{invalidateHistory();historyState='idle';historyEnabled=false;onClearHistory();render()};
