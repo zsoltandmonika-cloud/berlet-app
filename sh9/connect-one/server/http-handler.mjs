@@ -1,3 +1,4 @@
+import {projectCalendarReminders} from '../calendar-reminders.mjs';
 import {validWidgetSecret} from './widget-device.mjs';
 import {projectWidgetRequest} from '../widget-live.mjs';
 import {projectSmartFolders} from '../smart-folders.mjs';
@@ -175,7 +176,7 @@ export function createConnectOneHttp({service,allowedOrigin,rateLimit}){
    if(b.kind==='mail'&&b.window!==undefined)throw Error('invalid_body');
    const r=await service.snapshot({...input,connectionId:b.connectionId,kind:b.kind,window:b.kind==='calendar'?{start:b.window.start,end:b.window.end}:undefined,maxPages:b.maxPages??5,folder:b.folder,gmailLabel:b.gmailLabel,includeCalendarReminders:b.kind==='calendar',signal:request.signal});
    // Explicit allowlist prevents accidental serialization of internal grants.
-   return reply(200,{accountKey:r.accountKey,kind:r.kind,...(b.folder===undefined?{}:{folder:r.folder}),...(b.gmailLabel===undefined?{}:{gmailLabel:r.gmailLabel}),rows:r.rows.map(x=>({key:x.key,accountKey:x.accountKey,profile:x.profile,kind:x.kind,id:x.id,title:x.title,...(x.kind==='mail'?{at:x.at,unread:x.unread}:{start:x.start,end:x.end})})),warnings:r.warnings.map(x=>({code:x.code})),pages:r.pages,complete:r.complete,paginationComplete:r.paginationComplete});
+   return reply(200,{accountKey:r.accountKey,kind:r.kind,...(b.folder===undefined?{}:{folder:r.folder}),...(b.gmailLabel===undefined?{}:{gmailLabel:r.gmailLabel}),rows:r.rows.map(x=>({key:x.key,accountKey:x.accountKey,profile:x.profile,kind:x.kind,id:x.id,title:x.title,...(x.kind==='mail'?{at:x.at,unread:x.unread}:{start:x.start,end:x.end,...(projectCalendarReminders(x.reminders)?{reminders:projectCalendarReminders(x.reminders)}:{})})})),warnings:r.warnings.map(x=>({code:x.code})),pages:r.pages,complete:r.complete,paginationComplete:r.paginationComplete});
   }catch(e){const code=e?.message;
    if(op==='complete'){
     const known=['token_endpoint_unavailable','token_endpoint_invalid_response','token_exchange_rejected','invalid_exchange_binding','incomplete_token_grant','missing_granted_scopes','insufficient_granted_scopes','unverified_provider_identity','connection_storage_failed','invalid_vault_binding','invalid_vault_grant','invalid_vault_key','vault_key_unavailable','reauthentication_required','invalid_or_expired_state','registration_changed','unauthorized_profile','invalid_body','invalid_callback','oauth_not_configured'];
