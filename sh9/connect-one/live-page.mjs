@@ -329,6 +329,7 @@ async function boot(){
     actions.append(makeAction(tr('Törlés','Delete'),'M3 6h18 M8 6V3h8v3 M5 6l1 15h12l1-15 M10 11v6 M14 11v6',async()=>{
      const identity=await run(signal=>api.mailIdentity(p,c,{signal}));
      if(!identity||!detail.isConnected)return;
+     if(identity.capabilities?.delete!==true){notice.textContent=tr('A törléshez újra kell csatlakoztatni a fiókot a szükséges jogosultsággal.','Reconnect this account to grant the required delete permission.');return;}
      const subject=d.title||tr('(Nincs tárgy)','(No subject)');
      if(!window.confirm(tr(
       'Áthelyezed a(z) „'+subject+'” levelet a Törölt elemek mappába? A levél később visszaállítható.',
