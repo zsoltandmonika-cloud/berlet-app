@@ -216,7 +216,7 @@ export function createConnectOneHttp({service,allowedOrigin,rateLimit}){
     }
     const id=r.result.eventId;
     if(r.result.accepted!==true||typeof id!=='string'||!id||id.length>512||!(/^[A-Za-z0-9_+=-]+$/).test(id)||action.eventId&&id!==action.eventId)throw Error('calendar_write_outcome_unknown');
-    return reply(200,{accountKey:r.accountKey,profile:r.profile,kind:r.kind,result:{action:action.action,eventId:id,accepted:true}});
+    return reply(200,{accountKey:r.accountKey,profile:r.profile,kind:r.kind,result:{action:action.action,eventId:id,accepted:true,...(['invalidated','unavailable'].includes(r.result.departurePlanStatus)?{departurePlanStatus:r.result.departurePlanStatus}:{})}});
    }
    if(b.kind==='calendar-reminder-capabilities'){
     fields(b,['profile','provider','connectionId','kind']);

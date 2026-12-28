@@ -167,6 +167,15 @@ test('real PostgreSQL transaction isolation and durable credential lifecycle',as
    assert.equal(await departure.cancelEvent(second),false);
    assert.equal((await departure.eventStatus(second)).state,'cancelled');
    assert.equal((await departure.listPending()).length,0);
+   const third={...plan,planId:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',eventId:'synthetic-event-3'};
+   const fourth={...plan,planId:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',eventId:'synthetic-event-4'};
+   assert.ok(await departure.enrollVerified(third));assert.ok(await departure.enrollVerified(fourth));
+   assert.equal(await departure.invalidateCalendarEvent({...third,profile:third.profile==='m'?'z':'m'}),0);
+   assert.equal(await departure.invalidateCalendarEvent(third),1);
+   assert.equal((await departure.eventStatus(third)).state,'cancelled');
+   assert.equal((await departure.eventStatus(fourth)).state,'pending');
+   assert.equal(await departure.invalidateCalendarEvent(third),0);
+   await departure.cancelEvent(fourth);
 
 
 

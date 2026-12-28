@@ -188,6 +188,14 @@ export function createConnectOneService({pool,registrations,keys,activeKeyId,aut
     }});
     const result=await writer(calendarEditAction,{signal});
     try{await ensureSameOwner()}catch{throw Error(calendarEditAction.action==='read'?'unauthorized_profile':'calendar_write_outcome_unknown')}
+    const changed=result.accepted===true&&(calendarEditAction.action==='remove'||calendarEditAction.action==='rsvp'&&calendarEditAction.response==='declined'||calendarEditAction.action==='edit'&&['interval','location','recurrence'].some(k=>Object.hasOwn(calendarEditAction.fields??{},k)));
+    if(changed){
+     let departurePlanStatus='unavailable';
+     if(departure)try{await departure.invalidateCalendarEvent({session,profile,provider,connectionId,eventId:result.eventId,ownerId,sessionId});departurePlanStatus='invalidated'}catch{}
+     // Preserve the actual provider acceptance even if local invalidation
+     // fails. Existing worker rechecks provider state before sending.
+     return {accountKey:account.key,profile,kind,result:{...result,departurePlanStatus}};
+    }
     return {accountKey:account.key,profile,kind,result};
    }
    if(kind==='calendar-reminder-capabilities'){

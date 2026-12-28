@@ -15,6 +15,11 @@ export function createDepartureRuntime({pool,repository,envelope,tokenClient,aut
  const store=createDepartureStore({pool,clock,dailyProbeLimit}),adapters=createDepartureBackgroundAdapters({pool,repository,envelope,tokenClient,fetcher,clock});
  const scheduler=createDepartureScheduler({store,...adapters,estimateRoad:createDepartureRoadEstimator({apiKey:trafficKey,enabled:trafficEnabled,fetcher}),send,clock,enabled});
  return Object.freeze({...scheduler,
+  async invalidateCalendarEvent({session,profile,provider,connectionId,eventId,ownerId,sessionId}){
+   const a=await authorizeProfile(session,profile);
+   if(a?.id!==ownerId||a?.sessionId!==sessionId)throw Error('unauthorized_profile');
+   return store.invalidateCalendarEvent({ownerId,profile,provider,connectionId,eventId});
+  },
   async action({session,profile,provider,connectionId,departureAction,signal}){
    if(!enabled)throw Error('departure_unavailable');
    const x=validateDepartureAction(departureAction);
