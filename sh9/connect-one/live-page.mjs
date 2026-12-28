@@ -10,8 +10,8 @@ import {MAIL_FOLDERS,filterLoadedMail} from './mail-folders.mjs';
 import {downloadAttachment} from './mail-attachments.mjs';
 import {createMailFrame} from './mail-html-renderer.mjs';
 // Separate opt-in read-only browser pilot. No live startup while LIVE_CONFIG is disabled.
-import {LIVE_CONFIG} from './live-config.mjs?v=20261228-mail-delete-v1';
-import {createConnectOneClient} from './live-client.mjs?v=20261228-mail-delete-v1';
+import {LIVE_CONFIG} from './live-config.mjs?v=20261228-delete-release-v2';
+import {createConnectOneClient} from './live-client.mjs?v=20261228-delete-release-v2';
 import {createExistingShoSessionReader} from './sho-session-reader.mjs';
 import {consumeOAuthMessage} from './oauth-handoff.mjs';
 const main=document.getElementById('liveMain'), notice=document.getElementById('liveNotice');
@@ -329,7 +329,7 @@ async function boot(){
     actions.append(makeAction(tr('Törlés','Delete'),'M3 6h18 M8 6V3h8v3 M5 6l1 15h12l1-15 M10 11v6 M14 11v6',async()=>{
      const identity=await run(signal=>api.mailIdentity(p,c,{signal}));
      if(!identity||!detail.isConnected)return;
-     if(identity.capabilities?.delete!==true){notice.textContent=tr('A törléshez újra kell csatlakoztatni a fiókot a szükséges jogosultsággal.','Reconnect this account to grant the required delete permission.');return;}
+     if(identity.capabilities?.delete!==true){actionStatus.textContent=tr('A törléshez újra kell csatlakoztatni a fiókot. Válaszd ki ugyanazt a címet a meglévő kapcsolat jogosultságának frissítéséhez.','Reconnect this account and select the same address to refresh its existing permission.');if(!actions.querySelector('[data-delete-reconnect]')){const reconnect=makeAction(tr('Újracsatlakozás','Reconnect'),'M20 11a8 8 0 1 1-2.3-5.7 M20 4v7h-7',()=>connect(c.provider),'co-mail-action-quiet');reconnect.dataset.deleteReconnect='true';actions.append(reconnect)}return;}
      const subject=d.title||tr('(Nincs tárgy)','(No subject)');
      if(!window.confirm(tr(
       'Áthelyezed a(z) „'+subject+'” levelet a Törölt elemek mappába? A levél később visszaállítható.',
