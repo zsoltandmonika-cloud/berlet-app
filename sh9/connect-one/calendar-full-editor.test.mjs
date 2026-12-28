@@ -23,3 +23,13 @@ test('unknown interval and provider body remain unchanged',()=>{
 test('duplicate or malformed recipients rejected',()=>{
  for(const attendees of [[{email:'not valid',optional:false}],[...values.attendees,{email:'ONE@example.com',optional:true}]])assert.throws(()=>calendarEditorPayload({...args,values:{...values,attendees}}));
 });
+
+test('recurring event payload explicit scope and recurrence change',()=>{
+ const r={frequency:'weekly',interval:1,count:8},master={...original,editScope:'series',recurrence:r,recurrenceEditable:true};
+ assert.equal(calendarEditorPayload({...args,original:master,values:{...values,recurrence:r}}),null);
+ const op=calendarEditorPayload({...args,original:master,values:{...values,recurrence:{...r,count:9}}});
+ assert.equal(op.scope,'series');assert.deepEqual(op.fields,{recurrence:{...r,count:9}});
+ const instance={...original,editScope:'occurrence'};
+ assert.equal(calendarEditorPayload({...args,original:instance,values:{...values,title:'Changed'}}).scope,'occurrence');
+ assert.throws(()=>calendarEditorPayload({...args,original:{...original,organizer:false},values}),/calendar_event_not_editable/);
+});

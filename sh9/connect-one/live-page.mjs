@@ -1,4 +1,4 @@
-import {createCalendarEditor} from './calendar-full-editor.mjs?v=20261228-full-edit-2';
+import {createCalendarEditor,createCalendarRsvp} from './calendar-full-editor.mjs?v=20261228-full-edit-3';
 import {createDepartureActivation} from './calendar-departure-activation.mjs?v=20261228-3';
 import {fetchRoadEstimate} from './calendar-road-preview.mjs?v=20261228-1';
 import {CALENDAR_ROUTE_RETURN_KEY,projectCalendarRouteReturn,routeMatchesEvent} from './calendar-travel.mjs?v=20261228-2';
@@ -17,7 +17,7 @@ import {downloadAttachment} from './mail-attachments.mjs';
 import {createMailFrame} from './mail-html-renderer.mjs';
 // Separate opt-in read-only browser pilot. No live startup while LIVE_CONFIG is disabled.
 import {LIVE_CONFIG} from './live-config.mjs?v=20261228-full-edit-gate-1';
-import {createConnectOneClient} from './live-client.mjs?v=20261228-full-edit-2';
+import {createConnectOneClient} from './live-client.mjs?v=20261228-full-edit-3';
 import {createExistingShoSessionReader} from './sho-session-reader.mjs';
 import {consumeOAuthMessage} from './oauth-handoff.mjs';
 const main=document.getElementById('liveMain'), notice=document.getElementById('liveNotice');
@@ -757,7 +757,9 @@ async function boot(){
    if(r.accepted&&profile()===p&&editor.isConnected)back();
    return r;
   };
-  editor=createCalendarEditor({provider:c.provider,accountLabel:accountName(c),selectedDate:calendarOverviewMode==='month'?calendarSelectedDay:undefined,original:result.original,en,isActive:()=>profile()===p&&editor.isConnected,onCancel:back,onSave:save,onRemove:save,
+  const openSeries=id=>openFullCalendarEditor(c,{id});
+  if(result.original?.organizer===false){editor=createCalendarRsvp({original:result.original,accountLabel:accountName(c),en,onSave:save,onCancel:back,onOpenSeries:openSeries,isActive:()=>profile()===p&&editor.isConnected});main.replaceChildren(editor);return}
+  editor=createCalendarEditor({provider:c.provider,onOpenSeries:openSeries,accountLabel:accountName(c),selectedDate:calendarOverviewMode==='month'?calendarSelectedDay:undefined,original:result.original,en,isActive:()=>profile()===p&&editor.isConnected,onCancel:back,onSave:save,onRemove:save,
    historyScope:{profile:p,ownerId:session.ownerId,sessionId:session.sessionId,accounts:[c]},
    historyAutoLoad:!calendarHistorySuppressed.has(connectionKey(c)),loadHistory:({signal})=>api.calendarRecipientHistory(p,c,{signal}),
    onClearHistory:()=>calendarHistorySuppressed.add(connectionKey(c)),onEnableHistory:()=>calendarHistorySuppressed.delete(connectionKey(c))});

@@ -13,12 +13,21 @@ export function calendarEditorPayload({provider,original=null,values,requestId,c
  });
  if(new Set(attendees.map(a=>a.email.toLowerCase())).size!==attendees.length)throw Error('invalid_calendar_edit_action');
  const fields={},equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ if(original?.organizer===false)throw Error('calendar_event_not_editable');
+ if(values.recurrence!==undefined&&values.recurrence!==null){
+  const r=values.recurrence;
+  if(!['daily','weekly','monthly','yearly'].includes(r.frequency)||!Number.isInteger(r.interval)||r.interval<1||r.interval>30||r.count!==null&&(!Number.isInteger(r.count)||r.count<2||r.count>365))throw Error('invalid_calendar_recurrence');
+  if(original&&(original.editScope!=='series'||!original.recurrenceEditable))throw Error('calendar_recurrence_unsupported');
+  if(!original||!equal(r,original.recurrence))fields.recurrence=r;
+ }
+ if(original?.editScope==='series'&&values.recurrence===null&&original.recurrence)throw Error('calendar_recurrence_unsupported');
  for(const key of ['title','location','description']){
   if(key==='description'&&original&&original.descriptionEditable!==true){if(values.description!==(original.description??''))throw Error('calendar_event_not_editable');continue}
   if(!original||values[key]!==(original[key]??''))fields[key]=values[key];
  }
  if(values.interval!==null&&(!original||!equal(values.interval,original.interval))){
   calendarDraftInterval(values.interval);fields.interval=values.interval;
+  if(original?.editScope==='series'){if(!original.recurrenceEditable||!values.recurrence)throw Error('calendar_recurrence_unsupported');fields.recurrence=values.recurrence;}
  }
  if(!original&&!fields.interval||original&&!original.interval&&values.interval!==null)throw Error('calendar_event_not_editable');
  const before=(original?.attendees??[]).map(a=>({email:a.email,optional:a.optional}));
@@ -28,15 +37,17 @@ export function calendarEditorPayload({provider,original=null,values,requestId,c
  if(original){
   if(!eventId(original.eventId)||typeof original.revision!=='string')throw Error('invalid_calendar_edit_action');
   if(!Object.keys(fields).length)return null;
-  return {action:'edit',eventId:original.eventId,expectedRevision:original.revision,scope:'event',confirmed:true,notifyGuests,fields};
+  return {action:'edit',eventId:original.eventId,expectedRevision:original.revision,scope:original.editScope??'event',confirmed:true,notifyGuests,fields};
  }
  return {action:'create',requestId,confirmed:true,notifyGuests,fields};
 }
-export function createCalendarEditor({provider,accountLabel,selectedDate,original=null,en=false,onSave,onCancel,onRemove,isActive=()=>true,historyScope=null,loadHistory=null,historyAutoLoad=true,onClearHistory=()=>{},onEnableHistory=()=>{},doc=document,requestId=globalThis.crypto?.randomUUID?.(),now=Date.now()}){
+export function createCalendarEditor({provider,accountLabel,selectedDate,original=null,en=false,onSave,onCancel,onRemove,onOpenSeries=null,isActive=()=>true,historyScope=null,loadHistory=null,historyAutoLoad=true,onClearHistory=()=>{},onEnableHistory=()=>{},doc=document,requestId=globalThis.crypto?.randomUUID?.(),now=Date.now()}){
  const tr=(hu,english)=>en?english:hu;
  const make=(tag,txt='',cls='')=>{const el=doc.createElement(tag);el.textContent=txt;if(cls)el.className=cls;return el};
  const root=make('section','','co-panel co-full-calendar-editor'),form=make('form','','co-compose-fields');
  root.append(make('h2',original?tr('Esemény szerkesztése','Edit event'):tr('Új esemény','New event')),make('p',accountLabel+' · '+tr('Elsődleges naptár','Primary calendar'),'co-caption'));
+ if(original?.editScope==='occurrence')root.append(make('p',tr('Csak ez az alkalom szerkeszthető itt.','This editor changes only this occurrence.'),'co-caption'));
+ if(original?.editScope==='series')root.append(make('p',tr('A teljes sorozat szerkesztése.','Editing the entire series.'),'co-caption'));
  let busy=false,uncertain=false,dirty=false;
  const buttons=[],inputs=[],fields={};
  const status=make('p','','co-caption');status.setAttribute('role','status');
@@ -46,6 +57,7 @@ export function createCalendarEditor({provider,accountLabel,selectedDate,origina
   if(tag==='input')i.type=type;if(tag==='textarea')i.rows=4;
   i.value=value;wrap.append(i);parent.append(wrap);inputs.push(i);fields[key]=i;return i;
  };
+ if(original?.editScope==='occurrence'&&typeof onOpenSeries==='function'&&eventId(original.seriesId))root.append(button(tr('Teljes sorozat megnyitása','Open entire series'),()=>{if(busy)return;if(dirty&&!globalThis.confirm?.(tr('Elveted a nem mentett módosításokat?','Discard unsaved changes?')))return;onOpenSeries(original.seriesId)}));
  const title=row(form,'title',tr('Cím','Title'),'input','text',original?.title??'');title.maxLength=240;title.required=true;
  const interval=original?original.interval?clone(original.interval):null:quickCalendarDraft({now,selectedDate});
  const timePanel=make('section','','co-editor-time');
@@ -87,6 +99,20 @@ export function createCalendarEditor({provider,accountLabel,selectedDate,origina
   refreshAll();
  }else timePanel.append(make('p',tr('Ennek az eseménynek az időzónája nem szerkeszthető biztonságosan. A meglévő időpont változatlan marad.','This event time zone cannot be safely edited. Its original time stays unchanged.'),'co-caption'));
  form.append(timePanel);
+ let recurrenceValue=undefined;
+ if(!original||original.editScope==='series'&&original.recurrenceEditable){
+  const repeat=make('section','','co-editor-repeat');
+  const frequency=row(repeat,'repeat',tr('Ismétlődés','Repeat'),'select','text','');
+  for(const [value,caption] of [[...(original?[]:[['none',tr('Nem ismétlődik','Does not repeat')]]),['daily',tr('Naponta','Daily')],['weekly',tr('Hetente','Weekly')],['monthly',tr('Havonta','Monthly')],['yearly',tr('Évente','Yearly')]]){
+   const o=make('option',caption);o.value=value;frequency.append(o);
+  }
+  frequency.value=original?.recurrence?.frequency??'none';
+  const every=row(repeat,'repeatEvery',tr('Ismétlés gyakorisága (1–30)','Repeat every (1–30)'),'input','number',String(original?.recurrence?.interval??1));every.min='1';every.max='30';every.step='1';
+  const count=row(repeat,'repeatCount',tr('Alkalmak száma (üres = nincs vége)','Occurrences (blank = no end)'),'input','number',original?.recurrence?.count===null?'':String(original?.recurrence?.count??''));count.min='2';count.max='365';count.step='1';
+  const show=()=>{const enabled=frequency.value!=='none';every.parentElement.hidden=!enabled;count.parentElement.hidden=!enabled};frequency.onchange=show;show();
+  recurrenceValue=()=>frequency.value==='none'?null:{frequency:frequency.value,interval:Number(every.value),count:count.value===''?null:Number(count.value)};
+  form.append(repeat);
+ }else if(original?.editScope==='series')form.append(make('p',tr('Az összetett ismétlődési szabály változatlan marad.','The complex recurrence rule remains unchanged.'),'co-caption'));
  const location=row(form,'location',tr('Helyszín','Location'),'input','text',original?.location??'');location.maxLength=500;
  const more=make('details','','co-editor-more');more.open=Boolean(original);
  more.append(make('summary',tr('További beállítások · résztvevők, leírás, emlékeztető','More options · participants, description, reminder')));
@@ -216,7 +242,7 @@ export function createCalendarEditor({provider,accountLabel,selectedDate,origina
   try{
    const selected=reminder.value;
    const reminders=selected==='keep'?null:{mode:'custom',items:selected==='none'?[]:[{method:provider==='gmail'?'popup':'notification',minutes:Number(selected)}]};
-   const action=calendarEditorPayload({provider,original,requestId,confirmed:true,notifyGuests:people.length>0||(original?.attendees?.length??0)>0,values:{title:title.value,description:desc.value,location:location.value,interval:currentInterval(),attendees:people,reminders}});
+   const action=calendarEditorPayload({provider,original,requestId,confirmed:true,notifyGuests:people.length>0||(original?.attendees?.length??0)>0,values:{title:title.value,description:desc.value,location:location.value,interval:currentInterval(),attendees:people,reminders,...(typeof recurrenceValue==='function'?{recurrence:recurrenceValue()}: {})}});
    if(action)void submit(action);else onCancel();
   }catch(e){status.textContent=['calendar_dst_ambiguous','calendar_dst_gap'].includes(e?.message)?tr('Az óraátállítás miatt válassz érvényes, egyértelmű időpontot.','Choose a valid, unambiguous time because of daylight saving.'):tr('Ellenőrizd a címet, időpontot és résztvevőket.','Check title, time and participants.');}
  };
@@ -224,9 +250,38 @@ export function createCalendarEditor({provider,accountLabel,selectedDate,origina
  if(original&&typeof onRemove==='function'){
   const remove=button(tr('Esemény törlése','Remove event'),()=>{
    const guests=(original.attendees?.length??0)>0;
-   if(!globalThis.confirm?.(tr('Törlöd ezt az eseményt?','Remove this event?')+'\n'+original.title+'\n'+accountLabel+(guests?'\n'+tr('A meghívottak lemondási értesítést kaphatnak.','Guests may receive cancellation notices.') :'')))return;
-   void submit({action:'remove',confirmed:true,notifyGuests:guests,eventId:original.eventId,expectedRevision:original.revision,scope:'event'});
+   if(!globalThis.confirm?.((original.editScope==='series'?tr('A TELJES eseménysorozatot törlöd?','Remove the ENTIRE series?'):original.editScope==='occurrence'?tr('Csak ezt az alkalmat törlöd?','Remove only this occurrence?'):tr('Törlöd ezt az eseményt?','Remove this event?'))+'\n'+original.title+'\n'+accountLabel+(guests?'\n'+tr('A meghívottak lemondási értesítést kaphatnak.','Guests may receive cancellation notices.') :'')))return;
+   void submit({action:'remove',confirmed:true,notifyGuests:guests,eventId:original.eventId,expectedRevision:original.revision,scope:original.editScope??'event'});
   });remove.classList.add('co-editor-remove');controls.append(remove);
  }
  form.append(confirmation,status,controls);root.append(form);return root;
+}
+
+export function createCalendarRsvp({original,accountLabel,en=false,onSave,onCancel,onOpenSeries,isActive=()=>true,doc=document}){
+ if(!original||original.organizer!==false||original.canRespond!==true||!eventId(original.eventId))throw Error('calendar_event_not_editable');
+ const tr=(hu,english)=>en?english:hu,make=(tag,txt='',cls='')=>{const el=doc.createElement(tag);el.textContent=txt;if(cls)el.className=cls;return el};
+ const root=make('section','','co-panel co-full-calendar-editor'),status=make('p','','co-caption'),bar=make('div','','co-toolbar');
+ status.setAttribute('role','status');
+ const labels={accepted:tr('Elfogadom','Accept'),tentative:tr('Talán','Tentative'),declined:tr('Elutasítom','Decline')};
+ root.append(make('h2',original.title),make('p',accountLabel+' · '+tr('Meghívó','Invitation'),'co-caption'),make('p',tr('Jelenlegi válasz: ','Current response: ')+(labels[original.response]??tr('Válaszra vár','Awaiting reply'))));
+ if(original.editScope==='series')root.append(make('p',tr('A válasz a teljes sorozatra vonatkozik.','Response applies to the entire series.'),'co-caption'));
+ if(original.editScope==='occurrence')root.append(make('p',tr('A válasz csak erre az alkalomra vonatkozik.','Response applies only to this occurrence.'),'co-caption'));
+ let busy=false,uncertain=false;
+ const buttons=[],button=(label,fn)=>{const b=make('button',label,'co-tool');b.type='button';b.onclick=fn;buttons.push(b);return b};
+ const update=()=>{for(const b of buttons)b.disabled=busy||uncertain;cancel.disabled=busy};
+ for(const [response,label] of Object.entries(labels)){
+  bar.append(button(label,async()=>{
+   if(!isActive()||busy||uncertain||!globalThis.confirm?.(label+' · '+original.title+'\n'+tr('A szervező értesítést kap a válaszodról.','The organizer will be notified of your response.')))return;
+   busy=true;update();
+   try{
+    const r=await onSave({action:'rsvp',eventId:original.eventId,expectedRevision:original.revision,scope:original.editScope,confirmed:true,response});
+    if(r?.accepted!==true)throw Error('calendar_write_outcome_unknown');
+    uncertain=true;status.textContent=tr('A szolgáltató befogadta a választ.','The provider accepted the response.');
+   }catch(e){uncertain=['calendar_event_changed','calendar_write_outcome_unknown','session_changed'].includes(e?.message);status.textContent=uncertain?tr('Frissítsd a naptárt a következő próbálkozás előtt.','Refresh the calendar before trying again.'):tr('A válasz nem sikerült.','Could not submit response.')}
+   finally{busy=false;update()}
+  }));
+ }
+ if(original.editScope==='occurrence'&&typeof onOpenSeries==='function'&&eventId(original.seriesId))bar.append(button(tr('Teljes sorozat megnyitása','Open entire series'),()=>onOpenSeries(original.seriesId)));
+ const cancel=button(tr('Vissza','Back'),onCancel);bar.append(cancel);
+ root.append(bar,status);return root;
 }
