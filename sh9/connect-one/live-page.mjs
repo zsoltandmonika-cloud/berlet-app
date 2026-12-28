@@ -13,7 +13,7 @@ import {GMAIL_LABELS} from './gmail-folders.mjs';
 import {createMailComposer} from './mail-compose.mjs';
 import {MAIL_FOLDERS,filterLoadedMail} from './mail-folders.mjs';
 import {downloadAttachment} from './mail-attachments.mjs';
-import {createMailFrame} from './mail-html-renderer.mjs';
+import {createMailFrame} from './mail-html-renderer.mjs?v=20261228-fit-width-1';
 // Separate opt-in read-only browser pilot. No live startup while LIVE_CONFIG is disabled.
 import {LIVE_CONFIG} from './live-config.mjs?v=20261228-delete-release-v2';
 import {createConnectOneClient} from './live-client.mjs?v=20261228-calendar-event-7';
