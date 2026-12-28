@@ -7,16 +7,16 @@ function addresses(value,required=false){
  if((required&&!rows.length)||rows.length>50||rows.some(s=>s.length>254||!addressPattern.test(s)))throw Error('invalid_mail_recipient');
  return rows;
 }
-export function composePayload({action,to='',cc='',bcc='',subject='',body='',messageId,folder,provider='outlook',fullCompose=false,attachments=[]}){
- if(!['send','reply','forward'].includes(action)||typeof body!=='string'||body.length>16000||body.includes('\0')||action!=='forward'&&!body.trim())throw Error('invalid_mail_action');
+export function composePayload({action,to='',cc='',bcc='',subject='',body='',messageId,folder,provider='outlook',fullCompose=false,attachments=[],draft=false}){
+ if(!['send','reply','forward'].includes(action)||typeof body!=='string'||body.length>16000||body.includes('\0')||action!=='forward'&&!draft&&!body.trim())throw Error('invalid_mail_action');
  if(action==='send'){
   if(typeof subject!=='string'||subject.length>998||subject.includes('\0'))throw Error('invalid_mail_action');
-  return {action,confirmed:true,to:addresses(to,true),cc:addresses(cc),subject,body,...(fullCompose?{bcc:addresses(bcc),attachments}: {})};
+  return {action:draft?'draft-create':action,confirmed:true,to:addresses(to,!draft),cc:addresses(cc),subject,body,...(fullCompose?{bcc:addresses(bcc),attachments}: {})};
  }
  if(typeof messageId!=='string'||!messageId||(provider==='gmail'?folder!==undefined:typeof folder!=='string'||!folder))throw Error('invalid_mail_action');
  return {action,confirmed:true,messageId,...(provider==='gmail'?{}:{folder}),body,...(action==='forward'?{to:addresses(to,true)}:{}),...(fullCompose?{attachments}:{})};
 }
-export function createMailComposer({action,provider='outlook',accountLabel,original=null,signature='',onSubmit,onCancel,fullCompose=false,en=false,historyScope=null,loadHistory=null,historyAutoLoad=true,onClearHistory=()=>{},onEnableHistory=()=>{},isActive=()=>true,doc=document}){
+export function createMailComposer({action,provider='outlook',accountLabel,original=null,signature='',onSubmit,onCancel,onSaveDraft=null,onDraftSaved=null,fullCompose=false,en=false,historyScope=null,loadHistory=null,historyAutoLoad=true,onClearHistory=()=>{},onEnableHistory=()=>{},isActive=()=>true,doc=document}){
  if(!['send','reply','forward'].includes(action)||typeof onSubmit!=='function'||typeof onCancel!=='function')throw Error('invalid_mail_action');
  const node=(tag,txt='',cls='')=>{const el=doc.createElement(tag);el.textContent=txt;if(cls)el.className=cls;return el};
  const root=node('section','','co-panel co-compose co-compose-screen'),form=node('form','','co-compose-fields');
@@ -140,11 +140,30 @@ export function createMailComposer({action,provider='outlook',accountLabel,origi
  const confirmation=node('label',' Ellenőriztem a küldő fiókot, a címzést és a szöveget.','co-compose-confirm');confirmation.prepend(check);
  const controls=node('div','','co-toolbar'),submit=node('button','Küldés','co-tool'),cancel=node('button','Mégse','co-tool');
  submit.type='submit';submit.disabled=true;cancel.type='button';
+ const draftButton=extended&&action==='send'&&typeof onSaveDraft==='function'?node('button',tr('Piszkozat mentése','Save draft'),'co-tool'):null;
+ if(draftButton)draftButton.type='button';
  let busy=false,closed=false,uncertain=false;
- const update=()=>{submit.disabled=busy||closed||uncertain||reading||!check.checked;if(picker)picker.disabled=busy||closed||uncertain||reading;if(filesList)for(const b of filesList.querySelectorAll('button'))b.disabled=busy||closed||uncertain||reading;if(historyPanel)for(const b of historyPanel.querySelectorAll('button'))b.disabled=busy||closed||uncertain||reading};
+ const update=()=>{submit.disabled=busy||closed||uncertain||reading||!check.checked;if(draftButton)draftButton.disabled=busy||closed||uncertain||reading;if(picker)picker.disabled=busy||closed||uncertain||reading;if(filesList)for(const b of filesList.querySelectorAll('button'))b.disabled=busy||closed||uncertain||reading;if(historyPanel)for(const b of historyPanel.querySelectorAll('button'))b.disabled=busy||closed||uncertain||reading};
  check.onchange=update;
  form.oninput=e=>{if(e.target!==check){check.checked=false;update()}};
  cancel.onclick=()=>{if(!busy&&!reading){if(!closed&&!uncertain&&(attachments.length||Object.entries(inputs).some(([k,v])=>v.value!==(k==='body'?initialComposeBody(signature):'')))&&!globalThis.confirm?.(tr('Elveted a nem mentett levelet?','Discard the unsaved message?')))return;closed=true;historyVersion++;historyController?.abort();historyRows=[];historyGroups=[];attachments=[];onCancel()}};
+ if(draftButton)draftButton.onclick=async()=>{
+  if(busy||closed||uncertain||reading||!isActive())return;
+  if(!globalThis.confirm?.(tr('Mented a levelet a kiválasztott fiók Piszkozatok mappájába? Nem kerül elküldésre.','Save to this account’s Drafts folder? No email will be sent.')))return;
+  let payload;try{payload=composePayload({action:'send',provider,fullCompose:true,draft:true,attachments,...Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.value]))})}
+  catch{status.textContent=tr('Ellenőrizd a címzetteket és a levél tartalmát.','Check recipients and message content.');return}
+  busy=true;update();cancel.disabled=true;check.disabled=true;Object.values(inputs).forEach(i=>i.disabled=true);status.textContent=tr('Piszkozat mentése…','Saving draft…');
+  try{
+   const r=await onSaveDraft(payload);
+   if(r?.accepted!==true||r.action!=='draft-create'||typeof r.draftId!=='string')throw Error('mail_draft_outcome_unknown');
+   closed=true;historyVersion++;historyController?.abort();historyRows=[];historyGroups=[];historyPanel?.remove();attachments=[];filesList?.replaceChildren();
+   Object.values(inputs).forEach(i=>i.value='');status.textContent=tr('Piszkozat mentve a szolgáltatónál. Nem küldtünk levelet.','Draft saved by provider. No email was sent.');
+   if(isActive()&&typeof onDraftSaved==='function')onDraftSaved(r);
+  }catch(e){
+   uncertain=!['mail_write_disabled','mail_write_consent_required','provider_permission_denied','reauthentication_required','mail_sender_changed','invalid_mail_action','invalid_mail_recipient','invalid_mail_attachment','attachment_too_large','request_too_large','mail_action_rejected','provider_rate_limited','rate_limited'].includes(e?.message);
+   status.textContent=uncertain?tr('A mentés eredménye bizonytalan. Frissítsd a Piszkozatok mappát; ne ismételd automatikusan.','Draft result uncertain. Refresh Drafts; do not retry automatically.'):tr('A mentés nem sikerült. Ellenőrizd a fiók jogosultságát és a levél adatait.','Could not save. Check account permission and message data.');
+  }finally{busy=false;cancel.disabled=false;check.disabled=closed||uncertain;Object.values(inputs).forEach(i=>i.disabled=closed||uncertain);check.checked=false;update()}
+ };
  form.onsubmit=async e=>{
   e.preventDefault();if(busy||closed||uncertain||reading||!check.checked)return;
   let payload;try{payload=composePayload({action,provider,fullCompose:extended,attachments,...Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.value])),messageId:original?.id,folder:original?.folder})}
@@ -166,6 +185,6 @@ export function createMailComposer({action,provider='outlook',accountLabel,origi
    Object.values(inputs).forEach(i=>i.disabled=closed||uncertain);check.checked=false;update();
   }
  };
- controls.append(submit,cancel);form.append(confirmation,controls,status);root.append(form);
+ if(draftButton)controls.append(draftButton);controls.append(submit,cancel);form.append(confirmation,controls,status);root.append(form);
  return root;
 }

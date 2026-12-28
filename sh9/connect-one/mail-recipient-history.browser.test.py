@@ -18,12 +18,12 @@ try:
    page.evaluate("""async ({base,profile})=>{
      const {createMailComposer}=await import(base+'/sh9/connect-one/mail-compose.mjs');
      const now=Date.now()-1000,account={profile,provider:'gmail',connectionId:'cccccccc-cccc-4ccc-8ccc-cccccccccccc',status:'active'};
-     window.calls=0;window.sent=[];window.clears=0;
+     window.calls=0;window.sent=[];window.clears=0;window.drafts=[];
      const a={email:'agnes@example.com',name:'Ágnes'},b={email:'bela@example.com',name:'Béla'};
      const root=createMailComposer({action:'send',provider:'gmail',accountLabel:'Fixture',fullCompose:true,
       historyScope:{profile,ownerId:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',sessionId:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',accounts:[account]},
       loadHistory:async()=>{window.calls++;return {complete:true,rows:[{...a,lastUsedAt:now,count:3},{...b,lastUsedAt:now,count:2}],groups:[{members:[a,b],lastUsedAt:now,count:2}]}},
-      onClearHistory:()=>window.clears++,onCancel:()=>{},onSubmit:async x=>{window.sent.push(x);return {accepted:true,action:'send'}}});
+      onClearHistory:()=>window.clears++,onCancel:()=>{},onSaveDraft:async x=>{window.drafts.push(x);return {accepted:true,action:'draft-create',draftId:'r-123'}},onSubmit:async x=>{window.sent.push(x);return {accepted:true,action:'send'}}});
      document.documentElement.dataset.owner=profile;document.getElementById('liveMain').append(root);
    }""",{"base":base,"profile":profile})
    page.locator('input[name=to]').fill("agnes")
@@ -45,6 +45,21 @@ try:
    sent=page.evaluate("window.sent[0]")
    assert sent["to"]==["agnes@example.com"] and sent["bcc"]==["bela@example.com"] and sent["attachments"][0]["contentBytes"]=="YWJj"
    page.close()
+  page=browser.new_page(viewport={"width":400,"height":867})
+  page.goto(base+"/sh9/connect-one/mail-compose.mjs")
+  page.set_content("<main id='liveMain'></main>")
+  page.evaluate("""async base=>{
+   const {createMailComposer}=await import(base+'/sh9/connect-one/mail-compose.mjs');
+   window.saved=[];window.sends=0;
+   document.getElementById('liveMain').append(createMailComposer({action:'send',fullCompose:true,accountLabel:'Fixture',onCancel:()=>{},onSubmit:async()=>{window.sends++},onSaveDraft:async p=>{window.saved.push(p);return {accepted:true,action:'draft-create',draftId:'r-123'}}}));
+  }""",base)
+  page.on("dialog",lambda d:d.accept())
+  page.locator('input[name=subject]').fill("Draft fixture")
+  page.get_by_role("button",name="Piszkozat mentése",exact=True).click()
+  page.wait_for_function("window.saved.length===1")
+  assert page.evaluate("window.sends===0 && window.saved[0].action==='draft-create' && window.saved[0].to.length===0")
+  expect(page.get_by_role("button",name="Piszkozat mentése",exact=True)).to_be_disabled()
+  page.close()
   browser.close()
   print("PASS Mail recipient suggestion, explicit To/BCC selection, clear and binary file picker, both profiles")
 finally:server.shutdown()

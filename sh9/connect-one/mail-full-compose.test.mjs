@@ -14,3 +14,9 @@ test('reply and forward carry explicit new attachments only in full compose',()=
  assert.deepEqual(composePayload({...reply,fullCompose:true}).attachments,attachments);
  assert.deepEqual(composePayload({...reply,action:'forward',to:'a@example.com',fullCompose:true}).attachments,attachments);
 });
+
+test('draft payload may omit recipients and body without weakening send validation',()=>{
+ const a={action:'send',fullCompose:true,draft:true,to:'',subject:'Draft fixture',body:''};
+ assert.deepEqual(composePayload(a),{action:'draft-create',confirmed:true,to:[],cc:[],bcc:[],subject:'Draft fixture',body:'',attachments:[]});
+ assert.throws(()=>composePayload({...a,draft:false}),/invalid_mail_action/);
+});
