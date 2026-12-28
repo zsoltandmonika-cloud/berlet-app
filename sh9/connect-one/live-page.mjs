@@ -1,4 +1,4 @@
-import {createOutlookFolderPanel} from './outlook-folder-panel.mjs';
+import {createOutlookFolderPanel} from './outlook-folder-panel.mjs?v=20261228-bootfix-2';
 import {combineRecipientSources} from './recipient-sources.mjs';
 import {createExistingDraftEditor} from './mail-existing-draft-editor.mjs';
 import {createCalendarFiles} from './calendar-file-panel.mjs';
@@ -17,12 +17,12 @@ import {CALENDAR_ASSIGNEES,calendarEventLabelKey,defaultCalendarAssignee,default
 import {calendarMonthGrid,calendarMonthWindow,calendarAgendaWindow,calendarMonthLabel,calendarTodayMonth,calendarTodayKey,calendarShiftMonth,calendarEventDayKey,calendarEventOccursOn,calendarEventAgendaDay} from './calendar-overview.mjs?v=20261228-all-day-1';
 import {GMAIL_LABELS} from './gmail-folders.mjs';
 import {createMailComposer} from './mail-compose.mjs?v=20261228-full-compose-6';
-import {MAIL_FOLDERS,isProviderMailFolder,filterLoadedMail} from './mail-folders.mjs';
+import {MAIL_FOLDERS,isProviderMailFolder,filterLoadedMail} from './mail-folders.mjs?v=20261228-bootfix-2';
 import {downloadAttachment} from './mail-attachments.mjs';
 import {createMailFrame} from './mail-html-renderer.mjs?v=20261228-fit-width-1';
 // Separate opt-in read-only browser pilot. No live startup while LIVE_CONFIG is disabled.
 import {LIVE_CONFIG} from './live-config.mjs?v=20261228-combined-rc1';
-import {createConnectOneClient} from './live-client.mjs?v=20261228-outlook-folders-1';
+import {createConnectOneClient} from './live-client.mjs?v=20261228-outlook-folders-bootfix-2';
 import {createExistingShoSessionReader} from './sho-session-reader.mjs';
 import {consumeOAuthMessage} from './oauth-handoff.mjs';
 const main=document.getElementById('liveMain'), notice=document.getElementById('liveNotice');

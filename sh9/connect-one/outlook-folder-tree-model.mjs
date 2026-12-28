@@ -1,5 +1,5 @@
 // Real Graph folder IDs are tagged separately from built-in aliases.
-import {isProviderMailFolder,validGraphFolderId} from './mail-folders.mjs';
+import {isProviderMailFolder,validGraphFolderId} from './mail-folders.mjs?v=20261228-bootfix-2';
 export const MAX_FOLDER_ROWS=1000;
 export function validateFolderTreeAction(a){
  if(!a||!['list','create'].includes(a.action)||a.parent!==null&&!isProviderMailFolder(a.parent))throw Error('invalid_folder_tree_action');
