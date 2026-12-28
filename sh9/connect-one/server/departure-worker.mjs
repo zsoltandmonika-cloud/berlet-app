@@ -36,6 +36,8 @@ export async function runDepartureTick({plan:input,authorize,readEvent,reservePr
  if(![authorize,readEvent,reserveProbe,estimateRoad,saveEstimate,claim,finish,send,clock].every(x=>typeof x==='function'))throw Error('invalid_departure_worker');
  const permitted=async()=>!signal?.aborted&&await authorize(plan,{signal})===true;
  if(!await permitted())return {status:'blocked'};
+ // Do not repeatedly query calendar providers for distant plans.
+ if(!departureProbeDue(plan,clock())&&clock()<departureDueAt(plan))return {status:'waiting',dueAt:departureDueAt(plan)};
  async function checkEvent(){
   if(!await permitted())return 'blocked';
   let event;try{event=await readEvent(plan,{signal})}catch{return 'unavailable'}
@@ -78,7 +80,7 @@ export async function runDepartureTick({plan:input,authorize,readEvent,reservePr
  if(claimed!==true)return {status:'concurrent'};
  if(!await permitted())return {status:'suppressed'};
  status=await checkEvent();
- if(status!=='valid')return {status:'suppressed'};
+ if(status!=='valid'||clock()>=plan.eventStart||clock()>due+departurePolicy.lateGraceMs||signal?.aborted)return {status:'suppressed'};
  try{
   const result=await send({binding:plan,payload:departurePushPayload(clock()),signal});
   return {status:result?.accepted===true?'provider-accepted':'delivery-unknown'};
