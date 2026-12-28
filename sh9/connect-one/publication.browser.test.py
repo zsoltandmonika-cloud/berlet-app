@@ -325,10 +325,16 @@ try:
         assert frame.evaluate("document.documentElement.dataset.shoThemeScope")=="familyGuard"
         expect(shared.locator("#guardianSatelliteV1033")).to_have_attribute("aria-pressed","true")
         assert frame.evaluate("window.__gpsCalls")==0 and page.evaluate("window.__gpsCalls")==0
-        expect(page.get_by_role("button",name="Útvonaltervezés · Family Guard")).to_be_hidden()
+        route=page.get_by_role("button",name="Family Guard útvonaltervező",exact=True)
+        expect(route).to_be_visible()
+        expect(route).to_be_disabled()
+        assert page.locator(".co-event-map-canvas").evaluate("(el)=>el.getBoundingClientRect().height")==340
+        expect(page.locator(".co-calendar-place a[href*='google.com/maps'],.co-calendar-place a[href*='waze.com']")).to_have_count(0)
+        expect(page.locator(".co-event-map-travel button")).to_have_count(1)
+        assert page.locator(".co-event-map-travel").evaluate("(el)=>Math.abs(el.getBoundingClientRect().width-el.querySelector('button').getBoundingClientRect().width)<2")
         page.locator(".co-event-map-results button").first.click()
         expect(shared.locator("#guardianMap .hh-map-search-pin-v819")).to_have_attribute("aria-label",__import__("re").compile("^Úti cél:"))
-        expect(page.get_by_role("button",name="Útvonaltervezés · Family Guard")).to_be_visible()
+        expect(route).to_be_enabled()
         shared.locator("#guardianMapSizeToggleV864").click()
         expect(page.locator(".co-event-map-canvas")).to_have_class(__import__("re").compile("co-event-map-expanded"))
         page.get_by_role("button",name="Kicsinyítés",exact=True).click()
