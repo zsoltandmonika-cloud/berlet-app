@@ -179,18 +179,21 @@ body:has(#liveMain > .co-calendar-detail) .co-header{min-height:34px}
 
 
 /* SHO Golden Standard · Quiet Luxury Rosegold for Mónika.
-   Cool graphite foundation; true dusty-rose/blush accents. No brown, copper or yellow gold. */
+   Cold graphite foundation; powdery dusty-rose/blush accents. No brown, bronze, copper, gold or orange. */
 :root[data-owner="m"]{
- --base:#17151b;
- --panel:43,35,46;
- --accent:#d9a8b8;
- --edge:#d9a8b85c;
- --muted:#c9b9c1;
- --ink:#f7edf1;
- --glow:#d98eaa26;
- --surface-alpha:.78;
+ --base:#171923;
+ --panel:47,39,56;
+ --accent:#E7B8CF;
+ --edge:#E7B8CF88;
+ --muted:#D5BDCC;
+ --ink:#FFF7FB;
+ --glow:#E8B1CC35;
+ --surface-alpha:.74;
 }
-:root[data-owner="m"] body{background:radial-gradient(ellipse at 12% 0%,#bd78952b,transparent 58%),radial-gradient(ellipse at 95% 100%,#8d5b7920,transparent 48%),linear-gradient(145deg,#17151b,#211923 52%,#171820);color:var(--ink)}
+:root[data-owner="m"] body{
+ background:radial-gradient(ellipse at 12% 0%,#E7B8CF24,transparent 58%),radial-gradient(ellipse at 95% 100%,#E7B8CF16,transparent 48%),linear-gradient(145deg,#171923,#252231 52%,#171923);
+ color:var(--ink)
+}
 :root[data-owner="m"] .co-notice,
 :root[data-owner="m"] .co-profile-pill,
 :root[data-owner="m"] .co-tabs button,
@@ -211,41 +214,39 @@ body:has(#liveMain > .co-calendar-detail) .co-header{min-height:34px}
 :root[data-owner="m"] .co-tabs button[aria-pressed=true],
 :root[data-owner="m"] .co-chip[aria-pressed=true],
 :root[data-owner="m"] .co-day[aria-pressed=true]{
- color:#ffeaf1;border-color:#e6b6c6;
- background:linear-gradient(135deg,#a9637d55,#47303fbb);
- box-shadow:inset 0 1px 0 #ffffff25,0 0 16px #d98eaa18;
+ color:#FFF7FB;border-color:#E7B8CF;
+ background:linear-gradient(135deg,#E7B8CF35,#3D3043E8);
+ box-shadow:inset 0 1px 0 #ffffff25,0 0 16px #E7B8CF22;
 }
 :root[data-owner="m"] .co-premium-account,
 :root[data-owner="m"] .co-panel,
 :root[data-owner="m"] .co-item,
 :root[data-owner="m"] .co-calendar-event,
 :root[data-owner="m"] .co-mail-detail{
- background:linear-gradient(145deg,#302431ed,#211b27e8 62%,#392838bd);
+ background:linear-gradient(145deg,#2E2635ED,#211D29E8 62%,#3B3042BD);
  box-shadow:0 6px 18px #09060c55,inset 0 1px 0 #ffffff12;
 }
 :root[data-owner="m"] .co-premium-head{
- background:linear-gradient(110deg,#70475b,#493344 55%,#332735);
+ background:linear-gradient(110deg,#76566F,#4C3B50 55%,#302A37);
 }
 :root[data-owner="m"] .co-premium-settings,
 :root[data-owner="m"] .co-premium-all,
 :root[data-owner="m"] .co-premium-refresh,
 :root[data-owner="m"] .co-mail-action{
- background:linear-gradient(140deg,#55394a,#302532);
- border-color:#d9a8b86b;color:#f8e9ef;
+ background:linear-gradient(140deg,#5A3D56,#2D2634);
+ border-color:#E7B8CF88;color:#FFF7FB;
 }
-:root[data-owner="m"] .co-dock{
- --ql-accent:#d9a8b8;
-}
+:root[data-owner="m"] .co-dock{--ql-accent:#E7B8CF}
 :root[data-owner="m"] .co-agenda-date,
 :root[data-owner="m"] .co-content h3,
-:root[data-owner="m"] .co-panel summary{color:#e4b7c6}
+:root[data-owner="m"] .co-panel summary{color:#E7B8CF}
 :root[data-owner="m"] input,
 :root[data-owner="m"] select,
-:root[data-owner="m"] textarea{accent-color:#d9a8b8}
+:root[data-owner="m"] textarea{accent-color:#E7B8CF}
 :root[data-owner="m"] button:focus-visible,
 :root[data-owner="m"] a:focus-visible,
 :root[data-owner="m"] input:focus-visible,
-:root[data-owner="m"] select:focus-visible{outline-color:#e6b6c6}
+:root[data-owner="m"] select:focus-visible{outline-color:#E7B8CF}
 
 /* Compact single-row office navigation, including narrow phones. */
 .co-tabs{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
