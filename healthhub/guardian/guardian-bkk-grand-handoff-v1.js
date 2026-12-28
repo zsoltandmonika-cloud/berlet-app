@@ -100,7 +100,27 @@ function install(){
   if(!valid(target))return;
   // Calendar handoff transfers only a user-confirmed destination, never another profile's GPS.
   w.dispatchEvent(new CustomEvent('hh-guardian-map-destination-v819',{detail:safe(target)}));
-  if(status)status.textContent='✓ Naptári célcím átvéve. Válaszd ki a saját indulási helyedet az útvonaltervezéshez.';
+  const router=w.HH_SMART_HUB_ROUTER_V804;
+  const eventStart=Date.parse(draft.calendarEvent?.at),arrivalTarget=draft.arrivalTarget;
+  const canReturn=draft.mode==='arrive'&&draft.calendarEvent?.profile===draft.profile&&Number.isFinite(arrivalTarget)&&arrivalTarget===eventStart-600000&&router?.setTimeChoice('arrive',arrivalTarget)===true;
+  if(canReturn){
+   w.__shoCalendarRouteReturnV1=async function(plan){
+    if(!calendarProfileMatches())return;
+    const now=Date.now(),chosen=router.selection,query=router.timeChoice,t=router.verifiedTiming(plan,now);
+    if(!chosen?.start||!chosen?.target||chosen.target.lat!==target.lat||chosen.target.lng!==target.lng||query.mode!=='arrive'||query.at!==arrivalTarget||!t||t.departure<=now||t.arrival>arrivalTarget){
+     if(status)status.textContent='A menetrendi útvonal nem illeszkedik az eseményhez. Ellenőrizd a célcímet és az érkezési időt.';return;
+    }
+    try{
+     const mod=await import('../../sh9/connect-one/calendar-travel.mjs?v=20261228-2');
+     if(!calendarProfileMatches()||router.selection.target?.lat!==target.lat||router.selection.target?.lng!==target.lng||router.selection.start!==chosen.start||router.timeChoice.mode!=='arrive'||router.timeChoice.at!==arrivalTarget)return;
+     const data=mod.projectCalendarRouteReturn({event:draft.calendarEvent,source:'BKK_GTFS',created:now,generatedAt:t.generatedAt,departure:t.departure,arrival:t.arrival,walkEstimated:t.walkMinutes===null});
+     if(!data)throw Error('invalid_route');
+     w.sessionStorage.setItem(mod.CALENDAR_ROUTE_RETURN_KEY,JSON.stringify(data));
+     w.location.assign(new URL('../../sh9/connect-one/live.html?widgetHome=calendar',w.location.href).href);
+    }catch{if(status)status.textContent='Az útvonal visszaadása nem sikerült. Próbálj új útvonalat tervezni.'}
+   };
+  }
+  if(status)status.textContent=canReturn?'✓ Naptári célcím és érkezési idő átvéve. Válaszd ki az indulási helyet.':'✓ Célcím átvéve. Naptári útvonal visszaadásához az eseménynek a 36 órás tervezési ablakban kell lennie.';
   from.focus();return;
  }
  if(draft.source==='sh9-bkk-grand-v3'&&valid(origin)&&valid(target)){
