@@ -4,8 +4,8 @@ const LIB='https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js';
 const CSS='https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css';
 const STYLE='https://tiles.openfreemap.org/styles/dark';
 export function destinationQuery(value){
- const s=typeof value==='string'?value.trim().replace(/\\s+/g,' '):'';
- return s.length>=3&&s.length<=200&&!/[\\u0000-\\u001f\\u007f]/.test(s)?s:null;
+ const s=typeof value==='string'?value.trim().replace(/\s+/g,' '):'';
+ return s.length>=3&&s.length<=200&&!/[\u0000-\u001f\u007f]/.test(s)?s:null;
 }
 export function normalizeDestinations(raw){
  if(raw?.type!=='FeatureCollection'||!Array.isArray(raw.features))return [];
