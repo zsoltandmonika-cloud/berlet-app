@@ -286,10 +286,13 @@ try:
         order_fixture_mode=True
         for owner in ("m","z"):
             order_context=browser.new_context(viewport={"width":400,"height":867},is_mobile=True,has_touch=True)
-            order_context.add_init_script("localStorage.setItem('hh-profile',"+repr(owner)+");localStorage.setItem('sh9-language-v1','hu');")
+            order_context.add_init_script(f"localStorage.setItem('hh-profile','{owner}');localStorage.setItem('sh9-language-v1','hu');")
             order_context.route("**/*",authenticated_route)
             order_page=order_context.new_page()
             order_page.goto(base+"/sh9/connect-one/live.html")
+            assert order_page.evaluate("localStorage.getItem('hh-profile')")==owner
+            if order_page.locator("#liveTabs").get_attribute("hidden") is not None:
+                print("ORDER DIAGNOSTIC",owner,order_page.locator("#liveNotice").text_content(),order_page.locator("#liveMain").inner_text())
             expect(order_page.locator("#liveTabs")).to_be_visible()
             order_page.locator('[data-office-view="accounts"]').click()
             expect(order_page.locator(".co-live-account")).to_have_count(2)
