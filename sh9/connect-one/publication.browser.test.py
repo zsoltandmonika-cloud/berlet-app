@@ -117,6 +117,7 @@ try:
                     assert action["eventId"]=="fixture"
                     if action["action"]=="enroll":
                         assert action["confirmed"] is True
+                        assert action["silent"] is True
                         departure_state.update({"state":"pending","dueAt":action["departureAt"]})
                     elif action["action"]=="cancel":
                         departure_state["state"]="cancelled"
@@ -327,6 +328,10 @@ try:
         assert not any(c.get("kind")=="departure-action" for c in calls)
         expect(page.get_by_role("button",name="Ideje indulni! · aktiválás",exact=True)).to_be_disabled()
         page.get_by_text("Jóváhagyom az egyszeri indulási push értesítést ezen az eszközön.",exact=True).locator("input").check()
+        sound=page.get_by_text("Hang bekapcsolva (Sound ON / OFF)",exact=True).locator("input")
+        expect(sound).to_be_checked()
+        sound.uncheck()
+        expect(page.get_by_role("button",name="Hangminta lejátszása")).to_be_disabled()
         page.get_by_role("button",name="Ideje indulni! · aktiválás",exact=True).click()
         expect(page.get_by_text("Aktív egyszeri értesítés:",exact=False)).to_be_visible()
         assert sum(c.get("kind")=="departure-action" and c["departureAction"]["action"]=="enroll" for c in calls)==1
