@@ -308,3 +308,7 @@ body:has(#liveMain > .co-calendar-detail) .co-header{min-height:34px}
 .co-full-calendar-editor .co-editor-person{overflow-wrap:anywhere;align-items:center}
 .co-full-calendar-editor .co-editor-person span{flex:1;min-width:0}
 .co-full-calendar-editor [hidden]{display:none!important}
+
+.co-full-calendar-editor .co-recipient-history{display:grid;gap:6px;min-width:0}
+.co-full-calendar-editor .co-recipient-suggestions{display:grid;gap:6px;min-width:0}
+.co-full-calendar-editor .co-recipient-suggestions button{white-space:normal;overflow-wrap:anywhere;text-align:left;min-height:44px;width:100%}

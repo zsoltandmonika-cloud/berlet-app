@@ -1,7 +1,7 @@
 // Draft-only Calendar editor. Pure data until an explicitly confirmed save.
 // The first UI integration supports single events on primary calendars only.
 import {quickCalendarDraft,endForDuration,calendarDraftInterval,shiftCalendarDate,QUICK_DURATIONS,DEFAULT_ZONE} from './calendar-edit-time.mjs';
-import {recipientAddress,addSelectedRecipients} from './recipient-intelligence.mjs';
+import {recipientAddress,addSelectedRecipients,recipientSuggestions,participantGroups} from './recipient-intelligence.mjs';
 const clone=x=>JSON.parse(JSON.stringify(x));
 const eventId=x=>typeof x==='string'&&/^[A-Za-z0-9_+=-]{1,512}$/.test(x);
 const text=(x,max)=>typeof x==='string'&&x.length<=max;
@@ -32,7 +32,7 @@ export function calendarEditorPayload({provider,original=null,values,requestId,c
  }
  return {action:'create',requestId,confirmed:true,notifyGuests,fields};
 }
-export function createCalendarEditor({provider,accountLabel,selectedDate,original=null,en=false,onSave,onCancel,onRemove,isActive=()=>true,doc=document,requestId=globalThis.crypto?.randomUUID?.(),now=Date.now()}){
+export function createCalendarEditor({provider,accountLabel,selectedDate,original=null,en=false,onSave,onCancel,onRemove,isActive=()=>true,historyScope=null,loadHistory=null,historyAutoLoad=true,onClearHistory=()=>{},onEnableHistory=()=>{},doc=document,requestId=globalThis.crypto?.randomUUID?.(),now=Date.now()}){
  const tr=(hu,english)=>en?english:hu;
  const make=(tag,txt='',cls='')=>{const el=doc.createElement(tag);el.textContent=txt;if(cls)el.className=cls;return el};
  const root=make('section','','co-panel co-full-calendar-editor'),form=make('form','','co-compose-fields');
@@ -93,24 +93,85 @@ export function createCalendarEditor({provider,accountLabel,selectedDate,origina
  const desc=row(more,'description',tr('Leírás','Description'),'textarea','text',original?.description??'');desc.maxLength=12000;if(original&&!original.descriptionEditable)desc.readOnly=true;
  let people=(original?.attendees??[]).map(x=>({...x}));
  const personList=make('div','','co-editor-people');
- const personInput=row(more,'person',tr('Résztvevő e-mail-címe','Participant email address'),'input','email','');
+ const personInput=row(more,'person',tr('Résztvevő neve vagy e-mail-címe','Participant name or email'),'input','text','');
  personInput.autocomplete='off';personInput.maxLength=254;
  const optional=make('input');optional.type='checkbox';inputs.push(optional);
  const optionalLabel=make('label',tr(' Opcionális',' Optional'),'co-compose-confirm');optionalLabel.prepend(optional);
+ const historyPanel=make('section','','co-recipient-history'),historyStatus=make('p','','co-caption'),historyList=make('div','','co-recipient-suggestions');
+ historyStatus.setAttribute('role','status');
+ let history=null,historyState='idle',historyEnabled=historyAutoLoad===true,historyAbort=null,historyVersion=0;
+ const sourceAccount=historyScope?.accounts?.[0];
+ function historyBound(){
+  return {profile:historyScope.profile,ownerId:historyScope.ownerId,sessionId:historyScope.sessionId,provider:sourceAccount.provider,connectionId:sourceAccount.connectionId,source:'history'};
+ }
+ function renderHistory(){
+  historyList.replaceChildren();
+  if(!history||!historyScope||!sourceAccount||!isActive())return;
+  const bound=historyBound(),query=personInput.value.trim();
+  let suggestions=[],groups=[];
+  try{
+   suggestions=recipientSuggestions({scope:historyScope,rows:history.rows.map(x=>({...x,...bound})),query,exclude:people.map(x=>x.email),limit:8});
+   if(!query)groups=participantGroups({scope:historyScope,groups:history.groups.map(x=>({...x,...bound})),limit:3}).filter(g=>g.members.some(m=>!people.some(p=>p.email.toLowerCase()===m.email.toLowerCase())));
+  }catch{historyStatus.textContent=tr('Az előzmények nem érhetők el.','Recipient history is unavailable.');return}
+  if(suggestions.length)historyList.append(make('p',query?tr('Címzettjavaslatok','Suggestions'):tr('Legutóbbi résztvevők','Recent participants'),'co-caption'));
+  function choose(members){
+   if(busy||uncertain||!isActive())return;
+   try{
+    const selected=addSelectedRecipients(people,members),old=new Map(people.map(x=>[x.email.toLowerCase(),x]));
+    people=selected.map(x=>old.get(x.email.toLowerCase())??{email:x.email,optional:optional.checked});
+    personInput.value='';markDirty();drawPeople();renderHistory();
+   }catch{historyStatus.textContent=tr('Túl sok résztvevő.','Too many participants.')}
+  }
+  for(const s of suggestions){
+   const b=button((s.name?s.name+' · ':'')+s.email,()=>choose([s]));b.classList.add('co-recipient-suggestion');b.dataset.recipientEmail=s.email;historyList.append(b);
+  }
+  if(groups.length)historyList.append(make('p',tr('Korábbi csoportok','Recent groups'),'co-caption'));
+  for(const g of groups){
+   const b=button(g.members.map(m=>m.name||m.email).join(', '),()=>choose(g.members));b.classList.add('co-recipient-group');b.title=g.members.map(m=>m.email).join('; ');historyList.append(b);
+  }
+ }
+ async function fetchHistory(){
+  if(!historyEnabled||typeof loadHistory!=='function'||!historyScope||!sourceAccount||historyState==='loading'||historyState==='loaded'||!isActive())return;
+  const generation=++historyVersion;historyAbort?.abort();historyAbort=new AbortController();historyState='loading';
+  historyStatus.textContent=tr('Korábbi résztvevők betöltése…','Loading recent participants…');
+  try{
+   const data=await loadHistory({signal:historyAbort.signal});
+   if(generation!==historyVersion||!isActive())return;
+   if(!data||!Array.isArray(data.rows)||!Array.isArray(data.groups)||typeof data.complete!=='boolean')throw Error('invalid_recipient_history');
+   history=data;historyState='loaded';historyStatus.textContent=data.complete?tr('Korábbi meghívások · 90 nap','Past invitations · 90 days'):tr('Korábbi meghívások · részleges, legfeljebb 250 esemény','Past invitations · partial, up to 250 events');
+   renderHistory();
+  }catch{
+   if(generation!==historyVersion||!isActive())return;
+   historyState='failed';historyStatus.textContent=tr('Az előzmények nem érhetők el. A kézi címbevitel működik.','History unavailable. Manual address entry remains available.');
+  }
+ }
+ if(typeof loadHistory==='function'&&historyScope&&sourceAccount){
+  const tools=make('div','','co-toolbar');
+  tools.append(button(tr('Korábbi résztvevők','Recent participants'),()=>{
+   historyEnabled=true;onEnableHistory();if(historyState==='failed')historyState='idle';void fetchHistory();
+  }),button(tr('Javaslatok törlése','Clear suggestions'),()=>{
+   historyVersion++;historyAbort?.abort();history=null;historyState='idle';historyEnabled=false;onClearHistory();historyList.replaceChildren();
+   historyStatus.textContent=tr('Javaslatok törölve ebben a munkamenetben. A naptári események változatlanok.','Suggestions cleared for this session. Calendar events are unchanged.');
+  }));
+  historyPanel.append(tools,historyStatus,historyList);
+  personInput.onfocus=()=>{if(historyState==='idle')void fetchHistory()};
+  personInput.oninput=()=>{if(historyState==='idle')void fetchHistory();renderHistory()};
+  // All pending responses are ignored when the editor or profile is no longer active.
+ }
  function drawPeople(){
   personList.replaceChildren();
   people.forEach((person,index)=>{
    const item=make('div','','co-toolbar co-editor-person');
    item.append(make('span',person.email+(person.optional?' · '+tr('opcionális','optional'):'')+(person.status?' · '+person.status:'')));
-   if(!person.self&&!person.organizer)item.append(button(tr('Eltávolítás','Remove'),()=>{people=people.filter((_,i)=>i!==index);markDirty();drawPeople()}));
+   if(!person.self&&!person.organizer)item.append(button(tr('Eltávolítás','Remove'),()=>{people=people.filter((_,i)=>i!==index);markDirty();drawPeople();renderHistory()}));
    personList.append(item);
   });
  }
- more.append(optionalLabel,button(tr('+ Résztvevő hozzáadása','+ Add participant'),()=>{
+ more.append(optionalLabel,historyPanel,button(tr('+ Résztvevő hozzáadása','+ Add participant'),()=>{
   const email=recipientAddress(personInput.value);
   if(!email){status.textContent=tr('Érvényes e-mail-cím szükséges.','Enter a valid email address.');return}
   if(people.some(x=>x.email.toLowerCase()===email.toLowerCase())){status.textContent=tr('Ez a címzett már szerepel.','This recipient is already included.');return}
-  try{const selected=addSelectedRecipients(people,[{email}]);if(selected.length>people.length)people.push({email,optional:optional.checked});personInput.value='';markDirty();drawPeople()}catch{status.textContent=tr('Túl sok résztvevő.','Too many participants.')}
+  try{const selected=addSelectedRecipients(people,[{email}]);if(selected.length>people.length)people.push({email,optional:optional.checked});personInput.value='';markDirty();drawPeople();renderHistory()}catch{status.textContent=tr('Túl sok résztvevő.','Too many participants.')}
  }),personList);drawPeople();
  const reminder=row(more,'reminder',tr('Gyors emlékeztető','Quick reminder'),'select','text','');
  for(const [v,label] of [['keep',tr('Változatlan / szolgáltatói alapértelmezés','Unchanged / provider default')],['none',tr('Nincs','None')],...([0,5,10,15,30,60,1440].map(n=>[String(n),n===0?tr('Kezdéskor','At start'):n+' '+tr('perccel előtte','min before')]))]){
@@ -120,10 +181,10 @@ export function createCalendarEditor({provider,accountLabel,selectedDate,origina
  const confirmed=make('input');confirmed.type='checkbox';
  const confirmation=make('label',tr(' Ellenőriztem az adatokat és a meghívottakat. A mentés meghívót vagy módosítási értesítést küldhet.',' I reviewed the details and attendees. Saving may send invitations or updates.'),'co-compose-confirm');confirmation.prepend(confirmed);
  const controls=make('div','','co-toolbar'),save=make('button',tr('Mentés','Save'),'co-tool'),cancel=button(tr('Mégse','Cancel'),()=>{
-  if(busy)return;if(dirty&&!globalThis.confirm?.(tr('Elveted a nem mentett módosításokat?','Discard unsaved changes?')))return;onCancel();
+  if(busy)return;if(dirty&&!globalThis.confirm?.(tr('Elveted a nem mentett módosításokat?','Discard unsaved changes?')))return;historyVersion++;historyAbort?.abort();onCancel();
  });
  save.type='submit';save.disabled=true;
- const update=()=>{save.disabled=busy||uncertain||!confirmed.checked;confirmed.disabled=busy||uncertain;for(const i of inputs)i.disabled=busy||uncertain;for(const b of buttons)b.disabled=busy||uncertain};
+ const update=()=>{save.disabled=busy||uncertain||!confirmed.checked;confirmed.disabled=busy||uncertain;for(const i of inputs)i.disabled=busy||uncertain;for(const b of buttons)b.disabled=busy||uncertain;cancel.disabled=busy};
  function markDirty(){dirty=true;confirmed.checked=false;update()}
  form.oninput=e=>{if(e.target!==confirmed)markDirty()};
  confirmed.onchange=update;
@@ -140,7 +201,7 @@ export function createCalendarEditor({provider,accountLabel,selectedDate,origina
    const result=await (action.action==='remove'?onRemove(action):onSave(action));
    if(!isActive())return;
    if(result?.accepted!==true)throw Error('calendar_write_outcome_unknown');
-   dirty=false;status.textContent=tr('Mentve.','Saved.');
+   dirty=false;uncertain=true;status.textContent=tr('Mentve.','Saved.');
   }catch(e){
    if(!isActive())return;
    const code=e?.message;

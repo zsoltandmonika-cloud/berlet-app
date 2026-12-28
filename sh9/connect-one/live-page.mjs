@@ -1,4 +1,4 @@
-import {createCalendarEditor} from './calendar-full-editor.mjs?v=20261228-full-edit-1';
+import {createCalendarEditor} from './calendar-full-editor.mjs?v=20261228-full-edit-2';
 import {createDepartureActivation} from './calendar-departure-activation.mjs?v=20261228-3';
 import {fetchRoadEstimate} from './calendar-road-preview.mjs?v=20261228-1';
 import {CALENDAR_ROUTE_RETURN_KEY,projectCalendarRouteReturn,routeMatchesEvent} from './calendar-travel.mjs?v=20261228-2';
@@ -17,7 +17,7 @@ import {downloadAttachment} from './mail-attachments.mjs';
 import {createMailFrame} from './mail-html-renderer.mjs';
 // Separate opt-in read-only browser pilot. No live startup while LIVE_CONFIG is disabled.
 import {LIVE_CONFIG} from './live-config.mjs?v=20261228-full-edit-gate-1';
-import {createConnectOneClient} from './live-client.mjs?v=20261228-full-edit-1';
+import {createConnectOneClient} from './live-client.mjs?v=20261228-full-edit-2';
 import {createExistingShoSessionReader} from './sho-session-reader.mjs';
 import {consumeOAuthMessage} from './oauth-handoff.mjs';
 const main=document.getElementById('liveMain'), notice=document.getElementById('liveNotice');
@@ -106,8 +106,8 @@ async function boot(){
   }catch{}
  }
  let nativePairTicket=null,nativePairResult=null;
- const expandedAccounts=new Map(),overviewIdentities=new Map();
- const clear=()=>{departureReturn=null;epoch++;controller?.abort();controller=null;detach?.();detach=null;try{popup?.close()}catch{}popup=null;rows=[];smartRules=[];calendarLabels=new Map();calendarLabelsLoaded=false;calendarEvents=[];calendarUnavailable=0;expandedAccounts.clear();overviewIdentities.clear();main.replaceChildren()};
+ const expandedAccounts=new Map(),overviewIdentities=new Map(),calendarHistorySuppressed=new Set();
+ const clear=()=>{departureReturn=null;epoch++;controller?.abort();controller=null;detach?.();detach=null;try{popup?.close()}catch{}popup=null;rows=[];smartRules=[];calendarLabels=new Map();calendarLabelsLoaded=false;calendarEvents=[];calendarUnavailable=0;expandedAccounts.clear();overviewIdentities.clear();calendarHistorySuppressed.clear();main.replaceChildren()};
  const stop=()=>{clear();liveTabs.hidden=true;notice.textContent=tr('MUNKAMENET MEGVÁLTOZOTT','SESSION CHANGED');message(tr(errors.session_changed,'Session changed. Return to SHO and reopen Connect One.'))};
  window.addEventListener('pagehide',clear);
  window.addEventListener('storage',e=>{if(e.key==='hh-profile'||e.key==='hh-guardian-family-auth-v785')stop();else if(e.key==='sh9-language-v1')location.reload()});
@@ -757,7 +757,10 @@ async function boot(){
    if(r.accepted&&profile()===p&&editor.isConnected)back();
    return r;
   };
-  editor=createCalendarEditor({provider:c.provider,accountLabel:accountName(c),selectedDate:calendarOverviewMode==='month'?calendarSelectedDay:undefined,original:result.original,en,isActive:()=>profile()===p&&editor.isConnected,onCancel:back,onSave:save,onRemove:save});
+  editor=createCalendarEditor({provider:c.provider,accountLabel:accountName(c),selectedDate:calendarOverviewMode==='month'?calendarSelectedDay:undefined,original:result.original,en,isActive:()=>profile()===p&&editor.isConnected,onCancel:back,onSave:save,onRemove:save,
+   historyScope:{profile:p,ownerId:session.ownerId,sessionId:session.sessionId,accounts:[c]},
+   historyAutoLoad:!calendarHistorySuppressed.has(connectionKey(c)),loadHistory:({signal})=>api.calendarRecipientHistory(p,c,{signal}),
+   onClearHistory:()=>calendarHistorySuppressed.add(connectionKey(c)),onEnableHistory:()=>calendarHistorySuppressed.delete(connectionKey(c))});
   main.replaceChildren(editor);
  }
  function chooseCalendarForCreate(accounts){
