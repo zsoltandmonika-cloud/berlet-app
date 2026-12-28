@@ -159,6 +159,11 @@ async function arrivalInboxFixture(sw,core,URLClass){
  assert(api.resolveTarget(d)==='/berlet-app/sh9/connect-one/live.html?widgetHome=calendar','departure fixture expectation');
  api.removeNotification('z',d.id);await push(departure);await wait();
  assert(pushes.length===before+1,'departure fixture expectation');assert(api.list('z').filter(x=>x.type==='smartdeparture.due').length===0,'departure fixture expectation');
+ await push({...departure,eventId:uuid(21),silent:false});await wait();
+ assert(pushes.length===before+1,'invalid silence rejected');
+ await push({...departure,eventId:uuid(21),silent:true});await wait();
+ assert(pushes.length===before+2&&pushes.at(-1).opts.silent===true,'Sound OFF survives background delivery');
+ assert(api.list('z').filter(x=>x.type==='smartdeparture.due').length===1,'silent alert remains in inbox');
  assert(!signals.includes('sho:notification-received'),'no duplicate sound');
  return {background:true,customText:true,profileIsolation:true,badge:true,secondArrival:true,readDeleteReplay:true,androidUnchanged:true};
 }
