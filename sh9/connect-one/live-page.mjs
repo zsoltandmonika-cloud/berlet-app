@@ -674,13 +674,20 @@ async function boot(){
    onBack:showMail});
   main.replaceChildren(panel.root);void panel.load();
  }
+ function luxuryProfileHero(){
+  const hero=node('div','','co-luxury-hero'),portrait=node('span','','co-luxury-avatar'),name=p==='m'?'Mónika':'Zsolt',src=window.HH_GOLDEN_AVATARS_V529?.[p];
+  if(typeof src==='string'&&src.startsWith('data:image/webp;base64,')){const image=node('img');image.src=src;image.alt='';portrait.append(image)}else portrait.textContent=name.slice(0,1);
+  const copy=node('div','','co-luxury-profile-copy');copy.append(node('strong',name),node('span',tr('Személyes iroda','Personal office'),'co-caption'));
+  hero.append(portrait,copy);return hero;
+ }
  function showMail(){
  if(profile()!==p||liveTabs.hidden){stop();return}
  controller?.abort();epoch++;selectTab('mail');
  const view=node('section','','co-premium-overview'),tools=node('div','','co-premium-toolbar'),summary=node('p',tr('Olvasatlan levelek · élő mappaszámok','Unread mail · live folder counts'),'co-premium-caption');
  const reload=button('',()=>refresh('mail'));reload.className='co-premium-refresh';reload.setAttribute('aria-label',tr('Fiókok frissítése','Refresh accounts'));reload.append(folderIcon('refresh'));
  const all=button(tr('Összes beérkezett','All inboxes'),()=>{selectTab('smart');void openSmartFolder(SMART_BUILTINS[0])});all.className='co-premium-all';
- view.append(newMailEntry(showMail));tools.append(all);view.append(tools,summary);
+ view.append(newMailEntry(showMail),luxuryProfileHero());tools.append(all);view.append(tools,summary);
+ const shortcuts=node('div','','co-luxury-account-shortcuts');view.append(shortcuts);
  const preview=node('section','','co-inbox-preview');
  preview.append(node('h3',tr('Legutóbbi levelek','Latest messages'),'co-inbox-heading'),node('p',tr('Az utolsó 5 levél az aktív fiókokból.','The latest 5 messages across active accounts.'),'co-caption'));
  const previewStatus=node('p',tr('Levelek betöltése…','Loading messages…'),'co-caption');previewStatus.setAttribute('role','status');preview.append(previewStatus);
@@ -714,7 +721,11 @@ async function boot(){
  if(c.status!=='active'){body.append(button(tr('Újrahitelesítés','Reconnect'),()=>connect(c.provider)));continue}
  for(const id of c.provider==='gmail'?premiumGmail:premiumGraph)addFolder(id,id);
  if(c.provider!=='gmail')body.append(button(tr('Outlook mappák','Outlook folders'),()=>showOutlookFolders(c)));
- active.push({c,title,address,stamp,total,folderNodes,addFolder,key});
+ const shortcut=button('',()=>snapshot(c,'mail',c.provider==='gmail'?undefined:'inbox',2,'',false,c.provider==='gmail'?'INBOX':undefined));
+ shortcut.className='co-luxury-account-tile';shortcut.style.setProperty('--co-account',/^#[0-9a-f]{6}$/i.test(color??'')?color:palette[i%palette.length]);
+ const tileCount=node('span','–','co-luxury-account-count'),tileName=node('span',c.preferences?.name||labels[c.provider],'co-luxury-account-name');
+ shortcut.append(folderIcon('envelope'),tileCount,tileName);shortcuts.append(shortcut);
+ active.push({c,title,address,stamp,total,folderNodes,addFolder,key,tileCount});
  }
  if(!rows.length){previewStatus.textContent=tr('Még nincs csatlakoztatott fiók.','No connected accounts yet.');stack.append(node('p',tr('Még nincs csatlakoztatott fiók.','No connected accounts yet.'),'co-empty'),button(tr('Fiók hozzáadása','Add account'),render));return}
  if(!active.length){previewStatus.textContent=tr('Nincs aktív fiók.','No active accounts.');return}
@@ -733,7 +744,7 @@ async function boot(){
  const updateCount=async(a,id)=>{
  const count=await read(()=>a.c.provider==='gmail'?api.gmailLabelCount(p,a.c,{gmailLabel:id,signal}):api.folderCount(p,a.c,{folder:id,signal}));
  if(!visible())return;
- if(Number.isSafeInteger(count)&&count>=0){const value=formatter.format(count);a.folderNodes.get(id).textContent=value;if(id==='INBOX'||id==='inbox'){a.total.textContent=value;a.stamp.textContent=tr('Beérkezett · ','Inbox · ')+timeFormatter.format(new Date());}}
+ if(Number.isSafeInteger(count)&&count>=0){const value=formatter.format(count);a.folderNodes.get(id).textContent=value;if(id==='INBOX'||id==='inbox'){a.total.textContent=value;a.tileCount.textContent=value;a.stamp.textContent=tr('Beérkezett · ','Inbox · ')+timeFormatter.format(new Date());}}
  };
  for(const a of active){await updateCount(a,a.c.provider==='gmail'?'INBOX':'inbox');if(!visible())return;}
  for(const a of active){
@@ -789,7 +800,9 @@ async function boot(){
     const identity=node('span','','co-inbox-identity');
     identity.append(node('strong',sender),node('span',accountName(item.c)+' · '+new Intl.DateTimeFormat(en?'en-GB':'hu-HU',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Budapest'}).format(new Date(item.r.at)),'co-secondary'));
     const subject=node('span',item.r.title||tr('(Nincs tárgy)','(No subject)'),'co-inbox-subject');
-    row.append(identity,subject);
+    const initials=sender.trim().split(/[\s._-]+/).filter(Boolean).slice(0,2).map(x=>Array.from(x)[0]?.toLocaleUpperCase(en?'en-GB':'hu-HU')??'').join('')||'•';
+    const avatar=node('span',initials,'co-luxury-mail-avatar');avatar.setAttribute('aria-hidden','true');avatar.style.setProperty('--co-account',/^#[0-9a-f]{6}$/i.test(item.c.preferences?.color??'')?item.c.preferences.color:({gmail:'#EA4335',outlook:'#0078D4',m365:'#7B61A8'}[item.c.provider]||'var(--accent)'));
+    row.append(avatar,identity,subject);
     if(item.r.starred===true||item.r.important===true)row.append(node('span','★','co-inbox-star'));
     preview.append(row);
    }
@@ -1136,7 +1149,7 @@ async function boot(){
   drawFilters();
   const status=node('p',tr('Naptárak frissítése…','Refreshing calendars…'),'co-caption');status.setAttribute('role','status');
   const content=node('div','','co-calendar-content');
-  view.append(head,modes,filters,status,content);main.replaceChildren(view);
+  view.append(luxuryProfileHero(),head,modes,filters,status,content);main.replaceChildren(view);
   if(!accounts.length){status.textContent=tr('Nincs aktív naptárfiók.','No active calendar accounts.');content.append(node('p',tr('Csatlakoztass egy Outlook, Gmail vagy M365 fiókot a naptár megjelenítéséhez.','Connect an Outlook, Gmail or M365 account to display its calendar.'),'co-empty'));return}
   const range=calendarOverviewMode==='month'?calendarMonthWindow(calendarOverviewMonth,'mon'):calendarAgendaWindow(new Date(),31);
   void run(async signal=>{
