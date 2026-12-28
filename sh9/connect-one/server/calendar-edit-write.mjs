@@ -244,3 +244,5 @@ export function createCalendarEditWriter({account,enabled=false,authorize,before
   return {action:op.action,eventId:saved.id,accepted:true};
  };
 }
+
+export {snapshot as projectCalendarEditableEvent};

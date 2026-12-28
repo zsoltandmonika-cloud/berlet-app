@@ -1,6 +1,7 @@
 import {createDepartureRuntime} from './departure-runtime.mjs';
 import {createCalendarReminderWriter} from './calendar-reminder-write.mjs';
 import {createCalendarEditWriter} from './calendar-edit-write.mjs';
+import {createCalendarAttachmentService} from './calendar-file-attachment.mjs';
 import {createCalendarRecipientHistory} from './calendar-recipient-history.mjs';
 import {createWidgetDeviceStore} from './widget-device.mjs';
 import {collectLiveWidget} from '../widget-live.mjs';
@@ -109,7 +110,7 @@ export function createConnectOneService({pool,registrations,keys,activeKeyId,aut
    if(last?.id!==first.id||last?.sessionId!==first.sessionId)throw Error('unauthorized_profile');
    return rows;
   },
-  async snapshot({session,profile,provider,connectionId,kind,window,maxPages,signal,messageId,attachmentId,folder,gmailLabel,mailAction,preferences,widgetMetadata=false,widgetPreview=false,includeCalendarReminders=false,calendarReminderAction,departureAction,calendarEditAction}){
+  async snapshot({session,profile,provider,connectionId,kind,window,maxPages,signal,messageId,attachmentId,folder,gmailLabel,mailAction,preferences,widgetMetadata=false,widgetPreview=false,includeCalendarReminders=false,calendarReminderAction,departureAction,calendarEditAction,calendarAttachmentAction}){
    const initial=await authorizeProfile(session,profile);
    if(typeof initial?.id!=='string'||!initial.id||typeof initial.sessionId!=='string'||!initial.sessionId)throw Error('unauthorized_profile');
    const ownerId=initial.id,sessionId=initial.sessionId;
@@ -162,6 +163,15 @@ export function createConnectOneService({pool,registrations,keys,activeKeyId,aut
     }});
     const data=await read({signal});await ensureSameOwner();
     if(signal?.aborted)throw Error('request_aborted');
+    return {accountKey:account.key,profile,kind,data};
+   }
+   if(kind==='calendar-file-attachment'){
+    if(widgetSessions.has(session))throw Error('unauthorized_profile');
+    const run=createCalendarAttachmentService({account,enabled:registrations[provider]?.calendarFullEdit===true&&registrations[provider]?.calendarWrite===true,fetcher,now,beforeWrite:ensureSameOwner,authorize:async({requiredScope})=>{
+     await ensureSameOwner();const grant=await broker.grant({session,profile,provider,connectionId,requiredScope});await ensureSameOwner();return grant;
+    }});
+    const data=await run(calendarAttachmentAction,{signal});
+    try{await ensureSameOwner()}catch{throw Error(['add','detach'].includes(calendarAttachmentAction.action)?'calendar_write_outcome_unknown':'unauthorized_profile')}
     return {accountKey:account.key,profile,kind,data};
    }
    if(kind==='calendar-edit-capabilities'){
