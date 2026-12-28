@@ -10,7 +10,7 @@ import {MAIL_FOLDERS,filterLoadedMail} from './mail-folders.mjs';
 import {downloadAttachment} from './mail-attachments.mjs';
 import {createMailFrame} from './mail-html-renderer.mjs';
 // Separate opt-in read-only browser pilot. No live startup while LIVE_CONFIG is disabled.
-import {LIVE_CONFIG} from './live-config.mjs';
+import {LIVE_CONFIG} from './live-config.mjs?v=20261228-mail-delete-v1';
 import {createConnectOneClient} from './live-client.mjs?v=20261228-mail-delete-v1';
 import {createExistingShoSessionReader} from './sho-session-reader.mjs';
 import {consumeOAuthMessage} from './oauth-handoff.mjs';
