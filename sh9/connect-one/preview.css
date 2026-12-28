@@ -442,3 +442,15 @@ html[data-sho-quiet-luxury="on"] body nav.co-dock[data-ql-canonical-dock="on"][d
 :root[data-owner] .co-premium-address,:root[data-owner] .co-premium-stamp{color:#f1eef4}
 
 :root[data-owner="m"] .co-tabs button[aria-pressed=true]:is([data-office-view="mail"],[data-office-view="calendar"]){background:var(--co-rose-button);border-color:var(--co-rose-rim);color:#fff7fa}
+
+/* Final pixel polish: reclaim 5px and collapse recent mail on initial render. */
+.co-premium-overview{padding-top:0}
+.co-inbox-preview{display:block;padding:0;overflow:hidden}
+.co-inbox-preview-toggle{display:flex;align-items:center;justify-content:space-between;gap:8px;list-style:none;min-height:44px;padding:8px 11px;cursor:pointer}
+.co-inbox-preview-toggle::-webkit-details-marker{display:none}
+.co-inbox-preview-toggle:focus-visible{outline:2px solid var(--lux-hi);outline-offset:-3px;border-radius:12px}
+.co-inbox-preview-toggle svg{width:18px;height:18px;color:var(--accent);flex:none}
+.co-inbox-preview[open] .co-inbox-preview-toggle svg{transform:rotate(180deg)}
+.co-inbox-preview-body{display:grid;gap:0;padding:0 11px 9px}
+.co-inbox-preview-body>.co-caption{margin:0 0 2px}
+.co-inbox-preview:not([open])>.co-inbox-preview-body{display:none}
