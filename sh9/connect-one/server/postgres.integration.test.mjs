@@ -1,3 +1,5 @@
+import {createDepartureStore} from './departure-store.mjs';
+import {departureReceiptKey} from './departure-worker.mjs';
 import {createMailNotificationStore} from './mail-notification-store.mjs';
 // Real disposable PostgreSQL integration test. Never point at production.
 import {test} from 'node:test';
@@ -140,6 +142,25 @@ test('real PostgreSQL transaction isolation and durable credential lifecycle',as
    assert.deepEqual(await store.enrollVerified(newer),{cursor:null});
    assert.equal(await store.read(b),null);assert.equal(await store.disable(b),false);
    assert.equal(await store.disable(newer),true);assert.equal(await store.read(newer),null);
+   // Disposable database: atomic budget, CAS and durable once-only delivery.
+   const now=Date.now(),departure=createDepartureStore({pool,clock:()=>now,dailyProbeLimit:1});
+   const plan={...b,planId:'66666666-6666-4666-8666-666666666666',eventId:'synthetic-event',location:'Example street',eventStart:now+40*60000,travelMinutes:30,createdAt:now-60000,probes:0,revision:0,state:'pending',mode:'road',monitorTraffic:true,lastProbeAt:0,origin:{lat:47.5,lng:19.1},destination:{lat:47.6,lng:19.2}};
+   assert.ok(await departure.enrollVerified(plan));
+   assert.equal(await departure.enrollVerified({...plan,planId:'77777777-7777-4777-8777-777777777777'}),null);
+   assert.equal(await departure.enrollVerified({...plan,planId:'88888888-8888-4888-8888-888888888888',eventId:'foreign',ownerId:'99999999-9999-4999-8999-999999999999'}),null);
+   const reservations=await Promise.all([departure.reserveProbe({plan,at:now}),departure.reserveProbe({plan,at:now})]);
+   assert.equal(reservations.filter(Boolean).length,1);
+   const reserved=reservations.find(Boolean);
+   assert.equal(reserved.probes,1);
+   const second={...plan,planId:'77777777-7777-4777-8777-777777777777',eventId:'synthetic-event-2'};
+   assert.ok(await departure.enrollVerified(second));assert.equal(await departure.reserveProbe({plan:second,at:now}),null);
+   const updated=await departure.saveEstimate({plan:reserved,travelMinutes:35});
+   const receiptKey=departureReceiptKey(updated);
+   const results=await Promise.all([departure.claim({plan:updated,receiptKey}),departure.claim({plan:updated,receiptKey})]);
+   assert.equal(results.filter(Boolean).length,1);
+   assert.equal(await departure.claim({plan:updated,receiptKey}),false);
+   assert.equal(await departure.finish({plan:second,state:'cancelled'}),true);
+   assert.equal((await departure.listPending()).length,0);
 
 
 
