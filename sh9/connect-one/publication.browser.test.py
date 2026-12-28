@@ -73,6 +73,8 @@ try:
         calls=[]
         mail_deleted={"value":False}
         delete_granted={"value":True}
+        reminder_granted={"value":False}
+        reminder_rows={"value":[{"method":"popup","minutes":30}]}
         context=browser.new_context(viewport={"width":400,"height":867},is_mobile=True,has_touch=True)
         context.add_init_script("localStorage.setItem('hh-profile','m');localStorage.setItem('sh9-language-v1','hu');")
         def authenticated_route(route):
@@ -109,6 +111,15 @@ try:
                 elif b["kind"]=="mail-identity":
                     key=json.dumps([profile_value,b["provider"],b["connectionId"]],separators=(",",":"))
                     data={"accountKey":key,"profile":profile_value,"kind":"mail-identity","address":"fixture@example.com","capabilities":{"send":True,"markRead":True,"delete":delete_granted["value"]}}
+                elif b["kind"]=="calendar-reminder-capabilities":
+                    key=json.dumps([profile_value,b["provider"],b["connectionId"]],separators=(",",":"))
+                    data={"accountKey":key,"profile":profile_value,"kind":b["kind"],"write":reminder_granted["value"]}
+                elif b["kind"]=="calendar-reminder-action":
+                    action=b["calendarReminderAction"]
+                    assert reminder_granted["value"] and action["confirmed"] and action["eventId"]=="fixture"
+                    reminder_rows["value"]=action["items"]
+                    key=json.dumps([profile_value,b["provider"],b["connectionId"]],separators=(",",":"))
+                    data={"accountKey":key,"profile":profile_value,"kind":b["kind"],"result":{"eventId":"fixture","accepted":True}}
                 elif b["kind"]=="mail-action":
                     action=b["mailAction"]["action"]
                     key=json.dumps([profile_value,b["provider"],b["connectionId"]],separators=(",",":"))
@@ -145,7 +156,7 @@ try:
                     kind=b["kind"]
                     key=json.dumps(["m","gmail",cid],separators=(",",":"))
                     item={"id":"fixture","accountKey":key,"profile":"m","kind":kind,"title":"Fixture mail" if kind=="mail" else "Fixture calendar"}
-                    item.update({"at":"2026-12-27T09:00:00Z","unread":True} if kind=="mail" else {"start":calendar_start,"end":calendar_end,"location":"Bécsi út 123., Budapest"})
+                    item.update({"at":"2026-12-27T09:00:00Z","unread":True} if kind=="mail" else {"start":calendar_start,"end":calendar_end,"location":"Bécsi út 123., Budapest","reminders":{"source":"custom","items":reminder_rows["value"]}})
                     rows=[] if kind=="mail" and mail_deleted["value"] else [item]
                     data={"accountKey":key,"kind":kind,"rows":rows,"warnings":[],"complete":True,"paginationComplete":True}
                     if kind=="mail":data["gmailLabel"]="INBOX"
@@ -227,6 +238,18 @@ try:
         expect(page.locator(".co-calendar-detail")).to_be_visible()
         expect(page.get_by_role("heading",name="Fixture calendar")).to_be_visible()
         expect(page.get_by_text("Bécsi út 123., Budapest",exact=True)).to_be_visible()
+        expect(page.get_by_text("Értesítés · 30 perccel előtte",exact=True)).to_be_visible()
+        assert not any(c.get("kind")=="calendar-reminder-action" for c in calls)
+        page.get_by_role("button",name="Emlékeztetők szerkesztése",exact=True).click()
+        expect(page.get_by_text("Az írási jogosultság nem aktív. Az emlékeztető csak megtekinthető.",exact=True)).to_be_visible()
+        reminder_granted["value"]=True
+        page.get_by_role("button",name="Emlékeztetők szerkesztése",exact=True).click()
+        page.get_by_role("button",name="+ Emlékeztető",exact=True).click()
+        expect(page.get_by_role("button",name="Mentés a naptárba",exact=True)).to_be_disabled()
+        page.locator(".co-reminder-form .co-calendar-field input[type=checkbox]").last.check()
+        page.get_by_role("button",name="Mentés a naptárba",exact=True).click()
+        expect(page.get_by_text("A szolgáltató visszaigazolta a mentést.",exact=True)).to_be_visible()
+        assert len([c for c in calls if c.get("kind")=="calendar-reminder-action"])==1
         page.get_by_role("button",name="Zsolt",exact=True).click()
         page.locator(".co-calendar-label-input").fill("Munka")
         page.locator(".co-calendar-color-input").evaluate("(el)=>{el.value='#8aaacc';el.dispatchEvent(new Event('input',{bubbles:true}))}")
