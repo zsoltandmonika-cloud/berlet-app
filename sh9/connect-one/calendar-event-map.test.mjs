@@ -20,3 +20,12 @@ test('invalid or untrusted shapes fail closed; results are capped',()=>{
  assert.deepEqual(normalizeDestinations({features:[]}),[]);
  assert.equal(normalizeDestinations({type:'FeatureCollection',features:Array.from({length:10},(_,i)=>feature([i,47]))}).length,6);
 });
+
+test('explicit street query rejects unrelated Photon streets and retains real ambiguous matches',()=>{
+ const f=(street,city,lng)=>feature([lng,48],{name:street,street,city,housenumber:'4'});
+ const raw={type:'FeatureCollection',features:[f('Vitéz utca','Miskolc',20),f('Likőr utca','Miskolc',21),f('Likőr utca','Budapest',22)]};
+ assert.deepEqual(normalizeDestinations(raw,'Likőr utca').map(x=>x.lng),[21,22]);
+ assert.deepEqual(normalizeDestinations(raw,'Miskolc, Likőr utca 4.').map(x=>x.lng),[21,22]);
+ assert.deepEqual(normalizeDestinations(raw,'Nemlétező utca'),[]);
+ assert.equal(normalizeDestinations(raw,'étterem').length,3);
+});

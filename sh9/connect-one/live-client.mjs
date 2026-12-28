@@ -1,3 +1,4 @@
+import {validCalendarCollectionId,projectCalendarCollections} from './calendar-collection-id.mjs';
 import {projectWidgetRequest} from './widget-live.mjs';
 import {projectSmartFolders} from './smart-folders.mjs';
 import {projectAccountPreferences} from './account-preferences.mjs';
@@ -7,12 +8,12 @@ import {validMailFolder,projectFolderUnread} from './mail-folders.mjs';
 import {validAttachmentId,projectAttachmentList,projectAttachmentFile} from './mail-attachments.mjs';
 // Authenticated live Connect One client. Instantiate only with trusted deployment configuration.
 // Never persist provider tokens, SHO session tokens, or mailbox/calendar data here.
-import {accountKey,normalizeRecord} from './account-model.mjs?v=20261228-calendar-event-2';
+import {accountKey,normalizeRecord} from './account-model.mjs?v=20261228-all-day-1';
 import {validGraphMessageId,projectMessageDetail} from './mail-detail.mjs';
 const providers=new Set(['gmail','outlook','m365']), profiles=new Set(['z','m']);
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const statePattern=/^[A-Za-z0-9_-]{43}$/;
-const knownErrors=new Set(['departure_unavailable','invalid_departure_action','departure_time_outside_window','departure_event_changed','invalid_calendar_reminder_action','calendar_reminder_confirmation_required','calendar_write_disabled','calendar_write_consent_required','calendar_event_not_editable','calendar_event_unavailable','calendar_event_changed','calendar_write_rejected','calendar_write_outcome_unknown','authentication_required','unauthorized_profile','connection_not_found','reauthentication_required','oauth_not_configured','invalid_or_expired_state','insufficient_granted_scopes','provider_permission_denied','provider_rate_limited','rate_limited','token_endpoint_unavailable','unverified_provider_identity','message_too_large','message_text_unavailable','unsupported_message_provider','attachment_too_large','unsupported_attachment','mail_write_disabled','mail_write_consent_required','mail_action_rejected','mail_action_outcome_unknown','invalid_mail_action','invalid_mail_recipient','invalid_account_preferences','invalid_mail_notifications','notification_unavailable','notification_device_unavailable','notification_preferences_disabled','invalid_notification_binding','invalid_smart_folders','mail_identity_unavailable','mail_sender_changed','mail_reply_target_unavailable','mail_reply_target_changed']);
+const knownErrors=new Set(['invalid_calendar_collection','calendar_collection_unavailable','calendar_secondary_meeting_unsupported','contacts_consent_required','invalid_calendar_attachment','calendar_binary_attachment_unsupported','invalid_calendar_recurrence','calendar_recurrence_unsupported','invalid_recipient_history','recipient_history_unavailable','invalid_calendar_edit_action','calendar_edit_confirmation_required','calendar_guest_confirmation_required','calendar_dst_gap','calendar_dst_ambiguous','calendar_provider_time_ambiguous','departure_unavailable','invalid_departure_action','departure_time_outside_window','departure_event_changed','invalid_calendar_reminder_action','calendar_reminder_confirmation_required','calendar_write_disabled','calendar_write_consent_required','calendar_event_not_editable','calendar_event_unavailable','calendar_event_changed','calendar_write_rejected','calendar_write_outcome_unknown','authentication_required','unauthorized_profile','connection_not_found','reauthentication_required','oauth_not_configured','invalid_or_expired_state','insufficient_granted_scopes','provider_permission_denied','provider_rate_limited','rate_limited','token_endpoint_unavailable','unverified_provider_identity','message_too_large','message_text_unavailable','unsupported_message_provider','attachment_too_large','unsupported_attachment','mail_write_disabled','mail_write_consent_required','mail_action_rejected','mail_action_outcome_unknown','invalid_mail_action','invalid_mail_recipient','invalid_account_preferences','invalid_mail_notifications','notification_unavailable','notification_device_unavailable','notification_preferences_disabled','invalid_notification_binding','invalid_smart_folders','mail_identity_unavailable','mail_sender_changed','mail_reply_target_unavailable','mail_reply_target_changed','mail_draft_not_editable','mail_draft_changed','mail_draft_outcome_unknown','invalid_mail_attachment','request_too_large']);
 const authority={gmail:['https://accounts.google.com','/o/oauth2/v2/auth'],outlook:['https://login.microsoftonline.com','/consumers/oauth2/v2.0/authorize'],m365:['https://login.microsoftonline.com','/organizations/oauth2/v2.0/authorize']};
 function checkedHttps(value){const u=new URL(value);if(u.protocol!=='https:'||u.username||u.password||u.search||u.hash)throw Error('invalid_live_configuration');return u}
 function validAccountOrderKey(value,profile){
@@ -23,7 +24,7 @@ function validateConnection(r,profile){
  if(!r||r.profile!==profile||!providers.has(r.provider)||!uuid.test(r.connectionId??'')||!['active','reauthentication_required'].includes(r.status))throw Error('invalid_live_response');
  return Object.freeze({connectionId:r.connectionId,provider:r.provider,profile,status:r.status,...(r.preferences===undefined?{}:{preferences:projectAccountPreferences(r.preferences)})});
 }
-export function createConnectOneClient({apiOrigin,callbackUrl,getSession,fetcher=globalThis.fetch,mailWriteEnabled=false,mailDeleteEnabled=false,removeConnection:removeConnectionRpc=null,getAccountOrder:getAccountOrderRpc=null,saveAccountOrder:saveAccountOrderRpc=null}){
+export function createConnectOneClient({apiOrigin,callbackUrl,getSession,fetcher=globalThis.fetch,mailWriteEnabled=false,mailDeleteEnabled=false,calendarFullEditEnabled=false,mailFullComposeEnabled=false,removeConnection:removeConnectionRpc=null,getAccountOrder:getAccountOrderRpc=null,saveAccountOrder:saveAccountOrderRpc=null}){
  const endpoint=checkedHttps(apiOrigin), callback=checkedHttps(callbackUrl);
  if(endpoint.href!==endpoint.origin+'/'||callback.origin!==endpoint.origin||typeof getSession!=='function'||typeof fetcher!=='function')throw Error('invalid_live_configuration');
  async function request(profile,op,payload,signal){
@@ -114,6 +115,72 @@ export function createConnectOneClient({apiOrigin,callbackUrl,getSession,fetcher
    if(r?.accountKey!==key||r.profile!==profile||r.kind!=='departure-action'||typeof d?.registered!=='boolean'||!['none','pending','claimed','cancelled','expired'].includes(d.state)||d.dueAt!==null&&!Number.isSafeInteger(d.dueAt))throw Error('invalid_live_response');
    return d;
   },
+  async recipientContacts(profile,connection,{signal}={}){
+   const c=validateConnection(connection,profile);if(c.status!=='active')throw Error('reauthentication_required');
+   const d=await request(profile,'snapshot',{provider:c.provider,connectionId:c.connectionId,kind:'recipient-contacts'},signal);
+   if(d?.accountKey!==accountKey(profile,c.provider,c.connectionId)||d.profile!==profile||d.kind!=='recipient-contacts'||typeof d.data?.complete!=='boolean'||!Array.isArray(d.data.rows)||d.data.rows.length>250||d.data.rows.some(r=>typeof r.email!=='string'||r.email.length>254||typeof r.name!=='string'||r.name.length>120))throw Error('invalid_recipient_history');
+   return d.data;
+  },
+  async calendarRecipientHistory(profile,connection,{signal}={}){
+   const c=validateConnection(connection,profile);if(c.status!=='active')throw Error('reauthentication_required');
+   const data=await request(profile,'snapshot',{provider:c.provider,connectionId:c.connectionId,kind:'calendar-recipient-history'},signal);
+   const v=data?.data;
+   if(data?.accountKey!==accountKey(profile,c.provider,c.connectionId)||data.profile!==profile||data.kind!=='calendar-recipient-history'||typeof v?.complete!=='boolean'||!Array.isArray(v.rows)||v.rows.length>150||!Array.isArray(v.groups)||v.groups.length>15)throw Error('invalid_live_response');
+   const member=x=>{
+    if(typeof x?.email!=='string'||x.email.length>254||typeof x.name!=='string'||x.name.length>120)throw Error('invalid_live_response');
+    return {email:x.email,name:x.name};
+   };
+   const usage=x=>{
+    if(!Number.isSafeInteger(x?.lastUsedAt)||x.lastUsedAt<=0||!Number.isSafeInteger(x.count)||x.count<1||x.count>250)throw Error('invalid_live_response');
+    return {lastUsedAt:x.lastUsedAt,count:x.count};
+   };
+   return {complete:v.complete,rows:v.rows.map(x=>({...member(x),...usage(x)})),groups:v.groups.map(x=>{
+    if(!Array.isArray(x.members)||x.members.length<2||x.members.length>50)throw Error('invalid_live_response');
+    return {members:x.members.map(member),...usage(x)};
+   })};
+  },
+  async calendarAttachment(profile,connection,{calendarAttachmentAction,signal}={}){
+   const c=validateConnection(connection,profile);if(c.status!=='active')throw Error('reauthentication_required');
+   const a=calendarAttachmentAction;
+   if(c.provider==='gmail')throw Error('calendar_binary_attachment_unsupported');
+   if(!a||!['list','download','add','detach'].includes(a.action)||!(/^[A-Za-z0-9_+=-]{1,512}$/).test(a.eventId??'')||['add','detach'].includes(a.action)&&a.confirmed!==true)throw Error('invalid_calendar_attachment');
+   const payload={provider:c.provider,connectionId:c.connectionId,calendarAttachmentAction:a};
+   if(new TextEncoder().encode(JSON.stringify({profile,...payload})).length>3*1024*1024)throw Error('attachment_too_large');
+   const r=await request(profile,'calendar-attachment',payload,signal);
+   if(r?.accountKey!==accountKey(profile,c.provider,c.connectionId)||r.profile!==profile||r.kind!=='calendar-file-attachment')throw Error('calendar_write_outcome_unknown');
+   if(a.action==='list'){if(typeof r.data?.revision!=='string'||typeof r.data.mutable!=='boolean')throw Error('invalid_live_response');return {...projectAttachmentList(r.data),revision:r.data.revision,mutable:r.data.mutable}}
+   if(a.action==='download')return projectAttachmentFile(r.data,a.attachmentId);
+   if(r.data?.accepted!==true)throw Error('calendar_write_outcome_unknown');return {accepted:true};
+  },
+  async calendarEditCapabilities(profile,connection,{signal}={}){
+   const c=validateConnection(connection,profile);if(c.status!=='active')throw Error('reauthentication_required');
+   const data=await request(profile,'snapshot',{provider:c.provider,connectionId:c.connectionId,kind:'calendar-edit-capabilities'},signal);
+   if(data?.accountKey!==accountKey(profile,c.provider,c.connectionId)||data.profile!==profile||data.kind!=='calendar-edit-capabilities'||typeof data.write!=='boolean')throw Error('invalid_live_response');
+   return data.write;
+  },
+  async calendarCollections(profile,connection,{signal}={}){
+   if(calendarFullEditEnabled!==true)throw Error('calendar_write_disabled');
+   const c=validateConnection(connection,profile);if(c.status!=='active')throw Error('reauthentication_required');
+   const d=await request(profile,'snapshot',{provider:c.provider,connectionId:c.connectionId,kind:'calendar-collections'},signal);
+   if(d?.accountKey!==accountKey(profile,c.provider,c.connectionId)||d.profile!==profile||d.kind!=='calendar-collections')throw Error('invalid_live_response');
+   return projectCalendarCollections(c.provider,d.data);
+  },
+  async calendarEditAction(profile,connection,{calendarEditAction,calendarId,signal}={}){
+   const c=validateConnection(connection,profile);if(c.status!=='active')throw Error('reauthentication_required');
+   const a=calendarEditAction?.action;
+   if(calendarId!==undefined&&(calendarFullEditEnabled!==true||!validCalendarCollectionId(c.provider,calendarId)))throw Error('invalid_calendar_collection');
+   if(!['read','create','edit','remove','rsvp'].includes(a)||a!=='read'&&calendarEditAction.confirmed!==true)throw Error('calendar_edit_confirmation_required');
+   const data=await request(profile,'snapshot',{provider:c.provider,connectionId:c.connectionId,kind:'calendar-edit-action',calendarEditAction,...(calendarId===undefined?{}:{calendarId})},signal);
+   const r=data?.result;
+   if(data?.accountKey!==accountKey(profile,c.provider,c.connectionId)||data.profile!==profile||data.kind!=='calendar-edit-action'||data.calendarId!==calendarId||r?.action!==a)throw Error('invalid_live_response');
+   if(a==='read'){
+    const e=r.event;
+    if(!e||e.eventId!==calendarEditAction.eventId||typeof e.revision!=='string'||!Array.isArray(e.attendees)||e.attendees.length>50||typeof e.title!=='string'||typeof e.location!=='string'||typeof e.descriptionEditable!=='boolean'||typeof e.onlineMeeting!=='boolean'||typeof e.organizer!=='boolean'||typeof e.canRespond!=='boolean'||!['event','occurrence','series'].includes(e.editScope)||e.seriesId!==null&&(!/^[A-Za-z0-9_+=-]{1,512}$/.test(e.seriesId??'')||e.editScope!=='occurrence')||typeof e.recurrenceEditable!=='boolean'||e.interval!==null&&(!e.interval||typeof e.interval.zone!=='string'))throw Error('invalid_live_response');
+    return e;
+   }
+   if(r.accepted!==true||typeof r.eventId!=='string'||!/^[A-Za-z0-9_+=-]{1,512}$/.test(r.eventId)||a!=='create'&&r.eventId!==calendarEditAction.eventId)throw Error('calendar_write_outcome_unknown');
+   return {accepted:true,eventId:r.eventId,action:a,...(['invalidated','unavailable'].includes(r.departurePlanStatus)?{departurePlanStatus:r.departurePlanStatus}:{})};
+  },
   async calendarReminderCapabilities(profile,connection,{signal}={}){
    const c=validateConnection(connection,profile);if(c.status!=='active')throw Error('reauthentication_required');
    const key=accountKey(profile,c.provider,c.connectionId);
@@ -144,6 +211,47 @@ export function createConnectOneClient({apiOrigin,callbackUrl,getSession,fetcher
    const data=await request(profile,'snapshot',{provider:c.provider,connectionId:c.connectionId,kind:'reply-target',messageId,folder},signal);
    if(data?.accountKey!==accountKey(profile,c.provider,c.connectionId)||data.profile!==profile||data.kind!=='reply-target'||data.messageId!==messageId||data.folder!==folder||!Array.isArray(data.targets)||!data.targets.length||data.targets.length>50||!data.targets.every(x=>typeof x==='string'&&x.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x)))throw Error('mail_reply_target_unavailable');
    return data.targets;
+  },
+  async mailRecipientHistory(profile,connection,{signal}={}){
+   if(mailFullComposeEnabled!==true)throw Error('mail_write_disabled');
+   const c=validateConnection(connection,profile);if(c.status!=='active')throw Error('reauthentication_required');
+   const d=await request(profile,'snapshot',{provider:c.provider,connectionId:c.connectionId,kind:'mail-recipient-history'},signal);
+   if(d?.accountKey!==accountKey(profile,c.provider,c.connectionId)||d.profile!==profile||d.kind!=='mail-recipient-history'||typeof d.data?.complete!=='boolean'||!Array.isArray(d.data.rows)||d.data.rows.length>150||!Array.isArray(d.data.groups)||d.data.groups.length>15)throw Error('invalid_recipient_history');
+   return d.data;
+  },
+  async mailExistingDraft(profile,connection,{mailAction,signal}){
+   if(mailWriteEnabled!==true||mailFullComposeEnabled!==true)throw Error('mail_write_disabled');
+   const c=validateConnection(connection,profile);if(c.status!=='active')throw Error('reauthentication_required');
+   const action=mailAction?.action;
+   if(!['draft-read','draft-update','draft-send'].includes(action)||action!=='draft-read'&&mailAction.confirmed!==true)throw Error('invalid_mail_action');
+   const d=await request(profile,'mail-full-draft',{provider:c.provider,connectionId:c.connectionId,mailAction},signal);
+   if(d?.accountKey!==accountKey(profile,c.provider,c.connectionId)||d.profile!==profile||d.kind!=='mail-full-draft'||d.result?.action!==action||d.result.accepted!==true)throw Error(action==='draft-read'?'invalid_live_response':'mail_draft_outcome_unknown');
+   if(action==='draft-read'){
+    const v=d.result.draft;if(!v||!(/^[A-Za-z0-9_+=-]{1,512}$/).test(v.draftId??'')||!(/^[a-f0-9]{64}$/).test(v.revision??'')||!['to','cc','bcc'].every(k=>Array.isArray(v[k])&&v[k].length<=50&&v[k].every(x=>typeof x==='string'&&x.length<=254))||typeof v.subject!=='string'||v.subject.length>998||typeof v.body!=='string'||v.body.length>16000)throw Error('invalid_live_response');
+    return v;
+   }
+   if(d.result.draftId!==mailAction.draftId)throw Error('mail_draft_outcome_unknown');
+   return {action,accepted:true,draftId:d.result.draftId};
+  },
+  async mailSaveDraft(profile,connection,{mailAction,signal}){
+   if(mailWriteEnabled!==true||mailFullComposeEnabled!==true)throw Error('mail_write_disabled');
+   const c=validateConnection(connection,profile);if(c.status!=='active')throw Error('reauthentication_required');
+   if(mailAction?.action!=='draft-create'||mailAction.confirmed!==true)throw Error('invalid_mail_action');
+   const payload={provider:c.provider,connectionId:c.connectionId,mailAction};
+   if(new TextEncoder().encode(JSON.stringify({profile,...payload})).length>3*1024*1024)throw Error('request_too_large');
+   const d=await request(profile,'mail-full-draft',payload,signal);
+   if(d?.accountKey!==accountKey(profile,c.provider,c.connectionId)||d.profile!==profile||d.kind!=='mail-full-draft'||d.result?.action!=='draft-create'||d.result.accepted!==true||!(/^[A-Za-z0-9_+=-]{1,512}$/).test(d.result.draftId??''))throw Error('mail_draft_outcome_unknown');
+   return {action:'draft-create',accepted:true,draftId:d.result.draftId};
+  },
+  async mailFullSend(profile,connection,{mailAction,signal}){
+   if(mailWriteEnabled!==true||mailFullComposeEnabled!==true)throw Error('mail_write_disabled');
+   const c=validateConnection(connection,profile);if(c.status!=='active')throw Error('reauthentication_required');
+   if(!['send','reply','forward'].includes(mailAction?.action)||mailAction.confirmed!==true)throw Error('invalid_mail_action');
+   const payload={provider:c.provider,connectionId:c.connectionId,mailAction};
+   if(new TextEncoder().encode(JSON.stringify({profile,...payload})).length>3*1024*1024)throw Error('request_too_large');
+   const d=await request(profile,'mail-full-send',payload,signal);
+   if(d?.accountKey!==accountKey(profile,c.provider,c.connectionId)||d.profile!==profile||d.kind!=='mail-full-send'||d.result?.action!==mailAction.action||d.result.accepted!==true)throw Error('mail_action_outcome_unknown');
+   return {action:mailAction.action,accepted:true};
   },
   async mailAction(profile,connection,{mailAction,signal}){
    if(mailAction?.action==='delete'?mailDeleteEnabled!==true:mailWriteEnabled!==true)throw Error('mail_write_disabled');
@@ -204,16 +312,17 @@ export function createConnectOneClient({apiOrigin,callbackUrl,getSession,fetcher
    if(data?.accountKey!==key||data.profile!==profile||data.kind!=='mail-detail'||data.detail?.id!==messageId||folder!==undefined&&data.folder!==folder)throw Error('invalid_live_response');
    try{return projectMessageDetail(data.detail)}catch{throw Error('invalid_live_response')}
   },
-  async snapshot(profile,connection,{kind,window,maxPages=5,signal,folder,gmailLabel}){
+  async snapshot(profile,connection,{kind,window,maxPages=5,signal,folder,gmailLabel,calendarId}){
    const c=validateConnection(connection,profile);
    if(c.status!=='active')throw Error('reauthentication_required');
    if(!['mail','calendar'].includes(kind)||!Number.isInteger(maxPages)||maxPages<1||maxPages>10)throw Error('invalid_snapshot');
+   if(calendarId!==undefined&&(kind!=='calendar'||calendarFullEditEnabled!==true||!validCalendarCollectionId(c.provider,calendarId)))throw Error('invalid_calendar_collection');
    if(kind==='calendar'&&(!window||typeof window.start!=='string'||typeof window.end!=='string'))throw Error('invalid_snapshot');
    if(folder!==undefined&&(!validMailFolder(folder)||kind!=='mail'||c.provider==='gmail'))throw Error('invalid_mail_folder');
    if(gmailLabel!==undefined&&(c.provider!=='gmail'||kind!=='mail'||!validGmailLabel(gmailLabel)))throw Error('invalid_mail_folder');
    const key=accountKey(profile,c.provider,c.connectionId);
-   const data=await request(profile,'snapshot',{provider:c.provider,connectionId:c.connectionId,kind,maxPages,...(gmailLabel===undefined?{}:{gmailLabel}),...(folder===undefined?{}:{folder}),...(kind==='calendar'?{window:{start:window.start,end:window.end}}:{})},signal);
-   if(data?.accountKey!==key||data.kind!==kind||folder!==undefined&&data.folder!==folder||gmailLabel!==undefined&&data.gmailLabel!==gmailLabel||!Array.isArray(data.rows)||data.rows.length>1000||!Array.isArray(data.warnings)||typeof data.complete!=='boolean'||typeof data.paginationComplete!=='boolean')throw Error('invalid_live_response');
+   const data=await request(profile,'snapshot',{provider:c.provider,connectionId:c.connectionId,kind,maxPages,...(calendarId===undefined?{}:{calendarId}),...(gmailLabel===undefined?{}:{gmailLabel}),...(folder===undefined?{}:{folder}),...(kind==='calendar'?{window:{start:window.start,end:window.end},...(calendarFullEditEnabled===true?{includeAllDay:true}:{})}:{})},signal);
+   if(data?.accountKey!==key||data.kind!==kind||data.calendarId!==calendarId||folder!==undefined&&data.folder!==folder||gmailLabel!==undefined&&data.gmailLabel!==gmailLabel||!Array.isArray(data.rows)||data.rows.length>1000||!Array.isArray(data.warnings)||typeof data.complete!=='boolean'||typeof data.paginationComplete!=='boolean')throw Error('invalid_live_response');
    const account={profile,provider:c.provider,id:c.connectionId,key};
    const rows=data.rows.map(r=>{if(r.profile!==profile||r.accountKey!==key||r.kind!==kind)throw Error('invalid_live_response');return normalizeRecord(account,kind,r)});
    return {accountKey:key,kind,rows,complete:data.complete&&data.paginationComplete&&data.warnings.length===0,warnings:data.warnings.map(x=>({code:typeof x?.code==='string'?x.code.slice(0,100):'provider_warning'}))};

@@ -294,3 +294,38 @@ body:has(#liveMain > .co-calendar-detail) .co-header{min-height:34px}
 .co-reminder-editor,.co-reminder-form{display:grid;gap:8px;min-width:0}.co-reminder-editor [hidden]{display:none!important}.co-reminder-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}.co-reminder-row select,.co-reminder-row input{min-width:0;max-width:100%;font:inherit;color:inherit;background:rgba(127,127,127,.10);border:1px solid currentColor;border-radius:8px;padding:8px}.co-reminder-row input{width:7em}.co-reminder-row select{flex:1 1 120px}.co-reminder-form .co-calendar-field input[type=checkbox]{width:20px;height:20px;flex-shrink:0;accent-color:currentColor}
 
 .co-shared-guardian-map{display:block;width:100%;height:100%;border:0;background:transparent}
+
+/* Full Calendar editor candidate: inherits existing Connect One theme tokens. */
+.co-full-calendar-editor{display:grid;gap:12px;min-width:0}
+.co-full-calendar-editor .co-compose-fields{min-width:0}
+.co-full-calendar-editor .co-editor-time{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;min-width:0}
+.co-full-calendar-editor .co-editor-time>.co-toolbar,.co-full-calendar-editor .co-editor-time>.co-caption,.co-full-calendar-editor .co-editor-time>.co-compose-confirm{grid-column:1/-1}
+.co-full-calendar-editor .co-editor-time input{min-width:0;width:100%;min-height:44px;color-scheme:dark}
+.co-full-calendar-editor .co-toolbar{flex-wrap:wrap;gap:8px}
+.co-full-calendar-editor .co-toolbar button{min-height:44px}
+.co-full-calendar-editor .co-editor-more{display:grid;gap:10px}
+.co-full-calendar-editor .co-editor-more[open]>summary{margin-bottom:10px}
+.co-full-calendar-editor .co-editor-person{overflow-wrap:anywhere;align-items:center}
+.co-full-calendar-editor .co-editor-person span{flex:1;min-width:0}
+.co-full-calendar-editor [hidden]{display:none!important}
+
+.co-full-calendar-editor .co-recipient-history{display:grid;gap:6px;min-width:0}
+.co-full-calendar-editor .co-recipient-suggestions{display:grid;gap:6px;min-width:0}
+.co-full-calendar-editor .co-recipient-suggestions button{white-space:normal;overflow-wrap:anywhere;text-align:left;min-height:44px;width:100%}
+
+/* Full-screen editor follows the existing compose/detail scrolling shell. */
+body:has(#liveMain > .co-full-calendar-editor) #liveNotice,
+body:has(#liveMain > .co-full-calendar-editor) #liveTabs{display:none!important}
+#liveMain:has(> .co-full-calendar-editor){overflow:auto;min-height:0;padding:0 1px 5px}
+.co-full-calendar-editor .co-compose-fields{grid-auto-rows:max-content;align-content:start}
+.co-full-calendar-editor .co-compose-label{min-width:0}
+.co-full-calendar-editor select{min-width:0;width:100%;min-height:44px;background:rgba(var(--panel),.82);color:var(--ink);border:1px solid var(--edge);border-radius:9px}
+.co-full-calendar-editor button:disabled{opacity:.45;cursor:not-allowed}
+
+/* Top-level compose entry: stays above the scrollable account stack. */
+.co-premium-new-mail{display:flex;align-items:center;justify-content:center;flex:none;width:100%;min-height:44px;margin:0 0 7px;padding:8px 14px;border:1px solid var(--accent);border-radius:12px;background:linear-gradient(145deg,color-mix(in srgb,var(--accent) 18%,rgba(var(--panel),.98)),rgba(var(--panel),.92));color:var(--ink);font:inherit;font-weight:650;box-shadow:inset 0 1px 1px #fff2}
+.co-compose-account-choice{display:grid;width:100%;margin:7px 0;text-align:left;overflow-wrap:anywhere;min-height:44px}
+
+/* HTML mail body: bounded reading width; no horizontal card panning. */
+.co-mail-content{max-width:100%;min-width:0;overscroll-behavior-x:none}
+.co-mail-frame{box-sizing:border-box;display:block;width:100%;max-width:100%;min-width:0;overscroll-behavior-x:none;touch-action:pan-y pinch-zoom}

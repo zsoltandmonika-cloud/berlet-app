@@ -7,11 +7,26 @@ export function destinationQuery(value){
  const s=typeof value==='string'?value.trim().replace(/\s+/g,' '):'';
  return s.length>=3&&s.length<=200&&!/[\u0000-\u001f\u007f]/.test(s)?s:null;
 }
-export function normalizeDestinations(raw){
+// Explicit street queries must not show unrelated street names.
+const streetTypes='utca|ut|ter|korut|koz|setany|fasor|rakpart|sor|lepcso|park|dulo';
+const foldAddress=value=>typeof value==='string'?value.normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase('hu-HU').replace(/[^\p{L}\p{N}]+/gu,' ').trim():'';
+function explicitStreetQuery(query){
+ const text=foldAddress(query);
+ return new RegExp('\\b(?:'+streetTypes+')\\b','u').test(text)?text:null;
+}
+function streetMatches(query,properties){
+ if(!query)return true;
+ const street=foldAddress(properties.street||properties.name);
+ if(!street||!new RegExp('\\b(?:'+streetTypes+')$','u').test(street))return false;
+ return (' '+query+' ').includes(' '+street+' ');
+}
+export function normalizeDestinations(raw,query=''){
+ const requiredStreet=explicitStreetQuery(query);
  if(raw?.type!=='FeatureCollection'||!Array.isArray(raw.features))return [];
  const seen=new Set(),out=[];
  for(const f of raw.features.slice(0,30)){
   const a=f?.geometry?.coordinates,p=f?.properties??{};
+  if(!streetMatches(requiredStreet,p))continue;
   if(f?.geometry?.type!=='Point'||!Array.isArray(a)||a.length<2)continue;
   const [lng,lat]=a;
   if(!Number.isFinite(lng)||!Number.isFinite(lat)||Math.abs(lng)>180||Math.abs(lat)>90)continue;
@@ -124,7 +139,7 @@ export function createCalendarMap(location,{en=false,isActive=()=>true,profile=n
   try{
    const response=await fetch(url,{signal:requestController.signal,credentials:'omit',referrerPolicy:'no-referrer'});
    if(!response.ok)throw Error('geocode_failed');
-   const choices=normalizeDestinations(await response.json());
+   const choices=normalizeDestinations(await response.json(),query);
    if(ticket!==serial||!active())return;
    if(!choices.length){status.textContent=tr('Nem található helyszín.','Location not found.');open.disabled=false;return}
    // Show a suggested position, not a confirmed route. Addresses can be ambiguous.
