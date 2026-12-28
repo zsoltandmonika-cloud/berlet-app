@@ -147,16 +147,18 @@ test('Outlook delete moves a message to Deleted Items with Mail.ReadWrite and ne
   return new Response(JSON.stringify({id:'AAMk_moved='}),{status:201});
  }};
  await assert.rejects(createMailWriter({...opts,deleteEnabled:false})(payload),/mail_write_disabled/);assert.equal(identityReads,0);
- const writer=createMailWriter({...opts,deleteEnabled:true});
+ const writer=createMailWriter({...opts,enabled:false,deleteEnabled:true});
  await assert.rejects(writer({...payload,folder:'deleteditems'}),/invalid_mail_action/);
  await assert.rejects(writer({...payload,ownerId:'foreign'}),/invalid_mail_action/);
  assert.equal((await writer(payload)).accepted,true);
+ await assert.rejects(writer({action:'send',confirmed:true,expectedSender:'sender@example.invalid',to:['a@example.invalid'],subject:'x',body:'x'}),/mail_write_disabled/);
+ await assert.rejects(writer({action:'mark-read',confirmed:true,expectedSender:'sender@example.invalid',messageId:'AAMk_test=',folder:'inbox',isRead:true}),/mail_write_disabled/);
  assert.equal(identityReads,1);assert.equal(calls.length,1);
  assert.ok(calls[0].url.endsWith('/messages/AAMk_test%3D/move'));
  assert.equal(calls[0].method,'POST');assert.deepEqual(calls[0].body,{destinationId:'deleteditems'});
  assert.equal(calls[0].redirect,'error');assert.equal(calls[0].prefer,'IdType="ImmutableId"');
  let attempts=0;
- const uncertain=createMailWriter({...opts,deleteEnabled:true,fetcher:async(url,o)=>{if(o.method==='GET')return new Response(JSON.stringify({mail:'sender@example.invalid'}));attempts++;throw Error('connection lost')}});
+ const uncertain=createMailWriter({...opts,enabled:false,deleteEnabled:true,fetcher:async(url,o)=>{if(o.method==='GET')return new Response(JSON.stringify({mail:'sender@example.invalid'}));attempts++;throw Error('connection lost')}});
  await assert.rejects(uncertain(payload),/mail_action_outcome_unknown/);assert.equal(attempts,1);
 });
 test('mail identity exposes the provider delete capability as a strict boolean',async()=>{
@@ -303,17 +305,19 @@ test('Gmail delete moves a message to Trash using gmail.modify and verifies the 
  }};
  assert.deepEqual(buildGmailDelete(payload),{action:'delete',sender:'sender@example.invalid',messageId:'original123'});
  await assert.rejects(createGmailWriter(opts)(payload),/mail_write_disabled/);assert.equal(reads,0);
- const writer=createGmailWriter({...opts,deleteEnabled:true});
+ const writer=createGmailWriter({...opts,enabled:false,deleteEnabled:true});
  for(const bad of [{confirmed:false},{messageId:'../x'},{folder:'inbox'},{url:'https://evil.invalid'}])await assert.rejects(writer({...payload,...bad}),/invalid_mail_action|mail_action_confirmation_required/);
  await assert.rejects(createGmailWriter({...opts,deleteEnabled:true,authorize:async()=>({accountKey:account.key,accessToken:'fixture',expiresAt:100000,scopes:[GMAIL_SEND_SCOPE]})})(payload),/mail_write_consent_required/);
  await assert.rejects(writer({...payload,expectedSender:'wrong@example.invalid'}),/mail_sender_changed/);
  assert.equal(calls.length,0);
  assert.deepEqual(await writer(payload),{action:'delete',accepted:true});
+ await assert.rejects(writer({action:'send',confirmed:true,expectedSender:'sender@example.invalid',to:['a@example.invalid'],subject:'x',body:'x'}),/mail_write_disabled/);
+ await assert.rejects(writer({action:'mark-read',confirmed:true,expectedSender:'sender@example.invalid',messageId:'original123',isRead:true}),/mail_write_disabled/);
  assert.equal(reads,2);assert.equal(calls.length,1);
  assert.equal(calls[0].url,'https://gmail.googleapis.com/gmail/v1/users/me/messages/original123/trash');
  assert.equal(calls[0].options.method,'POST');assert.equal(Object.hasOwn(calls[0].options,'body'),false);
  assert.equal(calls[0].options.redirect,'error');
- const noTrash=createGmailWriter({...opts,deleteEnabled:true,fetcher:async(url,o)=>o.method==='GET'?new Response(JSON.stringify({emailAddress:'sender@example.invalid'})):new Response(JSON.stringify({id:'original123',labelIds:['INBOX']}))});
+ const noTrash=createGmailWriter({...opts,enabled:false,deleteEnabled:true,fetcher:async(url,o)=>o.method==='GET'?new Response(JSON.stringify({emailAddress:'sender@example.invalid'})):new Response(JSON.stringify({id:'original123',labelIds:['INBOX']}))});
  await assert.rejects(noTrash(payload),/mail_action_outcome_unknown/);
 });
 
@@ -430,4 +434,13 @@ test('widget HTTP routes return exactly requested V1/V2, reject mismatched versi
    for(const patch of [{version:v.version===2?1:2},{profile:'m'},{type:'agenda'}]){override=patch;assert.ok((await send(v)).status>=400)}
   }
  }
+});
+
+
+import {projectMailCapabilities} from './service.mjs';
+test('delete-only mailbox capabilities never expose send or mark-read',()=>{
+ const grant={mailCapabilities:{send:true,markRead:true,delete:true}};
+ assert.deepEqual(projectMailCapabilities({grant,provider:'outlook',registrations:{outlook:{mailWrite:false,mailDelete:true}}}),{send:false,markRead:false,delete:true});
+ assert.deepEqual(projectMailCapabilities({grant,provider:'gmail',registrations:{gmail:{mailWrite:false,mailDelete:true,markRead:true}}}),{send:false,markRead:false,delete:true});
+ assert.deepEqual(projectMailCapabilities({grant,provider:'gmail',registrations:{gmail:{mailWrite:true,mailDelete:false,markRead:false}}}),{send:true,markRead:false,delete:false});
 });
