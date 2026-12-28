@@ -159,7 +159,13 @@ test('real PostgreSQL transaction isolation and durable credential lifecycle',as
    const results=await Promise.all([departure.claim({plan:updated,receiptKey}),departure.claim({plan:updated,receiptKey})]);
    assert.equal(results.filter(Boolean).length,1);
    assert.equal(await departure.claim({plan:updated,receiptKey}),false);
-   assert.equal(await departure.finish({plan:second,state:'cancelled'}),true);
+   assert.equal((await departure.eventStatus(updated)).state,'claimed');
+   assert.equal((await departure.eventStatus({...updated,sessionId:newer.sessionId})),null);
+   assert.equal((await departure.eventStatus(second)).state,'pending');
+   assert.equal(await departure.cancelEvent({...second,sessionId:newer.sessionId}),false);
+   assert.equal(await departure.cancelEvent(second),true);
+   assert.equal(await departure.cancelEvent(second),false);
+   assert.equal((await departure.eventStatus(second)).state,'cancelled');
    assert.equal((await departure.listPending()).length,0);
 
 
