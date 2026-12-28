@@ -107,7 +107,7 @@ try:
                             data={"connections":[{"connectionId":cid,"profile":profile_value,"provider":"gmail","status":"active","preferences":{"name":"Fixture account","color":"#aabbcc","signature":""}}]}
                 elif b["kind"]=="mail-identity":
                     key=json.dumps([profile_value,b["provider"],b["connectionId"]],separators=(",",":"))
-                    data={"accountKey":key,"profile":profile_value,"kind":"mail-identity","address":"fixture@example.com","capabilities":{"send":True,"markRead":True}}
+                    data={"accountKey":key,"profile":profile_value,"kind":"mail-identity","address":"fixture@example.com","capabilities":{"send":True,"markRead":True,"delete":True}}
                 elif b["kind"]=="mail-action":
                     action=b["mailAction"]["action"]
                     key=json.dumps([profile_value,b["provider"],b["connectionId"]],separators=(",",":"))
