@@ -207,9 +207,17 @@ try:
         expect(page.locator(".co-luxury-account-count")).to_have_text("42")
         expect(page.locator(".co-premium-address")).to_have_text("fixture@example.com")
         expect(page.locator('[data-folder="Label_fixture"]')).to_be_visible()
+        recent=page.locator(".co-inbox-preview")
+        expect(recent.locator("summary")).to_be_visible()
+        assert recent.evaluate("(el) => el.open") is False
+        expect(recent.locator(".co-inbox-preview-body")).to_be_hidden()
+        recent.locator("summary").click()
         expect(page.locator(".co-inbox-row")).to_contain_text("OneDrive")
         expect(page.locator(".co-inbox-row")).to_contain_text("Fixture mail")
         expect(page.locator(".co-luxury-mail-avatar")).to_be_visible()
+        recent.locator("summary").click()
+        expect(recent.locator(".co-inbox-preview-body")).to_be_hidden()
+        assert recent.evaluate("(el) => el.open") is False
         expect(page.locator("#liveTabs")).to_be_hidden()
         geometry()
         page.locator(".co-premium-head").click()
