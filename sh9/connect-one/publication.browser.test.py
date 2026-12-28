@@ -296,6 +296,21 @@ try:
         page.evaluate("() => {window.__shoNativeWidgetItem={profile:'m',provider:'gmail',connectionId:'cccccccc-cccc-4ccc-8ccc-cccccccccccc',itemId:'fixture',kind:'calendar',at:"+json.dumps(calendar_start)+"};window.dispatchEvent(new Event('sho-native-widget-item'))}")
         expect(page.get_by_role("heading",name="Fixture calendar")).to_be_visible()
         assert "fixture" not in page.url
+        # Smart Departure return: synthetic timetable data is consumed once and
+        # only shown for the freshly fetched matching event and authenticated session.
+        route_event={"profile":"m","provider":"gmail","connectionId":cid,"ownerId":owner_id,"sessionId":sid,"itemId":"fixture","at":calendar_start,"location":"Bécsi út 123., Budapest"}
+        page.evaluate("""event=>{const now=Date.now(),start=Date.parse(event.at);sessionStorage.setItem('sho-connect-one-calendar-route-return-v1',JSON.stringify({event,source:'BKK_GTFS',created:now,generatedAt:now-60000,departure:start-40*60000,arrival:start-10*60000,walkEstimated:true}))}""",route_event)
+        before_departure_writes=len([c for c in calls if c.get("kind")=="calendar-reminder-action"])
+        page.goto(base+"/sh9/connect-one/live.html?widgetHome=calendar")
+        expect(page.get_by_role("heading",name="Smart Departure · indulási terv")).to_be_visible()
+        expect(page.get_by_text("Tervezett menetidő: 30 perc",exact=True)).to_be_visible()
+        expect(page.get_by_text("A gyaloglási szakasz becsült.",exact=True)).to_be_visible()
+        assert page.evaluate("sessionStorage.getItem('sho-connect-one-calendar-route-return-v1')") is None
+        page.get_by_role("button",name="Indulási emlékeztető előkészítése",exact=True).click()
+        expect(page.locator(".co-reminder-row input[type=number]").last).to_have_value("40")
+        expect(page.get_by_role("button",name="Mentés a naptárba",exact=True)).to_be_disabled()
+        assert len([c for c in calls if c.get("kind")=="calendar-reminder-action"])==before_departure_writes
+        page.get_by_role("button",name="Mégse",exact=True).click()
         # Auto pairing is a separate, authenticated opt-in; no native secret enters the web app.
         page.goto(base+"/sh9/connect-one/live.html?widgetPair=1")
         expect(page.get_by_text("Fixture account",exact=False)).to_be_visible()
