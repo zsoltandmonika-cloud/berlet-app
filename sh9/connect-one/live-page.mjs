@@ -83,7 +83,7 @@ async function boot(){
  });
  const session=await getSession(p);if(!session){message(tr(errors.authentication_required,'Existing SHO sign-in is required.'));return}
  notice.textContent=tr('CONNECT ONE · SZEMÉLYES IRODA','CONNECT ONE · PERSONAL OFFICE');liveTabs.hidden=false;
- let epoch=0,controller=null,popup=null,detach=null,rows=[],smartRules=[],calendarLabels=new Map(),calendarLabelsLoaded=false;
+ let epoch=0,controller=null,popup=null,detach=null,rows=[],smartRules=[],calendarLabels=new Map(),calendarLabelsLoaded=false;let orderBusy=false;
  const widgetParams=new URLSearchParams(location.search),nativePairMode=widgetParams.get('widgetPair')==='1';
  const nativeHome=widgetParams.get('widgetHome');
  const widgetHome=['mail','calendar'].includes(nativeHome)&&!nativePairMode?nativeHome:null;
@@ -138,13 +138,17 @@ async function boot(){
  }
  const accountName=c=>c.preferences?.name||overviewIdentities.get(connectionKey(c))||labels[c.provider];
  async function moveAccount(c,direction){
+  if(orderBusy)return;
   const next=moveAccountOrder(rows,connectionKey(c),direction,connectionKey);
   if(next.every((key,index)=>key===connectionKey(rows[index])))return;
-  const saved=await run(signal=>api.saveAccountOrder(p,next,{signal}));
-  if(!saved)return;
-  rows=orderAccounts(rows,saved,connectionKey);
-  notice.textContent=tr('Fióksorrend mentve.','Account order saved.');
-  render();
+  orderBusy=true;
+  try{
+   const saved=await run(signal=>api.saveAccountOrder(p,next,{signal}));
+   if(!saved)return;
+   rows=orderAccounts(rows,saved,connectionKey);
+   notice.textContent=tr('Fióksorrend mentve.','Account order saved.');
+   render();
+  }finally{orderBusy=false}
  }
 
  const profileKeyFor=profileValue=>profileValue==='m'?'monika':'zsolt';
