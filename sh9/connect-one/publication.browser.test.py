@@ -77,7 +77,7 @@ try:
         def authenticated_route(route):
             url=route.request.url
             if url.endswith("/connect-one/live-config.mjs"):
-                route.fulfill(content_type="text/javascript",body="export const LIVE_CONFIG={enabled:true,mailWriteEnabled:true,apiOrigin:'"+fake_api+"',callbackUrl:'"+fake_api+"/callback'}")
+                route.fulfill(content_type="text/javascript",body="export const LIVE_CONFIG={enabled:true,mailWriteEnabled:true,mailDeleteEnabled:true,apiOrigin:'"+fake_api+"',callbackUrl:'"+fake_api+"/callback'}")
             elif url.endswith("/healthhub/central-vault/config.js"):
                 route.fulfill(content_type="text/javascript",body="window.HH_CENTRAL_VAULT={enabled:true,supabaseUrl:'https://fixture.invalid',publishableKey:'fixture'}")
             elif url.startswith("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@"):
