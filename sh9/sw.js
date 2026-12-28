@@ -85,7 +85,7 @@ function arrivalInboxRecord(data){
  return {eventId:data.eventId,pending:1,profile:m.profile,ruleId:m.ruleId,routeKey:m.routeKey,directionId:m.directionId,stopId:m.stopId,trigger:m.trigger,observedAt:m.observedAt};
 }
 function departureInboxRecord(data){
- if(!data||Object.keys(data).sort().join(',')!=='eventId,expiresAt,kind,profile'||data.kind!=='sho-connect-one-departure-v1'||!['z','m'].includes(data.profile)||
+ if(!data||!(Object.keys(data).sort().join(',')==='eventId,expiresAt,kind,profile'||Object.keys(data).sort().join(',')==='eventId,expiresAt,kind,profile,silent'&&data.silent===true)||data.kind!=='sho-connect-one-departure-v1'||!['z','m'].includes(data.profile)||
  typeof data.eventId!=='string'||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(data.eventId)||
  !Number.isSafeInteger(data.expiresAt)||data.expiresAt<=Date.now()||data.expiresAt>Date.now()+60000)return null;
  return {eventId:data.eventId,pending:1,profile:data.profile==='z'?'zsolt':'monika',kind:data.kind,observedAt:Date.now()};
@@ -118,7 +118,7 @@ self.addEventListener('push',event=>{
     body:'Ideje indulni! · Time to leave!',
     icon:new URL('assets/sho-fancy-install-192-v1.png',ROOT).href,
     badge:new URL('assets/sho-fancy-install-192-v1.png',ROOT).href,
-    tag:'sho-connect-one-departure-v1-'+data.eventId,renotify:false,requireInteraction:false,
+    tag:'sho-connect-one-departure-v1-'+data.eventId,renotify:false,requireInteraction:false,silent:data.silent===true,
     data:{kind:'sho-connect-one-departure-v1'}
    });
    return;
