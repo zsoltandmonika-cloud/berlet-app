@@ -1,3 +1,4 @@
+import {createOutlookFolderPanel} from './outlook-folder-panel.mjs';
 import {combineRecipientSources} from './recipient-sources.mjs';
 import {createExistingDraftEditor} from './mail-existing-draft-editor.mjs';
 import {createCalendarFiles} from './calendar-file-panel.mjs';
@@ -16,12 +17,12 @@ import {CALENDAR_ASSIGNEES,calendarEventLabelKey,defaultCalendarAssignee,default
 import {calendarMonthGrid,calendarMonthWindow,calendarAgendaWindow,calendarMonthLabel,calendarTodayMonth,calendarTodayKey,calendarShiftMonth,calendarEventDayKey,calendarEventOccursOn,calendarEventAgendaDay} from './calendar-overview.mjs?v=20261228-all-day-1';
 import {GMAIL_LABELS} from './gmail-folders.mjs';
 import {createMailComposer} from './mail-compose.mjs?v=20261228-full-compose-6';
-import {MAIL_FOLDERS,filterLoadedMail} from './mail-folders.mjs';
+import {MAIL_FOLDERS,isProviderMailFolder,filterLoadedMail} from './mail-folders.mjs';
 import {downloadAttachment} from './mail-attachments.mjs';
 import {createMailFrame} from './mail-html-renderer.mjs?v=20261228-fit-width-1';
 // Separate opt-in read-only browser pilot. No live startup while LIVE_CONFIG is disabled.
 import {LIVE_CONFIG} from './live-config.mjs?v=20261228-combined-rc1';
-import {createConnectOneClient} from './live-client.mjs?v=20261228-combined-rc1';
+import {createConnectOneClient} from './live-client.mjs?v=20261228-outlook-folders-1';
 import {createExistingShoSessionReader} from './sho-session-reader.mjs';
 import {consumeOAuthMessage} from './oauth-handoff.mjs';
 const main=document.getElementById('liveMain'), notice=document.getElementById('liveNotice');
@@ -371,7 +372,7 @@ async function boot(){
   const makeAction=(label,path,handler,kind='')=>{
    const b=button(label,handler);b.className='co-mail-action'+(kind?' '+kind:'');b.prepend(icon(path));return b;
   };
-  if(canWrite(c)){
+  if(canWrite(c)&&!isProviderMailFolder(folder)){
    if(LIVE_CONFIG.mailFullComposeEnabled===true&&(folder==='drafts'||gmailLabel==='DRAFT'))actions.append(makeAction(tr('Piszkozat szerkesztése','Edit draft'),'M3 17v4h4L21 7l-4-4L3 17z',()=>editExistingDraft(c,r,folder,gmailLabel,backTo),'co-mail-action-primary'));
    if(folder!=='drafts'&&gmailLabel!=='DRAFT'){
     const original={...d,folder:c.provider==='gmail'?undefined:folder??'inbox',gmailLabel,backTo};
@@ -454,7 +455,7 @@ async function boot(){
   detail.append(body);
   main.replaceChildren(detail);main.scrollTop=0;
  }
- async function snapshot(c,kind,folder=c.provider==='gmail'?undefined:'inbox',maxPages=2,query='',unreadOnly=false,gmailLabel=c.provider==='gmail'&&kind==='mail'?'INBOX':undefined){
+ async function snapshot(c,kind,folder=c.provider==='gmail'?undefined:'inbox',maxPages=2,query='',unreadOnly=false,gmailLabel=c.provider==='gmail'&&kind==='mail'?'INBOX':undefined,folderContext=null){
   if(kind!=='mail')folder=undefined;
   message('Adatok betöltése…');const start=new Date(),end=new Date(start.getTime()+30*86400000);
   const result=await run(async signal=>{const data=await api.snapshot(p,c,{kind,folder,gmailLabel,window:kind==='calendar'?{start:start.toISOString(),end:end.toISOString()}:undefined,maxPages,signal});if(kind==='mail'&&c.provider==='gmail'){const folders=await api.gmailLabels(p,c,{signal});let unread=null;try{unread=await api.gmailLabelCount(p,c,{gmailLabel,signal})}catch(e){if(signal.aborted||['session_changed','unauthorized_profile','reauthentication_required'].includes(e?.message))throw e}return {...data,folders,unread}}if(kind==='mail'){let unread=null;try{unread=await api.folderCount(p,c,{folder:folder??'inbox',signal})}catch(e){if(signal.aborted||['session_changed','unauthorized_profile','reauthentication_required'].includes(e?.message))throw e}return {...data,unread}}return data});if(!result)return;
@@ -462,7 +463,7 @@ async function boot(){
    try{await loadCalendarLabels()}catch{calendarLabels=new Map();calendarLabelsLoaded=false}
   }
   selectTab(kind==='mail'?'mail':'calendar');
-  main.replaceChildren(button(kind==='mail'?tr('‹ Mail','‹ Mail'):tr('‹ Vissza','‹ Back'),kind==='mail'?showMail:showCalendar),node('h2',accountName(c)+' · '+(kind==='mail'?(c.provider==='gmail'?(result.folders?.find(x=>x.id===gmailLabel)?.name??GMAIL_LABELS[gmailLabel]??'Gmail'):MAIL_FOLDERS[folder]??'Beérkezett'):'Következő 30 nap')));
+  main.replaceChildren(button(kind==='mail'?tr('‹ Mail','‹ Mail'):tr('‹ Vissza','‹ Back'),kind==='mail'?(folderContext?.back??showMail):showCalendar),node('h2',accountName(c)+' · '+(kind==='mail'?(c.provider==='gmail'?(result.folders?.find(x=>x.id===gmailLabel)?.name??GMAIL_LABELS[gmailLabel]??'Gmail'):folderContext?.name??MAIL_FOLDERS[folder]??'Beérkezett'):'Következő 30 nap')));
   main.append(node('p',result.complete?'Olvasási pillanatkép.':'Részleges pillanatkép; nem minden elem érhető el.','co-caption'));
   if(kind==='calendar'&&LIVE_CONFIG.calendarFullEditEnabled===true)main.append(button(tr('További naptárak','Other calendars'),()=>chooseSecondaryCalendar([c])));
   const list=node('div','','co-list');
@@ -472,7 +473,7 @@ async function boot(){
    let currentDay='';
    for(const r of visible){
     if(kind==='mail'){
-     const box=tapRow(()=>openMessage(c,r,folder,gmailLabel),'co-item'),txt=node('span','','co-text');
+     const box=tapRow(()=>openMessage(c,r,folder,gmailLabel,folderContext?()=>snapshot(c,kind,folder,maxPages,query,unreadOnly,gmailLabel,folderContext):null),'co-item'),txt=node('span','','co-text');
      txt.append(node('strong',r.title||'(Nincs cím)'),node('span',new Date(r.at).toLocaleString(en?'en-GB':'hu-HU',{timeZone:'Europe/Budapest'}),'co-secondary'));
      box.dataset.unread=String(r.unread===true);box.append(txt);list.append(box);continue;
     }
@@ -498,13 +499,14 @@ async function boot(){
   if(kind==='mail'){
    const tools=node('div','','co-toolbar');
    if(canWrite(c))tools.append(button(tr('+ Új levél','+ New mail'),()=>compose(c)));
-   if(c.provider!=='gmail'){const sel=node('select','','co-tool');sel.setAttribute('aria-label','Mappa');for(const [id,title] of Object.entries(MAIL_FOLDERS)){const opt=node('option',title+(id===(folder??'inbox')&&result.unread!==null?' ('+result.unread+')':''));opt.value=id;sel.append(opt)}sel.value=folder??'inbox';sel.onchange=()=>snapshot(c,'mail',sel.value);tools.append(sel);if(result.unread!==null)tools.append(node('span',result.unread+' olvasatlan','co-caption'))}
+   if(c.provider!=='gmail'&&!isProviderMailFolder(folder)){const sel=node('select','','co-tool');sel.setAttribute('aria-label','Mappa');for(const [id,title] of Object.entries(MAIL_FOLDERS)){const opt=node('option',title+(id===(folder??'inbox')&&result.unread!==null?' ('+result.unread+')':''));opt.value=id;sel.append(opt)}sel.value=folder??'inbox';sel.onchange=()=>snapshot(c,'mail',sel.value);tools.append(sel);if(result.unread!==null)tools.append(node('span',result.unread+' olvasatlan','co-caption'))}
+   if(isProviderMailFolder(folder)&&result.unread!==null)tools.append(node('span',result.unread+' '+tr('olvasatlan','unread'),'co-caption'));
    if(c.provider==='gmail'){const sel=node('select','','co-tool');sel.setAttribute('aria-label','Gmail mappa vagy címke');for(const f of result.folders){const opt=node('option',f.name+(f.id===gmailLabel&&result.unread!==null?' ('+result.unread+')':''));opt.value=f.id;sel.append(opt)}sel.value=gmailLabel;sel.onchange=()=>snapshot(c,'mail',undefined,2,'',false,sel.value);tools.append(sel);if(result.unread!==null)tools.append(node('span',result.unread+' olvasatlan','co-caption'));}
    const search=node('input','','co-search');search.type='search';search.placeholder='Keresés a betöltött tárgyakban';search.setAttribute('aria-label','Keresés a betöltött tárgyakban');search.value=query;search.oninput=()=>{query=search.value;draw()};
    const label=node('label',' Csak olvasatlan','co-caption'),check=node('input');check.type='checkbox';check.checked=unreadOnly;check.onchange=()=>{unreadOnly=check.checked;draw()};label.prepend(check);tools.append(search,label);main.append(tools,node('p',result.rows.length+' betöltött levél · keresés a betöltött elemekben','co-caption'));
   }
   draw();main.append(list);
-  if(kind==='mail'&&maxPages<10&&result.warnings.some(w=>w.code==='page_limit'))main.append(button('További levelek betöltése',()=>snapshot(c,kind,folder,Math.min(10,maxPages+2),query,unreadOnly,gmailLabel)));
+  if(kind==='mail'&&maxPages<10&&result.warnings.some(w=>w.code==='page_limit'))main.append(button('További levelek betöltése',()=>snapshot(c,kind,folder,Math.min(10,maxPages+2),query,unreadOnly,gmailLabel,folderContext)));
  }
  async function showSmartFolders(){
   selectTab('smart');
@@ -663,6 +665,15 @@ async function boot(){
  };
  const premiumGraph=['inbox','junkemail','drafts','sentitems','deleteditems','archive'];
  const premiumGmail=['INBOX','STARRED','SPAM','DRAFT','SENT','TRASH','ARCHIVE'];
+ function showOutlookFolders(c){
+  if(profile()!==p){stop();return}
+  controller?.abort();epoch++;selectTab('mail');
+  const panel=createOutlookFolderPanel({accountLabel:accountName(c),en,canCreate:canWrite(c),isActive:()=>profile()===p&&panel.root.isConnected,
+   request:folderTreeAction=>api.outlookFolderTree(p,c,{folderTreeAction}),
+   onOpen:f=>snapshot(c,'mail',f.folder,2,'',false,undefined,{name:f.name,back:()=>showOutlookFolders(c)}),
+   onBack:showMail});
+  main.replaceChildren(panel.root);void panel.load();
+ }
  function showMail(){
  if(profile()!==p||liveTabs.hidden){stop();return}
  controller?.abort();epoch++;selectTab('mail');
@@ -702,6 +713,7 @@ async function boot(){
  };
  if(c.status!=='active'){body.append(button(tr('Újrahitelesítés','Reconnect'),()=>connect(c.provider)));continue}
  for(const id of c.provider==='gmail'?premiumGmail:premiumGraph)addFolder(id,id);
+ if(c.provider!=='gmail')body.append(button(tr('Outlook mappák','Outlook folders'),()=>showOutlookFolders(c)));
  active.push({c,title,address,stamp,total,folderNodes,addFolder,key});
  }
  if(!rows.length){previewStatus.textContent=tr('Még nincs csatlakoztatott fiók.','No connected accounts yet.');stack.append(node('p',tr('Még nincs csatlakoztatott fiók.','No connected accounts yet.'),'co-empty'),button(tr('Fiók hozzáadása','Add account'),render));return}

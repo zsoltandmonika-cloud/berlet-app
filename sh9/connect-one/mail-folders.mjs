@@ -2,9 +2,12 @@
 import {graphInboxReference} from './graph-inbox-route.mjs';
 export const MAIL_FOLDERS=Object.freeze({inbox:'Beérkezett',sentitems:'Elküldött',drafts:'Piszkozatok',archive:'Archívum',junkemail:'Levélszemét',deleteditems:'Törölt elemek'});
 export function validMailFolder(v){return typeof v==='string'&&Object.hasOwn(MAIL_FOLDERS,v)}
+export function validGraphFolderId(v){return typeof v==='string'&&/^[A-Za-z0-9_~+=.-]{1,512}$/.test(v)&&v!=='.'&&v!=='..'&&!validMailFolder(v.toLowerCase())}
+export function isProviderMailFolder(v){return typeof v==='string'&&v.startsWith('id:')&&validGraphFolderId(v.slice(3))}
+export function validReadableMailFolder(v){return validMailFolder(v)||isProviderMailFolder(v)}
 export function graphFolderBase(folder){
- if(!validMailFolder(folder))throw Error('invalid_mail_folder');
- return 'https://graph.microsoft.com/v1.0/me/mailFolders/'+folder;
+ if(!validReadableMailFolder(folder))throw Error('invalid_mail_folder');
+ return 'https://graph.microsoft.com/v1.0/me/mailFolders/'+(isProviderMailFolder(folder)?encodeURIComponent(folder.slice(3)):folder);
 }
 export function graphFolderIdUrl(folder){return graphFolderBase(folder)+'?$select=id'}
 export function graphFolderUnreadUrl(folder){return graphFolderBase(folder)+'?$select=unreadItemCount'}
@@ -17,8 +20,9 @@ export function graphFolderPageUrl(folder,pageSize=50){
  return graphFolderBase(folder)+'/messages?%24select=id%2Csubject%2CreceivedDateTime%2CisRead&%24top='+pageSize+'&%24orderby=receivedDateTime%20desc';
 }
 export function matchesFolderPage(raw,folder,identity=null){
- if(!validMailFolder(folder))return false;
+ if(!validReadableMailFolder(folder))return false;
  const ref=graphInboxReference(raw);
+ if(isProviderMailFolder(folder))return !!ref&&(ref.user===null||ref.user===identity?.user)&&ref.folder===folder.slice(3);
  if(!ref||ref.folder.toLowerCase()!==folder&&validMailFolder(ref.folder.toLowerCase()))return false;
  return (ref.user===null||ref.user===identity?.user)&&(ref.folder.toLowerCase()===folder||ref.folder===identity?.folder);
 }
@@ -27,7 +31,7 @@ export function filterLoadedMail(rows,query='',unreadOnly=false){
  return rows.filter(r=>(!unreadOnly||r.unread)&&(!q||String(r.title).toLocaleLowerCase('hu-HU').includes(q)));
 }
 export function createFolderReader({folder,transport}){
- if(!validMailFolder(folder)||typeof transport?.readFolderPage!=='function')throw Error('invalid_mail_folder');
+ if(!validReadableMailFolder(folder)||typeof transport?.readFolderPage!=='function')throw Error('invalid_mail_folder');
  return {async inbox({cursor=null,pageSize=50,signal}={}){
   const r=await transport.readFolderPage(folder,{cursor,pageSize,signal});
   if(!Array.isArray(r?.data?.value))throw Error('invalid_provider_response');

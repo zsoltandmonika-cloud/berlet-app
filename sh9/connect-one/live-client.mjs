@@ -1,10 +1,11 @@
+import {validateFolderTreeAction,projectFolderTreeResult} from './outlook-folder-tree-model.mjs';
 import {validCalendarCollectionId,projectCalendarCollections} from './calendar-collection-id.mjs';
 import {projectWidgetRequest} from './widget-live.mjs';
 import {projectSmartFolders} from './smart-folders.mjs';
 import {projectAccountPreferences} from './account-preferences.mjs';
 import {validGmailLabel,projectGmailLabels} from './gmail-folders.mjs';
 import {validGmailMessageId,validGmailPartId} from './gmail-detail.mjs';
-import {validMailFolder,projectFolderUnread} from './mail-folders.mjs';
+import {validMailFolder,validReadableMailFolder,projectFolderUnread} from './mail-folders.mjs';
 import {validAttachmentId,projectAttachmentList,projectAttachmentFile} from './mail-attachments.mjs';
 // Authenticated live Connect One client. Instantiate only with trusted deployment configuration.
 // Never persist provider tokens, SHO session tokens, or mailbox/calendar data here.
@@ -13,7 +14,7 @@ import {validGraphMessageId,projectMessageDetail} from './mail-detail.mjs';
 const providers=new Set(['gmail','outlook','m365']), profiles=new Set(['z','m']);
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const statePattern=/^[A-Za-z0-9_-]{43}$/;
-const knownErrors=new Set(['invalid_calendar_collection','calendar_collection_unavailable','calendar_secondary_meeting_unsupported','contacts_consent_required','invalid_calendar_attachment','calendar_binary_attachment_unsupported','invalid_calendar_recurrence','calendar_recurrence_unsupported','invalid_recipient_history','recipient_history_unavailable','invalid_calendar_edit_action','calendar_edit_confirmation_required','calendar_guest_confirmation_required','calendar_dst_gap','calendar_dst_ambiguous','calendar_provider_time_ambiguous','departure_unavailable','invalid_departure_action','departure_time_outside_window','departure_event_changed','invalid_calendar_reminder_action','calendar_reminder_confirmation_required','calendar_write_disabled','calendar_write_consent_required','calendar_event_not_editable','calendar_event_unavailable','calendar_event_changed','calendar_write_rejected','calendar_write_outcome_unknown','authentication_required','unauthorized_profile','connection_not_found','reauthentication_required','oauth_not_configured','invalid_or_expired_state','insufficient_granted_scopes','provider_permission_denied','provider_rate_limited','rate_limited','token_endpoint_unavailable','unverified_provider_identity','message_too_large','message_text_unavailable','unsupported_message_provider','attachment_too_large','unsupported_attachment','mail_write_disabled','mail_write_consent_required','mail_action_rejected','mail_action_outcome_unknown','invalid_mail_action','invalid_mail_recipient','invalid_account_preferences','invalid_mail_notifications','notification_unavailable','notification_device_unavailable','notification_preferences_disabled','invalid_notification_binding','invalid_smart_folders','mail_identity_unavailable','mail_sender_changed','mail_reply_target_unavailable','mail_reply_target_changed','mail_draft_not_editable','mail_draft_changed','mail_draft_outcome_unknown','invalid_mail_attachment','request_too_large']);
+const knownErrors=new Set(['invalid_folder_tree_action','invalid_folder_tree_response','folder_create_outcome_unknown','invalid_calendar_collection','calendar_collection_unavailable','calendar_secondary_meeting_unsupported','contacts_consent_required','invalid_calendar_attachment','calendar_binary_attachment_unsupported','invalid_calendar_recurrence','calendar_recurrence_unsupported','invalid_recipient_history','recipient_history_unavailable','invalid_calendar_edit_action','calendar_edit_confirmation_required','calendar_guest_confirmation_required','calendar_dst_gap','calendar_dst_ambiguous','calendar_provider_time_ambiguous','departure_unavailable','invalid_departure_action','departure_time_outside_window','departure_event_changed','invalid_calendar_reminder_action','calendar_reminder_confirmation_required','calendar_write_disabled','calendar_write_consent_required','calendar_event_not_editable','calendar_event_unavailable','calendar_event_changed','calendar_write_rejected','calendar_write_outcome_unknown','authentication_required','unauthorized_profile','connection_not_found','reauthentication_required','oauth_not_configured','invalid_or_expired_state','insufficient_granted_scopes','provider_permission_denied','provider_rate_limited','rate_limited','token_endpoint_unavailable','unverified_provider_identity','message_too_large','message_text_unavailable','unsupported_message_provider','attachment_too_large','unsupported_attachment','mail_write_disabled','mail_write_consent_required','mail_action_rejected','mail_action_outcome_unknown','invalid_mail_action','invalid_mail_recipient','invalid_account_preferences','invalid_mail_notifications','notification_unavailable','notification_device_unavailable','notification_preferences_disabled','invalid_notification_binding','invalid_smart_folders','mail_identity_unavailable','mail_sender_changed','mail_reply_target_unavailable','mail_reply_target_changed','mail_draft_not_editable','mail_draft_changed','mail_draft_outcome_unknown','invalid_mail_attachment','request_too_large']);
 const authority={gmail:['https://accounts.google.com','/o/oauth2/v2/auth'],outlook:['https://login.microsoftonline.com','/consumers/oauth2/v2.0/authorize'],m365:['https://login.microsoftonline.com','/organizations/oauth2/v2.0/authorize']};
 function checkedHttps(value){const u=new URL(value);if(u.protocol!=='https:'||u.username||u.password||u.search||u.hash)throw Error('invalid_live_configuration');return u}
 function validAccountOrderKey(value,profile){
@@ -56,8 +57,16 @@ export function createConnectOneClient({apiOrigin,callbackUrl,getSession,fetcher
    if(result?.widget?.profile!==profile||result.widget.version!==1||result.widget.type!==requestValue.type)throw Error('invalid_live_response');
    return result.widget;
   },
+  async outlookFolderTree(profile,connection,{folderTreeAction,signal}={}){
+   const c=validateConnection(connection,profile);if(c.status!=='active'||!['outlook','m365'].includes(c.provider))throw Error('invalid_folder_tree_action');
+   const a=validateFolderTreeAction(folderTreeAction);
+   if(a.action==='create'&&mailWriteEnabled!==true)throw Error('mail_write_disabled');
+   const data=await request(profile,'snapshot',{provider:c.provider,connectionId:c.connectionId,kind:'outlook-folder-tree',folderTreeAction:a},signal);
+   if(data?.accountKey!==accountKey(profile,c.provider,c.connectionId)||data.profile!==profile||data.kind!=='outlook-folder-tree')throw Error(a.action==='create'?'folder_create_outcome_unknown':'invalid_live_response');
+   return projectFolderTreeResult(a,data.data);
+  },
   async folderCount(profile,connection,{folder,signal}={}){
-   const c=validateConnection(connection,profile);if(c.status!=='active'||!['outlook','m365'].includes(c.provider)||!validMailFolder(folder))throw Error('invalid_mail_folder');
+   const c=validateConnection(connection,profile);if(c.status!=='active'||!['outlook','m365'].includes(c.provider)||!validReadableMailFolder(folder))throw Error('invalid_mail_folder');
    const data=await request(profile,'snapshot',{provider:c.provider,connectionId:c.connectionId,kind:'folder-count',folder},signal);
    if(data?.accountKey!==accountKey(profile,c.provider,c.connectionId)||data.profile!==profile||data.kind!=='folder-count'||data.folder!==folder)throw Error('invalid_live_response');
    return projectFolderUnread(data.data);
@@ -297,7 +306,7 @@ export function createConnectOneClient({apiOrigin,callbackUrl,getSession,fetcher
   async attachments(profile,connection,{messageId,attachmentId,signal,folder}){
    const c=validateConnection(connection,profile);if(c.status!=='active')throw Error('reauthentication_required');
    if(!(c.provider==='gmail'?validGmailMessageId(messageId):validGraphMessageId(messageId))||attachmentId!==undefined&&!(c.provider==='gmail'?validGmailPartId(attachmentId):validAttachmentId(attachmentId)))throw Error('invalid_attachment_id');
-   if(folder!==undefined&&!validMailFolder(folder))throw Error('invalid_mail_folder');
+   if(folder!==undefined&&!validReadableMailFolder(folder))throw Error('invalid_mail_folder');
    const kind=attachmentId===undefined?'attachment-list':'attachment-file',key=accountKey(profile,c.provider,c.connectionId);
    const data=await request(profile,'snapshot',{provider:c.provider,connectionId:c.connectionId,kind,messageId,...(folder===undefined?{}:{folder}),...(attachmentId===undefined?{}:{attachmentId})},signal);
    if(data?.accountKey!==key||data.profile!==profile||data.kind!==kind||data.messageId!==messageId||folder!==undefined&&data.folder!==folder)throw Error('invalid_live_response');
@@ -307,7 +316,7 @@ export function createConnectOneClient({apiOrigin,callbackUrl,getSession,fetcher
    const c=validateConnection(connection,profile);if(c.status!=='active')throw Error('reauthentication_required');
    if(!(c.provider==='gmail'?validGmailMessageId(messageId):validGraphMessageId(messageId)))throw Error('invalid_message_id');
    const key=accountKey(profile,c.provider,c.connectionId);
-   if(folder!==undefined&&!validMailFolder(folder))throw Error('invalid_mail_folder');
+   if(folder!==undefined&&!validReadableMailFolder(folder))throw Error('invalid_mail_folder');
    const data=await request(profile,'snapshot',{provider:c.provider,connectionId:c.connectionId,kind:'mail-detail',messageId,...(folder===undefined?{}:{folder})},signal);
    if(data?.accountKey!==key||data.profile!==profile||data.kind!=='mail-detail'||data.detail?.id!==messageId||folder!==undefined&&data.folder!==folder)throw Error('invalid_live_response');
    try{return projectMessageDetail(data.detail)}catch{throw Error('invalid_live_response')}
@@ -318,7 +327,7 @@ export function createConnectOneClient({apiOrigin,callbackUrl,getSession,fetcher
    if(!['mail','calendar'].includes(kind)||!Number.isInteger(maxPages)||maxPages<1||maxPages>10)throw Error('invalid_snapshot');
    if(calendarId!==undefined&&(kind!=='calendar'||calendarFullEditEnabled!==true||!validCalendarCollectionId(c.provider,calendarId)))throw Error('invalid_calendar_collection');
    if(kind==='calendar'&&(!window||typeof window.start!=='string'||typeof window.end!=='string'))throw Error('invalid_snapshot');
-   if(folder!==undefined&&(!validMailFolder(folder)||kind!=='mail'||c.provider==='gmail'))throw Error('invalid_mail_folder');
+   if(folder!==undefined&&(!validReadableMailFolder(folder)||kind!=='mail'||c.provider==='gmail'))throw Error('invalid_mail_folder');
    if(gmailLabel!==undefined&&(c.provider!=='gmail'||kind!=='mail'||!validGmailLabel(gmailLabel)))throw Error('invalid_mail_folder');
    const key=accountKey(profile,c.provider,c.connectionId);
    const data=await request(profile,'snapshot',{provider:c.provider,connectionId:c.connectionId,kind,maxPages,...(calendarId===undefined?{}:{calendarId}),...(gmailLabel===undefined?{}:{gmailLabel}),...(folder===undefined?{}:{folder}),...(kind==='calendar'?{window:{start:window.start,end:window.end},...(calendarFullEditEnabled===true?{includeAllDay:true}:{})}:{})},signal);
