@@ -30,7 +30,7 @@ test('no extra custom modal click needed; official link is real even without Jav
  assert.doesNotMatch(agenda,/card\.addEventListener\('click',show\)/);
  assert.doesNotMatch(agenda,/card\.addEventListener\('click',openPanel\)/);
  assert.match(css,/#sh9CalendarCell\.sh9-calendar-click-target\{[\s\S]*?text-decoration:none/);
- assert.match(html,/outlook-agenda-v1\.js\?v=20261113-launcher-admin-only/);
+ assert.match(html,/outlook-agenda-v1\.js\?v=20261228-launcher-admin-only/);
  assert.match(html,/outlook-agenda-v1\.css\?v=8-date-time-first/);
 });
 test('native Android handles external Outlook HTTPS in existing system browser',()=>{

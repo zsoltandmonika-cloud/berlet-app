@@ -112,7 +112,7 @@ test('All three SH9 live info cells have full-size accessible click targets and 
  assert.match(css,/#sh9NamedayCell\.sh9-info-tap:focus-visible/);
  assert.match(css,/#sh9WeatherCell6\.sh9-info-tap:focus-visible/);
  assert.match(css,/#sh9CalendarCell\.sh9-calendar-click-target:focus-visible/);
- assert.match(html,/src="\.\/outlook-agenda-v1\.js\?v=20261113-launcher-admin-only"/);
+ assert.match(html,/src="\.\/cc-pilot\/outlook-agenda-v1\.js\?v=20261228-launcher-admin-only"/);
 });
 test('Daily nameday, weather reading, calendar entry are pink; alerts retain their own contrast',()=>{
  assert.match(css,/#sh9NamedayCell \.sh9-info-value,/);
@@ -127,7 +127,7 @@ test('Daily nameday, weather reading, calendar entry are pink; alerts retain the
 });
 
 test('native SH9 browser handoff opens private calendar through trusted native host, not false native sync',()=>{
- assert.match(html,/outlook-agenda-v1\.js\?v=20261113-launcher-admin-only/);
+ assert.match(html,/outlook-agenda-v1\.js\?v=20261228-launcher-admin-only/);
  assert.match(script,/if\(NATIVE\)sub\.textContent='Outlook Naptár ›'/);
  assert.doesNotMatch(script,/card\.addEventListener\('click',e=>\{\s*e\.preventDefault\(\)/);
  assert.match(script,/const OUTLOOK_CALENDAR='https:\/\/outlook\.live\.com\/calendar\/0\/view\/month'/);
