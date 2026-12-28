@@ -1,6 +1,7 @@
 import {createDepartureRuntime} from './departure-runtime.mjs';
 import {createCalendarReminderWriter} from './calendar-reminder-write.mjs';
 import {createCalendarEditWriter} from './calendar-edit-write.mjs';
+import {createCalendarRecipientHistory} from './calendar-recipient-history.mjs';
 import {createWidgetDeviceStore} from './widget-device.mjs';
 import {collectLiveWidget} from '../widget-live.mjs';
 import {createMailNotificationRuntime} from './mail-notification-runtime.mjs';
@@ -152,6 +153,16 @@ export function createConnectOneService({pool,registrations,keys,activeKeyId,aut
     const targets=provider==='gmail'?(await readGmailSource({grant,fetcher,signal,messageId})).targets:await readReplyTargets({grant,fetcher,signal,messageId,folder});
     await ensureSameOwner();if(signal?.aborted)throw Error('request_aborted');
     return {accountKey:account.key,profile,kind,messageId,folder,targets};
+   }
+   if(kind==='calendar-recipient-history'){
+    // Browser only; widget credentials must never request recipient history.
+    if(widgetSessions.has(session))throw Error('unauthorized_profile');
+    const read=createCalendarRecipientHistory({account,enabled:registrations[provider]?.calendarFullEdit===true&&registrations[provider]?.calendarWrite===true,fetcher,now,authorize:async({requiredScope})=>{
+     await ensureSameOwner();const grant=await broker.grant({session,profile,provider,connectionId,requiredScope});await ensureSameOwner();return grant;
+    }});
+    const data=await read({signal});await ensureSameOwner();
+    if(signal?.aborted)throw Error('request_aborted');
+    return {accountKey:account.key,profile,kind,data};
    }
    if(kind==='calendar-edit-capabilities'){
     let write=false;

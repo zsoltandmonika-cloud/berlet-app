@@ -1,6 +1,7 @@
 import {validateDepartureAction} from './departure-runtime.mjs';
 import {buildCalendarReminderAction} from './calendar-reminder-write.mjs';
 import {buildCalendarEditAction} from './calendar-edit-write.mjs';
+import {projectRecipientHistory} from './calendar-recipient-history.mjs';
 import {calendarDraftInterval} from '../calendar-edit-time.mjs';
 import {projectCalendarReminders} from '../calendar-reminders.mjs';
 import {validWidgetSecret} from './widget-device.mjs';
@@ -30,6 +31,7 @@ const errorMap=Object.freeze({
  insufficient_granted_scopes:403,provider_permission_denied:403,provider_rate_limited:429,
  token_endpoint_unavailable:503,oauth_not_configured:503,unverified_provider_identity:403,
  invalid_departure_action:400,departure_unavailable:403,departure_time_outside_window:422,departure_event_changed:409,
+ invalid_recipient_history:400,recipient_history_unavailable:503,
  invalid_calendar_edit_action:400,calendar_edit_confirmation_required:400,calendar_guest_confirmation_required:400,calendar_dst_gap:422,calendar_dst_ambiguous:422,calendar_provider_time_ambiguous:422,
  invalid_calendar_reminder_action:400,calendar_reminder_confirmation_required:400,calendar_write_disabled:403,calendar_write_consent_required:403,calendar_event_not_editable:422,calendar_event_unavailable:422,calendar_event_changed:409,calendar_write_rejected:422,calendar_write_outcome_unknown:502,
  invalid_calendar_window:400,invalid_timestamp:400,invalid_snapshot:400,invalid_message_id:400,unsupported_message_provider:400,message_too_large:413,message_text_unavailable:422,invalid_attachment_id:400,attachment_too_large:413,unsupported_attachment:422,invalid_mail_folder:400,invalid_account_preferences:400,invalid_widget_request:400,widget_device_unavailable:503,widget_device_denied:401,invalid_notification_binding:400,notification_unavailable:503,notification_device_unavailable:409,notification_preferences_disabled:409,invalid_mail_notifications:400,invalid_smart_folders:400,invalid_mail_action:400,invalid_mail_recipient:400,mail_action_confirmation_required:400,mail_write_disabled:403,mail_write_consent_required:403,mail_action_rejected:422,mail_action_outcome_unknown:502,mail_identity_unavailable:422,mail_sender_changed:409,mail_reply_target_unavailable:422,mail_reply_target_changed:409
@@ -163,6 +165,13 @@ export function createConnectOneHttp({service,allowedOrigin,rateLimit}){
     const d=r.data;
     if(r.profile!==b.profile||r.kind!==b.kind||typeof d?.registered!=='boolean'||!['none','pending','claimed','cancelled','expired'].includes(d.state)||d.dueAt!==null&&!Number.isSafeInteger(d.dueAt))throw Error('invalid_snapshot');
     return reply(200,{accountKey:r.accountKey,profile:r.profile,kind:r.kind,data:{registered:d.registered,state:d.state,dueAt:d.dueAt}});
+   }
+   if(b.kind==='calendar-recipient-history'){
+    fields(b,['profile','provider','connectionId','kind']);
+    if(!uuid.test(b.connectionId??''))throw Error('invalid_body');
+    const r=await service.snapshot({...input,connectionId:b.connectionId,kind:b.kind,signal:request.signal});
+    if(r.profile!==b.profile||r.kind!==b.kind)throw Error('invalid_snapshot');
+    return reply(200,{accountKey:r.accountKey,profile:r.profile,kind:r.kind,data:projectRecipientHistory(r.data)});
    }
    if(b.kind==='calendar-edit-capabilities'){
     fields(b,['profile','provider','connectionId','kind']);
