@@ -373,7 +373,10 @@ try:
         # The legacy native in-WebView event path remains profile-bound and compatible.
         page.goto(base+"/sh9/connect-one/live.html?widgetHome=calendar")
         expect(page.locator(".co-calendar-overview")).to_be_visible()
-        expect(page.locator(".co-month")).to_be_visible()
+        expect(page.get_by_role("button",name="Agenda",exact=True)).to_have_attribute("aria-pressed","true")
+        expect(page.locator(".co-agenda-date").first).to_be_visible()
+        expect(page.locator(".co-calendar-event")).to_contain_text("Fixture calendar")
+        expect(page.locator(".co-month")).to_have_count(0)
         before=len(calls)
         page.evaluate("() => {window.__shoNativeWidgetItem={profile:'z',provider:'gmail',connectionId:'cccccccc-cccc-4ccc-8ccc-cccccccccccc',itemId:'fixture',kind:'calendar',at:"+json.dumps(calendar_start)+"};window.dispatchEvent(new Event('sho-native-widget-item'))}")
         assert len(calls)==before
