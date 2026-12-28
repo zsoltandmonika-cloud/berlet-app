@@ -61,6 +61,8 @@ try:
         owner_id="aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
         sid="bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
         cid="cccccccc-cccc-4ccc-8ccc-cccccccccccc"
+        cid2="dddddddd-dddd-4ddd-8ddd-dddddddddddd"
+        order_fixture_mode=False
         token="x."+base64.urlsafe_b64encode(json.dumps({"sub":owner_id,"session_id":sid}).encode()).decode().rstrip("=")+".x"
         fake_api="https://fixture.invalid"
         calls=[]
@@ -73,7 +75,7 @@ try:
             elif url.endswith("/healthhub/central-vault/config.js"):
                 route.fulfill(content_type="text/javascript",body="window.HH_CENTRAL_VAULT={enabled:true,supabaseUrl:'https://fixture.invalid',publishableKey:'fixture'}")
             elif url.startswith("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@"):
-                route.fulfill(content_type="text/javascript",body="window.__calendarLabelRows=[];window.__calendarLabelWrites=[];window.__rpcCalls=[];window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:{access_token:"+json.dumps(token)+",user:{id:"+json.dumps(owner_id)+"}}}}),getUser:async()=>({data:{user:{id:"+json.dumps(owner_id)+"}}}),onAuthStateChange:()=>{}},rpc:async(name,args)=>{window.__rpcCalls.push({name,args});if(name!=='sho_connect_one_remove_connection_v1'||args.p_profile!=='m'||args.p_provider!=='gmail'||args.p_connection_id!=='cccccccc-cccc-4ccc-8ccc-cccccccccccc')return {data:null,error:{message:'invalid_scope'}};return {data:{ok:true,profile:'m',provider:'gmail',preserved_other_profile:true},error:null}},from:(table)=>{if(table!=='sho_connect_one_calendar_event_labels')throw Error('unexpected_table');let filters={},mode='select';const q={select:()=>q,eq:(k,v)=>(filters[k]=v,q),limit:()=>q,upsert:async(row)=>{window.__calendarLabelWrites.push(row);const i=window.__calendarLabelRows.findIndex(x=>x.profile_key===row.profile_key&&x.provider===row.provider&&x.connection_id===row.connection_id&&x.event_id===row.event_id);if(i>=0)window.__calendarLabelRows[i]=row;else window.__calendarLabelRows.push(row);return {data:[row],error:null}},delete:()=>{mode='delete';return q},then:(resolve,reject)=>{if(mode==='delete'){window.__calendarLabelRows=window.__calendarLabelRows.filter(x=>!Object.entries(filters).every(([k,v])=>x[k]===v));return Promise.resolve({data:[],error:null}).then(resolve,reject)}return Promise.resolve({data:window.__calendarLabelRows.filter(x=>Object.entries(filters).every(([k,v])=>x[k]===v)),error:null}).then(resolve,reject)}};return q}})}")
+                route.fulfill(content_type="text/javascript",body="window.__calendarLabelRows=[];window.__calendarLabelWrites=[];window.__rpcCalls=[];window.__orders=JSON.parse(localStorage.getItem('fixture-orders')||atob('eyJtIjpbXSwieiI6W119'));window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:{access_token:"+json.dumps(token)+",user:{id:"+json.dumps(owner_id)+"}}}}),getUser:async()=>({data:{user:{id:"+json.dumps(owner_id)+"}}}),onAuthStateChange:()=>{}},rpc:async(name,args)=>{window.__rpcCalls.push({name,args});if(name==='sho_connect_one_get_account_order_v1')return {data:window.__orders[args.p_profile]||[],error:null};if(name==='sho_connect_one_save_account_order_v1'){window.__orders[args.p_profile]=args.p_order;localStorage.setItem('fixture-orders',JSON.stringify(window.__orders));return {data:{ok:true,profile:args.p_profile,order:args.p_order},error:null}};if(name==='sho_connect_one_remove_connection_v1'&&args.p_profile==='m'&&args.p_provider==='gmail'&&args.p_connection_id==='cccccccc-cccc-4ccc-8ccc-cccccccccccc')return {data:{ok:true,profile:'m',provider:'gmail',preserved_other_profile:true},error:null};return {data:null,error:{message:'invalid_scope'}}},from:(table)=>{if(table!=='sho_connect_one_calendar_event_labels')throw Error('unexpected_table');let filters={},mode='select';const q={select:()=>q,eq:(k,v)=>(filters[k]=v,q),limit:()=>q,upsert:async(row)=>{window.__calendarLabelWrites.push(row);const i=window.__calendarLabelRows.findIndex(x=>x.profile_key===row.profile_key&&x.provider===row.provider&&x.connection_id===row.connection_id&&x.event_id===row.event_id);if(i>=0)window.__calendarLabelRows[i]=row;else window.__calendarLabelRows.push(row);return {data:[row],error:null}},delete:()=>{mode='delete';return q},then:(resolve,reject)=>{if(mode==='delete'){window.__calendarLabelRows=window.__calendarLabelRows.filter(x=>!Object.entries(filters).every(([k,v])=>x[k]===v));return Promise.resolve({data:[],error:null}).then(resolve,reject)}return Promise.resolve({data:window.__calendarLabelRows.filter(x=>Object.entries(filters).every(([k,v])=>x[k]===v)),error:null}).then(resolve,reject)}};return q}})}")
             elif url.startswith(fake_api+"/connect-one/v1/"):
                 headers={"access-control-allow-origin":"*","access-control-allow-methods":"POST, OPTIONS","access-control-allow-headers":"authorization,content-type,accept"}
                 if route.request.method=="OPTIONS":
@@ -81,7 +83,8 @@ try:
                     return
                 b=route.request.post_data_json
                 calls.append(b)
-                assert b["profile"]=="m"
+                profile_value=b["profile"]
+                assert profile_value in ("m","z")
                 if url.endswith("/connections"):
                     if b.get("widgetPairAction")=="pair":
                         assert b["keyHash"]=="a"*64 and b["showTitles"] is False
@@ -89,7 +92,13 @@ try:
                     elif b.get("smartFolderAction")=="list":
                         data={"profile":"m","smartFolders":[]}
                     else:
-                        data={"connections":[{"connectionId":cid,"profile":"m","provider":"gmail","status":"active","preferences":{"name":"Fixture account","color":"#aabbcc","signature":""}}]}
+                        if order_fixture_mode:
+                            data={"connections":[
+                                {"connectionId":cid,"profile":profile_value,"provider":"gmail","status":"active","preferences":{"name":"Fixture account","color":"#aabbcc","signature":""}},
+                                {"connectionId":cid2,"profile":profile_value,"provider":"outlook","status":"active","preferences":{"name":"Second fixture account","color":"#aabbcc","signature":""}}
+                            ]}
+                        else:
+                            data={"connections":[{"connectionId":cid,"profile":profile_value,"provider":"gmail","status":"active","preferences":{"name":"Fixture account","color":"#aabbcc","signature":""}}]}
                 elif b["kind"] in ("gmail-label-count","gmail-labels","mail-identity"):
                     key=json.dumps(["m","gmail",cid],separators=(",",":"))
                     data={"accountKey":key,"profile":"m","kind":b["kind"]}
@@ -256,19 +265,42 @@ try:
             dialog.dismiss()
         remove_page.on("dialog",dismiss_remove)
         remove_page.get_by_role("button",name="Eltávolítás ebből a profilból").click()
-        assert remove_page.evaluate("window.__rpcCalls.length")==0
+        assert remove_page.evaluate("window.__rpcCalls.filter(x=>x.name==='sho_connect_one_remove_connection_v1').length")==0
         remove_page.remove_listener("dialog",dismiss_remove)
         remove_page.on("dialog",lambda dialog:dialog.accept())
         remove_page.get_by_role("button",name="Eltávolítás ebből a profilból").click()
         expect(remove_page.locator(".co-empty")).to_contain_text("Még nincs csatlakoztatott fiók.")
         expect(remove_page.locator("#liveNotice")).to_contain_text("A másik profil kapcsolata megmaradt.")
-        assert remove_page.evaluate("window.__rpcCalls.length")==1
-        assert remove_page.evaluate("window.__rpcCalls[0].name")=="sho_connect_one_remove_connection_v1"
-        assert remove_page.evaluate("window.__rpcCalls[0].args.p_profile")=="m"
-        assert remove_page.evaluate("window.__rpcCalls[0].args.p_provider")=="gmail"
-        assert remove_page.evaluate("window.__rpcCalls[0].args.p_connection_id")==cid
+        remove_calls=remove_page.evaluate("window.__rpcCalls.filter(x=>x.name==='sho_connect_one_remove_connection_v1')")
+        assert len(remove_calls)==1
+        assert remove_calls[0]["args"]["p_profile"]=="m"
+        assert remove_calls[0]["args"]["p_provider"]=="gmail"
+        assert remove_calls[0]["args"]["p_connection_id"]==cid
         remove_context.close()
         print("PASS profile-scoped account removal, cancel confirmation, and other-profile preservation")
+        # Cloud-persisted ordering is isolated by profile and restored after a page reload.
+        order_fixture_mode=True
+        for owner in ("m","z"):
+            order_context=browser.new_context(viewport={"width":400,"height":867},is_mobile=True,has_touch=True)
+            order_context.add_init_script("localStorage.setItem('hh-profile',"+repr(owner)+");localStorage.setItem('sh9-language-v1','hu');localStorage.removeItem('fixture-orders');")
+            order_context.route("**/*",authenticated_route)
+            order_page=order_context.new_page()
+            order_page.goto(base+"/sh9/connect-one/live.html")
+            expect(order_page.locator(".co-live-account")).to_have_count(2)
+            before=order_page.locator(".co-live-account > strong").all_text_contents()
+            assert before[0].startswith("Fixture account") and before[1].startswith("Second fixture account")
+            order_page.get_by_role("button",name="Fiók lejjebb: Fixture account").click()
+            after=order_page.locator(".co-live-account > strong").all_text_contents()
+            assert after[0].startswith("Second fixture account") and after[1].startswith("Fixture account")
+            saved=order_page.evaluate("JSON.parse(localStorage.getItem('fixture-orders'))")
+            expected_key=json.dumps([owner,"outlook",cid2],separators=(",",":"))
+            assert saved[owner][0]==expected_key
+            order_page.reload()
+            restored=order_page.locator(".co-live-account > strong").all_text_contents()
+            assert restored[0].startswith("Second fixture account") and restored[1].startswith("Fixture account")
+            assert order_page.evaluate("window.__rpcCalls.some(x=>x.name==='sho_connect_one_save_account_order_v1'&&x.args.p_profile==="+json.dumps(owner)+")") is True
+            order_context.close()
+        print("PASS independent cloud account order for Zsolt and Mónika, up/down controls, and reload persistence")
         browser.close()
 finally:
     server.shutdown()
