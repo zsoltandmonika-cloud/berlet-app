@@ -1,6 +1,7 @@
 import {DEFAULT_MAIL_NOTIFICATIONS,projectMailNotifications} from './mail-notification-preferences.mjs';
 import {SMART_BUILTINS,SMART_ACCOUNT_LIMIT,connectionKey,projectSmartFolders,smartSources,mergeSmartSnapshots} from './smart-folders.mjs';
 import {projectAccountPreferences} from './account-preferences.mjs';
+import {orderAccounts,moveAccountOrder} from './account-order.mjs?v=20261228-1';
 import {CALENDAR_ASSIGNEES,calendarEventLabelKey,defaultCalendarAssignee,defaultCalendarColor,projectCalendarLabel} from './calendar-labels.mjs?v=20261227-2';
 import {GMAIL_LABELS} from './gmail-folders.mjs';
 import {createMailComposer} from './mail-compose.mjs';
@@ -9,7 +10,7 @@ import {downloadAttachment} from './mail-attachments.mjs';
 import {createMailFrame} from './mail-html-renderer.mjs';
 // Separate opt-in read-only browser pilot. No live startup while LIVE_CONFIG is disabled.
 import {LIVE_CONFIG} from './live-config.mjs';
-import {createConnectOneClient} from './live-client.mjs?v=20261228-profile-scoped-remove-v1';
+import {createConnectOneClient} from './live-client.mjs?v=20261228-profile-account-order-v1';
 import {createExistingShoSessionReader} from './sho-session-reader.mjs';
 import {consumeOAuthMessage} from './oauth-handoff.mjs';
 const main=document.getElementById('liveMain'), notice=document.getElementById('liveNotice');
@@ -60,15 +61,29 @@ async function boot(){
  if(!cfg?.enabled||!cfg.supabaseUrl||!cfg.publishableKey||!window.supabase?.createClient)throw Error('setup_failed');
  const auth=window.supabase.createClient(cfg.supabaseUrl,cfg.publishableKey,{auth:{storageKey:'hh-guardian-family-auth-v785',persistSession:true,autoRefreshToken:false,detectSessionInUrl:false}});
  const getSession=createExistingShoSessionReader({client:auth,currentProfile:profile,decodePayload});
- const api=createConnectOneClient({...LIVE_CONFIG,getSession,removeConnection:async({profile,provider,connectionId,signal})=>{
-  if(signal?.aborted)throw Error('request_aborted');
-  const {data,error}=await auth.rpc('sho_connect_one_remove_connection_v1',{p_profile:profile,p_provider:provider,p_connection_id:connectionId});
-  if(error)throw Error('connection_remove_failed');
-  return data;
- }});
+ const api=createConnectOneClient({...LIVE_CONFIG,getSession,
+  removeConnection:async({profile,provider,connectionId,signal})=>{
+   if(signal?.aborted)throw Error('request_aborted');
+   const {data,error}=await auth.rpc('sho_connect_one_remove_connection_v1',{p_profile:profile,p_provider:provider,p_connection_id:connectionId});
+   if(error)throw Error('connection_remove_failed');
+   return data;
+  },
+  getAccountOrder:async({profile,signal})=>{
+   if(signal?.aborted)throw Error('request_aborted');
+   const {data,error}=await auth.rpc('sho_connect_one_get_account_order_v1',{p_profile:profile});
+   if(error)throw Error('account_order_unavailable');
+   return data;
+  },
+  saveAccountOrder:async({profile,order,signal})=>{
+   if(signal?.aborted)throw Error('request_aborted');
+   const {data,error}=await auth.rpc('sho_connect_one_save_account_order_v1',{p_profile:profile,p_order:order});
+   if(error)throw Error('account_order_save_failed');
+   return data;
+  }
+ });
  const session=await getSession(p);if(!session){message(tr(errors.authentication_required,'Existing SHO sign-in is required.'));return}
  notice.textContent=tr('CONNECT ONE · SZEMÉLYES IRODA','CONNECT ONE · PERSONAL OFFICE');liveTabs.hidden=false;
- let epoch=0,controller=null,popup=null,detach=null,rows=[],smartRules=[],calendarLabels=new Map(),calendarLabelsLoaded=false;
+ let epoch=0,controller=null,popup=null,detach=null,rows=[],smartRules=[],calendarLabels=new Map(),calendarLabelsLoaded=false;let orderBusy=false;
  const widgetParams=new URLSearchParams(location.search),nativePairMode=widgetParams.get('widgetPair')==='1';
  const nativeHome=widgetParams.get('widgetHome');
  const widgetHome=['mail','calendar'].includes(nativeHome)&&!nativePairMode?nativeHome:null;
@@ -85,7 +100,18 @@ async function boot(){
   try{const result=await task(controller.signal);if(generation===epoch&&profile()===p)return result}catch(e){if(generation===epoch){if(e?.message==='session_changed'){stop();return}message(errors[e?.message]??'A kérés nem sikerült.');main.append(button('Vissza a fiókokhoz',refresh))}}
  }
  async function refresh(view='accounts'){
-  const home=view==='mail';selectTab(home?'mail':'accounts');rows=[];message(tr('Fiókok betöltése…','Loading accounts…'));const result=await run(signal=>api.connections(p,{signal}));if(!result)return;rows=result;const keys=new Set(rows.map(connectionKey));for(const map of [expandedAccounts,overviewIdentities])for(const key of map.keys())if(!keys.has(key))map.delete(key);if(home)showMail();else if(view==='calendar')showCalendar();else render();
+  const home=view==='mail';selectTab(home?'mail':'accounts');rows=[];message(tr('Fiókok betöltése…','Loading accounts…'));
+  const result=await run(async signal=>{
+   const connections=await api.connections(p,{signal});
+   let order=[];
+   try{order=await api.accountOrder(p,{signal})}
+   catch(e){if(signal.aborted||['session_changed','unauthorized_profile','authentication_required'].includes(e?.message))throw e;notice.textContent=tr('A fióksorrend átmenetileg nem érhető el. Az alapértelmezett sorrendet használjuk.','Account order is temporarily unavailable. Using the default order.')}
+   return {connections,order};
+  });
+  if(!result)return;
+  rows=orderAccounts(result.connections,result.order,connectionKey);
+  const keys=new Set(rows.map(connectionKey));for(const map of [expandedAccounts,overviewIdentities])for(const key of map.keys())if(!keys.has(key))map.delete(key);
+  if(home)showMail();else if(view==='calendar')showCalendar();else render();
  }
  async function connect(provider){
   if(popup)return;
@@ -111,6 +137,19 @@ async function boot(){
   finally{detach?.();detach=null;try{popup?.close()}catch{}popup=null}
  }
  const accountName=c=>c.preferences?.name||overviewIdentities.get(connectionKey(c))||labels[c.provider];
+ async function moveAccount(c,direction){
+  if(orderBusy)return;
+  const next=moveAccountOrder(rows,connectionKey(c),direction,connectionKey);
+  if(next.every((key,index)=>key===connectionKey(rows[index])))return;
+  orderBusy=true;
+  try{
+   const saved=await run(signal=>api.saveAccountOrder(p,next,{signal}));
+   if(!saved)return;
+   rows=orderAccounts(rows,saved,connectionKey);
+   notice.textContent=tr('Fióksorrend mentve.','Account order saved.');
+   render();
+  }finally{orderBusy=false}
+ }
 
  const profileKeyFor=profileValue=>profileValue==='m'?'monika':'zsolt';
  const calendarKey=(c,event)=>calendarEventLabelKey(c.provider,c.connectionId,event.id);
@@ -504,7 +543,22 @@ async function boot(){
   const actions=node('div','','co-live-actions');actions.append(button(tr('Mail','Mail'),showMail),button(tr('Naptár','Calendar'),showCalendar),button(tr('Smart mappák','Smart folders'),showSmartFolders),button('Android Widget',widgetPairPanel));
   const people=node('a',tr('Névjegyek','Contacts'),'co-tool');people.href='../../staging/smart-connect/?view=connect';actions.append(people);main.append(actions,node('h2',tr('Csatlakoztatott fiókok','Connected accounts')));
   const bar=node('div','','co-toolbar');for(const [provider,label] of Object.entries(labels))bar.append(button('+ '+label,()=>connect(provider)));main.append(bar);
-  for(const [i,c] of rows.entries()){const box=paintAccount(node('div','','co-panel co-live-account'),c);box.append(node('strong',accountName(c)+' · '+(i+1)),node('p',c.status==='active'?tr('Aktív','Active'):tr('Újrahitelesítés szükséges','Reauthentication required'),'co-caption'));if(c.status==='active')box.append(button('Mail',()=>snapshot(c,'mail')),button('Calendar',()=>snapshot(c,'calendar')));else box.append(button('Újrahitelesítés',()=>connect(c.provider)));box.append(button(tr('Beállítások','Settings'),()=>editAccount(c)));main.append(box)}
+  for(const [i,c] of rows.entries()){
+   const box=paintAccount(node('div','','co-panel co-live-account'),c);
+   const title=node('strong',accountName(c)+' · '+(i+1));
+   const orderBar=node('div','','co-account-order');
+   const up=button('↑',()=>moveAccount(c,-1)),down=button('↓',()=>moveAccount(c,1));
+   up.setAttribute('aria-label',tr('Fiók feljebb: '+accountName(c),'Move account up: '+accountName(c)));
+   down.setAttribute('aria-label',tr('Fiók lejjebb: '+accountName(c),'Move account down: '+accountName(c)));
+   up.title=tr('Feljebb','Move up');down.title=tr('Lejjebb','Move down');
+   up.disabled=i===0;down.disabled=i===rows.length-1;
+   orderBar.append(up,down);
+   box.append(title,orderBar,node('p',c.status==='active'?tr('Aktív','Active'):tr('Újrahitelesítés szükséges','Reauthentication required'),'co-caption'));
+   if(c.status==='active')box.append(button('Mail',()=>snapshot(c,'mail')),button('Calendar',()=>snapshot(c,'calendar')));
+   else box.append(button('Újrahitelesítés',()=>connect(c.provider)));
+   box.append(button(tr('Beállítások','Settings'),()=>editAccount(c)));
+   main.append(box);
+  }
   if(!rows.length)main.append(node('p',tr('Még nincs csatlakoztatott fiók.','No connected accounts yet.'),'co-empty'));
  }
  const folderIcons={
