@@ -194,6 +194,13 @@ try:
         expect(page.locator(".co-luxury-account-name")).to_have_text("Fixture account")
         expect(page.locator(".co-luxury-profile-copy strong")).to_have_text("Mónika")
         expect(page.locator(".co-premium-account")).to_have_count(1)
+        spacing=page.locator(".co-premium-overview").evaluate("""el => {
+            const boxes=Array.from(el.children).filter(x=>!x.classList.contains('co-premium-caption')&&x.getBoundingClientRect().height>0).map(x=>x.getBoundingClientRect());
+            return boxes.slice(1).map((b,i)=>b.top-boxes[i].bottom);
+        }""")
+        assert spacing and all(abs(g-8)<=1 for g in spacing),spacing
+        assert abs(page.locator(".co-luxury-hero").bounding_box()["height"]-60)<=1
+        assert abs(page.locator(".co-luxury-avatar").bounding_box()["height"]-54)<=1
         new_mail=page.get_by_role("button",name="Új levél",exact=True)
         expect(new_mail).to_be_visible()
         assert page.locator(".co-premium-overview > :first-child").get_attribute("class")=="co-premium-new-mail"
