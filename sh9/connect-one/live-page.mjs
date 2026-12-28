@@ -94,10 +94,13 @@ async function boot(){
   }
  });
  const session=await getSession(p);if(!session){message(tr(errors.authentication_required,'Existing SHO sign-in is required.'));return}
- notice.textContent=tr('CONNECT ONE · SZEMÉLYES IRODA','CONNECT ONE · PERSONAL OFFICE');liveTabs.hidden=false;
+ notice.textContent='';liveTabs.hidden=false;
  let epoch=0,controller=null,popup=null,detach=null,rows=[],smartRules=[],calendarLabels=new Map(),calendarLabelsLoaded=false;let orderBusy=false;
  let calendarOverviewMode='month',calendarOverviewMonth=calendarTodayMonth(),calendarSelectedDay=calendarTodayKey(),calendarAccountFilter='all',calendarEvents=[],calendarUnavailable=0;
  const widgetParams=new URLSearchParams(location.search),nativePairMode=widgetParams.get('widgetPair')==='1';
+ const requestedOfficeView=widgetParams.get('officeView');
+ const switchView=['mail','calendar'].includes(requestedOfficeView)?requestedOfficeView:null;
+ if(widgetParams.has('officeView')){try{const cleanUrl=new URL(location.href);cleanUrl.searchParams.delete('officeView');history.replaceState(history.state,'',cleanUrl.href)}catch{}}
  const nativeHome=widgetParams.get('widgetHome');
  const widgetHome=['mail','calendar'].includes(nativeHome)&&!nativePairMode?nativeHome:null;
  let departureReturn=null;
@@ -113,7 +116,32 @@ async function boot(){
  let nativePairTicket=null,nativePairResult=null;
  const expandedAccounts=new Map(),overviewIdentities=new Map(),calendarHistorySuppressed=new Set(),mailHistorySuppressed=new Set();
  const clear=()=>{departureReturn=null;epoch++;controller?.abort();controller=null;detach?.();detach=null;try{popup?.close()}catch{}popup=null;rows=[];smartRules=[];calendarLabels=new Map();calendarLabelsLoaded=false;calendarEvents=[];calendarUnavailable=0;expandedAccounts.clear();overviewIdentities.clear();calendarHistorySuppressed.clear();mailHistorySuppressed.clear();main.replaceChildren()};
- const stop=()=>{clear();liveTabs.hidden=true;notice.textContent=tr('MUNKAMENET MEGVÁLTOZOTT','SESSION CHANGED');message(tr(errors.session_changed,'Session changed. Return to SHO and reopen Connect One.'))};
+ const stop=()=>{clear();liveTabs.hidden=true;document.getElementById('liveOwner').disabled=true;document.getElementById('liveOwnerMenu').hidden=true;notice.textContent=tr('MUNKAMENET MEGVÁLTOZOTT','SESSION CHANGED');message(tr(errors.session_changed,'Session changed. Return to SHO and reopen Connect One.'))};
+ // A fresh document and the existing server-authorized session isolate profiles.
+ const ownerButton=document.getElementById('liveOwner'),ownerMenu=document.getElementById('liveOwnerMenu');
+ const closeOwnerMenu=()=>{ownerMenu.hidden=true;ownerButton.setAttribute('aria-expanded','false')};
+ if(!nativePairMode){
+  ownerButton.disabled=false;
+  ownerButton.onclick=()=>{ownerMenu.hidden=!ownerMenu.hidden;ownerButton.setAttribute('aria-expanded',String(!ownerMenu.hidden))};
+  for(const [code,name] of [['m','Mónika'],['z','Zsolt']]){
+   const choice=button(name,()=>{
+    if(profile()!==p){stop();closeOwnerMenu();return}
+    if(code===p){closeOwnerMenu();return}
+    if(main.querySelector('.co-compose-screen,.co-full-calendar-editor')&&!window.confirm(tr('Profilváltáskor a nem mentett módosítások elveszhetnek. Folytatod?','Switching profiles may discard unsaved changes. Continue?')))return;
+    const target=new URL(location.href);
+    const current=liveTabs.querySelector('[aria-pressed="true"]')?.dataset.officeView;
+    target.searchParams.delete('widgetHome');target.searchParams.delete('widgetPair');
+    target.searchParams.set('officeView',current==='calendar'?'calendar':'mail');target.hash='';
+    try{localStorage.setItem('hh-profile',code);if(profile()!==code)throw Error('profile_preference_failed')}catch{notice.textContent=tr('A profilváltás nem sikerült.','Profile switch failed.');closeOwnerMenu();return}
+    closeOwnerMenu();ownerButton.disabled=true;clear();liveTabs.hidden=true;
+    notice.textContent=tr('Profilváltás…','Switching profile…');
+    location.replace(target.href);
+   });
+   choice.dataset.profileChoice=code;choice.setAttribute('aria-pressed',String(code===p));ownerMenu.append(choice);
+  }
+  document.addEventListener('click',e=>{if(!ownerMenu.hidden&&!ownerMenu.contains(e.target)&&!ownerButton.contains(e.target))closeOwnerMenu()});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!ownerMenu.hidden){closeOwnerMenu();ownerButton.focus()}});
+ }
  window.addEventListener('pagehide',clear);
  window.addEventListener('storage',e=>{if(e.key==='hh-profile'||e.key==='hh-guardian-family-auth-v785')stop();else if(e.key==='sh9-language-v1')location.reload()});
  auth.auth.onAuthStateChange((event,next)=>{if(event==='SIGNED_OUT'||event==='USER_UPDATED'||(next&&decodePayload(next.access_token)?.session_id!==session.sessionId))stop()});
@@ -677,8 +705,9 @@ async function boot(){
  function luxuryProfileHero(){
   const hero=node('div','','co-luxury-hero'),portrait=node('span','','co-luxury-avatar'),name=p==='m'?'Mónika':'Zsolt',src=window.HH_GOLDEN_AVATARS_V529?.[p];
   if(typeof src==='string'&&src.startsWith('data:image/webp;base64,')){const image=node('img');image.src=src;image.alt='';portrait.append(image)}else portrait.textContent=name.slice(0,1);
-  const copy=node('div','','co-luxury-profile-copy');copy.append(node('strong',name),node('span',tr('Személyes iroda','Personal office'),'co-caption'));
-  hero.append(portrait,copy);return hero;
+  const copy=node('div','','co-luxury-profile-copy');copy.append(node('strong',name));
+  const brand=node('span','SHO','co-luxury-hero-brand');brand.setAttribute('aria-hidden','true');
+  hero.append(portrait,copy,brand);return hero;
  }
  function showMail(){
  if(profile()!==p||liveTabs.hidden){stop();return}
@@ -686,6 +715,7 @@ async function boot(){
  const view=node('section','','co-premium-overview'),tools=node('div','','co-premium-toolbar'),summary=node('p',tr('Olvasatlan levelek · élő mappaszámok','Unread mail · live folder counts'),'co-premium-caption');
  const reload=button('',()=>refresh('mail'));reload.className='co-premium-refresh';reload.setAttribute('aria-label',tr('Fiókok frissítése','Refresh accounts'));reload.append(folderIcon('refresh'));
  const all=button('Mail',()=>{selectTab('smart');void openSmartFolder(SMART_BUILTINS[0])});all.className='co-premium-all co-premium-view-button';all.setAttribute('aria-pressed','true');all.title=tr('Összes beérkezett','All inboxes');all.prepend(folderIcon('envelope'));
+ summary.setAttribute('role','status');reload.setAttribute('aria-describedby','coFolderCountStatus');summary.id='coFolderCountStatus';
  const calendar=button('Calendar',()=>showCalendar());calendar.className='co-premium-calendar co-premium-view-button';calendar.setAttribute('aria-pressed','false');calendar.prepend(folderIcon('calendar'));
  view.append(newMailEntry(showMail),luxuryProfileHero());tools.append(all,calendar);view.append(tools,summary);
  const shortcuts=node('div','','co-luxury-account-shortcuts');view.append(shortcuts);
@@ -1178,7 +1208,7 @@ async function boot(){
  }
  const destinations={mail:showMail,calendar:showCalendar,smart:showSmartFolders,accounts:refresh};
  for(const b of liveTabs.querySelectorAll('button'))b.onclick=()=>{controller?.abort();epoch++;destinations[b.dataset.officeView]?.()};
- await refresh(nativePairMode?'accounts':widgetHome??'mail');
+ await refresh(nativePairMode?'accounts':switchView??widgetHome??'mail');
  if(widgetHome){window.addEventListener('sho-native-widget-item',nativeItem);void nativeItem();}
  if(nativePairMode){
   window.addEventListener('sho-native-widget-pair-ready',nativePairPanel);
