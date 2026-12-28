@@ -64,3 +64,15 @@ test('conflicts and unknown outcomes never retry writes',async()=>{
  const f=fixture('gmail',{status:412});await assert.rejects(f.run(edit),/calendar_event_changed/);assert.equal(f.calls.length,2);
  const g=fixture('outlook',{network:true});await assert.rejects(g.run(create),/calendar_write_outcome_unknown/);assert.equal(g.calls.length,1);
 });
+
+test('editable time uses fresh provider revision, preserving zone and all-day bounds',async()=>{
+ const g=fixture('gmail',{patch:{start:{dateTime:'2026-12-29T13:00:00Z',timeZone:'Europe/Budapest'},end:{dateTime:'2026-12-29T14:00:00Z',timeZone:'Europe/Budapest'}}});
+ assert.deepEqual((await g.run({action:'read',eventId:id})).event.interval,interval);
+ const m=fixture('outlook',{patch:{originalStartTimeZone:'Central Europe Standard Time',originalEndTimeZone:'Central Europe Standard Time',start:{dateTime:'2026-12-29T13:00:00.0000000',timeZone:'UTC'},end:{dateTime:'2026-12-29T14:00:00.0000000',timeZone:'UTC'}}});
+ assert.deepEqual((await m.run({action:'read',eventId:id})).event.interval,interval);
+ const day=fixture('gmail',{patch:{start:{date:'2026-12-29'},end:{date:'2026-12-30'}}});
+ assert.equal((await day.run({action:'read',eventId:id})).event.interval.allDay,true);
+ const unknown=fixture('outlook');
+ assert.equal((await unknown.run({action:'read',eventId:id})).event.interval,null);
+ await assert.rejects(unknown.run({...edit,fields:{interval}}),/calendar_event_not_editable/);
+});

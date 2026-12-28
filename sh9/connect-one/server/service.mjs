@@ -153,6 +153,14 @@ export function createConnectOneService({pool,registrations,keys,activeKeyId,aut
     await ensureSameOwner();if(signal?.aborted)throw Error('request_aborted');
     return {accountKey:account.key,profile,kind,messageId,folder,targets};
    }
+   if(kind==='calendar-edit-capabilities'){
+    let write=false;
+    if(registrations[provider]?.calendarFullEdit===true&&registrations[provider]?.calendarWrite===true){
+     const grant=await broker.grant({session,profile,provider,connectionId,includeCalendarCapabilities:true});
+     write=grant.calendarCapabilities?.write===true;
+    }
+    await ensureSameOwner();return {accountKey:account.key,profile,kind,write};
+   }
    if(kind==='calendar-edit-action'){
     const writer=createCalendarEditWriter({account,enabled:registrations[provider]?.calendarFullEdit===true&&registrations[provider]?.calendarWrite===true,fetcher,now,beforeWrite:ensureSameOwner,authorize:async({requiredScope})=>{
      await ensureSameOwner();const grant=await broker.grant({session,profile,provider,connectionId,requiredScope});await ensureSameOwner();return grant;

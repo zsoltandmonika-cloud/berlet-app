@@ -92,6 +92,43 @@ function currentAttendees(provider,row){
  }
  return out;
 }
+// Read current interval from the same revision as the editable event.
+// When a provider-specific zone or sub-minute value cannot be represented
+// losslessly, omit interval instead of allowing an accidental time change.
+function originalZone(value){
+ if(value==='Central Europe Standard Time')return 'Europe/Budapest';
+ if(typeof value!=='string'||value.length>100)return null;
+ try{new Intl.DateTimeFormat('en',{timeZone:value});return value}catch{return null}
+}
+function wallValue(iso,zone){
+ if(typeof iso!=='string'||!/(Z|[+-]\d{2}:\d{2})$/i.test(iso))return null;
+ const ms=Date.parse(iso);
+ if(!Number.isFinite(ms)||ms%60000!==0)return null;
+ const parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:zone,calendar:'gregory',numberingSystem:'latn',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(ms)).map(x=>[x.type,x.value]));
+ const date=parts.year+'-'+parts.month+'-'+parts.day,time=parts.hour+':'+parts.minute,options=calendarWallTimeCandidates(date,time,zone);
+ const instant=new Date(ms).toISOString();
+ if(!options.includes(instant))return null;
+ return {date,time,...(options.length>1?{choice:options[0]===instant?'earlier':'later'}:{})};
+}
+function editableInterval(provider,row){
+ try{
+  const google=provider==='gmail',allDay=google?typeof row.start?.date==='string':row.isAllDay;
+  if(google&&allDay){
+   const zone=originalZone(row.start.timeZone??row.end?.timeZone??'Europe/Budapest');
+   if(!zone)return null;
+   const interval={startDate:row.start.date,endDate:row.end?.date,zone,allDay:true};
+   calendarDraftInterval(interval);return interval;
+  }
+  const startZone=originalZone(google?row.start?.timeZone??'UTC':row.originalStartTimeZone),endZone=originalZone(google?row.end?.timeZone??row.start?.timeZone??'UTC':row.originalEndTimeZone);
+  if(!startZone||startZone!==endZone)return null;
+  const utc=x=>x?.timeZone==='UTC'&&typeof x.dateTime==='string'?x.dateTime.endsWith('Z')?x.dateTime:x.dateTime+'Z':null;
+  const a=wallValue(google?row.start?.dateTime:utc(row.start),startZone),b=wallValue(google?row.end?.dateTime:utc(row.end),startZone);
+  if(!a||!b)return null;
+  if(!google&&allDay&&(a.time!=='00:00'||b.time!=='00:00'))return null;
+  const interval={startDate:a.date,endDate:b.date,zone:startZone,allDay,...(!allDay?{startTime:a.time,endTime:b.time,...(a.choice?{startChoice:a.choice}:{}),...(b.choice?{endChoice:b.choice}:{})}:{})};
+  calendarDraftInterval(interval);return interval;
+ }catch{return null}
+}
 function snapshot(provider,row,id){
  const google=provider==='gmail',etag=google?row?.etag:row?.['@odata.etag'];
  if(row?.id!==id||!revision(etag))throw Error('calendar_event_not_editable');
@@ -99,10 +136,10 @@ function snapshot(provider,row,id){
  if(google?(row.status!=='confirmed'||row.eventType&&row.eventType!=='default'||row.organizer?.self!==true||row.locked===true||row.recurringEventId||row.recurrence?.length||['private','confidential'].includes(row.visibility)):
   row.type!=='singleInstance'||row.isCancelled!==false||row.isOrganizer!==true||typeof row.isAllDay!=='boolean'||['private','confidential'].includes(row.sensitivity))throw Error('calendar_event_not_editable');
  const people=currentAttendees(provider,row);
- return {eventId:id,revision:etag,attendees:people,title:typeof (google?row.summary:row.subject)==='string'?(google?row.summary:row.subject).slice(0,240):'',location:typeof (google?row.location:row.location?.displayName)==='string'?(google?row.location:row.location.displayName).slice(0,500):'',allDay:google?typeof row.start?.date==='string':row.isAllDay,
+ return {eventId:id,revision:etag,attendees:people,interval:editableInterval(provider,row),title:typeof (google?row.summary:row.subject)==='string'?(google?row.summary:row.subject).slice(0,240):'',location:typeof (google?row.location:row.location?.displayName)==='string'?(google?row.location:row.location.displayName).slice(0,500):'',allDay:google?typeof row.start?.date==='string':row.isAllDay,
   // Do not feed provider HTML into the plain text editor. Untouched body stays intact.
   description:google?(typeof row.description==='string'?row.description.slice(0,12000):''):(row.body?.contentType==='text'&&typeof row.body.content==='string'?row.body.content.slice(0,12000):null),
-  descriptionEditable:google||row.isOnlineMeeting!==true&&(!row.body||row.body.contentType==='text'),
+  descriptionEditable:google?(row.description?.length??0)<=12000:row.isOnlineMeeting!==true&&(!row.body||row.body.contentType==='text'&&(row.body.content?.length??0)<=12000),
   onlineMeeting:google?Boolean(row.conferenceData||row.hangoutLink):row.isOnlineMeeting===true};
 }
 function mappedAttendees(provider,desired,existing){
@@ -146,6 +183,7 @@ export function createCalendarEditWriter({account,enabled=false,authorize,before
    if(op.action==='read')return {action:'read',event:previous};
    if(previous.revision!==op.expectedRevision)throw Error('calendar_event_changed');
    if(previous.attendees.length&&!op.notifyGuests)throw Error('calendar_guest_confirmation_required');
+   if(op.body&&own(op.body,'start')&&!previous.interval)throw Error('calendar_event_not_editable');
    if(op.body&&own(op.body,google?'description':'body')&&!previous.descriptionEditable)throw Error('calendar_event_not_editable');
    // Online meeting body/attachment details must not be damaged by an
    // unverified edit. Keep online meeting mutation out of this pilot.

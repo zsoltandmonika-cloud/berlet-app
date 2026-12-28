@@ -1,6 +1,7 @@
 import {validateDepartureAction} from './departure-runtime.mjs';
 import {buildCalendarReminderAction} from './calendar-reminder-write.mjs';
 import {buildCalendarEditAction} from './calendar-edit-write.mjs';
+import {calendarDraftInterval} from '../calendar-edit-time.mjs';
 import {projectCalendarReminders} from '../calendar-reminders.mjs';
 import {validWidgetSecret} from './widget-device.mjs';
 import {projectWidgetRequest} from '../widget-live.mjs';
@@ -163,6 +164,13 @@ export function createConnectOneHttp({service,allowedOrigin,rateLimit}){
     if(r.profile!==b.profile||r.kind!==b.kind||typeof d?.registered!=='boolean'||!['none','pending','claimed','cancelled','expired'].includes(d.state)||d.dueAt!==null&&!Number.isSafeInteger(d.dueAt))throw Error('invalid_snapshot');
     return reply(200,{accountKey:r.accountKey,profile:r.profile,kind:r.kind,data:{registered:d.registered,state:d.state,dueAt:d.dueAt}});
    }
+   if(b.kind==='calendar-edit-capabilities'){
+    fields(b,['profile','provider','connectionId','kind']);
+    if(!uuid.test(b.connectionId??''))throw Error('invalid_body');
+    const r=await service.snapshot({...input,connectionId:b.connectionId,kind:b.kind,signal:request.signal});
+    if(r.profile!==b.profile||r.kind!==b.kind||typeof r.write!=='boolean')throw Error('invalid_snapshot');
+    return reply(200,{accountKey:r.accountKey,profile:r.profile,kind:r.kind,write:r.write});
+   }
    if(b.kind==='calendar-edit-action'){
     fields(b,['profile','provider','connectionId','kind','calendarEditAction']);
     if(!uuid.test(b.connectionId??''))throw Error('invalid_body');
@@ -172,7 +180,11 @@ export function createConnectOneHttp({service,allowedOrigin,rateLimit}){
     if(action.action==='read'){
      const e=r.result.event;
      if(!e||e.eventId!==action.eventId||typeof e.revision!=='string'||!Array.isArray(e.attendees)||e.attendees.length>50||typeof e.title!=='string'||typeof e.location!=='string'||typeof e.allDay!=='boolean'||e.description!==null&&typeof e.description!=='string'||typeof e.descriptionEditable!=='boolean'||typeof e.onlineMeeting!=='boolean')throw Error('invalid_snapshot');
-     return reply(200,{accountKey:r.accountKey,profile:r.profile,kind:r.kind,result:{action:'read',event:{eventId:e.eventId,revision:e.revision,title:e.title,location:e.location,allDay:e.allDay,description:e.description,descriptionEditable:e.descriptionEditable,onlineMeeting:e.onlineMeeting,attendees:e.attendees.map(x=>({email:x.email,optional:x.optional,status:x.status,...(x.self===true?{self:true}:{}),...(x.organizer===true?{organizer:true}:{})}))}}});
+     let interval=null;
+     if(e.interval!==null){
+      try{calendarDraftInterval(e.interval);const {startDate,startTime,endDate,endTime,zone,allDay,startChoice,endChoice}=e.interval;interval={startDate,startTime,endDate,endTime,zone,allDay,startChoice,endChoice}}catch{throw Error('invalid_snapshot')}
+     }
+     return reply(200,{accountKey:r.accountKey,profile:r.profile,kind:r.kind,result:{action:'read',event:{eventId:e.eventId,revision:e.revision,title:e.title,location:e.location,allDay:e.allDay,interval,description:e.description,descriptionEditable:e.descriptionEditable,onlineMeeting:e.onlineMeeting,attendees:e.attendees.map(x=>({email:x.email,optional:x.optional,status:x.status,...(x.self===true?{self:true}:{}),...(x.organizer===true?{organizer:true}:{})}))}}});
     }
     const id=r.result.eventId;
     if(r.result.accepted!==true||typeof id!=='string'||!id||id.length>512||!(/^[A-Za-z0-9_+=-]+$/).test(id)||action.eventId&&id!==action.eventId)throw Error('calendar_write_outcome_unknown');
