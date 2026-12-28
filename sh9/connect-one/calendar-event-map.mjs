@@ -1,3 +1,4 @@
+import {straightLineKm,verifiedDeviceFix,makeCalendarHandoff} from './calendar-travel.mjs?v=20261228-1';
 // Connect One calendar: explicit destination preview, no background GPS or provider writes.
 // Same pinned MapLibre / OpenFreeMap and Photon stack as SHO Family Guard / Smart Travel.
 const LIB='https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js';
@@ -37,7 +38,7 @@ function loadLibrary(){
  }).catch(e=>{libPromise=null;throw e});
  return libPromise;
 }
-export function createCalendarMap(location,{en=false,isActive=()=>true}={}){
+export function createCalendarMap(location,{en=false,isActive=()=>true,profile=null,eventStart=null}={}){
  const tr=(hu,english)=>en?english:hu;
  const make=(tag,label='',klass='')=>{const el=document.createElement(tag);el.textContent=label;if(klass)el.className=klass;return el};
  const panel=make('div','','co-event-map-preview');
@@ -48,11 +49,14 @@ export function createCalendarMap(location,{en=false,isActive=()=>true}={}){
  const results=make('div','','co-event-map-results');
  const canvas=make('div','','co-event-map-canvas');canvas.hidden=true;
  canvas.setAttribute('aria-label',tr('Esemény helyszínének térképe','Event location map'));
- panel.append(open,close,expand,status,results,canvas);
- let map=null,marker=null,controller=null,serial=0,observer=null;
+ const distance=make('button',tr('Távolság innen','Distance from here'),'co-calendar-map');distance.type='button';distance.hidden=true;
+ const guardian=make('button',tr('Útvonaltervezés · Family Guard','Plan route · Family Guard'),'co-calendar-map');guardian.type='button';guardian.hidden=true;
+ const distanceStatus=make('p','','co-caption');distanceStatus.setAttribute('role','status');
+ panel.append(open,close,expand,status,results,canvas,distance,guardian,distanceStatus);
+ let map=null,marker=null,controller=null,serial=0,observer=null,selected=null;
  const active=()=>panel.isConnected&&isActive();
  function dispose(){
-  serial++;controller?.abort();controller=null;marker?.remove();marker=null;
+  serial++;selected=null;distance.hidden=true;distance.disabled=false;guardian.hidden=true;distanceStatus.textContent='';controller?.abort();controller=null;marker?.remove();marker=null;
   map?.remove();map=null;canvas.hidden=true;expand.hidden=true;canvas.classList.remove('co-event-map-expanded');
   results.replaceChildren();status.textContent='';open.disabled=false;close.hidden=true;
   expand.textContent=tr('Nagyítás','Expand');
@@ -63,11 +67,32 @@ export function createCalendarMap(location,{en=false,isActive=()=>true}={}){
   observer.observe(document.body,{childList:true,subtree:true});
  }
  close.onclick=dispose;
+ distance.onclick=()=>{
+  if(!active()||!selected)return;
+  if(!navigator.geolocation){distanceStatus.textContent=tr('A helymeghatározás nem érhető el.','Location is unavailable.');return}
+  const ticket=serial;distance.disabled=true;
+  distanceStatus.textContent=tr('Aktuális hely meghatározása…','Getting current location…');
+  const finish=text=>{if(ticket===serial&&active()){distanceStatus.textContent=text;distance.disabled=false}};
+  navigator.geolocation.getCurrentPosition(pos=>{
+   if(ticket!==serial||!active())return;
+   const fix=verifiedDeviceFix(pos),km=fix?straightLineKm(fix,selected):null;
+   finish(km===null?tr('Nincs megfelelő pontosságú friss GPS-adat.','No sufficiently accurate fresh GPS fix.'):tr('Légvonalban: ','Straight-line distance: ')+new Intl.NumberFormat(en?'en-GB':'hu-HU',{maximumFractionDigits:1}).format(km)+' km');
+  },()=>finish(tr('A helymeghatározás sikertelen vagy nincs engedélyezve.','Location failed or permission was denied.')),{enableHighAccuracy:true,maximumAge:0,timeout:12000});
+ };
+ guardian.onclick=()=>{
+  if(!active()||!selected)return;
+  const draft=makeCalendarHandoff({destination:selected,profile,eventStart});
+  if(!draft)return;
+  try{
+   sessionStorage.setItem('sh9-bkk-grand-planner-handoff-v1',JSON.stringify(draft));
+   window.location.assign(new URL('../../healthhub/guardian/#hhSmartHubDestinationV802',window.location.href).href);
+  }catch{distanceStatus.textContent=tr('A Family Guard átadás nem sikerült.','Could not open Family Guard.')}
+ };
  expand.onclick=()=>{canvas.classList.toggle('co-event-map-expanded');expand.textContent=canvas.classList.contains('co-event-map-expanded')?tr('Kicsinyítés','Collapse'):tr('Nagyítás','Expand');map?.resize()};
  async function choose(place,ticket){
   if(ticket!==serial||!active())return;
   results.replaceChildren();status.textContent=place.name;
-  ticket=++serial;
+  ticket=++serial;selected=place;distance.hidden=false;guardian.hidden=!['z','m'].includes(profile);
   try{
    const lib=await loadLibrary();if(ticket!==serial||!active())return;
    canvas.hidden=false;expand.hidden=false;
