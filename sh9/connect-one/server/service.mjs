@@ -1,3 +1,4 @@
+import {createCalendarReminderWriter} from './calendar-reminder-write.mjs';
 import {createWidgetDeviceStore} from './widget-device.mjs';
 import {collectLiveWidget} from '../widget-live.mjs';
 import {createMailNotificationRuntime} from './mail-notification-runtime.mjs';
@@ -104,7 +105,7 @@ export function createConnectOneService({pool,registrations,keys,activeKeyId,aut
    if(last?.id!==first.id||last?.sessionId!==first.sessionId)throw Error('unauthorized_profile');
    return rows;
   },
-  async snapshot({session,profile,provider,connectionId,kind,window,maxPages,signal,messageId,attachmentId,folder,gmailLabel,mailAction,preferences,widgetMetadata=false,widgetPreview=false,includeCalendarReminders=false}){
+  async snapshot({session,profile,provider,connectionId,kind,window,maxPages,signal,messageId,attachmentId,folder,gmailLabel,mailAction,preferences,widgetMetadata=false,widgetPreview=false,includeCalendarReminders=false,calendarReminderAction}){
    const initial=await authorizeProfile(session,profile);
    if(typeof initial?.id!=='string'||!initial.id||typeof initial.sessionId!=='string'||!initial.sessionId)throw Error('unauthorized_profile');
    const ownerId=initial.id,sessionId=initial.sessionId;
@@ -143,6 +144,22 @@ export function createConnectOneService({pool,registrations,keys,activeKeyId,aut
     const targets=provider==='gmail'?(await readGmailSource({grant,fetcher,signal,messageId})).targets:await readReplyTargets({grant,fetcher,signal,messageId,folder});
     await ensureSameOwner();if(signal?.aborted)throw Error('request_aborted');
     return {accountKey:account.key,profile,kind,messageId,folder,targets};
+   }
+   if(kind==='calendar-reminder-capabilities'){
+    let write=false;
+    if(registrations[provider]?.calendarWrite===true){
+     const grant=await broker.grant({session,profile,provider,connectionId,includeCalendarCapabilities:true});
+     write=grant.calendarCapabilities?.write===true;
+    }
+    await ensureSameOwner();return {accountKey:account.key,profile,kind,write};
+   }
+   if(kind==='calendar-reminder-action'){
+    const writer=createCalendarReminderWriter({account,enabled:registrations[provider]?.calendarWrite===true,fetcher,now,beforeWrite:ensureSameOwner,authorize:async({requiredScope})=>{
+     await ensureSameOwner();const grant=await broker.grant({session,profile,provider,connectionId,requiredScope});await ensureSameOwner();return grant;
+    }});
+    const result=await writer(calendarReminderAction,{signal});
+    try{await ensureSameOwner()}catch{throw Error('calendar_write_outcome_unknown')}
+    return {accountKey:account.key,profile,kind,result};
    }
    if(kind==='mail-action'){
     const writer=(provider==='gmail'?createGmailWriter:createMailWriter)({account,enabled:registrations[provider]?.mailWrite===true,markReadEnabled:registrations[provider]?.markRead===true,deleteEnabled:registrations[provider]?.mailDelete===true,fetcher,now,beforeWrite:ensureSameOwner,authorize:async({requiredScope})=>{await ensureSameOwner();const grant=await broker.grant({session,profile,provider,connectionId,requiredScope});await ensureSameOwner();return grant}});
