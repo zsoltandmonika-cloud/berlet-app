@@ -20,7 +20,7 @@ import java.util.Locale
 // Native home-screen widget. Configuration is appWidgetId-scoped; live data
 // is refreshed only through a paired, server-authorized device lease.
 private fun modes(c:Context) = listOf(WidgetLocale.text(c,"Levelezés","Mail"),WidgetLocale.text(c,"Naptár – Havi","Calendar – Month"),WidgetLocale.text(c,"Naptár – Agenda","Calendar – Agenda"),WidgetLocale.text(c,"Kombinált (korábbi)","Combined (legacy)"))
-private val defaultColors = listOf("#C49A89", "#83B9E8", "#90C6A4", "#BDA5DF", "#E8C77F")
+private val defaultColors = listOf("#EA4335", "#0078D4", "#6B4EFF", "#D93025", "#A142F4")
 private val accounts = listOf("Gmail 1", "Outlook", "Microsoft 365", "Gmail 2", "Gmail 3")
 private fun validColor(value: String) = Regex("^#[0-9A-Fa-f]{6}$").matches(value)
 private fun Context.tr(h:String,e:String)=WidgetLocale.text(this,h,e)
