@@ -19,6 +19,9 @@
  const PERSIST=w.SH9_OUTLOOK_PERSISTENCE_V2;
  const SILENT_RETRY_MS=4*60*60*1000;
  const ADMIN_PREVIEW=new URLSearchParams(w.location.search).get('sh9calendar')==='1';
+ // The normal SHO launcher now uses Connect One, not this legacy OAuth SPA.
+ // Keep the explicit admin diagnostic and older shells intact.
+ if(card.dataset.calendarSource==='connect-one'&&!ADMIN_PREVIEW)return;
  const NATIVE=new URLSearchParams(w.location.search).get('sh9native')==='1';
  const ID_RE=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  const AUTHORITY='https://login.microsoftonline.com/consumers/oauth2/v2.0/';
