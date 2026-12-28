@@ -719,10 +719,12 @@ async function boot(){
  const calendar=button('Calendar',()=>showCalendar());calendar.className='co-premium-calendar co-premium-view-button';calendar.setAttribute('aria-pressed','false');calendar.prepend(folderIcon('calendar'));
  view.append(newMailEntry(showMail),luxuryProfileHero());tools.append(all,calendar);view.append(tools,summary);
  const shortcuts=node('div','','co-luxury-account-shortcuts');view.append(shortcuts);
- const preview=node('section','','co-inbox-preview');
- preview.append(node('h3',tr('Legutóbbi levelek','Latest messages'),'co-inbox-heading'),node('p',tr('Az utolsó 5 levél az aktív fiókokból.','The latest 5 messages across active accounts.'),'co-caption'));
+ const previewCard=node('details','','co-inbox-preview');previewCard.open=false;
+ const previewHead=node('summary','','co-inbox-preview-toggle');previewHead.append(node('span',tr('Legutóbbi levelek','Latest messages'),'co-inbox-heading'),folderIcon('chevron'));
+ const preview=node('div','','co-inbox-preview-body');preview.append(node('p',tr('Az utolsó 5 levél az aktív fiókokból.','The latest 5 messages across active accounts.'),'co-caption'));
+ previewCard.append(previewHead,preview);
  const previewStatus=node('p',tr('Levelek betöltése…','Loading messages…'),'co-caption');previewStatus.setAttribute('role','status');preview.append(previewStatus);
- view.append(preview);
+ view.append(previewCard);
  const stack=node('div','','co-premium-stack');view.append(stack);
  const gear=button('',()=>{controller?.abort();epoch++;render()});gear.className='co-premium-settings';gear.setAttribute('aria-label',tr('Connect One beállítások','Connect One settings'));gear.title=tr('Beállítások','Settings');gear.append(folderIcon('settings'));
  const controls=node('div','','co-premium-controls');controls.append(gear,reload);tools.append(controls);
@@ -815,7 +817,7 @@ async function boot(){
    }
    candidates.sort((a,b)=>b.r.at.localeCompare(a.r.at));
    const latest=candidates.slice(0,5);
-   preview.replaceChildren(node('h3',tr('Legutóbbi levelek','Latest messages'),'co-inbox-heading'));
+   preview.replaceChildren();
    for(const item of latest){
     if(signal.aborted||!visible())throw Error('request_aborted');
     let sender=accountName(item.c);
