@@ -1,6 +1,6 @@
 // Connect One Phase 1: pure account and list-metadata model. No credentials, storage, network or authorization claims.
 const PROFILES=["z","m"], PROVIDERS=["gmail","outlook","m365"];
-export const COLORS=Object.freeze(["#C49A89","#83B9E8","#90C6A4","#BDA5DF","#E8C77F"]);
+export const COLORS=Object.freeze(["#EA4335","#0078D4","#7B61A8","#34A853","#64748B"]);
 function requireProfile(profile){if(!PROFILES.includes(profile))throw new Error("invalid_profile");return profile}
 
 function requireId(value){if(typeof value!=="string"||!value.trim()||value.length>512)throw new Error("invalid_id");return value}
