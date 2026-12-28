@@ -466,3 +466,49 @@ html[data-sho-quiet-luxury="on"] body nav.co-dock[data-ql-canonical-dock="on"][d
 .co-premium-overview>.co-premium-toolbar{gap:8px}
 .co-premium-overview .co-premium-controls{gap:8px}
 @media(max-width:340px){.co-premium-overview>.co-premium-toolbar,.co-premium-overview .co-premium-controls{gap:4px}}
+
+/* Event detail only: compact Golden Standard layout; no global or map iframe overrides. */
+.co-calendar-detail{--co-event-control:var(--lux-selection);--co-event-control-rim:var(--lux-rim);--co-event-control-ink:var(--ink)}
+:root[data-owner="m"] .co-calendar-detail{--co-event-control:var(--co-rose-button);--co-event-control-rim:var(--co-rose-rim);--co-event-control-ink:#fff7fa}
+.co-calendar-detail .co-calendar-event-summary{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;padding:8px 10px;gap:8px}
+.co-calendar-detail .co-calendar-event-split{grid-template-columns:repeat(2,minmax(0,1fr))}
+.co-calendar-detail .co-calendar-detail-heading{min-width:0;padding:3px 4px 3px 0}
+.co-calendar-detail .co-calendar-subject{font-size:clamp(16px,4.5vw,20px)!important;margin:0 0 5px!important}
+.co-calendar-detail .co-calendar-departure-compact{display:grid;gap:4px;min-width:0;margin:0;padding:0 0 0 8px;border:0;border-left:1px solid var(--edge);border-radius:0;background:none;box-shadow:none}
+.co-calendar-detail .co-calendar-departure-compact h3{margin:0;font-size:clamp(11px,3vw,13px);line-height:1.2;color:var(--accent)}
+.co-calendar-detail .co-calendar-departure-compact button{width:100%;min-height:36px;padding:4px 5px;font-size:11px;line-height:1.2;white-space:normal;overflow-wrap:anywhere}
+.co-calendar-detail .co-calendar-departure-compact .co-calendar-field{display:flex;align-items:center;justify-content:space-between;margin:2px 0;gap:5px}
+.co-calendar-detail .co-calendar-departure-compact input[type=checkbox]{flex:none;width:18px;height:18px}
+.co-calendar-detail .co-calendar-place,.co-calendar-detail>.co-calendar-label-panel{min-width:0;margin:0 8px 8px;padding:8px;border:1px solid var(--edge);border-radius:13px;background:var(--lux-panel)}
+.co-calendar-detail .co-calendar-address-line{display:flex;align-items:center;gap:5px;min-width:0;white-space:nowrap;overflow-x:auto;scrollbar-width:thin}
+.co-calendar-detail .co-calendar-address-line .co-calendar-meta-label{flex:none;color:var(--accent);font-weight:600;font-size:12px}
+.co-calendar-detail .co-calendar-address-line .co-calendar-place-name{flex:none;white-space:nowrap;font-size:12px}
+.co-calendar-detail .co-event-map-preview{margin:0;gap:5px}
+.co-calendar-detail .co-event-map-controls,.co-calendar-detail .co-event-map-travel{display:flex;align-items:stretch;gap:0;min-width:0}
+.co-calendar-detail .co-event-map-controls{border:1px solid var(--co-event-control-rim);border-radius:11px;background:var(--co-event-control);overflow:hidden}
+.co-calendar-detail .co-event-map-controls>button{flex:1 1 0;min-width:0;min-height:42px;padding:4px 3px;border:0;border-inline-end:1px solid var(--co-event-control-rim);border-radius:0;background:transparent;color:var(--co-event-control-ink);font-size:10px;font-weight:650;line-height:1.15;justify-content:center;text-align:center;box-shadow:none}
+.co-calendar-detail .co-event-map-controls>button:last-of-type{border-inline-end:0}
+.co-calendar-detail .co-event-map-controls>button:disabled{opacity:.65}
+.co-calendar-detail .co-event-map-controls>button:focus-visible{outline-offset:-3px}
+.co-calendar-detail .co-event-map-preview>.co-caption{margin:0;font-size:11px;line-height:1.3}
+.co-calendar-detail .co-event-map-results{gap:4px}
+.co-calendar-detail .co-event-map-results button,.co-calendar-detail .co-event-map-travel button,.co-calendar-detail .co-event-road-host button,.co-calendar-detail .co-calendar-departure-compact button,.co-calendar-detail .co-calendar-detail-topbar>button:last-child,.co-calendar-detail .co-reminder-editor button,.co-calendar-detail .co-calendar-actions button{background:var(--lux-panel);border:1px solid var(--co-event-control-rim);border-radius:10px;color:var(--ink);box-shadow:inset 0 1px 0 #ffffff20}
+.co-calendar-detail .co-event-map-results button{min-height:38px;padding:5px 8px;font-size:12px;text-align:left}
+.co-calendar-detail .co-event-map-travel{gap:4px}
+.co-calendar-detail .co-event-map-travel button{flex:1 1 0;min-width:0;min-height:40px;padding:5px;font-size:11px;justify-content:center;text-align:center}
+.co-calendar-detail .co-event-map-travel:not(:has(>button:not([hidden]))),.co-calendar-detail .co-event-map-preview>.co-caption:empty,.co-calendar-detail .co-event-road-host:empty,.co-calendar-detail .co-calendar-departure-compact .co-caption:empty{display:none}
+.co-calendar-detail .co-event-map-canvas{border-color:var(--edge)}
+.co-calendar-detail .co-calendar-label-panel h3{font-size:13px;margin:0 0 3px}
+.co-calendar-detail .co-calendar-label-panel>.co-caption{font-size:11px;margin:3px 0;line-height:1.35}
+.co-calendar-detail .co-calendar-label-panel>.co-calendar-place-name{margin:3px 0}
+.co-calendar-detail .co-calendar-field{gap:3px;margin:4px 0}
+.co-calendar-detail .co-calendar-assignees{gap:4px;margin:5px 0}
+.co-calendar-detail .co-calendar-assignment-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,90px);gap:6px;align-items:end}
+.co-calendar-detail .co-calendar-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-top:5px}
+.co-calendar-detail .co-calendar-place>.co-calendar-actions{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:0}
+.co-calendar-detail .co-calendar-place>a.co-calendar-map,.co-calendar-detail .co-calendar-place>.co-calendar-actions>a{min-height:36px;border:1px solid var(--edge);border-radius:9px;padding:4px 6px;background:var(--lux-panel);color:var(--ink);justify-content:center;text-align:center;white-space:normal}
+.co-calendar-detail .co-reminder-editor,.co-calendar-detail .co-reminder-form{gap:5px}
+.co-calendar-detail .co-reminder-form .co-caption{margin:3px 0;line-height:1.35}
+.co-calendar-detail .co-calendar-note{margin:4px 0;font-size:10px}
+.co-calendar-detail :is(.co-calendar-departure-compact,.co-event-map-preview,.co-reminder-editor) [hidden]{display:none!important}
+@media(min-width:600px){.co-calendar-detail .co-calendar-place>.co-calendar-actions{grid-template-columns:repeat(4,minmax(0,1fr))}}

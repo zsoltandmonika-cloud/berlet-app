@@ -299,9 +299,22 @@ try:
         expect(page.locator(".co-calendar-detail")).to_be_visible()
         expect(page.get_by_role("heading",name="Fixture calendar")).to_be_visible()
         expect(page.get_by_text("Bécsi út 123., Budapest",exact=True)).to_be_visible()
+        summary=page.locator(".co-calendar-event-summary")
+        expect(summary.locator(".co-calendar-departure-compact")).to_be_visible()
+        geometry=summary.evaluate("""el=>{const a=el.querySelector('header').getBoundingClientRect(),b=el.querySelector('.co-calendar-departure-compact').getBoundingClientRect();return {left:a.left,right:a.right,next:b.left,top:a.top,nextTop:b.top,aw:a.width,bw:b.width,divider:getComputedStyle(el.querySelector('.co-calendar-departure-compact')).borderLeftWidth}}""")
+        assert geometry["right"]<=geometry["next"] and abs(geometry["top"]-geometry["nextTop"])<=1 and abs(geometry["aw"]-geometry["bw"])<=1 and geometry["divider"]=="1px",geometry
+        expect(summary.get_by_role("button",name="Indulási értesítés állapota",exact=True)).to_be_visible()
+        address=page.locator(".co-calendar-address-line")
+        assert address.evaluate("(el)=>getComputedStyle(el).whiteSpace")=="nowrap"
+        expect(address).to_contain_text("Helyszín:")
         # The default preview uses the existing real Family Guard controller,
         # with a synthetic MapLibre transport and no live user credentials.
         expect(page.locator("iframe.co-shared-guardian-map")).to_be_visible()
+        controls=page.locator(".co-event-map-controls")
+        expect(controls.locator("button")).to_have_count(3)
+        assert controls.evaluate("(el)=>getComputedStyle(el).backgroundImage")==mail_rose
+        boxes=controls.locator("button").evaluate_all("(els)=>els.map(el=>{const r=el.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width}})")
+        assert all(abs(b["y"]-boxes[0]["y"])<=1 and abs(b["w"]-boxes[0]["w"])<=2 for b in boxes) and boxes[0]["x"]<boxes[1]["x"]<boxes[2]["x"],boxes
         shared=page.frame_locator("iframe.co-shared-guardian-map")
         expect(shared.locator("#guardianMap .hh-map-search-pin-v819")).to_have_attribute("aria-label",__import__("re").compile("^Ellenőrizendő"))
         frame=page.frame(url=__import__("re").compile("guardian/calendar-map-preview.html"))
@@ -320,6 +333,10 @@ try:
         expect(page.locator(".co-event-map-canvas")).to_have_class(__import__("re").compile("co-event-map-expanded"))
         page.get_by_role("button",name="Kicsinyítés",exact=True).click()
         page.locator(".co-event-map-preview").get_by_role("button",name="Bezárás",exact=True).click()
+        expect(page.locator("iframe.co-shared-guardian-map")).to_have_count(0)
+        controls.get_by_role("button",name="Térkép újranyitása",exact=True).click()
+        expect(page.locator("iframe.co-shared-guardian-map")).to_be_visible()
+        controls.get_by_role("button",name="Bezárás",exact=True).click()
         expect(page.locator("iframe.co-shared-guardian-map")).to_have_count(0)
         expect(page.get_by_text("Értesítés · 30 perccel előtte",exact=True)).to_be_visible()
         assert not any(c.get("kind")=="calendar-reminder-action" for c in calls)

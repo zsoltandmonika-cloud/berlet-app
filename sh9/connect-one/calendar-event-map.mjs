@@ -51,7 +51,9 @@ export function createCalendarMap(location,{en=false,isActive=()=>true,profile=n
  const guardian=make('button',tr('Útvonaltervezés · Family Guard','Plan route · Family Guard'),'co-calendar-map');guardian.type='button';guardian.hidden=true;
  const distanceStatus=make('p','','co-caption');distanceStatus.setAttribute('role','status');
  const roadHost=make('div','','co-event-road-host');
- panel.append(open,close,expand,status,results,canvas,distance,guardian,distanceStatus,roadHost);
+ const controls=make('div','','co-event-map-controls');controls.append(close,expand,open);
+ const travel=make('div','','co-event-map-travel');travel.append(distance,guardian);
+ panel.append(controls,status,results,canvas,travel,distanceStatus,roadHost);
  let frame=null,preview=null,controller=null,serial=0,observer=null,selected=null;
  const active=()=>{try{return panel.isConnected&&isActive()&&['z','m'].includes(profile)&&localStorage.getItem('hh-profile')===profile}catch{return false}};
  function dispose(){
@@ -143,9 +145,9 @@ export function createCalendarMap(location,{en=false,isActive=()=>true,profile=n
    if(ticket!==serial||!active())return;
    if(!choices.length){status.textContent=tr('Nem található helyszín.','Location not found.');open.disabled=false;return}
    // Show a suggested position, not a confirmed route. Addresses can be ambiguous.
-   status.textContent=tr('Címjavaslat előnézete · válaszd ki a pontos helyszínt:','Suggested location preview · confirm the correct place:');
+   status.textContent=tr('Pontos cím kiválasztása szükséges.','Confirm the correct address.');
    showPreview(choices[0],false);
-   for(const place of choices){const b=make('button',place.name,'co-calendar-map');b.type='button';b.onclick=()=>choose(place,ticket);results.append(b)}
+   for(const place of choices){const b=make('button',place.name,'co-calendar-map');b.type='button';b.title=tr('Helyszín megerősítése','Confirm location');b.onclick=()=>choose(place,ticket);results.append(b)}
   }catch{if(ticket===serial&&active()){status.textContent=tr('A címkeresés sikertelen.','Address lookup failed.');open.disabled=false}}
   finally{clearTimeout(timer);if(ticket===serial)controller=null}
  };
