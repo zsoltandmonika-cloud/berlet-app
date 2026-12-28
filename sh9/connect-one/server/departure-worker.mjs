@@ -9,16 +9,19 @@ export const departurePolicy=Object.freeze({bufferMinutes:10,maxProbes:4,minProb
 export function normalizeDeparturePlan(raw,now=Date.now()){
  if(!raw||!['ownerId','sessionId','connectionId','deviceId','planId'].every(k=>uuid.test(raw[k]??''))||!['z','m'].includes(raw.profile)||!['gmail','outlook','m365'].includes(raw.provider)||!safeText(raw.eventId,512)||!safeText(raw.location,240)||!['road','timetable'].includes(raw.mode)||!finiteInt(raw.eventStart,now-departurePolicy.lateGraceMs,now+departurePolicy.maxPlanAgeMs)||!finiteInt(raw.travelMinutes,1,300)||!finiteInt(raw.createdAt,now-departurePolicy.maxPlanAgeMs,now+5000)||!finiteInt(raw.probes,0,departurePolicy.maxProbes)||!finiteInt(raw.revision,0,2147483647)||!['pending','claimed','cancelled','expired'].includes(raw.state)||typeof raw.monitorTraffic!=='boolean'||raw.mode==='timetable'&&raw.monitorTraffic||!finiteInt(raw.lastProbeAt,0,now+5000))return null;
  const origin=raw.mode==='road'?point(raw.origin):null,destination=raw.mode==='road'?point(raw.destination):null;
+ const timetableDeparture=raw.mode==='timetable'?raw.timetableDeparture:null;
+ if(raw.mode==='timetable'&&!finiteInt(timetableDeparture,raw.eventStart-310*60000,raw.eventStart-10*60000))return null;
  if(raw.mode==='road'&&(!origin||!destination||origin.lat===destination.lat&&origin.lng===destination.lng))return null;
- return {ownerId:raw.ownerId,sessionId:raw.sessionId,connectionId:raw.connectionId,deviceId:raw.deviceId,planId:raw.planId,profile:raw.profile,provider:raw.provider,eventId:raw.eventId,location:raw.location,eventStart:raw.eventStart,travelMinutes:raw.travelMinutes,createdAt:raw.createdAt,probes:raw.probes,revision:raw.revision,state:raw.state,mode:raw.mode,monitorTraffic:raw.monitorTraffic,lastProbeAt:raw.lastProbeAt,origin,destination};
+ return {ownerId:raw.ownerId,sessionId:raw.sessionId,connectionId:raw.connectionId,deviceId:raw.deviceId,planId:raw.planId,profile:raw.profile,provider:raw.provider,eventId:raw.eventId,location:raw.location,eventStart:raw.eventStart,travelMinutes:raw.travelMinutes,createdAt:raw.createdAt,probes:raw.probes,revision:raw.revision,state:raw.state,mode:raw.mode,monitorTraffic:raw.monitorTraffic,lastProbeAt:raw.lastProbeAt,origin,destination,timetableDeparture};
 }
-export function departureDueAt(plan){return plan.eventStart-(plan.travelMinutes+departurePolicy.bufferMinutes)*60000}
+export function departureDueAt(plan){return plan.mode==='timetable'?plan.timetableDeparture:plan.eventStart-(plan.travelMinutes+departurePolicy.bufferMinutes)*60000}
 export function departureProbeDue(plan,now){
  return plan.mode==='road'&&plan.monitorTraffic&&plan.probes<departurePolicy.maxProbes&&now>=Math.min(plan.eventStart-departurePolicy.monitorWindowMs,departureDueAt(plan)-15*60000)&&now<plan.eventStart&&(!plan.lastProbeAt||now-plan.lastProbeAt>=departurePolicy.minProbeGapMs);
 }
 export function eventStillMatches(plan,event){
  return event?.complete===true&&event.cancelled===false&&event.private!==true&&event.id===plan.eventId&&event.start===plan.eventStart&&event.location===plan.location;
 }
+const sameBinding=(a,b)=>['planId','ownerId','sessionId','profile','provider','connectionId','deviceId','eventId','eventStart','location','mode','createdAt','monitorTraffic','timetableDeparture'].every(k=>a[k]===b[k])&&JSON.stringify(a.origin)===JSON.stringify(b.origin)&&JSON.stringify(a.destination)===JSON.stringify(b.destination)&&b.state==='pending';
 export function departureReceiptKey(plan){
  return createHash('sha256').update(JSON.stringify([plan.ownerId,plan.profile,plan.provider,plan.connectionId,plan.deviceId,plan.eventId,plan.eventStart])).digest('hex');
 }
@@ -50,7 +53,7 @@ export async function runDepartureTick({plan:input,authorize,readEvent,reservePr
   const prior=plan;
   const reservation=await reserveProbe({plan,at:clock(),signal});
   const reserved=normalizeDeparturePlan(reservation,clock());
-  if(reservation&&(!reserved||reserved.planId!==prior.planId||reserved.revision!==prior.revision+1||reserved.probes!==prior.probes+1))throw Error('invalid_probe_reservation');
+  if(reservation&&(!reserved||!sameBinding(prior,reserved)||reserved.revision!==prior.revision+1||reserved.probes!==prior.probes+1||reserved.travelMinutes!==prior.travelMinutes||reserved.lastProbeAt<=prior.lastProbeAt))throw Error('invalid_probe_reservation');
   if(reserved){
    plan=reserved;
    if(!await permitted())return {status:'blocked'};
@@ -58,7 +61,7 @@ export async function runDepartureTick({plan:input,authorize,readEvent,reservePr
    if(estimate?.source==='Google Routes'&&estimate.trafficAware===true&&finiteInt(estimate.travelMinutes,1,300)){
     if(!await permitted())return {status:'blocked'};
     const updated=normalizeDeparturePlan(await saveEstimate({plan,travelMinutes:estimate.travelMinutes,signal}),clock());
-    if(!updated||updated.planId!==plan.planId||updated.revision!==plan.revision+1||updated.travelMinutes!==estimate.travelMinutes)return {status:'concurrent'};
+    if(!updated||!sameBinding(plan,updated)||updated.revision!==plan.revision+1||updated.travelMinutes!==estimate.travelMinutes||updated.probes!==plan.probes||updated.lastProbeAt!==plan.lastProbeAt)return {status:'concurrent'};
     plan=updated;
    }
   }
