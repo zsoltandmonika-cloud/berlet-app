@@ -10,7 +10,7 @@ export async function verifyRequest(raw,signature,secret,now){
   if(!await crypto.subtle.verify('HMAC',key,hex(signature),bytes(raw)))return null;
   const r=JSON.parse(raw),p=r.payload;
   if(!exact(r,['ownerId','sessionId','profile','deviceId','issuedAt','payload'])||!['ownerId','sessionId','deviceId'].every(k=>uuid.test(r[k]??''))||!['z','m'].includes(r.profile)||!Number.isSafeInteger(r.issuedAt)||Math.abs(r.issuedAt-now)>30000)return null;
-  if(!exact(p,['kind','eventId','expiresAt'])||p.kind!=='sho-connect-one-departure-v1'||!uuid.test(p.eventId??'')||!Number.isSafeInteger(p.expiresAt)||p.expiresAt<=now||p.expiresAt>now+60000)return null;
+  if(!(exact(p,['kind','eventId','expiresAt'])||exact(p,['kind','eventId','expiresAt','silent'])&&p.silent===true)||p.kind!=='sho-connect-one-departure-v1'||!uuid.test(p.eventId??'')||!Number.isSafeInteger(p.expiresAt)||p.expiresAt<=now||p.expiresAt>now+60000)return null;
   return r;
  }catch{return null}
 }
