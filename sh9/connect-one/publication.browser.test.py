@@ -202,12 +202,20 @@ try:
         expect(page.locator("button.co-tap-row").filter(has_text="Fixture mail")).to_be_visible()
         page.locator("button.co-tap-row").filter(has_text="Fixture mail").click()
         expect(page.locator(".co-mail-detail")).to_be_visible()
-        page.once("dialog",lambda dialog:dialog.dismiss())
+        delete_dialogs=[]
+        delete_dialog_mode={"accept":False}
+        def handle_delete_dialog(dialog):
+            delete_dialogs.append(dialog.message)
+            if delete_dialog_mode["accept"]:dialog.accept()
+            else:dialog.dismiss()
+        page.on("dialog",handle_delete_dialog)
         page.get_by_role("button",name="Törlés",exact=True).click()
         expect(page.locator(".co-mail-detail")).to_be_visible()
         assert not any(c.get("kind")=="mail-action" for c in calls)
-        page.once("dialog",lambda dialog:dialog.accept())
+        delete_dialog_mode["accept"]=True
         page.get_by_role("button",name="Törlés",exact=True).click()
+        page.remove_listener("dialog",handle_delete_dialog)
+        assert len(delete_dialogs)==2 and all("Törölt elemek" in text for text in delete_dialogs)
         expect(page.get_by_text("0 betöltött levél",exact=False)).to_be_visible()
         delete_calls=[c for c in calls if c.get("kind")=="mail-action" and c.get("mailAction",{}).get("action")=="delete"]
         assert len(delete_calls)==1
