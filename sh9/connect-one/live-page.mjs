@@ -1,3 +1,4 @@
+import {createReminderEditor} from './calendar-reminder-editor.mjs?v=20261228-1';
 import {createCalendarMap} from './calendar-event-map.mjs?v=20261228-3';
 import {DEFAULT_MAIL_NOTIFICATIONS,projectMailNotifications} from './mail-notification-preferences.mjs';
 import {SMART_BUILTINS,SMART_ACCOUNT_LIMIT,connectionKey,projectSmartFolders,smartSources,mergeSmartSnapshots} from './smart-folders.mjs';
@@ -12,7 +13,7 @@ import {downloadAttachment} from './mail-attachments.mjs';
 import {createMailFrame} from './mail-html-renderer.mjs';
 // Separate opt-in read-only browser pilot. No live startup while LIVE_CONFIG is disabled.
 import {LIVE_CONFIG} from './live-config.mjs?v=20261228-delete-release-v2';
-import {createConnectOneClient} from './live-client.mjs?v=20261228-calendar-event-2';
+import {createConnectOneClient} from './live-client.mjs?v=20261228-calendar-event-4';
 import {createExistingShoSessionReader} from './sho-session-reader.mjs';
 import {consumeOAuthMessage} from './oauth-handoff.mjs';
 const main=document.getElementById('liveMain'), notice=document.getElementById('liveNotice');
@@ -756,7 +757,8 @@ async function boot(){
    }
    if(reminderData.source==='default')reminderPanel.append(node('p',tr('A naptár alapértelmezett beállítása.','Inherited calendar defaults.'),'co-caption'));
   }
-  reminderPanel.append(node('p',tr('Jelenleg csak megtekintés.','Currently read-only.'),'co-calendar-note'));
+  if(reminderData)reminderPanel.append(createReminderEditor({provider:c.provider,event,en,isActive:()=>profile()===p&&detail.isConnected,
+   capabilities:()=>api.calendarReminderCapabilities(p,c),save:calendarReminderAction=>api.calendarReminderAction(p,c,{calendarReminderAction}),onSaved:backTo}));
   detail.append(reminderPanel);
   if(event.location){
    const place=node('section','','co-calendar-place');
