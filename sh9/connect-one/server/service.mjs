@@ -1,5 +1,6 @@
 import {createDepartureRuntime} from './departure-runtime.mjs';
 import {createCalendarReminderWriter} from './calendar-reminder-write.mjs';
+import {createCalendarEditWriter} from './calendar-edit-write.mjs';
 import {createWidgetDeviceStore} from './widget-device.mjs';
 import {collectLiveWidget} from '../widget-live.mjs';
 import {createMailNotificationRuntime} from './mail-notification-runtime.mjs';
@@ -107,7 +108,7 @@ export function createConnectOneService({pool,registrations,keys,activeKeyId,aut
    if(last?.id!==first.id||last?.sessionId!==first.sessionId)throw Error('unauthorized_profile');
    return rows;
   },
-  async snapshot({session,profile,provider,connectionId,kind,window,maxPages,signal,messageId,attachmentId,folder,gmailLabel,mailAction,preferences,widgetMetadata=false,widgetPreview=false,includeCalendarReminders=false,calendarReminderAction,departureAction}){
+  async snapshot({session,profile,provider,connectionId,kind,window,maxPages,signal,messageId,attachmentId,folder,gmailLabel,mailAction,preferences,widgetMetadata=false,widgetPreview=false,includeCalendarReminders=false,calendarReminderAction,departureAction,calendarEditAction}){
    const initial=await authorizeProfile(session,profile);
    if(typeof initial?.id!=='string'||!initial.id||typeof initial.sessionId!=='string'||!initial.sessionId)throw Error('unauthorized_profile');
    const ownerId=initial.id,sessionId=initial.sessionId;
@@ -151,6 +152,14 @@ export function createConnectOneService({pool,registrations,keys,activeKeyId,aut
     const targets=provider==='gmail'?(await readGmailSource({grant,fetcher,signal,messageId})).targets:await readReplyTargets({grant,fetcher,signal,messageId,folder});
     await ensureSameOwner();if(signal?.aborted)throw Error('request_aborted');
     return {accountKey:account.key,profile,kind,messageId,folder,targets};
+   }
+   if(kind==='calendar-edit-action'){
+    const writer=createCalendarEditWriter({account,enabled:registrations[provider]?.calendarFullEdit===true&&registrations[provider]?.calendarWrite===true,fetcher,now,beforeWrite:ensureSameOwner,authorize:async({requiredScope})=>{
+     await ensureSameOwner();const grant=await broker.grant({session,profile,provider,connectionId,requiredScope});await ensureSameOwner();return grant;
+    }});
+    const result=await writer(calendarEditAction,{signal});
+    try{await ensureSameOwner()}catch{throw Error(calendarEditAction.action==='read'?'unauthorized_profile':'calendar_write_outcome_unknown')}
+    return {accountKey:account.key,profile,kind,result};
    }
    if(kind==='calendar-reminder-capabilities'){
     let write=false;
