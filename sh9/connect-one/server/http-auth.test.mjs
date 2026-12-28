@@ -152,7 +152,7 @@ test('Outlook delete moves a message to Deleted Items with Mail.ReadWrite and ne
  await assert.rejects(writer({...payload,ownerId:'foreign'}),/invalid_mail_action/);
  assert.equal((await writer(payload)).accepted,true);
  assert.equal(identityReads,1);assert.equal(calls.length,1);
- assert.ok(calls[0].url.endsWith('/messages/AAMk_test=/move'));
+ assert.ok(calls[0].url.endsWith('/messages/AAMk_test%3D/move'));
  assert.equal(calls[0].method,'POST');assert.deepEqual(calls[0].body,{destinationId:'deleteditems'});
  assert.equal(calls[0].redirect,'error');assert.equal(calls[0].prefer,'IdType="ImmutableId"');
  let attempts=0;
