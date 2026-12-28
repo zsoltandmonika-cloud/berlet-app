@@ -1,4 +1,6 @@
-import {createCalendarEditor,createCalendarRsvp} from './calendar-full-editor.mjs?v=20261228-full-edit-3';
+import {createCalendarFiles} from './calendar-file-panel.mjs';
+import {projectCalendarPlaces} from './calendar-saved-places.mjs';
+import {createCalendarEditor,createCalendarRsvp} from './calendar-full-editor.mjs?v=20261228-full-edit-4';
 import {createDepartureActivation} from './calendar-departure-activation.mjs?v=20261228-3';
 import {fetchRoadEstimate} from './calendar-road-preview.mjs?v=20261228-1';
 import {CALENDAR_ROUTE_RETURN_KEY,projectCalendarRouteReturn,routeMatchesEvent} from './calendar-travel.mjs?v=20261228-2';
@@ -17,7 +19,7 @@ import {downloadAttachment} from './mail-attachments.mjs';
 import {createMailFrame} from './mail-html-renderer.mjs';
 // Separate opt-in read-only browser pilot. No live startup while LIVE_CONFIG is disabled.
 import {LIVE_CONFIG} from './live-config.mjs?v=20261228-full-edit-gate-1';
-import {createConnectOneClient} from './live-client.mjs?v=20261228-full-edit-3';
+import {createConnectOneClient} from './live-client.mjs?v=20261228-full-edit-4';
 import {createExistingShoSessionReader} from './sho-session-reader.mjs';
 import {consumeOAuthMessage} from './oauth-handoff.mjs';
 const main=document.getElementById('liveMain'), notice=document.getElementById('liveNotice');
@@ -739,6 +741,16 @@ async function boot(){
   });
  });
  }
+ function calendarFiles(c,eventId,isActive){
+  return createCalendarFiles({provider:c.provider,eventId,en,isActive,request:calendarAttachmentAction=>api.calendarAttachment(p,c,{calendarAttachmentAction})});
+ }
+ async function readSavedCalendarPlaces(){
+  const first=await getSession(p);if(!first||first.ownerId!==session.ownerId||first.sessionId!==session.sessionId)throw Error('session_changed');
+  const {data,error}=await auth.from('hh_travel_family_places').select('slot_index,label,place_name,subtitle,latitude,longitude').order('slot_index',{ascending:true}).limit(40);
+  const last=await getSession(p);
+  if(error||!last||last.ownerId!==first.ownerId||last.sessionId!==first.sessionId||profile()!==p)throw Error('unauthorized_profile');
+  return projectCalendarPlaces(data);
+ }
  async function openFullCalendarEditor(c,event=null){
   if(LIVE_CONFIG.calendarFullEditEnabled!==true||profile()!==p||c.status!=='active')return;
   const back=()=>showCalendar(calendarOverviewMode);
@@ -754,12 +766,14 @@ async function boot(){
   const save=async calendarEditAction=>{
    if(profile()!==p||!editor.isConnected)throw Error('session_changed');
    const r=await api.calendarEditAction(p,c,{calendarEditAction});
-   if(r.accepted&&profile()===p&&editor.isConnected)back();
+   if(r.accepted&&profile()===p&&editor.isConnected){if(calendarEditAction.action==='create'&&c.provider!=='gmail'){
+    const saved=node('section','','co-panel');saved.append(node('h2',tr('Esemény mentve','Event saved')),calendarFiles(c,r.eventId,()=>profile()===p&&saved.isConnected),button(tr('Vissza a naptárhoz','Back to calendar'),back));main.replaceChildren(saved);
+   }else back();}
    return r;
   };
   const openSeries=id=>openFullCalendarEditor(c,{id});
   if(result.original?.organizer===false){editor=createCalendarRsvp({original:result.original,accountLabel:accountName(c),en,onSave:save,onCancel:back,onOpenSeries:openSeries,isActive:()=>profile()===p&&editor.isConnected});main.replaceChildren(editor);return}
-  editor=createCalendarEditor({provider:c.provider,onOpenSeries:openSeries,accountLabel:accountName(c),selectedDate:calendarOverviewMode==='month'?calendarSelectedDay:undefined,original:result.original,en,isActive:()=>profile()===p&&editor.isConnected,onCancel:back,onSave:save,onRemove:save,
+  editor=createCalendarEditor({provider:c.provider,onOpenSeries:openSeries,loadPlaces:readSavedCalendarPlaces,attachmentPanel:calendarFiles(c,null,()=>profile()===p&&editor.isConnected),accountLabel:accountName(c),selectedDate:calendarOverviewMode==='month'?calendarSelectedDay:undefined,original:result.original,en,isActive:()=>profile()===p&&editor.isConnected,onCancel:back,onSave:save,onRemove:save,
    historyScope:{profile:p,ownerId:session.ownerId,sessionId:session.sessionId,accounts:[c]},
    historyAutoLoad:!calendarHistorySuppressed.has(connectionKey(c)),loadHistory:({signal})=>api.calendarRecipientHistory(p,c,{signal}),
    onClearHistory:()=>calendarHistorySuppressed.add(connectionKey(c)),onEnableHistory:()=>calendarHistorySuppressed.delete(connectionKey(c))});
@@ -823,6 +837,7 @@ async function boot(){
   if(reminderData)reminderPanel.append(createReminderEditor({provider:c.provider,event,en,isActive:()=>profile()===p&&detail.isConnected,
    capabilities:()=>api.calendarReminderCapabilities(p,c),save:calendarReminderAction=>api.calendarReminderAction(p,c,{calendarReminderAction}),onSaved:backTo,departureRoute}));
   detail.append(reminderPanel);
+  if(LIVE_CONFIG.calendarFullEditEnabled===true)detail.append(calendarFiles(c,event.id,()=>profile()===p&&detail.isConnected));
   if(event.location){
    const place=node('section','','co-calendar-place');
    place.append(node('span',tr('Helyszín','Location'),'co-calendar-meta-label'),node('strong',event.location,'co-calendar-place-name'));

@@ -41,7 +41,7 @@ export function calendarEditorPayload({provider,original=null,values,requestId,c
  }
  return {action:'create',requestId,confirmed:true,notifyGuests,fields};
 }
-export function createCalendarEditor({provider,accountLabel,selectedDate,original=null,en=false,onSave,onCancel,onRemove,onOpenSeries=null,isActive=()=>true,historyScope=null,loadHistory=null,historyAutoLoad=true,onClearHistory=()=>{},onEnableHistory=()=>{},doc=document,requestId=globalThis.crypto?.randomUUID?.(),now=Date.now()}){
+export function createCalendarEditor({provider,accountLabel,selectedDate,original=null,en=false,onSave,onCancel,onRemove,onOpenSeries=null,attachmentPanel=null,loadPlaces=null,isActive=()=>true,historyScope=null,loadHistory=null,historyAutoLoad=true,onClearHistory=()=>{},onEnableHistory=()=>{},doc=document,requestId=globalThis.crypto?.randomUUID?.(),now=Date.now()}){
  const tr=(hu,english)=>en?english:hu;
  const make=(tag,txt='',cls='')=>{const el=doc.createElement(tag);el.textContent=txt;if(cls)el.className=cls;return el};
  const root=make('section','','co-panel co-full-calendar-editor'),form=make('form','','co-compose-fields');
@@ -114,6 +114,14 @@ export function createCalendarEditor({provider,accountLabel,selectedDate,origina
   form.append(repeat);
  }else if(original?.editScope==='series')form.append(make('p',tr('Az összetett ismétlődési szabály változatlan marad.','The complex recurrence rule remains unchanged.'),'co-caption'));
  const location=row(form,'location',tr('Helyszín','Location'),'input','text',original?.location??'');location.maxLength=500;
+ if(typeof loadPlaces==='function'){
+  const places=make('div','','co-recipient-suggestions');let loading=false;
+  form.append(button(tr('Mentett Family Guard helyszínek','Saved Family Guard places'),async()=>{
+   if(loading||busy||uncertain||!isActive())return;loading=true;places.replaceChildren(make('p',tr('Betöltés…','Loading…'),'co-caption'));
+   try{const items=await loadPlaces();if(!isActive())return;places.replaceChildren();for(const item of items){places.append(button((item.label?item.label+' · ':'')+item.address,()=>{location.value=item.address;markDirty();places.replaceChildren()}))}if(!items.length)places.append(make('p',tr('Nincs mentett helyszín.','No saved places.'),'co-caption'))}
+   catch{if(isActive())places.replaceChildren(make('p',tr('A helyszínek nem érhetők el.','Saved places unavailable.'),'co-caption'))}finally{loading=false}
+  }),places);
+ }
  const more=make('details','','co-editor-more');more.open=Boolean(original);
  more.append(make('summary',tr('További beállítások · résztvevők, leírás, emlékeztető','More options · participants, description, reminder')));
  const desc=row(more,'description',tr('Leírás','Description'),'textarea','text',original?.description??'');desc.maxLength=12000;if(original&&!original.descriptionEditable)desc.readOnly=true;
@@ -204,6 +212,7 @@ export function createCalendarEditor({provider,accountLabel,selectedDate,origina
   const option=make('option',label);option.value=v;reminder.append(option);
  }reminder.value='keep';
  form.append(more);
+ if(attachmentPanel)root.append(attachmentPanel);
  const confirmed=make('input');confirmed.type='checkbox';
  const confirmation=make('label',tr(' Ellenőriztem az adatokat és a meghívottakat. A mentés meghívót vagy módosítási értesítést küldhet.',' I reviewed the details and attendees. Saving may send invitations or updates.'),'co-compose-confirm');confirmation.prepend(confirmed);
  const controls=make('div','','co-toolbar'),save=make('button',tr('Mentés','Save'),'co-tool'),cancel=button(tr('Mégse','Cancel'),()=>{
