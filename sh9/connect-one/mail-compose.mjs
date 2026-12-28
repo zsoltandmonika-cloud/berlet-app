@@ -14,7 +14,7 @@ export function composePayload({action,to='',cc='',bcc='',subject='',body='',mes
   return {action,confirmed:true,to:addresses(to,true),cc:addresses(cc),subject,body,...(fullCompose?{bcc:addresses(bcc),attachments}: {})};
  }
  if(typeof messageId!=='string'||!messageId||(provider==='gmail'?folder!==undefined:typeof folder!=='string'||!folder))throw Error('invalid_mail_action');
- return {action,confirmed:true,messageId,...(provider==='gmail'?{}:{folder}),body,...(action==='forward'?{to:addresses(to,true)}:{})};
+ return {action,confirmed:true,messageId,...(provider==='gmail'?{}:{folder}),body,...(action==='forward'?{to:addresses(to,true)}:{}),...(fullCompose?{attachments}:{})};
 }
 export function createMailComposer({action,provider='outlook',accountLabel,original=null,signature='',onSubmit,onCancel,fullCompose=false,en=false,historyScope=null,loadHistory=null,historyAutoLoad=true,onClearHistory=()=>{},onEnableHistory=()=>{},isActive=()=>true,doc=document}){
  if(!['send','reply','forward'].includes(action)||typeof onSubmit!=='function'||typeof onCancel!=='function')throw Error('invalid_mail_action');
@@ -23,7 +23,7 @@ export function createMailComposer({action,provider='outlook',accountLabel,origi
  const heading={send:'Új levél',reply:'Válasz',forward:'Továbbítás'}[action];
  root.append(node('h2',heading),node('p','Küldő fiók: '+accountLabel,'co-caption'));
  if(original)root.append(node('p','Eredeti tárgy: '+(original.title||'(Nincs tárgy)')));
- const inputs={};const tr=(hu,english)=>en?english:hu;const extended=fullCompose===true&&action==='send';
+ const inputs={};const tr=(hu,english)=>en?english:hu;const extended=fullCompose===true;
  function field(key,label,tag='input',max=998){
   const wrap=node('label',label,'co-compose-label'),input=node(tag);
   input.name=key;input.maxLength=max;input.autocomplete='off';input.spellcheck=key==='body'||key==='subject';
@@ -144,11 +144,12 @@ export function createMailComposer({action,provider='outlook',accountLabel,origi
  const update=()=>{submit.disabled=busy||closed||uncertain||reading||!check.checked;if(picker)picker.disabled=busy||closed||uncertain||reading;if(filesList)for(const b of filesList.querySelectorAll('button'))b.disabled=busy||closed||uncertain||reading;if(historyPanel)for(const b of historyPanel.querySelectorAll('button'))b.disabled=busy||closed||uncertain||reading};
  check.onchange=update;
  form.oninput=e=>{if(e.target!==check){check.checked=false;update()}};
- cancel.onclick=()=>{if(!busy&&!reading){closed=true;historyVersion++;historyController?.abort();historyRows=[];historyGroups=[];attachments=[];onCancel()}};
+ cancel.onclick=()=>{if(!busy&&!reading){if(!closed&&!uncertain&&(attachments.length||Object.entries(inputs).some(([k,v])=>v.value!==(k==='body'?initialComposeBody(signature):'')))&&!globalThis.confirm?.(tr('Elveted a nem mentett levelet?','Discard the unsaved message?')))return;closed=true;historyVersion++;historyController?.abort();historyRows=[];historyGroups=[];attachments=[];onCancel()}};
  form.onsubmit=async e=>{
   e.preventDefault();if(busy||closed||uncertain||reading||!check.checked)return;
   let payload;try{payload=composePayload({action,provider,fullCompose:extended,attachments,...Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.value])),messageId:original?.id,folder:original?.folder})}
   catch{status.textContent='Ellenőrizd a címzetteket és a levél tartalmát.';return}
+  if(extended&&!attachments.length&&/(?:csatol(?:tam|om|va|mány)|mellékel(?:tem|ve)|attached|attachment|enclosed)/iu.test(inputs.body.value)&&!globalThis.confirm?.(tr('A levél szövege csatolmányt említ, de nincs kiválasztott fájl. Ennek ellenére elküldöd?','The message mentions an attachment, but no file is selected. Send anyway?')))return;
   busy=true;update();cancel.disabled=true;check.disabled=true;Object.values(inputs).forEach(i=>i.disabled=true);status.textContent='Kérés elküldése…';
   try{
    const r=await onSubmit(payload);
@@ -159,7 +160,7 @@ export function createMailComposer({action,provider='outlook',accountLabel,origi
    const code=e?.message;
    const safe=['mail_reply_target_unavailable','mail_reply_target_changed','mail_identity_unavailable','mail_sender_changed','mail_write_disabled','mail_write_consent_required','provider_permission_denied','reauthentication_required','invalid_mail_action','invalid_mail_recipient','mail_action_rejected','provider_rate_limited','rate_limited','request_too_large','message_too_large','invalid_mail_attachment','attachment_too_large','authentication_required','unauthorized_profile','connection_not_found'];
    uncertain=!safe.includes(code);
-   status.textContent=uncertain?'A küldés eredménye bizonytalan. Ellenőrizd az Elküldött mappát; ne küldd újra automatikusan.':code==='mail_write_disabled'||code==='mail_write_consent_required'?'Az írási engedély még nincs aktiválva.':['request_too_large','message_too_large'].includes(code)?'A levél túllépi a pilot méretkorlátját.':'A küldési kérést nem fogadták el.';
+   status.textContent=uncertain?'A küldés eredménye bizonytalan. Ellenőrizd az Elküldött és a Piszkozatok mappát; ne küldd újra automatikusan.':code==='mail_write_disabled'||code==='mail_write_consent_required'?'Az írási engedély még nincs aktiválva.':['request_too_large','message_too_large'].includes(code)?'A levél túllépi a pilot méretkorlátját.':'A küldési kérést nem fogadták el.';
   }finally{
    busy=false;cancel.disabled=false;check.disabled=closed||uncertain;
    Object.values(inputs).forEach(i=>i.disabled=closed||uncertain);check.checked=false;update();

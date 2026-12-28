@@ -155,12 +155,12 @@ export function createConnectOneClient({apiOrigin,callbackUrl,getSession,fetcher
   async mailFullSend(profile,connection,{mailAction,signal}){
    if(mailWriteEnabled!==true||mailFullComposeEnabled!==true)throw Error('mail_write_disabled');
    const c=validateConnection(connection,profile);if(c.status!=='active')throw Error('reauthentication_required');
-   if(mailAction?.action!=='send'||mailAction.confirmed!==true)throw Error('invalid_mail_action');
+   if(!['send','reply','forward'].includes(mailAction?.action)||mailAction.confirmed!==true)throw Error('invalid_mail_action');
    const payload={provider:c.provider,connectionId:c.connectionId,mailAction};
    if(new TextEncoder().encode(JSON.stringify({profile,...payload})).length>3*1024*1024)throw Error('request_too_large');
    const d=await request(profile,'mail-full-send',payload,signal);
-   if(d?.accountKey!==accountKey(profile,c.provider,c.connectionId)||d.profile!==profile||d.kind!=='mail-full-send'||d.result?.action!=='send'||d.result.accepted!==true)throw Error('mail_action_outcome_unknown');
-   return {action:'send',accepted:true};
+   if(d?.accountKey!==accountKey(profile,c.provider,c.connectionId)||d.profile!==profile||d.kind!=='mail-full-send'||d.result?.action!==mailAction.action||d.result.accepted!==true)throw Error('mail_action_outcome_unknown');
+   return {action:mailAction.action,accepted:true};
   },
   async mailAction(profile,connection,{mailAction,signal}){
    if(mailAction?.action==='delete'?mailDeleteEnabled!==true:mailWriteEnabled!==true)throw Error('mail_write_disabled');
