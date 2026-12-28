@@ -1164,7 +1164,7 @@ async function boot(){
   const view=node('section','','co-calendar-overview');
   const head=node('div','','co-calendar-overview-head');
   head.append(node('div','', 'co-calendar-mark'),node('div','','co-calendar-overview-copy'));
-  head.lastChild.append(node('h2',tr('Naptár és Agenda','Calendar and agenda')),node('p',tr('Havi áttekintés és időrendi napirend · az események koppintásra nyithatók.','Monthly overview and chronological agenda · tap an event to open it.'),'co-caption'));
+  head.lastChild.append(node('h2',tr('Naptár és Agenda','Calendar and agenda')));
   const modes=node('div','','co-calendar-modebar');
   const monthButton=button(tr('Havi nézet','Month view'),()=>showCalendar('month',calendarOverviewMonth));
   monthButton.className='co-calendar-mode-button';monthButton.setAttribute('aria-pressed',String(calendarOverviewMode==='month'));
