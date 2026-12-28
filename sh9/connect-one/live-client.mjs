@@ -7,7 +7,7 @@ import {validMailFolder,projectFolderUnread} from './mail-folders.mjs';
 import {validAttachmentId,projectAttachmentList,projectAttachmentFile} from './mail-attachments.mjs';
 // Authenticated live Connect One client. Instantiate only with trusted deployment configuration.
 // Never persist provider tokens, SHO session tokens, or mailbox/calendar data here.
-import {accountKey,normalizeRecord} from './account-model.mjs?v=20261228-premium-v2';
+import {accountKey,normalizeRecord} from './account-model.mjs?v=20261228-calendar-event-2';
 import {validGraphMessageId,projectMessageDetail} from './mail-detail.mjs';
 const providers=new Set(['gmail','outlook','m365']), profiles=new Set(['z','m']);
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
