@@ -125,7 +125,14 @@ export function createConnectOneClient({apiOrigin,callbackUrl,getSession,fetcher
   async mailAction(profile,connection,{mailAction,signal}){
    if(mailWriteEnabled!==true)throw Error('mail_write_disabled');
    const c=validateConnection(connection,profile);if(c.status!=='active')throw Error('reauthentication_required');
-   if(!(c.provider==='gmail'?['send','reply','forward','mark-read']:['send','reply','forward','mark-read']).includes(mailAction?.action)||mailAction.confirmed!==true)throw Error('invalid_mail_action');
+   if(!['send','reply','forward','mark-read','delete'].includes(mailAction?.action)||mailAction.confirmed!==true)throw Error('invalid_mail_action');
+   if(mailAction.action==='delete'){
+    const sender=mailAction.expectedSender;
+    if(typeof sender!=='string'||sender.length>254||!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(sender))throw Error('invalid_mail_action');
+    if(c.provider==='gmail'){
+     if(!validGmailMessageId(mailAction.messageId)||mailAction.folder!==undefined)throw Error('invalid_mail_action');
+    }else if(!validGraphMessageId(mailAction.messageId)||!validMailFolder(mailAction.folder)||mailAction.folder==='deleteditems')throw Error('invalid_mail_action');
+   }
    const payload={provider:c.provider,connectionId:c.connectionId,kind:'mail-action',mailAction};
    if(new TextEncoder().encode(JSON.stringify({profile,...payload})).length>24576)throw Error('request_too_large');
    const key=accountKey(profile,c.provider,c.connectionId);
