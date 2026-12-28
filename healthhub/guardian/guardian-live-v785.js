@@ -10,6 +10,7 @@
 'use strict';
 const $=id=>d.getElementById(id);
 const cfg=w.HH_CENTRAL_VAULT;
+const readOnlyCalendarPreview=d.documentElement?.dataset?.guardianMapPreview==='on';
 const NATIVE_OAUTH=(()=>{try{return w.sessionStorage.getItem('hh-one-native-oauth-v1063')==='1'}catch(_){return false}})();
 const api=cfg&&cfg.enabled&&cfg.supabaseUrl&&cfg.publishableKey&&w.supabase&&w.supabase.createClient
  ?w.supabase.createClient(cfg.supabaseUrl,cfg.publishableKey,{
@@ -265,6 +266,7 @@ function resetPolling(){
  }
 }
 function clearRow(k,uid){
+ if(readOnlyCalendarPreview)return Promise.resolve();
  if(!api||!k||!uid)return Promise.resolve();
  uploads=uploads.catch(()=>{}).then(async()=>{
   const {error}=await api.from(TABLE).delete().eq('profile_key',k).eq('owner_id',uid);
@@ -310,6 +312,7 @@ function onProfileChanged(){
  if(!sharing)resumeOwnPhoneAutoFollow();
 }
 function onGpsFix(pos){
+ if(readOnlyCalendarPreview)return;
  // The desktop browser is not Monika's registered Android device.
  const ua=String(w.navigator?.userAgent||'');
  if(sharingProfile==='monika'&&ua&&!/Android/i.test(ua))return;
@@ -345,6 +348,7 @@ function onGpsFix(pos){
  }).catch(e=>{lastUploaded=0;msg('Megosztási hiba: '+(e&&e.message||'hálózat'))});
 }
 function syncSettings(){
+ if(readOnlyCalendarPreview)return Promise.resolve();
  if(!api||!user||!access.includes(self()))return Promise.resolve();
  const k=self(),g=w.HH_GUARDIAN_V761&&w.HH_GUARDIAN_V761.getLocationSettings?w.HH_GUARDIAN_V761.getLocationSettings():{};
  const uid=user.id;
@@ -378,7 +382,7 @@ async function loadSettings(){
   if(validIntervals.includes(Number(data.refresh_interval_ms))){
    interval=Number(data.refresh_interval_ms);
    const select=$('guardianLiveInterval');if(select)select.value=String(interval);
-   try{w.localStorage.setItem(INTERVAL_KEY,String(interval))}catch(_){}
+   if(!readOnlyCalendarPreview)try{w.localStorage.setItem(INTERVAL_KEY,String(interval))}catch(_){}
   }
   // Preserve the saved refresh interval, but never use older cloud
   // follow_map/map_3d booleans to switch off the requested launch view.
@@ -452,6 +456,7 @@ async function refreshAuth(){
  }
 }
 function startSharing(){
+ if(readOnlyCalendarPreview)return;
  const p=self();
  const ua=String(w.navigator?.userAgent||'');
  if(p==='monika'&&ua&&!/Android/i.test(ua)){
@@ -482,6 +487,7 @@ function startSharing(){
  else if(!guardian||!guardian.active){const start=$('guardianStart');if(start)start.click()}
 }
 function maybeAutoStart(){
+ if(readOnlyCalendarPreview)return;
  if(sharing||d.hidden||!user||!access.includes(self())||!autoEnabled())return;
  startSharing();
 }
@@ -501,6 +507,7 @@ function userStopSharing(){
  msg('Megosztás és automatikus újraindítás kikapcsolva ezen a telefonon.');
 }
 function resetDevice(){
+ if(readOnlyCalendarPreview)return;
  if(sharing){msg('Előbb állítsd le az élő megosztást.');return}
  if(w.confirm&&!w.confirm('Biztosan a '+label(self())+' profilhoz tartozik ez a FIZIKAI telefon?\n\nCsak a tényleges tulajdonos saját készülékén módosítsd a hozzárendelést. Más személy GPS-adatait nem mozgatjuk át.'))return;
  try{w.localStorage.removeItem(DEVICE_KEY)}catch(_){}

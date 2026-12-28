@@ -2,6 +2,8 @@
 (function(w,d){
 'use strict';
 const $=id=>d.getElementById(id);
+const calendarPreview=d.documentElement?.dataset?.guardianMapPreview==='on';
+let calendarDestination=null,calendarPin=null;
 const neutral=[19.0467,47.5060]; // Budapest city-center discovery view, NOT a family or device coordinate.
 let map=null,marker=null,watchId=null,active=false,hasFix=false,follow=true,threeD=true,path=[],distance=0,ready=false,last=null;
 let gpsSession=0,fallbackAttempted=false,fallbackPending=false,lastBrowserFixAt=0;
@@ -58,6 +60,11 @@ function report(s){
 }
 function message(s){mapError.textContent=s;mapError.hidden=!s}
 function renderButtons(){
+ if(calendarPreview){
+  $('guardianFollow')?.setAttribute('aria-pressed',String(follow));
+  $('guardian3D')?.setAttribute('aria-pressed',String(threeD));
+  return;
+ }
  const retry=$('guardianRetryGps812');
  if(retry){retry.hidden=!active||hasFix;retry.disabled=!active||fallbackPending}
  $('guardianStart').disabled=active;
@@ -329,7 +336,7 @@ function retryGps(){
 }
 function applyView(){
  renderButtons();
- if(!active&&!marker)$('guardianMapLabel').textContent=(threeD?'3D':'SÍK')+' BUDAPEST · FELFEDEZŐ NÉZET';
+ if(!calendarPreview&&!active&&!marker)$('guardianMapLabel').textContent=(threeD?'3D':'SÍK')+' BUDAPEST · FELFEDEZŐ NÉZET';
  if(!map||!ready)return;
  if(map.getLayer('guardian-buildings-3d'))map.setLayoutProperty('guardian-buildings-3d','visibility',threeD?'visible':'none');
  map.easeTo({pitch:threeD?58:0,bearing:threeD?-21:0,duration:620});
@@ -341,7 +348,7 @@ function setRemoteMarkerPreferred(yes){
   if(el&&el.classList)el.classList.toggle('hh-guardian-local-superseded-v837',!!yes);
  }
 }
-function notifySettings(){try{if(typeof w.CustomEvent==='function')d.dispatchEvent(new w.CustomEvent('hh-guardian-location-settings-changed'))}catch(_){}}
+function notifySettings(){if(calendarPreview)return;try{if(typeof w.CustomEvent==='function')d.dispatchEvent(new w.CustomEvent('hh-guardian-location-settings-changed'))}catch(_){}}
 function applyLocationSettings(settings){
  if(settings&&typeof settings.follow_map==='boolean')follow=settings.follow_map;
  if(settings&&typeof settings.map_3d==='boolean')threeD=settings.map_3d;
@@ -530,7 +537,7 @@ function initMap(){
  try{
   map=new w.maplibregl.Map({
    container:'guardianMap',style:'https://tiles.openfreemap.org/styles/bright',
-   center:neutral,zoom:15.3,pitch:58,bearing:-21,antialias:true,attributionControl:false
+   center:calendarPreview&&calendarDestination?[calendarDestination.lng,calendarDestination.lat]:neutral,zoom:calendarPreview?16.5:15.3,pitch:58,bearing:-21,antialias:true,attributionControl:false
   });
   map.addControl(new w.maplibregl.NavigationControl({showCompass:true}),'bottom-right');
   // v830: MapLibre 4.7.1 starts a compact credit control EXPANDED
@@ -600,6 +607,45 @@ function initMap(){
   map.on('error',function(e){if(!ready)message('Nem sikerült letölteni a térképet. GPS engedély nélkül is próbálkozhatsz később.')});
   map.on('dragstart',function(){follow=false;renderButtons();notifySettings()});
  }catch(e){message('A térkép megjelenítése nem támogatott ezen az eszközön.')}
+}
+// A Calendar embed uses this exact renderer and controls, but never starts
+// a second GPS watch, changes owner binding, or writes Family Guard settings.
+if(calendarPreview){
+ follow=false;threeD=true;
+ d.documentElement.dataset.guardianProfile=name()==='Mónika'?'m':'z';
+ const expectedProfile=d.documentElement.dataset.guardianProfile;
+ function setPreviewDestination(place){
+  if(!place||typeof place.name!=='string'||!place.name.trim()||place.name.length>220||
+    !Number.isFinite(place.lat)||!Number.isFinite(place.lng)||Math.abs(place.lat)>90||Math.abs(place.lng)>180||
+    (name()==='Mónika'?'m':'z')!==expectedProfile)return false;
+  calendarDestination={name:place.name,lat:place.lat,lng:place.lng,confirmed:place.confirmed===true};
+  follow=false;renderButtons();
+  if(!map)initMap();
+  if(!map)return false;
+  calendarPin?.remove();calendarPin=null;
+  const pin=d.createElement('div');pin.className='hh-map-search-pin-v819';
+  pin.textContent='📍';pin.setAttribute('aria-label',(calendarDestination.confirmed?'Úti cél: ':'Ellenőrizendő címjavaslat: ')+calendarDestination.name);
+  calendarPin=new w.maplibregl.Marker({element:pin,anchor:'bottom'}).setLngLat([place.lng,place.lat]).addTo(map);
+  map.easeTo({center:[place.lng,place.lat],zoom:16.5,duration:ready?450:0});
+  return true;
+ }
+ function previewFollow(){
+  follow=!follow;renderButtons();
+  if(follow)w.HH_GUARDIAN_PROFILE_FOLLOW_V837?.requestFollow?.();
+  else if(calendarDestination&&map)map.easeTo({center:[calendarDestination.lng,calendarDestination.lat],zoom:16.5,duration:450});
+ }
+ $('guardianFollow')?.addEventListener('click',previewFollow);
+ $('guardian3D')?.addEventListener('click',toggle3D);
+ w.addEventListener('storage',e=>{if(e.key==='hh-profile'&&(name()==='Mónika'?'m':'z')!==expectedProfile){
+  calendarPin?.remove();calendarPin=null;map?.remove();map=null;ready=false;
+ }});
+ w.addEventListener('pagehide',()=>{calendarPin?.remove();map?.remove();map=null;ready=false});
+ w.HH_GUARDIAN_V761=Object.freeze({version:'761',setPreviewDestination,
+  startFollowing(){if(!follow)previewFollow()},pauseCameraForMapSearch(){follow=false;renderButtons();return true},
+  getLocationSettings:locationSettings,applyLocationSettings,setRemoteMarkerPreferred,
+  get map(){return map},get active(){return false},get lastGpsFixAt(){return 0},get latestOwnBrowserFix(){return null},get pointCount(){return 0}});
+ renderButtons();
+ return;
 }
 $('guardianStart').addEventListener('click',start);
 const retryGpsButton=$('guardianRetryGps812');if(retryGpsButton)retryGpsButton.addEventListener('click',retryGps);
