@@ -325,7 +325,7 @@ async function boot(){
    actions.append(mark);
    // A recoverable delete is offered only outside the provider's Deleted Items/Trash folder.
    const isDeletedFolder=c.provider==='gmail'?gmailLabel==='TRASH':folder==='deleteditems';
-   if(!isDeletedFolder){
+   if(LIVE_CONFIG.mailDeleteEnabled===true&&!isDeletedFolder){
     actions.append(makeAction(tr('Törlés','Delete'),'M3 6h18 M8 6V3h8v3 M5 6l1 15h12l1-15 M10 11v6 M14 11v6',async()=>{
      const identity=await run(signal=>api.mailIdentity(p,c,{signal}));
      if(!identity||!detail.isConnected)return;
