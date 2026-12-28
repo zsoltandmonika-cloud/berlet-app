@@ -110,3 +110,12 @@ test('road adapter is default off; current traffic only, no fallback or credenti
  assert.deepEqual(await createDepartureRoadEstimator({...opts,enabled:true})(points),{source:'Google Routes',trafficAware:true,travelMinutes:27});
  await assert.rejects(createDepartureRoadEstimator({...opts,enabled:true,fetcher:async()=>new Response(null,{status:503})})(points),/departure_traffic_unavailable/);
 });
+
+import {validateDepartureAction} from './departure-runtime.mjs';
+test('enrollment is an explicit fixed-time user action with no caller-supplied profile or content',()=>{
+ const x={action:'enroll',endpoint:'https://fcm.googleapis.com/fcm/send/'+ 'a'.repeat(80),eventId:'fixture',eventStart:plan.eventStart,departureAt:now,confirmed:true};
+ assert.deepEqual(validateDepartureAction(x),x);
+ for(const patch of [{confirmed:false},{profile:'z'},{location:'private'},{departureAt:plan.eventStart},{eventId:'../foreign'}])assert.throws(()=>validateDepartureAction({...x,...patch}),/invalid_departure_action/);
+ const status={action:'status',endpoint:x.endpoint,eventId:x.eventId,eventStart:x.eventStart};assert.deepEqual(validateDepartureAction(status),status);
+ assert.throws(()=>validateDepartureAction({...status,departureAt:now}),/invalid_departure_action/);
+});
