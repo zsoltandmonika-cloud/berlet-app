@@ -56,6 +56,7 @@ android {
 
     defaultConfig {
         applicationId = "hu.zsoltmonika.healthhubbridge"
+        testInstrumentationRunner = "hu.zsoltmonika.healthhubbridge.WidgetVisualProbe"
         minSdk = 26
         // Samsung Health Data SDK 1.1.0 requires API 29. Keep standard HH One
         // minSdk 26; raise it ONLY for the private Samsung Direct debug pilot.
