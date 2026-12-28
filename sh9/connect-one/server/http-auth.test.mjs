@@ -447,12 +447,12 @@ test('delete-only mailbox capabilities never expose send or mark-read',()=>{
 
 test('calendar reminder read response preserves only validated metadata',async()=>{
  const service={begin:async()=>{},complete:async()=>{},connections:async()=>{},snapshot:async a=>{
-  assert.equal(a.includeCalendarReminders,true);
-  return {accountKey:'fixture',kind:a.kind,rows:[{key:'r',accountKey:'fixture',profile,kind:'calendar',id:'fixture',title:'Fixture',start:'2026-12-30T11:00:00Z',end:'2026-12-30T12:00:00Z',reminders:{source:'custom',items:[{method:'popup',minutes:30,token:'leak'}],token:'leak'},accessToken:'leak'}],warnings:[],pages:1,complete:true,paginationComplete:true};
+  assert.equal(a.includeCalendarReminders,true);assert.equal(a.widgetMetadata,true);
+  return {accountKey:'fixture',kind:a.kind,rows:[{key:'r',accountKey:'fixture',profile,kind:'calendar',id:'fixture',title:'Fixture',start:'2026-12-30T11:00:00Z',end:'2026-12-30T12:00:00Z',location:'Fixture street',reminders:{source:'custom',items:[{method:'popup',minutes:30,token:'leak'}],token:'leak'},accessToken:'leak'}],warnings:[],pages:1,complete:true,paginationComplete:true};
  }};
  const handle=createConnectOneHttp({service,allowedOrigin:origin,rateLimit:async()=>true});
  const r=await handle(req('snapshot',{profile,provider,connectionId,kind:'calendar',window:{start:'2026-12-30T00:00:00Z',end:'2026-12-31T00:00:00Z'}}));
- assert.equal(r.status,200);const data=await r.json();assert.deepEqual(data.rows[0].reminders,{source:'custom',items:[{method:'popup',minutes:30}]});assert.equal(JSON.stringify(data).includes('leak'),false);
+ assert.equal(r.status,200);const data=await r.json();assert.equal(data.rows[0].location,'Fixture street');assert.deepEqual(data.rows[0].reminders,{source:'custom',items:[{method:'popup',minutes:30}]});assert.equal(JSON.stringify(data).includes('leak'),false);
 });
 test('calendar reminder action rejects unconfirmed or foreign fields before service',async()=>{
  const calls=[];const service={begin:async()=>{},complete:async()=>{},connections:async()=>{},snapshot:async a=>{calls.push(a);return {accountKey:'fixture',profile,kind:a.kind,result:{eventId:a.calendarReminderAction.eventId,accepted:true,token:'leak'}}}};
