@@ -1,4 +1,5 @@
 import {combineRecipientSources} from './recipient-sources.mjs';
+import {createExistingDraftEditor} from './mail-existing-draft-editor.mjs';
 import {createCalendarFiles} from './calendar-file-panel.mjs';
 import {projectCalendarPlaces} from './calendar-saved-places.mjs';
 import {createCalendarEditor,createCalendarRsvp} from './calendar-full-editor.mjs?v=20261228-full-edit-8';
@@ -14,13 +15,13 @@ import {orderAccounts,moveAccountOrder} from './account-order.mjs?v=20261228-1';
 import {CALENDAR_ASSIGNEES,calendarEventLabelKey,defaultCalendarAssignee,defaultCalendarColor,projectCalendarLabel} from './calendar-labels.mjs?v=20261227-2';
 import {calendarMonthGrid,calendarMonthWindow,calendarAgendaWindow,calendarMonthLabel,calendarTodayMonth,calendarTodayKey,calendarShiftMonth,calendarEventDayKey,calendarEventOccursOn,calendarEventAgendaDay} from './calendar-overview.mjs?v=20261228-all-day-1';
 import {GMAIL_LABELS} from './gmail-folders.mjs';
-import {createMailComposer} from './mail-compose.mjs';
+import {createMailComposer} from './mail-compose.mjs?v=20261228-full-compose-6';
 import {MAIL_FOLDERS,filterLoadedMail} from './mail-folders.mjs';
 import {downloadAttachment} from './mail-attachments.mjs';
-import {createMailFrame} from './mail-html-renderer.mjs';
+import {createMailFrame} from './mail-html-renderer.mjs?v=20261228-fit-width-1';
 // Separate opt-in read-only browser pilot. No live startup while LIVE_CONFIG is disabled.
-import {LIVE_CONFIG} from './live-config.mjs?v=20261228-full-edit-gate-1';
-import {createConnectOneClient} from './live-client.mjs?v=20261228-full-edit-8';
+import {LIVE_CONFIG} from './live-config.mjs?v=20261228-combined-rc1';
+import {createConnectOneClient} from './live-client.mjs?v=20261228-combined-rc1';
 import {createExistingShoSessionReader} from './sho-session-reader.mjs';
 import {consumeOAuthMessage} from './oauth-handoff.mjs';
 const main=document.getElementById('liveMain'), notice=document.getElementById('liveNotice');
@@ -109,8 +110,8 @@ async function boot(){
   }catch{}
  }
  let nativePairTicket=null,nativePairResult=null;
- const expandedAccounts=new Map(),overviewIdentities=new Map(),calendarHistorySuppressed=new Set();
- const clear=()=>{departureReturn=null;epoch++;controller?.abort();controller=null;detach?.();detach=null;try{popup?.close()}catch{}popup=null;rows=[];smartRules=[];calendarLabels=new Map();calendarLabelsLoaded=false;calendarEvents=[];calendarUnavailable=0;expandedAccounts.clear();overviewIdentities.clear();calendarHistorySuppressed.clear();main.replaceChildren()};
+ const expandedAccounts=new Map(),overviewIdentities=new Map(),calendarHistorySuppressed=new Set(),mailHistorySuppressed=new Set();
+ const clear=()=>{departureReturn=null;epoch++;controller?.abort();controller=null;detach?.();detach=null;try{popup?.close()}catch{}popup=null;rows=[];smartRules=[];calendarLabels=new Map();calendarLabelsLoaded=false;calendarEvents=[];calendarUnavailable=0;expandedAccounts.clear();overviewIdentities.clear();calendarHistorySuppressed.clear();mailHistorySuppressed.clear();main.replaceChildren()};
  const stop=()=>{clear();liveTabs.hidden=true;notice.textContent=tr('MUNKAMENET MEGVÁLTOZOTT','SESSION CHANGED');message(tr(errors.session_changed,'Session changed. Return to SHO and reopen Connect One.'))};
  window.addEventListener('pagehide',clear);
  window.addEventListener('storage',e=>{if(e.key==='hh-profile'||e.key==='hh-guardian-family-auth-v785')stop();else if(e.key==='sh9-language-v1')location.reload()});
@@ -261,19 +262,63 @@ async function boot(){
   form.append(removalNote,remove,save,cancel,status);main.replaceChildren(form);
  }
  const canWrite=c=>LIVE_CONFIG.mailWriteEnabled===true&&['gmail','outlook','m365'].includes(c.provider)&&c.status==='active';
- async function compose(c,action='send',original=null){
+ function newMailEntry(backTo=showMail){
+  const b=button(tr('+ Új levél','+ New mail'),()=>chooseComposeAccount(backTo));
+  b.className='co-premium-new-mail';b.setAttribute('aria-label',tr('Új levél','New mail'));return b;
+ }
+ function chooseComposeAccount(backTo=showMail){
+  if(profile()!==p||liveTabs.hidden){stop();return}
+  controller?.abort();epoch++;
+  const eligible=rows.filter(canWrite);
+  if(eligible.length===1){void compose(eligible[0],'send',null,backTo);return}
+  const panel=node('section','','co-panel co-compose-screen');
+  panel.append(node('h2',tr('Küldő fiók kiválasztása','Choose sender account')));
+  if(!eligible.length){
+   panel.append(node('p',tr('Nincs aktív, küldésre konfigurált fiók. Ellenőrizd a fiókkapcsolatot.','No active account configured for sending. Check account connections.'),'co-caption'),button(tr('Fiókokhoz','Accounts'),refresh));
+  }else for(const c of eligible){
+   const b=button(accountName(c),()=>compose(c,'send',null,backTo));
+   b.classList.add('co-compose-account-choice');
+   const known=overviewIdentities.get(connectionKey(c));if(known&&known!==accountName(c))b.append(node('span',known,'co-caption'));
+   panel.append(b);
+  }
+  panel.append(button(tr('Mégse','Cancel'),backTo));main.replaceChildren(panel);
+ }
+ async function compose(c,action='send',original=null,returnTo=null){
   if(!canWrite(c)||profile()!==p){stop();return}
   message('Küldő fiók ellenőrzése…');
   const identity=await run(signal=>api.mailIdentity(p,c,{signal}));if(!identity)return;
   if(!identity.capabilities.send){message('A küldéshez új szolgáltatói engedélyezés szükséges.');main.append(button('Fiókokhoz',refresh));return}
   let targets=null;
   if(action==='reply'){targets=await run(signal=>api.replyTargets(p,c,{messageId:original.id,folder:original.folder,signal}));if(!targets)return}
-  const generation=epoch,back=()=>original?openMessage(c,original,original.folder,original.gmailLabel,original.backTo):snapshot(c,'mail');
-  const composer=createMailComposer({action,provider:c.provider,accountLabel:accountName(c)+' · '+identity.address,signature:c.preferences?.signature??'',original:original?{...original,replyTargets:targets}:null,onCancel:back,onSubmit:async mailAction=>{
+  const generation=epoch,back=()=>original?openMessage(c,original,original.folder,original.gmailLabel,original.backTo):typeof returnTo==='function'?returnTo():snapshot(c,'mail');
+  const extended=LIVE_CONFIG.mailFullComposeEnabled===true;
+  const composer=createMailComposer({action,fullCompose:extended,en,provider:c.provider,
+   ...(extended&&action==='send'?{onSaveDraft:mailAction=>{if(generation!==epoch||profile()!==p)throw Error('session_changed');return api.mailSaveDraft(p,c,{mailAction:{...mailAction,expectedSender:identity.address},signal:controller.signal})},onDraftSaved:()=>snapshot(c,'mail',c.provider==='gmail'?undefined:'drafts',2,'',false,c.provider==='gmail'?'DRAFT':undefined)}:{}),
+   ...(LIVE_CONFIG.mailFullComposeEnabled===true?{historyScope:{profile:p,ownerId:session.ownerId,sessionId:session.sessionId,accounts:[c]},loadHistory:({signal})=>combineRecipientSources(api.mailRecipientHistory(p,c,{signal}),api.recipientContacts(p,c,{signal})),historyAutoLoad:!mailHistorySuppressed.has(connectionKey(c)),onClearHistory:()=>mailHistorySuppressed.add(connectionKey(c)),onEnableHistory:()=>mailHistorySuppressed.delete(connectionKey(c)),isActive:()=>profile()===p&&generation===epoch}:{}),accountLabel:accountName(c)+' · '+identity.address,signature:c.preferences?.signature??'',original:original?{...original,replyTargets:targets}:null,onCancel:back,onSubmit:async mailAction=>{
    if(generation!==epoch||profile()!==p)throw Error('session_changed');
-   return api.mailAction(p,c,{mailAction:{...mailAction,expectedSender:identity.address,...(targets?{expectedReplyTo:targets}:{})},signal:controller.signal});
+   return (extended?api.mailFullSend:api.mailAction)(p,c,{mailAction:{...mailAction,expectedSender:identity.address,...(targets?{expectedReplyTo:targets}:{})},signal:controller.signal});
   }});
   main.replaceChildren(composer);
+ }
+ async function editExistingDraft(c,r,folder,gmailLabel,backTo=null){
+  if(!canWrite(c)||profile()!==p)return;
+  const back=()=>openMessage(c,r,folder,gmailLabel,backTo);
+  const drafts=()=>snapshot(c,'mail',c.provider==='gmail'?undefined:'drafts',2,'',false,c.provider==='gmail'?'DRAFT':undefined);
+  const sent=()=>snapshot(c,'mail',c.provider==='gmail'?undefined:'sentitems',2,'',false,c.provider==='gmail'?'SENT':undefined);
+  const loading=node('section','','co-panel');loading.append(button(tr('Vissza','Back'),back),node('p',tr('Piszkozat ellenőrzése…','Checking draft…'),'co-caption'));main.replaceChildren(loading);
+  const result=await run(async signal=>{
+   try{
+    const identity=await api.mailIdentity(p,c,{signal});
+    const draft=await api.mailExistingDraft(p,c,{mailAction:{action:'draft-read',expectedSender:identity.address,messageId:r.id},signal});
+    return {identity,draft};
+   }catch(e){if(signal.aborted||e?.message==='session_changed')throw e;return {error:e?.message}}
+  });
+  if(!result||!loading.isConnected||profile()!==p)return;
+  if(result.error){loading.append(node('p',result.error==='mail_draft_not_editable'?tr('Ez a formázott, csatolmányos vagy összetett piszkozat csak az eredeti szolgáltatóban szerkeszthető. A tartalma változatlan.','Edit this formatted, attached or complex draft in the original provider. Its contents are unchanged.'):tr('A piszkozat nem nyitható meg szerkesztésre. Ellenőrizd a jogosultságot és frissítsd a mappát.','Could not open draft for editing. Check permissions and refresh the folder.'),'co-caption'));return}
+  const generation=epoch,editor=createExistingDraftEditor({draft:result.draft,accountLabel:accountName(c)+' · '+result.identity.address,en,isActive:()=>profile()===p&&generation===epoch,
+   request:mailAction=>{if(profile()!==p||generation!==epoch)throw Error('session_changed');return api.mailExistingDraft(p,c,{mailAction:{...mailAction,expectedSender:result.identity.address},signal:controller.signal})},
+   onSaved:drafts,onSent:sent,onCancel:back});
+  main.replaceChildren(editor);
  }
  async function openMessage(c,r,folder,gmailLabel,backTo=null){
   message(tr('Levél betöltése…','Loading message…'));
@@ -327,6 +372,7 @@ async function boot(){
    const b=button(label,handler);b.className='co-mail-action'+(kind?' '+kind:'');b.prepend(icon(path));return b;
   };
   if(canWrite(c)){
+   if(LIVE_CONFIG.mailFullComposeEnabled===true&&(folder==='drafts'||gmailLabel==='DRAFT'))actions.append(makeAction(tr('Piszkozat szerkesztése','Edit draft'),'M3 17v4h4L21 7l-4-4L3 17z',()=>editExistingDraft(c,r,folder,gmailLabel,backTo),'co-mail-action-primary'));
    if(folder!=='drafts'&&gmailLabel!=='DRAFT'){
     const original={...d,folder:c.provider==='gmail'?undefined:folder??'inbox',gmailLabel,backTo};
     actions.append(
@@ -451,7 +497,7 @@ async function boot(){
   };
   if(kind==='mail'){
    const tools=node('div','','co-toolbar');
-   if(canWrite(c))tools.append(button('+ Új levél',()=>compose(c)));
+   if(canWrite(c))tools.append(button(tr('+ Új levél','+ New mail'),()=>compose(c)));
    if(c.provider!=='gmail'){const sel=node('select','','co-tool');sel.setAttribute('aria-label','Mappa');for(const [id,title] of Object.entries(MAIL_FOLDERS)){const opt=node('option',title+(id===(folder??'inbox')&&result.unread!==null?' ('+result.unread+')':''));opt.value=id;sel.append(opt)}sel.value=folder??'inbox';sel.onchange=()=>snapshot(c,'mail',sel.value);tools.append(sel);if(result.unread!==null)tools.append(node('span',result.unread+' olvasatlan','co-caption'))}
    if(c.provider==='gmail'){const sel=node('select','','co-tool');sel.setAttribute('aria-label','Gmail mappa vagy címke');for(const f of result.folders){const opt=node('option',f.name+(f.id===gmailLabel&&result.unread!==null?' ('+result.unread+')':''));opt.value=f.id;sel.append(opt)}sel.value=gmailLabel;sel.onchange=()=>snapshot(c,'mail',undefined,2,'',false,sel.value);tools.append(sel);if(result.unread!==null)tools.append(node('span',result.unread+' olvasatlan','co-caption'));}
    const search=node('input','','co-search');search.type='search';search.placeholder='Keresés a betöltött tárgyakban';search.setAttribute('aria-label','Keresés a betöltött tárgyakban');search.value=query;search.oninput=()=>{query=search.value;draw()};
@@ -516,7 +562,7 @@ async function boot(){
    }
    return {...mergeSmartSnapshots(p,rule,selection.sources,snapshots),selection};
   });if(!result)return;
-  main.replaceChildren(button('‹ Smart mappák',showSmartFolders),node('h2',rule.name));
+  main.replaceChildren(newMailEntry(()=>openSmartFolder(rule,maxPages)),button('‹ Smart mappák',showSmartFolders),node('h2',rule.name));
   const partial=!result.complete||result.selection.limited||result.selection.unavailable>0;
   main.append(node('p',partial?'Részleges nézet: nem minden levél vagy fiók érhető el.':'A kiválasztott fiókok beérkezett levelei.','co-caption'),node('p',result.rows.length+' betöltött találat · '+result.rows.filter(x=>x.unread).length+' olvasatlan találat','co-caption'));
   if(result.failed||result.selection.unavailable)main.append(node('p',(result.failed+result.selection.unavailable)+' fiók nem elérhető.','co-caption'));
@@ -623,7 +669,7 @@ async function boot(){
  const view=node('section','','co-premium-overview'),tools=node('div','','co-premium-toolbar'),summary=node('p',tr('Olvasatlan levelek · élő mappaszámok','Unread mail · live folder counts'),'co-premium-caption');
  const reload=button('',()=>refresh('mail'));reload.className='co-premium-refresh';reload.setAttribute('aria-label',tr('Fiókok frissítése','Refresh accounts'));reload.append(folderIcon('refresh'));
  const all=button(tr('Összes beérkezett','All inboxes'),()=>{selectTab('smart');void openSmartFolder(SMART_BUILTINS[0])});all.className='co-premium-all';
- tools.append(all);view.append(tools,summary);
+ view.append(newMailEntry(showMail));tools.append(all);view.append(tools,summary);
  const preview=node('section','','co-inbox-preview');
  preview.append(node('h3',tr('Legutóbbi levelek','Latest messages'),'co-inbox-heading'),node('p',tr('Az utolsó 5 levél az aktív fiókokból.','The latest 5 messages across active accounts.'),'co-caption'));
  const previewStatus=node('p',tr('Levelek betöltése…','Loading messages…'),'co-caption');previewStatus.setAttribute('role','status');preview.append(previewStatus);
