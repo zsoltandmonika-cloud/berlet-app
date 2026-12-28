@@ -410,7 +410,7 @@ html[data-sho-quiet-luxury="on"] body nav.co-dock[data-ql-canonical-dock="on"][d
 /* Connect One Golden Standard fine tuning: only local surfaces; no global dock changes. */
 #liveNotice:empty{display:none}
 .co-premium-overview .co-premium-caption{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:0;padding:0}
-.co-luxury-hero{min-height:76px;padding:8px 12px}
+.co-luxury-hero{min-height:60px;padding:2px 12px}
 .co-luxury-avatar{width:54px;height:54px}
 .co-luxury-profile-copy{flex:1}
 .co-luxury-hero-brand{font-size:clamp(16px,5vw,23px);font-weight:550;letter-spacing:.18em;color:var(--accent);opacity:.7;flex:none;margin-inline-start:auto}
