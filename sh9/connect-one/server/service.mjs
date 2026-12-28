@@ -1,3 +1,4 @@
+import {createDepartureRuntime} from './departure-runtime.mjs';
 import {createCalendarReminderWriter} from './calendar-reminder-write.mjs';
 import {createWidgetDeviceStore} from './widget-device.mjs';
 import {collectLiveWidget} from '../widget-live.mjs';
@@ -39,7 +40,7 @@ import {collectSnapshot} from '../snapshot-sync.mjs';
 import {accountKey} from '../account-model.mjs';
 import {normalizeGraphMessage} from '../mail-detail.mjs';
 import {normalizeAttachmentList,projectAttachmentFile} from '../mail-attachments.mjs';
-export function createConnectOneService({pool,registrations,keys,activeKeyId,authorizeProfile,verifyIdentity,allowedM365Tenants=[],fetcher=globalThis.fetch,now=Date.now,mailPushSend=null,nativeWidgets=false}){
+export function createConnectOneService({pool,registrations,keys,activeKeyId,authorizeProfile,verifyIdentity,allowedM365Tenants=[],fetcher=globalThis.fetch,now=Date.now,mailPushSend=null,nativeWidgets=false,departurePushSend=null,departureTrafficKey=null,departureDailyProbeLimit=8}){
  const browserAuthorize=authorizeProfile,widgetSessions=new WeakMap();
  const widgetDevices=nativeWidgets?createWidgetDeviceStore({pool}):null;
  authorizeProfile=async(session,profile)=>{
@@ -52,8 +53,9 @@ export function createConnectOneService({pool,registrations,keys,activeKeyId,aut
  const oauth=createOAuthCore({registrations,transactions:stores.transactions,authorizeProfile,verifyIdentity:verifyIdentity??createOidcVerifier({fetcher,now,allowedM365Tenants}),exchange:tokenClient.exchange,vault:stores.vault,now});
  const broker=createConnectionBroker({authorizeProfile,repository:stores.repository,envelope,tokenClient,now});
  const notifications=mailPushSend?createMailNotificationRuntime({pool,repository:stores.repository,envelope,tokenClient,authorizeProfile,send:mailPushSend,fetcher,now}):null;
+ const departure=departurePushSend?createDepartureRuntime({pool,repository:stores.repository,envelope,tokenClient,authorizeProfile:browserAuthorize,send:departurePushSend,clock:now,fetcher,enabled:true,trafficEnabled:!!departureTrafficKey,trafficKey:departureTrafficKey,dailyProbeLimit:departureDailyProbeLimit}):null;
  return Object.freeze({
-  notifications,
+  notifications,departure,
   begin:oauth.begin,
   complete:oauth.complete,
   async widgetPair({session,profile,action,keyHash,showTitles,signal}){
@@ -105,7 +107,7 @@ export function createConnectOneService({pool,registrations,keys,activeKeyId,aut
    if(last?.id!==first.id||last?.sessionId!==first.sessionId)throw Error('unauthorized_profile');
    return rows;
   },
-  async snapshot({session,profile,provider,connectionId,kind,window,maxPages,signal,messageId,attachmentId,folder,gmailLabel,mailAction,preferences,widgetMetadata=false,widgetPreview=false,includeCalendarReminders=false,calendarReminderAction}){
+  async snapshot({session,profile,provider,connectionId,kind,window,maxPages,signal,messageId,attachmentId,folder,gmailLabel,mailAction,preferences,widgetMetadata=false,widgetPreview=false,includeCalendarReminders=false,calendarReminderAction,departureAction}){
    const initial=await authorizeProfile(session,profile);
    if(typeof initial?.id!=='string'||!initial.id||typeof initial.sessionId!=='string'||!initial.sessionId)throw Error('unauthorized_profile');
    const ownerId=initial.id,sessionId=initial.sessionId;
@@ -114,6 +116,11 @@ export function createConnectOneService({pool,registrations,keys,activeKeyId,aut
     if(current?.id!==ownerId||current?.sessionId!==sessionId)throw Error('unauthorized_profile');
    }
    const account={profile,provider,id:connectionId,key:accountKey(profile,provider,connectionId)};
+   if(kind==='departure-action'){
+    if(!departure)throw Error('departure_unavailable');
+    const data=await departure.action({session,profile,provider,connectionId,departureAction,signal});
+    await ensureSameOwner();return {accountKey:account.key,profile,kind,data};
+   }
    if(kind==='notification-device'){
     if(!notifications)throw Error('notification_unavailable');
     const data=await notifications.deviceAction({session,profile,provider,connectionId,...preferences,signal});
