@@ -7,14 +7,15 @@ const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
  const browser=await chromium.launch({executablePath:process.env.CHROME_PATH,headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
  const results=[];
  try{
- for(const view of [{profile:'z',width:1440,height:900},{profile:'m',width:412,height:892}]){
+ for(const view of [{profile:'z',width:1440,height:900},{profile:'z',width:412,height:892,streaming:true},{profile:'m',width:412,height:892}]){
  const p=view.profile==='m'?'monika':'zsolt';
- const ctx=await browser.newContext({viewport:{width:view.width,height:view.height},isMobile:view.profile==='m',hasTouch:view.profile==='m',serviceWorkers:'block'});
+ const ctx=await browser.newContext({viewport:{width:view.width,height:view.height},isMobile:view.width===412,hasTouch:view.width===412,serviceWorkers:'block'});
  const page=await ctx.newPage(),errors=[];
  page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',async r=>{
   const u=r.request().url();
-  if(u===root+'index.html')return r.fulfill({contentType:'text/html; charset=utf-8',body:html});
+  if(u===root+'index.html'||u===root+'index.html?signaturePilot=1&v=voice3')return r.fulfill({contentType:'text/html; charset=utf-8',body:html});
+  for(const name of ['sho-continuous-readback-v1.js','sho-stream-readback-v3.js'])if(u.startsWith(root.replace('ask-lena/','shared/')+name+'?'))return r.fulfill({contentType:'application/javascript',body:fs.readFileSync(path.join(__dirname,'../../shared',name),'utf8')});
   for(const name of ['context.mjs','lilli-turn.mjs'])if(u===root+'hybrid-memory/'+name)return r.fulfill({contentType:'application/javascript',body:fs.readFileSync(path.join(__dirname,name),'utf8')});
   if(u.includes('/central-vault/config.js'))return r.fulfill({contentType:'application/javascript',body:"window.HH_CENTRAL_VAULT={supabaseUrl:'https://vhsrupphzcjkdrusonzh.supabase.co',publishableKey:'QA_ONLY'};"});
   if(u.includes('/supabase.min.js'))return r.fulfill({contentType:'application/javascript',body:
@@ -43,10 +44,17 @@ const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
    return new Response(frames.map(e=>'data: '+JSON.stringify(e)+'\n\n').join(''),{headers:{'Content-Type':'text/event-stream'}});
   };
  });
- await page.goto(root+'index.html#'+view.profile,{waitUntil:'domcontentloaded'});
+ await page.goto(root+'index.html'+(view.streaming?'?signaturePilot=1&v=voice3':'')+'#'+view.profile,{waitUntil:'domcontentloaded'});
  await page.locator('#draft').waitFor({state:'visible',timeout:10000});
  await page.waitForFunction(()=>typeof recallOwner==='string'&&recallOwner==='qa-only-user');
  const send=async q=>{await page.locator('#draft').fill(q);await page.locator('#ask').click();await page.waitForFunction(()=>!busy&&document.getElementById('draft').value==='');};
+ await page.waitForFunction(()=>ready===true);
+ if(view.streaming){
+  assert.equal(await page.evaluate(()=>typeof window.shoSignatureReadback?.stop),'function');
+  await send('QA nyilvános keresési próba');
+  assert.equal(await page.evaluate(()=>window.__qa.asks.length),1,'streaming must not prevent search');
+  assert.match(await page.locator('#replyBody').textContent(),/QA befejezett válasz/);
+ }
  const candidate=page.locator('[data-lilli-memory-review]');
  await send('Lilli memória be');
  await send('A Léna válaszai legyenek rövidek.');
