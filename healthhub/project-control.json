@@ -3783,6 +3783,24 @@
       "targetDate": null,
       "actualDone": null,
       "notes": "Physical device gate remains closed until explicit approval. Parent GitHub issue #1340."
+    },
+    {
+      "id": "SHO-RSI-001",
+      "epic": "Mission Control / SHO Recursive Self-Improvement",
+      "feature": "Zero-Credit RSI feasibility pilot",
+      "title": "Lilli Radar → Léna MEHET proposal → bounded local improvement → independent QA",
+      "acceptanceCriteria": "Issue #1397: existing runtime, synthetic reproducible baseline and candidate, frozen independent tests, scoped approval, bounded trials, zero paid API calls, rollback and separate release approval; optional Optuna/Qwen/Ollama only after hardware, quality and cost feasibility.",
+      "priority": "High",
+      "sprint": "Future Backlog",
+      "milestone": "Mission Control M9/M10",
+      "status": "Backlog",
+      "progress": 0,
+      "storyPoints": null,
+      "owner": "Project team",
+      "dependency": "Mission Control M0–M8; Guardian QA",
+      "targetDate": null,
+      "actualDone": null,
+      "notes": "2026-12-29 owner-requested roadmap entry only. #1397 https://github.com/zsoltandmonika-cloud/berlet-app/issues/1397; scope CR-011 sh9/ask-lena/mission-control/SCOPE.md. Existing P0 order unchanged. No model selection, install, new costs, production deployment or automatic safety-policy changes."
     }
   ],
   "changeLog": [
@@ -4520,6 +4538,12 @@
       "version": "Connect One Master Roadmap v1.1",
       "type": "DOCUMENTATION / PROJECT CONTROL SYNC",
       "change": "GitHub reconciliation: #1333, #1351/#1352/#1355/#1359, #1360/#1361/#1363/#1367/#1369, #1383/#1386 and #1388/#1389/#1393/#1394 merged; #1331 and #1395 open. COAI-002/003/011/012/013 In Progress (partial); other nine remain Backlog. Core 012 Testing, 013 In Progress. No estimated progress, new paid calls, release, unrelated priorities or application code changes. Master: healthhub/docs/SHO_CONNECT_ONE_AI_ROADMAP_2026-12-27.md"
+    },
+    {
+      "date": "2026-12-29",
+      "version": "SHO-RSI-001 · Zero-Credit RSI",
+      "type": "DOCUMENTATION / PROJECT CONTROL SYNC",
+      "change": "Owner-requested feasibility backlog #1397; Mission Control CR-011 under M9/M10. Start deterministic local loop; optional Optuna and Qwen2.5-Coder/Ollama benchmark only. No runtime, budget, approval, unrelated priority or release change."
     }
   ],
   "liveBuildNote": "A liveBuild=v380 történeti Project Control gyűjtőcímke és NEM aktuális globális SHO/HealthHub verzió. 2026-11-12 mérföldkövek: HealthHub Smart Lunch v1183 és Interfood Ételeim v1184 főági PR-merge + user-accepted UI; egyéb modulok saját verziókon. Tényleges deployhoz ellenőrizd a main commitot, HTML script-include-okat és a telefonos használatot. Központi log: healthhub/docs/SHO_HEALTHHUB_PROJECT_LOGBOOK_2026-11-12.md.\n2026-12-01 Responsive checkpoint: 9d404a773883 (vizuális elfogadás); aktuális részletes log: healthhub/docs/SHO_HEALTHHUB_PROJECT_LOGBOOK_2026-12-01.md. Nincs új univerzális buildszám.",
