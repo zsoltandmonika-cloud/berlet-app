@@ -293,6 +293,9 @@ try:
             dialog.accept()
         page.on("dialog",handle_delete_dialog)
         page.get_by_role("button",name="Törlés",exact=True).click()
+        expect(page.locator(".co-signature-mail-list .co-empty")).to_have_text("Nincs megjeleníthető levél.")
+        expect(page.locator(".co-signature-mail-row")).to_have_count(0)
+        page.locator(".co-signature-filters summary").click()
         expect(page.get_by_text("0 betöltött levél",exact=False)).to_be_visible()
         page.remove_listener("dialog",handle_delete_dialog)
         assert len(delete_dialogs)==1 and "Törölt elemek" in delete_dialogs[0]
