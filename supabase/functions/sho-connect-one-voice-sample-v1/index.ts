@@ -69,8 +69,8 @@ async function handler(req:Request){
  if(credit.creditStatus!=='ESTIMATED'||!Number.isSafeInteger(credit.estimatedRemainingNano)||!Number.isFinite(fresh)||Math.abs(Date.now()-fresh)>600000)return json({error:'A központi kreditbecslés hiányzik vagy nem friss.',billingStatus:credit.creditStatus||'UNAVAILABLE',billingReason:credit.reason||null},409);
  if(credit.estimatedRemainingNano<reserveNano)return json({error:'A rövid hangpróbához legalább 0,25 USD becsült szabad keret szükséges.',estimatedRemainingUsd:credit.estimatedRemainingNano/1e9},409);
  // Existing service-role-only unique claim prevents races and duplicate charges.
- const claim=await fetch(base+'/rest/v1/sho_lena_lab_runs_v1',{method:'POST',headers:{apikey:service,Authorization:'Bearer '+service,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({pilot_key:'connect-one-voice-marin-v1'}),signal:AbortSignal.timeout(6000),redirect:'error'});
- if(!claim.ok)return json({error:'Az egyszeri próba már lefoglalt vagy a foglalás sikertelen. Nincs új hívás.'},409);
+ const claim=await fetch(base+'/rest/v1/sho_connect_one_voice_runs_v1',{method:'POST',headers:{apikey:service,Authorization:'Bearer '+service,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({pilot_key:'connect-one-voice-marin-v1'}),signal:AbortSignal.timeout(6000),redirect:'error'});
+ if(!claim.ok){try{await claim.body?.cancel()}catch{}return json({error:claim.status===409?'Az egyszeri próba már lefoglalt. Nincs új hívás.':'A foglalás sikertelen. Nincs új hívás.',claimHttpStatus:claim.status},409);}
  try{
   const result=await generate(row.credential);
   return json({model,voice,expected:sample,...result,aiGenerated:true,localAccounting:false});
