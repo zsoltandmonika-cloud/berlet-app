@@ -4,7 +4,7 @@
   "updatedAt": "2026-12-29",
   "liveBuild": "v380",
   "currentFocus": "2026-12-29 · Admin Project Control catch-up: Connect One core/RC1, Premium widget Build 73 OTA promotion és Voice Lab GitHub-rekonsziliáció (2026-12-29); Ask Léna 2, Hybrid Memory, Voice Bridge, Mission Control, Golden Standard és Live Credit Bridge főági mérföldkövei rögzítve. Connect One AI önálló 14 elemű epic: 5 részben megkezdett munkacsomag, 9 Backlog; teljes elfogadás és készültségi százalék nem igazolt. Master Roadmap v1.1. A korábbi adatbiztonsági, backup/recovery és HH-BKK-CORE-001 P0 kapuk nyitva maradnak, lezárásukat új bizonyíték nélkül nem állítjuk. SHO ONE Wearable Intelligence (#1340) rögzítve: GS1 Watch9 40 mm, két profil-téma, 13 nézet, 16 munkacsomag; Backlog 0%, kizárólag tervezés.",
-  "nextDevelopment": "A korábban jóváhagyott P0 backup/recovery, legacy Vault-rekonsziliáció és normál BKK útvonaltervező validáció megőrzendő. Connect One: core regresszió és provider/device UAT, RC1 feature flag release-kapuk, #1395 Reader/Inbox/Compose QA, személyre szabás és native widget nyitott pontok. Connect One AI: külön projekt, Zero-Credit First; Marin izolált, explicit fizetős szintetikus pilot, nincs automatikus költés vagy production integráció. Original Sol továbbra is külső függőség. Ask Léna, Mission Control, HealthHub és egyéb decemberi mérföldkövek: tényleges élő QA/UAT és blocker-rekonsziliáció. Nincs új automatikus prioritásváltás, fizetős AI-aktiválás vagy release-engedély. SHO-WEAR: V0 technikai/API/szenzor/engedély/energia/terjesztési feasibility; a meglévő P0 sorrend változatlan. Fizikai Watch9 telepítés/pilot továbbra is külön tulajdonosi jóváhagyáshoz kötött.",
+  "nextDevelopment": "Következő Mission Control fejlesztés (owner priority 2026-12-29): SHO-MC-AIR-001 / #1400, P0 valódi végrehajtás helyreállítása → Adaptive Intelligence Router → Usage & Remaining Balance Dashboard; RSI #1397 ezt követi. A meglévő biztonságkritikus SHO P0 kapuk változatlanok. A korábban jóváhagyott P0 backup/recovery, legacy Vault-rekonsziliáció és normál BKK útvonaltervező validáció megőrzendő. Connect One: core regresszió és provider/device UAT, RC1 feature flag release-kapuk, #1395 Reader/Inbox/Compose QA, személyre szabás és native widget nyitott pontok. Connect One AI: külön projekt, Zero-Credit First; Marin izolált, explicit fizetős szintetikus pilot, nincs automatikus költés vagy production integráció. Original Sol továbbra is külső függőség. Ask Léna, Mission Control, HealthHub és egyéb decemberi mérföldkövek: tényleges élő QA/UAT és blocker-rekonsziliáció. Nincs új automatikus prioritásváltás, fizetős AI-aktiválás vagy release-engedély. SHO-WEAR: V0 technikai/API/szenzor/engedély/energia/terjesztési feasibility; a meglévő P0 sorrend változatlan. Fizikai Watch9 telepítés/pilot továbbra is külön tulajdonosi jóváhagyáshoz kötött.",
   "syncStrategy": "Samsung Health → Health Connect → HealthHub Bridge → HealthHub",
   "fallbackStrategy": "Samsung Health ZIP / OMRON CSV csak történeti importhoz, recoveryhez és hibaelhárításhoz",
   "blockers": [
@@ -3404,7 +3404,7 @@
       "dependency": null,
       "targetDate": null,
       "actualDone": null,
-      "notes": "2026. 12.20–24.. Main commit evidence: f4491effb754, 68581872b38f, 3e494390eef1, 70aa838aebce. Készültségi százalék nincs újrabecsülve; a Testing a főági forrás és a még ellenőrizendő elfogadás elkülönítésére szolgál."
+      "notes": "2026. 12.20–24.. Main commit evidence: f4491effb754, 68581872b38f, 3e494390eef1, 70aa838aebce. Készültségi százalék nincs újrabecsülve; a Testing a főági forrás és a még ellenőrizendő elfogadás elkülönítésére szolgál.\n2026-12-29: Owner reports Mission Control not working. Live execution not accepted; root cause UNKNOWN. P0 recovery and subsequent Adaptive Router/Usage Dashboard tracked as next in SHO-MC-AIR-001 (#1400). Existing source/synthetic QA does not prove live service."
     },
     {
       "id": "SHO-PC-202612-010",
@@ -3801,6 +3801,24 @@
       "targetDate": null,
       "actualDone": null,
       "notes": "2026-12-29 owner-requested roadmap entry only. #1397 https://github.com/zsoltandmonika-cloud/berlet-app/issues/1397; scope CR-011 sh9/ask-lena/mission-control/SCOPE.md. Existing P0 order unchanged. No model selection, install, new costs, production deployment or automatic safety-policy changes."
+    },
+    {
+      "id": "SHO-MC-AIR-001",
+      "epic": "SHO / Mission Control",
+      "feature": "Real execution recovery + Adaptive Intelligence Router & Usage Dashboard",
+      "title": "NEXT / P0 Mission Control recovery, adaptive Codex routing, provider-reported remaining balance and reset dashboard",
+      "acceptanceCriteria": "Issue #1400: real authorized zero-extra-cost sandbox mission, independent QA and reconnect/idempotency first; supported model/effort routing; authentic account quota/credits/reset windows, daily history and separate estimated API ledger; both Golden Standard themes HU/EN; no paid fallback or false balance.",
+      "priority": "Critical",
+      "sprint": "Next Development",
+      "milestone": "Mission Control recovery / CR-012",
+      "status": "Backlog",
+      "progress": 0,
+      "storyPoints": null,
+      "owner": "Project team",
+      "dependency": "SHO-PC-202612-009; M0 entitlement/runtime/independent QA",
+      "targetDate": null,
+      "actualDone": null,
+      "notes": "2026-12-29 owner priority NEXT within Mission Control; #1400 https://github.com/zsoltandmonika-cloud/berlet-app/issues/1400. Actual fault/host state UNKNOWN. P0 recovery precedes router and dashboard; RSI #1397 follow-up. Existing safety-critical SHO P0s retained. Documentation only, no runtime changes."
     }
   ],
   "changeLog": [
@@ -4544,6 +4562,12 @@
       "version": "SHO-RSI-001 · Zero-Credit RSI",
       "type": "DOCUMENTATION / PROJECT CONTROL SYNC",
       "change": "Owner-requested feasibility backlog #1397; Mission Control CR-011 under M9/M10. Start deterministic local loop; optional Optuna and Qwen2.5-Coder/Ollama benchmark only. No runtime, budget, approval, unrelated priority or release change."
+    },
+    {
+      "date": "2026-12-29",
+      "version": "SHO-MC-AIR-001 · next Mission Control development",
+      "type": "DOCUMENTATION / PROJECT CONTROL SYNC",
+      "change": "Owner reports execution not working. #1400 and CR-012: recover live Mission Control first, adaptive model/effort routing and premium provider-backed usage/reset dashboard next. No runtime, other P0, spending or release changes."
     }
   ],
   "liveBuildNote": "A liveBuild=v380 történeti Project Control gyűjtőcímke és NEM aktuális globális SHO/HealthHub verzió. 2026-11-12 mérföldkövek: HealthHub Smart Lunch v1183 és Interfood Ételeim v1184 főági PR-merge + user-accepted UI; egyéb modulok saját verziókon. Tényleges deployhoz ellenőrizd a main commitot, HTML script-include-okat és a telefonos használatot. Központi log: healthhub/docs/SHO_HEALTHHUB_PROJECT_LOGBOOK_2026-11-12.md.\n2026-12-01 Responsive checkpoint: 9d404a773883 (vizuális elfogadás); aktuális részletes log: healthhub/docs/SHO_HEALTHHUB_PROJECT_LOGBOOK_2026-12-01.md. Nincs új univerzális buildszám.",
