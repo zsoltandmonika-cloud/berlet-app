@@ -18,7 +18,7 @@ import {GMAIL_LABELS} from './gmail-folders.mjs';
 import {createMailComposer} from './mail-compose.mjs?v=20261228-full-compose-6';
 import {MAIL_FOLDERS,isProviderMailFolder,filterLoadedMail} from './mail-folders.mjs?v=20261228-bootfix-2';
 import {downloadAttachment} from './mail-attachments.mjs';
-import {createMailFrame} from './mail-html-renderer.mjs?v=20261228-fit-width-1';
+import {createMailFrame} from './mail-html-renderer.mjs?v=20261229-reader-v2';
 // Separate opt-in read-only browser pilot. No live startup while LIVE_CONFIG is disabled.
 import {LIVE_CONFIG} from './live-config.mjs?v=20261228-combined-rc1';
 import {createConnectOneClient} from './live-client.mjs?v=20261228-outlook-folders-bootfix-2';
@@ -397,7 +397,7 @@ async function boot(){
 
   const actions=node('div','','co-mail-actions');
   const makeAction=(label,path,handler,kind='')=>{
-   const b=button(label,handler);b.className='co-mail-action'+(kind?' '+kind:'');b.prepend(icon(path));return b;
+   const b=button(label,handler);b.className='co-mail-action'+(kind?' '+kind:'');b.setAttribute('aria-label',label);b.title=label;b.prepend(icon(path));return b;
   };
   if(canWrite(c)&&!isProviderMailFolder(folder)){
    if(LIVE_CONFIG.mailFullComposeEnabled===true&&(folder==='drafts'||gmailLabel==='DRAFT'))actions.append(makeAction(tr('Piszkozat szerkesztése','Edit draft'),'M3 17v4h4L21 7l-4-4L3 17z',()=>editExistingDraft(c,r,folder,gmailLabel,backTo),'co-mail-action-primary'));
@@ -415,6 +415,7 @@ async function boot(){
     const result=await run(signal=>api.mailAction(p,c,{mailAction:{action:'mark-read',confirmed:true,expectedSender:identity.address,messageId:r.id,...(c.provider==='gmail'?{}:{folder:folder??'inbox'}),isRead:d.unread},signal}));
     if(result)await openMessage(c,r,folder,gmailLabel,backTo);
    },'co-mail-action-quiet');
+   mark.lastChild.textContent=d.unread?tr('Olvasott','Read'):tr('Olvasatlan','Unread');
    actions.append(mark);
    // A recoverable delete is offered only outside the provider's Deleted Items/Trash folder.
    const isDeletedFolder=c.provider==='gmail'?gmailLabel==='TRASH':folder==='deleteditems';
