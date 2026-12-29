@@ -574,3 +574,6 @@ html[data-sho-quiet-luxury="on"] body:has(#liveMain > .co-mail-detail) nav.co-do
 .co-compose-screen .co-toolbar:empty{display:none}
 
 .co-signature-send svg{width:24px;height:24px;stroke:var(--accent);fill:none;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+
+/* Match existing Rosegold controls without changing the calendar or profile palette. */
+:root[data-owner="m"] :is(.co-signature-compose,.co-signature-send,.co-signature-back){background:var(--co-rose-button);border-color:var(--co-rose-rim);color:#fff7fa;box-shadow:inset 0 1px 2px #fff5,inset 0 -1px 2px #fff2,0 0 7px #b37b8338}
