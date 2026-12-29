@@ -577,3 +577,14 @@ html[data-sho-quiet-luxury="on"] body:has(#liveMain > .co-mail-detail) nav.co-do
 
 /* Match existing Rosegold controls without changing the calendar or profile palette. */
 :root[data-owner="m"] :is(.co-signature-compose,.co-signature-send,.co-signature-back){background:var(--co-rose-button);border-color:var(--co-rose-rim);color:#fff7fa;box-shadow:inset 0 1px 2px #fff5,inset 0 -1px 2px #fff2,0 0 7px #b37b8338}
+
+/* Browser inbox only. No native widget or calendar changes. */
+.co-swipe-row{position:relative;min-width:0;overflow:hidden;--co-swipe-offset:0px}
+.co-swipe-row>.co-signature-mail-row{transform:translateX(calc(-1 * var(--co-swipe-offset)));transition:transform 150ms ease-out;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}
+.co-swipe-row>.co-swipe-delete{position:absolute;inset:0 0 0 auto;width:88px;min-width:0;min-height:44px;display:grid;align-content:center;justify-items:center;gap:3px;padding:4px;border:0;border-radius:0;color:#fff;background:linear-gradient(145deg,#a2394a,#762838);font:600 11px/1.1 inherit;clip-path:inset(0 0 0 calc(100% - var(--co-swipe-offset)));transition:clip-path 150ms ease-out;pointer-events:none}
+.co-swipe-row[data-open=true]>.co-swipe-delete{pointer-events:auto}
+.co-swipe-row[data-dragging=true]>*{transition:none}
+.co-swipe-delete svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.co-swipe-delete:focus-visible{outline:2px solid #fff;outline-offset:-3px}
+.co-swipe-delete:disabled{opacity:.7}
+@media(prefers-reduced-motion:reduce){.co-swipe-row>*{transition:none!important}}
