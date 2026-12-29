@@ -1,6 +1,6 @@
 import {createOutlookFolderPanel} from './outlook-folder-panel.mjs?v=20261228-bootfix-2';
 import {combineRecipientSources} from './recipient-sources.mjs';
-import {createExistingDraftEditor} from './mail-existing-draft-editor.mjs?v=20261229-signature-2';
+import {createExistingDraftEditor} from './mail-existing-draft-editor.mjs?v=20261229-signature-3';
 import {createCalendarFiles} from './calendar-file-panel.mjs';
 import {projectCalendarPlaces} from './calendar-saved-places.mjs';
 import {createCalendarEditor,createCalendarRsvp} from './calendar-full-editor.mjs?v=20261228-full-edit-8';
@@ -15,7 +15,7 @@ import {orderAccounts,moveAccountOrder} from './account-order.mjs?v=20261228-1';
 import {CALENDAR_ASSIGNEES,calendarEventLabelKey,defaultCalendarAssignee,defaultCalendarColor,projectCalendarLabel} from './calendar-labels.mjs?v=20261227-2';
 import {calendarMonthGrid,calendarMonthWindow,calendarAgendaWindow,calendarMonthLabel,calendarTodayMonth,calendarTodayKey,calendarShiftMonth,calendarEventDayKey,calendarEventOccursOn,calendarEventAgendaDay} from './calendar-overview.mjs?v=20261228-all-day-1';
 import {GMAIL_LABELS} from './gmail-folders.mjs';
-import {createMailComposer} from './mail-compose.mjs?v=20261229-signature-2';
+import {createMailComposer} from './mail-compose.mjs?v=20261229-signature-3';
 import {MAIL_FOLDERS,isProviderMailFolder,filterLoadedMail} from './mail-folders.mjs?v=20261228-bootfix-2';
 import {downloadAttachment} from './mail-attachments.mjs';
 import {createMailFrame} from './mail-html-renderer.mjs?v=20261229-reader-v2';
@@ -552,7 +552,7 @@ async function boot(){
    const tools=node('div','','co-toolbar co-signature-inbox-tools');
    if(c.provider!=='gmail'&&!isProviderMailFolder(folder)){const sel=node('select','','co-tool');sel.setAttribute('aria-label','Mappa');for(const [id,title] of Object.entries(MAIL_FOLDERS)){const opt=node('option',title);opt.value=id;sel.append(opt)}sel.value=folder??'inbox';sel.onchange=()=>snapshot(c,'mail',sel.value);tools.append(sel);}
    
-   if(c.provider==='gmail'){const sel=node('select','','co-tool');sel.setAttribute('aria-label','Gmail mappa vagy címke');for(const f of result.folders){const opt=node('option',f.name);opt.value=f.id;sel.append(opt)}sel.value=gmailLabel;sel.onchange=()=>snapshot(c,'mail',undefined,2,'',false,sel.value);tools.append(sel);if(result.unread!==null)tools.append(node('span',result.unread+' olvasatlan','co-caption'));}
+   if(c.provider==='gmail'){const sel=node('select','','co-tool');sel.setAttribute('aria-label','Gmail mappa vagy címke');for(const f of result.folders){const opt=node('option',f.name);opt.value=f.id;sel.append(opt)}sel.value=gmailLabel;sel.onchange=()=>snapshot(c,'mail',undefined,2,'',false,sel.value);tools.append(sel);}
    const search=node('input','','co-search');search.type='search';search.placeholder='Keresés a betöltött tárgyakban';search.setAttribute('aria-label','Keresés a betöltött tárgyakban');search.value=query;search.oninput=()=>{query=search.value;draw()};
    const label=node('label',' Csak olvasatlan','co-caption'),check=node('input');check.type='checkbox';check.checked=unreadOnly;check.onchange=()=>{unreadOnly=check.checked;draw()};label.prepend(check);const filters=node('details','','co-signature-filters');filters.open=Boolean(query||unreadOnly);filters.append(node('summary',tr('Keresés és szűrés','Search and filter')),search,label,node('p',result.rows.length+' '+tr('betöltött levél','loaded messages'),'co-caption'));tools.append(filters);main.append(tools);
   }
