@@ -20,8 +20,8 @@ export function createMailComposer({action,provider='outlook',accountLabel,origi
  if(!['send','reply','forward'].includes(action)||typeof onSubmit!=='function'||typeof onCancel!=='function')throw Error('invalid_mail_action');
  const node=(tag,txt='',cls='')=>{const el=doc.createElement(tag);el.textContent=txt;if(cls)el.className=cls;return el};
  const root=node('section','','co-panel co-compose co-compose-screen'),form=node('form','','co-compose-fields');
- const heading={send:'Új levél',reply:'Válasz',forward:'Továbbítás'}[action];
- root.append(node('h2',heading),node('p','Küldő fiók: '+accountLabel,'co-caption'));
+ const heading={send:en?'New mail':'Új levél',reply:en?'Reply':'Válasz',forward:en?'Forward':'Továbbítás'}[action];
+ const header=node('header','','co-signature-editor-head');header.append(node('h2',heading));root.append(header,node('p','Küldő fiók: '+accountLabel,'co-caption'));
  if(original)root.append(node('p','Eredeti tárgy: '+(original.title||'(Nincs tárgy)')));
  const inputs={};const tr=(hu,english)=>en?english:hu;const extended=fullCompose===true;
  function field(key,label,tag='input',max=998){
@@ -185,6 +185,7 @@ export function createMailComposer({action,provider='outlook',accountLabel,origi
    Object.values(inputs).forEach(i=>i.disabled=closed||uncertain);check.checked=false;update();
   }
  };
- if(draftButton)controls.append(draftButton);controls.append(submit,cancel);form.append(confirmation,controls,status);root.append(form);
+ if(draftButton)controls.append(draftButton);form.append(confirmation,controls,status);root.append(form);
+ form.id='co-signature-compose-form';submit.setAttribute('form',form.id);submit.classList.add('co-signature-send');cancel.classList.add('co-signature-back');cancel.setAttribute('aria-label',tr('Mégse','Cancel'));cancel.textContent='‹';submit.textContent='';submit.setAttribute('aria-label',tr('Küldés','Send'));submit.title=tr('Küldés','Send');const ns='http://www.w3.org/2000/svg',plane=doc.createElementNS(ns,'svg'),outline=doc.createElementNS(ns,'path');plane.setAttribute('viewBox','0 0 24 24');plane.setAttribute('aria-hidden','true');outline.setAttribute('d','M22 2 15 22 11 13 2 9 22 2 M11 13 22 2');plane.append(outline);submit.append(plane);header.prepend(cancel);header.append(submit);
  return root;
 }

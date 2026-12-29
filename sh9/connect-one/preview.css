@@ -512,3 +512,68 @@ html[data-sho-quiet-luxury="on"] body nav.co-dock[data-ql-canonical-dock="on"][d
 .co-calendar-detail .co-calendar-note{margin:4px 0;font-size:10px}
 .co-calendar-detail :is(.co-calendar-departure-compact,.co-event-map-preview,.co-reminder-editor) [hidden]{display:none!important}
 @media(min-width:600px){.co-calendar-detail .co-calendar-place>.co-calendar-actions{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* Full-screen Mail Reader v2. Scoped to the message detail, never compose/list/calendar. */
+html[data-sho-quiet-luxury="on"] body:has(#liveMain > .co-mail-detail){
+ gap:0;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);
+}
+html[data-sho-quiet-luxury="on"] body:has(#liveMain > .co-mail-detail) > .co-header,
+html[data-sho-quiet-luxury="on"] body:has(#liveMain > .co-mail-detail) nav.co-dock[data-ql-canonical-dock="on"][data-sh9-golden-bottom-nav="on"]{display:none!important}
+#liveMain:has(> .co-mail-detail){padding:0;display:flex;flex-direction:column;overflow:auto}
+:root[data-owner] #liveMain > .co-mail-detail{
+ display:flex;flex-direction:column;flex:1 0 auto;min-height:100%;height:100%;width:100%;max-width:none;margin:0;
+ border:0;border-radius:0;box-shadow:none;overflow:visible;
+}
+.co-mail-detail > :not(.co-mail-content){flex:none}
+.co-mail-detail .co-mail-detail-topbar{min-height:44px;padding:2px 10px}
+.co-mail-detail .co-mail-back{min-height:44px}
+.co-mail-detail .co-mail-detail-heading{padding:7px 10px 5px}
+.co-mail-detail .co-mail-subject{font-size:clamp(16px,4.2vw,20px)!important;line-height:1.2!important;margin:0 0 6px!important}
+.co-mail-detail .co-mail-sender-avatar{width:32px;height:32px}
+.co-mail-detail .co-mail-recipients{margin:0 10px 2px}
+.co-mail-detail .co-mail-recipients summary{min-height:32px}
+.co-mail-detail .co-mail-actions{flex-wrap:nowrap;overflow-x:auto;padding:3px 8px;gap:4px;scrollbar-width:thin}
+.co-mail-detail .co-mail-actions .co-mail-action{flex:1 0 auto;min-height:44px;padding:5px 7px;font-size:11px;white-space:nowrap;gap:4px}
+.co-mail-detail .co-mail-actions .co-mail-action svg{width:16px;height:16px}
+.co-mail-detail .co-mail-attachments{margin:2px 10px}
+.co-mail-detail .co-mail-content{display:flex;flex-direction:column;flex:1 0 auto;min-height:220px;width:100%;max-width:none;margin:0;border:0;border-radius:0;overflow:hidden}
+.co-mail-detail .co-mail-content > :not(.co-mail-frame):not(.co-mail-body){flex:none}
+.co-mail-detail .co-mail-frame{flex:1 0 220px;width:100%;height:auto;min-height:220px;max-height:none;border:0;border-radius:0;margin:0;touch-action:auto}
+.co-mail-detail .co-mail-body{flex:1 0 220px;overflow:auto;background:#fff;color:#222;padding:12px;font:15px/1.5 Arial,sans-serif}
+.co-mail-detail .co-mail-notice{margin:2px 8px;padding:4px 6px}
+.co-mail-detail .co-mail-links{margin:0 8px}
+
+/* Signature PWA inbox and editor; no native widget selectors. */
+.co-signature-inbox-head,.co-signature-editor-head{display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:5;padding:6px 3px;background:var(--base);border-bottom:1px solid var(--edge)}
+.co-signature-inbox-copy,.co-signature-editor-head h2{flex:1;min-width:0;margin:0!important}
+.co-signature-inbox-copy h2{font-size:20px;margin:0!important;overflow-wrap:anywhere}
+.co-signature-inbox-copy .co-caption{display:block;margin:0;overflow-wrap:anywhere}
+.co-signature-compose,.co-signature-back,.co-signature-send{display:inline-flex;align-items:center;justify-content:center;flex:none;min-width:44px;min-height:44px;padding:6px 10px;border:1px solid var(--lux-hi,var(--accent));border-radius:12px;background:var(--lux-selection);color:var(--ink);box-shadow:inset 0 1px 2px #ffffff30}
+.co-signature-compose svg{width:24px;height:24px;stroke:var(--accent);fill:none;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+.co-signature-back{font-size:23px}
+.co-signature-info,.co-signature-filters{font-size:11px;color:var(--muted);padding:4px}
+.co-signature-inbox-tools{gap:4px;margin:4px 0}
+.co-signature-filters{flex:1;min-width:130px}
+.co-signature-mail-list{display:grid;gap:0}
+:root[data-owner] .co-signature-mail-row{min-height:62px;border:0;border-bottom:1px solid var(--edge);border-radius:0;padding:7px 4px;box-shadow:none;background:transparent;gap:8px}
+:root[data-owner] .co-signature-mail-row[data-unread=true]{background:color-mix(in srgb,var(--accent) 8%,transparent)}
+.co-signature-mail-row .co-signature-avatar{width:38px;height:38px;font-size:13px;border-color:color-mix(in srgb,var(--co-avatar-tone) 70%,var(--accent));background:linear-gradient(145deg,color-mix(in srgb,var(--co-avatar-tone) 70%,var(--base)),var(--base));box-shadow:inset 0 1px 2px #ffffff35}
+.co-signature-mail-row .co-text{display:grid;gap:2px;min-width:0}
+.co-signature-sender,.co-signature-subject,.co-signature-preview{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.co-signature-sender{font-size:12px;color:var(--accent)}
+.co-signature-subject{font-size:14px;color:var(--ink)}
+.co-signature-preview{font-size:12px;color:var(--muted)}
+.co-signature-meta{flex:none;display:grid;justify-items:end;gap:5px;font-size:10px;color:var(--muted)}
+.co-signature-meta svg{width:15px;height:15px;fill:var(--accent);stroke:var(--accent)}
+.co-signature-unread{width:7px;height:7px;border-radius:50%;background:var(--accent)}
+.co-signature-editor-head{padding:4px 0;margin-bottom:8px}
+.co-signature-editor-head h2{font-size:17px}
+.co-signature-editor-head .co-signature-send,.co-signature-editor-head .co-signature-back{min-height:44px}
+.co-signature-editor-head .co-signature-send:disabled{opacity:.42}
+.co-luxury-hero .co-signature-compose{margin-inline-start:auto}
+.co-compose-screen .co-toolbar:empty{display:none}
+
+.co-signature-send svg{width:24px;height:24px;stroke:var(--accent);fill:none;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+
+/* Match existing Rosegold controls without changing the calendar or profile palette. */
+:root[data-owner="m"] :is(.co-signature-compose,.co-signature-send,.co-signature-back){background:var(--co-rose-button);border-color:var(--co-rose-rim);color:#fff7fa;box-shadow:inset 0 1px 2px #fff5,inset 0 -1px 2px #fff2,0 0 7px #b37b8338}
