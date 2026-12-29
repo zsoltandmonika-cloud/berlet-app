@@ -572,3 +572,5 @@ html[data-sho-quiet-luxury="on"] body:has(#liveMain > .co-mail-detail) nav.co-do
 .co-signature-editor-head .co-signature-send:disabled{opacity:.42}
 .co-luxury-hero .co-signature-compose{margin-inline-start:auto}
 .co-compose-screen .co-toolbar:empty{display:none}
+
+.co-signature-send svg{width:24px;height:24px;stroke:var(--accent);fill:none;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
