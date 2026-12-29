@@ -95,3 +95,17 @@ test('browser all-day dates remain floating across Budapest DST and are end-excl
  const unsupported=createReadAdapter({provider:'m365',includeAllDay:true,getJson:async()=>({value:[{id:'b',isAllDay:true,originalStartTimeZone:'Unknown zone',originalEndTimeZone:'Unknown zone'}]})});
  const u=await unsupported.calendar(window);assert.equal(u.rows.length,0);assert.equal(u.warnings[0].code,'all_day_timezone_unavailable');
 });
+
+import {graphFolderPageUrl,createFolderReader} from './mail-folders.mjs';
+test('Browser inbox metadata is opt-in and does not expand default folder reads',async()=>{
+ const raw={id:'a',subject:'Fixture',receivedDateTime:'2026-12-26T09:00:00Z',isRead:false,from:{emailAddress:{name:'Alice',address:'alice@example.invalid'}},bodyPreview:'Preview',flag:{flagStatus:'flagged'},hasAttachments:true,importance:'high',accessToken:'leak'};
+ const transport={readFolderPage:async(folder,opts)=>{assert.equal(folder,'inbox');return {data:{value:[raw]},next:null}}};
+ const plain=(await createFolderReader({folder:'inbox',transport}).inbox()).rows[0];assert.equal('sender' in plain,false);assert.equal('preview' in plain,false);
+ const row=(await createFolderReader({folder:'inbox',transport,mailListMetadata:true}).inbox()).rows[0];assert.equal(row.sender,'Alice');assert.equal(row.preview,'Preview');assert.equal(row.starred,true);assert.equal(row.hasAttachments,true);assert.equal('accessToken' in row,false);
+ assert.equal(new URL(graphFolderPageUrl('inbox')).searchParams.get('$select').includes('from'),false);
+ assert.equal(new URL(graphFolderPageUrl('inbox',50,true)).searchParams.get('$select').includes('bodyPreview'),true);
+});
+test('Gmail authenticated inbox can include real From, snippet and starred labels',async()=>{
+ let count=0;const a=createReadAdapter({provider:'gmail',widgetMetadata:true,widgetPreview:true,mailListMetadata:true,getJson:async(url)=>{if(++count===1)return {messages:[{id:'abc'}]};const u=new URL(url);assert.ok(u.searchParams.getAll('metadataHeaders').includes('From'));assert.ok(u.searchParams.get('fields').includes('snippet'));return {id:'abc',internalDate:'1760000000000',labelIds:['STARRED'],snippet:'Preview',payload:{headers:[{name:'Subject',value:'Fixture'},{name:'From',value:'Alice <alice@example.invalid>'}]}}}});
+ const row=(await a.inbox()).rows[0];assert.equal(row.sender,'Alice <alice@example.invalid>');assert.equal(row.preview,'Preview');assert.equal(row.starred,true);assert.equal('hasAttachments' in row,false);
+});
