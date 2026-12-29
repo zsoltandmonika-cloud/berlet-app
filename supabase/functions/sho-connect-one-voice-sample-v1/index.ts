@@ -1,4 +1,5 @@
-// Standalone read-only access check. No inference, no mailbox, no credential output.
+// One-shot synthetic audio only. No mailbox, no credential output.
+import WS from 'npm:ws@8.18.3';
 const origin='https://zsoltandmonika-cloud.github.io';
 const model='gpt-realtime-2.1-mini';
 const headers={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'authorization, apikey, content-type, x-client-info','Cache-Control':'private, no-store','Vary':'Origin'};
@@ -12,17 +13,18 @@ function wav(pcm:Uint8Array){
 }
 function generate(key:string){
  return new Promise<{audioBase64:string,seconds:number,transcript:string,usage:unknown}>((resolve,reject)=>{
-  const chunks:Uint8Array[]=[];let n=0,sent=false,done=false,transcript='',ws:WebSocket|undefined;
+  const chunks:Uint8Array[]=[];let n=0,sent=false,done=false,transcript='',ws:WS|undefined;
   const timer=setTimeout(()=>finish('provider_timeout'),45000);
-  function finish(error?:string,result?:{audioBase64:string,seconds:number,transcript:string,usage:unknown}){if(done)return;done=true;clearTimeout(timer);try{ws?.close()}catch{};if(error||!result)reject(new Error(error||'incomplete'));else resolve(result);}
-  try{const WS=WebSocket as any;ws=new WS('wss://api.openai.com/v1/realtime?model='+model,{headers:{Authorization:'Bearer '+key}});}catch{finish('websocket_init_failed');return}
+  function finish(error?:string,result?:{audioBase64:string,seconds:number,transcript:string,usage:unknown}){if(done)return;done=true;clearTimeout(timer);try{ws?.terminate()}catch{};if(error||!result)reject(new Error(error||'incomplete'));else resolve(result);}
+  try{ws=new WS('wss://api.openai.com/v1/realtime?model='+encodeURIComponent(model),{headers:{Authorization:'Bearer '+key},handshakeTimeout:12000,perMessageDeflate:false,maxPayload:4*1024*1024,followRedirects:false});}catch{finish('websocket_init_failed');return}
   if(!ws){finish('websocket_init_failed');return}
   const send=(o:unknown)=>ws!.send(JSON.stringify(o));
-  ws.onopen=()=>{try{send({type:'session.update',session:{type:'realtime',model,output_modalities:['audio'],audio:{output:{voice,format:{type:'audio/pcm',rate:24000}}},reasoning:{effort:'minimal'},max_output_tokens:512,tools:[],tool_choice:'none',instructions:'Olvasd fel szó szerint a megadott magyar szöveget. Meleg, természetes, nyugodt, felnőtt női jellegű előadás, pontos magyar kiejtés, normál tempó. Semmilyen új mondatot vagy szót ne adj hozzá.'}})}catch{finish('session_update_failed')}};
-  ws.onerror=()=>finish('websocket_connection_failed');
-  ws.onclose=()=>finish('websocket_closed_early');
-  ws.onmessage=e=>{if(done)return;try{
-   const m=JSON.parse(e.data);
+  ws.on('open',()=>{try{send({type:'session.update',session:{type:'realtime',model,output_modalities:['audio'],audio:{output:{voice,format:{type:'audio/pcm',rate:24000}}},reasoning:{effort:'minimal'},max_output_tokens:512,tools:[],tool_choice:'none',instructions:'Olvasd fel szó szerint a megadott magyar szöveget. Meleg, természetes, nyugodt, felnőtt női jellegű előadás, pontos magyar kiejtés, normál tempó. Semmilyen új mondatot vagy szót ne adj hozzá.'}})}catch{finish('session_update_failed')}});
+  ws.on('error',()=>finish('websocket_connection_failed'));
+  ws.on('unexpected-response',(req,res)=>{const status=res.statusCode||0;res.destroy();req.destroy();finish('websocket_http_'+status)});
+  ws.on('close',()=>finish('websocket_closed_early'));
+  ws.on('message',raw=>{if(done)return;try{
+   const m=JSON.parse(raw.toString());
    if(m.type==='error'){const c=String(m.error?.code||m.error?.type||'provider_error');finish(/^[a-z0-9_]{1,80}$/i.test(c)?c:'provider_error');return}
    if(m.type==='session.updated'&&!sent){sent=true;send({type:'conversation.item.create',item:{type:'message',role:'user',content:[{type:'input_text',text:sample}]}});send({type:'response.create',response:{output_modalities:['audio']}})}
    if(m.type==='response.output_audio.delta'){const s=atob(m.delta);n+=s.length;if(n>cap){finish('audio_limit_exceeded');return}chunks.push(Uint8Array.from(s,c=>c.charCodeAt(0)))}
@@ -35,7 +37,7 @@ function generate(key:string){
     const usage=u?{input_tokens:u.input_tokens,output_tokens:u.output_tokens,total_tokens:u.total_tokens,input_token_details:u.input_token_details,output_token_details:u.output_token_details}:null;
     finish(undefined,{audioBase64:btoa(binary),seconds:n/48000,transcript,usage});
    }
-  }catch{finish('invalid_provider_event')}};
+  }catch{finish('invalid_provider_event')}});
  });
 }
 async function handler(req:Request){
@@ -69,7 +71,7 @@ async function handler(req:Request){
  if(credit.creditStatus!=='ESTIMATED'||!Number.isSafeInteger(credit.estimatedRemainingNano)||!Number.isFinite(fresh)||Math.abs(Date.now()-fresh)>600000)return json({error:'A központi kreditbecslés hiányzik vagy nem friss.',billingStatus:credit.creditStatus||'UNAVAILABLE',billingReason:credit.reason||null},409);
  if(credit.estimatedRemainingNano<reserveNano)return json({error:'A rövid hangpróbához legalább 0,25 USD becsült szabad keret szükséges.',estimatedRemainingUsd:credit.estimatedRemainingNano/1e9},409);
  // Existing service-role-only unique claim prevents races and duplicate charges.
- const claim=await fetch(base+'/rest/v1/sho_connect_one_voice_runs_v1',{method:'POST',headers:{apikey:service,Authorization:'Bearer '+service,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({pilot_key:'connect-one-voice-marin-v1'}),signal:AbortSignal.timeout(6000),redirect:'error'});
+ const claim=await fetch(base+'/rest/v1/sho_connect_one_voice_runs_v1',{method:'POST',headers:{apikey:service,Authorization:'Bearer '+service,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({pilot_key:'connect-one-voice-marin-ws-v2'}),signal:AbortSignal.timeout(6000),redirect:'error'});
  if(!claim.ok){try{await claim.body?.cancel()}catch{}return json({error:claim.status===409?'Az egyszeri próba már lefoglalt. Nincs új hívás.':'A foglalás sikertelen. Nincs új hívás.',claimHttpStatus:claim.status},409);}
  try{
   const result=await generate(row.credential);
