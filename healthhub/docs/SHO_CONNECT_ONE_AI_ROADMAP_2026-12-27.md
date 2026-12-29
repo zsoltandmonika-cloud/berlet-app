@@ -1,5 +1,5 @@
 # Connect One AI
-**SHO Intelligence Roadmap v1.0 | 2026-12-27 | PLANNED / 0% | Design record, not implementation**
+**Official Connect One Master Roadmap v1.1 | Originally approved 2026-12-27 | GitHub reconciliation 2026-12-29 | Partial implementation; no overall completion estimate**
 
 One Inbox. One Calendar. One Voice. One Intelligence.
 
@@ -45,4 +45,35 @@ This is **not a TTS engine**. Target: original ChatGPT Sol voice if officially s
 | ZCI 4.0 | Conversational companion | Verified provider entitlement, consent, cost cap, dialogue quality |
 | ZCI 4.1 | Original Sol voice | Official supported interface and explicit activation; external dependency |
 
-All stages PLANNED; no dates committed. Acceptance: core mail/calendar regression pass (Gmail and Outlook, both authorized profiles), mobile UX, AI-off and worker-failure operation, zero unapproved paid calls, no unauthorized writes/data leakage, rollback tested, user acceptance recorded. A documentation commit does not imply coding, CI, deployment or live acceptance.
+Original delivery plan retained; the current evidence-based status is recorded below. No dates committed. Acceptance: core mail/calendar regression pass (Gmail and Outlook, both authorized profiles), mobile UX, AI-off and worker-failure operation, zero unapproved paid calls, no unauthorized writes/data leakage, rollback tested, user acceptance recorded. A documentation commit does not imply coding, CI, deployment or live acceptance.
+
+## 2026-12-29 reconciliation — current source of truth
+The original functional scope and all fourteen COAI identifiers remain unchanged. In Progress means a verified partial implementation or enabling component, not completion of the milestone. Merged source, runtime deployment, OTA publication, device installation and owner acceptance are separate gates. No percentage is estimated without measurable completion criteria. The tracker is [Project Control](../project-control.json).
+
+| ID | Status | Verified evidence and remaining work |
+|---|---|---|
+| COAI-001 | Backlog | Isolated voice auth and credit guard exist; full shared gateway, independent worker and core-failure gates not verified. |
+| COAI-002 | In Progress | Smart Folders module and live client exist on main; priority ranking, adaptive VIP, follow-up, deadlines and full search/acceptance remain. |
+| COAI-003 | In Progress | [#1360](https://github.com/zsoltandmonika-cloud/berlet-app/pull/1360), [#1361](https://github.com/zsoltandmonika-cloud/berlet-app/pull/1361), [#1363](https://github.com/zsoltandmonika-cloud/berlet-app/pull/1363) merged: reminder/travel/map and fixed-time departure candidates; live push and automatic enrollment not verified; conflict/duplicate and natural-language intelligence remain. |
+| COAI-004 | Backlog | Output samples do not prove microphone input or editable HU/EN dictation. |
+| COAI-005 | Backlog | Existing security guardrails retained; dedicated intelligent warning features not verified. |
+| COAI-006 | Backlog | Local model benchmark not verified. |
+| COAI-007 | Backlog | Ordinary compose/reply UI is not AI Writing Studio. |
+| COAI-008 | Backlog | Natural-language calendar assistant not verified. |
+| COAI-009 | Backlog | Adaptive preference learning not verified. |
+| COAI-010 | Backlog | Full proactive briefing and follow-up intelligence not verified. |
+| COAI-011 | In Progress | Family Guard map #1363 and launcher Next Event [#1383](https://github.com/zsoltandmonika-cloud/berlet-app/pull/1383) merged; other modules and authorized AI-context transfer remain. |
+| COAI-012 | In Progress | Native Mail/Calendar baseline [#1355](https://github.com/zsoltandmonika-cloud/berlet-app/pull/1355), signed Build 73 promotion [#1386](https://github.com/zsoltandmonika-cloud/berlet-app/pull/1386) merged. Actual device installation and full two-profile UAT not independently checked. AI quick reply, voice input and Watch remain. |
+| COAI-013 | In Progress | [#1388](https://github.com/zsoltandmonika-cloud/berlet-app/pull/1388), [#1389](https://github.com/zsoltandmonika-cloud/berlet-app/pull/1389), [#1393](https://github.com/zsoltandmonika-cloud/berlet-app/pull/1393), [#1394](https://github.com/zsoltandmonika-cloud/berlet-app/pull/1394) merged: model metadata check, one-shot Hungarian Marin, persistent private audio, synthetic narration plus separately labelled commentary. No real mailbox, microphone, full dialogue, Lilli evidence layer or production app integration verified. Explicit paid synthetic samples only; no automatic spend. |
+| COAI-014 | Backlog | Original Sol external interface and Classic Léna continuity unverified. Marin is a separate test voice, not Sol. |
+
+### Core workstream — separate from AI acceptance
+- Parent epic [#1325](https://github.com/zsoltandmonika-cloud/berlet-app/issues/1325); original consolidated draft [#1331](https://github.com/zsoltandmonika-cloud/berlet-app/pull/1331) remains open, consolidated web [#1333](https://github.com/zsoltandmonika-cloud/berlet-app/pull/1333) merged.
+- Mail: recoverable delete [#1359](https://github.com/zsoltandmonika-cloud/berlet-app/pull/1359) merged, Oracle deployment recorded in PR; per-account live consent/UAT not established by this audit.
+- Personalization: account removal #1351, profile-scoped ordering #1352 and Premium PWA/widget #1355 merged. Account naming, colors, signature editor, Smart Folders and account notification acceptance remain individually traceable; do not close the entire backlog based on partial source evidence.
+- Calendar full-edit and Mail full-compose combined RC1 #1367/#1369 merged, but both feature flags remain disabled per [RC1 contract](../../sh9/connect-one/COMBINED-RELEASE-RC1.md); provider UAT, recurring/guest handling and attachment limitations remain. Parent issues #1364/#1365.
+- [#1395](https://github.com/zsoltandmonika-cloud/berlet-app/pull/1395) is open: premium Reader/Inbox/Compose and Reply All, New Mail and Send upper-right, CID images, Android fit/zoom and regression gates. No production release inferred.
+- Core tracker: SHO-PC-202612-012 Testing; SHO-PC-202612-013 In Progress. Original Watch-specific SHO-WEAR-008 remains Backlog.
+
+### Governance
+Keep Zero-Credit First as the default. Explicitly approved isolated paid voice experiments do not authorize a paid production fallback or auto-generation. Preserve both Golden Standard themes and stable core. No unrelated P0 change, paid service activation, production app deployment, or OTA authorized by this documentation reconciliation. Future release status requires evidence and owner acceptance.
