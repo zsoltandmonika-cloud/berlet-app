@@ -2593,7 +2593,7 @@ form.onsubmit=async e=>{
  if(d.historySaved===true&&historyUuid(d.historyThread)){publicHistoryThread=d.historyThread;refreshSharedRecall(true).catch(()=>{})}
  turns.push({intro,plan,medicalTarget:med,attachment:!!attached.length,privateMode:!!d.privateMode||!!med||!!attached.length,question:q,answer:d.answer,topic:responseTopic});show(responseTopic);
  $('currentQuestion').textContent=q;$('latest').hidden=$('clear').hidden=false;const host=$('replyBody');host.classList.toggle('intro-response',!!intro);if(intro){cancelReplyPhoto();renderIntroduction(host)}else {renderRichReply(host,d.engine==='Hybrid ULC'?cleanReplyText(d.answer,true).replace(/^\s*\[\[photo(?:-search)?:[^\]\r\n]+\]\]\s*$/gm,''):cleanReplyText(d.answer,true),plan||med||d.privateMode?'':q,responseTopic,d.engine==='Hybrid ULC'?[]:d.media);sectionedReply(host,d.productOffers,d.productSubject)}if(d.engine==='Hybrid ULC'){search.privateResult=!!d.privateMode;search.mediaShown=new Set();search.committed=true;ulcAddMedia(search,d.media);ulcRelatedSources(search,d.relatedSources);if(search.ulcDone){d.lilliStatus=search.ulcDone.lilliStatus;d.reviewStatus=search.ulcDone.reviewStatus||d.reviewStatus;d.mediaPending=false;usage({ready:true,spent:search.ulcDone.spent,pilotRemaining:search.ulcDone.pilotRemaining,budgetLimit:search.ulcDone.budgetLimit})}}renderLilliStamp(d);renderGoogleUsage(d.googleResearch);if(intro)$('answerSources').hidden=true;$('latest').scrollTop=0;
- $('speak').hidden=!window.speechSynthesis;lilliPreparedDraft=null;draft.value='';refresh();showReply();recordSearchElapsed(search,!intro);if(d.answer&&d.validation!=='partial')renderWorkProgress(search,{phase:'complete'});answerCue();msg(edited?'Az átadást korábban szerkesztetted. A friss választ kézzel adhatod hozzá.':'');
+ $('speak').hidden=window.shoSignatureReadback?false:!window.speechSynthesis;lilliPreparedDraft=null;draft.value='';refresh();showReply();recordSearchElapsed(search,!intro);if(d.answer&&d.validation!=='partial')renderWorkProgress(search,{phase:'complete'});answerCue();msg(edited?'Az átadást korábban szerkesztetted. A friss választ kézzel adhatod hozzá.':'');
  if(!attached.length)void proposeLilliAfterAnswer(search,q,d,med,plan,intro);
  }catch(err){if(activeSearch===search)msg((err.message||'Nem sikerült a keresés.')+' A kérdésed megmaradt.')}
  finally{finishSearch(search)}
@@ -2608,13 +2608,13 @@ $('speak').onclick=()=>{
  u.onend=u.onerror=()=>{$('speak').textContent='Felolvasás'};speechSynthesis.speak(u);$('speak').textContent='Leállítás'
 };
 // Signature Voice canary: no automatic speech, no persisted text/audio.
-// Existing browser TTS remains available; this pilot is opt-in and Zsolt-only.
+// The existing output control is reused. No browser TTS fallback. Canary is opt-in and Zsolt-only.
 if(new URLSearchParams(location.search).get('signaturePilot')==='1'&&profile==='z'&&!keyAdminMode){
- const signatureButton=document.createElement('button');signatureButton.id='signatureSpeak';signatureButton.type='button';signatureButton.hidden=true;signatureButton.textContent='Léna hangja · pilot';
+ const signatureButton=$('speak');signatureButton.type='button';signatureButton.hidden=true;signatureButton.textContent='Felolvasás';
  const signaturePanel=document.createElement('div');signaturePanel.hidden=true;signaturePanel.style.cssText='padding:8px 0;max-width:100%;';
  const signatureStatus=document.createElement('small');signatureStatus.setAttribute('role','status');
  const signatureAudio=document.createElement('audio');signatureAudio.controls=true;signatureAudio.hidden=true;signatureAudio.style.width='100%';
- signaturePanel.append(signatureStatus,signatureAudio);$('speak').after(signatureButton);$('answerActions').after(signaturePanel);
+ signaturePanel.append(signatureStatus,signatureAudio);$('answerActions').after(signaturePanel);
  let controller=null,url=null,epoch=0,attempted=false;
  function active(){return lilliVisibleProfile()===profile&&document.querySelector('header select').selectedIndex===1&&!!recallOwner}
  function textForPilot(){
@@ -2622,7 +2622,7 @@ if(new URLSearchParams(location.search).get('signaturePilot')==='1'&&profile==='
   const text=replySpeechText(t.answer).normalize('NFC').replace(/\s+/gu,' ').trim();
   return text&&text.length<=260?text:'';
  }
- function sync(){signatureButton.hidden=!textForPilot()||attempted;signatureButton.disabled=busy||!!controller}
+ function sync(){signatureButton.hidden=$('latest').hidden||!active();signatureButton.disabled=busy||(!textForPilot()&&!url&&!controller)||(attempted&&!url&&!controller);signatureButton.textContent=controller?'Leállítás':url&&!signatureAudio.paused?'Leállítás':'Felolvasás';signatureButton.title=signatureButton.disabled?'A pilot egyszeri, legfeljebb 260 karakteres, nem privát válaszhoz használható.':'Rebel Léna saját AI-hangja';}
  function stop(){
   epoch++;if(controller){controller.abort();controller=null;}
   signatureAudio.pause();signatureAudio.removeAttribute('src');signatureAudio.load();signatureAudio.hidden=true;
@@ -2630,7 +2630,7 @@ if(new URLSearchParams(location.search).get('signaturePilot')==='1'&&profile==='
  }
  window.shoSignatureReadback={sync,stop};
  signatureButton.onclick=async()=>{
-  const text=textForPilot();if(!text||busy||controller||attempted)return;
+  if(controller){stop();return}if(url){if(signatureAudio.paused)try{await signatureAudio.play()}catch{signatureStatus.textContent='Indítsd el a hangvezérlővel.'}else signatureAudio.pause();sync();return}const text=textForPilot();if(!text||busy||attempted)return;
   if(!confirm('Egyszeri fizetős AI-hangpróba. A következő, legfeljebb 260 karakteres nem privát szöveget küldjük az OpenAI hangmodellnek. Ne indítsd, ha bizalmas adatot tartalmaz.\n\n'+text))return;
   window.speechSynthesis?.cancel();stop();const run=++epoch,owner=recallOwner,ctrl=new AbortController();controller=ctrl;attempted=true;signaturePanel.hidden=false;signatureStatus.textContent='Léna hangja készül…';sync();
   const timer=setTimeout(()=>ctrl.abort(),90000);
@@ -2643,10 +2643,11 @@ if(new URLSearchParams(location.search).get('signaturePilot')==='1'&&profile==='
    if(d.transcriptExact!==true||d.sessionClosed!==true||typeof d.audioBase64!=='string'||d.audioBase64.length>1800000)throw Error('A teljes szövegegyezés nem igazolt.');
    const bytes=Uint8Array.from(atob(d.audioBase64),c=>c.charCodeAt(0));
    if(bytes.length<44||String.fromCharCode(...bytes.slice(0,4))!=='RIFF'||String.fromCharCode(...bytes.slice(8,12))!=='WAVE')throw Error('Érvénytelen hangformátum.');
-   url=URL.createObjectURL(new Blob([bytes],{type:'audio/wav'}));signatureAudio.src=url;signatureAudio.hidden=false;signatureStatus.textContent='AI-generált hang · egyező átirat. Lejátszás a hangvezérlővel.';
+   url=URL.createObjectURL(new Blob([bytes],{type:'audio/wav'}));signatureAudio.src=url;signatureAudio.hidden=false;signatureStatus.textContent='AI-generált hang · egyező átirat.';try{await signatureAudio.play()}catch{signatureStatus.textContent='AI-generált hang · indítsd a Felolvasás gombbal.'}sync();
   }catch(e){if(run===epoch)signatureStatus.textContent=(e?.message||'A hangpróba sikertelen.')+' Nincs automatikus ismétlés.'}
   finally{clearTimeout(timer);if(run===epoch){controller=null;sync();refreshBalanceGuide(true).catch(()=>{})}}
  };
+ signatureAudio.addEventListener('play',sync);signatureAudio.addEventListener('pause',sync);signatureAudio.addEventListener('ended',sync);
  window.addEventListener('pagehide',stop);
  window.addEventListener('hashchange',stop);
  window.addEventListener('storage',e=>{if(!e.key||e.key==='hh-profile'||e.key==='hh-guardian-family-auth-v785')stop()});
