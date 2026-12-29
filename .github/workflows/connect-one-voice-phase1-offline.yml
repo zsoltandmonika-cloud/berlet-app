@@ -1,0 +1,17 @@
+name: Connect One AI Voice Phase 1 offline QA
+on:
+  push:
+    branches: [feat/connect-one-ai-voice-phase1]
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check sh9/connect-one/voice-poc/probe.mjs && node sh9/connect-one/voice-poc/probe.mjs --self-test
