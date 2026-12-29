@@ -1507,7 +1507,7 @@ async function proposeLilliAfterAnswer(search,q,d,med,plan,intro){
 
 function setRecallOwner(session){
  const next=typeof session?.user?.id==='string'?session.user.id:'';
- if(next!==recallOwner){window.shoSignatureReadback?.stop();clearLilliMemoryConsent();universalInput?.clear();if(recallOwner){cancelSearch('');$('clear').click();brief.value='';}publicHistoryThread=null;++sharedRecallGeneration;sharedRecallRows=[];sharedRecallAt=0;sharedRecallPending=null;closeRecall();recallOwner=next;queueMicrotask(()=>{universalInput?.sync();syncSendButton()});recallDismissed=true;resetCredit();if(next)setTimeout(()=>{refreshBalanceGuide().catch(()=>{});refreshSharedRecall().catch(()=>{})},0)}
+ if(next!==recallOwner){clearLilliMemoryConsent();window.shoSignatureReadback?.stop();universalInput?.clear();if(recallOwner){cancelSearch('');$('clear').click();brief.value='';}publicHistoryThread=null;++sharedRecallGeneration;sharedRecallRows=[];sharedRecallAt=0;sharedRecallPending=null;closeRecall();recallOwner=next;queueMicrotask(()=>{universalInput?.sync();syncSendButton()});recallDismissed=true;resetCredit();if(next)setTimeout(()=>{refreshBalanceGuide().catch(()=>{});refreshSharedRecall().catch(()=>{})},0)}
 }
 if(sessionClient){
  sessionClient.auth.getSession().then(({data})=>setRecallOwner(data?.session)).catch(()=>{});
@@ -2608,6 +2608,7 @@ $('speak').onclick=()=>{
  u.onend=u.onerror=()=>{$('speak').textContent='Felolvasás'};speechSynthesis.speak(u);$('speak').textContent='Leállítás'
 };
 // Continuous signature readback canary: no browser TTS fallback, no document length cap.
+if(new URLSearchParams(location.search).get('signaturePilot')==='1'&&profile==='z'&&!keyAdminMode&&!window.SHOContinuousReadback){$('speak').onclick=()=>msg('Az új hangszolgáltatás nem töltődött be. Frissítsd az oldalt.');}
 if(new URLSearchParams(location.search).get('signaturePilot')==='1'&&profile==='z'&&!keyAdminMode&&window.SHOContinuousReadback){
  const signatureButton=$('speak');signatureButton.type='button';signatureButton.hidden=true;
  const signaturePanel=document.createElement('div');signaturePanel.hidden=true;signaturePanel.style.cssText='padding:8px 0;max-width:100%;';
