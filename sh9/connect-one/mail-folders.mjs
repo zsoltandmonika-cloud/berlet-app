@@ -15,9 +15,9 @@ export function projectFolderUnread(value){
  if(!Number.isSafeInteger(value)||value<0)throw Error('invalid_provider_response');
  return value;
 }
-export function graphFolderPageUrl(folder,pageSize=50){
+export function graphFolderPageUrl(folder,pageSize=50,mailListMetadata=false){
  if(!Number.isInteger(pageSize)||pageSize<1||pageSize>50)throw Error('invalid_page_size');
- return graphFolderBase(folder)+'/messages?%24select=id%2Csubject%2CreceivedDateTime%2CisRead&%24top='+pageSize+'&%24orderby=receivedDateTime%20desc';
+ return graphFolderBase(folder)+'/messages?%24select=id%2Csubject%2CreceivedDateTime%2CisRead'+(mailListMetadata===true?'%2Cfrom%2CbodyPreview%2Cflag%2Cimportance%2ChasAttachments':'')+'&%24top='+pageSize+'&%24orderby=receivedDateTime%20desc';
 }
 export function matchesFolderPage(raw,folder,identity=null){
  if(!validReadableMailFolder(folder))return false;
@@ -30,14 +30,14 @@ export function filterLoadedMail(rows,query='',unreadOnly=false){
  const q=String(query).trim().toLocaleLowerCase('hu-HU');
  return rows.filter(r=>(!unreadOnly||r.unread)&&(!q||String(r.title).toLocaleLowerCase('hu-HU').includes(q)));
 }
-export function createFolderReader({folder,transport}){
+export function createFolderReader({folder,transport,mailListMetadata=false}){
  if(!validReadableMailFolder(folder)||typeof transport?.readFolderPage!=='function')throw Error('invalid_mail_folder');
  return {async inbox({cursor=null,pageSize=50,signal}={}){
-  const r=await transport.readFolderPage(folder,{cursor,pageSize,signal});
+  const r=await transport.readFolderPage(folder,{cursor,pageSize,signal,...(mailListMetadata===true?{mailListMetadata:true}:{})});
   if(!Array.isArray(r?.data?.value))throw Error('invalid_provider_response');
   const rows=r.data.value.map(x=>{
    if(typeof x?.id!=='string'||!x.id||x.id.length>512||typeof x.isRead!=='boolean'||typeof x.receivedDateTime!=='string'||!/(Z|[+-]\d{2}:\d{2})$/i.test(x.receivedDateTime)||!Number.isFinite(Date.parse(x.receivedDateTime)))throw Error('invalid_provider_response');
-   return {id:x.id,title:typeof x.subject==='string'?x.subject.slice(0,512):'',at:new Date(x.receivedDateTime).toISOString(),unread:!x.isRead};
+   return {id:x.id,title:typeof x.subject==='string'?x.subject.slice(0,512):'',at:new Date(x.receivedDateTime).toISOString(),unread:!x.isRead,...(mailListMetadata===true?{...(typeof (x.from?.emailAddress?.name||x.from?.emailAddress?.address)==='string'?{sender:(x.from.emailAddress.name||x.from.emailAddress.address).slice(0,160)}:{}),...(typeof x.bodyPreview==='string'?{preview:x.bodyPreview.slice(0,240)}:{}),...(typeof x.flag?.flagStatus==='string'?{starred:x.flag.flagStatus==='flagged'}:{}),...(typeof x.importance==='string'?{important:x.importance==='high'}:{}),...(typeof x.hasAttachments==='boolean'?{hasAttachments:x.hasAttachments}:{})}:{})};
   });
   return {rows,next:r.next,warnings:r.rejected?[{code:'mail_pagination_unverified'}]:[],paginationComplete:!r.rejected};
  }};
