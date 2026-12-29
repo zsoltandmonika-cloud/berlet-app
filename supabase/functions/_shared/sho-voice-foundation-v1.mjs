@@ -11,29 +11,32 @@ export function transcriptionSession(){
 }
 
 export function createTranscriptionTurn(send,onDelta=()=>{}){
- let phase="initial",bytes=0,itemId=null,result=null;
+ let phase="initial",bytes=0,itemId=null,result=null,deltaChars=0;
  const pending=new Map(),failed=new Set();
  const fail=(reason)=>{phase="failed";throw Error(reason)};
  function event(m){
-  if(phase==="failed"||phase==="complete")return result;
+  if(phase==="failed")return null;
+  if(phase==="complete")return result;
   if(!m||typeof m!=="object")return fail("invalid_provider_event");
   if(m.type==="error")return fail("provider_error");
   if(m.type==="session.updated"&&phase==="configuring"){phase="ready";return null}
-  if(!["ready","committing"].includes(phase))return null;
+  if(phase!=="committing")return null;
   if(m.type==="input_audio_buffer.committed"&&phase==="committing"){
    if(typeof m.item_id!=="string"||!m.item_id)return fail("invalid_item_id");
    if(itemId&&itemId!==m.item_id)return fail("unexpected_commit");
    itemId=m.item_id;
   }
   if(m.type==="conversation.item.input_audio_transcription.delta"&&m.content_index===0&&typeof m.delta==="string"&&typeof m.item_id==="string"){
-   if(!itemId||itemId===m.item_id)onDelta(m.delta);
+   if(itemId===m.item_id){deltaChars+=m.delta.length;if(deltaChars>limits.maxTranscriptChars)return fail("transcript_limit");onDelta(m.delta)}
   }
   if(m.type==="conversation.item.input_audio_transcription.completed"&&m.content_index===0&&typeof m.item_id==="string"){
+   if(itemId&&m.item_id!==itemId)return null;
    if(typeof m.transcript!=="string"||m.transcript.length>limits.maxTranscriptChars)return fail("invalid_transcript");
    if(pending.size>=8&&!pending.has(m.item_id))return fail("too_many_items");
    pending.set(m.item_id,m.transcript);
   }
   if(m.type==="conversation.item.input_audio_transcription.failed"&&m.content_index===0&&typeof m.item_id==="string"){
+   if(itemId&&m.item_id!==itemId)return null;
    if(failed.size>=8&&!failed.has(m.item_id))return fail("too_many_items");
    failed.add(m.item_id);
   }
@@ -46,7 +49,7 @@ export function createTranscriptionTurn(send,onDelta=()=>{}){
   append(chunk){if(phase!=="ready")return fail("invalid_phase");if(!(chunk instanceof Uint8Array)||!chunk.length||chunk.length%2||chunk.length>limits.maxChunkBytes)return fail("invalid_pcm_chunk");if(bytes+chunk.length>limits.sampleRate*2*limits.maxAudioSeconds)return fail("audio_limit");bytes+=chunk.length;let s="";for(const b of chunk)s+=String.fromCharCode(b);send({type:"input_audio_buffer.append",audio:btoa(s)})},
   commit(){if(phase!=="ready"||bytes<limits.minAudioBytes)return fail("invalid_commit");phase="committing";send({type:"input_audio_buffer.commit"})},
   event,
-  cancel(){phase="failed";pending.clear();failed.clear()},
+  cancel(){phase="failed";result=null;pending.clear();failed.clear()},
   state(){return phase}
  };
 }
