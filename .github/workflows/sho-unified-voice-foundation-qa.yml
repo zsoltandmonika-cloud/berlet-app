@@ -24,3 +24,6 @@ jobs:
 
       - run: node --test sh9/voice-lab/prepare-audition-v1.test.mjs
       - run: node --check sh9/voice-lab/prepare-audition-v1.mjs
+
+      - run: node --test sh9/voice-lab/signature-voice-v2.test.mjs
+      - run: node --check sh9/voice-lab/signature-voice-v2.mjs
