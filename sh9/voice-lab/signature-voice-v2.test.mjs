@@ -21,15 +21,15 @@ function mock(voice=id){
   const e=JSON.parse(raw);
   if(e.type==='session.start')queueMicrotask(()=>{
    ws.emit('message',JSON.stringify({type:'session.started',session:{model:'gpt-live-1.2',audio:{output:{voice:{id:voice}}}}}));
-   ws.emit('message',JSON.stringify({type:'session.output_audio.delta',delta:Buffer.alloc(480).toString('base64')}));
+   ws.emit('message',JSON.stringify({type:'session.output_audio.delta',delta:Buffer.alloc(4800).toString('base64')}));
    ws.emit('message',JSON.stringify({type:'session.output_transcript.delta',delta:SIGNATURE_SAMPLE}));
-   ws.emit('message',JSON.stringify({type:'session.closed'}));
+   ws.emit('message',JSON.stringify({type:'session.closed',usage:{seconds:1}}));
   });
  };queueMicrotask(()=>ws.emit('open'));return ws;
 }
 test('returns bounded PCM only after resolved custom voice and close',async()=>{
  const r=await runSignatureAudition({voiceId:id,connect:()=>mock(),approved:true});
- assert.equal(r.sessionClosed,true);assert.equal(r.seconds,.01);assert.equal(r.transcript,SIGNATURE_SAMPLE);
+ assert.equal(r.sessionClosed,true);assert.equal(r.usageSeconds,1);assert.equal(r.seconds,.1);assert.equal(r.transcript,SIGNATURE_SAMPLE);
 });
 test('fails closed on wrong voice',async()=>{
  await assert.rejects(runSignatureAudition({voiceId:id,connect:()=>mock('voice_other'),approved:true}),/voice_not_confirmed/);
