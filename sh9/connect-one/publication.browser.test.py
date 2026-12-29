@@ -275,8 +275,15 @@ try:
         geometry()
         page.get_by_role("button",name="Mégse").click()
         expect(page.locator(".co-mail-detail")).to_be_visible()
-        geometry()
+        expect(page.locator(".co-dock")).to_be_hidden()
+        reader_geometry=page.evaluate("""() => {
+            const b=document.querySelector('main').getBoundingClientRect();
+            return {width:document.documentElement.scrollWidth,viewport:innerWidth,bottom:b.bottom,height:innerHeight};
+        }""")
+        assert reader_geometry["width"]<=reader_geometry["viewport"]+1 and abs(reader_geometry["bottom"]-reader_geometry["height"])<=1,reader_geometry
         page.get_by_role("button",name="Levelek").click()
+        expect(page.locator(".co-dock")).to_be_visible()
+        geometry()
         expect(page.locator("button.co-tap-row").filter(has_text="Fixture mail")).to_be_visible()
         page.locator("button.co-tap-row").filter(has_text="Fixture mail").click()
         expect(page.locator(".co-mail-detail")).to_be_visible()
