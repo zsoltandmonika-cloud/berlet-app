@@ -938,7 +938,7 @@ body.silver.lena-live-intelligence #liveIntelligence #ask{color:#28364b}
 <path d="M5 10.5a7 7 0 0 0 14 0M12 18v4M8.8 22h6.4" stroke="url(#roseMic)" stroke-width="1.8" fill="none" stroke-linecap="round"/>
 <path d="M8.3 6h2.3m-2.3 3h2.3M16 6h-2.4M16 9h-2.4" stroke="#743f3c" opacity=".65" stroke-width=".9"/></svg></button><button id="ask" form="lenaAskForm" type="submit" disabled aria-label="Kérdezd Lénát" title="Kérdezd Lénát">
 <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path class="sendGlyph" d="M12 19V5M6.5 10.5 12 5l5.5 5.5"/><rect class="stopGlyph" x="7" y="7" width="10" height="10" rx="1.5" fill="currentColor" stroke="none"/></svg></button></div></div></form><div class="row" id="lenaMediaGroup" hidden role="group" aria-label="Léna bemutatóvideók"><button id="lenaDemoLong" type="button" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h18v12H3z M3 9l-1-4 18-3 1 4z M7 4l3 4 M14 3l3 4"/></svg><span>Intro</span></button><button id="lenaDemo" type="button" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18 M10 8l6 4-6 4z"/></svg><span>Teaser</span></button><button id="lenaDemoIntro" type="button" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z M19 2v4 M17 4h4"/></svg><span>Léna 2 Intro AIO</span></button></div><small id="msg" role="status"></small><a id="go" hidden target="_blank" rel="noopener noreferrer" aria-label="Chat GPT Classic megnyitása"><img class="chatgpt-classic-logo" src="./chatgpt-classic-rosegold.svg?v=1" alt="" aria-hidden="true"><span>Chat GPT Classic</span></a>
-<dialog id="transferFallback" aria-label="Vágólap kézi másolása"><small id="note" role="status"></small><details id="panel"><summary>Átadás</summary><textarea id="brief" rows="6" aria-label="Átadás"></textarea><button type="button" id="copy">Másolás</button></details><button id="transferClose" type="button">Bezárás</button></dialog></div></section></main><div id="idleDrawer" hidden role="region" aria-label="További lehetőségek"><button id="idleDrawerClose" type="button" aria-label="Panel bezárása"><span aria-hidden="true"></span></button><div id="idleDrawerContent"></div></div><div id="usage" hidden role="meter" aria-label="Balance Guesstimate · becsült maradék az 5 USD referenciához képest" aria-valuemin="0" aria-valuemax="100"><i></i><span id="usagePercent" aria-hidden="true"></span></div><script src="../../healthhub/central-vault/config.js?v=972-family-publishable"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.2/dist/umd/supabase.min.js"></script><script src="./universal-input-v1.js?v=1"></script><script src="../shared/sho-continuous-readback-v1.js?v=1"></script><script>const pics={};const rules={accounting:/\bafa\b|konyvel|szamvitel|kontir|adozas|adobevallas|adokotelez|adoalap|fokonyv|merleg|eredmenykimutatas|idoszaki zaras|evvegi zaras|beszamolo|ertekcsokken|elhatárol|elhatarol|devizas szaml|arfolyamkulonb|forditott ado|ingatlan.*szamvit|\btao\b|\bhipa\b|\bifrs\b|\bnav\b|szamlatukor/,fitness:/kaloria|edzes|feherje|fitnes|tapanyag/,medical:/orvos|beteg|tunet|laz|gyogyszer/,explorer:/utaz|kirandul|nyaral|uti cel|latnival|repulo|panoramavasut|panorama vasut|vasut|vonat|viadukt/,justice:/jog|szerzodes|ugyved|behajtas|koveteles|fizetesi felszol|fizetesi meghagy|elmaradt fizetes|elmaradt ber|elmaradt munkaber|ki nem fizet|nem fizet|fizetes elmarad|tartozas|kesedelmi kamat|munkaber|felmondas|karig[ée]ny/,guard:/vedelem|biztonsag|orzes/,capital:/penzugy|befektet|reszveny|tozsde/,intelligence:/felderit|hirszerez|hirszerz|informacioelemz/,icon:/stilus|divat|oltoz/,chef:/fozz|fozes|recept|kolbasz|csili|vacsora/,luxury:/luxus|premium|exkluziv/};let current='luxury';const label=k=>k==='accounting'?'Accounting Expert':k==='fitness'?'Health-Fitness':k==='justice'?'Justice, Legal Adviser':k[0].toUpperCase()+k.slice(1);let sequence=0;
+<dialog id="transferFallback" aria-label="Vágólap kézi másolása"><small id="note" role="status"></small><details id="panel"><summary>Átadás</summary><textarea id="brief" rows="6" aria-label="Átadás"></textarea><button type="button" id="copy">Másolás</button></details><button id="transferClose" type="button">Bezárás</button></dialog></div></section></main><div id="idleDrawer" hidden role="region" aria-label="További lehetőségek"><button id="idleDrawerClose" type="button" aria-label="Panel bezárása"><span aria-hidden="true"></span></button><div id="idleDrawerContent"></div></div><div id="usage" hidden role="meter" aria-label="Balance Guesstimate · becsült maradék az 5 USD referenciához képest" aria-valuemin="0" aria-valuemax="100"><i></i><span id="usagePercent" aria-hidden="true"></span></div><script src="../../healthhub/central-vault/config.js?v=972-family-publishable"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.2/dist/umd/supabase.min.js"></script><script src="./universal-input-v1.js?v=1"></script><script src="../shared/sho-continuous-readback-v1.js?v=1"></script><script src="../shared/sho-stream-readback-v3.js?v=1"></script><script>const pics={};const rules={accounting:/\bafa\b|konyvel|szamvitel|kontir|adozas|adobevallas|adokotelez|adoalap|fokonyv|merleg|eredmenykimutatas|idoszaki zaras|evvegi zaras|beszamolo|ertekcsokken|elhatárol|elhatarol|devizas szaml|arfolyamkulonb|forditott ado|ingatlan.*szamvit|\btao\b|\bhipa\b|\bifrs\b|\bnav\b|szamlatukor/,fitness:/kaloria|edzes|feherje|fitnes|tapanyag/,medical:/orvos|beteg|tunet|laz|gyogyszer/,explorer:/utaz|kirandul|nyaral|uti cel|latnival|repulo|panoramavasut|panorama vasut|vasut|vonat|viadukt/,justice:/jog|szerzodes|ugyved|behajtas|koveteles|fizetesi felszol|fizetesi meghagy|elmaradt fizetes|elmaradt ber|elmaradt munkaber|ki nem fizet|nem fizet|fizetes elmarad|tartozas|kesedelmi kamat|munkaber|felmondas|karig[ée]ny/,guard:/vedelem|biztonsag|orzes/,capital:/penzugy|befektet|reszveny|tozsde/,intelligence:/felderit|hirszerez|hirszerz|informacioelemz/,icon:/stilus|divat|oltoz/,chef:/fozz|fozes|recept|kolbasz|csili|vacsora/,luxury:/luxus|premium|exkluziv/};let current='luxury';const label=k=>k==='accounting'?'Accounting Expert':k==='fitness'?'Health-Fitness':k==='justice'?'Justice, Legal Adviser':k[0].toUpperCase()+k.slice(1);let sequence=0;
 // Seasonal visual only; keep original Luxury portrait and topic state intact.
 const christmasPortrait='rebel-lena-christmas-2026.webp';
 const accountingPortrait='rebel-lena-accounting-expert.webp';
@@ -2607,81 +2607,77 @@ $('speak').onclick=()=>{
  const u=new SpeechSynthesisUtterance(replySpeechText(turns.at(-1).answer));u.lang='hu-HU';u.rate=1.5;
  u.onend=u.onerror=()=>{$('speak').textContent='Felolvasás'};speechSynthesis.speak(u);$('speak').textContent='Leállítás'
 };
-// Continuous signature readback canary: no browser TTS fallback, no document length cap.
-if(new URLSearchParams(location.search).get('signaturePilot')==='1'&&profile==='z'&&!keyAdminMode&&!window.SHOContinuousReadback){$('speak').onclick=()=>msg('Az új hangszolgáltatás nem töltődött be. Frissítsd az oldalt.');}
-if(new URLSearchParams(location.search).get('signaturePilot')==='1'&&profile==='z'&&!keyAdminMode&&window.SHOContinuousReadback){
+// Signature streaming canary: no browser TTS fallback, no document length cap.
+if(new URLSearchParams(location.search).get('signaturePilot')==='1'&&profile==='z'&&!keyAdminMode){
  const signatureButton=$('speak');signatureButton.type='button';signatureButton.hidden=true;
  const signaturePanel=document.createElement('div');signaturePanel.hidden=true;signaturePanel.style.cssText='padding:8px 0;max-width:100%;';
  const signatureStatus=document.createElement('small');signatureStatus.setAttribute('role','status');
  const stopButton=document.createElement('button');stopButton.type='button';stopButton.textContent='Leállítás';stopButton.hidden=true;
- const audio=document.createElement('audio');audio.hidden=true;audio.preload='auto';
- signaturePanel.append(signatureStatus,stopButton,audio);$('answerActions').after(signaturePanel);
- let url=null,currentBlob=null,sourceTurn=null,sourceOwner='',lastState={phase:'idle',index:0,total:0};
+ signaturePanel.append(signatureStatus,stopButton);$('answerActions').after(signaturePanel);
+ let context=null,player=null,controller=null,parts=[],index=0,sourceTurn=null,sourceOwner='',phase='idle',epoch=0,firstMs=null,t0=0;
  function active(){return lilliVisibleProfile()===profile&&document.querySelector('header select').selectedIndex===1&&!!recallOwner}
  function textForReadback(){
   const t=turns.at(-1);
   if(!active()||!t||t.privateMode||t.medicalTarget||t.attachment||t.plan||t.intro||privateAttachmentThread||t.topic==='medical'||$('latest').hidden)return '';
-  return window.SHOContinuousReadback.normalize($('replyBody').innerText||replySpeechText(t.answer));
+  return window.SHOContinuousReadback?.normalize($('replyBody').innerText||replySpeechText(t.answer))||'';
  }
  function live(){return active()&&!busy&&recallOwner===sourceOwner&&turns.at(-1)===sourceTurn&&!$('latest').hidden}
  function sync(){
   signatureButton.hidden=$('latest').hidden||!active();
-  const running=['generating','playing'].includes(lastState.phase);
   signatureButton.disabled=busy||!textForReadback();
-  signatureButton.textContent=running?'Szünet':lastState.phase==='paused'||lastState.phase==='error'?'Folytatás':'Felolvasás';
-  signatureButton.title=signatureButton.disabled?'A pilot jelenleg nem privát szöveges válaszokhoz érhető el.':'Rebel Léna saját AI-hangja';
-  stopButton.hidden=!['generating','playing','paused','error'].includes(lastState.phase);
+  signatureButton.textContent=phase==='running'?'Szünet':phase==='paused'?'Folytatás':phase==='error'?'Újrapróbálás':'Felolvasás';
+  signatureButton.title='Rebel Léna saját AI-hangja';
+  stopButton.hidden=!['running','paused','error'].includes(phase);
  }
- function releaseAudio(){
-  audio.pause();audio.removeAttribute('src');audio.load();
-  if(url){URL.revokeObjectURL(url);url=null;}currentBlob=null;
+ function status(text){signaturePanel.hidden=false;signatureStatus.textContent=text;sync();}
+ function stop(){
+  epoch++;controller?.abort();controller=null;player?.clear();player=null;if(context){void context.close().catch(()=>{});context=null;}
+  sourceTurn=null;sourceOwner='';parts=[];index=0;phase='idle';signaturePanel.hidden=true;sync();
  }
- async function generate(text,signal){
-  if(!live()||signal.aborted)throw Error('Profil vagy válasz megváltozott.');
-  const session=(await sessionClient?.auth.getSession())?.data?.session;
-  if(!session?.access_token||session.user?.id!==sourceOwner||!live()||signal.aborted)throw Error('Bejelentkezés megváltozott.');
-  const requestId=crypto.randomUUID();
-  const response=await fetch(server+'/functions/v1/sho-signature-readback-v2',{method:'POST',headers:{apikey:cfg.publishableKey,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},redirect:'error',cache:'no-store',signal,body:JSON.stringify({profile:'z',action:'readback',text,requestId})});
-  const d=await response.json();
-  if(!response.ok)throw Error(d.error==='credit_gate_failed'?'A központi kreditvédelem megállította a felolvasást.':d.error==='voice_busy'?'Egy korábbi hanggenerálás még fut.':'HTTP '+response.status+' · '+String(d.error||'Hanggenerálási hiba').slice(0,120));
-  if(!live()||signal.aborted||d.requestId!==requestId||d.transcriptExact!==true||d.sessionClosed!==true||d.usageRecordSaved!==true||typeof d.audioBase64!=='string'||d.audioBase64.length>1800000)throw Error('A szakasz szövegegyezése vagy elszámolása nem igazolt.');
-  const bytes=Uint8Array.from(atob(d.audioBase64),c=>c.charCodeAt(0));
-  if(bytes.length<44||String.fromCharCode(...bytes.slice(0,4))!=='RIFF'||String.fromCharCode(...bytes.slice(8,12))!=='WAVE')throw Error('Érvénytelen hangformátum.');
-  return new Blob([bytes],{type:'audio/wav'});
+ async function waitPlaying(signal){
+  while(phase==='paused'){if(signal.aborted)throw Error('cancelled');await new Promise(r=>setTimeout(r,80))}
+  if(!live()||signal.aborted)throw Error('cancelled');
  }
- function play(blob,signal){
-  return new Promise((resolve,reject)=>{
-   if(!live()||signal.aborted)return reject(Error('Lejátszás megszakítva.'));
-   if(currentBlob!==blob){releaseAudio();currentBlob=blob;url=URL.createObjectURL(blob);audio.src=url;}
-   const clean=()=>{audio.removeEventListener('ended',end);audio.removeEventListener('error',error);signal.removeEventListener('abort',cancel)};
-   const end=()=>{clean();resolve()};
-   const error=()=>{clean();reject(Error('A hang nem játszható le.'))};
-   const cancel=()=>{clean();audio.pause();resolve()};
-   signal.addEventListener('abort',cancel,{once:true});audio.addEventListener('ended',end,{once:true});audio.addEventListener('error',error,{once:true});
-   audio.play().catch(()=>{clean();reject(Error('A böngésző blokkolta a lejátszást. Nyomd meg a Folytatás gombot.'))});
-  });
+ async function run(id){
+  const ctrl=new AbortController();controller=ctrl;
+  try{
+   const session=(await sessionClient?.auth.getSession())?.data?.session;
+   if(!session?.access_token||session.user?.id!==sourceOwner||!live()||ctrl.signal.aborted)throw Error('Bejelentkezés megváltozott.');
+   while(index<parts.length){
+    await waitPlaying(ctrl.signal);await player.waitBelow(7,ctrl.signal);await waitPlaying(ctrl.signal);
+    const requestId=crypto.randomUUID();
+    status(index===0&&firstMs===null?'Kapcsolódás Léna hangjához…':'Rebel Léna · folyamatos AI-felolvasás');
+    const response=await fetch(server+'/functions/v1/sho-signature-readback-v3',{method:'POST',headers:{apikey:cfg.publishableKey,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},redirect:'error',cache:'no-store',signal:ctrl.signal,body:JSON.stringify({profile:'z',action:'readback',text:parts[index].text,requestId})});
+    await window.SHOStreamReadback.consume(response,{requestId,signal:ctrl.signal,onAudio(bytes,providerMs){
+     if(id!==epoch||!live()||ctrl.signal.aborted)throw Error('cancelled');
+     player.append(bytes,index);
+     if(phase!=='paused')status('Rebel Léna · AI-felolvasás');
+    }});
+    index++;
+   }
+   await waitPlaying(ctrl.signal);await player.waitBelow(0,ctrl.signal);
+   if(id!==epoch||!live())return;
+   phase='complete';status('Felolvasás befejezve'+(firstMs===null?'':' · indulás '+(firstMs/1000).toFixed(1)+' mp'));refreshBalanceGuide(true).catch(()=>{});
+  }catch(e){
+   if(id!==epoch||ctrl.signal.aborted)return;
+   // A partially streamed chunk is not silently replayed or skipped.
+   player?.discardGroup(index);phase='error';status('A felolvasás megszakadt a(z) '+(index+1)+'. szakasznál: '+String(e?.message||'hanghiba').slice(0,120)+'. Az újrapróbálás ezt a szakaszt ismétli.');
+   refreshBalanceGuide(true).catch(()=>{});
+  }finally{if(id===epoch)controller=null}
  }
- const queue=window.SHOContinuousReadback.createQueue({generate,play,isActive:live,onState(s){
-  lastState=s;
-  signaturePanel.hidden=s.phase==='idle';
-  const position=s.total?' · '+Math.min(s.index+1,s.total)+'/'+s.total+' szakasz':'';
-  signatureStatus.textContent=({idle:'',generating:'Léna hangja készül',playing:'Rebel Léna · AI-generált hang',paused:'Szüneteltetve',complete:'Felolvasás befejezve',error:s.error+' Nem ismételjük meg automatikusan.'})[s.phase]+position;
-  if(s.phase==='complete'){releaseAudio();refreshBalanceGuide(true).catch(()=>{})}
-  if(s.phase==='error')refreshBalanceGuide(true).catch(()=>{});
-  sync();
- }});
- function stop(){queue.stop();releaseAudio();sourceTurn=null;sourceOwner='';sync();}
- window.shoSignatureReadback={sync,stop};
- stopButton.onclick=stop;
- signatureButton.onclick=()=>{
-  if(['generating','playing'].includes(lastState.phase)){queue.pause();return;}
-  if(['paused','error'].includes(lastState.phase)){if(live())void queue.resume();else stop();return;}
+ window.shoSignatureReadback={sync,stop};stopButton.onclick=stop;
+ signatureButton.onclick=async()=>{
+  if(phase==='running'){phase='paused';await context?.suspend().catch(()=>{});status('Szüneteltetve');return}
+  if(phase==='paused'){try{await context.resume();phase='running';status('Rebel Léna · AI-felolvasás')}catch{status('A lejátszás folytatása sikertelen.')}return}
+  if(phase==='error'){if(!live()){stop();return}if(!confirm('Az utolsó, hibás szakasz újragenerálása újabb API-hívást jelent. Folytatod?'))return;try{await context.resume();phase='running';void run(++epoch)}catch{status('A hang nem indítható.')}return}
   const text=textForReadback();if(!text||busy)return;
-  if(!confirm('Rebel Léna felolvassa a teljes választ. A szöveget szakaszonként továbbítjuk az OpenAI hangmodellhez. A hanggenerálás API-kreditet használ. Ne indítsd, ha bizalmas adatot tartalmaz.'))return;
-  window.speechSynthesis?.cancel();stop();sourceTurn=turns.at(-1);sourceOwner=recallOwner;void queue.start(text);
+  if(!window.SHOStreamReadback){status('A streaming hangmodul nem töltődött be. Frissítsd az oldalt.');return}
+  const AudioContext=window.AudioContext||window.webkitAudioContext;if(!AudioContext){status('Ez a böngésző nem támogatja a streaming hangot.');return}
+  if(!confirm('A teljes választ Rebel Léna felolvassa, már generálás közben. A szöveg az OpenAI hangmodellhez kerül, API-kredit terhére. Csak nem bizalmas szöveggel használd. A szakaszok végén ellenőrizzük az átiratot.'))return;
+  window.speechSynthesis?.cancel();stop();sourceTurn=turns.at(-1);sourceOwner=recallOwner;parts=window.SHOContinuousReadback.split(text,180);t0=performance.now();firstMs=null;
+  try{context=new AudioContext();await context.resume();player=window.SHOStreamReadback.createPlayer(context,{onFirst(delay){firstMs=performance.now()-t0+delay*1000;console.info('SHO readback first scheduled audio ms',Math.round(firstMs))}});phase='running';status('Kapcsolódás Léna hangjához…');void run(++epoch)}catch{stop();status('A böngésző nem tudta elindítani a hanglejátszást.')}
  };
- window.addEventListener('pagehide',stop);
- window.addEventListener('hashchange',stop);
+ window.addEventListener('pagehide',stop);window.addEventListener('hashchange',stop);
  window.addEventListener('storage',e=>{if(!e.key||e.key==='hh-profile'||e.key==='hh-guardian-family-auth-v785')stop()});
  document.querySelector('header select').addEventListener('change',stop);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
