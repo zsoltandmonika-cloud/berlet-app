@@ -294,7 +294,79 @@ async function boot(){
   const b=button('',handler);b.className='co-signature-compose';b.setAttribute('aria-label',tr('Új levél','New mail'));b.title=tr('Új levél','New mail');b.append(folderIcon('compose'));return b;
  }
  function newMailEntry(backTo=showMail){return signatureComposeButton(()=>chooseComposeAccount(backTo))}
- function signatureMailRow(c,r,handler,showAccount=false){
+ let openSwipe=null;
+ function canSwipeDelete(c,folder,gmailLabel){
+  return canWrite(c)&&LIVE_CONFIG.mailDeleteEnabled===true&&!isProviderMailFolder(folder)&&(c.provider==='gmail'?gmailLabel==='INBOX':folder==='inbox');
+ }
+ function swipeDeleteRow(row,c,r,folder,refreshList){
+  const wrap=node('div','','co-swipe-row'),action=button(tr('Törlés','Delete'),async()=>{
+   if(busy||!wrap.isConnected||profile()!==p)return;
+   busy=true;action.disabled=true;row.disabled=true;
+   try{
+    const identity=await run(signal=>api.mailIdentity(p,c,{signal}));
+    if(!identity||!wrap.isConnected||profile()!==p)return;
+    if(identity.capabilities?.delete!==true){
+     notice.textContent=tr('A törléshez újra kell csatlakoztatni a fiókot.','Reconnect the account to enable deletion.');
+     close();return;
+    }
+    const subject=r.title||tr('(Nincs tárgy)','(No subject)');
+    if(!window.confirm(tr('Áthelyezed a(z) „'+subject+'” levelet a Törölt elemek mappába? A levél később visszaállítható.','Move “'+subject+'” to Deleted Items? The message will remain recoverable.'))){close();return}
+    const result=await run(signal=>api.mailAction(p,c,{mailAction:{action:'delete',confirmed:true,expectedSender:identity.address,messageId:r.id,...(c.provider==='gmail'?{}:{folder:folder??'inbox'})},signal}));
+    if(result&&wrap.isConnected&&profile()===p){
+     notice.textContent=tr('Levél a Törölt elemek közé helyezve.','Message moved to Deleted Items.');
+     close();await refreshList();
+    }
+   }finally{busy=false;action.disabled=false;row.disabled=false}
+  });
+  action.className='co-swipe-delete';action.prepend(folderIcon('trash'));action.tabIndex=-1;action.setAttribute('aria-hidden','true');row.setAttribute('aria-keyshortcuts','Delete ArrowLeft');
+  wrap.append(row,action);
+  let opened=false,busy=false,gesture=null,suppress=false;
+  const width=88;
+  function paint(offset){wrap.style.setProperty('--co-swipe-offset',Math.max(0,Math.min(width,offset))+'px')}
+  function settle(next){
+   if(next&&openSwipe&&openSwipe!==close)openSwipe();
+   opened=next;wrap.dataset.open=String(next);paint(next?width:0);
+   action.tabIndex=next?0:-1;action.setAttribute('aria-hidden',String(!next));
+   if(next)openSwipe=close;else if(openSwipe===close)openSwipe=null;
+  }
+  function close(){gesture=null;delete wrap.dataset.dragging;settle(false)}
+  function resetPointer(e){if(!gesture||gesture.id!==e.pointerId)return;gesture=null;delete wrap.dataset.dragging;settle(opened)}
+  row.addEventListener('pointerdown',e=>{
+   if(busy||!e.isPrimary||e.button!==0)return;
+   if(openSwipe&&openSwipe!==close)openSwipe();
+   suppress=false;gesture={id:e.pointerId,x:e.clientX,y:e.clientY,start:opened?width:0,locked:false};
+  });
+  row.addEventListener('pointermove',e=>{
+   if(!gesture||e.pointerId!==gesture.id||busy)return;
+   const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y;
+   if(!gesture.locked){
+    if(Math.abs(dy)>10&&Math.abs(dy)>=Math.abs(dx)){suppress=true;gesture=null;return}
+    if(Math.abs(dx)<12||Math.abs(dx)<=Math.abs(dy)*1.3)return;
+    if(dx>0&&!opened){gesture=null;return}
+    gesture.locked=true;suppress=true;wrap.dataset.dragging='true';
+    try{row.setPointerCapture(e.pointerId)}catch{}
+   }
+   paint(gesture.start-dx);
+  });
+  row.addEventListener('pointerup',e=>{
+   if(!gesture||e.pointerId!==gesture.id)return;
+   const g=gesture;gesture=null;delete wrap.dataset.dragging;
+   if(g.locked){const dx=e.clientX-g.x;settle(g.start-dx>=width*.5)}
+  });
+  row.addEventListener('pointercancel',resetPointer);
+  row.addEventListener('lostpointercapture',resetPointer);
+  row.addEventListener('click',e=>{
+   if(suppress&&e.detail!==0){e.preventDefault();e.stopImmediatePropagation();suppress=false;return}
+   if(opened){e.preventDefault();e.stopImmediatePropagation();close()}
+  },true);
+  row.addEventListener('keydown',e=>{
+   if(e.key==='Delete'||e.key==='ArrowLeft'){e.preventDefault();settle(true);action.focus()}
+   else if(e.key==='Escape'||e.key==='ArrowRight'){e.preventDefault();close()}
+  });
+  action.addEventListener('keydown',e=>{if(e.key==='Escape'||e.key==='ArrowRight'){e.preventDefault();close();row.focus()}});
+  return wrap;
+ }
+ function signatureMailRow(c,r,handler,showAccount=false,swipe=null){
   const box=tapRow(handler,'co-item co-signature-mail-row'),txt=node('span','','co-text'),sender=typeof r.sender==='string'?r.sender.trim():'';
   const display=sender.replace(/\s*<[^<>]+>\s*$/,'').replace(/^"|"$/g,'').trim()||sender||tr('Ismeretlen feladó','Unknown sender');
   const initials=sender?display.split(/[\s@._<>-]+/).filter(Boolean).slice(0,2).map(x=>Array.from(x)[0]?.toLocaleUpperCase(en?'en-GB':'hu-HU')??'').join(''):'?';
@@ -311,7 +383,7 @@ async function boot(){
   if(r.hasAttachments===true){const clip=folderIcon('attachment');clip.removeAttribute('aria-hidden');clip.setAttribute('role','img');clip.setAttribute('aria-label',tr('Csatolmány','Attachment'));clip.style.fill='none';clip.style.strokeWidth='1.8';meta.append(clip)}
   if(r.unread===true){const dot=node('span','','co-signature-unread');dot.setAttribute('aria-label',tr('Olvasatlan','Unread'));meta.append(dot)}
   box.dataset.unread=String(r.unread===true);box.setAttribute('aria-label',display+' · '+(r.title||tr('(Nincs tárgy)','(No subject)'))+' · '+stamp+(r.unread?(' · '+tr('Olvasatlan','Unread')):''));
-  box.append(avatar,txt,meta);return box;
+  box.append(avatar,txt,meta);return swipe&&canSwipeDelete(c,swipe.folder,swipe.gmailLabel)?swipeDeleteRow(box,c,r,swipe.folder,swipe.refresh):box;
  }
  function signatureInboxHeader(title,account,back,composeAction){
   const head=node('header','','co-signature-inbox-head'),left=button('‹',back);left.className='co-signature-back';left.setAttribute('aria-label',tr('Vissza','Back'));
@@ -527,7 +599,8 @@ async function boot(){
    let currentDay='';
    for(const r of visible){
     if(kind==='mail'){
-     list.append(signatureMailRow(c,r,()=>openMessage(c,r,folder,gmailLabel,()=>snapshot(c,kind,folder,maxPages,query,unreadOnly,gmailLabel,folderContext))));continue;
+     const refreshList=()=>snapshot(c,kind,folder,maxPages,query,unreadOnly,gmailLabel,folderContext);
+     list.append(signatureMailRow(c,r,()=>openMessage(c,r,folder,gmailLabel,refreshList),false,{folder,gmailLabel,refresh:refreshList}));continue;
     }
     const eventDate=new Date(r.allDay===true?r.startDate+'T12:00:00Z':r.start);
     const dayKey=new Intl.DateTimeFormat(en?'en-GB':'hu-HU',{weekday:'long',year:'numeric',month:'long',day:'numeric',timeZone:'Europe/Budapest'}).format(eventDate);
