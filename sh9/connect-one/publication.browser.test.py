@@ -205,10 +205,23 @@ try:
         expect(new_mail).to_be_visible()
         mail_rose=new_mail.evaluate("(el)=>getComputedStyle(el).backgroundImage")
         assert mail_rose!="none"
-        assert page.locator(".co-premium-overview > :first-child").get_attribute("class")=="co-premium-new-mail"
+        expect(new_mail).to_have_count(1)
+        expect(page.locator(".co-luxury-hero .co-signature-compose")).to_have_count(1)
+        hero_rect=page.locator(".co-luxury-hero").bounding_box()
+        compose_rect=new_mail.bounding_box()
+        assert compose_rect["x"]+compose_rect["width"]/2 > hero_rect["x"]+hero_rect["width"]/2
+        expect(page.locator(".co-premium-overview > :first-child")).to_have_class("co-luxury-hero")
         before_compose=len([c for c in calls if c.get("kind")=="mail-action"])
         new_mail.click()
         expect(page.locator(".co-compose-screen textarea")).to_be_visible()
+        send=page.get_by_role("button",name="Küldés",exact=True)
+        expect(send).to_have_count(1)
+        expect(send).to_be_disabled()
+        expect(page.locator(".co-signature-editor-head .co-signature-send")).to_have_count(1)
+        editor_head=page.locator(".co-signature-editor-head").bounding_box()
+        send_rect=send.bounding_box()
+        assert send_rect["x"]+send_rect["width"]/2 > editor_head["x"]+editor_head["width"]/2
+        expect(page.locator(".co-compose-fields button[type=submit]")).to_have_count(0)
         page.get_by_role("button",name="Mégse",exact=True).click()
         expect(page.locator(".co-premium-overview")).to_be_visible()
         assert len([c for c in calls if c.get("kind")=="mail-action"])==before_compose
@@ -240,6 +253,9 @@ try:
         expect(page.locator(".co-premium-account")).to_be_visible()
         page.locator('[data-folder="INBOX"]').click()
         expect(page.locator("button.co-tap-row").filter(has_text="Fixture mail")).to_be_visible()
+        expect(page.locator(".co-signature-inbox-head .co-signature-compose")).to_have_count(1)
+        expect(page.locator(".co-signature-mail-row .co-signature-avatar").first).to_be_visible()
+        expect(page.get_by_role("button",name="Új levél",exact=True)).to_have_count(1)
         expect(page.get_by_role("button",name="Megnyitás",exact=True)).to_have_count(0)
         page.locator("button.co-tap-row").filter(has_text="Fixture mail").click()
         expect(page.locator(".co-mail-detail")).to_be_visible()
