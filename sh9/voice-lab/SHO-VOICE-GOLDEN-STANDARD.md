@@ -8,3 +8,22 @@
 - Initial verified signature audition: owner confirmed audible playback; database recorded completed, 13 usage seconds. This is not a full voice integration acceptance.
 - Rollout: verify Ask Léna 2 readback and transcription separately; migrate module by module after tests. Keep current production paths until their replacement passes acceptance. Temporary legacy code outside the opt-in canary is migration scaffolding only, not the target architecture.
 - Current readback canary: existing Felolvasás button, Zsolt profile, one attempt, max 260 characters, explicit consent; excludes private/medical/family/attachment contexts. No silent fallback inside canary. Staged server and SQL not deployed. Longer answers, shared budget reservation, both-profile access, input transport, full module integration and real-world acceptance remain open.
+
+## Mandatory migration scope — confirmed by owner
+Replace every existing SHO microphone/voice input with the same central OpenAI transcription service, retaining each field's existing UI and action behavior (except no automatic send). Add the new Connect One email dictation.
+| Integration | Verified source or field |
+|---|---|
+| Ask Léna 2 | sh9/ask-lena/index.html, cognitive-max.html, hybrid-v15-test.html; audit any reachable lab routes |
+| Cookbook / Recipe Studio | recepttar-studio/index.html, both recipe input fields |
+| Family Guard / Trip Planner | healthhub/guardian/guardian-map-search-v819.js and any reachable origin/destination variants |
+| Smart Travel / Taxi | sh9/smart-travel/taxi/taxi-route-v8-fare-map.js; verify current route and other reachable variants |
+| Smart Notes | sh9/smart-notes/index.html |
+| Smart Shopping / Smart List | sh9/shopping/smart-list-v1.js |
+| Family Hub | sh9/family-hub/family-tasks-v880.js; tasks and notes |
+| HealthHub Ask Léna | healthhub/live-v331.js; audit reachable legacy entrypoints |
+| HealthHub medication search | healthhub/smart-medication-search-core-v1.js |
+| Nutrition | healthhub/nutrition/hh-favorites-search-v1172.js, hh-manual-intake-v1130.js; confirm current wiring |
+| Connect One | sh9/connect-one/mail-compose.mjs and mail-existing-draft-editor.mjs; subject where editable, message body for new/reply/forward/edit draft; preserve signatures and selection, trigger existing input validation |
+Search for all reachable SpeechRecognition, webkitSpeechRecognition, SpeechSynthesisUtterance, speechSynthesis, microphone controls, and voice entrypoints before final acceptance; historical versions are not assumed active. Audit Road Travel and Smart Trip AI if they expose existing dictation; do not activate unrelated unfinished modules.
+Each field: one microphone, explicit start/stop, bounded capture, clear recording indicator, cancel on profile/session/navigation change, never persist raw audio, insert recognized text at selection without overwriting existing text/signatures, dispatch input event, no auto-send/save/search unless the existing behavior is separately reviewed and approved. No hidden/browser fallback in the final release. Manual text input remains available. Connect One native widgets are excluded.
+Acceptance requires actual HU/EN audio tests and regression coverage for every reachable integration, both profiles, permissions denied, empty recognition, network/credit failure, stop/cancel, stale response, and all send/save guards. Temporary coexistence only during tested migration; no duplicate visible controls.
