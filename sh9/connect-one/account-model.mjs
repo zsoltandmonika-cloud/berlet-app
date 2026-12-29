@@ -30,7 +30,9 @@ function normalizeRecord(account,kind,input){
   const flags={};
   if(typeof input.starred==="boolean")flags.starred=input.starred;
   if(typeof input.important==="boolean")flags.important=input.important;
-  if(typeof input.sender==="string")flags.sender=cleanText(input.sender,160);
+  if(typeof input.sender==="string")flags.sender=input.sender.replace(/[\x00-\x1f\x7f]/g," ").slice(0,160);
+  if(typeof input.preview==="string")flags.preview=input.preview.replace(/[\x00-\x1f\x7f]/g," ").slice(0,240);
+  if(typeof input.hasAttachments==="boolean")flags.hasAttachments=input.hasAttachments;
   return Object.freeze({...base,at:normalizeTime(input.at),unread:input.unread,...flags});
  }
  const start=normalizeTime(input.start),end=normalizeTime(input.end);
