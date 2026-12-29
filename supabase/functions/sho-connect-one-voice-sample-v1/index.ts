@@ -58,7 +58,16 @@ async function handler(req:Request){
  const row=await r.json();
  if(!row||row.denied)return json({error:'A profilhoz nincs jogosultságod'},403);
  if(typeof row.credential!=='string'||!row.credential)return json({error:'Nincs beállított projektkulcs'},400);
- if(!Number.isSafeInteger(row.spent)||row.spent<0||row.spent>=4000000000)return json({error:'A meglévő becsült kreditkeret alapján nem indítható a próba.'},409);
+ // The old LAB lifetime spending cap is unrelated to the shared prepaid estimate.
+// Read the existing billing bridge under the caller's own authorization.
+ const ledger=await fetch(base+'/functions/v1/sho-live-credit-bridge-v1',{method:'POST',headers:{apikey:anon,Authorization:auth,'Content-Type':'application/json'},body:JSON.stringify({action:'ledger_status'}),signal:AbortSignal.timeout(25000),redirect:'error'});
+ if(!ledger.ok)return json({error:'A központi kreditellenőrzés nem elérhető.',billingHttpStatus:ledger.status},409);
+ const credit=await ledger.json();
+ // Conservative reserve for this one-shot sample, not a quoted price.
+ const reserveNano=250000000;
+ const fresh=Date.parse(credit.checkedAt||'');
+ if(credit.creditStatus!=='ESTIMATED'||!Number.isSafeInteger(credit.estimatedRemainingNano)||!Number.isFinite(fresh)||Math.abs(Date.now()-fresh)>600000)return json({error:'A központi kreditbecslés hiányzik vagy nem friss.',billingStatus:credit.creditStatus||'UNAVAILABLE',billingReason:credit.reason||null},409);
+ if(credit.estimatedRemainingNano<reserveNano)return json({error:'A rövid hangpróbához legalább 0,25 USD becsült szabad keret szükséges.',estimatedRemainingUsd:credit.estimatedRemainingNano/1e9},409);
  // Existing service-role-only unique claim prevents races and duplicate charges.
  const claim=await fetch(base+'/rest/v1/sho_lena_lab_runs_v1',{method:'POST',headers:{apikey:service,Authorization:'Bearer '+service,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({pilot_key:'connect-one-voice-marin-v1'}),signal:AbortSignal.timeout(6000),redirect:'error'});
  if(!claim.ok)return json({error:'Az egyszeri próba már lefoglalt vagy a foglalás sikertelen. Nincs új hívás.'},409);
