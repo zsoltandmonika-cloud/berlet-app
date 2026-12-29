@@ -225,7 +225,7 @@ test('PWA Voice launcher follows the real SHO navigation route and cache-busted 
  const home=fs.readFileSync(path.join(root,'sh9/index.html'),'utf8');
  const wiring=fs.readFileSync(path.join(root,'sh9/sho-preview/sho-wiring-v2.js'),'utf8');
  const nav=fs.readFileSync(path.join(root,'sh9/shared/sh9-golden-bottom-nav-v924.js'),'utf8');
- assert.ok(home.includes('sho-wiring-v2.js?v=1197-pwa-voice-pilot'));
+ assert.match(home,/sho-wiring-v2\.js\?v=(?:1197-pwa-voice-pilot|1198-connect-one-live)(?=[&"'])/);
  assert.ok(home.includes('sh9-golden-bottom-nav-v924.js?v=936-pwa-voice-pilot'));
  assert.ok(wiring.includes("/berlet-app/sh9/ask-lena/?v=15#'+profile"));
  assert.ok(nav.includes("ASK_FALLBACK='/berlet-app/sh9/ask-lena/?v=15'"));
