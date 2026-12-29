@@ -67,7 +67,7 @@ export function previewCopy(storage,sourceVisible,targetVisible){
   if(conflicts){rows.push({...row,status:"review",reason:"Azonos azonosító, eltérő saját útvonal; nem írjuk felül."});continue}
   const pending=copies.filter(x=>!targetById.has(x.id));
   if(!pending.length){rows.push({...row,status:"existing",reason:"Már létezik."});continue}
-  if(targetSaved.length+additions.length+pending.length>24){rows.push({...row,status:"review",reason:"A meglévő 24-es helyi sablonlimit."});continue}
+  if(target.length+additions.length+pending.length>24){rows.push({...row,status:"review",reason:"A meglévő 24-es helyi sablonlimit."});continue}
   additions.push(...pending);rows.push({...row,status:"copy",reason:pending.length+" új sablon."});
  }
  return {sourceRaw,targetRaw,sourceSnapshot:JSON.stringify(source),targetSnapshot:JSON.stringify(target),additions,rows};
