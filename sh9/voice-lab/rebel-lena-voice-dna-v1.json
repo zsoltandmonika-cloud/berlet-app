@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "locale": "hu-HU",
+  "model": "gpt-live-1.2",
+  "stage": "design_only",
+  "preferredCandidate": "lena-rebel-b",
+  "sample": "Szia, Zsolt! Na, nézzük, mit tartogat ma a világ. A pénteki megbeszélés tíz órakor kezdődik, a jóváhagyott jelentést csütörtök délutánig kérik. A költségkeret rendben van. Egy apróság: a technológia működik, az emberi bürokrácia még fejlesztés alatt áll. Ne aggódj, megoldjuk. Mónika, neked is szép napot!",
+  "commonSessionInstructions": "Beszélj magyarul, természetesen, közvetlenül, élénken. Légy precíz és segítőkész; az enyhe, helyzethez illő humor megengedett, de ne legyen fölényes. Felolvasás módban olvasd a kapott szöveget szó szerint, hozzáadás és kommentár nélkül. Külön beszélgetési módban alkalmazkodj a helyzethez, és érzékeny témáknál mellőzd az iróniát. A hang mesterséges intelligenciával generált.",
+  "candidates": [
+    {
+      "id": "lena-rebel-a",
+      "label": "Rebel Silk",
+      "texture": "Mostly smooth with just a hint of natural grain in lower notes; never breathy.",
+      "request": {
+        "type": "prompt",
+        "name": "SHO Lena Rebel Silk v1",
+        "prompt": "Original adult feminine voice, perceived age 30–40. Native-like standard Hungarian pronunciation with natural Hungarian vowel length, word-initial stress and clear consonants. Warm, rich, mid-low pitch, moderately distinctive timbre, moderate vocal effort, conversational rather than announcer delivery, medium-brisk but intelligible pace, natural breath and phrasing. Confident, relaxed, unforced, subtly smiling resonance. No affected seduction, theatrical growl, customer-service brightness, exaggerated breathiness, whispering, or imitation of any existing voice. Mostly smooth with just a hint of natural grain in lower notes; never breathy.",
+        "model": "auto",
+        "script_hint": "Szia, Zsolt! Na, nézzük, mit tartogat ma a világ. A pénteki megbeszélés tíz órakor kezdődik, a jóváhagyott jelentést csütörtök délutánig kérik. A költségkeret rendben van. Egy apróság: a technológia működik, az emberi bürokrácia még fejlesztés alatt áll. Ne aggódj, megoldjuk. Mónika, neked is szép napot!"
+      }
+    },
+    {
+      "id": "lena-rebel-b",
+      "label": "Rebel Velvet",
+      "texture": "A noticeable but light, warm husky grain in lower notes, while articulation remains crisp and clean.",
+      "request": {
+        "type": "prompt",
+        "name": "SHO Lena Rebel Velvet v1",
+        "prompt": "Original adult feminine voice, perceived age 30–40. Native-like standard Hungarian pronunciation with natural Hungarian vowel length, word-initial stress and clear consonants. Warm, rich, mid-low pitch, moderately distinctive timbre, moderate vocal effort, conversational rather than announcer delivery, medium-brisk but intelligible pace, natural breath and phrasing. Confident, relaxed, unforced, subtly smiling resonance. No affected seduction, theatrical growl, customer-service brightness, exaggerated breathiness, whispering, or imitation of any existing voice. A noticeable but light, warm husky grain in lower notes, while articulation remains crisp and clean.",
+        "model": "auto",
+        "script_hint": "Szia, Zsolt! Na, nézzük, mit tartogat ma a világ. A pénteki megbeszélés tíz órakor kezdődik, a jóváhagyott jelentést csütörtök délutánig kérik. A költségkeret rendben van. Egy apróság: a technológia működik, az emberi bürokrácia még fejlesztés alatt áll. Ne aggódj, megoldjuk. Mónika, neked is szép napot!"
+      }
+    },
+    {
+      "id": "lena-rebel-c",
+      "label": "Rebel Edge",
+      "texture": "A slightly more prominent, dry and textured lower register, still healthy-sounding, relaxed and clearly articulated; no harshness.",
+      "request": {
+        "type": "prompt",
+        "name": "SHO Lena Rebel Edge v1",
+        "prompt": "Original adult feminine voice, perceived age 30–40. Native-like standard Hungarian pronunciation with natural Hungarian vowel length, word-initial stress and clear consonants. Warm, rich, mid-low pitch, moderately distinctive timbre, moderate vocal effort, conversational rather than announcer delivery, medium-brisk but intelligible pace, natural breath and phrasing. Confident, relaxed, unforced, subtly smiling resonance. No affected seduction, theatrical growl, customer-service brightness, exaggerated breathiness, whispering, or imitation of any existing voice. A slightly more prominent, dry and textured lower register, still healthy-sounding, relaxed and clearly articulated; no harshness.",
+        "model": "auto",
+        "script_hint": "Szia, Zsolt! Na, nézzük, mit tartogat ma a világ. A pénteki megbeszélés tíz órakor kezdődik, a jóváhagyott jelentést csütörtök délutánig kérik. A költségkeret rendben van. Egy apróság: a technológia működik, az emberi bürokrácia még fejlesztés alatt áll. Ne aggódj, megoldjuk. Mónika, neked is szép napot!"
+      }
+    }
+  ],
+  "evaluation": {
+    "scale": "1–5",
+    "weights": {
+      "hungarianPronunciation": 30,
+      "naturalness": 25,
+      "character": 20,
+      "intelligibility": 15,
+      "longListeningComfort": 10
+    },
+    "required": "All candidates read the identical sample under identical GPT-Live settings. Reject any material mispronunciation, clipping, unauthorized imitation, or added/omitted text in read-aloud mode. Choose after human listening; no automatic production selection."
+  }
+}
