@@ -318,7 +318,7 @@ async function boot(){
     }
    }finally{busy=false;action.disabled=false;row.disabled=false}
   });
-  action.className='co-swipe-delete';action.prepend(folderIcon('trash'));action.tabIndex=-1;action.setAttribute('aria-hidden','true');
+  action.className='co-swipe-delete';action.prepend(folderIcon('trash'));action.tabIndex=-1;action.setAttribute('aria-hidden','true');row.setAttribute('aria-keyshortcuts','Delete ArrowLeft');
   wrap.append(row,action);
   let opened=false,busy=false,gesture=null,suppress=false;
   const width=88;
@@ -340,7 +340,7 @@ async function boot(){
    if(!gesture||e.pointerId!==gesture.id||busy)return;
    const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y;
    if(!gesture.locked){
-    if(Math.abs(dy)>10&&Math.abs(dy)>=Math.abs(dx)){gesture=null;return}
+    if(Math.abs(dy)>10&&Math.abs(dy)>=Math.abs(dx)){suppress=true;gesture=null;return}
     if(Math.abs(dx)<12||Math.abs(dx)<=Math.abs(dy)*1.3)return;
     if(dx>0&&!opened){gesture=null;return}
     gesture.locked=true;suppress=true;wrap.dataset.dragging='true';
