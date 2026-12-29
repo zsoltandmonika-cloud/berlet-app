@@ -2607,6 +2607,9 @@ $('speak').onclick=()=>{
  const u=new SpeechSynthesisUtterance(replySpeechText(turns.at(-1).answer));u.lang='hu-HU';u.rate=1.5;
  u.onend=u.onerror=()=>{$('speak').textContent='Felolvasás'};speechSynthesis.speak(u);$('speak').textContent='Leállítás'
 };
+;(function(){
+ 'use strict';
+ try{
 // Signature streaming canary: no browser TTS fallback, no document length cap.
 if(new URLSearchParams(location.search).get('signaturePilot')==='1'&&profile==='z'&&!keyAdminMode){
  const signatureButton=$('speak');signatureButton.type='button';signatureButton.hidden=true;
@@ -2629,7 +2632,7 @@ if(new URLSearchParams(location.search).get('signaturePilot')==='1'&&profile==='
   signatureButton.title='Rebel Léna saját AI-hangja';
   stopButton.hidden=!['running','paused','error'].includes(phase);
  }
- function status(text){signaturePanel.hidden=false;signatureStatus.textContent=text;sync();}
+ function voiceStatus(text){signaturePanel.hidden=false;signatureStatus.textContent=text;sync();}
  function stop(){
   epoch++;controller?.abort();controller=null;player?.clear();player=null;if(context){void context.close().catch(()=>{});context=null;}
   sourceTurn=null;sourceOwner='';parts=[];index=0;phase='idle';signaturePanel.hidden=true;sync();
@@ -2646,36 +2649,36 @@ if(new URLSearchParams(location.search).get('signaturePilot')==='1'&&profile==='
    while(index<parts.length){
     await waitPlaying(ctrl.signal);await player.waitBelow(7,ctrl.signal);await waitPlaying(ctrl.signal);
     const requestId=crypto.randomUUID();
-    status(index===0&&firstMs===null?'Kapcsolódás Léna hangjához…':'Rebel Léna · folyamatos AI-felolvasás');
+    voiceStatus(index===0&&firstMs===null?'Kapcsolódás Léna hangjához…':'Rebel Léna · folyamatos AI-felolvasás');
     const response=await fetch(server+'/functions/v1/sho-signature-readback-v3',{method:'POST',headers:{apikey:cfg.publishableKey,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},redirect:'error',cache:'no-store',signal:ctrl.signal,body:JSON.stringify({profile:'z',action:'readback',text:parts[index].text,requestId})});
     await window.SHOStreamReadback.consume(response,{requestId,signal:ctrl.signal,onAudio(bytes,providerMs){
      if(id!==epoch||!live()||ctrl.signal.aborted)throw Error('cancelled');
      player.append(bytes,index);
-     if(phase!=='paused')status('Rebel Léna · AI-felolvasás');
+     if(phase!=='paused')voiceStatus('Rebel Léna · AI-felolvasás');
     }});
     index++;
    }
    await waitPlaying(ctrl.signal);await player.waitBelow(0,ctrl.signal);
    if(id!==epoch||!live())return;
-   phase='complete';status('Felolvasás befejezve'+(firstMs===null?'':' · indulás '+(firstMs/1000).toFixed(1)+' mp'));refreshBalanceGuide(true).catch(()=>{});
+   phase='complete';voiceStatus('Felolvasás befejezve'+(firstMs===null?'':' · indulás '+(firstMs/1000).toFixed(1)+' mp'));refreshBalanceGuide(true).catch(()=>{});
   }catch(e){
    if(id!==epoch||ctrl.signal.aborted)return;
    // A partially streamed chunk is not silently replayed or skipped.
-   player?.discardGroup(index);phase='error';status('A felolvasás megszakadt a(z) '+(index+1)+'. szakasznál: '+String(e?.message||'hanghiba').slice(0,120)+'. Az újrapróbálás ezt a szakaszt ismétli.');
+   player?.discardGroup(index);phase='error';voiceStatus('A felolvasás megszakadt a(z) '+(index+1)+'. szakasznál: '+String(e?.message||'hanghiba').slice(0,120)+'. Az újrapróbálás ezt a szakaszt ismétli.');
    refreshBalanceGuide(true).catch(()=>{});
   }finally{if(id===epoch)controller=null}
  }
- window.shoSignatureReadback={sync,stop};stopButton.onclick=stop;
+ window.shoSignatureReadback={sync(){try{sync()}catch(e){console.warn('SHO voice sync unavailable')}},stop(){try{stop()}catch(e){console.warn('SHO voice stop unavailable')}}};stopButton.onclick=window.shoSignatureReadback.stop;
  signatureButton.onclick=async()=>{
-  if(phase==='running'){phase='paused';await context?.suspend().catch(()=>{});status('Szüneteltetve');return}
-  if(phase==='paused'){try{await context.resume();phase='running';status('Rebel Léna · AI-felolvasás')}catch{status('A lejátszás folytatása sikertelen.')}return}
-  if(phase==='error'){if(!live()){stop();return}if(!confirm('Az utolsó, hibás szakasz újragenerálása újabb API-hívást jelent. Folytatod?'))return;try{await context.resume();phase='running';void run(++epoch)}catch{status('A hang nem indítható.')}return}
+  if(phase==='running'){phase='paused';await context?.suspend().catch(()=>{});voiceStatus('Szüneteltetve');return}
+  if(phase==='paused'){try{await context.resume();phase='running';voiceStatus('Rebel Léna · AI-felolvasás')}catch{voiceStatus('A lejátszás folytatása sikertelen.')}return}
+  if(phase==='error'){if(!live()){stop();return}if(!confirm('Az utolsó, hibás szakasz újragenerálása újabb API-hívást jelent. Folytatod?'))return;try{await context.resume();phase='running';void run(++epoch)}catch{voiceStatus('A hang nem indítható.')}return}
   const text=textForReadback();if(!text||busy)return;
-  if(!window.SHOStreamReadback){status('A streaming hangmodul nem töltődött be. Frissítsd az oldalt.');return}
-  const AudioContext=window.AudioContext||window.webkitAudioContext;if(!AudioContext){status('Ez a böngésző nem támogatja a streaming hangot.');return}
+  if(!window.SHOStreamReadback){voiceStatus('A streaming hangmodul nem töltődött be. Frissítsd az oldalt.');return}
+  const AudioContext=window.AudioContext||window.webkitAudioContext;if(!AudioContext){voiceStatus('Ez a böngésző nem támogatja a streaming hangot.');return}
   if(!confirm('A teljes választ Rebel Léna felolvassa, már generálás közben. A szöveg az OpenAI hangmodellhez kerül, API-kredit terhére. Csak nem bizalmas szöveggel használd. A szakaszok végén ellenőrizzük az átiratot.'))return;
   window.speechSynthesis?.cancel();stop();sourceTurn=turns.at(-1);sourceOwner=recallOwner;parts=window.SHOContinuousReadback.split(text,180);t0=performance.now();firstMs=null;
-  try{context=new AudioContext();await context.resume();player=window.SHOStreamReadback.createPlayer(context,{onFirst(delay){firstMs=performance.now()-t0+delay*1000;console.info('SHO readback first scheduled audio ms',Math.round(firstMs))}});phase='running';status('Kapcsolódás Léna hangjához…');void run(++epoch)}catch{stop();status('A böngésző nem tudta elindítani a hanglejátszást.')}
+  try{context=new AudioContext();await context.resume();player=window.SHOStreamReadback.createPlayer(context,{onFirst(delay){firstMs=performance.now()-t0+delay*1000;console.info('SHO readback first scheduled audio ms',Math.round(firstMs))}});phase='running';voiceStatus('Kapcsolódás Léna hangjához…');void run(++epoch)}catch{stop();voiceStatus('A böngésző nem tudta elindítani a hanglejátszást.')}
  };
  window.addEventListener('pagehide',stop);window.addEventListener('hashchange',stop);
  window.addEventListener('storage',e=>{if(!e.key||e.key==='hh-profile'||e.key==='hh-guardian-family-auth-v785')stop()});
@@ -2683,6 +2686,8 @@ if(new URLSearchParams(location.search).get('signaturePilot')==='1'&&profile==='
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
  sync();
 }
+ }catch(e){console.warn('SHO streaming voice initialization unavailable');const button=$('speak');if(button){button.type='button';button.onclick=()=>msg('A hangmodul nem elérhető. A keresés továbbra is használható.');}}
+})();
 
 const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
 $('mic').hidden=!Speech;
