@@ -21,7 +21,7 @@ import {downloadAttachment} from './mail-attachments.mjs';
 import {createMailFrame} from './mail-html-renderer.mjs?v=20261229-reader-fit-3';
 // Separate opt-in read-only browser pilot. No live startup while LIVE_CONFIG is disabled.
 import {LIVE_CONFIG} from './live-config.mjs?v=20261228-combined-rc1';
-import {createConnectOneClient} from './live-client.mjs?v=20261228-outlook-folders-bootfix-2';
+import {createConnectOneClient} from './live-client.mjs?v=20261229-inbox-hotfix-1';
 import {createExistingShoSessionReader} from './sho-session-reader.mjs';
 import {consumeOAuthMessage} from './oauth-handoff.mjs';
 const main=document.getElementById('liveMain'), notice=document.getElementById('liveNotice');
@@ -296,8 +296,8 @@ async function boot(){
  function newMailEntry(backTo=showMail){return signatureComposeButton(()=>chooseComposeAccount(backTo))}
  function signatureMailRow(c,r,handler,showAccount=false){
   const box=tapRow(handler,'co-item co-signature-mail-row'),txt=node('span','','co-text'),sender=typeof r.sender==='string'?r.sender.trim():'';
-  const display=sender||tr('Ismeretlen feladó','Unknown sender');
-  const initials=sender?sender.split(/[\s@._<>-]+/).filter(Boolean).slice(0,2).map(x=>Array.from(x)[0]?.toLocaleUpperCase(en?'en-GB':'hu-HU')??'').join(''):'?';
+  const display=sender.replace(/\s*<[^<>]+>\s*$/,'').replace(/^"|"$/g,'').trim()||sender||tr('Ismeretlen feladó','Unknown sender');
+  const initials=sender?display.split(/[\s@._<>-]+/).filter(Boolean).slice(0,2).map(x=>Array.from(x)[0]?.toLocaleUpperCase(en?'en-GB':'hu-HU')??'').join(''):'?';
   const avatar=node('span',initials,'co-luxury-avatar co-signature-avatar');avatar.setAttribute('aria-hidden','true');
   let hash=0;for(const ch of sender.toLowerCase())hash=(Math.imul(hash,31)+ch.codePointAt(0))>>>0;
   avatar.style.setProperty('--co-avatar-tone',['#497b80','#6b729f','#946b87','#557e69','#687b9b','#9a697e'][hash%6]);
@@ -307,7 +307,8 @@ async function boot(){
   if(typeof r.preview==='string'&&r.preview.trim())txt.append(node('span',r.preview,'co-signature-preview'));
   if(showAccount)txt.append(node('span',accountName(c),'co-signature-preview'));
   const meta=node('span','','co-signature-meta');meta.append(node('time',stamp));
-  if(r.starred===true){const star=folderIcon('star');star.setAttribute('aria-label',tr('Csillagozott','Starred'));meta.append(star)}
+  if(r.starred===true){const star=folderIcon('star');star.removeAttribute('aria-hidden');star.setAttribute('role','img');star.setAttribute('aria-label',tr('Csillagozott','Starred'));meta.append(star)}
+  if(r.hasAttachments===true){const clip=folderIcon('attachment');clip.removeAttribute('aria-hidden');clip.setAttribute('role','img');clip.setAttribute('aria-label',tr('Csatolmány','Attachment'));clip.style.fill='none';clip.style.strokeWidth='1.8';meta.append(clip)}
   if(r.unread===true){const dot=node('span','','co-signature-unread');dot.setAttribute('aria-label',tr('Olvasatlan','Unread'));meta.append(dot)}
   box.dataset.unread=String(r.unread===true);box.setAttribute('aria-label',display+' · '+(r.title||tr('(Nincs tárgy)','(No subject)'))+' · '+stamp+(r.unread?(' · '+tr('Olvasatlan','Unread')):''));
   box.append(avatar,txt,meta);return box;
@@ -701,7 +702,7 @@ async function boot(){
   if(!rows.length)main.append(node('p',tr('Még nincs csatlakoztatott fiók.','No connected accounts yet.'),'co-empty'));
  }
  const folderIcons={
- envelope:['M3 5h18v14H3z','m3 6 9 7 9-7'],compose:['M3 5h18v14H3z','M3 6l9 7 3-2','M14 16l2.5-.5 5-5-2-2-5 5z'],calendar:['M3 5h18v16H3z','M7 2v6m10-6v6M3 10h18'],inbox:['M3 4h18l2 11v5H1v-5z','M1 15h7l2 3h4l2-3h7'],star:['m12 2 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z'],junk:['M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20','m5 19 14-14'],draft:['M6 2h8l5 5v15H6z','M14 2v6h5'],sent:['m2 3 20 9-20 9 4-9z','M6 12h16'],trash:['M3 6h18','M8 6V3h8v3','m5 6 1 15h12l1-15','M10 10v7m4-7v7'],archive:['M3 3h18v5H3z','M5 8v13h14V8','M9 12h6'],folder:['M2 5h8l2 3h10v13H2z'],chevron:['m6 9 6 6 6-6'],settings:['M12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8','m9 2-1 3-3 1-3 3 2 3-2 3 3 3 3 1 1 3h6l1-3 3-1 3-3-2-3 2-3-3-3-3-1-1-3z'],refresh:['M20 7a9 9 0 1 0 1 9','M20 2v6h-6']
+ envelope:['M3 5h18v14H3z','m3 6 9 7 9-7'],compose:['M3 5h18v14H3z','M3 6l9 7 3-2','M14 16l2.5-.5 5-5-2-2-5 5z'],attachment:['M21 11.5l-8.5 8.5a6 6 0 0 1-8.5-8.5L14 2a4 4 0 0 1 5.7 5.7l-10 10a2 2 0 0 1-2.8-2.8l8.5-8.5'],calendar:['M3 5h18v16H3z','M7 2v6m10-6v6M3 10h18'],inbox:['M3 4h18l2 11v5H1v-5z','M1 15h7l2 3h4l2-3h7'],star:['m12 2 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z'],junk:['M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20','m5 19 14-14'],draft:['M6 2h8l5 5v15H6z','M14 2v6h5'],sent:['m2 3 20 9-20 9 4-9z','M6 12h16'],trash:['M3 6h18','M8 6V3h8v3','m5 6 1 15h12l1-15','M10 10v7m4-7v7'],archive:['M3 3h18v5H3z','M5 8v13h14V8','M9 12h6'],folder:['M2 5h8l2 3h10v13H2z'],chevron:['m6 9 6 6 6-6'],settings:['M12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8','m9 2-1 3-3 1-3 3 2 3-2 3 3 3 3 1 1 3h6l1-3 3-1 3-3-2-3 2-3-3-3-3-1-1-3z'],refresh:['M20 7a9 9 0 1 0 1 9','M20 2v6h-6']
  };
  function folderIcon(name){
  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
