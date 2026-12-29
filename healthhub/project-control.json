@@ -1,10 +1,10 @@
 {
   "schemaVersion": "1.0",
   "project": "Léna Health Ecosystem / HealthHub",
-  "updatedAt": "2026-12-27",
+  "updatedAt": "2026-12-29",
   "liveBuild": "v380",
-  "currentFocus": "2026-12-27 · Admin Project Control catch-up: Connect One v14 izolált levelezési pilotok; Ask Léna 2, Hybrid Memory, Voice Bridge, Mission Control, Golden Standard és Live Credit Bridge főági mérföldkövei rögzítve. Connect One AI önálló 14 elemű tervezett epic (0%). A korábbi adatbiztonsági, backup/recovery és HH-BKK-CORE-001 P0 kapuk nyitva maradnak, lezárásukat új bizonyíték nélkül nem állítjuk. SHO ONE Wearable Intelligence (#1340) rögzítve: GS1 Watch9 40 mm, két profil-téma, 13 nézet, 16 munkacsomag; Backlog 0%, kizárólag tervezés.",
-  "nextDevelopment": "A korábban jóváhagyott P0 backup/recovery, legacy Vault-rekonsziliáció és normál BKK útvonaltervező validáció megőrzendő. Connect One: v14 pilotok core regressziója, meglévő személyre szabási és natív widget backlog; Connect One AI: külön projekt, Zero-Credit First, indulás csak jóváhagyással. Ask Léna, Mission Control, HealthHub és egyéb decemberi mérföldkövek: tényleges élő QA/UAT és blocker-rekonsziliáció. Nincs új automatikus prioritásváltás, fizetős AI-aktiválás vagy release-engedély. SHO-WEAR: V0 technikai/API/szenzor/engedély/energia/terjesztési feasibility; a meglévő P0 sorrend változatlan. Fizikai Watch9 telepítés/pilot továbbra is külön tulajdonosi jóváhagyáshoz kötött.",
+  "currentFocus": "2026-12-29 · Admin Project Control catch-up: Connect One core/RC1, Premium widget Build 73 OTA promotion és Voice Lab GitHub-rekonsziliáció (2026-12-29); Ask Léna 2, Hybrid Memory, Voice Bridge, Mission Control, Golden Standard és Live Credit Bridge főági mérföldkövei rögzítve. Connect One AI önálló 14 elemű epic: 5 részben megkezdett munkacsomag, 9 Backlog; teljes elfogadás és készültségi százalék nem igazolt. Master Roadmap v1.1. A korábbi adatbiztonsági, backup/recovery és HH-BKK-CORE-001 P0 kapuk nyitva maradnak, lezárásukat új bizonyíték nélkül nem állítjuk. SHO ONE Wearable Intelligence (#1340) rögzítve: GS1 Watch9 40 mm, két profil-téma, 13 nézet, 16 munkacsomag; Backlog 0%, kizárólag tervezés.",
+  "nextDevelopment": "A korábban jóváhagyott P0 backup/recovery, legacy Vault-rekonsziliáció és normál BKK útvonaltervező validáció megőrzendő. Connect One: core regresszió és provider/device UAT, RC1 feature flag release-kapuk, #1395 Reader/Inbox/Compose QA, személyre szabás és native widget nyitott pontok. Connect One AI: külön projekt, Zero-Credit First; Marin izolált, explicit fizetős szintetikus pilot, nincs automatikus költés vagy production integráció. Original Sol továbbra is külső függőség. Ask Léna, Mission Control, HealthHub és egyéb decemberi mérföldkövek: tényleges élő QA/UAT és blocker-rekonsziliáció. Nincs új automatikus prioritásváltás, fizetős AI-aktiválás vagy release-engedély. SHO-WEAR: V0 technikai/API/szenzor/engedély/energia/terjesztési feasibility; a meglévő P0 sorrend változatlan. Fizikai Watch9 telepítés/pilot továbbra is külön tulajdonosi jóváhagyáshoz kötött.",
   "syncStrategy": "Samsung Health → Health Connect → HealthHub Bridge → HealthHub",
   "fallbackStrategy": "Samsung Health ZIP / OMRON CSV csak történeti importhoz, recoveryhez és hibaelhárításhoz",
   "blockers": [
@@ -3008,7 +3008,7 @@
       "dependency": null,
       "targetDate": null,
       "actualDone": null,
-      "notes": "2026-12-27: planning only; no implementation or release authorization. Roadmap: healthhub/docs/SHO_CONNECT_ONE_AI_ROADMAP_2026-12-27.md"
+      "notes": "2026-12-27: planning only; no implementation or release authorization. Roadmap: healthhub/docs/SHO_CONNECT_ONE_AI_ROADMAP_2026-12-27.md\n2026-12-29 GitHub reconciliation: Izolált Voice Lab auth/credit guard (#1388–#1394) bizonyított részkomponens, nem a teljes közös Zero-Credit Intelligence Gateway; architektúra és core-failure kapu nyitott."
     },
     {
       "id": "COAI-002",
@@ -3019,14 +3019,14 @@
       "priority": "High",
       "sprint": "Architecture & Future Backlog",
       "milestone": "ZCI 1.1",
-      "status": "Backlog",
-      "progress": 0,
+      "status": "In Progress",
+      "progress": null,
       "storyPoints": null,
       "owner": "Project team",
       "dependency": "COAI-001",
       "targetDate": null,
       "actualDone": null,
-      "notes": "2026-12-27: planning only; no implementation or release authorization. Roadmap: healthhub/docs/SHO_CONNECT_ONE_AI_ROADMAP_2026-12-27.md"
+      "notes": "2026-12-27: planning only; no implementation or release authorization. Roadmap: healthhub/docs/SHO_CONNECT_ONE_AI_ROADMAP_2026-12-27.md\n2026-12-29 GitHub reconciliation: Smart Folders forrás és kliens API a main ágon (sh9/connect-one/smart-folders.mjs, live-client.mjs; #1333); a teljes VIP/ranking/follow-up/határidő/keresés intelligencia és UAT nincs igazolva."
     },
     {
       "id": "COAI-003",
@@ -3037,14 +3037,14 @@
       "priority": "High",
       "sprint": "Architecture & Future Backlog",
       "milestone": "ZCI 1.2",
-      "status": "Backlog",
-      "progress": 0,
+      "status": "In Progress",
+      "progress": null,
       "storyPoints": null,
       "owner": "Project team",
       "dependency": "COAI-001",
       "targetDate": null,
       "actualDone": null,
-      "notes": "2026-12-27: planning only; no implementation or release authorization. Roadmap: healthhub/docs/SHO_CONNECT_ONE_AI_ROADMAP_2026-12-27.md"
+      "notes": "2026-12-27: planning only; no implementation or release authorization. Roadmap: healthhub/docs/SHO_CONNECT_ONE_AI_ROADMAP_2026-12-27.md\n2026-12-29 GitHub reconciliation: Naptár emlékeztető, travel/map és fixed-time Smart Departure jelölt (#1360/#1361/#1363 merged); élő push és automatikus forgalmi enrollment nem igazolt. Természetes nyelvű esemény, conflict/duplicate intelligencia nyitott; RC1 #1367/#1369 kapui külön."
     },
     {
       "id": "COAI-004",
@@ -3062,7 +3062,7 @@
       "dependency": "COAI-001",
       "targetDate": null,
       "actualDone": null,
-      "notes": "2026-12-27: planning only; no implementation or release authorization. Roadmap: healthhub/docs/SHO_CONNECT_ONE_AI_ROADMAP_2026-12-27.md"
+      "notes": "2026-12-27: planning only; no implementation or release authorization. Roadmap: healthhub/docs/SHO_CONNECT_ONE_AI_ROADMAP_2026-12-27.md\n2026-12-29 GitHub reconciliation: Hang-output szintetikus Marin pilot (#1389/#1393/#1394) nem mikrofonos diktálás. HU/EN hang-input, editable transcript és költségkapu nyitott."
     },
     {
       "id": "COAI-005",
@@ -3181,14 +3181,14 @@
       "priority": "High",
       "sprint": "Architecture & Future Backlog",
       "milestone": "ZCI 3.0",
-      "status": "Backlog",
-      "progress": 0,
+      "status": "In Progress",
+      "progress": null,
       "storyPoints": null,
       "owner": "Project team",
       "dependency": "COAI-005;COAI-010",
       "targetDate": null,
       "actualDone": null,
-      "notes": "2026-12-27: planning only; no implementation or release authorization. Roadmap: healthhub/docs/SHO_CONNECT_ONE_AI_ROADMAP_2026-12-27.md"
+      "notes": "2026-12-27: planning only; no implementation or release authorization. Roadmap: healthhub/docs/SHO_CONNECT_ONE_AI_ROADMAP_2026-12-27.md\n2026-12-29 GitHub reconciliation: Family Guard read-only térkép (#1363) és SHO launcher Next Event bridge (#1383) merged; teljes AI-context integráció és többi modul jogosultsági/UAT kapuja nyitott."
     },
     {
       "id": "COAI-012",
@@ -3199,14 +3199,14 @@
       "priority": "High",
       "sprint": "Architecture & Future Backlog",
       "milestone": "ZCI 3.1",
-      "status": "Backlog",
-      "progress": 0,
+      "status": "In Progress",
+      "progress": null,
       "storyPoints": null,
       "owner": "Project team",
       "dependency": "COAI-004;COAI-010",
       "targetDate": null,
       "actualDone": null,
-      "notes": "2026-12-27: planning only; no implementation or release authorization. Roadmap: healthhub/docs/SHO_CONNECT_ONE_AI_ROADMAP_2026-12-27.md"
+      "notes": "2026-12-27: planning only; no implementation or release authorization. Roadmap: healthhub/docs/SHO_CONNECT_ONE_AI_ROADMAP_2026-12-27.md\n2026-12-29 GitHub reconciliation: Native Mail/Calendar widget baseline #1355; Build 73 OTA promotion #1386 merged, telepítés és teljes kétprofilos UAT nincs itt igazolva. AI quick reply, voice input és Galaxy Watch továbbra is nyitott."
     },
     {
       "id": "COAI-013",
@@ -3217,14 +3217,14 @@
       "priority": "High",
       "sprint": "Architecture & Future Backlog",
       "milestone": "ZCI 4.0",
-      "status": "Backlog",
-      "progress": 0,
+      "status": "In Progress",
+      "progress": null,
       "storyPoints": null,
       "owner": "Project team",
       "dependency": "COAI-007;COAI-008;COAI-011",
       "targetDate": null,
       "actualDone": null,
-      "notes": "2026-12-27: planning only; no implementation or release authorization. Roadmap: healthhub/docs/SHO_CONNECT_ONE_AI_ROADMAP_2026-12-27.md"
+      "notes": "2026-12-27: planning only; no implementation or release authorization. Roadmap: healthhub/docs/SHO_CONNECT_ONE_AI_ROADMAP_2026-12-27.md\n2026-12-29 GitHub reconciliation: 2026-12-29: #1388 metadata check, #1389 one-shot Hungarian Marin, #1393 persistent private Voice Lab, #1394 synthetic mail narration + distinct commentary merged. Explicit paid synthetic samples only; no mailbox, microphone, full two-way conversation, Lilli or production integration verified. Original Sol remains separate COAI-014. No automatic spend."
     },
     {
       "id": "COAI-014",
@@ -3242,7 +3242,7 @@
       "dependency": "COAI-013",
       "targetDate": null,
       "actualDone": null,
-      "notes": "2026-12-27: planning only; no implementation or release authorization. Roadmap: healthhub/docs/SHO_CONNECT_ONE_AI_ROADMAP_2026-12-27.md"
+      "notes": "2026-12-27: planning only; no implementation or release authorization. Roadmap: healthhub/docs/SHO_CONNECT_ONE_AI_ROADMAP_2026-12-27.md\n2026-12-29 GitHub reconciliation: Marin is a separately approved test voice, not original Sol. Official external Sol access/personality continuity remains unverified; no activation or availability promise."
     },
     {
       "id": "SHO-PC-202612-001",
@@ -3458,7 +3458,7 @@
       "dependency": null,
       "targetDate": null,
       "actualDone": null,
-      "notes": "2026. 12.26.. Main commit evidence: f370956e9ad2, c62b4baaebdf, 0aeb5db554a1, 7535d982d9cc, 0e373bad9d1d, 21ebede96f78, c410dd57f1e0. Készültségi százalék nincs újrabecsülve; a Testing a főági forrás és a még ellenőrizendő elfogadás elkülönítésére szolgál."
+      "notes": "2026. 12.26.. Main commit evidence: f370956e9ad2, c62b4baaebdf, 0aeb5db554a1, 7535d982d9cc, 0e373bad9d1d, 21ebede96f78, c410dd57f1e0. Készültségi százalék nincs újrabecsülve; a Testing a főági forrás és a még ellenőrizendő elfogadás elkülönítésére szolgál.\n2026-12-29 GitHub reconciliation: Consolidated web #1333 merged; recoverable mail delete #1359 merged with Oracle deployment recorded, per-account live consent/UAT open. Calendar/mail full-edit RC1 #1367/#1369 merged with both flags OFF; remaining release limits and live provider UAT documented in sh9/connect-one/COMBINED-RELEASE-RC1.md. #1395 premium reader/inbox/compose/Reply All remains OPEN; CID inline images, mobile zoom and regression gates open."
     },
     {
       "id": "SHO-PC-202612-013",
@@ -3469,14 +3469,14 @@
       "priority": "High",
       "sprint": "Future Backlog",
       "milestone": "2026-12-27 checkpoint",
-      "status": "Backlog",
-      "progress": 0,
+      "status": "In Progress",
+      "progress": null,
       "storyPoints": null,
       "owner": "Project team",
       "dependency": null,
       "targetDate": null,
       "actualDone": null,
-      "notes": "2026. 12.26–27.. Tervezési backlog; nem éles implementáció."
+      "notes": "2026. 12.26–27.. Tervezési backlog; nem éles implementáció.\n2026-12-29 GitHub reconciliation: Core baseline: #1333 merged, Smart Folders source/client on main; account removal #1351, order #1352, Premium widgets + PWA #1355 and signed Build 73 OTA promotion #1386 merged. Installation/physical UAT not independently verified. Account naming/colors, signature editor, per-account mail notifications and Smart Folders provider UAT must be individually verified; not all complete. #1331 original consolidated draft remains open. See master roadmap."
     },
     {
       "id": "SHO-PC-202612-014",
@@ -4514,6 +4514,12 @@
       "version": "SHO Admin Project Control · December catch-up",
       "type": "PROJECT CONTROL DATA UPDATE ONLY",
       "change": "14 catch-up action: decemberi Golden Standard, Family Guard, Entertainment, HealthHub, Central Connect, Ask Léna, Voice Bridge, Mission Control, Household, kisteSHO, Connect One core és Live Credit Bridge. 13 főági forrással rendelkező milestone Testing (élő QA külön), 1 future Backlog. COAI-001–014 változatlan Backlog. Korábbi P0-k, lezárt tételek, helyi override-ok és privát projektóra érintetlenek; nincs fiktív készültség vagy éles alkalmazáskód módosítás."
+    },
+    {
+      "date": "2026-12-29",
+      "version": "Connect One Master Roadmap v1.1",
+      "type": "DOCUMENTATION / PROJECT CONTROL SYNC",
+      "change": "GitHub reconciliation: #1333, #1351/#1352/#1355/#1359, #1360/#1361/#1363/#1367/#1369, #1383/#1386 and #1388/#1389/#1393/#1394 merged; #1331 and #1395 open. COAI-002/003/011/012/013 In Progress (partial); other nine remain Backlog. Core 012 Testing, 013 In Progress. No estimated progress, new paid calls, release, unrelated priorities or application code changes. Master: healthhub/docs/SHO_CONNECT_ONE_AI_ROADMAP_2026-12-27.md"
     }
   ],
   "liveBuildNote": "A liveBuild=v380 történeti Project Control gyűjtőcímke és NEM aktuális globális SHO/HealthHub verzió. 2026-11-12 mérföldkövek: HealthHub Smart Lunch v1183 és Interfood Ételeim v1184 főági PR-merge + user-accepted UI; egyéb modulok saját verziókon. Tényleges deployhoz ellenőrizd a main commitot, HTML script-include-okat és a telefonos használatot. Központi log: healthhub/docs/SHO_HEALTHHUB_PROJECT_LOGBOOK_2026-11-12.md.\n2026-12-01 Responsive checkpoint: 9d404a773883 (vizuális elfogadás); aktuális részletes log: healthhub/docs/SHO_HEALTHHUB_PROJECT_LOGBOOK_2026-12-01.md. Nincs új univerzális buildszám.",
