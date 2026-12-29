@@ -8,3 +8,24 @@ test('commit associates out-of-order final by item id',()=>{const {turn,sent}=re
 test('bounds and invalid transitions',()=>{const {turn}=ready();assert.throws(()=>turn.append(new Uint8Array(3)));const a=ready().turn;for(let i=0;i<limits.maxAudioSeconds*5;i++)a.append(new Uint8Array(9600));assert.throws(()=>a.append(new Uint8Array(9600)),/audio_limit/);assert.throws(()=>ready().turn.commit(),/invalid_commit/)});
 test('cancel and provider failure fail closed',()=>{const a=ready().turn;a.cancel();assert.equal(a.state(),'failed');assert.throws(()=>a.append(new Uint8Array(9600)));const b=ready().turn;assert.throws(()=>b.event({type:'error'}),/provider_error/)});
 test('insert only selected text; no submission',()=>{assert.deepEqual(insertDictation({value:'A régi szöveg',start:2,end:6,text:'friss',maxLength:100}),{value:'A friss szöveg',caret:7});assert.throws(()=>insertDictation({value:'a',start:1,end:1,text:'bc',maxLength:2}),/dictation_too_long/)});
+
+test('ignore uncommitted and foreign partial transcripts',()=>{
+ const {turn,deltas}=ready();
+ const d=(id,delta)=>({type:'conversation.item.input_audio_transcription.delta',item_id:id,content_index:0,delta});
+ turn.event(d('old','stale'));
+ turn.event({type:'conversation.item.input_audio_transcription.completed',item_id:'old',content_index:0,transcript:'stale'});
+ turn.append(new Uint8Array(9600));turn.commit();
+ turn.event(d('foreign','wrong'));turn.event(d('correct','early'));
+ assert.deepEqual(deltas,[]);
+ turn.event({type:'input_audio_buffer.committed',item_id:'correct'});
+ turn.event(d('foreign','wrong'));turn.event(d('correct','Jó '));turn.event(d('correct','napot!'));
+ assert.deepEqual(deltas,['Jó ','napot!']);
+ assert.equal(turn.event({type:'conversation.item.input_audio_transcription.completed',item_id:'correct',content_index:0,transcript:'Jó napot!'}).text,'Jó napot!');
+ turn.cancel();assert.equal(turn.event(d('correct','late')),null);
+});
+test('bound correlated partial transcript and discard results on cancellation',()=>{
+ const {turn}=ready();turn.append(new Uint8Array(9600));turn.commit();
+ turn.event({type:'input_audio_buffer.committed',item_id:'correct'});
+ assert.throws(()=>turn.event({type:'conversation.item.input_audio_transcription.delta',item_id:'correct',content_index:0,delta:'x'.repeat(limits.maxTranscriptChars+1)}),/transcript_limit/);
+ assert.equal(turn.state(),'failed');
+});
