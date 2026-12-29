@@ -27,3 +27,24 @@ Replace every existing SHO microphone/voice input with the same central OpenAI t
 Search for all reachable SpeechRecognition, webkitSpeechRecognition, SpeechSynthesisUtterance, speechSynthesis, microphone controls, and voice entrypoints before final acceptance; historical versions are not assumed active. Audit Road Travel and Smart Trip AI if they expose existing dictation; do not activate unrelated unfinished modules.
 Each field: one microphone, explicit start/stop, bounded capture, clear recording indicator, cancel on profile/session/navigation change, never persist raw audio, insert recognized text at selection without overwriting existing text/signatures, dispatch input event, no auto-send/save/search unless the existing behavior is separately reviewed and approved. No hidden/browser fallback in the final release. Manual text input remains available. Connect One native widgets are excluded.
 Acceptance requires actual HU/EN audio tests and regression coverage for every reachable integration, both profiles, permissions denied, empty recognition, network/credit failure, stop/cancel, stale response, and all send/save guards. Temporary coexistence only during tested migration; no duplicate visible controls.
+
+## Mandatory system-wide voice output — owner approved 2026-12-29
+Wherever SHO displays readable content, provide readback. This is a platform-wide standard, including future modules. Use one accessible, context-appropriate readback control for selected text, a logical section or the full readable content, not a speaker button next to every label or navigation element.
+| Module | Examples of required readback surfaces |
+|---|---|
+| Ask Léna 2 | Full answers, explanations, conversation history |
+| Cookbook Studio | Recipes, ingredients, quantities, preparation steps |
+| Family Guard / Trip Planner | Route instructions, transfers, departure guidance |
+| Smart Travel / Taxi | Journey details, addresses, estimates |
+| Smart Notes | Notes, checklists |
+| Smart Shopping | Shopping lists, quantities, product information |
+| Family Hub | Tasks, reminders, shared notes |
+| HealthHub | Selected medical reports, answers, medication information |
+| HealthHub Nutrition | Meal details, nutritional values, daily summaries |
+| Connect One | Emails, drafts, calendar events, descriptions |
+| Book Studio / Smart Entertainment | E-books, selected passages, pages, chapters, news and other readable content |
+| All other existing and future SHO modules | Meaningful readable text, detail cards, descriptions and accessible text selections |
+Use exactly the approved Rebel Léna 2 Signature Voice, not browser TTS, per-module narrators or automatic fallback. User-triggered play/pause/resume/stop; HU/EN; preserve text and profile. Long-text continuation must not omit content. Protect private text and authorize before external processing, never persist raw content/audio by default. Numeric/medical facts require fidelity checks. No surprise playback or generation. Preserve frozen native widgets.
+### Book Studio e-book readback
+Read legally accessible and permitted e-book text aloud, including selected passages, current page and whole chapters. Do not circumvent DRM. Provide play/pause/resume/stop, playback rate, chapter navigation, reading position/bookmarks, and continuation across chunks without skipped text. Investigate background/lock-screen media support on Android PWA; do not promise it until tested. Before long reading sessions, show estimated cost and use shared credit protection. Generate incrementally under bounded limits, reuse authorized buffered audio without unnecessary new calls, protect reading position/profile, and stop on credit exhaustion. No automatic creation of persistent audiobook files or external distribution. Validate actual EPUB/PDF/text support against existing Book Studio code; do not imply all formats are supported.
+Acceptance requires actual device tests for every eligible module, both profiles, and long-text continuity, cost controls and authorization. The current short-answer Zsolt canary does not satisfy full-system acceptance.
