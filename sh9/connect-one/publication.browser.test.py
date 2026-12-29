@@ -170,7 +170,7 @@ try:
                     kind=b["kind"]
                     key=json.dumps(["m","gmail",cid],separators=(",",":"))
                     item={"id":"fixture","accountKey":key,"profile":"m","kind":kind,"title":"Fixture mail" if kind=="mail" else "Fixture calendar"}
-                    item.update({"at":"2026-12-27T09:00:00Z","unread":True} if kind=="mail" else {"start":calendar_start,"end":calendar_end,"location":"Bécsi út 123., Budapest","reminders":{"source":"custom","items":reminder_rows["value"]}})
+                    item.update({"at":"2026-12-27T09:00:00Z","unread":True,"sender":"OneDrive","preview":"Synthetic inbox preview","starred":True} if kind=="mail" else {"start":calendar_start,"end":calendar_end,"location":"Bécsi út 123., Budapest","reminders":{"source":"custom","items":reminder_rows["value"]}})
                     rows=[] if kind=="mail" and mail_deleted["value"] else [item]
                     data={"accountKey":key,"kind":kind,"rows":rows,"warnings":[],"complete":True,"paginationComplete":True}
                     if kind=="mail":data["gmailLabel"]="INBOX"
@@ -254,7 +254,10 @@ try:
         page.locator('[data-folder="INBOX"]').click()
         expect(page.locator("button.co-tap-row").filter(has_text="Fixture mail")).to_be_visible()
         expect(page.locator(".co-signature-inbox-head .co-signature-compose")).to_have_count(1)
-        expect(page.locator(".co-signature-mail-row .co-signature-avatar").first).to_be_visible()
+        expect(page.locator(".co-signature-mail-row .co-signature-avatar").first).to_have_text("O")
+        expect(page.locator(".co-signature-mail-row .co-signature-sender")).to_have_text("OneDrive")
+        expect(page.locator(".co-signature-mail-row .co-signature-preview")).to_have_text("Synthetic inbox preview")
+        expect(page.locator(".co-signature-mail-row [aria-label=\"Csillagozott\"]")).to_have_count(1)
         expect(page.get_by_role("button",name="Új levél",exact=True)).to_have_count(1)
         expect(page.get_by_role("button",name="Megnyitás",exact=True)).to_have_count(0)
         page.locator("button.co-tap-row").filter(has_text="Fixture mail").click()
