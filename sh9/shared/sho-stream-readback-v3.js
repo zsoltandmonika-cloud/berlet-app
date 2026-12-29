@@ -27,19 +27,20 @@ async function consume(response,{requestId,signal,onAudio}){
  }finally{signal.removeEventListener('abort',cancel);await reader.cancel().catch(()=>{});reader.releaseLock();}
 }
 function createPlayer(context,{onFirst=()=>{}}={}){
- let next=0,first=true;const sources=new Set();
- function append(bytes){
+ let next=0,first=true;const sources=new Map();
+ function append(bytes,group=0){
   const n=bytes.length/2,buffer=context.createBuffer(1,n,24000),data=buffer.getChannelData(0),v=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
   for(let i=0;i<n;i++)data[i]=v.getInt16(i*2,true)/32768;
   const source=context.createBufferSource();source.buffer=buffer;source.connect(context.destination);
-  const start=Math.max(next,context.currentTime+0.12);next=start+buffer.duration;sources.add(source);
+  const start=Math.max(next,context.currentTime+0.12);next=start+buffer.duration;sources.set(source,{group,end:next});
   source.onended=()=>{sources.delete(source);source.disconnect()};source.start(start);
   if(first){first=false;onFirst(start-context.currentTime)}
  }
- function clear(){for(const s of sources){try{s.stop()}catch{}try{s.disconnect()}catch{}}sources.clear();next=0;first=true}
+ function clear(){for(const s of sources.keys()){try{s.stop()}catch{}try{s.disconnect()}catch{}}sources.clear();next=0;first=true}
+ function discardGroup(group){for(const [s,info] of sources){if(info.group===group){try{s.stop()}catch{}try{s.disconnect()}catch{}sources.delete(s)}}next=Math.max(context.currentTime,...Array.from(sources.values(),x=>x.end));}
  function queued(){return Math.max(0,next-context.currentTime)}
  async function waitBelow(seconds,signal){while(queued()>seconds){if(signal.aborted)throw Error('cancelled');await new Promise(r=>setTimeout(r,80))}if(signal.aborted)throw Error('cancelled')}
- return {append,clear,queued,waitBelow};
+ return {append,clear,discardGroup,queued,waitBelow};
 }
 root.SHOStreamReadback=Object.freeze({consume,createPlayer});
 })(typeof window==='undefined'?globalThis:window);
