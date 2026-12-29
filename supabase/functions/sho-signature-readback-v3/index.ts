@@ -1,7 +1,7 @@
 // One bounded generation request in a repeatable readback stream. No raw text/audio persisted.
 import WS from 'npm:ws@8.18.3';
 import {Buffer} from 'node:buffer';
-import {runSignatureReadback,signatureSession,SIGNATURE_MODEL} from './readback-transport.mjs';
+import {runSignatureReadback,signatureSession} from './readback-transport.mjs';
 import {validateReadbackRequest,creditGate} from './readback-policy.mjs';
 const origin='https://zsoltandmonika-cloud.github.io';
 const headers={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'authorization, apikey, content-type, x-client-info','Cache-Control':'private, no-store','Vary':'Origin'};
@@ -27,9 +27,7 @@ async function handler(req:Request){
  const enabled=Deno.env.get('SHO_LENA_STREAM_READBACK_ENABLED')==='true';
  const voiceId=Deno.env.get('SHO_LENA_SIGNATURE_VOICE_ID')||'';
  try{signatureSession(voiceId)}catch{return json({error:'signature_voice_not_configured',inferenceCalls:0},409)}
- const model=await request('https://api.openai.com/v1/models/'+SIGNATURE_MODEL,{headers:{Authorization:'Bearer '+row.credential}});
- if(!model.ok)return json({error:'model_access_unconfirmed',httpStatus:model.status,inferenceCalls:0},409);
- if((await model.json()).id!==SIGNATURE_MODEL)return json({error:'model_access_unconfirmed',inferenceCalls:0},409);
+ // Model and exact voice identity are checked again on session.started, before forwarding audio.
  if(!enabled)return json({error:'continuous_readback_disabled',inferenceCalls:0},409);
  const ledger=await request(base+'/functions/v1/sho-live-credit-bridge-v1',{method:'POST',headers:{apikey:anon,Authorization:auth,'Content-Type':'application/json'},body:JSON.stringify({action:'ledger_status'})},25000);
  const balance=ledger.ok?await ledger.json():null;
