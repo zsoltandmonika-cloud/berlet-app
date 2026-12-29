@@ -2650,7 +2650,7 @@ if(new URLSearchParams(location.search).get('signaturePilot')==='1'&&profile==='
     const response=await fetch(server+'/functions/v1/sho-signature-readback-v3',{method:'POST',headers:{apikey:cfg.publishableKey,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},redirect:'error',cache:'no-store',signal:ctrl.signal,body:JSON.stringify({profile:'z',action:'readback',text:parts[index].text,requestId})});
     await window.SHOStreamReadback.consume(response,{requestId,signal:ctrl.signal,onAudio(bytes,providerMs){
      if(id!==epoch||!live()||ctrl.signal.aborted)throw Error('cancelled');
-     player.append(bytes);
+     player.append(bytes,index);
      if(phase!=='paused')status('Rebel Léna · AI-felolvasás');
     }});
     index++;
@@ -2661,7 +2661,7 @@ if(new URLSearchParams(location.search).get('signaturePilot')==='1'&&profile==='
   }catch(e){
    if(id!==epoch||ctrl.signal.aborted)return;
    // A partially streamed chunk is not silently replayed or skipped.
-   player?.clear();phase='error';status('A felolvasás megszakadt a(z) '+(index+1)+'. szakasznál: '+String(e?.message||'hanghiba').slice(0,120)+'. Az újrapróbálás ezt a szakaszt ismétli.');
+   player?.discardGroup(index);phase='error';status('A felolvasás megszakadt a(z) '+(index+1)+'. szakasznál: '+String(e?.message||'hanghiba').slice(0,120)+'. Az újrapróbálás ezt a szakaszt ismétli.');
    refreshBalanceGuide(true).catch(()=>{});
   }finally{if(id===epoch)controller=null}
  }
