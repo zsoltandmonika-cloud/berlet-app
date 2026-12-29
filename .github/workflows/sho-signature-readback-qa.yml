@@ -1,0 +1,23 @@
+name: Signature Readback QA
+on:
+  pull_request:
+    paths:
+      - 'supabase/functions/sho-signature-readback-v1/**'
+      - 'sh9/ask-lena/index.html'
+      - 'sh9/voice-lab/readback-pilot-staged.sql'
+      - '.github/workflows/sho-signature-readback-qa.yml'
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test supabase/functions/sho-signature-readback-v1/readback.test.mjs
+      - run: |
+          node --check supabase/functions/sho-signature-readback-v1/readback-transport.mjs
+          node --check supabase/functions/sho-signature-readback-v1/readback-policy.mjs
+          node -e "const fs=require('fs'),vm=require('vm');const h=fs.readFileSync('sh9/ask-lena/index.html','utf8');for(const m of h.matchAll(/<script>([\\s\\S]*?)<\\/script>/g))new vm.Script(m[1]);"

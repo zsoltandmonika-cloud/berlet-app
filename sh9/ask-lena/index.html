@@ -2498,7 +2498,7 @@ function finishSearch(search){
  stopSearchTimer(search);clearTimeout(search.notice);clearTimeout(search.timeout);
  window.shoLenaSearchSound?.stop();
  endStreamPreview(search);resetWorkProgress();activeSearch=null;busy=false;$('mic').disabled=false;
- draft.disabled=$('clear').disabled=false;syncSendButton();
+ draft.disabled=$('clear').disabled=false;syncSendButton();window.shoSignatureReadback?.sync();
 }
 function cancelSearch(reason='Keresés megszakítva. A kérdésed megmaradt.'){
  const search=activeSearch;if(!search)return;
@@ -2554,7 +2554,7 @@ form.onsubmit=async e=>{
  draft.disabled=true;$('clear').disabled=true;msg('Kérdés fogadva…');
  search.notice=setTimeout(()=>{if(activeSearch===search)msg('A válasz még készül, a kutatás folyamatban…')},8000);
  search.timeout=setTimeout(()=>{if(activeSearch===search)cancelSearch('A válasz túl sokáig várat magára. A kérdésed megmaradt, újrapróbálhatod.')},255000);
- window.speechSynthesis?.cancel();
+ window.shoSignatureReadback?.stop();window.speechSynthesis?.cancel();
  window.shoLenaLivingHero?.reset();window.shoLenaSearchSound?.start();
  try{
  const memoryCommand=!attached.length&&isProjectMemoryCommand(q);
@@ -2593,26 +2593,76 @@ form.onsubmit=async e=>{
  if(d.historySaved===true&&historyUuid(d.historyThread)){publicHistoryThread=d.historyThread;refreshSharedRecall(true).catch(()=>{})}
  turns.push({intro,plan,medicalTarget:med,attachment:!!attached.length,privateMode:!!d.privateMode||!!med||!!attached.length,question:q,answer:d.answer,topic:responseTopic});show(responseTopic);
  $('currentQuestion').textContent=q;$('latest').hidden=$('clear').hidden=false;const host=$('replyBody');host.classList.toggle('intro-response',!!intro);if(intro){cancelReplyPhoto();renderIntroduction(host)}else {renderRichReply(host,d.engine==='Hybrid ULC'?cleanReplyText(d.answer,true).replace(/^\s*\[\[photo(?:-search)?:[^\]\r\n]+\]\]\s*$/gm,''):cleanReplyText(d.answer,true),plan||med||d.privateMode?'':q,responseTopic,d.engine==='Hybrid ULC'?[]:d.media);sectionedReply(host,d.productOffers,d.productSubject)}if(d.engine==='Hybrid ULC'){search.privateResult=!!d.privateMode;search.mediaShown=new Set();search.committed=true;ulcAddMedia(search,d.media);ulcRelatedSources(search,d.relatedSources);if(search.ulcDone){d.lilliStatus=search.ulcDone.lilliStatus;d.reviewStatus=search.ulcDone.reviewStatus||d.reviewStatus;d.mediaPending=false;usage({ready:true,spent:search.ulcDone.spent,pilotRemaining:search.ulcDone.pilotRemaining,budgetLimit:search.ulcDone.budgetLimit})}}renderLilliStamp(d);renderGoogleUsage(d.googleResearch);if(intro)$('answerSources').hidden=true;$('latest').scrollTop=0;
- $('speak').hidden=!window.speechSynthesis;lilliPreparedDraft=null;draft.value='';refresh();showReply();recordSearchElapsed(search,!intro);if(d.answer&&d.validation!=='partial')renderWorkProgress(search,{phase:'complete'});answerCue();msg(edited?'Az átadást korábban szerkesztetted. A friss választ kézzel adhatod hozzá.':'');
+ $('speak').hidden=window.shoSignatureReadback?false:!window.speechSynthesis;lilliPreparedDraft=null;draft.value='';refresh();showReply();recordSearchElapsed(search,!intro);if(d.answer&&d.validation!=='partial')renderWorkProgress(search,{phase:'complete'});answerCue();msg(edited?'Az átadást korábban szerkesztetted. A friss választ kézzel adhatod hozzá.':'');
  if(!attached.length)void proposeLilliAfterAnswer(search,q,d,med,plan,intro);
  }catch(err){if(activeSearch===search)msg((err.message||'Nem sikerült a keresés.')+' A kérdésed megmaradt.')}
  finally{finishSearch(search)}
 };
 draft.onkeydown=e=>{if(recallKeydown(e)){e.preventDefault();return}if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();form.requestSubmit()}};
 $('answerSources').onclick=()=>{const section=$('replySourceSection');if(section){section.scrollIntoView({block:'start',behavior:'smooth'})}};
-$('clear').onclick=()=>{clearLilliMemoryConsent();universalInput?.clear();privateAttachmentThread=false;document.body.classList.remove('lena-private-attachment');publicHistoryThread=null;answerDockExpanded=false;stopUlcTail();resetWorkProgress();$('answerProgress').hidden=true;cancelReplyPhoto();$('replyBody').replaceChildren();window.speechSynthesis?.cancel();turns.length=0;log.replaceChildren();edited=false;draft.value='';refresh();show('luxury');$('latest').hidden=$('speak').hidden=$('clear').hidden=true;$('currentQuestion').textContent='';msg('');$('lilliStamp').hidden=true;$('googleSourceStamp').hidden=true;$('searchElapsed').hidden=true;$('searchElapsed').textContent='';$('answerSources').hidden=true;syncAnswerView();if(mobileReply.matches)window.scrollTo(0,0)};
+$('clear').onclick=()=>{clearLilliMemoryConsent();universalInput?.clear();privateAttachmentThread=false;document.body.classList.remove('lena-private-attachment');publicHistoryThread=null;answerDockExpanded=false;stopUlcTail();resetWorkProgress();$('answerProgress').hidden=true;cancelReplyPhoto();$('replyBody').replaceChildren();window.shoSignatureReadback?.stop();window.speechSynthesis?.cancel();turns.length=0;log.replaceChildren();edited=false;draft.value='';refresh();show('luxury');$('latest').hidden=$('speak').hidden=$('clear').hidden=true;$('currentQuestion').textContent='';msg('');$('lilliStamp').hidden=true;$('googleSourceStamp').hidden=true;$('searchElapsed').hidden=true;$('searchElapsed').textContent='';$('answerSources').hidden=true;syncAnswerView();if(mobileReply.matches)window.scrollTo(0,0)};
 $('speak').onclick=()=>{
+ window.shoSignatureReadback?.stop();
  if(speechSynthesis.speaking){speechSynthesis.cancel();return}
  const u=new SpeechSynthesisUtterance(replySpeechText(turns.at(-1).answer));u.lang='hu-HU';u.rate=1.5;
  u.onend=u.onerror=()=>{$('speak').textContent='Felolvasás'};speechSynthesis.speak(u);$('speak').textContent='Leállítás'
 };
+// Signature Voice canary: no automatic speech, no persisted text/audio.
+// The existing output control is reused. No browser TTS fallback. Canary is opt-in and Zsolt-only.
+if(new URLSearchParams(location.search).get('signaturePilot')==='1'&&profile==='z'&&!keyAdminMode){
+ const signatureButton=$('speak');signatureButton.type='button';signatureButton.hidden=true;signatureButton.textContent='Felolvasás';
+ const signaturePanel=document.createElement('div');signaturePanel.hidden=true;signaturePanel.style.cssText='padding:8px 0;max-width:100%;';
+ const signatureStatus=document.createElement('small');signatureStatus.setAttribute('role','status');
+ const signatureAudio=document.createElement('audio');signatureAudio.controls=true;signatureAudio.hidden=true;signatureAudio.style.width='100%';
+ signaturePanel.append(signatureStatus,signatureAudio);$('answerActions').after(signaturePanel);
+ let controller=null,url=null,epoch=0,attempted=false;
+ function active(){return lilliVisibleProfile()===profile&&document.querySelector('header select').selectedIndex===1&&!!recallOwner}
+ function textForPilot(){
+  const t=turns.at(-1);if(!active()||!t||t.privateMode||t.medicalTarget||t.attachment||t.plan||t.intro||privateAttachmentThread||t.topic==='medical'||$('latest').hidden)return '';
+  const text=replySpeechText(t.answer).normalize('NFC').replace(/\s+/gu,' ').trim();
+  return text&&text.length<=260?text:'';
+ }
+ function sync(){signatureButton.hidden=$('latest').hidden||!active();signatureButton.disabled=busy||(!textForPilot()&&!url&&!controller)||(attempted&&!url&&!controller);signatureButton.textContent=controller?'Leállítás':url&&!signatureAudio.paused?'Leállítás':'Felolvasás';signatureButton.title=signatureButton.disabled?'A pilot egyszeri, legfeljebb 260 karakteres, nem privát válaszhoz használható.':'Rebel Léna saját AI-hangja';}
+ function stop(){
+  epoch++;if(controller){controller.abort();controller=null;}
+  signatureAudio.pause();signatureAudio.removeAttribute('src');signatureAudio.load();signatureAudio.hidden=true;
+  if(url){URL.revokeObjectURL(url);url=null;}signaturePanel.hidden=true;signatureStatus.textContent='';sync();
+ }
+ window.shoSignatureReadback={sync,stop};
+ signatureButton.onclick=async()=>{
+  if(controller){stop();return}if(url){if(signatureAudio.paused)try{await signatureAudio.play()}catch{signatureStatus.textContent='Indítsd el a hangvezérlővel.'}else signatureAudio.pause();sync();return}const text=textForPilot();if(!text||busy||attempted)return;
+  if(!confirm('Egyszeri fizetős AI-hangpróba. A következő, legfeljebb 260 karakteres nem privát szöveget küldjük az OpenAI hangmodellnek. Ne indítsd, ha bizalmas adatot tartalmaz.\n\n'+text))return;
+  window.speechSynthesis?.cancel();stop();const run=++epoch,owner=recallOwner,ctrl=new AbortController();controller=ctrl;attempted=true;signaturePanel.hidden=false;signatureStatus.textContent='Léna hangja készül…';sync();
+  const timer=setTimeout(()=>ctrl.abort(),90000);
+  try{
+   const session=(await sessionClient?.auth.getSession())?.data?.session;
+   if(!session?.access_token||session.user?.id!==owner||!active()||run!==epoch||ctrl.signal.aborted)throw Error('Profil vagy bejelentkezés megváltozott.');
+   const r=await fetch(server+'/functions/v1/sho-signature-readback-v1',{method:'POST',headers:{apikey:cfg.publishableKey,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},redirect:'error',cache:'no-store',signal:ctrl.signal,body:JSON.stringify({profile:'z',action:'readback',text})});
+   const d=await r.json();if(!r.ok)throw Error('HTTP '+r.status+' · '+String(d.error||'Hangpróba sikertelen').slice(0,120));
+   if(run!==epoch||!active()||recallOwner!==owner||textForPilot()!==text||ctrl.signal.aborted)return;
+   if(d.transcriptExact!==true||d.sessionClosed!==true||typeof d.audioBase64!=='string'||d.audioBase64.length>1800000)throw Error('A teljes szövegegyezés nem igazolt.');
+   const bytes=Uint8Array.from(atob(d.audioBase64),c=>c.charCodeAt(0));
+   if(bytes.length<44||String.fromCharCode(...bytes.slice(0,4))!=='RIFF'||String.fromCharCode(...bytes.slice(8,12))!=='WAVE')throw Error('Érvénytelen hangformátum.');
+   url=URL.createObjectURL(new Blob([bytes],{type:'audio/wav'}));signatureAudio.src=url;signatureAudio.hidden=false;signatureStatus.textContent='AI-generált hang · egyező átirat.';try{await signatureAudio.play()}catch{signatureStatus.textContent='AI-generált hang · indítsd a Felolvasás gombbal.'}sync();
+  }catch(e){if(run===epoch)signatureStatus.textContent=(e?.message||'A hangpróba sikertelen.')+' Nincs automatikus ismétlés.'}
+  finally{clearTimeout(timer);if(run===epoch){controller=null;sync();refreshBalanceGuide(true).catch(()=>{})}}
+ };
+ signatureAudio.addEventListener('play',sync);signatureAudio.addEventListener('pause',sync);signatureAudio.addEventListener('ended',sync);
+ window.addEventListener('pagehide',stop);
+ window.addEventListener('hashchange',stop);
+ window.addEventListener('storage',e=>{if(!e.key||e.key==='hh-profile'||e.key==='hh-guardian-family-auth-v785')stop()});
+ document.querySelector('header select').addEventListener('change',stop);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
+ sync();
+}
+
 const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
 $('mic').hidden=!Speech;
 const mic=$('mic');
 mic.onclick=()=>{
  if(busy||!Speech)return;
  if(recognizer){try{recognizer.stop()}catch{}return}
- unlockSound();window.speechSynthesis?.cancel();
+ unlockSound();window.shoSignatureReadback?.stop();window.speechSynthesis?.cancel();
  const initial=draft.value.trim();
  const finish=()=>{recognizer=null;draft.readOnly=false;mic.setAttribute('aria-pressed','false');mic.setAttribute('aria-label','Diktálás magyarul');syncSendButton();$('clear').disabled=false};
  try{
@@ -2661,7 +2711,7 @@ $('lenaDemoLong').onclick=startLongDemo;
 $('lenaDemoIntro').onclick=startLenaIntro;
 function startLongDemo(){
  if(busy||recognizer||$('gallery'))return;
- window.speechSynthesis?.cancel();
+ window.shoSignatureReadback?.stop();window.speechSynthesis?.cancel();
  const layer=document.createElement('dialog'),caption=document.createElement('span'),film=document.createElement('video');
  film.classList.add('gallery-short-film');
  const ctrl=new AbortController(),{signal}=ctrl;
@@ -2714,7 +2764,7 @@ function startLongDemo(){
 }
 function startLenaIntro(){
  if(busy||recognizer||$('gallery'))return;
- window.speechSynthesis?.cancel();
+ window.shoSignatureReadback?.stop();window.speechSynthesis?.cancel();
  unlockSound();
  const order='christmas luxury chef explorer icon fitness medical justice guard capital intelligence accounting'.split(' ');
  const slideSeconds=4;
@@ -2963,7 +3013,7 @@ function startGallery(explicitDemo=false){
  let timer,url,sound,previous,musicSource,musicGain,epoch,slides;
  const clock=()=>musicSource?audioCtx.currentTime:performance.now()/1000;
  unlockSound();
- window.speechSynthesis?.cancel();
+ window.shoSignatureReadback?.stop();window.speechSynthesis?.cancel();
  layer.id='gallery';layer.setAttribute('aria-label','Léna – galéria. Koppints a kilépéshez.');
  caption.textContent='Léna – betöltés…';layer.append(caption);document.body.append(layer);
  document.documentElement.style.overflow='hidden';
