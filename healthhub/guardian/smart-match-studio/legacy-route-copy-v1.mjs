@@ -25,8 +25,10 @@ function validateVisible(a,profile){
  return a;
 }
 function copyOne(x){
- if(x.schema!==schema||x.multiLegDraft===true||x.favoriteRoute===true||Number.isInteger(x.originFavoriteSlot)||Number.isInteger(x.destinationFavoriteSlot)||!["walk","transfer"].includes(x.type)||typeof x.title!=="string"||!x.title.trim()||x.title.length>100||typeof x.targetRoute!=="string"||!x.targetRoute.trim()||x.targetRoute.length>20||typeof x.targetStop!=="string"||!x.targetStop.trim())throw Error("Külön ellenőrzést igényel.");
- const out={schema,id:x.id,profile:"zsolt"};
+ // The original homebound template predates the explicit type field.
+ const type=x.type===undefined&&Array.isArray(x.feederRoutes)&&x.feederRoutes.length?"transfer":x.type;
+ if(x.schema!==schema||x.multiLegDraft===true||x.favoriteRoute===true||Number.isInteger(x.originFavoriteSlot)||Number.isInteger(x.destinationFavoriteSlot)||!["walk","transfer"].includes(type)||typeof x.title!=="string"||!x.title.trim()||x.title.length>100||typeof x.targetRoute!=="string"||!x.targetRoute.trim()||x.targetRoute.length>20||typeof x.targetStop!=="string"||!x.targetStop.trim())throw Error("Külön ellenőrzést igényel.");
+ const out={schema,id:x.id,profile:"zsolt",type};
  for(const k of strings){const v=x[k];if(v===undefined)continue;if(v===null&&k==="optionalLastBusStop"){out[k]=v;continue}if(typeof v!=="string"||v.length>1000)throw Error("Érvénytelen útvonalmező.");out[k]=k==="title"?v.replace(/^Mónika\s*·\s*/u,"Zsolt · "):v}
  for(const k of numbers){const v=x[k];if(v===undefined)continue;if(!Number.isFinite(v)||v<0||v>10000)throw Error("Érvénytelen időparaméter.");out[k]=v}
  if(!Number.isFinite(out.startHour)||!Number.isFinite(out.endHour)||out.startHour<0||out.endHour>24||out.startHour>=out.endHour)throw Error("Érvénytelen időablak.");
