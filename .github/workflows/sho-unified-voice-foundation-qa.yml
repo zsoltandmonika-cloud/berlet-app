@@ -4,6 +4,7 @@ on:
     paths:
       - 'supabase/functions/_shared/sho-voice-foundation-v1*'
       - 'supabase/functions/sho-unified-voice-v1/**'
+      - 'supabase/functions/sho-signature-voice-pilot-v1/**'
       - 'sh9/voice-lab/**'
       - '.github/workflows/sho-unified-voice-foundation-qa.yml'
 permissions:
@@ -27,3 +28,6 @@ jobs:
 
       - run: node --test sh9/voice-lab/signature-voice-v2.test.mjs
       - run: node --check sh9/voice-lab/signature-voice-v2.mjs
+
+      - run: node --test supabase/functions/sho-signature-voice-pilot-v1/pilot-policy.test.mjs
+      - run: node --check supabase/functions/sho-signature-voice-pilot-v1/pilot-policy.mjs
