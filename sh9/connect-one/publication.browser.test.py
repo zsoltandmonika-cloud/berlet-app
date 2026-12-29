@@ -269,8 +269,9 @@ try:
             page.mouse.down()
             page.mouse.move(x+dx,y+dy,steps=8)
             page.mouse.up()
-        swipe(-100,0)
+        swipe(-28,0)
         expect(swipe_row).to_have_attribute("data-open","true")
+        assert swipe_row.locator('.co-swipe-delete').bounding_box()['width']>=116
         assert not any(c.get("kind")=="mail-action" and c.get("mailAction",{}).get("action")=="delete" for c in calls)
         page.locator(".co-swipe-delete").focus()
         page.keyboard.press("Escape")
@@ -278,15 +279,24 @@ try:
         page.locator("button.co-tap-row").filter(has_text="Fixture mail").focus()
         page.keyboard.press("Delete")
         expect(swipe_row).to_have_attribute("data-open","true")
-        cancelled=[]
-        def cancel_swipe(dialog):
-            cancelled.append(dialog.message)
-            dialog.dismiss()
-        page.on("dialog",cancel_swipe)
-        page.locator(".co-swipe-delete").click()
+        page.keyboard.press("Escape")
         expect(swipe_row).to_have_attribute("data-open","false")
-        page.remove_listener("dialog",cancel_swipe)
-        assert len(cancelled)==1
+        # Use actual Chromium touch input, not a mouse drag, on the mobile viewport.
+        cdp=context.new_cdp_session(page)
+        def touch_swipe(dx,dy):
+            b=swipe_row.locator("button.co-tap-row").bounding_box()
+            x,y=b["x"]+b["width"]*.7,b["y"]+b["height"]*.5
+            cdp.send("Input.dispatchTouchEvent",{"type":"touchStart","touchPoints":[{"x":x,"y":y}]})
+            for step in range(1,9):
+                cdp.send("Input.dispatchTouchEvent",{"type":"touchMove","touchPoints":[{"x":x+dx*step/8,"y":y+dy*step/8}]})
+            cdp.send("Input.dispatchTouchEvent",{"type":"touchEnd","touchPoints":[]})
+        touch_swipe(-2,70)
+        expect(swipe_row).to_have_attribute("data-open","false")
+        touch_swipe(-30,0)
+        expect(swipe_row).to_have_attribute("data-open","true")
+        page.locator(".co-swipe-delete").focus()
+        page.keyboard.press("Escape")
+        expect(swipe_row).to_have_attribute("data-open","false")
         assert not any(c.get("kind")=="mail-action" and c.get("mailAction",{}).get("action")=="delete" for c in calls)
         page.locator("button.co-tap-row").filter(has_text="Fixture mail").click()
         expect(page.locator(".co-mail-detail")).to_be_visible()
@@ -316,20 +326,20 @@ try:
         expect(page.locator(".co-dock")).to_be_visible()
         geometry()
         expect(page.locator("button.co-tap-row").filter(has_text="Fixture mail")).to_be_visible()
-        swipe(-100,0)
+        touch_swipe(-30,0)
         expect(swipe_row).to_have_attribute("data-open","true")
         delete_dialogs=[]
         def handle_delete_dialog(dialog):
             delete_dialogs.append(dialog.message)
             dialog.accept()
         page.on("dialog",handle_delete_dialog)
-        page.locator(".co-swipe-delete").click()
+        page.locator(".co-swipe-delete").tap()
         expect(page.locator(".co-signature-mail-list .co-empty")).to_have_text("Nincs megjeleníthető levél.")
         expect(page.locator(".co-signature-mail-row")).to_have_count(0)
         page.locator(".co-signature-filters summary").click()
         expect(page.get_by_text("0 betöltött levél",exact=False)).to_be_visible()
         page.remove_listener("dialog",handle_delete_dialog)
-        assert len(delete_dialogs)==1 and "Törölt elemek" in delete_dialogs[0]
+        assert len(delete_dialogs)==0,delete_dialogs
         delete_calls=[c for c in calls if c.get("kind")=="mail-action" and c.get("mailAction",{}).get("action")=="delete"]
         assert len(delete_calls)==1
         assert delete_calls[0]["mailAction"]["confirmed"] is True

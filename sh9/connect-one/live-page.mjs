@@ -300,7 +300,7 @@ async function boot(){
  }
  function swipeDeleteRow(row,c,r,folder,refreshList){
   const wrap=node('div','','co-swipe-row'),action=button(tr('Törlés','Delete'),async()=>{
-   if(busy||!wrap.isConnected||profile()!==p)return;
+   if(busy||!opened||gesture||!wrap.isConnected||profile()!==p)return;
    busy=true;action.disabled=true;row.disabled=true;
    try{
     const identity=await run(signal=>api.mailIdentity(p,c,{signal}));
@@ -309,8 +309,7 @@ async function boot(){
      notice.textContent=tr('A törléshez újra kell csatlakoztatni a fiókot.','Reconnect the account to enable deletion.');
      close();return;
     }
-    const subject=r.title||tr('(Nincs tárgy)','(No subject)');
-    if(!window.confirm(tr('Áthelyezed a(z) „'+subject+'” levelet a Törölt elemek mappába? A levél később visszaállítható.','Move “'+subject+'” to Deleted Items? The message will remain recoverable.'))){close();return}
+    // The revealed, explicitly tapped Trash button is the confirmation for this recoverable action.
     const result=await run(signal=>api.mailAction(p,c,{mailAction:{action:'delete',confirmed:true,expectedSender:identity.address,messageId:r.id,...(c.provider==='gmail'?{}:{folder:folder??'inbox'})},signal}));
     if(result&&wrap.isConnected&&profile()===p){
      notice.textContent=tr('Levél a Törölt elemek közé helyezve.','Message moved to Deleted Items.');
@@ -321,7 +320,8 @@ async function boot(){
   action.className='co-swipe-delete';action.prepend(folderIcon('trash'));action.tabIndex=-1;action.setAttribute('aria-hidden','true');row.setAttribute('aria-keyshortcuts','Delete ArrowLeft');
   wrap.append(row,action);
   let opened=false,busy=false,gesture=null,suppress=false;
-  const width=88;
+  const width=116,threshold=24;
+  wrap.style.setProperty('--co-swipe-width',width+'px');
   function paint(offset){wrap.style.setProperty('--co-swipe-offset',Math.max(0,Math.min(width,offset))+'px')}
   function settle(next){
    if(next&&openSwipe&&openSwipe!==close)openSwipe();
@@ -330,36 +330,40 @@ async function boot(){
    if(next)openSwipe=close;else if(openSwipe===close)openSwipe=null;
   }
   function close(){gesture=null;delete wrap.dataset.dragging;settle(false)}
-  function resetPointer(e){if(!gesture||gesture.id!==e.pointerId)return;gesture=null;delete wrap.dataset.dragging;settle(opened)}
+  function finishGesture(e,cancelled=false){
+   if(!gesture||gesture.id!==e.pointerId)return;
+   const g=gesture;gesture=null;delete wrap.dataset.dragging;
+   if(!g.locked){settle(opened);return}
+   const dx=cancelled?g.dx:e.clientX-g.x;
+   // Snap on a short, clearly horizontal drag; the full action stays open.
+   settle(g.start===0?dx<=-threshold:dx<threshold);
+  }
   row.addEventListener('pointerdown',e=>{
    if(busy||!e.isPrimary||e.button!==0)return;
    if(openSwipe&&openSwipe!==close)openSwipe();
-   suppress=false;gesture={id:e.pointerId,x:e.clientX,y:e.clientY,start:opened?width:0,locked:false};
+   suppress=false;gesture={id:e.pointerId,x:e.clientX,y:e.clientY,start:opened?width:0,locked:false,dx:0};
+   try{row.setPointerCapture(e.pointerId)}catch{}
   });
   row.addEventListener('pointermove',e=>{
    if(!gesture||e.pointerId!==gesture.id||busy)return;
    const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y;
    if(!gesture.locked){
     if(Math.abs(dy)>10&&Math.abs(dy)>=Math.abs(dx)){suppress=true;gesture=null;return}
-    if(Math.abs(dx)<12||Math.abs(dx)<=Math.abs(dy)*1.3)return;
+    if(Math.abs(dx)<8||Math.abs(dx)<=Math.abs(dy)*1.25)return;
     if(dx>0&&!opened){gesture=null;return}
     gesture.locked=true;suppress=true;wrap.dataset.dragging='true';
-    try{row.setPointerCapture(e.pointerId)}catch{}
    }
-   paint(gesture.start-dx);
+   gesture.dx=dx;paint(gesture.start-dx);
   });
-  row.addEventListener('pointerup',e=>{
-   if(!gesture||e.pointerId!==gesture.id)return;
-   const g=gesture;gesture=null;delete wrap.dataset.dragging;
-   if(g.locked){const dx=e.clientX-g.x;settle(g.start-dx>=width*.5)}
-  });
-  row.addEventListener('pointercancel',resetPointer);
-  row.addEventListener('lostpointercapture',resetPointer);
+  row.addEventListener('pointerup',e=>finishGesture(e));
+  row.addEventListener('pointercancel',e=>finishGesture(e,true));
+  row.addEventListener('lostpointercapture',e=>{if(e.target===row)finishGesture(e,true)});
   row.addEventListener('click',e=>{
-   if(suppress&&e.detail!==0){e.preventDefault();e.stopImmediatePropagation();suppress=false;return}
+   if(suppress){e.preventDefault();e.stopImmediatePropagation();suppress=false;return}
    if(opened){e.preventDefault();e.stopImmediatePropagation();close()}
   },true);
   row.addEventListener('keydown',e=>{
+   suppress=false;
    if(e.key==='Delete'||e.key==='ArrowLeft'){e.preventDefault();settle(true);action.focus()}
    else if(e.key==='Escape'||e.key==='ArrowRight'){e.preventDefault();close()}
   });
