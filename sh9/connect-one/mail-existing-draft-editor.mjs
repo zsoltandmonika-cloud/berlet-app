@@ -25,7 +25,7 @@ export function createExistingDraftEditor({draft,accountLabel,en=false,request,o
  const check=make('input');check.type='checkbox';
  const confirmation=make('label',tr(' Ellenőriztem a mentett levelet és címzetteket.',' I reviewed the saved message and recipients.'),'co-compose-confirm');confirmation.prepend(check);
  const bar=make('div','','co-toolbar'),save=make('button',tr('Piszkozat mentése','Save draft'),'co-tool'),send=make('button',tr('Küldés','Send'),'co-tool'),cancel=make('button',tr('Vissza','Back'),'co-tool');
- save.type=send.type=cancel.type='button';bar.append(save);send.classList.add('co-signature-send');cancel.classList.add('co-signature-back');cancel.setAttribute('aria-label',tr('Vissza','Back'));cancel.textContent='‹';header.prepend(cancel);header.append(send);
+ save.type=send.type=cancel.type='button';bar.append(save);send.classList.add('co-signature-send');cancel.classList.add('co-signature-back');cancel.setAttribute('aria-label',tr('Vissza','Back'));cancel.textContent='‹';send.textContent='';send.setAttribute('aria-label',tr('Küldés','Send'));send.title=tr('Küldés','Send');const ns='http://www.w3.org/2000/svg',plane=doc.createElementNS(ns,'svg'),outline=doc.createElementNS(ns,'path');plane.setAttribute('viewBox','0 0 24 24');plane.setAttribute('aria-hidden','true');outline.setAttribute('d','M22 2 15 22 11 13 2 9 22 2 M11 13 22 2');plane.append(outline);send.append(plane);header.prepend(cancel);header.append(send);
  let busy=false,uncertain=false,closed=false;
  const dirty=()=>Object.entries(inputs).some(([k,v])=>v.value!==initial[k]);
  const update=()=>{
