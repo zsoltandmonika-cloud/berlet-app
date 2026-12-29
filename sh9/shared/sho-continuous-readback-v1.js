@@ -28,7 +28,7 @@ function createQueue({generate,play,onState=()=>{},isActive=()=>true}){
   try{
    while(index<parts.length){
     if(current!==run||ctrl.signal.aborted||!isActive())return;
-    if(!cached){emit('generating');cached=await generate(parts[index].text,ctrl.signal);if(current!==run||ctrl.signal.aborted||!isActive())return;}
+    if(!cached){emit('generating');const result=await generate(parts[index].text,ctrl.signal);if(current!==run||ctrl.signal.aborted||!isActive())return;cached=result;}
     emit('playing');await play(cached,ctrl.signal);
     if(current!==run||ctrl.signal.aborted||!isActive())return;
     cached=null;index++;
