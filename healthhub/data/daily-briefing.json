@@ -1,176 +1,182 @@
 {
   "schemaVersion": 1,
-  "date": "2026-12-28",
-  "generatedAt": "2026-12-28T14:17:15+01:00",
-  "headline": "A reggel fő témái: Ousted PM Sheikh Hasina vows to try again after failed attempt to return to Bangladesh; Trump says he will not sign bill that puts tight limits on AI chip exports",
+  "date": "2026-12-29",
+  "generatedAt": "2026-12-29T13:42:47+01:00",
+  "headline": "A reggel fő témái: Democrats push war powers measure after Trump's strikes on Cuba; Hasina's foiled homecoming tests India's gamble on Bangladesh",
   "sections": [
     {
       "id": "executive",
       "title": "Vezetői összefoglaló",
       "items": [
-        "BBC World: Ousted PM Sheikh Hasina vows to try again after failed attempt to return to Bangladesh",
-        "BBC World: Trump says he will not sign bill that puts tight limits on AI chip exports",
-        "BBC World: Singapore becomes first country to charge Megaspeed in Nvidia chip scandal",
-        "BBC World: Zelensky hails strike on Russia using only Ukrainian ballistic and cruise missiles"
+        "BBC World: Democrats push war powers measure after Trump's strikes on Cuba",
+        "BBC World: Hasina's foiled homecoming tests India's gamble on Bangladesh",
+        "BBC World: Putin admits Russian cruise missile entered Finnish airspace",
+        "BBC World: Pope welcomes Chow Chow puppy Max to Vatican"
       ]
     },
     {
       "id": "overnight",
       "title": "Éjszakai fejlemények",
       "items": [
-        "BBC World: Ousted PM Sheikh Hasina vows to try again after failed attempt to return to Bangladesh",
-        "BBC World: Trump says he will not sign bill that puts tight limits on AI chip exports",
-        "BBC World: Singapore becomes first country to charge Megaspeed in Nvidia chip scandal"
+        "BBC World: Democrats push war powers measure after Trump's strikes on Cuba",
+        "BBC World: Pope welcomes Chow Chow puppy Max to Vatican",
+        "BBC World: Ukrainian pilot among four killed in plane crash near Nigerian airport"
       ]
     },
     {
       "id": "geopolitics",
       "title": "Külpolitika / Geopolitika",
       "items": [
-        "BBC World: Ousted PM Sheikh Hasina vows to try again after failed attempt to return to Bangladesh",
-        "BBC World: Trump says he will not sign bill that puts tight limits on AI chip exports",
-        "BBC World: Singapore becomes first country to charge Megaspeed in Nvidia chip scandal"
+        "BBC World: Democrats push war powers measure after Trump's strikes on Cuba",
+        "BBC World: Hasina's foiled homecoming tests India's gamble on Bangladesh",
+        "BBC World: Putin admits Russian cruise missile entered Finnish airspace"
       ]
     },
     {
       "id": "hungary",
       "title": "Magyarország",
       "items": [
-        "Piac&Profit: Váratlan téren került az élmezőnybe Magyarország - Piac&Profit",
-        "Qubit: Társadalmi Riport 2026: Magyarország messze jár a tudásalapú társadalomtól - Qubit",
-        "Nemzeti Sport Online: A magyar labdarúgó-válogatott mérkőzései 2026-ban - Nemzeti Sport Online"
+        "Telex: G7: Családon belüli gondozási mutatóban észak felé húz Magyarország - Telex",
+        "BEHIR: Világhírű zenészt hoztak Békéscsabára - A Filharmónia Magyarország 2026-ban - BEHIR",
+        "Economx: Eljött az igazság pillanata: kiderült, mennyi uniós pénzt veszített el végleg Magyarország - Economx"
       ]
     },
     {
       "id": "economy",
       "title": "Gazdaság / Piacok",
       "items": [
+        "BBC Business: Discounter retailer Poundstretcher on brink of administration",
         "BBC Business: 'I'm not a size 10!' - Your rights to return Christmas presents",
-        "BBC Business: Trump says he will not sign bill that puts tight limits on AI chip exports",
-        "BBC Business: Singapore becomes first country to charge Megaspeed in Nvidia chip scandal"
+        "BBC Business: Trump says he will not sign bill that puts tight limits on AI chip exports"
       ]
     },
     {
       "id": "technology",
       "title": "Technológia / AI",
       "items": [
-        "BBC Technology: Singapore becomes first country to charge Megaspeed in Nvidia chip scandal",
-        "BBC Technology: Indian courts have more than 50 million pending cases - can AI help?"
+        "BBC Technology: VR glasses, new Xbox and 116-inch TVs - five gadgets to look out for in 2027"
       ]
     },
     {
       "id": "risks",
       "title": "Mai kockázatok",
       "items": [
-        "Figyelmi pont: Zelensky hails strike on Russia using only Ukrainian ballistic and cruise missiles (BBC World).",
-        "Figyelmi pont: Funeral held for Hezbollah commander killed in Israeli strike (BBC World)."
+        "Figyelmi pont: Democrats push war powers measure after Trump's strikes on Cuba (BBC World).",
+        "Figyelmi pont: Hasina's foiled homecoming tests India's gamble on Bangladesh (BBC World).",
+        "Figyelmi pont: UN warns of 'alarming' reports from Sudan as fears rise over cross-border conflict (BBC World)."
       ]
     },
     {
       "id": "watch",
       "title": "Mi számít igazán / Figyelmi szint",
       "items": [
-        "BBC World: Ousted PM Sheikh Hasina vows to try again after failed attempt to return to Bangladesh",
-        "BBC World: Trump says he will not sign bill that puts tight limits on AI chip exports"
+        "BBC World: Democrats push war powers measure after Trump's strikes on Cuba",
+        "BBC World: Hasina's foiled homecoming tests India's gamble on Bangladesh"
       ]
     }
   ],
   "sources": [
     {
-      "title": "Ousted PM Sheikh Hasina vows to try again after failed attempt to return to Bangladesh",
+      "title": "Democrats push war powers measure after Trump's strikes on Cuba",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/cm755z9y31plo?at_medium=RSS&at_campaign=rss",
+      "url": "https://www.bbc.co.uk/news/articles/cwe99ne5gngdo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-29"
+    },
+    {
+      "title": "Hasina's foiled homecoming tests India's gamble on Bangladesh",
+      "publisher": "BBC World",
+      "url": "https://www.bbc.co.uk/news/articles/c68jj8vmkvpko?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-29"
+    },
+    {
+      "title": "Putin admits Russian cruise missile entered Finnish airspace",
+      "publisher": "BBC World",
+      "url": "https://www.bbc.co.uk/news/articles/c9m223jg817po?at_medium=RSS&at_campaign=rss",
       "publishedAt": "2026-12-28"
     },
     {
-      "title": "Trump says he will not sign bill that puts tight limits on AI chip exports",
+      "title": "Pope welcomes Chow Chow puppy Max to Vatican",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/cr4ggw79p2qvo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-28"
+      "url": "https://www.bbc.co.uk/news/articles/cq7778nxlre4o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-29"
     },
     {
-      "title": "Singapore becomes first country to charge Megaspeed in Nvidia chip scandal",
+      "title": "Ukrainian pilot among four killed in plane crash near Nigerian airport",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/c6wyy9080x2mo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-28"
+      "url": "https://www.bbc.co.uk/news/articles/cw200dg3jmzyo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-29"
     },
     {
-      "title": "Zelensky hails strike on Russia using only Ukrainian ballistic and cruise missiles",
+      "title": "UN warns of 'alarming' reports from Sudan as fears rise over cross-border conflict",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/cx2447z85m8do?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-28"
+      "url": "https://www.bbc.co.uk/news/articles/cqkggny12j9ro?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-29"
     },
     {
-      "title": "Serbia's student-led movement declares victory in presidential election",
-      "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/cw2447qzr0vro?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-28"
-    },
-    {
-      "title": "Organisers detained after 21 die at Tiakola concert crush in Cameroon",
-      "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/c3n0019vj08do?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-28"
-    },
-    {
-      "title": "Funeral held for Hezbollah commander killed in Israeli strike",
-      "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/cw5yy4l24873o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-27"
-    },
-    {
-      "title": "Japan executes man who stabbed 19 people in a care home",
+      "title": "Japan executes man who stabbed 19 people to death in a care home",
       "publisher": "BBC World",
       "url": "https://www.bbc.co.uk/news/articles/cv5yyewknr3go?at_medium=RSS&at_campaign=rss",
       "publishedAt": "2026-12-28"
     },
     {
-      "title": "Váratlan téren került az élmezőnybe Magyarország - Piac&Profit",
-      "publisher": "Piac&Profit",
-      "url": "https://news.google.com/rss/articles/CBMimAFBVV95cUxQUGJZQkF2c3o5MHVZWkxJckVrdUdVVWVsQkRNWlRQX0VUS3RjMl9wZjZ4dkZidV9uOS1BSHRaM1d3cUxXd3FhMDJOaFdzUkhnV2U4SlQ1QlpNVHhBZTFiY3Q2djVOdXVzdHlMMXR0WVd6aDI4LW1neDBYRGNFRDdLaEF2bTJTTFVYVkI0MnVOVHZRZ25jMWt4Vw?oc=5",
+      "title": "How a tragic crash bonded an outback cop and an Italian dog named Grinch McFly",
+      "publisher": "BBC World",
+      "url": "https://www.bbc.co.uk/news/articles/c81dvdnxgwelo?at_medium=RSS&at_campaign=rss",
       "publishedAt": "2026-12-28"
     },
     {
-      "title": "Társadalmi Riport 2026: Magyarország messze jár a tudásalapú társadalomtól - Qubit",
-      "publisher": "Qubit",
-      "url": "https://news.google.com/rss/articles/CBMiowFBVV95cUxNQVFuYmRKcFhRU0NyQkZYSjRGMElnY1FKclhSdTc0czBkbFk4WmduM3hQTW5YTDljalVxeEhub3VYSG1kV01zMU5oWEthZmZIRVdXQlpBX3lfdVo1UHRxQkl1Y3Rkb0hEbWM2NkZFcHAtbkdKVGZLTEg5V2FKSFJjM2ZKalpHVXQwYmdqbXl0X3FrZ0VqN3ZZOEVTRmJveWF3SjNv?oc=5",
-      "publishedAt": "2026-12-28"
+      "title": "G7: Családon belüli gondozási mutatóban észak felé húz Magyarország - Telex",
+      "publisher": "Telex",
+      "url": "https://news.google.com/rss/articles/CBMijAFBVV95cUxNMUEtcHQwOEcyNmNSZ3RlUFdyLUpwVHZXd05vV1NVR0U0aWxhY1Q5dk5IRFZEbzRBeFh2RlVNNmhKbzBlM2ppWXVWcjFfLXV4ZzZaMzJUME53cENIaXpOc0hTdWFqYURzSFk5aEpoNW5scEpjdjUxOWhGc3M1RktFRWwtLXFvZDNMMEU3Sg?oc=5",
+      "publishedAt": "2026-12-29"
     },
     {
-      "title": "A magyar labdarúgó-válogatott mérkőzései 2026-ban - Nemzeti Sport Online",
-      "publisher": "Nemzeti Sport Online",
-      "url": "https://news.google.com/rss/articles/CBMipgFBVV95cUxQT2dEU2hjXzN1WE9PSEZkcUx4Wi1obFpJQWpnUVdTR2NFbFZNSld6eUJ0N21hN0V5NFM4SDNVV1VTZzJZWmJUM2tucVR6dXdGSWwxdHJvbkh3T3hJakdHYVJCRzZFcUFOTDFzX1Mxd1UyRXVpRnBLSy1lYjU3Qy1mdUlucE9xWDJONzI2MFZSVUZyUUNvQUc3Q01mRGZoVzA5YkhiWW5n?oc=5",
-      "publishedAt": "2026-12-28"
+      "title": "Világhírű zenészt hoztak Békéscsabára - A Filharmónia Magyarország 2026-ban - BEHIR",
+      "publisher": "BEHIR",
+      "url": "https://news.google.com/rss/articles/CBMilAFBVV95cUxQRGpZc0FtUnhmU0lvOTF3OXg1VGN5NEZ3dXZodVZfMGpRS3RRekZkX0sxMGR2WjNTNkdkeVpkSWZXM1VDdHo1MkF3RTFxNmNPTEpnVUNJU0wyZ1hSRnFKSHZSQ2RsWE1zMFo1Y2s4MW1DQjZCWlNFTEtQajExdDJVbjFzSnZ3Z2RiVmhiZDVTQkJMaVFF?oc=5",
+      "publishedAt": "2026-12-29"
     },
     {
-      "title": "Fontos minősítés érkezett Brüsszelből: van, amiben Magyarország nagyon jól teljesít, ám akad egy komoly bökkenő - Economx",
+      "title": "Eljött az igazság pillanata: kiderült, mennyi uniós pénzt veszített el végleg Magyarország - Economx",
       "publisher": "Economx",
-      "url": "https://news.google.com/rss/articles/CBMijgFBVV95cUxNaTU5NzNBNGNuUDJ4WGREaDhQUFJjMDhLSjR1Q0hIOXYyVng3WjNLZHNLd1FBSzZfUF8tZkN3UXFfNzVpZG9fczU2OE9PVEZ5eXI0RmVacnI4VmhYdFV2M2tQN01FdnlfNTdPR192b2xLTUpjX09DVldZekJvNHl0MU5iQXZaV1lRM01hUkpR?oc=5",
+      "url": "https://news.google.com/rss/articles/CBMiowFBVV95cUxOZEk3QlduT0NDRDRPY3I0M2hfX1JtOGxqUHk0V1dUR2NpSjF5SU53cktnQjk4YklsNVJsTGxNTzY3VHF5bGh4WWVNUXVqWEJGWVBmM1ZPNEJTRzdMZ09MV1UycVpoMFhOUnpXUGhVd3pMU3pVbzlGZ2ZlaktVSFRHTnYzXzZfYUU2bUFVa2Y0UnBKT0h5cExCcGRZd2RvRUlNeWxN?oc=5",
+      "publishedAt": "2026-12-29"
+    },
+    {
+      "title": "Magyarország első profi Fit Model-versenyzőjeként kijutott a testépítő olimpiára a Széchenyi István Egyetem hallgatója - Széchenyi István Egyetem",
+      "publisher": "Széchenyi István Egyetem",
+      "url": "https://news.google.com/rss/articles/CBMigwJBVV95cUxQYzRicS1OVHBfOTlaZy1Nc3NwTVB6WGF3YUV6ckJmSU9NLTViOHpwbU5YVHJ1c19xQ3lGcTZQS3RVdEJvekt4VWxHMTliaG5KRDFmMTJGMG4tUDN6NkFUMlh3TFJBajBxcVpFc2xWWURJYk04RWhPcHdZSlJMd1BDMlI2bGxyQS03WEhyQzZ1RzNweUIxS3dVSVBZZ1NUU1pQOHNlenF2a0NGSjFXSzE3ZFhaWFRmR1JJRlNPQVlGbVlWdVJLaVFvZHoxMklVZ2hpMmJ4ZUdTRFc3VmIxYnVpUkFqdGl5ZG1CM0I0enFrMS1fN21rYjJyWkJSWE9tbEpSVkxZ?oc=5",
+      "publishedAt": "2026-12-29"
+    },
+    {
+      "title": "Itt a hivatalos európai uniós nyilatkozat az amerikai támadásról, amit Magyarország is aláírt - Privátbankár.hu",
+      "publisher": "Privátbankár.hu",
+      "url": "https://news.google.com/rss/articles/CBMi1gFBVV95cUxOSWhpcng5am5oZXlPdy1nMlVUazNwaEFtOFlmeDBPQTllVGJOcmZKUnhhdkJ0UC0wZmVrMGpkNDJkT1ROV05EcExabXQ5UjlYU2g0eThQbUd5azh6dTVYR3VKNFY4LVB2d2U3VS1helg4Ul85aW12ejFEWUkydW5MM3B5bkJTa0t3M1VyOGxRVHBPampnMkpmaDFkYTd2UWJtSXV2RUo4UkFScEVBZEFUSFV2RHJYdlRhNzJYc0JJc0R3d0dzdU54LU9hODI4UlVPeU9qVFBR?oc=5",
+      "publishedAt": "2026-12-29"
+    },
+    {
+      "title": "Nemet mondott a szultán koronájára, mégis Magyarország ura lett – 420 éve hunyt el Bocskai István - Vasárnap.hu",
+      "publisher": "Vasárnap.hu",
+      "url": "https://news.google.com/rss/articles/CBMixAFBVV95cUxPVVZlM1RoYUhYaEdQOUh5MWRuSWE0UDIyeEhyTGpYMlhYOGFOOU56TFdLTTNobGRtcGg5UDZjVE4tS2xRVWwtMlFGRDJGYjg2Z0ZQTHJHeC1IaE9FZ2ptdXZkeWtCLUU4Mk1lVzVHZlE2NUhSYWh0Zkxma01VdHBKYzVnZU90MjlKMnN4U0Roc0dNVXlDei1fTWdSTm0waXVkY3licnJXUU41SEh0QVY4YjZNZFhZX0x4R2Q5SkVob0pmVzIx?oc=5",
+      "publishedAt": "2026-12-29"
+    },
+    {
+      "title": "Orbán Anita: Magyarország és Szerbia állampolgárai idén egyaránt bebizonyították, hogy a demokrácia működik - 444",
+      "publisher": "444",
+      "url": "https://news.google.com/rss/articles/CBMiywFBVV95cUxPeWFQUktuLTR4M2xKWF9xdUZpNUdSem5neHlSOTNKcVpWWDZ1OW1hamNaLVNmOWgtekNZUXUxSDBqUDk2VkJqZzR2blpHLW9vUjJMc3F4anE4b2FlaU5ZSkl6WHpFVWdtbXQyR055RWRCQzR5cmhGdUJpRzNuTDJPdmJkU2x5ajQ4TWpGcEE4VWNQWTBxcDBrSnFOUW5qTnJ4bmZqUWxYN25kdUhOb09acXlLXzNPS3V5VktNdXgwUmhkQ0pqQjlTbkZ5Yw?oc=5",
       "publishedAt": "2026-12-28"
     },
     {
-      "title": "Magyarország visszaesik, a lengyelek és a románok előretörnek: 3 ábrán a világgazdaság átrendeződése - Növekedés.hu",
-      "publisher": "Növekedés.hu",
-      "url": "https://news.google.com/rss/articles/CBMilAFBVV95cUxOeEEyQTZKNlRPTm5LQmJmamhJRFhnYnRlb2NPUENHd1dJMjZlWWdjRHg5Rkp5eWlHcTRrX0Y1a2ZtV3A3dDdQUG5fbG9JZ1lzMVFIYk41SWY0QXZTaG5tX0h1SGNjVEdla1E4R1BoREE0cm82aUVabjlZdlMtdnNHYy04QS1ncnZXcVJ0a1NHUER1S21V?oc=5",
-      "publishedAt": "2026-12-28"
+      "title": "Brüsszel a választások előtt titkos egyeztetéseket folytatott Magyar Péterékkel? - Vajdaság MA",
+      "publisher": "Vajdaság MA",
+      "url": "https://news.google.com/rss/articles/CBMiywFBVV95cUxNcVR0cGR0N0lqS2VHOW5LZlR0UXVnZnhwTFNzdklzc2J6VnlSeVc5bzlWUGEzQWVXUU9FeHN0RE02OVA4VndidG14cUxqSmhHTHdVNkZ6MWY1dkZiV1BBcEdSWHAyeXMwQzY4TU9LeS1aMGZsTEhOSG9fZXZQdVdkcExyUkZsaVBPNDI5WFc3dXZIc0I4cC11LXYxMHhXS2Ytd3ZTbmJPY3NOUGYxdC0wS0d2Q2xEcXQ0Nk9pVVYtLVdFdWdnQTRqQm9ybw?oc=5",
+      "publishedAt": "2026-12-29"
     },
     {
-      "title": "Megszületett a döntés: több mint hatmilliárd forintból kötik össze Magyarország egyik legnépszerűbb tavát a híres nemzeti parkkal - Portfolio.hu",
-      "publisher": "Portfolio.hu",
-      "url": "https://news.google.com/rss/articles/CBMiigJBVV95cUxQdUpBOENBazA5ckxlWTA2OGZyWkkzemF2NjctUW5jQk85bWpVbUZ5dW9YNEQ0Qk5ia2xvYlkzNXdnTHVUdGJOb0hiTkhPTktvWDB0UEFtWXZoUW5LU3N2YTR4a2NYOEJQaDUyNHJwXzVuX0VtY0ZQVEV3ZHRtaGxNUnhjT2N6eTBEZXZmU1N5QUlUU0dVelNPbHVDNmlaNmVXbnRWUmgwWHpKV2FZT1ZaMVEwVnN2ZmNYb0xFUU5BZ24zSkZoYlFienJueTBWYXQ0OHJGdDBYR1B2S1dxTy1ZakFlX2RYa0FhSzNqdUF5QzFoNF9Gdk1kSVRVVzdWbDloMW9zMnRNTy1JZw?oc=5",
-      "publishedAt": "2026-12-28"
-    },
-    {
-      "title": "Magyarország különleges harangjátékai városházáktól templomtornyokig - Csodálatos Magyarország",
-      "publisher": "Csodálatos Magyarország",
-      "url": "https://news.google.com/rss/articles/CBMitwFBVV95cUxQM3ZHb3F2eWZ5cjR5OXhSOGhqLVJMc3BpNkxXbDY0UmNkV0ZuXzFxR3RreEc5SFNHTlhPVkVwLUFsU3lIdURFaGFfVk41Q2k1NHQtMU9IOHF6NHd6TFNUa1VSbVNIWXh1WWN2Q1BpTnhYWmtyd2RSZUVuR3RCeFBGbE9aajI3SnN3cDBIV05qUHBZbHo0eTNmRGR3M2xsV1NTNkNlVTZ2Z3lOSTlyTm5aVjJ4Y1k5R28?oc=5",
-      "publishedAt": "2026-12-28"
-    },
-    {
-      "title": "Új korszak kezdődik Magyarország déli szomszédjában - Mfor.hu",
-      "publisher": "Mfor.hu",
-      "url": "https://news.google.com/rss/articles/CBMilgFBVV95cUxOTW9TS1AwU2RUQWJyUFI3ZUljRDRsd3IwWGJWUzFZai1FN1VkaU1iOVYxaVJhSzlrUGd2TnRnbDRLVXNCdE9UMHRtN2VfLWdwck5DRlJTSkxENEctYnkwdmFRWTBoNEhKYVc1MTVTMVNlTmluYmtWWk0wV05iODZwMFBHcTRsNk1BdGNja0ZaSlhrQlQ4X1E?oc=5",
-      "publishedAt": "2026-12-28"
+      "title": "Discounter retailer Poundstretcher on brink of administration",
+      "publisher": "BBC Business",
+      "url": "https://www.bbc.co.uk/news/articles/cq999y8ezkxxo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-29"
     },
     {
       "title": "'I'm not a size 10!' - Your rights to return Christmas presents",
@@ -179,28 +185,16 @@
       "publishedAt": "2026-12-28"
     },
     {
-      "title": "Rail passengers in parts of UK urged not to travel due to disruption and 'extremely busy' services",
+      "title": "Trump says he will not sign bill that puts tight limits on AI chip exports",
       "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/c3qjjvvqk0zqo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-27"
-    },
-    {
-      "title": "Historic Paris BHV department store closes after 170 years",
-      "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/c60rrq5gnxpro?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-27"
-    },
-    {
-      "title": "Record rush to court before no-fault evictions ended",
-      "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/cqvg2y8lz9pdo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-27"
-    },
-    {
-      "title": "Indian courts have more than 50 million pending cases - can AI help?",
-      "publisher": "BBC Technology",
-      "url": "https://www.bbc.co.uk/news/articles/cj93rx4wy4dro?at_medium=RSS&at_campaign=rss",
+      "url": "https://www.bbc.co.uk/news/articles/cr4ggw79p2qvo?at_medium=RSS&at_campaign=rss",
       "publishedAt": "2026-12-28"
+    },
+    {
+      "title": "VR glasses, new Xbox and 116-inch TVs - five gadgets to look out for in 2027",
+      "publisher": "BBC Technology",
+      "url": "https://www.bbc.co.uk/news/articles/cm8e00xw37lno?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-29"
     }
   ]
 }
