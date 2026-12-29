@@ -18,7 +18,7 @@ import {GMAIL_LABELS} from './gmail-folders.mjs';
 import {createMailComposer} from './mail-compose.mjs?v=20261229-signature-3';
 import {MAIL_FOLDERS,isProviderMailFolder,filterLoadedMail} from './mail-folders.mjs?v=20261228-bootfix-2';
 import {downloadAttachment} from './mail-attachments.mjs';
-import {createMailFrame} from './mail-html-renderer.mjs?v=20261229-reader-v2';
+import {createMailFrame} from './mail-html-renderer.mjs?v=20261229-reader-fit-3';
 // Separate opt-in read-only browser pilot. No live startup while LIVE_CONFIG is disabled.
 import {LIVE_CONFIG} from './live-config.mjs?v=20261228-combined-rc1';
 import {createConnectOneClient} from './live-client.mjs?v=20261228-outlook-folders-bootfix-2';
