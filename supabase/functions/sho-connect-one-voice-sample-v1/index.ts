@@ -1,0 +1,70 @@
+// Standalone read-only access check. No inference, no mailbox, no credential output.
+const origin='https://zsoltandmonika-cloud.github.io';
+const model='gpt-realtime-2.1-mini';
+const headers={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'authorization, apikey, content-type, x-client-info','Cache-Control':'private, no-store','Vary':'Origin'};
+const json=(data:unknown,status=200)=>Response.json(data,{status,headers});
+const sample="Jó reggelt! Egy fontos levél érkezett a projektcsapattól. A pénteki megbeszélés tíz órakor kezdődik. Kérik, hogy csütörtök délutánig küldjük el a jóváhagyott jelentést. A többi üzenet ráér. Szép napot kívánok!";
+const voice='marin';
+const cap=24000*2*40;
+function wav(pcm:Uint8Array){
+ const a=new Uint8Array(44+pcm.length),d=new DataView(a.buffer),t=new TextEncoder();
+ a.set(t.encode('RIFF'),0);d.setUint32(4,a.length-8,true);a.set(t.encode('WAVEfmt '),8);d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);d.setUint32(24,24000,true);d.setUint32(28,48000,true);d.setUint16(32,2,true);d.setUint16(34,16,true);a.set(t.encode('data'),36);d.setUint32(40,pcm.length,true);a.set(pcm,44);return a;
+}
+function generate(key:string){
+ return new Promise<{audioBase64:string,seconds:number,transcript:string,usage:unknown}>((resolve,reject)=>{
+  const chunks:Uint8Array[]=[];let n=0,sent=false,done=false,transcript='',ws:WebSocket|undefined;
+  const timer=setTimeout(()=>finish('provider_timeout'),45000);
+  function finish(error?:string,result?:{audioBase64:string,seconds:number,transcript:string,usage:unknown}){if(done)return;done=true;clearTimeout(timer);try{ws?.close()}catch{};if(error||!result)reject(new Error(error||'incomplete'));else resolve(result);}
+  try{const WS=WebSocket as any;ws=new WS('wss://api.openai.com/v1/realtime?model='+model,{headers:{Authorization:'Bearer '+key}});}catch{finish('websocket_init_failed');return}
+  if(!ws){finish('websocket_init_failed');return}
+  const send=(o:unknown)=>ws!.send(JSON.stringify(o));
+  ws.onopen=()=>{try{send({type:'session.update',session:{type:'realtime',model,output_modalities:['audio'],audio:{output:{voice,format:{type:'audio/pcm',rate:24000}}},reasoning:{effort:'minimal'},max_output_tokens:512,tools:[],tool_choice:'none',instructions:'Olvasd fel szó szerint a megadott magyar szöveget. Meleg, természetes, nyugodt, felnőtt női jellegű előadás, pontos magyar kiejtés, normál tempó. Semmilyen új mondatot vagy szót ne adj hozzá.'}})}catch{finish('session_update_failed')}};
+  ws.onerror=()=>finish('websocket_connection_failed');
+  ws.onclose=()=>finish('websocket_closed_early');
+  ws.onmessage=e=>{if(done)return;try{
+   const m=JSON.parse(e.data);
+   if(m.type==='error'){const c=String(m.error?.code||m.error?.type||'provider_error');finish(/^[a-z0-9_]{1,80}$/i.test(c)?c:'provider_error');return}
+   if(m.type==='session.updated'&&!sent){sent=true;send({type:'conversation.item.create',item:{type:'message',role:'user',content:[{type:'input_text',text:sample}]}});send({type:'response.create',response:{output_modalities:['audio']}})}
+   if(m.type==='response.output_audio.delta'){const s=atob(m.delta);n+=s.length;if(n>cap){finish('audio_limit_exceeded');return}chunks.push(Uint8Array.from(s,c=>c.charCodeAt(0)))}
+   if(m.type==='response.output_audio_transcript.done')transcript+=String(m.transcript||'');
+   if(m.type==='response.done'){
+    if(m.response?.status!=='completed'||!sent||n<4800||n%2||!transcript.trim()){finish('incomplete_audio');return}
+    const pcm=new Uint8Array(n);let offset=0;for(const c of chunks){pcm.set(c,offset);offset+=c.length}
+    const w=wav(pcm);let binary='';for(let i=0;i<w.length;i+=16384)binary+=String.fromCharCode(...w.subarray(i,i+16384));
+    const u=m.response.usage;
+    const usage=u?{input_tokens:u.input_tokens,output_tokens:u.output_tokens,total_tokens:u.total_tokens,input_token_details:u.input_token_details,output_token_details:u.output_token_details}:null;
+    finish(undefined,{audioBase64:btoa(binary),seconds:n/48000,transcript,usage});
+   }
+  }catch{finish('invalid_provider_event')}};
+ });
+}
+async function handler(req:Request){
+ if(req.method==='OPTIONS')return new Response(null,{status:204,headers});
+ if(req.method!=='POST'||req.headers.get('origin')!==origin)return json({error:'Tiltott kérés'},403);
+ const auth=req.headers.get('authorization')||'';
+ if(!auth.startsWith('Bearer '))return json({error:'SHO-bejelentkezés szükséges'},401);
+ const body=await req.text();
+ if(body.length>100)return json({error:'Hibás kérés'},400);
+ let data;try{data=JSON.parse(body)}catch{return json({error:'Hibás kérés'},400)}
+ if(!data||typeof data!=='object'||Object.keys(data).length!==1||data.profile!=='z')return json({error:'Hibás profil'},400);
+ const base=Deno.env.get('SUPABASE_URL'),service=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'),anon=Deno.env.get('SUPABASE_ANON_KEY');
+ if(!base||!service||!anon)return json({error:'Szerverkonfiguráció hiányos'},503);
+ const who=await fetch(base+'/auth/v1/user',{headers:{authorization:auth,apikey:anon},signal:AbortSignal.timeout(6000),redirect:'error'});
+ if(!who.ok)return json({error:'Jelentkezz be újra a Family Guardban'},401);
+ const owner=(await who.json()).id;
+ if(typeof owner!=='string'||!owner)return json({error:'Nincs bejelentkezés'},401);
+ const r=await fetch(base+'/rest/v1/rpc/sho_lena2_server',{method:'POST',headers:{apikey:service,Authorization:'Bearer '+service,'Content-Type':'application/json'},body:JSON.stringify({p_uid:owner,p_profile:data.profile==='m'?'monika':'zsolt',p_op:'ask',p_value:null}),signal:AbortSignal.timeout(6000),redirect:'error'});
+ if(!r.ok)return json({error:'A projektkulcs nem ellenőrizhető'},503);
+ const row=await r.json();
+ if(!row||row.denied)return json({error:'A profilhoz nincs jogosultságod'},403);
+ if(typeof row.credential!=='string'||!row.credential)return json({error:'Nincs beállított projektkulcs'},400);
+ if(!Number.isSafeInteger(row.spent)||row.spent<0||row.spent>=4000000000)return json({error:'A meglévő becsült kreditkeret alapján nem indítható a próba.'},409);
+ // Existing service-role-only unique claim prevents races and duplicate charges.
+ const claim=await fetch(base+'/rest/v1/sho_lena_lab_runs_v1',{method:'POST',headers:{apikey:service,Authorization:'Bearer '+service,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({pilot_key:'connect-one-voice-marin-v1'}),signal:AbortSignal.timeout(6000),redirect:'error'});
+ if(!claim.ok)return json({error:'Az egyszeri próba már lefoglalt vagy a foglalás sikertelen. Nincs új hívás.'},409);
+ try{
+  const result=await generate(row.credential);
+  return json({model,voice,expected:sample,...result,aiGenerated:true,localAccounting:false});
+ }catch(e){const c=e instanceof Error?e.message:'provider_error';return json({error:'Hangpróba sikertelen. Automatikus ismétlés nincs.',code:/^[a-z0-9_]{1,80}$/i.test(c)?c:'provider_error'},502)}
+}
+Deno.serve(req=>handler(req).catch(()=>json({error:'A próba nem fejeződött be'},503)));
