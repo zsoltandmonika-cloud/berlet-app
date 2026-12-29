@@ -7,7 +7,7 @@ const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
  const browser=await chromium.launch({executablePath:process.env.CHROME_PATH,headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
  const results=[];
  try{
- for(const view of [{profile:'z',width:1440,height:900},{profile:'z',width:412,height:892,streaming:true},{profile:'m',width:412,height:892}]){
+ for(const view of [{profile:'z',width:1440,height:900},{profile:'z',width:412,height:892},{profile:'z',width:412,height:892,streaming:true},{profile:'m',width:412,height:892}]){
  const p=view.profile==='m'?'monika':'zsolt';
  const ctx=await browser.newContext({viewport:{width:view.width,height:view.height},isMobile:view.width===412,hasTouch:view.width===412,serviceWorkers:'block'});
  const page=await ctx.newPage(),errors=[];
@@ -24,6 +24,9 @@ const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
  });
  await page.addInitScript(()=>{
   window.__qa={session:{access_token:'QA_ONLY',user:{id:'qa-only-user'}},granted:true,reads:[],rows:[],asks:[],writes:[]};
+  window.__qa.speech=[];
+  Object.defineProperty(window,'speechSynthesis',{configurable:true,value:{speaking:false,pending:false,speak(u){window.__qa.speech.push({text:u.text,lang:u.lang});this.speaking=true;},cancel(){this.speaking=false;},getVoices(){return []}}});
+  window.SpeechSynthesisUtterance=class{constructor(text){this.text=text}};
   const real=window.fetch;
   window.fetch=async (url,options={})=>{
    if(!String(url).includes('/functions/v1/'))return real(url,options);
@@ -54,6 +57,16 @@ const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
   await send('QA nyilvános keresési próba');
   assert.equal(await page.evaluate(()=>window.__qa.asks.length),1,'streaming must not prevent search');
   assert.match(await page.locator('#replyBody').textContent(),/QA befejezett válasz/);
+ }
+ if(!view.streaming&&view.width===412){
+  await send('QA mobil felolvasási próba');
+  assert.equal(await page.locator('#answerSources').isVisible(),false,'fixture has no sources');
+  await page.locator('#speak').waitFor({state:'visible',timeout:5000});
+  await page.locator('#speak').click();
+  assert.equal(await page.evaluate(()=>window.__qa.speech.at(-1)?.text),'QA befejezett válasz.');
+  assert.equal(await page.locator('#speak').textContent(),'Leállítás');
+  await page.locator('#speak').click();
+  assert.equal(await page.locator('#speak').textContent(),'Felolvasás');
  }
  const candidate=page.locator('[data-lilli-memory-review]');
  await send('Lilli memória be');
