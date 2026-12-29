@@ -44,7 +44,7 @@ function httpFixture({deny=false,fail=false}={}){
   begin:async args=>{calls.push(args);if(fail)throw Error('sensitive provider detail');return {authorizationUrl:'https://example.invalid/authorize',accessToken:'leak'}},
   complete:async args=>{calls.push(args);return {connectionId,profile,provider,refreshToken:'leak'}},
   connections:async args=>{calls.push(args);return [{connectionId,profile,provider,status:'active',envelope:'leak'}]},
-  snapshot:async args=>{calls.push(args);return {accountKey:'fixture',kind:args.kind,rows:[{key:'r',accountKey:'fixture',profile,kind:'mail',id:'message',title:'Fixture',at:'2026-12-26T09:00:00Z',unread:true,accessToken:'leak'}],warnings:[],pages:1,complete:true,paginationComplete:true,refreshToken:'leak'}}
+  snapshot:async args=>{calls.push(args);return {accountKey:'fixture',kind:args.kind,rows:[{key:'r',accountKey:'fixture',profile,kind:'mail',id:'message',title:'Fixture',at:'2026-12-26T09:00:00Z',unread:true,sender:'Fixture Sender',preview:'Synthetic preview',starred:true,hasAttachments:true,accessToken:'leak'}],warnings:[],pages:1,complete:true,paginationComplete:true,refreshToken:'leak'}}
  };
  return {calls,handle:createConnectOneHttp({service,allowedOrigin:origin,rateLimit:async()=>!deny})};
 }
@@ -76,7 +76,7 @@ test('OAuth endpoints return only authorization URL or connection metadata',asyn
 test('Connections and snapshot responses exclude internal credentials and enforce bounds',async()=>{
  const f=httpFixture();const list=await f.handle(req('connections',{profile}));
  assert.deepEqual(await list.json(),{connections:[{connectionId,profile,provider,status:'active'}]});
- const snapshot=await f.handle(req('snapshot',{profile,provider,connectionId,kind:'mail'}));const data=await snapshot.json();assert.equal(data.rows[0].title,'Fixture');assert.equal(JSON.stringify(data).includes('leak'),false);
+ const snapshot=await f.handle(req('snapshot',{profile,provider,connectionId,kind:'mail'}));const data=await snapshot.json();assert.equal(data.rows[0].title,'Fixture');assert.equal(data.rows[0].sender,'Fixture Sender');assert.equal(data.rows[0].preview,'Synthetic preview');assert.equal(data.rows[0].starred,true);assert.equal(data.rows[0].hasAttachments,true);assert.equal(f.calls.at(-1).mailListMetadata,true);assert.equal(JSON.stringify(data).includes('leak'),false);
  assert.equal((await f.handle(req('snapshot',{profile,provider,connectionId,kind:'mail',maxPages:11}))).status,400);
  assert.equal((await f.handle(req('snapshot',{profile,provider,connectionId,kind:'calendar'}))).status,400);
 });

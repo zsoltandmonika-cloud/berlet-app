@@ -91,7 +91,7 @@ export function createAccountTransport({account, authorize, fetcher=globalThis.f
   const data=await request(graphFolderUnreadUrl(folder),{signal},true,null,null,folder);
   return projectFolderUnread(data?.unreadItemCount);
  };
- getJson.readFolderPage=async(folder,{cursor=null,pageSize=50,signal}={})=>{
+ getJson.readFolderPage=async(folder,{cursor=null,pageSize=50,signal,mailListMetadata=false}={})=>{
   if(!['outlook','m365'].includes(binding.provider)||!validReadableMailFolder(folder))throw Error('invalid_mail_folder');
   async function verify(raw){
    if(matchesFolderPage(raw,folder))return true;
@@ -105,7 +105,7 @@ export function createAccountTransport({account, authorize, fetcher=globalThis.f
    }
    return matchesFolderPage(raw,folder,folderIdentities.get(folder));
   }
-  const raw=cursor??graphFolderPageUrl(folder,pageSize);
+  const raw=cursor??graphFolderPageUrl(folder,pageSize,mailListMetadata);
   if(!await verify(raw))throw Error('unsafe_graph_nextlink');
   const data=await request(raw,{headers:{Prefer:'IdType="ImmutableId"'},signal},false,null,null,folder,true,folderIdentities.get(folder));
   const next=data?.['@odata.nextLink']??null;
