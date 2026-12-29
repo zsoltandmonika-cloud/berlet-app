@@ -37,11 +37,13 @@ async function handler(req:Request){
  const db=base+'/rest/v1/sho_signature_voice_pilot_v1';
  const filter='?pilot=eq.'+pilot+'&owner_id=eq.'+encodeURIComponent(owner);
  const read=async()=>{const r=await request(db+filter+'&select=status,claimed_at,completed_at,usage_seconds',{headers:dbHeaders});if(!r.ok)throw Error('claim_storage_unavailable');const rows=await r.json();return rows[0]||null;};
- const saved=await read();
+ let saved=null,claimStorageReady=false;
+ try{saved=await read();claimStorageReady=true}catch{}
+ // Status remains usable before the staged migration; paid calls fail closed.
  const ledger=await request(base+'/functions/v1/sho-live-credit-bridge-v1',{method:'POST',headers:{apikey:anon,Authorization:auth,'Content-Type':'application/json'},body:JSON.stringify({action:'ledger_status'})},25000);
  let gate={allowed:false,reason:'credit_unavailable'};if(ledger.ok)gate=creditGate(await ledger.json(),Date.now());
- if(data.action==='status')return json({model:SIGNATURE_MODEL,voiceConfigured:true,modelAvailable:true,pilotEnabled:enabled,creditGate:gate,attempt:saved?.status||'not_started',inferenceCalls:0,audioTested:false});
- if(!enabled)return json({error:'pilot_disabled',inferenceCalls:0},409);
+ if(data.action==='status')return json({model:SIGNATURE_MODEL,voiceConfigured:true,modelAvailable:true,pilotEnabled:enabled&&claimStorageReady,enableRequested:enabled,claimStorageReady,creditGate:gate,attempt:claimStorageReady?(saved?.status||'not_started'):'unavailable',inferenceCalls:0,audioTested:false});
+ if(!enabled||!claimStorageReady)return json({error:enabled?'claim_storage_unavailable':'pilot_disabled',inferenceCalls:0},409);
  if(saved)return json({error:'attempt_already_claimed',status:saved.status,inferenceCalls:0},409);
  if(!gate.allowed)return json({error:gate.reason,inferenceCalls:0},409);
  // A fixed global primary key allows precisely one successful insert, even across instances.
