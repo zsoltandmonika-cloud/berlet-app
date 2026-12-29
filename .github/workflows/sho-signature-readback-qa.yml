@@ -19,7 +19,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test supabase/functions/sho-signature-readback-v1/readback.test.mjs sh9/shared/sho-continuous-readback-v1.test.cjs
+      - run: node --test supabase/functions/sho-signature-readback-v1/readback.test.mjs sh9/shared/sho-continuous-readback-v1.test.cjs supabase/functions/sho-signature-readback-v2/readback.test.mjs
       - run: |
           node --check supabase/functions/sho-signature-readback-v1/readback-transport.mjs
           node --check supabase/functions/sho-signature-readback-v1/readback-policy.mjs
