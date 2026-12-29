@@ -1,0 +1,19 @@
+name: SHO Unified Voice Foundation QA
+on:
+  pull_request:
+    paths:
+      - 'supabase/functions/_shared/sho-voice-foundation-v1*'
+      - 'supabase/functions/sho-unified-voice-v1/**'
+      - '.github/workflows/sho-unified-voice-foundation-qa.yml'
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test supabase/functions/_shared/sho-voice-foundation-v1.test.mjs
+      - run: node --check supabase/functions/_shared/sho-voice-foundation-v1.mjs
