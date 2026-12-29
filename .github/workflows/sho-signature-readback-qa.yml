@@ -4,6 +4,9 @@ on:
     paths:
       - 'supabase/functions/sho-signature-readback-v1/**'
       - 'sh9/ask-lena/index.html'
+      - 'sh9/shared/sho-continuous-readback-v1*'
+      - 'supabase/functions/sho-signature-readback-v2/**'
+      - 'sh9/voice-lab/readback-continuous-staged.sql'
       - 'sh9/voice-lab/readback-pilot-staged.sql'
       - '.github/workflows/sho-signature-readback-qa.yml'
 permissions:
@@ -16,7 +19,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test supabase/functions/sho-signature-readback-v1/readback.test.mjs
+      - run: node --test supabase/functions/sho-signature-readback-v1/readback.test.mjs sh9/shared/sho-continuous-readback-v1.test.cjs
       - run: |
           node --check supabase/functions/sho-signature-readback-v1/readback-transport.mjs
           node --check supabase/functions/sho-signature-readback-v1/readback-policy.mjs
