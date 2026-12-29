@@ -63,6 +63,8 @@ async function run(browser,base,device,profile){
   assert.equal(await page.locator("#heroTabs button").nth(2).getAttribute("data-id"),familyPrefix+"-home-to-david-anna-ii");
   assert.match(await page.locator("#back").getAttribute("href"),/pinned=1/);
   assert.doesNotMatch(await page.locator("#legacyEdit").getAttribute("href"),/pinned=1/);
+  await page.locator("#newSchema").click();
+  assert.equal(await page.locator("#studioManagementDialog").isVisible(),true);
   await page.locator("#name").fill("Studio teszt");await page.locator("#origin").fill("Otthon");await page.locator("#destination").fill("Bécsi út");
   await page.getByLabel("1. BKK-megálló",{exact:true}).fill("Kocsis Sándor út");await page.getByLabel("2. BKK-megálló",{exact:true}).fill("Bécsi út / Vörösvári út");
   await page.locator("#resolve").click();
@@ -92,6 +94,7 @@ async function run(browser,base,device,profile){
    const before=await page.evaluate(()=>localStorage.getItem("sho-smart-match-studio-library-v1"));
    const sample=await page.evaluate(()=>{const c=document.createElement("canvas");c.width=3;c.height=1;return c.toDataURL("image/webp")});
    const keys=["home-office","office-home","home-family","family-home","office-party","party-home"];
+   await page.locator("#newSchema").click();
    await page.locator(".hero-settings summary").click();await page.locator("#heroPackFile").setInputFiles({name:"test.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify({version:1,images:Object.fromEntries(keys.map(k=>[k,sample]))}))});
    await page.waitForFunction(()=>document.querySelector("#routeHero").dataset.private==="true");
    assert.equal(await page.evaluate(()=>localStorage.getItem("sho-smart-match-studio-library-v1")),before);
@@ -121,11 +124,45 @@ async function run(browser,base,device,profile){
   console.log("STUDIO-BROWSER-PASS",device,profile,"real BKK save, reverse, sharing, legacy untouched");
  }finally{await context.close()}
 }
+async function runCopy(browser,base){
+ const context=await browser.newContext({viewport:{width:412,height:915},serviceWorkers:"block"});
+ const M="sh9-smart-match-templates-v1-m",Z="sh9-smart-match-templates-v1-z",MP="sh9-smart-match-active-pin-v1-m",ZP="sh9-smart-match-active-pin-v1-z";
+ const page=await context.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));
+ const url=base+"healthhub/guardian/smart-match-studio/";
+ try{
+  await page.goto(url+"legacy-route-copy.html");
+  await page.evaluate(({M,Z,MP,ZP})=>{localStorage.setItem("hh-profile","m");localStorage.setItem(M,"[]");localStorage.setItem(Z,"[]");localStorage.setItem(MP,"monika-260");localStorage.setItem(ZP,"zsolt-home-to-morgan-stanley")},{M,Z,MP,ZP});
+  await page.reload();
+  const before=await page.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort()));
+  await page.locator("#previewCopy").click();
+  assert.match(await page.locator("#copyStatus").textContent(),/2 új/);
+  assert.equal(await page.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort())),before);
+  page.once("dialog",d=>d.dismiss());await page.locator("#commitCopy").click();
+  assert.equal(await page.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort())),before);
+  page.once("dialog",d=>d.accept());await page.locator("#commitCopy").click();
+  await page.waitForFunction(()=>document.querySelector("#copyStatus").textContent.includes("2 útvonal másolva"));
+  const after=await page.evaluate(({M,Z,MP,ZP})=>({m:localStorage.getItem(M),z:JSON.parse(localStorage.getItem(Z)),mp:localStorage.getItem(MP),zp:localStorage.getItem(ZP),other:JSON.stringify(Object.entries(localStorage).filter(([k])=>k!==Z).sort())}),{M,Z,MP,ZP});
+  assert.equal(after.m,"[]");assert.equal(after.mp,"monika-260");assert.equal(after.zp,"zsolt-home-to-morgan-stanley");
+  assert.equal(after.other,JSON.stringify(JSON.parse(before).filter(([k])=>k!==Z)));
+  assert.deepEqual(after.z.map(x=>x.id).sort(),["monika-260","monika-home-to-office"]);
+  assert.ok(after.z.every(x=>x.profile==="zsolt"&&!x.pinned));
+  await page.locator("#previewCopy").click();assert.equal(await page.locator("#commitCopy").isEnabled(),false);
+  await page.evaluate(()=>localStorage.setItem("hh-profile","z"));
+  await page.reload();assert.equal(await page.locator("#previewCopy").isEnabled(),false);
+  await page.goto(url+"?profile=z&from=guardian");
+  assert.equal(await page.locator('#heroTabs button[data-id="monika-260"]').count(),1);
+  assert.equal(await page.locator('#heroTabs button[data-id="monika-home-to-office"]').count(),1);
+  assert.equal(await page.evaluate(k=>localStorage.getItem(k),ZP),"zsolt-home-to-morgan-stanley");
+  assert.deepEqual(errors,[]);
+  console.log("STUDIO-COPY-BROWSER-PASS", "preview, cancel, copy, idempotency, independent pins, Zsolt selector");
+ }finally{await context.close()}
+}
 (async()=>{
  await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));let browser;
  try{
   browser=await chromium.launch({executablePath:process.env.CHROME_PATH||undefined,headless:true,args:["--no-sandbox"]});
   const base="http://127.0.0.1:"+server.address().port+prefix;
+  await runCopy(browser,base);
   await run(browser,base,"mobile","monika");await run(browser,base,"desktop","zsolt");
  }finally{if(browser)await browser.close();server.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
