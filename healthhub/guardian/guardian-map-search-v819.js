@@ -254,6 +254,7 @@
   const creditClient=live()?.getClient?.();
   if(creditClient?.auth){creditClient.auth.onAuthStateChange?.((_event,s)=>{if(s)w.setTimeout(()=>voice?.refreshGauge(),0)});w.setTimeout(()=>voice?.refreshGauge(),0)}
   w.addEventListener('pageshow',()=>voice?.refreshGauge());
+  w.addEventListener('hh-guardian-auth-changed',()=>{if(live()?.authenticated)voice?.refreshGauge();else voice?.cancel()});
   d.addEventListener('keydown',e=>{if(e.key==='Escape'&&expanded)setFullscreen(false)});
   // Dismiss old results on profile change; never retain another profile's favorites.
   function invalidateProfile(){
