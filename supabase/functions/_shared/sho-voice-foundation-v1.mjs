@@ -7,7 +7,7 @@ export function validateStatusRequest(value){
 }
 
 export function transcriptionSession(){
- return {type:"session.update",session:{type:"transcription",audio:{input:{format:{type:"audio/pcm",rate:limits.sampleRate},transcription:{model:models.input},turn_detection:null}}}};
+ return {type:"session.update",session:{type:"transcription",audio:{input:{format:{type:"audio/pcm",rate:limits.sampleRate},transcription:{model:models.input,languages:["hu","en"]},turn_detection:null}}}};
 }
 
 export function createTranscriptionTurn(send,onDelta=()=>{}){
