@@ -16,6 +16,11 @@ try:
    page.goto(base+"/sh9/connect-one/mail-compose.mjs")
    page.set_content("<html><head><meta name='viewport' content='width=device-width, initial-scale=1'><link rel='stylesheet' href='"+base+"/sh9/connect-one/preview.css'></head><body><main id='liveMain' class='co-content'></main></body></html>")
    page.evaluate("""async ({base,profile})=>{
+     // Simulate Android visual viewport shrink without changing the layout viewport.
+     const viewport=new EventTarget();
+     Object.assign(viewport,{width:400,height:867,offsetTop:0,scale:1});
+     Object.defineProperty(window,'visualViewport',{value:viewport,configurable:true});
+     window.keyboardHeight=h=>{viewport.height=h;viewport.dispatchEvent(new Event('resize'))};
      const {createMailComposer}=await import(base+'/sh9/connect-one/mail-compose.mjs');
      const now=Date.now()-1000,account={profile,provider:'gmail',connectionId:'cccccccc-cccc-4ccc-8ccc-cccccccccccc',status:'active'};
      window.calls=0;window.sent=[];window.clears=0;window.drafts=[];
@@ -38,11 +43,22 @@ try:
    page.locator('input[name=cc]').fill("")
    page.locator('input[name=bcc]').fill("bela")
    assert page.locator("label:has(input[name=bcc]) + .co-mail-recipient-history").count()==1
+   page.evaluate("window.keyboardHeight(420)")
+   expect(page.locator("#liveMain")).to_have_attribute("data-recipient-keyboard","true")
+   expect(page.locator(".co-mail-recipient-history")).to_have_attribute("data-keyboard-visible","true")
+   page.wait_for_function("""()=>{
+    const input=document.querySelector('input[name=bcc]').getBoundingClientRect();
+    const row=document.querySelector('[data-recipient-email="bela@example.com"]').getBoundingClientRect();
+    return input.top>=0&&input.bottom<=420&&row.top>=input.bottom&&row.bottom<=420;
+   }""")
    page.locator('[data-recipient-email="bela@example.com"]').click()
+   page.evaluate("window.keyboardHeight(867)")
+   expect(page.locator("#liveMain")).not_to_have_attribute("data-recipient-keyboard","true")
    expect(page.locator('input[name=bcc]')).to_have_value("bela@example.com; ")
    expect(page.locator('[data-recipient-email="agnes@example.com"]')).to_have_count(0)
    page.locator('input[name=subject]').focus()
    expect(page.locator(".co-mail-recipient-history")).to_be_hidden()
+   expect(page.locator("#liveMain")).not_to_have_attribute("data-recipient-keyboard","true")
    page.locator('input[name=bcc]').focus()
    expect(page.locator(".co-mail-recipient-history")).to_be_visible()
    page.get_by_role("button",name="Javaslatok törlése",exact=True).click()
