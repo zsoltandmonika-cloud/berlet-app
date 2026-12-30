@@ -43,7 +43,7 @@ test('v819 only binds existing Smart Travel destination after verified Photon se
  assert.match(searchCode,/hh-guardian-map-destination-v819/);
  assert.match(fields,/hh-guardian-map-destination-v819/);
  assert.match(fields,/selectPlace\(e\.detail,'destination'\)/);
- assert.match(searchCode,/SpeechRecognition\|\|w\.webkitSpeechRecognition/);
+ assert.match(searchCode,/w\.SHOFieldVoice\?\.bind/);assert.doesNotMatch(searchCode,/webkitSpeechRecognition/);
  assert.match(searchCode,/e\.key==='Enter'/);
  assert.match(searchCode,/e\.key==='Escape'/);
  assert.match(searchCode,/if\(results\.length\)select\(results\[0\]\)/);

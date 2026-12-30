@@ -85,7 +85,7 @@ test('Obsolete three-button Taxi navigation is gone; approved five-button SHO ta
 test('Calculator, tariff dialogs and predictive/voice scripts still parse',()=>{
  assert.match(index,/id="calcDialog"/);
  assert.match(index,/taxi-route-v8-fare-map\.js/);
- assert.match(client,/const SpeechRecognitionAPI=window\.SpeechRecognition\|\|window\.webkitSpeechRecognition/);
+ assert.match(client,/window\.SHOFieldVoice\?\.bind/);assert.match(index,/sho-global-cost-gauge-v1\.js/);assert.doesNotMatch(client,/webkitSpeechRecognition/);
  assert.match(client,/const addressCache=new Map\(\)/);
  assert.match(client,/hh-sho-taxi-routes-v1/);
  const inline=index.match(/<script>\s*([\s\S]*?)<\/script>/);

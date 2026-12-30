@@ -485,6 +485,7 @@ function showSheet(){
  // Do not autofocus: preserve the full S24 Ultra Quick Add screen until explicitly tapped.
 }
 function hideSheet(){
+ titleVoiceControl?.cancel();
  if(d.activeElement&&$('fhSheet').contains(d.activeElement))d.activeElement.blur();
  // Restore the same profile switch to the main hero; no duplicate buttons.
  const originalHead=d.querySelector('.fh-hero .fh-head');
@@ -566,65 +567,9 @@ async function changeTask(task,patch){
   await fetchData();return true;
  }catch(e){announce('Nem sikerült menteni: '+e.message);return false}
 }
-function stopStatusNoteDictation(){
- const rec=statusNoteRecognition;
- statusNoteRecognition=null;
- if(rec){try{rec.abort()}catch(_){}}
- const b=$('fhStatusNoteVoice');
- if(b){b.classList.remove('listening');b.setAttribute('aria-pressed','false')}
-}
-function startStatusNoteDictation(){
- if(!statusNoteContext||statusNoteSaving||$('fhStatusNoteDialog').hidden)return;
- const status=$('fhStatusNoteVoiceStatus'),b=$('fhStatusNoteVoice');
- if(statusNoteRecognition){
-  stopStatusNoteDictation();
-  status.textContent='A diktálás leállítva.';
-  return;
- }
- const Speech=w.SpeechRecognition||w.webkitSpeechRecognition;
- if(!Speech){
-  status.textContent='Ezen a böngészőn nincs natív hangfelismerés. Használd a Samsung billentyűzet 🎙️ mikrofonját.';
-  return;
- }
- const rec=new Speech();
- rec.lang='hu-HU';rec.continuous=false;rec.interimResults=false;rec.maxAlternatives=1;
- statusNoteRecognition=rec;
- b.classList.add('listening');b.setAttribute('aria-pressed','true');
- status.textContent='🎙️ Figyelek… diktáld be a megjegyzést magyarul!';
- rec.onresult=e=>{
-  if(statusNoteRecognition!==rec||!statusNoteContext||statusNoteSaving||$('fhStatusNoteDialog').hidden)return;
-  const words=Array.from(e.results).map(x=>x[0]?.transcript||'').join(' ').trim();
-  if(!words)return;
-  const input=$('fhStatusNoteText'),current=input.value;
-  const glue=current&&(!/\s$/.test(current))?' ':'';
-  const space=500-current.length-glue.length;
-  if(space<=0){
-   status.textContent='Elérted az 500 karakteres korlátot. A meglévő szöveg nem változott.';
-   return;
-  }
-  input.value=current+glue+words.slice(0,space);
-  input.dispatchEvent(new Event('input',{bubbles:true}));
-  status.textContent=words.length>space
-   ?'✓ A diktálásból 500 karakterig illesztettem be. A szöveg szerkeszthető.'
-   :'✓ Bediktálva · a szöveg szerkeszthető, mentés még nem történt.';
- };
- rec.onerror=e=>{
-  if(statusNoteRecognition!==rec)return;
-  status.textContent=e.error==='not-allowed'?'Mikrofonengedély nincs megadva.':
-   e.error==='no-speech'?'Nem hallottam beszédet. Próbáld újra.':
-   'A hangbevitel nem sikerült. Használható a billentyűzet mikrofonja.';
- };
- rec.onend=()=>{
-  if(statusNoteRecognition!==rec)return;
-  statusNoteRecognition=null;
-  b.classList.remove('listening');b.setAttribute('aria-pressed','false');
- };
- try{rec.start()}catch(_){
-  if(statusNoteRecognition===rec)statusNoteRecognition=null;
-  b.classList.remove('listening');b.setAttribute('aria-pressed','false');
-  status.textContent='A diktálás nem indítható. Használható a billentyűzet mikrofonja.';
- }
-}
+let statusVoiceControl=null,titleVoiceControl=null;
+function stopStatusNoteDictation(){statusVoiceControl?.cancel()}
+function startStatusNoteDictation(){void statusVoiceControl?.toggle()}
 function closeStatusNote(){
  if(statusNoteSaving)return;
  stopStatusNoteDictation();
@@ -711,6 +656,7 @@ async function authSync(force=false){
   $('fhAuthText').textContent=user?'Ehhez a profilhoz nincs hozzáférésed.':'A családi feladatokhoz bejelentkezés szükséges.';
   profileUi();
   if(user&&authorized.includes(self())){
+   titleVoiceControl?.refreshGauge();statusVoiceControl?.refreshGauge();
    if(force||authenticatedFor!==user.id||!liveChannel){
     await loadCategories();await fetchData();subscribe();authenticatedFor=user.id;
    }
@@ -779,21 +725,7 @@ function playTada(){
   w.setTimeout(()=>ctx.close().catch(()=>{}),1250);
  }catch(_){/* Audio is optional and never blocks a successful save. */}
 }
-function startDictation(){
- const status=$('fhVoiceStatus');
- const Speech=w.SpeechRecognition||w.webkitSpeechRecognition;
- if(!Speech){status.textContent='Ezen a böngészőn nincs natív hangfelismerés. A Samsung billentyűzet 🎙️ mikrofonját használd.';return}
- const rec=new Speech();rec.lang='hu-HU';rec.continuous=false;rec.interimResults=false;rec.maxAlternatives=1;
- const b=$('fhVoice');b.disabled=true;b.classList.add('listening');
- status.textContent='🎙️ Figyelek… mondd el a feladatot magyarul!';
- rec.onresult=e=>{
-  const phrase=Array.from(e.results).map(x=>x[0]?.transcript||'').join(' ').trim();
-  if(phrase){const input=$('fhTitle');input.value=(input.value.trim()?input.value.trim()+' ':'')+phrase;status.textContent='✓ Bediktálva · a szöveg szerkeszthető.'}
- };
- rec.onerror=e=>{status.textContent=e.error==='not-allowed'?'Mikrofonengedély nincs megadva.':'Hangbevitel nem sikerült: '+e.error};
- rec.onend=()=>{b.disabled=false;b.classList.remove('listening')};
- try{rec.start()}catch(_){b.disabled=false;b.classList.remove('listening');status.textContent='A hangbevitel nem indítható.'}
-}
+function startDictation(){void titleVoiceControl?.toggle()}
 
 function wireStandardNav(){
  const back=$('fhNavBack'),note=$('fhNavNotifications');
@@ -814,7 +746,7 @@ function wire(){
   // v916: manual profile switching must bypass the v915 auth/ACL fast path.
   // Update the visible identity now, then fetch profile-scoped hidden tasks/history.
   fhDirectionLoadedFor='';selected=next;showHidden=false;profileUi();
-  w.dispatchEvent(new CustomEvent('hh-family-profile-changed'));
+  w.SHOFieldVoice?.cancel();w.dispatchEvent(new CustomEvent('hh-family-profile-changed'));
   authSync(true);
  });
  $('fhAdd').addEventListener('click',showSheet);
@@ -822,12 +754,12 @@ function wire(){
  $('fhBackdrop').addEventListener('click',hideSheet);
  $('fhStatusNoteForm').addEventListener('submit',saveStatusNote);
  $('fhStatusNoteCancel').addEventListener('click',closeStatusNote);
- $('fhStatusNoteVoice').addEventListener('click',startStatusNoteDictation);
+ statusVoiceControl=w.SHOFieldVoice?.bind({button:$('fhStatusNoteVoice'),input:$('fhStatusNoteText'),client:()=>api,allowed:()=>!!user&&authorized.includes(self()),valid:()=>!!statusNoteContext&&!statusNoteSaving&&!$('fhStatusNoteDialog').hidden,report:t=>$('fhStatusNoteVoiceStatus').textContent=t,max:500,onBusy:v=>{statusNoteRecognition=v?true:null}});
  $('fhStatusNoteText').addEventListener('input',()=>{$('fhStatusNoteCount').textContent=$('fhStatusNoteText').value.length+'/500'});
  $('fhStatusNoteDialog').addEventListener('click',e=>{if(e.target===$('fhStatusNoteDialog'))closeStatusNote()});
  d.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('fhStatusNoteDialog').hidden)closeStatusNote()});
  $('fhForm').addEventListener('submit',save);
- $('fhVoice').addEventListener('click',startDictation);
+ titleVoiceControl=w.SHOFieldVoice?.bind({button:$('fhVoice'),input:$('fhTitle'),client:()=>api,allowed:()=>!!user&&authorized.includes(self()),valid:()=>!$('fhSheet').hidden,report:t=>$('fhVoiceStatus').textContent=t});
  $('fhSuccessClose').addEventListener('click',hideSuccess);
  $('fhSearch').addEventListener('input',render);
  $('fhHiddenToggle').addEventListener('click',()=>{showHidden=!showHidden;render();});

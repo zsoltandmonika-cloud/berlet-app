@@ -185,7 +185,12 @@
       "sh9/ask-lena/hybrid-v15-test.html",
       "sh9/connect-one/voice-lab/index.html",
       "sh9/connect-one/voice-check/index.html",
-      "sh9/connect-one/live.html (new mail, reply, forward, editable drafts)"
+      "sh9/connect-one/live.html (new mail, reply, forward, editable drafts)",
+      "sh9/shopping/smart-list.html",
+      "sh9/smart-notes/index.html (note editor)",
+      "sh9/family-hub/index.html (task and status note)",
+      "healthhub/guardian/index.html (map address search)",
+      "sh9/smart-travel/taxi/index.html (origin and destination)"
     ],
     "future": "Attach once to Connect One and other modules when the same paid AI integration is actually present. Admin Center may use separate detailed read-only dashboard, only verified billing dimensions. No fabricated per-service attribution.",
     "acceptance": "Each rollout of any of the three shared services must include the same discreet two-decimal meter at the bottom below the dock, in the same release; both profiles, all reachable subviews, desktop and mobile QA. A service rollout without the gauge is incomplete."

@@ -248,25 +248,17 @@
    if(planner&&planner.scrollIntoView)planner.scrollIntoView({behavior:'smooth',block:'start'});
    report('🧭 Hová: '+current.name+'. A Smart Travelben válassz indulási helyet az útvonaljavaslathoz.');
   });
-  const Speech=w.SpeechRecognition||w.webkitSpeechRecognition;
-  if(!Speech){mic.disabled=true;mic.title='A böngészőben nincs hangfelismerés. A billentyűzet mikrofonja használható.'}
-  else mic.addEventListener('click',()=>{
-   if(recognition)return;
-   try{
-    recognition=new Speech();recognition.lang='hu-HU';recognition.maxAlternatives=1;
-    recognition.interimResults=false;
-    recognition.onresult=e=>{const spoken=e.results&&e.results[0]&&e.results[0][0]&&e.results[0][0].transcript;
-     if(spoken){input.value=String(spoken).slice(0,120);search();}};
-    recognition.onerror=()=>report('Hangfelismerés nem sikerült. Írd be a címet, vagy használd a billentyűzet mikrofonját.');
-    recognition.onend=()=>{recognition=null;mic.classList.remove('listening')};
-    mic.classList.add('listening');report('🎙️ Mondd be a címet…');
-    recognition.start();
-   }catch(_){recognition=null;mic.classList.remove('listening');report('A hangbevitel ezen a böngészőn nem érhető el.')}
-  });
+  const live=()=>w.HH_GUARDIAN_LIVE_V785;
+  const voice=w.SHOFieldVoice?.bind({button:mic,input,client:()=>live()?.getClient?.(),allowed:()=>!!live()?.authenticated,valid:()=>!box.hidden,report,replace:true,max:120,afterInput:()=>search()});
+  // Login may finish after map initialization; mount the read-only gauge when authorized.
+  const creditClient=live()?.getClient?.();
+  if(creditClient?.auth){creditClient.auth.onAuthStateChange?.((_event,s)=>{if(s)w.setTimeout(()=>voice?.refreshGauge(),0)});w.setTimeout(()=>voice?.refreshGauge(),0)}
+  w.addEventListener('pageshow',()=>voice?.refreshGauge());
+  w.addEventListener('hh-guardian-auth-changed',()=>{if(live()?.authenticated)voice?.refreshGauge();else voice?.cancel()});
   d.addEventListener('keydown',e=>{if(e.key==='Escape'&&expanded)setFullscreen(false)});
   // Dismiss old results on profile change; never retain another profile's favorites.
   function invalidateProfile(){
-   cancel();hideResults();current=null;navigate.hidden=true;input.value='';
+   voice?.cancel();cancel();hideResults();current=null;navigate.hidden=true;input.value='';
   }
   w.addEventListener('storage',e=>{if(e.key==='hh-profile')invalidateProfile()});
   const switcher=$('guardianProfileSwitch');
