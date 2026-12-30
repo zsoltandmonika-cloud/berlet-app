@@ -21,3 +21,31 @@ jobs:
       - run: node --test sh9/voice-lab/voice-input-capture-v1.test.mjs sh9/voice-lab/voice-input-client-v1.test.mjs supabase/functions/_shared/sho-voice-foundation-v1.test.mjs supabase/functions/_shared/sho-voice-input-transport-v1.test.mjs
       - run: node --check sh9/voice-lab/voice-input-pcm-worklet-v1.js
       - run: node --experimental-strip-types --check supabase/functions/sho-unified-voice-v1/index.ts
+
+  device-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - id: chrome
+        uses: browser-actions/setup-chrome@v2
+        with:
+          chrome-version: stable
+      - name: Install pinned browser driver
+        run: npm install --prefix "$RUNNER_TEMP/voice-qa" --no-audit --no-fund --no-save --no-package-lock playwright-core@1.56.1
+      - name: Chromium PCM capture and microphone release
+        env:
+          CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
+        run: NODE_PATH="$RUNNER_TEMP/voice-qa/node_modules" node sh9/voice-lab/voice-input-device-qa-v1.browser.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SHO-Voice-IN-local-device-QA
+          path: |
+            sh9/voice-lab/voice-input-device-qa-v1.html
+            sh9/voice-lab/voice-input-device-qa-v1.mjs
+            sh9/voice-lab/voice-input-capture-v1.mjs
+            sh9/voice-lab/voice-input-pcm-worklet-v1.js
+          retention-days: 7
