@@ -52,6 +52,10 @@ def route(r):
         send({"error":"OWNER_LOGIN_REQUIRED"},401)
         return
     if path=="/pwa-api/missions" and req.method=="GET":
+        if state.get("pilot_mode"):
+            for m in state["missions"]:m["observedAt"]=now()
+            send({"missions":state["missions"],"active":None,"mode":"personal-self-hosted","productionWrites":False,"executionReady":False,"pilotMode":True,"pilotReady":state.get("pilot_ready",False)})
+            return
         if state["clean_start"]:
             send({"missions":[],"active":None,"mode":"personal-self-hosted","productionWrites":False,"executionReady":False})
             return
@@ -61,7 +65,7 @@ def route(r):
             "fiveHour":{"kind":"fiveHour","windowDurationMins":300,"usedPercent":4,"remainingPercent":96,"resetAtMs":t+300000},
             "weekly":{"kind":"weekly","windowDurationMins":10080,"usedPercent":75,"remainingPercent":25,"resetAtMs":t+604800000}
         },"credits":{"hasCredits":False,"unlimited":False,"balance":"0"}}
-        send({"missions":state["missions"],"active":state["active"],"mode":"personal-self-hosted","productionWrites":False,"codexUsage":usage})
+        send({"missions":state["missions"],"active":state["active"],"mode":"personal-self-hosted","productionWrites":False,"executionReady":True,"codexUsage":usage})
     elif path=="/pwa-api/projects" and req.method=="GET":
         if state["clean_start"]:
             send({"version":1,"observedAt":now(),"mode":"clean-start","projects":[],"autonomy":[],"productionWrites":False,"releaseAuthorized":False})
@@ -98,6 +102,11 @@ def route(r):
             assert data["approval"]=={"planOnly":True,"digest":digest}
             m.update(status="running",phase="generation",startedAt=now(),approvalExpiresAt=now()+1800000)
             state["active"]=mission_id
+            if state.get("pilot_mode"):
+                assert state.get("pilot_ready")
+                m.update(status="completed",phase="review",completed=1,receipts=[{"step":1,"target":"sh9/qa/engine-pilot.mjs","qa":"PASS","cases":6,"generationMs":1200,"qaMs":20,"sourceSha256":"a"*64,"originalSha256":None}])
+                state["active"]=None
+                state["pilot_ready"]=False
         elif action=="pause":
             assert m["status"]=="running"
             m.update(status="paused",phase="verified")
@@ -225,6 +234,27 @@ try:
         expect(page.locator("#mc-oracle-project-status")).to_contain_text("Nincs aktív projekt",timeout=20000)
         expect(page.locator("#mc-oracle-project-status article")).to_have_count(0)
         expect(page.locator("#open-create")).to_be_disabled()
+        # Fixed-pilot readiness does not enable generic creation/resume.
+        m=state["missions"][0]
+        m["scope"]["name"]="MC-ENGINE-PILOT-001"
+        m.update(status="queued",phase="draft",completed=0,receipts=[],startedAt=None,approvalExpiresAt=None,control=None)
+        state["pilot_mode"]=True
+        state["pilot_ready"]=False
+        expect(page.locator("#mc-mission-name")).to_have_text("MC-ENGINE-PILOT-001",timeout=20000)
+        expect(page.locator("#open-create")).to_be_disabled()
+        page.locator(".mission-card input[type=checkbox]").check()
+        expect(page.locator(".mission-card button.primary")).to_be_disabled()
+        state["pilot_ready"]=True
+        expect(page.locator(".mission-card button.primary")).to_be_enabled(timeout=20000)
+        assert count()==before
+        expect(page.locator("#open-create")).to_be_disabled()
+        expect(page.locator(".control-resume")).to_be_disabled()
+        page.locator(".mission-card button.primary").click()
+        expect(page.locator("#mc-progress")).to_contain_text("1/1",timeout=20000)
+        expect(page.locator("#mc-milestones")).to_contain_text("QA PASS")
+        assert count()==before+1
+        before=count()
+        state["pilot_mode"]=False
         page.evaluate("window.scrollTo(0,0)")
         nav=page.locator('.global-nav [data-view="settingsview"]')
         expect(nav).to_be_visible()
