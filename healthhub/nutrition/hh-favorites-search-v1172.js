@@ -100,7 +100,7 @@
  // In unconfigured/offline contexts keep typed local search available.
  if(!voiceControl)microphone.addEventListener('click',()=>{status.dataset.show='true';status.textContent='A központi diktálás nem támogatott ebben a nézetben. A gépelős keresés működik.'});
  const refreshCredit=()=>voiceControl?.refreshGauge();
- if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',refreshCredit,{once:true});else refreshCredit();
+ refreshCredit();if(d.readyState!=='complete')d.addEventListener('DOMContentLoaded',refreshCredit,{once:true});
  w.addEventListener?.('healthhub:central-auth-changed',()=>{stopVoice();refreshCredit()});
  w.addEventListener?.('pageshow',refreshCredit);
  if(typeof MutationObserver==='function')new MutationObserver(()=>{if(!dialog.open)stopVoice();refreshCredit()}).observe(dialog,{attributes:true,attributeFilter:['open']});
