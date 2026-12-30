@@ -144,7 +144,7 @@ export function createPersonalServer({worker,tickets,html,ui,i18n,host='127.0.0.
     return send(409,{error:'LEGACY_PROJECT_ARCHIVED'});
    }
    if(method==='GET'&&path==='/api/missions')return send(200,{missions:worker.list(),active:worker.active,mode:'personal-self-hosted',productionWrites:false,executionReady:false});
-   if(method==='POST'&&path==='/api/missions')return send(201,worker.create(await body(req)));
+   if(method==='POST'&&path==='/api/missions')return send(409,{error:'NEW_CODEX_ADAPTER_NOT_ENABLED'});
    const m=/^\/api\/missions\/(m-[a-f0-9-]{36})(?:\/(command|artifact)(?:\/([1-6])\/(candidate|original|qa))?)?$/.exec(path??'');
    if(!m)return send(404,{error:'NOT_FOUND'});
    const [,id,action,step,kind]=m;
