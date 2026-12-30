@@ -91,6 +91,7 @@
  const voiceControl=w.SHOFieldVoice?.bind({
   button:microphone,input,client:()=>cloud()?.getVoiceClient?.(),allowed:authorized,
   valid:()=>dialog.open&&shell.dataset.mode==='wheel',
+  gaugeHost:()=>{const manual=d.getElementById('hhManualDialog1130'),favorites=d.getElementById('hhQuickDialog');return manual?.open?manual:favorites?.open?favorites:null},
   replace:true,max:90,report:t=>{status.dataset.show='true';status.textContent=t},
   onBusy:busy=>{listening=busy;microphone.dataset.listening=String(busy)},
   afterInput:()=>refresh()
@@ -99,10 +100,10 @@
  // In unconfigured/offline contexts keep typed local search available.
  if(!voiceControl)microphone.addEventListener('click',()=>{status.dataset.show='true';status.textContent='A központi diktálás nem támogatott ebben a nézetben. A gépelős keresés működik.'});
  const refreshCredit=()=>voiceControl?.refreshGauge();
- if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',refreshCredit,{once:true});
+ if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',refreshCredit,{once:true});else refreshCredit();
  w.addEventListener?.('healthhub:central-auth-changed',()=>{stopVoice();refreshCredit()});
  w.addEventListener?.('pageshow',refreshCredit);
- if(typeof MutationObserver==='function')new MutationObserver(()=>{if(dialog.open&&shell.dataset.mode==='wheel')refreshCredit();else stopVoice()}).observe(dialog,{attributes:true,attributeFilter:['open']});
+ if(typeof MutationObserver==='function')new MutationObserver(()=>{if(!dialog.open)stopVoice();refreshCredit()}).observe(dialog,{attributes:true,attributeFilter:['open']});
  input.addEventListener('input',refresh);
  input.addEventListener('keydown',event=>{
   if(event.key==='ArrowDown'||event.key==='ArrowUp'){
