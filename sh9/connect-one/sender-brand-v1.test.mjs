@@ -71,3 +71,12 @@ test('expanded local brand pack uses exact observed domains and inert SVG data',
  for(const [d,key] of [['kik.hu','kik'],['sinsay.com','sinsay'],['expressone.hu','expressone']]){assert.equal(senderBrand('info@'+d)?.key,key);for(const fake of [d+'.evil.example','fake-'+d,'unverified.'+d,d+'.'])assert.equal(senderBrandForDomain(fake),null)}
  assert.equal(senderBrandForDomain('reply.kik-textilien.eu'),null);assert.equal(senderBrandForDomain('ma.sinsay.com'),null);
  });
+
+ test('manual fourth batch uses exact official contact domains and original asset dimensions',()=>{
+ for(const [d,key,w,h] of [['nutriversum.com','nutriversum',220,100],['gomez.hu','gomez',180,180],['wowtea.eu','wowtea',192,192]]){
+  const b=senderBrandForDomain(d.toUpperCase());assert.equal(b?.key,key);assert.match(b.src,/^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/=]+$/);const p=Buffer.from(b.src.split(',')[1],'base64');assert.equal(p.readUInt32BE(16),w);assert.equal(p.readUInt32BE(20),h);
+ }
+ const p=senderBrandForDomain('parkl.net');assert.equal(p?.key,'parkl');assert.match(decodeURIComponent(p.src.slice('data:image/svg+xml,'.length)),/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" width="41\.2873" height="56" viewBox="0 0 41\.2873 56"><path fill="#17192F" d="[MmLlHhVvCcSsQqTtAaZz0-9eE+.,\s-]+"\/><\/svg>$/);
+ for(const [d,key] of [['parkl.net','parkl'],['nutriversum.com','nutriversum'],['gomez.hu','gomez'],['wowtea.eu','wowtea']]){assert.equal(senderBrand('info@'+d)?.key,key);for(const fake of [d+'.evil.example','fake-'+d,'unverified.'+d,d+'.'])assert.equal(senderBrandForDomain(fake),null)}
+ assert.equal(senderBrandForDomain('newsletter.nutriversum.com'),null);
+ });
