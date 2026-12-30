@@ -16,11 +16,12 @@ async function identity(client,p,allowed){
  const sid=sessionId(s.access_token);if(!sid)return null;return {owner:s.user.id,profile:p,token:s.access_token,sessionId:sid};
 }
 function load(){return loaded??=import(new URL('../voice-lab/voice-input-client-v1.mjs?v=1',base).href)}
-function mountGauge(client){
+function mountGauge(client,host=null){
  if(!client?.auth||!w.SHOCostGauge||!w.HH_CENTRAL_VAULT?.publishableKey)return;
- if(gaugeClient===client&&gauge)return;
+ const target=host?.isConnected&&host.open&&typeof host.append==='function'?host:d.body;
+ if(gaugeClient===client&&gauge){if(gaugeMeter.parentElement!==target)target.append(gaugeMeter);return;}
  gauge?.stop();gaugeMeter?.remove();gaugeClient=client;
- gaugeMeter=d.createElement('div');d.body.append(gaugeMeter);
+ gaugeMeter=d.createElement('div');target.append(gaugeMeter);
  gauge=w.SHOCostGauge.attach({client,server,publishableKey:w.HH_CENTRAL_VAULT.publishableKey,meter:gaugeMeter});
  if(!gauge){gaugeMeter.remove();gaugeMeter=null;}
 }
@@ -31,10 +32,10 @@ function insert({value,start,end,max,transcript}){
 }
 function cancel(){if(active){active.cancelled=true;active.turn?.cancel()}}
 function stop(){if(active){if(active.turn)active.turn.stop();else cancel()}}
-function bind({button,input,client,allowed=()=>true,report=()=>{},className='listening',valid=()=>true,afterInput=()=>{},onBusy=()=>{},max,replace=false,stopButton=null,begin=null}){
+function bind({button,input,client,allowed=()=>true,report=()=>{},className='listening',valid=()=>true,afterInput=()=>{},onBusy=()=>{},max,replace=false,stopButton=null,begin=null,gaugeHost=null}){
  if(!button||!input||typeof client!=='function')return null;
  const allowedNow=()=>allowed()&&valid()&&input.isConnected&&button.isConnected&&!d.hidden;
- const refreshGauge=()=>{if(allowed())mountGauge(client())};
+ const refreshGauge=()=>{if(allowed())mountGauge(client(),typeof gaugeHost==='function'?gaugeHost():null)};
  const sync=(busy)=>{button.classList.toggle(className,busy);button.setAttribute('aria-pressed',String(busy));if(stopButton)stopButton.disabled=!busy;onBusy(busy)};
  async function toggle(){
   if(active){if(active.button===button)stop();else report('Előbb fejezd be a másik diktálást.');return}
