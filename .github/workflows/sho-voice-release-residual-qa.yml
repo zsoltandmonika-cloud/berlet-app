@@ -1,0 +1,93 @@
+name: SHO Voice Release Exact Visual and Residual QA
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/sho-voice-release-residual-qa.yml'
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install isolated browser test dependencies
+        run: |
+          npm install --prefix "$RUNNER_TEMP/voice-browser" --no-audit --no-fund playwright@1.51.1
+          "$RUNNER_TEMP/voice-browser/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Compare exact release and current main, no release waiver
+        env:
+          BASE_SHA: 30697c9c9bc3b76ee84f2f5d466838fc6b30327d
+          RELEASE_SHA: 08e4d4ef57be1150afbf6783c297ea68e0c5dc5a
+          NODE_PATH: ${{ runner.temp }}/voice-browser/node_modules
+        run: |
+          git fetch origin main
+          test "$(git rev-parse origin/main)" = "$BASE_SHA"
+          git worktree add --detach "$RUNNER_TEMP/voice-main-exact" "$BASE_SHA"
+          git worktree add --detach "$RUNNER_TEMP/voice-release-exact" "$RELEASE_SHA"
+          node <<'NODE'
+          const fs=require('node:fs'),path=require('node:path');
+          const {spawnSync}=require('node:child_process');
+          const suites=[
+            'healthhub/tests/hh-admin-no-flicker-v820.test.cjs',
+            'healthhub/tests/hh-admin-action-grid-v822.test.cjs',
+            'healthhub/tests/hh-admin-mobile-v748.test.cjs',
+            'healthhub/tests/unified-admin-v745.test.cjs',
+            'healthhub/tests/guardian-gps-source-flap-v1072.test.cjs',
+            'healthhub/tests/sh9-version-center.test.cjs',
+            'healthhub/tests/hh-one-device-status-v504.test.cjs',
+            'healthhub/tests/supplements-v700.test.cjs',
+            'sh9/tests/lena-premium-wave-v2.test.cjs',
+            'healthhub/skins/tests/activity-lena-premium.test.cjs',
+            'healthhub/tests/guardian-lena-premium-lower-v1183.test.cjs',
+            'healthhub/tests/hh-responsive-home-pilot-v1.test.cjs',
+            'healthhub/tests/hh-responsive-home-real-uat-v1.test.cjs',
+            'sh9/tests/sho-unified-responsive-v2.cjs'
+          ];
+          function run(cwd,file,label){
+            if(!fs.existsSync(path.join(cwd,file)))return {error:'missing suite'};
+            const temp=path.join(process.env.RUNNER_TEMP,'voice-residual-'+label);
+            fs.mkdirSync(temp,{recursive:true});
+            const r=spawnSync(process.execPath,['--test','--test-reporter=tap',file],{
+              cwd,env:{...process.env,RUNNER_TEMP:temp},encoding:'utf8',timeout:240000,maxBuffer:64*1024*1024
+            });
+            if(r.error||r.signal||![0,1].includes(r.status))return {error:'execution or timeout failure'};
+            const out=r.stdout;
+            const total=Number(out.match(/^# tests (\d+)$/m)?.[1]);
+            const failed=[...out.matchAll(/^not ok \d+ - (.+)$/gm)].map(m=>m[1].replace(cwd,'<tree>'));
+            if(!Number.isFinite(total)||total<1||Number(out.match(/^# fail (\d+)$/m)?.[1])!==failed.length||r.status!==(failed.length?1:0))return {error:'unrecognized TAP output'};
+            const visual=[];
+            for(const line of out.split('\n')){
+              const m=line.match(/^# REAL_HOME_UAT (\{.*\})$/);
+              if(m){const x=JSON.parse(m[1]);for(const check of x.checks||[])visual.push(x.label+': '+check)}
+            }
+            return {total,failed,visual};
+          }
+          const rows=suites.map(file=>{
+            const base=run(path.join(process.env.RUNNER_TEMP,'voice-main-exact'),file,'main');
+            const candidate=run(path.join(process.env.RUNNER_TEMP,'voice-release-exact'),file,'release');
+            const differences=base.error||candidate.error?['comparison unavailable']:candidate.failed.filter(x=>!base.failed.includes(x));
+            if(!base.error&&!candidate.error){
+              if(candidate.total<base.total)differences.push('lost test coverage');
+              differences.push(...candidate.visual.filter(x=>!base.visual.includes(x)).map(x=>'visual: '+x));
+            }
+            const result={file,base,candidate,differences};
+            console.log(JSON.stringify(result));
+            return result;
+          });
+          fs.writeFileSync('voice-residual-exact.json',JSON.stringify({baseline:process.env.BASE_SHA,release:process.env.RELEASE_SHA,rows},null,2));
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,['# Residual exact-main comparison','Diagnostic only: equal test names do not prove equal root causes; original release gates remain in force.','','| Suite | Main fail | Candidate fail | New or unknown |','|---|---:|---:|---:|',...rows.map(r=>'| '+path.basename(r.file)+' | '+(r.base.failed?.length??'error')+' | '+(r.candidate.failed?.length??'error')+' | '+r.differences.length+' |')].join('\n')+'\n');
+          if(rows.some(r=>r.differences.length))process.exitCode=1;
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: voice-residual-exact
+          path: voice-residual-exact.json
+          retention-days: 7
