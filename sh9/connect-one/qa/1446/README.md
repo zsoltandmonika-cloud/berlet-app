@@ -1,4 +1,8 @@
-# COAI-007 · Léna AI-Assisted Reply · engineering RC2
+# COAI-007 · Léna AI-Assisted Reply
+
+**[Engineering RC3 and independent review handoff](RC3.md)** · Release on hold. The following record preserves RC2 evidence.
+
+## Engineering RC2
 
 [Issue #1446](https://github.com/zsoltandmonika-cloud/berlet-app/issues/1446) and Direct Codex handoff of 2026-12-30. **Synthetic acceptance only. Feature OFF. Live inference and product acceptance are blocked.** No deployment, mailbox access, real messages, purchases, training or Mission Control changes.
 
