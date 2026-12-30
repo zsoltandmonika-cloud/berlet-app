@@ -1,4 +1,4 @@
-import {manualBrandLogos,manualBrandDomains} from './sender-brand-pack-manual-v1.mjs?v=20261230-2';
+import {manualBrandLogos,manualBrandDomains} from './sender-brand-pack-manual-v1.mjs?v=20261230-3';
 import {brandPackLogos,brandPackDomains} from './sender-brand-pack-v2.mjs?v=20261230-1';
 // Optional decorative brand hints only. These are NOT authenticated sender identities.
 // Reuse the two user-supplied SHO Shopping assets as embedded WebP, so rendering
