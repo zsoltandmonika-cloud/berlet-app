@@ -7,7 +7,7 @@ body #usage.low,body.silver #usage.low{color:#ffc16d;background:#c87b284a;animat
 #usage.low i{min-width:4px}
 #usage:not([hidden]){display:flex;align-items:center;gap:6px;background:transparent;box-shadow:none}
 #usage i{flex:1;min-width:0}
-#usagePercent{flex:0 0 42px;text-align:right;font:600 10px/11px system-ui,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;color:inherit}
+#usagePercent{flex:0 0 60px;text-align:right;font:600 10px/11px system-ui,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;color:inherit}
 @keyframes notify{50%{box-shadow:0 0 9px #ffb85b96;background:#ffbc688c}}
 @media(prefers-reduced-motion:reduce){#usage.low{animation:none!important}#usage i{transition:none}}
 #mobileTitle,#currentQuestion{display:none}
@@ -882,7 +882,7 @@ body.silver.lena-live-intelligence #liveIntelligence #ask{color:#28364b}
 }
 /* Original compact RAG burn-down bar; estimate only, no enforcement. */
 #usage i{background:linear-gradient(to right,currentColor 0 var(--balance-fill,0%),#ffffff20 var(--balance-fill,0%) 100%);box-shadow:none}
-#usagePercent{flex:0 0 52px}
+#usagePercent{flex:0 0 60px}
 #balanceAdmin[hidden]{display:none!important}
 #balanceAdmin:not([hidden]){display:grid;gap:8px;padding:12px;border:1px solid var(--accent);border-radius:14px}
 #balanceAdminInfo{line-height:1.45}
@@ -1160,7 +1160,7 @@ function renderCredit(d){
  const remaining=d.estimatedRemainingNano,rawPercent=remaining*100/BALANCE_REFERENCE,percent=Math.min(100,rawPercent);
  meter.dataset.rag=percent<=10?'red':percent<=30?'amber':'green';
  meter.style.setProperty('--balance-fill',percent+'%');
- const percentLabel='≈'+new Intl.NumberFormat('hu-HU',{maximumFractionDigits:1}).format(rawPercent)+'%';
+ const percentLabel='≈'+new Intl.NumberFormat('hu-HU',{minimumFractionDigits:2,maximumFractionDigits:2}).format(rawPercent)+'%';
  label.textContent=percentLabel;meter.hidden=keyAdminMode;
  meter.setAttribute('aria-valuenow',String(percent));
  const description=percentLabel+' · Becsült maradék: '+creditMoney(remaining)+' · OpenAI által jelentett költségekből, kézi egyenlegrögzítés alapján. A számlázás késhet; nem közvetlen kreditegyenleg, nem tiltás.';
