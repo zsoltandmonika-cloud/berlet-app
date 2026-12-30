@@ -25,6 +25,7 @@ function mountGauge(client,host=null){
  gauge=w.SHOCostGauge.attach({client,server,publishableKey:w.HH_CENTRAL_VAULT.publishableKey,meter:gaugeMeter});
  if(!gauge){gaugeMeter.remove();gaugeMeter=null;}
 }
+function unmountGauge(){gauge?.stop();gaugeMeter?.remove();gauge=null;gaugeMeter=null;gaugeClient=null;}
 function insert({value,start,end,max,transcript}){
  if(typeof transcript!=='string'||!transcript.trim()||transcript.includes('\0')||!Number.isInteger(start)||!Number.isInteger(end)||start<0||end<start||end>value.length)throw Error('voice_field_changed');
  if(max>=0&&value.length-(end-start)+transcript.length>max)throw Error('voice_field_limit');
@@ -32,17 +33,17 @@ function insert({value,start,end,max,transcript}){
 }
 function cancel(){if(active){active.cancelled=true;active.turn?.cancel()}}
 function stop(){if(active){if(active.turn)active.turn.stop();else cancel()}}
-function bind({button,input,client,allowed=()=>true,report=()=>{},className='listening',valid=()=>true,afterInput=()=>{},onBusy=()=>{},max,replace=false,stopButton=null,begin=null,gaugeHost=null}){
+function bind({button,input,client,allowed=()=>true,report=()=>{},className='listening',valid=()=>true,afterInput=()=>{},onBusy=()=>{},max,replace=false,stopButton=null,begin=null,gaugeHost=null,manageGauge=true,bindClick=true}){
  if(!button||!input||typeof client!=='function')return null;
  const allowedNow=()=>allowed()&&valid()&&input.isConnected&&button.isConnected&&!d.hidden;
- const refreshGauge=()=>{if(allowed())mountGauge(client(),typeof gaugeHost==='function'?gaugeHost():null)};
+ const refreshGauge=()=>{if(manageGauge&&allowed())mountGauge(client(),typeof gaugeHost==='function'?gaugeHost():null)};
  const sync=(busy)=>{button.classList.toggle(className,busy);button.setAttribute('aria-pressed',String(busy));if(stopButton)stopButton.disabled=!busy;onBusy(busy)};
  async function toggle(){
   if(active){if(active.button===button)stop();else report('Előbb fejezd be a másik diktálást.');return}
   if(!allowedNow()||input.disabled||input.readOnly){report('A diktáláshoz ellenőrzött bejelentkezés szükséges.');return}
   const api=client(),p=profile(),initial=input.value,start=replace?0:(input.selectionStart??initial.length),end=replace?initial.length:(input.selectionEnd??start);
   const oldReadOnly=input.readOnly,job={button,input,cancelled:false,turn:null,id:null};active=job;
-  const still=()=>active===job&&!job.cancelled&&profile()===p&&allowedNow()&&client()===api;
+  const still=()=>active===job&&!job.cancelled&&profile()===p&&allowedNow()&&client()===api&&!input.disabled;
   if(!api?.auth){active=null;report('Bejelentkezés szükséges.');return}
   if(!subscriptions.has(api)){subscriptions.add(api);api.auth.onAuthStateChange?.((event,s)=>{if(active?.id&&(event==='SIGNED_OUT'||!s||s.user?.id!==active.id.owner||sessionId(s.access_token)!==active.id.sessionId))cancel()})}
   input.readOnly=true;sync(true);
@@ -64,12 +65,13 @@ function bind({button,input,client,allowed=()=>true,report=()=>{},className='lis
   finally{input.readOnly=oldReadOnly;if(active===job){active=null;sync(false)}if(job.cancelled&&button.isConnected)report('Diktálás megszakítva.')}
  }
  button.title='Diktálás · OpenAI beszédfelismerés';
- button.onclick=()=>void toggle();if(stopButton)stopButton.onclick=stop;
+ const cancelOwn=()=>{if(active?.button===button)cancel()},stopOwn=()=>{if(active?.button===button)stop()};
+ if(bindClick)button.onclick=()=>void toggle();if(stopButton)stopButton.onclick=stopOwn;
  refreshGauge();
- return {refreshGauge,stop,cancel,toggle};
+ return {refreshGauge,stop:stopOwn,cancel:cancelOwn,toggle};
 }
 w.addEventListener('pagehide',cancel);w.addEventListener('storage',e=>{if(!e.key||e.key==='hh-profile'||e.key==='hh-guardian-family-auth-v785')cancel()});
 d.addEventListener('visibilitychange',()=>{if(d.hidden)cancel()});
 d.addEventListener('keydown',e=>{if(e.key==='Escape')cancel()});
-w.SHOFieldVoice=Object.freeze({bind,cancel,stop,mountGauge,insert});
+w.SHOFieldVoice=Object.freeze({bind,cancel,stop,mountGauge,unmountGauge,insert});
 })(window,document);
