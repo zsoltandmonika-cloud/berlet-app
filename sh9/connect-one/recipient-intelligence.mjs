@@ -44,7 +44,7 @@ function match(r,q){
  if(n.split(' ').some(x=>x.startsWith(q)))return 2;
  return e.includes(q)||n.includes(q)?1:-1;
 }
-export function recipientSuggestions({scope,rows=[],query='',exclude=[],limit=10,now=Date.now()}){
+export function recipientSuggestions({scope,rows=[],query='',exclude=[],limit=10,now=Date.now(),ranking='recent'}){
  const s=binding(scope);
  if(!Array.isArray(rows)||!Array.isArray(exclude)||!Number.isSafeInteger(limit)||limit<1||limit>30||!Number.isFinite(now)||typeof query!=='string'||query.length>254)throw Error('invalid_recipient_query');
  const excluded=new Set(exclude.map(recipientAddress).filter(Boolean).map(key)),unique=new Map();
@@ -57,8 +57,11 @@ export function recipientSuggestions({scope,rows=[],query='',exclude=[],limit=10
    unique.set(k,{email:old.email,name:r.source==='contact'&&r.name?r.name:old.name||r.name,lastUsedAt:Math.max(old.lastUsedAt,r.lastUsedAt),count:Math.max(old.count,r.count),source:old.source==='contact'||r.source==='contact'?'contact':'history'});
   }
  }
+ if(!['recent','predictive'].includes(ranking))throw Error('invalid_recipient_query');
  const q=fold(query);
- return [...unique.values()].map(r=>({r,score:match(r,q)})).filter(x=>x.score>=0).sort((a,b)=>b.score-a.score||b.r.lastUsedAt-a.r.lastUsedAt||b.r.count-a.r.count||a.r.email.localeCompare(b.r.email)).slice(0,limit).map(x=>Object.freeze(x.r));
+ // Matching remains primary. Mail opts into frequency + recency; Calendar keeps its ranking.
+ const relevance=r=>r.lastUsedAt?Math.log2(1+r.count)+4/(1+Math.max(0,now-r.lastUsedAt)/604800000):0;
+ return [...unique.values()].map(r=>({r,score:match(r,q)})).filter(x=>x.score>=0).sort((a,b)=>b.score-a.score||(ranking==='predictive'?relevance(b.r)-relevance(a.r):0)||b.r.lastUsedAt-a.r.lastUsedAt||b.r.count-a.r.count||a.r.email.localeCompare(b.r.email)).slice(0,limit).map(x=>Object.freeze(x.r));
 }
 export function participantGroups({scope,groups=[],limit=5,now=Date.now()}){
  const s=binding(scope),unique=new Map();
