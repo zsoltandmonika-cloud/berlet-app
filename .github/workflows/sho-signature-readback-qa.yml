@@ -7,6 +7,7 @@ on:
       - 'sh9/shared/sho-spoken-text-v1*'
       - 'sh9/shared/sho-adaptive-readback-v4*'
       - 'supabase/functions/_shared/sho-narration-session-v4*'
+      - 'supabase/functions/_shared/sho-narration-transport-v4*'
       - 'sh9/shared/sho-stream-readback-v3*'
       - 'supabase/functions/sho-signature-readback-v3/**'
       - 'sh9/shared/sho-continuous-readback-v1*'
@@ -25,7 +26,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test supabase/functions/sho-signature-readback-v1/readback.test.mjs sh9/shared/sho-continuous-readback-v1.test.cjs supabase/functions/sho-signature-readback-v2/readback.test.mjs supabase/functions/sho-signature-readback-v3/readback.test.mjs sh9/shared/sho-stream-readback-v3.test.cjs sh9/shared/sho-spoken-text-v1.test.cjs sh9/shared/sho-adaptive-readback-v4.test.cjs supabase/functions/_shared/sho-narration-session-v4.test.mjs
+      - run: node --test supabase/functions/sho-signature-readback-v1/readback.test.mjs sh9/shared/sho-continuous-readback-v1.test.cjs supabase/functions/sho-signature-readback-v2/readback.test.mjs supabase/functions/sho-signature-readback-v3/readback.test.mjs sh9/shared/sho-stream-readback-v3.test.cjs sh9/shared/sho-spoken-text-v1.test.cjs sh9/shared/sho-adaptive-readback-v4.test.cjs supabase/functions/_shared/sho-narration-session-v4.test.mjs supabase/functions/_shared/sho-narration-transport-v4.test.mjs
       - run: |
           node --check supabase/functions/sho-signature-readback-v1/readback-transport.mjs
           node --check supabase/functions/sho-signature-readback-v1/readback-policy.mjs
