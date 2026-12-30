@@ -5,8 +5,8 @@ import {createDynamicMissions,normalizeDraft,scopeDigest,promptFor} from './dyna
 import {task as fixture,smokeSourceAllowed,independentPreflight} from './oracle-independent-qa-preflight.mjs';
 import {assessPlanPreflight} from './codex-plan-usage.mjs';
 import {checkDynamic} from './dynamic-qa.mjs';
-import {mkdirSync,lstatSync,readFileSync,openSync,writeFileSync,fsyncSync,closeSync,existsSync} from 'node:fs';
-import {join,dirname} from 'node:path';
+import {lstatSync,readFileSync,openSync,writeFileSync,fsyncSync,closeSync,existsSync} from 'node:fs';
+import {join} from 'node:path';
 import {createHash} from 'node:crypto';
 const hash=x=>createHash('sha256').update(x).digest('hex');
 const need=(ok,code)=>{if(!ok)throw Error(code)};
@@ -34,6 +34,7 @@ function exclusive(d,name,value){
 function grantFor(d,m,now){
  need(m&&idOK(m.id)&&m.digest===pilotDigest,'PILOT_SCOPE_MISMATCH');
  need(!existsSync(join(d,'dispatch-intent.json')),'PILOT_ALREADY_ATTEMPTED');
+ need(existsSync(join(d,'grant.json')),'PILOT_OWNER_GRANT_REQUIRED');
  const g=readJson(d,'grant.json');
  need(g.version===1&&g.missionId===m.id&&g.digest===m.digest&&g.maxTurns===1&&g.extraBudgetHuf===0&&
  g.ownerAttestedAutomaticReloadOff===true&&g.ownerAttestedSmokeBillingChecked===true&&g.ownerAttestedNoExtraCharge===true&&
@@ -52,6 +53,8 @@ export function createPilotWorker({directory,grantDirectory,execute,now=Date.now
  const eligible=m=>m&&m.status==='running'&&m.digest===pilotDigest&&m.approvedDigest===m.digest&&m.approvalExpiresAt>now()&&m.completed===0&&m.control===null;
  worker=createDynamicMissions({directory,now,
   precheck:async()=>{
+   // Existing worker sets active after run() reaches its first await.
+   await Promise.resolve();
    qaReady=false;const m=current();need(eligible(m)&&m.operation===null,'PILOT_NOT_ADMITTED');
    grantFor(grantDirectory,m,now());
    const q=await precheck();need(q?.status==='INDEPENDENT_QA_PREFLIGHT_PASS'&&q.positiveCases===6&&q.negativeControl==='PASS'&&q.hostCanaryIsolation==='PASS','PILOT_QA_UNVERIFIED');
