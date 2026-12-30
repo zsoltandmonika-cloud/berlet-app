@@ -606,3 +606,6 @@ html[data-sho-quiet-luxury="on"] body:has(#liveMain > .co-mail-detail) nav.co-do
 
 /* Keyboard-only viewport constraint, cleared on focus change or composer close. */
 #liveMain[data-recipient-keyboard=true]{max-height:var(--co-recipient-main-height);min-height:0;scroll-behavior:auto}.co-mail-recipient-history[data-keyboard-visible=true] .co-recipient-suggestions{max-height:var(--co-recipient-list-height);overflow-y:auto;overscroll-behavior:contain}.co-mail-recipient-history[data-keyboard-visible=true]{padding:5px;gap:3px}
+
+/* Sender brand hint is a decorative overlay; the original monogram stays underneath. */
+:is(.co-signature-avatar,.co-luxury-mail-avatar,.co-mail-sender-avatar){position:relative;overflow:hidden}.co-sender-brand-image{position:absolute;inset:0;width:100%;height:100%;padding:2px;box-sizing:border-box;object-fit:contain!important;border-radius:50%;background:#fff;pointer-events:none}.co-sender-brand-image[hidden]{display:none!important}
