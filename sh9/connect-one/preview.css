@@ -626,3 +626,17 @@ html[data-sho-quiet-luxury="on"] body:has(#liveMain > .co-mail-detail) nav.co-do
 .co-holiday-row{display:flex;align-items:center;gap:8px;min-height:40px;padding:8px 10px;margin:5px 0;font-size:13px}
 .co-holiday-icon{flex:none;font-size:16px}
 .co-holiday-schedule-note{padding:7px 0;overflow-wrap:anywhere}
+
+
+/* Family celebrations: retain the public holiday color on overlaps; each family badge/row has its own category. */
+:root[data-owner] :is(.co-day,.co-agenda-date,.co-calendar-selected-date,.co-holiday-row,.co-family-cell-label,.co-family-item)[data-holiday-kind="birthday"]{--co-celebration-bg:var(--co-birthday-fill);--co-celebration-rim:var(--co-birthday-edge)}
+:root[data-owner] :is(.co-day,.co-agenda-date,.co-calendar-selected-date,.co-holiday-row,.co-family-cell-label,.co-family-item)[data-holiday-kind="nameday"]{--co-celebration-bg:var(--co-nameday-fill);--co-celebration-rim:var(--co-nameday-edge)}
+.co-family-cell-label{display:block;box-sizing:border-box;max-width:100%;padding:1px 2px;border-radius:4px;background:var(--co-celebration-bg);border:1px solid var(--co-celebration-rim);color:#fff4f8;font-size:clamp(7px,1.8vw,10px);line-height:1.15;overflow-wrap:anywhere;white-space:normal;text-align:center}
+.co-family-panel{margin:5px 0;padding:8px 10px}
+.co-family-panel summary{cursor:pointer;font-size:13px;font-weight:650;color:var(--accent);padding:3px 0}
+.co-family-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:6px 0}
+.co-family-form :is(input,select,button){min-width:0;width:100%;min-height:40px}
+.co-family-list{display:grid;gap:6px;margin-top:8px}
+.co-family-item{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:5px;align-items:center;padding:6px 7px;border-radius:10px;border:1px solid var(--co-celebration-rim);background:var(--co-celebration-bg);color:#fff4f8;font-size:12px}
+.co-family-item span{min-width:0;overflow-wrap:anywhere}
+.co-family-item button{min-width:0;min-height:36px;font-size:11px;padding:4px 5px}
