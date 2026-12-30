@@ -186,7 +186,7 @@ for(const name of ['from','to']){
  const input=el(name==='from'?'txFrom':'txTo'),list=el(name==='from'?'txFromSug':'txToSug');
  const mic=el(name==='from'?'txFromMic':'txToMic');
  const favButton=el(name==='from'?'txFromFav':'txToFav');
- const voice=window.SHOFieldVoice?.bind({button:mic,input,client:voiceClient,allowed:()=>!!voiceClient(),valid:()=>!!el('taxiRouteV2')?.isConnected,report:status,replace:true,max:130});
+ const voice=window.SHOFieldVoice?.bind({button:mic,input,client:voiceClient,allowed:()=>!!voiceClient(),valid:()=>dialog.open&&!!el('taxiRouteV2')?.isConnected,gaugeHost:()=>dialog.open?dialog:null,report:status,replace:true,max:130});
  if(voice)taxiVoiceControls.push(voice);
  let timer=0,serial=0,results=[],selected=-1;
  const clearList=()=>{
@@ -283,7 +283,10 @@ el('txGps').addEventListener('click',()=>{
   el('txFrom').value='📍 Jelenlegi helyem';el('txFromSug').replaceChildren();status('Kiindulópont GPS-ről betöltve.');
  },()=>status('A GPS nem érhető el, add meg a kiindulási címet.'),{enableHighAccuracy:true,timeout:10000,maximumAge:120000});
 });
+dialog.addEventListener('close',()=>{for(const control of taxiVoiceControls){control.cancel();control.refreshGauge()}});
+if(typeof MutationObserver==='function')new MutationObserver(()=>{for(const control of taxiVoiceControls){if(!dialog.open)control.cancel();control.refreshGauge()}}).observe(dialog,{attributes:true,attributeFilter:['open']});
 el('txEstimate').addEventListener('click',async()=>{
+ if(document.querySelector('#taxiRouteV2 .tx-mic[aria-pressed="true"]')){status('Előbb fejezd be a diktálást.');return}
  const from=data.from||{address:el('txFrom').value.trim(),label:el('txFrom').value.trim()};
  const to=data.to||{address:el('txTo').value.trim(),label:el('txTo').value.trim()};
  if((!from.placeId&&!from.location&&(!from.address||from.address.length<5))||
