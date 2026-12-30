@@ -14,7 +14,7 @@ export function attachComposeDictation({root,inputs,status,isActive,canStart,onB
  const valid=()=>!disposed&&root.isConnected&&isActive()&&!doc.hidden;
  function report(hu,english){if(root.isConnected)status.textContent=tr(hu,english)}
  function sync(){for(const {button,input} of buttons){button.disabled=disposed||(current?current.input!==input:!canStart());button.setAttribute('aria-pressed',String(current?.input===input));}}
- function cancel(){current?.turn?.cancel();if(current)current.cancelled=true;}
+ function cancel(){if(current){current.cancelled=true;current.turn?.cancel();}}
  function dispose(){if(disposed)return;disposed=true;cancel();observer?.disconnect();gauge?.stop();meter?.remove();doc.removeEventListener('visibilitychange',visibility);win.removeEventListener('pagehide',dispose);win.removeEventListener('storage',storage);doc.removeEventListener('keydown',escape);sync();}
  function visibility(){if(doc.hidden)cancel();}
  function storage(e){if(!e.key||e.key==='hh-profile'||e.key==='hh-guardian-family-auth-v785')cancel();}
@@ -51,7 +51,7 @@ export function attachComposeDictation({root,inputs,status,isActive,canStart,onB
   button.title=label+' · '+tr('OpenAI beszédfelismerés; nincs SHO hangfelvétel','OpenAI transcription; no SHO recording');
   const ns='http://www.w3.org/2000/svg',svg=doc.createElementNS(ns,'svg'),path=doc.createElementNS(ns,'path');
   svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');path.setAttribute('d','M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3ZM5 10v1a7 7 0 0 0 14 0v-1M12 18v4M9 22h6');svg.append(path);button.append(svg);
-  wrap.classList.add('co-compose-voice-label');wrap.append(button);
+  const slot=doc.createElement('div');slot.className='co-compose-voice-slot';wrap.before(slot);slot.append(wrap,button);
   button.onclick=()=>void toggle(input,key);buttons.push({button,input});
  }
  doc.addEventListener('visibilitychange',visibility);win.addEventListener('pagehide',dispose);win.addEventListener('storage',storage);doc.addEventListener('keydown',escape);
