@@ -59,6 +59,15 @@ try:
             assert page.locator(".co-dock > a").count()==5
             assert abs(page.locator(".co-dock").bounding_box()["height"]-46)<=1
             expect(page.locator(".co-dock")).to_have_attribute("data-sh9-golden-bottom-nav","on")
+            # Ruby accent is limited to the existing masked speech bubble.
+            ruby = page.evaluate("""() => {
+                const nav=document.querySelector('.co-dock');
+                const ask=nav.querySelector('[data-ql-dock-role="ask"]');
+                const glyph=getComputedStyle(ask.querySelector('svg'));
+                return {bubble:glyph.backgroundColor,mask:glyph.maskImage,caption:getComputedStyle(ask.querySelector('span')).color,others:[...nav.querySelectorAll('a:not([data-ql-dock-role="ask"]) svg')].map(n=>getComputedStyle(n).backgroundColor)};
+            }""")
+            assert ruby["bubble"]=="rgb(239, 89, 102)" and ruby["mask"]!="none",ruby
+            assert ruby["caption"]!="rgb(239, 89, 102)" and all(c!="rgb(239, 89, 102)" for c in ruby["others"]),ruby
             geometry()
             assert not external, external
             context.close()
