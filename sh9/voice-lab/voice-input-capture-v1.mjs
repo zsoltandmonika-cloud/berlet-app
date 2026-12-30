@@ -4,7 +4,8 @@ export async function startVoiceCapture({onChunk,onLimit=()=>{},onError=()=>{},s
  if(typeof onChunk!=='function'||!env.navigator?.mediaDevices?.getUserMedia||!env.AudioContext||!env.AudioWorkletNode)throw Error('voice_capture_unavailable');
  if(signal?.aborted)throw Error('voice_cancelled');
  let context,stream,source,node,mute,timer,stopTimer,resolveStop,rejectStop;
- let closed=false,stopping=false,bytes=0;
+ let closed=false,stopping=false,bytes=0,limitNotified=false;
+ function notifyLimit(){if(!limitNotified){limitNotified=true;onLimit()}}
  const stopPromise=new Promise((resolve,reject)=>{resolveStop=resolve;rejectStop=reject});
  stopPromise.catch(()=>{});
  function cleanup(){
@@ -39,7 +40,7 @@ export async function startVoiceCapture({onChunk,onLimit=()=>{},onError=()=>{},s
     const reason=m.reason;
     if(!['stopped','limit'].includes(reason)){fail('voice_capture_protocol_error');return;}
     cleanup();resolveStop({bytes,reason});
-    if(reason==='limit')onLimit();
+    if(reason==='limit')notifyLimit();
    }
   };
   node.onprocessorerror=()=>fail('voice_processor_failed');
@@ -54,7 +55,7 @@ export async function startVoiceCapture({onChunk,onLimit=()=>{},onError=()=>{},s
    try{node.port.postMessage('stop')}catch{fail('voice_stop_failed')}
    return stopPromise;
   }
-  timer=setTimeout(()=>{if(!closed){stop();onLimit()}},60000);
+  timer=setTimeout(()=>{if(!closed){stop();notifyLimit()}},60000);
   return {stop,cancel,finished:stopPromise};
  }catch(e){cleanup();rejectStop(e);throw e}
 }
