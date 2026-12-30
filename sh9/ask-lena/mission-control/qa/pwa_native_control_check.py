@@ -16,7 +16,7 @@ runtime="https://sho-gateway.example.ts.net/"
 token="A"*43
 mission_id="m-12345678-1234-1234-1234-123456789abc"
 digest="b"*64
-state={"missions":[],"active":None,"available":True,"expire":False,"project_mode":False,"project_state":"not-armed","project_revision":None}
+state={"missions":[],"active":None,"available":True,"expire":False,"project_mode":False,"project_state":"not-armed","project_revision":None,"clean_start":False}
 calls=[]
 def now():return int(time.time()*1000)
 def route(r):
@@ -52,9 +52,20 @@ def route(r):
         send({"error":"OWNER_LOGIN_REQUIRED"},401)
         return
     if path=="/pwa-api/missions" and req.method=="GET":
+        if state["clean_start"]:
+            send({"missions":[],"active":None,"mode":"personal-self-hosted","productionWrites":False,"executionReady":False})
+            return
         for m in state["missions"]:m["observedAt"]=now()
-        send({"missions":state["missions"],"active":state["active"],"mode":"personal-self-hosted","productionWrites":False})
+        t=now()
+        usage={"source":"codex-app-server","status":"observed","plan":"plus","observedAt":t,"windows":{
+            "fiveHour":{"kind":"fiveHour","windowDurationMins":300,"usedPercent":4,"remainingPercent":96,"resetAtMs":t+300000},
+            "weekly":{"kind":"weekly","windowDurationMins":10080,"usedPercent":75,"remainingPercent":25,"resetAtMs":t+604800000}
+        },"credits":{"hasCredits":False,"unlimited":False,"balance":"0"}}
+        send({"missions":state["missions"],"active":state["active"],"mode":"personal-self-hosted","productionWrites":False,"codexUsage":usage})
     elif path=="/pwa-api/projects" and req.method=="GET":
+        if state["clean_start"]:
+            send({"version":1,"observedAt":now(),"mode":"clean-start","projects":[],"autonomy":[],"productionWrites":False,"releaseAuthorized":False})
+            return
         active=state["project_mode"]
         integration={"mode":"development-execution","configured":True,"activationEnabled":True,"providerBillingVerified":False,"productionWrites":False,"releaseAuthorized":False,"reason":"DEVELOPMENT_ENABLED"} if active else {"mode":"suspended-integration","configured":False,"enrolledTrustRoles":0,"requiredTrustRoles":4,"activationEnabled":False,"producerOperationVerified":False,"productionWrites":False,"reason":"TRUST_SOURCES_NOT_ENROLLED"}
         autonomy=[]
@@ -124,6 +135,15 @@ try:
         page.locator("#private-login button.primary").click()
         expect(page.locator("#mc-connection")).to_contain_text("Oracle")
         expect(page.locator("#private-login")).to_be_hidden()
+        gauge=page.locator("#mc-codex-premium-usage")
+        expect(gauge).to_be_visible()
+        expect(gauge.locator(".mc-usage-number")).to_have_text(["96%","25%"])
+        expect(gauge.locator(".mc-usage-window").nth(0)).to_have_attribute("data-status","healthy")
+        expect(gauge.locator(".mc-usage-window").nth(1)).to_have_attribute("data-status","warning")
+        page.locator("#language").select_option("en")
+        expect(gauge.locator(".mc-usage-label").first).to_have_text("5-hour · remaining")
+        page.locator("#language").select_option("hu")
+        assert gauge.evaluate("(n)=>n.scrollWidth<=n.clientWidth+1")
         expect(page.locator("#mc-oracle-project-status")).to_contain_text("M3 · Hero QA: PASS")
         expect(page.locator("#mc-oracle-integration")).to_contain_text("aktiválás tiltva")
         expect(page.locator("#mc-oracle-integration")).to_contain_text("0/4")
@@ -162,6 +182,7 @@ try:
         expect(page.locator("#mc-connection")).to_have_text("Kapcsolat megszakadt",timeout=15000)
         expect(page.locator("#open-create")).to_be_disabled()
         expect(page.locator("#mc-progress")).to_have_text("—")
+        expect(gauge.locator(".mc-usage-number")).to_have_text(["—","—"])
         expect(page.locator("#mc-oracle-project-status")).not_to_contain_text("MC-003")
         assert len(context.pages)==1
         assert not errors,errors
@@ -171,6 +192,7 @@ try:
         state["available"]=True
         expect(page.locator("#mc-connection")).to_contain_text("Oracle",timeout=20000)
         expect(page.locator("#mc-progress")).to_contain_text("1/1")
+        expect(gauge.locator(".mc-usage-number")).to_have_text(["96%","25%"])
         expect(page.locator("#mc-oracle-project-status")).to_contain_text("MC-003",timeout=20000)
         state["expire"]=True
         expect(page.locator("#mc-connection")).to_have_text("Kapcsolat megszakadt",timeout=12000)
@@ -195,6 +217,10 @@ try:
         expect(travel.get_by_role("button",name="Szüneteltetés",exact=True)).to_be_visible(timeout=20000)
         assert count()==before+3
         before=count()
+        state["clean_start"]=True
+        expect(page.locator("#mc-oracle-project-status")).to_contain_text("Nincs aktív projekt",timeout=20000)
+        expect(page.locator("#mc-oracle-project-status article")).to_have_count(0)
+        expect(page.locator("#open-create")).to_be_disabled()
         page.evaluate("window.scrollTo(0,0)")
         nav=page.locator('.global-nav [data-view="settingsview"]')
         expect(nav).to_be_visible()
