@@ -1,0 +1,85 @@
+name: SHO Voice Release Exact Main Diagnostic
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/sho-voice-release-main-comparison.yml'
+      - 'sh9/shared/sho-field-voice-v1*'
+      - 'healthhub/hh-central-voice-surfaces-v1.js'
+      - 'sh9/family-hub/family-tasks-v880.js'
+      - 'sh9/smart-notes/index.html'
+      - 'sh9/smart-travel/taxi/taxi-route-v8-fare-map.js'
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Compare representative existing failing tests with exact unchanged main
+        env:
+          BASE_SHA: 30697c9c9bc3b76ee84f2f5d466838fc6b30327d
+        run: |
+          git fetch --no-tags --depth=1 origin "$BASE_SHA"
+          git worktree add --detach "$RUNNER_TEMP/voice-main" "$BASE_SHA"
+          node <<'NODE'
+          const fs=require('node:fs');
+          const {spawnSync}=require('node:child_process');
+          const path=require('node:path');
+          const suites=[
+            'healthhub/tests/sh9-mav-smart-route-v604.test.cjs',
+            'healthhub/tests/sh9-smart-travel-golden.test.cjs',
+            'healthhub/tests/guardian-map-search-v819.test.cjs',
+            'sh9/smart-travel/taxi/tests/taxi-tile-navigation-v4.test.cjs',
+            'healthhub/tests/nutrition-golden-auto-v1155.test.cjs',
+            'healthhub/tests/recepttar-studio-topbar-off-v1156.test.cjs',
+            'healthhub/tests/recepttar-studio-puter-local-first-v1159.test.cjs',
+            'healthhub/tests/timeline-truth-v725.test.cjs',
+            'healthhub/tests/nutrition-smart-lunch-v1178.test.cjs',
+            'healthhub/tests/nutrition-interfood-photo-v1177.test.cjs',
+            'healthhub/tests/nutrition-interfood-live-v1176.test.cjs',
+            'healthhub/tests/nutrition-interfood-card-library-v1175.test.cjs',
+            'healthhub/tests/ask-lena-model-provenance-v697.test.cjs',
+            'healthhub/tests/governance-admin-v658.test.cjs',
+            'healthhub/tests/mkb-evidence-i10-v698.test.cjs',
+            'healthhub/tests/mkb-full-catalog-quick-ui-v699.test.cjs',
+            'healthhub/tests/drive-v683-offline-oauth-staging.test.cjs',
+            'healthhub/tests/pdf-viewer-v690.test.cjs',
+            'healthhub/tests/hhsp1-default-link-v594.test.cjs',
+            'healthhub/tests/hh-buddy-private-medications-v593.test.cjs'
+          ];
+          function run(cwd,file){
+            if(!fs.existsSync(path.join(cwd,file)))return {error:'missing suite'};
+            const r=spawnSync(process.execPath,['--test','--test-reporter=tap',file],{cwd,encoding:'utf8',timeout:90000,maxBuffer:64*1024*1024});
+            if(r.error||r.signal||![0,1].includes(r.status))return {error:'execution or timeout failure'};
+            const out=r.stdout;
+            const total=Number(out.match(/^# tests (\d+)$/m)?.[1]);
+            const failed=[...out.matchAll(/^not ok \d+ - (.+)$/gm)].map(m=>m[1]);
+            if(!Number.isFinite(total)||total<1||Number(out.match(/^# fail (\d+)$/m)?.[1])!==failed.length||r.status!==(failed.length?1:0))return {error:'unrecognized test result'};
+            return {total,failed};
+          }
+          const baseDir=path.join(process.env.RUNNER_TEMP,'voice-main');
+          const rows=suites.map(file=>{
+            const base=run(baseDir,file),candidate=run(process.cwd(),file);
+            const newFailures=base.error||candidate.error?['comparison unavailable']:candidate.failed.filter(x=>!base.failed.includes(x));
+            if(!base.error&&!candidate.error&&candidate.total<base.total)newFailures.push('lost test coverage');
+            return {file,base,candidate,newFailures};
+          });
+          fs.writeFileSync('voice-main-comparison.json',JSON.stringify({baseline:process.env.BASE_SHA,rows},null,2));
+          const lines=['# Exact main diagnostic','This is a representative test-name comparison, not a release waiver. Matching names do not prove identical root cause. All normal CI checks remain unchanged.','','| Suite | Main failures | Candidate failures | New/unknown |','|---|---:|---:|---:|',...rows.map(r=>'| '+path.basename(r.file)+' | '+(r.base.failed?.length??'error')+' | '+(r.candidate.failed?.length??'error')+' | '+r.newFailures.length+' |')];
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,lines.join('\n')+'\n');
+          for(const row of rows)console.log(JSON.stringify(row));
+          if(rows.some(r=>r.newFailures.length))process.exitCode=1;
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: voice-main-comparison
+          path: voice-main-comparison.json
+          retention-days: 7
