@@ -16,6 +16,7 @@ import {projectAccountPreferences} from './account-preferences.mjs';
 import {orderAccounts,moveAccountOrder} from './account-order.mjs?v=20261228-1';
 import {CALENDAR_ASSIGNEES,calendarEventLabelKey,defaultCalendarAssignee,defaultCalendarColor,projectCalendarLabel} from './calendar-labels.mjs?v=20261227-2';
 import {calendarMonthGrid,calendarMonthWindow,calendarAgendaWindow,calendarMonthLabel,calendarTodayMonth,calendarTodayKey,calendarShiftMonth,calendarEventDayKey,calendarEventOccursOn,calendarEventAgendaDay} from './calendar-overview.mjs?v=20261228-all-day-1';
+import {hungarianHolidayDay,shiftHolidayDate,annualScheduleVerified} from './calendar-holiday.mjs?v=1';
 import {GMAIL_LABELS} from './gmail-folders.mjs';
 import {createMailComposer} from './mail-compose.mjs?v=20261230-predictive-recipient-2';
 import {MAIL_FOLDERS,isProviderMailFolder,filterLoadedMail} from './mail-folders.mjs?v=20261228-bootfix-2';
@@ -1199,6 +1200,16 @@ async function boot(){
   box.append(time,body,node('span',saved?.label||accountName(c),'co-calendar-tag'));
   return box;
  }
+ function calendarHolidayLabel(day){return en?day.en:day.hu}
+ function calendarHolidayStyle(element,day){
+  if(day)element.dataset.holidayKind=day.kind;
+  return element;
+ }
+ function calendarHolidayRow(day){
+  const row=calendarHolidayStyle(node('div','','co-holiday-row'),day);
+  row.append(node('span',day.kind==='work'?'↔':'⚑','co-holiday-icon'),node('strong',calendarHolidayLabel(day)));
+  return row;
+ }
  function renderCalendarContent(content){
   content.replaceChildren();
   const filtered=calendarEvents.filter(item=>calendarAccountFilter==='all'||connectionKey(item.c)===calendarAccountFilter);
@@ -1221,7 +1232,10 @@ async function boot(){
     const cell=button(String(day.day),()=>{calendarSelectedDay=day.date;renderCalendarContent(content)});
     cell.className='co-day';cell.dataset.calendarDay=day.date;cell.dataset.outside=String(day.outside);
     cell.setAttribute('aria-pressed',String(day.date===calendarSelectedDay));
-    cell.setAttribute('aria-label',day.date+' · '+dayEvents.length+' '+tr('esemény','events'));
+    const holiday=hungarianHolidayDay(day.date);
+    calendarHolidayStyle(cell,holiday);
+    cell.setAttribute('aria-label',day.date+' · '+dayEvents.length+' '+tr('esemény','events')+(holiday?' · '+calendarHolidayLabel(holiday):''));
+    if(holiday)cell.append(node('span',calendarHolidayLabel(holiday),'co-holiday-cell-label'));
     if(dayEvents.length)cell.classList.add('co-day-has-events');
     const dots=node('span','','co-dots');
     for(const item of dayEvents.slice(0,3)){
@@ -1231,26 +1245,38 @@ async function boot(){
    }
    content.append(grid);
    const selectedLabel=new Intl.DateTimeFormat(en?'en-GB':'hu-HU',{weekday:'long',year:'numeric',month:'long',day:'numeric',timeZone:'Europe/Budapest'}).format(new Date(calendarSelectedDay+'T12:00:00+01:00'));
-   content.append(node('h3',selectedLabel,'co-calendar-selected-date'));
+   const selectedHoliday=hungarianHolidayDay(calendarSelectedDay);
+   content.append(calendarHolidayStyle(node('h3',selectedLabel,'co-calendar-selected-date'),selectedHoliday));
+   if(selectedHoliday)content.append(calendarHolidayRow(selectedHoliday));
    const selected=filtered.filter(item=>calendarEventOccursOn(item.event,calendarSelectedDay)).sort((a,b)=>a.event.start.localeCompare(b.event.start));
-   if(!selected.length)content.append(node('p',tr('Erre a napra nincs esemény.','No events on this day.'),'co-empty'));
+   if(!selected.length&&!selectedHoliday)content.append(node('p',tr('Erre a napra nincs esemény.','No events on this day.'),'co-empty'));
    else{const list=node('div','','co-list');for(const item of selected)list.append(calendarEventRow(item));content.append(list)}
   }else{
    const today=calendarTodayKey();
    const upcoming=filtered.filter(item=>calendarEventAgendaDay(item.event,today)!==null).sort((a,b)=>calendarEventAgendaDay(a.event,today).localeCompare(calendarEventAgendaDay(b.event,today))||a.event.start.localeCompare(b.event.start));
-   if(!upcoming.length)content.append(node('p',tr('A következő 31 napban nincs esemény.','No events in the next 31 days.'),'co-empty'));
-   else{
-    let current='';
-    for(const item of upcoming){
-     const day=calendarEventAgendaDay(item.event,today);
-     if(day!==current){
-      current=day;
-      content.append(node('h3',new Intl.DateTimeFormat(en?'en-GB':'hu-HU',{weekday:'long',year:'numeric',month:'long',day:'numeric',timeZone:'Europe/Budapest'}).format(new Date(day+'T12:00:00+01:00')),'co-agenda-date'));
-     }
-     content.append(calendarEventRow(item));
+   const groups=new Map();
+   for(const item of upcoming){
+    const day=calendarEventAgendaDay(item.event,today);
+    if(!groups.has(day))groups.set(day,[]);
+    groups.get(day).push(item);
+   }
+   if(+today.slice(0,4)>=2026&&+today.slice(0,4)<=2099){
+    for(let i=0;i<31;i++){
+     const day=shiftHolidayDate(today,i);
+     if(hungarianHolidayDay(day)&&!groups.has(day))groups.set(day,[]);
     }
    }
+   if(!groups.size)content.append(node('p',tr('A következő 31 napban nincs esemény.','No events in the next 31 days.'),'co-empty'));
+   else for(const [day,items] of [...groups.entries()].sort((a,b)=>a[0].localeCompare(b[0]))){
+    const holiday=hungarianHolidayDay(day);
+    const heading=calendarHolidayStyle(node('h3',new Intl.DateTimeFormat(en?'en-GB':'hu-HU',{weekday:'long',year:'numeric',month:'long',day:'numeric',timeZone:'Europe/Budapest'}).format(new Date(day+'T12:00:00+01:00')),'co-agenda-date'),holiday);
+    heading.dataset.agendaDay=day;content.append(heading);
+    if(holiday)content.append(calendarHolidayRow(holiday));
+    for(const item of items)content.append(calendarEventRow(item));
+   }
   }
+  const years=calendarOverviewMode==='month'?[+calendarOverviewMonth.slice(0,4)]:[+calendarTodayKey().slice(0,4),+new Date(Date.parse(calendarTodayKey()+'T00:00:00Z')+30*86400000).toISOString().slice(0,4)];
+  if(years.some(year=>year>=2026&&!annualScheduleVerified(year)))content.append(node('p',tr('A törvényi ünnepek jelölve; az éves munkanap-áthelyezések még nincsenek igazolva.','Statutory holidays shown; annual transferred workdays not yet verified.'),'co-caption co-holiday-schedule-note'));
  }
  function showCalendar(mode=calendarOverviewMode,monthKey=calendarOverviewMonth){
   if(profile()!==p||liveTabs.hidden){stop();return}

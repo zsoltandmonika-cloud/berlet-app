@@ -609,3 +609,20 @@ html[data-sho-quiet-luxury="on"] body:has(#liveMain > .co-mail-detail) nav.co-do
 
 /* Sender brand hint is a decorative overlay; the original monogram stays underneath. */
 :is(.co-signature-avatar,.co-luxury-mail-avatar,.co-mail-sender-avatar){position:relative;overflow:hidden}.co-sender-brand-image{position:absolute;inset:0;width:100%;height:100%;padding:2px;box-sizing:border-box;object-fit:contain!important;border-radius:50%;background:#fff;pointer-events:none}.co-sender-brand-image[hidden]{display:none!important}
+
+
+/* Smart Holiday Calendar: a civil-date layer; provider event accent colors stay intact. */
+:root[data-owner="z"]{--co-holiday-fill:#922841;--co-holiday-edge:#e88a9d;--co-rest-fill:#78515e;--co-rest-edge:#bc8f9e;--co-birthday-fill:#635137;--co-birthday-edge:#edce9b;--co-nameday-fill:#4f4167;--co-nameday-edge:#cbb6ed}
+:root[data-owner="m"]{--co-holiday-fill:#8e3f59;--co-holiday-edge:#f1bdd4;--co-rest-fill:#815f70;--co-rest-edge:#c8a4b7;--co-birthday-fill:#62543f;--co-birthday-edge:#edce9b;--co-nameday-fill:#564363;--co-nameday-edge:#d7b6e4}
+:root[data-owner] :is(.co-day,.co-agenda-date,.co-calendar-selected-date,.co-holiday-row)[data-holiday-kind="holiday"]{--co-celebration-bg:var(--co-holiday-fill);--co-celebration-rim:var(--co-holiday-edge)}
+:root[data-owner] :is(.co-day,.co-agenda-date,.co-calendar-selected-date,.co-holiday-row)[data-holiday-kind="rest"]{--co-celebration-bg:var(--co-rest-fill);--co-celebration-rim:var(--co-rest-edge)}
+:root[data-owner] :is(.co-day,.co-agenda-date,.co-calendar-selected-date,.co-holiday-row)[data-holiday-kind="work"]{--co-celebration-bg:#453923;--co-celebration-rim:#d6b475}
+:root[data-owner] :is(.co-day,.co-agenda-date,.co-calendar-selected-date,.co-holiday-row)[data-holiday-kind]{background:var(--co-celebration-bg)!important;color:#fff4f8!important;border:1px solid var(--co-celebration-rim)!important;border-radius:10px}
+:root[data-owner] .co-day[data-holiday-kind][aria-pressed="true"]{outline:2px solid #fff3f7;outline-offset:-3px}
+:root[data-owner] .co-day[data-holiday-kind]{opacity:1;min-width:0;gap:2px}
+:root[data-owner] .co-day[data-holiday-kind][data-outside="true"]{opacity:.7}
+.co-holiday-cell-label{display:block;max-width:100%;font-size:clamp(7px,1.8vw,10px);line-height:1.08;overflow-wrap:anywhere;white-space:normal;text-align:center}
+:root[data-owner] :is(.co-agenda-date,.co-calendar-selected-date)[data-holiday-kind]{padding:7px 9px}
+.co-holiday-row{display:flex;align-items:center;gap:8px;min-height:40px;padding:8px 10px;margin:5px 0;font-size:13px}
+.co-holiday-icon{flex:none;font-size:16px}
+.co-holiday-schedule-note{padding:7px 0;overflow-wrap:anywhere}
