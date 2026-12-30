@@ -1,0 +1,23 @@
+name: SHO Voice IN Pilot QA
+on:
+  pull_request:
+    paths:
+      - 'sh9/ask-lena/index.html'
+      - 'sh9/voice-lab/voice-input-*'
+      - 'supabase/functions/_shared/sho-voice-foundation-v1*'
+      - 'supabase/functions/_shared/sho-voice-input-transport-v1*'
+      - 'supabase/functions/sho-unified-voice-v1/**'
+      - '.github/workflows/sho-voice-input-pilot-qa.yml'
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test sh9/voice-lab/voice-input-capture-v1.test.mjs sh9/voice-lab/voice-input-client-v1.test.mjs supabase/functions/_shared/sho-voice-foundation-v1.test.mjs supabase/functions/_shared/sho-voice-input-transport-v1.test.mjs
+      - run: node --check sh9/voice-lab/voice-input-pcm-worklet-v1.js
+      - run: node --experimental-strip-types --check supabase/functions/sho-unified-voice-v1/index.ts

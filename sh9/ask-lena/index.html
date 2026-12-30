@@ -1521,7 +1521,7 @@ async function proposeLilliAfterAnswer(search,q,d,med,plan,intro){
 
 function setRecallOwner(session){
  const next=typeof session?.user?.id==='string'?session.user.id:'';
- if(next!==recallOwner){clearLilliMemoryConsent();window.shoSignatureReadback?.stop();universalInput?.clear();if(recallOwner){cancelSearch('');$('clear').click();brief.value='';}publicHistoryThread=null;++sharedRecallGeneration;sharedRecallRows=[];sharedRecallAt=0;sharedRecallPending=null;closeRecall();recallOwner=next;queueMicrotask(()=>{universalInput?.sync();syncSendButton()});recallDismissed=true;resetCredit();if(next)setTimeout(()=>{refreshBalanceGuide().catch(()=>{});refreshSharedRecall().catch(()=>{})},0)}
+ if(next!==recallOwner){window.shoVoiceInput?.cancel();clearLilliMemoryConsent();window.shoSignatureReadback?.stop();universalInput?.clear();if(recallOwner){cancelSearch('');$('clear').click();brief.value='';}publicHistoryThread=null;++sharedRecallGeneration;sharedRecallRows=[];sharedRecallAt=0;sharedRecallPending=null;closeRecall();recallOwner=next;queueMicrotask(()=>{universalInput?.sync();syncSendButton()});recallDismissed=true;resetCredit();if(next)setTimeout(()=>{refreshBalanceGuide().catch(()=>{});refreshSharedRecall().catch(()=>{})},0)}
 }
 if(sessionClient){
  sessionClient.auth.getSession().then(({data})=>setRecallOwner(data?.session)).catch(()=>{});
@@ -2614,7 +2614,7 @@ form.onsubmit=async e=>{
 };
 draft.onkeydown=e=>{if(recallKeydown(e)){e.preventDefault();return}if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();form.requestSubmit()}};
 $('answerSources').onclick=()=>{const section=$('replySourceSection');if(section){section.scrollIntoView({block:'start',behavior:'smooth'})}};
-$('clear').onclick=()=>{clearLilliMemoryConsent();universalInput?.clear();privateAttachmentThread=false;document.body.classList.remove('lena-private-attachment');publicHistoryThread=null;answerDockExpanded=false;stopUlcTail();resetWorkProgress();$('answerProgress').hidden=true;cancelReplyPhoto();$('replyBody').replaceChildren();window.shoSignatureReadback?.stop();window.speechSynthesis?.cancel();turns.length=0;log.replaceChildren();edited=false;draft.value='';refresh();show('luxury');$('latest').hidden=$('speak').hidden=$('clear').hidden=true;$('currentQuestion').textContent='';msg('');$('lilliStamp').hidden=true;$('googleSourceStamp').hidden=true;$('searchElapsed').hidden=true;$('searchElapsed').textContent='';$('answerSources').hidden=true;syncAnswerView();if(mobileReply.matches)window.scrollTo(0,0)};
+$('clear').onclick=()=>{window.shoVoiceInput?.cancel();clearLilliMemoryConsent();universalInput?.clear();privateAttachmentThread=false;document.body.classList.remove('lena-private-attachment');publicHistoryThread=null;answerDockExpanded=false;stopUlcTail();resetWorkProgress();$('answerProgress').hidden=true;cancelReplyPhoto();$('replyBody').replaceChildren();window.shoSignatureReadback?.stop();window.speechSynthesis?.cancel();turns.length=0;log.replaceChildren();edited=false;draft.value='';refresh();show('luxury');$('latest').hidden=$('speak').hidden=$('clear').hidden=true;$('currentQuestion').textContent='';msg('');$('lilliStamp').hidden=true;$('googleSourceStamp').hidden=true;$('searchElapsed').hidden=true;$('searchElapsed').textContent='';$('answerSources').hidden=true;syncAnswerView();if(mobileReply.matches)window.scrollTo(0,0)};
 function setReadbackLabel(label){
  const b=$('speak');b.querySelector('.readbackLabel').textContent=label;b.setAttribute('aria-label',label);b.title=label;b.dataset.readbackState=label==='Leállítás'?'stop':label==='Szünet'?'pause':'play';
 }
@@ -2713,10 +2713,11 @@ if(new URLSearchParams(location.search).get('signaturePilot')==='1'&&profile==='
  }catch(e){console.warn('SHO streaming voice initialization unavailable');const button=$('speak');if(button){button.type='button';button.onclick=()=>msg('A hangmodul nem elérhető. A keresés továbbra is használható.');}}
 })();
 
-const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
-$('mic').hidden=!Speech;
+// Explicit pilot URL only; preserve the original microphone on normal routes.
 const mic=$('mic');
-mic.onclick=()=>{
+const voiceInputPilot=new URLSearchParams(window.location.search).get('voiceInputPilot')==='1';
+const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
+const legacyVoiceInput=()=>{
  if(busy||!Speech)return;
  if(recognizer){try{recognizer.stop()}catch{}return}
  unlockSound();window.shoSignatureReadback?.stop();window.speechSynthesis?.cancel();
@@ -2749,6 +2750,58 @@ mic.onclick=()=>{
  m.start();mic.setAttribute('aria-pressed','true');mic.setAttribute('aria-label','Diktálás leállítása');syncSendButton();$('clear').disabled=true;msg('Hallgatlak…');
  }catch{finish();msg('A diktálás nem elérhető.')}
 };
+mic.hidden=!voiceInputPilot&&!Speech;
+// Unified input never auto-submits; no automatic provider fallback.
+const unifiedVoiceInput=async()=>{
+ if(busy)return;
+ if(recognizer){recognizer.stop();return}
+ if(!ready||!recallOwner||lilliVisibleProfile()!==profile){msg('A diktáláshoz ellenőrzött bejelentkezés szükséges.');return}
+ if(!confirm('A mikrofon hangja az OpenAI beszédfelismerő szolgáltatásához kerül. A SHO nem ment hangfelvételt. Indulhat a diktálás?'))return;
+ unlockSound();window.shoSignatureReadback?.stop();window.speechSynthesis?.cancel();
+ const owner=recallOwner,selectedProfile=profile;
+ const initial=draft.value,start=draft.selectionStart??initial.length,end=draft.selectionEnd??start;
+ const previousReadOnly=draft.readOnly,previousClearDisabled=$('clear').disabled;
+ let session=null,cancelled=false;
+ const current=()=>!cancelled&&recognizer===token&&owner===recallOwner&&selectedProfile===profile&&lilliVisibleProfile()===profile&&document.querySelector('header select').selectedIndex===(profile==='m'?0:1)&&!document.hidden;
+ const finish=()=>{
+  if(recognizer!==token)return;
+  recognizer=null;draft.readOnly=previousReadOnly;$('clear').disabled=previousClearDisabled;
+  mic.setAttribute('aria-pressed','false');mic.setAttribute('aria-label','Diktálás magyarul vagy angolul');syncSendButton();
+ };
+ const token={stop(){if(session)session.stop();else token.cancel()},cancel(){cancelled=true;session?.cancel();finish()}};
+ recognizer=token;draft.readOnly=true;$('clear').disabled=true;mic.setAttribute('aria-pressed','true');mic.setAttribute('aria-label','Diktálás leállítása');syncSendButton();
+ msg('Hangszolgáltatás ellenőrzése…');
+ try{
+  const {startUnifiedDictation}=await import('../voice-lab/voice-input-client-v1.mjs?v=1');
+  if(!current())return;
+  session=startUnifiedDictation({server,publishableKey:cfg.publishableKey,
+   getIdentity:async()=>{const s=(await sessionClient?.auth.getSession())?.data?.session;return s?.user?.id===owner?{owner,profile:selectedProfile,token:s.access_token}:null},
+   isCurrent:id=>current()&&id.owner===owner&&id.profile===selectedProfile,
+   onState:phase=>{if(!current())return;if(phase==='checking')msg('Hangszolgáltatás ellenőrzése…');if(phase==='recording')msg('Hallgatlak… Érintsd meg a mikrofont a befejezéshez.');if(phase==='transcribing'){mic.setAttribute('aria-label','Diktálás megszakítása');msg('Beszéd felismerése…')}}
+  });
+  const text=await session.finished;
+  if(!current())return;
+  if(draft.value!==initial)throw Error('voice_field_changed');
+  if(draft.maxLength>=0&&initial.length-(end-start)+text.length>draft.maxLength)throw Error('voice_field_limit');
+  draft.setRangeText(text,start,end,'end');
+  draft.dispatchEvent(new Event('input',{bubbles:true}));draft.scrollTop=draft.scrollHeight;
+  msg('A diktálás elkészült. Ellenőrizd a szöveget, majd indítsd a keresést.');
+ }catch(e){
+  if(current()){
+   const code=e?.message;
+   msg(e?.name==='NotAllowedError'?'A diktáláshoz engedélyezd a mikrofont.':code==='voice_input_disabled'?'Az új hangszolgáltatás még nem érhető el. Írj kézzel.':code==='voice_credit_denied'?'A hangszolgáltatás most nem indítható a kreditvédelem miatt.':code==='voice_field_changed'?'A mező megváltozott; nem írtam felül.':code==='voice_field_limit'?'A diktált szöveg túl hosszú ehhez a mezőhöz.':code==='voice_cancelled'?'Diktálás megszakítva.':code==='voice_empty'?'Nem hallottam értékelhető beszédet.':'A diktálás megszakadt. A szöveged változatlan.');
+  }
+ }finally{finish()}
+};
+mic.onclick=voiceInputPilot?unifiedVoiceInput:legacyVoiceInput;
+const cancelUnifiedVoice=()=>{if(voiceInputPilot)recognizer?.cancel?.()};
+window.shoVoiceInput={cancel:cancelUnifiedVoice};
+window.addEventListener('pagehide',cancelUnifiedVoice);
+window.addEventListener('hashchange',cancelUnifiedVoice);
+window.addEventListener('storage',e=>{if(!e.key||e.key==='hh-profile'||e.key==='hh-guardian-family-auth-v785')cancelUnifiedVoice()});
+document.querySelector('header select').addEventListener('change',cancelUnifiedVoice);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelUnifiedVoice()});
+document.addEventListener('keydown',e=>{if(voiceInputPilot&&e.key==='Escape'&&recognizer){e.preventDefault();cancelUnifiedVoice();msg('Diktálás megszakítva.')}});
 async function transfer(e){
  if(privateAttachmentThread||universalInput?.count()||universalInput?.loading()){e?.preventDefault();msg('A privát csatolmányokat nem adjuk át automatikusan.');return}
  if(turns.some(t=>t.medicalTarget)||medicalTarget(draft.value,null)||isProjectMemoryCommand(draft.value)||turns.some(t=>isProjectMemoryCommand(t.question))||!brief.value.trim())return;
