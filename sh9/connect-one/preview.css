@@ -612,8 +612,8 @@ html[data-sho-quiet-luxury="on"] body:has(#liveMain > .co-mail-detail) nav.co-do
 
 
 /* Smart Holiday Calendar: a civil-date layer; provider event accent colors stay intact. */
-:root[data-owner="z"]{--co-holiday-fill:#963a52;--co-holiday-edge:#e88a9d;--co-rest-fill:#492b37;--co-rest-edge:#a16a7b;--co-birthday-fill:#635137;--co-birthday-edge:#edce9b;--co-nameday-fill:#4f4167;--co-nameday-edge:#cbb6ed}
-:root[data-owner="m"]{--co-holiday-fill:#8e506b;--co-holiday-edge:#f1bdd4;--co-rest-fill:#513b4b;--co-rest-edge:#b78a9e;--co-birthday-fill:#62543f;--co-birthday-edge:#edce9b;--co-nameday-fill:#564363;--co-nameday-edge:#d7b6e4}
+:root[data-owner="z"]{--co-holiday-fill:#922841;--co-holiday-edge:#e88a9d;--co-rest-fill:#78515e;--co-rest-edge:#bc8f9e;--co-birthday-fill:#635137;--co-birthday-edge:#edce9b;--co-nameday-fill:#4f4167;--co-nameday-edge:#cbb6ed}
+:root[data-owner="m"]{--co-holiday-fill:#8e3f59;--co-holiday-edge:#f1bdd4;--co-rest-fill:#815f70;--co-rest-edge:#c8a4b7;--co-birthday-fill:#62543f;--co-birthday-edge:#edce9b;--co-nameday-fill:#564363;--co-nameday-edge:#d7b6e4}
 :root[data-owner] :is(.co-day,.co-agenda-date,.co-calendar-selected-date,.co-holiday-row)[data-holiday-kind="holiday"]{--co-celebration-bg:var(--co-holiday-fill);--co-celebration-rim:var(--co-holiday-edge)}
 :root[data-owner] :is(.co-day,.co-agenda-date,.co-calendar-selected-date,.co-holiday-row)[data-holiday-kind="rest"]{--co-celebration-bg:var(--co-rest-fill);--co-celebration-rim:var(--co-rest-edge)}
 :root[data-owner] :is(.co-day,.co-agenda-date,.co-calendar-selected-date,.co-holiday-row)[data-holiday-kind="work"]{--co-celebration-bg:#453923;--co-celebration-rim:#d6b475}
