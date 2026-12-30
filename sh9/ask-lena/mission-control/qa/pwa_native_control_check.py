@@ -138,7 +138,7 @@ try:
         gauge=page.locator("#mc-codex-premium-usage")
         expect(gauge).to_be_visible()
         title_link=gauge.locator(".mc-usage-title-link")
-        expect(title_link).to_have_attribute("href","https://chatgpt.com/codex/settings/usage?utm_source=chatgpt.com")
+        expect(title_link).to_have_attribute("href","https://chatgpt.com/settings/usage?tab=overview")
         expect(title_link).to_have_attribute("target","_blank")
         expect(title_link).to_have_attribute("rel","noopener noreferrer")
         expect(gauge.locator(".mc-usage-number")).to_have_text(["96%","25%"])
