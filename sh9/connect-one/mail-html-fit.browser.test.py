@@ -43,10 +43,15 @@ try:
    page.set_content("<html><head><meta name='viewport' content='width=device-width, initial-scale=1'><link rel='stylesheet' href='"+base+"/sh9/connect-one/preview.css'></head><body><main class='co-content' id='liveMain'></main></body></html>")
    result=page.evaluate("""async ({base,fixture,width})=>{
     const {createMailFrame}=await import(base+'/sh9/connect-one/mail-html-renderer.mjs');
-    const card=document.createElement('section');card.className='co-mail-detail';
+    const {createMailReaderFocus}=await import(base+'/sh9/connect-one/mail-reader-focus.mjs');
+    const card=document.createElement('article');card.className='co-mail-detail';
+    const top=document.createElement('div');top.className='co-mail-detail-topbar';top.append(createMailReaderFocus(card));
+    const heading=document.createElement('header');heading.className='co-mail-detail-heading';heading.textContent='Synthetic subject';
+    card.append(top,heading);
     const body=document.createElement('section');body.className='co-mail-content';
     const r=createMailFrame(fixture);
     body.append(r.frame);card.append(body);document.getElementById('liveMain').append(card);
+    window.fixtureMailFrame=r.frame;
     return {sandbox:r.frame.getAttribute('sandbox'),links:r.links.length,frameWidth:r.frame.getBoundingClientRect().width,images:r.imagesShown};
    }""",{"base":base,"fixture":fixture,"width":width})
    assert result["sandbox"]=="allow-popups allow-popups-to-escape-sandbox" and result["links"]==2 and result["images"]==1
@@ -86,6 +91,23 @@ try:
     assert page.url==original_url
     assert page.locator("iframe.co-mail-frame").evaluate("f=>f.contentDocument===null")
     popup.close()
+   toggle=page.locator(".co-mail-focus-toggle")
+   assert toggle.get_attribute("aria-pressed")=="false"
+   assert page.locator(".co-mail-detail-heading").is_visible()
+   frame_handle=page.locator("iframe.co-mail-frame").element_handle()
+   for _ in range(2):
+    toggle.click()
+    assert toggle.get_attribute("aria-pressed")=="true"
+    assert toggle.get_attribute("aria-label")=="Normál nézet"
+    assert not page.locator(".co-mail-detail-heading").is_visible()
+    assert page.evaluate("document.querySelector('iframe.co-mail-frame')===window.fixtureMailFrame")
+    assert frame.get_by_role("link",name="Order details").get_attribute("href")=="https://example.com/"
+    assert page.locator("iframe.co-mail-frame").evaluate("f=>f.contentDocument===null")
+    toggle.click()
+    assert toggle.get_attribute("aria-pressed")=="false"
+    assert page.locator(".co-mail-detail-heading").is_visible()
+    assert page.evaluate("document.querySelector('iframe.co-mail-frame')===window.fixtureMailFrame")
+   assert frame_handle.evaluate("f=>f.isConnected")
    plain_text="Hello https://example.com/a?x=1&y=2.\nUnsafe javascript:alert(1) and https://user:pass@example.com/."
    plain=page.evaluate("""async ({base,text})=>{
     const {createPlainMailBody}=await import(base+'/sh9/connect-one/mail-html-renderer.mjs');
