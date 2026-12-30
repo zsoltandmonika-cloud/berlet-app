@@ -1,0 +1,43 @@
+"""Local synthetic avatars only: no real email or remote logo lookup."""
+from functools import partial
+from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
+from pathlib import Path
+from threading import Thread
+from playwright.sync_api import sync_playwright,expect
+ROOT=Path(__file__).resolve().parents[2]
+server=ThreadingHTTPServer(("127.0.0.1",0),partial(SimpleHTTPRequestHandler,directory=str(ROOT)))
+Thread(target=server.serve_forever,daemon=True).start()
+base=f"http://127.0.0.1:{server.server_port}"
+try:
+ with sync_playwright() as pw:
+  browser=pw.chromium.launch(headless=True)
+  for profile in ["z","m"]:
+   page=browser.new_page(viewport={"width":360,"height":800})
+   requests=[]
+   page.on("request",lambda req:requests.append(req.url))
+   page.route("**/*",lambda route:route.continue_() if route.request.url.startswith(base+"/") else route.abort())
+   page.goto(base+"/sh9/connect-one/sender-brand-v1.mjs")
+   page.set_content("<html data-owner='"+profile+"'><head><link rel='stylesheet' href='"+base+"/sh9/connect-one/preview.css'></head><body><main id='fixture'></main></body></html>")
+   page.evaluate("""async base=>{
+    const {attachSenderBrand}=await import(base+'/sh9/connect-one/sender-brand-v1.mjs');
+    const root=document.querySelector('#fixture'),row=document.createElement('div');row.className='co-signature-mail-row';root.append(row);
+    for(const [id,address,cls] of [['known','News <news@aldi.hu>','co-luxury-avatar co-signature-avatar'],['unknown','ALDI <news@evil.example>','co-luxury-avatar co-signature-avatar'],['detail','news@allegro.hu','co-mail-sender-avatar'],['broken','news@aldi.hu','co-luxury-mail-avatar']]){
+     const avatar=document.createElement('span');avatar.id=id;avatar.className=cls;avatar.textContent='AA';row.append(avatar);
+     attachSenderBrand(avatar,address,{rawHeader:true});
+     if(id==='broken')avatar.querySelector('img').dispatchEvent(new Event('error'));
+    }
+   }""",base)
+   for id in ["known","detail"]:
+    expect(page.locator("#"+id+" img")).to_be_visible()
+    assert page.locator("#"+id+" img").evaluate("i=>i.naturalWidth>0 && i.src.startsWith('data:image/webp;base64,')")
+    assert page.locator("#"+id+" img").evaluate("i=>{const a=i.parentElement.getBoundingClientRect(),b=i.getBoundingClientRect();return b.width<=a.width+1&&b.height<=a.height+1&&getComputedStyle(i).objectFit==='contain'}")
+   expect(page.locator("#unknown")).to_have_text("AA")
+   expect(page.locator("#unknown img")).to_have_count(0)
+   expect(page.locator("#broken")).to_have_text("AA")
+   expect(page.locator("#broken img")).to_have_count(0)
+   assert page.locator("#known").bounding_box()["width"]==page.locator("#unknown").bounding_box()["width"]
+   assert all(url.startswith(base+"/") or url.startswith("data:") for url in requests),requests
+   page.close()
+  browser.close()
+  print("PASS local sender logos, both profiles, circle fit and monogram fallback")
+finally:server.shutdown()
