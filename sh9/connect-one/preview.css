@@ -640,3 +640,6 @@ html[data-sho-quiet-luxury="on"] body:has(#liveMain > .co-mail-detail) nav.co-do
 .co-family-item{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:5px;align-items:center;padding:6px 7px;border-radius:10px;border:1px solid var(--co-celebration-rim);background:var(--co-celebration-bg);color:#fff4f8;font-size:12px}
 .co-family-item span{min-width:0;overflow-wrap:anywhere}
 .co-family-item button{min-width:0;min-height:36px;font-size:11px;padding:4px 5px}
+
+/* Routine successful calendar sync remains available to assistive technology without consuming screen space. */
+.co-calendar-sync-status.co-calendar-sync-ok{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip-path:inset(50%);white-space:nowrap!important;border:0!important}
