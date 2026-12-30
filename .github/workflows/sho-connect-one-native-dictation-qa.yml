@@ -1,0 +1,25 @@
+name: Connect One Native Mail Dictation QA
+on:
+  pull_request:
+    paths:
+      - 'sh9/connect-one/mail-native-dictation-v1*'
+      - 'sh9/connect-one/mail-compose.mjs'
+      - 'sh9/connect-one/live-page.mjs'
+      - 'sh9/connect-one/live.html'
+      - 'sh9/connect-one/preview.css'
+      - '.github/workflows/sho-connect-one-native-dictation-qa.yml'
+permissions:
+  contents: read
+jobs:
+  native-dictation:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node --test sh9/connect-one/mail-native-dictation-v1.test.mjs
+          node --check sh9/connect-one/mail-compose.mjs
+          node --check sh9/connect-one/live-page.mjs
+          node --check sh9/connect-one/mail-native-dictation-v1.mjs
