@@ -86,3 +86,6 @@ jobs:
           node --check oracle-engine-pilot-server.mjs
           node --check oracle-engine-pilot-ui.mjs
           node --test oracle-engine-pilot-server.test.mjs
+
+      - name: Pilot rollout syntax validation (no host mutation)
+        run: python3 -m py_compile oracle-engine-pilot-rollout.py
