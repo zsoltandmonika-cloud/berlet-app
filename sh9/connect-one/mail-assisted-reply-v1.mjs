@@ -1,3 +1,4 @@
+import {extractFacts,reviewFacts} from './mail-reply-facts.mjs?v=1446-rc2';
 // Lilli's deterministic checks. No transport, secrets, mail capabilities or storage.
 export const VERSION = 'MAIL_ASSISTED_REPLY_V1';
 export const LIMIT = Object.freeze({message: 8000, instruction: 1200, draft: 6000});
@@ -56,21 +57,7 @@ export function openedText({body, bodyFormat, bodyTruncated}, doc) {
   return text((start < 0 ? lines : lines.slice(0, start)).join('\n'), LIMIT.message);
 }
 
-const dates = /\b(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow|today|tonight|january|february|march|april|may(?!\s+(?:i|we|you)\b)|june|july|august|september|october|november|december)\b|(?:hétfő|kedd|szerda|csütörtök|péntek|szombat|vasárnap|holnap|január|február|március|április|május|június|július|augusztus|szeptember|október|november|december)\p{L}*/giu;
-const numbers = /\d+(?:[.,:/-]\d+)*/gu;
-const commitments = /\b(?:will|shall|promise|guarantee|accepted|accept|agreed|agree|approved|approve|confirmed|confirm|commit|definitely|(?:i|we) can|attending|(?:payment|transfer) is complete|count on me|have paid|have sent|booked|paid|transferred|works for me)\b|[’']ll\b|vállal|ígér|elfogad|jóváhagy|megerősít|fizet|utal[otn]|küld[öetj]|ott leszek|részt veszek|megfelel|garantál|számíthat|biztosítom|fogok|megyek|megoldom|érkezem/iu;
-const unique = (source, pattern) => [...new Set(source.toLowerCase().match(pattern) || [])];
 const suspicious = value => injection.test(value.normalize('NFKC').replace(/\s+/gu,' '));
-
-// Keep decimal points and question polarity intact. An owner asking whether
-// to agree must not be interpreted as the owner's approval.
-function statements(value) {
-  return value.toLowerCase().split(/(?:[.!](?!\d)|\n|(?<=\?))/u).map(line => line.trim()).filter(Boolean);
-}
-function requiresApproval(sentence) {
-  if (/^(?:can|could|would) you (?:please )?confirm\b[^,;]*\?$/iu.test(sentence)) return false;
-  return commitments.test(sentence);
-}
 
 export function makeRequest({requestId, message, instruction, language, tone, length, preview = null}) {
   requireValid(typeof requestId === 'string' && /^[a-zA-Z0-9_-]{1,64}$/.test(requestId));
@@ -81,9 +68,10 @@ export function makeRequest({requestId, message, instruction, language, tone, le
   if (preview !== null) preview = text(preview, LIMIT.draft);
   requireValid(![message,instruction,preview || ''].some(suspicious), 'unsafe_content');
   // Only an explicitly submitted preview may be refined. Never read the composer.
+  const {dates,numbers} = extractFacts(message);
   const facts = Object.freeze({
-    dates: Object.freeze(unique(message, dates)),
-    numbers: Object.freeze(unique(message, numbers)),
+    dates: Object.freeze(dates),
+    numbers: Object.freeze(numbers),
     asksForDecision: /\?|please confirm|kérlek|kérem/iu.test(message)
   });
   return Object.freeze({version: VERSION, requestId, operation: preview === null ? 'generate' : 'refine',
@@ -95,23 +83,20 @@ export function makeRequest({requestId, message, instruction, language, tone, le
 export function checkResponse(result, request) {
   shape(result, ['version','requestId','draft','missingFacts']);
   requireValid(result.version === VERSION && result.requestId === request.requestId, 'reply_mismatch');
-  const draft = text(result.draft, LIMIT.draft);
-  requireValid(!headers.test(draft) && !suspicious(draft) && !/(?:@|https?:|www\.)/iu.test(draft), 'unsafe_content');
+  const {draft,confirmation} = reviewPreview(result.draft,request.untrusted.message,request.instruction);
   const {missingFacts} = result;
   requireValid(Array.isArray(missingFacts) && missingFacts.length <= 5 &&
     missingFacts.every(k => ['date','amount','decision','details','verification'].includes(k)));
-  const {instruction,untrusted:{message,facts}} = request;
-  for (const pattern of [numbers, dates]) {
-    const evidence = new Set(unique(message + '\n' + instruction, pattern));
-    requireValid(unique(draft, pattern).every(item => evidence.has(item)), 'unsupported_fact');
-  }
-  // An incoming request, or a previous suggestion, never authorizes a promise.
-  const approved = new Set(statements(instruction));
-  for (const sentence of statements(draft)) {
-    if (requiresApproval(sentence)) requireValid(approved.has(sentence), 'unsupported_commitment');
-  }
+  const {facts} = request.untrusted;
   const warnings = new Set(missingFacts);
   if (facts.asksForDecision) warnings.add('decision');
   if (facts.dates.length || facts.numbers.length) warnings.add('verification');
-  return Object.freeze({draft, missingFacts: Object.freeze([...warnings])});
+  return Object.freeze({draft, ...(confirmation ? {confirmation} : {}), missingFacts: Object.freeze([...warnings])});
+}
+
+// Compute this locally again after edits. A provider cannot nominate or approve a commitment.
+export function reviewPreview(value, message, instruction) {
+  const draft = text(value, LIMIT.draft);
+  requireValid(!headers.test(draft) && !suspicious(draft) && !/(?:@|https?:|www\.)/iu.test(draft), 'unsafe_content');
+  return {draft,confirmation:reviewFacts(draft,message,instruction)};
 }

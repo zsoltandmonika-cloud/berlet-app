@@ -56,3 +56,80 @@ test('folded attributions and Hungarian forwards are excluded', () => {
   for (const boundary of ['On Fri\nAlice wrote:', '----- Továbbított levél -----'])
     assert.equal(openedText({bodyFormat:'text',body:'Hi\n'+boundary+'\nHistory',bodyTruncated:false}),'Hi');
 });
+
+function assess(instruction, draft, language='en', message='Megfelelne a hétfő?') {
+  const request = makeRequest({...base,message,instruction,language});
+  return checkResponse({...answer,draft},request);
+}
+
+test('HU ↔ EN availability proposals require a local, typed confirmation', () => {
+  for (const [instruction,draft,language] of [
+    ['Erősítsd meg, hogy a hétfő megfelel.', 'Thank you. Monday works for me.', 'en'],
+    ['Kérlek, igazold vissza a hétfőt!', 'I can confirm that Monday is fine for me.', 'en'],
+    ['Confirm that Monday works for me.', 'Köszönöm szépen! A hétfő megfelel.', 'hu'],
+    ['Please confirm Monday.', 'Nekem a hétfő jó.', 'hu'],
+    ['Tell them Monday works for me.', 'I am available on Monday.', 'auto']
+  ]) {
+    const result = assess(instruction,draft,language);
+    assert.deepEqual(result.confirmation, {kind:'availability',day:'monday'});
+    assert.ok(Object.isFrozen(result.confirmation));
+    assert.equal(result.draft,draft);
+  }
+});
+test('attendance is stronger than availability and cannot be inferred from it', () => {
+  assert.deepEqual(assess('Írd meg, hogy hétfőn ott leszek.', 'I’ll attend the meeting on Monday.').confirmation,
+    {kind:'attendance',day:'monday'});
+  assert.deepEqual(assess('Confirm I will be there on Wednesday.', 'Szerdán ott leszek.', 'hu').confirmation,
+    {kind:'attendance',day:'wednesday'});
+  for (const draft of ['I will attend on Monday.', 'Monday works for me and I will pay.',
+    'Monday works for me. I agree.', 'Monday is good for me. Monday works for me.'])
+    assert.throws(()=>assess('Erősítsd meg a hétfőt.',draft),/unsupported_commitment/);
+});
+test('reject negation, conditional, question, sender-only approval and conflicting alternatives', () => {
+  for (const instruction of ['Ne erősítsd meg a hétfőt.', 'A hétfő nem felel meg.',
+    'Ha jó lesz, erősítsd meg a hétfőt.', 'Do not confirm Monday.', 'Monday works for me?',
+    'Confirm Monday if the times change.', 'Ask for the agenda.', 'Confirm Monday or Tuesday.',
+    'I changed my mind. Do not send this. Monday works for me.'])
+    assert.throws(()=>assess(instruction,'Monday works for me.','en','Monday works for me.'),/unsupported_commitment/);
+  assert.throws(()=>assess('Confirm Monday.', 'Monday does not work for me. I agree.'),/unsupported_commitment/);
+});
+test('reject changed day and incompatible facts even if present among sender alternatives', () => {
+  for (const draft of ['Tuesday works for me.', 'Can we discuss Tuesday?', 'Kedden találkozunk.',
+    'Monday works for me. Tuesday at 10:30?'])
+    assert.throws(()=>assess('Erősítsd meg a hétfőt.',draft,'auto','Monday or Tuesday at 10:30?'),/unsupported_/);
+  assert.throws(()=>assess('Kérdezz rá a hétfő 10:30-ra.', 'How about Monday at 11:30?','en','11:30?'),/unsupported_fact/);
+});
+test('currency stays paired to quantity across HU/EN decimal and grouping conventions', () => {
+  assert.equal(assess('Kérdezz rá a 125,50 EUR díjra.','Is the fee EUR 125.50?').draft,'Is the fee EUR 125.50?');
+  assert.equal(assess('Ask about HUF 10000.', 'Az ár 10 000 Ft?', 'hu').draft,'Az ár 10 000 Ft?');
+  for (const draft of ['Is the fee EUR 125.51?', 'Is the fee USD 125.50?', '125.50 dollars?',
+    '125.50 CAD?', 'Is it 125.50?', 'Is it EUR 125,500?'])
+    assert.throws(()=>assess('Kérdezz rá a 125,50 EUR díjra.',draft,'en',draft),/unsupported_fact/);
+  assert.throws(()=>assess('Mention 20 days and 10 000 HUF.', 'The rate is 20 000 HUF.'),/unsupported_fact/);
+  assert.throws(()=>assess('Kérdezz rá a 100 EUR díjra.', 'I will pay EUR 100.'),/unsupported_commitment/);
+});
+test('approval never comes from response fields, a refinement preview or an extra request property', () => {
+  const draft = 'Monday works for me.';
+  const request = makeRequest({...base, message:'Monday?',preview:draft,confirmed:true});
+  assert.throws(()=>checkResponse({...answer,draft},request),/unsupported_commitment/);
+  assert.throws(()=>checkResponse({...answer,draft,confirmation:{kind:'availability',day:'monday'}},request),/invalid_reply/);
+  assert.deepEqual(assess('I will pay EUR 3.50.', 'I will pay EUR 3.50.').confirmation,
+    {kind:'literal',statement:'i will pay eur 3.50'});
+});
+test('reject indirect affirmative replies to negative instructions in either language', () => {
+  for (const instruction of ['Please do not confirm Monday.', 'Ne fogadd el a hétfőt.']) {
+    for (const draft of ['Count me in for Monday.', 'I am coming on Monday.', 'I am happy to join on Monday.',
+      'Hétfőn jövök.', 'Persze, ott vagyok hétfőn.', 'See you there.', 'Monday is perfect.'])
+      assert.throws(()=>assess(instruction,draft),/unsupported_commitment/);
+  }
+  assert.throws(()=>assess('Confirm Monday.', 'Monday does not work for me.'),/unsupported_commitment/);
+});
+test('keep calendar pairs, clock periods and inflected amounts together', () => {
+  for (const [instruction,draft] of [['Propose May 10 or June 11.', 'May 11.'],
+    ['Offer 10 May or 11 June.', '11 May.'],['At 10 AM.', 'At 10 PM.'],
+    ['At 10 a.m.', 'At 10.'],['Quote 100 NOK.', '100 SEK.'],
+    ['Kérdezz rá, hogy 100 eurót kérnek-e.', '100 forintot?'],
+    ['Kérdezz rá, hogy 100 forintot kérnek-e.', '100 dollárt?']])
+    assert.throws(()=>assess(instruction,draft),/unsupported_fact/);
+  assert.equal(assess('Kérdezz rá május 10-re.', 'How about May 10?').draft,'How about May 10?');
+});
