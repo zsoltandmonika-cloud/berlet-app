@@ -111,6 +111,11 @@ function requiresApproval(sentence) {
     (calendarFacts(sentence).dates.length > 0 && /\b(?:work|works|fine|good|suitable|great|perfect|suits|not|cannot)\b|jó|alkalmas|tökéletes|nem|felel meg/u.test(sentence));
 }
 
+// No arithmetic or conversion of scale, frequency or unit prices. A number
+// without its qualifier is not evidence for a total (or the reverse).
+const qualified = /(?<!\p{L})(?:hundreds?|thousands?|millions?|billions?|trillions?|ezer\p{L}*|millió\p{L}*|milliárd\p{L}*|per|each|hourly|daily|weekly|monthly|yearly|annually|total|összesen|óránként|naponta|havonta|évente|darabonként)(?!\p{L})|\/\s*\p{L}/u;
+const negative = /\b(?:no|not|never|cannot|ne|nem|semmiképp|tilos|without|omit|exclude)\b|n't\b/u;
+
 export function reviewFacts(draft, message, instruction) {
   const authorized = schedule(instruction,true);
   const literal = statements(instruction);
@@ -127,8 +132,13 @@ export function reviewFacts(draft, message, instruction) {
   }
   if (confirmations.length > 1) throw Error('unsupported_commitment');
   const owner = extractFacts(instruction), source = extractFacts(message), reply = extractFacts(draft);
-  if (reply.dates.length && /\b(?:no|not|never|cannot|ne|nem|semmiképp)\b|n't\b/u.test(normalized(instruction)) &&
-      normalized(instruction) !== normalized(draft)) throw Error('unsupported_commitment');
+  if ((reply.dates.length || reply.quantities.length) && negative.test(normalized(instruction)))
+    throw Error('unsupported_commitment');
+  if (reply.quantities.length) {
+    const evidence = owner.quantities.length ? instruction : message;
+    if ((qualified.test(normalized(evidence)) || qualified.test(normalized(draft))) &&
+        normalized(draft) !== normalized(instruction)) throw Error('unsupported_fact');
+  }
   for (const key of ['dates','pairs','quantities']) {
     // When the owner specifies a value the sender cannot supply an alternative.
     const evidence = owner[key].length ? owner[key] : source[key];

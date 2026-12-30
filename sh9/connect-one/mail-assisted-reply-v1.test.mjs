@@ -133,3 +133,18 @@ test('keep calendar pairs, clock periods and inflected amounts together', () => 
     assert.throws(()=>assess(instruction,draft),/unsupported_fact/);
   assert.equal(assess('Kérdezz rá május 10-re.', 'How about May 10?').draft,'How about May 10?');
 });
+test('do not infer totals, discard scale or repeat a prohibited amount', () => {
+  for (const [instruction,draft] of [
+    ['Mention 100 EUR million.', '100 euros.'],
+    ['Mention 100 million HUF.', '100 thousand HUF.'],
+    ['Quote 300 USD per hour.', '300 USD in total.'],
+    ['Quote 300 USD.', '300 USD/hour.'],
+    ['Az ár 100 millió forint.', '100 ezer forint.'],
+    ['Kérdezz rá az óránként 5000 Ft díjra.', '5000 Ft?']
+  ]) assert.throws(()=>assess(instruction,draft),/unsupported_fact/);
+  for (const instruction of ['Do not mention the price of 100 euros.', 'Ne írd le, hogy 100 EUR.',
+    'Omit the price.', 'Az összeget tilos megadni.'])
+    assert.throws(()=>assess(instruction,'100 euros.','en','100 EUR'),/unsupported_commitment/);
+  assert.equal(assess('Do not mention the price of 100 euros.', 'Thank you.').draft,'Thank you.');
+  assert.equal(assess('I will pay 300 USD per hour.', 'I will pay 300 USD per hour.').confirmation.kind,'literal');
+});
