@@ -9,7 +9,7 @@ import {validMailFolder,validReadableMailFolder,projectFolderUnread} from './mai
 import {validAttachmentId,projectAttachmentList,projectAttachmentFile} from './mail-attachments.mjs';
 // Authenticated live Connect One client. Instantiate only with trusted deployment configuration.
 // Never persist provider tokens, SHO session tokens, or mailbox/calendar data here.
-import {accountKey,normalizeRecord} from './account-model.mjs?v=20261229-inbox-hotfix-1';
+import {accountKey,normalizeRecord} from './account-model.mjs?v=20261230-sender-domain-1';
 import {validGraphMessageId,projectMessageDetail} from './mail-detail.mjs';
 const providers=new Set(['gmail','outlook','m365']), profiles=new Set(['z','m']);
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
