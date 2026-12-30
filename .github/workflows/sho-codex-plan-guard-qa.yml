@@ -58,5 +58,6 @@ jobs:
       - name: Mission Control clean-start candidate (no host mutation)
         run: |
           python3 -m py_compile oracle-archive-clean-start.py
+          python3 oracle-archive-clean-start-test.py
           node --check oracle-clean-start-server.mjs
           node --test oracle-clean-start-server.test.mjs
