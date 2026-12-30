@@ -233,10 +233,10 @@ function ui(){
  // Privacy details remain accessible through the compact document-source control.
  // Do not add the verbose paragraph between the composer and AI answer.
  var privacy=document.createElement('span');privacy.id='hhAi331Privacy';
- privacy.hidden=true;actions.parentNode.insertBefore(privacy,actions.nextSibling);
+ privacy.hidden=false;privacy.textContent='Diktálás: a hangot az OpenAI dolgozza fel. A SHO nem ment hangfelvételt.';actions.parentNode.insertBefore(privacy,actions.nextSibling);
  var mic=el('hhMic299');if(mic){
   mic.setAttribute('aria-label','Diktálás');mic.title='Diktálás · OpenAI beszédfelismerés';mic.textContent='🎤';
-  mic.setAttribute('aria-describedby','askSpeech323');
+  mic.setAttribute('aria-describedby','hhAi331Privacy askSpeech323');
   var mo=new MutationObserver(function(){
    if(!mic.isConnected){mo.disconnect();return}
    var desired=mic.getAttribute('aria-pressed')==='true'?'⏹️':'🎤';
