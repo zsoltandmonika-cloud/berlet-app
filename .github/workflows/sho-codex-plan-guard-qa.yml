@@ -67,3 +67,7 @@ jobs:
           node --check oracle-clean-gauge-ui.mjs
           node --test oracle-clean-gauge-server.test.mjs
           python3 qa/clean_gauge_browser_check.py
+      - name: Clean Gauge rollout offline guard checks
+        run: |
+          python3 -m py_compile oracle-clean-gauge-rollout.py
+          python3 oracle-clean-gauge-rollout-test.py
