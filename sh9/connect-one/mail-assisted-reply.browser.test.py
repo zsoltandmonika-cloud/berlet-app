@@ -51,6 +51,10 @@ const approvedAuthorizer = ({version, requestId, binding}) => {
         await new Promise(resolve=>window.release=resolve);
       }
       const hu = request.language==='hu';
+      if(window.mode==='commitment'){
+        const draft=hu?'Köszönöm. A hétfő megfelel.':'Thank you. Monday works for me.';
+        return {version,requestId,draft,missingFacts:[]};
+      }
       const draft = request.operation==='generate' ?
         (hu?'Köszönöm a meghívást.':'Thank you for the invitation.') :
         (hu?'Kérem a részleteket.':'Could you share more details?');
@@ -63,12 +67,15 @@ const approvedAuthorizer = ({version, requestId, binding}) => {
 
 class Fixture:
     def __init__(self, browser, profile="z", *, enabled=True, accepted=True, grant=True,
-                 malicious=False, desktop=False):
+                 malicious=False, desktop=False, unread=True):
         self.profile = profile
         self.lang = "en" if profile == "z" else "hu"
         self.provider = "gmail" if profile == "z" else "outlook"
         self.key = json.dumps([profile, self.provider, CID], separators=(",", ":"))
         self.calls, self.errors, self.sent = [], [], []
+        self.unread = unread
+        self.opening = False
+        self.mark_count = 0
         self.manual = False
         self.traffic = []
         self.malicious = malicious
@@ -97,8 +104,17 @@ class Fixture:
         page.on("pageerror", lambda exc: self.errors.append(str(exc)))
         page.goto(SITE + "/sh9/connect-one/live.html")
         page.locator(".co-inbox-preview summary").click()
+        expect(page.locator(".co-inbox-row")).to_be_visible()
+        # The background preview also fetches detail, without marking the mail.
+        assert self.calls[-1] == "mail-detail" and self.mark_count == 0
+        self.calls.clear()
+        self.opening = True
         page.locator(".co-inbox-row").click()
         expect(page.locator(".co-mail-detail")).to_be_visible()
+        self.opening = False
+        assert self.calls == ["mail-detail"] + (["mail-identity", "mail-action"] if unread else [])
+        assert self.mark_count == int(unread)
+        expect(page.locator(".co-mail-read-state")).to_have_text("Read" if self.lang == "en" else "Olvasott")
         expect(page.locator("html")).to_have_attribute("data-owner", profile)
         expect(page.locator(".co-dock")).to_be_hidden()
         self.calls.clear()
@@ -129,6 +145,7 @@ class Fixture:
                 return route.fulfill(content_type="text/javascript", body=(
                     "window.HH_CENTRAL_VAULT={enabled:true,supabaseUrl:location.origin,publishableKey:'fixture'}"))
             if path.startswith("/connect-one/v1/") and req.method == "POST":
+                assert req.headers.get("authorization") == f"Bearer x.{TOKEN}.x"
                 data = self.api(path.split("/")[-1], req.post_data_json)
                 return route.fulfill(json=data)
             file = (ROOT / path[1:]).resolve()
@@ -170,10 +187,18 @@ class Fixture:
             return dict(result, data=[dict(id="INBOX", name="Inbox", unread=1)])
         if kind == "mail-identity":
             return dict(result, address=ACCOUNT, capabilities=dict(send=True, markRead=True, delete=True))
+        if kind == "mail-action":
+            self.mark_count += 1
+            assert operation == "snapshot" and self.opening and self.unread and self.mark_count == 1
+            folder = {} if self.provider == "gmail" else {"folder": "inbox"}
+            assert payload["mailAction"] == dict(action="mark-read", isRead=True, confirmed=True,
+                                                 expectedSender=ACCOUNT, messageId="msg", **folder)
+            return dict(result, result=dict(action="mark-read", accepted=True))
         if kind == "reply-target":
             assert payload["messageId"] == "msg"
             return dict(result, messageId="msg", targets=TARGETS)
-        item = dict(id="msg", title=SUBJECT, at=STAMP, unread=True)
+        # Return the original snapshot even on back navigation so any second mark is detectable.
+        item = dict(id="msg", title=SUBJECT, at=STAMP, unread=self.unread)
         if kind == "mail":
             return dict(result, rows=[dict(result, **item)], warnings=[], complete=True, paginationComplete=True)
         if kind == "mail-detail":
@@ -198,6 +223,7 @@ class Fixture:
             self.page.screenshot(path=Path(folder) / f"{self.profile}-{self.width}-{name}.png")
 
     def done(self):
+        assert self.mark_count == int(self.unread)
         assert not self.page.evaluate("window.unexpectedRPC.length")
         assert not self.errors, self.errors
         self.page.context.close()
@@ -244,6 +270,95 @@ def open_assistant(f):
 def no_automatic_calls(f):
     assert f.calls == ["mail-identity", "reply-target"]
     assert not f.sent and not f.traffic, f.traffic
+
+
+def cancel_to_reader(f):
+    open_assistant(f)
+    f.instruction.fill("Thank them.")
+    f.generate.click()
+    expect(f.preview).to_be_visible()
+    f.cancel.click()
+    no_automatic_calls(f)
+    f.page.locator(".co-signature-back").click()
+    expect(f.assist).to_be_visible()
+    assert f.calls == ["mail-identity", "reply-target", "mail-detail"]
+    f.done()
+    print("PASS", f.provider, "explicit mark once" if f.unread else "already read, no mark",
+          "and no status writes from AI or return to reader")
+
+
+def bilingual_commitment(f, negate=False):
+    open_assistant(f)
+    f.page.evaluate("window.mode='commitment'")
+    to_en = f.lang == "hu"
+    language = "en" if to_en else "hu"
+    instruction = "Erősítsd meg, hogy a hétfő megfelel." if to_en else "Confirm that Monday works for me."
+    draft = "Thank you. Monday works for me." if to_en else "Köszönöm. A hétfő megfelel."
+    changed = draft.replace("Monday", "Tuesday").replace("hétfő", "kedd")
+    approval = f.dialog.locator(".co-reply-confirmation input[name=confirmCommitment]")
+    f.dialog.locator("[name=language]").select_option(language)
+    f.instruction.fill("Ne erősítsd meg a hétfőt." if negate else instruction)
+    f.generate.click()
+    if negate:
+        expect(f.status).to_contain_text("nem ellenőrizhető")
+        expect(f.generate).to_be_enabled()
+        expect(f.preview).not_to_be_visible()
+        expect(approval).not_to_be_visible()
+        expect(f.insert).to_be_disabled()
+        f.cancel.click()
+        expect(f.body).to_have_value(" \n\n-- \n" + SIGNATURE)
+        no_automatic_calls(f)
+        f.done()
+        print("PASS HU negation blocks an affirmative EN commitment")
+        return
+    expect(f.preview).to_have_value(draft)
+    expect(approval).to_be_visible()
+    expect(f.dialog.locator(".co-reply-confirmation")).to_contain_text(
+        "Megfelel nekem a hétfő." if to_en else "Monday works for me.")
+    expect(approval).not_to_be_checked()
+    expect(f.insert).to_be_disabled()
+    approval.scroll_into_view_if_needed()
+    f.capture("confirmation")
+    approval.check()
+    expect(f.insert).to_be_enabled()
+    f.preview.fill(("Hello! " if to_en else "Szia! ") + draft)
+    expect(approval).not_to_be_checked()
+    expect(f.insert).to_be_disabled()
+    approval.check()
+    f.generate.click()
+    expect(f.preview).to_have_value(draft)
+    expect(approval).not_to_be_checked()
+    expect(f.insert).to_be_disabled()
+    approval.check()
+    f.preview.fill(changed)
+    expect(f.insert).to_be_disabled()
+    f.preview.fill(draft)
+    expect(approval).not_to_be_checked()
+    expect(f.insert).to_be_disabled()
+    approval.check()
+    f.instruction.fill("Ne erősítsd meg a hétfőt." if to_en else "Do not confirm Monday.")
+    expect(approval).not_to_be_checked()
+    expect(f.status).to_contain_text("finomítsd" if to_en else "Refine")
+    expect(f.insert).to_be_disabled()
+    f.generate.click()
+    expect(f.status).to_contain_text("nem ellenőrizhető" if to_en else "Could not verify")
+    expect(f.insert).to_be_disabled()
+    f.instruction.fill(instruction)
+    expect(f.insert).to_be_disabled()
+    f.generate.click()
+    expect(approval).to_be_visible()
+    expect(approval).not_to_be_checked()
+    expect(f.insert).to_be_disabled()
+    approval.check()
+    f.insert.click()
+    expect(f.dialog).not_to_be_visible()
+    assert f.body.input_value() == draft + " \n\n-- \n" + SIGNATURE
+    expect(f.confirm).not_to_be_checked()
+    expect(f.send).to_be_disabled()
+    assert f.page.evaluate("window.requests.map(r=>r.operation)") == ["generate", "refine", "refine", "refine"]
+    no_automatic_calls(f)
+    f.done()
+    print("PASS", f.lang, "to", language, "approval reset on edit and refine, changed date rejected")
 
 
 def assisted_mail(f):
@@ -429,8 +544,12 @@ if __name__ == "__main__":
         ordinary_mail(Fixture(browser, enabled=False))
         ordinary_mail(Fixture(browser, "m", accepted=False))
         for profile in ("z", "m"):
+            for unread in (False, True):
+                cancel_to_reader(Fixture(browser, profile, unread=unread))
+            bilingual_commitment(Fixture(browser, profile))
             for desktop in (False, True):
                 assisted_mail(Fixture(browser, profile, desktop=desktop))
+        bilingual_commitment(Fixture(browser, "m"), negate=True)
         for case in ("unavailable", "mismatch", "denied", "malicious"):
             denied(Fixture(browser, grant=case != "unavailable", malicious=case == "malicious"), case)
         mismatched_refinement(Fixture(browser))

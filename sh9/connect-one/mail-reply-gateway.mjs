@@ -1,4 +1,4 @@
-import {makeRequest, checkResponse, VERSION} from './mail-assisted-reply-v1.mjs';
+import {makeRequest, checkResponse, VERSION} from './mail-assisted-reply-v1.mjs?v=1446-rc2';
 import {validMailFolder} from './mail-folders.mjs';
 import {validGraphMessageId} from './mail-detail.mjs';
 import {validGmailMessageId} from './gmail-detail.mjs';

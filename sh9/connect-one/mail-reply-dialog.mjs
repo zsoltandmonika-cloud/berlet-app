@@ -1,7 +1,8 @@
-import {createReplyGateway} from './mail-reply-gateway.mjs';
-import {LIMIT, openedText} from './mail-assisted-reply-v1.mjs';
+import {createReplyGateway} from './mail-reply-gateway.mjs?v=1446-rc2';
+import {confirmationLabel} from './mail-reply-facts.mjs?v=1446-rc2';
+import {LIMIT, openedText, reviewPreview} from './mail-assisted-reply-v1.mjs?v=1446-rc2';
 import {attachNativeDictation} from './mail-native-dictation-v1.mjs?v=20261230-2';
-export {pilotEnabled} from './mail-reply-gateway.mjs';
+export {pilotEnabled} from './mail-reply-gateway.mjs?v=1446-rc2';
 export const spark = 'M10 3Q11 12 19 13Q11 14 10 22Q9 14 1 13Q9 12 10 3ZM19 1v7m-3.5-3.5h7';
 
 export function attachReplyDialog({root, canEdit, insert, config, currentBinding, message, signal, en}) {
@@ -81,7 +82,13 @@ export function attachReplyDialog({root, canEdit, insert, config, currentBinding
   const hint = element('small',tr('A finomítás a fenti utasítást és ezt a változatot használja. A beillesztés a meglévő szöveg elé kerül.',
     'Refine uses your instruction and this preview. Insert adds it before your existing text.'));
   const result = element('section','','co-reply-result');
-  result.append(review,warnings,hint);
+  const approval = element('label','','co-reply-confirmation');
+  const confirm = element('input'), summary = element('span');
+  confirm.type = 'checkbox';
+  confirm.name = 'confirmCommitment';
+  confirm.autocomplete = 'off';
+  approval.append(confirm,summary);
+  result.append(review,warnings,approval,hint);
   const footer = element('footer');
   const cancel = button('cancel',tr('Mégse','Cancel')), generate = button('generate',''), apply = button('insert',tr('Beillesztés','Insert'));
   footer.append(cancel,generate,apply);
@@ -92,6 +99,40 @@ export function attachReplyDialog({root, canEdit, insert, config, currentBinding
 
   let mismatch = false, context = '', turn = null, pending = false, listening = false, voice = null;
   const active = () => dialog.open && turn && !turn.signal.aborted && canEdit() && gateway.current();
+  // Local review only. Bind the gesture to this exact set of inputs and
+  // preview, never to a provider field, stored preference or send checkbox.
+  const settingsKey = () => JSON.stringify([instruction.value,language.value,tone.value,length.value]);
+  let generatedFor = null, reviewed = null, approved = null;
+  function resetReview() {
+    reviewed = approved = null;
+    confirm.checked = false;
+    approval.hidden = true;
+    summary.textContent = '';
+  }
+  function reviewEdits() {
+    resetReview();
+    if (result.hidden || mismatch || pending) return;
+    if (settingsKey() !== generatedFor) {
+      status.textContent = tr('A módosításokhoz finomítsd a választ.','Refine to apply your changes.');
+      return;
+    }
+    try {
+      const {confirmation} = reviewPreview(preview.value,context,instruction.value);
+      reviewed = {value:preview.value,confirmation};
+      if (confirmation) {
+        summary.textContent = confirmationLabel(confirmation,en);
+        approval.hidden = false;
+      }
+      status.textContent = '';
+    } catch {
+      status.textContent = tr('Ellenőrizd a tényeket és a vállalásokat, vagy válaszolj kézzel.',
+        'Check the facts and commitments, or reply manually.');
+    }
+  }
+  function canInsert() {
+    return reviewed && reviewed.value === preview.value && generatedFor === settingsKey() &&
+      (!reviewed.confirmation || (approved === reviewed && confirm.checked));
+  }
   function sync() {
     launch.disabled = mismatch || !canEdit() || !gateway.current();
     const refining = !result.hidden;
@@ -99,7 +140,8 @@ export function attachReplyDialog({root, canEdit, insert, config, currentBinding
     generate.disabled = mismatch || !active() || !gateway.available() || pending || listening || !instruction.value.trim() ||
       !context || (refining && !preview.value.trim());
     apply.hidden = !refining;
-    apply.disabled = mismatch || !active() || pending || listening || !preview.value.trim();
+    apply.disabled = mismatch || !active() || pending || listening || !canInsert();
+    confirm.disabled = mismatch || !active() || pending || listening || !reviewed?.confirmation;
     for (const field of [language,tone,length,instruction,preview]) field.disabled = pending;
     voice?.sync();
   }
@@ -127,6 +169,8 @@ export function attachReplyDialog({root, canEdit, insert, config, currentBinding
     dialog.close();
     context = instruction.value = preview.value = excerpt.textContent = status.textContent = '';
     warnings.replaceChildren();
+    generatedFor = null;
+    resetReview();
     pending = false;
     sync();
   }
@@ -161,7 +205,9 @@ export function attachReplyDialog({root, canEdit, insert, config, currentBinding
   }
   generate.onclick = async () => {
     if (!active() || generate.disabled || pending) return;
-    const run = turn;
+    const run = turn, inputs = settingsKey();
+    generatedFor = null;
+    resetReview();
     pending = true;
     status.textContent = tr('Lilli ellenőriz, Léna fogalmaz…','Lilli is checking facts. Léna is drafting…');
     sync();
@@ -169,6 +215,7 @@ export function attachReplyDialog({root, canEdit, insert, config, currentBinding
       const answer = await gateway.generate({message:context,instruction:instruction.value,
         language:language.value,tone:tone.value,length:length.value,preview:result.hidden?null:preview.value},run.signal);
       if (turn !== run || !active()) return;
+      generatedFor = inputs;
       preview.value = answer.draft;
       result.hidden = false;
       showWarnings(answer.missingFacts);
@@ -187,12 +234,15 @@ export function attachReplyDialog({root, canEdit, insert, config, currentBinding
     } finally {
       if (turn === run) {
         pending = false;
-        if (active()) sync(); else close();
+        if (active()) {
+          if (generatedFor !== null) reviewEdits();
+          sync();
+        } else close();
       }
     }
   };
   apply.onclick = () => {
-    if (!active() || apply.disabled || pending) return;
+    if (!active() || apply.disabled || mismatch || pending || listening || !canInsert()) return;
     const outcome = insert(preview.value);
     if (outcome === 'inserted') { close(); return; }
     status.textContent = outcome === 'signature' ? tr('Töröld az aláírást a javaslatból.','Remove the signature from the preview.') :
@@ -203,7 +253,11 @@ export function attachReplyDialog({root, canEdit, insert, config, currentBinding
   launch.onclick = open;
   cancel.onclick = close;
   dialog.oncancel = event => {event.preventDefault();close()};
-  dialog.oninput = sync;
+  dialog.oninput = event => {
+    if (event.target === confirm) approved = confirm.checked ? reviewed : null;
+    else if (!result.hidden) reviewEdits();
+    sync();
+  };
   signal.addEventListener('abort',close,{once:true});
   sync();
   return {open,sync,isOpen:()=>dialog.open};

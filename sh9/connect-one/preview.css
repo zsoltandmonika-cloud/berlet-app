@@ -672,3 +672,9 @@ html[data-sho-quiet-luxury="on"] body:has(#liveMain > .co-mail-detail) nav.co-do
  .co-reply-dialog footer button{font-size:12px}
  .co-reply-speech small{font-size:11px}
 }
+.co-reply-dialog .co-reply-confirmation{
+ display:flex;align-items:center;gap:12px;min-height:48px;padding:10px 12px;
+ border:1px solid var(--lux-rim);border-radius:12px;background:var(--lux-selection);cursor:pointer
+}
+.co-reply-confirmation input{flex:none;width:20px;height:20px;margin:0;accent-color:var(--accent)}
+.co-reply-confirmation span{overflow-wrap:anywhere}
