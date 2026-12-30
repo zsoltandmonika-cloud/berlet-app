@@ -1,7 +1,8 @@
 // Local-only diagnostic; no provider, auth, upload, persistent audio, or playback.
 import {startVoiceCapture} from './voice-input-capture-v1.mjs';
 const $=id=>document.getElementById(id);
-const local=globalThis.isSecureContext&&['localhost','127.0.0.1','[::1]'].includes(location.hostname);
+const approvedHost=location.origin==='https://zsoltandmonika-cloud.github.io'&&location.pathname==='/berlet-app/sh9/voice-lab/voice-input-device-qa-v1.html';
+const local=globalThis.isSecureContext&&(['localhost','127.0.0.1','[::1]'].includes(location.hostname)||approvedHost);
 let active=null,bytes=0,peak=0;
 function phase(name,message){
  $('state').dataset.phase=name;$('state').textContent=message;
@@ -51,4 +52,4 @@ $('stop').onclick=()=>{const item=active;if(item?.capture){phase('stopping','Fel
 $('cancel').onclick=cancel;
 window.addEventListener('pagehide',cancel);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)cancel()});
-phase(local?'idle':'blocked',local?'Készen áll. Indítsd el a mikrofont.':'A diagnosztika kizárólag helyi localhost címen futtatható.');
+phase(local?'idle':'blocked',local?'Készen áll. Indítsd el a mikrofont.':'A diagnosztika csak helyi localhost vagy a jóváhagyott SHO HTTPS tesztoldalon futtatható.');
