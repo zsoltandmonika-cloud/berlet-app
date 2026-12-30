@@ -1,0 +1,23 @@
+name: SHO Mission Control owner session refresh script QA
+on:
+  push:
+    branches:
+      - feat/sho-mc-owner-session-refresh
+    paths:
+      - 'sh9/ask-lena/mission-control/deploy-owner-session-fix.sh'
+      - 'sh9/ask-lena/mission-control/deploy-owner-session-fix.test.mjs'
+      - '.github/workflows/sho-mc-owner-session-fix-qa.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Validate deployment helper syntax
+        run: bash -n sh9/ask-lena/mission-control/deploy-owner-session-fix.sh
+      - name: Validate pinned scope, rollback and no-login/no-inference safeguards
+        run: node --test sh9/ask-lena/mission-control/deploy-owner-session-fix.test.mjs
