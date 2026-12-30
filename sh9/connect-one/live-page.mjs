@@ -15,7 +15,7 @@ import {orderAccounts,moveAccountOrder} from './account-order.mjs?v=20261228-1';
 import {CALENDAR_ASSIGNEES,calendarEventLabelKey,defaultCalendarAssignee,defaultCalendarColor,projectCalendarLabel} from './calendar-labels.mjs?v=20261227-2';
 import {calendarMonthGrid,calendarMonthWindow,calendarAgendaWindow,calendarMonthLabel,calendarTodayMonth,calendarTodayKey,calendarShiftMonth,calendarEventDayKey,calendarEventOccursOn,calendarEventAgendaDay} from './calendar-overview.mjs?v=20261228-all-day-1';
 import {GMAIL_LABELS} from './gmail-folders.mjs';
-import {createMailComposer} from './mail-compose.mjs?v=20261230-native-dictation-1';
+import {createMailComposer} from './mail-compose.mjs?v=20261230-native-dictation-2';
 import {MAIL_FOLDERS,isProviderMailFolder,filterLoadedMail} from './mail-folders.mjs?v=20261228-bootfix-2';
 import {downloadAttachment} from './mail-attachments.mjs';
 import {createMailFrame} from './mail-html-renderer.mjs?v=20261229-reader-fit-3';

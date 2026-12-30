@@ -18,10 +18,11 @@ function fixture({en=false,available=true}={}){
  if(available)win.SpeechRecognition=Speech;
  const input=Object.assign(new EventTarget(),{value:'\n\nAláírás',selectionStart:0,selectionEnd:0,readOnly:false,disabled:false,maxLength:16000,setSelectionRange(s,e){this.selectionStart=s;this.selectionEnd=e}});
  const button=Object.assign(new EventTarget(),{attributes:{},setAttribute(k,v){this.attributes[k]=v}});
+ const languageButton=Object.assign(new EventTarget(),{attributes:{},setAttribute(k,v){this.attributes[k]=v}});
  const status={textContent:''},busy=[],changes=[];
  input.addEventListener('input',()=>changes.push(input.value));
- const voice=attachNativeDictation({input,button,status,root,en,doc,win,isActive:()=>live,canStart:()=>can,onBusy:x=>busy.push(x)});
- return {win,doc,root,input,button,status,busy,changes,voice,get rec(){return rec},setLive:x=>{live=x},setCan:x=>{can=x},click:()=>button.dispatchEvent(new Event('click')),result:text=>rec.onresult?.({results:[Object.assign([{transcript:text}],{isFinal:true})]})};
+ const voice=attachNativeDictation({input,button,languageButton,status,root,en,doc,win,isActive:()=>live,canStart:()=>can,onBusy:x=>busy.push(x)});
+ return {win,doc,root,input,button,languageButton,status,busy,changes,voice,toggleLanguage:()=>languageButton.dispatchEvent(new Event('click')),get rec(){return rec},setLive:x=>{live=x},setCan:x=>{can=x},click:()=>button.dispatchEvent(new Event('click')),result:text=>rec.onresult?.({results:[Object.assign([{transcript:text}],{isFinal:true})]})};
 }
 test('native HU speech ends automatically, emits one input event, retains signature',()=>{
  const f=fixture();f.click();assert.equal(f.rec.lang,'hu-HU');assert.equal(f.rec.continuous,false);assert.equal(f.rec.interimResults,false);
@@ -44,4 +45,25 @@ test('cancel, denial and unsupported browser leave manual text untouched',()=>{
 });
 test('closed or busy composer cannot begin recognition',()=>{
  const f=fixture();f.setCan(false);f.voice.sync();assert.equal(f.button.disabled,true);f.click();assert.equal(f.rec,null);
+});
+
+test('HU/EN switch changes only the next recognition language, never the active run or UI language',()=>{
+ const f=fixture();
+ assert.equal(f.languageButton.textContent,'HU');
+ f.toggleLanguage();assert.equal(f.languageButton.textContent,'EN');
+ f.click();assert.equal(f.rec.lang,'en-US');assert.equal(f.languageButton.disabled,true);
+ f.toggleLanguage();assert.equal(f.languageButton.textContent,'EN');assert.equal(f.rec.lang,'en-US');
+ f.result('Good morning');f.rec.onend();
+ assert.equal(f.languageButton.disabled,false);assert.equal(f.status.textContent,'Diktálás kész.');
+ f.toggleLanguage();assert.equal(f.languageButton.textContent,'HU');
+ f.click();assert.equal(f.rec.lang,'hu-HU');f.result('Jó reggelt!');f.rec.onend();
+ assert.equal(f.changes.length,2);
+});
+test('English UI defaults to EN, manual override does not translate UI; blocked composer cannot toggle',()=>{
+ const f=fixture({en:true});assert.equal(f.languageButton.textContent,'EN');
+ f.toggleLanguage();assert.equal(f.languageButton.textContent,'HU');f.click();assert.equal(f.rec.lang,'hu-HU');
+ f.rec.onend();assert.equal(f.status.textContent,'No text to insert.');
+ f.setCan(false);f.voice.sync();assert.equal(f.languageButton.disabled,true);f.toggleLanguage();assert.equal(f.languageButton.textContent,'HU');
+ const unsupported=fixture({available:false});assert.equal(unsupported.languageButton.disabled,true);unsupported.toggleLanguage();assert.equal(unsupported.languageButton.textContent,'HU');
+ const stale=fixture();stale.setLive(false);stale.toggleLanguage();assert.equal(stale.languageButton.textContent,'HU');
 });

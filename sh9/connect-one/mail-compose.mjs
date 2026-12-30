@@ -1,4 +1,4 @@
-import {attachNativeDictation} from './mail-native-dictation-v1.mjs?v=20261230-1';
+import {attachNativeDictation} from './mail-native-dictation-v1.mjs?v=20261230-2';
 import {recipientAddress,recipientSuggestions,participantGroups} from './recipient-intelligence.mjs';
 import {initialComposeBody} from './account-preferences.mjs';
 // In-memory, plain-text composer. Never persists drafts or sends without explicit confirmation.
@@ -146,12 +146,12 @@ export function createMailComposer({action,provider='outlook',accountLabel,origi
  let busy=false,closed=false,uncertain=false,dictating=false,voice=null;
  const update=()=>{submit.disabled=busy||closed||uncertain||reading||dictating||!check.checked;if(draftButton)draftButton.disabled=busy||closed||uncertain||reading||dictating;if(picker)picker.disabled=busy||closed||uncertain||reading;if(filesList)for(const b of filesList.querySelectorAll('button'))b.disabled=busy||closed||uncertain||reading;if(historyPanel)for(const b of historyPanel.querySelectorAll('button'))b.disabled=busy||closed||uncertain||reading;voice?.sync()};
  if(action==='send'){
-  const bodyLabel=inputs.body.parentNode,wrap=node('div','','co-native-dictation-field'),mic=node('button','','co-native-dictation-mic'),hint=node('small','','co-native-dictation-status');
-  mic.type='button';hint.setAttribute('role','status');
+  const bodyLabel=inputs.body.parentNode,wrap=node('div','','co-native-dictation-field'),mic=node('button','','co-native-dictation-mic'),language=node('button','','co-native-dictation-language'),hint=node('small','','co-native-dictation-status');
+  mic.type=language.type='button';hint.setAttribute('role','status');
   const icon=doc.createElementNS('http://www.w3.org/2000/svg','svg'),path=doc.createElementNS('http://www.w3.org/2000/svg','path');
   icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('aria-hidden','true');path.setAttribute('d','M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3ZM5 11a7 7 0 0 0 14 0M12 18v4M8 22h8');icon.append(path);mic.append(icon);
-  bodyLabel.replaceWith(wrap);wrap.append(bodyLabel,mic,hint);
-  voice=attachNativeDictation({input:inputs.body,button:mic,status:hint,root,en,doc,isActive,canStart:()=>!busy&&!closed&&!uncertain&&!reading,onBusy:value=>{dictating=value;check.checked=false;update()}});
+  bodyLabel.replaceWith(wrap);wrap.append(bodyLabel,language,mic,hint);
+  voice=attachNativeDictation({input:inputs.body,button:mic,languageButton:language,status:hint,root,en,doc,isActive,canStart:()=>!busy&&!closed&&!uncertain&&!reading,onBusy:value=>{dictating=value;check.checked=false;update()}});
  }
  check.onchange=update;
  form.oninput=e=>{if(e.target!==check){check.checked=false;update()}};
