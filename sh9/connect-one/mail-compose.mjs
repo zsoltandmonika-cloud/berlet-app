@@ -1,5 +1,5 @@
 import {attachNativeDictation} from './mail-native-dictation-v1.mjs?v=20261230-2';
-import {recipientAddress,recipientSuggestions,participantGroups} from './recipient-intelligence.mjs';
+import {recipientAddress,recipientSuggestions,participantGroups} from './recipient-intelligence.mjs?v=20261230-predictive-1';
 import {initialComposeBody} from './account-preferences.mjs';
 // In-memory, plain-text composer. Never persists drafts or sends without explicit confirmation.
 const addressPattern=/^[^\s<>(),;:"\\@]+@[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?\.[A-Za-z]{2,63}$/;
@@ -44,8 +44,9 @@ export function createMailComposer({action,provider='outlook',accountLabel,origi
   hint.setAttribute('role','status');
   const clear=node('button',tr('Javaslatok törlése','Clear suggestions'),'co-tool'),enable=node('button',tr('Javaslatok engedélyezése','Enable suggestions'),'co-tool');
   clear.type=enable.type='button';area.append(heading,hint,list,clear,enable);
-  form.append(area);historyPanel=area;
+  inputs.to.parentNode.after(area);area.hidden=true;historyPanel=area;
   let activeKey='to';
+  function show(key){activeKey=key;const label=inputs[key].parentNode;if(label.nextElementSibling!==area)label.after(area);area.hidden=false;area.dataset.recipientField=key;}
   const active=()=>root.isConnected&&isActive()&&!closed&&!busy&&!uncertain;
   function invalidateHistory(){historyVersion++;historyController?.abort();historyController=null;historyRows=[];historyGroups=[];list.replaceChildren()}
   function allExisting(){return ['to','cc','bcc'].flatMap(k=>(inputs[k]?.value??'').split(/[;,]/).map(recipientAddress).filter(Boolean))}
@@ -66,13 +67,19 @@ export function createMailComposer({action,provider='outlook',accountLabel,origi
    if(!historyEnabled){hint.textContent=tr('A javaslatok kikapcsolva ebben a munkamenetben.','Suggestions disabled for this session.');return}
    if(historyState!=='ready')return;
    const value=inputs[activeKey].value,query=(value.split(/[;,]/).at(-1)??'').trim();
+   heading.textContent=tr('Címzettjavaslatok','Recipient suggestions')+' · '+({to:'To',cc:'CC',bcc:'BCC'}[activeKey]);
    const existing=allExisting().filter(x=>x.toLowerCase()!==query.toLowerCase());
    try{
-    const rows=recipientSuggestions({scope:historyScope,rows:historyRows,query,exclude:existing,limit:8});
+    const rows=recipientSuggestions({scope:historyScope,rows:historyRows,query,exclude:existing,limit:5,ranking:'predictive'});
     for(const r of rows){
-     const b=node('button',(r.name?r.name+' · ':'')+r.email,'co-tool');b.type='button';b.dataset.recipientEmail=r.email;b.onclick=()=>select([r]);list.append(b);
+     const b=node('button','','co-tool co-predictive-recipient');b.type='button';b.dataset.recipientEmail=r.email;
+     const avatar=node('span',(Array.from(r.name||r.email)[0]||'?').toLocaleUpperCase(),'co-recipient-avatar');avatar.setAttribute('aria-hidden','true');
+     const copy=node('span','','co-recipient-copy');copy.append(node('strong',r.name||r.email),node('small',r.name?r.email:''));
+     const source=r.count>1?tr('Gyakori','Frequent'):r.lastUsedAt?tr('Korábbi','Recent'):tr('Névjegy','Contact');
+     b.append(avatar,copy,node('small',source,'co-recipient-source'));b.onclick=()=>select([r]);list.append(b);
     }
-    if(!query&&activeKey==='to')for(const g of participantGroups({scope:historyScope,groups:historyGroups,limit:3})){
+    if(query&&!rows.length)list.append(node('p',tr('Nincs találat. A cím kézzel is beírható.','No matches. Enter an address manually.'),'co-caption'));
+    if(!query&&activeKey==='to')for(const g of participantGroups({scope:historyScope,groups:historyGroups,limit:2})){
      const b=node('button',tr('Korábbi csoport: ','Recent group: ')+g.members.map(x=>x.name||x.email).join(', '),'co-tool co-recipient-group');b.type='button';b.onclick=()=>select(g.members);list.append(b);
     }
    }catch{hint.textContent=tr('A javaslatok nem érhetők el.','Suggestions unavailable.')}
@@ -93,9 +100,11 @@ export function createMailComposer({action,provider='outlook',accountLabel,origi
   clear.onclick=()=>{invalidateHistory();historyState='idle';historyEnabled=false;onClearHistory();render()};
   enable.onclick=()=>{historyEnabled=true;onEnableHistory();render();void fetchHistory()};
   for(const key of ['to','cc','bcc'])if(inputs[key]){
-   inputs[key].addEventListener('focus',()=>{activeKey=key;render();void fetchHistory()});
-   inputs[key].addEventListener('input',()=>{activeKey=key;render();void fetchHistory()});
+   inputs[key].addEventListener('focus',()=>{show(key);render();void fetchHistory()});
+   inputs[key].addEventListener('input',()=>{show(key);render();void fetchHistory()});
+   inputs[key].addEventListener('keydown',e=>{if(e.key==='Escape'){area.hidden=true;e.stopPropagation()}});
   }
+  form.addEventListener('focusin',e=>{if(!area.contains(e.target)&&!['to','cc','bcc'].some(k=>inputs[k]===e.target))area.hidden=true});
   if(!historyEnabled){clear.hidden=true;hint.textContent=tr('A javaslatok kikapcsolva ebben a munkamenetben.','Suggestions disabled for this session.')}else enable.hidden=true;
  }
  field('body','Üzenet','textarea',16000);
