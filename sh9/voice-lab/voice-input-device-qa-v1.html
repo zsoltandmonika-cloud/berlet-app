@@ -15,10 +15,11 @@ dl{display:grid;grid-template-columns:1fr 1fr;gap:10px}dd{margin:0;text-align:ri
 <h1>🎙️ SHO Voice IN</h1>
 <p>Helyi mikrofon-diagnosztika. A tényleges központi rögzítőmodult teszteli. Nem készít szöveget, nem küld hangot, nem tárol felvételt.</p>
 <div class="controls"><button id="start" disabled>Indítás</button><button id="stop" disabled>Befejezés</button><button id="cancel" disabled>Mégse</button></div>
+<small>HTTPS QA · 20261230-2</small>
 <p id="state" role="status" aria-live="polite" data-phase="loading">Betöltés…</p>
 <label for="level">Pillanatnyi jelszint</label><meter id="level" min="0" max="1" value="0"></meter>
 <dl><dt>Mintavétel / formátum</dt><dd>24 kHz · PCM16</dd><dt>Minták (byte)</dt><dd id="bytes">0</dd><dt>Rögzített idő (mp)</dt><dd id="seconds">0.00</dd><dt>Csúcsérték (%)</dt><dd id="peak">0.0</dd></dl>
 <small>Mondd el: „Jó reggelt, Léna! Ez egy mikrofonteszt.” Beszélj legalább 3 másodpercig. A nem nulla jelszint a hangrögzítés működését jelzi, nem a beszédfelismerés pontosságát.</small>
 </main>
-<script type="module" src="./voice-input-device-qa-v1.mjs"></script>
+<script type="module" src="./voice-input-device-qa-v1.mjs?v=https-20261230-2"></script>
 </html>
