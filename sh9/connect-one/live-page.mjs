@@ -19,6 +19,7 @@ import {createMailComposer} from './mail-compose.mjs?v=20261230-native-dictation
 import {MAIL_FOLDERS,isProviderMailFolder,filterLoadedMail} from './mail-folders.mjs?v=20261228-bootfix-2';
 import {downloadAttachment} from './mail-attachments.mjs';
 import {createMailFrame,createPlainMailBody} from './mail-html-renderer.mjs?v=20261230-clickable-links-1';
+import {createMailReaderFocus} from './mail-reader-focus.mjs?v=20261230-1';
 // Separate opt-in read-only browser pilot. No live startup while LIVE_CONFIG is disabled.
 import {LIVE_CONFIG} from './live-config.mjs?v=20261228-combined-rc1';
 import {createConnectOneClient} from './live-client.mjs?v=20261229-inbox-hotfix-1';
@@ -465,7 +466,7 @@ async function boot(){
   const back=button(tr('Levelek','Mail'),backTo??(()=>snapshot(c,'mail',folder,2,'',false,gmailLabel)));
   back.className='co-mail-back';back.prepend(icon('m15 18-6-6 6-6 M9 12h11'));
   const account=node('span',accountName(c),'co-mail-account');
-  top.append(back,account);detail.append(top);
+  top.append(back,account,createMailReaderFocus(detail,{en}));detail.append(top);
 
   const heading=node('header','','co-mail-detail-heading');
   heading.append(node('h2',d.title||tr('(Nincs tárgy)','(No subject)'),'co-mail-subject'));
