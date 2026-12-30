@@ -610,6 +610,70 @@ html[data-sho-quiet-luxury="on"] body:has(#liveMain > .co-mail-detail) nav.co-do
 /* Sender brand hint is a decorative overlay; the original monogram stays underneath. */
 :is(.co-signature-avatar,.co-luxury-mail-avatar,.co-mail-sender-avatar){position:relative;overflow:hidden}.co-sender-brand-image{position:absolute;inset:0;width:100%;height:100%;padding:2px;box-sizing:border-box;object-fit:contain!important;border-radius:50%;background:#fff;pointer-events:none}.co-sender-brand-image[hidden]{display:none!important}
 
+
+/* Smart Holiday Calendar: a civil-date layer; provider event accent colors stay intact. */
+:root[data-owner="z"]{--co-holiday-fill:#922841;--co-holiday-edge:#e88a9d;--co-rest-fill:#78515e;--co-rest-edge:#bc8f9e;--co-birthday-fill:#635137;--co-birthday-edge:#edce9b;--co-nameday-fill:#4f4167;--co-nameday-edge:#cbb6ed}
+:root[data-owner="m"]{--co-holiday-fill:#8e3f59;--co-holiday-edge:#f1bdd4;--co-rest-fill:#815f70;--co-rest-edge:#c8a4b7;--co-birthday-fill:#62543f;--co-birthday-edge:#edce9b;--co-nameday-fill:#564363;--co-nameday-edge:#d7b6e4}
+:root[data-owner] :is(.co-day,.co-agenda-date,.co-calendar-selected-date,.co-holiday-row)[data-holiday-kind="holiday"]{--co-celebration-bg:var(--co-holiday-fill);--co-celebration-rim:var(--co-holiday-edge)}
+:root[data-owner] :is(.co-day,.co-agenda-date,.co-calendar-selected-date,.co-holiday-row)[data-holiday-kind="rest"]{--co-celebration-bg:var(--co-rest-fill);--co-celebration-rim:var(--co-rest-edge)}
+:root[data-owner] :is(.co-day,.co-agenda-date,.co-calendar-selected-date,.co-holiday-row)[data-holiday-kind="work"]{--co-celebration-bg:#453923;--co-celebration-rim:#d6b475}
+:root[data-owner] :is(.co-day,.co-agenda-date,.co-calendar-selected-date,.co-holiday-row)[data-holiday-kind]{background:var(--co-celebration-bg)!important;color:#fff4f8!important;border:1px solid var(--co-celebration-rim)!important;border-radius:10px}
+:root[data-owner] .co-day[data-holiday-kind][aria-pressed="true"]{outline:2px solid #fff3f7;outline-offset:-3px}
+:root[data-owner] .co-day[data-holiday-kind]{opacity:1;min-width:0;gap:2px}
+:root[data-owner] .co-day[data-holiday-kind][data-outside="true"]{opacity:.7}
+.co-holiday-cell-label{display:block;max-width:100%;font-size:clamp(7px,1.8vw,10px);line-height:1.08;overflow-wrap:anywhere;white-space:normal;text-align:center}
+:root[data-owner] :is(.co-agenda-date,.co-calendar-selected-date)[data-holiday-kind]{padding:7px 9px}
+.co-holiday-row{display:flex;align-items:center;gap:8px;min-height:40px;padding:8px 10px;margin:5px 0;font-size:13px}
+.co-holiday-icon{flex:none;font-size:16px}
+.co-holiday-schedule-note{padding:7px 0;overflow-wrap:anywhere}
+
+
+/* Family celebrations: retain the public holiday color on overlaps; each family badge/row has its own category. */
+:root[data-owner] :is(.co-day,.co-agenda-date,.co-calendar-selected-date,.co-holiday-row,.co-family-cell-label,.co-family-item)[data-holiday-kind="birthday"]{--co-celebration-bg:var(--co-birthday-fill);--co-celebration-rim:var(--co-birthday-edge)}
+:root[data-owner] :is(.co-day,.co-agenda-date,.co-calendar-selected-date,.co-holiday-row,.co-family-cell-label,.co-family-item)[data-holiday-kind="nameday"]{--co-celebration-bg:var(--co-nameday-fill);--co-celebration-rim:var(--co-nameday-edge)}
+.co-family-cell-label{display:block;box-sizing:border-box;max-width:100%;padding:1px 2px;border-radius:4px;background:var(--co-celebration-bg);border:1px solid var(--co-celebration-rim);color:#fff4f8;font-size:clamp(7px,1.8vw,10px);line-height:1.15;overflow-wrap:anywhere;white-space:normal;text-align:center}
+.co-family-panel{margin:5px 0;padding:8px 10px}
+.co-family-panel summary{cursor:pointer;font-size:13px;font-weight:650;color:var(--accent);padding:3px 0}
+.co-family-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:6px 0}
+.co-family-form :is(input,select,button){min-width:0;width:100%;min-height:40px}
+.co-family-list{display:grid;gap:6px;margin-top:8px}
+.co-family-item{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:5px;align-items:center;padding:6px 7px;border-radius:10px;border:1px solid var(--co-celebration-rim);background:var(--co-celebration-bg);color:#fff4f8;font-size:12px}
+.co-family-item span{min-width:0;overflow-wrap:anywhere}
+.co-family-item button{min-width:0;min-height:36px;font-size:11px;padding:4px 5px}
+
+
+/* Premium inbox refinement RC1: scoped to live PWA mail rows, both owner themes. */
+#liveMain .co-signature-inbox-head{padding:9px 5px 10px;gap:10px}
+#liveMain .co-signature-inbox-copy h2{font-size:clamp(20px,5.5vw,24px);letter-spacing:-.035em;line-height:1.15}
+#liveMain .co-signature-mail-list{gap:4px}
+:root[data-owner] #liveMain .co-signature-mail-row{min-height:74px;padding:8px 7px;gap:10px;border-bottom:1px solid var(--edge);background:linear-gradient(110deg,rgba(var(--panel),.42),transparent);border-radius:8px}
+:root[data-owner] #liveMain .co-signature-mail-row[data-unread=true]{background:linear-gradient(110deg,color-mix(in srgb,var(--accent) 12%,var(--base)),rgba(var(--panel),.32))}
+#liveMain .co-signature-mail-row .co-signature-avatar{width:44px;height:44px;flex:0 0 44px;border:1px solid color-mix(in srgb,var(--accent) 65%,transparent);box-shadow:0 2px 6px #0003,inset 0 1px 2px #ffffff35}
+#liveMain .co-signature-mail-row .co-sender-brand-image{padding:3px}
+#liveMain .co-signature-mail-row .co-text{gap:3px;min-width:0}
+#liveMain .co-signature-sender{font-size:13px;font-weight:650;line-height:1.2}
+#liveMain .co-signature-subject{font-size:14px;line-height:1.25}
+#liveMain .co-signature-mail-row[data-unread=true] .co-signature-subject{font-weight:700}
+#liveMain .co-signature-preview{font-size:12px;line-height:1.3}
+#liveMain .co-signature-meta{font-size:11px;gap:6px}
+#liveMain .co-signature-mail-row:focus-visible{outline-offset:-2px}
+@media(max-width:360px){#liveMain .co-signature-mail-row .co-signature-avatar{width:38px;height:38px;flex-basis:38px}:root[data-owner] #liveMain .co-signature-mail-row{gap:7px;padding-inline:5px}}
+
+
+/* Premium inbox RC2: align the five-message preview with the full inbox. */
+#liveMain .co-inbox-preview-body{gap:4px}
+#liveMain .co-inbox-row{grid-template-columns:44px minmax(0,1fr) 18px;gap:3px 10px;min-height:74px;padding:8px 7px;border-radius:8px;background:linear-gradient(110deg,rgba(var(--panel),.42),transparent);border-bottom:1px solid var(--edge)}
+#liveMain .co-inbox-row[data-unread=true]{background:linear-gradient(110deg,color-mix(in srgb,var(--accent) 12%,var(--base)),rgba(var(--panel),.32))}
+#liveMain .co-inbox-row:last-child{border-bottom:0}
+#liveMain .co-inbox-row .co-luxury-mail-avatar{width:44px;height:44px;box-sizing:border-box;border:1px solid color-mix(in srgb,var(--accent) 65%,transparent);box-shadow:0 2px 6px #0003,inset 0 1px 2px #ffffff35}
+#liveMain .co-inbox-row .co-sender-brand-image{padding:3px}
+#liveMain .co-inbox-identity{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;align-content:center}
+#liveMain .co-inbox-identity strong{font-size:13px;font-weight:650;line-height:1.2;color:var(--accent)}
+#liveMain .co-inbox-identity .co-secondary{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;line-height:1.2}
+#liveMain .co-inbox-subject{font-size:14px;line-height:1.25}
+#liveMain .co-inbox-row:focus-visible{outline-offset:-2px}
+@media(max-width:360px){#liveMain .co-inbox-row{grid-template-columns:38px minmax(0,1fr) 16px;gap:3px 7px;padding-inline:5px}#liveMain .co-inbox-row .co-luxury-mail-avatar{width:38px;height:38px}}
+
 /* COAI-007 • inherit the active Quiet Luxury metals. No dock or theme overrides. */
 .co-reply-launch,.co-mail-detail .co-mail-actions .co-reply-assist{
  display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;
