@@ -13,7 +13,7 @@ function harness(){
  const client={auth:{getSession:async()=>({data:{session:{user:{id:'qa'},access_token:token()}}}),getUser:async()=>({data:{user:{id:'qa'}}}),onAuthStateChange(){}}};
  const button={isConnected:true,classList:{toggle:(k,v)=>v?classes.add(k):classes.delete(k)},setAttribute:(k,v)=>{attrs[k]=v}};
  const input={tagName:'INPUT',value:'A B',selectionStart:2,selectionEnd:3,maxLength:20,isConnected:true,readOnly:false,dispatchEvent(){changed++},setSelectionRange(a,b){this.selectionStart=a;this.selectionEnd=b}};
- const document={currentScript:{src:'https://example.test/berlet-app/sh9/shared/sho-field-voice-v1.js'},hidden:false,addEventListener:(k,fn)=>{docEvents[k]=fn}};
+ const document={currentScript:{src:'https://example.test/berlet-app/sh9/shared/sho-field-voice-v1.js'},hidden:false,createElement:()=>({remove(){}}),body:{append(){}},addEventListener:(k,fn)=>{docEvents[k]=fn}};
  const window={atob,localStorage:{getItem:()=>prof},HH_CENTRAL_VAULT:{publishableKey:'QA_ONLY'},SHOCostGauge:{attach(){mounts++;return {stop(){},refresh(){refreshes++}}}},addEventListener:(k,fn)=>{events[k]=fn}};
  vm.runInNewContext(source,{window,document,URL,Event:class Event{constructor(type,opts){this.type=type;this.bubbles=opts?.bubbles}}});
  const begin=({getIdentity,isCurrent,onState})=>{
