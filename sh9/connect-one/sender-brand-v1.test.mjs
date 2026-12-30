@@ -103,3 +103,10 @@ test('expanded local brand pack uses exact observed domains and inert SVG data',
  for(const [d,key] of [['naturesfinest.hu','naturesfinest'],['dorko.hu','dorko']]){assert.equal(senderBrand('info@'+d)?.key,key);for(const fake of [d+'.evil.example','fake-'+d,'unverified.'+d,d+'.'])assert.equal(senderBrandForDomain(fake),null)}
  assert.equal(senderBrandForDomain('mprx.hu'),null);assert.equal(senderBrandForDomain('adopraxis.hu'),null);
  });
+
+ test('AdóPraxis matches only its exact corporate product mailbox',()=>{
+ const addr='adopraxis@menedzserpraxis.hu';const b=senderBrand(addr);assert.equal(b?.key,'adopraxis');assert.equal(b.match,'mailbox');assert.match(b.src,/^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/=]+$/);const p=Buffer.from(b.src.split(',')[1],'base64');assert.equal(p.readUInt32BE(16),1037);assert.equal(p.readUInt32BE(20),248);
+ assert.equal(senderBrand('AdóPraxis <'+addr+'>',{rawHeader:true})?.key,'adopraxis');assert.equal(senderBrand(addr.toUpperCase())?.key,'adopraxis');
+ for(const a of ['info@menedzserpraxis.hu','tanacsadas@menedzserpraxis.hu','adopraxis+news@menedzserpraxis.hu','adopraxis@menedzserpraxis.hu.evil.example','adopraxis@mprx.hu','AdóPraxis <fake@evil.example>'])assert.equal(senderBrand(a,{rawHeader:true}),null);
+ for(const d of ['menedzserpraxis.hu','mprx.hu','adopraxis.hu'])assert.equal(senderBrandForDomain(d),null);
+ });
