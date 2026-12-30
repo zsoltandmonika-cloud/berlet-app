@@ -142,7 +142,7 @@ function wireVoice(){
  });
  if(!voiceControl)button.addEventListener('click',()=>tell('A központi diktálás nem érhető el. A gépelős bevitel működik.'));
  const refreshCredit=()=>voiceControl?.refreshGauge();
- if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',refreshCredit,{once:true});else refreshCredit();
+ refreshCredit();if(d.readyState!=='complete')d.addEventListener('DOMContentLoaded',refreshCredit,{once:true});
  w.addEventListener?.('healthhub:central-auth-changed',()=>{voiceControl?.cancel();refreshCredit()});
  w.addEventListener?.('pageshow',refreshCredit);
  if(typeof MutationObserver==='function')new MutationObserver(()=>{if(!dialog.open)voiceControl?.cancel();refreshCredit()}).observe(dialog,{attributes:true,attributeFilter:['open']});
