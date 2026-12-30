@@ -90,6 +90,7 @@ export function createPilotWorker({directory,grantDirectory,execute,now=Date.now
  need(worker.list().length<=1,'PILOT_STORE_NOT_CLEAN');
  return {
   list:worker.list,get:worker.get,get active(){return worker.active},artifact:worker.artifact,close:worker.close,
+  canStart(){try{const m=worker.list()[0];if(worker.active||m?.status!=='queued')return false;grantFor(grantDirectory,m,now());return true}catch{return false}},
   create(d){need(worker.list().length===0&&scopeDigest(d)===pilotDigest,'PILOT_SCOPE_ONLY');return worker.create(d)},
   command(id,cmd,revision,approval){
    const m=worker.get(id);need(m.digest===pilotDigest,'PILOT_SCOPE_MISMATCH');
