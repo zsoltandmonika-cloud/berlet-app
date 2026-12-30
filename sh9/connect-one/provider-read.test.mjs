@@ -109,3 +109,23 @@ test('Gmail authenticated inbox can include real From, snippet and starred label
  let count=0;const a=createReadAdapter({provider:'gmail',widgetMetadata:true,widgetPreview:true,mailListMetadata:true,getJson:async(url)=>{if(++count===1)return {messages:[{id:'abc'}]};const u=new URL(url);assert.ok(u.searchParams.getAll('metadataHeaders').includes('From'));assert.ok(u.searchParams.get('fields').includes('snippet'));return {id:'abc',internalDate:'1760000000000',labelIds:['STARRED'],snippet:'Preview',payload:{headers:[{name:'Subject',value:'Fixture'},{name:'From',value:'Alice <alice@example.invalid>'}]}}}});
  const row=(await a.inbox()).rows[0];assert.equal(row.sender,'Alice <alice@example.invalid>');assert.equal(row.preview,'Preview');assert.equal(row.starred,true);assert.equal('hasAttachments' in row,false);
 });
+
+test('Graph sender domain uses existing structured From only and browser mail-list scope',async()=>{
+ const raw={id:'a',subject:'Fixture',receivedDateTime:'2026-12-26T09:00:00Z',isRead:false,from:{emailAddress:{name:'Allegro',address:'notice@ERTESITESEK.ALLEGRO.HU'}}};
+ for(const provider of ['outlook','m365']){
+  let calls=0;
+  const getJson=async url=>{calls++;assert.ok(new URL(url).searchParams.get('$select').includes('from'));return {value:[raw]}};
+  const result=await createReadAdapter({provider,widgetMetadata:true,mailListMetadata:true,getJson}).inbox();
+  assert.equal(calls,1);
+  assert.equal(result.rows[0].sender,'Allegro');assert.equal(result.rows[0].senderDomain,'ertesitesek.allegro.hu');
+  assert.equal('senderAddress' in result.rows[0],false);
+  assert.equal(JSON.stringify(result.rows[0]).includes('notice@'),false);
+  const widget=await createReadAdapter({provider,widgetMetadata:true,getJson}).inbox();
+  assert.equal('senderDomain' in widget.rows[0],false);
+ }
+ const transport={readFolderPage:async()=>({data:{value:[raw,{...raw,id:'b',from:{emailAddress:{name:'Allegro',address:'bad@allegro.hu@invalid.example'}}}]},next:null})};
+ const rows=(await createFolderReader({folder:'inbox',transport,mailListMetadata:true}).inbox()).rows;
+ assert.equal(rows[0].senderDomain,'ertesitesek.allegro.hu');assert.equal('senderDomain' in rows[1],false);
+ const plain=(await createFolderReader({folder:'inbox',transport}).inbox()).rows;
+ assert.equal('senderDomain' in plain[0],false);
+});
