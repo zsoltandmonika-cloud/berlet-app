@@ -13,7 +13,7 @@ function harness(){
  const client={auth:{getSession:async()=>({data:{session:{user:{id:'qa'},access_token:token()}}}),getUser:async()=>({data:{user:{id:'qa'}}}),onAuthStateChange(){}}};
  const button={isConnected:true,classList:{toggle:(k,v)=>v?classes.add(k):classes.delete(k)},setAttribute:(k,v)=>{attrs[k]=v}};
  const input={tagName:'INPUT',value:'A B',selectionStart:2,selectionEnd:3,maxLength:20,isConnected:true,readOnly:false,dispatchEvent(){changed++},setSelectionRange(a,b){this.selectionStart=a;this.selectionEnd=b}};
- const document={currentScript:{src:'https://example.test/berlet-app/sh9/shared/sho-field-voice-v1.js'},hidden:false,createElement:()=>({remove(){}}),body:{append(){}},addEventListener:(k,fn)=>{docEvents[k]=fn}};
+ const document={currentScript:{src:'https://example.test/berlet-app/sh9/shared/sho-field-voice-v1.js'},hidden:false,createElement:()=>({parentElement:null,remove(){this.parentElement=null}}),body:{append(node){node.parentElement=this;this.node=node}},addEventListener:(k,fn)=>{docEvents[k]=fn}};
  const window={atob,localStorage:{getItem:()=>prof},HH_CENTRAL_VAULT:{publishableKey:'QA_ONLY'},SHOCostGauge:{attach(){mounts++;return {stop(){},refresh(){refreshes++}}}},addEventListener:(k,fn)=>{events[k]=fn}};
  vm.runInNewContext(source,{window,document,URL,Event:class Event{constructor(type,opts){this.type=type;this.bubbles=opts?.bubbles}}});
  const begin=({getIdentity,isCurrent,onState})=>{
@@ -29,3 +29,11 @@ test('explicit stop inserts text once and refreshes the common gauge',async()=>{
 test('profile and session changes discard stale transcription',async()=>{for(const mode of ['profile','session']){const h=harness(),c=h.bind(),pending=c.toggle();await h.turn.ready;if(mode==='profile')h.setProfile('m');else h.setSession('session-2');h.turn.resolve('nem szabad');await pending;assert.equal(h.input.value,'A B');assert.equal(h.changed,0);assert.equal(h.input.readOnly,false)}});
 test('cancel hides recording state without writing',async()=>{const h=harness(),c=h.bind(),pending=c.toggle();await h.turn.ready;h.docEvents.visibilitychange();h.document.hidden=true;h.docEvents.visibilitychange();await pending;assert.equal(h.input.value,'A B');assert.equal(h.changed,0);assert.equal(h.attrs['aria-pressed'],'false')});
 test('each migrated surface loads the same voice and cost assets',()=>{for(const p of ['sh9/shopping/smart-list.html','sh9/smart-notes/index.html','sh9/family-hub/index.html','healthhub/guardian/index.html','sh9/smart-travel/taxi/index.html']){const html=read(p);assert.match(html,/sho-global-cost-gauge-v1\.js/);assert.match(html,/sho-field-voice-v1\.js/)}});
+
+test('single credit meter moves into and out of an eligible modal without duplicate attachment',()=>{
+ const h=harness();const modal={isConnected:true,open:true,append(node){node.parentElement=this;this.node=node}};
+ h.window.SHOFieldVoice.mountGauge(h.client,modal);
+ const meter=modal.node;assert.ok(meter);assert.equal(meter.parentElement,modal);assert.equal(h.mounts,1);
+ modal.open=false;h.window.SHOFieldVoice.mountGauge(h.client,modal);
+ assert.equal(h.document.body.node,meter);assert.equal(meter.parentElement,h.document.body);assert.equal(h.mounts,1);
+});
