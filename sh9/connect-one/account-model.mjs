@@ -1,3 +1,4 @@
+import {validSenderDomain} from './mail-sender-domain.mjs';
 import {allDayDateFields} from './calendar-all-day.mjs';
 import {projectCalendarReminders} from './calendar-reminders.mjs';
 // Connect One Phase 1: pure account and list-metadata model. No credentials, storage, network or authorization claims.
@@ -19,7 +20,7 @@ function upsertAccount(accounts,profile,input){requireProfile(profile);if(input.
 
 function normalizeTime(value){if(typeof value!=="string"||!/^\d{4}-\d{2}-\d{2}T/.test(value))throw new Error("invalid_time");const n=Date.parse(value);if(!Number.isFinite(n)||!/(Z|[+-]\d{2}:\d{2})$/i.test(value))throw new Error("invalid_time");return new Date(n).toISOString()}
 
-function widgetMetadata(input,kind){const out={};for(const [k,max] of kind==='mail'?[['sender',160],['preview',240]]:[['location',240]])if(typeof input[k]==='string')out[k]=input[k].replace(/[\x00-\x1f\x7f]/g,' ').slice(0,max);if(kind==='mail')for(const k of ['starred','important','hasAttachments'])if(typeof input[k]==='boolean')out[k]=input[k];return out}
+function widgetMetadata(input,kind){const out={};for(const [k,max] of kind==='mail'?[['sender',160],['preview',240]]:[['location',240]])if(typeof input[k]==='string')out[k]=input[k].replace(/[\x00-\x1f\x7f]/g,' ').slice(0,max);if(kind==='mail'){const domain=validSenderDomain(input.senderDomain);if(domain)out.senderDomain=domain}if(kind==='mail')for(const k of ['starred','important','hasAttachments'])if(typeof input[k]==='boolean')out[k]=input[k];return out}
 
 function normalizeRecord(account,kind,input){const key=accountKey(account.profile,account.provider,account.id);if(account.key!==key)throw new Error("invalid_account");if(!["mail","calendar"].includes(kind))throw new Error("invalid_kind");const id=requireId(input.id);const base={key:JSON.stringify([key,kind,id]),accountKey:key,profile:account.profile,kind,id,title:cleanText(input.title??"",512)};if(kind==="mail"){if(typeof input.unread!=="boolean")throw new Error("invalid_unread");return Object.freeze({...base,at:normalizeTime(input.at),unread:input.unread,...widgetMetadata(input,kind)})}const start=normalizeTime(input.start),end=normalizeTime(input.end);if(end<=start)throw new Error("invalid_interval");const reminders=projectCalendarReminders(input.reminders);return Object.freeze({...base,start,end,...allDayDateFields(input),...widgetMetadata(input,kind),...(reminders?{reminders}:{})})}
 
