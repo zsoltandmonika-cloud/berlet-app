@@ -1,3 +1,4 @@
+import {markOpenedMail} from './mail-open-read-v1.mjs?v=20261230-1';
 import {attachSenderBrand} from './sender-brand-v1.mjs?v=20261230-3';
 import {createOutlookFolderPanel} from './outlook-folder-panel.mjs?v=20261228-bootfix-2';
 import {combineRecipientSources} from './recipient-sources.mjs';
@@ -421,7 +422,7 @@ async function boot(){
   if(!identity.capabilities.send){message('A küldéshez új szolgáltatói engedélyezés szükséges.');main.append(button('Fiókokhoz',refresh));return}
   let targets=null;
   if(action==='reply'){targets=await run(signal=>api.replyTargets(p,c,{messageId:original.id,folder:original.folder,signal}));if(!targets)return}
-  const generation=epoch,back=()=>original?openMessage(c,original,original.folder,original.gmailLabel,original.backTo):typeof returnTo==='function'?returnTo():snapshot(c,'mail');
+  const generation=epoch,back=()=>original?openMessage(c,original,original.folder,original.gmailLabel,original.backTo,false):typeof returnTo==='function'?returnTo():snapshot(c,'mail');
   const extended=LIVE_CONFIG.mailFullComposeEnabled===true;
   const composer=createMailComposer({action,fullCompose:extended,en,provider:c.provider,isActive:()=>profile()===p&&generation===epoch,
    ...(extended&&action==='send'?{onSaveDraft:mailAction=>{if(generation!==epoch||profile()!==p)throw Error('session_changed');return api.mailSaveDraft(p,c,{mailAction:{...mailAction,expectedSender:identity.address},signal:controller.signal})},onDraftSaved:()=>snapshot(c,'mail',c.provider==='gmail'?undefined:'drafts',2,'',false,c.provider==='gmail'?'DRAFT':undefined)}:{}),
@@ -433,7 +434,7 @@ async function boot(){
  }
  async function editExistingDraft(c,r,folder,gmailLabel,backTo=null){
   if(!canWrite(c)||profile()!==p)return;
-  const back=()=>openMessage(c,r,folder,gmailLabel,backTo);
+  const back=()=>openMessage(c,r,folder,gmailLabel,backTo,false);
   const drafts=()=>snapshot(c,'mail',c.provider==='gmail'?undefined:'drafts',2,'',false,c.provider==='gmail'?'DRAFT':undefined);
   const sent=()=>snapshot(c,'mail',c.provider==='gmail'?undefined:'sentitems',2,'',false,c.provider==='gmail'?'SENT':undefined);
   const loading=node('section','','co-panel');loading.append(button(tr('Vissza','Back'),back),node('p',tr('Piszkozat ellenőrzése…','Checking draft…'),'co-caption'));main.replaceChildren(loading);
@@ -451,9 +452,12 @@ async function boot(){
    onSaved:drafts,onSent:sent,onCancel:back});
   main.replaceChildren(editor);
  }
- async function openMessage(c,r,folder,gmailLabel,backTo=null){
+ async function openMessage(c,r,folder,gmailLabel,backTo=null,autoRead=true){
   message(tr('Levél betöltése…','Loading message…'));
-  const d=await run(signal=>api.readMessage(p,c,{messageId:r.id,signal,folder}));if(!d)return;
+  const opened=await run(async signal=>{const detail=await api.readMessage(p,c,{messageId:r.id,signal,folder});
+   const readSync=await markOpenedMail({api,profile:p,connection:c,detail,folder,gmailLabel,enabled:autoRead===true&&canWrite(c),signal,isActive:()=>profile()===p&&!signal.aborted});
+   return {detail:readSync==='read'?{...detail,unread:false}:detail,readSync};
+  });if(!opened)return;const {detail:d,readSync}=opened;
   const person=x=>x?[x.name,x.address].filter(Boolean).join(' · '):'';
   const date=new Intl.DateTimeFormat(en?'en-GB':'hu-HU',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Budapest'}).format(new Date(d.at));
   const detail=node('article','','co-mail-detail');
@@ -517,7 +521,7 @@ async function boot(){
     if(!identity.capabilities.markRead){actionStatus.textContent=tr('Az állapot módosításához új szolgáltatói engedélyezés szükséges.','Additional provider permission is required to change read status.');return}
     if(!window.confirm(identity.address+' – '+tr('módosítod a levél olvasottsági állapotát?','change this message’s read status?')))return;
     const result=await run(signal=>api.mailAction(p,c,{mailAction:{action:'mark-read',confirmed:true,expectedSender:identity.address,messageId:r.id,...(c.provider==='gmail'?{}:{folder:folder??'inbox'}),isRead:d.unread},signal}));
-    if(result)await openMessage(c,r,folder,gmailLabel,backTo);
+    if(result)await openMessage(c,r,folder,gmailLabel,backTo,false);
    },'co-mail-action-quiet');
    mark.lastChild.textContent=d.unread?tr('Olvasott','Read'):tr('Olvasatlan','Unread');
    actions.append(mark);
@@ -547,6 +551,7 @@ async function boot(){
   }
   const actionStatus=node('p','','co-mail-action-status');actionStatus.setAttribute('role','status');
   if(actions.childElementCount)detail.append(actions,actionStatus);
+  if(readSync==='unconfirmed'||readSync==='unavailable')actionStatus.textContent=tr('Az automatikus olvasottsági állapot nem igazolt. A levél továbbra is olvasható; szükség esetén jelöld olvasottnak kézzel.','Automatic read status was not confirmed. You can still read the message and mark it as read manually.');
 
   if(d.hasAttachments){
    const area=node('details','','co-mail-attachments'),summary=node('summary',tr('Mellékletek','Attachments')),list=node('div','','co-mail-attachment-list');
