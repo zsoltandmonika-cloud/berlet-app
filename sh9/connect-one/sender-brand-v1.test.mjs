@@ -61,3 +61,13 @@ test('expanded local brand pack uses exact observed domains and inert SVG data',
  }
  assert.equal(senderBrandForDomain('news.eventim.hu'),null);assert.equal(senderBrandForDomain('news.notino.hu'),null);
  });
+
+ test('manual third batch retains exact domains, verified KiK PNG and inert vectors',()=>{
+ const k=senderBrandForDomain('KIK.HU');assert.equal(k?.key,'kik');assert.match(k.src,/^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/=]+$/);const png=Buffer.from(k.src.split(',')[1],'base64');assert.equal(png.readUInt32BE(16),130);assert.equal(png.readUInt32BE(20),130);
+ for(const [d,key,paths] of [['sinsay.com','sinsay',5],['expressone.hu','expressone',12]]){
+  const b=senderBrandForDomain(d);assert.equal(b?.key,key);assert.ok(b.src.startsWith('data:image/svg+xml,'));const xml=decodeURIComponent(b.src.slice('data:image/svg+xml,'.length));assert.equal((xml.match(/<path /g)||[]).length,paths);
+  assert.doesNotMatch(xml,/<(?:script|foreignObject|image|use|style)\b|\b(?:href|on\w+)\s*=|url\(/i);
+ }
+ for(const [d,key] of [['kik.hu','kik'],['sinsay.com','sinsay'],['expressone.hu','expressone']]){assert.equal(senderBrand('info@'+d)?.key,key);for(const fake of [d+'.evil.example','fake-'+d,'unverified.'+d,d+'.'])assert.equal(senderBrandForDomain(fake),null)}
+ assert.equal(senderBrandForDomain('reply.kik-textilien.eu'),null);assert.equal(senderBrandForDomain('ma.sinsay.com'),null);
+ });
