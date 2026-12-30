@@ -49,3 +49,15 @@ test('expanded local brand pack uses exact observed domains and inert SVG data',
  }
  assert.equal(senderBrandForDomain('sheinnotice.com'),null);
  });
+
+ test('manual verified second batch preserves exact domains and safe image types',()=>{
+ const n=senderBrandForDomain('notino.hu');assert.equal(n?.key,'notino');assert.match(n.src,/^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/=]+$/);const png=Buffer.from(n.src.split(',')[1],'base64');assert.equal(png.readUInt32BE(16),800);assert.equal(png.readUInt32BE(20),333);
+ for(const [d,key,count] of [['shop-c-and-a.com','canda',1],['canda.com','canda',1],['eventim.hu','eventim',8]]){
+  const brand=senderBrandForDomain(d.toUpperCase());assert.equal(brand?.key,key);assert.equal(senderBrand('info@'+d)?.key,key);
+  assert.ok(brand.src.startsWith('data:image/svg+xml,'));const xml=decodeURIComponent(brand.src.slice('data:image/svg+xml,'.length));
+  assert.equal((xml.match(/<path /g)||[]).length,count);
+  assert.match(xml,/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" width="[\d.]+" height="[\d.]+" viewBox="[\d.\s]+">(?:<g transform="translate\(-26\.5,-26\.6\)">)?(?:<path fill="#[0-9a-fA-F]{6}" d="[MmLlHhVvCcSsQqTtAaZz0-9eE+.,\s-]+"\/>)+(?:<\/g>)?<\/svg>$/);
+  for(const other of [d+'.evil.example','fake-'+d,'unverified.'+d,d+'.'])assert.equal(senderBrandForDomain(other),null);
+ }
+ assert.equal(senderBrandForDomain('news.eventim.hu'),null);assert.equal(senderBrandForDomain('news.notino.hu'),null);
+ });
