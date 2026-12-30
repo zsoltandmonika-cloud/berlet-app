@@ -37,3 +37,10 @@ test('expanded local brand pack uses exact observed domains and inert SVG data',
   assert.equal(senderBrandForDomain('fake-'+domain),null);
  }
 });
+
+ test('Alza candidate uses only exact published domain and inert local artwork',()=>{
+ const brand=senderBrandForDomain('ALZA.HU');assert.equal(brand?.key,'alza');
+ assert.equal(senderBrand('info@alza.hu')?.key,'alza');
+ assert.match(decodeURIComponent(brand.src.slice('data:image/svg+xml,'.length)),/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" width="\d+" height="\d+" viewBox="[\d.\s-]+"><image width="\d+" height="\d+" href="data:image\/webp;base64,UklGR[A-Za-z0-9+/=]+"\/><\/svg>$/);
+ for(const d of ['alza.hu.evil.example','fake-alza.hu','news.alza.hu','alza.hu.','alza.cz'])assert.equal(senderBrandForDomain(d),null);
+ });
