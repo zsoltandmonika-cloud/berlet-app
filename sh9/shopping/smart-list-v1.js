@@ -552,7 +552,7 @@ async function authSync(){
  $('loginBox').hidden=access;
  if(access){
   if(!allowed.includes(who())){try{localStorage.setItem('hh-profile',allowed.includes('zsolt')?'z':'m')}catch(_){}}
-  await reloadFavorites();await reload(false);subscribe();
+  await reloadFavorites();await reload(false);subscribe();voiceControl?.refreshGauge();
  }else{
   if(live){api.removeChannel(live);live=null}
   items=[];favorites=[];renderFavorites();render();status(user?'Nincs jogosultság a családi listához':'Bejelentkezés szükséges',false);
@@ -615,30 +615,28 @@ async function addVoiceText(text){
  }
  if(ok>1)toast('🎙️ '+ok+' termék feldolgozva a közös listára.');
 }
-function startVoice(){
- const Speech=w.SpeechRecognition||w.webkitSpeechRecognition;
- if(!Speech)return toast('A böngészőben nem elérhető a magyar hangfelismerés. Használd a billentyűzet mikrofonját.');
- if(voiceRec){voiceRec.stop();return}
- voiceRec=new Speech();voiceRec.lang='hu-HU';voiceRec.interimResults=false;voiceRec.maxAlternatives=1;
- $('voice').classList.add('voice-on');
- voiceRec.onresult=e=>{const text=e.results[0]?.[0]?.transcript||'';$('productSearch').value=text;void addVoiceText(text)};
- voiceRec.onerror=e=>toast('Hangbevitel nem sikerült: '+e.error);
- voiceRec.onend=()=>{$('voice').classList.remove('voice-on');voiceRec=null;};
- try{voiceRec.start()}catch(_){voiceRec=null;toast('A mikrofon nem indult el.')}
+// Existing input, with review before adding one or several recognized products.
+let reviewedVoiceText=null;
+const voiceControl=w.SHOFieldVoice?.bind({button:$('voice'),input:$('productSearch'),client:()=>api,allowed:()=>!!user&&allowed.includes(who()),valid:()=>!writing&&viewMode==='shopping',className:'voice-on',report:toast,replace:true,max:100,afterInput:text=>{reviewedVoiceText=text},onBusy:busy=>{voiceRec=busy?true:null}});
+function addReviewed(){
+ if(voiceRec)return;
+ const text=$('productSearch').value;
+ if(reviewedVoiceText!==null&&text===reviewedVoiceText){reviewedVoiceText=null;return addVoiceText(text)}
+ reviewedVoiceText=null;return add({name:text,category:inferCategory(parseEntry(text).name)});
 }
+
 buildCategories();renderFavorites();render();
 $('openFavorites').onclick=()=>switchSmartView('favorites');
 $('openShoppingList').onclick=()=>switchSmartView('shopping');
 $('productSearch').addEventListener('input',()=>{remote=[];queryToken++;suggestions();searchDebounce()});
-$('productSearch').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();void add({name:e.target.value,category:inferCategory(parseEntry(e.target.value).name)})}});
+$('productSearch').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();void addReviewed()}});
 if(new URLSearchParams(location.search).get('draft')==='offer'){
  try{
   const draft=sessionStorage.getItem('sho-list-offer-draft');
   if(draft){$('productSearch').value=draft.slice(0,100);sessionStorage.removeItem('sho-list-offer-draft')}
  }catch{}
 }
-$('addTyped').onclick=()=>add({name:$('productSearch').value,category:inferCategory(parseEntry($('productSearch').value).name)});
-$('voice').onclick=startVoice;
+$('addTyped').onclick=addReviewed;
 $('qtyClose').onclick=closeQtyEditor;
 $('qtyOverlay').addEventListener('click',e=>{if(e.target===$('qtyOverlay'))closeQtyEditor()});
 $('qtyModeCount').onclick=()=>changeQtyMode('count');

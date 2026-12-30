@@ -57,7 +57,7 @@ function attach({client,server,publishableKey,meter:existing}={}){
  const sub=client.auth.onAuthStateChange?.((event,session)=>{if(event==='SIGNED_OUT'||!session||owner&&session.user?.id!==owner){reset()}if(session)setTimeout(()=>void refresh(),0)});
  document.addEventListener('visibilitychange',onVisible);root.addEventListener('storage',onStorage);root.addEventListener('pagehide',onPageHide);root.addEventListener('pageshow',onPageShow);
  const timer=setInterval(()=>void refresh(),INTERVAL);void refresh();
- return {refresh,stop(){stopped=true;reset();clearInterval(timer);sub?.data?.subscription?.unsubscribe?.();document.removeEventListener('visibilitychange',onVisible);root.removeEventListener('storage',onStorage);root.removeEventListener('pagehide',onPageHide);root.removeEventListener('pageshow',onPageShow)}};
+ return {refresh,stop(){stopped=true;reset();clearInterval(timer);sub?.data?.subscription?.unsubscribe?.();document.removeEventListener('visibilitychange',onVisible);root.removeEventListener('storage',onStorage);root.removeEventListener('pagehide',onPageHide);root.removeEventListener('pageshow',onPageShow);style.remove();delete meter.dataset.shoCreditAttached}};
 }
 root.SHOCostGauge=Object.freeze({model,paint,attach});
 })(globalThis);

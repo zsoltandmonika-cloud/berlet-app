@@ -1,0 +1,21 @@
+name: SHO Nutrition Central Voice QA
+on:
+  pull_request:
+    paths:
+      - 'healthhub/nutrition/**'
+      - 'healthhub/tests/nutrition-manual-intake-v1130.test.cjs'
+      - 'healthhub/tests/nutrition-favorites-predictive-search-v1172.test.cjs'
+      - 'sh9/shared/sho-field-voice-v1*'
+      - '.github/workflows/sho-nutrition-central-voice-qa.yml'
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test sh9/shared/sho-field-voice-v1.test.cjs sh9/shared/sho-global-cost-gauge-v1.test.cjs recepttar-studio/recipe-voice-gauge-v1.test.cjs healthhub/tests/nutrition-manual-intake-v1130.test.cjs healthhub/tests/nutrition-favorites-predictive-search-v1172.test.cjs
+      - run: node --check healthhub/nutrition/hh-favorites-search-v1172.js && node --check healthhub/nutrition/hh-manual-intake-v1130.js

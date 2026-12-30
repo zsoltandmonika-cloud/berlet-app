@@ -391,7 +391,54 @@ window.addEventListener('storage',function(e){
  }
 });
 setTimeout(resumeVault,0);
-window.HH_DAILY_HEALTH_SYNC_V319={mount:mount,openLogin:openLogin,onLocalChange:localChanged,getStatus:function(){return {configured:active(),authenticated:!!session,m:states.m.mode,z:states.z.mode,authorizedProfiles:profiles?Object.keys(profiles).filter(function(k){return!!profiles[k]}).map(function(k){return k==='m'?'monika':'zsolt'}):null}},probe:async function(){return fetch(url('/functions/v1/smooth-endpoint'),{method:'OPTIONS',cache:'no-store',mode:'cors'})},request:async function(path,opts){if(!active()||!session)throw new Error('Előbb jelentkezz be a Központi Health Vaultba.');return authorizedCall(path,opts||{})},
+// Shared voice/ledger adapter: reuse the existing in-memory Vault session and
+// renewal lock. Verify identity and profile ACL only; never read medical records.
+function voiceProfile(){return localStorage.getItem('hh-profile')==='m'?'m':'z'}
+function voiceAuthorized(){
+ try{return active()&&url('')==='https://vhsrupphzcjkdrusonzh.supabase.co'&&!!session&&!!profiles?.[voiceProfile()]}catch(_){return false}
+}
+async function voiceVerify(token){
+ var p=voiceProfile();
+ var sameSession=()=>voiceAuthorized()&&voiceProfile()===p&&session?.access_token===token&&sRead()?.access_token===token;
+ if(!sameSession())throw Error('voice_auth_changed');
+ const headers={apikey:CFG.publishableKey,Authorization:'Bearer '+token};
+ const r=await fetch(url('/auth/v1/user'),{headers,cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000)});
+ if(!r.ok||!sameSession())throw Error('voice_auth_changed');
+ const u=await r.json();if(!u?.id||!sameSession())throw Error('voice_auth_changed');
+ const acl=await fetch(url('/rest/v1/hh_profiles?select=profile_key'),{headers,cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000)});
+ if(!acl.ok||!sameSession())throw Error('voice_profile_denied');
+ const allowed=await acl.json();
+ if(!Array.isArray(allowed)||!allowed.some(x=>x.profile_key===(p==='m'?'monika':'zsolt'))||!sameSession())throw Error('voice_profile_denied');
+ return {id:u.id};
+}
+const voiceClient=Object.freeze({auth:Object.freeze({
+ async getSession(){
+  try{
+   if(!voiceAuthorized())return {data:{session:null}};
+   await ensureToken();const token=session?.access_token;if(!token)return {data:{session:null}};
+   const user=await voiceVerify(token);
+   return {data:{session:{access_token:token,user}}};
+  }catch(_){return {data:{session:null}}}
+ },
+ async getUser(token){
+  try{return {data:{user:await voiceVerify(token)},error:null}}
+  catch(_){return {data:{user:null},error:Error('voice_auth_changed')}}
+ },
+ onAuthStateChange(callback){
+  let enabled=true,revision=0;
+  const changed=()=>{const seq=++revision;callback('SIGNED_OUT',null);
+   void voiceClient.auth.getSession().then(result=>{
+    if(enabled&&seq===revision&&result.data.session)callback('SIGNED_IN',result.data.session);
+   });
+  };
+  const storage=e=>{if(!e.key||e.key===SKEY||e.key===REM||e.key==='hh-profile')changed()};
+  window.addEventListener('healthhub:central-auth-changed',changed);
+  window.addEventListener('healthhub:profile-changed',changed);
+  window.addEventListener('storage',storage);
+  return {data:{subscription:{unsubscribe(){enabled=false;revision++;window.removeEventListener('healthhub:central-auth-changed',changed);window.removeEventListener('healthhub:profile-changed',changed);window.removeEventListener('storage',storage)}}}};
+ }
+})});
+window.HH_DAILY_HEALTH_SYNC_V319={getVoiceClient:()=>voiceClient,hasVoiceSession:voiceAuthorized,mount:mount,openLogin:openLogin,onLocalChange:localChanged,getStatus:function(){return {configured:active(),authenticated:!!session,m:states.m.mode,z:states.z.mode,authorizedProfiles:profiles?Object.keys(profiles).filter(function(k){return!!profiles[k]}).map(function(k){return k==='m'?'monika':'zsolt'}):null}},probe:async function(){return fetch(url('/functions/v1/smooth-endpoint'),{method:'OPTIONS',cache:'no-store',mode:'cors'})},request:async function(path,opts){if(!active()||!session)throw new Error('Előbb jelentkezz be a Központi Health Vaultba.');return authorizedCall(path,opts||{})},
 binary:async function(path,method,blob,mime){
  if(!active()||!session)throw new Error('Előbb jelentkezz be a Központi Health Vaultba.');
  if(!/^\/storage\/v1\/object\/hh-kb-visuals\/(?:monika|zsolt)\/[a-f0-9-]{36}\/[A-Za-z0-9._-]+$/.test(path))

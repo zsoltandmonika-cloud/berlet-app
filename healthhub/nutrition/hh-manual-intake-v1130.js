@@ -8,7 +8,7 @@ if(w.HH_NUTRITION_MANUAL_V1130)return;
 const $=id=>d.getElementById(id),api=()=>w.HH_NUTRITION_QUICK_API;
 const KEYS=['kcal','protein','carbs','fat'];
 const MEALS=['Reggeli','Tízórai','Ebéd','Uzsonna','Vacsora','Egyéb'];
-let session='',busy=false,known=[],matched=null,imageData='',recognition=null,aiPromise=null,aiEstimated=false;
+let session='',busy=false,known=[],matched=null,imageData='',aiPromise=null,aiEstimated=false;
 const text=v=>String(v??'').trim().replace(/\s+/g,' ');
 const lower=v=>text(v).toLocaleLowerCase('hu-HU');
 const field=k=>$('hhManual'+k[0].toUpperCase()+k.slice(1)+'1130');
@@ -122,16 +122,30 @@ function speechResult(result){
  invalidateNutrition();$('hhManualName1130').value=(remaining||phrase).slice(0,80);predict();
  tell('🎤 Felismertem. Ellenőrizd az étel nevét és adagját.');
 }
-function voice(){
- const C=w.SpeechRecognition||w.webkitSpeechRecognition;
- if(!C){$('hhManualName1130').focus();return tell('A böngésző hangfelismerése nem elérhető. Használd a Samsung-billentyűzet mikrofonját.')}
- if(recognition){recognition.stop();return}
- recognition=new C();recognition.lang='hu-HU';recognition.interimResults=false;recognition.maxAlternatives=1;
- recognition.onresult=e=>speechResult(e.results[0][0].transcript);
- recognition.onerror=e=>tell('🎤 '+e.error+'. Próbáld a billentyűzet mikrofonját.',true);
- recognition.onend=()=>{recognition=null;$('hhManualVoice1130').textContent='🎤'};
- $('hhManualVoice1130').textContent='⏹';tell('🎤 Figyelek. Például: „250 gramm rakott krumpli”.');
- try{recognition.start()}catch(e){recognition=null;$('hhManualVoice1130').textContent='🎤';tell(String(e.message||e),true)}
+// Use the existing Health Vault session and the same profile-scoped
+// central transcription service as the other SHO modules.
+let voiceControl=null,voiceBusy=false;
+const voiceCloud=()=>w.HH_RECIPE_OWN_CLOUD_V1;
+const voiceAuthorized=()=>voiceCloud()?.hasVoiceSession?.()===true&&
+ ['zsolt','monika'].includes(api()?.getProfile?.())&&
+ api().getProfile()===(w.localStorage.getItem('hh-profile')==='m'?'monika':'zsolt');
+function wireVoice(){
+ const button=$('hhManualVoice1130'),input=$('hhManualName1130'),dialog=$('hhManualDialog1130');
+ if(!button||!input||!dialog)return;
+ voiceControl=w.SHOFieldVoice?.bind({
+  button,input,client:()=>voiceCloud()?.getVoiceClient?.(),allowed:voiceAuthorized,
+  valid:()=>dialog.open&&!busy&&session===api()?.getProfile(),
+  gaugeHost:()=>{const manual=d.getElementById('hhManualDialog1130'),favorites=d.getElementById('hhQuickDialog');return manual?.open?manual:favorites?.open?favorites:null},
+  replace:true,max:80,report:t=>tell(t),
+  afterInput:spoken=>speechResult(spoken),
+  onBusy:value=>{voiceBusy=value;button.textContent=value?'⏹':'🎤'}
+ });
+ if(!voiceControl)button.addEventListener('click',()=>tell('A központi diktálás nem érhető el. A gépelős bevitel működik.'));
+ const refreshCredit=()=>voiceControl?.refreshGauge();
+ refreshCredit();if(d.readyState!=='complete')d.addEventListener('DOMContentLoaded',refreshCredit,{once:true});
+ w.addEventListener?.('healthhub:central-auth-changed',()=>{voiceControl?.cancel();refreshCredit()});
+ w.addEventListener?.('pageshow',refreshCredit);
+ if(typeof MutationObserver==='function')new MutationObserver(()=>{if(!dialog.open)voiceControl?.cancel();refreshCredit()}).observe(dialog,{attributes:true,attributeFilter:['open']});
 }
 /* v1133 · use the same Puter SDK instance as AI Scan, without requiring a model-catalog call. */
 function provider(){
@@ -175,7 +189,7 @@ function extract(result){
 }
 /* Text-only estimate uses documented Puter chat signatures, no listModels dependency. */
 async function estimate(){
- if(busy)return;
+ if(busy||voiceBusy)return;
  let info;try{info=amount()}catch(e){return tell(e.message,true)}
  const started=session,originalName=info.name,originalAmount=info.quantity;
  busy=true;$('hhManualEstimate1130').disabled=true;
@@ -230,6 +244,7 @@ const newId=()=> 'quick:manual-'+(w.crypto?.randomUUID?.()||Date.now().toString(
 /* v1131 · Diary is PRIMARY. A favorite/category/photo failure must never cancel a food log. */
 async function save(e){
  e?.preventDefault?.();
+ if(voiceBusy){tell('Előbb fejezd be a diktálást.');return}
  if(busy){tell('A mentés már folyamatban van.');return}
  let info;
  try{info=amount()}catch(err){return tell('⚠ Nincs mentés: '+String(err.message||err),true)}
@@ -327,7 +342,7 @@ function init(){
   heading.scrollIntoView({behavior:w.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches?'auto':'smooth',block:'start'});
  });
  $('hhManualClose1130').addEventListener('click',()=>$('hhManualDialog1130').close());
- $('hhManualVoice1130').addEventListener('click',voice);
+ wireVoice();
  $('hhManualName1130').addEventListener('change',()=>{clearImage();predict()});
  $('hhManualName1130').addEventListener('input',()=>{invalidateNutrition();clearImage();showPredictions()});
  $('hhManualQty1130').addEventListener('change',()=>{if(matched)predict();else invalidateNutrition()});
@@ -362,7 +377,7 @@ function init(){
 
  $('hhManualSubmit1130').addEventListener('click',save);
  $('hhManualForm1130').addEventListener('submit',save);
- $('hhManualDialog1130').addEventListener('close',()=>{if(recognition){recognition.stop();recognition=null}});
+ $('hhManualDialog1130').addEventListener('close',()=>voiceControl?.cancel());
 }
 w.HH_NUTRITION_MANUAL_V1130={version:'1130',init};
 if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',init,{once:true});else init();

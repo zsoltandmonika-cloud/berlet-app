@@ -180,56 +180,14 @@ function mergedSuggestions(query,online=[]){
   seen.add(key);return true;
  }).slice(0,7);
 }
-let listening=null;
-const SpeechRecognitionAPI=window.SpeechRecognition||window.webkitSpeechRecognition;
-function startSpeech(name){
- const input=el(name==='from'?'txFrom':'txTo'),mic=el(name==='from'?'txFromMic':'txToMic');
- if(!SpeechRecognitionAPI){
-  status('A böngésző nem támogatja a saját hangfelismerőt. Használd a Samsung billentyűzet mikrofonját.');
-  input.focus();return;
- }
- if(listening){try{listening.stop()}catch(_){}listening=null;document.querySelectorAll('#taxiRouteV2 .tx-mic').forEach(b=>b.classList.remove('listening'));return;}
- try{
-  const recognition=new SpeechRecognitionAPI();
-  recognition.lang='hu-HU';recognition.continuous=false;recognition.interimResults=true;recognition.maxAlternatives=1;
-  listening=recognition;mic.classList.add('listening');mic.setAttribute('aria-pressed','true');
-  status('🎙️ Hallgatlak. Mondd be a címet magyarul.');
-  recognition.onresult=event=>{
-   let transcript='',final=false;
-   for(let i=event.resultIndex||0;i<event.results.length;i++){
-    const result=event.results[i];
-    if(result&&result[0]&&result[0].transcript){transcript+=result[0].transcript;final=final||result.isFinal;}
-   }
-   transcript=transcript.trim().slice(0,130);
-   if(!transcript)return;
-   input.value=transcript;
-   if(final){
-    input.dispatchEvent(new Event('input',{bubbles:true}));
-    status('Cím felismerve: '+transcript+' · válassz a megjelenő címekből.');
-   }
-  };
-  recognition.onerror=event=>{
-   if(event.error!=='aborted'){
-    status(event.error==='not-allowed'?'A mikrofonengedély hiányzik. Engedélyezd a mikrofont, vagy használd a billentyűzet diktálását.':'A beszédfelismerés nem sikerült. A billentyűzet mikrofonja is használható.');
-   }
-  };
-  recognition.onend=()=>{
-   if(listening===recognition)listening=null;
-   mic.classList.remove('listening');mic.setAttribute('aria-pressed','false');
-  };
-  recognition.start();
- }catch(_){
-  listening=null;mic.classList.remove('listening');mic.setAttribute('aria-pressed','false');
-  status('A hangfelismerés itt nem indítható. Használd a Samsung billentyűzet mikrofonját.');
-  input.focus();
- }
-}
+const voiceClient=()=>{try{return client()}catch{return null}};
+const taxiVoiceControls=[];
 for(const name of ['from','to']){
  const input=el(name==='from'?'txFrom':'txTo'),list=el(name==='from'?'txFromSug':'txToSug');
  const mic=el(name==='from'?'txFromMic':'txToMic');
  const favButton=el(name==='from'?'txFromFav':'txToFav');
- mic.addEventListener('click',()=>startSpeech(name));
- if(!SpeechRecognitionAPI)mic.title='Használd a Samsung billentyűzet mikrofonját';
+ const voice=window.SHOFieldVoice?.bind({button:mic,input,client:voiceClient,allowed:()=>!!voiceClient(),valid:()=>dialog.open&&!!el('taxiRouteV2')?.isConnected,gaugeHost:()=>dialog.open?dialog:null,report:status,replace:true,max:130});
+ if(voice)taxiVoiceControls.push(voice);
  let timer=0,serial=0,results=[],selected=-1;
  const clearList=()=>{
   list.replaceChildren();results=[];selected=-1;
@@ -325,7 +283,10 @@ el('txGps').addEventListener('click',()=>{
   el('txFrom').value='📍 Jelenlegi helyem';el('txFromSug').replaceChildren();status('Kiindulópont GPS-ről betöltve.');
  },()=>status('A GPS nem érhető el, add meg a kiindulási címet.'),{enableHighAccuracy:true,timeout:10000,maximumAge:120000});
 });
+dialog.addEventListener('close',()=>{for(const control of taxiVoiceControls){control.cancel();control.refreshGauge()}});
+if(typeof MutationObserver==='function')new MutationObserver(()=>{for(const control of taxiVoiceControls){if(!dialog.open)control.cancel();control.refreshGauge()}}).observe(dialog,{attributes:true,attributeFilter:['open']});
 el('txEstimate').addEventListener('click',async()=>{
+ if(document.querySelector('#taxiRouteV2 .tx-mic[aria-pressed="true"]')){status('Előbb fejezd be a diktálást.');return}
  const from=data.from||{address:el('txFrom').value.trim(),label:el('txFrom').value.trim()};
  const to=data.to||{address:el('txTo').value.trim(),label:el('txTo').value.trim()};
  if((!from.placeId&&!from.location&&(!from.address||from.address.length<5))||

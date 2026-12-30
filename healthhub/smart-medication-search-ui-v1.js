@@ -1,4 +1,4 @@
-/* Shared SHO Smart Medication Search. Public catalog only, no profile data. */
+/* Shared SHO Smart Medication Search. Public catalog only; explicitly requested audio uses authenticated central Voice IN. */
 (function(w,d){
  'use strict';
  if(w.SHO_MED_SEARCH_UI_V1||!w.SHO_MED_SEARCH_V1)return;
@@ -48,7 +48,7 @@
  }
  function button(text,action){const b=el('button',text);b.type='button';b.addEventListener('click',action);return b}
  function link(text,url){const a=el('a',text);a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a}
- function resetVoice(){voice?.stop();voice=null;if(mic)mic.setAttribute('aria-pressed','false')}
+ function resetVoice(){voice?.cancel();voice=null;if(mic)mic.setAttribute('aria-pressed','false')}
  function build(){
   if(dialog)return;
   const css=el('style');css.textContent=`
@@ -60,7 +60,7 @@
   #shoMedSearchV1 h1{font-size:clamp(20px,4vw,30px);margin:0;color:var(--accent)}
   #shoMedSearchV1 .smBar{display:flex;gap:8px;align-items:center;border:1px solid var(--edge);background:#ffffff08;padding:6px 10px;border-radius:999px}
   #shoMedSearchV1 input{min-width:0;flex:1;background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;outline:none;color:inherit;padding:8px;font:inherit}
-  #shoMedSearchV1[data-detail='true'] .smBar,#shoMedSearchV1[data-detail='true'] .smStatus{display:none!important} #shoMedSearchV1[data-detail='true'] header{margin-bottom:12px} #shoMedSearchV1[data-detail='true'] header h1{font-size:clamp(20px,4.5vw,28px);overflow-wrap:anywhere} #shoMedSearchV1 .smBar:focus-within{outline:2px solid var(--accent)}
+  #shoMedSearchV1[data-detail='true'] .smBar,#shoMedSearchV1[data-detail='true'] .smStatus,#shoMedSearchV1[data-detail='true'] #shoMedVoiceNoticeV1{display:none!important} #shoMedSearchV1[data-detail='true'] header{margin-bottom:12px} #shoMedSearchV1[data-detail='true'] header h1{font-size:clamp(20px,4.5vw,28px);overflow-wrap:anywhere} #shoMedSearchV1 .smBar:focus-within{outline:2px solid var(--accent)}
   #shoMedSearchV1 button,#shoMedSearchV1 a{font:650 14px/1.3 system-ui,sans-serif;color:inherit;background:#ffffff0b;border:1px solid var(--edge);border-radius:16px;padding:12px;min-height:44px;cursor:pointer;text-decoration:none}
   #shoMedSearchV1 button:focus-visible,#shoMedSearchV1 a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   #shoMedSearchV1 button:disabled{opacity:.5;cursor:default}
@@ -76,21 +76,28 @@
   const shell=el('div',null,'smShell'),header=el('header'),close=button('‹',()=>{if(!detail.hidden){voiceSetup();draw(false,true);dialog.scrollTop=0;return}dialog.close()});
   close.setAttribute('aria-label',tr('Vissza','Back'));const heading=el('h1','✦ Smart Medication Search');heading.id='shoMedHeadingV1';header.append(close,heading);shell.append(header);
   const form=el('form',null,'smBar');input=el('input');input.type='search';input.autocomplete='off';input.maxLength=100;input.placeholder=tr('Keresés','Search');input.setAttribute('aria-label',input.placeholder);
-  const clear=button('×',()=>{input.value='';draw(false);input.focus()});clear.setAttribute('aria-label',tr('Törlés','Clear'));
-  mic=button('🎙',()=>{if(mic.getAttribute('aria-pressed')==='true'){voice?.stop();mic.setAttribute('aria-pressed','false');return}if(!voice)return;unlock();vibration(12);mic.setAttribute('aria-pressed','true');if(!voice.start())mic.setAttribute('aria-pressed','false')});
+  const clear=button('×',()=>{voice?.cancel();input.value='';draw(false);input.focus()});clear.setAttribute('aria-label',tr('Törlés','Clear'));
+  mic=el('button','🎙');mic.type='button';
+  mic.addEventListener('click',()=>{unlock();vibration(12)});
   mic.id='shoMedSearchMicV1';mic.setAttribute('aria-label',tr('Hangalapú keresés','Voice search'));mic.setAttribute('aria-pressed','false');
   submit=el('button','🔎');submit.type='submit';submit.setAttribute('aria-label',tr('Keresés','Search'));
   form.append(input,clear,mic,submit);shell.append(form);
+  const notice=el('small',tr('Diktálás: a hangot az OpenAI dolgozza fel. A SHO nem ment hangfelvételt.','Dictation: audio is processed by OpenAI. SHO does not store a recording.'));notice.id='shoMedVoiceNoticeV1';shell.append(notice);mic.setAttribute('aria-describedby',notice.id);
   status=el('p',null,'smStatus');status.setAttribute('role','status');shell.append(status);
   list=el('div',null,'smList');detail=el('section',null,'smDetail');detail.hidden=true;pager=el('nav',null,'smPager');pager.hidden=true;pager.setAttribute('aria-label',tr('Találati oldalak','Result pages'));shell.append(list,pager,detail);
-  input.addEventListener('input',()=>draw(false));form.addEventListener('submit',e=>{e.preventDefault();unlock();draw(true)});
+  input.addEventListener('input',()=>draw(false));form.addEventListener('submit',e=>{e.preventDefault();if(mic.getAttribute('aria-pressed')==='true')return;unlock();draw(true)});
   dialog.append(shell);d.body.append(dialog);
   dialog.addEventListener('close',()=>{epoch++;resetVoice();input.value='';list.replaceChildren();detail.replaceChildren();previous?.focus?.({preventScroll:true});previous=null});
   w.addEventListener('healthhub:profile-changed',()=>{if(dialog.open)dialog.close()});
  }
  function voiceSetup(){
-  resetVoice();voice=core.voice(w,{language:en()?'en':'hu',onText:t=>{if(!dialog.open)return;input.value=t;draw(true)},onError:()=>{status.textContent=tr('A hangkeresés nem érhető el. Gépeléssel folytatható.','Voice search unavailable. Continue by typing.')},onEnd:()=>mic.setAttribute('aria-pressed','false')});
-  mic.disabled=!voice.supported;mic.setAttribute('aria-label',tr('Hangalapú keresés','Voice search'));mic.title=tr('A beszédfelismeréshez a böngésző külső szolgáltatást használhat.','Speech recognition may use an external browser service.');
+  resetVoice();const service=w.HHCentralVoiceV1;
+  voice=service?.bind({button:mic,input,valid:()=>service.activeModal(),replace:true,max:100,report:t=>{if(dialog.open&&!detail.hidden)return;status.textContent=t}});
+  mic.disabled=false;
+  mic.setAttribute('aria-label',tr('Hangalapú keresés','Voice search'));
+  mic.title=tr('Diktálás · OpenAI beszédfelismerés','Dictation · OpenAI transcription');
+  if(!voice)mic.onclick=()=>{status.textContent=tr('A központi diktálás nem érhető el. Gépeléssel folytatható.','Central dictation unavailable. Continue by typing.')};
+  service?.refreshGauge();
  }
  async function catalog(){
   if(find)return;if(loading)return loading;
@@ -177,7 +184,7 @@
  // Preserve the original HealthRadar search element for all other sections.
  let inline=null,inlineSerial=0,inlineScheduled=false;
  function disposeInline(){
-  inlineSerial++;if(!inline)return;inline.voice?.stop();inline.row.classList.remove('shoMedInlineActiveV1');inline.host.remove();inline=null;
+  inlineSerial++;if(!inline)return;inline.voice?.cancel();inline.row.classList.remove('shoMedInlineActiveV1');inline.host.remove();inline=null;
  }
  function inlineStyle(){
   if(d.getElementById('shoMedInlineStyleV1'))return;
@@ -205,7 +212,7 @@
   `;d.head.append(css);
  }
  function inlineValid(x){return inline===x&&x.host.isConnected&&w.healthSectionKind==='medications'}
- function clearInline(x){x.serial=++inlineSerial;x.input.value='';x.results.replaceChildren();x.results.hidden=true;x.status.textContent='';x.voice?.stop();x.mic.setAttribute('aria-pressed','false')}
+ function clearInline(x){x.serial=++inlineSerial;x.input.value='';x.results.replaceChildren();x.results.hidden=true;x.status.textContent='';x.voice?.cancel();x.mic.setAttribute('aria-pressed','false')}
  async function predict(x){
   const q=x.input.value.trim(),ticket=x.serial=++inlineSerial;x.results.replaceChildren();x.results.hidden=true;
   if(q.length<3){x.status.textContent=q?tr('Legalább 3 karakter','At least 3 characters'):'';return}
@@ -217,9 +224,9 @@
   }catch(_){if(inlineValid(x)&&x.serial===ticket)x.status.textContent=tr('Katalógus nem elérhető. Próbáld újra.','Catalog unavailable. Try again.')}
  }
  function confirmInline(x){
-  if(!inlineValid(x))return;const q=x.input.value.trim();
+  if(!inlineValid(x)||x.mic.getAttribute('aria-pressed')==='true')return;const q=x.input.value.trim();
   if(q.length<3){x.status.textContent=tr('Legalább 3 karakter','At least 3 characters');x.input.focus();return}
-  unlock();x.serial=++inlineSerial;x.results.hidden=true;x.voice?.stop();x.mic.setAttribute('aria-pressed','false');void open({query:q,confirmed:true})
+  unlock();x.serial=++inlineSerial;x.results.hidden=true;x.voice?.cancel();x.mic.setAttribute('aria-pressed','false');void open({query:q,confirmed:true})
  }
  function mountInline(row){
   inlineStyle();const host=el('div',null,'shoMedInlineV1'),form=el('form',null,'smInlineBar'),field=el('input');field.type='search';field.id='shoMedInlineInputV1';field.autocomplete='off';field.maxLength=100;field.placeholder=tr('Keresés','Search');field.setAttribute('aria-label',tr('Gyógyszer keresése','Search medicines'));
@@ -227,13 +234,18 @@
   const results=el('div',null,'smInlineResults');results.hidden=true;
   const x={row,host,input:field,status,results,serial:0,voice:null,mic:null};inline=x;
   const clear=button('×',()=>{clearInline(x);field.focus()});clear.setAttribute('aria-label',tr('Törlés','Clear'));
-  const m=button('🎙',()=>{if(!inlineValid(x)||!x.voice)return;if(m.getAttribute('aria-pressed')==='true'){x.voice.stop();m.setAttribute('aria-pressed','false');return}unlock();vibration(12);m.setAttribute('aria-pressed','true');if(!x.voice.start())m.setAttribute('aria-pressed','false')});
-  x.mic=m;m.setAttribute('aria-label',tr('Hangalapú keresés','Voice search'));m.setAttribute('aria-pressed','false');m.title=tr('A böngésző külső beszédfelismerő szolgáltatást használhat.','The browser may use an external speech recognition service.');
-  x.voice=core.voice(w,{language:en()?'en':'hu',onText:t=>{if(inlineValid(x)){field.value=t;confirmInline(x)}},onError:()=>{if(inlineValid(x))status.textContent=tr('A hangkeresés nem érhető el.','Voice search unavailable.')},onEnd:()=>m.setAttribute('aria-pressed','false')});m.disabled=!x.voice.supported;
-  const go=el('button','🔎');go.type='submit';go.setAttribute('aria-label',tr('Keresés','Search'));form.append(field,clear,m,go);host.append(form,status,results);
+  const m=el('button','🎙');m.type='button';m.addEventListener('click',()=>{unlock();vibration(12)});
+  x.mic=m;m.setAttribute('aria-label',tr('Hangalapú keresés','Voice search'));m.setAttribute('aria-pressed','false');
+  m.title=tr('Diktálás · OpenAI beszédfelismerés','Dictation · OpenAI transcription');
+  const service=w.HHCentralVoiceV1;
+  const notice=el('small',tr('Diktálás: OpenAI beszédfelismerés; nincs SHO hangfelvétel.','Dictation: OpenAI transcription; no SHO recording.'));
+  notice.id='shoMedInlineVoiceNoticeV1';m.setAttribute('aria-describedby',notice.id);
+  x.voice=service?.bind({button:m,input:field,valid:()=>inlineValid(x)&&service.medication()&&!dialog?.open,replace:true,max:100,report:t=>{if(inlineValid(x))status.textContent=t}});
+  if(!x.voice)m.onclick=()=>{if(inlineValid(x))status.textContent=tr('A központi diktálás nem érhető el.','Central dictation unavailable.')};
+  const go=el('button','🔎');go.type='submit';go.setAttribute('aria-label',tr('Keresés','Search'));form.append(field,clear,m,go);host.append(form,notice,status,results);
   field.addEventListener('focus',()=>{void catalog().catch(()=>{})});
   field.addEventListener('input',()=>{void predict(x)});form.addEventListener('submit',e=>{e.preventDefault();confirmInline(x)});
-  row.insertBefore(host,row.firstChild);row.classList.add('shoMedInlineActiveV1');
+  row.insertBefore(host,row.firstChild);row.classList.add('shoMedInlineActiveV1');service?.refreshGauge();
  }
  function reconcileInline(){
   const row=w.healthSectionKind==='medications'&&d.querySelector('#healthSection #healthSubContent .hhMedSearchAddRowV1');
