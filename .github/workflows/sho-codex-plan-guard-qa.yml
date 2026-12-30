@@ -51,3 +51,7 @@ jobs:
           cp oracle-gauge-installed-server-candidate.mjs personal-mission-server.mjs
           node --test personal-mission-server.test.mjs
           python3 qa/personal_browser_check.py
+      - name: Guarded rollout offline validation (no deployment)
+        run: |
+          python3 -m py_compile oracle-gauge-guarded-rollout.py
+          python3 oracle-gauge-rollout-test.py
