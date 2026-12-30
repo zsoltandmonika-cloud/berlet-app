@@ -235,23 +235,14 @@ function ui(){
  var privacy=document.createElement('span');privacy.id='hhAi331Privacy';
  privacy.hidden=true;actions.parentNode.insertBefore(privacy,actions.nextSibling);
  var mic=el('hhMic299');if(mic){
-  mic.setAttribute('aria-label','Diktálás');mic.title='Diktálás';mic.textContent='🎤';
-  if(!(window.SpeechRecognition||window.webkitSpeechRecognition)){
-   mic.disabled=false;
-   mic.addEventListener('click',function(e){
-    e.stopImmediatePropagation();e.preventDefault();
-    q.focus();q.scrollIntoView({block:'nearest',behavior:'smooth'});
-   },true);
-   mic.title='A telefon billentyűzetének mikrofonjával diktálhatsz';
-  }else{
-   var mo=new MutationObserver(function(){
-    if(!mic.isConnected){mo.disconnect();return}
-    var now=mic.textContent;
-    var desired=/Leállítás/.test(now)?'⏹️':'🎤';
-    if(now!==desired)mic.textContent=desired;
-   });
-   mo.observe(mic,{childList:true,characterData:true,subtree:true});
-  }
+  mic.setAttribute('aria-label','Diktálás');mic.title='Diktálás · OpenAI beszédfelismerés';mic.textContent='🎤';
+  mic.setAttribute('aria-describedby','askSpeech323');
+  var mo=new MutationObserver(function(){
+   if(!mic.isConnected){mo.disconnect();return}
+   var desired=mic.getAttribute('aria-pressed')==='true'?'⏹️':'🎤';
+   if(mic.textContent!==desired)mic.textContent=desired;
+  });
+  mo.observe(mic,{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:['aria-pressed']});
  }
  var term=document.createElement('section');term.id='hhAi331Terminal';term.setAttribute('role','status');term.setAttribute('aria-live','polite');
  term.innerHTML='<p class="hhAi331Title">🟢 HEALTHHUB · LÉNA RESEARCH MONITOR <span class="hhAi331Cursor"></span></p><div id="hhAi331Lines"></div>';
@@ -484,7 +475,7 @@ async function runSolDirect(question,p,q,result,err){
 }
 async function run(opts){
  var deep=!!(opts&&opts.depth==='detailed');
- ui();if(active){print('Már fut egy kutatás.');return}
+ ui();if(window.hhMedicalVoiceBusyV1?.()){print('Előbb fejezd be a diktálást.');return}if(active){print('Már fut egy kutatás.');return}
  var q=el('hhSQ299'),p=profile(),question=q&&q.value.trim();
  var term=el('hhAi331Terminal'),result=el('hhAi331Answer'),err=el('hhAi331Error');
  setAnswerProfile(p);
