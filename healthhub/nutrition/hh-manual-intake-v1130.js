@@ -135,16 +135,17 @@ function wireVoice(){
  voiceControl=w.SHOFieldVoice?.bind({
   button,input,client:()=>voiceCloud()?.getVoiceClient?.(),allowed:voiceAuthorized,
   valid:()=>dialog.open&&!busy&&session===api()?.getProfile(),
+  gaugeHost:()=>{const manual=d.getElementById('hhManualDialog1130'),favorites=d.getElementById('hhQuickDialog');return manual?.open?manual:favorites?.open?favorites:null},
   replace:true,max:80,report:t=>tell(t),
   afterInput:spoken=>speechResult(spoken),
   onBusy:value=>{voiceBusy=value;button.textContent=value?'⏹':'🎤'}
  });
  if(!voiceControl)button.addEventListener('click',()=>tell('A központi diktálás nem érhető el. A gépelős bevitel működik.'));
  const refreshCredit=()=>voiceControl?.refreshGauge();
- if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',refreshCredit,{once:true});
+ if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',refreshCredit,{once:true});else refreshCredit();
  w.addEventListener?.('healthhub:central-auth-changed',()=>{voiceControl?.cancel();refreshCredit()});
  w.addEventListener?.('pageshow',refreshCredit);
- if(typeof MutationObserver==='function')new MutationObserver(()=>{if(dialog.open)refreshCredit();else voiceControl?.cancel()}).observe(dialog,{attributes:true,attributeFilter:['open']});
+ if(typeof MutationObserver==='function')new MutationObserver(()=>{if(!dialog.open)voiceControl?.cancel();refreshCredit()}).observe(dialog,{attributes:true,attributeFilter:['open']});
 }
 /* v1133 · use the same Puter SDK instance as AI Scan, without requiring a model-catalog call. */
 function provider(){
