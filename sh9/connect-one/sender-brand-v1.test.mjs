@@ -84,3 +84,15 @@ test('expanded local brand pack uses exact observed domains and inert SVG data',
  test('manual fifth batch maps Anybody exact official contact domain',()=>{
  const b=senderBrandForDomain('ANYBODY.HU');assert.equal(b?.key,'anybody');assert.match(b.src,/^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/=]+$/);const p=Buffer.from(b.src.split(',')[1],'base64');assert.equal(p.readUInt32BE(16),1770);assert.equal(p.readUInt32BE(20),220);assert.equal(senderBrand('info@anybody.hu')?.key,'anybody');for(const fake of ['anybody.hu.evil.example','fake-anybody.hu','unverified.anybody.hu','anybody.hu.'])assert.equal(senderBrandForDomain(fake),null);
  });
+
+ test('manual fifth alternative batch preserves original icons and exact contact roots',()=>{
+ for(const [d,key] of [['lensmartonline.com','lensmart'],['l-a-b-a.hu','laba']]){
+  const b=senderBrandForDomain(d.toUpperCase());assert.equal(b?.key,key);assert.match(b.src,/^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/=]+$/);const p=Buffer.from(b.src.split(',')[1],'base64');assert.equal(p.readUInt32BE(16),180);assert.equal(p.readUInt32BE(20),180);
+ }
+ for(const [d,key,count] of [['ccc.eu','ccc',3],['simple.hu','simple',2]]){
+  const b=senderBrandForDomain(d);assert.equal(b?.key,key);assert.ok(b.src.startsWith('data:image/svg+xml,'));const xml=decodeURIComponent(b.src.slice('data:image/svg+xml,'.length));assert.equal((xml.match(/<path /g)||[]).length,count);
+  assert.doesNotMatch(xml,/<(?:script|foreignObject|image|use|style)\b|\b(?:href|on\w+)\s*=/i);const refs=[...xml.matchAll(/url\(([^)]+)\)/g)].map(x=>x[1]);assert.deepEqual(refs,key==='simple'?['#radial-gradient','#radial-gradient-2']:[]);
+ }
+ for(const [d,key] of [['ccc.eu','ccc'],['simple.hu','simple'],['lensmartonline.com','lensmart'],['l-a-b-a.hu','laba']]){assert.equal(senderBrand('info@'+d)?.key,key);for(const fake of [d+'.evil.example','fake-'+d,'unverified.'+d,d+'.'])assert.equal(senderBrandForDomain(fake),null)}
+ assert.equal(senderBrandForDomain('klubccc.eu'),null);assert.equal(senderBrandForDomain('gmail.com'),null);
+ });
