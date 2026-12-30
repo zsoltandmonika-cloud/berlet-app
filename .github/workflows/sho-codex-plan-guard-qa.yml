@@ -1,0 +1,108 @@
+name: SHO Codex plan guard isolated QA
+on:
+  push:
+    branches:
+      - poc/sho-mc-codex-plan-guard-20261230
+    paths:
+      - 'sh9/ask-lena/mission-control/**'
+      - '.github/workflows/sho-codex-plan-guard-qa.yml'
+permissions:
+  contents: read
+jobs:
+  guard:
+    if: github.repository == 'zsoltandmonika-cloud/berlet-app'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    defaults:
+      run:
+        working-directory: sh9/ask-lena/mission-control
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Confirm exact installed adapter reference remains unchanged
+        run: |
+          echo 'e34fa7228948a90e467d69fee63594d76f0118da5afa0c7d4ca1bf8d4f3f9760  codex-source-adapter.mjs' | sha256sum -c -
+      - name: Syntax, read-only protocol and quota preflight tests
+        run: |
+          node --check codex-plan-usage.mjs
+          node --check codex-plan-source-adapter.mjs
+          node --check codex-plan-gauge.mjs
+          node --check codex-plan-usage-cache.mjs
+          node --test personal-mission-server.test.mjs codex-plan-gauge.test.mjs codex-plan-source-adapter.test.mjs codex-plan-usage.test.mjs codex-account-probe.test.mjs engine-policy.test.mjs code-task-worker.test.mjs dynamic-missions.test.mjs
+      - name: Install disposable browser test dependencies
+        run: |
+          python3 -m pip install --disable-pip-version-check playwright==1.57.0
+          python3 -m playwright install --with-deps chromium
+      - name: Authenticated private runtime gauge browser integration (synthetic provider)
+        run: python3 qa/personal_browser_check.py
+      - name: Exact installed Oracle server variant (disposable mixed-baseline test)
+        run: |
+          set -Eeuo pipefail
+          stage="$(mktemp -d)"
+          trap 'rm -rf -- "$stage"' EXIT
+          cp -a . "$stage/runtime"
+          cd "$stage/runtime"
+          base="https://raw.githubusercontent.com/zsoltandmonika-cloud/berlet-app/c0e1410ac0f0bec841f3f8d41dfe825ed6df1db9/sh9/ask-lena/mission-control"
+          curl -fsS --max-time 30 "$base/project-control-status.mjs" -o project-control-status.mjs
+          test "$(git hash-object project-control-status.mjs)" = "2de07bddad5c41d4a33e68caaca5c8431aceeb05"
+          node --check oracle-gauge-installed-server-candidate.mjs
+          node --test oracle-gauge-installed-server.test.mjs
+          cp oracle-gauge-installed-server-candidate.mjs personal-mission-server.mjs
+          node --test personal-mission-server.test.mjs
+          python3 qa/personal_browser_check.py
+      - name: Guarded rollout offline validation (no deployment)
+        run: |
+          python3 -m py_compile oracle-gauge-guarded-rollout.py
+          python3 oracle-gauge-rollout-test.py
+      - name: Mission Control clean-start candidate (no host mutation)
+        run: |
+          python3 -m py_compile oracle-archive-clean-start.py
+          python3 oracle-archive-clean-start-test.py
+          node --check oracle-clean-start-server.mjs
+          node --test oracle-clean-start-server.test.mjs
+      - name: Clean-start Premium Usage Gauge integration
+        run: |
+          node --check oracle-clean-gauge-server.mjs
+          node --check oracle-clean-gauge-ui.mjs
+          node --test oracle-clean-gauge-server.test.mjs
+          python3 qa/clean_gauge_browser_check.py
+      - name: Clean Gauge rollout offline guard checks
+        run: |
+          python3 -m py_compile oracle-clean-gauge-rollout.py
+          python3 oracle-clean-gauge-rollout-test.py
+      - name: Owner-local one-turn smoke contract (offline only)
+        run: |
+          node --check oracle-live-codex-smoke.mjs
+          node --test oracle-live-codex-smoke.test.mjs
+      - name: Mission Control engine pilot (synthetic provider only)
+        run: |
+          node --check codex-engine-pilot.mjs
+          node --test codex-engine-pilot.test.mjs
+
+      - name: Owner-only HTTP pilot integration (no inference)
+        run: |
+          node --check codex-engine-pilot-provider.mjs
+          node --check oracle-engine-pilot-server.mjs
+          node --check oracle-engine-pilot-ui.mjs
+          node --test oracle-engine-pilot-server.test.mjs
+
+      - name: Pilot rollout syntax validation (no host mutation)
+        run: python3 -m py_compile oracle-engine-pilot-rollout.py
+
+      - name: First Smart Email Answer mission (synthetic provider and reviewed contract)
+        run: |
+          node --check mail-reply-pilot-contract.mjs
+          node --check codex-mail-reply-pilot-provider.mjs
+          node --check oracle-mail-reply-pilot-server.mjs
+          node --test codex-mail-reply-pilot.test.mjs oracle-mail-reply-pilot-server.test.mjs
+          python3 -m py_compile oracle-mail-reply-pilot-rollout.py
+
+      - name: Three-step Smart Email Answer handover (synthetic provider only)
+        run: |
+          node --check mail-reply-continuation-contract.mjs
+          node --check codex-mail-reply-continuation.mjs
+          node --check codex-mail-reply-continuation-provider.mjs
+          node --check oracle-mail-reply-continuation-server.mjs
+          node --test codex-mail-reply-continuation.test.mjs
+          python3 -m py_compile oracle-mail-reply-continuation-rollout.py
