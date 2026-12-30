@@ -658,3 +658,18 @@ html[data-sho-quiet-luxury="on"] body:has(#liveMain > .co-mail-detail) nav.co-do
 #liveMain .co-signature-meta{font-size:11px;gap:6px}
 #liveMain .co-signature-mail-row:focus-visible{outline-offset:-2px}
 @media(max-width:360px){#liveMain .co-signature-mail-row .co-signature-avatar{width:38px;height:38px;flex-basis:38px}:root[data-owner] #liveMain .co-signature-mail-row{gap:7px;padding-inline:5px}}
+
+
+/* Premium inbox RC2: align the five-message preview with the full inbox. */
+#liveMain .co-inbox-preview-body{gap:4px}
+#liveMain .co-inbox-row{grid-template-columns:44px minmax(0,1fr) 18px;gap:3px 10px;min-height:74px;padding:8px 7px;border-radius:8px;background:linear-gradient(110deg,rgba(var(--panel),.42),transparent);border-bottom:1px solid var(--edge)}
+#liveMain .co-inbox-row[data-unread=true]{background:linear-gradient(110deg,color-mix(in srgb,var(--accent) 12%,var(--base)),rgba(var(--panel),.32))}
+#liveMain .co-inbox-row:last-child{border-bottom:0}
+#liveMain .co-inbox-row .co-luxury-mail-avatar{width:44px;height:44px;box-sizing:border-box;border:1px solid color-mix(in srgb,var(--accent) 65%,transparent);box-shadow:0 2px 6px #0003,inset 0 1px 2px #ffffff35}
+#liveMain .co-inbox-row .co-sender-brand-image{padding:3px}
+#liveMain .co-inbox-identity{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;align-content:center}
+#liveMain .co-inbox-identity strong{font-size:13px;font-weight:650;line-height:1.2;color:var(--accent)}
+#liveMain .co-inbox-identity .co-secondary{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;line-height:1.2}
+#liveMain .co-inbox-subject{font-size:14px;line-height:1.25}
+#liveMain .co-inbox-row:focus-visible{outline-offset:-2px}
+@media(max-width:360px){#liveMain .co-inbox-row{grid-template-columns:38px minmax(0,1fr) 16px;gap:3px 7px;padding-inline:5px}#liveMain .co-inbox-row .co-luxury-mail-avatar{width:38px;height:38px}}
