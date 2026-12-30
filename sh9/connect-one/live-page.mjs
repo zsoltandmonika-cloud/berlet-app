@@ -1386,10 +1386,10 @@ async function boot(){
   };
   const drawFilters=()=>{filters.replaceChildren();addFilter('all',tr('Összes fiók','All accounts'),null);for(const c of accounts){const color=c.preferences?.color||({gmail:'#EA4335',outlook:'#0078D4',m365:'#7B61A8'}[c.provider]||'#64748B');addFilter(connectionKey(c),accountName(c),color)}};
   drawFilters();
-  const status=node('p',tr('Naptárak frissítése…','Refreshing calendars…'),'co-caption');status.setAttribute('role','status');
+  const status=node('p',tr('Naptárak frissítése…','Refreshing calendars…'),'co-caption co-calendar-sync-status');status.setAttribute('role','status');
   const content=node('div','','co-calendar-content');
   const familyPanel=createFamilyPanel(view,content);
-  view.append(luxuryProfileHero(),head,modes,filters,status,familyPanel.panel,content);main.replaceChildren(view);
+  view.append(luxuryProfileHero(),head,modes,familyPanel.panel,filters,status,content);main.replaceChildren(view);
   const range=calendarOverviewMode==='month'?calendarMonthWindow(calendarOverviewMonth,'mon'):calendarAgendaWindow(new Date(),31);
   void run(async signal=>{
    const collected=[];let unavailable=0,partial=false;
@@ -1412,6 +1412,7 @@ async function boot(){
     calendarEvents=collected.sort((a,b)=>a.event.start.localeCompare(b.event.start));
     calendarUnavailable=unavailable;
     status.textContent=!accounts.length?tr('Nincs aktív naptárfiók.','No active calendar accounts.'):unavailable?tr('Részleges naptárnézet · '+unavailable+' fiók nem elérhető.','Partial calendar view · '+unavailable+' account(s) unavailable.'):partial?tr('Egyes naptáradatok részlegesek.','Some calendar data is partial.'):tr('Naptárak szinkronizálva · '+calendarEvents.length+' esemény.','Calendars synced · '+calendarEvents.length+' events.');
+    status.classList.toggle('co-calendar-sync-ok',accounts.length>0&&!unavailable&&!partial);
     renderCalendarContent(content);
    }
    return true;
