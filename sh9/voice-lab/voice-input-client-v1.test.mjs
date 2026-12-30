@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
 import {startUnifiedDictation} from './voice-input-client-v1.mjs';
 function fixture({profile='z',enabled=true}={}){
  const calls=[],states=[],id={owner:'owner',profile,token:'test-token'};
@@ -50,4 +52,28 @@ test('mismatched or unconfirmed transcript is rejected',async()=>{
  f.options.fetcher=async(...args)=>{const r=await original(...args);return f.calls.length===2?Response.json({requestId:'foreign',sessionClosed:true,text:'wrong'}):r};
  const s=startUnifiedDictation(f.options);await f.captureStarted;await Promise.resolve();s.stop();
  await assert.rejects(s.finished,/voice_transcript_invalid/);
+});
+
+test('Ask Léna microphone migration is explicitly opt-in and preserves legacy routing',()=>{
+ const source=readFileSync(new URL('../ask-lena/index.html',import.meta.url),'utf8');
+ const start=source.indexOf('// Explicit pilot URL only; preserve the original microphone on normal routes.');
+ const end=source.indexOf('async function transfer(e)',start);
+ assert.ok(start>=0&&end>start,'pilot routing block missing');
+ const block=source.slice(start,end);
+ for(const [search,legacyAvailable,expected,hidden] of [
+  ['',true,'legacy',false],['',false,'legacy',true],
+  ['?voiceInputPilot=0',true,'legacy',false],
+  ['?signaturePilot=1',true,'legacy',false],
+  ['?voiceInputPilot=1',true,'unified',false],
+  ['?voiceInputPilot=1',false,'unified',false]
+ ]){
+  const mic={};
+  const window={location:{search},SpeechRecognition:legacyAvailable?function FakeSpeech(){}:undefined,addEventListener(){}};
+  const document={querySelector(){return {addEventListener(){}}},addEventListener(){}};
+  const route=runInNewContext(block+'\n;({legacy:legacyVoiceInput,unified:unifiedVoiceInput})',{window,document,$:()=>mic,URLSearchParams});
+  assert.equal(mic.onclick,route[expected]);
+  assert.equal(mic.hidden,hidden);
+ }
+ const pilot=block.slice(block.indexOf('const unifiedVoiceInput='),block.indexOf('mic.onclick=voiceInputPilot?'));
+ assert.doesNotMatch(pilot,/requestSubmit|legacyVoiceInput\s*\(/,'new dictation must not auto-submit or fall back silently');
 });
