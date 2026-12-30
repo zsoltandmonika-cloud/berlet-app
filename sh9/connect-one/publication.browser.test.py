@@ -389,7 +389,26 @@ try:
         for selector in (".co-calendar-mode-button[aria-pressed=true]",".co-calendar-filter[aria-pressed=true]"):
             assert page.locator(selector).evaluate("(el)=>getComputedStyle(el).backgroundImage")==mail_rose,selector
         expect(page.get_by_role("button",name="Agenda",exact=True)).to_have_attribute("aria-pressed","true")
+        # Fixed civil-date test, with no new provider data or live calls.
+        page.clock.set_fixed_time(datetime(2026,12,30,12,tzinfo=ZoneInfo("Europe/Budapest")))
         page.get_by_role("button",name="Havi nézet",exact=True).click()
+        page.get_by_role("button",name="Ma",exact=True).click()
+        page.get_by_role("button",name="Következő hónap").click()
+        jan1=page.locator('[data-calendar-day="2027-01-01"]')
+        jan2=page.locator('[data-calendar-day="2027-01-02"]')
+        expect(jan1).to_have_attribute("data-holiday-kind","holiday")
+        expect(jan2).to_have_attribute("data-holiday-kind","rest")
+        assert jan1.evaluate("(el)=>getComputedStyle(el).backgroundColor")=="rgb(142, 63, 89)"
+        assert jan2.evaluate("(el)=>getComputedStyle(el).backgroundColor")=="rgb(129, 95, 112)"
+        expect(page.locator('[data-calendar-day="2027-01-09"]')).not_to_have_attribute("data-holiday-kind","rest")
+        jan1.click()
+        expect(page.locator(".co-holiday-row")).to_contain_text("Újév")
+        page.get_by_role("button",name="Agenda",exact=True).click()
+        expect(page.locator('[data-agenda-day="2027-01-01"]')).to_have_attribute("data-holiday-kind","holiday")
+        expect(page.locator('[data-agenda-day="2027-01-02"]')).to_have_attribute("data-holiday-kind","rest")
+        page.clock.set_fixed_time(datetime.now(ZoneInfo("Europe/Budapest")))
+        page.get_by_role("button",name="Havi nézet",exact=True).click()
+        page.get_by_role("button",name="Ma",exact=True).click()
         expect(page.get_by_role("button",name="Havi nézet",exact=True)).to_have_attribute("aria-pressed","true")
         page.locator('[data-calendar-day="'+calendar_day+'"]').click()
         expect(page.get_by_text("Fixture calendar",exact=True)).to_be_visible()
