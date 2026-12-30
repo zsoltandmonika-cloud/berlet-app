@@ -74,6 +74,7 @@ try:
         fake_api="https://fixture.invalid"
         calls=[]
         mail_deleted={"value":False}
+        mail_unread={"value":True}
         delete_granted={"value":True}
         reminder_granted={"value":False}
         departure_state={"state":"none","dueAt":None}
@@ -138,12 +139,16 @@ try:
                     action=b["mailAction"]["action"]
                     key=json.dumps([profile_value,b["provider"],b["connectionId"]],separators=(",",":"))
                     if action=="delete":mail_deleted["value"]=True
+                    if action=="mark-read":
+                        assert b["mailAction"]["confirmed"] is True and b["mailAction"]["expectedSender"]=="fixture@example.com"
+                        assert b["mailAction"]["messageId"]=="fixture"
+                        mail_unread["value"]=not b["mailAction"]["isRead"]
                     data={"accountKey":key,"profile":profile_value,"kind":"mail-action","result":{"action":action,"accepted":True}}
                 elif b["kind"] in ("gmail-label-count","gmail-labels"):
                     key=json.dumps([profile_value,"gmail",cid],separators=(",",":"))
                     data={"accountKey":key,"profile":profile_value,"kind":b["kind"]}
                     if b["kind"]=="gmail-label-count":
-                        data.update({"gmailLabel":b["gmailLabel"],"data":42 if b["gmailLabel"]=="INBOX" else 0})
+                        data.update({"gmailLabel":b["gmailLabel"],"data":(42 if mail_unread["value"] else 41) if b["gmailLabel"]=="INBOX" else 0})
                     else:
                         data["data"]=[{"id":"INBOX","name":"Beérkezett","unread":None},{"id":"Label_fixture","name":"Saját mappa","unread":None}]
                 elif b["kind"]=="folder-count":
@@ -161,7 +166,7 @@ try:
                             "id":"fixture","title":"Fixture mail subject",
                             "from":{"name":"OneDrive","address":"photos@onedrive.com"},
                             "to":[{"name":"Mónika","address":"monika@example.com"}],"cc":[],
-                            "at":"2026-12-29T09:00:00Z","unread":True,"hasAttachments":False,
+                            "at":"2026-12-29T09:00:00Z","unread":mail_unread["value"],"hasAttachments":False,
                             "bodyFormat":"text","body":"A premium mail reader fixture body.",
                             "bodyTruncated":False,"recipientsTruncated":False
                         }
@@ -170,7 +175,7 @@ try:
                     kind=b["kind"]
                     key=json.dumps(["m","gmail",cid],separators=(",",":"))
                     item={"id":"fixture","accountKey":key,"profile":"m","kind":kind,"title":"Fixture mail" if kind=="mail" else "Fixture calendar"}
-                    item.update({"at":"2026-12-27T09:00:00Z","unread":True,"sender":"OneDrive","preview":"Synthetic inbox preview","starred":True} if kind=="mail" else {"start":calendar_start,"end":calendar_end,"location":"Bécsi út 123., Budapest","reminders":{"source":"custom","items":reminder_rows["value"]}})
+                    item.update({"at":"2026-12-27T09:00:00Z","unread":mail_unread["value"],"sender":"OneDrive","preview":"Synthetic inbox preview","starred":True} if kind=="mail" else {"start":calendar_start,"end":calendar_end,"location":"Bécsi út 123., Budapest","reminders":{"source":"custom","items":reminder_rows["value"]}})
                     rows=[] if kind=="mail" and mail_deleted["value"] else [item]
                     data={"accountKey":key,"kind":kind,"rows":rows,"warnings":[],"complete":True,"paginationComplete":True}
                     if kind=="mail":data["gmailLabel"]="INBOX"
@@ -237,6 +242,7 @@ try:
         expect(page.locator(".co-inbox-row")).to_contain_text("OneDrive")
         expect(page.locator(".co-inbox-row")).to_contain_text("Fixture mail")
         expect(page.locator(".co-luxury-mail-avatar")).to_be_visible()
+        assert not any(c.get("kind")=="mail-action" and c.get("mailAction",{}).get("action")=="mark-read" for c in calls), "preview must not mark read"
         recent.locator("summary").click()
         expect(recent.locator(".co-inbox-preview-body")).to_be_hidden()
         assert recent.evaluate("(el) => el.open") is False
@@ -302,6 +308,18 @@ try:
         expect(page.locator(".co-mail-detail")).to_be_visible()
         expect(page.get_by_role("heading",name="Fixture mail subject")).to_be_visible()
         expect(page.locator(".co-mail-sender-avatar")).to_have_text("O")
+        expect(page.locator(".co-mail-read-state")).to_have_text("Olvasott")
+        mark_calls=lambda:[c for c in calls if c.get("kind")=="mail-action" and c.get("mailAction",{}).get("action")=="mark-read"]
+        assert len(mark_calls())==1 and mark_calls()[0]["mailAction"]["isRead"] is True
+        page.once("dialog",lambda dialog:dialog.accept())
+        page.get_by_role("button",name="Olvasatlannak jelölés",exact=True).click()
+        expect(page.locator(".co-mail-read-state")).to_have_text("Olvasatlan")
+        assert len(mark_calls())==2 and mark_calls()[-1]["mailAction"]["isRead"] is False
+        page.get_by_role("button",name="Levelek").click()
+        expect(page.locator(".co-signature-unread")).to_have_count(1)
+        page.locator("button.co-tap-row").filter(has_text="Fixture mail").click()
+        expect(page.locator(".co-mail-read-state")).to_have_text("Olvasott")
+        assert len(mark_calls())==3 and mark_calls()[-1]["mailAction"]["isRead"] is True
         expect(page.locator("#liveTabs")).to_be_hidden()
         expect(page.locator("#liveNotice")).to_be_hidden()
         expect(page.get_by_role("button",name="Válasz")).to_be_visible()
@@ -317,6 +335,7 @@ try:
         page.get_by_role("button",name="Mégse").click()
         expect(page.locator(".co-mail-detail")).to_be_visible()
         expect(page.locator(".co-dock")).to_be_hidden()
+        assert len(mark_calls())==3, "return from compose must not write read state"
         reader_geometry=page.evaluate("""() => {
             const b=document.querySelector('main').getBoundingClientRect();
             return {width:document.documentElement.scrollWidth,viewport:innerWidth,bottom:b.bottom,height:innerHeight};
@@ -326,6 +345,9 @@ try:
         expect(page.locator(".co-dock")).to_be_visible()
         geometry()
         expect(page.locator("button.co-tap-row").filter(has_text="Fixture mail")).to_be_visible()
+        expect(page.locator(".co-signature-unread")).to_have_count(0)
+        expect(page.locator(".co-signature-mail-row")).to_have_attribute("data-unread","false")
+        expect(page.locator(".co-signature-inbox-head")).to_contain_text("41 olvasatlan")
         touch_swipe(-30,0)
         expect(swipe_row).to_have_attribute("data-open","true")
         delete_dialogs=[]

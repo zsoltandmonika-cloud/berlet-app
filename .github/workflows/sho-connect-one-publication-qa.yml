@@ -28,7 +28,7 @@ jobs:
           node --test sh9/connect-one/calendar-road-preview.test.mjs
           node --check healthhub/guardian/guardian-bkk-grand-handoff-v1.js
           node --test sh9/connect-one/account-model.test.mjs
-          node --test sh9/connect-one/sender-brand-v1.test.mjs
+          node --test sh9/connect-one/sender-brand-v1.test.mjs sh9/connect-one/mail-open-read-v1.test.mjs
           node --test sh9/connect-one/account-order.test.mjs
           node --test sh9/connect-one/mail-delete-client.test.mjs sh9/connect-one/mail-full-compose.test.mjs sh9/connect-one/mail-existing-draft-editor.test.mjs
           node --test supabase/functions/sho-connect-one-calendar-labels-v1/contract.test.mjs
