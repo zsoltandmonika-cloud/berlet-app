@@ -1,6 +1,6 @@
 # Connect One · SHO Private Brand Vault v1
 
-Owner-approved direction: expand the sender-logo catalog without reducing the current visual quality, stability or speed. This PR is an isolated foundation only. It adds a pure manifest validator and synthetic unit tests, not a live service, asset upload or deployment.
+Owner-approved direction: expand the sender-logo catalog without reducing the current visual quality, stability or speed. This PR is an isolated foundation only. It adds a pure manifest validator, an in-memory session-scoped asset catalog with hash, MIME, signature and injected decode checks, and synthetic unit tests, not a live service, asset upload or deployment.
 
 ## Architecture / next implementation gates
 - Retain the current bundled brand resolver and existing avatar CSS unchanged. Built-ins take precedence; private catalog collisions are rejected. Monogram remains the default on any failure. No mail-provider or Auto Read changes.
@@ -21,4 +21,4 @@ Owner-approved direction: expand the sender-logo catalog without reducing the cu
 6. Rollout: disabled by default; test synthetic assets, then explicitly authorized private assets, then controlled opt-in pilot; release independently of routine catalog updates. Actual UAT and security review required.
 
 ## Current implementation boundary
-The module is intentionally not imported by the live page. No backend/storage/auth changes, cache changes, real assets, or activation. Test execution must be verified before any merge.
+The modules are intentionally not imported by the live page. No backend/storage/auth changes, persistent cache changes, real assets, or activation. The session catalog stages every asset before atomic activation, clears on explicit logout/profile change, rejects late asynchronous results, and revokes object URLs. Tests inject a synthetic decoder; real browser decoding remains a separate integration gate. Existing server runtime branch runtime/connect-one-oracle uses browserAuthorize(session,profile) in service.mjs and private no-store HTTP responses in http-handler.mjs. Reuse that browser authorization (not native widget authorization) in a future dedicated brand pack endpoint. Bounded streaming transport and actual server-side curated private asset ingestion remain pending. A session lookup alone is not authorization. Test execution must be verified before any merge.
