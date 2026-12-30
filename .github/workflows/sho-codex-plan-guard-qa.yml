@@ -89,3 +89,11 @@ jobs:
 
       - name: Pilot rollout syntax validation (no host mutation)
         run: python3 -m py_compile oracle-engine-pilot-rollout.py
+
+      - name: First Smart Email Answer mission (synthetic provider and reviewed contract)
+        run: |
+          node --check mail-reply-pilot-contract.mjs
+          node --check codex-mail-reply-pilot-provider.mjs
+          node --check oracle-mail-reply-pilot-server.mjs
+          node --test codex-mail-reply-pilot.test.mjs oracle-mail-reply-pilot-server.test.mjs
+          python3 -m py_compile oracle-mail-reply-pilot-rollout.py
