@@ -413,6 +413,12 @@ try:
         expect(page.locator('[data-agenda-day="2027-01-06"]')).to_have_attribute("data-holiday-kind","birthday")
         expect(page.locator('[data-agenda-day="2027-01-07"]')).to_have_attribute("data-holiday-kind","nameday")
         panel=page.locator(".co-family-panel")
+        # Family panel is immediately above account filters. Routine sync is visually quiet.
+        assert panel.evaluate("(el)=>el.nextElementSibling.classList.contains('co-calendar-filters')")
+        sync=page.locator(".co-calendar-sync-status")
+        expect(sync).to_have_class(__import__("re").compile("co-calendar-sync-ok"))
+        assert sync.evaluate("(el)=>getComputedStyle(el).position")=="absolute"
+        assert sync.bounding_box()["height"]<=1
         panel.locator("summary").click()
         expect(panel.locator(".co-family-item")).to_have_count(3)
         panel.get_by_role("textbox",name="Név",exact=True).fill("Fixture New")
