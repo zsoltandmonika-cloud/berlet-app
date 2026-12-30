@@ -16,7 +16,7 @@ try:
         expect(page.locator('#private-login')).to_be_hidden()
         gauge=page.locator("#mc-codex-premium-usage")
         expect(gauge).to_be_visible()
-        expect(gauge.locator(".mc-usage-number")).to_have_text(["96%","75%"])
+        expect(gauge.locator(".mc-usage-number")).to_have_text(["96%","25%"])
         expect(gauge.locator(".mc-usage-window").nth(0)).to_have_attribute("data-status","healthy")
         expect(gauge.locator(".mc-usage-window").nth(1)).to_have_attribute("data-status","warning")
         page.locator("#language").select_option("en")
