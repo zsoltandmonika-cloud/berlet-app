@@ -37,3 +37,76 @@ test('expanded local brand pack uses exact observed domains and inert SVG data',
   assert.equal(senderBrandForDomain('fake-'+domain),null);
  }
 });
+
+ test('manual local candidates use exact published domains and inert assets',()=>{
+ for(const [d,key] of [['hm.com','handm'],['duolingo.com','duolingo'],['shein.com','shein']]){
+  const brand=senderBrandForDomain(d.toUpperCase());assert.equal(brand?.key,key);assert.equal(senderBrand('news@'+d)?.key,key);
+  assert.ok(brand.src.startsWith('data:image/svg+xml,'));
+  const xml=decodeURIComponent(brand.src.slice('data:image/svg+xml,'.length));
+  if(key==='shein')assert.match(xml,/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" width="\d+" height="\d+" viewBox="[\d.\s-]+"><image width="\d+" height="\d+" href="data:image\/webp;base64,UklGR[A-Za-z0-9+/=]+"\/><\/svg>$/);
+  else assert.match(xml,/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" width="24" height="24" viewBox="0 0 24 24"><path fill="#[0-9A-F]{6}" d="[MmLlHhVvCcSsQqTtAaZz0-9eE+.,\s-]+"\/><\/svg>$/);
+  for(const other of [d+'.evil.example','fake-'+d,'unverified.'+d,d+'.'])assert.equal(senderBrandForDomain(other),null);
+ }
+ assert.equal(senderBrandForDomain('sheinnotice.com'),null);
+ });
+
+ test('manual verified second batch preserves exact domains and safe image types',()=>{
+ const n=senderBrandForDomain('notino.hu');assert.equal(n?.key,'notino');assert.match(n.src,/^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/=]+$/);const png=Buffer.from(n.src.split(',')[1],'base64');assert.equal(png.readUInt32BE(16),800);assert.equal(png.readUInt32BE(20),333);
+ for(const [d,key,count] of [['shop-c-and-a.com','canda',1],['canda.com','canda',1],['eventim.hu','eventim',8]]){
+  const brand=senderBrandForDomain(d.toUpperCase());assert.equal(brand?.key,key);assert.equal(senderBrand('info@'+d)?.key,key);
+  assert.ok(brand.src.startsWith('data:image/svg+xml,'));const xml=decodeURIComponent(brand.src.slice('data:image/svg+xml,'.length));
+  assert.equal((xml.match(/<path /g)||[]).length,count);
+  assert.match(xml,/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" width="[\d.]+" height="[\d.]+" viewBox="[\d.\s]+">(?:<g transform="translate\(-26\.5,-26\.6\)">)?(?:<path fill="#[0-9a-fA-F]{6}" d="[MmLlHhVvCcSsQqTtAaZz0-9eE+.,\s-]+"\/>)+(?:<\/g>)?<\/svg>$/);
+  for(const other of [d+'.evil.example','fake-'+d,'unverified.'+d,d+'.'])assert.equal(senderBrandForDomain(other),null);
+ }
+ assert.equal(senderBrandForDomain('news.eventim.hu'),null);assert.equal(senderBrandForDomain('news.notino.hu'),null);
+ });
+
+ test('manual third batch retains exact domains, verified KiK PNG and inert vectors',()=>{
+ const k=senderBrandForDomain('KIK.HU');assert.equal(k?.key,'kik');assert.match(k.src,/^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/=]+$/);const png=Buffer.from(k.src.split(',')[1],'base64');assert.equal(png.readUInt32BE(16),130);assert.equal(png.readUInt32BE(20),130);
+ for(const [d,key,paths] of [['sinsay.com','sinsay',5],['expressone.hu','expressone',12]]){
+  const b=senderBrandForDomain(d);assert.equal(b?.key,key);assert.ok(b.src.startsWith('data:image/svg+xml,'));const xml=decodeURIComponent(b.src.slice('data:image/svg+xml,'.length));assert.equal((xml.match(/<path /g)||[]).length,paths);
+  assert.doesNotMatch(xml,/<(?:script|foreignObject|image|use|style)\b|\b(?:href|on\w+)\s*=|url\(/i);
+ }
+ for(const [d,key] of [['kik.hu','kik'],['sinsay.com','sinsay'],['expressone.hu','expressone']]){assert.equal(senderBrand('info@'+d)?.key,key);for(const fake of [d+'.evil.example','fake-'+d,'unverified.'+d,d+'.'])assert.equal(senderBrandForDomain(fake),null)}
+ assert.equal(senderBrandForDomain('reply.kik-textilien.eu'),null);assert.equal(senderBrandForDomain('ma.sinsay.com'),null);
+ });
+
+ test('manual fourth batch uses exact official contact domains and original asset dimensions',()=>{
+ for(const [d,key,w,h] of [['nutriversum.com','nutriversum',220,100],['gomez.hu','gomez',180,180],['wowtea.eu','wowtea',192,192]]){
+  const b=senderBrandForDomain(d.toUpperCase());assert.equal(b?.key,key);assert.match(b.src,/^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/=]+$/);const p=Buffer.from(b.src.split(',')[1],'base64');assert.equal(p.readUInt32BE(16),w);assert.equal(p.readUInt32BE(20),h);
+ }
+ const p=senderBrandForDomain('parkl.net');assert.equal(p?.key,'parkl');assert.match(decodeURIComponent(p.src.slice('data:image/svg+xml,'.length)),/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" width="41\.2873" height="56" viewBox="0 0 41\.2873 56"><path fill="#17192F" d="[MmLlHhVvCcSsQqTtAaZz0-9eE+.,\s-]+"\/><\/svg>$/);
+ for(const [d,key] of [['parkl.net','parkl'],['nutriversum.com','nutriversum'],['gomez.hu','gomez'],['wowtea.eu','wowtea']]){assert.equal(senderBrand('info@'+d)?.key,key);for(const fake of [d+'.evil.example','fake-'+d,'unverified.'+d,d+'.'])assert.equal(senderBrandForDomain(fake),null)}
+ assert.equal(senderBrandForDomain('newsletter.nutriversum.com'),null);
+ });
+
+ test('manual fifth batch maps Anybody exact official contact domain',()=>{
+ const b=senderBrandForDomain('ANYBODY.HU');assert.equal(b?.key,'anybody');assert.match(b.src,/^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/=]+$/);const p=Buffer.from(b.src.split(',')[1],'base64');assert.equal(p.readUInt32BE(16),1770);assert.equal(p.readUInt32BE(20),220);assert.equal(senderBrand('info@anybody.hu')?.key,'anybody');for(const fake of ['anybody.hu.evil.example','fake-anybody.hu','unverified.anybody.hu','anybody.hu.'])assert.equal(senderBrandForDomain(fake),null);
+ });
+
+ test('manual fifth alternative batch preserves original icons and exact contact roots',()=>{
+ for(const [d,key] of [['lensmartonline.com','lensmart'],['l-a-b-a.hu','laba']]){
+  const b=senderBrandForDomain(d.toUpperCase());assert.equal(b?.key,key);assert.match(b.src,/^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/=]+$/);const p=Buffer.from(b.src.split(',')[1],'base64');assert.equal(p.readUInt32BE(16),180);assert.equal(p.readUInt32BE(20),180);
+ }
+ for(const [d,key,count] of [['ccc.eu','ccc',3],['simple.hu','simple',2]]){
+  const b=senderBrandForDomain(d);assert.equal(b?.key,key);assert.ok(b.src.startsWith('data:image/svg+xml,'));const xml=decodeURIComponent(b.src.slice('data:image/svg+xml,'.length));assert.equal((xml.match(/<path /g)||[]).length,count);
+  assert.doesNotMatch(xml,/<(?:script|foreignObject|image|use|style)\b|\b(?:href|on\w+)\s*=/i);const refs=[...xml.matchAll(/url\(([^)]+)\)/g)].map(x=>x[1]);assert.deepEqual(refs,key==='simple'?['#radial-gradient','#radial-gradient-2']:[]);
+ }
+ for(const [d,key] of [['ccc.eu','ccc'],['simple.hu','simple'],['lensmartonline.com','lensmart'],['l-a-b-a.hu','laba']]){assert.equal(senderBrand('info@'+d)?.key,key);for(const fake of [d+'.evil.example','fake-'+d,'unverified.'+d,d+'.'])assert.equal(senderBrandForDomain(fake),null)}
+ assert.equal(senderBrandForDomain('klubccc.eu'),null);assert.equal(senderBrandForDomain('gmail.com'),null);
+ });
+
+ test('manual sixth batch uses verified original Nature’s Finest PNG and DRK JPEG',()=>{
+ const n=senderBrandForDomain('NATURESFINEST.HU');assert.equal(n?.key,'naturesfinest');assert.match(n.src,/^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/=]+$/);const p=Buffer.from(n.src.split(',')[1],'base64');assert.equal(p.readUInt32BE(16),192);assert.equal(p.readUInt32BE(20),192);
+ const drk=senderBrandForDomain('DORKO.HU');assert.equal(drk?.key,'dorko');assert.match(drk.src,/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/=]+$/);const j=Buffer.from(drk.src.split(',')[1],'base64');assert.equal(j.length,6053);assert.equal(j[0],255);assert.equal(j[1],216);assert.equal(j.at(-2),255);assert.equal(j.at(-1),217);
+ for(const [d,key] of [['naturesfinest.hu','naturesfinest'],['dorko.hu','dorko']]){assert.equal(senderBrand('info@'+d)?.key,key);for(const fake of [d+'.evil.example','fake-'+d,'unverified.'+d,d+'.'])assert.equal(senderBrandForDomain(fake),null)}
+ assert.equal(senderBrandForDomain('mprx.hu'),null);assert.equal(senderBrandForDomain('adopraxis.hu'),null);
+ });
+
+ test('AdóPraxis matches only its exact corporate product mailbox',()=>{
+ const addr='adopraxis@menedzserpraxis.hu';const b=senderBrand(addr);assert.equal(b?.key,'adopraxis');assert.equal(b.match,'mailbox');assert.match(b.src,/^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/=]+$/);const p=Buffer.from(b.src.split(',')[1],'base64');assert.equal(p.readUInt32BE(16),1037);assert.equal(p.readUInt32BE(20),248);
+ assert.equal(senderBrand('AdóPraxis <'+addr+'>',{rawHeader:true})?.key,'adopraxis');assert.equal(senderBrand(addr.toUpperCase())?.key,'adopraxis');
+ for(const a of ['info@menedzserpraxis.hu','tanacsadas@menedzserpraxis.hu','adopraxis+news@menedzserpraxis.hu','adopraxis@menedzserpraxis.hu.evil.example','adopraxis@mprx.hu','AdóPraxis <fake@evil.example>'])assert.equal(senderBrand(a,{rawHeader:true}),null);
+ for(const d of ['menedzserpraxis.hu','mprx.hu','adopraxis.hu'])assert.equal(senderBrandForDomain(d),null);
+ });
