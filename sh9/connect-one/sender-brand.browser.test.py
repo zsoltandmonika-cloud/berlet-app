@@ -21,13 +21,13 @@ try:
    page.evaluate("""async base=>{
     const {attachSenderBrand}=await import(base+'/sh9/connect-one/sender-brand-v1.mjs');
     const root=document.querySelector('#fixture'),row=document.createElement('div');row.className='co-signature-mail-row';root.append(row);
-    for(const [id,address,cls] of [['known','News <news@aldi.hu>','co-luxury-avatar co-signature-avatar'],['unknown','ALDI <news@evil.example>','co-luxury-avatar co-signature-avatar'],['detail','info@ertesitesek.allegro.hu','co-mail-sender-avatar'],['broken','news@aldi.hu','co-luxury-mail-avatar']]){
+    for(const [id,address,cls] of [['known','News <news@aldi.hu>','co-luxury-avatar co-signature-avatar'],['unknown','ALDI <news@evil.example>','co-luxury-avatar co-signature-avatar'],['detail','info@ertesitesek.allegro.hu','co-mail-sender-avatar'],['outlook','Allegro','co-luxury-avatar co-signature-avatar'],['broken','news@aldi.hu','co-luxury-mail-avatar']]){
      const avatar=document.createElement('span');avatar.id=id;avatar.className=cls;avatar.textContent='AA';row.append(avatar);
-     attachSenderBrand(avatar,address,{rawHeader:true});
+     attachSenderBrand(avatar,address,id==='outlook'?{domain:'ertesitesek.allegro.hu'}:{rawHeader:true});
      if(id==='broken')avatar.querySelector('img').dispatchEvent(new Event('error'));
     }
    }""",base)
-   for id in ["known","detail"]:
+   for id in ["known","detail","outlook"]:
     expect(page.locator("#"+id+" img")).to_be_visible()
     assert page.locator("#"+id+" img").evaluate("i=>i.naturalWidth>0 && i.src.startsWith('data:image/webp;base64,')")
     assert page.locator("#"+id+" img").evaluate("i=>{const a=i.parentElement.getBoundingClientRect(),b=i.getBoundingClientRect();return b.width<=a.width+1&&b.height<=a.height+1&&getComputedStyle(i).objectFit==='contain'}")
