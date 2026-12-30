@@ -25,3 +25,15 @@ test('structured Outlook domain uses exact allowlist only',()=>{
  assert.equal(senderBrandForDomain('ERTESITESEK.ALLEGRO.HU')?.key,'allegro');
  for(const d of ['allegro','Allegro <news@allegro.hu>','ertesitesek.allegro.hu.evil.example','fake-ertesitesek.allegro.hu','allegro.hu.','news@allegro.hu',null,{}])assert.equal(senderBrandForDomain(d),null);
 });
+
+test('expanded local brand pack uses exact observed domains and inert SVG data',()=>{
+ for(const [domain,key] of [["spotify.com","spotify"],["revolut.com","revolut"],["hirek.rossmann.hu","rossmann"],["akciok.penny.hu","penny"],["news.uaretail.hu","underarmour"]]){
+  const brand=senderBrandForDomain(domain.toUpperCase());assert.equal(brand?.key,key);
+  assert.equal(senderBrand('news@'+domain)?.key,key);
+  assert.ok(brand.src.startsWith('data:image/svg+xml,'));
+  const xml=decodeURIComponent(brand.src.split(',')[1]);
+  assert.match(xml,/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" width="24" height="24" viewBox="0 0 24 24"><path fill="#[0-9A-F]{6}" d="[MmLlHhVvCcSsQqTtAaZz0-9eE+.,\s-]+"\/><\/svg>$/);
+  assert.equal(senderBrandForDomain(domain+'.evil.example'),null);
+  assert.equal(senderBrandForDomain('fake-'+domain),null);
+ }
+});
