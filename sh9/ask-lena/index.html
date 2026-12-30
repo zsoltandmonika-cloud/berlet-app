@@ -2751,12 +2751,13 @@ const legacyVoiceInput=()=>{
  }catch{finish();msg('A diktálás nem elérhető.')}
 };
 mic.hidden=!voiceInputPilot&&!Speech;
+if(voiceInputPilot)mic.title='Diktálás · OpenAI beszédfelismerés · A SHO nem ment hangfelvételt';
 // Unified input never auto-submits; no automatic provider fallback.
 const unifiedVoiceInput=async()=>{
  if(busy)return;
  if(recognizer){recognizer.stop();return}
  if(!ready||!recallOwner||lilliVisibleProfile()!==profile){msg('A diktáláshoz ellenőrzött bejelentkezés szükséges.');return}
- if(!confirm('A mikrofon hangja az OpenAI beszédfelismerő szolgáltatásához kerül. A SHO nem ment hangfelvételt. Indulhat a diktálás?'))return;
+ // The explicit microphone press starts dictation; notice is inline, never modal.
  unlockSound();window.shoSignatureReadback?.stop();window.speechSynthesis?.cancel();
  const owner=recallOwner,selectedProfile=profile;
  const initial=draft.value,start=draft.selectionStart??initial.length,end=draft.selectionEnd??start;
@@ -2777,7 +2778,7 @@ const unifiedVoiceInput=async()=>{
   session=startUnifiedDictation({server,publishableKey:cfg.publishableKey,
    getIdentity:async()=>{const s=(await sessionClient?.auth.getSession())?.data?.session;return s?.user?.id===owner?{owner,profile:selectedProfile,token:s.access_token}:null},
    isCurrent:id=>current()&&id.owner===owner&&id.profile===selectedProfile,
-   onState:phase=>{if(!current())return;if(phase==='checking')msg('Hangszolgáltatás ellenőrzése…');if(phase==='recording')msg('Hallgatlak… Érintsd meg a mikrofont a befejezéshez.');if(phase==='transcribing'){mic.setAttribute('aria-label','Diktálás megszakítása');msg('Beszéd felismerése…')}}
+   onState:phase=>{if(!current())return;if(phase==='checking')msg('Hangszolgáltatás ellenőrzése…');if(phase==='recording')msg('Hallgatlak… Befejezés: mikrofon. OpenAI beszédfelismerés; a SHO nem ment hangfelvételt.');if(phase==='transcribing'){mic.setAttribute('aria-label','Diktálás megszakítása');msg('Beszéd felismerése…')}}
   });
   const text=await session.finished;
   if(!current())return;
