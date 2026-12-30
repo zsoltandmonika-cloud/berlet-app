@@ -408,8 +408,8 @@ function mic(){
  if(!centralVoice)centralVoice=svc.bind({
   button:el('hhMic299'),input:el('hhSQ299'),bindClick:false,
   valid:()=>svc.medical()&&!busy&&!window.HH_ASK_LENA_AI_V331?.isBusy?.(),
-  max:16000,onBusy:flag=>{voiceBusy=flag;micButton(flag);if(!flag)window.dispatchEvent(new CustomEvent('healthhub:mic-status',{detail:{status:'stopped',text:el('askSpeech323')?.textContent||''}}))},
-  report:message=>micNotify(voiceBusy?'listening':'stopped',message)
+  max:16000,onBusy:flag=>{voiceBusy=flag;micButton(flag);if(!flag)window.dispatchEvent(new CustomEvent('healthhub:mic-status',{detail:{status:'finished',text:el('askSpeech323')?.textContent||''}}))},
+  report:message=>micNotify(voiceBusy?'listening':'finished',message)
  });
  if(!centralVoice){micNotify('error','A központi diktálás nem érhető el.');return}
  void centralVoice.toggle();
