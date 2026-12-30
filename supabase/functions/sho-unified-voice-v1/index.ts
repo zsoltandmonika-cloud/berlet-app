@@ -9,8 +9,7 @@ const request=(url:string,options:RequestInit={},timeout=8000)=>fetch(url,{...op
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const maxBytes=limits.sampleRate*2*limits.maxAudioSeconds;
 function enabled(profile:string){
- return Deno.env.get('SHO_VOICE_INPUT_ENABLED')==='true'&&
-  (Deno.env.get('SHO_VOICE_INPUT_PROFILES')||'z').split(',').map(x=>x.trim()).includes(profile);
+ return Deno.env.get('SHO_VOICE_INPUT_ENABLED')==='true'&&['z','m'].includes(profile);
 }
 async function boundedBody(req:Request,max:number){
  if(!req.body)throw Error('invalid_body');
