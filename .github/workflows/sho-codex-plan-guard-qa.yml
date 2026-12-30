@@ -4,7 +4,7 @@ on:
     branches:
       - poc/sho-mc-codex-plan-guard-20261230
     paths:
-      - 'sh9/ask-lena/mission-control/codex-plan-usage*'
+      - 'sh9/ask-lena/mission-control/codex-plan-*'
       - '.github/workflows/sho-codex-plan-guard-qa.yml'
 permissions:
   contents: read
@@ -26,4 +26,5 @@ jobs:
       - name: Syntax, read-only protocol and quota preflight tests
         run: |
           node --check codex-plan-usage.mjs
-          node --test codex-plan-usage.test.mjs codex-account-probe.test.mjs engine-policy.test.mjs code-task-worker.test.mjs dynamic-missions.test.mjs
+          node --check codex-plan-source-adapter.mjs
+          node --test codex-plan-source-adapter.test.mjs codex-plan-usage.test.mjs codex-account-probe.test.mjs engine-policy.test.mjs code-task-worker.test.mjs dynamic-missions.test.mjs
