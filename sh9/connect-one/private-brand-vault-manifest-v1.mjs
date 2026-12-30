@@ -2,8 +2,8 @@
 // Authenticated transport, asset decoding, hashing and session lifecycle are separate release gates.
 export const VAULT_LIMITS=Object.freeze({entries:500,domains:1500,domainsPerEntry:20,assetBytes:131072,totalBytes:8388608,dimension:512});
 const MIME=new Set(['image/png','image/webp']);
-const KEY=/^[a-z0-9][a-z0-9-]{0,63}$/;
-const HEX=/^[a-f0-9]{64}$/;
+const KEY=/^[a-z0-9][a-z0-9-]{0,63}$(?![\s\S])/;
+const HEX=/^[a-f0-9]{64}$(?![\s\S])/;
 function isRecord(v){return v!==null&&typeof v==='object'&&!Array.isArray(v)&&(Object.getPrototypeOf(v)===Object.prototype||Object.getPrototypeOf(v)===null)}
 function shape(v,keys){return isRecord(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k))}
 function fail(reason){throw new TypeError('Invalid private brand manifest: '+reason)}
@@ -11,7 +11,7 @@ function integer(v,min,max){return Number.isSafeInteger(v)&&v>=min&&v<=max}
 export function normalizeVaultDomain(value){
  if(typeof value!=='string'||value.length>253||!value.includes('.'))return null;
  const d=value.toLowerCase();
- if(!/^[a-z0-9.-]+$/.test(d))return null;
+ if(/[^a-z0-9.-]/.test(d))return null;
  const labels=d.split('.');
  if(labels.some(l=>!l.length||l.length>63||l.startsWith('-')||l.endsWith('-')))return null;
  if(!/^[a-z]{2,63}$/.test(labels.at(-1)))return null;
