@@ -2606,10 +2606,46 @@ $('speak').onclick=()=>{
  const u=new SpeechSynthesisUtterance(replySpeechText(turns.at(-1).answer));u.lang='hu-HU';u.rate=1.5;
  u.onend=u.onerror=()=>{$('speak').textContent='Felolvasás'};speechSynthesis.speak(u);$('speak').textContent='Leállítás'
 };
-// Existing microphone only: unified OpenAI dictation, never auto-submit.
+// Explicit pilot URL only; preserve the original microphone on normal routes.
 const mic=$('mic');
-mic.hidden=false;
-mic.onclick=async()=>{
+const voiceInputPilot=new URLSearchParams(window.location.search).get('voiceInputPilot')==='1';
+const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
+const legacyVoiceInput=()=>{
+ if(busy||!Speech)return;
+ if(recognizer){try{recognizer.stop()}catch{}return}
+ unlockSound();window.shoSignatureReadback?.stop();window.speechSynthesis?.cancel();
+ const initial=draft.value.trim();
+ const finish=()=>{recognizer=null;draft.readOnly=false;mic.setAttribute('aria-pressed','false');mic.setAttribute('aria-label','Diktálás magyarul');syncSendButton();$('clear').disabled=false};
+ try{
+ const m=new Speech();recognizer=m;m.lang='hu-HU';m.continuous=false;m.interimResults=false;
+ let spoken='',failed=false;
+ m.onresult=e=>{
+  if(recognizer!==m||failed)return;
+  const finalText=Array.from(e.results).filter(r=>r.isFinal).map(r=>r[0]?.transcript?.trim()).filter(Boolean).join(' ');
+  if(!finalText)return;
+  spoken=finalText;
+  draft.value=[initial,spoken].filter(Boolean).join(' ');
+  draft.oninput();draft.scrollTop=draft.scrollHeight;
+ };
+ m.onerror=e=>{
+  if(recognizer!==m)return;
+  failed=true;msg(e.error==='not-allowed'?'A diktáláshoz engedélyezd a mikrofont.':'Nem sikerült a diktálás. Próbáld újra.');
+  finish();
+ };
+ m.onend=()=>{
+  if(recognizer!==m)return;
+  finish();
+  if(failed||!spoken){if(!failed)msg('Nem hallottam kérdést.');return}
+  if(!ready){msg('Küldéshez állítsd be a projektkulcsot.');return}
+  form.requestSubmit(btn);
+ };
+ draft.readOnly=true;
+ m.start();mic.setAttribute('aria-pressed','true');mic.setAttribute('aria-label','Diktálás leállítása');syncSendButton();$('clear').disabled=true;msg('Hallgatlak…');
+ }catch{finish();msg('A diktálás nem elérhető.')}
+};
+mic.hidden=!voiceInputPilot&&!Speech;
+// Unified input never auto-submits; no automatic provider fallback.
+const unifiedVoiceInput=async()=>{
  if(busy)return;
  if(recognizer){recognizer.stop();return}
  if(!ready||!recallOwner||lilliVisibleProfile()!==profile){msg('A diktáláshoz ellenőrzött bejelentkezés szükséges.');return}
@@ -2650,14 +2686,15 @@ mic.onclick=async()=>{
   }
  }finally{finish()}
 };
-const cancelUnifiedVoice=()=>recognizer?.cancel?.();
+mic.onclick=voiceInputPilot?unifiedVoiceInput:legacyVoiceInput;
+const cancelUnifiedVoice=()=>{if(voiceInputPilot)recognizer?.cancel?.()};
 window.shoVoiceInput={cancel:cancelUnifiedVoice};
 window.addEventListener('pagehide',cancelUnifiedVoice);
 window.addEventListener('hashchange',cancelUnifiedVoice);
 window.addEventListener('storage',e=>{if(!e.key||e.key==='hh-profile'||e.key==='hh-guardian-family-auth-v785')cancelUnifiedVoice()});
 document.querySelector('header select').addEventListener('change',cancelUnifiedVoice);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelUnifiedVoice()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&recognizer){e.preventDefault();cancelUnifiedVoice();msg('Diktálás megszakítva.')}});
+document.addEventListener('keydown',e=>{if(voiceInputPilot&&e.key==='Escape'&&recognizer){e.preventDefault();cancelUnifiedVoice();msg('Diktálás megszakítva.')}});
 async function transfer(e){
  if(privateAttachmentThread||universalInput?.count()||universalInput?.loading()){e?.preventDefault();msg('A privát csatolmányokat nem adjuk át automatikusan.');return}
  if(turns.some(t=>t.medicalTarget)||medicalTarget(draft.value,null)||isProjectMemoryCommand(draft.value)||turns.some(t=>isProjectMemoryCommand(t.question))||!brief.value.trim())return;
