@@ -41,3 +41,11 @@ test('account selection and calendar visibility are independent',()=>{
 test('reject missing timezone, invalid interval and unrecognized record kind',()=>{
  const a=account();assert.throws(()=>normalizeRecord(a,'mail',mail('1','2026-12-26T10:00:00')),/invalid_time/);assert.throws(()=>normalizeRecord(a,'calendar',event('1','2026-12-26T11:00:00Z','2026-12-26T10:00:00Z')),/invalid_interval/);assert.throws(()=>normalizeRecord(a,'sms',mail()),/invalid_kind/);
 });
+
+test('mail domain projection remains optional and does not propagate mailbox or invalid domain',()=>{
+ const a=account('z','outlook');
+ const r=normalizeRecord(a,'mail',{...mail(),sender:'Allegro',senderDomain:'ERTESITESEK.ALLEGRO.HU',senderAddress:'notice@allegro.hu'});
+ assert.equal(r.senderDomain,'ertesitesek.allegro.hu');assert.equal('senderAddress' in r,false);
+ for(const d of ['','news@allegro.hu','allegro.hu/','allegro..hu','-allegro.hu','allegro.hu.','a'.repeat(254),null,{}])assert.equal('senderDomain' in normalizeRecord(a,'mail',{...mail(),senderDomain:d}),false);
+ assert.equal('senderDomain' in normalizeRecord(a,'calendar',{...event(),senderDomain:'allegro.hu'}),false);
+});

@@ -1,3 +1,4 @@
+import {senderDomainFields} from './mail-sender-domain.mjs';
 // Well-known primary-mailbox folders. No arbitrary path or browser-provided cursor.
 import {graphInboxReference} from './graph-inbox-route.mjs';
 export const MAIL_FOLDERS=Object.freeze({inbox:'Beérkezett',sentitems:'Elküldött',drafts:'Piszkozatok',archive:'Archívum',junkemail:'Levélszemét',deleteditems:'Törölt elemek'});
@@ -37,7 +38,7 @@ export function createFolderReader({folder,transport,mailListMetadata=false}){
   if(!Array.isArray(r?.data?.value))throw Error('invalid_provider_response');
   const rows=r.data.value.map(x=>{
    if(typeof x?.id!=='string'||!x.id||x.id.length>512||typeof x.isRead!=='boolean'||typeof x.receivedDateTime!=='string'||!/(Z|[+-]\d{2}:\d{2})$/i.test(x.receivedDateTime)||!Number.isFinite(Date.parse(x.receivedDateTime)))throw Error('invalid_provider_response');
-   return {id:x.id,title:typeof x.subject==='string'?x.subject.slice(0,512):'',at:new Date(x.receivedDateTime).toISOString(),unread:!x.isRead,...(mailListMetadata===true?{...(typeof (x.from?.emailAddress?.name||x.from?.emailAddress?.address)==='string'?{sender:(x.from.emailAddress.name||x.from.emailAddress.address).slice(0,160)}:{}),...(typeof x.bodyPreview==='string'?{preview:x.bodyPreview.slice(0,240)}:{}),...(typeof x.flag?.flagStatus==='string'?{starred:x.flag.flagStatus==='flagged'}:{}),...(typeof x.importance==='string'?{important:x.importance==='high'}:{}),...(typeof x.hasAttachments==='boolean'?{hasAttachments:x.hasAttachments}:{})}:{})};
+   return {id:x.id,title:typeof x.subject==='string'?x.subject.slice(0,512):'',at:new Date(x.receivedDateTime).toISOString(),unread:!x.isRead,...(mailListMetadata===true?{...senderDomainFields(x.from?.emailAddress?.address),...(typeof (x.from?.emailAddress?.name||x.from?.emailAddress?.address)==='string'?{sender:(x.from.emailAddress.name||x.from.emailAddress.address).slice(0,160)}:{}),...(typeof x.bodyPreview==='string'?{preview:x.bodyPreview.slice(0,240)}:{}),...(typeof x.flag?.flagStatus==='string'?{starred:x.flag.flagStatus==='flagged'}:{}),...(typeof x.importance==='string'?{important:x.importance==='high'}:{}),...(typeof x.hasAttachments==='boolean'?{hasAttachments:x.hasAttachments}:{})}:{})};
   });
   return {rows,next:r.next,warnings:r.rejected?[{code:'mail_pagination_unverified'}]:[],paginationComplete:!r.rejected};
  }};
