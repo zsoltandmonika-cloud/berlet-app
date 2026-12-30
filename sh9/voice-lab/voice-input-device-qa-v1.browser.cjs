@@ -7,7 +7,7 @@ const {chromium}=require('playwright-core');
 const files=new Set(['voice-input-device-qa-v1.html','voice-input-device-qa-v1.mjs','voice-input-capture-v1.mjs','voice-input-pcm-worklet-v1.js']);
 (async()=>{
  const server=http.createServer((req,res)=>{
-  const name=req.url.slice(1);
+  const name=new URL(req.url,'http://127.0.0.1').pathname.slice(1);
   if(!files.has(name)){res.writeHead(404).end();return}
   res.writeHead(200,{'Content-Type':name.endsWith('.html')?'text/html; charset=utf-8':'text/javascript; charset=utf-8','Cache-Control':'no-store'});
   res.end(fs.readFileSync(path.join(__dirname,name)));
