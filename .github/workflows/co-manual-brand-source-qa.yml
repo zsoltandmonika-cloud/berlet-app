@@ -9,7 +9,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
-      - name: Decode official DRK app icon and normalize to PNG
+      - name: Validate original official DRK JPEG without conversion
         run: |
           python3 - <<'PY'
           import base64, hashlib, urllib.request, struct, io
@@ -20,11 +20,18 @@ jobs:
           with urllib.request.build_opener(NoRedirect()).open(req,timeout=15) as res: data=res.read(65537)
           if not 0<len(data)<=65536:raise ValueError("invalid size")
           print("SOURCE_FORMAT",data[:16].hex(),len(data))
-          from PIL import Image
-          im=Image.open(io.BytesIO(data));w,h=im.size
-          if im.format not in ("PNG","WEBP","JPEG"):raise ValueError("unexpected image format")
-          im.load();out=io.BytesIO();im.convert("RGBA").save(out,format="PNG");data=out.getvalue()
-          if len(data)>65536:raise ValueError("converted size")
+          if data[:3]!=b"\xff\xd8\xff" or data[-2:]!=b"\xff\xd9":raise ValueError("not JPEG")
+          i=2; w=h=0
+          while i<len(data):
+              if data[i]!=255:raise ValueError("marker")
+              while i<len(data) and data[i]==255:i+=1
+              marker=data[i];i+=1
+              if marker in (0xDA,0xD9):break
+              n=int.from_bytes(data[i:i+2],"big")
+              if n<2 or i+n>len(data):raise ValueError("segment")
+              if marker in (0xC0,0xC1,0xC2):
+                  h=int.from_bytes(data[i+3:i+5],"big");w=int.from_bytes(data[i+5:i+7],"big");break
+              i+=n
           if w!=h or not 96<=w<=512:raise ValueError("dimensions")
           print("SOURCE_OK dorko",len(data),hashlib.sha256(data).hexdigest(),w,h)
           print("SOURCE_BASE64 dorko",base64.b64encode(data).decode())
