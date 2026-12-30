@@ -75,3 +75,7 @@ jobs:
         run: |
           node --check oracle-live-codex-smoke.mjs
           node --test oracle-live-codex-smoke.test.mjs
+      - name: Mission Control engine pilot (synthetic provider only)
+        run: |
+          node --check codex-engine-pilot.mjs
+          node --test codex-engine-pilot.test.mjs
