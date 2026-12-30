@@ -1,5 +1,5 @@
 import {markOpenedMail} from './mail-open-read-v1.mjs?v=20261230-1';
-import {attachSenderBrand} from './sender-brand-v1.mjs?v=20261230-4';
+import {attachSenderBrand} from './sender-brand-v1.mjs?v=20261230-manual-rc1';
 import {createOutlookFolderPanel} from './outlook-folder-panel.mjs?v=20261228-bootfix-2';
 import {combineRecipientSources} from './recipient-sources.mjs';
 import {createExistingDraftEditor} from './mail-existing-draft-editor.mjs?v=20261229-signature-3';
