@@ -31,3 +31,10 @@ test('groups stay account-scoped, dedup and never auto-add',()=>{
  assert.equal(addSelectedRecipients(selected,[{email:'ONE@example.com'}]).length,2);
  assert.deepEqual(addSelectedRecipients([],[]),[]);
 });
+
+test('mail predictive ranking blends frequency and recency without changing default Calendar ranking',()=>{
+ const rows=[r('rare@example.com','Ágnes',{count:1,lastUsedAt:now-1000}),r('often@example.com','Ágnes',{count:20,lastUsedAt:now-86400000}),r('exact@example.com','A',{count:1,lastUsedAt:now-86400000*20}),r('private@example.com','Ágnes',{profile:'z',count:1000})];
+ assert.deepEqual(recipientSuggestions({scope,rows,query:'ag',now}).map(x=>x.email),['rare@example.com','often@example.com']);
+ assert.deepEqual(recipientSuggestions({scope,rows,query:'ag',now,ranking:'predictive'}).map(x=>x.email),['often@example.com','rare@example.com']);
+ assert.equal(recipientSuggestions({scope,rows,query:'a',now,ranking:'predictive'})[0].email,'exact@example.com');
+});
