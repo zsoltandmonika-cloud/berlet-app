@@ -2715,7 +2715,7 @@ if(new URLSearchParams(location.search).get('signaturePilot')==='1'&&profile==='
 
 // Explicit pilot URL only; preserve the original microphone on normal routes.
 const mic=$('mic');
-const voiceInputPilot=new URLSearchParams(window.location.search).get('voiceInputPilot')==='1';
+const voiceInputPilot=false; // Emergency rollback: restore original browser dictation on every URL.
 const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
 const legacyVoiceInput=()=>{
  if(busy||!Speech)return;

@@ -34,8 +34,8 @@ test('keyboard no longer forced on opening Quick Add',()=>{
 });
 test('Hungarian voice and confirmed-save Tada are wired',()=>{
  assert.match(html,/id="fhVoice"/);assert.match(html,/id="fhSuccess"/);
- assert.match(js,/titleVoiceControl=w\.SHOFieldVoice\?\.bind/);assert.match(html,/sho-global-cost-gauge-v1\.js/);
- assert.match(js,/button:\$\('fhVoice'\),input:\$\('fhTitle'\)/);assert.doesNotMatch(js,/webkitSpeechRecognition/);
+ assert.match(js,/rec\.lang='hu-HU'/);
+ assert.match(js,/\$\('fhVoice'\)\.addEventListener\('click',startDictation\)/);
  assert.match(js,/hideSheet\(\);announce/);assert.match(js,/showSuccess\(/);
  assert.match(js,/const ctx=new C\(\)/);
 });

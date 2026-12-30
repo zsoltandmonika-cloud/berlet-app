@@ -11,7 +11,7 @@
   microphone=d.getElementById('hhQuickFavoriteMicV1172'),
   status=d.getElementById('hhQuickFavoriteSearchStatusV1172');
  if(!dialog||!shell||!rail||!input||!results||!microphone||!status)return;
- let matching=[],highlight=0,listening=false;
+ let matching=[],highlight=0,recognition=null,listening=false,spoken=false;
  const canonical=text=>String(text||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('hu-HU').trim().replace(/\s+/g,' ');
  const records=()=>Array.from(rail.querySelectorAll('.hh-quick-card[data-id]')).map((card,index)=>{
   const name=card.querySelector('.hh-quick-card-info strong')?.textContent?.trim()||'';
@@ -82,28 +82,52 @@
   input.value=item.name;close();status.textContent=item.name+' kiválasztva. A felvitelhez érintsd meg a Kész gombot.';
   input.blur();return true;
  }
- // Existing Health Vault session; the visible nutrition profile must match
- // the shared profile before any audio is captured or text is inserted.
- const cloud=()=>w.HH_RECIPE_OWN_CLOUD_V1;
- const authorized=()=>cloud()?.hasVoiceSession?.()===true&&
-  ['zsolt','monika'].includes(w.HH_NUTRITION_QUICK_API?.getProfile?.())&&
-  w.HH_NUTRITION_QUICK_API.getProfile()===(w.localStorage.getItem('hh-profile')==='m'?'monika':'zsolt');
- const voiceControl=w.SHOFieldVoice?.bind({
-  button:microphone,input,client:()=>cloud()?.getVoiceClient?.(),allowed:authorized,
-  valid:()=>dialog.open&&shell.dataset.mode==='wheel',
-  gaugeHost:()=>{const manual=d.getElementById('hhManualDialog1130'),favorites=d.getElementById('hhQuickDialog');return manual?.open?manual:favorites?.open?favorites:null},
-  replace:true,max:90,report:t=>{status.dataset.show='true';status.textContent=t},
-  onBusy:busy=>{listening=busy;microphone.dataset.listening=String(busy)},
-  afterInput:()=>refresh()
- });
- function stopVoice(){voiceControl?.cancel();listening=false;microphone.dataset.listening='false';microphone.setAttribute('aria-pressed','false')}
- // In unconfigured/offline contexts keep typed local search available.
- if(!voiceControl)microphone.addEventListener('click',()=>{status.dataset.show='true';status.textContent='A központi diktálás nem támogatott ebben a nézetben. A gépelős keresés működik.'});
- const refreshCredit=()=>voiceControl?.refreshGauge();
- refreshCredit();if(d.readyState!=='complete')d.addEventListener('DOMContentLoaded',refreshCredit,{once:true});
- w.addEventListener?.('healthhub:central-auth-changed',()=>{stopVoice();refreshCredit()});
- w.addEventListener?.('pageshow',refreshCredit);
- if(typeof MutationObserver==='function')new MutationObserver(()=>{if(!dialog.open)stopVoice();refreshCredit()}).observe(dialog,{attributes:true,attributeFilter:['open']});
+ function stopVoice(){
+  try{recognition?.abort?.()}catch(_){}
+  listening=false;microphone.dataset.listening='false';
+  microphone.setAttribute('aria-pressed','false');
+ }
+ function speak(){
+  status.dataset.show='true';
+  if(listening){stopVoice();status.textContent='Hangkeresés leállítva.';return}
+  const Recognition=w.SpeechRecognition||w.webkitSpeechRecognition;
+  if(!Recognition){status.textContent='Ebben a böngészőben a hangkeresés nem támogatott. A gépelős keresés működik.';return}
+  try{
+   spoken=false;recognition=new Recognition();
+   recognition.lang='hu-HU';recognition.continuous=false;recognition.interimResults=true;recognition.maxAlternatives=1;
+   recognition.onstart=()=>{
+    listening=true;microphone.dataset.listening='true';
+    microphone.setAttribute('aria-pressed','true');status.textContent='🎙 Figyelek… Mondd a kedvenc nevét.';
+   };
+   recognition.onresult=event=>{
+    const parts=[];
+    for(let i=event.resultIndex;i<event.results.length;i++){
+     const word=event.results[i]?.[0]?.transcript;
+     if(word)parts.push(word);
+    }
+    const spokenText=parts.join(' ').trim().slice(0,90);
+    if(!spokenText)return;
+    spoken=true;input.value=spokenText;refresh();
+    const latest=event.results[event.results.length-1];
+    if(latest?.isFinal){
+     const choices=find(spokenText);
+     if(choices.length===1||choices[0]?.score===0){select(choices[0])}
+     else status.textContent=choices.length+' egyezés. Koppints a kívánt kedvencre.';
+    }
+   };
+   recognition.onerror=event=>{
+    const error=String(event.error||'');
+    if(error==='not-allowed'||error==='service-not-allowed')status.textContent='A mikrofon nincs engedélyezve ebben a böngészőben.';
+    else if(error==='no-speech')status.textContent='Nem hallottam ételnevet. Próbáld újra.';
+    else if(error!=='aborted')status.textContent='Hangfelismerés nem elérhető. A gépelős keresés használható.';
+   };
+   recognition.onend=()=>{
+    listening=false;microphone.dataset.listening='false';microphone.setAttribute('aria-pressed','false');
+    if(!spoken&&status.textContent.includes('Figyelek'))status.textContent='A mikrofon leállt. Próbáld újra.';
+   };
+   recognition.start();
+  }catch(_){stopVoice();status.textContent='A hangfelismerés nem indítható. Használd a keresőmezőt.'}
+ }
  input.addEventListener('input',refresh);
  input.addEventListener('keydown',event=>{
   if(event.key==='ArrowDown'||event.key==='ArrowUp'){
@@ -117,6 +141,7 @@
   if(event.key==='Escape'&&!results.hidden){event.preventDefault();close()}
  });
  input.addEventListener('focus',()=>{if(input.value.trim())refresh()});
+ microphone.addEventListener('click',speak);
  dialog.addEventListener('close',()=>{stopVoice();input.value='';matching=[];status.textContent='';status.dataset.show='false';close()});
  d.addEventListener('pointerdown',event=>{if(!event.target.closest?.('#hhQuickFavoriteSearchBoxV1172'))close()});
  // Recipe photo/cloud refresh updates the rail without changing search state.
