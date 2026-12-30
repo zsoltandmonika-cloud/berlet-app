@@ -1,0 +1,22 @@
+name: SHO Global Cost Gauge QA
+on:
+  pull_request:
+    paths:
+      - 'sh9/shared/sho-global-cost-gauge-v1*'
+      - 'sh9/shared/golden-standard-v23.json'
+      - 'sh9/ask-lena/**'
+      - 'sh9/ask-lena-lab/**'
+      - 'sh9/connect-one/voice-*/**'
+      - '.github/workflows/sho-global-cost-gauge-qa.yml'
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test sh9/shared/sho-global-cost-gauge-v1.test.cjs
+      - run: node --check sh9/shared/sho-global-cost-gauge-v1.js

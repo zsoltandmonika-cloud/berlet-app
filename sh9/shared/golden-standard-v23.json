@@ -159,5 +159,33 @@
       "approvedVisualScope": "Smart Entertainment hub and Media Center corrections confirmed by user. Other modules need their own visual acceptance."
     },
     "rollout": "Reference for subsequent authorized standardization tasks; this entry alone does not activate or modify any runtime module."
+  },
+  "globalCostGauge": {
+    "status": "owner-approved 2026-12-30; rollout subject to QA",
+    "component": "sh9/shared/sho-global-cost-gauge-v1.js",
+    "reference": "sh9/ask-lena/index.html",
+    "placement": "fixed at viewport bottom below existing lower dock, inside device safe area; never obstruct navigation or content",
+    "visibility": "Only surfaces with an actual paid AI Search, Voice IN or Voice OUT integration using the shared ledger. Hide when unauthenticated, stale or unknown. Do not mount on a module just because it links to Ask Lena.",
+    "source": "authenticated sho-live-credit-bridge-v1 ledger_status only",
+    "referenceNano": 5000000000,
+    "display": "approximate remaining percentage, fixed 2 decimal places, Hungarian decimal comma; no additional visible text or icon",
+    "thresholds": {
+      "redMaxPercent": 10,
+      "amberMaxPercent": 30
+    },
+    "refresh": "one in-flight read per active document, 60s routine refresh; on completed voice operation refresh as appropriate; no polling hidden pages, no local persistent billing data",
+    "profiles": [
+      "z",
+      "m"
+    ],
+    "initialRoutes": [
+      "sh9/ask-lena/index.html",
+      "sh9/ask-lena-lab/index.html",
+      "sh9/ask-lena/cognitive-max.html",
+      "sh9/ask-lena/hybrid-v15-test.html",
+      "sh9/connect-one/voice-lab/index.html",
+      "sh9/connect-one/voice-check/index.html"
+    ],
+    "future": "Attach once to Connect One and other modules when the same paid AI integration is actually present. Admin Center may use separate detailed read-only dashboard, only verified billing dimensions. No fabricated per-service attribution."
   }
 }
