@@ -83,3 +83,14 @@ test('changed transcript after close is explicitly failed with known usage, no r
  assert.deepEqual(f.calls.at(-1),['settle',{status:'failed',usageSeconds:18}]);
  assert.equal(f.calls.filter(x=>x[0]==='connect').length,1);
 });
+
+test('uncertain transcript requests close before hard deadline and records known usage as failed',async()=>{
+ const f=fixture(),{promise}=await f.launch();f.start();f.emit(audio);
+ f.emit({type:'session.output_transcript.delta',delta:'Eltérő szöveg.'});
+ f.clock.advance(54999);assert.equal(f.ws.sent.filter(x=>x.type==='session.close').length,0);
+ f.clock.advance(1);assert.equal(f.ws.sent.filter(x=>x.type==='session.close').length,1);
+ f.emit({...closed,usage:{seconds:56}});
+ await assert.rejects(promise,/transcript_mismatch/);
+ assert.deepEqual(f.calls.at(-1),['settle',{status:'failed',usageSeconds:56}]);
+ assert.equal(f.tasks.size,0);
+});
