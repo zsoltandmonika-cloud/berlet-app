@@ -567,7 +567,7 @@ async function changeTask(task,patch){
   await fetchData();return true;
  }catch(e){announce('Nem sikerült menteni: '+e.message);return false}
 }
-let statusVoiceControl=null,titleVoiceControl=null;
+let statusVoiceControl=null,titleVoiceControl=null,titleVoiceBusy=false;
 function stopStatusNoteDictation(){statusVoiceControl?.cancel()}
 function startStatusNoteDictation(){void statusVoiceControl?.toggle()}
 function closeStatusNote(){
@@ -596,6 +596,7 @@ function openStatusNote(task,nextStatus){
 async function saveStatusNote(e){
  e.preventDefault();
  if(!statusNoteContext||statusNoteSaving)return;
+ if(statusNoteRecognition){$('fhStatusNoteError').textContent='Előbb fejezd be a diktálást.';return}
  stopStatusNoteDictation();
  const context=statusNoteContext,reason=$('fhStatusNoteText').value.trim();
  if(reason.length>500){$('fhStatusNoteError').textContent='Legfeljebb 500 karakter írható.';return}
@@ -620,6 +621,7 @@ function assignTask(t,p){
 }
 async function save(e){
  e.preventDefault();
+ if(titleVoiceBusy){$('fhSaveInfo').textContent='Előbb fejezd be a diktálást.';return}
  if(!api||!user)return;
  const title=$('fhTitle').value.trim();
  if(!title){$('fhSaveInfo').textContent='Írd be a feladatot.';return}
@@ -759,7 +761,7 @@ function wire(){
  $('fhStatusNoteDialog').addEventListener('click',e=>{if(e.target===$('fhStatusNoteDialog'))closeStatusNote()});
  d.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('fhStatusNoteDialog').hidden)closeStatusNote()});
  $('fhForm').addEventListener('submit',save);
- titleVoiceControl=w.SHOFieldVoice?.bind({button:$('fhVoice'),input:$('fhTitle'),client:()=>api,allowed:()=>!!user&&authorized.includes(self()),valid:()=>!$('fhSheet').hidden,report:t=>$('fhVoiceStatus').textContent=t});
+ titleVoiceControl=w.SHOFieldVoice?.bind({button:$('fhVoice'),input:$('fhTitle'),client:()=>api,allowed:()=>!!user&&authorized.includes(self()),valid:()=>!$('fhSheet').hidden,report:t=>$('fhVoiceStatus').textContent=t,onBusy:v=>{titleVoiceBusy=v}});
  $('fhSuccessClose').addEventListener('click',hideSuccess);
  $('fhSearch').addEventListener('input',render);
  $('fhHiddenToggle').addEventListener('click',()=>{showHidden=!showHidden;render();});
