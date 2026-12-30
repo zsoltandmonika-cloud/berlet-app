@@ -30,7 +30,7 @@ const countdown=(v,now,lang)=>{
 export function createUsageGauge(document){
  const el=(tag,cls)=>{const n=document.createElement(tag);if(cls)n.className=cls;return n};
  const root=el('section','mc-usage-gauge');root.id='mc-codex-premium-usage';root.setAttribute('aria-labelledby','mc-usage-title');
- const header=el('div','mc-usage-header'),title=el('strong'),sourceNote=el('small');title.id='mc-usage-title';header.append(title,sourceNote);
+ const header=el('div','mc-usage-header'),title=el('a','mc-usage-title-link'),sourceNote=el('small');title.id='mc-usage-title';title.href='https://chatgpt.com/codex/settings/usage?utm_source=chatgpt.com';title.target='_blank';title.rel='noopener noreferrer';header.append(title,sourceNote);
  const grid=el('div','mc-usage-grid'),details=el('details','mc-usage-details'),summary=el('summary'),detailText=el('div','mc-usage-detail-text');
  const credit=el('small'),note=el('small'),updated=el('small');details.append(summary,detailText,credit,note,updated);root.append(header,grid,details);
  const rows={};
@@ -42,7 +42,7 @@ export function createUsageGauge(document){
  // Existing surface tokens; cool rose overrides deliberately avoid bronze/brown.
  const style=el('style');style.textContent=`
  .mc-usage-gauge{margin:12px 0;padding:12px;border:1px solid var(--glass-edge,var(--line));border-radius:16px;background:linear-gradient(145deg,var(--glass-top,transparent),var(--glass-bottom,transparent)),var(--surface);color:inherit;min-width:0;box-shadow:0 0 14px var(--glow,transparent)}
- .mc-usage-header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 8px;margin-bottom:8px}.mc-usage-header strong{font-size:.9rem;letter-spacing:.045em;color:var(--accent)}
+ .mc-usage-header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 8px;margin-bottom:8px}.mc-usage-header .mc-usage-title-link{font-size:.9rem;font-weight:700;letter-spacing:.045em;color:var(--accent);text-decoration:none}.mc-usage-title-link:hover,.mc-usage-title-link:focus-visible{text-decoration:underline}.mc-usage-title-link:focus-visible{outline:2px solid currentColor;outline-offset:3px}
  .mc-usage-grid,.mc-usage-detail-text{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.mc-usage-window{display:grid;gap:4px;padding:8px;min-width:0;border:1px solid var(--line);border-radius:12px}
  .mc-usage-label,.mc-usage-gauge small{font-size:.72rem;line-height:1.35;overflow-wrap:anywhere;color:var(--muted);display:block}.mc-usage-number{font-variant-numeric:tabular-nums;font-size:clamp(1.3rem,5vw,2rem);line-height:1.1;color:var(--accent)}
  .mc-usage-window[data-status=healthy]{--mc-usage-rag:#78d5aa}.mc-usage-window[data-status=warning]{--mc-usage-rag:#f3cf75}.mc-usage-window[data-status=critical]{--mc-usage-rag:#ff929d}.mc-usage-window[data-status=unknown]{--mc-usage-rag:#9aa3b0}
@@ -52,7 +52,8 @@ export function createUsageGauge(document){
  `;root.prepend(style);
  function update(snapshot,{lang='hu',now=Date.now()}={}){
   const en=lang==='en',tr=(hu,english)=>en?english:hu,data=usageGaugeState(snapshot,now);
-  title.textContent='CODEX PREMIUM · '+tr('KERET','USAGE');
+  title.textContent='CODEX PREMIUM · '+tr('KERET','USAGE')+' ↗';
+  title.title=tr('Codex Usage Dashboard megnyitása új lapon','Open Codex Usage Dashboard in a new tab');
   sourceNote.textContent=data.state==='observed'?tr('Élő szolgáltatói adat','Live provider reading'):data.state==='stale'?tr('Elavult adat','Stale data'):tr('Nem elérhető','Unavailable');
   summary.textContent=tr('Részletes keretadatok','Usage details');
   for(const kind of Object.keys(rows)){
