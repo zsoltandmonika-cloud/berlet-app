@@ -36,6 +36,15 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
      pages.push(pages[0],{title:'File:Edmonton unsafe.jpg',imageinfo:[{thumburl:'https://127.0.0.1/unsafe.jpg',descriptionurl:'https://example.com/source',mime:'image/jpeg'}]});
      return Response.json({query:{pages}});
     }
+    if(String(url).includes('/rest/v1/sho_lena_public_history_v1?')){
+     const q=new URL(url).searchParams,expected=location.hash==='#m'?'monika':'zsolt';
+     if(q.get('owner_user_id')!=='eq.qa-only-user'||q.get('profile_key')!=='eq.'+expected||options.headers?.Authorization!=='Bearer QA_ONLY'||options.method!=='GET'||options.cache!=='no-store')return Response.json({error:'fixture scope mismatch'},{status:403});
+     (window.__qa.archiveReads||=[]).push(Object.fromEntries(q));
+     let rows=window.__qa.historyRows.map(x=>({...x,owner_user_id:'qa-only-user',profile_key:expected}));
+     if(q.has('id'))rows=rows.filter(x=>'eq.'+x.id===q.get('id'));
+     rows=rows.slice(Number(q.get('offset')||0),Number(q.get('offset')||0)+Number(q.get('limit')));
+     return Response.json(rows.map(x=>({...x,...(q.get('select').includes(',answer')?{answer:'QA stored answer <img src=x onerror=alert(1)>\nhttps://example.com/source'}:{})})));
+    }
     if(!String(url).includes('/functions/v1/'))return realFetch(url,options);
     const data=JSON.parse(options.body||'{}');
     if(data.action==='init'&&location.pathname.endsWith('/index.html')&&matchMedia('(max-width:700px) and (orientation:portrait)').matches){
@@ -113,15 +122,40 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
     await page.locator('#idleDrawerHandle').click();
     await page.locator('#idleDrawer').waitFor({state:'visible'});
     const launcher=await page.locator('#idleDrawerContent').evaluate(n=>({children:[...n.children].map(c=>c.id),buttons:[...n.querySelectorAll('#lenaMediaGroup>button')].map(b=>({label:b.textContent.trim(),width:b.getBoundingClientRect().width,height:b.getBoundingClientRect().height})),blur:getComputedStyle(n.parentElement).backdropFilter,group:n.querySelector('#lenaMediaGroup').getBoundingClientRect().height,go:n.querySelector('#go').getBoundingClientRect().height,mission:n.querySelector('#missionControlPreview').getBoundingClientRect().height}));
-    assert.deepEqual(launcher.children,['lenaMediaGroup','go','missionControlPreview'],'clean three-row launcher');
+    assert.deepEqual(launcher.children,['lenaMediaGroup','go','missionControlPreview','qaHistoryOpen'],'clean four-row launcher');
     assert.deepEqual(launcher.buttons.map(b=>b.label),['Intro','Teaser','Léna 2 Intro AIO']);
     assert.ok(launcher.buttons.every(b=>b.width>=90&&b.height>=36&&b.height<=40&&Math.abs(b.width-launcher.buttons[0].width)<2),'equal accessible video segments');
     assert.match(launcher.blur,/blur/);assert.equal(launcher.go,launcher.mission,'matching shortcut heights');assert.equal(launcher.group,launcher.go,'all three launcher rows have equal heights');assert.equal(launcher.group,40,'compact 40px tiles');
+    const historyTile=await page.locator('#qaHistoryOpen').boundingBox();assert.ok(historyTile&&Math.abs(historyTile.height-launcher.go)<1,'History matches launcher height');
     const searchGlass=await page.locator('#draft').evaluate(n=>getComputedStyle(n).backgroundColor);
     assert.equal(searchGlass,'rgba(221, 177, 190, 0.18)','lighter translucent rose search field');
     await page.locator('#idleDrawerClose').click();await page.locator('#idleDrawer').waitFor({state:'hidden'});
     assert.equal(await page.locator('#missionControlPreview').isVisible(),false,'Mission Control disappears with drawer');
    }
+   // History is a separate no-inference view; full answer fetched only when selected.
+   if(view.name==='mobile')await page.locator('#idleDrawerHandle').click();
+   await page.locator('#qaHistoryOpen').click();
+   await page.locator('#qaHistoryDialog').waitFor({state:'visible'});
+   await page.locator('#qaHistoryRows').getByText('QA másik eszköz keresése').waitFor({state:'visible'});
+   assert.equal(await page.locator('#qaHistoryRows').getByText('Mónika személyes adata').count(),0,'private question excluded');
+   assert.equal(await page.evaluate(()=>window.__qa.archiveReads[0].select.includes(',answer')),false,'list does not fetch answers');
+   await page.locator('#qaHistoryFilter').fill('nonexistent');
+   assert.equal(await page.locator('#qaHistoryRows button').count(),0);
+   await page.locator('#qaHistoryFilter').fill('másik');
+   await page.locator('#qaHistoryRows button').click();
+   await page.locator('#qaHistoryAnswer').getByText('QA stored answer',{exact:false}).waitFor({state:'visible'});
+   assert.equal(await page.locator('#qaHistoryAnswer img').count(),0,'stored markup rendered as text');
+   assert.equal(await page.evaluate(()=>window.__qa.asks),0,'opening saved Q&A does not invoke AI');
+   await page.locator('#qaHistoryBack').click();
+   await page.locator('#qaHistoryRows button').click();
+   await page.locator('#qaHistoryDelete').waitFor({state:'visible'});
+   page.once('dialog',d=>d.dismiss());
+   await page.locator('#qaHistoryDelete').click();
+   assert.ok(await page.evaluate(()=>window.__qa.historyRows.some(x=>x.question==='QA másik eszköz keresése')),'cancelled delete preserves history');
+   await page.locator('#qaHistoryClose').click();
+   assert.equal(await page.locator('#qaHistoryAnswer').textContent(),'','close clears stored answer');
+   assert.equal(await page.locator('#qaHistoryDialog').isVisible(),false);
+   if(view.name==='mobile')assert.equal(await page.locator('#qaHistoryOpen').isVisible(),false,'History not visible outside drawer');
    assert.equal(await page.locator('#settings').isVisible(),false,'key setup absent from normal launcher');
    assert.equal(await page.locator('#panel').isVisible(),false,'transfer editor hidden unless clipboard fails');
    await page.locator('#draft').fill('QA tesztkérdés');await page.locator('#ask').click({timeout:10000});
