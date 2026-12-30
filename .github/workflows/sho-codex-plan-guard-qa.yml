@@ -61,3 +61,9 @@ jobs:
           python3 oracle-archive-clean-start-test.py
           node --check oracle-clean-start-server.mjs
           node --test oracle-clean-start-server.test.mjs
+      - name: Clean-start Premium Usage Gauge integration
+        run: |
+          node --check oracle-clean-gauge-server.mjs
+          node --check oracle-clean-gauge-ui.mjs
+          node --test oracle-clean-gauge-server.test.mjs
+          python3 qa/clean_gauge_browser_check.py
