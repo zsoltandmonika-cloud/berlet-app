@@ -93,9 +93,10 @@ def main():
             grant={"version":1,"missionId":m["id"],"digest":m["digest"],"maxTurns":1,"extraBudgetHuf":0,"ownerAttestedAutomaticReloadOff":True,"ownerAttestedSmokeBillingChecked":True,"ownerAttestedNoExtraCharge":True,"issuedAt":t,"expiresAt":t+15*60000}
             armed=True
             g.atomic(PILOT/"grant/grant.json",(json.dumps(grant)+"\n").encode())
+            verify_new(m,True)
             print("PILOT_MISSION="+m["id"])
             print("PILOT_READY=PASS (one turn, 15-minute owner grant)")
-            print("GENERAL_EXECUTION_ENABLED=false\nINFERENCE_DISPATCHED=false\nCLEAN_START_STATE_UNCHANGED=PASS\nORACLE_ENGINE_PILOT_DEPLOY=PASS")
+            print("GENERAL_EXECUTION_ENABLED=false\nSETUP_INFERENCE_DISPATCHED=false\nCLEAN_START_STATE_UNCHANGED=PASS\nORACLE_ENGINE_PILOT_DEPLOY=PASS")
         except BaseException as e:
             print("PILOT_DEPLOY_HOLD="+(str(e) if isinstance(e,g.Hold) else type(e).__name__))
             if armed:print("PILOT_GRANT_PUBLISH_ATTEMPTED_REVIEW_REQUIRED_NO_RETRY")
