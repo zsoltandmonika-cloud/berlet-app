@@ -2,7 +2,7 @@
 import {spawn,spawnSync} from 'node:child_process';
 import {createInterface} from 'node:readline/promises';
 import {homedir,tmpdir} from 'node:os';
-import {join} from 'node:path';
+import {join,dirname} from 'node:path';
 import {mkdtempSync,mkdirSync,lstatSync,readFileSync,openSync,writeFileSync,fsyncSync,closeSync,renameSync,rmSync,existsSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
@@ -68,7 +68,7 @@ export async function main(){
   const result=await runPlanProtocol(child,{cwd,expectedEmail,taskPrompt,dryRun:false,timeoutMs:150000,
    authorize({usage,now}){
     if(committed||now>=expiresAt||!assessPlanPreflight(usage,{now,autoReloadDisabled:true}).preflightPassed)return null;
-    if(!existsSync(root)){try{mkdirSync(root,{mode:0o700})}catch(e){if(e.code!=='EEXIST')throw e}}
+    if(!existsSync(root)){try{mkdirSync(root,{mode:0o700});syncDir(dirname(root))}catch(e){if(e.code!=='EEXIST')throw e}}
     privateDir(root);
     receipt={version:1,mission:'MC-LIVE-SMOKE-001',scopeSha256:taskDigest,model:MODEL,status:'DISPATCH_INTENT',approvedAt:expiresAt-180000,
      expiresAt,ownerAttestedAutomaticReloadOff:true,independentQaPreflight:qa,usageBefore:usage,productionWrites:false,incrementalCost:'UNVERIFIED'};
