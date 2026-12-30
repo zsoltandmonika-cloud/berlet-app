@@ -15,7 +15,7 @@ import {orderAccounts,moveAccountOrder} from './account-order.mjs?v=20261228-1';
 import {CALENDAR_ASSIGNEES,calendarEventLabelKey,defaultCalendarAssignee,defaultCalendarColor,projectCalendarLabel} from './calendar-labels.mjs?v=20261227-2';
 import {calendarMonthGrid,calendarMonthWindow,calendarAgendaWindow,calendarMonthLabel,calendarTodayMonth,calendarTodayKey,calendarShiftMonth,calendarEventDayKey,calendarEventOccursOn,calendarEventAgendaDay} from './calendar-overview.mjs?v=20261228-all-day-1';
 import {GMAIL_LABELS} from './gmail-folders.mjs';
-import {createMailComposer} from './mail-compose.mjs?v=20261229-signature-3';
+import {createMailComposer} from './mail-compose.mjs?v=20261230-native-dictation-1';
 import {MAIL_FOLDERS,isProviderMailFolder,filterLoadedMail} from './mail-folders.mjs?v=20261228-bootfix-2';
 import {downloadAttachment} from './mail-attachments.mjs';
 import {createMailFrame} from './mail-html-renderer.mjs?v=20261229-reader-fit-3';
@@ -419,9 +419,9 @@ async function boot(){
   if(action==='reply'){targets=await run(signal=>api.replyTargets(p,c,{messageId:original.id,folder:original.folder,signal}));if(!targets)return}
   const generation=epoch,back=()=>original?openMessage(c,original,original.folder,original.gmailLabel,original.backTo):typeof returnTo==='function'?returnTo():snapshot(c,'mail');
   const extended=LIVE_CONFIG.mailFullComposeEnabled===true;
-  const composer=createMailComposer({action,fullCompose:extended,en,provider:c.provider,
+  const composer=createMailComposer({action,fullCompose:extended,en,provider:c.provider,isActive:()=>profile()===p&&generation===epoch,
    ...(extended&&action==='send'?{onSaveDraft:mailAction=>{if(generation!==epoch||profile()!==p)throw Error('session_changed');return api.mailSaveDraft(p,c,{mailAction:{...mailAction,expectedSender:identity.address},signal:controller.signal})},onDraftSaved:()=>snapshot(c,'mail',c.provider==='gmail'?undefined:'drafts',2,'',false,c.provider==='gmail'?'DRAFT':undefined)}:{}),
-   ...(LIVE_CONFIG.mailFullComposeEnabled===true?{historyScope:{profile:p,ownerId:session.ownerId,sessionId:session.sessionId,accounts:[c]},loadHistory:({signal})=>combineRecipientSources(api.mailRecipientHistory(p,c,{signal}),api.recipientContacts(p,c,{signal})),historyAutoLoad:!mailHistorySuppressed.has(connectionKey(c)),onClearHistory:()=>mailHistorySuppressed.add(connectionKey(c)),onEnableHistory:()=>mailHistorySuppressed.delete(connectionKey(c)),isActive:()=>profile()===p&&generation===epoch}:{}),accountLabel:accountName(c)+' · '+identity.address,signature:c.preferences?.signature??'',original:original?{...original,replyTargets:targets}:null,onCancel:back,onSubmit:async mailAction=>{
+   ...(LIVE_CONFIG.mailFullComposeEnabled===true?{historyScope:{profile:p,ownerId:session.ownerId,sessionId:session.sessionId,accounts:[c]},loadHistory:({signal})=>combineRecipientSources(api.mailRecipientHistory(p,c,{signal}),api.recipientContacts(p,c,{signal})),historyAutoLoad:!mailHistorySuppressed.has(connectionKey(c)),onClearHistory:()=>mailHistorySuppressed.add(connectionKey(c)),onEnableHistory:()=>mailHistorySuppressed.delete(connectionKey(c))}:{}),accountLabel:accountName(c)+' · '+identity.address,signature:c.preferences?.signature??'',original:original?{...original,replyTargets:targets}:null,onCancel:back,onSubmit:async mailAction=>{
    if(generation!==epoch||profile()!==p)throw Error('session_changed');
    return (extended?api.mailFullSend:api.mailAction)(p,c,{mailAction:{...mailAction,expectedSender:identity.address,...(targets?{expectedReplyTo:targets}:{})},signal:controller.signal});
   }});
