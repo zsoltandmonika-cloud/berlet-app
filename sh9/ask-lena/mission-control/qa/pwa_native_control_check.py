@@ -53,7 +53,12 @@ def route(r):
         return
     if path=="/pwa-api/missions" and req.method=="GET":
         for m in state["missions"]:m["observedAt"]=now()
-        send({"missions":state["missions"],"active":state["active"],"mode":"personal-self-hosted","productionWrites":False})
+        t=now()
+        usage={"source":"codex-app-server","status":"observed","plan":"plus","observedAt":t,"windows":{
+            "fiveHour":{"kind":"fiveHour","windowDurationMins":300,"usedPercent":4,"remainingPercent":96,"resetAtMs":t+300000},
+            "weekly":{"kind":"weekly","windowDurationMins":10080,"usedPercent":25,"remainingPercent":75,"resetAtMs":t+604800000}
+        },"credits":{"hasCredits":False,"unlimited":False,"balance":"0"}}
+        send({"missions":state["missions"],"active":state["active"],"mode":"personal-self-hosted","productionWrites":False,"codexUsage":usage})
     elif path=="/pwa-api/projects" and req.method=="GET":
         active=state["project_mode"]
         integration={"mode":"development-execution","configured":True,"activationEnabled":True,"providerBillingVerified":False,"productionWrites":False,"releaseAuthorized":False,"reason":"DEVELOPMENT_ENABLED"} if active else {"mode":"suspended-integration","configured":False,"enrolledTrustRoles":0,"requiredTrustRoles":4,"activationEnabled":False,"producerOperationVerified":False,"productionWrites":False,"reason":"TRUST_SOURCES_NOT_ENROLLED"}
@@ -124,6 +129,15 @@ try:
         page.locator("#private-login button.primary").click()
         expect(page.locator("#mc-connection")).to_contain_text("Oracle")
         expect(page.locator("#private-login")).to_be_hidden()
+        gauge=page.locator("#mc-codex-premium-usage")
+        expect(gauge).to_be_visible()
+        expect(gauge.locator(".mc-usage-number")).to_have_text(["96%","75%"])
+        expect(gauge.locator(".mc-usage-window").nth(0)).to_have_attribute("data-status","healthy")
+        expect(gauge.locator(".mc-usage-window").nth(1)).to_have_attribute("data-status","warning")
+        page.locator("#language").select_option("en")
+        expect(gauge.locator(".mc-usage-label").first).to_have_text("5-hour · remaining")
+        page.locator("#language").select_option("hu")
+        assert gauge.evaluate("(n)=>n.scrollWidth<=n.clientWidth+1")
         expect(page.locator("#mc-oracle-project-status")).to_contain_text("M3 · Hero QA: PASS")
         expect(page.locator("#mc-oracle-integration")).to_contain_text("aktiválás tiltva")
         expect(page.locator("#mc-oracle-integration")).to_contain_text("0/4")
@@ -162,6 +176,7 @@ try:
         expect(page.locator("#mc-connection")).to_have_text("Kapcsolat megszakadt",timeout=15000)
         expect(page.locator("#open-create")).to_be_disabled()
         expect(page.locator("#mc-progress")).to_have_text("—")
+        expect(gauge.locator(".mc-usage-number")).to_have_text(["—","—"])
         expect(page.locator("#mc-oracle-project-status")).not_to_contain_text("MC-003")
         assert len(context.pages)==1
         assert not errors,errors
@@ -171,6 +186,7 @@ try:
         state["available"]=True
         expect(page.locator("#mc-connection")).to_contain_text("Oracle",timeout=20000)
         expect(page.locator("#mc-progress")).to_contain_text("1/1")
+        expect(gauge.locator(".mc-usage-number")).to_have_text(["96%","75%"])
         expect(page.locator("#mc-oracle-project-status")).to_contain_text("MC-003",timeout=20000)
         state["expire"]=True
         expect(page.locator("#mc-connection")).to_have_text("Kapcsolat megszakadt",timeout=12000)
