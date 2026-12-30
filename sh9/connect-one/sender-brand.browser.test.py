@@ -33,7 +33,7 @@ try:
     assert page.locator("#"+id+" img").evaluate("i=>{const a=i.parentElement.getBoundingClientRect(),b=i.getBoundingClientRect();return b.width<=a.width+1&&b.height<=a.height+1&&getComputedStyle(i).objectFit==='contain'}")
    for id in ["spotify","revolut","rossmann","penny","underarmour","handm","duolingo","shein","notino","canda","eventim"]:
     expect(page.locator("#"+id+" img")).to_be_visible()
-    assert page.locator("#"+id+" img").evaluate("i=>i.naturalWidth>0 && i.src.startsWith('data:image/svg+xml,') && getComputedStyle(i).objectFit==='contain'")
+    assert page.locator("#"+id+" img").evaluate("(i,prefix)=>i.naturalWidth>0 && i.naturalHeight>0 && i.src.startsWith(prefix) && getComputedStyle(i).objectFit==='contain'", "data:image/png;base64," if id=="notino" else "data:image/svg+xml,")
     assert page.locator("#"+id).bounding_box()["width"]==page.locator("#unknown").bounding_box()["width"]
    expect(page.locator("#unknown")).to_have_text("AA")
    expect(page.locator("#unknown img")).to_have_count(0)
