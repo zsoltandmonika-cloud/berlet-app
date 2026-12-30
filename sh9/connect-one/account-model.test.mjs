@@ -18,3 +18,12 @@ test('mail projection preserves only explicit optional sender and importance ind
  assert.equal(Object.hasOwn(plain,'important'),false);
  assert.equal(Object.hasOwn(plain,'sender'),false);
 });
+
+test('optional sender domain survives browser projection without full sender address',()=>{
+ const a=createAccount({profile:'z',provider:'outlook',id:'connection-2',label:'Fixture'});
+ const raw={id:'message-1',title:'Fixture',at:'2026-12-28T10:00:00Z',unread:true,sender:'Allegro'};
+ const row=normalizeRecord(a,'mail',{...raw,senderDomain:'ERTESITESEK.ALLEGRO.HU',senderAddress:'notice@allegro.hu'});
+ assert.equal(row.senderDomain,'ertesitesek.allegro.hu');assert.equal('senderAddress' in row,false);
+ for(const d of ['','news@allegro.hu','allegro.hu/','allegro..hu','-allegro.hu','allegro.hu.','a'.repeat(254),null,{}])assert.equal('senderDomain' in normalizeRecord(a,'mail',{...raw,senderDomain:d}),false);
+ assert.equal('senderDomain' in normalizeRecord(a,'mail',raw),false);
+});
