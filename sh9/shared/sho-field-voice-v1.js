@@ -4,7 +4,8 @@
 (function(w,d){
 'use strict';
 const base=new URL('.',d.currentScript.src),server='https://vhsrupphzcjkdrusonzh.supabase.co';
-let loaded=null,active=null,gauge=null,gaugeClient=null;
+let loaded=null,active=null,gauge=null,gaugeClient=null;const subscriptions=new WeakSet();
+function sessionId(token){try{const p=token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');return JSON.parse(w.atob(p)).session_id||null}catch{return null}}
 const profile=()=>{try{return w.localStorage.getItem('hh-profile')==='m'?'m':'z'}catch{return 'z'}};
 async function identity(client,p,allowed){
  if(!client?.auth||!['z','m'].includes(p)||profile()!==p||!allowed())return null;
@@ -12,7 +13,7 @@ async function identity(client,p,allowed){
  if(!s?.user?.id||!s.access_token||profile()!==p||!allowed())return null;
  const verified=await client.auth.getUser(s.access_token);
  if(verified?.error||verified?.data?.user?.id!==s.user.id||profile()!==p||!allowed())return null;
- return {owner:s.user.id,profile:p,token:s.access_token};
+ const sid=sessionId(s.access_token);if(!sid)return null;return {owner:s.user.id,profile:p,token:s.access_token,sessionId:sid};
 }
 function load(){return loaded??=import(new URL('../voice-lab/voice-input-client-v1.mjs?v=1',base).href)}
 function mountGauge(client){
@@ -38,6 +39,8 @@ function bind({button,input,client,allowed=()=>true,report=()=>{},className='lis
   const api=client(),p=profile(),initial=input.value,start=replace?0:(input.selectionStart??initial.length),end=replace?initial.length:(input.selectionEnd??start);
   const oldReadOnly=input.readOnly,job={button,input,cancelled:false,turn:null,id:null};active=job;
   const still=()=>active===job&&!job.cancelled&&profile()===p&&allowedNow()&&client()===api;
+  if(!api?.auth){active=null;report('Bejelentkezés szükséges.');return}
+  if(!subscriptions.has(api)){subscriptions.add(api);api.auth.onAuthStateChange?.((event,s)=>{if(active?.id&&(event==='SIGNED_OUT'||!s||s.user?.id!==active.id.owner||sessionId(s.access_token)!==active.id.sessionId))cancel()})}
   input.readOnly=true;sync(true);
   report('Mikrofon ellenőrzése… OpenAI beszédfelismerés; a SHO nem ment hangfelvételt.');
   try{
@@ -46,7 +49,7 @@ function bind({button,input,client,allowed=()=>true,report=()=>{},className='lis
    job.turn=factory({server,publishableKey:w.HH_CENTRAL_VAULT?.publishableKey,getIdentity:async()=>job.id=await identity(api,p,still),isCurrent:id=>still()&&id.owner===job.id?.owner&&id.profile===p,onState:s=>{if(still()&&s==='recording')report('Hallgatlak… Befejezés: mikrofon.');if(still()&&s==='transcribing')report('Beszéd felismerése…')}});
    const spoken=await job.turn.finished;
    if(!still())return;
-   const verified=await identity(api,p,still);if(!still()||!verified||verified.owner!==job.id?.owner)return;
+   const verified=await identity(api,p,still);if(!still()||!verified||verified.owner!==job.id?.owner||verified.sessionId!==job.id?.sessionId)return;
    if(input.value!==initial)throw Error('voice_field_changed');
    const transcript=input.tagName==='INPUT'?spoken.replace(/[\r\n]+/g,' '):spoken;
    const result=insert({value:initial,start,end,max:max??input.maxLength,transcript});
