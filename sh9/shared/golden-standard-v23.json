@@ -165,7 +165,7 @@
     "component": "sh9/shared/sho-global-cost-gauge-v1.js",
     "reference": "sh9/ask-lena/index.html",
     "placement": "fixed at viewport bottom below existing lower dock, inside device safe area; never obstruct navigation or content",
-    "visibility": "Only surfaces with an actual paid AI Search, Voice IN or Voice OUT integration using the shared ledger. Hide when unauthenticated, stale or unknown. Do not mount on a module just because it links to Ask Lena.",
+    "visibility": "Mandatory on every SHO screen that exposes at least one active control backed by the common AI services: microphone (Voice IN), speaker (Voice OUT), or search (Ask Lena 2 Search). Logical OR, not AND. Applies to every existing and future module and subview. An ordinary local search, native dictation or device TTS icon alone is not a shared AI service. Never add duplicate meters. Hide unauthenticated, stale or unknown balance.",
     "source": "authenticated sho-live-credit-bridge-v1 ledger_status only",
     "referenceNano": 5000000000,
     "display": "approximate remaining percentage, fixed 2 decimal places, Hungarian decimal comma; no additional visible text or icon",
@@ -184,8 +184,10 @@
       "sh9/ask-lena/cognitive-max.html",
       "sh9/ask-lena/hybrid-v15-test.html",
       "sh9/connect-one/voice-lab/index.html",
-      "sh9/connect-one/voice-check/index.html"
+      "sh9/connect-one/voice-check/index.html",
+      "sh9/connect-one/live.html (new mail, reply, forward, editable drafts)"
     ],
-    "future": "Attach once to Connect One and other modules when the same paid AI integration is actually present. Admin Center may use separate detailed read-only dashboard, only verified billing dimensions. No fabricated per-service attribution."
+    "future": "Attach once to Connect One and other modules when the same paid AI integration is actually present. Admin Center may use separate detailed read-only dashboard, only verified billing dimensions. No fabricated per-service attribution.",
+    "acceptance": "Each rollout of any of the three shared services must include the same discreet two-decimal meter at the bottom below the dock, in the same release; both profiles, all reachable subviews, desktop and mobile QA. A service rollout without the gauge is incomplete."
   }
 }
