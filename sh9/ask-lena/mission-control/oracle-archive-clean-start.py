@@ -12,8 +12,10 @@ BASE="https://raw.githubusercontent.com/zsoltandmonika-cloud/berlet-app/6f34a91c
 OLD={"personal-mission-server.mjs":"2fea22a58310dd44b8152d1ee079be59bb40f992","personal-runtime-ui.mjs":"e54f06710cc1a23ec845d8de77c90ae33c029f58","dynamic-missions.mjs":"e753597851e345aad2b44c4d16e0683373d8a78b","index.html":"4127a5b1f40fcb925f387854a0dc88c95d479049"}
 NEW="9df35d6261776c0cade5bf18a26c127e816dd819"
 TEST="998b0a0e5bc5c11ad6abee76d5381dbcc8ae9b87"
-EXACT={"sho-mc-autonomy-stack","sho-mc-provider-circuit","sho-mc-candidate-observations","sho-mc-independent-sources","sho-mc-dynamic-v1"}
-PREFIX=("sho-mc-project-","sho-mc-autonomous-","sho-mc-autonomy-","sho-mc-wallet-","sho-mc-travel-","sho-mc-candidate-")
+EXACT={"sho-mc-autonomy-stack","sho-mc-provider-circuit","sho-mc-candidate-observations","sho-mc-independent-sources","sho-mc-independent-acceptance","sho-mc-dynamic-v1"}
+# These are the observed legacy root-level lock markers, not directories.
+LEGACY_LOCKS={"sho-mc-m1-offline-preflight.lock","sho-mc-project-execution-deploy.lock","sho-mc-qa-v2-upgrade.lock"}
+PREFIX=("sho-mc-project-","sho-mc-autonomous-","sho-mc-autonomy-","sho-mc-wallet-","sho-mc-travel-","sho-mc-candidate-","sho-mc-m1-preflight.")
 PROTECTED=("sho-mc-autonomous-controller/MC-002.json","sho-mc-autonomous-controller/MC-003.json","sho-mc-provider-circuit/provider-intent.json","sho-mc-project-continuations/MC-003-M4-intent.json","sho-mc-project-continuations/MC-003-M4-batch-B01-intent.json")
 class Hold(Exception):pass
 def need(ok,why):
@@ -39,8 +41,10 @@ def pid():return int(out(["systemctl","show",UNIT,"--property=MainPID","--value"
 def selected():
     paths=[]
     for p in sorted(STATE.iterdir()):
-        if p.name not in EXACT and not p.name.startswith(PREFIX):continue
-        s=p.lstat();need(stat.S_ISDIR(s.st_mode) and s.st_uid==os.getuid() and not s.st_mode&0o077,"STATE_DIRECTORY_UNSAFE")
+        if p.name not in EXACT and p.name not in LEGACY_LOCKS and not p.name.startswith(PREFIX):continue
+        s=p.lstat()
+        expected_type=stat.S_ISREG(s.st_mode) if p.name in LEGACY_LOCKS else stat.S_ISDIR(s.st_mode)
+        need(expected_type and s.st_uid==os.getuid() and not s.st_mode&0o077,"STATE_ENTRY_UNSAFE:"+p.name)
         paths.append(p)
     if os.path.lexists(POLICY):
         s=regular(POLICY);need(not s.st_mode&0o077,"POLICY_FILE_UNSAFE");paths.append(POLICY)
@@ -81,13 +85,39 @@ def no_work(require_service=True):
             except OSError:exe=""
             need(not any(x.lower().startswith(("codex","bwrap")) for x in (name,exe)) and (not main or parent!=main),"ACTIVE_CHILD_OR_CODEX")
         except (FileNotFoundError,ProcessLookupError,PermissionError):continue
-    for p in selected():
-        if p.is_dir():need(not any(p.glob("*.lock")),"PROJECT_LOCK_PRESENT")
+    targets=selected()
+    # Do not mistake an old top-level marker for a directory or a live lock.
+    # Check every selected legacy marker for an OS advisory lock, and check
+    # owner processes for open handles or working directories in the archive set.
+    import fcntl
+    for p in targets:
+        if p.name in LEGACY_LOCKS:
+            fd=os.open(p,os.O_RDONLY|os.O_NOFOLLOW)
+            try:
+                try:fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
+                except BlockingIOError:raise Hold("LEGACY_LOCK_IN_USE:"+p.name)
+                finally:fcntl.flock(fd,fcntl.LOCK_UN)
+            finally:os.close(fd)
+            need(time.time()-p.stat().st_mtime>3600,"LEGACY_LOCK_RECENT:"+p.name)
+        elif p.is_dir():
+            need(not any(p.glob("*.lock")),"PROJECT_LOCK_PRESENT:"+p.name)
+    roots=[str(p) for p in targets]
+    for proc in pathlib.Path("/proc").iterdir():
+        if not proc.name.isdigit() or int(proc.name)==os.getpid():continue
+        try:
+            if proc.stat().st_uid!=os.getuid():continue
+            links=[proc/"cwd",*list((proc/"fd").iterdir())]
+            for link in links:
+                try:target=os.readlink(link)
+                except (FileNotFoundError,ProcessLookupError):continue
+                need(not any(target==root or target.startswith(root+"/") or target==root+" (deleted)" for root in roots),"ARCHIVE_PATH_IN_USE")
+        except (FileNotFoundError,ProcessLookupError):continue
+        except PermissionError:raise Hold("OWNER_PROCESS_INSPECTION_DENIED")
     rows=out(["systemctl","list-units","--all","--type=service","--no-legend","--plain","sho-mc-*"])
     for row in rows.splitlines():
         c=row.split()
         if len(c)>=3 and c[0].startswith(("sho-mc-project-","sho-mc-autonomous-","sho-mc-autonomy-","sho-mc-wallet-","sho-mc-candidate-","sho-mc-travel-")):
-            need(c[2] not in ("active","activating","deactivating","reloading"),"OTHER_PROJECT_SERVICE_ACTIVE")
+            need(c[2] not in ("active","activating","deactivating","reloading"),"OTHER_PROJECT_SERVICE_ACTIVE:"+c[0])
 def request(op,path,data=None,expect=200):
     base="http://127.0.0.1:8792";body=None if data is None else json.dumps(data).encode();headers={"Origin":base}
     if body is not None:headers["Content-Type"]="application/json"
