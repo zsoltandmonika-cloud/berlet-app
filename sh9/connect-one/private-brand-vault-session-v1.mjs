@@ -26,7 +26,7 @@ export function createPrivateBrandSession({currentScope,loadAsset,decodeImage,di
  }
  async function install(manifest,scope){
   clear();
-  if(!validScope(scope)||!same(currentScope(),scope))return false;
+  try{if(!validScope(scope)||!same(currentScope(),scope))return false}catch{return false}
   const bound=Object.freeze({profile:scope.profile,ownerId:scope.ownerId,sessionId:scope.sessionId});
   const ticket=generation,controller=new AbortController(),urls=new Map();pending=controller;
   const ensure=()=>{if(controller.signal.aborted||ticket!==generation||!same(currentScope(),bound))fail('session_changed')};
