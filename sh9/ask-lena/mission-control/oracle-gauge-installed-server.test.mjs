@@ -2,11 +2,11 @@
 // Fake quota and project control, real HTTP access gates. No live provider or project execution.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtempSync,rmSync} from 'node:fs';
+import {mkdtempSync,rmSync,mkdirSync,writeFileSync,chmodSync,symlinkSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {request} from 'node:http';
-import {createPersonalServer,ticketStore} from './oracle-gauge-installed-server-candidate.mjs';
+import {createPersonalServer,ticketStore,readGaugeOwnerAccount} from './oracle-gauge-installed-server-candidate.mjs';
 test('exact installed server retains project status and command guards; gauge remains owner-only',async()=>{
  const dir=mkdtempSync(join(tmpdir(),'mc-installed-gauge-'));let server;
  try{
@@ -41,4 +41,19 @@ test('exact installed server retains project status and command guards; gauge re
   await req('/pwa-api/logout','POST',{...auth,'content-type':'application/json'},{});
   assert.equal((await req('/pwa-api/missions','GET',auth)).status,401);assert.equal(quotaReads,1);
  }finally{if(server)await new Promise(ok=>server.close(ok));rmSync(dir,{recursive:true,force:true})}
+});
+
+test('gauge enrollment fails closed for missing, public or symlinked account files',()=>{
+ const home=mkdtempSync(join(tmpdir(),'mc-gauge-owner-'));
+ try{
+  const dir=join(home,'.config','sho-mc-gauge'),file=join(dir,'owner-email');
+  assert.equal(readGaugeOwnerAccount(home),undefined);
+  mkdirSync(dir,{recursive:true,mode:0o700});
+  writeFileSync(file,'owner@example.invalid\n',{mode:0o600});
+  assert.equal(readGaugeOwnerAccount(home),'owner@example.invalid');
+  chmodSync(file,0o644);assert.equal(readGaugeOwnerAccount(home),undefined);
+  chmodSync(file,0o600);writeFileSync(file,'invalid');assert.equal(readGaugeOwnerAccount(home),undefined);
+  rmSync(file);const other=join(home,'other');writeFileSync(other,'owner@example.invalid',{mode:0o600});symlinkSync(other,file);
+  assert.equal(readGaugeOwnerAccount(home),undefined);
+ }finally{rmSync(home,{recursive:true,force:true})}
 });
