@@ -16,7 +16,8 @@ import {projectAccountPreferences} from './account-preferences.mjs';
 import {orderAccounts,moveAccountOrder} from './account-order.mjs?v=20261228-1';
 import {CALENDAR_ASSIGNEES,calendarEventLabelKey,defaultCalendarAssignee,defaultCalendarColor,projectCalendarLabel} from './calendar-labels.mjs?v=20261227-2';
 import {calendarMonthGrid,calendarMonthWindow,calendarAgendaWindow,calendarMonthLabel,calendarTodayMonth,calendarTodayKey,calendarShiftMonth,calendarEventDayKey,calendarEventOccursOn,calendarEventAgendaDay} from './calendar-overview.mjs?v=20261228-all-day-1';
-import {hungarianHolidayDay,shiftHolidayDate,annualScheduleVerified} from './calendar-holiday.mjs?v=1';
+import {hungarianHolidayDay,shiftHolidayDate,annualScheduleVerified,familyCelebrationsForDay} from './calendar-holiday.mjs?v=1';
+import {FAMILY_TABLE,familyDateInput,projectFamilyDates,familyDateMatches} from './calendar-family.mjs?v=1';
 import {GMAIL_LABELS} from './gmail-folders.mjs';
 import {createMailComposer} from './mail-compose.mjs?v=20261230-predictive-recipient-2';
 import {MAIL_FOLDERS,isProviderMailFolder,filterLoadedMail} from './mail-folders.mjs?v=20261228-bootfix-2';
@@ -100,6 +101,7 @@ async function boot(){
  notice.textContent='';liveTabs.hidden=false;
  let epoch=0,controller=null,popup=null,detach=null,rows=[],smartRules=[],calendarLabels=new Map(),calendarLabelsLoaded=false;let orderBusy=false;
  let calendarOverviewMode='agenda',calendarOverviewMonth=calendarTodayMonth(),calendarSelectedDay=calendarTodayKey(),calendarAccountFilter='all',calendarEvents=[],calendarUnavailable=0;
+ let familyDates=[],familyLoaded=false,familyBusy=false;
  const widgetParams=new URLSearchParams(location.search),nativePairMode=widgetParams.get('widgetPair')==='1';
  const requestedOfficeView=widgetParams.get('officeView');
  const switchView=['mail','calendar'].includes(requestedOfficeView)?requestedOfficeView:null;
@@ -118,7 +120,7 @@ async function boot(){
  }
  let nativePairTicket=null,nativePairResult=null;
  const expandedAccounts=new Map(),overviewIdentities=new Map(),calendarHistorySuppressed=new Set(),mailHistorySuppressed=new Set();
- const clear=()=>{departureReturn=null;epoch++;controller?.abort();controller=null;detach?.();detach=null;try{popup?.close()}catch{}popup=null;rows=[];smartRules=[];calendarLabels=new Map();calendarLabelsLoaded=false;calendarEvents=[];calendarUnavailable=0;expandedAccounts.clear();overviewIdentities.clear();calendarHistorySuppressed.clear();mailHistorySuppressed.clear();main.replaceChildren()};
+ const clear=()=>{departureReturn=null;epoch++;controller?.abort();controller=null;detach?.();detach=null;try{popup?.close()}catch{}popup=null;rows=[];smartRules=[];calendarLabels=new Map();calendarLabelsLoaded=false;calendarEvents=[];calendarUnavailable=0;familyDates=[];familyLoaded=false;expandedAccounts.clear();overviewIdentities.clear();calendarHistorySuppressed.clear();mailHistorySuppressed.clear();main.replaceChildren()};
  const stop=()=>{clear();liveTabs.hidden=true;document.getElementById('liveOwner').disabled=true;document.getElementById('liveOwnerMenu').hidden=true;notice.textContent=tr('MUNKAMENET MEGVÁLTOZOTT','SESSION CHANGED');message(tr(errors.session_changed,'Session changed. Return to SHO and reopen Connect One.'))};
  // A fresh document and the existing server-authorized session isolate profiles.
  const ownerButton=document.getElementById('liveOwner'),ownerMenu=document.getElementById('liveOwnerMenu');
@@ -1200,6 +1202,80 @@ async function boot(){
   box.append(time,body,node('span',saved?.label||accountName(c),'co-calendar-tag'));
   return box;
  }
+ async function familyScope(signal){
+  if(signal?.aborted||profile()!==p||liveTabs.hidden)throw Error('session_changed');
+  const current=await getSession(p);
+  if(!current||current.ownerId!==session.ownerId||current.sessionId!==session.sessionId||signal?.aborted||profile()!==p||liveTabs.hidden)throw Error('session_changed');
+ }
+ async function readFamilyDates(signal){
+  await familyScope(signal);
+  const {data,error}=await auth.from(FAMILY_TABLE).select('id,owner_user_id,kind,label,month_day').eq('owner_user_id',session.ownerId).limit(201);
+  await familyScope(signal);
+  if(error)throw Error('family_dates_unavailable');
+  return projectFamilyDates(data,session.ownerId);
+ }
+ function familyOn(day){return familyCelebrationsForDay(day,familyDates)}
+ function createFamilyPanel(view,content){
+  const panel=node('details','','co-family-panel co-panel');
+  panel.append(node('summary',tr('Családi ünnepek','Family celebrations')));
+  const status=node('p',tr('Betöltés…','Loading…'),'co-caption');status.setAttribute('role','status');
+  const list=node('div','','co-family-list');
+  const form=node('form','','co-family-form');
+  const kind=node('select');kind.setAttribute('aria-label',tr('Esemény típusa','Celebration type'));
+  for(const [value,title] of [['birthday',tr('Születésnap','Birthday')],['nameday',tr('Névnap','Name day')]]){const option=node('option',title);option.value=value;kind.append(option)}
+  const label=node('input');label.type='text';label.required=true;label.maxLength=100;label.placeholder=tr('Név','Name');label.setAttribute('aria-label',tr('Név','Name'));
+  const day=node('input');day.type='text';day.required=true;day.maxLength=5;day.placeholder=tr('HH-NN','MM-DD');day.setAttribute('aria-label',tr('Hónap-nap (HH-NN)','Month-day (MM-DD)'));day.pattern='[0-9]{2}-[0-9]{2}';
+  const save=node('button',tr('Hozzáadás','Add'),'co-tool');save.type='submit';
+  let editing=null;
+  const reset=()=>{editing=null;kind.value='birthday';label.value='';day.value='';save.textContent=tr('Hozzáadás','Add')};
+  const cancel=button(tr('Mégse','Cancel'),reset);
+  const disable=value=>{for(const element of [kind,label,day,save,cancel])element.disabled=value;for(const element of list.querySelectorAll('button'))element.disabled=value};
+  const refresh=()=>{
+   list.replaceChildren();
+   if(!familyLoaded){status.textContent=tr('A családi ünnepek nem elérhetők.','Family dates unavailable.');disable(true);return}
+   status.textContent=familyDates.length+' '+tr('évente ismétlődő családi esemény','annual family celebrations');
+   for(const row of familyDates){
+    const item=node('div','','co-family-item');item.dataset.holidayKind=row.kind;
+    item.append(node('span',(row.kind==='birthday'?'🎂 ':'🌷 ')+row.monthDay+' · '+row.label));
+    const edit=button(tr('Szerkesztés','Edit'),()=>{editing=row.id;kind.value=row.kind;label.value=row.label;day.value=row.monthDay;save.textContent=tr('Mentés','Save');label.focus()});
+    const remove=button(tr('Törlés','Delete'),()=>{if(window.confirm(tr('Törlöd ezt a családi ünnepet mindkét profilból?','Delete this celebration from both profiles?')))void mutate('delete',row.id)});
+    item.append(edit,remove);list.append(item);
+   }
+   disable(familyBusy);
+  };
+  async function mutate(action,id=null,input=null){
+   if(familyBusy||!familyLoaded||!view.isConnected)return;
+   familyBusy=true;disable(true);
+   const original=familyDates.find(x=>x.id===id);
+   try{
+    await familyScope();
+    if(!view.isConnected)throw Error('session_changed');
+    if(action==='insert'&&familyDates.length>=200)throw Error('family_limit');
+    if(action!=='insert'&&!original)throw Error('family_missing');
+    if(input&&familyDates.some(x=>x.id!==id&&familyDateMatches(x,input)))throw Error('family_duplicate');
+    const payload=input?{kind:input.kind,label:input.label,month_day:input.monthDay}:null;
+    let result;
+    if(action==='insert')result=await auth.from(FAMILY_TABLE).insert({...payload,owner_user_id:session.ownerId});
+    else if(action==='update')result=await auth.from(FAMILY_TABLE).update(payload).eq('id',id).eq('owner_user_id',session.ownerId);
+    else result=await auth.from(FAMILY_TABLE).delete().eq('id',id).eq('owner_user_id',session.ownerId);
+    if(result.error)throw Error('family_write_failed');
+    const next=await readFamilyDates();
+    if(!view.isConnected)return;
+    const verified=action==='delete'?!next.some(x=>x.id===id):next.some(x=>(action==='insert'||x.id===id)&&familyDateMatches(x,input));
+    familyDates=next;familyLoaded=true;refresh();renderCalendarContent(content);
+    if(!verified)throw Error('family_write_failed');
+    reset();status.textContent=tr('Mentés ellenőrizve.','Saved and verified.');
+   }catch(e){
+    if(!view.isConnected)return;
+    if(e?.message==='session_changed'){stop();return}
+    if(['family_duplicate','family_limit','family_missing'].includes(e?.message)){status.textContent=tr('Már létezik, vagy nem módosítható.','Already exists or cannot be changed.')}
+    else{familyDates=[];familyLoaded=false;refresh();renderCalendarContent(content);status.textContent=tr('A mentés nem igazolt. Nyisd meg újra a naptárt.','Save not verified. Reopen calendar.')}
+   }finally{familyBusy=false;if(view.isConnected)disable(!familyLoaded)}
+  }
+  form.onsubmit=e=>{e.preventDefault();try{const input=familyDateInput({kind:kind.value,label:label.value,monthDay:day.value});void mutate(editing?'update':'insert',editing,input)}catch{status.textContent=tr('Érvényes hónap-nap szükséges (HH-NN).','Enter a valid month-day (MM-DD).')}};
+  form.append(kind,label,day,save,cancel);panel.append(status,form,list);disable(true);
+  return {panel,refresh};
+ }
  function calendarHolidayLabel(day){return en?day.en:day.hu}
  function calendarHolidayStyle(element,day){
   if(day)element.dataset.holidayKind=day.kind;
@@ -1207,7 +1283,7 @@ async function boot(){
  }
  function calendarHolidayRow(day){
   const row=calendarHolidayStyle(node('div','','co-holiday-row'),day);
-  row.append(node('span',day.kind==='work'?'↔':'⚑','co-holiday-icon'),node('strong',calendarHolidayLabel(day)));
+  row.append(node('span',day.kind==='birthday'?'🎂':day.kind==='nameday'?'🌷':day.kind==='work'?'↔':'⚑','co-holiday-icon'),node('strong',calendarHolidayLabel(day)));
   return row;
  }
  function renderCalendarContent(content){
@@ -1232,10 +1308,12 @@ async function boot(){
     const cell=button(String(day.day),()=>{calendarSelectedDay=day.date;renderCalendarContent(content)});
     cell.className='co-day';cell.dataset.calendarDay=day.date;cell.dataset.outside=String(day.outside);
     cell.setAttribute('aria-pressed',String(day.date===calendarSelectedDay));
-    const holiday=hungarianHolidayDay(day.date);
-    calendarHolidayStyle(cell,holiday);
-    cell.setAttribute('aria-label',day.date+' · '+dayEvents.length+' '+tr('esemény','events')+(holiday?' · '+calendarHolidayLabel(holiday):''));
+    const holiday=hungarianHolidayDay(day.date),family=familyOn(day.date);
+    const celebrations=[...(holiday?[holiday]:[]),...family];
+    calendarHolidayStyle(cell,holiday||family[0]);
+    cell.setAttribute('aria-label',day.date+' · '+dayEvents.length+' '+tr('esemény','events')+celebrations.map(x=>' · '+calendarHolidayLabel(x)).join(''));
     if(holiday)cell.append(node('span',calendarHolidayLabel(holiday),'co-holiday-cell-label'));
+    for(const entry of family){const badge=node('span',(entry.kind==='birthday'?'🎂 ':'🌷 ')+calendarHolidayLabel(entry).split(' · ')[0],'co-family-cell-label');badge.dataset.holidayKind=entry.kind;cell.append(badge)}
     if(dayEvents.length)cell.classList.add('co-day-has-events');
     const dots=node('span','','co-dots');
     for(const item of dayEvents.slice(0,3)){
@@ -1245,11 +1323,12 @@ async function boot(){
    }
    content.append(grid);
    const selectedLabel=new Intl.DateTimeFormat(en?'en-GB':'hu-HU',{weekday:'long',year:'numeric',month:'long',day:'numeric',timeZone:'Europe/Budapest'}).format(new Date(calendarSelectedDay+'T12:00:00+01:00'));
-   const selectedHoliday=hungarianHolidayDay(calendarSelectedDay);
-   content.append(calendarHolidayStyle(node('h3',selectedLabel,'co-calendar-selected-date'),selectedHoliday));
+   const selectedHoliday=hungarianHolidayDay(calendarSelectedDay),selectedFamily=familyOn(calendarSelectedDay);
+   content.append(calendarHolidayStyle(node('h3',selectedLabel,'co-calendar-selected-date'),selectedHoliday||selectedFamily[0]));
    if(selectedHoliday)content.append(calendarHolidayRow(selectedHoliday));
+   for(const entry of selectedFamily)content.append(calendarHolidayRow(entry));
    const selected=filtered.filter(item=>calendarEventOccursOn(item.event,calendarSelectedDay)).sort((a,b)=>a.event.start.localeCompare(b.event.start));
-   if(!selected.length&&!selectedHoliday)content.append(node('p',tr('Erre a napra nincs esemény.','No events on this day.'),'co-empty'));
+   if(!selected.length&&!selectedHoliday&&!selectedFamily.length)content.append(node('p',tr('Erre a napra nincs esemény.','No events on this day.'),'co-empty'));
    else{const list=node('div','','co-list');for(const item of selected)list.append(calendarEventRow(item));content.append(list)}
   }else{
    const today=calendarTodayKey();
@@ -1263,15 +1342,16 @@ async function boot(){
    if(+today.slice(0,4)>=2026&&+today.slice(0,4)<=2099){
     for(let i=0;i<31;i++){
      const day=shiftHolidayDate(today,i);
-     if(hungarianHolidayDay(day)&&!groups.has(day))groups.set(day,[]);
+     if((hungarianHolidayDay(day)||familyOn(day).length)&&!groups.has(day))groups.set(day,[]);
     }
    }
    if(!groups.size)content.append(node('p',tr('A következő 31 napban nincs esemény.','No events in the next 31 days.'),'co-empty'));
    else for(const [day,items] of [...groups.entries()].sort((a,b)=>a[0].localeCompare(b[0]))){
-    const holiday=hungarianHolidayDay(day);
-    const heading=calendarHolidayStyle(node('h3',new Intl.DateTimeFormat(en?'en-GB':'hu-HU',{weekday:'long',year:'numeric',month:'long',day:'numeric',timeZone:'Europe/Budapest'}).format(new Date(day+'T12:00:00+01:00')),'co-agenda-date'),holiday);
+    const holiday=hungarianHolidayDay(day),family=familyOn(day);
+    const heading=calendarHolidayStyle(node('h3',new Intl.DateTimeFormat(en?'en-GB':'hu-HU',{weekday:'long',year:'numeric',month:'long',day:'numeric',timeZone:'Europe/Budapest'}).format(new Date(day+'T12:00:00+01:00')),'co-agenda-date'),holiday||family[0]);
     heading.dataset.agendaDay=day;content.append(heading);
     if(holiday)content.append(calendarHolidayRow(holiday));
+    for(const entry of family)content.append(calendarHolidayRow(entry));
     for(const item of items)content.append(calendarEventRow(item));
    }
   }
@@ -1284,7 +1364,7 @@ async function boot(){
   calendarOverviewMode=mode==='agenda'?'agenda':'month';calendarOverviewMonth=monthKey;
   if(calendarSelectedDay.slice(0,7)!==calendarOverviewMonth)calendarSelectedDay=calendarOverviewMonth===calendarTodayMonth()?calendarTodayKey():calendarOverviewMonth+'-01';
   const accounts=rows.filter(c=>c.status==='active');
-  calendarEvents=[];calendarUnavailable=0;
+  calendarEvents=[];calendarUnavailable=0;familyDates=[];familyLoaded=false;
   const allowed=new Set(accounts.map(connectionKey));
   if(calendarAccountFilter!=='all'&&!allowed.has(calendarAccountFilter))calendarAccountFilter='all';
   const view=node('section','','co-calendar-overview');
@@ -1308,8 +1388,8 @@ async function boot(){
   drawFilters();
   const status=node('p',tr('Naptárak frissítése…','Refreshing calendars…'),'co-caption');status.setAttribute('role','status');
   const content=node('div','','co-calendar-content');
-  view.append(luxuryProfileHero(),head,modes,filters,status,content);main.replaceChildren(view);
-  if(!accounts.length){status.textContent=tr('Nincs aktív naptárfiók.','No active calendar accounts.');content.append(node('p',tr('Csatlakoztass egy Outlook, Gmail vagy M365 fiókot a naptár megjelenítéséhez.','Connect an Outlook, Gmail or M365 account to display its calendar.'),'co-empty'));return}
+  const familyPanel=createFamilyPanel(view,content);
+  view.append(luxuryProfileHero(),head,modes,filters,status,familyPanel.panel,content);main.replaceChildren(view);
   const range=calendarOverviewMode==='month'?calendarMonthWindow(calendarOverviewMonth,'mon'):calendarAgendaWindow(new Date(),31);
   void run(async signal=>{
    const collected=[];let unavailable=0,partial=false;
@@ -1325,10 +1405,13 @@ async function boot(){
     }
    }
    try{await loadCalendarLabels()}catch{calendarLabels=new Map();calendarLabelsLoaded=false}
-   if(view.isConnected&&profile()===p){
+   let nextFamily=null;
+   try{nextFamily=await readFamilyDates(signal)}catch(e){if(signal.aborted||e?.message==='session_changed')throw e}
+   if(view.isConnected&&profile()===p&&!signal.aborted){
+    familyDates=nextFamily??[];familyLoaded=nextFamily!==null;familyPanel.refresh();
     calendarEvents=collected.sort((a,b)=>a.event.start.localeCompare(b.event.start));
     calendarUnavailable=unavailable;
-    status.textContent=unavailable?tr('Részleges naptárnézet · '+unavailable+' fiók nem elérhető.','Partial calendar view · '+unavailable+' account(s) unavailable.'):partial?tr('Egyes naptáradatok részlegesek.','Some calendar data is partial.'):tr('Naptárak szinkronizálva · '+calendarEvents.length+' esemény.','Calendars synced · '+calendarEvents.length+' events.');
+    status.textContent=!accounts.length?tr('Nincs aktív naptárfiók.','No active calendar accounts.'):unavailable?tr('Részleges naptárnézet · '+unavailable+' fiók nem elérhető.','Partial calendar view · '+unavailable+' account(s) unavailable.'):partial?tr('Egyes naptáradatok részlegesek.','Some calendar data is partial.'):tr('Naptárak szinkronizálva · '+calendarEvents.length+' esemény.','Calendars synced · '+calendarEvents.length+' events.');
     renderCalendarContent(content);
    }
    return true;
