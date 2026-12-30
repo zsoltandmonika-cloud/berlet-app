@@ -27,4 +27,6 @@ jobs:
         run: |
           node --check codex-plan-usage.mjs
           node --check codex-plan-source-adapter.mjs
-          node --test codex-plan-source-adapter.test.mjs codex-plan-usage.test.mjs codex-account-probe.test.mjs engine-policy.test.mjs code-task-worker.test.mjs dynamic-missions.test.mjs
+          node --check codex-plan-gauge.mjs
+          node --check codex-plan-usage-cache.mjs
+          node --test codex-plan-gauge.test.mjs codex-plan-source-adapter.test.mjs codex-plan-usage.test.mjs codex-account-probe.test.mjs engine-policy.test.mjs code-task-worker.test.mjs dynamic-missions.test.mjs
