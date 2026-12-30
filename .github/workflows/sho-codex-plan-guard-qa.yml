@@ -36,3 +36,18 @@ jobs:
           python3 -m playwright install --with-deps chromium
       - name: Authenticated private runtime gauge browser integration (synthetic provider)
         run: python3 qa/personal_browser_check.py
+      - name: Exact installed Oracle server variant (disposable mixed-baseline test)
+        run: |
+          set -Eeuo pipefail
+          stage="$(mktemp -d)"
+          trap 'rm -rf -- "$stage"' EXIT
+          cp -a . "$stage/runtime"
+          cd "$stage/runtime"
+          base="https://raw.githubusercontent.com/zsoltandmonika-cloud/berlet-app/c0e1410ac0f0bec841f3f8d41dfe825ed6df1db9/sh9/ask-lena/mission-control"
+          curl -fsS --max-time 30 "$base/project-control-status.mjs" -o project-control-status.mjs
+          test "$(git hash-object project-control-status.mjs)" = "2de07bddad5c41d4a33e68caaca5c8431aceeb05"
+          node --check oracle-gauge-installed-server-candidate.mjs
+          node --test oracle-gauge-installed-server.test.mjs
+          cp oracle-gauge-installed-server-candidate.mjs personal-mission-server.mjs
+          node --test personal-mission-server.test.mjs
+          python3 qa/personal_browser_check.py
