@@ -4,7 +4,7 @@
    The existing v289/295/296/297/298 research pipeline still owns the content.
    No medical data are sent to a public GitHub file. Google Drive handoff is opt-in. */
 var PAGE='hhLenaSmart299',CSS='hh-ask-v323-style',HKEY='hh-lena-v299-handoff',HFID='hh-lena-v299-handoff-id';
-var busy=false,previousPage='home',rec=null,recognitionStarted=0,recognitionHadText=false,recognitionError='',lastSpeech='',driveVerified=false,driveIssue='',driveCheckedProfile='',questionBeforeSpeech='';
+var busy=false,previousPage='home',driveVerified=false,driveIssue='',driveCheckedProfile='',centralVoice=null,voiceBusy=false;
 function el(id){return document.getElementById(id)}
 function pk(){return localStorage.getItem('hh-profile')==='m'?'monika':'zsolt'}
 function pn(p){return p==='monika'?'Mónika':'Zsolt'}
@@ -62,7 +62,7 @@ function markup(){
   '<div id="askWork330" class="askWork330" role="status" aria-live="polite"><div class="work330row"><span class="work330spin" id="work330Spin" aria-hidden="true"></span><span><b id="work330Step">Léna kutatása készül…</b><span id="work330Time" class="work330time">0 mp</span></span></div><div class="work330bar"><i id="work330Bar"></i></div><p id="work330Note">Tényleges adatforrásokat ellenőrzök.</p></div>'+ 
   '<div id="askInlineFeedback325" class="askInlineFeedback" role="status" aria-live="polite"></div>'+
   '<button type="button" class="askKeyboard" id="askKeyboard324">⌨️ Inkább a telefon billentyűzetével diktálok</button>'+
-  '<p class="askHint" id="askSpeech323" role="status"></p>'+
+  '<p class="askHint" id="askSpeech323" role="status">A mikrofon használatakor az OpenAI dolgozza fel a hangot. A SHO nem ment hangfelvételt.</p>'+
   '<label class="askConsent"><input type="checkbox" id="askConsent323"><span><b>Opcionális kórlap-kutatás:</b> engedélyezem, hogy a kiválasztott profil releváns eredeti leletei és a leletalapú forráscsomag a saját Google Drive-területemen tárolódjanak a kézi ChatGPT-átadáshoz. A HealthHub-mérésekből készülő helyi Léna-válaszhoz ez nem szükséges.</span></label>'+ 
   '<button type="button" class="askBtn" id="askDeep330" style="margin-top:10px;width:100%">📁 Opcionális mélykutatás eredeti kórlapokkal</button>'+
   '<div class="askProgress" id="hhProg299" role="status" aria-live="polite"><h3 id="hhStep299">Várakozás…</h3><div class="askBar"><i></i></div><span id="hhTxt299"></span>'+
@@ -91,10 +91,8 @@ function ensure(){
  el('askCopy323').addEventListener('click',copyPrompt);
  el('askChat323').addEventListener('click',launchChatGPT);
  el('askGeneric327').addEventListener('click',plainChat);
- if(!(window.SpeechRecognition||window.webkitSpeechRecognition)){
-  el('hhMic299').disabled=true;
-  el('askSpeech323').textContent='Ez a böngésző nem támogatja a webes diktálást. Androidon a billentyűzet mikrofonja használható helyette.';
- }
+ el('hhMic299').setAttribute('aria-describedby','askSpeech323');
+ el('hhMic299').title='Diktálás · OpenAI beszédfelismerés';
  refresh();
  return p;
 }
@@ -253,6 +251,7 @@ function launchChatGPT(){
  window.location.href='https://chatgpt.com/';
 }
 async function plainChat(){
+ if(voiceBusy){micNotify('waiting','Előbb fejezd be a diktálást.');return}
  var q=(el('hhSQ299')?.value||'').trim();
  if(q){
   var ok=await writeClipboard(q);
@@ -283,6 +282,7 @@ async function saveHandoff(h){
  localStorage.setItem(HKEY,JSON.stringify(h));return h;
 }
 async function run(mode){
+ if(voiceBusy){micNotify('waiting','Előbb fejezd be a diktálást.');return}
  var deep=mode==='pdf';
  inlineStatus('🔎 Léna kutatása indul…','info',false);
  if(busy){inlineStatus('⏳ Már folyamatban van egy kutatás, kérlek várd meg az eredményt.','info',true);return}
@@ -388,12 +388,8 @@ function keyboardMic(){
   el('askSpeech323').textContent='⌨️ A telefon billentyűzete megnyílt. Koppints a Samsung/Gboard mikrofon ikonjára a magyar diktáláshoz. Ez a böngésző hangfelismerő szolgáltatásától független.';
  }
 }
-// Android can close Web Speech on short pauses irrespective of continuous=true.
-// Keep user dictation resumable and bound potentially noisy re-initialization loops.
-var MIC_FIRST_SPEECH_GRACE=60000,MIC_PAUSE_GRACE=45000,MIC_MAX_SESSION=240000,MIC_MAX_RESTARTS=24;
-var micManuallyStopped=false,micSessionActive=false,micSessionStart=0,micLastHeard=0;
-var micRestarts=0,micRestartTimer=null,micCollected='',micSessionIndex=0,micQuestionProfile='';
-var micRecognizerStarted=0,micRapidEnds=0;
+// Central Voice IN; the same authenticated transcription and credit protection
+// as the rest of SHO. No medical context is collected by the audio adapter.
 function micNotify(mode,msg){
  var v=el('askSpeech323');if(v)v.textContent=msg;
  try{window.dispatchEvent(new CustomEvent('healthhub:mic-status',{detail:{status:mode,text:msg}}))}catch(e){}
@@ -403,119 +399,25 @@ function micButton(active){
  b.textContent=active?'⏹️ Leállítás':'🎙️ Diktálás';
  b.setAttribute('aria-label',active?'Diktálás leállítása':'Diktálás indítása');
  b.setAttribute('aria-pressed',active?'true':'false');
- b.title=active?'Diktálás befejezése':'Diktálás indítása';
+ b.title=active?'Diktálás befejezése':'Diktálás · OpenAI beszédfelismerés';
 }
-function micJoinSpeech(previous,next){
- previous=String(previous||'').trim().replace(/\s+/g,' ');
- next=String(next||'').trim().replace(/\s+/g,' ');
- if(!previous)return next;
- if(!next)return previous;
- function words(s){return s.toLocaleLowerCase('hu-HU').replace(/[.,!?;:]+/g,' ').split(/\s+/).filter(Boolean)}
- var a=words(previous),b=words(next);
- // Android sometimes emits "fáj", "fáj a", "fáj a jobb" as separate cumulative items.
- if(b.length>=a.length&&b.slice(0,a.length).join(' ')===a.join(' '))return next;
- if(a.length>=b.length&&a.slice(a.length-b.length).join(' ')===b.join(' '))return previous;
- for(var n=Math.min(a.length,b.length);n>0;n--){
-  if(a.slice(a.length-n).join(' ')===b.slice(0,n).join(' ')){
-   return (previous+' '+next.split(/\s+/).slice(n).join(' ')).trim();
-  }
- }
- return previous+' '+next;
-}
-function micText(current){
- var input=el('hhSQ299');if(!input)return;
- var speech=(micCollected+' '+String(current||'')).trim();
- input.value=(questionBeforeSpeech.trim()+' '+speech).trim();
- input.dispatchEvent(new Event('input',{bubbles:true}));
-}
-function micStop353(message){
- micManuallyStopped=true;micSessionActive=false;micSessionIndex++;
- clearTimeout(micRestartTimer);micRestartTimer=null;
- var r=rec;rec=null;
- try{if(r)r.stop()}catch(e){}
- micButton(false);
- if(message)micNotify('stopped',message);
-}
-function micStartRecognizer353(){
- var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
- if(!SR||!micSessionActive||micManuallyStopped)return;
- var currentIndex=micSessionIndex;
- try{
-  var r=new SR();rec=r;lastSpeech='';recognitionError='';recognitionHadText=false;micRecognizerStarted=Date.now();
-  r.lang='hu-HU';r.interimResults=true;
-  // Android engines may ignore continuous mode and end the session at silence.
-  // Avoid silent auto-restarts: Android can play a beep at every new recognition session.
-  r.continuous=true;
-  r.onstart=function(){
-   if(!micSessionActive||currentIndex!==micSessionIndex)return;
-   micRecognizerStarted=Date.now();
-   micNotify('listening','🔴 Felvétel folyamatban. Beszélj természetesen; a végén koppints ismét a mikrofonra.');
-  };
-  r.onresult=function(evt){
-   if(!micSessionActive||currentIndex!==micSessionIndex)return;
-   var t='';
-   for(var i=0;i<evt.results.length;i++){
-    var item=evt.results[i];if(item&&item[0])t=micJoinSpeech(t,item[0].transcript);
-   }
-   lastSpeech=t.trim();
-   if(lastSpeech){recognitionHadText=true;micLastHeard=Date.now();micRapidEnds=0}
-   micText(lastSpeech);
-   micNotify('listening',lastSpeech?'✍️ '+lastSpeech.slice(-95):'🎙️ Figyelek…');
-  };
-  r.onerror=function(evt){
-   if(!micSessionActive||currentIndex!==micSessionIndex)return;
-   recognitionError=String(evt&&evt.error||'unknown');
-   if(['not-allowed','service-not-allowed','audio-capture'].includes(recognitionError)){
-    micStop353('⚠️ Mikrofonengedély vagy hangrögzítés nem érhető el. Használhatod a Samsung billentyűzet mikrofonját.');
-    return;
-   }
-   if(recognitionError==='network'){
-    micNotify('retry','📶 Hangfelismerési hálózati hiba. A szöveg megmarad, kézzel indíthatod újra.');
-   }else{
-    micNotify('retry','🎙️ A hangfelismerés megállt. A mikrofonra koppintva újraindíthatod.');
-   }
-  };
-  r.onend=function(){
-   if(currentIndex!==micSessionIndex)return;
-   if(rec===r)rec=null;
-   if(lastSpeech){
-    micCollected=(micCollected+' '+lastSpeech).trim();
-    micText('');
-   }
-   lastSpeech='';
-   if(!micSessionActive||micManuallyStopped)return;
-   // The engine stopped. Preserve the transcript and wait for a deliberate tap
-   // instead of repeatedly opening the microphone (and sounding Android chimes).
-   var finish=micCollected?'✅ Diktálás kész. Ellenőrizd a szöveget; a mikrofonra koppintva folytathatod.':
-     '🎙️ A felismerés szünetel. A mikrofonra koppintva újraindíthatod.';
-   micStop353(finish);
-  };
-  r.start();
- }catch(e){
-  if(rec===r)rec=null;
-  micStop353('⚠️ Nem sikerült elindítani a hangfelismerést. Használd a billentyűzet mikrofonját.');
-
- }
-}
-function startMic(){
- if(micSessionActive)return;
- if(!(window.SpeechRecognition||window.webkitSpeechRecognition)){
-  micNotify('error','⚠️ A böngésző nem támogatja a hangfelismerést. A telefon billentyűzetének mikrofonja használható.');
-  return;
- }
- micManuallyStopped=false;micSessionActive=true;micSessionStart=Date.now();micLastHeard=micSessionStart;
- micSessionIndex++;micRestarts=0;micRapidEnds=0;micRecognizerStarted=0;micCollected='';lastSpeech='';
- micQuestionProfile=pk();questionBeforeSpeech=el('hhSQ299').value||'';
- micButton(true);
- micNotify('waiting','🎙️ Mikrofon bekapcsolva. Beszélj magyarul, majd koppints újra a befejezéshez.');
- micStartRecognizer353();
-}
+function micStop353(){centralVoice?.cancel()}
 function mic(){
- if(micSessionActive){micStop353('✅ Diktálás befejezve. A szöveg megmaradt.');return}
- startMic();
+ var svc=window.HHCentralVoiceV1;
+ if(!svc){micNotify('error','A központi diktálás nem érhető el. A gépelős bevitel működik.');return}
+ if(!centralVoice)centralVoice=svc.bind({
+  button:el('hhMic299'),input:el('hhSQ299'),bindClick:false,
+  valid:()=>svc.medical()&&!busy&&!window.HH_ASK_LENA_AI_V331?.isBusy?.(),
+  max:16000,onBusy:flag=>{voiceBusy=flag;micButton(flag);if(!flag)window.dispatchEvent(new CustomEvent('healthhub:mic-status',{detail:{status:'stopped',text:el('askSpeech323')?.textContent||''}}))},
+  report:message=>micNotify(voiceBusy?'listening':'stopped',message)
+ });
+ if(!centralVoice){micNotify('error','A központi diktálás nem érhető el.');return}
+ void centralVoice.toggle();
 }
-window.addEventListener('healthhub:ask-lena-start',function(){micStop353()});
-window.addEventListener('healthhub:profile-changed',function(){micStop353()});
+window.hhMedicalVoiceBusyV1=()=>voiceBusy;
+window.addEventListener('healthhub:ask-lena-start',micStop353);
+window.addEventListener('healthhub:profile-changed',micStop353);
+window.addEventListener('healthhub:central-auth-changed',micStop353);
 
 window.hhOpenLenaSmart299=open;
 window.hhRunLenaSmart299=run;
