@@ -110,3 +110,8 @@ test('expanded local brand pack uses exact observed domains and inert SVG data',
  for(const a of ['info@menedzserpraxis.hu','tanacsadas@menedzserpraxis.hu','adopraxis+news@menedzserpraxis.hu','adopraxis@menedzserpraxis.hu.evil.example','adopraxis@mprx.hu','AdóPraxis <fake@evil.example>'])assert.equal(senderBrand(a,{rawHeader:true}),null);
  for(const d of ['menedzserpraxis.hu','mprx.hu','adopraxis.hu'])assert.equal(senderBrandForDomain(d),null);
  });
+
+test('technology brand logos use exact sender domains, no consumer mailbox provider matching',()=>{
+ for(const [d,key] of [["linkedin.com","linkedin"],["cs.linkedin.com","linkedin"],["e.linkedin.com","linkedin"],["el.linkedin.com","linkedin"],["accountprotection.microsoft.com","microsoft"],["microsoft.com","microsoft"],["accounts.google.com","google"],["google.com","google"]]){const b=senderBrandForDomain(d);assert.equal(b?.key,key);assert.ok(b.src.startsWith('data:image/svg+xml,'));const xml=decodeURIComponent(b.src.slice('data:image/svg+xml,'.length));assert.equal((xml.match(/<path /g)||[]).length,key==='linkedin'?1:4);assert.doesNotMatch(xml,/<(?:script|foreignObject|image|use|style)\b|\b(?:href|on\w+)\s*=/i);assert.equal(senderBrand('notice@'+d)?.key,key);for(const fake of [d+'.evil.example','fake-'+d,'unverified.'+d,d+'.'])assert.equal(senderBrandForDomain(fake),null)}
+ for(const d of ['gmail.com','outlook.com','hotmail.com','live.com','msn.com','googlemail.com'])assert.equal(senderBrandForDomain(d),null);
+});
