@@ -55,3 +55,8 @@ jobs:
         run: |
           python3 -m py_compile oracle-gauge-guarded-rollout.py
           python3 oracle-gauge-rollout-test.py
+      - name: Mission Control clean-start candidate (no host mutation)
+        run: |
+          python3 -m py_compile oracle-archive-clean-start.py
+          node --check oracle-clean-start-server.mjs
+          node --test oracle-clean-start-server.test.mjs
