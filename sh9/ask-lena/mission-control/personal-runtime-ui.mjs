@@ -1,5 +1,6 @@
 // Private mode only. Uses existing Mission Control DOM/CSS and real server receipts.
 import {applyLanguage} from './i18n.mjs';
+import {createUsageGauge} from './codex-plan-gauge.mjs';
 const $=id=>document.getElementById(id);
 const el=(tag,txt,cls)=>{const n=document.createElement(tag);if(txt!==undefined)n.textContent=txt;if(cls)n.className=cls;return n};
 const button=(txt,fn,cls)=>{const n=el('button',txt,cls);n.type='button';n.addEventListener('click',fn);return n};
@@ -13,6 +14,9 @@ const lap=n=>{if(!Number.isSafeInteger(n)||n<0)return '--:--:--.---';const p=(v,
 function set(id,txt){if($(id))$(id).textContent=txt}
 function listInto(id,nodes){if($(id))$(id).replaceChildren(...nodes)}
 const current=()=>missions.find(m=>m.id===selected)??null;
+const usageGauge=createUsageGauge(document);let codexUsage=null;
+document.querySelector('.mission-card .section-head').after(usageGauge.root);
+function renderUsage(){usageGauge.root.hidden=!authenticated;usageGauge.update(authenticated?codexUsage:null,{lang});}
 async function api(path,data){
  const r=await fetch(path,{method:data?'POST':'GET',headers:data?{'content-type':'application/json'}:{},...(data?{body:JSON.stringify(data)}:{}),cache:'no-store',credentials:'same-origin'});
  const result=await r.json();if(!r.ok){if(r.status===401){authenticated=false;showLogin()}throw Error(result.error||'REQUEST_FAILED')}return result
@@ -33,7 +37,7 @@ const tailnetMode=!!document.querySelector('meta[name="sho-mc-tailnet"]');
 const loginBtn=button(tailnetMode?'Belépés · Tailscale':'Belépés',()=>signIn(tailnetMode?null:loginKey.value),'primary');
 if(tailnetMode){loginKey.hidden=true;loginNote.textContent='Privát Oracle runtime · a saját Tailscale-fiókoddal azonosított kapcsolat.';}
 login.append(loginTitle,loginNote,loginKey,loginBtn);document.querySelector('main').prepend(login);
-function showLogin(){login.hidden=false;for(const n of document.querySelectorAll('main > section:not(#private-login)'))n.hidden=true;for(const n of document.querySelectorAll('.global-nav button'))n.disabled=true}
+function showLogin(){codexUsage=null;renderUsage();login.hidden=false;for(const n of document.querySelectorAll('main > section:not(#private-login)'))n.hidden=true;for(const n of document.querySelectorAll('.global-nav button'))n.disabled=true}
 async function signIn(ticket){
  if(!ticket&&!tailnetMode)return;
  try{await api('/api/login',tailnetMode?{tailnet:true}:{ticket});loginKey.value='';authenticated=true;login.hidden=true;for(const n of document.querySelectorAll('.global-nav button'))n.disabled=false;showView('home');await refresh();if(authenticated)msg('')}
@@ -72,6 +76,7 @@ function receiptNode(m,r){
  const actions=el('div',undefined,'pair');actions.append(button(tr('Forrásjelölt','Candidate'),()=>artifact(m,r,'candidate')),button('QA JSON',()=>artifact(m,r,'qa')));if(r.originalSha256)actions.append(button(tr('Eredeti','Original'),()=>artifact(m,r,'original')));row.append(actions);return row
 }
 function render(){
+ renderUsage();
  const old=selected;
  if(!current())selected=active??missions[0]?.id??null;
  if(selected!==old)approve.checked=false;
@@ -98,7 +103,7 @@ function render(){
  listInto('mc-project-list',[...new Set(missions.map(j=>j.scope.project))].map(p=>el('p',p,'card')));
  controls();
 }
-async function refresh(){if(!authenticated||busy||loading)return;loading=true;controls();try{const d=await api('/api/missions');missions=d.missions;active=d.active;render()}catch(e){msg(e.message);missions=[];active=null;render();set('mc-connection',tr('Kapcsolat megszakadt','Disconnected'));set('mc-timer-connection','—')}finally{loading=false;controls()}}
+async function refresh(){if(!authenticated||busy||loading)return;loading=true;controls();try{const d=await api('/api/missions');missions=d.missions;active=d.active;codexUsage=d.codexUsage??null;render()}catch(e){msg(e.message);missions=[];active=null;codexUsage=null;render();set('mc-connection',tr('Kapcsolat megszakadt','Disconnected'));set('mc-timer-connection','—')}finally{loading=false;controls()}}
 async function command(action){
  if(busy||loading||!current())return;const m=current();if(action==='start'&&!approve.checked)return;
  busy=true;controls();try{await api('/api/missions/'+m.id+'/command',{action,revision:m.revision,...(action==='start'?{approval:{planOnly:true,digest:m.digest}}:{})});approve.checked=false;msg('')}catch(e){msg(e.message)}finally{busy=false;await refresh()}
@@ -144,5 +149,5 @@ showLogin();
 const ticket=location.hash.startsWith('#ticket=')?location.hash.slice(8):null;
 history.replaceState(null,'',location.pathname);
 if(ticket)await signIn(ticket);
-else{try{const d=await api('/api/missions');authenticated=true;missions=d.missions;active=d.active;login.hidden=true;for(const n of document.querySelectorAll('.global-nav button'))n.disabled=false;showView('home');render()}catch{}}
-setInterval(refresh,2000);
+else{try{const d=await api('/api/missions');authenticated=true;missions=d.missions;active=d.active;codexUsage=d.codexUsage??null;login.hidden=true;for(const n of document.querySelectorAll('.global-nav button'))n.disabled=false;showView('home');render()}catch{}}
+setInterval(()=>{renderUsage();void refresh()},2000);
