@@ -10,6 +10,8 @@ on:
       - 'supabase/functions/_shared/sho-narration-transport-v4*'
       - 'sh9/shared/sho-stream-readback-v3*'
       - 'supabase/functions/sho-signature-readback-v3/**'
+      - 'supabase/functions/sho-signature-readback-v4/**'
+      - 'sh9/voice-lab/narration-v4-pilot*'
       - 'sh9/shared/sho-continuous-readback-v1*'
       - 'supabase/functions/sho-signature-readback-v2/**'
       - 'sh9/voice-lab/readback-continuous-staged.sql'
@@ -26,8 +28,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test supabase/functions/sho-signature-readback-v1/readback.test.mjs sh9/shared/sho-continuous-readback-v1.test.cjs supabase/functions/sho-signature-readback-v2/readback.test.mjs supabase/functions/sho-signature-readback-v3/readback.test.mjs sh9/shared/sho-stream-readback-v3.test.cjs sh9/shared/sho-spoken-text-v1.test.cjs sh9/shared/sho-adaptive-readback-v4.test.cjs supabase/functions/_shared/sho-narration-session-v4.test.mjs supabase/functions/_shared/sho-narration-transport-v4.test.mjs
+      - run: node --test supabase/functions/sho-signature-readback-v1/readback.test.mjs sh9/shared/sho-continuous-readback-v1.test.cjs supabase/functions/sho-signature-readback-v2/readback.test.mjs supabase/functions/sho-signature-readback-v3/readback.test.mjs sh9/shared/sho-stream-readback-v3.test.cjs sh9/shared/sho-spoken-text-v1.test.cjs sh9/shared/sho-adaptive-readback-v4.test.cjs supabase/functions/_shared/sho-narration-session-v4.test.mjs supabase/functions/_shared/sho-narration-transport-v4.test.mjs supabase/functions/sho-signature-readback-v4/audition-handler.test.mjs
       - run: |
+          node --check sh9/voice-lab/narration-v4-pilot.js
           node --check supabase/functions/sho-signature-readback-v1/readback-transport.mjs
           node --check supabase/functions/sho-signature-readback-v1/readback-policy.mjs
           node -e "const fs=require('fs'),vm=require('vm');const h=fs.readFileSync('sh9/ask-lena/index.html','utf8');for(const m of h.matchAll(/<script>([\\s\\S]*?)<\\/script>/g))new vm.Script(m[1]);"
