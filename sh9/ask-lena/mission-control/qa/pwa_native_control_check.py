@@ -56,7 +56,7 @@ def route(r):
         t=now()
         usage={"source":"codex-app-server","status":"observed","plan":"plus","observedAt":t,"windows":{
             "fiveHour":{"kind":"fiveHour","windowDurationMins":300,"usedPercent":4,"remainingPercent":96,"resetAtMs":t+300000},
-            "weekly":{"kind":"weekly","windowDurationMins":10080,"usedPercent":25,"remainingPercent":75,"resetAtMs":t+604800000}
+            "weekly":{"kind":"weekly","windowDurationMins":10080,"usedPercent":75,"remainingPercent":25,"resetAtMs":t+604800000}
         },"credits":{"hasCredits":False,"unlimited":False,"balance":"0"}}
         send({"missions":state["missions"],"active":state["active"],"mode":"personal-self-hosted","productionWrites":False,"codexUsage":usage})
     elif path=="/pwa-api/projects" and req.method=="GET":
@@ -131,7 +131,7 @@ try:
         expect(page.locator("#private-login")).to_be_hidden()
         gauge=page.locator("#mc-codex-premium-usage")
         expect(gauge).to_be_visible()
-        expect(gauge.locator(".mc-usage-number")).to_have_text(["96%","75%"])
+        expect(gauge.locator(".mc-usage-number")).to_have_text(["96%","25%"])
         expect(gauge.locator(".mc-usage-window").nth(0)).to_have_attribute("data-status","healthy")
         expect(gauge.locator(".mc-usage-window").nth(1)).to_have_attribute("data-status","warning")
         page.locator("#language").select_option("en")
@@ -186,7 +186,7 @@ try:
         state["available"]=True
         expect(page.locator("#mc-connection")).to_contain_text("Oracle",timeout=20000)
         expect(page.locator("#mc-progress")).to_contain_text("1/1")
-        expect(gauge.locator(".mc-usage-number")).to_have_text(["96%","75%"])
+        expect(gauge.locator(".mc-usage-number")).to_have_text(["96%","25%"])
         expect(page.locator("#mc-oracle-project-status")).to_contain_text("MC-003",timeout=20000)
         state["expire"]=True
         expect(page.locator("#mc-connection")).to_have_text("Kapcsolat megszakadt",timeout=12000)
