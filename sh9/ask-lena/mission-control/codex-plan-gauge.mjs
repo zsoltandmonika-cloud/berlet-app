@@ -30,7 +30,7 @@ const countdown=(v,now,lang)=>{
 export function createUsageGauge(document){
  const el=(tag,cls)=>{const n=document.createElement(tag);if(cls)n.className=cls;return n};
  const root=el('section','mc-usage-gauge');root.id='mc-codex-premium-usage';root.setAttribute('aria-labelledby','mc-usage-title');
- const header=el('div','mc-usage-header'),title=el('a','mc-usage-title-link'),sourceNote=el('small');title.id='mc-usage-title';title.href='https://chatgpt.com/codex/settings/usage?utm_source=chatgpt.com';title.target='_blank';title.rel='noopener noreferrer';header.append(title,sourceNote);
+ const header=el('div','mc-usage-header'),title=el('a','mc-usage-title-link'),sourceNote=el('small');title.id='mc-usage-title';title.href='https://chatgpt.com/settings/usage?tab=overview';title.target='_blank';title.rel='noopener noreferrer';header.append(title,sourceNote);
  const grid=el('div','mc-usage-grid'),details=el('details','mc-usage-details'),summary=el('summary'),detailText=el('div','mc-usage-detail-text');
  const credit=el('small'),note=el('small'),updated=el('small');details.append(summary,detailText,credit,note,updated);root.append(header,grid,details);
  const rows={};
@@ -53,7 +53,7 @@ export function createUsageGauge(document){
  function update(snapshot,{lang='hu',now=Date.now()}={}){
   const en=lang==='en',tr=(hu,english)=>en?english:hu,data=usageGaugeState(snapshot,now);
   title.textContent='CODEX PREMIUM · '+tr('KERET','USAGE')+' ↗';
-  title.title=tr('Codex Usage Dashboard megnyitása új lapon','Open Codex Usage Dashboard in a new tab');
+  title.title=tr('ChatGPT keretáttekintés megnyitása új lapon','Open ChatGPT usage overview in a new tab');
   sourceNote.textContent=data.state==='observed'?tr('Élő szolgáltatói adat','Live provider reading'):data.state==='stale'?tr('Elavult adat','Stale data'):tr('Nem elérhető','Unavailable');
   summary.textContent=tr('Részletes keretadatok','Usage details');
   for(const kind of Object.keys(rows)){

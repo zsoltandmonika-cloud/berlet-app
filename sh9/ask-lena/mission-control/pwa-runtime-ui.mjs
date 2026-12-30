@@ -1,6 +1,6 @@
 // Integrated SHO PWA owner controller. Same existing DOM and native route.
 import {applyLanguage} from './i18n.mjs';
-import {createUsageGauge} from './codex-plan-gauge.mjs?v=20261230-2';
+import {createUsageGauge} from './codex-plan-gauge.mjs?v=20261230-3';
 import {readRuntime} from './personal-runtime-link.mjs?v=20261221-5';
 import {createPwaTransport} from './pwa-runtime-transport.mjs?v=20261224-project-execution-5';
 const runtime=readRuntime(localStorage),transport=createPwaTransport({runtime});
