@@ -8,12 +8,20 @@ export function insertDictation(value,start,end,text,max){
  if(max>=0&&value.length-(end-start)+insertion.length>max)return null;
  return {value:before+insertion+after,caret:start+insertion.length};
 }
-export function attachNativeDictation({input,button,status,root,en=false,isActive=()=>true,canStart=()=>true,onBusy=()=>{},doc=root.ownerDocument,win=doc.defaultView||globalThis}){
+export function attachNativeDictation({input,button,languageButton=null,status,root,en=false,isActive=()=>true,canStart=()=>true,onBusy=()=>{},doc=root.ownerDocument,win=doc.defaultView||globalThis}){
  const Speech=win.SpeechRecognition||win.webkitSpeechRecognition,tr=(hu,english)=>en?english:hu;
  const label=tr('Üzenet diktálása','Dictate message'),idleTitle=tr('Diktálás a böngésző beszédfelismerésével; a szolgáltató feldolgozhatja a hangot.','Browser dictation; the speech provider may process audio.');
- let active=null;
+ let active=null,language=en?'en-US':'hu-HU';
  const valid=()=>root.isConnected&&isActive()&&!doc.hidden;
- function sync(){button.disabled=!Speech||(!active&&!canStart());button.setAttribute('aria-pressed',String(!!active));button.setAttribute('aria-label',active?tr('Diktálás leállítása','Stop dictation'):label);button.title=active?tr('Diktálás leállítása','Stop dictation'):Speech?idleTitle:tr('A böngésző nem támogatja a diktálást.','Browser dictation is unavailable.')}
+ function sync(){button.disabled=!Speech||(!active&&!canStart());button.setAttribute('aria-pressed',String(!!active));button.setAttribute('aria-label',active?tr('Diktálás leállítása','Stop dictation'):label);button.title=active?tr('Diktálás leállítása','Stop dictation'):Speech?idleTitle:tr('A böngésző nem támogatja a diktálást.','Browser dictation is unavailable.');
+  if(languageButton){
+   const english=language==='en-US';
+   languageButton.textContent=english?'EN':'HU';
+   languageButton.disabled=!Speech||!!active||!canStart();
+   const title=english?tr('Diktálás: angol. Váltás magyarra.','Dictation: English. Switch to Hungarian.'):tr('Diktálás: magyar. Váltás angolra.','Dictation: Hungarian. Switch to English.');
+   languageButton.title=title;languageButton.setAttribute('aria-label',title);
+  }
+ }
  function finish(run,{insert=false,message='',abort=false}={}){
   if(active!==run)return;
   const allowed=insert&&valid()&&input.value===run.value;
@@ -31,6 +39,13 @@ export function attachNativeDictation({input,button,status,root,en=false,isActiv
   onBusy(false);status.textContent=message;sync();
  }
  function cancel(){if(active)finish(active,{abort:true})}
+ if(languageButton){
+  languageButton.addEventListener('mousedown',e=>e.preventDefault());
+  languageButton.addEventListener('click',()=>{
+   if(!Speech||active||!valid()||!canStart())return;
+   language=language==='hu-HU'?'en-US':'hu-HU';sync();
+  });
+ }
  button.addEventListener('mousedown',e=>e.preventDefault());
  button.addEventListener('click',()=>{
   if(active){try{active.rec.stop()}catch{cancel()}return}
@@ -39,7 +54,7 @@ export function attachNativeDictation({input,button,status,root,en=false,isActiv
   try{
    const rec=new Speech();
    run={rec,value:input.value,start:input.selectionStart??input.value.length,end:input.selectionEnd??input.value.length,readOnly:input.readOnly,spoken:''};
-   active=run;rec.lang=en?'en-US':'hu-HU';rec.continuous=false;rec.interimResults=false;
+   active=run;rec.lang=language;rec.continuous=false;rec.interimResults=false;
    run.cancel=cancel;run.hidden=()=>{if(doc.hidden)cancel()};run.storage=e=>{if(!e.key||e.key==='hh-profile'||!valid())cancel()};
    rec.onresult=e=>{if(active!==run||!valid()){cancel();return}run.spoken=Array.from(e.results||[]).filter(r=>r.isFinal).map(r=>r[0]?.transcript?.trim()).filter(Boolean).join(' ')};
    rec.onerror=e=>finish(run,{abort:true,message:e.error==='not-allowed'||e.error==='service-not-allowed'?tr('Engedélyezd a mikrofont.','Allow microphone access.'):tr('A diktálás nem sikerült.','Dictation failed.')});
