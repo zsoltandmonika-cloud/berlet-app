@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {senderBrand} from './sender-brand-v1.mjs';
 test('exact supported domains and embedded image only',()=>{
- for(const [address,key] of [['news@aldi.hu','aldi'],['contact@KAPCSOLAT.ALDI.HU','aldi'],['news@allegro.hu','allegro'],['news@allegro.pl','allegro'],['news@allegro.cz','allegro'],['news@allegro.sk','allegro']]){
+ for(const [address,key] of [['news@aldi.hu','aldi'],['contact@KAPCSOLAT.ALDI.HU','aldi'],['news@allegro.hu','allegro'],['info@ertesitesek.allegro.hu','allegro'],['news@allegro.pl','allegro'],['news@allegro.cz','allegro'],['news@allegro.sk','allegro']]){
   const item=senderBrand(address);
   assert.equal(item?.key,key);
   assert.match(item.src,/^data:image\/webp;base64,UklGR/);
@@ -16,7 +16,7 @@ test('single Gmail header is parsed without trusting its display name',()=>{
  assert.equal(senderBrand('ALDI <news@aldi.hu>'),null);
 });
 test('unsupported, malformed, deceptive and ambiguous inputs fail closed',()=>{
- for(const raw of ['news@aldi.hu.evil.example','news@notaldi.hu','news@allegro.hu@evil.example','news@allegro.hu; other@example.com','news@aldi.hu\nBcc: other@example.com','ALDI <news@aldi.hu>, Bad <bad@example.com>','ALDI <news@aldi.hu> extra','news@aldi.hu.','https://aldi.hu','..news@aldi.hu','news..x@aldi.hu','news@аldi.hu',null,{}]){
+ for(const raw of ['news@aldi.hu.evil.example','news@notaldi.hu','news@allegro.hu@evil.example','info@ertesitesek.allegro.hu.evil.example','info@fake-ertesitesek.allegro.hu','news@allegro.hu; other@example.com','news@aldi.hu\nBcc: other@example.com','ALDI <news@aldi.hu>, Bad <bad@example.com>','ALDI <news@aldi.hu> extra','news@aldi.hu.','https://aldi.hu','..news@aldi.hu','news..x@aldi.hu','news@аldi.hu',null,{}]){
   assert.equal(senderBrand(raw,{rawHeader:true}),null);
  }
 });

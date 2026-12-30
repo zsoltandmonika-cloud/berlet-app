@@ -21,7 +21,7 @@ try:
    page.evaluate("""async base=>{
     const {attachSenderBrand}=await import(base+'/sh9/connect-one/sender-brand-v1.mjs');
     const root=document.querySelector('#fixture'),row=document.createElement('div');row.className='co-signature-mail-row';root.append(row);
-    for(const [id,address,cls] of [['known','News <news@aldi.hu>','co-luxury-avatar co-signature-avatar'],['unknown','ALDI <news@evil.example>','co-luxury-avatar co-signature-avatar'],['detail','news@allegro.hu','co-mail-sender-avatar'],['broken','news@aldi.hu','co-luxury-mail-avatar']]){
+    for(const [id,address,cls] of [['known','News <news@aldi.hu>','co-luxury-avatar co-signature-avatar'],['unknown','ALDI <news@evil.example>','co-luxury-avatar co-signature-avatar'],['detail','info@ertesitesek.allegro.hu','co-mail-sender-avatar'],['broken','news@aldi.hu','co-luxury-mail-avatar']]){
      const avatar=document.createElement('span');avatar.id=id;avatar.className=cls;avatar.textContent='AA';row.append(avatar);
      attachSenderBrand(avatar,address,{rawHeader:true});
      if(id==='broken')avatar.querySelector('img').dispatchEvent(new Event('error'));
