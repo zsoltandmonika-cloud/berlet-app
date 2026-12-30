@@ -30,3 +30,9 @@ test('reject excessive entry and cumulative byte budgets atomically',()=>{
  const entries=Array.from({length:65},(_,i)=>{const h=i.toString(16).padStart(64,'0');return entry({key:'brand-'+i,domains:['b'+i+'.example.com'],assetId:h,sha256:h,byteLength:VAULT_LIMITS.assetBytes})});
  assert.throws(()=>compilePrivateBrandManifest(manifest(entries)),/asset budget/);
 });
+
+test('reject trailing control characters in catalog identifiers',()=>{
+ assert.throws(()=>compilePrivateBrandManifest(manifest([entry({key:'example\n'})])));
+ assert.throws(()=>compilePrivateBrandManifest({...manifest(),revision:b+'\n'}));
+ assert.throws(()=>compilePrivateBrandManifest(manifest([entry({assetId:a+'\n',sha256:a+'\n'})])));
+});
