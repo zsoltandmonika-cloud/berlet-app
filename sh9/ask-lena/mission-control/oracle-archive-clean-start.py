@@ -13,7 +13,7 @@ OLD={"personal-mission-server.mjs":"2fea22a58310dd44b8152d1ee079be59bb40f992","p
 NEW="9df35d6261776c0cade5bf18a26c127e816dd819"
 TEST="998b0a0e5bc5c11ad6abee76d5381dbcc8ae9b87"
 EXACT={"sho-mc-autonomy-stack","sho-mc-provider-circuit","sho-mc-candidate-observations","sho-mc-independent-sources","sho-mc-dynamic-v1"}
-PREFIX=("sho-mc-project-","sho-mc-autonomous-")
+PREFIX=("sho-mc-project-","sho-mc-autonomous-","sho-mc-autonomy-","sho-mc-wallet-","sho-mc-travel-","sho-mc-candidate-")
 PROTECTED=("sho-mc-autonomous-controller/MC-002.json","sho-mc-autonomous-controller/MC-003.json","sho-mc-provider-circuit/provider-intent.json","sho-mc-project-continuations/MC-003-M4-intent.json","sho-mc-project-continuations/MC-003-M4-batch-B01-intent.json")
 class Hold(Exception):pass
 def need(ok,why):
