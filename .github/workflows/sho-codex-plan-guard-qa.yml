@@ -4,7 +4,7 @@ on:
     branches:
       - poc/sho-mc-codex-plan-guard-20261230
     paths:
-      - 'sh9/ask-lena/mission-control/codex-plan-*'
+      - 'sh9/ask-lena/mission-control/**'
       - '.github/workflows/sho-codex-plan-guard-qa.yml'
 permissions:
   contents: read
@@ -12,7 +12,7 @@ jobs:
   guard:
     if: github.repository == 'zsoltandmonika-cloud/berlet-app'
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 8
     defaults:
       run:
         working-directory: sh9/ask-lena/mission-control
@@ -29,4 +29,10 @@ jobs:
           node --check codex-plan-source-adapter.mjs
           node --check codex-plan-gauge.mjs
           node --check codex-plan-usage-cache.mjs
-          node --test codex-plan-gauge.test.mjs codex-plan-source-adapter.test.mjs codex-plan-usage.test.mjs codex-account-probe.test.mjs engine-policy.test.mjs code-task-worker.test.mjs dynamic-missions.test.mjs
+          node --test personal-mission-server.test.mjs codex-plan-gauge.test.mjs codex-plan-source-adapter.test.mjs codex-plan-usage.test.mjs codex-account-probe.test.mjs engine-policy.test.mjs code-task-worker.test.mjs dynamic-missions.test.mjs
+      - name: Install disposable browser test dependencies
+        run: |
+          python3 -m pip install --disable-pip-version-check playwright==1.57.0
+          python3 -m playwright install --with-deps chromium
+      - name: Authenticated private runtime gauge browser integration (synthetic provider)
+        run: python3 qa/personal_browser_check.py
