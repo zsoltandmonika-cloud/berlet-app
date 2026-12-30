@@ -60,7 +60,7 @@
   #shoMedSearchV1 h1{font-size:clamp(20px,4vw,30px);margin:0;color:var(--accent)}
   #shoMedSearchV1 .smBar{display:flex;gap:8px;align-items:center;border:1px solid var(--edge);background:#ffffff08;padding:6px 10px;border-radius:999px}
   #shoMedSearchV1 input{min-width:0;flex:1;background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;outline:none;color:inherit;padding:8px;font:inherit}
-  #shoMedSearchV1[data-detail='true'] .smBar,#shoMedSearchV1[data-detail='true'] .smStatus{display:none!important} #shoMedSearchV1[data-detail='true'] header{margin-bottom:12px} #shoMedSearchV1[data-detail='true'] header h1{font-size:clamp(20px,4.5vw,28px);overflow-wrap:anywhere} #shoMedSearchV1 .smBar:focus-within{outline:2px solid var(--accent)}
+  #shoMedSearchV1[data-detail='true'] .smBar,#shoMedSearchV1[data-detail='true'] .smStatus,#shoMedSearchV1[data-detail='true'] #shoMedVoiceNoticeV1{display:none!important} #shoMedSearchV1[data-detail='true'] header{margin-bottom:12px} #shoMedSearchV1[data-detail='true'] header h1{font-size:clamp(20px,4.5vw,28px);overflow-wrap:anywhere} #shoMedSearchV1 .smBar:focus-within{outline:2px solid var(--accent)}
   #shoMedSearchV1 button,#shoMedSearchV1 a{font:650 14px/1.3 system-ui,sans-serif;color:inherit;background:#ffffff0b;border:1px solid var(--edge);border-radius:16px;padding:12px;min-height:44px;cursor:pointer;text-decoration:none}
   #shoMedSearchV1 button:focus-visible,#shoMedSearchV1 a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   #shoMedSearchV1 button:disabled{opacity:.5;cursor:default}
