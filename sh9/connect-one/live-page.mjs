@@ -1,3 +1,4 @@
+import {attachSenderBrand} from './sender-brand-v1.mjs?v=20261230-1';
 import {createOutlookFolderPanel} from './outlook-folder-panel.mjs?v=20261228-bootfix-2';
 import {combineRecipientSources} from './recipient-sources.mjs';
 import {createExistingDraftEditor} from './mail-existing-draft-editor.mjs?v=20261229-signature-3';
@@ -376,6 +377,7 @@ async function boot(){
   const display=sender.replace(/\s*<[^<>]+>\s*$/,'').replace(/^"|"$/g,'').trim()||sender||tr('Ismeretlen feladó','Unknown sender');
   const initials=sender?display.split(/[\s@._<>-]+/).filter(Boolean).slice(0,2).map(x=>Array.from(x)[0]?.toLocaleUpperCase(en?'en-GB':'hu-HU')??'').join(''):'?';
   const avatar=node('span',initials,'co-luxury-avatar co-signature-avatar');avatar.setAttribute('aria-hidden','true');
+  if(c.provider==='gmail')attachSenderBrand(avatar,sender,{rawHeader:true,en});
   let hash=0;for(const ch of sender.toLowerCase())hash=(Math.imul(hash,31)+ch.codePointAt(0))>>>0;
   avatar.style.setProperty('--co-avatar-tone',['#497b80','#6b729f','#946b87','#557e69','#687b9b','#9a697e'][hash%6]);
   const locale=en?'en-GB':'hu-HU',zone='Europe/Budapest',at=new Date(r.at),now=new Date(),dateKey=x=>new Intl.DateTimeFormat('en-CA',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'}).format(x);
@@ -473,7 +475,8 @@ async function boot(){
   const senderLine=node('div','','co-mail-sender');
   const senderName=d.from?.name||d.from?.address||'–';
   const initials=senderName.trim().split(/[\s._-]+/).filter(Boolean).slice(0,2).map(x=>Array.from(x)[0]?.toLocaleUpperCase(en?'en-GB':'hu-HU')??'').join('')||'•';
-  senderLine.append(node('span',initials,'co-mail-sender-avatar'));
+  const senderAvatar=node('span',initials,'co-mail-sender-avatar');senderAvatar.setAttribute('aria-hidden','true');
+  attachSenderBrand(senderAvatar,d.from?.address||(c.provider==='gmail'?d.from?.name:''),{rawHeader:c.provider==='gmail'&&!d.from?.address,en});senderLine.append(senderAvatar);
   const senderInfo=node('div','','co-mail-sender-info');
   senderInfo.append(node('strong',senderName),node('span',d.from?.address||''));
   senderLine.append(senderInfo);
@@ -918,10 +921,11 @@ async function boot(){
    preview.replaceChildren();
    for(const item of latest){
     if(signal.aborted||!visible())throw Error('request_aborted');
-    let sender=accountName(item.c);
+    let sender=accountName(item.c),brandAddress=item.c.provider==='gmail'?item.r.sender:'',rawBrandHeader=item.c.provider==='gmail';
     try{
      const detail=await api.readMessage(p,item.c,{messageId:item.r.id,...(item.folder===undefined?{}:{folder:item.folder}),signal});
      sender=detail.from?.name||detail.from?.address||sender;
+     brandAddress=detail.from?.address||(item.c.provider==='gmail'?detail.from?.name:'');rawBrandHeader=item.c.provider==='gmail'&&!detail.from?.address;
     }catch(e){
      if(signal.aborted||['session_changed','unauthorized_profile','authentication_required'].includes(e?.message))throw e;
      partial=true;
@@ -933,6 +937,7 @@ async function boot(){
     const subject=node('span',item.r.title||tr('(Nincs tárgy)','(No subject)'),'co-inbox-subject');
     const initials=sender.trim().split(/[\s._-]+/).filter(Boolean).slice(0,2).map(x=>Array.from(x)[0]?.toLocaleUpperCase(en?'en-GB':'hu-HU')??'').join('')||'•';
     const avatar=node('span',initials,'co-luxury-mail-avatar');avatar.setAttribute('aria-hidden','true');avatar.style.setProperty('--co-account',/^#[0-9a-f]{6}$/i.test(item.c.preferences?.color??'')?item.c.preferences.color:({gmail:'#EA4335',outlook:'#0078D4',m365:'#7B61A8'}[item.c.provider]||'var(--accent)'));
+    attachSenderBrand(avatar,brandAddress,{rawHeader:rawBrandHeader,en});
     row.append(avatar,identity,subject);
     if(item.r.starred===true||item.r.important===true)row.append(node('span','★','co-inbox-star'));
     preview.append(row);
