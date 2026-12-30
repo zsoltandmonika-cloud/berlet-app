@@ -26,12 +26,25 @@ try:
       onClearHistory:()=>window.clears++,onCancel:()=>{},onSaveDraft:async x=>{window.drafts.push(x);return {accepted:true,action:'draft-create',draftId:'r-123'}},onSubmit:async x=>{window.sent.push(x);return {accepted:true,action:'send'}}});
      document.documentElement.dataset.owner=profile;document.getElementById('liveMain').append(root);
    }""",{"base":base,"profile":profile})
-   page.locator('input[name=to]').fill("agnes")
+   page.locator('input[name=to]').fill("a")
+   expect(page.locator(".co-mail-recipient-history")).to_have_attribute("data-recipient-field","to")
+   assert page.locator("label:has(input[name=to]) + .co-mail-recipient-history").count()==1
    page.locator('[data-recipient-email="agnes@example.com"]').click()
    expect(page.locator('input[name=to]')).to_have_value("agnes@example.com; ")
+   page.locator('input[name=cc]').fill("b")
+   expect(page.locator(".co-mail-recipient-history")).to_have_attribute("data-recipient-field","cc")
+   assert page.locator("label:has(input[name=cc]) + .co-mail-recipient-history").count()==1
+   expect(page.locator('[data-recipient-email="bela@example.com"]')).to_be_visible()
+   page.locator('input[name=cc]').fill("")
    page.locator('input[name=bcc]').fill("bela")
+   assert page.locator("label:has(input[name=bcc]) + .co-mail-recipient-history").count()==1
    page.locator('[data-recipient-email="bela@example.com"]').click()
    expect(page.locator('input[name=bcc]')).to_have_value("bela@example.com; ")
+   expect(page.locator('[data-recipient-email="agnes@example.com"]')).to_have_count(0)
+   page.locator('input[name=subject]').focus()
+   expect(page.locator(".co-mail-recipient-history")).to_be_hidden()
+   page.locator('input[name=bcc]').focus()
+   expect(page.locator(".co-mail-recipient-history")).to_be_visible()
    page.get_by_role("button",name="Javaslatok törlése",exact=True).click()
    assert page.evaluate("window.clears===1 && window.calls===1 && window.sent.length===0")
    page.locator('input[type=file]').set_input_files({"name":"fixture.pdf","mimeType":"application/pdf","buffer":b"abc"})
