@@ -16,12 +16,16 @@ export function senderBrand(address,{rawHeader=false}={}){
  }
  const m=/^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]{1,64}@([A-Za-z0-9.-]{1,253})$/u.exec(mailbox);
  if(!m||mailbox.length>254||mailbox.startsWith('.')||mailbox.includes('..')||mailbox.split('@')[0].endsWith('.'))return null;
- const domain=m[1].toLowerCase(),key=domains.get(domain);
+ return senderBrandForDomain(m[1]);
+}
+export function senderBrandForDomain(value){
+ if(typeof value!=='string')return null;
+ const domain=value.toLowerCase(),key=domains.get(domain);
  return key?Object.freeze({key,domain,src:logos[key]}):null;
 }
-export function attachSenderBrand(avatar,address,{rawHeader=false,en=false,doc=avatar?.ownerDocument}={}){
+export function attachSenderBrand(avatar,address,{rawHeader=false,domain=null,en=false,doc=avatar?.ownerDocument}={}){
  try{
-  const brand=senderBrand(address,{rawHeader});
+  const brand=domain===null?senderBrand(address,{rawHeader}):senderBrandForDomain(domain);
   if(!brand||!avatar||!doc)return false;
   const image=doc.createElement('img');image.className='co-sender-brand-image';
   image.alt='';image.setAttribute('aria-hidden','true');image.decoding='async';image.hidden=true;
