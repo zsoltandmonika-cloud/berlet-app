@@ -1,0 +1,29 @@
+name: SHO Codex plan guard isolated QA
+on:
+  push:
+    branches:
+      - poc/sho-mc-codex-plan-guard-20261230
+    paths:
+      - 'sh9/ask-lena/mission-control/codex-plan-usage*'
+      - '.github/workflows/sho-codex-plan-guard-qa.yml'
+permissions:
+  contents: read
+jobs:
+  guard:
+    if: github.repository == 'zsoltandmonika-cloud/berlet-app'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: sh9/ask-lena/mission-control
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Confirm exact installed adapter reference remains unchanged
+        run: |
+          echo 'e34fa7228948a90e467d69fee63594d76f0118da5afa0c7d4ca1bf8d4f3f9760  codex-source-adapter.mjs' | sha256sum -c -
+      - name: Syntax, read-only protocol and quota preflight tests
+        run: |
+          node --check codex-plan-usage.mjs
+          node --test codex-plan-usage.test.mjs codex-account-probe.test.mjs engine-policy.test.mjs code-task-worker.test.mjs dynamic-missions.test.mjs
