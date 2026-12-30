@@ -3,11 +3,11 @@
 import {replySourceAllowed} from './mail-reply-pilot-contract.mjs';
 import {normalizeDraft,scopeDigest,promptFor} from './dynamic-missions.mjs';
 const m2="export function validateReplyDraft(input) {\n"+
-"  if (typeof input?.expectedBinding !== 'string' || input.expectedBinding.length === 0 || input.expectedBinding.length > 200 || input.expectedBinding !== input.actualBinding || typeof input.body !== 'string' || input.body.trim().length === 0 || input.body.length > 12000 || input.sendMode !== 'manual') throw new Error('INVALID_REPLY_DRAFT');\n"+
+"  if (typeof input?.expectedBinding !== 'string' || input.expectedBinding.length === 0 || input.expectedBinding.length > 200 || input.expectedBinding !== input.actualBinding || typeof input.body !== 'string' || input.body.trim().length === 0 || input.body.length > 6000 || input.sendMode !== 'manual') throw new Error('INVALID_REPLY_DRAFT');\n"+
 "  return {version:'MAIL_ASSISTED_REPLY_V1', binding:input.expectedBinding, body:input.body, sendMode:'manual'};\n"+
 "}";
 const m3="export function prepareReplyInsert(input) {\n"+
-"  if (typeof input?.expectedBinding !== 'string' || input.expectedBinding.length === 0 || input.expectedBinding.length > 200 || input.expectedBinding !== input.actualBinding || input.confirmed !== true || typeof input.body !== 'string' || input.body.trim().length === 0 || typeof input.currentText !== 'string' || typeof input.originalText !== 'string' || input.currentText !== input.originalText || input.body.length > 12000 || input.currentText.length > 4000) throw new Error('REPLY_INSERT_REJECTED');\n"+
+"  if (typeof input?.expectedBinding !== 'string' || input.expectedBinding.length === 0 || input.expectedBinding.length > 200 || input.expectedBinding !== input.actualBinding || input.confirmed !== true || typeof input.body !== 'string' || input.body.trim().length === 0 || typeof input.currentText !== 'string' || typeof input.originalText !== 'string' || input.currentText !== input.originalText || input.body.length > 6000 || input.currentText.length > 4000) throw new Error('REPLY_INSERT_REJECTED');\n"+
 "  return {text:input.body + '\\n\\n' + input.currentText, binding:input.expectedBinding, sendMode:'manual'};\n"+
 "}";
 const m4="export function reviewReplyRelease(input) {\n"+
@@ -36,7 +36,7 @@ export const continuationTasks=Object.freeze([
  task('M2a · Bound draft-response gateway contract','sh9/connect-one/mail-assisted-reply-draft.mjs','validateReplyDraft','Validate draft-only output against the trusted request binding. The actual binding must be supplied by an authorized gateway in future integration. Reject auto-send, mismatch and invalid size; output only the reviewed fields.',m2,[
  ok({...valid,to:'ignored',send:true},{version:'MAIL_ASSISTED_REPLY_V1',binding:'fixture-a',body:'Köszönöm.',sendMode:'manual'}),
  ok({...valid,body:'Thanks.'},{version:'MAIL_ASSISTED_REPLY_V1',binding:'fixture-a',body:'Thanks.',sendMode:'manual'}),
- bad({...valid,actualBinding:'other'}),bad({...valid,sendMode:'auto'}),bad({...valid,body:' '}),bad({...valid,expectedBinding:''}),bad({...valid,body:'x'.repeat(12001)})].map(c=>c.input?.body?.length>8000?bad({...valid,body:null}):c)),
+ bad({...valid,actualBinding:'other'}),bad({...valid,sendMode:'auto'}),bad({...valid,body:' '}),bad({...valid,expectedBinding:''}),bad({...valid,body:'x'.repeat(6001)})]),
  task('M3a · Explicit safe reply insertion','sh9/connect-one/mail-assisted-reply-insert.mjs','prepareReplyInsert','Preview insertion only into an unchanged, explicitly confirmed composer, keeping the existing signature/text untouched. Do not send or modify any mail state. The actual UI must provide a trusted binding and original text.',m3,[
  ok(insert,{text:'Thank you.\n\nRegards,\nFixture',binding:'fixture-a',sendMode:'manual'}),
  ok({...insert,body:'Köszönöm.',currentText:'',originalText:''},{text:'Köszönöm.\n\n',binding:'fixture-a',sendMode:'manual'}),
