@@ -57,6 +57,30 @@ const files=new Set(['voice-input-device-qa-v1.html','voice-input-device-qa-v1.m
   assert.equal(await page.locator('#bytes').textContent(),'0');
   assert.ok(await page.evaluate(()=>window.testTracks.length>=2&&window.testTracks.every(t=>t.readyState==='ended')));
   assert.deepEqual(unexpected,[]);assert.deepEqual(errors,[]);
+  // Serve the same four static files in memory; no requests to external hosts.
+  const httpsPage=await context.newPage();
+  const allowedOrigin='https://zsoltandmonika-cloud.github.io';
+  const approvedPath='/berlet-app/sh9/voice-lab/voice-input-device-qa-v1.html';
+  await httpsPage.route('**/*',route=>{
+   const req=route.request(),u=new URL(req.url()),name=u.pathname.split('/').pop();
+   if(![allowedOrigin,'https://unapproved.invalid'].includes(u.origin)||req.method()!=='GET'||!files.has(name))return route.abort();
+   return route.fulfill({status:200,contentType:name.endsWith('.html')?'text/html; charset=utf-8':'text/javascript; charset=utf-8',body:fs.readFileSync(path.join(__dirname,name))});
+  });
+  await httpsPage.goto(allowedOrigin+approvedPath);
+  await httpsPage.locator('#state[data-phase=idle]').waitFor();
+  await httpsPage.locator('#start').click();
+  await httpsPage.locator('#state[data-phase=recording]').waitFor();
+  await httpsPage.waitForFunction(()=>Number(document.getElementById('bytes').textContent)>=9600);
+  await httpsPage.locator('#stop').click();
+  await httpsPage.locator('#state[data-phase=pass]').waitFor();
+  await httpsPage.goto(allowedOrigin+'/other/voice-input-device-qa-v1.html');
+  await httpsPage.locator('#state[data-phase=blocked]').waitFor();
+  assert.ok(await httpsPage.locator('#start').isDisabled());
+  await httpsPage.goto('https://unapproved.invalid'+approvedPath);
+  await httpsPage.locator('#state[data-phase=blocked]').waitFor();
+  assert.ok(await httpsPage.locator('#start').isDisabled());
+  await httpsPage.close();
+  console.log('PASS: exact approved HTTPS route captures PCM; other origins and paths remain blocked.');
   console.log('PASS: Chromium synthetic PCM capture, stop, cancel, microphone release, no upload.');
  }finally{await browser?.close();await new Promise(r=>server.close(r));fs.rmSync(wavDir,{recursive:true,force:true})}
 })().catch(e=>{console.error(e);process.exitCode=1});
