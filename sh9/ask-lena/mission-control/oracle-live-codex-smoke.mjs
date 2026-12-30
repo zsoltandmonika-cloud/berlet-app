@@ -19,7 +19,7 @@ const digest=x=>createHash('sha256').update(x).digest('hex');
 const taskDigest=digest(JSON.stringify({version:1,model:MODEL,task,taskPrompt}));
 function need(ok,code){if(!ok)throw Error(code)}
 function privateDir(p){const s=lstatSync(p);need(s.isDirectory()&&!s.isSymbolicLink()&&s.uid===process.getuid()&&(s.mode&0o077)===0,'PRIVATE_DIRECTORY_UNSAFE')}
-function readOwner(){
+export function readOwner(){
  const d=join(home,'.config/sho-mc-gauge'),f=join(d,'owner-email');privateDir(d);
  const s=lstatSync(f);need(s.isFile()&&!s.isSymbolicLink()&&s.uid===process.getuid()&&(s.mode&0o077)===0&&s.size<=320,'OWNER_FILE_UNSAFE');
  const email=readFileSync(f,'utf8').trim();need(/^[^@\s]+@[^@\s]+$/.test(email),'OWNER_EMAIL_INVALID');return email
@@ -39,7 +39,7 @@ export function smokeArgs(cwd){
 }
 // No auth/token inspection. Reject active custom user config rather than editing it.
 const configCheck="import os,pathlib,sys,tomllib,stat\nh=pathlib.Path(sys.argv[1]); ch=h/\".codex\"; uid=os.getuid()\ndef fail():print(\"USER_CONFIG_REVIEW_REQUIRED\");sys.exit(1)\ntry:\n    if any(os.path.lexists(p) for p in (ch/\"AGENTS.md\",ch/\"AGENTS.override.md\",pathlib.Path(\"/etc/codex/config.toml\"),pathlib.Path(\"/tmp/AGENTS.md\"),pathlib.Path(\"/tmp/.codex/config.toml\"))):fail()\n    p=ch/\"config.toml\"\n    if os.path.lexists(p):\n        s=p.lstat()\n        if not stat.S_ISREG(s.st_mode) or s.st_uid!=uid or s.st_size>65536 or s.st_mode&0o022:fail()\n        d=tomllib.loads(p.read_text())\n        ordinary={\"model\",\"model_reasoning_effort\",\"model_reasoning_summary\",\"model_verbosity\",\"personality\",\"approval_policy\",\"sandbox_mode\",\"service_tier\",\"cli_auth_credentials_store\",\"forced_login_method\",\"model_provider\",\"check_for_update_on_startup\",\"notice\",\"tui\",\"projects\",\"features\",\"mcp_servers\",\"plugins\"}\n        if set(d)-ordinary:fail()\n        if d.get(\"model_provider\",\"openai\")!=\"openai\" or d.get(\"forced_login_method\",\"chatgpt\")!=\"chatgpt\":fail()\n        if d.get(\"mcp_servers\") or d.get(\"plugins\"):fail()\n        if any(set(v)-{\"trust_level\"} for v in d.get(\"projects\",{}).values()):fail()\n        if any(v is not False and k not in set(sys.argv[2:]) for k,v in d.get(\"features\",{}).items()):fail()\n    print(\"USER_CONFIG_CHECK_PASS\")\nexcept Exception:fail()";
-function verifyConfig(){
+export function verifyConfig(){
  const r=spawnSync('/usr/bin/python3',['-I','-c',configCheck,home,...offFeatures,'shell_tool','skip_host_skill_discovery'],{encoding:'utf8',timeout:10000,env:{PATH:'/usr/bin:/bin',LANG:'C.UTF-8'}});
  need(r.status===0&&r.stdout.trim()==='USER_CONFIG_CHECK_PASS','USER_CONFIG_REVIEW_REQUIRED')
 }
