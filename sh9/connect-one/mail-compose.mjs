@@ -18,14 +18,15 @@ export function composePayload({action,to='',cc='',bcc='',subject='',body='',mes
  if(typeof messageId!=='string'||!messageId||(provider==='gmail'?folder!==undefined:typeof folder!=='string'||!folder))throw Error('invalid_mail_action');
  return {action,confirmed:true,messageId,...(provider==='gmail'?{}:{folder}),body,...(action==='forward'?{to:addresses(to,true)}:{}),...(fullCompose?{attachments}:{})};
 }
-export function createMailComposer({action,provider='outlook',accountLabel,original=null,signature='',onSubmit,onCancel,onSaveDraft=null,onDraftSaved=null,fullCompose=false,en=false,historyScope=null,loadHistory=null,historyAutoLoad=true,onClearHistory=()=>{},onEnableHistory=()=>{},isActive=()=>true,doc=document}){
+export function createMailComposer({action,replyAssistant=null,provider='outlook',accountLabel,original=null,signature='',onSubmit,onCancel,onSaveDraft=null,onDraftSaved=null,fullCompose=false,en=false,historyScope=null,loadHistory=null,historyAutoLoad=true,onClearHistory=()=>{},onEnableHistory=()=>{},isActive=()=>true,doc=document}){
  if(!['send','reply','forward'].includes(action)||typeof onSubmit!=='function'||typeof onCancel!=='function')throw Error('invalid_mail_action');
  const node=(tag,txt='',cls='')=>{const el=doc.createElement(tag);el.textContent=txt;if(cls)el.className=cls;return el};
  const root=node('section','','co-panel co-compose co-compose-screen'),form=node('form','','co-compose-fields');
+ const tr=(hu,english)=>en?english:hu;
  const heading={send:en?'New mail':'Új levél',reply:en?'Reply':'Válasz',forward:en?'Forward':'Továbbítás'}[action];
- const header=node('header','','co-signature-editor-head');header.append(node('h2',heading));root.append(header,node('p','Küldő fiók: '+accountLabel,'co-caption'));
- if(original)root.append(node('p','Eredeti tárgy: '+(original.title||'(Nincs tárgy)')));
- const inputs={};const tr=(hu,english)=>en?english:hu;const extended=fullCompose===true;
+ const header=node('header','','co-signature-editor-head');header.append(node('h2',heading));root.append(header,node('p',tr('Küldő fiók: ','From: ')+accountLabel,'co-caption'));
+ if(original)root.append(node('p',tr('Eredeti tárgy: ','Original subject: ')+(original.title||tr('(Nincs tárgy)','(No subject)'))));
+ const inputs={};const extended=fullCompose===true;
  function field(key,label,tag='input',max=998){
   const wrap=node('label',label,'co-compose-label'),input=node(tag);
   input.name=key;input.maxLength=max;input.autocomplete='off';input.spellcheck=key==='body'||key==='subject';
@@ -36,7 +37,7 @@ export function createMailComposer({action,provider='outlook',accountLabel,origi
  if(action==='send'){field('cc','Másolat (CC)','input',13000);if(extended)field('bcc',tr('Titkos másolat (BCC)','Blind copy (BCC)'),'input',13000);field('subject','Tárgy');}
  if(action==='reply'){
   if(!Array.isArray(original?.replyTargets)||!original.replyTargets.length||!original.replyTargets.every(x=>typeof x==='string'&&addressPattern.test(x)))throw Error('mail_reply_target_unavailable');
-  form.append(node('p','Válasz címzettje: '+original.replyTargets.join('; '),'co-caption'));
+  form.append(node('p',tr('Válasz címzettje: ','Reply to: ')+original.replyTargets.join('; '),'co-caption'));
  }
  if(action==='forward')form.append(node('p',provider==='gmail'?'A teljes eredeti levél (fejlécek és mellékletek) .eml fájlként kerül továbbításra, legfeljebb 5 MiB eredeti levélméretig. Ellenőrizd a címzetteket.':'Az eredeti üzenet és annak mellékletei is továbbításra kerülhetnek. Ellenőrizd a címzetteket.','co-caption'));
  let historyPanel=null,historyVersion=0,historyController=null,historyRows=[],historyGroups=[],historyState='idle',historyEnabled=historyAutoLoad;
@@ -109,7 +110,7 @@ export function createMailComposer({action,provider='outlook',accountLabel,origi
   form.addEventListener('focusin',e=>{if(!area.contains(e.target)&&!['to','cc','bcc'].some(k=>inputs[k]===e.target)){area.hidden=true;recipientViewport.stop()}});
   if(!historyEnabled){clear.hidden=true;hint.textContent=tr('A javaslatok kikapcsolva ebben a munkamenetben.','Suggestions disabled for this session.')}else enable.hidden=true;
  }
- field('body','Üzenet','textarea',16000);
+ field('body',tr('Üzenet','Message'),'textarea',16000);
  inputs.body.value=initialComposeBody(signature);
  if(signature.trim())inputs.body.setSelectionRange?.(0,0);
  let attachments=[],reading=false,picker=null,filesList=null;
@@ -149,13 +150,13 @@ export function createMailComposer({action,provider='outlook',accountLabel,origi
  }
  const status=node('p','','co-caption');status.setAttribute('role','status');
  const check=node('input');check.type='checkbox';
- const confirmation=node('label',' Ellenőriztem a küldő fiókot, a címzést és a szöveget.','co-compose-confirm');confirmation.prepend(check);
+ const confirmation=node('label',tr(' Ellenőriztem a küldő fiókot, a címzést és a szöveget.',' I checked the sending account, recipients and message.'),'co-compose-confirm');confirmation.prepend(check);
  const controls=node('div','','co-toolbar'),submit=node('button','Küldés','co-tool'),cancel=node('button','Mégse','co-tool');
  submit.type='submit';submit.disabled=true;cancel.type='button';
  const draftButton=extended&&action==='send'&&typeof onSaveDraft==='function'?node('button',tr('Piszkozat mentése','Save draft'),'co-tool'):null;
  if(draftButton)draftButton.type='button';
- let busy=false,closed=false,uncertain=false,dictating=false,voice=null;
- const update=()=>{submit.disabled=busy||closed||uncertain||reading||dictating||!check.checked;if(draftButton)draftButton.disabled=busy||closed||uncertain||reading||dictating;if(picker)picker.disabled=busy||closed||uncertain||reading;if(filesList)for(const b of filesList.querySelectorAll('button'))b.disabled=busy||closed||uncertain||reading;if(historyPanel)for(const b of historyPanel.querySelectorAll('button'))b.disabled=busy||closed||uncertain||reading;voice?.sync()};
+ let busy=false,closed=false,uncertain=false,dictating=false,voice=null,assistant=null;
+ const update=()=>{submit.disabled=busy||closed||uncertain||reading||dictating||!check.checked;if(draftButton)draftButton.disabled=busy||closed||uncertain||reading||dictating;if(picker)picker.disabled=busy||closed||uncertain||reading;if(filesList)for(const b of filesList.querySelectorAll('button'))b.disabled=busy||closed||uncertain||reading;if(historyPanel)for(const b of historyPanel.querySelectorAll('button'))b.disabled=busy||closed||uncertain||reading;voice?.sync();assistant?.sync()};
  if(action==='send'){
   const bodyLabel=inputs.body.parentNode,wrap=node('div','','co-native-dictation-field'),mic=node('button','','co-native-dictation-mic'),language=node('button','','co-native-dictation-language'),hint=node('small','','co-native-dictation-status');
   mic.type=language.type='button';hint.setAttribute('role','status');
@@ -185,7 +186,7 @@ export function createMailComposer({action,provider='outlook',accountLabel,origi
   }finally{busy=false;cancel.disabled=false;check.disabled=closed||uncertain;Object.values(inputs).forEach(i=>i.disabled=closed||uncertain);check.checked=false;update()}
  };
  form.onsubmit=async e=>{
-  e.preventDefault();if(busy||closed||uncertain||reading||dictating||!check.checked)return;
+  e.preventDefault();if(busy||closed||uncertain||reading||dictating||assistant?.isOpen()||!check.checked)return;
   let payload;try{payload=composePayload({action,provider,fullCompose:extended,attachments,...Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.value])),messageId:original?.id,folder:original?.folder})}
   catch{status.textContent='Ellenőrizd a címzetteket és a levél tartalmát.';return}
   if(extended&&!attachments.length&&/(?:csatol(?:tam|om|va|mány)|mellékel(?:tem|ve)|attached|attachment|enclosed)/iu.test(inputs.body.value)&&!globalThis.confirm?.(tr('A levél szövege csatolmányt említ, de nincs kiválasztott fájl. Ennek ellenére elküldöd?','The message mentions an attachment, but no file is selected. Send anyway?')))return;
@@ -207,5 +208,27 @@ export function createMailComposer({action,provider='outlook',accountLabel,origi
  };
  if(draftButton)controls.append(draftButton);form.append(confirmation,controls,status);root.append(form);
  form.id='co-signature-compose-form';submit.setAttribute('form',form.id);submit.classList.add('co-signature-send');cancel.classList.add('co-signature-back');cancel.setAttribute('aria-label',tr('Mégse','Cancel'));cancel.textContent='‹';submit.textContent='';submit.setAttribute('aria-label',tr('Küldés','Send'));submit.title=tr('Küldés','Send');const ns='http://www.w3.org/2000/svg',plane=doc.createElementNS(ns,'svg'),outline=doc.createElementNS(ns,'path');plane.setAttribute('viewBox','0 0 24 24');plane.setAttribute('aria-hidden','true');outline.setAttribute('d','M22 2 15 22 11 13 2 9 22 2 M11 13 22 2');plane.append(outline);submit.append(plane);header.prepend(cancel);header.append(submit);
+ if(action==='reply'&&replyAssistant)queueMicrotask(()=>{
+  const canEdit=()=>root.isConnected&&isActive()&&!busy&&!closed&&!uncertain&&!reading;
+  if(!canEdit())return;
+  // Only the composer edits the body. Preserve the entire current value, even
+  // if the owner changed the original signature. Never truncate or overwrite.
+  const insert=draft=>{
+   if(!canEdit()||!assistant?.isOpen())return 'inactive';
+   const current=inputs.body.value,clean=draft.trim();
+   if(!clean||current.includes(clean))return 'duplicate';
+   const lines=value=>value.trim().split(/\r?\n/).map(line=>line.trim()).join('\n');
+   if(signature.trim()&&('\n'+lines(clean)+'\n').includes('\n'+lines(signature)+'\n'))return 'signature';
+   const next=clean+(current&&current!==initialComposeBody(signature)?'\n\n':'')+current;
+   if(next.length>inputs.body.maxLength)return 'too_long';
+   inputs.body.value=next;inputs.body.setSelectionRange(clean.length,clean.length);
+   inputs.body.dispatchEvent(new doc.defaultView.Event('input',{bubbles:true}));
+   return 'inserted';
+  };
+  try{
+   assistant=replyAssistant.attach({root,canEdit,insert});
+   if(replyAssistant.open)assistant.open();
+  }catch{status.textContent=tr('Léna nem érhető el. Válaszolj kézzel.','Léna is unavailable. Write your reply manually.')}
+ });
  return root;
 }
