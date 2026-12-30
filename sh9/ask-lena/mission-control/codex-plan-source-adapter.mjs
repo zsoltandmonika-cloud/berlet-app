@@ -12,6 +12,8 @@ export const MODEL='gpt-6.3-astra';
 const profile='fixture-only';
 const isId=x=>typeof x==='string'&&x.length>0&&x.length<=200;
 const accountMatches=(a,email)=>typeof email==='string'&&!!email.trim()&&a?.type==='chatgpt'&&a.planType==='plus'&&typeof a.email==='string'&&a.email.trim().toLowerCase()===email.trim().toLowerCase();
+// Compare canonical user/workspace metadata when provided; never export the identifiers.
+const identitySnapshot=r=>JSON.stringify([r?.userId??null,r?.workspaceRouting?.chatgptAccountId??null,r?.workspaceRouting?.backendOrigin??null,r?.workspaceRouting?.accountRoutingOverride??null]);
 const schema={type:'object',additionalProperties:false,required:['source'],properties:{source:{type:'string'}}};
 export function planThreadParams(cwd){
  return {cwd,model:MODEL,modelProvider:'openai',serviceTier:'default',approvalPolicy:'never',permissions:profile,ephemeral:true,
@@ -36,7 +38,7 @@ function policyVerified(r){
 // No caller-controlled PWA flags may be passed directly as this callback.
 export function runPlanProtocol(child,{cwd,expectedEmail,taskPrompt,authorize,dryRun=true,now=Date.now,timeoutMs=150000}={}){
  return new Promise((resolve,reject)=>{
-  let stage=1,done=false,lines=0,before,usage,threadId,turnId,answer=null,tokenUsage=null,dispatched=false;
+  let stage=1,done=false,lines=0,before,beforeIdentity,usage,threadId,turnId,answer=null,tokenUsage=null,dispatched=false;
   let preflightSnapshot=null;
   const reader=createInterface({input:child.stdout,crlfDelay:Infinity});
   child.stderr?.resume();
@@ -67,13 +69,14 @@ export function runPlanProtocol(child,{cwd,expectedEmail,taskPrompt,authorize,dr
     const r=m.result;
     if(stage===1){stage=2;send({method:'initialized'});getAccount(2)}
     else if(stage===2){
-     before=r.account;if(!accountMatches(before,expectedEmail))return hold('ACCOUNT_UNVERIFIED');
+     before=r.account;beforeIdentity=identitySnapshot(r);if(!accountMatches(before,expectedEmail))return hold('ACCOUNT_UNVERIFIED');
      stage=3;send({id:3,method:'thread/start',params:planThreadParams(cwd)});
     }else if(stage===3){
      if(!policyVerified(r))return hold('CODEX_POLICY_NOT_CONFIRMED');
      threadId=r.thread.id;stage=4;send({id:4,method:'account/rateLimits/read'});
     }else if(stage===4){usage=r;stage=5;getAccount(5)}
     else if(stage===5){
+     if(identitySnapshot(r)!==beforeIdentity)return hold('ACCOUNT_IDENTITY_CHANGED');
      preflightSnapshot=projectPlanUsage({before,after:r.account,response:usage,expectedEmail,observedAt:now()});
      if(preflightSnapshot.status!=='observed')return hold('ACCOUNT_OR_USAGE_UNVERIFIED');
      if(dryRun)return finish({status:'THREAD_PREFLIGHT_PASS',model:MODEL,provider:'openai',approval:'never',profile,isolatedTools:true,usage:preflightSnapshot,inferenceDispatched:false});
@@ -90,6 +93,7 @@ export function runPlanProtocol(child,{cwd,expectedEmail,taskPrompt,authorize,dr
     }else if(stage===8){
      usage=r;stage=9;getAccount(9);
     }else if(stage===9){
+     if(identitySnapshot(r)!==beforeIdentity)return hold('ACCOUNT_IDENTITY_CHANGED');
      const post=projectPlanUsage({before,after:r.account,response:usage,expectedEmail,observedAt:now()});
      const c=post.credits;
      if(post.status!=='observed'||c?.hasCredits!==false||c?.unlimited!==false||typeof c.balance!=='string'||!/^0+(?:\.0+)?$/.test(c.balance))return hold('POST_TURN_CREDIT_STATE_UNVERIFIED');
@@ -97,7 +101,15 @@ export function runPlanProtocol(child,{cwd,expectedEmail,taskPrompt,authorize,dr
     }
     return;
    }
-   if(m?.method==='error'||m?.method==='account/updated'||m?.method==='model/rerouted')return hold('CODEX_RUNTIME_CHANGED');
+   // v0.179 sends workspaceRoutingReady on newly initialized saved-login sessions.
+   // This is a readiness notification, not login/switch evidence or authorization.
+   // Only before dispatch, and still require subsequent account/usage readback.
+   if(m?.method==='account/updated'){
+    if(!dispatched&&m.params?.reason==='workspaceRoutingReady')return;
+    return hold('CODEX_ACCOUNT_UPDATE_HOLD_STAGE_'+stage);
+   }
+   if(m?.method==='error')return hold('CODEX_RUNTIME_ERROR_STAGE_'+stage);
+   if(m?.method==='model/rerouted')return hold('CODEX_MODEL_REROUTED_STAGE_'+stage);
    if(!dispatched){
     if(/^item\/(started|completed)$|^turn\/(started|completed)$/.test(m?.method??''))return hold('UNEXPECTED_TURN_EVENT');
     return;
