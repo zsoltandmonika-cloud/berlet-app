@@ -1,0 +1,12 @@
+# SHO Voice IN – isolated pilot (2026-12-30)
+
+Input-only reconciliation of #1409 at 689166de0173d5a90b284cf8c3c37a13f2d04d3f onto main 683ecf905b772dd95a0edb06e0e0dff19028abfe. No Voice OUT changes, no runtime deployment, no database mutation, no new API key.
+
+- Existing microphone remains the default; explicit `?voiceInputPilot=1` selects the shared client on a separately hosted QA candidate only. This flag is not an authorization boundary: the authenticated server must enforce profile entitlement, feature kill switch and credit reservation. No silent fallback or auto-submit in the pilot.
+- Current transport is one bounded recording per turn: the browser buffers up to 60 seconds and sends it after Stop; the server uses a provider WebSocket. This is not live partial dictation. No raw audio persisted by SHO. Provider handling remains subject to its data policies.
+- Validate the current provider protocol, real model entitlement, CORS/authentication, server claim behavior and actual S24 Ultra mic before claiming functionality. The test suite is synthetic.
+- Preserve the full backup/restore release gate and shared default-off kill switch. Both authenticated and entitled profiles (Zsolt and Monika) are eligible for the approved live pilot; no profile-specific allowlist, automatic retry or unauthorized paid request. Do not merge or deploy before review.
+- Next: actual HU/EN opt-in test, latency measurement, then Connect One subject/body and reply integration using the shared client. No automatic mail sending. Expand other SHO microphone controls only after acceptance.
+
+## Local device QA (no provider)
+Run `python -m http.server 8765 --bind 127.0.0.1` from the directory containing the four QA artifact files; open `http://localhost:8765/voice-input-device-qa-v1.html` in Chromium/Edge. This uses exactly the shared capture and worklet. Start, speak 3 seconds, Stop: require positive PCM bytes/peak, PASS, microphone indicator off. Repeat Cancel: metrics zero, no active microphone. Deny permission and verify explicit error. Android developer test only: with an already authorized USB-debugging connection, `adb reverse tcp:8765 tcp:8765`, open the same localhost URL on the S24 Ultra, then `adb reverse --remove tcp:8765`. No APK, no OTA, no production changes. Do not enable USB debugging solely for unattended use. This page never calls the provider; it does not prove transcription quality or entitlement. Real hardware results must be recorded by the device owner, not inferred from synthetic Chromium.
