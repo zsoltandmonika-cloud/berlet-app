@@ -16,7 +16,7 @@ runtime="https://sho-gateway.example.ts.net/"
 token="A"*43
 mission_id="m-12345678-1234-1234-1234-123456789abc"
 digest="b"*64
-state={"missions":[],"active":None,"available":True,"expire":False,"project_mode":False,"project_state":"not-armed","project_revision":None}
+state={"missions":[],"active":None,"available":True,"expire":False,"project_mode":False,"project_state":"not-armed","project_revision":None,"clean_start":False}
 calls=[]
 def now():return int(time.time()*1000)
 def route(r):
@@ -52,6 +52,9 @@ def route(r):
         send({"error":"OWNER_LOGIN_REQUIRED"},401)
         return
     if path=="/pwa-api/missions" and req.method=="GET":
+        if state["clean_start"]:
+            send({"missions":[],"active":None,"mode":"personal-self-hosted","productionWrites":False,"executionReady":False})
+            return
         for m in state["missions"]:m["observedAt"]=now()
         t=now()
         usage={"source":"codex-app-server","status":"observed","plan":"plus","observedAt":t,"windows":{
@@ -60,6 +63,9 @@ def route(r):
         },"credits":{"hasCredits":False,"unlimited":False,"balance":"0"}}
         send({"missions":state["missions"],"active":state["active"],"mode":"personal-self-hosted","productionWrites":False,"codexUsage":usage})
     elif path=="/pwa-api/projects" and req.method=="GET":
+        if state["clean_start"]:
+            send({"version":1,"observedAt":now(),"mode":"clean-start","projects":[],"autonomy":[],"productionWrites":False,"releaseAuthorized":False})
+            return
         active=state["project_mode"]
         integration={"mode":"development-execution","configured":True,"activationEnabled":True,"providerBillingVerified":False,"productionWrites":False,"releaseAuthorized":False,"reason":"DEVELOPMENT_ENABLED"} if active else {"mode":"suspended-integration","configured":False,"enrolledTrustRoles":0,"requiredTrustRoles":4,"activationEnabled":False,"producerOperationVerified":False,"productionWrites":False,"reason":"TRUST_SOURCES_NOT_ENROLLED"}
         autonomy=[]
@@ -211,6 +217,10 @@ try:
         expect(travel.get_by_role("button",name="Szüneteltetés",exact=True)).to_be_visible(timeout=20000)
         assert count()==before+3
         before=count()
+        state["clean_start"]=True
+        expect(page.locator("#mc-oracle-project-status")).to_contain_text("Nincs aktív projekt",timeout=20000)
+        expect(page.locator("#mc-oracle-project-status article")).to_have_count(0)
+        expect(page.locator("#open-create")).to_be_disabled()
         page.evaluate("window.scrollTo(0,0)")
         nav=page.locator('.global-nav [data-view="settingsview"]')
         expect(nav).to_be_visible()
