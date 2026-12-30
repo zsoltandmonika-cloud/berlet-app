@@ -21,7 +21,7 @@ try:
    page.evaluate("""async base=>{
     const {attachSenderBrand}=await import(base+'/sh9/connect-one/sender-brand-v1.mjs');
     const root=document.querySelector('#fixture'),row=document.createElement('div');row.className='co-signature-mail-row';root.append(row);
-    for(const [id,address,cls] of [['known','News <news@aldi.hu>','co-luxury-avatar co-signature-avatar'],['unknown','ALDI <news@evil.example>','co-luxury-avatar co-signature-avatar'],['detail','info@ertesitesek.allegro.hu','co-mail-sender-avatar'],['outlook','Allegro','co-luxury-avatar co-signature-avatar'],['broken','news@aldi.hu','co-luxury-mail-avatar'],["spotify","news@spotify.com","co-luxury-avatar co-signature-avatar"],["revolut","news@revolut.com","co-luxury-avatar co-signature-avatar"],["rossmann","news@hirek.rossmann.hu","co-luxury-avatar co-signature-avatar"],["penny","news@akciok.penny.hu","co-luxury-avatar co-signature-avatar"],["underarmour","news@news.uaretail.hu","co-luxury-avatar co-signature-avatar"]]){
+    for(const [id,address,cls] of [['known','News <news@aldi.hu>','co-luxury-avatar co-signature-avatar'],['unknown','ALDI <news@evil.example>','co-luxury-avatar co-signature-avatar'],['detail','info@ertesitesek.allegro.hu','co-mail-sender-avatar'],['outlook','Allegro','co-luxury-avatar co-signature-avatar'],['broken','news@aldi.hu','co-luxury-mail-avatar'],["spotify","news@spotify.com","co-luxury-avatar co-signature-avatar"],["revolut","news@revolut.com","co-luxury-avatar co-signature-avatar"],["rossmann","news@hirek.rossmann.hu","co-luxury-avatar co-signature-avatar"],["penny","news@akciok.penny.hu","co-luxury-avatar co-signature-avatar"],["underarmour","news@news.uaretail.hu","co-luxury-avatar co-signature-avatar"],["alza","info@alza.hu","co-luxury-avatar co-signature-avatar"]]){
      const avatar=document.createElement('span');avatar.id=id;avatar.className=cls;avatar.textContent='AA';row.append(avatar);
      attachSenderBrand(avatar,address,id==='outlook'?{domain:'ertesitesek.allegro.hu'}:{rawHeader:true});
      if(id==='broken')avatar.querySelector('img').dispatchEvent(new Event('error'));
@@ -31,7 +31,7 @@ try:
     expect(page.locator("#"+id+" img")).to_be_visible()
     assert page.locator("#"+id+" img").evaluate("i=>i.naturalWidth>0 && i.src.startsWith('data:image/webp;base64,')")
     assert page.locator("#"+id+" img").evaluate("i=>{const a=i.parentElement.getBoundingClientRect(),b=i.getBoundingClientRect();return b.width<=a.width+1&&b.height<=a.height+1&&getComputedStyle(i).objectFit==='contain'}")
-   for id in ["spotify","revolut","rossmann","penny","underarmour"]:
+   for id in ["spotify","revolut","rossmann","penny","underarmour","alza"]:
     expect(page.locator("#"+id+" img")).to_be_visible()
     assert page.locator("#"+id+" img").evaluate("i=>i.naturalWidth>0 && i.src.startsWith('data:image/svg+xml,') && getComputedStyle(i).objectFit==='contain'")
     assert page.locator("#"+id).bounding_box()["width"]==page.locator("#unknown").bounding_box()["width"]
