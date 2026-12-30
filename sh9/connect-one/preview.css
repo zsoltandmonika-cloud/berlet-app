@@ -588,12 +588,3 @@ html[data-sho-quiet-luxury="on"] body:has(#liveMain > .co-mail-detail) nav.co-do
 .co-swipe-delete:focus-visible{outline:2px solid #fff;outline-offset:-3px}
 .co-swipe-delete:disabled{opacity:.7}
 @media(prefers-reduced-motion:reduce){.co-swipe-row>*{transition:none!important}}
-
-/* Voice IN, same profile materials and discreet central credit indicator. */
-.co-compose-voice-slot{position:relative;min-width:0}
-.co-compose-voice-slot .co-compose-label{padding-top:0}
-.co-compose-screen .co-compose-voice-slot .co-compose-label input,.co-compose-screen .co-compose-voice-slot .co-compose-label textarea{padding-right:49px}
-.co-compose-screen .co-compose-mic{position:absolute;right:3px;top:15px;width:44px;height:44px;min-height:44px;display:grid;place-items:center;padding:0;border:0;border-radius:10px;background:transparent;color:var(--accent);cursor:pointer}
-.co-compose-mic svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.co-compose-screen .co-compose-mic[aria-pressed=true]{color:#e999a4;background:#e999a41c}
-body .sho-global-cost-gauge.co-compose-credit-gauge{position:relative!important;bottom:auto!important;left:auto!important;transform:none!important;align-self:center;flex:none;margin:4px 0}

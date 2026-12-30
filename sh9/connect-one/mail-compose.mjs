@@ -16,7 +16,7 @@ export function composePayload({action,to='',cc='',bcc='',subject='',body='',mes
  if(typeof messageId!=='string'||!messageId||(provider==='gmail'?folder!==undefined:typeof folder!=='string'||!folder))throw Error('invalid_mail_action');
  return {action,confirmed:true,messageId,...(provider==='gmail'?{}:{folder}),body,...(action==='forward'?{to:addresses(to,true)}:{}),...(fullCompose?{attachments}:{})};
 }
-export function createMailComposer({action,provider='outlook',accountLabel,original=null,signature='',onSubmit,onCancel,onSaveDraft=null,onDraftSaved=null,fullCompose=false,en=false,historyScope=null,loadHistory=null,historyAutoLoad=true,onClearHistory=()=>{},onEnableHistory=()=>{},isActive=()=>true,dictation=null,doc=document}){
+export function createMailComposer({action,provider='outlook',accountLabel,original=null,signature='',onSubmit,onCancel,onSaveDraft=null,onDraftSaved=null,fullCompose=false,en=false,historyScope=null,loadHistory=null,historyAutoLoad=true,onClearHistory=()=>{},onEnableHistory=()=>{},isActive=()=>true,doc=document}){
  if(!['send','reply','forward'].includes(action)||typeof onSubmit!=='function'||typeof onCancel!=='function')throw Error('invalid_mail_action');
  const node=(tag,txt='',cls='')=>{const el=doc.createElement(tag);el.textContent=txt;if(cls)el.className=cls;return el};
  const root=node('section','','co-panel co-compose co-compose-screen'),form=node('form','','co-compose-fields');
@@ -142,13 +142,13 @@ export function createMailComposer({action,provider='outlook',accountLabel,origi
  submit.type='submit';submit.disabled=true;cancel.type='button';
  const draftButton=extended&&action==='send'&&typeof onSaveDraft==='function'?node('button',tr('Piszkozat mentése','Save draft'),'co-tool'):null;
  if(draftButton)draftButton.type='button';
- let busy=false,closed=false,uncertain=false,voiceBusy=false,voiceControls=null;
- const update=()=>{submit.disabled=busy||closed||uncertain||reading||voiceBusy||!check.checked;check.disabled=busy||closed||uncertain||voiceBusy;if(draftButton)draftButton.disabled=busy||closed||uncertain||reading||voiceBusy;if(picker)picker.disabled=busy||closed||uncertain||reading;if(filesList)for(const b of filesList.querySelectorAll('button'))b.disabled=busy||closed||uncertain||reading;if(historyPanel)for(const b of historyPanel.querySelectorAll('button'))b.disabled=busy||closed||uncertain||reading;voiceControls?.sync()};
+ let busy=false,closed=false,uncertain=false;
+ const update=()=>{submit.disabled=busy||closed||uncertain||reading||!check.checked;if(draftButton)draftButton.disabled=busy||closed||uncertain||reading;if(picker)picker.disabled=busy||closed||uncertain||reading;if(filesList)for(const b of filesList.querySelectorAll('button'))b.disabled=busy||closed||uncertain||reading;if(historyPanel)for(const b of historyPanel.querySelectorAll('button'))b.disabled=busy||closed||uncertain||reading};
  check.onchange=update;
  form.oninput=e=>{if(e.target!==check){check.checked=false;update()}};
- cancel.onclick=()=>{if(!busy&&!reading){if(!closed&&!uncertain&&(attachments.length||Object.entries(inputs).some(([k,v])=>v.value!==(k==='body'?initialComposeBody(signature):'')))&&!globalThis.confirm?.(tr('Elveted a nem mentett levelet?','Discard the unsaved message?')))return;closed=true;voiceControls?.dispose();historyVersion++;historyController?.abort();historyRows=[];historyGroups=[];attachments=[];onCancel()}};
+ cancel.onclick=()=>{if(!busy&&!reading){if(!closed&&!uncertain&&(attachments.length||Object.entries(inputs).some(([k,v])=>v.value!==(k==='body'?initialComposeBody(signature):'')))&&!globalThis.confirm?.(tr('Elveted a nem mentett levelet?','Discard the unsaved message?')))return;closed=true;historyVersion++;historyController?.abort();historyRows=[];historyGroups=[];attachments=[];onCancel()}};
  if(draftButton)draftButton.onclick=async()=>{
-  if(busy||closed||uncertain||reading||voiceBusy||!isActive())return;
+  if(busy||closed||uncertain||reading||!isActive())return;
   if(!globalThis.confirm?.(tr('Mented a levelet a kiválasztott fiók Piszkozatok mappájába? Nem kerül elküldésre.','Save to this account’s Drafts folder? No email will be sent.')))return;
   let payload;try{payload=composePayload({action:'send',provider,fullCompose:true,draft:true,attachments,...Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.value]))})}
   catch{status.textContent=tr('Ellenőrizd a címzetteket és a levél tartalmát.','Check recipients and message content.');return}
@@ -165,7 +165,7 @@ export function createMailComposer({action,provider='outlook',accountLabel,origi
   }finally{busy=false;cancel.disabled=false;check.disabled=closed||uncertain;Object.values(inputs).forEach(i=>i.disabled=closed||uncertain);check.checked=false;update()}
  };
  form.onsubmit=async e=>{
-  e.preventDefault();if(busy||closed||uncertain||reading||voiceBusy||!check.checked)return;
+  e.preventDefault();if(busy||closed||uncertain||reading||!check.checked)return;
   let payload;try{payload=composePayload({action,provider,fullCompose:extended,attachments,...Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.value])),messageId:original?.id,folder:original?.folder})}
   catch{status.textContent='Ellenőrizd a címzetteket és a levél tartalmát.';return}
   if(extended&&!attachments.length&&/(?:csatol(?:tam|om|va|mány)|mellékel(?:tem|ve)|attached|attachment|enclosed)/iu.test(inputs.body.value)&&!globalThis.confirm?.(tr('A levél szövege csatolmányt említ, de nincs kiválasztott fájl. Ennek ellenére elküldöd?','The message mentions an attachment, but no file is selected. Send anyway?')))return;
@@ -187,6 +187,5 @@ export function createMailComposer({action,provider='outlook',accountLabel,origi
  };
  if(draftButton)controls.append(draftButton);form.append(confirmation,controls,status);root.append(form);
  form.id='co-signature-compose-form';submit.setAttribute('form',form.id);submit.classList.add('co-signature-send');cancel.classList.add('co-signature-back');cancel.setAttribute('aria-label',tr('Mégse','Cancel'));cancel.textContent='‹';submit.textContent='';submit.setAttribute('aria-label',tr('Küldés','Send'));submit.title=tr('Küldés','Send');const ns='http://www.w3.org/2000/svg',plane=doc.createElementNS(ns,'svg'),outline=doc.createElementNS(ns,'path');plane.setAttribute('viewBox','0 0 24 24');plane.setAttribute('aria-hidden','true');outline.setAttribute('d','M22 2 15 22 11 13 2 9 22 2 M11 13 22 2');plane.append(outline);submit.append(plane);header.prepend(cancel);header.append(submit);
- if(typeof dictation==='function')voiceControls=dictation({root,inputs,status,isActive,canStart:()=>!busy&&!closed&&!uncertain&&!reading,onBusy:value=>{voiceBusy=value;check.checked=false;update()},en,doc});
  return root;
 }

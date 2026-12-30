@@ -24,7 +24,7 @@ class Node{
   return null;
  }
 }
-function setup({speech,central=false}={}){
+function setup({speech}={}){
  const names=['hhQuickDialog','hhQuickShell','hhQuickRail','hhQuickFavoriteSearchV1172','hhQuickFavoriteSuggestionsV1172','hhQuickFavoriteMicV1172','hhQuickFavoriteSearchStatusV1172'];
  const els=Object.fromEntries(names.map(n=>[n,new Node('div',n)]));
  els.hhQuickDialog.open=true;els.hhQuickShell.dataset.mode='wheel';
@@ -33,15 +33,14 @@ function setup({speech,central=false}={}){
   {dataset:{id:'soup'},name:'Húsleves',description:'Közös · Leves'},
   {dataset:{id:'coffee'},name:'Cappuccino',description:'Kávé'},
  ].map(x=>Object.assign(new Node('button'),x));
- const chosen=[],notes=[];let binding=null,cancels=0;
+ const chosen=[],notes=[];
  const d={getElementById:id=>els[id],createElement:tag=>new Node(tag),listeners:{},
   addEventListener(name,fn){this.listeners[name]=fn}};
  const w={HH_NUTRITION_FAVORITES_WHEEL_NAV_V1172:{select:id=>(chosen.push(id),true)},
   SpeechRecognition:speech};
- if(central)w.SHOFieldVoice={bind(opts){binding=opts;return {cancel(){cancels++},refreshGauge(){}}}};
  const MutationObserver=class{observe(){}};
  vm.runInNewContext(script,{window:w,document:d,MutationObserver});
- return {w,d,els,chosen,notes,get binding(){return binding},get cancels(){return cancels}};
+ return {w,d,els,chosen,notes};
 }
 test('predictive search matches accents and partial recipe titles without cloud calls',()=>{
  const x=setup(),find=x.w.HH_NUTRITION_FAVORITES_SEARCH_V1172.find;
@@ -87,23 +86,4 @@ test('architecture preserves existing carousel and food photo/save paths',()=>{
  assert.match(wheel,/selection=next;selectUI\(\);centerCard\(next,true\)/);
  assert.doesNotMatch(script,/recordRecipe|recordSelected\(|Dropbox|fetch\(|saveRecipe\(/);
  assert.match(css,/hh-quick-search-v1172/);
-});
-
-test('central microphone updates the search field but never automatically selects or logs food',()=>{
- const x=setup({central:true}),b=x.binding;
- assert.ok(b);assert.equal(b.button,x.els.hhQuickFavoriteMicV1172);assert.equal(b.input,x.els.hhQuickFavoriteSearchV1172);
- assert.equal(b.valid(),true);assert.equal(b.allowed(),false,'no authenticated session');
- b.input.value='húsleves';b.afterInput();
- assert.equal(x.chosen.length,0);
- assert.equal(x.els.hhQuickFavoriteSuggestionsV1172.hidden,false);
- x.els.hhQuickDialog.open=false;x.els.hhQuickDialog.emit('close');
- assert.ok(x.cancels>0);assert.equal(b.valid(),false);
-});
-test('central voice and gauge assets are loaded together, no old recognizer',()=>{
- const html=get('index.html');
- assert.match(html,/sho-global-cost-gauge-v1\.js/);
- assert.match(html,/sho-field-voice-v1\.js/);
- assert.match(script,/SHOFieldVoice\?\.bind/);
- assert.doesNotMatch(script,/webkitSpeechRecognition/);
- assert.match(script,/gaugeHost:/);
 });

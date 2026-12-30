@@ -40,8 +40,8 @@ assert.match(css,/var\(--accent\)/);
 for(const id of [...new Set([...ui.matchAll(/\$\('([^']+1130)'\)/g)].map(x=>x[1]))]){
  assert.ok(html.includes('id="'+id+'"'),'missing manual UI '+id);
 }
-assert.match(ui,/voiceControl=w\.SHOFieldVoice\?\.bind/);assert.match(html,/sho-global-cost-gauge-v1\.js/);
-assert.doesNotMatch(ui,/webkitSpeechRecognition/);assert.match(ui,/afterInput:spoken=>speechResult\(spoken\)/);assert.match(ui,/if\(voiceBusy\)\{tell\(/);
+assert.match(ui,/recognition\.lang='hu-HU'/);
+assert.match(ui,/SpeechRecognition\|\|w\.webkitSpeechRecognition/);
 assert.match(ui,/showPredictions\(\)/);
 assert.match(html,/list="hhManualNames1130"/);
 assert.match(ui,/\.ai\.chat\(prompt,/);

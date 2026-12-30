@@ -11,7 +11,7 @@ export function draftFields(values){
  for(const [k,max] of [['subject',998],['body',16000]]){if(typeof values[k]!=='string'||values[k].length>max||values[k].includes('\0'))throw Error('invalid_mail_action');fields[k]=values[k]}
  return fields;
 }
-export function createExistingDraftEditor({draft,accountLabel,en=false,request,onSaved,onSent,onCancel,isActive=()=>true,dictation=null,doc=document}){
+export function createExistingDraftEditor({draft,accountLabel,en=false,request,onSaved,onSent,onCancel,isActive=()=>true,doc=document}){
  const tr=(hu,english)=>en?english:hu,make=(tag,txt='',cls='')=>{const el=doc.createElement(tag);el.textContent=txt;if(cls)el.className=cls;return el};
  const root=make('section','','co-panel co-compose co-compose-screen'),form=make('form','','co-compose-fields'),inputs={},initial={};
  const header=make('header','','co-signature-editor-head');header.append(make('h2',tr('Piszkozat szerkesztése','Edit draft')));root.append(header,make('p',accountLabel,'co-caption'));
@@ -26,20 +26,20 @@ export function createExistingDraftEditor({draft,accountLabel,en=false,request,o
  const confirmation=make('label',tr(' Ellenőriztem a mentett levelet és címzetteket.',' I reviewed the saved message and recipients.'),'co-compose-confirm');confirmation.prepend(check);
  const bar=make('div','','co-toolbar'),save=make('button',tr('Piszkozat mentése','Save draft'),'co-tool'),send=make('button',tr('Küldés','Send'),'co-tool'),cancel=make('button',tr('Vissza','Back'),'co-tool');
  save.type=send.type=cancel.type='button';bar.append(save);send.classList.add('co-signature-send');cancel.classList.add('co-signature-back');cancel.setAttribute('aria-label',tr('Vissza','Back'));cancel.textContent='‹';send.textContent='';send.setAttribute('aria-label',tr('Küldés','Send'));send.title=tr('Küldés','Send');const ns='http://www.w3.org/2000/svg',plane=doc.createElementNS(ns,'svg'),outline=doc.createElementNS(ns,'path');plane.setAttribute('viewBox','0 0 24 24');plane.setAttribute('aria-hidden','true');outline.setAttribute('d','M22 2 15 22 11 13 2 9 22 2 M11 13 22 2');plane.append(outline);send.append(plane);header.prepend(cancel);header.append(send);
- let busy=false,uncertain=false,closed=false,voiceBusy=false,voiceControls=null;
+ let busy=false,uncertain=false,closed=false;
  const dirty=()=>Object.entries(inputs).some(([k,v])=>v.value!==initial[k]);
  const update=()=>{
   const locked=busy||uncertain||closed;
-  save.disabled=locked||voiceBusy||!dirty();send.disabled=locked||voiceBusy||dirty()||!check.checked||!draft.to.length||!draft.body.trim();
-  check.disabled=locked||voiceBusy||dirty();cancel.disabled=busy;
-  for(const el of Object.values(inputs))el.disabled=locked;voiceControls?.sync();
+  save.disabled=locked||!dirty();send.disabled=locked||dirty()||!check.checked||!draft.to.length||!draft.body.trim();
+  check.disabled=locked||dirty();cancel.disabled=busy;
+  for(const el of Object.values(inputs))el.disabled=locked;
  };
  form.oninput=e=>{if(e.target!==check){check.checked=false;status.textContent=dirty()?tr('Küldés előtt mentsd a módosításokat.','Save changes before sending.'):''}update()};
  check.onchange=update;
  form.onsubmit=e=>e.preventDefault();
- cancel.onclick=()=>{if(busy)return;if(!closed&&!uncertain&&dirty()&&!globalThis.confirm?.(tr('Elveted a nem mentett módosításokat?','Discard unsaved changes?')))return;closed=true;voiceControls?.dispose();onCancel()};
+ cancel.onclick=()=>{if(busy)return;if(!closed&&!uncertain&&dirty()&&!globalThis.confirm?.(tr('Elveted a nem mentett módosításokat?','Discard unsaved changes?')))return;closed=true;onCancel()};
  async function mutate(action){
-  if(!isActive()||busy||uncertain||closed||voiceBusy)return;
+  if(!isActive()||busy||uncertain||closed)return;
   let fields={};
   if(action==='draft-update'){
    if(!dirty())return;
@@ -55,5 +55,5 @@ export function createExistingDraftEditor({draft,accountLabel,en=false,request,o
    status.textContent=uncertain?tr('A piszkozat megváltozott vagy a művelet eredménye bizonytalan. Frissítsd a Piszkozatok és Elküldött mappát; ne ismételd meg automatikusan.','Draft changed or outcome uncertain. Refresh Drafts and Sent; do not retry automatically.'):tr('A művelet nem sikerült. Ellenőrizd a fiók jogosultságát és a levél adatait.','Could not complete the action. Check account permission and message data.');
   }finally{busy=false;check.checked=false;update()}
  }
- save.onclick=()=>mutate('draft-update');send.onclick=()=>mutate('draft-send');form.append(confirmation,bar,status);root.append(form);if(typeof dictation==='function')voiceControls=dictation({root,inputs,status,isActive,canStart:()=>!busy&&!closed&&!uncertain,onBusy:value=>{voiceBusy=value;check.checked=false;update()},en,doc});update();return root;
+ save.onclick=()=>mutate('draft-update');send.onclick=()=>mutate('draft-send');form.append(confirmation,bar,status);root.append(form);update();return root;
 }

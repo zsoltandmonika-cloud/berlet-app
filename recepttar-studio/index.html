@@ -1058,9 +1058,7 @@ nav.bottom-nav {
 <div id="toast" class="toast"></div>
 
 <script src="../healthhub/central-vault/config.js"></script>
-<script src="hh-recipe-own-cloud-cf-preview.js?v=1168-rebelchef1&voice=20261230"></script>
-<script src="../sh9/shared/sho-global-cost-gauge-v1.js?v=1"></script>
-<script src="../sh9/shared/sho-field-voice-v1.js?v=1"></script>
+<script src="hh-recipe-own-cloud-cf-preview.js?v=1168-rebelchef1"></script>
 <script src="hh-cookbook-ai-cf-preview.js?v=2"></script>
 
 
@@ -1226,15 +1224,55 @@ nav.bottom-nav {
 </script>
 <script id="lenaBookVoiceV1">
 (function(){
+ const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
  const dialog=document.getElementById("whatCookDialog"),home=document.getElementById("homeView");
- const cloud=()=>window.HH_RECIPE_OWN_CLOUD_V1;
  const pairs=[
   {button:document.getElementById("bookSearchVoice"),field:document.getElementById("search"),status:document.getElementById("bookSearchVoiceStatus"),search:true},
   {button:document.getElementById("bookCookVoice"),field:document.getElementById("whatCookPrompt"),status:document.getElementById("bookCookVoiceStatus"),search:false}
  ].filter(p=>p.button&&p.field&&p.status);
- const controls=[];
- function tell(p,message){p.status.textContent=message}
- function jumpLocal(p){
+ let current=null;
+ function tell(p,message,ms=0){clearTimeout(p.timer);p.status.textContent=message;if(ms)p.timer=setTimeout(()=>p.status.textContent="",ms)}
+ function stop(session,reason=""){
+  if(current!==session)return;
+  current=null;clearTimeout(session.timeout);
+  session.p.button.setAttribute("aria-pressed","false");
+  session.p.button.setAttribute("aria-label",session.p.label);
+  tell(session.p,reason,reason?4500:0);
+  try{session.rec.abort()}catch(_){}
+ }
+ function errorText(code){
+  if(code==="not-allowed"||code==="service-not-allowed")return "A mikrofonengedély szükséges.";
+  if(code==="audio-capture")return "A mikrofon nem elérhető.";
+  if(code==="network")return "A hangfelismerő szolgáltatás nem elérhető.";
+  if(code==="no-speech")return "Nem hallottam beszédet. Próbáld újra.";
+  return "A hangfelismerés nem sikerült. A kézi bevitel működik.";
+ }
+ for(const p of pairs){
+  p.label=p.button.getAttribute("aria-label");
+  p.button.addEventListener("click",()=>{
+   if(current?.p===p){stop(current);return}
+   if(current)stop(current);
+   if(!Recognition){tell(p,"Ez a böngésző nem támogatja a hangfelismerést.",5500);return}
+   if(!p.search&&!dialog?.open)return;
+   if(p.search&&home?.hidden)return;
+   document.dispatchEvent(new Event("lena:book-wood-click"));
+   let rec;
+   try{rec=new Recognition()}catch(_){tell(p,errorText(""),4500);return}
+   const session={p,rec,timeout:0};current=session;
+   rec.lang="hu-HU";rec.continuous=false;rec.interimResults=false;rec.maxAlternatives=1;
+   p.button.setAttribute("aria-pressed","true");p.button.setAttribute("aria-label","Hangfelismerés leállítása");
+   tell(p,"Hallgatlak…");
+   rec.onresult=e=>{
+    if(current!==session)return;
+    const chunks=[];
+    for(let i=e.resultIndex||0;i<e.results.length;i++){if(e.results[i].isFinal!==false)chunks.push(e.results[i][0]?.transcript||"")}
+    let value=chunks.join(" ").trim();if(!value)return;
+    if(p.search)value=value.replace(/[.!?,;:]+$/u,"").trim();
+    if(!value)return;
+    p.field.value=p.search?value:[p.field.value.trim(),value].filter(Boolean).join(" ");
+    p.field.dispatchEvent(new Event("input",{bubbles:true}));
+    stop(session);
+    if(p.search){
      const query=p.field.value;
      // Mandatory snap can trap a smooth programmatic jump on the intro page.
      // Release it only during the explicit voice jump, then restore it.
@@ -1263,7 +1301,7 @@ nav.bottom-nav {
       if(done||!valid()){finish(false);return}
       if(document.hidden){timer=setTimeout(jump,100);return}
       const card=target();
-      if(!card){finish(false);return}
+      if(!card){finish(false);window.rebelChef?.submit();return}
       previousSnap=root.style.getPropertyValue("scroll-snap-type");previousPriority=root.style.getPropertyPriority("scroll-snap-type");
       root.style.setProperty("scroll-snap-type","none","important");released=true;
       const active=document.activeElement;if(active===p.field||active===p.button)active.blur();
@@ -1296,33 +1334,18 @@ nav.bottom-nav {
      document.addEventListener("lena:book-home",cancel,{once:true});
      timer=setTimeout(jump,160);
      setTimeout(()=>finish(false),3000);
- }
- for(const p of pairs){
-  const control=window.SHOFieldVoice?.bind({
-   button:p.button,input:p.field,client:()=>cloud()?.getVoiceClient?.(),
-   allowed:()=>cloud()?.hasVoiceSession?.()===true,
-   valid:()=>p.search?!home?.hidden&&!dialog?.open:dialog?.open===true,
-   report:t=>tell(p,t),replace:p.search,max:p.search?200:16000,
-   onBusy:busy=>{p.button.setAttribute("aria-label",busy?"Diktálás befejezése":p.search?"Hangkeresés indítása":"Hangbevitel indítása")},
-   afterInput:()=>{
-    if(!p.search)return;
-    const value=p.field.value.replace(/[.!?,;:]+$/u,"").trim();
-    if(value!==p.field.value){p.field.value=value;p.field.dispatchEvent(new Event("input",{bubbles:true}))}
-    // Never start a second paid search automatically when a local result is missing.
-    // The existing chef search button remains the explicit request.
-    if(document.querySelector("#grid > .card"))jumpLocal(p);
-   }
+    }
+   };
+   rec.onerror=e=>{if(current===session)stop(session,e.error==="aborted"?"":errorText(e.error))};
+   rec.onend=()=>{if(current===session)stop(session,"Nem érkezett hangszöveg.")};
+   session.timeout=setTimeout(()=>stop(session,"A hangbevitel időtúllépés miatt leállt."),20000);
+   try{rec.start()}catch(_){stop(session,errorText(""))}
   });
-  if(control)controls.push(control);
-  p.button.addEventListener("click",()=>document.dispatchEvent(new Event("lena:book-wood-click")));
  }
- const cancel=()=>window.SHOFieldVoice?.cancel();
- const refresh=()=>controls.forEach(c=>c.refreshGauge());
- window.addEventListener("healthhub:central-auth-changed",()=>{cancel();refresh()});
- window.addEventListener("pageshow",refresh);
- document.addEventListener("lena:book-home",cancel);
- dialog?.addEventListener("close",cancel);
- if(home&&typeof MutationObserver==="function")new MutationObserver(()=>{if(home.hidden)cancel();else refresh()}).observe(home,{attributes:true,attributeFilter:["hidden"]});
+ document.addEventListener("lena:book-home",()=>{if(current)stop(current)});
+ dialog?.addEventListener("close",()=>{if(current&&!current.p.search)stop(current)});
+ document.addEventListener("visibilitychange",()=>{if(document.hidden&&current)stop(current)});
+ if(home&&typeof MutationObserver==="function")new MutationObserver(()=>{if(home.hidden&&current?.p.search)stop(current)}).observe(home,{attributes:true,attributeFilter:["hidden"]});
 })();
 </script>
 <script id="lenaLiveWoodClockV1">

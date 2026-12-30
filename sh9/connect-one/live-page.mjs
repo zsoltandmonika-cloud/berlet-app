@@ -1,6 +1,6 @@
 import {createOutlookFolderPanel} from './outlook-folder-panel.mjs?v=20261228-bootfix-2';
 import {combineRecipientSources} from './recipient-sources.mjs';
-import {createExistingDraftEditor} from './mail-existing-draft-editor.mjs?v=20261230-voice-in-1';
+import {createExistingDraftEditor} from './mail-existing-draft-editor.mjs?v=20261229-signature-3';
 import {createCalendarFiles} from './calendar-file-panel.mjs';
 import {projectCalendarPlaces} from './calendar-saved-places.mjs';
 import {createCalendarEditor,createCalendarRsvp} from './calendar-full-editor.mjs?v=20261228-full-edit-8';
@@ -15,8 +15,7 @@ import {orderAccounts,moveAccountOrder} from './account-order.mjs?v=20261228-1';
 import {CALENDAR_ASSIGNEES,calendarEventLabelKey,defaultCalendarAssignee,defaultCalendarColor,projectCalendarLabel} from './calendar-labels.mjs?v=20261227-2';
 import {calendarMonthGrid,calendarMonthWindow,calendarAgendaWindow,calendarMonthLabel,calendarTodayMonth,calendarTodayKey,calendarShiftMonth,calendarEventDayKey,calendarEventOccursOn,calendarEventAgendaDay} from './calendar-overview.mjs?v=20261228-all-day-1';
 import {GMAIL_LABELS} from './gmail-folders.mjs';
-import {createMailComposer} from './mail-compose.mjs?v=20261230-voice-in-1';
-import {attachComposeDictation} from './mail-voice-input-v1.mjs?v=1';
+import {createMailComposer} from './mail-compose.mjs?v=20261229-signature-3';
 import {MAIL_FOLDERS,isProviderMailFolder,filterLoadedMail} from './mail-folders.mjs?v=20261228-bootfix-2';
 import {downloadAttachment} from './mail-attachments.mjs';
 import {createMailFrame} from './mail-html-renderer.mjs?v=20261229-reader-fit-3';
@@ -411,7 +410,6 @@ async function boot(){
   }
   panel.append(button(tr('Mégse','Cancel'),backTo));main.replaceChildren(panel);
  }
- const composeDictation=opts=>attachComposeDictation({...opts,client:auth,server:new URL(cfg.supabaseUrl).origin,publishableKey:cfg.publishableKey,getIdentity:async()=>{if(profile()!==p||liveTabs.hidden)return null;const fresh=await getSession(p);return fresh?.ownerId===session.ownerId&&fresh?.sessionId===session.sessionId?{owner:fresh.ownerId,sessionId:fresh.sessionId,profile:p,token:fresh.accessToken}:null}});
  async function compose(c,action='send',original=null,returnTo=null){
   if(!canWrite(c)||profile()!==p){stop();return}
   message('Küldő fiók ellenőrzése…');
@@ -421,9 +419,9 @@ async function boot(){
   if(action==='reply'){targets=await run(signal=>api.replyTargets(p,c,{messageId:original.id,folder:original.folder,signal}));if(!targets)return}
   const generation=epoch,back=()=>original?openMessage(c,original,original.folder,original.gmailLabel,original.backTo):typeof returnTo==='function'?returnTo():snapshot(c,'mail');
   const extended=LIVE_CONFIG.mailFullComposeEnabled===true;
-  const composer=createMailComposer({action,fullCompose:extended,en,provider:c.provider,dictation:!nativePairMode?composeDictation:null,isActive:()=>profile()===p&&generation===epoch&&!liveTabs.hidden,
+  const composer=createMailComposer({action,fullCompose:extended,en,provider:c.provider,
    ...(extended&&action==='send'?{onSaveDraft:mailAction=>{if(generation!==epoch||profile()!==p)throw Error('session_changed');return api.mailSaveDraft(p,c,{mailAction:{...mailAction,expectedSender:identity.address},signal:controller.signal})},onDraftSaved:()=>snapshot(c,'mail',c.provider==='gmail'?undefined:'drafts',2,'',false,c.provider==='gmail'?'DRAFT':undefined)}:{}),
-   ...(LIVE_CONFIG.mailFullComposeEnabled===true?{historyScope:{profile:p,ownerId:session.ownerId,sessionId:session.sessionId,accounts:[c]},loadHistory:({signal})=>combineRecipientSources(api.mailRecipientHistory(p,c,{signal}),api.recipientContacts(p,c,{signal})),historyAutoLoad:!mailHistorySuppressed.has(connectionKey(c)),onClearHistory:()=>mailHistorySuppressed.add(connectionKey(c)),onEnableHistory:()=>mailHistorySuppressed.delete(connectionKey(c))}:{}),accountLabel:accountName(c)+' · '+identity.address,signature:c.preferences?.signature??'',original:original?{...original,replyTargets:targets}:null,onCancel:back,onSubmit:async mailAction=>{
+   ...(LIVE_CONFIG.mailFullComposeEnabled===true?{historyScope:{profile:p,ownerId:session.ownerId,sessionId:session.sessionId,accounts:[c]},loadHistory:({signal})=>combineRecipientSources(api.mailRecipientHistory(p,c,{signal}),api.recipientContacts(p,c,{signal})),historyAutoLoad:!mailHistorySuppressed.has(connectionKey(c)),onClearHistory:()=>mailHistorySuppressed.add(connectionKey(c)),onEnableHistory:()=>mailHistorySuppressed.delete(connectionKey(c)),isActive:()=>profile()===p&&generation===epoch}:{}),accountLabel:accountName(c)+' · '+identity.address,signature:c.preferences?.signature??'',original:original?{...original,replyTargets:targets}:null,onCancel:back,onSubmit:async mailAction=>{
    if(generation!==epoch||profile()!==p)throw Error('session_changed');
    return (extended?api.mailFullSend:api.mailAction)(p,c,{mailAction:{...mailAction,expectedSender:identity.address,...(targets?{expectedReplyTo:targets}:{})},signal:controller.signal});
   }});
@@ -444,7 +442,7 @@ async function boot(){
   });
   if(!result||!loading.isConnected||profile()!==p)return;
   if(result.error){loading.append(node('p',result.error==='mail_draft_not_editable'?tr('Ez a formázott, csatolmányos vagy összetett piszkozat csak az eredeti szolgáltatóban szerkeszthető. A tartalma változatlan.','Edit this formatted, attached or complex draft in the original provider. Its contents are unchanged.'):tr('A piszkozat nem nyitható meg szerkesztésre. Ellenőrizd a jogosultságot és frissítsd a mappát.','Could not open draft for editing. Check permissions and refresh the folder.'),'co-caption'));return}
-  const generation=epoch,editor=createExistingDraftEditor({draft:result.draft,accountLabel:accountName(c)+' · '+result.identity.address,en,dictation:!nativePairMode?composeDictation:null,isActive:()=>profile()===p&&generation===epoch&&!liveTabs.hidden,
+  const generation=epoch,editor=createExistingDraftEditor({draft:result.draft,accountLabel:accountName(c)+' · '+result.identity.address,en,isActive:()=>profile()===p&&generation===epoch,
    request:mailAction=>{if(profile()!==p||generation!==epoch)throw Error('session_changed');return api.mailExistingDraft(p,c,{mailAction:{...mailAction,expectedSender:result.identity.address},signal:controller.signal})},
    onSaved:drafts,onSent:sent,onCancel:back});
   main.replaceChildren(editor);
