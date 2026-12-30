@@ -143,7 +143,7 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
    assert.equal(await page.locator('#qaHistoryRows button').count(),0);
    await page.locator('#qaHistoryFilter').fill('másik');
    await page.locator('#qaHistoryRows button').click();
-   await page.locator('#qaHistoryAnswer').getByText('QA stored answer',{exact:false}).waitFor({state:'visible'});
+   await page.locator('#qaHistoryAnswer').filter({hasText:'QA stored answer'}).waitFor({state:'visible'});
    assert.equal(await page.locator('#qaHistoryAnswer img').count(),0,'stored markup rendered as text');
    assert.equal(await page.evaluate(()=>window.__qa.asks),0,'opening saved Q&A does not invoke AI');
    await page.locator('#qaHistoryBack').click();
@@ -155,6 +155,25 @@ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42
    await page.locator('#qaHistoryClose').click();
    assert.equal(await page.locator('#qaHistoryAnswer').textContent(),'','close clears stored answer');
    assert.equal(await page.locator('#qaHistoryDialog').isVisible(),false);
+   // A second saved entry can be deleted only after confirmation and verified disappearance.
+   await page.evaluate(()=>window.__qa.historyRows.unshift({id:'00000000-0000-4000-8000-000000000003',question:'QA delete example',created_at:'2026-01-02T00:00:00Z'}));
+   if(view.name==='mobile')await page.locator('#idleDrawerHandle').click();
+   await page.locator('#qaHistoryOpen').click();
+   await page.locator('#qaHistoryRows').getByText('QA delete example').click();
+   await page.locator('#qaHistoryDelete').waitFor({state:'visible'});
+   page.once('dialog',d=>d.accept());
+   await page.locator('#qaHistoryDelete').click();
+   await page.locator('#qaHistoryStatus').filter({hasText:'mentett bejegyzés betöltve'}).waitFor({state:'visible'});
+   assert.equal(await page.locator('#qaHistoryRows').getByText('QA delete example').count(),0);
+   assert.ok(await page.evaluate(()=>!window.__qa.historyRows.some(x=>x.question==='QA delete example')),'confirmed delete removes only chosen record');
+   assert.ok(await page.evaluate(()=>window.__qa.historyRows.some(x=>x.question==='QA másik eszköz keresése')));
+   await page.locator('#qaHistoryRows').getByText('QA másik eszköz keresése').click();
+   await page.locator('#qaHistoryAnswer').filter({hasText:'QA stored answer'}).waitFor({state:'visible'});
+   // Even a cosmetic profile change must immediately clear and close the archive.
+   await page.evaluate(()=>{const selector=document.querySelector('header select');selector.dispatchEvent(new Event('change'))});
+   assert.equal(await page.locator('#qaHistoryDialog').isVisible(),false);
+   assert.equal(await page.locator('#qaHistoryAnswer').textContent(),'');
+   assert.equal(await page.evaluate(()=>window.__qa.asks),0,'archive operations never invoke AI');
    if(view.name==='mobile')assert.equal(await page.locator('#qaHistoryOpen').isVisible(),false,'History not visible outside drawer');
    assert.equal(await page.locator('#settings').isVisible(),false,'key setup absent from normal launcher');
    assert.equal(await page.locator('#panel').isVisible(),false,'transfer editor hidden unless clipboard fails');
