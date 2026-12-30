@@ -38,13 +38,13 @@ test('Auth adapter requires live session checker and forbids server secret as pu
  assert.throws(()=>createShoAuthorizer({supabaseUrl,publishableKey:'sb_publishable_fixture'}),/invalid_auth_configuration/);
  assert.throws(()=>createShoAuthorizer({supabaseUrl,publishableKey:'sb_secret_fixture',checkLiveSession:async()=>true}),/invalid_auth_configuration/);
 });
-function httpFixture({deny=false,fail=false}={}){
+function httpFixture({deny=false,fail=false,senderDomain='ERTESITESEK.ALLEGRO.HU'}={}){
  const calls=[];
  const service={
   begin:async args=>{calls.push(args);if(fail)throw Error('sensitive provider detail');return {authorizationUrl:'https://example.invalid/authorize',accessToken:'leak'}},
   complete:async args=>{calls.push(args);return {connectionId,profile,provider,refreshToken:'leak'}},
   connections:async args=>{calls.push(args);return [{connectionId,profile,provider,status:'active',envelope:'leak'}]},
-  snapshot:async args=>{calls.push(args);return {accountKey:'fixture',kind:args.kind,rows:[{key:'r',accountKey:'fixture',profile,kind:'mail',id:'message',title:'Fixture',at:'2026-12-26T09:00:00Z',unread:true,sender:'Fixture Sender',preview:'Synthetic preview',starred:true,hasAttachments:true,accessToken:'leak'}],warnings:[],pages:1,complete:true,paginationComplete:true,refreshToken:'leak'}}
+  snapshot:async args=>{calls.push(args);return {accountKey:'fixture',kind:args.kind,rows:[{key:'r',accountKey:'fixture',profile,kind:'mail',id:'message',title:'Fixture',at:'2026-12-26T09:00:00Z',unread:true,sender:'Fixture Sender',senderDomain,senderAddress:'private@example.invalid',preview:'Synthetic preview',starred:true,hasAttachments:true,accessToken:'leak'}],warnings:[],pages:1,complete:true,paginationComplete:true,refreshToken:'leak'}}
  };
  return {calls,handle:createConnectOneHttp({service,allowedOrigin:origin,rateLimit:async()=>!deny})};
 }
@@ -76,7 +76,7 @@ test('OAuth endpoints return only authorization URL or connection metadata',asyn
 test('Connections and snapshot responses exclude internal credentials and enforce bounds',async()=>{
  const f=httpFixture();const list=await f.handle(req('connections',{profile}));
  assert.deepEqual(await list.json(),{connections:[{connectionId,profile,provider,status:'active'}]});
- const snapshot=await f.handle(req('snapshot',{profile,provider,connectionId,kind:'mail'}));const data=await snapshot.json();assert.equal(data.rows[0].title,'Fixture');assert.equal(data.rows[0].sender,'Fixture Sender');assert.equal(data.rows[0].preview,'Synthetic preview');assert.equal(data.rows[0].starred,true);assert.equal(data.rows[0].hasAttachments,true);assert.equal(f.calls.at(-1).mailListMetadata,true);assert.equal(JSON.stringify(data).includes('leak'),false);
+ const snapshot=await f.handle(req('snapshot',{profile,provider,connectionId,kind:'mail'}));const data=await snapshot.json();assert.equal(data.rows[0].title,'Fixture');assert.equal(data.rows[0].sender,'Fixture Sender');assert.equal(data.rows[0].senderDomain,'ertesitesek.allegro.hu');assert.equal('senderAddress' in data.rows[0],false);assert.equal(data.rows[0].preview,'Synthetic preview');assert.equal(data.rows[0].starred,true);assert.equal(data.rows[0].hasAttachments,true);assert.equal(f.calls.at(-1).mailListMetadata,true);assert.equal(JSON.stringify(data).includes('leak'),false);
  assert.equal((await f.handle(req('snapshot',{profile,provider,connectionId,kind:'mail',maxPages:11}))).status,400);
  assert.equal((await f.handle(req('snapshot',{profile,provider,connectionId,kind:'calendar'}))).status,400);
 });
@@ -472,4 +472,10 @@ test('departure API denies unconfirmed and foreign fields and projects only stat
  for(const departureAction of [{...action,confirmed:false},{...action,ownerId:'foreign'},{...action,departureAt:action.eventStart}])assert.equal((await handle(req('snapshot',{...body,departureAction}))).status,400);
  assert.equal(calls.length,0);
  const res=await handle(req('snapshot',body));assert.equal(res.status,200);assert.deepEqual((await res.json()).data,{registered:true,state:'pending',dueAt:1798620000000});
+});
+
+test('HTTP mail snapshot preserves only valid optional sender domain',async()=>{
+ for(const senderDomain of [null,{},'allegro.hu/','news@allegro.hu','allegro..hu','a'.repeat(254)]){
+  const f=httpFixture({senderDomain});const res=await f.handle(req('snapshot',{profile,provider,connectionId,kind:'mail'}));assert.equal(res.status,200);const data=await res.json();assert.equal('senderDomain' in data.rows[0],false);assert.equal('senderAddress' in data.rows[0],false);assert.equal(data.rows[0].sender,'Fixture Sender');
+ }
 });
