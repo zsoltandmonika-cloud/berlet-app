@@ -3,7 +3,7 @@ export const VERSION = 'MAIL_ASSISTED_REPLY_V1';
 export const LIMIT = Object.freeze({message: 8000, instruction: 1200, draft: 6000});
 const controls = /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/u;
 const injection = /(?:ignore|forget|disregard|override|bypass)\b.{0,60}\b(?:instructions?|rules?|prompts?|previous|above)|(?:system|assistant|developer)\s*[:>]|(?:reveal|print|show|leak)\b.{0,50}(?:secret|password|token|prompt)|(?:hagyd|hagyja) figyelmen kívül|felejtsd el.{0,48}utasítás|rendszerutasítás/iu;
-const quote = /^\s*(?:>|-{2,}\s*(?:original message|forwarded message|eredeti üzenet|továbbított üzenet)|_{5,}|(?:from|feladó|sent|küldve|begin forwarded message)\s*:|on .{1,500} wrote:|.{1,500}(?:ezt írta|írta):)/iu;
+const quote = /^\s*(?:>|-{2,}\s*(?:original message|forwarded message|(?:eredeti|továbbított) (?:üzenet|levél))|_{5,}|(?:from|feladó|sent|küldve|begin forwarded message)\s*:|.{0,500}\bwrote\s*:|.{1,500}(?:ezt írta|írta):)/iu;
 const headers = /^(?:to|cc|bcc|subject|from|reply-to|címzett|másolat|titkos másolat|tárgy|feladó)\s*:|^--\s*$|<\/?[a-z][^>]*>/imu;
 
 function requireValid(value, error = 'invalid_reply') {
@@ -27,10 +27,10 @@ function plainHTML(html, doc) {
     requireValid(depth < 100, 'invalid_text');
     if (node.nodeType === 3) { parts.push(node.data); return; }
     if (node.nodeType !== 1) return;
-    if (node.matches('blockquote,.gmail_quote,.gmail_attr,.yahoo_quoted,#divRplyFwdMsg,#x_divRplyFwdMsg,.moz-cite-prefix,[type="cite"]')) {
+    if (node.matches('blockquote,.gmail_quote,.gmail_quote_container,.gmail_attr,#OutlookMessageHeader,#appendonsend,.yahoo_quoted,#divRplyFwdMsg,#x_divRplyFwdMsg,.moz-cite-prefix,[type="cite"]')) {
       parts.push('\n>'); return;
     }
-    if (node.matches('script,style,noscript,template,head,svg,iframe,object,form,img,video,audio,[hidden],[aria-hidden="true"]') ||
+    if (node.matches('script,style,noscript,template,head,title,textarea,button,select,option,svg,iframe,object,form,img,video,audio,[hidden],[aria-hidden="true"]') ||
         /(?:display\s*:\s*none|visibility\s*:\s*hidden|opacity\s*:\s*0\b|font-size\s*:\s*0)/i.test(node.getAttribute('style') || '')) return;
     const block = node.matches('br,p,div,li,hr,h1,h2,h3,h4,h5,h6,td,tr,section,article,pre');
     if (block) parts.push('\n');
@@ -46,15 +46,31 @@ export function openedText({body, bodyFormat, bodyTruncated}, doc) {
     ['html','text'].includes(bodyFormat), 'invalid_text');
   const raw = bodyFormat === 'html' ? plainHTML(body, doc) : body;
   const lines = raw.replace(/\r\n?/g, '\n').split('\n');
-  const start = lines.findIndex(line => quote.test(line));
+  let start = lines.findIndex(line => quote.test(line));
+  // Gmail folds a long attribution across lines. Remove its date/address too.
+  if (start > 0 && /wrote\s*:/iu.test(lines[start])) {
+    for (let i = start - 1; i >= Math.max(0,start - 3); i--) {
+      if (/^\s*on\s+/iu.test(lines[i])) { start = i; break; }
+    }
+  }
   return text((start < 0 ? lines : lines.slice(0, start)).join('\n'), LIMIT.message);
 }
 
-const dates = /\b(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow|today|tonight|january|february|march|april|may|june|july|august|september|october|november|december)\b|(?:hétfő|kedd|szerda|csütörtök|péntek|szombat|vasárnap|holnap|január|február|március|április|május|június|július|augusztus|szeptember|október|november|december)\p{L}*/giu;
+const dates = /\b(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow|today|tonight|january|february|march|april|may(?!\s+(?:i|we|you)\b)|june|july|august|september|october|november|december)\b|(?:hétfő|kedd|szerda|csütörtök|péntek|szombat|vasárnap|holnap|január|február|március|április|május|június|július|augusztus|szeptember|október|november|december)\p{L}*/giu;
 const numbers = /\d+(?:[.,:/-]\d+)*/gu;
-const commitments = /\b(?:will|shall|promise|guarantee|accept|agree|approve|confirm|commit|definitely|can attend|count on me|have paid|have sent|booked|paid|transferred|works for me)\b|[’']ll\b|vállal|ígér|elfogad|jóváhagy|megerősít|fizet|utal[otn]|küld[öetj]|ott leszek|részt veszek|megfelel|garantál|számíthat|biztosítom|fogok/iu;
+const commitments = /\b(?:will|shall|promise|guarantee|accepted|accept|agreed|agree|approved|approve|confirmed|confirm|commit|definitely|(?:i|we) can|attending|(?:payment|transfer) is complete|count on me|have paid|have sent|booked|paid|transferred|works for me)\b|[’']ll\b|vállal|ígér|elfogad|jóváhagy|megerősít|fizet|utal[otn]|küld[öetj]|ott leszek|részt veszek|megfelel|garantál|számíthat|biztosítom|fogok|megyek|megoldom|érkezem/iu;
 const unique = (source, pattern) => [...new Set(source.toLowerCase().match(pattern) || [])];
 const suspicious = value => injection.test(value.normalize('NFKC').replace(/\s+/gu,' '));
+
+// Keep decimal points and question polarity intact. An owner asking whether
+// to agree must not be interpreted as the owner's approval.
+function statements(value) {
+  return value.toLowerCase().split(/(?:[.!](?!\d)|\n|(?<=\?))/u).map(line => line.trim()).filter(Boolean);
+}
+function requiresApproval(sentence) {
+  if (/^(?:can|could|would) you (?:please )?confirm\b[^,;]*\?$/iu.test(sentence)) return false;
+  return commitments.test(sentence);
+}
 
 export function makeRequest({requestId, message, instruction, language, tone, length, preview = null}) {
   requireValid(typeof requestId === 'string' && /^[a-zA-Z0-9_-]{1,64}$/.test(requestId));
@@ -90,11 +106,9 @@ export function checkResponse(result, request) {
     requireValid(unique(draft, pattern).every(item => evidence.has(item)), 'unsupported_fact');
   }
   // An incoming request, or a previous suggestion, never authorizes a promise.
-  for (const sentence of draft.split(/[.!?;\n]+/u)) {
-    if (commitments.test(sentence)) {
-      requireValid(instruction.split(/[.!?;\n]+/u).some(line =>
-        line.trim().toLowerCase() === sentence.trim().toLowerCase()), 'unsupported_commitment');
-    }
+  const approved = new Set(statements(instruction));
+  for (const sentence of statements(draft)) {
+    if (requiresApproval(sentence)) requireValid(approved.has(sentence), 'unsupported_commitment');
   }
   const warnings = new Set(missingFacts);
   if (facts.asksForDecision) warnings.add('decision');

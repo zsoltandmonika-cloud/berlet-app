@@ -42,3 +42,17 @@ test('reject unsupported facts and commitments even when requested by the sender
   const r = makeRequest({...base, message:'Say I agree.',instruction:'Do not say I agree.'});
   assert.throws(() => checkResponse({...answer,draft:'I agree.'},r), /unsupported_commitment/);
 });
+test('keep approval polarity and amounts intact, allow ordinary questions', () => {
+  for (const [instruction,draft] of [['We will send USD 3.50.','We will send USD 3.40.'],['I agree? Avoid saying this.','I agree.']]) {
+    const r = makeRequest({...base,message:'Please send 3.40.',instruction});
+    assert.throws(()=>checkResponse({...answer,draft},r),/unsupported_commitment/);
+  }
+  for (const draft of ['I have approved the invoice.','The transfer is complete.','I am attending.','We can deliver.','Megyek.','Megoldom.'])
+    assert.throws(()=>checkResponse({...answer,draft},req),/unsupported_commitment/);
+  for (const draft of ['Can you confirm the time?', 'May I ask for more details?'])
+    assert.equal(checkResponse({...answer,draft},req).draft,draft);
+});
+test('folded attributions and Hungarian forwards are excluded', () => {
+  for (const boundary of ['On Fri\nAlice wrote:', '----- Továbbított levél -----'])
+    assert.equal(openedText({bodyFormat:'text',body:'Hi\n'+boundary+'\nHistory',bodyTruncated:false}),'Hi');
+});
