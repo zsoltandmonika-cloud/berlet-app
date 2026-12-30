@@ -1476,7 +1476,7 @@ function renderRecall(){
   const pick=document.createElement('button');pick.type='button';pick.id='recall-choice-'+i;pick.className='recall-choice';pick.textContent=q;pick.title=q;
   pick.onclick=()=>chooseRecall(q);
   const remove=document.createElement('button');remove.type='button';remove.className='recall-remove';remove.textContent='×';remove.setAttribute('aria-label','Keresés törlése: '+q);
-  remove.onclick=async()=>{if(activeRecallKey()!==key)return;remove.disabled=true;await deleteSharedRecall(key,q);if(activeRecallKey()===key){draft.focus();renderRecall()}};
+  remove.onclick=async()=>{if(activeRecallKey()!==key||!window.confirm('Törlöd ezt a keresést és a hozzá tartozó mentett válaszokat is? / Delete this search and its saved answers?'))return;remove.disabled=true;await deleteSharedRecall(key,q);if(activeRecallKey()===key){draft.focus();renderRecall()}};
   row.append(pick,remove);historyList.append(row);
  }
  historyPanel.hidden=false;
@@ -1543,54 +1543,6 @@ async function proposeLilliAfterAnswer(search,q,d,med,plan,intro){
  }catch{/* Optional pilot must never block or alter the completed answer. */}
 }
 
-function setRecallOwner(session){
- const next=typeof session?.user?.id==='string'?session.user.id:'';
- if(next!==recallOwner){closeQAHistory();clearLilliMemoryConsent();window.shoVoiceInput?.cancel();window.shoSignatureReadback?.stop();universalInput?.clear();if(recallOwner){cancelSearch('');$('clear').click();brief.value='';}publicHistoryThread=null;++sharedRecallGeneration;sharedRecallRows=[];sharedRecallAt=0;sharedRecallPending=null;closeRecall();recallOwner=next;queueMicrotask(()=>{universalInput?.sync();syncSendButton()});recallDismissed=true;resetCredit();if(next)setTimeout(()=>{refreshBalanceGuide().catch(()=>{});refreshSharedRecall().catch(()=>{})},0)}
-}
-if(sessionClient){
- sessionClient.auth.getSession().then(({data})=>setRecallOwner(data?.session)).catch(()=>{});
- sessionClient.auth.onAuthStateChange((_event,session)=>setRecallOwner(session));
-}
-draft.addEventListener('focus',()=>{recallDismissed=false;renderRecall();refreshSharedRecall().catch(()=>{})});
-draft.addEventListener('input',()=>{recallDismissed=false;renderRecall()});
-draft.addEventListener('blur',()=>{setTimeout(()=>{if(document.activeElement!==draft&&!historyPanel.contains(document.activeElement))closeRecall()},120)});
-historyPanel.addEventListener('pointerdown',e=>{if(e.target.closest('button'))e.preventDefault()});
-historyPanel.addEventListener('focusout',()=>{setTimeout(()=>{if(document.activeElement!==draft&&!historyPanel.contains(document.activeElement))closeRecall()},0)});
-$('searchRecallClear').onclick=async()=>{const key=activeRecallKey();if(!key)return;recallDismissed=true;closeRecall();await deleteSharedRecall(key);if(activeRecallKey()===key){recallDismissed=true;closeRecall();draft.focus()}};
-document.addEventListener('pointerdown',e=>{if(!historyPanel.contains(e.target)&&!e.target.closest('.voiceField')){recallDismissed=true;closeRecall()}});
-document.querySelector('header select')?.addEventListener('change',()=>{recallDismissed=true;closeRecall()});
-window.addEventListener('storage',e=>{if(e.key===activeRecallKey())renderRecall()});
-function recallKeydown(e){
- if(historyPanel.hidden||e.isComposing)return false;
- if(e.key==='Escape'){recallDismissed=true;closeRecall();return true}
- if(e.key==='ArrowDown'&&!e.shiftKey&&recallMatches.length){setRecallIndex(Math.min(recallIndex+1,recallMatches.length-1));return true}
- if(e.key==='ArrowUp'&&!e.shiftKey&&recallIndex>=0){setRecallIndex(recallIndex-1);return true}
- if((e.key==='Enter'||e.key==='Tab')&&!e.shiftKey&&recallIndex>=0&&recallMatches[recallIndex]){chooseRecall(recallMatches[recallIndex]);return true}
- return false;
-}
-
-const idleDrawer=$('idleDrawer'),idleHandle=$('idleDrawerHandle'),idleContent=$('idleDrawerContent');
-const extras=[$('lenaMediaGroup'),$('go'),$('missionControlPreview'),$('qaHistoryOpen')];
-const extraHomes=extras.map(node=>{const mark=document.createComment('idle-panel-home');node.before(mark);return {node,mark}});
-let drawerOpen=false;
-function setIdleDrawer(open){
- drawerOpen=!!open&&!keyAdminMode&&mobileReply.matches&&ready&&$('latest').hidden&&$('recovery').hidden&&!busy;
- idleDrawer.hidden=!drawerOpen;idleHandle.setAttribute('aria-expanded',String(drawerOpen));
-}
-function syncIdleDrawer(){
- const idle=!keyAdminMode&&mobileReply.matches&&ready&&$('latest').hidden&&$('recovery').hidden;
- for(const {node,mark} of extraHomes){
-  const move=mobileReply.matches;
-  if(move&&node.parentNode!==idleContent)idleContent.append(node);
-  else if(!move&&node.parentNode===idleContent)mark.after(node);
-  // Start hidden in HTML and reveal only after the correct parent is set.
-  node.hidden=keyAdminMode||!ready||!$('recovery').hidden;
- }
- document.body.classList.toggle('lena-idle-clean',idle);
- idleHandle.hidden=!idle||busy;
- if(!idle||busy)setIdleDrawer(false);
-}
-
 /* Q&A archive reads only existing server-saved public rows. Caller JWT + existing RLS.
    No inference, local transcript persistence, service-role key, or automatic context replay. */
 const qaHistoryDialog=$('qaHistoryDialog'),qaHistoryPageSize=30;
@@ -1619,7 +1571,8 @@ async function qaHistoryRead(scope,signal,{id=null,offset=0}={}){
  const res=await fetch(server+'/rest/v1/sho_lena_public_history_v1?'+query.toString(),{method:'GET',headers:{apikey:cfg.publishableKey,Authorization:'Bearer '+session.access_token,Accept:'application/json'},cache:'no-store',redirect:'error',signal});
  if(!res.ok)throw Error('history unavailable');
  const rows=await res.json();
- if(!qaHistoryCurrent(scope)||signal.aborted||!Array.isArray(rows)||rows.length>(id?1:qaHistoryPageSize))throw Error('history unavailable');
+ const currentSession=(await sessionClient?.auth.getSession())?.data?.session;
+ if(currentSession?.user?.id!==scope.owner||!qaHistoryCurrent(scope)||signal.aborted||!Array.isArray(rows)||rows.length>(id?1:qaHistoryPageSize))throw Error('history unavailable');
  if(rows.some(row=>row?.owner_user_id!==scope.owner||row?.profile_key!==(scope.profile==='m'?'monika':'zsolt')))throw Error('history unavailable');
  return {rows:rows.filter(row=>qaHistoryOwned(row,scope)),count:rows.length};
 }
@@ -1673,7 +1626,7 @@ $('qaHistoryOpen').onclick=()=>{
  const key=activeRecallKey();
  if(!key||!recallOwner||busy||lilliVisibleProfile()!==profile)return;
  closeQAHistory();setIdleDrawer(false);
- qaHistoryScope={owner:recallOwner,profile,key};qaHistoryDialog.showModal();loadQAHistory(true);
+ qaHistoryScope={owner:recallOwner,profile,key};const last=turns.at(-1);$('qaHistoryInfo').textContent='Mentett nyilvános keresések · Saved public searches'+(last?(last.historySaved?' · Az utolsó válasz mentése igazolt.':' · Az utolsó válasz mentése nem igazolt (pl. privát keresés).'):'');qaHistoryDialog.showModal();loadQAHistory(true);
 };
 $('qaHistoryClose').onclick=closeQAHistory;
 qaHistoryDialog.addEventListener('cancel',e=>{e.preventDefault();closeQAHistory()});
@@ -1702,6 +1655,55 @@ window.addEventListener('hashchange',closeQAHistory);
 window.addEventListener('storage',e=>{if(e.key==='hh-profile'||e.key==='hh-guardian-family-auth-v785')closeQAHistory()});
 window.addEventListener('pagehide',closeQAHistory);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)closeQAHistory()});
+
+
+function setRecallOwner(session){
+ const next=typeof session?.user?.id==='string'?session.user.id:'';
+ if(next!==recallOwner){closeQAHistory();clearLilliMemoryConsent();window.shoVoiceInput?.cancel();window.shoSignatureReadback?.stop();universalInput?.clear();if(recallOwner){cancelSearch('');$('clear').click();brief.value='';}publicHistoryThread=null;++sharedRecallGeneration;sharedRecallRows=[];sharedRecallAt=0;sharedRecallPending=null;closeRecall();recallOwner=next;queueMicrotask(()=>{universalInput?.sync();syncSendButton()});recallDismissed=true;resetCredit();if(next)setTimeout(()=>{refreshBalanceGuide().catch(()=>{});refreshSharedRecall().catch(()=>{})},0)}
+}
+if(sessionClient){
+ sessionClient.auth.getSession().then(({data})=>setRecallOwner(data?.session)).catch(()=>{});
+ sessionClient.auth.onAuthStateChange((_event,session)=>setRecallOwner(session));
+}
+draft.addEventListener('focus',()=>{recallDismissed=false;renderRecall();refreshSharedRecall().catch(()=>{})});
+draft.addEventListener('input',()=>{recallDismissed=false;renderRecall()});
+draft.addEventListener('blur',()=>{setTimeout(()=>{if(document.activeElement!==draft&&!historyPanel.contains(document.activeElement))closeRecall()},120)});
+historyPanel.addEventListener('pointerdown',e=>{if(e.target.closest('button'))e.preventDefault()});
+historyPanel.addEventListener('focusout',()=>{setTimeout(()=>{if(document.activeElement!==draft&&!historyPanel.contains(document.activeElement))closeRecall()},0)});
+$('searchRecallClear').onclick=async()=>{const key=activeRecallKey();if(!key||!window.confirm('Törlöd a profil összes mentett kérdését és válaszát minden eszközről? / Delete ALL saved questions and answers for this profile on every device?'))return;recallDismissed=true;closeRecall();await deleteSharedRecall(key);if(activeRecallKey()===key){recallDismissed=true;closeRecall();draft.focus()}};
+document.addEventListener('pointerdown',e=>{if(!historyPanel.contains(e.target)&&!e.target.closest('.voiceField')){recallDismissed=true;closeRecall()}});
+document.querySelector('header select')?.addEventListener('change',()=>{recallDismissed=true;closeRecall()});
+window.addEventListener('storage',e=>{if(e.key===activeRecallKey())renderRecall()});
+function recallKeydown(e){
+ if(historyPanel.hidden||e.isComposing)return false;
+ if(e.key==='Escape'){recallDismissed=true;closeRecall();return true}
+ if(e.key==='ArrowDown'&&!e.shiftKey&&recallMatches.length){setRecallIndex(Math.min(recallIndex+1,recallMatches.length-1));return true}
+ if(e.key==='ArrowUp'&&!e.shiftKey&&recallIndex>=0){setRecallIndex(recallIndex-1);return true}
+ if((e.key==='Enter'||e.key==='Tab')&&!e.shiftKey&&recallIndex>=0&&recallMatches[recallIndex]){chooseRecall(recallMatches[recallIndex]);return true}
+ return false;
+}
+
+const idleDrawer=$('idleDrawer'),idleHandle=$('idleDrawerHandle'),idleContent=$('idleDrawerContent');
+const extras=[$('lenaMediaGroup'),$('go'),$('missionControlPreview'),$('qaHistoryOpen')];
+const extraHomes=extras.map(node=>{const mark=document.createComment('idle-panel-home');node.before(mark);return {node,mark}});
+let drawerOpen=false;
+function setIdleDrawer(open){
+ drawerOpen=!!open&&!keyAdminMode&&mobileReply.matches&&ready&&$('latest').hidden&&$('recovery').hidden&&!busy;
+ idleDrawer.hidden=!drawerOpen;idleHandle.setAttribute('aria-expanded',String(drawerOpen));
+}
+function syncIdleDrawer(){
+ const idle=!keyAdminMode&&mobileReply.matches&&ready&&$('latest').hidden&&$('recovery').hidden;
+ for(const {node,mark} of extraHomes){
+  const move=mobileReply.matches;
+  if(move&&node.parentNode!==idleContent)idleContent.append(node);
+  else if(!move&&node.parentNode===idleContent)mark.after(node);
+  // Start hidden in HTML and reveal only after the correct parent is set.
+  node.hidden=keyAdminMode||!ready||!$('recovery').hidden;
+ }
+ document.body.classList.toggle('lena-idle-clean',idle);
+ idleHandle.hidden=!idle||busy;
+ if(!idle||busy)setIdleDrawer(false);
+}
 
 function inputHeight(scrollHeight,lineHeight,viewport){
  const cap=Math.max(46,Math.min(156,Math.floor(viewport*.36),Math.ceil(lineHeight*6+24)));
@@ -2742,7 +2744,7 @@ form.onsubmit=async e=>{
  const responseTopic=med?'medical':(intro||plan)?d.topic:(d.engine==='Cognitive MAX'?d.topic:(directTopic||(['accounting','justice'].includes(selectedTopic)?selectedTopic:d.topic)))||'luxury';
  if(!attached.length&&!intro&&typeof d.answer==='string'&&d.answer.trim())rememberRecall(q,!!plan||!!med||!!d.privateMode);
  if(d.historySaved===true&&historyUuid(d.historyThread)){publicHistoryThread=d.historyThread;refreshSharedRecall(true).catch(()=>{})}
- turns.push({intro,plan,medicalTarget:med,attachment:!!attached.length,privateMode:!!d.privateMode||!!med||!!attached.length,question:q,answer:d.answer,topic:responseTopic});show(responseTopic);
+ turns.push({intro,plan,medicalTarget:med,attachment:!!attached.length,privateMode:!!d.privateMode||!!med||!!attached.length,historySaved:d.historySaved===true,question:q,answer:d.answer,topic:responseTopic});show(responseTopic);
  $('currentQuestion').textContent=q;$('latest').hidden=$('clear').hidden=false;const host=$('replyBody');host.classList.toggle('intro-response',!!intro);if(intro){cancelReplyPhoto();renderIntroduction(host)}else {renderRichReply(host,d.engine==='Hybrid ULC'?cleanReplyText(d.answer,true).replace(/^\s*\[\[photo(?:-search)?:[^\]\r\n]+\]\]\s*$/gm,''):cleanReplyText(d.answer,true),plan||med||d.privateMode?'':q,responseTopic,d.engine==='Hybrid ULC'?[]:d.media);sectionedReply(host,d.productOffers,d.productSubject)}if(d.engine==='Hybrid ULC'){search.privateResult=!!d.privateMode;search.mediaShown=new Set();search.committed=true;ulcAddMedia(search,d.media);ulcRelatedSources(search,d.relatedSources);if(search.ulcDone){d.lilliStatus=search.ulcDone.lilliStatus;d.reviewStatus=search.ulcDone.reviewStatus||d.reviewStatus;d.mediaPending=false;usage({ready:true,spent:search.ulcDone.spent,pilotRemaining:search.ulcDone.pilotRemaining,budgetLimit:search.ulcDone.budgetLimit})}}renderLilliStamp(d);renderGoogleUsage(d.googleResearch);if(intro)$('answerSources').hidden=true;$('latest').scrollTop=0;
  $('speak').hidden=window.shoSignatureReadback?false:!window.speechSynthesis;setReadbackLabel('Felolvasás');lilliPreparedDraft=null;draft.value='';refresh();showReply();recordSearchElapsed(search,!intro);if(d.answer&&d.validation!=='partial')renderWorkProgress(search,{phase:'complete'});answerCue();msg(edited?'Az átadást korábban szerkesztetted. A friss választ kézzel adhatod hozzá.':'');
  if(!attached.length)void proposeLilliAfterAnswer(search,q,d,med,plan,intro);
