@@ -227,7 +227,30 @@
    if(!res.ok||!data.recipe)throw Error(data.error||'Ellenőrizd a HealthHub-belépést és a Léna profilt.');
    return data;
  }
+ // Voice and credit use the existing Health Vault session manager.
+ // No separate sign-in, token persistence, service-role key or refresh owner.
+ const voiceClient=Object.freeze({auth:Object.freeze({
+   async getSession(){
+     try{
+       if(BASE!=='https://vhsrupphzcjkdrusonzh.supabase.co'||!KEY)return {data:{session:null}};
+       const token=await access(),owner=await user();
+       if(!owner?.id||session()?.access_token!==token)return {data:{session:null}};
+       return {data:{session:{access_token:token,user:{id:owner.id}}}};
+     }catch(_){return {data:{session:null}}}
+   },
+   async getUser(token){
+     try{
+       if(BASE!=='https://vhsrupphzcjkdrusonzh.supabase.co'||!KEY||typeof token!=='string'||session()?.access_token!==token)throw Error('voice_auth_changed');
+       const r=await fetch(BASE+'/auth/v1/user',{headers:{apikey:KEY,Authorization:'Bearer '+token},cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000)});
+       if(!r.ok||session()?.access_token!==token)throw Error('voice_auth_changed');
+       const u=await r.json();if(!u?.id||session()?.access_token!==token)throw Error('voice_auth_changed');
+       return {data:{user:{id:u.id}},error:null};
+     }catch(_){return {data:{user:null},error:Error('voice_auth_changed')}}
+   }
+ })});
+ function getVoiceClient(){return voiceClient}
+ function hasVoiceSession(){return BASE==='https://vhsrupphzcjkdrusonzh.supabase.co'&&!!KEY&&!!session()?.access_token}
  w.HH_RECIPE_OWN_CLOUD_V1=Object.freeze({
-   account,available,user,signIn,download,putRecipe,listRecipes,getValue,putValue,listValues,deleteValue,deleteRecipe,cookbookAi,rebelChef
+   account,available,user,signIn,download,putRecipe,listRecipes,getValue,putValue,listValues,deleteValue,deleteRecipe,cookbookAi,rebelChef,getVoiceClient,hasVoiceSession
  });
 })(window);
