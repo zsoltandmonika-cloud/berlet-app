@@ -19,7 +19,7 @@ mountTwinMonitor({configReady});
 const runtime=readRuntime(localStorage);
 if(runtime){
  document.documentElement.dataset.mcMode='personal';
- await import('./pwa-runtime-ui.mjs?v=20261230-premium-gauge-2');
+ await import('./pwa-runtime-ui.mjs?v=20261230-premium-gauge-3');
  mountRuntimeSetup({connectedMode:true});
 }else{
  document.documentElement.dataset.mcMode='planning';
