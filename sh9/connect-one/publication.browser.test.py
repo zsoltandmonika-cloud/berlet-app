@@ -11,7 +11,8 @@ ROOT=Path(__file__).resolve().parents[2]
 server=ThreadingHTTPServer(("127.0.0.1",0),partial(SimpleHTTPRequestHandler,directory=str(ROOT)))
 Thread(target=server.serve_forever,daemon=True).start()
 base=f"http://127.0.0.1:{server.server_port}"
-calendar_day=(datetime.now(ZoneInfo("Europe/Budapest")).date()+timedelta(days=1)).isoformat()
+fixture_now=datetime.now(ZoneInfo("Europe/Budapest"))
+calendar_day=(fixture_now.date()+timedelta(days=1)).isoformat()
 calendar_start=calendar_day+"T10:00:00Z"
 calendar_end=calendar_day+"T11:00:00Z"
 try:
@@ -430,10 +431,12 @@ try:
         item.get_by_role("button",name="Törlés").click()
         expect(item).to_have_count(0)
         expect(panel.get_by_role("status")).to_have_text("Mentés ellenőrizve.")
-        page.clock.set_fixed_time(datetime.now(ZoneInfo("Europe/Budapest")))
+        page.clock.set_fixed_time(fixture_now)
         page.get_by_role("button",name="Havi nézet",exact=True).click()
         page.get_by_role("button",name="Ma",exact=True).click()
         expect(page.get_by_role("button",name="Havi nézet",exact=True)).to_have_attribute("aria-pressed","true")
+        if calendar_day[:7] != fixture_now.date().isoformat()[:7]:
+            page.get_by_role("button",name="Következő hónap").click()
         page.locator('[data-calendar-day="'+calendar_day+'"]').click()
         expect(page.get_by_text("Fixture calendar",exact=True)).to_be_visible()
         page.locator(".co-calendar-event").click()
@@ -506,6 +509,12 @@ try:
         assert page.evaluate("window.__calendarLabelWrites[0].assigned_to")=="zsolt"
         assert page.evaluate("window.__calendarLabelWrites[0].label")=="Munka"
         page.get_by_role("button",name="Naptár",exact=True).click()
+        # Returning from detail may reset the selected month/day. Select the fixture explicitly.
+        page.get_by_role("button",name="Havi nézet",exact=True).click()
+        page.get_by_role("button",name="Ma",exact=True).click()
+        if calendar_day[:7] != fixture_now.date().isoformat()[:7]:
+            page.get_by_role("button",name="Következő hónap").click()
+        page.locator('[data-calendar-day="'+calendar_day+'"]').click()
         expect(page.locator(".co-calendar-event")).to_contain_text("Munka")
         page.get_by_role("button",name="Agenda",exact=True).click()
         expect(page.locator(".co-calendar-event")).to_contain_text("Fixture calendar")
