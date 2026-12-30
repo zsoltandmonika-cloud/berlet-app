@@ -4,7 +4,7 @@
 (function(w,d){
 'use strict';
 const base=new URL('.',d.currentScript.src),server='https://vhsrupphzcjkdrusonzh.supabase.co';
-let loaded=null,active=null,gauge=null,gaugeClient=null;const subscriptions=new WeakSet();
+let loaded=null,active=null,gauge=null,gaugeClient=null,gaugeMeter=null;const subscriptions=new WeakSet();
 function sessionId(token){try{const p=token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');return JSON.parse(w.atob(p)).session_id||null}catch{return null}}
 const profile=()=>{try{return w.localStorage.getItem('hh-profile')==='m'?'m':'z'}catch{return 'z'}};
 async function identity(client,p,allowed){
@@ -19,7 +19,10 @@ function load(){return loaded??=import(new URL('../voice-lab/voice-input-client-
 function mountGauge(client){
  if(!client?.auth||!w.SHOCostGauge||!w.HH_CENTRAL_VAULT?.publishableKey)return;
  if(gaugeClient===client&&gauge)return;
- gauge?.stop();gaugeClient=client;gauge=w.SHOCostGauge.attach({client,server,publishableKey:w.HH_CENTRAL_VAULT.publishableKey});
+ gauge?.stop();gaugeMeter?.remove();gaugeClient=client;
+ gaugeMeter=d.createElement('div');d.body.append(gaugeMeter);
+ gauge=w.SHOCostGauge.attach({client,server,publishableKey:w.HH_CENTRAL_VAULT.publishableKey,meter:gaugeMeter});
+ if(!gauge){gaugeMeter.remove();gaugeMeter=null;}
 }
 function insert({value,start,end,max,transcript}){
  if(typeof transcript!=='string'||!transcript.trim()||transcript.includes('\0')||!Number.isInteger(start)||!Number.isInteger(end)||start<0||end<start||end>value.length)throw Error('voice_field_changed');
