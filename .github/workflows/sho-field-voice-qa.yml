@@ -10,6 +10,7 @@ on:
       - 'healthhub/guardian/**'
       - 'sh9/smart-travel/taxi/**'
       - 'healthhub/tests/family-tasks-status-note-voice-v883.test.cjs'
+      - 'healthhub/tests/family-tasks-v881.test.cjs'
       - 'healthhub/tests/guardian-map-search-v819.test.cjs'
       - '.github/workflows/sho-field-voice-qa.yml'
 permissions:
@@ -22,5 +23,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test sh9/shared/sho-field-voice-v1.test.cjs sh9/shared/sho-global-cost-gauge-v1.test.cjs healthhub/tests/family-tasks-status-note-voice-v883.test.cjs healthhub/tests/guardian-map-search-v819.test.cjs sh9/smart-travel/taxi/tests/taxi-tile-navigation-v4.test.cjs
+      - run: node --test sh9/shared/sho-field-voice-v1.test.cjs sh9/shared/sho-global-cost-gauge-v1.test.cjs healthhub/tests/family-tasks-v881.test.cjs healthhub/tests/family-tasks-status-note-voice-v883.test.cjs healthhub/tests/guardian-map-search-v819.test.cjs sh9/smart-travel/taxi/tests/taxi-tile-navigation-v4.test.cjs
       - run: node --check sh9/shopping/smart-list-v1.js && node --check sh9/family-hub/family-tasks-v880.js && node --check healthhub/guardian/guardian-map-search-v819.js && node --check sh9/smart-travel/taxi/taxi-route-v8-fare-map.js
