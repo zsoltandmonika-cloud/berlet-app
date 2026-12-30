@@ -17,18 +17,20 @@ export async function runNarrationV4({voiceId,text,connect,claim,settle,onAudio=
   // Clock begins after claim, never extend the provider deadline on activity.
   receiver=createNarrationReceiver({voiceId,text,maxSeconds:NARRATION_SECONDS,onAudio,now});
   final=await new Promise((resolve,reject)=>{
-   let ws,done=false,opened=false,started=false,deadline,heartbeat,tailTimer;
+   let ws,done=false,opened=false,started=false,deadline,heartbeat,tailTimer,gracefulTimer;
    const finish=(err,result)=>{
     if(done)return;done=true;
-    clock.clearTimeout(deadline);clock.clearTimeout(tailTimer);clock.clearInterval(heartbeat);
+    clock.clearTimeout(deadline);clock.clearTimeout(tailTimer);clock.clearTimeout(gracefulTimer);clock.clearInterval(heartbeat);
     signal?.removeEventListener('abort',abort);
     try{ws?.terminate()}catch{}
     if(err)reject(Error(err));else resolve(result);
    };
    const abort=()=>finish('cancelled');
    const send=e=>ws.send(JSON.stringify(e));
-   const close=()=>{try{send(receiver.closeRequest())}catch{finish('close_failed')}};
+   const close=()=>{if(done||receiver.phase!=='receiving')return;clock.clearTimeout(tailTimer);try{send(receiver.closeRequest())}catch{finish('close_failed')}};
    deadline=clock.setTimeout(()=>finish('reserved_duration_exceeded'),NARRATION_SECONDS*1000);
+   // Request finalization before the hard deadline, even when transcript fidelity is uncertain.
+   gracefulTimer=clock.setTimeout(close,(NARRATION_SECONDS-5)*1000);
    signal?.addEventListener('abort',abort,{once:true});
    if(signal?.aborted)return abort();
    try{
