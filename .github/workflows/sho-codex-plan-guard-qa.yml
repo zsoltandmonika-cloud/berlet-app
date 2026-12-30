@@ -97,3 +97,12 @@ jobs:
           node --check oracle-mail-reply-pilot-server.mjs
           node --test codex-mail-reply-pilot.test.mjs oracle-mail-reply-pilot-server.test.mjs
           python3 -m py_compile oracle-mail-reply-pilot-rollout.py
+
+      - name: Three-step Smart Email Answer handover (synthetic provider only)
+        run: |
+          node --check mail-reply-continuation-contract.mjs
+          node --check codex-mail-reply-continuation.mjs
+          node --check codex-mail-reply-continuation-provider.mjs
+          node --check oracle-mail-reply-continuation-server.mjs
+          node --test codex-mail-reply-continuation.test.mjs
+          python3 -m py_compile oracle-mail-reply-continuation-rollout.py
