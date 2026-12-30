@@ -37,3 +37,18 @@ test('single credit meter moves into and out of an eligible modal without duplic
  modal.open=false;h.window.SHOFieldVoice.mountGauge(h.client,modal);
  assert.equal(h.document.body.node,meter);assert.equal(meter.parentElement,h.document.body);assert.equal(h.mounts,1);
 });
+
+test('release guards keep task, note and Taxi actions out of an active dictation',()=>{
+ const task=read('sh9/family-hub/family-tasks-v880.js');
+ const note=read('sh9/smart-notes/index.html');
+ const taxi=read('sh9/smart-travel/taxi/taxi-route-v8-fare-map.js');
+ assert.match(task,/if\(titleVoiceBusy\)/);
+ assert.match(task,/if\(statusNoteRecognition\)/);
+ assert.match(note,/async function save\(archive=null\)\{if\(recognition\)/);
+ assert.match(note,/if\(busy\|\|recognition\)\{scheduleSave\(\)/);
+ assert.match(note,/profile===\(localStorage\.getItem\('hh-profile'\)==='m'\?'monika':'zsolt'\)/);
+ assert.match(taxi,/valid:\(\)=>dialog\.open/);
+ assert.match(taxi,/gaugeHost:\(\)=>dialog\.open\?dialog:null/);
+ assert.match(taxi,/dialog\.addEventListener\('close'/);
+ assert.match(taxi,/tx-mic\[aria-pressed="true"\]/);
+});
