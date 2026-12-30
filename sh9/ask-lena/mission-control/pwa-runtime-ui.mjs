@@ -1,5 +1,6 @@
 // Integrated SHO PWA owner controller. Same existing DOM and native route.
 import {applyLanguage} from './i18n.mjs';
+import {createUsageGauge} from './codex-plan-gauge.mjs?v=20261230-1';
 import {readRuntime} from './personal-runtime-link.mjs?v=20261221-5';
 import {createPwaTransport} from './pwa-runtime-transport.mjs?v=20261224-project-execution-5';
 const runtime=readRuntime(localStorage),transport=createPwaTransport({runtime});
@@ -25,6 +26,9 @@ const lap=n=>{if(!Number.isSafeInteger(n)||n<0)return '--:--:--.---';const p=(v,
 function set(id,txt){if($(id))$(id).textContent=txt}
 function listInto(id,nodes){if($(id))$(id).replaceChildren(...nodes)}
 const current=()=>missions.find(m=>m.id===selected)??null;
+const usageGauge=createUsageGauge(document);let codexUsage=null;
+document.querySelector('.mission-card .section-head').after(usageGauge.root);
+function renderUsage(){usageGauge.root.hidden=!authenticated;usageGauge.update(authenticated&&connected?codexUsage:null,{lang});}
 const projectStatusCard=el('section',undefined,'card fields');projectStatusCard.id='mc-oracle-project-status';
 const projectStatusTitle=el('h2'),projectStatusNote=el('p',undefined,'empty-note'),projectStatusList=el('div',undefined,'stack');
 projectStatusCard.append(projectStatusTitle,projectStatusNote,projectStatusList);document.querySelector('#home-view').prepend(projectStatusCard);
@@ -109,7 +113,7 @@ const loginBtn=button('Csatlakozás · Tailscale',()=>signIn(true),'primary');
 const configBtn=button('Kapcsolat beállítása',()=>showView('settingsview'));
 login.append(loginTitle,loginNote,loginBtn,configBtn);document.querySelector('main').prepend(login);
 function showLogin(){
- authenticated=false;connected=false;missions=[];active=null;selected=null;transport.clear();clearProjectStatus();
+ authenticated=false;connected=false;missions=[];active=null;selected=null;transport.clear();clearProjectStatus();codexUsage=null;renderUsage();
  $('open-create').disabled=true;
  for(const n of document.querySelectorAll('.global-nav button'))n.disabled=!['home','settingsview'].includes(n.dataset.view);
  showView('home');render()
@@ -160,6 +164,7 @@ function receiptNode(m,r){
  const actions=el('div',undefined,'pair');actions.append(button(tr('Forrásjelölt','Candidate'),()=>artifact(m,r,'candidate')),button('QA JSON',()=>artifact(m,r,'qa')));if(r.originalSha256)actions.append(button(tr('Eredeti','Original'),()=>artifact(m,r,'original')));row.append(actions);return row
 }
 function render(){
+ renderUsage();
  const old=selected;
  if(!current())selected=active??missions[0]?.id??null;
  if(selected!==old)approve.checked=false;
@@ -186,7 +191,7 @@ function render(){
  listInto('mc-project-list',[...new Set(missions.map(j=>j.scope.project))].map(p=>el('p',p,'card')));
  controls();renderProjectStatus();
 }
-async function refresh(){if(departing||!authenticated||busy||loading)return;loading=true;controls();try{const d=await api('/api/missions');if(!Array.isArray(d.missions)||d.mode!=='personal-self-hosted'||d.productionWrites!==false)throw Error('CONTROL_PROTOCOL_INVALID');const wasConnected=connected;missions=d.missions;active=d.active;connected=true;restored();render();void refreshProjectStatus();if(!wasConnected)msg('')}catch(e){connected=false;missions=[];active=null;approve.checked=false;clearProjectStatus();defer();render();if(auto)reconnectNotice();else msg(e.message);set('mc-connection',tr('Kapcsolat megszakadt','Disconnected'));set('mc-timer-connection','—')}finally{loading=false;controls()}}
+async function refresh(){if(departing||!authenticated||busy||loading)return;loading=true;controls();try{const d=await api('/api/missions');if(!Array.isArray(d.missions)||d.mode!=='personal-self-hosted'||d.productionWrites!==false)throw Error('CONTROL_PROTOCOL_INVALID');const wasConnected=connected;missions=d.missions;active=d.active;codexUsage=d.codexUsage??null;connected=true;restored();render();void refreshProjectStatus();if(!wasConnected)msg('')}catch(e){connected=false;missions=[];active=null;codexUsage=null;approve.checked=false;clearProjectStatus();defer();render();if(auto)reconnectNotice();else msg(e.message);set('mc-connection',tr('Kapcsolat megszakadt','Disconnected'));set('mc-timer-connection','—')}finally{loading=false;controls()}}
 function reconnect(){if(departing||document.hidden||busy||loading||Date.now()<nextAttempt)return;if(authenticated)void refresh();else if(auto)void signIn()}
 
 async function command(action){
@@ -234,11 +239,11 @@ privateSettings.append(privateTitle,logoutBtn);settings.prepend(privateSettings)
 function language(next){lang=next==='en'?'en':'hu';document.documentElement.lang=lang;$('language').value=lang;try{localStorage.setItem('sho-mission-control-language',lang)}catch{}applyLanguage(document,lang);loginTitle.textContent=tr('Oracle motor','Oracle runtime');loginNote.textContent=tr('Csatlakozz a saját Tailscale-hálózatodhoz. A vezérlés itt, a SHO Mission Controlban történik.','Connect to your own Tailscale network. Control stays in SHO Mission Control.');loginBtn.textContent=tr('Csatlakozás · Tailscale','Connect · Tailscale');configBtn.textContent=tr('Kapcsolat beállítása','Connection settings');privateTitle.textContent=tr('Oracle munkamenet','Oracle session');logoutBtn.textContent=tr('Kijelentkezés','Sign out');$('review').textContent=tr('Küldetés mentése ellenőrzésre','Save mission for approval');for(const [key,hu,en] of [['intro','Személyes Oracle runtime · szerveroldali mentés','Personal Oracle runtime · server-side persistence'],['disconnected','Codex · privát motor','Codex · private engine'],['govHelp','Pontos jóváhagyott scope, mérföldkövenként önálló QA. Nincs automatikus élesítés.','Exact approved scope, independent QA per milestone. No automatic deployment.'],['previewHelp','A küldetés mentése után a szerveren rögzített hatókör ellenőrizhető.','After saving, review the scope stored on your server.'],['milestoneHelp','Minden mérföldkő egy külön forrásjelölt és 3–24 független teszt.','Each milestone produces a separate source candidate and 3–24 independent tests.'],['registryNote','A projektnevek a mentett küldetésekből származnak. A szolgáltatói írási jogosultság nem aktív.','Projects come from saved missions. Provider write permissions are not active.']])for(const n of document.querySelectorAll('[data-i18n="'+key+'"]'))n.textContent=tr(hu,en);approveText.textContent=tr('Ellenőriztem a teljes hatókört és a független teszteket; nincs fizetős kreditfelhasználás.','I reviewed the scope and independent tests; no paid credit spending.');start.textContent=tr('Hatókör lezárása és indítás','Approve scope and start');for(const n of document.querySelectorAll('[data-i18n="alpha"]'))n.textContent='SHO MISSION CONTROL · Oracle';set('engine-status','Codex · owner-local');render()}
 $('language').addEventListener('change',()=>language($('language').value));
 language(lang);showLogin();
-setInterval(reconnect,2000);
+setInterval(()=>{renderUsage();reconnect()},2000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)reconnect()});
 window.addEventListener('online',()=>{nextAttempt=0;reconnect()});
 window.addEventListener('pagehide',event=>{
- departing=true;connected=false;approve.checked=false;clearProjectStatus();controls();
+ departing=true;connected=false;codexUsage=null;renderUsage();approve.checked=false;clearProjectStatus();controls();
  // A BFCache return keeps the in-memory token; real navigation revokes it
  // best-effort. No credential is written to storage.
  if(!event.persisted){transport.release();authenticated=false}
