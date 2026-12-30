@@ -4,7 +4,7 @@ import {independentPreflight} from './oracle-independent-qa-preflight.mjs';
 import {assessPlanPreflight} from './codex-plan-usage.mjs';
 import {checkDynamic} from './dynamic-qa.mjs';
 import {createPilotWorker as createM1Worker,pilotDigest as m1Digest} from './codex-mail-reply-pilot.mjs';
-import {continuationDraft,continuationDigest,approvedPrompts,sourceAllowed,predecessorSourceAllowed} from './mail-reply-continuation-contract.mjs';
+import {continuationDraft,continuationDigest,approvedPrompts,sourceAllowed,predecessorSourceAllowed,handoverPrompt} from './mail-reply-continuation-contract.mjs';
 import {lstatSync,readFileSync,openSync,writeFileSync,fsyncSync,closeSync,existsSync} from 'node:fs';
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
@@ -17,24 +17,24 @@ function readJson(d,name){privateDir(d);const p=join(d,name),s=lstatSync(p);need
 function exclusive(d,name,v){privateDir(d);const f=openSync(join(d,name),'wx',0o600);try{writeFileSync(f,JSON.stringify(v)+'\n');fsyncSync(f)}finally{closeSync(f)}const dd=openSync(d,'r');try{fsyncSync(dd)}finally{closeSync(dd)}}
 const zero=x=>x?.status==='observed'&&x.credits?.hasCredits===false&&x.credits?.unlimited===false&&/^0+(?:\.0+)?$/.test(x.credits.balance??'');
 const M1_ID='m-4d76a5a4-15bc-40a2-bc8b-0d167fbf8365';
-function previousM1(root){
+function previousM1(root,expectedId=M1_ID){
  // Inspect terminal state BEFORE opening the old worker. Never recover or
  // mutate a running predecessor. The previous grant cannot dispatch here.
  privateDir(root);const dir=join(root,'missions'),gdir=join(root,'grant');privateDir(dir);privateDir(gdir);
  const p=join(dir,'missions.json'),s=lstatSync(p);
  need(s.isFile()&&!s.isSymbolicLink()&&s.uid===process.getuid()&&(s.mode&0o077)===0&&s.size<=4000000,'M1_STORE_UNSAFE');
  const old=JSON.parse(readFileSync(p,'utf8')),m=old.missions?.[0];
- need(old.version===1&&old.missions?.length===1&&m?.id===M1_ID&&m.digest===m1Digest&&m.status==='completed'&&m.completed===1&&m.operation===null&&m.receipts?.length===1,'M1_NOT_COMPLETED');
+ need(old.version===1&&old.missions?.length===1&&m?.id===expectedId&&m.digest===m1Digest&&m.status==='completed'&&m.completed===1&&m.operation===null&&m.receipts?.length===1,'M1_NOT_COMPLETED');
  const w=createM1Worker({directory:dir,grantDirectory:gdir,execute:async()=>{throw Error('M1_READ_ONLY')}});
  const r=m.receipts[0],source=w.artifact(m.id,1,'candidate').content,qa=JSON.parse(w.artifact(m.id,1,'qa').content);
  const intent=readJson(gdir,'dispatch-intent.json'),provider=readJson(gdir,'provider-result.json');
  need(r.qa==='PASS'&&r.cases===10&&predecessorSourceAllowed(0,source)&&hash(source)===r.sourceSha256&&qa.qa==='PASS'&&qa.cases===10&&qa.sourceSha256===r.sourceSha256&&intent.missionId===m.id&&intent.operationId===r.operationId&&provider.missionId===m.id&&provider.operationId===r.operationId&&provider.sourceSha256===r.sourceSha256&&zero(provider.usageAfter),'M1_EVIDENCE_UNVERIFIED');
- return {w,m:w.get(m.id),sourceSha256:r.sourceSha256}
+ return {w,m:w.get(m.id),sourceSha256:r.sourceSha256,source}
 }
-export const inspectM1=root=>{const p=previousM1(root);return {missionId:p.m.id,sourceSha256:p.sourceSha256,qa:'PASS',cases:10}};
-export function createContinuationWorker({directory,grantDirectory,m1Root,execute,now=Date.now,precheck=independentPreflight,check=checkDynamic}){
+export const inspectM1=(root,expectedId=M1_ID)=>{const p=previousM1(root,expectedId);return {missionId:p.m.id,sourceSha256:p.sourceSha256,qa:'PASS',cases:10}};
+export function createContinuationWorker({directory,grantDirectory,m1Root,m1ExpectedId=M1_ID,execute,now=Date.now,precheck=independentPreflight,check=checkDynamic}){
  need(typeof execute==='function','CHAIN_EXECUTOR_REQUIRED');privateDir(grantDirectory);
- const old=previousM1(m1Root);
+ const old=previousM1(m1Root,m1ExpectedId);
  let worker,readyStep=-1;
  const current=()=>worker.active?worker.get(worker.active):null;
  const eligible=m=>m&&m.status==='running'&&m.digest===continuationDigest&&m.approvedDigest===m.digest&&m.approvalExpiresAt>now()&&m.completed<count&&m.control===null;
@@ -46,16 +46,16 @@ export function createContinuationWorker({directory,grantDirectory,m1Root,execut
   return g
  }
  function predecessors(m){
-  const first=inspectM1(m1Root);need(first.sourceSha256===old.sourceSha256,'M1_EVIDENCE_CHANGED');
-  let prior=first.sourceSha256;
+  const first=previousM1(m1Root,m1ExpectedId);need(first.sourceSha256===old.sourceSha256,'M1_EVIDENCE_CHANGED');
+  let prior=first.sourceSha256,source=first.source;
   for(let i=0;i<m.completed;i++){
    const r=m.receipts[i],intent=readJson(grantDirectory,filename('dispatch-intent',i)),provider=readJson(grantDirectory,filename('provider-result',i));
    const src=worker.artifact(m.id,i+1,'candidate').content,qa=JSON.parse(worker.artifact(m.id,i+1,'qa').content);
    need(r.step===i+1&&r.qa==='PASS'&&r.cases===continuationDraft().tasks[i].cases.length&&sourceAllowed(i,src)&&hash(src)===r.sourceSha256&&qa.qa==='PASS'&&qa.sourceSha256===r.sourceSha256&&qa.cases===r.cases&&intent.missionId===m.id&&intent.operationId===r.operationId&&intent.predecessorSourceSha256===prior&&provider.missionId===m.id&&provider.operationId===r.operationId&&provider.sourceSha256===r.sourceSha256&&zero(provider.usageAfter),'CHAIN_PREDECESSOR_UNVERIFIED');
-   prior=r.sourceSha256
+   prior=r.sourceSha256;source=src
   }
   for(let i=m.completed;i<count;i++)need(!existsSync(join(grantDirectory,filename('dispatch-intent',i)))&&!existsSync(join(grantDirectory,filename('provider-result',i))),'CHAIN_ALREADY_ATTEMPTED');
-  return prior
+  return {sha:prior,source}
  }
  worker=createDynamicMissions({directory,now,
   precheck:async()=>{
@@ -66,12 +66,12 @@ export function createContinuationWorker({directory,grantDirectory,m1Root,execut
    const m=current(),i=m?.completed;
    need(eligible(m)&&readyStep===i&&m.operation?.step===i+1&&prompt===approvedPrompts[i],'CHAIN_NOT_ADMITTED');
    const g=grant(m),prior=predecessors(m);let authorized=false;
-   const result=await execute({prompt,authorize:({usage,now:observed})=>{
+   const result=await execute({prompt:handoverPrompt(i,prior.source),authorize:({usage,now:observed})=>{
     const t=now(),fresh=current();
     if(authorized||readyStep!==i||!eligible(fresh)||fresh.id!==m.id||fresh.completed!==i||fresh.operation?.id!==m.operation.id||!Number.isSafeInteger(observed)||Math.abs(t-observed)>1000)return null;
     const verified=grant(fresh);
-    if(JSON.stringify(verified)!==JSON.stringify(g)||predecessors(fresh)!==prior||!assessPlanPreflight(usage,{now:t,autoReloadDisabled:true}).preflightPassed)return null;
-    exclusive(grantDirectory,filename('dispatch-intent',i),{version:1,missionId:fresh.id,digest:fresh.digest,operationId:fresh.operation.id,step:i+1,predecessorSourceSha256:prior,createdAt:t,usageBefore:usage,incrementalCost:'UNVERIFIED'});
+    if(JSON.stringify(verified)!==JSON.stringify(g)||predecessors(fresh).sha!==prior.sha||!assessPlanPreflight(usage,{now:t,autoReloadDisabled:true}).preflightPassed)return null;
+    exclusive(grantDirectory,filename('dispatch-intent',i),{version:1,missionId:fresh.id,digest:fresh.digest,operationId:fresh.operation.id,step:i+1,predecessorSourceSha256:prior.sha,createdAt:t,usageBefore:usage,incrementalCost:'UNVERIFIED'});
     authorized=true;return {missionApproved:true,independentQaReady:true,costPolicyVerified:true,autoReloadDisabled:true,expiresAt:Math.min(g.expiresAt,fresh.approvalExpiresAt)}
    }});
    readyStep=-1;
