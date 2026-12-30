@@ -13,10 +13,10 @@ const activeModal=()=>modal()?.open===true&&modal().dataset.detail!=='true';
 let scheduled=false,scope=null;
 function refreshGauge(){
  const host=modal();
- const target=host?.open?(activeModal()?host:null):(medical()||medication()?d.body:null);
- const next=authorized()&&!d.hidden?target:null;
+ const key=host?.open?(activeModal()?'modal':null):(d.querySelector('dialog[open]')?null:medical()?'medical':medication()?'medication':null);
+ const next=authorized()&&!d.hidden?key:null;
  if(scope!==next){field()?.cancel();scope=next}
- if(next)field()?.mountGauge(client(),next===d.body?null:next);
+ if(next)field()?.mountGauge(client(),next==='modal'?host:null);
  else field()?.unmountGauge();
 }
 function schedule(){if(scheduled)return;scheduled=true;w.requestAnimationFrame(()=>{scheduled=false;refreshGauge()})}
