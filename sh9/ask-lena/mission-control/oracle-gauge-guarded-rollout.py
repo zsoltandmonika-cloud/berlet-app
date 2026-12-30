@@ -74,6 +74,13 @@ def state_snapshot():
     need(p.get("requestId")=="MC-003" and p.get("state")=="HOLD" and p.get("reason")=="CODEX_TIMEOUT_TURN","PROVIDER_HOLD_CHANGED")
     need(all(x.get("requestId")=="MC-003" and x.get("phase")=="M4" and x.get("productionWrites") is False and x.get("releaseAuthorized") is False for x in (i,j)),"CONTINUATION_STATE_CHANGED")
     need({p.name for p in (STATE/"sho-mc-project-continuations").glob("MC-003-M4-*")}=={"MC-003-M4-intent.json","MC-003-M4-batch-B01-intent.json"},"CHECKPOINT_SET_CHANGED")
+    missions=STATE/'sho-mc-dynamic-v1'/'missions.json'
+    if os.path.lexists(missions):
+        need(regular(missions,True).st_size<1000000,'MISSION_STORE_LIMIT')
+        raw=missions.read_bytes();m=json.loads(raw)
+        need(m.get('version')==1 and m.get('missions')==[],'DYNAMIC_MISSIONS_CHANGED')
+        hashes['dynamic-mission-store']=hashlib.sha256(raw).hexdigest()
+    else:hashes['dynamic-mission-store']=None
     return hashes
 def active():
     return subprocess.run(["systemctl","is-active","--quiet",UNIT],timeout=10).returncode==0
@@ -189,9 +196,9 @@ def main():
         for rel in PROTECTED:
             p=backup/rel;p.parent.mkdir(parents=True,exist_ok=True,mode=0o700);shutil.copy2(STATE/rel,p)
         print("LOCAL_ROLLBACK="+str(backup),flush=True)
-        changed=False
+        changed=False;stopped=False
         try:
-            stop()
+            stop();stopped=True
             need(state_snapshot()==protected,"PROTECTED_STATE_CHANGED_AFTER_STOP");no_locks();baseline()
             CONF.mkdir(mode=0o700);changed=True;atomic(CONF/"owner-email",(email+"\n").encode())
             email=None
@@ -222,8 +229,15 @@ def main():
             print("GAUGE_DEPLOY_HOLD="+(str(e) if isinstance(e,Hold) else type(e).__name__),flush=True)
             try:
                 # Restore only our code/config. Never overwrite project records.
+                if not stopped and not changed and active():
+                    # No files changed: do not repeat a failed stop.
+                    print('ORACLE_GAUGE_ORIGINAL_SERVICE_UNCHANGED')
+                    raise Hold('ORIGINAL_SERVICE_STOP_NOT_CONFIRMED')
+                need(state_snapshot()==protected,'ROLLBACK_PROJECT_STATE_CHANGED')
+                no_locks()
                 if active() or pid()!=0:stop()
                 need(not active() and pid()==0,"ROLLBACK_STOP_UNVERIFIED")
+                need(state_snapshot()==protected,'ROLLBACK_PROJECT_STATE_CHANGED_AFTER_STOP')
                 if changed:
                     for n in REPLACE:atomic(ROOT/n,checked(backup/n,OLD[n]),(backup/n).stat().st_mode&0o777)
                     for n in ADD:
