@@ -395,8 +395,7 @@ setTimeout(resumeVault,0);
 // renewal lock. Verify identity and profile ACL only; never read medical records.
 function voiceProfile(){return localStorage.getItem('hh-profile')==='m'?'m':'z'}
 function voiceAuthorized(){
- return active()&&url('')==='https://vhsrupphzcjkdrusonzh.supabase.co'&&
-  !!session&&!!profiles?.[voiceProfile()];
+ try{return active()&&url('')==='https://vhsrupphzcjkdrusonzh.supabase.co'&&!!session&&!!profiles?.[voiceProfile()]}catch(_){return false}
 }
 async function voiceVerify(token){
  var p=voiceProfile();
