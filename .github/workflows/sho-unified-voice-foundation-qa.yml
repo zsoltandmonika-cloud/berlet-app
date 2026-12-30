@@ -38,3 +38,7 @@ jobs:
 
       - run: node --test supabase/functions/_shared/sho-voice-input-transport-v1.test.mjs
       - run: node --check supabase/functions/_shared/sho-voice-input-transport-v1.mjs
+
+      - run: node --test sh9/voice-lab/voice-input-client-v1.test.mjs
+      - run: node --check sh9/voice-lab/voice-input-client-v1.mjs
+      - run: node --experimental-strip-types --check supabase/functions/sho-unified-voice-v1/index.ts
