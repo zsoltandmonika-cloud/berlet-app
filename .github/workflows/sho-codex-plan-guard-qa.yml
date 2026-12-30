@@ -71,3 +71,7 @@ jobs:
         run: |
           python3 -m py_compile oracle-clean-gauge-rollout.py
           python3 oracle-clean-gauge-rollout-test.py
+      - name: Owner-local one-turn smoke contract (offline only)
+        run: |
+          node --check oracle-live-codex-smoke.mjs
+          node --test oracle-live-codex-smoke.test.mjs
