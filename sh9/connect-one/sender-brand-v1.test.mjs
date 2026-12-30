@@ -80,3 +80,7 @@ test('expanded local brand pack uses exact observed domains and inert SVG data',
  for(const [d,key] of [['parkl.net','parkl'],['nutriversum.com','nutriversum'],['gomez.hu','gomez'],['wowtea.eu','wowtea']]){assert.equal(senderBrand('info@'+d)?.key,key);for(const fake of [d+'.evil.example','fake-'+d,'unverified.'+d,d+'.'])assert.equal(senderBrandForDomain(fake),null)}
  assert.equal(senderBrandForDomain('newsletter.nutriversum.com'),null);
  });
+
+ test('manual fifth batch maps Anybody exact official contact domain',()=>{
+ const b=senderBrandForDomain('ANYBODY.HU');assert.equal(b?.key,'anybody');assert.match(b.src,/^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/=]+$/);const p=Buffer.from(b.src.split(',')[1],'base64');assert.equal(p.readUInt32BE(16),1770);assert.equal(p.readUInt32BE(20),220);assert.equal(senderBrand('info@anybody.hu')?.key,'anybody');for(const fake of ['anybody.hu.evil.example','fake-anybody.hu','unverified.anybody.hu','anybody.hu.'])assert.equal(senderBrandForDomain(fake),null);
+ });
