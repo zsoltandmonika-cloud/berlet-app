@@ -37,6 +37,7 @@ jobs:
           python3 -m playwright install --with-deps chromium
           python3 sh9/connect-one/publication.browser.test.py
           python3 sh9/connect-one/mail-html-fit.browser.test.py
+          python3 sh9/connect-one/sender-brand.browser.test.py
           python3 sh9/connect-one/mail-recipient-history.browser.test.py
           python3 sh9/connect-one/outlook-folder-panel.browser.test.py
           python3 sh9/connect-one/calendar-full-editor.browser.test.py
