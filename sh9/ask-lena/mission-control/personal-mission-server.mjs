@@ -10,6 +10,7 @@ import {createDynamicMissions} from './dynamic-missions.mjs';
 import {generateSource} from './codex-source-adapter.mjs';
 import {preflight} from './code-qa.mjs';
 import {checkDynamic} from './dynamic-qa.mjs';
+import {createUsageCache} from './codex-plan-usage-cache.mjs';
 const runtime='/run/sho-mc-dynamic-v1';
 const port=8792,origin='http://127.0.0.1:'+port;
 const hash=x=>createHash('sha256').update(x).digest('hex');
@@ -53,7 +54,7 @@ async function body(req,max=200000){
  let size=0;const chunks=[];for await(const c of req){size+=c.length;if(size>max)throw Error('BODY_LIMIT');chunks.push(c)}
  const value=JSON.parse(Buffer.concat(chunks).toString('utf8'));if(!value||typeof value!=='object'||Array.isArray(value))throw Error('INVALID_BODY');return value
 }
-export function createPersonalServer({worker,tickets,html,ui,i18n,host='127.0.0.1:8792',now=Date.now,tailnetOwner=null,pwaOrigin=null}){
+export function createPersonalServer({worker,tickets,html,ui,i18n,host='127.0.0.1:8792',now=Date.now,tailnetOwner=null,pwaOrigin=null,usageCache=null,gaugeUi=''}){
  const mobile=tailnetOwner!==null;
  if(mobile&&(!/^[a-z0-9][a-z0-9.-]*\.ts\.net$/.test(host)||!validOwner(tailnetOwner)))throw Error('INVALID_TAILNET_CONFIG');
  const localOrigin=(mobile?'https://':'http://')+host,sessions=new Map(),pwaSessions=new Map(),cookieName=mobile?'__Host-sho_mc_session':'sho_mc_session';
@@ -117,6 +118,7 @@ export function createPersonalServer({worker,tickets,html,ui,i18n,host='127.0.0.
    if(method==='GET'&&(path==='/'||path==='/index.html'))return send(200,html,'text/html');
    if(method==='GET'&&path==='/personal-runtime-ui.mjs')return send(200,ui,'application/javascript');
    if(method==='GET'&&path==='/i18n.mjs')return send(200,i18n,'application/javascript');
+   if(method==='GET'&&path==='/codex-plan-gauge.mjs'&&gaugeUi)return send(200,gaugeUi,'application/javascript');
    if(method==='POST'&&req.headers.origin!==(isPwa?pwaOrigin:localOrigin))return send(403,{error:'ORIGIN_REQUIRED'});
    if(method==='POST'&&path==='/api/login'){
     const b=await body(req,1024);
@@ -133,7 +135,13 @@ export function createPersonalServer({worker,tickets,html,ui,i18n,host='127.0.0.
    const session=isPwa?pwaAuth(req):auth(req);if(!session)return send(401,{error:'OWNER_LOGIN_REQUIRED'});
    if(mobile&&!isPwa){const token=(req.headers.cookie??'').split(';').map(x=>x.trim()).find(x=>x.startsWith(cookieName+'='));renewedCookie={'set-cookie':token+cookieAttrs+'; Max-Age=28800'}}
    if(method==='POST'&&path==='/api/logout'){if(isPwa){pwaSessions.delete(session);return send(200,{loggedOut:true})}sessions.delete(session);return send(200,{loggedOut:true},'application/json',{'set-cookie':cookieName+'='+cookieAttrs+'; Max-Age=0'})}
-   if(method==='GET'&&path==='/api/missions')return send(200,{missions:worker.list(),active:worker.active,mode:'personal-self-hosted',productionWrites:false});
+   if(method==='GET'&&path==='/api/missions'){
+    // Reuse the already authenticated, owner-only GET. Never trigger a quota
+    // request during login, public asset serving, or mission-control writes.
+    let codexUsage={source:'codex-app-server',status:'unavailable'};
+    try{if(usageCache)codexUsage=usageCache.get()}catch{}
+    return send(200,{missions:worker.list(),active:worker.active,mode:'personal-self-hosted',productionWrites:false,codexUsage});
+   }
    if(method==='POST'&&path==='/api/missions')return send(201,worker.create(await body(req)));
    const m=/^\/api\/missions\/(m-[a-f0-9-]{36})(?:\/(command|artifact)(?:\/([1-6])\/(candidate|original|qa))?)?$/.exec(path??'');
    if(!m)return send(404,{error:'NOT_FOUND'});
@@ -157,7 +165,8 @@ async function main(){
  privateDir(runtime);
  const tickets=ticketStore(join(runtime,'tickets'));
  const worker=createDynamicMissions({directory:join(homedir(),'.local/state/sho-mc-dynamic-v1'),generate:generateSource,check:checkDynamic,precheck:fullPreflight});
- const assets={worker,tickets,html:privateHtml(readAsset('./index.html')),ui:readAsset('./personal-runtime-ui.mjs'),i18n:readAsset('./i18n.mjs')};
+ const usageCache=createUsageCache({expectedEmail:process.env.SHO_MC_CODEX_USAGE_ACCOUNT});
+ const assets={worker,tickets,usageCache,gaugeUi:readAsset('./codex-plan-gauge.mjs'),html:privateHtml(readAsset('./index.html')),ui:readAsset('./personal-runtime-ui.mjs'),i18n:readAsset('./i18n.mjs')};
  const server=createPersonalServer(assets);
  server.requestTimeout=20000;server.headersTimeout=10000;
  await new Promise((ok,no)=>{server.once('error',no);server.listen(port,'127.0.0.1',ok)});
