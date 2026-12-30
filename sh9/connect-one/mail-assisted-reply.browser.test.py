@@ -39,12 +39,16 @@ window.supabase={{createClient:()=>({{
 """
 # Replace this one private seam only in the test browser. No client-side switch in the app.
 GRANT = """
-const approvedAuthorizer = ({version, requestId, binding}) => {
+const approvedAuthorizer = ({version, requestId, operation, binding, deadline}) => {
+  const revoker = new AbortController();
+  window.revokers.push(revoker);
   window.grants.push(binding);
-  return {version, requestId, binding:window.mode==='mismatch'?{...binding,targets:['wrong@example.test']}:binding,
-    draftOnly:true,permitted:true,generationEntitled:true,budgetAuthorized:window.mode!=='denied',
-    maxCostFt:0,paidFallback:false,retries:0,
-    generate:async (request,signal)=>{
+  return {version, requestId, operation, expiresAt:deadline, revocation:revoker.signal,
+    binding:window.mode==='mismatch'?{...binding,targets:['wrong@example.test']}:binding,
+    draftOnly:true,permitted:true,mailConsent:true,generationEntitled:true,budgetAuthorized:window.mode!=='denied',
+    maxCostFt:0,creditUse:false,paidFallback:false,autoPurchase:false,autoReset:false,retries:0,
+    tools:false,externalContext:false,retention:false,training:false,contentLogging:window.mode==='logging',
+    consume:()=>async (request,signal)=>{
       window.requests.push(request);
       if(window.mode==='hold'){
         window.inferenceSignal=signal;
@@ -96,7 +100,7 @@ class Fixture:
           }};
           localStorage.setItem('hh-profile','{profile}');
           localStorage.setItem('sh9-language-v1','{self.lang}');
-          window.grants=[];window.requests=[];window.unexpectedRPC=[];
+          window.grants=[];window.requests=[];window.revokers=[];window.unexpectedRPC=[];
           }}
         """)
         page = self.page = context.new_page()
@@ -408,6 +412,9 @@ def assisted_mail(f):
     f.instruction.fill("Kérj részleteket." if hu else "Ask for details.")
     f.generate.click()
     expect(f.preview).to_have_value(refined)
+    # Retiring the previous grant cannot invalidate a separately authorized result.
+    f.page.evaluate("window.revokers[0].abort()")
+    expect(f.preview).to_have_value(refined)
     requests, grants = f.page.evaluate("JSON.parse(JSON.stringify([window.requests,window.grants]))")
     assert len(requests) == len(grants) == 2
     assert requests[0]["operation"] == "generate" and requests[0]["instruction"] == instruction
@@ -471,11 +478,11 @@ def denied(f, mode):
         else:
             expect(f.generate).to_be_enabled()
     expect(f.status).to_contain_text({
-        "unavailable": "zero-cost generation", "denied": "zero-cost generation",
+        "unavailable": "zero-cost generation", "denied": "zero-cost generation", "logging": "zero-cost generation",
         "malicious": "Suspicious instructions", "mismatch": "recipient mismatch"
     }[mode])
     assert f.page.evaluate("window.requests.length") == 0
-    assert f.page.evaluate("window.grants.length") == int(mode in ("mismatch", "denied"))
+    assert f.page.evaluate("window.grants.length") == int(mode in ("mismatch", "denied", "logging"))
     f.cancel.click()
     expect(f.body).to_be_editable()
     assert f.body.input_value() == old
@@ -503,6 +510,43 @@ def mismatched_refinement(f):
     print("PASS stale refinement invalidates insert until a new reply is verified")
 
 
+def withdrawn_preview(f, refine):
+    open_assistant(f)
+    old = f.body.input_value()
+    f.page.evaluate("window.mode='commitment'")
+    f.instruction.fill("Erősítsd meg, hogy a hétfő megfelel.")
+    f.dialog.locator("[name=language]").select_option("en")
+    f.generate.click()
+    approval = f.dialog.locator("[name=confirmCommitment]")
+    approval.check()
+    expect(f.insert).to_be_enabled()
+    if refine:
+        f.page.evaluate("window.mode='hold'")
+        f.generate.click()
+        f.page.wait_for_function("window.release!==undefined")
+    f.page.evaluate("window.revokers[0].abort('sensitive reason')")
+    if refine:
+        assert f.page.evaluate("window.inferenceSignal.aborted")
+        f.page.evaluate("window.release()")
+    expect(f.status).to_contain_text("visszavonták" if f.lang == "hu" else "permission was withdrawn")
+    expect(f.status).not_to_contain_text("sensitive reason")
+    expect(f.cancel).to_be_focused()
+    expect(approval).not_to_be_checked()
+    expect(f.preview).to_be_hidden()
+    expect(f.preview).to_have_value("")
+    expect(f.generate).to_be_disabled()
+    expect(f.insert).to_be_disabled()
+    assert f.page.evaluate("window.requests.length") == 1 + int(refine)
+    f.cancel.click()
+    expect(f.body).to_be_editable()
+    assert f.body.input_value() == old
+    expect(f.confirm).not_to_be_checked()
+    expect(f.send).to_be_disabled()
+    no_automatic_calls(f)
+    f.done()
+    print("PASS", f.provider, "withdrawn preview clears approval and protects manual reply, refining", refine)
+
+
 def late_result(f, event):
     open_assistant(f)
     if event == "timeout":
@@ -515,6 +559,12 @@ def late_result(f, event):
     if event == "timeout":
         f.page.clock.fast_forward(16000)
         expect(f.status).to_contain_text("Timed out")
+        f.cancel.click()
+    elif event == "revoked":
+        f.page.evaluate("window.revokers[0].abort()")
+        expect(f.status).to_contain_text("permission was withdrawn")
+        expect(f.generate).to_be_disabled()
+        expect(f.insert).to_be_disabled()
         f.cancel.click()
     elif event == "cancel":
         f.cancel.click()
@@ -550,9 +600,11 @@ if __name__ == "__main__":
             for desktop in (False, True):
                 assisted_mail(Fixture(browser, profile, desktop=desktop))
         bilingual_commitment(Fixture(browser, "m"), negate=True)
-        for case in ("unavailable", "mismatch", "denied", "malicious"):
+        for case in ("unavailable", "mismatch", "denied", "logging", "malicious"):
             denied(Fixture(browser, grant=case != "unavailable", malicious=case == "malicious"), case)
         mismatched_refinement(Fixture(browser))
-        for case in ("cancel", "profile", "logout", "navigation", "timeout"):
+        withdrawn_preview(Fixture(browser), refine=False)
+        withdrawn_preview(Fixture(browser, "m"), refine=True)
+        for case in ("cancel", "profile", "logout", "navigation", "timeout", "revoked"):
             late_result(Fixture(browser), case)
         browser.close()

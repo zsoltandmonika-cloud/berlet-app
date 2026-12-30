@@ -28,9 +28,28 @@ function binding(value) {
     targets:Object.freeze([...targets])});
 }
 
+// These are mandatory attestations from the trusted mail authority. The
+// authority and isolated worker must enforce them independently of this UI.
+const requiredPolicy = Object.freeze({
+  draftOnly:true, permitted:true, mailConsent:true, generationEntitled:true,
+  budgetAuthorized:true, maxCostFt:0, creditUse:false, paidFallback:false,
+  autoPurchase:false, autoReset:false, retries:0, tools:false, externalContext:false,
+  retention:false, training:false, contentLogging:false
+});
+const requiredFields = ['version','requestId','operation','binding','expiresAt','revocation','consume',
+  ...Object.keys(requiredPolicy)];
+const consumed = new WeakSet();
+
+// Never pass a grant as the receiver of the inference call or expose an
+// adapter's exception (including one imitating a local validation error).
+async function callAdapter(fn, ...args) {
+  try { return await fn(...args); }
+  catch { throw Error('unavailable'); }
+}
+
 // currentBinding reads the active, authenticated reply view, never mailbox APIs.
-// The trusted authorizer must independently verify the full scope and issue a
-// single-use, draft-only grant. It never receives the email body or instruction.
+// Only the authority sees scope. At consume it must atomically recheck scope,
+// entitlement and policy, spend the one-use grant and return the draft worker.
 export function createReplyGateway({config, currentBinding, authorize = approvedAuthorizer, timeoutMs = 15000}) {
   const scope = binding(currentBinding());
   const matches = value => JSON.stringify(scope) === JSON.stringify(binding(value));
@@ -46,38 +65,76 @@ export function createReplyGateway({config, currentBinding, authorize = approved
     if (running) throw Error('busy');
     if (signal.aborted) throw Error('cancelled');
     const request = makeRequest({...input, requestId:crypto.randomUUID()});
-    const controller = new AbortController();
-    const cancel = () => controller.abort('cancelled');
-    const timer = setTimeout(() => controller.abort('timeout'), timeoutMs);
+    // Keep even the cancellation objects separate. The authority may have
+    // attached request tracing metadata to its own signal.
+    const controller = new AbortController(), worker = new AbortController();
+    function stop(reason) {
+      controller.abort(reason);
+      worker.abort(reason);
+    }
+    const cancel = () => stop('cancelled');
+    const revoke = () => stop('revoked');
+    const start = Date.now(), tick = performance.now(), deadline = start + timeoutMs;
+    const now = () => Math.max(Date.now(),start + (performance.now() - tick));
+    const timer = setTimeout(() => stop('timeout'), timeoutMs);
+    let revoked, expiryTimer;
     signal.addEventListener('abort',cancel,{once:true});
     const stopped = new Promise((_,reject) => controller.signal.addEventListener('abort',
       () => reject(Error(controller.signal.reason)), {once:true}));
     function guard() {
+      // A suspended tab can resume with a result queued ahead of the timer.
+      if (now() >= deadline) stop('timeout');
       if (controller.signal.aborted) throw Error(controller.signal.reason);
       if (!current()) throw Error('reply_mismatch');
     }
     async function run() {
-      const grant = await authorize({version:VERSION, requestId:request.requestId, binding:scope, signal:controller.signal});
+      const {requestId,operation} = request;
+      const grant = await callAdapter(authorize, Object.freeze({
+        version:VERSION, requestId, operation, binding:scope, deadline, signal:controller.signal
+      }));
       guard();
-      if (!grant || grant.version !== VERSION || grant.requestId !== request.requestId || !matches(grant.binding))
-        throw Error('reply_mismatch');
-      if (grant.draftOnly !== true || grant.permitted !== true || grant.generationEntitled !== true ||
-          grant.budgetAuthorized !== true || grant.maxCostFt !== 0 || grant.paidFallback !== false ||
-          grant.retries !== 0 || typeof grant.generate !== 'function') throw Error('unavailable');
-      const result = await grant.generate(request, controller.signal);
-      guard();
-      if (!matches(grant.binding)) throw Error('reply_mismatch');
-      return checkResponse(result,request);
+      if (!grant || typeof grant !== 'object' || consumed.has(grant)) throw Error('unavailable');
+      const {expiresAt,revocation,consume} = grant;
+      if (!Number.isSafeInteger(expiresAt) || expiresAt > deadline ||
+          !(revocation instanceof AbortSignal) || revocation === controller.signal ||
+          typeof consume !== 'function') throw Error('unavailable');
+
+      function checkGrant() {
+        guard();
+        if (!requiredFields.every(key => Object.hasOwn(grant,key))) throw Error('unavailable');
+        if (grant.version !== VERSION || grant.requestId !== requestId || grant.operation !== operation ||
+            !matches(grant.binding)) throw Error('reply_mismatch');
+        if (revocation.aborted) throw Error('revoked');
+        if (now() >= expiresAt || grant.expiresAt !== expiresAt || grant.revocation !== revocation ||
+            !Object.entries(requiredPolicy).every(([key,value]) => grant[key] === value)) throw Error('unavailable');
+      }
+      checkGrant();
+      revoked = revocation;
+      revoked.addEventListener('abort',revoke,{once:true});
+      if (expiresAt < deadline) expiryTimer = setTimeout(() => stop('unavailable'), expiresAt - now());
+      consumed.add(grant);
+      const generate = await callAdapter(consume, controller.signal);
+      checkGrant();
+      if (typeof generate !== 'function') throw Error('unavailable');
+      const result = await callAdapter(generate, request, worker.signal);
+      checkGrant();
+      const answer = checkResponse(result,request);
+      checkGrant();
+      // The short deadline covers dispatch and response. Local editing takes
+      // no further inference time, but the preview remains revocable.
+      return Object.freeze({...answer,revocation});
     }
     running = true;
     try {
       return await Promise.race([run(),stopped]);
     } catch (error) {
       // Never forward provider messages, which could contain mail or credentials.
-      const safe = ['timeout','cancelled','reply_mismatch','unavailable','unsupported_fact','unsupported_commitment','unsafe_content'];
+      const safe = ['timeout','cancelled','revoked','reply_mismatch','unavailable','unsupported_fact','unsupported_commitment','unsafe_content'];
       throw Error(safe.includes(error?.message) ? error.message : 'unavailable');
     } finally {
       clearTimeout(timer);
+      clearTimeout(expiryTimer);
+      revoked?.removeEventListener('abort',revoke);
       signal.removeEventListener('abort',cancel);
       running = false;
     }

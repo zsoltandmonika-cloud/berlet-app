@@ -533,7 +533,7 @@ async function boot(){
      makeAction(tr('Továbbítás','Forward'),'M15 5l6 6-6 6 M21 11H9q-7 0-7 9',()=>compose(c,'forward',original))
     );
     // Optional UI loads independently. A missing chunk cannot block manual replies.
-    if(LIVE_CONFIG.mailAssistedReplyEnabled===true)void import('./mail-reply-dialog.mjs?v=1446-rc2').then(module=>{
+    if(LIVE_CONFIG.mailAssistedReplyEnabled===true)void import('./mail-reply-dialog.mjs?v=1446-rc3').then(module=>{
      if(!detail.isConnected||profile()!==p||!module.pilotEnabled(LIVE_CONFIG,p))return;
      assistant=module.attachReplyDialog;
      const assist=makeAction(tr('Léna · AI-válasz','Léna · AI-Assisted Reply'),module.spark,()=>reply(true),'co-reply-assist');

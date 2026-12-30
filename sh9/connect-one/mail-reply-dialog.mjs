@@ -1,8 +1,8 @@
-import {createReplyGateway} from './mail-reply-gateway.mjs?v=1446-rc2';
+import {createReplyGateway} from './mail-reply-gateway.mjs?v=1446-rc3';
 import {confirmationLabel} from './mail-reply-facts.mjs?v=1446-rc2';
 import {LIMIT, openedText, reviewPreview} from './mail-assisted-reply-v1.mjs?v=1446-rc2';
 import {attachNativeDictation} from './mail-native-dictation-v1.mjs?v=20261230-2';
-export {pilotEnabled} from './mail-reply-gateway.mjs?v=1446-rc2';
+export {pilotEnabled} from './mail-reply-gateway.mjs?v=1446-rc3';
 export const spark = 'M10 3Q11 12 19 13Q11 14 10 22Q9 14 1 13Q9 12 10 3ZM19 1v7m-3.5-3.5h7';
 
 export function attachReplyDialog({root, canEdit, insert, config, currentBinding, message, signal, en}) {
@@ -102,7 +102,7 @@ export function attachReplyDialog({root, canEdit, insert, config, currentBinding
   // Local review only. Bind the gesture to this exact set of inputs and
   // preview, never to a provider field, stored preference or send checkbox.
   const settingsKey = () => JSON.stringify([instruction.value,language.value,tone.value,length.value]);
-  let generatedFor = null, reviewed = null, approved = null;
+  let generatedFor = null, reviewed = null, approved = null, revocation = null;
   function resetReview() {
     reviewed = approved = null;
     confirm.checked = false;
@@ -130,7 +130,7 @@ export function attachReplyDialog({root, canEdit, insert, config, currentBinding
     }
   }
   function canInsert() {
-    return reviewed && reviewed.value === preview.value && generatedFor === settingsKey() &&
+    return revocation && !revocation.aborted && reviewed && reviewed.value === preview.value && generatedFor === settingsKey() &&
       (!reviewed.confirmation || (approved === reviewed && confirm.checked));
   }
   function sync() {
@@ -142,7 +142,7 @@ export function attachReplyDialog({root, canEdit, insert, config, currentBinding
     apply.hidden = !refining;
     apply.disabled = mismatch || !active() || pending || listening || !canInsert();
     confirm.disabled = mismatch || !active() || pending || listening || !reviewed?.confirmation;
-    for (const field of [language,tone,length,instruction,preview]) field.disabled = pending;
+    for (const field of [language,tone,length,instruction,preview]) field.disabled = pending || !turn;
     voice?.sync();
   }
 
@@ -161,17 +161,33 @@ export function attachReplyDialog({root, canEdit, insert, config, currentBinding
   const unavailable = tr('Nincs jóváhagyott, díjmentes válaszkészítés. Folytasd kézzel a szerkesztőben.',
     'No approved zero-cost generation is available. Continue manually in Reply.');
   const observer = new win.MutationObserver(()=>{if (!root.isConnected || !gateway.current()) close()});
-  function close() {
+  function clearTurn() {
+    revocation?.removeEventListener('abort',revokePreview);
+    revocation = null;
     turn?.abort();
     turn = null;
-    observer.disconnect();
     voice?.cancel();
-    dialog.close();
-    context = instruction.value = preview.value = excerpt.textContent = status.textContent = '';
+    result.hidden = true;
+    preview.value = '';
     warnings.replaceChildren();
     generatedFor = null;
     resetReview();
     pending = false;
+  }
+  function revokePreview() {
+    // This also cancels a pending refinement that used the withdrawn preview.
+    clearTurn();
+    status.textContent = tr('A válaszkészítési engedélyt visszavonták. Folytasd kézzel a szerkesztőben.',
+      'Drafting permission was withdrawn. Continue manually in Reply.');
+    status.scrollIntoView({block:'nearest'});
+    sync();
+    cancel.focus({preventScroll:true});
+  }
+  function close() {
+    clearTurn();
+    observer.disconnect();
+    dialog.close();
+    context = instruction.value = excerpt.textContent = status.textContent = '';
     sync();
   }
   function open() {
@@ -215,6 +231,10 @@ export function attachReplyDialog({root, canEdit, insert, config, currentBinding
       const answer = await gateway.generate({message:context,instruction:instruction.value,
         language:language.value,tone:tone.value,length:length.value,preview:result.hidden?null:preview.value},run.signal);
       if (turn !== run || !active()) return;
+      revocation?.removeEventListener('abort',revokePreview);
+      revocation = answer.revocation;
+      if (revocation.aborted) return revokePreview();
+      revocation.addEventListener('abort',revokePreview,{once:true});
       generatedFor = inputs;
       preview.value = answer.draft;
       result.hidden = false;
@@ -223,6 +243,7 @@ export function attachReplyDialog({root, canEdit, insert, config, currentBinding
       review.scrollIntoView({block:'nearest'});
     } catch (error) {
       if (turn !== run || !active()) return;
+      if (error.message === 'revoked') return revokePreview();
       // Invalidate even an earlier preview until a new reply is verified.
       if (error.message === 'reply_mismatch') mismatch = true;
       status.textContent = ({
