@@ -29,3 +29,5 @@ test('bound correlated partial transcript and discard results on cancellation',(
  assert.throws(()=>turn.event({type:'conversation.item.input_audio_transcription.delta',item_id:'correct',content_index:0,delta:'x'.repeat(limits.maxTranscriptChars+1)}),/transcript_limit/);
  assert.equal(turn.state(),'failed');
 });
+
+test('shared HU/EN language hints use current plural API field',()=>{const t=transcriptionSession().session.audio.input.transcription;assert.deepEqual(t.languages,['hu','en']);assert.equal(t.language,undefined)});
