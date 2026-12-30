@@ -1,0 +1,23 @@
+name: Connect One Voice IN QA
+on:
+  pull_request:
+    paths:
+      - 'sh9/connect-one/mail-*.mjs'
+      - 'sh9/connect-one/live-page.mjs'
+      - 'sh9/connect-one/live.html'
+      - 'sh9/connect-one/preview.css'
+      - 'sh9/voice-lab/voice-input-*.mjs'
+      - 'sh9/shared/sho-global-cost-gauge-v1*'
+      - '.github/workflows/sho-connect-one-voice-input-qa.yml'
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test sh9/connect-one/mail-voice-input-v1.test.mjs sh9/voice-lab/voice-input-client-v1.test.mjs sh9/shared/sho-global-cost-gauge-v1.test.cjs
+      - run: node --check sh9/connect-one/mail-compose.mjs && node --check sh9/connect-one/mail-existing-draft-editor.mjs && node --check sh9/connect-one/live-page.mjs
