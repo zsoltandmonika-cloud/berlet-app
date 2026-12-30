@@ -230,6 +230,20 @@
  // Voice and credit use the existing Health Vault session manager.
  // No separate sign-in, token persistence, service-role key or refresh owner.
  const voiceClient=Object.freeze({auth:Object.freeze({
+   onAuthStateChange(callback){
+     let subscribed=true,epoch=0;
+     const update=()=>{
+       const generation=++epoch;
+       callback('SIGNED_OUT',null);
+       void voiceClient.auth.getSession().then(result=>{
+         if(subscribed&&generation===epoch&&result.data.session)callback('SIGNED_IN',result.data.session);
+       });
+     };
+     const storage=e=>{if(!e.key||e.key===SESSION||e.key===REM)update()};
+     w.addEventListener('healthhub:central-auth-changed',update);
+     w.addEventListener('storage',storage);
+     return {data:{subscription:{unsubscribe(){subscribed=false;epoch++;w.removeEventListener('healthhub:central-auth-changed',update);w.removeEventListener('storage',storage)}}}};
+   },
    async getSession(){
      try{
        if(BASE!=='https://vhsrupphzcjkdrusonzh.supabase.co'||!KEY)return {data:{session:null}};
