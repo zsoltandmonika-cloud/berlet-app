@@ -34,4 +34,20 @@ class Selection(unittest.TestCase):
     def test_marker_directory_denied(self):
         self.directory("sho-mc-project-execution-deploy.lock")
         with self.assertRaises(m.Hold):m.selected()
+    def test_scoped_readonly_proc_probe(self):
+        from unittest.mock import patch
+        from subprocess import CompletedProcess
+        with patch.object(m.subprocess,"run",return_value=CompletedProcess([],0,"PROC_READONLY_PASS\n","")) as call:
+            m.check_owner_processes([m.STATE],123)
+            args,kw=call.call_args
+            self.assertEqual(args[0][:5],["sudo","-n","/usr/bin/python3","-I","-c"])
+            import json
+            self.assertEqual(json.loads(kw["input"]),{"uid":os.getuid(),"main":123,"roots":[str(m.STATE)]})
+        compile(m.PROC_CHECK,"<read-only-proc>","exec")
+    def test_proc_probe_fails_closed(self):
+        from unittest.mock import patch
+        from subprocess import CompletedProcess
+        for rc,stdout in [(1,"OWNER_PROCESS_INSPECTION_DENIED"),(1,"ARCHIVE_PATH_IN_USE"),(1,""),(0,"unexpected"),(1,"PROC_READONLY_PASS")]:
+            with patch.object(m.subprocess,"run",return_value=CompletedProcess([],rc,stdout,"")):
+                with self.assertRaises(m.Hold):m.check_owner_processes([m.STATE],123)
 if __name__=="__main__":unittest.main()
