@@ -643,3 +643,11 @@ html[data-sho-quiet-luxury="on"] body:has(#liveMain > .co-mail-detail) nav.co-do
 
 /* Routine successful calendar sync remains available to assistive technology without consuming screen space. */
 .co-calendar-sync-status.co-calendar-sync-ok{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip-path:inset(50%);white-space:nowrap!important;border:0!important}
+
+
+/* Agenda: date is the visual grouping unit. Keep individual event colors and tap targets. */
+.co-calendar-content>.co-agenda-day-group{display:grid;grid-template-columns:minmax(0,1fr);gap:3px;min-width:0;margin:0}
+.co-calendar-content>.co-agenda-day-group+.co-agenda-day-group{margin-top:8px}
+:root[data-owner] .co-calendar-content .co-agenda-day-group>.co-agenda-date{margin:0}
+.co-agenda-day-tiles{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;min-width:0}
+.co-agenda-day-tiles>:is(.co-holiday-row,.co-calendar-event){margin:0;min-width:0}
