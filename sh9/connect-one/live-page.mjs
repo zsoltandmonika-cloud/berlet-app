@@ -1349,10 +1349,17 @@ async function boot(){
    else for(const [day,items] of [...groups.entries()].sort((a,b)=>a[0].localeCompare(b[0]))){
     const holiday=hungarianHolidayDay(day),family=familyOn(day);
     const heading=calendarHolidayStyle(node('h3',new Intl.DateTimeFormat(en?'en-GB':'hu-HU',{weekday:'long',year:'numeric',month:'long',day:'numeric',timeZone:'Europe/Budapest'}).format(new Date(day+'T12:00:00+01:00')),'co-agenda-date'),holiday||family[0]);
-    heading.dataset.agendaDay=day;content.append(heading);
-    if(holiday)content.append(calendarHolidayRow(holiday));
-    for(const entry of family)content.append(calendarHolidayRow(entry));
-    for(const item of items)content.append(calendarEventRow(item));
+    heading.dataset.agendaDay=day;
+    const group=node('section','','co-agenda-day-group');
+    group.dataset.agendaGroup=day;
+    heading.id='co-agenda-heading-'+day;
+    group.setAttribute('aria-labelledby',heading.id);
+    group.append(heading);
+    const tiles=node('div','','co-agenda-day-tiles');
+    if(holiday)tiles.append(calendarHolidayRow(holiday));
+    for(const entry of family)tiles.append(calendarHolidayRow(entry));
+    for(const item of items)tiles.append(calendarEventRow(item));
+    group.append(tiles);content.append(group);
    }
   }
   const years=calendarOverviewMode==='month'?[+calendarOverviewMonth.slice(0,4)]:[+calendarTodayKey().slice(0,4),+new Date(Date.parse(calendarTodayKey()+'T00:00:00Z')+30*86400000).toISOString().slice(0,4)];
