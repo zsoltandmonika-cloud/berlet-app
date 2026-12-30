@@ -37,3 +37,15 @@ test('expanded local brand pack uses exact observed domains and inert SVG data',
   assert.equal(senderBrandForDomain('fake-'+domain),null);
  }
 });
+
+ test('manual local candidates use exact published domains and inert assets',()=>{
+ for(const [d,key] of [['hm.com','handm'],['duolingo.com','duolingo'],['shein.com','shein']]){
+  const brand=senderBrandForDomain(d.toUpperCase());assert.equal(brand?.key,key);assert.equal(senderBrand('news@'+d)?.key,key);
+  assert.ok(brand.src.startsWith('data:image/svg+xml,'));
+  const xml=decodeURIComponent(brand.src.slice('data:image/svg+xml,'.length));
+  if(key==='shein')assert.match(xml,/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" width="\d+" height="\d+" viewBox="[\d.\s-]+"><image width="\d+" height="\d+" href="data:image\/webp;base64,UklGR[A-Za-z0-9+/=]+"\/><\/svg>$/);
+  else assert.match(xml,/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" width="24" height="24" viewBox="0 0 24 24"><path fill="#[0-9A-F]{6}" d="[MmLlHhVvCcSsQqTtAaZz0-9eE+.,\s-]+"\/><\/svg>$/);
+  for(const other of [d+'.evil.example','fake-'+d,'unverified.'+d,d+'.'])assert.equal(senderBrandForDomain(other),null);
+ }
+ assert.equal(senderBrandForDomain('sheinnotice.com'),null);
+ });
