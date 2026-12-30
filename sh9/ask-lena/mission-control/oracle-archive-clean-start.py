@@ -68,6 +68,44 @@ def verify_holds():
         hashes.append(hashlib.sha256(m.read_bytes()).hexdigest())
     else:hashes.append(None)
     return hashes
+# Privileged helper is strictly read-only, scoped to the owner's processes.
+# It returns only a fixed status and never outputs command lines or file paths.
+PROC_CHECK = r'''
+import json, os, pathlib, sys
+x=json.load(sys.stdin)
+uid=x["uid"]; main=x["main"]; roots=x["roots"]
+def within(target,root):
+    return target==root or target.startswith(root+"/") or target==root+" (deleted)"
+def stop(code):
+    print(code);sys.exit(1)
+for p in pathlib.Path("/proc").iterdir():
+    if not p.name.isdigit() or int(p.name)==os.getpid():continue
+    try:
+        if p.stat().st_uid!=uid:continue
+        s=(p/"stat").read_text();end=s.rfind(")")
+        name=s[s.index("(")+1:end];parent=int(s[end+2:].split()[1])
+        try:exe=os.path.basename(os.readlink(p/"exe"))
+        except (FileNotFoundError,ProcessLookupError):exe=""
+        if any(v.lower().startswith(("codex","bwrap")) for v in (name,exe)) or (main and parent==main):
+            stop("ACTIVE_CHILD_OR_CODEX")
+        links=[p/"cwd",*list((p/"fd").iterdir())]
+        for link in links:
+            try:target=os.readlink(link)
+            except (FileNotFoundError,ProcessLookupError):continue
+            if any(within(target,root) for root in roots):stop("ARCHIVE_PATH_IN_USE")
+    except (FileNotFoundError,ProcessLookupError):continue
+    except PermissionError:stop("OWNER_PROCESS_INSPECTION_DENIED")
+print("PROC_READONLY_PASS")
+'''
+def check_owner_processes(targets,main):
+    result=subprocess.run(["sudo","-n","/usr/bin/python3","-I","-c",PROC_CHECK],
+        input=json.dumps({"uid":os.getuid(),"main":main,"roots":[str(p) for p in targets]}),
+        text=True,capture_output=True,timeout=30)
+    code=result.stdout.strip()
+    if result.returncode==0 and code=="PROC_READONLY_PASS":return
+    if code in ("ACTIVE_CHILD_OR_CODEX","ARCHIVE_PATH_IN_USE","OWNER_PROCESS_INSPECTION_DENIED"):
+        raise Hold(code)
+    raise Hold("PRIVILEGED_READONLY_INSPECTION_UNVERIFIED")
 def no_work(require_service=True):
     main=pid()
     if require_service:
@@ -101,18 +139,7 @@ def no_work(require_service=True):
             need(time.time()-p.stat().st_mtime>3600,"LEGACY_LOCK_RECENT:"+p.name)
         elif p.is_dir():
             need(not any(p.glob("*.lock")),"PROJECT_LOCK_PRESENT:"+p.name)
-    roots=[str(p) for p in targets]
-    for proc in pathlib.Path("/proc").iterdir():
-        if not proc.name.isdigit() or int(proc.name)==os.getpid():continue
-        try:
-            if proc.stat().st_uid!=os.getuid():continue
-            links=[proc/"cwd",*list((proc/"fd").iterdir())]
-            for link in links:
-                try:target=os.readlink(link)
-                except (FileNotFoundError,ProcessLookupError):continue
-                need(not any(target==root or target.startswith(root+"/") or target==root+" (deleted)" for root in roots),"ARCHIVE_PATH_IN_USE")
-        except (FileNotFoundError,ProcessLookupError):continue
-        except PermissionError:raise Hold("OWNER_PROCESS_INSPECTION_DENIED")
+    check_owner_processes(targets,main)
     rows=out(["systemctl","list-units","--all","--type=service","--no-legend","--plain","sho-mc-*"])
     for row in rows.splitlines():
         c=row.split()
