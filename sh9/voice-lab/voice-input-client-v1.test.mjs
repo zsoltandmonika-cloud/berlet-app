@@ -54,7 +54,7 @@ test('mismatched or unconfirmed transcript is rejected',async()=>{
  await assert.rejects(s.finished,/voice_transcript_invalid/);
 });
 
-test('Ask Léna microphone migration is explicitly opt-in and preserves legacy routing',()=>{
+test('Ask Léna emergency rollback preserves legacy routing on every URL, including former opt-in',()=>{
  const source=readFileSync(new URL('../ask-lena/index.html',import.meta.url),'utf8');
  const start=source.indexOf('// Explicit pilot URL only; preserve the original microphone on normal routes.');
  const end=source.indexOf('async function transfer(e)',start);
@@ -64,8 +64,8 @@ test('Ask Léna microphone migration is explicitly opt-in and preserves legacy r
   ['',true,'legacy',false],['',false,'legacy',true],
   ['?voiceInputPilot=0',true,'legacy',false],
   ['?signaturePilot=1',true,'legacy',false],
-  ['?voiceInputPilot=1',true,'unified',false],
-  ['?voiceInputPilot=1',false,'unified',false]
+  ['?voiceInputPilot=1',true,'legacy',false],
+  ['?voiceInputPilot=1',false,'legacy',true]
  ]){
   const mic={};
   const window={location:{search},SpeechRecognition:legacyAvailable?function FakeSpeech(){}:undefined,addEventListener(){}};
