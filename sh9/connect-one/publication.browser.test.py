@@ -412,6 +412,27 @@ try:
         expect(page.locator('[data-agenda-day="2027-01-02"]')).to_have_attribute("data-holiday-kind","rest")
         expect(page.locator('[data-agenda-day="2027-01-06"]')).to_have_attribute("data-holiday-kind","birthday")
         expect(page.locator('[data-agenda-day="2027-01-07"]')).to_have_attribute("data-holiday-kind","nameday")
+        # Two adjacent dates, each with three synthetic family tiles.
+        page.evaluate("""() => {
+            for(const day of ['01-06','01-07'])for(let i=0;i<2;i++){
+                window.__familyDateRows.push({id:crypto.randomUUID(),owner_user_id:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',kind:i?'nameday':'birthday',label:'Grouping fixture '+day+' '+i,month_day:day});
+            }
+        }""")
+        page.get_by_role("button",name="Agenda",exact=True).click()
+        first_group=page.locator('[data-agenda-group="2027-01-06"]')
+        second_group=page.locator('[data-agenda-group="2027-01-07"]')
+        expect(first_group.locator(".co-agenda-day-tiles > .co-holiday-row")).to_have_count(3)
+        expect(second_group.locator(".co-agenda-day-tiles > .co-holiday-row")).to_have_count(3)
+        gaps=page.evaluate("""() => {
+            const a=document.querySelector('[data-agenda-group="2027-01-06"]');
+            const b=document.querySelector('[data-agenda-group="2027-01-07"]');
+            const within=g=>{const rows=[...g.querySelector('.co-agenda-day-tiles').children].map(el=>el.getBoundingClientRect());return rows.slice(1).map((r,i)=>r.top-rows[i].bottom)};
+            return {within:[...within(a),...within(b)],between:b.getBoundingClientRect().top-a.getBoundingClientRect().bottom};
+        }""")
+        assert all(abs(g-2)<=1 for g in gaps["within"]) and gaps["between"]>=12,gaps
+        page.evaluate("window.__familyDateRows=window.__familyDateRows.filter(r=>!r.label.startsWith('Grouping fixture '))")
+        page.get_by_role("button",name="Agenda",exact=True).click()
+        expect(first_group.locator(".co-agenda-day-tiles > .co-holiday-row")).to_have_count(1)
         panel=page.locator(".co-family-panel")
         # Family panel is immediately above account filters. Routine sync is visually quiet.
         assert panel.evaluate("(el)=>el.nextElementSibling.classList.contains('co-calendar-filters')")
