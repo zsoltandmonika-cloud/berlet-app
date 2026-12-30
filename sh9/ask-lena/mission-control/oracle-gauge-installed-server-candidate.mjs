@@ -164,6 +164,17 @@ export function createPersonalServer({worker,tickets,html,ui,i18n,host='127.0.0.
  })
 }
 function validOwner(s){return typeof s==='string'&&s.length<=254&&/^[A-Za-z0-9.!#$%&'*+\/=?^_`{|}~-]+@[A-Za-z0-9.-]+$/.test(s)}
+// Enrollment is local and owner-readable only. No account is derived from Tailscale
+// identity, passed by a browser, written to logs or assumed from a CLI login.
+export function readGaugeOwnerAccount(home=homedir()){
+ try{
+  const dir=join(home,'.config/sho-mc-gauge'),path=join(dir,'owner-email');
+  const d=lstatSync(dir),s=lstatSync(path);
+  if(!d.isDirectory()||d.isSymbolicLink()||d.uid!==process.getuid()||(d.mode&0o077)!==0||!s.isFile()||s.isSymbolicLink()||s.uid!==process.getuid()||(s.mode&0o077)!==0||s.size>320)return undefined;
+  const email=readFileSync(path,'utf8').trim();
+  return validOwner(email)?email:undefined;
+ }catch{return undefined}
+}
 async function main(){
  const action=process.argv[2];process.umask(0o077);
  if(action==='--sandbox-check'){console.log('DYNAMIC_HARDENED_QA=PASS CASES='+await fullPreflight());return}
@@ -178,7 +189,7 @@ async function main(){
  const projectStatus=createProjectControlStatus();
  const {createProductionProjectControl}=await import('./project-live-control.mjs');
  const projectControl=await createProductionProjectControl();
- const usageCache=createUsageCache({expectedEmail:process.env.SHO_MC_CODEX_USAGE_ACCOUNT});
+ const usageCache=createUsageCache({expectedEmail:readGaugeOwnerAccount()});
  const assets={worker,tickets,projectStatus,projectControl,usageCache,gaugeUi:readAsset('./codex-plan-gauge.mjs'),html:privateHtml(readAsset('./index.html')),ui:readAsset('./personal-runtime-ui.mjs'),i18n:readAsset('./i18n.mjs')};
  const server=createPersonalServer(assets);
  server.requestTimeout=20000;server.headersTimeout=10000;
