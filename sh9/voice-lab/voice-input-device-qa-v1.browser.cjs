@@ -14,8 +14,18 @@ const files=new Set(['voice-input-device-qa-v1.html','voice-input-device-qa-v1.m
  });
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
  let browser;
+ const wavDir=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'sho-voice-qa-'));
+ const wav=path.join(wavDir,'signal.wav');
+ // Deterministic non-silent local test signal; no recorded voice.
+ const rate=48000,n=rate*10,buf=Buffer.alloc(44+n*2);
+ buf.write('RIFF',0);buf.writeUInt32LE(buf.length-8,4);buf.write('WAVEfmt ',8);
+ buf.writeUInt32LE(16,16);buf.writeUInt16LE(1,20);buf.writeUInt16LE(1,22);
+ buf.writeUInt32LE(rate,24);buf.writeUInt32LE(rate*2,28);buf.writeUInt16LE(2,32);
+ buf.writeUInt16LE(16,34);buf.write('data',36);buf.writeUInt32LE(n*2,40);
+ for(let i=0;i<n;i++)buf.writeInt16LE(Math.round(10000*Math.sin(i*2*Math.PI*440/rate)),44+i*2);
+ fs.writeFileSync(wav,buf);
  try{
-  browser=await chromium.launch({executablePath:process.env.CHROME_PATH,headless:true,args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});
+  browser=await chromium.launch({executablePath:process.env.CHROME_PATH,headless:true,args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--use-file-for-fake-audio-capture='+wav]});
   const context=await browser.newContext({permissions:['microphone']});
   const root='http://127.0.0.1:'+server.address().port;
   const page=await context.newPage();const unexpected=[];
@@ -35,7 +45,8 @@ const files=new Set(['voice-input-device-qa-v1.html','voice-input-device-qa-v1.m
   await page.locator('#state[data-phase=recording]').waitFor();
   await page.waitForFunction(()=>Number(document.getElementById('bytes').textContent)>=9600);
   await page.locator('#stop').click();
-  await page.locator('#state[data-phase=pass]').waitFor();
+  await page.waitForFunction(()=>['pass','no-signal','error'].includes(document.getElementById('state').dataset.phase));
+  assert.equal(await page.locator('#state').getAttribute('data-phase'),'pass',JSON.stringify({state:await page.locator('#state').textContent(),bytes:await page.locator('#bytes').textContent(),peak:await page.locator('#peak').textContent()}));
   assert.ok(Number(await page.locator('#peak').textContent())>0);
   assert.ok(await page.evaluate(()=>window.testTracks.length>0&&window.testTracks.every(t=>t.readyState==='ended')));
   await page.locator('#start').click();
@@ -47,5 +58,5 @@ const files=new Set(['voice-input-device-qa-v1.html','voice-input-device-qa-v1.m
   assert.ok(await page.evaluate(()=>window.testTracks.length>=2&&window.testTracks.every(t=>t.readyState==='ended')));
   assert.deepEqual(unexpected,[]);assert.deepEqual(errors,[]);
   console.log('PASS: Chromium synthetic PCM capture, stop, cancel, microphone release, no upload.');
- }finally{await browser?.close();await new Promise(r=>server.close(r))}
+ }finally{await browser?.close();await new Promise(r=>server.close(r));fs.rmSync(wavDir,{recursive:true,force:true})}
 })().catch(e=>{console.error(e);process.exitCode=1});
