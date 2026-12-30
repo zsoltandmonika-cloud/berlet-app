@@ -9,17 +9,22 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
-      - name: Fetch official DRK app icon
+      - name: Decode official DRK app icon and normalize to PNG
         run: |
           python3 - <<'PY'
-          import base64, hashlib, urllib.request, struct
+          import base64, hashlib, urllib.request, struct, io
           url="https://play-lh.googleusercontent.com/XKZ1NQ4UidhkcYt8EI8_meAIzGbWaNzA3yjaP5kaKFlvJK72fZ9NH_2WfS9qBolXXUUONTanSz1GkKhQ3MReLA=w240-h480"
           class NoRedirect(urllib.request.HTTPRedirectHandler):
               def redirect_request(self,*args,**kwargs): return None
           req=urllib.request.Request(url,headers={"User-Agent":"SHO-ConnectOne-SourceReview/1.0"})
           with urllib.request.build_opener(NoRedirect()).open(req,timeout=15) as res: data=res.read(65537)
-          if not 0<len(data)<=65536 or data[:8]!=b"\x89PNG\r\n\x1a\n":raise ValueError("invalid PNG")
-          w,h=struct.unpack(">II",data[16:24])
+          if not 0<len(data)<=65536:raise ValueError("invalid size")
+          print("SOURCE_FORMAT",data[:16].hex(),len(data))
+          from PIL import Image
+          im=Image.open(io.BytesIO(data));w,h=im.size
+          if im.format not in ("PNG","WEBP","JPEG"):raise ValueError("unexpected image format")
+          im.load();out=io.BytesIO();im.convert("RGBA").save(out,format="PNG");data=out.getvalue()
+          if len(data)>65536:raise ValueError("converted size")
           if w!=h or not 96<=w<=512:raise ValueError("dimensions")
           print("SOURCE_OK dorko",len(data),hashlib.sha256(data).hexdigest(),w,h)
           print("SOURCE_BASE64 dorko",base64.b64encode(data).decode())
