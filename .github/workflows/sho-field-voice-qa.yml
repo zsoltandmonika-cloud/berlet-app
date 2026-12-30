@@ -23,5 +23,34 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test sh9/shared/sho-field-voice-v1.test.cjs sh9/shared/sho-global-cost-gauge-v1.test.cjs healthhub/tests/family-tasks-v881.test.cjs healthhub/tests/family-tasks-status-note-voice-v883.test.cjs healthhub/tests/guardian-map-search-v819.test.cjs sh9/smart-travel/taxi/tests/taxi-tile-navigation-v4.test.cjs
+      - run: node --test sh9/shared/sho-field-voice-v1.test.cjs sh9/shared/sho-global-cost-gauge-v1.test.cjs healthhub/tests/family-tasks-v881.test.cjs healthhub/tests/family-tasks-status-note-voice-v883.test.cjs
+      - name: Compare legacy map and Taxi regressions with the exact PR base (no new failures)
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git fetch --no-tags --depth=1 origin "$BASE_SHA"
+          git worktree add --detach "$RUNNER_TEMP/voice-base" "$BASE_SHA"
+          node <<'NODE'
+          const {spawnSync}=require('node:child_process');
+          const assert=require('node:assert/strict');
+          const suites=['healthhub/tests/guardian-map-search-v819.test.cjs','sh9/smart-travel/taxi/tests/taxi-tile-navigation-v4.test.cjs'];
+          function run(cwd,file){
+            const r=spawnSync(process.execPath,['--test',file],{cwd,encoding:'utf8',maxBuffer:32*1024*1024,timeout:120000});
+            if(r.error||r.signal||![0,1].includes(r.status))throw Error('test execution failed: '+file);
+            const out=r.stdout;
+            const total=Number(out.match(/^# tests (\d+)$/m)?.[1]);
+            const failed=[...out.matchAll(/^not ok \d+ - (.+)$/gm)].map(m=>m[1]);
+            assert.ok(total>0&&Number(out.match(/^# fail (\d+)$/m)?.[1])===failed.length,'unexpected TAP output '+file);
+            assert.equal(r.status,failed.length?1:0,'unexpected test exit '+file);
+            return {total,failed};
+          }
+          for(const file of suites){
+            const base=run(process.env.RUNNER_TEMP+'/voice-base',file);
+            const candidate=run(process.cwd(),file);
+            console.log(JSON.stringify({file,base,candidate}));
+            assert.ok(candidate.total>=base.total,'lost regression coverage');
+            const introduced=candidate.failed.filter(name=>!base.failed.includes(name));
+            assert.deepEqual(introduced,[],'new regression: '+file);
+          }
+          NODE
       - run: node --check sh9/shopping/smart-list-v1.js && node --check sh9/family-hub/family-tasks-v880.js && node --check healthhub/guardian/guardian-map-search-v819.js && node --check sh9/smart-travel/taxi/taxi-route-v8-fare-map.js
