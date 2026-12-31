@@ -106,3 +106,56 @@ assert g["ok"]
 assert release(right, g["fence"])["ok"]
 assert psql("select count(*) from sho_intelligence_private.shared_task_v1 where fence is null") == "1"
 print("PASS transaction rollback and clean final slot", flush=True)
+
+# One-use grant database tests run in the same disposable fixture after slot QA.
+import time
+psql((ROOT / "grant.review.sql").read_text())
+TAG="ab"*32
+OTHER_TAG="cd"*32
+SESSION="44444444-4444-4444-8444-444444444444"
+def grant_sql(op,deadline,grant=None,uid=A,session=SESSION,profile="zsolt",request=R1,operation="generate",tag=TAG,role="service_role"):
+    token="null" if grant is None else "'%s'::uuid"%grant
+    return ("set role %s; select public.sho_reply_grant_v1('%s','%s','%s','%s','%s','%s',%d,'%s',%s);"
+            %(role,op,uid,session,profile,request,operation,deadline,tag,token))
+def gr(*args,**kwargs): return json.loads(psql(grant_sql(*args,**kwargs)))
+deadline=int(time.time()*1000)+14000
+for role in ("anon","authenticated"):
+    assert "permission denied" in psql(grant_sql("issue",deadline,role=role),expect_ok=False)
+    assert psql("select has_table_privilege('%s','sho_intelligence_private.reply_grant_v1','SELECT')"%role)=="f"
+    assert psql("select has_table_privilege('%s','sho_intelligence_private.reply_grant_v1','INSERT')"%role)=="f"
+assert psql("""select relrowsecurity and relforcerowsecurity from pg_class
+ where oid='sho_intelligence_private.reply_grant_v1'::regclass""")=="t"
+assert not gr("issue",deadline,uid=B)["ok"]
+assert not gr("issue",int(time.time()*1000)-1)["ok"]
+assert not gr("issue",int(time.time()*1000)+60000)["ok"]
+g=gr("issue",deadline)
+assert g["ok"]
+gid=g["grantId"]
+assert not gr("issue",deadline)["ok"]
+assert gr("inspect",deadline,gid)["ok"]
+assert not gr("confirm",deadline,gid)["ok"]
+for kwargs in ({"session":WRONG},{"profile":"monika"},{"uid":B},{"request":R2},{"operation":"refine"},{"tag":OTHER_TAG}):
+    assert not gr("redeem",deadline,gid,**kwargs)["ok"]
+barrier=threading.Barrier(2)
+def redeem():
+    barrier.wait(timeout=5)
+    return gr("redeem",deadline,gid)
+with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+    x=pool.submit(redeem);y=pool.submit(redeem)
+    results=[x.result(),y.result()]
+assert sum(r["ok"] is True for r in results)==1,results
+assert not gr("inspect",deadline,gid)["ok"]
+assert gr("confirm",deadline,gid)["ok"]
+assert not gr("redeem",deadline,gid)["ok"]
+psql("delete from public.hh_profile_access where user_id='%s'"%A)
+assert not gr("confirm",deadline,gid)["ok"]
+assert gr("revoke",deadline,gid)["ok"]
+psql("insert into public.hh_profile_access values ('%s','zsolt')"%A)
+assert not gr("confirm",deadline,gid)["ok"]
+assert not gr("redeem",deadline,gid)["ok"]
+print("PASS one-use grant RLS/grants, scope binding, actual concurrent redemption, withdrawal and revocation",flush=True)
+# Expiration/cleanup using controlled fixture time without sleeping 15 seconds.
+psql("update sho_intelligence_private.reply_grant_v1 set deadline_ms=0")
+assert not gr("confirm",deadline,gid)["ok"]
+assert psql("select count(*) from sho_intelligence_private.reply_grant_v1")=="0"
+print("PASS expired grant purged; no grant replay",flush=True)
