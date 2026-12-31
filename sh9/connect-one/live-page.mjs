@@ -100,7 +100,7 @@ async function boot(){
  const session=await getSession(p);if(!session){message(tr(errors.authentication_required,'Existing SHO sign-in is required.'));return}
  notice.textContent='';liveTabs.hidden=false;
  let epoch=0,controller=null,popup=null,detach=null,rows=[],smartRules=[],calendarLabels=new Map(),calendarLabelsLoaded=false;let orderBusy=false;
- let calendarOverviewMode='agenda',calendarOverviewMonth=calendarTodayMonth(),calendarSelectedDay=calendarTodayKey(),calendarAccountFilter='all',calendarDefaultPending=false,calendarEvents=[],calendarUnavailable=0;
+ let calendarOverviewMode='agenda',calendarOverviewMonth=calendarTodayMonth(),calendarSelectedDay=calendarTodayKey(),calendarAccountFilter='all',calendarDefaultKey='all',calendarDefaultPending=false,calendarEvents=[],calendarUnavailable=0;
  let familyDates=[],familyLoaded=false,familyBusy=false;
  let agendaStart='',agendaThrough='',agendaEnd='',agendaCleanup=null;
  const widgetParams=new URLSearchParams(location.search),nativePairMode=widgetParams.get('widgetPair')==='1';
@@ -1408,7 +1408,7 @@ async function boot(){
   return 'all';
  }
  function openCalendarHome(){
-  calendarDefaultPending=true;calendarAccountFilter='all';showCalendar();
+  calendarDefaultPending=true;calendarAccountFilter='all';calendarSelectedDay=calendarTodayKey();showCalendar('agenda',calendarTodayMonth());
  }
  function showCalendar(mode=calendarOverviewMode,monthKey=calendarOverviewMonth){
   if(profile()!==p||liveTabs.hidden){stop();return}
@@ -1421,6 +1421,7 @@ async function boot(){
   calendarEvents=[];calendarUnavailable=0;familyDates=[];familyLoaded=false;
   const allowed=new Set(accounts.map(connectionKey));
   if(calendarAccountFilter!=='all'&&!allowed.has(calendarAccountFilter))calendarAccountFilter='all';
+  if(!allowed.has(calendarDefaultKey))calendarDefaultKey='all';
   const view=node('section','','co-calendar-overview');
   const head=node('div','','co-calendar-overview-head');
   head.append(node('div','', 'co-calendar-mark'),node('div','','co-calendar-overview-copy'));
@@ -1434,11 +1435,16 @@ async function boot(){
   const filters=node('div','','co-chipbar co-calendar-filters');
   const addFilter=(key,label,color)=>{
    const b=button(label,()=>{calendarDefaultPending=false;calendarAccountFilter=key;drawFilters();renderCalendarContent(content)});
-   b.className='co-chip co-calendar-filter';b.setAttribute('aria-pressed',String(calendarAccountFilter===key));
+   b.className='co-chip co-calendar-filter';b.setAttribute('aria-pressed',String(!calendarDefaultPending&&calendarAccountFilter===key));
    if(color){const dot=node('span','','co-dot');dot.style.setProperty('--account',color);b.prepend(dot)}
    filters.append(b);
   };
-  const drawFilters=()=>{filters.replaceChildren();addFilter('all',tr('Összes fiók','All accounts'),null);for(const c of accounts){const color=c.preferences?.color||({gmail:'#EA4335',outlook:'#0078D4',m365:'#7B61A8'}[c.provider]||'#64748B');addFilter(connectionKey(c),accountName(c),color)}};
+  const drawFilters=()=>{
+   filters.replaceChildren();addFilter('all',tr('Összes fiók','All accounts'),null);
+   const preferred=accounts.find(c=>connectionKey(c)===calendarDefaultKey);
+   const ordered=preferred?[preferred,...accounts.filter(c=>c!==preferred)]:accounts;
+   for(const c of ordered){const color=c.preferences?.color||({gmail:'#EA4335',outlook:'#0078D4',m365:'#7B61A8'}[c.provider]||'#64748B');addFilter(connectionKey(c),accountName(c),color)}
+  };
   drawFilters();
   const status=node('p',tr('Naptárak frissítése…','Refreshing calendars…'),'co-caption co-calendar-sync-status');status.setAttribute('role','status');
   const content=node('div','','co-calendar-content');
@@ -1517,7 +1523,7 @@ async function boot(){
    if(calendarDefaultPending){
     const preferred=await resolveCalendarDefault(accounts,signal);
     if(view.isConnected&&profile()===p&&!signal.aborted&&calendarDefaultPending){
-     calendarDefaultPending=false;calendarAccountFilter=preferred;drawFilters();
+     calendarDefaultPending=false;calendarDefaultKey=preferred;calendarAccountFilter=preferred;drawFilters();
     }
    }
    const {collected,partial}=await collectWindow(range,signal);

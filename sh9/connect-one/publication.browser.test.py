@@ -684,6 +684,8 @@ try:
             shared=dp.get_by_role("button",name="Second fixture account",exact=True)
             all_accounts=dp.get_by_role("button",name="Összes fiók",exact=True)
             expect(shared).to_have_attribute("aria-pressed","true")
+            expect(dp.locator(".co-calendar-filters > button").nth(1)).to_have_text("Second fixture account")
+            expect(dp.get_by_role("button",name="Agenda",exact=True)).to_have_attribute("aria-pressed","true")
             expect(dp.get_by_text("Shared fixture calendar",exact=True)).to_be_visible()
             expect(dp.get_by_text("Fixture calendar",exact=True)).to_have_count(0)
             all_accounts.click()
@@ -692,9 +694,13 @@ try:
             expect(all_accounts).to_have_attribute("aria-pressed","true")
             dp.get_by_role("button",name="Agenda",exact=True).click()
             expect(all_accounts).to_have_attribute("aria-pressed","true")
-            # Reopening Calendar reapplies the configured default, but an unmatched identity falls back to all.
+            # Reopen from Month: entry always resets to Agenda and the verified shared account.
+            dp.get_by_role("button",name="Havi nézet",exact=True).click()
+            expect(all_accounts).to_have_attribute("aria-pressed","true")
             dp.locator('[data-office-view="calendar"]').click()
+            expect(dp.get_by_role("button",name="Agenda",exact=True)).to_have_attribute("aria-pressed","true")
             expect(shared).to_have_attribute("aria-pressed","true")
+            expect(dp.locator(".co-calendar-filters > button").nth(1)).to_have_text("Second fixture account")
             expect(dp.get_by_text("Shared fixture calendar",exact=True)).to_be_visible()
             dp.evaluate("window.__calendarDefaultFixture[0].address='missing@example.test'")
             dp.locator('[data-office-view="calendar"]').click()
