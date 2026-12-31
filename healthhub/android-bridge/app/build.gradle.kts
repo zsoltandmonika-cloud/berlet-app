@@ -37,6 +37,14 @@ if (hhSamsungPilotRequested && gradle.startParameter.taskNames.any {
 if ((hhSamsungPilotRequested || hhSamsungIntegratedCandidateRequested) && !hhSamsungPilotAar.isFile) {
     error("Samsung pilot needs app/private-samsung-sdk/samsung-health-data-api.aar downloaded from Samsung Developer.")
 }
+// Separate unsigned debug-only package. Normal and Samsung-integrated OTA builds
+// do not resolve Firebase or merge its manifest. Private resources are optional
+// for compilation, mandatory for real token enrollment.
+val shoBudyFirebasePilot = providers.gradleProperty("shoBudyFirebasePilot").orNull == "true"
+if (shoBudyFirebasePilot && (hhSamsungPilotRequested || hhSamsungIntegratedCandidateRequested ||
+    gradle.startParameter.taskNames.any { it.contains("release",true) || it.contains("bundle",true) || it.contains("publish",true) || it.equals("assemble",true) || it.equals("build",true) })) {
+    error("Budy Firebase pilot is isolated debug only. Use :app:assembleDebug -PshoBudyFirebasePilot=true.")
+}
 val hhSamsungPilotEnabled = hhSamsungPilotRequested && hhSamsungPilotAar.isFile
 val hhSamsungIntegratedCandidateEnabled =
     hhSamsungIntegratedCandidateRequested && hhSamsungPilotAar.isFile
@@ -80,12 +88,18 @@ android {
         buildConfig = true
     }
     defaultConfig {
+        buildConfigField("boolean", "SHO_BUDY_FIREBASE_PILOT", shoBudyFirebasePilot.toString())
         buildConfigField("boolean", "HH_SAMSUNG_DIRECT_PILOT", hhSamsungPilotEnabled.toString())
         buildConfigField("boolean", "HH_SAMSUNG_DIRECT_AVAILABLE", hhSamsungDirectEnabled.toString())
         buildConfigField("boolean", "HH_SAMSUNG_DIRECT_CANDIDATE", hhSamsungIntegratedCandidateEnabled.toString())
     }
     if (hhSamsungDirectEnabled) {
         sourceSets.getByName("main").java.srcDir("src/samsungDirectPilot/kotlin")
+    }
+    if (shoBudyFirebasePilot) {
+        sourceSets.getByName("debug").java.srcDir("src/budyFirebase/kotlin")
+        sourceSets.getByName("debug").manifest.srcFile("src/budyFirebase/AndroidManifest.xml")
+        sourceSets.getByName("debug").res.srcDir("src/budyFirebasePrivate/res")
     }
 
     // OTA key is created once, stored only in GitHub Actions encrypted secrets.
@@ -109,6 +123,10 @@ android {
         debug {
             // Private SDK pilot installs beside HH One rather than replacing its
             // signed package or wiping the owner's Health Connect credentials.
+            if (shoBudyFirebasePilot) {
+                applicationIdSuffix = ".budypilot"
+                versionNameSuffix = "-budypilot"
+            }
             if (hhSamsungPilotEnabled) {
                 applicationIdSuffix = ".samsungpilot"
                 versionNameSuffix = "-samsungpilot"
@@ -129,6 +147,9 @@ android {
 }
 
 dependencies {
+    if (shoBudyFirebasePilot) {
+        add("debugImplementation", "com.google.firebase:firebase-messaging:26.0.3")
+    }
     if (hhSamsungDirectEnabled) {
         implementation(files(hhSamsungPilotAar))
         implementation("com.google.code.gson:gson:2.13.1")
