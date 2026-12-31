@@ -180,10 +180,10 @@ class ConnectOneWidgetProvider : AppWidgetProvider() {
             v.setContentDescription(R.id.co_widget_refresh,c.tr("Frissítés","Refresh"))
             v.setOnClickPendingIntent(R.id.co_widget_refresh,command(c,id,ACTION_REFRESH))
             val screen=if(cfg?.type in listOf(1,2)) "calendar" else "mail"
-            // Open the user's existing Chrome/PWA session, not a separate unauthenticated WebView.
-            val home=Intent(Intent.ACTION_VIEW,Uri.parse("https://zsoltandmonika-cloud.github.io/berlet-app/sh9/connect-one/live.html?widgetHome=$screen")).apply {
-                addCategory(Intent.CATEGORY_BROWSABLE)
-                flags=Intent.FLAG_ACTIVITY_NEW_TASK
+            // The header, like a row tap, opens the installed SHO application.
+            val home=Intent(c,Sh9WebActivity::class.java).apply {
+                data=Uri.parse("https://zsoltandmonika-cloud.github.io/berlet-app/sh9/connect-one/live.html?widgetHome=$screen")
+                flags=Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
             }
             v.setOnClickPendingIntent(R.id.co_widget_heading,if(cfg==null)settings else PendingIntent.getActivity(c,id,home,PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
             v.setViewVisibility(R.id.co_widget_switch,if(cfg?.type in listOf(1,2))View.VISIBLE else View.GONE)
