@@ -1,9 +1,9 @@
 import {REVIEWED_STANDARD,REVIEWED_CONSENT,reviewedStandardPayload} from './reviewed-standard-privacy.mjs';
-import {createReplyGateway} from './mail-reply-gateway.mjs?v=1446-rc3';
+import {createReplyGateway} from './mail-reply-gateway.mjs?v=20261231-smart-answer-pilot';
 import {confirmationLabel} from './mail-reply-facts.mjs?v=1446-rc2';
 import {LIMIT, openedText, reviewPreview} from './mail-assisted-reply-v1.mjs?v=1446-rc2';
 import {attachNativeDictation} from './mail-native-dictation-v1.mjs?v=20261230-2';
-export {pilotEnabled} from './mail-reply-gateway.mjs?v=1446-rc3';
+export {pilotEnabled} from './mail-reply-gateway.mjs?v=20261231-smart-answer-pilot';
 export const spark = 'M10 3Q11 12 19 13Q11 14 10 22Q9 14 1 13Q9 12 10 3ZM19 1v7m-3.5-3.5h7';
 
 export function attachReplyDialog({root, canEdit, insert, config, currentBinding, message, signal, en, smartAnswer=null}) {

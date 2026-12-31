@@ -28,8 +28,8 @@ import {downloadAttachment} from './mail-attachments.mjs';
 import {createMailFrame,createPlainMailBody} from './mail-html-renderer.mjs?v=20261230-clickable-links-1';
 import {createMailReaderFocus} from './mail-reader-focus.mjs?v=20261230-1';
 // Separate opt-in read-only browser pilot. No live startup while LIVE_CONFIG is disabled.
-import {LIVE_CONFIG} from './live-config.mjs?v=1446-1';
-import {createConnectOneClient} from './live-client.mjs?v=20261231-budy-smart-answer';
+import {LIVE_CONFIG} from './live-config.mjs?v=20261231-smart-answer-pilot';
+import {createConnectOneClient} from './live-client.mjs?v=20261231-smart-answer-pilot';
 import {createExistingShoSessionReader} from './sho-session-reader.mjs';
 import {consumeOAuthMessage} from './oauth-handoff.mjs';
 const main=document.getElementById('liveMain'), notice=document.getElementById('liveNotice');
@@ -544,7 +544,7 @@ async function boot(){
      makeAction(tr('Továbbítás','Forward'),'M15 5l6 6-6 6 M21 11H9q-7 0-7 9',()=>compose(c,'forward',original))
     );
     // Optional UI loads independently. A missing chunk cannot block manual replies.
-    if(LIVE_CONFIG.mailAssistedReplyEnabled===true)void import('./mail-reply-dialog.mjs?v=1446-rc3').then(module=>{
+    if(LIVE_CONFIG.mailAssistedReplyEnabled===true)void import('./mail-reply-dialog.mjs?v=20261231-smart-answer-pilot').then(module=>{
      if(!detail.isConnected||profile()!==p||!module.pilotEnabled(LIVE_CONFIG,p))return;
      assistant=module.attachReplyDialog;
      const assist=makeAction(tr('Léna · AI-válasz','Léna · AI-Assisted Reply'),module.spark,()=>reply(true),'co-reply-assist');
