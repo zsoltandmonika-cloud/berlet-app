@@ -7,6 +7,7 @@ on:
       - '.github/workflows/hh-one-76-private.yml'
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: sho-connect-one-native-signed
   cancel-in-progress: false
@@ -48,12 +49,14 @@ jobs:
       - name: Require protected input before access to signing credentials
         env:
           BUDY76_INPUT_URL: ${{ secrets.BUDY76_INPUT_URL }}
+          BUDY76_INPUT_00: ${{ secrets.BUDY76_INPUT_00 }}
+          BUDY76_INPUT_01: ${{ secrets.BUDY76_INPUT_01 }}
+          BUDY76_INPUT_02: ${{ secrets.BUDY76_INPUT_02 }}
+          BUDY76_INPUT_03: ${{ secrets.BUDY76_INPUT_03 }}
+          BUDY76_INPUT_04: ${{ secrets.BUDY76_INPUT_04 }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          if [[ -z "$BUDY76_INPUT_URL" ]]; then
-            echo "::error::Private input BUDY76_INPUT_URL is missing. Build 76 was not signed."
-            exit 1
-          fi
           python3 -B .github/budy76/fetch_input.py
       - name: Sign, compare Build 75 and Build 76, seal verified output
         env:

@@ -23,7 +23,11 @@ test -n "${HH_OTA_KEY_PASSWORD:?}"
 test "$(cat "$RUNNER_TEMP/verified76")" = "$(git rev-parse HEAD)"
 test -s "$bridge/app/src/main/assets/co-widget-brands/manifest.json"
 export BUDY_ARCHIVE="$RUNNER_TEMP/input76.zip"
-BUDY_ARCHIVE_SHA256=$(cat "$kit/approved-archive.sha256")
+BUDY_ARCHIVE_SHA256=$(sha256sum "$BUDY_ARCHIVE" | cut -d' ' -f1)
+case "$BUDY_ARCHIVE_SHA256" in
+  1cc39e240e85394c66efc684329b112dad5a0775e7a17225d75d6f9de3ac7df7|2c4c71d6cc108edcd4d0e769394b922dd76e57c3d54d617d29d02d8891d1e86e) ;;
+  *) echo 'Unapproved private input archive'; exit 1 ;;
+esac
 export BUDY_ARCHIVE_SHA256
 python3 -B "$kit/prepare_input.py"
 python3 -B "$kit/check_release.py" "$RUNNER_TEMP/baseline75.apk"
