@@ -28,7 +28,7 @@ import {validGraphMessageId,projectMessageDetail} from '../mail-detail.mjs';
 // Framework-independent authenticated API boundary. Mount only on the private
 // HTTPS runtime; enforce request and rate limits at the gateway as well.
 const ROOT='/connect-one/v1/';
-const operations=new Set(['begin','complete','snapshot','connections','calendar-attachment','mail-full-send','mail-full-draft']);
+const operations=new Set(['begin','complete','snapshot','connections','calendar-attachment','mail-full-send','mail-full-draft','mail-notification-event']);
 const providerSet=new Set(['gmail','outlook','m365']);
 const profileSet=new Set(['z','m']);
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -73,7 +73,15 @@ export function createConnectOneHttp({service,allowedOrigin,rateLimit}){
   try{
    if(await rateLimit({session,operation:op})!==true)return reply(429,{error:'rate_limited'});
    const b=await parseBody(request,['mail-full-send','mail-full-draft'].includes(op)?MAIL_BODY_MAX:op==='calendar-attachment'?BODY_MAX:maxBody);
-   if(!profileSet.has(b.profile)||op!=='connections'&&!providerSet.has(b.provider))throw Error('invalid_body');
+   if(!profileSet.has(b.profile)||!['connections','mail-notification-event'].includes(op)&&!providerSet.has(b.provider))throw Error('invalid_body');
+   if(op==='mail-notification-event'){
+    fields(b,['profile','eventId']);
+    if(typeof b.eventId!=='string'||!uuid.test(b.eventId))throw Error('invalid_body');
+    if(typeof service.resolveBudyEvent!=='function')throw Error('notification_unavailable');
+    const r=await service.resolveBudyEvent({session,profile:b.profile,eventId:b.eventId.toLowerCase(),signal:request.signal});
+    if(r?.kind!=='mail'||r.profile!==b.profile||r.eventId!==b.eventId.toLowerCase()||!providerSet.has(r.provider)||!uuid.test(r.connectionId??'')||(r.provider==='gmail'?!validGmailMessageId(r.itemId):!validGraphMessageId(r.itemId)))throw Error('invalid_snapshot');
+    return reply(200,{kind:'mail',eventId:r.eventId,profile:r.profile,provider:r.provider,connectionId:r.connectionId,itemId:r.itemId});
+   }
    const input={session,profile:b.profile,provider:b.provider};
    if(b.folder!==undefined&&(op!=='snapshot'||!['outlook','m365'].includes(b.provider)||!validReadableMailFolder(b.folder)||b.kind==='calendar'||isProviderMailFolder(b.folder)&&!['mail','folder-count','mail-detail','attachment-list','attachment-file'].includes(b.kind)))throw Error('invalid_body');
    if(b.gmailLabel!==undefined&&(op!=='snapshot'||b.provider!=='gmail'||!['mail','gmail-label-count'].includes(b.kind)||!validGmailLabel(b.gmailLabel)))throw Error('invalid_body');
