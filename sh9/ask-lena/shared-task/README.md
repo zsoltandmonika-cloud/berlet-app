@@ -52,3 +52,6 @@ Uses actual Connect One runtime `authorizeProfile` and read-only `snapshot` kind
 
 ## Live route audit and cancellation accounting
 See `RELEASE-GATES-2026-12-31.md`. Exact v50 review builder now settles known unused holds on pre-dispatch cancellation; unknown accounting retains the shared slot. Direct Cognitive MAX v14 remains an alternate entry point and child-image admission must preserve the parent fence. HTML parser and project privacy proof remain unresolved. No deployment.
+
+## Connect One server composition candidate
+`connect-one-smart-answer.mjs` connects the existing selected-message verifier, durable grant authority, shared-task admission and existing-pool worker in one request. Disabled by default, no HTTP listener or production changes. Requires real server-side privacy and consent proof, global route readiness and a durable per-session gesture replay guard (including after grant expiry). The synthetic integration test exercises the actual modules with fixture snapshots, RPC and transport. No raw mail or recipient data goes into the grant/lock/gesture ledger. No automatic retry. Browser transport, live Oracle route, durable gesture guard implementation, parser parity, privacy and live global admission still required; no OTA.
