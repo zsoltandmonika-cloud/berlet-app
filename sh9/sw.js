@@ -3,6 +3,8 @@
    are cached by this service worker. Scope is /berlet-app/sh9/ only. */
 const CACHE='sh9-install-shell-v4-rose-gold-splash';
 const ROOT=new URL('./',self.registration.scope);
+// Release gate: turn on only with the authenticated resolver and device QA.
+const BUDY_MAIL_HANDOFF=false;
 const ALLOWED=new Set([
   ROOT.href,
   new URL('index.html',ROOT).href,
@@ -134,8 +136,17 @@ self.addEventListener('push',event=>{
     badge:new URL('assets/sho-fancy-install-192-v1.png',ROOT).href,
     tag:'sho-connect-one-mail-v1-'+data.eventId,renotify:false,requireInteraction:false,
     silent:data.silent,...(!data.silent?{vibrate:data.vibration?[150]:[]}:{}),
-    data:{kind:'sho-connect-one-mail-v1'}
+    data:{kind:'sho-connect-one-mail-v1',...(BUDY_MAIL_HANDOFF?{eventId:data.eventId.toLowerCase()}:{})}
    });
+   if(BUDY_MAIL_HANDOFF){
+    // One focused controlled SHO window only; the OS notification owns sound.
+    // The page must authorize the opaque event before displaying anything.
+    const windows=await self.clients.matchAll({type:'window'});
+    const target=windows.find(client=>{
+     try{const u=new URL(client.url);return client.focused===true&&client.visibilityState==='visible'&&u.origin===ROOT.origin&&u.pathname.startsWith(ROOT.pathname)}catch{return false}
+    });
+    try{target?.postMessage({kind:'sho-budy-mail-relay-v1',event:{kind:data.kind,eventId:data.eventId.toLowerCase(),expiresAt:data.expiresAt,silent:data.silent,vibration:data.vibration}})}catch{}
+   }
    return;
   }
   if(data?.kind==='sho-arrival-tram-v1'){
@@ -183,7 +194,11 @@ self.addEventListener('notificationclick',event=>{
  if(!['sho-test-v3','sho-buddy-place-foreground-v2','sho-arrival-v1','sho-arrival-tram-v1','sho-connect-one-mail-v1','sho-connect-one-departure-v1'].includes(event.notification?.data?.kind))return;
  event.notification.close();
  event.waitUntil((async()=>{
-  const safeTarget=new URL(event.notification.data.kind==='sho-connect-one-mail-v1'?'connect-one/live.html':'notification-center/',ROOT).href;
+  const mail=event.notification.data.kind==='sho-connect-one-mail-v1';
+  const safeTargetUrl=new URL(mail?'connect-one/live.html':'notification-center/',ROOT);
+  const eventId=event.notification.data.eventId;
+  if(BUDY_MAIL_HANDOFF&&mail&&typeof eventId==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(eventId))safeTargetUrl.hash='sho-budy-event-'+eventId.toLowerCase();
+  const safeTarget=safeTargetUrl.href;
   const openClients=await self.clients.matchAll({type:'window',includeUncontrolled:true});
   const open=openClients.find(client=>{
    try{return new URL(client.url).origin===self.location.origin&&new URL(client.url).pathname.startsWith('/berlet-app/sh9/')}catch(_){return false}
