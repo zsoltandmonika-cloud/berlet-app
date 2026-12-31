@@ -50,7 +50,7 @@ import {collectSnapshot} from '../snapshot-sync.mjs';
 import {accountKey} from '../account-model.mjs';
 import {normalizeGraphMessage} from '../mail-detail.mjs';
 import {normalizeAttachmentList,projectAttachmentFile} from '../mail-attachments.mjs';
-export function createConnectOneService({pool,registrations,keys,activeKeyId,authorizeProfile,verifyIdentity,allowedM365Tenants=[],fetcher=globalThis.fetch,now=Date.now,mailPushSend=null,nativeWidgets=false,departurePushSend=null,departureTrafficKey=null,departureDailyProbeLimit=8}){
+export function createConnectOneService({pool,registrations,keys,activeKeyId,authorizeProfile,verifyIdentity,allowedM365Tenants=[],fetcher=globalThis.fetch,now=Date.now,mailPushSend=null,nativeWidgets=false,departurePushSend=null,departureTrafficKey=null,departureDailyProbeLimit=8,budyEnabled=false}){
  const browserAuthorize=authorizeProfile,widgetSessions=new WeakMap();
  const widgetDevices=nativeWidgets?createWidgetDeviceStore({pool}):null;
  authorizeProfile=async(session,profile)=>{
@@ -62,10 +62,11 @@ export function createConnectOneService({pool,registrations,keys,activeKeyId,aut
  const tokenClient=createProviderTokenClient({registrations,fetcher,now});
  const oauth=createOAuthCore({registrations,transactions:stores.transactions,authorizeProfile,verifyIdentity:verifyIdentity??createOidcVerifier({fetcher,now,allowedM365Tenants}),exchange:tokenClient.exchange,vault:stores.vault,now});
  const broker=createConnectionBroker({authorizeProfile,repository:stores.repository,envelope,tokenClient,now});
- const notifications=mailPushSend?createMailNotificationRuntime({pool,repository:stores.repository,envelope,tokenClient,authorizeProfile,send:mailPushSend,fetcher,now}):null;
+ const notifications=mailPushSend?createMailNotificationRuntime({pool,repository:stores.repository,envelope,tokenClient,authorizeProfile:browserAuthorize,send:mailPushSend,fetcher,now,budyEnabled}):null;
  const departure=departurePushSend?createDepartureRuntime({pool,repository:stores.repository,envelope,tokenClient,authorizeProfile:browserAuthorize,send:departurePushSend,clock:now,fetcher,enabled:true,trafficEnabled:!!departureTrafficKey,trafficKey:departureTrafficKey,dailyProbeLimit:departureDailyProbeLimit}):null;
  return Object.freeze({
   notifications,departure,
+  async resolveBudyEvent(input){if(!notifications||budyEnabled!==true)throw Error('notification_unavailable');return notifications.resolveEvent(input)},
   begin:oauth.begin,
   complete:oauth.complete,
   async widgetPair({session,profile,action,keyHash,showTitles,signal}){
