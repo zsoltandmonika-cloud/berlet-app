@@ -1,0 +1,7 @@
+# HH One private OTA batch (no publication)
+
+Native source is pinned to 47fb343c4d7047f8c355431c52f3f60e2a2d99e9, based on the independently verified Budy review. The previous signed Build 76 is preserved and not released. New candidates: bridge 76 / 0.15.49 (no Budy Firebase or private media), Budy 77 / 0.15.50 (approved existing private resources). Both keep the original Samsung-integrated package/signing identity, widgets and existing features. Build 75 cannot consume an authenticated private endpoint: the unchanged updater accepts only a specific public GitHub release URL. Bridge distribution still requires review/approval of the Samsung-integrated release path; no public upload is performed. No separate app, signing bypass, ordinary push diversion or downgrade.
+
+Web handshake candidate: #1491. Runtime candidate: #1490. Existing public manifest stays on 75. Both APKs are encrypted in CMS to the reviewed original recipient and the additional short-lived QA recipient; only the public certificates and nonsecret hashes are in Git. Neither plaintext APK is exported to the public repository. Existing approved secret chunks are reused; no new signing credentials or private inputs requested.
+
+Acceptance still requires signed readback, deployment of the explicitly default-off private runtime/web route, owner grant verification, bootstrap approval, real device UAT on both S24s, and real notification recovery/routing tests. Do not equate signed CI with production approval.

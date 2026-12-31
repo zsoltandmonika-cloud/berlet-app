@@ -1,0 +1,134 @@
+name: HH One private OTA batch signed pair (no publication)
+on:
+  push:
+    branches: [feat/private-ota-native-batch]
+    paths:
+      - '.github/private-ota-batch/**'
+      - '.github/workflows/hh-one-private-ota-batch.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: sho-connect-one-native-signed
+  cancel-in-progress: false
+jobs:
+  signed-pair:
+    if: github.repository == 'zsoltandmonika-cloud/berlet-app' && github.ref == 'refs/heads/feat/private-ota-native-batch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+          cache-disabled: true
+          build-scan-publish: false
+      - name: Pin native changes and verify protected build tooling
+        run: |
+          set -euo pipefail
+          python3 -m pip install --disable-pip-version-check playwright==1.57.0 Pillow==11.3.0
+          python3 -m playwright install --with-deps chromium
+          test -d "$ANDROID_HOME/platforms/android-36" || sdkmanager 'platforms;android-36'
+          test -x "$ANDROID_HOME/build-tools/35.0.0/apksigner" || sdkmanager 'build-tools;35.0.0'
+          python3 -B -m unittest discover -s .github/budy76
+          python3 - <<'PY'
+          import subprocess
+          base='879fc6dd91b880c17af0a862bfa52f3192908ab5'
+          head='47fb343c4d7047f8c355431c52f3f60e2a2d99e9'
+          p='healthhub/android-bridge/'
+          k=p+'app/src/main/java/hu/zsoltmonika/healthhubbridge/'
+          expected={p+'app/build.gradle.kts',k+'PrivateOtaBridge.kt',k+'MainActivity.kt',k+'OneTapOtaActivity.kt',k+'Sh9WebActivity.kt',p+'app/src/test/java/hu/zsoltmonika/healthhubbridge/PrivateOtaBridgeTest.kt'}
+          actual=set(subprocess.check_output(['git','diff','--name-only',base,head],text=True).splitlines())
+          assert actual==expected,(actual-expected,expected-actual)
+          PY
+          git worktree add --detach "$RUNNER_TEMP/private-ota-debug" 47fb343c4d7047f8c355431c52f3f60e2a2d99e9
+      - name: Existing regression gates and both native compile configurations
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/private-ota-debug"
+          bridge=healthhub/android-bridge
+          test -z "$(git status --porcelain)"
+          (cd "$bridge"; python3 -B scripts/test_budy_manifest.py)
+          node --test "$bridge"/tests/{premium-widgets-build75,dropbox-uploader-recovery-20261122,lena-native-widget-01529,lena-pwa-voice-01531,lena-inline-voice-01533}.test.cjs
+          python3 "$bridge/scripts/export-widget-brands.py"
+          test -s "$bridge/app/src/main/assets/co-widget-brands/manifest.json"
+          (cd "$bridge"; gradle :app:assembleDebug :app:testDebugUnitTest --no-daemon)
+          (cd "$bridge"; gradle :app:assembleDebug :app:testDebugUnitTest -PshoBudyInternalCompileOnly=true --no-daemon)
+          git rev-parse HEAD > "$RUNNER_TEMP/private-ota-debug-ok"
+      - name: Prepare clean signing source
+        run: |
+          set -euo pipefail
+          git worktree add --detach "$RUNNER_TEMP/private-ota-sign" 47fb343c4d7047f8c355431c52f3f60e2a2d99e9
+          cd "$RUNNER_TEMP/private-ota-sign"
+          python3 healthhub/android-bridge/scripts/export-widget-brands.py
+          test -s healthhub/android-bridge/app/src/main/assets/co-widget-brands/manifest.json
+      - name: Verify the original Build 75 artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          USE_URL: ${{ secrets.BUDY76_INPUT_URL != '' }}
+        run: |
+          set -euo pipefail
+          if [[ "$USE_URL" != true ]]; then
+            python3 -B .github/budy76/fetch_input.py --baseline
+          fi
+      - name: Validate existing approved protected inputs before signing
+        env:
+          BUDY76_INPUT_URL: ${{ secrets.BUDY76_INPUT_URL }}
+          BUDY76_INPUT_00: ${{ secrets.BUDY76_INPUT_00 }}
+          BUDY76_INPUT_01: ${{ secrets.BUDY76_INPUT_01 }}
+          BUDY76_INPUT_02: ${{ secrets.BUDY76_INPUT_02 }}
+          BUDY76_INPUT_03: ${{ secrets.BUDY76_INPUT_03 }}
+          BUDY76_INPUT_04: ${{ secrets.BUDY76_INPUT_04 }}
+        run: python3 -B .github/budy76/fetch_input.py
+      - name: Sign bridge 76 and private Budy 77; verify and encrypt both
+        env:
+          HH_OTA_KEYSTORE_B64: ${{ secrets.HH_OTA_KEYSTORE_B64 }}
+          HH_OTA_KEYSTORE_PASSWORD: ${{ secrets.HH_OTA_KEYSTORE_PASSWORD }}
+          HH_OTA_KEY_ALIAS: ${{ secrets.HH_OTA_KEY_ALIAS }}
+          HH_OTA_KEY_PASSWORD: ${{ secrets.HH_OTA_KEY_PASSWORD }}
+          HH_SAMSUNG_SDK_AAR_B64_00: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_00 }}
+          HH_SAMSUNG_SDK_AAR_B64_01: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_01 }}
+          HH_SAMSUNG_SDK_AAR_B64_02: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_02 }}
+          HH_SAMSUNG_SDK_AAR_B64_03: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_03 }}
+          HH_SAMSUNG_SDK_AAR_B64_04: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_04 }}
+          HH_SAMSUNG_SDK_AAR_B64_05: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_05 }}
+          HH_SAMSUNG_SDK_AAR_B64_06: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_06 }}
+          HH_SAMSUNG_SDK_AAR_B64_07: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_07 }}
+          HH_SAMSUNG_SDK_AAR_B64_08: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_08 }}
+          HH_SAMSUNG_SDK_AAR_B64_09: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_09 }}
+          HH_SAMSUNG_SDK_AAR_B64_10: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_10 }}
+          HH_SAMSUNG_SDK_AAR_B64_11: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_11 }}
+          HH_SAMSUNG_SDK_AAR_B64_12: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_12 }}
+          HH_SAMSUNG_SDK_AAR_B64_13: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_13 }}
+          HH_SAMSUNG_SDK_AAR_B64_14: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_14 }}
+          HH_SAMSUNG_SDK_AAR_B64_15: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_15 }}
+          HH_SAMSUNG_SDK_AAR_B64_16: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_16 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          cd "$RUNNER_TEMP/private-ota-sign"
+          if ! bash "$GITHUB_WORKSPACE/.github/private-ota-batch/build.sh" >"$RUNNER_TEMP/private-ota-sign.log" 2>&1; then
+            stage=$(cat "$RUNNER_TEMP/private-ota-stage" 2>/dev/null || true)
+            case "$stage" in source|samsung|keystore|bridge-build|private-input|budy-build|verify|encrypt) ;; *) stage=unknown ;; esac
+            echo "::error::Signed pair stopped at $stage. No plaintext or partial APK exported."
+            exit 1
+          fi
+          echo 'Signed bridge and Budy candidates verified, encrypted only. No OTA promotion.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Retain only authenticated encrypted APK envelopes and nonsecret receipt
+        uses: actions/upload-artifact@v4
+        with:
+          name: HH-One-private-OTA-batch-CMS
+          path: ${{ runner.temp }}/private-ota-envelopes/
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
