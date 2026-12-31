@@ -2,14 +2,16 @@
 // No user JWT persisted. A registered session, profile ACL, active mailbox and
 // tested current SHO push device must all remain valid.
 import {accountKey} from '../account-model.mjs';
+import {createBudyEventStore} from './budy-event-store.mjs';
 import {projectMailNotifications} from '../mail-notification-preferences.mjs';
 import {createMailNotificationStore} from './mail-notification-store.mjs';
 import {createConnectionBroker} from './connection-broker.mjs';
 import {createMailNotificationProvider} from './mail-notification-provider.mjs';
 import {runMailNotificationTick} from './mail-notification-worker.mjs';
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
-export function createMailNotificationRuntime({pool,repository,envelope,tokenClient,authorizeProfile,send,fetcher=globalThis.fetch,now=Date.now,store=createMailNotificationStore({pool})}){
+export function createMailNotificationRuntime({pool,repository,envelope,tokenClient,authorizeProfile,send,fetcher=globalThis.fetch,now=Date.now,store=createMailNotificationStore({pool}),budyEnabled=false}){
  if(typeof send!=='function'||typeof authorizeProfile!=='function')throw Error('invalid_notification_runtime');
+ const budy=budyEnabled===true?createBudyEventStore({pool}):null;
  async function resolve({ownerId,sessionId,profile},endpoint=null,deviceId=null){
   const r=await pool.query('SELECT sho_connect_one_private.resolve_mail_push_device($1::uuid,$2::uuid,$3,$4,$5::uuid) AS id',[ownerId,sessionId,profile,endpoint,deviceId]);
   return r.rows[0]?.id??null;
@@ -41,16 +43,28 @@ export function createMailNotificationRuntime({pool,repository,envelope,tokenCli
    const rows=await store.listEnabled();
    for(const {cursor,...binding} of rows){
     if(signal.aborted)break;
-    try{await runMailNotificationTick({binding,cursor,authorizeBinding,readChanges,commitBatch:store.commitBatch,send,clock:now,signal:AbortSignal.any([signal,AbortSignal.timeout(45000)])});processed++}
+    try{await runMailNotificationTick({binding,cursor,authorizeBinding,readChanges,commitBatch:store.commitBatch,send,clock:now,recordBudyEvent:budy?budy.record:null,signal:AbortSignal.any([signal,AbortSignal.timeout(45000)])});processed++}
     catch{failed++}
     finally{await store.touch(binding)}
    }
-   await store.pruneReceipts();
+   await store.pruneReceipts();if(budy)await budy.prune();
    return {processed,failed};
   })();
   try{return await active}finally{active=null;controller=null}
  }
  return Object.freeze({
+  async resolveEvent({session,profile,eventId,signal}){
+   if(!budy)throw Error('notification_unavailable');
+   if(typeof eventId!=='string'||!uuid.test(eventId)||!['z','m'].includes(profile))throw Error('invalid_notification_binding');
+   const a=await authorizeProfile(session,profile);
+   if(signal?.aborted||!uuid.test(a?.id??'')||!uuid.test(a?.sessionId??''))throw Error('unauthorized_profile');
+   const binding={ownerId:a.id,sessionId:a.sessionId,profile};
+   const v=await budy.resolve({...binding,eventId});
+   if(!v||await resolve(binding,null,v.deviceId)!==v.deviceId)throw Error('connection_not_found');
+   const last=await authorizeProfile(session,profile);
+   if(signal?.aborted||last?.id!==a.id||last?.sessionId!==a.sessionId)throw Error('unauthorized_profile');
+   return {kind:'mail',eventId:eventId.toLowerCase(),profile,provider:v.provider,connectionId:v.connectionId,itemId:v.itemId};
+  },
   async deviceAction({session,profile,provider,connectionId,endpoint,action,signal}){
    if(!['status','enable','disable'].includes(action)||typeof endpoint!=='string'||endpoint.length<60||endpoint.length>1800||!uuid.test(connectionId??''))throw Error('invalid_notification_binding');
    const first=await authorizeProfile(session,profile);
