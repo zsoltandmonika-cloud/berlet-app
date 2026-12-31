@@ -3,3 +3,7 @@
 /google-services.json
 /src/debug/google-services.json
 /src/release/google-services.json
+
+# Guard against legacy asset archives extracted into shared resources.
+/src/main/res/drawable-nodpi/budy_postman.webp
+/src/main/res/raw/budy_mail_chime_loud.wav

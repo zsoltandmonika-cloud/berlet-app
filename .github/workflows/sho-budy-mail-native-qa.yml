@@ -33,7 +33,7 @@ jobs:
           g=(p/'build.gradle.kts').read_text()
           assert 'applicationId = "hu.zsoltmonika.healthhubbridge"' in g
           assert 'applicationIdSuffix = ".budypilot"' not in g
-          assert 'versionCode = if (shoBudyIntegratedCandidate) 76 else 75' in g
+          assert 'versionCode = 75 versionName = "0.15.48" if (shoBudyIntegratedCandidate) { versionCode = 76 versionName = "0.15.49" }' in ' '.join(g.split())
           assert 'buildConfigField("boolean", "SHO_BUDY_LIVE_ENABLED", "false")' in g
           m=ET.parse(p/'src/budyFirebase/AndroidManifest.xml').getroot()
           assert len(m.findall('.//activity/intent-filter'))==0

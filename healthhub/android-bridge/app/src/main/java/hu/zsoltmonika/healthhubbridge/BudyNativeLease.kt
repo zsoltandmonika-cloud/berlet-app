@@ -42,9 +42,22 @@ internal object BudyNativeLease {
         if(prefs(c).getString("profile",null)!=p)return null
         p to open(p,prefs(c).getString("sealed",null)?:return null)
     }.getOrNull()
-    fun clear(c:Context){prefs(c).edit().clear().commit();BudyMailOverlay.dismiss()}
+    private var generation=0L
+    @Synchronized fun clear(c:Context){
+        generation++
+        prefs(c).edit().clear().apply()
+        BudyMailOverlay.dismiss()
+    }
     private fun tokenHash(value:String)=MessageDigest.getInstance("SHA-256").digest(value.toByteArray(Charsets.UTF_8)).joinToString(""){"%02x".format(it.toInt() and 255)}
-    @Synchronized fun tokenChanged(c:Context,token:String){if(prefs(c).contains("sealed")&&prefs(c).getString("token_hash",null)!=tokenHash(token))clear(c)}
+    private var observedTokenHash:String?=null
+    @Synchronized fun tokenChanged(c:Context,token:String){
+        observedTokenHash=tokenHash(token)
+        val stored=prefs(c).getString("token_hash",null)
+        if(stored!=null && stored!=observedTokenHash)clear(c)
+    }
+    @Synchronized private fun current(c:Context,profile:String,token:String,expected:Long):Boolean =
+        generation==expected && ConnectOneNativeRefresh.owner(c)==profile &&
+            (observedTokenHash==null || observedTokenHash==tokenHash(token))
     private fun call(op:String,bearer:String,body:JSONObject):JSONObject?{
         if(op !in setOf("budy-native-redeem","budy-native-authorize","budy-native-test-ack")||!secretPattern.matches(bearer))return null
         return runCatching{
@@ -66,14 +79,20 @@ internal object BudyNativeLease {
         }.getOrNull()
     }
     /** Call on background thread only following an explicit user pairing gesture. */
-    @Synchronized fun pair(c:Context,code:String,fcmToken:String):Boolean{
+    @Synchronized fun generation()=generation
+    fun pair(c:Context,code:String,fcmToken:String,expectedGeneration:Long):Boolean{
         val profile=ConnectOneNativeRefresh.owner(c)?:return false
         if(!secretPattern.matches(code)||fcmToken.length !in 32..4096||!fcmToken.matches(Regex("^[A-Za-z0-9_:\\-]+$")))return false
+        if(!current(c,profile,fcmToken,expectedGeneration))return false
         val secret=Base64.encodeToString(ByteArray(32).also{SecureRandom().nextBytes(it)},Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP)
         val digest=MessageDigest.getInstance("SHA-256").digest(secret.toByteArray(Charsets.UTF_8)).joinToString(""){"%02x".format(it.toInt() and 255)}
         val result=call("budy-native-redeem",code,JSONObject().put("profile",profile).put("keyHash",digest).put("fcmToken",fcmToken))
         if(result?.opt("paired")!=true||result.opt("enabled")!=false||ConnectOneNativeRefresh.owner(c)!=profile)return false
-        return runCatching{prefs(c).edit().putString("profile",profile).putString("sealed",seal(profile,secret)).putString("token_hash",tokenHash(fcmToken)).commit()}.getOrDefault(false)
+        return synchronized(this){
+            if(!current(c,profile,fcmToken,expectedGeneration))return false
+            generation++
+            runCatching{prefs(c).edit().putString("profile",profile).putString("sealed",seal(profile,secret)).putString("token_hash",tokenHash(fcmToken)).commit()}.getOrDefault(false)
+        }
     }
     data class Permission(val profile:String,val sound:Boolean)
     fun authorize(c:Context,event:BudyMailEvent):Permission?{

@@ -35,4 +35,13 @@ class BudyMailEventTest {
         assertNull(BudyMailEvent.browserUrl("https://evil.invalid"))
         assertNull(BudyMailEvent.browserUrl(null))
     }
+    @Test fun replayIdentity(){
+        val key=BudyMailEvent.replayKey("z",id,false)
+        assertEquals("budy:z:"+id,key)
+        assertEquals(key,BudyMailEvent.replayKey("z",id.uppercase(),false))
+        assertNotEquals(key,BudyMailEvent.replayKey("m",id,false))
+        assertNotEquals(key,BudyMailEvent.replayKey("z",id,true))
+        assertNull(BudyMailEvent.replayKey("z","invalid",false))
+        assertNull(BudyMailEvent.replayKey("",id,false))
+    }
 }

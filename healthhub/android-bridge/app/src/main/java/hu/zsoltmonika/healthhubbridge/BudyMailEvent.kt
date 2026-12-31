@@ -26,6 +26,10 @@ internal data class BudyMailEvent(val eventId:String,val expiresAt:Long,val sile
             val vibration=when(data["vibration"]){"true"->true;"false"->false;else->return null}
             return parse(mapOf("kind" to data["kind"],"eventId" to data["eventId"],"expiresAt" to expires,"silent" to silent,"vibration" to vibration),now)
         }
+        fun replayKey(profile:String,id:String,test:Boolean):String? {
+            if(profile !in setOf("z","m")||!validId(id))return null
+            return (if(test)"budy-test:" else "budy:")+profile+":"+id.lowercase(Locale.ROOT)
+        }
         fun browserUrl(id:String?):String? {
             if(!validId(id))return null
             return "https://zsoltandmonika-cloud.github.io/berlet-app/sh9/connect-one/live.html#sho-budy-event-"+id!!.lowercase(Locale.ROOT)

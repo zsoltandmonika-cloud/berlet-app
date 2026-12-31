@@ -25,7 +25,26 @@ internal object BudyMailNotification {
     const val ACTION_OPEN = "hu.zsoltmonika.healthhubbridge.BUDY_MAIL_OPEN"
     const val EXTRA_EVENT = "sho_budy_event_id"
     private const val NOTIFICATION_ID = 1473
-    private val seen = LinkedHashMap<String,Long>()
+    // Both callers hold the object lock. Reserve before posting so a process
+    // restart or a dismissed notification cannot replay a valid push.
+    private fun postOnce(context:Context,manager:NotificationManager,tag:String,expiry:Long,n:Notification):Boolean {
+        val now=System.currentTimeMillis()
+        if(expiry<=now||expiry>now+60000L)return false
+        val seen=context.getSharedPreferences("budy_recent_v1",Context.MODE_PRIVATE)
+        val active=seen.all.filterValues{it is Long && it>now && it<=now+60000L}
+        if(tag in active||manager.activeNotifications.any{it.tag==tag&&it.id==NOTIFICATION_ID})return true
+        if(active.size>=256)return false
+        val edit=seen.edit()
+        (seen.all.keys-active.keys).forEach{edit.remove(it)}
+        if(!edit.putLong(tag,expiry).commit())return false
+        return try{
+            manager.notify(tag,NOTIFICATION_ID,n)
+            true
+        }catch(_:RuntimeException){
+            seen.edit().remove(tag).commit()
+            false
+        }
+    }
 
     private fun soundUri(context:Context):Uri? {
         val id=context.resources.getIdentifier("budy_mail_chime_loud","raw",context.packageName)
@@ -62,16 +81,14 @@ internal object BudyMailNotification {
         if(!manager.areNotificationsEnabled())return false
         val safe=event.copy(silent=event.silent||preference.silent,
             vibration=event.vibration&&preference.vibration&&!event.silent&&!preference.silent)
-        val tag="budy:${profile}:${event.eventId}"
-        seen.entries.removeAll{it.value<=now}
-        if(seen.containsKey(tag)||manager.activeNotifications.any{it.tag==tag&&it.id==NOTIFICATION_ID})return true
-        if(seen.size>=256)return false
+        val tag=BudyMailEvent.replayKey(profile,event.eventId,false)?:return false
         val id=channel(context,manager,safe,profile)
         if(manager.getNotificationChannel(id)?.importance==NotificationManager.IMPORTANCE_NONE)return false
         val uri=BudyMailEvent.browserUrl(event.eventId)?:return false
         val click=Intent(context,Sh9WebActivity::class.java).apply {
             action=ACTION_OPEN;data=Uri.parse(uri)
             putExtra(EXTRA_EVENT,event.eventId)
+            putExtra("budy_profile",profile)
             flags=Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
         }
         val pending=PendingIntent.getActivity(context,0,click,PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
@@ -85,12 +102,13 @@ internal object BudyMailNotification {
         val asset=context.resources.getIdentifier("budy_postman","drawable",context.packageName)
         if(asset!=0)runCatching{BitmapFactory.decodeResource(context.resources,asset)}.getOrNull()?.let{builder.setLargeIcon(it)}
         return try{
-            manager.notify(tag,NOTIFICATION_ID,builder.build());seen[tag]=event.expiresAt;true
+            postOnce(context,manager,tag,event.expiresAt,builder.build())
         }catch(_:SecurityException){false}
     }
 
     /** Test is local, generic, user-initiated and never opens a real mailbox. */
-    fun testChime(context:Context,profile:String,testId:String):Boolean{
+    @Synchronized fun testChime(context:Context,profile:String,testId:String,expiry:Long):Boolean{
+        val tag=BudyMailEvent.replayKey(profile,testId,true)?:return false
         if(profile!=ConnectOneNativeRefresh.owner(context)||!BudyMailEvent.validId(testId)||soundUri(context)==null)return false
         if(Build.VERSION.SDK_INT>=33&&ContextCompat.checkSelfPermission(context,Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)return false
         val manager=context.getSystemService(NotificationManager::class.java)?:return false
@@ -103,12 +121,15 @@ internal object BudyMailNotification {
                 .setVisibility(Notification.VISIBILITY_PRIVATE).setAutoCancel(true)
             val asset=context.resources.getIdentifier("budy_postman","drawable",context.packageName)
             if(asset!=0)BitmapFactory.decodeResource(context.resources,asset)?.let{b.setLargeIcon(it)}
-            manager.notify("budy-test:"+testId,NOTIFICATION_ID,b.build());true
+            postOnce(context,manager,tag,expiry,b.build())
         }.getOrDefault(false)
     }
 
     /** Only the explicitly created, immutable native click reaches this route. */
-    fun captureClick(intent:Intent?):String? {
+    fun captureClick(context:Context,intent:Intent?):String? {
+        if(!BuildConfig.SHO_BUDY_LIVE_ENABLED)return null
+        val owner=ConnectOneNativeRefresh.owner(context)?:return null
+        if(intent?.getStringExtra("budy_profile")!=owner||!BudyNativeLease.paired(context))return null
         if(intent?.action!=ACTION_OPEN)return null
         val expected=BudyMailEvent.browserUrl(intent.getStringExtra(EXTRA_EVENT))?:return null
         return expected.takeIf{intent.dataString==it}

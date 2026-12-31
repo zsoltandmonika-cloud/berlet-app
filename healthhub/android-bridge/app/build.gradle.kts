@@ -51,12 +51,16 @@ if (shoBudyInternalCompileOnly && (hhSamsungPilotRequested || hhSamsungIntegrate
     gradle.startParameter.taskNames.any { !it.contains("Debug", true) })) {
     error("Internal compile-only QA must not publish or sign an APK.")
 }
+check(!file("src/main/res/drawable-nodpi/budy_postman.webp").exists() &&
+    !file("src/main/res/raw/budy_mail_chime_loud.wav").exists()) {
+    "Keep private Budy media in src/budyFirebasePrivate/res only."
+}
 if (shoBudyIntegratedCandidate) {
     check(file("src/budyFirebasePrivate/res/values/budy_firebase.xml").isFile) {
         "Production Firebase registration and private resources are required."
     }
-    check(file("src/main/res/drawable-nodpi/budy_postman.webp").isFile &&
-        file("src/main/res/raw/budy_mail_chime_loud.wav").isFile) {
+    check(file("src/budyFirebasePrivate/res/drawable-nodpi/budy_postman.webp").isFile &&
+        file("src/budyFirebasePrivate/res/raw/budy_mail_chime_loud.wav").isFile) {
         "Approved private Budy media required."
     }
 }
@@ -94,8 +98,12 @@ android {
         // Signed OTA promotion is separately approved and certificate-gated.
         // Build 71 / 0.15.44 is a signed candidate only; OTA promotion is handled by the separate release workflow.
         if (hhSamsungIntegratedCandidateEnabled) {
-            versionCode = if (shoBudyIntegratedCandidate) 76 else 75
-            versionName = if (shoBudyIntegratedCandidate) "0.15.49" else "0.15.48"
+            versionCode = 75
+            versionName = "0.15.48"
+            if (shoBudyIntegratedCandidate) {
+                versionCode = 76
+                versionName = "0.15.49"
+            }
         }
         // Actual signed publication remains separately approved and certificate-gated.
         // No signed OTA is published by merging: release requires manual approval.
@@ -118,7 +126,9 @@ android {
     if (shoBudyEnabled) {
         sourceSets.getByName(shoBudyVariant).java.srcDir("src/budyFirebase/kotlin")
         sourceSets.getByName(shoBudyVariant).manifest.srcFile("src/budyFirebase/AndroidManifest.xml")
-        sourceSets.getByName(shoBudyVariant).res.srcDir("src/budyFirebasePrivate/res")
+        if (shoBudyIntegratedCandidate) {
+            sourceSets.getByName("release").res.srcDir("src/budyFirebasePrivate/res")
+        }
     }
 
     // OTA key is created once, stored only in GitHub Actions encrypted secrets.
