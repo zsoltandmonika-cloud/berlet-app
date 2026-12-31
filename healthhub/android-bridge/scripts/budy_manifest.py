@@ -98,6 +98,10 @@ if __name__ == "__main__":
     parser.add_argument("--debug-comparison", action="store_true")
     args = parser.parse_args()
     signed = not args.debug_comparison
-    compare(read_apk(args.baseline, signed), read_apk(args.candidate, signed), signed)
+    try:
+        compare(read_apk(args.baseline, signed), read_apk(args.candidate, signed), signed)
+    except (ValueError, KeyError, ET.ParseError, OSError, subprocess.CalledProcessError) as error:
+        print("::error::Budy APK check failed: " + str(error).splitlines()[0])
+        raise
     print("Signed 75/76 checks passed" if signed else "Debug manifest comparison passed")
     print("Candidate SHA256", hashlib.sha256(args.candidate.read_bytes()).hexdigest())
