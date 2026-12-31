@@ -38,13 +38,13 @@ test('Auth adapter requires live session checker and forbids server secret as pu
  assert.throws(()=>createShoAuthorizer({supabaseUrl,publishableKey:'sb_publishable_fixture'}),/invalid_auth_configuration/);
  assert.throws(()=>createShoAuthorizer({supabaseUrl,publishableKey:'sb_secret_fixture',checkLiveSession:async()=>true}),/invalid_auth_configuration/);
 });
-function httpFixture({deny=false,fail=false,senderDomain='ERTESITESEK.ALLEGRO.HU'}={}){
+function httpFixture({deny=false,fail=false,senderDomain='ERTESITESEK.ALLEGRO.HU',senderBrandHint}={}){
  const calls=[];
  const service={
   begin:async args=>{calls.push(args);if(fail)throw Error('sensitive provider detail');return {authorizationUrl:'https://example.invalid/authorize',accessToken:'leak'}},
   complete:async args=>{calls.push(args);return {connectionId,profile,provider,refreshToken:'leak'}},
   connections:async args=>{calls.push(args);return [{connectionId,profile,provider,status:'active',envelope:'leak'}]},
-  snapshot:async args=>{calls.push(args);return {accountKey:'fixture',kind:args.kind,rows:[{key:'r',accountKey:'fixture',profile,kind:'mail',id:'message',title:'Fixture',at:'2026-12-26T09:00:00Z',unread:true,sender:'Fixture Sender',senderDomain,senderAddress:'private@example.invalid',preview:'Synthetic preview',starred:true,hasAttachments:true,accessToken:'leak'}],warnings:[],pages:1,complete:true,paginationComplete:true,refreshToken:'leak'}}
+  snapshot:async args=>{calls.push(args);return {accountKey:'fixture',kind:args.kind,rows:[{key:'r',accountKey:'fixture',profile,kind:'mail',id:'message',title:'Fixture',at:'2026-12-26T09:00:00Z',unread:true,sender:'Fixture Sender',senderDomain,senderBrandHint,senderAddress:'private@example.invalid',preview:'Synthetic preview',starred:true,hasAttachments:true,accessToken:'leak'}],warnings:[],pages:1,complete:true,paginationComplete:true,refreshToken:'leak'}}
  };
  return {calls,handle:createConnectOneHttp({service,allowedOrigin:origin,rateLimit:async()=>!deny})};
 }
@@ -479,3 +479,7 @@ test('HTTP mail snapshot preserves only valid optional sender domain',async()=>{
   const f=httpFixture({senderDomain});const res=await f.handle(req('snapshot',{profile,provider,connectionId,kind:'mail'}));assert.equal(res.status,200);const data=await res.json();assert.equal('senderDomain' in data.rows[0],false);assert.equal('senderAddress' in data.rows[0],false);assert.equal(data.rows[0].sender,'Fixture Sender');
  }
 });
+
+ test('HTTP mail snapshot preserves only approved exact brand hint with matching domain',async()=>{
+ for(const [senderDomain,senderBrandHint,expected] of [['menedzserpraxis.hu','adopraxis',true],['example.invalid','adopraxis',false],['menedzserpraxis.hu','unknown',false]]){const f=httpFixture({senderDomain,senderBrandHint});const res=await f.handle(req('snapshot',{profile,provider,connectionId,kind:'mail'}));assert.equal(res.status,200);const data=await res.json();assert.equal('senderBrandHint' in data.rows[0],expected);if(expected)assert.equal(data.rows[0].senderBrandHint,'adopraxis');assert.equal('senderAddress' in data.rows[0],false);}
+ });
