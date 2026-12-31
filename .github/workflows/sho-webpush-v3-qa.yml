@@ -4,6 +4,7 @@ on:
     paths:
       - 'sh9/sw.js'
       - 'sh9/shared/budy-mail-*.mjs'
+      - 'sh9/connect-one/budy-mail-*.mjs'
       - 'sh9/shared/budy-mail-*.css'
       - 'sh9/tests/budy-mail-*.test.mjs'
       - 'sh9/notification-center/**'
@@ -34,7 +35,7 @@ jobs:
           node --check sh9/notification-center/notification-core-v1.js
       - name: Regression tests
         run: |
-          node --test sh9/tests/sho-push-samsung-diagnostics-v4.test.cjs sh9/tests/sho-samsung-push-diagnostics-v4.test.cjs sh9/tests/sho-webpush-v3.test.cjs sh9/tests/sho-notification-center-v1.test.cjs sh9/tests/sho-notification-chime-v2.test.cjs sh9/tests/budy-mail-indicator-v1.test.mjs sh9/tests/budy-mail-handoff-v1.test.mjs
+          node --test sh9/tests/sho-push-samsung-diagnostics-v4.test.cjs sh9/tests/sho-samsung-push-diagnostics-v4.test.cjs sh9/tests/sho-webpush-v3.test.cjs sh9/tests/sho-notification-center-v1.test.cjs sh9/tests/sho-notification-chime-v2.test.cjs sh9/tests/budy-mail-indicator-v1.test.mjs sh9/tests/budy-mail-handoff-v1.test.mjs sh9/tests/budy-mail-settings-v1.test.mjs
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
