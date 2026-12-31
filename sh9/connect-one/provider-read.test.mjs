@@ -188,3 +188,27 @@ test('Quattro calendar decorations reuse civil dates, remain optional and never 
  assert.ok(agenda.calendarDecorations.every(x=>!Object.hasOwn(x,'itemId')));
  assert.throws(()=>projectWidgetRequest({...agendaRequest,type:'mail',showCalendarDecorations:true}),/invalid_widget_request/);
 });
+
+test('Quattro annual family labels only appear with title consent and never as provider events',async()=>{
+ const {collectLiveWidget}=await import('./widget-live.mjs');
+ const fixture={profile:'m',connections:[],authorize:async()=>{},read:async()=>{throw Error('unexpected_read')},now:()=>Date.parse('2026-12-31T09:00:00Z'),familyDates:[{kind:'birthday',label:'Fixture A',monthDay:'01-01'},{kind:'nameday',label:'Fixture B',monthDay:'01-01'}]};
+ const request={version:2,type:'agenda',connectionIds:null,maxRows:5,days:7,firstDay:'mon',unreadOnly:false,showTitles:true,showDetails:false,showPreview:false,showCalendarDecorations:true};
+ const visible=await collectLiveWidget({...fixture,request});
+ assert.deepEqual(visible.calendarDecorations.filter(x=>x.date==='2027-01-01').map(x=>x.kind),['holiday','birthday','nameday']);
+ assert.equal(visible.agenda.length,0);
+ const hidden=await collectLiveWidget({...fixture,request:{...request,showTitles:false}});
+ assert.ok(hidden.calendarDecorations.every(x=>['holiday','rest','work'].includes(x.kind)));
+ const partial=await collectLiveWidget({...fixture,familyDates:[],familyDatesComplete:false,request});
+ assert.equal(partial.calendarComplete,false);
+});
+test('Quattro family read uses transaction-local lease hash and owner filter',async()=>{
+ const {readWidgetFamilyDates}=await import('./server/widget-family-read.mjs');
+ const calls=[];let released=false;
+ const pool={connect:async()=>({query:async(sql,args)=>{calls.push({sql,args});return {rows:sql.startsWith('SELECT kind')?[{kind:'nameday',label:'Fixture',monthDay:'01-01'}]:[]}},release:()=>{released=true}})};
+ const secret='a'.repeat(43),ownerId='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+ const out=await readWidgetFamilyDates({pool,secret,profile:'z',ownerId});
+ assert.deepEqual(out,[{kind:'nameday',label:'Fixture',monthDay:'01-01'}]);
+ assert.equal(calls[0].sql,'BEGIN READ ONLY');assert.equal(calls[1].args[0].length,64);assert.notEqual(calls[1].args[0],secret);
+ assert.deepEqual(calls[2].args,[ownerId]);assert.equal(calls[3].sql,'COMMIT');assert.equal(released,true);
+ await assert.rejects(readWidgetFamilyDates({pool,secret:'invalid',profile:'z',ownerId}),/unauthorized_profile/);
+});
