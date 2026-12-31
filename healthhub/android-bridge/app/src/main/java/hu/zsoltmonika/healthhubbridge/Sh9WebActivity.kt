@@ -291,6 +291,7 @@ class Sh9WebActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        if(intent.getBooleanExtra(PrivateOtaBridge.EXTRA_OPEN,false)){web?.loadUrl(PrivateOtaBridge.PAGE);return}
         BudyMailNotification.captureClick(this,intent)?.let { target ->
             pendingWidgetItem=null;widgetPairTicket=null
             widgetDestination(target)?.let{web?.loadUrl(it)};return
@@ -335,6 +336,7 @@ class Sh9WebActivity : ComponentActivity() {
             (uri.path == "/berlet-app/staging/smart-connect/" ||
                 uri.path == "/berlet-app/staging/smart-connect/index.html")
 
+    private val privateOta by lazy { PrivateOtaBridge(this) }
     private val scContacts by lazy { ScNativeContacts(this) }
     private var scPending: String? = null
     private var scDocument = 0
@@ -660,6 +662,7 @@ class Sh9WebActivity : ComponentActivity() {
 
             override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
                 super.onPageStarted(view, url, favicon)
+                privateOta.pageStarted()
                 lenaWidget?.setPage(false)
                 scDocument++
             }
@@ -679,6 +682,7 @@ class Sh9WebActivity : ComponentActivity() {
 
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val u = request.url
+                if(privateOta.intercept(view,u,request.isForMainFrame,request.hasGesture()))return true
                 if (request.isForMainFrame && u.scheme == "healthhubconnect" &&
                     u.host == "auth-start" && trustedPage(Uri.parse(view.url ?: ""))) {
                     launchOAuth(u)
@@ -822,7 +826,7 @@ class Sh9WebActivity : ComponentActivity() {
                 .appendQueryParameter("hhServiceSeenAt", current.toString())
                 .appendQueryParameter("hhfresh", current.toString())
                 .build().toString()
-            view.loadUrl(if (pendingGoogleCode != null) guardianAuthUrl() else if (pendingDropboxCode != null) healthhubAuthUrl() else if(widgetPairTicket!=null) CO_WIDGET_PAIR_URL else floatingTaskUrl(intent?.data) ?: launcher)
+            view.loadUrl(if (pendingGoogleCode != null) guardianAuthUrl() else if (pendingDropboxCode != null) healthhubAuthUrl() else if(widgetPairTicket!=null) CO_WIDGET_PAIR_URL else if(intent?.getBooleanExtra(PrivateOtaBridge.EXTRA_OPEN,false)==true) PrivateOtaBridge.PAGE else floatingTaskUrl(intent?.data) ?: launcher)
         } else view.restoreState(savedInstanceState)
     }
 
@@ -858,6 +862,7 @@ class Sh9WebActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        privateOta.close()
         lenaWidget?.pause()
         lenaWidget = null
         scPending = null
