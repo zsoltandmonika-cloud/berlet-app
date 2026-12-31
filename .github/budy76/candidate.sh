@@ -4,8 +4,9 @@ set -euo pipefail
 umask 077
 kit=$(cd "$(dirname "$0")" && pwd)
 bridge=healthhub/android-bridge
-test "$(git rev-parse HEAD)" = b6dbbe2a80ca05607e0da085427eb2afab78591d
-test -z "$(git status --porcelain -- . ":!healthhub/android-bridge/app/src/main/assets/co-widget-brands/")"
+stage() { printf '%s\n' "$1" > "${RUNNER_TEMP:?}/76-stage"; }
+stage source
+bash "$kit/check_source.sh"
 test -z "${PYTHONOPTIMIZE:-}"
 test -n "${RUNNER_TEMP:?}"
 export PATH="${ANDROID_HOME:?}/build-tools/35.0.0:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
@@ -13,15 +14,12 @@ analyzer=$(find -L "$ANDROID_HOME/cmdline-tools" -type f -name apkanalyzer | sor
 test -x "$analyzer"
 export PATH="$(dirname "$analyzer"):$PATH"
 command -v apksigner apkanalyzer aapt2 gradle
-test ! -e "$bridge/app/src/budyFirebasePrivate"
-test ! -e "$bridge/app/private-samsung-sdk/samsung-health-data-api.aar"
-test ! -e "$RUNNER_TEMP/baseline75.apk"
+stage keystore
 test -n "${HH_OTA_KEYSTORE_B64:?}"
 test -n "${HH_OTA_KEYSTORE_PASSWORD:?}"
 test -n "${HH_OTA_KEY_ALIAS:?}"
 test -n "${HH_OTA_KEY_PASSWORD:?}"
-test "$(cat "$RUNNER_TEMP/verified76")" = "$(git rev-parse HEAD)"
-test -s "$bridge/app/src/main/assets/co-widget-brands/manifest.json"
+stage input
 export BUDY_ARCHIVE="$RUNNER_TEMP/input76.zip"
 BUDY_ARCHIVE_SHA256=$(sha256sum "$BUDY_ARCHIVE" | cut -d' ' -f1)
 case "$BUDY_ARCHIVE_SHA256" in
@@ -30,18 +28,25 @@ case "$BUDY_ARCHIVE_SHA256" in
 esac
 export BUDY_ARCHIVE_SHA256
 python3 -B "$kit/prepare_input.py"
+stage baseline
 python3 -B "$kit/check_release.py" "$RUNNER_TEMP/baseline75.apk"
+stage samsung
 python3 "$bridge/scripts/load-samsung-sdk-secrets.py"
+stage keystore
 export HH_OTA_KEYSTORE_PATH
 HH_OTA_KEYSTORE_PATH=$(mktemp "$RUNNER_TEMP/keystore.XXXXXXXX")
 trap 'rm -f -- "$HH_OTA_KEYSTORE_PATH"' EXIT
 printf '%s' "$HH_OTA_KEYSTORE_B64" | base64 --decode > "$HH_OTA_KEYSTORE_PATH"
 unset HH_OTA_KEYSTORE_B64
+stage gradle
 (cd "$bridge"; gradle :app:assembleRelease -PhhSamsungIntegratedCandidate=true -PshoBudyIntegratedCandidate=true --no-daemon --max-workers=2)
 BASE="$RUNNER_TEMP/baseline75.apk"
 APK="$bridge/app/build/outputs/apk/release/app-release.apk"
+stage manifest
 python3 -B "$bridge/scripts/budy_manifest.py" "$BASE" "$APK"
+stage resources
 python3 -B "$kit/check_release.py" "$APK" "$bridge/app/src/budyFirebasePrivate/res"
+stage contents
 python3 - "$BASE" "$APK" <<'PY'
 import os,sys,zipfile
 base,apk=sys.argv[1:]

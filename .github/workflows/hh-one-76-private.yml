@@ -41,11 +41,27 @@ jobs:
           test -d "$ANDROID_HOME/platforms/android-36" || sdkmanager 'platforms;android-36'
           test -x "$ANDROID_HOME/build-tools/35.0.0/apksigner" || sdkmanager 'build-tools;35.0.0'
           python3 -B -m unittest discover -s .github/budy76
-          git worktree add --detach "$RUNNER_TEMP/hh76" b6dbbe2a80ca05607e0da085427eb2afab78591d
+          git worktree add --detach "$RUNNER_TEMP/hh76-debug" b6dbbe2a80ca05607e0da085427eb2afab78591d
       - name: Run existing candidate gates and both debug builds without private inputs
         run: |
-          cd "$RUNNER_TEMP/hh76"
+          set -euo pipefail
+          cd "$RUNNER_TEMP/hh76-debug"
           bash "$GITHUB_WORKSPACE/.github/budy76/verify.sh"
+      - name: Prepare clean signing tree at the same verified commit
+        run: |
+          set -euo pipefail
+          git worktree add --detach "$RUNNER_TEMP/hh76" b6dbbe2a80ca05607e0da085427eb2afab78591d
+          cd "$RUNNER_TEMP/hh76"
+          python3 healthhub/android-bridge/scripts/export-widget-brands.py
+          bash "$GITHUB_WORKSPACE/.github/budy76/check_source.sh"
+      - name: Verify the original Build 75 artifact for internal transfer
+        env:
+          GH_TOKEN: ${{ github.token }}
+          USE_URL: ${{ secrets.BUDY76_INPUT_URL != '' }}
+        run: |
+          if [[ "$USE_URL" != true ]]; then
+            python3 -B .github/budy76/fetch_input.py --baseline
+          fi
       - name: Require protected input before access to signing credentials
         env:
           BUDY76_INPUT_URL: ${{ secrets.BUDY76_INPUT_URL }}
@@ -54,7 +70,6 @@ jobs:
           BUDY76_INPUT_02: ${{ secrets.BUDY76_INPUT_02 }}
           BUDY76_INPUT_03: ${{ secrets.BUDY76_INPUT_03 }}
           BUDY76_INPUT_04: ${{ secrets.BUDY76_INPUT_04 }}
-          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           python3 -B .github/budy76/fetch_input.py
@@ -87,7 +102,12 @@ jobs:
           cd "$RUNNER_TEMP/hh76"
           kit="$GITHUB_WORKSPACE/.github/budy76"
           if ! bash "$kit/candidate.sh" >"$RUNNER_TEMP/76-private.log" 2>&1; then
-            echo "::error::Candidate verification failed. No APK exported."
+            stage=$(cat "$RUNNER_TEMP/76-stage" 2>/dev/null || true)
+            case "$stage" in
+              source|input|baseline|samsung|keystore|gradle|manifest|resources|contents) ;;
+              *) stage=unknown ;;
+            esac
+            echo "::error::Candidate stopped at $stage. No APK exported."
             exit 1
           fi
           bash "$kit/seal.sh"

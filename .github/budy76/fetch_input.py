@@ -71,6 +71,13 @@ def receive_internal(target):
     private = b''.join(base64.b64decode(p.strip(), validate=True) for p in parts)
     if len(private) != 138479 or hashlib.sha256(private).hexdigest() != PRIVATE_SHA:
         raise ValueError('private input mismatch')
+    path = target.with_name('baseline75-input.zip')
+    data = canonical_archive(private, path.read_bytes())
+    with target.open('xb') as f:
+        f.write(data)
+
+
+def fetch_baseline(path):
     # curl strips Authorization on cross-host redirects unless explicitly trusted.
     # Supply the token through stdin config, not argv, and suppress URL/error output.
     token = os.environ.pop('GH_TOKEN')
@@ -78,23 +85,20 @@ def receive_internal(target):
         raise ValueError('invalid runner token')
     config = ('header = "Authorization: Bearer ' + token + '"\n'
               'header = "Accept: application/vnd.github+json"\n')
-    path = target.with_name('baseline75-input.zip')
     if path.exists():
         raise ValueError('unexpected baseline file')
     try:
-        subprocess.run(['curl','--config','-','--fail','--silent','--location',
+        subprocess.run(['curl','--disable','--config','-','--fail','--silent','--location',
                         '--proto','=https','--proto-redir','=https',
                         '--max-time','90','--max-filesize','16777216',
                         '--output',str(path),BASE_URL],
                        input=config.encode(), stdout=subprocess.DEVNULL,
                        stderr=subprocess.DEVNULL, check=True)
-        if path.stat().st_size != 13588879:
-            raise ValueError('unexpected baseline size')
-        data = canonical_archive(private,path.read_bytes())
-        with target.open('xb') as f:
-            f.write(data)
-    finally:
+        if path.stat().st_size != 13588879 or hashlib.sha256(path.read_bytes()).hexdigest() != BASE_SHA:
+            raise ValueError('invalid baseline')
+    except Exception:
         path.unlink(missing_ok=True)
+        raise
 
 
 if __name__ == '__main__':
@@ -102,10 +106,15 @@ if __name__ == '__main__':
     try:
         opener = urllib.request.build_opener(NoRedirect(), urllib.request.HTTPSHandler(context=ssl.create_default_context()))
         target = Path(os.environ['RUNNER_TEMP'])/'input76.zip'
+        if sys.argv[1:] == ['--baseline']:
+            fetch_baseline(target.with_name('baseline75-input.zip'))
+            sys.exit(0)
         url = os.environ.pop('BUDY76_INPUT_URL', '')
         if url:
             receive(url, target, Path(__file__).with_name('approved-archive.sha256').read_text().strip(), opener)
         else:
+            if not all(os.environ.get(f'BUDY76_INPUT_{i:02d}') for i in range(5)):
+                sys.exit('::error::Incomplete protected input. Five BUDY76_INPUT chunks are required.')
             receive_internal(target)
     except Exception:
         sys.exit('::error::Private input unavailable or integrity check failed. Signing stopped.')
