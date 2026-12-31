@@ -1,0 +1,12 @@
+.sho-budy-mail{position:fixed;right:max(12px,env(safe-area-inset-right,0px));bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:2147483000;width:clamp(116px,32vw,160px);pointer-events:none;--budy-accent:#dce4ef;--budy-ink:#17202e;isolation:isolate}
+.sho-budy-mail[data-profile=m]{--budy-accent:#edbdcc;--budy-ink:#35212b}
+.sho-budy-mail[hidden]{display:none!important}
+.sho-budy-mail-open,.sho-budy-mail-close{pointer-events:auto;cursor:pointer;border:0;padding:0;position:relative;font:inherit;color:var(--budy-ink)}
+.sho-budy-mail-open{display:block;width:100%;background:transparent;animation:sho-budy-in .28s ease-out;filter:drop-shadow(0 5px 12px #0009)}
+.sho-budy-mail-open img{display:block;width:100%;height:auto;object-fit:contain;max-height:200px}
+.sho-budy-mail-count,.sho-budy-mail-close{display:grid;place-items:center;background:var(--budy-accent);border:1px solid #fff9;border-radius:999px;min-width:32px;height:32px;box-shadow:0 2px 6px #0008;font-weight:700}
+.sho-budy-mail-count{position:absolute;bottom:5%;right:5%;padding:0 5px}
+.sho-budy-mail-close{position:absolute;right:0;top:0;width:36px;height:36px;font-size:23px}
+.sho-budy-mail button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+@keyframes sho-budy-in{from{transform:translateY(12px) scale(.92);opacity:0}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){.sho-budy-mail-open{animation:none}}
