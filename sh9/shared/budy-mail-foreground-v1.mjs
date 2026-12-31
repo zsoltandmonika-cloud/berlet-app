@@ -3,7 +3,7 @@ import {attachBudyRelay,eventHash} from './budy-mail-handoff-v1.mjs';
 export const BUDY_FOREGROUND_ENABLED=false;
 // Release gate is coordinated with service worker and private runtime schema.
 // No new subscription, persistent polling, or custom foreground audio on Web Push.
-export function startBudyForeground({win=window,doc=document,profile,getClient,enabled=BUDY_FOREGROUND_ENABLED}={}){
+export function startBudyForeground({win=window,doc=document,profile,getClient,enabled=BUDY_FOREGROUND_ENABLED,onOpen=null}={}){
  if(!enabled||!win.navigator?.serviceWorker||typeof profile!=='function'||typeof getClient!=='function')return ()=>{};
  const base=new URL('./',import.meta.url),assets=new URL('../assets/',base);
  const css=doc.createElement('link');css.rel='stylesheet';css.href=new URL('budy-mail-indicator-v1.css',base).href;doc.head.append(css);
@@ -17,9 +17,10 @@ export function startBudyForeground({win=window,doc=document,profile,getClient,e
  const indicator=mountBudyIndicator({win,doc,profile,avatarUrl,soundUrl,enabled:()=>!disposed&&assetReady,soundEnabled:()=>false,authorize:eligibility,
   openMessage:async request=>{
    if(!await eligibility(request))return false;
+   if(typeof onOpen==='function')return await onOpen(request)===true;
    const target=new URL('../connect-one/live.html',base);target.hash=eventHash(request.eventId).slice(1);
    // A same-document fragment must trigger initial boot instead of remaining inert.
-   if(win.location.pathname===target.pathname&&win.location.origin===target.origin){win.location.replace(target.href);win.location.reload()}
+   if(win.location.pathname===target.pathname&&win.location.origin===target.origin&&win.location.search===target.search){win.location.replace(target.href);win.location.reload()}
    else win.location.assign(target.href);
    return true;
   }
