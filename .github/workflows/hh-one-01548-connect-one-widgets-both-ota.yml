@@ -1,0 +1,131 @@
+name: HH One Build 75 — Connect One OTA
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/hh-one-01548-connect-one-widgets-both-ota.yml'
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: hh-one-signed-ota-promotion
+  cancel-in-progress: false
+jobs:
+  publish-exact-tested-artifact:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SOURCE_RUN: "52953528176"
+      SOURCE_HEAD: "79b2e957392b8324cb9c1cb040ad5621457dab1b"
+      ARTIFACT_ID: "18324727620"
+      ARTIFACT_SHA: "47e47f36a4717507022b48e23f771d2c608b523d5352be3d7e9d515e37844d78"
+      BASE_BLOB: "0313698637830be340127816f1e5fda354d76469"
+      BASE_SHA74: "378c35cd574f95ef4d07925b061b30f60c09fa072cb226a570c1247670ea4cb6"
+      CERT_SHA: "1045e5cc520eded12ebdec76eaf946cda0888f8cbccc7a2cdfc62a6aec92eb1e"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Require exact successful native visual QA
+        run: |
+          set -euo pipefail
+          gh run view 52958216589 --repo "$GITHUB_REPOSITORY" --json headSha,status,conclusion | python3 -c 'import json,sys;x=json.load(sys.stdin);assert x["headSha"]=="49034588e1bd38f9ef594d41bf8d2bf8d65f069d" and x["status"]=="completed" and x["conclusion"]=="success"'
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18327102314" | python3 -c 'import json,sys;x=json.load(sys.stdin);assert x["name"]=="Build75-native-visual-probes" and x["digest"]=="sha256:54a3bb4c53dd1be398722c8f9e25bd2f72c5e4d60de80cf116ab19070db72c94" and x["workflow_run"]["head_sha"]=="49034588e1bd38f9ef594d41bf8d2bf8d65f069d"'
+          git diff --name-only "79b2e957392b8324cb9c1cb040ad5621457dab1b" "49034588e1bd38f9ef594d41bf8d2bf8d65f069d" | python3 -c 'import sys;assert set(sys.stdin.read().splitlines())==set(["healthhub/android-bridge/app/build.gradle.kts","healthhub/android-bridge/app/src/androidTest/java/hu/zsoltmonika/healthhubbridge/WidgetVisualProbe.kt",".github/workflows/sho-connect-one-build75-visual-qa.yml","healthhub/android-bridge/scripts/widget-visual-build75.sh"])'
+      - name: Require unchanged OTA manifest and exact successful candidate artifact
+        run: |
+          set -euo pipefail
+          test "$(git hash-object healthhub/data/bridge-ota.json)" = "$BASE_BLOB"
+          gh pr view 1480 --repo "$GITHUB_REPOSITORY" --json state,mergeCommit | python3 -c 'import json,sys;x=json.load(sys.stdin);assert x["state"]=="MERGED" and x["mergeCommit"]["oid"]=="bd8709285cd5dc61b0ce2510f19c0527a880eddb"'
+          gh run view "$SOURCE_RUN" --repo "$GITHUB_REPOSITORY" --json headSha,status,conclusion | python3 -c 'import json,os,sys;x=json.load(sys.stdin);assert x["headSha"]==os.environ["SOURCE_HEAD"] and x["status"]=="completed" and x["conclusion"]=="success"'
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID" | python3 -c 'import json,os,sys;x=json.load(sys.stdin);assert not x["expired"] and x["name"]=="HH-One-Connect-One-Build75-SIGNED-NOT-LIVE" and x["digest"]=="sha256:"+os.environ["ARTIFACT_SHA"];assert str(x["workflow_run"]["id"])==os.environ["SOURCE_RUN"] and x["workflow_run"]["head_sha"]==os.environ["SOURCE_HEAD"]'
+          mkdir -p "$RUNNER_TEMP/connect75-release" "$RUNNER_TEMP/connect75-base"
+          cd "$RUNNER_TEMP/connect75-release"
+          curl --fail --silent --show-error --location --header "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID/zip" --output artifact.zip
+          test "$(sha256sum artifact.zip | cut -d' ' -f1)" = "$ARTIFACT_SHA"
+          python3 - <<'PY'
+          import zipfile,pathlib
+          names={'HealthHub-Connect-v0.15.48-ota.apk','SHA256SUMS'}
+          with zipfile.ZipFile('artifact.zip') as z:
+              assert set(z.namelist())==names and len(z.namelist())==2
+              for n in names:
+                  assert z.getinfo(n).file_size<100*1024*1024
+                  pathlib.Path(n).write_bytes(z.read(n))
+          PY
+          sha256sum --check SHA256SUMS
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Ensure Android SDK build tools are available
+        run: |
+          set -euo pipefail
+          test -d "$ANDROID_HOME/platforms/android-36" || sdkmanager 'platforms;android-36'
+          test -x "$ANDROID_HOME/build-tools/35.0.0/apksigner" || sdkmanager 'build-tools;35.0.0'
+      - name: Verify Build 74 and Build 75 identity, signer and permissions
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/connect75-base"
+          gh release download healthhub-connect-ota-v0.15.47 --repo "$GITHUB_REPOSITORY" --pattern HealthHub-Connect-v0.15.47-ota.apk
+          B74=HealthHub-Connect-v0.15.47-ota.apk
+          APK="$RUNNER_TEMP/connect75-release/HealthHub-Connect-v0.15.48-ota.apk"
+          test "$(sha256sum "$B74" | cut -d' ' -f1)" = "$BASE_SHA74"
+          SIGN="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
+          test -x "$SIGN" && test -x "$AAPT"
+          cert(){ "$SIGN" verify --print-certs "$1" | awk -F': ' '/Signer #1 certificate SHA-256 digest/{print $2;exit}' | tr 'A-F' 'a-f' | tr -d '\r\n'; }
+          for f in "$B74" "$APK"; do "$SIGN" verify --verbose "$f"; test "$(cert "$f")" = "$CERT_SHA"; done
+          BADGE="$("$AAPT" dump badging "$APK" | head -1)"
+          [[ "$BADGE" == *"name='hu.zsoltmonika.healthhubbridge'"* && "$BADGE" == *"versionCode='75'"* && "$BADGE" == *"versionName='0.15.48'"* ]]
+          "$AAPT" dump permissions "$B74" | grep '^uses-permission:' | sort > "$RUNNER_TEMP/build74-perms"
+          "$AAPT" dump permissions "$APK" | grep '^uses-permission:' | sort > "$RUNNER_TEMP/build75-perms"
+          cmp "$RUNNER_TEMP/build74-perms" "$RUNNER_TEMP/build75-perms"
+          python3 - "$B74" "$APK" <<'PY'
+          import os,sys,zipfile
+          base,apk=sys.argv[1:]
+          assert os.path.getsize(apk)>os.path.getsize(base)*0.70
+          with zipfile.ZipFile(apk) as z:
+              assert 'assets/co-widget-brands/manifest.json' in z.namelist()
+              assert len([n for n in z.namelist() if n.startswith('assets/co-widget-brands/') and n.endswith('.png')])>=20
+              dex=b''.join(z.read(n) for n in z.namelist() if n.startswith('classes') and n.endswith('.dex'))
+              for marker in (b'SamsungHealthDirectPilot',b'SamsungDirectBackgroundSync',b'com/samsung/android/sdk/health/data',b'FamilyGuardNativeRelay',b'ScNativeContacts',b'SamsungWellnessCollector',b'samsungSleepSessions',b'samsungEnergyScores',b'samsungNightOxygen',b'samsungNightSkinTemperature',b'LenaWidgetSettingsActivity',b'LenaWidgetQuickActivity',b'LenaWidgetInlineActivity',b'VoiceLayoutSync',b'ConnectOneWidgetProvider',b'ConnectOneLiveSnapshot',b'ConnectOneLiveWidgetRenderer',b'ConnectOneRefreshWorker',b'PremiumWidgetChrome',b'ConnectOneWidgetBrands',b'PremiumWidgetAvatar',b'PremiumWidgetOptions',b'PremiumWidgetFormat',b'WidgetLocale',b'sho-co-item-'):
+                  assert marker in dex, marker
+          PY
+      - name: Publish and download-verify immutable Build 75 OTA asset
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/connect75-release"
+          TAG=healthhub-connect-ota-v0.15.48
+          APK=HealthHub-Connect-v0.15.48-ota.apk
+          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$TAG" "$APK" --repo "$GITHUB_REPOSITORY" --target main --prerelease --title "HH One 0.15.48 · Connect One" --notes "Exact signed Build 75 from successful run 52953528176. Native widget sender logos, calendar markings, in-app item navigation and account selection layout. Both-profile native visual QA passed; Oracle runtime and family access preflight verified. Existing signer and Android permissions checked against Build 74. Manual OTA approval required. Physical-device acceptance checks follow installation."
+          fi
+          mkdir published
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "$APK" --dir published
+          cmp "$APK" "published/$APK"
+          echo "CANDIDATE_SHA=$(sha256sum "$APK" | cut -d' ' -f1)" >> "$GITHUB_ENV"
+      - name: Offer verified Build 75 to both profiles
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          git checkout --detach origin/main
+          test "$(git hash-object healthhub/data/bridge-ota.json)" = "$BASE_BLOB"
+          python3 - <<'PY'
+          import os,json,pathlib,re
+          p=pathlib.Path('healthhub/data/bridge-ota.json')
+          m=json.loads(p.read_text())
+          assert m['schema']=='healthhub.connect.ota/1' and m['channel']=='signed-release'
+          assert m['applicationId']=='hu.zsoltmonika.healthhubbridge'
+          assert m['versionCode']==74 and m['version']=='0.15.47' and m['sha256']==os.environ['BASE_SHA74']
+          assert set(m['rolloutProfiles'])=={'zsolt','monika'}
+          assert re.fullmatch('[a-f0-9]{64}',os.environ['CANDIDATE_SHA'])
+          m.update(version='0.15.48',versionCode=75,rolloutProfiles=['zsolt','monika'],downloadUrl='https://github.com/zsoltandmonika-cloud/berlet-app/releases/download/healthhub-connect-ota-v0.15.48/HealthHub-Connect-v0.15.48-ota.apk',sha256=os.environ['CANDIDATE_SHA'])
+          p.write_text(json.dumps(m,indent=2)+'\n')
+          PY
+          git config user.name healthhub-ota-bot
+          git config user.email healthhub-ota-bot@users.noreply.github.com
+          git add healthhub/data/bridge-ota.json
+          git commit -m "release: offer verified Build75 Connect One widget update to both profiles"
+          git push origin HEAD:main
+          echo "Verified Build 75 offered to Zsolt and Mónika. Manual Android OTA approval is required." >> "$GITHUB_STEP_SUMMARY"
