@@ -1,3 +1,4 @@
+import {startBudyForeground} from '../shared/budy-mail-foreground-v1.mjs?v=1';
 import {createBudySettingsPanel} from './budy-mail-settings-v1.mjs?v=1';
 import {consumeEventHash,projectResolvedMail} from '../shared/budy-mail-handoff-v1.mjs?v=1';
 import {markOpenedMail} from './mail-open-read-v1.mjs?v=20261230-1';
@@ -104,6 +105,7 @@ async function boot(){
  });
  const session=await getSession(p);if(!session){message(tr(errors.authentication_required,'Existing SHO sign-in is required.'));return}
  notice.textContent='';liveTabs.hidden=false;
+ let detachBudy=null,removeBudyHash=null;
  let epoch=0,controller=null,popup=null,detach=null,rows=[],smartRules=[],calendarLabels=new Map(),calendarLabelsLoaded=false;let orderBusy=false;
  let calendarOverviewMode='agenda',calendarOverviewMonth=calendarTodayMonth(),calendarSelectedDay=calendarTodayKey(),calendarAccountFilter='all',calendarDefaultKey='all',calendarDefaultPending=false,calendarEvents=[],calendarUnavailable=0;
  let familyDates=[],familyLoaded=false,familyBusy=false;
@@ -126,7 +128,7 @@ async function boot(){
  }
  let nativePairTicket=null,nativePairResult=null;
  const expandedAccounts=new Map(),overviewIdentities=new Map(),calendarHistorySuppressed=new Set(),mailHistorySuppressed=new Set();
- const clear=()=>{agendaCleanup?.();agendaCleanup=null;departureReturn=null;epoch++;controller?.abort();controller=null;detach?.();detach=null;try{popup?.close()}catch{}popup=null;rows=[];smartRules=[];calendarLabels=new Map();calendarLabelsLoaded=false;calendarEvents=[];calendarUnavailable=0;familyDates=[];familyLoaded=false;expandedAccounts.clear();overviewIdentities.clear();calendarHistorySuppressed.clear();mailHistorySuppressed.clear();main.replaceChildren()};
+ const clear=()=>{detachBudy?.();detachBudy=null;removeBudyHash?.();removeBudyHash=null;agendaCleanup?.();agendaCleanup=null;departureReturn=null;epoch++;controller?.abort();controller=null;detach?.();detach=null;try{popup?.close()}catch{}popup=null;rows=[];smartRules=[];calendarLabels=new Map();calendarLabelsLoaded=false;calendarEvents=[];calendarUnavailable=0;familyDates=[];familyLoaded=false;expandedAccounts.clear();overviewIdentities.clear();calendarHistorySuppressed.clear();mailHistorySuppressed.clear();main.replaceChildren()};
  const stop=()=>{clear();liveTabs.hidden=true;document.getElementById('liveOwner').disabled=true;document.getElementById('liveOwnerMenu').hidden=true;notice.textContent=tr('MUNKAMENET MEGVÁLTOZOTT','SESSION CHANGED');message(tr(errors.session_changed,'Session changed. Return to SHO and reopen Connect One.'))};
  // A fresh document and the existing server-authorized session isolate profiles.
  const ownerButton=document.getElementById('liveOwner'),ownerMenu=document.getElementById('liveOwnerMenu');
@@ -1564,17 +1566,23 @@ async function boot(){
  const destinations={mail:showMail,calendar:openCalendarHome,smart:showSmartFolders,accounts:refresh};
  for(const b of liveTabs.querySelectorAll('button'))b.onclick=()=>{controller?.abort();epoch++;destinations[b.dataset.officeView]?.()};
  await refresh(nativePairMode?'accounts':switchView??widgetHome??'mail');
- if(BUDY_EVENT_RESOLVER_ENABLED&&initialBudyEvent&&!nativePairMode&&!initialWidgetItem){
-  // Resolve only under the current authenticated profile; never switch profiles
-  // automatically or select a different message when the event is unavailable.
+ async function openBudyEvent(id){
+  if(!id||profile()!==p||liveTabs.hidden)return false;
   try{
-   const resolved=await api.resolveBudyEvent(p,{eventId:initialBudyEvent});
-   const target=projectResolvedMail(resolved,{profile:p,id:initialBudyEvent,connections:rows});
+   const resolved=await api.resolveBudyEvent(p,{eventId:id});
+   const target=projectResolvedMail(resolved,{profile:p,id,connections:rows});
    const current=await getSession(p);
    if(!target||profile()!==p||liveTabs.hidden||!current||current.ownerId!==session.ownerId||current.sessionId!==session.sessionId)throw Error('message_unavailable');
    selectTab('mail');
    await openMessage(target.connection,{id:target.itemId},target.connection.provider==='gmail'?undefined:'inbox',target.connection.provider==='gmail'?'INBOX':undefined,showMail);
-  }catch{if(profile()===p&&!liveTabs.hidden)notice.textContent=tr('Az értesítéshez tartozó levél nem érhető el.','The notification message is unavailable.')}
+   return true;
+  }catch{if(profile()===p&&!liveTabs.hidden)notice.textContent=tr('Az értesítéshez tartozó levél nem érhető el.','The notification message is unavailable.');return false}
+ }
+ if(BUDY_EVENT_RESOLVER_ENABLED&&!nativePairMode){
+  if(initialBudyEvent&&!initialWidgetItem)await openBudyEvent(initialBudyEvent);
+  const onHash=()=>{const id=consumeEventHash({location,history});if(id)void openBudyEvent(id)};
+  window.addEventListener('hashchange',onHash);removeBudyHash=()=>window.removeEventListener('hashchange',onHash);
+  detachBudy=startBudyForeground({profile,getClient:async()=>api,onOpen:({eventId})=>openBudyEvent(eventId)});
  }
  if(widgetHome){window.addEventListener('sho-native-widget-item',nativeItem);void nativeItem();}
  if(nativePairMode){
