@@ -14,8 +14,8 @@ function scopeOf(value) {
 // The coordinator must be durable and global across Edge isolates, not a local mutex.
 // execute must return terminal:true ONLY on authoritative quiescence of all
 // provider/worker activity. A browser abort or HTTP timeout is not that evidence.
-export async function runSharedTask({scope:raw,signal,authorize,coordinator,execute,billingMode='zero_credit'}) {
-  const required=requiredReplyPolicy(billingMode,'controller');
+export async function runSharedTask({scope:raw,signal,authorize,coordinator,execute,billingMode='zero_credit',privacyMode='zero_data_retention'}) {
+  const required=requiredReplyPolicy(billingMode,'controller',privacyMode);
   if(!required)return blocked('unavailable');
   let scope;
   try { scope=scopeOf(raw); } catch { return blocked('invalid_scope'); }

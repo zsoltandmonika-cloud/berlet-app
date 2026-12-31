@@ -3,6 +3,7 @@
 // a different request. No default provider privacy policy or HMAC key.
 import {makeRequest,openedText,VERSION} from '../../connect-one/mail-assisted-reply-v1.mjs';
 import {requiredReplyPolicy,matchesReplyPolicy} from '../../connect-one/mail-reply-policy.mjs';
+import {REVIEWED_STANDARD,REVIEWED_CONSENT,reviewedStandardPayload} from '../../connect-one/reviewed-standard-privacy.mjs';
 import {validMailFolder} from '../../connect-one/mail-folders.mjs';
 import {validGraphMessageId} from '../../connect-one/mail-detail.mjs';
 import {validGmailMessageId} from '../../connect-one/gmail-detail.mjs';
@@ -18,8 +19,10 @@ function canonical(r){
  return q;
 }
 export async function createSelectedReplyContext({session,selection,request:raw,deadline,
- authorizeProfile,snapshot,getPolicy,contextKey,signal,inertDocument}={}){
+ authorizeProfile,snapshot,getPolicy,contextKey,signal,inertDocument,privacyMode='zero_data_retention',privacyConsent}={}){
  const fail=()=>null;
+ const reviewed=privacyMode===REVIEWED_STANDARD;
+ if(!['zero_data_retention',REVIEWED_STANDARD].includes(privacyMode)||reviewed&&privacyConsent!==REVIEWED_CONSENT||!reviewed&&privacyConsent!==undefined)return fail();
  if(typeof authorizeProfile!=='function'||typeof snapshot!=='function'||typeof getPolicy!=='function'||
    !(signal instanceof AbortSignal)||signal.aborted||!Number.isSafeInteger(deadline)||
    deadline<=Date.now()||deadline>Date.now()+15000||contextKey?.type!=='secret'||
@@ -33,7 +36,7 @@ export async function createSelectedReplyContext({session,selection,request:raw,
    !validGraphMessageId(selected.messageId)||!validMailFolder(selected.folder)||selected.folder==='drafts'))return fail();
  const scope=Object.freeze({profile:selected.profile,provider:selected.provider,connectionId:selected.connectionId,
   messageId:selected.messageId,folder:selected.folder,sender:selected.sender,targets:Object.freeze([...selected.targets])});
- const profile=scope.profile==='z'?'zsolt':'monika',required=requiredReplyPolicy('existing_pool','server');
+ const profile=scope.profile==='z'?'zsolt':'monika',required=requiredReplyPolicy('existing_pool','server',privacyMode);
  const alive=()=>!signal.aborted&&Date.now()<deadline;
  let request,identity;
  try{
@@ -52,7 +55,8 @@ export async function createSelectedReplyContext({session,selection,request:raw,
    if(a?.id!==identity.ownerId||a?.sessionId!==identity.sessionId||!alive())return null;
    const p=await getPolicy(identity);
    if(p?.allowed!==true||!Object.hasOwn(p,'allowed')||!matchesReplyPolicy(p.policy,required)||
-     p.providerPrivacy?.verified!==true||p.providerPrivacy.mode!=='zero_data_retention'||
+     p.providerPrivacy?.verified!==true||p.providerPrivacy.mode!==(reviewed?'standard':'zero_data_retention')||
+     (reviewed&&(p.providerPrivacy.store!==false||p.providerPrivacy.maxAbuseMonitoringDays!==30||p.reviewedStandardAllowed!==true))||
      p.providerPrivacy.endpoint!=='/v1/responses'||p.providerPrivacy.model!=='gpt-6-luna'||
      p.providerPrivacy.ownerId!==identity.ownerId||!alive())return null;
    return required;
@@ -78,10 +82,11 @@ export async function createSelectedReplyContext({session,selection,request:raw,
   // HTML needs an independently tested inert server DOM implementation.
   // Never guess or trust the client-extracted text when it is unavailable.
   if(detail.detail.bodyFormat==='html'&&!inertDocument)return fail();
-  if(openedText(detail.detail,inertDocument)!==request.untrusted.message||!await freshPolicy())return fail();
+  const opened=openedText(detail.detail,inertDocument);
+  if((reviewed?!reviewedStandardPayload(request,opened):opened!==request.untrusted.message)||!await freshPolicy())return fail();
  }catch{return fail()}
  const base=Object.freeze({...identity,deadline,requestId:request.requestId,operation:request.operation,version:VERSION});
- const material=JSON.stringify(['SHO_REPLY_CONTEXT_V1',base,scope,request]);
+ const material=JSON.stringify(['SHO_REPLY_CONTEXT_V1',privacyMode,privacyConsent??null,base,scope,request]);
  let tag;
  try{
   const bytes=await crypto.subtle.sign('HMAC',contextKey,new TextEncoder().encode(material));
