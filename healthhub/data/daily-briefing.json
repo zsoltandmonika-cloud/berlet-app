@@ -1,195 +1,226 @@
 {
   "schemaVersion": 1,
-  "date": "2026-12-30",
-  "generatedAt": "2026-12-30T12:57:41+01:00",
-  "headline": "A reggel fő témái: Trump says US talking to Cuba 'on daily basis' after strikes; Cubans tell of anxiety and fears over what could follow US strikes",
+  "date": "2026-12-31",
+  "generatedAt": "2026-12-31T13:25:52+01:00",
+  "headline": "A reggel fő témái: At least 28 dead and dozens missing after avalanche buries Kashmir village; Russia and Ukraine swap hundreds more prisoners as new year ceasefire appears to hold",
   "sections": [
     {
       "id": "executive",
       "title": "Vezetői összefoglaló",
       "items": [
-        "BBC World: Trump says US talking to Cuba 'on daily basis' after strikes",
-        "BBC World: Cubans tell of anxiety and fears over what could follow US strikes",
-        "BBC World: Russia and Ukraine carry out deadly strikes ahead of new year ceasefire",
-        "BBC World: Google says cutting-edge AI code stolen in Christmas hack"
+        "BBC World: At least 28 dead and dozens missing after avalanche buries Kashmir village",
+        "BBC World: Russia and Ukraine swap hundreds more prisoners as new year ceasefire appears to hold",
+        "BBC World: Trump signs legislation to ban Chinese cars from US market",
+        "BBC World: Cubans tell BBC in Havana they want lives to improve but question whether US strikes will help"
       ]
     },
     {
       "id": "overnight",
       "title": "Éjszakai fejlemények",
       "items": [
-        "BBC World: Trump says US talking to Cuba 'on daily basis' after strikes",
-        "BBC World: Russia and Ukraine carry out deadly strikes ahead of new year ceasefire",
-        "BBC World: Google says cutting-edge AI code stolen in Christmas hack"
+        "BBC World: At least 28 dead and dozens missing after avalanche buries Kashmir village",
+        "BBC World: Russia and Ukraine swap hundreds more prisoners as new year ceasefire appears to hold",
+        "BBC World: Trump signs legislation to ban Chinese cars from US market"
       ]
     },
     {
       "id": "geopolitics",
       "title": "Külpolitika / Geopolitika",
       "items": [
-        "BBC World: Trump says US talking to Cuba 'on daily basis' after strikes",
-        "BBC World: Cubans tell of anxiety and fears over what could follow US strikes",
-        "BBC World: Russia and Ukraine carry out deadly strikes ahead of new year ceasefire"
+        "BBC World: At least 28 dead and dozens missing after avalanche buries Kashmir village",
+        "BBC World: Russia and Ukraine swap hundreds more prisoners as new year ceasefire appears to hold",
+        "BBC World: Trump signs legislation to ban Chinese cars from US market"
       ]
     },
     {
       "id": "hungary",
       "title": "Magyarország",
       "items": [
-        "AzÜzlet: Európai dobogón Magyarország – ennyivel érhet többet a fizetésünk 2027-ben - AzÜzlet",
-        "Agroinform: Tizenkétmillió facsemetével alakítanák át Magyarország zöldfelületeit - Agroinform",
-        "Economx: Megvan az új dátum: január elsejével vezetheti majd be az eurót Magyarország - Economx"
+        "Economx: Itt a nagy előrejelzés: Románia és Lengyelország a sor végén, de Magyarország sem lehet majd büszke 2027-re - Economx",
+        "Magyarország Kormánya: Hazahozott milliárdok, adócsökkentés: a kormány idei eredményei - Magyarország Kormánya",
+        "PORT: Minden, amit tudni érdemes Magyarország legnagyobb szilveszteri fesztiváljáról - PORT"
       ]
     },
     {
       "id": "economy",
       "title": "Gazdaság / Piacok",
       "items": [
-        "BBC Business: Google says cutting-edge AI code stolen in Christmas hack",
-        "BBC Business: The end of the world? Why some experts are worried - and others aren't",
-        "BBC Business: Discount retailer Poundstretcher on brink of administration"
+        "BBC Business: From Gucci to Lululemon: How a boss's blunder can hurt a business",
+        "BBC Business: Household energy bills forecast to fall in spring - but by just 1%",
+        "BBC Business: Trump signs legislation to ban Chinese cars from US market"
       ]
     },
     {
       "id": "technology",
       "title": "Technológia / AI",
       "items": [
-        "BBC Technology: Google says cutting-edge AI code stolen in Christmas hack",
-        "BBC Technology: Tech Life"
+        "BBC Technology: Trump signs legislation to ban Chinese cars from US market",
+        "BBC Technology: Woolworths says cyber-attack cost the Australian supermarket giant $647m",
+        "BBC Technology: Snapchat owner agrees to pay up to $500m in US child safety settlement"
       ]
     },
     {
       "id": "risks",
       "title": "Mai kockázatok",
       "items": [
-        "Figyelmi pont: Trump says US talking to Cuba 'on daily basis' after strikes (BBC World).",
-        "Figyelmi pont: Cubans tell of anxiety and fears over what could follow US strikes (BBC World).",
-        "Figyelmi pont: Russia and Ukraine carry out deadly strikes ahead of new year ceasefire (BBC World)."
+        "Figyelmi pont: Cubans tell BBC in Havana they want lives to improve but question whether US strikes will help (BBC World).",
+        "Figyelmi pont: Al Jazeera cameraman killed in drone strike on hotel in Sudan (BBC World).",
+        "Figyelmi pont: Woolworths says cyber-attack cost the Australian supermarket giant $647m (BBC World)."
       ]
     },
     {
       "id": "watch",
       "title": "Mi számít igazán / Figyelmi szint",
       "items": [
-        "BBC World: Trump says US talking to Cuba 'on daily basis' after strikes",
-        "BBC World: Cubans tell of anxiety and fears over what could follow US strikes"
+        "BBC World: At least 28 dead and dozens missing after avalanche buries Kashmir village",
+        "BBC World: Russia and Ukraine swap hundreds more prisoners as new year ceasefire appears to hold"
       ]
     }
   ],
   "sources": [
     {
-      "title": "Trump says US talking to Cuba 'on daily basis' after strikes",
+      "title": "At least 28 dead and dozens missing after avalanche buries Kashmir village",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/cm4gg0p7ljnyo?at_medium=RSS&at_campaign=rss",
+      "url": "https://www.bbc.co.uk/news/articles/cwlyy8dexke3o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-31"
+    },
+    {
+      "title": "Russia and Ukraine swap hundreds more prisoners as new year ceasefire appears to hold",
+      "publisher": "BBC World",
+      "url": "https://www.bbc.co.uk/news/articles/ckz66dxqwvqyo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-31"
+    },
+    {
+      "title": "Trump signs legislation to ban Chinese cars from US market",
+      "publisher": "BBC World",
+      "url": "https://www.bbc.co.uk/news/articles/cr622xg3x9z9o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-31"
+    },
+    {
+      "title": "Cubans tell BBC in Havana they want lives to improve but question whether US strikes will help",
+      "publisher": "BBC World",
+      "url": "https://www.bbc.co.uk/news/articles/crvgg8qxqn5wo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-31"
+    },
+    {
+      "title": "UK woman trafficked to Epstein ranch, New Mexico investigation alleges",
+      "publisher": "BBC World",
+      "url": "https://www.bbc.co.uk/news/articles/c39ww88kpjpro?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-31"
+    },
+    {
+      "title": "Tour bus crashes in Turkey, killing 23 and injuring 25",
+      "publisher": "BBC World",
+      "url": "https://www.bbc.co.uk/news/articles/cxg55q0zp831o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-31"
+    },
+    {
+      "title": "Al Jazeera cameraman killed in drone strike on hotel in Sudan",
+      "publisher": "BBC World",
+      "url": "https://www.bbc.co.uk/news/articles/cw0kkx3gdgz4o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-31"
+    },
+    {
+      "title": "Woolworths says cyber-attack cost the Australian supermarket giant $647m",
+      "publisher": "BBC World",
+      "url": "https://www.bbc.co.uk/news/articles/cm933gg8dwl2o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-31"
+    },
+    {
+      "title": "Itt a nagy előrejelzés: Románia és Lengyelország a sor végén, de Magyarország sem lehet majd büszke 2027-re - Economx",
+      "publisher": "Economx",
+      "url": "https://news.google.com/rss/articles/CBMirgFBVV95cUxNSklmSEUzWnFIdmR1YmdJaGc4anJrTTRpWlR6YVNUM1VhZmpmaEYxSktkQnpjNkJUVnN5VExXWmhzaHkwRXZvQ0I0THlWZXRmV3ZDbm14Rmd0ZjJZRlJiTWdPNW9XZlJGR2lFTjlYdHM5NThjM2txTzAwNVRqT0FfbVRzVjhvblFnRGhLdU5sTlhEWkNKcG01NWN0T2xJbjhScHhsbldsVmVHRHpSWFE?oc=5",
+      "publishedAt": "2026-12-31"
+    },
+    {
+      "title": "Hazahozott milliárdok, adócsökkentés: a kormány idei eredményei - Magyarország Kormánya",
+      "publisher": "Magyarország Kormánya",
+      "url": "https://news.google.com/rss/articles/CBMijwFBVV95cUxPWjZ1eXk1N3g3NUNrN2NCVXJHS1FueW1WSkFmWXM3QURPUVNnZHRxRExfNEZocVd0Q3ctUHlyaU9xT2hmYlhsaDktNTJIeE1zQ2FkSGJNR05zM1JkUWoya3UyaW1UcThQdHV0OGJCbmJmaVF0bjM1a2J6bm5aNVJSMm9YbUdYQ0F3dFZZU2h4TQ?oc=5",
       "publishedAt": "2026-12-30"
     },
     {
-      "title": "Cubans tell of anxiety and fears over what could follow US strikes",
-      "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/crx22gw8891wo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-29"
+      "title": "Minden, amit tudni érdemes Magyarország legnagyobb szilveszteri fesztiváljáról - PORT",
+      "publisher": "PORT",
+      "url": "https://news.google.com/rss/articles/CBMiugFBVV95cUxOUGhhWFpBSjRhQmdoVmZVMzMxcmlxMFNabVptckxKWGJzQ1pDQVBVRFhPOHZaTFItdG9zc0NnR2NHNVJhUXlRbzM1X2ZvNy1CdFpDZTl0SFJHNWFTUHJEc0F6X1dkWUJMRUR4OHFwQURHbmZTdTExWWE2d3l0OHhiOFVyRi1EN185S19HOUZxUy1wekRzMDl1QXJTUmFUalBtVVhzYnlVV0JmX0FiR3hSR3g0NFRtcUV2eUE?oc=5",
+      "publishedAt": "2026-12-31"
     },
     {
-      "title": "Russia and Ukraine carry out deadly strikes ahead of new year ceasefire",
-      "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/cm4gg0113lwwo?at_medium=RSS&at_campaign=rss",
+      "title": "Globális rangsor élére ugrott Magyarország, de az még kérdéses, tanulunk-e a lengyel példából - Prove.hu",
+      "publisher": "Prove.hu",
+      "url": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTE5jOEZlczFMWUNkY2Fad3UxWVJta2JHRjJ2aFdBSU9KTUFFWllIVnZDX2RlOWg5YzNZc1VUd3Y3OXRoTEhYcm9nZDJZTFBwNUViUFU3YTdIcUk4U3AtZDFXRC1Id3dtSHc?oc=5",
+      "publishedAt": "2026-12-31"
+    },
+    {
+      "title": "Janka néni, a magyar rock and roll királya, és akik nélkül szegényebb lett idén Magyarország - Index.hu",
+      "publisher": "Index.hu",
+      "url": "https://news.google.com/rss/articles/CBMigwFBVV95cUxNUXdVdG9XM29vM3pJYi1PZUtmSUxWZ1pLZEdYYjZGd2J6WkppQmJvWDJoT1Y0dWxVdkdkOTVBeU1RU2pzQUhRWHUwdmdObGJzS3hYblBZUVY0Z2xPVWx2T3pvNkNWUGd0cGxGMjRDb242a3lKZGpkb3ptSmZ3Z3V2MjZsOA?oc=5",
+      "publishedAt": "2026-12-31"
+    },
+    {
+      "title": "Juhász Dorka az év legjobb európai női kosárlabdázói között - WBASKET",
+      "publisher": "WBASKET",
+      "url": "https://news.google.com/rss/articles/CBMihgFBVV95cUxOTk5FTmRpY2FTM05BR29MMFNyU2NjaE1RbldSNnBlX1UwUWJnY2FTdVMzLUN0dG83VVlKMklwR3hxTGo4RW9uSHJrLTNmTER5c1VrSnBzTFdJV1BXSmN5UzdhOTlHN1AwNWlHa0ZJakx1ZkVZYUNFTVE1VUlEVWVIYmsxUmpfdw?oc=5",
+      "publishedAt": "2026-12-31"
+    },
+    {
+      "title": "Visszavonta egy debreceni cég állami támogatását a kormány - Dehir",
+      "publisher": "Dehir",
+      "url": "https://news.google.com/rss/articles/CBMimwFBVV95cUxPYjk1Y2EzcnF2NmNJUzA0RldoNEJaUDUxeXBJZHphdXFfU2g0b21Md2FRRjYtNUg4UHg4YTZ2MVQ1MmhQQ09QVXFKQWVJcGw4UHF4UzNmcW9pMHpTOTVlMzI0dXR2MW1feVAyQ1V1REZ6UWw5XzlJUzhMNkdCZ1lfTF9MTWpuWHBoT2xBcHZlYVJ6UnBoSkR5V0JWMA?oc=5",
+      "publishedAt": "2026-12-31"
+    },
+    {
+      "title": "Magyarország első profi Fit Model-versenyzőjeként kijutott a testépítő olimpiára a Széchenyi István Egyetem hallgatója - KISALFOLD",
+      "publisher": "KISALFOLD",
+      "url": "https://news.google.com/rss/articles/CBMingFBVV95cUxQN2JkaHM2RGJUSkZzeklCY080TGU4eXk3RkhkeEM2TW9sYUJCQ2tpZ0hoRGVDNUNoNC1CVDBzWWxVOXQyeUFXa19FNzZ4R0hmY2prdzlUWFpORXVrR2RDUjhCRVpHVXJ6QWlHVzdGY1pQamVjTDlqV1ltUGpvUTVXOVN3SE9jMV9VZzFMOG41SWhXNGJKVUFQZTJoQ3JyZw?oc=5",
+      "publishedAt": "2026-12-31"
+    },
+    {
+      "title": "From Gucci to Lululemon: How a boss's blunder can hurt a business",
+      "publisher": "BBC Business",
+      "url": "https://www.bbc.co.uk/news/articles/cvj66889373do?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-31"
+    },
+    {
+      "title": "Household energy bills forecast to fall in spring - but by just 1%",
+      "publisher": "BBC Business",
+      "url": "https://www.bbc.co.uk/news/articles/cr1eegddg6ewo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-31"
+    },
+    {
+      "title": "Bet365 boss gets £276m payout but profits fall",
+      "publisher": "BBC Business",
+      "url": "https://www.bbc.co.uk/news/articles/cw8rrgvepl5zo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-31"
+    },
+    {
+      "title": "Rising costs and fears of blackouts: Inside the battle to keep Britain's lights on",
+      "publisher": "BBC Business",
+      "url": "https://www.bbc.co.uk/news/articles/cwz0kze7zxjmo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-31"
+    },
+    {
+      "title": "Meta AI boss apologises for using slur and calling humans 'stupid' in leaked audio",
+      "publisher": "BBC Business",
+      "url": "https://www.bbc.co.uk/news/articles/c6877pgrel7jo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-30"
+    },
+    {
+      "title": "Boss of Gucci owner apologises after saying they 'milk' big spenders like cows",
+      "publisher": "BBC Business",
+      "url": "https://www.bbc.co.uk/news/articles/c68jj04n48meo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2026-12-30"
+    },
+    {
+      "title": "Snapchat owner agrees to pay up to $500m in US child safety settlement",
+      "publisher": "BBC Technology",
+      "url": "https://www.bbc.co.uk/news/articles/cwm22x8rrjvgo?at_medium=RSS&at_campaign=rss",
       "publishedAt": "2026-12-30"
     },
     {
       "title": "Google says cutting-edge AI code stolen in Christmas hack",
-      "publisher": "BBC World",
+      "publisher": "BBC Technology",
       "url": "https://www.bbc.co.uk/news/articles/cw3dd82971jgo?at_medium=RSS&at_campaign=rss",
       "publishedAt": "2026-12-30"
-    },
-    {
-      "title": "South Korea set to end year with no foreign adoptions, for first time in 70 years",
-      "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/cqkggzx1818ro?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-30"
-    },
-    {
-      "title": "The end of the world? Why some experts are worried - and others aren't",
-      "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/cw300l7240gdo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-30"
-    },
-    {
-      "title": "Co-pilot who survived Nigeria plane crash dies in hospital",
-      "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/cmgee132pp40o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-30"
-    },
-    {
-      "title": "Resident investigated after eight killed in German building collapse",
-      "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/cxvggedm53j8o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-30"
-    },
-    {
-      "title": "Európai dobogón Magyarország – ennyivel érhet többet a fizetésünk 2027-ben - AzÜzlet",
-      "publisher": "AzÜzlet",
-      "url": "https://news.google.com/rss/articles/CBMilwFBVV95cUxPM25YZVZ2ZjZnLW81ZlVTaFVSOG16dmo5TWV1R0dpYXM2VldqMHhFNVR2QXJkcUh0Z1VBTV9SU3FXblo0a3FZZHJjWGRRMzJWREZsTXI1aEVZbDZCbFV3bl9PRFNOVEVyZUNrNEtkMkZwNWc2bWI1OTVFUE1na0RrdVY3dlg1NG9YTTVoSnN1N3ozaVVtZ3hV?oc=5",
-      "publishedAt": "2026-12-30"
-    },
-    {
-      "title": "Tizenkétmillió facsemetével alakítanák át Magyarország zöldfelületeit - Agroinform",
-      "publisher": "Agroinform",
-      "url": "https://news.google.com/rss/articles/CBMixAFBVV95cUxQbndFT19aS3Q3Zm1vNXZuVG9KOTZtSVFOSk9ZaEpCRG1FTzVkTXp0dFZMRTJjR28tMHdyR1F3Zm5xSUt4cEJuajZvXzJQYUczeTRTLWZVdEd4WWwxelJXLVhqcEZTNkxfQlJnQkJhQkJyNWItSVVSN3libmtwRGJpanRaQm4wckdOajlqZUJpbXhGU29IcWFvdXhxTWdXSDY2SVgtOE9oYjZYeWgwbGp6LXBRS1dQVjV4Z3I0R2hwVFZzUE9W0gHKAUFVX3lxTE43WGhDdGUyZGhMMTM2VnhwYkJhZG0xM0h1T1pJS0JuWDg0RHJOLXYtSGVQNUl6blZwbUhlZHlFMFlkU3BBNGZTbkZJYjBSeHgzUmo2S1JWVUE4Z3o4b0c0aFlJU1FpSmJUcUZoLUVYR0xwOTd4SFlUdjhCYWg2ZXRYcXEzbDhQZnJFODZBaFlqdUdWbl85c3VhQ2NQNkhBdm5udU1RX2hhT29CNDZlSVlqc3owSmdMeERGSFdsc2FQNzRadDF4Z2RDbEE?oc=5",
-      "publishedAt": "2026-12-30"
-    },
-    {
-      "title": "Megvan az új dátum: január elsejével vezetheti majd be az eurót Magyarország - Economx",
-      "publisher": "Economx",
-      "url": "https://news.google.com/rss/articles/CBMingFBVV95cUxPR2lXYlFVVWJVYkhxQld2a0hNZ1Judmtibm5mZF9LWTVXSXdxckxRMkFTLXJVUnVxdFVLbDdlQWtVVldxZlhWeGJEMnNQa3BHTjZXc1hta20wYkVnZllQLXRza212Tllta0hjUm8zX01XeUtwR1IyOVN4QXpQb3ctZG0xZUNYTTZSalJIOGJaeWVleHJZeFd2WHY4TWxTdw?oc=5",
-      "publishedAt": "2026-12-30"
-    },
-    {
-      "title": "Akkumulátorgyárak: nagyon rossz helyzetbe kerülhet Magyarország, ha leállítaná a támogatásokat - Portfolio.hu",
-      "publisher": "Portfolio.hu",
-      "url": "https://news.google.com/rss/articles/CBMi2gFBVV95cUxQZEc2R296clVNR2QyMXVYaFp0ZkhCX0tVdHh2eENFc2RUX0ZramNyRkFqejNMWTB5YVJpWERZVl8xYmtTd1FxVUJzYWRadUhrejRuUEw0cGhSbE1GNmpIdEkwWWNOYTFZQ0U2dkRDY0V4a3RZN2RNZTJ0YVY5LVVQZEVqUFVBdmRBckk0d0k1U2dsWkZnbTdGenlyMVRuWFF3aG1JYXA0MnpFeGRFWDhiRFZUMXB2eDlTbE9SRlV1ZDdrSkl5T1pPYkszdmdNSHp0aEVNMFNfbmtoUQ?oc=5",
-      "publishedAt": "2026-12-30"
-    },
-    {
-      "title": "G7: Magyarország lett a befektetők új kedvence, de van egy feltétel - Telex",
-      "publisher": "Telex",
-      "url": "https://news.google.com/rss/articles/CBMikgFBVV95cUxQVjFHWXh4bk1XYkE1Nm1YVmJrOUxyWk5Wb3Y0Z0UyeVliVjh1ZnZsSDBsd3luZUMxLXk4ZUJSc3doSEhXSXJlVFJ4QkpTVnQyS3ExbHMwRGd3ejJhTGFnRlE0TUZIbzBjb2c3V0h5MEtJb0REbHktNTdVZi1PeG9GYUJkS2x1ck8xdE5pMHRVMjJldw?oc=5",
-      "publishedAt": "2026-12-29"
-    },
-    {
-      "title": "Kilépés a megszokott komfortzónából – A VELUX Magyarország üzemcsarnok-bővítése Fertőszentmiklóson - Octogon",
-      "publisher": "Octogon",
-      "url": "https://news.google.com/rss/articles/CBMieEFVX3lxTE5rQ1lOdm1vN3VCVjN1M0Vob1kybWdiOFJrVUhHX2Y0XzdBclhoRXVHZVBic2NhQzl0b2swajRqRTZzTVN3VkVfdTRSa3I2SVlwTWVqQUVwaG5LYnV4WEoxckVFNXJCNkM2NU43bWNYZDBQQ3RNM3ZsNA?oc=5",
-      "publishedAt": "2026-12-30"
-    },
-    {
-      "title": "Magyarország első profi Fit Model-versenyzőjeként kijutott a testépítő olimpiára a Széchenyi István Egyetem hallgatója - Széchenyi István Egyetem",
-      "publisher": "Széchenyi István Egyetem",
-      "url": "https://news.google.com/rss/articles/CBMigwJBVV95cUxQYzRicS1OVHBfOTlaZy1Nc3NwTVB6WGF3YUV6ckJmSU9NLTViOHpwbU5YVHJ1c19xQ3lGcTZQS3RVdEJvekt4VWxHMTliaG5KRDFmMTJGMG4tUDN6NkFUMlh3TFJBajBxcVpFc2xWWURJYk04RWhPcHdZSlJMd1BDMlI2bGxyQS03WEhyQzZ1RzNweUIxS3dVSVBZZ1NUU1pQOHNlenF2a0NGSjFXSzE3ZFhaWFRmR1JJRlNPQVlGbVlWdVJLaVFvZHoxMklVZ2hpMmJ4ZUdTRFc3VmIxYnVpUkFqdGl5ZG1CM0I0enFrMS1fN21rYjJyWkJSWE9tbEpSVkxZ?oc=5",
-      "publishedAt": "2026-12-29"
-    },
-    {
-      "title": "Magyarország Olvas - Az olvasás életen át tartó, mindennapi tevékenység - zalamedia.hu",
-      "publisher": "zalamedia.hu",
-      "url": "https://news.google.com/rss/articles/CBMiqgFBVV95cUxPeENZT2s3X0dDd2o0MXI5WHdhYmF6TXl4U0NmWWpMMGVqSlltZ3h6OTBRWS1WZ2xYQnp0OW1wVlgxVHlsQmxOQ2JUeExYek1YeGFKQ2puMDEzdDM1VDlnb3c0Zkg3STM1QUlETm5ONUhUM1NhRzhEQS1UMmJFQ2V1Zk1HMUhtVGtMZmdmYXhrOThCR1hPQzhlcy1zTjRsTWNsNTZwb25RU25wZw?oc=5",
-      "publishedAt": "2026-12-30"
-    },
-    {
-      "title": "Discount retailer Poundstretcher on brink of administration",
-      "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/cq999y8ezkxxo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-29"
-    },
-    {
-      "title": "India's biggest corporate feuds that went public in 2026",
-      "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/cqdr11k4ge82o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-30"
-    },
-    {
-      "title": "Tech Life",
-      "publisher": "BBC Technology",
-      "url": "https://www.bbc.co.uk/sounds/play/w3ct8jz2?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-29"
     }
   ]
 }
