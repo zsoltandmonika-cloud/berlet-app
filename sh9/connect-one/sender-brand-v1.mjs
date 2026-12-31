@@ -34,14 +34,18 @@ export function senderBrand(address,{rawHeader=false}={}){
  if(key)return Object.freeze({key,domain,src:logos[key],match:'mailbox'});
  return senderBrandForDomain(domain);
 }
+export function senderBrandForHint(hint,domain){
+ if(hint!=='adopraxis'||typeof domain!=='string'||domain.toLowerCase()!=='menedzserpraxis.hu')return null;
+ return Object.freeze({key:'adopraxis',domain:'menedzserpraxis.hu',src:logos.adopraxis,match:'mailbox'});
+}
 export function senderBrandForDomain(value){
  if(typeof value!=='string')return null;
  const domain=value.toLowerCase(),key=domains.get(domain);
  return key?Object.freeze({key,domain,src:logos[key]}):null;
 }
-export function attachSenderBrand(avatar,address,{rawHeader=false,domain=null,en=false,doc=avatar?.ownerDocument}={}){
+export function attachSenderBrand(avatar,address,{rawHeader=false,domain=null,brandHint=null,en=false,doc=avatar?.ownerDocument}={}){
  try{
-  const brand=domain===null?senderBrand(address,{rawHeader}):senderBrandForDomain(domain);
+  const brand=senderBrandForHint(brandHint,domain)||(domain===null?senderBrand(address,{rawHeader}):senderBrandForDomain(domain));
   if(!brand||!avatar||!doc)return false;
   const image=doc.createElement('img');image.className='co-sender-brand-image';
   image.alt='';image.setAttribute('aria-hidden','true');image.decoding='async';image.hidden=true;

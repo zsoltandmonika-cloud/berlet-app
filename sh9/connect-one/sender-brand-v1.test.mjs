@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {senderBrand,senderBrandForDomain} from './sender-brand-v1.mjs';
+import {senderBrand,senderBrandForDomain,senderBrandForHint} from './sender-brand-v1.mjs';
 test('exact supported domains and embedded image only',()=>{
  for(const [address,key] of [['news@aldi.hu','aldi'],['contact@KAPCSOLAT.ALDI.HU','aldi'],['news@allegro.hu','allegro'],['info@ertesitesek.allegro.hu','allegro'],['news@allegro.pl','allegro'],['news@allegro.cz','allegro'],['news@allegro.sk','allegro']]){
   const item=senderBrand(address);
@@ -143,4 +143,8 @@ test('technology brand logos use exact sender domains, no consumer mailbox provi
  test('Lounge by Zalando exact observed domain uses local official app icon',()=>{
  const d='lounge2.zalando.com',b=senderBrandForDomain(d.toUpperCase());assert.equal(b?.key,'lounge');assert.equal(senderBrand('news@'+d)?.key,'lounge');assert.equal(senderBrand('Lounge by Zalando <news@'+d+'>',{rawHeader:true})?.key,'lounge');assert.match(b.src,/^data:image\/png;base64,iVBORw0KGgo/);assert.equal(Buffer.from(b.src.split(',')[1],'base64').length,10793);
  for(const fake of [d+'.evil.example','fake-'+d,'unverified.'+d,d+'.','zalando.com'])assert.equal(senderBrandForDomain(fake),null);
+ });
+
+ test('AdóPraxis exact hint requires matching domain; domain alone stays generic',()=>{
+ const b=senderBrandForHint('adopraxis','MENEDZSERPRAXIS.HU');assert.equal(b?.key,'adopraxis');assert.equal(b.src,senderBrand('adopraxis@menedzserpraxis.hu').src);assert.equal(senderBrandForDomain('menedzserpraxis.hu'),null);for(const [hint,domain] of [['adopraxis','example.invalid'],['other','menedzserpraxis.hu'],[null,'menedzserpraxis.hu'],['adopraxis',null]])assert.equal(senderBrandForHint(hint,domain),null);
  });

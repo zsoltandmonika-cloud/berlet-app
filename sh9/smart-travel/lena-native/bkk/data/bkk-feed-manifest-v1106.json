@@ -1,17 +1,17 @@
 {
   "schema": "sh9.bkk.feed-manifest/1",
   "filename": "bkk-selected-routes-v1106.json",
-  "sha256": "88e3eb11b170eda073530a71c5856a400370d6fedbbcf70edbb7f704827e2839",
-  "sourceSha256": "467fe19ebc7ae3bfa69724f2df435512802873b66c30be81a8050982ac589fdb",
-  "bytes": 4836998,
+  "sha256": "09f9a5e09a28f9d2cbd3098f003afc00016aa7da37cdec0349d56713fb520197",
+  "sourceSha256": "a4a4bb27f4fadc7b16a4ecc1f5e9a5384855d454326412e29171298f7b4a021f",
+  "bytes": 4355733,
   "maxBytes": 9437184,
-  "validatedAt": "2026-12-30T21:24:29.468193Z",
+  "validatedAt": "2026-12-31T10:55:04.079518Z",
   "capacity": {
-    "selectedStopTimeRows": 189466,
+    "selectedStopTimeRows": 170465,
     "allocatedRows": 400000,
     "hardCapRows": 2000000
   },
-  "retainedStopTimeRows": 189466,
+  "retainedStopTimeRows": 170465,
   "source": "BKK Zrt., CC BY 4.0",
   "license": "CC-BY-4.0",
   "routes": [
@@ -21,17 +21,17 @@
     "260"
   ],
   "lineTripCounts": {
-    "17": 2486,
-    "19": 2283,
-    "260": 670,
-    "41": 856
+    "17": 2343,
+    "19": 1993,
+    "260": 585,
+    "41": 716
   },
   "stopCount": 153,
   "searchStopCount": 2622,
-  "tripCount": 6295,
-  "feedStart": "2026-12-27",
+  "tripCount": 5637,
+  "feedStart": "2026-12-30",
   "feedEnd": "2027-02-01",
-  "generatedAt": "2026-12-30T10:45:09Z",
+  "generatedAt": "2026-12-31T10:54:48Z",
   "coverage": "stop-to-stop",
   "live": false
 }

@@ -36,6 +36,7 @@ function normalizeRecord(account,kind,input){
    const domain=input.senderDomain.toLowerCase(),labels=domain.split(".");
    if(labels.length>=2&&labels.every(x=>/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(x))&&/[a-z]/.test(labels.at(-1)))flags.senderDomain=domain;
   }
+  if(input.senderBrandHint==="adopraxis"&&flags.senderDomain==="menedzserpraxis.hu")flags.senderBrandHint="adopraxis";
   if(typeof input.preview==="string")flags.preview=input.preview.replace(/[\x00-\x1f\x7f]/g," ").slice(0,240);
   if(typeof input.hasAttachments==="boolean")flags.hasAttachments=input.hasAttachments;
   return Object.freeze({...base,at:normalizeTime(input.at),unread:input.unread,...flags});
