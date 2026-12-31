@@ -291,7 +291,7 @@ class Sh9WebActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        BudyMailNotification.captureClick(intent)?.let { target ->
+        BudyMailNotification.captureClick(this,intent)?.let { target ->
             pendingWidgetItem=null;widgetPairTicket=null
             widgetDestination(target)?.let{web?.loadUrl(it)};return
         }
@@ -576,7 +576,7 @@ class Sh9WebActivity : ComponentActivity() {
         // Pairing and OAuth-return routes retain priority. Ordinary widget navigation
         // uses the same native SHO WebView and its existing authorization checks.
         val widgetTarget=if(widgetPairTicket==null&&pendingGoogleCode==null&&pendingDropboxCode==null){
-            BudyMailNotification.captureClick(intent)?.let{widgetDestination(it)}
+            BudyMailNotification.captureClick(this,intent)?.let{widgetDestination(it)}
                 ?: (captureWidgetItem(intent)?:coWidgetHome(intent?.data))?.let{widgetDestination(it,pendingWidgetItem)}
         }else null
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)

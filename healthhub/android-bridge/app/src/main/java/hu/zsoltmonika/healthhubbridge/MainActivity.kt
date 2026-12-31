@@ -598,6 +598,7 @@ class MainActivity : ComponentActivity() {
                     return@setOnClickListener
                 }
                 CollectionEngine.clearAndStop(this@MainActivity)
+                if (BuildConfig.SHO_BUDY_ENABLED) BudyNativeLease.clear(this@MainActivity)
                 prefs.edit().remove("device_owner_profile")
                     .putBoolean(OneTechnicalDiagnostics.KEY_CONSENT, false)
                     .putBoolean(OneRemoteAdmin.KEY_CONSENT, false).apply()

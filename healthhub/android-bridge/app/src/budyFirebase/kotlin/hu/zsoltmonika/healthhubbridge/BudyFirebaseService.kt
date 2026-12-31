@@ -15,7 +15,7 @@ class BudyFirebaseService: FirebaseMessagingService(){
             val expiry=data["expiresAt"]?.toLongOrNull()?:return
             if(!BudyMailEvent.validId(id)||expiry<=now||expiry>now+60000L)return
             val profile=ConnectOneNativeRefresh.owner(this)?:return
-            if(BudyMailNotification.testChime(this,profile,id))BudyNativeLease.acknowledgeTest(this,id)
+            if(BudyMailNotification.testChime(this,profile,id,expiry))BudyNativeLease.acknowledgeTest(this,id)
             return
         }
         if(!BuildConfig.SHO_BUDY_LIVE_ENABLED)return

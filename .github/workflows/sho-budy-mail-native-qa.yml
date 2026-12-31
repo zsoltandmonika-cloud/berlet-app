@@ -1,7 +1,7 @@
 name: Budy integrated native QA (no OTA)
 on:
   push:
-    branches: [feat/budy-golden-standard-build76]
+    branches: [feat/budy-golden-standard-build76, review/budy-1484]
     paths:
       - 'healthhub/android-bridge/**'
       - '.github/workflows/sho-budy-mail-native-qa.yml'
@@ -33,7 +33,7 @@ jobs:
           g=(p/'build.gradle.kts').read_text()
           assert 'applicationId = "hu.zsoltmonika.healthhubbridge"' in g
           assert 'applicationIdSuffix = ".budypilot"' not in g
-          assert 'versionCode = if (shoBudyIntegratedCandidate) 76 else 75' in g
+          assert 'versionCode = 75 versionName = "0.15.48" if (shoBudyIntegratedCandidate) { versionCode = 76 versionName = "0.15.49" }' in ' '.join(g.split())
           assert 'buildConfigField("boolean", "SHO_BUDY_LIVE_ENABLED", "false")' in g
           m=ET.parse(p/'src/budyFirebase/AndroidManifest.xml').getroot()
           assert len(m.findall('.//activity/intent-filter'))==0
@@ -42,7 +42,11 @@ jobs:
           PY
       - name: Baseline native compilation and unit tests
         working-directory: healthhub/android-bridge
-        run: gradle :app:assembleDebug :app:testDebugUnitTest --stacktrace
+        run: |
+          set -euo pipefail
+          python3 -B scripts/test_budy_manifest.py
+          gradle :app:assembleDebug :app:testDebugUnitTest --stacktrace
+          cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/without-budy.apk"
       - name: Internal Budy compilation and unit tests (not distributed)
         working-directory: healthhub/android-bridge
         run: gradle :app:assembleDebug :app:testDebugUnitTest -PshoBudyInternalCompileOnly=true --stacktrace
@@ -51,4 +55,9 @@ jobs:
           set -eu
           tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
           "$tools/aapt" dump badging healthhub/android-bridge/app/build/outputs/apk/debug/app-debug.apk | grep -q "^package: name='hu.zsoltmonika.healthhubbridge'"
+          analyzer=$(find -L "$ANDROID_HOME/cmdline-tools" -type f -name apkanalyzer | sort -V | tail -1)
+          test -x "$analyzer" || { echo "::error::Android SDK command-line tools missing"; exit 1; }
+          export PATH="$tools:$(dirname "$analyzer"):$PATH"
+          python3 healthhub/android-bridge/scripts/budy_manifest.py --debug-comparison \
+            "$RUNNER_TEMP/without-budy.apk" healthhub/android-bridge/app/build/outputs/apk/debug/app-debug.apk
           echo 'Compile-only APK never uploaded or distributed.' >> "$GITHUB_STEP_SUMMARY"

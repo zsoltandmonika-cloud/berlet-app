@@ -30,6 +30,7 @@ class BudyFirebasePairingActivity:Activity(){
         root.addView(Button(this).apply{text="Vissza";setOnClickListener{finish()}})
         setContentView(root)
         pair.setOnClickListener{
+            val generation=BudyNativeLease.generation()
             val ticket=code.text.toString().trim();code.text.clear()
             if(!Regex("^[A-Za-z0-9_-]{43}$").matches(ticket)||ConnectOneNativeRefresh.owner(this)==null){status.text="Érvényes kód és telefonprofil szükséges.";return@setOnClickListener}
             if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED){status.text="Előbb engedélyezd az értesítéseket.";return@setOnClickListener}
@@ -40,7 +41,7 @@ class BudyFirebasePairingActivity:Activity(){
                 if(!task.isSuccessful){pair.isEnabled=true;status.text="A Firebase-regisztráció nem sikerült.";return@addOnCompleteListener}
                 val token=task.result
                 thread{
-                    val paired=runCatching{BudyNativeLease.pair(applicationContext,ticket,token)}.getOrDefault(false)
+                    val paired=runCatching{BudyNativeLease.pair(applicationContext,ticket,token,generation)}.getOrDefault(false)
                     runOnUiThread{
                         if(!isFinishing&&!isDestroyed){pair.isEnabled=true;status.text=if(paired)"Párosítva. Kérd a tesztértesítést a Connect One-ban." else "A párosítás nem sikerült."}
                     }

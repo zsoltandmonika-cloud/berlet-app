@@ -67,6 +67,7 @@ internal object BudyMailOverlay {
                             ctx.startActivity(Intent(ctx,Sh9WebActivity::class.java).apply{
                                 action=BudyMailNotification.ACTION_OPEN;data=Uri.parse(uri)
                                 putExtra(BudyMailNotification.EXTRA_EVENT,event.eventId)
+                                putExtra("budy_profile",profile)
                                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
                             })
                         }
