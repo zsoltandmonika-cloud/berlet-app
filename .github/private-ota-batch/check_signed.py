@@ -94,7 +94,10 @@ def validate():
             gate('budy-marker-'+('budy' if has_budy else 'bridge'))
             classes=defined_classes(z)
             budy_classes={'Lhu/zsoltmonika/healthhubbridge/BudyFirebaseService;','Lhu/zsoltmonika/healthhubbridge/BudyFirebasePairingActivity;'}
-            require(budy_classes.issubset(classes)==has_budy,'Budy class definitions')
+            if has_budy:
+                require(budy_classes.issubset(classes),'Budy class definitions missing')
+            else:
+                require(budy_classes.isdisjoint(classes),'Budy class definition leaked into bridge build')
         if not has_budy:
             gate('bridge-private-resource-exclusion')
             dump=subprocess.check_output(['aapt2','dump','resources',str(p)],stderr=subprocess.DEVNULL,text=True)
