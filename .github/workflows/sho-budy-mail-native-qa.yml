@@ -27,3 +27,6 @@ jobs:
       - name: Compile and run native unit tests without production signing
         working-directory: healthhub/android-bridge
         run: gradle :app:assembleDebug :app:testDebugUnitTest --stacktrace
+      - name: Compile isolated Firebase pilot (no real Firebase config, no signing)
+        working-directory: healthhub/android-bridge
+        run: gradle :app:assembleDebug :app:testDebugUnitTest -PshoBudyFirebasePilot=true --stacktrace
