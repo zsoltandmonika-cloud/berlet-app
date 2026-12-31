@@ -1,0 +1,56 @@
+name: SHO shared task isolated database QA
+on:
+  pull_request:
+    paths:
+      - 'sh9/ask-lena/shared-task/**'
+      - '.github/workflows/sho-shared-task-qa.yml'
+permissions:
+  contents: read
+jobs:
+  shared-task:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:16.8
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: local-fixture-only
+          POSTGRES_DB: sho_shared_task_fixture
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d sho_shared_task_fixture"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: local-fixture-only
+      PGDATABASE: sho_shared_task_fixture
+      SHO_SHARED_TASK_DISPOSABLE_QA: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Shared controller and stream lifecycle
+        run: node --test sh9/ask-lena/shared-task/controller.test.mjs sh9/ask-lena/shared-task/stream-lifecycle.test.mjs sh9/ask-lena/shared-task/edge-admission.test.mjs sh9/ask-lena/shared-task/smart-reply-service.test.mjs sh9/ask-lena/shared-task/reply-grant-authority.test.mjs sh9/ask-lena/shared-task/paid-synthetic-pilot.test.mjs sh9/ask-lena/shared-task/existing-pool-draft-worker.test.mjs sh9/ask-lena/shared-task/selected-reply-context.test.mjs sh9/ask-lena/shared-task/build-v50-review.test.mjs sh9/ask-lena/shared-task/connect-one-smart-answer.test.mjs sh9/ask-lena/shared-task/pwa-smart-answer.test.mjs sh9/ask-lena/shared-task/smart-answer-http.test.mjs sh9/ask-lena/shared-task/reply-gesture-claim.test.mjs
+      - name: Isolated pinned HTML parser candidate
+        run: |
+          npm install --prefix sh9/ask-lena/shared-task/html-parser --ignore-scripts --no-audit --no-fund --save-exact
+          npm ls --prefix sh9/ask-lena/shared-task/html-parser --all
+          node --test sh9/ask-lena/shared-task/html-parser/inert-mail-document.test.mjs
+          python3 -m pip install --disable-pip-version-check playwright==1.57.0
+          python3 -m playwright install chromium
+          python3 sh9/ask-lena/shared-task/html-parser/parity-qa.py
+      - name: Offline builder syntax
+        run: |
+          node --check sh9/ask-lena/shared-task/build-v50-review.mjs
+          node --check sh9/ask-lena/shared-task/pilot-handler.mjs
+      - name: Isolated PostgreSQL privilege and concurrency tests
+        run: |
+          psql --version
+          python3 sh9/ask-lena/shared-task/db-qa.py

@@ -1,0 +1,9 @@
+{
+  "name": "sho-smart-answer-parser-review",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "parse5": "8.1.1",
+    "entities": "9.0.0"
+  }
+}

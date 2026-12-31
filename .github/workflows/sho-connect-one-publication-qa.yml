@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'sh9/connect-one/**'
+      - 'sh9/ask-lena/shared-task/**'
       - 'sh9/index.html'
       - 'sh9/sho-preview/**'
       - 'sh9/sw.js'
@@ -31,10 +32,13 @@ jobs:
           node --test sh9/connect-one/sender-brand-v1.test.mjs sh9/connect-one/mail-open-read-v1.test.mjs
           node --test sh9/connect-one/account-order.test.mjs
           node --test sh9/connect-one/mail-delete-client.test.mjs sh9/connect-one/mail-full-compose.test.mjs sh9/connect-one/mail-existing-draft-editor.test.mjs
+          node --test sh9/connect-one/mail-assisted-reply-v1.test.mjs sh9/connect-one/mail-reply-gateway.test.mjs
+          node --test sh9/ask-lena/shared-task/controller.test.mjs
           node --test supabase/functions/sho-connect-one-calendar-labels-v1/contract.test.mjs
       - run: |
           python3 -m pip install --disable-pip-version-check playwright==1.57.0
           python3 -m playwright install --with-deps chromium
+          python3 sh9/connect-one/mail-assisted-reply.browser.test.py
           python3 sh9/connect-one/publication.browser.test.py
           python3 sh9/connect-one/mail-html-fit.browser.test.py
           python3 sh9/connect-one/sender-brand.browser.test.py

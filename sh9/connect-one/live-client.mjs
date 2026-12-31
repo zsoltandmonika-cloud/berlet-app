@@ -26,22 +26,38 @@ function validateConnection(r,profile){
  if(!r||r.profile!==profile||!providers.has(r.provider)||!uuid.test(r.connectionId??'')||!['active','reauthentication_required'].includes(r.status))throw Error('invalid_live_response');
  return Object.freeze({connectionId:r.connectionId,provider:r.provider,profile,status:r.status,...(r.preferences===undefined?{}:{preferences:projectAccountPreferences(r.preferences)})});
 }
-export function createConnectOneClient({apiOrigin,callbackUrl,getSession,fetcher=globalThis.fetch,mailWriteEnabled=false,mailDeleteEnabled=false,calendarFullEditEnabled=false,mailFullComposeEnabled=false,removeConnection:removeConnectionRpc=null,getAccountOrder:getAccountOrderRpc=null,saveAccountOrder:saveAccountOrderRpc=null}){
+export function createConnectOneClient({apiOrigin,callbackUrl,getSession,fetcher=globalThis.fetch,mailWriteEnabled=false,mailDeleteEnabled=false,calendarFullEditEnabled=false,mailFullComposeEnabled=false,mailAssistedReplyEnabled=false,mailAssistedReplyServerTransport=false,mailAssistedReplyZsoltAccepted=false,mailAssistedReplyMonikaOptIn=false,removeConnection:removeConnectionRpc=null,getAccountOrder:getAccountOrderRpc=null,saveAccountOrder:saveAccountOrderRpc=null}){
  const endpoint=checkedHttps(apiOrigin), callback=checkedHttps(callbackUrl);
  if(endpoint.href!==endpoint.origin+'/'||callback.origin!==endpoint.origin||typeof getSession!=='function'||typeof fetcher!=='function')throw Error('invalid_live_configuration');
- async function request(profile,op,payload,signal){
+ async function request(profile,op,payload,signal,expectedSession=null){
   if(!profiles.has(profile))throw Error('unauthorized_profile');
   const first=await getSession(profile);
   if(!first||typeof first.accessToken!=='string'||!/^[-A-Za-z0-9_.]{1,16384}$/.test(first.accessToken)||typeof first.ownerId!=='string'||!first.ownerId||typeof first.sessionId!=='string'||!first.sessionId)throw Error('authentication_required');
+  if(expectedSession&&(first.ownerId!==expectedSession.ownerId||first.sessionId!==expectedSession.sessionId))throw Error('session_changed');
   if(signal?.aborted)throw Error('request_aborted');
   const res=await fetcher(endpoint.origin+'/connect-one/v1/'+op,{method:'POST',headers:{Authorization:'Bearer '+first.accessToken,'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({profile,...payload}),credentials:'omit',cache:'no-store',redirect:'error',signal});
   const data=await res.json();
   const last=await getSession(profile);
   if(!last||last.ownerId!==first.ownerId||last.sessionId!==first.sessionId||signal?.aborted)throw Error('session_changed');
-  if(!res.ok)throw Error(knownErrors.has(data?.error)?data.error:'request_failed');
+  if(!res.ok){
+   if(op==='smart-answer')throw Error(['busy','denied','unavailable','cancelled','invalid_request','invalid_response','terminal_unverified','coordinator_unknown'].includes(data?.code)?data.code:'unavailable');
+   throw Error(knownErrors.has(data?.error)?data.error:'request_failed');
+  }
   return data;
  }
  return Object.freeze({
+  async smartAnswer(scope,requestValue,deadline,signal){
+   const p=scope?.profile;
+   if(mailWriteEnabled!==true||mailAssistedReplyEnabled!==true||mailAssistedReplyServerTransport!==true||!(p==='z'||p==='m'&&mailAssistedReplyZsoltAccepted===true&&mailAssistedReplyMonikaOptIn===true))throw Error('unavailable');
+   if(!uuid.test(scope.ownerId??'')||!uuid.test(scope.sessionId??'')||!Number.isSafeInteger(deadline)||deadline<=Date.now()||deadline>Date.now()+15000||!(signal instanceof AbortSignal)||signal.aborted)throw Error('invalid_request');
+   const {profile,provider,connectionId,messageId,folder,sender,targets}=scope;
+   const selection={profile,provider,connectionId,messageId,...(folder===undefined?{}:{folder}),sender,targets};
+   const payload={selection,request:requestValue,deadline};
+   if(new TextEncoder().encode(JSON.stringify(payload)).length>65536)throw Error('request_too_large');
+   const data=await request(p,'smart-answer',payload,signal,scope);
+   if(data?.ok!==true||Object.keys(data).length!==2||!Object.hasOwn(data,'response'))throw Error('unavailable');
+   return data.response;
+  },
   // Proposed authenticated resolver contract. Production caller stays gated
   // until the private Connect One runtime implements and verifies this endpoint.
   async budySettings(profile,{preferences,signal}={}){

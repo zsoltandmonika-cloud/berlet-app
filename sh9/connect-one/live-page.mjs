@@ -22,14 +22,14 @@ import {calendarMonthGrid,calendarMonthWindow,calendarAgendaWindow,calendarMonth
 import {hungarianHolidayDay,shiftHolidayDate,annualScheduleVerified,familyCelebrationsForDay} from './calendar-holiday.mjs?v=1';
 import {FAMILY_TABLE,familyDateInput,projectFamilyDates,familyDateMatches} from './calendar-family.mjs?v=1';
 import {GMAIL_LABELS} from './gmail-folders.mjs';
-import {createMailComposer} from './mail-compose.mjs?v=20261230-predictive-recipient-2';
+import {createMailComposer} from './mail-compose.mjs?v=1446-1';
 import {MAIL_FOLDERS,isProviderMailFolder,filterLoadedMail} from './mail-folders.mjs?v=20261228-bootfix-2';
 import {downloadAttachment} from './mail-attachments.mjs';
 import {createMailFrame,createPlainMailBody} from './mail-html-renderer.mjs?v=20261230-clickable-links-1';
 import {createMailReaderFocus} from './mail-reader-focus.mjs?v=20261230-1';
 // Separate opt-in read-only browser pilot. No live startup while LIVE_CONFIG is disabled.
-import {LIVE_CONFIG} from './live-config.mjs?v=20261228-combined-rc1';
-import {createConnectOneClient} from './live-client.mjs?v=20261231-budy-pair-test1';
+import {LIVE_CONFIG} from './live-config.mjs?v=1446-1';
+import {createConnectOneClient} from './live-client.mjs?v=20261231-budy-smart-answer';
 import {createExistingShoSessionReader} from './sho-session-reader.mjs';
 import {consumeOAuthMessage} from './oauth-handoff.mjs';
 const main=document.getElementById('liveMain'), notice=document.getElementById('liveNotice');
@@ -428,7 +428,7 @@ async function boot(){
   }
   panel.append(button(tr('Mégse','Cancel'),backTo));main.replaceChildren(panel);
  }
- async function compose(c,action='send',original=null,returnTo=null){
+ async function compose(c,action='send',original=null,returnTo=null,assist=null){
   if(!canWrite(c)||profile()!==p){stop();return}
   message('Küldő fiók ellenőrzése…');
   const identity=await run(signal=>api.mailIdentity(p,c,{signal}));if(!identity)return;
@@ -437,7 +437,18 @@ async function boot(){
   if(action==='reply'){targets=await run(signal=>api.replyTargets(p,c,{messageId:original.id,folder:original.folder,signal}));if(!targets)return}
   const generation=epoch,back=()=>original?openMessage(c,original,original.folder,original.gmailLabel,original.backTo,false):typeof returnTo==='function'?returnTo():snapshot(c,'mail');
   const extended=LIVE_CONFIG.mailFullComposeEnabled===true;
-  const composer=createMailComposer({action,fullCompose:extended,en,provider:c.provider,isActive:()=>profile()===p&&generation===epoch,
+  // Reuse the normal verified reply. The assistant never gets the API, token,
+  // send callback, original recipients, attachments or composer contents.
+  const replyAssistant=action==='reply'&&assist?{
+   open:assist.open,
+   attach:editor=>assist.attach({...editor,config:LIVE_CONFIG,en,signal:controller.signal,
+    message:{body:original.body,bodyFormat:original.bodyFormat,bodyTruncated:original.bodyTruncated},
+    smartAnswer:LIVE_CONFIG.mailAssistedReplyServerTransport===true?api.smartAnswer:null,
+    currentBinding:()=>profile()===p&&generation===epoch&&editor.root.isConnected&&canWrite(c)&&c.profile===p?
+     {profile:p,ownerId:session.ownerId,sessionId:session.sessionId,provider:c.provider,connectionId:c.connectionId,
+      messageId:original.id,folder:original.folder,sender:identity.address,targets}:null})
+  }:null;
+  const composer=createMailComposer({replyAssistant,action,fullCompose:extended,en,provider:c.provider,isActive:()=>profile()===p&&generation===epoch,
    ...(extended&&action==='send'?{onSaveDraft:mailAction=>{if(generation!==epoch||profile()!==p)throw Error('session_changed');return api.mailSaveDraft(p,c,{mailAction:{...mailAction,expectedSender:identity.address},signal:controller.signal})},onDraftSaved:()=>snapshot(c,'mail',c.provider==='gmail'?undefined:'drafts',2,'',false,c.provider==='gmail'?'DRAFT':undefined)}:{}),
    ...(LIVE_CONFIG.mailFullComposeEnabled===true?{historyScope:{profile:p,ownerId:session.ownerId,sessionId:session.sessionId,accounts:[c]},loadHistory:({signal})=>combineRecipientSources(api.mailRecipientHistory(p,c,{signal}),api.recipientContacts(p,c,{signal})),historyAutoLoad:!mailHistorySuppressed.has(connectionKey(c)),onClearHistory:()=>mailHistorySuppressed.add(connectionKey(c)),onEnableHistory:()=>mailHistorySuppressed.delete(connectionKey(c))}:{}),accountLabel:accountName(c)+' · '+identity.address,signature:c.preferences?.signature??'',original:original?{...original,replyTargets:targets}:null,onCancel:back,onSubmit:async mailAction=>{
    if(generation!==epoch||profile()!==p)throw Error('session_changed');
@@ -524,10 +535,21 @@ async function boot(){
    if(LIVE_CONFIG.mailFullComposeEnabled===true&&(folder==='drafts'||gmailLabel==='DRAFT'))actions.append(makeAction(tr('Piszkozat szerkesztése','Edit draft'),'M3 17v4h4L21 7l-4-4L3 17z',()=>editExistingDraft(c,r,folder,gmailLabel,backTo),'co-mail-action-primary'));
    if(folder!=='drafts'&&gmailLabel!=='DRAFT'){
     const original={...d,folder:c.provider==='gmail'?undefined:folder??'inbox',gmailLabel,backTo};
+    let assistant=null;
+    const reply=open=>{
+     if(detail.isConnected&&profile()===p)void compose(c,'reply',original,null,assistant?{attach:assistant,open}:null);
+    };
     actions.append(
-     makeAction(tr('Válasz','Reply'),'M9 5l-6 6 6 6 M3 11h12q7 0 7 9',()=>compose(c,'reply',original),'co-mail-action-primary'),
+     makeAction(tr('Válasz','Reply'),'M9 5l-6 6 6 6 M3 11h12q7 0 7 9',()=>reply(false),'co-mail-action-primary'),
      makeAction(tr('Továbbítás','Forward'),'M15 5l6 6-6 6 M21 11H9q-7 0-7 9',()=>compose(c,'forward',original))
     );
+    // Optional UI loads independently. A missing chunk cannot block manual replies.
+    if(LIVE_CONFIG.mailAssistedReplyEnabled===true)void import('./mail-reply-dialog.mjs?v=1446-rc3').then(module=>{
+     if(!detail.isConnected||profile()!==p||!module.pilotEnabled(LIVE_CONFIG,p))return;
+     assistant=module.attachReplyDialog;
+     const assist=makeAction(tr('Léna · AI-válasz','Léna · AI-Assisted Reply'),module.spark,()=>reply(true),'co-reply-assist');
+     actions.firstElementChild.after(assist);
+    }).catch(()=>{if(detail.isConnected)actionStatus.textContent=tr('Léna nem érhető el. Válaszolj kézzel.','Léna is unavailable. Use Reply instead.')});
    }
    const mark=makeAction(d.unread?tr('Olvasottnak jelölés','Mark as read'):tr('Olvasatlannak jelölés','Mark as unread'),'M3 5h18v14H3z M3 6l9 7 9-7',async()=>{
     const identity=await run(signal=>api.mailIdentity(p,c,{signal}));if(!identity||!detail.isConnected)return;
