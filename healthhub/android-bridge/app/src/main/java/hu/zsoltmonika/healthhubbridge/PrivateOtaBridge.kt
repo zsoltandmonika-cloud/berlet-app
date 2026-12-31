@@ -40,7 +40,7 @@ internal class PrivateOtaBridge(private val activity: Sh9WebActivity) {
             val hash=raw.getString("sha256"); val size=raw.getLong("size")
             require(raw.getString("applicationId")==app && secret.matches(t) && version.matches(v) &&
                 code>installed && digest.matches(hash) && size in 10000L..MAX)
-            require(raw.get("versionCode") is Int && raw.get("size") is Number)
+            require(raw.get("versionCode") is Int && (raw.get("size") is Int || raw.get("size") is Long))
             Release(t,v,code,hash,size)
         }.getOrNull()
     }
@@ -106,7 +106,7 @@ internal class PrivateOtaBridge(private val activity: Sh9WebActivity) {
         scope.launch {
             var staged:File?=null
             try {
-                staged=withContext(Dispatchers.IO){ fetch(activity,o,r) }
+                withContext(Dispatchers.IO){ staged=fetch(activity,o,r) }
                 if(!current(view,o)||!OtaUpdateManager.unknownSourcesAllowed(activity))return@launch
                 val uri=FileProvider.getUriForFile(activity,activity.packageName+".ota",staged!!)
                 OtaUpdateManager.openSystemInstaller(activity,uri)

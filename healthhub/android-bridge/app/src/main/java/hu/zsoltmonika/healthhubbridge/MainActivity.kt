@@ -1403,6 +1403,14 @@ class MainActivity : ComponentActivity() {
             setOnClickListener { installOta() }
         })
         root.addView(Button(this).apply {
+            text = "🔒 Privát HH One frissítés"
+            setOnClickListener {
+                startActivity(Intent(this@MainActivity,Sh9WebActivity::class.java)
+                    .putExtra(PrivateOtaBridge.EXTRA_OPEN,true)
+                    .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+            }
+        })
+        root.addView(Button(this).apply {
             text = "🔔 Frissítési értesítések engedélyezése"
             setOnClickListener {
                 if (Build.VERSION.SDK_INT >= 33) {
