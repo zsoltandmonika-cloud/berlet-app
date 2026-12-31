@@ -172,3 +172,19 @@ test('Quattro widget projection only discloses brand metadata after explicit opt
  assert.throws(()=>projectWidgetRequest({...base,showBrands:true,showDetails:false}),/invalid_widget_request/);
  assert.throws(()=>projectWidgetRequest({...base,showBrands:'yes'}),/invalid_widget_request/);
 });
+
+test('Quattro calendar decorations reuse civil dates, remain optional and never become provider events',async()=>{
+ const {collectLiveWidget,projectWidgetRequest}=await import('./widget-live.mjs');
+ const fixture={profile:'z',connections:[],authorize:async()=>{},read:async()=>{throw Error('unexpected_read')},now:()=>Date.parse('2026-12-31T09:00:00Z')};
+ const request={version:2,type:'month',connectionIds:null,maxRows:5,days:7,firstDay:'mon',unreadOnly:false,showTitles:false,showDetails:false,showPreview:false,monthDate:'2027-01-01',selectedDate:'2027-01-01'};
+ const old=await collectLiveWidget({...fixture,request});assert.equal(old.calendarDecorations,undefined);
+ const month=await collectLiveWidget({...fixture,request:{...request,showCalendarDecorations:true}});
+ assert.equal(month.days.length,42);assert.equal(month.agenda.length,0);
+ assert.equal(month.calendarDecorations.find(x=>x.date==='2027-01-01').kind,'holiday');
+ assert.equal(month.calendarDecorations.find(x=>x.date==='2027-01-02').kind,'rest');
+ const {monthDate,selectedDate,...agendaRequest}=request;
+ const agenda=await collectLiveWidget({...fixture,request:{...agendaRequest,type:'agenda',showCalendarDecorations:true}});
+ assert.ok(agenda.calendarDecorations.some(x=>x.date==='2027-01-01'&&x.kind==='holiday'));
+ assert.ok(agenda.calendarDecorations.every(x=>!Object.hasOwn(x,'itemId')));
+ assert.throws(()=>projectWidgetRequest({...agendaRequest,type:'mail',showCalendarDecorations:true}),/invalid_widget_request/);
+});
