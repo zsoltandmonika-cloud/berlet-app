@@ -43,7 +43,7 @@ async function callAdapter(fn, ...args) {
 // currentBinding reads the active, authenticated reply view, never mailbox APIs.
 // Only the authority sees scope. At consume it must atomically recheck scope,
 // entitlement and policy, spend the one-use grant and return the draft worker.
-export function createReplyGateway({config, currentBinding, authorize = approvedAuthorizer, timeoutMs = 15000, billingMode='zero_credit'}) {
+export function createReplyGateway({config, currentBinding, authorize = approvedAuthorizer, timeoutMs = 15000, billingMode='zero_credit', serverDraft=null}) {
   const requiredPolicy=requiredReplyPolicy(billingMode,'browser');
   const requiredFields=['version','requestId','operation','binding','expiresAt','revocation','consume',...Object.keys(requiredPolicy??{})];
   const scope = binding(currentBinding());
@@ -53,7 +53,7 @@ export function createReplyGateway({config, currentBinding, authorize = approved
     try { return pilotEnabled(config, scope.profile) && matches(currentBinding()); }
     catch { return false; }
   }
-  function available() { return !!requiredPolicy && current() && typeof authorize === 'function'; }
+  function available() { return !!requiredPolicy && current() && (typeof authorize === 'function'||billingMode==='existing_pool'&&typeof serverDraft==='function'); }
 
   async function generate(input, signal) {
     if (!available()) throw Error('unavailable');
@@ -83,6 +83,16 @@ export function createReplyGateway({config, currentBinding, authorize = approved
       if (!current()) throw Error('reply_mismatch');
     }
     async function run() {
+      if(billingMode==='existing_pool'&&typeof serverDraft==='function'){
+        // The server issues and redeems the real grant in one transaction flow.
+        // No local policy attestation, token, or simulated grant is accepted.
+        let result;
+        try{result=await serverDraft(scope,request,deadline,worker.signal)}catch(e){throw Error(['busy','cancelled','session_changed'].includes(e?.message)?(e.message==='session_changed'?'reply_mismatch':e.message):'unavailable')}
+        guard();const answer=checkResponse(result,request);guard();
+        // Local preview isolation; server-side post-generation revocation
+        // must be checked before activation of this route.
+        return Object.freeze({...answer,revocation:signal});
+      }
       const {requestId,operation} = request;
       const grant = await callAdapter(authorize, Object.freeze({
         version:VERSION, requestId, operation, binding:scope, deadline, signal:controller.signal
@@ -124,7 +134,7 @@ export function createReplyGateway({config, currentBinding, authorize = approved
       return await Promise.race([run(),stopped]);
     } catch (error) {
       // Never forward provider messages, which could contain mail or credentials.
-      const safe = ['timeout','cancelled','revoked','reply_mismatch','unavailable','unsupported_fact','unsupported_commitment','unsafe_content'];
+      const safe = ['busy','timeout','cancelled','revoked','reply_mismatch','unavailable','unsupported_fact','unsupported_commitment','unsafe_content'];
       throw Error(safe.includes(error?.message) ? error.message : 'unavailable');
     } finally {
       clearTimeout(timer);

@@ -5,9 +5,9 @@ import {attachNativeDictation} from './mail-native-dictation-v1.mjs?v=20261230-2
 export {pilotEnabled} from './mail-reply-gateway.mjs?v=1446-rc3';
 export const spark = 'M10 3Q11 12 19 13Q11 14 10 22Q9 14 1 13Q9 12 10 3ZM19 1v7m-3.5-3.5h7';
 
-export function attachReplyDialog({root, canEdit, insert, config, currentBinding, message, signal, en}) {
+export function attachReplyDialog({root, canEdit, insert, config, currentBinding, message, signal, en, smartAnswer=null}) {
   const doc = root.ownerDocument, win = doc.defaultView;
-  const gateway = createReplyGateway({config,currentBinding});
+  const gateway = createReplyGateway({config,currentBinding,...(typeof smartAnswer==='function'?{billingMode:'existing_pool',serverDraft:smartAnswer}:{})});
   const tr = (hu,english) => en ? english : hu;
   function element(tag, value = '', cls = '') {
     const node = doc.createElement(tag);
@@ -158,8 +158,8 @@ export function attachReplyDialog({root, canEdit, insert, config, currentBinding
       isActive:active,canStart:()=>active() && !pending,onBusy:value=>{listening=value;sync()}});
     dialog.addEventListener('close',()=>{feedback.textContent=''});
   }
-  const unavailable = tr('Nincs jóváhagyott, díjmentes válaszkészítés. Folytasd kézzel a szerkesztőben.',
-    'No approved zero-cost generation is available. Continue manually in Reply.');
+  const unavailable = tr('A válaszkészítés jelenleg nem elérhető. Folytasd kézzel a szerkesztőben.',
+    'Draft generation is currently unavailable. Continue manually in Reply.');
   const observer = new win.MutationObserver(()=>{if (!root.isConnected || !gateway.current()) close()});
   function clearTurn() {
     revocation?.removeEventListener('abort',revokePreview);
@@ -247,6 +247,7 @@ export function attachReplyDialog({root, canEdit, insert, config, currentBinding
       // Invalidate even an earlier preview until a new reply is verified.
       if (error.message === 'reply_mismatch') mismatch = true;
       status.textContent = ({
+        busy:tr('Léna és Lilli másik feladaton dolgoznak. Próbáld újra később.','Léna and Lilli are working on another task. Try again later.'),
         timeout:tr('Lejárt az idő. A leveled nem változott.','Timed out. Your reply is unchanged.'),
         unavailable,reply_mismatch:tr('A fiók vagy a címzett nem egyezik. Nyisd meg újra a levelet.','Account or recipient mismatch. Reopen this message.'),
         unsafe_content:tr('Gyanús utasítás vagy nem biztonságos tartalom. Válaszolj kézzel.','Suspicious instructions or unsafe content. Reply manually.')
