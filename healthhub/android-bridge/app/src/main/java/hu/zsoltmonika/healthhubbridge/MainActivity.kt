@@ -606,6 +606,14 @@ class MainActivity : ComponentActivity() {
             }
         }
         root.addView(ownerButton)
+        if(BuildConfig.SHO_BUDY_FIREBASE_PILOT){
+            root.addView(Button(this).apply{
+                text="Budy · Android párosítás (pilot)"
+                setOnClickListener{
+                    startActivity(Intent().setClassName(this@MainActivity,"hu.zsoltmonika.healthhubbridge.BudyFirebasePairingActivity"))
+                }
+            })
+        }
 
         if (!BuildConfig.HH_SAMSUNG_DIRECT_PILOT) {
             root.addView(Button(this).apply {
