@@ -1,0 +1,11 @@
+# Private OTA transport candidate — no deployment
+
+Build 75 pins the exact public GitHub release URL; profile rollout is eligibility, not confidentiality. No server change can turn that unchanged client into a private downloader. Build 76 / 0.15.49 remains independently verified, encrypted and unpublished.
+
+This branch implements a standalone, default-off, private ticket/download transport. It is intentionally not mounted in hosted-start or activated on Oracle. No APK, Firebase file, signing key or device credential is in Git. The release loader/operator must verify the exact APK signer, application ID, code, SHA-256 and approved owner allowlist before supplying the immutable in-memory release object. The included digest gate does not replace Android signer verification.
+
+Protocol: on explicit owner tap, the future native OTA bridge generates a fresh 32-byte random proof; the authenticated trusted web page requests a 60-second ticket using the proof hash, profile and installed build code. The native app receives the one-time ticket via a reviewed trusted in-app bridge; POSTs ticket + native-only proof, profile and exact version/digest. A server-side allowlist, current profile access and live session recheck are mandatory. The server stores hashes and identifiers only; the APK response is no-store, without redirects or public URL. Android must reverify the SHA-256 and original signing identity and require system installer approval. Widget credentials must not authorize OTA.
+
+The client bootstrap is a separate release decision. A public-safe bridge can be built from the existing public Build 75 baseline with no new private resources; it would need a higher version code (76), and the actual Budy APK would then need a new signed code (77), because the updater rejects equal/older version codes. Alternatively, explicitly approved one-time private in-place bootstrap preserves the existing signed 76 but is not the ordinary OTA path. Neither path is published or selected for release here. Do not silently downgrade, change the public manifest, publish the private package, or enable live Budy delivery.
+
+Remaining: real Node CI, review native/web handshake, release storage and signer verification, private deployment and two-phone UAT. This is a transport candidate, not an installed update.
