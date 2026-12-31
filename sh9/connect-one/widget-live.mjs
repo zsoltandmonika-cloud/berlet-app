@@ -1,7 +1,7 @@
 // Read-only widget snapshot contract. V1 unchanged; V2 adds scoped item references, never credentials.
 import {createAccount,normalizeRecord} from './account-model.mjs';
 import {widgetPresentation} from './widget-model.mjs';
-import {hungarianHolidayDay} from './calendar-holiday.mjs';
+import {hungarianHolidayDay,familyCelebrationsForDay} from './calendar-holiday.mjs';
 const types=['mail','month','agenda','combined'];
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 const labels={gmail:'Gmail',outlook:'Outlook',m365:'Microsoft 365'};
@@ -19,7 +19,7 @@ export function projectWidgetRequest(v){
 }
 const dateKey=now=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Budapest',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(now));
 function plusDays(d,n){return new Date(Date.parse(d+'T00:00:00Z')+n*86400000).toISOString()}
-export async function collectLiveWidget({profile,request,connections,read,authorize,now=Date.now,signal}){
+export async function collectLiveWidget({profile,request,connections,read,authorize,now=Date.now,signal,familyDates=[],familyDatesComplete=true}){
  const cfg=projectWidgetRequest(request);
  if(!['m','z'].includes(profile)||!Array.isArray(connections)||typeof read!=='function'||typeof authorize!=='function')throw Error('invalid_widget_request');
  await authorize();
@@ -86,7 +86,14 @@ export async function collectLiveWidget({profile,request,connections,read,author
   return {connectionId:a.id,provider:a.provider,label:a.label,color:a.color,unread:accountCounts.get(a.id)??null};
  }):null;
  const decorationDates=cfg.type==='month'?view.days.map(d=>d.date):Array.from({length:cfg.days},(_,i)=>plusDays(today,i).slice(0,10));
- const calendarDecorations=v2&&cfg.showCalendarDecorations===true?decorationDates.flatMap(date=>{const day=hungarianHolidayDay(date);return day?[{date,kind:day.kind,hu:day.hu,en:day.en}]:[]}):null;
+ let calendarDecorations=null;
+ if(v2&&cfg.showCalendarDecorations===true){
+  const publicDays=decorationDates.flatMap(date=>{const day=hungarianHolidayDay(date);return day?[{date,kind:day.kind,hu:day.hu,en:day.en}]:[]});
+  const family=cfg.showTitles?decorationDates.flatMap(date=>familyCelebrationsForDay(date,familyDates).map(x=>({date,...x}))):[];
+  // Keep the native payload bounded and explicitly signal incomplete private data.
+  if(cfg.showTitles&&(!familyDatesComplete||family.length>100))calendarComplete=false;
+  calendarDecorations=[...publicDays,...family.slice(0,100)].sort((a,b)=>a.date.localeCompare(b.date));
+ }
  return {version:v2?2:1,profile,type:cfg.type,observedAt:now(),date,mailComplete:!mailNeeded||mailComplete,calendarComplete:!calendarNeeded||calendarComplete,
  unread:mailNeeded&&counts.length===selected.length?counts.reduce((a,b)=>a+b,0):null,
  mail:view.mail.map(r=>clean(r,'mail')),agenda:dayAgenda.map(r=>clean(r,'calendar')),days:view.days,...(calendarDecorations===null?{}:{calendarDecorations}),...(v2?{accounts:accountList,...(cfg.type==='month'?{selectedDate}:{})}:{})};
