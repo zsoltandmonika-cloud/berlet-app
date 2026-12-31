@@ -6,14 +6,18 @@ export function nativeMailData(payload,now=Date.now()){
  if(!payload||Object.keys(payload).sort().join(',')!=='eventId,expiresAt,kind,silent,vibration'||payload.kind!=='sho-connect-one-mail-v1'||typeof payload.eventId!=='string'||!UUID.test(payload.eventId)||!Number.isSafeInteger(payload.expiresAt)||payload.expiresAt<=now||payload.expiresAt>now+60000||typeof payload.silent!=='boolean'||typeof payload.vibration!=='boolean'||payload.silent&&payload.vibration)return null;
  return {kind:payload.kind,eventId:payload.eventId.toLowerCase(),expiresAt:String(payload.expiresAt),silent:String(payload.silent),vibration:String(payload.vibration)};
 }
-export function createBudyFcmSender({projectId,getAccessToken,fetcher=globalThis.fetch,clock=Date.now}={}){
+export function nativeTestData(payload,now=Date.now()){
+ if(!payload||Object.keys(payload).sort().join(',')!=='expiresAt,kind,testId'||payload.kind!=='sho-budy-pair-test-v1'||typeof payload.testId!=='string'||!UUID.test(payload.testId)||!Number.isSafeInteger(payload.expiresAt)||payload.expiresAt<=now||payload.expiresAt>now+60000)return null;
+ return {kind:payload.kind,testId:payload.testId.toLowerCase(),expiresAt:String(payload.expiresAt)};
+}
+export function createBudyFcmSender({projectId,getAccessToken,fetcher=globalThis.fetch,clock=Date.now,testMode=false}={}){
  if(typeof projectId!=='string'||!/^[a-z][a-z0-9-]{4,29}$/.test(projectId)||typeof getAccessToken!=='function'||typeof fetcher!=='function')throw Error('invalid_native_push_config');
  const url='https://fcm.googleapis.com/v1/projects/'+projectId+'/messages:send';
  return async ({token,payload,signal})=>{
   if(!validToken(token)||signal?.aborted)return {status:'not_attempted'};
   let bearer;
   try{bearer=await getAccessToken({signal})}catch{return {status:'not_attempted'}}
-  const now=clock(),data=nativeMailData(payload,now);
+  const now=clock(),data=testMode?nativeTestData(payload,now):nativeMailData(payload,now);
   if(!data||typeof bearer!=='string'||!/^[-A-Za-z0-9_.~+/=]{1,8192}$/.test(bearer)||signal?.aborted)return {status:'not_attempted'};
   const ttl=Math.floor((payload.expiresAt-now)/1000);
   try{
