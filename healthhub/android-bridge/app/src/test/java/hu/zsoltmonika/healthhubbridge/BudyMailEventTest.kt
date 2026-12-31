@@ -15,6 +15,13 @@ class BudyMailEventTest {
         assertNull(BudyMailEvent.parse(payload+("silent" to true),now))
         assertNull(BudyMailEvent.parse(payload+("eventId" to "https://evil.invalid"),now))
     }
+    @Test fun fcmStringData(){
+        val wire=payload.mapValues{it.value.toString()}
+        assertEquals(BudyMailEvent.parse(payload,now),BudyMailEvent.parseFcmData(wire,now))
+        assertNull(BudyMailEvent.parseFcmData(wire+("silent" to "True"),now))
+        assertNull(BudyMailEvent.parseFcmData(wire+("expiresAt" to "9999999999999999999"),now))
+        assertNull(BudyMailEvent.parseFcmData(wire+("sender" to "private"),now))
+    }
     @Test fun profileAndAuthorization(){
         val e=BudyMailEvent.parse(payload,now)!!
         assertTrue(BudyMailEvent.accepts(e,now,"z","z",true,true))
