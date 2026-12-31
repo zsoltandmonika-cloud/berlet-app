@@ -5,14 +5,15 @@ const types=['mail','month','agenda','combined'];
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 const labels={gmail:'Gmail',outlook:'Outlook',m365:'Microsoft 365'};
 export function projectWidgetRequest(v){
- if(!v||typeof v!=='object'||Array.isArray(v)||Object.keys(v).some(k=>!['type','connectionIds','maxRows','days','firstDay','unreadOnly','showTitles','version','monthDate','selectedDate','showDetails','showPreview'].includes(k))||!types.includes(v.type)||
+ if(!v||typeof v!=='object'||Array.isArray(v)||Object.keys(v).some(k=>!['type','connectionIds','maxRows','days','firstDay','unreadOnly','showTitles','version','monthDate','selectedDate','showDetails','showPreview','showBrands'].includes(k))||!types.includes(v.type)||
  !Number.isInteger(v.maxRows)||v.maxRows<2||v.maxRows>12||!Number.isInteger(v.days)||v.days<1||v.days>31||!['mon','sun'].includes(v.firstDay)||typeof v.unreadOnly!=='boolean'||typeof v.showTitles!=='boolean'||
  v.connectionIds!==null&&(!Array.isArray(v.connectionIds)||v.connectionIds.length>8||new Set(v.connectionIds).size!==v.connectionIds.length||!v.connectionIds.every(x=>typeof x==='string'&&uuid.test(x))))throw Error('invalid_widget_request');
- const extra=['monthDate','selectedDate','showDetails','showPreview'];
+ const extra=['monthDate','selectedDate','showDetails','showPreview','showBrands'];
  if(v.version!==undefined&&v.version!==2||v.version!==2&&extra.some(k=>Object.hasOwn(v,k)))throw Error('invalid_widget_request');
+ if(v.showBrands!==undefined&&(typeof v.showBrands!=='boolean'||v.showBrands&&(!v.showDetails||!['mail','combined'].includes(v.type))))throw Error('invalid_widget_request');
  const dateOk=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d+'T00:00:00Z'))&&new Date(d+'T00:00:00Z').toISOString().slice(0,10)===d;
  if(v.version===2&&(typeof v.showDetails!=='boolean'||typeof v.showPreview!=='boolean'||v.showPreview&&!v.showDetails||v.type!=='month'&&(v.monthDate!==undefined||v.selectedDate!==undefined)||v.monthDate!==undefined&&(!dateOk(v.monthDate)||!v.monthDate.endsWith('-01'))||v.selectedDate!==undefined&&!dateOk(v.selectedDate)))throw Error('invalid_widget_request');
- return {type:v.type,connectionIds:v.connectionIds===null?null:[...v.connectionIds],maxRows:v.maxRows,days:v.days,firstDay:v.firstDay,unreadOnly:v.unreadOnly,showTitles:v.showTitles,...(v.version===2?{version:2,showDetails:v.showDetails,showPreview:v.showPreview,...(v.monthDate===undefined?{}:{monthDate:v.monthDate}),...(v.selectedDate===undefined?{}:{selectedDate:v.selectedDate})}:{})};
+ return {type:v.type,connectionIds:v.connectionIds===null?null:[...v.connectionIds],maxRows:v.maxRows,days:v.days,firstDay:v.firstDay,unreadOnly:v.unreadOnly,showTitles:v.showTitles,...(v.version===2?{version:2,showDetails:v.showDetails,showPreview:v.showPreview,...(v.showBrands===undefined?{}:{showBrands:v.showBrands}),...(v.monthDate===undefined?{}:{monthDate:v.monthDate}),...(v.selectedDate===undefined?{}:{selectedDate:v.selectedDate})}:{})};
 }
 const dateKey=now=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Budapest',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(now));
 function plusDays(d,n){return new Date(Date.parse(d+'T00:00:00Z')+n*86400000).toISOString()}
@@ -69,6 +70,10 @@ export async function collectLiveWidget({profile,request,connections,read,author
   const optional={};
   if(v2&&cfg.showTitles&&cfg.showDetails&&raw){
    for(const key of kind==='mail'?['sender','starred','important',...(cfg.showPreview?['preview']:[])]:['location'])if(raw[key]!==undefined)optional[key]=raw[key];
+  }
+  if(v2&&cfg.showTitles&&cfg.showDetails&&cfg.showBrands===true&&kind==='mail'&&raw?.senderDomain){
+   optional.senderDomain=raw.senderDomain;
+   if(raw.senderBrandHint)optional.senderBrandHint=raw.senderBrandHint;
   }
   return {label:r.label,color:r.color,...(cfg.showTitles?{title:r.title}:{}),...(kind==='mail'?{at:r.at,unread:r.unread}:{start:r.start,end:r.end}),...(v2?{connectionId:account.id,provider:account.provider,itemId:r.id,...optional}:{})};
  };
