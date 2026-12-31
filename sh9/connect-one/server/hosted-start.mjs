@@ -9,6 +9,7 @@ import {createConnectOneService} from './service.mjs';
 import {createShoAuthorizer} from './sho-authorizer.mjs';
 import {createConnectOneHttp} from './http-handler.mjs';
 import {mountSmartAnswer} from './smart-answer-runtime.mjs';
+import {oracleReviewedOptions} from './smart-answer-reviewed-relay.mjs';
 import {createOAuthCallbackPage} from './oauth-callback-page.mjs';
 import {createLocalRuntime,listenLocal} from './local-runtime.mjs';
 const requireEnv=name=>{const value=process.env[name];if(!value)throw Error('missing_'+name);return value};
@@ -76,7 +77,11 @@ async function main(){
  const rateLimit=fixedLimiter();
  const existingHandler=createConnectOneHttp({service,allowedOrigin:shoOrigin,rateLimit});
  // Deliberately no serverOptions. Never obtain a service-role key on Oracle.
- const handler=mountSmartAnswer({existingHandler,allowedOrigin:shoOrigin,rateLimit,service,authorizeProfile});
+ let serverOptions=null;
+ if(process.env.CO_SMART_ANSWER_ENABLED==='true'){
+  try{serverOptions=await oracleReviewedOptions({pool,service,authorizeProfile,supabaseUrl,publishableKey:requireEnv('CO_SUPABASE_PUBLISHABLE_KEY')});}catch{console.error('CONNECT_ONE_SMART_ANSWER_UNAVAILABLE')}
+ }
+ const handler=mountSmartAnswer({existingHandler,allowedOrigin:shoOrigin,rateLimit,service,authorizeProfile,serverOptions});
  const callback=createOAuthCallbackPage({shoOrigin});
  const mailWriteEnabled=Object.values(registrations).some(r=>r.mailWrite===true||r.mailDelete===true);
  server=createLocalRuntime({handler,callback,callbackPath:callbackUrl.pathname,externalOrigin,ready:true,mailWriteEnabled});

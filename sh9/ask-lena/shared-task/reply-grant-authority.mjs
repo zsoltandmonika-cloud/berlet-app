@@ -16,8 +16,8 @@ function bindingOf(b,issue){
   !Number.isSafeInteger(b.deadline)||b.deadline<=Date.now()||b.deadline>Date.now()+15000)return null;
  return Object.freeze(Object.fromEntries([...fields,...(issue?[]:['grantId'])].map(k=>[k,b[k]])));
 }
-export function createReplyGrantAuthority({rpc,verifyContext,billingMode='zero_credit'}={}){
- const required=requiredReplyPolicy(billingMode,'server');
+export function createReplyGrantAuthority({rpc,verifyContext,billingMode='zero_credit',privacyMode='zero_data_retention'}={}){
+ const required=requiredReplyPolicy(billingMode,'server',privacyMode);
  async function op(kind,input){
   const b=bindingOf(input,kind==='issue');
   if(!required||!b||typeof rpc!=='function'||typeof verifyContext!=='function')return no();
