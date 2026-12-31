@@ -30,3 +30,10 @@ test('disconnected caller cannot start new work',async()=>{
  const x=fixture(),c=new AbortController();c.abort();
  assert.equal((await x.start({signal:c.signal})).code,'cancelled');assert.equal(x.held(),false);
 });
+
+test('admission never coerces caller IDs or fencing tokens',async()=>{
+ const x=fixture();assert.equal((await x.start({ownerId:{toString:()=>a}})).code,'denied');
+ assert.equal((await x.start({requestId:{toString:()=>b}})).code,'denied');
+ assert.equal((await x.start({rpc:async()=>({ok:true,fence:{toString:()=>f}})})).code,'coordinator_unknown');
+ assert.equal(x.held(),false);
+});
