@@ -1,3 +1,4 @@
+import {consumeEventHash,projectResolvedMail} from '../shared/budy-mail-handoff-v1.mjs?v=1';
 import {markOpenedMail} from './mail-open-read-v1.mjs?v=20261230-1';
 import {attachSenderBrand} from './sender-brand-v1.mjs?v=20261231-pack04-lounge';
 import {createOutlookFolderPanel} from './outlook-folder-panel.mjs?v=20261228-bootfix-2';
@@ -45,6 +46,9 @@ function consumeWidgetFragmentItem(){
  }catch{return null}
  finally{try{history.replaceState(history.state,'',location.pathname+location.search)}catch{}}
 }
+// Keep disabled until the private runtime resolver and end-to-end QA are ready.
+const BUDY_EVENT_RESOLVER_ENABLED=false;
+const initialBudyEvent=consumeEventHash({location,history});
 const initialWidgetItem=consumeWidgetFragmentItem();
 if(initialWidgetItem&&typeof initialWidgetItem==='object'&&!Array.isArray(initialWidgetItem))window.__shoNativeWidgetItem=initialWidgetItem;
 const en=language()==='en',tr=(hu,english)=>en?english:hu;
@@ -1544,6 +1548,18 @@ async function boot(){
  const destinations={mail:showMail,calendar:openCalendarHome,smart:showSmartFolders,accounts:refresh};
  for(const b of liveTabs.querySelectorAll('button'))b.onclick=()=>{controller?.abort();epoch++;destinations[b.dataset.officeView]?.()};
  await refresh(nativePairMode?'accounts':switchView??widgetHome??'mail');
+ if(BUDY_EVENT_RESOLVER_ENABLED&&initialBudyEvent&&!nativePairMode&&!initialWidgetItem){
+  // Resolve only under the current authenticated profile; never switch profiles
+  // automatically or select a different message when the event is unavailable.
+  try{
+   const resolved=await api.resolveBudyEvent(p,{eventId:initialBudyEvent});
+   const target=projectResolvedMail(resolved,{profile:p,id:initialBudyEvent,connections:rows});
+   const current=await getSession(p);
+   if(!target||profile()!==p||liveTabs.hidden||!current||current.ownerId!==session.ownerId||current.sessionId!==session.sessionId)throw Error('message_unavailable');
+   selectTab('mail');
+   await openMessage(target.connection,{id:target.itemId},target.connection.provider==='gmail'?undefined:'inbox',target.connection.provider==='gmail'?'INBOX':undefined,showMail);
+  }catch{if(profile()===p&&!liveTabs.hidden)notice.textContent=tr('Az értesítéshez tartozó levél nem érhető el.','The notification message is unavailable.')}
+ }
  if(widgetHome){window.addEventListener('sho-native-widget-item',nativeItem);void nativeItem();}
  if(nativePairMode){
   window.addEventListener('sho-native-widget-pair-ready',nativePairPanel);
