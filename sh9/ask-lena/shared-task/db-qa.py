@@ -1,0 +1,108 @@
+"""Disposable PostgreSQL integration QA. Never run against a SHO database."""
+import concurrent.futures
+import json
+import os
+import pathlib
+import subprocess
+import threading
+
+ROOT = pathlib.Path(__file__).resolve().parent
+A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+B = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+R1 = "11111111-1111-4111-8111-111111111111"
+R2 = "22222222-2222-4222-8222-222222222222"
+WRONG = "33333333-3333-4333-8333-333333333333"
+assert os.getenv("SHO_SHARED_TASK_DISPOSABLE_QA") == "1"
+assert os.getenv("PGHOST") == "127.0.0.1"
+assert os.getenv("PGDATABASE") == "sho_shared_task_fixture"
+
+def psql(sql, *, expect_ok=True):
+    p = subprocess.run(["psql", "-X", "-qAt", "-v", "ON_ERROR_STOP=1", "-c", sql],
+                       capture_output=True, text=True, timeout=15)
+    if expect_ok:
+        assert p.returncode == 0, p.stderr
+        return p.stdout.strip()
+    assert p.returncode != 0, p.stdout
+    return p.stderr
+
+def call(op, uid=A, profile="zsolt", kind="ask", req=R1, fence=None, role="service_role"):
+    fence_sql = "null" if fence is None else "'%s'::uuid" % fence
+    return ("set role %s; select public.sho_lena_shared_task_v1('%s','%s','%s','%s','%s',%s);"
+            % (role, op, uid, profile, kind, req, fence_sql))
+
+def invoke(*args, **kwargs):
+    return json.loads(psql(call(*args, **kwargs)))
+
+def release(args, fence):
+    return invoke("release", *args, fence=fence)
+
+psql("""
+create role anon nologin;
+create role authenticated nologin;
+create role service_role nologin bypassrls;
+create table public.hh_profile_access(user_id uuid not null, profile_key text not null,
+  primary key(user_id,profile_key));
+grant select on public.hh_profile_access to service_role;
+insert into public.hh_profile_access values
+ ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','zsolt'),
+ ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','monika');
+""")
+psql((ROOT / "slot.review.sql").read_text())
+print("PASS disposable schema installed", flush=True)
+
+for role in ("anon", "authenticated"):
+    assert "permission denied" in psql(call("acquire", role=role), expect_ok=False)
+    assert psql("select has_schema_privilege('%s','sho_intelligence_private','USAGE')" % role) == "f"
+    assert psql("select has_table_privilege('%s','sho_intelligence_private.shared_task_v1','SELECT')" % role) == "f"
+    assert psql("select has_table_privilege('%s','sho_intelligence_private.shared_task_v1','UPDATE')" % role) == "f"
+assert psql("""select relrowsecurity and relforcerowsecurity from pg_class
+ where oid='sho_intelligence_private.shared_task_v1'::regclass""") == "t"
+assert psql("select count(*) from sho_intelligence_private.shared_task_v1") == "1"
+print("PASS forced RLS; anonymous/authenticated RPC and direct table access denied", flush=True)
+
+assert invoke("acquire", uid=A, profile="monika")["code"] == "denied"
+assert invoke("acquire", uid=B, profile="zsolt")["code"] == "denied"
+assert invoke("acquire", kind="other")["code"] == "denied"
+assert invoke("acquire", fence=WRONG)["code"] == "denied"
+left = (A, "zsolt", "ask", R1)
+right = (B, "monika", "smart_reply", R2)
+old = []
+for _ in range(6):
+    barrier = threading.Barrier(2)
+    def contender(args):
+        barrier.wait(timeout=5)
+        return invoke("acquire", *args)
+    with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+        x = pool.submit(contender, left)
+        y = pool.submit(contender, right)
+        results = [x.result(), y.result()]
+    assert sum(r["ok"] is True for r in results) == 1, results
+    win = 0 if results[0]["ok"] else 1
+    assert results[1-win]["code"] == "busy"
+    winner, loser = (left, right) if win == 0 else (right, left)
+    fence = results[win]["fence"]
+    assert release(loser, fence)["ok"] is False
+    assert release(winner, WRONG)["ok"] is False
+    for stale in old:
+        assert release(winner, stale)["ok"] is False
+    assert invoke("acquire", *loser)["code"] == "busy"
+    assert release(winner, fence)["ok"] is True
+    assert release(winner, fence)["ok"] is False
+    old.append(fence)
+print("PASS six real concurrent cross-profile/module races; exact fencing and stale release", flush=True)
+
+g = invoke("acquire", *left)
+assert g["ok"]
+psql("delete from public.hh_profile_access where user_id='%s'" % A)
+assert invoke("acquire", *left)["code"] == "denied"
+assert invoke("acquire", *right)["code"] == "busy"
+assert release(left, g["fence"])["ok"] is True
+psql("insert into public.hh_profile_access values ('%s','zsolt')" % A)
+print("PASS authorization withdrawal does not unlock active job; terminal release remains possible", flush=True)
+
+psql("begin; " + call("acquire", *left) + " rollback;")
+g = invoke("acquire", *right)
+assert g["ok"]
+assert release(right, g["fence"])["ok"]
+assert psql("select count(*) from sho_intelligence_private.shared_task_v1 where fence is null") == "1"
+print("PASS transaction rollback and clean final slot", flush=True)

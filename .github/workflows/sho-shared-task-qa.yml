@@ -1,0 +1,44 @@
+name: SHO shared task isolated database QA
+on:
+  pull_request:
+    paths:
+      - 'sh9/ask-lena/shared-task/**'
+      - '.github/workflows/sho-shared-task-qa.yml'
+permissions:
+  contents: read
+jobs:
+  shared-task:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:16.8
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: local-fixture-only
+          POSTGRES_DB: sho_shared_task_fixture
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d sho_shared_task_fixture"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: local-fixture-only
+      PGDATABASE: sho_shared_task_fixture
+      SHO_SHARED_TASK_DISPOSABLE_QA: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Shared controller and stream lifecycle
+        run: node --test sh9/ask-lena/shared-task/controller.test.mjs sh9/ask-lena/shared-task/stream-lifecycle.test.mjs
+      - name: Isolated PostgreSQL privilege and concurrency tests
+        run: |
+          psql --version
+          python3 sh9/ask-lena/shared-task/db-qa.py

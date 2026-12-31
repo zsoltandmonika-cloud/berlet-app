@@ -17,3 +17,8 @@ The current Ask Léna 2 frontend routes ask/status/history to deployed Supabase 
 4. Synthetic cross-module E2E and physical S24 UAT; independently evaluate bilingual quality. Zsolt pilot first, then Mónika opt-in. All flags false, authorizer null, no live mail or inference until gates pass. Existing Connect One release remains independent.
 
 Rollback: no production changes in this candidate. Future enablement must be independently reversible, and a lock must never be cleared simply because a client disconnected.
+
+## Streaming lifecycle and independent DB QA
+The v50 live search handler starts several provider branches in one SSE job: the paid Responses adapter, optional research/review/intro work, and a separate cognitive-image endpoint. It sends a final text event before every branch is necessarily finished. The shared slot must cover the entire task, not just the first text or browser connection. `stream-lifecycle.mjs` now provides a server-side activity ledger and tracked-controller adapter; tests demonstrate that all branches must establish terminal evidence and that disconnect, late dispatch and unknown results do not free the slot. This is not yet wired to live v50. Its separate cognitive endpoint and remote cancellation semantics require audit before release. 
+
+`db-qa.py` and the isolated PostgreSQL workflow use a disposable fixture database, two synthetic users and real concurrent transactions. They test RLS/grants, contention, fencing, withdrawal and rollback. Never point them at production. The old 5/5 CI checks and 8/8 controller cases passed at `6140e46`; results for this revision must be checked separately. No production schema or Edge Function changes.
