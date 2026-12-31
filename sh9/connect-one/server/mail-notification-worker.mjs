@@ -71,7 +71,7 @@ export async function runMailNotificationTick({binding:input,cursor=null,authori
     if(latest)try{await recordBudyEvent({binding,eventId:payload.eventId,itemId:latest.id})}catch{/* generic notification remains available */}
    }
   }
-  if(signal?.aborted||!await check())return {status:'suppressed'};
+  if(recordBudyEvent&&(signal?.aborted||!await check()))return {status:'suppressed'};
   const delivered=await send({binding,payload,signal});
   return {status:delivered?.accepted===true?'provider-accepted':'delivery-unknown'};
  }catch{return {status:'delivery-unknown'}}
