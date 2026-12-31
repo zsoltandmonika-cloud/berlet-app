@@ -17,6 +17,15 @@ internal data class BudyMailEvent(val eventId:String,val expiresAt:Long,val sile
             if(!validId(id)||now<0||now>Long.MAX_VALUE-60000L||expires<=now||expires>now+60000L||silent&&vibration)return null
             return BudyMailEvent(id.lowercase(Locale.ROOT),expires,silent,vibration)
         }
+        // FCM data fields are strings. Parse strictly before handing to the
+        // existing validator; this does NOT authenticate a device registration.
+        fun parseFcmData(data:Map<String,String>,now:Long):BudyMailEvent? {
+            if(data.keys!=setOf("kind","eventId","expiresAt","silent","vibration"))return null
+            val expires=data["expiresAt"]?.takeIf{it.matches(Regex("^[0-9]{1,19}$"))}?.toLongOrNull()?:return null
+            val silent=when(data["silent"]){"true"->true;"false"->false;else->return null}
+            val vibration=when(data["vibration"]){"true"->true;"false"->false;else->return null}
+            return parse(mapOf("kind" to data["kind"],"eventId" to data["eventId"],"expiresAt" to expires,"silent" to silent,"vibration" to vibration),now)
+        }
         fun browserUrl(id:String?):String? {
             if(!validId(id))return null
             return "https://zsoltandmonika-cloud.github.io/berlet-app/sh9/connect-one/live.html#sho-budy-event-"+id!!.lowercase(Locale.ROOT)
