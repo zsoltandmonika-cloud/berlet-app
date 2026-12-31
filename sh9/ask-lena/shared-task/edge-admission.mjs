@@ -14,7 +14,7 @@ export async function admitSearchTask({rpc,ownerId,profile,requestId,signal,auth
  let allowed=false;try{allowed=await authorize()===true}catch{}
  if(!allowed||signal.aborted)return no(await release()?(signal.aborted?'cancelled':'denied'):'coordinator_unknown');
  const activity=createTaskActivity();let finished=false;
- return Object.freeze({ok:true,activity,async finish(){
+ return Object.freeze({ok:true,activity,imageChildFence:g.fence,async finish(){
   if(finished)return no('already_finished');finished=true;
   if(!activity.seal().quiescent)return no('terminal_unverified');
   return await release()?Object.freeze({ok:true}):no('coordinator_unknown');
