@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - 'feat/budy-mail-runtime-1473'
+      - 'feat/private-ota-ticket-pilot'
     paths:
       - 'sh9/connect-one/**'
       - '.github/workflows/sho-connect-one-qa.yml'
