@@ -1,4 +1,4 @@
-import {createHash,randomBytes} from 'node:crypto';
+import {createHash,randomBytes,randomUUID} from 'node:crypto';
 const P='sho_connect_one_private.budy_native_pairings',D='sho_connect_one_private.budy_native_devices';
 const E='sho_connect_one_private.mail_notification_events',S='sho_connect_one_private.mail_notification_state',C='sho_connect_one_private.connections',B='sho_connect_one_private.budy_mail_preferences';
 const uuid=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
@@ -43,7 +43,7 @@ export function createBudyNativeDevices({pool,authorizeProfile,random=()=>random
    if(!profileOk(profile)||!secret(code)||!hex(keyHash)||!token(fcmToken)||signal?.aborted)throw Error('invalid_notification_binding');
    // One statement consumes the ticket and installs a disabled candidate.
    // An expired or revoked web subscription can never be used for enrollment.
-   const r=await pool.query('WITH consumed AS (DELETE FROM '+P+" p WHERE code_hash=$1 AND profile=$2 AND expires_at>clock_timestamp() AND sho_connect_one_private.resolve_mail_push_device(p.owner_id,p.session_id,p.profile,NULL,p.device_id)=p.device_id RETURNING owner_id,session_id,profile,device_id) INSERT INTO "+D+" AS d(owner_id,session_id,profile,device_id,key_hash,fcm_token,expires_at,enabled,tested_at) SELECT owner_id,session_id,profile,device_id,$3,$4,clock_timestamp()+interval '30 days',false,NULL FROM consumed ON CONFLICT(owner_id,profile,device_id) DO UPDATE SET session_id=EXCLUDED.session_id,key_hash=EXCLUDED.key_hash,fcm_token=EXCLUDED.fcm_token,expires_at=EXCLUDED.expires_at,enabled=false,tested_at=NULL RETURNING device_id",[hash(code),profile,keyHash,fcmToken]);
+   const r=await pool.query('WITH consumed AS (DELETE FROM '+P+" p WHERE code_hash=$1 AND profile=$2 AND expires_at>clock_timestamp() AND sho_connect_one_private.resolve_mail_push_device(p.owner_id,p.session_id,p.profile,NULL,p.device_id)=p.device_id RETURNING owner_id,session_id,profile,device_id) INSERT INTO "+D+" AS d(owner_id,session_id,profile,device_id,key_hash,fcm_token,expires_at,enabled,tested_at) SELECT owner_id,session_id,profile,device_id,$3,$4,clock_timestamp()+interval '30 days',false,NULL FROM consumed ON CONFLICT(owner_id,profile,device_id) DO UPDATE SET session_id=EXCLUDED.session_id,key_hash=EXCLUDED.key_hash,fcm_token=EXCLUDED.fcm_token,expires_at=EXCLUDED.expires_at,enabled=false,tested_at=NULL,test_id=NULL,test_expires_at=NULL RETURNING device_id",[hash(code),profile,keyHash,fcmToken]);
    if(r.rowCount!==1)throw Error('notification_device_unavailable');
    return {paired:true,enabled:false};
   },
@@ -56,6 +56,32 @@ export function createBudyNativeDevices({pool,authorizeProfile,random=()=>random
    await pool.query('WITH dropped AS (DELETE FROM '+P+' WHERE owner_id=$1 AND profile=$2 AND device_id=$3) DELETE FROM '+D+' WHERE owner_id=$1 AND profile=$2 AND device_id=$3',[b.ownerId,profile,deviceId]);
    await same(session,b,signal);
    return {paired:false,enabled:false};
+  },
+  async beginTest({session,profile,endpoint,signal}){
+   if(!validEndpoint(endpoint))throw Error('invalid_notification_binding');
+   const b=await scope(session,profile,signal),deviceId=await resolveDevice(b,endpoint);
+   if(!uuid.test(deviceId??''))throw Error('notification_device_unavailable');
+   await same(session,b,signal);
+   const id=randomUUID();
+   const r=await pool.query('UPDATE '+D+" SET enabled=false,tested_at=NULL,test_id=$5,test_expires_at=clock_timestamp()+interval '60 seconds' WHERE owner_id=$1 AND session_id=$2 AND profile=$3 AND device_id=$4 AND expires_at>clock_timestamp() RETURNING fcm_token AS token",[...bindingArgs({...b,deviceId}),id]);
+   if(r.rowCount!==1||!token(r.rows[0]?.token))throw Error('notification_device_unavailable');
+   await same(session,b,signal);
+   return {testId:id,token:r.rows[0].token};
+  },
+  async acknowledgeTest({profile,deviceSecret,testId,signal}){
+   if(!profileOk(profile)||!secret(deviceSecret)||!uuid.test(testId??'')||signal?.aborted)throw Error('invalid_notification_binding');
+   const r=await pool.query('UPDATE '+D+" d SET tested_at=clock_timestamp(),test_id=NULL,test_expires_at=NULL WHERE d.key_hash=$1 AND d.profile=$2 AND d.test_id=$3 AND d.test_expires_at>clock_timestamp() AND d.expires_at>clock_timestamp() AND NOT d.enabled AND sho_connect_one_private.resolve_mail_push_device(d.owner_id,d.session_id,d.profile,NULL,d.device_id)=d.device_id",[hash(deviceSecret),profile,testId]);
+   return {tested:r.rowCount===1};
+  },
+  async activate({session,profile,endpoint,signal}){
+   if(!validEndpoint(endpoint))throw Error('invalid_notification_binding');
+   const b=await scope(session,profile,signal),deviceId=await resolveDevice(b,endpoint);
+   if(!uuid.test(deviceId??''))throw Error('notification_device_unavailable');
+   await same(session,b,signal);
+   const r=await pool.query('UPDATE '+D+" SET enabled=true WHERE owner_id=$1 AND session_id=$2 AND profile=$3 AND device_id=$4 AND expires_at>clock_timestamp() AND tested_at>clock_timestamp()-interval '10 minutes' AND test_id IS NULL",[...bindingArgs({...b,deviceId})]);
+   if(r.rowCount!==1)throw Error('notification_device_unavailable');
+   await same(session,b,signal);
+   return {paired:true,enabled:true};
   },
   async readRoute({binding:b,eventId,signal}){
    if(!deviceValid(b)||!uuid.test(b.connectionId??'')||!uuid.test(eventId??'')||signal?.aborted)return null;
