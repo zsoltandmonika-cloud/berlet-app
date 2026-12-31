@@ -1,0 +1,98 @@
+name: HH One 76 private candidate (no OTA)
+on:
+  push:
+    branches: [review/budy-1484]
+    paths:
+      - '.github/budy76/**'
+      - '.github/workflows/hh-one-76-private.yml'
+permissions:
+  contents: read
+concurrency:
+  group: sho-connect-one-native-signed
+  cancel-in-progress: false
+jobs:
+  candidate:
+    if: github.repository == 'zsoltandmonika-cloud/berlet-app' && github.ref == 'refs/heads/review/budy-1484'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+          cache-disabled: true
+          build-scan-publish: false
+      - name: Pin reviewed app and check private build tooling
+        run: |
+          set -euo pipefail
+          python3 -m pip install --disable-pip-version-check playwright==1.57.0 Pillow==11.3.0
+          python3 -m playwright install --with-deps chromium
+          test -d "$ANDROID_HOME/platforms/android-36" || sdkmanager 'platforms;android-36'
+          test -x "$ANDROID_HOME/build-tools/35.0.0/apksigner" || sdkmanager 'build-tools;35.0.0'
+          python3 -B -m unittest discover -s .github/budy76
+          git worktree add --detach "$RUNNER_TEMP/hh76" b6dbbe2a80ca05607e0da085427eb2afab78591d
+      - name: Run existing candidate gates and both debug builds without private inputs
+        run: |
+          cd "$RUNNER_TEMP/hh76"
+          bash "$GITHUB_WORKSPACE/.github/budy76/verify.sh"
+      - name: Require protected input before access to signing credentials
+        env:
+          BUDY76_INPUT_URL: ${{ secrets.BUDY76_INPUT_URL }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$BUDY76_INPUT_URL" ]]; then
+            echo "::error::Private input BUDY76_INPUT_URL is missing. Build 76 was not signed."
+            exit 1
+          fi
+          python3 -B .github/budy76/fetch_input.py
+      - name: Sign, compare Build 75 and Build 76, seal verified output
+        env:
+          HH_OTA_KEYSTORE_B64: ${{ secrets.HH_OTA_KEYSTORE_B64 }}
+          HH_OTA_KEYSTORE_PASSWORD: ${{ secrets.HH_OTA_KEYSTORE_PASSWORD }}
+          HH_OTA_KEY_ALIAS: ${{ secrets.HH_OTA_KEY_ALIAS }}
+          HH_OTA_KEY_PASSWORD: ${{ secrets.HH_OTA_KEY_PASSWORD }}
+          HH_SAMSUNG_SDK_AAR_B64_00: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_00 }}
+          HH_SAMSUNG_SDK_AAR_B64_01: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_01 }}
+          HH_SAMSUNG_SDK_AAR_B64_02: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_02 }}
+          HH_SAMSUNG_SDK_AAR_B64_03: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_03 }}
+          HH_SAMSUNG_SDK_AAR_B64_04: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_04 }}
+          HH_SAMSUNG_SDK_AAR_B64_05: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_05 }}
+          HH_SAMSUNG_SDK_AAR_B64_06: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_06 }}
+          HH_SAMSUNG_SDK_AAR_B64_07: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_07 }}
+          HH_SAMSUNG_SDK_AAR_B64_08: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_08 }}
+          HH_SAMSUNG_SDK_AAR_B64_09: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_09 }}
+          HH_SAMSUNG_SDK_AAR_B64_10: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_10 }}
+          HH_SAMSUNG_SDK_AAR_B64_11: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_11 }}
+          HH_SAMSUNG_SDK_AAR_B64_12: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_12 }}
+          HH_SAMSUNG_SDK_AAR_B64_13: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_13 }}
+          HH_SAMSUNG_SDK_AAR_B64_14: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_14 }}
+          HH_SAMSUNG_SDK_AAR_B64_15: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_15 }}
+          HH_SAMSUNG_SDK_AAR_B64_16: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_16 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          cd "$RUNNER_TEMP/hh76"
+          kit="$GITHUB_WORKSPACE/.github/budy76"
+          if ! bash "$kit/candidate.sh" >"$RUNNER_TEMP/76-private.log" 2>&1; then
+            echo "::error::Candidate verification failed. No APK exported."
+            exit 1
+          fi
+          bash "$kit/seal.sh"
+      - name: Retain only the encrypted QA envelope for one day
+        uses: actions/upload-artifact@v4
+        with:
+          name: HH-One-76-private-CMS
+          path: ${{ runner.temp }}/HH-One-76.apk.cms
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
