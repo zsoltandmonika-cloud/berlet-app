@@ -29,7 +29,7 @@ def private_read(path,maximum):
         require(len(data)==s.st_size)
         return data
 def stage(apk,grants_file,expected_sha,version,code,out,verify=subprocess.check_output):
-    require(HASH.fullmatch(expected_sha) and re.fullmatch(r'\d+\.\d+\.\d+',version) and isinstance(code,int) and code>76)
+    require(HASH.fullmatch(expected_sha) and re.fullmatch(r'\d+\.\d+\.\d+',version) and isinstance(code,int) and code>75)
     out=Path(out)
     require(out.is_absolute() and out.parent.resolve()==out.parent and not out.exists() and not out.is_symlink())
     parent=out.parent.stat()
