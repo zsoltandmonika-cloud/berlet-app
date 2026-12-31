@@ -119,19 +119,20 @@ internal object ConnectOneNativeRefresh {
         val m=AppWidgetManager.getInstance(c)
         if(m.getAppWidgetIds(ComponentName(c,ConnectOneWidgetProvider::class.java)).isEmpty())clear(c)
     }
-    private fun request(cfg:ConnectOnePilotConfig,profile:String,options:PremiumWidgetOptions,v2:Boolean=true,brands:Boolean=true):JSONObject {
+    private fun request(cfg:ConnectOnePilotConfig,profile:String,options:PremiumWidgetOptions,v2:Boolean=true,extras:Boolean=true):JSONObject {
         val request=JSONObject().put("type",listOf("mail","month","agenda","combined")[cfg.type])
             .put("connectionIds",JSONObject.NULL).put("maxRows",cfg.rows).put("days",cfg.days)
             .put("firstDay",if(cfg.monday)"mon" else "sun").put("unreadOnly",cfg.unreadOnly).put("showTitles",cfg.titles)
         if(v2){
             request.put("version",2).put("showDetails",cfg.titles&&options.details).put("showPreview",cfg.titles&&options.details&&options.preview)
-            if(brands&&cfg.type in listOf(0,3)&&cfg.titles&&options.details)request.put("showBrands",true)
+            if(extras&&cfg.type in listOf(0,3)&&cfg.titles&&options.details)request.put("showBrands",true)
+            if(extras&&cfg.type in listOf(1,2,3))request.put("showCalendarDecorations",true)
             if(cfg.type==1)options.month?.let{month->request.put("monthDate",month.toString());options.selected?.let{request.put("selectedDate",it.toString())}}
             if(cfg.type==0)options.account?.let{request.put("connectionIds",org.json.JSONArray().put(it))}
         }
         return JSONObject().put("profile",profile).put("nativeWidgetRequest",request)
     }
-    private fun fetch(cfg:ConnectOnePilotConfig,profile:String,secret:String,options:PremiumWidgetOptions,v2:Boolean=true,brands:Boolean=true):ConnectOneLiveSnapshot? {
+    private fun fetch(cfg:ConnectOnePilotConfig,profile:String,secret:String,options:PremiumWidgetOptions,v2:Boolean=true,extras:Boolean=true):ConnectOneLiveSnapshot? {
         val conn=(URL(ENDPOINT).openConnection() as HttpURLConnection).apply {
             instanceFollowRedirects=false;connectTimeout=10_000;readTimeout=45_000
             requestMethod="POST";doOutput=true
@@ -141,14 +142,14 @@ internal object ConnectOneNativeRefresh {
             setRequestProperty("Accept","application/json")
         }
         try {
-            conn.outputStream.use { it.write(request(cfg,profile,options,v2,brands).toString().toByteArray(Charsets.UTF_8)) }
+            conn.outputStream.use { it.write(request(cfg,profile,options,v2,extras).toString().toByteArray(Charsets.UTF_8)) }
             val status=conn.responseCode
             if(v2&&status==400){
                 // Old servers may not know the optional brand field. Preserve V2 account
                 // selection and item links when retrying, and never retry authorization failures.
                 val error=conn.errorStream?.bufferedReader()?.use{it.readText().take(2048)}
                 if(runCatching{JSONObject(error?:"{}").optString("error")}.getOrNull() in setOf("invalid_widget_request","invalid_body")){
-                    if(brands&&cfg.type in listOf(0,3)&&cfg.titles&&options.details)return fetch(cfg,profile,secret,options,true,false)
+                    if(extras&&(cfg.type in listOf(1,2,3)||cfg.type==0&&cfg.titles&&options.details))return fetch(cfg,profile,secret,options,true,false)
                     if(options.account==null&&options.month==null)return fetch(cfg,profile,secret,options,false,false)
                 }
             }
