@@ -9,6 +9,8 @@ import {Pool} from 'pg';
 import {createConnectOneService} from './service.mjs';
 import {createShoAuthorizer} from './sho-authorizer.mjs';
 import {createConnectOneHttp} from './http-handler.mjs';
+import {mountSmartAnswer} from './smart-answer-runtime.mjs';
+import {oracleReviewedOptions} from './smart-answer-reviewed-relay.mjs';
 import {createOAuthCallbackPage} from './oauth-callback-page.mjs';
 import {createLocalRuntime,listenLocal} from './local-runtime.mjs';
 const requireEnv=name=>{const value=process.env[name];if(!value)throw Error('missing_'+name);return value};
@@ -76,7 +78,14 @@ async function main(){
  if(budyEnabled){if(!mailPushSend)throw Error('notification_db_unavailable');await pool.query('SELECT event_id,item_id FROM sho_connect_one_private.mail_notification_events LIMIT 0');await pool.query('SELECT account_ids FROM sho_connect_one_private.budy_mail_preferences LIMIT 0')}
  const budyNative=await configureBudyNative({pool,budyEnabled,mailPushSend});
  const service=createConnectOneService({...budyNative,budyEnabled,nativeWidgets,mailPushSend,departurePushSend,pool,registrations,keys:{v1:Buffer.from(key,'base64url')},activeKeyId:'v1',authorizeProfile,allowedM365Tenants:tenants});
- const handler=createConnectOneHttp({service,allowedOrigin:shoOrigin,rateLimit:fixedLimiter()});
+ const rateLimit=fixedLimiter();
+ const existingHandler=createConnectOneHttp({service,allowedOrigin:shoOrigin,rateLimit});
+ // Deliberately no serverOptions. Never obtain a service-role key on Oracle.
+ let serverOptions=null;
+ if(process.env.CO_SMART_ANSWER_ENABLED==='true'){
+  try{serverOptions=await oracleReviewedOptions({pool,service,authorizeProfile,supabaseUrl,publishableKey:requireEnv('CO_SUPABASE_PUBLISHABLE_KEY')});}catch{console.error('CONNECT_ONE_SMART_ANSWER_UNAVAILABLE')}
+ }
+ const handler=mountSmartAnswer({existingHandler,allowedOrigin:shoOrigin,rateLimit,service,authorizeProfile,serverOptions});
  const callback=createOAuthCallbackPage({shoOrigin});
  const mailWriteEnabled=Object.values(registrations).some(r=>r.mailWrite===true||r.mailDelete===true);
  server=createLocalRuntime({handler,callback,callbackPath:callbackUrl.pathname,externalOrigin,ready:true,mailWriteEnabled});
