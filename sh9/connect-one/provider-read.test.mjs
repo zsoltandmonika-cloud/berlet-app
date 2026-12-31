@@ -153,3 +153,22 @@ test('Quattro widget brand opt-in derives exact domains without exposing a mailb
   assert.equal(row.senderDomain,expected);
  }
 });
+
+test('Quattro widget projection only discloses brand metadata after explicit opt-in and title/detail consent',async()=>{
+ const {collectLiveWidget,projectWidgetRequest}=await import('./widget-live.mjs');
+ const {accountKey}=await import('./account-model.mjs');
+ const profile='z',connectionId='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',provider='outlook';
+ const account=accountKey(profile,provider,connectionId);
+ const base={version:2,type:'mail',connectionIds:null,maxRows:5,days:7,firstDay:'mon',unreadOnly:false,showTitles:true,showDetails:true,showPreview:false};
+ const fixture={profile,connections:[{profile,connectionId,provider,status:'active'}],authorize:async()=>{},now:()=>Date.parse('2026-12-31T09:00:00Z'),read:async(c,kind)=>kind==='count'?{accountKey:account,kind:'folder-count',data:1}:{accountKey:account,kind:'mail',complete:true,rows:[{accountKey:account,profile,kind:'mail',id:'a',title:'Fixture',at:'2026-12-31T08:00:00Z',unread:true,senderDomain:'menedzserpraxis.hu',senderBrandHint:'adopraxis',senderAddress:'private@example.invalid'}]}};
+ const explicit=(await collectLiveWidget({...fixture,request:{...base,showBrands:true}})).mail[0];
+ assert.equal(explicit.senderDomain,'menedzserpraxis.hu');
+ assert.equal(explicit.senderBrandHint,'adopraxis');
+ assert.equal(explicit.senderAddress,undefined);
+ for(const request of [base,{...base,showBrands:false},{...base,showBrands:true,showTitles:false}]){
+  const row=(await collectLiveWidget({...fixture,request})).mail[0];
+  assert.equal(row.senderDomain,undefined);assert.equal(row.senderBrandHint,undefined);
+ }
+ assert.throws(()=>projectWidgetRequest({...base,showBrands:true,showDetails:false}),/invalid_widget_request/);
+ assert.throws(()=>projectWidgetRequest({...base,showBrands:'yes'}),/invalid_widget_request/);
+});
