@@ -39,7 +39,9 @@ jobs:
       - name: Shared controller and stream lifecycle
         run: node --test sh9/ask-lena/shared-task/controller.test.mjs sh9/ask-lena/shared-task/stream-lifecycle.test.mjs sh9/ask-lena/shared-task/edge-admission.test.mjs sh9/ask-lena/shared-task/smart-reply-service.test.mjs sh9/ask-lena/shared-task/reply-grant-authority.test.mjs sh9/ask-lena/shared-task/paid-synthetic-pilot.test.mjs
       - name: Offline builder syntax
-        run: node --check sh9/ask-lena/shared-task/build-v50-review.mjs
+        run: |
+          node --check sh9/ask-lena/shared-task/build-v50-review.mjs
+          node --check sh9/ask-lena/shared-task/pilot-handler.mjs
       - name: Isolated PostgreSQL privilege and concurrency tests
         run: |
           psql --version
