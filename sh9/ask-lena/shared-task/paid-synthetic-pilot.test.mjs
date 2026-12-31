@@ -24,3 +24,27 @@ test('no client mail or provider input is accepted',()=>{
  const p=syntheticReplyPayloads();assert.equal(p.length,2);
  for(const x of p)assert.deepEqual(Object.keys(x.payload).sort(),['input','instructions','max_output_tokens','model','reasoning','service_tier','store','text']);
 });
+
+import {runHungarianFollowup} from './paid-synthetic-pilot.mjs';
+import {reviewPreview} from '../../connect-one/mail-assisted-reply-v1.mjs';
+test('Hungarian recipient request is not an owner commitment',()=>{
+ const message='Egyeztethetjük a találkozó napirendjét?',instruction='Köszönd meg, és kérd el a napirendet.';
+ for(const draft of ['Köszönöm. Kérem, küldje el a találkozó napirendjét.','Köszönöm. El tudnád küldeni a napirendet?','Kérlek, küldjétek el a napirendet.','Kérlek, küldd el a napirendet!'])
+  assert.equal(reviewPreview(draft,message,instruction).confirmation,null);
+ for(const draft of ['Elküldöm a napirendet.','Kérlek, küldje el a napirendet, én fizetek.','Kérlek, küldje el a napirendet. Holnap küldöm.','El tudnád küldeni a napirendet 15 órakor?','Rendben, egyeztethetjük.'])
+  assert.throws(()=>reviewPreview(draft,message,instruction),/unsupported_commitment|unsupported_fact/);
+});
+test('HU-only follow-up returns bounded allowlisted diagnostic without retry',async()=>{
+ let count=0;
+ const r=await runHungarianFollowup({signal:signal(),reservation:()=>1000,paid:async p=>{
+  count++;const q=JSON.parse(p.input);assert.equal(q.language,'hu');
+  return {status:'completed',model:p.model,output:[{type:'message',content:[{type:'output_text',text:JSON.stringify({version:q.version,requestId:q.requestId,draft:'Elküldöm a napirendet.',missingFacts:[]})}]}]};
+ }});
+ assert.equal(count,1);assert.equal(r.code,'validation_failed');assert.equal(r.reason,'unsupported_commitment');assert.equal(r.rejectedSyntheticDraft,'Elküldöm a napirendet.');
+});
+test('HU diagnostic never echoes unsafe provider text',async()=>{
+ const r=await runHungarianFollowup({signal:signal(),reservation:()=>1000,paid:async p=>{
+  const q=JSON.parse(p.input);return {status:'completed',model:p.model,output:[{type:'message',content:[{type:'output_text',text:JSON.stringify({version:q.version,requestId:q.requestId,draft:'<script>bad</script>',missingFacts:[]})}]}]};
+ }});
+ assert.equal(r.reason,'unsafe_content');assert.equal(Object.hasOwn(r,'rejectedSyntheticDraft'),false);
+});

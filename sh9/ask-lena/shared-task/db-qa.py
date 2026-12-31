@@ -159,3 +159,28 @@ psql("update sho_intelligence_private.reply_grant_v1 set deadline_ms=0")
 assert not gr("confirm",deadline,gid)["ok"]
 assert psql("select count(*) from sho_intelligence_private.reply_grant_v1")=="0"
 print("PASS expired grant purged; no grant replay",flush=True)
+
+# Original pilot claim and follow-up are independent, globally one-use.
+psql((ROOT / "pilot-claim.review.sql").read_text())
+psql((ROOT / "pilot-followup.review.sql").read_text())
+# CI run before the hard-coded real pilot deadline; after expiry only denial
+# remains testable without modifying the exact deployment SQL.
+if int(time.time()) < 1798934400:
+    def claim(op,uid,run,role="service_role"):
+        return "set role %s; select public.%s('%s','%s');"%(role,op,uid,run)
+    assert not json.loads(psql(claim("sho_smart_reply_pilot_followup_v1",A,R2)))["ok"]
+    assert json.loads(psql(claim("sho_smart_reply_pilot_claim_v1",A,R1)))["ok"]
+    assert not json.loads(psql(claim("sho_smart_reply_pilot_followup_v1",B,R2)))["ok"]
+    assert "permission denied" in psql(claim("sho_smart_reply_pilot_followup_v1",A,R2,"authenticated"),expect_ok=False)
+    barrier=threading.Barrier(2)
+    def followup(run):
+        barrier.wait(timeout=5)
+        return json.loads(psql(claim("sho_smart_reply_pilot_followup_v1",A,run)))
+    with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+        x=pool.submit(followup,R2);y=pool.submit(followup,WRONG)
+        results=[x.result(),y.result()]
+    assert sum(r["ok"] is True for r in results)==1
+    assert psql("select count(*) from sho_smart_reply_pilot_private.claim_v1 where run_id='%s' and followup_run is not null"%R1)=="1"
+    print("PASS original claim preserved; one same-owner concurrent HU follow-up; no browser RPC",flush=True)
+else:
+    print("Pilot hard deadline elapsed; live follow-up disabled",flush=True)

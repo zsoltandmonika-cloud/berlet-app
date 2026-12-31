@@ -1,5 +1,5 @@
 // Fixed synthetic diagnostic; existing ULC account and ledger only.
-export function makePilotHandler({authenticate,rpc,provider,runPilot,now=()=>Date.now(),newId,signalFactory=()=>AbortSignal.timeout(35000)}){
+export function makePilotHandler({authenticate,rpc,provider,runPilot,now=()=>Date.now(),newId,followup=false,signalFactory=()=>AbortSignal.timeout(35000)}){
  const fail=(status,code)=>({status,body:{ok:false,code}});
  const profile='zsolt',model='gpt-6-luna';
  function reserve(p,web){
@@ -20,7 +20,7 @@ export function makePilotHandler({authenticate,rpc,provider,runPilot,now=()=>Dat
   return Math.ceil((u.input_tokens*100*1.25+u.output_tokens*500)*1.10+webCalls*10000000);
  }
  return async ({authorization,body,signal})=>{
-  if(!body||Object.keys(body).sort().join(',')!=='action,profile'||body.action!=='run'||body.profile!=='z')return fail(400,'invalid_request');
+  if(!body||Object.keys(body).sort().join(',')!=='action,profile'||body.action!==(followup?'run_hu':'run')||body.profile!=='z')return fail(400,'invalid_request');
   if(now()>=Date.parse('2027-01-03T00:00:00Z'))return fail(410,'pilot_expired');
   if(typeof authorization!=='string'||!authorization.startsWith('Bearer ')||signal?.aborted)return fail(401,'login');
   let owner;try{owner=await authenticate(authorization)}catch{return fail(401,'login')}
@@ -33,13 +33,13 @@ export function makePilotHandler({authenticate,rpc,provider,runPilot,now=()=>Dat
    const before=await ledger('status');
    if(before?.ok!==true||!Number.isSafeInteger(before.spent))return fail(503,'ledger_unavailable');
    if(signal?.aborted)return fail(499,'cancelled');
-   const claim=await rpc('sho_smart_reply_pilot_claim_v1',{p_uid:owner,p_run:newId()});
+   const claim=await rpc(followup?'sho_smart_reply_pilot_followup_v1':'sho_smart_reply_pilot_claim_v1',{p_uid:owner,p_run:newId()});
    if(claim?.ok!==true)return fail(409,'already_claimed_or_denied');
    const auth=await account('ask');
    if(auth?.ready!==true||auth.denied===true||typeof auth.credential!=='string'||!auth.credential.startsWith('sk-'))return fail(403,'not_ready');
    let total=0,calls=0,actualNano=0;
    const paid=async(p,web,workerSignal)=>{
-    if(signal?.aborted||workerSignal?.aborted||calls>=2)throw Error('cancelled_or_limit');
+    if(signal?.aborted||workerSignal?.aborted||calls>=(followup?1:2))throw Error('cancelled_or_limit');
     const amount=reserve(p,web);
     if(total+amount>50000000)throw Error('limit');
     total+=amount;calls++;
