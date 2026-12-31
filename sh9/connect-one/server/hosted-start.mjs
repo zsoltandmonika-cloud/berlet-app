@@ -1,3 +1,4 @@
+import {configureBudyNative} from './budy-native-config.mjs';
 import {createDeparturePushDelivery} from './departure-push-delivery.mjs';
 import {createMailPushDelivery} from './mail-notification-delivery.mjs';
 // Production candidate runtime. No schema writes or provider calls at startup.
@@ -73,7 +74,8 @@ async function main(){
  if(nativeWidgets){const {rows:[r]}=await pool.query("SELECT has_function_privilege(current_user,'sho_connect_one_private.widget_session_allowed(uuid,uuid,text)','EXECUTE') AS ready");if(r?.ready!==true)throw Error('widget_db_unavailable')}
  const budyEnabled=process.env.CO_BUDY_MAIL_ENABLED==='true';
  if(budyEnabled){if(!mailPushSend)throw Error('notification_db_unavailable');await pool.query('SELECT event_id,item_id FROM sho_connect_one_private.mail_notification_events LIMIT 0');await pool.query('SELECT account_ids FROM sho_connect_one_private.budy_mail_preferences LIMIT 0')}
- const service=createConnectOneService({budyEnabled,nativeWidgets,mailPushSend,departurePushSend,pool,registrations,keys:{v1:Buffer.from(key,'base64url')},activeKeyId:'v1',authorizeProfile,allowedM365Tenants:tenants});
+ const budyNative=await configureBudyNative({pool,budyEnabled,mailPushSend});
+ const service=createConnectOneService({...budyNative,budyEnabled,nativeWidgets,mailPushSend,departurePushSend,pool,registrations,keys:{v1:Buffer.from(key,'base64url')},activeKeyId:'v1',authorizeProfile,allowedM365Tenants:tenants});
  const handler=createConnectOneHttp({service,allowedOrigin:shoOrigin,rateLimit:fixedLimiter()});
  const callback=createOAuthCallbackPage({shoOrigin});
  const mailWriteEnabled=Object.values(registrations).some(r=>r.mailWrite===true||r.mailDelete===true);
