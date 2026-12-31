@@ -48,7 +48,6 @@ python3 -B "$kit/check_signed.py" "$RUNNER_TEMP/baseline75.apk" "$RUNNER_TEMP/HH
 stage encrypt
 for name in HH-One-76-bridge HH-One-77-budy; do
   openssl cms -encrypt -binary -aes-256-gcm -outform DER -in "$RUNNER_TEMP/$name.apk" -out "$RUNNER_TEMP/private-ota-envelopes/$name.apk.cms" \
-    -recip "$kit/qa-recipient.pem" -keyopt rsa_padding_mode:oaep -keyopt rsa_oaep_md:sha256 \
     -recip "$original/recipient.pem" -keyopt rsa_padding_mode:oaep -keyopt rsa_oaep_md:sha256
   test -s "$RUNNER_TEMP/private-ota-envelopes/$name.apk.cms"
 done
