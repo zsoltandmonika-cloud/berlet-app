@@ -82,7 +82,6 @@ class Fixture:
         self.mark_count = 0
         self.manual = False
         self.traffic = []
-        self.reader_images = 0
         self.malicious = malicious
         self.grant = grant
         # No overrides in the shipping default case.
@@ -120,13 +119,6 @@ class Fixture:
         assert self.calls == ["mail-detail"] + (["mail-identity", "mail-action"] if unread else [])
         assert self.mark_count == int(unread)
         expect(page.locator(".co-mail-read-state")).to_have_text("Read" if self.lang == "en" else "Olvasott")
-        if self.provider == "outlook":
-            # Current reader intentionally loads HTTPS images on explicit open.
-            # Intercept and block the synthetic reader image before AI assertions.
-            image = page.frame_locator("iframe.co-mail-frame").locator("img")
-            expect(image).to_have_count(1)
-            assert image.evaluate("img => Promise.race([img.decode().then(() => false, () => img.complete && img.naturalWidth === 0), new Promise(resolve => setTimeout(() => resolve(false), 3000))])")
-            assert self.reader_images == 1
         expect(page.locator("html")).to_have_attribute("data-owner", profile)
         expect(page.locator(".co-dock")).to_be_hidden()
         self.calls.clear()
@@ -150,13 +142,6 @@ class Fixture:
         req = route.request
         path = urlsplit(req.url).path
         self.traffic.append(path)
-        # Permit only this exact synthetic image in the reader iframe, never
-        # an actual external fetch. Keep it in traffic: AI assertions still
-        # reject any request after the assistant opens, including this image.
-        if (req.url == "https://tracker.invalid/pixel" and req.method == "GET"
-                and req.resource_type == "image" and req.frame.parent_frame == self.page.main_frame):
-            self.reader_images += 1
-            return route.abort("blockedbyclient")
         if req.url.startswith("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@"):
             return route.fulfill(content_type="text/javascript", body=SDK)
         if req.url.startswith(SITE + "/"):
@@ -226,7 +211,7 @@ class Fixture:
             if self.provider == "gmail":
                 text += "\nOn Monday someone wrote:\nHISTORY_SENTINEL"
             else:
-                text = (f"<p>{text}</p><img src='https://tracker.invalid/pixel'>"
+                text = (f"<p>{text}</p><img src='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'>"
                         "<script>throw 'unsafe'</script><title>Hidden</title><textarea>Hidden</textarea><i hidden>Hidden</i><div id='OutlookMessageHeader'>HISTORY_SENTINEL</div>")
             detail = dict(item, to=[dict(name="Owner", address=ACCOUNT)], cc=[], body=text,
                           bodyFormat="text" if self.provider == "gmail" else "html",
@@ -246,6 +231,20 @@ class Fixture:
         assert not self.page.evaluate("window.unexpectedRPC.length")
         assert not self.errors, self.errors
         self.page.context.close()
+
+
+def inert_html_extraction(f):
+    # The reader is allowed to render images on explicit open. Test the AI
+    # extraction independently, without mounting the original remote image.
+    f.traffic.clear()
+    text = f.page.evaluate("""async () => {
+      const {openedText} = await import('./mail-assisted-reply-v1.mjs?v=1446-rc2');
+      return openedText({body:"<p>Megfelelne a hétfő?</p><img src='https://tracker.invalid/pixel' alt='LEAK_SENTINEL'>",bodyFormat:'html',bodyTruncated:false},document);
+    }""")
+    assert text == MESSAGE["outlook"], text
+    assert "/pixel" not in f.traffic and not f.errors
+    f.done()
+    print("PASS inert AI HTML extraction does not fetch remote images")
 
 
 def ordinary_mail(f):
@@ -606,6 +605,7 @@ def late_result(f, event):
 if __name__ == "__main__":
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=which("chromium"))
+        inert_html_extraction(Fixture(browser, "m", enabled=False))
         ordinary_mail(Fixture(browser, enabled=False))
         ordinary_mail(Fixture(browser, "m", accepted=False))
         for profile in ("z", "m"):
