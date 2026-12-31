@@ -168,7 +168,8 @@ internal object ConnectOneLiveWidgetRenderer {
                     val name=sender?.let{PremiumWidgetFormat.sender(it)}
                     item.setTextViewText(R.id.co_row_sender,name?:r.label)
                     item.setViewVisibility(R.id.co_row_initial,View.VISIBLE)
-                    item.setImageViewBitmap(R.id.co_row_initial,PremiumWidgetChrome.premiumMonogram(color,PremiumWidgetFormat.initials(name?:r.label),profile=="m"))
+                    val brand=if(cfg.titles&&options.details)ConnectOneWidgetBrands.bitmap(c,r.senderDomain,r.senderBrandHint) else null
+                    item.setImageViewBitmap(R.id.co_row_initial,brand?:PremiumWidgetChrome.premiumMonogram(color,PremiumWidgetFormat.initials(name?:r.label),profile=="m"))
                     item.setTextViewText(R.id.co_row_timestamp,if(PremiumWidgetFormat.sameDay(r.at,java.time.Instant.ofEpochMilli(now)))PremiumWidgetFormat.time(r.at) else DateTimeFormatter.ofPattern("MM.dd.").withZone(zone).format(r.at))
                     item.setTextViewText(R.id.co_row_caption,r.label)
                     // The account remains identifiable; the compact preview omits the redundant caption unless requested.
