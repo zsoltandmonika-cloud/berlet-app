@@ -25,7 +25,7 @@ function validateConnection(r,profile){
  if(!r||r.profile!==profile||!providers.has(r.provider)||!uuid.test(r.connectionId??'')||!['active','reauthentication_required'].includes(r.status))throw Error('invalid_live_response');
  return Object.freeze({connectionId:r.connectionId,provider:r.provider,profile,status:r.status,...(r.preferences===undefined?{}:{preferences:projectAccountPreferences(r.preferences)})});
 }
-export function createConnectOneClient({apiOrigin,callbackUrl,getSession,fetcher=globalThis.fetch,mailWriteEnabled=false,mailDeleteEnabled=false,calendarFullEditEnabled=false,mailFullComposeEnabled=false,mailAssistedReplyEnabled=false,mailAssistedReplyZsoltAccepted=false,mailAssistedReplyMonikaOptIn=false,removeConnection:removeConnectionRpc=null,getAccountOrder:getAccountOrderRpc=null,saveAccountOrder:saveAccountOrderRpc=null}){
+export function createConnectOneClient({apiOrigin,callbackUrl,getSession,fetcher=globalThis.fetch,mailWriteEnabled=false,mailDeleteEnabled=false,calendarFullEditEnabled=false,mailFullComposeEnabled=false,mailAssistedReplyEnabled=false,mailAssistedReplyServerTransport=false,mailAssistedReplyZsoltAccepted=false,mailAssistedReplyMonikaOptIn=false,removeConnection:removeConnectionRpc=null,getAccountOrder:getAccountOrderRpc=null,saveAccountOrder:saveAccountOrderRpc=null}){
  const endpoint=checkedHttps(apiOrigin), callback=checkedHttps(callbackUrl);
  if(endpoint.href!==endpoint.origin+'/'||callback.origin!==endpoint.origin||typeof getSession!=='function'||typeof fetcher!=='function')throw Error('invalid_live_configuration');
  async function request(profile,op,payload,signal,expectedSession=null){
@@ -47,7 +47,7 @@ export function createConnectOneClient({apiOrigin,callbackUrl,getSession,fetcher
  return Object.freeze({
   async smartAnswer(scope,requestValue,deadline,signal){
    const p=scope?.profile;
-   if(mailWriteEnabled!==true||mailAssistedReplyEnabled!==true||!(p==='z'||p==='m'&&mailAssistedReplyZsoltAccepted===true&&mailAssistedReplyMonikaOptIn===true))throw Error('unavailable');
+   if(mailWriteEnabled!==true||mailAssistedReplyEnabled!==true||mailAssistedReplyServerTransport!==true||!(p==='z'||p==='m'&&mailAssistedReplyZsoltAccepted===true&&mailAssistedReplyMonikaOptIn===true))throw Error('unavailable');
    if(!uuid.test(scope.ownerId??'')||!uuid.test(scope.sessionId??'')||!Number.isSafeInteger(deadline)||deadline<=Date.now()||deadline>Date.now()+15000||!(signal instanceof AbortSignal)||signal.aborted)throw Error('invalid_request');
    const {profile,provider,connectionId,messageId,folder,sender,targets}=scope;
    const selection={profile,provider,connectionId,messageId,...(folder===undefined?{}:{folder}),sender,targets};

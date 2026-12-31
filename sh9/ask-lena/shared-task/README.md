@@ -58,3 +58,5 @@ See `RELEASE-GATES-2026-12-31.md`. Exact v50 review builder now settles known un
 
 ## PWA transport candidate
 Uses existing authenticated Connect One HTTPS client, new draft-only POST `/connect-one/v1/smart-answer`; same SHO identity before dispatch and after response, exact selected scope, one request, no retry. Browser independently validates result. No client-issued policy or fake server grant; grant issued/redeemed server-side by composition. Existing production flags stay false; no live route deployed. Preview locally invalidates with editor/session lifecycle; independent server-side revocation after draft return still requires an insertion-time check before enabling. No native changes or OTA.
+
+PWA QA follow-up: the previous browser fixture's private grant path was shadowed by the newly supplied serverDraft function. Separate trusted build-time `mailAssistedReplyServerTransport:false` now gates both page wiring and client POST. Existing grant path and production flags remain unchanged. New route is unavailable until both gates are explicitly enabled; no test-only logic in shipping code.

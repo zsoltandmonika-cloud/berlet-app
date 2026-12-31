@@ -434,7 +434,7 @@ async function boot(){
    open:assist.open,
    attach:editor=>assist.attach({...editor,config:LIVE_CONFIG,en,signal:controller.signal,
     message:{body:original.body,bodyFormat:original.bodyFormat,bodyTruncated:original.bodyTruncated},
-    smartAnswer:api.smartAnswer,
+    smartAnswer:LIVE_CONFIG.mailAssistedReplyServerTransport===true?api.smartAnswer:null,
     currentBinding:()=>profile()===p&&generation===epoch&&editor.root.isConnected&&canWrite(c)&&c.profile===p?
      {profile:p,ownerId:session.ownerId,sessionId:session.sessionId,provider:c.provider,connectionId:c.connectionId,
       messageId:original.id,folder:original.folder,sender:identity.address,targets}:null})
