@@ -31,6 +31,6 @@ class BudyFirebaseService: FirebaseMessagingService(){
     override fun onNewToken(token:String){
         // A rotated registration token is never silently enrolled.
         // Existing server route must be revoked/repaired before a new pairing.
-        BudyNativeLease.clear(this)
+        BudyNativeLease.tokenChanged(this,token)
     }
 }
