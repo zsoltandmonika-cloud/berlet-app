@@ -1,19 +1,21 @@
 // Read-only widget snapshot contract. V1 unchanged; V2 adds scoped item references, never credentials.
 import {createAccount,normalizeRecord} from './account-model.mjs';
 import {widgetPresentation} from './widget-model.mjs';
+import {hungarianHolidayDay} from './calendar-holiday.mjs';
 const types=['mail','month','agenda','combined'];
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 const labels={gmail:'Gmail',outlook:'Outlook',m365:'Microsoft 365'};
 export function projectWidgetRequest(v){
- if(!v||typeof v!=='object'||Array.isArray(v)||Object.keys(v).some(k=>!['type','connectionIds','maxRows','days','firstDay','unreadOnly','showTitles','version','monthDate','selectedDate','showDetails','showPreview','showBrands'].includes(k))||!types.includes(v.type)||
+ if(!v||typeof v!=='object'||Array.isArray(v)||Object.keys(v).some(k=>!['type','connectionIds','maxRows','days','firstDay','unreadOnly','showTitles','version','monthDate','selectedDate','showDetails','showPreview','showBrands','showCalendarDecorations'].includes(k))||!types.includes(v.type)||
  !Number.isInteger(v.maxRows)||v.maxRows<2||v.maxRows>12||!Number.isInteger(v.days)||v.days<1||v.days>31||!['mon','sun'].includes(v.firstDay)||typeof v.unreadOnly!=='boolean'||typeof v.showTitles!=='boolean'||
  v.connectionIds!==null&&(!Array.isArray(v.connectionIds)||v.connectionIds.length>8||new Set(v.connectionIds).size!==v.connectionIds.length||!v.connectionIds.every(x=>typeof x==='string'&&uuid.test(x))))throw Error('invalid_widget_request');
- const extra=['monthDate','selectedDate','showDetails','showPreview','showBrands'];
+ const extra=['monthDate','selectedDate','showDetails','showPreview','showBrands','showCalendarDecorations'];
  if(v.version!==undefined&&v.version!==2||v.version!==2&&extra.some(k=>Object.hasOwn(v,k)))throw Error('invalid_widget_request');
  if(v.showBrands!==undefined&&(typeof v.showBrands!=='boolean'||v.showBrands&&(!v.showDetails||!['mail','combined'].includes(v.type))))throw Error('invalid_widget_request');
+ if(v.showCalendarDecorations!==undefined&&(typeof v.showCalendarDecorations!=='boolean'||v.showCalendarDecorations&&!['month','agenda','combined'].includes(v.type)))throw Error('invalid_widget_request');
  const dateOk=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d+'T00:00:00Z'))&&new Date(d+'T00:00:00Z').toISOString().slice(0,10)===d;
  if(v.version===2&&(typeof v.showDetails!=='boolean'||typeof v.showPreview!=='boolean'||v.showPreview&&!v.showDetails||v.type!=='month'&&(v.monthDate!==undefined||v.selectedDate!==undefined)||v.monthDate!==undefined&&(!dateOk(v.monthDate)||!v.monthDate.endsWith('-01'))||v.selectedDate!==undefined&&!dateOk(v.selectedDate)))throw Error('invalid_widget_request');
- return {type:v.type,connectionIds:v.connectionIds===null?null:[...v.connectionIds],maxRows:v.maxRows,days:v.days,firstDay:v.firstDay,unreadOnly:v.unreadOnly,showTitles:v.showTitles,...(v.version===2?{version:2,showDetails:v.showDetails,showPreview:v.showPreview,...(v.showBrands===undefined?{}:{showBrands:v.showBrands}),...(v.monthDate===undefined?{}:{monthDate:v.monthDate}),...(v.selectedDate===undefined?{}:{selectedDate:v.selectedDate})}:{})};
+ return {type:v.type,connectionIds:v.connectionIds===null?null:[...v.connectionIds],maxRows:v.maxRows,days:v.days,firstDay:v.firstDay,unreadOnly:v.unreadOnly,showTitles:v.showTitles,...(v.version===2?{version:2,showDetails:v.showDetails,showPreview:v.showPreview,...(v.showBrands===undefined?{}:{showBrands:v.showBrands}),...(v.showCalendarDecorations===undefined?{}:{showCalendarDecorations:v.showCalendarDecorations}),...(v.monthDate===undefined?{}:{monthDate:v.monthDate}),...(v.selectedDate===undefined?{}:{selectedDate:v.selectedDate})}:{})};
 }
 const dateKey=now=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Budapest',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(now));
 function plusDays(d,n){return new Date(Date.parse(d+'T00:00:00Z')+n*86400000).toISOString()}
@@ -83,7 +85,9 @@ export async function collectLiveWidget({profile,request,connections,read,author
   const a=createAccount({profile,provider:c.provider,id:c.connectionId,label:c.preferences?.name||labels[c.provider],color:c.preferences?.color||undefined});
   return {connectionId:a.id,provider:a.provider,label:a.label,color:a.color,unread:accountCounts.get(a.id)??null};
  }):null;
+ const decorationDates=cfg.type==='month'?view.days.map(d=>d.date):Array.from({length:cfg.days},(_,i)=>plusDays(today,i).slice(0,10));
+ const calendarDecorations=v2&&cfg.showCalendarDecorations===true?decorationDates.flatMap(date=>{const day=hungarianHolidayDay(date);return day?[{date,kind:day.kind,hu:day.hu,en:day.en}]:[]}):null;
  return {version:v2?2:1,profile,type:cfg.type,observedAt:now(),date,mailComplete:!mailNeeded||mailComplete,calendarComplete:!calendarNeeded||calendarComplete,
  unread:mailNeeded&&counts.length===selected.length?counts.reduce((a,b)=>a+b,0):null,
- mail:view.mail.map(r=>clean(r,'mail')),agenda:dayAgenda.map(r=>clean(r,'calendar')),days:view.days,...(v2?{accounts:accountList,...(cfg.type==='month'?{selectedDate}:{})}:{})};
+ mail:view.mail.map(r=>clean(r,'mail')),agenda:dayAgenda.map(r=>clean(r,'calendar')),days:view.days,...(calendarDecorations===null?{}:{calendarDecorations}),...(v2?{accounts:accountList,...(cfg.type==='month'?{selectedDate}:{})}:{})};
 }
