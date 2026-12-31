@@ -82,6 +82,7 @@ class Fixture:
         self.mark_count = 0
         self.manual = False
         self.traffic = []
+        self.reader_images = 0
         self.malicious = malicious
         self.grant = grant
         # No overrides in the shipping default case.
@@ -119,6 +120,13 @@ class Fixture:
         assert self.calls == ["mail-detail"] + (["mail-identity", "mail-action"] if unread else [])
         assert self.mark_count == int(unread)
         expect(page.locator(".co-mail-read-state")).to_have_text("Read" if self.lang == "en" else "Olvasott")
+        if self.provider == "outlook":
+            # Current reader intentionally loads HTTPS images on explicit open.
+            # Finish the synthetic image load before resetting traffic for AI tests.
+            image = page.frame_locator("iframe.co-mail-frame").locator("img")
+            expect(image).to_have_count(1)
+            assert image.evaluate("img => img.complete && img.naturalWidth === 1") or image.evaluate("img => new Promise(resolve => { if (img.complete) resolve(img.naturalWidth === 1); else { img.addEventListener('load', () => resolve(img.naturalWidth === 1), {once:true}); img.addEventListener('error', () => resolve(false), {once:true}); } })")
+            assert self.reader_images == 1
         expect(page.locator("html")).to_have_attribute("data-owner", profile)
         expect(page.locator(".co-dock")).to_be_hidden()
         self.calls.clear()
@@ -142,6 +150,13 @@ class Fixture:
         req = route.request
         path = urlsplit(req.url).path
         self.traffic.append(path)
+        # Permit only this exact synthetic image in the reader iframe, never
+        # an actual external fetch. Keep it in traffic: AI assertions still
+        # reject any request after the assistant opens, including this image.
+        if (req.url == "https://tracker.invalid/pixel" and req.method == "GET"
+                and req.resource_type == "image" and req.frame.parent_frame == self.page.main_frame):
+            self.reader_images += 1
+            return route.fulfill(content_type="image/gif", body=base64.b64decode("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"))
         if req.url.startswith("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@"):
             return route.fulfill(content_type="text/javascript", body=SDK)
         if req.url.startswith(SITE + "/"):
