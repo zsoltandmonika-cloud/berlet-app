@@ -80,6 +80,7 @@ try:
         cid="cccccccc-cccc-4ccc-8ccc-cccccccccccc"
         cid2="dddddddd-dddd-4ddd-8ddd-dddddddddddd"
         order_fixture_mode=False
+        default_fixture_mode=False
         token="x."+base64.urlsafe_b64encode(json.dumps({"sub":owner_id,"session_id":sid}).encode()).decode().rstrip("=")+".x"
         fake_api="https://fixture.invalid"
         calls=[]
@@ -98,7 +99,7 @@ try:
             elif url.endswith("/healthhub/central-vault/config.js"):
                 route.fulfill(content_type="text/javascript",body="window.HH_CENTRAL_VAULT={enabled:true,supabaseUrl:'https://fixture.invalid',publishableKey:'fixture'}")
             elif url.startswith("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@"):
-                route.fulfill(content_type="text/javascript",body="window.__calendarLabelRows=[];window.__calendarLabelWrites=[];window.__rpcCalls=[];window.__orders=JSON.parse(localStorage.getItem('fixture-orders')||atob('eyJtIjpbXSwieiI6W119'));window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:{access_token:"+json.dumps(token)+",user:{id:"+json.dumps(owner_id)+"}}}}),getUser:async()=>({data:{user:{id:"+json.dumps(owner_id)+"}}}),onAuthStateChange:()=>{}},rpc:async(name,args)=>{window.__rpcCalls.push({name,args});if(name==='sho_connect_one_get_account_order_v1')return {data:window.__orders[args.p_profile]||[],error:null};if(name==='sho_connect_one_save_account_order_v1'){window.__orders[args.p_profile]=args.p_order;localStorage.setItem('fixture-orders',JSON.stringify(window.__orders));return {data:{ok:true,profile:args.p_profile,order:args.p_order},error:null}};if(name==='sho_connect_one_remove_connection_v1'&&args.p_profile==='m'&&args.p_provider==='gmail'&&args.p_connection_id==='cccccccc-cccc-4ccc-8ccc-cccccccccccc')return {data:{ok:true,profile:'m',provider:'gmail',preserved_other_profile:true},error:null};return {data:null,error:{message:'invalid_scope'}}},from:(table)=>{if(table==='sho_connect_one_family_dates_v1'){const owner='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';window.__familyDateRows??=[{id:'10000000-0000-4000-8000-000000000001',owner_user_id:owner,kind:'birthday',label:'Fixture A',month_day:'01-01'},{id:'10000000-0000-4000-8000-000000000002',owner_user_id:owner,kind:'birthday',label:'Fixture B',month_day:'01-06'},{id:'10000000-0000-4000-8000-000000000003',owner_user_id:owner,kind:'nameday',label:'Fixture C',month_day:'01-07'}];let filters={},mode='select',payload=null;const matches=x=>Object.entries(filters).every(([k,v])=>x[k]===v);const q={select:()=>q,eq:(k,v)=>(filters[k]=v,q),limit:()=>q,insert:v=>{mode='insert';payload=v;return q},update:v=>{mode='update';payload=v;return q},delete:()=>{mode='delete';return q},then:(resolve,reject)=>{if(mode==='insert'){if(payload.owner_user_id!==owner)return Promise.resolve({error:{message:'scope'}}).then(resolve,reject);window.__familyDateRows.push({id:crypto.randomUUID(),...payload})}else if(filters.owner_user_id!==owner)return Promise.resolve({error:{message:'scope'}}).then(resolve,reject);else if(mode==='update')window.__familyDateRows=window.__familyDateRows.map(x=>matches(x)?{...x,...payload}:x);else if(mode==='delete')window.__familyDateRows=window.__familyDateRows.filter(x=>!matches(x));return Promise.resolve({data:window.__familyDateRows.filter(matches),error:null}).then(resolve,reject)}};return q}if(table!=='sho_connect_one_calendar_event_labels')throw Error('unexpected_table');let filters={},mode='select';const q={select:()=>q,eq:(k,v)=>(filters[k]=v,q),limit:()=>q,upsert:async(row)=>{window.__calendarLabelWrites.push(row);const i=window.__calendarLabelRows.findIndex(x=>x.profile_key===row.profile_key&&x.provider===row.provider&&x.connection_id===row.connection_id&&x.event_id===row.event_id);if(i>=0)window.__calendarLabelRows[i]=row;else window.__calendarLabelRows.push(row);return {data:[row],error:null}},delete:()=>{mode='delete';return q},then:(resolve,reject)=>{if(mode==='delete'){window.__calendarLabelRows=window.__calendarLabelRows.filter(x=>!Object.entries(filters).every(([k,v])=>x[k]===v));return Promise.resolve({data:[],error:null}).then(resolve,reject)}return Promise.resolve({data:window.__calendarLabelRows.filter(x=>Object.entries(filters).every(([k,v])=>x[k]===v)),error:null}).then(resolve,reject)}};return q}})}")
+                route.fulfill(content_type="text/javascript",body="window.__calendarLabelRows=[];window.__calendarLabelWrites=[];window.__rpcCalls=[];window.__orders=JSON.parse(localStorage.getItem('fixture-orders')||atob('eyJtIjpbXSwieiI6W119'));window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:{access_token:"+json.dumps(token)+",user:{id:"+json.dumps(owner_id)+"}}}}),getUser:async()=>({data:{user:{id:"+json.dumps(owner_id)+"}}}),onAuthStateChange:()=>{}},rpc:async(name,args)=>{window.__rpcCalls.push({name,args});if(name==='sho_connect_one_get_account_order_v1')return {data:window.__orders[args.p_profile]||[],error:null};if(name==='sho_connect_one_save_account_order_v1'){window.__orders[args.p_profile]=args.p_order;localStorage.setItem('fixture-orders',JSON.stringify(window.__orders));return {data:{ok:true,profile:args.p_profile,order:args.p_order},error:null}};if(name==='sho_connect_one_remove_connection_v1'&&args.p_profile==='m'&&args.p_provider==='gmail'&&args.p_connection_id==='cccccccc-cccc-4ccc-8ccc-cccccccccccc')return {data:{ok:true,profile:'m',provider:'gmail',preserved_other_profile:true},error:null};return {data:null,error:{message:'invalid_scope'}}},from:(table)=>{if(table==='sho_connect_one_calendar_defaults_v1'){let key=null;const q={select:()=>q,eq:(k,v)=>(key=k==='profile_key'?v:null,q),limit:()=>q,then:(resolve,reject)=>Promise.resolve({data:(window.__calendarDefaultFixture||[]).filter(x=>x.profile_key===key),error:null}).then(resolve,reject)};return q}if(table==='sho_connect_one_family_dates_v1'){const owner='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';window.__familyDateRows??=[{id:'10000000-0000-4000-8000-000000000001',owner_user_id:owner,kind:'birthday',label:'Fixture A',month_day:'01-01'},{id:'10000000-0000-4000-8000-000000000002',owner_user_id:owner,kind:'birthday',label:'Fixture B',month_day:'01-06'},{id:'10000000-0000-4000-8000-000000000003',owner_user_id:owner,kind:'nameday',label:'Fixture C',month_day:'01-07'}];let filters={},mode='select',payload=null;const matches=x=>Object.entries(filters).every(([k,v])=>x[k]===v);const q={select:()=>q,eq:(k,v)=>(filters[k]=v,q),limit:()=>q,insert:v=>{mode='insert';payload=v;return q},update:v=>{mode='update';payload=v;return q},delete:()=>{mode='delete';return q},then:(resolve,reject)=>{if(mode==='insert'){if(payload.owner_user_id!==owner)return Promise.resolve({error:{message:'scope'}}).then(resolve,reject);window.__familyDateRows.push({id:crypto.randomUUID(),...payload})}else if(filters.owner_user_id!==owner)return Promise.resolve({error:{message:'scope'}}).then(resolve,reject);else if(mode==='update')window.__familyDateRows=window.__familyDateRows.map(x=>matches(x)?{...x,...payload}:x);else if(mode==='delete')window.__familyDateRows=window.__familyDateRows.filter(x=>!matches(x));return Promise.resolve({data:window.__familyDateRows.filter(matches),error:null}).then(resolve,reject)}};return q}if(table!=='sho_connect_one_calendar_event_labels')throw Error('unexpected_table');let filters={},mode='select';const q={select:()=>q,eq:(k,v)=>(filters[k]=v,q),limit:()=>q,upsert:async(row)=>{window.__calendarLabelWrites.push(row);const i=window.__calendarLabelRows.findIndex(x=>x.profile_key===row.profile_key&&x.provider===row.provider&&x.connection_id===row.connection_id&&x.event_id===row.event_id);if(i>=0)window.__calendarLabelRows[i]=row;else window.__calendarLabelRows.push(row);return {data:[row],error:null}},delete:()=>{mode='delete';return q},then:(resolve,reject)=>{if(mode==='delete'){window.__calendarLabelRows=window.__calendarLabelRows.filter(x=>!Object.entries(filters).every(([k,v])=>x[k]===v));return Promise.resolve({data:[],error:null}).then(resolve,reject)}return Promise.resolve({data:window.__calendarLabelRows.filter(x=>Object.entries(filters).every(([k,v])=>x[k]===v)),error:null}).then(resolve,reject)}};return q}})}")
             elif url.startswith(fake_api+"/connect-one/v1/"):
                 headers={"access-control-allow-origin":"*","access-control-allow-methods":"POST, OPTIONS","access-control-allow-headers":"authorization,content-type,accept"}
                 if route.request.method=="OPTIONS":
@@ -124,7 +125,7 @@ try:
                             data={"connections":[{"connectionId":cid,"profile":profile_value,"provider":"gmail","status":"active","preferences":{"name":"Fixture account","color":"#aabbcc","signature":""}}]}
                 elif b["kind"]=="mail-identity":
                     key=json.dumps([profile_value,b["provider"],b["connectionId"]],separators=(",",":"))
-                    data={"accountKey":key,"profile":profile_value,"kind":"mail-identity","address":"fixture@example.com","capabilities":{"send":True,"markRead":True,"delete":delete_granted["value"]}}
+                    data={"accountKey":key,"profile":profile_value,"kind":"mail-identity","address":"shared@example.test" if default_fixture_mode and b["provider"]=="outlook" else "fixture@example.com","capabilities":{"send":True,"markRead":True,"delete":delete_granted["value"]}}
                 elif b["kind"]=="departure-action":
                     action=b["departureAction"]
                     assert action["eventId"]=="fixture"
@@ -183,12 +184,13 @@ try:
                     })
                 elif b["kind"] in ("mail","calendar"):
                     kind=b["kind"]
-                    key=json.dumps(["m","gmail",cid],separators=(",",":"))
-                    item={"id":"fixture","accountKey":key,"profile":"m","kind":kind,"title":"Fixture mail" if kind=="mail" else "Fixture calendar"}
+                    key=json.dumps([profile_value,b["provider"],b["connectionId"]],separators=(",",":"))
+                    item={"id":"fixture","accountKey":key,"profile":profile_value,"kind":kind,"title":"Fixture mail" if kind=="mail" else "Shared fixture calendar" if default_fixture_mode and b["provider"]=="outlook" else "Fixture calendar"}
                     item.update({"at":"2026-12-27T09:00:00Z","unread":mail_unread["value"],"sender":"OneDrive","preview":"Synthetic inbox preview","starred":True} if kind=="mail" else {"start":calendar_start,"end":calendar_end,"location":"Bécsi út 123., Budapest","reminders":{"source":"custom","items":reminder_rows["value"]}})
                     rows=[] if kind=="mail" and mail_deleted["value"] else [item]
                     data={"accountKey":key,"kind":kind,"rows":rows,"warnings":[],"complete":True,"paginationComplete":True}
-                    if kind=="mail":data["gmailLabel"]="INBOX"
+                    if kind=="mail" and b["provider"]=="gmail":data["gmailLabel"]="INBOX"
+                    elif kind=="mail" and "folder" in b:data["folder"]=b["folder"]
                 else:
                     raise AssertionError(b)
                 route.fulfill(status=200,headers=headers,content_type="application/json",body=json.dumps(data))
@@ -663,6 +665,39 @@ try:
         assert any(c.get("kind")=="calendar" for c in calls)
         context.close()
         print("PASS synthetic authenticated office navigation and profile change lock")
+        # Private profile defaults select a verified provider address, not the editable account name.
+        order_fixture_mode=True
+        default_fixture_mode=True
+        for profile_code,profile_key in [("m","monika"),("z","zsolt")]:
+            default_context=browser.new_context(viewport={"width":400,"height":867},is_mobile=True,has_touch=True)
+            default_context.add_init_script("localStorage.setItem('hh-profile',"+json.dumps(profile_code)+");localStorage.setItem('sh9-language-v1','hu');window.__calendarDefaultFixture=[{profile_key:"+json.dumps(profile_key)+",provider:'outlook',address:'shared@example.test'}];")
+            default_context.route("**/*",authenticated_route)
+            dp=default_context.new_page()
+            dp.goto(base+"/sh9/connect-one/live.html?officeView=calendar")
+            shared=dp.get_by_role("button",name="Second fixture account",exact=True)
+            all_accounts=dp.get_by_role("button",name="Összes fiók",exact=True)
+            expect(shared).to_have_attribute("aria-pressed","true")
+            expect(dp.get_by_text("Shared fixture calendar",exact=True)).to_be_visible()
+            expect(dp.get_by_text("Fixture calendar",exact=True)).to_have_count(0)
+            all_accounts.click()
+            expect(dp.get_by_text("Fixture calendar",exact=True)).to_be_visible()
+            dp.get_by_role("button",name="Havi nézet",exact=True).click()
+            expect(all_accounts).to_have_attribute("aria-pressed","true")
+            dp.get_by_role("button",name="Agenda",exact=True).click()
+            expect(all_accounts).to_have_attribute("aria-pressed","true")
+            # Reopening Calendar reapplies the configured default, but an unmatched identity falls back to all.
+            dp.locator('[data-office-view="calendar"]').click()
+            expect(shared).to_have_attribute("aria-pressed","true")
+            expect(dp.get_by_text("Shared fixture calendar",exact=True)).to_be_visible()
+            dp.evaluate("window.__calendarDefaultFixture[0].address='missing@example.test'")
+            dp.locator('[data-office-view="calendar"]').click()
+            expect(dp.get_by_text("Shared fixture calendar",exact=True)).to_be_visible()
+            expect(all_accounts).to_have_attribute("aria-pressed","true")
+            expect(dp.get_by_text("Fixture calendar",exact=True)).to_be_visible()
+            default_context.close()
+        default_fixture_mode=False
+        order_fixture_mode=False
+        print("PASS private calendar default for both profiles, explicit filters, navigation, reopen and unmatched fallback")
         # Profile-scoped account removal: confirmation is required and the RPC receives only the current profile's connection.
         remove_context=browser.new_context(viewport={"width":400,"height":867},is_mobile=True,has_touch=True)
         remove_context.add_init_script("localStorage.setItem('hh-profile','m');localStorage.setItem('sh9-language-v1','hu');")
