@@ -14,10 +14,10 @@ function fixture(){
   if(sql.startsWith('SELECT sho_connect_one_private.resolve'))return {rows:[{id:allowed?deviceId:null}]};
   if(sql.startsWith('INSERT INTO sho_connect_one_private.budy_native_pairings')){ticket=true;return {rowCount:1}};
   if(sql.startsWith('WITH consumed')){if(!ticket||!allowed||args[0]!==createHash('sha256').update(code).digest('hex')||args[1]!=='z')return {rowCount:0};ticket=false;paired=true;enabled=false;tested=false;return {rowCount:1}};
+  if(sql.startsWith('UPDATE')&&sql.includes('AND fcm_token=$5 AND key_hash=$6')){if(!enabled||args[0]!==ownerId||args[1]!==sessionId||args[2]!=='z'||args[3]!==deviceId||args[4]!==token||args[5]!==keyHash)return {rowCount:0};enabled=false;tested=false;testId=null;return {rowCount:1}};
   if(sql.startsWith('UPDATE')&&sql.includes('SET enabled=false,tested_at=NULL,test_id=')){if(!paired)return {rowCount:0};enabled=false;tested=false;testId=args[4];return {rowCount:1,rows:[{token}]}};
   if(sql.startsWith('UPDATE')&&sql.includes('SET tested_at=')){if(!paired||!allowed||!testId||args[0]!==keyHash||args[1]!=='z'||args[2]!==testId)return {rowCount:0};tested=true;testId=null;return {rowCount:1}};
   if(sql.startsWith('UPDATE')&&sql.includes('SET enabled=true')){if(!paired||!tested||!allowed)return {rowCount:0};enabled=true;return {rowCount:1}};
-  if(sql.startsWith('UPDATE')&&sql.includes('AND fcm_token=$5 AND key_hash=$6')){if(!enabled||args[0]!==ownerId||args[1]!==sessionId||args[2]!=='z'||args[3]!==deviceId||args[4]!==token||args[5]!==keyHash)return {rowCount:0};enabled=false;tested=false;testId=null;return {rowCount:1}};
   if(sql.startsWith('SELECT d.fcm_token'))return enabled&&allowed&&selected&&args[2]==='z'&&args[5]===eventId?{rowCount:1,rows:[{token,key_hash:keyHash,sound:true}]}:{rowCount:0,rows:[]};
   if(sql.startsWith('SELECT p.sound'))return enabled&&allowed&&selected&&args[0]===keyHash&&args[1]==='z'&&args[2]===eventId?{rowCount:1,rows:[{sound:true}]}:{rowCount:0,rows:[]};
   if(sql.startsWith('WITH dropped')){ticket=false;paired=false;enabled=false;return {rowCount:1}};
