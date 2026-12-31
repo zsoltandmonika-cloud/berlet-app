@@ -181,3 +181,20 @@ jobs:
             END IF;
           END $$;
           SQL
+      - name: Apply Budy candidate schema to disposable hosted database only
+        env:
+          PGPASSWORD: disposable-test-admin
+        run: |
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d connect_one_hosted_test -f sh9/connect-one/server/sql/budy-mail-events-candidate.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d connect_one_hosted_test -f sh9/connect-one/server/sql/budy-mail-preferences-candidate.sql
+          psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -d connect_one_hosted_test -f sh9/connect-one/server/sql/budy-native-device-candidate.sql
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install pinned disposable database test driver
+        run: npm install --prefix "$RUNNER_TEMP/budy-pg" --no-save --ignore-scripts --no-audit --no-fund pg@8.16.3
+      - name: Verify native pairing and event authorization with real SQL
+        env:
+          BUDY_DISPOSABLE_DATABASE_URL: postgresql://postgres:disposable-test-admin@127.0.0.1:5432/connect_one_hosted_test
+          CONNECT_ONE_PG_MODULE: ${{ runner.temp }}/budy-pg/node_modules/pg/esm/index.mjs
+        run: node --test sh9/connect-one/server/budy-native-postgres.integration.test.mjs
