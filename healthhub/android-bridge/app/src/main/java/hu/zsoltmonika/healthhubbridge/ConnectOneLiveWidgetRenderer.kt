@@ -42,13 +42,17 @@ internal object ConnectOneLiveWidgetRenderer {
             val entries=listOf(Chip("",tr("Összes fiók","All accounts"),PremiumWidgetChrome.accent(profile=="m"),if(options.account==null)snapshot.unread else null))+
                 snapshot.accounts.map{Chip(it.connectionId,it.label,Color.parseColor(it.color),it.unread)}
             v.removeAllViews(R.id.co_widget_accounts)
-            entries.chunked(4).forEach { group ->
+            // The active account occupies its own full-width last row; all other
+            // accounts retain their order and use the existing centered chip layout.
+            val active = entries.firstOrNull { it.id == (options.account ?: "") } ?: entries.first()
+            val groups = entries.filterNot { it.id == active.id }.chunked(4) + listOf(listOf(active))
+            groups.forEach { group ->
                 val line=RemoteViews(c.packageName,R.layout.co_premium_chip_row)
                 group.forEach{a->
                     val chip=RemoteViews(c.packageName,R.layout.co_premium_chip)
                     chip.setTextViewText(R.id.co_chip_label,a.label)
                     chip.setTextViewText(R.id.co_chip_count,a.count?.let{PremiumWidgetFormat.number(it,locale)}?:"–")
-                    chip.setImageViewBitmap(R.id.co_chip_bg,PremiumWidgetChrome.chip(a.color,(options.account?:"")==a.id))
+                    chip.setImageViewBitmap(R.id.co_chip_bg,PremiumWidgetChrome.chip(a.color,active.id==a.id))
                     chip.setOnClickPendingIntent(R.id.co_chip_root,ConnectOneWidgetProvider.accountCommand(c,widgetId,a.id))
                     line.addView(R.id.co_chip_row,chip)
                 }
