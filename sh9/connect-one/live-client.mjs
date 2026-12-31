@@ -48,6 +48,13 @@ export function createConnectOneClient({apiOrigin,callbackUrl,getSession,fetcher
    const data=await request(profile,'budy-mail-settings',preferences===undefined?{}:{preferences:projectBudySettings(preferences)},signal);
    if(data?.profile!==profile)throw Error('invalid_live_response');return projectBudySettings(data.preferences);
   },
+  async budyNativePair(profile,{action,endpoint,signal}={}){
+   if(!['issue','test','activate','revoke'].includes(action)||typeof endpoint!=='string'||endpoint.length<60||endpoint.length>1800)throw Error('invalid_notification_binding');
+   const r=await request(profile,'budy-native-pair',{action,endpoint},signal);
+   if(action==='issue'){if(typeof r?.code!=='string'||!(/^[A-Za-z0-9_-]{43}$/.test(r.code))||r.expiresIn!==600)throw Error('invalid_live_response');return {code:r.code,expiresIn:600}}
+   if(action==='test'){if(typeof r?.testSent!=='boolean')throw Error('invalid_live_response');return {testSent:r.testSent}}
+   const active=action==='activate';if(r?.paired!==active||r.enabled!==active)throw Error('invalid_live_response');return {paired:active,enabled:active};
+  },
   async budyIndicator(profile,{eventId,signal}={}){
    if(typeof eventId!=='string'||!uuid.test(eventId))throw Error('invalid_notification_binding');
    const d=await request(profile,'budy-mail-indicator',{eventId:eventId.toLowerCase()},signal);
