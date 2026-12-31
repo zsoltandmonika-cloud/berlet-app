@@ -49,3 +49,7 @@ test('mail domain projection remains optional and does not propagate mailbox or 
  for(const d of ['','news@allegro.hu','allegro.hu/','allegro..hu','-allegro.hu','allegro.hu.','a'.repeat(254),null,{}])assert.equal('senderDomain' in normalizeRecord(a,'mail',{...mail(),senderDomain:d}),false);
  assert.equal('senderDomain' in normalizeRecord(a,'calendar',{...event(),senderDomain:'allegro.hu'}),false);
 });
+
+ test('only narrow decorative brand hint survives mail normalization',()=>{
+ const a=account('z','outlook');const raw={...mail(),senderDomain:'MENEDZSERPRAXIS.HU',senderBrandHint:'adopraxis'};assert.equal(normalizeRecord(a,'mail',raw).senderBrandHint,'adopraxis');for(const patch of [{senderDomain:'example.invalid'},{senderBrandHint:'unknown'},{senderBrandHint:null},{senderDomain:null}])assert.equal('senderBrandHint' in normalizeRecord(a,'mail',{...raw,...patch}),false);assert.equal('senderBrandHint' in normalizeRecord(a,'calendar',{...event(),senderBrandHint:'adopraxis',senderDomain:'menedzserpraxis.hu'}),false);
+ });
