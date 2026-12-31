@@ -13,6 +13,7 @@ import {createCalendarRecipientHistory} from './calendar-recipient-history.mjs';
 import {createWidgetDeviceStore} from './widget-device.mjs';
 import {collectLiveWidget} from '../widget-live.mjs';
 import {createMailNotificationRuntime} from './mail-notification-runtime.mjs';
+import {createBudyPreferences} from './budy-mail-preferences.mjs';
 import {connectionKey,projectSmartFolders} from '../smart-folders.mjs';
 import {projectAccountPreferences} from '../account-preferences.mjs';
 import {validGmailLabel,readGmailLabels,readGmailLabelCount} from '../gmail-folders.mjs';
@@ -64,8 +65,11 @@ export function createConnectOneService({pool,registrations,keys,activeKeyId,aut
  const broker=createConnectionBroker({authorizeProfile,repository:stores.repository,envelope,tokenClient,now});
  const notifications=mailPushSend?createMailNotificationRuntime({pool,repository:stores.repository,envelope,tokenClient,authorizeProfile:browserAuthorize,send:mailPushSend,fetcher,now,budyEnabled}):null;
  const departure=departurePushSend?createDepartureRuntime({pool,repository:stores.repository,envelope,tokenClient,authorizeProfile:browserAuthorize,send:departurePushSend,clock:now,fetcher,enabled:true,trafficEnabled:!!departureTrafficKey,trafficKey:departureTrafficKey,dailyProbeLimit:departureDailyProbeLimit}):null;
+ const budyPrefs=budyEnabled===true?createBudyPreferences({pool,authorizeProfile:browserAuthorize}):null;
  return Object.freeze({
   notifications,departure,
+  async budySettings(input){if(!budyPrefs||!notifications)throw Error('notification_unavailable');return budyPrefs.settings(input)},
+  async budyIndicator(input){if(!budyPrefs||!notifications)throw Error('notification_unavailable');return budyPrefs.indicator({...input,resolveEvent:notifications.resolveEvent})},
   async resolveBudyEvent(input){if(!notifications||budyEnabled!==true)throw Error('notification_unavailable');return notifications.resolveEvent(input)},
   begin:oauth.begin,
   complete:oauth.complete,
