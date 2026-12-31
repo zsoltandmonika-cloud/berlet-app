@@ -67,3 +67,22 @@ export function calendarEventAgendaDay(event,today){
  if(event.allDay===true)return event.endDate<=today?null:event.startDate<today?today:event.startDate;
  const day=calendarEventDayKey(event.start);return day>=today?day:null;
 }
+
+// Agenda loads bounded, consecutive civil-date pages. Keep the existing 31-day
+// lookahead at year end; when it crosses New Year, continue through that year.
+function agendaDayMs(key){
+ if(typeof key!=='string'||!DATE.test(key))throw Error('invalid_calendar_window');
+ const ms=Date.parse(key+'T00:00:00.000Z');
+ if(!Number.isFinite(ms)||isoDay(new Date(ms))!==key)throw Error('invalid_calendar_window');
+ return ms;
+}
+export function calendarAgendaEnd(today){
+ return isoDay(new Date(agendaDayMs(today)+30*DAY)).slice(0,4)+'-12-31';
+}
+export function calendarAgendaPage(first,last){
+ const a=agendaDayMs(first),b=agendaDayMs(last);
+ if(a>b)throw Error('invalid_calendar_window');
+ const days=Math.min(31,Math.round((b-a)/DAY)+1);
+ const through=isoDay(new Date(a+(days-1)*DAY));
+ return Object.freeze({first,through,next:through===last?null:isoDay(new Date(a+days*DAY)),window:calendarAgendaWindow(new Date(a+12*60*60*1000),days)});
+}

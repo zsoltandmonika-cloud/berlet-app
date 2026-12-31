@@ -81,6 +81,7 @@ try:
         cid2="dddddddd-dddd-4ddd-8ddd-dddddddddddd"
         order_fixture_mode=False
         default_fixture_mode=False
+        annual_agenda_fixture=False
         token="x."+base64.urlsafe_b64encode(json.dumps({"sub":owner_id,"session_id":sid}).encode()).decode().rstrip("=")+".x"
         fake_api="https://fixture.invalid"
         calls=[]
@@ -188,6 +189,12 @@ try:
                     item={"id":"fixture","accountKey":key,"profile":profile_value,"kind":kind,"title":"Fixture mail" if kind=="mail" else "Shared fixture calendar" if default_fixture_mode and b["provider"]=="outlook" else "Fixture calendar"}
                     item.update({"at":"2026-12-27T09:00:00Z","unread":mail_unread["value"],"sender":"OneDrive","preview":"Synthetic inbox preview","starred":True} if kind=="mail" else {"start":calendar_start,"end":calendar_end,"location":"Bécsi út 123., Budapest","reminders":{"source":"custom","items":reminder_rows["value"]}})
                     rows=[] if kind=="mail" and mail_deleted["value"] else [item]
+                    if annual_agenda_fixture and kind=="calendar":
+                        rows=[]
+                        for event_id,event_day,title in [("oct","2027-10-20","October fixture"),("boundary","2027-11-14","Boundary fixture"),("nov","2027-11-20","November fixture"),("dec","2027-12-30","December fixture"),("beyond","2028-01-01","Beyond year fixture")]:
+                            start=event_day+"T10:00:00Z"
+                            if b["window"]["start"]<=start<b["window"]["end"]:
+                                rows.append({**item,"id":event_id,"title":title,"start":start,"end":event_day+"T11:00:00Z"})
                     data={"accountKey":key,"kind":kind,"rows":rows,"warnings":[],"complete":True,"paginationComplete":True}
                     if kind=="mail" and b["provider"]=="gmail":data["gmailLabel"]="INBOX"
                     elif kind=="mail" and "folder" in b:data["folder"]=b["folder"]
@@ -698,6 +705,31 @@ try:
         default_fixture_mode=False
         order_fixture_mode=False
         print("PASS private calendar default for both profiles, explicit filters, navigation, reopen and unmatched fallback")
+        # Annual agenda: successive bounded requests, continuous scroll, deduplicated overlap, exact end.
+        annual_agenda_fixture=True
+        annual_context=browser.new_context(viewport={"width":400,"height":867},is_mobile=True,has_touch=True)
+        annual_context.add_init_script("localStorage.setItem('hh-profile','m');localStorage.setItem('sh9-language-v1','hu');")
+        annual_context.route("**/*",authenticated_route)
+        ap=annual_context.new_page()
+        ap.clock.set_fixed_time(datetime(2027,10,15,12,tzinfo=ZoneInfo("Europe/Budapest")))
+        ap.goto(base+"/sh9/connect-one/live.html?officeView=calendar")
+        expect(ap.get_by_text("October fixture",exact=True)).to_be_visible()
+        for _ in range(4):
+            if ap.locator(".co-agenda-pagination").get_attribute("data-loaded-through")=="2027-12-31":break
+            ap.locator("#liveMain").evaluate("(el)=>{el.scrollTop=el.scrollHeight;el.dispatchEvent(new Event('scroll'))}")
+            # Explicit accessible fallback also supports clients without IntersectionObserver.
+            more=ap.locator(".co-agenda-more")
+            if more.is_visible() and more.is_enabled():more.click()
+            ap.wait_for_timeout(200)
+        expect(ap.locator(".co-agenda-pagination")).to_have_attribute("data-loaded-through","2027-12-31",timeout=15000)
+        expect(ap.get_by_text("November fixture",exact=True)).to_be_visible()
+        expect(ap.get_by_text("December fixture",exact=True)).to_be_visible()
+        expect(ap.get_by_text("Boundary fixture",exact=True)).to_have_count(1)
+        expect(ap.get_by_text("Beyond year fixture",exact=True)).to_have_count(0)
+        expect(ap.locator(".co-agenda-more")).to_be_hidden()
+        annual_context.close()
+        annual_agenda_fixture=False
+        print("PASS annual Agenda scrolling through December, bounded windows and overlap deduplication")
         # Profile-scoped account removal: confirmation is required and the RPC receives only the current profile's connection.
         remove_context=browser.new_context(viewport={"width":400,"height":867},is_mobile=True,has_touch=True)
         remove_context.add_init_script("localStorage.setItem('hh-profile','m');localStorage.setItem('sh9-language-v1','hu');")
