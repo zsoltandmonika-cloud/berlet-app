@@ -1,3 +1,4 @@
+import {createBudySettingsPanel} from './budy-mail-settings-v1.mjs?v=1';
 import {consumeEventHash,projectResolvedMail} from '../shared/budy-mail-handoff-v1.mjs?v=1';
 import {markOpenedMail} from './mail-open-read-v1.mjs?v=20261230-1';
 import {attachSenderBrand} from './sender-brand-v1.mjs?v=20261231-pack04-lounge';
@@ -772,11 +773,26 @@ async function boot(){
   form.append(code,label,save,button('Widgetkapcsolat megszüntetése',async()=>{if(!window.confirm('Megszünteted a profil widgetkapcsolatát?'))return;const result=await run(signal=>api.widgetPair(p,{action:'revoke',signal}));if(result===false)status.textContent='Kapcsolat megszüntetve.'}),button('Vissza',render),status);
   main.replaceChildren(form);
  }
+ async function showBudySettings(){
+  if(!BUDY_EVENT_RESOLVER_ENABLED||profile()!==p||liveTabs.hidden)return;
+  controller?.abort();epoch++;selectTab('accounts');
+  const loading=node('p',tr('Budy beállítások betöltése…','Loading Budy settings…'),'co-panel');
+  main.replaceChildren(loading,button(tr('Vissza','Back'),render));
+  try{
+   const initial=await api.budySettings(p);
+   if(!loading.isConnected||profile()!==p||liveTabs.hidden)return;
+   let panel;
+   const isActive=()=>panel?.isConnected===true&&profile()===p&&!liveTabs.hidden;
+   panel=createBudySettingsPanel({profile:p,rows,accountName,initial,back:render,isActive,en,
+    save:async preferences=>{if(!isActive())throw Error('session_changed');return api.budySettings(p,{preferences})}});
+   main.replaceChildren(panel);
+  }catch{if(loading.isConnected)loading.textContent=tr('Budy beállításai nem érhetők el.','Budy settings are unavailable.')}
+ }
  function render(){
   selectTab('accounts');
   main.replaceChildren(button('‹ Mail',showMail),node('h2',tr('Személyes iroda','Personal office')),node('p',LIVE_CONFIG.mailWriteEnabled===true?'Írási pilot: a küldéshez külön jogosultság és megerősítés kell.':'Olvasási pilot. Nincs küldés, szerkesztés vagy törlés.','co-caption'));
   const actions=node('div','','co-live-actions');actions.append(button(tr('Mail','Mail'),showMail),button(tr('Naptár','Calendar'),openCalendarHome),button(tr('Smart mappák','Smart folders'),showSmartFolders),button('Android Widget',widgetPairPanel));
-  const people=node('a',tr('Névjegyek','Contacts'),'co-tool');people.href='../../staging/smart-connect/?view=connect';actions.append(people);main.append(actions,node('h2',tr('Csatlakoztatott fiókok','Connected accounts')));
+  const people=node('a',tr('Névjegyek','Contacts'),'co-tool');people.href='../../staging/smart-connect/?view=connect';actions.append(people);if(BUDY_EVENT_RESOLVER_ENABLED)actions.append(button('Budy Mail Indicator',showBudySettings));main.append(actions,node('h2',tr('Csatlakoztatott fiókok','Connected accounts')));
   const bar=node('div','','co-toolbar');for(const [provider,label] of Object.entries(labels))bar.append(button('+ '+label,()=>connect(provider)));main.append(bar);
   for(const [i,c] of rows.entries()){
    const box=paintAccount(node('div','','co-panel co-live-account'),c);
