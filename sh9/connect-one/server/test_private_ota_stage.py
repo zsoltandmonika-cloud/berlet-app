@@ -39,7 +39,7 @@ class StagingTest(unittest.TestCase):
             grants.write_text(json.dumps([{'ownerId':'11111111-1111-4111-8111-111111111111','profile':'z'}]));grants.chmod(0o600)
             sha=hashlib.sha256(raw).hexdigest()
             def verify(args,**kw):
-                if args[0]=='apksigner':return 'Verified using v2 scheme (APK Signature Scheme v2): true\\nSigner #1 certificate SHA-256 digest: '+SIGNER+'\\n'
+                if args[0]=='apksigner':return 'Verified using v2 scheme (APK Signature Scheme v2): true\nSigner #1 certificate SHA-256 digest: '+SIGNER+'\n'
                 return ('<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="'+APP+'" android:versionCode="76" android:versionName="0.15.49"><application android:allowBackup="false"/></manifest>').encode()
             out=root/'bridge76'
             stage(apk,grants,sha,'0.15.49',76,out,verify)
