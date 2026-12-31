@@ -3,15 +3,19 @@
 // tested current SHO push device must all remain valid.
 import {accountKey} from '../account-model.mjs';
 import {createBudyEventStore} from './budy-event-store.mjs';
+import {createBudyDeliveryRouter} from './budy-native-delivery.mjs';
 import {projectMailNotifications} from '../mail-notification-preferences.mjs';
 import {createMailNotificationStore} from './mail-notification-store.mjs';
 import {createConnectionBroker} from './connection-broker.mjs';
 import {createMailNotificationProvider} from './mail-notification-provider.mjs';
 import {runMailNotificationTick} from './mail-notification-worker.mjs';
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
-export function createMailNotificationRuntime({pool,repository,envelope,tokenClient,authorizeProfile,send,fetcher=globalThis.fetch,now=Date.now,store=createMailNotificationStore({pool}),budyEnabled=false}){
+export function createMailNotificationRuntime({pool,repository,envelope,tokenClient,authorizeProfile,send,fetcher=globalThis.fetch,now=Date.now,store=createMailNotificationStore({pool}),budyEnabled=false,nativeDelivery=null}){
  if(typeof send!=='function'||typeof authorizeProfile!=='function')throw Error('invalid_notification_runtime');
  const budy=budyEnabled===true?createBudyEventStore({pool}):null;
+ // A native route is never enabled by configuration of an FCM project alone.
+ // It requires the separately authenticated and explicitly enrolled route reader.
+ const deliver=createBudyDeliveryRouter({sendWeb:send,clock:now,...(budy&&nativeDelivery?{sendNative:nativeDelivery.sendNative,readRoute:nativeDelivery.readRoute}:{})});
  async function resolve({ownerId,sessionId,profile},endpoint=null,deviceId=null){
   const r=await pool.query('SELECT sho_connect_one_private.resolve_mail_push_device($1::uuid,$2::uuid,$3,$4,$5::uuid) AS id',[ownerId,sessionId,profile,endpoint,deviceId]);
   return r.rows[0]?.id??null;
@@ -43,7 +47,7 @@ export function createMailNotificationRuntime({pool,repository,envelope,tokenCli
    const rows=await store.listEnabled();
    for(const {cursor,...binding} of rows){
     if(signal.aborted)break;
-    try{await runMailNotificationTick({binding,cursor,authorizeBinding,readChanges,commitBatch:store.commitBatch,send,clock:now,recordBudyEvent:budy?budy.record:null,signal:AbortSignal.any([signal,AbortSignal.timeout(45000)])});processed++}
+    try{await runMailNotificationTick({binding,cursor,authorizeBinding,readChanges,commitBatch:store.commitBatch,send:deliver,clock:now,recordBudyEvent:budy?budy.record:null,signal:AbortSignal.any([signal,AbortSignal.timeout(45000)])});processed++}
     catch{failed++}
     finally{await store.touch(binding)}
    }
