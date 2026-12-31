@@ -8,6 +8,7 @@ import {Pool} from 'pg';
 import {createConnectOneService} from './service.mjs';
 import {createShoAuthorizer} from './sho-authorizer.mjs';
 import {createConnectOneHttp} from './http-handler.mjs';
+import {mountSmartAnswer} from './smart-answer-runtime.mjs';
 import {createOAuthCallbackPage} from './oauth-callback-page.mjs';
 import {createLocalRuntime,listenLocal} from './local-runtime.mjs';
 const requireEnv=name=>{const value=process.env[name];if(!value)throw Error('missing_'+name);return value};
@@ -72,7 +73,10 @@ async function main(){
  const nativeWidgets=process.env.CO_NATIVE_WIDGETS==='true';
  if(nativeWidgets){const {rows:[r]}=await pool.query("SELECT has_function_privilege(current_user,'sho_connect_one_private.widget_session_allowed(uuid,uuid,text)','EXECUTE') AS ready");if(r?.ready!==true)throw Error('widget_db_unavailable')}
  const service=createConnectOneService({nativeWidgets,mailPushSend,departurePushSend,pool,registrations,keys:{v1:Buffer.from(key,'base64url')},activeKeyId:'v1',authorizeProfile,allowedM365Tenants:tenants});
- const handler=createConnectOneHttp({service,allowedOrigin:shoOrigin,rateLimit:fixedLimiter()});
+ const rateLimit=fixedLimiter();
+ const existingHandler=createConnectOneHttp({service,allowedOrigin:shoOrigin,rateLimit});
+ // Deliberately no serverOptions. Never obtain a service-role key on Oracle.
+ const handler=mountSmartAnswer({existingHandler,allowedOrigin:shoOrigin,rateLimit,service,authorizeProfile});
  const callback=createOAuthCallbackPage({shoOrigin});
  const mailWriteEnabled=Object.values(registrations).some(r=>r.mailWrite===true||r.mailDelete===true);
  server=createLocalRuntime({handler,callback,callbackPath:callbackUrl.pathname,externalOrigin,ready:true,mailWriteEnabled});
