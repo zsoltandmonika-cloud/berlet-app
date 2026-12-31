@@ -1281,9 +1281,20 @@ async function boot(){
   if(day)element.dataset.holidayKind=day.kind;
   return element;
  }
+ function calendarCelebrationIcon(kind){
+  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
+  svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('class','co-holiday-icon');svg.setAttribute('aria-hidden','true');
+  const shapes=kind==='birthday'?['M4 13h16v7H4z','M3 16c2 2 4 2 6 0 2 2 4 2 6 0 2 2 4 2 6 0','M8 13V9m4 4V8m4 5V9','M8 6V5m4 0V3m4 3V5']:kind==='nameday'?['M12 9c-5-7-10 1-4 3-7 2-2 9 2 4 0 7 9 5 6-1 6 3 10-5 3-6 2-7-7-7-7 0Z','M12 11a2 2 0 1 0 0 4 2 2 0 0 0 0-4']:kind==='work'?['M3 8h17l-4-4M21 16H4l4 4']:['M5 21V3','M5 4c5-3 9 3 15 0v10c-6 3-10-3-15 0'];
+  for(const d of shapes){const path=document.createElementNS(ns,'path');path.setAttribute('d',d);svg.append(path)}
+  return svg;
+ }
  function calendarHolidayRow(day){
   const row=calendarHolidayStyle(node('div','','co-holiday-row'),day);
-  row.append(node('span',day.kind==='birthday'?'🎂':day.kind==='nameday'?'🌷':day.kind==='work'?'↔':'⚑','co-holiday-icon'),node('strong',calendarHolidayLabel(day)));
+  const copy=node('span','','co-celebration-copy');
+  copy.append(node('strong',calendarHolidayLabel(day)));
+  const subtitle=day.kind==='birthday'?tr('Születésnap','Birthday'):day.kind==='nameday'?tr('Névnap','Name day'):day.kind==='holiday'?tr('Hivatalos ünnepnap','Public holiday'):day.kind==='rest'?tr('Kapcsolódó pihenőnap','Related rest day'):tr('Áthelyezett munkanap','Transferred working day');
+  copy.append(node('span',subtitle,'co-celebration-subtitle'));
+  row.append(calendarCelebrationIcon(day.kind),copy);
   return row;
  }
  function renderCalendarContent(content){
@@ -1305,15 +1316,16 @@ async function boot(){
    const grid=node('div','','co-month');
    for(const day of calendarMonthGrid(calendarOverviewMonth,'mon')){
     const dayEvents=filtered.filter(item=>calendarEventOccursOn(item.event,day.date));
-    const cell=button(String(day.day),()=>{calendarSelectedDay=day.date;renderCalendarContent(content)});
+    const cell=button('',()=>{calendarSelectedDay=day.date;renderCalendarContent(content)});
+    cell.append(node('span',String(day.day),'co-day-number'));
     cell.className='co-day';cell.dataset.calendarDay=day.date;cell.dataset.outside=String(day.outside);
     cell.setAttribute('aria-pressed',String(day.date===calendarSelectedDay));
     const holiday=hungarianHolidayDay(day.date),family=familyOn(day.date);
     const celebrations=[...(holiday?[holiday]:[]),...family];
     calendarHolidayStyle(cell,holiday||family[0]);
     cell.setAttribute('aria-label',day.date+' · '+dayEvents.length+' '+tr('esemény','events')+celebrations.map(x=>' · '+calendarHolidayLabel(x)).join(''));
-    if(holiday)cell.append(node('span',calendarHolidayLabel(holiday),'co-holiday-cell-label'));
-    for(const entry of family){const badge=node('span',(entry.kind==='birthday'?'🎂 ':'🌷 ')+calendarHolidayLabel(entry).split(' · ')[0],'co-family-cell-label');badge.dataset.holidayKind=entry.kind;cell.append(badge)}
+    if(holiday){const badge=node('span','','co-holiday-cell-label');badge.append(calendarCelebrationIcon(holiday.kind),node('span',calendarHolidayLabel(holiday)));cell.append(badge)}
+    for(const entry of family){const badge=node('span','','co-family-cell-label');badge.dataset.holidayKind=entry.kind;badge.append(calendarCelebrationIcon(entry.kind),node('span',calendarHolidayLabel(entry).split(' · ')[0]));cell.append(badge)}
     if(dayEvents.length)cell.classList.add('co-day-has-events');
     const dots=node('span','','co-dots');
     for(const item of dayEvents.slice(0,3)){
@@ -1350,6 +1362,9 @@ async function boot(){
     const holiday=hungarianHolidayDay(day),family=familyOn(day);
     const heading=calendarHolidayStyle(node('h3',new Intl.DateTimeFormat(en?'en-GB':'hu-HU',{weekday:'long',year:'numeric',month:'long',day:'numeric',timeZone:'Europe/Budapest'}).format(new Date(day+'T12:00:00+01:00')),'co-agenda-date'),holiday||family[0]);
     heading.dataset.agendaDay=day;
+    const date=new Date(day+'T12:00:00+01:00'),locale=en?'en-GB':'hu-HU';
+    heading.setAttribute('aria-label',heading.textContent);
+    heading.replaceChildren(node('span',new Intl.DateTimeFormat(locale,{weekday:'short',timeZone:'Europe/Budapest'}).format(date),'co-agenda-weekday'),node('strong',String(Number(day.slice(8,10))),'co-agenda-day-number'),node('span',new Intl.DateTimeFormat(locale,{month:'short',timeZone:'Europe/Budapest'}).format(date),'co-agenda-month'));
     const group=node('section','','co-agenda-day-group');
     group.dataset.agendaGroup=day;
     heading.id='co-agenda-heading-'+day;

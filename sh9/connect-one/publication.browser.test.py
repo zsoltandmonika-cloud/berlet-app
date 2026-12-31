@@ -399,6 +399,12 @@ try:
         jan2=page.locator('[data-calendar-day="2027-01-02"]')
         expect(jan1).to_have_attribute("data-holiday-kind","holiday")
         expect(jan2).to_have_attribute("data-holiday-kind","rest")
+        # Reference grid: larger full-day tiles, vector icon and no page overflow.
+        assert jan1.bounding_box()["height"]>=62
+        expect(jan1.locator(".co-day-number")).to_have_text("1")
+        expect(jan1.locator(".co-holiday-cell-label svg")).to_have_count(1)
+        assert jan1.evaluate("(el)=>getComputedStyle(el).backgroundImage")!="none"
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
         assert jan1.evaluate("(el)=>getComputedStyle(el).backgroundColor")=="rgb(142, 63, 89)"
         assert jan2.evaluate("(el)=>getComputedStyle(el).backgroundColor")=="rgb(129, 95, 112)"
         expect(page.locator('[data-calendar-day="2027-01-09"]')).not_to_have_attribute("data-holiday-kind","rest")
@@ -423,6 +429,10 @@ try:
         first_group=page.locator('[data-agenda-group="2027-01-06"]')
         second_group=page.locator('[data-agenda-group="2027-01-07"]')
         expect(first_group.locator(".co-agenda-day-tiles > .co-holiday-row")).to_have_count(3)
+        expect(first_group.locator(".co-agenda-day-number")).to_have_text("6")
+        expect(first_group.locator(".co-holiday-row svg")).to_have_count(3)
+        assert first_group.evaluate("(el)=>el.querySelector('.co-agenda-date').getBoundingClientRect().right<=el.querySelector('.co-agenda-day-tiles').getBoundingClientRect().left")
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
         expect(second_group.locator(".co-agenda-day-tiles > .co-holiday-row")).to_have_count(3)
         gaps=page.evaluate("""() => {
             const a=document.querySelector('[data-agenda-group="2027-01-06"]');
