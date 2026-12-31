@@ -26,7 +26,7 @@ export function createMailNotificationStore({pool}){
    const r=await pool.query('SELECT cursor FROM '+S+' WHERE '+where+' AND session_id=$6 AND enabled',args(binding));
    return r.rowCount===1?{cursor:r.rows[0].cursor}:null;
   },
-  async commitBatch({binding,expectedCursor,nextCursor,eventKeys,signal}){
+  async commitBatch({binding,expectedCursor,nextCursor,eventKeys,signal,includeClaimedKeys=false}){
    const a=args(binding);
    if(!validCursor(expectedCursor)||!validCursor(nextCursor)||nextCursor===null||!Array.isArray(eventKeys)||eventKeys.length>100||new Set(eventKeys).size!==eventKeys.length||eventKeys.some(k=>typeof k!=='string'||!/^[0-9a-f]{64}$/.test(k))||expectedCursor===null&&eventKeys.length)throw Error('invalid_notification_commit');
    if(signal?.aborted)return {committed:false};
@@ -35,14 +35,14 @@ export function createMailNotificationStore({pool}){
     await client.query('BEGIN');await client.query("SET LOCAL lock_timeout='5s'");await client.query("SET LOCAL statement_timeout='15s'");
     const row=await client.query('SELECT cursor FROM '+S+' WHERE '+where+' AND session_id=$6 AND enabled FOR UPDATE',a);
     if(row.rowCount!==1||row.rows[0].cursor!==expectedCursor||signal?.aborted){await client.query('ROLLBACK');return {committed:false}}
-    let claimed=0;
+    let claimed=0;const claimedKeys=[];
     for(const key of eventKeys){
-     const result=await client.query('INSERT INTO '+R+'(owner_id,profile,provider,connection_id,device_id,event_key) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING',[...a.slice(0,5),key]);claimed+=result.rowCount;
+     const result=await client.query('INSERT INTO '+R+'(owner_id,profile,provider,connection_id,device_id,event_key) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING',[...a.slice(0,5),key]);claimed+=result.rowCount;if(result.rowCount===1&&includeClaimedKeys)claimedKeys.push(key);
     }
     await client.query('UPDATE '+S+' SET cursor=$7,updated_at=clock_timestamp() WHERE '+where+' AND session_id=$6',[...a,nextCursor]);
     if(signal?.aborted){await client.query('ROLLBACK');return {committed:false}}
     try{await client.query('COMMIT');committed=true}catch(e){destroy=true;throw e}
-    return {committed:true,claimed};
+    return {committed:true,claimed,...(includeClaimedKeys?{claimedKeys}:{})};
    }catch(e){if(!committed)try{await client.query('ROLLBACK')}catch{destroy=true}throw e}
    finally{client.release(destroy)}
   },
