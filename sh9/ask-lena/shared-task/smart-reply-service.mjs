@@ -17,9 +17,9 @@ function canonical(r){
   if(request.operation!==r.operation)throw Error('invalid_request');
   return request;
 }
-export function createSmartReplyService({coordinator,authority,generateDraft,verifyRequest,billingMode='zero_credit'}={}){
+export function createSmartReplyService({coordinator,authority,generateDraft,verifyRequest,billingMode='zero_credit',privacyMode='zero_data_retention'}={}){
   // No default worker; availability cannot be inferred from subscription or UI.
-  const required=requiredReplyPolicy(billingMode,'server');
+  const required=requiredReplyPolicy(billingMode,'server',privacyMode);
   const ready=!!required&&!!coordinator&&['inspect','redeem','confirm'].every(k=>typeof authority?.[k]==='function')&&typeof generateDraft==='function'&&(billingMode!=='existing_pool'||typeof verifyRequest==='function');
   return async function smartReply({identity,grantId,deadline,request:raw,signal}={}){
     if(!ready)return no('unavailable');
@@ -38,7 +38,7 @@ export function createSmartReplyService({coordinator,authority,generateDraft,ver
     const requestVerified=async()=>{try{return billingMode!=='existing_pool'||await verifyRequest(request,binding)===true}catch{return false}};
     const authorize=async()=>{try{if(!await requestVerified())return {allowed:false};const a=await authority.inspect(binding);return valid(a)?{allowed:true,policy:a.policy}:{allowed:false}}catch{return {allowed:false}}};
     const outcome=await runTrackedTask({scope:{ownerId:binding.ownerId,profile:binding.profile,requestId:binding.requestId,kind:'smart_reply'},
-      coordinator,signal,authorize,billingMode,execute:async({activity})=>{
+      coordinator,signal,authorize,billingMode,privacyMode,execute:async({activity})=>{
         let redeemed;
         // Atomic redemption must be durable across server instances. A busy
         // request never reaches redeem; no automatic retry or mail queue.

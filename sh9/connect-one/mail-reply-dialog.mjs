@@ -1,3 +1,4 @@
+import {REVIEWED_STANDARD,REVIEWED_CONSENT,reviewedStandardPayload} from './reviewed-standard-privacy.mjs';
 import {createReplyGateway} from './mail-reply-gateway.mjs?v=1446-rc3';
 import {confirmationLabel} from './mail-reply-facts.mjs?v=1446-rc2';
 import {LIMIT, openedText, reviewPreview} from './mail-assisted-reply-v1.mjs?v=1446-rc2';
@@ -7,7 +8,8 @@ export const spark = 'M10 3Q11 12 19 13Q11 14 10 22Q9 14 1 13Q9 12 10 3ZM19 1v7m
 
 export function attachReplyDialog({root, canEdit, insert, config, currentBinding, message, signal, en, smartAnswer=null}) {
   const doc = root.ownerDocument, win = doc.defaultView;
-  const gateway = createReplyGateway({config,currentBinding,...(typeof smartAnswer==='function'?{billingMode:'existing_pool',serverDraft:smartAnswer}:{})});
+  const reviewedStandard=typeof smartAnswer==='function'&&config.mailAssistedReplyPrivacyMode===REVIEWED_STANDARD;
+  const gateway = createReplyGateway({config,currentBinding,...(typeof smartAnswer==='function'?{billingMode:'existing_pool',serverDraft:smartAnswer,privacyMode:reviewedStandard?REVIEWED_STANDARD:'zero_data_retention'}:{})});
   const tr = (hu,english) => en ? english : hu;
   function element(tag, value = '', cls = '') {
     const node = doc.createElement(tag);
@@ -61,6 +63,11 @@ export function attachReplyDialog({root, canEdit, insert, config, currentBinding
   const source = element('details','','co-reply-source');
   const excerpt = element('p');
   source.append(element('summary',tr('Felhasznált levélszöveg','Review message context')),excerpt);
+  const {label:excerptLabel,field:excerptField}=textarea('reviewedExcerpt',tr('Az AI-nak szánt, változatlan levélrészlet (legfeljebb 2000 karakter)','Unchanged excerpt to send to AI (maximum 2000 characters)'),2000,4);
+  const privacyApproval=element('label','','co-reply-confirmation'), privacyCheck=element('input');
+  privacyCheck.type='checkbox';privacyCheck.autocomplete='off';
+  privacyApproval.append(privacyCheck,element('span',tr('Átnéztem a levélrészletet, az utasítást és a finomítandó szöveget. Nem tartalmaznak érzékeny vagy azonosító adatot. Hozzájárulok az OpenAI API-feldolgozáshoz; biztonsági célú adatmegőrzés általában legfeljebb 30 nap lehet.','I reviewed the excerpt, instructions and refinement text. They contain no sensitive or identifying data. I consent to OpenAI API processing; abuse-monitoring retention may generally be up to 30 days.')));
+  if(reviewedStandard){excerpt.hidden=true;source.append(excerptLabel);prompt.after(privacyApproval);}
   const settings = element('div','','co-reply-settings');
   function option(name,label,choices) {
     const wrap = element('label',label), select = element('select');
@@ -92,16 +99,16 @@ export function attachReplyDialog({root, canEdit, insert, config, currentBinding
   const footer = element('footer');
   const cancel = button('cancel',tr('Mégse','Cancel')), generate = button('generate',''), apply = button('insert',tr('Beillesztés','Insert'));
   footer.append(cancel,generate,apply);
-  panel.append(source,prompt,settings,result,status);
+  panel.append(source,prompt,...(reviewedStandard?[privacyApproval]:[]),settings,result,status);
   dialog.append(header,panel,footer);
   root.querySelector('form').before(launch);
   root.append(dialog);
 
-  let mismatch = false, context = '', turn = null, pending = false, listening = false, voice = null;
+  let mismatch = false, context = '', fullContext='', turn = null, pending = false, listening = false, voice = null;
   const active = () => dialog.open && turn && !turn.signal.aborted && canEdit() && gateway.current();
   // Local review only. Bind the gesture to this exact set of inputs and
   // preview, never to a provider field, stored preference or send checkbox.
-  const settingsKey = () => JSON.stringify([instruction.value,language.value,tone.value,length.value]);
+  const settingsKey = () => JSON.stringify([instruction.value,language.value,tone.value,length.value,...(reviewedStandard?[context]:[])]);
   let generatedFor = null, reviewed = null, approved = null, revocation = null;
   function resetReview() {
     reviewed = approved = null;
@@ -137,12 +144,14 @@ export function attachReplyDialog({root, canEdit, insert, config, currentBinding
     launch.disabled = mismatch || !canEdit() || !gateway.current();
     const refining = !result.hidden;
     generate.textContent = pending ? tr('Készül…','Drafting…') : refining ? tr('Finomítás','Refine') : tr('Készítés','Generate');
-    generate.disabled = mismatch || !active() || !gateway.available() || pending || listening || !instruction.value.trim() ||
+    const privacyAllowed=!reviewedStandard||privacyCheck.checked&&reviewedStandardPayload({untrusted:{message:context.trim()},instruction:instruction.value,preview:refining?preview.value:null},fullContext);
+    generate.disabled = !privacyAllowed || mismatch || !active() || !gateway.available() || pending || listening || !instruction.value.trim() ||
       !context || (refining && !preview.value.trim());
     apply.hidden = !refining;
     apply.disabled = mismatch || !active() || pending || listening || !canInsert();
     confirm.disabled = mismatch || !active() || pending || listening || !reviewed?.confirmation;
     for (const field of [language,tone,length,instruction,preview]) field.disabled = pending || !turn;
+    if(reviewedStandard){excerptField.disabled=pending||!turn;privacyCheck.disabled=pending||!turn;}
     voice?.sync();
   }
 
@@ -173,6 +182,7 @@ export function attachReplyDialog({root, canEdit, insert, config, currentBinding
     generatedFor = null;
     resetReview();
     pending = false;
+    if(reviewedStandard){privacyCheck.checked=false;excerptField.value='';fullContext='';}
   }
   function revokePreview() {
     // This also cancels a pending refinement that used the withdrawn preview.
@@ -194,14 +204,15 @@ export function attachReplyDialog({root, canEdit, insert, config, currentBinding
     if (mismatch || !canEdit() || !gateway.current() || dialog.open || signal.aborted) return;
     turn = new AbortController();
     result.hidden = true;
-    source.open = false;
+    source.open = reviewedStandard;
+    if(reviewedStandard){privacyCheck.checked=false;excerptField.value='';fullContext='';}
     language.value = 'auto'; tone.value = 'neutral'; length.value = 'standard';
     if (!gateway.available()) status.textContent = unavailable;
     else {
-      try { context = excerpt.textContent = openedText(message,doc); }
+      try { fullContext=openedText(message,doc); if(reviewedStandard){context='';excerptField.value='';excerpt.textContent=fullContext;excerpt.hidden=false;}else context=excerpt.textContent=fullContext; }
       catch { status.textContent = tr('A levél üres, hiányos vagy túl hosszú. Válaszolj kézzel.','Empty, incomplete or oversized message. Reply manually.'); }
     }
-    source.hidden = !context;
+    source.hidden = reviewedStandard?!fullContext:!context;
     dialog.showModal();
     panel.scrollTop = 0;
     observer.observe(doc.body,{childList:true,subtree:true});
@@ -222,6 +233,8 @@ export function attachReplyDialog({root, canEdit, insert, config, currentBinding
   generate.onclick = async () => {
     if (!active() || generate.disabled || pending) return;
     const run = turn, inputs = settingsKey();
+    const consent=reviewedStandard&&privacyCheck.checked?REVIEWED_CONSENT:undefined;
+    if(reviewedStandard)privacyCheck.checked=false;
     generatedFor = null;
     resetReview();
     pending = true;
@@ -229,7 +242,7 @@ export function attachReplyDialog({root, canEdit, insert, config, currentBinding
     sync();
     try {
       const answer = await gateway.generate({message:context,instruction:instruction.value,
-        language:language.value,tone:tone.value,length:length.value,preview:result.hidden?null:preview.value},run.signal);
+        language:language.value,tone:tone.value,length:length.value,preview:result.hidden?null:preview.value},run.signal,consent);
       if (turn !== run || !active()) return;
       revocation?.removeEventListener('abort',revokePreview);
       revocation = answer.revocation;
@@ -276,8 +289,10 @@ export function attachReplyDialog({root, canEdit, insert, config, currentBinding
   cancel.onclick = close;
   dialog.oncancel = event => {event.preventDefault();close()};
   dialog.oninput = event => {
+    if(reviewedStandard&&event.target!==privacyCheck&&event.target!==confirm)privacyCheck.checked=false;
+    if(reviewedStandard&&event.target===excerptField)context=excerptField.value.trim();
     if (event.target === confirm) approved = confirm.checked ? reviewed : null;
-    else if (!result.hidden) reviewEdits();
+    else if (event.target!==privacyCheck&&!result.hidden) reviewEdits();
     sync();
   };
   signal.addEventListener('abort',close,{once:true});

@@ -1,3 +1,4 @@
+import {REVIEWED_STANDARD,REVIEWED_CONSENT,reviewedStandardPayload} from './reviewed-standard-privacy.mjs';
 import {requiredReplyPolicy,matchesReplyPolicy} from './mail-reply-policy.mjs';
 import {makeRequest, checkResponse, VERSION} from './mail-assisted-reply-v1.mjs?v=1446-rc2';
 import {validMailFolder} from './mail-folders.mjs';
@@ -43,8 +44,8 @@ async function callAdapter(fn, ...args) {
 // currentBinding reads the active, authenticated reply view, never mailbox APIs.
 // Only the authority sees scope. At consume it must atomically recheck scope,
 // entitlement and policy, spend the one-use grant and return the draft worker.
-export function createReplyGateway({config, currentBinding, authorize = approvedAuthorizer, timeoutMs = 15000, billingMode='zero_credit', serverDraft=null}) {
-  const requiredPolicy=requiredReplyPolicy(billingMode,'browser');
+export function createReplyGateway({config, currentBinding, authorize = approvedAuthorizer, timeoutMs = 15000, billingMode='zero_credit', serverDraft=null,privacyMode='zero_data_retention'}) {
+  const requiredPolicy=requiredReplyPolicy(billingMode,'browser',privacyMode);
   const requiredFields=['version','requestId','operation','binding','expiresAt','revocation','consume',...Object.keys(requiredPolicy??{})];
   const scope = binding(currentBinding());
   const matches = value => JSON.stringify(scope) === JSON.stringify(binding(value));
@@ -55,11 +56,12 @@ export function createReplyGateway({config, currentBinding, authorize = approved
   }
   function available() { return !!requiredPolicy && current() && (typeof authorize === 'function'||billingMode==='existing_pool'&&typeof serverDraft==='function'); }
 
-  async function generate(input, signal) {
+  async function generate(input, signal, privacyConsent) {
     if (!available()) throw Error('unavailable');
     if (running) throw Error('busy');
     if (signal.aborted) throw Error('cancelled');
     const request = makeRequest({...input, requestId:crypto.randomUUID()});
+    if(privacyMode===REVIEWED_STANDARD&&(typeof serverDraft!=='function'||privacyConsent!==REVIEWED_CONSENT||!reviewedStandardPayload(request)))throw Error('unsafe_content');
     // Keep even the cancellation objects separate. The authority may have
     // attached request tracing metadata to its own signal.
     const controller = new AbortController(), worker = new AbortController();
@@ -87,7 +89,7 @@ export function createReplyGateway({config, currentBinding, authorize = approved
         // The server issues and redeems the real grant in one transaction flow.
         // No local policy attestation, token, or simulated grant is accepted.
         let result;
-        try{result=await serverDraft(scope,request,deadline,worker.signal)}catch(e){throw Error(['busy','cancelled','session_changed'].includes(e?.message)?(e.message==='session_changed'?'reply_mismatch':e.message):'unavailable')}
+        try{result=await serverDraft(scope,request,deadline,worker.signal,privacyConsent)}catch(e){throw Error(['busy','cancelled','session_changed'].includes(e?.message)?(e.message==='session_changed'?'reply_mismatch':e.message):'unavailable')}
         guard();const answer=checkResponse(result,request);guard();
         // Local preview isolation; server-side post-generation revocation
         // must be checked before activation of this route.

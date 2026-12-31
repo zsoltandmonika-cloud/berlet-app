@@ -1,5 +1,6 @@
 // Review-only Oracle HTTP route. Mount alongside the existing Connect One
 // handler, not as a separate server. No activation or credentials by default.
+import {REVIEWED_STANDARD,REVIEWED_CONSENT} from '../../connect-one/reviewed-standard-privacy.mjs';
 import {checkResponse} from '../../connect-one/mail-assisted-reply-v1.mjs';
 const path='/connect-one/v1/smart-answer';
 const maxBytes=65536;
@@ -16,7 +17,7 @@ async function readBody(req){
  const bytes=new Uint8Array(total);let at=0;for(const x of chunks){bytes.set(x,at);at+=x.byteLength}
  return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
 }
-export function createSmartAnswerHttp({enabled=false,allowedOrigin,rateLimit,answer,existingHandler}={}){
+export function createSmartAnswerHttp({enabled=false,allowedOrigin,rateLimit,answer,existingHandler,privacyMode='zero_data_retention'}={}){
  const origin=new URL(allowedOrigin);
  if(origin.protocol!=='https:'||origin.origin!==allowedOrigin||typeof rateLimit!=='function'||typeof existingHandler!=='function')throw Error('invalid_http_config');
  return async req=>{
@@ -38,10 +39,10 @@ export function createSmartAnswerHttp({enabled=false,allowedOrigin,rateLimit,ans
   try{
    if(await rateLimit({session,operation:'smart-answer'})!==true)return no(429,'denied');
    let body;try{body=await readBody(req)}catch{return no(400,'invalid_request')}
-   if(!exact(body,['profile','selection','request','deadline'])||!['z','m'].includes(body.profile)||body.selection?.profile!==body.profile||
+   if(!exact(body,privacyMode===REVIEWED_STANDARD?['profile','selection','request','deadline','privacyConsent']:['profile','selection','request','deadline'])||privacyMode===REVIEWED_STANDARD&&body.privacyConsent!==REVIEWED_CONSENT||!['z','m'].includes(body.profile)||body.selection?.profile!==body.profile||
      !Number.isSafeInteger(body.deadline)||body.deadline<=Date.now()||body.deadline>Date.now()+15000)return no(400,'invalid_request');
    if(req.signal.aborted)return no(499,'cancelled');
-   const result=await answer({session,body:{selection:body.selection,request:body.request,deadline:body.deadline},signal:req.signal});
+   const result=await answer({session,body:{selection:body.selection,request:body.request,deadline:body.deadline,...(privacyMode===REVIEWED_STANDARD?{privacyConsent:body.privacyConsent}:{})},signal:req.signal});
    if(req.signal.aborted)return no(499,'cancelled');
    if(result?.ok!==true){const code=Object.hasOwn(statuses,result?.code)?result.code:'unavailable';return no(statuses[code],code)}
    if(Date.now()>=body.deadline)return no(499,'cancelled');
