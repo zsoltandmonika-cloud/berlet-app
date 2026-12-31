@@ -1,24 +1,24 @@
 {
   "schema": "healthhub.daily-health-public/1",
   "date": "2026-12-31",
-  "generatedAt": "2026-12-31T03:52:45+01:00",
+  "generatedAt": "2026-12-31T07:41:55+01:00",
   "location": "Budapest",
   "weather": {
     "available": true,
-    "observedAt": "2026-12-31T03:45",
-    "temperature": 6.1,
-    "apparentTemperature": 2.8,
+    "observedAt": "2026-12-31T07:30",
+    "temperature": 7.2,
+    "apparentTemperature": 3.8,
     "daytimeMaxFeelsLike": 5.5,
-    "uvMax": 1.1,
-    "pressureHpa": 1012.1,
-    "pressureChange6h": -4.0,
-    "windGust": 24.1
+    "uvMax": 1.0,
+    "pressureHpa": 1010.0,
+    "pressureChange6h": -4.4,
+    "windGust": 26.3
   },
   "air": {
     "available": true,
-    "observedAt": "2026-12-31T03:00",
-    "aqi": 44.0,
-    "pm25": 21.5,
+    "observedAt": "2026-12-31T07:00",
+    "aqi": 26.0,
+    "pm25": 8.1,
     "pollen": {
       "available": true,
       "name": "Éger",
