@@ -1,13 +1,11 @@
 import {BUDY_FOREGROUND_ENABLED,startBudyForeground} from './budy-mail-foreground-v1.mjs';
-import {LIVE_CONFIG} from '../connect-one/live-config.mjs';
-import {createConnectOneClient} from '../connect-one/live-client.mjs';
-import {createExistingShoSessionReader} from '../connect-one/sho-session-reader.mjs';
 const profile=()=>{try{const p=localStorage.getItem('hh-profile');return ['z','m'].includes(p)?p:null}catch{return null}};
 function script(src){return new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=src;s.onload=resolve;s.onerror=()=>{s.remove();reject(Error('setup_failed'))};document.head.append(s)})}
 function decodePayload(token){try{const segment=token.split('.')[1];return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(segment.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))))}catch{return null}}
 let pending=null;
 async function getClient(){
  if(!pending)pending=(async()=>{
+  const [{LIVE_CONFIG},{createConnectOneClient},{createExistingShoSessionReader}]=await Promise.all([import('../connect-one/live-config.mjs'),import('../connect-one/live-client.mjs'),import('../connect-one/sho-session-reader.mjs')]);
   if(!window.HH_CENTRAL_VAULT?.enabled)await script('/berlet-app/healthhub/central-vault/config.js');
   if(!window.supabase?.createClient)await script('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.2/dist/umd/supabase.min.js');
   const cfg=window.HH_CENTRAL_VAULT;
