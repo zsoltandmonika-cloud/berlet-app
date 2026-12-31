@@ -43,6 +43,8 @@ internal object BudyNativeLease {
         p to open(p,prefs(c).getString("sealed",null)?:return null)
     }.getOrNull()
     fun clear(c:Context){prefs(c).edit().clear().commit();BudyMailOverlay.dismiss()}
+    private fun tokenHash(value:String)=MessageDigest.getInstance("SHA-256").digest(value.toByteArray(Charsets.UTF_8)).joinToString(""){"%02x".format(it.toInt() and 255)}
+    @Synchronized fun tokenChanged(c:Context,token:String){if(prefs(c).contains("sealed")&&prefs(c).getString("token_hash",null)!=tokenHash(token))clear(c)}
     private fun call(op:String,bearer:String,body:JSONObject):JSONObject?{
         if(op !in setOf("budy-native-redeem","budy-native-authorize","budy-native-test-ack")||!secretPattern.matches(bearer))return null
         return runCatching{
@@ -71,7 +73,7 @@ internal object BudyNativeLease {
         val digest=MessageDigest.getInstance("SHA-256").digest(secret.toByteArray(Charsets.UTF_8)).joinToString(""){"%02x".format(it.toInt() and 255)}
         val result=call("budy-native-redeem",code,JSONObject().put("profile",profile).put("keyHash",digest).put("fcmToken",fcmToken))
         if(result?.opt("paired")!=true||result.opt("enabled")!=false||ConnectOneNativeRefresh.owner(c)!=profile)return false
-        return runCatching{prefs(c).edit().putString("profile",profile).putString("sealed",seal(profile,secret)).commit()}.getOrDefault(false)
+        return runCatching{prefs(c).edit().putString("profile",profile).putString("sealed",seal(profile,secret)).putString("token_hash",tokenHash(fcmToken)).commit()}.getOrDefault(false)
     }
     data class Permission(val profile:String,val sound:Boolean)
     fun authorize(c:Context,event:BudyMailEvent):Permission?{
