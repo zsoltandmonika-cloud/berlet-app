@@ -11,5 +11,8 @@ export function senderDomainFields(address){
  const m=/^([A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]{1,64})@([^@]+)$/.exec(address);
  if(!m||m[1].startsWith('.')||m[1].endsWith('.')||m[1].includes('..'))return {};
  const domain=validSenderDomain(m[2]);
- return domain?{senderDomain:domain}:{};
+ return domain?{senderDomain:domain,...(address.toLowerCase()==='adopraxis@menedzserpraxis.hu'?{senderBrandHint:'adopraxis'}:{})}:{};
 }
+
+// Narrow decorative hint only; never export the underlying mailbox or infer from display names.
+export function validSenderBrandHint(value,domain){return value==='adopraxis'&&validSenderDomain(domain)==='menedzserpraxis.hu'?'adopraxis':null;}
