@@ -1,0 +1,62 @@
+name: Build 75 — actual native RemoteViews visual probes
+on:
+  push:
+    branches: [qa/sho-connect-one-build75-visual]
+permissions:
+  contents: read
+jobs:
+  visual:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+      - name: Verify only QA harness differs from exact candidate
+        run: |
+          git diff --name-only 79b2e957392b8324cb9c1cb040ad5621457dab1b HEAD | sort
+          python3 - <<'PY'
+          import subprocess
+          expected=set(["healthhub/android-bridge/app/build.gradle.kts","healthhub/android-bridge/app/src/androidTest/java/hu/zsoltmonika/healthhubbridge/WidgetVisualProbe.kt",".github/workflows/sho-connect-one-build75-visual-qa.yml","healthhub/android-bridge/scripts/widget-visual-build75.sh"])
+          actual=set(subprocess.check_output(['git','diff','--name-only','79b2e957392b8324cb9c1cb040ad5621457dab1b','HEAD'],text=True).splitlines())
+          assert actual==expected,(actual,expected)
+          PY
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Generate the exact candidate's bundled logo assets
+        run: |
+          python3 -m pip install --disable-pip-version-check playwright==1.57.0
+          python3 -m playwright install --with-deps chromium
+          python3 healthhub/android-bridge/scripts/export-widget-brands.py
+      - name: Compile debug application and probe (no production secrets)
+        working-directory: healthhub/android-bridge
+        run: gradle :app:assembleDebug :app:assembleDebugAndroidTest --stacktrace
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Capture actual Android layout from production RemoteViews renderer
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: bash healthhub/android-bridge/scripts/widget-visual-build75.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Build75-native-visual-probes
+          path: widget-visual/
+          if-no-files-found: error
