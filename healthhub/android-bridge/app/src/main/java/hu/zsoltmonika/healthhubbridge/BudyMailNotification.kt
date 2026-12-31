@@ -89,6 +89,24 @@ internal object BudyMailNotification {
         }catch(_:SecurityException){false}
     }
 
+    /** Test is local, generic, user-initiated and never opens a real mailbox. */
+    fun testChime(context:Context,profile:String,testId:String):Boolean{
+        if(profile!=ConnectOneNativeRefresh.owner(context)||!BudyMailEvent.validId(testId)||soundUri(context)==null)return false
+        if(Build.VERSION.SDK_INT>=33&&ContextCompat.checkSelfPermission(context,Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)return false
+        val manager=context.getSystemService(NotificationManager::class.java)?:return false
+        if(!manager.areNotificationsEnabled())return false
+        val id=channel(context,manager,BudyMailEvent(testId,System.currentTimeMillis()+60000,false,false),profile)
+        if(manager.getNotificationChannel(id)?.importance==NotificationManager.IMPORTANCE_NONE)return false
+        return runCatching{
+            val b=Notification.Builder(context,id).setSmallIcon(android.R.drawable.ic_dialog_email)
+                .setContentTitle("Budy · Teszt").setContentText("Ellenőrizd a Loud Edition hangjelzést.")
+                .setVisibility(Notification.VISIBILITY_PRIVATE).setAutoCancel(true)
+            val asset=context.resources.getIdentifier("budy_postman","drawable",context.packageName)
+            if(asset!=0)BitmapFactory.decodeResource(context.resources,asset)?.let{b.setLargeIcon(it)}
+            manager.notify("budy-test:"+testId,NOTIFICATION_ID,b.build());true
+        }.getOrDefault(false)
+    }
+
     /** Only the explicitly created, immutable native click reaches this route. */
     fun captureClick(intent:Intent?):String? {
         if(intent?.action!=ACTION_OPEN)return null
