@@ -44,6 +44,6 @@ test('actual builder output parses as JS and accounts for unused and unknown hol
 });
 test('builder rejects missing or duplicate anchors and unknown baseline',()=>{
  assert.throws(()=>patchV50(bundle(original.replace("if(!out)throw Error('missing response');",""))),/anchor mismatch/);
- assert.throws(()=>patchV50(bundle(original+"\nif(!out)throw Error('missing response');")),/anchor mismatch/);
+ assert.throws(()=>patchV50(bundle(original+"\n   if(!out)throw Error('missing response');")),/anchor mismatch/);
  assert.throws(()=>patchV50({...bundle(original),version:51}),/wrong baseline/);
 });
