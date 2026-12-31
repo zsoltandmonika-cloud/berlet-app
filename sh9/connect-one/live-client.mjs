@@ -41,6 +41,14 @@ export function createConnectOneClient({apiOrigin,callbackUrl,getSession,fetcher
   return data;
  }
  return Object.freeze({
+  // Proposed authenticated resolver contract. Production caller stays gated
+  // until the private Connect One runtime implements and verifies this endpoint.
+  async resolveBudyEvent(profile,{eventId,signal}={}){
+   if(typeof eventId!=='string'||!uuid.test(eventId))throw Error('invalid_notification_binding');
+   const d=await request(profile,'mail-notification-event',{eventId:eventId.toLowerCase()},signal);
+   if(!d||Object.keys(d).sort().join(',')!=='connectionId,eventId,itemId,kind,profile,provider'||d.kind!=='mail'||d.profile!==profile||d.eventId!==eventId.toLowerCase()||!providers.has(d.provider)||typeof d.connectionId!=='string'||!uuid.test(d.connectionId)||(d.provider==='gmail'?!validGmailMessageId(d.itemId):!validGraphMessageId(d.itemId)))throw Error('invalid_live_response');
+   return d;
+  },
   async notificationDevice(profile,connection,{action,endpoint,signal}={}){
    const c=validateConnection(connection,profile);if(!['status','enable','disable'].includes(action)||typeof endpoint!=='string'||endpoint.length<60||endpoint.length>1800)throw Error('invalid_notification_binding');
    const d=await request(profile,'snapshot',{provider:c.provider,connectionId:c.connectionId,kind:'notification-device',action,endpoint},signal);
