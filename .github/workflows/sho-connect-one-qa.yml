@@ -1,5 +1,11 @@
 name: SHO Connect One QA
 on:
+  push:
+    branches:
+      - 'feat/budy-mail-runtime-1473'
+    paths:
+      - 'sh9/connect-one/**'
+      - '.github/workflows/sho-connect-one-qa.yml'
   pull_request:
     paths:
       - 'sh9/connect-one/**'
