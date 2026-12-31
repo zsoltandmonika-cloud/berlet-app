@@ -1,0 +1,5 @@
+# Local Budy pilot Firebase configuration must stay out of public Git.
+/src/budyFirebasePrivate/
+/google-services.json
+/src/debug/google-services.json
+/src/release/google-services.json

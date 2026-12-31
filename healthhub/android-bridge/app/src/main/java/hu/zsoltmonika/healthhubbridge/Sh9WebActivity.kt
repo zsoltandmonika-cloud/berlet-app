@@ -296,6 +296,7 @@ class Sh9WebActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        BudyMailNotification.captureClick(intent)?.let { target -> pendingWidgetItem=null;widgetPairTicket=null;openWidgetInBrowser(target);return }
         val offer=ConnectOneNativeRefresh.pairingOffer(this,intent.getStringExtra(EXTRA_CO_WIDGET_PAIR))
         if(offer!=null){widgetPairTicket=offer.ticket;web?.loadUrl(CO_WIDGET_PAIR_URL);return}
         captureWidgetItem(intent)?.let { target -> widgetPairTicket=null;openWidgetInBrowser(target,pendingWidgetItem);return }
@@ -567,6 +568,7 @@ class Sh9WebActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        BudyMailNotification.captureClick(intent)?.let { target -> openWidgetInBrowser(target);return }
         widgetPairTicket=ConnectOneNativeRefresh.pairingOffer(this,intent?.getStringExtra(EXTRA_CO_WIDGET_PAIR))?.ticket
         pendingGoogleCode = intent?.getStringExtra(EXTRA_GOOGLE_AUTH_CODE_V1063)
             ?.takeIf { Regex("[A-Za-z0-9._~-]{8,1024}").matches(it) }
