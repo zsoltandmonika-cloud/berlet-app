@@ -46,7 +46,7 @@ def defined_classes(z):
             _,pos=uleb(data,off)
             end=data.find(b'\\0',pos)
             require(end>=pos,'invalid DEX string')
-            strings.append(data[pos:end].decode('utf-8'))
+            strings.append(data[pos:end].decode('ascii',errors='ignore'))
         types=[struct.unpack_from('<I',data,type_off+i*4)[0] for i in range(type_count)]
         for i in range(class_count):
             idx=struct.unpack_from('<I',data,class_off+i*32)[0]
