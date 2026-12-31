@@ -1,3 +1,4 @@
+import {projectBudySettings} from './budy-mail-settings-v1.mjs';
 import {validateFolderTreeAction,projectFolderTreeResult} from './outlook-folder-tree-model.mjs?v=20261228-bootfix-2';
 import {validCalendarCollectionId,projectCalendarCollections} from './calendar-collection-id.mjs';
 import {projectWidgetRequest} from './widget-live.mjs';
@@ -43,6 +44,16 @@ export function createConnectOneClient({apiOrigin,callbackUrl,getSession,fetcher
  return Object.freeze({
   // Proposed authenticated resolver contract. Production caller stays gated
   // until the private Connect One runtime implements and verifies this endpoint.
+  async budySettings(profile,{preferences,signal}={}){
+   const data=await request(profile,'budy-mail-settings',preferences===undefined?{}:{preferences:projectBudySettings(preferences)},signal);
+   if(data?.profile!==profile)throw Error('invalid_live_response');return projectBudySettings(data.preferences);
+  },
+  async budyIndicator(profile,{eventId,signal}={}){
+   if(typeof eventId!=='string'||!uuid.test(eventId))throw Error('invalid_notification_binding');
+   const d=await request(profile,'budy-mail-indicator',{eventId:eventId.toLowerCase()},signal);
+   if(d?.profile!==profile||d.eventId!==eventId.toLowerCase()||typeof d.enabled!=='boolean'||typeof d.sound!=='boolean'||d.sound&&!d.enabled)throw Error('invalid_live_response');
+   return {enabled:d.enabled,sound:d.sound};
+  },
   async resolveBudyEvent(profile,{eventId,signal}={}){
    if(typeof eventId!=='string'||!uuid.test(eventId))throw Error('invalid_notification_binding');
    const d=await request(profile,'mail-notification-event',{eventId:eventId.toLowerCase()},signal);
