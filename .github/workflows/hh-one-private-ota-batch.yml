@@ -120,7 +120,9 @@ jobs:
           if ! bash "$GITHUB_WORKSPACE/.github/private-ota-batch/build.sh" >"$RUNNER_TEMP/private-ota-sign.log" 2>&1; then
             stage=$(cat "$RUNNER_TEMP/private-ota-stage" 2>/dev/null || true)
             case "$stage" in source|samsung|keystore|bridge-build|private-input|budy-build|verify|encrypt) ;; *) stage=unknown ;; esac
-            echo "::error::Signed pair stopped at $stage. No plaintext or partial APK exported."
+            gate=$(cat "$RUNNER_TEMP/private-ota-verify-gate" 2>/dev/null || true)
+            case "$gate" in baseline-digest|manifest-read-and-signer|identity-75|identity-76|identity-77|v2-75|v2-76|v2-77|alignment-75|alignment-76|alignment-77|bridge-application|bridge-permissions|budy-manifest|baseline-widget-assets|size-bridge|size-budy|widget-assets-bridge|widget-assets-budy|feature-markers-bridge|feature-markers-budy|budy-marker-bridge|budy-marker-budy|bridge-private-resource-exclusion|budy-private-resource-integrity|receipt) ;; *) gate=unavailable ;; esac
+            echo "::error::Signed pair stopped at $stage / $gate. No plaintext or partial APK exported."
             exit 1
           fi
           echo 'Signed bridge and Budy candidates verified, encrypted only. No OTA promotion.' >> "$GITHUB_STEP_SUMMARY"

@@ -2,6 +2,7 @@
 import collections
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -20,36 +21,54 @@ def permissions(root):
     return collections.Counter((x.tag,tuple(sorted(x.attrib.items()))) for x in root if x.tag.startswith(('uses-permission','permission')))
 def assets(z):
     return {n:hashlib.sha256(z.read(n)).hexdigest() for n in z.namelist() if n.startswith('assets/co-widget-brands/') and not n.endswith('/')}
+def gate(name):
+    Path(os.environ['RUNNER_TEMP'],'private-ota-verify-gate').write_text(name+'\n')
 def validate():
+    gate('baseline-digest')
     base,bridge,budy,resources,output=map(Path,sys.argv[1:])
     require(hashlib.sha256(base.read_bytes()).hexdigest()=='acf0674c9604f58117ddbc3b1df06e460df9cdf5ce035fe11ee28a027d5ddbf1','original Build75 digest')
+    gate('manifest-read-and-signer')
     roots=[read_apk(p,True) for p in (base,bridge,budy)]
     for p,r,code,version in zip((base,bridge,budy),roots,('75','76','77'),('0.15.48','0.15.49','0.15.50')):
+        gate('identity-'+code)
         require((r.get('package'),r.get(A+'versionCode'),r.get(A+'versionName'))==(PACKAGE,code,version),'package/version gate')
         require(r.find('application').get(A+'debuggable','false')=='false','debuggable')
         require(r.find('application').get(A+'allowBackup')=='false','backup')
         require(r.find('uses-sdk').get(A+'minSdkVersion')=='29' and r.find('uses-sdk').get(A+'targetSdkVersion')=='35','SDK gate')
+        gate('v2-'+code)
         v=subprocess.check_output(['apksigner','verify','--verbose',str(p)],stderr=subprocess.DEVNULL,text=True)
         require('Verified using v2 scheme (APK Signature Scheme v2): true' in v,'v2 signer')
+        gate('alignment-'+code)
         subprocess.run(['zipalign','-c','4',str(p)],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,check=True)
+    gate('bridge-application')
     require(canonical(roots[0].find('application'))==canonical(roots[1].find('application')),'bridge application/component delta')
+    gate('bridge-permissions')
     require(permissions(roots[0])==permissions(roots[1]),'bridge permission delta')
+    gate('budy-manifest')
     compare(roots[0],roots[2],False)
+    gate('baseline-widget-assets')
     with zipfile.ZipFile(base) as z: original=assets(z)
     require(len([n for n in original if n.endswith('.png')])>=20,'baseline widget assets')
     for p,has_budy in ((bridge,False),(budy,True)):
+        gate('size-'+('budy' if has_budy else 'bridge'))
         require(p.stat().st_size>base.stat().st_size*.70,'truncated APK')
         with zipfile.ZipFile(p) as z:
+            gate('widget-assets-'+('budy' if has_budy else 'bridge'))
             require(z.testzip() is None and assets(z)==original,'widget assets or ZIP integrity')
             dex=b''.join(z.read(n) for n in z.namelist() if n.startswith('classes') and n.endswith('.dex'))
+            gate('feature-markers-'+('budy' if has_budy else 'bridge'))
             for marker in MARKERS+(b'PrivateOtaBridge',b'private-ota-download'):
                 require(marker in dex,'existing/native OTA feature marker')
+            gate('budy-marker-'+('budy' if has_budy else 'bridge'))
             for marker in (b'BudyFirebaseService',b'BudyFirebasePairingActivity'):
                 require((marker in dex)==has_budy,'Budy component marker')
         if not has_budy:
+            gate('bridge-private-resource-exclusion')
             dump=subprocess.check_output(['aapt2','dump','resources',str(p)],stderr=subprocess.DEVNULL,text=True)
             require(not re.search(r'(?m)^\s*resource\s+0x[0-9a-fA-F]+\s+(?:raw/budy_mail_chime_loud|drawable/budy_postman|string/(?:google_app_id|google_api_key|gcm_defaultSenderId|project_id))(?:\s|$)',dump),'private resource in bridge')
+    gate('budy-private-resource-integrity')
     check_media(budy,resources)
+    gate('receipt')
     receipt={'applicationId':PACKAGE,'signerSha256':SIGNER,'candidates':[{'versionCode':code,'version':version,'sha256':hashlib.sha256(p.read_bytes()).hexdigest(),'size':p.stat().st_size} for p,code,version in ((bridge,76,'0.15.49'),(budy,77,'0.15.50'))]}
     output.write_text(json.dumps(receipt,indent=2)+'\n')
     print('PASS: exact signer, versions, manifest, original feature and private-resource gates for both candidates.')
