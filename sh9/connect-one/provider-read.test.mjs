@@ -129,3 +129,9 @@ test('Graph sender domain uses existing structured From only and browser mail-li
  const plain=(await createFolderReader({folder:'inbox',transport}).inbox()).rows;
  assert.equal('senderDomain' in plain[0],false);
 });
+
+ test('Graph exact AdóPraxis hint is browser-only and does not expose mailbox',async()=>{
+ const raw={id:'a',subject:'Fixture',receivedDateTime:'2026-12-26T09:00:00Z',isRead:false,from:{emailAddress:{name:'Fixture',address:'ADOPRAXIS@MENEDZSERPRAXIS.HU'}}};
+ for(const provider of ['outlook','m365']){const getJson=async()=>({value:[raw,{...raw,id:'b',from:{emailAddress:{name:'AdóPraxis',address:'other@menedzserpraxis.hu'}}}]});const {rows}=await createReadAdapter({provider,widgetMetadata:true,mailListMetadata:true,getJson}).inbox();assert.equal(rows[0].senderBrandHint,'adopraxis');assert.equal(rows[0].senderDomain,'menedzserpraxis.hu');assert.equal('senderAddress' in rows[0],false);assert.equal('senderBrandHint' in rows[1],false);const widget=await createReadAdapter({provider,widgetMetadata:true,getJson}).inbox();assert.equal('senderBrandHint' in widget.rows[0],false);}
+ const transport={readFolderPage:async()=>({data:{value:[raw]},next:null})};assert.equal((await createFolderReader({folder:'inbox',transport,mailListMetadata:true}).inbox()).rows[0].senderBrandHint,'adopraxis');assert.equal('senderBrandHint' in (await createFolderReader({folder:'inbox',transport}).inbox()).rows[0],false);
+ });
