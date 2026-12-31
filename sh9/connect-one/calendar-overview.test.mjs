@@ -55,3 +55,23 @@ test('all-day multi-day events cover every date, exclusive end; ongoing events r
  assert.equal(calendarEventAgendaDay(e,'2027-03-28'),'2027-03-28');
  assert.equal(calendarEventAgendaDay(e,'2027-03-30'),null);
 });
+
+import {calendarAgendaEnd,calendarAgendaPage} from './calendar-overview.mjs';
+test('annual agenda uses contiguous bounded civil-date pages through December 31',()=>{
+ for(const start of ['2027-01-01','2028-02-01','2027-10-15','2027-11-30','2026-12-31']){
+  const end=calendarAgendaEnd(start);
+  assert.equal(end,start==='2026-12-31'?'2027-12-31':start.slice(0,4)+'-12-31');
+  let next=start,previous=null,count=0;
+  while(next){
+   const page=calendarAgendaPage(next,end);
+   assert.equal(page.first,next);
+   assert.ok(page.through<=end);
+   assert.ok(Date.parse(page.through)-Date.parse(page.first)<=30*86400000);
+   if(previous)assert.equal(Date.parse(page.first)-Date.parse(previous),86400000);
+   previous=page.through;next=page.next;assert.ok(++count<=13);
+  }
+  assert.equal(previous,end);
+ }
+ assert.throws(()=>calendarAgendaPage('2027-02-30','2027-12-31'),/invalid_calendar_window/);
+ assert.throws(()=>calendarAgendaPage('2027-12-31','2027-01-01'),/invalid_calendar_window/);
+});
