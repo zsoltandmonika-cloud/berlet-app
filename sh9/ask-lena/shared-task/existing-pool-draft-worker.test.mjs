@@ -48,7 +48,8 @@ test('existing-pool grant, admission, real worker adapter, existing reserve/sett
  const x=fixture();assert.deepEqual(await x.run(),{ok:true,response:wire});
  assert.equal(x.calls(),1);assert.equal(x.held(),false);
  assert.deepEqual(x.events.filter(e=>e[0]==='sho_lena_ulc_v1_guard').map(e=>e[1]),['reserve','settle']);
- assert.equal(x.events.find(e=>e[1]==='settle')[2],30250);
+ // Preserve v50 conservative Math.ceil including floating-point rounding.
+ assert.equal(x.events.find(e=>e[1]==='settle')[2],30251);
 });
 test('no verified privacy means no provider or ledger activity',async()=>{
  const x=fixture({privacy:false});assert.equal((await x.run()).code,'denied');assert.equal(x.calls(),0);

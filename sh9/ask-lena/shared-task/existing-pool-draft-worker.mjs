@@ -38,7 +38,7 @@ export function createExistingPoolDraftWorker({identity,rpc,verifyContext,fetche
    if(hold?.ok!==true||typeof hold.id!=='string'||!uuid.test(hold.id))return no(true);
   }catch{return no(true)}
   if(!await allowed()){
-   try{await ledger('settle',0,hold.id)}catch{}
+   try{if((await ledger('settle',0,hold.id))?.ok!==true)return no(false)}catch{return no(false)}
    return no(true);
   }
   let out;
