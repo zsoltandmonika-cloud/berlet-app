@@ -122,10 +122,10 @@ class Fixture:
         expect(page.locator(".co-mail-read-state")).to_have_text("Read" if self.lang == "en" else "Olvasott")
         if self.provider == "outlook":
             # Current reader intentionally loads HTTPS images on explicit open.
-            # Finish the synthetic image load before resetting traffic for AI tests.
+            # Intercept and block the synthetic reader image before AI assertions.
             image = page.frame_locator("iframe.co-mail-frame").locator("img")
             expect(image).to_have_count(1)
-            assert image.evaluate("img => img.complete && img.naturalWidth === 1") or image.evaluate("img => new Promise(resolve => { if (img.complete) resolve(img.naturalWidth === 1); else { img.addEventListener('load', () => resolve(img.naturalWidth === 1), {once:true}); img.addEventListener('error', () => resolve(false), {once:true}); } })")
+            assert image.evaluate("img => Promise.race([img.decode().then(() => false, () => img.complete && img.naturalWidth === 0), new Promise(resolve => setTimeout(() => resolve(false), 3000))])")
             assert self.reader_images == 1
         expect(page.locator("html")).to_have_attribute("data-owner", profile)
         expect(page.locator(".co-dock")).to_be_hidden()
@@ -156,7 +156,7 @@ class Fixture:
         if (req.url == "https://tracker.invalid/pixel" and req.method == "GET"
                 and req.resource_type == "image" and req.frame.parent_frame == self.page.main_frame):
             self.reader_images += 1
-            return route.fulfill(content_type="image/gif", body=base64.b64decode("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"))
+            return route.abort("blockedbyclient")
         if req.url.startswith("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@"):
             return route.fulfill(content_type="text/javascript", body=SDK)
         if req.url.startswith(SITE + "/"):
