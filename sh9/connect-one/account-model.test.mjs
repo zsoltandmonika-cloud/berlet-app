@@ -27,3 +27,7 @@ test('optional sender domain survives browser projection without full sender add
  for(const d of ['','news@allegro.hu','allegro.hu/','allegro..hu','-allegro.hu','allegro.hu.','a'.repeat(254),null,{}])assert.equal('senderDomain' in normalizeRecord(a,'mail',{...raw,senderDomain:d}),false);
  assert.equal('senderDomain' in normalizeRecord(a,'mail',raw),false);
 });
+
+ test('only narrow AdóPraxis hint survives browser normalization',()=>{
+ const a=createAccount({profile:'m',provider:'outlook',id:'connection-2',label:'Fixture'});const raw={id:'message-1',title:'Fixture',at:'2026-12-28T10:00:00Z',unread:true,sender:'AdóPraxis',senderDomain:'MENEDZSERPRAXIS.HU',senderBrandHint:'adopraxis'};assert.equal(normalizeRecord(a,'mail',raw).senderBrandHint,'adopraxis');for(const patch of [{senderDomain:'example.invalid'},{senderBrandHint:'unknown'},{senderBrandHint:null},{senderDomain:null}])assert.equal('senderBrandHint' in normalizeRecord(a,'mail',{...raw,...patch}),false);
+ });
