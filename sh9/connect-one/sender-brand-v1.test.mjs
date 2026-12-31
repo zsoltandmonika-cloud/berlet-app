@@ -139,3 +139,8 @@ test('technology brand logos use exact sender domains, no consumer mailbox provi
  for(const fake of [d+'.evil.example','fake-'+d,'unverified.'+d,d+'.'])assert.equal(senderBrandForDomain(fake),null);
  }
  });
+
+ test('Lounge by Zalando exact observed domain uses local official app icon',()=>{
+ const d='lounge2.zalando.com',b=senderBrandForDomain(d.toUpperCase());assert.equal(b?.key,'lounge');assert.equal(senderBrand('news@'+d)?.key,'lounge');assert.equal(senderBrand('Lounge by Zalando <news@'+d+'>',{rawHeader:true})?.key,'lounge');assert.match(b.src,/^data:image\/png;base64,iVBORw0KGgo/);assert.equal(Buffer.from(b.src.split(',')[1],'base64').length,10793);
+ for(const fake of [d+'.evil.example','fake-'+d,'unverified.'+d,d+'.','zalando.com'])assert.equal(senderBrandForDomain(fake),null);
+ });
