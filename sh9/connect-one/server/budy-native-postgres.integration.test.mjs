@@ -59,6 +59,15 @@ test('Budy hosted PostgreSQL: pairing, exact event, profile isolation, revoke',a
   await client.query('RESET ROLE');
   await client.query('UPDATE public.sho_push_devices_v3 SET enabled=true WHERE id=$1',[deviceId]);
   await client.query('SET LOCAL ROLE sho_connect_one_runtime');
+  const restored=await devices.readRoute({binding,eventId});assert.equal(restored.keyHash,keyHash);
+  assert.equal(await devices.disableRejectedRoute({route:{...restored,keyHash:'f'.repeat(64)}}),false);
+  assert.equal((await devices.readRoute({binding,eventId})).exclusive,true);
+  assert.equal(await devices.disableRejectedRoute({route:restored}),true);
+  assert.equal(await devices.readRoute({binding,eventId}),null);
+  await assert.rejects(devices.activate(browser),/notification_device_unavailable/);
+  const retry=await devices.beginTest(browser);
+  assert.deepEqual(await devices.acknowledgeTest({profile,deviceSecret:secret,testId:retry.testId}),{tested:true});
+  assert.deepEqual(await devices.activate(browser),{paired:true,enabled:true});
   await devices.revoke(browser);
   assert.equal(await devices.readRoute({binding,eventId}),null);
   assert.deepEqual(await devices.authorizeEvent({profile,deviceSecret:secret,eventId}),{authorized:false});

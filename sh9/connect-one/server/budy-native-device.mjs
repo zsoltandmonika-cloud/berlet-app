@@ -86,9 +86,18 @@ export function createBudyNativeDevices({pool,authorizeProfile,random=()=>random
   async readRoute({binding:b,eventId,signal}){
    if(!deviceValid(b)||!uuid.test(b.connectionId??'')||!uuid.test(eventId??'')||signal?.aborted)return null;
    // The existing event-to-message mapping is required, not just a device ID.
-   const r=await pool.query('SELECT d.fcm_token AS token,p.sound FROM '+D+' d JOIN '+B+' p ON p.owner_id=d.owner_id::text AND p.profile=d.profile JOIN '+E+" e ON e.owner_id=d.owner_id::text AND e.session_id=d.session_id AND e.profile=d.profile AND e.device_id=d.device_id JOIN "+S+" s ON s.owner_id=e.owner_id AND s.session_id=e.session_id AND s.profile=e.profile AND s.device_id=e.device_id AND s.connection_id=e.connection_id AND s.provider=e.provider JOIN "+C+" c ON c.owner_id=e.owner_id AND c.profile=e.profile AND c.connection_id=e.connection_id AND c.provider=e.provider WHERE d.owner_id=$1 AND d.session_id=$2 AND d.profile=$3 AND d.device_id=$4 AND e.connection_id=$5 AND e.event_id=$6 AND e.created_at>clock_timestamp()-interval '60 seconds' AND d.enabled AND d.tested_at IS NOT NULL AND d.expires_at>clock_timestamp() AND p.enabled AND e.connection_id=ANY(p.account_ids) AND s.enabled AND c.status='active' AND c.mail_notification->'enabled'='true'::jsonb AND sho_connect_one_private.resolve_mail_push_device(d.owner_id,d.session_id,d.profile,NULL,d.device_id)=d.device_id",[...bindingArgs(b),b.connectionId,eventId]);
-   const v=r.rows[0];if(signal?.aborted||r.rowCount!==1||!token(v?.token)||typeof v.sound!=='boolean')return null;
-   return {...b,eventId,token:v.token,sound:v.sound,authorized:true,exclusive:true};
+   const r=await pool.query('SELECT d.fcm_token AS token,d.key_hash AS key_hash,p.sound FROM '+D+' d JOIN '+B+' p ON p.owner_id=d.owner_id::text AND p.profile=d.profile JOIN '+E+" e ON e.owner_id=d.owner_id::text AND e.session_id=d.session_id AND e.profile=d.profile AND e.device_id=d.device_id JOIN "+S+" s ON s.owner_id=e.owner_id AND s.session_id=e.session_id AND s.profile=e.profile AND s.device_id=e.device_id AND s.connection_id=e.connection_id AND s.provider=e.provider JOIN "+C+" c ON c.owner_id=e.owner_id AND c.profile=e.profile AND c.connection_id=e.connection_id AND c.provider=e.provider WHERE d.owner_id=$1 AND d.session_id=$2 AND d.profile=$3 AND d.device_id=$4 AND e.connection_id=$5 AND e.event_id=$6 AND e.created_at>clock_timestamp()-interval '60 seconds' AND d.enabled AND d.tested_at IS NOT NULL AND d.expires_at>clock_timestamp() AND p.enabled AND e.connection_id=ANY(p.account_ids) AND s.enabled AND c.status='active' AND c.mail_notification->'enabled'='true'::jsonb AND sho_connect_one_private.resolve_mail_push_device(d.owner_id,d.session_id,d.profile,NULL,d.device_id)=d.device_id",[...bindingArgs(b),b.connectionId,eventId]);
+   const v=r.rows[0];if(signal?.aborted||r.rowCount!==1||!token(v?.token)||!hex(v.key_hash)||typeof v.sound!=='boolean')return null;
+   return {...b,eventId,token:v.token,keyHash:v.key_hash,sound:v.sound,authorized:true,exclusive:true};
+  },
+  // A definite FCM UNREGISTERED response must restore ordinary delivery.
+  // Compare both the token and the current lease hash: a late response from
+  // a retired route cannot invalidate a concurrent replacement registration.
+  // Internal only; not exposed by the HTTP handler or returned to a browser.
+  async disableRejectedRoute({route}){
+   if(!deviceValid(route)||!token(route.token)||!hex(route.keyHash))return false;
+   const r=await pool.query('UPDATE '+D+' SET enabled=false,tested_at=NULL,test_id=NULL,test_expires_at=NULL WHERE owner_id=$1 AND session_id=$2 AND profile=$3 AND device_id=$4 AND fcm_token=$5 AND key_hash=$6 AND enabled',[...bindingArgs(route),route.token,route.keyHash]);
+   return r.rowCount===1;
   },
   async authorizeEvent({profile,deviceSecret,eventId,signal}){
    if(!profileOk(profile)||!secret(deviceSecret)||!uuid.test(eventId??'')||signal?.aborted)return {authorized:false};

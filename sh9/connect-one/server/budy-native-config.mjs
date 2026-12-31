@@ -25,5 +25,7 @@ export async function configureBudyNative({env=process.env,pool,budyEnabled=fals
   return result.token;
  };
  const common={projectId,getAccessToken,fetcher,clock};
- return {nativePairingEnabled:true,budyNativeSender:createBudyFcmSender(common),budyNativeTestSender:createBudyFcmSender({...common,testMode:true})};
+ // Pairing and synthetic tests must never divert ordinary mail delivery.
+ const live=env.CO_BUDY_NATIVE_LIVE_ENABLED==='true';
+ return {nativePairingEnabled:true,budyNativeSender:live?createBudyFcmSender(common):null,budyNativeTestSender:createBudyFcmSender({...common,testMode:true})};
 }

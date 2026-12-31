@@ -17,7 +17,7 @@ test('ADC scoped only to FCM and lazy; separate mail and test senders',async()=>
  let options,authCalls=0;const requests=[],queries=[];
  class GoogleAuth{constructor(o){options=o}async getClient(){return {getAccessToken:async()=>{authCalls++;return {token:'fixture-oauth-token'}}}}}
  const now=1000;
- const result=await configureBudyNative({env,budyEnabled:true,mailPushSend,pool:{query:async s=>queries.push(s)},loadAuth:async()=>({GoogleAuth}),clock:()=>now,fetcher:async(url,request)=>{requests.push({url,request});return {ok:true,json:async()=>({name:'projects/fixture-project/messages/123'})}}});
+ const result=await configureBudyNative({env:{...env,CO_BUDY_NATIVE_LIVE_ENABLED:'true'},budyEnabled:true,mailPushSend,pool:{query:async s=>queries.push(s)},loadAuth:async()=>({GoogleAuth}),clock:()=>now,fetcher:async(url,request)=>{requests.push({url,request});return {ok:true,json:async()=>({name:'projects/fixture-project/messages/123'})}}});
  assert.equal(result.nativePairingEnabled,true);assert.equal(authCalls,0);assert.equal(queries.length,2);
  assert.deepEqual(options,{scopes:['https://www.googleapis.com/auth/firebase.messaging'],projectId:'fixture-project'});
  const token='fixture_registration_token_1234567890',eventId='11111111-1111-4111-8111-111111111111';
@@ -28,4 +28,13 @@ test('ADC scoped only to FCM and lazy; separate mail and test senders',async()=>
  assert.equal((await result.budyNativeSender({token,payload:check})).status,'not_attempted');
  assert.equal(requests.length,2);assert.equal(JSON.parse(requests[0].request.body).message.data.kind,mail.kind);
  assert.equal(JSON.parse(requests[1].request.body).message.data.kind,check.kind);
+});
+
+test('pairing-only mode cannot route production mail; explicit live flag required',async()=>{
+ let authCalls=0;
+ class GoogleAuth{async getClient(){return {getAccessToken:async()=>{authCalls++;return {token:'fixture-oauth-token'}}}}}
+ for(const value of [undefined,'false','1','TRUE']){
+  const result=await configureBudyNative({env:{...env,CO_BUDY_NATIVE_LIVE_ENABLED:value},budyEnabled:true,mailPushSend,pool:{query:async()=>{}},loadAuth:async()=>({GoogleAuth}),fetcher:async()=>{throw Error('unexpected send')}});
+  assert.equal(result.nativePairingEnabled,true);assert.equal(result.budyNativeSender,null);assert.equal(typeof result.budyNativeTestSender,'function');assert.equal(authCalls,0);
+ }
 });

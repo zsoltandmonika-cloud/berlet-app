@@ -47,3 +47,12 @@ test('fallback only on explicit non-delivery, never after unknown acceptance',as
   const result=await send({binding,payload});assert.equal(web,['not_attempted','rejected'].includes(status)?1:0);assert.equal(result.accepted,status!=='unknown');
  }
 });
+
+test('only definite UNREGISTERED downgrades the native lease; ordinary fallback remains',async()=>{
+ for(const [status,unregistered] of [['accepted',false],['rejected',false],['unknown',true],['not_attempted',false],['rejected',true]]){
+  for(const fails of [false,true]){
+   const calls=[];const send=createBudyDeliveryRouter({clock:()=>now,readRoute:async()=>route,sendNative:async()=>({status,unregistered}),disableRejectedRoute:async({route:r})=>{assert.equal(r,route);calls.push('disable');if(fails)throw Error('fixture')},sendWeb:async()=>{calls.push('web');return {accepted:true}}});
+   await send({binding,payload});assert.deepEqual(calls,status==='rejected'&&unregistered?['disable','web']:['rejected','not_attempted'].includes(status)?['web']:[]);
+  }
+ }
+});

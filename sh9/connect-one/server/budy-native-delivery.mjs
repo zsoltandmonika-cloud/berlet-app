@@ -36,7 +36,7 @@ export function createBudyFcmSender({projectId,getAccessToken,fetcher=globalThis
 // readRoute must verify profile/session/device, active account, selected Budy
 // account, current registration consent and a persisted exact-message mapping.
 // No local preference or FCM token alone proves authorization.
-export function createBudyDeliveryRouter({sendWeb,sendNative,readRoute,clock=Date.now}={}){
+export function createBudyDeliveryRouter({sendWeb,sendNative,readRoute,disableRejectedRoute,clock=Date.now}={}){
  if(typeof sendWeb!=='function')throw Error('invalid_notification_runtime');
  return async input=>{
   const {binding,payload,signal}=input;
@@ -50,6 +50,11 @@ export function createBudyDeliveryRouter({sendWeb,sendNative,readRoute,clock=Dat
   let outcome;
   try{outcome=await sendNative({token:route.token,payload:nativePayload,signal})}catch{return {accepted:false}}
   if(outcome?.status==='accepted')return {accepted:true};
+  // Only definite token invalidation can disable the exact matching lease.
+  // Failure to persist the downgrade must not suppress the ordinary fallback.
+  if(outcome?.status==='rejected'&&outcome.unregistered===true&&typeof disableRejectedRoute==='function'){
+   try{await disableRejectedRoute({route})}catch{}
+  }
   if(!signal?.aborted&&['not_attempted','rejected'].includes(outcome?.status))return sendWeb(input);
   return {accepted:false};
  };

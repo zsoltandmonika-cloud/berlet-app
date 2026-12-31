@@ -65,7 +65,7 @@ export function createConnectOneService({pool,registrations,keys,activeKeyId,aut
  const oauth=createOAuthCore({registrations,transactions:stores.transactions,authorizeProfile,verifyIdentity:verifyIdentity??createOidcVerifier({fetcher,now,allowedM365Tenants}),exchange:tokenClient.exchange,vault:stores.vault,now});
  const broker=createConnectionBroker({authorizeProfile,repository:stores.repository,envelope,tokenClient,now});
  const budyDevices=budyEnabled===true&&nativePairingEnabled===true?createBudyNativeDevices({pool,authorizeProfile:browserAuthorize}):null;
- const nativeDelivery=budyDevices&&typeof budyNativeSender==='function'?{sendNative:budyNativeSender,readRoute:budyDevices.readRoute}:null;
+ const nativeDelivery=budyDevices&&typeof budyNativeSender==='function'?{sendNative:budyNativeSender,readRoute:budyDevices.readRoute,disableRejectedRoute:budyDevices.disableRejectedRoute}:null;
  const notifications=mailPushSend?createMailNotificationRuntime({pool,repository:stores.repository,envelope,tokenClient,authorizeProfile:browserAuthorize,send:mailPushSend,fetcher,now,budyEnabled,nativeDelivery}):null;
  const departure=departurePushSend?createDepartureRuntime({pool,repository:stores.repository,envelope,tokenClient,authorizeProfile:browserAuthorize,send:departurePushSend,clock:now,fetcher,enabled:true,trafficEnabled:!!departureTrafficKey,trafficKey:departureTrafficKey,dailyProbeLimit:departureDailyProbeLimit}):null;
  const budyPrefs=budyEnabled===true?createBudyPreferences({pool,authorizeProfile:browserAuthorize}):null;
@@ -86,7 +86,7 @@ export function createConnectOneService({pool,registrations,keys,activeKeyId,aut
   },
   async budyNativeTestAck(input){if(!budyDevices||!notifications)throw Error('notification_unavailable');return budyDevices.acknowledgeTest(input)},
   async budyNativeRedeem(input){if(!budyDevices||!notifications)throw Error('notification_unavailable');return budyDevices.redeem(input)},
-  async budyNativeAuthorize(input){if(!budyDevices||!notifications)throw Error('notification_unavailable');return budyDevices.authorizeEvent(input)},
+  async budyNativeAuthorize(input){if(!budyDevices||!notifications||!nativeDelivery)throw Error('notification_unavailable');return budyDevices.authorizeEvent(input)},
   async budySettings(input){if(!budyPrefs||!notifications)throw Error('notification_unavailable');return budyPrefs.settings(input)},
   async budyIndicator(input){if(!budyPrefs||!notifications)throw Error('notification_unavailable');return budyPrefs.indicator({...input,resolveEvent:notifications.resolveEvent})},
   async resolveBudyEvent(input){if(!notifications||budyEnabled!==true)throw Error('notification_unavailable');return notifications.resolveEvent(input)},

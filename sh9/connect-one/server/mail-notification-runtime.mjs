@@ -15,7 +15,7 @@ export function createMailNotificationRuntime({pool,repository,envelope,tokenCli
  const budy=budyEnabled===true?createBudyEventStore({pool}):null;
  // A native route is never enabled by configuration of an FCM project alone.
  // It requires the separately authenticated and explicitly enrolled route reader.
- const deliver=createBudyDeliveryRouter({sendWeb:send,clock:now,...(budy&&nativeDelivery?{sendNative:nativeDelivery.sendNative,readRoute:nativeDelivery.readRoute}:{})});
+ const deliver=createBudyDeliveryRouter({sendWeb:send,clock:now,...(budy&&nativeDelivery?{sendNative:nativeDelivery.sendNative,readRoute:nativeDelivery.readRoute,disableRejectedRoute:nativeDelivery.disableRejectedRoute}:{})});
  async function resolve({ownerId,sessionId,profile},endpoint=null,deviceId=null){
   const r=await pool.query('SELECT sho_connect_one_private.resolve_mail_push_device($1::uuid,$2::uuid,$3,$4,$5::uuid) AS id',[ownerId,sessionId,profile,endpoint,deviceId]);
   return r.rows[0]?.id??null;
