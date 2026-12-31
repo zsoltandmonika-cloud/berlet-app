@@ -12,15 +12,18 @@ internal data class ConnectOneLiveRow(
     val at: Instant, val end: Instant?, val unread: Boolean?,
     val connectionId:String?=null, val provider:String?=null, val itemId:String?=null,
     val sender:String?=null, val preview:String?=null, val starred:Boolean?=null,
-    val important:Boolean?=null, val location:String?=null
+    val important:Boolean?=null, val location:String?=null,
+    val senderDomain:String?=null, val senderBrandHint:String?=null
 )
 internal data class ConnectOneLiveAccount(val connectionId:String,val provider:String,val label:String,val color:String,val unread:Int?)
 internal data class ConnectOneLiveDay(val date: LocalDate, val outside: Boolean, val count: Int, val colors: List<String>)
+internal data class ConnectOneCalendarDecoration(val date:LocalDate,val kind:String,val hu:String,val en:String)
 internal data class ConnectOneLiveSnapshot(
     val profile: String, val type: String, val observedAt: Long, val date: LocalDate,
     val unread: Int?, val mailComplete: Boolean, val calendarComplete: Boolean,
     val mail: List<ConnectOneLiveRow>, val agenda: List<ConnectOneLiveRow>, val days: List<ConnectOneLiveDay>,
-    val version:Int=1,val accounts:List<ConnectOneLiveAccount> = emptyList(),val selectedDate:LocalDate?=null
+    val version:Int=1,val accounts:List<ConnectOneLiveAccount> = emptyList(),val selectedDate:LocalDate?=null,
+    val calendarDecorations:List<ConnectOneCalendarDecoration> = emptyList()
 ) {
     fun fresh(now: Long) = observedAt <= now + 60_000 && now - observedAt <= 5 * 60_000
 
@@ -47,7 +50,7 @@ internal data class ConnectOneLiveSnapshot(
         }
         private fun row(r:JSONObject,mail:Boolean,titles:Boolean,v2:Boolean,details:Boolean,preview:Boolean):ConnectOneLiveRow {
             r.exact(setOf("label","color","title") + (if(mail)setOf("at","unread") else setOf("start","end")) +
-                (if(v2)setOf("connectionId","provider","itemId")+(if(mail)setOf("sender","preview","starred","important") else setOf("location")) else emptySet()))
+                (if(v2)setOf("connectionId","provider","itemId")+(if(mail)setOf("sender","preview","starred","important","senderDomain","senderBrandHint") else setOf("location")) else emptySet()))
             val connection=if(v2)r.string("connectionId",36).also{require(uuid.matches(it))}else null
             val provider=if(v2)r.string("provider",8).also{require(it in providers)}else null
             val item=if(v2)r.string("itemId",512).also{require(it.isNotBlank()&&it!="."&&it!="..")}else null
@@ -57,14 +60,18 @@ internal data class ConnectOneLiveSnapshot(
             val at = Instant.parse(r.string(if (mail) "at" else "start",40))
             val end = if (mail) null else Instant.parse(r.string("end",40)).also { require(it > at) }
             val title = if (titles && r.has("title")) r.string("title",512) else null
-            return ConnectOneLiveRow(r.string("label",100),c,title,at,end,if(mail)r.flag("unread") else null,connection,provider,item,optional("sender",160),if(preview)optional("preview",240)else null,flag("starred"),flag("important"),optional("location",240))
+            val domain=if(mail&&v2)optional("senderDomain",253)?.lowercase(java.util.Locale.ROOT)?.takeIf{d->
+                d.contains('.')&&d.split('.').all{Regex("^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$").matches(it)}&&d.substringAfterLast('.').any{it in 'a'..'z'}
+            }else null
+            val brand=if(mail&&v2&&domain=="menedzserpraxis.hu"&&optional("senderBrandHint",40)=="adopraxis")"adopraxis" else null
+            return ConnectOneLiveRow(r.string("label",100),c,title,at,end,if(mail)r.flag("unread") else null,connection,provider,item,optional("sender",160),if(preview)optional("preview",240)else null,flag("starred"),flag("important"),optional("location",240),domain,brand)
         }
         fun parse(raw: String, expectedProfile: String, expectedType: String, allowTitles: Boolean, now: Long, allowDetails:Boolean=false,allowPreview:Boolean=false): ConnectOneLiveSnapshot? = runCatching {
             require(raw.length <= 65_536 && expectedProfile in setOf("z","m") && expectedType in types)
             val j = JSONObject(raw)
             val version=j.integer("version",2);require(version in 1..2)
             val v2=version==2
-            j.exact(setOf("version","profile","type","observedAt","date","unread","mailComplete","calendarComplete","mail","agenda","days")+(if(v2)setOf("accounts","selectedDate")else emptySet()))
+            j.exact(setOf("version","profile","type","observedAt","date","unread","mailComplete","calendarComplete","mail","agenda","days")+(if(v2)setOf("accounts","selectedDate","calendarDecorations")else emptySet()))
             require(j.string("profile",1)==expectedProfile && j.string("type",8)==expectedType)
             val value = j.get("observedAt") as? Number ?: error("invalid_time")
             val at = value.toLong()
@@ -93,7 +100,18 @@ internal data class ConnectOneLiveSnapshot(
             require(expectedType in setOf("mail","combined") || mail.isEmpty() && unread==null)
             require(expectedType in setOf("agenda","combined") || v2&&expectedType=="month" || agenda.isEmpty())
             require(days.zipWithNext().all { (a,b) -> a.date.plusDays(1)==b.date })
-            ConnectOneLiveSnapshot(expectedProfile,expectedType,at,date,unread,j.flag("mailComplete"),j.flag("calendarComplete"),mail,agenda,days,version,accounts,selected).also { require(it.fresh(now)) }
+            val decorations=if(v2&&j.has("calendarDecorations")){
+                require(expectedType in setOf("month","agenda","combined"))
+                j.getJSONArray("calendarDecorations").objects(200).map{d->
+                    d.exact(setOf("date","kind","hu","en"))
+                    val day=LocalDate.parse(d.string("date",10))
+                    val kind=d.string("kind",8).also{require(it in setOf("holiday","rest","work","birthday","nameday"))}
+                    require(if(expectedType=="month")days.any{it.date==day}else day>=date&&day<date.plusDays(31))
+                    require(allowTitles||kind in setOf("holiday","rest","work"))
+                    ConnectOneCalendarDecoration(day,kind,d.string("hu",130),d.string("en",130))
+                }
+            }else emptyList()
+            ConnectOneLiveSnapshot(expectedProfile,expectedType,at,date,unread,j.flag("mailComplete"),j.flag("calendarComplete"),mail,agenda,days,version,accounts,selected,decorations).also { require(it.fresh(now)) }
         }.getOrNull()
     }
 }

@@ -45,4 +45,28 @@ class ConnectOneLiveSnapshotTest {
         x.getJSONArray("mail").getJSONObject(0).put("connectionId","bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb")
         assertNull(ConnectOneLiveSnapshot.parse(x.toString(),"m","mail",true,now,true,true))
     }
+    @Test fun widgetBrandsRequireTitleAndDetailConsent() {
+        val x=v2()
+        val row=x.getJSONArray("mail").getJSONObject(0)
+        row.put("senderDomain","MENEDZSERPRAXIS.HU").put("senderBrandHint","adopraxis")
+        val allowed=ConnectOneLiveSnapshot.parse(x.toString(),"m","mail",true,now,true,false)!!
+        assertEquals("menedzserpraxis.hu",allowed.mail.first().senderDomain)
+        assertEquals("adopraxis",allowed.mail.first().senderBrandHint)
+        assertNull(ConnectOneLiveSnapshot.parse(x.toString(),"m","mail",true,now,false,false)!!.mail.first().senderDomain)
+        assertNull(ConnectOneLiveSnapshot.parse(x.toString(),"m","mail",false,now,true,false)!!.mail.first().senderDomain)
+        row.put("senderDomain","unrelated.example")
+        assertNull(ConnectOneLiveSnapshot.parse(x.toString(),"m","mail",true,now,true,false)!!.mail.first().senderBrandHint)
+    }
+    @Test fun publicCalendarDecorationIsNotProviderEvent() {
+        val x=v2().put("type","agenda").put("unread",JSONObject.NULL).put("mail",org.json.JSONArray())
+        val d=JSONObject().put("date","2026-12-27").put("kind","rest").put("hu","Pihenőnap").put("en","Rest day")
+        x.put("calendarDecorations",org.json.JSONArray().put(d))
+        val parsed=ConnectOneLiveSnapshot.parse(x.toString(),"m","agenda",false,now)!!
+        assertEquals("rest",parsed.calendarDecorations.first().kind)
+        assertTrue(parsed.agenda.isEmpty())
+        d.put("kind","birthday")
+        assertNull(ConnectOneLiveSnapshot.parse(x.toString(),"m","agenda",false,now))
+        d.put("date","2027-12-27")
+        assertNull(ConnectOneLiveSnapshot.parse(x.toString(),"m","agenda",true,now))
+    }
 }

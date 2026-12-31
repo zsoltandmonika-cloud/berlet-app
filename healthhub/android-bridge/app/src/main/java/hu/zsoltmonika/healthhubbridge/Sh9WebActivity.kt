@@ -101,27 +101,22 @@ class Sh9WebActivity : ComponentActivity() {
         pendingWidgetItem=JSONObject().put("profile",profile).put("provider",provider).put("connectionId",connection).put("itemId",item).put("kind",kind).put("at",at)
         return "https://$HOST/berlet-app/sh9/connect-one/live.html?widgetHome=$kind"
     }
-    // The browser/PWA owns the user's existing SHO web session. Do not open a second
-    // WebView here: its localStorage is isolated from Chrome and cannot read that session.
-    // The one-time item metadata travels only in the URL fragment (never in the HTTP request).
-    private fun openWidgetInBrowser(baseUrl:String,item:JSONObject?=null){
+    // Keep widget navigation inside the installed SHO WebView. Use its own
+    // authenticated session; never import Chrome storage or elevate the widget lease.
+    // Item metadata stays in the fragment, never in the HTTP request.
+    private fun widgetDestination(baseUrl:String,item:JSONObject?=null):String? {
         val base=Uri.parse(baseUrl)
-        if(base.scheme!="https"||base.host!=HOST||base.port!=-1||base.path!="/berlet-app/sh9/connect-one/live.html"){
-            finish();return
-        }
-        val target=if(item==null)base else{
+        if(base.scheme!="https"||base.host!=HOST||base.port!=-1||base.path!="/berlet-app/sh9/connect-one/live.html")return null
+        // A fresh non-sensitive launch value forces a full document load even when
+        // the current page is already the same Connect One view.
+        val target=base.buildUpon().appendQueryParameter("widgetLaunch",java.util.UUID.randomUUID().toString())
+        if(item!=null){
             val encoded=Base64.encodeToString(item.toString().toByteArray(Charsets.UTF_8),
                 Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP)
-            base.buildUpon().fragment("sho-co-item-$encoded").build()
+            target.fragment("sho-co-item-$encoded")
         }
         pendingWidgetItem=null
-        try{
-            startActivity(Intent(Intent.ACTION_VIEW,target).addCategory(Intent.CATEGORY_BROWSABLE))
-            finish()
-        }catch(_:ActivityNotFoundException){
-            Toast.makeText(this,"Nem található rendszerböngésző a Connect One megnyitásához.",Toast.LENGTH_LONG).show()
-            finish()
-        }
+        return target.build().toString()
     }
 
     private fun syncWidgetLocale(view:WebView){
@@ -298,8 +293,8 @@ class Sh9WebActivity : ComponentActivity() {
         setIntent(intent)
         val offer=ConnectOneNativeRefresh.pairingOffer(this,intent.getStringExtra(EXTRA_CO_WIDGET_PAIR))
         if(offer!=null){widgetPairTicket=offer.ticket;web?.loadUrl(CO_WIDGET_PAIR_URL);return}
-        captureWidgetItem(intent)?.let { target -> widgetPairTicket=null;openWidgetInBrowser(target,pendingWidgetItem);return }
-        coWidgetHome(intent.data)?.let { target -> pendingWidgetItem=null;widgetPairTicket=null;openWidgetInBrowser(target);return }
+        captureWidgetItem(intent)?.let { target -> widgetPairTicket=null;widgetDestination(target,pendingWidgetItem)?.let{web?.loadUrl(it)};return }
+        coWidgetHome(intent.data)?.let { target -> pendingWidgetItem=null;widgetPairTicket=null;widgetDestination(target)?.let{web?.loadUrl(it)};return }
         val dbCode = intent.getStringExtra(EXTRA_DROPBOX_AUTH_CODE_V1063)
         val dbState = intent.getStringExtra(EXTRA_DROPBOX_AUTH_STATE_V1063)
         if (dbCode != null && dbState != null &&
@@ -574,12 +569,11 @@ class Sh9WebActivity : ComponentActivity() {
             ?.takeIf { Regex("[A-Za-z0-9._~-]{8,1024}").matches(it) }
         pendingDropboxState = intent?.getStringExtra(EXTRA_DROPBOX_AUTH_STATE_V1063)
             ?.takeIf { Regex("hhweb_[A-Za-z0-9_-]{24,128}").matches(it) }
-        // Widget routes must use the system browser's existing authenticated SHO session.
-        // Pairing and OAuth-return routes remain in the native WebView as before.
-        if(widgetPairTicket==null&&pendingGoogleCode==null&&pendingDropboxCode==null){
-            val widgetTarget=captureWidgetItem(intent)?:coWidgetHome(intent?.data)
-            if(widgetTarget!=null){openWidgetInBrowser(widgetTarget,pendingWidgetItem);return}
-        }
+        // Pairing and OAuth-return routes retain priority. Ordinary widget navigation
+        // uses the same native SHO WebView and its existing authorization checks.
+        val widgetTarget=if(widgetPairTicket==null&&pendingGoogleCode==null&&pendingDropboxCode==null){
+            (captureWidgetItem(intent)?:coWidgetHome(intent?.data))?.let{widgetDestination(it,pendingWidgetItem)}
+        }else null
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         window.statusBarColor = Color.TRANSPARENT
         window.navigationBarColor = Color.TRANSPARENT
@@ -783,7 +777,9 @@ class Sh9WebActivity : ComponentActivity() {
         setContentView(root)
         // Timestamp affects only the public SH9 entry document. Relative
         // module routes remain the same first-party GitHub Pages paths.
-        if (savedInstanceState == null) {
+        if(widgetTarget!=null){
+            view.loadUrl(widgetTarget)
+        }else if (savedInstanceState == null) {
             // Only display metadata, never an authorization token or admin capability.
             // The SH9 status light compares this installed version to the signed OTA
             // manifest; Android still independently verifies every installation.
