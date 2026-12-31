@@ -1,0 +1,30 @@
+name: HH One private OTA staging QA
+on:
+  push:
+    branches: [feat/private-ota-stage-bridge76]
+    paths:
+      - 'sh9/connect-one/server/private_ota_stage.py'
+      - 'sh9/connect-one/server/test_private_ota_stage.py'
+      - '.github/workflows/hh-private-ota-stage-qa.yml'
+  pull_request:
+    branches: [runtime/connect-one-oracle]
+    paths:
+      - 'sh9/connect-one/server/private_ota_stage.py'
+      - 'sh9/connect-one/server/test_private_ota_stage.py'
+      - '.github/workflows/hh-private-ota-stage-qa.yml'
+permissions:
+  contents: read
+jobs:
+  staging:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate syntax and owner-only Build 76/77 staging
+        run: |
+          set -euo pipefail
+          python3 -m py_compile sh9/connect-one/server/private_ota_stage.py
+          cd sh9/connect-one/server
+          python3 -B -m unittest -v test_private_ota_stage.py
