@@ -17,10 +17,10 @@ function canonical(r){
   if(request.operation!==r.operation)throw Error('invalid_request');
   return request;
 }
-export function createSmartReplyService({coordinator,authority,generateDraft,billingMode='zero_credit'}={}){
+export function createSmartReplyService({coordinator,authority,generateDraft,verifyRequest,billingMode='zero_credit'}={}){
   // No default worker; availability cannot be inferred from subscription or UI.
   const required=requiredReplyPolicy(billingMode,'server');
-  const ready=!!required&&!!coordinator&&['inspect','redeem','confirm'].every(k=>typeof authority?.[k]==='function')&&typeof generateDraft==='function';
+  const ready=!!required&&!!coordinator&&['inspect','redeem','confirm'].every(k=>typeof authority?.[k]==='function')&&typeof generateDraft==='function'&&(billingMode!=='existing_pool'||typeof verifyRequest==='function');
   return async function smartReply({identity,grantId,deadline,request:raw,signal}={}){
     if(!ready)return no('unavailable');
     if(!(signal instanceof AbortSignal)||signal.aborted)return no('cancelled');
@@ -35,7 +35,8 @@ export function createSmartReplyService({coordinator,authority,generateDraft,bil
     const valid=attestation=>attestation?.allowed===true&&Object.hasOwn(attestation,'allowed')&&
       matchesReplyPolicy(attestation.policy,required)&&Object.keys(binding).every(k=>Object.hasOwn(attestation,k)&&attestation[k]===binding[k])&&
       Date.now()<deadline&&!signal.aborted;
-    const authorize=async()=>{try{const a=await authority.inspect(binding);return valid(a)?{allowed:true,policy:a.policy}:{allowed:false}}catch{return {allowed:false}}};
+    const requestVerified=async()=>{try{return billingMode!=='existing_pool'||await verifyRequest(request,binding)===true}catch{return false}};
+    const authorize=async()=>{try{if(!await requestVerified())return {allowed:false};const a=await authority.inspect(binding);return valid(a)?{allowed:true,policy:a.policy}:{allowed:false}}catch{return {allowed:false}}};
     const outcome=await runTrackedTask({scope:{ownerId:binding.ownerId,profile:binding.profile,requestId:binding.requestId,kind:'smart_reply'},
       coordinator,signal,authorize,billingMode,execute:async({activity})=>{
         let redeemed;
@@ -44,11 +45,12 @@ export function createSmartReplyService({coordinator,authority,generateDraft,bil
         try{redeemed=await authority.redeem(binding)}catch{return {terminal:true,value:no('denied')}}
         if(!valid(redeemed)||!Object.hasOwn(redeemed,'redeemed')||redeemed.redeemed!==true)
           return {terminal:true,value:no('denied')};
+        if(!await requestVerified()||signal.aborted||Date.now()>=deadline)return {terminal:true,value:no('denied')};
         const token=activity.begin();let result;
         try{
           // No scope, identity, grant, recipient, credentials, history or
           // tools passed to the draft worker. No paid fallback.
-          result=await generateDraft(request,signal);
+          result=await generateDraft(request,AbortSignal.any([signal,AbortSignal.timeout(Math.max(0,deadline-Date.now()))]));
         }catch{
           token.finish({terminal:false});return {terminal:false};
         }
@@ -64,7 +66,7 @@ export function createSmartReplyService({coordinator,authority,generateDraft,bil
           checked=Object.freeze({version:VERSION,requestId:request.requestId,
             draft:result.response.draft,missingFacts:Object.freeze([...result.response.missingFacts])});
         }catch{return {terminal:true,value:no('invalid_response')}}
-        try{if(!valid(await authority.confirm(binding)))return {terminal:true,value:no('denied')}}
+        try{if(!await requestVerified()||!valid(await authority.confirm(binding)))return {terminal:true,value:no('denied')}}
         catch{return {terminal:true,value:no('denied')}}
         return {terminal:true,value:Object.freeze({ok:true,response:checked})};
       }});

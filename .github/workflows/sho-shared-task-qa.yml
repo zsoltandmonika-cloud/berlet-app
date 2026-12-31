@@ -37,7 +37,7 @@ jobs:
         with:
           node-version: '22'
       - name: Shared controller and stream lifecycle
-        run: node --test sh9/ask-lena/shared-task/controller.test.mjs sh9/ask-lena/shared-task/stream-lifecycle.test.mjs sh9/ask-lena/shared-task/edge-admission.test.mjs sh9/ask-lena/shared-task/smart-reply-service.test.mjs sh9/ask-lena/shared-task/reply-grant-authority.test.mjs sh9/ask-lena/shared-task/paid-synthetic-pilot.test.mjs sh9/ask-lena/shared-task/existing-pool-draft-worker.test.mjs
+        run: node --test sh9/ask-lena/shared-task/controller.test.mjs sh9/ask-lena/shared-task/stream-lifecycle.test.mjs sh9/ask-lena/shared-task/edge-admission.test.mjs sh9/ask-lena/shared-task/smart-reply-service.test.mjs sh9/ask-lena/shared-task/reply-grant-authority.test.mjs sh9/ask-lena/shared-task/paid-synthetic-pilot.test.mjs sh9/ask-lena/shared-task/existing-pool-draft-worker.test.mjs sh9/ask-lena/shared-task/selected-reply-context.test.mjs
       - name: Offline builder syntax
         run: |
           node --check sh9/ask-lena/shared-task/build-v50-review.mjs

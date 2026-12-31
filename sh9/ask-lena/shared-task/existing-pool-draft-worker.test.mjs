@@ -35,7 +35,7 @@ function fixture({privacy=true,uncertain=false,wrong=false,withdraw=false}={}){
  const authority=createReplyGrantAuthority({rpc,verifyContext,billingMode:'existing_pool'});
  const worker=createExistingPoolDraftWorker({identity,rpc,verifyContext,fetcher});
  const coordinator={acquire:async()=>{assert.equal(held,false);held=true;return {ok:true,fence:hold}},release:async()=>{held=false;return {ok:true}}};
- const service=createSmartReplyService({coordinator,authority,generateDraft:worker,billingMode:'existing_pool'});
+ const service=createSmartReplyService({coordinator,authority,generateDraft:worker,verifyRequest:async r=>JSON.stringify(r)===JSON.stringify(request),billingMode:'existing_pool'});
  const run=()=>service({identity,grantId:grant,deadline:Date.now()+14000,request,signal:new AbortController().signal});
  return {run,events,calls:()=>calls,held:()=>held};
 }
