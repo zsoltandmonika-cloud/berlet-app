@@ -37,14 +37,31 @@ if (hhSamsungPilotRequested && gradle.startParameter.taskNames.any {
 if ((hhSamsungPilotRequested || hhSamsungIntegratedCandidateRequested) && !hhSamsungPilotAar.isFile) {
     error("Samsung pilot needs app/private-samsung-sdk/samsung-health-data-api.aar downloaded from Samsung Developer.")
 }
-// Separate unsigned debug-only package. Normal and Samsung-integrated OTA builds
-// do not resolve Firebase or merge its manifest. Private resources are optional
-// for compilation, mandatory for real token enrollment.
-val shoBudyFirebasePilot = providers.gradleProperty("shoBudyFirebasePilot").orNull == "true"
-if (shoBudyFirebasePilot && (hhSamsungPilotRequested || hhSamsungIntegratedCandidateRequested ||
-    gradle.startParameter.taskNames.any { it.contains("release",true) || it.contains("bundle",true) || it.contains("publish",true) || it.equals("assemble",true) || it.equals("build",true) })) {
-    error("Budy Firebase pilot is isolated debug only. Use :app:assembleDebug -PshoBudyFirebasePilot=true.")
+// Budy is an internal HH One component, never a second installable application.
+val shoBudyIntegratedCandidate = providers.gradleProperty("shoBudyIntegratedCandidate").orNull == "true"
+val shoBudyInternalCompileOnly = providers.gradleProperty("shoBudyInternalCompileOnly").orNull == "true"
+if (providers.gradleProperty("shoBudyFirebasePilot").orNull == "true") {
+    error("Separate Budy pilot retired: use the original signed HH One OTA identity.")
 }
+if (shoBudyIntegratedCandidate && (!hhSamsungIntegratedCandidateRequested || shoBudyInternalCompileOnly ||
+    gradle.startParameter.taskNames.any { !it.contains("assembleRelease", true) })) {
+    error("Budy OTA requires the existing signed Samsung-integrated release path only.")
+}
+if (shoBudyInternalCompileOnly && (hhSamsungPilotRequested || hhSamsungIntegratedCandidateRequested ||
+    gradle.startParameter.taskNames.any { !it.contains("Debug", true) })) {
+    error("Internal compile-only QA must not publish or sign an APK.")
+}
+if (shoBudyIntegratedCandidate) {
+    check(file("src/budyFirebasePrivate/res/values/budy_firebase.xml").isFile) {
+        "Production Firebase registration and private resources are required."
+    }
+    check(file("src/main/res/drawable-nodpi/budy_postman.webp").isFile &&
+        file("src/main/res/raw/budy_mail_chime_loud.wav").isFile) {
+        "Approved private Budy media required."
+    }
+}
+val shoBudyEnabled = shoBudyIntegratedCandidate || shoBudyInternalCompileOnly
+val shoBudyVariant = if (shoBudyIntegratedCandidate) "release" else "debug"
 val hhSamsungPilotEnabled = hhSamsungPilotRequested && hhSamsungPilotAar.isFile
 val hhSamsungIntegratedCandidateEnabled =
     hhSamsungIntegratedCandidateRequested && hhSamsungPilotAar.isFile
@@ -77,8 +94,8 @@ android {
         // Signed OTA promotion is separately approved and certificate-gated.
         // Build 71 / 0.15.44 is a signed candidate only; OTA promotion is handled by the separate release workflow.
         if (hhSamsungIntegratedCandidateEnabled) {
-            versionCode = 75
-            versionName = "0.15.48"
+            versionCode = if (shoBudyIntegratedCandidate) 76 else 75
+            versionName = if (shoBudyIntegratedCandidate) "0.15.49" else "0.15.48"
         }
         // Actual signed publication remains separately approved and certificate-gated.
         // No signed OTA is published by merging: release requires manual approval.
@@ -88,7 +105,9 @@ android {
         buildConfig = true
     }
     defaultConfig {
-        buildConfigField("boolean", "SHO_BUDY_FIREBASE_PILOT", shoBudyFirebasePilot.toString())
+        buildConfigField("boolean", "SHO_BUDY_ENABLED", shoBudyEnabled.toString())
+        // Do not replace ordinary web push until physical-device UAT and token recovery pass.
+        buildConfigField("boolean", "SHO_BUDY_LIVE_ENABLED", "false")
         buildConfigField("boolean", "HH_SAMSUNG_DIRECT_PILOT", hhSamsungPilotEnabled.toString())
         buildConfigField("boolean", "HH_SAMSUNG_DIRECT_AVAILABLE", hhSamsungDirectEnabled.toString())
         buildConfigField("boolean", "HH_SAMSUNG_DIRECT_CANDIDATE", hhSamsungIntegratedCandidateEnabled.toString())
@@ -96,10 +115,10 @@ android {
     if (hhSamsungDirectEnabled) {
         sourceSets.getByName("main").java.srcDir("src/samsungDirectPilot/kotlin")
     }
-    if (shoBudyFirebasePilot) {
-        sourceSets.getByName("debug").java.srcDir("src/budyFirebase/kotlin")
-        sourceSets.getByName("debug").manifest.srcFile("src/budyFirebase/AndroidManifest.xml")
-        sourceSets.getByName("debug").res.srcDir("src/budyFirebasePrivate/res")
+    if (shoBudyEnabled) {
+        sourceSets.getByName(shoBudyVariant).java.srcDir("src/budyFirebase/kotlin")
+        sourceSets.getByName(shoBudyVariant).manifest.srcFile("src/budyFirebase/AndroidManifest.xml")
+        sourceSets.getByName(shoBudyVariant).res.srcDir("src/budyFirebasePrivate/res")
     }
 
     // OTA key is created once, stored only in GitHub Actions encrypted secrets.
@@ -123,10 +142,6 @@ android {
         debug {
             // Private SDK pilot installs beside HH One rather than replacing its
             // signed package or wiping the owner's Health Connect credentials.
-            if (shoBudyFirebasePilot) {
-                applicationIdSuffix = ".budypilot"
-                versionNameSuffix = "-budypilot"
-            }
             if (hhSamsungPilotEnabled) {
                 applicationIdSuffix = ".samsungpilot"
                 versionNameSuffix = "-samsungpilot"
@@ -147,8 +162,8 @@ android {
 }
 
 dependencies {
-    if (shoBudyFirebasePilot) {
-        add("debugImplementation", "com.google.firebase:firebase-messaging:26.0.3")
+    if (shoBudyEnabled) {
+        add(shoBudyVariant + "Implementation", "com.google.firebase:firebase-messaging:26.0.3")
     }
     if (hhSamsungDirectEnabled) {
         implementation(files(hhSamsungPilotAar))

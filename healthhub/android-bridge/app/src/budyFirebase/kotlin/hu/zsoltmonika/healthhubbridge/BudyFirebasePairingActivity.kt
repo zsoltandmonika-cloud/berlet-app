@@ -14,13 +14,13 @@ import com.google.firebase.FirebaseApp
 import com.google.firebase.messaging.FirebaseMessaging
 import kotlin.concurrent.thread
 
-/** Isolated debug pilot: explicit enrollment; no credential printed or logged. */
+/** Internal HH One: explicit enrollment, existing owner profile, no credential printed or logged. */
 class BudyFirebasePairingActivity:Activity(){
     override fun onCreate(savedInstanceState:Bundle?){
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         val root=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(24,24,24,24)}
-        val status=TextView(this).apply{text="Budy · Android párosítás (pilot)"}
+        val status=TextView(this).apply{text="Budy · Android értesítések"}
         val code=EditText(this).apply{hint="Egyszer használatos párosítási kód";isSingleLine=true;inputType=129;importantForAutofill=android.view.View.IMPORTANT_FOR_AUTOFILL_NO}
         val pair=Button(this).apply{text="Párosítás"}
         root.addView(status);root.addView(code);root.addView(pair)

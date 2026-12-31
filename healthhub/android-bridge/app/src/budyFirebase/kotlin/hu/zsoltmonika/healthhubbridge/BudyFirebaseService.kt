@@ -3,7 +3,7 @@ package hu.zsoltmonika.healthhubbridge
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 
-/** Opt-in isolated Firebase pilot. The message carries no mailbox data. */
+/** Internal opt-in HH One Firebase receiver. The message carries no mailbox data. */
 class BudyFirebaseService: FirebaseMessagingService(){
     override fun onMessageReceived(message:RemoteMessage){
         val data=message.data
@@ -18,6 +18,7 @@ class BudyFirebaseService: FirebaseMessagingService(){
             if(BudyMailNotification.testChime(this,profile,id))BudyNativeLease.acknowledgeTest(this,id)
             return
         }
+        if(!BuildConfig.SHO_BUDY_LIVE_ENABLED)return
         val event=BudyMailEvent.parseFcmData(data,now)?:return
         // Never display on receipt alone: the current server-side account,
         // device, session and selection must still authorize this exact event.
