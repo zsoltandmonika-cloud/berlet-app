@@ -192,9 +192,9 @@ try:
                     if annual_agenda_fixture and kind=="calendar":
                         rows=[]
                         for event_id,event_day,title in [("oct","2027-10-20","October fixture"),("boundary","2027-11-14","Boundary fixture"),("nov","2027-11-20","November fixture"),("dec","2027-12-30","December fixture"),("beyond","2028-01-01","Beyond year fixture")]:
-                            start=event_day+"T10:00:00Z"
+                            start=event_day+("T15:00:00Z" if event_id=="boundary" else "T10:00:00Z")
                             if b["window"]["start"]<=start<b["window"]["end"]:
-                                rows.append({**item,"id":event_id,"title":title,"start":start,"end":event_day+"T11:00:00Z"})
+                                rows.append({**item,"id":event_id,"title":title,"start":start,"end":event_day+("T16:00:00Z" if event_id=="boundary" else "T11:00:00Z")})
                     data={"accountKey":key,"kind":kind,"rows":rows,"warnings":[],"complete":True,"paginationComplete":True}
                     if kind=="mail" and b["provider"]=="gmail":data["gmailLabel"]="INBOX"
                     elif kind=="mail" and "folder" in b:data["folder"]=b["folder"]
@@ -712,16 +712,20 @@ try:
         annual_context.route("**/*",authenticated_route)
         ap=annual_context.new_page()
         ap.clock.set_fixed_time(datetime(2027,10,15,12,tzinfo=ZoneInfo("Europe/Budapest")))
+        annual_calls_start=len(calls)
         ap.goto(base+"/sh9/connect-one/live.html?officeView=calendar")
         expect(ap.get_by_text("October fixture",exact=True)).to_be_visible()
+        # Scroll only: do not race the automatic loader by clicking a button
+        # that may correctly disappear while Playwright waits for actionability.
         for _ in range(4):
-            if ap.locator(".co-agenda-pagination").get_attribute("data-loaded-through")=="2027-12-31":break
+            before=ap.locator(".co-agenda-pagination").get_attribute("data-loaded-through")
+            if before=="2027-12-31":break
             ap.locator("#liveMain").evaluate("(el)=>{el.scrollTop=el.scrollHeight;el.dispatchEvent(new Event('scroll'))}")
-            # Explicit accessible fallback also supports clients without IntersectionObserver.
-            more=ap.locator(".co-agenda-more")
-            if more.is_visible() and more.is_enabled():more.click()
-            ap.wait_for_timeout(200)
+            ap.wait_for_function("(previous)=>{const through=document.querySelector('.co-agenda-pagination')?.dataset.loadedThrough;return !!through&&through>previous}",arg=before,timeout=15000)
         expect(ap.locator(".co-agenda-pagination")).to_have_attribute("data-loaded-through","2027-12-31",timeout=15000)
+        annual_windows=[c["window"] for c in calls[annual_calls_start:] if c.get("kind")=="calendar"]
+        assert len(annual_windows)==3,annual_windows
+        assert [w["start"][:10] for w in annual_windows]==["2027-10-14","2027-11-14","2027-12-15"],annual_windows
         expect(ap.get_by_text("November fixture",exact=True)).to_be_visible()
         expect(ap.get_by_text("December fixture",exact=True)).to_be_visible()
         expect(ap.get_by_text("Boundary fixture",exact=True)).to_have_count(1)
