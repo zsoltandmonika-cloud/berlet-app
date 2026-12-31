@@ -57,7 +57,7 @@ jobs:
           "$tools/aapt" dump badging healthhub/android-bridge/app/build/outputs/apk/debug/app-debug.apk | grep -q "^package: name='hu.zsoltmonika.healthhubbridge'"
           analyzer=$(find -L "$ANDROID_HOME/cmdline-tools" -type f -name apkanalyzer | sort -V | tail -1)
           test -x "$analyzer" || { echo "::error::Android SDK command-line tools missing"; exit 1; }
-          export PATH="$(dirname "$analyzer"):$PATH"
+          export PATH="$tools:$(dirname "$analyzer"):$PATH"
           python3 healthhub/android-bridge/scripts/budy_manifest.py --debug-comparison \
             "$RUNNER_TEMP/without-budy.apk" healthhub/android-bridge/app/build/outputs/apk/debug/app-debug.apk
           echo 'Compile-only APK never uploaded or distributed.' >> "$GITHUB_STEP_SUMMARY"

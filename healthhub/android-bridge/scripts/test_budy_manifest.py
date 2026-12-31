@@ -1,7 +1,7 @@
 import copy
 import unittest
 from unittest.mock import patch
-from budy_manifest import A, ET, FCM, PACKAGE, SIGNER, compare, read_apk
+from budy_manifest import A, ET, FCM, PACKAGE, SIGNER, compare, read_apk, resolve_references
 
 
 class ManifestTests(unittest.TestCase):
@@ -26,6 +26,15 @@ class ManifestTests(unittest.TestCase):
                                       A+"permission": "com.google.android.c2dm.permission.SEND"})
         ET.SubElement(ET.SubElement(self.receiver, "intent-filter"), "action",
                       {A+"name": "com.google.android.c2dm.intent.RECEIVE"})
+
+    def test_resource_relink(self):
+        for root, ref in [(self.base, "0x7f010001"), (self.new, "0x7f020002")]:
+            root.find("application/activity").set(A+"resource", "@ref/"+ref)
+            resolve_references(root, "  resource "+ref+" xml/widget_info")
+        compare(self.base, self.new, True)
+        self.new.find("application/activity").set(A+"resource", "@xml/other")
+        with self.assertRaises(ValueError):
+            compare(self.base, self.new, True)
 
     def test_allowed(self):
         ET.SubElement(self.new, "uses-permission", {A+"name": "android.permission.WAKE_LOCK"})
@@ -59,7 +68,7 @@ class ManifestTests(unittest.TestCase):
             command.return_value = output
             with self.assertRaises(ValueError):
                 read_apk("fixture.apk", True)
-        command.side_effect = [valid, b"<manifest/>"]
+        command.side_effect = [valid, b"<manifest/>", "resource 0x7f010001 xml/widget_info"]
         self.assertEqual(read_apk("fixture.apk", True).tag, "manifest")
 
 

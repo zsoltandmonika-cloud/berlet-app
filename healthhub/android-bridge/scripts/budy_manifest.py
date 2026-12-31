@@ -48,8 +48,13 @@ def compare(before, after, signed=False):
                 "application policy changed")
     old, new = components(before), components(after)
     for name, item in old.items():
-        require(name in new and canonical(item) == canonical(new[name]),
-                "existing component or filter changed: " + name)
+        require(name in new, "missing existing component: " + name)
+        if canonical(item) != canonical(new[name]):
+            for x, y in zip(item.iter(), new[name].iter()):
+                for key in x.attrib.keys() | y.attrib.keys():
+                    if x.get(key) != y.get(key):
+                        raise ValueError(f"{name} {key} changed from {x.get(key)} to {y.get(key)}")
+            raise ValueError("component or filter changed: " + name)
     for name in new.keys() - old.keys():
         item = new[name]
         if name == FCM:
@@ -83,12 +88,30 @@ def compare(before, after, signed=False):
     print("New components", sorted(new.keys()-old.keys()))
 
 
+def resolve_references(root, dump):
+    # AAPT assigns IDs independently for each link. Compare the resource names
+    # from each actual APK, including widget descriptors and FileProvider paths.
+    names = {int(number, 16): name for number, name in re.findall(
+        r"(?m)^\s*resource\s+(0x[0-9a-fA-F]+)\s+(\S+/\S+)", dump)}
+    require(names, "missing compiled resource table")
+    for node in root.iter():
+        for key, value in list(node.attrib.items()):
+            match = re.fullmatch(r"@(?:ref/)?(0x[0-9a-fA-F]+|[0-9]+)", value)
+            if match:
+                number = int(match.group(1), 0)
+                if number >> 24 == 0x7f:
+                    require(number in names, "unknown compiled resource " + value)
+                    node.set(key, "@" + names[number])
+
+
 def read_apk(path, signed):
     if signed:
         output = subprocess.check_output(["apksigner", "verify", "--print-certs", path], text=True)
         require(re.findall(r"^Signer #\d+ certificate SHA-256 digest: (\w+)$", output, re.M)
                 == [SIGNER], "unexpected signing identity")
-    return ET.fromstring(subprocess.check_output(["apkanalyzer", "manifest", "print", path]))
+    root = ET.fromstring(subprocess.check_output(["apkanalyzer", "manifest", "print", path]))
+    resolve_references(root, subprocess.check_output(["aapt2", "dump", "resources", path], text=True))
+    return root
 
 
 if __name__ == "__main__":
