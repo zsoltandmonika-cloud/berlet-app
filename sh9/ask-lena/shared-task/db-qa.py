@@ -212,3 +212,29 @@ assert not gesture(int(time.time()*1000)+14000)["ok"]
 assert gesture(int(time.time()*1000)+14000,request=R2)["ok"]
 assert psql("select count(*) from sho_intelligence_private.reply_gesture_v1")=="2"
 print("PASS durable gesture claim, real concurrent duplicate rejection, post-grant cleanup replay denied, service cannot delete",flush=True)
+
+psql((ROOT / "image-child.review.sql").read_text())
+def image_child(uid,profile,fence,role="service_role"):
+    return "set role %s; select public.sho_shared_image_child_v1('%s','%s','%s')"%(role,uid,profile,fence)
+root=invoke("acquire",*left)
+assert root["ok"]
+fence=root["fence"]
+assert not json.loads(psql(image_child(B,"monika",fence)))["ok"]
+assert not json.loads(psql(image_child(A,"zsolt",WRONG)))["ok"]
+for role in ("anon","authenticated"):
+    assert "permission denied" in psql(image_child(A,"zsolt",fence,role),expect_ok=False)
+barrier=threading.Barrier(2)
+def child_race():
+    barrier.wait(timeout=5)
+    return json.loads(psql(image_child(A,"zsolt",fence)))
+with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+    x=pool.submit(child_race);y=pool.submit(child_race)
+    assert sum(r["ok"] is True for r in [x.result(),y.result()])==1
+assert invoke("acquire",*right)["code"]=="busy"
+assert release(left,fence)["ok"]
+assert not json.loads(psql(image_child(A,"zsolt",fence)))["ok"]
+g=invoke("acquire",*left)
+assert g["ok"]
+assert json.loads(psql(image_child(A,"zsolt",g["fence"])))["ok"]
+assert release(left,g["fence"])["ok"]
+print("PASS parent image fence exact scope, concurrent one-use child, replay and stale fence denial",flush=True)
