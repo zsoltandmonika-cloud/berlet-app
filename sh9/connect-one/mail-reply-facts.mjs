@@ -108,8 +108,11 @@ function statements(value) {
 // commitment. Match the entire clause, never a substring or arbitrary object.
 // Other dates, amounts, promises and mixed clauses still go through review.
 const huRecipientRequest = /^(?:(?:kérlek,? |kérem,? )?(?:küldd|küldje|küldjétek|küldjék) el|(?:kérlek,? |kérem,? )?(?:el tudnád|el tudná|el tudnátok|el tudnák|el tudod|el tudja) küldeni) (?:a |az )?(?:találkozó |megbeszélés |értekezlet )?(?:napirend(?:et|jét)|részlete(?:ket|it)|időpont(?:ot|ját))\??$/u;
+// Conditional request to the recipient, including the actual v2 model output.
+// First-person forms and ambiguous "elküldenék" remain subject to review.
+const huConditionalRecipientRequest = /^(?:(?:kérlek,? |kérem,? )?elkülden(?:éd|é|étek)(?:,? (?:kérlek|kérem),?)?) (?:a |az )?(?:találkozó |megbeszélés |értekezlet )?(?:napirend(?:et|jét)|részlete(?:ket|it)|időpont(?:ot|ját))\?$/u;
 function requiresApproval(sentence) {
-  if (huRecipientRequest.test(sentence)) return false;
+  if (huRecipientRequest.test(sentence)||huConditionalRecipientRequest.test(sentence)) return false;
   if (/^(?:can|could|would) you (?:please )?confirm (?:the )?(?:time|date|details|agenda)\?$/u.test(sentence)) return false;
   if (/\b(?:count me in|i(?: am|'m) (?:coming|happy to join)|i plan to attend)\b|jövök|ott vagyok|ott leszünk|érkezünk/u.test(sentence)) return true;
   return /^(?:yes|agreed|igen|rendben)(?:$|[ ,])/u.test(sentence) || commitments.test(sentence) ||

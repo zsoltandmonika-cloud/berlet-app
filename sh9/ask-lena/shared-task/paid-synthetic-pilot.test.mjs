@@ -48,3 +48,32 @@ test('HU diagnostic never echoes unsafe provider text',async()=>{
  }});
  assert.equal(r.reason,'unsafe_content');assert.equal(Object.hasOwn(r,'rejectedSyntheticDraft'),false);
 });
+
+test('actual live HU model output v2 passes the full response validator on replay',async()=>{
+ const actualDraft='Köszönöm! Elküldenéd kérlek a találkozó napirendjét?';
+ let count=0;
+ const r=await runHungarianFollowup({signal:signal(),reservation:()=>1000,paid:async p=>{
+  count++;const q=JSON.parse(p.input);
+  return {status:'completed',model:p.model,output:[{type:'message',content:[{type:'output_text',text:JSON.stringify({version:q.version,requestId:q.requestId,draft:actualDraft,missingFacts:[]})}]}]};
+ }});
+ assert.equal(count,1);assert.equal(r.ok,true);assert.equal(r.results[0].draft,actualDraft);
+ // Replay the actual rejected draft, not a new provider call. Wire envelope
+ // and missingFacts are synthetic because the raw V2 response was not retained.
+});
+test('conditional Hungarian recipient variants pass, ambiguous/self/mixed promises stay blocked',()=>{
+ const message='Egyeztethetjük a találkozó napirendjét?',instruction='Köszönd meg, és kérd el a napirendet.';
+ for(const draft of [
+ 'Elküldenéd, kérlek, a találkozó napirendjét?',
+ 'Kérlek, elküldenéd a napirendet?',
+ 'Elküldené kérem a megbeszélés napirendjét?',
+ 'Elküldenétek a részleteket?'])
+  assert.equal(reviewPreview(draft,message,instruction).confirmation,null);
+ for(const draft of [
+ 'Elküldeném a napirendet.','Elküldenék a napirendet.',
+ 'Elküldenéd kérlek a napirendet, én fizetek?',
+ 'Elküldenéd kérlek a napirendet? Holnap küldöm.',
+ 'Elküldenéd kérlek a napirendet 15 órakor?',
+ 'Elküldenéd kérlek a napirendet? Elfogadom a szerződést.',
+ 'Elküldenéd kérlek a napirendet, és átutalom az összeget?'])
+  assert.throws(()=>reviewPreview(draft,message,instruction),/unsupported_commitment|unsupported_fact/);
+});
