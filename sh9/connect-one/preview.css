@@ -641,6 +641,17 @@ html[data-sho-quiet-luxury="on"] body:has(#liveMain > .co-mail-detail) nav.co-do
 .co-family-item span{min-width:0;overflow-wrap:anywhere}
 .co-family-item button{min-width:0;min-height:36px;font-size:11px;padding:4px 5px}
 
+/* Routine successful calendar sync remains available to assistive technology without consuming screen space. */
+.co-calendar-sync-status.co-calendar-sync-ok{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip-path:inset(50%);white-space:nowrap!important;border:0!important}
+
+
+/* Agenda: date is the visual grouping unit. Keep individual event colors and tap targets. */
+.co-calendar-content>.co-agenda-day-group{display:grid;grid-template-columns:minmax(0,1fr);gap:3px;min-width:0;margin:0}
+.co-calendar-content>.co-agenda-day-group+.co-agenda-day-group{margin-top:8px}
+:root[data-owner] .co-calendar-content .co-agenda-day-group>.co-agenda-date{margin:0}
+.co-agenda-day-tiles{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;min-width:0}
+.co-agenda-day-tiles>:is(.co-holiday-row,.co-calendar-event){margin:0;min-width:0}
+
 
 /* Premium inbox refinement RC1: scoped to live PWA mail rows, both owner themes. */
 #liveMain .co-signature-inbox-head{padding:9px 5px 10px;gap:10px}
@@ -673,6 +684,41 @@ html[data-sho-quiet-luxury="on"] body:has(#liveMain > .co-mail-detail) nav.co-do
 #liveMain .co-inbox-subject{font-size:14px;line-height:1.25}
 #liveMain .co-inbox-row:focus-visible{outline-offset:-2px}
 @media(max-width:360px){#liveMain .co-inbox-row{grid-template-columns:38px minmax(0,1fr) 16px;gap:3px 7px;padding-inline:5px}#liveMain .co-inbox-row .co-luxury-mail-avatar{width:38px;height:38px}}
+
+/* Calendar reference refinement: only the Connect One Month and Agenda view. */
+#liveMain .co-calendar-overview{gap:6px;--cal-neutral:linear-gradient(155deg,rgba(var(--panel),.82),var(--base));--cal-weekend:linear-gradient(155deg,#49556180,#252e39)}
+:root[data-owner="m"] #liveMain .co-calendar-overview{--cal-weekend:linear-gradient(155deg,#72536588,#382a3b)}
+#liveMain .co-calendar-overview .co-calendar-content{gap:5px}
+#liveMain .co-calendar-overview .co-calendar-month-nav{padding:5px 0;border-block:1px solid var(--edge)}
+#liveMain .co-calendar-overview .co-month-title{font-size:clamp(16px,4.7vw,21px)}
+#liveMain .co-calendar-overview .co-month{gap:1px;margin:0}
+#liveMain .co-calendar-overview .co-calendar-weekdays{gap:1px}
+#liveMain .co-calendar-overview .co-weekday{font-size:12px;color:var(--ink)}
+:root[data-owner] #liveMain .co-calendar-overview .co-day{min-height:clamp(62px,17vw,88px);border:1px solid var(--edge);border-radius:7px;justify-content:flex-start;padding:4px 2px;gap:2px;background:var(--cal-neutral)}
+:root[data-owner] #liveMain .co-calendar-overview .co-day:nth-child(7n-1):not([data-holiday-kind]),:root[data-owner] #liveMain .co-calendar-overview .co-day:nth-child(7n):not([data-holiday-kind]){background:var(--cal-weekend)}
+#liveMain .co-calendar-overview .co-day-number{font-size:clamp(14px,4.1vw,19px);font-weight:680;line-height:1.15}
+:root[data-owner] #liveMain .co-calendar-overview .co-day:not([data-holiday-kind])[aria-pressed=true]{border-color:var(--lux-hi);background:var(--lux-selection);box-shadow:inset 0 1px 2px #fff4,0 0 8px var(--lux-halo)}
+#liveMain .co-calendar-overview :is(.co-day,.co-holiday-row)[data-holiday-kind]{background-image:linear-gradient(155deg,#ffffff22,transparent 35%,#00000042)!important;box-shadow:inset 0 1px 1px #ffffff38,0 2px 6px #0002}
+#liveMain .co-calendar-overview .co-day[data-holiday-kind][aria-pressed=true]{outline:2px solid #fff3f7;outline-offset:-3px}
+#liveMain .co-calendar-overview :is(.co-holiday-cell-label,.co-family-cell-label){display:grid;justify-items:center;gap:1px;max-width:100%;font-size:clamp(8px,2vw,11px);line-height:1.15;overflow-wrap:anywhere}
+#liveMain .co-calendar-overview .co-day[data-holiday-kind="birthday"]>.co-family-cell-label[data-holiday-kind="birthday"],#liveMain .co-calendar-overview .co-day[data-holiday-kind="nameday"]>.co-family-cell-label[data-holiday-kind="nameday"]{background:transparent;border-color:transparent;padding:0 1px}
+#liveMain .co-calendar-overview .co-day .co-holiday-icon{width:14px;height:14px;stroke-width:1.7}
+#liveMain .co-calendar-overview .co-dots{margin-top:auto}
+#liveMain .co-calendar-content>.co-agenda-day-group{grid-template-columns:48px minmax(0,1fr);align-items:start;gap:6px;padding:5px 0;border-top:1px solid var(--edge)}
+#liveMain .co-calendar-content>.co-agenda-day-group+.co-agenda-day-group{margin-top:8px}
+:root[data-owner] #liveMain .co-calendar-content .co-agenda-day-group>.co-agenda-date{display:grid;justify-items:center;align-content:center;min-height:62px;padding:3px 1px;margin:0!important;background:transparent!important;border:0!important;color:var(--ink)!important;text-transform:none;text-align:center;line-height:1.15}
+#liveMain .co-agenda-weekday,#liveMain .co-agenda-month{font-size:10px;font-weight:550;overflow-wrap:anywhere}
+#liveMain .co-agenda-day-number{font-size:24px;font-weight:680}
+#liveMain .co-calendar-overview .co-holiday-row{position:relative;min-height:62px;gap:10px;padding:8px 10px 8px 13px;border-radius:10px}
+#liveMain .co-calendar-overview .co-holiday-row::before{content:'';position:absolute;inset:6px auto 6px 3px;width:3px;border-radius:4px;background:var(--co-celebration-rim);box-shadow:0 0 7px var(--co-celebration-rim)}
+#liveMain .co-calendar-overview .co-holiday-row .co-holiday-icon{width:25px;height:25px;color:var(--co-celebration-rim)}
+#liveMain .co-calendar-overview .co-celebration-copy{display:grid;min-width:0;gap:2px}
+#liveMain .co-calendar-overview .co-celebration-copy strong{font-size:14px;line-height:1.25;overflow-wrap:anywhere}
+#liveMain .co-calendar-overview .co-celebration-subtitle{font-size:11px;line-height:1.2;color:#fff4f8}
+#liveMain .co-calendar-overview .co-agenda-day-tiles>.co-calendar-event{grid-template-columns:44px minmax(0,1fr) auto;gap:5px;padding:6px}
+#liveMain .co-calendar-overview .co-calendar-event-time strong{font-size:12px;overflow-wrap:anywhere}
+#liveMain .co-calendar-overview .co-calendar-tag{max-width:65px;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:360px){#liveMain .co-calendar-content>.co-agenda-day-group{grid-template-columns:39px minmax(0,1fr);gap:4px}#liveMain .co-calendar-overview .co-agenda-day-tiles>.co-calendar-event{grid-template-columns:38px minmax(0,1fr) auto}#liveMain .co-calendar-overview .co-calendar-tag{max-width:50px}#liveMain .co-calendar-overview .co-holiday-row{gap:6px}}
 
 /* COAI-007 • inherit the active Quiet Luxury metals. No dock or theme overrides. */
 .co-reply-launch,.co-mail-detail .co-mail-actions .co-reply-assist{
