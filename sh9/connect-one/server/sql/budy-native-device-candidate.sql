@@ -18,9 +18,12 @@ CREATE TABLE IF NOT EXISTS sho_connect_one_private.budy_native_devices (
  fcm_token text NOT NULL UNIQUE CHECK(length(fcm_token) BETWEEN 32 AND 4096),
  expires_at timestamptz NOT NULL,
  tested_at timestamptz,
+ test_id uuid UNIQUE,
+ test_expires_at timestamptz,
  enabled boolean NOT NULL DEFAULT false,
  PRIMARY KEY(owner_id,profile,device_id),
- CHECK(NOT enabled OR tested_at IS NOT NULL)
+ CHECK(NOT enabled OR tested_at IS NOT NULL),
+ CHECK((test_id IS NULL)=(test_expires_at IS NULL))
 );
 ALTER TABLE sho_connect_one_private.budy_native_pairings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE sho_connect_one_private.budy_native_pairings FORCE ROW LEVEL SECURITY;
