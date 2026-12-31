@@ -52,7 +52,7 @@ import {collectSnapshot} from '../snapshot-sync.mjs';
 import {accountKey} from '../account-model.mjs';
 import {normalizeGraphMessage} from '../mail-detail.mjs';
 import {normalizeAttachmentList,projectAttachmentFile} from '../mail-attachments.mjs';
-export function createConnectOneService({pool,registrations,keys,activeKeyId,authorizeProfile,verifyIdentity,allowedM365Tenants=[],fetcher=globalThis.fetch,now=Date.now,mailPushSend=null,nativeWidgets=false,departurePushSend=null,departureTrafficKey=null,departureDailyProbeLimit=8,budyEnabled=false,nativePairingEnabled=false,budyNativeSender=null}){
+export function createConnectOneService({pool,registrations,keys,activeKeyId,authorizeProfile,verifyIdentity,allowedM365Tenants=[],fetcher=globalThis.fetch,now=Date.now,mailPushSend=null,nativeWidgets=false,departurePushSend=null,departureTrafficKey=null,departureDailyProbeLimit=8,budyEnabled=false,nativePairingEnabled=false,budyNativeSender=null,budyNativeTestSender=null}){
  const browserAuthorize=authorizeProfile,widgetSessions=new WeakMap();
  const widgetDevices=nativeWidgets?createWidgetDeviceStore({pool}):null;
  authorizeProfile=async(session,profile)=>{
@@ -71,7 +71,20 @@ export function createConnectOneService({pool,registrations,keys,activeKeyId,aut
  const budyPrefs=budyEnabled===true?createBudyPreferences({pool,authorizeProfile:browserAuthorize}):null;
  return Object.freeze({
   notifications,departure,
-  async budyNativePair(input){if(!budyDevices||!notifications)throw Error('notification_unavailable');return input.action==='issue'?budyDevices.issue(input):budyDevices.revoke(input)},
+  async budyNativePair(input){
+   if(!budyDevices||!notifications)throw Error('notification_unavailable');
+   if(input.action==='issue')return budyDevices.issue(input);
+   if(input.action==='revoke')return budyDevices.revoke(input);
+   if(input.action==='activate'){if(!nativeDelivery)throw Error('notification_unavailable');return budyDevices.activate(input)}
+   if(input.action==='test'){
+    if(typeof budyNativeTestSender!=='function')throw Error('notification_unavailable');
+    const t=await budyDevices.beginTest(input);
+    const outcome=await budyNativeTestSender({token:t.token,payload:{kind:'sho-budy-pair-test-v1',testId:t.testId,expiresAt:now()+60000},signal:input.signal});
+    return {testSent:outcome?.status==='accepted'};
+   }
+   throw Error('invalid_notification_binding');
+  },
+  async budyNativeTestAck(input){if(!budyDevices||!notifications)throw Error('notification_unavailable');return budyDevices.acknowledgeTest(input)},
   async budyNativeRedeem(input){if(!budyDevices||!notifications)throw Error('notification_unavailable');return budyDevices.redeem(input)},
   async budyNativeAuthorize(input){if(!budyDevices||!notifications)throw Error('notification_unavailable');return budyDevices.authorizeEvent(input)},
   async budySettings(input){if(!budyPrefs||!notifications)throw Error('notification_unavailable');return budyPrefs.settings(input)},
