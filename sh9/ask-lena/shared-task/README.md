@@ -75,3 +75,5 @@ The owner's organization screenshot shows API logging enabled per call, not ZDR.
 
 ## Three-route global admission review
 Exact deployed ULC v50, Cognitive v14 and legacy v19 source digests and all module digests pinned, live patch anchors verified read-only. ULC image child carries a server-only fence; Cognitive atomically consumes it without acquiring a second root. Direct Cognitive ask/image and legacy ask acquire the same global slot. Provider terminal + accounting required; legacy external research branches tracked; unknown or pending work retains slot. Review builder and disposable concurrent child tests only. Never commit live source exports. No live route replaced. Full generated-source Deno validation, actual provider terminal behavior, operator recovery, deployment sequencing and review of other entry points must be resolved before setting global_ready. No new user UAT.
+
+Frontend release fix: submitting a new question or clearing the view cannot cancel the still-draining ULC tail. See GLOBAL-ADMISSION-CUTOVER.md for actual generated source syntax evidence, explicit cutover scope and quarantine policy.

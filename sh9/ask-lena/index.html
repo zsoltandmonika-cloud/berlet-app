@@ -2621,8 +2621,8 @@ async function receiveAsk(r,search,question){
   while(!done&&final===null)await read();
   if(final===null)throw Error('A válaszfolyam megszakadt.');
   if(final.engine==='Hybrid ULC'&&!done){
-   handedOff=true;
-   void(async()=>{try{while(!done)await read()}catch{}finally{await close();if(ulcLiveSearch===search&&search.committed&&!search.ulcDone&&final.mediaPending)renderLilliStamp({engine:'Hybrid ULC',lilliStatus:'unavailable'})}})();
+   handedOff=true;search.tailPending=true;
+   void(async()=>{try{while(!done)await read()}catch{}finally{await close();search.tailPending=false;if(ulcLiveSearch===search&&search.committed&&!search.ulcDone&&final.mediaPending)renderLilliStamp({engine:'Hybrid ULC',lilliStatus:'unavailable'})}})();
   }
   return final;
  }finally{if(!handedOff)await close()}
@@ -2666,6 +2666,9 @@ function cancelSearch(reason='Keresés megszakítva. A kérdésed megmaradt.'){
 form.onsubmit=async e=>{
  e.preventDefault();
  if(busy){if(e.submitter===btn)cancelSearch();return}
+ // Do not cancel the old provider tail just to start another job. The
+ // server closes the stream only after settling the shared admission.
+ if(ulcLiveSearch?.tailPending){msg('Léna és Lilli még befejezik az előző feladatot. A kérdésed megmaradt.');return}
  const attached=universalInput?.snapshot()||[];if(universalInput?.loading()||recognizer)return;
  if(privateAttachmentThread&&!attached.length){msg('Privát fájlos beszélgetés. Csatolj fájlt vagy válaszd az Új beszélgetés gombot.');return}
  const q=draft.value.trim()||(attached.length?'Foglald össze és értelmezd a csatolt fájlokat.':'');if(!q)return;
@@ -2759,7 +2762,7 @@ form.onsubmit=async e=>{
 };
 draft.onkeydown=e=>{if(recallKeydown(e)){e.preventDefault();return}if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();form.requestSubmit()}};
 $('answerSources').onclick=()=>{const section=$('replySourceSection');if(section){section.scrollIntoView({block:'start',behavior:'smooth'})}};
-$('clear').onclick=()=>{clearLilliMemoryConsent();window.shoVoiceInput?.cancel();universalInput?.clear();privateAttachmentThread=false;document.body.classList.remove('lena-private-attachment');publicHistoryThread=null;answerDockExpanded=false;stopUlcTail();resetWorkProgress();$('answerProgress').hidden=true;cancelReplyPhoto();$('replyBody').replaceChildren();window.shoSignatureReadback?.stop();window.speechSynthesis?.cancel();turns.length=0;log.replaceChildren();edited=false;draft.value='';refresh();show('luxury');$('latest').hidden=$('speak').hidden=$('clear').hidden=true;$('currentQuestion').textContent='';msg('');$('lilliStamp').hidden=true;$('googleSourceStamp').hidden=true;$('searchElapsed').hidden=true;$('searchElapsed').textContent='';$('answerSources').hidden=true;syncAnswerView();if(mobileReply.matches)window.scrollTo(0,0)};
+$('clear').onclick=()=>{if(ulcLiveSearch?.tailPending){msg('Az előző AI-feladat még nem zárult le.');return}clearLilliMemoryConsent();window.shoVoiceInput?.cancel();universalInput?.clear();privateAttachmentThread=false;document.body.classList.remove('lena-private-attachment');publicHistoryThread=null;answerDockExpanded=false;stopUlcTail();resetWorkProgress();$('answerProgress').hidden=true;cancelReplyPhoto();$('replyBody').replaceChildren();window.shoSignatureReadback?.stop();window.speechSynthesis?.cancel();turns.length=0;log.replaceChildren();edited=false;draft.value='';refresh();show('luxury');$('latest').hidden=$('speak').hidden=$('clear').hidden=true;$('currentQuestion').textContent='';msg('');$('lilliStamp').hidden=true;$('googleSourceStamp').hidden=true;$('searchElapsed').hidden=true;$('searchElapsed').textContent='';$('answerSources').hidden=true;syncAnswerView();if(mobileReply.matches)window.scrollTo(0,0)};
 function setReadbackLabel(label){
  const b=$('speak');b.querySelector('.readbackLabel').textContent=label;b.setAttribute('aria-label',label);b.title=label;b.dataset.readbackState=label==='Leállítás'?'stop':label==='Szünet'?'pause':'play';
 }
