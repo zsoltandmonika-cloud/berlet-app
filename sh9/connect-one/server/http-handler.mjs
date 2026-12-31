@@ -28,7 +28,8 @@ import {validGraphMessageId,projectMessageDetail} from '../mail-detail.mjs';
 // Framework-independent authenticated API boundary. Mount only on the private
 // HTTPS runtime; enforce request and rate limits at the gateway as well.
 const ROOT='/connect-one/v1/';
-const operations=new Set(['begin','complete','snapshot','connections','calendar-attachment','mail-full-send','mail-full-draft']);
+import {projectBudyPreferences} from './budy-mail-preferences.mjs';
+const operations=new Set(['begin','complete','snapshot','connections','calendar-attachment','mail-full-send','mail-full-draft','mail-notification-event','budy-mail-settings','budy-mail-indicator','budy-native-pair','budy-native-redeem','budy-native-authorize','budy-native-test-ack']);
 const providerSet=new Set(['gmail','outlook','m365']);
 const profileSet=new Set(['z','m']);
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -73,7 +74,62 @@ export function createConnectOneHttp({service,allowedOrigin,rateLimit}){
   try{
    if(await rateLimit({session,operation:op})!==true)return reply(429,{error:'rate_limited'});
    const b=await parseBody(request,['mail-full-send','mail-full-draft'].includes(op)?MAIL_BODY_MAX:op==='calendar-attachment'?BODY_MAX:maxBody);
-   if(!profileSet.has(b.profile)||op!=='connections'&&!providerSet.has(b.provider))throw Error('invalid_body');
+   if(!profileSet.has(b.profile)||!['connections','mail-notification-event','budy-mail-settings','budy-mail-indicator','budy-native-pair','budy-native-redeem','budy-native-authorize','budy-native-test-ack'].includes(op)&&!providerSet.has(b.provider))throw Error('invalid_body');
+   if(op==='budy-native-pair'){
+    fields(b,['profile','action','endpoint']);
+    if(!['issue','revoke','test','activate'].includes(b.action)||typeof b.endpoint!=='string'||b.endpoint.length<60||b.endpoint.length>1800)throw Error('invalid_body');
+    if(typeof service.budyNativePair!=='function')throw Error('notification_unavailable');
+    const r=await service.budyNativePair({session,profile:b.profile,action:b.action,endpoint:b.endpoint,signal:request.signal});
+    if(b.action==='issue'){if(!validWidgetSecret(r?.code)||r.expiresIn!==600)throw Error('invalid_snapshot');return reply(200,{code:r.code,expiresIn:600})}
+    if(b.action==='test'){if(typeof r?.testSent!=='boolean')throw Error('invalid_snapshot');return reply(200,{testSent:r.testSent})}
+    if(b.action==='activate'){if(r?.paired!==true||r.enabled!==true)throw Error('invalid_snapshot');return reply(200,{paired:true,enabled:true})}
+    if(r?.paired!==false||r.enabled!==false)throw Error('invalid_snapshot');return reply(200,{paired:false,enabled:false});
+   }
+   if(op==='budy-native-redeem'){
+    fields(b,['profile','keyHash','fcmToken']);
+    if(!validWidgetSecret(session.accessToken)||!(/^[a-f0-9]{64}$/.test(b.keyHash??''))||typeof b.fcmToken!=='string'||b.fcmToken.length<32||b.fcmToken.length>4096)throw Error('invalid_body');
+    if(typeof service.budyNativeRedeem!=='function')throw Error('notification_unavailable');
+    const r=await service.budyNativeRedeem({profile:b.profile,code:session.accessToken,keyHash:b.keyHash,fcmToken:b.fcmToken,signal:request.signal});
+    if(r?.paired!==true||r.enabled!==false)throw Error('invalid_snapshot');return reply(200,{paired:true,enabled:false});
+   }
+   if(op==='budy-native-test-ack'){
+    fields(b,['profile','testId']);
+    if(!validWidgetSecret(session.accessToken)||typeof b.testId!=='string'||!uuid.test(b.testId))throw Error('invalid_body');
+    if(typeof service.budyNativeTestAck!=='function')throw Error('notification_unavailable');
+    const r=await service.budyNativeTestAck({profile:b.profile,deviceSecret:session.accessToken,testId:b.testId.toLowerCase(),signal:request.signal});
+    if(typeof r?.tested!=='boolean')throw Error('invalid_snapshot');return reply(200,{tested:r.tested});
+   }
+   if(op==='budy-native-authorize'){
+    fields(b,['profile','eventId']);
+    if(!validWidgetSecret(session.accessToken)||typeof b.eventId!=='string'||!uuid.test(b.eventId))throw Error('invalid_body');
+    if(typeof service.budyNativeAuthorize!=='function')throw Error('notification_unavailable');
+    const r=await service.budyNativeAuthorize({profile:b.profile,deviceSecret:session.accessToken,eventId:b.eventId.toLowerCase(),signal:request.signal});
+    if(r?.authorized!==true)return reply(200,{authorized:false});
+    if(typeof r.sound!=='boolean')throw Error('invalid_snapshot');return reply(200,{authorized:true,sound:r.sound});
+   }
+   if(op==='budy-mail-settings'){
+    fields(b,['profile','preferences']);
+    const preferences=b.preferences===undefined?undefined:projectBudyPreferences(b.preferences);
+    if(typeof service.budySettings!=='function')throw Error('notification_unavailable');
+    const result=projectBudyPreferences(await service.budySettings({session,profile:b.profile,preferences,signal:request.signal}));
+    return reply(200,{profile:b.profile,preferences:result});
+   }
+   if(op==='budy-mail-indicator'){
+    fields(b,['profile','eventId']);
+    if(typeof b.eventId!=='string'||!uuid.test(b.eventId))throw Error('invalid_body');
+    if(typeof service.budyIndicator!=='function')throw Error('notification_unavailable');
+    const r=await service.budyIndicator({session,profile:b.profile,eventId:b.eventId.toLowerCase(),signal:request.signal});
+    if(typeof r?.enabled!=='boolean'||typeof r.sound!=='boolean'||r.sound&&!r.enabled)throw Error('invalid_snapshot');
+    return reply(200,{profile:b.profile,eventId:b.eventId.toLowerCase(),enabled:r.enabled,sound:r.sound});
+   }
+   if(op==='mail-notification-event'){
+    fields(b,['profile','eventId']);
+    if(typeof b.eventId!=='string'||!uuid.test(b.eventId))throw Error('invalid_body');
+    if(typeof service.resolveBudyEvent!=='function')throw Error('notification_unavailable');
+    const r=await service.resolveBudyEvent({session,profile:b.profile,eventId:b.eventId.toLowerCase(),signal:request.signal});
+    if(r?.kind!=='mail'||r.profile!==b.profile||r.eventId!==b.eventId.toLowerCase()||!providerSet.has(r.provider)||!uuid.test(r.connectionId??'')||(r.provider==='gmail'?!validGmailMessageId(r.itemId):!validGraphMessageId(r.itemId)))throw Error('invalid_snapshot');
+    return reply(200,{kind:'mail',eventId:r.eventId,profile:r.profile,provider:r.provider,connectionId:r.connectionId,itemId:r.itemId});
+   }
    const input={session,profile:b.profile,provider:b.provider};
    if(b.folder!==undefined&&(op!=='snapshot'||!['outlook','m365'].includes(b.provider)||!validReadableMailFolder(b.folder)||b.kind==='calendar'||isProviderMailFolder(b.folder)&&!['mail','folder-count','mail-detail','attachment-list','attachment-file'].includes(b.kind)))throw Error('invalid_body');
    if(b.gmailLabel!==undefined&&(op!=='snapshot'||b.provider!=='gmail'||!['mail','gmail-label-count'].includes(b.kind)||!validGmailLabel(b.gmailLabel)))throw Error('invalid_body');
