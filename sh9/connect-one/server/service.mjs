@@ -12,6 +12,7 @@ import {createCalendarAttachmentService} from './calendar-file-attachment.mjs';
 import {createCalendarRecipientHistory} from './calendar-recipient-history.mjs';
 import {createWidgetDeviceStore} from './widget-device.mjs';
 import {collectLiveWidget} from '../widget-live.mjs';
+import {readWidgetFamilyDates} from './widget-family-read.mjs';
 import {createMailNotificationRuntime} from './mail-notification-runtime.mjs';
 import {connectionKey,projectSmartFolders} from '../smart-folders.mjs';
 import {projectAccountPreferences} from '../account-preferences.mjs';
@@ -90,11 +91,18 @@ export function createConnectOneService({pool,registrations,keys,activeKeyId,aut
    if(!initial?.id||!initial.sessionId)throw Error('unauthorized_profile');
    const authorize=async()=>{const a=await authorizeProfile(session,profile);if(a?.id!==initial.id||a?.sessionId!==initial.sessionId)throw Error('unauthorized_profile')};
    const connections=await stores.repository.listConnections({ownerId:initial.id,profile});
-   return collectLiveWidget({profile,request,connections,authorize,now,signal,read:async(c,kind,window,signal)=>{
+   let familyDates=[],familyDatesComplete=true;
+   const widgetSecret=widgetSessions.get(session);
+   if(widgetSecret&&request.version===2&&request.showCalendarDecorations===true&&request.showTitles===true&&initial.showTitles===true){
+    try{familyDates=await readWidgetFamilyDates({pool,secret:widgetSecret,profile,ownerId:initial.id,signal})}
+    catch(e){if(signal?.aborted||e?.message==='unauthorized_profile'||e?.message==='request_aborted')throw e;familyDatesComplete=false}
+    await authorize();
+   }
+   return collectLiveWidget({profile,request,connections,authorize,now,signal,familyDates,familyDatesComplete,read:async(c,kind,window,signal)=>{
     const params={session,profile,provider:c.provider,connectionId:c.connectionId,signal,maxPages:kind==='calendar'?5:1};
     if(kind==='calendar')return this.snapshot({...params,kind,window,widgetMetadata:request.version===2&&request.showTitles&&request.showDetails});
     if(kind==='count')return this.snapshot({...params,kind:c.provider==='gmail'?'gmail-label-count':'folder-count',...(c.provider==='gmail'?{gmailLabel:'INBOX'}:{folder:'inbox'})});
-    return this.snapshot({...params,kind:'mail',...(c.provider==='gmail'?{gmailLabel:'INBOX'}:request.version===2?{}:{folder:'inbox'}),widgetMetadata:request.version===2&&request.showTitles&&request.showDetails,widgetPreview:request.version===2&&request.showTitles&&request.showDetails&&request.showPreview});
+    return this.snapshot({...params,kind:'mail',...(c.provider==='gmail'?{gmailLabel:'INBOX'}:request.version===2?{}:{folder:'inbox'}),widgetMetadata:request.version===2&&request.showTitles&&request.showDetails,widgetPreview:request.version===2&&request.showTitles&&request.showDetails&&request.showPreview,widgetBrandMetadata:request.version===2&&request.showTitles&&request.showDetails&&request.showBrands===true});
    }});
   },
   async smartFolders({session,profile,rules,signal}){
@@ -117,7 +125,7 @@ export function createConnectOneService({pool,registrations,keys,activeKeyId,aut
    if(last?.id!==first.id||last?.sessionId!==first.sessionId)throw Error('unauthorized_profile');
    return rows;
   },
-  async snapshot({session,profile,provider,connectionId,kind,window,maxPages,signal,messageId,attachmentId,folder,gmailLabel,mailAction,preferences,widgetMetadata=false,widgetPreview=false,mailListMetadata=false,includeCalendarReminders=false,includeAllDay=false,calendarReminderAction,departureAction,calendarEditAction,calendarAttachmentAction,calendarId,folderTreeAction}){
+  async snapshot({session,profile,provider,connectionId,kind,window,maxPages,signal,messageId,attachmentId,folder,gmailLabel,mailAction,preferences,widgetMetadata=false,widgetPreview=false,widgetBrandMetadata=false,mailListMetadata=false,includeCalendarReminders=false,includeAllDay=false,calendarReminderAction,departureAction,calendarEditAction,calendarAttachmentAction,calendarId,folderTreeAction}){
    const initial=await authorizeProfile(session,profile);
    if(typeof initial?.id!=='string'||!initial.id||typeof initial.sessionId!=='string'||!initial.sessionId)throw Error('unauthorized_profile');
    const ownerId=initial.id,sessionId=initial.sessionId;
@@ -307,7 +315,7 @@ export function createConnectOneService({pool,registrations,keys,activeKeyId,aut
     return {accountKey:account.key,profile,kind,detail,...(folder===undefined?{}:{folder})};
    }
    const browserMail=kind==='mail'&&mailListMetadata===true&&!widgetSessions.has(session);
-   const adapter=folder!==undefined&&kind==='mail'?createFolderReader({folder,transport:getJson,mailListMetadata:browserMail}):createReadAdapter({provider,getJson,calendarId,gmailLabel,widgetMetadata:widgetMetadata||browserMail,widgetPreview:widgetPreview||browserMail,mailListMetadata:browserMail,includeCalendarReminders,includeAllDay:includeAllDay===true&&kind==='calendar'&&!widgetSessions.has(session),onMailPagingRejected:shape=>console.warn('CONNECT_ONE_MAIL_PAGING_DIAG '+shape),verifyMailNext:getJson.verifyInboxNext});
+   const adapter=folder!==undefined&&kind==='mail'?createFolderReader({folder,transport:getJson,mailListMetadata:browserMail}):createReadAdapter({provider,getJson,calendarId,gmailLabel,widgetMetadata:widgetMetadata||browserMail,widgetPreview:widgetPreview||browserMail,mailListMetadata:browserMail,widgetBrandMetadata:kind==='mail'&&widgetMetadata===true&&widgetBrandMetadata===true,includeCalendarReminders,includeAllDay:includeAllDay===true&&kind==='calendar'&&!widgetSessions.has(session),onMailPagingRejected:shape=>console.warn('CONNECT_ONE_MAIL_PAGING_DIAG '+shape),verifyMailNext:getJson.verifyInboxNext});
    const result=await collectSnapshot({account,adapter,kind,window,maxPages,signal});
    await ensureSameOwner();
    return {...result,...(calendarId===undefined?{}:{calendarId}),...(folder===undefined?{}:{folder}),...(gmailLabel===undefined?{}:{gmailLabel})};

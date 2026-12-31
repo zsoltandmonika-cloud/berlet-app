@@ -135,3 +135,80 @@ test('Graph sender domain uses existing structured From only and browser mail-li
  for(const provider of ['outlook','m365']){const getJson=async()=>({value:[raw,{...raw,id:'b',from:{emailAddress:{name:'AdóPraxis',address:'other@menedzserpraxis.hu'}}}]});const {rows}=await createReadAdapter({provider,widgetMetadata:true,mailListMetadata:true,getJson}).inbox();assert.equal(rows[0].senderBrandHint,'adopraxis');assert.equal(rows[0].senderDomain,'menedzserpraxis.hu');assert.equal('senderAddress' in rows[0],false);assert.equal('senderBrandHint' in rows[1],false);const widget=await createReadAdapter({provider,widgetMetadata:true,getJson}).inbox();assert.equal('senderBrandHint' in widget.rows[0],false);}
  const transport={readFolderPage:async()=>({data:{value:[raw]},next:null})};assert.equal((await createFolderReader({folder:'inbox',transport,mailListMetadata:true}).inbox()).rows[0].senderBrandHint,'adopraxis');assert.equal('senderBrandHint' in (await createFolderReader({folder:'inbox',transport}).inbox()).rows[0],false);
  });
+
+test('Quattro widget brand opt-in derives exact domains without exposing a mailbox field',async()=>{
+ const raw={id:'a',subject:'Fixture',receivedDateTime:'2026-12-26T09:00:00Z',isRead:true,from:{emailAddress:{name:'Example',address:'newsletter@news.example.com'}}};
+ for(const provider of ['outlook','m365']){
+  const getJson=async()=>({value:[raw]});
+  const base=(await createReadAdapter({provider,widgetMetadata:true,getJson}).inbox()).rows[0];
+  const brand=(await createReadAdapter({provider,widgetMetadata:true,widgetBrandMetadata:true,getJson}).inbox()).rows[0];
+  assert.equal(base.senderDomain,undefined);
+  assert.equal(brand.senderDomain,'news.example.com');
+  assert.equal(brand.senderAddress,undefined);
+ }
+ for(const [from,expected] of [['Example <mail@news.example.com>','news.example.com'],['mail@news.example.com','news.example.com'],['a@example.com, b@example.net',undefined],['Example',undefined]]){
+  let n=0;
+  const getJson=async()=>++n===1?{messages:[{id:'a'}]}:{id:'a',internalDate:'1760000000000',labelIds:[],payload:{headers:[{name:'From',value:from}]}};
+  const row=(await createReadAdapter({provider:'gmail',widgetMetadata:true,widgetBrandMetadata:true,getJson}).inbox()).rows[0];
+  assert.equal(row.senderDomain,expected);
+ }
+});
+
+test('Quattro widget projection only discloses brand metadata after explicit opt-in and title/detail consent',async()=>{
+ const {collectLiveWidget,projectWidgetRequest}=await import('./widget-live.mjs');
+ const {accountKey}=await import('./account-model.mjs');
+ const profile='z',connectionId='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',provider='outlook';
+ const account=accountKey(profile,provider,connectionId);
+ const base={version:2,type:'mail',connectionIds:null,maxRows:5,days:7,firstDay:'mon',unreadOnly:false,showTitles:true,showDetails:true,showPreview:false};
+ const fixture={profile,connections:[{profile,connectionId,provider,status:'active'}],authorize:async()=>{},now:()=>Date.parse('2026-12-31T09:00:00Z'),read:async(c,kind)=>kind==='count'?{accountKey:account,kind:'folder-count',data:1}:{accountKey:account,kind:'mail',complete:true,rows:[{accountKey:account,profile,kind:'mail',id:'a',title:'Fixture',at:'2026-12-31T08:00:00Z',unread:true,senderDomain:'menedzserpraxis.hu',senderBrandHint:'adopraxis',senderAddress:'private@example.invalid'}]}};
+ const explicit=(await collectLiveWidget({...fixture,request:{...base,showBrands:true}})).mail[0];
+ assert.equal(explicit.senderDomain,'menedzserpraxis.hu');
+ assert.equal(explicit.senderBrandHint,'adopraxis');
+ assert.equal(explicit.senderAddress,undefined);
+ for(const request of [base,{...base,showBrands:false},{...base,showBrands:true,showTitles:false}]){
+  const row=(await collectLiveWidget({...fixture,request})).mail[0];
+  assert.equal(row.senderDomain,undefined);assert.equal(row.senderBrandHint,undefined);
+ }
+ assert.throws(()=>projectWidgetRequest({...base,showBrands:true,showDetails:false}),/invalid_widget_request/);
+ assert.throws(()=>projectWidgetRequest({...base,showBrands:'yes'}),/invalid_widget_request/);
+});
+
+test('Quattro calendar decorations reuse civil dates, remain optional and never become provider events',async()=>{
+ const {collectLiveWidget,projectWidgetRequest}=await import('./widget-live.mjs');
+ const fixture={profile:'z',connections:[],authorize:async()=>{},read:async()=>{throw Error('unexpected_read')},now:()=>Date.parse('2026-12-31T09:00:00Z')};
+ const request={version:2,type:'month',connectionIds:null,maxRows:5,days:7,firstDay:'mon',unreadOnly:false,showTitles:false,showDetails:false,showPreview:false,monthDate:'2027-01-01',selectedDate:'2027-01-01'};
+ const old=await collectLiveWidget({...fixture,request});assert.equal(old.calendarDecorations,undefined);
+ const month=await collectLiveWidget({...fixture,request:{...request,showCalendarDecorations:true}});
+ assert.equal(month.days.length,42);assert.equal(month.agenda.length,0);
+ assert.equal(month.calendarDecorations.find(x=>x.date==='2027-01-01').kind,'holiday');
+ assert.equal(month.calendarDecorations.find(x=>x.date==='2027-01-02').kind,'rest');
+ const {monthDate,selectedDate,...agendaRequest}=request;
+ const agenda=await collectLiveWidget({...fixture,request:{...agendaRequest,type:'agenda',showCalendarDecorations:true}});
+ assert.ok(agenda.calendarDecorations.some(x=>x.date==='2027-01-01'&&x.kind==='holiday'));
+ assert.ok(agenda.calendarDecorations.every(x=>!Object.hasOwn(x,'itemId')));
+ assert.throws(()=>projectWidgetRequest({...agendaRequest,type:'mail',showCalendarDecorations:true}),/invalid_widget_request/);
+});
+
+test('Quattro annual family labels only appear with title consent and never as provider events',async()=>{
+ const {collectLiveWidget}=await import('./widget-live.mjs');
+ const fixture={profile:'m',connections:[],authorize:async()=>{},read:async()=>{throw Error('unexpected_read')},now:()=>Date.parse('2026-12-31T09:00:00Z'),familyDates:[{kind:'birthday',label:'Fixture A',monthDay:'01-01'},{kind:'nameday',label:'Fixture B',monthDay:'01-01'}]};
+ const request={version:2,type:'agenda',connectionIds:null,maxRows:5,days:7,firstDay:'mon',unreadOnly:false,showTitles:true,showDetails:false,showPreview:false,showCalendarDecorations:true};
+ const visible=await collectLiveWidget({...fixture,request});
+ assert.deepEqual(visible.calendarDecorations.filter(x=>x.date==='2027-01-01').map(x=>x.kind),['holiday','birthday','nameday']);
+ assert.equal(visible.agenda.length,0);
+ const hidden=await collectLiveWidget({...fixture,request:{...request,showTitles:false}});
+ assert.ok(hidden.calendarDecorations.every(x=>['holiday','rest','work'].includes(x.kind)));
+ const partial=await collectLiveWidget({...fixture,familyDates:[],familyDatesComplete:false,request});
+ assert.equal(partial.calendarComplete,false);
+});
+test('Quattro family read uses transaction-local lease hash and owner filter',async()=>{
+ const {readWidgetFamilyDates}=await import('./server/widget-family-read.mjs');
+ const calls=[];let released=false;
+ const pool={connect:async()=>({query:async(sql,args)=>{calls.push({sql,args});return {rows:sql.startsWith('SELECT kind')?[{kind:'nameday',label:'Fixture',monthDay:'01-01'}]:[]}},release:()=>{released=true}})};
+ const secret='a'.repeat(43),ownerId='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+ const out=await readWidgetFamilyDates({pool,secret,profile:'z',ownerId});
+ assert.deepEqual(out,[{kind:'nameday',label:'Fixture',monthDay:'01-01'}]);
+ assert.equal(calls[0].sql,'BEGIN READ ONLY');assert.equal(calls[1].args[0].length,64);assert.notEqual(calls[1].args[0],secret);
+ assert.deepEqual(calls[2].args,[ownerId]);assert.equal(calls[3].sql,'COMMIT');assert.equal(released,true);
+ await assert.rejects(readWidgetFamilyDates({pool,secret:'invalid',profile:'z',ownerId}),/unauthorized_profile/);
+});
