@@ -21,6 +21,38 @@ def permissions(root):
     return collections.Counter((x.tag,tuple(sorted(x.attrib.items()))) for x in root if x.tag.startswith(('uses-permission','permission')))
 def assets(z):
     return {n:hashlib.sha256(z.read(n)).hexdigest() for n in z.namelist() if n.startswith('assets/co-widget-brands/') and not n.endswith('/')}
+def defined_classes(z):
+    import struct
+    found=set()
+    def uleb(data,pos):
+        value=0;shift=0
+        while True:
+            b=data[pos];pos+=1;value|=(b&0x7f)<<shift
+            if b<0x80:return value,pos
+            shift+=7
+            require(shift<=28,'invalid dex ULEB128')
+    for name in z.namelist():
+        if not re.fullmatch(r'classes(?:[2-9][0-9]*)?\\.dex',name): continue
+        data=z.read(name)
+        require(len(data)>=0x70 and data[:4]==b'dex\\n' and struct.unpack_from('<I',data,0x24)[0]==0x70,'invalid DEX header')
+        string_count,string_off=struct.unpack_from('<II',data,0x38)
+        type_count,type_off=struct.unpack_from('<II',data,0x40)
+        class_count,class_off=struct.unpack_from('<II',data,0x60)
+        require(string_count<2000000 and type_count<1000000 and class_count<1000000,'DEX table bounds')
+        require(string_off+string_count*4<=len(data) and type_off+type_count*4<=len(data) and class_off+class_count*32<=len(data),'DEX table outside file')
+        strings=[]
+        for i in range(string_count):
+            off=struct.unpack_from('<I',data,string_off+i*4)[0]
+            _,pos=uleb(data,off)
+            end=data.find(b'\\0',pos)
+            require(end>=pos,'invalid DEX string')
+            strings.append(data[pos:end].decode('utf-8'))
+        types=[struct.unpack_from('<I',data,type_off+i*4)[0] for i in range(type_count)]
+        for i in range(class_count):
+            idx=struct.unpack_from('<I',data,class_off+i*32)[0]
+            require(idx<len(types) and types[idx]<len(strings),'invalid DEX class index')
+            found.add(strings[types[idx]])
+    return found
 def gate(name):
     Path(os.environ['RUNNER_TEMP'],'private-ota-verify-gate').write_text(name+'\n')
 def validate():
@@ -60,8 +92,9 @@ def validate():
             for marker in MARKERS+(b'PrivateOtaBridge',b'private-ota-download'):
                 require(marker in dex,'existing/native OTA feature marker')
             gate('budy-marker-'+('budy' if has_budy else 'bridge'))
-            for marker in (b'BudyFirebaseService',b'BudyFirebasePairingActivity'):
-                require((marker in dex)==has_budy,'Budy component marker')
+            classes=defined_classes(z)
+            budy_classes={'Lhu/zsoltmonika/healthhubbridge/BudyFirebaseService;','Lhu/zsoltmonika/healthhubbridge/BudyFirebasePairingActivity;'}
+            require(budy_classes.issubset(classes)==has_budy,'Budy class definitions')
         if not has_budy:
             gate('bridge-private-resource-exclusion')
             dump=subprocess.check_output(['aapt2','dump','resources',str(p)],stderr=subprocess.DEVNULL,text=True)
