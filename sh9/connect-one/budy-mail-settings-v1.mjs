@@ -15,7 +15,7 @@ export function selectionForBudy(value,rows,profile){
  const v=projectBudySettings(value),allowed=new Set(activeBudyAccounts(rows,profile).map(c=>c.connectionId.toLowerCase()));
  return {...v,accountIds:v.accountIds.filter(id=>allowed.has(id))};
 }
-export function createBudySettingsPanel({doc=document,profile,rows,accountName,initial,save,back,isActive,en=false,nativePair=null}){
+export function createBudySettingsPanel({doc=document,profile,rows,accountName,initial,save,back,isActive,en=false,nativePair=null,testOnly=false}){
  const tr=(hu,english)=>en?english:hu;
  const make=(tag,text='',cls='')=>{const el=doc.createElement(tag);el.textContent=text;if(cls)el.className=cls;return el};
  const root=make('form','','co-panel co-compose co-budy-settings'),accounts=activeBudyAccounts(rows,profile),prefs=selectionForBudy(initial,rows,profile);
@@ -35,13 +35,17 @@ export function createBudySettingsPanel({doc=document,profile,rows,accountName,i
  sync();
  const submit=make('button',tr('Mentés','Save'),'co-tool');submit.type='submit';const cancel=control(tr('Vissza','Back'),back);
  root.append(make('h2','Budy Mail Indicator'),master.label,group,sound.label,make('p',tr('Csak a kiválasztott fiókok jelzik Budyt. Az új fiókok alapból nincsenek kijelölve. A normál levélértesítések külön beállításai megmaradnak; Budyhoz aktív SHO push szükséges.','Only selected accounts trigger Budy. New accounts are not selected automatically. Regular mail notification settings are unchanged; Budy needs an active SHO push connection.'),'co-caption'),submit,cancel,status);
+ if(testOnly){
+  for(const el of [master.label,group,sound.label,submit])el.hidden=true;
+  root.append(make('p',tr('Android tesztmód: a meglévő levélértesítések változatlanok. Először párosítás, majd tesztértesítés.','Android test mode: existing mail alerts remain unchanged. Pair first, then request a test.'),'co-caption'));
+ }
  if(typeof nativePair==='function'){
   const pair=make('fieldset','','co-panel'),pairStatus=make('p','','co-caption');pairStatus.setAttribute('role','status');
   const code=make('input');code.type='text';code.readOnly=true;code.autocomplete='off';code.hidden=true;code.setAttribute('aria-label',tr('Egyszer használatos párosítási kód','One-time pairing code'));
   let pairBusy=false,codeTimer=null;
   const clearCode=()=>{code.value='';code.hidden=true;if(codeTimer!==null)clearTimeout(codeTimer);codeTimer=null};
   const action=async kind=>{
-   if(pairBusy||!isActive())return;
+   if(pairBusy||!isActive()||(testOnly&&kind==='activate'))return;
    if(kind==='activate'&&!doc.defaultView.confirm(tr('Megérkezett a Budy tesztértesítés a telefonodra, és ellenőrizted a hangot?','Did the Budy test notification arrive on your phone, and did you check its sound?')))return;
    if(kind==='revoke'&&!doc.defaultView.confirm(tr('Kikapcsolod ezen a készüléken a natív Budy értesítést?','Disable native Budy notifications on this device?')))return;
    clearCode();pairBusy=true;
@@ -55,11 +59,12 @@ export function createBudySettingsPanel({doc=document,profile,rows,accountName,i
    finally{pairBusy=false;for(const b of pairButtons)b.disabled=false}
   };
   const pairButtons=[control(tr('Párosítási kód','Pairing code'),()=>action('issue')),control(tr('Tesztértesítés','Test notification'),()=>action('test')),control(tr('Aktiválás a teszt után','Activate after test'),()=>action('activate')),control(tr('Natív kapcsolat törlése','Remove native connection'),()=>action('revoke'))];
+  if(testOnly)pairButtons[2].hidden=true;
   pair.append(make('legend',tr('Android · Budy párosítás','Android · Budy pairing')),make('p',tr('Csak a telefonon ellenőrzött teszt után aktiválható. A szokásos levélértesítések megmaradnak a párosítás során.','Activation requires a verified phone test. Regular mail alerts remain active during pairing.'),'co-caption'),...pairButtons,code,pairStatus);
   root.insertBefore(pair,submit);
  }
  let busy=false;
- root.onsubmit=async e=>{e.preventDefault();if(busy||!isActive())return;busy=true;
+ root.onsubmit=async e=>{e.preventDefault();if(testOnly||busy||!isActive())return;busy=true;
   const inputs=[master.input,sound.input,...boxes.values(),all,none,submit,cancel];for(const x of inputs)x.disabled=true;
   try{const result=await save(projectBudySettings({enabled:master.input.checked,sound:sound.input.checked,accountIds:[...selected]}));if(!isActive())return;
    const v=selectionForBudy(result,rows,profile);selected.clear();v.accountIds.forEach(id=>selected.add(id));master.input.checked=v.enabled;sound.input.checked=v.sound;sync();status.textContent=tr('Budy beállításai mentve.','Budy settings saved.');
