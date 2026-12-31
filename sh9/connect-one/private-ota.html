@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; connect-src https://vhsrupphzcjkdrusonzh.supabase.co https://sho-connect-one.duckdns.org; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'">
+<title>HH One · Privát frissítés</title>
+<link rel="stylesheet" href="./private-ota-v1.css">
+<script src="../../healthhub/central-vault/config.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.2/dist/umd/supabase.min.js" defer></script>
+<script type="module" src="./private-ota-page.mjs"></script>
+</head>
+<body>
+<main>
+<h1>HH One · Privát frissítés</h1>
+<p>Az eredeti HH One alkalmazás ellenőrzött, adatmegőrző frissítése. A telepítéshez a készüléken külön jóváhagyás szükséges.</p>
+<p id="ota-status" role="status" aria-live="polite">Ellenőrzés előkészítése…</p>
+<a id="ota-start" class="button" aria-disabled="true">Privát frissítés keresése</a>
+<a id="ota-ready" class="button" hidden>Folytatás a HH One alkalmazásban</a>
+<a class="back" href="../">Vissza a SHO kezdőoldalra</a>
+</main>
+</body>
+</html>

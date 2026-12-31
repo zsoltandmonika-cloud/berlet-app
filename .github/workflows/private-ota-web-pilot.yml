@@ -1,0 +1,22 @@
+name: Private OTA web pilot QA
+on:
+  push:
+    branches: [feat/private-ota-web-batch]
+    paths:
+      - 'sh9/connect-one/private-ota*'
+      - '.github/workflows/private-ota-web-pilot.yml'
+  pull_request:
+    paths:
+      - 'sh9/connect-one/private-ota*'
+      - '.github/workflows/private-ota-web-pilot.yml'
+permissions:
+  contents: read
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check sh9/connect-one/private-ota-page.mjs && node --test sh9/connect-one/private-ota-client.test.mjs
