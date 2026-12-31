@@ -12,7 +12,8 @@ internal data class ConnectOneLiveRow(
     val at: Instant, val end: Instant?, val unread: Boolean?,
     val connectionId:String?=null, val provider:String?=null, val itemId:String?=null,
     val sender:String?=null, val preview:String?=null, val starred:Boolean?=null,
-    val important:Boolean?=null, val location:String?=null
+    val important:Boolean?=null, val location:String?=null,
+    val senderDomain:String?=null, val senderBrandHint:String?=null
 )
 internal data class ConnectOneLiveAccount(val connectionId:String,val provider:String,val label:String,val color:String,val unread:Int?)
 internal data class ConnectOneLiveDay(val date: LocalDate, val outside: Boolean, val count: Int, val colors: List<String>)
@@ -47,7 +48,7 @@ internal data class ConnectOneLiveSnapshot(
         }
         private fun row(r:JSONObject,mail:Boolean,titles:Boolean,v2:Boolean,details:Boolean,preview:Boolean):ConnectOneLiveRow {
             r.exact(setOf("label","color","title") + (if(mail)setOf("at","unread") else setOf("start","end")) +
-                (if(v2)setOf("connectionId","provider","itemId")+(if(mail)setOf("sender","preview","starred","important") else setOf("location")) else emptySet()))
+                (if(v2)setOf("connectionId","provider","itemId")+(if(mail)setOf("sender","preview","starred","important","senderDomain","senderBrandHint") else setOf("location")) else emptySet()))
             val connection=if(v2)r.string("connectionId",36).also{require(uuid.matches(it))}else null
             val provider=if(v2)r.string("provider",8).also{require(it in providers)}else null
             val item=if(v2)r.string("itemId",512).also{require(it.isNotBlank()&&it!="."&&it!="..")}else null
@@ -57,7 +58,11 @@ internal data class ConnectOneLiveSnapshot(
             val at = Instant.parse(r.string(if (mail) "at" else "start",40))
             val end = if (mail) null else Instant.parse(r.string("end",40)).also { require(it > at) }
             val title = if (titles && r.has("title")) r.string("title",512) else null
-            return ConnectOneLiveRow(r.string("label",100),c,title,at,end,if(mail)r.flag("unread") else null,connection,provider,item,optional("sender",160),if(preview)optional("preview",240)else null,flag("starred"),flag("important"),optional("location",240))
+            val domain=if(mail&&v2)optional("senderDomain",253)?.lowercase(java.util.Locale.ROOT)?.takeIf{d->
+                d.contains('.')&&d.split('.').all{Regex("^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$").matches(it)}&&d.substringAfterLast('.').any{it in 'a'..'z'}
+            }else null
+            val brand=if(mail&&v2&&domain=="menedzserpraxis.hu"&&optional("senderBrandHint",40)=="adopraxis")"adopraxis" else null
+            return ConnectOneLiveRow(r.string("label",100),c,title,at,end,if(mail)r.flag("unread") else null,connection,provider,item,optional("sender",160),if(preview)optional("preview",240)else null,flag("starred"),flag("important"),optional("location",240),domain,brand)
         }
         fun parse(raw: String, expectedProfile: String, expectedType: String, allowTitles: Boolean, now: Long, allowDetails:Boolean=false,allowPreview:Boolean=false): ConnectOneLiveSnapshot? = runCatching {
             require(raw.length <= 65_536 && expectedProfile in setOf("z","m") && expectedType in types)
