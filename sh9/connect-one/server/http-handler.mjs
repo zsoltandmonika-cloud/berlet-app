@@ -29,7 +29,7 @@ import {validGraphMessageId,projectMessageDetail} from '../mail-detail.mjs';
 // HTTPS runtime; enforce request and rate limits at the gateway as well.
 const ROOT='/connect-one/v1/';
 import {projectBudyPreferences} from './budy-mail-preferences.mjs';
-const operations=new Set(['begin','complete','snapshot','connections','calendar-attachment','mail-full-send','mail-full-draft','mail-notification-event','budy-mail-settings','budy-mail-indicator','budy-native-pair','budy-native-redeem','budy-native-authorize']);
+const operations=new Set(['begin','complete','snapshot','connections','calendar-attachment','mail-full-send','mail-full-draft','mail-notification-event','budy-mail-settings','budy-mail-indicator','budy-native-pair','budy-native-redeem','budy-native-authorize','budy-native-test-ack']);
 const providerSet=new Set(['gmail','outlook','m365']);
 const profileSet=new Set(['z','m']);
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -74,13 +74,15 @@ export function createConnectOneHttp({service,allowedOrigin,rateLimit}){
   try{
    if(await rateLimit({session,operation:op})!==true)return reply(429,{error:'rate_limited'});
    const b=await parseBody(request,['mail-full-send','mail-full-draft'].includes(op)?MAIL_BODY_MAX:op==='calendar-attachment'?BODY_MAX:maxBody);
-   if(!profileSet.has(b.profile)||!['connections','mail-notification-event','budy-mail-settings','budy-mail-indicator','budy-native-pair','budy-native-redeem','budy-native-authorize'].includes(op)&&!providerSet.has(b.provider))throw Error('invalid_body');
+   if(!profileSet.has(b.profile)||!['connections','mail-notification-event','budy-mail-settings','budy-mail-indicator','budy-native-pair','budy-native-redeem','budy-native-authorize','budy-native-test-ack'].includes(op)&&!providerSet.has(b.provider))throw Error('invalid_body');
    if(op==='budy-native-pair'){
     fields(b,['profile','action','endpoint']);
-    if(!['issue','revoke'].includes(b.action)||typeof b.endpoint!=='string'||b.endpoint.length<60||b.endpoint.length>1800)throw Error('invalid_body');
+    if(!['issue','revoke','test','activate'].includes(b.action)||typeof b.endpoint!=='string'||b.endpoint.length<60||b.endpoint.length>1800)throw Error('invalid_body');
     if(typeof service.budyNativePair!=='function')throw Error('notification_unavailable');
     const r=await service.budyNativePair({session,profile:b.profile,action:b.action,endpoint:b.endpoint,signal:request.signal});
     if(b.action==='issue'){if(!validWidgetSecret(r?.code)||r.expiresIn!==600)throw Error('invalid_snapshot');return reply(200,{code:r.code,expiresIn:600})}
+    if(b.action==='test'){if(typeof r?.testSent!=='boolean')throw Error('invalid_snapshot');return reply(200,{testSent:r.testSent})}
+    if(b.action==='activate'){if(r?.paired!==true||r.enabled!==true)throw Error('invalid_snapshot');return reply(200,{paired:true,enabled:true})}
     if(r?.paired!==false||r.enabled!==false)throw Error('invalid_snapshot');return reply(200,{paired:false,enabled:false});
    }
    if(op==='budy-native-redeem'){
@@ -89,6 +91,13 @@ export function createConnectOneHttp({service,allowedOrigin,rateLimit}){
     if(typeof service.budyNativeRedeem!=='function')throw Error('notification_unavailable');
     const r=await service.budyNativeRedeem({profile:b.profile,code:session.accessToken,keyHash:b.keyHash,fcmToken:b.fcmToken,signal:request.signal});
     if(r?.paired!==true||r.enabled!==false)throw Error('invalid_snapshot');return reply(200,{paired:true,enabled:false});
+   }
+   if(op==='budy-native-test-ack'){
+    fields(b,['profile','testId']);
+    if(!validWidgetSecret(session.accessToken)||typeof b.testId!=='string'||!uuid.test(b.testId))throw Error('invalid_body');
+    if(typeof service.budyNativeTestAck!=='function')throw Error('notification_unavailable');
+    const r=await service.budyNativeTestAck({profile:b.profile,deviceSecret:session.accessToken,testId:b.testId.toLowerCase(),signal:request.signal});
+    if(typeof r?.tested!=='boolean')throw Error('invalid_snapshot');return reply(200,{tested:r.tested});
    }
    if(op==='budy-native-authorize'){
     fields(b,['profile','eventId']);
