@@ -55,6 +55,7 @@ android {
     compileSdk = 36
 
     defaultConfig {
+        testInstrumentationRunner = "hu.zsoltmonika.healthhubbridge.WidgetVisualProbe"
         applicationId = "hu.zsoltmonika.healthhubbridge"
         minSdk = 26
         // Samsung Health Data SDK 1.1.0 requires API 29. Keep standard HH One
