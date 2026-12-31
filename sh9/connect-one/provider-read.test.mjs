@@ -135,3 +135,21 @@ test('Graph sender domain uses existing structured From only and browser mail-li
  for(const provider of ['outlook','m365']){const getJson=async()=>({value:[raw,{...raw,id:'b',from:{emailAddress:{name:'AdóPraxis',address:'other@menedzserpraxis.hu'}}}]});const {rows}=await createReadAdapter({provider,widgetMetadata:true,mailListMetadata:true,getJson}).inbox();assert.equal(rows[0].senderBrandHint,'adopraxis');assert.equal(rows[0].senderDomain,'menedzserpraxis.hu');assert.equal('senderAddress' in rows[0],false);assert.equal('senderBrandHint' in rows[1],false);const widget=await createReadAdapter({provider,widgetMetadata:true,getJson}).inbox();assert.equal('senderBrandHint' in widget.rows[0],false);}
  const transport={readFolderPage:async()=>({data:{value:[raw]},next:null})};assert.equal((await createFolderReader({folder:'inbox',transport,mailListMetadata:true}).inbox()).rows[0].senderBrandHint,'adopraxis');assert.equal('senderBrandHint' in (await createFolderReader({folder:'inbox',transport}).inbox()).rows[0],false);
  });
+
+test('Quattro widget brand opt-in derives exact domains without exposing a mailbox field',async()=>{
+ const raw={id:'a',subject:'Fixture',receivedDateTime:'2026-12-26T09:00:00Z',isRead:true,from:{emailAddress:{name:'Example',address:'newsletter@news.example.com'}}};
+ for(const provider of ['outlook','m365']){
+  const getJson=async()=>({value:[raw]});
+  const base=(await createReadAdapter({provider,widgetMetadata:true,getJson}).inbox()).rows[0];
+  const brand=(await createReadAdapter({provider,widgetMetadata:true,widgetBrandMetadata:true,getJson}).inbox()).rows[0];
+  assert.equal(base.senderDomain,undefined);
+  assert.equal(brand.senderDomain,'news.example.com');
+  assert.equal(brand.senderAddress,undefined);
+ }
+ for(const [from,expected] of [['Example <mail@news.example.com>','news.example.com'],['mail@news.example.com','news.example.com'],['a@example.com, b@example.net',undefined],['Example',undefined]]){
+  let n=0;
+  const getJson=async()=>++n===1?{messages:[{id:'a'}]}:{id:'a',internalDate:'1760000000000',labelIds:[],payload:{headers:[{name:'From',value:from}]}};
+  const row=(await createReadAdapter({provider:'gmail',widgetMetadata:true,widgetBrandMetadata:true,getJson}).inbox()).rows[0];
+  assert.equal(row.senderDomain,expected);
+ }
+});
