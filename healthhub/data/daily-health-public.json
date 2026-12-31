@@ -29,8 +29,8 @@
   "infection": {
     "available": true,
     "stale": false,
-    "sourceWeek": "2026. 51. hét",
-    "periodEnd": "2026-12-20",
+    "sourceWeek": "2026. 52. hét",
+    "periodEnd": "2026-12-27",
     "sourceStatus": {
       "weekly": {
         "available": true,
@@ -49,9 +49,9 @@
       "wastewater": {
         "available": true,
         "state": "verified",
-        "sourceWeek": "2026. 51. hét",
-        "periodEnd": "2026-12-20",
-        "url": "https://nngyk.gov.hu/hu/heti-szennyvizvizsgalati-eredmenyek/2026-51-heti-szennyvizvizsgalati-eredmenyek.html"
+        "sourceWeek": "2026. 52. hét",
+        "periodEnd": "2026-12-27",
+        "url": "https://nngyk.gov.hu/hu/heti-szennyvizvizsgalati-eredmenyek/2026-52-heti-szennyvizvizsgalati-eredmenyek.html"
       }
     },
     "signals": [
@@ -59,16 +59,6 @@
         "name": "Hepatitis A",
         "level": "high",
         "label": "Legalább ötszörös országos heti medián"
-      },
-      {
-        "name": "COVID-19 / SARS-CoV-2",
-        "level": "watch",
-        "label": "Emelkedő szennyvízjelzés"
-      },
-      {
-        "name": "Influenza A",
-        "level": "watch",
-        "label": "Emelkedő szennyvízjelzés"
       }
     ]
   },
