@@ -32,9 +32,9 @@ def defined_classes(z):
             shift+=7
             require(shift<=28,'invalid dex ULEB128')
     for name in z.namelist():
-        if not re.fullmatch(r'classes(?:[2-9]|[1-9][0-9]+)?\\.dex',name): continue
+        if not re.fullmatch(r'classes(?:[2-9]|[1-9][0-9]+)?\.dex',name): continue
         data=z.read(name)
-        require(len(data)>=0x70 and data[:4]==b'dex\\n' and struct.unpack_from('<I',data,0x24)[0]==0x70,'invalid DEX header')
+        require(len(data)>=0x70 and data[:4]==b'dex\n' and struct.unpack_from('<I',data,0x24)[0]==0x70,'invalid DEX header')
         string_count,string_off=struct.unpack_from('<II',data,0x38)
         type_count,type_off=struct.unpack_from('<II',data,0x40)
         class_count,class_off=struct.unpack_from('<II',data,0x60)
@@ -44,7 +44,7 @@ def defined_classes(z):
         for i in range(string_count):
             off=struct.unpack_from('<I',data,string_off+i*4)[0]
             _,pos=uleb(data,off)
-            end=data.find(b'\\0',pos)
+            end=data.find(b'\0',pos)
             require(end>=pos,'invalid DEX string')
             strings.append(data[pos:end].decode('ascii',errors='ignore'))
         types=[struct.unpack_from('<I',data,type_off+i*4)[0] for i in range(type_count)]
@@ -52,6 +52,7 @@ def defined_classes(z):
             idx=struct.unpack_from('<I',data,class_off+i*32)[0]
             require(idx<len(types) and types[idx]<len(strings),'invalid DEX class index')
             found.add(strings[types[idx]])
+    require(bool(found),'no DEX class definitions parsed')
     return found
 def gate(name):
     Path(os.environ['RUNNER_TEMP'],'private-ota-verify-gate').write_text(name+'\n')
