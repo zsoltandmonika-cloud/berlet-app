@@ -786,7 +786,13 @@ async function boot(){
    let panel;
    const isActive=()=>panel?.isConnected===true&&profile()===p&&!liveTabs.hidden;
    panel=createBudySettingsPanel({profile:p,rows,accountName,initial,back:render,isActive,en,
-    save:async preferences=>{if(!isActive())throw Error('session_changed');return api.budySettings(p,{preferences})}});
+    save:async preferences=>{if(!isActive())throw Error('session_changed');return api.budySettings(p,{preferences})},
+    nativePair:async action=>{
+     if(!isActive()||window.Notification?.permission!=='granted')throw Error('notification_device_unavailable');
+     const reg=await navigator.serviceWorker?.getRegistration('/berlet-app/sh9/'),sub=await reg?.pushManager?.getSubscription();
+     if(!isActive()||!sub?.endpoint)throw Error('notification_device_unavailable');
+     return api.budyNativePair(p,{action,endpoint:sub.endpoint});
+    }});
    main.replaceChildren(panel);
   }catch{if(loading.isConnected)loading.textContent=tr('Budy beállításai nem érhetők el.','Budy settings are unavailable.')}
  }
