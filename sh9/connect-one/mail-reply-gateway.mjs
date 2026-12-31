@@ -1,3 +1,4 @@
+import {requiredReplyPolicy,matchesReplyPolicy} from './mail-reply-policy.mjs';
 import {makeRequest, checkResponse, VERSION} from './mail-assisted-reply-v1.mjs?v=1446-rc2';
 import {validMailFolder} from './mail-folders.mjs';
 import {validGraphMessageId} from './mail-detail.mjs';
@@ -30,14 +31,6 @@ function binding(value) {
 
 // These are mandatory attestations from the trusted mail authority. The
 // authority and isolated worker must enforce them independently of this UI.
-const requiredPolicy = Object.freeze({
-  draftOnly:true, permitted:true, mailConsent:true, generationEntitled:true,
-  budgetAuthorized:true, maxCostFt:0, creditUse:false, paidFallback:false,
-  autoPurchase:false, autoReset:false, retries:0, tools:false, externalContext:false,
-  retention:false, training:false, contentLogging:false
-});
-const requiredFields = ['version','requestId','operation','binding','expiresAt','revocation','consume',
-  ...Object.keys(requiredPolicy)];
 const consumed = new WeakSet();
 
 // Never pass a grant as the receiver of the inference call or expose an
@@ -50,7 +43,9 @@ async function callAdapter(fn, ...args) {
 // currentBinding reads the active, authenticated reply view, never mailbox APIs.
 // Only the authority sees scope. At consume it must atomically recheck scope,
 // entitlement and policy, spend the one-use grant and return the draft worker.
-export function createReplyGateway({config, currentBinding, authorize = approvedAuthorizer, timeoutMs = 15000}) {
+export function createReplyGateway({config, currentBinding, authorize = approvedAuthorizer, timeoutMs = 15000, billingMode='zero_credit'}) {
+  const requiredPolicy=requiredReplyPolicy(billingMode,'browser');
+  const requiredFields=['version','requestId','operation','binding','expiresAt','revocation','consume',...Object.keys(requiredPolicy??{})];
   const scope = binding(currentBinding());
   const matches = value => JSON.stringify(scope) === JSON.stringify(binding(value));
   let running = false;
@@ -58,7 +53,7 @@ export function createReplyGateway({config, currentBinding, authorize = approved
     try { return pilotEnabled(config, scope.profile) && matches(currentBinding()); }
     catch { return false; }
   }
-  function available() { return current() && typeof authorize === 'function'; }
+  function available() { return !!requiredPolicy && current() && typeof authorize === 'function'; }
 
   async function generate(input, signal) {
     if (!available()) throw Error('unavailable');
@@ -106,7 +101,7 @@ export function createReplyGateway({config, currentBinding, authorize = approved
             !matches(grant.binding)) throw Error('reply_mismatch');
         if (revocation.aborted) throw Error('revoked');
         if (now() >= expiresAt || grant.expiresAt !== expiresAt || grant.revocation !== revocation ||
-            !Object.entries(requiredPolicy).every(([key,value]) => grant[key] === value)) throw Error('unavailable');
+            !matchesReplyPolicy(grant,requiredPolicy)) throw Error('unavailable');
       }
       checkGrant();
       revoked = revocation;

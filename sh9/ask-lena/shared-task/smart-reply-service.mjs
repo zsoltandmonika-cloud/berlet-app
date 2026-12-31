@@ -1,3 +1,4 @@
+import {requiredReplyPolicy,matchesReplyPolicy} from '../../connect-one/mail-reply-policy.mjs';
 // Server-only integration candidate. No production transport, credentials or provider.
 // The server supplies authenticated identity and the independent mail authority.
 // A client's JSON is NEVER the source of consent, policy, identity or entitlement.
@@ -6,12 +7,7 @@ import {runTrackedTask} from './stream-lifecycle.mjs';
 const uuid=/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
 const isId=x=>typeof x==='string'&&uuid.test(x);
 const no=code=>Object.freeze({ok:false,code});
-const policy=Object.freeze({draftOnly:true,permitted:true,mailConsent:true,generationEntitled:true,
-  budgetAuthorized:true,maxCostFt:0,zeroIncrementalCost:true,creditUse:false,paidFallback:false,
-  autoPurchase:false,autoReset:false,retries:0,tools:false,externalContext:false,retention:false,
-  training:false,contentLogging:false});
 const exact=(x,keys)=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));
-const hasPolicy=p=>p&&Object.entries(policy).every(([k,v])=>Object.hasOwn(p,k)&&p[k]===v);
 function canonical(r){
   if(!exact(r,['version','requestId','operation','instruction','language','tone','length','preview','untrusted'])||
      !exact(r.untrusted,['message','facts'])||r.version!==VERSION||!isId(r.requestId))throw Error('invalid_request');
@@ -21,9 +17,10 @@ function canonical(r){
   if(request.operation!==r.operation)throw Error('invalid_request');
   return request;
 }
-export function createSmartReplyService({coordinator,authority,generateDraft}={}){
+export function createSmartReplyService({coordinator,authority,generateDraft,billingMode='zero_credit'}={}){
   // No default worker; availability cannot be inferred from subscription or UI.
-  const ready=!!coordinator&&['inspect','redeem','confirm'].every(k=>typeof authority?.[k]==='function')&&typeof generateDraft==='function';
+  const required=requiredReplyPolicy(billingMode,'server');
+  const ready=!!required&&!!coordinator&&['inspect','redeem','confirm'].every(k=>typeof authority?.[k]==='function')&&typeof generateDraft==='function';
   return async function smartReply({identity,grantId,deadline,request:raw,signal}={}){
     if(!ready)return no('unavailable');
     if(!(signal instanceof AbortSignal)||signal.aborted)return no('cancelled');
@@ -36,11 +33,11 @@ export function createSmartReplyService({coordinator,authority,generateDraft}={}
     // The authority sees metadata only and must independently bind the exact
     // selected message, account, profile and session to a one-use grant.
     const valid=attestation=>attestation?.allowed===true&&Object.hasOwn(attestation,'allowed')&&
-      hasPolicy(attestation.policy)&&Object.keys(binding).every(k=>Object.hasOwn(attestation,k)&&attestation[k]===binding[k])&&
+      matchesReplyPolicy(attestation.policy,required)&&Object.keys(binding).every(k=>Object.hasOwn(attestation,k)&&attestation[k]===binding[k])&&
       Date.now()<deadline&&!signal.aborted;
     const authorize=async()=>{try{const a=await authority.inspect(binding);return valid(a)?{allowed:true,policy:a.policy}:{allowed:false}}catch{return {allowed:false}}};
     const outcome=await runTrackedTask({scope:{ownerId:binding.ownerId,profile:binding.profile,requestId:binding.requestId,kind:'smart_reply'},
-      coordinator,signal,authorize,execute:async({activity})=>{
+      coordinator,signal,authorize,billingMode,execute:async({activity})=>{
         let redeemed;
         // Atomic redemption must be durable across server instances. A busy
         // request never reaches redeem; no automatic retry or mail queue.

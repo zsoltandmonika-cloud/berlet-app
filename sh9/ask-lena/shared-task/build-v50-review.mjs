@@ -43,7 +43,8 @@ export async function build(input,out){
  }
  const here=dirname(fileURLToPath(import.meta.url));
  for(const [a,b] of [['edge-admission.mjs','shared-edge-admission.mjs'],['controller.mjs','controller.mjs'],['stream-lifecycle.mjs','stream-lifecycle.mjs']])
-  await writeFile(join(out,b),await readFile(join(here,a)),{flag:'wx'});
+  await writeFile(join(out,b),(await readFile(join(here,a),'utf8')).replace("../../connect-one/mail-reply-policy.mjs","./mail-reply-policy.mjs"),{flag:'wx'});
+ await writeFile(join(out,'mail-reply-policy.mjs'),await readFile(join(here,'../../connect-one/mail-reply-policy.mjs')),{flag:'wx'});
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  if(process.argv.length!==4)throw Error('usage: node build-v50-review.mjs <export.json> <new-review-directory>');

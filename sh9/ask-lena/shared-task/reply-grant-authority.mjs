@@ -1,3 +1,4 @@
+import {requiredReplyPolicy,matchesReplyPolicy} from '../../connect-one/mail-reply-policy.mjs';
 // REVIEW ONLY: no approved production verifier or provider. The injected
 // verifyContext must be independently authenticated, bind the exact normalized
 // opened mail + account/recipient scope, and check current consent/entitlement.
@@ -6,10 +7,6 @@
 const uuid=/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
 const isId=x=>typeof x==='string'&&uuid.test(x);
 const no=()=>Object.freeze({allowed:false});
-const required=Object.freeze({draftOnly:true,permitted:true,mailConsent:true,generationEntitled:true,
- budgetAuthorized:true,maxCostFt:0,zeroIncrementalCost:true,creditUse:false,paidFallback:false,
- autoPurchase:false,autoReset:false,retries:0,tools:false,externalContext:false,retention:false,
- training:false,contentLogging:false});
 const fields=['ownerId','sessionId','profile','requestId','operation','version','deadline'];
 function bindingOf(b,issue){
  if(!b||!fields.every(k=>Object.hasOwn(b,k))||
@@ -19,15 +16,16 @@ function bindingOf(b,issue){
   !Number.isSafeInteger(b.deadline)||b.deadline<=Date.now()||b.deadline>Date.now()+15000)return null;
  return Object.freeze(Object.fromEntries([...fields,...(issue?[]:['grantId'])].map(k=>[k,b[k]])));
 }
-export function createReplyGrantAuthority({rpc,verifyContext}={}){
+export function createReplyGrantAuthority({rpc,verifyContext,billingMode='zero_credit'}={}){
+ const required=requiredReplyPolicy(billingMode,'server');
  async function op(kind,input){
   const b=bindingOf(input,kind==='issue');
-  if(!b||typeof rpc!=='function'||typeof verifyContext!=='function')return no();
+  if(!required||!b||typeof rpc!=='function'||typeof verifyContext!=='function')return no();
   let v;
   try{v=await verifyContext(b,kind)}catch{return no()}
   if(!v||!Object.hasOwn(v,'allowed')||v.allowed!==true||
     !Object.hasOwn(v,'contextTag')||typeof v.contextTag!=='string'||!(/^[a-f0-9]{64}$/).test(v.contextTag)||
-    !v.policy||!Object.entries(required).every(([k,x])=>Object.hasOwn(v.policy,k)&&v.policy[k]===x)||
+    !matchesReplyPolicy(v.policy,required)||
     Date.now()>=b.deadline)return no();
   let r;try{r=await rpc('sho_reply_grant_v1',{p_op:kind,p_uid:b.ownerId,p_session:b.sessionId,
    p_profile:b.profile,p_request:b.requestId,p_operation:b.operation,p_deadline:b.deadline,

@@ -206,3 +206,11 @@ test('a late response cannot beat the deadline when a suspended tab resumes', as
   await assert.rejects(f.run(),/timeout/);
   assert.equal(f.auth[0].signal.aborted,true);
 });
+
+test('explicit existing-pool browser mode accepts only same-ledger paid grant, never weak privacy',async()=>{
+ const paid={creditUse:true,zeroIncrementalCost:false,billingRoute:'existing_ask_lena_pool',sameLedger:true};
+ await assert.rejects(fixture(paid).run(),/unavailable/);
+ assert.equal((await fixture(paid,{billingMode:'existing_pool'}).run()).draft,'Could you clarify?');
+ for(const patch of [{retention:true},{sameLedger:false},{billingRoute:'other'},{paidFallback:true}])
+  await assert.rejects(fixture({...paid,...patch},{billingMode:'existing_pool'}).run(),/unavailable/);
+});
