@@ -21,6 +21,7 @@ try:
    page.evaluate("""async base=>{
     const {attachSenderBrand}=await import(base+'/sh9/connect-one/sender-brand-v1.mjs');
     const root=document.querySelector('#fixture'),row=document.createElement('div');row.className='co-signature-mail-row';root.append(row);
+    for(const [id,domain,brandHint] of [['praxis-hint','menedzserpraxis.hu','adopraxis'],['praxis-nohint','menedzserpraxis.hu',null],['praxis-wrong','example.invalid','adopraxis']]){const avatar=document.createElement('span');avatar.id=id;avatar.className='co-luxury-avatar co-signature-avatar';avatar.textContent='AA';row.append(avatar);attachSenderBrand(avatar,null,{domain,brandHint});}
     for(const mode of ['gmail','outlook']){const avatar=document.createElement('span');avatar.id='lounge-'+mode;avatar.className='co-luxury-avatar co-signature-avatar';avatar.textContent='AA';row.append(avatar);attachSenderBrand(avatar,'Lounge <news@lounge2.zalando.com>',mode==='gmail'?{rawHeader:true}:{domain:'lounge2.zalando.com'});}
     for(const [id,d] of [['bonprix','em.bonprix.hu'],['fourhome','4home.hu']]){for(const mode of ['gmail','outlook']){const avatar=document.createElement('span');avatar.id=id+'-'+mode;avatar.className='co-luxury-avatar co-signature-avatar';avatar.textContent='AA';row.append(avatar);attachSenderBrand(avatar,'Brand <news@'+d+'>',mode==='gmail'?{rawHeader:true}:{domain:d});}}
     for(const [id,address,options] of [['tesco-gmail','Tesco <news@tesco.hu>',{rawHeader:true}],['tesco-outlook','Tesco',{domain:'tesco.com'}]]){const avatar=document.createElement('span');avatar.id=id;avatar.className='co-luxury-avatar co-signature-avatar';avatar.textContent='AA';row.append(avatar);attachSenderBrand(avatar,address,options);}
@@ -51,6 +52,10 @@ try:
    for id in ("lounge-gmail","lounge-outlook"):
     expect(page.locator("#"+id+" img")).to_be_visible()
     assert page.locator("#"+id+" img").evaluate("i=>i.naturalWidth>0 && i.src.startsWith('data:image/png;base64,') && getComputedStyle(i).objectFit==='contain'")
+   expect(page.locator("#praxis-hint img")).to_be_visible()
+   assert page.locator("#praxis-hint img").evaluate("i=>i.naturalWidth>0 && i.src.startsWith('data:image/png;base64,')")
+   for id in ("praxis-nohint","praxis-wrong"):
+    expect(page.locator("#"+id+" img")).to_have_count(0)
    expect(page.locator("#praxisother img")).to_have_count(0)
    expect(page.locator("#consumer img")).to_have_count(0)
    expect(page.locator("#unknown")).to_have_text("AA")
