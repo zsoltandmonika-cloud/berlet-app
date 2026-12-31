@@ -47,7 +47,7 @@ test('expanded local brand pack uses exact observed domains and inert SVG data',
   else assert.match(xml,/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" width="24" height="24" viewBox="0 0 24 24"><path fill="#[0-9A-F]{6}" d="[MmLlHhVvCcSsQqTtAaZz0-9eE+.,\s-]+"\/><\/svg>$/);
   for(const other of [d+'.evil.example','fake-'+d,'unverified.'+d,d+'.'])assert.equal(senderBrandForDomain(other),null);
  }
- assert.equal(senderBrandForDomain('sheinnotice.com'),null);
+ assert.equal(senderBrandForDomain('sheinnotice.com')?.key,'shein');
  });
 
  test('manual verified second batch preserves exact domains and safe image types',()=>{
@@ -59,7 +59,7 @@ test('expanded local brand pack uses exact observed domains and inert SVG data',
   assert.match(xml,/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" width="[\d.]+" height="[\d.]+" viewBox="[\d.\s]+">(?:<g transform="translate\(-26\.5,-26\.6\)">)?(?:<path fill="#[0-9a-fA-F]{6}" d="[MmLlHhVvCcSsQqTtAaZz0-9eE+.,\s-]+"\/>)+(?:<\/g>)?<\/svg>$/);
   for(const other of [d+'.evil.example','fake-'+d,'unverified.'+d,d+'.'])assert.equal(senderBrandForDomain(other),null);
  }
- assert.equal(senderBrandForDomain('news.eventim.hu'),null);assert.equal(senderBrandForDomain('news.notino.hu'),null);
+ assert.equal(senderBrandForDomain('news.eventim.hu')?.key,'eventim');assert.equal(senderBrandForDomain('news.notino.hu'),null);
  });
 
  test('manual third batch retains exact domains, verified KiK PNG and inert vectors',()=>{
@@ -69,7 +69,7 @@ test('expanded local brand pack uses exact observed domains and inert SVG data',
   assert.doesNotMatch(xml,/<(?:script|foreignObject|image|use|style)\b|\b(?:href|on\w+)\s*=|url\(/i);
  }
  for(const [d,key] of [['kik.hu','kik'],['sinsay.com','sinsay'],['expressone.hu','expressone']]){assert.equal(senderBrand('info@'+d)?.key,key);for(const fake of [d+'.evil.example','fake-'+d,'unverified.'+d,d+'.'])assert.equal(senderBrandForDomain(fake),null)}
- assert.equal(senderBrandForDomain('reply.kik-textilien.eu'),null);assert.equal(senderBrandForDomain('ma.sinsay.com'),null);
+ assert.equal(senderBrandForDomain('reply.kik-textilien.eu')?.key,'kik');assert.equal(senderBrandForDomain('ma.sinsay.com')?.key,'sinsay');
  });
 
  test('manual fourth batch uses exact official contact domains and original asset dimensions',()=>{
@@ -78,7 +78,7 @@ test('expanded local brand pack uses exact observed domains and inert SVG data',
  }
  const p=senderBrandForDomain('parkl.net');assert.equal(p?.key,'parkl');assert.match(decodeURIComponent(p.src.slice('data:image/svg+xml,'.length)),/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" width="41\.2873" height="56" viewBox="0 0 41\.2873 56"><path fill="#17192F" d="[MmLlHhVvCcSsQqTtAaZz0-9eE+.,\s-]+"\/><\/svg>$/);
  for(const [d,key] of [['parkl.net','parkl'],['nutriversum.com','nutriversum'],['gomez.hu','gomez'],['wowtea.eu','wowtea']]){assert.equal(senderBrand('info@'+d)?.key,key);for(const fake of [d+'.evil.example','fake-'+d,'unverified.'+d,d+'.'])assert.equal(senderBrandForDomain(fake),null)}
- assert.equal(senderBrandForDomain('newsletter.nutriversum.com'),null);
+ assert.equal(senderBrandForDomain('newsletter.nutriversum.com')?.key,'nutriversum');
  });
 
  test('manual fifth batch maps Anybody exact official contact domain',()=>{
@@ -94,7 +94,7 @@ test('expanded local brand pack uses exact observed domains and inert SVG data',
   assert.doesNotMatch(xml,/<(?:script|foreignObject|image|use|style)\b|\b(?:href|on\w+)\s*=/i);const refs=[...xml.matchAll(/url\(([^)]+)\)/g)].map(x=>x[1]);assert.deepEqual(refs,key==='simple'?['#radial-gradient','#radial-gradient-2']:[]);
  }
  for(const [d,key] of [['ccc.eu','ccc'],['simple.hu','simple'],['lensmartonline.com','lensmart'],['l-a-b-a.hu','laba']]){assert.equal(senderBrand('info@'+d)?.key,key);for(const fake of [d+'.evil.example','fake-'+d,'unverified.'+d,d+'.'])assert.equal(senderBrandForDomain(fake),null)}
- assert.equal(senderBrandForDomain('klubccc.eu'),null);assert.equal(senderBrandForDomain('gmail.com'),null);
+ assert.equal(senderBrandForDomain('klubccc.eu')?.key,'ccc');assert.equal(senderBrandForDomain('gmail.com'),null);
  });
 
  test('manual sixth batch uses verified original Nature’s Finest PNG and DRK JPEG',()=>{
@@ -115,3 +115,11 @@ test('technology brand logos use exact sender domains, no consumer mailbox provi
  for(const [d,key] of [["linkedin.com","linkedin"],["cs.linkedin.com","linkedin"],["e.linkedin.com","linkedin"],["el.linkedin.com","linkedin"],["accountprotection.microsoft.com","microsoft"],["microsoft.com","microsoft"],["accounts.google.com","google"],["google.com","google"]]){const b=senderBrandForDomain(d);assert.equal(b?.key,key);assert.ok(b.src.startsWith('data:image/svg+xml,'));const xml=decodeURIComponent(b.src.slice('data:image/svg+xml,'.length));assert.equal((xml.match(/<path /g)||[]).length,key==='linkedin'?1:4);assert.doesNotMatch(xml,/<(?:script|foreignObject|image|use|style)\b|\b(?:href|on\w+)\s*=/i);assert.equal(senderBrand('notice@'+d)?.key,key);for(const fake of [d+'.evil.example','fake-'+d,'unverified.'+d,d+'.'])assert.equal(senderBrandForDomain(fake),null)}
  for(const d of ['gmail.com','outlook.com','hotmail.com','live.com','msn.com','googlemail.com'])assert.equal(senderBrandForDomain(d),null);
 });
+
+ test('observed sender aliases reuse the same local logo; unknown domains remain excluded',()=>{
+ for(const [d,key,root] of [["news.eventim.hu","eventim","eventim.hu"],["sheinnotice.com","shein","shein.com"],["ma.sinsay.com","sinsay","sinsay.com"],["message.sinsay.com","sinsay","sinsay.com"],["naturesfinest.si","naturesfinest","naturesfinest.hu"],["klubccc.eu","ccc","ccc.eu"],["newsletter.nutriversum.com","nutriversum","nutriversum.com"],["reply.kik-textilien.eu","kik","kik.hu"]]){
+  const b=senderBrandForDomain(d.toUpperCase());assert.equal(b?.key,key);assert.ok(b.src.startsWith('data:image/'));assert.equal(b.src,senderBrandForDomain(root)?.src);
+  assert.equal(senderBrand('news@'+d)?.key,key);assert.equal(senderBrand('Brand <news@'+d+'>',{rawHeader:true})?.key,key);
+  for(const fake of [d+'.evil.example','fake-'+d,'unverified.'+d,d+'.'])assert.equal(senderBrandForDomain(fake),null);
+ }
+ });
