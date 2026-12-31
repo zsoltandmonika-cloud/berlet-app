@@ -38,6 +38,14 @@ jobs:
           node-version: '22'
       - name: Shared controller and stream lifecycle
         run: node --test sh9/ask-lena/shared-task/controller.test.mjs sh9/ask-lena/shared-task/stream-lifecycle.test.mjs sh9/ask-lena/shared-task/edge-admission.test.mjs sh9/ask-lena/shared-task/smart-reply-service.test.mjs sh9/ask-lena/shared-task/reply-grant-authority.test.mjs sh9/ask-lena/shared-task/paid-synthetic-pilot.test.mjs sh9/ask-lena/shared-task/existing-pool-draft-worker.test.mjs sh9/ask-lena/shared-task/selected-reply-context.test.mjs sh9/ask-lena/shared-task/build-v50-review.test.mjs sh9/ask-lena/shared-task/connect-one-smart-answer.test.mjs sh9/ask-lena/shared-task/pwa-smart-answer.test.mjs sh9/ask-lena/shared-task/smart-answer-http.test.mjs sh9/ask-lena/shared-task/reply-gesture-claim.test.mjs
+      - name: Isolated pinned HTML parser candidate
+        run: |
+          npm install --prefix sh9/ask-lena/shared-task/html-parser --ignore-scripts --no-audit --no-fund --save-exact
+          npm ls --prefix sh9/ask-lena/shared-task/html-parser --all
+          node --test sh9/ask-lena/shared-task/html-parser/inert-mail-document.test.mjs
+          python3 -m pip install --disable-pip-version-check playwright==1.57.0
+          python3 -m playwright install chromium
+          python3 sh9/ask-lena/shared-task/html-parser/parity-qa.py
       - name: Offline builder syntax
         run: |
           node --check sh9/ask-lena/shared-task/build-v50-review.mjs
