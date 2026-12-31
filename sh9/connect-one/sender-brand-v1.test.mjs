@@ -123,3 +123,19 @@ test('technology brand logos use exact sender domains, no consumer mailbox provi
   for(const fake of [d+'.evil.example','fake-'+d,'unverified.'+d,d+'.'])assert.equal(senderBrandForDomain(fake),null);
  }
  });
+
+ test('Tesco reuses existing local Shopping asset for exact official contact domains',()=>{
+ for(const d of ['tesco.hu','tesco.com']){
+ const b=senderBrandForDomain(d);assert.equal(b?.key,'tesco');assert.equal(senderBrand('news@'+d)?.key,'tesco');assert.equal(senderBrand('Tesco <news@'+d+'>',{rawHeader:true})?.key,'tesco');
+ assert.match(decodeURIComponent(b.src.slice('data:image/svg+xml,'.length)),/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" width="\d+" height="\d+" viewBox="[\d.\s-]+"><image width="\d+" height="\d+" href="data:image\/webp;base64,UklGR[A-Za-z0-9+/=]+"\/><\/svg>$/);
+ for(const fake of [d+'.evil.example','fake-'+d,'unverified.'+d,d+'.'])assert.equal(senderBrandForDomain(fake),null);
+ }
+ });
+
+ test('Bonprix and 4home exact observed aliases use local source assets',()=>{
+ for(const [d,key] of [['em.bonprix.hu','bonprix'],['4home.hu','fourhome']]){
+ const b=senderBrandForDomain(d.toUpperCase());assert.equal(b?.key,key);assert.equal(senderBrand('news@'+d)?.key,key);assert.equal(senderBrand('Brand <news@'+d+'>',{rawHeader:true})?.key,key);
+ if(key==='bonprix'){const xml=decodeURIComponent(b.src.slice('data:image/svg+xml,'.length));assert.equal((xml.match(/<path /g)||[]).length,8);assert.doesNotMatch(xml,/<(?:script|foreignObject|image|use|style)\b|\b(?:href|on\w+)\s*=|url\(/i)}else{assert.match(b.src,/^data:image\/png;base64,iVBORw0KGgo/);const bytes=Buffer.from(b.src.split(',')[1],'base64');assert.equal(bytes.readUInt32BE(16),80);assert.equal(bytes.readUInt32BE(20),80)}
+ for(const fake of [d+'.evil.example','fake-'+d,'unverified.'+d,d+'.'])assert.equal(senderBrandForDomain(fake),null);
+ }
+ });
