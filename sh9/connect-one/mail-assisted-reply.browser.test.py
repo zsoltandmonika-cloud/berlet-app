@@ -492,7 +492,7 @@ def denied(f, mode):
         else:
             expect(f.generate).to_be_enabled()
     expect(f.status).to_contain_text({
-        "unavailable": "zero-cost generation", "denied": "zero-cost generation", "logging": "zero-cost generation",
+        "unavailable": "Draft generation is currently unavailable", "denied": "Draft generation is currently unavailable", "logging": "Draft generation is currently unavailable",
         "malicious": "Suspicious instructions", "mismatch": "recipient mismatch"
     }[mode])
     assert f.page.evaluate("window.requests.length") == 0

@@ -184,3 +184,31 @@ if int(time.time()) < 1798934400:
     print("PASS original claim preserved; one same-owner concurrent HU follow-up; no browser RPC",flush=True)
 else:
     print("Pilot hard deadline elapsed; live follow-up disabled",flush=True)
+
+# Durable one-use gesture claims survive deletion of the short-lived grant.
+psql((ROOT / "gesture.review.sql").read_text())
+def gesture_sql(deadline,uid=A,session=SESSION,profile="zsolt",request=R1,role="service_role"):
+    return "set role %s; select public.sho_reply_gesture_claim_v1('%s','%s','%s','%s',%d);"%(role,uid,session,profile,request,deadline)
+def gesture(*args,**kwargs): return json.loads(psql(gesture_sql(*args,**kwargs)))
+deadline=int(time.time()*1000)+14000
+for role in ("anon","authenticated"):
+    assert "permission denied" in psql(gesture_sql(deadline,role=role),expect_ok=False)
+    assert psql("select has_table_privilege('%s','sho_intelligence_private.reply_gesture_v1','SELECT')"%role)=="f"
+assert psql("select relrowsecurity and relforcerowsecurity from pg_class where oid='sho_intelligence_private.reply_gesture_v1'::regclass")=="t"
+assert psql("select has_table_privilege('service_role','sho_intelligence_private.reply_gesture_v1','DELETE')")=="f"
+assert not gesture(deadline,uid=B)["ok"]
+assert not gesture(int(time.time()*1000)-1)["ok"]
+barrier=threading.Barrier(2)
+def take_gesture():
+    barrier.wait(timeout=5)
+    return gesture(deadline)
+with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+    x=pool.submit(take_gesture);y=pool.submit(take_gesture)
+    results=[x.result(),y.result()]
+assert sum(r["ok"] is True for r in results)==1
+# Grant cleanup cannot re-open the old gesture, even with a new deadline.
+psql("delete from sho_intelligence_private.reply_grant_v1")
+assert not gesture(int(time.time()*1000)+14000)["ok"]
+assert gesture(int(time.time()*1000)+14000,request=R2)["ok"]
+assert psql("select count(*) from sho_intelligence_private.reply_gesture_v1")=="2"
+print("PASS durable gesture claim, real concurrent duplicate rejection, post-grant cleanup replay denied, service cannot delete",flush=True)

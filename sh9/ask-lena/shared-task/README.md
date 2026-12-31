@@ -63,3 +63,6 @@ PWA QA follow-up: the previous browser fixture's private grant path was shadowed
 
 ## Oracle HTTP mount candidate
 `smart-answer-http.mjs` is an opt-in wrapper for the existing runtime handler. Only exact `/connect-one/v1/smart-answer` is intercepted; other paths are delegated unchanged. Enforces existing origin/auth/rate-limit contract, 64 KiB bounded JSON, exact profile/selection agreement, bounded deadline, no-store, allowlisted errors, independent output validation. Disabled by default; no live runtime changes. Actual mounting requires trusted composition dependencies and all existing release gates.
+
+## Durable gesture replay protection
+`gesture.review.sql` and `reply-gesture-claim.mjs` implement the server-owned per-session one-use request ID claim, independent of expiring content grants. Atomic INSERT prevents simultaneous duplicate dispatch. No mail content stored; metadata only. Service role cannot delete claims; production needs a bounded lifecycle and independently verified session invalidation cleanup. No migration applied. Browser QA expectation updated to intentional billing-neutral unavailable message; no security check relaxed.
