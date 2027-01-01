@@ -137,9 +137,11 @@ export function attachReplyDialog({root, canEdit, insert, config, currentBinding
         'Check the facts and commitments, or reply manually.');
     }
   }
+  function verifiedCurrent() {
+    return revocation && !revocation.aborted && reviewed && reviewed.value === preview.value && generatedFor === settingsKey();
+  }
   function canInsert() {
-    return revocation && !revocation.aborted && reviewed && reviewed.value === preview.value && generatedFor === settingsKey() &&
-      (!reviewed.confirmation || (approved === reviewed && confirm.checked));
+    return verifiedCurrent() && (!reviewed.confirmation || (approved === reviewed && confirm.checked));
   }
   function sync() {
     launch.disabled = mismatch || !canEdit() || !gateway.current();
@@ -279,9 +281,9 @@ export function attachReplyDialog({root, canEdit, insert, config, currentBinding
         pending = false;
         if (active()) {
           if (generatedFor !== null) reviewEdits();
-          // First, verified draft into a pristine editor only. Keep explicit
-          // review for commitments, missing facts, and existing user text.
-          if(reviewedStandard&&canAutoInsert()&&reviewed&&!reviewed.confirmation&&warnings.hidden&&canInsert()&&insert(preview.value)==='inserted'){close();return;}
+          // Verified draft goes directly to the untouched editor. Warnings
+          // and any commitment approval travel with it; Send remains manual.
+          if(reviewedStandard&&canAutoInsert()&&verifiedCurrent()&&insert(preview.value,{warning:warnings.hidden?'':warnings.querySelector('span')?.textContent??'',commitment:reviewed.confirmation?confirmationLabel(reviewed.confirmation,en):''})==='inserted'){close();return;}
           sync();
         } else close();
       }
