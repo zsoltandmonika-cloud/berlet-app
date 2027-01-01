@@ -472,8 +472,8 @@ try:
         page.get_by_role("button",name="Agenda",exact=True).click()
         expect(first_group.locator(".co-agenda-day-tiles > .co-holiday-row")).to_have_count(1)
         panel=page.locator(".co-family-panel")
-        # Family panel is immediately above account filters. Routine sync is visually quiet.
-        assert panel.evaluate("(el)=>el.nextElementSibling.classList.contains('co-calendar-filters')")
+        # Family controls share the mode grid immediately above account filters.
+        assert panel.evaluate("(el)=>el.parentElement.classList.contains('co-calendar-modebar') && el.parentElement.nextElementSibling.classList.contains('co-calendar-filters')")
         sync=page.locator(".co-calendar-sync-status")
         expect(sync).to_have_class(__import__("re").compile("co-calendar-sync-ok"))
         assert sync.evaluate("(el)=>getComputedStyle(el).position")=="absolute"
@@ -826,6 +826,25 @@ try:
                 for control in cp.locator(selector).all():
                     assert abs(control.bounding_box()["height"]-ref_height)<=1,selector
                     assert control.evaluate("(el)=>getComputedStyle(el).borderTopLeftRadius")==ref_radius,selector
+            grid=cp.locator(".co-calendar-modebar")
+            month=grid.get_by_role("button",name="Havi nézet",exact=True).bounding_box()
+            agenda=grid.get_by_role("button",name="Agenda",exact=True).bounding_box()
+            other=grid.get_by_role("button",name="További naptárak",exact=True).bounding_box()
+            family=grid.locator(".co-family-panel")
+            fam=family.bounding_box()
+            tabs=cp.locator("#liveTabs").bounding_box()
+            assert month["y"]>=tabs["y"]+tabs["height"]+4,(month,tabs)
+            assert abs(month["y"]-agenda["y"])<=1 and abs(other["y"]-fam["y"])<=1
+            assert other["y"]>=month["y"]+month["height"]+4
+            assert abs(month["width"]-other["width"])<=1 and abs(agenda["width"]-fam["width"])<=1
+            family.locator("summary").click()
+            expect(family).to_have_attribute("open","")
+            assert abs(family.bounding_box()["width"]-grid.bounding_box()["width"])<=1
+            family.locator("summary").click()
+            cp.locator("#liveMain").evaluate("(el)=>el.scrollTop=100")
+            grid.get_by_role("button",name="Havi nézet",exact=True).evaluate("(el)=>el.click()")
+            assert cp.locator("#liveMain").evaluate("(el)=>el.scrollTop")==0
+            cp.get_by_role("button",name="Agenda",exact=True).click()
             rect=create.bounding_box();hero=cp.locator("#liveCalendarHero").bounding_box()
             assert rect["width"]>=44 and rect["height"]>=44 and rect["x"]+rect["width"]<=hero["x"]+hero["width"],(rect,hero)
             cp.get_by_role("button",name="Összes fiók",exact=True).click()
