@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {AGENDA,selectNextEvent,collectNextEvent,eventAlive,eventLabel,eventHref} from '../launcher-next-event-model.mjs';
 import {attachNextEvent} from '../launcher-next-event.mjs';
+import {saveLauncherUnread} from '../connect-one/launcher-unread-cache.mjs';
 const m={profile:'m',provider:'outlook',connectionId:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',status:'active'};
 const z={profile:'z',provider:'gmail',connectionId:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',status:'active'};
 const g={profile:'m',provider:'gmail',connectionId:'cccccccc-cccc-4ccc-8ccc-cccccccccccc',status:'active'};
@@ -75,7 +76,7 @@ test('Ready card uses same direct event handoff; hidden page and partial data cl
 test('Launcher contains internal fallback link; legacy OAuth is disabled on regular launcher only',()=>{
  const html=readFileSync(new URL('../index.html',import.meta.url),'utf8'),legacy=readFileSync(new URL('../cc-pilot/outlook-agenda-v1.js',import.meta.url),'utf8');
  assert.match(html,/id="sh9CalendarCell" href="\.\/connect-one\/live\.html\?officeView=calendar"[^>]*data-calendar-source="connect-one"/);
- assert.match(html,/type="module" src="\.\/launcher-next-event\.mjs\?v=1"/);
+ assert.match(html,/type="module" src="\.\/launcher-next-event\.mjs\?v=2-unread"/);
  assert.match(legacy,/if\(card\.dataset\.calendarSource==='connect-one'&&!ADMIN_PREVIEW\)return;/);
 });
 
@@ -86,4 +87,15 @@ test('Native event handoff is supported by current Connect One consumer, without
  assert.match(live,/c\.profile===p&&c\.provider===item\.provider&&c\.connectionId===item\.connectionId&&c\.status==='active'/);
  assert.match(live,/result\.rows\.find\(r=>r\.id===item\.itemId\)/);
  assert.match(live,/openCalendarEvent\(c,event,\(\)=>showCalendar\(calendarOverviewMode\)\)/);
+});
+
+test('Launcher badge uses existing verified session only and never requests mail',async()=>{
+ const f=fixture(),mstore=new Map(),session={ownerId:'owner',sessionId:'session'};
+ f.win.sessionStorage={getItem:k=>mstore.get(k)??null,setItem:(k,v)=>mstore.set(k,v),removeItem:k=>mstore.delete(k)};
+ saveLauncherUnread(f.win.sessionStorage,'m',session,[60,45],2,now);
+ saveLauncherUnread(f.win.sessionStorage,'z',session,[2],1,now);
+ const attrs=new Map(),badge={hidden:true,dataset:{},textContent:'',setAttribute:(k,v)=>attrs.set(k,v),removeAttribute:k=>attrs.delete(k)};
+ const a=attachNextEvent({...f,unreadBadge:badge,lang:()=> 'hu',now:()=>now,getRuntime:async()=>({getSession:async()=>session,api:apiFor([m],[next])})});
+ assert.equal(badge.hidden,true);await a.refresh();assert.equal(badge.hidden,false);assert.equal(badge.textContent,'99+');assert.equal(badge.dataset.profile,'m');
+ f.setProfile('z');assert.equal(badge.hidden,true);assert.equal(badge.textContent,'');
 });
