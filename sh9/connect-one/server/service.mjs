@@ -20,6 +20,7 @@ import {readWidgetFamilyDates} from './widget-family-read.mjs';
 import {createMailNotificationRuntime} from './mail-notification-runtime.mjs';
 import {createBudyPreferences} from './budy-mail-preferences.mjs';
 import {createBudyNativeDevices} from './budy-native-device.mjs';
+import {createBudyAutoConnect} from './budy-autoconnect.mjs';
 import {connectionKey,projectSmartFolders} from '../smart-folders.mjs';
 import {projectAccountPreferences} from '../account-preferences.mjs';
 import {validGmailLabel,readGmailLabels,readGmailLabelCount} from '../gmail-folders.mjs';
@@ -57,7 +58,7 @@ import {collectSnapshot} from '../snapshot-sync.mjs';
 import {accountKey} from '../account-model.mjs';
 import {normalizeGraphMessage} from '../mail-detail.mjs';
 import {normalizeAttachmentList,projectAttachmentFile} from '../mail-attachments.mjs';
-export function createConnectOneService({pool,registrations,keys,activeKeyId,authorizeProfile,verifyIdentity,allowedM365Tenants=[],fetcher=globalThis.fetch,now=Date.now,mailPushSend=null,nativeWidgets=false,departurePushSend=null,departureTrafficKey=null,departureDailyProbeLimit=8,budyEnabled=false,nativePairingEnabled=false,budyNativeSender=null,budyNativeTestSender=null}){
+export function createConnectOneService({pool,registrations,keys,activeKeyId,authorizeProfile,verifyIdentity,allowedM365Tenants=[],fetcher=globalThis.fetch,now=Date.now,mailPushSend=null,nativeWidgets=false,departurePushSend=null,departureTrafficKey=null,departureDailyProbeLimit=8,budyEnabled=false,nativePairingEnabled=false,budyNativeSender=null,budyNativeTestSender=null,nativeAutoConnectEnabled=false}){
  const browserAuthorize=authorizeProfile,widgetSessions=new WeakMap(),mailPages=createMailPageSessions({now});
  const widgetDevices=nativeWidgets?createWidgetDeviceStore({pool}):null;
  authorizeProfile=async(session,profile)=>{
@@ -71,6 +72,8 @@ export function createConnectOneService({pool,registrations,keys,activeKeyId,aut
  const broker=createConnectionBroker({authorizeProfile,repository:stores.repository,envelope,tokenClient,now});
  const budyDevices=budyEnabled===true&&nativePairingEnabled===true?createBudyNativeDevices({pool,authorizeProfile:browserAuthorize}):null;
  const nativeDelivery=budyDevices&&typeof budyNativeSender==='function'?{sendNative:budyNativeSender,readRoute:budyDevices.readRoute,disableRejectedRoute:budyDevices.disableRejectedRoute}:null;
+ // AutoConnect is an opt-in test-only replacement for manual enrollment.
+ const autoConnect=budyDevices&&nativeAutoConnectEnabled===true&&!nativeDelivery?createBudyAutoConnect({pool,authorizeProfile:browserAuthorize}):null;
  const notifications=mailPushSend?createMailNotificationRuntime({pool,repository:stores.repository,envelope,tokenClient,authorizeProfile:browserAuthorize,send:mailPushSend,fetcher,now,budyEnabled,nativeDelivery}):null;
  const departure=departurePushSend?createDepartureRuntime({pool,repository:stores.repository,envelope,tokenClient,authorizeProfile:browserAuthorize,send:departurePushSend,clock:now,fetcher,enabled:true,trafficEnabled:!!departureTrafficKey,trafficKey:departureTrafficKey,dailyProbeLimit:departureDailyProbeLimit}):null;
  const budyPrefs=budyEnabled===true?createBudyPreferences({pool,authorizeProfile:browserAuthorize}):null;
@@ -78,7 +81,11 @@ export function createConnectOneService({pool,registrations,keys,activeKeyId,aut
   notifications,departure,
   async budyNativePair(input){
    if(!budyDevices||!notifications)throw Error('notification_unavailable');
-   if(input.action==='issue')return budyDevices.issue(input);
+   if(input.action==='auto-status'||input.action==='auto-issue'){
+    if(!autoConnect)throw Error('notification_unavailable');
+    return input.action==='auto-status'?autoConnect.status(input):autoConnect.issue(input);
+   }
+   if(input.action==='issue'){if(autoConnect)throw Error('notification_unavailable');return budyDevices.issue(input)}
    if(input.action==='revoke')return budyDevices.revoke(input);
    if(input.action==='activate'){if(!nativeDelivery)throw Error('notification_unavailable');return budyDevices.activate(input)}
    if(input.action==='test'){
@@ -90,7 +97,12 @@ export function createConnectOneService({pool,registrations,keys,activeKeyId,aut
    throw Error('invalid_notification_binding');
   },
   async budyNativeTestAck(input){if(!budyDevices||!notifications)throw Error('notification_unavailable');return budyDevices.acknowledgeTest(input)},
-  async budyNativeRedeem(input){if(!budyDevices||!notifications)throw Error('notification_unavailable');return budyDevices.redeem(input)},
+  async budyNativeRedeem(input){
+   if(!budyDevices||!notifications)throw Error('notification_unavailable');
+   if(autoConnect){if(input.proof===undefined)throw Error('notification_unavailable');return autoConnect.redeem(input)}
+   if(input.proof!==undefined)throw Error('notification_unavailable');
+   return budyDevices.redeem(input);
+  },
   async budyNativeAuthorize(input){if(!budyDevices||!notifications||!nativeDelivery)throw Error('notification_unavailable');return budyDevices.authorizeEvent(input)},
   async budySettings(input){if(!budyPrefs||!notifications)throw Error('notification_unavailable');return budyPrefs.settings(input)},
   async budyIndicator(input){if(!budyPrefs||!notifications)throw Error('notification_unavailable');return budyPrefs.indicator({...input,resolveEvent:notifications.resolveEvent})},
