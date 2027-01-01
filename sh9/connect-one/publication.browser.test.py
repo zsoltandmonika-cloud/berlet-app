@@ -82,6 +82,7 @@ try:
         order_fixture_mode=False
         default_fixture_mode=False
         annual_agenda_fixture=False
+        calendar_create_fixture=False
         token="x."+base64.urlsafe_b64encode(json.dumps({"sub":owner_id,"session_id":sid}).encode()).decode().rstrip("=")+".x"
         fake_api="https://fixture.invalid"
         calls=[]
@@ -96,7 +97,7 @@ try:
         def authenticated_route(route):
             url=route.request.url
             if url.split("?",1)[0].endswith("/connect-one/live-config.mjs"):
-                route.fulfill(content_type="text/javascript",body="export const LIVE_CONFIG={enabled:true,mailWriteEnabled:true,mailDeleteEnabled:true,apiOrigin:'"+fake_api+"',callbackUrl:'"+fake_api+"/callback'}")
+                route.fulfill(content_type="text/javascript",body="export const LIVE_CONFIG={enabled:true,mailWriteEnabled:true,mailDeleteEnabled:true,calendarFullEditEnabled:"+str(calendar_create_fixture).lower()+",apiOrigin:'"+fake_api+"',callbackUrl:'"+fake_api+"/callback'}")
             elif url.endswith("/healthhub/central-vault/config.js"):
                 route.fulfill(content_type="text/javascript",body="window.HH_CENTRAL_VAULT={enabled:true,supabaseUrl:'https://fixture.invalid',publishableKey:'fixture'}")
             elif url.startswith("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@"):
@@ -796,6 +797,33 @@ try:
         expect(reconnect_page.get_by_role("button",name="Újracsatlakozás",exact=True)).to_be_visible()
         reconnect_context.close()
         print("PASS missing delete scope exposes explicit same-account reconnect action")
+        # Calendar create shortcut reuses the existing gated account picker; no write on open/cancel.
+        calendar_create_fixture=True
+        order_fixture_mode=True
+        for profile_code in ('m','z'):
+            create_context=browser.new_context(viewport={"width":360,"height":800},is_mobile=True,has_touch=True)
+            create_context.add_init_script("localStorage.setItem('hh-profile',"+json.dumps(profile_code)+");localStorage.setItem('sh9-language-v1','hu');")
+            create_context.route("**/*",authenticated_route)
+            cp=create_context.new_page()
+            cp.goto(base+"/sh9/connect-one/live.html?officeView=calendar")
+            expect(cp.locator(".co-calendar-overview")).to_be_visible()
+            create=cp.locator("#liveCalendarHero .co-signature-compose")
+            expect(create).to_have_attribute("aria-label","Új esemény")
+            expect(create).to_be_visible()
+            expect(cp.locator(".co-calendar-modebar").get_by_role("button",name="+ Új esemény",exact=True)).to_have_count(0)
+            expect(cp.get_by_role("button",name="További naptárak",exact=True)).to_be_visible()
+            rect=create.bounding_box();hero=cp.locator("#liveCalendarHero").bounding_box()
+            assert rect["width"]>=44 and rect["height"]>=44 and rect["x"]+rect["width"]<=hero["x"]+hero["width"],(rect,hero)
+            cp.get_by_role("button",name="Összes fiók",exact=True).click()
+            before_writes=len([c for c in calls if c.get("kind") in ("calendar-action","calendar-full-action","calendar-full-write")])
+            create.click()
+            expect(cp.get_by_role("heading",name="Válassz naptárfiókot",exact=True)).to_be_visible()
+            expect(cp.locator("#liveCalendarHero")).to_be_hidden()
+            cp.get_by_role("button",name="Mégse",exact=True).click()
+            expect(cp.locator("#liveCalendarHero .co-signature-compose")).to_be_visible()
+            assert len([c for c in calls if c.get("kind") in ("calendar-action","calendar-full-action","calendar-full-write")])==before_writes
+            create_context.close()
+        print("PASS calendar hero create shortcut for both profiles; existing account picker and cancel preserved")
         browser.close()
 finally:
     server.shutdown()
