@@ -43,7 +43,7 @@ async function start(raw){
  if(!read||started||terminal)return;
  const projected=projectBudyAutoOffer(raw,profile());
  if(!projected||!current()){fail('A telefonprofil és a SHO-bejelentkezés ellenőrzése sikertelen.');return}
- started=true;offer=projected;controller=new AbortController();
+ started=true;clearTimeout(timer);timer=null;delete window.__shoBudyAutoOffer;offer=projected;controller=new AbortController();
  document.documentElement.dataset.owner=offer.profile;
  paint('A biztonságos párosítás folyamatban…','connecting');
  // Bounded polling only for the race between the browser keepalive POST and
@@ -85,7 +85,7 @@ async function boot(){
   if(event==='SIGNED_OUT'||event!=='INITIAL_SESSION'&&(c?.sub!==identity.ownerId||c?.session_id!==identity.sessionId))fail('A SHO-bejelentkezés megváltozott.');
  });
  read=get;
- if(window.__shoBudyAutoFailure){fail('A natív AutoConnect nem érhető el.');return}
+ if(window.__shoBudyAutoFailure){const reason=window.__shoBudyAutoFailure.reason;delete window.__shoBudyAutoFailure;fail(reason==='permission_denied'?'Az Android értesítési engedélye szükséges.':reason==='firebase_unavailable'?'A natív Firebase-regisztráció nem érhető el.':'A natív AutoConnect nem érhető el.');return}
  if(window.__shoBudyAutoOffer)void start(window.__shoBudyAutoOffer);
  else timer=setTimeout(()=>{if(!started)fail('Az AutoConnect csak a HH One alkalmazásból, érvényes párosítási kéréssel indítható.')},30000);
 }
