@@ -309,7 +309,7 @@ export function createConnectOneService({pool,registrations,keys,activeKeyId,aut
     try{await ensureSameOwner()}catch{throw Error('mail_action_outcome_unknown')}
     return {accountKey:account.key,profile,kind,result};
    }
-   const getJson=createAccountTransport({account,calendarId,authorize:async()=>{await ensureSameOwner();const grant=await broker.grant({session,profile,provider,connectionId});await ensureSameOwner();return grant},fetcher,now});
+   const getJson=createAccountTransport({account,calendarId,authorize:async()=>{await ensureSameOwner();const grant=await broker.grant({session,profile,provider,connectionId});await ensureSameOwner();return grant},fetcher,now,serializeGrants:provider==='gmail'&&(mailRecent===true||kind==='mail-search')});
    if(kind==='mail-search'){
     if(widgetSessions.has(session)||!validMailSearchQuery(mailQuery)||folder!==undefined||gmailLabel!==undefined)throw Error('invalid_mail_search');
     const binding=JSON.stringify([ownerId,sessionId,profile,provider,connectionId,'search',mailQuery]);
