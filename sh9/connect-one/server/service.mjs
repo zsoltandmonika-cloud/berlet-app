@@ -104,7 +104,7 @@ export function createConnectOneService({pool,registrations,keys,activeKeyId,aut
    return budyDevices.redeem(input);
   },
   async budyNativeAuthorize(input){if(!budyDevices||!notifications||!nativeDelivery)throw Error('notification_unavailable');return budyDevices.authorizeEvent(input)},
-  async budySettings(input){if(!budyPrefs||!notifications)throw Error('notification_unavailable');return budyPrefs.settings(input)},
+  async budySettings(input){if(!budyPrefs||!notifications||autoConnect&&input.preferences!==undefined)throw Error('notification_unavailable');return budyPrefs.settings(input)},
   async budyIndicator(input){if(!budyPrefs||!notifications)throw Error('notification_unavailable');return budyPrefs.indicator({...input,resolveEvent:notifications.resolveEvent})},
   async resolveBudyEvent(input){if(!notifications||budyEnabled!==true)throw Error('notification_unavailable');return notifications.resolveEvent(input)},
   begin:oauth.begin,
