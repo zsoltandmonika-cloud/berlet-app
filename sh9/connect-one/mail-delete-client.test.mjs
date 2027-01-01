@@ -63,3 +63,48 @@ test('mail identity remains closed when neither write nor delete is enabled',asy
  const {api,connection}=harness({mailWriteEnabled:false,mailDeleteEnabled:false});
  await assert.rejects(api.mailIdentity('m',connection),/mail_write_disabled/);
 });
+
+
+const sendConnection={profile:'z',provider:'outlook',connectionId,status:'active'};
+const sendAction={action:'reply',confirmed:true,expectedSender:address,expectedReplyTo:['reply@example.com'],
+ messageId:'AAMkAGI1-fixture',folder:'inbox',body:'Test reply'};
+function sendHarness(makeResponse){
+ let calls=0;
+ const api=createConnectOneClient({
+  apiOrigin:'https://fixture.invalid',callbackUrl:'https://fixture.invalid/callback',
+  getSession:async()=>({...session}),
+  fetcher:async()=>{calls++;return makeResponse()},
+  mailWriteEnabled:true,mailFullComposeEnabled:true
+ });
+ return {api,calls:()=>calls,send:()=>api.mailFullSend('z',sendConnection,{mailAction:sendAction,signal:new AbortController().signal})};
+}
+test('full send classifies a non-JSON proxy 404 as a definite rejection',async()=>{
+ const h=sendHarness(()=>new Response('Not Found',{status:404,headers:{'content-type':'text/plain'}}));
+ await assert.rejects(h.send(),{message:'mail_action_rejected'});
+ assert.equal(h.calls(),1);
+});
+test('full send keeps non-JSON 5xx outcomes uncertain and never retries',async()=>{
+ const h=sendHarness(()=>new Response('Bad Gateway',{status:502,headers:{'content-type':'text/plain'}}));
+ await assert.rejects(h.send(),{message:'mail_action_outcome_unknown'});
+ assert.equal(h.calls(),1);
+});
+test('full send keeps malformed 2xx outcomes uncertain and never retries',async()=>{
+ const h=sendHarness(()=>new Response('accepted but not JSON',{status:200,headers:{'content-type':'text/plain'}}));
+ await assert.rejects(h.send(),{message:'mail_action_outcome_unknown'});
+ assert.equal(h.calls(),1);
+});
+test('full send maps non-JSON authentication and rate-limit responses safely',async()=>{
+ for(const [status,error] of [[401,'reauthentication_required'],[429,'rate_limited']]){
+  const h=sendHarness(()=>new Response('Rejected',{status,headers:{'content-type':'text/plain'}}));
+  await assert.rejects(h.send(),{message:error});
+  assert.equal(h.calls(),1);
+ }
+});
+test('full send accepts only the expected provider response schema',async()=>{
+ const h=sendHarness(()=>new Response(JSON.stringify({
+  accountKey:accountKey('z','outlook',connectionId),profile:'z',kind:'mail-full-send',
+  result:{action:'reply',accepted:true}
+ }),{status:200,headers:{'content-type':'application/json'}}));
+ assert.deepEqual(await h.send(),{action:'reply',accepted:true});
+ assert.equal(h.calls(),1);
+});
