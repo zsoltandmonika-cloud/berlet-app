@@ -8,7 +8,7 @@
         </service>
         <activity android:name=".BudyFirebasePairingActivity" android:exported="false" />
         <!-- Package-targeted, correlation-only AutoConnect handoff. No new launcher. -->
-        <activity android:name=".MainActivity">
+        <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
