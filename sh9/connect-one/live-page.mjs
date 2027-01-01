@@ -11,7 +11,7 @@ import {combineRecipientSources} from './recipient-sources.mjs';
 import {createExistingDraftEditor} from './mail-existing-draft-editor.mjs?v=20261229-signature-3';
 import {createCalendarFiles} from './calendar-file-panel.mjs';
 import {projectCalendarPlaces} from './calendar-saved-places.mjs';
-import {createCalendarEditor,createCalendarRsvp} from './calendar-full-editor.mjs?v=20261228-full-edit-8';
+import {createCalendarEditor,createCalendarRsvp} from './calendar-full-editor.mjs?v=20270101-direct-create';
 import {createDepartureActivation} from './calendar-departure-activation.mjs?v=20261228-3';
 import {CALENDAR_ROUTE_RETURN_KEY,projectCalendarRouteReturn,routeMatchesEvent} from './calendar-travel.mjs?v=20261228-2';
 import {createReminderEditor} from './calendar-reminder-editor.mjs?v=20261228-2';
@@ -1197,15 +1197,20 @@ async function boot(){
  async function openFullCalendarEditor(c,event=null,collection=null,returnTo=null){
   if(LIVE_CONFIG.calendarFullEditEnabled!==true||profile()!==p||c.status!=='active')return;
   const back=typeof returnTo==='function'?returnTo:()=>showCalendar(calendarOverviewMode);
-  const panel=node('section','','co-panel');panel.append(button(tr('Naptár','Calendar'),back),node('p',tr('Szerkesztési jogosultság ellenőrzése…','Checking edit permission…'),'co-caption'));main.replaceChildren(panel);
-  const result=await run(async signal=>{
-   const writable=await api.calendarEditCapabilities(p,c,{signal});
-   if(!writable)return {writable:false};
-   return {writable:true,original:event?await api.calendarEditAction(p,c,{calendarEditAction:{action:'read',eventId:event.id},calendarId:collection?.id,signal}):null};
-  });
-  if(!result||!panel.isConnected||profile()!==p)return;
-  if(!result.writable){panel.append(node('p',tr('Írási jogosultság szükséges. A fiók újracsatlakoztatása lehet szükséges.','Write permission is required. Account reconnection may be necessary.'),'co-caption'));return}
-  if(collection&&(result.original?.organizer===false||result.original?.attendees?.length)){panel.append(node('p',tr('A másodlagos naptár meghívásos eseménye változatlan marad.','Secondary calendar meeting remains read-only.'),'co-caption'));return}
+  // Creating a local draft needs no provider write permission. The existing
+  // server-side calendarEditAction still validates authorization on Save.
+  let result={original:null};
+  if(event){
+   const panel=node('section','','co-panel');panel.append(button(tr('Naptár','Calendar'),back),node('p',tr('Esemény betöltése…','Loading event…'),'co-caption'));main.replaceChildren(panel);
+   result=await run(async signal=>{
+    const writable=await api.calendarEditCapabilities(p,c,{signal});
+    if(!writable)return {writable:false};
+    return {writable:true,original:await api.calendarEditAction(p,c,{calendarEditAction:{action:'read',eventId:event.id},calendarId:collection?.id,signal})};
+   });
+   if(!result||!panel.isConnected||profile()!==p)return;
+   if(!result.writable){panel.lastChild.textContent=tr('Ez az esemény nem szerkeszthető ebben a fiókban.','This event cannot be edited in this account.');return}
+   if(collection&&(result.original?.organizer===false||result.original?.attendees?.length)){panel.lastChild.textContent=tr('A másodlagos naptár meghívásos eseménye változatlan marad.','Secondary calendar meeting remains read-only.');return}
+  }
   let editor;
   const save=async calendarEditAction=>{
    if(profile()!==p||!editor.isConnected)throw Error('session_changed');
