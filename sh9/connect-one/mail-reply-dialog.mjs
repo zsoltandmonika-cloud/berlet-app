@@ -64,11 +64,9 @@ export function attachReplyDialog({root, canEdit, insert, config, currentBinding
   const excerpt = element('p');
   source.append(element('summary',tr('Felhasznált levélszöveg','Review message context')),excerpt);
   const {label:excerptLabel,field:excerptField}=textarea('reviewedExcerpt',tr('Ellenőrizhető levélrészlet (max. 2000 karakter)','Review excerpt (max. 2000 characters)'),2000,4);
-  const privacyApproval=element('label','','co-reply-confirmation'), privacyCheck=element('input');
-  privacyCheck.type='checkbox';privacyCheck.autocomplete='off';
-  privacyApproval.append(privacyCheck,element('span',tr('Átnéztem a szöveget; nincs érzékeny vagy azonosító adat. Hozzájárulok az AI-feldolgozáshoz.','Reviewed: no sensitive or identifying data. I consent to AI processing.')));
   const privacyInfo=element('details','','co-reply-source');
-  privacyInfo.append(element('summary',tr('Adatkezelési információ','Privacy information')),element('p',tr('Az ellenőrzött levélrészlet, utasítás és finomítandó szöveg az OpenAI API-hoz kerülhet. A biztonsági célú adatmegőrzés általában legfeljebb 30 nap lehet.','The reviewed excerpt, instruction and refinement text may be processed by the OpenAI API. Abuse-monitoring retention may generally be up to 30 days.')));
+  privacyInfo.append(element('summary',tr('Adatkezelési információ','Privacy information')),element('p',tr('A Készítés vagy Finomítás gombbal jóváhagyod az ellenőrizhető szöveg és utasítás OpenAI API-feldolgozását. Érzékeny vagy azonosító adatot ne adj meg. A biztonsági célú adatmegőrzés általában legfeljebb 30 nap lehet.','Generate or Refine authorizes OpenAI API processing of the reviewable text and instruction. Do not enter sensitive or identifying data. Abuse-monitoring retention may generally be up to 30 days.')));
+  const processingNotice=element('small',tr('Készítés: a levélrészlet AI-feldolgozásának jóváhagyása.','Generate authorizes AI processing of the excerpt.'));
   if(reviewedStandard){excerpt.hidden=true;source.append(excerptLabel);}
   const settings = element('div','','co-reply-settings');
   function option(name,label,choices) {
@@ -101,7 +99,7 @@ export function attachReplyDialog({root, canEdit, insert, config, currentBinding
   const footer = element('footer');
   const cancel = button('cancel',tr('Mégse','Cancel')), generate = button('generate',''), apply = button('insert',tr('Beillesztés','Insert'));
   footer.append(cancel,generate,apply);
-  panel.append(source,prompt,...(reviewedStandard?[privacyInfo,privacyApproval]:[]),settings,result,status);
+  panel.append(source,prompt,...(reviewedStandard?[privacyInfo,processingNotice]:[]),settings,result,status);
   dialog.append(header,panel,footer);
   root.querySelector('form').before(launch);
   root.append(dialog);
@@ -146,14 +144,14 @@ export function attachReplyDialog({root, canEdit, insert, config, currentBinding
     launch.disabled = mismatch || !canEdit() || !gateway.current();
     const refining = !result.hidden;
     generate.textContent = pending ? tr('Készül…','Drafting…') : refining ? tr('Finomítás','Refine') : tr('Készítés','Generate');
-    const privacyAllowed=!reviewedStandard||privacyCheck.checked&&reviewedStandardPayload({untrusted:{message:context.trim()},instruction:instruction.value,preview:refining?preview.value:null},fullContext);
+    const privacyAllowed=!reviewedStandard||reviewedStandardPayload({untrusted:{message:context.trim()},instruction:instruction.value,preview:refining?preview.value:null},fullContext);
     generate.disabled = !privacyAllowed || mismatch || !active() || !gateway.available() || pending || listening || !instruction.value.trim() ||
       !context || (refining && !preview.value.trim());
     apply.hidden = !refining;
     apply.disabled = mismatch || !active() || pending || listening || !canInsert();
     confirm.disabled = mismatch || !active() || pending || listening || !reviewed?.confirmation;
     for (const field of [language,tone,length,instruction,preview]) field.disabled = pending || !turn;
-    if(reviewedStandard){excerptField.disabled=pending||!turn;privacyCheck.disabled=pending||!turn;}
+    if(reviewedStandard){excerptField.disabled=pending||!turn;}
     voice?.sync();
   }
 
@@ -184,7 +182,7 @@ export function attachReplyDialog({root, canEdit, insert, config, currentBinding
     generatedFor = null;
     resetReview();
     pending = false;
-    if(reviewedStandard){privacyCheck.checked=false;excerptField.value='';fullContext='';}
+    if(reviewedStandard){excerptField.value='';fullContext='';}
   }
   function revokePreview() {
     // This also cancels a pending refinement that used the withdrawn preview.
@@ -209,7 +207,7 @@ export function attachReplyDialog({root, canEdit, insert, config, currentBinding
     source.open = false;
     privacyInfo.open=false;
     if(reviewedStandard)instruction.value=tr('Köszönd meg az üzenetet, és válaszolj röviden, udvariasan.','Thank them for the message and respond briefly and politely.');
-    if(reviewedStandard){privacyCheck.checked=false;excerptField.value='';fullContext='';}
+    if(reviewedStandard){excerptField.value='';fullContext='';}
     language.value = 'auto'; tone.value = 'neutral'; length.value = 'standard';
     if (!gateway.available()) status.textContent = unavailable;
     else {
@@ -237,8 +235,7 @@ export function attachReplyDialog({root, canEdit, insert, config, currentBinding
   generate.onclick = async () => {
     if (!active() || generate.disabled || pending) return;
     const run = turn, inputs = settingsKey();
-    const consent=reviewedStandard&&privacyCheck.checked?REVIEWED_CONSENT:undefined;
-    if(reviewedStandard)privacyCheck.checked=false;
+    const consent=reviewedStandard?REVIEWED_CONSENT:undefined;
     generatedFor = null;
     resetReview();
     pending = true;
@@ -297,10 +294,9 @@ export function attachReplyDialog({root, canEdit, insert, config, currentBinding
   cancel.onclick = close;
   dialog.oncancel = event => {event.preventDefault();close()};
   dialog.oninput = event => {
-    if(reviewedStandard&&event.target!==privacyCheck&&event.target!==confirm)privacyCheck.checked=false;
     if(reviewedStandard&&event.target===excerptField)context=excerptField.value.trim();
     if (event.target === confirm) approved = confirm.checked ? reviewed : null;
-    else if (event.target!==privacyCheck&&!result.hidden) reviewEdits();
+    else if (!result.hidden) reviewEdits();
     sync();
   };
   signal.addEventListener('abort',close,{once:true});
