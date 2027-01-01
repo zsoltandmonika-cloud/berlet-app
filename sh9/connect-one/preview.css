@@ -788,3 +788,13 @@ html[data-sho-quiet-luxury="on"] body:has(#liveMain > .co-mail-detail) nav.co-do
 }
 .co-reply-confirmation input{flex:none;width:20px;height:20px;margin:0;accent-color:var(--accent)}
 .co-reply-confirmation span{overflow-wrap:anywhere}
+
+/* Connect One inbox pull-to-refresh; inherit the active profile accent. */
+.co-mail-pull-indicator{display:flex;align-items:center;justify-content:center;gap:8px;min-height:0;height:var(--co-pull-height,42px);overflow:hidden;color:var(--accent);font-size:12px;line-height:1.2;flex-shrink:0;pointer-events:none}
+.co-mail-pull-indicator[hidden]{display:none!important}
+.co-mail-pull-indicator svg,.co-mail-pull-button svg{width:18px;height:18px;flex:none}
+.co-mail-pull-indicator[data-state=ready] svg{transform:rotate(180deg)}
+.co-mail-pull-indicator[data-state=refreshing] svg{animation:co-mail-refresh-spin .9s linear infinite}
+.co-mail-pull-button{display:inline-flex;align-items:center;justify-content:center;min-height:36px;min-width:40px;padding:7px;border:1px solid var(--edge);border-radius:8px;color:var(--accent);background:rgba(var(--panel),var(--surface-alpha))}
+@keyframes co-mail-refresh-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.co-mail-pull-indicator[data-state=refreshing] svg{animation:none}}

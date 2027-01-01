@@ -127,3 +127,38 @@ test('recent list and entire mailbox search bind page token and preserve provide
  await assert.rejects(api.searchMailbox('z',sendConnection,{query:'old mail',mailPageToken:'https://evil.example'}),/invalid_mail_search/);
  assert.equal(calls.length,3);
 });
+
+test('pull-refresh locks vertical downward gestures only; horizontal swipe stays horizontal',async()=>{
+ const {pullDirection}=await import('./mail-pull-refresh.mjs');
+ assert.equal(pullDirection(2,5),'pending');assert.equal(pullDirection(4,22),'pull');
+ assert.equal(pullDirection(-35,8),'ignore');assert.equal(pullDirection(0,-25),'ignore');
+ assert.equal(pullDirection(30,34),'ignore');assert.equal(pullDirection(0,100,'ignore'),'ignore');
+ assert.equal(pullDirection(40,90,'pull'),'pull');
+});
+test('refresh reconciles authoritative head and retains previously loaded older pages',async()=>{
+ const {mergeRefreshedMail}=await import('./mail-pull-refresh.mjs');
+ const row=(key,day,unread=false)=>({key,at:'2026-12-'+day+'T00:00:00.000Z',unread});
+ const previous=[row('removed','30'),row('a','29'),row('b','20'),row('older','15'),{key:'expired',at:'2026-08-01T00:00:00.000Z'}];
+ const fresh=[row('new','31',true),row('a','29',true),row('b','20')];
+ const now=Date.parse('2027-01-01T00:00:00Z');
+ assert.deepEqual(mergeRefreshedMail(previous,fresh,{hasNext:true,now}).map(r=>r.key),['new','a','b','older']);
+ assert.equal(mergeRefreshedMail(previous,fresh,{hasNext:true,now})[1].unread,true);
+ assert.deepEqual(mergeRefreshedMail(previous,fresh,{hasNext:false,now}),fresh);
+ assert.deepEqual(mergeRefreshedMail(previous,[],{hasNext:false,now}),[]);
+});
+test('touch refresh fires once, only at top and after release; cleanup removes handlers',async()=>{
+ const {attachMailPullRefresh}=await import('./mail-pull-refresh.mjs');
+ const handlers=new Map(),scroller={scrollTop:0,addEventListener:(n,f)=>handlers.set(n,f),removeEventListener:n=>handlers.delete(n)};
+ const target={closest:()=>null},view={contains:()=>true,isConnected:true},indicator={hidden:true,dataset:{},style:{setProperty(){}}},label={textContent:''};
+ let calls=0,busy=false,resolve;
+ const h=attachMailPullRefresh({scroller,view,indicator,label,isActive:()=>true,isBusy:()=>busy,onRefresh:()=>{calls++;return new Promise(r=>resolve=r)}});
+ const emit=(name,x,y)=>{const event={target,touches:name==='touchend'?[]:[{identifier:1,clientX:x,clientY:y}],cancelable:true,preventDefault(){this.prevented=true},stopImmediatePropagation(){}};handlers.get(name)(event);return event};
+ emit('touchstart',0,0);assert.equal(emit('touchmove',-80,9).prevented,undefined);emit('touchend',-80,9);assert.equal(calls,0);
+ scroller.scrollTop=20;emit('touchstart',0,0);emit('touchmove',0,110);emit('touchend',0,110);assert.equal(calls,0);
+ scroller.scrollTop=0;emit('touchstart',0,0);emit('touchmove',1,30);emit('touchend',1,30);assert.equal(calls,0);
+ emit('touchstart',0,0);assert.equal(emit('touchmove',0,95).prevented,true);assert.equal(indicator.dataset.state,'ready');assert.equal(calls,0);
+ emit('touchend',0,95);assert.equal(calls,1);assert.equal(indicator.dataset.state,'refreshing');
+ assert.equal(await h.trigger(),false);resolve(true);await Promise.resolve();assert.equal(indicator.hidden,true);
+ busy=true;assert.equal(await h.trigger(),false);assert.equal(calls,1);
+ h.dispose();assert.equal(handlers.size,0);assert.equal(await h.trigger(),false);
+});
