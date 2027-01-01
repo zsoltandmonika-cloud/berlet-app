@@ -815,6 +815,7 @@ try:
             expect(cp.locator(".co-calendar-overview")).to_be_visible()
             create=cp.locator("#liveCalendarHero .co-signature-compose")
             expect(create).to_have_attribute("aria-label","Új esemény")
+            assert create.locator("svg").evaluate("(el)=>getComputedStyle(el).stroke")=="rgb(255, 48, 56)"
             expect(create).to_be_visible()
             expect(cp.locator(".co-calendar-modebar").get_by_role("button",name="+ Új esemény",exact=True)).to_have_count(0)
             expect(cp.get_by_role("button",name="További naptárak",exact=True)).to_be_visible()
