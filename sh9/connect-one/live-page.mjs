@@ -64,6 +64,7 @@ function paintShell(p){
  document.documentElement.dataset.owner=p??'z';document.documentElement.lang=en?'en':'hu';
  const owner=document.getElementById('liveOwner');owner.textContent=p==='m'?'Mónika':p==='z'?'Zsolt':tr('Profil','Profile');owner.setAttribute('aria-label',tr('Profilváltás: ','Switch profile: ')+owner.textContent);
  document.getElementById('liveLanguage').textContent=en?'EN':'HU';
+ document.getElementById('liveCalendarTitle').textContent=tr('Naptár és Agenda','Calendar and agenda');
  const dock=document.querySelector('.co-dock');dock.dataset.qlDockOwner=p??'z';
  if(en){for(const [role,label] of [['home','Home'],['ask','Ask Léna'],['notifications','Notifications']])dock.querySelector('[data-ql-dock-role="'+role+'"] span').textContent=label}
  for(const [view,label] of Object.entries({mail:'Mail',calendar:tr('Naptár','Calendar'),smart:tr('Smart mappák','Smart folders'),accounts:tr('Fiókok','Accounts')}))liveTabs.querySelector('[data-office-view="'+view+'"]').textContent=label;
@@ -1645,9 +1646,6 @@ async function boot(){
   if(calendarAccountFilter!=='all'&&!allowed.has(calendarAccountFilter))calendarAccountFilter='all';
   if(!allowed.has(calendarDefaultKey))calendarDefaultKey='all';
   const view=node('section','','co-calendar-overview');
-  const head=node('div','','co-calendar-overview-head');
-  head.append(node('div','', 'co-calendar-mark'),node('div','','co-calendar-overview-copy'));
-  head.lastChild.append(node('h2',tr('Naptár és Agenda','Calendar and agenda')));
   const modes=node('div','','co-calendar-modebar');
   const monthButton=button(tr('Havi nézet','Month view'),()=>showCalendar('month',calendarOverviewMonth));
   monthButton.className='co-calendar-mode-button';monthButton.setAttribute('aria-pressed',String(calendarOverviewMode==='month'));
@@ -1671,7 +1669,7 @@ async function boot(){
   const status=node('p',tr('Naptárak frissítése…','Refreshing calendars…'),'co-caption co-calendar-sync-status');status.setAttribute('role','status');
   const content=node('div','','co-calendar-content');
   const familyPanel=createFamilyPanel(view,content);
-  view.append(luxuryProfileHero(),head,modes,familyPanel.panel,filters,status,content);main.replaceChildren(view);
+  view.append(luxuryProfileHero(),modes,familyPanel.panel,filters,status,content);main.replaceChildren(view);
   const isAgenda=calendarOverviewMode==='agenda',firstPage=isAgenda?calendarAgendaPage(agendaStart,agendaEnd):null;
   const range=isAgenda?firstPage.window:calendarMonthWindow(calendarOverviewMonth,'mon');
   const footer=node('div','','co-agenda-pagination');
