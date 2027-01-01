@@ -11,7 +11,7 @@ const language=()=>{try{return localStorage.getItem(LANG_KEY)==='en'?'en':'hu'}c
 const decodePayload=token=>{try{return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))))}catch{return null}};
 function loadScript(src){return new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=src;s.onload=resolve;s.onerror=()=>reject(Error('setup_failed'));document.head.append(s)})}
 export function attachNextEvent({card,value,sub,getRuntime,win=window,doc=document,profile=currentProfile,lang=language,now=()=>Date.now(),unreadBadge=null}){
- let generation=0,controller=null,expiryTimer=null,retryTimer=null,rendered=null,session=null,runtimePromise=null,unreadTimer=null;
+ let generation=0,controller=null,expiryTimer=null,retryTimer=null,rendered=null,session=null,sessionProfile=null,runtimePromise=null,unreadTimer=null;
  function hideUnread(){win.clearTimeout(unreadTimer);unreadTimer=null;if(unreadBadge){unreadBadge.hidden=true;unreadBadge.textContent='';unreadBadge.removeAttribute('aria-label');unreadBadge.removeAttribute('title')}}
  function paintUnread(p,verified){
   hideUnread();if(!unreadBadge)return;
@@ -29,7 +29,7 @@ export function attachNextEvent({card,value,sub,getRuntime,win=window,doc=docume
   card.removeAttribute('title');
  }
  function invalidate(){
-  hideUnread();generation++;controller?.abort();controller=null;win.clearTimeout(expiryTimer);win.clearTimeout(retryTimer);expiryTimer=null;retryTimer=null;rendered=null;session=null;
+  hideUnread();generation++;controller?.abort();controller=null;win.clearTimeout(expiryTimer);win.clearTimeout(retryTimer);expiryTimer=null;retryTimer=null;rendered=null;session=null;sessionProfile=null;
   paint('SHO Calendar',tr('Agenda megnyitása','Open agenda'));
  }
  function show(item,p){
@@ -58,7 +58,7 @@ export function attachNextEvent({card,value,sub,getRuntime,win=window,doc=docume
    const first=await runtime.getSession(p);
    if(!active())return;
    if(!first){paint('SHO Calendar',tr('SHO-belépés szükséges','SHO sign-in required'));return}
-   session=first;paintUnread(p,first);
+   session=first;sessionProfile=p;paintUnread(p,first);
    const result=await collectNextEvent(runtime.api,p,{signal,now});
    const last=await runtime.getSession(p);
    if(!active())return;
@@ -78,7 +78,7 @@ export function attachNextEvent({card,value,sub,getRuntime,win=window,doc=docume
  win.addEventListener('hh-family-profile-changed',restart);
  win.addEventListener('healthhub:profile-changed',restart);
  win.addEventListener('storage',e=>{if(!e.key||e.key===PROFILE_KEY||e.key===AUTH_KEY)restart();else if(e.key===LANG_KEY)repaintLanguage()});
- function repaintLanguage(){if(session&&profile())paintUnread(profile(),session);if(rendered&&rendered.p===profile()&&eventAlive(rendered.item.event,now()))show(rendered.item,rendered.p);else restart()}
+ function repaintLanguage(){if(session&&sessionProfile===profile())paintUnread(sessionProfile,session);else hideUnread();if(rendered&&rendered.p===profile()&&eventAlive(rendered.item.event,now()))show(rendered.item,rendered.p);else restart()}
  win.addEventListener('sh9:languagechange',repaintLanguage);
  win.addEventListener('pagehide',invalidate);
  win.addEventListener('pageshow',restart);
