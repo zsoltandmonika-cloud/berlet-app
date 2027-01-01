@@ -8,7 +8,7 @@ export function createOracleReviewedAnswer({authorizeProfile,snapshot,access,iss
  const ready=[authorizeProfile,snapshot,access,issue,sendRelay].every(x=>typeof x==='function')&&!!contextKey&&typeof inertDocument?.createElement==='function';
  return async function answer({session,body,signal}={}){
   if(!ready)return no('unavailable');
-  if(!(signal instanceof AbortSignal)||signal.aborted||body?.selection?.profile!=='z'||body.privacyConsent!==REVIEWED_CONSENT)return no('denied');
+  if(!(signal instanceof AbortSignal)||signal.aborted||!['z','m'].includes(body?.selection?.profile)||body.privacyConsent!==REVIEWED_CONSENT)return no('denied');
   const getPolicy=async identity=>await access(identity)===true?reviewedRelayPolicy(identity):{allowed:false};
   let ctx,b,request,nonce,tag;
   try{
@@ -23,7 +23,7 @@ export function createOracleReviewedAnswer({authorizeProfile,snapshot,access,iss
   try{grant=await issue(b,tag)}catch{return no('unavailable')}
   if(grant?.ok!==true||!validRelayId(grant.grantId)||signal.aborted||Date.now()>=b.deadline)return no('denied');
   let result;
-  try{result=await sendRelay(session,{grantId:grant.grantId,nonce,deadline:b.deadline,request},signal)}catch{return no('terminal_unverified')}
+  try{result=await sendRelay(session,{grantId:grant.grantId,nonce,deadline:b.deadline,request,profile:b.profile},signal)}catch{return no('terminal_unverified')}
   if(result?.ok!==true)return no(['busy','denied','cancelled','invalid_request','invalid_response','terminal_unverified','coordinator_unknown'].includes(result?.code)?result.code:'unavailable');
   try{if(!await ctx.verifyRequest(request,b))return no('denied');checkResponse(result.response,request);return {ok:true,response:result.response}}catch{return no('invalid_response')}
  };
