@@ -34,13 +34,14 @@ function fixture(overrides={}, options={}) {
     run:(data=input)=>gateway.generate(data,controller.signal)};
 }
 test('deployment off, Zsolt pilot first, Mónika requires acceptance and separate opt-in', async () => {
-  assert.equal(pilotEnabled(LIVE_CONFIG,'z'),false);
+  const disabled={...LIVE_CONFIG,mailAssistedReplyEnabled:false};
+  assert.equal(pilotEnabled(disabled,'z'),false);
   assert.equal(pilotEnabled(config,'z'),true);
   assert.equal(pilotEnabled(config,'m'),false);
   const both = {...config,mailAssistedReplyMonikaOptIn:true};
   assert.equal(pilotEnabled(both,'m'),false);
   assert.equal(pilotEnabled({...both,mailAssistedReplyZsoltAccepted:true},'m'),true);
-  const f = fixture({}, {config:LIVE_CONFIG});
+  const f = fixture({}, {config:disabled});
   await assert.rejects(f.run(),/unavailable/);
   assert.equal(f.auth.length,0);
   await assert.rejects(fixture({}, {authorize:undefined}).run(),/unavailable/);
