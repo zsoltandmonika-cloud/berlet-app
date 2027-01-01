@@ -397,6 +397,11 @@ try:
         expect(page.locator(".co-header-calendar")).to_be_visible()
         expect(page.locator(".co-header-mail")).to_be_hidden()
         expect(page.locator(".co-calendar-overview-head")).to_have_count(0)
+        expect(page.locator("#liveCalendarHero > .co-luxury-hero")).to_be_visible()
+        expect(page.locator(".co-luxury-hero")).to_have_count(1)
+        hero_rect=page.locator("#liveCalendarHero").bounding_box()
+        tabs_rect=page.locator("#liveTabs").bounding_box()
+        assert hero_rect["y"]+hero_rect["height"]<=tabs_rect["y"]+1,(hero_rect,tabs_rect)
         hero_height=page.locator(".co-luxury-hero").bounding_box()["height"]
         header_height=page.locator(".co-header").bounding_box()["height"]
         assert abs(hero_height-60)<=1 and header_height<=48,(hero_height,header_height)
