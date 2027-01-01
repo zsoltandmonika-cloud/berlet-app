@@ -623,11 +623,8 @@ class MainActivity : ComponentActivity() {
         }
         root.addView(ownerButton)
         if(BuildConfig.SHO_BUDY_ENABLED){
-            root.addView(Button(this).apply{
-                text="Budy · Android értesítések"
-                setOnClickListener{
-                    startActivity(Intent().setClassName(this@MainActivity,"hu.zsoltmonika.healthhubbridge.BudyFirebasePairingActivity"))
-                }
+            root.addView(TextView(this).apply{
+                text="BUDY · Párosítás a Connect One AutoConnect gombjával."
             })
         }
 
