@@ -61,3 +61,19 @@ test('safe diagnostics distinguish a mismatched snapshot from excerpt rejection'
  }
  const stages=[];const x=fixture();x.policy.providerPrivacy.verified=false;assert.equal(await x.make({diagnostic:s=>stages.push(s)}),null);assert.deepEqual(stages,['initial_policy']);assert.equal(x.reads.length,0);
 });
+
+
+test('Smart Answer never overlaps snapshots that hold database connection locks',async()=>{
+ const x=fixture();let active=0,peak=0;const kinds=[];
+ const snapshots={
+  'mail-detail':{folder:'inbox',detail:{id:baseSelection.messageId,body:'Please send the agenda.',bodyFormat:'text',bodyTruncated:false}},
+  'mail-identity':{address:baseSelection.sender,capabilities:{send:true}},
+  'reply-target':{messageId:baseSelection.messageId,folder:'inbox',targets:[...baseSelection.targets]}
+ };
+ const ctx=await x.make({snapshot:async p=>{active++;peak=Math.max(peak,active);kinds.push(p.kind);try{await new Promise(r=>setTimeout(r,5));if(active>1)throw Object.assign(Error('lock timeout'),{code:'55P03'});return {profile:'z',accountKey:JSON.stringify(['z','outlook',cid]),kind:p.kind,...snapshots[p.kind]}}finally{active--}}});
+ assert.ok(ctx);assert.equal(peak,1);assert.deepEqual(kinds,['mail-detail','mail-identity','reply-target']);
+});
+test('snapshot lock timeout is identified without logging private error details',async()=>{
+ const stages=[];const x=fixture();assert.equal(await x.make({diagnostic:s=>stages.push(s),snapshot:async()=>{throw Object.assign(Error('private provider error'),{code:'55P03'})}}),null);
+ assert.deepEqual(stages,['snapshot_mail-detail_lock_timeout','snapshot_or_extract_exception']);
+});
