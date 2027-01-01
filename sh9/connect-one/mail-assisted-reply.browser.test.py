@@ -71,7 +71,7 @@ const approvedAuthorizer = ({version, requestId, operation, binding, deadline}) 
 
 class Fixture:
     def __init__(self, browser, profile="z", *, enabled=True, accepted=True, grant=True,
-                 malicious=False, desktop=False, unread=True):
+                 malicious=False, desktop=False, unread=True, reviewed=False):
         self.profile = profile
         self.lang = "en" if profile == "z" else "hu"
         self.provider = "gmail" if profile == "z" else "outlook"
@@ -84,8 +84,11 @@ class Fixture:
         self.traffic = []
         self.malicious = malicious
         self.grant = grant
+        self.reviewed = reviewed
+        self.smart_requests = []
         # No overrides in the shipping default case.
-        self.flags = {} if not enabled else dict(mailAssistedReplyEnabled=True,
+        self.flags = dict(mailAssistedReplyEnabled=enabled, mailAssistedReplyServerTransport=reviewed,
+            mailAssistedReplyPrivacyMode="reviewed_standard" if reviewed else "zero_data_retention",
             mailAssistedReplyZsoltAccepted=accepted, mailAssistedReplyMonikaOptIn=accepted)
         self.width = 1280 if desktop else 412
         context = browser.new_context(viewport={"width": self.width, "height": 800 if desktop else 915},
@@ -177,6 +180,13 @@ class Fixture:
             assert set(payload) == {"profile"}
             return dict(connections=[dict(profile=self.profile, provider=self.provider, connectionId=CID,
                         preferences=dict(name="Fixture account", color="", signature=SIGNATURE), status="active")])
+        if operation == "smart-answer":
+            assert self.reviewed and payload["privacyConsent"] == "reviewed_standard_v1"
+            assert payload["selection"]["profile"] == self.profile
+            assert payload["selection"]["connectionId"] == CID
+            self.smart_requests.append(payload["request"])
+            r = payload["request"]
+            return dict(ok=True, response=dict(version=r["version"], requestId=r["requestId"], draft="Köszönöm szépen." if self.lang == "hu" else "Thank you.", missingFacts=[]))
         assert payload["provider"] == self.provider and payload["connectionId"] == CID
         assert operation in ("snapshot", "mail-full-send")
         kind = payload.get("kind", operation)
@@ -602,6 +612,28 @@ def late_result(f, event):
     print("PASS", event, "aborts pending generation, rejects late response")
 
 
+def reviewed_transport(f):
+    open_assistant(f)
+    expect(f.dialog.locator(".co-reply-source").first).not_to_have_attribute("open", "")
+    expect(f.dialog.locator("[name=reviewedExcerpt]")).to_have_value(MESSAGE[f.provider])
+    assert f.instruction.input_value().strip()
+    consent = f.dialog.locator(".co-reply-confirmation input:not([name])")
+    expect(consent).not_to_be_checked()
+    expect(f.generate).to_be_disabled()
+    consent.check()
+    expect(f.generate).to_be_enabled()
+    f.instruction.fill("Köszönd meg." if f.lang == "hu" else "Thank them.")
+    expect(consent).not_to_be_checked()
+    expect(f.generate).to_be_disabled()
+    consent.check()
+    f.generate.click()
+    expect(f.preview).to_have_value("Köszönöm szépen." if f.lang == "hu" else "Thank you.")
+    assert len(f.smart_requests) == 1 and not f.sent
+    f.cancel.click()
+    f.done()
+    print("PASS reviewed server transport, automatic excerpt, editable instruction, explicit consent", f.profile)
+
+
 if __name__ == "__main__":
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=which("chromium"))
@@ -622,4 +654,6 @@ if __name__ == "__main__":
         withdrawn_preview(Fixture(browser, "m"), refine=True)
         for case in ("cancel", "profile", "logout", "navigation", "timeout", "revoked"):
             late_result(Fixture(browser), case)
+        for profile in ("z", "m"):
+            reviewed_transport(Fixture(browser, profile, grant=False, reviewed=True))
         browser.close()
