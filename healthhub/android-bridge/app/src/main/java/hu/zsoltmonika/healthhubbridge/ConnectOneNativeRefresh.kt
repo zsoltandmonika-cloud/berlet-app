@@ -132,7 +132,8 @@ internal object ConnectOneNativeRefresh {
         }
         return JSONObject().put("profile",profile).put("nativeWidgetRequest",request)
     }
-    private fun fetch(cfg:ConnectOnePilotConfig,profile:String,secret:String,options:PremiumWidgetOptions,v2:Boolean=true,extras:Boolean=true):ConnectOneLiveSnapshot? {
+    private data class FetchResult(val snapshot:ConnectOneLiveSnapshot?=null,val code:String?=null)
+    private fun fetch(cfg:ConnectOnePilotConfig,profile:String,secret:String,options:PremiumWidgetOptions,v2:Boolean=true,extras:Boolean=true):FetchResult {
         val conn=(URL(ENDPOINT).openConnection() as HttpURLConnection).apply {
             instanceFollowRedirects=false;connectTimeout=10_000;readTimeout=45_000
             requestMethod="POST";doOutput=true
@@ -153,14 +154,15 @@ internal object ConnectOneNativeRefresh {
                     if(options.account==null&&options.month==null)return fetch(cfg,profile,secret,options,false,false)
                 }
             }
-            if(status!=200)return null
+            if(status!=200)return FetchResult(code=when(status){401,403->"CO-WIDGET-AUTH";429->"CO-WIDGET-LIMIT";in 500..599->"CO-WIDGET-SERVER";else->"CO-WIDGET-REQUEST"})
             val data=conn.inputStream.use { input ->
                 val out=java.io.ByteArrayOutputStream();val buffer=ByteArray(4096)
-                while(true){val n=input.read(buffer);if(n<0)break;if(out.size()+n>70_000)return null;out.write(buffer,0,n)}
+                while(true){val n=input.read(buffer);if(n<0)break;if(out.size()+n>70_000)return FetchResult(code="CO-WIDGET-DATA");out.write(buffer,0,n)}
                 out.toString("UTF-8")
             }
             val raw=JSONObject(data).getJSONObject("widget").toString()
-            return ConnectOneLiveSnapshot.parse(raw,profile,listOf("mail","month","agenda","combined")[cfg.type],cfg.titles,System.currentTimeMillis(),options.details,options.preview)
+            val snapshot=ConnectOneLiveSnapshot.parse(raw,profile,listOf("mail","month","agenda","combined")[cfg.type],cfg.titles,System.currentTimeMillis(),options.details,options.preview)
+            return if(snapshot==null)FetchResult(code="CO-WIDGET-DATA") else FetchResult(snapshot=snapshot)
         } finally { conn.disconnect() }
     }
     fun refresh(c:Context){
@@ -170,25 +172,26 @@ internal object ConnectOneNativeRefresh {
         val manager=AppWidgetManager.getInstance(c)
         val ids=manager.getAppWidgetIds(ComponentName(c,ConnectOneWidgetProvider::class.java))
         val currentLease=lease(c)
-        if(currentLease==null){lockAll(c);return}
+        if(currentLease==null){ids.forEach{ConnectOneWidgetProvider.render(c,manager,it,diagnostic="CO-WIDGET-LEASE")};return}
         val (profile,secret)=currentLease
         // Clear all existing rows first, including widgets beyond the per-run cap.
         lockAll(c)
         PremiumWidgetAvatar.refresh(c,profile)
         val configs=c.getSharedPreferences("connect_one_widget_pilot_v1",Context.MODE_PRIVATE)
-        val snapshots=mutableMapOf<String,ConnectOneLiveSnapshot?>()
+        val snapshots=mutableMapOf<String,FetchResult>()
         ids.take(12).forEach { id ->
             val cfg=ConnectOnePilotConfig.decode(configs.getString("widget:$id",null))
-            if(cfg==null){ConnectOneWidgetProvider.render(c,manager,id);return@forEach}
-            // Clear prior rows before networking; a failed refresh must not present them as live.
-            ConnectOneWidgetProvider.render(c,manager,id)
+            if(cfg==null)return@forEach
+            // lockAll already cleared each widget. Do not clear the same rows twice.
             val options=PremiumWidgetOptions.read(c,id,profile)
             val requestKey=request(cfg,profile,options).toString()
-            val snap=if(snapshots.containsKey(requestKey)) snapshots[requestKey] else runCatching { fetch(cfg,profile,secret,options) }.getOrNull().also { snapshots[requestKey]=it }
+            val result=snapshots.getOrPut(requestKey){
+                try{fetch(cfg,profile,secret,options)}catch(_:java.io.IOException){FetchResult(code="CO-WIDGET-NETWORK")}catch(_:Exception){FetchResult(code="CO-WIDGET-DATA")}
+            }
             if(lease(c)==currentLease && owner(c)==profile && configs.getString("widget:$id",null)==cfg.encode() && PremiumWidgetOptions.read(c,id,profile)==options)
-                ConnectOneWidgetProvider.render(c,manager,id,profile,snap)
+                ConnectOneWidgetProvider.render(c,manager,id,profile,result.snapshot,diagnostic=result.code)
         }
-        ids.drop(12).forEach { ConnectOneWidgetProvider.render(c,manager,it) }
+        // Widgets beyond the per-run cap remain cleared by lockAll.
         } finally { refreshLock.unlock() }
     }
 }
