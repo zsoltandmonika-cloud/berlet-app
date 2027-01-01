@@ -34,7 +34,7 @@ import {createMailReaderFocus} from './mail-reader-focus.mjs?v=20261230-1';
 // Separate opt-in read-only browser pilot. No live startup while LIVE_CONFIG is disabled.
 import {LIVE_CONFIG} from './live-config.mjs?v=20270101-single-window-reply';
 import {createConnectOneClient} from './live-client.mjs?v=20270101-smart-compose-integrated';
-import {createExistingShoSessionReader} from './sho-session-reader.mjs';
+import {createExistingShoSessionReader} from './sho-session-reader.mjs?v=20270101-recovery';
 import {consumeOAuthMessage} from './oauth-handoff.mjs';
 const main=document.getElementById('liveMain'), notice=document.getElementById('liveNotice');
 const profile=()=>{try{const p=localStorage.getItem('hh-profile');return ['z','m'].includes(p)?p:null}catch{return null}};
@@ -91,7 +91,8 @@ async function boot(){
  const cfg=window.HH_CENTRAL_VAULT;
  if(!cfg?.enabled||!cfg.supabaseUrl||!cfg.publishableKey||!window.supabase?.createClient)throw Error('setup_failed');
  const auth=window.supabase.createClient(cfg.supabaseUrl,cfg.publishableKey,{auth:{storageKey:'hh-guardian-family-auth-v785',persistSession:true,autoRefreshToken:false,detectSessionInUrl:false}});
- const getSession=createExistingShoSessionReader({client:auth,currentProfile:profile,decodePayload});
+ let authFailure='missing';
+ const getSession=createExistingShoSessionReader({client:auth,currentProfile:profile,decodePayload,onFailure:code=>{authFailure=code}});
  const api=createConnectOneClient({...LIVE_CONFIG,getSession,
   removeConnection:async({profile,provider,connectionId,signal})=>{
    if(signal?.aborted)throw Error('request_aborted');
@@ -112,7 +113,20 @@ async function boot(){
    return data;
   }
  });
- const session=await getSession(p);if(!session){message(tr(errors.authentication_required,'Existing SHO sign-in is required.'));return}
+ let session=await getSession(p,{recover:true});
+ // Keep the original deep link in memory during a user-triggered retry. Do not
+ // reload, clear storage, start OAuth, or use a widget lease as a login.
+ while(!session&&profile()===p){
+  const reason={missing:tr('Ebben a SHO alkalmazásban nem található a mentett munkamenet.','No saved session found in this SHO app.'),temporary:tr('A bejelentkezés ellenőrzése átmenetileg nem sikerült.','Session verification is temporarily unavailable.'),expired:tr('A munkamenet megújítása nem sikerült.','Could not renew the session.'),rejected:tr('A szerver nem fogadta el a mentett munkamenetet.','The server rejected the saved session.'),invalid:tr('A mentett munkamenet nem ellenőrizhető.','The saved session could not be verified.'),changed:tr('A munkamenet megváltozott.','The session changed.')};
+  notice.textContent=tr('KAPCSOLAT ELLENŐRZÉSE','CHECKING CONNECTION');
+  message(reason[authFailure]??reason.temporary);
+  main.append(node('small','CO-AUTH-'+authFailure.toUpperCase(),'co-caption'));
+  await new Promise(resolve=>{const retry=button(tr('Újrapróbálás','Retry'),()=>{retry.disabled=true;resolve()});main.append(retry)});
+  if(profile()!==p)return;
+  message(tr('Kapcsolat ellenőrzése…','Checking connection…'));
+  session=await getSession(p,{recover:true});
+ }
+ if(!session||profile()!==p)return;
  const unreadStorage=(()=>{try{return window.sessionStorage}catch{return null}})();
  const invalidateLauncherUnread=()=>clearLauncherUnread(unreadStorage,p);
  notice.textContent='';liveTabs.hidden=false;
