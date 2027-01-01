@@ -34,7 +34,7 @@ import {createMailReaderFocus} from './mail-reader-focus.mjs?v=20261230-1';
 // Separate opt-in read-only browser pilot. No live startup while LIVE_CONFIG is disabled.
 import {LIVE_CONFIG} from './live-config.mjs?v=20270101-single-window-reply';
 import {createConnectOneClient} from './live-client.mjs?v=20270101-smart-compose-integrated';
-import {createExistingShoSessionReader} from './sho-session-reader.mjs?v=20270101-recovery';
+import {createExistingShoSessionReader,describeShoAuthStorage} from './sho-session-reader.mjs?v=20270102-storage-diagnostics';
 import {consumeOAuthMessage} from './oauth-handoff.mjs';
 const main=document.getElementById('liveMain'), notice=document.getElementById('liveNotice');
 const profile=()=>{try{const p=localStorage.getItem('hh-profile');return ['z','m'].includes(p)?p:null}catch{return null}};
@@ -90,6 +90,8 @@ async function boot(){
  await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.2/dist/umd/supabase.min.js');
  const cfg=window.HH_CENTRAL_VAULT;
  if(!cfg?.enabled||!cfg.supabaseUrl||!cfg.publishableKey||!window.supabase?.createClient)throw Error('setup_failed');
+ const authStorageState=()=>describeShoAuthStorage(()=>localStorage.getItem('hh-guardian-family-auth-v785'));
+ const storageBeforeAuth=authStorageState();
  const auth=window.supabase.createClient(cfg.supabaseUrl,cfg.publishableKey,{auth:{storageKey:'hh-guardian-family-auth-v785',persistSession:true,autoRefreshToken:false,detectSessionInUrl:false}});
  let authFailure='missing';
  const getSession=createExistingShoSessionReader({client:auth,currentProfile:profile,decodePayload,onFailure:code=>{authFailure=code}});
@@ -121,6 +123,12 @@ async function boot(){
   notice.textContent=tr('KAPCSOLAT ELLENŐRZÉSE','CHECKING CONNECTION');
   message(reason[authFailure]??reason.temporary);
   main.append(node('small','CO-AUTH-'+authFailure.toUpperCase(),'co-caption'));
+  const storageLabels={absent:tr('hiányzik','absent'),present:tr('megtalálható','present'),incomplete:tr('hiányos','incomplete'),invalid:tr('érvénytelen formátum','invalid format'),unavailable:tr('nem olvasható','unavailable')};
+  const diagnostic=node('details','','co-panel');diagnostic.append(node('summary',tr('Munkamenet diagnosztika','Session diagnostics')));
+  diagnostic.append(node('p',tr('Tároló az SDK előtt: ','Storage before SDK: ')+storageLabels[storageBeforeAuth],'co-caption'),node('p',tr('Tároló az ellenőrzés után: ','Storage after verification: ')+storageLabels[authStorageState()],'co-caption'));
+  let nativeMarker=false;try{nativeMarker=sessionStorage.getItem('hh-one-native-oauth-v1063')==='1'}catch{}
+  diagnostic.append(node('p',tr('Natív bejelentkezési jelző: ','Native sign-in marker: ')+(nativeMarker?tr('aktív','active'):tr('nem aktív','inactive')),'co-caption'));
+  main.append(diagnostic);
   await new Promise(resolve=>{const retry=button(tr('Újrapróbálás','Retry'),()=>{retry.disabled=true;resolve()});main.append(retry)});
   if(profile()!==p)return;
   message(tr('Kapcsolat ellenőrzése…','Checking connection…'));
