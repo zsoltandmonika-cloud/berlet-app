@@ -10,6 +10,7 @@ on:
   pull_request:
     paths:
       - 'sh9/connect-one/**'
+      - 'sh9/ask-lena/shared-task/**'
       - 'supabase/functions/sho-connect-one-mail-push-v1/**'
       - 'sh9/sho-preview/sho-wiring-v2.js'
       - 'sh9/index.html'
