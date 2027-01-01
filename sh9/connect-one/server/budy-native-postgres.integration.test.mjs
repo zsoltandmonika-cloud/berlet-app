@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash,randomUUID} from 'node:crypto';
 import {createBudyNativeDevices} from './budy-native-device.mjs';
+import {createBudyAutoConnect} from './budy-autoconnect.mjs';
 import {createBudyPreferences} from './budy-mail-preferences.mjs';
 import {createBudyEventStore} from './budy-event-store.mjs';
 const url=process.env.BUDY_DISPOSABLE_DATABASE_URL,pgModule=process.env.CONNECT_ONE_PG_MODULE;
@@ -71,5 +72,47 @@ test('Budy hosted PostgreSQL: pairing, exact event, profile isolation, revoke',a
   await devices.revoke(browser);
   assert.equal(await devices.readRoute({binding,eventId}),null);
   assert.deepEqual(await devices.authorizeEvent({profile,deviceSecret:secret,eventId}),{authorized:false});
+ }finally{await client.query('ROLLBACK');await client.end()}
+});
+
+test('Budy AutoConnect hosted SQL: proof binding, replay, expiry, no lease replacement',async()=>{
+ const client=new Client({connectionString:url});await client.connect();
+ const ownerId=randomUUID(),sessionId=randomUUID(),deviceId=randomUUID(),profile='z';
+ const endpoint='https://fixture.invalid/'+randomUUID()+'x'.repeat(80);
+ const session={id:ownerId,sessionId,profile},authorizeProfile=async(s,p)=>s?.profile===p?s:null;
+ const hash=v=>createHash('sha256').update(v).digest('hex');
+ const keyHash=hash('b'.repeat(43)),proof='c'.repeat(43),proofHash=hash(proof),fcmToken='fixture_autoconnect_'+randomUUID();
+ const browser={session,profile,endpoint,keyHash,proofHash};
+ try{
+  await client.query('BEGIN');
+  await client.query('INSERT INTO auth.sessions(id,user_id) VALUES($1,$2)',[sessionId,ownerId]);
+  await client.query("INSERT INTO public.hh_profile_access VALUES($1,'zsolt')",[ownerId]);
+  await client.query("INSERT INTO public.sho_push_devices_v3 VALUES($1,$2,'zsolt',$3,true,now())",[deviceId,ownerId,endpoint]);
+  await client.query('SET LOCAL ROLE sho_connect_one_runtime');
+  const auto=createBudyAutoConnect({pool:client,authorizeProfile}),legacy=createBudyNativeDevices({pool:client,authorizeProfile});
+  assert.deepEqual(await auto.status(browser),{paired:false});
+  await assert.rejects(auto.issue({...browser,profile:'m'}),/unauthorized_profile/);
+  const expired=await auto.issue(browser);
+  await client.query("UPDATE sho_connect_one_private.budy_native_pairings SET expires_at=clock_timestamp()-interval '1 second' WHERE owner_id=$1",[ownerId]);
+  const redeem={profile,keyHash,proof,fcmToken};
+  await assert.rejects(auto.redeem({...redeem,code:expired.code}),/notification_device_unavailable/);
+  const grant=await auto.issue(browser);assert.equal(grant.expiresIn,120);
+  await assert.rejects(legacy.redeem({...redeem,code:grant.code}),/notification_device_unavailable/);
+  await assert.rejects(auto.redeem({...redeem,code:grant.code,proof:'d'.repeat(43)}),/notification_device_unavailable/);
+  await assert.rejects(auto.redeem({...redeem,code:grant.code,keyHash:'f'.repeat(64)}),/notification_device_unavailable/);
+  await assert.rejects(auto.redeem({...redeem,code:grant.code,profile:'m'}),/notification_device_unavailable/);
+  assert.deepEqual(await auto.redeem({...redeem,code:grant.code}),{paired:true,enabled:false});
+  assert.deepEqual(await auto.status(browser),{paired:true});
+  assert.deepEqual(await auto.status({...browser,keyHash:'f'.repeat(64)}),{paired:false});
+  await assert.rejects(auto.issue(browser),/notification_device_unavailable/);
+  await assert.rejects(auto.issue({...browser,keyHash:'f'.repeat(64)}),/notification_device_unavailable/);
+  await assert.rejects(auto.redeem({...redeem,code:grant.code}),/notification_device_unavailable/);
+  const row=await client.query('SELECT key_hash,enabled,tested_at FROM sho_connect_one_private.budy_native_devices WHERE owner_id=$1',[ownerId]);
+  assert.deepEqual(row.rows,[{key_hash:keyHash,enabled:false,tested_at:null}]);
+  await assert.rejects(legacy.activate(browser),/notification_device_unavailable/);
+  const challenge=await legacy.beginTest(browser);
+  assert.deepEqual(await legacy.acknowledgeTest({profile,deviceSecret:'b'.repeat(43),testId:challenge.testId}),{tested:true});
+  await legacy.revoke(browser);
+  assert.deepEqual(await auto.status(browser),{paired:false});
  }finally{await client.query('ROLLBACK');await client.end()}
 });
