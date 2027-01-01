@@ -203,7 +203,7 @@ export function createMailComposer({action,replyAssistant=null,composeAssistant=
    if(r?.accepted!==true||r.action!==action)throw Error('mail_action_outcome_unknown');
    feedback.accepted(r,action);
    closed=true;historyVersion++;historyController?.abort();historyRows=[];historyGroups=[];historyPanel?.remove();status.textContent=(provider==='gmail'?'A Gmail':'Az Outlook')+' elfogadta a küldési kérést. Ez nem kézbesítési igazolás.';
-   Object.values(inputs).forEach(i=>i.value='');attachments=[];filesList?.replaceChildren();check.checked=false;
+   Object.values(inputs).forEach(i=>i.value='');reviewState?.notice.remove();reviewState=null;attachments=[];filesList?.replaceChildren();check.checked=false;
   }catch(e){
    feedback.dispose();
    const code=e?.message;
@@ -241,7 +241,7 @@ export function createMailComposer({action,replyAssistant=null,composeAssistant=
      if(reviewMeta.warning)notice.append(node('span',reviewMeta.warning));
      const commitment=reviewMeta.commitment||'',checkbox=node('input'),label=node('span',commitment);
      reviewState={notice,commitment,checkbox,label,originalBody:next,approvedBody:null};
-     if(commitment){checkbox.type='checkbox';const row=node('label','','co-compose-confirm co-inline-commitment');row.classList.remove('co-compose-confirm');row.append(checkbox,label);notice.append(row);checkbox.onchange=()=>{if(reviewState?.checkbox===checkbox){reviewState.approvedBody=checkbox.checked?inputs.body.value:null;update()}};}
+     if(commitment){checkbox.type='checkbox';const row=node('label','','co-inline-commitment');row.append(checkbox,label);notice.append(row);checkbox.onchange=()=>{if(reviewState?.checkbox===checkbox){reviewState.approvedBody=checkbox.checked?inputs.body.value:null;update()}};}
      inputs.body.parentNode.after(notice);
     }
     update();
