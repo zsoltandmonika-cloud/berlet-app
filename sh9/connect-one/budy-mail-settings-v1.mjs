@@ -15,7 +15,7 @@ export function selectionForBudy(value,rows,profile){
  const v=projectBudySettings(value),allowed=new Set(activeBudyAccounts(rows,profile).map(c=>c.connectionId.toLowerCase()));
  return {...v,accountIds:v.accountIds.filter(id=>allowed.has(id))};
 }
-export function createBudySettingsPanel({doc=document,profile,rows,accountName,initial,save,back,isActive,en=false,nativePair=null,testOnly=false}){
+export function createBudySettingsPanel({doc=document,profile,rows,accountName,initial,save,back,isActive,en=false,nativePair=null,testOnly=false,autoConnect=null}){
  const tr=(hu,english)=>en?english:hu;
  const make=(tag,text='',cls='')=>{const el=doc.createElement(tag);el.textContent=text;if(cls)el.className=cls;return el};
  const root=make('form','','co-panel co-compose co-budy-settings'),accounts=activeBudyAccounts(rows,profile),prefs=selectionForBudy(initial,rows,profile);
@@ -40,6 +40,7 @@ export function createBudySettingsPanel({doc=document,profile,rows,accountName,i
   root.append(make('p',tr('Android tesztmód: a meglévő levélértesítések változatlanok. Először párosítás, majd tesztértesítés.','Android test mode: existing mail alerts remain unchanged. Pair first, then request a test.'),'co-caption'));
  }
  if(typeof nativePair==='function'){
+  const automatic=typeof autoConnect==='function';
   const pair=make('fieldset','','co-panel'),pairStatus=make('p','','co-caption');pairStatus.setAttribute('role','status');
   const code=make('input');code.type='text';code.readOnly=true;code.autocomplete='off';code.hidden=true;code.setAttribute('aria-label',tr('Egyszer használatos párosítási kód','One-time pairing code'));
   let pairBusy=false,codeTimer=null;
@@ -51,16 +52,18 @@ export function createBudySettingsPanel({doc=document,profile,rows,accountName,i
    clearCode();pairBusy=true;
    for(const b of pairButtons)b.disabled=true;
    try{
-    const r=await nativePair(kind);if(!isActive())return;
-    if(kind==='issue'){code.value=r.code;code.hidden=false;codeTimer=setTimeout(clearCode,r.expiresIn*1000);pairStatus.textContent=tr('Másold a kódot a telefon natív Budy párosító képernyőjére. 10 percig használható.','Enter this code on the phone’s native Budy pairing screen. Valid for 10 minutes.')}
+    if(kind==='auto')pairStatus.textContent=tr('AutoConnect · párosítás folyamatban…','AutoConnect · connecting…');
+    const r=kind==='auto'?await autoConnect():await nativePair(kind);if(!isActive())return;
+    if(kind==='auto'){if(r?.prepared!==true)throw Error('invalid_live_response');pairStatus.textContent=tr('Az eredmény a megnyíló HH One ablakban jelenik meg.','The result appears in the HH One app.')}
+    else if(kind==='issue'){code.value=r.code;code.hidden=false;codeTimer=setTimeout(clearCode,r.expiresIn*1000);pairStatus.textContent=tr('Másold a kódot a telefon natív Budy párosító képernyőjére. 10 percig használható.','Enter this code on the phone’s native Budy pairing screen. Valid for 10 minutes.')}
     else if(kind==='test')pairStatus.textContent=r.testSent?tr('Teszt elküldve. A telefonos megérkezést még ellenőrizni kell.','Test submitted. Confirm delivery on the phone.'):tr('A tesztet nem sikerült elküldeni.','Test could not be sent.');
     else pairStatus.textContent=kind==='activate'?tr('Natív Budy engedélyezve.','Native Budy enabled.'):tr('Natív Budy kikapcsolva.','Native Budy disabled.');
-   }catch{if(isActive())pairStatus.textContent=tr('A natív párosítás nem érhető el vagy a teszt még nincs igazolva.','Native pairing is unavailable or the test is not verified.')}
+   }catch{if(isActive())pairStatus.textContent=kind==='auto'?tr('AutoConnect nem indítható. Ellenőrizd a SHO háttérértesítést és a HH One bejelentkezést.','AutoConnect could not start. Check SHO background notifications and HH One sign-in.'):tr('A natív párosítás nem érhető el vagy a teszt még nincs igazolva.','Native pairing is unavailable or the test is not verified.')}
    finally{pairBusy=false;for(const b of pairButtons)b.disabled=false}
   };
-  const pairButtons=[control(tr('Párosítási kód','Pairing code'),()=>action('issue')),control(tr('Tesztértesítés','Test notification'),()=>action('test')),control(tr('Aktiválás a teszt után','Activate after test'),()=>action('activate')),control(tr('Natív kapcsolat törlése','Remove native connection'),()=>action('revoke'))];
+  const pairButtons=[automatic?control('AutoConnect',()=>action('auto')):control(tr('Párosítási kód','Pairing code'),()=>action('issue')),control(tr('Tesztértesítés','Test notification'),()=>action('test')),control(tr('Aktiválás a teszt után','Activate after test'),()=>action('activate')),control(tr('Natív kapcsolat törlése','Remove native connection'),()=>action('revoke'))];
   if(testOnly)pairButtons[2].hidden=true;
-  pair.append(make('legend',tr('Android · Budy párosítás','Android · Budy pairing')),make('p',tr('Csak a telefonon ellenőrzött teszt után aktiválható. A szokásos levélértesítések megmaradnak a párosítás során.','Activation requires a verified phone test. Regular mail alerts remain active during pairing.'),'co-caption'),...pairButtons,code,pairStatus);
+  pair.append(make('legend',tr('Android · Budy párosítás','Android · Budy pairing')),make('p',tr('Csak a telefonon ellenőrzött teszt után aktiválható. A szokásos levélértesítések megmaradnak a párosítás során.','Activation requires a verified phone test. Regular mail alerts remain active during pairing.'),'co-caption'),...pairButtons,...(automatic?[]:[code]),pairStatus);
   root.insertBefore(pair,submit);
  }
  let busy=false;
