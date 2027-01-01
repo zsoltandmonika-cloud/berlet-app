@@ -2,7 +2,8 @@ import {saveLauncherUnread,clearLauncherUnread} from './launcher-unread-cache.mj
 import {attachMailPullRefresh,mergeRefreshedMail} from './mail-pull-refresh.mjs?v=20270101-pull-refresh';
 import {validMailSearchQuery} from './mail-search-model.mjs?v=20270101-mail-window-search';
 import {startBudyForeground} from '../shared/budy-mail-foreground-v1.mjs?v=1';
-import {createBudySettingsPanel} from './budy-mail-settings-v1.mjs?v=20261231-test1';
+import {createBudySettingsPanel} from './budy-mail-settings-v1.mjs?v=20270101-autoconnect';
+import {budyAutoEligibility,beginBudyAutoConnect} from './budy-autoconnect-v1.mjs?v=1';
 import {consumeEventHash,projectResolvedMail} from '../shared/budy-mail-handoff-v1.mjs?v=1';
 import {markOpenedMail} from './mail-open-read-v1.mjs?v=20261230-1';
 import {attachSenderBrand} from './sender-brand-v1.mjs?v=20261231-praxis-hint';
@@ -32,7 +33,7 @@ import {downloadAttachment} from './mail-attachments.mjs';
 import {createMailFrame,createPlainMailBody} from './mail-html-renderer.mjs?v=20261230-clickable-links-1';
 import {createMailReaderFocus} from './mail-reader-focus.mjs?v=20261230-1';
 // Separate opt-in read-only browser pilot. No live startup while LIVE_CONFIG is disabled.
-import {LIVE_CONFIG} from './live-config.mjs?v=20270101-smart-compose-integrated';
+import {LIVE_CONFIG} from './live-config.mjs?v=20270101-autoconnect';
 import {createConnectOneClient} from './live-client.mjs?v=20270101-smart-compose-integrated';
 import {createExistingShoSessionReader} from './sho-session-reader.mjs';
 import {consumeOAuthMessage} from './oauth-handoff.mjs';
@@ -56,6 +57,7 @@ function consumeWidgetFragmentItem(){
 const BUDY_EVENT_RESOLVER_ENABLED=false;
 // Test pairing only: no exclusive native mail routing until physical UAT.
 const BUDY_NATIVE_PAIRING_PILOT=true;
+const BUDY_AUTO_CONNECT_PILOT=LIVE_CONFIG.budyAutoConnectEnabled===true;
 const initialBudyEvent=consumeEventHash({location,history});
 const initialWidgetItem=consumeWidgetFragmentItem();
 if(initialWidgetItem&&typeof initialWidgetItem==='object'&&!Array.isArray(initialWidgetItem))window.__shoNativeWidgetItem=initialWidgetItem;
@@ -980,13 +982,19 @@ async function boot(){
   main.replaceChildren(loading,button(tr('Vissza','Back'),render));
   try{
    const initial=await api.budySettings(p);
+   let autoEligibility=null;
+   if(BUDY_AUTO_CONNECT_PILOT){try{autoEligibility=await budyAutoEligibility({profile:p,getSession})}catch{}}
    if(!loading.isConnected||profile()!==p||liveTabs.hidden)return;
    let panel;
    const isActive=()=>panel?.isConnected===true&&profile()===p&&!liveTabs.hidden;
    panel=createBudySettingsPanel({profile:p,rows,accountName,initial,back:render,isActive,en,testOnly:true,
+    autoConnect:BUDY_AUTO_CONNECT_PILOT?()=>{
+     if(!isActive()||window.Notification?.permission!=='granted')throw Error('notification_device_unavailable');
+     return beginBudyAutoConnect({eligibility:autoEligibility,currentProfile:profile,insideNative:window.__shoBudyAutoNative===true,navigate:uri=>{location.href=uri}});
+    }:null,
     save:async()=>{throw Error('native_test_only')},
     nativePair:async action=>{
-     if(!['issue','test','revoke'].includes(action))throw Error('native_test_only');
+     if(!['issue','test','revoke'].includes(action)||BUDY_AUTO_CONNECT_PILOT&&action==='issue')throw Error('native_test_only');
      if(!isActive()||window.Notification?.permission!=='granted')throw Error('notification_device_unavailable');
      const reg=await navigator.serviceWorker?.getRegistration('/berlet-app/sh9/'),sub=await reg?.pushManager?.getSubscription();
      if(!isActive()||!sub?.endpoint)throw Error('notification_device_unavailable');
