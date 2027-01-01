@@ -1,0 +1,59 @@
+name: BUDY 78 preserve exact owner-encrypted candidate
+on:
+  push:
+    branches: [ops/budy78-private-retention]
+    paths: ['.github/workflows/hh-one-budy78-private-retention.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: budy78-private-retention
+  cancel-in-progress: false
+jobs:
+  retain:
+    if: github.repository == 'zsoltandmonika-cloud/berlet-app' && github.ref == 'refs/heads/ops/budy78-private-retention'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Verify and preserve exact already-encrypted artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -m 700 "$RUNNER_TEMP/budy78-retained"
+          export SOURCE="$RUNNER_TEMP/budy78-source.zip"
+          export OUT="$RUNNER_TEMP/budy78-retained"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18427816560" | python3 -c 'import json,sys;a=json.load(sys.stdin);assert a["name"]=="HH-One-BUDY-AutoConnect-78-private-CMS" and a["digest"]=="sha256:9a48e225bde4499ee1e49dee464edf23d56a46bd000610b7d66bc002e5b0f39b" and not a["expired"];assert a["workflow_run"]["id"]==53204273964 and a["workflow_run"]["head_sha"]=="1214ec91fbcb5987b7f9e9f7e1ab559ac27cc31f"'
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18427816560/zip" > "$SOURCE"
+          test "$(sha256sum "$SOURCE" | cut -d' ' -f1)" = 9a48e225bde4499ee1e49dee464edf23d56a46bd000610b7d66bc002e5b0f39b
+          python3 - <<'PY'
+          import json,os,zipfile,re
+          from pathlib import Path
+          with zipfile.ZipFile(os.environ['SOURCE']) as z:
+              assert sorted(z.namelist())==['HH-One-78-budy.apk.cms','receipt.json']
+              assert z.testzip() is None
+              assert z.getinfo('HH-One-78-budy.apk.cms').file_size < 120*1024*1024
+              assert z.getinfo('receipt.json').file_size < 8192
+              r=json.loads(z.read('receipt.json'))
+              assert r['applicationId']=='hu.zsoltmonika.healthhubbridge'
+              assert r['signerSha256']=='1045e5cc520eded12ebdec76eaf946cda0888f8cbccc7a2cdfc62a6aec92eb1e'
+              assert r['sourceCommit']=='e6a528239349a863d18fca9c8d9a97399acaf2cc'
+              assert r['versionCode']==78 and r['version']=='0.15.51'
+              assert r['releaseState']=='signed-private-candidate-not-live'
+              assert re.fullmatch('[a-f0-9]{64}',r['sha256']) and 10000<r['size']<120*1024*1024
+              for n in z.namelist():
+                  (Path(os.environ['OUT'])/n).write_bytes(z.read(n))
+          PY
+          openssl cms -cmsout -print -inform DER -in "$OUT/HH-One-78-budy.apk.cms" > "$RUNNER_TEMP/cms-metadata.txt"
+          grep -Fq id-smime-ct-authEnvelopedData "$RUNNER_TEMP/cms-metadata.txt"
+          grep -Fq aes-256-gcm "$RUNNER_TEMP/cms-metadata.txt"
+          grep -Fq rsaesOaep "$RUNNER_TEMP/cms-metadata.txt"
+          echo 'Exact encrypted source verified. No decryption, signing, publication or deployment.' >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HH-One-BUDY-AutoConnect-78-retained-CMS
+          path: ${{ runner.temp }}/budy78-retained/
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 0
