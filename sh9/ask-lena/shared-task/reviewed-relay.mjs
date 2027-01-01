@@ -26,7 +26,7 @@ export function reviewedRelayPolicy(identity){
   providerPrivacy:{verified:true,mode:'standard',store:false,maxAbuseMonitoringDays:30,endpoint:'/v1/responses',model:'gpt-6-luna',ownerId:identity.ownerId}};
 }
 export function relayBinding(identity,request,deadline){
- if(!validRelayId(identity?.ownerId)||!validRelayId(identity?.sessionId)||identity.profile!=='zsolt'||
+ if(!validRelayId(identity?.ownerId)||!validRelayId(identity?.sessionId)||!['zsolt','monika'].includes(identity.profile)||
   !Number.isSafeInteger(deadline)||deadline<=Date.now()||deadline>Date.now()+15000)throw Error('denied');
  return Object.freeze({ownerId:identity.ownerId,sessionId:identity.sessionId,profile:identity.profile,
   requestId:request.requestId,operation:request.operation,version:VERSION,deadline});
@@ -42,9 +42,9 @@ export async function relayTag(nonce,b,request){
 export function createReviewedRelayService({rpc,verifyIdentity,fetcher}={}){
  return async function run({body,signal}={}){
   if(typeof rpc!=='function'||typeof verifyIdentity!=='function'||typeof fetcher!=='function'||!(signal instanceof AbortSignal)||signal.aborted)return no('unavailable');
-  if(!exact(body,['grantId','nonce','deadline','request'])||!validRelayId(body.grantId)||!hex(body.nonce))return no('invalid_request');
+  if(!(exact(body,['grantId','nonce','deadline','request'])||exact(body,['grantId','nonce','deadline','request','profile']))||!validRelayId(body.grantId)||!hex(body.nonce)||!['zsolt','monika'].includes(Object.hasOwn(body,'profile')?body.profile:'zsolt'))return no('invalid_request');
   let identity,request,b,tag;
-  try{identity=await verifyIdentity();request=canonicalRelayRequest(body.request);b=relayBinding(identity,request,body.deadline);tag=await relayTag(body.nonce,b,request)}catch{return no('denied')}
+  try{identity=await verifyIdentity();if(identity?.profile!==(Object.hasOwn(body,'profile')?body.profile:'zsolt'))return no('denied');request=canonicalRelayRequest(body.request);b=relayBinding(identity,request,body.deadline);tag=await relayTag(body.nonce,b,request)}catch{return no('denied')}
   const bound=AbortSignal.any([signal,AbortSignal.timeout(Math.max(0,b.deadline-Date.now()))]);
   const check=async()=>{
    try{if(bound.aborted||Date.now()>=b.deadline)return false;
