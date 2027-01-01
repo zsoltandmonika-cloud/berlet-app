@@ -25,7 +25,7 @@ import {calendarMonthGrid,calendarMonthWindow,calendarAgendaWindow,calendarMonth
 import {hungarianHolidayDay,shiftHolidayDate,annualScheduleVerified,familyCelebrationsForDay} from './calendar-holiday.mjs?v=1';
 import {FAMILY_TABLE,familyDateInput,projectFamilyDates,familyDateMatches} from './calendar-family.mjs?v=1';
 import {GMAIL_LABELS} from './gmail-folders.mjs';
-import {createMailComposer} from './mail-compose.mjs?v=20270101-send-response-recovery-1501';
+import {createMailComposer} from './mail-compose.mjs?v=20270101-send-feedback';
 import {MAIL_FOLDERS,isProviderMailFolder,filterLoadedMail} from './mail-folders.mjs?v=20261228-bootfix-2';
 import {downloadAttachment} from './mail-attachments.mjs';
 import {createMailFrame,createPlainMailBody} from './mail-html-renderer.mjs?v=20261230-clickable-links-1';
