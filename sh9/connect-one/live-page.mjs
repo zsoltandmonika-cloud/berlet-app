@@ -713,7 +713,7 @@ async function boot(){
     await metaDone;if(!active())return false;
     const page=await load(signal);
     if(!active())return false;
-    const updated=mergeRefreshedMail([...rowsByKey.values()],page.rows,{hasNext:page.nextPageToken!==null});
+    const updated=mergeRefreshedMail([...rowsByKey.values()],page.rows,{hasNext:page.nextPageToken!==null||page.warnings.some(w=>w.code!=='page_limit')});
     openSwipe?.();rowsByKey.clear();for(const r of updated)rowsByKey.set(r.key,r);
     next=page.nextPageToken;partial=page.warnings.some(w=>w.code!=='page_limit');failed=false;
     more.textContent=tr('További 50 levél','Load more messages');more.onclick=()=>void loadMore();
