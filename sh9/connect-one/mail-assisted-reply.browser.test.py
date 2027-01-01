@@ -71,7 +71,7 @@ const approvedAuthorizer = ({version, requestId, operation, binding, deadline}) 
 
 class Fixture:
     def __init__(self, browser, profile="z", *, enabled=True, accepted=True, grant=True,
-                 malicious=False, desktop=False, unread=True, reviewed=False, simple_reply=False):
+                 malicious=False, desktop=False, unread=True, reviewed=False, simple_reply=False, new_compose=False, compose_opt_in=False):
         self.profile = profile
         self.lang = "en" if profile == "z" else "hu"
         self.provider = "gmail" if profile == "z" else "outlook"
@@ -87,10 +87,15 @@ class Fixture:
         self.reviewed = reviewed
         self.source_text = ('Thank you for the update.' if self.lang == 'en' else 'Köszönöm a tájékoztatást.') if simple_reply else MESSAGE[self.provider]
         self.smart_requests = []
+        self.compose_requests = []
+        self.new_compose = new_compose
         # No overrides in the shipping default case.
         self.flags = dict(mailAssistedReplyEnabled=enabled, mailAssistedReplyServerTransport=reviewed,
             mailAssistedReplyPrivacyMode="reviewed_standard" if reviewed else "zero_data_retention",
             mailAssistedReplyZsoltAccepted=accepted, mailAssistedReplyMonikaOptIn=accepted)
+        if new_compose:
+            self.flags.update(mailSmartComposeEnabled=True, mailSmartComposeZsoltOptIn=compose_opt_in if profile=='z' else False, mailSmartComposeMonikaOptIn=compose_opt_in if profile=='m' else False)
+            self.unread = False
         self.width = 1280 if desktop else 412
         context = browser.new_context(viewport={"width": self.width, "height": 800 if desktop else 915},
                                       is_mobile=not desktop, has_touch=not desktop)
@@ -110,7 +115,11 @@ class Fixture:
         page = self.page = context.new_page()
         page.set_default_timeout(5000)
         page.on("pageerror", lambda exc: self.errors.append(str(exc)))
-        page.goto(SITE + "/sh9/connect-one/live.html")
+        page.goto(SITE + "/sh9/connect-one/live.html" + ("?officeView=mail" if new_compose else ""))
+        if new_compose:
+            page.get_by_role("button", name="New mail" if self.lang == "en" else "Új levél", exact=True).click()
+            expect(page.locator("textarea[name=body]")).to_be_visible()
+            return
         page.locator(".co-inbox-preview summary").click()
         expect(page.locator(".co-inbox-row")).to_be_visible()
         # The background preview also fetches detail, without marking the mail.
@@ -181,6 +190,14 @@ class Fixture:
             assert set(payload) == {"profile"}
             return dict(connections=[dict(profile=self.profile, provider=self.provider, connectionId=CID,
                         preferences=dict(name="Fixture account", color="", signature=SIGNATURE), status="active")])
+        if operation == "smart-compose":
+            assert self.new_compose and self.flags["mailSmartComposeEnabled"]
+            assert payload["privacyConsent"] == "reviewed_compose_v1"
+            assert payload["selection"] == dict(profile=self.profile, provider=self.provider, connectionId=CID)
+            assert set(payload) == {"profile", "selection", "request", "deadline", "privacyConsent"}
+            r = payload["request"]
+            self.compose_requests.append(r)
+            return dict(ok=True, response=dict(version=r["version"], requestId=r["requestId"], draft="Köszönöm szépen." if self.lang == "hu" else "Thank you.", missingFacts=[]))
         if operation == "smart-answer":
             assert self.reviewed and payload["privacyConsent"] == "reviewed_standard_v1"
             assert payload["selection"]["profile"] == self.profile
@@ -653,6 +670,40 @@ def reviewed_transport(f):
     print("PASS reviewed server transport, editable instruction, explicit send after insert", f.profile)
 
 
+def real_new_compose(f, enabled):
+    p=f.page
+    launch=p.locator(".co-reply-launch")
+    body=p.locator("textarea[name=body]")
+    expect(body).to_have_value(" \n\n-- \n" + SIGNATURE)
+    assert not f.compose_requests and not f.sent
+    if not enabled:
+        expect(launch).to_have_count(0)
+        f.done()
+        return
+    expect(launch).to_have_count(1)
+    expect(launch).to_be_enabled()
+    launch.click()
+    dialog=p.locator("dialog.co-reply-dialog")
+    expect(dialog).to_have_count(1)
+    expect(dialog).to_be_visible()
+    dialog.locator("[name=instruction]").fill("Írj rövid köszönőlevelet." if f.lang=="hu" else "Write a short thank-you email.")
+    dialog.get_by_role("button", name="Készítés" if f.lang=="hu" else "Generate", exact=True).click()
+    generated="Köszönöm szépen." if f.lang=="hu" else "Thank you."
+    expect(dialog.locator("[name=preview]")).to_have_value(generated)
+    assert len(f.compose_requests)==1 and not f.sent
+    req=f.compose_requests[0]
+    assert set(req)=={"version","requestId","operation","instruction","language","tone","length","preview"}
+    assert req["preview"] is None
+    expect(p.locator(".co-signature-send")).to_be_disabled()
+    dialog.get_by_role("checkbox").check()
+    dialog.get_by_role("button",name="Beillesztés" if f.lang=="hu" else "Insert",exact=True).click()
+    expect(dialog).not_to_be_visible()
+    expect(body).to_have_value(generated + " \n\n-- \n" + SIGNATURE)
+    assert not f.sent
+    f.done()
+    print("PASS real new mail composer, prompt-only request, manual send, profile",f.profile)
+
+
 if __name__ == "__main__":
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=which("chromium"))
@@ -676,4 +727,7 @@ if __name__ == "__main__":
         for profile in ("z", "m"):
             reviewed_transport(Fixture(browser, profile, grant=False, reviewed=True))
             reviewed_transport(Fixture(browser, profile, grant=False, reviewed=True, simple_reply=True))
+        for profile in ("z", "m"):
+            for opt_in in (False, True):
+                real_new_compose(Fixture(browser, profile, grant=False, new_compose=True, compose_opt_in=opt_in), opt_in)
         browser.close()
