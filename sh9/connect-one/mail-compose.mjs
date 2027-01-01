@@ -28,9 +28,11 @@ export function createMailComposer({action,replyAssistant=null,composeAssistant=
  const header=node('header','','co-signature-editor-head');header.append(node('h2',heading));root.append(header,node('p',tr('Küldő fiók: ','From: ')+accountLabel,'co-caption'));
  if(original)root.append(node('p',tr('Eredeti tárgy: ','Original subject: ')+(original.title||tr('(Nincs tárgy)','(No subject)'))));
  const inputs={};const extended=fullCompose===true;
- // A reviewed Smart Answer reply uses the explicit Send click as its single
- // confirmation. Other compose paths retain their existing checkbox.
+ // New mail uses only the explicit Send button. Reviewed Smart Answer keeps
+ // its existing direct-send flow; legacy replies and forwards are unchanged.
+ const directSend=action==='send';
  const singleSend=action==='reply'&&replyAssistant?.singleSend===true;
+ const requiresConfirmation=!directSend&&!singleSend;
  function field(key,label,tag='input',max=998){
   const wrap=node('label',label,'co-compose-label'),input=node(tag);
   input.name=key;input.maxLength=max;input.autocomplete='off';input.spellcheck=key==='body'||key==='subject';
@@ -156,12 +158,14 @@ export function createMailComposer({action,replyAssistant=null,composeAssistant=
  const check=node('input');check.type='checkbox';
  const confirmation=node('label',tr(' Ellenőriztem a küldő fiókot, a címzést és a szöveget.',' I checked the sending account, recipients and message.'),'co-compose-confirm');confirmation.prepend(check);
  const controls=node('div','','co-toolbar'),submit=node('button','Küldés','co-tool'),cancel=node('button','Mégse','co-tool');
- submit.type='submit';submit.disabled=true;cancel.type='button';
+ submit.type=directSend?'button':'submit';submit.disabled=true;cancel.type='button';
  const draftButton=extended&&action==='send'&&typeof onSaveDraft==='function'?node('button',tr('Piszkozat mentése','Save draft'),'co-tool'):null;
  if(draftButton)draftButton.type='button';
  let busy=false,closed=false,uncertain=false,dictating=false,voice=null,assistant=null,reviewState=null;
  const reviewAllowed=()=>!reviewState?.commitment||reviewState.approvedBody===inputs.body.value;
- const update=()=>{submit.disabled=busy||closed||uncertain||reading||dictating||!isActive()||!!assistant?.isOpen()||!reviewAllowed()||(singleSend?!inputs.body.value.trim():!check.checked);if(draftButton)draftButton.disabled=busy||closed||uncertain||reading||dictating||!!assistant?.isOpen();if(picker)picker.disabled=busy||closed||uncertain||reading;if(filesList)for(const b of filesList.querySelectorAll('button'))b.disabled=busy||closed||uncertain||reading;if(historyPanel)for(const b of historyPanel.querySelectorAll('button'))b.disabled=busy||closed||uncertain||reading;voice?.sync();assistant?.sync()};
+ const buildSendPayload=()=>composePayload({action,provider,fullCompose:extended,attachments,...Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.value])),messageId:original?.id,folder:original?.folder});
+ const validNewMail=()=>{try{buildSendPayload();return true}catch{return false}};
+ const update=()=>{submit.disabled=busy||closed||uncertain||reading||dictating||!isActive()||!!assistant?.isOpen()||!reviewAllowed()||(directSend?!validNewMail():singleSend?!inputs.body.value.trim():!check.checked);if(draftButton)draftButton.disabled=busy||closed||uncertain||reading||dictating||!!assistant?.isOpen();if(picker)picker.disabled=busy||closed||uncertain||reading;if(filesList)for(const b of filesList.querySelectorAll('button'))b.disabled=busy||closed||uncertain||reading;if(historyPanel)for(const b of historyPanel.querySelectorAll('button'))b.disabled=busy||closed||uncertain||reading;voice?.sync();assistant?.sync()};
  if(action==='send'){
   const bodyLabel=inputs.body.parentNode,wrap=node('div','','co-native-dictation-field'),mic=node('button','','co-native-dictation-mic'),language=node('button','','co-native-dictation-language'),hint=node('small','','co-native-dictation-status');
   mic.type=language.type='button';hint.setAttribute('role','status');
@@ -190,9 +194,9 @@ export function createMailComposer({action,replyAssistant=null,composeAssistant=
    status.textContent=uncertain?tr('A mentés eredménye bizonytalan. Frissítsd a Piszkozatok mappát; ne ismételd automatikusan.','Draft result uncertain. Refresh Drafts; do not retry automatically.'):tr('A mentés nem sikerült. Ellenőrizd a fiók jogosultságát és a levél adatait.','Could not save. Check account permission and message data.');
   }finally{busy=false;cancel.disabled=false;check.disabled=closed||uncertain;Object.values(inputs).forEach(i=>i.disabled=closed||uncertain);check.checked=false;update()}
  };
- form.onsubmit=async e=>{
-  e.preventDefault();if(busy||closed||uncertain||reading||dictating||assistant?.isOpen()||!isActive()||!reviewAllowed()||(!singleSend&&!check.checked))return;
-  let payload;try{payload=composePayload({action,provider,fullCompose:extended,attachments,...Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.value])),messageId:original?.id,folder:original?.folder})}
+ const sendMessage=async()=>{
+  if(busy||closed||uncertain||reading||dictating||assistant?.isOpen()||!isActive()||!reviewAllowed()||(requiresConfirmation&&!check.checked))return;
+  let payload;try{payload=buildSendPayload()}
   catch{status.textContent='Ellenőrizd a címzetteket és a levél tartalmát.';return}
   if(extended&&!attachments.length&&/(?:csatol(?:tam|om|va|mány)|mellékel(?:tem|ve)|attached|attachment|enclosed)/iu.test(inputs.body.value)&&!globalThis.confirm?.(tr('A levél szövege csatolmányt említ, de nincs kiválasztott fájl. Ennek ellenére elküldöd?','The message mentions an attachment, but no file is selected. Send anyway?')))return;
   const feedback=createMailSendFeedback({win:doc.defaultView,button:submit,isActive});
@@ -215,7 +219,11 @@ export function createMailComposer({action,replyAssistant=null,composeAssistant=
    Object.values(inputs).forEach(i=>i.disabled=closed||uncertain);check.checked=false;update();
   }
  };
- if(draftButton)controls.append(draftButton);if(!singleSend)form.append(confirmation);form.append(controls,status);root.append(form);
+ // An implicit Enter or requestSubmit must never send a new mail. Only the
+ // explicit, enabled header button invokes the existing validated send path.
+ form.onsubmit=e=>{e.preventDefault();if(!directSend)void sendMessage()};
+ if(directSend)submit.onclick=()=>{if(!submit.disabled)void sendMessage()};
+ if(draftButton)controls.append(draftButton);if(requiresConfirmation)form.append(confirmation);form.append(controls,status);root.append(form);
  form.id='co-signature-compose-form';submit.setAttribute('form',form.id);submit.classList.add('co-signature-send');cancel.classList.add('co-signature-back');cancel.setAttribute('aria-label',tr('Mégse','Cancel'));cancel.textContent='‹';submit.textContent='';submit.setAttribute('aria-label',tr('Küldés','Send'));submit.title=tr('Küldés','Send');const ns='http://www.w3.org/2000/svg',plane=doc.createElementNS(ns,'svg'),outline=doc.createElementNS(ns,'path');plane.setAttribute('viewBox','0 0 24 24');plane.setAttribute('aria-hidden','true');outline.setAttribute('d','M22 2 15 22 11 13 2 9 22 2 M11 13 22 2');plane.append(outline);submit.append(plane);header.prepend(cancel);header.append(submit);
  const assistantConfig=action==='reply'?replyAssistant:action==='send'?composeAssistant:null;
  if(assistantConfig)queueMicrotask(()=>{
@@ -254,5 +262,6 @@ export function createMailComposer({action,replyAssistant=null,composeAssistant=
    update();
   }catch{status.textContent=tr('Léna nem érhető el. Folytasd kézzel.','Léna is unavailable. Continue manually.')}
  });
+ update();
  return root;
 }

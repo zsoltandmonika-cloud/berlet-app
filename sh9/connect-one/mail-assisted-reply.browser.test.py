@@ -252,7 +252,7 @@ class Fixture:
             return dict(result, detail=detail)
         assert kind == operation == "mail-full-send" and self.manual and not self.sent
         self.sent.append(payload["mailAction"])
-        return dict(result, result=dict(action="reply", accepted=True))
+        return dict(result, result=dict(action="send" if self.new_compose else "reply", accepted=True))
 
     def capture(self, name):
         if folder := os.getenv("CO_SCREENSHOTS"):
@@ -707,6 +707,9 @@ def real_new_compose(f, enabled):
     launch=p.locator(".co-reply-launch")
     body=p.locator("textarea[name=body]")
     expect(body).to_have_value(" \n\n-- \n" + SIGNATURE)
+    expect(p.locator(".co-compose-confirm")).to_have_count(0)
+    send=p.locator(".co-signature-send")
+    expect(send).to_be_disabled()
     assert not f.compose_requests and not f.sent
     if not enabled:
         expect(launch).to_have_count(0)
@@ -732,8 +735,22 @@ def real_new_compose(f, enabled):
     expect(dialog).not_to_be_visible()
     expect(body).to_have_value(generated + " \n\n-- \n" + SIGNATURE)
     assert not f.sent
+    expect(send).to_be_disabled()
+    p.locator("input[name=to]").fill("invalid")
+    expect(send).to_be_disabled()
+    p.locator("input[name=to]").fill("recipient@example.test")
+    p.locator("input[name=subject]").fill("Fixture")
+    expect(send).to_be_enabled()
+    p.locator(".co-compose-fields").evaluate("form=>form.requestSubmit()")
+    assert not f.sent
+    f.manual=True
+    send.click()
+    expect(body).to_have_value("")
+    assert len(f.sent)==1 and f.sent[0]["action"]=="send" and f.sent[0]["confirmed"] is True
+    assert f.sent[0]["to"]==["recipient@example.test"]
+    expect(send).to_be_disabled()
     f.done()
-    print("PASS real new mail composer, prompt-only request, manual send, profile",f.profile)
+    print("PASS real new mail composer, prompt-only request, explicit arrow sends once, profile",f.profile)
 
 
 if __name__ == "__main__":
