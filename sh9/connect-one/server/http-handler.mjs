@@ -78,20 +78,32 @@ export function createConnectOneHttp({service,allowedOrigin,rateLimit}){
    const b=await parseBody(request,['mail-full-send','mail-full-draft'].includes(op)?MAIL_BODY_MAX:op==='calendar-attachment'?BODY_MAX:maxBody);
    if(!profileSet.has(b.profile)||!['connections','mail-notification-event','budy-mail-settings','budy-mail-indicator','budy-native-pair','budy-native-redeem','budy-native-authorize','budy-native-test-ack'].includes(op)&&!providerSet.has(b.provider))throw Error('invalid_body');
    if(op==='budy-native-pair'){
-    fields(b,['profile','action','endpoint']);
-    if(!['issue','revoke','test','activate'].includes(b.action)||typeof b.endpoint!=='string'||b.endpoint.length<60||b.endpoint.length>1800)throw Error('invalid_body');
+    const autoStatus=b.action==='auto-status',autoIssue=b.action==='auto-issue',autoPrepare=b.action==='auto-prepare',autoClaim=b.action==='auto-claim';
+    fields(b,['profile','action',...(!autoClaim?['endpoint']:[]),...(autoStatus||autoIssue||autoClaim?['keyHash']:[]),...(autoIssue||autoClaim?['proofHash']:[]),...(autoPrepare||autoClaim?['requestId']:[]),...(autoClaim?['existingKeyHash']:[])]);
+    if(!['issue','revoke','test','activate','auto-status','auto-issue','auto-prepare','auto-claim'].includes(b.action)||!autoClaim&&(typeof b.endpoint!=='string'||b.endpoint.length<60||b.endpoint.length>1800))throw Error('invalid_body');
+    const validHash=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
+    if((autoStatus||autoIssue||autoClaim)&&!validHash(b.keyHash)||(autoIssue||autoClaim)&&(!validHash(b.proofHash)||b.keyHash===b.proofHash)||
+       (autoPrepare||autoClaim)&&(typeof b.requestId!=='string'||!uuid.test(b.requestId))||autoClaim&&b.existingKeyHash!==null&&!validHash(b.existingKeyHash))throw Error('invalid_body');
     if(typeof service.budyNativePair!=='function')throw Error('notification_unavailable');
-    const r=await service.budyNativePair({session,profile:b.profile,action:b.action,endpoint:b.endpoint,signal:request.signal});
+    const r=await service.budyNativePair({session,profile:b.profile,action:b.action,...(!autoClaim?{endpoint:b.endpoint}:{}),...(autoStatus||autoIssue||autoClaim?{keyHash:b.keyHash}:{}),...(autoIssue||autoClaim?{proofHash:b.proofHash}:{}),...(autoPrepare||autoClaim?{requestId:b.requestId.toLowerCase()}:{}),...(autoClaim?{existingKeyHash:b.existingKeyHash}:{}),signal:request.signal});
+    if(autoPrepare){if(r?.prepared!==true)throw Error('invalid_snapshot');return reply(200,{prepared:true})}
+    if(autoClaim){
+     if(r?.state==='paired'||r?.state==='pending')return reply(200,{state:r.state});
+     if(r?.state==='grant'&&validWidgetSecret(r.code)&&r.expiresIn===120)return reply(200,{state:'grant',code:r.code,expiresIn:120});
+     throw Error('invalid_snapshot');
+    }
+    if(autoStatus){if(typeof r?.paired!=='boolean')throw Error('invalid_snapshot');return reply(200,{paired:r.paired})}
+    if(autoIssue){if(!validWidgetSecret(r?.code)||r.expiresIn!==120)throw Error('invalid_snapshot');return reply(200,{code:r.code,expiresIn:120})}
     if(b.action==='issue'){if(!validWidgetSecret(r?.code)||r.expiresIn!==600)throw Error('invalid_snapshot');return reply(200,{code:r.code,expiresIn:600})}
     if(b.action==='test'){if(typeof r?.testSent!=='boolean')throw Error('invalid_snapshot');return reply(200,{testSent:r.testSent})}
     if(b.action==='activate'){if(r?.paired!==true||r.enabled!==true)throw Error('invalid_snapshot');return reply(200,{paired:true,enabled:true})}
     if(r?.paired!==false||r.enabled!==false)throw Error('invalid_snapshot');return reply(200,{paired:false,enabled:false});
    }
    if(op==='budy-native-redeem'){
-    fields(b,['profile','keyHash','fcmToken']);
-    if(!validWidgetSecret(session.accessToken)||!(/^[a-f0-9]{64}$/.test(b.keyHash??''))||typeof b.fcmToken!=='string'||b.fcmToken.length<32||b.fcmToken.length>4096)throw Error('invalid_body');
+    fields(b,['profile','keyHash','fcmToken','proof']);
+    if(!validWidgetSecret(session.accessToken)||typeof b.keyHash!=='string'||!(/^[a-f0-9]{64}$/.test(b.keyHash))||typeof b.fcmToken!=='string'||b.fcmToken.length<32||b.fcmToken.length>4096||b.proof!==undefined&&(typeof b.proof!=='string'||!validWidgetSecret(b.proof)))throw Error('invalid_body');
     if(typeof service.budyNativeRedeem!=='function')throw Error('notification_unavailable');
-    const r=await service.budyNativeRedeem({profile:b.profile,code:session.accessToken,keyHash:b.keyHash,fcmToken:b.fcmToken,signal:request.signal});
+    const r=await service.budyNativeRedeem({profile:b.profile,code:session.accessToken,keyHash:b.keyHash,fcmToken:b.fcmToken,...(b.proof===undefined?{}:{proof:b.proof}),signal:request.signal});
     if(r?.paired!==true||r.enabled!==false)throw Error('invalid_snapshot');return reply(200,{paired:true,enabled:false});
    }
    if(op==='budy-native-test-ack'){
