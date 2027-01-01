@@ -788,6 +788,7 @@ html[data-sho-quiet-luxury="on"] body:has(#liveMain > .co-mail-detail) nav.co-do
 }
 .co-reply-confirmation input{flex:none;width:20px;height:20px;margin:0;accent-color:var(--accent)}
 .co-reply-confirmation span{overflow-wrap:anywhere}
+.co-inline-reply-review .co-inline-commitment{display:flex;align-items:flex-start;gap:8px;margin-top:8px;font-size:12px;line-height:1.35}.co-inline-commitment input{flex:none;width:18px;height:18px;margin:0;accent-color:var(--accent)}
 
 /* Connect One inbox pull-to-refresh; inherit the active profile accent. */
 .co-mail-pull-indicator{display:flex;align-items:center;justify-content:center;gap:8px;min-height:0;height:var(--co-pull-height,42px);overflow:hidden;color:var(--accent);font-size:12px;line-height:1.2;flex-shrink:0;pointer-events:none}
