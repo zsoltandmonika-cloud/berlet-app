@@ -117,7 +117,10 @@ class Fixture:
         page.on("pageerror", lambda exc: self.errors.append(str(exc)))
         page.goto(SITE + "/sh9/connect-one/live.html" + ("?officeView=mail" if new_compose else ""))
         if new_compose:
-            page.get_by_role("button", name="New mail" if self.lang == "en" else "Új levél", exact=True).click()
+            new_mail=page.get_by_role("button", name="New mail" if self.lang == "en" else "Új levél", exact=True)
+            expect(new_mail).to_be_visible()
+            assert new_mail.locator("svg").evaluate("(el)=>getComputedStyle(el).stroke")=="rgb(255, 48, 56)"
+            new_mail.click()
             expect(page.locator("textarea[name=body]")).to_be_visible()
             return
         page.locator(".co-inbox-preview summary").click()
