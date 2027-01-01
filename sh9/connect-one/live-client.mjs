@@ -1,3 +1,4 @@
+import {canonicalComposeRequest,checkComposeResponse,COMPOSE_CONSENT} from './mail-smart-compose.mjs';
 import {projectBudySettings} from './budy-mail-settings-v1.mjs';
 import {validateFolderTreeAction,projectFolderTreeResult} from './outlook-folder-tree-model.mjs?v=20261228-bootfix-2';
 import {validCalendarCollectionId,projectCalendarCollections} from './calendar-collection-id.mjs';
@@ -27,7 +28,7 @@ function validateConnection(r,profile){
  if(!r||r.profile!==profile||!providers.has(r.provider)||!uuid.test(r.connectionId??'')||!['active','reauthentication_required'].includes(r.status))throw Error('invalid_live_response');
  return Object.freeze({connectionId:r.connectionId,provider:r.provider,profile,status:r.status,...(r.preferences===undefined?{}:{preferences:projectAccountPreferences(r.preferences)})});
 }
-export function createConnectOneClient({apiOrigin,callbackUrl,getSession,fetcher=globalThis.fetch,mailWriteEnabled=false,mailDeleteEnabled=false,calendarFullEditEnabled=false,mailFullComposeEnabled=false,mailAssistedReplyEnabled=false,mailAssistedReplyServerTransport=false,mailAssistedReplyPrivacyMode='zero_data_retention',mailAssistedReplyZsoltAccepted=false,mailAssistedReplyMonikaOptIn=false,removeConnection:removeConnectionRpc=null,getAccountOrder:getAccountOrderRpc=null,saveAccountOrder:saveAccountOrderRpc=null}){
+export function createConnectOneClient({apiOrigin,callbackUrl,getSession,fetcher=globalThis.fetch,mailWriteEnabled=false,mailDeleteEnabled=false,calendarFullEditEnabled=false,mailFullComposeEnabled=false,mailAssistedReplyEnabled=false,mailAssistedReplyServerTransport=false,mailAssistedReplyPrivacyMode='zero_data_retention',mailAssistedReplyZsoltAccepted=false,mailAssistedReplyMonikaOptIn=false,mailSmartComposeEnabled=false,mailSmartComposeZsoltOptIn=false,mailSmartComposeMonikaOptIn=false,removeConnection:removeConnectionRpc=null,getAccountOrder:getAccountOrderRpc=null,saveAccountOrder:saveAccountOrderRpc=null}){
  const endpoint=checkedHttps(apiOrigin), callback=checkedHttps(callbackUrl);
  if(endpoint.href!==endpoint.origin+'/'||callback.origin!==endpoint.origin||typeof getSession!=='function'||typeof fetcher!=='function')throw Error('invalid_live_configuration');
  async function request(profile,op,payload,signal,expectedSession=null){
@@ -58,17 +59,31 @@ export function createConnectOneClient({apiOrigin,callbackUrl,getSession,fetcher
     if(res.status===429)throw Error('rate_limited');
     throw Error('mail_action_rejected');
    }
+   if(op==='smart-compose')throw Error('terminal_unverified');
    if(op==='smart-answer')throw Error('unavailable');
    if(!res.ok)throw Error('request_failed');
    throw Error('invalid_live_response');
   }
   if(!res.ok){
+   if(op==='smart-compose')throw Error(['busy','denied','unavailable','cancelled','invalid_request','invalid_response','terminal_unverified','coordinator_unknown'].includes(data?.code)?data.code:'terminal_unverified');
    if(op==='smart-answer')throw Error(['busy','denied','unavailable','cancelled','invalid_request','invalid_response','terminal_unverified','coordinator_unknown'].includes(data?.code)?data.code:'unavailable');
    throw Error(knownErrors.has(data?.error)?data.error:'request_failed');
   }
   return data;
  }
  return Object.freeze({
+  async smartCompose(scope,requestValue,signal,privacyConsent){
+   const p=scope?.profile;
+   if(mailWriteEnabled!==true||mailSmartComposeEnabled!==true||!(p==='z'&&mailSmartComposeZsoltOptIn===true||p==='m'&&mailSmartComposeMonikaOptIn===true))throw Error('unavailable');
+   if(!uuid.test(scope.ownerId??'')||!uuid.test(scope.sessionId??'')||!uuid.test(scope.connectionId??'')||!providers.has(scope.provider)||privacyConsent!==COMPOSE_CONSENT||!(signal instanceof AbortSignal)||signal.aborted)throw Error('invalid_request');
+   const normalized=canonicalComposeRequest(requestValue),deadline=Date.now()+15000;
+   const bounded=AbortSignal.any([signal,AbortSignal.timeout(15000)]);
+   let data;
+   try{data=await request(p,'smart-compose',{selection:{profile:p,provider:scope.provider,connectionId:scope.connectionId},request:normalized,deadline,privacyConsent},bounded,scope)}catch(e){if(signal.aborted||e?.message==='session_changed')throw Error('cancelled');throw Error(['busy','denied','unavailable','cancelled','invalid_request','invalid_response','terminal_unverified','coordinator_unknown','authentication_required'].includes(e?.message)?e.message:'terminal_unverified')}
+   if(bounded.aborted||Date.now()>=deadline)throw Error('timeout');
+   if(data?.ok!==true||Object.keys(data).length!==2||!Object.hasOwn(data,'response'))throw Error('terminal_unverified');
+   checkComposeResponse(data.response,normalized);return data.response;
+  },
   async smartAnswer(scope,requestValue,deadline,signal,privacyConsent){
    const p=scope?.profile;
    if(mailWriteEnabled!==true||mailAssistedReplyEnabled!==true||mailAssistedReplyServerTransport!==true||!(p==='z'||p==='m'&&mailAssistedReplyZsoltAccepted===true&&mailAssistedReplyMonikaOptIn===true))throw Error('unavailable');

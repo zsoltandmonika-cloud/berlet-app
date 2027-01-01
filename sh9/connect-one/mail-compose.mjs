@@ -19,7 +19,7 @@ export function composePayload({action,to='',cc='',bcc='',subject='',body='',mes
  if(typeof messageId!=='string'||!messageId||(provider==='gmail'?folder!==undefined:typeof folder!=='string'||!folder))throw Error('invalid_mail_action');
  return {action,confirmed:true,messageId,...(provider==='gmail'?{}:{folder}),body,...(action==='forward'?{to:addresses(to,true)}:{}),...(fullCompose?{attachments}:{})};
 }
-export function createMailComposer({action,replyAssistant=null,provider='outlook',accountLabel,original=null,signature='',onSubmit,onCancel,onSaveDraft=null,onDraftSaved=null,fullCompose=false,en=false,historyScope=null,loadHistory=null,historyAutoLoad=true,onClearHistory=()=>{},onEnableHistory=()=>{},isActive=()=>true,doc=document}){
+export function createMailComposer({action,replyAssistant=null,composeAssistant=null,provider='outlook',accountLabel,original=null,signature='',onSubmit,onCancel,onSaveDraft=null,onDraftSaved=null,fullCompose=false,en=false,historyScope=null,loadHistory=null,historyAutoLoad=true,onClearHistory=()=>{},onEnableHistory=()=>{},isActive=()=>true,doc=document}){
  if(!['send','reply','forward'].includes(action)||typeof onSubmit!=='function'||typeof onCancel!=='function')throw Error('invalid_mail_action');
  const node=(tag,txt='',cls='')=>{const el=doc.createElement(tag);el.textContent=txt;if(cls)el.className=cls;return el};
  const root=node('section','','co-panel co-compose co-compose-screen'),form=node('form','','co-compose-fields');
@@ -160,7 +160,7 @@ export function createMailComposer({action,replyAssistant=null,provider='outlook
  const draftButton=extended&&action==='send'&&typeof onSaveDraft==='function'?node('button',tr('Piszkozat mentése','Save draft'),'co-tool'):null;
  if(draftButton)draftButton.type='button';
  let busy=false,closed=false,uncertain=false,dictating=false,voice=null,assistant=null;
- const update=()=>{submit.disabled=busy||closed||uncertain||reading||dictating||!isActive()||!!assistant?.isOpen()||(singleSend?!inputs.body.value.trim():!check.checked);if(draftButton)draftButton.disabled=busy||closed||uncertain||reading||dictating;if(picker)picker.disabled=busy||closed||uncertain||reading;if(filesList)for(const b of filesList.querySelectorAll('button'))b.disabled=busy||closed||uncertain||reading;if(historyPanel)for(const b of historyPanel.querySelectorAll('button'))b.disabled=busy||closed||uncertain||reading;voice?.sync();assistant?.sync()};
+ const update=()=>{submit.disabled=busy||closed||uncertain||reading||dictating||!isActive()||!!assistant?.isOpen()||(singleSend?!inputs.body.value.trim():!check.checked);if(draftButton)draftButton.disabled=busy||closed||uncertain||reading||dictating||!!assistant?.isOpen();if(picker)picker.disabled=busy||closed||uncertain||reading;if(filesList)for(const b of filesList.querySelectorAll('button'))b.disabled=busy||closed||uncertain||reading;if(historyPanel)for(const b of historyPanel.querySelectorAll('button'))b.disabled=busy||closed||uncertain||reading;voice?.sync();assistant?.sync()};
  if(action==='send'){
   const bodyLabel=inputs.body.parentNode,wrap=node('div','','co-native-dictation-field'),mic=node('button','','co-native-dictation-mic'),language=node('button','','co-native-dictation-language'),hint=node('small','','co-native-dictation-status');
   mic.type=language.type='button';hint.setAttribute('role','status');
@@ -173,7 +173,7 @@ export function createMailComposer({action,replyAssistant=null,provider='outlook
  form.oninput=e=>{if(e.target!==check){check.checked=false;update()}};
  cancel.onclick=()=>{if(!busy&&!reading){if(!closed&&!uncertain&&(attachments.length||Object.entries(inputs).some(([k,v])=>v.value!==(k==='body'?initialComposeBody(signature):'')))&&!globalThis.confirm?.(tr('Elveted a nem mentett levelet?','Discard the unsaved message?')))return;voice?.cancel();closed=true;historyVersion++;historyController?.abort();historyRows=[];historyGroups=[];attachments=[];onCancel()}};
  if(draftButton)draftButton.onclick=async()=>{
-  if(busy||closed||uncertain||reading||dictating||!isActive())return;
+  if(busy||closed||uncertain||reading||dictating||assistant?.isOpen()||!isActive())return;
   if(!globalThis.confirm?.(tr('Mented a levelet a kiválasztott fiók Piszkozatok mappájába? Nem kerül elküldésre.','Save to this account’s Drafts folder? No email will be sent.')))return;
   let payload;try{payload=composePayload({action:'send',provider,fullCompose:true,draft:true,attachments,...Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.value]))})}
   catch{status.textContent=tr('Ellenőrizd a címzetteket és a levél tartalmát.','Check recipients and message content.');return}
@@ -216,8 +216,9 @@ export function createMailComposer({action,replyAssistant=null,provider='outlook
  };
  if(draftButton)controls.append(draftButton);if(!singleSend)form.append(confirmation);form.append(controls,status);root.append(form);
  form.id='co-signature-compose-form';submit.setAttribute('form',form.id);submit.classList.add('co-signature-send');cancel.classList.add('co-signature-back');cancel.setAttribute('aria-label',tr('Mégse','Cancel'));cancel.textContent='‹';submit.textContent='';submit.setAttribute('aria-label',tr('Küldés','Send'));submit.title=tr('Küldés','Send');const ns='http://www.w3.org/2000/svg',plane=doc.createElementNS(ns,'svg'),outline=doc.createElementNS(ns,'path');plane.setAttribute('viewBox','0 0 24 24');plane.setAttribute('aria-hidden','true');outline.setAttribute('d','M22 2 15 22 11 13 2 9 22 2 M11 13 22 2');plane.append(outline);submit.append(plane);header.prepend(cancel);header.append(submit);
- if(action==='reply'&&replyAssistant)queueMicrotask(()=>{
-  const canEdit=()=>root.isConnected&&isActive()&&!busy&&!closed&&!uncertain&&!reading;
+ const assistantConfig=action==='reply'?replyAssistant:action==='send'?composeAssistant:null;
+ if(assistantConfig)queueMicrotask(()=>{
+  const canEdit=()=>root.isConnected&&isActive()&&!busy&&!closed&&!uncertain&&!reading&&!dictating;
   if(!canEdit())return;
   // Only the composer edits the body. Preserve the entire current value, even
   // if the owner changed the original signature. Never truncate or overwrite.
@@ -234,10 +235,10 @@ export function createMailComposer({action,replyAssistant=null,provider='outlook
    return 'inserted';
   };
   try{
-   assistant=replyAssistant.attach({root,canEdit,insert,canAutoInsert:()=>canEdit()&&inputs.body.value===initialComposeBody(signature),onVisibilityChange:update});
-   if(replyAssistant.open)assistant.open();
+   assistant=assistantConfig.attach({root,canEdit,insert,canAutoInsert:()=>canEdit()&&inputs.body.value===initialComposeBody(signature),onVisibilityChange:update});
+   if(assistantConfig.open)assistant.open();
    update();
-  }catch{status.textContent=tr('Léna nem érhető el. Válaszolj kézzel.','Léna is unavailable. Write your reply manually.')}
+  }catch{status.textContent=tr('Léna nem érhető el. Folytasd kézzel.','Léna is unavailable. Continue manually.')}
  });
  return root;
 }
