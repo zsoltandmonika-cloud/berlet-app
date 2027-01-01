@@ -1,3 +1,4 @@
+import {createMailSendFeedback} from './mail-send-feedback.mjs?v=1';
 import {createRecipientViewport} from './mail-recipient-viewport.mjs?v=20261230-1';
 import {attachNativeDictation} from './mail-native-dictation-v1.mjs?v=20261230-2';
 import {recipientAddress,recipientSuggestions,participantGroups} from './recipient-intelligence.mjs?v=20261230-predictive-1';
@@ -193,13 +194,17 @@ export function createMailComposer({action,replyAssistant=null,provider='outlook
   let payload;try{payload=composePayload({action,provider,fullCompose:extended,attachments,...Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.value])),messageId:original?.id,folder:original?.folder})}
   catch{status.textContent='Ellenőrizd a címzetteket és a levél tartalmát.';return}
   if(extended&&!attachments.length&&/(?:csatol(?:tam|om|va|mány)|mellékel(?:tem|ve)|attached|attachment|enclosed)/iu.test(inputs.body.value)&&!globalThis.confirm?.(tr('A levél szövege csatolmányt említ, de nincs kiválasztott fájl. Ennek ellenére elküldöd?','The message mentions an attachment, but no file is selected. Send anyway?')))return;
+  const feedback=createMailSendFeedback({win:doc.defaultView,button:submit,isActive});
+  feedback.prepare();
   busy=true;update();cancel.disabled=true;check.disabled=true;Object.values(inputs).forEach(i=>i.disabled=true);status.textContent='Kérés elküldése…';
   try{
    const r=await onSubmit(payload);
    if(r?.accepted!==true||r.action!==action)throw Error('mail_action_outcome_unknown');
+   feedback.accepted(r,action);
    closed=true;historyVersion++;historyController?.abort();historyRows=[];historyGroups=[];historyPanel?.remove();status.textContent=(provider==='gmail'?'A Gmail':'Az Outlook')+' elfogadta a küldési kérést. Ez nem kézbesítési igazolás.';
    Object.values(inputs).forEach(i=>i.value='');attachments=[];filesList?.replaceChildren();check.checked=false;
   }catch(e){
+   feedback.dispose();
    const code=e?.message;
    const safe=['mail_reply_target_unavailable','mail_reply_target_changed','mail_identity_unavailable','mail_sender_changed','mail_write_disabled','mail_write_consent_required','provider_permission_denied','reauthentication_required','invalid_mail_action','invalid_mail_recipient','mail_action_rejected','provider_rate_limited','rate_limited','request_too_large','message_too_large','invalid_mail_attachment','attachment_too_large','authentication_required','unauthorized_profile','connection_not_found'];
    uncertain=!safe.includes(code);
