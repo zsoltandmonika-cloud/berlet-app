@@ -53,3 +53,11 @@ test('existing-pool service has no default selected-message verifier',async()=>{
  const service=createSmartReplyService({coordinator:{},authority:{inspect(){},redeem(){},confirm(){}},generateDraft(){throw Error('must not dispatch')},billingMode:'existing_pool'});
  assert.deepEqual(await service(),{ok:false,code:'unavailable'});
 });
+
+
+test('safe diagnostics distinguish a mismatched snapshot from excerpt rejection',async()=>{
+ for(const [delta,stage] of [[{account:{address:'other@example.test'}},'snapshot_binding'],[{detail:{body:'different'}},'excerpt_validation']]){
+  const stages=[];const x=fixture(delta);assert.equal(await x.make({diagnostic:s=>stages.push(s)}),null);assert.deepEqual(stages,[stage]);
+ }
+ const stages=[];const x=fixture();x.policy.providerPrivacy.verified=false;assert.equal(await x.make({diagnostic:s=>stages.push(s)}),null);assert.deepEqual(stages,['initial_policy']);assert.equal(x.reads.length,0);
+});
