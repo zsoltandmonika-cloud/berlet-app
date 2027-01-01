@@ -46,17 +46,19 @@ function checkedHeaders(headers={}) {
  }
  return out;
 }
-export function createAccountTransport({account, authorize, fetcher=globalThis.fetch, now=Date.now,calendarId=undefined}){
+export function createAccountTransport({account, authorize, fetcher=globalThis.fetch, now=Date.now,calendarId=undefined,serializeGrants=false}){
  const key=accountKey(account.profile,account.provider,account.id);
  if(key!==account.key||typeof authorize!=='function'||typeof fetcher!=='function')throw Error('invalid_transport');
  const binding=Object.freeze({key,profile:account.profile,provider:account.provider,id:account.id});
+ let grantQueue=Promise.resolve();
+ const nextGrant=()=>{if(!serializeGrants)return authorize(binding);const pending=grantQueue.then(()=>authorize(binding));grantQueue=pending.catch(()=>{});return pending};
  let identity=null;const folderIdentities=new Map(),collectionBase=calendarId===undefined?null:calendarCollectionBase(account.provider,calendarId);
  async function request(raw,{method='GET',headers={},signal}={},lookup=false,detailId=null,attachment=null,folder='inbox',folderPage=false,folderIdentity=null,gmailAttachment=null,mailboxSearchUser=undefined){
   if(method!=='GET')throw Error('read_only_transport');
   const url=checkedUrl(binding.provider,raw,identity,lookup,detailId,attachment,folder,folderPage,folderIdentity,gmailAttachment,collectionBase,mailboxSearchUser), safe=checkedHeaders(headers);
   if(signal?.aborted)throw Error('request_aborted');
   // Call the trusted broker for every request so it can enforce revocation and expiry.
-  const grant=await authorize(binding);
+  const grant=await nextGrant();
   if(!grant||grant.accountKey!==key||typeof grant.accessToken!=='string'||!grant.accessToken||/[\r\n]/.test(grant.accessToken)||!Number.isFinite(grant.expiresAt)||grant.expiresAt<=now()+30000)throw Error('reauthentication_required');
   if(signal?.aborted)throw Error('request_aborted');
   const response=await fetcher(url,{method:'GET',headers:{...safe,Authorization:'Bearer '+grant.accessToken},redirect:'error',cache:'no-store',credentials:'omit',signal});
