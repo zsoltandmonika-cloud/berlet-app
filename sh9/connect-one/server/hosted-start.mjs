@@ -10,6 +10,8 @@ import {createConnectOneService} from './service.mjs';
 import {createShoAuthorizer} from './sho-authorizer.mjs';
 import {createConnectOneHttp} from './http-handler.mjs';
 import {mountSmartAnswer} from './smart-answer-runtime.mjs';
+import {oracleSmartComposeOptions} from './smart-compose-runtime.mjs';
+import {createSmartComposeHttp} from '../../ask-lena/shared-task/smart-compose-http.mjs';
 import {configurePrivateOta} from './private-ota-config.mjs';
 import {oracleReviewedOptions} from './smart-answer-reviewed-relay.mjs';
 import {createOAuthCallbackPage} from './oauth-callback-page.mjs';
@@ -87,9 +89,14 @@ async function main(){
   try{serverOptions=await oracleReviewedOptions({pool,service,authorizeProfile,supabaseUrl,publishableKey:requireEnv('CO_SUPABASE_PUBLISHABLE_KEY')});}catch{console.error('CONNECT_ONE_SMART_ANSWER_UNAVAILABLE')}
  }
  const smartHandler=mountSmartAnswer({existingHandler,allowedOrigin:shoOrigin,rateLimit,service,authorizeProfile,serverOptions});
- let handler=smartHandler;
+ let composeAnswer=null;
+ if(process.env.CO_SMART_COMPOSE_ENABLED==='true'){
+  try{composeAnswer=oracleSmartComposeOptions({pool,service,authorizeProfile,supabaseUrl,publishableKey:requireEnv('CO_SUPABASE_PUBLISHABLE_KEY')});}catch{console.error('CONNECT_ONE_SMART_COMPOSE_UNAVAILABLE')}
+ }
+ const composeHandler=createSmartComposeHttp({enabled:!!composeAnswer,allowedOrigin:shoOrigin,rateLimit,answer:composeAnswer,existingHandler:smartHandler});
+ let handler=composeHandler;
  // A missing/unapproved private APK must not interrupt normal mail/calendar.
- try{handler=configurePrivateOta({existingHandler:smartHandler,allowedOrigin:shoOrigin,rateLimit,pool,authorizeProfile})}catch{console.error('CONNECT_ONE_PRIVATE_OTA_UNAVAILABLE')}
+ try{handler=configurePrivateOta({existingHandler:composeHandler,allowedOrigin:shoOrigin,rateLimit,pool,authorizeProfile})}catch{console.error('CONNECT_ONE_PRIVATE_OTA_UNAVAILABLE')}
  const callback=createOAuthCallbackPage({shoOrigin});
  const mailWriteEnabled=Object.values(registrations).some(r=>r.mailWrite===true||r.mailDelete===true);
  server=createLocalRuntime({handler,callback,callbackPath:callbackUrl.pathname,externalOrigin,ready:true,mailWriteEnabled});
