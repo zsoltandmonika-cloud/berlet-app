@@ -1,0 +1,13 @@
+/* Absolute placement: no impact on Golden Standard grid geometry. */
+.tile[data-module="Kapcsolatok"]{position:relative}
+.tile[data-module="Kapcsolatok"] > .sh9-connect-one-unread{
+ position:absolute;z-index:3;top:5px;right:6px;min-width:19px;height:19px;box-sizing:border-box;padding:0 5px;
+ display:inline-flex;align-items:center;justify-content:center;border-radius:999px;
+ font:700 10px/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:0;
+ color:#241d24;background:linear-gradient(145deg,#f3dbe3,#cf94a8);border:1px solid #f4dce6;
+ box-shadow:0 1px 5px #0005;pointer-events:none;
+}
+.tile[data-module="Kapcsolatok"] > .sh9-connect-one-unread[data-profile="z"]{
+ color:#20242a;background:linear-gradient(145deg,#f2f5f8,#b1bdcb);border-color:#edf1f7;
+}
+.tile[data-module="Kapcsolatok"] > .sh9-connect-one-unread[hidden]{display:none!important}
