@@ -39,11 +39,13 @@ jobs:
           test -d "$ANDROID_HOME/platforms/android-36" || sdkmanager 'platforms;android-36'
           test -x "$ANDROID_HOME/build-tools/35.0.0/apksigner" || sdkmanager 'build-tools;35.0.0'
           git diff --exit-code a766515e7676af9067f58216130a1e32a63b7fd4 HEAD -- .github/budy76 .github/private-ota-batch healthhub/android-bridge/scripts/load-samsung-sdk-secrets.py
-          git diff --exit-code 19f46a9445f8fea5535da2e54eb2f6ba0ebb4f73 HEAD -- .github/budy-autoconnect78
+          test "$(git rev-parse HEAD:.github/budy-autoconnect78/build.sh)" = 2ee7056620029c6acbf0544b2f4fe3e3f6f3c67e
+          test "$(git rev-parse HEAD:.github/budy-autoconnect78/verify78.py)" = 8f89ab3e6ed09d5c8cc11deb3a6cb8c77cdb55d4
+          test "$(git ls-tree -r --name-only HEAD -- .github/budy-autoconnect78 | wc -l)" = 2
           python3 - <<'PY'
           import subprocess
           base='a766515e7676af9067f58216130a1e32a63b7fd4'
-          head='b671de64af75cd42f118c6c3cfd437a03e556c35'
+          head='e6a528239349a863d18fca9c8d9a97399acaf2cc'
           p='healthhub/android-bridge/'
           k=p+'app/src/main/java/hu/zsoltmonika/healthhubbridge/'
           f=p+'app/src/budyFirebase/kotlin/hu/zsoltmonika/healthhubbridge/'
@@ -53,7 +55,7 @@ jobs:
           PY
           python3 -m pip install --disable-pip-version-check Pillow==11.3.0
           python3 -B -m unittest discover -s .github/budy76
-          git worktree add --detach "$RUNNER_TEMP/autoconnect78-debug" b671de64af75cd42f118c6c3cfd437a03e556c35
+          git worktree add --detach "$RUNNER_TEMP/autoconnect78-debug" e6a528239349a863d18fca9c8d9a97399acaf2cc
       - name: Exact candidate regression gates and both native compile configurations
         run: |
           set -euo pipefail
@@ -76,7 +78,7 @@ jobs:
       - name: Prepare pristine signed candidate source
         run: |
           set -euo pipefail
-          git worktree add --detach "$RUNNER_TEMP/autoconnect78-sign" b671de64af75cd42f118c6c3cfd437a03e556c35
+          git worktree add --detach "$RUNNER_TEMP/autoconnect78-sign" e6a528239349a863d18fca9c8d9a97399acaf2cc
           cd "$RUNNER_TEMP/autoconnect78-sign"
           python3 healthhub/android-bridge/scripts/export-widget-brands.py
           test -s healthhub/android-bridge/app/src/main/assets/co-widget-brands/manifest.json
