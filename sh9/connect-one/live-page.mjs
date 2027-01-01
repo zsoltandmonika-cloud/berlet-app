@@ -1,3 +1,4 @@
+import {attachMailPullRefresh,mergeRefreshedMail} from './mail-pull-refresh.mjs?v=20270101-pull-refresh';
 import {validMailSearchQuery} from './mail-search-model.mjs?v=20270101-mail-window-search';
 import {startBudyForeground} from '../shared/budy-mail-foreground-v1.mjs?v=1';
 import {createBudySettingsPanel} from './budy-mail-settings-v1.mjs?v=20261231-test1';
@@ -663,10 +664,11 @@ async function boot(){
   const footer=node('div','','co-agenda-pagination'),more=button(tr('További 50 levél','Load more messages'),()=>void loadMore()),status=node('p','','co-caption');status.setAttribute('role','status');more.style.width='100%';
   footer.append(more,status);view.append(head,tools,summary,list,footer);main.replaceChildren(view);main.scrollTop=0;
   let next=first.nextPageToken,loading=false,failed=false,partial=first.warnings.some(w=>w.code!=='page_limit');
-  let observer=null;
+  let observer=null,pull=null;
   const rowsByKey=new Map(first.rows.map(r=>[r.key,r]));
   const active=()=>view.isConnected&&generation===epoch&&profile()===p&&!liveTabs.hidden&&!signal.aborted;
-  function cleanup(){observer?.disconnect();observer=null;main.removeEventListener('scroll',nearEnd)}
+  function stopPaging(){observer?.disconnect();observer=null;main.removeEventListener('scroll',nearEnd)}
+  function cleanup(){stopPaging();pull?.dispose();pull=null}
   mailPagingCleanup=cleanup;
   function rowNode(r){
    const f=query?r.folder:folder,g=query?r.gmailLabel:gmailLabel;
@@ -684,7 +686,7 @@ async function boot(){
    if(!active())return;
    more.hidden=!next;more.disabled=loading;
    status.textContent=loading?tr('További levelek betöltése…','Loading more messages…'):failed?tr('A további oldal nem érhető el. Frissítsd a listát, vagy próbáld újra.','More messages unavailable. Refresh or retry.'):partial?tr('A szolgáltató részleges találatokat adott. Pontosítsd a keresést, ha szükséges.','Provider returned partial results. Refine the search if needed.'):'';
-   if(!next){cleanup();return}
+   if(!next){stopPaging();return}
   }
   function nearEnd(){
    if(!active()){cleanup();return}
@@ -704,6 +706,28 @@ async function boot(){
    }catch(e){if(active()&&['session_changed','unauthorized_profile','authentication_required'].includes(e?.message))stop()}
   };
   const metaDone=meta();
+  async function refreshInbox(){
+   if(!active()||loading)return false;
+   loading=true;
+   try{
+    await metaDone;if(!active())return false;
+    const page=await load(signal);
+    if(!active())return false;
+    const updated=mergeRefreshedMail([...rowsByKey.values()],page.rows,{hasNext:page.nextPageToken!==null});
+    openSwipe?.();rowsByKey.clear();for(const r of updated)rowsByKey.set(r.key,r);
+    next=page.nextPageToken;partial=page.warnings.some(w=>w.code!=='page_limit');failed=false;
+    more.textContent=tr('További 50 levél','Load more messages');more.onclick=()=>void loadMore();
+    draw();main.scrollTop=0;if(next)main.addEventListener('scroll',nearEnd,{passive:true});
+    await meta();return active();
+   }catch(e){if(active()){if(['session_changed','unauthorized_profile','authentication_required'].includes(e?.message)){stop();return false}notice.textContent=tr('A frissítés nem sikerült. A meglévő levelek megmaradtak.','Refresh failed. Existing messages were kept.')}return false}
+   finally{loading=false;if(active())updateFooter()}
+  }
+  if(!query&&(c.provider==='gmail'?gmailLabel==='INBOX':(folder??'inbox')==='inbox')){
+   const indicator=node('div','','co-mail-pull-indicator'),label=node('span');indicator.hidden=true;indicator.setAttribute('role','status');indicator.setAttribute('aria-live','polite');
+   const glyph=folderIcon('refresh');glyph.setAttribute('aria-hidden','true');indicator.append(glyph,label);view.insertBefore(indicator,list);
+   pull=attachMailPullRefresh({scroller:main,view,indicator,label,isActive:active,isBusy:()=>loading,onRefresh:refreshInbox,en});
+   const refreshButton=button('',()=>void pull?.trigger());refreshButton.className='co-mail-pull-button';refreshButton.title=tr('Frissítés','Refresh');refreshButton.setAttribute('aria-label',refreshButton.title);refreshButton.append(folderIcon('refresh'));tools.prepend(refreshButton);
+  }
   async function loadMore(){
    if(!active()||loading||!next)return;
    loading=true;failed=false;updateFooter();
