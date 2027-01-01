@@ -5,7 +5,7 @@ from playwright.sync_api import expect, sync_playwright
 
 ROOT=Path(__file__).resolve().parents[2]
 SITE="https://compose.invalid"
-PAGE="""<!doctype html><html lang="hu"><body><section id="editor"><form><textarea name="body">Existing body and signature</textarea></form></section><script type="module">
+PAGE="""<!doctype html><html lang="hu"><head><meta charset="utf-8"></head><body><section id="editor"><form><textarea name="body">Existing body and signature</textarea></form></section><script type="module">
 import {attachSmartComposeDialog} from '/sh9/connect-one/mail-smart-compose-dialog.mjs';
 window.abortScope=new AbortController();window.requests=[];window.allowed=true;window.hold=false;
 const root=document.querySelector('#editor'),body=root.querySelector('textarea');
@@ -18,7 +18,7 @@ def route(r):
     if url.netloc!="compose.invalid":
         return r.abort()
     if url.path=="/":
-        return r.fulfill(content_type="text/html",body=PAGE)
+        return r.fulfill(content_type="text/html; charset=utf-8",body=PAGE)
     file=ROOT / url.path.lstrip("/")
     if file.is_file() and file.suffix==".mjs":
         return r.fulfill(content_type="text/javascript",body=file.read_text())
