@@ -108,3 +108,22 @@ test('full send accepts only the expected provider response schema',async()=>{
  assert.deepEqual(await h.send(),{action:'reply',accepted:true});
  assert.equal(h.calls(),1);
 });
+
+test('recent list and entire mailbox search bind page token and preserve provider folder',async()=>{
+ const token='a'.repeat(32),calls=[];
+ const key=accountKey('z','outlook',connectionId);
+ const row={key:JSON.stringify([key,'mail','fixture']),accountKey:key,profile:'z',kind:'mail',id:'fixture',title:'old mail',at:'2017-01-01T00:00:00Z',unread:true};
+ const api=createConnectOneClient({apiOrigin:'https://fixture.invalid',callbackUrl:'https://fixture.invalid/callback',getSession:async()=>({...session}),fetcher:async(_url,o)=>{
+  const b=JSON.parse(o.body);calls.push(b);
+  return new Response(JSON.stringify(b.kind==='mail-search'?{accountKey:key,profile:'z',kind:b.kind,rows:[{...row,folder:'archive'}],warnings:[],nextPageToken:token}:{accountKey:key,kind:b.kind,folder:'inbox',rows:[row],warnings:[],complete:false,paginationComplete:false,nextPageToken:token}),{status:200,headers:{'content-type':'application/json'}});
+ }});
+ const first=await api.snapshot('z',sendConnection,{kind:'mail',folder:'inbox',maxPages:1,mailRecent:true});
+ await api.snapshot('z',sendConnection,{kind:'mail',folder:'inbox',maxPages:1,mailRecent:true,mailPageToken:first.nextPageToken});
+ const search=await api.searchMailbox('z',sendConnection,{query:'old mail'});
+ assert.equal(search.rows[0].folder,'archive');assert.equal(search.rows[0].at,'2017-01-01T00:00:00.000Z');
+ assert.equal(calls[0].mailRecent,true);assert.equal(calls[1].mailPageToken,token);
+ assert.equal(calls[2].mailQuery,'old mail');assert.equal('folder' in calls[2],false);assert.equal('mailRecent' in calls[2],false);
+ await assert.rejects(api.searchMailbox('m',sendConnection,{query:'old mail'}),/invalid_live_response/);
+ await assert.rejects(api.searchMailbox('z',sendConnection,{query:'old mail',mailPageToken:'https://evil.example'}),/invalid_mail_search/);
+ assert.equal(calls.length,3);
+});
