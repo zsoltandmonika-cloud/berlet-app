@@ -114,7 +114,7 @@ try:
                 if url.endswith("/connections"):
                     if b.get("widgetPairAction")=="pair":
                         assert b["keyHash"]=="a"*64 and b["showTitles"] is False
-                        data={"profile":"m","paired":True}
+                        data={"profile":profile_value,"paired":True}
                     elif b.get("smartFolderAction")=="list":
                         data={"profile":"m","smartFolders":[]}
                     else:
@@ -864,6 +864,29 @@ try:
             assert len([c for c in calls if c.get("kind") in ("calendar-action","calendar-full-action","calendar-full-write")])==before_writes
             create_context.close()
         print("PASS calendar hero create shortcut for both profiles; existing account picker and cancel preserved")
+        # Native onPageFinished redispatches the same pending offer after reload.
+        # Both directions: correction alone must never replace a widget lease.
+        order_fixture_mode=False
+        for device_profile, device_name, wrong_profile in (("z","Zsolt","m"),("m","Mónika","z")):
+            pair_context=browser.new_context(viewport={"width":400,"height":867},is_mobile=True,has_touch=True)
+            pair_context.add_init_script("if(!localStorage.getItem('hh-profile'))localStorage.setItem('hh-profile',"+json.dumps(wrong_profile)+");localStorage.setItem('sh9-language-v1','hu');window.__shoNativeWidgetPairOffer="+json.dumps(dict(ticket=device_profile*43,profile=device_profile,keyHash="a"*64))+";")
+            pair_context.route("**/*",authenticated_route)
+            pp=pair_context.new_page()
+            before_pair=len([c for c in calls if c.get("widgetPairAction")])
+            pp.goto(base+"/sh9/connect-one/live.html?widgetPair=1")
+            expect(pp.get_by_text("A telefonhoz rendelt profil: "+device_name,exact=True)).to_be_visible()
+            expect(pp.get_by_role("button",name="Csatlakoztatás",exact=True)).to_have_count(0)
+            pp.get_by_role("button",name="Váltás erre: "+device_name,exact=True).click()
+            expect(pp.locator("#liveOwner")).to_have_text(device_name)
+            expect(pp.get_by_role("button",name="Csatlakoztatás",exact=True)).to_be_visible()
+            assert len([c for c in calls if c.get("widgetPairAction")])==before_pair
+            assert pp.evaluate("localStorage.getItem('hh-profile')")==device_profile
+            pp.get_by_role("button",name="Csatlakoztatás",exact=True).click()
+            expect(pp.get_by_text("A szerver jóváhagyta",exact=False)).to_be_visible()
+            pairs=[c for c in calls if c.get("widgetPairAction")]
+            assert len(pairs)==before_pair+1 and pairs[-1]["profile"]==device_profile
+            pair_context.close()
+        print("PASS widget profile recovery in both directions, separate explicit approval")
         browser.close()
 finally:
     server.shutdown()

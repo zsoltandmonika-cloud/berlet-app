@@ -946,14 +946,25 @@ async function boot(){
   status.setAttribute('role','status');
   panel.append(node('h2',tr('Widget csatlakoztatása','Connect widget')));
   if(offer.profile!==p){
-   panel.append(node('p',tr('A telefonhoz rendelt profil és az aktív SHO-profil eltér. A párosításhoz válts a készülék profiljára, majd nyisd meg újra a widget beállításait.','The device owner differs from the active SHO profile. Switch to the device profile and reopen widget settings.'),'co-caption'),button(tr('Vissza','Back'),render));main.replaceChildren(panel);return;
+   const deviceName=offer.profile==='z'?'Zsolt':'Mónika',webName=p==='z'?'Zsolt':'Mónika';
+   const correction=button(tr('Váltás erre: ','Switch to: ')+deviceName,()=>{
+    const current=window.__shoNativeWidgetPairOffer;
+    if(correction.disabled||!panel.isConnected||profile()!==p||liveTabs.hidden||current?.ticket!==offer.ticket||current?.profile!==offer.profile||current?.keyHash!==offer.keyHash)return;
+    // Explicit UI preference change only. A fresh document must obtain a
+    // verified session and a fresh native offer; never approve here.
+    correction.disabled=true;
+    try{localStorage.setItem('hh-profile',offer.profile);if(profile()!==offer.profile)throw Error('profile_preference_failed')}
+    catch{correction.disabled=false;status.textContent=tr('A profilváltás nem sikerült.','Profile switch failed.');return}
+    clear();liveTabs.hidden=true;location.reload();
+   });
+   panel.append(node('p',tr('A telefonhoz rendelt profil: ','Device owner: ')+deviceName,'co-caption'),node('p',tr('Aktív SHO-profil: ','Active SHO profile: ')+webName,'co-caption'),node('p',tr('Csak akkor válts, ha ez valóban a telefon tulajdonosa. A váltás nem párosít és nem módosít GPS-beállítást.','Switch only if this is the actual device owner. Switching does not pair or change GPS settings.'),'co-caption'),correction,status,button(tr('Vissza','Back'),render));main.replaceChildren(panel);return;
   }
   panel.append(node('p',tr('A Mail és Calendar widget egy közös, csak olvasási jogosultságú kapcsolatot kap. A párosítás 30 napig, vagy a SHO-munkamenet megszűnéséig él. Új jóváhagyás felváltja a profil korábbi widgetkapcsolatát.','Mail and Calendar share one read-only connection for up to 30 days or until the SHO session ends. Approval replaces the previous widget connection.'),'co-caption'));
   const titles=node('input');titles.type='checkbox';
   const label=node('label',tr('Levéltárgyak és eseménynevek megjelenítése (opcionális)','Show mail subjects and event names (optional)'),'co-compose-label');label.prepend(titles);
   const fallback=node('a',tr('Befejezés ezen a telefonon','Finish on this phone'),'co-tool');fallback.hidden=true;
   const approve=button(tr('Csatlakoztatás','Connect'),async()=>{
-   if(approve.disabled||profile()!==p||window.__shoNativeWidgetPairOffer?.ticket!==offer.ticket)return;
+   if(approve.disabled||!panel.isConnected||liveTabs.hidden||profile()!==p||window.__shoNativeWidgetPairOffer?.ticket!==offer.ticket||window.__shoNativeWidgetPairOffer?.profile!==p||window.__shoNativeWidgetPairOffer?.keyHash!==offer.keyHash)return;
    approve.disabled=true;titles.disabled=true;status.textContent=tr('Párosítás…','Pairing…');
    const result=await run(signal=>api.widgetPair(p,{action:'pair',keyHash:offer.keyHash,showTitles:titles.checked,signal}));
    if(result!==true||!panel.isConnected||profile()!==p)return;
