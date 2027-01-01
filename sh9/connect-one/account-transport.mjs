@@ -1,3 +1,5 @@
+import {graphSearchUrl,graphSearchPathAllowed} from './server/mailbox-search.mjs';
+import {validMailFolder} from './mail-folders.mjs';
 import {calendarCollectionBase} from './calendar-collection-id.mjs';
 import {gmailMessageUrl,gmailAttachmentUrl} from './gmail-detail.mjs';
 import {validReadableMailFolder,graphFolderIdUrl,graphFolderUnreadUrl,projectFolderUnread,graphFolderPageUrl,matchesFolderPage} from './mail-folders.mjs';
@@ -20,7 +22,7 @@ const allowed = Object.freeze({
  outlook: [['https://graph.microsoft.com', /^\/v1\.0\/me\/calendarView$/]],
  m365: [['https://graph.microsoft.com', /^\/v1\.0\/me\/calendarView$/]]
 });
-function checkedUrl(provider, raw, identity=null, lookup=false, detailId=null, attachment=null,folder='inbox',folderPage=false,folderIdentity=null,gmailAttachment=null,collectionBase=null) {
+function checkedUrl(provider, raw, identity=null, lookup=false, detailId=null, attachment=null,folder='inbox',folderPage=false,folderIdentity=null,gmailAttachment=null,collectionBase=null,mailboxSearchUser=undefined) {
  if(typeof raw!=='string'||raw.length>20000||/[\u0000-\u001f\u007f\\]/.test(raw))throw Error('unsafe_provider_url');
  const graph=provider==='outlook'||provider==='m365';
  const inbox=graph&&(isGraphInboxPage(raw)||matchesGraphInboxReference(graphInboxReference(raw),identity));
@@ -29,10 +31,11 @@ function checkedUrl(provider, raw, identity=null, lookup=false, detailId=null, a
  const fixedAttachment=graph&&attachment!==null&&raw===graphAttachmentUrl(attachment.messageId,attachment.attachmentId,folder);
  const fixedGoogleAttachment=provider==='gmail'&&gmailAttachment!==null&&raw===gmailAttachmentUrl(gmailAttachment.messageId,gmailAttachment.token);
  const fixedPage=graph&&folderPage&&matchesFolderPage(raw,folder,folderIdentity);
- if(raw.includes(' ')&&!inbox&&!fixedPage)throw Error('unsafe_provider_url');
+ const mailboxSearch=graph&&mailboxSearchUser!==undefined&&graphSearchPathAllowed(raw,mailboxSearchUser);
+ if(raw.includes(' ')&&!inbox&&!fixedPage&&!mailboxSearch)throw Error('unsafe_provider_url');
  const u=new URL(raw);
  const selectedCollection=collectionBase!==null&&raw.startsWith(collectionBase+'?')&&u.origin===new URL(collectionBase).origin&&u.pathname===new URL(collectionBase).pathname;
- if(u.username||u.password||u.hash||!(selectedCollection||fixedGoogleAttachment||fixedPage||fixedAttachment||fixedDetail||fixedLookup||inbox&&u.origin==='https://graph.microsoft.com'&&(isGraphInboxPath(u.pathname)||matchesGraphInboxReference(graphInboxReference(raw),identity))||allowed[provider]?.some(([origin,path])=>u.origin===origin&&path.test(u.pathname))))throw Error('unsafe_provider_url');
+ if(u.username||u.password||u.hash||!(mailboxSearch||selectedCollection||fixedGoogleAttachment||fixedPage||fixedAttachment||fixedDetail||fixedLookup||inbox&&u.origin==='https://graph.microsoft.com'&&(isGraphInboxPath(u.pathname)||matchesGraphInboxReference(graphInboxReference(raw),identity))||allowed[provider]?.some(([origin,path])=>u.origin===origin&&path.test(u.pathname))))throw Error('unsafe_provider_url');
  return u.href;
 }
 function checkedHeaders(headers={}) {
@@ -48,9 +51,9 @@ export function createAccountTransport({account, authorize, fetcher=globalThis.f
  if(key!==account.key||typeof authorize!=='function'||typeof fetcher!=='function')throw Error('invalid_transport');
  const binding=Object.freeze({key,profile:account.profile,provider:account.provider,id:account.id});
  let identity=null;const folderIdentities=new Map(),collectionBase=calendarId===undefined?null:calendarCollectionBase(account.provider,calendarId);
- async function request(raw,{method='GET',headers={},signal}={},lookup=false,detailId=null,attachment=null,folder='inbox',folderPage=false,folderIdentity=null,gmailAttachment=null){
+ async function request(raw,{method='GET',headers={},signal}={},lookup=false,detailId=null,attachment=null,folder='inbox',folderPage=false,folderIdentity=null,gmailAttachment=null,mailboxSearchUser=undefined){
   if(method!=='GET')throw Error('read_only_transport');
-  const url=checkedUrl(binding.provider,raw,identity,lookup,detailId,attachment,folder,folderPage,folderIdentity,gmailAttachment,collectionBase), safe=checkedHeaders(headers);
+  const url=checkedUrl(binding.provider,raw,identity,lookup,detailId,attachment,folder,folderPage,folderIdentity,gmailAttachment,collectionBase,mailboxSearchUser), safe=checkedHeaders(headers);
   if(signal?.aborted)throw Error('request_aborted');
   // Call the trusted broker for every request so it can enforce revocation and expiry.
   const grant=await authorize(binding);
@@ -112,6 +115,27 @@ export function createAccountTransport({account, authorize, fetcher=globalThis.f
   if(next!==null&&!await verify(next)){
    console.warn('CONNECT_ONE_MAIL_PAGING_DIAG '+graphInboxLinkShape(next));return {data,next:null,rejected:true};
   }
+  return {data,next,rejected:false};
+ };
+ getJson.readMailboxFolderId=async(folder,{signal}={})=>{
+  if(!['outlook','m365'].includes(binding.provider)||!validMailFolder(folder))throw Error('invalid_mail_folder');
+  const data=await request(graphFolderIdUrl(folder),{headers:{Prefer:'IdType="ImmutableId"'},signal},true,null,null,folder);
+  return data?.id;
+ };
+ getJson.readGraphMailboxSearch=async(query,{cursor=null,signal}={})=>{
+  if(!['outlook','m365'].includes(binding.provider))throw Error('unsupported_message_provider');
+  let userId=null;
+  async function verify(raw){
+   if(graphSearchPathAllowed(raw,userId))return true;
+   // Only consult the current user's own identity, never an identity from the link.
+   if(!userId){const u=await request(GRAPH_USER,{signal},true);userId=u?.id??null;}
+   return graphSearchPathAllowed(raw,userId);
+  }
+  const raw=cursor??graphSearchUrl(query);
+  if(!await verify(raw))throw Error('unsafe_graph_nextlink');
+  const data=await request(raw,{headers:{Prefer:'IdType="ImmutableId"'},signal},false,null,null,'inbox',false,null,null,userId);
+  const next=data?.['@odata.nextLink']??null;
+  if(next!==null&&!await verify(next))return {data,next:null,rejected:true};
   return {data,next,rejected:false};
  };
  getJson.verifyInboxNext=async(raw,{signal}={})=>{
