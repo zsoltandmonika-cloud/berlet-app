@@ -39,7 +39,7 @@ export function attachMailPullRefresh({scroller,view,indicator,label,isActive,is
   finally{running=false;if(active())paint('idle')}
  }
  function start(e){
-  gesture=null;
+  reset();
   if(!active()||running||isBusy()||scroller.scrollTop>1||e.touches.length!==1||!view.contains(e.target))return;
   if(e.target.closest?.('input,textarea,select,form,a,[contenteditable],.co-swipe-delete,summary,button:not(.co-signature-mail-row)'))return;
   const p=e.touches[0];gesture={id:p.identifier,x:p.clientX,y:p.clientY,mode:'pending',dy:0};
@@ -69,7 +69,7 @@ export function attachMailPullRefresh({scroller,view,indicator,label,isActive,is
  }
  function cancel(){reset()}
  function click(e){
-  if(suppressUntil>Date.now()&&e.detail!==0){suppressUntil=0;e.preventDefault();e.stopImmediatePropagation()}
+  if(active()&&view.contains(e.target)&&suppressUntil>Date.now()&&e.detail!==0){suppressUntil=0;e.preventDefault();e.stopImmediatePropagation()}
  }
  scroller.addEventListener('touchstart',start,{capture:true,passive:true});
  scroller.addEventListener('touchmove',move,{capture:true,passive:false});
