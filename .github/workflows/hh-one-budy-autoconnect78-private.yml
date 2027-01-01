@@ -53,7 +53,8 @@ jobs:
           actual=set(subprocess.check_output(['git','diff','--name-only',base,head],text=True).splitlines())
           assert actual==expected,(actual-expected,expected-actual)
           PY
-          python3 -m pip install --disable-pip-version-check Pillow==11.3.0
+          python3 -m pip install --disable-pip-version-check playwright==1.57.0 Pillow==11.3.0
+          python3 -m playwright install --with-deps chromium
           python3 -B -m unittest discover -s .github/budy76
           git worktree add --detach "$RUNNER_TEMP/autoconnect78-debug" e6a528239349a863d18fca9c8d9a97399acaf2cc
       - name: Exact candidate regression gates and both native compile configurations
