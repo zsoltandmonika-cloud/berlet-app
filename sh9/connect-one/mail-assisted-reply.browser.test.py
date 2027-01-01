@@ -87,6 +87,7 @@ class Fixture:
         self.reviewed = reviewed
         self.source_text = ('Thank you for the update.' if self.lang == 'en' else 'Köszönöm a tájékoztatást.') if simple_reply else MESSAGE[self.provider]
         self.smart_requests = []
+        self.reply_draft_override = None
         self.compose_requests = []
         self.new_compose = new_compose
         # No overrides in the shipping default case.
@@ -207,7 +208,7 @@ class Fixture:
             assert payload["selection"]["connectionId"] == CID
             self.smart_requests.append(payload["request"])
             r = payload["request"]
-            return dict(ok=True, response=dict(version=r["version"], requestId=r["requestId"], draft="Köszönöm szépen." if self.lang == "hu" else "Thank you.", missingFacts=[]))
+            return dict(ok=True, response=dict(version=r["version"], requestId=r["requestId"], draft=self.reply_draft_override or ("Köszönöm szépen." if self.lang == "hu" else "Thank you."), missingFacts=[]))
         assert payload["provider"] == self.provider and payload["connectionId"] == CID
         assert operation in ("snapshot", "mail-full-send")
         kind = payload.get("kind", operation)
@@ -651,13 +652,12 @@ def reviewed_transport(f):
     expect(f.page.locator("dialog.co-reply-dialog")).to_have_count(1)
     f.generate.click()
     generated = "Köszönöm szépen." if f.lang == "hu" else "Thank you."
-    if f.source_text == MESSAGE[f.provider]:
-        expect(f.preview).to_have_value(generated)
-        expect(f.dialog.locator(".co-reply-warnings")).to_be_visible()
-        expect(f.send).to_be_disabled()
-        f.insert.click()
     expect(f.dialog).not_to_be_visible()
     expect(f.body).to_have_value(generated + before)
+    if f.source_text == MESSAGE[f.provider]:
+        expect(f.page.locator(".co-inline-reply-review")).to_be_visible()
+    else:
+        expect(f.page.locator(".co-inline-reply-review")).to_have_count(0)
     assert len(f.smart_requests) == 1 and not f.sent
     expect(f.confirm).to_have_count(0)
     expect(f.send).to_be_enabled()
@@ -671,6 +671,35 @@ def reviewed_transport(f):
     expect(f.send).to_be_disabled()
     f.done()
     print("PASS reviewed server transport, editable instruction, explicit send after insert", f.profile)
+
+
+def reviewed_inline_commitment(f):
+    open_assistant(f)
+    draft="Köszönöm. A hétfő megfelel." if f.lang=="hu" else "Thank you. Monday works for me."
+    instruction="Erősítsd meg, hogy a hétfő megfelel." if f.lang=="hu" else "Confirm that Monday works for me."
+    f.reply_draft_override=draft
+    before=f.body.input_value()
+    f.instruction.fill(instruction)
+    f.dialog.locator("[name=language]").select_option(f.lang)
+    f.generate.click()
+    expect(f.dialog).not_to_be_visible()
+    expect(f.body).to_have_value(draft+before)
+    approval=f.page.locator(".co-inline-commitment input")
+    expect(approval).to_be_visible()
+    expect(approval).not_to_be_checked()
+    expect(f.send).to_be_disabled()
+    f.page.locator(".co-compose-fields").evaluate("form=>form.requestSubmit()")
+    assert not f.sent
+    approval.check()
+    expect(f.send).to_be_enabled()
+    f.body.fill(draft+"\n"+before)
+    expect(approval).not_to_be_checked()
+    expect(f.send).to_be_disabled()
+    approval.check()
+    expect(f.send).to_be_enabled()
+    assert not f.sent
+    f.done()
+    print("PASS reviewed inline commitment, explicit approval and edit reset",f.profile)
 
 
 def real_new_compose(f, enabled):
@@ -730,6 +759,7 @@ if __name__ == "__main__":
         for profile in ("z", "m"):
             reviewed_transport(Fixture(browser, profile, grant=False, reviewed=True))
             reviewed_transport(Fixture(browser, profile, grant=False, reviewed=True, simple_reply=True))
+            reviewed_inline_commitment(Fixture(browser, profile, grant=False, reviewed=True))
         for profile in ("z", "m"):
             for opt_in in (False, True):
                 real_new_compose(Fixture(browser, profile, grant=False, new_compose=True, compose_opt_in=opt_in), opt_in)
