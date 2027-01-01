@@ -16,9 +16,10 @@ export function projectFolderUnread(value){
  if(!Number.isSafeInteger(value)||value<0)throw Error('invalid_provider_response');
  return value;
 }
-export function graphFolderPageUrl(folder,pageSize=50,mailListMetadata=false){
+export function graphFolderPageUrl(folder,pageSize=50,mailListMetadata=false,mailSince=undefined){
  if(!Number.isInteger(pageSize)||pageSize<1||pageSize>50)throw Error('invalid_page_size');
- return graphFolderBase(folder)+'/messages?%24select=id%2Csubject%2CreceivedDateTime%2CisRead'+(mailListMetadata===true?'%2Cfrom%2CbodyPreview%2Cflag%2Cimportance%2ChasAttachments':'')+'&%24top='+pageSize+'&%24orderby=receivedDateTime%20desc';
+ if(mailSince!==undefined&&(typeof mailSince!=='string'||!Number.isFinite(Date.parse(mailSince))||new Date(mailSince).toISOString()!==mailSince))throw Error('invalid_timestamp');
+ return graphFolderBase(folder)+'/messages?%24select=id%2Csubject%2CreceivedDateTime%2CisRead'+(mailListMetadata===true?'%2Cfrom%2CbodyPreview%2Cflag%2Cimportance%2ChasAttachments':'')+'&%24top='+pageSize+'&%24orderby=receivedDateTime%20desc'+(mailSince===undefined?'':'&%24filter='+encodeURIComponent('receivedDateTime ge '+mailSince));
 }
 export function matchesFolderPage(raw,folder,identity=null){
  if(!validReadableMailFolder(folder))return false;
@@ -31,10 +32,10 @@ export function filterLoadedMail(rows,query='',unreadOnly=false){
  const q=String(query).trim().toLocaleLowerCase('hu-HU');
  return rows.filter(r=>(!unreadOnly||r.unread)&&(!q||String(r.title).toLocaleLowerCase('hu-HU').includes(q)));
 }
-export function createFolderReader({folder,transport,mailListMetadata=false}){
+export function createFolderReader({folder,transport,mailListMetadata=false,mailSince=undefined}){
  if(!validReadableMailFolder(folder)||typeof transport?.readFolderPage!=='function')throw Error('invalid_mail_folder');
  return {async inbox({cursor=null,pageSize=50,signal}={}){
-  const r=await transport.readFolderPage(folder,{cursor,pageSize,signal,...(mailListMetadata===true?{mailListMetadata:true}:{})});
+  const r=await transport.readFolderPage(folder,{cursor,pageSize,signal,...(mailListMetadata===true?{mailListMetadata:true}:{}),...(mailSince===undefined?{}:{mailSince})});
   if(!Array.isArray(r?.data?.value))throw Error('invalid_provider_response');
   const rows=r.data.value.map(x=>{
    if(typeof x?.id!=='string'||!x.id||x.id.length>512||typeof x.isRead!=='boolean'||typeof x.receivedDateTime!=='string'||!/(Z|[+-]\d{2}:\d{2})$/i.test(x.receivedDateTime)||!Number.isFinite(Date.parse(x.receivedDateTime)))throw Error('invalid_provider_response');
