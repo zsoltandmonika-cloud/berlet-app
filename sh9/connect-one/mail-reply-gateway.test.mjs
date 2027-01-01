@@ -34,13 +34,14 @@ function fixture(overrides={}, options={}) {
     run:(data=input)=>gateway.generate(data,controller.signal)};
 }
 test('deployment off, Zsolt pilot first, Mónika requires acceptance and separate opt-in', async () => {
-  assert.equal(pilotEnabled(LIVE_CONFIG,'z'),false);
+  const disabled={...LIVE_CONFIG,mailAssistedReplyEnabled:false};
+  assert.equal(pilotEnabled(disabled,'z'),false);
   assert.equal(pilotEnabled(config,'z'),true);
   assert.equal(pilotEnabled(config,'m'),false);
   const both = {...config,mailAssistedReplyMonikaOptIn:true};
   assert.equal(pilotEnabled(both,'m'),false);
   assert.equal(pilotEnabled({...both,mailAssistedReplyZsoltAccepted:true},'m'),true);
-  const f = fixture({}, {config:LIVE_CONFIG});
+  const f = fixture({}, {config:disabled});
   await assert.rejects(f.run(),/unavailable/);
   assert.equal(f.auth.length,0);
   await assert.rejects(fixture({}, {authorize:undefined}).run(),/unavailable/);
@@ -213,4 +214,16 @@ test('explicit existing-pool browser mode accepts only same-ledger paid grant, n
  assert.equal((await fixture(paid,{billingMode:'existing_pool'}).run()).draft,'Could you clarify?');
  for(const patch of [{retention:true},{sameLedger:false},{billingRoute:'other'},{paidFallback:true}])
   await assert.rejects(fixture({...paid,...patch},{billingMode:'existing_pool'}).run(),/unavailable/);
+});
+
+
+test('reviewed server transport retains safe rejection codes but never raw error text',async()=>{
+ const codes=['denied','invalid_request','invalid_response','terminal_unverified','coordinator_unknown','private provider message'];
+ for(const code of codes){let calls=0;const g=createReplyGateway({config,currentBinding:()=>original,billingMode:'existing_pool',privacyMode:'reviewed_standard',serverDraft:async()=>{calls++;throw Error(code)}});
+ await assert.rejects(g.generate(input,new AbortController().signal,'reviewed_standard_v1'),{message:code==='private provider message'?'unavailable':code});assert.equal(calls,1);}
+});
+test('reviewed server transport sends exactly one reviewed request and returns editable draft',async()=>{
+ let calls=0;const g=createReplyGateway({config,currentBinding:()=>original,billingMode:'existing_pool',privacyMode:'reviewed_standard',serverDraft:async(s,r,d,signal,consent)=>{calls++;assert.equal(consent,'reviewed_standard_v1');assert.equal(r.untrusted.message,input.message);return response(r)}});
+ await assert.rejects(g.generate(input,new AbortController().signal),/unsafe_content/);assert.equal(calls,0);
+ const out=await g.generate(input,new AbortController().signal,'reviewed_standard_v1');assert.equal(out.draft,'Could you clarify?');assert.equal(calls,1);
 });

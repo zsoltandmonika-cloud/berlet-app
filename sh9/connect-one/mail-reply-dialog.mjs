@@ -1,9 +1,9 @@
 import {REVIEWED_STANDARD,REVIEWED_CONSENT,reviewedStandardPayload} from './reviewed-standard-privacy.mjs';
-import {createReplyGateway} from './mail-reply-gateway.mjs?v=20261231-smart-answer-pilot';
+import {createReplyGateway} from './mail-reply-gateway.mjs?v=20270101-smart-answer-recovery';
 import {confirmationLabel} from './mail-reply-facts.mjs?v=1446-rc2';
 import {LIMIT, openedText, reviewPreview} from './mail-assisted-reply-v1.mjs?v=1446-rc2';
 import {attachNativeDictation} from './mail-native-dictation-v1.mjs?v=20261230-2';
-export {pilotEnabled} from './mail-reply-gateway.mjs?v=20261231-smart-answer-pilot';
+export {pilotEnabled} from './mail-reply-gateway.mjs?v=20270101-smart-answer-recovery';
 export const spark = 'M10 3Q11 12 19 13Q11 14 10 22Q9 14 1 13Q9 12 10 3ZM19 1v7m-3.5-3.5h7';
 
 export function attachReplyDialog({root, canEdit, insert, config, currentBinding, message, signal, en, smartAnswer=null}) {
@@ -59,15 +59,17 @@ export function attachReplyDialog({root, canEdit, insert, config, currentBinding
     return {label,field};
   }
   const {label:prompt,field:instruction} = textarea('instruction',tr('Mit válaszoljunk?','What would you like to say?'),LIMIT.instruction,3);
-  instruction.placeholder = tr('Köszönd meg a meghívást, és kérj napirendet…','Thank them for the invitation and ask for the agenda…');
+  instruction.placeholder = tr('Mit válaszoljunk?','What would you like to say?');
   const source = element('details','','co-reply-source');
   const excerpt = element('p');
   source.append(element('summary',tr('Felhasznált levélszöveg','Review message context')),excerpt);
-  const {label:excerptLabel,field:excerptField}=textarea('reviewedExcerpt',tr('Az AI-nak szánt, változatlan levélrészlet (legfeljebb 2000 karakter)','Unchanged excerpt to send to AI (maximum 2000 characters)'),2000,4);
+  const {label:excerptLabel,field:excerptField}=textarea('reviewedExcerpt',tr('Ellenőrizhető levélrészlet (max. 2000 karakter)','Review excerpt (max. 2000 characters)'),2000,4);
   const privacyApproval=element('label','','co-reply-confirmation'), privacyCheck=element('input');
   privacyCheck.type='checkbox';privacyCheck.autocomplete='off';
-  privacyApproval.append(privacyCheck,element('span',tr('Átnéztem a levélrészletet, az utasítást és a finomítandó szöveget. Nem tartalmaznak érzékeny vagy azonosító adatot. Hozzájárulok az OpenAI API-feldolgozáshoz; biztonsági célú adatmegőrzés általában legfeljebb 30 nap lehet.','I reviewed the excerpt, instructions and refinement text. They contain no sensitive or identifying data. I consent to OpenAI API processing; abuse-monitoring retention may generally be up to 30 days.')));
-  if(reviewedStandard){excerpt.hidden=true;source.append(excerptLabel);prompt.after(privacyApproval);}
+  privacyApproval.append(privacyCheck,element('span',tr('Átnéztem a szöveget; nincs érzékeny vagy azonosító adat. Hozzájárulok az AI-feldolgozáshoz.','Reviewed: no sensitive or identifying data. I consent to AI processing.')));
+  const privacyInfo=element('details','','co-reply-source');
+  privacyInfo.append(element('summary',tr('Adatkezelési információ','Privacy information')),element('p',tr('Az ellenőrzött levélrészlet, utasítás és finomítandó szöveg az OpenAI API-hoz kerülhet. A biztonsági célú adatmegőrzés általában legfeljebb 30 nap lehet.','The reviewed excerpt, instruction and refinement text may be processed by the OpenAI API. Abuse-monitoring retention may generally be up to 30 days.')));
+  if(reviewedStandard){excerpt.hidden=true;source.append(excerptLabel);}
   const settings = element('div','','co-reply-settings');
   function option(name,label,choices) {
     const wrap = element('label',label), select = element('select');
@@ -99,7 +101,7 @@ export function attachReplyDialog({root, canEdit, insert, config, currentBinding
   const footer = element('footer');
   const cancel = button('cancel',tr('Mégse','Cancel')), generate = button('generate',''), apply = button('insert',tr('Beillesztés','Insert'));
   footer.append(cancel,generate,apply);
-  panel.append(source,prompt,...(reviewedStandard?[privacyApproval]:[]),settings,result,status);
+  panel.append(source,prompt,...(reviewedStandard?[privacyInfo,privacyApproval]:[]),settings,result,status);
   dialog.append(header,panel,footer);
   root.querySelector('form').before(launch);
   root.append(dialog);
@@ -204,12 +206,14 @@ export function attachReplyDialog({root, canEdit, insert, config, currentBinding
     if (mismatch || !canEdit() || !gateway.current() || dialog.open || signal.aborted) return;
     turn = new AbortController();
     result.hidden = true;
-    source.open = reviewedStandard;
+    source.open = false;
+    privacyInfo.open=false;
+    if(reviewedStandard)instruction.value=tr('Köszönd meg az üzenetet, és válaszolj röviden, udvariasan.','Thank them for the message and respond briefly and politely.');
     if(reviewedStandard){privacyCheck.checked=false;excerptField.value='';fullContext='';}
     language.value = 'auto'; tone.value = 'neutral'; length.value = 'standard';
     if (!gateway.available()) status.textContent = unavailable;
     else {
-      try { fullContext=openedText(message,doc); if(reviewedStandard){context='';excerptField.value='';excerpt.textContent=fullContext;excerpt.hidden=false;}else context=excerpt.textContent=fullContext; }
+      try { fullContext=openedText(message,doc); if(reviewedStandard){const candidate=fullContext.slice(0,2000).trim();context=reviewedStandardPayload({untrusted:{message:candidate},instruction:instruction.value,preview:null},fullContext)?candidate:'';excerptField.value=context;excerpt.textContent='';excerpt.hidden=true;source.open=!context;}else context=excerpt.textContent=fullContext; }
       catch { status.textContent = tr('A levél üres, hiányos vagy túl hosszú. Válaszolj kézzel.','Empty, incomplete or oversized message. Reply manually.'); }
     }
     source.hidden = reviewedStandard?!fullContext:!context;
@@ -262,7 +266,11 @@ export function attachReplyDialog({root, canEdit, insert, config, currentBinding
       status.textContent = ({
         busy:tr('Léna és Lilli másik feladaton dolgoznak. Próbáld újra később.','Léna and Lilli are working on another task. Try again later.'),
         timeout:tr('Lejárt az idő. A leveled nem változott.','Timed out. Your reply is unchanged.'),
-        unavailable,reply_mismatch:tr('A fiók vagy a címzett nem egyezik. Nyisd meg újra a levelet.','Account or recipient mismatch. Reopen this message.'),
+        unavailable,denied:tr('A szerver elutasította a levél vagy munkamenet ellenőrzését (SA-DENIED).','The server rejected the message or session verification (SA-DENIED).'),
+        invalid_request:tr('A kérés formátuma nem megfelelő (SA-REQUEST).','Request format rejected (SA-REQUEST).'),
+        invalid_response:tr('A generált válasz nem ment át az ellenőrzésen (SA-RESPONSE).','Generated draft failed verification (SA-RESPONSE).'),
+        terminal_unverified:tr('Az AI-hívás eredménye nem igazolható (SA-TERMINAL). Nincs automatikus ismétlés.','AI call outcome unverified (SA-TERMINAL). No automatic retry.'),
+        coordinator_unknown:tr('A központi AI-feladat állapota nem igazolható (SA-COORDINATOR).','AI task state unverified (SA-COORDINATOR).'),reply_mismatch:tr('A fiók vagy a címzett nem egyezik. Nyisd meg újra a levelet.','Account or recipient mismatch. Reopen this message.'),
         unsafe_content:tr('Gyanús utasítás vagy nem biztonságos tartalom. Válaszolj kézzel.','Suspicious instructions or unsafe content. Reply manually.')
       })[error.message] || tr('A válasz nem ellenőrizhető. Pontosítsd a tényeket és a vállalásokat.','Could not verify the draft. Clarify facts and commitments.');
       status.scrollIntoView({block:'nearest'});

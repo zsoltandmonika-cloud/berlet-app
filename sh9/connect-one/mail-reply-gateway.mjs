@@ -89,7 +89,7 @@ export function createReplyGateway({config, currentBinding, authorize = approved
         // The server issues and redeems the real grant in one transaction flow.
         // No local policy attestation, token, or simulated grant is accepted.
         let result;
-        try{result=await serverDraft(scope,request,deadline,worker.signal,privacyConsent)}catch(e){throw Error(['busy','cancelled','session_changed'].includes(e?.message)?(e.message==='session_changed'?'reply_mismatch':e.message):'unavailable')}
+        try{result=await serverDraft(scope,request,deadline,worker.signal,privacyConsent)}catch(e){throw Error(['busy','cancelled','session_changed','denied','invalid_request','invalid_response','terminal_unverified','coordinator_unknown'].includes(e?.message)?(e.message==='session_changed'?'reply_mismatch':e.message):'unavailable')}
         guard();const answer=checkResponse(result,request);guard();
         // Local preview isolation; server-side post-generation revocation
         // must be checked before activation of this route.
@@ -136,7 +136,7 @@ export function createReplyGateway({config, currentBinding, authorize = approved
       return await Promise.race([run(),stopped]);
     } catch (error) {
       // Never forward provider messages, which could contain mail or credentials.
-      const safe = ['busy','timeout','cancelled','revoked','reply_mismatch','unavailable','unsupported_fact','unsupported_commitment','unsafe_content'];
+      const safe = ['busy','timeout','cancelled','revoked','reply_mismatch','unavailable','unsupported_fact','unsupported_commitment','unsafe_content','denied','invalid_request','invalid_response','terminal_unverified','coordinator_unknown'];
       throw Error(safe.includes(error?.message) ? error.message : 'unavailable');
     } finally {
       clearTimeout(timer);
