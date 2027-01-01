@@ -219,6 +219,8 @@ try:
         expect(page.locator(".co-luxury-account-name")).to_have_text("Fixture account")
         expect(page.locator(".co-luxury-profile-copy strong")).to_have_text("Mónika")
         expect(page.locator(".co-premium-account")).to_have_count(1)
+        expect(page.locator(".co-premium-all")).to_have_text("Mail")
+        expect(page.locator(".co-premium-calendar")).to_have_text("Naptár")
         for selector in (".co-premium-view-button",".co-premium-refresh",".co-premium-settings",".co-luxury-account-tile",".co-inbox-preview:not([open])"):
             for control in page.locator(selector).all():
                 assert abs(control.bounding_box()["height"]-38)<=1,selector
