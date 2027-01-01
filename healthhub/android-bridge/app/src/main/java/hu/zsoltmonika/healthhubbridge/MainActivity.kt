@@ -299,7 +299,7 @@ class MainActivity : ComponentActivity() {
     // Only a correlation ID is accepted here. The native WebView must
     // independently authenticate and claim the browser-authorized request.
     private fun openBudyAutoConnect(i:Intent?):Boolean{
-        if(i?.action!=Intent.ACTION_VIEW||i.data?.scheme!="healthhubconnect"||i.data?.host!="budy-autoconnect")return false
+        if(i==null||i.action!=Intent.ACTION_VIEW||i.data?.scheme!="healthhubconnect"||i.data?.host!="budy-autoconnect")return false
         val id=BudyAutoConnectBridge.requestId(i.data?.toString(),"budy-autoconnect")
         if(BuildConfig.SHO_BUDY_ENABLED&&id!=null&&ConnectOneNativeRefresh.owner(this)!=null){
             startActivity(Intent(this,Sh9WebActivity::class.java)
