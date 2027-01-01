@@ -1,3 +1,6 @@
+import {createMailPageSessions} from './mail-page-session.mjs';
+import {readMailboxSearchPage} from './mailbox-search.mjs';
+import {validMailSearchQuery,MAIL_PAGE_SIZE} from '../mail-search-model.mjs';
 import {createOutlookFolderTree} from './outlook-folder-tree.mjs';
 import {createCalendarCollections,requireCalendarCollection} from './calendar-collections.mjs';
 import {validCalendarCollectionId} from '../calendar-collection-id.mjs';
@@ -54,7 +57,7 @@ import {accountKey} from '../account-model.mjs';
 import {normalizeGraphMessage} from '../mail-detail.mjs';
 import {normalizeAttachmentList,projectAttachmentFile} from '../mail-attachments.mjs';
 export function createConnectOneService({pool,registrations,keys,activeKeyId,authorizeProfile,verifyIdentity,allowedM365Tenants=[],fetcher=globalThis.fetch,now=Date.now,mailPushSend=null,nativeWidgets=false,departurePushSend=null,departureTrafficKey=null,departureDailyProbeLimit=8,budyEnabled=false,nativePairingEnabled=false,budyNativeSender=null,budyNativeTestSender=null}){
- const browserAuthorize=authorizeProfile,widgetSessions=new WeakMap();
+ const browserAuthorize=authorizeProfile,widgetSessions=new WeakMap(),mailPages=createMailPageSessions({now});
  const widgetDevices=nativeWidgets?createWidgetDeviceStore({pool}):null;
  authorizeProfile=async(session,profile)=>{
   if(session&&widgetSessions.has(session))return widgetDevices.authorize(widgetSessions.get(session),profile);
@@ -149,7 +152,7 @@ export function createConnectOneService({pool,registrations,keys,activeKeyId,aut
    if(last?.id!==first.id||last?.sessionId!==first.sessionId)throw Error('unauthorized_profile');
    return rows;
   },
-  async snapshot({session,profile,provider,connectionId,kind,window,maxPages,signal,messageId,attachmentId,folder,gmailLabel,mailAction,preferences,widgetMetadata=false,widgetPreview=false,widgetBrandMetadata=false,mailListMetadata=false,includeCalendarReminders=false,includeAllDay=false,calendarReminderAction,departureAction,calendarEditAction,calendarAttachmentAction,calendarId,folderTreeAction}){
+  async snapshot({session,profile,provider,connectionId,kind,window,maxPages,signal,messageId,attachmentId,folder,gmailLabel,mailAction,preferences,widgetMetadata=false,widgetPreview=false,widgetBrandMetadata=false,mailListMetadata=false,includeCalendarReminders=false,includeAllDay=false,calendarReminderAction,departureAction,calendarEditAction,calendarAttachmentAction,calendarId,folderTreeAction,mailRecent=false,mailQuery,mailPageToken}){
    const initial=await authorizeProfile(session,profile);
    if(typeof initial?.id!=='string'||!initial.id||typeof initial.sessionId!=='string'||!initial.sessionId)throw Error('unauthorized_profile');
    const ownerId=initial.id,sessionId=initial.sessionId;
@@ -306,7 +309,16 @@ export function createConnectOneService({pool,registrations,keys,activeKeyId,aut
     try{await ensureSameOwner()}catch{throw Error('mail_action_outcome_unknown')}
     return {accountKey:account.key,profile,kind,result};
    }
-   const getJson=createAccountTransport({account,calendarId,authorize:async()=>{await ensureSameOwner();const grant=await broker.grant({session,profile,provider,connectionId});await ensureSameOwner();return grant},fetcher,now});
+   const getJson=createAccountTransport({account,calendarId,authorize:async()=>{await ensureSameOwner();const grant=await broker.grant({session,profile,provider,connectionId});await ensureSameOwner();return grant},fetcher,now,serializeGrants:provider==='gmail'&&(mailRecent===true||kind==='mail-search')});
+   if(kind==='mail-search'){
+    if(widgetSessions.has(session)||!validMailSearchQuery(mailQuery)||folder!==undefined||gmailLabel!==undefined)throw Error('invalid_mail_search');
+    const binding=JSON.stringify([ownerId,sessionId,profile,provider,connectionId,'search',mailQuery]);
+    const cursor=mailPageToken===undefined?null:mailPages.read(mailPageToken,binding).cursor;
+    const page=await readMailboxSearchPage({account,query:mailQuery,cursor,transport:getJson,signal});
+    await ensureSameOwner();if(signal?.aborted)throw Error('request_aborted');
+    if(page.next!==null&&page.next===cursor)throw Error('pagination_cycle');
+    return {accountKey:account.key,profile,kind,rows:page.rows,warnings:page.warnings,nextPageToken:mailPages.issue(binding,page.next,undefined)};
+   }
    if(gmailLabel!==undefined&&(provider!=='gmail'||!['mail','gmail-label-count'].includes(kind)||!validGmailLabel(gmailLabel)))throw Error('invalid_mail_folder');
    if(kind==='gmail-labels'||kind==='gmail-label-count'){
     if(provider!=='gmail'||kind==='gmail-label-count'&&!validGmailLabel(gmailLabel))throw Error('invalid_mail_folder');
@@ -339,10 +351,19 @@ export function createConnectOneService({pool,registrations,keys,activeKeyId,aut
     return {accountKey:account.key,profile,kind,detail,...(folder===undefined?{}:{folder})};
    }
    const browserMail=kind==='mail'&&mailListMetadata===true&&!widgetSessions.has(session);
-   const adapter=folder!==undefined&&kind==='mail'?createFolderReader({folder,transport:getJson,mailListMetadata:browserMail}):createReadAdapter({provider,getJson,calendarId,gmailLabel,widgetMetadata:widgetMetadata||browserMail,widgetPreview:widgetPreview||browserMail,mailListMetadata:browserMail,widgetBrandMetadata:kind==='mail'&&widgetMetadata===true&&widgetBrandMetadata===true,includeCalendarReminders,includeAllDay:includeAllDay===true&&kind==='calendar'&&!widgetSessions.has(session),onMailPagingRejected:shape=>console.warn('CONNECT_ONE_MAIL_PAGING_DIAG '+shape),verifyMailNext:getJson.verifyInboxNext});
-   const result=await collectSnapshot({account,adapter,kind,window,maxPages,signal});
+   // Opt-in from a compatible browser release only. Keep the existing contract
+   // unchanged until provider-wide search is available and verified.
+   if(mailRecent===true&&!browserMail)throw Error('invalid_snapshot');
+   const recentBinding=JSON.stringify([ownerId,sessionId,profile,provider,connectionId,'recent',folder??null,gmailLabel??null]);
+   if(mailPageToken!==undefined&&mailRecent!==true)throw Error('invalid_snapshot');
+   const continuation=mailRecent===true&&mailPageToken!==undefined?mailPages.read(mailPageToken,recentBinding):null;
+   const mailSince=mailRecent===true?(continuation?.mailSince??new Date(now()-90*86400000).toISOString()):undefined;
+   const adapter=folder!==undefined&&kind==='mail'?createFolderReader({folder,transport:getJson,mailListMetadata:browserMail,mailSince}):createReadAdapter({provider,getJson,calendarId,gmailLabel,mailSince,widgetMetadata:widgetMetadata||browserMail,widgetPreview:widgetPreview||browserMail,mailListMetadata:browserMail,widgetBrandMetadata:kind==='mail'&&widgetMetadata===true&&widgetBrandMetadata===true,includeCalendarReminders,includeAllDay:includeAllDay===true&&kind==='calendar'&&!widgetSessions.has(session),onMailPagingRejected:shape=>console.warn('CONNECT_ONE_MAIL_PAGING_DIAG '+shape),verifyMailNext:getJson.verifyInboxNext});
+   const result=await collectSnapshot({account,adapter,kind,window,maxPages,signal,...(mailSince===undefined?{}:{mailPageSize:MAIL_PAGE_SIZE,initialMailCursor:continuation?.cursor??null,returnMailCursor:true})});
    await ensureSameOwner();
-   return {...result,...(calendarId===undefined?{}:{calendarId}),...(folder===undefined?{}:{folder}),...(gmailLabel===undefined?{}:{gmailLabel})};
+   const {mailCursor,...publicResult}=result;
+   const nextPageToken=mailRecent===true?mailPages.issue(recentBinding,mailCursor,mailSince):undefined;
+   return {...publicResult,...(mailRecent===true?{nextPageToken}:{}),...(calendarId===undefined?{}:{calendarId}),...(folder===undefined?{}:{folder}),...(gmailLabel===undefined?{}:{gmailLabel})};
   },
   purgeExpiredTransactions:stores.transactions.purgeExpired
  });

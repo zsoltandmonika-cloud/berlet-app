@@ -212,3 +212,114 @@ test('Quattro family read uses transaction-local lease hash and owner filter',as
  assert.deepEqual(calls[2].args,[ownerId]);assert.equal(calls[3].sql,'COMMIT');assert.equal(released,true);
  await assert.rejects(readWidgetFamilyDates({pool,secret:'invalid',profile:'z',ownerId}),/unauthorized_profile/);
 });
+
+
+test('recent Gmail window is applied at the provider, preserves archive and paging',async()=>{
+ const calls=[];const mailSince='2026-10-03T00:00:00.000Z';
+ const adapter=createReadAdapter({provider:'gmail',gmailLabel:'ARCHIVE',mailSince,getJson:async(url)=>{calls.push(new URL(url));return {messages:[],nextPageToken:'next'}}});
+ await adapter.inbox({pageSize:50});await adapter.inbox({pageSize:50,cursor:'next'});
+ const q='-in:inbox -in:drafts -in:spam -in:trash after:'+Math.floor(Date.parse(mailSince)/1000);
+ assert.equal(calls[0].searchParams.get('q'),q);
+ assert.equal(calls[0].searchParams.get('maxResults'),'50');
+ assert.equal(calls[1].searchParams.get('q'),q);
+ assert.equal(calls[1].searchParams.get('pageToken'),'next');
+});
+test('recent Gmail window preserves label and spam/trash semantics',async()=>{
+ let url;const a=createReadAdapter({provider:'gmail',gmailLabel:'TRASH',mailSince:'2026-10-03T00:00:00.000Z',getJson:async(u)=>{url=new URL(u);return {messages:[]}}});
+ await a.inbox();assert.equal(url.searchParams.get('labelIds'),'TRASH');assert.equal(url.searchParams.get('includeSpamTrash'),'true');assert.match(url.searchParams.get('q'),/^after:[0-9]+$/);
+});
+test('recent Graph window filters and sorts server-side for both Microsoft providers',async()=>{
+ for(const provider of ['outlook','m365']){
+  let url;const mailSince='2026-10-03T00:00:00.000Z';
+  const a=createReadAdapter({provider,mailSince,getJson:async(u)=>{url=new URL(u);return {value:[]}}});
+  await a.inbox({pageSize:50});
+  assert.equal(url.searchParams.get('$filter'),'receivedDateTime ge '+mailSince);
+  assert.equal(url.searchParams.get('$orderby'),'receivedDateTime desc');
+  assert.equal(url.searchParams.get('$top'),'50');
+ }
+});
+test('old clients retain unlimited date range and existing page size',async()=>{
+ let u;const a=createReadAdapter({provider:'gmail',getJson:async(url)=>{u=new URL(url);return {messages:[]}}});await a.inbox();assert.equal(u.searchParams.has('q'),false);assert.equal(u.searchParams.get('maxResults'),'20');
+});
+test('recent folder reader forwards the same cutoff, including custom folders',async()=>{
+ const {createFolderReader,graphFolderPageUrl}=await import('./mail-folders.mjs');
+ const mailSince='2026-10-03T00:00:00.000Z';
+ for(const folder of ['inbox','sentitems','drafts','id:custom_folder']){
+  let opts;const a=createFolderReader({folder,mailSince,transport:{readFolderPage:async(f,o)=>{assert.equal(f,folder);opts=o;return {data:{value:[]},next:null,rejected:false}}}});
+  await a.inbox();assert.equal(opts.mailSince,mailSince);
+  const u=new URL(graphFolderPageUrl(folder,50,true,mailSince));
+  assert.equal(u.searchParams.get('$filter'),'receivedDateTime ge '+mailSince);
+  assert.equal(u.searchParams.get('$orderby'),'receivedDateTime desc');
+  assert.equal(new URL(graphFolderPageUrl(folder)).searchParams.has('$filter'),false);
+ }
+});
+test('opt-in 50-message snapshot page size does not change legacy Gmail paging',async()=>{
+ const {collectSnapshot}=await import('./snapshot-sync.mjs');
+ const {accountKey}=await import('./account-model.mjs');
+ const account={profile:'z',provider:'gmail',id:'fixture',key:accountKey('z','gmail','fixture')};
+ const sizes=[];const adapter={inbox:async(o)=>{sizes.push(o.pageSize);return {rows:[],next:null,warnings:[]}}};
+ await collectSnapshot({account,adapter,kind:'mail',maxPages:1});
+ await collectSnapshot({account,adapter,kind:'mail',maxPages:1,mailPageSize:50});
+ assert.deepEqual(sizes,[undefined,50]);
+});
+
+test('mail continuations are owner/session/account/query bound and expire',async()=>{
+ const {createMailPageSessions}=await import('./server/mail-page-session.mjs');
+ let now=0;const store=createMailPageSessions({now:()=>now,ttlMs:100,maxEntries:2});
+ const token=store.issue('z:session1:account1:search','private-provider-token',undefined);
+ assert.match(token,/^[a-f0-9]{32}$/);assert.notEqual(token,'private-provider-token');
+ assert.equal(store.read(token,'z:session1:account1:search').cursor,'private-provider-token');
+ for(const binding of ['m:session1:account1:search','z:session2:account1:search','z:session1:account2:search','z:session1:account1:recent'])assert.throws(()=>store.read(token,binding),/mail_page_expired/);
+ now=100;assert.throws(()=>store.read(token,'z:session1:account1:search'),/mail_page_expired/);
+});
+test('recent mail resumes at provider cursor, never refetching prior pages',async()=>{
+ const {collectSnapshot}=await import('./snapshot-sync.mjs');
+ const {accountKey}=await import('./account-model.mjs');
+ const account={profile:'z',provider:'gmail',id:'fixture',key:accountKey('z','gmail','fixture')};
+ const seen=[];const adapter={inbox:async(o)=>{seen.push(o.cursor);return {rows:[],next:o.cursor===null?'page2':null,warnings:[]}}};
+ const first=await collectSnapshot({account,adapter,kind:'mail',maxPages:1,mailPageSize:50,returnMailCursor:true});
+ assert.equal(first.mailCursor,'page2');
+ const second=await collectSnapshot({account,adapter,kind:'mail',maxPages:1,mailPageSize:50,initialMailCursor:first.mailCursor,returnMailCursor:true});
+ assert.equal(second.mailCursor,null);assert.deepEqual(seen,[null,'page2']);
+});
+test('Gmail search uses full mailbox and preserves actual folder hints',async()=>{
+ const {readMailboxSearchPage}=await import('./server/mailbox-search.mjs');
+ const {accountKey}=await import('./account-model.mjs');
+ const {projectMailSearchRow}=await import('./mail-search-model.mjs');
+ const account={profile:'m',provider:'gmail',id:'fixture',key:accountKey('m','gmail','fixture')};
+ const calls=[];const transport=async(url)=>{const u=new URL(url);calls.push(u);if(calls.length===1)return {messages:[{id:'abc'}],nextPageToken:'next'};return {id:'abc',internalDate:'1500000000000',labelIds:['DRAFT'],payload:{headers:[{name:'Subject',value:'old message'}]}}};
+ const page=await readMailboxSearchPage({account,query:'old message',cursor:'previous',transport});
+ assert.equal(calls[0].searchParams.get('q'),'old message');assert.equal(calls[0].searchParams.has('labelIds'),false);assert.equal(calls[0].searchParams.get('pageToken'),'previous');
+ assert.equal(page.next,'next');assert.equal(projectMailSearchRow(account,page.rows[0]).gmailLabel,'DRAFT');assert.equal(page.rows[0].at,'2017-07-14T02:40:00.000Z');
+ assert.throws(()=>projectMailSearchRow({...account,profile:'z'},page.rows[0]),/invalid_live_response/);
+});
+test('Graph search results preserve known and custom folder routes',async()=>{
+ const {readMailboxSearchPage,graphSearchUrl,graphSearchPathAllowed}=await import('./server/mailbox-search.mjs');
+ const {accountKey}=await import('./account-model.mjs');
+ const account={profile:'z',provider:'outlook',id:'fixture',key:accountKey('z','outlook','fixture')};
+ const raw={id:'a',subject:'old message',receivedDateTime:'2017-01-01T00:00:00Z',isRead:true,parentFolderId:'inbox_id'};
+ const transport={readGraphMailboxSearch:async()=>({data:{value:[raw,{...raw,id:'b',parentFolderId:'custom_id'}]},next:null,rejected:false}),readMailboxFolderId:async(f)=>f+'_id'};
+ const page=await readMailboxSearchPage({account,query:'old message',transport});
+ assert.deepEqual(page.rows.map(r=>r.folder),['inbox','id:custom_id']);
+ const url=new URL(graphSearchUrl('old message'));
+ assert.equal(url.pathname,'/v1.0/me/messages');assert.equal(url.searchParams.get('$search'),'"old message"');assert.equal(url.searchParams.has('$filter'),false);
+ assert.equal(graphSearchPathAllowed(url.href),true);
+ assert.equal(graphSearchPathAllowed('https://graph.microsoft.com/v1.0/users/other/messages?$top=50','owner'),false);
+ assert.equal(graphSearchPathAllowed('https://graph.microsoft.com/v1.0/users/owner/messages?$top=50','owner'),true);
+ assert.equal(graphSearchPathAllowed('https://evil.example/v1.0/me/messages?$top=50'),false);
+});
+
+test('Gmail optimized pages overlap at most four HTTP metadata reads and preserve order',async()=>{
+ const {mapGmailMetadata}=await import('./provider-read.mjs');
+ let active=0,peak=0;const r=await mapGmailMetadata([0,1,2,3,4,5],async n=>{active++;peak=Math.max(peak,active);await new Promise(r=>setTimeout(r,5));active--;return n},{parallel:true});
+ assert.equal(peak,4);assert.deepEqual(r,[0,1,2,3,4,5]);
+});
+test('optimized transport serializes authorization but overlaps Gmail HTTP reads',async()=>{
+ const {createAccountTransport}=await import('./account-transport.mjs');
+ const {accountKey}=await import('./account-model.mjs');
+ const account={profile:'z',provider:'gmail',id:'fixture',key:accountKey('z','gmail','fixture')};
+ let grants=0,grantPeak=0,http=0,httpPeak=0;
+ const transport=createAccountTransport({account,serializeGrants:true,authorize:async()=>{grants++;grantPeak=Math.max(grantPeak,grants);await new Promise(r=>setTimeout(r,3));grants--;return {accountKey:account.key,accessToken:'fixture-token',expiresAt:Date.now()+600000}},fetcher:async()=>{http++;httpPeak=Math.max(httpPeak,http);await new Promise(r=>setTimeout(r,30));http--;return new Response('{}',{status:200})}});
+ await Promise.all(['a','b','c','d'].map(id=>transport('https://gmail.googleapis.com/gmail/v1/users/me/messages/'+id+'?format=metadata')));
+ assert.equal(grantPeak,1);assert.ok(httpPeak>1&&httpPeak<=4);
+});
