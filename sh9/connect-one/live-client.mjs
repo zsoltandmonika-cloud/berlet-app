@@ -36,9 +36,31 @@ export function createConnectOneClient({apiOrigin,callbackUrl,getSession,fetcher
   if(expectedSession&&(first.ownerId!==expectedSession.ownerId||first.sessionId!==expectedSession.sessionId))throw Error('session_changed');
   if(signal?.aborted)throw Error('request_aborted');
   const res=await fetcher(endpoint.origin+'/connect-one/v1/'+op,{method:'POST',headers:{Authorization:'Bearer '+first.accessToken,'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({profile,...payload}),credentials:'omit',cache:'no-store',redirect:'error',signal});
-  const data=await res.json();
+  let data,invalidJson=false;
+  try{data=await res.json()}catch{invalidJson=true}
   const last=await getSession(profile);
   if(!last||last.ownerId!==first.ownerId||last.sessionId!==first.sessionId||signal?.aborted)throw Error('session_changed');
+  if(invalidJson){
+   // A proxy 4xx is a definite rejection; a 5xx or malformed success may
+   // follow provider acceptance, so preserve SEND-UNKNOWN and never retry.
+   if(op==='mail-full-send'){
+    if(res.ok)throw Error('mail_action_outcome_unknown');
+    if(res.status>=500)throw Error('mail_action_outcome_unknown');
+    if(res.status===401)throw Error('reauthentication_required');
+    if(res.status===429)throw Error('rate_limited');
+    throw Error('mail_action_rejected');
+   }
+   if(op==='mail-full-draft'){
+    if(res.ok)throw Error('mail_draft_outcome_unknown');
+    if(res.status>=500)throw Error('mail_draft_outcome_unknown');
+    if(res.status===401)throw Error('reauthentication_required');
+    if(res.status===429)throw Error('rate_limited');
+    throw Error('mail_action_rejected');
+   }
+   if(op==='smart-answer')throw Error('unavailable');
+   if(!res.ok)throw Error('request_failed');
+   throw Error('invalid_live_response');
+  }
   if(!res.ok){
    if(op==='smart-answer')throw Error(['busy','denied','unavailable','cancelled','invalid_request','invalid_response','terminal_unverified','coordinator_unknown'].includes(data?.code)?data.code:'unavailable');
    throw Error(knownErrors.has(data?.error)?data.error:'request_failed');
