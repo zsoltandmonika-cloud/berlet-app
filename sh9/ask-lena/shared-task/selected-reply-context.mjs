@@ -19,21 +19,21 @@ function canonical(r){
  return q;
 }
 export async function createSelectedReplyContext({session,selection,request:raw,deadline,
- authorizeProfile,snapshot,getPolicy,contextKey,signal,inertDocument,privacyMode='zero_data_retention',privacyConsent}={}){
- const fail=()=>null;
+ authorizeProfile,snapshot,getPolicy,contextKey,signal,inertDocument,privacyMode='zero_data_retention',privacyConsent,diagnostic=()=>{}}={}){
+ const fail=stage=>{try{diagnostic(stage)}catch{}return null};
  const reviewed=privacyMode===REVIEWED_STANDARD;
- if(!['zero_data_retention',REVIEWED_STANDARD].includes(privacyMode)||reviewed&&privacyConsent!==REVIEWED_CONSENT||!reviewed&&privacyConsent!==undefined)return fail();
+ if(!['zero_data_retention',REVIEWED_STANDARD].includes(privacyMode)||reviewed&&privacyConsent!==REVIEWED_CONSENT||!reviewed&&privacyConsent!==undefined)return fail('consent');
  if(typeof authorizeProfile!=='function'||typeof snapshot!=='function'||typeof getPolicy!=='function'||
    !(signal instanceof AbortSignal)||signal.aborted||!Number.isSafeInteger(deadline)||
    deadline<=Date.now()||deadline>Date.now()+15000||contextKey?.type!=='secret'||
    contextKey.algorithm?.name!=='HMAC'||contextKey.algorithm?.hash?.name!=='SHA-256'||
-   contextKey.algorithm?.length<256||contextKey.extractable!==false||!contextKey.usages?.includes('sign'))return fail();
+   contextKey.algorithm?.length<256||contextKey.extractable!==false||!contextKey.usages?.includes('sign'))return fail('initial_config_or_deadline');
  const selected=selection;
  if(!selected||!['z','m'].includes(selected.profile)||!['gmail','outlook','m365'].includes(selected.provider)||
   !isId(selected.connectionId)||!email(selected.sender)||!Array.isArray(selected.targets)||
   !selected.targets.length||selected.targets.length>50||!selected.targets.every(email)||
   (selected.provider==='gmail'?selected.folder!==undefined||!validGmailMessageId(selected.messageId):
-   !validGraphMessageId(selected.messageId)||!validMailFolder(selected.folder)||selected.folder==='drafts'))return fail();
+   !validGraphMessageId(selected.messageId)||!validMailFolder(selected.folder)||selected.folder==='drafts'))return fail('selection');
  const scope=Object.freeze({profile:selected.profile,provider:selected.provider,connectionId:selected.connectionId,
   messageId:selected.messageId,folder:selected.folder,sender:selected.sender,targets:Object.freeze([...selected.targets])});
  const profile=scope.profile==='z'?'zsolt':'monika',required=requiredReplyPolicy('existing_pool','server',privacyMode);
@@ -42,9 +42,9 @@ export async function createSelectedReplyContext({session,selection,request:raw,
  try{
   request=canonical(raw);
   const a=await authorizeProfile(session,scope.profile);
-  if(!isId(a?.id)||!isId(a?.sessionId)||!alive())return fail();
+  if(!isId(a?.id)||!isId(a?.sessionId)||!alive())return fail(alive()?'identity':'deadline_identity');
   identity=Object.freeze({ownerId:a.id,sessionId:a.sessionId,profile});
- }catch{return fail()}
+ }catch{return fail('canonical_or_identity')}
  // A trusted owner/profile consent + provider privacy verifier is mandatory.
  // It must attest actual project/account ZDR for this endpoint/model, not a
  // config flag or store:false. The proof stays server-side.
@@ -62,7 +62,7 @@ export async function createSelectedReplyContext({session,selection,request:raw,
    return required;
   }catch{return null}
  }
- if(!await freshPolicy())return fail(); // no mailbox read before consent/privacy
+ if(!await freshPolicy())return fail(alive()?'initial_policy':'deadline_initial_policy'); // no mailbox read before consent/privacy
  const accountKey=JSON.stringify([scope.profile,scope.provider,scope.connectionId]);
  const args={session,profile:scope.profile,provider:scope.provider,connectionId:scope.connectionId,signal};
  const source={...args,messageId:scope.messageId,folder:scope.folder};
@@ -78,20 +78,21 @@ export async function createSelectedReplyContext({session,selection,request:raw,
    detail.detail?.id!==scope.messageId||targets.messageId!==scope.messageId||
    detail.folder!==scope.folder||targets.folder!==scope.folder||
    account.capabilities?.send!==true||account.address!==scope.sender||!equal(targets.targets,scope.targets)||
-   detail.detail.bodyTruncated!==false)return fail();
+   detail.detail.bodyTruncated!==false)return fail(alive()?'snapshot_binding':'deadline_snapshot_binding');
   // HTML needs an independently tested inert server DOM implementation.
   // Never guess or trust the client-extracted text when it is unavailable.
-  if(detail.detail.bodyFormat==='html'&&!inertDocument)return fail();
+  if(detail.detail.bodyFormat==='html'&&!inertDocument)return fail('html_parser_missing');
   const opened=openedText(detail.detail,inertDocument);
-  if((reviewed?!reviewedStandardPayload(request,opened):opened!==request.untrusted.message)||!await freshPolicy())return fail();
- }catch{return fail()}
+  if(reviewed?!reviewedStandardPayload(request,opened):opened!==request.untrusted.message)return fail('excerpt_validation');
+  if(!await freshPolicy())return fail(alive()?'post_snapshot_policy':'deadline_post_snapshot_policy');
+ }catch{return fail(alive()?'snapshot_or_extract_exception':'deadline_snapshot_exception')}
  const base=Object.freeze({...identity,deadline,requestId:request.requestId,operation:request.operation,version:VERSION});
  const material=JSON.stringify(['SHO_REPLY_CONTEXT_V1',privacyMode,privacyConsent??null,base,scope,request]);
  let tag;
  try{
   const bytes=await crypto.subtle.sign('HMAC',contextKey,new TextEncoder().encode(material));
   tag=Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
- }catch{return fail()}
+ }catch{return fail('context_tag')}
  const sameBinding=b=>!!b&&Object.keys(base).every(k=>Object.hasOwn(b,k)&&b[k]===base[k]);
  async function verifyRequest(r,b){
   try{return sameBinding(b)&&equal(canonical(r),request)&&!!await freshPolicy()}catch{return false}
