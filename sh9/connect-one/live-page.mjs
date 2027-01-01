@@ -317,8 +317,8 @@ async function boot(){
   form.append(removalNote,remove,save,cancel,status);main.replaceChildren(form);
  }
  const canWrite=c=>LIVE_CONFIG.mailWriteEnabled===true&&['gmail','outlook','m365'].includes(c.provider)&&c.status==='active';
- function signatureComposeButton(handler){
-  const b=button('',handler);b.className='co-signature-compose';b.setAttribute('aria-label',tr('Új levél','New mail'));b.title=tr('Új levél','New mail');b.append(folderIcon('compose'));return b;
+ function signatureComposeButton(handler,label=tr('Új levél','New mail'),icon='compose'){
+  const b=button('',handler);b.className='co-signature-compose';b.setAttribute('aria-label',label);b.title=label;b.append(folderIcon(icon));return b;
  }
  function newMailEntry(backTo=showMail){return signatureComposeButton(()=>chooseComposeAccount(backTo))}
  let openSwipe=null;
@@ -1015,7 +1015,7 @@ async function boot(){
   if(!rows.length)main.append(node('p',tr('Még nincs csatlakoztatott fiók.','No connected accounts yet.'),'co-empty'));
  }
  const folderIcons={
- envelope:['M3 5h18v14H3z','m3 6 9 7 9-7'],compose:['M3 5h18v14H3z','M3 6l9 7 3-2','M14 16l2.5-.5 5-5-2-2-5 5z'],attachment:['M21 11.5l-8.5 8.5a6 6 0 0 1-8.5-8.5L14 2a4 4 0 0 1 5.7 5.7l-10 10a2 2 0 0 1-2.8-2.8l8.5-8.5'],calendar:['M3 5h18v16H3z','M7 2v6m10-6v6M3 10h18'],inbox:['M3 4h18l2 11v5H1v-5z','M1 15h7l2 3h4l2-3h7'],star:['m12 2 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z'],junk:['M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20','m5 19 14-14'],draft:['M6 2h8l5 5v15H6z','M14 2v6h5'],sent:['m2 3 20 9-20 9 4-9z','M6 12h16'],trash:['M3 6h18','M8 6V3h8v3','m5 6 1 15h12l1-15','M10 10v7m4-7v7'],archive:['M3 3h18v5H3z','M5 8v13h14V8','M9 12h6'],folder:['M2 5h8l2 3h10v13H2z'],chevron:['m6 9 6 6 6-6'],settings:['M12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8','m9 2-1 3-3 1-3 3 2 3-2 3 3 3 3 1 1 3h6l1-3 3-1 3-3-2-3 2-3-3-3-3-1-1-3z'],refresh:['M20 7a9 9 0 1 0 1 9','M20 2v6h-6']
+ envelope:['M3 5h18v14H3z','m3 6 9 7 9-7'],compose:['M3 5h18v14H3z','M3 6l9 7 3-2','M14 16l2.5-.5 5-5-2-2-5 5z'],attachment:['M21 11.5l-8.5 8.5a6 6 0 0 1-8.5-8.5L14 2a4 4 0 0 1 5.7 5.7l-10 10a2 2 0 0 1-2.8-2.8l8.5-8.5'],calendar:['M3 5h18v16H3z','M7 2v6m10-6v6M3 10h18'],'calendar-add':['M3 5h18v16H3z','M7 2v6m10-6v6M3 10h18','M9 15h6m-3-3v6'],inbox:['M3 4h18l2 11v5H1v-5z','M1 15h7l2 3h4l2-3h7'],star:['m12 2 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z'],junk:['M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20','m5 19 14-14'],draft:['M6 2h8l5 5v15H6z','M14 2v6h5'],sent:['m2 3 20 9-20 9 4-9z','M6 12h16'],trash:['M3 6h18','M8 6V3h8v3','m5 6 1 15h12l1-15','M10 10v7m4-7v7'],archive:['M3 3h18v5H3z','M5 8v13h14V8','M9 12h6'],folder:['M2 5h8l2 3h10v13H2z'],chevron:['m6 9 6 6 6-6'],settings:['M12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8','m9 2-1 3-3 1-3 3 2 3-2 3 3 3 3 1 1 3h6l1-3 3-1 3-3-2-3 2-3-3-3-3-1-1-3z'],refresh:['M20 7a9 9 0 1 0 1 9','M20 2v6h-6']
  };
  function folderIcon(name){
  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
@@ -1653,7 +1653,13 @@ async function boot(){
   monthButton.className='co-calendar-mode-button';monthButton.setAttribute('aria-pressed',String(calendarOverviewMode==='month'));
   const agendaButton=button('Agenda',()=>showCalendar('agenda',calendarOverviewMonth));
   agendaButton.className='co-calendar-mode-button';agendaButton.setAttribute('aria-pressed',String(calendarOverviewMode==='agenda'));
-  modes.append(monthButton,agendaButton);if(LIVE_CONFIG.calendarFullEditEnabled===true&&accounts.length)modes.append(button(tr('+ Új esemény','+ New event'),()=>chooseCalendarForCreate(accounts)),button(tr('További naptárak','Other calendars'),()=>chooseSecondaryCalendar(accounts)));
+  modes.append(monthButton,agendaButton);
+  const hero=luxuryProfileHero();
+  if(LIVE_CONFIG.calendarFullEditEnabled===true&&accounts.length){
+   const create=signatureComposeButton(()=>{if(profile()!==p||liveTabs.hidden||!view.isConnected)return;chooseCalendarForCreate(accounts)},tr('Új esemény','New event'),'calendar-add');
+   hero.append(create);
+   const secondary=button(tr('További naptárak','Other calendars'),()=>chooseSecondaryCalendar(accounts));secondary.classList.add('co-calendar-other');modes.append(secondary);
+  }
   const filters=node('div','','co-chipbar co-calendar-filters');
   const addFilter=(key,label,color)=>{
    const b=button(label,()=>{calendarDefaultPending=false;calendarAccountFilter=key;drawFilters();renderCalendarContent(content)});
@@ -1671,7 +1677,7 @@ async function boot(){
   const status=node('p',tr('Naptárak frissítése…','Refreshing calendars…'),'co-caption co-calendar-sync-status');status.setAttribute('role','status');
   const content=node('div','','co-calendar-content');
   const familyPanel=createFamilyPanel(view,content);
-  view.append(modes,familyPanel.panel,filters,status,content);calendarHero.replaceChildren(luxuryProfileHero());main.replaceChildren(view);
+  view.append(modes,familyPanel.panel,filters,status,content);calendarHero.replaceChildren(hero);main.replaceChildren(view);
   const isAgenda=calendarOverviewMode==='agenda',firstPage=isAgenda?calendarAgendaPage(agendaStart,agendaEnd):null;
   const range=isAgenda?firstPage.window:calendarMonthWindow(calendarOverviewMonth,'mon');
   const footer=node('div','','co-agenda-pagination');
