@@ -10,7 +10,7 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'private-ota-batch'))
 from check_signed import assets,defined_classes,MARKERS,read_apk,A,PACKAGE,SIGNER,require,check_media
 from budy_autoconnect_manifest import compare_autoconnect
-SOURCE='b671de64af75cd42f118c6c3cfd437a03e556c35'
+SOURCE='e6a528239349a863d18fca9c8d9a97399acaf2cc'
 def validate():
     base,apk,resources,output=map(Path,sys.argv[1:])
     require(hashlib.sha256(base.read_bytes()).hexdigest()=='acf0674c9604f58117ddbc3b1df06e460df9cdf5ce035fe11ee28a027d5ddbf1','baseline digest')
