@@ -291,6 +291,10 @@ class Sh9WebActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        if(intent.hasExtra(BudyAutoConnectBridge.EXTRA_REQUEST)){
+            if(budyAuto.arm(intent.getStringExtra(BudyAutoConnectBridge.EXTRA_REQUEST)))web?.loadUrl(BudyAutoConnectBridge.PAGE)
+            return
+        }
         if(intent.getBooleanExtra(PrivateOtaBridge.EXTRA_OPEN,false)){web?.loadUrl(PrivateOtaBridge.PAGE);return}
         BudyMailNotification.captureClick(this,intent)?.let { target ->
             pendingWidgetItem=null;widgetPairTicket=null
@@ -337,6 +341,10 @@ class Sh9WebActivity : ComponentActivity() {
                 uri.path == "/berlet-app/staging/smart-connect/index.html")
 
     private val privateOta by lazy { PrivateOtaBridge(this) }
+    private val budyAuto by lazy { BudyAutoConnectBridge(this){budyAutoPermission.launch(Manifest.permission.POST_NOTIFICATIONS)} }
+    private val budyAutoPermission=registerForActivityResult(ActivityResultContracts.RequestPermission()){granted->
+        web?.let{budyAuto.permissionResult(it,granted)}
+    }
     private val scContacts by lazy { ScNativeContacts(this) }
     private var scPending: String? = null
     private var scDocument = 0
@@ -568,6 +576,7 @@ class Sh9WebActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val budyEntry=savedInstanceState==null&&intent?.hasExtra(BudyAutoConnectBridge.EXTRA_REQUEST)==true&&budyAuto.arm(intent.getStringExtra(BudyAutoConnectBridge.EXTRA_REQUEST))
         widgetPairTicket=ConnectOneNativeRefresh.pairingOffer(this,intent?.getStringExtra(EXTRA_CO_WIDGET_PAIR))?.ticket
         pendingGoogleCode = intent?.getStringExtra(EXTRA_GOOGLE_AUTH_CODE_V1063)
             ?.takeIf { Regex("[A-Za-z0-9._~-]{8,1024}").matches(it) }
@@ -663,6 +672,7 @@ class Sh9WebActivity : ComponentActivity() {
             override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
                 super.onPageStarted(view, url, favicon)
                 privateOta.pageStarted()
+                budyAuto.pageStarted(url)
                 lenaWidget?.setPage(false)
                 scDocument++
             }
@@ -674,6 +684,7 @@ class Sh9WebActivity : ComponentActivity() {
                     if (lenaVoiceSettingsPage(Uri.parse(url))) lenaVoiceSettingsLink(view)
                 }
                 syncWidgetLocale(view)
+                budyAuto.pageFinished(view,url)
                 dispatchWidgetPair(view,url)
                 if (scPage(Uri.parse(url))) view.evaluateJavascript("window.dispatchEvent(new Event('sho-native-contacts-ready'));", null)
                 if (pendingGoogleCode != null) dispatchGoogleCode(view)
@@ -682,6 +693,7 @@ class Sh9WebActivity : ComponentActivity() {
 
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val u = request.url
+                if(budyAuto.intercept(view,u,request.isForMainFrame,request.hasGesture()))return true
                 if(privateOta.intercept(view,u,request.isForMainFrame,request.hasGesture()))return true
                 if (request.isForMainFrame && u.scheme == "healthhubconnect" &&
                     u.host == "auth-start" && trustedPage(Uri.parse(view.url ?: ""))) {
@@ -826,7 +838,7 @@ class Sh9WebActivity : ComponentActivity() {
                 .appendQueryParameter("hhServiceSeenAt", current.toString())
                 .appendQueryParameter("hhfresh", current.toString())
                 .build().toString()
-            view.loadUrl(if (pendingGoogleCode != null) guardianAuthUrl() else if (pendingDropboxCode != null) healthhubAuthUrl() else if(widgetPairTicket!=null) CO_WIDGET_PAIR_URL else if(intent?.getBooleanExtra(PrivateOtaBridge.EXTRA_OPEN,false)==true) PrivateOtaBridge.PAGE else floatingTaskUrl(intent?.data) ?: launcher)
+            view.loadUrl(if(budyEntry) BudyAutoConnectBridge.PAGE else if (pendingGoogleCode != null) guardianAuthUrl() else if (pendingDropboxCode != null) healthhubAuthUrl() else if(widgetPairTicket!=null) CO_WIDGET_PAIR_URL else if(intent?.getBooleanExtra(PrivateOtaBridge.EXTRA_OPEN,false)==true) PrivateOtaBridge.PAGE else floatingTaskUrl(intent?.data) ?: launcher)
         } else view.restoreState(savedInstanceState)
     }
 
@@ -863,6 +875,7 @@ class Sh9WebActivity : ComponentActivity() {
 
     override fun onDestroy() {
         privateOta.close()
+        budyAuto.close()
         lenaWidget?.pause()
         lenaWidget = null
         scPending = null
