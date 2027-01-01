@@ -27,6 +27,9 @@ export function createMailComposer({action,replyAssistant=null,provider='outlook
  const header=node('header','','co-signature-editor-head');header.append(node('h2',heading));root.append(header,node('p',tr('Küldő fiók: ','From: ')+accountLabel,'co-caption'));
  if(original)root.append(node('p',tr('Eredeti tárgy: ','Original subject: ')+(original.title||tr('(Nincs tárgy)','(No subject)'))));
  const inputs={};const extended=fullCompose===true;
+ // A reviewed Smart Answer reply uses the explicit Send click as its single
+ // confirmation. Other compose paths retain their existing checkbox.
+ const singleSend=action==='reply'&&replyAssistant?.singleSend===true;
  function field(key,label,tag='input',max=998){
   const wrap=node('label',label,'co-compose-label'),input=node(tag);
   input.name=key;input.maxLength=max;input.autocomplete='off';input.spellcheck=key==='body'||key==='subject';
@@ -156,7 +159,7 @@ export function createMailComposer({action,replyAssistant=null,provider='outlook
  const draftButton=extended&&action==='send'&&typeof onSaveDraft==='function'?node('button',tr('Piszkozat mentése','Save draft'),'co-tool'):null;
  if(draftButton)draftButton.type='button';
  let busy=false,closed=false,uncertain=false,dictating=false,voice=null,assistant=null;
- const update=()=>{submit.disabled=busy||closed||uncertain||reading||dictating||!check.checked;if(draftButton)draftButton.disabled=busy||closed||uncertain||reading||dictating;if(picker)picker.disabled=busy||closed||uncertain||reading;if(filesList)for(const b of filesList.querySelectorAll('button'))b.disabled=busy||closed||uncertain||reading;if(historyPanel)for(const b of historyPanel.querySelectorAll('button'))b.disabled=busy||closed||uncertain||reading;voice?.sync();assistant?.sync()};
+ const update=()=>{submit.disabled=busy||closed||uncertain||reading||dictating||!isActive()||!!assistant?.isOpen()||(singleSend?!inputs.body.value.trim():!check.checked);if(draftButton)draftButton.disabled=busy||closed||uncertain||reading||dictating;if(picker)picker.disabled=busy||closed||uncertain||reading;if(filesList)for(const b of filesList.querySelectorAll('button'))b.disabled=busy||closed||uncertain||reading;if(historyPanel)for(const b of historyPanel.querySelectorAll('button'))b.disabled=busy||closed||uncertain||reading;voice?.sync();assistant?.sync()};
  if(action==='send'){
   const bodyLabel=inputs.body.parentNode,wrap=node('div','','co-native-dictation-field'),mic=node('button','','co-native-dictation-mic'),language=node('button','','co-native-dictation-language'),hint=node('small','','co-native-dictation-status');
   mic.type=language.type='button';hint.setAttribute('role','status');
@@ -186,7 +189,7 @@ export function createMailComposer({action,replyAssistant=null,provider='outlook
   }finally{busy=false;cancel.disabled=false;check.disabled=closed||uncertain;Object.values(inputs).forEach(i=>i.disabled=closed||uncertain);check.checked=false;update()}
  };
  form.onsubmit=async e=>{
-  e.preventDefault();if(busy||closed||uncertain||reading||dictating||assistant?.isOpen()||!check.checked)return;
+  e.preventDefault();if(busy||closed||uncertain||reading||dictating||assistant?.isOpen()||!isActive()||(!singleSend&&!check.checked))return;
   let payload;try{payload=composePayload({action,provider,fullCompose:extended,attachments,...Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.value])),messageId:original?.id,folder:original?.folder})}
   catch{status.textContent='Ellenőrizd a címzetteket és a levél tartalmát.';return}
   if(extended&&!attachments.length&&/(?:csatol(?:tam|om|va|mány)|mellékel(?:tem|ve)|attached|attachment|enclosed)/iu.test(inputs.body.value)&&!globalThis.confirm?.(tr('A levél szövege csatolmányt említ, de nincs kiválasztott fájl. Ennek ellenére elküldöd?','The message mentions an attachment, but no file is selected. Send anyway?')))return;
@@ -200,13 +203,13 @@ export function createMailComposer({action,replyAssistant=null,provider='outlook
    const code=e?.message;
    const safe=['mail_reply_target_unavailable','mail_reply_target_changed','mail_identity_unavailable','mail_sender_changed','mail_write_disabled','mail_write_consent_required','provider_permission_denied','reauthentication_required','invalid_mail_action','invalid_mail_recipient','mail_action_rejected','provider_rate_limited','rate_limited','request_too_large','message_too_large','invalid_mail_attachment','attachment_too_large','authentication_required','unauthorized_profile','connection_not_found'];
    uncertain=!safe.includes(code);
-   status.textContent=uncertain?'A küldés eredménye bizonytalan. Ellenőrizd az Elküldött és a Piszkozatok mappát; ne küldd újra automatikusan.':code==='mail_write_disabled'||code==='mail_write_consent_required'?'Az írási engedély még nincs aktiválva.':['request_too_large','message_too_large'].includes(code)?'A levél túllépi a pilot méretkorlátját.':'A küldési kérést nem fogadták el.';
+   status.textContent=uncertain?'A küldés eredménye bizonytalan (SEND-UNKNOWN). Ellenőrizd az Elküldött és a Piszkozatok mappát; ne küldd újra automatikusan.':(code==='mail_write_disabled'||code==='mail_write_consent_required'?'Az írási engedély még nincs aktiválva.':['request_too_large','message_too_large'].includes(code)?'A levél túllépi a pilot méretkorlátját.':'A küldési kérést nem fogadták el.')+(singleSend?' (SEND-'+code.toUpperCase().replaceAll('_','-')+')':'');
   }finally{
    busy=false;cancel.disabled=false;check.disabled=closed||uncertain;
    Object.values(inputs).forEach(i=>i.disabled=closed||uncertain);check.checked=false;update();
   }
  };
- if(draftButton)controls.append(draftButton);form.append(confirmation,controls,status);root.append(form);
+ if(draftButton)controls.append(draftButton);if(!singleSend)form.append(confirmation);form.append(controls,status);root.append(form);
  form.id='co-signature-compose-form';submit.setAttribute('form',form.id);submit.classList.add('co-signature-send');cancel.classList.add('co-signature-back');cancel.setAttribute('aria-label',tr('Mégse','Cancel'));cancel.textContent='‹';submit.textContent='';submit.setAttribute('aria-label',tr('Küldés','Send'));submit.title=tr('Küldés','Send');const ns='http://www.w3.org/2000/svg',plane=doc.createElementNS(ns,'svg'),outline=doc.createElementNS(ns,'path');plane.setAttribute('viewBox','0 0 24 24');plane.setAttribute('aria-hidden','true');outline.setAttribute('d','M22 2 15 22 11 13 2 9 22 2 M11 13 22 2');plane.append(outline);submit.append(plane);header.prepend(cancel);header.append(submit);
  if(action==='reply'&&replyAssistant)queueMicrotask(()=>{
   const canEdit=()=>root.isConnected&&isActive()&&!busy&&!closed&&!uncertain&&!reading;
@@ -226,8 +229,9 @@ export function createMailComposer({action,replyAssistant=null,provider='outlook
    return 'inserted';
   };
   try{
-   assistant=replyAssistant.attach({root,canEdit,insert});
+   assistant=replyAssistant.attach({root,canEdit,insert,onVisibilityChange:update});
    if(replyAssistant.open)assistant.open();
+   update();
   }catch{status.textContent=tr('Léna nem érhető el. Válaszolj kézzel.','Léna is unavailable. Write your reply manually.')}
  });
  return root;

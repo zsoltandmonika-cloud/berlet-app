@@ -629,9 +629,24 @@ def reviewed_transport(f):
     f.generate.click()
     expect(f.preview).to_have_value("Köszönöm szépen." if f.lang == "hu" else "Thank you.")
     assert len(f.smart_requests) == 1 and not f.sent
-    f.cancel.click()
+    expect(f.confirm).to_have_count(0)
+    expect(f.send).to_be_disabled()
+    before = f.body.input_value()
+    generated = f.preview.input_value()
+    f.insert.click()
+    expect(f.dialog).not_to_be_visible()
+    expect(f.body).to_have_value(generated + before)
+    expect(f.send).to_be_enabled()
+    assert not f.sent
+    f.manual = True
+    f.send.click()
+    expect(f.body).to_have_value("")
+    folder = {} if f.provider == "gmail" else {"folder": "inbox"}
+    assert f.sent == [dict(action="reply", messageId="msg", confirmed=True, body=generated + before,
+                           expectedSender=ACCOUNT, expectedReplyTo=TARGETS, attachments=[], **folder)]
+    expect(f.send).to_be_disabled()
     f.done()
-    print("PASS reviewed server transport, automatic excerpt, editable instruction, explicit consent", f.profile)
+    print("PASS reviewed server transport, editable instruction, explicit send after insert", f.profile)
 
 
 if __name__ == "__main__":

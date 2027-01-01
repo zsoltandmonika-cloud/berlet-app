@@ -1,12 +1,12 @@
 import {REVIEWED_STANDARD,REVIEWED_CONSENT,reviewedStandardPayload} from './reviewed-standard-privacy.mjs';
-import {createReplyGateway} from './mail-reply-gateway.mjs?v=20270101-smart-answer-single-action';
+import {createReplyGateway} from './mail-reply-gateway.mjs?v=20270101-smart-answer-send-handoff';
 import {confirmationLabel} from './mail-reply-facts.mjs?v=1446-rc2';
 import {LIMIT, openedText, reviewPreview} from './mail-assisted-reply-v1.mjs?v=1446-rc2';
 import {attachNativeDictation} from './mail-native-dictation-v1.mjs?v=20261230-2';
-export {pilotEnabled} from './mail-reply-gateway.mjs?v=20270101-smart-answer-single-action';
+export {pilotEnabled} from './mail-reply-gateway.mjs?v=20270101-smart-answer-send-handoff';
 export const spark = 'M10 3Q11 12 19 13Q11 14 10 22Q9 14 1 13Q9 12 10 3ZM19 1v7m-3.5-3.5h7';
 
-export function attachReplyDialog({root, canEdit, insert, config, currentBinding, message, signal, en, smartAnswer=null}) {
+export function attachReplyDialog({root, canEdit, insert, config, currentBinding, message, signal, en, smartAnswer=null,onVisibilityChange=()=>{}}) {
   const doc = root.ownerDocument, win = doc.defaultView;
   const reviewedStandard=typeof smartAnswer==='function'&&config.mailAssistedReplyPrivacyMode===REVIEWED_STANDARD;
   const gateway = createReplyGateway({config,currentBinding,...(typeof smartAnswer==='function'?{billingMode:'existing_pool',serverDraft:smartAnswer,privacyMode:reviewedStandard?REVIEWED_STANDARD:'zero_data_retention'}:{})});
@@ -199,6 +199,7 @@ export function attachReplyDialog({root, canEdit, insert, config, currentBinding
     dialog.close();
     context = instruction.value = excerpt.textContent = status.textContent = '';
     sync();
+    onVisibilityChange();
   }
   function open() {
     if (mismatch || !canEdit() || !gateway.current() || dialog.open || signal.aborted) return;
@@ -219,6 +220,7 @@ export function attachReplyDialog({root, canEdit, insert, config, currentBinding
     panel.scrollTop = 0;
     observer.observe(doc.body,{childList:true,subtree:true});
     sync();
+    onVisibilityChange();
   }
 
   function showWarnings(codes) {
