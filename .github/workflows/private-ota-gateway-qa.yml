@@ -1,0 +1,32 @@
+name: Private OTA gateway QA
+on:
+  push:
+    branches: [fix/ota-caddy-routes]
+  pull_request:
+    branches: [runtime/connect-one-oracle]
+    paths:
+      - 'sh9/connect-one/server/*ota*'
+      - '.github/workflows/private-ota-gateway-qa.yml'
+permissions:
+  contents: read
+jobs:
+  loopback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Extract Caddy without installing a service
+        run: |
+          cd "$RUNNER_TEMP"
+          sudo apt-get update -qq
+          apt-get download caddy
+          dpkg-deb -x caddy_*.deb caddy-test
+          echo "$RUNNER_TEMP/caddy-test/usr/bin" >> "$GITHUB_PATH"
+      - name: Validate gateway candidate and synthetic downloads
+        working-directory: sh9/connect-one/server
+        run: |
+          python3 -B -m unittest test_private_ota_gateway test_private_ota_stage
+          node --test private-ota-gateway.test.mjs private-ota-runtime.test.mjs private-ota-config.test.mjs
