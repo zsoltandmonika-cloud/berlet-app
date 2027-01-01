@@ -51,12 +51,12 @@ jobs:
           actual=set(subprocess.check_output(['git','diff','--name-only',base,head],text=True).splitlines())
           assert actual==expected,(actual-expected,expected-actual)
           PY
+          python3 -m pip install --disable-pip-version-check Pillow==11.3.0
           python3 -B -m unittest discover -s .github/budy76
           git worktree add --detach "$RUNNER_TEMP/autoconnect78-debug" b671de64af75cd42f118c6c3cfd437a03e556c35
       - name: Exact candidate regression gates and both native compile configurations
         run: |
           set -euo pipefail
-          python3 -m pip install --disable-pip-version-check Pillow==11.3.0
           cd "$RUNNER_TEMP/autoconnect78-debug"
           bridge=healthhub/android-bridge
           test -z "$(git status --porcelain)"
