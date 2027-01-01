@@ -341,8 +341,8 @@ class Sh9WebActivity : ComponentActivity() {
                 uri.path == "/berlet-app/staging/smart-connect/index.html")
 
     private val privateOta by lazy { PrivateOtaBridge(this) }
-    private val budyAuto by lazy { BudyAutoConnectBridge(this){budyAutoPermission.launch(Manifest.permission.POST_NOTIFICATIONS)} }
-    private val budyAutoPermission=registerForActivityResult(ActivityResultContracts.RequestPermission()){granted->
+    private val budyAuto:BudyAutoConnectBridge by lazy { BudyAutoConnectBridge(this){budyAutoPermission.launch(Manifest.permission.POST_NOTIFICATIONS)} }
+    private val budyAutoPermission:androidx.activity.result.ActivityResultLauncher<String> = registerForActivityResult(ActivityResultContracts.RequestPermission()){granted->
         web?.let{budyAuto.permissionResult(it,granted)}
     }
     private val scContacts by lazy { ScNativeContacts(this) }
