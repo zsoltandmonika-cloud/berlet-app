@@ -1007,7 +1007,7 @@ async function boot(){
    up.disabled=i===0;down.disabled=i===rows.length-1;
    orderBar.append(up,down);
    box.append(title,orderBar,node('p',c.status==='active'?tr('Aktív','Active'):tr('Újrahitelesítés szükséges','Reauthentication required'),'co-caption'));
-   if(c.status==='active')box.append(button('Mail',()=>snapshot(c,'mail')),button('Calendar',()=>{calendarDefaultPending=false;calendarAccountFilter=connectionKey(c);showCalendar()}));
+   if(c.status==='active')box.append(button('Mail',()=>snapshot(c,'mail')),button(tr('Naptár','Calendar'),()=>{calendarDefaultPending=false;calendarAccountFilter=connectionKey(c);showCalendar()}));
    else box.append(button('Újrahitelesítés',()=>connect(c.provider)));
    box.append(button(tr('Beállítások','Settings'),()=>editAccount(c)));
    main.append(box);
@@ -1050,7 +1050,7 @@ async function boot(){
  const reload=button('',()=>refresh('mail'));reload.className='co-premium-refresh';reload.setAttribute('aria-label',tr('Fiókok frissítése','Refresh accounts'));reload.append(folderIcon('refresh'));
  const all=button('Mail',()=>{selectTab('smart');void openSmartFolder(SMART_BUILTINS[0])});all.className='co-premium-all co-premium-view-button';all.setAttribute('aria-pressed','true');all.title=tr('Összes beérkezett','All inboxes');all.prepend(folderIcon('envelope'));
  summary.setAttribute('role','status');reload.setAttribute('aria-describedby','coFolderCountStatus');summary.id='coFolderCountStatus';
- const calendar=button('Calendar',openCalendarHome);calendar.className='co-premium-calendar co-premium-view-button';calendar.setAttribute('aria-pressed','false');calendar.prepend(folderIcon('calendar'));
+ const calendar=button(tr('Naptár','Calendar'),openCalendarHome);calendar.className='co-premium-calendar co-premium-view-button';calendar.setAttribute('aria-pressed','false');calendar.prepend(folderIcon('calendar'));
  const hero=luxuryProfileHero();if(rows.some(canWrite))hero.append(newMailEntry(showMail));view.append(hero);tools.append(all,calendar);view.append(tools,summary);
  const shortcuts=node('div','','co-luxury-account-shortcuts');view.append(shortcuts);
  const previewCard=node('details','','co-inbox-preview');previewCard.open=false;
