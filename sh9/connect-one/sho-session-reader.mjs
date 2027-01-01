@@ -57,3 +57,16 @@ export function createExistingShoSessionReader({client,currentProfile,decodePayl
   return null;
  };
 }
+
+// Read-only, bounded categories for the failure screen. No token, user ID,
+// session ID, email, raw storage value or network request leaves this function.
+export function describeShoAuthStorage(read){
+ try{
+  const raw=read();
+  if(raw===null||raw===undefined)return 'absent';
+  if(typeof raw!=='string'||raw.length>262144)return 'invalid';
+  const stored=JSON.parse(raw);
+  if(!stored||typeof stored!=='object'||Array.isArray(stored))return 'invalid';
+  return typeof stored.access_token==='string'&&stored.access_token.length>0&&typeof stored.refresh_token==='string'&&stored.refresh_token.length>0?'present':'incomplete';
+ }catch(e){return e instanceof SyntaxError?'invalid':'unavailable'}
+}
