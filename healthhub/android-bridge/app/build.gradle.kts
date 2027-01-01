@@ -40,6 +40,9 @@ if ((hhSamsungPilotRequested || hhSamsungIntegratedCandidateRequested) && !hhSam
 // Budy is an internal HH One component, never a second installable application.
 val shoBudyIntegratedCandidate = providers.gradleProperty("shoBudyIntegratedCandidate").orNull == "true"
 val shoPrivateOtaBatch = providers.gradleProperty("shoPrivateOtaBatch").orNull == "true"
+val shoBudyAutoConnectCandidate = providers.gradleProperty("shoBudyAutoConnectCandidate").orNull == "true"
+if(shoBudyIntegratedCandidate && (!shoBudyAutoConnectCandidate || shoPrivateOtaBatch)) error("AutoConnect requires a new separately approved signed candidate; never rebuild 76/77.")
+if(shoBudyAutoConnectCandidate && !shoBudyIntegratedCandidate) error("AutoConnect signing flag requires the integrated Budy release path.")
 if (shoPrivateOtaBatch && !hhSamsungIntegratedCandidateRequested) error("Private OTA batch is signed integrated release only.")
 val shoBudyInternalCompileOnly = providers.gradleProperty("shoBudyInternalCompileOnly").orNull == "true"
 if (providers.gradleProperty("shoBudyFirebasePilot").orNull == "true") {
@@ -103,8 +106,8 @@ android {
             versionCode = 75
             versionName = "0.15.48"
             if (shoBudyIntegratedCandidate) {
-                versionCode = if (shoPrivateOtaBatch) 77 else 76
-                versionName = if (shoPrivateOtaBatch) "0.15.50" else "0.15.49"
+                versionCode = 78
+                versionName = "0.15.51"
             } else if (shoPrivateOtaBatch) {
                 versionCode = 76
                 versionName = "0.15.49"

@@ -94,6 +94,70 @@ internal object BudyNativeLease {
             runCatching{prefs(c).edit().putString("profile",profile).putString("sealed",seal(profile,secret)).putString("token_hash",tokenHash(fcmToken)).commit()}.getOrDefault(false)
         }
     }
+    // AutoConnect uses a native-only proof and independently generated lease.
+    // Pending credentials are encrypted and never authorize notifications.
+    // Retaining a pending candidate permits recovery after an uncertain HTTP
+    // outcome without replacing an already valid server-side registration.
+    private fun randomSecret()=Base64.encodeToString(ByteArray(32).also{SecureRandom().nextBytes(it)},Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP)
+    private fun validToken(value:String)=value.length in 32..4096 && value.all{it in 'A'..'Z'||it in 'a'..'z'||it in '0'..'9'||it=='_'||it==':'||it=='-'}
+    internal class AutoOffer internal constructor(
+        val profile:String,val generation:Long,
+        internal val secret:String,internal val proof:String,
+        val existingKeyHash:String?
+    ){
+        val keyHash=tokenHash(secret)
+        val proofHash=tokenHash(proof)
+    }
+    private fun pendingAuto(c:Context,profile:String,token:String):String?=runCatching{
+        val p=prefs(c);val age=System.currentTimeMillis()-p.getLong("auto_pending_at",0L)
+        if(p.getString("auto_pending_profile",null)!=profile||p.getString("auto_pending_token_hash",null)!=tokenHash(token)||age !in 0L..30L*24L*60L*60L*1000L)return null
+        open(profile,p.getString("auto_pending_sealed",null)?:return null)
+    }.getOrNull()
+    @Synchronized fun autoOffer(c:Context,token:String):AutoOffer?{
+        val profile=ConnectOneNativeRefresh.owner(c)?:return null
+        if(!validToken(token)||!current(c,profile,token,generation))return null
+        val pending=pendingAuto(c,profile,token)
+        val existing=pending?:lease(c)?.takeIf{it.first==profile&&prefs(c).getString("token_hash",null)==tokenHash(token)}?.second
+        return AutoOffer(profile,generation,pending?:randomSecret(),randomSecret(),existing?.let{tokenHash(it)})
+    }
+    @Synchronized private fun stageAuto(c:Context,o:AutoOffer,token:String):Boolean{
+        if(!current(c,o.profile,token,o.generation))return false
+        return runCatching{
+            prefs(c).edit().putString("auto_pending_profile",o.profile)
+                .putString("auto_pending_sealed",seal(o.profile,o.secret))
+                .putString("auto_pending_token_hash",tokenHash(token))
+                .putLong("auto_pending_at",System.currentTimeMillis()).commit()
+        }.getOrDefault(false)
+    }
+    @Synchronized private fun saveAuto(c:Context,o:AutoOffer,token:String,secret:String):Boolean{
+        if(!current(c,o.profile,token,o.generation))return false
+        val ok=runCatching{
+            prefs(c).edit().putString("profile",o.profile).putString("sealed",seal(o.profile,secret))
+                .putString("token_hash",tokenHash(token)).remove("auto_pending_profile")
+                .remove("auto_pending_sealed").remove("auto_pending_token_hash").remove("auto_pending_at").commit()
+        }.getOrDefault(false)
+        if(ok)generation++
+        return ok
+    }
+    // Called only after the authenticated server claim confirms the exact
+    // native lease hash. A confirmed existing lease is not re-enrolled.
+    @Synchronized fun confirmAutoExisting(c:Context,o:AutoOffer,token:String):Boolean{
+        if(!current(c,o.profile,token,o.generation)||o.existingKeyHash==null)return false
+        val confirmed=lease(c)?.takeIf{it.first==o.profile&&prefs(c).getString("token_hash",null)==tokenHash(token)}?.second
+        if(confirmed!=null&&tokenHash(confirmed)==o.existingKeyHash)return true
+        val pending=pendingAuto(c,o.profile,token)?:return false
+        if(tokenHash(pending)!=o.existingKeyHash)return false
+        return saveAuto(c,o,token,pending)
+    }
+    // Background thread; the caller owns the one-use native document offer.
+    fun pairAuto(c:Context,o:AutoOffer,code:String,token:String):Boolean{
+        if(!secretPattern.matches(code)||!validToken(token)||!stageAuto(c,o,token))return false
+        if(!current(c,o.profile,token,o.generation))return false
+        val result=call("budy-native-redeem",code,JSONObject().put("profile",o.profile)
+            .put("keyHash",o.keyHash).put("proof",o.proof).put("fcmToken",token))
+        if(result?.opt("paired")!=true||result.opt("enabled")!=false)return false
+        return saveAuto(c,o,token,o.secret)
+    }
     data class Permission(val profile:String,val sound:Boolean)
     fun authorize(c:Context,event:BudyMailEvent):Permission?{
         val old=lease(c)?:return null;val (profile,secret)=old

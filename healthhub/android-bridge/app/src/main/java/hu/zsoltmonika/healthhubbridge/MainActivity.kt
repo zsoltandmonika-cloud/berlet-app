@@ -296,8 +296,22 @@ class MainActivity : ComponentActivity() {
         return true
     }
 
+    // Only a correlation ID is accepted here. The native WebView must
+    // independently authenticate and claim the browser-authorized request.
+    private fun openBudyAutoConnect(i:Intent?):Boolean{
+        if(i==null||i.action!=Intent.ACTION_VIEW||i.data?.scheme!="healthhubconnect"||i.data?.host!="budy-autoconnect")return false
+        val id=BudyAutoConnectBridge.requestId(i.data?.toString(),"budy-autoconnect")
+        if(BuildConfig.SHO_BUDY_ENABLED&&id!=null&&ConnectOneNativeRefresh.owner(this)!=null){
+            startActivity(Intent(this,Sh9WebActivity::class.java)
+                .putExtra(BudyAutoConnectBridge.EXTRA_REQUEST,id)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+        }else android.widget.Toast.makeText(this,"A BUDY AutoConnect nem érhető el ezen a készüléken.",android.widget.Toast.LENGTH_LONG).show()
+        return true
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if(openBudyAutoConnect(intent)){finish();return}
         if (openLenaWidgetPilot(intent)) { finish(); return }
         if (completeNativeOAuth(intent)) return
         setContentView(buildUi())
@@ -375,6 +389,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (openLenaWidgetPilot(intent)) return
+        if(openBudyAutoConnect(intent))return
         setIntent(intent)
         if (completeNativeOAuth(intent)) return
         // settings deep-links are display-only. In particular, they must not
@@ -608,11 +623,8 @@ class MainActivity : ComponentActivity() {
         }
         root.addView(ownerButton)
         if(BuildConfig.SHO_BUDY_ENABLED){
-            root.addView(Button(this).apply{
-                text="Budy · Android értesítések"
-                setOnClickListener{
-                    startActivity(Intent().setClassName(this@MainActivity,"hu.zsoltmonika.healthhubbridge.BudyFirebasePairingActivity"))
-                }
+            root.addView(TextView(this).apply{
+                text="BUDY · Párosítás a Connect One AutoConnect gombjával."
             })
         }
 
