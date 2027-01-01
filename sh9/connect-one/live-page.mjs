@@ -22,14 +22,14 @@ import {calendarMonthGrid,calendarMonthWindow,calendarAgendaWindow,calendarMonth
 import {hungarianHolidayDay,shiftHolidayDate,annualScheduleVerified,familyCelebrationsForDay} from './calendar-holiday.mjs?v=1';
 import {FAMILY_TABLE,familyDateInput,projectFamilyDates,familyDateMatches} from './calendar-family.mjs?v=1';
 import {GMAIL_LABELS} from './gmail-folders.mjs';
-import {createMailComposer} from './mail-compose.mjs?v=20270101-smart-answer-send-handoff';
+import {createMailComposer} from './mail-compose.mjs?v=20270101-send-response-recovery-1501';
 import {MAIL_FOLDERS,isProviderMailFolder,filterLoadedMail} from './mail-folders.mjs?v=20261228-bootfix-2';
 import {downloadAttachment} from './mail-attachments.mjs';
 import {createMailFrame,createPlainMailBody} from './mail-html-renderer.mjs?v=20261230-clickable-links-1';
 import {createMailReaderFocus} from './mail-reader-focus.mjs?v=20261230-1';
 // Separate opt-in read-only browser pilot. No live startup while LIVE_CONFIG is disabled.
-import {LIVE_CONFIG} from './live-config.mjs?v=20270101-smart-answer-send-handoff';
-import {createConnectOneClient} from './live-client.mjs?v=20270101-smart-answer-send-handoff';
+import {LIVE_CONFIG} from './live-config.mjs?v=20270101-send-response-recovery-1501';
+import {createConnectOneClient} from './live-client.mjs?v=20270101-send-response-recovery-1501';
 import {createExistingShoSessionReader} from './sho-session-reader.mjs';
 import {consumeOAuthMessage} from './oauth-handoff.mjs';
 const main=document.getElementById('liveMain'), notice=document.getElementById('liveNotice');
@@ -545,7 +545,7 @@ async function boot(){
      makeAction(tr('Továbbítás','Forward'),'M15 5l6 6-6 6 M21 11H9q-7 0-7 9',()=>compose(c,'forward',original))
     );
     // Optional UI loads independently. A missing chunk cannot block manual replies.
-    if(LIVE_CONFIG.mailAssistedReplyEnabled===true)void import('./mail-reply-dialog.mjs?v=20270101-smart-answer-send-handoff').then(module=>{
+    if(LIVE_CONFIG.mailAssistedReplyEnabled===true)void import('./mail-reply-dialog.mjs?v=20270101-send-response-recovery-1501').then(module=>{
      if(!detail.isConnected||profile()!==p||!module.pilotEnabled(LIVE_CONFIG,p))return;
      assistant=module.attachReplyDialog;
      const assist=makeAction(tr('Léna · AI-válasz','Léna · AI-Assisted Reply'),module.spark,()=>reply(true),'co-reply-assist');
