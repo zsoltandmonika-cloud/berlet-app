@@ -159,8 +159,9 @@ export function createMailComposer({action,replyAssistant=null,composeAssistant=
  submit.type='submit';submit.disabled=true;cancel.type='button';
  const draftButton=extended&&action==='send'&&typeof onSaveDraft==='function'?node('button',tr('Piszkozat mentése','Save draft'),'co-tool'):null;
  if(draftButton)draftButton.type='button';
- let busy=false,closed=false,uncertain=false,dictating=false,voice=null,assistant=null;
- const update=()=>{submit.disabled=busy||closed||uncertain||reading||dictating||!isActive()||!!assistant?.isOpen()||(singleSend?!inputs.body.value.trim():!check.checked);if(draftButton)draftButton.disabled=busy||closed||uncertain||reading||dictating||!!assistant?.isOpen();if(picker)picker.disabled=busy||closed||uncertain||reading;if(filesList)for(const b of filesList.querySelectorAll('button'))b.disabled=busy||closed||uncertain||reading;if(historyPanel)for(const b of historyPanel.querySelectorAll('button'))b.disabled=busy||closed||uncertain||reading;voice?.sync();assistant?.sync()};
+ let busy=false,closed=false,uncertain=false,dictating=false,voice=null,assistant=null,reviewState=null;
+ const reviewAllowed=()=>!reviewState?.commitment||reviewState.approvedBody===inputs.body.value;
+ const update=()=>{submit.disabled=busy||closed||uncertain||reading||dictating||!isActive()||!!assistant?.isOpen()||!reviewAllowed()||(singleSend?!inputs.body.value.trim():!check.checked);if(draftButton)draftButton.disabled=busy||closed||uncertain||reading||dictating||!!assistant?.isOpen();if(picker)picker.disabled=busy||closed||uncertain||reading;if(filesList)for(const b of filesList.querySelectorAll('button'))b.disabled=busy||closed||uncertain||reading;if(historyPanel)for(const b of historyPanel.querySelectorAll('button'))b.disabled=busy||closed||uncertain||reading;voice?.sync();assistant?.sync()};
  if(action==='send'){
   const bodyLabel=inputs.body.parentNode,wrap=node('div','','co-native-dictation-field'),mic=node('button','','co-native-dictation-mic'),language=node('button','','co-native-dictation-language'),hint=node('small','','co-native-dictation-status');
   mic.type=language.type='button';hint.setAttribute('role','status');
@@ -170,7 +171,7 @@ export function createMailComposer({action,replyAssistant=null,composeAssistant=
   voice=attachNativeDictation({input:inputs.body,button:mic,languageButton:language,status:hint,root,en,doc,isActive,canStart:()=>!busy&&!closed&&!uncertain&&!reading,onBusy:value=>{dictating=value;check.checked=false;update()}});
  }
  check.onchange=update;
- form.oninput=e=>{if(e.target!==check){check.checked=false;update()}};
+ form.oninput=e=>{if(e.target!==check){check.checked=false;if(reviewState?.commitment&&e.target===inputs.body){reviewState.approvedBody=null;reviewState.checkbox.checked=false;reviewState.label.textContent=inputs.body.value===reviewState.originalBody?reviewState.commitment:tr('Ellenőriztem a módosított válasz vállalásait.','I reviewed the commitments in the edited reply.');}update()}};
  cancel.onclick=()=>{if(!busy&&!reading){if(!closed&&!uncertain&&(attachments.length||Object.entries(inputs).some(([k,v])=>v.value!==(k==='body'?initialComposeBody(signature):'')))&&!globalThis.confirm?.(tr('Elveted a nem mentett levelet?','Discard the unsaved message?')))return;voice?.cancel();closed=true;historyVersion++;historyController?.abort();historyRows=[];historyGroups=[];attachments=[];onCancel()}};
  if(draftButton)draftButton.onclick=async()=>{
   if(busy||closed||uncertain||reading||dictating||assistant?.isOpen()||!isActive())return;
@@ -190,7 +191,7 @@ export function createMailComposer({action,replyAssistant=null,composeAssistant=
   }finally{busy=false;cancel.disabled=false;check.disabled=closed||uncertain;Object.values(inputs).forEach(i=>i.disabled=closed||uncertain);check.checked=false;update()}
  };
  form.onsubmit=async e=>{
-  e.preventDefault();if(busy||closed||uncertain||reading||dictating||assistant?.isOpen()||!isActive()||(!singleSend&&!check.checked))return;
+  e.preventDefault();if(busy||closed||uncertain||reading||dictating||assistant?.isOpen()||!isActive()||!reviewAllowed()||(!singleSend&&!check.checked))return;
   let payload;try{payload=composePayload({action,provider,fullCompose:extended,attachments,...Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.value])),messageId:original?.id,folder:original?.folder})}
   catch{status.textContent='Ellenőrizd a címzetteket és a levél tartalmát.';return}
   if(extended&&!attachments.length&&/(?:csatol(?:tam|om|va|mány)|mellékel(?:tem|ve)|attached|attachment|enclosed)/iu.test(inputs.body.value)&&!globalThis.confirm?.(tr('A levél szövege csatolmányt említ, de nincs kiválasztott fájl. Ennek ellenére elküldöd?','The message mentions an attachment, but no file is selected. Send anyway?')))return;
@@ -222,7 +223,7 @@ export function createMailComposer({action,replyAssistant=null,composeAssistant=
   if(!canEdit())return;
   // Only the composer edits the body. Preserve the entire current value, even
   // if the owner changed the original signature. Never truncate or overwrite.
-  const insert=draft=>{
+  const insert=(draft,reviewMeta=null)=>{
    if(!canEdit()||!assistant?.isOpen())return 'inactive';
    const current=inputs.body.value,clean=draft.trim();
    if(!clean||current.includes(clean))return 'duplicate';
@@ -232,6 +233,19 @@ export function createMailComposer({action,replyAssistant=null,composeAssistant=
    if(next.length>inputs.body.maxLength)return 'too_long';
    inputs.body.value=next;inputs.body.setSelectionRange(clean.length,clean.length);
    inputs.body.dispatchEvent(new doc.defaultView.Event('input',{bubbles:true}));
+   if(singleSend&&reviewMeta){
+    reviewState?.notice.remove();reviewState=null;
+    if(reviewMeta.warning||reviewMeta.commitment){
+     const notice=node('aside','','co-reply-warnings co-inline-reply-review');notice.setAttribute('role','group');
+     notice.append(node('strong',tr('Lilli · Ellenőrizd küldés előtt','Lilli · Check before sending')));
+     if(reviewMeta.warning)notice.append(node('span',reviewMeta.warning));
+     const commitment=reviewMeta.commitment||'',checkbox=node('input'),label=node('span',commitment);
+     reviewState={notice,commitment,checkbox,label,originalBody:next,approvedBody:null};
+     if(commitment){checkbox.type='checkbox';const row=node('label','','co-compose-confirm co-inline-commitment');row.classList.remove('co-compose-confirm');row.append(checkbox,label);notice.append(row);checkbox.onchange=()=>{if(reviewState?.checkbox===checkbox){reviewState.approvedBody=checkbox.checked?inputs.body.value:null;update()}};}
+     inputs.body.parentNode.after(notice);
+    }
+    update();
+   }
    return 'inserted';
   };
   try{
