@@ -242,7 +242,7 @@ export function createCalendarEditor({provider,accountLabel,selectedDate,origina
    if(!isActive())return;
    const code=e?.message;
    uncertain=['calendar_write_outcome_unknown','session_changed','calendar_event_changed'].includes(code);
-   status.textContent=uncertain?tr('Az esemény állapota megváltozott vagy a mentés eredménye bizonytalan. Frissítsd a naptárt, ne ismételd meg a mentést.','Event changed or save result is uncertain. Refresh the calendar; do not retry.'):tr('A művelet nem sikerült. Ellenőrizd a jogosultságokat és az adatokat.','Action failed. Check permissions and values.');
+   status.textContent=uncertain?tr('Az esemény állapota megváltozott vagy a mentés eredménye bizonytalan. Frissítsd a naptárt, ne ismételd meg a mentést.','Event changed or save result is uncertain. Refresh the calendar; do not retry.'):['calendar_write_disabled','calendar_write_consent_required','provider_permission_denied'].includes(code)?tr('Ebbe a naptárba nem sikerült menteni. A beírt adatok megmaradtak.','Could not save to this calendar. Your entries are unchanged.'):tr('A művelet nem sikerült. Ellenőrizd az adatokat.','Action failed. Check the entries.');
    confirmed.checked=false;
   }finally{busy=false;update()}
  }
