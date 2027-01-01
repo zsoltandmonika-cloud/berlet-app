@@ -152,7 +152,7 @@ internal class BudyAutoConnectBridge(
             val fields=value?.keys()?.asSequence()?.toSet()
             val code=value?.opt("code") as? String
             val paired=state=="paired"&&fields==setOf("state")
-            val grant=state=="grant"&&fields==setOf("state","code","expiresIn")&&code!=null&&codePattern.matches(code)&&value.opt("expiresIn")==120
+            val grant=state=="grant"&&fields==setOf("state","code","expiresIn")&&code!=null&&codePattern.matches(code)&&value?.opt("expiresIn")==120
             if(!paired&&!grant){busy=false;fail(view,a.pending,"claim_invalid");return@evaluateJavascript}
             scope.launch{
                 try{
