@@ -2,6 +2,7 @@ import copy
 import unittest
 from unittest.mock import patch
 from budy_manifest import A, ET, FCM, PACKAGE, SIGNER, compare, read_apk, resolve_references
+from budy_autoconnect_manifest import EXPECTED, compare_autoconnect
 
 
 class ManifestTests(unittest.TestCase):
@@ -10,7 +11,7 @@ class ManifestTests(unittest.TestCase):
             android:versionCode="75" android:versionName="0.15.48">
             <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
             <application android:allowBackup="false">
-              <activity android:name="Main" android:exported="true">
+              <activity android:name="{PACKAGE}.MainActivity" android:exported="true">
                 <intent-filter><action android:name="android.intent.action.MAIN"/></intent-filter>
               </activity>
             </application></manifest>''')
@@ -19,6 +20,9 @@ class ManifestTests(unittest.TestCase):
         self.new.set(A+"versionName", "0.15.49")
         app = self.new.find("application")
         for item in ET.parse("app/src/budyFirebase/AndroidManifest.xml").find("application"):
+            # MainActivity is a manifest merge overlay, not a new component.
+            if item.get(A+"name") == ".MainActivity":
+                continue
             if item.get(A+"name").startswith("."):
                 item.set(A+"name", PACKAGE+item.get(A+"name"))
             app.append(item)
@@ -60,6 +64,24 @@ class ManifestTests(unittest.TestCase):
         ET.SubElement(alias, "intent-filter")
         with self.assertRaises(ValueError):
             compare(self.base, self.new)
+
+    def test_autoconnect_exact_filter_only(self):
+        candidate = copy.deepcopy(self.new)
+        main = candidate.find("application/activity")
+        actual = ET.parse("app/src/budyFirebase/AndroidManifest.xml").find("application/activity[@"+A+"name='.MainActivity']/intent-filter")
+        self.assertIsNotNone(actual)
+        main.append(copy.deepcopy(actual))
+        compare_autoconnect(self.base, candidate)
+        with self.assertRaises(ValueError):
+            compare(self.base, candidate)
+        for host in ['settings', 'evil.invalid']:
+            bad = copy.deepcopy(candidate)
+            bad.find('application/activity/intent-filter/data').set(A+'host', host)
+            with self.assertRaises(ValueError):
+                compare_autoconnect(self.base, bad)
+        main.append(copy.deepcopy(EXPECTED))
+        with self.assertRaises(ValueError):
+            compare_autoconnect(self.base, candidate)
 
     @patch("budy_manifest.subprocess.check_output")
     def test_certificate(self, command):
