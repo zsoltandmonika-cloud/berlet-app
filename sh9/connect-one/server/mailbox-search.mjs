@@ -1,4 +1,4 @@
-import {normalizeMail} from '../provider-read.mjs';
+import {normalizeMail,mapGmailMetadata} from '../provider-read.mjs';
 import {normalizeRecord} from '../account-model.mjs';
 import {MAIL_FOLDERS,validGraphFolderId,validMailFolder} from '../mail-folders.mjs';
 import {validGmailMessageId} from '../gmail-detail.mjs';
@@ -9,8 +9,8 @@ function next(v){if(v===undefined||v===null)return null;if(typeof v!=='string'||
 function gmailUrl(base,params){return base+'?'+new URLSearchParams(params)}
 export function graphSearchUrl(q){
  if(!validMailSearchQuery(q)||/["\\]/.test(q))throw Error('invalid_mail_search');
- const params=new URLSearchParams({'$search':'"'+q+'"','$top':String(MAIL_PAGE_SIZE),'$select':'id,subject,receivedDateTime,isRead,from,bodyPreview,importance,flag,hasAttachments,parentFolderId'});
- return 'https://graph.microsoft.com/v1.0/me/messages?'+params;
+ const params={'$search':'"'+q+'"','$top':String(MAIL_PAGE_SIZE),'$select':'id,subject,receivedDateTime,isRead,from,bodyPreview,importance,flag,hasAttachments,parentFolderId'};
+ return 'https://graph.microsoft.com/v1.0/me/messages?'+Object.entries(params).map(([k,v])=>encodeURIComponent(k)+'='+encodeURIComponent(v)).join('&');
 }
 export function graphSearchPathAllowed(raw,userId=null){
  if(typeof raw!=='string'||raw.length>16000||/[\x00-\x1f\x7f\\#]/.test(raw))return false;
@@ -29,14 +29,14 @@ export async function readMailboxSearchPage({account,query,cursor=null,transport
   const data=await transport(gmailUrl(GMAIL,{q:query,includeSpamTrash:'true',maxResults:String(MAIL_PAGE_SIZE),fields:'messages(id),nextPageToken',...(cursor===null?{}:{pageToken:cursor})}),{signal});
   const messages=data?.messages??[];
   if(!Array.isArray(messages)||messages.length>MAIL_PAGE_SIZE)throw Error('invalid_provider_response');
-  for(const m of messages){
+  const pageRows=await mapGmailMetadata(messages,async m=>{
    check();if(!validGmailMessageId(m?.id))throw Error('invalid_provider_id');
    const url=gmailUrl(GMAIL+'/'+encodeURIComponent(m.id),{format:'metadata',fields:'id,internalDate,labelIds,payload(headers),snippet'})+'&metadataHeaders=Subject&metadataHeaders=From';
    const raw=await transport(url,{signal});
    if(raw?.id!==m.id)throw Error('message_id_mismatch');
-   rows.push({...normalizeRecord(account,'mail',normalizeMail('gmail',raw,true,false,true)),gmailLabel:gmailFolder(raw.labelIds)});
-  }
-  check();return {rows,next:next(data?.nextPageToken),warnings:[]};
+   return {...normalizeRecord(account,'mail',normalizeMail('gmail',raw,true,false,true)),gmailLabel:gmailFolder(raw.labelIds)};
+  },{parallel:true,signal});
+  check();return {rows:pageRows,next:next(data?.nextPageToken),warnings:[]};
  }
  if(!['outlook','m365'].includes(account.provider))throw Error('invalid_mail_search');
  const result=await transport.readGraphMailboxSearch(query,{cursor,signal});
@@ -59,5 +59,5 @@ export async function readMailboxSearchPage({account,query,cursor=null,transport
   if(!folder)throw Error('invalid_mail_folder');
   rows.push({...normalizeRecord(account,'mail',normalizeMail(account.provider,raw,true,true)),folder});
  }
- check();return {rows,next:next(result.next),warnings:result.rejected?[{code:'mail_pagination_unverified'}]:[]};
+ check();return {rows,next:next(result.next),warnings:result.rejected?[{code:'mail_pagination_unverified'}]:result.next===null&&rows.length===MAIL_PAGE_SIZE?[{code:'search_result_limit'}]:[]};
 }
