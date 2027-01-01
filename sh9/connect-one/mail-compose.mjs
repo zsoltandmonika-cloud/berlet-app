@@ -234,7 +234,7 @@ export function createMailComposer({action,replyAssistant=null,provider='outlook
    return 'inserted';
   };
   try{
-   assistant=replyAssistant.attach({root,canEdit,insert,onVisibilityChange:update});
+   assistant=replyAssistant.attach({root,canEdit,insert,canAutoInsert:()=>canEdit()&&inputs.body.value===initialComposeBody(signature),onVisibilityChange:update});
    if(replyAssistant.open)assistant.open();
    update();
   }catch{status.textContent=tr('Léna nem érhető el. Válaszolj kézzel.','Léna is unavailable. Write your reply manually.')}
