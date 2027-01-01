@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createExistingShoSessionReader} from './sho-session-reader.mjs';
+import {createExistingShoSessionReader,describeShoAuthStorage} from './sho-session-reader.mjs';
 const owner='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',sid='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',other='cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 const fresh=()=>({sub:owner,session_id:sid,exp:Date.now()/1000+3600});
 const expired=()=>({...fresh(),exp:Date.now()/1000-1});
@@ -76,4 +76,15 @@ test('ordinary operation never retries or refreshes explicitly',async()=>{
  const f=fixture({users:[{error:{status:503}}]});
  assert.equal(await f.reader('m'),null);
  assert.deepEqual(f.counts(),{reads:1,verifies:1,refreshes:0,waits:0});
+});
+
+test('storage diagnostics return categories only and never mutate storage',()=>{
+ const fixture=[
+ [null,'absent'],[undefined,'absent'],['{','invalid'],['[]','invalid'],
+ [JSON.stringify({access_token:'private-fixture'}),'incomplete'],
+ [JSON.stringify({access_token:'private-fixture',refresh_token:'private-refresh'}),'present'],
+ ['x'.repeat(262145),'invalid']
+ ];
+ for(const [raw,expected] of fixture)assert.equal(describeShoAuthStorage(()=>raw),expected);
+ assert.equal(describeShoAuthStorage(()=>{throw Error('private-error')}),'unavailable');
 });
