@@ -49,7 +49,8 @@ stage encrypt
 expected_recipient_cert_sha256="$(sed -n 's/^# OTA_RECIPIENT_CERT_SHA256=//p' "$kit/build.sh" | head -n1)"
 actual_recipient_cert_sha256="$(openssl x509 -in "$original/recipient.pem" -noout -fingerprint -sha256 | cut -d= -f2 | tr -d ':' | tr '[:upper:]' '[:lower:]')"
 [[ "$expected_recipient_cert_sha256" =~ ^[0-9a-f]{64}$ ]]
-test "$actual_recipient_cert_sha256" = "$expected_recipient_cert_sha256"for name in HH-One-76-bridge HH-One-77-budy; do
+test "$actual_recipient_cert_sha256" = "$expected_recipient_cert_sha256"
+for name in HH-One-76-bridge HH-One-77-budy; do
   openssl cms -encrypt -binary -aes-256-gcm -outform DER -in "$RUNNER_TEMP/$name.apk" -out "$RUNNER_TEMP/private-ota-envelopes/$name.apk.cms" \
     -recip "$original/recipient.pem" -keyopt rsa_padding_mode:oaep -keyopt rsa_oaep_md:sha256
   test -s "$RUNNER_TEMP/private-ota-envelopes/$name.apk.cms"
