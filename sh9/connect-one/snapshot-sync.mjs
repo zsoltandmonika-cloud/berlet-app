@@ -2,9 +2,10 @@
 // No persistence, write API, delta cursor, or background scheduler in this layer.
 import {accountKey,normalizeRecord} from './account-model.mjs';
 
-export async function collectSnapshot({account,adapter,kind,window,maxPages=10,signal}){
+export async function collectSnapshot({account,adapter,kind,window,maxPages=10,signal,mailPageSize=undefined}){
  const key=accountKey(account.profile,account.provider,account.id);
  if(key!==account.key||!['mail','calendar'].includes(kind)||!Number.isInteger(maxPages)||maxPages<1||maxPages>50)throw Error('invalid_snapshot');
+ if(mailPageSize!==undefined&&(kind!=='mail'||!Number.isInteger(mailPageSize)||mailPageSize<1||mailPageSize>50))throw Error('invalid_page_size');
  if(kind==='calendar'&&!window)throw Error('calendar_window_required');
  const call=kind==='mail'?adapter.inbox:adapter.calendar;
  if(typeof call!=='function')throw Error('invalid_adapter');
@@ -12,7 +13,7 @@ export async function collectSnapshot({account,adapter,kind,window,maxPages=10,s
  let cursor=null;
  for(let page=0;page<maxPages;page++){
   if(signal?.aborted)throw Error('request_aborted');
-  const data=await call.call(adapter,{...(kind==='calendar'?{start:window.start,end:window.end}:account.provider!=='gmail'?{pageSize:50}:{}),cursor,signal});
+  const data=await call.call(adapter,{...(kind==='calendar'?{start:window.start,end:window.end}:mailPageSize!==undefined?{pageSize:mailPageSize}:account.provider!=='gmail'?{pageSize:50}:{}),cursor,signal});
   if(signal?.aborted)throw Error('request_aborted');
   if(!data||!Array.isArray(data.rows)||!Array.isArray(data.warnings)||!(data.next===null||typeof data.next==='string'&&data.next.length>0&&data.next.length<=20000))throw Error('invalid_snapshot_page');
   for(const item of data.rows){
