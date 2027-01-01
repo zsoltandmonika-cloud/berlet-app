@@ -849,3 +849,20 @@ body:has(#liveMain > .co-calendar-overview):has(#liveTabs:not([hidden])) > .co-c
 .co-calendar-overview .co-family-panel:not([open]) > summary{align-content:center}
 .co-premium-overview .co-inbox-preview:not([open]) > .co-inbox-preview-toggle{height:calc(var(--co-uniform-control-height) - 2px)}
 @media(max-width:360px){.co-luxury-account-tile > .co-luxury-account-name{font-size:10px}}
+
+/* Signature AI action: distinguish it from ordinary mail controls in both themes. */
+:root[data-owner] :is(.co-reply-launch,.co-mail-detail .co-mail-actions .co-reply-assist){
+ background:linear-gradient(145deg,#572c3a,#35282d);border-color:#b86e92;color:#ffe5ef;
+ box-shadow:inset 0 1px 1px #ffcfde38,0 0 10px #cc719b24;
+}
+:root[data-owner] :is(.co-reply-launch,.co-mail-detail .co-mail-actions .co-reply-assist) svg{color:#f29abe;stroke:currentColor}
+:root[data-owner] .co-signature-editor-head .co-signature-send:enabled svg,
+:root[data-owner] .co-signature-editor-head .co-signature-send[data-send-feedback="accepted"] svg{stroke:#65e8a3}
+:root[data-owner] .co-signature-editor-head .co-signature-send:enabled,
+:root[data-owner] .co-signature-editor-head .co-signature-send[data-send-feedback="accepted"]{
+ border-color:#4bc987;background:linear-gradient(145deg,#244b3a,#183127);color:#65e8a3;
+ box-shadow:inset 0 1px 1px #b4ffd533,0 0 10px #56e69b25;opacity:1;
+}
+.co-signature-send[data-send-feedback="accepted"] svg{animation:co-send-flight 440ms ease-out both}
+@keyframes co-send-flight{0%{transform:translate(0,0) scale(1);opacity:1}55%{transform:translate(9px,-9px) scale(.8);opacity:0}56%{transform:translate(-5px,5px) scale(.8);opacity:0}100%{transform:translate(0,0) scale(1);opacity:1}}
+@media(prefers-reduced-motion:reduce){.co-signature-send[data-send-feedback="accepted"] svg{animation:none}}
