@@ -856,7 +856,7 @@ try:
             cp.get_by_role("button",name="Fixture account",exact=True).click()
             expect(cp.get_by_role("heading",name="Új esemény",exact=True)).to_be_visible()
             assert not any(c.get("kind") in ("calendar-edit-capabilities","calendar-edit-action") for c in calls[before_open:])
-            expect(cp.locator(".co-full-calendar-editor input[name=title]")).to_be_visible()
+            expect(cp.locator(".co-full-calendar-editor").get_by_role("textbox",name="Cím",exact=True)).to_be_visible()
             cp.get_by_role("button",name="Mégse",exact=True).click()
             expect(cp.locator("#liveCalendarHero .co-signature-compose")).to_be_visible()
             assert not any(c.get("kind")=="calendar-edit-action" for c in calls[before_open:])
