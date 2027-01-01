@@ -30,6 +30,15 @@ run("update sho_intelligence_private.reply_relay_policy_v1 set global_ready=true
 assert issue()["ok"]
 assert not issue()["ok"]
 assert json.loads(run("set role service_role;select public.sho_reply_relay_access_v1('%s','%s','zsolt')"%(A,S)))["ok"]
+def access(profile):
+ return json.loads(run("set role service_role;select public.sho_reply_relay_access_v1('%s','%s','%s')"%(A,S,profile)))["ok"]
+assert not access("monika")
+run("insert into sho_intelligence_private.reply_relay_policy_v1(owner_id,profile,enabled,global_ready) values ('%s','monika',true,true)"%A)
+assert not access("monika")
+run("insert into public.hh_profile_access values ('%s','monika')"%A)
+assert access("monika") and access("zsolt")
+run("update sho_intelligence_private.reply_relay_policy_v1 set enabled=false where profile='monika'")
+assert not access("monika") and access("zsolt")
 run("delete from auth.sessions")
 assert not json.loads(run("set role service_role;select public.sho_reply_relay_access_v1('%s','%s','zsolt')"%(A,S)))["ok"]
 print("PASS scoped Oracle issue, disabled policy, one-use gesture, live session revocation and no broad grants")

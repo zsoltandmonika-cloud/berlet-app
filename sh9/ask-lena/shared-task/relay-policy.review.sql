@@ -13,7 +13,7 @@ revoke all on sho_intelligence_private.reply_relay_policy_v1 from public,anon,au
 grant usage on schema sho_intelligence_private to sho_connect_one_runtime;
 create function sho_intelligence_private.reply_relay_access_v1(p_uid uuid,p_session uuid,p_profile text)
 returns boolean language sql stable security definer set search_path='' as $$
- select coalesce(p_profile='zsolt' and p_uid is not null and p_session is not null
+ select coalesce(p_profile in ('zsolt','monika') and p_uid is not null and p_session is not null
  and exists(select 1 from sho_intelligence_private.reply_relay_policy_v1 p
   where p.owner_id=p_uid and p.profile=p_profile and p.enabled and p.global_ready)
  and exists(select 1 from public.hh_profile_access a where a.user_id=p_uid and a.profile_key=p_profile)

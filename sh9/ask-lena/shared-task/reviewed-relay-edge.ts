@@ -15,11 +15,13 @@ Deno.serve(async req=>{
   let size=0,raw='';const decoder=new TextDecoder('utf-8',{fatal:true});
   try{while(true){const {done,value}=await rd.read();if(done)break;size+=value.byteLength;if(size>64000){await rd.cancel();return no('invalid_request',400)}raw+=decoder.decode(value,{stream:true})}raw+=decoder.decode()}finally{rd.releaseLock()}
   let body;try{body=JSON.parse(raw)}catch{return no('invalid_request',400)}
+  const profile=body&&Object.hasOwn(body,'profile')?body.profile:'zsolt';
+  if(!['zsolt','monika'].includes(profile))return no('invalid_request',400);
   const claims=JSON.parse(atob(auth.slice(7).split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));
   const verifyIdentity=async()=>{
    if(req.signal.aborted||!validRelayId(claims.sub)||!validRelayId(claims.session_id)||claims.role!=='authenticated'||claims.aud!=='authenticated'||claims.iss!==base+'/auth/v1'||claims.exp<=Date.now()/1000||claims.is_anonymous===true)return null;
    const r=await fetch(base+'/auth/v1/user',{headers:{authorization:auth,apikey:anon},redirect:'error',signal:AbortSignal.any([req.signal,AbortSignal.timeout(6000)])});
-   if(!r.ok)return null;const u=await r.json();return u.id===claims.sub&&u.is_anonymous!==true?{ownerId:u.id,sessionId:claims.session_id,profile:'zsolt'}:null;
+   if(!r.ok)return null;const u=await r.json();return u.id===claims.sub&&u.is_anonymous!==true?{ownerId:u.id,sessionId:claims.session_id,profile}:null;
   };
   const rpc=async(name,args)=>{
    const r=await fetch(base+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:service,Authorization:'Bearer '+service,'Content-Type':'application/json'},body:JSON.stringify(args),redirect:'error',signal:AbortSignal.timeout(6000)});
