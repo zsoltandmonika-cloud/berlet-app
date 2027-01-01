@@ -813,3 +813,8 @@ body:has(#liveMain > .co-premium-overview) .co-header-mail{display:flex;align-it
  body:has(#liveMain > :is(.co-calendar-overview,.co-premium-overview)) .co-header .co-pills{gap:4px}
  body:has(#liveMain > :is(.co-calendar-overview,.co-premium-overview)) .co-header .co-profile-pill{padding-inline:7px}
 }
+
+/* Calendar overview only: profile card precedes navigation, never duplicated. */
+.co-calendar-hero-slot{display:none}
+body:has(#liveMain > .co-calendar-overview):has(#liveTabs:not([hidden])) > .co-calendar-hero-slot{display:block;flex:none;min-width:0;padding-inline:1px}
+.co-calendar-hero-slot > .co-luxury-hero{height:60px;min-height:60px}
