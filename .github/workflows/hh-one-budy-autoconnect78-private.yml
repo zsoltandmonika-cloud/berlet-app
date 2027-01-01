@@ -1,0 +1,142 @@
+name: BUDY AutoConnect Build 78 private signed candidate (no publication)
+on:
+  push:
+    branches: [build/budy-autoconnect-78-private]
+    paths:
+      - '.github/budy-autoconnect78/**'
+      - '.github/workflows/hh-one-budy-autoconnect78-private.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: sho-connect-one-native-signed
+  cancel-in-progress: false
+jobs:
+  signed-autoconnect:
+    if: github.repository == 'zsoltandmonika-cloud/berlet-app' && github.ref == 'refs/heads/build/budy-autoconnect-78-private'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+          cache-disabled: true
+          build-scan-publish: false
+      - name: Pin candidate, previous approved tools and exact native scope
+        run: |
+          set -euo pipefail
+          test -d "$ANDROID_HOME/platforms/android-36" || sdkmanager 'platforms;android-36'
+          test -x "$ANDROID_HOME/build-tools/35.0.0/apksigner" || sdkmanager 'build-tools;35.0.0'
+          git diff --exit-code a766515e7676af9067f58216130a1e32a63b7fd4 HEAD -- .github/budy76 .github/private-ota-batch healthhub/android-bridge/scripts/load-samsung-sdk-secrets.py
+          git diff --exit-code 19f46a9445f8fea5535da2e54eb2f6ba0ebb4f73 HEAD -- .github/budy-autoconnect78
+          python3 - <<'PY'
+          import subprocess
+          base='a766515e7676af9067f58216130a1e32a63b7fd4'
+          head='b671de64af75cd42f118c6c3cfd437a03e556c35'
+          p='healthhub/android-bridge/'
+          k=p+'app/src/main/java/hu/zsoltmonika/healthhubbridge/'
+          f=p+'app/src/budyFirebase/kotlin/hu/zsoltmonika/healthhubbridge/'
+          expected={'.github/workflows/sho-budy-autoconnect-native-qa.yml',p+'app/build.gradle.kts',p+'app/src/budyFirebase/AndroidManifest.xml',f+'BudyFirebaseAutoConnector.kt',f+'BudyFirebasePairingActivity.kt',k+'BudyAutoConnectBridge.kt',k+'BudyNativeLease.kt',k+'MainActivity.kt',k+'Sh9WebActivity.kt',p+'app/src/test/java/hu/zsoltmonika/healthhubbridge/BudyAutoConnectTest.kt',p+'scripts/budy_autoconnect_manifest.py',p+'scripts/test_budy_manifest.py'}
+          actual=set(subprocess.check_output(['git','diff','--name-only',base,head],text=True).splitlines())
+          assert actual==expected,(actual-expected,expected-actual)
+          PY
+          python3 -B -m unittest discover -s .github/budy76
+          git worktree add --detach "$RUNNER_TEMP/autoconnect78-debug" b671de64af75cd42f118c6c3cfd437a03e556c35
+      - name: Exact candidate regression gates and both native compile configurations
+        run: |
+          set -euo pipefail
+          python3 -m pip install --disable-pip-version-check Pillow==11.3.0
+          cd "$RUNNER_TEMP/autoconnect78-debug"
+          bridge=healthhub/android-bridge
+          test -z "$(git status --porcelain)"
+          (cd "$bridge"; python3 -B scripts/test_budy_manifest.py)
+          node --test "$bridge"/tests/{premium-widgets-build75,dropbox-uploader-recovery-20261122,lena-native-widget-01529,lena-pwa-voice-01531,lena-inline-voice-01533}.test.cjs
+          python3 "$bridge/scripts/export-widget-brands.py"
+          test -s "$bridge/app/src/main/assets/co-widget-brands/manifest.json"
+          (cd "$bridge"; gradle :app:assembleDebug :app:testDebugUnitTest --no-daemon)
+          cp "$bridge/app/build/outputs/apk/debug/app-debug.apk" "$RUNNER_TEMP/autoconnect78-no-budy.apk"
+          (cd "$bridge"; gradle :app:assembleDebug :app:testDebugUnitTest -PshoBudyInternalCompileOnly=true --no-daemon)
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          analyzer=$(find -L "$ANDROID_HOME/cmdline-tools" -type f -name apkanalyzer | sort -V | tail -1)
+          test -x "$analyzer"
+          export PATH="$tools:$(dirname "$analyzer"):$PATH"
+          python3 "$bridge/scripts/budy_autoconnect_manifest.py" "$RUNNER_TEMP/autoconnect78-no-budy.apk" "$bridge/app/build/outputs/apk/debug/app-debug.apk"
+          git rev-parse HEAD > "$RUNNER_TEMP/autoconnect78-debug-ok"
+      - name: Prepare pristine signed candidate source
+        run: |
+          set -euo pipefail
+          git worktree add --detach "$RUNNER_TEMP/autoconnect78-sign" b671de64af75cd42f118c6c3cfd437a03e556c35
+          cd "$RUNNER_TEMP/autoconnect78-sign"
+          python3 healthhub/android-bridge/scripts/export-widget-brands.py
+          test -s healthhub/android-bridge/app/src/main/assets/co-widget-brands/manifest.json
+      - name: Verify the original Build 75 artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          USE_URL: ${{ secrets.BUDY76_INPUT_URL != '' }}
+        run: |
+          set -euo pipefail
+          if [[ "$USE_URL" != true ]]; then
+            python3 -B .github/budy76/fetch_input.py --baseline
+          fi
+      - name: Validate existing approved protected inputs before signing
+        env:
+          BUDY76_INPUT_URL: ${{ secrets.BUDY76_INPUT_URL }}
+          BUDY76_INPUT_00: ${{ secrets.BUDY76_INPUT_00 }}
+          BUDY76_INPUT_01: ${{ secrets.BUDY76_INPUT_01 }}
+          BUDY76_INPUT_02: ${{ secrets.BUDY76_INPUT_02 }}
+          BUDY76_INPUT_03: ${{ secrets.BUDY76_INPUT_03 }}
+          BUDY76_INPUT_04: ${{ secrets.BUDY76_INPUT_04 }}
+        run: python3 -B .github/budy76/fetch_input.py
+      - name: Build and verify signed Build 78, encrypt only to existing approved owner recipient
+        env:
+          HH_OTA_KEYSTORE_B64: ${{ secrets.HH_OTA_KEYSTORE_B64 }}
+          HH_OTA_KEYSTORE_PASSWORD: ${{ secrets.HH_OTA_KEYSTORE_PASSWORD }}
+          HH_OTA_KEY_ALIAS: ${{ secrets.HH_OTA_KEY_ALIAS }}
+          HH_OTA_KEY_PASSWORD: ${{ secrets.HH_OTA_KEY_PASSWORD }}
+          HH_SAMSUNG_SDK_AAR_B64_00: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_00 }}
+          HH_SAMSUNG_SDK_AAR_B64_01: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_01 }}
+          HH_SAMSUNG_SDK_AAR_B64_02: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_02 }}
+          HH_SAMSUNG_SDK_AAR_B64_03: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_03 }}
+          HH_SAMSUNG_SDK_AAR_B64_04: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_04 }}
+          HH_SAMSUNG_SDK_AAR_B64_05: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_05 }}
+          HH_SAMSUNG_SDK_AAR_B64_06: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_06 }}
+          HH_SAMSUNG_SDK_AAR_B64_07: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_07 }}
+          HH_SAMSUNG_SDK_AAR_B64_08: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_08 }}
+          HH_SAMSUNG_SDK_AAR_B64_09: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_09 }}
+          HH_SAMSUNG_SDK_AAR_B64_10: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_10 }}
+          HH_SAMSUNG_SDK_AAR_B64_11: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_11 }}
+          HH_SAMSUNG_SDK_AAR_B64_12: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_12 }}
+          HH_SAMSUNG_SDK_AAR_B64_13: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_13 }}
+          HH_SAMSUNG_SDK_AAR_B64_14: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_14 }}
+          HH_SAMSUNG_SDK_AAR_B64_15: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_15 }}
+          HH_SAMSUNG_SDK_AAR_B64_16: ${{ secrets.HH_SAMSUNG_SDK_AAR_B64_16 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          cd "$RUNNER_TEMP/autoconnect78-sign"
+          if ! bash "$GITHUB_WORKSPACE/.github/budy-autoconnect78/build.sh" >"$RUNNER_TEMP/autoconnect78-sign.log" 2>&1; then
+            stage=$(cat "$RUNNER_TEMP/autoconnect78-stage" 2>/dev/null || true)
+            case "$stage" in source|samsung|private-input|keystore|build|verify|encrypt) ;; *) stage=unknown ;; esac
+            echo "::error::Signed Build 78 stopped at $stage. No plaintext or partial APK exported."
+            exit 1
+          fi
+          echo 'Verified signed Build 78 encrypted to existing owner recipient. No OTA promotion.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Retain only owner-encrypted signed candidate and nonsecret verification receipt
+        uses: actions/upload-artifact@v4
+        with:
+          name: HH-One-BUDY-AutoConnect-78-private-CMS
+          path: ${{ runner.temp }}/autoconnect78-envelope/
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
