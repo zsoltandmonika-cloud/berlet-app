@@ -142,7 +142,7 @@ internal class BudyAutoConnectBridge(
         val id=requestId(uri.toString(),"budy-auto-ready")
         if(id!=a.pending.id||!current(view,a.pending)||busy)return true
         active=null;busy=true
-        view.evaluateJavascript("(()=>{if(location.href!=="+JSONObject.quote(PAGE)+")return null;const f=window.__shoBudyAutoTake;return typeof f==='function'?f("+JSONObject.quote(id)+"):null;})()"){ raw->
+        view.evaluateJavascript("(()=>{if(location.href!=="+JSONObject.quote(PAGE)+")return null;const f=window.__shoBudyAutoTake;return typeof f==='function'?f("+JSONObject.quote(a.pending.id)+"):null;})()"){ raw->
             if(!current(view,a.pending)){busy=false;return@evaluateJavascript}
             val value=runCatching{
                 val str=JSONTokener(raw?:"null").nextValue() as? String?:error("claim")
