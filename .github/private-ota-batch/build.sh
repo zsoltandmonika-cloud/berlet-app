@@ -46,10 +46,14 @@ stage verify
 mkdir -m 700 "$RUNNER_TEMP/private-ota-envelopes"
 python3 -B "$kit/check_signed.py" "$RUNNER_TEMP/baseline75.apk" "$RUNNER_TEMP/HH-One-76-bridge.apk" "$RUNNER_TEMP/HH-One-77-budy.apk" "$bridge/app/src/budyFirebasePrivate/res" "$RUNNER_TEMP/private-ota-envelopes/receipt.json"
 stage encrypt
-for name in HH-One-76-bridge HH-One-77-budy; do
+expected_recipient_cert_sha256="$(sed -n 's/^# OTA_RECIPIENT_CERT_SHA256=//p' "$kit/build.sh" | head -n1)"
+actual_recipient_cert_sha256="$(openssl x509 -in "$original/recipient.pem" -noout -fingerprint -sha256 | cut -d= -f2 | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+[[ "$expected_recipient_cert_sha256" =~ ^[0-9a-f]{64}$ ]]
+test "$actual_recipient_cert_sha256" = "$expected_recipient_cert_sha256"for name in HH-One-76-bridge HH-One-77-budy; do
   openssl cms -encrypt -binary -aes-256-gcm -outform DER -in "$RUNNER_TEMP/$name.apk" -out "$RUNNER_TEMP/private-ota-envelopes/$name.apk.cms" \
     -recip "$original/recipient.pem" -keyopt rsa_padding_mode:oaep -keyopt rsa_oaep_md:sha256
   test -s "$RUNNER_TEMP/private-ota-envelopes/$name.apk.cms"
 done
 test -z "$(find "$RUNNER_TEMP/private-ota-envelopes" -type f -name '*.apk' -print)"
 stage complete
+# OTA_RECIPIENT_CERT_SHA256=a2bdcc23675f46c30a858f46d1623980cb25c903867f9a3bf906bce195610708
