@@ -821,3 +821,31 @@ body:has(#liveMain > .co-calendar-overview):has(#liveTabs:not([hidden])) > .co-c
 
 /* Keep the remaining secondary calendars action full width after moving New Event into the hero. */
 .co-calendar-modebar > .co-calendar-other{grid-column:1 / -1}
+
+/* Golden Standard control geometry: match the four primary navigation tiles.
+   Keep the existing grids, state colors, account counts and content rows. */
+:root{--co-uniform-control-height:38px;--co-uniform-control-radius:12px}
+:root[data-owner] #liveTabs > button,
+:root[data-owner] .co-premium-overview :is(.co-premium-view-button,.co-premium-refresh,.co-premium-settings,.co-luxury-account-tile),
+:root[data-owner] .co-calendar-overview :is(.co-calendar-modebar > button,.co-calendar-filter){
+ box-sizing:border-box;height:var(--co-uniform-control-height);min-height:var(--co-uniform-control-height);
+ border-radius:var(--co-uniform-control-radius);padding-block:3px;
+}
+:root[data-owner] .co-premium-overview :is(.co-premium-refresh,.co-premium-settings){width:var(--co-uniform-control-height);min-width:var(--co-uniform-control-height)}
+:root[data-owner] .co-premium-overview .co-luxury-account-tile{
+ grid-template-columns:16px minmax(0,1fr) auto;grid-template-rows:1fr;gap:4px;padding-inline:5px;
+}
+.co-luxury-account-tile > svg{grid-column:1;grid-row:1;width:16px;height:16px}
+.co-luxury-account-tile > .co-luxury-account-name{grid-column:2;grid-row:1;width:100%;min-width:0;font-size:11px;line-height:1.15;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+.co-luxury-account-tile > .co-luxury-account-count{grid-column:3;grid-row:1;padding:1px 4px;font-size:10px;max-width:100%;overflow:hidden}
+:root[data-owner] .co-premium-overview .co-inbox-preview:not([open]),
+:root[data-owner] .co-calendar-overview .co-family-panel:not([open]){
+ box-sizing:border-box;height:var(--co-uniform-control-height);min-height:var(--co-uniform-control-height);border-radius:var(--co-uniform-control-radius);padding:0 10px;margin-block:0;
+}
+.co-premium-overview .co-inbox-preview:not([open]) > .co-inbox-preview-toggle,
+.co-calendar-overview .co-family-panel:not([open]) > summary{
+ box-sizing:border-box;min-height:calc(var(--co-uniform-control-height) - 2px);margin:0!important;padding:0;line-height:1.2;
+}
+.co-calendar-overview .co-family-panel:not([open]) > summary{align-content:center}
+.co-premium-overview .co-inbox-preview:not([open]) > .co-inbox-preview-toggle{height:calc(var(--co-uniform-control-height) - 2px)}
+@media(max-width:360px){.co-luxury-account-tile > .co-luxury-account-name{font-size:10px}}
