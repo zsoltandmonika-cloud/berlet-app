@@ -32,7 +32,7 @@ import {downloadAttachment} from './mail-attachments.mjs';
 import {createMailFrame,createPlainMailBody} from './mail-html-renderer.mjs?v=20261230-clickable-links-1';
 import {createMailReaderFocus} from './mail-reader-focus.mjs?v=20261230-1';
 // Separate opt-in read-only browser pilot. No live startup while LIVE_CONFIG is disabled.
-import {LIVE_CONFIG} from './live-config.mjs?v=20270101-smart-compose-integrated';
+import {LIVE_CONFIG} from './live-config.mjs?v=20270101-smart-compose-pilot';
 import {createConnectOneClient} from './live-client.mjs?v=20270101-smart-compose-integrated';
 import {createExistingShoSessionReader} from './sho-session-reader.mjs';
 import {consumeOAuthMessage} from './oauth-handoff.mjs';
