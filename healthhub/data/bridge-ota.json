@@ -2,12 +2,12 @@
   "schema": "healthhub.connect.ota/1",
   "channel": "signed-release",
   "applicationId": "hu.zsoltmonika.healthhubbridge",
-  "version": "0.15.48",
-  "versionCode": 75,
+  "version": "0.15.49",
+  "versionCode": 76,
   "rolloutProfiles": [
     "zsolt",
     "monika"
   ],
-  "downloadUrl": "https://github.com/zsoltandmonika-cloud/berlet-app/releases/download/healthhub-connect-ota-v0.15.48/HealthHub-Connect-v0.15.48-ota.apk",
-  "sha256": "acf0674c9604f58117ddbc3b1df06e460df9cdf5ce035fe11ee28a027d5ddbf1"
+  "downloadUrl": "https://github.com/zsoltandmonika-cloud/berlet-app/releases/download/healthhub-connect-ota-v0.15.49/HealthHub-Connect-v0.15.49-ota.apk",
+  "sha256": "f7f526e9e29dfd0c6cca18a1a4104568aa0f610dbe0248357c96cd9892d1ccaf"
 }
