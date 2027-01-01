@@ -1677,7 +1677,9 @@ async function boot(){
   const status=node('p',tr('Naptárak frissítése…','Refreshing calendars…'),'co-caption co-calendar-sync-status');status.setAttribute('role','status');
   const content=node('div','','co-calendar-content');
   const familyPanel=createFamilyPanel(view,content);
-  view.append(modes,familyPanel.panel,filters,status,content);calendarHero.replaceChildren(hero);main.replaceChildren(view);
+  modes.append(familyPanel.panel);
+  view.append(modes,filters,status,content);calendarHero.replaceChildren(hero);main.replaceChildren(view);
+  main.scrollTop=0;
   const isAgenda=calendarOverviewMode==='agenda',firstPage=isAgenda?calendarAgendaPage(agendaStart,agendaEnd):null;
   const range=isAgenda?firstPage.window:calendarMonthWindow(calendarOverviewMonth,'mon');
   const footer=node('div','','co-agenda-pagination');

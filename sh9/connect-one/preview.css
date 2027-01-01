@@ -819,8 +819,7 @@ body:has(#liveMain > .co-premium-overview) .co-header-mail{display:flex;align-it
 body:has(#liveMain > .co-calendar-overview):has(#liveTabs:not([hidden])) > .co-calendar-hero-slot{display:block;flex:none;min-width:0;padding-inline:1px}
 .co-calendar-hero-slot > .co-luxury-hero{height:60px;min-height:60px}
 
-/* Keep the remaining secondary calendars action full width after moving New Event into the hero. */
-.co-calendar-modebar > .co-calendar-other{grid-column:1 / -1}
+/* Calendar utility controls share the existing two-column mode grid. */
 
 /* Golden Standard control geometry: match the four primary navigation tiles.
    Keep the existing grids, state colors, account counts and content rows. */
@@ -866,3 +865,25 @@ body:has(#liveMain > .co-calendar-overview):has(#liveTabs:not([hidden])) > .co-c
 .co-signature-send[data-send-feedback="accepted"] svg{animation:co-send-flight 440ms ease-out both}
 @keyframes co-send-flight{0%{transform:translate(0,0) scale(1);opacity:1}55%{transform:translate(9px,-9px) scale(.8);opacity:0}56%{transform:translate(-5px,5px) scale(.8);opacity:0}100%{transform:translate(0,0) scale(1);opacity:1}}
 @media(prefers-reduced-motion:reduce){.co-signature-send[data-send-feedback="accepted"] svg{animation:none}}
+
+/* Calendar control grid: clear the fixed navigation, avoid scroll carry-over,
+   and keep the collapsed family action identical to the surrounding tiles. */
+body:has(#liveMain > .co-calendar-overview){gap:8px}
+body:has(#liveMain > .co-calendar-overview) > #liveTabs{flex:none;min-height:var(--co-uniform-control-height);margin:0}
+#liveMain:has(> .co-calendar-overview){min-height:0;overflow:auto;padding:2px 1px 8px;scroll-padding-top:2px;overflow-anchor:none}
+#liveMain > .co-calendar-overview > .co-calendar-modebar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;align-items:start;min-width:0}
+:root[data-owner] .co-calendar-modebar > :is(button,.co-family-panel:not([open])){
+ width:100%;min-width:0;height:var(--co-uniform-control-height);min-height:var(--co-uniform-control-height);
+ margin:0;border-radius:var(--co-uniform-control-radius);font-size:clamp(10px,2.9vw,13px);line-height:1.15;
+}
+:root[data-owner] .co-calendar-modebar > .co-family-panel:not([open]){background:var(--lux-panel);border-color:var(--edge);padding:0 6px}
+:root[data-owner] .co-calendar-modebar > .co-family-panel:not([open]) > summary{
+ display:flex;align-items:center;justify-content:center;gap:4px;height:calc(var(--co-uniform-control-height) - 2px);min-height:0;
+ color:var(--ink);font:inherit;cursor:pointer;text-align:center;list-style:none;padding:0;
+}
+.co-calendar-modebar > .co-family-panel:not([open]) > summary::-webkit-details-marker{display:none}
+.co-calendar-modebar > .co-family-panel:not([open]) > summary::before{content:'▸';color:var(--accent)}
+.co-calendar-modebar > .co-family-panel[open],
+.co-calendar-modebar:not(:has(> .co-calendar-other)) > .co-family-panel,
+.co-calendar-modebar:has(> .co-family-panel[open]) > .co-calendar-other{grid-column:1 / -1}
+.co-calendar-modebar > .co-family-panel[open]{margin:0;min-width:0}
