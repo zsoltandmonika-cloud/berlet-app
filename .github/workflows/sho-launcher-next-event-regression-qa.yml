@@ -4,6 +4,8 @@ on:
     paths:
       - 'sh9/launcher-next-event*.mjs'
       - 'sh9/index.html'
+      - 'sh9/connect-one/launcher-unread-cache*.mjs'
+      - 'sh9/connect-one-launcher-unread.css'
       - 'sh9/tests/launcher-next-event.test.mjs'
       - '.github/workflows/sho-launcher-next-event-regression-qa.yml'
 permissions:
@@ -22,6 +24,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Unread badge scope and freshness tests
+        run: node --test sh9/connect-one/launcher-unread-cache.test.mjs sh9/tests/launcher-next-event.test.mjs
       - name: Compare exact PR base with candidate; preserve all existing gates
         run: |
           set -Eeuo pipefail

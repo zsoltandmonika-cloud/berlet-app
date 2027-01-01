@@ -1,3 +1,4 @@
+import {saveLauncherUnread,clearLauncherUnread} from './launcher-unread-cache.mjs?v=1';
 import {attachMailPullRefresh,mergeRefreshedMail} from './mail-pull-refresh.mjs?v=20270101-pull-refresh';
 import {validMailSearchQuery} from './mail-search-model.mjs?v=20270101-mail-window-search';
 import {startBudyForeground} from '../shared/budy-mail-foreground-v1.mjs?v=1';
@@ -108,6 +109,8 @@ async function boot(){
   }
  });
  const session=await getSession(p);if(!session){message(tr(errors.authentication_required,'Existing SHO sign-in is required.'));return}
+ const unreadStorage=(()=>{try{return window.sessionStorage}catch{return null}})();
+ const invalidateLauncherUnread=()=>clearLauncherUnread(unreadStorage,p);
  notice.textContent='';liveTabs.hidden=false;
  let detachBudy=null,removeBudyHash=null,mailPagingCleanup=null;
  let epoch=0,controller=null,popup=null,detach=null,rows=[],smartRules=[],calendarLabels=new Map(),calendarLabelsLoaded=false;let orderBusy=false;
@@ -133,7 +136,7 @@ async function boot(){
  let nativePairTicket=null,nativePairResult=null;
  const expandedAccounts=new Map(),overviewIdentities=new Map(),calendarHistorySuppressed=new Set(),mailHistorySuppressed=new Set();
  const clear=()=>{mailPagingCleanup?.();mailPagingCleanup=null;detachBudy?.();detachBudy=null;removeBudyHash?.();removeBudyHash=null;agendaCleanup?.();agendaCleanup=null;departureReturn=null;epoch++;controller?.abort();controller=null;detach?.();detach=null;try{popup?.close()}catch{}popup=null;rows=[];smartRules=[];calendarLabels=new Map();calendarLabelsLoaded=false;calendarEvents=[];calendarUnavailable=0;familyDates=[];familyLoaded=false;expandedAccounts.clear();overviewIdentities.clear();calendarHistorySuppressed.clear();mailHistorySuppressed.clear();main.replaceChildren()};
- const stop=()=>{clear();liveTabs.hidden=true;document.getElementById('liveOwner').disabled=true;document.getElementById('liveOwnerMenu').hidden=true;notice.textContent=tr('MUNKAMENET MEGVÁLTOZOTT','SESSION CHANGED');message(tr(errors.session_changed,'Session changed. Return to SHO and reopen Connect One.'))};
+ const stop=()=>{invalidateLauncherUnread();clear();liveTabs.hidden=true;document.getElementById('liveOwner').disabled=true;document.getElementById('liveOwnerMenu').hidden=true;notice.textContent=tr('MUNKAMENET MEGVÁLTOZOTT','SESSION CHANGED');message(tr(errors.session_changed,'Session changed. Return to SHO and reopen Connect One.'))};
  // A fresh document and the existing server-authorized session isolate profiles.
  const ownerButton=document.getElementById('liveOwner'),ownerMenu=document.getElementById('liveOwnerMenu');
  const closeOwnerMenu=()=>{ownerMenu.hidden=true;ownerButton.setAttribute('aria-expanded','false')};
@@ -183,6 +186,7 @@ async function boot(){
   if(home)showMail();else if(view==='calendar')openCalendarHome();else render();
  }
  async function connect(provider){
+  invalidateLauncherUnread();
   if(popup)return;
   // Must be directly invoked by a user gesture. No embedded OAuth WebView.
   popup=window.open('about:blank','_blank','popup,width=520,height=720');
@@ -291,6 +295,7 @@ async function boot(){
    if(!window.confirm(confirmation))return;
    busy=true;remove.disabled=true;save.disabled=true;cancel.disabled=true;
    status.textContent=tr('Fiók leválasztása a jelenlegi profilról…','Removing account from this profile…');
+   invalidateLauncherUnread();
    const result=await run(signal=>api.removeConnection(p,c,{signal}));
    if(result){
     const key=connectionKey(c);
@@ -329,6 +334,7 @@ async function boot(){
      close();return;
     }
     // The revealed, explicitly tapped Trash button is the confirmation for this recoverable action.
+    invalidateLauncherUnread();
     const result=await run(signal=>api.mailAction(p,c,{mailAction:{action:'delete',confirmed:true,expectedSender:identity.address,messageId:r.id,...(c.provider==='gmail'?{}:{folder:folder??'inbox'})},signal}));
     if(result&&wrap.isConnected&&profile()===p){
      notice.textContent=tr('Levél a Törölt elemek közé helyezve.','Message moved to Deleted Items.');
@@ -481,6 +487,7 @@ async function boot(){
   main.replaceChildren(editor);
  }
  async function openMessage(c,r,folder,gmailLabel,backTo=null,autoRead=true){
+  if(autoRead&&r.unread)invalidateLauncherUnread();
   message(tr('Levél betöltése…','Loading message…'));
   const opened=await run(async signal=>{const detail=await api.readMessage(p,c,{messageId:r.id,signal,folder});
    const readSync=await markOpenedMail({api,profile:p,connection:c,detail,folder,gmailLabel,enabled:autoRead===true&&canWrite(c),signal,isActive:()=>profile()===p&&!signal.aborted});
@@ -559,6 +566,7 @@ async function boot(){
     const identity=await run(signal=>api.mailIdentity(p,c,{signal}));if(!identity||!detail.isConnected)return;
     if(!identity.capabilities.markRead){actionStatus.textContent=tr('Az állapot módosításához új szolgáltatói engedélyezés szükséges.','Additional provider permission is required to change read status.');return}
     if(!window.confirm(identity.address+' – '+tr('módosítod a levél olvasottsági állapotát?','change this message’s read status?')))return;
+    invalidateLauncherUnread();
     const result=await run(signal=>api.mailAction(p,c,{mailAction:{action:'mark-read',confirmed:true,expectedSender:identity.address,messageId:r.id,...(c.provider==='gmail'?{}:{folder:folder??'inbox'}),isRead:d.unread},signal}));
     if(result)await openMessage(c,r,folder,gmailLabel,backTo,false);
    },'co-mail-action-quiet');
@@ -576,6 +584,7 @@ async function boot(){
       'Áthelyezed a(z) „'+subject+'” levelet a Törölt elemek mappába? A levél később visszaállítható.',
       'Move “'+subject+'” to Deleted Items? The message will remain recoverable.'
      )))return;
+     invalidateLauncherUnread();
      const result=await run(signal=>api.mailAction(p,c,{mailAction:{
       action:'delete',confirmed:true,expectedSender:identity.address,messageId:r.id,
       ...(c.provider==='gmail'?{}:{folder:folder??'inbox'})
@@ -1031,6 +1040,7 @@ async function boot(){
   hero.append(portrait,copy,brand);return hero;
  }
  function showMail(){
+ invalidateLauncherUnread();
  if(profile()!==p||liveTabs.hidden){stop();return}
  controller?.abort();epoch++;selectTab('mail');
  const view=node('section','','co-premium-overview'),tools=node('div','','co-premium-toolbar'),summary=node('p',tr('Olvasatlan levelek · élő mappaszámok','Unread mail · live folder counts'),'co-premium-caption');
@@ -1087,6 +1097,7 @@ async function boot(){
  const visible=()=>view.isConnected&&profile()===p&&!liveTabs.hidden;
  void run(async signal=>{
  let budget=40,unavailable=false,limited=false;
+ const inboxCounts=[];
  const read=async task=>{
  if(!visible())throw Error('request_aborted');
  if(budget<=0){limited=true;return null}budget--;
@@ -1098,9 +1109,10 @@ async function boot(){
  const updateCount=async(a,id)=>{
  const count=await read(()=>a.c.provider==='gmail'?api.gmailLabelCount(p,a.c,{gmailLabel:id,signal}):api.folderCount(p,a.c,{folder:id,signal}));
  if(!visible())return;
- if(Number.isSafeInteger(count)&&count>=0){const value=formatter.format(count);a.folderNodes.get(id).textContent=value;if(id==='INBOX'||id==='inbox'){a.total.textContent=value;a.tileCount.textContent=value;a.stamp.textContent=tr('Beérkezett · ','Inbox · ')+timeFormatter.format(new Date());}}
+ if(Number.isSafeInteger(count)&&count>=0){const value=formatter.format(count);a.folderNodes.get(id).textContent=value;if(id==='INBOX'||id==='inbox'){a.total.textContent=value;a.tileCount.textContent=value;a.stamp.textContent=tr('Beérkezett · ','Inbox · ')+timeFormatter.format(new Date());inboxCounts.push(count);}}
  };
- for(const a of active){await updateCount(a,a.c.provider==='gmail'?'INBOX':'inbox');if(!visible())return;}
+ for(const a of active){await updateCount(a,a.c.provider==='gmail'?'INBOX':'inbox');if(!visible()||signal.aborted)return;}
+ if(visible()&&!signal.aborted)saveLauncherUnread(unreadStorage,p,session,inboxCounts,active.length);
  for(const a of active){
  if(LIVE_CONFIG.mailWriteEnabled===true){
  const result=await read(()=>api.mailIdentity(p,a.c,{signal}));

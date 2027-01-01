@@ -1,5 +1,6 @@
 // SHO home only. Reuses the existing authenticated Connect One read client and
 // native event-fragment handoff; no Connect One source changes or calendar cache.
+import {readLauncherUnread,unreadBadgeText} from './connect-one/launcher-unread-cache.mjs?v=1';
 import {LIVE_CONFIG} from './connect-one/live-config.mjs?v=20261228-combined-rc1';
 import {createConnectOneClient} from './connect-one/live-client.mjs?v=20261228-outlook-folders-bootfix-2';
 import {createExistingShoSessionReader} from './connect-one/sho-session-reader.mjs';
@@ -9,8 +10,18 @@ const currentProfile=()=>{try{const p=localStorage.getItem(PROFILE_KEY);return [
 const language=()=>{try{return localStorage.getItem(LANG_KEY)==='en'?'en':'hu'}catch{return 'hu'}};
 const decodePayload=token=>{try{return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))))}catch{return null}};
 function loadScript(src){return new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=src;s.onload=resolve;s.onerror=()=>reject(Error('setup_failed'));document.head.append(s)})}
-export function attachNextEvent({card,value,sub,getRuntime,win=window,doc=document,profile=currentProfile,lang=language,now=()=>Date.now()}){
- let generation=0,controller=null,expiryTimer=null,retryTimer=null,rendered=null,session=null,runtimePromise=null;
+export function attachNextEvent({card,value,sub,getRuntime,win=window,doc=document,profile=currentProfile,lang=language,now=()=>Date.now(),unreadBadge=null}){
+ let generation=0,controller=null,expiryTimer=null,retryTimer=null,rendered=null,session=null,sessionProfile=null,runtimePromise=null,unreadTimer=null;
+ function hideUnread(){win.clearTimeout(unreadTimer);unreadTimer=null;if(unreadBadge){unreadBadge.hidden=true;unreadBadge.textContent='';unreadBadge.removeAttribute('aria-label');unreadBadge.removeAttribute('title')}}
+ function paintUnread(p,verified){
+  hideUnread();if(!unreadBadge)return;
+  let snapshot;try{snapshot=readLauncherUnread(win.sessionStorage,p,verified,now())}catch{return}
+  const label=unreadBadgeText(snapshot?.count);if(!label)return;
+  unreadBadge.dataset.profile=p;unreadBadge.textContent=label;
+  const title=tr('Legutóbbi olvasatlan beérkezett levelek: ','Last observed unread inbox messages: ')+snapshot.count;
+  unreadBadge.setAttribute('aria-label',title);unreadBadge.title=title;unreadBadge.hidden=false;
+  unreadTimer=win.setTimeout(hideUnread,snapshot.remainingMs);
+ }
  const tr=(hu,en)=>lang()==='en'?en:hu;
  function paint(title,detail,status='pending',href=AGENDA){
   value.textContent=title;sub.textContent=detail;card.dataset.status=status;
@@ -18,7 +29,7 @@ export function attachNextEvent({card,value,sub,getRuntime,win=window,doc=docume
   card.removeAttribute('title');
  }
  function invalidate(){
-  generation++;controller?.abort();controller=null;win.clearTimeout(expiryTimer);win.clearTimeout(retryTimer);expiryTimer=null;retryTimer=null;rendered=null;session=null;
+  hideUnread();generation++;controller?.abort();controller=null;win.clearTimeout(expiryTimer);win.clearTimeout(retryTimer);expiryTimer=null;retryTimer=null;rendered=null;session=null;sessionProfile=null;
   paint('SHO Calendar',tr('Agenda megnyitása','Open agenda'));
  }
  function show(item,p){
@@ -47,11 +58,11 @@ export function attachNextEvent({card,value,sub,getRuntime,win=window,doc=docume
    const first=await runtime.getSession(p);
    if(!active())return;
    if(!first){paint('SHO Calendar',tr('SHO-belépés szükséges','SHO sign-in required'));return}
-   session=first;
+   session=first;sessionProfile=p;paintUnread(p,first);
    const result=await collectNextEvent(runtime.api,p,{signal,now});
    const last=await runtime.getSession(p);
    if(!active())return;
-   if(!last||last.ownerId!==first.ownerId||last.sessionId!==first.sessionId)throw Error('session_changed');
+   if(!last||last.ownerId!==first.ownerId||last.sessionId!==first.sessionId){hideUnread();throw Error('session_changed')}
    if(!result.complete)paint('SHO Calendar',tr('Részleges naptár · Agenda','Partial calendar · Agenda'),'error');
    else if(result.next)show(result.next,p);
    else paint('SHO Calendar',result.active?tr('Nincs esemény 31 napon belül','No event in the next 31 days'):tr('Nincs aktív naptárfiók','No active calendar accounts'));
@@ -65,8 +76,9 @@ export function attachNextEvent({card,value,sub,getRuntime,win=window,doc=docume
  const restart=()=>{invalidate();if(!doc.hidden)schedule(0)};
  win.addEventListener('sh9:profilechange',restart);
  win.addEventListener('hh-family-profile-changed',restart);
+ win.addEventListener('healthhub:profile-changed',restart);
  win.addEventListener('storage',e=>{if(!e.key||e.key===PROFILE_KEY||e.key===AUTH_KEY)restart();else if(e.key===LANG_KEY)repaintLanguage()});
- function repaintLanguage(){if(rendered&&rendered.p===profile()&&eventAlive(rendered.item.event,now()))show(rendered.item,rendered.p);else restart()}
+ function repaintLanguage(){if(session&&sessionProfile===profile())paintUnread(sessionProfile,session);else hideUnread();if(rendered&&rendered.p===profile()&&eventAlive(rendered.item.event,now()))show(rendered.item,rendered.p);else restart()}
  win.addEventListener('sh9:languagechange',repaintLanguage);
  win.addEventListener('pagehide',invalidate);
  win.addEventListener('pageshow',restart);
@@ -89,5 +101,5 @@ async function getRuntime(onAuthChanged){
 if(typeof window!=='undefined'&&typeof document!=='undefined'){
  const card=document.getElementById('sh9CalendarCell'),value=document.getElementById('sh9CalendarValue'),sub=document.getElementById('sh9CalendarSub');
  const q=new URLSearchParams(location.search);
- if(card?.dataset.calendarSource==='connect-one'&&value&&sub&&q.get('sh9calendar')!=='1')attachNextEvent({card,value,sub,getRuntime});
+ if(card?.dataset.calendarSource==='connect-one'&&value&&sub&&q.get('sh9calendar')!=='1')attachNextEvent({card,value,sub,getRuntime,unreadBadge:document.getElementById('sh9ConnectOneUnread')});
 }
