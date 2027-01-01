@@ -212,3 +212,53 @@ test('Quattro family read uses transaction-local lease hash and owner filter',as
  assert.deepEqual(calls[2].args,[ownerId]);assert.equal(calls[3].sql,'COMMIT');assert.equal(released,true);
  await assert.rejects(readWidgetFamilyDates({pool,secret:'invalid',profile:'z',ownerId}),/unauthorized_profile/);
 });
+
+
+test('recent Gmail window is applied at the provider, preserves archive and paging',async()=>{
+ const calls=[];const mailSince='2026-10-03T00:00:00.000Z';
+ const adapter=createReadAdapter({provider:'gmail',gmailLabel:'ARCHIVE',mailSince,getJson:async(url)=>{calls.push(new URL(url));return {messages:[],nextPageToken:'next'}}});
+ await adapter.inbox({pageSize:50});await adapter.inbox({pageSize:50,cursor:'next'});
+ const q='-in:inbox -in:drafts -in:spam -in:trash after:'+Math.floor(Date.parse(mailSince)/1000);
+ assert.equal(calls[0].searchParams.get('q'),q);
+ assert.equal(calls[0].searchParams.get('maxResults'),'50');
+ assert.equal(calls[1].searchParams.get('q'),q);
+ assert.equal(calls[1].searchParams.get('pageToken'),'next');
+});
+test('recent Gmail window preserves label and spam/trash semantics',async()=>{
+ let url;const a=createReadAdapter({provider:'gmail',gmailLabel:'TRASH',mailSince:'2026-10-03T00:00:00.000Z',getJson:async(u)=>{url=new URL(u);return {messages:[]}}});
+ await a.inbox();assert.equal(url.searchParams.get('labelIds'),'TRASH');assert.equal(url.searchParams.get('includeSpamTrash'),'true');assert.match(url.searchParams.get('q'),/^after:[0-9]+$/);
+});
+test('recent Graph window filters and sorts server-side for both Microsoft providers',async()=>{
+ for(const provider of ['outlook','m365']){
+  let url;const mailSince='2026-10-03T00:00:00.000Z';
+  const a=createReadAdapter({provider,mailSince,getJson:async(u)=>{url=new URL(u);return {value:[]}}});
+  await a.inbox({pageSize:50});
+  assert.equal(url.searchParams.get('$filter'),'receivedDateTime ge '+mailSince);
+  assert.equal(url.searchParams.get('$orderby'),'receivedDateTime desc');
+  assert.equal(url.searchParams.get('$top'),'50');
+ }
+});
+test('old clients retain unlimited date range and existing page size',async()=>{
+ let u;const a=createReadAdapter({provider:'gmail',getJson:async(url)=>{u=new URL(url);return {messages:[]}}});await a.inbox();assert.equal(u.searchParams.has('q'),false);assert.equal(u.searchParams.get('maxResults'),'20');
+});
+test('recent folder reader forwards the same cutoff, including custom folders',async()=>{
+ const {createFolderReader,graphFolderPageUrl}=await import('./mail-folders.mjs');
+ const mailSince='2026-10-03T00:00:00.000Z';
+ for(const folder of ['inbox','sentitems','drafts','id:custom_folder']){
+  let opts;const a=createFolderReader({folder,mailSince,transport:{readFolderPage:async(f,o)=>{assert.equal(f,folder);opts=o;return {data:{value:[]},next:null,rejected:false}}}});
+  await a.inbox();assert.equal(opts.mailSince,mailSince);
+  const u=new URL(graphFolderPageUrl(folder,50,true,mailSince));
+  assert.equal(u.searchParams.get('$filter'),'receivedDateTime ge '+mailSince);
+  assert.equal(u.searchParams.get('$orderby'),'receivedDateTime desc');
+  assert.equal(new URL(graphFolderPageUrl(folder)).searchParams.has('$filter'),false);
+ }
+});
+test('opt-in 50-message snapshot page size does not change legacy Gmail paging',async()=>{
+ const {collectSnapshot}=await import('./snapshot-sync.mjs');
+ const {accountKey}=await import('./account-model.mjs');
+ const account={profile:'z',provider:'gmail',id:'fixture',key:accountKey('z','gmail','fixture')};
+ const sizes=[];const adapter={inbox:async(o)=>{sizes.push(o.pageSize);return {rows:[],next:null,warnings:[]}}};
+ await collectSnapshot({account,adapter,kind:'mail',maxPages:1});
+ await collectSnapshot({account,adapter,kind:'mail',maxPages:1,mailPageSize:50});
+ assert.deepEqual(sizes,[undefined,50]);
+});
