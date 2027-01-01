@@ -15,7 +15,7 @@ export function mergeRefreshedMail(previous,fresh,{hasNext,now=Date.now()}){
   const oldest=fresh.length?Math.min(...fresh.map(r=>Date.parse(r.at))):Infinity;
   for(const row of previous){
    const at=Date.parse(row.at);
-   if(!byKey.has(row.key)&&at>=cutoff&&at<oldest)byKey.set(row.key,row);
+   if(!byKey.has(row.key)&&at>=cutoff&&at<=oldest)byKey.set(row.key,row);
   }
  }
  return [...byKey.values()].sort((a,b)=>b.at.localeCompare(a.at)||a.key.localeCompare(b.key));
