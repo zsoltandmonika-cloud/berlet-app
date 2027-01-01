@@ -6,7 +6,7 @@ original="$GITHUB_WORKSPACE/.github/budy76"
 bridge=healthhub/android-bridge
 stage(){ printf '%s\n' "$1" > "$RUNNER_TEMP/autoconnect78-stage"; }
 stage source
-test "$(git rev-parse HEAD)" = b671de64af75cd42f118c6c3cfd437a03e556c35
+test "$(git rev-parse HEAD)" = e6a528239349a863d18fca9c8d9a97399acaf2cc
 test "$(cat "$RUNNER_TEMP/autoconnect78-debug-ok")" = "$(git rev-parse HEAD)"
 git diff --quiet HEAD --
 test -z "$(git status --porcelain --untracked-files=all -- . ':(exclude)healthhub/android-bridge/app/src/main/assets/co-widget-brands/')"
