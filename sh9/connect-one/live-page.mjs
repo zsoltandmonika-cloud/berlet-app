@@ -25,14 +25,15 @@ import {calendarMonthGrid,calendarMonthWindow,calendarAgendaWindow,calendarMonth
 import {hungarianHolidayDay,shiftHolidayDate,annualScheduleVerified,familyCelebrationsForDay} from './calendar-holiday.mjs?v=1';
 import {FAMILY_TABLE,familyDateInput,projectFamilyDates,familyDateMatches} from './calendar-family.mjs?v=1';
 import {GMAIL_LABELS} from './gmail-folders.mjs';
-import {createMailComposer} from './mail-compose.mjs?v=20270101-direct-draft';
+import {createMailComposer} from './mail-compose.mjs?v=20270101-smart-compose-integrated';
+import {attachSmartComposeDialog} from './mail-smart-compose-dialog.mjs?v=1';
 import {MAIL_FOLDERS,isProviderMailFolder,filterLoadedMail} from './mail-folders.mjs?v=20261228-bootfix-2';
 import {downloadAttachment} from './mail-attachments.mjs';
 import {createMailFrame,createPlainMailBody} from './mail-html-renderer.mjs?v=20261230-clickable-links-1';
 import {createMailReaderFocus} from './mail-reader-focus.mjs?v=20261230-1';
 // Separate opt-in read-only browser pilot. No live startup while LIVE_CONFIG is disabled.
-import {LIVE_CONFIG} from './live-config.mjs?v=20270101-mail-window-search';
-import {createConnectOneClient} from './live-client.mjs?v=20270101-mail-window-search';
+import {LIVE_CONFIG} from './live-config.mjs?v=20270101-smart-compose-integrated';
+import {createConnectOneClient} from './live-client.mjs?v=20270101-smart-compose-integrated';
 import {createExistingShoSessionReader} from './sho-session-reader.mjs';
 import {consumeOAuthMessage} from './oauth-handoff.mjs';
 const main=document.getElementById('liveMain'), notice=document.getElementById('liveNotice');
@@ -461,7 +462,11 @@ async function boot(){
      {profile:p,ownerId:session.ownerId,sessionId:session.sessionId,provider:c.provider,connectionId:c.connectionId,
       messageId:original.id,folder:original.folder,sender:identity.address,targets}:null})
   }:null;
-  const composer=createMailComposer({replyAssistant,action,fullCompose:extended,en,provider:c.provider,isActive:()=>profile()===p&&generation===epoch,
+  const composeScope={profile:p,ownerId:session.ownerId,sessionId:session.sessionId,provider:c.provider,connectionId:c.connectionId};
+  const composeSignal=controller.signal;
+  const composeAllowed=()=>LIVE_CONFIG.mailSmartComposeEnabled===true&&(p==='z'&&LIVE_CONFIG.mailSmartComposeZsoltOptIn===true||p==='m'&&LIVE_CONFIG.mailSmartComposeMonikaOptIn===true)&&profile()===p&&generation===epoch&&!composeSignal.aborted&&canWrite(c)&&c.profile===p;
+  const composeAssistant=action==='send'&&composeAllowed()?{attach:editor=>attachSmartComposeDialog({...editor,en,signal:composeSignal,available:composeAllowed,generateDraft:(request,signal,consent)=>api.smartCompose(composeScope,request,signal,consent)})}:null;
+  const composer=createMailComposer({replyAssistant,composeAssistant,action,fullCompose:extended,en,provider:c.provider,isActive:()=>profile()===p&&generation===epoch,
    ...(extended&&action==='send'?{onSaveDraft:mailAction=>{if(generation!==epoch||profile()!==p)throw Error('session_changed');return api.mailSaveDraft(p,c,{mailAction:{...mailAction,expectedSender:identity.address},signal:controller.signal})},onDraftSaved:()=>snapshot(c,'mail',c.provider==='gmail'?undefined:'drafts',2,'',false,c.provider==='gmail'?'DRAFT':undefined)}:{}),
    ...(LIVE_CONFIG.mailFullComposeEnabled===true?{historyScope:{profile:p,ownerId:session.ownerId,sessionId:session.sessionId,accounts:[c]},loadHistory:({signal})=>combineRecipientSources(api.mailRecipientHistory(p,c,{signal}),api.recipientContacts(p,c,{signal})),historyAutoLoad:!mailHistorySuppressed.has(connectionKey(c)),onClearHistory:()=>mailHistorySuppressed.add(connectionKey(c)),onEnableHistory:()=>mailHistorySuppressed.delete(connectionKey(c))}:{}),accountLabel:accountName(c)+' · '+identity.address,signature:c.preferences?.signature??'',original:original?{...original,replyTargets:targets}:null,onCancel:back,onSubmit:async mailAction=>{
    if(generation!==epoch||profile()!==p)throw Error('session_changed');
