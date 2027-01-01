@@ -262,3 +262,49 @@ test('opt-in 50-message snapshot page size does not change legacy Gmail paging',
  await collectSnapshot({account,adapter,kind:'mail',maxPages:1,mailPageSize:50});
  assert.deepEqual(sizes,[undefined,50]);
 });
+
+test('mail continuations are owner/session/account/query bound and expire',async()=>{
+ const {createMailPageSessions}=await import('./server/mail-page-session.mjs');
+ let now=0;const store=createMailPageSessions({now:()=>now,ttlMs:100,maxEntries:2});
+ const token=store.issue('z:session1:account1:search','private-provider-token',undefined);
+ assert.match(token,/^[a-f0-9]{32}$/);assert.notEqual(token,'private-provider-token');
+ assert.equal(store.read(token,'z:session1:account1:search').cursor,'private-provider-token');
+ for(const binding of ['m:session1:account1:search','z:session2:account1:search','z:session1:account2:search','z:session1:account1:recent'])assert.throws(()=>store.read(token,binding),/mail_page_expired/);
+ now=100;assert.throws(()=>store.read(token,'z:session1:account1:search'),/mail_page_expired/);
+});
+test('recent mail resumes at provider cursor, never refetching prior pages',async()=>{
+ const {collectSnapshot}=await import('./snapshot-sync.mjs');
+ const {accountKey}=await import('./account-model.mjs');
+ const account={profile:'z',provider:'gmail',id:'fixture',key:accountKey('z','gmail','fixture')};
+ const seen=[];const adapter={inbox:async(o)=>{seen.push(o.cursor);return {rows:[],next:o.cursor===null?'page2':null,warnings:[]}}};
+ const first=await collectSnapshot({account,adapter,kind:'mail',maxPages:1,mailPageSize:50,returnMailCursor:true});
+ assert.equal(first.mailCursor,'page2');
+ const second=await collectSnapshot({account,adapter,kind:'mail',maxPages:1,mailPageSize:50,initialMailCursor:first.mailCursor,returnMailCursor:true});
+ assert.equal(second.mailCursor,null);assert.deepEqual(seen,[null,'page2']);
+});
+test('Gmail search uses full mailbox and preserves actual folder hints',async()=>{
+ const {readMailboxSearchPage}=await import('./server/mailbox-search.mjs');
+ const {accountKey}=await import('./account-model.mjs');
+ const {projectMailSearchRow}=await import('./mail-search-model.mjs');
+ const account={profile:'m',provider:'gmail',id:'fixture',key:accountKey('m','gmail','fixture')};
+ const calls=[];const transport=async(url)=>{const u=new URL(url);calls.push(u);if(calls.length===1)return {messages:[{id:'abc'}],nextPageToken:'next'};return {id:'abc',internalDate:'1500000000000',labelIds:['DRAFT'],payload:{headers:[{name:'Subject',value:'old message'}]}}};
+ const page=await readMailboxSearchPage({account,query:'old message',cursor:'previous',transport});
+ assert.equal(calls[0].searchParams.get('q'),'old message');assert.equal(calls[0].searchParams.has('labelIds'),false);assert.equal(calls[0].searchParams.get('pageToken'),'previous');
+ assert.equal(page.next,'next');assert.equal(projectMailSearchRow(account,page.rows[0]).gmailLabel,'DRAFT');assert.equal(page.rows[0].at,'2017-07-14T02:40:00.000Z');
+ assert.throws(()=>projectMailSearchRow({...account,profile:'z'},page.rows[0]),/invalid_live_response/);
+});
+test('Graph search results preserve known and custom folder routes',async()=>{
+ const {readMailboxSearchPage,graphSearchUrl,graphSearchPathAllowed}=await import('./server/mailbox-search.mjs');
+ const {accountKey}=await import('./account-model.mjs');
+ const account={profile:'z',provider:'outlook',id:'fixture',key:accountKey('z','outlook','fixture')};
+ const raw={id:'a',subject:'old message',receivedDateTime:'2017-01-01T00:00:00Z',isRead:true,parentFolderId:'inbox_id'};
+ const transport={readGraphMailboxSearch:async()=>({data:{value:[raw,{...raw,id:'b',parentFolderId:'custom_id'}]},next:null,rejected:false}),readMailboxFolderId:async(f)=>f+'_id'};
+ const page=await readMailboxSearchPage({account,query:'old message',transport});
+ assert.deepEqual(page.rows.map(r=>r.folder),['inbox','id:custom_id']);
+ const url=new URL(graphSearchUrl('old message'));
+ assert.equal(url.pathname,'/v1.0/me/messages');assert.equal(url.searchParams.get('$search'),'"old message"');assert.equal(url.searchParams.has('$filter'),false);
+ assert.equal(graphSearchPathAllowed(url.href),true);
+ assert.equal(graphSearchPathAllowed('https://graph.microsoft.com/v1.0/users/other/messages?$top=50','owner'),false);
+ assert.equal(graphSearchPathAllowed('https://graph.microsoft.com/v1.0/users/owner/messages?$top=50','owner'),true);
+ assert.equal(graphSearchPathAllowed('https://evil.example/v1.0/me/messages?$top=50'),false);
+});
