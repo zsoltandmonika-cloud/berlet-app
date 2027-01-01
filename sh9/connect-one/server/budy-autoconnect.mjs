@@ -12,6 +12,8 @@ const digest=(code,keyHash,proofHash)=>hash(['sho-budy-autoconnect-v1',code,keyH
 const endpointOk=v=>typeof v==='string'&&v.length>=60&&v.length<=1800;
 const tokenOk=v=>typeof v==='string'&&v.length>=32&&v.length<=4096&&/^[A-Za-z0-9_:\-]+$/.test(v);
 const scopeArgs=b=>[b.ownerId,b.sessionId,b.profile,b.deviceId];
+const requestHash=id=>hash('sho-budy-autoconnect-request-v1:'+id.toLowerCase());
+const requestOk=id=>typeof id==='string'&&uuid.test(id);
 export function createBudyAutoConnect({pool,authorizeProfile,random=()=>randomBytes(32).toString('base64url')}){
  if(typeof pool?.query!=='function'||typeof authorizeProfile!=='function')throw Error('invalid_notification_store');
  async function scope(session,profile,signal){
@@ -34,6 +36,41 @@ export function createBudyAutoConnect({pool,authorizeProfile,random=()=>randomBy
   return {...b,deviceId};
  }
  return Object.freeze({
+  // The external browser already has a verified Web Push subscription. Authorize
+  // the single tap there; do not assume Android WebView supports Web Push.
+  // The request id is not a redeemable grant. Claim also requires an independently
+  // authenticated same-owner/profile SHO session inside the native app.
+  async prepare(input){
+   if(!requestOk(input.requestId))throw Error('invalid_notification_binding');
+   const b=await device(input);
+   const r=await pool.query('INSERT INTO '+P+'(code_hash,owner_id,session_id,profile,device_id,expires_at) SELECT $1::text,$2::uuid,$3::uuid,$4::text,$5::uuid,clock_timestamp()+interval \'120 seconds\' WHERE sho_connect_one_private.resolve_mail_push_device($2::uuid,$3::uuid,$4::text,NULL,$5::uuid)=$5::uuid ON CONFLICT(owner_id,profile,device_id) DO UPDATE SET code_hash=EXCLUDED.code_hash,session_id=EXCLUDED.session_id,expires_at=EXCLUDED.expires_at',[requestHash(input.requestId),...scopeArgs(b)]);
+   if(r.rowCount!==1)throw Error('notification_device_unavailable');
+   await same(input.session,b,input.signal);
+   return {prepared:true};
+  },
+  async claim(input){
+   if(!requestOk(input.requestId)||!hex(input.keyHash)||!hex(input.proofHash)||input.keyHash===input.proofHash||
+     (input.existingKeyHash!==null&&!hex(input.existingKeyHash)))throw Error('invalid_notification_binding');
+   const b=await scope(input.session,input.profile,input.signal),pending=requestHash(input.requestId);
+   // The original browser session and push device must still be valid. Native
+   // login may have a different session ID but must have the same owner/profile.
+   const where='p.code_hash=$1 AND p.owner_id=$2 AND p.profile=$3 AND p.expires_at>clock_timestamp() AND sho_connect_one_private.resolve_mail_push_device(p.owner_id,p.session_id,p.profile,NULL,p.device_id)=p.device_id';
+   const existing='d.owner_id=p.owner_id AND d.profile=p.profile AND d.device_id=p.device_id AND d.expires_at>clock_timestamp()';
+   const args=[pending,b.ownerId,b.profile];
+   if(input.existingKeyHash!==null){
+    const paired=await pool.query('DELETE FROM '+P+' p WHERE '+where+' AND EXISTS(SELECT 1 FROM '+D+' d WHERE '+existing+' AND d.session_id=p.session_id AND d.key_hash=$4) RETURNING p.device_id',[...args,input.existingKeyHash]);
+    if(paired.rowCount===1){await same(input.session,b,input.signal);return {state:'paired'}}
+   }
+   const code=random();if(!secret(code))throw Error('invalid_notification_binding');
+   const issued=await pool.query('UPDATE '+P+' p SET code_hash=$4,expires_at=clock_timestamp()+interval \'120 seconds\' WHERE '+where+' AND NOT EXISTS(SELECT 1 FROM '+D+' d WHERE '+existing+') RETURNING p.device_id',[...args,digest(code,input.keyHash,input.proofHash)]);
+   if(issued.rowCount===1){await same(input.session,b,input.signal);return {state:'grant',code,expiresIn:120}}
+   const blocked=await pool.query('SELECT 1 FROM '+P+' p WHERE '+where+' AND EXISTS(SELECT 1 FROM '+D+' d WHERE '+existing+')',args);
+   await same(input.session,b,input.signal);
+   if(blocked.rowCount===1)throw Error('notification_device_unavailable');
+   // The browser may still be completing its keepalive request as Android opens.
+   // Return no identifying data for missing, expired or wrong-owner requests.
+   return {state:'pending'};
+  },
   async status(input){
    if(!hex(input.keyHash))throw Error('invalid_notification_binding');
    const b=await device(input);
