@@ -7,5 +7,14 @@
             <intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT" /></intent-filter>
         </service>
         <activity android:name=".BudyFirebasePairingActivity" android:exported="false" />
+        <!-- Package-targeted, correlation-only AutoConnect handoff. No new launcher. -->
+        <activity android:name=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="healthhubconnect" android:host="budy-autoconnect" />
+            </intent-filter>
+        </activity>
     </application>
 </manifest>
