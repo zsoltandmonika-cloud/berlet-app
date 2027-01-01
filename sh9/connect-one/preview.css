@@ -818,3 +818,6 @@ body:has(#liveMain > .co-premium-overview) .co-header-mail{display:flex;align-it
 .co-calendar-hero-slot{display:none}
 body:has(#liveMain > .co-calendar-overview):has(#liveTabs:not([hidden])) > .co-calendar-hero-slot{display:block;flex:none;min-width:0;padding-inline:1px}
 .co-calendar-hero-slot > .co-luxury-hero{height:60px;min-height:60px}
+
+/* Keep the remaining secondary calendars action full width after moving New Event into the hero. */
+.co-calendar-modebar > .co-calendar-other{grid-column:1 / -1}
