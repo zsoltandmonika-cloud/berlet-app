@@ -1,0 +1,8 @@
+# Opt-in only. Import inside the reviewed Connect One site before the fallback.
+@sho_private_ota {
+    method OPTIONS POST
+    path /connect-one/v1/private-ota-ticket /connect-one/v1/private-ota-download
+}
+handle @sho_private_ota {
+    reverse_proxy 127.0.0.1:8892
+}

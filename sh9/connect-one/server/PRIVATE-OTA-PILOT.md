@@ -17,3 +17,11 @@ The candidate loader accepts only absolute paths to same-UID, non-symlink, owner
 ## Batch connection
 
 Native branch feat/private-ota-native-batch and web PR #1491 use the exact same fixed POST routes. The cross-branch CI imports the pinned actual web module and exercises a real loopback Node runtime adapter, ticket, native-shaped download, digest, replay and revocation with synthetic bytes. The local operator staging script private_ota_stage.py verifies the signed candidate with apksigner and apkanalyzer, exact digest and version and owner-only file modes before generating the loader manifest. It accepts a private grants file, never commits identities or publishes APKs. Bridge 76 and private Budy 77 are the proposed signed pair; previous Build 76 is preserved. No production flag or manifest changed.
+
+## Gateway preparation (offline only)
+
+The original gateway template allows specific paths and returns 404 for the rest. Do not rerun the initial service installer on an existing machine. Inspect the active configuration first. If the two paths already work, no gateway change is needed.
+
+For the known single-site layout, use a reviewed copy of the active Caddyfile and a new filename in an owner-only directory. Run `python3 prepare-private-ota-gateway.py SOURCE OUTPUT` with Caddy on PATH. The tool inserts the contents of private-ota.caddy ahead of the fallback, runs Caddy adapt and refuses to overwrite an existing output. Review the diff and validate with the deployed Caddy version before any separately authorized rollout. Do not share full configs. Adaptation does not establish live readiness. If the layout differs, stop for review. Keep the original file for rollback.
+
+Test with `node --test private-ota-gateway.test.mjs` using Caddy on PATH or CADDY_BIN. The test only binds loopback, uses mock authorization, mock SQL and synthetic bytes. The two exact paths accept POST and OPTIONS. No public APK path, service restart or runtime flag change is part of preparation.
