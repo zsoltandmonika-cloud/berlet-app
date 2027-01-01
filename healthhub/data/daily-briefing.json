@@ -1,177 +1,187 @@
 {
   "schemaVersion": 1,
-  "date": "2026-12-31",
-  "generatedAt": "2026-12-31T13:25:52+01:00",
-  "headline": "A reggel fő témái: At least 28 dead and dozens missing after avalanche buries Kashmir village; Russia and Ukraine swap hundreds more prisoners as new year ceasefire appears to hold",
+  "date": "2027-01-01",
+  "generatedAt": "2027-01-01T13:54:33+01:00",
+  "headline": "A reggel fő témái: More than 40 dead and dozens missing in Kashmir avalanche that buried village; 'Nothing imminent' planned against Iran, Trump says after reports he was weighing strikes",
   "sections": [
     {
       "id": "executive",
       "title": "Vezetői összefoglaló",
       "items": [
-        "BBC World: At least 28 dead and dozens missing after avalanche buries Kashmir village",
-        "BBC World: Russia and Ukraine swap hundreds more prisoners as new year ceasefire appears to hold",
-        "BBC World: Trump signs legislation to ban Chinese cars from US market",
-        "BBC World: Cubans tell BBC in Havana they want lives to improve but question whether US strikes will help"
+        "BBC World: More than 40 dead and dozens missing in Kashmir avalanche that buried village",
+        "BBC World: 'Nothing imminent' planned against Iran, Trump says after reports he was weighing strikes",
+        "BBC World: Raúl Castro says Cuba will 'overcome obstacles' as Trump says Castros could leave country",
+        "BBC World: In pictures: World rings in new year with spectacular celebrations"
       ]
     },
     {
       "id": "overnight",
       "title": "Éjszakai fejlemények",
       "items": [
-        "BBC World: At least 28 dead and dozens missing after avalanche buries Kashmir village",
-        "BBC World: Russia and Ukraine swap hundreds more prisoners as new year ceasefire appears to hold",
-        "BBC World: Trump signs legislation to ban Chinese cars from US market"
+        "BBC World: More than 40 dead and dozens missing in Kashmir avalanche that buried village",
+        "BBC World: 'Nothing imminent' planned against Iran, Trump says after reports he was weighing strikes",
+        "BBC World: Raúl Castro says Cuba will 'overcome obstacles' as Trump says Castros could leave country"
       ]
     },
     {
       "id": "geopolitics",
       "title": "Külpolitika / Geopolitika",
       "items": [
-        "BBC World: At least 28 dead and dozens missing after avalanche buries Kashmir village",
-        "BBC World: Russia and Ukraine swap hundreds more prisoners as new year ceasefire appears to hold",
-        "BBC World: Trump signs legislation to ban Chinese cars from US market"
+        "BBC World: More than 40 dead and dozens missing in Kashmir avalanche that buried village",
+        "BBC World: 'Nothing imminent' planned against Iran, Trump says after reports he was weighing strikes",
+        "BBC World: Raúl Castro says Cuba will 'overcome obstacles' as Trump says Castros could leave country"
       ]
     },
     {
       "id": "hungary",
       "title": "Magyarország",
       "items": [
-        "Economx: Itt a nagy előrejelzés: Románia és Lengyelország a sor végén, de Magyarország sem lehet majd büszke 2027-re - Economx",
-        "Magyarország Kormánya: Hazahozott milliárdok, adócsökkentés: a kormány idei eredményei - Magyarország Kormánya",
-        "PORT: Minden, amit tudni érdemes Magyarország legnagyobb szilveszteri fesztiváljáról - PORT"
+        "Sándor-palota: Baka András köztársasági elnök újévi köszöntője - Sándor-palota",
+        "| hvg.hu: Tóta W. Árpád: Magyarország rajthoz áll - | hvg.hu",
+        "Magyarország Kormánya: Magyar Péter Zalaszentbalázsról: Ez a veszteség az egész ország vesztesége - Magyarország Kormánya"
       ]
     },
     {
       "id": "economy",
       "title": "Gazdaság / Piacok",
       "items": [
-        "BBC Business: From Gucci to Lululemon: How a boss's blunder can hurt a business",
-        "BBC Business: Household energy bills forecast to fall in spring - but by just 1%",
-        "BBC Business: Trump signs legislation to ban Chinese cars from US market"
+        "BBC Business: Energy bills rise for millions as price cap jumps by 26%",
+        "BBC Business: Trump raises US auto tariffs on Canada in trade war escalation",
+        "BBC Business: Why has the US banned Chinese cars?"
       ]
     },
     {
       "id": "technology",
       "title": "Technológia / AI",
       "items": [
-        "BBC Technology: Trump signs legislation to ban Chinese cars from US market",
-        "BBC Technology: Woolworths says cyber-attack cost the Australian supermarket giant $647m",
-        "BBC Technology: Snapchat owner agrees to pay up to $500m in US child safety settlement"
+        "BBC Technology: Trump signs legislation to ban Chinese cars from US market"
       ]
     },
     {
       "id": "risks",
       "title": "Mai kockázatok",
       "items": [
-        "Figyelmi pont: Cubans tell BBC in Havana they want lives to improve but question whether US strikes will help (BBC World).",
-        "Figyelmi pont: Al Jazeera cameraman killed in drone strike on hotel in Sudan (BBC World).",
-        "Figyelmi pont: Woolworths says cyber-attack cost the Australian supermarket giant $647m (BBC World)."
+        "Figyelmi pont: 'Nothing imminent' planned against Iran, Trump says after reports he was weighing strikes (BBC World).",
+        "Figyelmi pont: Israeli strikes kill 13 Palestinians in Gaza, rescuers say (BBC World).",
+        "Figyelmi pont: Trump raises US auto tariffs on Canada in trade war escalation (BBC World)."
       ]
     },
     {
       "id": "watch",
       "title": "Mi számít igazán / Figyelmi szint",
       "items": [
-        "BBC World: At least 28 dead and dozens missing after avalanche buries Kashmir village",
-        "BBC World: Russia and Ukraine swap hundreds more prisoners as new year ceasefire appears to hold"
+        "BBC World: More than 40 dead and dozens missing in Kashmir avalanche that buried village",
+        "BBC World: 'Nothing imminent' planned against Iran, Trump says after reports he was weighing strikes"
       ]
     }
   ],
   "sources": [
     {
-      "title": "At least 28 dead and dozens missing after avalanche buries Kashmir village",
+      "title": "More than 40 dead and dozens missing in Kashmir avalanche that buried village",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/cwlyy8dexke3o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-31"
+      "url": "https://www.bbc.co.uk/news/articles/cw0778394981o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2027-01-01"
     },
     {
-      "title": "Russia and Ukraine swap hundreds more prisoners as new year ceasefire appears to hold",
+      "title": "'Nothing imminent' planned against Iran, Trump says after reports he was weighing strikes",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/ckz66dxqwvqyo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-31"
+      "url": "https://www.bbc.co.uk/news/articles/ckeqqr4qwpv7o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2027-01-01"
     },
     {
-      "title": "Trump signs legislation to ban Chinese cars from US market",
+      "title": "Raúl Castro says Cuba will 'overcome obstacles' as Trump says Castros could leave country",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/cr622xg3x9z9o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-31"
+      "url": "https://www.bbc.co.uk/news/articles/c6d99l5721g3o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2027-01-01"
     },
     {
-      "title": "Cubans tell BBC in Havana they want lives to improve but question whether US strikes will help",
+      "title": "In pictures: World rings in new year with spectacular celebrations",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/crvgg8qxqn5wo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-31"
+      "url": "https://www.bbc.co.uk/news/articles/crgjj845g0ewo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2027-01-01"
     },
     {
-      "title": "UK woman trafficked to Epstein ranch, New Mexico investigation alleges",
+      "title": "Israeli strikes kill 13 Palestinians in Gaza, rescuers say",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/c39ww88kpjpro?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-31"
+      "url": "https://www.bbc.co.uk/news/articles/cmzxx0gyj8k0o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2027-01-01"
     },
     {
-      "title": "Tour bus crashes in Turkey, killing 23 and injuring 25",
+      "title": "Trump raises US auto tariffs on Canada in trade war escalation",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/cxg55q0zp831o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-31"
+      "url": "https://www.bbc.co.uk/news/articles/cxr556j571y1o?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2027-01-01"
     },
     {
-      "title": "Al Jazeera cameraman killed in drone strike on hotel in Sudan",
+      "title": "Actor Kiefer Sutherland facing charges in alleged assault on Uber driver",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/cw0kkx3gdgz4o?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-31"
+      "url": "https://www.bbc.co.uk/news/articles/cmwyynz2qyvlo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2027-01-01"
     },
     {
-      "title": "Woolworths says cyber-attack cost the Australian supermarket giant $647m",
+      "title": "'The toughest year for Cubans' - BBC reports from Havana",
       "publisher": "BBC World",
-      "url": "https://www.bbc.co.uk/news/articles/cm933gg8dwl2o?at_medium=RSS&at_campaign=rss",
+      "url": "https://www.bbc.co.uk/news/videos/crx22yjz8q5eo?at_medium=RSS&at_campaign=rss",
       "publishedAt": "2026-12-31"
     },
     {
-      "title": "Itt a nagy előrejelzés: Románia és Lengyelország a sor végén, de Magyarország sem lehet majd büszke 2027-re - Economx",
-      "publisher": "Economx",
-      "url": "https://news.google.com/rss/articles/CBMirgFBVV95cUxNSklmSEUzWnFIdmR1YmdJaGc4anJrTTRpWlR6YVNUM1VhZmpmaEYxSktkQnpjNkJUVnN5VExXWmhzaHkwRXZvQ0I0THlWZXRmV3ZDbm14Rmd0ZjJZRlJiTWdPNW9XZlJGR2lFTjlYdHM5NThjM2txTzAwNVRqT0FfbVRzVjhvblFnRGhLdU5sTlhEWkNKcG01NWN0T2xJbjhScHhsbldsVmVHRHpSWFE?oc=5",
-      "publishedAt": "2026-12-31"
+      "title": "Baka András köztársasági elnök újévi köszöntője - Sándor-palota",
+      "publisher": "Sándor-palota",
+      "url": "https://news.google.com/rss/articles/CBMihAFBVV95cUxOZzdHczh0eVlBaGRpc0pQR2J4aFp2blc0MTFBaG9RVTgwS19lQnhZV3pmdDhGYlhHdUdRSTY3YU9kZVNkcUQwNkMzenM3TzB0d1J5TVhsc0Y5UkpreC1MU1gyWnJzYWNZcXEtRUh2S2dkaHQ0X3FLb0RhYXoxM00wbFRjNVI?oc=5",
+      "publishedAt": "2027-01-01"
     },
     {
-      "title": "Hazahozott milliárdok, adócsökkentés: a kormány idei eredményei - Magyarország Kormánya",
+      "title": "Tóta W. Árpád: Magyarország rajthoz áll - | hvg.hu",
+      "publisher": "| hvg.hu",
+      "url": "https://news.google.com/rss/articles/CBMie0FVX3lxTE9JR3lGS3Fwd3RwaE9JSkF3V2RZWVlMeVVUOUZGYXg4dlZacFZINHkxaUdoc19wOV9lLTB1bmhwZi1tMGcwS0dobFNmNmNFLTVrSC1RcDRWcXU1bDZZZFNLLXBUa2hUY3RpdUtKT2w2YlpvN2MtNTliVEhQaw?oc=5",
+      "publishedAt": "2027-01-01"
+    },
+    {
+      "title": "Magyar Péter Zalaszentbalázsról: Ez a veszteség az egész ország vesztesége - Magyarország Kormánya",
       "publisher": "Magyarország Kormánya",
-      "url": "https://news.google.com/rss/articles/CBMijwFBVV95cUxPWjZ1eXk1N3g3NUNrN2NCVXJHS1FueW1WSkFmWXM3QURPUVNnZHRxRExfNEZocVd0Q3ctUHlyaU9xT2hmYlhsaDktNTJIeE1zQ2FkSGJNR05zM1JkUWoya3UyaW1UcThQdHV0OGJCbmJmaVF0bjM1a2J6bm5aNVJSMm9YbUdYQ0F3dFZZU2h4TQ?oc=5",
-      "publishedAt": "2026-12-30"
-    },
-    {
-      "title": "Minden, amit tudni érdemes Magyarország legnagyobb szilveszteri fesztiváljáról - PORT",
-      "publisher": "PORT",
-      "url": "https://news.google.com/rss/articles/CBMiugFBVV95cUxOUGhhWFpBSjRhQmdoVmZVMzMxcmlxMFNabVptckxKWGJzQ1pDQVBVRFhPOHZaTFItdG9zc0NnR2NHNVJhUXlRbzM1X2ZvNy1CdFpDZTl0SFJHNWFTUHJEc0F6X1dkWUJMRUR4OHFwQURHbmZTdTExWWE2d3l0OHhiOFVyRi1EN185S19HOUZxUy1wekRzMDl1QXJTUmFUalBtVVhzYnlVV0JmX0FiR3hSR3g0NFRtcUV2eUE?oc=5",
+      "url": "https://news.google.com/rss/articles/CBMinwFBVV95cUxQTUdHRzFsUzdIcHJWS2VGWTVFc0JENjMycFdWelB0MmMxWjJxY2E4VjlnSXkzMU12bFpUTzRkZmRyNURST0E1ZGFYZ0FlN1l4TzYwM0s5S1d3WHk2YmNNTm9Tc2FHT2w5RUVWYm1Zd2pwSk15VzdqMHlJOW9ndWw0N3RDRkZMUkUzOUtlQmRiTFZOMGNXcTdGclVFUzZ5cUU?oc=5",
       "publishedAt": "2026-12-31"
     },
     {
-      "title": "Globális rangsor élére ugrott Magyarország, de az még kérdéses, tanulunk-e a lengyel példából - Prove.hu",
-      "publisher": "Prove.hu",
-      "url": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTE5jOEZlczFMWUNkY2Fad3UxWVJta2JHRjJ2aFdBSU9KTUFFWllIVnZDX2RlOWg5YzNZc1VUd3Y3OXRoTEhYcm9nZDJZTFBwNUViUFU3YTdIcUk4U3AtZDFXRC1Id3dtSHc?oc=5",
-      "publishedAt": "2026-12-31"
+      "title": "Balogh Ákos Gergely: Magyarország államformája: Abszolút Téboly - reakcio.hu",
+      "publisher": "reakcio.hu",
+      "url": "https://news.google.com/rss/articles/CBMieEFVX3lxTE14ZzUyUzl2UjV3N00zZy11S2EtdHUyX3NlZlhodENGaFB3NWV0WGhPaHJSaFREenowNlRyWFp6NHc5TV9LSG5hQUNyaTR1dU43M2ViWTM1Q2hLQ0EzcmhSelN5QnRkY2psbmF3TUpaTUpQalMyRDdlbg?oc=5",
+      "publishedAt": "2027-01-01"
     },
     {
-      "title": "Janka néni, a magyar rock and roll királya, és akik nélkül szegényebb lett idén Magyarország - Index.hu",
-      "publisher": "Index.hu",
-      "url": "https://news.google.com/rss/articles/CBMigwFBVV95cUxNUXdVdG9XM29vM3pJYi1PZUtmSUxWZ1pLZEdYYjZGd2J6WkppQmJvWDJoT1Y0dWxVdkdkOTVBeU1RU2pzQUhRWHUwdmdObGJzS3hYblBZUVY0Z2xPVWx2T3pvNkNWUGd0cGxGMjRDb242a3lKZGpkb3ptSmZ3Z3V2MjZsOA?oc=5",
-      "publishedAt": "2026-12-31"
+      "title": "Magyar Péter szerint a magyarok büszkék lehetnek magukra: \"Végre szabadon élünk\" - Vajdaság MA",
+      "publisher": "Vajdaság MA",
+      "url": "https://news.google.com/rss/articles/CBMiyAFBVV95cUxOR0k0cm95ejRLN0RUMWF4ejNaUEppNmI4NmZ3RGlPN3Q2d3c1ZzJzQUtPb3g5X2UybmxtOEU1NHUxTndJLWdDWE5mM2plQ0IydUN3b2JGRU13NzZTWUdBcEliUjIxUHZfc0Y4UGtiejlOQXpiaEZlVWZkR2o2alJwU1UwRUZ3Nk15Q1pQNjdIb0c5WlduVDNqV3hweTJOMVV2YXVZYmV6UmdybWVnb3pwWHRlRmJfb2tWVEZ4RzBXTzM5SnBzV0JObQ?oc=5",
+      "publishedAt": "2027-01-01"
     },
     {
-      "title": "Juhász Dorka az év legjobb európai női kosárlabdázói között - WBASKET",
-      "publisher": "WBASKET",
-      "url": "https://news.google.com/rss/articles/CBMihgFBVV95cUxOTk5FTmRpY2FTM05BR29MMFNyU2NjaE1RbldSNnBlX1UwUWJnY2FTdVMzLUN0dG83VVlKMklwR3hxTGo4RW9uSHJrLTNmTER5c1VrSnBzTFdJV1BXSmN5UzdhOTlHN1AwNWlHa0ZJakx1ZkVZYUNFTVE1VUlEVWVIYmsxUmpfdw?oc=5",
-      "publishedAt": "2026-12-31"
+      "title": "Magyar Péter: 2026 a rendszerváltás éve volt, 2027 legyen a magyarok éve - 444",
+      "publisher": "444",
+      "url": "https://news.google.com/rss/articles/CBMinAFBVV95cUxNUE96NlFEWEpzUzU2cDV4QkNpSFhaLW00U0tKblZ0bEZIWTczb19mNlF1UDVDSWJnamFRb05pLTMzNWJub2k4UjdNQ3ZGNFNHMDlsVFZtSDExcmtzLVN0LWpUbUtwdHpTa0VtRnFNdDdSUDExQUV1MmM4d2pMOFUyWVdnRUl5MElmSkN6WXlFdEw3a3FWOTFEb2pyNnE?oc=5",
+      "publishedAt": "2027-01-01"
     },
     {
-      "title": "Visszavonta egy debreceni cég állami támogatását a kormány - Dehir",
-      "publisher": "Dehir",
-      "url": "https://news.google.com/rss/articles/CBMimwFBVV95cUxPYjk1Y2EzcnF2NmNJUzA0RldoNEJaUDUxeXBJZHphdXFfU2g0b21Md2FRRjYtNUg4UHg4YTZ2MVQ1MmhQQ09QVXFKQWVJcGw4UHF4UzNmcW9pMHpTOTVlMzI0dXR2MW1feVAyQ1V1REZ6UWw5XzlJUzhMNkdCZ1lfTF9MTWpuWHBoT2xBcHZlYVJ6UnBoSkR5V0JWMA?oc=5",
-      "publishedAt": "2026-12-31"
+      "title": "Magyarország Kormánya. . A miniszterelnök újévi köszöntője - Facebook",
+      "publisher": "Facebook",
+      "url": "https://news.google.com/rss/articles/CBMiwAFBVV95cUxNTm41THZKSWV6WTFVYlZUNTZEM3VBQnl0MkROdGxJdlpxcGRjT050N1ppMzZES19BcjFzSEVXNFk2M3paU3ZZbzczWVptbDRDRi1aXzQyYndkSXhsRk00SmFlemtoNnZKcVRjSTJCVlYtdEtHUWRKekxBcTc1b1BPd2lqY192UE9oR0trSFczVXROZ3I3NkpRajNxeXYxb0hMdHBwTTVDQ2pKejNPR0Rfd2ZWUVZwTHBSTXgtYzRsYVk?oc=5",
+      "publishedAt": "2027-01-01"
     },
     {
-      "title": "Magyarország első profi Fit Model-versenyzőjeként kijutott a testépítő olimpiára a Széchenyi István Egyetem hallgatója - KISALFOLD",
-      "publisher": "KISALFOLD",
-      "url": "https://news.google.com/rss/articles/CBMingFBVV95cUxQN2JkaHM2RGJUSkZzeklCY080TGU4eXk3RkhkeEM2TW9sYUJCQ2tpZ0hoRGVDNUNoNC1CVDBzWWxVOXQyeUFXa19FNzZ4R0hmY2prdzlUWFpORXVrR2RDUjhCRVpHVXJ6QWlHVzdGY1pQamVjTDlqV1ltUGpvUTVXOVN3SE9jMV9VZzFMOG41SWhXNGJKVUFQZTJoQ3JyZw?oc=5",
+      "title": "Egyetlen éjszaka alatt két ország született Magyarország szomszédságában - Hamu és Gyémánt",
+      "publisher": "Hamu és Gyémánt",
+      "url": "https://news.google.com/rss/articles/CBMijAFBVV95cUxPQjNXRVNSYUhrT01MVFZESlV5cVJ6cU9kaVgzU3NZRHRtcG1pZlJPWkdSeV9wYUl2T2NveHhGWk1uUkpaNDB1TG5qZ1VKUklETnl0VEZMSnRic2xteld6OHBERDc3bjR3UlVmU3RmUmRmSjltWFJPQ0FobjdSa0lzWmhKVmJvSktDZjl2Wg?oc=5",
+      "publishedAt": "2027-01-01"
+    },
+    {
+      "title": "Energy bills rise for millions as price cap jumps by 26%",
+      "publisher": "BBC Business",
+      "url": "https://www.bbc.co.uk/news/articles/cmlyy8yv9z7yo?at_medium=RSS&at_campaign=rss",
+      "publishedAt": "2027-01-01"
+    },
+    {
+      "title": "Why has the US banned Chinese cars?",
+      "publisher": "BBC Business",
+      "url": "https://www.bbc.co.uk/news/articles/c6kgxrvmg0m7o?at_medium=RSS&at_campaign=rss",
       "publishedAt": "2026-12-31"
     },
     {
@@ -181,9 +191,9 @@
       "publishedAt": "2026-12-31"
     },
     {
-      "title": "Household energy bills forecast to fall in spring - but by just 1%",
+      "title": "Trump signs legislation to ban Chinese cars from US market",
       "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/cr1eegddg6ewo?at_medium=RSS&at_campaign=rss",
+      "url": "https://www.bbc.co.uk/news/articles/cr622xg3x9z9o?at_medium=RSS&at_campaign=rss",
       "publishedAt": "2026-12-31"
     },
     {
@@ -193,34 +203,10 @@
       "publishedAt": "2026-12-31"
     },
     {
-      "title": "Rising costs and fears of blackouts: Inside the battle to keep Britain's lights on",
+      "title": "Household energy bills forecast to fall in spring - but by just 1%",
       "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/cwz0kze7zxjmo?at_medium=RSS&at_campaign=rss",
+      "url": "https://www.bbc.co.uk/news/articles/cr1eegddg6ewo?at_medium=RSS&at_campaign=rss",
       "publishedAt": "2026-12-31"
-    },
-    {
-      "title": "Meta AI boss apologises for using slur and calling humans 'stupid' in leaked audio",
-      "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/c6877pgrel7jo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-30"
-    },
-    {
-      "title": "Boss of Gucci owner apologises after saying they 'milk' big spenders like cows",
-      "publisher": "BBC Business",
-      "url": "https://www.bbc.co.uk/news/articles/c68jj04n48meo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-30"
-    },
-    {
-      "title": "Snapchat owner agrees to pay up to $500m in US child safety settlement",
-      "publisher": "BBC Technology",
-      "url": "https://www.bbc.co.uk/news/articles/cwm22x8rrjvgo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-30"
-    },
-    {
-      "title": "Google says cutting-edge AI code stolen in Christmas hack",
-      "publisher": "BBC Technology",
-      "url": "https://www.bbc.co.uk/news/articles/cw3dd82971jgo?at_medium=RSS&at_campaign=rss",
-      "publishedAt": "2026-12-30"
     }
   ]
 }
