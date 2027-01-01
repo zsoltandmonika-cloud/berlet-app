@@ -6,7 +6,8 @@ import {attachNativeDictation} from './mail-native-dictation-v1.mjs?v=20261230-2
 export {pilotEnabled} from './mail-reply-gateway.mjs?v=20270101-send-response-recovery-1501';
 export const spark = 'M10 3Q11 12 19 13Q11 14 10 22Q9 14 1 13Q9 12 10 3ZM19 1v7m-3.5-3.5h7';
 
-export function attachReplyDialog({root, canEdit, insert, config, currentBinding, message, signal, en, smartAnswer=null,onVisibilityChange=()=>{}}) {
+export function attachReplyDialog({root, canEdit, insert, config, currentBinding, message, signal, en, smartAnswer=null,canAutoInsert=()=>false,onVisibilityChange=()=>{}}) {
+  if(root.querySelector('dialog.co-reply-dialog'))throw Error('assistant_already_attached');
   const doc = root.ownerDocument, win = doc.defaultView;
   const reviewedStandard=typeof smartAnswer==='function'&&config.mailAssistedReplyPrivacyMode===REVIEWED_STANDARD;
   const gateway = createReplyGateway({config,currentBinding,...(typeof smartAnswer==='function'?{billingMode:'existing_pool',serverDraft:smartAnswer,privacyMode:reviewedStandard?REVIEWED_STANDARD:'zero_data_retention'}:{})});
@@ -202,7 +203,7 @@ export function attachReplyDialog({root, canEdit, insert, config, currentBinding
     onVisibilityChange();
   }
   function open() {
-    if (mismatch || !canEdit() || !gateway.current() || dialog.open || signal.aborted) return;
+    if (mismatch || !canEdit() || !gateway.current() || dialog.open || signal.aborted || doc.querySelector('dialog.co-reply-dialog[open]')) return;
     turn = new AbortController();
     result.hidden = true;
     source.open = false;
@@ -278,6 +279,9 @@ export function attachReplyDialog({root, canEdit, insert, config, currentBinding
         pending = false;
         if (active()) {
           if (generatedFor !== null) reviewEdits();
+          // First, verified draft into a pristine editor only. Keep explicit
+          // review for commitments, missing facts, and existing user text.
+          if(reviewedStandard&&canAutoInsert()&&reviewed&&!reviewed.confirmation&&warnings.hidden&&canInsert()&&insert(preview.value)==='inserted'){close();return;}
           sync();
         } else close();
       }
