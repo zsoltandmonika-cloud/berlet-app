@@ -308,3 +308,18 @@ test('Graph search results preserve known and custom folder routes',async()=>{
  assert.equal(graphSearchPathAllowed('https://graph.microsoft.com/v1.0/users/owner/messages?$top=50','owner'),true);
  assert.equal(graphSearchPathAllowed('https://evil.example/v1.0/me/messages?$top=50'),false);
 });
+
+test('Gmail optimized pages overlap at most four HTTP metadata reads and preserve order',async()=>{
+ const {mapGmailMetadata}=await import('./provider-read.mjs');
+ let active=0,peak=0;const r=await mapGmailMetadata([0,1,2,3,4,5],async n=>{active++;peak=Math.max(peak,active);await new Promise(r=>setTimeout(r,5));active--;return n},{parallel:true});
+ assert.equal(peak,4);assert.deepEqual(r,[0,1,2,3,4,5]);
+});
+test('optimized transport serializes authorization but overlaps Gmail HTTP reads',async()=>{
+ const {createAccountTransport}=await import('./account-transport.mjs');
+ const {accountKey}=await import('./account-model.mjs');
+ const account={profile:'z',provider:'gmail',id:'fixture',key:accountKey('z','gmail','fixture')};
+ let grants=0,grantPeak=0,http=0,httpPeak=0;
+ const transport=createAccountTransport({account,serializeGrants:true,authorize:async()=>{grants++;grantPeak=Math.max(grantPeak,grants);await new Promise(r=>setTimeout(r,3));grants--;return {accountKey:account.key,accessToken:'fixture-token',expiresAt:Date.now()+600000}},fetcher:async()=>{http++;httpPeak=Math.max(httpPeak,http);await new Promise(r=>setTimeout(r,30));http--;return new Response('{}',{status:200})}});
+ await Promise.all(['a','b','c','d'].map(id=>transport('https://gmail.googleapis.com/gmail/v1/users/me/messages/'+id+'?format=metadata')));
+ assert.equal(grantPeak,1);assert.ok(httpPeak>1&&httpPeak<=4);
+});
