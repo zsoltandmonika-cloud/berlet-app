@@ -18,7 +18,7 @@ function screen(instruction,preview){
  if(!reviewedStandardPayload({untrusted:{message:instruction},instruction,preview},instruction))throw Error('unsafe_content');
 }
 export function makeComposeRequest(input){
- if(!exact(input,['requestId','instruction','language','tone','length','preview'])||!uuid.test(input.requestId)||
+ if(!exact(input,['requestId','instruction','language','tone','length','preview'])||typeof input.requestId!=='string'||!uuid.test(input.requestId)||
  !['auto','hu','en'].includes(input.language)||!['neutral','warm','formal'].includes(input.tone)||!['brief','standard','detailed'].includes(input.length))throw Error('invalid_request');
  const instruction=clean(input.instruction,1200),preview=input.preview===null?null:clean(input.preview,2000);
  screen(instruction,preview);
