@@ -81,8 +81,10 @@ export function createConnectOneService({pool,registrations,keys,activeKeyId,aut
   notifications,departure,
   async budyNativePair(input){
    if(!budyDevices||!notifications)throw Error('notification_unavailable');
-   if(input.action==='auto-status'||input.action==='auto-issue'){
+   if(['auto-status','auto-issue','auto-prepare','auto-claim'].includes(input.action)){
     if(!autoConnect)throw Error('notification_unavailable');
+    if(input.action==='auto-prepare')return autoConnect.prepare(input);
+    if(input.action==='auto-claim')return autoConnect.claim(input);
     return input.action==='auto-status'?autoConnect.status(input):autoConnect.issue(input);
    }
    if(input.action==='issue'){if(autoConnect)throw Error('notification_unavailable');return budyDevices.issue(input)}
