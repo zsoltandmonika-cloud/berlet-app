@@ -44,12 +44,14 @@ export function createConnectOneClient({apiOrigin,callbackUrl,getSession,fetcher
    // A proxy 4xx is a definite rejection; a 5xx or malformed success may
    // follow provider acceptance, so preserve SEND-UNKNOWN and never retry.
    if(op==='mail-full-send'){
+    if(res.ok)throw Error('mail_action_outcome_unknown');
     if(res.status>=500)throw Error('mail_action_outcome_unknown');
     if(res.status===401)throw Error('reauthentication_required');
     if(res.status===429)throw Error('rate_limited');
     throw Error('mail_action_rejected');
    }
    if(op==='mail-full-draft'){
+    if(res.ok)throw Error('mail_draft_outcome_unknown');
     if(res.status>=500)throw Error('mail_draft_outcome_unknown');
     if(res.status===401)throw Error('reauthentication_required');
     if(res.status===429)throw Error('rate_limited');
