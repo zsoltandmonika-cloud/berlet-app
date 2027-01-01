@@ -37,8 +37,11 @@ test('deployment off, Zsolt pilot first, Mónika requires acceptance and separat
   const disabled={...LIVE_CONFIG,mailAssistedReplyEnabled:false};
   assert.equal(pilotEnabled(disabled,'z'),false);
   assert.equal(pilotEnabled(config,'z'),true);
-  assert.equal(pilotEnabled(config,'m'),false);
-  const both = {...config,mailAssistedReplyMonikaOptIn:true};
+  assert.equal(pilotEnabled(LIVE_CONFIG,'m'),true);
+  const neither={...config,mailAssistedReplyZsoltAccepted:false,mailAssistedReplyMonikaOptIn:false};
+  assert.equal(pilotEnabled(neither,'m'),false);
+  assert.equal(pilotEnabled({...neither,mailAssistedReplyZsoltAccepted:true},'m'),false);
+  const both = {...neither,mailAssistedReplyMonikaOptIn:true};
   assert.equal(pilotEnabled(both,'m'),false);
   assert.equal(pilotEnabled({...both,mailAssistedReplyZsoltAccepted:true},'m'),true);
   const f = fixture({}, {config:disabled});
