@@ -248,6 +248,8 @@ try:
         expect(page.locator(".co-compose-fields button[type=submit]")).to_have_count(0)
         page.get_by_role("button",name="Mégse",exact=True).click()
         expect(page.locator(".co-premium-overview")).to_be_visible()
+        expect(page.locator(".co-header-mail")).to_be_visible()
+        expect(page.locator(".co-header-calendar")).to_be_hidden()
         assert len([c for c in calls if c.get("kind")=="mail-action"])==before_compose
         expect(page.locator(".co-premium-total")).to_have_text("42")
         expect(page.locator(".co-luxury-account-count")).to_have_text("42")
@@ -391,11 +393,20 @@ try:
         expect(page.locator(".co-calendar-overview")).to_be_visible()
         expect(page.locator(".co-calendar-mode-button")).to_have_count(2)
         expect(page.locator(".co-luxury-profile-copy strong")).to_have_text("Mónika")
-        expect(page.locator(".co-calendar-overview-head h2")).to_have_text("Naptár és Agenda")
-        expect(page.locator(".co-calendar-overview-head .co-caption")).to_have_count(0)
+        expect(page.locator(".co-header #liveCalendarTitle")).to_have_text("Naptár és Agenda")
+        expect(page.locator(".co-header-calendar")).to_be_visible()
+        expect(page.locator(".co-header-mail")).to_be_hidden()
+        expect(page.locator(".co-calendar-overview-head")).to_have_count(0)
+        expect(page.locator("#liveCalendarHero > .co-luxury-hero")).to_be_visible()
+        expect(page.locator(".co-luxury-hero")).to_have_count(1)
+        hero_rect=page.locator("#liveCalendarHero").bounding_box()
+        tabs_rect=page.locator("#liveTabs").bounding_box()
+        assert hero_rect["y"]+hero_rect["height"]<=tabs_rect["y"]+1,(hero_rect,tabs_rect)
         hero_height=page.locator(".co-luxury-hero").bounding_box()["height"]
-        title_height=page.locator(".co-calendar-overview-head").bounding_box()["height"]
-        assert abs(hero_height-60)<=1 and abs(title_height-hero_height)<=1,(hero_height,title_height)
+        header_height=page.locator(".co-header").bounding_box()["height"]
+        assert abs(hero_height-60)<=1 and header_height<=48,(hero_height,header_height)
+        assert page.locator(".co-header-calendar").bounding_box()["x"]+page.locator(".co-header-calendar").bounding_box()["width"]<=page.locator(".co-pills").bounding_box()["x"]+1
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
         for selector in (".co-calendar-mode-button[aria-pressed=true]",".co-calendar-filter[aria-pressed=true]"):
             assert page.locator(selector).evaluate("(el)=>getComputedStyle(el).backgroundImage")==mail_rose,selector
         expect(page.get_by_role("button",name="Agenda",exact=True)).to_have_attribute("aria-pressed","true")

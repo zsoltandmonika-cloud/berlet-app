@@ -59,11 +59,14 @@ const initialBudyEvent=consumeEventHash({location,history});
 const initialWidgetItem=consumeWidgetFragmentItem();
 if(initialWidgetItem&&typeof initialWidgetItem==='object'&&!Array.isArray(initialWidgetItem))window.__shoNativeWidgetItem=initialWidgetItem;
 const en=language()==='en',tr=(hu,english)=>en?english:hu;
-const liveTabs=document.getElementById('liveTabs');
+const liveTabs=document.getElementById('liveTabs'),calendarHero=document.getElementById('liveCalendarHero');
+// Keep the calendar-only hero above the global tabs; remove it on every exit.
+new MutationObserver(()=>{if(!main.querySelector(':scope > .co-calendar-overview'))calendarHero.replaceChildren()}).observe(main,{childList:true});
 function paintShell(p){
  document.documentElement.dataset.owner=p??'z';document.documentElement.lang=en?'en':'hu';
  const owner=document.getElementById('liveOwner');owner.textContent=p==='m'?'Mónika':p==='z'?'Zsolt':tr('Profil','Profile');owner.setAttribute('aria-label',tr('Profilváltás: ','Switch profile: ')+owner.textContent);
  document.getElementById('liveLanguage').textContent=en?'EN':'HU';
+ document.getElementById('liveCalendarTitle').textContent=tr('Naptár és Agenda','Calendar and agenda');
  const dock=document.querySelector('.co-dock');dock.dataset.qlDockOwner=p??'z';
  if(en){for(const [role,label] of [['home','Home'],['ask','Ask Léna'],['notifications','Notifications']])dock.querySelector('[data-ql-dock-role="'+role+'"] span').textContent=label}
  for(const [view,label] of Object.entries({mail:'Mail',calendar:tr('Naptár','Calendar'),smart:tr('Smart mappák','Smart folders'),accounts:tr('Fiókok','Accounts')}))liveTabs.querySelector('[data-office-view="'+view+'"]').textContent=label;
@@ -135,7 +138,7 @@ async function boot(){
  }
  let nativePairTicket=null,nativePairResult=null;
  const expandedAccounts=new Map(),overviewIdentities=new Map(),calendarHistorySuppressed=new Set(),mailHistorySuppressed=new Set();
- const clear=()=>{mailPagingCleanup?.();mailPagingCleanup=null;detachBudy?.();detachBudy=null;removeBudyHash?.();removeBudyHash=null;agendaCleanup?.();agendaCleanup=null;departureReturn=null;epoch++;controller?.abort();controller=null;detach?.();detach=null;try{popup?.close()}catch{}popup=null;rows=[];smartRules=[];calendarLabels=new Map();calendarLabelsLoaded=false;calendarEvents=[];calendarUnavailable=0;familyDates=[];familyLoaded=false;expandedAccounts.clear();overviewIdentities.clear();calendarHistorySuppressed.clear();mailHistorySuppressed.clear();main.replaceChildren()};
+ const clear=()=>{calendarHero.replaceChildren();mailPagingCleanup?.();mailPagingCleanup=null;detachBudy?.();detachBudy=null;removeBudyHash?.();removeBudyHash=null;agendaCleanup?.();agendaCleanup=null;departureReturn=null;epoch++;controller?.abort();controller=null;detach?.();detach=null;try{popup?.close()}catch{}popup=null;rows=[];smartRules=[];calendarLabels=new Map();calendarLabelsLoaded=false;calendarEvents=[];calendarUnavailable=0;familyDates=[];familyLoaded=false;expandedAccounts.clear();overviewIdentities.clear();calendarHistorySuppressed.clear();mailHistorySuppressed.clear();main.replaceChildren()};
  const stop=()=>{invalidateLauncherUnread();clear();liveTabs.hidden=true;document.getElementById('liveOwner').disabled=true;document.getElementById('liveOwnerMenu').hidden=true;notice.textContent=tr('MUNKAMENET MEGVÁLTOZOTT','SESSION CHANGED');message(tr(errors.session_changed,'Session changed. Return to SHO and reopen Connect One.'))};
  // A fresh document and the existing server-authorized session isolate profiles.
  const ownerButton=document.getElementById('liveOwner'),ownerMenu=document.getElementById('liveOwnerMenu');
@@ -1645,9 +1648,6 @@ async function boot(){
   if(calendarAccountFilter!=='all'&&!allowed.has(calendarAccountFilter))calendarAccountFilter='all';
   if(!allowed.has(calendarDefaultKey))calendarDefaultKey='all';
   const view=node('section','','co-calendar-overview');
-  const head=node('div','','co-calendar-overview-head');
-  head.append(node('div','', 'co-calendar-mark'),node('div','','co-calendar-overview-copy'));
-  head.lastChild.append(node('h2',tr('Naptár és Agenda','Calendar and agenda')));
   const modes=node('div','','co-calendar-modebar');
   const monthButton=button(tr('Havi nézet','Month view'),()=>showCalendar('month',calendarOverviewMonth));
   monthButton.className='co-calendar-mode-button';monthButton.setAttribute('aria-pressed',String(calendarOverviewMode==='month'));
@@ -1671,7 +1671,7 @@ async function boot(){
   const status=node('p',tr('Naptárak frissítése…','Refreshing calendars…'),'co-caption co-calendar-sync-status');status.setAttribute('role','status');
   const content=node('div','','co-calendar-content');
   const familyPanel=createFamilyPanel(view,content);
-  view.append(luxuryProfileHero(),head,modes,familyPanel.panel,filters,status,content);main.replaceChildren(view);
+  view.append(modes,familyPanel.panel,filters,status,content);calendarHero.replaceChildren(luxuryProfileHero());main.replaceChildren(view);
   const isAgenda=calendarOverviewMode==='agenda',firstPage=isAgenda?calendarAgendaPage(agendaStart,agendaEnd):null;
   const range=isAgenda?firstPage.window:calendarMonthWindow(calendarOverviewMonth,'mon');
   const footer=node('div','','co-agenda-pagination');

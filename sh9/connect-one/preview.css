@@ -798,3 +798,23 @@ html[data-sho-quiet-luxury="on"] body:has(#liveMain > .co-mail-detail) nav.co-do
 .co-mail-pull-button{display:inline-flex;align-items:center;justify-content:center;min-height:36px;min-width:40px;padding:7px;border:1px solid var(--edge);border-radius:8px;color:var(--accent);background:rgba(var(--panel),var(--surface-alpha))}
 @keyframes co-mail-refresh-spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.co-mail-pull-indicator[data-state=refreshing] svg{animation:none}}
+
+/* Compact contextual header: keep the original SHO home link and profile controls. */
+.co-header-context{display:none}
+body:has(#liveMain > :is(.co-calendar-overview,.co-premium-overview)) .co-header .co-brand{flex:1;min-width:0}
+body:has(#liveMain > :is(.co-calendar-overview,.co-premium-overview)) .co-header .co-pills{flex:none}
+body:has(#liveMain > :is(.co-calendar-overview,.co-premium-overview)) .co-header .co-brand h1{min-width:0;display:grid;gap:2px;line-height:1.12}
+body:has(#liveMain > :is(.co-calendar-overview,.co-premium-overview)) .co-header .co-brand-name{font-size:11px;font-weight:550;letter-spacing:0;color:var(--ink);opacity:.85}
+body:has(#liveMain > .co-calendar-overview) .co-header-calendar,
+body:has(#liveMain > .co-premium-overview) .co-header-mail{display:flex;align-items:center;gap:5px;font-size:clamp(12px,3.8vw,16px);font-weight:650;letter-spacing:-.02em;white-space:nowrap;color:var(--ink)}
+.co-header-context > [aria-hidden=true]{color:var(--accent);font-size:15px;flex:none}
+@media(max-width:360px){
+ body:has(#liveMain > :is(.co-calendar-overview,.co-premium-overview)) .co-header .co-brand{gap:4px}
+ body:has(#liveMain > :is(.co-calendar-overview,.co-premium-overview)) .co-header .co-pills{gap:4px}
+ body:has(#liveMain > :is(.co-calendar-overview,.co-premium-overview)) .co-header .co-profile-pill{padding-inline:7px}
+}
+
+/* Calendar overview only: profile card precedes navigation, never duplicated. */
+.co-calendar-hero-slot{display:none}
+body:has(#liveMain > .co-calendar-overview):has(#liveTabs:not([hidden])) > .co-calendar-hero-slot{display:block;flex:none;min-width:0;padding-inline:1px}
+.co-calendar-hero-slot > .co-luxury-hero{height:60px;min-height:60px}
