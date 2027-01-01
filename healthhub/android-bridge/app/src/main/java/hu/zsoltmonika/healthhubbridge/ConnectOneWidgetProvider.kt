@@ -167,7 +167,7 @@ class ConnectOneWidgetProvider : AppWidgetProvider() {
         private fun collectionCommand(c:Context,id:Int,action:String):PendingIntent=PendingIntent.getBroadcast(c,id,Intent(c,ConnectOneWidgetProvider::class.java).setAction(action).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE)
         internal fun accountCommand(c:Context,id:Int,account:String):PendingIntent=PendingIntent.getBroadcast(c,id,Intent(c,ConnectOneWidgetProvider::class.java).setAction(ACTION_ACCOUNT).setData(Uri.parse("sho-widget://account/$id/"+(account.ifEmpty{"all"}))).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id).putExtra("co_account",account),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         private fun command(c:Context,id:Int,action:String):PendingIntent=PendingIntent.getBroadcast(c,id,Intent(c,ConnectOneWidgetProvider::class.java).setAction(action).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,id),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        internal fun render(c: Context, m: AppWidgetManager, id: Int, profile: String? = null, snapshot: ConnectOneLiveSnapshot? = null) {
+        internal fun render(c: Context, m: AppWidgetManager, id: Int, profile: String? = null, snapshot: ConnectOneLiveSnapshot? = null, diagnostic:String?=null) {
             val cfg = readConfig(c,id)
             val v = RemoteViews(c.packageName, R.layout.connect_one_widget)
             val intent = Intent(c, ConnectOneWidgetSettingsActivity::class.java).apply {
@@ -231,6 +231,9 @@ class ConnectOneWidgetProvider : AppWidgetProvider() {
             val options=owner?.let{PremiumWidgetOptions.read(c,id,it)}?:PremiumWidgetOptions()
             v.setTextViewText(R.id.co_month_label,(options.month?:PremiumWidgetOptions.today()).format(java.time.format.DateTimeFormatter.ofPattern("yyyy. MMMM",WidgetLocale.locale(c))))
             ConnectOneLiveWidgetRenderer.render(c,v,cfg,profile,snapshot,System.currentTimeMillis(),options,id)
+            // Fixed, nonsecret status only. Never display response bodies or tokens.
+            if(snapshot==null&&diagnostic in setOf("CO-WIDGET-AUTH","CO-WIDGET-LIMIT","CO-WIDGET-SERVER","CO-WIDGET-REQUEST","CO-WIDGET-DATA","CO-WIDGET-LEASE","CO-WIDGET-NETWORK"))
+                v.setTextViewText(R.id.co_widget_subtitle,diagnostic)
             m.updateAppWidget(id, v)
         }
     }
