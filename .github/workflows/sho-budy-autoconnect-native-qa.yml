@@ -1,0 +1,46 @@
+name: BUDY AutoConnect native QA (no signing or OTA)
+on:
+  push:
+    branches: [feat/budy-autoconnect-native-1473]
+  pull_request:
+    paths:
+      - 'healthhub/android-bridge/app/src/**/Budy*'
+      - 'healthhub/android-bridge/scripts/budy_autoconnect_manifest.py'
+      - '.github/workflows/sho-budy-autoconnect-native-qa.yml'
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: test -d "$ANDROID_HOME/platforms/android-36" || sdkmanager 'platforms;android-36'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+      - name: Manifest fixtures and ordinary Android regression
+        working-directory: healthhub/android-bridge
+        run: |
+          set -euo pipefail
+          python3 -B scripts/test_budy_manifest.py
+          gradle :app:assembleDebug :app:testDebugUnitTest --stacktrace
+          cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/without-budy.apk"
+      - name: Internal Budy compilation and unit tests (not distributed)
+        working-directory: healthhub/android-bridge
+        run: gradle :app:assembleDebug :app:testDebugUnitTest -PshoBudyInternalCompileOnly=true --stacktrace
+      - name: Verify only existing package and one exact additional deep link
+        run: |
+          set -eu
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          analyzer=$(find -L "$ANDROID_HOME/cmdline-tools" -type f -name apkanalyzer | sort -V | tail -1)
+          test -x "$analyzer"
+          export PATH="$tools:$(dirname "$analyzer"):$PATH"
+          python3 healthhub/android-bridge/scripts/budy_autoconnect_manifest.py "$RUNNER_TEMP/without-budy.apk" healthhub/android-bridge/app/build/outputs/apk/debug/app-debug.apk
+          echo 'Unsigned internal compile-only QA. No APK uploaded or OTA published.' >> "$GITHUB_STEP_SUMMARY"
