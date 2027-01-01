@@ -29,8 +29,8 @@ import {downloadAttachment} from './mail-attachments.mjs';
 import {createMailFrame,createPlainMailBody} from './mail-html-renderer.mjs?v=20261230-clickable-links-1';
 import {createMailReaderFocus} from './mail-reader-focus.mjs?v=20261230-1';
 // Separate opt-in read-only browser pilot. No live startup while LIVE_CONFIG is disabled.
-import {LIVE_CONFIG} from './live-config.mjs?v=20270101-send-response-recovery-1501';
-import {createConnectOneClient} from './live-client.mjs?v=20270101-send-response-recovery-1501';
+import {LIVE_CONFIG} from './live-config.mjs?v=20270101-mail-window-search';
+import {createConnectOneClient} from './live-client.mjs?v=20270101-mail-window-search';
 import {createExistingShoSessionReader} from './sho-session-reader.mjs';
 import {consumeOAuthMessage} from './oauth-handoff.mjs';
 const main=document.getElementById('liveMain'), notice=document.getElementById('liveNotice');
@@ -720,7 +720,7 @@ async function boot(){
    }catch(e){if(active()){if(['session_changed','unauthorized_profile','authentication_required'].includes(e?.message)){stop();return}failed=true;if(e?.message==='mail_page_expired'){next=null;more.hidden=false;more.disabled=false;more.textContent=tr('Lista frissítése','Refresh list');more.onclick=refreshList}}}
    finally{loading=false;if(active()){updateFooter();if(failed&&!next){more.hidden=false;more.disabled=false}}}
   }
-  draw();updateFooter();main.addEventListener('scroll',nearEnd,{passive:true});
+  draw();if(next)main.addEventListener('scroll',nearEnd,{passive:true});updateFooter();
  }
  async function snapshot(c,kind,folder=c.provider==='gmail'?undefined:'inbox',maxPages=2,query='',unreadOnly=false,gmailLabel=c.provider==='gmail'&&kind==='mail'?'INBOX':undefined,folderContext=null){
   if(kind==='mail'&&LIVE_CONFIG.mailWindowSearchEnabled===true)return openPagedMail(c,folder,gmailLabel,folderContext,query,unreadOnly);
