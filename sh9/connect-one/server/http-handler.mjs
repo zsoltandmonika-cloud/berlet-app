@@ -1,3 +1,5 @@
+import {validMailSearchQuery,validMailPageToken,projectMailSearchRow,MAIL_PAGE_SIZE} from '../mail-search-model.mjs';
+import {accountKey} from '../account-model.mjs';
 import {validSenderDomain,validSenderBrandHint} from '../mail-sender-domain.mjs';
 import {validateFolderTreeAction,projectFolderTreeResult} from '../outlook-folder-tree-model.mjs';
 import {projectCalendarCollections,validCalendarCollectionId} from '../calendar-collection-id.mjs';
@@ -35,7 +37,7 @@ const profileSet=new Set(['z','m']);
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const maxBody=24576;
 const errorMap=Object.freeze({
- unauthorized_profile:403,connection_not_found:404,reauthentication_required:401,
+ invalid_mail_search:400,mail_page_expired:409,unauthorized_profile:403,connection_not_found:404,reauthentication_required:401,
  invalid_or_expired_state:400,invalid_callback:400,registration_changed:409,
  insufficient_granted_scopes:403,provider_permission_denied:403,provider_rate_limited:429,
  token_endpoint_unavailable:503,oauth_not_configured:503,unverified_provider_identity:403,
@@ -239,6 +241,14 @@ export function createConnectOneHttp({service,allowedOrigin,rateLimit}){
     if(r.profile!==b.profile||r.kind!==b.kind||r.data===undefined)throw Error('invalid_provider_response');
     return reply(200,{accountKey:r.accountKey,profile:r.profile,kind:r.kind,data:projectAccountPreferences(r.data)});
    }
+   if(b.kind==='mail-search'){
+    fields(b,['profile','provider','connectionId','kind','mailQuery','mailPageToken']);
+    if(!uuid.test(b.connectionId??'')||!validMailSearchQuery(b.mailQuery)||b.mailPageToken!==undefined&&!validMailPageToken(b.mailPageToken))throw Error('invalid_body');
+    const r=await service.snapshot({...input,connectionId:b.connectionId,kind:b.kind,mailQuery:b.mailQuery,mailPageToken:b.mailPageToken,signal:request.signal});
+    const key=accountKey(b.profile,b.provider,b.connectionId),account={profile:b.profile,provider:b.provider,id:b.connectionId,key};
+    if(r?.accountKey!==key||r.profile!==b.profile||r.kind!=='mail-search'||!Array.isArray(r.rows)||r.rows.length>MAIL_PAGE_SIZE||!Array.isArray(r.warnings)||r.nextPageToken!==null&&!validMailPageToken(r.nextPageToken))throw Error('invalid_snapshot');
+    return reply(200,{accountKey:key,profile:b.profile,kind:'mail-search',rows:r.rows.map(x=>projectMailSearchRow(account,x)),warnings:r.warnings.map(x=>({code:x.code})),nextPageToken:r.nextPageToken});
+   }
    if(b.kind==='gmail-labels'||b.kind==='gmail-label-count'){
     const count=b.kind==='gmail-label-count';fields(b,['profile','provider','connectionId','kind',...(count?['gmailLabel']:[])]);
     if(b.provider!=='gmail'||!uuid.test(b.connectionId??'')||count&&!validGmailLabel(b.gmailLabel))throw Error('invalid_body');
@@ -347,17 +357,18 @@ export function createConnectOneHttp({service,allowedOrigin,rateLimit}){
     if(r.profile!==b.profile||r.kind!=='mail-detail'||r.detail?.id!==b.messageId||b.folder!==undefined&&r.folder!==b.folder)throw Error('invalid_message_response');
     return reply(200,{accountKey:r.accountKey,profile:r.profile,kind:r.kind,...(b.folder===undefined?{}:{folder:r.folder}),detail:projectMessageDetail(r.detail)});
    }
-   fields(b,['profile','provider','connectionId','kind','window','maxPages','folder','gmailLabel','includeAllDay','calendarId','mailRecent']);
+   fields(b,['profile','provider','connectionId','kind','window','maxPages','folder','gmailLabel','includeAllDay','calendarId','mailRecent','mailPageToken']);
    if(b.calendarId!==undefined&&(b.kind!=='calendar'||!validCalendarCollectionId(b.provider,b.calendarId)))throw Error('invalid_body');
    if(b.includeAllDay!==undefined&&(b.kind!=='calendar'||typeof b.includeAllDay!=='boolean'))throw Error('invalid_body');
    if(!uuid.test(b.connectionId??'')||!['mail','calendar'].includes(b.kind)||b.maxPages!==undefined&&(!Number.isInteger(b.maxPages)||b.maxPages<1||b.maxPages>10))throw Error('invalid_body');
    if(b.kind==='calendar'&&(!b.window||typeof b.window.start!=='string'||typeof b.window.end!=='string'))throw Error('invalid_body');
    if(b.kind==='mail'&&b.window!==undefined)throw Error('invalid_body');
    if(b.mailRecent!==undefined&&(b.kind!=='mail'||typeof b.mailRecent!=='boolean'))throw Error('invalid_body');
-   const r=await service.snapshot({...input,connectionId:b.connectionId,kind:b.kind,calendarId:b.calendarId,window:b.kind==='calendar'?{start:b.window.start,end:b.window.end}:undefined,maxPages:b.maxPages??5,folder:b.folder,gmailLabel:b.gmailLabel,includeCalendarReminders:b.kind==='calendar',includeAllDay:b.kind==='calendar'&&b.includeAllDay===true,widgetMetadata:b.kind==='calendar',mailListMetadata:b.kind==='mail',...(b.mailRecent===undefined?{}:{mailRecent:b.mailRecent}),signal:request.signal});
+   if(b.mailRecent===true&&b.maxPages!==undefined&&b.maxPages!==1||b.mailPageToken!==undefined&&(b.mailRecent!==true||!validMailPageToken(b.mailPageToken)))throw Error('invalid_body');
+   const r=await service.snapshot({...input,connectionId:b.connectionId,kind:b.kind,calendarId:b.calendarId,window:b.kind==='calendar'?{start:b.window.start,end:b.window.end}:undefined,maxPages:b.mailRecent===true?1:b.maxPages??5,folder:b.folder,gmailLabel:b.gmailLabel,includeCalendarReminders:b.kind==='calendar',includeAllDay:b.kind==='calendar'&&b.includeAllDay===true,widgetMetadata:b.kind==='calendar',mailListMetadata:b.kind==='mail',...(b.mailRecent===undefined?{}:{mailRecent:b.mailRecent}),...(b.mailPageToken===undefined?{}:{mailPageToken:b.mailPageToken}),signal:request.signal});
    // Explicit allowlist prevents accidental serialization of internal grants.
-   if(r.calendarId!==b.calendarId)throw Error('invalid_snapshot');
-   return reply(200,{accountKey:r.accountKey,kind:r.kind,...(b.calendarId===undefined?{}:{calendarId:r.calendarId}),...(b.folder===undefined?{}:{folder:r.folder}),...(b.gmailLabel===undefined?{}:{gmailLabel:r.gmailLabel}),rows:r.rows.map(x=>({key:x.key,accountKey:x.accountKey,profile:x.profile,kind:x.kind,id:x.id,title:x.title,...(x.kind==='mail'?{at:x.at,unread:x.unread,...(typeof x.sender==='string'?{sender:x.sender.slice(0,160)}:{}),...(b.kind==='mail'&&validSenderDomain(x.senderDomain)?{senderDomain:validSenderDomain(x.senderDomain)}:{}),...(b.kind==='mail'&&validSenderBrandHint(x.senderBrandHint,x.senderDomain)?{senderBrandHint:'adopraxis'}:{}),...(typeof x.preview==='string'?{preview:x.preview.slice(0,240)}:{}),...(typeof x.starred==='boolean'?{starred:x.starred}:{}),...(typeof x.important==='boolean'?{important:x.important}:{}),...(typeof x.hasAttachments==='boolean'?{hasAttachments:x.hasAttachments}:{})}:{start:x.start,end:x.end,...(x.allDay===true?{allDay:true,startDate:x.startDate,endDate:x.endDate}:{}),...(typeof x.location==='string'&&x.location.trim()&&x.location.length<=240?{location:x.location}:{}),...(projectCalendarReminders(x.reminders)?{reminders:projectCalendarReminders(x.reminders)}:{})})})),warnings:r.warnings.map(x=>({code:x.code})),pages:r.pages,complete:r.complete,paginationComplete:r.paginationComplete});
+   if(r.calendarId!==b.calendarId||b.mailRecent===true&&r.nextPageToken!==null&&!validMailPageToken(r.nextPageToken))throw Error('invalid_snapshot');
+   return reply(200,{accountKey:r.accountKey,kind:r.kind,...(b.mailRecent===true?{nextPageToken:r.nextPageToken}:{}),...(b.calendarId===undefined?{}:{calendarId:r.calendarId}),...(b.folder===undefined?{}:{folder:r.folder}),...(b.gmailLabel===undefined?{}:{gmailLabel:r.gmailLabel}),rows:r.rows.map(x=>({key:x.key,accountKey:x.accountKey,profile:x.profile,kind:x.kind,id:x.id,title:x.title,...(x.kind==='mail'?{at:x.at,unread:x.unread,...(typeof x.sender==='string'?{sender:x.sender.slice(0,160)}:{}),...(b.kind==='mail'&&validSenderDomain(x.senderDomain)?{senderDomain:validSenderDomain(x.senderDomain)}:{}),...(b.kind==='mail'&&validSenderBrandHint(x.senderBrandHint,x.senderDomain)?{senderBrandHint:'adopraxis'}:{}),...(typeof x.preview==='string'?{preview:x.preview.slice(0,240)}:{}),...(typeof x.starred==='boolean'?{starred:x.starred}:{}),...(typeof x.important==='boolean'?{important:x.important}:{}),...(typeof x.hasAttachments==='boolean'?{hasAttachments:x.hasAttachments}:{})}:{start:x.start,end:x.end,...(x.allDay===true?{allDay:true,startDate:x.startDate,endDate:x.endDate}:{}),...(typeof x.location==='string'&&x.location.trim()&&x.location.length<=240?{location:x.location}:{}),...(projectCalendarReminders(x.reminders)?{reminders:projectCalendarReminders(x.reminders)}:{})})})),warnings:r.warnings.map(x=>({code:x.code})),pages:r.pages,complete:r.complete,paginationComplete:r.paginationComplete});
   }catch(e){const code=e?.message;
    if(op==='complete'){
     const known=['token_endpoint_unavailable','token_endpoint_invalid_response','token_exchange_rejected','invalid_exchange_binding','incomplete_token_grant','missing_granted_scopes','insufficient_granted_scopes','unverified_provider_identity','connection_storage_failed','invalid_vault_binding','invalid_vault_grant','invalid_vault_key','vault_key_unavailable','reauthentication_required','invalid_or_expired_state','registration_changed','unauthorized_profile','invalid_body','invalid_callback','oauth_not_configured'];
