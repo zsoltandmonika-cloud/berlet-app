@@ -626,16 +626,14 @@ def reviewed_transport(f):
     expect(f.generate).to_be_disabled()
     f.instruction.fill("Köszönd meg." if f.lang == "hu" else "Thank them.")
     expect(f.generate).to_be_enabled()
-    f.generate.click()
-    expect(f.preview).to_have_value("Köszönöm szépen." if f.lang == "hu" else "Thank you.")
-    assert len(f.smart_requests) == 1 and not f.sent
-    expect(f.confirm).to_have_count(0)
-    expect(f.send).to_be_disabled()
     before = f.body.input_value()
-    generated = f.preview.input_value()
-    f.insert.click()
+    expect(f.page.locator("dialog.co-reply-dialog")).to_have_count(1)
+    f.generate.click()
+    generated = "Köszönöm szépen." if f.lang == "hu" else "Thank you."
     expect(f.dialog).not_to_be_visible()
     expect(f.body).to_have_value(generated + before)
+    assert len(f.smart_requests) == 1 and not f.sent
+    expect(f.confirm).to_have_count(0)
     expect(f.send).to_be_enabled()
     assert not f.sent
     f.manual = True
