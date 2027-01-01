@@ -388,8 +388,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if(openBudyAutoConnect(intent))return
         if (openLenaWidgetPilot(intent)) return
+        if(openBudyAutoConnect(intent))return
         setIntent(intent)
         if (completeNativeOAuth(intent)) return
         // settings deep-links are display-only. In particular, they must not
