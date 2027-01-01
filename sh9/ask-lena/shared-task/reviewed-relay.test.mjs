@@ -12,6 +12,7 @@ const contextKey=await crypto.subtle.generateKey({name:'HMAC',hash:'SHA-256',len
 function fixture({enabled=true,tamper=false,busy=false,profile='z',wrongProfile=false}={}){
  const selectionForProfile={...selection,profile};
  const activeIdentity={...identity,profile:profile==='m'?'monika':'zsolt'};
+ let relayIdentity=activeIdentity;
  let reads=0,calls=0,held=busy,issued=null,redeemed=false,relayCalls=0,ledger=[];
  const rpc=async(name,p)=>{
   assert.doesNotMatch(JSON.stringify(p),/agenda|example\.test|synthetic-message/);
@@ -30,7 +31,7 @@ function fixture({enabled=true,tamper=false,busy=false,profile='z',wrongProfile=
   if(name==='sho_lena_ulc_v1_guard'){ledger.push(p.p_op);return {ok:true,id:gid}}
   throw Error('unexpected RPC');
  };
- const edge=createReviewedRelayService({rpc,verifyIdentity:async()=>activeIdentity,fetcher:async(url,o)=>{calls++;assert.ok(held);assert.equal(url,'https://api.openai.com/v1/responses');assert.doesNotMatch(o.body,/example\.test|synthetic-message|ownerId|sessionId|nonce/);return Response.json({status:'completed',model:'gpt-6-luna',usage:{input_tokens:100,output_tokens:30},output:[{type:'message',content:[{type:'output_text',text:JSON.stringify(wire)}]}]})}});
+ const edge=createReviewedRelayService({rpc,verifyIdentity:async()=>relayIdentity,fetcher:async(url,o)=>{calls++;assert.ok(held);assert.equal(url,'https://api.openai.com/v1/responses');assert.doesNotMatch(o.body,/example\.test|synthetic-message|ownerId|sessionId|nonce/);return Response.json({status:'completed',model:'gpt-6-luna',usage:{input_tokens:100,output_tokens:30},output:[{type:'message',content:[{type:'output_text',text:JSON.stringify(wire)}]}]})}});
  const answer=createOracleReviewedAnswer({contextKey,inertDocument:{createElement(){throw Error('text-only fixture')}},
   authorizeProfile:async(_session,p)=>p===profile?{id:ownerId,sessionId}:null,access:async()=>enabled,
   issue:async(b,tag)=>{if(issued)return {ok:false};issued={b,tag};return {ok:true,grantId:gid}},
@@ -38,7 +39,7 @@ function fixture({enabled=true,tamper=false,busy=false,profile='z',wrongProfile=
    if(p.kind==='mail-detail')return {...m,folder:'inbox',detail:{id:selection.messageId,body:'Hello.\nPlease send the agenda.\nRegards, sender@example.test',bodyFormat:'text',bodyTruncated:false}};
    if(p.kind==='mail-identity')return {...m,address:selection.sender,capabilities:{send:true}};
    return {...m,messageId:selection.messageId,folder:'inbox',targets:selection.targets}},
-  sendRelay:async(session,body,signal)=>{relayCalls++;assert.deepEqual(Object.keys(body).sort(),['deadline','grantId','nonce','profile','request']);assert.doesNotMatch(JSON.stringify(body),/example\.test|synthetic-message|ownerId|sessionId/);if(wrongProfile)body={...body,profile:profile==='m'?'zsolt':'monika'};if(tamper)body={...body,request:{...body.request,instruction:'Write a different reply.'}};return edge({body,signal})}
+  sendRelay:async(session,body,signal)=>{relayCalls++;assert.deepEqual(Object.keys(body).sort(),['deadline','grantId','nonce','profile','request']);assert.doesNotMatch(JSON.stringify(body),/example\.test|synthetic-message|ownerId|sessionId/);if(wrongProfile)body={...body,profile:profile==='m'?'zsolt':'monika'};if(tamper)body={...body,request:{...body.request,instruction:'Write a different reply.'}};relayIdentity={...activeIdentity,profile:body.profile};return edge({body,signal})}
  });
  return {run:patch=>answer({session:{accessToken:'fixture.jwt'},signal:new AbortController().signal,body:{selection:selectionForProfile,request,privacyConsent:REVIEWED_CONSENT,deadline:Date.now()+14000,...patch}}),reads:()=>reads,calls:()=>calls,relayCalls:()=>relayCalls,held:()=>held,ledger};
 }
