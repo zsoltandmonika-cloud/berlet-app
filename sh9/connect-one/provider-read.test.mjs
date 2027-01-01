@@ -323,3 +323,24 @@ test('optimized transport serializes authorization but overlaps Gmail HTTP reads
  await Promise.all(['a','b','c','d'].map(id=>transport('https://gmail.googleapis.com/gmail/v1/users/me/messages/'+id+'?format=metadata')));
  assert.equal(grantPeak,1);assert.ok(httpPeak>1&&httpPeak<=4);
 });
+
+test('Gmail recent-page sizing is progressive, Microsoft page sizing unchanged',async()=>{
+ const {recentPageSize}=await import('./server/gmail-read-performance.mjs');
+ assert.equal(recentPageSize('gmail',50),10);
+ assert.equal(recentPageSize('outlook',50),50);
+ assert.equal(recentPageSize('m365',50),50);
+});
+test('Gmail performance metrics preserve all authorization calls and exclude private details',async()=>{
+ const {createGmailReadTiming}=await import('./server/gmail-read-performance.mjs');
+ let tick=0,calls=0;const logs=[];
+ const authorize=async()=>{calls++;tick+=17;return {accessToken:'private-token'}};
+ const fetcher=async()=>{tick+=23;return {body:'private-mail'}};
+ const t=createGmailReadTiming({enabled:true,authorize,fetcher,clock:()=>tick,log:x=>logs.push(x)});
+ for(let i=0;i<11;i++){assert.equal((await t.authorize()).accessToken,'private-token');await t.fetcher('https://private-url')}
+ t.finish('ok');t.finish('failed');
+ assert.equal(calls,11);assert.equal(logs.length,1);
+ assert.deepEqual(JSON.parse(logs[0].split(' ')[1]),{outcome:'ok',totalMs:440,grants:11,grantMs:187,requests:11,httpMs:253});
+ assert.equal(logs[0].includes('private'),false);
+ const disabled=createGmailReadTiming({enabled:false,authorize,fetcher,log:x=>logs.push(x)});
+ assert.equal(disabled.authorize,authorize);assert.equal(disabled.fetcher,fetcher);disabled.finish('ok');assert.equal(logs.length,1);
+});
