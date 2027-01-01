@@ -219,6 +219,12 @@ try:
         expect(page.locator(".co-luxury-account-name")).to_have_text("Fixture account")
         expect(page.locator(".co-luxury-profile-copy strong")).to_have_text("Mónika")
         expect(page.locator(".co-premium-account")).to_have_count(1)
+        expect(page.locator(".co-premium-all")).to_have_text("Mail")
+        expect(page.locator(".co-premium-calendar")).to_have_text("Naptár")
+        for selector in (".co-premium-view-button",".co-premium-refresh",".co-premium-settings",".co-luxury-account-tile",".co-inbox-preview:not([open])"):
+            for control in page.locator(selector).all():
+                assert abs(control.bounding_box()["height"]-38)<=1,selector
+                assert control.evaluate("(el)=>getComputedStyle(el).borderTopLeftRadius")=="12px",selector
         spacing=page.locator(".co-premium-overview").evaluate("""el => {
             const boxes=Array.from(el.children).filter(x=>!x.classList.contains('co-premium-caption')&&x.getBoundingClientRect().height>0).map(x=>x.getBoundingClientRect());
             return boxes.slice(1).map((b,i)=>b.top-boxes[i].bottom);
@@ -812,6 +818,14 @@ try:
             expect(create).to_be_visible()
             expect(cp.locator(".co-calendar-modebar").get_by_role("button",name="+ Új esemény",exact=True)).to_have_count(0)
             expect(cp.get_by_role("button",name="További naptárak",exact=True)).to_be_visible()
+            reference=cp.locator("#liveTabs button").first
+            ref_height=reference.bounding_box()["height"]
+            ref_radius=reference.evaluate("(el)=>getComputedStyle(el).borderTopLeftRadius")
+            assert abs(ref_height-38)<=1 and ref_radius=="12px"
+            for selector in (".co-calendar-modebar > button",".co-calendar-filter",".co-family-panel:not([open])"):
+                for control in cp.locator(selector).all():
+                    assert abs(control.bounding_box()["height"]-ref_height)<=1,selector
+                    assert control.evaluate("(el)=>getComputedStyle(el).borderTopLeftRadius")==ref_radius,selector
             rect=create.bounding_box();hero=cp.locator("#liveCalendarHero").bounding_box()
             assert rect["width"]>=44 and rect["height"]>=44 and rect["x"]+rect["width"]<=hero["x"]+hero["width"],(rect,hero)
             cp.get_by_role("button",name="Összes fiók",exact=True).click()
