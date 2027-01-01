@@ -847,7 +847,7 @@ async function boot(){
  }
  async function openSmartFolder(rule,maxPages=2){
   message('Smart mappa leveleinek betöltése…');
-  const result=await run(async signal=>{
+  const collect=async signal=>{
    const selection=smartSources(p,rows,rule),snapshots=[];
    for(const c of selection.sources){
     if(signal.aborted)throw Error('request_aborted');
@@ -857,16 +857,43 @@ async function boot(){
     snapshots.push({accountKey:connectionKey(c),result});
    }
    return {...mergeSmartSnapshots(p,rule,selection.sources,snapshots),selection};
-  });if(!result)return;
-  main.replaceChildren(signatureInboxHeader(rule.name,tr('Smart mappák','Smart folders')+' · '+result.rows.filter(x=>x.unread).length+' '+tr('olvasatlan találat','unread matches'),showSmartFolders,rows.some(canWrite)?()=>chooseComposeAccount(()=>openSmartFolder(rule,maxPages)):null));
-  const partial=!result.complete||result.selection.limited||result.selection.unavailable>0;
-  main.append(node('p',partial?'Részleges nézet: nem minden levél vagy fiók érhető el.':'A kiválasztott fiókok beérkezett levelei.','co-caption'),node('p',result.rows.length+' '+tr('betöltött találat','loaded matches'),'co-caption'));
-  if(result.failed||result.selection.unavailable)main.append(node('p',(result.failed+result.selection.unavailable)+' fiók nem elérhető.','co-caption'));
-  if(result.selection.limited)main.append(node('p','Egyszerre legfeljebb '+SMART_ACCOUNT_LIMIT+' aktív fiók tölthető be.','co-caption'));
-  const byKey=new Map(result.selection.sources.map(c=>[connectionKey(c),c])),list=node('div','','co-list co-signature-mail-list');
-  for(const r of result.rows){const c=byKey.get(r.accountKey);if(!c)continue;list.append(signatureMailRow(c,r,()=>openMessage(c,r,c.provider==='gmail'?undefined:'inbox',c.provider==='gmail'?'INBOX':undefined,()=>openSmartFolder(rule,maxPages)),true));}
-  if(!result.rows.length)list.append(node('p','Nincs betöltött találat.','co-empty'));main.append(list);
-  if(!result.complete&&maxPages<10&&result.selection.sources.length>0)main.append(button('További levelek betöltése',()=>openSmartFolder(rule,Math.min(10,maxPages+2))));
+  };
+  let result=await run(collect);if(!result)return;
+  const generation=epoch,signal=controller.signal;
+  const head=signatureInboxHeader(rule.name,tr('Smart mappák','Smart folders')+' · '+result.rows.filter(x=>x.unread).length+' '+tr('olvasatlan találat','unread matches'),showSmartFolders,rows.some(canWrite)?()=>chooseComposeAccount(()=>openSmartFolder(rule,maxPages)):null);
+  const info=node('div'),list=node('div','','co-list co-signature-mail-list'),more=button('További levelek betöltése',()=>openSmartFolder(rule,Math.min(10,maxPages+2)));
+  main.replaceChildren(head,info,list,more);
+  const active=()=>list.isConnected&&generation===epoch&&profile()===p&&!liveTabs.hidden&&!signal.aborted;
+  function paint(){
+   const partial=!result.complete||result.selection.limited||result.selection.unavailable>0;
+   info.replaceChildren(node('p',partial?'Részleges nézet: nem minden levél vagy fiók érhető el.':'A kiválasztott fiókok beérkezett levelei.','co-caption'),node('p',result.rows.length+' '+tr('betöltött találat','loaded matches'),'co-caption'));
+   if(result.failed||result.selection.unavailable)info.append(node('p',(result.failed+result.selection.unavailable)+' fiók nem elérhető.','co-caption'));
+   if(result.selection.limited)info.append(node('p','Egyszerre legfeljebb '+SMART_ACCOUNT_LIMIT+' aktív fiók tölthető be.','co-caption'));
+   const sub=head.querySelector('.co-caption');if(sub)sub.textContent=tr('Smart mappák','Smart folders')+' · '+result.rows.filter(x=>x.unread).length+' '+tr('olvasatlan találat','unread matches');
+   const byKey=new Map(result.selection.sources.map(c=>[connectionKey(c),c]));
+   list.replaceChildren();
+   for(const r of result.rows){const c=byKey.get(r.accountKey);if(!c)continue;list.append(signatureMailRow(c,r,()=>openMessage(c,r,c.provider==='gmail'?undefined:'inbox',c.provider==='gmail'?'INBOX':undefined,()=>openSmartFolder(rule,maxPages)),true));}
+   if(!result.rows.length)list.append(node('p','Nincs betöltött találat.','co-empty'));
+   more.hidden=result.complete||maxPages>=10||!result.selection.sources.length;
+  }
+  paint();
+  if(rule.id==='all-inbox'){
+   let busy=false;
+   const indicator=node('div','','co-mail-pull-indicator'),label=node('span');indicator.hidden=true;indicator.setAttribute('role','status');indicator.setAttribute('aria-live','polite');indicator.append(folderIcon('refresh'),label);main.insertBefore(indicator,list);
+   const pull=attachMailPullRefresh({scroller:main,view:list,indicator,label,isActive:active,isBusy:()=>busy,onRefresh:async()=>{
+    if(!active()||busy)return false;
+    busy=true;more.disabled=true;
+    try{
+     const fresh=await collect(signal);if(!active())return false;
+     // Keep the existing combined list if one of its accounts could not be refreshed.
+     if(fresh.failed||fresh.selection.unavailable>result.selection.unavailable)throw Error('partial_refresh');
+     result=fresh;paint();main.scrollTop=0;return true;
+    }catch(e){if(active()){if(['session_changed','unauthorized_profile','authentication_required'].includes(e?.message)){stop();return false}notice.textContent=tr('A frissítés nem sikerült. A meglévő levelek megmaradtak.','Refresh failed. Existing messages were kept.')}return false}
+    finally{busy=false;if(active())more.disabled=false}
+   },en});
+   const refreshButton=button('',()=>void pull.trigger());refreshButton.className='co-mail-pull-button';refreshButton.title=tr('Frissítés','Refresh');refreshButton.setAttribute('aria-label',refreshButton.title);refreshButton.append(folderIcon('refresh'));head.append(refreshButton);
+   mailPagingCleanup=()=>pull.dispose();
+  }
  }
  function nativePairPanel(){
   if(!nativePairMode||liveTabs.hidden||profile()!==p)return;
