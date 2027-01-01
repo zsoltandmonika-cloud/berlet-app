@@ -68,11 +68,23 @@ export async function createSelectedReplyContext({session,selection,request:raw,
  const source={...args,messageId:scope.messageId,folder:scope.folder};
  try{
   // Exactly the same server operations as normal reply; no attachments/history.
-  const [detail,account,targets]=await Promise.all([
-   snapshot({...source,kind:'mail-detail'}),
-   snapshot({...args,kind:'mail-identity'}),
-   snapshot({...source,kind:'reply-target'})
-  ]);
+  // Each snapshot takes a connection row lock and reauthorizes through the
+  // same two-connection pg pool. Parallel reads can exhaust both connections
+  // while one holder needs another connection for its live-session check.
+  // Serialize only these three reads; preserve all account/context checks.
+  let stage='mail_detail';
+  const read=async(kind,input)=>{
+   stage=kind;
+   if(!alive())throw Error('request_aborted');
+   try{return await snapshot({...input,kind})}catch(e){
+    const code=e?.code==='55P03'?'lock_timeout':e?.code==='57014'?'statement_timeout':e?.message;
+    const safe=['lock_timeout','statement_timeout','unauthorized_profile','mail_write_consent_required','mail_write_disabled','reauthentication_required','provider_permission_denied','mail_identity_unavailable','mail_reply_target_unavailable','connection_not_found','request_aborted','invalid_mail_folder','invalid_message_response','message_text_unavailable'].includes(code)?code:'other';
+    try{diagnostic('snapshot_'+stage+'_'+safe)}catch{}throw e;
+   }
+  };
+  const detail=await read('mail-detail',source);
+  const account=await read('mail-identity',args);
+  const targets=await read('reply-target',source);
   if(![detail,account,targets].every(v=>v?.profile===scope.profile&&v.accountKey===accountKey)||
    detail.kind!=='mail-detail'||account.kind!=='mail-identity'||targets.kind!=='reply-target'||
    detail.detail?.id!==scope.messageId||targets.messageId!==scope.messageId||
@@ -82,7 +94,8 @@ export async function createSelectedReplyContext({session,selection,request:raw,
   // HTML needs an independently tested inert server DOM implementation.
   // Never guess or trust the client-extracted text when it is unavailable.
   if(detail.detail.bodyFormat==='html'&&!inertDocument)return fail('html_parser_missing');
-  const opened=openedText(detail.detail,inertDocument);
+  let opened;
+  try{opened=openedText(detail.detail,inertDocument)}catch(e){try{diagnostic('extract_'+(e?.message==='invalid_text'?'invalid_text':'other'))}catch{}throw e}
   if(reviewed?!reviewedStandardPayload(request,opened):opened!==request.untrusted.message)return fail('excerpt_validation');
   if(!await freshPolicy())return fail(alive()?'post_snapshot_policy':'deadline_post_snapshot_policy');
  }catch{return fail(alive()?'snapshot_or_extract_exception':'deadline_snapshot_exception')}
