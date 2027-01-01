@@ -1,3 +1,4 @@
+import {recentPageSize,createGmailReadTiming} from './gmail-read-performance.mjs';
 import {createMailPageSessions} from './mail-page-session.mjs';
 import {readMailboxSearchPage} from './mailbox-search.mjs';
 import {validMailSearchQuery,MAIL_PAGE_SIZE} from '../mail-search-model.mjs';
@@ -309,7 +310,8 @@ export function createConnectOneService({pool,registrations,keys,activeKeyId,aut
     try{await ensureSameOwner()}catch{throw Error('mail_action_outcome_unknown')}
     return {accountKey:account.key,profile,kind,result};
    }
-   const getJson=createAccountTransport({account,calendarId,authorize:async()=>{await ensureSameOwner();const grant=await broker.grant({session,profile,provider,connectionId});await ensureSameOwner();return grant},fetcher,now,serializeGrants:provider==='gmail'&&(mailRecent===true||kind==='mail-search')});
+   const timing=createGmailReadTiming({enabled:provider==='gmail'&&kind==='mail'&&mailRecent===true,authorize:async()=>{await ensureSameOwner();const grant=await broker.grant({session,profile,provider,connectionId});await ensureSameOwner();return grant},fetcher});
+   const getJson=createAccountTransport({account,calendarId,authorize:timing.authorize,fetcher:timing.fetcher,now,serializeGrants:provider==='gmail'&&(mailRecent===true||kind==='mail-search')});
    if(kind==='mail-search'){
     if(widgetSessions.has(session)||!validMailSearchQuery(mailQuery)||folder!==undefined||gmailLabel!==undefined)throw Error('invalid_mail_search');
     const binding=JSON.stringify([ownerId,sessionId,profile,provider,connectionId,'search',mailQuery]);
@@ -359,8 +361,11 @@ export function createConnectOneService({pool,registrations,keys,activeKeyId,aut
    const continuation=mailRecent===true&&mailPageToken!==undefined?mailPages.read(mailPageToken,recentBinding):null;
    const mailSince=mailRecent===true?(continuation?.mailSince??new Date(now()-90*86400000).toISOString()):undefined;
    const adapter=folder!==undefined&&kind==='mail'?createFolderReader({folder,transport:getJson,mailListMetadata:browserMail,mailSince}):createReadAdapter({provider,getJson,calendarId,gmailLabel,mailSince,widgetMetadata:widgetMetadata||browserMail,widgetPreview:widgetPreview||browserMail,mailListMetadata:browserMail,widgetBrandMetadata:kind==='mail'&&widgetMetadata===true&&widgetBrandMetadata===true,includeCalendarReminders,includeAllDay:includeAllDay===true&&kind==='calendar'&&!widgetSessions.has(session),onMailPagingRejected:shape=>console.warn('CONNECT_ONE_MAIL_PAGING_DIAG '+shape),verifyMailNext:getJson.verifyInboxNext});
-   const result=await collectSnapshot({account,adapter,kind,window,maxPages,signal,...(mailSince===undefined?{}:{mailPageSize:MAIL_PAGE_SIZE,initialMailCursor:continuation?.cursor??null,returnMailCursor:true})});
-   await ensureSameOwner();
+   let result;
+   try{
+    result=await collectSnapshot({account,adapter,kind,window,maxPages,signal,...(mailSince===undefined?{}:{mailPageSize:recentPageSize(provider,MAIL_PAGE_SIZE),initialMailCursor:continuation?.cursor??null,returnMailCursor:true})});
+    await ensureSameOwner();timing.finish('ok');
+   }catch(e){timing.finish('failed');throw e}
    const {mailCursor,...publicResult}=result;
    const nextPageToken=mailRecent===true?mailPages.issue(recentBinding,mailCursor,mailSince):undefined;
    return {...publicResult,...(mailRecent===true?{nextPageToken}:{}),...(calendarId===undefined?{}:{calendarId}),...(folder===undefined?{}:{folder}),...(gmailLabel===undefined?{}:{gmailLabel})};
