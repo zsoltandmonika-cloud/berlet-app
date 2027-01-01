@@ -3,10 +3,12 @@ on:
   push:
     branches: [feat/private-ota-web-batch]
     paths:
+      - 'sh9/connect-one/sho-session-reader.mjs'
       - 'sh9/connect-one/private-ota*'
       - '.github/workflows/private-ota-web-pilot.yml'
   pull_request:
     paths:
+      - 'sh9/connect-one/sho-session-reader.mjs'
       - 'sh9/connect-one/private-ota*'
       - '.github/workflows/private-ota-web-pilot.yml'
 permissions:
@@ -19,4 +21,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --check sh9/connect-one/private-ota-page.mjs && node --test sh9/connect-one/private-ota-client.test.mjs
+      - run: node --check sh9/connect-one/private-ota-page.mjs && node --test sh9/connect-one/private-ota-*.test.mjs
