@@ -151,7 +151,7 @@ test('technology brand logos use exact sender domains, no consumer mailbox provi
 
 
 test('pack 05 exact local sender domains and aliases',()=>{
- for(const [d,key] of [["dropbox.com","dropbox"],["em-s.dropbox.com","dropbox"],["insideapple.apple.com","apple"],["mp1.tripadvisor.com","tripadvisor"],["telekom.hu","telekom"],["supabase.com","supabase"],["instantink.hpsmart.com","hp"],["members.netflix.com","netflix"],["tm.openai.com","openai"],["email.openai.com","openai"],["puter.com","puter"],["emails.tesco.hu","tesco"],["email.hm.com","hm"],["reply.hu.shop-canda.com","canda"],["mails.microsoft.com","microsoft"]]){
+ for(const [d,key] of [["dropbox.com","dropbox"],["em-s.dropbox.com","dropbox"],["insideapple.apple.com","apple"],["mp1.tripadvisor.com","tripadvisor"],["telekom.hu","telekom"],["supabase.com","supabase"],["instantink.hpsmart.com","hp"],["members.netflix.com","netflix"],["tm.openai.com","openai"],["email.openai.com","openai"],["puter.com","puter"],["emails.tesco.hu","tesco"],["email.hm.com","handm"],["reply.hu.shop-canda.com","canda"],["mails.microsoft.com","microsoft"]]){
  const b=senderBrandForDomain(d);assert.equal(b?.key,key,d);assert.equal(senderBrand('news@'+d)?.key,key);assert.equal(senderBrand('Brand <news@'+d+'>',{rawHeader:true})?.key,key);assert.match(b.src,/^data:image\//);
  for(const fake of [d+'.evil.example','fake-'+d,'unverified.'+d,d+'.'])assert.equal(senderBrandForDomain(fake),null);
  }
