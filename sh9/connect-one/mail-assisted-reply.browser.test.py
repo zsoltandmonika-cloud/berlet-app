@@ -442,7 +442,14 @@ def assisted_mail(f):
         assert f.page.evaluate("window.requests.length") == 0
     instruction = "Köszönd meg a meghívást." if hu else "Thank them for the invitation."
     f.instruction.fill(instruction)
-    for name, value in [("language", f.lang), ("tone", "warm"), ("length", "brief")]:
+    expect(f.dialog.locator("[name=length]")).to_have_count(0)
+    expect(f.dialog.get_by_role("heading",name="Smart Reply by Léna")).to_be_visible()
+    expect(f.dialog.locator("header .co-ai-mark")).to_have_count(1)
+    expect(f.dialog.locator("header .co-ai-wave")).to_have_count(1)
+    expect(f.dialog.locator("header .co-ai-wave")).to_have_attribute("aria-hidden","true")
+    expect(f.dialog.locator(".co-ai-version")).to_have_text("UI 2.0")
+    expect(f.dialog.locator("footer [data-reply-action=generate] svg")).to_have_count(1)
+    for name, value in [("language", f.lang), ("tone", "warm")]:
         f.dialog.locator(f"[name={name}]").select_option(value)
     f.generate.click()
     expect(f.preview).to_have_value(first)
@@ -470,7 +477,7 @@ def assisted_mail(f):
         assert b == dict(profile=f.profile, ownerId=OWNER, sessionId=SESSION, provider=f.provider,
                          connectionId=CID, messageId="msg", sender=ACCOUNT, targets=TARGETS, **folder)
         assert r["untrusted"]["message"] == MESSAGE[f.provider]
-        assert (r["language"], r["tone"], r["length"]) == (f.lang, "warm", "brief")
+        assert (r["language"], r["tone"], r["length"]) == (f.lang, "warm", "standard")
         for excluded in [CID, OWNER, SESSION, "@", SUBJECT, SIGNATURE, "HISTORY_SENTINEL", "local.pdf",
                          "Composer draft sentinel", "cHJpdmF0ZQ=="]:
             assert excluded not in json.dumps(r)

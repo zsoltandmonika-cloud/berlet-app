@@ -148,3 +148,19 @@ test('do not infer totals, discard scale or repeat a prohibited amount', () => {
   assert.equal(assess('Do not mention the price of 100 euros.', 'Thank you.').draft,'Thank you.');
   assert.equal(assess('I will pay 300 USD per hour.', 'I will pay 300 USD per hour.').confirmation.kind,'literal');
 });
+
+test('reply completion: one haptic, optional existing TADA melody, no stale feedback',async()=>{
+ const {createReplyCompletion}=await import('./mail-reply-completion.mjs');
+ const notes=[],pulses=[];let closed=0,active=true,muted=false;
+ class Audio {
+  state='running';currentTime=1;destination={};
+  resume(){return Promise.resolve()}
+  close(){closed++;return Promise.resolve()}
+  createOscillator(){return {frequency:{setValueAtTime:n=>notes.push(n)},connect:g=>g,start(){},stop(){}}}
+  createGain(){return {gain:{setValueAtTime(){},exponentialRampToValueAtTime(){}},connect(){}}}
+ }
+ const win={AudioContext:Audio,document:{hidden:false},localStorage:{getItem:key=>{assert.equal(key,'sho-sound-studio-v1:z');return JSON.stringify({v:1,master:50,muted})}},navigator:{vibrate:n=>pulses.push(n)},setTimeout:fn=>fn()};
+ const first=createReplyCompletion({win,profile:'z',isActive:()=>active});first.prepare();assert.equal(first.complete(),true);assert.equal(first.complete(),false);assert.deepEqual(notes,[523.25,659.26,783.99,1046.5]);assert.deepEqual(pulses,[35]);assert.equal(closed,1);
+ muted=true;const second=createReplyCompletion({win,profile:'z',isActive:()=>active});second.prepare();assert.equal(second.complete(),true);assert.equal(notes.length,4);assert.deepEqual(pulses,[35,35]);
+ active=false;const stale=createReplyCompletion({win,profile:'z',isActive:()=>active});stale.prepare();assert.equal(stale.complete(),false);assert.equal(pulses.length,2);
+});
