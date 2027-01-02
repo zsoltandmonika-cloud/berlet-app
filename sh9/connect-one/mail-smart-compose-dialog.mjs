@@ -1,3 +1,4 @@
+import {createAiPresenceWave} from './mail-ai-presence-wave.mjs?v=20270102-glass3';
 import {makeComposeRequest,checkComposeResponse,reviewComposeDraft,COMPOSE_CONSENT} from './mail-smart-compose.mjs';
 import {attachNativeDictation} from './mail-native-dictation-v1.mjs';
 // Candidate only. Caller must supply a verified, separate new-mail transport,
@@ -11,7 +12,7 @@ export function attachSmartComposeDialog({root,canEdit,insert,generateDraft,avai
  const launch=button(tr('Levél írása Lénával','Write with Léna'));launch.prepend(spark());launch.className='co-reply-launch';launch.setAttribute('aria-haspopup','dialog');
  const dialog=node('dialog','','co-reply-dialog co-ai-dialog');dialog.dataset.aiMode='compose';if(typeof dialog.showModal!=='function')throw Error('unavailable');
  const head=node('header'),brand=node('div'),heading=node('h2','Smart Compose by Léna');heading.id='co-smart-compose-heading';dialog.setAttribute('aria-labelledby',heading.id);
- brand.append(heading,node('small',tr('Csak levéljavaslat. A küldésről te döntesz.','Draft only. You decide when to send.')));brand.className='co-ai-brand';const aiMark=spark();aiMark.classList.add('co-ai-mark');const uiVersion=node('span','UI 2.0','co-ai-version');uiVersion.title=tr('A kezelőfelület verziója','Interface version');head.append(aiMark,brand,uiVersion);
+ brand.append(heading,node('small',tr('Csak levéljavaslat. A küldésről te döntesz.','Draft only. You decide when to send.')));brand.className='co-ai-brand';const aiMark=spark();aiMark.classList.add('co-ai-mark');const uiVersion=node('span','UI 2.0','co-ai-version');uiVersion.title=tr('A kezelőfelület verziója','Interface version');const titleRow=node('div','','co-ai-title-row');heading.before(titleRow);titleRow.append(heading,createAiPresenceWave(doc));head.append(aiMark,brand,uiVersion);
  const panel=node('div','','co-reply-panel'),status=node('p','','co-reply-status');status.setAttribute('role','status');
  function field(name,label,max,rows){const wrap=node('label',label),input=node('textarea');input.name=name;input.maxLength=max;input.rows=rows;input.autocomplete='off';wrap.append(input);return {wrap,input}}
  const prompt=field('instruction',tr('Miről szóljon a leveled?','What should your email say?'),1200,3),review=field('preview',tr('Szerkeszthető levéljavaslat','Editable draft'),2000,5);

@@ -919,3 +919,41 @@ body:has(#liveMain > .co-calendar-overview) > #liveTabs{flex:none;min-height:var
 @keyframes co-ai-pulse{0%,100%{opacity:1}50%{opacity:.55}}
 @media(prefers-reduced-motion:reduce){.co-ai-dialog[data-ai-busy=true] .co-ai-mark{animation:none}}
 @media(max-width:370px){.co-ai-dialog header{gap:9px}.co-ai-dialog header .co-ai-mark{width:36px;height:36px;padding:8px}.co-ai-dialog .co-ai-version{font-size:9px}.co-ai-dialog .co-reply-settings select{padding-inline:3px}}
+
+/* Premium AI surface: restrained glass and tactile depth, scoped to assistants. */
+.co-ai-dialog{
+ background:radial-gradient(ellipse at 12% -12%,var(--lux-light),transparent 44%),
+ linear-gradient(155deg,color-mix(in srgb,var(--lux-panel) 87%,transparent),color-mix(in srgb,var(--base) 94%,transparent));
+ backdrop-filter:blur(18px) saturate(115%);
+ -webkit-backdrop-filter:blur(18px) saturate(115%);
+ box-shadow:inset 0 1px 0 var(--lux-rim),inset 0 0 0 1px #ffffff08,0 20px 60px #0008
+}
+.co-ai-dialog header{
+ background:linear-gradient(120deg,var(--lux-light),transparent 62%);
+ box-shadow:inset 0 1px 0 #ffffff0f,0 1px 0 #0002
+}
+.co-ai-title-row{display:flex;align-items:center;gap:7px;min-width:0}
+.co-ai-title-row h2{flex:0 1 auto;min-width:0;margin:0 0 3px}
+.co-ai-dialog header .co-ai-wave{
+ width:32px;height:17px;flex:none;padding:0;border:0;border-radius:0;background:none;box-shadow:none;
+ color:var(--lux-hi);opacity:.70;stroke-width:1.55;overflow:visible
+}
+.co-ai-dialog[open] .co-ai-wave{animation:co-ai-wave-breathe 3.8s ease-in-out infinite}
+.co-ai-dialog[data-ai-busy=true] .co-ai-wave{animation-duration:1.15s;opacity:1}
+@keyframes co-ai-wave-breathe{0%,100%{opacity:.55;transform:scaleY(.82)}50%{opacity:.95;transform:scaleY(1.06)}}
+.co-ai-dialog button{
+ background:linear-gradient(180deg,var(--lux-light),transparent 43%),var(--lux-panel);
+ border-color:var(--lux-rim);
+ box-shadow:inset 0 1px 0 #ffffff20,inset 0 -1px 0 #0003,0 3px 0 #0003,0 5px 12px #0002;
+ transition:transform 120ms ease,box-shadow 120ms ease
+}
+.co-ai-dialog footer :is([data-reply-action=insert],[data-reply-action=generate]:has(+[hidden])){
+ background:linear-gradient(160deg,var(--lux-hi),var(--accent));
+ box-shadow:inset 0 1px 1px #ffffff60,inset 0 -1px 0 #0002,0 3px 0 #0005,0 6px 16px #0003
+}
+.co-ai-dialog button:enabled:active{transform:translateY(2px);box-shadow:inset 0 2px 6px #0003,0 1px 0 #0002}
+.co-ai-dialog button:disabled{box-shadow:inset 0 1px 0 #ffffff0b;transform:none}
+.co-ai-dialog footer [data-reply-action=cancel]{background:transparent;box-shadow:none}
+.co-ai-dialog textarea{box-shadow:inset 0 2px 8px #0002,inset 0 1px 0 #ffffff08}
+@media(max-width:370px){.co-ai-title-row{gap:4px}.co-ai-dialog header .co-ai-wave{width:24px;height:14px}.co-ai-dialog h2{font-size:clamp(15px,4.2vw,18px)}}
+@media(prefers-reduced-motion:reduce){.co-ai-dialog[open] .co-ai-wave,.co-ai-dialog[data-ai-busy=true] .co-ai-wave{animation:none;transform:none}.co-ai-dialog button{transition:none}}

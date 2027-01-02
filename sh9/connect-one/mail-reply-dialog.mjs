@@ -1,3 +1,4 @@
+import {createAiPresenceWave} from './mail-ai-presence-wave.mjs?v=20270102-glass3';
 import {createReplyCompletion} from './mail-reply-completion.mjs?v=20270102-rebel1';
 import {REVIEWED_STANDARD,REVIEWED_CONSENT,reviewedStandardPayload} from './reviewed-standard-privacy.mjs';
 import {createReplyGateway} from './mail-reply-gateway.mjs?v=20270102-rebel1';
@@ -51,6 +52,8 @@ export function attachReplyDialog({root, canEdit, insert, config, currentBinding
   const uiVersion=element('span','UI 2.0','co-ai-version');
   uiVersion.title=tr('A kezelőfelület verziója','Interface version');
   const aiMark=icon(spark);aiMark.classList.add('co-ai-mark');
+  const titleRow=element('div','','co-ai-title-row');
+  heading.before(titleRow);titleRow.append(heading,createAiPresenceWave(doc));
   header.append(aiMark,brand,uiVersion);
   const panel = element('div','','co-reply-panel');
   const status = element('p','','co-reply-status');
