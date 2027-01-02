@@ -7,7 +7,8 @@ const scope={profile:'z',ownerId:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',sessionI
 const input={message:'Egyeztethetjük a találkozó napirendjét?',instruction:'Köszönd meg, és kérd el a napirendet.',language:'hu',tone:'neutral',length:'brief'};
 function fixture({enabled=true,transport=true,busy=false,swapBefore=false,swapAfter=false,malformed=false}={}){
  let calls=0,reads=0;
- const config={...LIVE_CONFIG,mailAssistedReplyEnabled:enabled,mailAssistedReplyServerTransport:transport};
+ // This fixture intentionally tests the ZDR wire contract without standard-mode consent.
+ const config={...LIVE_CONFIG,mailAssistedReplyEnabled:enabled,mailAssistedReplyServerTransport:transport,mailAssistedReplyPrivacyMode:'zero_data_retention'};
  const api=createConnectOneClient({...config,getSession:async()=>({accessToken:'fixture.jwt',ownerId:scope.ownerId,sessionId:swapBefore||swapAfter&&reads++>0?'dddddddd-dddd-4ddd-8ddd-dddddddddddd':scope.sessionId}),fetcher:async(url,o)=>{
   calls++;assert.equal(url,config.apiOrigin+'/connect-one/v1/smart-answer');assert.equal(o.headers.Authorization,'Bearer fixture.jwt');assert.equal(o.redirect,'error');assert.equal(o.cache,'no-store');
   const b=JSON.parse(o.body);assert.deepEqual(Object.keys(b).sort(),['deadline','profile','request','selection']);assert.equal(b.profile,'z');
