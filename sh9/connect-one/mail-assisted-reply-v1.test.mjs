@@ -148,3 +148,15 @@ test('do not infer totals, discard scale or repeat a prohibited amount', () => {
   assert.equal(assess('Do not mention the price of 100 euros.', 'Thank you.').draft,'Thank you.');
   assert.equal(assess('I will pay 300 USD per hour.', 'I will pay 300 USD per hour.').confirmation.kind,'literal');
 });
+
+
+test('Rebel reply: bounded acknowledgements and recipient requests',()=>{
+ for(const draft of ['Rendben, köszönöm a tájékoztatást.','Elküldenéd kérlek a dokumentumot?','Could you please share the proposed schedule?']){
+  const r=makeRequest({...base,message:'Please provide further details.',instruction:'Ask for the information.',length:'standard'});
+  assert.equal(checkResponse({...answer,draft},r).draft,draft);
+ }
+ for(const draft of ['Rendben, köszönöm.','Elküldeném a dokumentumot.','We accept.','I will pay.']){
+  const r=makeRequest({...base,message:'Please approve.',instruction:'Ask for more details.',length:'standard'});
+  assert.throws(()=>checkResponse({...answer,draft},r),/unsupported_commitment/);
+ }
+});
