@@ -21,6 +21,7 @@ try:
    page.evaluate("""async base=>{
     const {attachSenderBrand}=await import(base+'/sh9/connect-one/sender-brand-v1.mjs');
     const root=document.querySelector('#fixture'),row=document.createElement('div');row.className='co-signature-mail-row';root.append(row);
+    for(const [id,d] of [["pack07-0","gerillaoneletrajz.hu"],["pack07-1","fittkontroll.hu"],["pack07-2","divatekszerbolt.hu"],["pack07-3","activefibershake.com"],["pack07-4","napibio.hu"],["pack07-5","ps-bpo.com"],["pack07-6","hireright.com"],["pack07-7","gevernova.com"],["pack07-8","mail.molmove.com"],["pack07-9","datakepzes.hu"],["pack07-10","formaflow.hu"],["pack07-11","ringadance.eu"],["pack07-12","kollarkata.hu"]]){for(const mode of ['gmail','outlook']){const avatar=document.createElement('span');avatar.id=id+'-'+mode;avatar.className='co-luxury-avatar co-signature-avatar';avatar.textContent='AA';row.append(avatar);attachSenderBrand(avatar,'Brand <news@'+d+'>',mode==='gmail'?{rawHeader:true}:{domain:d});}}
     for(const [id,d] of [["pack06-0","info.foodora.hu"],["pack06-1","email.decathlon.com"],["pack06-2","mail.deichmann.hu"],["pack06-3","retrojeans.com"],["pack06-4","gofitify.com"],["pack06-5","puregoldprotein.com"],["pack06-6","heavytools.com"],["pack06-7","hu-news.mail.sweet.tv"],["pack06-8","gls-hungary.com"]]){for(const mode of ['gmail','outlook']){const avatar=document.createElement('span');avatar.id=id+'-'+mode;avatar.className='co-luxury-avatar co-signature-avatar';avatar.textContent='AA';row.append(avatar);attachSenderBrand(avatar,'Brand <news@'+d+'>',mode==='gmail'?{rawHeader:true}:{domain:d});}}
     for(const [id,d] of [["pack05-0","dropbox.com"],["pack05-1","em-s.dropbox.com"],["pack05-2","insideapple.apple.com"],["pack05-3","mp1.tripadvisor.com"],["pack05-4","telekom.hu"],["pack05-5","supabase.com"],["pack05-6","instantink.hpsmart.com"],["pack05-7","members.netflix.com"],["pack05-8","tm.openai.com"],["pack05-9","email.openai.com"],["pack05-10","puter.com"],["pack05-11","emails.tesco.hu"],["pack05-12","email.hm.com"],["pack05-13","reply.hu.shop-canda.com"],["pack05-14","mails.microsoft.com"]]){for(const mode of ['gmail','outlook']){const avatar=document.createElement('span');avatar.id=id+'-'+mode;avatar.className='co-luxury-avatar co-signature-avatar';avatar.textContent='AA';row.append(avatar);attachSenderBrand(avatar,'Brand <news@'+d+'>',mode==='gmail'?{rawHeader:true}:{domain:d});}}
     for(const [id,domain,brandHint] of [['praxis-hint','menedzserpraxis.hu','adopraxis'],['praxis-nohint','menedzserpraxis.hu',null],['praxis-wrong','example.invalid','adopraxis']]){const avatar=document.createElement('span');avatar.id=id;avatar.className='co-luxury-avatar co-signature-avatar';avatar.textContent='AA';row.append(avatar);attachSenderBrand(avatar,null,{domain,brandHint});}
@@ -71,6 +72,11 @@ try:
    for i in range(9):
     for mode in ("gmail","outlook"):
      img=page.locator("#pack06-"+str(i)+"-"+mode+" img")
+     expect(img).to_be_visible()
+     assert img.evaluate("i=>i.naturalWidth===128 && i.naturalHeight===128 && i.src.startsWith('data:image/png;base64,') && getComputedStyle(i).objectFit==='contain'")
+   for i in range(13):
+    for mode in ("gmail","outlook"):
+     img=page.locator("#pack07-"+str(i)+"-"+mode+" img")
      expect(img).to_be_visible()
      assert img.evaluate("i=>i.naturalWidth===128 && i.naturalHeight===128 && i.src.startsWith('data:image/png;base64,') && getComputedStyle(i).objectFit==='contain'")
    expect(page.locator("#broken img")).to_have_count(0)
