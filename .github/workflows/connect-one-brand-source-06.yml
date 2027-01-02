@@ -22,11 +22,11 @@ jobs:
           Image.MAX_IMAGE_PIXELS=8000000
           direct={
             'foodora':'https://images.deliveryhero.io/image/fd-hu/cms/landing%20pages/LOGO/Foodora_Logo_Cherry%20Pink_RGB.png',
-            'decathlon':'https://upload.wikimedia.org/wikipedia/commons/b/bc/Decathlon_-_logo_%28France%2C_2024%29.svg',
+            'decathlon':'https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bc/Decathlon_-_logo_%28France%2C_2024%29.svg/330px-Decathlon_-_logo_%28France%2C_2024%29.svg.png',
             'deichmann':'https://upload.wikimedia.org/wikipedia/commons/c/c4/Deichmann_logo.svg',
           }
           sites={
-            'futunatura':'https://www.futunatura.hu/',
+            'futunatura':'https://www.futunatura.si/',
             'retrojeans':'https://retrojeans.com/en/about-us',
             'fitify':'https://gofitify.com/en',
             'puregold':'https://www.puregoldprotein.com/hu/',
@@ -86,6 +86,6 @@ jobs:
               return dict(key=k,error='; '.join(errs) or 'no image candidates')
             except Exception as e: return dict(key=k,error=str(e)[:250])
           with concurrent.futures.ThreadPoolExecutor(max_workers=10) as ex:
-            for x in ex.map(lambda kv:run(*kv),{**direct,**sites}.items()):
+            for x in ex.map(lambda kv:run(*kv),{'decathlon':direct['decathlon'],'futunatura':sites['futunatura']}.items()):
               print('PACK06_RESULT '+json.dumps(x,separators=(',',':')),flush=True)
           PY
